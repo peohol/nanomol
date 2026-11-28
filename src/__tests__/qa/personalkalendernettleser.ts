@@ -27,7 +27,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 
 const s = await startLokalDatabase()
@@ -52,7 +52,7 @@ const NAVN = { alma: 'Alma Berg', jonas: 'Jonas Vik', maja: 'Maja Holte', sanna:
 
 function rydd() {
   sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato >= '${MAN}'`)
-  sql(`delete from personal.vis_som where bruker_id = '${adminId}'`)
+  glemVisSom(s, adminId)
 }
 rydd()
 logg(`Sandkasse ${sandkasse}, neste uke fra ${MAN}`)

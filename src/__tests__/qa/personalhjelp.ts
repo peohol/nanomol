@@ -94,6 +94,11 @@ export function sikreMedlem(s: Status, bruker: string, fagmiljo: string) {
   )
 }
 
+/** Avslutter «Vis som» for brukeren, så en kjøring ikke starter i et valg en tidligere kjøring la igjen. */
+export function glemVisSom(s: Status, bruker: string) {
+  lokalSql(s, `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); delete from personal.vis_som where bruker_id = '${bruker}'; commit;`)
+}
+
 /** Følger med på om koden til personalsiden og kallene til personalfunksjonene hentes. */
 export function lytt(side: Side) {
   const spor = { kode: [] as string[], kall: [] as string[] }

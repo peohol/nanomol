@@ -95,11 +95,14 @@ export interface Kalenderdata {
   hentefeil: string | null
   provIgjen: () => void
   /**
-   * Lagrer overgangen til `next` som én endring som kan angres. Kaster
-   * `DomainError` med en gang når rollen ikke kan gjøre den; ellers svarer
-   * løftet om databasen tok imot den.
+   * Lagrer overgangen fra `base` til `next` som én endring som kan angres.
+   * `base` er tilstanden endringen er regnet ut fra (standard: den viste);
+   * bare cellene som er endret fra den, lagres, så det som har kommet fra
+   * andre i mellomtiden, ikke skrives over. Kaster `DomainError` med en gang
+   * når rollen ikke kan gjøre den; ellers svarer løftet om databasen tok
+   * imot den.
    */
-  commit: (label: string, next: PlannerState) => Promise<boolean>
+  commit: (label: string, next: PlannerState, base?: PlannerState) => Promise<boolean>
   undo: () => void
   redo: () => void
   undoLabel: string | null
@@ -151,9 +154,13 @@ interface Venter {
 
 /** Registreringene med de ventende endringene lagt over, i rekkefølge. */
 function medVentende(entries: CalendarEntry[], venter: readonly Venter[]): CalendarEntry[] {
-  if (!venter.length) return entries
+  return venter.length ? medMal(entries, ...venter.map((v) => v.mal)) : entries
+}
+
+/** Registreringene med cellene i `maler` lagt over, i rekkefølge. */
+function medMal(entries: CalendarEntry[], ...maler: ReadonlyMap<string, CalendarEntry | undefined>[]): CalendarEntry[] {
   const idx = new Map(entryIndex(entries))
-  for (const v of venter) for (const [k, e] of v.mal) e ? idx.set(k, e) : idx.delete(k)
+  for (const mal of maler) for (const [k, e] of mal) e ? idx.set(k, e) : idx.delete(k)
   return [...idx.values()]
 }
 
@@ -508,12 +515,12 @@ export function Kalenderdata({
   }, [])
 
   const commit = useCallback(
-    (label: string, next: PlannerState): Promise<boolean> => {
+    (label: string, next: PlannerState, base?: PlannerState): Promise<boolean> => {
       const vist = ref.current.state
-      const blokk = sperre(vist, next)
-      if (blokk) throw new DomainError(blokk)
-      const mal = malMellom(vist.entries, next.entries)
+      const mal = malMellom((base ?? vist).entries, next.entries)
       if (!mal.size) return Promise.resolve(true)
+      const blokk = sperre(vist, base && base !== vist ? { ...next, entries: medMal(vist.entries, mal) } : next)
+      if (blokk) throw new DomainError(blokk)
       return legInn(label, mal, { type: 'ny' })
     },
     [sperre, legInn],
@@ -541,7 +548,7 @@ export function Kalenderdata({
         return
       }
       const mal = new Map<string, CalendarEntry | undefined>(item.celler.map((c) => [cellKey(c.personId, c.date), c.for]))
-      const etter = { ...vist, entries: medVentende(vist.entries, [{ label: '', mal, slag: { type: 'ny' }, svar: () => {} }]) }
+      const etter = { ...vist, entries: medMal(vist.entries, mal) }
       const blokk = sperre(vist, etter)
       if (blokk) {
         notify(`«${item.label}» kan ikke ${tekst}: ${blokk}`, 'error')

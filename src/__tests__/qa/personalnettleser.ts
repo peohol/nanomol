@@ -35,6 +35,7 @@ import {
   bilde,
   GRUNN,
   byttFagmiljo,
+  glemVisSom,
   hovedvalgene,
   innen,
   krev,
@@ -66,14 +67,17 @@ function lytt(side: Side) {
   return spor
 }
 
+/** Tabellen i Medarbeidere; kalenderens visninger har egne tabeller. */
+const medarbeidertabell = (side: Side) => side.locator('table.personaltabell')
 /** Åpner Medarbeidere i Sandkasse, hentet på nytt, og venter på tabellen. */
 async function tilMedarbeidere(side: Side) {
   await side.goto(`${miljo.url}/#/kalender/medarbeidere`)
   // Bare adressen etter # endres fra en annen fane i kalenderen; grunnlaget hentes først ved en ny innlasting.
   await side.reload()
-  await innen(15_000, 'tabellen i Medarbeidere', () => side.getByRole('table').isVisible())
+  await innen(15_000, 'tabellen i Medarbeidere', () => medarbeidertabell(side).isVisible())
 }
-const raden = (side: Side, navn: string) => side.getByRole('row').filter({ has: side.getByRole('rowheader', { name: new RegExp(navn) }) })
+const raden = (side: Side, navn: string) =>
+  medarbeidertabell(side).getByRole('row').filter({ has: side.getByRole('rowheader', { name: new RegExp(navn) }) })
 /** Vaktene raden viser som valgt, som «Ja» per oppgave. */
 const vakterI = async (side: Side, navn: string) => (await raden(side, navn).getByRole('img', { name: 'Ja' }).count()) as number
 async function apneRedigering(side: Side, navn: string) {
@@ -240,6 +244,7 @@ const vanligpassord = randomBytes(18).toString('base64url')
 const vanligId = await sikreTestkonto(s, 'qa-personal-vanlig', vanligpassord, ['Vilde', 'Vanlig'])
 const sandkasse = sikreSandkasse(s, adminId)
 sikreMedlem(s, vanligId, sandkasse)
+glemVisSom(s, adminId)
 logg(`Sandkasse ${sandkasse}: ${lokalSql(s, `select count(*) from personal.medarbeidere where fagmiljo_id = '${sandkasse}'`)} syntetiske medarbeidere, bryteren «${lokalSql(s, `select tilstand from public.funksjonsbrytere where funksjon = 'personal' and fagmiljo_id = '${sandkasse}'`)}»`)
 
 const miljo = await apneTestmiljo()
@@ -315,7 +320,7 @@ try {
     await innen(15_000, 'fanen Medarbeidere', async () =>
       (await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link', { name: 'Medarbeidere' }).getAttribute('aria-current')) === 'page',
     )
-    const rad = admin.getByRole('row').filter({ has: admin.getByRole('rowheader', { name: SYNTETISK }) })
+    const rad = raden(admin, SYNTETISK)
     await innen(15_000, `${SYNTETISK} i tabellen`, () => rad.isVisible())
     krev(await rad.getByRole('button', { name: new RegExp(SYNTETISK) }).isVisible(), 'knappen for å endre medarbeideren')
     await bilde(admin, '04-medarbeidere')
@@ -331,16 +336,20 @@ try {
     const rolle = visSom.getByRole('combobox', { name: 'Rolle' })
     const medarbeiderfaner = () => admin.getByRole('link', { name: 'Medarbeidere' }).count()
     await rolle.selectOption({ label: 'Kollega' })
-    await innen(15_000, 'Medarbeidere borte som kollega', async () => (await rolle.inputValue()) === 'reader' && (await medarbeiderfaner()) === 0)
-    await bilde(admin, '04b-vis-som-kollega')
-    // Serveren håndhever valget: kalenderen svarer som for en kollega, også etter ny innlasting.
-    await admin.reload()
-    await innen(15_000, 'kollega etter ny innlasting', async () => (await rolle.inputValue()) === 'reader' && (await medarbeiderfaner()) === 0)
-    // En direkte adresse til fanen er selve kalenderen for en kollega.
-    await tilAdressen(admin, '#/kalender/medarbeidere')
-    await innen(10_000, 'adressen skrevet om til #/kalender', async () => (await admin.evaluate(() => location.hash)) === '#/kalender')
-    krev((await admin.getByRole('table').count()) === 0, 'tabellen vises for en kollega')
-    await visSom.getByRole('button', { name: 'Avslutt' }).click()
+    try {
+      await innen(15_000, 'Medarbeidere borte som kollega', async () => (await rolle.inputValue()) === 'reader' && (await medarbeiderfaner()) === 0)
+      await bilde(admin, '04b-vis-som-kollega')
+      // Serveren håndhever valget: kalenderen svarer som for en kollega, også etter ny innlasting.
+      await admin.reload()
+      await innen(15_000, 'kollega etter ny innlasting', async () => (await rolle.inputValue()) === 'reader' && (await medarbeiderfaner()) === 0)
+      // En direkte adresse til fanen er selve kalenderen for en kollega.
+      await tilAdressen(admin, '#/kalender/medarbeidere')
+      await innen(10_000, 'adressen skrevet om til #/kalender', async () => (await admin.evaluate(() => location.hash)) === '#/kalender')
+      krev((await medarbeidertabell(admin).count()) === 0, 'tabellen i Medarbeidere vises for en kollega')
+    } finally {
+      // Valget avsluttes også når en kontroll feiler, så resten av kjøringen er som lokal administrator.
+      await visSom.getByRole('button', { name: 'Avslutt' }).click()
+    }
     await innen(15_000, 'tilbake som lokal administrator', async () => (await rolle.inputValue()) === 'localAdmin' && (await medarbeiderfaner()) === 1)
   })
 

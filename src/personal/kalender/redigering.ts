@@ -70,7 +70,7 @@ export function useLagring() {
     const sperret = rett.sperreFor(endring.state)
     if (sperret) return sperret
     try {
-      void commit(label, endring.state)
+      void commit(label, endring.state, state)
     } catch (e) {
       return feiltekst(e)
     }

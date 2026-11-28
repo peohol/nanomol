@@ -206,6 +206,22 @@ describe('samtidige endringer (A-NY-12)', () => {
     expect(r.result.current.undoLabel).toBeNull()
   })
 
+  it('en endring regnet ut før en annens endring kom inn, sender bare sin egen celle', async () => {
+    const r = await vis('planner')
+    const for_ = r.result.current.state
+    // En annen setter en status, og dørklokken ringer før endringen her lagres.
+    lagret('b', '2026-12-08', S.away, 3)
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-08')?.statusId).toBe(S.away))
+    await act(async () => expect(await r.result.current.commit('Ferie', satt(for_, 'a', '2026-12-09', S.vacation), for_)).toBe(true))
+    expect(db.endringer.at(-1)!.map((e) => [e.medarbeider, e.dato, e.status])).toEqual([['a', '2026-12-09', S.vacation]])
+    expect(db.celler.get('2026-12-08|b')?.entry.statusId).toBe(S.away)
+    expect(celle(r.result.current.state, 'b', '2026-12-08')?.statusId).toBe(S.away)
+  })
+
   it('angrer ikke over en annens senere endring', async () => {
     const r = await vis('planner')
     await act(async () => {
