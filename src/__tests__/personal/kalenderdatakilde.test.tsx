@@ -12,6 +12,7 @@
  * - Uten `editCalendar` gjelder reglene for egne statuser før noe sendes
  *   (K-TIL-6), også for angre, og dagen skifter ved midnatt (K-DAT-4).
  * - Dørklokken henter måneden som ringer, og bare den (K-KON-5).
+ * - Revisjonene er unike for hele databasen, som sekvensen i `personal.oppforinger`.
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
@@ -28,6 +29,10 @@ const db = vi.hoisted(() => ({
   hentinger: [] as { fra: string; til: string }[],
   endringer: [] as Endring[][],
   nesteId: 1,
+  /** Den siste revisjonen som er gitt; den neste er alltid høyere, også for en celle som lages på nytt. */
+  sisteRevisjon: 0,
+  /** Holder en lagring tilbake til løftet er innfridd, før revisjonene kontrolleres. */
+  ventEndring: null as null | Promise<void>,
   /** Holder svaret på en henting tilbake til løftet er innfridd; svaret er lest før det. */
   vent: null as null | Promise<void>,
   ringer: null as null | ((n: number | null, rad?: Record<string, unknown> | null) => void),
@@ -57,6 +62,7 @@ vi.mock('../../personal/kalender/api', async (original) => {
       return svar
     },
     endreKalender: async (_fm: string, endringer: Endring[]) => {
+      if (db.ventEndring) await db.ventEndring
       db.endringer.push(endringer)
       for (const e of endringer) {
         const har = db.celler.get(`${e.dato}|${e.medarbeider}`)
@@ -79,7 +85,8 @@ vi.mock('../../personal/kalender/api', async (original) => {
           ...(e.tid ? { time: e.tid } : {}),
           ...(e.merknad ? { note: e.merknad } : {}),
         }
-        db.celler.set(k, { entry, revisjon: (har?.revisjon ?? 0) + 1 })
+        db.sisteRevisjon = Math.max(db.sisteRevisjon, har?.revisjon ?? 0) + 1
+        db.celler.set(k, { entry, revisjon: db.sisteRevisjon })
         return { personId: e.medarbeider, date: e.dato, oppforing: les(k) }
       })
     },
@@ -123,6 +130,7 @@ function grunnlag(rolle: Role, meg: string | null = null): Kalendergrunnlag {
 function lagret(personId: string, date: string, statusId: string, revisjon = 1) {
   const entry: CalendarEntry = { id: `db-${db.nesteId++}`, personId, date, statusId, ruleVersion: 1 }
   db.celler.set(`${date}|${personId}`, { entry, revisjon })
+  db.sisteRevisjon = Math.max(db.sisteRevisjon, revisjon)
 }
 
 async function vis(rolle: Role, meg: string | null = null, { hentet = true } = {}) {
@@ -155,6 +163,8 @@ beforeEach(() => {
   db.hentinger = []
   db.endringer = []
   db.nesteId = 1
+  db.sisteRevisjon = 0
+  db.ventEndring = null
   db.vent = null
   hentGrunnlag.mockClear()
 })
@@ -193,6 +203,84 @@ describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
     const r = await vis('planner')
     await act(async () => expect(await r.result.current.commit('Ingenting', r.result.current.state)).toBe(true))
     expect(db.endringer).toEqual([])
+  })
+})
+
+type Kilde = Awaited<ReturnType<typeof vis>>
+
+/** Statusen i databasen for cellen, eller `null`. */
+const iDb = (personId: string, date: string) => db.celler.get(`${date}|${personId}`)?.entry.statusId ?? null
+
+/** Lagrer en endring regnet ut fra det som vises, og venter på svaret. */
+async function gjor(r: Kilde, label: string, endre: (s: PlannerState) => PlannerState) {
+  await act(async () => expect(await r.result.current.commit(label, endre(r.result.current.state))).toBe(true))
+}
+
+/** Angrer eller gjør om, og venter til databasen og historien har det forventede. */
+async function steg(r: Kilde, hva: 'undo' | 'redo', forventet: Record<string, string | null>, etiketter: { undo: string | null; redo: string | null }) {
+  act(() => r.result.current[hva]())
+  await waitFor(() => {
+    for (const [k, status] of Object.entries(forventet)) expect(iDb(...(k.split('|') as [string, string]))).toBe(status)
+    expect([r.result.current.undoLabel, r.result.current.redoLabel]).toEqual([etiketter.undo, etiketter.redo])
+  })
+  expect(r.result.current.toasts).toEqual([])
+}
+
+describe('flere angre og gjør om etter hverandre (A-ANG-01, K-DAT-4)', () => {
+  it('angrer og gjør om to endringer av samme celle, hver med revisjonen den forrige ga', async () => {
+    lagret('a', '2026-12-03', S.away, 1)
+    const r = await vis('planner')
+    await gjor(r, 'Ferie', (s) => satt(s, 'a', '2026-12-03', S.vacation))
+    await gjor(r, 'Hjemmekontor', (s) => satt(s, 'a', '2026-12-03', S.homeOffice))
+    expect(db.celler.get('2026-12-03|a')!.revisjon).toBe(3)
+
+    await steg(r, 'undo', { 'a|2026-12-03': S.vacation }, { undo: 'Ferie', redo: 'Hjemmekontor' })
+    await steg(r, 'undo', { 'a|2026-12-03': S.away }, { undo: null, redo: 'Ferie' })
+    await steg(r, 'redo', { 'a|2026-12-03': S.vacation }, { undo: 'Ferie', redo: 'Hjemmekontor' })
+    await steg(r, 'redo', { 'a|2026-12-03': S.homeOffice }, { undo: 'Hjemmekontor', redo: null })
+    // Hvert steg er sendt med revisjonen det forrige ga, og ingen er avvist.
+    expect(db.endringer.slice(2).map((e) => [e[0]!.revisjon, e[0]!.status])).toEqual([
+      [3, S.vacation],
+      [4, S.away],
+      [5, S.vacation],
+      [6, S.homeOffice],
+    ])
+  })
+
+  it('angrer og gjør om endringer av flere celler som overlapper', async () => {
+    const r = await vis('planner')
+    await gjor(r, 'Ferie to dager', (s) => satt(satt(s, 'a', '2026-12-03', S.vacation), 'a', '2026-12-04', S.vacation))
+    await gjor(r, 'Bytte', (s) => satt(satt(s, 'a', '2026-12-04', S.homeOffice), 'b', '2026-12-04', S.away))
+    const alle = (a3: string | null, a4: string | null, b4: string | null) => ({ 'a|2026-12-03': a3, 'a|2026-12-04': a4, 'b|2026-12-04': b4 })
+
+    await steg(r, 'undo', alle(S.vacation, S.vacation, null), { undo: 'Ferie to dager', redo: 'Bytte' })
+    await steg(r, 'undo', alle(null, null, null), { undo: null, redo: 'Ferie to dager' })
+    await steg(r, 'redo', alle(S.vacation, S.vacation, null), { undo: 'Ferie to dager', redo: 'Bytte' })
+    await steg(r, 'redo', alle(S.vacation, S.homeOffice, S.away), { undo: 'Bytte', redo: null })
+  })
+
+  it('angrer og gjør ikke om over en annens endring mellom stegene', async () => {
+    lagret('a', '2026-12-03', S.away, 1)
+    const r = await vis('planner')
+    await gjor(r, 'Ferie', (s) => satt(s, 'a', '2026-12-03', S.vacation))
+    await gjor(r, 'Hjemmekontor', (s) => satt(s, 'a', '2026-12-03', S.homeOffice))
+    await steg(r, 'undo', { 'a|2026-12-03': S.vacation }, { undo: 'Ferie', redo: 'Hjemmekontor' })
+    // En annen skriver en merknad i cellen, og dørklokken henter den.
+    db.sisteRevisjon += 1
+    db.celler.set('2026-12-03|a', { entry: { ...db.celler.get('2026-12-03|a')!.entry, note: 'Endret av en annen' }, revisjon: db.sisteRevisjon })
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    await waitFor(() => expect(celle(r.result.current.state, 'a', '2026-12-03')?.note).toBe('Endret av en annen'))
+    const sendt = db.endringer.length
+    act(() => r.result.current.undo())
+    expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error', message: '«Ferie» kan ikke angres: kalenderen er endret siden.' })
+    act(() => r.result.current.redo())
+    expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error', message: '«Hjemmekontor» kan ikke gjøres om: kalenderen er endret siden.' })
+    expect(db.endringer.length).toBe(sendt)
+    expect([r.result.current.undoLabel, r.result.current.redoLabel]).toEqual([null, null])
+    expect(db.celler.get('2026-12-03|a')!.entry).toMatchObject({ statusId: S.vacation, note: 'Endret av en annen' })
   })
 })
 
@@ -268,6 +356,45 @@ describe('samtidige endringer (A-NY-12)', () => {
       [2, S.homeOffice],
     ])
     expect(db.celler.get('2026-12-03|a')).toMatchObject({ revisjon: 3, entry: { statusId: S.homeOffice } })
+  })
+
+  it.each([
+    ['en celle med status', true],
+    ['en tom celle', false],
+  ])('avviser en endring regnet ut fra et eldre grunnlag selv om en nyere egen endring av %s venter i køen', async (_navn, medStatus) => {
+    if (medStatus) lagret('a', '2026-12-03', S.away, 1)
+    const r = await vis('planner')
+    const gammel = r.result.current.state
+    // En annen setter Hjemmekontor, og dørklokken henter den.
+    lagret('a', '2026-12-03', S.homeOffice, 2)
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    await waitFor(() => expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.homeOffice))
+    // En ny egen endring fra det som vises nå, med svaret holdt tilbake ...
+    let slipp = () => {}
+    db.ventEndring = new Promise<void>((ok) => (slipp = ok))
+    let ny: Promise<boolean>, foreldet: Promise<boolean>
+    act(() => {
+      ny = r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-03', S.vacation))
+    })
+    // ... og så en endring regnet ut fra grunnlaget før den andres endring.
+    act(() => {
+      foreldet = r.result.current.commit('Vakt 1', satt(gammel, 'a', '2026-12-03', S.duty1), gammel)
+    })
+    db.ventEndring = null
+    await act(async () => {
+      slipp()
+      expect(await ny!).toBe(true)
+      expect(await foreldet!).toBe(false)
+    })
+    expect(db.endringer.map((e) => [e[0]!.revisjon, e[0]!.status])).toEqual([
+      [2, S.vacation],
+      [medStatus ? 1 : null, S.duty1],
+    ])
+    expect(iDb('a', '2026-12-03')).toBe(S.vacation)
+    expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error', message: 'Cellen er endret av en annen. Kalenderen hentes på nytt.' })
   })
 
   it('angrer ikke over en annens senere endring', async () => {

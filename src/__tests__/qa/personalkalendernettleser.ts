@@ -302,8 +302,9 @@ try {
     await vent(1_000)
     await admin.reload()
     await innen(20_000, 'kalenderen etter ny innlasting', async () => (await admin.locator('.filterpille').count()) > 0)
-    const etter = await admin.locator('.filterpille').filter({ hasText: /Helg/ }).first().getAttribute('aria-pressed')
-    krev(etter !== for_, `Helg etter ny innlasting: ${etter}, før: ${for_}`)
+    // Valget kommer fra kontoen, som kan hentes etter at kalenderen først er tegnet.
+    const helgEtter = () => admin.locator('.filterpille').filter({ hasText: /Helg/ }).first().getAttribute('aria-pressed')
+    await innen(10_000, `Helg etter ny innlasting (før: ${for_})`, async () => (await helgEtter()) !== for_)
     await admin.locator('.filterpille').filter({ hasText: /Helg/ }).first().click()
     await admin.locator('.filterpille').filter({ hasText: /Fremhev/ }).first().click()
     await innen(5_000, 'Fremhev', () => admin.getByRole('dialog', { name: 'Fremhev statuser' }).isVisible())

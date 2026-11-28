@@ -1054,10 +1054,16 @@ bindende detaljspesifikasjon.
   domenekommandoene i `@delt/personal` brukes som de er; registreringene
   hentes måned for måned og holdes oppdatert med dørklokken
   `public.personal_klokker`. En endring vises med en gang og sendes med
-  revisjonene fra hentingen, én etter én; avviser databasen den, forsvinner
-  den med meldingen derfra, og ved en revisjonskonflikt hentes måneden på
-  nytt (A-NY-12). Angre og gjør om (høyst 50 steg) er nye, kontrollerte
-  endringer, og bare når cellene fortsatt er slik endringen etterlot dem.
+  revisjonene fra det brukeren så, én etter én: for en celle en tidligere
+  egen endring har endret, revisjonen nettopp den endringen ga, ellers
+  revisjonen fra hentingen, også for en tom celle. En endring regnet ut fra
+  et eldre grunnlag avvises derfor selv om en nyere egen endring venter i
+  køen. Avviser databasen den, forsvinner den med meldingen derfra, og ved en
+  revisjonskonflikt hentes måneden på nytt (A-NY-12). Angre og gjør om
+  (høyst 50 steg) er nye, kontrollerte endringer, og bare når cellene
+  fortsatt er slik endringen etterlot dem. Etter en egen angre eller gjør om
+  forventer resten av historien de nye revisjonene, så flere steg på samme
+  celle går etter hverandre, mens en endring fra en annen stopper dem.
   Statusboblen (`Statusboble.tsx`, `redigering.ts`) setter, bytter og
   fjerner en status med en gang, med merknad og klokkeslett, overtakelse av
   vakt (A-OVT) og administrativt vaktfritak for lokale administratorer;
