@@ -44,6 +44,28 @@ import {
   type Maned,
 } from './data'
 
+/** Hvor ofte dagens dato sjekkes, så en side som står åpen over midnatt får ny dag (K-DAT-4). */
+const DATOSJEKK_MS = 60_000
+
+/**
+ * Dagens dato i fagmiljøets tidssone, som skifter ved midnatt også når siden
+ * står åpen: reglene for egne statuser, angre og vaktandel regnes fra den.
+ */
+function useDagensDato(tidssone: string): IsoDate {
+  const [dato, setDato] = useState(() => todayIn(tidssone))
+  useEffect(() => {
+    const sjekk = () => setDato(todayIn(tidssone))
+    sjekk()
+    const tidtaker = window.setInterval(sjekk, DATOSJEKK_MS)
+    document.addEventListener('visibilitychange', sjekk)
+    return () => {
+      window.clearInterval(tidtaker)
+      document.removeEventListener('visibilitychange', sjekk)
+    }
+  }, [tidssone])
+  return dato
+}
+
 export type Meldingstone = 'info' | 'success' | 'warning' | 'error'
 
 export interface Melding {
@@ -191,7 +213,7 @@ export function Kalenderdata({
 
   const role = grunnlag.rolle
   const meg = grunnlag.meg
-  const iDagNaa = todayIn(grunnlag.enhet.timeZone)
+  const iDagNaa = useDagensDato(grunnlag.enhet.timeZone)
   const today = iDagNaa > grunnlag.iDag ? iDagNaa : grunnlag.iDag
 
   // Bekreftet: det databasen har gitt. Vist: med det som venter på svar.
@@ -356,27 +378,30 @@ export function Kalenderdata({
   const kjorer = useRef(false)
 
   /** Cellene etter svaret fra databasen. */
-  const leggCeller = useCallback((celler: { personId: string; date: IsoDate; oppforing: Lestoppforing | null }[]) => {
-    endringsnr.current += 1
-    settManeder((forrige) => {
-      const ny = new Map(forrige)
-      for (const c of celler) {
-        const maned = manedFor(c.date)
-        const m = ny.get(maned)
-        if (!m) continue
-        const nokkel = cellKey(c.personId, c.date)
-        const entries = m.entries.filter((e) => !(e.personId === c.personId && e.date === c.date))
-        const versjoner = new Map(m.versjoner)
-        versjoner.delete(nokkel)
-        if (c.oppforing) {
-          entries.push(c.oppforing.entry)
-          versjoner.set(nokkel, c.oppforing.versjon)
+  const leggCeller = useCallback(
+    (celler: { personId: string; date: IsoDate; oppforing: Lestoppforing | null }[]) => {
+      endringsnr.current += 1
+      settManeder((forrige) => {
+        const ny = new Map(forrige)
+        for (const c of celler) {
+          const maned = manedFor(c.date)
+          const m = ny.get(maned)
+          if (!m) continue
+          const nokkel = cellKey(c.personId, c.date)
+          const entries = m.entries.filter((e) => !(e.personId === c.personId && e.date === c.date))
+          const versjoner = new Map(m.versjoner)
+          versjoner.delete(nokkel)
+          if (c.oppforing) {
+            entries.push(c.oppforing.entry)
+            versjoner.set(nokkel, c.oppforing.versjon)
+          }
+          ny.set(maned, { entries, versjoner })
         }
-        ny.set(maned, { entries, versjoner })
-      }
-      return ny
-    })
-  }, [settManeder])
+        return ny
+      })
+    },
+    [settManeder],
+  )
 
   /** Gjør én ventende endring mot databasen; gir cellene før og etter. */
   const send = useCallback(
@@ -432,7 +457,8 @@ export function Kalenderdata({
             setHistorie((h) => {
               const lagret: Historie = { label: v.label, celler }
               if (v.slag.type === 'ny') return { past: [...h.past, lagret].slice(-MAKS_HISTORIE), future: [] }
-              if (v.slag.type === 'angre') return { past: h.past.filter((x) => x !== (v.slag as { historie: Historie }).historie), future: [lagret, ...h.future] }
+              if (v.slag.type === 'angre')
+                return { past: h.past.filter((x) => x !== (v.slag as { historie: Historie }).historie), future: [lagret, ...h.future] }
               return { past: [...h.past, lagret], future: h.future.filter((x) => x !== (v.slag as { historie: Historie }).historie) }
             })
           }
@@ -506,7 +532,7 @@ export function Kalenderdata({
       const naa = entryIndex(b.entries)
       const endret = item.celler.some((c) => {
         const k = cellKey(c.personId, c.date)
-        return !sammeVersjon(c.etterVersjon, b.versjoner.get(k)) || (!c.etter) !== !naa.get(k)
+        return !sammeVersjon(c.etterVersjon, b.versjoner.get(k)) || !c.etter !== !naa.get(k)
       })
       const tekst = retning === 'angre' ? 'angres' : 'gjøres om'
       if (endret) {
@@ -521,9 +547,8 @@ export function Kalenderdata({
         notify(`«${item.label}» kan ikke ${tekst}: ${blokk}`, 'error')
         return
       }
-      void legInn(item.label, mal, { type: retning, historie: item }).then((ok) => {
-        if (ok) notify(`${retning === 'angre' ? 'Angret' : 'Gjort om'}: ${item.label}`)
-      })
+      // Som andre vellykkede endringer får angre ingen melding: kalenderen viser den (personal-design.md §2).
+      void legInn(item.label, mal, { type: retning, historie: item })
     },
     [notify, sperre, legInn],
   )
@@ -531,10 +556,13 @@ export function Kalenderdata({
   const redo = useCallback(() => steg('gjorom'), [steg])
 
   const aktiv = useMemo(() => new Map(grunnlag.medarbeidere.map((m) => [m.id, m])), [grunnlag.medarbeidere])
-  const aktivPaa = useCallback((personId: string, dato: IsoDate) => {
-    const m = aktiv.get(personId)
-    return !!m && erAktivPaa(m, dato)
-  }, [aktiv])
+  const aktivPaa = useCallback(
+    (personId: string, dato: IsoDate) => {
+      const m = aktiv.get(personId)
+      return !!m && erAktivPaa(m, dato)
+    },
+    [aktiv],
+  )
 
   const verdi: Kalenderdata = {
     state,

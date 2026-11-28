@@ -1,0 +1,284 @@
+// @vitest-environment jsdom
+/**
+ * Kalenderens data i appen (`Kalenderdata.tsx`) mot en liten falsk database
+ * med revisjoner, som `personal_endre_kalender` (alt eller ingenting, PT409
+ * ved en foreldet revisjon). Bare syntetiske medarbeidere.
+ *
+ * - En endring vises med en gang, sendes med revisjonene fra hentingen og
+ *   kan angres og gjøres om som nye, kontrollerte endringer (A-ANG-01–03, K-DAT-2).
+ * - En samtidig endring hos en annen overskrives aldri: endringen avvises,
+ *   forsvinner, og måneden hentes på nytt (A-NY-12). Angre etter en annens
+ *   endring avvises med årsak.
+ * - Uten `editCalendar` gjelder reglene for egne statuser før noe sendes
+ *   (K-TIL-6), også for angre, og dagen skifter ved midnatt (K-DAT-4).
+ * - Dørklokken henter måneden som ringer, og bare den (K-KON-5).
+ */
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
+import { DomainError, removeEntry, setStatus } from '@delt/personal/commands'
+import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
+import type { Medarbeider } from '../../personal/medarbeidere/modell'
+import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
+
+/** Den falske databasen: cellene med revisjon, kallene og dørklokken. */
+const db = vi.hoisted(() => ({
+  celler: new Map<string, { entry: CalendarEntry; revisjon: number }>(),
+  hentinger: [] as { fra: string; til: string }[],
+  endringer: [] as Endring[][],
+  nesteId: 1,
+  ringer: null as null | ((n: number | null, rad?: Record<string, unknown> | null) => void),
+}))
+
+vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
+vi.mock('../../gruppechat/dorklokke', () => ({
+  lagAbonner: () => (_fagmiljo: string, valg: { vedRinging: (n: number | null, rad?: Record<string, unknown> | null) => void }) => {
+    db.ringer = valg.vedRinging
+    return () => {
+      db.ringer = null
+    }
+  },
+}))
+vi.mock('../../personal/kalender/api', async (original) => {
+  const ekte = await original<typeof import('../../personal/kalender/api')>()
+  const les = (k: string): Lestoppforing => {
+    const c = db.celler.get(k)!
+    return { entry: structuredClone(c.entry), versjon: { revisjon: c.revisjon } }
+  }
+  return {
+    ...ekte,
+    hentKalender: async (_fm: string, fra: string, til: string) => {
+      db.hentinger.push({ fra, til })
+      return [...db.celler.entries()].filter(([, c]) => c.entry.date >= fra && c.entry.date <= til).map(([k]) => les(k))
+    },
+    endreKalender: async (_fm: string, endringer: Endring[]) => {
+      db.endringer.push(endringer)
+      for (const e of endringer) {
+        const har = db.celler.get(`${e.dato}|${e.medarbeider}`)
+        if ((har?.revisjon ?? null) !== e.revisjon) throw new ekte.Kalenderfeil('Cellen er endret av en annen. Kalenderen hentes på nytt.', true)
+      }
+      return endringer.map((e) => {
+        const k = `${e.dato}|${e.medarbeider}`
+        const har = db.celler.get(k)
+        if (!e.status) {
+          db.celler.delete(k)
+          return { personId: e.medarbeider, date: e.dato, oppforing: null }
+        }
+        const id = har && har.entry.statusId === e.status ? har.entry.id : `db-${db.nesteId++}`
+        const entry: CalendarEntry = {
+          id,
+          personId: e.medarbeider,
+          date: e.dato,
+          statusId: e.status,
+          ruleVersion: 1,
+          ...(e.tid ? { time: e.tid } : {}),
+          ...(e.merknad ? { note: e.merknad } : {}),
+        }
+        db.celler.set(k, { entry, revisjon: (har?.revisjon ?? 0) + 1 })
+        return { personId: e.medarbeider, date: e.dato, oppforing: les(k) }
+      })
+    },
+  }
+})
+
+const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
+
+const I_DAG = '2026-12-01'
+const MANED = { fra: '2026-12-01', til: '2026-12-31' }
+
+function medarbeider(id: string): Medarbeider {
+  return {
+    id,
+    navn: `Syntetisk ${id}`,
+    stilling: 'lis',
+    syntetisk: true,
+    aktivFra: '2026-01-01',
+    aktivTil: null,
+    perioder: [],
+    revisjon: 1,
+    vaktandel: { ordinary: [], temporary: [] },
+    kvalifikasjoner: [{ status: S.duty1, fra: '2026-01-01', til: null }],
+    ny: false,
+  }
+}
+
+function grunnlag(rolle: Role, meg: string | null = null): Kalendergrunnlag {
+  return {
+    iDag: I_DAG,
+    rolle,
+    meg,
+    enhet: { id: 'sandkasse', name: 'Sandkasse', workYearStartMonth: 1, timeZone: 'Europe/Oslo', hideWeekendsByDefault: false },
+    kategorier: [{ id: 'lis', name: 'LIS', short: 'LIS' }],
+    regelsett: [{ ...defaultRuleSet(), version: 1 }],
+    medarbeidere: [medarbeider('a'), medarbeider('b')],
+  }
+}
+
+function lagret(personId: string, date: string, statusId: string, revisjon = 1) {
+  const entry: CalendarEntry = { id: `db-${db.nesteId++}`, personId, date, statusId, ruleVersion: 1 }
+  db.celler.set(`${date}|${personId}`, { entry, revisjon })
+}
+
+async function vis(rolle: Role, meg: string | null = null) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Kalenderdata fagmiljo="sandkasse" grunnlag={grunnlag(rolle, meg)} hentGrunnlag={() => {}}>
+      {children}
+    </Kalenderdata>
+  )
+  const r = renderHook(() => useKalender(), { wrapper })
+  act(() => r.result.current.vis(MANED.fra, MANED.til))
+  await waitFor(() => expect(r.result.current.hentet(MANED.fra, MANED.til)).toBe(true))
+  return r
+}
+
+const celle = (s: PlannerState, personId: string, date: string) => s.entries.find((e) => e.personId === personId && e.date === date)
+
+/** Setter en status med domenekommandoen, som visningene gjør. */
+function satt(s: PlannerState, personId: string, date: string, statusId: string): PlannerState {
+  const r = setStatus(s, 'planner', { personId, date, statusId })
+  expect(r.applied).toBe(true)
+  return r.state
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-01T10:00:00+01:00'))
+  db.celler.clear()
+  db.hentinger = []
+  db.endringer = []
+  db.nesteId = 1
+})
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
+  it('viser endringen med en gang, sender den med revisjonen og angrer og gjør om med nye revisjoner', async () => {
+    lagret('a', '2026-12-03', S.away, 5)
+    const r = await vis('planner')
+    let ok: Promise<boolean>
+    act(() => {
+      ok = r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-03', S.vacation))
+    })
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.vacation)
+    await act(async () => expect(await ok!).toBe(true))
+    expect(db.endringer.at(-1)).toEqual([{ medarbeider: 'a', dato: '2026-12-03', revisjon: 5, status: S.vacation, tid: null, merknad: null }])
+    expect(r.result.current.undoLabel).toBe('Ferie')
+
+    await act(async () => r.result.current.undo())
+    await waitFor(() => expect(db.celler.get('2026-12-03|a')?.entry.statusId).toBe(S.away))
+    expect(db.endringer.at(-1)![0]).toMatchObject({ revisjon: 6, status: S.away })
+    await waitFor(() => expect(r.result.current.redoLabel).toBe('Ferie'))
+
+    await act(async () => r.result.current.redo())
+    await waitFor(() => expect(db.celler.get('2026-12-03|a')?.entry.statusId).toBe(S.vacation))
+    expect(db.endringer.at(-1)![0]).toMatchObject({ revisjon: 7, status: S.vacation })
+    // Ingen melding for vellykkede endringer (personal-design.md §2).
+    expect(r.result.current.toasts).toEqual([])
+  })
+
+  it('sender ingenting når ingenting er endret', async () => {
+    const r = await vis('planner')
+    await act(async () => expect(await r.result.current.commit('Ingenting', r.result.current.state)).toBe(true))
+    expect(db.endringer).toEqual([])
+  })
+})
+
+describe('samtidige endringer (A-NY-12)', () => {
+  it('overskriver aldri en annens endring: endringen avvises, forsvinner, og måneden hentes på nytt', async () => {
+    lagret('a', '2026-12-03', S.away, 1)
+    const r = await vis('planner')
+    // En annen endrer cellen imens.
+    db.celler.get('2026-12-03|a')!.revisjon = 2
+    const hentet = db.hentinger.length
+    let ok: Promise<boolean>
+    act(() => {
+      ok = r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-03', S.vacation))
+    })
+    await act(async () => expect(await ok!).toBe(false))
+    expect(db.celler.get('2026-12-03|a')!.entry.statusId).toBe(S.away)
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.away)
+    expect(r.result.current.toasts.map((t) => [t.tone, t.message])).toEqual([['error', 'Cellen er endret av en annen. Kalenderen hentes på nytt.']])
+    await waitFor(() => expect(db.hentinger.length).toBeGreaterThan(hentet))
+    expect(r.result.current.undoLabel).toBeNull()
+  })
+
+  it('angrer ikke over en annens senere endring', async () => {
+    const r = await vis('planner')
+    await act(async () => {
+      await r.result.current.commit('Vakt 1', satt(r.result.current.state, 'a', '2026-12-04', S.duty1))
+    })
+    // En annen endrer cellen, og dørklokken ringer for måneden.
+    db.celler.set('2026-12-04|a', { entry: { ...db.celler.get('2026-12-04|a')!.entry, note: 'Endret av en annen' }, revisjon: 9 })
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    await waitFor(() => expect(celle(r.result.current.state, 'a', '2026-12-04')?.note).toBe('Endret av en annen'))
+    const sendt = db.endringer.length
+    act(() => r.result.current.undo())
+    expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error', message: '«Vakt 1» kan ikke angres: kalenderen er endret siden.' })
+    expect(db.endringer.length).toBe(sendt)
+    expect(r.result.current.undoLabel).toBeNull()
+  })
+})
+
+describe('egne statuser (K-TIL-6, K-DAT-4)', () => {
+  it('lar en kollega sette sin egen Ferie fra i dag, men ikke andres, ikke tidligere dager og ikke vakt', async () => {
+    const r = await vis('reader', 'a')
+    await act(async () => {
+      expect(await r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-02', S.vacation))).toBe(true)
+    })
+    expect(db.celler.get('2026-12-02|a')?.entry.statusId).toBe(S.vacation)
+    const s = r.result.current.state
+    expect(() => r.result.current.commit('Ferie', satt(s, 'b', '2026-12-02', S.vacation))).toThrow(DomainError)
+    expect(() => r.result.current.commit('Ferie', satt(s, 'b', '2026-12-02', S.vacation))).toThrow('Du kan bare endre dine egne statuser.')
+    expect(() =>
+      r.result.current.commit('Ferie', { ...s, entries: [...s.entries, { id: 'x', personId: 'a', date: '2026-11-30', statusId: S.vacation, ruleVersion: 1 }] }),
+    ).toThrow('Tidligere dager rettes av vaktplanansvarlig.')
+    expect(() => r.result.current.commit('Vakt 1', satt(s, 'a', '2026-12-07', S.duty1))).toThrow('Vakter fordeles av vaktplanansvarlig.')
+  })
+
+  it('kan ikke angre en egen endring etter at dagen er blitt tidligere, også når siden står åpen over midnatt', async () => {
+    const r = await vis('reader', 'a')
+    await act(async () => {
+      await r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-01', S.vacation))
+    })
+    expect(r.result.current.today).toBe('2026-12-01')
+    await act(async () => {
+      vi.setSystemTime(new Date('2026-12-02T00:00:30+01:00'))
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(r.result.current.today).toBe('2026-12-02'))
+    const sendt = db.endringer.length
+    act(() => r.result.current.undo())
+    expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error', message: '«Ferie» kan ikke angres: Tidligere dager rettes av vaktplanansvarlig.' })
+    expect(db.endringer.length).toBe(sendt)
+  })
+
+  it('lar ikke en kollega fjerne en egen vakt', async () => {
+    lagret('a', '2026-12-08', S.duty1)
+    const r = await vis('reader', 'a')
+    const vakt = celle(r.result.current.state, 'a', '2026-12-08')!
+    const uten = removeEntry(r.result.current.state, 'planner', vakt.id, I_DAG).state
+    expect(() => r.result.current.commit('Slett', uten)).toThrow('Du har en publisert vakt denne dagen. Bytte av vakt går via vaktplanansvarlig.')
+  })
+})
+
+describe('dørklokken (K-KON-5)', () => {
+  it('henter bare den måneden som ringer, og bare når den er hentet', async () => {
+    const r = await vis('planner')
+    const for_ = db.hentinger.length
+    lagret('b', '2026-12-10', S.away)
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      db.ringer?.(2, { maned: '2027-05-01' })
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-10')?.statusId).toBe(S.away))
+    expect(db.hentinger.slice(for_)).toEqual([MANED])
+  })
+})

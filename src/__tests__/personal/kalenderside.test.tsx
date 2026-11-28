@@ -200,7 +200,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     db.personal = ['sandkasse']
     db.grunnlag = { rolle: 'reader' }
     await visApp('#/kalender/medarbeidere')
-    expect(await screen.findByText('Kalenderen kommer her.')).toBeTruthy()
+    expect(await screen.findByText('Kalenderen har ikke noe oppsett ennå.')).toBeTruthy()
     await waitFor(() => expect(window.location.hash).toBe('#/kalender'))
     expect(screen.queryByRole('navigation', { name: 'Kalender' })).toBeNull()
     expect(screen.queryByText('Ingen medarbeidere ennå.')).toBeNull()
@@ -230,6 +230,6 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/^Noe gikk galt/)
     db.grunnlag = { rolle: 'reader' }
     await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
-    expect(await screen.findByText('Kalenderen kommer her.')).toBeTruthy()
+    expect(await screen.findByText('Kalenderen har ikke noe oppsett ennå.')).toBeTruthy()
   })
 })
