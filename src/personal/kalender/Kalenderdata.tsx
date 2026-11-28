@@ -7,7 +7,11 @@
  *
  * - Registreringene hentes måned for måned for det som vises, og holdes
  *   oppdatert med dørklokken (`public.personal_klokker`): en endring i en
- *   måned som er hentet, henter den måneden på nytt (K-KON-5).
+ *   måned som er hentet, henter den måneden på nytt (K-KON-5). Når kanalen
+ *   kobles til, første gang og igjen, hentes det som er hentet eller hentes,
+ *   én gang til.
+ * - Ett fagmiljø, én rolle og én medarbeider per kalender: et bytte gir en ny
+ *   (`Kalenderdata` med nøkkel), og svar på eldre kall når den ikke.
  * - `commit` regner ut cellene som er endret, viser dem med en gang og
  *   sender dem samlet med revisjonene brukeren så (K-DAT-2): fra hentingen,
  *   eller for en celle en tidligere egen endring har endret, den revisjonen
@@ -264,19 +268,27 @@ function bekreftetFra(maneder: ReadonlyMap<Maned, Manedsdata>): Bekreftet {
   return b
 }
 
-export function Kalenderdata({
-  fagmiljo,
-  grunnlag,
-  hentGrunnlag,
-  children,
-}: {
+interface Kalenderdatavalg {
   fagmiljo: string
   /** Grunnlaget lest med `lesKalendergrunnlag`. */
   grunnlag: Kalendergrunnlag
   /** Henter grunnlaget på nytt (medarbeiderne, oppsettet, rollen). */
   hentGrunnlag: () => void
   children: ReactNode
-}) {
+}
+
+/**
+ * Kalenderens data for ett fagmiljø, én rolle og én medarbeider («Vis som»).
+ * Endres en av dem, også når grunnlaget hentes på nytt med en annen rolle,
+ * begynner alt på nytt: det hentede, køen, historien, meldingene og det som
+ * vises inni. Svar på kall fra før byttet når aldri den nye kalenderen.
+ */
+export function Kalenderdata(valg: Kalenderdatavalg) {
+  const { rolle, meg } = valg.grunnlag
+  return <Kalenderkontekst key={JSON.stringify([valg.fagmiljo, rolle, meg])} {...valg} />
+}
+
+function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalenderdatavalg) {
   const [maneder, setManeder] = useState<ReadonlyMap<Maned, Manedsdata>>(new Map())
   const [venter, setVenter] = useState<readonly Venter[]>([])
   const [historie, setHistorie] = useState<{ past: Historie[]; future: Historie[] }>({ past: [], future: [] })
@@ -315,6 +327,8 @@ export function Kalenderdata({
   }, [])
   const hentGrunnlagRef = useRef(hentGrunnlag)
   hentGrunnlagRef.current = hentGrunnlag
+  /** Er kalenderen fortsatt den viste? Etter et bytte gjør svar på eldre kall ingenting her. */
+  const levende = useRef(true)
   // En ny dag: grunnlaget hentes også på nytt, så medarbeiderne og rollen følger databasen.
   const forrigeDag = useRef(today)
   useEffect(() => {
@@ -377,6 +391,7 @@ export function Kalenderdata({
           const rom = tidsromFor(gruppe)!
           const start = endringsnr.current
           const oppforinger = await hentKalender(fagmiljo, rom.fra, rom.til)
+          if (!levende.current) return
           if (start !== endringsnr.current || ref.current.venter.length) {
             for (const m of gruppe) skitne.current.add(m)
             continue
@@ -385,11 +400,11 @@ export function Kalenderdata({
         }
         setHentefeil(null)
       } catch (e) {
-        setHentefeil((e as Error).message)
+        if (levende.current) setHentefeil((e as Error).message)
       } finally {
         for (const m of nye) henter.current.delete(m)
       }
-      if (skitne.current.size && !ref.current.venter.length) {
+      if (levende.current && skitne.current.size && !ref.current.venter.length) {
         const igjen = [...skitne.current]
         skitne.current.clear()
         void hent(igjen, true)
@@ -397,8 +412,6 @@ export function Kalenderdata({
     },
     [fagmiljo, legg],
   )
-  const hentRef = useRef(hent)
-  hentRef.current = hent
 
   const vis = useCallback((fra: IsoDate, til: IsoDate) => {
     setOnsket((f) => (f && f.fra === fra && f.til === til ? f : { fra, til }))
@@ -415,26 +428,19 @@ export function Kalenderdata({
     if (onsket) void hent(manederI(onsket.fra, onsket.til))
   }, [onsket, hent])
 
-  // Et annet fagmiljø, eller en annen rolle eller medarbeider i «Vis som»: alt hentes på nytt, og ingenting kan angres.
-  const forsteGang = useRef(true)
+  // Et annet fagmiljø, en annen rolle eller medarbeider (`Kalenderdata` lager en ny kalender): det som venter,
+  // sendes ikke, og svarene på kall som er underveis, gjør ingenting.
   useEffect(() => {
-    if (forsteGang.current) {
-      forsteGang.current = false
-      return
+    levende.current = true
+    return () => {
+      levende.current = false
+      for (const v of ref.current.venter) v.svar(false)
+      ref.current.venter = []
     }
-    endringsnr.current += 1
-    settManeder(() => new Map())
-    for (const v of ref.current.venter) v.svar(false)
-    settVenter([])
-    setHistorie({ past: [], future: [] })
-    skitne.current.clear()
-    const o = ref.current.onsket
-    if (o) void hentRef.current(manederI(o.fra, o.til))
-  }, [fagmiljo, role, meg, settManeder, settVenter])
+  }, [])
 
   // --- Sanntid --------------------------------------------------------------------------
   useEffect(() => {
-    let frakoblet = false
     let tidtaker: ReturnType<typeof setTimeout> | null = null
     const ringt = new Set<Maned>()
     let grunnlagRingt = false
@@ -453,7 +459,7 @@ export function Kalenderdata({
     const senere = () => {
       if (!tidtaker) tidtaker = setTimeout(kjor, 250)
     }
-    return abonner(fagmiljo, {
+    const stopp = abonner(fagmiljo, {
       vedRinging: (_n, rad) => {
         const maned = rad && typeof rad.maned === 'string' ? manedFor(rad.maned) : null
         if (maned) ringt.add(maned)
@@ -461,16 +467,19 @@ export function Kalenderdata({
         senere()
       },
       vedStatus: (status) => {
-        if (status === 'frakoblet') frakoblet = true
-        else if (frakoblet) {
-          // Hendelser kan være gått tapt mens kanalen var nede.
-          frakoblet = false
-          for (const m of ref.current.maneder.keys()) ringt.add(m)
-          grunnlagRingt = true
-          senere()
-        }
+        if (status === 'frakoblet') return
+        // Tilkoblet, første gang eller igjen: en endring før kanalen sto, eller mens den var nede, har ikke
+        // ringt. Det som er hentet, og det som hentes nå, hentes én gang til, og grunnlaget med.
+        for (const m of ref.current.maneder.keys()) ringt.add(m)
+        for (const m of henter.current) ringt.add(m)
+        grunnlagRingt = true
+        senere()
       },
     })
+    return () => {
+      if (tidtaker) clearTimeout(tidtaker)
+      stopp()
+    }
   }, [fagmiljo, hent])
 
   // --- Endringene -------------------------------------------------------------------------
@@ -551,11 +560,12 @@ export function Kalenderdata({
     if (kjorer.current) return
     kjorer.current = true
     try {
-      while (ref.current.venter.length) {
+      while (levende.current && ref.current.venter.length) {
         const v = ref.current.venter[0]!
         let ok = false
         try {
           const celler = await send(v)
+          if (!levende.current) return
           ok = true
           if (celler.length) {
             setHistorie((h) => {
@@ -568,6 +578,7 @@ export function Kalenderdata({
             })
           }
         } catch (e) {
+          if (!levende.current) return
           const feil = e as Error
           notify(feil.message, 'error')
           const forkastet = ref.current.venter
@@ -588,7 +599,7 @@ export function Kalenderdata({
     } finally {
       kjorer.current = false
     }
-    if (skitne.current.size) {
+    if (levende.current && skitne.current.size) {
       const igjen = [...skitne.current]
       skitne.current.clear()
       void hent(igjen, true)

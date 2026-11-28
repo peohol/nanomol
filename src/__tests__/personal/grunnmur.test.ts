@@ -404,10 +404,15 @@ describe('oppsettet', () => {
       const e = await p.somServer((tx) => tx.query(sql, [p.S])).then(() => null, (x: { code: string }) => x.code)
       expect(e, sql).toBe('42501')
     }
-    // Et ugyldig oppsett kan heller ikke legges inn direkte.
+    // Et ugyldig oppsett kan heller ikke legges inn direkte. Datoen er den siste versjonens, så bare reglene er feil
+    // (også mellom midnatt i Oslo og midnatt i UTC, når `current_date` er gårsdagen).
     const e = await p
       .somServer((tx) =>
-        tx.query(`insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler) values ($1, 4, current_date, 'Europe/Oslo', 1, false, $2)`, [p.S, JSON.stringify({ ...PILOT, groups: [] })]),
+        tx.query(
+          `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+           values ($1, 4, (select max(gjelder_fra) from personal.oppsett where fagmiljo_id = $1), 'Europe/Oslo', 1, false, $2)`,
+          [p.S, JSON.stringify({ ...PILOT, groups: [] })],
+        ),
       )
       .then(() => null, (x: { code: string }) => x.code)
     expect(e).toBe('23514')

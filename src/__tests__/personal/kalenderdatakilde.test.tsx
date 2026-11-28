@@ -12,13 +12,17 @@
  * - Uten `editCalendar` gjelder reglene for egne statuser før noe sendes
  *   (K-TIL-6), også for angre, og dagen skifter ved midnatt (K-DAT-4).
  * - Dørklokken henter måneden som ringer, og bare den (K-KON-5).
+ * - Dørklokken henter også det som er hentet eller hentes, når kanalen kobles
+ *   til første gang og igjen (K-KON-5).
+ * - Et bytte av rolle eller fagmiljø begynner helt på nytt, og svar på eldre
+ *   kall når ikke den nye kalenderen (K-DAT-1, A-FRI-06).
  * - Revisjonene er unike for hele databasen, som sekvensen i `personal.oppforinger`.
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
-import { DomainError, removeEntry, setStatus } from '@delt/personal/commands'
+import { DomainError, removeEntry, setExemption, setStatus } from '@delt/personal/commands'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
@@ -36,22 +40,30 @@ const db = vi.hoisted(() => ({
   /** Holder svaret på en henting tilbake til løftet er innfridd; svaret er lest før det. */
   vent: null as null | Promise<void>,
   ringer: null as null | ((n: number | null, rad?: Record<string, unknown> | null) => void),
+  kanal: null as null | ((status: 'tilkoblet' | 'frakoblet') => void),
 }))
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
 vi.mock('../../gruppechat/dorklokke', () => ({
-  lagAbonner: () => (_fagmiljo: string, valg: { vedRinging: (n: number | null, rad?: Record<string, unknown> | null) => void }) => {
-    db.ringer = valg.vedRinging
-    return () => {
-      db.ringer = null
-    }
-  },
+  lagAbonner:
+    () =>
+    (
+      _fagmiljo: string,
+      valg: { vedRinging: (n: number | null, rad?: Record<string, unknown> | null) => void; vedStatus: (s: 'tilkoblet' | 'frakoblet') => void },
+    ) => {
+      db.ringer = valg.vedRinging
+      db.kanal = valg.vedStatus
+      return () => {
+        db.ringer = null
+        db.kanal = null
+      }
+    },
 }))
 vi.mock('../../personal/kalender/api', async (original) => {
   const ekte = await original<typeof import('../../personal/kalender/api')>()
   const les = (k: string): Lestoppforing => {
     const c = db.celler.get(k)!
-    return { entry: structuredClone(c.entry), versjon: { revisjon: c.revisjon } }
+    return { entry: structuredClone(c.entry), versjon: { revisjon: c.revisjon, fritakRevisjon: c.revisjon } }
   }
   return {
     ...ekte,
@@ -75,7 +87,9 @@ vi.mock('../../personal/kalender/api', async (original) => {
           db.celler.delete(k)
           return { personId: e.medarbeider, date: e.dato, oppforing: null }
         }
-        const id = har && har.entry.statusId === e.status ? har.entry.id : `db-${db.nesteId++}`
+        const samme = !!har && har.entry.statusId === e.status
+        const id = samme ? har.entry.id : `db-${db.nesteId++}`
+        const fritak = e.fritak ?? (samme && !!har.entry.exempt)
         const entry: CalendarEntry = {
           id,
           personId: e.medarbeider,
@@ -84,6 +98,7 @@ vi.mock('../../personal/kalender/api', async (original) => {
           ruleVersion: 1,
           ...(e.tid ? { time: e.tid } : {}),
           ...(e.merknad ? { note: e.merknad } : {}),
+          ...(fritak ? { exempt: true } : {}),
         }
         db.sisteRevisjon = Math.max(db.sisteRevisjon, har?.revisjon ?? 0) + 1
         db.celler.set(k, { entry, revisjon: db.sisteRevisjon })
@@ -143,6 +158,39 @@ async function vis(rolle: Role, meg: string | null = null, { hentet = true } = {
   act(() => r.result.current.vis(MANED.fra, MANED.til))
   if (hentet) await waitFor(() => expect(r.result.current.hentet(MANED.fra, MANED.til)).toBe(true))
   return r
+}
+
+/** Som `vis`, men rollen kan byttes med `bytt`, som når grunnlaget hentes på nytt med en annen rolle. */
+async function visMedBytte(rolle: Role) {
+  const grunnlagene = new Map<Role, Kalendergrunnlag>()
+  const lest = (x: Role) => grunnlagene.get(x) ?? grunnlagene.set(x, grunnlag(x)).get(x)!
+  let naa = rolle
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <Kalenderdata fagmiljo="sandkasse" grunnlag={lest(naa)} hentGrunnlag={hentGrunnlag}>
+      {children}
+    </Kalenderdata>
+  )
+  const r = renderHook(() => useKalender(), { wrapper })
+  const vist = () => act(() => r.result.current.vis(MANED.fra, MANED.til))
+  vist()
+  await waitFor(() => expect(r.result.current.hentet(MANED.fra, MANED.til)).toBe(true))
+  const bytt = async (x: Role) => {
+    naa = x
+    r.rerender()
+    vist()
+    await waitFor(() => expect([r.result.current.role, r.result.current.hentet(MANED.fra, MANED.til)]).toEqual([x, true]))
+  }
+  return { r, bytt }
+}
+
+/** Holder lagringene tilbake til `slipp()`. */
+function holdLagring() {
+  let slipp = () => {}
+  db.ventEndring = new Promise<void>((ok) => (slipp = ok))
+  return () => {
+    db.ventEndring = null
+    slipp()
+  }
 }
 
 const hentGrunnlag = vi.fn()
@@ -417,6 +465,76 @@ describe('samtidige endringer (A-NY-12)', () => {
   })
 })
 
+describe('bytte av rolle, fagmiljø eller «Vis som» (K-DAT-1, A-FRI-06)', () => {
+  it('lar ikke et forsinket svar fra administratoren nå kalenderen etter at rollen er nedgradert', async () => {
+    lagret('a', '2026-12-03', S.away, 1)
+    const { r, bytt } = await visMedBytte('localAdmin')
+    const borte = celle(r.result.current.state, 'a', '2026-12-03')!
+    const slipp = holdLagring()
+    let fritak: Promise<boolean>, neste: Promise<boolean>
+    act(() => {
+      fritak = r.result.current.commit('Vaktfritak gitt', setExemption(r.result.current.state, 'localAdmin', borte.id, true, I_DAG))
+    })
+    act(() => {
+      neste = r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-04', S.vacation))
+    })
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.exempt).toBe(true)
+    await waitFor(() => expect(db.ventEndring).not.toBeNull())
+
+    // Grunnlaget hentes på nytt med rollen planlegger, og måneden hentes for den nye rollen.
+    await bytt('planner')
+    expect(celle(r.result.current.state, 'a', '2026-12-03')).toMatchObject({ statusId: S.away })
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.exempt).toBeUndefined()
+
+    // Det forsinkede svaret kommer, men bare den som alt var sendt, lagres; det som ventet, sendes ikke.
+    await act(async () => {
+      slipp()
+      expect(await fritak!).toBe(false)
+      expect(await neste!).toBe(false)
+      await new Promise((ok) => setTimeout(ok, 50))
+    })
+    expect(db.endringer).toHaveLength(1)
+    expect(db.celler.get('2026-12-03|a')?.entry.exempt).toBe(true)
+    // Ingenting av det gamle svaret, køen, historien eller meldingene er med i den nye kalenderen.
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.exempt).toBeUndefined()
+    expect(celle(r.result.current.state, 'a', '2026-12-04')).toBeUndefined()
+    expect([r.result.current.undoLabel, r.result.current.redoLabel]).toEqual([null, null])
+    expect(r.result.current.toasts).toEqual([])
+  })
+
+  it('lar ikke en forsinket henting fra før byttet skrive over det den nye kalenderen har hentet', async () => {
+    lagret('a', '2026-12-03', S.away, 1)
+    let slipp = () => {}
+    db.vent = new Promise<void>((ok) => (slipp = ok))
+    const grunnlagene = new Map<Role, Kalendergrunnlag>([
+      ['localAdmin', grunnlag('localAdmin')],
+      ['reader', grunnlag('reader')],
+    ])
+    let naa: Role = 'localAdmin'
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Kalenderdata fagmiljo="sandkasse" grunnlag={grunnlagene.get(naa)!} hentGrunnlag={hentGrunnlag}>
+        {children}
+      </Kalenderdata>
+    )
+    const r = renderHook(() => useKalender(), { wrapper })
+    act(() => r.result.current.vis(MANED.fra, MANED.til))
+    // Den første hentingen har lest Borte og holdes tilbake; så endrer en annen cellen.
+    await waitFor(() => expect(db.hentinger).toHaveLength(1))
+    db.celler.set('2026-12-03|a', { entry: { ...db.celler.get('2026-12-03|a')!.entry, statusId: S.vacation }, revisjon: 2 })
+    db.vent = null
+    naa = 'reader'
+    r.rerender()
+    act(() => r.result.current.vis(MANED.fra, MANED.til))
+    await waitFor(() => expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.vacation))
+    await act(async () => {
+      slipp()
+      await new Promise((ok) => setTimeout(ok, 50))
+    })
+    expect(r.result.current.role).toBe('reader')
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.vacation)
+  })
+})
+
 describe('egne statuser (K-TIL-6, K-DAT-4)', () => {
   it('lar en kollega sette sin egen Ferie fra i dag, men ikke andres, ikke tidligere dager og ikke vakt', async () => {
     const r = await vis('reader', 'a')
@@ -499,6 +617,47 @@ describe('dørklokken (K-KON-5)', () => {
     await act(async () => slipp())
     await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-11')?.statusId).toBe(S.away))
     expect(db.hentinger.slice(for_)).toEqual([MANED, MANED])
+  })
+
+  it('henter måneden som hentes, på nytt når kanalen kobles til igjen, så en endring mens den var nede ikke går tapt', async () => {
+    let slipp = () => {}
+    db.vent = new Promise<void>((ok) => (slipp = ok))
+    const r = await vis('planner', null, { hentet: false })
+    await waitFor(() => expect(db.hentinger).toHaveLength(1))
+    // Kanalen går ned, en annen lagrer uten at klokken når fram, og kanalen kobles til igjen før svaret.
+    act(() => db.kanal?.('frakoblet'))
+    lagret('b', '2026-12-15', S.away)
+    await act(async () => {
+      db.kanal?.('tilkoblet')
+      await new Promise((ok) => setTimeout(ok, 300))
+    })
+    db.vent = null
+    await act(async () => slipp())
+    await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-15')?.statusId).toBe(S.away))
+    expect(db.hentinger).toEqual([MANED, MANED])
+  })
+
+  it('henter det som er hentet, på nytt når kanalen først står etter hentingen, og grunnlaget med', async () => {
+    const r = await vis('planner')
+    expect(db.hentinger).toEqual([MANED])
+    lagret('b', '2026-12-16', S.away)
+    await act(async () => {
+      db.kanal?.('tilkoblet')
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-16')?.statusId).toBe(S.away))
+    expect(db.hentinger).toEqual([MANED, MANED])
+    expect(hentGrunnlag).toHaveBeenCalledTimes(1)
+  })
+
+  it('henter ingenting etter at kalenderen er lukket, også når klokken nettopp ringte', async () => {
+    const r = await vis('planner')
+    act(() => db.ringer?.(1, { maned: '2026-12-01' }))
+    r.unmount()
+    await act(async () => {
+      await new Promise((ok) => setTimeout(ok, 300))
+    })
+    expect(db.hentinger).toEqual([MANED])
   })
 
   it('mister ikke en ringing under den første hentingen av måneden', async () => {

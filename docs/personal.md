@@ -1053,7 +1053,13 @@ bindende detaljspesifikasjon.
   leser grunnlaget og registreringene om til domenets tilstand, så
   domenekommandoene i `@delt/personal` brukes som de er; registreringene
   hentes måned for måned og holdes oppdatert med dørklokken
-  `public.personal_klokker`. En endring vises med en gang og sendes med
+  `public.personal_klokker`. Når kanalen kobles til, første gang og igjen,
+  hentes det som er hentet eller hentes nå én gang til, og grunnlaget med, så
+  en endring før kanalen sto eller mens den var nede ikke går tapt. Et bytte
+  av fagmiljø, rolle eller medarbeider i «Vis som», også når grunnlaget hentes
+  på nytt med en annen rolle, gir en ny kalender: det hentede, køen, historien
+  og meldingene begynner på nytt, det som ventet, sendes ikke, og svar på
+  kall fra før byttet når ikke den nye. En endring vises med en gang og sendes med
   revisjonene fra det brukeren så, én etter én: for en celle en tidligere
   egen endring har endret, revisjonen nettopp den endringen ga, ellers
   revisjonen fra hentingen, også for en tom celle. En endring regnet ut fra
