@@ -30,6 +30,8 @@
   position: relative;
   overflow: auto;
   max-width: 100%;
+  /* Rutenettet ruller her inne og gjør aldri siden bredere (helåret er mye bredere enn skjermen). */
+  contain: inline-size;
   max-height: max(24rem, calc(100dvh - 14rem));
   border: var(--kant) solid var(--linje);
   border-radius: var(--runding-panel);

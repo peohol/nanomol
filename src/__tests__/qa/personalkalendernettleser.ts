@@ -149,25 +149,9 @@ try {
       await innen(10_000, `visningen ${navn}`, async () => new RegExp(navn, 'i').test(await valgt()))
       await vent(400)
       await bilde(admin, `k02-${navn}`)
-      if (process.env.QA_SPOR && navn === 'helår') {
-        logg(`  scrollY ${await admin.evaluate(() => scrollY)}, kalender ${JSON.stringify(await admin.locator('.kalender').boundingBox())}, helår ${JSON.stringify(await admin.locator('.helar, [class*=helar]').first().boundingBox())}`)
-        await admin.screenshot({ path: '/tmp/claude-0/helar-full.png', fullPage: true })
-        logg(
-          '  brede: ' +
-            JSON.stringify(
-              await admin.evaluate(() =>
-                [...document.querySelectorAll<HTMLElement>('body *')]
-                  .filter((el) => {
-                    const r = el.getBoundingClientRect()
-                    return r.right > document.documentElement.clientWidth + 5 && !(el.parentElement && el.parentElement.getBoundingClientRect().right > document.documentElement.clientWidth + 5)
-                  })
-                  .slice(0, 8)
-                  .map((el) => `${el.tagName}.${el.className} ${Math.round(el.getBoundingClientRect().left)}-${Math.round(el.getBoundingClientRect().right)} ${getComputedStyle(el).position}`)
-                  .concat(`sw ${document.documentElement.scrollWidth} cw ${document.documentElement.clientWidth}`),
-              ),
-            ),
-        )
-      }
+      // Rutenettet ruller i sin egen ramme: siden blir aldri bredere enn vinduet.
+      const bredde: { side: number; vindu: number } = await admin.evaluate(() => ({ side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }))
+      krev(bredde.side <= bredde.vindu, `${navn}: siden er ${bredde.side} px bred i et vindu på ${bredde.vindu} px`)
       krev((await admin.locator('.kalender').count()) > 0, `kalenderen forsvant i visningen ${navn}: ${konsoll.join(' | ')}`)
     }
     await admin.keyboard.press('t')

@@ -113,6 +113,12 @@
   gap: var(--rom-4);
 }
 
+/* «I dag» brytes aldri over to linjer på smal skjerm. */
+.kal__nav > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .kal__tittel {
   display: flex;
   align-items: baseline;
