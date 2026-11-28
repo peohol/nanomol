@@ -193,6 +193,10 @@ export const TABELLER: Readonly<Record<string, Klassifisering>> = {
 
   // Personalkalenderen (#616, docs/personal-database.md).
   'personal.*': k('fagmiljo', '#616: personalkalenderen; bare gjennom funksjonene, med funksjonen `personal` og rollen i fagmiljøet'),
+  'public.personal_klokker': k(
+    'fagmiljo',
+    '#631: dørklokken for personalkalenderen, én rad per fagmiljø og måned, uten innhold; leses av dem som har funksjonen `personal` i fagmiljøet',
+  ),
 
   // Offentlige kilder.
   'legemiddeldata.*': OFFENTLIG_KILDE,

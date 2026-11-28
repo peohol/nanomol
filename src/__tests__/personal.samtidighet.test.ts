@@ -553,4 +553,172 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect(simuleringer(db)).toBe('0')
     }, 60_000)
   })
+
+  // A-NY-12 (#631): kollegaen endrer egne statuser med den samme kommandoen, låsen og revisjonen som planleggerne.
+  describe('når en kollega og en planlegger endrer kollegaens celle samtidig', () => {
+    const kollega = () => iR[KONTO.kollega]!
+    const endreR = (bruker: string, status: string | null, revisjon: number | null = null) =>
+      `${som(bruker)} select public.personal_endre_kalender(${R}, '${JSON.stringify([{ medarbeider: kollega(), dato, revisjon, status }])}');`
+    const cellen = (db: string) =>
+      psql(
+        db,
+        `select coalesce(string_agg(status_id || ':' || revisjon, ','), '') from personal.oppforinger where medarbeider_id = '${kollega()}' and dato = '${dato}'`,
+      )
+    const revisjon = (db: string) => Number(cellen(db).split(':')[1])
+
+    it('gir konflikt, ikke lydløs overskriving, hvem som enn kommer først', async () => {
+      for (const [forst, andre, status] of [
+        [KONTO.planlegger1, KONTO.kollega, 'borte'],
+        [KONTO.kollega, KONTO.planlegger1, 'hjemmekontor'],
+      ] as const) {
+        const db = nyDatabase()
+        const r = await samtidig(db, 'read committed', endreR(forst, status), endreR(andre, status === 'borte' ? 'hjemmekontor' : 'borte'))
+        expect(r.steg, forst).toBe('PT409')
+        expect(cellen(db).split(':')[0], forst).toBe(status)
+      }
+    }, 60_000)
+
+    it('avviser angringen når planleggeren har endret cellen, også mens endringen pågår', async () => {
+      const db = nyDatabase()
+      psql(db, `begin; ${endreR(KONTO.kollega, 'hjemmekontor')} commit;`)
+      const egen = revisjon(db)
+      // Angre er en ny, validert endring fra revisjonen kollegaen så (A-NY-12).
+      const r = await samtidig(db, 'read committed', endreR(KONTO.planlegger1, 'borte', egen), endreR(KONTO.kollega, null, egen))
+      expect(r.steg).toBe('PT409')
+      expect(cellen(db).split(':')[0]).toBe('borte')
+      const planleggerens = cellen(db)
+      const okt = new Okt(db)
+      try {
+        expect(await okt.kjor(`begin; ${endreR(KONTO.kollega, null, egen)}`)).toBe('PT409')
+        expect(await okt.kjor('rollback;')).toBe('00000')
+      } finally {
+        okt.avslutt()
+      }
+      expect(cellen(db)).toBe(planleggerens)
+    }, 30_000)
+
+    it('lar kollegaen angre sin egen endring når ingen andre har rørt cellen', async () => {
+      const db = nyDatabase()
+      psql(db, `begin; ${endreR(KONTO.kollega, 'hjemmekontor')} commit;`)
+      psql(db, `begin; ${endreR(KONTO.kollega, null, revisjon(db))} commit;`)
+      expect(cellen(db)).toBe('')
+    }, 30_000)
+  })
+
+  // Dørklokken (#631) har én rad per fagmiljø og måned, og en endring over flere
+  // måneder ringer dem i stigende rekkefølge, så to endringer ikke kan låse hverandre.
+  describe('når to endringer over de samme to månedene ringer dørklokken samtidig', () => {
+    /** De to første virkedagene i måneden etter `dato` og i måneden etter den. */
+    const dager = (() => {
+      const virkedag = (d: string) => weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)
+      const forste = (maned: string) => {
+        const ut: string[] = []
+        for (let d = `${maned}-01`; ut.length < 2; d = addDays(d, 1)) if (virkedag(d)) ut.push(d)
+        return ut
+      }
+      const a = addDays(`${dato.slice(0, 7)}-01`, 40).slice(0, 7)
+      const b = addDays(`${a}-01`, 40).slice(0, 7)
+      return { a, b, i_a: forste(a), i_b: forste(b) }
+    })()
+    const endreDager = (bruker: string, navn: string, datoer: string[]) =>
+      `${som(bruker)} select public.personal_endre_kalender(${S}, '${JSON.stringify(
+        datoer.map((d) => ({ medarbeider: ider[navn], dato: d, revisjon: null, status: 'borte' })),
+      )}');`
+
+    it('venter heller enn å gi vranglås, når forespørslene lister månedene i motsatt rekkefølge', async () => {
+      const db = nyDatabase()
+      psql(db, `insert into public.personal_klokker (fagmiljo_id, maned) values (${S}, '${dager.a}-01'), (${S}, '${dager.b}-01') on conflict do nothing;`)
+      const holder = new Okt(db)
+      const en = new Okt(db)
+      const to = new Okt(db)
+      try {
+        // En tredje holder den andre måneden, så den første endringen står midt i ringingen.
+        expect(await holder.kjor(`begin; select 1 from public.personal_klokker where fagmiljo_id = ${S} and maned = '${dager.b}-01' for update;`)).toBe('00000')
+        expect(await en.kjor('begin;')).toBe('00000')
+        expect(await to.kjor('begin;')).toBe('00000')
+        // Den første lister den senere måneden først, den andre den tidligere.
+        const svarEn = en.send(endreDager(KONTO.planlegger1, 'Alma Berg', [dager.i_b[0]!, dager.i_a[0]!]))()
+        expect(await en.venterFortsatt(svarEn, 500)).toBe(true)
+        const svarTo = to.send(endreDager(KONTO.planlegger2, 'Noor Aasen', [dager.i_a[1]!, dager.i_b[1]!]))()
+        expect(await to.venterFortsatt(svarTo, 500)).toBe(true)
+        expect(await holder.kjor('commit;')).toBe('00000')
+        // Uten fast rekkefølge ville den første nå vente på den tidligere måneden, som den andre holder (40P01).
+        expect(await svarEn).toBe('00000')
+        expect(await to.venterFortsatt(svarTo, 300)).toBe(true)
+        expect(await en.kjor('commit;')).toBe('00000')
+        expect(await svarTo).toBe('00000')
+        expect(await to.kjor('commit;')).toBe('00000')
+      } finally {
+        holder.avslutt()
+        en.avslutt()
+        to.avslutt()
+      }
+      expect(psql(db, `select count(*) from personal.oppforinger where fagmiljo_id = ${S}`)).toBe('4')
+    }, 30_000)
+  })
+
+  // K-DAT-6 (personal.md §8.7 «Ytelse»): et fagmiljø med 30 medarbeidere og statuser hele arbeidsåret.
+  describe('med 30 medarbeidere og statuser hele arbeidsåret', () => {
+    const FRIST_MS = 1000
+    const ar = Number(todayIn('Europe/Oslo').slice(0, 4))
+    const fra = `${ar}-01-01`
+    const til = `${ar}-12-31`
+
+    /**
+     * Fyller Sandkasse rett i tabellene, som superbruker og uten utløserne:
+     * det er lesingen som måles. 18 syntetiske medarbeidere til, og for hver
+     * hverdag én med Vakt 1, én med Vakt 2 og resten med andre statuser, med
+     * noen tomme celler.
+     */
+    const fyll = (db: string) =>
+      psql(
+        db,
+        `begin;
+         set local session_replication_role = replica;
+         insert into personal.medarbeidere (fagmiljo_id, syntetisk_navn, aktiv_fra)
+         select ${S}, 'Ytelse ' || chr(64 + i), '${fra}' from generate_series(1, 18) i;
+         with m as (select id, row_number() over (order by id) n from personal.medarbeidere where fagmiljo_id = ${S}),
+         d as (select dag::date, row_number() over (order by dag) k from generate_series('${fra}'::date, '${til}'::date, '1 day') dag where extract(isodow from dag) < 6)
+         insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon, merknad)
+         select ${S}, m.id, d.dag,
+           case (m.n + d.k) % 30 when 0 then 'vakt1' when 1 then 'vakt2'
+             else (array['borte', 'ferie', 'hjemmekontor', 'forskning', 'undervisning', 'avspasering', 'onske-fri', 'opplaering'])[1 + (m.n * 7 + d.k) % 8] end,
+           1, case when (m.n + d.k) % 11 = 0 then 'Syntetisk merknad' end
+         from m cross join d where (m.n * 3 + d.k) % 9 <> 0
+         on conflict on constraint oppforinger_celle do nothing;
+         commit;
+         analyze personal.oppforinger;
+         select count(*) from personal.medarbeidere where fagmiljo_id = ${S};`,
+      )
+
+    /** Kjøretiden til ett kall av `personal_kalender` for hele året, som den innloggede, målt av psql. */
+    const kjoretid = (db: string, bruker: string) => {
+      const ut = psql(
+        db,
+        `begin; ${som(bruker)}
+         \\timing on
+         select jsonb_array_length(public.personal_kalender(${S}, '${fra}', '${til}') -> 'oppforinger');
+         \\timing off
+         commit;`,
+      )
+      const tid = /Time: ([\d.]+) ms/.exec(ut)
+      const antall = /^(\d+)$/m.exec(ut)
+      return { ms: Number(tid![1]), antall: Number(antall![1]) }
+    }
+
+    it('svarer på under ett sekund for hele året, for administratoren og planleggeren (K-DAT-6)', () => {
+      const db = nyDatabase()
+      expect(fyll(db).split('\n').at(-1)).toBe('30')
+      const lagret = Number(psql(db, `select count(*) from personal.oppforinger where fagmiljo_id = ${S} and dato between '${fra}' and '${til}'`))
+      expect(lagret).toBeGreaterThan(30 * 250 * 0.85)
+      for (const [hvem, bruker] of [
+        ['lokal administrator', KONTO.admin],
+        ['vaktplanansvarlig', KONTO.planlegger1],
+      ] as const) {
+        const { ms, antall } = kjoretid(db, bruker)
+        expect(antall, hvem).toBe(lagret)
+        expect(ms, `K-DAT-6: personal_kalender for ${ar} som ${hvem} tok ${ms} ms med ${antall} oppføringer, over ${FRIST_MS} ms`).toBeLessThan(FRIST_MS)
+      }
+    }, 120_000)
+  })
 })
