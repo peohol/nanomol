@@ -149,6 +149,15 @@ kjøringen uten at passordet skrives inn.
   direkte adresse til en fane, og bytte tilbake. Skriptet lager et syntetisk
   Sandkasse lokalt (testmiljø, migrasjonen `personal_utproving`).
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalkalendernettleser.ts` er
+  nettleserkontrollen av selve personalkalenderen (P3, #631): visningene og
+  hurtigtastene, statusboblen, angre og gjør om, overtakelse, dra og slipp,
+  bare tastatur, sanntid i en annen fane og angre over en annens endring,
+  «Vis som» kollega med egne statuser, filtrene etter ny innlasting, smal
+  skjerm med berøring og bunnark, og lyst og mørkt tema, uten at siden noen
+  gang blir bredere enn vinduet. Samme syntetiske Sandkasse som over (felles
+  hjelpere i `personalhjelp.ts`); registreringene fra neste uke fjernes før
+  og etter. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
   kontrollen fra D7 (`docs/d7-kontroll.md`): forsiden (panelene, «Tilpass
   forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,
