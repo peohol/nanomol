@@ -11,7 +11,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
 import { makeState } from './fixtures'
 
@@ -77,7 +77,7 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     fremhevet: (e) => !fremhev.length || (!!e && fremhev.includes(e.statusId)),
     valgte: flervalg ? [{ personId: 'f1', date: I_DAG }] : [],
     flervalg,
-    vises: (x) => visHelg || !erHelg(state.rules, x) || x === today,
+    vises: (x) => visHelg || !erHelg(state, x) || x === today,
     gaa: vi.fn(),
     dekning: (x) => dekningFor(state, x, today),
     aktivPaa,
@@ -117,13 +117,26 @@ describe('rene hjelpere i visning.ts', () => {
     expect(visning.utenforTekst('2026-12-30', undefined)).toBe('Ikke registrert')
   })
 
+  it('A-FLT-04: Helg skjuler helligdager etter oppsettet som gjaldt dagen, ikke det siste', () => {
+    const { state } = oppsett()
+    // Til og med 2026 hadde fagmiljøet ingen helligdagskalender; fra 2027 den norske.
+    const for_ = { ...state.rules, version: 1, effectiveFrom: '2000-01-01', workCalendar: { ...workCalendarOf(state.rules), holidayCalendar: 'none' as const } }
+    const na = { ...state.rules, version: 2, effectiveFrom: '2027-01-01', workCalendar: { ...workCalendarOf(state.rules), holidayCalendar: 'no' as const } }
+    const s2: PlannerState = { ...state, rules: na, ruleVersions: [for_], ruleVersionSeq: 2 }
+    const iDag = '2027-03-01'
+    // 1. mai 2026 er en fredag: ingen helligdag etter oppsettet som gjaldt da.
+    expect(erHelg(s2, '2026-05-01', iDag)).toBe(false)
+    expect(erHelg(s2, '2027-05-17', iDag)).toBe(true)
+    expect(erHelg(s2, '2026-05-02', iDag)).toBe(true)
+  })
+
   it('A-FLT-04: måneden uten helg har fem kolonner, men i dag på en lørdag står med tomme plasser ellers', () => {
     const { state } = oppsett()
-    const uten = visning.manedsrutenett('2027-01-15', (x) => !erHelg(state.rules, x))
+    const uten = visning.manedsrutenett('2027-01-15', (x) => !erHelg(state, x))
     expect(uten.kolonner).toEqual([0, 1, 2, 3, 4])
     // Første nyttårsdag er en hverdag: plassen står, men dagen er skjult.
     expect(uten.uker[0]!.find((x) => x.dato === '2027-01-01')?.vises).toBe(false)
-    const lordag = visning.manedsrutenett('2027-01-15', (x) => !erHelg(state.rules, x) || x === '2027-01-09')
+    const lordag = visning.manedsrutenett('2027-01-15', (x) => !erHelg(state, x) || x === '2027-01-09')
     expect(lordag.kolonner).toEqual([0, 1, 2, 3, 4, 5])
     expect(
       lordag.uker

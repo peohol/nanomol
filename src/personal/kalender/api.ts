@@ -1,14 +1,14 @@
 /**
  * Kallene kalenderen gjør mot databasen (docs/personal-database.md,
- * «Kalenderen»): hente et tidsrom, endre celler samlet, og innvilge eller
- * trekke tilbake vaktfritak. Databasen kontrollerer rollen, reglene og
+ * «Kalenderen»): hente et tidsrom og endre celler samlet, med vaktfritaket
+ * i samme endring. Databasen kontrollerer rollen, reglene og
  * revisjonene ved hvert kall, og feilene kommer tilbake med meldingen derfra.
  */
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
 import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
 import { FinnesIkke } from '../grunnlag'
-import { lesOppforing, lesOppforinger, type Endring, type Fritaksendring, type Lestoppforing } from './data'
+import { lesOppforing, lesOppforinger, type Endring, type Lestoppforing } from './data'
 
 /** En feil fra kalenderkallene. `konflikt`: en celle er endret av en annen siden den ble hentet (`PT409`). */
 export class Kalenderfeil extends Error {
@@ -58,12 +58,4 @@ export const endreKalender = (fagmiljo: string, endringer: readonly Endring[]): 
       const o = objekt(c)
       return typeof o.medarbeider === 'string' && typeof o.dato === 'string' ? [{ personId: o.medarbeider, date: o.dato, oppforing: lesOppforing(o.oppforing) }] : []
     }),
-  )
-
-/** Innvilger eller trekker tilbake administrativt vaktfritak (lokal administrator). */
-export const settFritak = (fagmiljo: string, f: Fritaksendring): Promise<Lestoppforing | null> =>
-  kall(
-    'personal_sett_fritak',
-    { fagmiljo, medarbeider: f.medarbeider, dato: f.dato, fritak: f.fritak, forventet_revisjon: f.revisjon, forventet_fritak_revisjon: f.fritakRevisjon },
-    lesOppforing,
   )

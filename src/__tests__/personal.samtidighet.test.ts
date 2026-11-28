@@ -130,7 +130,10 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
     return db
   }
 
-  const endre = (bruker: string, endringer: { navn: string; revisjon?: number | null; status: string | null; merknad?: string }[]) =>
+  const endre = (
+    bruker: string,
+    endringer: { navn: string; revisjon?: number | null; status: string | null; merknad?: string; fritak?: boolean; fritak_revisjon?: number }[],
+  ) =>
     `${som(bruker)} select public.personal_endre_kalender(${S}, '${JSON.stringify(
       endringer.map(({ navn, revisjon, ...rest }) => ({ medarbeider: ider[navn], dato, revisjon: revisjon ?? null, ...rest })),
     )}');`
@@ -281,6 +284,38 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       // Begge rekkefølgene lagrer hele merknadsendringen; fritaket bare når det kom først.
       expect(celler(db).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'borte', true], ['Tobias Lunde', 'ferie', false]])
       expect(celler(db2).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'borte', false], ['Tobias Lunde', 'ferie', false]])
+    }, 30_000)
+
+    it('lagrer en status med fritak i én transaksjon: et samtidig fritak eller en samtidig status gir konflikt for hele endringen', async () => {
+      // Angre som gjenoppretter Borte med fritak for Noor og samtidig en annen celle, mens fritaket endres av en annen.
+      const db = nyDatabase()
+      psql(db, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`)
+      const o = celler(db)[0]!
+      const angre = endre(KONTO.admin, [
+        { navn: 'Tobias Lunde', status: 'ferie' },
+        { navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', fritak: true, fritak_revisjon: o.fritak_revisjon },
+      ])
+      const fritak = `${som(KONTO.admin)} select public.personal_sett_fritak(${S}, '${ider['Noor Aasen']}', '${dato}', true, ${o.revisjon}, ${o.fritak_revisjon});`
+      const r = await samtidig(db, 'read committed', fritak, angre)
+      expect(r.steg).toBe('PT409')
+      // Ingen del av angringen er lagret: Tobias har ingen status, og fritaket er det den andre satte.
+      expect(celler(db).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'borte', true]])
+
+      // En samtidig ny status i den samme cellen: angringen med fritak avvises helt.
+      const db2 = nyDatabase()
+      psql(db2, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'hjemmekontor' }])} commit;`)
+      const o2 = celler(db2)[0]!
+      const r2 = await samtidig(
+        db2,
+        'read committed',
+        endre(KONTO.planlegger1, [{ navn: 'Noor Aasen', revisjon: o2.revisjon, status: 'ferie' }]),
+        endre(KONTO.admin, [
+          { navn: 'Tobias Lunde', status: 'ferie' },
+          { navn: 'Noor Aasen', revisjon: o2.revisjon, status: 'borte', fritak: true },
+        ]),
+      )
+      expect(r2.steg).toBe('PT409')
+      expect(celler(db2).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'ferie', false]])
     }, 30_000)
 
     it('tar datoen før raden også for fritaket, så ingen venter i ring', async () => {

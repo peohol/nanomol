@@ -317,6 +317,15 @@ ingenting (K-DAT-2):
 Samme status i cellen beholder registreringen (låsen, fritaket og
 regelversjonen); en ny status er en ny registrering (`entryFromPlan`).
 
+Fra P3 kan en endring også ha det administrative vaktfritaket (`fritak`, ja
+eller nei), så statusen og fritaket lagres i samme transaksjon: en angring
+som gjenoppretter en status med fritak, gjenoppretter begge eller ingen av
+dem. Det krever `manageExemption` (ellers `42501`) og en status som kan ha
+administrativt fritak (ellers `22023`). For den samme registreringen (samme
+status) må `fritak_revisjon` være den klienten så (ellers `PT409`); en ny
+registrering har ingen. Fritaket settes til slutt i cellen, etter statusen.
+Kalenderen i appen sender alle sine endringer slik.
+
 `public.personal_sett_fritak(...)` krever `manageExemption` (lokal
 administrator), revisjonen og fritaksrevisjonen klienten så, og en status som
 kan ha administrativt fritak. Vaktplanansvarlige kan ikke gi fritak, heller
@@ -497,8 +506,10 @@ med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
 - i `read committed`, som data-API-et bruker: to som lagrer oppsettet fra den
   samme versjonen, to som endrer den samme cellen, den samme vakten til to,
   grensen rett i tabellen, fritaket mot en statusendring og mot flere celler
-  samme dag i begge rekkefølger, at fritaket tar datoen før raden, og en status
-  som fjernes fra oppsettet mens den tas i bruk, i begge rekkefølger;
+  samme dag i begge rekkefølger, at fritaket tar datoen før raden, at en status
+  med fritak lagres i én transaksjon slik at et samtidig fritak eller en
+  samtidig status gir konflikt for hele endringen, og en status som fjernes fra
+  oppsettet mens den tas i bruk, i begge rekkefølger;
 - i `read committed`: utpeking, lagring av oppsettet, endring i kalenderen og
   fritak mens rollen eller medlemskapet til den som handler fjernes;
 - i `read committed`, i et fagmiljø der medlemmene er medarbeiderne (P2c):

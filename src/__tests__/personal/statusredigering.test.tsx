@@ -30,6 +30,8 @@ const fake = vi.hoisted(() => ({
   kast: null as string | null,
   state: null as unknown,
   angre: () => {},
+  /** Endrer kalenderen utenfra, som når dørklokken henter en annens endring. */
+  utenfra: (_s: unknown) => {},
 }))
 
 vi.mock('../../personal/kalender/Kalenderdata', async () => {
@@ -76,6 +78,7 @@ function Fake({ start, role, meg, children }: { start: PlannerState; role: Role;
     fake.state = s
     settState(s)
   }
+  fake.utenfra = (s) => act(() => sett(s as PlannerState))
   fake.angre = () => {
     const forrige = historie.current.pop()
     if (forrige) act(() => sett(forrige))
@@ -361,6 +364,40 @@ describe('merknad og klokkeslett (A-MRK-01–07)', () => {
     visBoble(naa())
     await userEvent.click(valg('Forskning'))
     expect(status('f1')).toMatchObject({ statusId: S.research, note: 'Møte kl. 10' })
+  })
+})
+
+describe('et merknadsutkast mens cellen endres (A-NY-12)', () => {
+  const medStatus = () => medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice, note: 'Før' })
+  const endre = (endring: Partial<CalendarEntry>) =>
+    fake.utenfra({ ...naa(), entries: naa().entries.map((e) => (e.personId === 'f1' && e.date === TUE ? { ...e, ...endring } : e)) })
+
+  it('lagrer ikke over en annens nyere merknad, og viser at utkastet ikke er lagret', async () => {
+    visBoble(medStatus())
+    const felt = screen.getByRole('textbox', { name: 'Merknad' }) as HTMLTextAreaElement
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'Mitt utkast')
+    endre({ note: 'En annens merknad' })
+    await userEvent.tab()
+    expect(status('f1')?.note).toBe('En annens merknad')
+    expect(fake.lagret).toEqual([])
+    expect(felt.value).toBe('En annens merknad')
+    expect(screen.getByText('Cellen ble endret mens du skrev, så endringen er ikke lagret.')).toBeTruthy()
+    // Et nytt utkast etter konflikten lagres som vanlig.
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'Nytt utkast')
+    await userEvent.tab()
+    expect(status('f1')?.note).toBe('Nytt utkast')
+  })
+
+  it('lagrer ikke utkastet mot en ny registrering, når statusen er erstattet mens boblen var åpen', async () => {
+    const { unmount } = visBoble(medStatus())
+    await userEvent.type(screen.getByRole('textbox', { name: 'Merknad' }), ' og etter')
+    endre({ id: 'ny', statusId: S.research, note: undefined })
+    unmount()
+    expect(status('f1')).toMatchObject({ id: 'ny', statusId: S.research })
+    expect(status('f1')?.note).toBeUndefined()
+    expect(fake.lagret).toEqual([])
   })
 })
 

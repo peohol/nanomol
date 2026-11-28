@@ -116,7 +116,7 @@ function Kalender() {
     [settDato, valgtVisning, endreValg],
   )
   // Dagens dato vises alltid, også når helgen er skjult (I dag og T).
-  const vises = useCallback((x: IsoDate) => visHelg || !erHelg(state.rules, x) || x === today, [visHelg, today, state.rules])
+  const vises = useCallback((x: IsoDate) => visHelg || x === today || !erHelg(state, x, today), [visHelg, today, state])
   const iDag = () => {
     til(valgtVisning, today)
     settFokus((n) => n + 1)

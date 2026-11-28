@@ -39,7 +39,7 @@ function oppsett() {
     fremhevet: () => true,
     valgte: [],
     flervalg: false,
-    vises: (x: IsoDate) => !erHelg(state.rules, x) || x === LORDAG,
+    vises: (x: IsoDate) => !erHelg(state, x) || x === LORDAG,
     gaa: vi.fn(),
     dekning: (x: IsoDate) => dekningFor(state, x, LORDAG),
     aktivPaa: () => true,

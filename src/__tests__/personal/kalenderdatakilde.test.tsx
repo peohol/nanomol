@@ -28,6 +28,8 @@ const db = vi.hoisted(() => ({
   hentinger: [] as { fra: string; til: string }[],
   endringer: [] as Endring[][],
   nesteId: 1,
+  /** Holder svaret på en henting tilbake til løftet er innfridd; svaret er lest før det. */
+  vent: null as null | Promise<void>,
   ringer: null as null | ((n: number | null, rad?: Record<string, unknown> | null) => void),
 }))
 
@@ -50,7 +52,9 @@ vi.mock('../../personal/kalender/api', async (original) => {
     ...ekte,
     hentKalender: async (_fm: string, fra: string, til: string) => {
       db.hentinger.push({ fra, til })
-      return [...db.celler.entries()].filter(([, c]) => c.entry.date >= fra && c.entry.date <= til).map(([k]) => les(k))
+      const svar = [...db.celler.entries()].filter(([, c]) => c.entry.date >= fra && c.entry.date <= til).map(([k]) => les(k))
+      if (db.vent) await db.vent
+      return svar
     },
     endreKalender: async (_fm: string, endringer: Endring[]) => {
       db.endringer.push(endringer)
@@ -111,7 +115,8 @@ function grunnlag(rolle: Role, meg: string | null = null): Kalendergrunnlag {
     enhet: { id: 'sandkasse', name: 'Sandkasse', workYearStartMonth: 1, timeZone: 'Europe/Oslo', hideWeekendsByDefault: false },
     kategorier: [{ id: 'lis', name: 'LIS', short: 'LIS' }],
     regelsett: [{ ...defaultRuleSet(), version: 1 }],
-    medarbeidere: [medarbeider('a'), medarbeider('b')],
+    // b er kvalifisert for Vakt 1 først fra 2. desember.
+    medarbeidere: [medarbeider('a'), { ...medarbeider('b'), kvalifikasjoner: [{ status: S.duty1, fra: '2026-12-02', til: null }] }],
   }
 }
 
@@ -120,17 +125,19 @@ function lagret(personId: string, date: string, statusId: string, revisjon = 1) 
   db.celler.set(`${date}|${personId}`, { entry, revisjon })
 }
 
-async function vis(rolle: Role, meg: string | null = null) {
+async function vis(rolle: Role, meg: string | null = null, { hentet = true } = {}) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <Kalenderdata fagmiljo="sandkasse" grunnlag={grunnlag(rolle, meg)} hentGrunnlag={() => {}}>
+    <Kalenderdata fagmiljo="sandkasse" grunnlag={grunnlag(rolle, meg)} hentGrunnlag={hentGrunnlag}>
       {children}
     </Kalenderdata>
   )
   const r = renderHook(() => useKalender(), { wrapper })
   act(() => r.result.current.vis(MANED.fra, MANED.til))
-  await waitFor(() => expect(r.result.current.hentet(MANED.fra, MANED.til)).toBe(true))
+  if (hentet) await waitFor(() => expect(r.result.current.hentet(MANED.fra, MANED.til)).toBe(true))
   return r
 }
+
+const hentGrunnlag = vi.fn()
 
 const celle = (s: PlannerState, personId: string, date: string) => s.entries.find((e) => e.personId === personId && e.date === date)
 
@@ -148,6 +155,8 @@ beforeEach(() => {
   db.hentinger = []
   db.endringer = []
   db.nesteId = 1
+  db.vent = null
+  hentGrunnlag.mockClear()
 })
 
 afterEach(() => {
@@ -222,6 +231,45 @@ describe('samtidige endringer (A-NY-12)', () => {
     expect(celle(r.result.current.state, 'b', '2026-12-08')?.statusId).toBe(S.away)
   })
 
+  it('sender en endring av samme celle med revisjonen brukeren så, også når dørklokken har hentet en nyere', async () => {
+    lagret('a', '2026-12-03', S.away, 1)
+    const r = await vis('planner')
+    const for_ = r.result.current.state
+    const ferie = satt(for_, 'a', '2026-12-03', S.vacation)
+    // En annen endrer den samme cellen til Hjemmekontor, og dørklokken henter revisjon 2 før endringen her sendes.
+    db.celler.set('2026-12-03|a', { entry: { ...db.celler.get('2026-12-03|a')!.entry, statusId: S.homeOffice }, revisjon: 2 })
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+    })
+    await waitFor(() => expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.homeOffice))
+    await act(async () => expect(await r.result.current.commit('Ferie', ferie, for_)).toBe(false))
+    expect(db.endringer.at(-1)![0]).toMatchObject({ revisjon: 1, status: S.vacation })
+    expect(db.celler.get('2026-12-03|a')!.entry.statusId).toBe(S.homeOffice)
+    expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error', message: 'Cellen er endret av en annen. Kalenderen hentes på nytt.' })
+  })
+
+  it('sender flere egne endringer av samme celle etter hverandre med revisjonene de forrige ga', async () => {
+    lagret('a', '2026-12-03', S.away, 1)
+    const r = await vis('planner')
+    let forste: Promise<boolean>, andre: Promise<boolean>
+    act(() => {
+      forste = r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-03', S.vacation))
+    })
+    // Den andre regnes ut fra det den første viser, før den første er lagret.
+    act(() => {
+      andre = r.result.current.commit('Hjemmekontor', satt(r.result.current.state, 'a', '2026-12-03', S.homeOffice))
+    })
+    await act(async () => {
+      expect(await forste!).toBe(true)
+      expect(await andre!).toBe(true)
+    })
+    expect(db.endringer.slice(-2).map((e) => [e[0]!.revisjon, e[0]!.status])).toEqual([
+      [1, S.vacation],
+      [2, S.homeOffice],
+    ])
+    expect(db.celler.get('2026-12-03|a')).toMatchObject({ revisjon: 3, entry: { statusId: S.homeOffice } })
+  })
+
   it('angrer ikke over en annens senere endring', async () => {
     const r = await vis('planner')
     await act(async () => {
@@ -264,11 +312,17 @@ describe('egne statuser (K-TIL-6, K-DAT-4)', () => {
       await r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-01', S.vacation))
     })
     expect(r.result.current.today).toBe('2026-12-01')
+    const kvalifisert = () => r.result.current.state.people.find((p) => p.id === 'b')!.qualifications
+    expect(kvalifisert()).toEqual([])
     await act(async () => {
       vi.setSystemTime(new Date('2026-12-02T00:00:30+01:00'))
       document.dispatchEvent(new Event('visibilitychange'))
     })
     await waitFor(() => expect(r.result.current.today).toBe('2026-12-02'))
+    // Medarbeiderne regnes fra den nye dagen, og grunnlaget hentes på nytt.
+    expect(r.result.current.state.peopleFrom).toBe('2026-12-02')
+    expect(kvalifisert()).toEqual([S.duty1])
+    expect(hentGrunnlag).toHaveBeenCalledTimes(1)
     const sendt = db.endringer.length
     act(() => r.result.current.undo())
     expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error', message: '«Ferie» kan ikke angres: Tidligere dager rettes av vaktplanansvarlig.' })
@@ -296,5 +350,43 @@ describe('dørklokken (K-KON-5)', () => {
     })
     await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-10')?.statusId).toBe(S.away))
     expect(db.hentinger.slice(for_)).toEqual([MANED])
+  })
+
+  it('henter måneden igjen når den ringer mens den hentes, så et svar lest før endringen ikke blir stående', async () => {
+    const r = await vis('planner')
+    const for_ = db.hentinger.length
+    let slipp = () => {}
+    db.vent = new Promise<void>((ok) => (slipp = ok))
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+    })
+    await waitFor(() => expect(db.hentinger.length).toBe(for_ + 1))
+    // Hentingen har lest måneden; så endrer en annen den, og klokken ringer igjen.
+    lagret('b', '2026-12-11', S.away)
+    await act(async () => {
+      db.ringer?.(2, { maned: '2026-12-01' })
+      await new Promise((ok) => setTimeout(ok, 300))
+    })
+    expect(db.hentinger.length).toBe(for_ + 1)
+    db.vent = null
+    await act(async () => slipp())
+    await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-11')?.statusId).toBe(S.away))
+    expect(db.hentinger.slice(for_)).toEqual([MANED, MANED])
+  })
+
+  it('mister ikke en ringing under den første hentingen av måneden', async () => {
+    let slipp = () => {}
+    db.vent = new Promise<void>((ok) => (slipp = ok))
+    const r = await vis('planner', null, { hentet: false })
+    await waitFor(() => expect(db.hentinger).toHaveLength(1))
+    lagret('b', '2026-12-14', S.away)
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      await new Promise((ok) => setTimeout(ok, 300))
+    })
+    db.vent = null
+    await act(async () => slipp())
+    await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-14')?.statusId).toBe(S.away))
+    expect(db.hentinger).toEqual([MANED, MANED])
   })
 })

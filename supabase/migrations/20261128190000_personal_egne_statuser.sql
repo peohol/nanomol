@@ -204,6 +204,59 @@ as $$
   select personal.statusbrudd(m, dag, status, tid_ok, merknad, samme, '[]'::jsonb)
 $$;
 
+-- Formen på en endring, som før, og med det administrative vaktfritaket i
+-- samme endring (`fritak`, og `fritak_revisjon` når registreringen er den
+-- samme), så en status og fritaket lagres sammen eller ikke i det hele tatt.
+create or replace function personal.endringsform(e jsonb)
+returns boolean
+language plpgsql
+immutable
+set search_path = ''
+as $$
+begin
+  if jsonb_typeof(e) is distinct from 'object'
+     or exists (select 1 from jsonb_object_keys(e) k where k not in ('medarbeider', 'dato', 'revisjon', 'status', 'tid', 'merknad', 'fritak', 'fritak_revisjon')) then
+    return false;
+  end if;
+  -- Revisjonen og statusen må stå der, også som null: en manglende status
+  -- skal ikke kunne leses som å fjerne registreringen.
+  if not (e ? 'revisjon' and e ? 'status') then
+    return false;
+  end if;
+  if jsonb_typeof(e -> 'medarbeider') is distinct from 'string'
+     or (e ->> 'medarbeider') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+     or personal.som_dato(case when jsonb_typeof(e -> 'dato') = 'string' then e ->> 'dato' end) is null then
+    return false;
+  end if;
+  if coalesce(jsonb_typeof(e -> 'revisjon'), 'null') <> 'null' and not personal.er_heltall(e -> 'revisjon') then
+    return false;
+  end if;
+  if coalesce(jsonb_typeof(e -> 'status'), 'null') not in ('null', 'string')
+     or coalesce(jsonb_typeof(e -> 'merknad'), 'null') not in ('null', 'string')
+     or coalesce(jsonb_typeof(e -> 'tid'), 'null') not in ('null', 'object') then
+    return false;
+  end if;
+  -- Å fjerne en status har ingen merknad, tid eller fritak.
+  if coalesce(jsonb_typeof(e -> 'status'), 'null') = 'null'
+     and (coalesce(jsonb_typeof(e -> 'tid'), jsonb_typeof(e -> 'merknad'), 'null') <> 'null' or e ? 'fritak') then
+    return false;
+  end if;
+  if jsonb_typeof(e -> 'tid') = 'object' then
+    if exists (select 1 from jsonb_object_keys(e -> 'tid') k where k not in ('start', 'end'))
+       or jsonb_typeof(e -> 'tid' -> 'start') is distinct from 'number'
+       or jsonb_typeof(e -> 'tid' -> 'end') is distinct from 'number' then
+      return false;
+    end if;
+  end if;
+  -- Fritaket er ja eller nei, og fritaksrevisjonen hører bare til et fritak.
+  if (e ? 'fritak' and jsonb_typeof(e -> 'fritak') is distinct from 'boolean')
+     or (e ? 'fritak_revisjon' and not (e ? 'fritak' and personal.er_heltall(e -> 'fritak_revisjon'))) then
+    return false;
+  end if;
+  return true;
+end;
+$$;
+
 -- Endringer i kalenderen, lagret samlet eller ikke i det hele tatt (K-DAT-2),
 -- som før, med det P3 legger til:
 --
@@ -215,6 +268,11 @@ $$;
 --   (`personal.statusbrudd` med lista), så rekkefølgen i lista ikke avgjør
 --   noe. Cellene lagres så i fast rekkefølge (dato, medarbeider), så
 --   dørklokkene ringes i samme rekkefølge av alle og ingen venter i ring.
+-- - Det administrative vaktfritaket kan stå i samme endring (`fritak`), bare
+--   med `manageExemption` og bare for en status som kan ha det. For den samme
+--   registreringen (samme status) må `fritak_revisjon` være den som ble
+--   hentet; en ny registrering har ingen. Statusen og fritaket lagres i samme
+--   transaksjon, også når angre gjenoppretter en status med fritak.
 create or replace function public.personal_endre_kalender(fagmiljo uuid, endringer jsonb)
 returns jsonb
 language plpgsql
@@ -276,6 +334,25 @@ begin
       raise exception 'Kalenderen er endret av en annen siden den ble hentet. Hent den på nytt.'
         using errcode = 'PT409', detail = jsonb_build_object('endring', nr)::text;
     end if;
+    if e ? 'fritak' then
+      if not personal.kan(r, 'manageExemption') then
+        raise exception 'Bare lokal administrator kan gi vaktfritak.'
+          using errcode = '42501', detail = jsonb_build_object('endring', nr, 'medarbeider', m.id, 'dato', dag)::text;
+      end if;
+      if gammel.id is not null and gammel.status_id = (e ->> 'status') then
+        if gammel.fritak_revisjon is distinct from (e ->> 'fritak_revisjon')::bigint then
+          raise exception 'Kalenderen er endret av en annen siden den ble hentet. Hent den på nytt.'
+            using errcode = 'PT409', detail = jsonb_build_object('endring', nr)::text;
+        end if;
+      elsif e ? 'fritak_revisjon' then
+        raise exception 'Endring % har feil form.', nr using errcode = '22023', detail = jsonb_build_object('endring', nr)::text;
+      end if;
+      if (e -> 'fritak')::boolean
+         and (personal.statusdef(personal.regler_for(m.fagmiljo_id, dag), e ->> 'status') ->> 'dutyExemption') is distinct from 'administrative' then
+        raise exception 'Statusen kan ikke ha administrativt vaktfritak.'
+          using errcode = '22023', detail = jsonb_build_object('endring', nr, 'medarbeider', m.id, 'dato', dag)::text;
+      end if;
+    end if;
     if egne then
       sperre := personal.egen_sperre(m, dag, gammel, e, meg, i_dag);
       if sperre is not null then
@@ -327,6 +404,12 @@ begin
         fra_min = (e -> 'tid' ->> 'start')::smallint, til_min = (e -> 'tid' ->> 'end')::smallint, merknad = ny_merknad,
         laast = false, fritak = false, regelversjon = (personal.oppsett_for(m.fagmiljo_id, dag)).versjon
       where o.id = gammel.id;
+    end if;
+    -- Fritaket til slutt, på registreringen slik den nå er (en ny status får
+    -- aldri fritaket til den forrige, `personal.for_oppforing`).
+    if e ? 'fritak' then
+      update personal.oppforinger o set fritak = (e -> 'fritak')::boolean
+      where o.medarbeider_id = m.id and o.dato = dag and o.fritak is distinct from (e -> 'fritak')::boolean;
     end if;
   end loop;
 

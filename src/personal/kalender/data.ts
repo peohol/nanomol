@@ -104,20 +104,21 @@ function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate): IsoDate[]
  * gjaldt hver dag. Tidligere dager vurderes etter medarbeiderlisten som gjaldt
  * da (`peopleHistory`), i dag og fremover etter dagens, der den som begynner
  * senere, også står som aktiv; `aktivPaa` sier hvilke dager hen faktisk er med.
+ * `iDag` er dagen som gjelder, når siden har stått åpen over midnatt.
  */
-export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[]): PlannerState {
+export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag: IsoDate = g.iDag): PlannerState {
   const rules = g.regelsett[g.regelsett.length - 1]!
   const harUtenStilling = g.medarbeidere.some((m) => !m.stilling)
   const dutyShares: Record<string, DutyShareSchedule> = Object.fromEntries(g.medarbeidere.map((m) => [m.id, m.vaktandel]))
   return {
     unit: g.enhet,
     categories: harUtenStilling ? [...g.kategorier, UTEN_STILLING] : g.kategorier,
-    people: g.medarbeidere.map((m) => person(m, g.iDag, aktivFraOgMed(m, g.iDag))),
+    people: g.medarbeidere.map((m) => person(m, iDag, aktivFraOgMed(m, iDag))),
     rules,
     ruleVersions: g.regelsett.slice(0, -1),
     ruleVersionSeq: rules.version,
-    peopleFrom: g.iDag,
-    peopleHistory: skifter(g.medarbeidere, g.iDag).map((dag) => ({ effectiveFrom: dag, people: g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag))) })),
+    peopleFrom: iDag,
+    peopleHistory: skifter(g.medarbeidere, iDag).map((dag) => ({ effectiveFrom: dag, people: g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag))) })),
     entries,
     dutyShares,
   }
@@ -198,17 +199,31 @@ export function tidsromFor(maneder: readonly Maned[]): { fra: IsoDate; til: IsoD
 /** Høyst så mange måneder i ett kall: et helt arbeidsår (`personal.krev_tidsrom`, 400 dager). */
 export const MANEDER_PER_KALL = 12
 
-/** Månedene i grupper som kan hentes med ett kall hver. */
+/**
+ * Månedene i grupper som kan hentes med ett kall hver: sammenhengende måneder,
+ * høyst `MANEDER_PER_KALL` i hvert, så tidsrommet aldri blir lengre enn
+ * databasen tar imot, og ingen måneder mellom hentes uten å være bedt om.
+ */
 export function iKall(maneder: readonly Maned[]): Maned[][] {
-  const sortert = [...new Set(maneder)].sort()
   const ut: Maned[][] = []
-  for (let i = 0; i < sortert.length; i += MANEDER_PER_KALL) ut.push(sortert.slice(i, i + MANEDER_PER_KALL))
+  for (const m of [...new Set(maneder)].sort()) {
+    const g = ut[ut.length - 1]
+    if (g && g.length < MANEDER_PER_KALL && nesteManed(g[g.length - 1]!) === m) g.push(m)
+    else ut.push([m])
+  }
   return ut
 }
 
+/** Måneden etter. */
+const nesteManed = (m: Maned): Maned => manedFor(addMonths(manedStart(m), 1))
+
 // --- Endringene ------------------------------------------------------------------------------
 
-/** Én endring slik `personal_endre_kalender` tar imot den. */
+/**
+ * Én endring slik `personal_endre_kalender` tar imot den. `fritak` er det
+ * administrative vaktfritaket, lagret sammen med statusen; `fritak_revisjon`
+ * står når registreringen er den samme (samme status).
+ */
 export interface Endring {
   medarbeider: string
   dato: IsoDate
@@ -216,20 +231,12 @@ export interface Endring {
   status: string | null
   tid: TimeRange | null
   merknad: string | null
-}
-
-/** Et administrativt vaktfritak som innvilges eller trekkes tilbake (`personal_sett_fritak`). */
-export interface Fritaksendring {
-  medarbeider: string
-  dato: IsoDate
-  fritak: boolean
-  revisjon: number
-  fritakRevisjon: number
+  fritak?: boolean
+  fritak_revisjon?: number
 }
 
 export interface Endringer {
   endringer: Endring[]
-  fritak: Fritaksendring[]
   /** Cellene som endres, med registreringen før og etter. */
   celler: { personId: string; date: IsoDate; for?: CalendarEntry; etter?: CalendarEntry }[]
 }
@@ -241,15 +248,16 @@ const rang = (e: Endring, for_?: CalendarEntry) => (e.status === null ? 0 : for_
 
 /**
  * Endringene fra registreringene `for` (slik de ble hentet) til `etter`, med
- * revisjonene fra hentingen. En celle med samme registrering og bare et annet
- * fritak blir en fritaksendring; alt annet, også ny merknad eller tid, en
- * endring av cellen. Låsen hører til vaktplankladden (P4) og sendes ikke.
+ * revisjonene fra hentingen, én per celle. Samme status er samme registrering,
+ * som i databasen; et endret fritak følger med i den samme endringen, med
+ * fritaksrevisjonen, og en ny registrering med fritak får det i samme
+ * endring, så statusen og fritaket lagres sammen. Låsen hører til
+ * vaktplankladden (P4) og sendes ikke.
  */
 export function endringerMellom(for_: readonly CalendarEntry[], etter: readonly CalendarEntry[], versjoner: ReadonlyMap<string, Celleversjon>): Endringer {
   const a = entryIndex(for_ as CalendarEntry[])
   const b = entryIndex(etter as CalendarEntry[])
   const endringer: { e: Endring; for_?: CalendarEntry }[] = []
-  const fritak: Fritaksendring[] = []
   const celler: Endringer['celler'] = []
   for (const nokkel of new Set([...a.keys(), ...b.keys()])) {
     const x = a.get(nokkel)
@@ -257,23 +265,31 @@ export function endringerMellom(for_: readonly CalendarEntry[], etter: readonly 
     if (x === y) continue
     const { personId, date } = (x ?? y)!
     const versjon = versjoner.get(nokkel)
-    const sammeRegistrering = !!x && !!y && x.id === y.id && x.statusId === y.statusId
+    const sammeRegistrering = !!x && !!y && x.statusId === y.statusId
     const innhold = !sammeRegistrering || !sammeTid(x.time, y.time) || (x.note ?? '') !== (y.note ?? '')
-    if (innhold) {
-      if (x && !versjon) throw new Error('Kalenderen er ikke ferdig hentet. Prøv igjen.')
-      endringer.push({
-        e: { medarbeider: personId, dato: date, revisjon: x ? versjon!.revisjon : null, status: y?.statusId ?? null, tid: y?.time ?? null, merknad: y?.note ?? null },
-        for_: x,
-      })
+    const nyttFritak = !!y && (sammeRegistrering ? !!x.exempt !== !!y.exempt : !!y.exempt)
+    if (!innhold && !nyttFritak) continue
+    if (x && !versjon) throw new Error('Kalenderen er ikke ferdig hentet. Prøv igjen.')
+    const e: Endring = {
+      medarbeider: personId,
+      dato: date,
+      revisjon: x ? versjon!.revisjon : null,
+      status: y?.statusId ?? null,
+      tid: y?.time ?? null,
+      merknad: y?.note ?? null,
     }
-    if (sammeRegistrering && !!x.exempt !== !!y.exempt) {
-      if (!versjon || versjon.fritakRevisjon === undefined) throw new Error('Vaktfritaket kan ikke endres her.')
-      fritak.push({ medarbeider: personId, dato: date, fritak: !!y.exempt, revisjon: versjon.revisjon, fritakRevisjon: versjon.fritakRevisjon })
+    if (nyttFritak) {
+      e.fritak = !!y.exempt
+      if (sammeRegistrering) {
+        if (versjon?.fritakRevisjon === undefined) throw new Error('Vaktfritaket kan ikke endres her.')
+        e.fritak_revisjon = versjon.fritakRevisjon
+      }
     }
-    if (innhold || (sammeRegistrering && !!x.exempt !== !!y.exempt)) celler.push({ personId, date, ...(x ? { for: x } : {}), ...(y ? { etter: y } : {}) })
+    endringer.push({ e, for_: x })
+    celler.push({ personId, date, ...(x ? { for: x } : {}), ...(y ? { etter: y } : {}) })
   }
   endringer.sort((p, q) => rang(p.e, p.for_) - rang(q.e, q.for_))
-  return { endringer: endringer.map((x) => x.e), fritak, celler }
+  return { endringer: endringer.map((x) => x.e), celler }
 }
 
 /** Cellenøkkelen (`cellKey`) for en celle. */

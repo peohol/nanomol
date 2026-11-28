@@ -111,6 +111,15 @@ describe('månedene', () => {
     expect(kall.map((k) => k.length)).toEqual([MANEDER_PER_KALL, 3])
     expect(kall.flat()).toEqual(maneder)
   })
+
+  it('deler etter sammenhengende måneder, så to måneder langt fra hverandre aldri hentes i ett kall', () => {
+    expect(iKall(['2028-01', '2026-01', '2026-02', '2026-04'])).toEqual([['2026-01', '2026-02'], ['2026-04'], ['2028-01']])
+    expect(iKall(['2026-12', '2027-01'])).toEqual([['2026-12', '2027-01']])
+    for (const k of iKall([...manederI('2026-01-01', '2026-06-30'), '2027-12'])) {
+      const t = tidsromFor(k)!
+      expect((Date.parse(t.til) - Date.parse(t.fra)) / 86_400_000).toBeLessThanOrEqual(400)
+    }
+  })
 })
 
 describe('byggTilstand (A-KAL-08, A-MED-03)', () => {
@@ -161,13 +170,12 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
   it('frigjør før det tas: sletting, så erstatning, så nye celler, med revisjonene fra hentingen', () => {
     // Overtakelse: c tar Vakt 1 fra a, og b får Vakt 2 i stedet for Borte.
     const etter = [oppforing('y2', 'b', '2026-12-01', S.duty2), oppforing('z', 'c', '2026-12-01', S.duty1)]
-    const { endringer, fritak, celler } = endringerMellom(for_, etter, versjoner)
+    const { endringer, celler } = endringerMellom(for_, etter, versjoner)
     expect(endringer).toEqual([
       { medarbeider: 'a', dato: '2026-12-01', revisjon: 4, status: null, tid: null, merknad: null },
       { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.duty2, tid: null, merknad: null },
       { medarbeider: 'c', dato: '2026-12-01', revisjon: null, status: S.duty1, tid: null, merknad: null },
     ])
-    expect(fritak).toEqual([])
     expect(celler).toHaveLength(3)
   })
 
@@ -176,15 +184,29 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
     expect(endringerMellom(for_, etter, versjoner).endringer).toEqual([
       { medarbeider: 'a', dato: '2026-12-01', revisjon: 4, status: S.duty1, tid: { start: 540, end: 960 }, merknad: 'Kommer kl. 9' },
     ])
-    expect(endringerMellom(for_, [...for_], versjoner)).toEqual({ endringer: [], fritak: [], celler: [] })
+    expect(endringerMellom(for_, [...for_], versjoner)).toEqual({ endringer: [], celler: [] })
   })
 
-  it('gjør et endret fritak på samme registrering til en fritaksendring med begge revisjonene', () => {
+  it('sender et endret fritak på samme registrering i samme endring, med begge revisjonene', () => {
     const etter = [for_[0]!, { ...for_[1]!, exempt: true }]
-    expect(endringerMellom(for_, etter, versjoner)).toMatchObject({
-      endringer: [],
-      fritak: [{ medarbeider: 'b', dato: '2026-12-01', fritak: true, revisjon: 7, fritakRevisjon: 2 }],
-    })
+    expect(endringerMellom(for_, etter, versjoner).endringer).toEqual([
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.away, tid: null, merknad: null, fritak: true, fritak_revisjon: 2 },
+    ])
+  })
+
+  it('gir en ny registrering med fritak fritaket i samme endring, så angre gjenoppretter begge samlet', () => {
+    // Angre en sletting: statusen kommer tilbake med fritaket, uten fritaksrevisjon (ny registrering).
+    const etter = [for_[0]!, { ...for_[1]!, exempt: true }]
+    expect(endringerMellom([for_[0]!], etter, versjoner).endringer).toEqual([
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: null, status: S.away, tid: null, merknad: null, fritak: true },
+    ])
+    // Angre en erstatning: Vakt 1 hos b blir Borte med fritak igjen.
+    const erstattet = [for_[0]!, oppforing('y3', 'b', '2026-12-01', S.duty1)]
+    expect(endringerMellom(erstattet, etter, versjoner).endringer).toEqual([
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.away, tid: null, merknad: null, fritak: true },
+    ])
+    // Samme status med en annen id er samme registrering, som i databasen: ingen endring uten nytt innhold.
+    expect(endringerMellom(for_, [for_[0]!, { ...for_[1]!, id: 'annen' }], versjoner).endringer).toEqual([])
   })
 
   it('nekter å endre en celle som ikke er hentet, og et fritak uten fritaksrevisjon', () => {

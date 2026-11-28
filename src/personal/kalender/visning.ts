@@ -308,8 +308,12 @@ export function hentetidsrom(visning: Visning, p: Periode): { fra: IsoDate; til:
 /** Helligdagen etter fagmiljøets helligdagskalender, eller undefined. */
 export const helligdag = (rules: RuleSet, d: IsoDate): string | undefined => holidayName(d, workCalendarOf(rules).holidayCalendar ?? 'no')
 
-/** Det Helg-filteret skjuler: helger og helligdager. Arbeidsdag og behov følger fagmiljøets regler uansett. */
-export const erHelg = (rules: RuleSet, d: IsoDate): boolean => isWeekend(d) || !!helligdag(rules, d)
+/**
+ * Det Helg-filteret skjuler: helger og helligdager, etter helligdagskalenderen
+ * i oppsettet som gjaldt dagen (`rulesForDate`). Arbeidsdag og behov følger
+ * fagmiljøets regler uansett.
+ */
+export const erHelg = (state: PlannerState, d: IsoDate, today?: IsoDate): boolean => isWeekend(d) || !!helligdag(rulesForDate(state, d, today), d)
 
 /** Forrige eller neste periode. Dagsnavigasjonen hopper over dager som er skjult. */
 export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d: IsoDate) => boolean): IsoDate {

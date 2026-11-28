@@ -56,6 +56,8 @@ interface Endring {
   status?: string | null
   tid?: { start: number; end: number }
   merknad?: string
+  fritak?: boolean
+  fritak_revisjon?: number
 }
 
 const ENDRE = 'select public.personal_endre_kalender($1, $2)'
@@ -568,6 +570,52 @@ describe('fritaket (K-TIL-4, K-DAT-1)', () => {
         (e: { code: string }) => e.code,
       ),
     ).toBe('23514')
+  })
+
+  it('lagrer en status og fritaket i samme endring, eller ingen av dem (angre med fritak)', async () => {
+    const dato = addDays(uke(4), 2)
+    // En ny registrering med fritak, som når angre gjenoppretter en slettet status.
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away, { fritak: true })
+    const ny = (await celle('Noor Aasen', dato))!
+    expect([ny.status, ny.fritak]).toEqual([S_ID.away, true])
+    // En erstatning tilbake til en status med fritak: samme kall.
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.homeOffice)
+    expect((await celle('Noor Aasen', dato))!.fritak).toBe(false)
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away, { fritak: true })
+    expect((await celle('Noor Aasen', dato))!.fritak).toBe(true)
+    // Samme registrering: fritaket tas bort med fritaksrevisjonen, uten ny revisjon av innholdet.
+    const for_ = (await celle('Noor Aasen', dato))!
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away, { fritak: false, fritak_revisjon: for_.fritak_revisjon })
+    const etter = (await celle('Noor Aasen', dato))!
+    expect([etter.fritak, etter.revisjon]).toEqual([false, for_.revisjon])
+    expect(etter.fritak_revisjon).toBeGreaterThan(for_.fritak_revisjon!)
+
+    // Alt eller ingenting: en feil i fritaket stopper også statusen i samme kall.
+    const ingrid = await celle('Ingrid Falk', dato)
+    const forsok = (person: Person, fritak: Partial<Endring>) =>
+      feilFra(() =>
+        endre(person, [
+          { medarbeider: id('Ingrid Falk'), dato, revisjon: ingrid?.revisjon ?? null, status: S_ID.homeOffice },
+          { medarbeider: id('Noor Aasen'), dato, revisjon: etter.revisjon, status: S_ID.away, ...fritak },
+        ]),
+      )
+    // Foreldet fritaksrevisjon, og manglende fritaksrevisjon på samme registrering.
+    expect((await forsok('arkitektB', { fritak: true, fritak_revisjon: for_.fritak_revisjon }))?.code).toBe('PT409')
+    expect((await forsok('arkitektB', { fritak: true }))?.code).toBe('PT409')
+    // Uten myndighet: verken vaktplanansvarlig eller kollega kan gi fritak.
+    for (const uten of ['systemarkitekt', 'vanligB'] as const) {
+      expect((await forsok(uten, { fritak: true, fritak_revisjon: etter.fritak_revisjon }))?.code).toBe('42501')
+    }
+    // Feil form: et fritak på en fjernet status, og et fritak som ikke er ja eller nei.
+    for (const form of [{ status: null, fritak: false }, { fritak: 'ja' as unknown as boolean }]) {
+      expect((await forsok('arkitektB', form))?.code).toBe('22023')
+    }
+    expect((await celle('Ingrid Falk', dato))?.status).toBe(ingrid?.status)
+    expect((await celle('Noor Aasen', dato))!.fritak).toBe(false)
+    // En status som ikke kan ha administrativt fritak.
+    const ferie = { medarbeider: id('Ingrid Falk'), dato, revisjon: ingrid?.revisjon ?? null, status: S_ID.vacation, fritak: true }
+    expect((await feilFra(() => endre('arkitektB', [ferie])))?.message).toBe('Statusen kan ikke ha administrativt vaktfritak.')
+    expect((await celle('Ingrid Falk', dato))?.status).toBe(ingrid?.status)
   })
 })
 

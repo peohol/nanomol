@@ -66,11 +66,12 @@ const hvorFor = (navn: string | undefined, dag: IsoDate) => `${navn ?? ''}, ${da
 export function useLagring() {
   const { state, today, commit, notify } = useKalender()
   const rett = useRett()
-  const lagre = (label: string, endring: Endring): string | null => {
+  /** `base` er tilstanden endringen er regnet ut fra (standard: den viste). */
+  const lagre = (label: string, endring: Endring, base: PlannerState = state): string | null => {
     const sperret = rett.sperreFor(endring.state)
     if (sperret) return sperret
     try {
-      void commit(label, endring.state, state)
+      void commit(label, endring.state, base)
     } catch (e) {
       return feiltekst(e)
     }
@@ -272,6 +273,8 @@ export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
   const [tid, settTidRaa] = useState({ fra: tilFelt(entry?.time?.start), til: tilFelt(entry?.time?.end) })
   const [feil, settFeil] = useState<string | null>(null)
   const skitten = useRef({ merknad: false, tid: false })
+  /** Kalenderen og registreringen da utkastet ble påbegynt: utkastet lagres bare mot den (A-NY-12). */
+  const grunnlag = useRef<{ state: PlannerState; entry: CalendarEntry } | null>(null)
 
   useEffect(() => {
     if (!skitten.current.merknad) settMerknadRaa(entry?.note ?? '')
@@ -314,15 +317,41 @@ export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
 
   const live = useRef({ state, heleDagen })
   live.current = { state, heleDagen }
+  /** Husker hva utkastet bygger på, første gang et felt endres. */
+  const pabegynt = () => {
+    const e = entryAt(live.current.state, personId, dag)
+    if (!grunnlag.current && e) grunnlag.current = { state: live.current.state, entry: e }
+  }
   const lagreEndret = (hel = live.current.heleDagen) => {
     const naa = entryAt(live.current.state, personId, dag)
     if (!naa) return
+    // Uten grunnlag (et felt som står igjen etter en lagring): det som vises nå, der bare egne endringer er nyere.
+    const g = grunnlag.current ?? { state: live.current.state, entry: naa }
+    // Er cellen endret mens utkastet ble skrevet (ny status, eller en annens merknad eller tid), lagres
+    // ingenting: utkastet viker for det som står der nå, og brukeren får vite det.
+    const for_ = g.entry
+    const endretImens =
+      naa.id !== for_.id ||
+      naa.statusId !== for_.statusId ||
+      (skitten.current.merknad && (naa.note ?? '') !== (for_.note ?? '')) ||
+      (skitten.current.tid && (naa.time?.start !== for_.time?.start || naa.time?.end !== for_.time?.end))
+    if (endretImens) {
+      skitten.current = { merknad: false, tid: false }
+      grunnlag.current = null
+      settMerknadRaa(naa.note ?? '')
+      settHeleDagenRaa(!naa.time)
+      settTidRaa({ fra: tilFelt(naa.time?.start), til: tilFelt(naa.time?.end) })
+      settFeil('Cellen ble endret mens du skrev, så endringen er ikke lagret.')
+      return
+    }
     const { d, deler } = endret(naa, hel)
+    grunnlag.current = null
     if (!deler.length) return
+    // Regnet ut fra det utkastet bygger på, og sendt med revisjonen da.
     const tekst = kjor(() => {
-      const r = updateDetails(live.current.state, rett.domeneRolle, naa.id, d, today)
+      const r = updateDetails(g.state, rett.domeneRolle, for_.id, d, today)
       if (!r.applied) return brudd(r.plan.violations)
-      return lagre(`${deler.join(' og ')} for ${hvor}`, r)
+      return lagre(`${deler.join(' og ')} for ${hvor}`, r, g.state)
     })
     settFeil(tekst)
   }
@@ -334,6 +363,7 @@ export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
   return {
     merknad,
     settMerknad: (v: string) => {
+      pabegynt()
       skitten.current.merknad = true
       settMerknadRaa(v)
     },
@@ -341,6 +371,7 @@ export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
     maksLengde: NOTE_MAX_LENGTH,
     heleDagen,
     settHeleDagen: (v: boolean) => {
+      pabegynt()
       skitten.current.tid = true
       settHeleDagenRaa(v)
       live.current.heleDagen = v
@@ -348,6 +379,7 @@ export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
     },
     tid,
     settTid: (del: Partial<{ fra: string; til: string }>) => {
+      pabegynt()
       skitten.current.tid = true
       settTidRaa((t) => ({ ...t, ...del }))
     },
