@@ -56,6 +56,9 @@ export function Kalenderside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
   )
 }
 
+/** Tastene som bytter visning (H og Å for helår). */
+const TASTER: Record<string, Visning | undefined> = { d: 'dag', u: 'uke', m: 'maned', h: 'helar', å: 'helar' }
+
 /** Hvilken celle boblen står ved. */
 interface Apen {
   personId?: string
@@ -119,15 +122,26 @@ function Kalender() {
     settFokus((n) => n + 1)
   }
 
-  // T går til i dag og fokuserer selve datoen.
+  // T går til i dag og fokuserer selve datoen, D/U/M/H bytter visning og Alt + piltast blar (A-KAL-09).
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
       if (el.closest?.('input, textarea, select, [role="dialog"], dialog, .boble')) return
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key === 't' || e.key === 'T') {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.altKey) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        til(valgtVisning, naviger(visning, valgtDato, e.key === 'ArrowLeft' ? -1 : 1, vises))
+        return
+      }
+      const tast = e.key.toLowerCase()
+      const v = TASTER[tast]
+      if (tast === 't') {
         e.preventDefault()
         iDag()
+      } else if (v) {
+        e.preventDefault()
+        til(v, valgtDato)
       }
     }
     window.addEventListener('keydown', t)

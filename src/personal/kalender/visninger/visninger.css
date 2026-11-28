@@ -1,0 +1,1051 @@
+/**
+ * Visningene i kalenderen (dag, uke, måned og helår): rutenettet, cellene,
+ * statusmerkene, dekningen og markeringen av i dag og inneværende uke,
+ * overført fra prototypen (`design/app/app.css`) på OUSFARs tokens. Statusenes
+ * toner og verktøylinjen står i `kalender.css`.
+ *
+ * I dag og inneværende uke markeres med kant og fyll, ikke bare farge, også i
+ * høy kontrast. Statusikonene animeres aldri (A-UX-02).
+ */
+
+/* --- Tokens ------------------------------------------------------------------------------ */
+:root,
+:root[data-tema='lyst'] {
+  --kal-denne-uke: color-mix(in srgb, var(--aksent) 4%, transparent);
+  --kal-udekket: var(--alvorlig-kant);
+  --kal-utenfor-strek: color-mix(in srgb, var(--linje-sterk) 55%, transparent);
+  --kal-celle-hoyde: 3.25rem;
+  --kal-helar-celle: 1.75rem;
+  --kal-helar-mnd: 2rem;
+  --kal-helar-uke: 1.375rem;
+}
+
+:root[data-tema='moerkt'] {
+  --kal-denne-uke: color-mix(in srgb, var(--aksent) 8%, transparent);
+  --kal-utenfor-strek: color-mix(in srgb, var(--linje-sterk) 45%, transparent);
+}
+
+/* --- Rutenettet (uke og helår) ---------------------------------------------------------------- */
+.rutenett-ramme {
+  position: relative;
+  overflow: auto;
+  max-width: 100%;
+  max-height: max(24rem, calc(100dvh - 14rem));
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-panel);
+  background: var(--flate);
+  overscroll-behavior-x: contain;
+}
+
+.rutenett {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.rutenett th,
+.rutenett td {
+  padding: 0;
+  border-bottom: var(--kant) solid var(--linje);
+  border-right: var(--kant) solid var(--linje);
+  vertical-align: middle;
+}
+
+.rutenett tr > :last-child {
+  border-right: 0;
+}
+
+.rutenett tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.rutenett thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--flate);
+  font-weight: var(--vekt-normal);
+}
+
+.rutenett__hjorne,
+.radhode {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 13.5rem;
+  background: var(--flate);
+}
+
+.rutenett thead .rutenett__hjorne {
+  z-index: 3;
+}
+
+.rutenett .radhode {
+  padding: var(--rom-2) var(--rom-4);
+  text-align: left;
+  font-weight: var(--vekt-medium);
+}
+
+.radhode > span:not(.kavatar) {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  margin-left: var(--rom-3);
+  line-height: 1.2;
+}
+
+.radhode small {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+  font-weight: var(--vekt-normal);
+}
+
+.kal__tom {
+  margin: 0;
+  padding: var(--rom-6);
+  color: var(--blekk-dempet);
+  text-align: center;
+}
+
+/* Datooverskriftene i uka. */
+.kolhode {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  width: 100%;
+  padding: var(--rom-3) var(--rom-2) var(--rom-1);
+  border: 0;
+  background: none;
+  color: var(--blekk);
+  cursor: pointer;
+}
+
+.kolhode__dato {
+  font: var(--vekt-medium) 1rem / 1.2 var(--skrift-display);
+  white-space: nowrap;
+}
+
+.kolhode:hover .kolhode__dato {
+  color: var(--aksent);
+  text-decoration: underline;
+}
+
+.kolhode__fri,
+.kolhode__udekket {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rom-1);
+  padding: 0 var(--rom-1) var(--rom-1);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+  text-align: center;
+}
+
+.kolhode__udekket {
+  color: var(--alvorlig-blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+.kolhode__udekket .ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Faktisk udekket behov: rød strek under datooverskriften og rød dato, alltid med tekst. */
+th[data-udekket] {
+  box-shadow: inset 0 -3px 0 var(--kal-udekket);
+}
+
+th[data-udekket] .kolhode__dato,
+th[data-udekket] .helar__dagknapp span,
+.maned__dag[data-udekket] .maned__tall {
+  color: var(--alvorlig-blekk);
+}
+
+/* I dag: fyll og kant langs hele kolonnen, og datoen i en fylt pille. */
+/* Overskriftene står fast over cellene, så fyllet deres må være heldekkende. */
+th.idag {
+  background: color-mix(in srgb, var(--kal-idag) 10%, var(--flate));
+  box-shadow: inset 0 3px 0 var(--kal-idag);
+}
+
+th.idag[data-udekket] {
+  box-shadow:
+    inset 0 3px 0 var(--kal-idag),
+    inset 0 -3px 0 var(--kal-udekket);
+}
+
+th.idag .kolhode__dato {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--runding-pille);
+  background: var(--kal-idag);
+  color: var(--paa-aksent);
+}
+
+td.idag {
+  background: var(--kal-idag-flate);
+  box-shadow:
+    inset 2px 0 0 var(--kal-idag),
+    inset -2px 0 0 var(--kal-idag);
+}
+
+td.fridag {
+  background: var(--kal-helg);
+}
+
+td.idag.fridag {
+  background: color-mix(in srgb, var(--kal-idag-flate) 60%, var(--kal-helg));
+}
+
+/* Utenfor medarbeiderens perioder (Ikke registrert, Ikke aktiv): skravert. */
+td.utenfor,
+.dag__liste li.utenfor {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--kal-utenfor-strek) 6px 7px);
+}
+
+.celle__utenfor {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+  font-style: italic;
+}
+
+@media (forced-colors: active) {
+  th.idag,
+  td.idag,
+  .maned__dag.idag {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+
+  th[data-udekket],
+  .maned__dag[data-udekket] {
+    border-top: 3px dashed CanvasText;
+  }
+
+  td.utenfor {
+    background: repeating-linear-gradient(135deg, Canvas 0 6px, GrayText 6px 7px);
+  }
+}
+
+@media (prefers-contrast: more) {
+  th.idag,
+  td.idag {
+    box-shadow:
+      inset 3px 0 0 var(--kal-idag),
+      inset -3px 0 0 var(--kal-idag);
+  }
+}
+
+/* Behovene dagen: ett ikon per plass, de udekkede stiplet i rødt. */
+.dekning {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--rom-1);
+  padding-bottom: var(--rom-2);
+}
+
+.dekning__prikk {
+  display: inline-grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--runding-pille);
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  font-size: 0.75rem;
+}
+
+.dekning__prikk[data-mangler] {
+  background: none;
+  outline: var(--kant-tykk) dashed var(--kal-udekket);
+  outline-offset: -2px;
+}
+
+/* --- Cellen ---------------------------------------------------------------------------------- */
+.celle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--kal-celle-hoyde);
+  padding: var(--rom-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.celle:hover {
+  background: var(--flate-hevet);
+}
+
+.celle:focus-visible,
+.dag__rad:focus-visible,
+.kolhode:focus-visible,
+.maned__dato:focus-visible,
+.maned__pluss:focus-visible,
+.maned__uke:focus-visible,
+.mkort:focus-visible,
+.helar__mndknapp:focus-visible,
+.helar__ukeknapp:focus-visible,
+.helar__dagknapp:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: -2px;
+  position: relative;
+  z-index: 1;
+}
+
+.celle[data-boble-aapen],
+.celle[aria-selected='true'] {
+  outline: var(--kant-tykk) solid var(--aksent);
+  outline-offset: -2px;
+}
+
+.celle[aria-selected='true'] {
+  background: var(--aksent-flate);
+}
+
+/* Statusmerket: ikon og navn i statusens tone. Fargen bærer aldri betydningen alene. */
+.statusmerke {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  max-width: 100%;
+  min-height: 2rem;
+  padding: 0 var(--rom-3) 0 var(--rom-2);
+  border-radius: var(--runding-felt);
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.statusmerke[data-flytt],
+.tilstede[data-flytt-tom],
+.mkort[data-flytt] {
+  cursor: grab;
+}
+
+.statusmerke__navn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statusmerke__merknad {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  opacity: 0.8;
+}
+
+/* Ikonene i cellene animeres aldri (A-UX-02), heller ikke merknadsikonet ved peker. */
+.statusmerke [data-anim],
+.mkort [data-anim],
+.dekning [data-anim] {
+  animation: none !important;
+}
+
+/* Et ønske: stiplet kant uten fyll. */
+.tone-onske.statusmerke,
+.tone-onske.mkort {
+  background: none;
+  outline: var(--kant) dashed var(--system-farge);
+  outline-offset: -1px;
+}
+
+/* Fremhev: det som ikke er valgt, dempes. */
+.statusmerke--dempet {
+  opacity: 0.3;
+}
+
+/* Kompakt: bare ikonet, i et avrundet kort inni cellen (helår). */
+.statusmerke--kompakt {
+  justify-content: center;
+  width: 100%;
+  min-height: 1.375rem;
+  padding: 0;
+  border-radius: var(--runding-merke);
+  font-size: 0.75rem;
+}
+
+/* Til stede: virtuell, bare en svak stiplet kontur uten fyll. */
+.tilstede {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 var(--rom-3);
+  border: var(--kant) dashed color-mix(in srgb, var(--linje-kontroll) 55%, transparent);
+  border-radius: var(--runding-felt);
+  color: color-mix(in srgb, var(--blekk-dempet) 70%, transparent);
+  font-size: var(--tekst-liten);
+  opacity: 0.4;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tilstede--kompakt {
+  width: 100%;
+  min-height: 1.375rem;
+  padding: 0;
+  border-radius: var(--runding-merke);
+}
+
+/* Helåret: cellen ser tom ut; konturen kommer ved peker, fokus eller som slippmål. */
+.celle--helar .tilstede--kompakt {
+  opacity: 0;
+}
+
+.celle:hover .tilstede,
+.celle:focus-visible .tilstede,
+.dag__rad:hover .tilstede,
+.dag__rad:focus-visible .tilstede,
+.tilstede[data-slippmal],
+[data-slippmal] > .tilstede {
+  opacity: 1;
+}
+
+/* --- Dag --------------------------------------------------------------------------------- */
+.dagvisning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.dag__verktoy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3) var(--rom-5);
+}
+
+.dag__sortering {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.dag__sortering .felt__inndata {
+  width: auto;
+  min-height: 2.25rem;
+}
+
+.dag__fridag {
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--runding-pille);
+  background: var(--kal-helg);
+  color: var(--blekk);
+  font-size: var(--tekst-meta);
+}
+
+.dag__udekket {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0;
+  padding: var(--rom-3) var(--rom-4);
+  border-left: 4px solid var(--kal-udekket);
+  border-radius: var(--runding-felt);
+  background: var(--alvorlig-flate);
+  color: var(--alvorlig-blekk);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+}
+
+.dag__udekket .ikon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.dag__grupper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-5);
+}
+
+.dag__gruppe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+}
+
+.dag__gruppenavn {
+  margin: 0;
+  font: var(--vekt-medium) 1rem / 1.2 var(--skrift-display);
+  color: var(--blekk-sterk);
+}
+
+.dag__gruppenavn small {
+  margin-left: var(--rom-1);
+  color: var(--blekk-dempet);
+  font: var(--vekt-normal) var(--tekst-meta) / 1 var(--skrift-ui);
+}
+
+.dag__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-panel);
+  background: var(--flate);
+  overflow: hidden;
+}
+
+.dag__liste li + li {
+  border-top: var(--kant) solid var(--linje);
+}
+
+.dag__rad {
+  display: grid;
+  grid-template-columns: auto minmax(8rem, 16rem) 1fr;
+  align-items: center;
+  gap: var(--rom-4);
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--rom-2) var(--rom-5);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dag__rad:hover {
+  background: var(--flate-hevet);
+}
+
+.dag__rad[data-boble-aapen],
+.dag__rad[aria-selected='true'] {
+  background: var(--aksent-flate);
+}
+
+.dag__navn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: var(--vekt-medium);
+}
+
+.dag__navn small {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+  font-weight: var(--vekt-normal);
+}
+
+.dag__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+  min-width: 0;
+}
+
+.dag__detalj {
+  color: var(--blekk);
+  font-size: var(--tekst-liten);
+  overflow-wrap: anywhere;
+}
+
+/* Smal flate: navnet over statusen, store treffflater. */
+@media (max-width: 47.5em) {
+  .dag__rad {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--rom-1) var(--rom-3);
+    padding: var(--rom-3) var(--rom-4);
+  }
+
+  .dag__status {
+    grid-column: 2;
+  }
+
+  .dag__sortering .felt__inndata {
+    min-height: 2.75rem;
+  }
+}
+
+/* --- Måned --------------------------------------------------------------------------------- */
+.maned {
+  display: grid;
+  grid-template-columns: repeat(var(--kolonner), minmax(0, 1fr));
+  gap: var(--kant);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-panel);
+  background: var(--linje);
+  overflow: hidden;
+}
+
+.maned__ukedag {
+  padding: var(--rom-2) var(--rom-3);
+  background: var(--flate);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.maned__dag {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+  min-width: 0;
+  min-height: 8rem;
+  padding: var(--rom-2);
+  background: var(--flate);
+}
+
+.maned__dag--tom {
+  background: var(--flate-bunn);
+}
+
+.maned__dag--denne {
+  background: color-mix(in srgb, var(--aksent) 4%, var(--flate));
+}
+
+.maned__dag--fri {
+  background: var(--kal-helg);
+}
+
+.maned__dag--utenfor {
+  background: var(--flate-bunn);
+}
+
+.maned__dag--utenfor > * {
+  opacity: 0.6;
+}
+
+.maned__dag--skjult {
+  min-height: 0;
+}
+
+.maned__dag.idag {
+  background: color-mix(in srgb, var(--aksent) 9%, var(--flate));
+  box-shadow: inset 0 0 0 2px var(--kal-idag);
+}
+
+.maned__dag[data-udekket] {
+  box-shadow: inset 0 3px 0 var(--kal-udekket);
+}
+
+.maned__dag.idag[data-udekket] {
+  box-shadow:
+    inset 0 0 0 2px var(--kal-idag),
+    inset 0 5px 0 var(--kal-udekket);
+}
+
+/* Datolinjen: datotallet (dagen), plussknappen midt på og ukenummeret (uka). */
+.maned__datolinje {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+}
+
+.maned__dato {
+  display: flex;
+  align-items: baseline;
+  gap: var(--rom-1);
+  padding: 0 var(--rom-1);
+  border: 0;
+  border-radius: var(--runding-merke);
+  background: none;
+  color: var(--blekk);
+  text-align: left;
+  cursor: pointer;
+}
+
+.maned__tall {
+  font: var(--vekt-medium) 1.125rem / 1.2 var(--skrift-display);
+}
+
+.maned__ukedagnavn {
+  display: none;
+}
+
+.maned__dag.idag .maned__tall {
+  padding: 0 0.375rem;
+  border-radius: var(--runding-pille);
+  background: var(--kal-idag);
+  color: var(--paa-aksent);
+}
+
+.maned__dato small {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+}
+
+.maned__dato:hover .maned__tall {
+  text-decoration: underline;
+}
+
+.maned__pluss {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
+  background: var(--flate);
+  color: var(--aksent);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.maned__pluss .ikon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.maned__dag:hover .maned__pluss,
+.maned__dag:focus-within .maned__pluss {
+  opacity: 1;
+}
+
+[data-drar] .maned__pluss {
+  opacity: 0 !important;
+}
+
+/* Berøring: plussknappen er alltid synlig, så den kan nås uten peker. */
+@media (hover: none) {
+  .maned__pluss {
+    opacity: 0.7;
+  }
+}
+
+.maned__uke {
+  margin-left: auto;
+  padding: 0 var(--rom-1);
+  border: 0;
+  border-radius: var(--runding-merke);
+  background: none;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+  cursor: pointer;
+}
+
+.maned__uke:hover {
+  color: var(--aksent);
+  text-decoration: underline;
+}
+
+/* Inneværende uke: ukenummeret markert med fyll, ikke bare dagenes svake farge. */
+.maned__dag--denne .maned__uke {
+  background: var(--kal-idag);
+  color: var(--paa-aksent);
+  font-weight: var(--vekt-halvfet);
+}
+
+.maned__fri {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+}
+
+/* Ett kompakt kort per person og status, i to indre kolonner når det er plass. */
+.maned__kortene {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tekst-meta);
+}
+
+.mkort {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 1.5rem;
+  padding: 1px var(--rom-1);
+  border: 0;
+  border-radius: var(--runding-merke);
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  font: inherit;
+  font-weight: var(--vekt-halvfet);
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mkort .statusikon {
+  flex: none;
+}
+
+.mkort__navn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mkort .statusmerke__merknad {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.mkort--udekket {
+  background: var(--alvorlig-flate);
+  outline: var(--kant) solid var(--alvorlig-kant);
+  outline-offset: -1px;
+  color: var(--alvorlig-blekk);
+}
+
+/* Smal flate: dagene som en liste, aldri en presset matrise. */
+@media (max-width: 47.5em) {
+  .maned {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .maned__ukedag,
+  .maned__dag--tom,
+  .maned__dag--utenfor {
+    display: none;
+  }
+
+  .maned__dag {
+    min-height: 0;
+  }
+
+  .maned__ukedagnavn {
+    display: inline;
+    color: var(--blekk-dempet);
+    font-size: var(--tekst-liten);
+  }
+
+  .maned__pluss {
+    position: static;
+    margin-left: var(--rom-3);
+    width: 2.75rem;
+    height: 2.75rem;
+    opacity: 1;
+    transform: none;
+  }
+
+  .maned__kortene {
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    font-size: var(--tekst-liten);
+  }
+
+  .mkort {
+    min-height: 2.25rem;
+  }
+}
+
+/* --- Helår --------------------------------------------------------------------------------- */
+.helar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+}
+
+.helar__verktoy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-2) var(--rom-4);
+}
+
+.helar__hopp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1);
+}
+
+.helar__hopp .filterpille {
+  min-height: 2rem;
+  padding: 0 var(--rom-3);
+}
+
+.helar__hopp [data-denne] {
+  border-color: var(--aksent);
+  color: var(--aksent);
+  box-shadow: inset 0 -2px 0 var(--aksent);
+}
+
+.helar__gaatil {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.helar__gaatil label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.helar__gaatil .felt__inndata {
+  width: auto;
+  min-height: 2.25rem;
+}
+
+.rutenett--helar {
+  width: max-content;
+  table-layout: auto;
+}
+
+/* Fast navnekolonne: liten, jevn luft og bare så bred som nødvendig (korte navn). */
+.rutenett--helar .rutenett__hjorne,
+.rutenett--helar .radhode {
+  width: auto;
+  min-width: 0;
+  padding: 0 var(--rom-2);
+  font-size: var(--tekst-liten);
+  white-space: nowrap;
+}
+
+/* De tre overskriftsradene står fast over hverandre. */
+.rutenett--helar thead tr:nth-child(1) th {
+  top: 0;
+  height: var(--kal-helar-mnd);
+}
+
+.rutenett--helar thead tr:nth-child(2) th {
+  top: var(--kal-helar-mnd);
+  height: var(--kal-helar-uke);
+}
+
+.rutenett--helar thead tr:nth-child(3) th {
+  top: calc(var(--kal-helar-mnd) + var(--kal-helar-uke));
+}
+
+.rutenett--helar .rutenett__hjorne {
+  top: 0;
+  z-index: 3;
+}
+
+/* Måneden markeres bare med en kort strek i overskriften, ikke nedover i rutenettet. */
+.rutenett--helar .helar__mnd {
+  border-right: 0;
+  border-left: var(--kant-tykk) solid var(--linje-kontroll);
+  text-align: left;
+}
+
+/* Månedsnavnet står fast nøyaktig til høyre for navnekolonnen, ikke bak den. */
+.helar__mndknapp {
+  position: sticky;
+  left: var(--navnebredde, 0px);
+  padding: var(--rom-1) var(--rom-3);
+  border: 0;
+  background: var(--flate);
+  color: var(--blekk);
+  font: var(--vekt-medium) 1rem / 1.2 var(--skrift-display);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.helar__mndknapp:hover,
+.helar__ukeknapp:hover,
+.helar__dagknapp:hover span {
+  color: var(--aksent);
+  text-decoration: underline;
+}
+
+.helar__uke {
+  text-align: left;
+}
+
+.helar__ukeknapp {
+  padding: 1px var(--rom-1);
+  border: 0;
+  background: none;
+  color: var(--blekk-dempet);
+  font-size: 0.6875rem;
+  font-weight: var(--vekt-medium);
+  cursor: pointer;
+}
+
+.rutenett--helar .helar__uke.denne-uka {
+  background: color-mix(in srgb, var(--kal-idag) 10%, var(--flate));
+  box-shadow: inset 0 2px 0 var(--kal-idag);
+}
+
+.helar__uke.denne-uka .helar__ukeknapp {
+  color: var(--aksent);
+  font-weight: var(--vekt-halvfet);
+}
+
+.helar__dato {
+  width: var(--kal-helar-celle);
+  min-width: var(--kal-helar-celle);
+}
+
+.helar__dagknapp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--blekk-dempet);
+  cursor: pointer;
+}
+
+.helar__dagknapp span {
+  min-width: 1.375rem;
+  color: var(--blekk);
+  font-size: var(--tekst-meta);
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+.helar__dagknapp small {
+  font-size: 0.625rem;
+}
+
+.helar__dato.idag .helar__dagknapp span {
+  border-radius: var(--runding-pille);
+  background: var(--kal-idag);
+  color: var(--paa-aksent);
+}
+
+.rutenett--helar th.fridag,
+.rutenett--helar td.fridag {
+  background: var(--kal-helg);
+}
+
+/* Inneværende uke: lett fyll i hele uka, i tillegg til markeringen av ukenummeret og i dag. */
+.rutenett--helar .denne-uka:not(.idag):not(.fridag) {
+  background: var(--kal-denne-uke);
+}
+
+.rutenett--helar thead .denne-uka:not(.idag):not(.fridag) {
+  background: color-mix(in srgb, var(--aksent) 6%, var(--flate));
+}
+
+/* Tydelige ukegrenser, også med helgen skjult. */
+.rutenett--helar .ukestart {
+  border-left: var(--kant-tykk) solid var(--linje-sterk);
+}
+
+.celle--helar {
+  position: relative;
+  justify-content: center;
+  min-height: var(--kal-helar-celle);
+  padding: 2px;
+  font-size: 0.75rem;
+}
+
+.rutenett--helar td {
+  min-width: var(--kal-helar-celle);
+}

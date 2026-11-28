@@ -12,7 +12,9 @@
 import {
   addDays,
   addMonths,
+  eachDay,
   endOfMonth,
+  formatRange,
   holidayName,
   isoWeek,
   isWeekend,
@@ -124,6 +126,24 @@ export function sorter(state: PlannerState, rader: Personrad[], sortering: Sorte
 /** Radene gruppert etter stilling, i oppsettets rekkefølge. */
 export function etterStilling(state: PlannerState, rader: Personrad[]): { id: string; navn: string; personer: Personrad[] }[] {
   return state.categories.map((c) => ({ id: c.id, navn: c.name, personer: rader.filter((r) => r.person.categoryId === c.id) })).filter((g) => g.personer.length)
+}
+
+/**
+ * Gruppene i dagsvisningen: etter stilling, eller visningsgruppene med dem
+ * som har fri (helg, helligdag) til slutt.
+ */
+export function daggrupper(
+  state: PlannerState,
+  rules: RuleSet,
+  rader: Personrad[],
+  kategori: 'tilstede' | 'stilling',
+): { id: string; navn: string; personer: Personrad[] }[] {
+  if (kategori === 'stilling') return etterStilling(state, rader)
+  const fri = rader.filter((r) => r.fri)
+  return [
+    ...iGrupper(rules, rader).map((g) => ({ id: g.gruppe, navn: g.navn, personer: g.personer })),
+    ...(fri.length ? [{ id: 'fri', navn: fri[0]!.fri!, personer: fri }] : []),
+  ]
 }
 
 /** Radene i visningsgruppene (tomme utelates). Uten status på en fridag står personen ikke i noen gruppe. */
@@ -285,8 +305,11 @@ export function hentetidsrom(visning: Visning, p: Periode): { fra: IsoDate; til:
   return visning === 'maned' ? { fra: startOfWeek(p.fra), til: addDays(startOfWeek(p.til), 6) } : { fra: p.fra, til: p.til }
 }
 
+/** Helligdagen etter fagmiljøets helligdagskalender, eller undefined. */
+export const helligdag = (rules: RuleSet, d: IsoDate): string | undefined => holidayName(d, workCalendarOf(rules).holidayCalendar ?? 'no')
+
 /** Det Helg-filteret skjuler: helger og helligdager. Arbeidsdag og behov følger fagmiljøets regler uansett. */
-export const erHelg = (rules: RuleSet, d: IsoDate): boolean => isWeekend(d) || !!holidayName(d, workCalendarOf(rules).holidayCalendar ?? 'no')
+export const erHelg = (rules: RuleSet, d: IsoDate): boolean => isWeekend(d) || !!helligdag(rules, d)
 
 /** Forrige eller neste periode. Dagsnavigasjonen hopper over dager som er skjult. */
 export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d: IsoDate) => boolean): IsoDate {
@@ -298,4 +321,66 @@ export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d
   if (visning === 'uke') return addDays(d, 7 * retning)
   if (visning === 'maned') return addMonths(d, retning)
   return addMonths(d, 12 * retning)
+}
+
+// --- Byggeklossene i visningene ------------------------------------------------------------
+
+/** «Man 28 des»: ukedag, dag og kort måned, så uka er entydig også ved årsskiftet. */
+export const ukedagDato = (d: IsoDate): string => `${dato.ukedagKort(d)} ${Number(d.slice(8))} ${dato.mndKort(d).toLowerCase()}`
+
+/** Tid og merknad til en registrering: «Kl. 08:00–12:00 · Kurs», eller undefined. */
+export function detaljtekst(entry: Pick<CalendarEntry, 'time' | 'note'> | undefined): string | undefined {
+  if (!entry) return undefined
+  const deler = [entry.time ? `Kl. ${formatRange(entry.time)}` : null, entry.note?.trim() || null].filter(Boolean)
+  return deler.length ? deler.join(' · ') : undefined
+}
+
+/** Sammenhengende løp av like nøkler, til overskrifter som dekker flere kolonner (måneder og uker i helår). */
+export function lop<T>(liste: readonly T[], nokkel: (x: T) => string): { nokkel: string; forste: T; antall: number }[] {
+  const ut: { nokkel: string; forste: T; antall: number }[] = []
+  for (const x of liste) {
+    const n = nokkel(x)
+    const siste = ut[ut.length - 1]
+    if (siste?.nokkel === n) siste.antall++
+    else ut.push({ nokkel: n, forste: x, antall: 1 })
+  }
+  return ut
+}
+
+/**
+ * Hvor langt bakover fra den viste perioden vi leter etter en tidligere
+ * aktiv dag. Medarbeidere som sluttet før det, er ikke med i perioden.
+ */
+const SOK_BAKOVER = 400
+
+/** Den første dagen medarbeideren er aktiv fra litt før `fra` til `til`, eller undefined. */
+export function forsteAktiveDag(aktivPaa: AktivPaa, personId: string, fra: IsoDate, til: IsoDate): IsoDate | undefined {
+  for (let d = addDays(fra, -SOK_BAKOVER); d <= til; d = addDays(d, 1)) if (aktivPaa(personId, d)) return d
+  return undefined
+}
+
+/** En dag medarbeideren ikke er med: «Ikke registrert» før første aktive dag, ellers «Ikke aktiv» (A-KAL-08). */
+export const utenforTekst = (dag: IsoDate, forste: IsoDate | undefined): 'Ikke registrert' | 'Ikke aktiv' =>
+  !forste || dag < forste ? 'Ikke registrert' : 'Ikke aktiv'
+
+/** En dag i månedens rutenett: `vises` er usann for en dag Helg-filteret skjuler (plassen står tom). */
+export interface Manedsdag {
+  dato: IsoDate
+  vises: boolean
+}
+
+/**
+ * Månedens rutenett i hele uker. Ukedagene (0 = mandag) som har minst én dag
+ * som vises, er kolonnene; skjuler Helg-filteret lørdag og søndag, faller de
+ * kolonnene bort, men i dag vises alltid, og står den i en helg, står
+ * kolonnen med tomme plasser de andre ukene.
+ */
+export function manedsrutenett(dag: IsoDate, vises: (d: IsoDate) => boolean): { kolonner: number[]; uker: Manedsdag[][] } {
+  const fra = startOfWeek(startOfMonth(dag))
+  const til = addDays(startOfWeek(endOfMonth(dag)), 6)
+  const alle = eachDay(fra, til).map((d) => ({ dato: d, vises: vises(d) }))
+  const kolonner = [0, 1, 2, 3, 4, 5, 6].filter((k) => alle.some((x, i) => i % 7 === k && (x.vises || !isWeekend(x.dato))))
+  const uker: Manedsdag[][] = []
+  for (let i = 0; i < alle.length; i += 7) uker.push(kolonner.map((k) => alle[i + k]!))
+  return { kolonner, uker }
 }

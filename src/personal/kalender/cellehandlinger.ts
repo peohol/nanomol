@@ -14,11 +14,11 @@ export interface Cellehandlinger {
   folk: Person[]
   /** Alle medarbeiderne i perioden, også de som er skjult. */
   alle: Person[]
-  /** Vaktplanansvarlig: kan flytte, slette med dobbeltklikk og velge flere. */
+  /** Vaktplanansvarlig: kan flytte og slette alt og velge flere. */
   planlegger: boolean
   /** Trykk på en celle: åpner statusboblen, eller velger cellen i flervalg. Uten person: en dag i måneden. */
   aapne: (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null) => void
-  /** Sletter statusen (dobbeltklikk), bare for vaktplanansvarlige. */
+  /** Sletter statusen (dobbeltklikk): vaktplanansvarlige alt, andre egne statuser uten sperre (A-NY-17, A-NY-18). */
   slett: (entry: CalendarEntry) => void
   /** Står statusen frem etter Fremhev-filteret? Uten filter står alt frem. */
   fremhevet: (entry?: CalendarEntry) => boolean
