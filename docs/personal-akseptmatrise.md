@@ -282,6 +282,32 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 | A-UX-05 | Forsideavatarer: bare eksisterende tillatt profilbilde i eget fagmiljø, ellers initialer; syntetiske avatarer i test. Ingen ny bildelagring, ingen utvidelse av tilgang. | B1, personal-design.md §3, §3.4 | Vedtatt | Tilpasses | Negativ tilgangstest |
 | A-UX-06 | Arbeids- og bemanningskalender, gruppe/fysisk tilstedeværelse og fremhevede oppgaver varierer per fagmiljø, uavhengig av visningsfilter. Prøv annet syntetisk fagmiljø med helgebemanning og annen oppgavekonfigurasjon. | B17, §8.6 | Vedtatt | Tilpasses | K-KON-2/K-KON-5 |
 
+## Gjennomføring i OUSFAR
+
+Hvor radene er bygd og prøvd, trinn for trinn (§8.11). Hele matrisen kontrolleres samlet i P7 (K-UI-1).
+
+### P3 – kalenderens fire visninger og manuell planlegging (#631)
+
+Bygd i `src/personal/kalender/` og migrasjonen `20261128190000_personal_egne_statuser.sql`. Til P4 regnes alt i den operative kalenderen som publisert; kladd, lås og publisering hører til P4. Testene står i `src/__tests__/personal/`, nettleserkontrollen i `src/__tests__/qa/personalkalendernettleser.ts` (K1–K12) og `personalnettleser.ts`.
+
+| Gruppe | Bygd i P3 | Prøvd av | Står igjen |
+| --- | --- | --- | --- |
+| STA | Én status per celle og «én per dag» også ved bytte i samme kall (batch-bevisst kontroll på serveren); ikoner fra ett register, uten animasjon; utgåtte statuser kan ikke velges | `kalender.test.ts`, `statusredigering.test.tsx`, `rules.test.ts` | — |
+| KAL | Dag, uke, måned og helår med felles dato, navigasjon, hurtigtaster (D/U/M/H, T, Alt+piler, piltaster, Enter); arbeidsåret fra `workYearStartMonth`; «Ikke registrert»/«Ikke aktiv» | `kalendervisning.test.tsx`, K1–K2 | Stiplet kladd i helår (A-KAL-05) kommer med kladden i P4 |
+| DAG | I dag markert med kontur og fyll og `aria-current="date"`, I dag-knappen og T fokuserer datoen; udekkede behov som prikker og tekst | `kalendervisning.test.tsx`, K1 | Skillet mot «upublisert» kommer med kladden i P4 |
+| BOB | Samme statusboble i alle visninger, bunnark på smal skjerm, verktøylinje (Flytt, Merknad, Slett, Fritak), lagring med en gang, fjerning med nytt klikk og dobbeltklikk, tastatur | `statusredigering.test.tsx`, K3, K7, K11 | Lås i verktøylinjen (A-BOB-02) i P4 |
+| MRK | Merknad på alle statuser med vernet mot fødselsnummer og ordlisten, klokkeslett med «Hele dagen», infoboble i uke, måned og helår | `statusredigering.test.tsx`, `kalendervisning.test.tsx`, `privacy.test.ts` | — |
+| OVT | Overtakelse med spørsmålet, konsekvensene først, én atomisk endring og én angre; fasiten A-OVT-03 | `statusredigering.test.tsx`, K5 | — |
+| FLY | Dra og slipp, langt trykk og tastatur med presisjonsmarkøren; valgbobler for bytte, erstatning, bytte av vaktdager og overtakelse; fasiten A-UX-04; fritak følger aldri med | `flytting.test.ts`, `flytting-tastatur.test.tsx`, K6 | — |
+| FLT | «Velg flere» med Sett og Fjern og forhåndsvisning; Fremhev, medarbeidere og stillinger, Helg; valgene huskes per fagmiljø | `statusredigering.test.tsx`, `kalendervisning.test.tsx`, K10 | — |
+| ANG | Angre og gjør om som nye, kontrollerte endringer (knapp og Ctrl+Z/Ctrl+Y), én oppføring per overtakelse, flytting og flervalg; avvises når cellen er endret siden, når rollen ikke kan gjøre endringen, og etter midnatt for tidligere dager | `kalenderdatakilde.test.tsx`, `egnestatuser.test.ts`, `personal.samtidighet.test.ts`, K4, K8 | Tilbaketrekking av publisering (A-PUB-09) i P4 |
+| MED | Kalenderen følger medlemskapet og kvalifikasjonene slik de gjaldt hver dag (P2c) | `kalenderdata.test.ts`, `kalendervisning.test.tsx` | — |
+| VAN | Vaktandelen redigeres i Medarbeidere (P2c); kalenderen endrer den ikke, og angre kan ikke endre en dag før i dag | `dutyShare.test.ts`, `egnestatuser.test.ts` | Oversikten over vaktbelastning i P4 |
+| FRI | Fritaket bare for lokal administrator og bare på statuser med administrativt fritak; skjult i lesemodellen og i dørklokken | `statusredigering.test.tsx`, `dorklokke.test.ts`, `exemption.test.ts` | — |
+| TIL | Kolleger ser kalenderen og endrer egne statuser; vaktplanansvarlige og lokale administratorer endrer alt; kontrollert på serveren (`personal.egen_sperre`), også på tvers av fagmiljøer | `egnestatuser.test.ts`, `own.test.ts`, `grunnmur.test.ts`, K9 | — |
+| NY-12, NY-16–18 | Samtidige endringer med revisjonsvern og sanntid (dørklokken); mobil, lyst og mørkt, tastatur og berøring; egne statuser | `personal.samtidighet.test.ts`, `kalenderdatakilde.test.tsx`, K8–K12 | — |
+| UX-02, UX-04, UX-06 | Ingen animasjon av statusikonene, ingen melding ved vellykkede endringer; fasiten for månedsdrag; et annet fagmiljø i de samme visningene | `flytting.test.ts`, `kalender-annetfagmiljo.test.tsx`, K4 | — |
+
 ## Startverdier som ikke er vedtatt
 
 Rollevekt (LIS 2 / overlege 1 for vakt 1, omvendt for vakt 2), belastning (1,5 / 1), vektene 20 / 1 / 6 / 2 / 0,5 / 3, kort vindu 42 dager, største ekstra utjevning 50 %, stabilitet 0,5, søkegrenser og periodegrenser. Se kartleggingen §3. Beholdes som justerbare standarder i pilotoppsettet; ingen av dem er vedtak.

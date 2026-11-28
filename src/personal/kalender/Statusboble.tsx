@@ -287,7 +287,17 @@ function Overta({ o }: { o: Overtakelse }) {
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
   // Valget erstatter statusvalgene: fokus til «Overta vakten», så tastaturet ikke mister plassen.
-  useEffect(() => ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true }), [])
+  useEffect(() => {
+    const boble = ref.current?.closest<HTMLElement>('.boble')
+    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
+    // Når valget er gjort, kommer statusvalgene tilbake: fokus til det valgte, så det ikke faller ut av boblen.
+    return () => {
+      requestAnimationFrame(() => {
+        if (!boble?.isConnected || boble.contains(document.activeElement)) return
+        ;(boble.querySelector<HTMLElement>('[data-autofocus]') ?? boble).focus({ preventScroll: true })
+      })
+    }
+  }, [])
   const kort = kortnavn([
     { id: 'til', name: o.til },
     { id: 'fra', name: o.fra },

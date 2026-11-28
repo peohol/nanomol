@@ -159,7 +159,11 @@ function Kalender() {
         // En kollega velger bare egne celler (A-NY-17/18); årsaken vises i stedet.
         const sperret = rett.sperre(personId, dag)
         if (sperret) return notify(sperret, 'info')
-        settValgte((v) => (v.some((c) => c.personId === personId && c.date === dag) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, { personId, date: dag }]))
+        settValgte((v) =>
+          v.some((c) => c.personId === personId && c.date === dag)
+            ? v.filter((c) => !(c.personId === personId && c.date === dag))
+            : [...v, { personId, date: dag }],
+        )
         return
       }
       settApen({ personId, dato: dag, anker })
@@ -196,14 +200,20 @@ function Kalender() {
           </div>
           <Trinnbryter<Visning>
             etikett="Visning"
-            valg={VISNINGER.map((v) => ({ verdi: v.verdi, merke: smal ? v.kort : v.tekst, navn: v.tekst }))}
-            verdi={valgtVisning}
+            // På smale flater er uka dagslisten, så valget viser det som faktisk vises.
+            valg={VISNINGER.filter((v) => !smal || v.verdi !== 'uke').map((v) => ({ verdi: v.verdi, merke: smal ? v.kort : v.tekst, navn: v.tekst }))}
+            verdi={visning}
             onVelg={(v) => til(v, valgtDato)}
           />
         </div>
       </div>
       <div className="kal__filtre">
-        <Filtervalg filter={filter} settFilter={(f) => endreValg((x) => ({ ...x, filter: typeof f === 'function' ? f(x.filter) : f }))} folk={folk} statuser={state.rules.statuses.filter((s) => s.active)} />
+        <Filtervalg
+          filter={filter}
+          settFilter={(f) => endreValg((x) => ({ ...x, filter: typeof f === 'function' ? f(x.filter) : f }))}
+          folk={folk}
+          statuser={state.rules.statuses.filter((s) => s.active)}
+        />
         <button
           type="button"
           className="filterpille"

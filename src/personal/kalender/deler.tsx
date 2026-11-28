@@ -10,6 +10,7 @@ import { Button, type Knappevariant } from '../../components/Button'
 import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
 import type { Ikonnavn } from '../../components/ikon/register'
 import { Ikonknapp, type IkonknappProps } from '../../components/Ikonknapp'
+import { lagErApne, useEscapelag } from '../../hooks/lagstakk'
 import type { StatusDefinition } from '@delt/personal/types'
 import { KALENDERIKONER, STATUSTEGNING, type Kalenderikon } from './ikoner'
 import { useKalender } from './Kalenderdata'
@@ -49,7 +50,8 @@ export function Knapp({
   variant = 'kant',
   children,
   ...rest
-}: { ikon?: Kikonnavn; variant?: Knappevariant; children: ReactNode } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & Record<`data-${string}`, string | undefined>) {
+}: { ikon?: Kikonnavn; variant?: Knappevariant; children: ReactNode } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> &
+  Record<`data-${string}`, string | undefined>) {
   return (
     <Button type="button" variant={variant} icon={ikon ? <KIkon navn={ikon} storrelse="ui" /> : undefined} data-ih="" {...rest}>
       {children}
@@ -118,7 +120,11 @@ export function fangTab(e: React.KeyboardEvent, rot: HTMLElement | null) {
 }
 
 function fokuserForste(rot: HTMLElement | null) {
-  ;(rot?.querySelector<HTMLElement>('[data-autofocus]:not(:disabled)') ?? rot?.querySelector<HTMLElement>('button:not(:disabled), input:not(:disabled)') ?? rot)?.focus({
+  ;(
+    rot?.querySelector<HTMLElement>('[data-autofocus]:not(:disabled)') ??
+    rot?.querySelector<HTMLElement>('button:not(:disabled), input:not(:disabled)') ??
+    rot
+  )?.focus({
     preventScroll: true,
   })
 }
@@ -193,6 +199,8 @@ export function Boble({
       window.removeEventListener('scroll', p, true)
     }
   }, [plasser])
+  // Escape lukker boblen, også når fokus har gått ut av den, og aldri siden bak (lagstakken).
+  useEscapelag(true, () => lukk.current(), ref)
   useEffect(() => {
     fokuserForste(ref.current)
     const f = forrige.current
@@ -224,14 +232,7 @@ export function Boble({
         aria-label={etikett}
         tabIndex={-1}
         style={smal ? undefined : { left: pos?.left ?? -9999, top: pos?.top ?? 0, maxHeight: pos?.maks, ['--pil' as string]: `${pos?.pil ?? 0}px` }}
-        onKeyDown={(e) => {
-          fangTab(e, ref.current)
-          if (e.key === 'Escape') {
-            e.stopPropagation()
-            e.preventDefault()
-            onLukk()
-          }
-        }}
+        onKeyDown={(e) => fangTab(e, ref.current)}
       >
         {smal ? <span className="ark__hank" aria-hidden="true" /> : <span className="boble__pil" aria-hidden="true" />}
         <div className="boble__innhold" ref={innhold}>
@@ -289,7 +290,13 @@ export function Hint() {
       const til = (e as MouseEvent | FocusEvent).relatedTarget as Element | null
       if (aktiv && !aktiv.contains(til)) skjul()
     }
-    const tast = (e: KeyboardEvent) => e.key === 'Escape' && skjul()
+    // Escape skjuler en forklaring som vises. Står ingen boble åpen, gjør tasten ikke mer (WCAG 1.4.13);
+    // ellers lukker den også boblen (lagstakken).
+    const tast = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !aktiv) return
+      if (!lagErApne()) e.preventDefault()
+      skjul()
+    }
     document.addEventListener('pointerover', inn)
     document.addEventListener('pointerout', ut)
     document.addEventListener('focusin', inn)

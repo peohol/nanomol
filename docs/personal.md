@@ -13,7 +13,7 @@ dokumentet der de overlapper. Prosjektinstruksene står i
 [PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md) med avsnitt 3.5 om
 ikke-kliniske personalfunksjoner.
 
-**Status 28.11.2026:** domenekoden (P2a) og databasen (P2b, [personal-database.md](personal-database.md)) er på plass, og P2c (medarbeiderne, innstillingene og «Vis som») er bygd. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
+**Status 28.11.2026:** domenekoden (P2a) og databasen (P2b, [personal-database.md](personal-database.md)) er på plass, P2c (medarbeiderne, innstillingene og «Vis som») er bygd, og P3 (kalenderens fire visninger og manuell planlegging, [#631](https://github.com/peohol/ousfar/issues/631)) er bygd og venter på kontroll. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
 den bygges innenfor; konkrete regler legges til her når de er vedtatt (§6).
 Integrasjonsplanen, akseptkriteriene og rekkefølgen står i §8, og
 sjekklisten over prototypens funksjonalitet i
@@ -1025,7 +1025,7 @@ bindende detaljspesifikasjon.
   `#/kalender/medarbeidere`) og rollene som ser den, etter rollen
   `public.personal_grunnlag` gir: Kalender for alle, Medarbeidere for
   vaktplanansvarlige og lokale administratorer. En fane rollen ikke har,
-  blir kalenderen. Visningene (P3) fylles inn i kalenderfanen.
+  blir kalenderen.
 - **Medarbeidere** (P2c, `src/personal/medarbeidere/`, etter prototypens
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler
@@ -1044,6 +1044,33 @@ bindende detaljspesifikasjon.
   revisjonen som ble vist; har noen andre endret medarbeideren imens,
   vises serverens melding, og grunnlaget hentes på nytt. Under tabellen
   velger den lokale administratoren de vaktplanansvarlige blant medlemmene.
+- **Kalenderen** (P3, `src/personal/kalender/`, etter prototypens
+  `design/app/Kalender.tsx`, `Statusboble.tsx` og `shared/flytting.tsx`):
+  dag, uke (standard), måned og helår med felles dato, «I dag» (T),
+  D/U/M/H, Alt+←/→ og Ctrl+Z/Ctrl+Y; filtrene Fremhev, medarbeiderne og
+  stillingene og Helg, og inndelingen og sorteringen i dagsvisningen,
+  huskes på kontoen per fagmiljø. Datalaget (`data.ts`, `Kalenderdata.tsx`)
+  leser grunnlaget og registreringene om til domenets tilstand, så
+  domenekommandoene i `@delt/personal` brukes som de er; registreringene
+  hentes måned for måned og holdes oppdatert med dørklokken
+  `public.personal_klokker`. En endring vises med en gang og sendes med
+  revisjonene fra hentingen, én etter én; avviser databasen den, forsvinner
+  den med meldingen derfra, og ved en revisjonskonflikt hentes måneden på
+  nytt (A-NY-12). Angre og gjør om (høyst 50 steg) er nye, kontrollerte
+  endringer, og bare når cellene fortsatt er slik endringen etterlot dem.
+  Statusboblen (`Statusboble.tsx`, `redigering.ts`) setter, bytter og
+  fjerner en status med en gang, med merknad og klokkeslett, overtakelse av
+  vakt (A-OVT) og administrativt vaktfritak for lokale administratorer;
+  «Velg flere» setter eller fjerner status i flere celler med
+  forhåndsvisning. Flyttingen (`flytting/`) er dra og slipp, langt trykk og
+  tastatur med presisjonsmarkøren og valgbobler for bytte, erstatning,
+  bytte av vaktdager og overtakelse (B18). Kolleger endrer egne statuser fra
+  i dag og fremover, men ikke vakter, ikke en dag med egen vakt og ikke lås
+  eller fritak (`own.ts`, B15, B15b, B16, K-TIL-6); databasen kontrollerer
+  det samme (`personal.egen_sperre`, [personal-database.md](personal-database.md)).
+  Til P4 regnes alt i den operative kalenderen som publisert: det finnes
+  ingen kladd og ingen lås i grensesnittet. Personalikonene tegnes med
+  `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én
   syntetisk medarbeider, og «Avslutt». Valget lagres og håndheves på
