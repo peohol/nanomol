@@ -1,7 +1,222 @@
-/** Plass til månedsvisningen (arbeidsdel A). */
-import type { IsoDate } from '@delt/personal/types'
+/**
+ * Månedsvisningen (A-KAL-04, A-MRK-04): måneden i hele uker med dekningen og
+ * alle statuser. Hver medarbeider med status er ett kompakt kort med ikon og
+ * kort navn, også når flere har samme status, med én forklaring for hele
+ * kortet og i to indre kolonner når det er plass. De fremhevede oppgavene står
+ * først, med de udekkede plassene. Datotallet åpner dagen og ukenummeret uka;
+ * plussknappen på datolinjen åpner boblen for datoen uten medarbeider, og et
+ * kort åpner medarbeiderens boble. Et kort kan dras til en annen dato (hele
+ * dagen er slippmål) eller rett på en annens kort (bytte).
+ */
+import { useMemo } from 'react'
+import { isoWeek, isWeekend, startOfWeek } from '@delt/personal/dates'
+import { rulesForDate } from '@delt/personal/rules'
+import type { CalendarEntry, IsoDate, Person, StatusDefinition } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
+import { KIkon, StatusIkon } from '../deler'
+import { useKalender } from '../Kalenderdata'
+import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
+import { datoEtikett, piltaster, statustekst, useKanEndre } from './celler'
 
-export function Manedsvisning(_: { dag: IsoDate; ctx: Cellehandlinger }) {
-  return null
+export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
+  const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
+  const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
+  const forste = uker[0] ?? []
+  return (
+    <div className="maned" style={{ ['--kolonner' as string]: kolonner.length }} onKeyDown={piltaster}>
+      {forste.map((x) => (
+        <div key={x.dato} className="maned__ukedag" aria-hidden="true">
+          {dato.ukedagKort(x.dato)}
+        </div>
+      ))}
+      {uker.map((uke, r) =>
+        uke.map((x, k) =>
+          x.vises || !isWeekend(x.dato) ? (
+            <Dagen key={x.dato} x={x} mnd={dag.slice(0, 7)} rad={r} kol={k} ukestart={k === 0} navn={navn} ctx={ctx} />
+          ) : (
+            <div key={x.dato} className="maned__dag maned__dag--tom" aria-hidden="true" />
+          ),
+        ),
+      )}
+    </div>
+  )
+}
+
+function Dagen({
+  x,
+  mnd,
+  rad,
+  kol,
+  ukestart,
+  navn,
+  ctx,
+}: {
+  x: Manedsdag
+  mnd: string
+  rad: number
+  kol: number
+  ukestart: boolean
+  navn: Map<string, string>
+  ctx: Cellehandlinger
+}) {
+  const { state, today } = useKalender()
+  const kanEndre = useKanEndre(ctx.planlegger)
+  const d = x.dato
+  const plan = dagsplan(state, d, today, ctx.aktivPaa)
+  const dk = ctx.dekning(d)
+  const synlig = new Set(ctx.folk.map((p) => p.id))
+  const iPlass = new Set(plan.plasser.flatMap((p) => (p.person ? [p.person.id] : [])))
+  const andre = sorter(
+    state,
+    plan.personer.filter((r) => r.entry && r.status && !iPlass.has(r.person.id) && synlig.has(r.person.id)),
+    'status',
+  )
+  const fri = helligdag(rulesForDate(state, d, today), d) ?? (plan.arbeidsdag ? undefined : plan.fridag)
+  const klasse = [
+    'maned__dag',
+    d === today ? 'idag' : '',
+    startOfWeek(d) === startOfWeek(today) ? 'maned__dag--denne' : '',
+    d.slice(0, 7) !== mnd ? 'maned__dag--utenfor' : '',
+    plan.arbeidsdag ? '' : 'maned__dag--fri',
+    x.vises ? '' : 'maned__dag--skjult',
+  ]
+  return (
+    <div
+      className={klasse.filter(Boolean).join(' ')}
+      aria-current={d === today ? 'date' : undefined}
+      data-mal-dato={x.vises ? d : undefined}
+      data-udekket={dk.udekket.length ? '' : undefined}
+    >
+      <div className="maned__datolinje">
+        <button
+          type="button"
+          className="maned__dato"
+          data-rad={rad}
+          data-kol={kol}
+          data-idag-fokus={d === today ? '' : undefined}
+          onClick={() => ctx.gaa('dag', d)}
+          aria-label={datoEtikett(d, dk)}
+        >
+          <span className="maned__ukedagnavn" aria-hidden="true">
+            {dato.ukedagKort(d)}
+          </span>
+          <span className="maned__tall">{Number(d.slice(8))}</span>
+          {d.slice(8) === '01' || (rad === 0 && kol === 0) ? <small>{dato.mndKort(d)}</small> : null}
+        </button>
+        {x.vises ? (
+          <button
+            type="button"
+            className="maned__pluss"
+            aria-label={`Legg til status, ${dato.langAar(d)}`}
+            data-hint="Legg til status"
+            onClick={(ev) => ctx.aapne(undefined, d, ev.currentTarget)}
+          >
+            <KIkon navn="plus" />
+          </button>
+        ) : null}
+        {ukestart ? (
+          <button
+            type="button"
+            className="maned__uke"
+            onClick={() => ctx.gaa('uke', d)}
+            aria-label={`Uke ${isoWeek(d)}${startOfWeek(d) === startOfWeek(today) ? ', denne uka' : ''}`}
+          >
+            U{isoWeek(d)}
+          </button>
+        ) : null}
+      </div>
+      {fri ? <span className="maned__fri">{fri}</span> : null}
+      {dk.udekket.length ? <span className="kun-skjermleser">{udekketTekst(dk)}</span> : null}
+      {x.vises ? (
+        <ul className="maned__kortene">
+          {plan.plasser.map((pl, i) =>
+            pl.person && pl.entry ? (
+              synlig.has(pl.person.id) ? (
+                <li key={pl.entry.id}>
+                  <Manedskort
+                    entry={pl.entry}
+                    def={pl.status}
+                    person={pl.person}
+                    navn={navn.get(pl.person.id) ?? pl.person.name}
+                    endres={kanEndre(pl.entry)}
+                    ctx={ctx}
+                  />
+                </li>
+              ) : null
+            ) : (
+              <li key={`tom-${pl.status.id}-${i}`}>
+                <button
+                  type="button"
+                  className={`mkort mkort--udekket ${toneKlasse(pl.status)}`}
+                  aria-label={`${pl.status.name}: udekket, ${dato.langAar(d)}`}
+                  data-hint={`${pl.status.name}: udekket`}
+                  onClick={(ev) => ctx.aapne(undefined, d, ev.currentTarget)}
+                >
+                  <StatusIkon def={pl.status} />
+                  <span className="mkort__navn" aria-hidden="true">
+                    Udekket
+                  </span>
+                </button>
+              </li>
+            ),
+          )}
+          {andre.map((r) => (
+            <li key={r.entry!.id}>
+              <Manedskort
+                entry={r.entry!}
+                def={r.status!}
+                person={r.person}
+                navn={navn.get(r.person.id) ?? r.person.name}
+                endres={kanEndre(r.entry!)}
+                ctx={ctx}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * Ett kompakt kort per medarbeider og status: ikon, kort navn og merknadsikon,
+ * med én forklaring (hele navnet, statusen, tid og merknad) over hele kortet.
+ * Kan dras når den innloggede kan endre statusen, og er slippmål for et bytte.
+ */
+function Manedskort({
+  entry,
+  def,
+  person,
+  navn,
+  endres,
+  ctx,
+}: {
+  entry: CalendarEntry
+  def: StatusDefinition
+  person: Person
+  navn: string
+  endres: boolean
+  ctx: Cellehandlinger
+}) {
+  const forklaring = `${person.name}: ${statustekst(def, entry)}`
+  return (
+    <button
+      type="button"
+      className={['mkort', toneKlasse(def), ctx.fremhevet(entry) ? '' : 'statusmerke--dempet'].filter(Boolean).join(' ')}
+      data-flytt={endres ? entry.id : undefined}
+      data-mal-dato={entry.date}
+      data-mal-person={person.id}
+      aria-label={forklaring}
+      data-hint={forklaring}
+      onClick={(ev) => ctx.aapne(person.id, entry.date, ev.currentTarget)}
+      onDoubleClick={endres ? () => ctx.slett(entry) : undefined}
+    >
+      <StatusIkon def={def} />
+      <span className="mkort__navn" aria-hidden="true">
+        {navn}
+      </span>
+      {detaljtekst(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
+      {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+    </button>
+  )
 }

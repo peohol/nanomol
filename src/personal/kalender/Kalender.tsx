@@ -26,6 +26,7 @@ import { FlyttProvider } from './flytting/Flytting'
 import { lesKalendergrunnlag } from './data'
 import { Kalenderdata, useKalender } from './Kalenderdata'
 import { endringsmelding } from './meldingstekst'
+import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
 import { Dagvisning } from './visninger/Dagvisning'
 import { Helarsvisning } from './visninger/Helarsvisning'
@@ -56,6 +57,9 @@ export function Kalenderside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
   )
 }
 
+/** Tastene som bytter visning (H og Å for helår). */
+const TASTER: Record<string, Visning | undefined> = { d: 'dag', u: 'uke', m: 'maned', h: 'helar', å: 'helar' }
+
 /** Hvilken celle boblen står ved. */
 interface Apen {
   personId?: string
@@ -81,6 +85,7 @@ function Kalender() {
   const data = useKalender()
   const { state, role, today, commit, notify, undo, redo, undoLabel, redoLabel, fagmiljo, aktivPaa } = data
   const planlegger = can(role, 'editCalendar')
+  const rett = useRett()
   const smal = useSmal()
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
   const [valgtDato, settDato] = useBevart<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
@@ -118,15 +123,26 @@ function Kalender() {
     settFokus((n) => n + 1)
   }
 
-  // T går til i dag og fokuserer selve datoen.
+  // T går til i dag og fokuserer selve datoen, D/U/M/H bytter visning og Alt + piltast blar (A-KAL-09).
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
       if (el.closest?.('input, textarea, select, [role="dialog"], dialog, .boble')) return
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key === 't' || e.key === 'T') {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.altKey) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        til(valgtVisning, naviger(visning, valgtDato, e.key === 'ArrowLeft' ? -1 : 1, vises))
+        return
+      }
+      const tast = e.key.toLowerCase()
+      const v = TASTER[tast]
+      if (tast === 't') {
         e.preventDefault()
         iDag()
+      } else if (v) {
+        e.preventDefault()
+        til(v, valgtDato)
       }
     }
     window.addEventListener('keydown', t)
@@ -148,10 +164,11 @@ function Kalender() {
     },
     [flervalg],
   )
+  // Vaktplanansvarlige sletter alt, andre egne statuser (A-NY-17, A-NY-18); `commit` kontrollerer det samme.
   const slett = (entry: CalendarEntry) => {
-    if (!planlegger) return
+    if (rett.sperre(entry.personId, entry.date)) return
     try {
-      const r = removeEntry(state, role, entry.id, today)
+      const r = removeEntry(state, rett.domeneRolle, entry.id, today)
       const label = `${statuses.get(entry.statusId)?.name ?? 'Status'} slettet for ${folk.find((x) => x.id === entry.personId)?.name ?? ''}, ${dato.dagMnd(entry.date)}`
       void commit(label, r.state)
       const n = endringsmelding(label, r.uncovered)
