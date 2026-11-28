@@ -14,7 +14,7 @@ import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { feilFra, opprettBruker } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, grunnlag, migrasjon, PILOT, type Personaldatabase } from './database'
+import { byggPersonaldatabase, grunnlag, migrasjon, PILOT, PILOT_I_UTPROVINGEN, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 
@@ -41,7 +41,8 @@ describe('funksjonen og rollene', () => {
   })
 
   it('har den samme policytabellen i databasen som i domenet', async () => {
-    const handlinger: Action[] = ['view', 'editCalendar', 'editPeople', 'editDutyShare', 'editRules', 'manageExemption', 'managePlanners']
+    // Alle handlingene unntatt demooperasjonen, som bare finnes i prototypen. P3: `editOwnStatus` (K-TIL-6).
+    const handlinger: Action[] = ['view', 'editOwnStatus', 'editCalendar', 'editPeople', 'editDutyShare', 'editRules', 'manageExemption', 'managePlanners']
     for (const rolle of ROLES) {
       for (const h of handlinger) {
         const iDb = (await p.db.query<{ k: boolean }>('select personal.kan($1, $2) as k', [rolle === 'outsideArchitect' ? null : rolle, h])).rows[0]!.k
@@ -159,7 +160,7 @@ describe('funksjonen og rollene', () => {
 describe('Sandkasse', () => {
   it('har pilotoppsettet fra domenet, med rollevektene på stillingene i appen', async () => {
     const tekst = /\$pilot\$([\s\S]*?)\$pilot\$/.exec(migrasjon('personal_utproving'))![1]!
-    expect(JSON.parse(tekst)).toEqual(PILOT)
+    expect(JSON.parse(tekst)).toEqual(PILOT_I_UTPROVINGEN)
 
     const g = await grunnlag(p, 'arkitektB')
     expect(g.enhet).toMatchObject({ id: p.S, name: 'Sandkasse', timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false })
@@ -167,7 +168,7 @@ describe('Sandkasse', () => {
     const stilling = (navn: string) => g.kategorier.find((k) => k.name === navn)!.id
     const { version, effectiveFrom, staffing, ...resten } = g.regelsett[0] as unknown as RuleSet
     expect([version, effectiveFrom]).toEqual([1, '2000-01-01'])
-    const { staffing: pilotbehov, ...pilotresten } = PILOT
+    const { staffing: pilotbehov, ...pilotresten } = PILOT_I_UTPROVINGEN
     expect(resten).toEqual(pilotresten)
     expect(staffing).toEqual(
       pilotbehov.map((b) => ({

@@ -382,6 +382,47 @@ describe('kalenderreglene på serveren (K-DAT-2)', () => {
     expect(await celle('Alma Berg', d1)).toBeUndefined()
   })
 
+  it('bytter to «én per dag»-statuser samme dag i én endring, men gir aldri to den samme etterpå (A-STA-02)', async () => {
+    const dato = addDays(uke(7), 2)
+    await sett('systemarkitekt', 'Alma Berg', dato, S_ID.duty1)
+    await sett('systemarkitekt', 'Maja Holte', dato, S_ID.duty2)
+    const [a, b] = [(await celle('Alma Berg', dato))!, (await celle('Maja Holte', dato))!]
+    // Byttet vurderes etter hele endringen, så rekkefølgen i lista avgjør ingenting.
+    await endre('adminB', [
+      { medarbeider: id('Alma Berg'), dato, revisjon: a.revisjon, status: S_ID.duty2 },
+      { medarbeider: id('Maja Holte'), dato, revisjon: b.revisjon, status: S_ID.duty1 },
+    ])
+    expect([(await celle('Alma Berg', dato))!.status, (await celle('Maja Holte', dato))!.status]).toEqual([S_ID.duty2, S_ID.duty1])
+    // To med den samme etter endringen: avvist, og ingenting lagret.
+    const [a2, b2] = [(await celle('Alma Berg', dato))!, (await celle('Maja Holte', dato))!]
+    const feil = await endreFeil('adminB', [
+      { medarbeider: id('Alma Berg'), dato, revisjon: a2.revisjon, status: S_ID.duty1 },
+      { medarbeider: id('Maja Holte'), dato, revisjon: b2.revisjon, status: S_ID.duty1 },
+    ])
+    expect(feil).toMatchObject({ code: '22023', message: 'Vakt 1 er alt tildelt samme dag.' })
+    expect(JSON.parse(feil!.detail!)).toMatchObject({ endring: 1 })
+    expect(
+      (
+        await endreFeil('adminB', [
+          { medarbeider: id('Jonas Vik'), dato, revisjon: null, status: S_ID.duty1 },
+          { medarbeider: id('Maja Holte'), dato, revisjon: b2.revisjon, status: S_ID.duty1 },
+        ])
+      )?.message,
+    ).toBe('Vakt 1 er alt tildelt samme dag.')
+    expect([(await celle('Alma Berg', dato))!.status, (await celle('Maja Holte', dato))!.status, await celle('Jonas Vik', dato)]).toEqual([
+      S_ID.duty2,
+      S_ID.duty1,
+      undefined,
+    ])
+    // En vakt kan tas over også når den gis før den fjernes i lista.
+    await endre('adminB', [
+      { medarbeider: id('Jonas Vik'), dato, revisjon: null, status: S_ID.duty1 },
+      { medarbeider: id('Maja Holte'), dato, revisjon: b2.revisjon, status: null },
+    ])
+    expect((await celle('Jonas Vik', dato))!.status).toBe(S_ID.duty1)
+    expect(await celle('Maja Holte', dato)).toBeUndefined()
+  })
+
   it('lagrer alt eller ingenting', async () => {
     const dato = addDays(uke(2), 4)
     const feil = await endreFeil('systemarkitekt', [
@@ -576,6 +617,28 @@ describe('bemanningsgrensene og oppsettet over tid (K-KON-3)', () => {
     expect((await endreFeil('systemarkitekt', [{ medarbeider: id('Sanna Myhre'), dato, revisjon: null, status: POLIKLINIKK.id }]))?.message).toBe(
       'Alle 1 plassene for poliklinikk er fylt samme dag.',
     )
+  })
+
+  it('vurderer plassene etter hele endringen: en plass kan byttes, men aldri fylles over behovet (A-STA-02)', async () => {
+    // Behovet er nå 1 (forrige test).
+    const dato = addDays(uke(5), 2)
+    await sett('systemarkitekt', 'Sanna Myhre', dato, POLIKLINIKK.id)
+    const sanna = (await celle('Sanna Myhre', dato))!
+    await endre('adminB', [
+      { medarbeider: id('Emil Østby'), dato, revisjon: null, status: POLIKLINIKK.id },
+      { medarbeider: id('Sanna Myhre'), dato, revisjon: sanna.revisjon, status: S_ID.homeOffice },
+    ])
+    expect((await celle('Emil Østby', dato))!.status).toBe(POLIKLINIKK.id)
+    const sanna2 = (await celle('Sanna Myhre', dato))!
+    expect(
+      (
+        await endreFeil('adminB', [
+          { medarbeider: id('Sanna Myhre'), dato, revisjon: sanna2.revisjon, status: POLIKLINIKK.id },
+          { medarbeider: id('Tobias Lunde'), dato, revisjon: null, status: S_ID.homeOffice },
+        ])
+      )?.message,
+    ).toBe('Alle 1 plassene for poliklinikk er fylt samme dag.')
+    expect((await celle('Sanna Myhre', dato))!.status).toBe(S_ID.homeOffice)
   })
 
   it('holder grensene i databasen også utenom kommandoene', async () => {
