@@ -9,10 +9,9 @@
  * bare når appen oppdateres. Kalenderen åpner ellers på i dag.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { DomainError, removeEntry } from '@delt/personal/commands'
 import { can } from '@delt/personal/permissions'
 import { startOfWeek } from '@delt/personal/dates'
-import { peopleInPeriod, statusIndex, type Cell } from '@delt/personal/rules'
+import { peopleInPeriod, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Trinnbryter } from '../../components/Trinnbryter'
@@ -25,13 +24,14 @@ import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
 import { lesKalendergrunnlag } from './data'
 import { Kalenderdata, useKalender } from './Kalenderdata'
-import { endringsmelding } from './meldingstekst'
+import { useLagring } from './redigering'
+import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
 import { Dagvisning } from './visninger/Dagvisning'
 import { Helarsvisning } from './visninger/Helarsvisning'
 import { Manedsvisning } from './visninger/Manedsvisning'
 import { Ukevisning } from './visninger/Ukevisning'
-import { dato, dekningFor, erHelg, hentetidsrom, naviger, periode, VISNINGER, type Visning } from './visning'
+import { dekningFor, erHelg, hentetidsrom, naviger, periode, VISNINGER, type Visning } from './visning'
 import { useVisningsvalg } from './visningsvalg'
 import './kalender.css'
 
@@ -79,8 +79,10 @@ function fokuserIDag() {
 
 function Kalender() {
   const data = useKalender()
-  const { state, role, today, commit, notify, undo, redo, undoLabel, redoLabel, fagmiljo, aktivPaa } = data
+  const { state, role, today, notify, undo, redo, undoLabel, redoLabel, fagmiljo, aktivPaa } = data
   const planlegger = can(role, 'editCalendar')
+  const rett = useRett()
+  const { fjern } = useLagring()
   const smal = useSmal()
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
   const [valgtDato, settDato] = useBevart<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
@@ -102,7 +104,6 @@ function Kalender() {
 
   const folk = useMemo(() => peopleInPeriod(state, rom.fra, rom.til, today), [state, rom.fra, rom.til, today])
   const synlige = useMemo(() => folk.filter((x) => !filter.skjult.includes(x.id)), [folk, filter.skjult])
-  const statuses = statusIndex(state.rules)
 
   const til = useCallback(
     (v: Visning, d: IsoDate) => {
@@ -141,24 +142,20 @@ function Kalender() {
   const aapne = useCallback(
     (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null) => {
       if (flervalg && personId) {
+        // En kollega velger bare egne celler (A-NY-17/18); årsaken vises i stedet.
+        const sperret = rett.sperre(personId, dag)
+        if (sperret) return notify(sperret, 'info')
         settValgte((v) => (v.some((c) => c.personId === personId && c.date === dag) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, { personId, date: dag }]))
         return
       }
       settApen({ personId, dato: dag, anker })
     },
-    [flervalg],
+    [flervalg, rett, notify],
   )
+  // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor.
   const slett = (entry: CalendarEntry) => {
-    if (!planlegger) return
-    try {
-      const r = removeEntry(state, role, entry.id, today)
-      const label = `${statuses.get(entry.statusId)?.name ?? 'Status'} slettet for ${folk.find((x) => x.id === entry.personId)?.name ?? ''}, ${dato.dagMnd(entry.date)}`
-      void commit(label, r.state)
-      const n = endringsmelding(label, r.uncovered)
-      notify(n.text, n.tone, true)
-    } catch (e) {
-      notify(e instanceof DomainError ? e.message : (e as Error).message, 'error')
-    }
+    const feil = fjern(entry)
+    if (feil) notify(feil, 'error')
   }
   const fremhevet = (e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId))
   const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today), [state, today])
@@ -202,7 +199,7 @@ function Kalender() {
         >
           <KIkon navn={visHelg ? 'vis' : 'skjul'} /> {visning === 'dag' ? 'Helg og helligdager' : 'Helg'}
         </button>
-        {planlegger && visning !== 'maned' ? (
+        {(planlegger || rett.egne) && visning !== 'maned' ? (
           <button type="button" className="filterpille" aria-pressed={flervalg} onClick={() => (settFlervalg((f) => !f), settValgte([]))}>
             <KIkon navn="utvalg" /> Velg flere
           </button>
