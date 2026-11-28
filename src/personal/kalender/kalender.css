@@ -1,0 +1,460 @@
+/**
+ * Kalenderen i personalkalenderen (P3): tonene for statusene, verktøylinjen,
+ * filtrene, boblene, forklaringene og meldingene, overført fra prototypen
+ * (`design/shared/skall.css` og `design/app/app.css`) på OUSFARs tokens.
+ * Visningene, statusboblen og flyttingen har egne filer ved siden av.
+ * Lastes bare med personalkoden (K-SKJ-8).
+ */
+
+/* --- Statusenes toner ---------------------------------------------------------
+   Dempet som systemfargene, og alltid med ikon og navn: fargen bærer aldri
+   betydningen alene. Boblene og forklaringene står i en portal på <body>, så
+   tonene står på dokumentet. */
+:root,
+:root[data-tema='lyst'] {
+  --status-green: #4f8a45;
+  --status-blue: #4a72b8;
+  --status-violet: #8f5a9a;
+  --status-teal: #2f8a85;
+  --status-red: #c4483a;
+  --status-slate: #6b7686;
+  --status-rose: #b8617f;
+  --status-gold: #b08d1f;
+  --status-amber: #c06f2f;
+  --status-sky: #3f8fb6;
+  --status-flate-mengde: 14%;
+  --status-blekk-mengde: 62%;
+  /* I dag: en tydelig kant som ikke er en klinisk farge. */
+  --kal-idag: var(--aksent);
+  --kal-idag-flate: color-mix(in srgb, var(--aksent) 7%, transparent);
+  --kal-helg: color-mix(in srgb, var(--linje) 45%, var(--flate-bunn));
+}
+
+:root[data-tema='moerkt'] {
+  --status-green: #8ac07d;
+  --status-blue: #8eabe8;
+  --status-violet: #c896d0;
+  --status-teal: #6fc6bf;
+  --status-red: #ef8a7c;
+  --status-slate: #a5afbd;
+  --status-rose: #e99bb8;
+  --status-gold: #e3c56a;
+  --status-amber: #eba46d;
+  --status-sky: #7cc4e4;
+  --status-flate-mengde: 20%;
+  --status-blekk-mengde: 78%;
+  --kal-idag-flate: color-mix(in srgb, var(--aksent) 12%, transparent);
+  --kal-helg: color-mix(in srgb, var(--linje) 35%, var(--flate-bunn));
+}
+
+.tone-green { --system-farge: var(--status-green); }
+.tone-blue { --system-farge: var(--status-blue); }
+.tone-violet { --system-farge: var(--status-violet); }
+.tone-teal { --system-farge: var(--status-teal); }
+.tone-red { --system-farge: var(--status-red); }
+.tone-slate { --system-farge: var(--status-slate); }
+.tone-rose { --system-farge: var(--status-rose); }
+.tone-gold { --system-farge: var(--status-gold); }
+.tone-amber { --system-farge: var(--status-amber); }
+.tone-sky { --system-farge: var(--status-sky); }
+
+[class*='tone-'] {
+  --status-flate: color-mix(in srgb, var(--system-farge) var(--status-flate-mengde), var(--flate));
+  --status-blekk: color-mix(in srgb, var(--system-farge) var(--status-blekk-mengde), var(--blekk-sterk));
+}
+
+.statusikon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+
+.statusikon .ikon {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.kalender .dempet,
+.boble .dempet {
+  color: var(--blekk-dempet);
+}
+
+/* Forrige og neste: samme pil, speilet, så de er like. */
+[data-retning='forrige'] .ikon {
+  transform: scaleX(-1);
+}
+
+/* --- Kalenderen og verktøylinjen --------------------------------------------------- */
+.kalender {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+  min-width: 0;
+}
+
+.kal__verktoy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-3);
+}
+
+.kal__nav,
+.kal__hoyre,
+.kal__angre {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-width: 0;
+}
+
+.kal__hoyre {
+  gap: var(--rom-4);
+}
+
+.kal__tittel {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 var(--rom-3);
+  min-width: 0;
+  margin: 0 0 0 var(--rom-3);
+  font: var(--vekt-medium) 1.5rem / 1.1 var(--skrift-display);
+  color: var(--blekk-sterk);
+}
+
+.kal__tittel:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: 2px;
+}
+
+.kal__tittel small {
+  color: var(--blekk-dempet);
+  font: var(--vekt-normal) var(--tekst-liten) / 1.2 var(--skrift-ui);
+}
+
+.kal__denne {
+  align-self: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--runding-pille);
+  background: var(--kal-idag);
+  color: var(--paa-aksent);
+  font: var(--vekt-halvfet) var(--tekst-meta) / 1.3 var(--skrift-ui);
+}
+
+.kal__filtre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+.kal__henter {
+  margin: 0;
+  padding: var(--rom-8) 0;
+  color: var(--blekk-dempet);
+  text-align: center;
+}
+
+.kal__feil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3);
+}
+
+.kal__feil .skjemafeil {
+  margin: 0;
+}
+
+.filterpille {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-height: 2.25rem;
+  padding: 0 var(--rom-4);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
+  background: var(--flate);
+  color: var(--blekk);
+  font: var(--vekt-medium) var(--tekst-liten) / 1.2 var(--skrift-ui);
+  cursor: pointer;
+}
+
+.filterpille .ikon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.filterpille:hover {
+  border-color: var(--linje-sterk);
+}
+
+.filterpille:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: 2px;
+}
+
+.filterpille[aria-pressed='true'] {
+  border-color: var(--aksent);
+  background: var(--aksent-flate);
+  color: var(--aksent);
+}
+
+@media (max-width: 47.5em) {
+  .kal__tittel {
+    margin-left: var(--rom-1);
+    font-size: 1.25rem;
+  }
+
+  .filterpille {
+    min-height: 2.75rem;
+  }
+}
+
+/* --- Avataren ----------------------------------------------------------------------- */
+.kavatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--aksent-flate);
+  color: var(--aksent);
+  font: var(--vekt-halvfet) var(--tekst-meta) / 1 var(--skrift-ui);
+  flex: none;
+}
+
+.kavatar[data-stor] {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: var(--tekst-etikett);
+}
+
+/* --- Forklaringene (`data-hint`) ------------------------------------------------------ */
+.khint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--lag-popover) + 2);
+  max-width: min(18rem, calc(100vw - 16px));
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--runding-merke);
+  background: var(--tips-flate);
+  color: var(--tips-blekk);
+  font: var(--vekt-halvfet) 0.75rem / 1.35 var(--skrift-ui);
+  white-space: pre-line;
+  pointer-events: none;
+  box-shadow: var(--skygge-modal);
+}
+
+.khint[hidden] {
+  display: none;
+}
+
+.khint__pil {
+  position: absolute;
+  left: calc(var(--pil) - 5px);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+.khint[data-side='over'] .khint__pil {
+  bottom: -4px;
+}
+
+.khint[data-side='under'] .khint__pil {
+  top: -4px;
+}
+
+/* --- Boblene ---------------------------------------------------------------------------
+   Boblen selv ruller aldri: pilen står utenfor, og bare innholdet ruller. På
+   smale flater er den et ark nedenfra. */
+.boble {
+  position: fixed;
+  z-index: var(--lag-popover);
+  display: flex;
+  flex-direction: column;
+  width: min(23rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  background: var(--flate);
+  color: var(--blekk);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+  box-shadow: var(--skygge-modal);
+  font-family: var(--skrift-ui);
+}
+
+.boble:focus {
+  outline: none;
+}
+
+.boble__innhold {
+  --boble-topp: var(--rom-4);
+  --boble-side: var(--rom-4);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--boble-topp) var(--boble-side) var(--rom-4);
+  border-radius: inherit;
+  overscroll-behavior: contain;
+}
+
+.boble[data-bred] {
+  width: min(30rem, calc(100vw - 24px));
+}
+
+.boble__pil {
+  position: absolute;
+  left: calc(var(--pil) - 8px);
+  width: 16px;
+  height: 16px;
+  background: var(--flate);
+  border: var(--kant) solid var(--linje);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.boble[data-side='under'] .boble__pil {
+  top: -9px;
+  border-right: 0;
+  border-bottom: 0;
+  clip-path: polygon(0 0, calc(100% + 3px) 0, 0 calc(100% + 3px));
+}
+
+.boble[data-side='over'] .boble__pil {
+  bottom: -9px;
+  border-top: 0;
+  border-left: 0;
+  clip-path: polygon(100% 100%, 100% -3px, -3px 100%);
+}
+
+.boble[data-ark] {
+  inset: auto 0 0;
+  width: 100%;
+  max-height: 88dvh;
+  padding-top: var(--rom-3);
+  border-radius: var(--runding-panel) var(--runding-panel) 0 0;
+  animation: kark-inn var(--fart-glid) var(--kurve);
+}
+
+.boble[data-ark] .boble__innhold {
+  --boble-topp: var(--rom-3);
+  --boble-side: var(--rom-6);
+  padding: var(--boble-topp) var(--boble-side) calc(var(--rom-7) + env(safe-area-inset-bottom));
+}
+
+@keyframes kark-inn {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+
+.ark__hank {
+  display: block;
+  width: 2.5rem;
+  height: 0.3rem;
+  margin: 0 auto var(--rom-4);
+  border-radius: var(--runding-pille);
+  background: var(--linje-sterk);
+}
+
+.ark-slor {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--lag-popover) - 1);
+  background: var(--slor);
+}
+
+[data-boble-aapen] {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Meldingene -------------------------------------------------------------------------- */
+.kmeldinger {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--rom-6) + env(safe-area-inset-bottom));
+  z-index: calc(var(--lag-modal) + 2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+  width: min(34rem, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.kmelding {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  min-height: var(--hoyde-felt);
+  padding: var(--rom-2) var(--rom-2) var(--rom-2) var(--rom-5);
+  font: var(--vekt-normal) var(--tekst-liten) / 1.4 var(--skrift-ui);
+  color: var(--tips-blekk);
+  background: var(--tips-flate);
+  border-radius: var(--runding-underkort);
+  box-shadow: var(--skygge-modal);
+  pointer-events: auto;
+  animation: kmelding-inn var(--fart-glid) var(--kurve);
+}
+
+@keyframes kmelding-inn {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+.kmelding .ikon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.kmelding__tekst {
+  flex: 1;
+  min-width: 0;
+}
+
+.kmelding__knapp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-height: var(--hoyde-liten);
+  padding: 0 var(--rom-4);
+  font: var(--vekt-halvfet) var(--tekst-etikett) / 1 var(--skrift-ui);
+  color: var(--tips-flate);
+  background: var(--tips-blekk);
+  border: 0;
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+}
+
+.kmelding__knapp .ikon,
+.kmelding__lukk .ikon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.kmelding__lukk {
+  display: grid;
+  place-items: center;
+  width: var(--hoyde-liten);
+  height: var(--hoyde-liten);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tips-blekk-dempet);
+  cursor: pointer;
+}
+
+.kmelding__knapp:focus-visible,
+.kmelding__lukk:focus-visible {
+  outline: var(--fokusring) solid var(--tips-blekk);
+  outline-offset: 2px;
+}
