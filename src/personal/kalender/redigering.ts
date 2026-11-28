@@ -1,0 +1,432 @@
+/**
+ * Statusredigeringen uten utseende (A-BOB, A-MRK, A-OVT, A-FLT, A-FRI,
+ * A-NY-17/18, K-TIL-6): det statusboblen, flervalget og dobbeltklikket i
+ * visningene gjør, samlet ett sted, så de oppfører seg likt i alle visninger.
+ *
+ * Alt går gjennom domenekommandoene (`setStatus`, `statusChangeDraft`,
+ * `removeEntry`, `updateDetails`, `setExemption`, `applyToCells`) med
+ * `useRett().domeneRolle`, og hele overgangen kontrolleres med `sperreFor`
+ * før `commit`, så egne statuser følger `own.ts` uansett vei inn. En sperret
+ * endring gir årsaken tilbake, og den vises der endringen ble forsøkt.
+ * Vellykkede endringer gir ingen melding; bare en vakt som blir udekket gjør
+ * det (A-FLY-06, A-ANG-01).
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  applyToCells,
+  removeEntry,
+  setExemption,
+  setStatus,
+  statusChangeDraft,
+  updateDetails,
+  type BulkCellResult,
+  type BulkOperation,
+  type BulkResult,
+} from '@delt/personal/commands'
+import { formatTime, isValidRange, parseTime } from '@delt/personal/dates'
+import { can } from '@delt/personal/permissions'
+import { checkNote, NOTE_MAX_LENGTH } from '@delt/personal/privacy'
+import {
+  allowsAdministrativeExemption,
+  entryAt,
+  entryProblems,
+  personAt,
+  personById,
+  planSet,
+  rulesForDate,
+  statusIndex,
+  type Cell,
+  type CoverageEffect,
+  type SetPlan,
+  type Violation,
+} from '@delt/personal/rules'
+import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
+import { useKalender } from './Kalenderdata'
+import { endringsmelding } from './meldingstekst'
+import { useRett } from './rett'
+import { dato, statusgrupper } from './visning'
+
+/** En beregnet endring: tilstanden etter, og vaktene som blir udekket. */
+export interface Endring {
+  state: PlannerState
+  uncovered: readonly CoverageEffect[]
+}
+
+const feiltekst = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+const brudd = (v: readonly Violation[]): string => v.map((x) => x.message).join(' ')
+
+/** «Kari Nordmann, 24. nov.», til endringenes navn i angrelisten. */
+const hvorFor = (navn: string | undefined, dag: IsoDate) => `${navn ?? ''}, ${dato.dagMnd(dag)}`
+
+/**
+ * Lagringen alle redigeringene deler: kontroll av hele overgangen, `commit`,
+ * og melding bare når en vakt blir udekket. Gir årsaken når endringen ikke
+ * kan lagres, ellers `null`.
+ */
+export function useLagring() {
+  const { state, today, commit, notify } = useKalender()
+  const rett = useRett()
+  const lagre = (label: string, endring: Endring): string | null => {
+    const sperret = rett.sperreFor(endring.state)
+    if (sperret) return sperret
+    try {
+      void commit(label, endring.state)
+    } catch (e) {
+      return feiltekst(e)
+    }
+    if (endring.uncovered.length) {
+      const n = endringsmelding(label, endring.uncovered)
+      notify(n.text, n.tone, true)
+    }
+    return null
+  }
+  /** Kjører en beregning som kan kaste (`DomainError`, manglende rettighet), og gir feilen som tekst. */
+  const kjor = (fn: () => string | null | void): string | null => {
+    try {
+      return fn() ?? null
+    } catch (e) {
+      return feiltekst(e)
+    }
+  }
+  /** Fjerner registreringen (slett, nytt klikk på valgt status, dobbeltklikk i visningene). */
+  const fjern = (entry: CalendarEntry): string | null =>
+    kjor(() => {
+      const navn = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.name ?? 'Status'
+      return lagre(`${navn} fjernet for ${hvorFor(personById(state, entry.personId)?.name, entry.date)}`, removeEntry(state, rett.domeneRolle, entry.id, today))
+    })
+  return { rett, lagre, kjor, fjern }
+}
+
+// --- Statusboblen ----------------------------------------------------------------------------
+
+/** Et statusvalg i boblen: valgt, eller hvorfor det ikke kan velges her. */
+export interface Statusvalg {
+  status: StatusDefinition
+  valgt: boolean
+  /** Hvorfor statusen ikke kan velges, eller `null`. */
+  hindring: string | null
+}
+
+export interface Statusvalggruppe {
+  gruppe: string
+  navn: string
+  items: Statusvalg[]
+}
+
+/** Vakten er tildelt en annen samme dag: spørsmålet, og hva overtakelsen fører med seg (A-OVT-01). */
+export interface Overtakelse {
+  status: StatusDefinition
+  /** Den som har vakten nå. */
+  fra: string
+  /** Den som overtar. */
+  til: string
+  /** Statusen den som overtar, mister. */
+  mister?: StatusDefinition
+  udekket: readonly CoverageEffect[]
+  bekreft: () => void
+  avbryt: () => void
+}
+
+export function useStatusredigering(personId: string, dag: IsoDate) {
+  const { state, role, today } = useKalender()
+  const { rett, lagre, kjor, fjern: fjernEntry } = useLagring()
+  const person: Person | undefined = personAt(state, personId, dag, today) ?? personById(state, personId)
+  const rules = rulesForDate(state, dag, today)
+  const statuses = statusIndex(rules)
+  const entry = entryAt(state, personId, dag)
+  const valgt = entry ? statuses.get(entry.statusId) : undefined
+  const cell: Cell = { personId, date: dag }
+  const hvor = hvorFor(person?.name, dag)
+  /** Hvorfor cellen ikke kan endres her (en annens, tidligere dag, egen vakt), eller `null`. */
+  const sperre = rett.sperre(personId, dag)
+  const kanRedigere = !sperre
+  const [melding, settMelding] = useState<string | null>(null)
+  const [overtar, settOvertar] = useState<string | null>(null)
+
+  const navnPaa = (id: string) => personById(state, id)?.name ?? 'en annen'
+  /** Hvorfor statusen ikke kan velges, uten å endre noe. */
+  const hindring = (s: StatusDefinition, plan?: SetPlan): string | null => {
+    if (entry?.statusId === s.id) return null
+    if (!s.active) return 'Statusen er utgått.'
+    if (!rett.planlegger && rett.vakttyper.has(s.id)) return 'Vakter fordeles av vaktplanansvarlig.'
+    const p = plan ?? planSet(state, statusChangeDraft(state, cell, s.id), today)
+    if (p.violations.length) return brudd(p.violations)
+    // Overtakelse er planleggernes (A-OVT, K-TIL-6).
+    if (p.takesOver && !rett.planlegger) return `Allerede tildelt ${navnPaa(p.takesOver.personId)}.`
+    return null
+  }
+
+  // Utgåtte statuser kan ikke velges (A-STA-11), og vaktene vises ikke for kolleger; den valgte står alltid, så den kan fjernes.
+  const grupper: Statusvalggruppe[] = useMemo(
+    () =>
+      statusgrupper(
+        rules,
+        rules.statuses.filter((s) => s.id === entry?.statusId || (s.active && (rett.planlegger || !rett.vakttyper.has(s.id)))),
+      ).map((g) => ({
+        ...g,
+        items: g.items.map((status) => ({ status, valgt: status.id === entry?.statusId, hindring: kanRedigere ? hindring(status) : sperre })),
+      })),
+    [state, rules, entry, rett, kanRedigere, sperre], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  /** Fjerner statusen; gir årsaken når den ikke kan fjernes, og står da i boblen. */
+  const fjern = (): string | null => {
+    const tekst = entry ? fjernEntry(entry) : null
+    settMelding(tekst)
+    return tekst
+  }
+
+  const velg = (s: StatusDefinition) => {
+    settOvertar(null)
+    if (sperre) return settMelding(sperre)
+    if (entry?.statusId === s.id) return void fjern()
+    settMelding(
+      kjor(() => {
+        const draft = statusChangeDraft(state, cell, s.id)
+        const r = setStatus(state, rett.domeneRolle, draft, { today })
+        const h = hindring(s, r.plan)
+        if (h) return `${s.name} kan ikke velges: ${h}`
+        if (r.plan.takesOver) {
+          settOvertar(s.id)
+          return null
+        }
+        return lagre(valgt ? `${valgt.name} byttet til ${s.name} for ${hvor}` : `${s.name} for ${hvor}`, r)
+      }),
+    )
+  }
+
+  // Overtakelsen regnes ut på nytt fra tilstanden slik den er nå, så sanntid og angre ikke gir et utdatert valg.
+  let overtakelse: Overtakelse | null = null
+  const overtattStatus = overtar ? statuses.get(overtar) : undefined
+  if (overtattStatus && rett.planlegger) {
+    const draft = statusChangeDraft(state, cell, overtattStatus.id)
+    const plan = planSet(state, draft, today)
+    if (plan.takesOver && !plan.violations.length) {
+      const fra = navnPaa(plan.takesOver.personId)
+      const r = setStatus(state, rett.domeneRolle, draft, { today, takeOver: true })
+      overtakelse = {
+        status: overtattStatus,
+        fra,
+        til: person?.name ?? '',
+        ...(plan.replaces ? { mister: statuses.get(plan.replaces.statusId) } : {}),
+        udekket: r.uncovered,
+        avbryt: () => settOvertar(null),
+        bekreft: () => {
+          settOvertar(null)
+          settMelding(lagre(`${overtattStatus.name} overtatt fra ${fra} av ${hvor}`, r))
+        },
+      }
+    }
+  }
+
+  const kanGiFritak = kanRedigere && !!entry && can(role, 'manageExemption') && allowsAdministrativeExemption(state, entry, today)
+
+  return {
+    person,
+    entry,
+    valgt,
+    grupper,
+    kanRedigere,
+    sperre,
+    /** Feilen eller årsaken etter siste forsøk. */
+    melding,
+    /** Hvorfor registreringen er ugyldig nå (f.eks. etter endret kvalifikasjon). */
+    problemer: entry ? entryProblems(state, entry, today) : [],
+    overtakelse,
+    velg,
+    fjern,
+    /** Administrativt vaktfritak: bare med myndighet, og bare der statusen tillater det (A-FRI-02). */
+    kanGiFritak,
+    fritak: !!entry?.exempt,
+    settFritak: (paa: boolean) =>
+      settMelding(
+        kjor(
+          () =>
+            entry &&
+            lagre(`Vaktfritak ${paa ? 'gitt' : 'fjernet'} for ${hvor}`, { state: setExemption(state, rett.domeneRolle, entry.id, paa, today), uncovered: [] }),
+        ),
+      ),
+    hvor,
+  }
+}
+
+export type Statusredigering = ReturnType<typeof useStatusredigering>
+
+// --- Merknad og klokkeslett ------------------------------------------------------------------
+
+const tilFelt = (m: number | undefined) => (m === undefined ? '' : formatTime(m))
+
+/**
+ * Merknad og klokkeslett for statusen i cellen (A-MRK-01–07). Feltene følger
+ * den lagrede registreringen til brukeren endrer dem, og lagres når feltet
+ * forlates, med Enter og når feltene lukkes, men bare det brukeren faktisk har
+ * endret: en Angre mens boblen er åpen blir derfor ikke omgjort når den lukkes.
+ * Merknaden kontrolleres med `checkNote`, og et ugyldig tidsrom lagres ikke.
+ */
+export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
+  const { state, today } = useKalender()
+  const { rett, lagre, kjor } = useLagring()
+  const entry = entryAt(state, personId, dag)
+  const [merknad, settMerknadRaa] = useState(entry?.note ?? '')
+  const [heleDagen, settHeleDagenRaa] = useState(!entry?.time)
+  const [tid, settTidRaa] = useState({ fra: tilFelt(entry?.time?.start), til: tilFelt(entry?.time?.end) })
+  const [feil, settFeil] = useState<string | null>(null)
+  const skitten = useRef({ merknad: false, tid: false })
+
+  useEffect(() => {
+    if (!skitten.current.merknad) settMerknadRaa(entry?.note ?? '')
+  }, [entry?.note])
+  useEffect(() => {
+    if (skitten.current.tid) return
+    settHeleDagenRaa(!entry?.time)
+    settTidRaa({ fra: tilFelt(entry?.time?.start), til: tilFelt(entry?.time?.end) })
+  }, [entry?.time?.start, entry?.time?.end]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const sjekk = checkNote(merknad)
+  const start = parseTime(tid.fra)
+  const slutt = parseTime(tid.til)
+  const tidsrom: TimeRange | null = start !== null && slutt !== null ? { start, end: slutt } : null
+  const tidFeil = !heleDagen && tid.fra && tid.til && !(tidsrom && isValidRange(tidsrom)) ? 'Til må være senere enn Fra.' : null
+
+  /** Det brukeren har endret og som kan lagres, med navnet på endringen. */
+  const endret = (naa: CalendarEntry, hel: boolean): { d: { note?: string; time?: TimeRange | null }; deler: string[] } => {
+    const d: { note?: string; time?: TimeRange | null } = {}
+    const deler: string[] = []
+    if (skitten.current.merknad && sjekk.ok) {
+      skitten.current.merknad = false
+      if (sjekk.value !== (naa.note ?? '')) {
+        d.note = sjekk.value
+        deler.push(sjekk.value ? 'Merknad' : 'Merknad fjernet')
+      }
+    }
+    if (skitten.current.tid && (hel || (tidsrom && isValidRange(tidsrom)))) {
+      skitten.current.tid = false
+      if (hel && naa.time) {
+        d.time = null
+        deler.push('Hele dagen')
+      } else if (!hel && tidsrom && (naa.time?.start !== tidsrom.start || naa.time?.end !== tidsrom.end)) {
+        d.time = tidsrom
+        deler.push(`Kl. ${formatTime(tidsrom.start)}–${formatTime(tidsrom.end)}`)
+      }
+    }
+    return { d, deler }
+  }
+
+  const live = useRef({ state, heleDagen })
+  live.current = { state, heleDagen }
+  const lagreEndret = (hel = live.current.heleDagen) => {
+    const naa = entryAt(live.current.state, personId, dag)
+    if (!naa) return
+    const { d, deler } = endret(naa, hel)
+    if (!deler.length) return
+    const tekst = kjor(() => {
+      const r = updateDetails(live.current.state, rett.domeneRolle, naa.id, d, today)
+      if (!r.applied) return brudd(r.plan.violations)
+      return lagre(`${deler.join(' og ')} for ${hvor}`, r)
+    })
+    settFeil(tekst)
+  }
+  // Det som er endret, lagres også når feltene lukkes (boblen lukkes eller Merknad trykkes igjen).
+  const siste = useRef(lagreEndret)
+  siste.current = lagreEndret
+  useEffect(() => () => siste.current(), [])
+
+  return {
+    merknad,
+    settMerknad: (v: string) => {
+      skitten.current.merknad = true
+      settMerknadRaa(v)
+    },
+    merknadFeil: sjekk.ok ? null : (sjekk.error ?? null),
+    maksLengde: NOTE_MAX_LENGTH,
+    heleDagen,
+    settHeleDagen: (v: boolean) => {
+      skitten.current.tid = true
+      settHeleDagenRaa(v)
+      live.current.heleDagen = v
+      if (v) lagreEndret(true)
+    },
+    tid,
+    settTid: (del: Partial<{ fra: string; til: string }>) => {
+      skitten.current.tid = true
+      settTidRaa((t) => ({ ...t, ...del }))
+    },
+    tidFeil,
+    /** Lagrer det som er endret (feltet forlates, Enter). */
+    lagre: () => lagreEndret(),
+    feil,
+  }
+}
+
+// --- Flervalg ----------------------------------------------------------------------------------
+
+/** Det et flervalg vil gjøre, før det lagres (A-FLT-01). */
+export interface Forhandsvisning {
+  op: BulkOperation
+  label: string
+  resultat: BulkResult
+  /** Statusene som forsvinner (erstattes eller fjernes). */
+  forsvinner: BulkCellResult[]
+  /** Cellene som ikke endres, med årsak: sperret for den innloggede, eller avvist av reglene. */
+  hoppesOver: { cell: Cell; reason: string }[]
+  udekket: readonly CoverageEffect[]
+  antall: number
+  /** Hvorfor endringen som helhet ikke kan lagres, eller `null`. */
+  hindring: string | null
+}
+
+const celler = (n: number) => `${n} ${n === 1 ? 'celle' : 'celler'}`
+
+export function useFlervalg(valgte: readonly Cell[]) {
+  const { state, today } = useKalender()
+  const { rett, lagre, kjor } = useLagring()
+  const statuses = statusIndex(state.rules)
+  // Kolleger ser bare statusene de selv kan sette (A-NY-18).
+  const grupper = useMemo(
+    () =>
+      statusgrupper(
+        state.rules,
+        state.rules.statuses.filter((s) => s.active && (rett.planlegger || !rett.vakttyper.has(s.id))),
+      ),
+    [state.rules, rett.planlegger, rett.vakttyper],
+  )
+
+  const forhandsvis = (op: BulkOperation): Forhandsvisning | string => {
+    const sperret: { cell: Cell; reason: string }[] = []
+    const tillatt: Cell[] = []
+    for (const c of valgte) {
+      const g = rett.sperre(c.personId, c.date)
+      if (g) sperret.push({ cell: c, reason: g })
+      else tillatt.push(c)
+    }
+    let resultat: BulkResult
+    try {
+      resultat = applyToCells(state, rett.domeneRolle, tillatt, op, { today })
+    } catch (e) {
+      return feiltekst(e)
+    }
+    // Celler der ingenting skulle endres (ingen status å fjerne, har allerede statusen), står ikke som hoppet over.
+    const uendret = (c: Cell) => {
+      const e = entryAt(state, c.personId, c.date)
+      return op.type === 'clear' ? !e : e?.statusId === op.statusId
+    }
+    const avvist = resultat.results.filter((r) => r.outcome === 'skipped' && !uendret(r.cell)).map((r) => ({ cell: r.cell, reason: r.reason ?? '' }))
+    const antall = resultat.appliedCount
+    const label = op.type === 'set' ? `${statuses.get(op.statusId)?.name ?? 'Status'} satt på ${celler(antall)}` : `Status fjernet fra ${celler(antall)}`
+    return {
+      op,
+      label,
+      resultat,
+      forsvinner: resultat.results.filter((r) => r.outcome === 'replace' || r.outcome === 'clear'),
+      hoppesOver: [...sperret, ...avvist],
+      udekket: resultat.uncovered,
+      antall,
+      hindring: antall ? rett.sperreFor(resultat.state) : null,
+    }
+  }
+
+  /** Lagrer forhåndsvisningen som én endring, med én Angre. */
+  const lagreFlervalg = (f: Forhandsvisning): string | null => kjor(() => (f.antall ? lagre(f.label, { state: f.resultat.state, uncovered: f.udekket }) : null))
+
+  return { grupper, forhandsvis, lagre: lagreFlervalg, rett }
+}
