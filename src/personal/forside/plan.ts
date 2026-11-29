@@ -58,10 +58,18 @@ export type Plantilstand =
   | { status: 'finnesIkke' }
   /**
    * `henter`: en ny henting pågår (for eksempel et lengre tidsrom).
-   * `foreldet`: dørklokken har vært nede siden planen sist ble hentet etter en
-   * tilkobling, så endringer fra andre kan mangle.
+   * `utdatert`: det som vises, er kanskje ikke gjeldende lenger, og flaten sier
+   * det ({@link Utdatert}).
    */
-  | { status: 'klar'; plan: Lesbarplan; henter: boolean; foreldet: boolean }
+  | { status: 'klar'; plan: Lesbarplan; henter: boolean; utdatert: Utdatert }
+
+/**
+ * Hvorfor planen som vises, kanskje ikke er gjeldende: dørklokken har vært
+ * nede siden planen sist ble hentet etter en tilkobling (`nede`), eller noe er
+ * endret og hentes nå (`oppdateres`: en måned som vises ringte, siden ble
+ * synlig, ny dag). Står til en henting som begynte etter det, har lyktes.
+ */
+export type Utdatert = 'nede' | 'oppdateres' | null
 
 /** Planen bygget fra grunnlaget og registreringene i tidsrommet. */
 export function lesbarplan(g: Kalendergrunnlag, entries: Parameters<typeof byggTilstand>[1], tidsrom: Tidsrom): Lesbarplan {
@@ -171,6 +179,10 @@ const iTidsrommet = (maned: Maned, t: Tidsrom) => maned >= manedFor(t.fra) && ma
  * `tidsrom` med samme nøkkel hentes mens det forrige står (`henter`).
  * Uten `tidsrom` hentes ingenting (som et ugyldig selvvalgt tidsrom).
  *
+ * Det som vises mens en ny henting pågår, merkes (`utdatert`). Ringer
+ * grunnlaget (rollen, medarbeiderne, «Vis som» eller publiseringen kan være
+ * endret), vises ingenting av det gamle før planen er hentet på nytt.
+ *
  * `vedOppdatering` kalles når noe utenfor planen kan være endret (grunnlaget
  * ringer, dørklokken kobles til, siden blir synlig, ny dag) og når hentingen
  * feiler eller kalenderen ikke finnes: fanen i kalenderen henter da sidens
@@ -181,10 +193,16 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
   const gjeldende = `${bruker}|${fagmiljo}|${nokkel}`
   const [svar, settSvar] = useState<{ nokkel: string; plan: Lesbarplan | null } | { nokkel: string; feil: true } | null>(null)
   const [henter, settHenter] = useState(false)
-  const [foreldet, settForeldet] = useState(false)
+  const [utdatert, settUtdatert] = useState<Utdatert>(null)
   const kall = useRef(0)
-  /** Kallet som begynte etter siste tilkobling: når det lykkes, er planen fersk igjen. */
-  const fersktFra = useRef<number | null>(null)
+  /** Hvorfor planen er merket, og det første kallet som gjør den gjeldende igjen når det lykkes. */
+  const merke = useRef<{ grunn: NonNullable<Utdatert>; fra: number } | null>(null)
+  const merk = useCallback((grunn: NonNullable<Utdatert>) => {
+    // Mens dørklokken er nede, står den beskjeden til den er koblet til igjen.
+    if (grunn === 'oppdateres' && merke.current?.grunn === 'nede') return
+    merke.current = { grunn, fra: grunn === 'nede' ? Infinity : kall.current + 1 }
+    settUtdatert(grunn)
+  }, [])
   const rom = useRef(tidsrom)
   rom.current = tidsrom
   const oppdatert = useRef(vedOppdatering)
@@ -206,19 +224,20 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
     if (n !== kall.current) return
     settSvar(ny)
     settHenter(false)
-    if ('plan' in ny && ny.plan && fersktFra.current !== null && n >= fersktFra.current) {
-      fersktFra.current = null
-      settForeldet(false)
+    if ('plan' in ny && ny.plan && merke.current && n >= merke.current.fra) {
+      merke.current = null
+      settUtdatert(null)
     }
     if (!('plan' in ny) || !ny.plan) oppdatert.current?.()
   }, [fagmiljo, gjeldende, tidsrom]) // eslint-disable-line react-hooks/exhaustive-deps
   const hentRef = useRef(hent)
   hentRef.current = hent
-  /** Noe utenfor planen kan være endret: siden får vite det, og planen hentes på nytt. */
+  /** Noe utenfor planen kan være endret: siden får vite det, og planen hentes på nytt (merket imens). */
   const oppdater = useCallback(() => {
+    merk('oppdateres')
     oppdatert.current?.()
     void hentRef.current()
-  }, [])
+  }, [merk])
 
   useEffect(() => {
     void hent()
@@ -245,8 +264,10 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
       if (tidtaker) return
       tidtaker = setTimeout(() => {
         tidtaker = null
-        if (grunnlaget) oppdater()
-        else void hentRef.current()
+        if (grunnlaget) {
+          oppdatert.current?.()
+          void hentRef.current()
+        } else oppdater()
         grunnlaget = false
       }, RINGEPAUSE_MS)
     }
@@ -256,17 +277,22 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
         if (r.slag === 'kladd') return
         const t = vist.current?.tidsrom
         if (r.slag === 'maned' && t && !iTidsrommet(r.maned, t)) return
-        if (r.slag === 'grunnlag') grunnlaget = true
+        if (r.slag === 'grunnlag') {
+          // Rollen, medarbeiderne eller publiseringen kan være endret: det gamle vises ikke som gjeldende.
+          grunnlaget = true
+          kall.current += 1
+          settSvar(null)
+        } else merk('oppdateres')
         senere()
       },
       vedStatus: (status) => {
         if (status === 'frakoblet') {
-          fersktFra.current = null
-          settForeldet(true)
+          merk('nede')
           return
         }
-        // En endring før kanalen sto, eller mens den var nede, har ikke ringt.
-        fersktFra.current = kall.current + 1
+        // En endring før kanalen sto, eller mens den var nede, har ikke ringt. Beskjeden står til
+        // planen er hentet etter tilkoblingen.
+        if (merke.current?.grunn === 'nede') merke.current.fra = kall.current + 1
         grunnlaget = true
         senere()
       },
@@ -275,7 +301,7 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
       if (tidtaker) clearTimeout(tidtaker)
       stopp()
     }
-  }, [fagmiljo, oppdater])
+  }, [fagmiljo, oppdater, merk])
 
   // Ny dag i fagmiljøets tidssone: «i dag», det kommende og medarbeiderne følger databasen.
   const plan = vist.current
@@ -296,5 +322,5 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
         void hent()
       },
     }
-  return svar.plan ? { status: 'klar', plan: svar.plan, henter, foreldet } : { status: 'finnesIkke' }
+  return svar.plan ? { status: 'klar', plan: svar.plan, henter, utdatert } : { status: 'finnesIkke' }
 }

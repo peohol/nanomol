@@ -14,7 +14,9 @@
 import { useCallback, useMemo, useState } from 'react'
 import { addDays, isoWeek, startOfWeek } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
-import { Button } from '../../components/Button'
+import { Button, Knappeinnhold, knappeklasse } from '../../components/Button'
+import { Ikon } from '../../components/ikon/Ikon'
+import { Maallenke } from '../../components/oppsummering/Maallenke'
 import { Hendelsesliste } from '../../components/oppsummering/Hendelsesliste'
 import type { Hendelse } from '../../components/oppsummering/hendelse'
 import { Oppsummeringskort, Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
@@ -61,7 +63,10 @@ function useMineplan(fagmiljo: string, steg: number, vedOppdatering?: () => void
   return useLesbarplan(fagmiljo, 'mine', tidsrom, vedOppdatering)
 }
 
-/** Panelet på forsiden: de neste tre, og «Alle mine vakter». */
+/** Lenken til fanen med alle egne kommende. */
+const ALLE = { tekst: 'Alle mine vakter', til: kalenderadresse('mine') }
+
+/** Panelet på forsiden: de neste tre, og «Alle mine vakter», også når det neste året er tomt. */
 export function Minevakterpanel({ fagmiljo, tittel, ikon }: Modulinnholdprops) {
   const tilstand = useMineplan(fagmiljo.id, 1)
   const hendelser = useMemo(() => (tilstand.status === 'klar' ? minehendelser(tilstand.plan) : []), [tilstand])
@@ -72,8 +77,16 @@ export function Minevakterpanel({ fagmiljo, tittel, ikon }: Modulinnholdprops) {
       ikon={ikon}
       innhold={tilstand.status === 'klar' ? { status: 'klar', hendelser } : tilstand}
       tomtekst={tilstand.status === 'klar' ? tomtekst(tilstand.plan.tidsrom) : ''}
-      visAlle={{ tekst: 'Alle mine vakter', til: kalenderadresse('mine') }}
-    />
+      visAlle={ALLE}
+    >
+      {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}
+      {/* Kortet viser «Alle mine vakter» bare med rader; fanen når også det som er lenger fram enn panelet. */}
+      {tilstand.status === 'klar' && !hendelser.length ? (
+        <Maallenke maal={ALLE} className={knappeklasse('sekundar', 'oppsummering__alle')}>
+          <Knappeinnhold icon={<Ikon navn="chev" />}>{ALLE.tekst}</Knappeinnhold>
+        </Maallenke>
+      ) : null}
+    </Oppsummeringskort>
   )
 }
 
@@ -100,7 +113,7 @@ export function Minevakterside({ fagmiljo, hentPaNytt }: Faneinnhold) {
     <div className="gruppeside__del minevakter" aria-busy={tilstand.status === 'laster' || (tilstand.status === 'klar' && tilstand.henter)}>
       {tilstand.status === 'klar' ? (
         <>
-          <Foreldet vis={tilstand.foreldet} />
+          <Foreldet utdatert={tilstand.utdatert} />
           {uker.length ? (
             uker.map(([uke, liste]) => (
               <section key={uke} className="minevakter__uke" aria-labelledby={`mine-uke-${uke}`}>

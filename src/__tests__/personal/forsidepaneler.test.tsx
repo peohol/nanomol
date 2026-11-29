@@ -42,6 +42,8 @@ const t = vi.hoisted(() => ({
   foer: new Map<string, () => Promise<void>>(),
   /** Neste kall til funksjonen venter til løftet er innfridd (én gang). */
   vent: new Map<string, Promise<void>>(),
+  /** Alle kall til databasen venter til løftet er innfridd (en henting som tar tid). */
+  sperre: null as null | Promise<void>,
   /** Kalles før hvert kall til en funksjon i databasen (for endringer mellom to bestemte kall). */
   underveis: null as null | ((funksjon: string) => Promise<void>),
   /** Dørklokkene som lytter. */
@@ -78,6 +80,7 @@ vi.mock('../../auth/klient', () => ({
       return sporring
     },
     rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
+      if (t.sperre) await t.sperre
       await t.underveis?.(funksjon)
       const vent = t.vent.get(funksjon)
       if (vent) {
@@ -116,6 +119,7 @@ const { Minevakterpanel, Minevakterside, minehendelser, mineTidsrom, MINE_DAGER 
 const { vakttall } = await import('../../personal/mine/Vakttall')
 const { hentLesbarplan, lesbarplan } = await import('../../personal/forside/plan')
 const { SANNTID_NEDE } = await import('../../personal/kalender/deler')
+const { HENTER_ENDRINGER } = await import('../../personal/forside/Foreldet')
 const { DATOSJEKK_MS } = await import('../../personal/kalender/klokke')
 const { lesGrunnlag } = await import('../../personal/grunnlag')
 const { lesKalendergrunnlag } = await import('../../personal/kalender/data')
@@ -175,6 +179,7 @@ beforeEach(async () => {
   t.foer.clear()
   t.vent.clear()
   t.underveis = null
+  t.sperre = null
   t.innstilling = null
   t.lagret = []
   await p.somServer(async (tx) => {
@@ -679,6 +684,116 @@ describe('fanen Mine vakter når alle kommende og følger tilgangen', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('de fire flatene sier fra når det som vises, kanskje ikke er gjeldende (kontrollen av PR #641)', () => {
+  /** Dagen i dag, panelet, fanens liste og vakttallene samtidig, som kollegaen (Alma). */
+  async function alleFire() {
+    t.bruker = 'vanligB'
+    const g = lesGrunnlag(await grunnlag(p, 'vanligB'))
+    await vis(
+      'vanligB',
+      <>
+        <Dagenidag fagmiljo={fagmiljo} tittel="Dagen i dag" ikon="kalender" />
+        <Minevakterpanel fagmiljo={fagmiljo} tittel="Mine vakter" ikon="kalender" />
+        <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />
+      </>,
+      () =>
+        document.querySelector('.dagen__innhold, .dagen__tom') &&
+        document.querySelector('.oppsummering .hendelse') &&
+        document.querySelector('.minevakter__videre') &&
+        document.querySelector('.minevakter__tall table'),
+    )
+  }
+  const beskjeder = (tekst: string) => screen.queryAllByText(tekst, { exact: false }).length
+  const almasVakt1 = () => document.querySelector(`.oppsummering a.hendelse[href="#/kalender/dag/${dag[0]}"]`)
+  const almaV1 = () => [...document.querySelectorAll('.minevakter__tall tbody tr')].find((tr) => tr.children[0]?.textContent === 'Alma Berg')?.children[1]?.textContent
+  let slipp = () => {}
+  const sperr = () => {
+    t.sperre = new Promise<void>((r) => (slipp = r))
+  }
+  const apne = () => {
+    t.sperre = null
+    slipp()
+  }
+
+  beforeEach(async () => {
+    await settPublisertTil(p, dag[0]!)
+    await operativt(['Alma Berg', dag[0]!, V1])
+  })
+
+  it('mens dørklokken er nede, sier alle fire fra til de er hentet etter ny tilkobling', async () => {
+    await alleFire()
+    expect(beskjeder(SANNTID_NEDE)).toBe(0)
+    kanalen('frakoblet')
+    expect(beskjeder(SANNTID_NEDE)).toBe(4)
+    // Vakten byttes bort mens dørklokken er nede: ingen ringing når fram.
+    const alma = (await kalender(p, 'adminB', dag[0]!, dag[0]!)).oppforinger.find((o) => o.medarbeider === id('Alma Berg'))!
+    await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
+      p.S,
+      JSON.stringify([
+        { medarbeider: id('Alma Berg'), dato: dag[0], revisjon: alma.revisjon, status: null },
+        { medarbeider: id('Maja Holte'), dato: dag[0], revisjon: null, status: V1 },
+      ]),
+    ])
+    // Den gamle vakten står fortsatt, men alle fire sier at endringer kan mangle.
+    expect(almasVakt1()).not.toBeNull()
+    expect(beskjeder(SANNTID_NEDE)).toBe(4)
+    sperr()
+    kanalen('tilkoblet')
+    await new Promise((r) => setTimeout(r, 400))
+    // Hentingen etter tilkoblingen tar tid: beskjeden står til den er ferdig.
+    expect(beskjeder(SANNTID_NEDE)).toBe(4)
+    apne()
+    await waitFor(() => expect(beskjeder(SANNTID_NEDE)).toBe(0))
+    expect(almasVakt1()).toBeNull()
+    expect(almaV1()).toBe('0')
+  })
+
+  it('merker det gamle mens en endret måned hentes, og en fjernet vakt står ikke som gjeldende etterpå', async () => {
+    await alleFire()
+    const alma = (await kalender(p, 'adminB', dag[0]!, dag[0]!)).oppforinger.find((o) => o.medarbeider === id('Alma Berg'))!
+    await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: alma.revisjon, status: null }])])
+    sperr()
+    ring({ maned: iDag })
+    ring({ maned: dag[0] })
+    await waitFor(() => expect(beskjeder(HENTER_ENDRINGER)).toBe(4))
+    // Det gamle står bare merket mens det hentes.
+    expect(almasVakt1()).not.toBeNull()
+    apne()
+    await waitFor(() => expect(beskjeder(HENTER_ENDRINGER)).toBe(0))
+    expect(almasVakt1()).toBeNull()
+    expect(almaV1()).toBe('0')
+  })
+
+  it('viser ingenting av det gamle mens grunnlaget hentes på nytt etter at det ringer', async () => {
+    await alleFire()
+    sperr()
+    ring()
+    expect(almasVakt1()).toBeNull()
+    expect(document.querySelector('.minevakter__uke')).toBeNull()
+    expect(document.querySelector('.minevakter__tall table')).toBeNull()
+    expect(document.querySelector('.dagen__innhold, .dagen__tom')).toBeNull()
+    apne()
+    await waitFor(() => expect(almasVakt1()).not.toBeNull())
+    expect(document.querySelector('.minevakter__tall table')).not.toBeNull()
+  })
+})
+
+describe('veien fra forsiden til en oppgave etter det første året', () => {
+  it('viser «Alle mine vakter» også når det neste året er tomt, og fanen når oppgaven', async () => {
+    const om400 = arbeidsdag(addDays(iDag, 400))
+    await operativt(['Alma Berg', om400, S_ID.training])
+    await vis('vanligB', <Minevakterpanel fagmiljo={fagmiljo} tittel="Mine vakter" ikon="kalender" />, () => document.querySelector('.oppsummering__tom'))
+    const ettAr = addDays(iDag, MINE_DAGER - 1)
+    expect(document.querySelector('.oppsummering__tom')?.textContent).toBe(`Ingen publiserte vakter eller oppgaver til og med ${dato.dagMnd(ettAr)} ${ettAr.slice(0, 4)}.`)
+    expect(screen.getByRole('link', { name: 'Alle mine vakter' }).getAttribute('href')).toBe('#/kalender/mine')
+
+    const g = lesGrunnlag(await grunnlag(p, 'vanligB'))
+    await vis('vanligB', <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minevakter__videre'))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Vis et år til' }))
+    await waitFor(() => expect(document.querySelector(`.minevakter__uke a.hendelse[href="#/kalender/dag/${om400}"]`)).not.toBeNull())
   })
 })
 

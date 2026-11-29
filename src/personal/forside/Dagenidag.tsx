@@ -64,7 +64,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
           I kalenderen
         </Knappelenke>
       </div>
-      {tilstand.status === 'klar' ? <Foreldet vis={tilstand.foreldet} /> : null}
+      {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}
       {tilstand.status === 'klar' ? <Dagen state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { operativ: true })} /> : <Panelstatus innhold={tilstand} />}
       <Hint />
     </div>

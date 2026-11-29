@@ -25,6 +25,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { aktivI, type Kalendergrunnlag } from '../kalender/data'
 import { dato, sammenlign } from '../kalender/visning'
+import { Foreldet } from '../forside/Foreldet'
 import { useLesbarplan, type Lesbarplan } from '../forside/plan'
 
 /** Hurtigvalgene for tidsrommet i dager, og det selvvalgte, som i vaktbelastningen (A-BEL-01). */
@@ -125,6 +126,7 @@ export function Vakttallseksjon({ fagmiljo }: Pick<Faneinnhold, 'fagmiljo'>) {
         <Panelstatus innhold={tilstand.status === 'feil' ? tilstand : { status: 'laster' }} />
       ) : (
         <>
+          <Foreldet utdatert={tilstand.status === 'klar' ? tilstand.utdatert : null} />
           <p className="minevakter__dempet">
             Antall vakter i den publiserte planen, {dato.dagMnd(plan.tidsrom.fra)} {plan.tidsrom.fra.slice(0, 4)}–{dato.dagMnd(plan.tidsrom.til)}{' '}
             {plan.tidsrom.til.slice(0, 4)}, begge dagene med. Alle som er med i kalenderen i tidsrommet, står her; 0 betyr ingen vakter av typen.
