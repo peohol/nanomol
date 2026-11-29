@@ -54,24 +54,39 @@ ikke er testmiljø (med syntetisk godkjenning) og Sandkasse.
   forretningsfeil (feil antall udekkede ved publisering, en eldre revisjon av
   kladden eller oppsettet) gir akkurat sin feil og endrer ingenting.
 
-Med funksjonen av i fagmiljøet får også den lokale administratoren «finnes
-ikke» overalt. Utenfor et testmiljø får hver rolle «finnes ikke» fra «Vis som», også lokal administrator, og ingenting endres. «Vis som» senker rollen på serveren, og en kollega kan ikke vise
-seg som vaktplanansvarlig.
+Utenfor et testmiljø får hver rolle «finnes ikke» fra «Vis som», også lokal
+administrator, og ingenting endres. En kollega kan ikke vise seg som
+vaktplanansvarlig.
 
 For forslaget gjelder dette:
 
 - Funksjonene bare tjenesterollen når, avviser alle innloggede.
 - Tjenesterollen gir grunnlaget og lagrer bare for en bruker som redigerer
-  kalenderen i fagmiljøet.
+  kalenderen i fagmiljøet: rollene under får 42501, alle utenfor 42501 eller
+  «finnes ikke».
 - Endepunktet `api/personal-fordeling` avviser de samme personene før
   tjenesterollen brukes, for hver handling: forslaget, vurderingen av en plass
-  og vaktbelastningen. Vurderingen og belastningen endrer ingenting, heller
-  ikke for vaktplanansvarlig. En ny handling i endepunktet må få en rad i
-  testen.
+  og vaktbelastningen. Svaret er akkurat det ventede: 403 for en rolle under,
+  404 for alle utenfor og 401 for den som er logget ut. Ingen tjenestekall
+  gjøres, og ingenting endres. For vaktplanansvarlig endrer vurderingen og
+  belastningen ingenting, og forslaget endrer kladden. En ny handling i
+  endepunktet må få en rad i testen.
+
+To tilstander prøves for alt over, også tjenestefunksjonene og hver handling i
+endepunktet:
+
+- **«Vis som» i Sandkasse:** lokal administrator som kollega får 42501 fra hver
+  funksjon som krever mer, også tjenestefunksjonene kalt direkte med den samme
+  brukeren, og 403 fra hver handling i endepunktet uten noe tjenestekall. Som
+  vaktplanansvarlig får lokal administrator det kollegaen ikke får (grunnlaget og
+  belastningen), så avvisningen gjelder rollen. Ingenting endres.
+- **Personal av i fagmiljøet:** hver rolle, også lokal administrator, får
+  «finnes ikke» fra hver funksjon og tjenestefunksjon, og 404 fra hver handling
+  i endepunktet uten noe tjenestekall. Ingenting endres.
 
 Nettleseren har ingen rettigheter i skjemaet `personal`. Testen ble prøvd mot
-en svekket rolle (kollega med `editPeople`) og mot feil argumenter for den
-laveste rollen, og ble rød begge ganger.
+en svekket rolle (kollega med `editPeople`), mot feil argumenter for den
+laveste rollen og mot et endepunkt uten rollekontrollen, og ble rød hver gang.
 
 **Funn:** ingen hull.
 

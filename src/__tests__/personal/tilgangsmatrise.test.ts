@@ -19,12 +19,16 @@
  *   ingenting). Utenfor et testmiljø får hver rolle P0002 fra «Vis som».
  * - Bevisste forretningsfeil (`FORRETNINGSFEIL`) gir akkurat sin kode for den
  *   laveste rollen, ikke en tilgangsfeil, og endrer ingenting.
- * - «Vis som» i Sandkasse senker rollen også på serveren.
  * - Funksjonene bare tjenesterollen når (forslaget, P4c), avviser nettleseren,
  *   og tjenesterollen selv avviser dem som ikke redigerer kalenderen.
  * - Serverendepunktet `api/personal-fordeling` avviser de samme personene før
  *   tjenesterollen brukes, for hver handling (forslag, vurdering, belastning),
- *   og planleggeren får svaret.
+ *   med akkurat den ventede statusen (401 utlogget, 403 en rolle under, 404
+ *   alle utenfor), og planleggeren får svaret; forslaget endrer kladden.
+ * - «Vis som» i Sandkasse senker rollen også på serveren: for hver funksjon
+ *   over, for tjenestefunksjonene med den samme brukeren og for hver handling i
+ *   endepunktet, uten tjenestekall og uten endringer.
+ * - Med Personal av i fagmiljøet gir alt dette «Finnes ikke» for hver rolle.
  * - Nettleseren har ingen rettigheter til noe i skjemaet `personal`.
  *
  * Bare syntetiske kontoer og medarbeidere.
@@ -214,6 +218,9 @@ const FORRETNINGSFEIL: { signatur: string; hva: string; argumenter: (k: Kontekst
   },
 ]
 
+/** Rollen tjenestefunksjonene og endepunktet krever av brukeren (`editCalendar`). */
+const TJENESTEN_KREVER: Rolle = 'planner'
+
 /** Funksjonene bare tjenesterollen når, med gyldige argumenter for `bruker` (P4c). */
 const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) => unknown[]> = {
   'personal_fordelingsgrunnlag(fagmiljo uuid, bruker uuid, fra date, til date)': (k, bruker) => [k.fagmiljo, bruker, k.dag, addDays(k.dag, 6)],
@@ -229,17 +236,21 @@ const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) =>
 
 /** Den første personen med rollen. */
 const lavesteMed = (roller: Record<string, Rolle>, rolle: Rolle) => Object.entries(roller).find(([, r]) => r === rolle)![0]
+/** Personene i fagmiljøet med en rolle under den tjenesten krever. */
+const under = (m: Miljo) => Object.entries(m.roller).filter(([, r]) => RANG[r] < RANG[TJENESTEN_KREVER]).map(([h]) => [h, m.id[h]!] as const)
 /**
- * Handlingene i endepunktet `api/personal-fordeling` (P4c, P4d): kroppen, tjenestekallene planleggeren gir, og om
- * planleggerens kall skal endre noe. Nøklene er handlingene endepunktet tar imot, så en ny handling må stå her.
+ * Handlingene i endepunktet `api/personal-fordeling` (P4c, P4d): kroppen, tjenestekallene planleggeren gir, og
+ * tabellene i skjemaet `personal` planleggerens kall skal endre (tom: handlingen bare leser). Nøklene er handlingene
+ * endepunktet tar imot, så en ny handling må stå her.
  */
-const ENDEPUNKTET: Record<(typeof HANDLINGER)[number], { kropp: (k: Kontekst) => object; kall: string[]; endrer: boolean }> = {
-  vurdering: { kropp: (k) => ({ handling: 'vurdering', dato: k.dag, status: S_ID.duty1 }), kall: ['personal_fordelingsgrunnlag'], endrer: false },
-  belastning: { kropp: (k) => ({ handling: 'belastning', fra: k.dag, til: addDays(k.dag, 6) }), kall: ['personal_fordelingsgrunnlag'], endrer: false },
+const ENDEPUNKTET: Record<(typeof HANDLINGER)[number], { kropp: (k: Kontekst) => object; kall: string[]; endrer: string[] }> = {
+  vurdering: { kropp: (k) => ({ handling: 'vurdering', dato: k.dag, status: S_ID.duty1 }), kall: ['personal_fordelingsgrunnlag'], endrer: [] },
+  belastning: { kropp: (k) => ({ handling: 'belastning', fra: k.dag, til: addDays(k.dag, 6) }), kall: ['personal_fordelingsgrunnlag'], endrer: [] },
   forslag: {
     kropp: (k) => ({ fra: iDag, til: addDays(k.dag, 4), modus: 'repair', forventetRevisjon: k.kladdrevisjon }),
     kall: ['personal_fordelingsgrunnlag', 'personal_lagre_forslag'],
-    endrer: true,
+    // Forslaget lagres i kladden (revisjonen og forslaget).
+    endrer: ['kladder'],
   },
 }
 
@@ -248,7 +259,13 @@ const sqlFor = (signatur: string, antall: number) => `select public.${signatur.s
 let p: Personaldatabase
 let iDag: string
 /** Personene i hvert fagmiljø: de med en rolle der, og de som står utenfor. */
-const miljo: Record<'Q' | 'S', { kontekst: Kontekst; roller: Record<string, Rolle>; utenfor: Record<string, string | null>; id: Record<string, string> }> = {} as never
+interface Miljo {
+  kontekst: Kontekst
+  roller: Record<string, Rolle>
+  utenfor: Record<string, string | null>
+  id: Record<string, string>
+}
+const miljo: Record<'Q' | 'S', Miljo> = {} as never
 
 /** Den første arbeidsdagen uten helligdag minst `n` dager frem. */
 function arbeidsdag(n: number): string {
@@ -269,6 +286,29 @@ async function tabellavtrykk(tx: Sporring): Promise<Record<string, string>> {
 }
 /** Avtrykket av skjemaet `personal`, så en avvist handling kan vise at ingenting er endret. */
 const avtrykk = () => p.somServer(tabellavtrykk)
+/** Tabellene som er endret mellom to avtrykk. */
+const endretMellom = (for_: Record<string, string>, etter: Record<string, string>) => Object.keys(etter).filter((t) => etter[t] !== for_[t])
+
+/** SQLSTATE for tjenestefunksjonen kalt med tjenesterollen for `bruker`, eller null når det gikk. */
+async function somTjenesten(signatur: string, k: Kontekst, bruker: string): Promise<string | null> {
+  const navnet = signatur.slice(0, signatur.indexOf('('))
+  const parametre = signatur.slice(signatur.indexOf('(') + 1, -1).split(', ').map((s) => s.split(' ')[0]!)
+  const verdier = TJENESTEFUNKSJONER[signatur]!(k, bruker)
+  const { error } = await rpcSom(p, TJENESTEROLLEN)(navnet, Object.fromEntries(parametre.map((n, i) => [n, verdier[i]])))
+  return error?.code ?? null
+}
+
+/** Handlingen i endepunktet som `konto` (null = utlogget). Tjenestekallene den gir, legges i `kall`. */
+const tilEndepunktet = (m: Miljo, kropp: object, konto: string | null, kall: string[]) =>
+  behandleFordeling(
+    new Request('http://lokal/api/personal-fordeling', {
+      method: 'POST',
+      headers: konto ? { authorization: `Bearer ${testtoken(konto)}` } : {},
+      body: JSON.stringify({ fagmiljo: m.kontekst.fagmiljo, ...kropp }),
+    }),
+    {},
+    fordelingsoppsett(p, async (f) => void kall.push(f)),
+  )
 
 class Tilbake extends Error {}
 /**
@@ -490,20 +530,32 @@ describe('funksjonene i kalenderen', () => {
     })
   }
 
-  it('«Vis som» senker rollen på serveren: som kollega og som vaktplanansvarlig mister den lokale administratoren det rollen ikke har', async () => {
+  it('«Vis som» senker rollen på serveren: som kollega og som vaktplanansvarlig mister den lokale administratoren det rollen ikke har, også i tjenestefunksjonene og endepunktet', async () => {
     const m = miljo.S
+    const admin = m.id['lokal administrator']!
     for (const rolle of ['reader', 'planner'] as const) {
-      await p.kall(m.id['lokal administrator']!, 'select public.personal_vis_som($1, $2, null)', [p.S, rolle])
+      await p.kall(admin, 'select public.personal_vis_som($1, $2, null)', [p.S, rolle])
       try {
         const for_ = await avtrykk()
         for (const [signatur, inngang] of Object.entries(INNGANGER)) {
           if (RANG[inngang.minste] <= RANG[rolle]) continue
           const args = inngang.argumenter(m.kontekst)
-          expect(await kode(m.id['lokal administrator']!, sqlFor(signatur, args.length), args), `Vis som ${rolle}: ${signatur}`).toBe('42501')
+          expect(await kode(admin, sqlFor(signatur, args.length), args), `Vis som ${rolle}: ${signatur}`).toBe('42501')
+        }
+        const kall: string[] = []
+        if (RANG[TJENESTEN_KREVER] > RANG[rolle]) {
+          // Den samme brukeren direkte med tjenesterollen, og hver handling i endepunktet.
+          for (const signatur of Object.keys(TJENESTEFUNKSJONER)) expect(await somTjenesten(signatur, m.kontekst, admin), `Vis som ${rolle}: ${signatur}`).toBe('42501')
+          for (const [handling, h] of Object.entries(ENDEPUNKTET)) expect((await tilEndepunktet(m, h.kropp(m.kontekst), admin, kall)).status, `Vis som ${rolle}: ${handling}`).toBe(403)
+          expect(kall, `Vis som ${rolle}: ingen tjenestekall`).toEqual([])
+        } else {
+          // Rollen holder: grunnlaget og en handling som bare leser, går (prøven over avviser altså på rollen).
+          expect(await somTjenesten('personal_fordelingsgrunnlag(fagmiljo uuid, bruker uuid, fra date, til date)', m.kontekst, admin), `Vis som ${rolle}`).toBeNull()
+          expect((await tilEndepunktet(m, ENDEPUNKTET.belastning.kropp(m.kontekst), admin, kall)).status, `Vis som ${rolle}: belastning`).toBe(200)
         }
         expect(await avtrykk()).toEqual(for_)
       } finally {
-        await p.kall(m.id['lokal administrator']!, 'select public.personal_vis_som($1, null, null)', [p.S])
+        await p.kall(admin, 'select public.personal_vis_som($1, null, null)', [p.S])
       }
     }
   })
@@ -514,15 +566,22 @@ describe('funksjonene i kalenderen', () => {
     expect((await grunnlag(p, m.id.kollega!)).rolle).toBe('reader')
   })
 
-  it('funksjonen av i fagmiljøet: også den lokale administratoren får P0002 overalt', async () => {
+  it('funksjonen av i fagmiljøet: også den lokale administratoren får P0002 overalt, i tjenestefunksjonene og 404 i endepunktet', async () => {
     const m = miljo.Q
     await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'av', 'Av i testen')`, [m.kontekst.fagmiljo])
     try {
       const for_ = await avtrykk()
-      for (const [signatur, inngang] of Object.entries(INNGANGER)) {
-        const args = inngang.argumenter(m.kontekst)
-        for (const hvem of Object.keys(m.roller)) expect(await kode(m.id[hvem]!, sqlFor(signatur, args.length), args), `${hvem}: ${signatur}`).toBe('P0002')
+      const kall: string[] = []
+      for (const hvem of Object.keys(m.roller)) {
+        const konto = m.id[hvem]!
+        for (const [signatur, inngang] of Object.entries(INNGANGER)) {
+          const args = inngang.argumenter(m.kontekst)
+          expect(await kode(konto, sqlFor(signatur, args.length), args), `${hvem}: ${signatur}`).toBe('P0002')
+        }
+        for (const signatur of Object.keys(TJENESTEFUNKSJONER)) expect(await somTjenesten(signatur, m.kontekst, konto), `${hvem}: ${signatur}`).toBe('P0002')
+        for (const [handling, h] of Object.entries(ENDEPUNKTET)) expect((await tilEndepunktet(m, h.kropp(m.kontekst), konto, kall)).status, `${hvem}: ${handling}`).toBe(404)
       }
+      expect(kall, 'ingen tjenestekall').toEqual([])
       expect(await avtrykk()).toEqual(for_)
     } finally {
       await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'På igjen i testen')`, [m.kontekst.fagmiljo])
@@ -565,23 +624,21 @@ describe('forslaget på serveren (P4c)', () => {
   it('tjenesterollen gir grunnlaget og lagrer bare for en bruker som redigerer kalenderen i fagmiljøet', async () => {
     for (const navn of ['Q', 'S'] as const) {
       const m = miljo[navn]
-      const tjeneste = rpcSom(p, TJENESTEROLLEN)
       const for_ = await avtrykk()
       // Uten bruker (utlogget) avvises kallet som ugyldig før tilgangen; det prøves i endepunktet.
-      const personer = [...Object.entries(m.roller).filter(([, r]) => r === 'reader').map(([h]) => [h, m.id[h]!] as const), ...Object.entries(m.utenfor)]
-      for (const [hvem, konto] of personer.filter(([, k]) => k !== null)) {
-        for (const [signatur, argumenter] of Object.entries(TJENESTEFUNKSJONER)) {
-          const navnet = signatur.slice(0, signatur.indexOf('('))
-          const parametre = signatur.slice(signatur.indexOf('(') + 1, -1).split(', ').map((s) => s.split(' ')[0]!)
-          const verdier = argumenter(m.kontekst, konto)
-          const { error } = await tjeneste(navnet, Object.fromEntries(parametre.map((n, i) => [n, verdier[i]])))
-          expect(TILGANGSFEIL, `${navn} ${hvem}: ${signatur} ga ${error?.code ?? 'svar'}`).toContain(error?.code)
+      for (const [hvem, konto] of under(m)) {
+        for (const signatur of Object.keys(TJENESTEFUNKSJONER)) expect(await somTjenesten(signatur, m.kontekst, konto), `${navn} ${hvem}: ${signatur}`).toBe('42501')
+      }
+      for (const [hvem, konto] of Object.entries(m.utenfor)) {
+        if (konto === null) continue
+        for (const signatur of Object.keys(TJENESTEFUNKSJONER)) {
+          const k = await somTjenesten(signatur, m.kontekst, konto)
+          expect(TILGANGSFEIL, `${navn} ${hvem}: ${signatur} ga ${k ?? 'svar'}`).toContain(k)
         }
       }
       expect(await avtrykk()).toEqual(for_)
       // Planleggeren får grunnlaget.
-      const { error } = await tjeneste('personal_fordelingsgrunnlag', { fagmiljo: m.kontekst.fagmiljo, bruker: m.id.vaktplanansvarlig, fra: m.kontekst.dag, til: addDays(m.kontekst.dag, 6) })
-      expect(error).toBeNull()
+      expect(await somTjenesten('personal_fordelingsgrunnlag(fagmiljo uuid, bruker uuid, fra date, til date)', m.kontekst, m.id.vaktplanansvarlig!)).toBeNull()
     }
   })
 
@@ -595,28 +652,19 @@ describe('forslaget på serveren (P4c)', () => {
     for (const navn of ['Q', 'S'] as const) {
       const m = miljo[navn]
       const kall: string[] = []
-      const oppsett = fordelingsoppsett(p, async (f) => void kall.push(f))
-      const post = (konto: string | null) =>
-        behandleFordeling(
-          new Request('http://lokal/api/personal-fordeling', {
-            method: 'POST',
-            headers: konto ? { authorization: `Bearer ${testtoken(konto)}` } : {},
-            body: JSON.stringify({ fagmiljo: m.kontekst.fagmiljo, ...h.kropp(m.kontekst) }),
-          }),
-          {},
-          oppsett,
-        )
+      const post = (konto: string | null) => tilEndepunktet(m, h.kropp(m.kontekst), konto, kall)
       const for_ = await avtrykk()
-      for (const [hvem, konto] of [...Object.entries(m.roller).filter(([, r]) => r === 'reader').map(([h]) => [h, m.id[h]!] as const), ...Object.entries(m.utenfor)]) {
-        const r = await post(konto)
-        expect([401, 403, 404], `${navn} ${hvem}: ${r.status}`).toContain(r.status)
-      }
+      // En rolle under får 403 (rollen), alle utenfor 404 (som om fagmiljøet ikke fantes) og utlogget 401.
+      for (const [hvem, konto] of under(m)) expect((await post(konto)).status, `${navn} ${hvem}`).toBe(403)
+      for (const [hvem, konto] of Object.entries(m.utenfor)) expect((await post(konto)).status, `${navn} ${hvem}`).toBe(konto === null ? 401 : 404)
       expect(kall).toEqual([])
       expect(await avtrykk()).toEqual(for_)
       const r = await post(m.id.vaktplanansvarlig!)
       expect(r.status, await r.clone().text()).toBe(200)
       expect(kall).toEqual(h.kall)
-      if (!h.endrer) expect(await avtrykk(), `${navn} ${handling} bare leser`).toEqual(for_)
+      const endret = endretMellom(for_, await avtrykk())
+      if (h.endrer.length) expect(endret, `${navn} ${handling}`).toEqual(expect.arrayContaining(h.endrer))
+      else expect(endret, `${navn} ${handling} bare leser`).toEqual([])
     }
   })
 })
