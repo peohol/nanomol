@@ -3,10 +3,12 @@
  * (`lesKladdsvar` i `kladdmodell.ts`), så svaret er alltid hele kladden slik
  * den er etterpå.
  */
-import type { AllocationRequest } from '@delt/personal/allocation'
+import type { AllocationRequest, Workload } from '@delt/personal/allocation'
+import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
 import { UVENTET_FEIL } from '../../auth/databasefeil'
 import type { Forslagsvisning } from '../fordeling/forslag'
+import type { Vurdering } from '../fordeling/vurdering'
 import { FinnesIkke } from '../grunnlag'
 import { kall, Kalenderfeil, lesEndredeCeller, type Endretcelle } from './api'
 import { objekt, tekst, type Endring } from './data'
@@ -46,6 +48,31 @@ export const publiserKladd = (fagmiljo: string, revisjon: number, udekket: numbe
 export const trekkTilbake = (fagmiljo: string, publisering: number): Promise<Kladdsvar> =>
   kall('personal_trekk_tilbake', { fagmiljo, publisering }, lesKladdsvar)
 
+/** Serverendepunktet avviste innloggingen eller rollen (401, 403): rollen må bekreftes på nytt. */
+export class AvvistTilgang extends Kalenderfeil {
+  constructor(message: string) {
+    super(message, false)
+    this.name = 'AvvistTilgang'
+  }
+}
+
+/** Et kall til serverendepunktet for fordelingen, med den innloggedes token. Svarer med svaret, eller kaster feilen. */
+async function tilFordelingen(kropp: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const { data } = await klient().auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new AvvistTilgang('Du er ikke logget inn.')
+  const res = await fetch(FORDELINGSADRESSE, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(kropp),
+  }).catch(() => null)
+  const svar = objekt(await res?.json().catch(() => null))
+  if (res?.status === 404) throw new FinnesIkke()
+  if (res?.status === 401 || res?.status === 403) throw new AvvistTilgang(tekst(svar.feil) ?? UVENTET_FEIL)
+  if (!res?.ok) throw new Kalenderfeil(tekst(svar.feil) ?? UVENTET_FEIL, svar.konflikt === true)
+  return svar
+}
+
 /**
  * «Lag forslag» og «Oppdater forslaget»: serveren lager forslaget for
  * perioden og legger det i kladden (`src/personal/fordeling/endepunkt.ts`),
@@ -58,16 +85,21 @@ export async function lagForslag(
   request: AllocationRequest,
   forventetRevisjon: number | null,
 ): Promise<{ svar: Kladdsvar; forslag: Forslagsvisning }> {
-  const { data } = await klient().auth.getSession()
-  const token = data.session?.access_token
-  if (!token) throw new Kalenderfeil('Du er ikke logget inn.', false)
-  const res = await fetch(FORDELINGSADRESSE, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ fagmiljo, fra: request.from, til: request.to, modus: request.mode, tillatPublisert: request.allowPublished === true, forventetRevisjon }),
-  }).catch(() => null)
-  const svar = objekt(await res?.json().catch(() => null))
-  if (res?.status === 404) throw new FinnesIkke()
-  if (!res?.ok) throw new Kalenderfeil(tekst(svar.feil) ?? UVENTET_FEIL, svar.konflikt === true)
+  const svar = await tilFordelingen({
+    fagmiljo,
+    fra: request.from,
+    til: request.to,
+    modus: request.mode,
+    tillatPublisert: request.allowPublished === true,
+    forventetRevisjon,
+  })
   return { svar: lesKladdsvar(svar.kladd), forslag: svar.forslag as Forslagsvisning }
 }
+
+/** «Vis vurdering»: hver plass av vakttypen den dagen, vurdert på serveren i planen slik den står (P4d). */
+export const vurderPlass = async (fagmiljo: string, dato: IsoDate, status: string): Promise<Vurdering> =>
+  (await tilFordelingen({ fagmiljo, handling: 'vurdering', dato, status })).vurdering as Vurdering
+
+/** Vaktbelastningen `fra`–`til`, regnet på serveren (P4d). */
+export const hentBelastning = async (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Workload> =>
+  (await tilFordelingen({ fagmiljo, handling: 'belastning', fra, til })).belastning as Workload

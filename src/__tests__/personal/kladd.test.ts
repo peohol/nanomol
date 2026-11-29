@@ -12,6 +12,7 @@ import {
   publiser,
   publiserbar,
   publiseringsplan,
+  publisertKladdTilstand,
   publisertTilEtterTilbaketrekking,
   skillUtKladd,
   TILBAKETREKKING_ENDRET,
@@ -248,6 +249,23 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     expect(kladdTilstand(op, kladd, IDAG, gjeldende).anvendt).toHaveLength(1)
     const opptatt = added(op, d('f1', MAN, S.vacation))
     expect(kladdTilstand(opptatt, kladd, IDAG, gjeldende).konflikter).toHaveLength(1)
+  })
+
+  it('planen slik den blir publisert: fritaket står når statusen er den samme, og faller bort ved et statusbytte (personal.skriv_kalender)', () => {
+    const op0 = added(added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.away)), d('f2', MAN, S.away))
+    const op = { ...op0, entries: op0.entries.map((x) => ({ ...x, exempt: true })) }
+    const celle = (personId: string, statusId: string, note?: string) => {
+      const erstatter = at(op, personId, MAN)!
+      return { personId, date: MAN, erstatter, ny: { id: `k-${personId}`, personId, date: MAN, statusId, ruleVersion: erstatter.ruleVersion, ...(note ? { note } : {}) } }
+    }
+    const kladd: Kladd = { fra: MAN, til: MAN, tillatPublisert: true, celler: [celle('f1', S.away, 'Ny merknad'), celle('f2', S.vacation)] }
+    const etter = publisertKladdTilstand(op, kladd, IDAG).state
+    expect(at(etter, 'f1', MAN)).toMatchObject({ statusId: S.away, note: 'Ny merknad', exempt: true })
+    expect(at(etter, 'f2', MAN)!.statusId).toBe(S.vacation)
+    expect(at(etter, 'f2', MAN)!.exempt).toBeUndefined()
+    // Uten fritak i den publiserte planen gir kladden ikke noe fritak, og kladdens egen visning har aldri fritak.
+    expect(at(publisertKladdTilstand(op0, kladd, IDAG).state, 'f1', MAN)!.exempt).toBeUndefined()
+    expect(at(kladdTilstand(op, kladd, IDAG).state, 'f1', MAN)!.exempt).toBeUndefined()
   })
 
   it('kladden lagrer aldri fritak, verken i den nye vakten eller i det den erstatter', () => {
