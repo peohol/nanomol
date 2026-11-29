@@ -1127,8 +1127,10 @@ bindende detaljspesifikasjon.
   i dag og fremover, men ikke vakter, ikke en dag med egen vakt og ikke lås
   eller fritak (`own.ts`, B15, B15b, B16, K-TIL-6); databasen kontrollerer
   det samme (`personal.egen_sperre`, [personal-database.md](personal-database.md)).
-  Til P4 regnes alt i den operative kalenderen som publisert: det finnes
-  ingen kladd og ingen lås i grensesnittet. Personalikonene tegnes med
+  Fra P4a har databasen publisert omfang, vaktplankladden, publiseringen,
+  tilbaketrekkingen og låsen ([personal-database.md](personal-database.md),
+  «Vaktplankladden»): en vakt etter publisert dato hører til kladden. Kladden
+  og låsen i grensesnittet kommer i P4b. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

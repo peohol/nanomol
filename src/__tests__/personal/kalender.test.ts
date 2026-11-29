@@ -21,7 +21,7 @@ import type { RuleSet, StatusDefinition } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { feilFra, opprettBruker, som } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, grunnlag, kalender, PILOT, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, PILOT, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 /** Det andre testmiljøet. */
@@ -109,6 +109,7 @@ const gjeldende = async (): Promise<Omit<RuleSet, 'version' | 'effectiveFrom'>> 
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
+  await settPublisertTil(p, ALT_PUBLISERT)
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
   for (const v of ['systemarkitekt', 'adminB'] as const) {
     await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id(v)])
@@ -131,6 +132,7 @@ beforeAll(async () => {
     }
   })
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [T])
+  await settPublisertTil(p, ALT_PUBLISERT, T)
 
   const g = await grunnlag(p, 'arkitektB')
   iDag = g.i_dag

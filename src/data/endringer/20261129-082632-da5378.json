@@ -1,0 +1,17 @@
+{
+  "id": "20261129-082632-da5378",
+  "semver": "minor",
+  "opprettet": "2026-11-29T08:26:32Z",
+  "sammendrag": "Personalkalenderen: vaktplankladd, publisering, tilbaketrekking og lås i databasen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "Vakter utover den publiserte planen hører nå til en kladd som bare vaktplanansvarlige ser. Kollegene ser vaktene først når kladden publiseres.",
+    "Publiseringen kontrollerer at ingen har endret kalenderen i mellomtiden, og ber om bekreftelse når det finnes udekkede vakter.",
+    "Siste publisering kan trekkes tilbake i 24 timer, så lenge ingen har endret de publiserte cellene.",
+    "Vaktplanansvarlige kan låse en registrering, og vaktfritak gir aldri konflikt med kladden."
+  ],
+  "bareSystemarkitekter": true
+}

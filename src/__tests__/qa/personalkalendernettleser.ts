@@ -55,6 +55,10 @@ function rydd() {
   glemVisSom(s, adminId)
 }
 rydd()
+// Kalenderen prøves her som den operative planen: neste uke er publisert. Vakter etter publisert plan hører til kladden (P4).
+sql(
+  `insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${addDays(FRE, 7)}') on conflict (fagmiljo_id) do update set publisert_til = greatest(personal.vaktplaner.publisert_til, excluded.publisert_til)`,
+)
 logg(`Sandkasse ${sandkasse}, neste uke fra ${MAN}`)
 
 const celle = (side: Side, navn: string, dag: string) => side.locator(`button[data-mal-person="${id(navn)}"][data-mal-dato="${dag}"]`)

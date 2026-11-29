@@ -308,6 +308,18 @@ Bygd i `src/personal/kalender/` og migrasjonen `20261128190000_personal_egne_sta
 | NY-12, NY-16–18 | Samtidige endringer med revisjonsvern og sanntid (dørklokken); mobil, lyst og mørkt, tastatur og berøring; egne statuser | `personal.samtidighet.test.ts`, `kalenderdatakilde.test.tsx`, K8–K12 | — |
 | UX-02, UX-04, UX-06 | Ingen animasjon av statusikonene, ingen melding ved vellykkede endringer; fasiten for månedsdrag; et annet fagmiljø i de samme visningene | `flytting.test.ts`, `kalender-annetfagmiljo.test.tsx`, K4 | — |
 
+### P4a – vaktplankladden i databasen (#633)
+
+Bygd i domenet (`supabase/functions/_delt/personal/kladd.ts`, overført fra prototypen) og migrasjonen `20261129080000_personal_vaktplan.sql` ([personal-database.md](personal-database.md), «Vaktplankladden»). Brukerflaten kommer i P4b og fordelingen på serveren i P4c.
+
+| Gruppe | Bygd i P4a | Prøvd av | Står igjen |
+| --- | --- | --- | --- |
+| PUB | Én aktiv, delt kladd per fagmiljø, bare for planleggerne; publisert omfang, så en vakt etter publisert dato aldri er operativ; publisering i én transaksjon med bekreftelse av udekkede plasser (`PT428`) og avvisning ved konflikt, ugyldig kandidat og publisert plan uten tillatelse; Avbryt; tilbaketrekking av siste publisering de første 24 timene; låsen (A-PUB-01–06, -08–10) | `vaktplan.test.ts`, `kladd.test.ts`, `personal.samtidighet.test.ts` | Fanen Vaktfordeling og den stiplede kladden (P4b); forslaget og foreldelsen (A-PUB-03, A-PUB-07, P4c) |
+| FRI | Kladden har aldri fritak, og et fritak gir aldri konflikt i kladden (K-TIL-7); tilbaketrekkingen gjenoppretter fritaket og avvises med den generelle årsaken når bare fritaket er endret | `vaktplan.test.ts`, `kladd.test.ts` | Negative API-tester for forslaget og belastningen (P4c) |
+| DAG | Publisert omfang i grunnlaget for alle roller (`publisertTil`) | `vaktplan.test.ts` | Skillet mellom udekket og upublisert i visningene (P4b) |
+| ANG | Tilbaketrekkingen er en egen, validert handling, aldri en generell angring | `vaktplan.test.ts` | Angre per lag i kladden (A-ANG-02, P4b) |
+| NY-12 | To publiseringer, kladden mot publiseringen, en egen status mot publiseringen (K-KLA-5) og tilbaketrekkingen mot en endring, med to forbindelser mot Postgres 17 | `personal.samtidighet.test.ts` | — |
+
 ## Startverdier som ikke er vedtatt
 
 Rollevekt (LIS 2 / overlege 1 for vakt 1, omvendt for vakt 2), belastning (1,5 / 1), vektene 20 / 1 / 6 / 2 / 0,5 / 3, kort vindu 42 dager, største ekstra utjevning 50 %, stabilitet 0,5, søkegrenser og periodegrenser. Se kartleggingen §3. Beholdes som justerbare standarder i pilotoppsettet; ingen av dem er vedtak.

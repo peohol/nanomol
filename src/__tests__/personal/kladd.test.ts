@@ -1,0 +1,285 @@
+import { describe, expect, it } from 'vitest'
+import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { entryAt } from '@delt/personal/rules'
+import type { CalendarEntry, PlannerState } from '@delt/personal/types'
+import {
+  DELT,
+  fordelEndring,
+  forslagsgrunnlag,
+  kladdTilstand,
+  medRevisjon,
+  publiser,
+  publiserbar,
+  publiseringsplan,
+  publisertTilEtterTilbaketrekking,
+  skillUtKladd,
+  TILBAKETREKKING_MS,
+  trekkTilbake,
+  type Kladd,
+} from '@delt/personal/kladd'
+import { added, d, makeState } from './fixtures'
+
+/**
+ * Vaktplankladden (personal-design.md §5, B19, docs/personal.md §8.4),
+ * overført fra prototypens tester (`peohol/vaktplan@97c4bcd`,
+ * `design/shared/prototype.test.ts`), med OUSFARs egne regler: konflikter
+ * avgjøres av den ordinære revisjonen, så et vaktfritak aldri gir konflikt
+ * (K-TIL-7), og kladden har aldri fritak. Syntetiske data.
+ */
+
+const IDAG = '2026-11-27'
+const IGAAR = '2026-11-26'
+const MAN = '2026-11-30'
+const TIR = '2026-12-01'
+const TOR = '2026-12-03'
+const NAA = Date.UTC(2026, 10, 27, 12)
+
+const at = (s: PlannerState, p: string, dag: string) => entryAt(s, p, dag)
+
+/** Publisert til og med i dag; to vakter i kladden neste uke. */
+function medKladd(): { op: PlannerState; kladd: Kladd } {
+  let s: PlannerState = { ...makeState(), publishedThrough: IDAG }
+  s = added(s, d('f1', MAN, S.duty1))
+  s = added(s, d('f4', TIR, S.duty1))
+  const { op, kladd } = skillUtKladd(s, IDAG)
+  return { op, kladd: kladd! }
+}
+
+describe('kladden: Lag forslag → juster → Publiser forslag, Avbryt og Trekk tilbake (B19)', () => {
+  it('kladden er bare synlig over den operative planen', () => {
+    const { op, kladd } = medKladd()
+    expect(op.entries).toHaveLength(0)
+    expect(kladdTilstand(op, kladd, IDAG).state.entries).toHaveLength(2)
+  })
+
+  it('en manuell vakt på en upublisert dag havner i kladden; andre statuser er operative', () => {
+    const { op, kladd } = medKladd()
+    const visning = kladdTilstand(op, kladd, IDAG).state
+    const f = fordelEndring(op, kladd, visning, added(visning, d('f5', TOR, S.duty1)), IDAG)
+    expect(f.op.entries).toHaveLength(0)
+    expect(f.kladd!.celler).toHaveLength(3)
+    const g = fordelEndring(op, kladd, visning, added(visning, d('f3', TOR, S.away)), IDAG)
+    expect(g.op.entries.map((e) => e.statusId)).toEqual([S.away])
+    expect(g.kladd).toBe(kladd)
+  })
+
+  it('en status som erstatter en kladdvakt, gjelder operativt og tar cellen ut av kladden', () => {
+    const { op, kladd } = medKladd()
+    const visning = kladdTilstand(op, kladd, IDAG).state
+    const f = fordelEndring(op, kladd, visning, added(visning, d('f1', MAN, S.vacation)), IDAG)
+    expect(f.op.entries.map((e) => [e.personId, e.date, e.statusId])).toEqual([['f1', MAN, S.vacation]])
+    expect(f.kladd!.celler.map((c) => [c.personId, c.date])).toEqual([['f4', TIR]])
+  })
+
+  describe('en samlet endring deles aldri lydløst mellom kladden og den operative planen', () => {
+    /** Vakt 1 på en publisert mandag (eller en passert dag), flyttet til en tom, upublisert torsdag. */
+    const flytt = (fra: string, publisertTil: string) => {
+      const op = added({ ...makeState(), publishedThrough: publisertTil }, d('f1', fra, S.duty1))
+      const neste = added({ ...op, entries: [] }, d('f1', TOR, S.duty1))
+      return { op, neste }
+    }
+
+    it('publisert dag uten tillatelse: avvises med kort årsak, ingenting endres', () => {
+      const { op, neste } = flytt(MAN, MAN)
+      for (const kladd of [null, { fra: MAN, til: TOR, tillatPublisert: false, celler: [] }])
+        expect(() => fordelEndring(op, kladd, op, neste, IDAG)).toThrow(DELT.publisert)
+    })
+
+    it('publisert dag med tillatelse: hele flyttingen i kladden; Avbryt etterlater planen urørt, Publiser gjør begge deler', () => {
+      const { op, neste } = flytt(MAN, MAN)
+      const f = fordelEndring(op, { fra: MAN, til: TOR, tillatPublisert: true, celler: [] }, op, neste, IDAG)
+      expect(f.op).toBe(op)
+      expect(f.kladd!.celler.map((c) => [c.personId, c.date, c.ny?.statusId ?? null])).toEqual([
+        ['f1', MAN, null],
+        ['f1', TOR, S.duty1],
+      ])
+      const p = publiser(f.op, f.kladd!, IDAG, NAA).op
+      expect([at(p, 'f1', MAN), at(p, 'f1', TOR)?.statusId]).toEqual([undefined, S.duty1])
+    })
+
+    it('passert dag og kladden: avvises, ingen del blir operativ alene', () => {
+      const { op, neste } = flytt(IGAAR, IDAG)
+      expect(() => fordelEndring(op, null, op, neste, IDAG)).toThrow(DELT.fortid)
+    })
+
+    it('publisering avviser en kladdcelle i publisert plan uten tillatelse', () => {
+      const op = added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.duty1))
+      const kladd: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: at(op, 'f1', MAN)! }] }
+      expect(publiseringsplan(op, kladd, IDAG).ugyldige.join(' ')).toMatch(/publisert plan/)
+      expect(() => publiser(op, kladd, IDAG, NAA)).toThrow(/publisert plan/)
+      expect(publiserbar(publiseringsplan(op, { ...kladd, tillatPublisert: true }, IDAG))).toBe(true)
+    })
+  })
+
+  it('en endring i en publisert vakt utenfor kladden gjelder operativt, uten kladd', () => {
+    const op = added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.duty1))
+    const f = fordelEndring(op, null, op, added(op, d('f4', MAN, S.duty1), true), IDAG)
+    expect(f.op.entries.map((e) => [e.personId, e.date])).toEqual([['f4', MAN]])
+    expect(f.kladd).toBeNull()
+  })
+
+  it('en konflikt holdes, teller ikke i dekningen og blokkerer publisering', () => {
+    const { op, kladd } = medKladd()
+    const etter = added(op, d('f1', MAN, S.vacation))
+    const plan = publiseringsplan(etter, kladd, IDAG)
+    expect(plan.konflikter.map((c) => c.personId)).toEqual(['f1'])
+    expect(plan.udekket.some((u) => u.date === MAN)).toBe(true)
+    expect(() => publiser(etter, kladd, IDAG, NAA)).toThrow(/konflikt/)
+  })
+
+  it('publiserer atomisk og kan trekkes tilbake innen 24 timer; forslaget blir kladd igjen', () => {
+    const { op, kladd } = medKladd()
+    const r = publiser(op, kladd, IDAG, NAA)
+    expect(r.op.publishedThrough).toBe(TIR)
+    expect(r.op.entries).toHaveLength(2)
+    expect(() => trekkTilbake(r.op, r.publisering, null, IDAG, NAA + TILBAKETREKKING_MS)).toThrow(/24 timene/)
+    const t = trekkTilbake(r.op, r.publisering, null, IDAG, NAA + 1000)
+    expect(t.op.publishedThrough).toBe(IDAG)
+    expect(t.op.entries).toHaveLength(0)
+    expect(t.kladd!.celler).toHaveLength(2)
+  })
+
+  it('tilbaketrekking avvises i sin helhet når en av vaktene er endret etter publiseringen', () => {
+    const { op, kladd } = medKladd()
+    const r = publiser(op, kladd, IDAG, NAA)
+    const endret = added(r.op, d('f5', MAN, S.duty1), true)
+    expect(() => trekkTilbake(endret, r.publisering, null, IDAG, NAA + 1000)).toThrow(/endret etter publiseringen/)
+  })
+
+  it('et foreldet forslag kan ikke publiseres før det er oppdatert (B19)', () => {
+    const { op, kladd } = medKladd()
+    const request = { from: MAN, to: TOR, mode: 'repair' as const }
+    const medForslag: Kladd = { ...kladd, forslag: { request, grunnlag: forslagsgrunnlag(op, request, IDAG), notater: [], laget: '' } }
+    expect(publiseringsplan(op, medForslag, IDAG).foreldet).toBe(false)
+    const etter = added(op, d('f3', TOR, S.vacation))
+    const plan = publiseringsplan(etter, medForslag, IDAG)
+    expect(plan.foreldet).toBe(true)
+    expect(publiserbar(plan)).toBe(false)
+    expect(() => publiser(etter, medForslag, IDAG, NAA)).toThrow(/Oppdater forslaget/)
+    expect(publiseringsplan(op, medForslag, TIR).foreldet).toBe(true)
+    // Serverens vurdering går foran den lokale.
+    expect(publiseringsplan(etter, { ...medForslag, forslag: { ...medForslag.forslag!, foreldet: false } }, IDAG).foreldet).toBe(false)
+  })
+
+  it('en kladd fra i går endrer aldri en passert dag (K-DAT-5)', () => {
+    const { op, kladd } = medKladd()
+    const v = kladdTilstand(op, kladd, TIR)
+    expect(v.utlopte.map((c) => c.date)).toEqual([MAN])
+    expect(v.state.entries.map((e) => e.date)).toEqual([TIR])
+    const r = publiser(op, kladd, TIR, NAA)
+    expect(r.op.entries.map((e) => [e.personId, e.date])).toEqual([['f4', TIR]])
+    expect(r.plan.celler.map((c) => c.date)).toEqual([TIR])
+    const f = fordelEndring(op, kladd, v.state, added(v.state, d('f5', MAN, S.duty1)), TIR)
+    expect(f.op.entries.map((e) => [e.personId, e.date])).toEqual([['f5', MAN]])
+    expect(f.kladd).toBe(kladd)
+    expect(skillUtKladd({ ...makeState(), entries: [{ id: 'x', personId: 'f1', date: MAN, statusId: S.duty1, ruleVersion: 1 }] }, TIR).kladd).toBeNull()
+  })
+
+  /** Publisert til torsdag med f1 Vakt 1 mandag; en publisering fjerner vakten (mandag udekket). */
+  function fjernetVakt() {
+    const op = added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.duty1))
+    const kladd: Kladd = { fra: MAN, til: TOR, tillatPublisert: true, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: at(op, 'f1', MAN)! }] }
+    return publiser(op, kladd, IDAG, NAA)
+  }
+
+  it('tilbaketrekking gjenoppretter når ingenting annet er endret', () => {
+    const r = fjernetVakt()
+    expect(at(trekkTilbake(r.op, r.publisering, null, IDAG, NAA + 1000).op, 'f1', MAN)?.statusId).toBe(S.duty1)
+  })
+
+  it('tilbaketrekking avvises når en nyere vakt i en annen celle ville gitt to like vakter', () => {
+    const r = fjernetVakt()
+    expect(() => trekkTilbake(added(r.op, d('f5', MAN, S.duty1)), r.publisering, null, IDAG, NAA + 1000)).toThrow(/kan ikke trekkes tilbake/)
+  })
+
+  it('tilbaketrekking avvises når den gjenopprettede vakten er ugyldig (endret kvalifikasjon)', () => {
+    const r = fjernetVakt()
+    const uten = { ...r.op, people: r.op.people.map((p) => (p.id === 'f1' ? { ...p, qualifications: [S.duty2] } : p)) }
+    expect(() => trekkTilbake(uten, r.publisering, null, IDAG, NAA + 1000)).toThrow(/kan ikke trekkes tilbake/)
+  })
+
+  it('tilbaketrekking avvises når en nyere vakt ville stått etter den gjenopprettede publiseringsgrensen', () => {
+    const { op, kladd } = medKladd()
+    const r = publiser(op, kladd, IDAG, NAA)
+    const nyere = added(r.op, d('f5', MAN, S.duty2))
+    expect(() => trekkTilbake(nyere, r.publisering, null, IDAG, NAA + 1000)).toThrow(/lagt inn etter publiseringen/)
+  })
+
+  it('publiseringsgrensen etter tilbaketrekking er aldri før i går og aldri etter publiseringens grense', () => {
+    expect(publisertTilEtterTilbaketrekking(undefined, TIR, IDAG)).toBe(IGAAR)
+    expect(publisertTilEtterTilbaketrekking(MAN, TIR, IDAG)).toBe(MAN)
+    expect(publisertTilEtterTilbaketrekking('2026-11-01', IGAAR, IDAG)).toBe(IGAAR)
+  })
+})
+
+describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
+  /** Den ordinære revisjonen og fritaksrevisjonen per registrering, som i databasen. */
+  function revisjoner() {
+    const r = new Map<string, number>()
+    return { r, gjeldende: medRevisjon((e: CalendarEntry) => r.get(e.id)) }
+  }
+
+  /** f1 har Vakt 1 mandag i publisert plan; kladden fjerner den. */
+  function publisertMedKladd() {
+    const op = added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.duty1))
+    const e = at(op, 'f1', MAN)!
+    const { r, gjeldende } = revisjoner()
+    r.set(e.id, 3)
+    const kladd: Kladd = { fra: MAN, til: TOR, tillatPublisert: true, celler: [{ personId: 'f1', date: MAN, ny: null, erstatter: e, revisjon: 1, erstatterRevisjon: 3 }] }
+    return { op, e, r, gjeldende, kladd }
+  }
+
+  it('et nytt vaktfritak gir aldri konflikt; en ordinær endring gjør det', () => {
+    const { op, e, r, gjeldende, kladd } = publisertMedKladd()
+    const medFritak = { ...op, entries: op.entries.map((x) => (x.id === e.id ? { ...x, exempt: true } : x)) }
+    expect(kladdTilstand(medFritak, kladd, IDAG, gjeldende).konflikter).toEqual([])
+    r.set(e.id, 4)
+    expect(kladdTilstand(op, kladd, IDAG, gjeldende).konflikter).toHaveLength(1)
+  })
+
+  it('en tom celle står så lenge den fortsatt er tom', () => {
+    const op: PlannerState = { ...makeState(), publishedThrough: IDAG }
+    const ny: CalendarEntry = { id: 'k1', personId: 'f1', date: MAN, statusId: S.duty1, ruleVersion: 1 }
+    const kladd: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny, erstatter: null, revisjon: 1, erstatterRevisjon: null }] }
+    const { gjeldende } = revisjoner()
+    expect(kladdTilstand(op, kladd, IDAG, gjeldende).anvendt).toHaveLength(1)
+    const opptatt = added(op, d('f1', MAN, S.vacation))
+    expect(kladdTilstand(opptatt, kladd, IDAG, gjeldende).konflikter).toHaveLength(1)
+  })
+
+  it('kladden lagrer aldri fritak, verken i den nye vakten eller i det den erstatter', () => {
+    const op = added({ ...makeState(), publishedThrough: TOR }, d('f1', MAN, S.duty1))
+    const e = at(op, 'f1', MAN)!
+    const medFritak = { ...op, entries: op.entries.map((x) => (x.id === e.id ? { ...x, exempt: true } : x)) }
+    const kladd: Kladd = { fra: MAN, til: TOR, tillatPublisert: true, celler: [] }
+    const neste = { ...medFritak, entries: [{ ...e, exempt: true, note: 'Ny merknad' }] }
+    const f = fordelEndring(medFritak, kladd, medFritak, neste, IDAG)
+    const c = f.kladd!.celler[0]!
+    expect(c.ny?.note).toBe('Ny merknad')
+    expect(c.ny?.exempt).toBeUndefined()
+    expect(c.erstatter?.exempt).toBeUndefined()
+  })
+
+  it('en kladdcelle i konflikt bygger på den operative cellen når den endres igjen', () => {
+    const { op, r, gjeldende, kladd } = publisertMedKladd()
+    const etter = added(op, d('f1', MAN, S.duty1, { note: 'Endret operativt' }))
+    const ny = at(etter, 'f1', MAN)!
+    r.set(ny.id, 5)
+    const visning = kladdTilstand(etter, kladd, IDAG, gjeldende)
+    expect(visning.konflikter).toHaveLength(1)
+    const f = fordelEndring(etter, kladd, visning.state, { ...visning.state, entries: [] }, IDAG, { gjeldende })
+    const c = f.kladd!.celler[0]!
+    expect(c.erstatter?.note).toBe('Endret operativt')
+    expect(c.erstatterRevisjon).toBeUndefined()
+    expect(c.revisjon).toBe(1)
+  })
+
+  it('tilbaketrekking avvises også når bare fritaket er endret, med en generell årsak', () => {
+    const { op, kladd } = medKladd()
+    const r = publiser(op, kladd, IDAG, NAA)
+    const e = at(r.op, 'f1', MAN)!
+    const medFritak = { ...r.op, entries: r.op.entries.map((x) => (x.id === e.id ? { ...x, exempt: true } : x)) }
+    expect(() => trekkTilbake(medFritak, r.publisering, null, IDAG, NAA + 1000)).toThrow(/endret etter publiseringen/)
+    expect(() => trekkTilbake(medFritak, r.publisering, null, IDAG, NAA + 1000)).not.toThrow(/fritak/i)
+  })
+})

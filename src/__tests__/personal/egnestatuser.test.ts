@@ -17,7 +17,7 @@ import type { CalendarEntry } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { gjorTilSystemarkitekt, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { opprettBruker } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, grunnlag, kalender, PILOT, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, PILOT, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let R: string
@@ -80,6 +80,7 @@ let fritaksdag: string
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
+  await settPublisertTil(p, ALT_PUBLISERT)
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   const g = await grunnlag(p, 'arkitektB')

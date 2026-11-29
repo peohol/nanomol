@@ -243,6 +243,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'mine_fagmiljoer_med_funksjon(funksjon text)': 'eier',
   // #631: fagmiljøene der den innloggede selv kan gi vaktfritak (dørklokkens fritaksrader).
   'mine_fritaksfagmiljoer()': 'eier',
+  // #633: fagmiljøene der den innloggede selv har en handling i kalenderen (dørklokkens fritaks- og kladdrader).
+  'mine_personalfagmiljoer(handling text)': 'eier',
   // #598: funksjonsbryterne og testmiljøene, bare for systemarkitektene.
   'funksjonsoversikt()': 'systemarkitekt',
   'sett_funksjonsbryter(funksjon text, fagmiljo uuid, tilstand text, begrunnelse text)': 'systemarkitekt',
@@ -260,6 +262,12 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)': 'personal',
   'personal_medlemmer(fagmiljo uuid)': 'personal',
   'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': 'personal',
+  // #633 (P4): vaktplankladden, publiseringen og tilbaketrekkingen, for dem som redigerer kalenderen.
+  'personal_kladd(fagmiljo uuid)': 'personal',
+  'personal_endre_kladd(fagmiljo uuid, endringer jsonb)': 'personal',
+  'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': 'personal',
+  'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': 'personal',
+  'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': 'personal',
   'mine_grupper()': 'gruppemyndighet',
   'mine_lesbare_fagmiljoer()': 'eier',
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).
