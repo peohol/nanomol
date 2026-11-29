@@ -173,10 +173,30 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
     const { endringer, celler } = endringerMellom(for_, etter, versjoner)
     expect(endringer).toEqual([
       { medarbeider: 'a', dato: '2026-12-01', revisjon: 4, status: null, tid: null, merknad: null },
-      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.duty2, tid: null, merknad: null },
+      // b har en fritaksrevisjon (den som kan gi vaktfritak), så erstatningen verner fritaket.
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.duty2, tid: null, merknad: null, fritak_revisjon: 2 },
       { medarbeider: 'c', dato: '2026-12-01', revisjon: null, status: S.duty1, tid: null, merknad: null },
     ])
     expect(celler).toHaveLength(3)
+  })
+
+  it('verner fritaket når en registrering fjernes eller får en annen status, bare med fritaksrevisjonen (K-DAT-2, A-NY-12)', () => {
+    const erstattet = [for_[0]!, oppforing('y2', 'b', '2026-12-01', S.homeOffice)]
+    expect(endringerMellom(for_, [for_[0]!], versjoner).endringer).toEqual([
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: null, tid: null, merknad: null, fritak_revisjon: 2 },
+    ])
+    expect(endringerMellom(for_, erstattet, versjoner).endringer).toEqual([
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.homeOffice, tid: null, merknad: null, fritak_revisjon: 2 },
+    ])
+    // Uten fritaksrevisjonen (en rolle som ikke ser fritaket) sendes den ikke.
+    const utenFritak = new Map<string, Celleversjon>([['2026-12-01|b', { revisjon: 7 }]])
+    expect(endringerMellom(for_, [for_[0]!], utenFritak).endringer).toEqual([
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: null, tid: null, merknad: null },
+    ])
+    // En ny merknad på den samme registreringen rører ikke fritaket og sender det ikke.
+    expect(endringerMellom(for_, [for_[0]!, { ...for_[1]!, note: 'Rom 2' }], versjoner).endringer).toEqual([
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.away, tid: null, merknad: 'Rom 2' },
+    ])
   })
 
   it('sender ny merknad og tid som endring av cellen, og ingenting for uendrede celler', () => {
@@ -200,10 +220,10 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
     expect(endringerMellom([for_[0]!], etter, versjoner).endringer).toEqual([
       { medarbeider: 'b', dato: '2026-12-01', revisjon: null, status: S.away, tid: null, merknad: null, fritak: true },
     ])
-    // Angre en erstatning: Vakt 1 hos b blir Borte med fritak igjen.
+    // Angre en erstatning: Vakt 1 hos b blir Borte med fritak igjen, med fritaksrevisjonen til Vakt 1.
     const erstattet = [for_[0]!, oppforing('y3', 'b', '2026-12-01', S.duty1)]
     expect(endringerMellom(erstattet, etter, versjoner).endringer).toEqual([
-      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.away, tid: null, merknad: null, fritak: true },
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.away, tid: null, merknad: null, fritak: true, fritak_revisjon: 2 },
     ])
     // Samme status med en annen id er samme registrering, som i databasen: ingen endring uten nytt innhold.
     expect(endringerMellom(for_, [for_[0]!, { ...for_[1]!, id: 'annen' }], versjoner).endringer).toEqual([])

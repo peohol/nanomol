@@ -2,9 +2,11 @@
  * Dørklokken for personalkalenderen (P3, #631, docs/personal-database.md,
  * «Dørklokken»; docs/personal.md §8.7, «Sanntid»): `public.personal_klokker`
  * har én rad per fagmiljø og måned og én for grunnlaget, uten innhold. Den
- * ringer når det kollegaene ser i kalenderen eller grunnlaget endres, aldri
- * for et fritak alene (A-FRI-04, K-TIL-4), og bare den som har kalenderen i
- * fagmiljøet, ser den (K-TIL-1). Klienten abonnerer med
+ * ringer når det kollegaene ser i kalenderen eller grunnlaget endres, og bare
+ * den som har kalenderen i fagmiljøet, ser den (K-TIL-1). Et fritak alene
+ * ringer bare fritaksraden for måneden (`slag = 'fritak'`), som bare de som
+ * kan gi vaktfritak i fagmiljøet, ser, så de andre får de samme hendelsene
+ * med og uten fritak (A-FRI-04, A-FRI-06, K-TIL-4). Klienten abonnerer med
  * `lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })`
  * og henter måneden i `maned` på nytt, eller grunnlaget når den er tom.
  *
@@ -28,22 +30,23 @@ const NULLSTILT = '2000-01-01T00:00:00Z'
 
 /** Fagmiljøet som en bokstav i svarene. */
 const navnPa = (f: string) => (f === p.S ? 'S' : f === T ? 'T' : f)
-const omfang = (r: { fagmiljo_id: string; maned: string | null }) => `${navnPa(r.fagmiljo_id)} ${r.maned ?? 'grunnlag'}`
+type Rad = { fagmiljo_id: string; maned: string | null; slag: string }
+const omfang = (r: Rad) => `${navnPa(r.fagmiljo_id)} ${r.maned ?? 'grunnlag'}${r.slag === 'fritak' ? ' fritak' : ''}`
 
 /** Radene i dørklokken personen ser. */
 const synlige = (person: Person | string) =>
   som(
     p.db,
     p.id(person),
-    async (tx) => (await tx.query<{ fagmiljo_id: string; maned: string | null }>(`select fagmiljo_id, maned::text from public.personal_klokker`)).rows,
+    async (tx) => (await tx.query<Rad>(`select fagmiljo_id, maned::text, slag from public.personal_klokker`)).rows,
   ).then((rader) => rader.map(omfang).sort())
 
 /** Det handlingen ringte: radene som er laget eller ringt etter at alle ble nullstilt. */
 async function ringt(handling: () => Promise<unknown>): Promise<string[]> {
   await p.somServer((tx) => tx.query(`update public.personal_klokker set siste_endring = $1`, [NULLSTILT]))
   await handling()
-  const { rows } = await p.db.query<{ fagmiljo_id: string; maned: string | null }>(
-    `select fagmiljo_id, maned::text from public.personal_klokker where siste_endring > $1`,
+  const { rows } = await p.db.query<Rad>(
+    `select fagmiljo_id, maned::text, slag from public.personal_klokker where siste_endring > $1`,
     [NULLSTILT],
   )
   return rows.map(omfang).sort()
@@ -99,7 +102,7 @@ describe('dørklokken for personalkalenderen', () => {
         `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'personal_klokker' order by ordinal_position`,
       )
     ).rows.map((r) => r.column_name)
-    expect(kolonner).toEqual(['id', 'fagmiljo_id', 'maned', 'siste_endring'])
+    expect(kolonner).toEqual(['id', 'fagmiljo_id', 'maned', 'slag', 'siste_endring'])
     expect((await p.db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'personal_klokker'`)).rows).toHaveLength(
       1,
     )
@@ -130,23 +133,63 @@ describe('dørklokken for personalkalenderen', () => {
     ).toEqual([`S ${maned(1)}`])
   })
 
-  it('ringer ikke når bare fritaket endres, så hendelsene er like med og uten fritak (A-FRI-04, K-TIL-4)', async () => {
+  it('ringer bare fritaksraden når bare fritaket endres, så de andre får de samme hendelsene med og uten fritak (A-FRI-04, A-FRI-06)', async () => {
     const dag = addDays(maned(3), 4)
     await sett('Noor Aasen', dag, S_ID.away)
+    const o = async () => (await celle('Noor Aasen', dag))!
     const fritak = async (pa: boolean) => {
-      const o = (await celle('Noor Aasen', dag))!
-      return p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, $4, $5, $6)', [p.S, id('Noor Aasen'), dag, pa, o.revisjon, o.fritak_revisjon])
+      const c = await o()
+      return p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, $4, $5, $6)', [p.S, id('Noor Aasen'), dag, pa, c.revisjon, c.fritak_revisjon])
     }
-    expect(await ringt(() => fritak(true))).toEqual([])
-    expect(await ringt(() => fritak(false))).toEqual([])
-    // Det samme rett i tabellen.
+    expect(await ringt(() => fritak(true))).toEqual([`S ${maned(3)} fritak`])
+    expect(await ringt(() => fritak(false))).toEqual([`S ${maned(3)} fritak`])
+    // Også i samme endring som kalenderen, og rett i tabellen.
+    const c = await o()
     expect(
       await ringt(() =>
-        p.somServer((tx) => tx.query('update personal.oppforinger set fritak = true where medarbeider_id = $1 and dato = $2', [id('Noor Aasen'), dag])),
+        p.kall('arkitektB', ENDRE, [
+          p.S,
+          JSON.stringify([{ medarbeider: id('Noor Aasen'), dato: dag, revisjon: c.revisjon, status: S_ID.away, tid: null, merknad: null, fritak: true, fritak_revisjon: c.fritak_revisjon }]),
+        ]),
       ),
-    ).toEqual([])
-    // En ny merknad ringer som ellers, med og uten fritak.
+    ).toEqual([`S ${maned(3)} fritak`])
+    expect(
+      await ringt(() =>
+        p.somServer((tx) => tx.query('update personal.oppforinger set fritak = false where medarbeider_id = $1 and dato = $2', [id('Noor Aasen'), dag])),
+      ),
+    ).toEqual([`S ${maned(3)} fritak`])
+    // En ny merknad ringer som ellers, med og uten fritak, og ikke fritaksraden.
     expect(await ringt(() => sett('Noor Aasen', dag, S_ID.away, 'Rom 2'))).toEqual([`S ${maned(3)}`])
+  })
+
+  it('viser fritaksradene bare til dem som kan gi vaktfritak i fagmiljøet, også etter at rollen er senket (A-FRI-06, K-TIL-4)', async () => {
+    const dag = addDays(maned(4), 2)
+    await sett('Alma Berg', dag, S_ID.away)
+    const c = (await celle('Alma Berg', dag))!
+    await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, $4, $5, $6)', [p.S, id('Alma Berg'), dag, true, c.revisjon, c.fritak_revisjon])
+    const fritaksrader = async (person: Person) => (await synlige(person)).filter((r) => r.endsWith(' fritak'))
+    // Den lokale administratoren ser fritaksraden; kollegaene, den vaktplanansvarlige og systemarkitekten uten administratorrollen gjør ikke.
+    expect(await fritaksrader('arkitektB')).toContain(`S ${maned(4)} fritak`)
+    for (const person of ['vanligB', 'adminB', 'systemarkitekt', 'vanligA', 'adminA', 'utenMedlemskap', 'tidligereAdmin'] as const)
+      expect(await fritaksrader(person), person).toEqual([])
+    // Den samme dørklokken uten fritaksradene for dem som ser kalenderen.
+    expect((await synlige('arkitektB')).filter((r) => !r.endsWith(' fritak'))).toEqual(await synlige('vanligB'))
+    // Med rollen senket («Vis som» planlegger) ser administratoren ingen fritaksrader, og igjen når den er tilbake.
+    await p.somServer((tx) => tx.query(`insert into personal.vis_som (bruker_id, fagmiljo_id, rolle) values ($1, $2, 'planner')`, [p.id('arkitektB'), p.S]))
+    try {
+      expect(await fritaksrader('arkitektB')).toEqual([])
+      expect((await synlige('arkitektB')).length).toBeGreaterThan(0)
+    } finally {
+      await p.somServer((tx) => tx.query('delete from personal.vis_som where bruker_id = $1 and fagmiljo_id = $2', [p.id('arkitektB'), p.S]))
+    }
+    expect(await fritaksrader('arkitektB')).toContain(`S ${maned(4)} fritak`)
+    // Et annet fagmiljø: systemarkitekten er administrator i T og ser bare fritaksraden der, og arkitektB ser den ikke.
+    const tDag = addDays(maned(1), 6)
+    await endre('systemarkitekt', [{ medarbeider: id('Tora Tvers'), dato: tDag, revisjon: null, status: S_ID.away }], T)
+    const t = (await celle('Tora Tvers', tDag, T, 'systemarkitekt'))!
+    await p.kall('systemarkitekt', 'select public.personal_sett_fritak($1, $2, $3, $4, $5, $6)', [T, id('Tora Tvers'), tDag, true, t.revisjon, t.fritak_revisjon])
+    expect(await fritaksrader('systemarkitekt')).toEqual([`T ${maned(1)} fritak`])
+    expect(await fritaksrader('arkitektB')).not.toContain(`T ${maned(1)} fritak`)
   })
 
   it('ringer grunnlaget når oppsettet, innstillingene, de vaktplanansvarlige eller navnene endres', async () => {
@@ -192,13 +235,13 @@ describe('dørklokken for personalkalenderen', () => {
   it('viser hvert fagmiljø bare til dem som har kalenderen der (K-TIL-1)', async () => {
     await sett('Alma Berg', addDays(maned(1), 5), S_ID.vacation)
     await endre('systemarkitekt', [{ medarbeider: id('Tora Tvers'), dato: addDays(maned(1), 5), revisjon: null, status: S_ID.vacation }], T)
-    const iS = await synlige('arkitektB')
+    const iS = (await synlige('arkitektB')).filter((r) => !r.endsWith(' fritak'))
     expect(iS.length).toBeGreaterThan(0)
     expect(iS.every((r) => r.startsWith('S '))).toBe(true)
     expect(await synlige('vanligB')).toEqual(iS)
     // Systemarkitekten er med i begge testmiljøene.
     const begge = await synlige('systemarkitekt')
-    expect(begge.filter((r) => r.startsWith('T '))).toEqual([`T ${maned(1)}`, 'T grunnlag'])
+    expect(begge.filter((r) => r.startsWith('T ') && !r.endsWith(' fritak'))).toEqual([`T ${maned(1)}`, 'T grunnlag'])
     expect(begge.filter((r) => r.startsWith('S '))).toEqual(iS)
     // Ikke medlem, eller uten aktivt medlemskap: ingenting.
     for (const person of ['vanligA', 'adminA', 'dobbeltAB', 'utenMedlemskap', 'tidligereAdmin'] as const) expect(await synlige(person), person).toEqual([])

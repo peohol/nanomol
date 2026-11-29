@@ -617,6 +617,39 @@ describe('fritaket (K-TIL-4, K-DAT-1)', () => {
     expect((await feilFra(() => endre('arkitektB', [ferie])))?.message).toBe('Statusen kan ikke ha administrativt vaktfritak.')
     expect((await celle('Ingrid Falk', dato))?.status).toBe(ingrid?.status)
   })
+
+  it('verner fritaket når registreringen fjernes eller får en annen status, bare for den som ser det (K-DAT-2, A-NY-12)', async () => {
+    const dato = addDays(uke(4), 3)
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away)
+    const sett_ = (await celle('Noor Aasen', dato))!
+    // En annen administrator gir fritak; den ordinære revisjonen er den samme.
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away, { fritak: true, fritak_revisjon: sett_.fritak_revisjon })
+    const naa = (await celle('Noor Aasen', dato))!
+    expect([naa.fritak, naa.revisjon]).toEqual([true, sett_.revisjon])
+    const forsok = (person: Person, e: Partial<Endring>) =>
+      feilFra(() => endre(person, [{ medarbeider: id('Noor Aasen'), dato, revisjon: sett_.revisjon, status: null, ...e }]))
+    // Fjernet eller erstattet med fritaksrevisjonen fra før fritaket: konflikt, og fritaket står.
+    expect((await forsok('arkitektB', { fritak_revisjon: sett_.fritak_revisjon }))?.code).toBe('PT409')
+    expect((await forsok('arkitektB', { status: S_ID.homeOffice, fritak_revisjon: sett_.fritak_revisjon }))?.code).toBe('PT409')
+    expect(await celle('Noor Aasen', dato)).toMatchObject({ status: S_ID.away, fritak: true })
+    // Uten myndighet er fritaksrevisjonen ikke tillatt, og ingen fritaksavhengig konflikt.
+    for (const uten of ['systemarkitekt', 'vanligB'] as const) {
+      expect((await forsok(uten, { fritak_revisjon: naa.fritak_revisjon }))?.code, uten).toBe('42501')
+    }
+    // En ny registrering har ingen fritaksrevisjon.
+    const ingrid = await celle('Ingrid Falk', dato)
+    expect(ingrid).toBeUndefined()
+    expect(
+      (await feilFra(() => endre('arkitektB', [{ medarbeider: id('Ingrid Falk'), dato, revisjon: null, status: S_ID.away, fritak_revisjon: 1 }])))?.code,
+    ).toBe('22023')
+    // Med fritaksrevisjonen som står, erstattes registreringen, uten fritaket (en ny status er en ny registrering).
+    expect(await forsok('arkitektB', { status: S_ID.homeOffice, fritak_revisjon: naa.fritak_revisjon })).toBeNull()
+    expect(await celle('Noor Aasen', dato)).toMatchObject({ status: S_ID.homeOffice, fritak: false })
+    // Uten fritaksrevisjon (som en planlegger, som ikke ser fritaket) gjelder bare den ordinære revisjonen.
+    const ny = (await celle('Noor Aasen', dato))!
+    expect(await feilFra(() => endre('systemarkitekt', [{ medarbeider: id('Noor Aasen'), dato, revisjon: ny.revisjon, status: null }]))).toBeNull()
+    expect(await celle('Noor Aasen', dato)).toBeUndefined()
+  })
 })
 
 describe('bemanningsgrensene og oppsettet over tid (K-KON-3)', () => {

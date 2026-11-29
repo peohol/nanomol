@@ -326,6 +326,13 @@ status) må `fritak_revisjon` være den klienten så (ellers `PT409`); en ny
 registrering har ingen. Fritaket settes til slutt i cellen, etter statusen.
 Kalenderen i appen sender alle sine endringer slik.
 
+En sletting eller en ny status i en celle med en registrering kan også ha
+`fritak_revisjon` uten `fritak`. Da må fritaksrevisjonen være den klienten så
+(ellers `PT409`), så en endring regnet ut fra en eldre tilstand ikke fjerner et
+nyere fritak uten konflikt. Bare den som kan gi fritak, sender og ser
+fritaksrevisjonen (ellers `42501`); for en ny registrering er den feil form
+(`22023`). Andre kan fortsatt fjerne eller endre registreringen som før.
+
 `public.personal_sett_fritak(...)` krever `manageExemption` (lokal
 administrator), revisjonen og fritaksrevisjonen klienten så, og en status som
 kan ha administrativt fritak. Vaktplanansvarlige kan ikke gi fritak, heller
@@ -405,21 +412,27 @@ eksklusivt, som de andre tilgangsendringene.
 
 ### Dørklokken (P3: sanntid)
 
-`public.personal_klokker (fagmiljo_id, maned, siste_endring)` har én rad per
-fagmiljø og måned (første dag i måneden), og én rad med tom måned for
-grunnlaget (`unique nulls not distinct`). Klienten abonnerer på den med
+`public.personal_klokker (fagmiljo_id, maned, slag, siste_endring)` har én
+rad per fagmiljø, måned (første dag i måneden) og slag, og én rad med tom
+måned for grunnlaget (`unique nulls not distinct`). Slaget er `kalender` for
+det alle med funksjonen ser, og `fritak` for vaktfritaket. Klienten abonnerer på den med
 `lagAbonner(klient, {tabell: 'personal_klokker', nokkel: 'fagmiljo_id',
 hendelser: '*'})` og henter måneden eller grunnlaget på nytt; raden har ingen
 innhold ut over tidspunktet. Den er i publikasjonen `supabase_realtime`, og
 sanntid følger RLS: lesing for dem som ser funksjonen
 (`mine_fagmiljoer_med_funksjon('personal')`) og den begrensende
-`aktivt_medlemskap`. Ingen kan skrive fra klienten.
+`aktivt_medlemskap`. Fritaksradene leses bare av dem som kan gi fritak i
+fagmiljøet (`public.mine_fritaksfagmiljoer()`, `manageExemption` med
+den aktive rollen, også under «Vis som»). Ingen kan skrive fra klienten.
 
 Utløsere per setning ringer:
 
 - **måneden** når en oppføring legges inn, fjernes eller endres i det andre
   ser (status, tid, merknad, lås, regelversjon, ny registrering). En endring
-  av bare fritaket ringer ikke, så klokken røper det ikke;
+  av bare fritaket ringer ikke denne raden, så klokken røper det ikke for
+  kolleger og planleggere;
+- **fritaksraden for måneden** når bare fritaket endres, så andre lokale
+  administratorer får det i sanntid;
 - **grunnlaget** for oppsettet, medarbeiderne og periodene,
   kvalifikasjonene, vaktandelen, de vaktplanansvarlige og navnet eller
   stillingen i profilen til en medarbeider eller vaktplanansvarlig.
@@ -495,8 +508,10 @@ fritaket ikke røpes; planleggerne uten reglene; paritet med
 endret celle (`PT409`), fra i går og over midnatt (K-DAT-4).
 
 `src/__tests__/personal/dorklokke.test.ts` (P3): kolonnene og publikasjonen,
-månedene og grunnlaget som ringer, at bare fritaket ikke ringer, RLS for
-fagmiljøene, ikke-medlemmer og utprøving, ingen skriving fra klienten, og
+månedene og grunnlaget som ringer, at bare fritaket ringer bare
+fritaksraden, at fritaksradene bare leses av dem som kan gi fritak (også
+under «Vis som» og i testmiljøet), RLS for fagmiljøene, ikke-medlemmer og
+utprøving, ingen skriving fra klienten, og
 ikonversjonen i Sandkasse.
 
 `src/__tests__/personal.samtidighet.test.ts` kjører de samtidige endringene
@@ -508,7 +523,9 @@ med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
   grensen rett i tabellen, fritaket mot en statusendring og mot flere celler
   samme dag i begge rekkefølger, at fritaket tar datoen før raden, at en status
   med fritak lagres i én transaksjon slik at et samtidig fritak eller en
-  samtidig status gir konflikt for hele endringen, og en status som fjernes fra
+  samtidig status gir konflikt for hele endringen, at en foreldet sletting
+  eller ny status ikke fjerner et nyere fritak, i begge rekkefølger og ved
+  angring, og en status som fjernes fra
   oppsettet mens den tas i bruk, i begge rekkefølger;
 - i `read committed`: utpeking, lagring av oppsettet, endring i kalenderen og
   fritak mens rollen eller medlemskapet til den som handler fjernes;

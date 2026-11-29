@@ -16,8 +16,11 @@
 -- 3. **Dørklokken** (personal.md §8.7, «Sanntid»): `public.personal_klokker`
 --    har én rad per fagmiljø og måned, og én for grunnlaget (`maned` tom),
 --    uten innhold. Utløsere ringer den når det kollegaene ser i kalenderen,
---    eller grunnlaget, endres; et fritak alene ringer ikke (A-FRI-04). Bare
---    den som har kalenderen i fagmiljøet, får hendelsene.
+--    eller grunnlaget, endres. Bare den som har kalenderen i fagmiljøet, får
+--    hendelsene. Et fritak alene ringer ikke den raden (A-FRI-04), men en egen
+--    rad for måneden (`slag = 'fritak'`), som bare de som kan gi vaktfritak i
+--    fagmiljøet, ser, så en annen administrator får det i sanntid (A-FRI-06).
+--    De andre får ingen hendelse.
 -- 4. **Vaktikonene**: Vakt 1 og Vakt 2 får sine egne ikoner i Sandkasse
 --    (`shield-1` og `shield-2`, som `defaultRuleSet()`), med en ny versjon av
 --    oppsettet som gjelder fra i dag.
@@ -30,7 +33,7 @@
 -- `20261127210000_personal_grunnmur.sql`, `20261128050000_personal_medarbeidere.sql`
 -- og `20261127220000_personal_kalender.sql`, fjerner utløserne `*_klokke_*`,
 -- tar `public.personal_klokker` ut av publikasjonen og fjerner den og de nye
--- funksjonene. Vaktikonene står (en ny versjon av oppsettet kan sette dem
+-- funksjonene (også `public.mine_fritaksfagmiljoer`). Vaktikonene står (en ny versjon av oppsettet kan sette dem
 -- tilbake).
 
 -- --- 1. Handlingene ---------------------------------------------------------------
@@ -205,8 +208,8 @@ as $$
 $$;
 
 -- Formen på en endring, som før, og med det administrative vaktfritaket i
--- samme endring (`fritak`, og `fritak_revisjon` når registreringen er den
--- samme), så en status og fritaket lagres sammen eller ikke i det hele tatt.
+-- samme endring (`fritak`), så en status og fritaket lagres sammen eller ikke i
+-- det hele tatt, og med fritaksrevisjonen som ble hentet (`fritak_revisjon`).
 create or replace function personal.endringsform(e jsonb)
 returns boolean
 language plpgsql
@@ -236,7 +239,7 @@ begin
      or coalesce(jsonb_typeof(e -> 'tid'), 'null') not in ('null', 'object') then
     return false;
   end if;
-  -- Å fjerne en status har ingen merknad, tid eller fritak.
+  -- Å fjerne en status har ingen merknad, tid eller fritak (men kan verne fritaket den fjerner, `fritak_revisjon`).
   if coalesce(jsonb_typeof(e -> 'status'), 'null') = 'null'
      and (coalesce(jsonb_typeof(e -> 'tid'), jsonb_typeof(e -> 'merknad'), 'null') <> 'null' or e ? 'fritak') then
     return false;
@@ -248,9 +251,9 @@ begin
       return false;
     end if;
   end if;
-  -- Fritaket er ja eller nei, og fritaksrevisjonen hører bare til et fritak.
+  -- Fritaket er ja eller nei, og fritaksrevisjonen et heltall.
   if (e ? 'fritak' and jsonb_typeof(e -> 'fritak') is distinct from 'boolean')
-     or (e ? 'fritak_revisjon' and not (e ? 'fritak' and personal.er_heltall(e -> 'fritak_revisjon'))) then
+     or (e ? 'fritak_revisjon' and not personal.er_heltall(e -> 'fritak_revisjon')) then
     return false;
   end if;
   return true;
@@ -269,10 +272,17 @@ $$;
 --   noe. Cellene lagres så i fast rekkefølge (dato, medarbeider), så
 --   dørklokkene ringes i samme rekkefølge av alle og ingen venter i ring.
 -- - Det administrative vaktfritaket kan stå i samme endring (`fritak`), bare
---   med `manageExemption` og bare for en status som kan ha det. For den samme
---   registreringen (samme status) må `fritak_revisjon` være den som ble
---   hentet; en ny registrering har ingen. Statusen og fritaket lagres i samme
---   transaksjon, også når angre gjenoppretter en status med fritak.
+--   med `manageExemption` og bare for en status som kan ha det. Statusen og
+--   fritaket lagres i samme transaksjon, også når angre gjenoppretter en
+--   status med fritak.
+-- - `fritak_revisjon` er fritaksrevisjonen den som kan gi vaktfritak, hentet
+--   for registreringen som står i cellen. Er den endret siden (et fritak gitt
+--   eller fjernet, som ikke endrer den ordinære revisjonen), avvises hele
+--   endringen (`PT409`), også når registreringen fjernes eller får en annen
+--   status, så en foreldet endring aldri sletter et nyere fritak. For den
+--   samme registreringen med et endret fritak er den påkrevd. En ny
+--   registrering har ingen (22023), og uten `manageExemption` er den ikke
+--   tillatt (42501): de andre ser ikke fritaket og får ingen konflikt av det.
 create or replace function public.personal_endre_kalender(fagmiljo uuid, endringer jsonb)
 returns jsonb
 language plpgsql
@@ -334,19 +344,20 @@ begin
       raise exception 'Kalenderen er endret av en annen siden den ble hentet. Hent den på nytt.'
         using errcode = 'PT409', detail = jsonb_build_object('endring', nr)::text;
     end if;
+    if (e ? 'fritak' or e ? 'fritak_revisjon') and not personal.kan(r, 'manageExemption') then
+      raise exception 'Bare lokal administrator kan gi vaktfritak.'
+        using errcode = '42501', detail = jsonb_build_object('endring', nr, 'medarbeider', m.id, 'dato', dag)::text;
+    end if;
+    if e ? 'fritak_revisjon' and gammel.id is null then
+      raise exception 'Endring % har feil form.', nr using errcode = '22023', detail = jsonb_build_object('endring', nr)::text;
+    end if;
+    -- Fritaket som ble hentet, er fortsatt det som står: også når registreringen fjernes eller erstattes.
+    if (e ? 'fritak_revisjon' or (e ? 'fritak' and gammel.status_id = (e ->> 'status')))
+       and gammel.fritak_revisjon is distinct from (e ->> 'fritak_revisjon')::bigint then
+      raise exception 'Kalenderen er endret av en annen siden den ble hentet. Hent den på nytt.'
+        using errcode = 'PT409', detail = jsonb_build_object('endring', nr)::text;
+    end if;
     if e ? 'fritak' then
-      if not personal.kan(r, 'manageExemption') then
-        raise exception 'Bare lokal administrator kan gi vaktfritak.'
-          using errcode = '42501', detail = jsonb_build_object('endring', nr, 'medarbeider', m.id, 'dato', dag)::text;
-      end if;
-      if gammel.id is not null and gammel.status_id = (e ->> 'status') then
-        if gammel.fritak_revisjon is distinct from (e ->> 'fritak_revisjon')::bigint then
-          raise exception 'Kalenderen er endret av en annen siden den ble hentet. Hent den på nytt.'
-            using errcode = 'PT409', detail = jsonb_build_object('endring', nr)::text;
-        end if;
-      elsif e ? 'fritak_revisjon' then
-        raise exception 'Endring % har feil form.', nr using errcode = '22023', detail = jsonb_build_object('endring', nr)::text;
-      end if;
       if (e -> 'fritak')::boolean
          and (personal.statusdef(personal.regler_for(m.fagmiljo_id, dag), e ->> 'status') ->> 'dutyExemption') is distinct from 'administrative' then
         raise exception 'Statusen kan ikke ha administrativt vaktfritak.'
@@ -436,27 +447,58 @@ comment on function public.personal_endre_kalender(uuid, jsonb) is
 -- for grunnlaget (`maned` tom: oppsettet, medarbeiderne og innstillingene,
 -- de vaktplanansvarlige). Ingen innhold: den som har kalenderen åpen, henter
 -- måneden eller grunnlaget på nytt (src/personal/kalender/Kalenderdata.tsx).
--- Skrives bare av utløserne.
+-- `slag` er `kalender` for det alle med kalenderen ser, og `fritak` for et
+-- fritak alene, som bare de som kan gi vaktfritak i fagmiljøet, ser. Klienten
+-- abonnerer på tabellen én gang og får det rollen gir. Skrives bare av
+-- utløserne.
 create table public.personal_klokker (
   id bigint generated always as identity primary key,
   fagmiljo_id uuid not null references public.fagmiljoer (id),
   maned date,
+  slag text not null default 'kalender',
   siste_endring timestamptz not null default now(),
-  constraint personal_klokker_omfang unique nulls not distinct (fagmiljo_id, maned),
-  constraint personal_klokker_maned check (maned is null or extract(day from maned) = 1)
+  constraint personal_klokker_omfang unique nulls not distinct (fagmiljo_id, maned, slag),
+  constraint personal_klokker_maned check (maned is null or extract(day from maned) = 1),
+  constraint personal_klokker_slag check (slag in ('kalender', 'fritak') and (maned is not null or slag = 'kalender'))
 );
 
 comment on table public.personal_klokker is
-  'Dørklokken sanntiden lytter på for personalkalenderen: én rad per fagmiljø og måned, og én for grunnlaget, uten innhold. Skrives av utløserne. Se docs/personal-database.md.';
+  'Dørklokken sanntiden lytter på for personalkalenderen: én rad per fagmiljø og måned, og én for grunnlaget, uten innhold; fritaksradene bare for dem som kan gi vaktfritak. Skrives av utløserne. Se docs/personal-database.md.';
 
 alter table public.personal_klokker enable row level security;
 revoke all on public.personal_klokker from anon, authenticated;
 grant select on public.personal_klokker to authenticated;
 
+-- Fagmiljøene der den innloggede nå kan gi vaktfritak (`manageExemption`, med
+-- «Vis som»), for fritaksradene i dørklokken. Vurderes for hver hendelse, så
+-- den som mister rollen, får ingen flere.
+create function public.mine_fritaksfagmiljoer()
+returns uuid[]
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when not intern.har_aktivt_medlemskap((select auth.uid())) then '{}'::uuid[]
+    else coalesce((
+      select array_agg(f order by f)
+      from unnest(public.mine_fagmiljoer_med_funksjon('personal')) f
+      where personal.kan(personal.rolle(f, (select auth.uid())), 'manageExemption')
+    ), '{}'::uuid[])
+  end
+$$;
+
+comment on function public.mine_fritaksfagmiljoer() is
+  'Fagmiljøene der den innloggede kan gi administrativt vaktfritak i personalkalenderen, for dørklokkens fritaksrader (docs/personal-database.md).';
+
 create policy "Den som har kalenderen, ser dørklokken" on public.personal_klokker
 for select
 to authenticated
-using (fagmiljo_id = any ((select public.mine_fagmiljoer_med_funksjon('personal'))::uuid[]));
+using (
+  fagmiljo_id = any ((select public.mine_fagmiljoer_med_funksjon('personal'))::uuid[])
+  and (slag = 'kalender' or fagmiljo_id = any ((select public.mine_fritaksfagmiljoer())::uuid[]))
+);
 
 -- Som på de andre tabellene nettleseren når (P2.0, 20261114103000).
 create policy aktivt_medlemskap on public.personal_klokker as restrictive for all to authenticated
@@ -467,14 +509,14 @@ with check ((select public.har_aktivt_medlemskap()));
 -- transaksjoner som ringer de samme, ikke venter på hverandre i hver sin ende.
 -- `maneder` tom eller kortere: grunnlaget (null). Én transaksjon ringer hver
 -- rad bare én gang, så en stor endring gir én hendelse per måned.
-create function personal.ring_klokker(fagmiljoer uuid[], maneder date[])
+create function personal.ring_klokker(fagmiljoer uuid[], maneder date[], slag text default 'kalender')
 returns void
 language sql
 security definer
 set search_path = ''
 as $$
-  insert into public.personal_klokker as k (fagmiljo_id, maned)
-  select distinct x.f, date_trunc('month', x.m)::date
+  insert into public.personal_klokker as k (fagmiljo_id, maned, slag)
+  select distinct x.f, date_trunc('month', x.m)::date, ring_klokker.slag
   from unnest(coalesce(ring_klokker.fagmiljoer, '{}'::uuid[]), coalesce(ring_klokker.maneder, '{}'::date[])) x (f, m)
   where x.f is not null
   order by 1, 2 nulls first
@@ -485,9 +527,10 @@ $$;
 
 -- Kalenderoppføringene ringer måneden når noe kollegaene ser, er endret: en
 -- ny eller fjernet registrering, statusen, tiden, merknaden, låsen eller
--- regelversjonen. Fritaket alene (og kontoslettingens nulling av hvem som
--- endret) ringer ikke, så hendelsene er like med og uten fritak (A-FRI-04,
--- K-TIL-4).
+-- regelversjonen. Fritaket alene ringer bare fritaksraden for måneden, som
+-- bare de som kan gi vaktfritak, ser, så hendelsene for de andre er like med
+-- og uten fritak (A-FRI-04, A-FRI-06, K-TIL-4). Kontoslettingens nulling av
+-- hvem som endret, ringer ingen.
 create function personal.klokke_oppforinger()
 returns trigger
 language plpgsql
@@ -505,6 +548,12 @@ begin
     join gamle g on g.medarbeider_id = n.medarbeider_id and g.dato = n.dato
     where (n.id, n.status_id, n.fra_min, n.til_min, n.merknad, n.laast, n.regelversjon)
       is distinct from (g.id, g.status_id, g.fra_min, g.til_min, g.merknad, g.laast, g.regelversjon);
+    perform personal.ring_klokker(array_agg(n.fagmiljo_id), array_agg(n.dato), 'fritak')
+    from nye n
+    join gamle g on g.medarbeider_id = n.medarbeider_id and g.dato = n.dato
+    where (n.id, n.status_id, n.fra_min, n.til_min, n.merknad, n.laast, n.regelversjon)
+      is not distinct from (g.id, g.status_id, g.fra_min, g.til_min, g.merknad, g.laast, g.regelversjon)
+      and (n.fritak, n.fritak_revisjon) is distinct from (g.fritak, g.fritak_revisjon);
   end if;
   return null;
 end;
@@ -652,3 +701,5 @@ revoke all on all functions in schema personal from public, anon, authenticated,
 
 revoke all on function public.personal_endre_kalender(uuid, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.personal_endre_kalender(uuid, jsonb) to authenticated;
+revoke all on function public.mine_fritaksfagmiljoer() from public, anon, authenticated, service_role;
+grant execute on function public.mine_fritaksfagmiljoer() to authenticated;

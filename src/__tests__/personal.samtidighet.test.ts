@@ -318,6 +318,38 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect(celler(db2).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'ferie', false]])
     }, 30_000)
 
+    it('lar ikke en foreldet sletting eller erstatning fjerne et nyere fritak, i begge rekkefølger, og ikke angre over det', async () => {
+      const borte = `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`
+      const resultat = (db: string) => celler(db).map((c) => [c.navn, c.status, c.fritak])
+      for (const ny of [null, 'hjemmekontor'] as const) {
+        // A gir fritak (den ordinære revisjonen er den samme); B fjerner eller erstatter med fritaksrevisjonen fra før.
+        const db = nyDatabase()
+        psql(db, borte)
+        const o = celler(db)[0]!
+        const gi = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', fritak: true, fritak_revisjon: o.fritak_revisjon }])
+        const fjern = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: ny, fritak_revisjon: o.fritak_revisjon }])
+        expect((await samtidig(db, 'read committed', gi, fjern)).steg, `fritak først, så ${ny ?? 'sletting'}`).toBe('PT409')
+        expect(resultat(db)).toEqual([['Noor Aasen', 'borte', true]])
+        // Motsatt rekkefølge: B først, så avvises fritaket fra den gamle hentingen.
+        const db2 = nyDatabase()
+        psql(db2, borte)
+        const o2 = celler(db2)[0]!
+        const fjern2 = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o2.revisjon, status: ny, fritak_revisjon: o2.fritak_revisjon }])
+        const gi2 = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o2.revisjon, status: 'borte', fritak: true, fritak_revisjon: o2.fritak_revisjon }])
+        expect((await samtidig(db2, 'read committed', fjern2, gi2)).steg, `${ny ?? 'sletting'} først, så fritak`).toBe('PT409')
+        expect(resultat(db2)).toEqual(ny ? [['Noor Aasen', ny, false]] : [])
+      }
+      // Angre etter en annens fritak: B satte Borte i stedet for Ferie, A gir fritak, B angrer til Ferie med det B så.
+      const db3 = nyDatabase()
+      psql(db3, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'ferie' }])} commit;`)
+      psql(db3, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: celler(db3)[0]!.revisjon, status: 'borte' }])} commit;`)
+      const b = celler(db3)[0]!
+      const gi3 = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: b.revisjon, status: 'borte', fritak: true, fritak_revisjon: b.fritak_revisjon }])
+      const angre = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: b.revisjon, status: 'ferie', fritak_revisjon: b.fritak_revisjon }])
+      expect((await samtidig(db3, 'read committed', gi3, angre)).steg).toBe('PT409')
+      expect(resultat(db3)).toEqual([['Noor Aasen', 'borte', true]])
+    }, 60_000)
+
     it('tar datoen før raden også for fritaket, så ingen venter i ring', async () => {
       const db = nyDatabase()
       psql(db, `begin; ${endre(KONTO.planlegger1, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`)

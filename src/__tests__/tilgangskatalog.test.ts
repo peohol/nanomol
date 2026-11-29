@@ -59,6 +59,8 @@ describe('katalogvaktene', () => {
       'mine_egne_fagmiljoer()',
       // #598: fagmiljøene der den innloggede selv har en funksjon.
       'mine_fagmiljoer_med_funksjon(funksjon text)',
+      // #631: fagmiljøene der den innloggede selv kan gi vaktfritak, til dørklokken.
+      'mine_fritaksfagmiljoer()',
       'mine_lesbare_fagmiljoer()',
       // P5: fagmiljøene den innloggede selv kan endre utkastene i.
       'mine_redigerbare_fagmiljoer()',

@@ -127,7 +127,7 @@ export function useKalender(): Kalenderdata {
   return k
 }
 
-/** Dørklokken for kalenderen: én rad per fagmiljø og måned, og én for grunnlaget (`maned` tom). */
+/** Dørklokken for kalenderen: rader per fagmiljø og måned (også fritaksradene, for dem som ser dem), og én for grunnlaget (`maned` tom). */
 const abonner = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
 
 interface Manedsdata {

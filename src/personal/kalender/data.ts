@@ -222,7 +222,9 @@ const nesteManed = (m: Maned): Maned => manedFor(addMonths(manedStart(m), 1))
 /**
  * Én endring slik `personal_endre_kalender` tar imot den. `fritak` er det
  * administrative vaktfritaket, lagret sammen med statusen; `fritak_revisjon`
- * står når registreringen er den samme (samme status).
+ * er fritaksrevisjonen som ble hentet (bare den som kan gi vaktfritak, har
+ * den), når fritaket endres for den samme registreringen, og når en
+ * registrering fjernes eller får en annen status.
  */
 export interface Endring {
   medarbeider: string
@@ -285,6 +287,9 @@ export function endringerMellom(for_: readonly CalendarEntry[], etter: readonly 
         e.fritak_revisjon = versjon.fritakRevisjon
       }
     }
+    // Den som ser fritaket, verner det når registreringen fjernes eller får en annen status: et fritak
+    // gitt eller fjernet siden (uten ny ordinær revisjon) gir konflikt i stedet for å slettes.
+    if (x && !sammeRegistrering && versjon?.fritakRevisjon !== undefined) e.fritak_revisjon = versjon.fritakRevisjon
     endringer.push({ e, for_: x })
     celler.push({ personId, date, ...(x ? { for: x } : {}), ...(y ? { etter: y } : {}) })
   }

@@ -195,7 +195,7 @@ export const TABELLER: Readonly<Record<string, Klassifisering>> = {
   'personal.*': k('fagmiljo', '#616: personalkalenderen; bare gjennom funksjonene, med funksjonen `personal` og rollen i fagmiljøet'),
   'public.personal_klokker': k(
     'fagmiljo',
-    '#631: dørklokken for personalkalenderen, én rad per fagmiljø og måned, uten innhold; leses av dem som har funksjonen `personal` i fagmiljøet',
+    '#631: dørklokken for personalkalenderen, én rad per fagmiljø, måned og slag, uten innhold; leses av dem som har funksjonen `personal` i fagmiljøet, fritaksradene bare av dem som kan gi vaktfritak',
   ),
 
   // Offentlige kilder.

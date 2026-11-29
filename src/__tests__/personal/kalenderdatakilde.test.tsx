@@ -33,6 +33,8 @@ const db = vi.hoisted(() => ({
   hentinger: [] as { fra: string; til: string }[],
   endringer: [] as Endring[][],
   nesteId: 1,
+  /** Gir hentingen fritaksrevisjonen, som for den som kan gi vaktfritak. */
+  medFritak: false,
   /** Den siste revisjonen som er gitt; den neste er alltid høyere, også for en celle som lages på nytt. */
   sisteRevisjon: 0,
   /** Holder en lagring tilbake til løftet er innfridd, før revisjonene kontrolleres. */
@@ -63,7 +65,7 @@ vi.mock('../../personal/kalender/api', async (original) => {
   const ekte = await original<typeof import('../../personal/kalender/api')>()
   const les = (k: string): Lestoppforing => {
     const c = db.celler.get(k)!
-    return { entry: structuredClone(c.entry), versjon: { revisjon: c.revisjon, fritakRevisjon: c.revisjon } }
+    return { entry: structuredClone(c.entry), versjon: { revisjon: c.revisjon, ...(db.medFritak ? { fritakRevisjon: c.revisjon } : {}) } }
   }
   return {
     ...ekte,
@@ -212,6 +214,7 @@ beforeEach(() => {
   db.endringer = []
   db.nesteId = 1
   db.sisteRevisjon = 0
+  db.medFritak = false
   db.ventEndring = null
   db.vent = null
   hentGrunnlag.mockClear()
@@ -467,6 +470,7 @@ describe('samtidige endringer (A-NY-12)', () => {
 
 describe('bytte av rolle, fagmiljø eller «Vis som» (K-DAT-1, A-FRI-06)', () => {
   it('lar ikke et forsinket svar fra administratoren nå kalenderen etter at rollen er nedgradert', async () => {
+    db.medFritak = true
     lagret('a', '2026-12-03', S.away, 1)
     const { r, bytt } = await visMedBytte('localAdmin')
     const borte = celle(r.result.current.state, 'a', '2026-12-03')!

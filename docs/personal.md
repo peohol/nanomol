@@ -1053,7 +1053,8 @@ bindende detaljspesifikasjon.
   leser grunnlaget og registreringene om til domenets tilstand, så
   domenekommandoene i `@delt/personal` brukes som de er; registreringene
   hentes måned for måned og holdes oppdatert med dørklokken
-  `public.personal_klokker`. Når kanalen kobles til, første gang og igjen,
+  `public.personal_klokker`; et vaktfritak ringer en egen rad som bare de
+  som kan gi fritak, ser. Når kanalen kobles til, første gang og igjen,
   hentes det som er hentet eller hentes nå én gang til, og grunnlaget med, så
   en endring før kanalen sto eller mens den var nede ikke går tapt. Et bytte
   av fagmiljø, rolle eller medarbeider i «Vis som», også når grunnlaget hentes
