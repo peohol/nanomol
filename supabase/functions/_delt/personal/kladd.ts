@@ -162,6 +162,27 @@ export function kladdTilstand(op: PlannerState, kladd: Kladd | null, today: IsoD
   return { state: { ...op, entries }, anvendt, konflikter, utlopte };
 }
 
+/**
+ * Kalenderen slik den blir når kladden publiseres nå, for beregningene på
+ * serveren, som ser vaktfritakene: kladden lagt over som i `kladdTilstand`,
+ * og et administrativt vaktfritak står der statusen i cellen er den samme
+ * etter publiseringen, og faller bort ved et statusbytte, slik
+ * `personal.skriv_kalender` gjør. Kladden selv har aldri fritak (K-TIL-7).
+ */
+export function publisertKladdTilstand(op: PlannerState, kladd: Kladd | null, today: IsoDate, gjeldende: Gjeldende = sammeSomErstattet): Kladdvisning {
+  const v = kladdTilstand(op, kladd, today, gjeldende);
+  if (!v.anvendt.length) return v;
+  const idx = entryIndex(op.entries);
+  const ny = new Map(v.anvendt.flatMap((c) => (c.ny ? [[c.ny, idx.get(nokkel(c))] as const] : [])));
+  const entries = v.state.entries.map((e) => {
+    if (!ny.has(e)) return e;
+    const naa = ny.get(e);
+    const uten = withoutExempt(e);
+    return naa?.exempt && naa.statusId === e.statusId ? { ...uten, exempt: true } : uten;
+  });
+  return { ...v, state: { ...v.state, entries } };
+}
+
 /** Vaktene etter publisert dato blir kladd fra i dag. Passerte dager står i den operative planen. */
 export function skillUtKladd(state: PlannerState, today: IsoDate): { op: PlannerState; kladd: Kladd | null } {
   const typer = vakttyper(state);

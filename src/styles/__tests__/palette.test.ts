@@ -69,6 +69,8 @@ const KRAV: [string, string, number, string][] = [
   // Den nøytrale knappen i EtG- og EtS-modulen står på et kort.
   ['--blekk', '--flate-hevet', 4.5, 'tekst på nøytral knapp'],
   ['--blekk-dempet', '--flate', 3, 'kant rundt nøytral knapp'],
+  ['--info', '--flate', 3, 'stolpen for for få vakter i vaktbelastningen (A-BEL-04)'],
+  ['--alvorlig', '--flate', 3, 'stolpen for for mange vakter i vaktbelastningen (A-BEL-04)'],
   ['--toksisk-blekk', '--toksisk-flate', 4.5, 'advarsel om måleområde'],
   ['--fritak-blekk', '--fritak-flate', 4.5, 'merket for godkjenningsfritak i Preparater'],
   ['--paa-varsel', '--varsel', 4.5, 'tallet for uleste varsler på bjella'],

@@ -19,7 +19,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { behandleFordeling } from '../../personal/fordeling/endepunkt'
 import type { Person } from '../hjelp/persongalleri'
-import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, PILOT, settPublisertTil, syntetiskFagmiljo, testtoken, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, PILOT, publiserKladden, settPublisertTil, syntetiskFagmiljo, testtoken, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let iDag: string
@@ -52,6 +52,39 @@ async function forslag(person: Person | string, fra: string, til: string, ekstra
     fordelingsoppsett(p),
   )
   return { status: r.status, svar: (await r.json()) as Svar['svar'] }
+}
+
+/** Ett tall i vaktbelastningen: antall og forventet (avrundet; `null` uten fritaksmyndighet). */
+type Belastningstall = [antall: number, forventet: number | null]
+interface Belastningsrad {
+  personId: string
+  before: { count: number; expected: number | null }
+  planned?: number
+  after?: { count: number; expected: number | null }
+}
+
+/** Vaktbelastningen `fra`–`til` gjennom endepunktet som `person`: svaret som tekst, og før og etter per medarbeider (navnet) for vakttypen. */
+async function belastning(person: Person | string, fra: string, til: string, statusId = V1) {
+  const r = await behandleFordeling(
+    new Request('http://lokal/api/personal-fordeling', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${testtoken(person)}` },
+      body: JSON.stringify({ fagmiljo: p.S, handling: 'belastning', fra, til }),
+    }),
+    {},
+    fordelingsoppsett(p),
+  )
+  const tekst = await r.text()
+  expect(r.status, tekst).toBe(200)
+  const svar = JSON.parse(tekst) as { belastning: { types: { statusId: string; rows: Belastningsrad[] }[] } }
+  const tall = (x: { count: number; expected: number | null }): Belastningstall => [x.count, x.expected === null ? null : round(x.expected)]
+  const rader = svar.belastning.types.find((t) => t.statusId === statusId)?.rows ?? []
+  return {
+    tekst,
+    for: Object.fromEntries(rader.map((r) => [navnPa(r.personId), tall(r.before)])),
+    etter: Object.fromEntries(rader.flatMap((r) => (r.after ? [[navnPa(r.personId), tall(r.after)]] : []))),
+    foreslatt: Object.fromEntries(rader.flatMap((r) => (r.planned === undefined ? [] : [[navnPa(r.personId), r.planned]]))),
+  }
 }
 
 /** Som superbruker uten utløserne, for oppsett testen ikke kan lage gjennom kommandoene (tidligere dager og historikk). */
@@ -138,7 +171,7 @@ describe('rollevektene fra stillingen (A-FAS-01)', () => {
     const dager = arbeidsdager(addDays(iDag, 7), 12)
     const s = await forslag('arkitektB', dager[0]!, dager.at(-1)!)
     expect(s.status).toBe(200)
-    expect(s.svar.forslag!.uncovered).toEqual([])
+    expect((s.svar.forslag!.uncovered as { statusId: string }[]).filter((u) => u.statusId === V1)).toEqual([])
     expect(vakter(s, V1)).toEqual({ 'Alma Berg': 4, 'Jonas Vik': 4, 'Maja Holte': 2, 'Fredrik Solvik': 2 })
     expect(vakter(s, V2)).toEqual({ 'Alma Berg': 2, 'Jonas Vik': 2, 'Maja Holte': 4, 'Fredrik Solvik': 4 })
   })
@@ -161,7 +194,7 @@ describe('rollevektene fra stillingen (A-FAS-01)', () => {
     expect((await kalender(p, 'arkitektB', dager[0]!, dager[0]!)).oppforinger).toMatchObject([{ medarbeider: id('Fredrik Solvik'), status: V1 }])
     // Antallet i perioden teller den låste vakten, og alle plassene er dekket.
     expect(forventet(s, V1)['Fredrik Solvik']!.antall).toBeGreaterThanOrEqual(1)
-    expect(s.svar.forslag!.uncovered).toEqual([])
+    expect((s.svar.forslag!.uncovered as { statusId: string }[]).filter((u) => u.statusId === V1)).toEqual([])
   })
 })
 
@@ -208,6 +241,9 @@ describe('vaktandelen (A-FAS-03)', () => {
     const f = forventet(s, V1)
     expect([f['Alma Berg']!.periode, f['Jonas Vik']!.periode, f['Sanna Myhre']!.periode]).toEqual([20, 12, 20])
     expect(Object.values(vakter(s, V1)).reduce((a, b) => a + b, 0)).toBe(52)
+    // Det samme forventede antallet i vaktbelastningen etter publisering, over perioden.
+    const b = await belastning('arkitektB', dager[0]!, dager.at(-1)!)
+    expect(['Alma Berg', 'Jonas Vik', 'Sanna Myhre'].map((n) => b.etter[n]![1])).toEqual([20, 12, 20])
   }, 60_000)
 })
 
@@ -236,8 +272,22 @@ describe('vaktfritaket (A-FAS-04, A-FAS-05, A-FAS-07)', () => {
       expect(s.status).toBe(200)
       expect(forventet(s, V1)).toMatchObject({ 'Alma Berg': { periode: 3 }, 'Jonas Vik': { periode: 7 } })
       expect(vakter(s, V1)).toEqual({ 'Alma Berg': 3, 'Jonas Vik': 7 })
+      expect((await belastning('arkitektB', dager[0]!, dager.at(-1)!)).etter).toEqual({ 'Alma Berg': [3, 3], 'Jonas Vik': [7, 7] })
     })
   }
+
+  it('den ene opptatt alle dager uten fritak: forventet 5 og 5, faktisk 0 og 10, ingen udekket (A-FAS-06)', async () => {
+    await bare([
+      ['Alma Berg', [V1]],
+      ['Jonas Vik', [V1]],
+    ])
+    const dager = arbeidsdager(addDays(iDag, 7), 10)
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify(dager.map((d) => ({ medarbeider: id('Alma Berg'), dato: d, revisjon: null, status: S_ID.away })))])
+    const s = await forslag('arkitektB', dager[0]!, dager.at(-1)!)
+    expect((s.svar.forslag!.uncovered as { statusId: string }[]).filter((u) => u.statusId === V1)).toEqual([])
+    expect(vakter(s, V1)).toEqual({ 'Jonas Vik': 10 })
+    expect((await belastning('arkitektB', dager[0]!, dager.at(-1)!)).etter).toEqual({ 'Alma Berg': [0, 5], 'Jonas Vik': [10, 5] })
+  })
 
   it('Borte uten fritak: forventet 5 og 5, og vaktplanansvarlig får det samme planresultatet uten tallene', async () => {
     const dager = await toLike(S_ID.away)
@@ -268,6 +318,10 @@ describe('vaktfritaket (A-FAS-04, A-FAS-05, A-FAS-07)', () => {
       // Uten forventet antall og uten mulige dager har Alma ingen rad.
       const e = forventet(s, V1)
       expect([e['Alma Berg']?.periode ?? 0, e['Jonas Vik']?.periode], String(fritak)).toEqual(fritak ? [0, 1] : [0.5, 0.5])
+      // Det samme i vaktbelastningen etter publisering; vaktplanansvarlig får det samme svaret uten tallene.
+      const b = await belastning('arkitektB', dag!, dag!)
+      expect([b.etter['Alma Berg']?.[1] ?? 0, b.etter['Jonas Vik']?.[1]], String(fritak)).toEqual(fritak ? [0, 1] : [0.5, 0.5])
+      ut.push((await belastning('adminB', dag!, dag!)).tekst)
       await p.somServer((tx) => tx.query('delete from personal.kladder where fagmiljo_id = $1', [p.S]))
       const planlegger = await forslag('adminB', dag!, dag!)
       expect(vakter(planlegger, V1)).toEqual({ 'Jonas Vik': 1 })
@@ -275,7 +329,8 @@ describe('vaktfritaket (A-FAS-04, A-FAS-05, A-FAS-07)', () => {
       // Registreringene i forslaget får nye ID-er hver gang.
       ut.push({ ...JSON.parse(JSON.stringify(uten).replace(/"id":"e-[^"]+"/g, '"id":""')), kladd: lesKladdsvar(planlegger.svar.kladd).kladd?.celler.map((c) => [c.personId, c.date, c.ny?.statusId]) })
     }
-    expect(ut[1]).toEqual(ut[0])
+    expect(ut[2]).toEqual(ut[0])
+    expect(ut[3]).toEqual(ut[1])
   })
 })
 
@@ -373,5 +428,91 @@ describe('stillingen slik den var hver dag (#602)', () => {
       [round(20 / 3 + 1), 1],
       [round(10 / 3 + 1), 1],
     ])
+  })
+})
+
+describe('vaktbelastningen etter publisering (A-BEL-03, A-PUB-07)', () => {
+  /** Alma og Jonas er like; Jonas har den publiserte vakten, og Alma har `status` (eventuelt med fritak). Et forslag for dagen uten endringer, med tillatelse. */
+  async function enDag(status: string, fritak: boolean) {
+    await bare([
+      ['Alma Berg', [V1]],
+      ['Jonas Vik', [V1]],
+    ])
+    const [dag] = arbeidsdager(addDays(iDag, 7), 1)
+    await settPublisertTil(p, ALT_PUBLISERT)
+    await p.kall('adminB', ENDRE, [
+      p.S,
+      JSON.stringify([
+        { medarbeider: id('Alma Berg'), dato: dag, revisjon: null, status },
+        { medarbeider: id('Jonas Vik'), dato: dag, revisjon: null, status: V1 },
+      ]),
+    ])
+    const alma = () => kalender(p, 'arkitektB', dag!, dag!).then((k) => k.oppforinger.find((o) => o.medarbeider === id('Alma Berg'))!)
+    if (fritak) {
+      const o = await alma()
+      await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [p.S, o.medarbeider, o.dato, o.revisjon, o.fritak_revisjon])
+    }
+    const s = await forslag('arkitektB', dag!, dag!, { modus: 'repair', tillatPublisert: true })
+    expect(s.status).toBe(200)
+    expect(lesKladdsvar(s.svar.kladd).kladd!.celler).toEqual([])
+    return { dag: dag!, alma }
+  }
+
+  const revisjon = async (dag: string, navn: string) => (await kalender(p, 'arkitektB', dag, dag)).oppforinger.find((o) => o.medarbeider === id(navn))!.revisjon
+  /** Kladdens celler som vaktplanansvarlig, gjort samlet. */
+  const iKladden = async (dag: string, celler: [navn: string, status: string, merknad?: string][]) =>
+    p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify(
+        await Promise.all(
+          celler.map(async ([navn, status, merknad]) => ({ medarbeider: id(navn), dato: dag, revisjon: null, erstatter_revisjon: await revisjon(dag, navn), status, ...(merknad ? { merknad } : {}) })),
+        ),
+      ),
+    ])
+
+  it('et forslag uten endringer på en ferdig plan har før og etter like (B19)', async () => {
+    const { dag } = await enDag(S_ID.vacation, false)
+    const b = await belastning('arkitektB', dag, dag)
+    expect(b.for).toEqual({ 'Alma Berg': [0, 0], 'Jonas Vik': [1, 1] })
+    expect(b.etter).toEqual(b.for)
+    expect(b.foreslatt).toEqual({ 'Alma Berg': 0, 'Jonas Vik': 1 })
+  })
+
+  for (const [hva, status, fritak, celler, forventetEtter] of [
+    ['et vaktbytte mot ferie', S_ID.vacation, false, [['Alma Berg', V1], ['Jonas Vik', S_ID.vacation]], { 'Alma Berg': [1, 1], 'Jonas Vik': [0, 0] }],
+    ['et vaktbytte mot Borte med fritak (fritaket faller bort)', S_ID.away, true, [['Alma Berg', V1], ['Jonas Vik', S_ID.away]], { 'Alma Berg': [1, 0.5], 'Jonas Vik': [0, 0.5] }],
+    ['en ny merknad på Borte med fritak (fritaket står)', S_ID.away, true, [['Alma Berg', S_ID.away, 'Ny merknad']], { 'Alma Berg': [0, 0], 'Jonas Vik': [1, 1] }],
+    ['en ny merknad på Borte uten fritak', S_ID.away, false, [['Alma Berg', S_ID.away, 'Ny merknad']], { 'Alma Berg': [0, 0.5], 'Jonas Vik': [1, 0.5] }],
+  ] as const) {
+    it(`${hva}: etter er det samme som den publiserte planen etterpå, over det samme tidsrommet`, async () => {
+      const { dag } = await enDag(status, fritak)
+      await iKladden(dag, celler as unknown as [string, string, string?][])
+      const b = await belastning('arkitektB', dag, dag)
+      expect(b.etter).toEqual(forventetEtter)
+      expect(await publiserKladden(p)).toMatchObject({ kladd: null })
+      expect((await belastning('arkitektB', dag, dag)).for).toEqual(b.etter)
+    })
+  }
+
+  it('omfordeling uten dobbelttelling: 17 og 13 før, 15 og 15 etter, sum 30 (A-FAS-08)', async () => {
+    await bare([
+      ['Alma Berg', [V1]],
+      ['Jonas Vik', [V1]],
+    ])
+    const tidligere = arbeidsdager(addDays(iDag, -1), 20, true)
+    for (const [k, d] of tidligere.entries())
+      await utenUtlosere(
+        `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ($1, $2, $3, $4, (personal.oppsett_for($1, $3)).versjon)`,
+        [p.S, id(k < 12 ? 'Alma Berg' : 'Jonas Vik'), d, V1],
+      )
+    const dager = arbeidsdager(addDays(iDag, 7), 10)
+    await settPublisertTil(p, ALT_PUBLISERT)
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify(dager.map((d, k) => ({ medarbeider: id(k % 2 ? 'Jonas Vik' : 'Alma Berg'), dato: d, revisjon: null, status: V1 })))])
+    const s = await forslag('arkitektB', dager[0]!, dager.at(-1)!, { tillatPublisert: true })
+    expect(s.status).toBe(200)
+    const b = await belastning('arkitektB', tidligere[0]!, dager.at(-1)!)
+    expect(b.for).toEqual({ 'Alma Berg': [17, 15], 'Jonas Vik': [13, 15] })
+    expect(b.foreslatt).toEqual({ 'Alma Berg': 3, 'Jonas Vik': 7 })
+    expect(b.etter).toEqual({ 'Alma Berg': [15, 15], 'Jonas Vik': [15, 15] })
   })
 })

@@ -6,7 +6,7 @@ import type { CalendarEntry, IsoDate, PlannerState, Role } from '../types.ts';
 import { type Breakdown } from './cost.ts';
 import { windowLength } from './expected.ts';
 import { allocationBlockers, buildProblem, HISTORY_WINDOW, inputRange, isProtectedPublished, PERIOD_WINDOW, type AllocationRequest, type Problem } from './model.ts';
-import { solve, type Delta, type Solution } from './search.ts';
+import { solutionFor, solve, type Delta, type Solution } from './search.ts';
 
 /**
  * Forslag, godkjenning og publisering er atskilte tilstander:
@@ -211,6 +211,43 @@ export function explainSlot(p: Pick<Proposal, 'problem' | 'solution'>, slotIndex
   });
   const order = { chosen: 0, possible: 1, busy: 2, blocked: 3 };
   return out.sort((a, b) => order[a.verdict] - order[b.verdict] || (a.delta ?? 0) - (b.delta ?? 0) || a.name.localeCompare(b.name, 'nb'));
+}
+
+/** Vurderingen av én plass i planen slik den står: den som har den (eller ingen), og hver medarbeider. */
+export interface SlotAssessment {
+  personId: string | null;
+  /** Plassen trengs, men det er ikke plass til en til (`Slot.blocked`). */
+  blocked?: string;
+  candidates: CandidateExplanation[];
+}
+
+/**
+ * Hver plass av vakttypen den dagen, vurdert i planen slik den står, også når
+ * den er justert for hånd: uten søket, med den som har vakten nå som valgt
+ * (`solutionFor`). Plassene er de fordelingen kan endre etter `request`;
+ * låste, publiserte (uten tillatelse) og passerte vakter er ikke med.
+ */
+export function assessSlots(
+  state: PlannerState,
+  request: AllocationRequest,
+  date: IsoDate,
+  statusId: string,
+  today: IsoDate = todayIn(state.unit.timeZone),
+  { detailed = true }: { detailed?: boolean } = {},
+): SlotAssessment[] {
+  const problem = buildProblem(state, request, today);
+  const solution = solutionFor(problem);
+  const type = problem.types.indexOf(statusId);
+  return problem.slots
+    .filter((s) => s.date === date && s.type === type)
+    .map((s) => {
+      const p = solution.person[s.index]!;
+      return {
+        personId: p >= 0 ? problem.people[p]!.id : null,
+        ...(s.blocked ? { blocked: s.blocked } : {}),
+        candidates: explainSlot({ problem, solution }, s.index, { detailed }),
+      };
+    });
 }
 
 function uncoveredReasons(p: Pick<Proposal, 'problem' | 'solution'>, slotIndex: number): string[] {

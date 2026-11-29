@@ -27,6 +27,10 @@
  * planleggers endring i kalenderen og en publisering i samme måned venter på
  * hverandre, i begge rekkefølger, uten vranglås.
  *
+ * P4d (#633): grunnlaget for fordelingen leses etter tilgangslåsen, med rollen
+ * og dataene fra det samme øyeblikket: en endring av tilgangen som er i gang,
+ * blir ferdig først, og en som kommer etter, venter på lesingen.
+ *
  * P6 (#640): en kollega lagrer påminnelsene (den første, en endret eller den
  * siste fjernet) mens en planlegger publiserer en endring av kollegaens dag.
  * Vaktens commit venter på lagringen, i begge rekkefølger, og fasiten er én
@@ -670,6 +674,36 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect((await samtidig(db, 'read committed', avsluttMedlemskap(KONTO.planlegger2), visSom(KONTO.planlegger2, 'reader'))).steg).toBe('P0002')
       expect(simuleringer(db)).toBe('0')
     }, 60_000)
+  })
+
+  // P4d (#633): grunnlaget for forslaget, vurderingen og belastningen leses med rollen fra det samme øyeblikket.
+  describe('når tilgangen endres mens grunnlaget for fordelingen leses (K-DAT-1, K-TIL-2)', () => {
+    /** Tjenesterollens lesing for planlegger1, som stopper med 22012 når rollen i svaret ikke er `rolle`. */
+    const les = (rolle: string) =>
+      `select set_config('role', 'service_role', true);
+       select 1 / ((public.personal_fordelingsgrunnlag(${S}, '${KONTO.planlegger1}', '${dato}', '${dato}') ->> 'rolle') = '${rolle}')::int;`
+
+    it('venter på at administratorrollen fjernes, og leses med rollen etterpå', async () => {
+      const db = nyDatabase()
+      giAdmin(db, KONTO.planlegger1)
+      expect(await samtidig(db, 'read committed', fjernAdmin(KONTO.planlegger1), les('planner'))).toEqual({ steg: '00000', commit: '00000' })
+    }, 30_000)
+
+    it('venter på at kalenderredigeringen eller medlemskapet tas bort, og avviser lesingen', async () => {
+      for (const [hva, endring, kode] of [
+        ['«Vis som»', visSom(KONTO.planlegger1, 'reader'), '42501'],
+        ['medlemskapet', avsluttMedlemskap(KONTO.planlegger1), 'P0002'],
+      ] as const) {
+        const db = nyDatabase()
+        expect((await samtidig(db, 'read committed', endring, les('planner'))).steg, hva).toBe(kode)
+      }
+    }, 60_000)
+
+    it('en lesing som er i gang, blir ferdig med rollen den begynte med, før rollen endres', async () => {
+      const db = nyDatabase()
+      giAdmin(db, KONTO.planlegger1)
+      expect(await samtidig(db, 'read committed', les('localAdmin'), fjernAdmin(KONTO.planlegger1))).toEqual({ steg: '00000', commit: '00000' })
+    }, 30_000)
   })
 
   // A-NY-12 (#631): kollegaen endrer egne statuser med den samme kommandoen, låsen og revisjonen som planleggerne.
