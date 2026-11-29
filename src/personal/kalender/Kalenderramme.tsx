@@ -21,8 +21,11 @@ export function Kalenderramme({ fagmiljo, grunnlag, hentPaNytt, children }: Fane
   if (lest instanceof Error) return <p className="gruppeside__ingress">{lest.message}</p>
   return (
     <Kalenderdata fagmiljo={fagmiljo.id} grunnlag={lest} hentGrunnlag={hentPaNytt}>
-      <Kladdlaget>{children}</Kladdlaget>
-      <Meldinger />
+      {/* Meldingene står i kladdlaget, så «Angre» i en melding følger begge lagenes rekkefølge. */}
+      <Kladdlaget>
+        {children}
+        <Meldinger />
+      </Kladdlaget>
       <Hint />
     </Kalenderdata>
   )

@@ -26,7 +26,7 @@
  *   (A-PUB-01, A-PUB-04, K-KLA-1);
  * - K14 fanen Vaktfordeling: publisering med bekreftelse av de udekkede
  *   plassene og tilbaketrekking (A-PUB-02, A-PUB-03, A-PUB-09);
- * - K15 fanen i mørkt tema og på smal skjerm, og «Avbryt» (A-PUB-10).
+ * - K15 fanen i mørkt tema og på smal skjerm, og «Avbryt» med bekreftelse (A-PUB-10).
  *
  * Registreringene i Sandkasse fra neste uke og utover, kladden og
  * publiseringene fjernes før og etter, så kjøringen kan gjentas.
@@ -485,6 +485,10 @@ try {
       await admin.setViewportSize({ width: 1440, height: 900 })
     }
     await admin.locator('.vaktfordeling__kladd').getByRole('button', { name: 'Avbryt', exact: true }).click()
+    const forkast = admin.getByRole('dialog', { name: 'Forkaste kladden?' })
+    await innen(5_000, 'bekreftelsen av Avbryt', () => forkast.isVisible())
+    await bilde(admin, 'k15-avbryt')
+    await forkast.getByRole('button', { name: 'Forkast kladden', exact: true }).click()
     await innen(10_000, 'kladden forkastet', async () => kladdcelle(NAVN.alma, MAN) === '')
     await innen(10_000, 'ingen kladd', () => admin.getByText('Det er ingen kladd nå.', { exact: false }).isVisible())
     krev(statusI(NAVN.alma, MAN) === '', 'Avbryt endret den operative planen')

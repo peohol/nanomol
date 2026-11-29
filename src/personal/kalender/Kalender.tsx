@@ -13,18 +13,16 @@ import { can } from '@delt/personal/permissions'
 import { startOfWeek } from '@delt/personal/dates'
 import { entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
-import { Button } from '../../components/Button'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
-import { KIkon, KIkonknapp, TilIDag, useAngreTaster, useSmal } from './deler'
+import { Angreknapper, Hentestatus, KIkon, KIkonknapp, TilIDag, useAngreTaster, useSmal } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
-import { useKladd } from './Kladdlag'
 import { useLagring } from './redigering'
 import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
@@ -73,10 +71,9 @@ function fokuserIDag() {
 
 export function Kalender() {
   const data = useKalender()
-  const { state, role, today, notify, undo, redo, undoLabel, redoLabel, fagmiljo, aktivPaa } = data
+  const { state, role, today, notify, fagmiljo, aktivPaa } = data
   const planlegger = can(role, 'editCalendar')
   const rett = useRett()
-  const kladd = useKladd()
   const { fjern } = useLagring()
   const smal = useSmal()
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
@@ -229,10 +226,7 @@ export function Kalender() {
           </h2>
         </div>
         <div className="kal__hoyre">
-          <div className="kal__angre">
-            <KIkonknapp ikon="angre" etikett={undoLabel ? `Angre: ${undoLabel} (Ctrl + Z)` : 'Ingenting å angre'} disabled={!undoLabel} onClick={undo} />
-            <KIkonknapp ikon="gjorom" etikett={redoLabel ? `Gjør om: ${redoLabel}` : 'Ingenting å gjøre om'} disabled={!redoLabel} onClick={redo} />
-          </div>
+          <Angreknapper className="kal__angre" />
           <Trinnbryter<Visning>
             etikett="Visning"
             // På smale flater er uka dagslisten, så valget viser det som faktisk vises.
@@ -264,27 +258,7 @@ export function Kalender() {
           </button>
         ) : null}
       </div>
-      {data.hentefeil ? (
-        <div className="kal__feil" role="alert">
-          <p className="skjemafeil">{data.hentefeil}</p>
-          <Button variant="kant" onClick={data.provIgjen}>
-            Prøv igjen
-          </Button>
-        </div>
-      ) : null}
-      {kladd.hentefeil ? (
-        <div className="kal__feil" role="alert">
-          <p className="skjemafeil">Kladden kunne ikke hentes: {kladd.hentefeil}</p>
-          <Button variant="kant" onClick={kladd.provIgjen}>
-            Prøv igjen
-          </Button>
-        </div>
-      ) : null}
-      {data.sanntidNede ? (
-        <p className="kal__sanntid" role="status">
-          <KIkon navn="advarsel" /> Kalenderen oppdateres ikke av seg selv nå. Endringer fra andre kan mangle til forbindelsen er tilbake.
-        </p>
-      ) : null}
+      <Hentestatus prefiks="kal" />
       {!klar ? (
         <p className="kal__henter" role="status">
           Henter kalenderen …

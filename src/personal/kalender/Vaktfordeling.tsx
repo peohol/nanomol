@@ -9,18 +9,19 @@
  * Alt her er et grensesnitt: databasen kontrollerer rollen, revisjonene,
  * konfliktene og de udekkede plassene på nytt ved hvert kall.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { beskrivKonflikt, FORELDET, type Publiseringscelle, type Udekket } from '@delt/personal/kladd'
-import { personById, statusIndex } from '@delt/personal/rules'
-import type { CalendarEntry, IsoDate } from '@delt/personal/types'
+import { personById, rulesForDate, statusIndex } from '@delt/personal/rules'
+import type { CalendarEntry, IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Merke } from '../../components/Merke'
 import { Modallag } from '../../components/Modallag'
 import { Panelhode } from '../../components/Panelhode'
 import type { Faneinnhold } from '../faner'
-import { KIkon, Knapp, StatusIkon } from './deler'
+import { Hentestatus, KIkon, Knapp, StatusIkon } from './deler'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
-import { udekketIPlanen, useKladd, type Kladdlag } from './Kladdlag'
+import { udekketIPlanen, useKladd, type Grunnlag, type Kladdlag } from './Kladdlag'
+import type { SistePublisering } from './kladd'
 import { dato, kortnavn, toneKlasse } from './visning'
 import './vaktfordeling.css'
 
@@ -35,7 +36,7 @@ export function Vaktfordelingside(innhold: Faneinnhold) {
 const flertall = (n: number, en: string, flere: string) => `${n} ${n === 1 ? en : flere}`
 
 export function Vaktfordeling() {
-  const { today, vis, hentet } = useKalender()
+  const { today, vis, hentet, hentefeil } = useKalender()
   const k = useKladd()
   // Den operative planen hentes for hele kladden og publiseringen, så planen og de udekkede plassene regnes riktig.
   const til = [k.kladd?.til, k.operativ.publishedThrough, k.sistePublisering?.til].reduce<IsoDate>((a, d) => (d && d > a ? d : a), today)
@@ -45,16 +46,14 @@ export function Vaktfordeling() {
   return (
     <div className="gruppeside__del vaktfordeling" aria-busy={!klar}>
       <Publiseringsstatus k={k} />
-      {k.hentefeil ? (
-        <div className="vaktfordeling__feil" role="alert">
-          <p className="skjemafeil">Kladden kunne ikke hentes: {k.hentefeil}</p>
-          <Knapp onClick={k.provIgjen}>Prøv igjen</Knapp>
-        </div>
-      ) : null}
+      <Hentestatus prefiks="vaktfordeling" />
       {!klar ? (
-        <p className="gruppeside__ingress" role="status">
-          Henter kladden …
-        </p>
+        // Etter en feil står «Prøv igjen» over, ikke en henting som aldri blir ferdig.
+        hentefeil || k.hentefeil ? null : (
+          <p className="gruppeside__ingress" role="status">
+            Henter kladden …
+          </p>
+        )
       ) : k.kladd && k.plan ? (
         <Kladdpanel k={k} />
       ) : (
@@ -66,11 +65,63 @@ export function Vaktfordeling() {
   )
 }
 
+/**
+ * En bekreftelse som gjelder nøyaktig det som ble vist da den ble åpnet. Er
+ * det endret siden (`gyldig` usann), kan den ikke bekreftes: brukeren ser
+ * det nye grunnlaget først (`onOppdater`).
+ */
+function Bekreftelse(props: {
+  apen: boolean
+  tittel: string
+  gyldig: boolean
+  endret: string
+  bekreft: string
+  arbeider: boolean
+  onBekreft: () => void
+  onOppdater: () => void
+  onLukk: () => void
+  children: ReactNode
+}) {
+  return (
+    <Modallag
+      apen={props.apen}
+      tittel={props.tittel}
+      ikon="publish"
+      onLukk={props.onLukk}
+      fot={
+        <div className="vaktfordeling__knapper">
+          <Knapp variant="subtle" onClick={props.onLukk}>
+            Avbryt
+          </Knapp>
+          {props.gyldig ? (
+            <Knapp variant="primary" data-autofocus="" disabled={props.arbeider} onClick={props.onBekreft}>
+              {props.bekreft}
+            </Knapp>
+          ) : (
+            <Knapp variant="primary" data-autofocus="" disabled={props.arbeider} onClick={props.onOppdater}>
+              Se det nye grunnlaget
+            </Knapp>
+          )}
+        </div>
+      }
+    >
+      {props.gyldig ? null : (
+        <p className="vaktfordeling__advarsel" role="alert">
+          <KIkon navn="advarsel" /> {props.endret}
+        </p>
+      )}
+      {props.children}
+    </Modallag>
+  )
+}
+
 /** Hvor langt planen er publisert, og tilbaketrekking av siste publisering de første 24 timene. */
 function Publiseringsstatus({ k }: { k: Kladdlag }) {
-  const [bekreft, settBekreft] = useState(false)
+  // Publiseringen bekreftelsen gjelder.
+  const [bekreft, settBekreft] = useState<SistePublisering | null>(null)
   const p = k.sistePublisering
-  const frist = p ? new Date(p.frist).toLocaleString('nb-NO', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) : null
+  const frist = (x: SistePublisering) => new Date(x.frist).toLocaleString('nb-NO', { weekday: 'long', hour: '2-digit', minute: '2-digit' })
+  const vist = bekreft ?? p
   return (
     <section className="vaktfordeling__publisering" aria-label="Publisering">
       <KIkon navn="publish" />
@@ -82,52 +133,70 @@ function Publiseringsstatus({ k }: { k: Kladdlag }) {
         ) : (
           <span>Ingen vakter er publisert ennå.</span>
         )}
-        {frist ? <small>Siste publisering kan trekkes tilbake til {frist}.</small> : null}
+        {p ? <small>Siste publisering kan trekkes tilbake til {frist(p)}.</small> : null}
       </p>
       {p ? (
-        <Knapp ikon="angre" disabled={k.arbeider} onClick={() => settBekreft(true)}>
+        <Knapp ikon="angre" disabled={k.arbeider || !!k.usikkert} onClick={() => settBekreft(p)}>
           Trekk tilbake siste publisering
         </Knapp>
       ) : null}
-      <Modallag
-        apen={bekreft}
+      <Bekreftelse
+        apen={bekreft !== null}
         tittel="Trekk tilbake siste publisering?"
-        ikon="publish"
-        onLukk={() => settBekreft(false)}
-        fot={
-          <div className="vaktfordeling__knapper">
-            <Knapp variant="subtle" onClick={() => settBekreft(false)}>
-              Avbryt
-            </Knapp>
-            <Knapp variant="primary" data-autofocus="" disabled={k.arbeider} onClick={() => (settBekreft(false), void k.trekkTilbake())}>
-              Trekk tilbake
-            </Knapp>
-          </div>
-        }
+        gyldig={!!bekreft && p?.id === bekreft.id}
+        endret="En nyere publisering er gjort, eller denne kan ikke trekkes tilbake lenger."
+        bekreft="Trekk tilbake"
+        arbeider={k.arbeider}
+        onBekreft={() => {
+          const id = bekreft!.id
+          settBekreft(null)
+          void k.trekkTilbake(id)
+        }}
+        onOppdater={() => settBekreft(p)}
+        onLukk={() => settBekreft(null)}
       >
-        <p>
-          Den forrige planen gjenopprettes fra i dag for vaktene publiseringen endret, og forslaget blir kladd igjen. Er noen av vaktene endret siden, trekkes
-          ingenting tilbake.
-        </p>
-      </Modallag>
+        {vist ? (
+          <p>
+            Publiseringen gjaldt {dato.dagMnd(vist.fra)}–{dato.dagMnd(vist.til)}. Den forrige planen gjenopprettes fra i dag for vaktene publiseringen endret,
+            og forslaget blir kladd igjen. Er noen av vaktene endret siden, trekkes ingenting tilbake.
+          </p>
+        ) : null}
+      </Bekreftelse>
     </section>
   )
 }
+
+/** Hva en åpen bekreftelse i kladden gjelder; `grunnlag` er `null` mens planen hentes på nytt etter et annet antall fra databasen. */
+type Kladdbekreftelse = { slag: 'avbryt'; grunnlag: Grunnlag } | { slag: 'publiser'; grunnlag: Grunnlag | null; udekket: number }
 
 /** Kladden: hva den endrer, konflikter, ugyldige kandidater og udekkede plasser, med Publiser forslag og Avbryt. */
 function Kladdpanel({ k }: { k: Kladdlag }) {
   const plan = k.plan!
   const kladd = k.kladd!
-  // Antallet som bekreftes: det planen her viser, eller det databasen fant da den avviste publiseringen.
-  const [bekreft, settBekreft] = useState<number | null>(null)
+  const [bekreft, settBekreft] = useState<Kladdbekreftelse | null>(null)
   const udekket = udekketIPlanen(plan)
-  const publiserbar = !plan.konflikter.length && !plan.ugyldige.length && !plan.foreldet && !k.arbeider
+  const kanHandle = !k.arbeider && !k.usikkert && !!k.grunnlag
+  const publiserbar = kanHandle && !plan.konflikter.length && !plan.ugyldige.length && !plan.foreldet
   const konflikter = useMemo(() => k.konflikter.map((c) => beskrivKonflikt(k.operativ, c)), [k.konflikter, k.operativ])
-  const publiser = async (n: number) => {
+  // Etter et annet antall fra databasen bindes bekreftelsen til planen slik den er hentet på nytt.
+  useEffect(() => {
+    if (bekreft?.slag === 'publiser' && !bekreft.grunnlag && !k.arbeider && k.grunnlag) settBekreft({ ...bekreft, grunnlag: k.grunnlag })
+  }, [bekreft, k.arbeider, k.grunnlag])
+  const gyldig =
+    !!bekreft?.grunnlag && !!k.grunnlag && bekreft.grunnlag.revisjon === k.grunnlag.revisjon && (bekreft.slag === 'avbryt' || bekreft.grunnlag.avtrykk === k.grunnlag.avtrykk)
+  const publiser = async (g: Grunnlag, n: number) => {
     settBekreft(null)
-    const r = await k.publiser(n)
-    if (!r.ok && r.udekket !== undefined) settBekreft(r.udekket)
+    const r = await k.publiser(g, n)
+    if (!r.ok && r.udekket !== undefined) settBekreft({ slag: 'publiser', grunnlag: null, udekket: r.udekket })
   }
+  const vedPubliser = () => {
+    const g = k.grunnlag!
+    if (udekket) settBekreft({ slag: 'publiser', grunnlag: g, udekket })
+    else void publiser(g, 0)
+  }
+  const oppdater = () =>
+    settBekreft((b) => (!b || !k.grunnlag ? null : b.slag === 'avbryt' ? { slag: 'avbryt', grunnlag: k.grunnlag } : { slag: 'publiser', grunnlag: k.grunnlag, udekket }))
+  const n = bekreft?.slag === 'publiser' ? bekreft.udekket : 0
   return (
     <section className="vaktfordeling__kladd" aria-labelledby="kladd-tittel">
       <div className="vaktfordeling__hode">
@@ -143,14 +212,19 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
           </p>
         </div>
         <div className="vaktfordeling__knapper">
-          <Knapp variant="subtle" disabled={k.arbeider} onClick={() => void k.avbryt()}>
+          <Knapp variant="subtle" disabled={!kanHandle} onClick={() => settBekreft({ slag: 'avbryt', grunnlag: k.grunnlag! })}>
             Avbryt
           </Knapp>
-          <Knapp variant="primary" ikon="publish" disabled={!publiserbar} onClick={() => (udekket ? settBekreft(udekket) : void publiser(0))}>
+          <Knapp variant="primary" ikon="publish" disabled={!publiserbar} onClick={vedPubliser}>
             Publiser forslag
           </Knapp>
         </div>
       </div>
+      {k.usikkert ? (
+        <p className="vaktfordeling__advarsel" role="status">
+          <KIkon navn="advarsel" /> {k.usikkert}
+        </p>
+      ) : null}
       <p className="vaktfordeling__dempet">Kladden har stiplet ramme i kalenderen og justeres der. Kollegene ser den ikke før den er publisert.</p>
       {plan.foreldet ? (
         <p className="vaktfordeling__advarsel" role="status">
@@ -176,7 +250,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
               </li>
             ))}
           </ul>
-          <Knapp variant="subtle" disabled={k.arbeider} onClick={() => void k.fjernKonflikter()}>
+          <Knapp variant="subtle" disabled={k.arbeider} onClick={() => void k.fjernKonflikter(k.konflikter)}>
             Fjern konfliktene fra kladden
           </Knapp>
         </div>
@@ -189,28 +263,43 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
         </ul>
       ) : null}
       <Endringer celler={plan.celler} udekket={plan.udekket} />
-      <Modallag
-        apen={bekreft !== null}
-        tittel="Publisere med udekkede plasser?"
-        ikon="publish"
+      <Bekreftelse
+        apen={bekreft?.slag === 'avbryt'}
+        tittel="Forkaste kladden?"
+        gyldig={gyldig}
+        endret="Kladden er endret mens bekreftelsen sto åpen."
+        bekreft="Forkast kladden"
+        arbeider={k.arbeider}
+        onBekreft={() => {
+          const g = bekreft!.grunnlag!
+          settBekreft(null)
+          void k.avbryt(g)
+        }}
+        onOppdater={oppdater}
         onLukk={() => settBekreft(null)}
-        fot={
-          <div className="vaktfordeling__knapper">
-            <Knapp variant="subtle" onClick={() => settBekreft(null)}>
-              Avbryt
-            </Knapp>
-            <Knapp variant="primary" data-autofocus="" disabled={k.arbeider} onClick={() => void publiser(bekreft ?? 0)}>
-              Publiser med {flertall(bekreft ?? 0, 'udekket plass', 'udekkede plasser')}
-            </Knapp>
-          </div>
-        }
       >
         <p>
-          {flertall(bekreft ?? 0, 'plass står', 'plasser står')} udekket{' '}
-          {plan.fra === plan.til ? dato.dagMnd(plan.fra) : `fra ${dato.dagMnd(plan.fra)} til ${dato.dagMnd(plan.til)}`}. {bekreft === 1 ? 'Den' : 'De'} vises
-          som udekket for alle etter publiseringen.
+          {flertall(plan.celler.length, 'endring', 'endringer')} i kladden forkastes, også de du har justert selv. Den publiserte planen og
+          kollegenes statuser står. Dette kan ikke angres.
         </p>
-        {bekreft === udekket ? (
+      </Bekreftelse>
+      <Bekreftelse
+        apen={bekreft?.slag === 'publiser'}
+        tittel="Publisere med udekkede plasser?"
+        gyldig={gyldig}
+        endret={bekreft?.grunnlag ? 'Kladden eller kalenderen er endret mens bekreftelsen sto åpen.' : 'Henter planen på nytt …'}
+        bekreft={`Publiser med ${flertall(n, 'udekket plass', 'udekkede plasser')}`}
+        arbeider={k.arbeider || !bekreft?.grunnlag}
+        onBekreft={() => void publiser(bekreft!.grunnlag!, n)}
+        onOppdater={oppdater}
+        onLukk={() => settBekreft(null)}
+      >
+        <p>
+          {flertall(n, 'plass står', 'plasser står')} udekket{' '}
+          {plan.fra === plan.til ? dato.dagMnd(plan.fra) : `fra ${dato.dagMnd(plan.fra)} til ${dato.dagMnd(plan.til)}`}. {n === 1 ? 'Den' : 'De'} vises som
+          udekket for alle etter publiseringen.
+        </p>
+        {n === udekket ? (
           <ul className="vaktfordeling__liste">
             {plan.udekket.slice(0, 12).map((u) => (
               <li key={`${u.date}|${u.status.id}`}>
@@ -221,25 +310,37 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
             {plan.udekket.length > 12 ? <li>… og {plan.udekket.length - 12} til</li> : null}
           </ul>
         ) : (
-          <p>Kalenderen er endret siden kladden ble vist, så antallet er et annet nå.</p>
+          <p>Databasen fant {flertall(n, 'udekket plass', 'udekkede plasser')}, mens planen her viser {udekket}. Kalenderen er endret av en annen imens.</p>
         )}
-      </Modallag>
+      </Bekreftelse>
     </section>
   )
 }
 
-/** Kladdens endringer per dag og vakttype: det som erstattes (gjennomstreket) og det nye. */
+/**
+ * Kladdens endringer per dag og vakttype: det som erstattes (gjennomstreket)
+ * under vakttypen det hadde, og det nye under sin, så en vakt som byttes fra
+ * Vakt 1 til Vakt 2 står i begge kolonnene. Vakttypene har navnet fra
+ * regelsettet for dagen.
+ */
 function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: Udekket[] }) {
-  const { state } = useKalender()
-  const statuses = statusIndex(state.rules)
+  const { state, today } = useKalender()
   const navn = useMemo(() => kortnavn(state.people), [state.people])
   const hvem = (e: CalendarEntry | null) => (e ? (navn.get(e.personId) ?? personById(state, e.personId)?.name ?? '') : '')
-  const type = (c: Publiseringscelle) => (c.etter ?? c.for)?.statusId
-  const typer = useMemo(
-    () => [...new Set([...celler.map(type), ...udekket.map((u) => u.status.id)].filter((x): x is string => !!x))].flatMap((id) => statuses.get(id) ?? []),
-    [celler, udekket, statuses],
-  )
   const datoer = useMemo(() => [...new Set([...celler.map((c) => c.date), ...udekket.map((u) => u.date)])].sort(), [celler, udekket])
+  // Vakttypene med navnet fra regelsettet dagen der de først står.
+  const typer = useMemo(() => {
+    const def = new Map<string, StatusDefinition>()
+    const regler = new Map<IsoDate, Map<string, StatusDefinition>>()
+    const statusPaa = (d: IsoDate) => regler.get(d) ?? regler.set(d, statusIndex(rulesForDate(state, d, today))).get(d)!
+    const legg = (d: IsoDate, id: string | undefined) => {
+      const s = id && !def.has(id) ? statusPaa(d).get(id) : undefined
+      if (s) def.set(s.id, s)
+    }
+    for (const c of celler) legg(c.date, c.for?.statusId), legg(c.date, c.etter?.statusId)
+    for (const u of udekket) if (!def.has(u.status.id)) def.set(u.status.id, u.status)
+    return [...def.values()]
+  }, [celler, udekket, state, today])
   if (!datoer.length) return <p className="vaktfordeling__dempet">Kladden endrer ingenting.</p>
   return (
     <div className="personaltabell__ramme">
@@ -261,15 +362,21 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
             <tr key={d}>
               <th scope="row">{dato.kort(d)}</th>
               {typer.map((t) => {
-                const her = celler.filter((c) => c.date === d && type(c) === t.id)
+                const dagen = celler.filter((c) => c.date === d)
+                const ut = dagen.filter((c) => c.for?.statusId === t.id && c.etter?.statusId !== t.id)
+                const inn = dagen.filter((c) => c.etter?.statusId === t.id)
                 const u = udekket.find((x) => x.date === d && x.status.id === t.id)
                 return (
                   <td key={t.id}>
-                    {her.map((c) => (c.for ? <s key={`f${c.personId}`}>{hvem(c.for)} </s> : null))}
-                    {her.map((c) => (c.etter ? <strong key={`e${c.personId}`}>{hvem(c.etter)} </strong> : null))}
-                    {her.length && her.every((c) => !c.etter) ? <small>Fjernes</small> : null}
+                    {ut.map((c) => (
+                      <s key={`f${c.personId}`}>{hvem(c.for)} </s>
+                    ))}
+                    {inn.map((c) => (
+                      <strong key={`e${c.personId}`}>{hvem(c.etter)} </strong>
+                    ))}
+                    {ut.length && !inn.length ? <small>Fjernes</small> : null}
                     {u ? <small className="vaktfordeling__udekket">Udekket{u.antall > 1 ? ` (${u.antall})` : ''}</small> : null}
-                    {!her.length && !u ? <span aria-label="Uendret">·</span> : null}
+                    {!ut.length && !inn.length && !u ? <span aria-label="Uendret">·</span> : null}
                   </td>
                 )
               })}

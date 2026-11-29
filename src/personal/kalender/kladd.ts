@@ -7,8 +7,8 @@
  */
 import { sammeInnhold, type Kladd, type Kladdcelle } from '@delt/personal/kladd'
 import type { IsoDate, TimeRange } from '@delt/personal/types'
-import { kall } from './api'
-import { liste, lesOppforing, nokkelFor, objekt, tall, tekst } from './data'
+import { kall, lesEndredeCeller, type Endretcelle } from './api'
+import { liste, lesOppforing, nokkelFor, objekt, tall, tekst, type Endring } from './data'
 
 /** Den siste publiseringen, når den fortsatt kan trekkes tilbake. */
 export interface SistePublisering {
@@ -94,6 +94,22 @@ export type Kladdendring =
 export const endreKladd = (fagmiljo: string, endringer: readonly Kladdendring[]): Promise<Kladdsvar> =>
   kall('personal_endre_kladd', { fagmiljo, endringer }, lesKladdsvar)
 
+/**
+ * En vaktplanansvarligs endring i kalenderen med kladdcellene den tar ut av
+ * kladden (`ut`, med revisjonene som ble vist) eller, når den angres, setter
+ * inn igjen (`inn`), lagret samlet. Svaret er cellene etterpå og kladden.
+ */
+export const endreKalenderMedKladd = (
+  fagmiljo: string,
+  endringer: readonly Endring[],
+  ut: readonly KladdcelleUt[],
+  inn: readonly KladdcelleInn[],
+): Promise<{ celler: Endretcelle[]; kladd: Kladdsvar }> =>
+  kall('personal_endre_kalender_med_kladd', { fagmiljo, endringer, kladd_ut: ut, kladd_inn: inn }, (svar) => ({
+    celler: lesEndredeCeller(svar),
+    kladd: lesKladdsvar(objekt(svar).kladd),
+  }))
+
 /** «Avbryt»: forkaster kladden slik den ble hentet. */
 export const avbrytKladd = (fagmiljo: string, revisjon: number): Promise<Kladdsvar> =>
   kall('personal_avbryt_kladd', { fagmiljo, forventet_revisjon: revisjon }, lesKladdsvar)
@@ -145,8 +161,37 @@ export function kladdendringer(naa: Kladd | null, maal: ReadonlyMap<string, Klad
       status: c.ny?.statusId ?? null,
       tid: c.ny?.time ?? null,
       merknad: c.ny?.note ?? null,
-      ...(c.ny?.locked ? { laast: true } : {}),
+      // Låsen sendes alltid, så en opplåsing når databasen (uten `laast` beholder samme status låsen).
+      ...(c.ny ? { laast: !!c.ny.locked } : {}),
     })
   }
   return ut
 }
+
+// --- Kladdcellene en operativ endring tar ut --------------------------------------------
+
+/** En kladdcelle en operativ endring tar ut av kladden, med revisjonen som ble vist. */
+export interface KladdcelleUt {
+  medarbeider: string
+  dato: IsoDate
+  revisjon: number
+}
+
+/** En kladdcelle som settes inn igjen når endringen angres; den bygger på cellen slik endringen etterlot den. */
+export type KladdcelleInn = Omit<Extract<Kladdendring, { erstatter_revisjon: number | null }>, 'erstatter_revisjon'>
+
+/** Kladdcellene i formen databasen tar dem ut i (`personal_endre_kalender_med_kladd`). */
+export const kladdUt = (celler: readonly Kladdcelle[]): KladdcelleUt[] =>
+  celler.flatMap((c) => (c.revisjon === undefined ? [] : [{ medarbeider: c.personId, dato: c.date, revisjon: c.revisjon }]))
+
+/** Kladdcellene som nye celler, slik de var før endringen tok dem ut. */
+export const kladdInn = (celler: readonly Kladdcelle[]): KladdcelleInn[] =>
+  celler.map((c) => ({
+    medarbeider: c.personId,
+    dato: c.date,
+    revisjon: null,
+    status: c.ny?.statusId ?? null,
+    tid: c.ny?.time ?? null,
+    merknad: c.ny?.note ?? null,
+    ...(c.ny ? { laast: !!c.ny.locked } : {}),
+  }))

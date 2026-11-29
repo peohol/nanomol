@@ -49,6 +49,7 @@ const ENDRE_KLADD = 'select public.personal_endre_kladd($1, $2)'
 const AVBRYT = 'select public.personal_avbryt_kladd($1, $2)'
 const PUBLISER = 'select public.personal_publiser_kladd($1, $2, $3)'
 const TREKK = 'select public.personal_trekk_tilbake($1, $2)'
+const MED_KLADD = 'select public.personal_endre_kalender_med_kladd($1, $2, $3, $4)'
 
 interface Kladdcellejson {
   medarbeider: string
@@ -531,7 +532,13 @@ describe('kladdkommandoene uten planleggerrett (A-PUB-01, K-TIL-3)', () => {
     [AVBRYT, [f, k.kladd!.revisjon]],
     [PUBLISER, [f, k.kladd!.revisjon, 0]],
     [TREKK, [f, k.sistePublisering!.id]],
+    // En operativ endring med kladdcellene den tar ut (P4b), i cellen kladdendringen gjelder.
+    [MED_KLADD, [f, JSON.stringify([{ ...operativ(endring), revisjon: null }]), '[]', '[]']],
   ]
+  const operativ = (e: unknown) => {
+    const { medarbeider, dato, status } = e as { medarbeider: string; dato: string; status: string }
+    return { medarbeider, dato, status }
+  }
   const avvist = async (person: string, f: string, k: Kladdjson, endring: unknown) =>
     Promise.all((await kommandoer(f, k, endring)).map(async ([sql, args]) => p.feilkode(person, sql, args)))
   /** Alt kommandoene kan endre i fagmiljøet: kladden, kalenderen, publisert omfang og publiseringene. */
@@ -579,16 +586,16 @@ describe('kladdkommandoene uten planleggerrett (A-PUB-01, K-TIL-3)', () => {
     const for_ = await alt(Q)
 
     // Kollegaen i Q, og vaktplanansvarlig og lokal administrator i Sandkasse, som ikke er medlemmer av Q.
-    expect(await avvist(q.konto.kollegaQ, Q, k, endringQ(pal, k))).toEqual(Array(5).fill('42501'))
-    for (const person of ['adminB', 'arkitektB'] as const) expect(await avvist(p.id(person), Q, k, endringQ(pal, k)), person).toEqual(Array(5).fill('P0002'))
+    expect(await avvist(q.konto.kollegaQ, Q, k, endringQ(pal, k))).toEqual(Array(6).fill('42501'))
+    for (const person of ['adminB', 'arkitektB'] as const) expect(await avvist(p.id(person), Q, k, endringQ(pal, k)), person).toEqual(Array(6).fill('P0002'))
     expect(await alt(Q)).toEqual(for_)
     // Etter et avsluttet medlemskap er planleggeren ute, og kommer tilbake som kollega uten planleggerrett.
     // Medlemskapet tar selv hans fremtidige registreringer ut (K-MED-3); kommandoene endrer ingenting mer.
     await avsluttMedlemskap(p.db, q.konto.planQ, Q)
     const etterSlutt = await alt(Q)
-    expect(await avvist(q.konto.planQ, Q, k, endringQ(pal, k))).toEqual(Array(5).fill('42501'))
+    expect(await avvist(q.konto.planQ, Q, k, endringQ(pal, k))).toEqual(Array(6).fill('42501'))
     await opprettMedlem(p.db, q.konto.planQ, Q, { primaer: true })
-    expect(await avvist(q.konto.planQ, Q, k, endringQ(pal, k))).toEqual(Array(5).fill('42501'))
+    expect(await avvist(q.konto.planQ, Q, k, endringQ(pal, k))).toEqual(Array(6).fill('42501'))
     expect(await alt(Q)).toEqual(etterSlutt)
 
     // «Vis som» kollega i Sandkasse: vaktplanansvarlig mister kommandoene, og ingenting endres.
@@ -599,7 +606,7 @@ describe('kladdkommandoene uten planleggerrett (A-PUB-01, K-TIL-3)', () => {
     const forS = await alt(p.S)
     await p.kall('adminB', 'select public.personal_vis_som($1, $2, null)', [p.S, 'reader'])
     try {
-      expect(await avvist(p.id('adminB'), p.S, kS, endringS)).toEqual(Array(5).fill('42501'))
+      expect(await avvist(p.id('adminB'), p.S, kS, endringS)).toEqual(Array(6).fill('42501'))
     } finally {
       await p.kall('adminB', 'select public.personal_vis_som($1, null, null)', [p.S])
     }

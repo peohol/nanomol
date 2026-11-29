@@ -5,23 +5,37 @@
  *
  * - Den operative planen er det databasen gir i kalenderen. Kladden hentes
  *   for seg (`personal_kladd`), bare for dem som redigerer kalenderen, og
- *   holdes oppdatert med kladdens dørklokke.
+ *   holdes oppdatert med kladdens dørklokke. Feiler en henting, står feilen
+ *   med «Prøv igjen», og publisering og Avbryt er sperret til kladden er
+ *   hentet (`usikkert`).
  * - Vaktplanansvarlige ser den operative planen med kladden lagt over
  *   (`kladdTilstand`). En celle i konflikt (den operative cellen har en annen
  *   revisjon enn kladden bygger på, K-TIL-7) legges ikke over.
  * - `commit` deler hver endring mellom kladden og den operative planen
  *   (`fordelEndring`): en endring går enten i kladden (`personal_endre_kladd`)
- *   eller er operativ (`personal_endre_kalender`, som også tar kladdcellene i
- *   de samme cellene ut av kladden). Den deles aldri.
+ *   eller er operativ (`personal_endre_kalender_med_kladd`, med kladdcellene
+ *   den tar ut av kladden og revisjonene deres). Den deles aldri. Endringen
+ *   regnes ut fra det brukeren så (`base`), i begge lagene; er en berørt
+ *   celle eller fordelingen endret siden, avvises den, så ingen andres nyere
+ *   arbeid skrives over. Endringer i andre celler står.
+ * - Ett kall av gangen for kladden, og ingen endring i kladden, publisering
+ *   eller Avbryt mens en endring i kalenderen venter på svar.
  * - Angre og gjør om gjelder ett steg av gangen i det laget steget hører til,
  *   i den rekkefølgen stegene ble gjort, og bare når cellene fortsatt er slik
- *   steget etterlot dem (revisjonene). Publisering og tilbaketrekking er ikke
- *   steg som kan angres; «Avbryt» er det.
+ *   steget etterlot dem (revisjonene). En egen angre eller gjør om gir de
+ *   andre stegene som forventet de samme cellene, de nye revisjonene. En
+ *   operativ endring som tok vakter ut av kladden, setter dem inn igjen når
+ *   den angres, i samme kall. Knappene, tastene og «Angre» i meldingene
+ *   følger den samme rekkefølgen.
+ * - Publisering, Avbryt, tilbaketrekking og «Fjern konfliktene» er egne
+ *   handlinger, ikke steg som kan angres. De gjelder nøyaktig den kladden
+ *   (revisjonen og planen), de konfliktene eller den publiseringen brukeren
+ *   så og bekreftet.
  * - Alle andre ser den operative planen, uten noe fra kladden (K-KLA-1).
  *
  * Databasen kontrollerer alt på nytt ved hvert kall.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { DomainError } from '@delt/personal/commands'
 import {
   antallUdekket,
@@ -37,10 +51,10 @@ import {
   type Publiseringsplan,
 } from '@delt/personal/kladd'
 import { can } from '@delt/personal/permissions'
-import { cellKey, entryAt } from '@delt/personal/rules'
+import { cellKey, entryAt, entryIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
 import { Kalenderfeil } from './api'
-import { KalenderdataKontekst, nyttSteg, useKalender, type Kalenderdata, type Varsel } from './Kalenderdata'
+import { angreFraMelding, KalenderdataKontekst, malMellom, medAngre, nyttSteg, useKalender, type Kalenderdata, type Varsel } from './Kalenderdata'
 import {
   avbrytKladd,
   endredeCeller,
@@ -57,15 +71,32 @@ import { dato } from './visning'
 
 const VENT = 'Vent til den forrige endringen er lagret.'
 const IKKE_HENTET = 'Kladden er ikke hentet ennå. Prøv igjen om et øyeblikk.'
+const ENDRET = 'Kalenderen eller kladden er endret mens du gjorde endringen, så den er ikke lagret. Se over cellen og prøv igjen.'
+const KLADD_ENDRET = 'Kladden er endret siden du så den. Se over endringene og prøv igjen.'
+const PUBLISERING_ENDRET = 'En nyere publisering er gjort, eller fristen er ute. Se over publiseringen og prøv igjen.'
+/** Hvorfor publisering og Avbryt er sperret: det som vises, kan være foreldet etter en feil i hentingen. */
+const USIKKER_KLADD = 'Kladden kunne ikke hentes på nytt, så det som vises kan være foreldet. Prøv igjen før du publiserer eller avbryter.'
+const USIKKER_KALENDER = 'Kalenderen kunne ikke hentes, så det som vises kan være foreldet. Prøv igjen før du publiserer eller avbryter.'
 
-/** Ett steg i kladden: cellene før og etter, og revisjonene cellene har etter at steget sist ble gjort. */
+type Revisjoner = Map<string, number | null>
+
+/** Ett steg i kladden: cellene før og etter, og revisjonene cellene har før og etter steget (`null`: ikke i kladden). */
 interface Kladdsteg {
   nr: number
   label: string
   for: Map<string, Kladdcelle | undefined>
   etter: Map<string, Kladdcelle | undefined>
-  revisjoner: Map<string, number | null>
+  forRev: Revisjoner
+  etterRev: Revisjoner
 }
+
+/** Det en bekreftelse av publisering eller Avbryt gjelder: kladdens revisjon og planen slik den ble vist. */
+export interface Grunnlag {
+  revisjon: number
+  avtrykk: string
+}
+
+export type Utfall = { ok: true } | { ok: false; udekket?: number }
 
 export interface Kladdlag {
   /** Ser og endrer kladden (`editCalendar`). */
@@ -77,6 +108,8 @@ export interface Kladdlag {
   hentet: boolean
   hentefeil: string | null
   provIgjen: () => void
+  /** Hvorfor det som vises, kan være foreldet (en henting feilet); publisering og Avbryt er sperret da. */
+  usikkert: string | null
   visning: Kladdvisning
   /** Kladdceller i konflikt fra i dag. */
   konflikter: Kladdcelle[]
@@ -91,15 +124,22 @@ export interface Kladdlag {
   sistePublisering: SistePublisering | null
   /** Hva «Publiser forslag» vil gjøre nå. */
   plan: Publiseringsplan | null
+  /** Kladden og planen slik de vises nå, for en bekreftelse. */
+  grunnlag: Grunnlag | null
   /** Et kall for kladden pågår. */
   arbeider: boolean
-  /** Forkaster kladden (kan angres). */
-  avbryt: () => Promise<boolean>
-  /** Publiserer med så mange udekkede plasser bekreftet; svarer med antallet databasen fant når det var et annet. */
-  publiser: (udekket: number) => Promise<{ ok: true } | { ok: false; udekket?: number }>
-  trekkTilbake: () => Promise<boolean>
-  /** Tar konfliktene ut av kladden (kan angres). */
-  fjernKonflikter: () => Promise<boolean>
+  /** Forkaster kladden slik den ble bekreftet. */
+  avbryt: (bekreftet: Grunnlag) => Promise<boolean>
+  /** Publiserer kladden slik den ble bekreftet; svarer med antallet databasen fant når det var et annet enn `udekket`. */
+  publiser: (bekreftet: Grunnlag, udekket: number) => Promise<Utfall>
+  /** Trekker tilbake publiseringen som ble bekreftet. */
+  trekkTilbake: (publisering: number) => Promise<boolean>
+  /**
+   * Tar konfliktene som ble vist, ut av kladden. En konflikt kan ikke settes
+   * inn igjen (den operative cellen er endret), så det er ikke et steg som
+   * kan angres.
+   */
+  fjernKonflikter: (viste: readonly Kladdcelle[]) => Promise<boolean>
 }
 
 const Kontekst = createContext<Kladdlag | null>(null)
@@ -131,6 +171,7 @@ function operativtLag(state: PlannerState, planlegger = false): Kladdlag {
     hentet: true,
     hentefeil: null,
     provIgjen: () => {},
+    usikkert: null,
     visning: { state, anvendt: [], konflikter: [], utlopte: [] },
     konflikter: [],
     celle: ingen,
@@ -140,6 +181,7 @@ function operativtLag(state: PlannerState, planlegger = false): Kladdlag {
     gjeldende: () => true,
     sistePublisering: null,
     plan: null,
+    grunnlag: null,
     arbeider: false,
     avbryt: async () => false,
     publiser: async () => ({ ok: false }),
@@ -153,6 +195,37 @@ function Operativt({ ekte, children }: { ekte: Kalenderdata; children: ReactNode
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }
 
+/** Det som avgjør hvor en endring går: publisert omfang, og kladdens tidsrom når den har lov til å endre publisert plan. */
+const ruting = (op: PlannerState, k: Kladd | null) => `${op.publishedThrough ?? ''}|${k?.tillatPublisert ? `${k.fra}|${k.til}` : ''}`
+
+/** Planen slik den vises, i det en bekreftelse gjelder: cellene før og etter, de udekkede plassene og det som blokkerer. */
+export function planavtrykk(plan: Publiseringsplan): string {
+  const e = (x: CalendarEntry | null) => x && [x.statusId, x.note ?? '', x.time?.start ?? null, x.time?.end ?? null, !!x.locked]
+  return JSON.stringify([
+    plan.fra,
+    plan.til,
+    plan.celler.map((c) => [c.personId, c.date, e(c.for), e(c.etter)]),
+    plan.udekket.map((u) => [u.date, u.status.id, u.antall]),
+    plan.konflikter.map((c) => cellKey(c.personId, c.date)),
+    plan.ugyldige,
+    !!plan.foreldet,
+  ])
+}
+
+/** Lagene slik en visning ble tegnet fra dem. */
+interface Lagutsnitt {
+  operativ: PlannerState
+  kladd: Kladd | null
+}
+
+/** Revisjonene byttet der de er nøyaktig `gammel` (en egen angre eller gjør om ga cellene nye revisjoner). */
+function bytt(m: Revisjoner, gammel: Revisjoner, ny: Revisjoner): Revisjoner {
+  let ut: Revisjoner | null = null
+  for (const [k, r] of m)
+    if (gammel.has(k) && r === gammel.get(k) && ny.has(k) && ny.get(k) !== r) (ut ??= new Map(m)).set(k, ny.get(k)!)
+  return ut ?? m
+}
+
 function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: ReactNode }) {
   const { fagmiljo, today, notify } = ekte
   const [svar, settSvarState] = useState<Kladdsvar | null>(null)
@@ -163,33 +236,46 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   // --- Hentingen -------------------------------------------------------------------------
   /** Øker for hver henting og hvert svar på en endring, så et eldre svar ikke skriver over et nyere. */
   const svarnr = useRef(0)
+  /** Den siste hentingen som er begynt. */
+  const sisteHenting = useRef(0)
   const levende = useRef(true)
-  useEffect(
-    () => () => {
+  // Settes også i oppsettet, så laget lever etter StrictModes ekstra opprydding i utviklingsmodus (som `Kalenderdata`).
+  useEffect(() => {
+    levende.current = true
+    return () => {
       levende.current = false
-    },
-    [],
-  )
+    }
+  }, [])
   const svarRef = useRef(svar)
   const settSvar = useCallback((s: Kladdsvar) => {
     svarnr.current += 1
     svarRef.current = s
     if (levende.current) settSvarState(s)
   }, [])
-  const hent = useCallback(async () => {
+  const hent = useCallback(async (): Promise<void> => {
     const nr = (svarnr.current += 1)
+    sisteHenting.current = nr
     try {
       const s = await hentKladd(fagmiljo)
-      if (!levende.current || nr !== svarnr.current) return
+      if (!levende.current) return
+      if (nr !== svarnr.current) {
+        // Et svar på en egen endring kom imens. Denne hentingen kan likevel ha sett noe nyere fra andre: hent igjen.
+        if (nr === sisteHenting.current) void hent()
+        return
+      }
       svarRef.current = s
       settSvarState(s)
       settHentefeil(null)
     } catch (e) {
-      if (levende.current && nr === svarnr.current) settHentefeil((e as Error).message)
+      if (levende.current && nr === sisteHenting.current) settHentefeil((e as Error).message)
     }
   }, [fagmiljo])
   // Først, når kladdens dørklokke ringer eller sanntiden kobles til, og når grunnlaget (publisert omfang) er hentet på nytt.
   useEffect(() => void hent(), [hent, ekte.kladdklokke, ekte.state.publishedThrough])
+  // Kladden slik databasen svarte på en endring i kalenderen sendt med kladdcellene, før den tegnes.
+  useLayoutEffect(() => {
+    if (ekte.kladdsvar) settSvar(ekte.kladdsvar)
+  }, [ekte.kladdsvar, settSvar])
 
   // --- Planen ----------------------------------------------------------------------------
   const kladd = svar?.kladd ?? null
@@ -202,10 +288,30 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   const gjeldende = useMemo(() => medRevisjon(revisjon, (c) => erHentet(c.date, c.date)), [revisjon, erHentet])
   const visning = useMemo(() => kladdTilstand(operativ, kladd, today, gjeldende), [operativ, kladd, today, gjeldende])
   const plan = useMemo(() => (kladd ? publiseringsplan(operativ, kladd, today, gjeldende) : null), [operativ, kladd, today, gjeldende])
+  const grunnlag = useMemo((): Grunnlag | null => (kladd?.revisjon !== undefined && plan ? { revisjon: kladd.revisjon, avtrykk: planavtrykk(plan) } : null), [kladd, plan])
+  const usikkert = hentefeil ? USIKKER_KLADD : ekte.hentefeil ? USIKKER_KALENDER : null
+
+  /** Lagene hver viste tilstand ble tegnet fra, så en endring regnet ut fra den kontrolleres mot det brukeren så. */
+  const utsnitt = useRef(new WeakMap<readonly CalendarEntry[], Lagutsnitt>())
+  if (!utsnitt.current.has(visning.state.entries)) utsnitt.current.set(visning.state.entries, { operativ, kladd })
 
   // Det siste, også mellom tegningene.
-  const ref = useRef({ operativ, kladd, visning, gjeldende, ekte, historie })
-  Object.assign(ref.current, { operativ, kladd, visning, gjeldende, ekte, historie })
+  const ref = useRef({ operativ, kladd, visning, gjeldende, ekte, grunnlag, usikkert })
+  Object.assign(ref.current, { operativ, kladd, visning, gjeldende, ekte, grunnlag, usikkert })
+
+  // --- Køen ---------------------------------------------------------------------------------
+  /** Et kall for kladden pågår. */
+  const kjor = useRef(false)
+  /** Hvorfor et kall for kladden ikke kan begynne nå: et annet kall for kladden, eller en endring i kalenderen som venter på svar. */
+  const opptatt = () => (kjor.current || ref.current.ekte.lagrer() ? VENT : null)
+  const begynn = () => {
+    kjor.current = true
+    settArbeider(true)
+  }
+  const slutt = () => {
+    kjor.current = false
+    if (levende.current) settArbeider(false)
+  }
 
   // --- Endringene i kladden -----------------------------------------------------------------
   /** Den ordinære revisjonen en ny kladdcelle bygger på. */
@@ -219,27 +325,21 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   }, [])
 
   /**
-   * Gjør cellene i kladden til `maal` med ett kall. Svarer med cellene
-   * etterpå og revisjonene deres, eller `null` når databasen avviste det
-   * (meldingen er vist, og kladden hentes på nytt ved en konflikt).
+   * Gjør cellene i kladden til `maal` med ett kall, med revisjonene i
+   * kladden slik den er nå. Svarer med cellene etterpå og revisjonene deres,
+   * eller `null` når databasen avviste det (meldingen er vist, og kladden
+   * hentes på nytt ved en konflikt).
    */
-  const kjor = useRef(false)
   const bruk = useCallback(
-    async (
-      maal: Map<string, Kladdcelle | undefined>,
-    ): Promise<{ etter: Map<string, Kladdcelle | undefined>; revisjoner: Map<string, number | null> } | null> => {
+    async (maal: Map<string, Kladdcelle | undefined>): Promise<{ etter: Map<string, Kladdcelle | undefined>; revisjoner: Revisjoner } | null> => {
       const endringer = kladdendringer(ref.current.kladd, maal, erstatter)
       const nokler = [...maal.keys()]
       const lesUt = (k: Kladd | null) => {
         const c = kladdceller(k)
-        return {
-          etter: new Map(nokler.map((n) => [n, c.get(n)])),
-          revisjoner: new Map(nokler.map((n) => [n, c.get(n)?.revisjon ?? null])),
-        }
+        return { etter: new Map(nokler.map((n) => [n, c.get(n)])), revisjoner: new Map(nokler.map((n) => [n, c.get(n)?.revisjon ?? null])) }
       }
       if (!endringer.length) return lesUt(ref.current.kladd)
-      kjor.current = true
-      settArbeider(true)
+      begynn()
       try {
         const s = await endreKladd(fagmiljo, endringer)
         settSvar(s)
@@ -251,46 +351,68 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
         }
         return null
       } finally {
-        kjor.current = false
-        if (levende.current) settArbeider(false)
+        slutt()
       }
     },
     [fagmiljo, erstatter, settSvar, notify, hent],
   )
+
+  const revisjonerI = (k: Kladd | null, nokler: Iterable<string>): Revisjoner => {
+    const c = kladdceller(k)
+    return new Map([...nokler].map((n) => [n, c.get(n)?.revisjon ?? null]))
+  }
 
   /** Et nytt steg i kladden: det som kan gjøres om, i begge lagene, er glemt. */
   const nyttKladdsteg = useCallback(
     async (label: string, maal: Map<string, Kladdcelle | undefined>, varsel?: Varsel): Promise<boolean> => {
       const for_ = kladdceller(ref.current.kladd)
       const forCeller = new Map([...maal.keys()].map((k) => [k, for_.get(k)]))
+      const forRev = revisjonerI(ref.current.kladd, maal.keys())
       const r = await bruk(maal)
       if (!r || !levende.current) return false
-      settHistorie((h) => ({ past: [...h.past, { nr: nyttSteg(), label, for: forCeller, etter: r.etter, revisjoner: r.revisjoner }].slice(-50), future: [] }))
+      const nr = nyttSteg()
+      settHistorie((h) => ({ past: [...h.past, { nr, label, for: forCeller, etter: r.etter, forRev, etterRev: r.revisjoner }].slice(-50), future: [] }))
       ref.current.ekte.glemGjorOm()
-      if (varsel) notify(varsel.tekst, varsel.tone)
+      if (varsel) notify(varsel.tekst, varsel.tone, nr)
       return true
     },
     [bruk, notify],
   )
 
-  const sperr = () => {
-    if (kjor.current) throw new DomainError(VENT)
-    if (!svarRef.current) throw new DomainError(IKKE_HENTET)
-  }
-
   const commit = useCallback(
     (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel): Promise<boolean> => {
-      sperr()
+      if (kjor.current) throw new DomainError(VENT)
+      if (!svarRef.current) throw new DomainError(IKKE_HENTET)
       const { operativ: op, kladd: k, visning: v, gjeldende: g, ekte: e } = ref.current
-      const f = fordelEndring(op, k, base ?? v.state, next, e.today, { gjeldende: g })
-      if (f.op !== op) {
-        // Operativ: databasen tar kladdcellene i de samme cellene ut av kladden, og dørklokken henter den.
-        const p = e.commit(label, f.op, e.state, varsel)
+      // Lagene slik brukeren så dem da endringen ble regnet ut.
+      const fra = base ?? v.state
+      const u = fra.entries === v.state.entries ? { operativ: op, kladd: k } : (utsnitt.current.get(fra.entries) ?? { operativ: op, kladd: k })
+      if (u.operativ !== op || u.kladd !== k) {
+        // De berørte cellene i begge lagene, og fordelingen, må være som brukeren så dem; andre celler kan være endret.
+        const a = kladdceller(u.kladd)
+        const b = kladdceller(k)
+        const oa = entryIndex(u.operativ.entries)
+        const ob = entryIndex(op.entries)
+        const rev = (x: CalendarEntry | undefined) => (x ? (e.revisjon(x) ?? x) : null)
+        const endret =
+          ruting(u.operativ, u.kladd) !== ruting(op, k) ||
+          [...malMellom(fra.entries, next.entries).keys()].some(
+            (n) => (a.get(n)?.revisjon ?? null) !== (b.get(n)?.revisjon ?? null) || rev(oa.get(n)) !== rev(ob.get(n)),
+          )
+        if (endret) throw new DomainError(ENDRET)
+      }
+      const f = fordelEndring(u.operativ, u.kladd, fra, next, e.today, { gjeldende: g })
+      if (f.op !== u.operativ) {
+        // Operativ: kladdcellene endringen tar ut, sendes med revisjonene i samme kall (og settes inn igjen når den angres).
+        const etter = kladdceller(f.kladd)
+        const ut = [...kladdceller(u.kladd)].flatMap(([n, c]) => (!etter.has(n) && c.date >= e.today ? [c] : []))
+        const p = e.commit(label, f.op, u.operativ, varsel, ut)
         settHistorie((h) => (h.future.length ? { ...h, future: [] } : h))
         return p
       }
-      if (f.kladd === k) return Promise.resolve(true)
-      return nyttKladdsteg(label, endredeCeller(k, f.kladd), varsel)
+      if (f.kladd === u.kladd) return Promise.resolve(true)
+      if (e.lagrer()) throw new DomainError(VENT)
+      return nyttKladdsteg(label, endredeCeller(u.kladd, f.kladd), varsel)
     },
     [nyttKladdsteg],
   )
@@ -299,10 +421,12 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   const kladdsteg = useCallback(
     async (s: Kladdsteg, retning: 'angre' | 'gjorom') => {
       const tekst = retning === 'angre' ? 'angres' : 'gjøres om'
-      if (kjor.current) return notify(VENT, 'info')
+      const vent = opptatt()
+      if (vent) return notify(vent, 'info')
       const naa = kladdceller(ref.current.kladd)
       const fjern = () => settHistorie((h) => ({ past: h.past.filter((x) => x !== s), future: h.future.filter((x) => x !== s) }))
-      if ([...s.revisjoner].some(([k, r]) => (naa.get(k)?.revisjon ?? null) !== r)) {
+      const forventet = retning === 'angre' ? s.etterRev : s.forRev
+      if ([...forventet].some(([k, r]) => (naa.get(k)?.revisjon ?? null) !== r)) {
         fjern()
         return notify(`«${s.label}» kan ikke ${tekst}: kladden er endret siden.`, 'error')
       }
@@ -314,12 +438,17 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       }
       if (!levende.current) return
       if (!r) return fjern()
-      const ny = { ...s, revisjoner: r.revisjoner }
-      settHistorie((h) =>
-        retning === 'angre'
-          ? { past: h.past.filter((x) => x !== s), future: [ny, ...h.future] }
-          : { past: [...h.past, ny], future: h.future.filter((x) => x !== s) },
-      )
+      // Cellene er nå slik de var før (angre) eller etter (gjør om) steget, med nye revisjoner. Stegene som
+      // forventet nettopp de revisjonene, forventer de nye; en endring fra en annen stopper fortsatt angre.
+      const gammel = retning === 'angre' ? s.forRev : s.etterRev
+      const ny = r.revisjoner
+      const ombundet = (x: Kladdsteg) => ({ ...x, forRev: bytt(x.forRev, gammel, ny), etterRev: bytt(x.etterRev, gammel, ny) })
+      const selv = retning === 'angre' ? { ...s, forRev: ny } : { ...s, etterRev: ny }
+      settHistorie((h) => {
+        const past = h.past.filter((x) => x !== s).map(ombundet)
+        const future = h.future.filter((x) => x !== s).map(ombundet)
+        return retning === 'angre' ? { past, future: [selv, ...future] } : { past: [...past, selv], future }
+      })
     },
     [bruk, notify],
   )
@@ -329,36 +458,63 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   const nesteKladd = historie.future[0]
   const angreKladd = !!sisteKladd && (ekte.undoNr === null || sisteKladd.nr > ekte.undoNr)
   const gjorOmKladd = !!nesteKladd && (ekte.redoNr === null || nesteKladd.nr < ekte.redoNr)
-  const undo = useCallback(() => (angreKladd ? void kladdsteg(sisteKladd!, 'angre') : ekte.undo()), [angreKladd, sisteKladd, kladdsteg, ekte])
-  const redo = useCallback(() => (gjorOmKladd ? void kladdsteg(nesteKladd!, 'gjorom') : ekte.redo()), [gjorOmKladd, nesteKladd, kladdsteg, ekte])
+  const undoNr = angreKladd ? sisteKladd!.nr : ekte.undoNr
+  const undo = useCallback(() => {
+    if (kjor.current) return notify(VENT, 'info')
+    if (angreKladd) void kladdsteg(sisteKladd!, 'angre')
+    else ekte.undo()
+  }, [angreKladd, sisteKladd, kladdsteg, ekte, notify])
+  const redo = useCallback(() => {
+    if (kjor.current) return notify(VENT, 'info')
+    if (gjorOmKladd) void kladdsteg(nesteKladd!, 'gjorom')
+    else ekte.redo()
+  }, [gjorOmKladd, nesteKladd, kladdsteg, ekte, notify])
+  const toasts = useMemo(() => medAngre(ekte.toasts, undoNr), [ekte.toasts, undoNr])
+  const angreFra = useCallback((id: number) => angreFraMelding(ekte.toasts, id, undoNr, ekte.dismiss, undo), [ekte.toasts, ekte.dismiss, undoNr, undo])
 
   // --- Publisering, avbryting og tilbaketrekking ----------------------------------------------
-  /** Et kall som gir en ny kladd, uten angre; feilen vises. */
+  /**
+   * Et kall som gir en ny kladd, uten angre. Begynner ikke mens noe annet
+   * lagres eller det som vises kan være foreldet; feilen vises, og svaret
+   * er bare vellykket når kallet ble gjort og lyktes.
+   */
   const handling = useCallback(
-    async <T,>(kall: () => Promise<T>, etter?: (t: T) => Promise<void> | void): Promise<T | null> => {
-      if (kjor.current) {
-        notify(VENT, 'info')
-        return null
+    async <T,>(kall: () => Promise<T>, etter: (t: T) => Promise<void> | void, vedUdekket?: () => Promise<void>): Promise<Utfall> => {
+      const hindring = opptatt() ?? ref.current.usikkert
+      if (hindring) {
+        notify(hindring, hindring === VENT ? 'info' : 'error')
+        return { ok: false }
       }
-      kjor.current = true
-      settArbeider(true)
+      begynn()
       try {
         const t = await kall()
-        await etter?.(t)
-        return t
+        if (levende.current) await etter(t)
+        return { ok: true }
       } catch (e) {
-        if (levende.current && !(e instanceof Kalenderfeil && e.udekket !== undefined)) {
+        if (e instanceof Kalenderfeil && e.udekket !== undefined) {
+          // Databasen fant et annet antall: planen hentes på nytt før brukeren bekrefter igjen.
+          if (levende.current) await vedUdekket?.()
+          return { ok: false, udekket: e.udekket }
+        }
+        if (levende.current) {
           notify((e as Error).message, 'error')
           if (e instanceof Kalenderfeil && e.konflikt) void hent()
         }
-        throw e
+        return { ok: false }
       } finally {
-        kjor.current = false
-        if (levende.current) settArbeider(false)
+        slutt()
       }
     },
     [notify, hent],
   )
+
+  /** Er grunnlaget fortsatt det brukeren bekreftet? */
+  const bekreftetNaa = (b: Grunnlag, medPlan: boolean) => {
+    const g = ref.current.grunnlag
+    if (g && g.revisjon === b.revisjon && (!medPlan || g.avtrykk === b.avtrykk)) return true
+    notify(KLADD_ENDRET, 'error')
+    return false
+  }
 
   /** Etter en publisering eller tilbaketrekking: kalenderen i tidsrommet hentes før den nye kladden vises, så ingenting blinker. */
   const etterOperativ = useCallback(
@@ -370,70 +526,79 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
     [settSvar],
   )
 
-  const avbryt = useCallback(async () => {
-    const k = ref.current.kladd
-    if (!k?.revisjon) return false
-    const for_ = new Map([...kladdceller(k)].map(([n, c]) => [n, c as Kladdcelle | undefined]))
-    try {
-      await handling(
-        () => avbrytKladd(fagmiljo, k.revisjon!),
+  const avbryt = useCallback(
+    async (b: Grunnlag) => {
+      if (!bekreftetNaa(b, false)) return false
+      const r = await handling(
+        () => avbrytKladd(fagmiljo, b.revisjon),
         (s) => {
           settSvar(s)
-          const tom = new Map([...for_.keys()].map((n) => [n, undefined]))
-          const revisjoner = new Map([...for_.keys()].map((n) => [n, null]))
-          settHistorie((h) => ({ past: [...h.past, { nr: nyttSteg(), label: 'Kladden forkastet', for: for_, etter: tom, revisjoner }].slice(-50), future: [] }))
-          ref.current.ekte.glemGjorOm()
+          // Stegene i kladden gjelder celler som ikke finnes lenger.
+          settHistorie({ past: [], future: [] })
           notify('Kladden er forkastet. Den publiserte planen står.', 'info')
         },
       )
-      return true
-    } catch {
-      return false
-    }
-  }, [fagmiljo, handling, settSvar, notify])
+      return r.ok
+    },
+    [fagmiljo, handling, settSvar, notify],
+  )
 
   const publiser = useCallback(
-    async (udekket: number): Promise<{ ok: true } | { ok: false; udekket?: number }> => {
+    async (b: Grunnlag, udekket: number): Promise<Utfall> => {
       const k = ref.current.kladd
-      if (!k?.revisjon) return { ok: false }
-      try {
-        await handling(
-          () => publiserKladd(fagmiljo, k.revisjon!, udekket),
-          (s) => etterOperativ(s, today, k.til),
-        )
-        notify(`Planen er publisert til og med ${dato.dagMndLang(k.til)}.`, udekket ? 'warning' : 'success')
-        return { ok: true }
-      } catch (e) {
-        return { ok: false, ...(e instanceof Kalenderfeil && e.udekket !== undefined ? { udekket: e.udekket } : {}) }
+      if (!k || !bekreftetNaa(b, true)) return { ok: false }
+      const r = await handling(
+        () => publiserKladd(fagmiljo, b.revisjon, udekket),
+        (s) => etterOperativ(s, today, k.til),
+        async () => {
+          await Promise.all([ref.current.ekte.hentPaNytt(today, k.til), hent()])
+        },
+      )
+      if (r.ok) notify(`Planen er publisert til og med ${dato.dagMndLang(k.til)}.`, udekket ? 'warning' : 'success')
+      return r
+    },
+    [fagmiljo, handling, etterOperativ, notify, today, hent],
+  )
+
+  const trekkTilbake = useCallback(
+    async (id: number) => {
+      const p = svarRef.current?.sistePublisering
+      if (!p || p.id !== id) {
+        notify(PUBLISERING_ENDRET, 'error')
+        return false
       }
+      const r = await handling(
+        () => trekkTilbakeKall(fagmiljo, id),
+        (s) => etterOperativ(s, today, p.til),
+      )
+      if (r.ok) notify('Siste publisering er trukket tilbake. Forslaget ligger i kladden igjen.', 'success')
+      return r.ok
     },
     [fagmiljo, handling, etterOperativ, notify, today],
   )
 
-  const trekkTilbake = useCallback(async () => {
-    const p = svarRef.current?.sistePublisering
-    if (!p) return false
-    try {
-      await handling(
-        () => trekkTilbakeKall(fagmiljo, p.id),
-        (s) => etterOperativ(s, today, p.til),
+  const fjernKonflikter = useCallback(
+    async (viste: readonly Kladdcelle[]) => {
+      const k = ref.current.kladd
+      const konflikter = ref.current.visning.konflikter
+      const nokkel = (c: Kladdcelle) => `${cellKey(c.personId, c.date)}|${c.revisjon}`
+      if (!k || !konflikter.length) return false
+      // Bare konfliktene som ble vist: er det kommet nye, eller er noen endret, ser brukeren dem først.
+      if (konflikter.map(nokkel).sort().join() !== viste.map(nokkel).sort().join()) {
+        notify(KLADD_ENDRET, 'error')
+        return false
+      }
+      const r = await handling(
+        () => endreKladd(fagmiljo, kladdendringer(k, endredeCeller(k, utenKonflikter(k, konflikter)), erstatter)),
+        (s) => {
+          settSvar(s)
+          notify(`${konflikter.length === 1 ? '1 konflikt' : `${konflikter.length} konflikter`} fjernet fra kladden.`, 'info')
+        },
       )
-      notify('Siste publisering er trukket tilbake. Forslaget ligger i kladden igjen.', 'success')
-      return true
-    } catch {
-      return false
-    }
-  }, [fagmiljo, handling, etterOperativ, notify, today])
-
-  const fjernKonflikter = useCallback(async () => {
-    const k = ref.current.kladd
-    const konflikter = ref.current.visning.konflikter
-    if (!k || !konflikter.length || kjor.current) return false
-    return nyttKladdsteg(
-      `${konflikter.length === 1 ? '1 konflikt' : `${konflikter.length} konflikter`} fjernet fra kladden`,
-      endredeCeller(k, utenKonflikter(k, konflikter)),
-    )
-  }, [nyttKladdsteg])
+      return r.ok
+    },
+    [fagmiljo, handling, settSvar, notify, erstatter],
+  )
 
   // --- Det som vises --------------------------------------------------------------------------
   const kladdVerdi = useMemo((): Kladdlag => {
@@ -449,6 +614,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       hentet: !!svar,
       hentefeil,
       provIgjen: () => void hent(),
+      usikkert,
       visning,
       konflikter: visning.konflikter,
       celle: (p, d) => anvendt.get(cellKey(p, d)),
@@ -458,13 +624,14 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       gjeldende,
       sistePublisering: svar?.sistePublisering ?? null,
       plan,
+      grunnlag,
       arbeider,
       avbryt,
       publiser,
       trekkTilbake,
       fjernKonflikter,
     }
-  }, [operativ, kladd, svar, hentefeil, hent, visning, gjeldende, plan, arbeider, avbryt, publiser, trekkTilbake, fjernKonflikter])
+  }, [operativ, kladd, svar, hentefeil, hent, usikkert, visning, gjeldende, plan, grunnlag, arbeider, avbryt, publiser, trekkTilbake, fjernKonflikter])
 
   const dataVerdi = useMemo(
     (): Kalenderdata => ({
@@ -475,10 +642,12 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       redo,
       undoLabel: angreKladd ? sisteKladd!.label : ekte.undoLabel,
       redoLabel: gjorOmKladd ? nesteKladd!.label : ekte.redoLabel,
-      undoNr: angreKladd ? sisteKladd!.nr : ekte.undoNr,
+      undoNr,
       redoNr: gjorOmKladd ? nesteKladd!.nr : ekte.redoNr,
+      toasts,
+      angreFra,
     }),
-    [ekte, visning.state, commit, undo, redo, angreKladd, gjorOmKladd, sisteKladd, nesteKladd],
+    [ekte, visning.state, commit, undo, redo, angreKladd, gjorOmKladd, sisteKladd, nesteKladd, undoNr, toasts, angreFra],
   )
 
   return (

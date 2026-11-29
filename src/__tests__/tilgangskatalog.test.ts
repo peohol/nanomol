@@ -73,6 +73,7 @@ describe('katalogvaktene', () => {
       // #616: personalkalenderen i ett fagmiljø, etter funksjonen og rollen der (`personal`).
       'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)',
       'personal_endre_kalender(fagmiljo uuid, endringer jsonb)',
+      'personal_endre_kalender_med_kladd(fagmiljo uuid, endringer jsonb, kladd_ut jsonb, kladd_inn jsonb)',
       'personal_endre_kladd(fagmiljo uuid, endringer jsonb)',
       'personal_grunnlag(fagmiljo uuid)',
       'personal_historikk(fagmiljo uuid, fra date, til date)',

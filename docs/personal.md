@@ -1141,12 +1141,23 @@ bindende detaljspesifikasjon.
   stiplet ramme, og det den fjerner gjennomstreket; kollegene ser bare den
   operative planen, med «Ikke publisert» for dagene etter publisert plan.
   Hver endring går enten i kladden eller i den operative planen, aldri delt,
-  og angre og gjør om går ett steg av gangen i laget steget hører til
-  (`Kladdlag.tsx`). Låsen står i statusboblen. Fanen Vaktfordeling viser
-  hvor langt planen er publisert, kladden med endringene, konfliktene og de
-  udekkede plassene, og har Publiser forslag (med bekreftelse av de
-  udekkede plassene), Avbryt og Trekk tilbake siste publisering. Det
-  automatiske forslaget kommer i P4c. Personalikonene tegnes med
+  og regnes ut fra det brukeren så i begge lagene: er en berørt celle endret
+  av en annen siden, avvises den, mens andres endringer i andre celler står.
+  Angre og gjør om går ett steg av gangen i laget steget hører til, i
+  rekkefølgen stegene ble gjort, også fra «Angre» i en melding; en operativ
+  endring som tok en vakt ut av kladden, setter den inn igjen når den angres,
+  i samme kall (`Kladdlag.tsx`, `personal_endre_kalender_med_kladd`). Låsen
+  står i statusboblen og kan også fjernes. Fanen Vaktfordeling viser hvor
+  langt planen er publisert, kladden med endringene per dag og vakttype
+  (det som erstattes under vakttypen det hadde), konfliktene og de udekkede
+  plassene, og har Publiser forslag (med bekreftelse av de udekkede
+  plassene), Avbryt (med bekreftelse) og Trekk tilbake siste publisering.
+  Bekreftelsene gjelder nøyaktig kladden og planen, eller publiseringen, som
+  ble vist; er de endret imens, må det nye grunnlaget ses før det kan
+  bekreftes. Publisering, Avbryt, tilbaketrekking og «Fjern konfliktene» er
+  egne handlinger, ikke steg som kan angres. Feiler hentingen av kalenderen
+  eller kladden, står feilen med «Prøv igjen», og publisering og Avbryt er
+  sperret til det er hentet. Det automatiske forslaget kommer i P4c. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

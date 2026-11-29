@@ -28,10 +28,15 @@
  *   resten av historien de nye revisjonene, så flere steg kan følge.
  * - Uten `editCalendar` gjelder reglene for egne statuser (`own.ts`) før noe
  *   sendes; databasen kontrollerer dem på nytt.
+ * - En vaktplanansvarligs endring fra kladdlaget (`Kladdlag.tsx`) sendes med
+ *   kladdcellene den tar ut av kladden, med revisjonene som ble vist
+ *   (`personal_endre_kalender_med_kladd`). Når den angres, settes de inn
+ *   igjen i samme kall, og gjøres den om, tas de ut igjen.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { todayIn } from '@delt/personal/dates'
 import { DomainError } from '@delt/personal/commands'
+import type { Kladdcelle } from '@delt/personal/kladd'
 import { ownChangeBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
 import { cellKey, entryIndex } from '@delt/personal/rules'
@@ -39,6 +44,7 @@ import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/
 import { klient } from '../../auth/klient'
 import { lagAbonner } from '../../gruppechat/dorklokke'
 import { endreKalender, hentKalender, Kalenderfeil } from './api'
+import { endreKalenderMedKladd, kladdInn, kladdUt, type Kladdsvar } from './kladd'
 import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
 import {
   aktivPaa as erAktivPaa,
@@ -86,6 +92,8 @@ export interface Melding {
   tone: Meldingstone
   /** Meldingen gjelder den endringen som angres nå (den øverste i angrelisten), så den kan angres herfra. */
   undoable: boolean
+  /** Stegnummeret (`nyttSteg`) til endringen meldingen gjelder. */
+  steg?: number
 }
 
 /** Meldingen en endring får når den er lagret (udekkede vakter); en endring som avvises, får bare feilen. */
@@ -130,13 +138,14 @@ export interface Kalenderdata {
    * imot den. `varsel` vises først når databasen har tatt imot endringen,
    * med «Angre» for nettopp den endringen.
    */
-  commit: (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel) => Promise<boolean>
+  commit: (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel, kladd?: readonly Kladdcelle[]) => Promise<boolean>
   undo: () => void
   redo: () => void
   undoLabel: string | null
   redoLabel: string | null
   toasts: Melding[]
-  notify: (message: string, tone?: Meldingstone) => void
+  /** En melding; med `steg` gjelder den det steget og kan angre det så lenge det er det som angres nå. */
+  notify: (message: string, tone?: Meldingstone, steg?: number) => void
   dismiss: (id: number) => void
   /** Angrer endringen meldingen gjelder, om den fortsatt er den som angres nå; ellers ingenting. */
   angreFra: (meldingId: number) => void
@@ -155,6 +164,10 @@ export interface Kalenderdata {
   kladdklokke: number
   /** Henter tidsrommet på nytt nå (etter en publisering eller tilbaketrekking). */
   hentPaNytt: (fra: IsoDate, til: IsoDate) => Promise<void>
+  /** En endring venter på svar eller sendes nå. */
+  lagrer: () => boolean
+  /** Kladden slik databasen svarte på den siste endringen sendt med kladdcellene. */
+  kladdsvar: Kladdsvar | null
 }
 
 const Kontekst = createContext<Kalenderdata | null>(null)
@@ -196,6 +209,12 @@ interface Historie {
   celler: Historiecelle[]
   /** Når endringen først ble gjort (`nyttSteg`); en angre og gjør om beholder det. */
   nr: number
+  /**
+   * Endringen er sendt med kladdlaget (vaktplanansvarlige): kladdcellene den
+   * tok ut, slik de var, og etter en angre slik de ble satt inn igjen (med
+   * revisjonene). Angre og gjør om sendes da med dem.
+   */
+  kladd?: Kladdcelle[]
 }
 
 type Slag = { type: 'ny' } | { type: 'angre' | 'gjorom'; historie: Historie }
@@ -221,6 +240,10 @@ interface Venter {
   svar: (ok: boolean) => void
   /** Revisjonen hver celle i `mal` fikk da endringen ble lagret (`null`: tom). */
   resultat?: Map<string, Celleversjon | null>
+  /** Kladdcellene endringen tar ut av kladden og setter inn igjen (`personal_endre_kalender_med_kladd`). */
+  kladd?: { ut: readonly Kladdcelle[]; inn: readonly Kladdcelle[] }
+  /** Kladden slik databasen svarte. */
+  kladdsvar?: Kladdsvar
 }
 
 /** Tilstanden en visning ble tegnet fra: det hentede og endringene som ventet. */
@@ -248,7 +271,7 @@ function medMal(entries: CalendarEntry[], ...maler: ReadonlyMap<string, Calendar
 }
 
 /** Endringen fra `for` til `etter`, celle for celle. */
-function malMellom(for_: CalendarEntry[], etter: CalendarEntry[]): Map<string, CalendarEntry | undefined> {
+export function malMellom(for_: CalendarEntry[], etter: CalendarEntry[]): Map<string, CalendarEntry | undefined> {
   const a = entryIndex(for_)
   const b = entryIndex(etter)
   const mal = new Map<string, CalendarEntry | undefined>()
@@ -349,6 +372,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const [toasts, setToasts] = useState<Melding[]>([])
   const [kladdklokke, setKladdklokke] = useState(0)
+  const [kladdsvar, setKladdsvar] = useState<Kladdsvar | null>(null)
 
   const role = grunnlag.rolle
   const meg = grunnlag.meg
@@ -433,26 +457,16 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
 
   // --- Meldingene ---------------------------------------------------------------------
   const nr = useRef(0)
-  /** Endringen hver melding gjelder, når den kan angres derfra. */
-  const meldingGjelder = useRef(new Map<number, Historie>())
-  const fjernMelding = useCallback((id: number) => {
-    meldingGjelder.current.delete(id)
-    setToasts((t) => t.filter((x) => x.id !== id))
-  }, [])
-  const melde = useCallback(
-    (message: string, tone: Meldingstone, gjelder?: Historie) => {
+  const fjernMelding = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])
+  const notify = useCallback(
+    (message: string, tone: Meldingstone = 'info', steg?: number) => {
       nr.current += 1
       const id = nr.current
-      if (gjelder) meldingGjelder.current.set(id, gjelder)
-      setToasts((t) => {
-        for (const x of t.slice(0, -2)) meldingGjelder.current.delete(x.id)
-        return [...t.slice(-2), { id, message, tone, undoable: false }]
-      })
-      window.setTimeout(() => fjernMelding(id), gjelder ? 7000 : 4500)
+      setToasts((t) => [...t.slice(-2), { id, message, tone, undoable: false, ...(steg !== undefined ? { steg } : {}) }])
+      window.setTimeout(() => fjernMelding(id), steg !== undefined ? 7000 : 4500)
     },
     [fjernMelding],
   )
-  const notify = useCallback((message: string, tone: Meldingstone = 'info') => melde(message, tone), [melde])
   const dismiss = fjernMelding
 
   // --- Hentingen ------------------------------------------------------------------------
@@ -667,7 +681,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       const { endringer, celler } = endringerMellom(sett, [...v.mal.values()].filter((e) => !!e), settVersjoner)
       const endret = new Set(celler.map(nokkelFor))
       const berort = new Set([...endret, ...v.mal.keys()])
-      if (endringer.length) leggCeller(await endreKalender(fagmiljo, endringer))
+      if (endringer.length && v.kladd) {
+        const r = await endreKalenderMedKladd(fagmiljo, endringer, kladdUt(v.kladd.ut), kladdInn(v.kladd.inn))
+        leggCeller(r.celler)
+        v.kladdsvar = r.kladd
+      } else if (endringer.length) leggCeller(await endreKalender(fagmiljo, endringer))
       const b1 = bekreftetFra(ref.current.maneder)
       // En celle endringen ikke rørte, står slik brukeren så den.
       v.resultat = new Map([...v.mal.keys()].map((k) => [k, (endret.has(k) ? b1.versjoner.get(k) : settVersjoner.get(k)) ?? null]))
@@ -704,8 +722,9 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           if (!levende.current) return
           ok = true
           const lagret: Historie | undefined = celler.length
-            ? { label: v.label, celler, nr: v.slag.type === 'ny' ? nyttSteg() : v.slag.historie.nr }
+            ? { label: v.label, celler, nr: v.slag.type === 'ny' ? nyttSteg() : v.slag.historie.nr, ...(v.kladd ? { kladd: kladdcellerEtter(v) } : {}) }
             : undefined
+          if (v.kladdsvar) setKladdsvar(v.kladdsvar)
           if (lagret) {
             setHistorie((h) => {
               if (v.slag.type === 'ny') return { past: [...h.past, lagret].slice(-MAKS_HISTORIE), future: [] }
@@ -715,7 +734,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
               return v.slag.type === 'angre' ? { past, future: [lagret, ...future] } : { past: [...past, lagret], future }
             })
           }
-          if (v.varsel) melde(v.varsel.tekst, v.varsel.tone, lagret)
+          if (v.varsel) notify(v.varsel.tekst, v.varsel.tone, lagret?.nr)
         } catch (e) {
           if (!levende.current) return
           const feil = e as Error
@@ -724,7 +743,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           settVenter([])
           for (const x of forkastet.slice(1)) x.svar(false)
           v.svar(false)
-          if (feil instanceof Kalenderfeil && feil.konflikt) void hent([...new Set([...v.mal.keys()].map((k) => manedFor(k.split('|')[0]!)))], true)
+          if (feil instanceof Kalenderfeil && feil.konflikt) {
+            void hent([...new Set([...v.mal.keys()].map((k) => manedFor(k.split('|')[0]!)))], true)
+            // Var det kladden som var endret, hentes også den.
+            if (v.kladd) setKladdklokke((n) => n + 1)
+          }
           // En endring som ikke kan angres lenger, står ikke igjen.
           if (v.slag.type !== 'ny') {
             const h = v.slag.historie
@@ -743,12 +766,12 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       skitne.current.clear()
       void hent(igjen, true)
     }
-  }, [send, notify, melde, hent, settVenter])
+  }, [send, notify, hent, settVenter])
 
   const legInn = useCallback(
-    (label: string, mal: Map<string, CalendarEntry | undefined>, sett: Map<string, Sett>, slag: Slag, varsel?: Varsel): Promise<boolean> =>
+    (label: string, mal: Map<string, CalendarEntry | undefined>, sett: Map<string, Sett>, slag: Slag, varsel?: Varsel, kladd?: Venter['kladd']): Promise<boolean> =>
       new Promise<boolean>((svar) => {
-        const v: Venter = { label, mal: new Map(), sett, slag, svar, ...(varsel ? { varsel } : {}) }
+        const v: Venter = { label, mal: new Map(), sett, slag, svar, ...(varsel ? { varsel } : {}), ...(kladd ? { kladd } : {}) }
         // Hver viste registrering knyttes til endringen den kommer fra (en kopi når den er brukt før).
         for (const [k, e] of mal) {
           const egen = e && (versjonAv.current.has(e) || fraEndring.current.has(e)) ? { ...e } : e
@@ -770,7 +793,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   }, [])
 
   const commit = useCallback(
-    (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel): Promise<boolean> => {
+    (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel, kladd?: readonly Kladdcelle[]): Promise<boolean> => {
       const vist = ref.current.state
       const mal = malMellom((base ?? vist).entries, next.entries)
       if (!mal.size) return Promise.resolve(true)
@@ -789,7 +812,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         const versjon = u ? u.bekreftet.versjoner.get(k) : e && versjonAv.current.get(e)
         sett.set(k, w ? { etter: w } : egen ? { etter: egen } : { ...(e ? { entry: e } : {}), versjon: versjon ?? null })
       }
-      return legInn(label, mal, sett, { type: 'ny' }, varsel)
+      return legInn(label, mal, sett, { type: 'ny' }, varsel, kladd && { ut: kladd, inn: [] })
     },
     [sperre, legInn],
   )
@@ -830,30 +853,28 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           return [k, { ...(e ? { entry: e } : {}), versjon: b.versjoner.get(k) ?? null }]
         }),
       )
+      // Kladdcellene endringen tok ut, settes inn igjen ved angre og tas ut igjen ved gjør om.
+      const kladd = item.kladd && (retning === 'angre' ? { ut: [], inn: item.kladd } : { ut: item.kladd, inn: [] })
       // Som andre vellykkede endringer får angre ingen melding: kalenderen viser den (personal-design.md §2).
-      void legInn(item.label, mal, sett, { type: retning, historie: item })
+      void legInn(item.label, mal, sett, { type: retning, historie: item }, undefined, kladd)
     },
     [notify, sperre, legInn],
   )
   const undo = useCallback(() => steg('angre'), [steg])
+  const sisteEndring = historie.past[historie.past.length - 1]
+  const meldinger = useMemo(() => medAngre(toasts, sisteEndring?.nr ?? null), [toasts, sisteEndring])
   const angreFra = useCallback(
     (id: number) => {
       const h = ref.current.historie.past
-      const gjelder = meldingGjelder.current.get(id)
-      fjernMelding(id)
-      if (gjelder && gjelder === h[h.length - 1]) steg('angre')
+      angreFraMelding(toasts, id, h[h.length - 1]?.nr ?? null, fjernMelding, undo)
     },
-    [steg, fjernMelding],
-  )
-  const sisteEndring = historie.past[historie.past.length - 1]
-  const meldinger = useMemo(
-    () => toasts.map((t) => ({ ...t, undoable: !!sisteEndring && meldingGjelder.current.get(t.id) === sisteEndring })),
-    [toasts, sisteEndring],
+    [toasts, fjernMelding, undo],
   )
   const redo = useCallback(() => steg('gjorom'), [steg])
   const glemGjorOm = useCallback(() => setHistorie((h) => (h.future.length ? { ...h, future: [] } : h)), [])
   const revisjon = useCallback((e: CalendarEntry) => versjonAv.current.get(e)?.revisjon, [])
   const hentPaNytt = useCallback((fra: IsoDate, til: IsoDate) => hent(manederI(fra, til).filter((m) => ref.current.maneder.has(m)), true), [hent])
+  const lagrer = useCallback(() => kjorer.current || ref.current.venter.length > 0, [])
 
   const aktiv = useMemo(() => new Map(grunnlag.medarbeidere.map((m) => [m.id, m])), [grunnlag.medarbeidere])
   const aktivPaa = useCallback(
@@ -896,6 +917,31 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     revisjon,
     kladdklokke,
     hentPaNytt,
+    lagrer,
+    kladdsvar,
   }
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
+}
+
+/** Meldingene, med «Angre» på den som gjelder steget som angres nå (`undoNr`). Brukes også av kladdlaget, med begge lagenes rekkefølge. */
+export const medAngre = (toasts: readonly Melding[], undoNr: number | null): Melding[] =>
+  toasts.map((t) => ({ ...t, undoable: t.steg !== undefined && t.steg === undoNr }))
+
+/** «Angre» i en melding: angrer bare når meldingen gjelder steget som angres nå; meldingen lukkes uansett. */
+export function angreFraMelding(toasts: readonly Melding[], id: number, undoNr: number | null, lukk: (id: number) => void, angre: () => void) {
+  const t = toasts.find((x) => x.id === id)
+  lukk(id)
+  if (t?.steg !== undefined && t.steg === undoNr) angre()
+}
+
+/**
+ * Kladdcellene steget har etter at endringen er lagret: de den tok ut (ny
+ * endring og gjør om), eller etter en angre de som ble satt inn igjen, slik
+ * kladden fikk dem (med de nye revisjonene, så en gjør om tar ut nettopp dem).
+ */
+function kladdcellerEtter(v: Venter): Kladdcelle[] {
+  if (!v.kladd) return []
+  if (!v.kladd.inn.length) return [...v.kladd.ut]
+  const nye = new Map((v.kladdsvar?.kladd?.celler ?? []).map((c) => [cellKey(c.personId, c.date), c]))
+  return v.kladd.inn.flatMap((c) => nye.get(cellKey(c.personId, c.date)) ?? [])
 }

@@ -164,10 +164,20 @@ vi.mock('../../personal/kalender/api', async (original) => {
 })
 
 // Kladden: ingen, og alt er publisert. Kladdlaget prøves for seg (`kladdlag.test.tsx`).
-vi.mock('../../personal/kalender/kladd', async (original) => ({
-  ...(await original<typeof import('../../personal/kalender/kladd')>()),
-  hentKladd: async () => ({ publisertTil: '2099-12-31', kladd: null, sistePublisering: null }),
-}))
+// En vaktplanansvarligs endring går gjennom `personal_endre_kalender_med_kladd`; uten kladd er den
+// den samme endringen i kalenderen.
+vi.mock('../../personal/kalender/kladd', async (original) => {
+  const { endreKalender } = await import('../../personal/kalender/api')
+  const ingenKladd = { publisertTil: '2099-12-31', kladd: null, sistePublisering: null }
+  return {
+    ...(await original<typeof import('../../personal/kalender/kladd')>()),
+    hentKladd: async () => ingenKladd,
+    endreKalenderMedKladd: async (fm: string, endringer: Endring[], ut: readonly unknown[], inn: readonly unknown[]) => {
+      expect([...ut, ...inn]).toEqual([])
+      return { celler: await endreKalender(fm, endringer), kladd: ingenKladd }
+    },
+  }
+})
 
 // Grunnlaget for siden (`Personalside`): rollen databasen gir nå, eller en feil som når nettet svikter.
 vi.mock('../../personal/grunnlag', async (original) => {

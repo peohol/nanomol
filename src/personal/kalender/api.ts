@@ -66,11 +66,13 @@ export interface Endretcelle {
   oppforing: Lestoppforing | null
 }
 
+/** Cellene etter en endring, slik endringskommandoene svarer med dem. */
+export const lesEndredeCeller = (svar: unknown): Endretcelle[] =>
+  (Array.isArray(objekt(svar).oppforinger) ? (objekt(svar).oppforinger as unknown[]) : []).flatMap((c) => {
+    const o = objekt(c)
+    return typeof o.medarbeider === 'string' && typeof o.dato === 'string' ? [{ personId: o.medarbeider, date: o.dato, oppforing: lesOppforing(o.oppforing) }] : []
+  })
+
 /** Endringene, lagret samlet eller ikke i det hele tatt; svaret er cellene etterpå. */
 export const endreKalender = (fagmiljo: string, endringer: readonly Endring[]): Promise<Endretcelle[]> =>
-  kall('personal_endre_kalender', { fagmiljo, endringer }, (svar) =>
-    (Array.isArray(objekt(svar).oppforinger) ? (objekt(svar).oppforinger as unknown[]) : []).flatMap((c) => {
-      const o = objekt(c)
-      return typeof o.medarbeider === 'string' && typeof o.dato === 'string' ? [{ personId: o.medarbeider, date: o.dato, oppforing: lesOppforing(o.oppforing) }] : []
-    }),
-  )
+  kall('personal_endre_kalender', { fagmiljo, endringer }, lesEndredeCeller)

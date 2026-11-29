@@ -14,6 +14,7 @@ import { lagErApne, useEscapelag } from '../../hooks/lagstakk'
 import type { StatusDefinition } from '@delt/personal/types'
 import { KALENDERIKONER, STATUSTEGNING, type Kalenderikon } from './ikoner'
 import { useKalender } from './Kalenderdata'
+import { useKladd } from './Kladdlag'
 import { initialer, toneKlasse } from './visning'
 
 // --- Ikonene -----------------------------------------------------------------------------
@@ -371,4 +372,48 @@ export function useAngreTaster() {
     window.addEventListener('keydown', p)
     return () => window.removeEventListener('keydown', p)
   }, [undo, redo])
+}
+
+/**
+ * Det som gjør det viste usikkert: feilene fra hentingen av kalenderen og
+ * kladden, hver med «Prøv igjen», og beskjeden når sanntiden er nede. Brukes
+ * i kalenderen og i fanen Vaktfordeling (`prefiks` for klassene).
+ */
+export function Hentestatus({ prefiks }: { prefiks: string }) {
+  const data = useKalender()
+  const kladd = useKladd()
+  const feil = [
+    { melding: data.hentefeil, provIgjen: data.provIgjen },
+    { melding: kladd.hentefeil && `Kladden kunne ikke hentes: ${kladd.hentefeil}`, provIgjen: kladd.provIgjen },
+  ]
+  return (
+    <>
+      {feil.map((f, i) =>
+        f.melding ? (
+          <div key={i} className={`${prefiks}__feil`} role="alert">
+            <p className="skjemafeil">{f.melding}</p>
+            <Knapp onClick={f.provIgjen}>Prøv igjen</Knapp>
+          </div>
+        ) : null,
+      )}
+      {data.sanntidNede ? (
+        <p className={`${prefiks}__sanntid`} role="status">
+          <KIkon navn="advarsel" /> {SANNTID_NEDE}
+        </p>
+      ) : null}
+    </>
+  )
+}
+
+export const SANNTID_NEDE = 'Kalenderen oppdateres ikke av seg selv nå. Endringer fra andre kan mangle til forbindelsen er tilbake.'
+
+/** Angre og gjør om med knapper, med det de gjelder; tastene i `useAngreTaster`. */
+export function Angreknapper({ className }: { className: string }) {
+  const { undo, redo, undoLabel, redoLabel } = useKalender()
+  return (
+    <div className={className}>
+      <KIkonknapp ikon="angre" etikett={undoLabel ? `Angre: ${undoLabel} (Ctrl + Z)` : 'Ingenting å angre'} disabled={!undoLabel} onClick={undo} />
+      <KIkonknapp ikon="gjorom" etikett={redoLabel ? `Gjør om: ${redoLabel}` : 'Ingenting å gjøre om'} disabled={!redoLabel} onClick={redo} />
+    </div>
+  )
 }

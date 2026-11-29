@@ -9,8 +9,8 @@
   "omfang": "Større omfang",
   "punkter": [
     "Vaktplanansvarlige ser kladden i kalenderen med stiplet ramme. Det kladden fjerner, vises gjennomstreket. Kollegene ser bare den publiserte planen.",
-    "Den nye fanen Vaktfordeling viser hvor langt planen er publisert, hva kladden endrer, konflikter og udekkede plasser, med Publiser forslag, Avbryt og Trekk tilbake siste publisering.",
-    "Angre og gjør om går ett steg av gangen, både i kladden og i den publiserte planen.",
+    "Den nye fanen Vaktfordeling viser hvor langt planen er publisert, hva kladden endrer, konflikter og udekkede plasser, med Publiser forslag, Avbryt og Trekk tilbake siste publisering. Bekreftelsene gjelder nøyaktig det som ble vist.",
+    "Angre og gjør om går ett steg av gangen, både i kladden og i den publiserte planen, også fra meldingene.",
     "Vakter kan låses og låses opp i statusboblen."
   ],
   "bareSystemarkitekter": true
