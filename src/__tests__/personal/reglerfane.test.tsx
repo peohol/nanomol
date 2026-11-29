@@ -48,6 +48,7 @@ const { behandleFordeling } = await import('../../personal/fordeling/endepunkt')
 const { lagForslag } = await import('../../personal/kalender/kladd')
 const { erEndret, settRollevekt, tidsrom } = await import('../../personal/regler/modell')
 const { dato } = await import('../../personal/kalender/visning')
+const { glemBildet, oppdaterOgTaVare } = await import('../../oppdatering/bevaring')
 
 let p: Personaldatabase
 let iDag: string
@@ -203,8 +204,43 @@ describe('fanen Regler', () => {
     await userEvent.clear(belastning)
     await userEvent.type(belastning, '0')
     expect(within(lagring).getByRole('alert').textContent).toBe('Belastning må være et tall mellom 0,1 og 10.')
+    // Alle innstillingene i fordelingen kan stilles, også det korte vinduet og stabiliteten.
+    expect(screen.getByRole('textbox', { name: 'Stabilitet ved ny fordeling' })).toBeTruthy()
+    const vindu = screen.getByRole('textbox', { name: 'Det korte vinduet (dager)' })
+    await userEvent.clear(vindu)
+    await userEvent.type(vindu, '5')
+    expect(within(lagring).getByRole('alert').textContent).toContain('Det korte vinduet må være mellom 7 og 120 dager.')
     expect(kallTil('personal_lagre_oppsett')).toEqual([])
     expect(kallTil('personal_siste_registrering')).toEqual([])
+  })
+
+  it('tar vare på det som står i et tallfelt når appen oppdateres', async () => {
+    await visFanen()
+    const felt = screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' })
+    await userEvent.clear(felt)
+    await userEvent.type(felt, '2,')
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    await visFanen()
+    expect((screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' }) as HTMLInputElement).value).toBe('2,')
+  })
+
+  it('henter oppsettet med den nye dagen når fanen står åpen over midnatt (K-DAT-4)', async () => {
+    await visFanen()
+    const for_ = kallTil('personal_grunnlag').length
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(Date.now() + 86_400_000))
+      document.dispatchEvent(new Event('visibilitychange'))
+      await waitFor(() => expect(kallTil('personal_grunnlag').length).toBe(for_ + 1))
+      // Gir databasen fortsatt den gamle dagen, hentes det ikke om igjen og om igjen.
+      document.dispatchEvent(new Event('visibilitychange'))
+      await new Promise((r) => setTimeout(r, 50))
+      expect(kallTil('personal_grunnlag').length).toBe(for_ + 1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('forkaster utkastet når en annen har lagret imens (A-REG-05)', async () => {

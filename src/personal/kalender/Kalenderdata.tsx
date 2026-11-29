@@ -70,7 +70,7 @@ const DATOSJEKK_MS = 60_000
  * Dagens dato i fagmiljøets tidssone, som skifter ved midnatt også når siden
  * står åpen: reglene for egne statuser, angre og vaktandel regnes fra den.
  */
-function useDagensDato(tidssone: string): IsoDate {
+export function useDagensDato(tidssone: string): IsoDate {
   const [dato, setDato] = useState(() => todayIn(tidssone))
   useEffect(() => {
     const sjekk = () => setDato(todayIn(tidssone))

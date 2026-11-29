@@ -1,9 +1,9 @@
-import { ALLOCATION_FIELD_LIMITS, allocationSettings, workCalendarOf } from '@delt/personal/catalog'
+import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, workCalendarOf } from '@delt/personal/catalog'
 import { staffingMax } from '@delt/personal/commands'
 import { can } from '@delt/personal/permissions'
 import { statusIndex } from '@delt/personal/rules'
 import type { AllocationSettings, RuleSet, StaffCategory, StatusDefinition } from '@delt/personal/types'
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Details } from '../../components/Details'
 import { lesTall } from '../../domain/thcTall'
@@ -12,6 +12,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { StatusIkon } from '../kalender/deler'
 import { lesKalendergrunnlag, type Kalendergrunnlag } from '../kalender/data'
+import { useDagensDato } from '../kalender/Kalenderdata'
 import { toneKlasse } from '../kalender/visning'
 import {
   behovIRekkefolge,
@@ -34,6 +35,9 @@ import {
 import { Virkning } from './Virkning'
 import '../kalender/kalender.css'
 import './regler.css'
+
+/** Navnet tallfeltenes tekst bevares under ved en oppdatering av appen, per fagmiljø. */
+const Bevaringsnavn = createContext<string | null>(null)
 
 /** Utkastet og versjonen av oppsettet det er laget fra. */
 interface Regelutkast {
@@ -73,6 +77,16 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
   const [viser, setViser] = useBevart(`personal-regler-virkning-${fagmiljo}`, false)
   const [melding, setMelding] = useState<'endretImens' | 'lagret' | null>(null)
 
+  // Står fanen åpen over midnatt, hentes oppsettet med den nye dagen, så
+  // virkningen regnes fra den dagen en lagring gjelder fra (K-DAT-4).
+  const iDagNaa = useDagensDato(g.enhet.timeZone)
+  const hentetFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (iDagNaa <= g.iDag || hentetFor.current === iDagNaa) return
+    hentetFor.current = iDagNaa
+    void hentPaNytt()
+  }, [iDagNaa, g.iDag, hentPaNytt])
+
   const gjelder = lagret !== null && lagret.versjon === gjeldende.version
   const utkast = gjelder ? lagret.regler : gjeldende
   // Et utkast fra en eldre versjon forkastes med en gang, så det ikke kan bli gjeldende igjen.
@@ -93,6 +107,7 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
   const forkast = () => (setLagret(null), setViser(false))
 
   return (
+    <Bevaringsnavn.Provider value={`personal-regler-${fagmiljo}`}>
     <div className="gruppeside__del personalregler">
       {melding === 'endretImens' && (
         <p className="notis" role="status">
@@ -151,6 +166,7 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
         />
       )}
     </div>
+    </Bevaringsnavn.Provider>
   )
 }
 
@@ -216,7 +232,8 @@ interface Endrer {
 /** Antall per ukedag og helligdager per bemanningsoppgave (A-REG-01), og hvilke statuser som bemannes. */
 function Bemanningsbehov({ regler, kanEndre, onEndre }: Endrer) {
   const id = useId()
-  const [ny, setNy] = useState('')
+  const navn = useContext(Bevaringsnavn)
+  const [ny, setNy] = useBevart(navn && `${navn}-ny`, '')
   const statuser = statusIndex(regler)
   const kalender = workCalendarOf(regler)
   const kandidater = nyeBehov(regler)
@@ -400,17 +417,17 @@ function Belastning({ regler, kanEndre, onEndre }: Endrer) {
   )
 }
 
-type Vektfelt = Exclude<keyof AllocationSettings, 'shortWindowDays' | 'stability'>
-
-/** Vektene i prioritert rekkefølge (Peder 26.11.2026), og grensene fra domenet. */
-const VEKTER: readonly { felt: Vektfelt; navn: string }[] = [
+/** Alle innstillingene i fordelingen: vektene i prioritert rekkefølge (Peder 26.11.2026), så tidsrommene og grensen. */
+const VEKTER: readonly { felt: keyof AllocationSettings; navn: string }[] = [
   { felt: 'historyFairness', navn: 'Historisk utjevning' },
   { felt: 'spacing', navn: 'Avstand mellom vakter' },
   { felt: 'shortTerm', navn: 'Jevn belastning over tid' },
   { felt: 'periodFairness', navn: 'Rettferdighet i perioden' },
   { felt: 'weekday', navn: 'Variasjon i ukedager' },
   { felt: 'mixedCategories', navn: 'Ulik stilling samme dag' },
+  { felt: 'stability', navn: 'Stabilitet ved ny fordeling' },
   { felt: 'historyDays', navn: 'Tidshorisont for utjevning' },
+  { felt: 'shortWindowDays', navn: 'Det korte vinduet' },
   { felt: 'catchUpLimit', navn: 'Største ekstra utjevning i én plan' },
 ]
 
@@ -421,7 +438,7 @@ function Fordelingsvekter({ regler, kanEndre, onEndre }: Endrer) {
     <Seksjon tittel="Vekter i fordelingen" hjelp="Høyere tall veier tyngre. Harde krav og dekning går alltid foran.">
       <div className="personalregler__felter">
         {VEKTER.map(({ felt, navn }) => {
-          const grense = felt === 'historyDays' || felt === 'catchUpLimit' ? ALLOCATION_FIELD_LIMITS[felt] : null
+          const grense = isAllocationLimitedField(felt) ? ALLOCATION_FIELD_LIMITS[felt] : null
           const enhet = grense ? (grense.unit === 'prosent' ? ' (%)' : ' (dager)') : ''
           return (
             <label key={felt} className="felt">
@@ -459,7 +476,9 @@ function Tall({
   heltall?: boolean
   disabled?: boolean
 }) {
-  const [tekst, setTekst] = useState<string | null>(null)
+  // Det som står i feltet mens det skrives, som «2,», overlever også en oppdatering av appen.
+  const navn = useContext(Bevaringsnavn)
+  const [tekst, setTekst] = useBevart<string | null>(navn && `${navn}-felt-${etikett}`, null)
   return (
     <input
       className="felt__inndata personalregler__tall"

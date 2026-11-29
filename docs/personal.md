@@ -1038,15 +1038,18 @@ bindende detaljspesifikasjon.
 - **Regler** (P4e, `src/personal/regler/`, etter prototypens `RulesPage.tsx`):
   statuskatalogen skrivebeskyttet med vaktfritaket (A-STA-06, A-REG-06),
   bemanningsbehovene per ukedag og helligdager, hvilke statuser som bemannes,
-  og rollevekten per stilling (tomt teller 1). Belastningen og vektene i
-  fordelingen står bak «Avanserte valg» (A-NY-15). Endringene samles i et
-  utkast, og «Se virkningen og lagre» viser først virkningen fra i dag, minst
+  og rollevekten per stilling (tomt teller 1). Belastningen og alle
+  innstillingene i fordelingen (vektene, stabiliteten, tidshorisonten, det
+  korte vinduet og grensen for utjevning) står bak «Avanserte valg»
+  (A-NY-15). Endringene samles i et utkast som, med teksten i feltene,
+  overlever en oppdatering av appen, og «Se virkningen og lagre» viser først virkningen fra i dag, minst
   365 dager frem eller til den siste registreringen, regnet med `ruleImpact`:
   udekkede plasser, registreringer som blir ugyldige eller gyldige og endret
   tilstedeværelse (A-REG-04, K-KON-3). Lagringen er en ny versjon fra i dag
   og endrer ingen registrering, historikk eller publisert plan. Har en annen
   lagret imens, forkastes utkastet med en melding (A-REG-05). Et forslag i
-  kladden blir foreldet, og virkningen sier fra.
+  kladden blir foreldet, og virkningen sier fra. Står fanen åpen over
+  midnatt, hentes oppsettet med den nye dagen (K-DAT-4).
 - **Medarbeidere** (P2c, `src/personal/medarbeidere/`, etter prototypens
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler
