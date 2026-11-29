@@ -89,6 +89,12 @@ const LAGRE = 'select public.personal_lagre_regler($1, $2, $3, $4)'
 const siste = async (person: string, f: string) => (await p.kall<{ siste: string | null }>(person, VIRKNING, [f])).siste
 const ENHET = { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }
 
+/** Den første arbeidsdagen fra og med `d`: ikke helg og ikke helligdag. */
+function arbeidsdagFra(d: string): string {
+  while (weekdayIndex(d) > 4 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
+  return d
+}
+
 /** Den n-te mandagen fra i dag som ikke er helligdag. */
 function mandag(n: number): string {
   let d = iDag
@@ -802,7 +808,7 @@ describe('tilgangen på serveren (K-TIL-2/3)', () => {
     const kladd = (await p.kall<{ kladd: { revisjon: number } }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd
     await p.kall('adminB', 'select public.personal_avbryt_kladd($1, $2)', [p.S, kladd.revisjon])
     await settPublisertTil(p, addDays(iDag, 550))
-    const sen = addDays(iDag, 600)
+    const sen = arbeidsdagFra(addDays(iDag, 600))
     await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
       p.S,
       JSON.stringify([{ medarbeider: id('Alma Berg'), dato: sen, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1, tid: null, merknad: null }]),

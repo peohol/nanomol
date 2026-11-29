@@ -77,6 +77,8 @@ interface Kontekst {
   medlem: string
   /** Oppsettet som gjelder, som `personal_lagre_oppsett` tar imot det. */
   oppsett: unknown
+  /** Stempelet for grunnlaget virkningen regnes ut fra (`personal_virkningsgrunnlag`, P4e). */
+  stempel: string
 }
 
 interface Inngang {
@@ -158,6 +160,17 @@ const INNGANGER: Record<string, Inngang> = {
     endrer: ['oppsett'],
     svar: (o: { version: number }, k) => o.version === k.oppsettversjon + 1,
   },
+  'personal_virkningsgrunnlag(fagmiljo uuid)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (v: { i_dag: string; stempel: string; siste: string | null }, k) => typeof v.i_dag === 'string' && v.stempel === k.stempel && 'siste' in v,
+  },
+  'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon, k.stempel],
+    endrer: ['oppsett'],
+    svar: (o: { version: number }, k) => o.version === k.oppsettversjon + 1,
+  },
   'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, 'reader', null],
@@ -214,6 +227,18 @@ const FORRETNINGSFEIL: { signatur: string; hva: string; argumenter: (k: Kontekst
     signatur: 'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)',
     hva: 'en eldre versjon av oppsettet',
     argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon - 1],
+    kode: 'PT409',
+  },
+  {
+    signatur: 'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)',
+    hva: 'et annet stempel enn grunnlaget',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon, 'et annet'],
+    kode: 'PT412',
+  },
+  {
+    signatur: 'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)',
+    hva: 'en eldre versjon av oppsettet',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon - 1, k.stempel],
     kode: 'PT409',
   },
 ]
@@ -367,6 +392,7 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
     udekket: (JSON.parse(krav!.detail!) as { udekket: number }).udekket,
     medlem,
     oppsett: { enhet: { timeZone: g.enhet!.timeZone, workYearStartMonth: g.enhet!.workYearStartMonth, hideWeekendsByDefault: g.enhet!.hideWeekendsByDefault }, regler: gjeldende },
+    stempel: (await p.kall<{ stempel: string }>(admin, 'select public.personal_virkningsgrunnlag($1)', [fagmiljo])).stempel,
   }
 }
 
