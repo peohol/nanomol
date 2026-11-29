@@ -1056,7 +1056,11 @@ bindende detaljspesifikasjon.
   `public.personal_klokker`; et vaktfritak ringer en egen rad som bare de
   som kan gi fritak, ser. Når kanalen kobles til, første gang og igjen,
   hentes det som er hentet eller hentes nå én gang til, og grunnlaget med, så
-  en endring før kanalen sto eller mens den var nede ikke går tapt. Et bytte
+  en endring før kanalen sto eller mens den var nede ikke går tapt. En måned
+  en henting ikke fikk oppdatert, fordi kallet feilet eller ikke ble gjort
+  etter feilen, huskes og hentes igjen ved «Prøv igjen», når den vises, ved
+  en ringing og ved neste tilkobling. Feilen står til den er hentet, også om
+  andre hentinger lykkes, og ingenting prøves igjen av seg selv. Et bytte
   av fagmiljø, rolle eller medarbeider i «Vis som», også når grunnlaget hentes
   på nytt med en annen rolle, gir en ny kalender: det hentede, køen, historien
   og meldingene begynner på nytt, det som ventet, sendes ikke, og svar på

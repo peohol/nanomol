@@ -9,7 +9,10 @@
  *   oppdatert med dørklokken (`public.personal_klokker`): en endring i en
  *   måned som er hentet, henter den måneden på nytt (K-KON-5). Når kanalen
  *   kobles til, første gang og igjen, hentes det som er hentet eller hentes,
- *   én gang til.
+ *   én gang til. En måned en henting ikke fikk oppdatert (feil, eller et
+ *   kall som ikke ble gjort etter feilen), huskes og hentes igjen ved «Prøv
+ *   igjen», når den vises, ved en ringing og ved tilkobling; feilen står til
+ *   den er hentet.
  * - Ett fagmiljø, én rolle og én medarbeider per kalender: et bytte gir en ny
  *   (`Kalenderdata` med nøkkel), og svar på eldre kall når den ikke.
  * - `commit` regner ut cellene som er endret, viser dem med en gang og
@@ -350,6 +353,13 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   // --- Hentingen ------------------------------------------------------------------------
   /** Månedene som skal hentes på nytt når køen er tom. */
   const skitne = useRef(new Set<Maned>())
+  /**
+   * Månedene en henting ikke fikk oppdatert: kallet feilet, eller det kom ikke
+   * så langt. Det som vises av dem, kan være foreldet til de er hentet igjen,
+   * ved «Prøv igjen», når de vises, eller når kanalen kobles til; feilen står
+   * til da, også om andre hentinger lykkes. Ingenting prøves igjen av seg selv.
+   */
+  const utdaterte = useRef(new Set<Maned>())
   /** Øker for hver lagret endring og ved et nytt fagmiljø eller ny rolle, så et eldre svar ikke skriver over noe nyere. */
   const endringsnr = useRef(0)
   const henter = useRef(new Set<Maned>())
@@ -386,20 +396,26 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         return
       }
       for (const m of nye) henter.current.add(m)
+      /** Månedene dette kallet har fått oppdatert eller lagt til side for en ny henting. */
+      const ferdige = new Set<Maned>()
       try {
         for (const gruppe of iKall(nye)) {
           const rom = tidsromFor(gruppe)!
           const start = endringsnr.current
           const oppforinger = await hentKalender(fagmiljo, rom.fra, rom.til)
           if (!levende.current) return
+          for (const m of gruppe) ferdige.add(m)
           if (start !== endringsnr.current || ref.current.venter.length) {
             for (const m of gruppe) skitne.current.add(m)
             continue
           }
           legg(gruppe.map((maned) => ({ maned, oppforinger: oppforinger.filter((o) => manedFor(o.entry.date) === maned) })))
+          for (const m of gruppe) utdaterte.current.delete(m)
         }
-        setHentefeil(null)
+        if (!utdaterte.current.size) setHentefeil(null)
       } catch (e) {
+        // Også gruppene etter den som feilet, er ikke hentet.
+        for (const m of nye) if (!ferdige.has(m)) utdaterte.current.add(m)
         if (levende.current) setHentefeil((e as Error).message)
       } finally {
         for (const m of nye) henter.current.delete(m)
@@ -418,14 +434,14 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   }, [])
   useEffect(() => {
     if (!onsket) return
-    const mangler = manederI(onsket.fra, onsket.til).filter((m) => !ref.current.maneder.has(m))
+    const mangler = manederI(onsket.fra, onsket.til).filter((m) => !ref.current.maneder.has(m) || utdaterte.current.has(m))
     if (mangler.length) void hent(mangler)
   }, [onsket, hent])
 
   const hentet = useCallback((fra: IsoDate, til: IsoDate) => manederI(fra, til).every((m) => maneder.has(m)), [maneder])
   const provIgjen = useCallback(() => {
     setHentefeil(null)
-    if (onsket) void hent(manederI(onsket.fra, onsket.til))
+    void hent([...(onsket ? manederI(onsket.fra, onsket.til) : []), ...utdaterte.current])
   }, [onsket, hent])
 
   // Et annet fagmiljø, en annen rolle eller medarbeider (`Kalenderdata` lager en ny kalender): det som venter,
@@ -448,7 +464,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       tidtaker = null
       // Hentede måneder, og de som hentes nå (også første gang): svaret kan være lest før endringen.
       const hentede = new Set(ref.current.maneder.keys())
-      const maneder = [...ringt].filter((m) => hentede.has(m) || henter.current.has(m))
+      const maneder = [...ringt].filter((m) => hentede.has(m) || henter.current.has(m) || utdaterte.current.has(m))
       ringt.clear()
       if (maneder.length) void hent(maneder, true)
       if (grunnlagRingt) {
@@ -472,6 +488,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         // ringt. Det som er hentet, og det som hentes nå, hentes én gang til, og grunnlaget med.
         for (const m of ref.current.maneder.keys()) ringt.add(m)
         for (const m of henter.current) ringt.add(m)
+        for (const m of utdaterte.current) ringt.add(m)
         grunnlagRingt = true
         senere()
       },

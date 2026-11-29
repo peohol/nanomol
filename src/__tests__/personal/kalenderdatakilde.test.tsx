@@ -14,6 +14,9 @@
  * - Dørklokken henter måneden som ringer, og bare den (K-KON-5).
  * - Dørklokken henter også det som er hentet eller hentes, når kanalen kobles
  *   til første gang og igjen (K-KON-5).
+ * - En måned en henting ikke fikk oppdatert (feil, eller ikke forsøkt etter
+ *   feilen), glemmes ikke: den hentes ved «Prøv igjen» og når den vises, og
+ *   feilen står til da (K-KON-5).
  * - Et bytte av rolle eller fagmiljø begynner helt på nytt, og svar på eldre
  *   kall når ikke den nye kalenderen (K-DAT-1, A-FRI-06).
  * - Revisjonene er unike for hele databasen, som sekvensen i `personal.oppforinger`.
@@ -27,6 +30,7 @@ import { useEffect, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
 import { DomainError, removeEntry, setExemption, setStatus, updateDetails } from '@delt/personal/commands'
+import { endOfMonth } from '@delt/personal/dates'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
@@ -48,6 +52,8 @@ const db = vi.hoisted(() => ({
   ventEndring: null as null | Promise<void>,
   /** Holder svaret på en henting tilbake til løftet er innfridd; svaret er lest før det. */
   vent: null as null | Promise<void>,
+  /** Så mange av de neste hentingene som begynner på datoen, feiler, som når nettet svikter. */
+  feil: new Map<string, number>(),
   ringer: null as null | ((n: number | null, rad?: Record<string, unknown> | null) => void),
   kanal: null as null | ((status: 'tilkoblet' | 'frakoblet') => void),
 }))
@@ -82,6 +88,11 @@ vi.mock('../../personal/kalender/api', async (original) => {
     ...ekte,
     hentKalender: async (_fm: string, fra: string, til: string) => {
       db.hentinger.push({ fra, til })
+      const feil = db.feil.get(fra) ?? 0
+      if (feil) {
+        db.feil.set(fra, feil - 1)
+        throw new ekte.Kalenderfeil('Kalenderen kunne ikke hentes. Prøv igjen.', false)
+      }
       const svar = [...db.celler.entries()].filter(([, c]) => c.entry.date >= fra && c.entry.date <= til).map(([k]) => les(k))
       if (db.vent) await db.vent
       return svar
@@ -245,6 +256,7 @@ beforeEach(() => {
   db.medFritak = false
   db.ventEndring = null
   db.vent = null
+  db.feil.clear()
   hentGrunnlag.mockClear()
 })
 
@@ -706,6 +718,86 @@ describe('dørklokken (K-KON-5)', () => {
     await act(async () => slipp())
     await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-14')?.statusId).toBe(S.away))
     expect(db.hentinger).toEqual([MANED, MANED])
+  })
+})
+
+describe('en henting som feiler eller ikke blir gjort (K-KON-5, A-NY-12)', () => {
+  const DES = '2026-12-03'
+  const MAR = '2027-03-10'
+  const MAI = '2027-05-12'
+  const maned = (dag: string) => ({ fra: `${dag.slice(0, 7)}-01`, til: endOfMonth(dag) })
+  const vent = (ms: number) => act(async () => void (await new Promise((ok) => setTimeout(ok, ms))))
+  /** En annen planlegger lagrer Ferie, med ny revisjon, uten at dørklokken når fram. */
+  const ferieFraAnnen = (dag: string) => {
+    const c = db.celler.get(`${dag}|a`)!
+    db.celler.set(`${dag}|a`, { ...c, entry: { ...c.entry, statusId: S.vacation }, revisjon: ++db.sisteRevisjon })
+  }
+  const vist = (r: Kilde, dag: string) => celle(r.result.current.state, 'a', dag)?.statusId
+  async function gaTil(r: Kilde, dag: string) {
+    const { fra, til } = maned(dag)
+    act(() => r.result.current.vis(fra, til))
+    await waitFor(() => expect(r.result.current.hentet(fra, til)).toBe(true))
+  }
+
+  it('glemmer ikke en måned som ikke ble oppdatert ved tilkobling: den hentes når den vises, og andre hentinger friskmelder den ikke', async () => {
+    for (const dag of [DES, MAR, MAI]) lagret('a', dag, S.away)
+    const r = await vis('planner')
+    await gaTil(r, MAR)
+    await gaTil(r, MAI)
+    await gaTil(r, DES)
+    expect(db.hentinger).toEqual([MANED, maned(MAR), maned(MAI)])
+
+    // Kanalen er nede mens en annen endrer mars og mai. Ved tilkoblingen lykkes desember, mars feiler (to ganger), og mai prøves ikke.
+    act(() => db.kanal?.('frakoblet'))
+    ferieFraAnnen(MAR)
+    ferieFraAnnen(MAI)
+    db.feil.set(maned(MAR).fra, 2)
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(r.result.current.hentefeil).toBe('Kalenderen kunne ikke hentes. Prøv igjen.'))
+    expect(db.hentinger.slice(3)).toEqual([MANED, maned(MAR)])
+
+    // En vellykket henting av desember (dørklokken) friskmelder ikke mars og mai.
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+    })
+    await waitFor(() => expect(db.hentinger).toHaveLength(6))
+    await vent(50)
+    expect(r.result.current.hentefeil).not.toBeNull()
+
+    // «Prøv igjen» mens desember vises, henter desember og månedene som ikke ble oppdatert; mars feiler igjen, og mai prøves ikke.
+    act(() => r.result.current.provIgjen())
+    await waitFor(() => expect(r.result.current.hentefeil).not.toBeNull())
+    expect(db.hentinger.slice(6)).toEqual([MANED, maned(MAR)])
+    // Ingen ny henting av seg selv.
+    await vent(600)
+    expect(db.hentinger).toHaveLength(8)
+    expect([vist(r, MAR), vist(r, MAI)]).toEqual([S.away, S.away])
+
+    // Mars og mai hentes når de vises, uten ny ringing: endringen fra den andre vises.
+    await gaTil(r, MAR)
+    await waitFor(() => expect(vist(r, MAR)).toBe(S.vacation))
+    expect(r.result.current.hentefeil).not.toBeNull()
+    await gaTil(r, MAI)
+    await waitFor(() => expect(vist(r, MAI)).toBe(S.vacation))
+    await waitFor(() => expect(r.result.current.hentefeil).toBeNull())
+    expect(db.hentinger.slice(8)).toEqual([maned(MAR), maned(MAI)])
+  })
+
+  it('henter en måned som ikke ble oppdatert, ved «Prøv igjen» også når en annen måned vises', async () => {
+    for (const dag of [DES, MAR]) lagret('a', dag, S.away)
+    const r = await vis('planner')
+    await gaTil(r, MAR)
+    await gaTil(r, DES)
+    ferieFraAnnen(MAR)
+    db.feil.set(maned(MAR).fra, 1)
+    await act(async () => {
+      db.ringer?.(1, { maned: '2027-03-01' })
+    })
+    await waitFor(() => expect(r.result.current.hentefeil).not.toBeNull())
+    act(() => r.result.current.provIgjen())
+    await waitFor(() => expect(vist(r, MAR)).toBe(S.vacation))
+    expect(r.result.current.hentefeil).toBeNull()
+    expect(db.hentinger.slice(2)).toEqual([maned(MAR), MANED, maned(MAR)])
   })
 })
 
