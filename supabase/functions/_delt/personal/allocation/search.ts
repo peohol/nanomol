@@ -282,6 +282,17 @@ export function improve(sol: Solution): number {
   return passes;
 }
 
+/**
+ * Planen slik den står, som en løsning: hver plass har den som har vakten nå
+ * (`incumbent`), og de andre plassene er tomme. Brukes for å vurdere en plass
+ * i en plan som er justert for hånd, uten søket (`explainSlot`).
+ */
+export function solutionFor(pr: Problem): Solution {
+  const solution = new Solution(pr);
+  solution.apply(pr.slots.flatMap((s) => (solution.incumbentOf(s.index) >= 0 ? [[s.index, solution.incumbentOf(s.index)] as Change] : [])));
+  return solution;
+}
+
 export interface SearchResult {
   solution: Solution;
   passes: number;
