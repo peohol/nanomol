@@ -127,3 +127,33 @@
   align-items: center;
   gap: var(--rom-2);
 }
+
+/* «Lag forslag»: perioden, modusen og tillatelsen på én rad når det er plass. */
+.vaktfordeling__forslag {
+  display: grid;
+  gap: var(--rom-3);
+  padding: var(--rom-4);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-panel);
+  background: var(--flate);
+}
+
+.vaktfordeling__skjema {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--rom-3) var(--rom-4);
+}
+
+.vaktfordeling__skjema .felt {
+  flex: 0 1 11rem;
+}
+
+.vaktfordeling__notater {
+  display: grid;
+  gap: var(--rom-1);
+  margin: 0;
+  padding-left: var(--rom-5);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}

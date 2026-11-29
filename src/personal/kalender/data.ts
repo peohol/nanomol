@@ -39,6 +39,21 @@ export interface Kalendergrunnlag {
   medarbeidere: Medarbeider[]
   /** Siste dag i den publiserte vaktplanen (`personal.vaktplaner`), eller `null` når ingenting er publisert. */
   publisertTil: IsoDate | null
+  /**
+   * Stillingen per dag for medarbeiderne med konto (#602), når den er lest for
+   * et tidsrom (bare serveren, for fordelingen). Uten den, og utenfor
+   * periodene, gjelder stillingen i profilen.
+   */
+  stillinger?: ReadonlyMap<string, readonly Stillingsperiode[]>
+}
+
+/** Stillingen en medarbeider hadde fra og med `fra` til og med `til` (`null`: uten stilling). */
+export interface Stillingsperiode {
+  fra: IsoDate
+  til: IsoDate
+  stilling: string | null
+  /** Navnet når stillingen er fjernet fra lista siden (#602); den står likevel, så tidligere vekter står. */
+  fjernet?: string
 }
 
 function lesEnhet(v: unknown, fagmiljo: string): Unit {
@@ -83,12 +98,18 @@ export function forsteDag(m: Medarbeider): IsoDate | undefined {
 const kvalifisertPaa = (m: Medarbeider, dag: IsoDate): string[] =>
   [...new Set(m.kvalifikasjoner.filter((k) => k.fra <= dag && (k.til === null || dag <= k.til)).map((k) => k.status))].sort()
 
-function person(m: Medarbeider, dag: IsoDate, aktiv: boolean): Person {
-  return { id: m.id, name: m.navn, categoryId: m.stilling ?? UTEN_STILLING.id, qualifications: kvalifisertPaa(m, dag), active: aktiv }
+/** Stillingen dagen: fra periodene når de er lest og dekker dagen, ellers fra profilen. */
+function stillingPaa(m: Medarbeider, dag: IsoDate, stillinger: Kalendergrunnlag['stillinger']): string | null {
+  const p = stillinger?.get(m.id)?.find((x) => x.fra <= dag && dag <= x.til)
+  return p ? p.stilling : m.stilling
 }
 
-/** Dagene medarbeiderlisten skifter, utenom i dag: når en periode eller en kvalifikasjon begynner eller slutter. */
-function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate): IsoDate[] {
+function person(m: Medarbeider, dag: IsoDate, aktiv: boolean, stilling: string | null): Person {
+  return { id: m.id, name: m.navn, categoryId: stilling ?? UTEN_STILLING.id, qualifications: kvalifisertPaa(m, dag), active: aktiv }
+}
+
+/** Dagene medarbeiderlisten skifter, utenom i dag: når en periode, en kvalifikasjon eller en stilling begynner eller slutter. */
+function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate, stillinger: Kalendergrunnlag['stillinger']): IsoDate[] {
   const dager = new Set<IsoDate>([RULES_EPOCH])
   const legg = (d: IsoDate | null, etter = 0) => {
     if (!d) return
@@ -99,8 +120,18 @@ function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate): IsoDate[]
     const perioder = m.syntetisk ? [{ fra: m.aktivFra, til: m.aktivTil }] : m.perioder
     for (const p of perioder) (legg(p.fra), legg(p.til, 1))
     for (const k of m.kvalifikasjoner) (legg(k.fra), legg(k.til, 1))
+    for (const p of stillinger?.get(m.id) ?? []) (legg(p.fra), legg(p.til, 1))
   }
   return [...dager].sort()
+}
+
+/** Stillingene i periodene som er fjernet fra lista siden, med navnet de hadde (#602). */
+function fjernedeStillinger(g: Kalendergrunnlag): StaffCategory[] {
+  const kjente = new Set(g.kategorier.map((k) => k.id))
+  const ut = new Map<string, StaffCategory>()
+  for (const perioder of g.stillinger?.values() ?? [])
+    for (const p of perioder) if (p.stilling && p.fjernet && !kjente.has(p.stilling)) ut.set(p.stilling, { id: p.stilling, name: p.fjernet, short: p.fjernet })
+  return [...ut.values()]
 }
 
 /**
@@ -114,21 +145,34 @@ function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate): IsoDate[]
  */
 export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag: IsoDate = g.iDag): PlannerState {
   const rules = g.regelsett[g.regelsett.length - 1]!
-  const harUtenStilling = g.medarbeidere.some((m) => !m.stilling)
+  // En stilling som er fjernet fra lista, står i historikken med vekten den hadde (#602, personal.md §8.5).
+  // En ukjent stilling ellers står som uten stilling (B14).
+  const fjernede = fjernedeStillinger(g)
+  const kjente = new Set([...g.kategorier, ...fjernede].map((k) => k.id))
+  const stilling = (m: Medarbeider, dag: IsoDate) => {
+    const s = stillingPaa(m, dag, g.stillinger)
+    return s && kjente.has(s) ? s : null
+  }
   const dutyShares: Record<string, DutyShareSchedule> = Object.fromEntries(g.medarbeidere.map((m) => [m.id, m.vaktandel]))
-  const liste = (dag: IsoDate) => g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag)))
+  const liste = (dag: IsoDate) => g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag), stilling(m, dag)))
   const snapshot = (dag: IsoDate) => ({ effectiveFrom: dag, people: liste(dag) })
-  const skift = skifter(g.medarbeidere, iDag)
+  const skift = skifter(g.medarbeidere, iDag, g.stillinger)
+  const people = liste(iDag)
+  const peopleHistory = skift.filter((dag) => dag < iDag).map(snapshot)
+  const peopleSchedule = skift.filter((dag) => dag > iDag).map(snapshot)
+  const harUtenStilling = [people, ...peopleHistory.map((x) => x.people), ...peopleSchedule.map((x) => x.people)].some((l) =>
+    l.some((x) => x.categoryId === UTEN_STILLING.id),
+  )
   return {
     unit: g.enhet,
-    categories: harUtenStilling ? [...g.kategorier, UTEN_STILLING] : g.kategorier,
-    people: liste(iDag),
+    categories: [...g.kategorier, ...fjernede, ...(harUtenStilling ? [UTEN_STILLING] : [])],
+    people,
     rules,
     ruleVersions: g.regelsett.slice(0, -1),
     ruleVersionSeq: rules.version,
     peopleFrom: iDag,
-    peopleHistory: skift.filter((dag) => dag < iDag).map(snapshot),
-    peopleSchedule: skift.filter((dag) => dag > iDag).map(snapshot),
+    peopleHistory,
+    peopleSchedule,
     entries,
     dutyShares,
     ...(g.publisertTil ? { publishedThrough: g.publisertTil } : {}),

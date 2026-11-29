@@ -23,6 +23,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { byggPersongalleri, opprettFagmiljo, opprettMedlem, type Person, type Persongalleri } from '../hjelp/persongalleri'
 import { feilFra, nyDatabase, opprettBruker, som } from '../hjelp/testdatabase'
+import type { Fordelingsoppsett } from '../../personal/fordeling/endepunkt'
 
 const MIGRASJONER = resolve(__dirname, '../../../supabase/migrations')
 
@@ -142,6 +143,65 @@ export async function syntetiskFagmiljo<N extends string>(
   for (const k of planleggere) await p.kall(konto[administrator], 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [id, konto[k]])
   return { id, konto }
 }
+
+/**
+ * Kaller SQL som tjenesterollen, slik serverendepunktet gjør med den hemmelige
+ * nøkkelen (P4c): uten innlogget bruker. Gir den første verdien i den første
+ * raden.
+ */
+export const somTjenesten = <R = unknown>(p: Personaldatabase, sql: string, parametre: unknown[] = []) =>
+  p.db.transaction(async (tx) => {
+    await tx.query(`select set_config('role', 'service_role', true)`)
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ role: 'service_role' })])
+    const rad = (await tx.query<Record<string, R>>(sql, parametre)).rows[0]
+    return rad ? Object.values(rad)[0]! : (null as R)
+  })
+
+/** Den som kaller gjennom `rpcSom`: en person, eller tjenesterollen. */
+export const TJENESTEROLLEN = Symbol('tjenesterollen')
+
+/**
+ * Et kall til `public.<funksjon>` med navngitte argumenter, slik supabase-js
+ * gjør det gjennom PostgREST (`rpc`), med svaret eller feilen på samme form:
+ * som personen, eller som tjenesterollen.
+ */
+export const rpcSom =
+  (p: Personaldatabase, kaller: Person | string | typeof TJENESTEROLLEN) =>
+  async (
+    funksjon: string,
+    argumenter: Record<string, unknown>,
+  ): Promise<{ data: unknown; error: { code?: string; message: string; details?: string } | null }> => {
+    const navn = Object.keys(argumenter)
+    const sql = `select public.${funksjon}(${navn.map((n, i) => `${n} => $${i + 1}`).join(', ')})`
+    const verdier = navn.map((n) => (argumenter[n] !== null && typeof argumenter[n] === 'object' ? JSON.stringify(argumenter[n]) : argumenter[n]))
+    try {
+      return { data: kaller === TJENESTEROLLEN ? await somTjenesten(p, sql, verdier) : await p.kall(kaller, sql, verdier), error: null }
+    } catch (e) {
+      const f = e as { code?: string; message?: string; detail?: string }
+      return { data: null, error: { code: f.code, message: f.message ?? '', details: f.detail } }
+    }
+  }
+
+/** Det oppdiktede tokenet til en person, for `fordelingsoppsett`. */
+export const testtoken = (person: Person | string) => `test:${person}`
+
+/**
+ * Serverendepunktet for forslaget (`behandleFordeling`) mot testdatabasen:
+ * Supabase Auth er byttet ut med `testtoken`, og kallene går som PostgREST
+ * ville gjort dem, som den innloggede eller som tjenesterollen. `forKall`
+ * kjøres før hvert kall med tjenesterollen.
+ */
+export const fordelingsoppsett = (p: Personaldatabase, forKall: (funksjon: string) => Promise<void> = async () => {}): Fordelingsoppsett => ({
+  innlogget: async (t) => (t.startsWith('test:') ? p.id(t.slice(5)) : null),
+  somBruker: (t) => rpcSom(p, t.slice(5)),
+  tjeneste: () => {
+    const rpc = rpcSom(p, TJENESTEROLLEN)
+    return async (funksjon, argumenter) => {
+      await forKall(funksjon)
+      return rpc(funksjon, argumenter)
+    }
+  },
+})
 
 /** Så langt frem publisert omfang kan stå: alle vaktene i testen er publisert. */
 export const ALT_PUBLISERT = '2099-12-31'

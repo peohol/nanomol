@@ -1,7 +1,7 @@
-import { allocatedTypes, type AllocationRequest } from './allocation/model.ts';
+import { allocatedTypes, MAX_PERIOD_DAYS, type AllocationRequest } from './allocation/model.ts';
 import { proposalFingerprint } from './allocation/proposal.ts';
 import { DomainError, newId } from './commands.ts';
-import { addDays, eachDay } from './dates.ts';
+import { addDays, diffDays, eachDay, formatDateNo } from './dates.ts';
 import { seesExemptionDetails } from './permissions.ts';
 import { cellKey, dayCoverage, entryAt, entryIndex, entryProblems, personById, statusIndex, transitionErrors } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, StatusDefinition } from './types.ts';
@@ -298,6 +298,9 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
             entries: opEndring.size ? [...op.entries.filter((e) => !opEndring.has(nokkel(e))), ...[...opEndring.values()].filter((e): e is CalendarEntry => !!e)] : op.entries,
           };
     const liste = [...celler.values()];
+    // Forslaget selv utvider kladden til perioden som er valgt; en manuell endring kan ikke utvide den hvor som helst.
+    const hinder = kladd && !alltidKladd && fra && til ? utvidelseHinder(kladd, fra, til, today, op.publishedThrough) : null;
+    if (hinder) throw new DomainError(hinder);
     const endretKladd = !kladd || liste.length !== kladd.celler.length || liste.some((c, i) => c !== kladd.celler[i]) || fra !== kladd.fra || til !== kladd.til;
     // En tom kladd forsvinner, unntatt med et forslag eller med lov til å endre den publiserte planen (som i databasen).
     const nyKladd: Kladd | null = !endretKladd ? kladd : liste.length || kladd?.forslag || kladd?.tillatPublisert ? { tillatPublisert: false, ...kladd, fra: fra!, til: til!, celler: liste } : null;
@@ -382,6 +385,48 @@ export function forslagForeldet(op: PlannerState, kladd: Kladd | null, today: Is
 }
 
 export const FORELDET = 'Kalenderen er endret siden forslaget ble laget. Oppdater forslaget for en ny vurdering før publisering.';
+
+/**
+ * Hvorfor en manuell endring ikke kan utvide kladden til `fra`–`til`, eller
+ * `null` (B19, OUSFAR). Med et automatisk forslag kan delen av kladden som
+ * ikke har passert, være høyst like lang som et forslag (`MAX_PERIOD_DAYS`),
+ * så forslaget alltid kan oppdateres samlet (`nyttForslagHinder`). Med lov til å endre publisert plan kan den
+ * ikke utvides over publiserte dager den ikke gjaldt fra før, så tillatelsen
+ * aldri gjelder dager den ikke er valgt for. Ellers kan kladden utvides som
+ * før. Databasen kontrollerer det samme (`personal.etter_kladdendring`).
+ */
+export function utvidelseHinder(kladd: Pick<Kladd, 'fra' | 'til' | 'tillatPublisert' | 'forslag'>, fra: IsoDate, til: IsoDate, today: IsoDate, publishedThrough: IsoDate | undefined): string | null {
+  if (fra === kladd.fra && til === kladd.til) return null;
+  const start = fra < today ? today : fra;
+  if (kladd.forslag && start <= til && diffDays(start, til) + 1 > MAX_PERIOD_DAYS)
+    return `Kladden har et automatisk forslag, og da kan den delen som ikke har passert, være høyst ${MAX_PERIOD_DAYS} dager, så forslaget kan oppdateres samlet. Endringen ville gjort den ${formatDateNo(start)} til ${formatDateNo(til)}. Publiser eller avbryt forslaget først.`;
+  if (kladd.tillatPublisert && publishedThrough) {
+    const etter = maks(today, addDays(kladd.til, 1))!;
+    const for_ = maks(today, fra)!;
+    const forFoer = minst(publishedThrough, addDays(kladd.fra, -1))!;
+    if ((til > kladd.til && etter <= minst(til, publishedThrough)!) || (fra < kladd.fra && for_ <= forFoer))
+      return `Kladden har lov til å endre publisert plan ${formatDateNo(kladd.fra)} til ${formatDateNo(kladd.til)}. Endringen ville tatt med publiserte dager utenfor, som tillatelsen ikke er valgt for. Lag et nytt forslag for hele perioden, eller publiser kladden først.`;
+  }
+  return null;
+}
+
+/**
+ * Hvorfor et nytt forslag ikke kan legges på kladden, eller `null` (B19,
+ * OUSFAR): det må dekke hele kladden fra i dag, så hele kladden vurderes på
+ * grunnlaget forslaget lagres med, og beholde tillatelsen til å endre
+ * publisert plan, så tillatelsen aldri gjelder dager den ikke er valgt for.
+ * Databasen kontrollerer det samme (`personal_lagre_forslag`).
+ */
+export function nyttForslagHinder(kladd: Pick<Kladd, 'fra' | 'til' | 'tillatPublisert'> | null, request: Pick<AllocationRequest, 'from' | 'to' | 'allowPublished'>, today: IsoDate): string | null {
+  if (!kladd) return null;
+  const start = kladd.fra < today ? today : kladd.fra;
+  const fra = request.from < today ? today : request.from;
+  if (start <= kladd.til && (fra > start || request.to < kladd.til))
+    return `Kladden gjelder ${formatDateNo(start)} til ${formatDateNo(kladd.til)}. Et nytt forslag må dekke hele kladden fra i dag, så hele kladden vurderes på nytt. Velg en periode som dekker den, eller avbryt kladden først.`;
+  if (kladd.tillatPublisert && !request.allowPublished)
+    return 'Kladden har lov til å endre publisert plan. Tillat endringer i publisert plan også for det nye forslaget, eller avbryt kladden først.';
+  return null;
+}
 
 /** Hva «Publiser forslag» vil gjøre, uten å gjøre det. */
 export function publiseringsplan(op: PlannerState, kladd: Kladd, today: IsoDate, gjeldende: Gjeldende = sammeSomErstattet): Publiseringsplan {

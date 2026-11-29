@@ -36,6 +36,9 @@
  *   handlinger, ikke steg som kan angres. De gjelder nøyaktig den kladden
  *   (revisjonen og planen), de konfliktene eller den publiseringen brukeren
  *   så og bekreftet.
+ * - Det automatiske forslaget lages på serveren (`lagForslag`, P4c), som
+ *   legger det i kladden og svarer med kladden etterpå. Det er heller ikke et
+ *   steg som kan angres.
  * - Alle andre ser den operative planen, uten noe fra kladden (K-KLA-1).
  *
  * Databasen kontrollerer alt på nytt ved hvert kall.
@@ -55,6 +58,7 @@ import {
   type Kladdvisning,
   type Publiseringsplan,
 } from '@delt/personal/kladd'
+import type { AllocationRequest } from '@delt/personal/allocation'
 import { can } from '@delt/personal/permissions'
 import { cellKey, entryAt, entryIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
@@ -72,19 +76,10 @@ import {
   type Overgang,
   type Varsel,
 } from './Kalenderdata'
-import {
-  avbrytKladd,
-  endredeCeller,
-  endreKladd,
-  hentKladd,
-  kladdceller,
-  kladdendringer,
-  publiserKladd,
-  trekkTilbake as trekkTilbakeKall,
-  type Kladdsvar,
-  type SistePublisering,
-} from './kladd'
-import { dato } from './visning'
+import { avbrytKladd, endreKladd, hentKladd, lagForslag as lagForslagKall, publiserKladd, trekkTilbake as trekkTilbakeKall } from './kladd'
+import { endredeCeller, kladdceller, kladdendringer, type Kladdsvar, type SistePublisering } from './kladdmodell'
+import { dato, flertall } from './visning'
+import type { Forslagsvisning } from '../fordeling/forslag'
 
 const VENT = 'Vent til den forrige endringen er lagret.'
 const IKKE_HENTET = 'Kladden er ikke hentet ennå. Prøv igjen om et øyeblikk.'
@@ -159,6 +154,9 @@ export interface Kladdlag {
    * kan angres.
    */
   fjernKonflikter: (viste: readonly Kladdcelle[]) => Promise<boolean>
+  /** «Lag forslag» eller «Oppdater forslaget» for perioden, oppå kladden. Svarer med forslaget, eller `null` når det ikke ble laget (feilen er vist). */
+  /** Bare når kladden fortsatt er den brukeren så (`forventetRevisjon`, null uten kladd; A-PUB-10). */
+  lagForslag: (request: AllocationRequest, forventetRevisjon: number | null) => Promise<Forslagsvisning | null>
 }
 
 const Kontekst = createContext<Kladdlag | null>(null)
@@ -206,6 +204,7 @@ function operativtLag(state: PlannerState, planlegger = false): Kladdlag {
     publiser: async () => ({ ok: false }),
     trekkTilbake: async () => false,
     fjernKonflikter: async () => false,
+    lagForslag: async () => null,
   }
 }
 
@@ -354,6 +353,19 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       }),
     [paEgneOverganger],
   )
+  // Med et automatisk forslag også når kalenderen eller grunnlaget kan være endret, også utenfor det som er
+  // hentet, og når dagen skifter: serveren avgjør om forslaget er foreldet (A-PUB-03, K-KLA-4). Til svaret er
+  // hentet, er det som vises, usikkert, så forslaget ikke publiseres som ferskt.
+  const medForslag = !!svar?.kladd?.forslag
+  const forrigeSignal = useRef({ entries: ekte.state.entries, klokke: ekte.endringsklokke, today })
+  useEffect(() => {
+    const f = forrigeSignal.current
+    if (f.entries === ekte.state.entries && f.klokke === ekte.endringsklokke && f.today === today) return
+    forrigeSignal.current = { entries: ekte.state.entries, klokke: ekte.endringsklokke, today }
+    if (!medForslag) return
+    settAvklarer(true)
+    void hent()
+  }, [hent, medForslag, ekte.state.entries, ekte.endringsklokke, today])
 
   // --- Planen ----------------------------------------------------------------------------
   const kladd = svar?.kladd ?? null
@@ -580,7 +592,8 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
         }
         if (levende.current) {
           notify((e as Error).message, 'error')
-          if (e instanceof Kalenderfeil && e.konflikt) void hent()
+          // En konflikt, eller et forslag som er blitt foreldet: kladden hentes på nytt, så det vises.
+          if (e instanceof Kalenderfeil) void hent()
         }
         return { ok: false }
       } finally {
@@ -682,6 +695,33 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
     [fagmiljo, handling, settSvar, notify, erstatter],
   )
 
+  const lagForslag = useCallback(
+    async (request: AllocationRequest, forventetRevisjon: number | null): Promise<Forslagsvisning | null> => {
+      if ((ref.current.kladd?.revisjon ?? null) !== forventetRevisjon) {
+        notify(KLADD_ENDRET, 'error')
+        return null
+      }
+      let forslag: Forslagsvisning | null = null
+      await handling(
+        () => lagForslagKall(fagmiljo, request, forventetRevisjon),
+        ({ svar: s, forslag: f }, startet) => {
+          settSvar(s, startet)
+          // Forslaget erstatter kladden: stegene i den gjelder celler som ikke er slik lenger.
+          settHistorie({ past: [], future: [] })
+          ref.current.ekte.glemGjorOm()
+          forslag = f
+          const u = f.uncovered.length
+          notify(
+            `Forslaget er lagt i kladden med ${flertall(f.changes.length, 'endring', 'endringer')}.${u ? ` ${flertall(u, 'plass står', 'plasser står')} udekket.` : ''}`,
+            u ? 'warning' : 'success',
+          )
+        },
+      )
+      return forslag
+    },
+    [fagmiljo, handling, settSvar, notify],
+  )
+
   // --- Det som vises --------------------------------------------------------------------------
   const kladdVerdi = useMemo((): Kladdlag => {
     const anvendt = new Map(visning.anvendt.map((c) => [cellKey(c.personId, c.date), c]))
@@ -712,8 +752,9 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       publiser,
       trekkTilbake,
       fjernKonflikter,
+      lagForslag,
     }
-  }, [operativ, kladd, svar, hentefeil, hent, usikkert, visning, gjeldende, plan, grunnlag, arbeider, avbryt, publiser, trekkTilbake, fjernKonflikter])
+  }, [operativ, kladd, svar, hentefeil, hent, usikkert, visning, gjeldende, plan, grunnlag, arbeider, avbryt, publiser, trekkTilbake, fjernKonflikter, lagForslag])
 
   const dataVerdi = useMemo(
     (): Kalenderdata => ({

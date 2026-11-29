@@ -622,6 +622,87 @@ registrering uten lås. I kladden er det cellen slik den ble vist som avgjør
 kladdcellen mangler eller er i konflikt, så en ny merknad i kladden ikke
 låser opp en låst vakt ved publiseringen. Fordelingen (P4c) endrer aldri en låst vakt.
 
+### Det automatiske forslaget (P4c: K-DAT-5, K-KLA-6, A-PUB-03, A-FRI-04)
+
+`*_personal_fordeling.sql`. Forslaget lages på serveren
+(`api/personal-fordeling.js`, logikken i `src/personal/fordeling/`), fordi
+fordelingen bruker vaktfritaket, som vaktplanansvarlig ikke skal se, og et
+forslag for et helt år tar flere sekunder. Endepunktet autentiserer brukeren
+hos Supabase Auth, slår opp rollen som brukeren (`personal_grunnlag`, bare
+`editCalendar`) og kontrollerer perioden før det bruker tjenesterollen mot to
+funksjoner som bare den når. Begge gjør resten av transaksjonen til et kall
+fra brukeren (`personal.som_bruker`), så tilgangen, medlemskapet og
+funksjonsbryteren kontrolleres på nytt som ellers.
+
+- **Grunnlaget** (`personal.forslagsgrunnlag(fagmiljø, fra, til)`, høyst
+  1500 dager): alt forslaget bygger på, som deterministisk JSON. Grunnlaget
+  for kalenderen uten det som avhenger av hvem som spør (dagen i dag,
+  oppsettet, medarbeiderne med kvalifikasjoner, perioder og vaktandel,
+  publisert omfang), stillingen per dag for medarbeiderne med konto
+  (`intern.stillingsperioder`, #602; en stilling som er fjernet fra lista
+  siden, står med navnet, så tidligere dager vektes som før) og
+  registreringene i tidsrommet med fritaket. **Avtrykket**
+  (`personal.avtrykk`) er md5 av det. Tidsrommet er det domenet sier kan
+  påvirke forslaget (`inputRange`).
+- `public.personal_fordelingsgrunnlag(fagmiljø, bruker, fra, til)` gir
+  rollen, grunnlaget, avtrykket og kladden. Svaret forlater aldri serveren.
+- `public.personal_lagre_forslag(fagmiljø, bruker, forventet_revisjon,
+  endringer, forslag, avtrykk)` legger forslaget i kladden. `PT409` når
+  kladden er en annen enn den brukeren så (revisjonen kommer fra nettleseren,
+  null uten kladd, og endepunktet kontrollerer den også før beregningen),
+  eller grunnlaget er endret siden lesingen. Kladden opprettes eller
+  utvides til perioden fra i dag, og tillatelsen til å endre publisert plan
+  settes før endringene vurderes. Endringene (opptil 5000) går gjennom den
+  samme kjernen som `personal_endre_kladd` (`personal.endre_kladd`), i ett,
+  så reglene vurderes med hele dagen. Forslaget lagres på kladden
+  (`personal.kladder.forslag`: perioden og modusen, notatene og tidsrommet
+  grunnlaget ble lest for) med avtrykket (`forslag_avtrykk`). Svaret har
+  også rollen slik den er ved lagringen (under tilgangslåsen), og
+  endepunktet filtrerer forslaget etter den, ikke etter rollen før
+  beregningen (K-DAT-1, K-TIL-7).
+- **Foreldelsen**: kladden viser `forslag.foreldet` når avtrykket av
+  grunnlaget nå er et annet, også etter et nytt vaktfritak, en ny stilling,
+  en tilbaketrekking eller en ny dag. Manuelle endringer i kladden gjør ikke
+  forslaget foreldet. Publiseringen avviser et foreldet forslag (`22023`),
+  kontrollert i `personal_publiser_kladd` mot grunnlaget slik det er før
+  publiseringen selv endrer publisert omfang og registreringene, til det er
+  oppdatert med et nytt forslag («Oppdater forslaget»).
+- **Hele grunnlaget står til transaksjonen er ferdig**: lagringen og
+  publiseringen av en kladd med forslag tar oppsettet eksklusivt
+  (`personal.las_oppsett`). Alt som endrer grunnlaget, tar det delt:
+  kalenderen, fritaket, medarbeiderne, kvalifikasjonene, vaktandelen og
+  oppsettet, og en ny stilling i hvert fagmiljø der brukeren er medarbeider
+  (utløseren `stillingshistorikk_personal_las`). En endring som kom først,
+  gjør forslaget foreldet; en som kommer etter, venter. Bare fagmiljøet
+  venter. Prøvd med to forbindelser mot Postgres 17.
+- **Et forslag uten endringer** står i kladden med tidsrommet og forslaget
+  (`personal.etter_kladdendring`), også når den siste vakten tas ut for
+  hånd, så de udekkede plassene kan bekreftes og publiseres, eller forslaget
+  oppdateres eller avbrytes.
+- **Et nytt forslag på en kladd** må dekke hele kladden fra i dag og beholde
+  tillatelsen til å endre publisert plan (`22023`, som `nyttForslagHinder` i
+  domenet), så hele kladden er vurdert på grunnlaget i avtrykket, kladden
+  aldri blir lengre enn et forslag kan være, og tillatelsen aldri gjelder
+  dager den ikke er valgt for. Skjemaet sier fra og kan utvide perioden til
+  hele kladden.
+- **En manuell endring som utvider en kladd** avvises (`22023`, i
+  `personal.etter_kladdendring`, som `utvidelseHinder` i domenet), og hele
+  endringen rulles tilbake, når kladden har et forslag og delen som ikke har
+  passert, ville blitt lengre enn et forslag kan være (366 dager), eller når
+  kladden har lov til å endre publisert plan og ville tatt med publiserte
+  dager utenfor tidsrommet. Så kan et forslag alltid oppdateres for hele
+  kladden, og tillatelsen utvides aldri lydløst. Ellers utvides kladden som
+  før, og fanen viser perioden forslaget er beregnet for til det er
+  oppdatert.
+- **Foreldelsen gjelder grunnlaget forslaget er beregnet på**: en endring i
+  kalenderen utenfor tidsrommet fanen har hentet, i oppsettet,
+  kvalifikasjonene eller dagen i dag, henter kladden på nytt når den har et
+  forslag, så foreldelsen vises (`endringsklokke` i `Kalenderdata`).
+
+Nettleseren får kladden slik den ble lagret og forslaget etter lesemodellen
+(`proposalView` uten tilstanden): uten vaktfritaket og uten tallene som
+avhenger av det for roller uten myndighet over fritak.
+
 ### Låserekkefølgen
 
 Den er den samme overalt: tilgangen (delt), oppsettet (delt), datoene
@@ -656,6 +737,9 @@ Tidligere dager beholder versjonen som gjaldt da.
 
 `*_personal_vaktplan.sql` setter publisert omfang til den siste dagen med en
 fordelt vakt, så den operative planen er den samme som før.
+
+`*_personal_fordeling.sql` legger bare til: kolonnene for forslaget på
+kladden, funksjonene for tjenesterollen og utløseren på publiseringene.
 
 ## Testene
 

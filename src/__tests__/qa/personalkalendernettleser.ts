@@ -27,12 +27,19 @@
  * - K14 fanen Vaktfordeling: publisering med bekreftelse av de udekkede
  *   plassene og tilbaketrekking (A-PUB-02, A-PUB-03, A-PUB-09);
  * - K15 fanen i mørkt tema og på smal skjerm, og «Avbryt» med bekreftelse (A-PUB-10).
+ * - K16 «Lag forslag» (P4c): serverendepunktet (`behandleFordeling`, med
+ *   Supabase Auth og tjenesterollen i den lokale databasen) legger forslaget i
+ *   kladden uten å sende vaktfritaket til nettleseren, en endring i
+ *   kalenderen gjør det foreldet, og «Oppdater forslaget» fornyer det
+ *   (A-PUB-03, A-FRI-04).
  *
  * Registreringene i Sandkasse fra neste uke og utover, kladden og
  * publiseringene fjernes før og etter, så kjøringen kan gjentas.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalkalendernettleser.ts
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
+import { behandleFordeling } from '../../personal/fordeling/endepunkt'
+import { FORDELINGSADRESSE } from '../../personal/kalender/kladdmodell'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
@@ -70,13 +77,35 @@ const publiserTil = (dag: string) =>
   sql(
     `insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${dag}') on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`,
   )
+/** Antallet celler i kladden, og om den har et forslag (`n|forslag`), eller tom uten kladd. */
+const kladden = () =>
+  lokalSql(
+    s,
+    `select coalesce((select (select count(*) from personal.kladdceller c where c.kladd_id = k.id) || '|' || (k.forslag is not null) from personal.kladder k where k.fagmiljo_id = '${sandkasse}'), '')`,
+  )
+/**
+ * Serverendepunktet for forslaget, kjørt her mot den lokale databasen, for
+ * siden (appen serveres uten Vercels funksjoner). Svaret til nettleseren tas
+ * vare på, så K16 kan kontrollere hva som sendes.
+ */
+const svarFraFordelingen: string[] = []
+async function medFordelingen(side: Side) {
+  const env = { SUPABASE_URL: s.API_URL, SUPABASE_PUBLISHABLE_KEY: s.PUBLISHABLE_KEY, SUPABASE_SECRET_KEY: s.SECRET_KEY }
+  await side.route(`**${FORDELINGSADRESSE}`, async (rute: Side) => {
+    const r = rute.request()
+    const svar = await behandleFordeling(new Request(r.url(), { method: r.method(), headers: r.headers(), body: r.postData() ?? undefined }), env)
+    const tekst = await svar.text()
+    svarFraFordelingen.push(tekst)
+    await rute.fulfill({ status: svar.status, headers: Object.fromEntries(svar.headers), body: tekst })
+  })
+}
 /** Kladdcellen i databasen som `status|låst`, eller tom. */
 const kladdcelle = (navn: string, dag: string) =>
   lokalSql(
     s,
     `select coalesce((select coalesce(c.status_id, '') || '|' || c.laast from personal.kladdceller c join personal.kladder k on k.id = c.kladd_id where k.fagmiljo_id = '${sandkasse}' and c.medarbeider_id = '${id(navn)}' and c.dato = '${dag}'), '')`,
   )
-// Kalenderen prøves først som den operative planen: neste uke er publisert (K1–K12). Kladden prøves etter det (K13–K15).
+// Kalenderen prøves først som den operative planen: neste uke er publisert (K1–K12). Kladden prøves etter det (K13–K16).
 publiserTil(addDays(FRE, 7))
 logg(`Sandkasse ${sandkasse}, neste uke fra ${MAN}`)
 
@@ -165,6 +194,7 @@ const miljo = await apneTestmiljo()
 try {
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 } })
   gjeldende = admin
+  await medFordelingen(admin)
   const konsoll: string[] = []
   admin.on('pageerror', (e: Error) => konsoll.push(e.message))
   // Feil som en feilgrense fanger, kommer bare i konsollen.
@@ -493,6 +523,48 @@ try {
     await innen(10_000, 'ingen kladd', () => admin.getByText('Det er ingen kladd nå.', { exact: false }).isVisible())
     krev(statusI(NAVN.alma, MAN) === '', 'Avbryt endret den operative planen')
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+  })
+
+  await kpunkt('K16 «Lag forslag» legger forslaget i kladden uten vaktfritaket, og «Oppdater forslaget» fornyer et foreldet forslag', async () => {
+    rydd()
+    publiserTil(addDays(MAN, -1))
+    // Et vaktfritak i perioden: fordelingen bruker det, nettleseren får det ikke.
+    sql(
+      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, fritak, regelversjon) select '${sandkasse}', '${id(NAVN.emil)}', '${ONS}', 'borte', true, (personal.oppsett_for('${sandkasse}', '${ONS}')).versjon`,
+    )
+    await tilVaktfordelingen(admin)
+    const skjema = admin.locator('.vaktfordeling__forslag')
+    await skjema.getByLabel('Fra').fill(MAN)
+    await skjema.getByLabel('Til').fill(addDays(FRE, 7))
+    await skjema.getByRole('slider', { name: 'Hva skal gjøres' }).focus()
+    await admin.keyboard.press('ArrowRight')
+    krev(
+      (await skjema.getByRole('slider', { name: 'Hva skal gjøres' }).getAttribute('aria-valuetext')) === 'Fordel på nytt',
+      'modusen er ikke «Fordel på nytt»',
+    )
+    await bilde(admin, 'k16-skjema')
+    await skjema.getByRole('button', { name: 'Lag forslag' }).click()
+    await innen(60_000, 'forslaget i kladden', async () => /^[1-9]\d*\|true$/.test(kladden()))
+    const kladd = admin.locator('.vaktfordeling__kladd')
+    await innen(10_000, 'kladden vist', () => kladd.getByText('Ikke publisert').isVisible())
+    const svar = svarFraFordelingen.at(-1) ?? ''
+    krev(/"kladd"/.test(svar) && !/exempt|fritak|forslagsgrunnlag|avtrykk/.test(svar), `svaret til nettleseren: ${svar.slice(0, 300)}`)
+    await bilde(admin, 'k16-forslag')
+    const etter = kladden()
+
+    // En endring i kalenderen gjør forslaget foreldet.
+    sql(
+      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) select '${sandkasse}', '${id(NAVN.jonas)}', '${TOR}', 'ferie', (personal.oppsett_for('${sandkasse}', '${TOR}')).versjon on conflict (medarbeider_id, dato) do update set status_id = 'ferie'`,
+    )
+    await tilVaktfordelingen(admin)
+    await innen(10_000, 'forslaget foreldet', () => kladd.getByText('Oppdater forslaget for en ny vurdering', { exact: false }).isVisible())
+    krev(await kladd.getByRole('button', { name: 'Publiser forslag' }).isDisabled(), 'et foreldet forslag kan publiseres')
+    await bilde(admin, 'k16-foreldet')
+    await kladd.getByRole('button', { name: 'Oppdater forslaget' }).click()
+    await innen(60_000, 'forslaget fornyet', async () => (await kladd.getByText('Oppdater forslaget for en ny vurdering', { exact: false }).count()) === 0)
+    krev(!(await kladd.getByRole('button', { name: 'Publiser forslag' }).isDisabled()), 'det fornyede forslaget kan ikke publiseres')
+    krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+    return `kladden ${etter}, deretter ${kladden()}`
   })
 } finally {
   rydd()

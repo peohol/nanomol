@@ -927,8 +927,10 @@ vaktplanansvarlig ikke skal se. Et forslag for et helt år tok om lag
 4,5 sekunder i prototypen, mer enn CPU-tiden en Edge-funksjon får. Standard
 er derfor et serverendepunkt i Vercel med den samme delte koden, som
 kontrollerer innloggingen og rollen i databasen før det leser noe, og som har
-en fast tidsgrense. Plasseringen og grensen fastsettes etter måling i P4. Forslaget lagres med
-avtrykket som redigerbar kladd. «Publiser forslag» validerer og godtar/
+en fast tidsgrense (60 sekunder). Målt i P4c: et forslag for et helt år med tolv
+medarbeidere tar om lag 4,4 sekunder, en måned om lag 0,15 sekunder
+(`api/personal-fordeling.js`, docs/personal-database.md, «Det automatiske
+forslaget»). Forslaget lagres med avtrykket som redigerbar kladd. «Publiser forslag» validerer og godtar/
 publiserer i én kommando. Endret grunnlag må vurderes på nytt.
 Svaret til rollen følger lesemodellen.
 
