@@ -11,7 +11,8 @@
  *   (K-UI-2);
  * - F3 «Vis som» Alma Berg: «Mine vakter» viser hennes publiserte vakter,
  *   ikke andres, og raden åpner dagen i dagsvisningen (A-NY-10);
- * - F4 «Alle mine vakter» åpner fanen med vaktene uke for uke;
+ * - F4 «Alle mine vakter» åpner fanen med vaktene uke for uke, og vakttallene
+ *   viser bare antallet per vakttype og medarbeider (A-BEL-06);
  * - F5 smal skjerm med berøring, lyst og mørkt tema: ingen sidelengs rulling
  *   (K-UI-3).
  *
@@ -154,7 +155,7 @@ try {
     return rader.join(', ')
   })
 
-  await fpunkt('F4 «Alle mine vakter» åpner fanen med vaktene uke for uke', async () => {
+  await fpunkt('F4 «Alle mine vakter» åpner fanen med vaktene uke for uke, og vakttallene', async () => {
     await tilForsiden(admin)
     await admin.getByRole('link', { name: 'Alle mine vakter' }).click()
     await innen(20_000, 'fanen', async () => (await admin.locator('.minevakter__uke').count()) > 0)
@@ -162,6 +163,14 @@ try {
     const uker = await admin.locator('.minevakter__ukenavn').allInnerTexts()
     krev(uker.length === 2, `ukene ${uker.join(', ')}`)
     krev((await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link', { name: 'Mine vakter' }).getAttribute('aria-current')) === 'page', 'fanen er ikke merket')
+    // Vakttallene (A-BEL-06): bare antallet per vakttype og medarbeider i den publiserte planen.
+    const tall = admin.locator('.minevakter__tall')
+    await innen(20_000, 'vakttallene', async () => (await tall.locator('tbody tr').count()) > 0)
+    const rad = async (navn: string) => (await tall.locator('tbody tr', { has: admin.getByRole('rowheader', { name: navn }) }).locator('td').allInnerTexts()).join('/')
+    krev((await tall.locator('thead th').allInnerTexts()).join('/') === 'Medarbeider/Vakt 1/Vakt 2', 'kolonnene i vakttallene')
+    krev((await rad(ALMA)) === '1/1', `Alma: ${await rad(ALMA)}`)
+    krev((await rad(MAJA)) === '1/0', `Maja: ${await rad(MAJA)}`)
+    krev(!/Forventet|Avvik|%/.test(await tall.innerText()), 'vakttallene viser mer enn antallet')
     await bilde(admin, 'f4-fanen')
     await admin.emulateMedia({ colorScheme: 'dark' })
     await vent(300)

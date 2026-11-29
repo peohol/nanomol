@@ -294,6 +294,58 @@ describe('Mine vakter', () => {
   })
 })
 
+describe('vakttallene i fanen Mine vakter (A-BEL-06)', () => {
+  /** Fanen som den innloggede, til vakttallene er regnet. */
+  async function fanen(bruker: Person) {
+    t.bruker = bruker
+    const g = lesGrunnlag(await grunnlag(p, bruker))
+    await vis(bruker, <Minevakterside fagmiljo={fagmiljo} grunnlag={g} hentPaNytt={async () => true} />, () => document.querySelector('.minevakter__tall table, .minevakter__tall .oppsummering__tom'))
+    const tabell = document.querySelector('.minevakter__tall table')!
+    return {
+      hode: [...tabell.querySelectorAll('thead th')].map((th) => th.textContent),
+      rader: [...tabell.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((c) => c.textContent)),
+      tekst: document.querySelector('.minevakter__tall')!.textContent!,
+    }
+  }
+
+  it('viser bare antallet per vakttype og medarbeider i den publiserte planen, for en kollega, og det samme med og uten et skjult fritak', async () => {
+    await settPublisertTil(p, dag[3]!)
+    await operativt(['Alma Berg', dag[0]!, V1], ['Alma Berg', dag[2]!, V1], ['Maja Holte', dag[1]!, V2], ['Maja Holte', dag[3]!, S_ID.away])
+    // En vakt i kladden etter publisert plan telles ikke.
+    await iKladden(['Maja Holte', dag[5]!, V1])
+    const uten = await fanen('vanligB')
+    expect(uten.hode).toEqual(['Medarbeider', 'Vakt 1', 'Vakt 2'])
+    const rad = (navn: string) => uten.rader.find((r) => r[0] === navn)
+    expect(rad('Alma Berg')).toEqual(['Alma Berg', '2', '0'])
+    expect(rad('Maja Holte')).toEqual(['Maja Holte', '0', '1'])
+    // Ingen forventet antall, avvik, vaktandel eller ledige dager.
+    expect(uten.tekst).not.toMatch(/Forventet|Avvik|%|Ledige|Vaktandel/i)
+    expect(t.kall).not.toContain('personal_kladd')
+
+    // Et administrativt fritak på Majas Borte endrer ikke noe kollegaen ser.
+    const borte = (await kalender(p, 'arkitektB', dag[3]!, dag[3]!)).oppforinger.find((o) => o.medarbeider === id('Maja Holte'))!
+    await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [p.S, id('Maja Holte'), dag[3], borte.revisjon, (borte as { fritak_revisjon?: number }).fritak_revisjon ?? null])
+    const med = await fanen('vanligB')
+    expect(med).toEqual(uten)
+  })
+
+  it('avviser et selvvalgt tidsrom over 731 dager uten å hente det', async () => {
+    await vis('vanligB', <Minevakterside fagmiljo={fagmiljo} grunnlag={lesGrunnlag(await grunnlag(p, 'vanligB'))} hentPaNytt={async () => true} />, () => document.querySelector('.minevakter__tall table, .minevakter__tall .oppsummering__tom'))
+    fireEvent.change(screen.getByRole('slider', { name: 'Tidsrom' }), { target: { value: '2' } })
+    const fra = screen.getByLabelText('Fra') as HTMLInputElement
+    const til = screen.getByLabelText('Til') as HTMLInputElement
+    expect(fra.value).not.toBe('')
+    const kall = t.kall.length
+    fireEvent.change(til, { target: { value: addDays(fra.value, 731) } })
+    expect((await screen.findByRole('alert')).textContent).toContain('høyst 731 dager')
+    expect(t.kall.slice(kall)).not.toContain('personal_kalender')
+    fireEvent.change(til, { target: { value: addDays(fra.value, 730) } })
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    // 731 dager hentes i to kall (personal_kalender tar høyst 400).
+    await waitFor(() => expect(t.kall.slice(kall).filter((k) => k === 'personal_kalender')).toHaveLength(2))
+  })
+})
+
 describe('en dag åpnet fra en lenke', () => {
   it('vises i dagsvisningen, uten å endre visningen brukeren har lagret', async () => {
     t.innstilling = { visning: 'maned', filter: { fremhev: [], skjult: [], helg: true }, dag: { kategori: 'tilstede', sortering: 'navn' } }

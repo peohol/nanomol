@@ -114,7 +114,8 @@ export function erArbeidsdag(rules: RuleSet, d: IsoDate): boolean {
 export const fridag = (rules: RuleSet, d: IsoDate): string | undefined =>
   erArbeidsdag(rules, d) ? undefined : (holidayName(d, workCalendarOf(rules).holidayCalendar ?? 'no') ?? (isWeekend(d) ? 'Helg' : 'Ikke arbeidsdag'))
 
-const sammenlign = new Intl.Collator('nb').compare
+/** Alfabetisk etter norsk rekkefølge. */
+export const sammenlign = new Intl.Collator('nb').compare
 const etterNavn = (a: Personrad, b: Personrad) => sammenlign(a.person.name, b.person.name)
 
 /** Hvem som er med en dag. Utelatt: alle domenet regner som aktive. */

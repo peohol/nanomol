@@ -12,3 +12,50 @@
   color: var(--blekk-dempet);
   font: italic var(--vekt-medium) 1rem / 1 var(--skrift-display);
 }
+
+/* Vakttallene (A-BEL-06): bare antallet, med tidsrommet som i vaktbelastningen. */
+.minevakter__tall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  margin-top: var(--rom-7);
+}
+
+.minevakter__tallhode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-3) var(--rom-5);
+}
+
+.minevakter__overskrift {
+  margin: 0;
+  font: var(--vekt-medium) var(--tekst-ingress) / 1.2 var(--skrift-display);
+}
+
+.minevakter__skjema {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--rom-3) var(--rom-4);
+}
+
+.minevakter__dempet {
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.minevakter__advarsel {
+  margin: 0;
+  padding: var(--rom-3) var(--rom-4);
+  border-left: 4px solid var(--alvorlig-kant);
+  border-radius: var(--runding-felt);
+  background: var(--alvorlig-flate);
+  color: var(--alvorlig-blekk);
+}
+
+.minevakter__meg > * {
+  background: var(--aksent-flate);
+}

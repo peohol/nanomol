@@ -349,13 +349,14 @@ Bygd i `src/personal/fordeling/` (serverendepunktet `api/personal-fordeling.js`,
 
 ### P5 – Dagen i dag og Mine vakter (#638)
 
-Bygd i `src/personal/forside/` (Dagen i dag og den publiserte planen for flatene som bare leser den), `src/personal/mine/` (panelet og fanen Mine vakter) og adressen `#/kalender/dag/<dato>`. Ingen migrasjon. Testene står i `src/__tests__/personal/forsidepaneler.test.tsx` (mot databasen med alle migrasjonene), `kalenderside.test.tsx` og `inngang.test.ts`.
+Bygd i `src/personal/forside/` (Dagen i dag og den publiserte planen for flatene som bare leser den), `src/personal/mine/` (panelet og fanen Mine vakter med vakttallene) og adressen `#/kalender/dag/<dato>`. Ingen migrasjon. Testene står i `src/__tests__/personal/forsidepaneler.test.tsx` (mot databasen med alle migrasjonene), `kalenderside.test.tsx` og `inngang.test.ts`.
 
 | Gruppe | Bygd i P5 | Prøvd av | Står igjen |
 | --- | --- | --- | --- |
 | NY-09 | Dagen i dag øverst på forsiden for dem som har personalfunksjonen der de arbeider: datoen mellom like piler, «I dag» og «I kalenderen» til dagen i dagsvisningen; de fremhevede oppgavene som kort, Til stede etter stilling, Jobber et annet sted og Fraværende med statusen under navnet, hver medarbeider én gang; ingen knapper eller lenker på medarbeiderne, bare en forklaring der det finnes en merknad; bare den publiserte planen, også for vaktplanansvarlige, og «Ikke publisert» aldri lik «Udekket» (K-UI-4); feiler en ny henting, vises feilen og ikke det som var hentet | `forsidepaneler.test.tsx`, `kalenderside.test.tsx` | Profilbilder (A-UX-05) venter på §3.4/§8.13; initialer til da |
 | NY-10 | Mine vakter: de tre neste egne publiserte vaktene og oppgavene på forsiden med «Alle mine vakter», og fanen `#/kalender/mine` for alle roller med alle kommende uke for uke; hver rad lenker til dagen; aldri kladden eller andres | `forsidepaneler.test.tsx`, `inngang.test.ts`, `medarbeiderfane.test.tsx` | Påminnelsene i fanen (P6) |
 | KAL | `#/kalender/dag/<dato>` åpner dagen i dagsvisningen uten å endre den lagrede visningen; en dag som ikke finnes, og adressen uten tilgang, er en ukjent adresse (K-SKJ-2) | `forsidepaneler.test.tsx`, `inngang.test.ts`, `kalenderside.test.tsx` | — |
+| BEL | A-BEL-06 (fra P4d, #637): seksjonen Vakttall i fanen Mine vakter for alle roller viser bare antallet vakter per vakttype og medarbeider i den publiserte planen, for 3 eller 12 måneder eller et selvvalgt tidsrom på høyst 731 dager; aldri forventet, avvik, vaktandel, ledige dager eller kladd, og utvalget avhenger ikke av fritak. Regnes i nettleseren fra `personal_kalender`, ikke fra fordelingsgrunnlaget (`src/personal/mine/Vakttall.tsx`) | `forsidepaneler.test.tsx` | — |
 | SKJ | Personalpanelene hentes bare gjennom `src/sidekode.ts` når de vises for noen med funksjonen; uten funksjonen hentes verken koden eller noe fra databasen (K-SKJ-8) | `inngang.test.ts`, `kalenderside.test.tsx` | — |
 
 ## Startverdier som ikke er vedtatt

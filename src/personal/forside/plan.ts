@@ -10,6 +10,7 @@
  * (en ny dag, eller endringer gjort et annet sted imens).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { addDays } from '@delt/personal/dates'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
 import { FinnesIkke, hentGrunnlag, type Personalgrunnlag } from '../grunnlag'
 import { hentKalender } from '../kalender/api'
@@ -81,8 +82,23 @@ export async function hentLesbarplan(fagmiljo: string, tidsrom: (g: Kalendergrun
   }
   const lest = lesKalendergrunnlag(g, fagmiljo)
   const t = tidsrom(lest)
-  const oppforinger = await hentKalender(fagmiljo, t.fra, t.til)
-  return lesbarplan(lest, oppforinger.map((o) => o.entry), t)
+  const deler = await Promise.all(delerAv(t).map((d) => hentKalender(fagmiljo, d.fra, d.til)))
+  return lesbarplan(lest, deler.flat().map((o) => o.entry), t)
+}
+
+/** Lengste tidsrom i ett kall (`personal_kalender` tar høyst 400 dager). */
+const DAGER_PER_KALL = 366
+
+/** Tidsrommet delt i sammenhengende deler på høyst {@link DAGER_PER_KALL} dager. */
+export function delerAv({ fra, til }: Tidsrom): Tidsrom[] {
+  const ut: Tidsrom[] = []
+  for (let f = fra; f <= til; ) {
+    const slutt = addDays(f, DAGER_PER_KALL - 1)
+    const t = slutt < til ? slutt : til
+    ut.push({ fra: f, til: t })
+    f = addDays(t, 1)
+  }
+  return ut
 }
 
 /**
@@ -94,25 +110,29 @@ export async function hentLesbarplan(fagmiljo: string, tidsrom: (g: Kalendergrun
  *
  * Feiler en ny henting, vises feilen og ikke det som var hentet før: svaret
  * kan være at tilgangen er borte (som forsidens egne paneler, docs/forside.md).
+ * Uten `tidsrom` hentes ingenting (som et ugyldig selvvalgt tidsrom).
  */
-export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: (g: Kalendergrunnlag) => Tidsrom, grunnlag?: Personalgrunnlag): Plantilstand {
+export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Kalendergrunnlag) => Tidsrom) | null, grunnlag?: Personalgrunnlag): Plantilstand {
   const [svar, settSvar] = useState<{ nokkel: string; plan: Lesbarplan | null } | { nokkel: string; feil: true } | null>(null)
   const kall = useRef(0)
   const gjeldende = `${fagmiljo}|${nokkel}`
   const rom = useRef(tidsrom)
   rom.current = tidsrom
 
+  const aktiv = tidsrom !== null
   const hent = useCallback(async () => {
     const n = (kall.current += 1)
+    if (!rom.current) return
     const svarFor = (s: NonNullable<typeof svar>) => {
       if (n === kall.current) settSvar(s)
     }
     try {
-      svarFor({ nokkel: gjeldende, plan: await hentLesbarplan(fagmiljo, (g) => rom.current(g), grunnlag) })
+      const t = rom.current
+      svarFor({ nokkel: gjeldende, plan: await hentLesbarplan(fagmiljo, (g) => t(g), grunnlag) })
     } catch {
       svarFor({ nokkel: gjeldende, feil: true })
     }
-  }, [fagmiljo, gjeldende, grunnlag])
+  }, [fagmiljo, gjeldende, grunnlag, aktiv])
 
   useEffect(() => {
     void hent()

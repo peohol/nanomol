@@ -7,7 +7,8 @@
  * - fanen `#/kalender/mine`, med alle kommende uke for uke.
  *
  * Hver rad er en lenke til dagen i kalenderens dagsvisning
- * (`#/kalender/dag/<dato>`). Fanen har plass til påminnelsene (P6) under lista.
+ * (`#/kalender/dag/<dato>`). Under lista i fanen står vakttallene for alle
+ * (`Vakttall.tsx`, A-BEL-06), og så påminnelsene (P6).
  */
 import { useCallback, useMemo } from 'react'
 import { addDays, isoWeek, startOfWeek } from '@delt/personal/dates'
@@ -21,6 +22,7 @@ import type { Faneinnhold } from '../faner'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { dato, detaljtekst, mineOppgaver } from '../kalender/visning'
 import { useLesbarplan, type Lesbarplan, type Plantilstand, type Tidsrom } from '../forside/plan'
+import { Vakttallseksjon } from './Vakttall'
 import './mine.css'
 
 /** Minst så mange dager fram vises; er planen publisert lenger, så langt den er publisert. */
@@ -105,6 +107,7 @@ export function Minevakterside({ fagmiljo, grunnlag }: Faneinnhold) {
       ) : tilstand.status === 'finnesIkke' ? null : (
         <Panelstatus innhold={tilstand} />
       )}
+      <Vakttallseksjon fagmiljo={fagmiljo} grunnlag={grunnlag} />
     </div>
   )
 }

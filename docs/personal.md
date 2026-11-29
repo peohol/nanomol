@@ -1198,8 +1198,12 @@ bindende detaljspesifikasjon.
   oppgaver (statusene i gruppen til stede) i den publiserte planen, fra i
   dag til det publiserte, minst 60 og høyst 365 dager frem. På forsiden de
   tre neste med «Alle mine vakter»; i fanen `#/kalender/mine` alle, uke for
-  uke. Hver rad lenker til `#/kalender/dag/<dato>`. Påminnelsene (P6)
-  settes inn i fanen.
+  uke. Hver rad lenker til `#/kalender/dag/<dato>`. Nederst i fanen står
+  Vakttall (A-BEL-06, `Vakttall.tsx`): bare antallet vakter per vakttype og
+  medarbeider i den publiserte planen, for 3 eller 12 måneder eller et
+  selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
+  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Påminnelsene
+  (P6) settes inn i fanen.
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
   redigering, ikke en sammenpresset tabell.
