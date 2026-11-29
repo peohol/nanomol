@@ -1,0 +1,15 @@
+{
+  "id": "20261129-190058-1a8571",
+  "semver": "patch",
+  "opprettet": "2026-11-29T19:00:58Z",
+  "sammendrag": "Personalkalenderen: raskere statusboble i helåret, og I dag blir i raden",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Statusboblen og bunnarket åpnes omtrent dobbelt så raskt i helåret når kalenderen har et helt år med registreringer.",
+    "«I dag» og hurtigtasten T går til dagens celle for medarbeideren du sist sto på, ikke bare til datoen øverst."
+  ],
+  "bareSystemarkitekter": true
+}
