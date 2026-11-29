@@ -179,6 +179,11 @@ export interface Kalenderdata {
   endringsklokke: number
   /** Henter tidsrommet på nytt nå (etter en publisering eller tilbaketrekking). */
   hentPaNytt: (fra: IsoDate, til: IsoDate) => Promise<void>
+  /**
+   * Henter grunnlaget med rollen på nytt etter en avvist tilgang: siden låses
+   * til rollen er bekreftet, eller sier fra at kalenderen ikke finnes (P3).
+   */
+  bekreftTilgang: () => void
   /** En endring venter på svar eller sendes nå. */
   lagrer: () => boolean
   /** Kladden slik databasen svarte på den siste endringen sendt med kladdcellene, og når kallet begynte (`tikk`). */
@@ -1045,6 +1050,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     kladdklokke,
     endringsklokke,
     hentPaNytt,
+    bekreftTilgang: hentGrunnlagPaNytt,
     lagrer,
     kladdsvar,
     bindKladd,

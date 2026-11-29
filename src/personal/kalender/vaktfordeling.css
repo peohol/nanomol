@@ -32,10 +32,21 @@
 }
 
 .vaktfordeling__publisering small,
-.vaktfordeling__dempet {
+.vaktfordeling__dempet,
+.vaktfordeling__gammelt {
   margin: 0;
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
+}
+
+/* Et svar fra før den siste endringen: merket med teksten over og en stiplet ramme, uten å svekke kontrasten (`Svarstatus`). */
+.vaktfordeling__gammelt {
+  font-weight: 600;
+}
+
+[data-gammelt] {
+  outline: var(--kant) dashed var(--linje-kontroll);
+  outline-offset: 2px;
 }
 
 .vaktfordeling__kladd {
@@ -156,4 +167,169 @@
   padding-left: var(--rom-5);
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
+}
+
+/* En celle i endringene åpner vurderingen av plassene (A-FKL-01). */
+.vaktfordeling__celle {
+  display: block;
+  width: 100%;
+  margin: calc(-1 * var(--rom-1));
+  padding: var(--rom-1);
+  border: 0;
+  border-radius: var(--runding-felt);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vaktfordeling__celle:hover {
+  background: var(--flate-hevet);
+}
+
+.vaktfordeling__celle:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 1px;
+}
+
+/* «Vis vurdering»: hver plass, og hver medarbeider med dommen og årsaken. */
+.vurdering {
+  display: grid;
+  gap: var(--rom-4);
+}
+
+.vurdering__plass {
+  display: grid;
+  gap: var(--rom-2);
+}
+
+.vurdering__tittel {
+  margin: 0;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+}
+
+.vurdering__liste {
+  display: grid;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vurdering__liste li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--rom-3);
+  padding: var(--rom-2) var(--rom-3);
+  border-radius: var(--runding-felt);
+}
+
+.vurdering__liste li[data-dom='chosen'] {
+  background: var(--aksent-flate);
+  font-weight: var(--vekt-halvfet);
+}
+
+.vurdering__liste li[data-dom='busy'],
+.vurdering__liste li[data-dom='blocked'] {
+  color: var(--blekk-dempet);
+}
+
+.vurdering__arsak {
+  grid-column: 1 / -1;
+  color: var(--blekk-dempet);
+  font-weight: normal;
+}
+
+/* Vaktbelastningen: valgene ved siden av tittelen når det er plass. */
+.vaktfordeling__belastning {
+  --avvik-for-faa: var(--info);
+  --avvik-for-mange: var(--alvorlig);
+  display: grid;
+  gap: var(--rom-3);
+  padding: var(--rom-4);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-panel);
+  background: var(--flate);
+}
+
+.vaktfordeling__valg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-3);
+}
+
+.vaktfordeling__tidslinje {
+  display: block;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  font-weight: normal;
+}
+
+.vaktfordeling__belastningstabell td {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Avviket som liggende stolper med null i midten: for få til venstre i blått,
+ * for mange til høyre i rødt (A-BEL-04). Paret skilles også ved fargesvakt
+ * syn, og hver farge har minst 3:1 mot flaten (palette.test.ts). Med kladd er
+ * stolpen før en ramme og stolpen etter fylt.
+ */
+.vaktfordeling__avvik {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-width: 11rem;
+}
+
+.avvik {
+  position: relative;
+  flex: 1 1 7rem;
+  height: 1rem;
+}
+
+.avvik__akse {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: var(--blekk-dempet);
+}
+
+.avvik__stolpe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+}
+
+.avvik__stolpe[data-retning='for-faa'] {
+  --avvik-farge: var(--avvik-for-faa);
+}
+
+.avvik__stolpe[data-retning='for-mange'] {
+  --avvik-farge: var(--avvik-for-mange);
+}
+
+.avvik__stolpe {
+  background: var(--avvik-farge);
+}
+
+.avvik__stolpe[data-for] {
+  top: 0;
+  bottom: 55%;
+  border: 2px solid var(--avvik-farge);
+  background: none;
+}
+
+.avvik__stolpe[data-etter] {
+  top: 55%;
+  bottom: 0;
+}
+
+.avvik__tall {
+  white-space: nowrap;
 }

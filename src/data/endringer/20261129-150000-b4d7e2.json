@@ -1,0 +1,16 @@
+{
+  "id": "20261129-150000-b4d7e2",
+  "semver": "minor",
+  "opprettet": "2026-11-29T15:00:00Z",
+  "sammendrag": "Personalkalenderen: vurdering av en vakt og vaktbelastningen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "I fanen Vaktfordeling viser «Vis vurdering» for en vakt i kladden hvem som har den, og om hver medarbeider er mulig, opptatt eller ikke mulig, med årsaken.",
+    "Vaktbelastningen viser per medarbeider vaktandelen, ledige dager og antall vakter for tre eller tolv måneder eller et selvvalgt tidsrom, og med en kladd også hvordan det blir etter publisering.",
+    "Forventet antall og avviket, og hvor mye dårligere planen blir med en annen medarbeider, vises bare for dem som har myndighet over vaktfritak."
+  ],
+  "bareSystemarkitekter": true
+}

@@ -16,6 +16,10 @@
  *     som kontrollerer rollen på nytt som den innloggede
  *     (`personal_fordelingsgrunnlag` og `personal_lagre_forslag`).
  *
+ * Det samme endepunktet gir vurderingen av en plass og vaktbelastningen
+ * (P4d, `vurdering.ts`), fra det samme grunnlaget og etter den samme
+ * rekkefølgen.
+ *
  * Kladden må være den brukeren så (`forventetRevisjon`, null uten kladd), både
  * før beregningen og ved lagringen, så et forslag aldri lydløst erstatter en
  * annens nyere arbeid i kladden (A-PUB-10). Nettleseren får kladden slik
@@ -24,13 +28,16 @@
  * nøkkelen leses fra miljøet her og forlater aldri serveren.
  */
 import { createClient } from '@supabase/supabase-js'
-import { allocationPeriodError, type AllocationMode, type AllocationRequest } from '@delt/personal/allocation'
+import { allocationPeriodError, checkWorkloadPeriod, type AllocationMode, type AllocationRequest } from '@delt/personal/allocation'
 import { DomainError } from '@delt/personal/commands'
 import { isIsoDate } from '@delt/personal/dates'
+import type { IsoDate } from '@delt/personal/types'
 import { can, isRole } from '@delt/personal/permissions'
 import { bearer, serverklient, supabaseUrl, svar, type Miljo } from '../../server/tilgang'
 import { byggTilstand, lesKalendergrunnlag, objekt } from '../kalender/data'
+import { lesKladdsvar } from '../kalender/kladdmodell'
 import { grunnlagstidsrom, lagForslag, lesFordelingsgrunnlag } from './forslag'
+import { lagBelastning, lagVurdering, vurderingsforesporsel } from './vurdering'
 
 /** En feil fra databasen slik supabase-js gir den. */
 export interface Rpcfeil {
@@ -111,51 +118,104 @@ async function kall(rpc: Rpc, funksjon: string, argumenter: Record<string, unkno
   return data
 }
 
-/** Forespørselen: fagmiljøet, perioden, modusen og tillatelsen (`AllocationRequest`) og revisjonen av kladden brukeren så. */
-async function lesForesporsel(foresporsel: Request): Promise<{ fagmiljo: string; request: AllocationRequest; forventetRevisjon: number | null }> {
+/** Det nettleseren ber om: et forslag på kladden brukeren så, en vurdering av en plass eller vaktbelastningen. */
+type Foresporsel =
+  | { handling: 'forslag'; fagmiljo: string; request: AllocationRequest; forventetRevisjon: number | null }
+  | { handling: 'vurdering'; fagmiljo: string; dato: IsoDate; statusId: string }
+  | { handling: 'belastning'; fagmiljo: string; fra: IsoDate; til: IsoDate }
+
+async function lesForesporsel(foresporsel: Request): Promise<Foresporsel> {
   const o = objekt(await foresporsel.json().catch(() => null))
-  const { fagmiljo, fra, til, modus, tillatPublisert, forventetRevisjon } = o
+  const { fagmiljo, handling = 'forslag', fra, til } = o
   if (typeof fagmiljo !== 'string' || !UUID.test(fagmiljo)) throw new Avvist(400, 'Ukjent fagmiljø.')
+  if (handling === 'vurdering') {
+    if (!isIsoDate(o.dato) || typeof o.status !== 'string' || !o.status) throw new Avvist(400, 'Vurderingen må ha en dag og en vakttype.')
+    return { handling, fagmiljo, dato: o.dato, statusId: o.status }
+  }
   if (!isIsoDate(fra) || !isIsoDate(til)) throw new Avvist(400, 'Perioden må ha en start og en slutt.')
+  if (handling === 'belastning') return { handling, fagmiljo, fra, til }
+  if (handling !== 'forslag') throw new Avvist(400, 'Ukjent forespørsel.')
+  const { modus, tillatPublisert } = o
   if (!MODUSER.includes(modus as AllocationMode)) throw new Avvist(400, 'Ukjent modus for forslaget.')
   if (tillatPublisert !== undefined && typeof tillatPublisert !== 'boolean') throw new Avvist(400, 'Ukjent tillatelse.')
+  const { forventetRevisjon } = o
   if (forventetRevisjon !== null && !(Number.isSafeInteger(forventetRevisjon) && (forventetRevisjon as number) > 0)) throw new Avvist(400, 'Ukjent revisjon av kladden.')
   return {
+    handling,
     fagmiljo,
     request: { from: fra, to: til, mode: modus as AllocationMode, allowPublished: tillatPublisert === true },
     forventetRevisjon: forventetRevisjon as number | null,
   }
 }
 
-/** «Lag forslag» og «Oppdater forslaget»: lager forslaget for perioden og legger det i kladden. */
+/** Den samme perioden, modusen og tillatelsen. */
+const sammeForesporsel = (a: AllocationRequest, b: AllocationRequest) =>
+  a.from === b.from && a.to === b.to && a.mode === b.mode && (a.allowPublished === true) === (b.allowPublished === true)
+
+/**
+ * «Lag forslag» og «Oppdater forslaget» (lager forslaget for perioden og
+ * legger det i kladden), «Vis vurdering» for en plass og vaktbelastningen.
+ */
 export async function behandleFordeling(foresporsel: Request, miljo: Miljo, oppsett: Fordelingsoppsett = supabaseoppsett(miljo)): Promise<Response> {
   try {
     if (foresporsel.method !== 'POST') throw new Avvist(405, 'Ukjent forespørsel.')
     const token = bearer(foresporsel)
     const bruker = token ? await oppsett.innlogget(token).catch(() => null) : null
     if (!token || !bruker) throw new Avvist(401, 'Du er ikke logget inn.')
-    const { fagmiljo, request, forventetRevisjon } = await lesForesporsel(foresporsel)
+    const f = await lesForesporsel(foresporsel)
+    const { fagmiljo } = f
 
     // Rollen, som den innloggede.
-    const g = objekt(await kall(oppsett.somBruker(token), 'personal_grunnlag', { fagmiljo }))
+    const somBruker = oppsett.somBruker(token)
+    const g = objekt(await kall(somBruker, 'personal_grunnlag', { fagmiljo }))
     if (!isRole(g.rolle) || !can(g.rolle, 'editCalendar')) throw new Avvist(403, 'Rollen din i kalenderen gir ikke tilgang til dette.')
     const kg = lesKalendergrunnlag({ rolle: g.rolle, svar: g }, fagmiljo)
-    const periodefeil = allocationPeriodError(request.from, request.to, kg.iDag)
-    if (periodefeil) throw new Avvist(422, periodefeil)
-    const { fra, til } = grunnlagstidsrom(byggTilstand(kg, []), request, kg.iDag)
+    const tom = byggTilstand(kg, [])
+
+    // Tidsrommet grunnlaget leses for, kontrollert før tjenesterollen brukes.
+    const belastningsrom = f.handling === 'belastning' ? { fra: f.fra, til: f.til } : null
+    const tidsromFor = (request: AllocationRequest | null) => {
+      if (!request) {
+        if (!belastningsrom) throw new Error('Forespørselen mangler et tidsrom.')
+        const feil = checkWorkloadPeriod(belastningsrom.fra, belastningsrom.til)
+        if (feil) throw new Avvist(422, feil)
+        return belastningsrom
+      }
+      const periodefeil = allocationPeriodError(request.from, request.to, kg.iDag)
+      if (periodefeil) throw new Avvist(422, periodefeil)
+      return grunnlagstidsrom(tom, request, kg.iDag)
+    }
+    // Vurderingen bygger på forslaget i kladden: perioden og modusen leses fra kladden brukeren har nå.
+    const vurderingFor = (kladd: Parameters<typeof vurderingsforesporsel>[0]) => vurderingsforesporsel(kladd, f.handling === 'vurdering' ? f.dato : kg.iDag, kg.iDag)
+    let request: AllocationRequest | null =
+      f.handling === 'forslag' ? f.request : f.handling === 'vurdering' ? vurderingFor(lesKladdsvar(await kall(somBruker, 'personal_kladd', { fagmiljo })).kladd) : null
 
     // Først nå tjenesterollen, for den samme brukeren.
     const tjeneste = oppsett.tjeneste()
     if (!tjeneste) throw new Error('Den hemmelige nøkkelen mangler i miljøet.')
-    const grunnlag = lesFordelingsgrunnlag(await kall(tjeneste, 'personal_fordelingsgrunnlag', { fagmiljo, bruker, fra, til }), fagmiljo)
+    const lesGrunnlaget = async () =>
+      lesFordelingsgrunnlag(await kall(tjeneste, 'personal_fordelingsgrunnlag', { fagmiljo, bruker, ...tidsromFor(request) }), fagmiljo)
+    let grunnlag = await lesGrunnlaget()
+    // Er forslaget i kladden byttet mellom de to lesingene, vurderes plassen med kladden slik den er lest
+    // sammen med grunnlaget, aldri med en blanding av to kladder (forsøkes noen ganger, så konflikt).
+    for (let forsok = 0; f.handling === 'vurdering'; forsok++) {
+      const naa = vurderingFor(grunnlag.kladd.kladd)
+      if (sammeForesporsel(naa, request!)) break
+      if (forsok === 2) throw new Avvist(409, KLADD_ANNEN, true)
+      request = naa
+      grunnlag = await lesGrunnlaget()
+    }
+    if (f.handling === 'belastning') return svar(200, { belastning: lagBelastning(grunnlag, f.fra, f.til) })
+    if (f.handling === 'vurdering') return svar(200, { vurdering: lagVurdering(grunnlag, request!, f.dato, f.statusId) })
+
     // Kladden brukeren så, før beregningen; lagringen kontrollerer det samme igjen, under låsen.
-    if ((grunnlag.kladd.kladd?.revisjon ?? null) !== forventetRevisjon) throw new Avvist(409, KLADD_ANNEN, true)
-    const { lagring, visning } = lagForslag(grunnlag, request)
+    if ((grunnlag.kladd.kladd?.revisjon ?? null) !== f.forventetRevisjon) throw new Avvist(409, KLADD_ANNEN, true)
+    const { lagring, visning } = lagForslag(grunnlag, f.request)
     const { rolle, ...kladd } = objekt(
       await kall(tjeneste, 'personal_lagre_forslag', {
         fagmiljo,
         bruker,
-        forventet_revisjon: forventetRevisjon,
+        forventet_revisjon: f.forventetRevisjon,
         endringer: lagring.endringer,
         forslag: lagring.forslag,
         avtrykk: lagring.avtrykk,
@@ -167,7 +227,7 @@ export async function behandleFordeling(foresporsel: Request, miljo: Miljo, opps
   } catch (e) {
     if (e instanceof Avvist) return svar(e.status, { feil: e.message, ...(e.konflikt ? { konflikt: true } : {}) })
     if (e instanceof DomainError) return svar(422, { feil: e.message })
-    // Uventet: bare meldingen i loggen, aldri grunnlaget eller forslaget.
+    // Uventet: bare meldingen i loggen, aldri grunnlaget, forslaget eller vurderingen.
     console.error('Uventet feil i fordelingen:', e instanceof Error ? e.message : 'ukjent')
     return svar(500, { feil: 'Noe gikk galt. Prøv igjen.' })
   }

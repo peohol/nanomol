@@ -65,6 +65,17 @@ describe('oversikt over vaktbelastning', () => {
     expect(round(sum((r) => deviation(r.after!)!))).toBe(0);
   });
 
+  it('forventet etter regnes med fraværet i planen etter: et vaktbytte mot ferie gir 0/1 før og 1/0 etter, uten avvik', () => {
+    const [dag] = workdays(NEW.from, NEW.to);
+    const tom = onlyDuties({ ...makeState(), people: [person('a', 'lis'), person('b', 'lis')] }, [S.duty1]);
+    const med = (vakt: string, ferie: string) => added(added(tom, d(ferie, dag!, S.vacation)), d(vakt, dag!, S.duty1));
+    const rows = rowsOf(med('b', 'a'), dag, dag, { state: med('a', 'b'), from: dag!, to: dag! });
+    expect(rows.map((r) => [r.personId, r.before.count, r.before.expected, r.after!.count, r.after!.expected, deviation(r.after!)])).toEqual([
+      ['a', 0, 0, 1, 1, 0],
+      ['b', 1, 1, 0, 0, 0],
+    ]);
+  });
+
   it('samme tidsrom før og etter: et forslag utenfor tidsrommet endrer ingenting, og planen klippes til tidsrommet', () => {
     const s = base();
     const p = proposeAllocation(s, 'planner', { ...NEW, mode: 'new' }, TODAY);
