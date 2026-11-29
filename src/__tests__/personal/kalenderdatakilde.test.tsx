@@ -1663,6 +1663,48 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     await waitFor(() => expect(screen.queryByText(tekst)).toBeNull())
   })
 
+  describe('I dag (A-DAG-03)', () => {
+    /** Venter ut bilderutene fokuseringen bruker. */
+    const rammer = () => act(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => ok())))))
+
+    it('T går til i dag i raden som sist hadde fokus, én gang: senere navigasjon og et nytt døgn tar ikke fokus fra en annen kontroll', async () => {
+      const u = await visKalender()
+      act(() => rute('b', '2026-12-03').focus())
+      await u.keyboard('t')
+      await waitFor(() => expect(document.activeElement).toBe(rute('b', I_DAG)))
+
+      // En annen kontroll har fokus: å bla, bytte visning og et nytt døgn flytter det ikke.
+      const knapp = velgFlere()
+      act(() => knapp.focus())
+      await u.keyboard('{Alt>}{ArrowRight}{/Alt}')
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      await rammer()
+      expect(document.activeElement).toBe(knapp)
+      await u.keyboard('d')
+      await rammer()
+      await u.keyboard('u')
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      await rammer()
+      expect(document.activeElement).toBe(knapp)
+      // Tilbake til uka med i dag, så det nye døgnet vises der.
+      await u.keyboard('{Alt>}{ArrowLeft}{/Alt}')
+      await waitFor(() => expect(rute('b', '2026-12-02')).toBeTruthy())
+      await rammer()
+      expect(document.activeElement).toBe(knapp)
+      await act(async () => {
+        vi.setSystemTime(new Date('2026-12-02T00:00:30+01:00'))
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      await waitFor(() => expect(document.querySelector('[aria-current="date"] [data-idag-fokus]')?.closest('[aria-current="date"]')?.textContent ?? '').toMatch(/\b2\b/))
+      await rammer()
+      expect(document.activeElement).toBe(knapp)
+
+      // Knappen I dag fokuserer igjen, i den samme raden.
+      await u.click(screen.getAllByRole('button', { name: 'I dag' })[0]!)
+      await waitFor(() => expect(document.activeElement).toBe(rute('b', '2026-12-02')))
+    })
+  })
+
   describe('helår', () => {
     it('en status med merknad eller klokkeslett har en synlig prikk; uten har den ingen, og forklaringen står', async () => {
       lagret('a', '2026-12-02', S.duty1)

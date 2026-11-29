@@ -198,7 +198,8 @@ describe('med personalfunksjonen i fagmiljøet', () => {
       window.location.hash = '#/kalender'
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Kalender' })).toBeTruthy()
+    // Første gang hentes og omformes hele personalkoden, som kan ta mer enn standardsekundet på en delt CI-maskin.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })).toBeTruthy()
     expect(db.personalkodeHentet).toBe(true)
     expect(document.title).toBe('Kalender – OUSFAR')
     expect(screen.getByText('Sandkasse')).toBeTruthy()
