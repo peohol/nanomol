@@ -94,8 +94,8 @@ const PUBLISERING_ENDRET = 'En nyere publisering er gjort, eller fristen er ute.
 /** Hvorfor publisering og Avbryt er sperret: det som vises, kan være foreldet etter en feil i hentingen. */
 const USIKKER_KLADD = 'Kladden kunne ikke hentes på nytt, så det som vises kan være foreldet. Prøv igjen før du publiserer eller avbryter.'
 const USIKKER_KALENDER = 'Kalenderen kunne ikke hentes, så det som vises kan være foreldet. Prøv igjen før du publiserer eller avbryter.'
-/** Kalenderen hentes på nytt (etter «Prøv igjen» eller en endring fra en annen): publisering og Avbryt venter til den er hentet. */
-export const OPPDATERES = 'Kalenderen hentes på nytt. Vent til den er hentet før du publiserer eller avbryter.'
+/** Kalenderen eller kladden hentes på nytt (etter «Prøv igjen», en endring fra en annen eller et eget kall): publisering og Avbryt venter til det er hentet. */
+export const OPPDATERES = 'Kalenderen og kladden hentes på nytt. Vent til de er hentet før du publiserer eller avbryter.'
 
 type Revisjoner = Map<string, number | null>
 
@@ -262,6 +262,8 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   const { fagmiljo, today, notify } = ekte
   const [svar, settSvarState] = useState<Kladdsvar | null>(null)
   const [hentefeil, settHentefeil] = useState<string | null>(null)
+  /** Et svar på et eget kall kan være eldre enn det som er hentet: kladden hentes på nytt, og det som vises, er usikkert til da. */
+  const [avklarer, settAvklarer] = useState(false)
   const [arbeider, settArbeider] = useState(false)
   const [historie, settHistorie] = useState<{ past: Kladdsteg[]; future: Kladdsteg[] }>({ past: [], future: [] })
 
@@ -290,24 +292,32 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       const s = await hentKladd(fagmiljo)
       sistHentet.current = tikk()
       if (!levende.current) return
+      // En nyere henting er begynt: den avgjør.
+      if (nr !== sisteHenting.current) return
       if (nr !== svarnr.current) {
         // Et svar på en egen endring kom imens. Denne hentingen kan likevel ha sett noe nyere fra andre: hent igjen.
-        if (nr === sisteHenting.current) void hent()
+        void hent()
         return
       }
       svarRef.current = s
       settSvarState(s)
       settHentefeil(null)
+      settAvklarer(false)
     } catch (e) {
-      if (levende.current && nr === sisteHenting.current) settHentefeil((e as Error).message)
+      if (levende.current && nr === sisteHenting.current) {
+        settHentefeil((e as Error).message)
+        settAvklarer(false)
+      }
     } finally {
       henter.current -= 1
     }
   }, [fagmiljo])
   /**
    * Svaret på et eget kall som begynte `startet`. Ble en henting ferdig
-   * etter det, kan den ha vist noe nyere fra andre enn svaret: kladden hentes
-   * én gang til (en henting som pågår, gjør det selv når den er ferdig).
+   * etter det, eller pågår en, kan noe nyere fra andre være hentet eller på
+   * vei: kladden hentes på nytt nå. Den hentingen begynner etter svaret og
+   * avgjør alene (eldre hentinger som pågår, forkastes), og det som vises, er
+   * usikkert til den er ferdig.
    */
   const settSvar = useCallback(
     (s: Kladdsvar, startet: number) => {
@@ -315,7 +325,10 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       svarRef.current = s
       if (!levende.current) return
       settSvarState(s)
-      if (sistHentet.current > startet && !henter.current) void hent()
+      if (sistHentet.current > startet || henter.current) {
+        settAvklarer(true)
+        void hent()
+      }
     },
     [hent],
   )
@@ -354,7 +367,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   const visning = useMemo(() => kladdTilstand(operativ, kladd, today, gjeldende), [operativ, kladd, today, gjeldende])
   const plan = useMemo(() => (kladd ? publiseringsplan(operativ, kladd, today, gjeldende) : null), [operativ, kladd, today, gjeldende])
   const grunnlag = useMemo((): Grunnlag | null => (kladd?.revisjon !== undefined && plan ? { revisjon: kladd.revisjon, avtrykk: planavtrykk(plan) } : null), [kladd, plan])
-  const usikkert = hentefeil ? USIKKER_KLADD : ekte.hentefeil ? USIKKER_KALENDER : ekte.oppdateres ? OPPDATERES : null
+  const usikkert = hentefeil ? USIKKER_KLADD : ekte.hentefeil ? USIKKER_KALENDER : ekte.oppdateres || avklarer ? OPPDATERES : null
 
   /** Lagene hver viste tilstand ble tegnet fra, så en endring regnet ut fra den kontrolleres mot det brukeren så. */
   const utsnitt = useRef(new WeakMap<readonly CalendarEntry[], Lagutsnitt>())

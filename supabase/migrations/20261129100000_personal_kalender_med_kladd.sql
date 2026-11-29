@@ -22,10 +22,16 @@
 -- `erstatter_revisjon` bygger på den operative cellen slik endringen nettopp
 -- etterlot den. Kalenderreglene, publisert omfang og revisjonene
 -- kontrolleres som i de to kommandoene, og alt lagres samlet eller ikke i det
--- hele tatt (A-ANG-01, A-ANG-02). Også tillatelsen til å endre den publiserte
--- planen: tok endringen den siste cellen ut av en kladd med den tillatelsen,
--- finnes kladden ikke lenger, og en celle i publisert plan settes ikke inn
--- igjen uten den. Da avvises hele angringen (`22023`), og ingenting endres.
+-- hele tatt (A-ANG-01, A-ANG-02).
+--
+-- En kladd med lov til å endre den publiserte planen (etter en
+-- tilbaketrekking) forsvinner ikke lenger når den siste cellen tas ut
+-- (`personal.etter_kladdendring`, erstattet her): den står tom, med
+-- tillatelsen og en ny revisjon, til den publiseres eller avbrytes. Ellers
+-- kunne en endring som tok den siste vakten ut, ikke angres, for uten
+-- tillatelsen settes ingen celle inn i publisert plan. Tillatelsen kan ikke
+-- gjenopprettes på annen måte: er kladden avbrutt imens, eller har en annen
+-- lagt en celle der, avvises angringen samlet (`22023`, `PT409`).
 --
 -- Låserekkefølgen er den fra P4a: tilgangen, oppsettet, datoene sortert,
 -- kladden, så radene og dørklokkene. De to kommandoene tar de samme låsene
@@ -36,6 +42,31 @@
 --
 -- Tilbakeføring: en ny migrasjon som fjerner funksjonen. Appen må da sende
 -- endringene til `personal_endre_kalender` igjen.
+
+-- Etter at kladdceller er lagt til, endret eller tatt ut: ny revisjon og
+-- tidsrommet utvidet til cellene, eller ingen kladd når den er tom og ikke har
+-- lov til å endre den publiserte planen (P4a, med det unntaket).
+create or replace function personal.etter_kladdendring(kladd uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (select 1 from personal.kladdceller c where c.kladd_id = etter_kladdendring.kladd)
+     and not exists (select 1 from personal.kladder k where k.id = etter_kladdendring.kladd and k.tillat_publisert) then
+    delete from personal.kladder k where k.id = etter_kladdendring.kladd;
+    return;
+  end if;
+  update personal.kladder k set
+    fra = least(k.fra, (select min(c.dato) from personal.kladdceller c where c.kladd_id = k.id)),
+    til = greatest(k.til, (select max(c.dato) from personal.kladdceller c where c.kladd_id = k.id)),
+    revisjon = nextval('personal.kladdrevisjoner'),
+    endret_kl = now(),
+    endret_av = (select auth.uid())
+  where k.id = etter_kladdendring.kladd;
+end;
+$$;
 
 -- Endrer endringen det andre ser i cellen (status, tid, merknad eller lås)? Som i `personal_endre_kalender`.
 create function personal.synlig_endring(o personal.oppforinger, e jsonb)

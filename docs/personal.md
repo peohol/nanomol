@@ -1163,7 +1163,10 @@ bindende detaljspesifikasjon.
   eller kladden, står feilen med «Prøv igjen», og publisering og Avbryt er
   sperret til det er hentet, også mens «Prøv igjen» eller en ny henting av
   noe som er vist, pågår. Et svar på et eget kall skriver ikke over en nyere
-  kladd som er hentet imens: kladden hentes da én gang til. Det automatiske forslaget kommer i P4c. Personalikonene tegnes med
+  kladd som er hentet imens: kladden hentes da på nytt, og publisering og
+  Avbryt venter til den er hentet. En kladd med lov til å endre den
+  publiserte planen står tom til den publiseres eller avbrytes, så en
+  endring som tok den siste vakten ut, kan angres. Det automatiske forslaget kommer i P4c. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

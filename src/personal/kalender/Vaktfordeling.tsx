@@ -244,6 +244,12 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
           <KIkon navn="advarsel" /> {FORELDET}
         </p>
       ) : null}
+      {!kladd.celler.length && kladd.tillatPublisert ? (
+        <p className="vaktfordeling__dempet">
+          Kladden er tom, men har fortsatt lov til å endre den publiserte planen {dato.dagMnd(kladd.fra)}–{dato.dagMnd(kladd.til)}, så en endring som
+          tok vakter ut av den, kan angres. Avbryt den når du ikke trenger den.
+        </p>
+      ) : null}
       {plan.utlopte.length ? (
         <p className="vaktfordeling__dempet">{flertall(plan.utlopte.length, 'endring', 'endringer')} i kladden gjelder passerte dager og publiseres ikke.</p>
       ) : null}

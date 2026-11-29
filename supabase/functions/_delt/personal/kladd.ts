@@ -299,7 +299,8 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
           };
     const liste = [...celler.values()];
     const endretKladd = !kladd || liste.length !== kladd.celler.length || liste.some((c, i) => c !== kladd.celler[i]) || fra !== kladd.fra || til !== kladd.til;
-    const nyKladd: Kladd | null = !endretKladd ? kladd : liste.length || kladd?.forslag ? { tillatPublisert: false, ...kladd, fra: fra!, til: til!, celler: liste } : null;
+    // En tom kladd forsvinner, unntatt med et forslag eller med lov til å endre den publiserte planen (som i databasen).
+    const nyKladd: Kladd | null = !endretKladd ? kladd : liste.length || kladd?.forslag || kladd?.tillatPublisert ? { tillatPublisert: false, ...kladd, fra: fra!, til: til!, celler: liste } : null;
     return { op: nyOp, kladd: nyKladd };
   };
 

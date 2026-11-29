@@ -560,11 +560,15 @@ siste publiseringen når den fortsatt kan trekkes tilbake
   settes kladdcellene inn igjen i samme transaksjon (`kladd_inn`, i formen
   til `personal_endre_kladd`; uten `erstatter_revisjon` bygger cellen på den
   operative cellen slik endringen etterlot den), med de samme kontrollene
-  som i kladden. Det gjelder også tillatelsen til å endre publisert plan:
-  tok endringen den siste cellen ut av en kladd med den tillatelsen, finnes
-  kladden ikke lenger, og hele angringen avvises (`22023`) i stedet for å
-  sette en celle inn i publisert plan uten den. Kladdcellene må være i
-  cellene som endres (`22023`). Svaret er cellene etterpå og kladden. Appen sender alle vaktplanansvarliges
+  som i kladden, også tillatelsen til å endre publisert plan. En kladd med
+  den tillatelsen (etter en tilbaketrekking) står derfor tom, med
+  tillatelsen og en ny revisjon, når den siste cellen tas ut
+  (`personal.etter_kladdendring`, erstattet i P4b), til den publiseres eller
+  avbrytes; en endring som tok den siste vakten ut, kan da angres.
+  Tillatelsen gjenopprettes aldri på annen måte: er kladden avbrutt imens,
+  avvises hele angringen (`22023`), og har en annen lagt en celle der,
+  avvises den (`PT409`). Kladdcellene må være i cellene som endres
+  (`22023`). Svaret er cellene etterpå og kladden. Appen sender alle vaktplanansvarliges
   endringer i kalenderen hit; kollegene bruker `personal_endre_kalender`.
 
 ### Publiseringen
