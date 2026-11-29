@@ -1202,8 +1202,8 @@ bindende detaljspesifikasjon.
   Vakttall (A-BEL-06, `Vakttall.tsx`): bare antallet vakter per vakttype og
   medarbeider i den publiserte planen, for 3 eller 12 måneder eller et
   selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
-  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Påminnelsene
-  (P6) settes inn i fanen.
+  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Under dem
+  står Varsler med påminnelsene og endringsvarselet (P6, `Kalendervarsler`).
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
   redigering, ikke en sammenpresset tabell.
@@ -1241,8 +1241,10 @@ Bygd i P6 ([#640](https://github.com/peohol/ousfar/issues/640),
 endringsvarsel»): oppgavetypene er statusene som er fremhevet i oppsettet
 (vaktene og Referent i piloten); høyst tre påminnelser per oppgavetype, fra
 samme dag til sju dager før. Til avklaringen i §3.4 viser påminnelsen verken
-oppgaven eller dagen, og endringsvarselet er alltid nøytralt. K-VAR-4 følger av
-de felles varslene (#600) og prøves på enhetene i P7.
+oppgaven eller dagen, og endringsvarselet er alltid nøytralt. Et varsel åpner
+alltid kalenderen i sitt eget fagmiljø; arbeider brukeren i et annet, tilbys
+byttet først. Valgene står i varselinnstillingene og nederst i «Mine vakter».
+K-VAR-4 følger av de felles varslene (#600) og prøves på enhetene i P7.
 
 | ID | Krav |
 | --- | --- |

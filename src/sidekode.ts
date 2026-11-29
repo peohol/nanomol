@@ -43,7 +43,14 @@ export const Minevakterpanel = senere(() => import('./personal/mine/Minevakter')
  */
 export const Kalenderpaaminnelser = senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')
 
-/** Alle sidene over unntatt personalkoden ({@link Personalside}, panelene og påminnelsene), i den rekkefølgen de er ført opp. */
+/**
+ * Tilbudet om å bytte fagmiljø når et varsel fra kalenderen gjelder et annet
+ * enn det brukeren arbeider i (P6). Vises bare når brukeren kan bytte til det
+ * og har kalenderen der (`kalenderbytte` i src/personaltilgang.ts).
+ */
+export const Kalenderbytte = senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')
+
+/** Alle sidene over unntatt personalkoden ({@link Personalside}, panelene, påminnelsene og byttet), i den rekkefølgen de er ført opp. */
 export const SENERE_SIDER = [
   Stoffside,
   Versjonsside,

@@ -52,16 +52,22 @@ const varsler = (formal: string, bruker?: string): Promise<Varsel[]> =>
 const glem = (formal: string) => p.somServer((tx) => tx.query('delete from intern.enhetsvarsler where formal = $1', [formal]))
 
 const ENDRE = 'select public.personal_endre_kalender($1, $2)'
-const LAGRE = 'select public.personal_lagre_paaminnelser($1, $2)'
+const HENT = 'select public.personal_paaminnelser($1)'
+const LAGRE = 'select public.personal_lagre_paaminnelser($1, $2, $3)'
 
 interface Svar {
   oppgaver: { status: string; navn: string }[]
   paaminnelser: { status: string; dager: number; kl: string }[]
+  versjon: string
   medarbeider: boolean
 }
 
-const lagre = (person: string, valg: { status: string; dager: number; kl: string }[], fagmiljo = R) =>
-  p.kall<Svar>(person, LAGRE, [fagmiljo, JSON.stringify(valg)])
+/** Versjonen av valgene slik `person` ser dem nå. */
+const versjon = async (person: string, fagmiljo = R) => (await p.kall<Svar>(person, HENT, [fagmiljo])).versjon
+
+/** Lagrer valgene som `person`, fra versjonen hen ser nå. */
+const lagre = async (person: string, valg: { status: string; dager: number; kl: string }[], fagmiljo = R) =>
+  p.kall<Svar>(person, LAGRE, [fagmiljo, JSON.stringify(valg), await versjon(person, fagmiljo)])
 
 /** Setter cellen som `person`, fra revisjonen den har nå. */
 async function sett(person: string, medarbeider: string, dato: string, status: string | null, ekstra: Record<string, unknown> = {}, fagmiljo = R, admin = konto.adminR) {
@@ -186,20 +192,36 @@ describe('valgene (A-NY-11)', () => {
     for (const t of tilfeller) {
       const feil = reminderErrors(t, oppgaver)
       expect(feil.length, JSON.stringify(t)).toBeGreaterThan(0)
-      const f = await p.feil(konto.kollegaR, LAGRE, [R, JSON.stringify(t.map((r) => ({ status: r.statusId, dager: r.daysBefore, kl: r.time })))])
+      const f = await p.feil(konto.kollegaR, LAGRE, [R, JSON.stringify(t.map((r) => ({ status: r.statusId, dager: r.daysBefore, kl: r.time }))), await versjon(konto.kollegaR)])
       expect(f?.code).toBe('22023')
       expect(f?.message).toBe(feil.join(' '))
     }
     expect(reminderErrors([{ statusId: S_ID.duty1, daysBefore: 7, time: '23:59' }], oppgaver)).toEqual([])
     for (const feilform of ['{}', '[1]', '[{"status": "vakt1", "dager": 1}]', '[{"status": "vakt1", "dager": 1, "kl": "08:00", "navn": "x"}]'])
-      expect(await p.feilkode(konto.kollegaR, LAGRE, [R, feilform]), feilform).toBe('22023')
+      expect(await p.feilkode(konto.kollegaR, LAGRE, [R, feilform, await versjon(konto.kollegaR)]), feilform).toBe('22023')
   })
 
   it('gir ingen tilgang uten kalenderen i fagmiljøet', async () => {
     // En kollega i et annet fagmiljø, en uten medlemskap og etter avsluttet medlemskap.
-    expect(await p.feilkode(konto.kollegaR, 'select public.personal_paaminnelser($1)', [p.S])).toBe('P0002')
-    expect(await p.feilkode('vanligA', 'select public.personal_paaminnelser($1)', [R])).toMatch(/^(P0002|42501)$/)
-    expect(await p.feilkode('vanligA', LAGRE, [R, '[]'])).toMatch(/^(P0002|42501)$/)
+    expect(await p.feilkode(konto.kollegaR, HENT, [p.S])).toBe('P0002')
+    expect(await p.feilkode('vanligA', HENT, [R])).toMatch(/^(P0002|42501)$/)
+    expect(await p.feilkode('vanligA', LAGRE, [R, '[]', null])).toMatch(/^(P0002|42501)$/)
+  })
+
+  it('lagrer ikke over valg som er endret siden de ble lest (en annen fane eller enhet)', async () => {
+    const start = await versjon(konto.kollegaR)
+    const etter = await lagre(konto.kollegaR, [{ status: S_ID.referent, dager: 1, kl: '15:00' }])
+    expect(etter.versjon).not.toBe(start)
+    // Lista fra før lagringen avvises, og ingenting endres.
+    const f = await p.feil(konto.kollegaR, LAGRE, [R, '[]', start])
+    expect(f?.code).toBe('PT409')
+    expect(f?.message).toBe('Påminnelsene er endret et annet sted. Valgene er hentet på nytt.')
+    expect(await p.feilkode(konto.kollegaR, LAGRE, [R, '[]', null])).toBe('PT409')
+    expect((await p.kall<Svar>(konto.kollegaR, HENT, [R])).paaminnelser).toEqual([{ status: S_ID.referent, dager: 1, kl: '15:00' }])
+    // Versjonen følger innholdet: de samme valgene har den samme versjonen, og en annens valg rører den ikke.
+    await lagre(konto.annenR, [{ status: S_ID.referent, dager: 0, kl: '07:00' }])
+    expect(await versjon(konto.kollegaR)).toBe(etter.versjon)
+    expect((await lagre(konto.kollegaR, [])).versjon).toBe(start)
   })
 })
 
@@ -220,7 +242,7 @@ describe('planleggingen (K-VAR-1, K-VAR-2)', () => {
     expect(v.map((x) => x.kl)).toEqual([utc(addDays(dag, -1), '15:30'), utc(dag, '08:00')])
     for (const x of v) {
       expect(x.fagmiljo_id).toBe(R)
-      expect(x.sti).toBe(`#/kalender/dag/${dag}`)
+      expect(x.sti).toBe(`#/kalender/dag/${dag}/${R}`)
       expect(x.tillatt).toBe(false) // valget for formålet står av
       // Låseskjermen: nøytral tekst uten oppgave, dag eller navn (B7, K-VAR-2).
       expect(x.tittel).toBe('Påminnelse fra kalenderen')
@@ -374,7 +396,7 @@ describe('varsel ved endring i egen publisert plan (B10)', () => {
       fagmiljo_id: R,
       tittel: 'Planen din er endret',
       tekst: 'Vaktene eller oppgavene dine i kalenderen er endret. Trykk for å se dem.',
-      sti: '#/kalender/mine',
+      sti: `#/kalender/mine/${R}`,
       data: { medarbeider: kari },
       tillatt: true,
     })

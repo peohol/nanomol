@@ -8,7 +8,7 @@
  *
  * Hver rad er en lenke til dagen i kalenderens dagsvisning
  * (`#/kalender/dag/<dato>`). Under lista i fanen står vakttallene for alle
- * (`Vakttall.tsx`, A-BEL-06), og så påminnelsene (P6).
+ * (`Vakttall.tsx`, A-BEL-06), og så varslene fra kalenderen (`Kalendervarsler`, P6).
  */
 import { useCallback, useMemo } from 'react'
 import { addDays, isoWeek, startOfWeek } from '@delt/personal/dates'
@@ -22,6 +22,7 @@ import type { Faneinnhold } from '../faner'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { dato, detaljtekst, mineOppgaver } from '../kalender/visning'
 import { useLesbarplan, type Lesbarplan, type Plantilstand, type Tidsrom } from '../forside/plan'
+import { Kalendervarsler } from '../paaminnelser/Kalendervarsler'
 import { Vakttallseksjon } from './Vakttall'
 import './mine.css'
 
@@ -108,6 +109,7 @@ export function Minevakterside({ fagmiljo, grunnlag }: Faneinnhold) {
         <Panelstatus innhold={tilstand} />
       )}
       <Vakttallseksjon fagmiljo={fagmiljo} grunnlag={grunnlag} />
+      <Kalendervarsler />
     </div>
   )
 }

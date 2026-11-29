@@ -10,7 +10,9 @@
 --    oppgavetype (statusene med `highlighted` i oppsettet, som vaktene og
 --    Referent), hvor mange dager før og klokkeslettet i fagmiljøets tidssone.
 --    Høyst tre per oppgavetype. Lest og lagret av den enkelte selv
---    (`public.personal_paaminnelser`, `public.personal_lagre_paaminnelser`).
+--    (`public.personal_paaminnelser`, `public.personal_lagre_paaminnelser`),
+--    med versjonen lagringen bygger på, så en eldre liste aldri skriver over
+--    en nyere (`PT409`).
 -- 3. **Planleggingen.** Bare den operative kalenderen (`personal.oppforinger`)
 --    gir påminnelser, og der står bare det som er publisert: en fordelt vakt
 --    etter publisert omfang hører til kladden (P4a), og kladden
@@ -18,7 +20,10 @@
 --    registrering endres, samles cellen i en kø for transaksjonen, og ved
 --    slutten planlegges påminnelsene for hver mottaker og dag på nytt
 --    (`intern.erstatt_enhetsvarsler`), sortert, så samtidige endringer aldri
---    låser hverandre. En endring eller et bytte avlyser det gamle og planlegger
+--    låser hverandre. Om mottakeren har valgt påminnelser, avgjøres under
+--    låsen for mottakerens valg, så en første påminnelse som lagres samtidig,
+--    aldri hopper over en ny vakt. Varslene åpner kalenderen i sitt eget
+--    fagmiljø (adressen har fagmiljøets ID). En endring eller et bytte avlyser det gamle og planlegger
 --    det nye (K-VAR-1). Nye valg, et nytt oppsett, «Vis som» og innholdet på
 --    låseskjermen planlegger alt for brukeren eller fagmiljøet på nytt.
 -- 4. **Kontrollen rett før utsending** (`personal.varselkontroll`): at
@@ -145,24 +150,27 @@ $$;
 
 revoke all on function personal.paaminnelsesfeil(jsonb, text[]) from public, anon, authenticated, service_role;
 
--- Adressen til en dag i kalenderen (P5, `kalenderadresse(undefined, dag)`), og
--- til «Mine vakter».
-create function personal.dagsti(dato date)
+-- Adressen til en dag i kalenderen, og til «Mine vakter», i fagmiljøet
+-- varselet gjelder (`kalenderadresse` i src/domain/rute.ts): et varsel om
+-- fagmiljø A åpner aldri kalenderen i fagmiljø B, også når brukeren arbeider
+-- i B. Appen tilbyr byttet til A bare når brukeren fortsatt kan velge A og har
+-- kalenderen der; ellers er adressen ukjent (K-SKJ-2).
+create function personal.dagsti(fagmiljo uuid, dato date)
 returns text
 language sql
 immutable
 set search_path = ''
-as $$ select '#/kalender/dag/' || to_char(dato, 'YYYY-MM-DD') $$;
+as $$ select '#/kalender/dag/' || to_char(dato, 'YYYY-MM-DD') || '/' || fagmiljo $$;
 
-create function personal.mine_vakter_sti()
+create function personal.mine_vakter_sti(fagmiljo uuid)
 returns text
 language sql
 immutable
 set search_path = ''
-as $$ select '#/kalender/mine' $$;
+as $$ select '#/kalender/mine/' || fagmiljo $$;
 
-revoke all on function personal.dagsti(date) from public, anon, authenticated, service_role;
-revoke all on function personal.mine_vakter_sti() from public, anon, authenticated, service_role;
+revoke all on function personal.dagsti(uuid, date) from public, anon, authenticated, service_role;
+revoke all on function personal.mine_vakter_sti(uuid) from public, anon, authenticated, service_role;
 
 -- Dagen sett fra påminnelsen: «i dag», «i morgen» eller «torsdag 3. desember».
 create function personal.dagfrase(dato date, dager integer)
@@ -335,7 +343,7 @@ as $$
     'tekst', case when vis.oppgave
       then 'Påminnelse fra kalenderen.'
       else 'Du har en vakt eller oppgave i kalenderen. Trykk for å se den.' end,
-    'sti', personal.dagsti(o.dato),
+    'sti', personal.dagsti(paaminnelsesvarsler.fagmiljo, o.dato),
     'kl', ((o.dato - p.dager_foer) + p.kl) at time zone g.tidssone,
     'data', jsonb_build_object('medarbeider', o.medarbeider_id, 'dato', o.dato, 'status', o.status_id, 'dager', p.dager_foer, 'kl', to_char(p.kl, 'HH24:MI'))
   ) order by o.dato, p.dager_foer desc, p.kl), '[]'::jsonb)
@@ -387,6 +395,9 @@ as $$
 declare
   b uuid;
 begin
+  -- Oppsettet er låst eksklusivt (en ny versjon eller nytt innhold på
+  -- låseskjermen), og hver lagring av valgene tar den samme låsen delt før
+  -- sin egen, så ingen første påminnelse er underveis når mottakerne leses.
   for b in
     select distinct p.bruker_id from personal.paaminnelser p where p.fagmiljo_id = planlegg_alle_paaminnelser.fagmiljo order by p.bruker_id
   loop
@@ -424,7 +435,7 @@ as $$
     'nokkel', 'e:' || fagmiljo,
     'tittel', 'Planen din er endret',
     'tekst', 'Vaktene eller oppgavene dine i kalenderen er endret. Trykk for å se dem.',
-    'sti', personal.mine_vakter_sti(),
+    'sti', personal.mine_vakter_sti(fagmiljo),
     'kl', now() + personal.endringsvarsel_venting(),
     'data', jsonb_build_object('medarbeider', medarbeider)
   )
@@ -483,9 +494,9 @@ revoke all on function personal.varselkontroll(uuid, text, jsonb, uuid) from pub
 insert into intern.enhetsvarselformal (formal, funksjon, tilgang, kontroll, standard, frist, sti_monster, rekkefolge)
 values
   ('kalender', 'personal', null, 'personal.varselkontroll(uuid, text, jsonb, uuid)'::regprocedure, false,
-   interval '1 hour', '^#/kalender/dag/[0-9]{4}-[0-9]{2}-[0-9]{2}$', 30),
+   interval '1 hour', '^#/kalender/dag/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', 30),
   ('kalenderendring', 'personal', null, 'personal.varselkontroll(uuid, text, jsonb, uuid)'::regprocedure, false,
-   interval '6 hours', '^#/kalender/mine$', 31);
+   interval '6 hours', '^#/kalender/mine/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', 31);
 
 -- --- Køen for transaksjonen -------------------------------------------------------------
 
@@ -511,7 +522,11 @@ comment on table personal.varselko is
 -- Ved slutten av transaksjonen: planlegg påminnelsene for hver mottaker og dag
 -- som er endret, og endringsvarselet til mottakerne som har valgt det, i
 -- sortert rekkefølge, og tøm køen. Den første utløsningen tar alt; de neste
--- finner ingenting. Påminnelser planlegges bare for dem som har valgt noen.
+-- finner ingenting. Påminnelser planlegges bare for dem som har valgt noen,
+-- og det avgjøres etter at låsen for mottakeren er tatt (delt): en samtidig
+-- lagring av valgene holder den eksklusivt til den er ferdig, så et første
+-- valg som ikke er synlig ennå, aldri hopper over en ny vakt. Hver setning
+-- etter låsen leser det som er lagret til da (read committed).
 create function personal.varsler_ved_slutt()
 returns trigger
 language plpgsql
@@ -537,11 +552,13 @@ begin
     select k.fagmiljo_id, b.b, k.dato
     from jsonb_to_recordset(celler) k (fagmiljo_id uuid, medarbeider_id uuid, dato date, oppgave_endret boolean, aktor uuid)
     cross join lateral personal.varselmottakere(k.fagmiljo_id, k.medarbeider_id) b (b)
-    where exists (select 1 from personal.paaminnelser p where p.fagmiljo_id = k.fagmiljo_id and p.bruker_id = b.b)
     group by k.fagmiljo_id, b.b, k.dato
     order by k.fagmiljo_id, b.b, k.dato
   loop
-    perform personal.planlegg_paaminnelser(r.fagmiljo_id, r.b, r.dato);
+    perform personal.las_paaminnelser(r.fagmiljo_id, r.b, false);
+    if exists (select 1 from personal.paaminnelser p where p.fagmiljo_id = r.fagmiljo_id and p.bruker_id = r.b) then
+      perform personal.planlegg_paaminnelser(r.fagmiljo_id, r.b, r.dato);
+    end if;
   end loop;
 
   for r in
@@ -651,6 +668,9 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Den samme låsen som en ny versjon av oppsettet holder (eksklusivt), også
+  -- for innholdet på låseskjermen.
+  perform personal.las_oppsett(coalesce(new.fagmiljo_id, old.fagmiljo_id), true);
   perform personal.planlegg_alle_paaminnelser(coalesce(new.fagmiljo_id, old.fagmiljo_id));
   return null;
 end;
@@ -684,8 +704,21 @@ for each row execute function personal.paaminnelser_vis_som_endret();
 
 -- --- Funksjonene nettleseren når ------------------------------------------------------------
 
--- Svaret til begge: oppgavene påminnelsene kan gjelde, valgene for dem, om
--- den innloggede er medarbeider i kalenderen, og grensene.
+-- Versjonen av valgene: den samme for de samme valgene. En lagring oppgir
+-- versjonen den bygger på, så en side som har en eldre liste (en annen fane,
+-- en annen enhet), aldri skriver over en nyere (`PT409`).
+create function personal.paaminnelsesversjon(fagmiljo uuid, bruker uuid)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select md5(personal.paaminnelser_json(paaminnelsesversjon.fagmiljo, paaminnelsesversjon.bruker)::text) $$;
+
+revoke all on function personal.paaminnelsesversjon(uuid, uuid) from public, anon, authenticated, service_role;
+
+-- Svaret til begge: oppgavene påminnelsene kan gjelde, valgene for dem og
+-- versjonen av dem, om den innloggede er medarbeider i kalenderen, og grensene.
 create function personal.paaminnelsessvar(fagmiljo uuid, bruker uuid)
 returns jsonb
 language sql
@@ -701,6 +734,7 @@ as $$
       from jsonb_array_elements(personal.paaminnelser_json(paaminnelsessvar.fagmiljo, paaminnelsessvar.bruker)) p
       join jsonb_array_elements(o.oppgaver) with ordinality x (oppgave, n) on x.oppgave ->> 'status' = p ->> 'status'
     ), '[]'::jsonb),
+    'versjon', personal.paaminnelsesversjon(paaminnelsessvar.fagmiljo, paaminnelsessvar.bruker),
     'medarbeider', personal.meg(paaminnelsessvar.fagmiljo, paaminnelsessvar.bruker) is not null,
     'grenser', personal.paaminnelsesgrenser()
   )
@@ -730,7 +764,9 @@ comment on function public.personal_paaminnelser(uuid) is
 -- Lagrer den innloggedes påminnelser i fagmiljøet: hele lista `[{status,
 -- dager, kl}]` erstatter den forrige, og påminnelsene planlegges på nytt i
 -- samme transaksjon. Bare oppgavene i det gjeldende oppsettet (`22023`).
-create function public.personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb)
+-- `forventet_versjon` er versjonen lista bygger på (fra det siste svaret);
+-- er valgene lagret et annet sted siden, lagres ingenting (`PT409`).
+create function public.personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)
 returns jsonb
 language plpgsql
 volatile
@@ -743,6 +779,10 @@ declare
 begin
   perform personal.krev_skrivetilgang(personal_lagre_paaminnelser.fagmiljo, 'view');
   perform personal.las_oppsett(personal_lagre_paaminnelser.fagmiljo);
+  perform personal.las_paaminnelser(personal_lagre_paaminnelser.fagmiljo, meg, true);
+  if personal.paaminnelsesversjon(personal_lagre_paaminnelser.fagmiljo, meg) is distinct from personal_lagre_paaminnelser.forventet_versjon then
+    raise exception 'Påminnelsene er endret et annet sted. Valgene er hentet på nytt.' using errcode = 'PT409';
+  end if;
   feil := personal.paaminnelsesfeil(
     personal_lagre_paaminnelser.paaminnelser,
     array(select x ->> 'status' from jsonb_array_elements(personal.oppgaver_json(personal_lagre_paaminnelser.fagmiljo)) x)
@@ -750,7 +790,6 @@ begin
   if cardinality(feil) > 0 then
     raise exception '%', array_to_string(feil, ' ') using errcode = '22023';
   end if;
-  perform personal.las_paaminnelser(personal_lagre_paaminnelser.fagmiljo, meg, true);
   delete from personal.paaminnelser p where p.fagmiljo_id = personal_lagre_paaminnelser.fagmiljo and p.bruker_id = meg;
   insert into personal.paaminnelser (fagmiljo_id, bruker_id, status_id, dager_foer, kl)
   select personal_lagre_paaminnelser.fagmiljo, meg, x.status, x.dager, x.kl::time
@@ -760,7 +799,7 @@ begin
 end;
 $$;
 
-comment on function public.personal_lagre_paaminnelser(uuid, jsonb) is
+comment on function public.personal_lagre_paaminnelser(uuid, jsonb, text) is
   'Lagrer den innloggedes påminnelser i personalkalenderen og planlegger dem på nytt (docs/personal-database.md, «Påminnelser og endringsvarsel»).';
 
 -- --- Rettighetene -----------------------------------------------------------------
@@ -774,7 +813,7 @@ declare
 begin
   foreach f in array array[
     'public.personal_paaminnelser(uuid)',
-    'public.personal_lagre_paaminnelser(uuid, jsonb)'
+    'public.personal_lagre_paaminnelser(uuid, jsonb, text)'
   ] loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
     execute format('grant execute on function %s to authenticated', f);

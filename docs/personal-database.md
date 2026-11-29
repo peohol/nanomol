@@ -727,11 +727,17 @@ rett før utsending.
 
 | Formål | Valget i varselinnstillingene | Standard | Fristen | Adressen |
 | --- | --- | --- | --- | --- |
-| `kalender` | «Påminnelser om vakter og oppgaver», med tidspunktene under | av | 1 time | dagen i kalenderen (`#/kalender/dag/<dato>`, P5) |
-| `kalenderendring` | «Endringer i planen din» (B10) | av | 6 timer | «Mine vakter» (`#/kalender/mine`, P5) |
+| `kalender` | «Påminnelser om vakter og oppgaver», med tidspunktene under | av | 1 time | dagen i kalenderen i fagmiljøet (`#/kalender/dag/<dato>/<fagmiljø-ID>`) |
+| `kalenderendring` | «Endringer i planen din» (B10) | av | 6 timer | «Mine vakter» i fagmiljøet (`#/kalender/mine/<fagmiljø-ID>`) |
 
 Begge hører til funksjonen `personal`, så bare den som har kalenderen i et
-eget fagmiljø, ser dem, og hvert varsel gjelder ett fagmiljø. Bryteren for
+eget fagmiljø, ser dem, og hvert varsel gjelder ett fagmiljø. Adressen har
+fagmiljøet med, så et varsel om fagmiljø A aldri åpner kalenderen i B: arbeider
+brukeren i B, tilbyr appen byttet til A (`Kalenderbytte`), og kalenderen i A
+hentes først etter byttet, med databasens tilgangskontroll for A. Kan brukeren
+ikke lenger velge A eller har ikke kalenderen der (avsluttet medlemskap,
+funksjonen av), er adressen ukjent (K-SKJ-2), og ingenting om A vises
+(`kalenderbytte` i `src/personaltilgang.ts`). Bryteren for
 formålet er hovedbryteren: tidspunktene står, og varslene planlegges, men de
 sendes bare når den står på.
 
@@ -741,10 +747,14 @@ piloten Vakt 1, Vakt 2 og Referent. Bare de som finnes i fagmiljøet, vises.
 `personal.paaminnelser` har den enkeltes valg per fagmiljø og oppgavetype:
 dager før (0–7) og klokkeslettet, høyst tre per oppgavetype.
 `public.personal_paaminnelser(fagmiljø)` og
-`public.personal_lagre_paaminnelser(fagmiljø, paaminnelser)` krever bare
-kalenderen i fagmiljøet (`view`), og gjelder alltid den innloggedes egne valg.
-Lagringen erstatter hele lista og planlegger på nytt i samme transaksjon.
-Feilene har de samme meldingene som `reminderErrors` (`22023`).
+`public.personal_lagre_paaminnelser(fagmiljø, paaminnelser, forventet_versjon)`
+krever bare kalenderen i fagmiljøet (`view`), og gjelder alltid den
+innloggedes egne valg. Lagringen erstatter hele lista og planlegger på nytt i
+samme transaksjon. Svaret har versjonen av valgene (`md5` av lista,
+`personal.paaminnelsesversjon`); lagringen oppgir versjonen den bygger på, og
+er valgene lagret et annet sted siden (en annen fane eller enhet), lagres
+ingenting (`PT409`). Feilene har de samme meldingene som `reminderErrors`
+(`22023`).
 
 ### Planleggingen
 
@@ -767,6 +777,11 @@ Feilene har de samme meldingene som `reminderErrors` (`22023`).
   (`personal.varselko`). Ved slutten av transaksjonen
   (`personal.varsler_ved_slutt`, utsatt) planlegges hver mottaker og dag på
   nytt, sortert, med låsen for mottakeren delt (`personal.las_paaminnelser`).
+  Om mottakeren har valgt noen påminnelser, avgjøres etter at låsen er tatt:
+  en lagring av valgene holder den eksklusivt til den er ferdig, så en vakt
+  som publiseres mens den første påminnelsen lagres, venter på lagringen og
+  planlegges med den (K-VAR-1). Lagringen tar låsen for oppsettet delt før
+  sin egen, som kalenderen.
   Alt for en mottaker planlegges på nytt med låsen eksklusivt, etter nye valg
   og etter «Vis som»; alt i fagmiljøet etter et nytt oppsett og nytt innhold
   på låseskjermen (oppsettet holder sin egen lås eksklusivt). En endring
@@ -811,8 +826,13 @@ ingen vei dit. Endringsvarselet er nøytralt uansett.
 `src/personal/paaminnelser/` eier valgene: `Paaminnelsesvalg` (tidspunktene
 per oppgavetype, lastet ved behov gjennom `src/sidekode.ts` som
 `Innstillinger` for formålet `kalender` i `VARSELFORMAL`) og
-`Kalendervarsler` (bryteren for enheten og de to formålene, til fanen «Mine
-vakter»). Hver endring lagres med en gang.
+`Kalendervarsler` (bryteren for enheten og de to formålene, nederst i fanen
+«Mine vakter»). Begge stedene deler ett lager per innlogget bruker og
+fagmiljø (`lager.ts`): et nytt fagmiljø eller en ny bruker får et nytt, tomt
+lager, så de forrige valgene aldri vises eller lagres der. Hver endring vises
+med en gang og lagres én om gangen med versjonen fra forrige svar; en som er
+gått forbi før den er sendt, sendes ikke, og en feil forkaster det som venter
+og viser valgene slik de er lagret.
 
 ## Sandkasse
 

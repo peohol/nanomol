@@ -16,6 +16,8 @@ export interface Oppgavetype {
 export interface Paaminnelsesvalg {
   oppgaver: Oppgavetype[]
   paaminnelser: Reminder[]
+  /** Versjonen av valgene, som en lagring bygger på (`forventet_versjon`). */
+  versjon: string | null
   /** Om den innloggede er medarbeider i kalenderen (ellers får hen ingen påminnelser her). */
   medarbeider: boolean
 }
@@ -33,21 +35,22 @@ export function lesPaaminnelsesvalg(data: unknown): Paaminnelsesvalg {
     const { status, dager, kl } = (p ?? {}) as Record<string, unknown>
     return erTekst(status) && typeof dager === 'number' && erTekst(kl) ? [{ statusId: status, daysBefore: dager, time: kl }] : []
   })
-  return { oppgaver, paaminnelser, medarbeider: d.medarbeider === true }
+  return { oppgaver, paaminnelser, versjon: erTekst(d.versjon) ? d.versjon : null, medarbeider: d.medarbeider === true }
 }
 
 /** Kallene, som byttes ut i testene. */
 export interface Paaminnelsestjeneste {
   hent: (fagmiljo: string) => Promise<Paaminnelsesvalg>
-  lagre: (fagmiljo: string, paaminnelser: readonly Reminder[]) => Promise<Paaminnelsesvalg>
+  /** Lagrer hele lista; avvises (`PT409`) når valgene ikke lenger har `versjon`. */
+  lagre: (fagmiljo: string, paaminnelser: readonly Reminder[], versjon: string | null) => Promise<Paaminnelsesvalg>
 }
 
 export const PAAMINNELSESTJENESTE: Paaminnelsestjeneste = {
   hent: (fagmiljo) => kall('personal_paaminnelser', { fagmiljo }, lesPaaminnelsesvalg),
-  lagre: (fagmiljo, paaminnelser) =>
+  lagre: (fagmiljo, paaminnelser, versjon) =>
     kall(
       'personal_lagre_paaminnelser',
-      { fagmiljo, paaminnelser: paaminnelser.map((r) => ({ status: r.statusId, dager: r.daysBefore, kl: r.time })) },
+      { fagmiljo, paaminnelser: paaminnelser.map((r) => ({ status: r.statusId, dager: r.daysBefore, kl: r.time })), forventet_versjon: versjon },
       lesPaaminnelsesvalg,
     ),
 }

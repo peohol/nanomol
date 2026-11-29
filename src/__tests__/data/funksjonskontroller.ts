@@ -271,7 +271,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': 'personal',
   // #640 (P6): den innloggedes egne påminnelser i kalenderen.
   'personal_paaminnelser(fagmiljo uuid)': 'personal',
-  'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb)': 'personal',
+  'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)': 'personal',
   'mine_grupper()': 'gruppemyndighet',
   'mine_lesbare_fagmiljoer()': 'eier',
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).

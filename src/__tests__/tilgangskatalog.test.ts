@@ -80,7 +80,7 @@ describe('katalogvaktene', () => {
       'personal_kalender(fagmiljo uuid, fra date, til date)',
       'personal_kladd(fagmiljo uuid)',
       'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)',
-      'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb)',
+      'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)',
       'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)',
       'personal_medlemmer(fagmiljo uuid)',
       'personal_paaminnelser(fagmiljo uuid)',

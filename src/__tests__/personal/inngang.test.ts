@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 import { INGEN_RETTIGHETER, type Fagmiljoreferanse, type Rettigheter } from '../../auth/rettigheter'
 import { adresse, KALENDERFANER, kalenderadresse, lesRute, sidesti, type Rute } from '../../domain/rute'
 import { KALENDERFANEDEFINISJONER, fanerFor } from '../../personal/faner'
-import { personalfagmiljo, personalvalg, synligRute, utenPersonal } from '../../personaltilgang'
+import { kalenderbytte, personalfagmiljo, personalvalg, synligRute, utenPersonal } from '../../personaltilgang'
 
 const fagmiljo = (id: string, navn: string): Fagmiljoreferanse => ({ id, nokkel: id, navn, standard: false, apent: true, ikon: 'laboratorium' })
 const SANDKASSE = fagmiljo('sandkasse', 'Sandkasse')
@@ -55,6 +55,24 @@ describe('adressen til kalenderen', () => {
     expect(synligRute(rute, null)).toEqual({ side: 'ukjent', adresse: '#/kalender/dag/2026-12-01' })
   })
 
+  it('leser og skriver fagmiljøet et varsel gjelder, til slutt i adressen (P6)', () => {
+    const A = '0b7c2a4e-1f3d-4c5b-9a8e-7d6c5b4a3f21'
+    const dag: Rute = { side: 'kalender', dag: '2026-12-01', fagmiljo: A }
+    const mine: Rute = { side: 'kalender', fane: 'mine', fagmiljo: A }
+    expect(lesRute(`#/kalender/dag/2026-12-01/${A}`)).toEqual(dag)
+    expect(lesRute(`#/kalender/dag/2026-12-01/${A.toUpperCase()}/`)).toEqual(dag)
+    expect(lesRute(`#/kalender/mine/${A}`)).toEqual(mine)
+    expect(adresse(dag)).toBe(`#/kalender/dag/2026-12-01/${A}`)
+    expect(adresse(mine)).toBe(`#/kalender/mine/${A}`)
+    expect(kalenderadresse('mine', undefined, A)).toBe(`#/kalender/mine/${A}`)
+    // Den samme siden som kalenderen.
+    expect(sidesti(dag)).toBe('kalender')
+    expect(sidesti(mine)).toBe('kalender/mine')
+    // Bare en fagmiljø-ID, og bare én.
+    for (const ugyldig of [`#/kalender/dag/2026-12-01/${A}/${A}`, '#/kalender/mine/sandkasse', `#/kalender/dag/2026-02-30/${A}`])
+      expect(lesRute(ugyldig)).toEqual({ side: 'ukjent', adresse: ugyldig })
+  })
+
   it('gir en ukjent adresse for et ledd som ikke er en fane', () => {
     expect(lesRute('#/kalender/noe-annet')).toEqual({ side: 'ukjent', adresse: '#/kalender/noe-annet' })
     expect(lesRute('#/kalender/medarbeidere/x')).toEqual({ side: 'ukjent', adresse: '#/kalender/medarbeidere/x' })
@@ -91,6 +109,27 @@ describe('hvem som ser personalfunksjonene', () => {
     // Andre sider røres ikke.
     const forside: Rute = { side: 'forside' }
     expect(synligRute(forside, null)).toBe(forside)
+  })
+
+  it('åpner et varsel fra et annet fagmiljø bare etter et bytte dit, og bare med kalenderen der (P6)', () => {
+    const dagI = (f: Fagmiljoreferanse): Rute => ({ side: 'kalender', dag: '2026-12-01', fagmiljo: f.id })
+    const iAnnet = { ...rettigheter(ANNET, ['sandkasse', 'annet']), velgbareFagmiljoer: [SANDKASSE, ANNET] }
+    // Arbeider i ANNET, varselet gjelder SANDKASSE: byttet tilbys, og kalenderen i ANNET vises ikke.
+    expect(kalenderbytte(iAnnet, dagI(SANDKASSE))).toBe(SANDKASSE)
+    expect(synligRute(dagI(SANDKASSE), ANNET, SANDKASSE)).toEqual(dagI(SANDKASSE))
+    expect(synligRute(dagI(SANDKASSE), ANNET)).toEqual({ side: 'ukjent', adresse: adresse(dagI(SANDKASSE)) })
+    // Også når hen ikke har kalenderen der hen arbeider nå.
+    expect(kalenderbytte({ ...iAnnet, funksjoner: [{ funksjon: 'personal', fagmiljo: 'sandkasse' }] }, dagI(SANDKASSE))).toBe(SANDKASSE)
+    // Varselet gjelder fagmiljøet hen alt arbeider i: ingen bytte, kalenderen vises.
+    expect(kalenderbytte(iAnnet, dagI(ANNET))).toBeNull()
+    expect(synligRute(dagI(ANNET), ANNET)).toEqual(dagI(ANNET))
+    // Medlemskapet i SANDKASSE er avsluttet (kan ikke velges), eller funksjonen er tatt bort der: ingen bytte, en ukjent adresse.
+    for (const uten of [{ ...iAnnet, velgbareFagmiljoer: [ANNET] }, { ...iAnnet, funksjoner: [{ funksjon: 'personal', fagmiljo: 'annet' }] }]) {
+      expect(kalenderbytte(uten, dagI(SANDKASSE))).toBeNull()
+      expect(synligRute(dagI(SANDKASSE), personalfagmiljo(uten), kalenderbytte(uten, dagI(SANDKASSE)))).toEqual({ side: 'ukjent', adresse: adresse(dagI(SANDKASSE)) })
+    }
+    // Uten fagmiljø i adressen: som før.
+    expect(kalenderbytte(iAnnet, { side: 'kalender' })).toBeNull()
   })
 
   it('har Kalender under Personal bare med tilgang, merket når brukeren står i kalenderen', () => {
@@ -209,6 +248,7 @@ describe('koden til personalfunksjonene', () => {
       "senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')",
       "senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')",
       "senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')",
+      "senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')",
     ])
       expect(sidekode).toContain(lasting)
     expect(sidekode).not.toMatch(/^\s*(import|export)[^(]*['"]\.\/personal\//m)
