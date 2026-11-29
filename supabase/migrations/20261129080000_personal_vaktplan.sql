@@ -608,6 +608,8 @@ declare
   gammel personal.oppforinger;
   sperre text;
   k uuid;
+  -- Cellene der det andre ser (status, tid, merknad eller lås), endres; et fritak alene endrer aldri kladden (K-TIL-7).
+  endret jsonb := '[]';
 begin
   if jsonb_typeof(endringer) is distinct from 'array' or jsonb_array_length(endringer) not between 1 and 500 then
     raise exception 'Endringene må være en liste med 1–500 endringer.' using errcode = '22023';
@@ -672,19 +674,27 @@ begin
         raise exception '%', sperre using errcode = '42501', detail = jsonb_build_object('endring', nr, 'medarbeider', m.id, 'dato', dag)::text;
       end if;
     end if;
+    if gammel.id is null
+       or gammel.status_id is distinct from e ->> 'status'
+       or gammel.fra_min is distinct from (e -> 'tid' ->> 'start')::smallint
+       or gammel.til_min is distinct from (e -> 'tid' ->> 'end')::smallint
+       or gammel.merknad is distinct from personal.merknad(e ->> 'merknad')
+       or (e ? 'laast' and (e ->> 'laast')::boolean is distinct from gammel.laast) then
+      endret := endret || jsonb_build_array(jsonb_build_object('medarbeider', m.id, 'dato', dag));
+    end if;
   end loop;
 
-  -- Kladdcellene i de samme cellene går ut av kladden. Datoene er låst, så
+  -- Kladdcellene i de cellene som endres for andre enn fritaket, går ut av kladden. Datoene er låst, så
   -- ingen andre legger til eller fjerner kladdceller der imens; kladden låses
   -- før radene og dørklokkene (låserekkefølgen øverst).
   if not egne then
     select c.kladd_id into k from personal.kladdceller c
-    join jsonb_array_elements(endringer) x on c.medarbeider_id = (x ->> 'medarbeider')::uuid and c.dato = (x ->> 'dato')::date
+    join jsonb_array_elements(endret) x on c.medarbeider_id = (x ->> 'medarbeider')::uuid and c.dato = (x ->> 'dato')::date
     where c.fagmiljo_id = personal_endre_kalender.fagmiljo
     limit 1;
     if k is not null then
       perform personal.las_kladd(personal_endre_kalender.fagmiljo);
-      delete from personal.kladdceller c using jsonb_array_elements(endringer) x
+      delete from personal.kladdceller c using jsonb_array_elements(endret) x
       where c.kladd_id = k and c.medarbeider_id = (x ->> 'medarbeider')::uuid and c.dato = (x ->> 'dato')::date;
       perform personal.etter_kladdendring(k);
     end if;

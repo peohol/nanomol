@@ -257,6 +257,26 @@ describe('kladden (A-PUB-01, A-PUB-05, A-PUB-06, A-PUB-08, K-KLA-1)', () => {
     expect(Object.keys(for_.kladd!.celler[0]!.erstatter!)).not.toContain('fritak')
   })
 
+  it('et fritak alene gjennom kalenderen tar ikke cellen ut av kladden; en endring i det andre ser, gjør det (K-TIL-7, K-KLA-2)', async () => {
+    expect(await endreOp('adminB', await op('Alma Berg', dag[3]!, S_ID.away))).toBe('lagret')
+    await endreKladd('adminB', [await kl('Alma Berg', dag[3]!, V1)])
+    const fritak = async (ekstra: Record<string, unknown> = {}) => {
+      const c = (await celle('Alma Berg', dag[3]!))!
+      return endreOp('arkitektB', { medarbeider: id('Alma Berg'), dato: dag[3], revisjon: c.revisjon, status: S_ID.away, fritak: true, fritak_revisjon: c.fritak_revisjon, ...ekstra })
+    }
+    expect(await fritak()).toBe('lagret')
+    expect((await celle('Alma Berg', dag[3]!))!.fritak).toBe(true)
+    expect((await kladd()).kladd!.celler.map((c) => [c.medarbeider, c.konflikt])).toEqual([[id('Alma Berg'), false]])
+    // Låsen og merknaden ser alle: kladdcellen går ut av kladden.
+    expect(await fritak({ laast: true })).toBe('lagret')
+    expect((await kladd()).kladd).toBeNull()
+    await endreKladd('adminB', [await kl('Alma Berg', dag[3]!, V1)])
+    expect(await fritak({ laast: true })).toBe('lagret')
+    expect((await kladd()).kladd!.celler).toHaveLength(1)
+    expect(await fritak({ laast: true, merknad: 'Kurs' })).toBe('lagret')
+    expect((await kladd()).kladd).toBeNull()
+  })
+
   it('Avbryt forkaster kladden slik den ble hentet, og den operative planen står (A-PUB-10)', async () => {
     expect(await endreOp('adminB', await op('Maja Holte', dag[1]!, S_ID.vacation))).toBe('lagret')
     const k = await endreKladd('adminB', [await kl('Sanna Myhre', dag[1]!, V1)])

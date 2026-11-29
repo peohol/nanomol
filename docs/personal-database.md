@@ -507,7 +507,9 @@ har aldri fritak (en kontroll i tabellen).
 - **En kollegas egen status** i cellen gjør kladdcellen til en konflikt. **En
   vaktplanansvarligs endring** i den operative cellen tar kladdcellen ut av
   kladden i samme transaksjon (`personal_endre_kalender`): klienten har alt
-  avgjort at endringen er operativ (`fordelEndring`).
+  avgjort at endringen er operativ (`fordelEndring`). Det gjelder bare en
+  endring i det andre ser (status, tid, merknad eller lås); et vaktfritak
+  alene endrer aldri kladden (K-TIL-7).
 - **Passerte dager** endres aldri av kladden (K-DAT-5): en kladdcelle før i
   dag er utløpt og publiseres ikke.
 - En medarbeider som er ute av den fremtidige planleggingen, er også ute av
