@@ -34,18 +34,16 @@
  *   igjen i samme kall, og gjøres den om, tas de ut igjen.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { todayIn } from '@delt/personal/dates'
 import { DomainError } from '@delt/personal/commands'
 import type { Kladdcelle } from '@delt/personal/kladd'
 import { ownChangeBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
 import { cellKey, entryIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
-import { klient } from '../../auth/klient'
-import { lagAbonner } from '../../gruppechat/dorklokke'
 import { endreKalender, hentKalender, Kalenderfeil } from './api'
 import { endreKalenderMedKladd } from './kladd'
 import { kladdInn, kladdUt, type Kladdsvar } from './kladdmodell'
+import { abonnerKalender, ringingen, useDagensDato } from './klokke'
 import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
 import {
   aktivPaa as erAktivPaa,
@@ -62,28 +60,6 @@ import {
   type Lestoppforing,
   type Maned,
 } from './data'
-
-/** Hvor ofte dagens dato sjekkes, så en side som står åpen over midnatt får ny dag (K-DAT-4). */
-const DATOSJEKK_MS = 60_000
-
-/**
- * Dagens dato i fagmiljøets tidssone, som skifter ved midnatt også når siden
- * står åpen: reglene for egne statuser, angre og vaktandel regnes fra den.
- */
-function useDagensDato(tidssone: string): IsoDate {
-  const [dato, setDato] = useState(() => todayIn(tidssone))
-  useEffect(() => {
-    const sjekk = () => setDato(todayIn(tidssone))
-    sjekk()
-    const tidtaker = window.setInterval(sjekk, DATOSJEKK_MS)
-    document.addEventListener('visibilitychange', sjekk)
-    return () => {
-      window.clearInterval(tidtaker)
-      document.removeEventListener('visibilitychange', sjekk)
-    }
-  }, [tidssone])
-  return dato
-}
 
 export type Meldingstone = 'info' | 'success' | 'warning' | 'error'
 
@@ -228,9 +204,6 @@ export function useKalender(): Kalenderdata {
   return k
 }
 
-/** Dørklokken for kalenderen: rader per fagmiljø og måned (også fritaksradene, for dem som ser dem), og én for grunnlaget (`maned` tom). */
-
-const abonner = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
 
 interface Manedsdata {
   entries: CalendarEntry[]
@@ -712,15 +685,15 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     const senere = () => {
       if (!tidtaker) tidtaker = setTimeout(kjor, 250)
     }
-    const stopp = abonner(fagmiljo, {
+    const stopp = abonnerKalender(fagmiljo, {
       vedRinging: (_n, rad) => {
         // Kladdens rad (bare for dem som redigerer kalenderen) gjelder kladden, ikke grunnlaget.
-        if (rad?.slag === 'kladd') {
+        const r = ringingen(rad)
+        if (r.slag === 'kladd') {
           setKladdklokke((n) => n + 1)
           return
         }
-        const maned = rad && typeof rad.maned === 'string' ? manedFor(rad.maned) : null
-        if (maned) ringt.add(maned)
+        if (r.slag === 'maned') ringt.add(r.maned)
         else grunnlagRingt = true
         senere()
       },

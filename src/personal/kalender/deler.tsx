@@ -298,6 +298,11 @@ export function Hint() {
       if (!lagErApne()) e.preventDefault()
       skjul()
     }
+    // Forklaringen følger det den forklarer: er det tatt bort (ny henting, feil, tapt tilgang), skjules den.
+    const borte = new MutationObserver(() => {
+      if (aktiv && !aktiv.isConnected) skjul()
+    })
+    borte.observe(document.body, { childList: true, subtree: true })
     document.addEventListener('pointerover', inn)
     document.addEventListener('pointerout', ut)
     document.addEventListener('focusin', inn)
@@ -307,6 +312,7 @@ export function Hint() {
     window.addEventListener('scroll', skjul, true)
     window.addEventListener('resize', skjul)
     return () => {
+      borte.disconnect()
       document.removeEventListener('pointerover', inn)
       document.removeEventListener('pointerout', ut)
       document.removeEventListener('focusin', inn)

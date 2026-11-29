@@ -10,7 +10,8 @@
   "punkter": [
     "Øverst på forsiden viser «Dagen i dag» hvem som har vaktene og Referent, hvem som er til stede etter stilling, hvem som jobber et annet sted og hvem som er borte. Pilene blar til andre dager, og «I kalenderen» åpner dagen i kalenderen.",
     "Forsiden og Mine vakter viser bare den publiserte planen, aldri kladden. En plass som ikke er publisert ennå, står som «Ikke publisert», ikke som udekket.",
-    "Panelet «Mine vakter» på forsiden viser de neste egne vaktene og oppgavene, og den nye fanen «Mine vakter» i kalenderen viser alle kommende uke for uke. Hver rad åpner dagen i kalenderen.",
+    "Panelet «Mine vakter» på forsiden viser de neste egne vaktene og oppgavene, og den nye fanen «Mine vakter» i kalenderen viser dem uke for uke, et år om gangen med «Vis et år til». Hver rad åpner dagen i kalenderen.",
+    "Dagen i dag og Mine vakter oppdateres av seg selv når noen endrer kalenderen, når forbindelsen er tilbake og ved midnatt.",
     "Fanen «Mine vakter» viser også hvor mange vakter hver kollega har hatt av hver vakttype i den publiserte planen, for 3 eller 12 måneder eller et tidsrom du velger selv.",
     "En dag som åpnes fra forsiden eller Mine vakter, vises i dagsvisningen uten at visningen du har valgt i kalenderen, endres."
   ],

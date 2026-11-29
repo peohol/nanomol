@@ -5,13 +5,17 @@
  *
  * Bare antallet vises. Forventet antall, avvik, vaktandel og ledige dager
  * hører til vaktbelastningen for dem med myndighet (A-BEL-05, A-FRI-04), og
- * tas aldri med her. Tallene regnes i nettleseren med domenets `workload`
- * uten fritaksdetaljer, fra registreringene rollen alt får lese
- * (`personal_kalender`, uten fritak og uten kladd). Utvalget av medarbeidere
- * avhenger ikke av fritak.
+ * tas aldri med her. Vakttypene er de som fordeles i tidsrommet (domenets
+ * `workloadTypes`), og tallene telles i nettleseren fra registreringene rollen
+ * alt får lese (`personal_kalender`, uten fritak og uten kladd).
+ *
+ * Utvalget er alle medarbeidere som er med i kalenderen minst én dag i
+ * tidsrommet, også dem uten vakter (0 betyr ingen vakter av typen der), og
+ * avhenger verken av fritak, vaktandel, kvalifikasjoner eller forventet
+ * belastning.
  */
 import { useCallback, useMemo } from 'react'
-import { checkWorkloadPeriod, MAX_WORKLOAD_DAYS, workload } from '@delt/personal/allocation'
+import { checkWorkloadPeriod, MAX_WORKLOAD_DAYS, workloadTypes } from '@delt/personal/allocation'
 import { addDays } from '@delt/personal/dates'
 import { statusIndex } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
@@ -19,7 +23,7 @@ import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
 import { Trinnbryter, type Trinnvalg } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
-import type { Kalendergrunnlag } from '../kalender/data'
+import { aktivI, type Kalendergrunnlag } from '../kalender/data'
 import { dato, sammenlign } from '../kalender/visning'
 import { useLesbarplan, type Lesbarplan } from '../forside/plan'
 
@@ -53,33 +57,29 @@ export interface Vakttall {
   rader: { id: string; navn: string; antall: number[] }[]
 }
 
-/**
- * Antallet per vakttype og medarbeider i tidsrommet. Bare `count` fra
- * oversikten brukes; alt annet i raden (vaktandel, ledige dager, forventet)
- * leses aldri herfra.
- */
+/** Antallet per vakttype og medarbeider i tidsrommet, for alle som er med i kalenderen der. */
 export function vakttall(plan: Lesbarplan, fra: IsoDate, til: IsoDate): Vakttall {
-  const w = workload(plan.state, fra, til, plan.today, { exemptionDetails: false })
   const navn = statusIndex(plan.state.rules)
-  const typer = w.types.map((t) => ({ id: t.statusId, navn: navn.get(t.statusId)?.name ?? t.statusId }))
-  const rader = new Map<string, { id: string; navn: string; antall: number[] }>()
-  w.types.forEach((t, i) => {
-    for (const r of t.rows) {
-      const rad = rader.get(r.personId) ?? { id: r.personId, navn: r.name, antall: typer.map(() => 0) }
-      rad.antall[i] = r.before.count
-      rader.set(r.personId, rad)
-    }
-  })
+  const typer = workloadTypes(plan.state, fra, til, plan.today).map((id) => ({ id, navn: navn.get(id)?.name ?? id }))
+  const type = new Map(typer.map((t, i) => [t.id, i]))
+  const rader = new Map(
+    plan.grunnlag.medarbeidere.filter((m) => aktivI(m, fra, til)).map((m) => [m.id, { id: m.id, navn: m.navn, antall: typer.map(() => 0) }]),
+  )
+  for (const e of plan.state.entries) {
+    const i = type.get(e.statusId)
+    const rad = rader.get(e.personId)
+    if (i !== undefined && rad && e.date >= fra && e.date <= til) rad.antall[i]! += 1
+  }
   return { typer, rader: [...rader.values()].sort((a, b) => sammenlign(a.navn, b.navn)) }
 }
 
-export function Vakttallseksjon({ fagmiljo, grunnlag }: Pick<Faneinnhold, 'fagmiljo' | 'grunnlag'>) {
+export function Vakttallseksjon({ fagmiljo }: Pick<Faneinnhold, 'fagmiljo'>) {
   const [valg, settValg] = useBevart<Valg>(`personal.vakttall.${fagmiljo.id}`, () => ({ tidsrom: '91', fra: '', til: '' }))
   const nokkel = JSON.stringify(valg)
   const tidsrom = useCallback((g: Kalendergrunnlag) => vakttallTidsrom(valg, g), [nokkel]) // eslint-disable-line react-hooks/exhaustive-deps
   // Et ugyldig selvvalgt tidsrom hentes ikke: det sies fra om i stedet.
   const feil = valg.tidsrom === 'selv' ? checkWorkloadPeriod(valg.fra, valg.til) : null
-  const tilstand = useLesbarplan(fagmiljo.id, `vakttall|${nokkel}`, feil ? null : tidsrom, grunnlag)
+  const tilstand = useLesbarplan(fagmiljo.id, `vakttall|${nokkel}`, feil ? null : tidsrom)
   const plan = tilstand.status === 'klar' ? tilstand.plan : null
   const tall = useMemo(() => (plan && !feil ? vakttall(plan, plan.tidsrom.fra, plan.tidsrom.til) : null), [plan, feil])
   const velg = (t: string) =>
@@ -127,7 +127,7 @@ export function Vakttallseksjon({ fagmiljo, grunnlag }: Pick<Faneinnhold, 'fagmi
         <>
           <p className="minevakter__dempet">
             Antall vakter i den publiserte planen, {dato.dagMnd(plan.tidsrom.fra)} {plan.tidsrom.fra.slice(0, 4)}–{dato.dagMnd(plan.tidsrom.til)}{' '}
-            {plan.tidsrom.til.slice(0, 4)}, begge dagene med.
+            {plan.tidsrom.til.slice(0, 4)}, begge dagene med. Alle som er med i kalenderen i tidsrommet, står her; 0 betyr ingen vakter av typen.
           </p>
           {tall.typer.length && tall.rader.length ? (
             <div className="personaltabell__ramme">
@@ -158,7 +158,7 @@ export function Vakttallseksjon({ fagmiljo, grunnlag }: Pick<Faneinnhold, 'fagmi
               </table>
             </div>
           ) : (
-            <p className="oppsummering__tom">Ingen vakter i tidsrommet.</p>
+            <p className="oppsummering__tom">Ingen vakttyper eller medarbeidere i tidsrommet.</p>
           )}
         </>
       )}
