@@ -148,6 +148,10 @@ async function lesForesporsel(foresporsel: Request): Promise<Foresporsel> {
   }
 }
 
+/** Den samme perioden, modusen og tillatelsen. */
+const sammeForesporsel = (a: AllocationRequest, b: AllocationRequest) =>
+  a.from === b.from && a.to === b.to && a.mode === b.mode && (a.allowPublished === true) === (b.allowPublished === true)
+
 /**
  * «Lag forslag» og «Oppdater forslaget» (lager forslaget for perioden og
  * legger det i kladden), «Vis vurdering» for en plass og vaktbelastningen.
@@ -169,23 +173,38 @@ export async function behandleFordeling(foresporsel: Request, miljo: Miljo, opps
     const tom = byggTilstand(kg, [])
 
     // Tidsrommet grunnlaget leses for, kontrollert før tjenesterollen brukes.
-    let tidsrom: { fra: IsoDate; til: IsoDate }
-    let request: AllocationRequest | null = null
-    if (f.handling === 'belastning') {
-      const feil = checkWorkloadPeriod(f.fra, f.til)
-      if (feil) throw new Avvist(422, feil)
-      tidsrom = { fra: f.fra, til: f.til }
-    } else {
-      request = f.handling === 'forslag' ? f.request : vurderingsforesporsel(lesKladdsvar(await kall(somBruker, 'personal_kladd', { fagmiljo })).kladd, f.dato, kg.iDag)
+    const belastningsrom = f.handling === 'belastning' ? { fra: f.fra, til: f.til } : null
+    const tidsromFor = (request: AllocationRequest | null) => {
+      if (!request) {
+        if (!belastningsrom) throw new Error('Forespørselen mangler et tidsrom.')
+        const feil = checkWorkloadPeriod(belastningsrom.fra, belastningsrom.til)
+        if (feil) throw new Avvist(422, feil)
+        return belastningsrom
+      }
       const periodefeil = allocationPeriodError(request.from, request.to, kg.iDag)
       if (periodefeil) throw new Avvist(422, periodefeil)
-      tidsrom = grunnlagstidsrom(tom, request, kg.iDag)
+      return grunnlagstidsrom(tom, request, kg.iDag)
     }
+    // Vurderingen bygger på forslaget i kladden: perioden og modusen leses fra kladden brukeren har nå.
+    const vurderingFor = (kladd: Parameters<typeof vurderingsforesporsel>[0]) => vurderingsforesporsel(kladd, f.handling === 'vurdering' ? f.dato : kg.iDag, kg.iDag)
+    let request: AllocationRequest | null =
+      f.handling === 'forslag' ? f.request : f.handling === 'vurdering' ? vurderingFor(lesKladdsvar(await kall(somBruker, 'personal_kladd', { fagmiljo })).kladd) : null
 
     // Først nå tjenesterollen, for den samme brukeren.
     const tjeneste = oppsett.tjeneste()
     if (!tjeneste) throw new Error('Den hemmelige nøkkelen mangler i miljøet.')
-    const grunnlag = lesFordelingsgrunnlag(await kall(tjeneste, 'personal_fordelingsgrunnlag', { fagmiljo, bruker, ...tidsrom }), fagmiljo)
+    const lesGrunnlaget = async () =>
+      lesFordelingsgrunnlag(await kall(tjeneste, 'personal_fordelingsgrunnlag', { fagmiljo, bruker, ...tidsromFor(request) }), fagmiljo)
+    let grunnlag = await lesGrunnlaget()
+    // Er forslaget i kladden byttet mellom de to lesingene, vurderes plassen med kladden slik den er lest
+    // sammen med grunnlaget, aldri med en blanding av to kladder (forsøkes noen ganger, så konflikt).
+    for (let forsok = 0; f.handling === 'vurdering'; forsok++) {
+      const naa = vurderingFor(grunnlag.kladd.kladd)
+      if (sammeForesporsel(naa, request!)) break
+      if (forsok === 2) throw new Avvist(409, KLADD_ANNEN, true)
+      request = naa
+      grunnlag = await lesGrunnlaget()
+    }
     if (f.handling === 'belastning') return svar(200, { belastning: lagBelastning(grunnlag, f.fra, f.til) })
     if (f.handling === 'vurdering') return svar(200, { vurdering: lagVurdering(grunnlag, request!, f.dato, f.statusId) })
 

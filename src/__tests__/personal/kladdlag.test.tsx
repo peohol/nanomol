@@ -97,6 +97,8 @@ let iDag: string
 const dag: string[] = []
 const ider = new Map<string, string>()
 const id = (navn: string) => ider.get(navn)!
+/** Handlingen i hvert kall til fordelingsendepunktet (forslag, vurdering eller belastning). */
+const fordelingskall: string[] = []
 const V1 = S_ID.duty1
 const V2 = S_ID.duty2
 
@@ -124,6 +126,7 @@ beforeAll(async () => {
   // Serverendepunktet for forslaget kjøres i prosessen, mot testdatabasen.
   vi.stubGlobal('fetch', async (adresse: string, init?: RequestInit) => {
     expect(adresse).toBe(FORDELINGSADRESSE)
+    fordelingskall.push(String((JSON.parse(String(init?.body ?? '{}')) as { handling?: string }).handling ?? 'forslag'))
     return behandleFordeling(new Request(`http://lokal${adresse}`, init), {}, fordelingsoppsett(p))
   })
   p = await byggPersonaldatabase()
@@ -1472,6 +1475,15 @@ describe('kladden i kalenderen', () => {
       const celler = within(rad).getAllByRole('cell').map((c) => c.textContent)
       expect(celler[kolonner.indexOf('I kladden') - 1]).toBe('1')
       expect(screen.getByText(/vises bare for den som har myndighet over vaktfritak/)).toBeTruthy()
+    })
+
+    it('belastningen hentes på nytt når kalenderen er endret i en måned som ikke er hentet', async () => {
+      await kladdcelle('Alma Berg', dag[0]!, V1)
+      await visFanen()
+      await belastningskolonner()
+      const for_ = fordelingskall.filter((h) => h === 'belastning').length
+      act(() => t.ringer?.(1, { maned: addDays(dag[0]!, 200) }))
+      await waitFor(() => expect(fordelingskall.filter((h) => h === 'belastning').length).toBeGreaterThan(for_))
     })
 
     it('med fritaksmyndighet har vurderingen tallene og belastningen forventet antall og avviket', async () => {

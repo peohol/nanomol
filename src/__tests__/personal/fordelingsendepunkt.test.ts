@@ -446,6 +446,42 @@ describe('vurderingen av en plass (A-FKL-01/02)', () => {
     expect((await vurdering('adminB', dag[3]!)).tekst).toBe(for_.tekst)
   })
 
+  /** Lager forslaget på nytt for en lengre periode før hver av de første `ganger` lesingene av grunnlaget. */
+  function byttForslagetUnderveis(ganger: number) {
+    const lesinger: string[] = []
+    let endrer = false
+    forKall = async (f) => {
+      if (endrer || f !== 'personal_fordelingsgrunnlag') return
+      lesinger.push(f)
+      if (lesinger.length > ganger) return
+      endrer = true
+      try {
+        expect((await post('adminB', periode({ til: dag[2 + 2 * lesinger.length] }))).status).toBe(200)
+      } finally {
+        endrer = false
+      }
+    }
+    return lesinger
+  }
+
+  it('vurderer med kladden lest sammen med grunnlaget når forslaget byttes mellom lesingene', async () => {
+    expect((await post('adminB', periode({ til: dag[2] }))).status).toBe(200)
+    const lesinger = byttForslagetUnderveis(1)
+    const underveis = await vurdering('adminB', dag[0]!)
+    expect(underveis.status).toBe(200)
+    // Én lesing til, med perioden fra kladden slik den sto i den første.
+    expect(lesinger).toHaveLength(2)
+    forKall = async () => {}
+    expect((await vurdering('adminB', dag[0]!)).tekst).toBe(underveis.tekst)
+  })
+
+  it('gir konflikt når forslaget byttes ved hver lesing', async () => {
+    expect((await post('adminB', periode({ til: dag[2] }))).status).toBe(200)
+    const lesinger = byttForslagetUnderveis(Infinity)
+    expect(await vurdering('adminB', dag[0]!)).toMatchObject({ status: 409, svar: { feil: KLADD_ANNEN, konflikt: true } })
+    expect(lesinger).toHaveLength(3)
+  })
+
   it('avviser en passert dag, feil form og roller uten kalenderredigering', async () => {
     expect(await vurdering('adminB', addDays(iDag, -1))).toMatchObject({ status: 422, svar: { feil: 'Passerte dager vurderes ikke.' } })
     expect((await post('adminB', { fagmiljo: p.S, handling: 'vurdering', dato: dag[0] })).status).toBe(400)

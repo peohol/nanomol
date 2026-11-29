@@ -32,9 +32,9 @@ function ledd(k: Kandidatvurdering): string | null {
 }
 
 export function Vurdering({ dag, status, onLukk }: { dag: IsoDate; status: StatusDefinition; onLukk: () => void }) {
-  const { fagmiljo, state } = useKalender()
+  const { fagmiljo, state, today, endringsklokke } = useKalender()
   const k = useKladd()
-  const v = useServersvar(() => vurderPlass(fagmiljo, dag, status.id), [fagmiljo, dag, status.id, state.entries, k.kladd?.revisjon])
+  const v = useServersvar(() => vurderPlass(fagmiljo, dag, status.id), [fagmiljo, dag, status.id, state.entries, endringsklokke, today, k.kladd?.revisjon])
   const plasser = v.svar?.plasser ?? []
   return (
     <Modallag apen tittel={`${status.name}, ${dato.lang(dag)}`} ikon="kalender" meta="Vurderingen av hver medarbeider i planen slik den står" onLukk={onLukk}>

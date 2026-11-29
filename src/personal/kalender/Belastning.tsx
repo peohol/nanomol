@@ -48,14 +48,14 @@ function stolpe(v: number, skala: number) {
 }
 
 export function Belastning() {
-  const { fagmiljo, today, state } = useKalender()
+  const { fagmiljo, today, state, endringsklokke } = useKalender()
   const k = useKladd()
   const [valg, settValg] = useBevart(`personal-belastning-${fagmiljo}`, () => ({ tidsrom: '91', type: '', fra: today, til: addDays(today, 90) }))
   // Hurtigvalgene slutter der planen slutter: kladden, den publiserte planen eller i dag.
   const slutt = [k.kladd?.til, k.operativ.publishedThrough].reduce<IsoDate>((a, d) => (d && d > a ? d : a), today)
   const { fra, til } = valg.tidsrom === 'selv' ? valg : { fra: addDays(slutt, -(Number(valg.tidsrom) - 1)), til: slutt }
   const periodefeil = checkWorkloadPeriod(fra, til)
-  const b = useServersvar(periodefeil ? null : () => hentBelastning(fagmiljo, fra, til), [fagmiljo, fra, til, state.entries, k.kladd?.revisjon])
+  const b = useServersvar(periodefeil ? null : () => hentBelastning(fagmiljo, fra, til), [fagmiljo, fra, til, state.entries, endringsklokke, k.kladd?.revisjon])
   const navn = useMemo(() => statusIndex(state.rules), [state.rules])
   const typer = b.svar?.types ?? []
   const type = typer.find((t) => t.statusId === valg.type) ?? typer[0]
