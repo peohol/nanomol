@@ -185,3 +185,5 @@ Endres `favicon.svg`, lages de på nytt.
   faner etter et kontobytte.
 - `src/__tests__/qa/chatvarslernettleser.ts`: tjenestearbeideren i en ekte
   nettleser i det lokale testmiljøet (varselet vises og åpner samtalen).
+  Push-tjenesten og nøkkelen etterlignes i `src/__tests__/qa/pushhjelp.ts`,
+  felles med `kalendervarslernettleser.ts` (docs/enhetsvarsler.md).

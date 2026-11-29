@@ -276,6 +276,12 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
   at ingenting sendes eller vises etter øktskiftet.
 - `src/__tests__/kontobundet.test.ts`: at lagringene bare sendes med
   innloggingen til kontoen som satte dem i gang.
+- `src/__tests__/qa/kalendervarslernettleser.ts`: kalenderens varsler i en
+  ekte nettleser i det lokale testmiljøet, med syntetiske kontoer: påslag og
+  påminnelse i «Mine vakter», to faner, et nøytralt varsel som åpner dagen i
+  riktig fagmiljø (med tilbud om bytte), og kontobytte mens det gamle
+  abonnementet står. Levering gjennom en ekte push-tjeneste og visningen på
+  låseskjermen prøves på fysiske enheter (K-VAR-4).
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.
 
 ## Tilbakeføring
