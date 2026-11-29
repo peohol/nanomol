@@ -29,13 +29,21 @@ export const Diskusjonsmeny = senere(() => import('./components/diskusjoner/Disk
 export const Personalside = senere(() => import('./personal/Personalside'), 'Personalside')
 
 /**
+ * Personalpanelene på forsiden (`src/forside/registrerte.ts`): hentes på samme
+ * måte, først når panelet vises for noen med personalfunksjonen der hen
+ * arbeider, og står heller ikke blant {@link SENERE_SIDER}.
+ */
+export const Dagenidag = senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')
+export const Minevakterpanel = senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')
+
+/**
  * Påminnelsene i personalkalenderen (P6), under valget i varselinnstillingene
  * (`VARSELFORMAL`). Vises bare for dem databasen gir formålet `kalender`, altså
  * dem som har personalfunksjonen, og hentes først da.
  */
 export const Kalenderpaaminnelser = senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')
 
-/** Alle sidene over unntatt {@link Personalside}, i den rekkefølgen de er ført opp. */
+/** Alle sidene over unntatt personalkoden ({@link Personalside}, panelene og påminnelsene), i den rekkefølgen de er ført opp. */
 export const SENERE_SIDER = [
   Stoffside,
   Versjonsside,

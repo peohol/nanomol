@@ -9,7 +9,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { INGEN_RETTIGHETER, type Fagmiljoreferanse, type Rettigheter } from '../../auth/rettigheter'
-import { adresse, KALENDERFANER, lesRute, sidesti, type Rute } from '../../domain/rute'
+import { adresse, KALENDERFANER, kalenderadresse, lesRute, sidesti, type Rute } from '../../domain/rute'
 import { KALENDERFANEDEFINISJONER, fanerFor } from '../../personal/faner'
 import { personalfagmiljo, personalvalg, synligRute, utenPersonal } from '../../personaltilgang'
 
@@ -38,6 +38,21 @@ describe('adressen til kalenderen', () => {
     }
     expect(adresse({ side: 'kalender' })).toBe('#/kalender')
     expect(sidesti({ side: 'kalender' })).toBe('kalender')
+  })
+
+  it('leser og skriver en dag i dagsvisningen, som er den samme siden som kalenderen', () => {
+    const rute: Rute = { side: 'kalender', dag: '2026-12-01' }
+    expect(lesRute('#/kalender/dag/2026-12-01')).toEqual(rute)
+    expect(lesRute('#/kalender/dag/2026-12-01/')).toEqual(rute)
+    expect(adresse(rute)).toBe('#/kalender/dag/2026-12-01')
+    expect(kalenderadresse(undefined, '2026-12-01')).toBe('#/kalender/dag/2026-12-01')
+    // Å bla til en dag er ikke å gå til en annen side.
+    expect(sidesti(rute)).toBe('kalender')
+    // Bare en dag som finnes.
+    for (const ugyldig of ['#/kalender/dag/2026-02-30', '#/kalender/dag/2026-13-01', '#/kalender/dag/26-12-01', '#/kalender/dag', '#/kalender/dag/2026-12-01/x'])
+      expect(lesRute(ugyldig)).toEqual({ side: 'ukjent', adresse: ugyldig })
+    // Uten tilgang er dagen som en ukjent adresse, med adressen slik den sto.
+    expect(synligRute(rute, null)).toEqual({ side: 'ukjent', adresse: '#/kalender/dag/2026-12-01' })
   })
 
   it('gir en ukjent adresse for et ledd som ikke er en fane', () => {
@@ -93,10 +108,10 @@ describe('fanene i kalenderen', () => {
     expect(KALENDERFANEDEFINISJONER.map((f) => f.id)).toEqual([undefined, ...KALENDERFANER])
   })
 
-  it('viser Vaktfordeling og Medarbeidere bare for vaktplanansvarlige og lokale administratorer', () => {
-    expect(fanerFor('reader').map((f) => f.navn)).toEqual(['Kalender'])
-    expect(fanerFor('planner').map((f) => f.navn)).toEqual(['Kalender', 'Vaktfordeling', 'Medarbeidere'])
-    expect(fanerFor('localAdmin').map((f) => f.navn)).toEqual(['Kalender', 'Vaktfordeling', 'Medarbeidere'])
+  it('viser Mine vakter for alle, og Vaktfordeling og Medarbeidere bare for vaktplanansvarlige og lokale administratorer', () => {
+    expect(fanerFor('reader').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter'])
+    expect(fanerFor('planner').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
+    expect(fanerFor('localAdmin').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
     expect(fanerFor('outsideArchitect')).toEqual([])
   })
 })
@@ -176,7 +191,7 @@ describe('koden til personalfunksjonene', () => {
     expect([...tre].filter(erPersonalkode).map((f) => relative(ROT, f))).toEqual([])
   })
 
-  it('nås bare gjennom den ene lastingen i src/sidekode.ts', () => {
+  it('nås bare gjennom lastingene i src/sidekode.ts: siden og panelene på forsiden', () => {
     const utenfor = kildefiler(SRC).filter((f) => !erPersonalkode(f))
     const viser = utenfor
       .flatMap((fil) =>
@@ -186,11 +201,17 @@ describe('koden til personalfunksjonene', () => {
           .map(() => relative(ROT, fil)),
       )
     expect([...new Set(viser)]).toEqual(['src/sidekode.ts'])
-    // Hver vei inn er en lasting ved behov: siden, og påminnelsene i varselinnstillingene (P6).
     const sidekode = readFileSync(join(SRC, 'sidekode.ts'), 'utf8')
-    expect(sidekode).toContain("senere(() => import('./personal/Personalside'), 'Personalside')")
-    expect(sidekode).toContain("senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')")
-    expect(viser).toHaveLength([...sidekode.matchAll(/senere\(\(\) => import\('\.\/personal\//g)].length)
+    // Hver vei inn er en lasting ved behov, aldri en statisk import.
+    expect([...sidekode.matchAll(/['"]\.\/personal\/[^'"]+['"]/g)].length).toBe(viser.length)
+    for (const lasting of [
+      "senere(() => import('./personal/Personalside'), 'Personalside')",
+      "senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')",
+      "senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')",
+      "senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')",
+    ])
+      expect(sidekode).toContain(lasting)
+    expect(sidekode).not.toMatch(/^\s*(import|export)[^(]*['"]\.\/personal\//m)
   })
 
   it('kjenner igjen en statisk import, så kontrollen ikke kan gå grønn av seg selv', () => {

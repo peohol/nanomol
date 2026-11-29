@@ -1,0 +1,180 @@
+/**
+ * «Dagen i dag» øverst på forsiden (P5, A-NY-09, personal-design.md §3,
+ * K-UI-4): en ren leseflate for alle roller i fagmiljøet brukeren arbeider i.
+ * Datoen mellom to like piler, de fremhevede oppgavene som kort øverst, og så
+ * alle andre én gang i visningsgruppene: til stede etter stilling, de andre
+ * etter navn, med statusen under navnet. Bare den publiserte planen, aldri
+ * kladden; en tom plass etter den publiserte planen er «Ikke publisert», ikke
+ * «Udekket». Ingen redigering og ingen klikk på medarbeiderne: bare en
+ * forklaring med statusen og merknaden der det finnes en merknad.
+ *
+ * Registrert på forsiden i `src/forside/registrerte.ts` med funksjonen
+ * `personal`, så bare den som har den, ser den.
+ */
+import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { addDays, endOfMonth, startOfMonth } from '@delt/personal/dates'
+import { rulesForDate } from '@delt/personal/rules'
+import type { IsoDate, PlannerState } from '@delt/personal/types'
+import { Knappelenke } from '../../components/Button'
+import { Ikon } from '../../components/ikon/Ikon'
+import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
+import { kalenderadresse } from '../../domain/rute'
+import type { Modulinnholdprops } from '../../forside/moduler'
+import type { Kalendergrunnlag } from '../kalender/data'
+import { Avatar, Hint, KIkon, KIkonknapp, Knapp, StatusIkon } from '../kalender/deler'
+import { dagsplan, dato, detaljtekst, etterStilling, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass } from '../kalender/visning'
+import { useLesbarplan, type Tidsrom } from './plan'
+import '../kalender/kalender.css'
+import './forside.css'
+
+/** Måneden dagen er i: navigeringen i den trenger ingen ny henting. */
+const maneden = (dag: IsoDate): Tidsrom => ({ fra: startOfMonth(dag), til: endOfMonth(dag) })
+
+export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
+  // `null`: dagen i dag, slik databasen sier den er (også etter midnatt).
+  const [valgt, settValgt] = useState<IsoDate | null>(null)
+  const tidsrom = useCallback((g: Kalendergrunnlag) => maneden(valgt ?? g.iDag), [valgt])
+  const tilstand = useLesbarplan(fagmiljo.id, valgt ? startOfMonth(valgt) : 'i-dag', tidsrom)
+  // Dagen i dag fra den siste planen som ble vist: datopilene står mens en annen måned hentes,
+  // så fokus blir der det var.
+  const sist = useRef<IsoDate | null>(null)
+  if (tilstand.status === 'klar') sist.current = tilstand.plan.today
+  if (tilstand.status === 'finnesIkke') return null
+  const today = tilstand.status === 'klar' ? tilstand.plan.today : sist.current
+  if (!today) return <Panelstatus innhold={tilstand.status === 'feil' ? tilstand : { status: 'laster' }} />
+  const dag = valgt ?? today
+  const til = (d: IsoDate) => settValgt(d === today ? null : d)
+  return (
+    <div className="dagen" aria-busy={tilstand.status === 'laster'}>
+      <div className="dagen__hode">
+        <div className="dagen__datonav">
+          <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige dag" onClick={() => til(addDays(dag, -1))} />
+          <h2 className="dagen__dato" aria-live="polite">
+            {dato.lang(dag)}
+          </h2>
+          <KIkonknapp ikon="chev" etikett="Neste dag" onClick={() => til(addDays(dag, 1))} />
+          {dag !== today ? (
+            <Knapp ikon="pil" data-retning={today < dag ? 'forrige' : 'neste'} onClick={() => til(today)}>
+              I dag
+            </Knapp>
+          ) : null}
+        </div>
+        <Knappelenke variant="primary" href={kalenderadresse(undefined, dag)} icon={<Ikon navn="chev" />}>
+          I kalenderen
+        </Knappelenke>
+      </div>
+      {tilstand.status === 'klar' ? <Dagen state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { operativ: true })} /> : <Panelstatus innhold={tilstand} />}
+      <Hint />
+    </div>
+  )
+}
+
+function Dagen({ state, today, plan }: { state: PlannerState; today: IsoDate; plan: Dagsplan }) {
+  return (
+    <>
+      {plan.fridag ? <p className="dagen__fri">{plan.fridag}</p> : null}
+      <Dagsinnhold state={state} today={today} plan={plan} />
+    </>
+  )
+}
+
+function Dagsinnhold({ state, today, plan }: { state: PlannerState; today: IsoDate; plan: Dagsplan }) {
+  if (!plan.plasser.length && !plan.grupper.length) return <p className="dagen__tom">Ingen registreringer denne dagen.</p>
+  const tilstede = tilstedegruppe(rulesForDate(state, plan.dato, today))?.id
+  return (
+    <div className="dagen__innhold">
+      {plan.plasser.length ? (
+        <ul className="dagen__plasser" aria-label="Oppgaver">
+          {plan.plasser.map((p, i) => (
+            <Plasskort key={`${p.status.id}-${p.person?.id ?? i}`} p={p} />
+          ))}
+        </ul>
+      ) : null}
+      {plan.grupper.map((g) => (
+        <section key={g.gruppe} className="dagen__gruppe" aria-label={g.navn}>
+          <h3 className="dagen__gruppenavn">{g.navn}</h3>
+          {g.gruppe === tilstede ? (
+            <div className="dagen__stillinger">
+              {etterStilling(state, g.personer).map((s) => (
+                <div key={s.id} className="dagen__stilling">
+                  <span className="dagen__stillingsnavn">{s.navn}</span>
+                  <Personkort rader={s.personer} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Personkort rader={g.personer} />
+          )}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** Statusen og merknaden i en forklaring ved peker, fokus og berøring, og i navnet for skjermlesere. Uten merknad: ingenting å fokusere. */
+function Merknad({ forklaring, children, className }: { forklaring: string | undefined; children: ReactNode; className: string }) {
+  if (!forklaring) return <span className={className}>{children}</span>
+  return (
+    <span className={`${className} dagen__merknad`} tabIndex={0} data-hint={forklaring}>
+      {children}
+      <KIkon navn="merknad" className="dagen__merknadsikon" aria-hidden="true" />
+      <span className="kun-skjermleser">. {forklaring}</span>
+    </span>
+  )
+}
+
+/** En fremhevet oppgave: hvem som har den, eller tydelig udekket. «Ikke publisert» ser aldri ut som «Udekket». */
+function Plasskort({ p }: { p: Plass }) {
+  const info = detaljtekst(p.entry)
+  const tom = !p.person
+  return (
+    <li
+      className={`dagen__plass ${toneKlasse(p.status)}`}
+      data-udekket={tom && !p.upublisert ? '' : undefined}
+      data-upublisert={tom && p.upublisert ? '' : undefined}
+    >
+      <span className="dagen__plasstype">
+        <StatusIkon def={p.status} />
+        {p.status.name}
+      </span>
+      {p.person ? (
+        <Merknad className="dagen__hvem" forklaring={info ? `${p.status.name}: ${info}` : undefined}>
+          <Avatar navn={p.person.name} />
+          <span className="dagen__navn">{p.person.name}</span>
+        </Merknad>
+      ) : (
+        <span className="dagen__hvem dagen__hvem--tom">
+          {p.upublisert ? null : <KIkon navn="udekket" aria-hidden="true" />}
+          {tomPlassKort(p)}
+        </span>
+      )}
+    </li>
+  )
+}
+
+/** Medarbeiderkortene: avatar og navn, med statusen på egen linje når den finnes. */
+function Personkort({ rader }: { rader: Personrad[] }) {
+  return (
+    <ul className="dagen__personer">
+      {rader.map((r) => {
+        const info = detaljtekst(r.entry)
+        return (
+          <li key={r.person.id} className={r.status ? toneKlasse(r.status) : undefined}>
+            <Merknad className="dagen__person" forklaring={info && r.status ? `${r.status.name}: ${info}` : undefined}>
+              <Avatar navn={r.person.name} />
+              <span className="dagen__persontekst">
+                <span className="dagen__personnavn">{r.person.name}</span>
+                {r.status ? (
+                  <span className="dagen__status">
+                    <StatusIkon def={r.status} />
+                    {r.status.name}
+                  </span>
+                ) : null}
+              </span>
+            </Merknad>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

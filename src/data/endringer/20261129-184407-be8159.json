@@ -1,0 +1,18 @@
+{
+  "id": "20261129-184407-be8159",
+  "semver": "minor",
+  "opprettet": "2026-11-29T18:44:07Z",
+  "sammendrag": "Personalkalenderen: Dagen i dag og Mine vakter",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "Øverst på forsiden viser «Dagen i dag» hvem som har vaktene og Referent, hvem som er til stede etter stilling, hvem som jobber et annet sted og hvem som er borte. Pilene blar til andre dager, og «I kalenderen» åpner dagen i kalenderen.",
+    "Forsiden og Mine vakter viser bare den publiserte planen, aldri kladden. En plass som ikke er publisert ennå, står som «Ikke publisert», ikke som udekket.",
+    "Panelet «Mine vakter» på forsiden viser de neste egne vaktene og oppgavene, og den nye fanen «Mine vakter» i kalenderen viser alle kommende uke for uke. Hver rad åpner dagen i kalenderen.",
+    "Fanen «Mine vakter» viser også hvor mange vakter hver kollega har hatt av hver vakttype i den publiserte planen, for 3 eller 12 måneder eller et tidsrom du velger selv.",
+    "En dag som åpnes fra forsiden eller Mine vakter, vises i dagsvisningen uten at visningen du har valgt i kalenderen, endres."
+  ],
+  "bareSystemarkitekter": true
+}

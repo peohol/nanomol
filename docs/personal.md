@@ -1026,15 +1026,19 @@ bindende detaljspesifikasjon.
   tittel og sidesti, ingen kall til databasen (K-SKJ-2). Svarer databasen
   «Finnes ikke.» (funksjonen slått av siden rettighetene ble hentet, eller
   avsluttet medlemskap), er siden det samme. Koden ligger i `src/personal/`
-  og hentes bare gjennom `Personalside` i `src/sidekode.ts`, aldri på
-  forhånd (K-SKJ-8); en test følger importtreet fra inngangen og hver
-  side og feiler på en statisk import av personalkoden.
+  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside` og
+  forsidepanelene `Dagenidag` og `Minevakterpanel`), aldri på forhånd
+  (K-SKJ-8); en test følger importtreet fra inngangen og hver side og
+  feiler på en statisk import av personalkoden.
 - **Fanene** står i `src/personal/faner.tsx`, én oppføring per fane, med
   leddet i adressen (`KALENDERFANER` i `src/domain/rute.ts`,
   `#/kalender/medarbeidere`) og rollene som ser den, etter rollen
-  `public.personal_grunnlag` gir: Kalender for alle, Medarbeidere for
-  vaktplanansvarlige og lokale administratorer. En fane rollen ikke har,
-  blir kalenderen.
+  `public.personal_grunnlag` gir: Kalender og Mine vakter for alle,
+  Vaktfordeling og Medarbeidere for vaktplanansvarlige og lokale
+  administratorer. En fane rollen ikke har, blir kalenderen.
+  `#/kalender/dag/<dato>` (P5) er selve kalenderen åpnet på dagen i
+  dagsvisningen; adressen skrives om til `#/kalender` når dagen er åpnet,
+  og visningen brukeren har lagret, endres ikke før hen velger en annen.
 - **Medarbeidere** (P2c, `src/personal/medarbeidere/`, etter prototypens
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler
@@ -1183,8 +1187,23 @@ bindende detaljspesifikasjon.
   dobbelttelling. Ren leseflate for alle roller; kun merknadsboble ved
   behov. «I kalenderen» er en ordinær knapp til valgt dato. Ingen status
   betyr planlagt til stede, ikke registrert oppmøte. Bare operativ plan,
-  aldri kladd; skill udekket fra upublisert.
-- **Mine vakter**: egne kommende vakter og oppgaver, med lenke til dagen.
+  aldri kladd; skill udekket fra upublisert. Bygd i P5
+  (`src/personal/forside/Dagenidag.tsx`), registrert i
+  `src/forside/registrerte.ts` med funksjonen `personal` og `plass: 'topp'`.
+  Planen hentes med `personal_grunnlag` og `personal_kalender` for måneden
+  som vises (`src/personal/forside/plan.ts`), aldri `personal_kladd`, og på
+  nytt når siden blir synlig igjen; feiler en ny henting, vises feilen og
+  ikke det som var hentet.
+- **Mine vakter** (P5, `src/personal/mine/`): egne kommende vakter og
+  oppgaver (statusene i gruppen til stede) i den publiserte planen, fra i
+  dag til det publiserte, minst 60 og høyst 365 dager frem. På forsiden de
+  tre neste med «Alle mine vakter»; i fanen `#/kalender/mine` alle, uke for
+  uke. Hver rad lenker til `#/kalender/dag/<dato>`. Nederst i fanen står
+  Vakttall (A-BEL-06, `Vakttall.tsx`): bare antallet vakter per vakttype og
+  medarbeider i den publiserte planen, for 3 eller 12 måneder eller et
+  selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
+  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Påminnelsene
+  (P6) settes inn i fanen.
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
   redigering, ikke en sammenpresset tabell.
