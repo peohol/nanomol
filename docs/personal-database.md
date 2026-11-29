@@ -685,6 +685,19 @@ funksjonsbryteren kontrolleres på nytt som ellers.
   aldri blir lengre enn et forslag kan være, og tillatelsen aldri gjelder
   dager den ikke er valgt for. Skjemaet sier fra og kan utvide perioden til
   hele kladden.
+- **En manuell endring som utvider en kladd** avvises (`22023`, i
+  `personal.etter_kladdendring`, som `utvidelseHinder` i domenet), og hele
+  endringen rulles tilbake, når kladden har et forslag og delen som ikke har
+  passert, ville blitt lengre enn et forslag kan være (366 dager), eller når
+  kladden har lov til å endre publisert plan og ville tatt med publiserte
+  dager utenfor tidsrommet. Så kan et forslag alltid oppdateres for hele
+  kladden, og tillatelsen utvides aldri lydløst. Ellers utvides kladden som
+  før, og fanen viser perioden forslaget er beregnet for til det er
+  oppdatert.
+- **Foreldelsen gjelder grunnlaget forslaget er beregnet på**: en endring i
+  kalenderen utenfor tidsrommet fanen har hentet, i oppsettet,
+  kvalifikasjonene eller dagen i dag, henter kladden på nytt når den har et
+  forslag, så foreldelsen vises (`endringsklokke` i `Kalenderdata`).
 
 Nettleseren får kladden slik den ble lagret og forslaget etter lesemodellen
 (`proposalView` uten tilstanden): uten vaktfritaket og uten tallene som

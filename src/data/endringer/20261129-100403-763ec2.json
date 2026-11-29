@@ -11,7 +11,8 @@
     "I fanen Vaktfordeling lager «Lag forslag» et forslag til vaktplan for perioden du velger, enten ved å fylle hull eller ved å fordele på nytt. Forslaget legges i kladden og kan justeres i kalenderen før det publiseres.",
     "Forslaget tar hensyn til fravær og vaktfritak uten at vaktfritaket vises for andre enn dem som har myndighet over det.",
     "Er kalenderen endret siden forslaget ble laget, sier fanen fra, og «Oppdater forslaget» lager en ny vurdering før publisering.",
-    "Et forslag som ikke endrer noen vakter, står likevel i kladden med de udekkede plassene og kan publiseres. Et nytt forslag på en kladd dekker hele kladden, og tillatelsen til å endre publisert plan må velges på nytt. Har en annen endret kladden siden du så den, lages ikke forslaget, og kladden hentes på nytt."
+    "Et forslag som ikke endrer noen vakter, står likevel i kladden med de udekkede plassene og kan publiseres. Et nytt forslag på en kladd dekker hele kladden, og tillatelsen til å endre publisert plan må velges på nytt. Har en annen endret kladden siden du så den, lages ikke forslaget, og kladden hentes på nytt.",
+    "Er kladden utvidet for hånd etter forslaget, viser fanen hvilken periode forslaget er beregnet for. En kladd med forslag kan ikke utvides for hånd til mer enn ett år, og en tillatelse til å endre publisert plan utvides aldri til flere publiserte dager uten at du velger det."
   ],
   "bareSystemarkitekter": true
 }

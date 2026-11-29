@@ -10,7 +10,8 @@
  * kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays, diffDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { MAX_PERIOD_DAYS } from '@delt/personal/allocation'
 import { FORELDET } from '@delt/personal/kladd'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Person } from '../hjelp/persongalleri'
@@ -318,6 +319,62 @@ describe('et nytt forslag på kladden (B19, A-PUB-05/06)', () => {
     expect((await lagre('adminB', g4, [], { forslag: tillatt(g4, false) })).kladd).toMatchObject({ fra: dag[0], tillatPublisert: false })
     const g5 = await lesGrunnlag('adminB', dag[0], dag[3])
     expect((await lagre('adminB', g5, [], { forslag: tillatt(g5, true) })).kladd).toMatchObject({ fra: dag[0], til: dag[3], tillatPublisert: true })
+  })
+})
+
+describe('en manuell endring som utvider kladden (B19)', () => {
+  const hverdag = (d: string) => weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)
+  const vakt = (navn: string, dato: string) => p.kall<{ kladd: Kladd }>('adminB', ENDRE_KLADD, [p.S, JSON.stringify([ny(navn, dato, S_ID.duty1)])])
+
+  it('med et forslag: høyst like lang som et forslag kan være; utvidelsen kan tas ut, forslaget oppdateres for hele kladden og publiseres', async () => {
+    // En start der den siste tillatte dagen og dagen etter begge er hverdager, så bare lengden avgjør.
+    let start = addDays(iDag, 7)
+    while (!hverdag(addDays(start, MAX_PERIOD_DAYS - 1)) || !hverdag(addDays(start, MAX_PERIOD_DAYS))) start = addDays(start, 1)
+    const siste = addDays(start, MAX_PERIOD_DAYS - 1)
+    const g = await lesGrunnlag('adminB', start, addDays(start, 1))
+    const k = (await lagre('adminB', g, [])).kladd!
+
+    // Én dag for lang: avvist, og kladden står som den var.
+    expect(await kode(() => vakt('Maja Holte', addDays(siste, 1)))).toMatch(
+      new RegExp(`^22023 Kladden har et automatisk forslag.*høyst ${MAX_PERIOD_DAYS} dager.*Endringen ville gjort den .* til `),
+    )
+    expect(await kladd()).toEqual(k)
+
+    // Den siste dagen et forslag kan gjelde: kladden utvides, og står utvidet når vakten tas ut igjen.
+    const c = (await vakt('Maja Holte', siste)).kladd.celler[0]!
+    expect(await kladd()).toMatchObject({ fra: start, til: siste })
+    expect(diffDays(start, siste) + 1).toBe(MAX_PERIOD_DAYS)
+    await p.kall('adminB', ENDRE_KLADD, [p.S, JSON.stringify([{ medarbeider: c.medarbeider, dato: c.dato, revisjon: c.revisjon, fjern: true }])])
+    expect(await kladd()).toMatchObject({ fra: start, til: siste, celler: [] })
+
+    // Grunnlaget forslaget ble beregnet på, endres; «Oppdater forslaget» for hele kladden, og forslaget kan publiseres.
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Noor Aasen'), dato: start, revisjon: null, status: S_ID.away }])])
+    expect((await kladd())!.forslag!.foreldet).toBe(true)
+    const g2 = await lesGrunnlag('adminB', start, siste)
+    const oppdatert = (await lagre('adminB', g2, [])).kladd!
+    expect(oppdatert).toMatchObject({ fra: start, til: siste, forslag: { foreldet: false, request: { from: start, to: siste } } })
+    expect(await publiser(oppdatert.revisjon)).toMatchObject({ publisertTil: siste, kladd: null })
+  })
+
+  it('med lov til å endre publisert plan: aldri over publiserte dager utenfor kladden; uten dem imellom utvides den', async () => {
+    const publisertTil = (d: string) => p.somServer((tx) => tx.query('insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ($1, $2) on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til', [p.S, d]))
+    await publisertTil(dag[3]!)
+    const g = await lesGrunnlag('adminB', dag[0], dag[1])
+    const k = (await lagre('adminB', g, [], { forslag: forslag(g, { request: { ...forslag(g).request, allowPublished: true } }) })).kladd!
+    expect(k).toMatchObject({ fra: dag[0], til: dag[1], tillatPublisert: true })
+    // En vakt på en upublisert dag etter dag[2] og dag[3], som er publisert: avvist, og kladden står som den var.
+    expect(await kode(() => vakt('Maja Holte', dag[5]!))).toMatch(/^22023 Kladden har lov til å endre publisert plan .* Endringen ville tatt med publiserte dager utenfor/)
+    expect(await kladd()).toEqual(k)
+    // Uten publiserte dager imellom utvides kladden som før.
+    await publisertTil(dag[1]!)
+    expect((await vakt('Maja Holte', dag[5]!)).kladd).toMatchObject({ fra: dag[0], til: dag[5], tillatPublisert: true })
+  })
+
+  it('en kladd uten forslag og uten tillatelse utvides som før', async () => {
+    await vakt('Maja Holte', dag[0]!)
+    let langt = addDays(dag[0]!, MAX_PERIOD_DAYS + 10)
+    while (!hverdag(langt)) langt = addDays(langt, 1)
+    expect((await vakt('Sanna Myhre', langt)).kladd).toMatchObject({ fra: dag[0], til: langt })
   })
 })
 

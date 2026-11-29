@@ -39,7 +39,9 @@
 -- publiseres. Et nytt forslag på en kladd må dekke hele kladden fra i dag og
 -- beholde tillatelsen til å endre publisert plan, så hele kladden er vurdert
 -- på grunnlaget i avtrykket og tillatelsen aldri utvides til dager som ikke
--- er valgt (B19).
+-- er valgt (B19). Av samme grunn kan en manuell endring ikke gjøre en kladd
+-- med forslag lengre enn et forslag kan være, eller utvide en kladd med
+-- tillatelsen over publiserte dager (`personal.etter_kladdendring`).
 --
 -- Ingen personalopplysninger: forslaget har bare perioden, modusen og
 -- notatene fra fordelingen, og grunnlaget leses bare av tjenesterollen.
@@ -629,25 +631,62 @@ $$;
 -- 20261129100000, men en kladd med et forslag står også uten celler. Et
 -- forslag uten endringer er en vurdering av tidsrommet, med de udekkede
 -- plassene, som kan publiseres med bekreftelse, oppdateres eller avbrytes.
+--
+-- En endring som utvider kladden, avvises når (som `utvidelseHinder` i
+-- `_delt/personal/kladd.ts`, B19):
+-- - kladden har et forslag og delen som ikke har passert, ville blitt lengre
+--   enn et forslag kan være (366 dager, `MAX_PERIOD_DAYS`), så forslaget
+--   alltid kan oppdateres samlet;
+-- - kladden har lov til å endre publisert plan og ville tatt med publiserte
+--   dager utenfor tidsrommet, så tillatelsen aldri utvides lydløst.
+-- Hele endringen rulles da tilbake, så kladden står som før. Lagringen av et
+-- forslag setter tidsrommet før den kaller denne, så den utvides aldri her.
 create or replace function personal.etter_kladdendring(kladd uuid)
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  k personal.kladder;
+  ny_fra date;
+  ny_til date;
+  i_dag date;
+  grense date;
+  start date;
 begin
+  select * into k from personal.kladder x where x.id = etter_kladdendring.kladd;
   if not exists (select 1 from personal.kladdceller c where c.kladd_id = etter_kladdendring.kladd)
-     and not exists (select 1 from personal.kladder k where k.id = etter_kladdendring.kladd and (k.tillat_publisert or k.forslag is not null)) then
-    delete from personal.kladder k where k.id = etter_kladdendring.kladd;
+     and not (k.tillat_publisert or k.forslag is not null) then
+    delete from personal.kladder x where x.id = etter_kladdendring.kladd;
     return;
   end if;
-  update personal.kladder k set
-    fra = least(k.fra, (select min(c.dato) from personal.kladdceller c where c.kladd_id = k.id)),
-    til = greatest(k.til, (select max(c.dato) from personal.kladdceller c where c.kladd_id = k.id)),
+  select least(k.fra, min(c.dato)), greatest(k.til, max(c.dato)) into ny_fra, ny_til
+  from personal.kladdceller c where c.kladd_id = etter_kladdendring.kladd;
+
+  if ny_fra is distinct from k.fra or ny_til is distinct from k.til then
+    i_dag := personal.i_dag(k.fagmiljo_id);
+    start := greatest(i_dag, ny_fra);
+    if k.forslag is not null and start <= ny_til and ny_til - start + 1 > 366 then
+      raise exception 'Kladden har et automatisk forslag, og da kan den delen som ikke har passert, være høyst 366 dager, så forslaget kan oppdateres samlet. Endringen ville gjort den % til %. Publiser eller avbryt forslaget først.',
+        to_char(start, 'DD.MM.YYYY'), to_char(ny_til, 'DD.MM.YYYY') using errcode = '22023';
+    end if;
+    grense := personal.publisert_til(k.fagmiljo_id);
+    if k.tillat_publisert and grense is not null
+       and ((ny_til > k.til and greatest(i_dag, k.til + 1) <= least(ny_til, grense))
+            or (ny_fra < k.fra and greatest(i_dag, ny_fra) <= least(grense, k.fra - 1))) then
+      raise exception 'Kladden har lov til å endre publisert plan % til %. Endringen ville tatt med publiserte dager utenfor, som tillatelsen ikke er valgt for. Lag et nytt forslag for hele perioden, eller publiser kladden først.',
+        to_char(k.fra, 'DD.MM.YYYY'), to_char(k.til, 'DD.MM.YYYY') using errcode = '22023';
+    end if;
+  end if;
+
+  update personal.kladder x set
+    fra = ny_fra,
+    til = ny_til,
     revisjon = nextval('personal.kladdrevisjoner'),
     endret_kl = now(),
     endret_av = (select auth.uid())
-  where k.id = etter_kladdendring.kladd;
+  where x.id = etter_kladdendring.kladd;
 end;
 $$;
 

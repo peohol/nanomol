@@ -17,6 +17,7 @@ import {
   TILBAKETREKKING_ENDRET,
   TILBAKETREKKING_MS,
   trekkTilbake,
+  utvidelseHinder,
   type Kladd,
 } from '@delt/personal/kladd'
 import { added, d, makeState } from './fixtures'
@@ -347,5 +348,46 @@ describe('et nytt forslag på kladden (B19, OUSFAR)', () => {
     expect(nyttForslagHinder(tillatt, i('2027-03-01', '2027-03-31'), '2027-01-10')).toMatch(/^Kladden har lov til å endre publisert plan/)
     expect(nyttForslagHinder(tillatt, i('2027-03-01', '2027-03-31', true), '2027-01-10')).toBeNull()
     expect(nyttForslagHinder(kladd, i('2027-03-01', '2027-03-31', true), '2027-01-10')).toBeNull()
+  })
+})
+
+describe('en manuell endring som utvider kladden (B19, OUSFAR)', () => {
+  const forslag = { request: { from: '2027-03-01', to: '2027-03-31', mode: 'repair' as const }, notater: [], laget: '' }
+  const medForslag = { fra: '2027-03-01', til: '2027-03-31', tillatPublisert: false, forslag }
+
+  it('med et forslag: delen som ikke har passert, høyst like lang som et forslag kan være', () => {
+    expect(utvidelseHinder(medForslag, '2027-03-01', '2027-03-31', '2027-01-10', undefined)).toBeNull()
+    // 01.03.2027 + 365 dager = 29.02.2028, den 366. dagen.
+    expect(utvidelseHinder(medForslag, '2027-03-01', '2028-02-29', '2027-01-10', undefined)).toBeNull()
+    expect(utvidelseHinder(medForslag, '2027-03-01', '2028-03-01', '2027-01-10', undefined)).toMatch(/^Kladden har et automatisk forslag.*høyst 366 dager.*01\.03\.2027 til 01\.03\.2028/)
+    // Passerte dager i kladden teller ikke.
+    expect(utvidelseHinder(medForslag, '2026-12-01', '2028-01-10', '2027-01-10', undefined)).toBeNull()
+    expect(utvidelseHinder(medForslag, '2026-12-01', '2028-01-11', '2027-01-10', undefined)).toMatch(/10\.01\.2027 til 11\.01\.2028/)
+    // Uten forslag kan en manuell kladd utvides som før.
+    expect(utvidelseHinder({ ...medForslag, forslag: undefined }, '2027-03-01', '2029-01-01', '2027-01-10', undefined)).toBeNull()
+  })
+
+  it('med lov til å endre publisert plan: aldri over publiserte dager utenfor kladden', () => {
+    const tillatt = { fra: '2027-03-01', til: '2027-03-31', tillatPublisert: true }
+    expect(utvidelseHinder(tillatt, '2027-03-01', '2027-04-20', '2027-01-10', '2027-04-10')).toMatch(/^Kladden har lov til å endre publisert plan 01\.03\.2027 til 31\.03\.2027\./)
+    expect(utvidelseHinder(tillatt, '2027-02-20', '2027-03-31', '2027-01-10', '2027-04-10')).toMatch(/^Kladden har lov til å endre publisert plan/)
+    // Ingen publiserte dager imellom: ingen ny tillatelse.
+    expect(utvidelseHinder(tillatt, '2027-03-01', '2027-04-20', '2027-01-10', '2027-03-31')).toBeNull()
+    expect(utvidelseHinder(tillatt, '2027-02-20', '2027-03-31', '2027-03-01', '2027-04-10')).toBeNull()
+    expect(utvidelseHinder({ ...tillatt, tillatPublisert: false }, '2027-02-20', '2027-04-20', '2027-01-10', '2027-04-10')).toBeNull()
+  })
+
+  it('fordelEndring avviser utvidelsen uten å endre kladden; et forslag selv kan alltid utvide den', () => {
+    let op: PlannerState = { ...makeState(), publishedThrough: IDAG }
+    op = added(op, d('f1', MAN, S.duty1))
+    const { op: uten, kladd } = skillUtKladd(op, IDAG)
+    const k: Kladd = { ...kladd!, forslag: { ...forslag, request: { ...forslag.request, from: MAN, to: TIR } } }
+    const v = kladdTilstand(uten, k, IDAG).state
+    // Kladden begynner dagen etter publisert plan, 28.11.2026; den 366. dagen er 28.11.2027.
+    expect(k.fra).toBe('2026-11-28')
+    const langt = '2027-11-29'
+    expect(() => fordelEndring(uten, k, v, added(v, d('f4', langt, S.duty1)), IDAG)).toThrow(/høyst 366 dager/)
+    expect(fordelEndring(uten, k, v, added(v, d('f4', '2027-11-26', S.duty1)), IDAG).kladd!.til).toBe('2027-11-26')
+    expect(fordelEndring(uten, k, v, added(v, d('f4', langt, S.duty1)), IDAG, { alltidKladd: true }).kladd!.til).toBe(langt)
   })
 })

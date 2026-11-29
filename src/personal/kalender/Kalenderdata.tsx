@@ -170,6 +170,13 @@ export interface Kalenderdata {
   revisjon: (e: CalendarEntry) => number | undefined
   /** Øker når kladdens dørklokke ringer og når sanntiden kobles til: kladden må hentes på nytt. */
   kladdklokke: number
+  /**
+   * Øker når kalenderen eller grunnlaget kan være endret, også i måneder som
+   * ikke er hentet (dørklokken), og når grunnlaget er hentet på nytt. Et lag
+   * over kalenderen som bygger på mer enn det som er hentet (forslaget i
+   * kladden), spør da databasen på nytt.
+   */
+  endringsklokke: number
   /** Henter tidsrommet på nytt nå (etter en publisering eller tilbaketrekking). */
   hentPaNytt: (fra: IsoDate, til: IsoDate) => Promise<void>
   /** En endring venter på svar eller sendes nå. */
@@ -457,6 +464,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const [toasts, setToasts] = useState<Melding[]>([])
   const [kladdklokke, setKladdklokke] = useState(0)
+  const [endringsklokke, setEndringsklokke] = useState(0)
   const [kladdsvar, setKladdsvar] = useState<Kalenderdata['kladdsvar']>(null)
   const [oppdateres, settOppdateres] = useState(false)
 
@@ -533,6 +541,13 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     const k = grunnlagskall.current
     if (k && grunnlag !== k.ved) grunnlagFerskt(k)
   }, [grunnlag, grunnlagFerskt])
+  // Et nytt grunnlag kan endre det som bygger på mer enn det som er hentet.
+  const forrigeGrunnlag = useRef(grunnlag)
+  useEffect(() => {
+    if (grunnlag === forrigeGrunnlag.current) return
+    forrigeGrunnlag.current = grunnlag
+    setEndringsklokke((n) => n + 1)
+  }, [grunnlag])
   // En ny dag: grunnlaget hentes også på nytt, så medarbeiderne og rollen følger databasen.
   const forrigeDag = useRef(today)
   useEffect(() => {
@@ -682,6 +697,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     let grunnlagRingt = false
     const kjor = () => {
       tidtaker = null
+      // Noe er endret, også i måneder som ikke er hentet: det som bygger på mer enn det som er hentet, spør på nytt.
+      if (ringt.size || grunnlagRingt) setEndringsklokke((n) => n + 1)
       // Hentede måneder, og de som hentes nå (også første gang): svaret kan være lest før endringen.
       const hentede = new Set(ref.current.maneder.keys())
       const maneder = [...ringt].filter((m) => hentede.has(m) || henter.current.has(m) || utdaterte.current.has(m))
@@ -1026,6 +1043,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     glemGjorOm,
     revisjon,
     kladdklokke,
+    endringsklokke,
     hentPaNytt,
     lagrer,
     kladdsvar,

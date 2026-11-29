@@ -147,7 +147,7 @@ export function oppdatering(kladd: Kladd, today: IsoDate): { request: Allocation
   if (from > kladd.til) return { request: null, hinder: null }
   const feil = allocationPeriodError(from, kladd.til, today)
   return feil
-    ? { request: null, hinder: `Kladden er for lang til å oppdateres samlet. ${feil} Avbryt kladden, eller ta ut vaktene utenfor.` }
+    ? { request: null, hinder: `Kladden er for lang til å oppdateres samlet. ${feil} Publiser eller avbryt kladden først.` }
     : { request: { from, to: kladd.til, mode: 'repair', allowPublished: kladd.tillatPublisert }, hinder: null }
 }
 
@@ -155,6 +155,17 @@ const MODUSER: readonly Trinnvalg<AllocationMode>[] = [
   { verdi: 'repair', merke: 'Fyll hull' },
   { verdi: 'new', merke: 'Fordel på nytt' },
 ]
+
+/**
+ * Perioden forslaget er beregnet for, når kladden er utvidet for hånd etter
+ * det (B19): dagene utenfor er ikke vurdert av forslaget før det oppdateres.
+ */
+export function beregnetPeriode(kladd: Kladd, today: IsoDate): { from: IsoDate; to: IsoDate } | null {
+  const r = kladd.forslag?.request
+  if (!r) return null
+  const start = kladd.fra < today ? today : kladd.fra
+  return start > kladd.til || (r.from <= start && r.to >= kladd.til) ? null : { from: r.from, to: r.to }
+}
 
 /** «Lag forslag» for en periode: modusen, og tillatelsen til å endre publisert plan når perioden har publiserte dager. */
 function Forslagsskjema({ k }: { k: Kladdlag }) {
@@ -321,6 +332,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
     !!bekreft?.grunnlag && !!k.grunnlag && bekreft.grunnlag.revisjon === k.grunnlag.revisjon && (bekreft.slag === 'avbryt' || bekreft.grunnlag.avtrykk === k.grunnlag.avtrykk)
   const { today } = useKalender()
   const { request: nyttForslag, hinder: oppdateringshinder } = oppdatering(kladd, today)
+  const beregnet = beregnetPeriode(kladd, today)
   const publiser = async (g: Grunnlag, n: number) => {
     settBekreft(null)
     const r = await k.publiser(g, n)
@@ -365,6 +377,12 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
       {plan.foreldet ? (
         <p className="vaktfordeling__advarsel" role="status">
           <KIkon navn="advarsel" /> {FORELDET}
+        </p>
+      ) : null}
+      {beregnet ? (
+        <p className="vaktfordeling__dempet">
+          Forslaget er beregnet for {dato.dagMnd(beregnet.from)}–{dato.dagMnd(beregnet.to)}. Resten av kladden er endret for hånd og er ikke vurdert av
+          forslaget. «Oppdater forslaget» vurderer hele kladden.
         </p>
       ) : null}
       {oppdateringshinder ? <p className="vaktfordeling__dempet">{oppdateringshinder}</p> : null}

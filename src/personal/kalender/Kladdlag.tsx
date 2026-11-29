@@ -353,14 +353,19 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       }),
     [paEgneOverganger],
   )
-  // Med et automatisk forslag også når kalenderen endres: serveren avgjør om forslaget er foreldet (A-PUB-03).
+  // Med et automatisk forslag også når kalenderen eller grunnlaget kan være endret, også utenfor det som er
+  // hentet, og når dagen skifter: serveren avgjør om forslaget er foreldet (A-PUB-03, K-KLA-4). Til svaret er
+  // hentet, er det som vises, usikkert, så forslaget ikke publiseres som ferskt.
   const medForslag = !!svar?.kladd?.forslag
-  const forrigeKalender = useRef(ekte.state.entries)
+  const forrigeSignal = useRef({ entries: ekte.state.entries, klokke: ekte.endringsklokke, today })
   useEffect(() => {
-    if (forrigeKalender.current === ekte.state.entries) return
-    forrigeKalender.current = ekte.state.entries
-    if (medForslag) void hent()
-  }, [hent, medForslag, ekte.state.entries])
+    const f = forrigeSignal.current
+    if (f.entries === ekte.state.entries && f.klokke === ekte.endringsklokke && f.today === today) return
+    forrigeSignal.current = { entries: ekte.state.entries, klokke: ekte.endringsklokke, today }
+    if (!medForslag) return
+    settAvklarer(true)
+    void hent()
+  }, [hent, medForslag, ekte.state.entries, ekte.endringsklokke, today])
 
   // --- Planen ----------------------------------------------------------------------------
   const kladd = svar?.kladd ?? null
