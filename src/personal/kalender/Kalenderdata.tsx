@@ -151,8 +151,6 @@ export function useKalender(): Kalenderdata {
 }
 
 /** Dørklokken for kalenderen: rader per fagmiljø og måned (også fritaksradene, for dem som ser dem), og én for grunnlaget (`maned` tom). */
-/** Grunnlaget kunne ikke hentes på nytt: det som vises, er det forrige, til «Prøv igjen» lykkes. */
-const GRUNNLAGSFEIL = 'Medarbeiderne, oppsettet og tilgangen kunne ikke hentes på nytt. Det som vises, kan være utdatert.'
 
 const abonner = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
 
@@ -323,7 +321,6 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const [venter, setVenter] = useState<readonly Venter[]>([])
   const [historie, setHistorie] = useState<{ past: Historie[]; future: Historie[] }>({ past: [], future: [] })
   const [hentefeil, setHentefeil] = useState<string | null>(null)
-  const [grunnlagsfeil, settGrunnlagsfeil] = useState(false)
   const [sanntid, settSanntidstilstand] = useState<Sanntid<Maned>>(SANNTID_START)
   const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const [toasts, setToasts] = useState<Melding[]>([])
@@ -380,14 +377,14 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const grunnlagFerskt = useCallback(
     (k: { tilkobling: number }) => {
       grunnlagskall.current = null
-      settGrunnlagsfeil(false)
       settSanntid((s) => grunnlagHentet(s, k.tilkobling))
     },
     [settSanntid],
   )
   /**
-   * Henter grunnlaget på nytt. Feiler det, står det gamle med en feil og
-   * «Prøv igjen», og sanntiden friskmeldes ikke; ingenting prøves igjen av seg selv.
+   * Henter grunnlaget på nytt. Feiler det, friskmeldes ikke sanntiden, og
+   * ingenting prøves igjen av seg selv: rollen er ikke bekreftet, og siden
+   * (`Personalside`) låser kalenderen til et nytt forsøk lykkes.
    */
   const hentGrunnlagPaNytt = useCallback(async () => {
     const k = { nr: (grunnlagskall.current?.nr ?? 0) + 1, tilkobling: sanntidRef.current.nr, ved: grunnlagRef.current }
@@ -395,7 +392,6 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     const ok = await hentGrunnlagRef.current()
     if (!levende.current || grunnlagskall.current !== k) return
     if (ok) grunnlagFerskt(k)
-    else settGrunnlagsfeil(true)
   }, [grunnlagFerskt])
   // Et nytt grunnlag etter kallet kommer fra en henting som begynte etter det (`useHenting` viser bare den siste).
   useEffect(() => {
@@ -529,8 +525,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const provIgjen = useCallback(() => {
     setHentefeil(null)
     void hent([...(onsket ? manederI(onsket.fra, onsket.til) : []), ...utdaterte.current])
-    if (grunnlagsfeil || sanntidRef.current.grunnlag) void hentGrunnlagPaNytt()
-  }, [onsket, hent, grunnlagsfeil, hentGrunnlagPaNytt])
+    if (sanntidRef.current.grunnlag) void hentGrunnlagPaNytt()
+  }, [onsket, hent, hentGrunnlagPaNytt])
 
   // Et annet fagmiljø, en annen rolle eller medarbeider (`Kalenderdata` lager en ny kalender): det som venter,
   // sendes ikke, og svarene på kall som er underveis, gjør ingenting.
@@ -846,7 +842,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     forsteDag,
     vis,
     hentet,
-    hentefeil: hentefeil ?? (grunnlagsfeil ? GRUNNLAGSFEIL : null),
+    hentefeil,
     provIgjen,
     sanntidNede: kanVaereForeldet(sanntid),
     commit,

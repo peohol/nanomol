@@ -1067,9 +1067,14 @@ bindende detaljspesifikasjon.
   grunnlaget (medarbeiderne, oppsettet og rollen) er hentet på nytt av en
   henting som begynte etter tilkoblingen; en ringing for en annen måned, en
   vanlig henting eller en eldre henting friskmelder den ikke (`sanntid.ts`,
-  én tilstandsmaskin). Kan grunnlaget ikke hentes på nytt, står det forrige
-  med en feil, og «Prøv igjen» henter det. Ingen polling og ingen egen ny
-  tilkobling (§8.7). Et bytte
+  én tilstandsmaskin). Kan grunnlaget ikke hentes på nytt (etter en ny
+  tilkobling, ved midnatt, når grunnlaget ringer eller etter en endring), er
+  rollen ikke bekreftet, og siden låses (`Personalside.tsx`): verken fanene,
+  det som er hentet med den forrige rollen (som fritakene), historien,
+  meldingene eller handlingene vises, bare en feil med «Prøv igjen». Lykkes
+  det, bygges kalenderen opp på nytt fra databasen med rollen den gir, uten
+  den gamle historien, også når rollen er den samme. Ingen polling og ingen
+  egen ny tilkobling (§8.7). Et bytte
   av fagmiljø, rolle eller medarbeider i «Vis som», også når grunnlaget hentes
   på nytt med en annen rolle, gir en ny kalender: det hentede, køen, historien
   og meldingene begynner på nytt, det som ventet, sendes ikke, og svar på

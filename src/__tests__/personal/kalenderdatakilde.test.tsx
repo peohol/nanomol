@@ -31,6 +31,10 @@
  *   (A-KAL-04, A-KAL-08, A-STA-11).
  * - Et bytte av rolle eller fagmiljø begynner helt på nytt, og svar på eldre
  *   kall når ikke den nye kalenderen (K-DAT-1, A-FRI-06).
+ * - Kan rollen ikke bekreftes på nytt (grunnlaget feiler etter en ny
+ *   tilkobling, med rollen senket imens), låser siden (`Personalside`)
+ *   kalenderen: ingen fritak, historikk, meldinger, faner eller handlinger før
+ *   et nytt forsøk lykkes, og da er alt hentet på nytt (A-FRI-04, A-TIL-04).
  * - Revisjonene er unike for hele databasen, som sekvensen i `personal.oppforinger`.
  * - Valgboblen i flyttingen bygger på kalenderen valgene ble vist for: en
  *   endring i sanntid av de berørte cellene gir nye valg som må velges på
@@ -69,6 +73,10 @@ const db = vi.hoisted(() => ({
   feil: new Map<string, number>(),
   ringer: null as null | ((n: number | null, rad?: Record<string, unknown> | null) => void),
   kanal: null as null | ((status: 'tilkoblet' | 'frakoblet') => void),
+  /** Rollen `personal_grunnlag` gir siden, hvor mange ganger grunnlaget er hentet, og hvor mange av de neste som feiler. */
+  rolle: 'localAdmin' as Role,
+  grunnlagskall: 0,
+  grunnlagsfeil: 0,
 }))
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
@@ -155,7 +163,24 @@ vi.mock('../../personal/kalender/api', async (original) => {
   }
 })
 
+// Grunnlaget for siden (`Personalside`): rollen databasen gir nå, eller en feil som når nettet svikter.
+vi.mock('../../personal/grunnlag', async (original) => {
+  const ekte = await original<typeof import('../../personal/grunnlag')>()
+  return {
+    ...ekte,
+    hentGrunnlag: async () => {
+      db.grunnlagskall += 1
+      if (db.grunnlagsfeil) {
+        db.grunnlagsfeil -= 1
+        throw new Error('Nettet svikter.')
+      }
+      return ekte.lesGrunnlag(svarFra(grunnlag(db.rolle)))
+    },
+  }
+})
+
 const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
+const { Personalside } = await import('../../personal/Personalside')
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { Kalender } = await import('../../personal/kalender/Kalender')
 const { Meldinger } = await import('../../personal/kalender/deler')
@@ -189,6 +214,31 @@ function grunnlag(rolle: Role, meg: string | null = null): Kalendergrunnlag {
     regelsett: [{ ...defaultRuleSet(), version: 1 }],
     // b er kvalifisert for Vakt 1 først fra 2. desember.
     medarbeidere: [medarbeider('a'), { ...medarbeider('b'), kvalifikasjoner: [{ status: S.duty1, fra: '2026-12-02', til: null }] }],
+  }
+}
+
+/** Grunnlaget slik `personal_grunnlag` svarer med det. */
+function svarFra(g: Kalendergrunnlag): Record<string, unknown> {
+  return {
+    rolle: g.rolle,
+    i_dag: g.iDag,
+    meg: g.meg,
+    enhet: g.enhet,
+    kategorier: g.kategorier,
+    regelsett: g.regelsett,
+    medarbeidere: g.medarbeidere.map((m) => ({
+      id: m.id,
+      navn: m.navn,
+      stilling: m.stilling,
+      syntetisk: m.syntetisk,
+      aktiv_fra: m.aktivFra,
+      aktiv_til: m.aktivTil,
+      perioder: m.perioder,
+      revisjon: m.revisjon,
+      vaktandel: m.vaktandel,
+      kvalifikasjoner: m.kvalifikasjoner,
+      ny: m.ny,
+    })),
   }
 }
 
@@ -276,6 +326,9 @@ beforeEach(() => {
   db.ventEndring = null
   db.vent = null
   db.feil.clear()
+  db.rolle = 'localAdmin'
+  db.grunnlagskall = 0
+  db.grunnlagsfeil = 0
   hentGrunnlag.mockClear()
 })
 
@@ -283,6 +336,18 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
 })
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Element.prototype.scrollIntoView ??= function () {}
+})
+
+/** Ruten for medarbeideren og dagen i kalenderen som vises. */
+const rute = (personId: string, dag: string) => document.querySelector<HTMLElement>(`button[data-mal-person="${personId}"][data-mal-dato="${dag}"]`)!
 
 describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
   it('viser endringen med en gang, sender den med revisjonen og angrer og gjør om med nye revisjoner', async () => {
@@ -968,17 +1033,17 @@ describe('når sanntiden er nede (A-KAL-01, K-KON-5)', () => {
     await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
   })
 
-  it('står når månedene er hentet, men grunnlaget ikke kunne hentes, med feil og «Prøv igjen» som henter grunnlaget', async () => {
+  it('står når månedene er hentet, men grunnlaget ikke kunne hentes; «Prøv igjen» henter grunnlaget', async () => {
     const r = await vis('planner')
     act(() => db.kanal?.('frakoblet'))
     hentGrunnlag.mockImplementationOnce(async () => false)
     const kall = hentGrunnlag.mock.calls.length
     act(() => db.kanal?.('tilkoblet'))
-    await waitFor(() => expect(r.result.current.hentefeil).toMatch(/kunne ikke hentes på nytt/))
-    expect(db.hentinger.at(-1)).toEqual(MANED)
+    await waitFor(() => expect(hentGrunnlag.mock.calls.length).toBe(kall + 1))
+    await waitFor(() => expect(db.hentinger.at(-1)).toEqual(MANED))
+    await vent(300)
     expect(r.result.current.sanntidNede).toBe(true)
-    expect(hentGrunnlag.mock.calls.length).toBe(kall + 1)
-    // Ingenting prøves igjen av seg selv.
+    // Ingenting prøves igjen av seg selv; siden låser kalenderen til grunnlaget er hentet (se under).
     await vent(600)
     expect(hentGrunnlag.mock.calls.length).toBe(kall + 1)
     act(() => r.result.current.provIgjen())
@@ -1007,26 +1072,6 @@ describe('når sanntiden er nede (A-KAL-01, K-KON-5)', () => {
     await act(async () => andre.svar(true))
     await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
     expect(r.result.current.hentefeil).toBeNull()
-  })
-
-  it('et bytte til en lavere rolle etter en mislykket henting av grunnlaget gir en ny kalender uten fritakene', async () => {
-    lagret('a', DES, S.away)
-    fritakFraAnnen('a', DES, true)
-    db.medFritak = true
-    const { r, bytt } = await visMedBytte('localAdmin')
-    expect(celle(r.result.current.state, 'a', DES)?.exempt).toBe(true)
-    act(() => db.kanal?.('frakoblet'))
-    hentGrunnlag.mockImplementationOnce(async () => false)
-    act(() => db.kanal?.('tilkoblet'))
-    await waitFor(() => expect(r.result.current.hentefeil).toMatch(/kunne ikke hentes på nytt/))
-    // Fritaket er fortsatt det som ble hentet med den gamle rollen, og kalenderen sier at den kan være utdatert.
-    expect(r.result.current.sanntidNede).toBe(true)
-    // «Prøv igjen» gir grunnlaget med en lavere rolle: en ny kalender, hentet på nytt uten fritakene.
-    db.medFritak = false
-    act(() => r.result.current.provIgjen())
-    await bytt('planner')
-    expect(celle(r.result.current.state, 'a', DES)?.exempt).toBeUndefined()
-    expect([r.result.current.sanntidNede, r.result.current.hentefeil]).toEqual([false, null])
   })
 
   it('sier fra når kanalen går ned; en vanlig henting friskmelder den ikke, men tilkobling og ny henting gjør', async () => {
@@ -1091,6 +1136,145 @@ describe('når sanntiden er nede (A-KAL-01, K-KON-5)', () => {
     await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
     // Januar er hentet på nytt etter tilkoblingen, ikke bare godtatt fra svaret som var underveis.
     expect(db.hentinger.filter((h) => h.fra === JAN.fra).length).toBe(2)
+  })
+})
+
+describe('når rollen ikke kan bekreftes på nytt (A-FRI-04, A-FRI-06, A-TIL-01, A-TIL-04)', () => {
+  const FAGMILJO = { id: 'sandkasse', nokkel: 'sandkasse', navn: 'Sandkasse', standard: false, apent: true, ikon: 'sandkasse' } as const
+  const DES = '2026-12-03'
+  const vent = (ms: number) => act(async () => void (await new Promise((ok) => setTimeout(ok, ms))))
+  const iDb = (personId: string, dag: string) => db.celler.get(`${dag}|${personId}`)?.entry.statusId ?? null
+
+  async function side() {
+    render(<Personalside fagmiljo={FAGMILJO} onGaaTil={() => {}} onLukk={() => {}} onFinnesIkke={() => {}} />)
+    await waitFor(() => expect(rute('a', DES)).not.toBeNull())
+    await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+    return userEvent.setup()
+  }
+  const medarbeiderfanen = () => screen.queryByRole('link', { name: 'Medarbeidere' })
+  const angre = () => screen.queryByRole('button', { name: /^Angre: / })
+  const fritaksbryter = () => screen.queryByRole('switch', { name: 'Vaktfritak' }) as HTMLInputElement | null
+  /** Setter en status i boblen, som gir en endring å angre. */
+  async function settFerie(u: ReturnType<typeof userEvent.setup>, personId: string, dag: string) {
+    await u.click(rute(personId, dag))
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Ferie/ }))
+    await waitFor(() => expect(iDb(personId, dag)).toBe(S.vacation))
+    await u.keyboard('{Escape}')
+    await waitFor(() => expect(angre()).not.toBeNull())
+  }
+  /** Kanalen går ned, rollen endres i databasen imens, og kanalen kommer opp igjen; grunnlaget og desember feiler. */
+  async function nedgraderMensNede(rolle: Role) {
+    act(() => db.kanal?.('frakoblet'))
+    db.rolle = rolle
+    db.medFritak = false
+    db.grunnlagsfeil = 1
+    db.feil.set(MANED.fra, 1)
+    const kall = db.grunnlagskall
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/kunne ikke bekreftes på nytt/))
+    expect(db.grunnlagskall).toBe(kall + 1)
+  }
+  /** Ingenting fra den forrige rollen: ingen kalender, faner, boble, fritak, historikk eller meldinger. */
+  function laast() {
+    expect(rute('a', DES)).toBeNull()
+    expect(document.querySelector('.kal')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(fritaksbryter()).toBeNull()
+    expect(medarbeiderfanen()).toBeNull()
+    expect(screen.queryByRole('button', { name: /Angre|Gjør om|Velg flere/ })).toBeNull()
+    expect(document.querySelector('.kmelding')).toBeNull()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  }
+  async function provIgjen(u: ReturnType<typeof userEvent.setup>) {
+    await u.click(screen.getByRole('button', { name: 'Prøv igjen' }))
+    await waitFor(() => expect(rute('a', DES)).not.toBeNull())
+    await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+  }
+
+  it('en lokal administrator som er nedgradert mens kanalen var nede, ser verken fritakene, historikken eller fanene før den nye rollen er bekreftet', async () => {
+    db.medFritak = true
+    lagret('a', DES, S.away)
+    fritakFraAnnen('a', DES, true)
+    const u = await side()
+    expect(medarbeiderfanen()).not.toBeNull()
+    await u.click(rute('a', DES))
+    expect(fritaksbryter()?.checked).toBe(true)
+    await u.keyboard('{Escape}')
+    await settFerie(u, 'b', DES)
+
+    await nedgraderMensNede('planner')
+    laast()
+    // Ingenting hentes på nytt av seg selv.
+    const kall = db.grunnlagskall
+    await vent(600)
+    expect(db.grunnlagskall).toBe(kall)
+    laast()
+
+    // «Prøv igjen» feiler også: siden står låst.
+    db.grunnlagsfeil = 1
+    await u.click(screen.getByRole('button', { name: 'Prøv igjen' }))
+    await waitFor(() => expect(db.grunnlagskall).toBe(kall + 1))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/kunne ikke bekreftes på nytt/))
+    laast()
+
+    // Lykkes det, er kalenderen bygget opp på nytt med den nye rollen: uten fritakene og historikken.
+    const hentinger = db.hentinger.length
+    await provIgjen(u)
+    expect(db.hentinger.length).toBeGreaterThan(hentinger)
+    expect(angre()).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    await u.click(rute('a', DES))
+    expect(fritaksbryter()).toBeNull()
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /^Ferie/ })).toBeTruthy()
+    await u.keyboard('{Escape}')
+    // Angre-tasten gjør heller ingenting med den gamle historikken.
+    await u.keyboard('{Control>}z{/Control}')
+    await vent(300)
+    expect(iDb('b', DES)).toBe(S.vacation)
+    expect(db.endringer).toHaveLength(1)
+  })
+
+  it('en vaktplanansvarlig som er blitt kollega mens kanalen var nede, kan ikke endre noe før rollen er bekreftet, og ingenting av det gamle kommer tilbake', async () => {
+    db.rolle = 'planner'
+    lagret('a', DES, S.away)
+    const u = await side()
+    await settFerie(u, 'b', DES)
+    expect(screen.queryByRole('button', { name: 'Velg flere' })).not.toBeNull()
+
+    await nedgraderMensNede('reader')
+    laast()
+
+    await provIgjen(u)
+    expect(medarbeiderfanen()).toBeNull()
+    expect(angre()).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Velg flere' })).toBeNull()
+    await u.click(rute('a', DES))
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: /^Ferie/ })).toBeNull()
+    await u.keyboard('{Escape}')
+    await u.keyboard('{Control>}z{/Control}')
+    await vent(300)
+    expect(db.endringer).toHaveLength(1)
+  })
+
+  it('med den samme rollen etter et nytt forsøk er kalenderen hentet helt på nytt, uten den gamle historikken', async () => {
+    db.medFritak = true
+    lagret('a', DES, S.away)
+    fritakFraAnnen('a', DES, true)
+    const u = await side()
+    await settFerie(u, 'b', DES)
+    act(() => db.kanal?.('frakoblet'))
+    // En annen endrer imens; rollen er den samme.
+    fritakFraAnnen('a', DES, false)
+    db.grunnlagsfeil = 1
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/kunne ikke bekreftes på nytt/))
+    laast()
+    db.medFritak = true
+    await provIgjen(u)
+    expect(medarbeiderfanen()).not.toBeNull()
+    expect(angre()).toBeNull()
+    await u.click(rute('a', DES))
+    expect(fritaksbryter()?.checked).toBe(false)
   })
 })
 
@@ -1272,14 +1456,6 @@ describe('flytteboblen og en endring i sanntid mellom slipp og valg (A-FLY-02, A
 })
 
 describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
-  beforeAll(() => {
-    globalThis.ResizeObserver ??= class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    }
-    Element.prototype.scrollIntoView ??= function () {}
-  })
 
   async function visKalender(g: Kalendergrunnlag = grunnlag('planner')) {
     render(
@@ -1293,7 +1469,6 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
     return userEvent.setup()
   }
-  const rute = (personId: string, dag: string) => document.querySelector<HTMLElement>(`button[data-mal-person="${personId}"][data-mal-dato="${dag}"]`)!
   const valgt = () =>
     [...document.querySelectorAll<HTMLElement>('button[aria-selected="true"]')].map((b) => `${b.dataset.malPerson}|${b.dataset.malDato}`).sort()
   const velgFlere = () => screen.getByRole('button', { name: 'Velg flere' })
