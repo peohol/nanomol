@@ -269,6 +269,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': 'personal',
   'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': 'personal',
   'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': 'personal',
+  // #643 (P4e): hvor langt frem virkningen av et nytt oppsett regnes, for den lokale administratoren.
+  'personal_siste_registrering(fagmiljo uuid)': 'personal',
   'mine_grupper()': 'gruppemyndighet',
   'mine_lesbare_fagmiljoer()': 'eier',
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).

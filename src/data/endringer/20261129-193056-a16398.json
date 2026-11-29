@@ -1,0 +1,17 @@
+{
+  "id": "20261129-193056-a16398",
+  "semver": "minor",
+  "opprettet": "2026-11-29T19:30:56Z",
+  "sammendrag": "Personalkalenderen: regler og bemanningsbehov for lokal administrator",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Den lokale administratoren har fått fanen Regler i kalenderen. Den viser statusene med vaktfritaket, og lar deg endre hvor mange som trengs på hver vakt hver ukedag og på helligdager, og rollevekten for hver stilling.",
+    "Belastningen per vakttype og vektene i den automatiske fordelingen står under «Avanserte valg».",
+    "Før endringene lagres, vises virkningen fra i dag og minst ett år frem: udekkede plasser og registreringer som blir ugyldige eller gyldige. Endringene gjelder fra i dag og endrer ingen registreringer, tidligere dager eller den publiserte planen.",
+    "Har noen andre lagret reglene mens du endret dem, lagres ikke dine endringer, og reglene som gjelder nå, vises."
+  ],
+  "bareSystemarkitekter": true
+}

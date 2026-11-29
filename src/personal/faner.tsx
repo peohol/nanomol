@@ -17,6 +17,7 @@ import type { Personalgrunnlag } from './grunnlag'
 import { Kalenderside } from './kalender/Kalender'
 import { Vaktfordelingside } from './kalender/Vaktfordeling'
 import { Medarbeidere } from './medarbeidere/Medarbeidere'
+import { Regler } from './regler/Regler'
 
 /** Det hver fane får: fagmiljøet og grunnlaget for kalenderen der. */
 export interface Faneinnhold {
@@ -38,6 +39,7 @@ export const KALENDERFANEDEFINISJONER: readonly Kalenderfanedefinisjon[] = [
   { id: undefined, navn: 'Kalender', vis: (rolle) => can(rolle, 'view'), Innhold: Kalenderside },
   { id: 'vaktfordeling', navn: 'Vaktfordeling', vis: (rolle) => can(rolle, 'editCalendar'), Innhold: Vaktfordelingside },
   { id: 'medarbeidere', navn: 'Medarbeidere', vis: (rolle) => can(rolle, 'editPeople'), Innhold: Medarbeidere },
+  { id: 'regler', navn: 'Regler', vis: (rolle) => can(rolle, 'editRules'), Innhold: Regler },
 ]
 
 /** Fanene rollen ser. Selve kalenderen ser alle som ser siden. */

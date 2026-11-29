@@ -86,6 +86,7 @@ describe('katalogvaktene', () => {
       'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)',
       'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)',
       'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)',
+      'personal_siste_registrering(fagmiljo uuid)',
       'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)',
       'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)',
       'sett_fagmiljoadministrator(bruker uuid, fagmiljo uuid, administrator boolean)',

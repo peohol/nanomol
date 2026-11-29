@@ -114,6 +114,7 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  *   #/kalender
  *   #/kalender/vaktfordeling
  *   #/kalender/medarbeidere
+ *   #/kalender/regler
  *
  * Bare den som har personalfunksjonen i fagmiljøet hen arbeider i, ser den.
  * For alle andre er adressen nøyaktig som en ukjent adresse
@@ -203,7 +204,7 @@ export type Rute =
  * Fanene i personalkalenderen utenom selve kalenderen, slik de står i
  * adressen. Hvem som ser hver av dem, står ved fanene (`src/personal/faner.tsx`).
  */
-export const KALENDERFANER = ['vaktfordeling', 'medarbeidere'] as const
+export const KALENDERFANER = ['vaktfordeling', 'medarbeidere', 'regler'] as const
 export type Kalenderfane = (typeof KALENDERFANER)[number]
 
 /** Fanene på forslagsoversikten utenom «Mine forslag». */

@@ -139,7 +139,12 @@ helgefilteret).
   er små bokstaver og bindestrek, for lange tekster og for mange elementer,
   og tekst som ligner et fødselsnummer.
 - **Konsekvensen før lagring** regnes i appen med `ruleImpact` fra
-  domenekoden (P3); databasen gir grunnlaget.
+  domenekoden, i fanen Regler (P4e, `src/personal/regler/`); databasen gir
+  grunnlaget. `public.personal_siste_registrering(fagmiljø)` krever
+  `editRules` og gir bare den siste datoen fra i dag med en registrering i
+  den operative kalenderen (uten kladden), eller null. Fanen henter
+  kalenderen fra i dag til den datoen, minst 365 dager, i tidsrom på høyst
+  400 dager (`public.personal_kalender`).
 
 `public.personal_lagre_oppsett(fagmiljø, {enhet, regler}, forventet_versjon)`
 krever `editRules`. Har noen lagret imens, avvises den med `PT409`. En status

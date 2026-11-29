@@ -184,6 +184,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
       ['Kalender', '#/kalender', 'page'],
       ['Vaktfordeling', '#/kalender/vaktfordeling', null],
       ['Medarbeidere', '#/kalender/medarbeidere', null],
+      ['Regler', '#/kalender/regler', null],
     ])
   })
 
@@ -195,6 +196,16 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     expect(within(faner).getByRole('link', { name: 'Medarbeidere' }).getAttribute('aria-current')).toBe('page')
     expect(await screen.findByText('Ingen medarbeidere ennå.')).toBeTruthy()
     expect(window.location.hash).toBe('#/kalender/medarbeidere')
+  })
+
+  it('gir en vaktplanansvarlig ikke Regler: adressen blir kalenderen (P4e)', async () => {
+    db.personal = ['sandkasse']
+    db.grunnlag = { rolle: 'planner' }
+    await visApp('#/kalender/regler')
+    await waitFor(() => expect(window.location.hash).toBe('#/kalender'))
+    const faner = await screen.findByRole('navigation', { name: 'Kalender' })
+    expect(within(faner).queryByRole('link', { name: 'Regler' })).toBeNull()
+    expect(db.kall.some((k) => k.funksjon === 'personal_siste_registrering' || k.funksjon === 'personal_lagre_oppsett')).toBe(false)
   })
 
   it('gir en kollega bare kalenderen, og en fane hen ikke har, blir kalenderen', async () => {

@@ -1032,9 +1032,21 @@ bindende detaljspesifikasjon.
 - **Fanene** står i `src/personal/faner.tsx`, én oppføring per fane, med
   leddet i adressen (`KALENDERFANER` i `src/domain/rute.ts`,
   `#/kalender/medarbeidere`) og rollene som ser den, etter rollen
-  `public.personal_grunnlag` gir: Kalender for alle, Medarbeidere for
-  vaktplanansvarlige og lokale administratorer. En fane rollen ikke har,
-  blir kalenderen.
+  `public.personal_grunnlag` gir: Kalender for alle, Vaktfordeling og
+  Medarbeidere for vaktplanansvarlige og lokale administratorer, og Regler
+  for lokale administratorer. En fane rollen ikke har, blir kalenderen.
+- **Regler** (P4e, `src/personal/regler/`, etter prototypens `RulesPage.tsx`):
+  statuskatalogen skrivebeskyttet med vaktfritaket (A-STA-06, A-REG-06),
+  bemanningsbehovene per ukedag og helligdager, hvilke statuser som bemannes,
+  og rollevekten per stilling (tomt teller 1). Belastningen og vektene i
+  fordelingen står bak «Avanserte valg» (A-NY-15). Endringene samles i et
+  utkast, og «Se virkningen og lagre» viser først virkningen fra i dag, minst
+  365 dager frem eller til den siste registreringen, regnet med `ruleImpact`:
+  udekkede plasser, registreringer som blir ugyldige eller gyldige og endret
+  tilstedeværelse (A-REG-04, K-KON-3). Lagringen er en ny versjon fra i dag
+  og endrer ingen registrering, historikk eller publisert plan. Har en annen
+  lagret imens, forkastes utkastet med en melding (A-REG-05). Et forslag i
+  kladden blir foreldet, og virkningen sier fra.
 - **Medarbeidere** (P2c, `src/personal/medarbeidere/`, etter prototypens
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler

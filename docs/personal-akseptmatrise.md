@@ -347,6 +347,16 @@ Bygd i `src/personal/fordeling/` (serverendepunktet `api/personal-fordeling.js`,
 | KLA | Et forslag uten endringer står i kladden med de udekkede plassene og publiseres med bekreftelse; et nytt forslag dekker hele kladden og beholder tillatelsen til å endre publisert plan (K-KLA-6/7, A-PUB-05/06, B19) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts`, `kladd.test.ts`, `kladdlag.test.tsx` | — |
 | FAS | A-FAS-01–05 og 07 gjennom endepunktet og databasen: rollevekt fra stillingen, stillingen slik den var hver dag, også når den er fjernet fra lista siden (A-NY-19, 20/3 og 10/3), tidligere vakter, vaktandel, vaktfritak (ferie og administrativt) og låste vakter; vaktplanansvarlig får det samme svaret når grunnlagene bare skiller seg i et skjermet fritak (A-FRI-05, K-TIL-7) | `fordelingsfasit.test.ts`, `fordelingsendepunkt.test.ts`, `kalenderdata.test.ts` | — |
 
+### P4e – regler og bemanningsbehov for lokal administrator (#643)
+
+Bygd i `src/personal/regler/` (fanen Regler, `#/kalender/regler`) og migrasjonen `20261129193000_personal_siste_registrering.sql`, som bare sier hvor langt frem virkningen må regnes. Funnet kom fra P7a (#639). Testene står i `src/__tests__/personal/reglerfane.test.tsx`, mot databasen bygd av migrasjonene.
+
+| Gruppe | Bygd i P4e | Prøvd av | Står igjen |
+| --- | --- | --- | --- |
+| STA | Statuskatalogen skrivebeskyttet med gruppen og vaktfritaket (alltid, når administrator gir det, nei); ingen redigering av katalogen (A-STA-06, A-REG-06) | `reglerfane.test.tsx`, K18 | — |
+| REG | Bemanningsbehov per ukedag (avkrysning for en status som er én per dag, ellers antall) og helligdager, hvilke statuser som bemannes, rollevekt per stilling (tomt teller 1), og bak «Avanserte valg» belastningen og vektene i fordelingen (A-REG-01/03/06, A-NY-15, A-NY-19); virkningen før lagring fra i dag og minst 365 dager frem, eller til den siste registreringen, med udekkede plasser, registreringer som blir ugyldige eller gyldige og endret tilstedeværelse (A-REG-04, K-KON-3); lagring som ny versjon fra i dag uten å endre registreringene, og et utkast som forkastes når en annen har lagret imens (A-REG-05); domenets feil før noe sendes (K-KON-4); et forslag i kladden blir foreldet, og virkningen sier fra | `reglerfane.test.tsx`, K18 | Statusene og arbeidskalenderen endres fortsatt bare i databasen (A-STA-06) |
+| TIL | Fanen bare for `editRules`; vaktplanansvarlig, kollega, systemarkitekt uten medlemskap, et annet fagmiljø og «Vis som» med lavere rolle avvises på serveren (K-TIL-2/3) | `reglerfane.test.tsx`, `kalenderside.test.tsx`, `inngang.test.ts` | — |
+
 ## Startverdier som ikke er vedtatt
 
 Rollevekt (LIS 2 / overlege 1 for vakt 1, omvendt for vakt 2), belastning (1,5 / 1), vektene 20 / 1 / 6 / 2 / 0,5 / 3, kort vindu 42 dager, største ekstra utjevning 50 %, stabilitet 0,5, søkegrenser og periodegrenser. Se kartleggingen §3. Beholdes som justerbare standarder i pilotoppsettet; ingen av dem er vedtak.

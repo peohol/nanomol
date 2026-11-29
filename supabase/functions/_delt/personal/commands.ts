@@ -280,6 +280,9 @@ function layoutErrors(rules: RuleSet): string[] {
   return errors;
 }
 
+/** Største antall per dag i et bemanningsbehov: én for en status som er én per dag. */
+export const staffingMax = (def: Pick<StatusDefinition, 'uniquePerDay'>): number => (def.uniquePerDay ? 1 : 20);
+
 export function validateRules(rules: RuleSet): string[] {
   const errors: string[] = layoutErrors(rules);
   const ids = new Set<string>();
@@ -309,7 +312,7 @@ export function validateRules(rules: RuleSet): string[] {
     }
     // Fravær skal aldri kunne gi gyldig bemanning: alt som bemannes, regnes som fysisk til stede (A-STA-09).
     if (!def.present) errors.push(`«${def.name}» brukes i bemanningsbehov og må regnes som fysisk til stede.`);
-    const max = def.uniquePerDay ? 1 : 20;
+    const max = staffingMax(def);
     if (s.perWeekday.length !== 7 || s.perWeekday.some((n) => !Number.isInteger(n) || n < 0 || n > max)) errors.push(`Bemanningsbehovet for «${def.name}» må være hele tall mellom 0 og ${max}.`);
     // Et behov på en dag som ikke er arbeidsdag, kunne aldri dekkes: statuser som er til stede, gjelder bare arbeidsdager.
     const cal = workCalendarOf(rules);
