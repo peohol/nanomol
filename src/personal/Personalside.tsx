@@ -44,12 +44,15 @@ type Svar = { finnes: true; grunnlag: Personalgrunnlag } | { finnes: false }
 export function Personalside({
   fagmiljo,
   fane,
+  dag,
   onGaaTil,
   onLukk,
   onFinnesIkke,
 }: {
   fagmiljo: Fagmiljoreferanse
   fane?: Kalenderfane
+  /** Dagen kalenderen åpner på i dagsvisningen (`#/kalender/dag/…`, fra forsiden og «Mine vakter»). */
+  dag?: string
   onGaaTil: (rute: Rute, valg?: { erstatt?: boolean }) => void
   onLukk: () => void
   /** Databasen svarer at kalenderen ikke finnes for den innloggede. */
@@ -74,6 +77,7 @@ export function Personalside({
     <Kalenderflate
       fagmiljo={fagmiljo}
       fane={fane}
+      dag={dag}
       grunnlag={tilstand.status === 'klar' && tilstand.data.finnes ? tilstand.data.grunnlag : null}
       feil={tilstand.status === 'feil' ? tilstand.melding : null}
       hentPaNytt={hentPaNytt}
@@ -101,6 +105,7 @@ const LAASETEKST = {
 function Kalenderflate({
   fagmiljo,
   fane,
+  dag,
   grunnlag,
   feil,
   hentPaNytt,
@@ -109,6 +114,7 @@ function Kalenderflate({
 }: {
   fagmiljo: Fagmiljoreferanse
   fane?: Kalenderfane
+  dag?: string
   /** `null` til grunnlaget er hentet, eller når det ikke kunne hentes (`feil`). */
   grunnlag: Personalgrunnlag | null
   feil: string | null
@@ -174,6 +180,8 @@ function Kalenderflate({
     if (ikkeForRollen) onGaaTil({ side: 'kalender' }, { erstatt: true })
   }, [ikkeForRollen, onGaaTil])
   const vist = valgt ?? faner[0]
+  // Dagen er åpnet i kalenderen: adressen blir kalenderens, så den ikke åpner dagen igjen ved neste besøk.
+  const dagApnet = useCallback(() => onGaaTil({ side: 'kalender' }, { erstatt: true }), [onGaaTil])
 
   return (
     <section className="gruppeside personalside" aria-labelledby={overskrift} aria-busy={!grunnlag && !feil}>
@@ -229,7 +237,7 @@ function Kalenderflate({
           </div>
         </div>
       )}
-      {grunnlag && vist && <vist.Innhold fagmiljo={fagmiljo} grunnlag={grunnlag} hentPaNytt={hentForFane} />}
+      {grunnlag && vist && <vist.Innhold fagmiljo={fagmiljo} grunnlag={grunnlag} hentPaNytt={hentForFane} {...(dag && !vist.id ? { dag, dagApnet } : {})} />}
     </section>
   )
 }

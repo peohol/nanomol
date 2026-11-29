@@ -464,7 +464,7 @@ describe('«Vis som»', () => {
     db.svar.personal_vis_som = { data: simulering('planner', { rolle: 'reader', medarbeider: null }).simulering }
     db.svar.personal_grunnlag = { data: svar('planner', { rolle: 'reader', medarbeider: null }) }
     await userEvent.selectOptions(rolle, 'reader')
-    await waitFor(() => expect(fanene()).toEqual([]))
+    await waitFor(() => expect(fanene()).toEqual(['Kalender', 'Mine vakter']))
     expect(kallTil('personal_vis_som')).toEqual([{ fagmiljo: 'f1', rolle: 'reader', medarbeider: null }])
   })
 
@@ -472,7 +472,7 @@ describe('«Vis som»', () => {
     db.svar.personal_grunnlag = { data: svar('localAdmin') }
     side('medarbeidere')
     await screen.findByRole('table')
-    expect(fanene()).toEqual(['Kalender', 'Vaktfordeling', 'Medarbeidere'])
+    expect(fanene()).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
     db.svar.personal_vis_som = { data: simulering('localAdmin', { rolle: 'reader', medarbeider: null }).simulering }
     const slipp = ventende()
     await userEvent.selectOptions(screen.getByLabelText('Rolle'), 'reader')
@@ -486,8 +486,8 @@ describe('«Vis som»', () => {
     expect((screen.getByRole('button', { name: 'Avslutt' }) as HTMLButtonElement).disabled).toBe(true)
     slipp({ data: svar('localAdmin', { rolle: 'reader', medarbeider: null }) })
     await waitFor(() => expect(screen.queryByText(/Kalenderen hentes med valget/)).toBeNull())
-    // Som kollega finnes ikke Medarbeidere.
-    expect(fanene()).toEqual([])
+    // Som kollega finnes bare Kalender og Mine vakter.
+    expect(fanene()).toEqual(['Kalender', 'Mine vakter'])
     expect(screen.queryByRole('table')).toBeNull()
     expect((screen.getByLabelText('Som medarbeider') as HTMLSelectElement).disabled).toBe(false)
 
@@ -499,7 +499,7 @@ describe('«Vis som»', () => {
     db.svar.personal_vis_som = { data: simulering('localAdmin').simulering }
     db.svar.personal_grunnlag = { data: svar('localAdmin') }
     await userEvent.click(screen.getByRole('button', { name: 'Avslutt' }))
-    await waitFor(() => expect(fanene()).toEqual(['Kalender', 'Vaktfordeling', 'Medarbeidere']))
+    await waitFor(() => expect(fanene()).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere']))
     expect(kallTil('personal_vis_som')).toEqual([
       { fagmiljo: 'f1', rolle: 'reader', medarbeider: null },
       { fagmiljo: 'f1', rolle: 'reader', medarbeider: 'alma' },
@@ -521,7 +521,7 @@ describe('«Vis som»', () => {
     db.svar.personal_grunnlag = { data: svar('localAdmin', { rolle: 'reader', medarbeider: null }) }
     await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-    expect(fanene()).toEqual([])
+    expect(fanene()).toEqual(['Kalender', 'Mine vakter'])
     expect((screen.getByLabelText('Rolle') as HTMLSelectElement).value).toBe('reader')
     expect((screen.getByLabelText('Rolle') as HTMLSelectElement).disabled).toBe(false)
   })

@@ -112,8 +112,13 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  * med fanene etter {@link KALENDERFANER}:
  *
  *   #/kalender
+ *   #/kalender/mine
  *   #/kalender/vaktfordeling
  *   #/kalender/medarbeidere
+ *
+ * og en dag i dagsvisningen, som forsiden og «Mine vakter» lenker til:
+ *
+ *   #/kalender/dag/2026-12-01
  *
  * Bare den som har personalfunksjonen i fagmiljøet hen arbeider i, ser den.
  * For alle andre er adressen nøyaktig som en ukjent adresse
@@ -197,13 +202,15 @@ export type Rute =
       side: 'kalender'
       /** Fanen i personalkalenderen. Utelatt for selve kalenderen. */
       fane?: Kalenderfane
+      /** Dagen kalenderen åpner på, i dagsvisningen. Bare for selve kalenderen. */
+      dag?: string
     }
 
 /**
  * Fanene i personalkalenderen utenom selve kalenderen, slik de står i
  * adressen. Hvem som ser hver av dem, står ved fanene (`src/personal/faner.tsx`).
  */
-export const KALENDERFANER = ['vaktfordeling', 'medarbeidere'] as const
+export const KALENDERFANER = ['mine', 'vaktfordeling', 'medarbeidere'] as const
 export type Kalenderfane = (typeof KALENDERFANER)[number]
 
 /** Fanene på forslagsoversikten utenom «Mine forslag». */
@@ -295,10 +302,17 @@ const TIL_BEHANDLING = 'til-behandling'
 const FORSLAG = new RegExp(`^#\\/forslag(?:\\/(${ID}|${TIL_BEHANDLING}))?\\/?$`, 'i')
 
 const KALENDER = new RegExp(`^#\\/kalender(?:\\/(${KALENDERFANER.join('|')}))?\\/?$`, 'i')
+const KALENDERDAG = /^#\/kalender\/dag\/(\d{4}-\d{2}-\d{2})\/?$/i
 
-/** Adressen til personalkalenderen, eller til en fane i den. */
-export function kalenderadresse(fane?: Kalenderfane): string {
-  return fane ? `#/kalender/${fane}` : '#/kalender'
+/** En dag som finnes (`2026-12-01`), ikke bare med formen til en. */
+function erDato(dag: string): boolean {
+  const d = new Date(`${dag}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === dag
+}
+
+/** Adressen til personalkalenderen, til en fane i den, eller til en dag i dagsvisningen. */
+export function kalenderadresse(fane?: Kalenderfane, dag?: string): string {
+  return fane ? `#/kalender/${fane}` : dag ? `#/kalender/dag/${dag}` : '#/kalender'
 }
 
 /** Adressen til helsiden for stoffregisteret. */
@@ -352,6 +366,8 @@ export function lesRute(hash: string, register: Stoffregister = STOFFREGISTER, k
     if (!ledd) return { side: 'forslag' }
     return ledd === TIL_BEHANDLING ? { side: 'forslag', fane: 'behandling' } : { side: 'forslag', forslag: ledd }
   }
+  const kalenderdag = KALENDERDAG.exec(hash)
+  if (kalenderdag && erDato(kalenderdag[1]!)) return { side: 'kalender', dag: kalenderdag[1]! }
   const kalender = KALENDER.exec(hash)
   if (kalender) return kalender[1] ? { side: 'kalender', fane: kalender[1].toLowerCase() as Kalenderfane } : { side: 'kalender' }
   const fortolkning = FORTOLKNINGSSIDE.exec(hash)
@@ -454,7 +470,7 @@ export function adresse(rute: Rute): string {
     case 'chat':
       return chatadresse(rute.samtale)
     case 'kalender':
-      return kalenderadresse(rute.fane)
+      return kalenderadresse(rute.fane, rute.dag)
     default:
       if (!rute.analytt) return FORTOLKNINGSADRESSE
       if (!rute.rediger) return `#/fortolkning/${rute.analytt}`
@@ -520,8 +536,10 @@ export function sidesti(rute: Rute): string {
       return rute.verktoy ? `verktoy/${rute.verktoy}` : 'verktoy'
     case 'grupper':
       return rute.gruppe ? `grupper/${rute.gruppe}` : 'grupper'
-    case 'forslag':
     case 'kalender':
+      // En dag er den samme siden som kalenderen: å bla til en dag er ikke å gå til en annen side.
+      return kalenderadresse(rute.fane).slice(2)
+    case 'forslag':
       return adresse(rute).slice(2)
     case 'fortolkning':
       return ['fortolkning', rute.analytt, rute.rediger ? REDIGER : undefined].filter(Boolean).join('/')

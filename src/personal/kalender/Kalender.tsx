@@ -35,11 +35,11 @@ import { useVisningsvalg } from './visningsvalg'
 import './kalender.css'
 
 /** Kalender-fanen: dataene for fagmiljøet rundt selve kalenderen. */
-export function Kalenderside(innhold: Faneinnhold) {
+export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
   return (
     <Kalenderramme {...innhold}>
       <FlyttProvider>
-        <Kalender />
+        <Kalender apneDag={dag} dagApnet={dagApnet} />
       </FlyttProvider>
     </Kalenderramme>
   )
@@ -69,7 +69,11 @@ function fokuserIDag() {
   el.focus({ preventScroll: true })
 }
 
-export function Kalender() {
+/**
+ * Kalenderen. `apneDag` (fra forsiden og «Mine vakter», `#/kalender/dag/…`)
+ * åpner den dagen i dagsvisningen; `dagApnet` sier at det er gjort.
+ */
+export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: () => void } = {}) {
   const data = useKalender()
   const { state, role, today, notify, fagmiljo, aktivPaa } = data
   const planlegger = can(role, 'editCalendar')
@@ -78,13 +82,16 @@ export function Kalender() {
   const smal = useSmal()
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
   const [valgtDato, settDato] = useBevart<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
+  // En dag åpnet fra en lenke vises i dagsvisningen uten å endre visningen brukeren har valgt
+  // (den lagres på kontoen); neste valg av visning gjelder igjen.
+  const [lenkedag, settLenkedag] = useBevart<boolean>(`personal.kalender.${fagmiljo}.lenkedag`, false)
   const [apen, settApen] = useState<Apen | null>(null)
   const [flervalgPa, settFlervalg] = useState(false)
   const [valgte, settValgte] = useState<Cell[]>([])
   const [fokus, settFokus] = useState(0)
   useAngreTaster()
 
-  const valgtVisning = valg.visning
+  const valgtVisning: Visning = lenkedag ? 'dag' : valg.visning
   // På smale flater er uka en dagsliste: rutenettet blir aldri en presset matrise.
   const visning: Visning = smal && valgtVisning === 'uke' ? 'dag' : valgtVisning
   const filter = valg.filter
@@ -100,10 +107,18 @@ export function Kalender() {
   const til = useCallback(
     (v: Visning, d: IsoDate) => {
       settDato(d)
-      if (v !== valgtVisning) endreValg((x) => ({ ...x, visning: v }))
+      if (v === valgtVisning) return
+      settLenkedag(false)
+      if (v !== valg.visning) endreValg((x) => ({ ...x, visning: v }))
     },
-    [settDato, valgtVisning, endreValg],
+    [settDato, valgtVisning, valg.visning, settLenkedag, endreValg],
   )
+  useEffect(() => {
+    if (!apneDag) return
+    settDato(apneDag)
+    settLenkedag(true)
+    dagApnet?.()
+  }, [apneDag]) // eslint-disable-line react-hooks/exhaustive-deps
   // Dagens dato vises alltid, også når helgen er skjult (I dag og T).
   const vises = useCallback((x: IsoDate) => visHelg || x === today || !erHelg(state, x, today), [visHelg, today, state])
   const iDag = () => {

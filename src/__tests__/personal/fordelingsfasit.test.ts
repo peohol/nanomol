@@ -439,7 +439,10 @@ describe('vaktbelastningen etter publisering (A-BEL-03, A-PUB-07)', () => {
       ['Jonas Vik', [V1]],
     ])
     const [dag] = arbeidsdager(addDays(iDag, 7), 1)
-    await settPublisertTil(p, ALT_PUBLISERT)
+    // Publisert til og med dagen: publiseringen teller da de udekkede plassene
+    // for den ene dagen, ikke for hver dag til ALT_PUBLISERT (det tok over et
+    // halvt minutt per test, og over tidsgrensen i GitHub-kontrollen).
+    await settPublisertTil(p, dag!)
     await p.kall('adminB', ENDRE, [
       p.S,
       JSON.stringify([
