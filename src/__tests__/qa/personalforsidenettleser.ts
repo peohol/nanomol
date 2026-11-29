@@ -6,7 +6,8 @@
  *
  * - F1 «Dagen i dag» øverst på forsiden: datoen mellom like piler, de
  *   fremhevede oppgavene, gruppene og «I kalenderen», uten noe kall til
- *   kladden (A-NY-09, K-UI-4);
+ *   kladden, og en vakt en annen bytter, vises uten ny lasting (dørklokken)
+ *   (A-NY-09, K-UI-4);
  * - F2 bare tastatur: pilene blar, «I dag» går tilbake, fokus blir stående
  *   (K-UI-2);
  * - F3 «Vis som» Alma Berg: «Mine vakter» viser hennes publiserte vakter,
@@ -115,6 +116,13 @@ try {
     await innen(10_000, 'Maja på Vakt 1', async () => (await dagen(admin).locator('.dagen__plass', { hasText: 'Vakt 1' }).innerText()).includes(MAJA))
     krev((await dagen(admin).getByRole('link', { name: 'I kalenderen' }).getAttribute('href')) === `#/kalender/dag/${TOR}`, 'lenken følger ikke dagen')
     await bilde(admin, 'f1-dagen')
+    // En annen bytter vakten mens forsiden står åpen: dørklokken henter dagen på nytt uten at siden lastes om.
+    sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and medarbeider_id = '${id(MAJA)}' and dato = '${TOR}'`)
+    operativ(ALMA, TOR, 'vakt1')
+    await innen(15_000, 'Alma på Vakt 1 uten ny lasting', async () => (await dagen(admin).locator('.dagen__plass', { hasText: 'Vakt 1' }).innerText()).includes(ALMA))
+    sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and medarbeider_id = '${id(ALMA)}' and dato = '${TOR}'`)
+    operativ(MAJA, TOR, 'vakt1')
+    await innen(15_000, 'Maja tilbake på Vakt 1', async () => (await dagen(admin).locator('.dagen__plass', { hasText: 'Vakt 1' }).innerText()).includes(MAJA))
     krev(!kall.includes('personal_kladd'), `forsiden hentet kladden: ${kall.join(', ')}`)
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
     return `${await datoen(admin)}; kall: ${[...new Set(kall)].join(', ')}`

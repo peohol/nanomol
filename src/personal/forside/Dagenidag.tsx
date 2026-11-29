@@ -23,6 +23,7 @@ import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { Avatar, Hint, KIkon, KIkonknapp, Knapp, StatusIkon } from '../kalender/deler'
 import { dagsplan, dato, detaljtekst, etterStilling, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass } from '../kalender/visning'
+import { Foreldet } from './Foreldet'
 import { useLesbarplan, type Tidsrom } from './plan'
 import '../kalender/kalender.css'
 import './forside.css'
@@ -63,6 +64,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
           I kalenderen
         </Knappelenke>
       </div>
+      {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}
       {tilstand.status === 'klar' ? <Dagen state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { operativ: true })} /> : <Panelstatus innhold={tilstand} />}
       <Hint />
     </div>

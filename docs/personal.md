@@ -1191,18 +1191,38 @@ bindende detaljspesifikasjon.
   (`src/personal/forside/Dagenidag.tsx`), registrert i
   `src/forside/registrerte.ts` med funksjonen `personal` og `plass: 'topp'`.
   Planen hentes med `personal_grunnlag` og `personal_kalender` for måneden
-  som vises (`src/personal/forside/plan.ts`), aldri `personal_kladd`, og på
-  nytt når siden blir synlig igjen; feiler en ny henting, vises feilen og
-  ikke det som var hentet.
+  som vises (`src/personal/forside/plan.ts`), aldri `personal_kladd`.
+  Grunnlaget og kalenderens dørklokke (`public.personal_klokker`, siste
+  lagrede endring i grunnlaget og hver måned) leses før og etter vaktene, og
+  et lengre tidsrom hentes del for del; er noe endret imens (publisering,
+  tilbaketrekking, en flyttet vakt, rolle, medarbeider eller innlogging),
+  hentes alt på nytt med det nye grunnlaget, så publisert omfang og alle
+  delene hører til samme operative plan. Planen hentes på nytt når kalenderens dørklokke ringer for
+  grunnlaget eller en måned som vises, når dørklokken kobles til igjen, når
+  siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle fire flatene
+  (Dagen i dag, panelet og fanen Mine vakter, vakttallene) sier fra når det
+  som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
+  beskjed, til planen er hentet etter ny tilkobling) og mens en endring
+  hentes. Ringer grunnlaget, vises ingenting av det gamle før planen er
+  hentet på nytt.
+  Feiler en ny henting, vises feilen og ikke det som var hentet; avviser
+  databasen grunnlaget eller vaktene som om kalenderen ikke fantes, vises
+  ingenting. Et svar for en annen innlogging vises aldri.
 - **Mine vakter** (P5, `src/personal/mine/`): egne kommende vakter og
   oppgaver (statusene i gruppen til stede) i den publiserte planen, fra i
-  dag til det publiserte, minst 60 og høyst 365 dager frem. På forsiden de
-  tre neste med «Alle mine vakter»; i fanen `#/kalender/mine` alle, uke for
-  uke. Hver rad lenker til `#/kalender/dag/<dato>`. Nederst i fanen står
+  dag og et år fram, hentet og holdt fersk som Dagen i dag. På forsiden de
+  tre neste med «Alle mine vakter», også når det neste året er tomt; i fanen `#/kalender/mine` uke for uke,
+  med «Til og med <dato>» og «Vis et år til», så alle kommende kan nås, også
+  oppgaver langt etter publisert plan. Fanen henter sidens grunnlag på nytt
+  når noe utenfor planen kan være endret, så tilgangen til fanen følger med.
+  Hver rad lenker til `#/kalender/dag/<dato>`. Nederst i fanen står
   Vakttall (A-BEL-06, `Vakttall.tsx`): bare antallet vakter per vakttype og
   medarbeider i den publiserte planen, for 3 eller 12 måneder eller et
   selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
-  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Under dem
+  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Alle som er
+  med i kalenderen minst én dag i tidsrommet, står i tabellen, også med 0
+  (ingen vakter av typen); utvalget avhenger ikke av fritak, vaktandel,
+  kvalifikasjoner eller forventet belastning. Under dem
   står Varsler med påminnelsene og endringsvarselet (P6, `Kalendervarsler`).
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
