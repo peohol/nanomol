@@ -55,6 +55,8 @@ vi.mock('../../auth/innstillinger', () => ({
     t.lagret.push(v)
   },
 }))
+// «Varsler» nederst i «Mine vakter» (P6) hører til den innloggede.
+vi.mock('../../auth/okt', async (original) => ({ ...(await original<typeof import('../../auth/okt')>()), useProfil: () => ({ id: t.bruker }) }))
 vi.mock('../../gruppechat/dorklokke', () => ({ lagAbonner: () => () => () => {} }))
 
 const { Dagenidag } = await import('../../personal/forside/Dagenidag')

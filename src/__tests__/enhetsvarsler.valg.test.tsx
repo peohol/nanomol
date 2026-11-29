@@ -5,7 +5,7 @@
  * tilstand og feilen når det ikke går, valgene per formål under den, og
  * veien dit fra chatinnstillingene.
  */
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Chatvarsler, Varseltilstand } from '../chatvarsler/enhet'
@@ -16,7 +16,13 @@ import { direktemeldingene } from '../direktemeldinger/useDirekte'
 import { lesFormalvalg, VARSELFORMAL } from '../enhetsvarsler/formal'
 import { lyttEtterApning } from '../varsler/bjella'
 
-vi.mock('../auth/okt', () => ({ useProfil: () => ({ id: 'meg' }) }))
+let profil = 'meg'
+let kontekst: string | null = 'lab'
+vi.mock('../auth/okt', () => ({ useProfil: () => ({ id: profil }) }))
+vi.mock('../auth/rettigheter', async (original) => ({
+  ...(await original<typeof import('../auth/rettigheter')>()),
+  useArbeidskontekst: () => kontekst,
+}))
 vi.mock('../auth/klient', () => ({ klient: () => ({}) }))
 
 afterEach(cleanup)
@@ -113,6 +119,170 @@ describe('Enhetsvarsler', () => {
     ).toEqual([{ formal: 'chat', pa: false }])
     expect(lesFormalvalg('feil')).toEqual([])
     expect(Object.keys(VARSELFORMAL)).toContain('chat')
+  })
+})
+
+/** To steder som viser «På denne enheten» samtidig, som varselinnstillingene og «Mine vakter». */
+function toSteder(varsler: Chatvarsler, t: Formaltjeneste) {
+  const vis = () => (
+    <>
+      <section aria-label="Varselinnstillingene">
+        <Enhetsvarsler varsler={varsler} tjeneste={t} />
+      </section>
+      <section aria-label="Mine vakter">
+        <Enhetsvarsler varsler={varsler} tjeneste={t} />
+      </section>
+    </>
+  )
+  const { rerender } = render(vis())
+  const sted = (navn: string) => within(screen.getByRole('region', { name: navn }))
+  const bryterI = (navn: string, tittel: RegExp) => sted(navn).getByRole<HTMLInputElement>('switch', { name: tittel })
+  return { rerender: () => rerender(vis()), bryterI }
+}
+
+/** Et kall som henger til det slippes eller avvises. */
+function ventende<T>() {
+  const kall: { ferdig: (v: T) => void; avvis: (e: Error) => void }[] = []
+  const fn = () => new Promise<T>((ferdig, avvis) => kall.push({ ferdig, avvis }))
+  return { kall, fn }
+}
+
+describe('de samme valgene overalt', () => {
+  const I = 'Varselinnstillingene'
+  const M = 'Mine vakter'
+  const CHAT = /Chatmeldinger/
+  const ENHET = /Varsler på denne enheten/
+
+  it('viser et formål slått av ett sted som av også det andre stedet, og henter én gang', async () => {
+    const t = tjeneste()
+    const { bryterI } = toSteder(falske('pa'), t)
+    await screen.findAllByRole('switch', { name: CHAT })
+    await userEvent.click(bryterI(I, CHAT))
+    expect(bryterI(M, CHAT).checked).toBe(false)
+    await waitFor(() => expect(t.sett).toHaveBeenCalledWith('chat', false))
+    await userEvent.click(bryterI(M, CHAT))
+    expect(bryterI(I, CHAT).checked).toBe(true)
+    await waitFor(() => expect(t.sett).toHaveBeenLastCalledWith('chat', true))
+    expect(t.hent).toHaveBeenCalledTimes(1)
+  })
+
+  it('lagrer ett valg om gangen og sender ikke et som er gått forbi', async () => {
+    const v = ventende<void>()
+    const t = tjeneste([{ formal: 'chat', pa: true }], v.fn)
+    const { bryterI } = toSteder(falske('pa'), t)
+    await screen.findAllByRole('switch', { name: CHAT })
+    await userEvent.click(bryterI(I, CHAT))
+    await userEvent.click(bryterI(M, CHAT))
+    await userEvent.click(bryterI(I, CHAT))
+    // Bare det første er sendt; det andre er gått forbi før det ble sendt.
+    expect(t.sett).toHaveBeenCalledTimes(1)
+    v.kall[0]!.ferdig()
+    await waitFor(() => expect(t.sett).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(t.sett).mock.calls).toEqual([
+      ['chat', false],
+      ['chat', false],
+    ])
+    v.kall[1]!.ferdig()
+    expect(bryterI(I, CHAT).checked).toBe(false)
+    expect(bryterI(M, CHAT).checked).toBe(false)
+  })
+
+  it('viser en avvist lagring likt begge steder, låser valgene og henter dem på nytt', async () => {
+    const v = ventende<void>()
+    const t = tjeneste([{ formal: 'chat', pa: true }], v.fn)
+    const hent = ventende<{ formal: string; pa: boolean }[]>()
+    const { bryterI } = toSteder(falske('pa'), t)
+    await screen.findAllByRole('switch', { name: CHAT })
+    vi.mocked(t.hent).mockImplementationOnce(hent.fn)
+    await userEvent.click(bryterI(I, CHAT))
+    v.kall[0]!.avvis(new Error('Kunne ikke lagre valget. Prøv igjen.'))
+    // Begge viser det som sist er bekreftet, med feilen, og kan ikke endres før valgene er hentet.
+    await waitFor(() => expect(screen.getAllByRole('alert').map((a) => a.textContent)).toEqual(['Kunne ikke lagre valget. Prøv igjen.', 'Kunne ikke lagre valget. Prøv igjen.']))
+    for (const sted of [I, M]) {
+      expect(bryterI(sted, CHAT).checked).toBe(true)
+      expect(bryterI(sted, CHAT).disabled).toBe(true)
+    }
+    // Det som er lagret, er av (en annen enhet slo det av).
+    hent.kall[0]!.ferdig([{ formal: 'chat', pa: false }])
+    await waitFor(() => expect(bryterI(M, CHAT).disabled).toBe(false))
+    expect(bryterI(I, CHAT).checked).toBe(false)
+    expect(bryterI(M, CHAT).checked).toBe(false)
+    expect(t.sett).toHaveBeenCalledTimes(1)
+  })
+
+  it('henter formålene på nytt når fagmiljøet man arbeider i, endres', async () => {
+    const t = tjeneste()
+    const { rerender } = toSteder(falske('pa'), t)
+    await screen.findAllByRole('switch', { name: CHAT })
+    vi.mocked(t.hent).mockResolvedValueOnce([{ formal: 'chat', pa: true }, { formal: 'kalenderendring', pa: true }])
+    kontekst = 'lab-b'
+    try {
+      rerender()
+      expect(await screen.findAllByRole('switch', { name: /Endringer i planen din/ })).toHaveLength(2)
+      expect(t.hent).toHaveBeenCalledTimes(2)
+    } finally {
+      kontekst = 'lab'
+    }
+  })
+
+  it('låser bryteren for enheten begge steder mens den slås på, og viser utfallet begge steder', async () => {
+    const v = ventende<Varseltilstand>()
+    const varsler = falske('av', v.fn)
+    const { bryterI } = toSteder(varsler, tjeneste())
+    await screen.findAllByRole('switch', { name: ENHET })
+    await userEvent.click(bryterI(I, ENHET))
+    expect(bryterI(M, ENHET).disabled).toBe(true)
+    v.kall[0]!.ferdig('pa')
+    await waitFor(() => expect(bryterI(M, ENHET).checked).toBe(true))
+    expect(bryterI(I, ENHET).checked).toBe(true)
+    expect(varsler.tilstand).toHaveBeenCalledTimes(1)
+    // Av fra det andre stedet.
+    await userEvent.click(bryterI(M, ENHET))
+    await waitFor(() => expect(bryterI(I, ENHET).checked).toBe(false))
+  })
+
+  it('viser en avvist påslåing likt begge steder', async () => {
+    const v = ventende<Varseltilstand>()
+    const varsler = falske('av', v.fn)
+    const { bryterI } = toSteder(varsler, tjeneste())
+    await screen.findAllByRole('switch', { name: ENHET })
+    await userEvent.click(bryterI(M, ENHET))
+    v.kall[0]!.avvis(new Error('Varsler kan ikke slås på akkurat nå. Prøv igjen senere.'))
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2))
+    for (const sted of [I, M]) {
+      expect(bryterI(sted, ENHET).checked).toBe(false)
+      expect(bryterI(sted, ENHET).disabled).toBe(false)
+    }
+  })
+
+  it('sender eller viser aldri noe den forrige kontoen satte i gang, når en annen logger inn', async () => {
+    const v = ventende<void>()
+    const t = tjeneste([{ formal: 'chat', pa: true }], v.fn)
+    const varsler = falske('av')
+    const { rerender, bryterI } = toSteder(varsler, t)
+    await screen.findAllByRole('switch', { name: CHAT })
+    await userEvent.click(bryterI(I, CHAT))
+    await userEvent.click(bryterI(I, ENHET))
+    // Det neste venter bak det som henger.
+    await userEvent.click(bryterI(M, CHAT))
+    expect(t.sett).toHaveBeenCalledTimes(1)
+    profil = 'annen'
+    try {
+      rerender()
+      await waitFor(() => expect(t.hent).toHaveBeenCalledTimes(2))
+      v.kall[0]!.ferdig()
+      await new Promise((r) => setTimeout(r, 20))
+      // Den nye kontoen ser det databasen gir, og det som ventet, er ikke sendt.
+      expect(t.sett).toHaveBeenCalledTimes(1)
+      expect(bryterI(I, CHAT).checked).toBe(true)
+      expect(bryterI(M, CHAT).checked).toBe(true)
+      // Enheten slås på for den kontoen som slår den på.
+      await waitFor(() => expect(bryterI(I, ENHET).disabled).toBe(false))
+      await userEvent.click(bryterI(I, ENHET))
+      expect(varsler.slaPa).toHaveBeenLastCalledWith('annen')
+    } finally {
+      profil = 'meg'
+    }
   })
 })
 

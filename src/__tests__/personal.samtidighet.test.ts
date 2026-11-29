@@ -1210,7 +1210,7 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
     const kollega = () => iR[KONTO.kollega]!
     type Valg = { status: string; dager: number; kl: string }[]
     const DAGEN_FOER: Valg = [{ status: 'referent', dager: 1, kl: '15:00' }]
-    const versjonen = (db: string) => psql(db, `select md5(personal.paaminnelser_json(${R}, '${KONTO.kollega}')::text)`)
+    const versjonen = (db: string) => psql(db, `select personal.paaminnelsesversjon(${R}, '${KONTO.kollega}')`)
     /** Kollegaens lagring av valgene, fra versjonen som er lagret nå (som appen). */
     const lagreValg = (db: string, valg: Valg) =>
       `${som(KONTO.kollega)} select public.personal_lagre_paaminnelser(${R}, '${JSON.stringify(valg)}', '${versjonen(db)}');`

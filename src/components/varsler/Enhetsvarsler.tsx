@@ -1,13 +1,15 @@
-import { Suspense, useCallback, useEffect, useId, useState } from 'react'
+import { Suspense, useId, useMemo } from 'react'
 import { useProfil } from '../../auth/okt'
+import { useArbeidskontekst, useRettigheter } from '../../auth/rettigheter'
 import { chatvarsler as standard } from '../../chatvarsler/api'
 import type { Chatvarsler, Varseltilstand } from '../../chatvarsler/enhet'
-import { hentFormalvalg, settFormalvalg } from '../../enhetsvarsler/api'
-import { VARSELFORMAL, type Formalvalg } from '../../enhetsvarsler/formal'
+import { VARSELFORMAL } from '../../enhetsvarsler/formal'
+import { enhetslager, formallager, FORMALTJENESTE, INGEN_ENHET, INGEN_FORMAL, type Formaltjeneste } from '../../enhetsvarsler/lager'
+import { useDeltlager } from '../../hooks/deltlager'
 import { Bryter } from '../Bryter'
 import { Ikon } from '../ikon/Ikon'
 
-const UVENTET = 'Noe gikk galt. Prøv igjen.'
+export type { Formaltjeneste } from '../../enhetsvarsler/lager'
 
 /** Hva bryteren for enheten betyr, og hvorfor den er låst når den er det. */
 export const VARSELTEKST: Record<Varseltilstand, string> = {
@@ -19,15 +21,19 @@ export const VARSELTEKST: Record<Varseltilstand, string> = {
   ustottet: 'Denne nettleseren kan ikke vise varsler fra OUSFAR.',
 }
 
-/** Kallene for valgene per formål; byttes ut i testene. */
-export interface Formaltjeneste {
-  hent: () => Promise<Formalvalg[]>
-  sett: (formal: string, pa: boolean) => Promise<void>
+/**
+ * Tilgangskonteksten formålene gjelder: arbeidsfagmiljøet og funksjonene.
+ * Endres den, hentes formålene på nytt (et nytt lager), så et formål man har
+ * mistet, ikke blir stående.
+ */
+function useTilgangskontekst(): string {
+  const kontekst = useArbeidskontekst()
+  const { funksjoner } = useRettigheter()
+  return useMemo(
+    () => [kontekst ?? '', ...funksjoner.map((f) => `${f.funksjon}@${f.fagmiljo}`).sort()].join('|'),
+    [kontekst, funksjoner],
+  )
 }
-
-const FORMALTJENESTE: Formaltjeneste = { hent: hentFormalvalg, sett: settFormalvalg }
-
-const feiltekst = (aarsak: unknown) => (aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET)
 
 /**
  * «Varsler på denne enheten» øverst i varselinnstillingene
@@ -47,40 +53,18 @@ export function Enhetsvarsler({
   /** Bare disse formålene (som kalenderens i «Mine vakter»); utelatt: alle man har. */
   formal?: readonly string[]
 }) {
-  const [valg, setValg] = useState<Formalvalg[] | null>(null)
-  const [feil, setFeil] = useState<string | null>(null)
+  const bruker = useProfil().id
+  const kontekst = useTilgangskontekst()
+  // Det samme lageret som de andre stedene valgene vises (`enhetsvarsler/lager.ts`).
+  const lager = useMemo(() => formallager(tjeneste, bruker, kontekst), [tjeneste, bruker, kontekst])
+  const { valg, feil, henterPaNytt } = useDeltlager(lager, INGEN_FORMAL)
   const id = useId()
-
-  useEffect(() => {
-    let aktiv = true
-    tjeneste.hent().then(
-      (v) => aktiv && setValg(v),
-      () => aktiv && setValg([]),
-    )
-    return () => {
-      aktiv = false
-    }
-  }, [tjeneste])
-
-  const endre = useCallback(
-    async (formal: string, pa: boolean) => {
-      setFeil(null)
-      setValg((v) => v?.map((x) => (x.formal === formal ? { ...x, pa } : x)) ?? v)
-      try {
-        await tjeneste.sett(formal, pa)
-      } catch (aarsak) {
-        setFeil(feiltekst(aarsak))
-        setValg((v) => v?.map((x) => (x.formal === formal ? { ...x, pa: !pa } : x)) ?? v)
-      }
-    },
-    [tjeneste],
-  )
 
   const vist = formal ? valg?.filter((v) => formal.includes(v.formal)) : valg
   if (!vist?.length) return null
 
   return (
-    <section className="varselinnstillinger__gruppe enhetsvarsler" aria-labelledby={`${id}-tittel`}>
+    <section className="varselinnstillinger__gruppe enhetsvarsler" aria-labelledby={`${id}-tittel`} aria-busy={henterPaNytt}>
       <h3 id={`${id}-tittel`} className="varselinnstillinger__overskrift">
         <span className="varselinnstillinger__ikon" aria-hidden="true">
           <Ikon navn="skjerm" storrelse="ui" />
@@ -95,7 +79,7 @@ export function Enhetsvarsler({
           const { tittel, forklaring, Innstillinger } = VARSELFORMAL[formal]!
           return (
             <li key={formal} className="varselinnstilling">
-              <Bryter pa={pa} onEndre={(ny) => void endre(formal, ny)}>
+              <Bryter pa={pa} laast={henterPaNytt} onEndre={(ny) => void lager.endre(formal, ny)}>
                 <span className="varselinnstilling__tittel">{tittel}</span>
                 <span className="varselinnstilling__forklaring">{forklaring}</span>
               </Bryter>
@@ -122,47 +106,19 @@ export function Enhetsvarsler({
  * enkelte slår den på, og bare for nettleseren den slås på i.
  */
 export function Enhetsbryter({ varsler = standard }: { varsler?: Chatvarsler | null }) {
-  const profil = useProfil()
-  const [tilstand, setTilstand] = useState<Varseltilstand | null>(null)
-  const [lagrer, setLagrer] = useState(false)
-  const [feil, setFeil] = useState<string | null>(null)
-
-  useEffect(() => {
-    let aktiv = true
-    if (!varsler) {
-      setTilstand('ustottet')
-      return
-    }
-    varsler.tilstand().then(
-      (t) => aktiv && setTilstand(t),
-      () => aktiv && setTilstand('ustottet'),
-    )
-    return () => {
-      aktiv = false
-    }
-  }, [varsler])
+  const bruker = useProfil().id
+  // Det samme lageret for alle brytere for enheten som vises samtidig (`enhetsvarsler/lager.ts`).
+  const lager = useMemo(() => (varsler ? enhetslager(varsler, bruker, '') : null), [varsler, bruker])
+  const vist = useDeltlager(lager, INGEN_ENHET)
+  const { lagrer, feil } = vist
+  const tilstand = varsler ? vist.tilstand : 'ustottet'
 
   if (tilstand === null) return null
-  const pa = tilstand === 'pa'
-  const kanEndres = varsler !== null && (tilstand === 'pa' || tilstand === 'av')
-
-  const endre = async (ny: boolean) => {
-    if (!varsler) return
-    setLagrer(true)
-    setFeil(null)
-    try {
-      setTilstand(ny ? await varsler.slaPa(profil.id) : await varsler.slaAv())
-    } catch (aarsak) {
-      setFeil(feiltekst(aarsak))
-      setTilstand(await varsler.tilstand().catch(() => 'ustottet' as const))
-    } finally {
-      setLagrer(false)
-    }
-  }
+  const kanEndres = lager !== null && (tilstand === 'pa' || tilstand === 'av')
 
   return (
     <>
-      <Bryter pa={pa} laast={lagrer || !kanEndres} onEndre={(ny) => void endre(ny)}>
+      <Bryter pa={tilstand === 'pa'} laast={lagrer || !kanEndres} onEndre={(ny) => void lager?.endre(ny)}>
         <span className="varselinnstilling__tittel">Varsler på denne enheten</span>
         <span className="varselinnstilling__forklaring">{VARSELTEKST[tilstand]}</span>
       </Bryter>

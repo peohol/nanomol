@@ -704,16 +704,22 @@ for each row execute function personal.paaminnelser_vis_som_endret();
 
 -- --- Funksjonene nettleseren når ------------------------------------------------------------
 
--- Versjonen av valgene: den samme for de samme valgene. En lagring oppgir
--- versjonen den bygger på, så en side som har en eldre liste (en annen fane,
--- en annen enhet), aldri skriver over en nyere (`PT409`).
+-- Versjonen av valgene: den samme for de samme valgene til den samme
+-- kontoen. En lagring oppgir versjonen den bygger på, så en side som har en
+-- eldre liste (en annen fane, en annen enhet), aldri skriver over en nyere
+-- (`PT409`). Kontoen og fagmiljøet er med, så en lagring som en tidligere
+-- økt satte i gang, aldri godtas for en annen konto eller et annet fagmiljø,
+-- heller ikke når valgene er like (for eksempel ingen).
 create function personal.paaminnelsesversjon(fagmiljo uuid, bruker uuid)
 returns text
 language sql
 stable
 security definer
 set search_path = ''
-as $$ select md5(personal.paaminnelser_json(paaminnelsesversjon.fagmiljo, paaminnelsesversjon.bruker)::text) $$;
+as $$
+  select md5(paaminnelsesversjon.bruker || ':' || paaminnelsesversjon.fagmiljo || ':'
+    || personal.paaminnelser_json(paaminnelsesversjon.fagmiljo, paaminnelsesversjon.bruker)::text)
+$$;
 
 revoke all on function personal.paaminnelsesversjon(uuid, uuid) from public, anon, authenticated, service_role;
 

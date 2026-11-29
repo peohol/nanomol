@@ -64,6 +64,22 @@ bare gjennom `public.mine_enhetsvarselformal()` (formålene den innloggede har,
 `[{formal, pa}]`) og `public.sett_enhetsvarselvalg(formal, pa)`, som svarer
 `P0002` «Finnes ikke.» for et formål man ikke har.
 
+I appen deler alle stedene som viser «På denne enheten» samtidig (som
+varselinnstillingene og «Mine vakter») den samme tilstanden
+(`src/enhetsvarsler/lager.ts`, på `src/hooks/deltlager.ts`), så en bryter slått
+av ett sted står av overalt:
+
+- Formålene har ett lager per innlogget bruker og tilgangskontekst
+  (arbeidsfagmiljøet og funksjonene); endres konteksten, hentes de på nytt.
+  Hvert valg lagres for seg, ett om gangen og i rekkefølge, og et valg som er
+  gått forbi før det er sendt, sendes ikke. En feil viser det som sist er
+  bekreftet, forkaster det som venter, og henter valgene på nytt; imens er
+  bryterne låst.
+- Bryteren for enheten har ett lager per enhet og innlogget bruker, og er låst
+  overalt mens den slås på eller av.
+- Logger en annen inn, lukkes den forriges lagre med en gang: det som ikke er
+  sendt, sendes ikke, og svar som kommer etterpå, vises ikke.
+
 ## De planlagte varslene
 
 `intern.enhetsvarsler` har ett varsel per formål, mottaker og nøkkel. Nøkkelen
@@ -242,7 +258,9 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
   utsendingen ende til ende med en falsk push-tjeneste,
   chatvalget, klokken og nattjobben, mot testdatabasen med et syntetisk formål.
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren for enheten, valgene
-  per formål og veien fra chatinnstillingene.
+  per formål og veien fra chatinnstillingene, og at to steder som er åpne
+  samtidig, viser de samme valgene (også med forsinkede og avviste kall,
+  kontekstbytte og kontobytte).
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.
 
 ## Tilbakeføring

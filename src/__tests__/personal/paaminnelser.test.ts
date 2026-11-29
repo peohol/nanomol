@@ -223,6 +223,17 @@ describe('valgene (A-NY-11)', () => {
     expect(await versjon(konto.kollegaR)).toBe(etter.versjon)
     expect((await lagre(konto.kollegaR, [])).versjon).toBe(start)
   })
+
+  it('godtar aldri en lagring med en annen kontos versjon, heller ikke med de samme valgene', async () => {
+    // Begge har ingen valg: versjonene er likevel ulike, så en lagring en tidligere økt satte i gang, avvises for den nye kontoen.
+    const kari = await versjon(konto.kollegaR)
+    const ola = await versjon(konto.annenR)
+    expect(kari).not.toBe(ola)
+    expect(await p.feilkode(konto.annenR, LAGRE, [R, JSON.stringify([{ status: S_ID.referent, dager: 1, kl: '15:00' }]), kari])).toBe('PT409')
+    expect((await p.kall<Svar>(konto.annenR, HENT, [R])).paaminnelser).toEqual([])
+    // Det samme for et annet fagmiljø.
+    expect(await versjon('vanligB', p.S)).not.toBe(kari)
+  })
 })
 
 describe('planleggingen (K-VAR-1, K-VAR-2)', () => {

@@ -1,18 +1,16 @@
 import { compareReminders, daysBeforeLabel, nextReminder, REMINDER_LIMITS, type Reminder } from '@delt/personal/reminders'
-import { useEffect, useId, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useId, useMemo, useRef } from 'react'
 import { useProfil } from '../../auth/okt'
 import { useRettigheter } from '../../auth/rettigheter'
 import { Button } from '../../components/Button'
+import { useDeltlager } from '../../hooks/deltlager'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { personalfagmiljo } from '../../personaltilgang'
 import { PAAMINNELSESTJENESTE, type Paaminnelsestjeneste } from './api'
-import { paaminnelseslager, type Paaminnelsestilstand } from './lager'
+import { INGEN_PAAMINNELSER, paaminnelseslager } from './lager'
 import './paaminnelser.css'
 
 const DAGER = Array.from({ length: REMINDER_LIMITS.maxDaysBefore + 1 }, (_, d) => d)
-const INGEN: Paaminnelsestilstand = { valg: null, feil: null }
-const ingenLytting = () => () => undefined
-const ingenTilstand = () => INGEN
 
 /**
  * Påminnelsene om egne vakter og oppgaver (P6, A-NY-11, docs/personal.md
@@ -31,7 +29,7 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
   const fagmiljoId = fagmiljo?.id ?? null
   // Lageret for den innloggede i fagmiljøet, delt med det andre stedet valgene vises.
   const lager = useMemo(() => (fagmiljoId ? paaminnelseslager(tjeneste, bruker, fagmiljoId) : null), [tjeneste, bruker, fagmiljoId])
-  const { valg, feil } = useSyncExternalStore(lager?.lytt ?? ingenLytting, lager?.les ?? ingenTilstand)
+  const { valg, feil, henterPaNytt } = useDeltlager(lager, INGEN_PAAMINNELSER)
   const lagre = (neste: Reminder[]) => void lager?.endre(neste)
 
   if (!fagmiljo) {
@@ -39,9 +37,16 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
   }
   if (!valg) {
     return feil ? (
-      <p className="skjemafeil" role="alert">
-        {feil}
-      </p>
+      <div className="paaminnelser">
+        <p className="skjemafeil" role="alert">
+          {feil}
+        </p>
+        <div>
+          <Button variant="kant" onClick={() => lager?.provIgjen()}>
+            Prøv igjen
+          </Button>
+        </div>
+      </div>
     ) : null
   }
 
@@ -49,7 +54,7 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
   const bytt = (gammel: Reminder, ny: Reminder) => lagre(alle.map((r) => (r === gammel ? ny : r)))
 
   return (
-    <div className="paaminnelser" role="group" aria-labelledby={`${id}-tittel`}>
+    <div className="paaminnelser" role="group" aria-labelledby={`${id}-tittel`} aria-busy={henterPaNytt}>
       <p id={`${id}-tittel`} className="paaminnelser__merknad">
         Påminnelser om dine publiserte vakter og oppgaver i {fagmiljo.navn}, etter klokka der. Låseskjermen viser ikke hva oppgaven er.
       </p>
@@ -59,7 +64,8 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
         const mine = alle.filter((r) => r.statusId === o.status).sort(compareReminders)
         const ny = nextReminder(o.status, alle)
         return (
-          <fieldset key={o.status} className="paaminnelser__oppgave">
+          // Mens valgene hentes på nytt etter en avvist lagring, kan ingenting endres.
+          <fieldset key={o.status} className="paaminnelser__oppgave" disabled={henterPaNytt}>
             <legend className="paaminnelser__navn">{o.navn}</legend>
             {mine.length === 0 && <p className="paaminnelser__merknad">Ingen påminnelse.</p>}
             {mine.length > 0 && (

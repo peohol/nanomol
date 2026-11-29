@@ -25,7 +25,8 @@ vi.mock('../../auth/rettigheter', async (original) => ({
   ...(await original<typeof import('../../auth/rettigheter')>()),
   useRettigheter: () => rettigheter,
 }))
-vi.mock('../../auth/okt', () => ({ useProfil: () => ({ id: 'meg' }) }))
+let profil = 'meg'
+vi.mock('../../auth/okt', () => ({ useProfil: () => ({ id: profil }) }))
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
 
 afterEach(() => {
@@ -232,6 +233,77 @@ describe('valgene per oppgavetype', () => {
     expect(lagret()).toEqual([{ statusId: 'referent', daysBefore: 2, time: '08:00' }])
     await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Vakt 1: når' })).toBeNull())
     expect(within(screen.getByRole('group', { name: 'Referent' })).getAllByRole('combobox')).toHaveLength(1)
+  })
+
+  it('lar ingenting endres mens valgene hentes på nytt etter en avvist lagring', async () => {
+    const { t, lagret, endre, svar } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }])
+    render(<Paaminnelsesvalg tjeneste={t} />)
+    await screen.findByRole('combobox', { name: 'Vakt 1: når' })
+    // En annen fane lagrer Y; hentingen etter avvisningen henger til den slippes.
+    const y = [{ statusId: 'referent', daysBefore: 2, time: '08:00' }]
+    endre(y)
+    let slipp: () => void = () => undefined
+    vi.mocked(t.hent).mockImplementationOnce((f) => new Promise((r) => (slipp = () => r(svar(f)))))
+    await userEvent.click(within(screen.getByRole('group', { name: 'Referent' })).getByRole('button', { name: 'Legg til påminnelse' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(KONFLIKT)
+    // Imens er alle valgene stengt, og et forsøk på å endre sendes ikke.
+    const referent = screen.getByRole('group', { name: 'Referent' })
+    expect(referent).toHaveProperty('disabled', true)
+    await userEvent.click(within(screen.getByRole('group', { name: 'Vakt 1' })).getByRole('button', { name: /Fjern påminnelsen/ }))
+    expect(t.lagre).toHaveBeenCalledTimes(1)
+    slipp()
+    // Y vises slik den er lagret, og kan endres igjen.
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Referent' })).toHaveProperty('disabled', false))
+    expect(screen.queryByRole('combobox', { name: 'Vakt 1: når' })).toBeNull()
+    expect(lagret()).toEqual(y)
+    await userEvent.click(within(screen.getByRole('group', { name: 'Vakt 1' })).getByRole('button', { name: 'Legg til påminnelse' }))
+    await waitFor(() => expect(lagret()).toEqual([...y, { statusId: 'vakt1', daysBefore: 1, time: '15:00' }]))
+  })
+
+  it('viser ingen valg når de ikke kan hentes på nytt, før «Prøv igjen»', async () => {
+    const { t, lagret, endre } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }])
+    render(<Paaminnelsesvalg tjeneste={t} />)
+    await screen.findByRole('combobox', { name: 'Vakt 1: når' })
+    endre([])
+    vi.mocked(t.hent).mockRejectedValueOnce(new Error('Nettet er nede.'))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Vakt 1: når' }), 'Samme dag')
+    expect(await screen.findByText(`${KONFLIKT} Fikk ikke hentet påminnelsene.`)).toBeTruthy()
+    // Ingen valg å bygge videre på.
+    expect(screen.queryByRole('group', { name: 'Vakt 1' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
+    expect(within(await screen.findByRole('group', { name: 'Vakt 1' })).getByText('Ingen påminnelse.')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(lagret()).toEqual([])
+    expect(t.lagre).toHaveBeenCalledTimes(1)
+  })
+
+  it('sender eller viser aldri noe den forrige kontoen satte i gang, når en annen logger inn', async () => {
+    const vakt = { statusId: 'vakt1', daysBefore: 1, time: '15:00' }
+    let slipp: () => void = () => undefined
+    const { t, svar } = falsk([vakt], async (f, l) => {
+      if (profil === 'meg') await new Promise<void>((r) => (slipp = r))
+      return { ...svar(f), paaminnelser: [...l], versjon: 'ny' }
+    })
+    try {
+      const { rerender } = render(<Paaminnelsesvalg tjeneste={t} />)
+      const naar = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Vakt 1: når' })
+      await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Vakt 1: når' }), 'Samme dag')
+      // Enda en lagring venter bak den som henger.
+      await userEvent.selectOptions(naar(), '3 dager før')
+      expect(t.lagre).toHaveBeenCalledTimes(1)
+      // En annen logger inn i den samme appen: valgene hentes for den nye kontoen.
+      profil = 'annen'
+      rerender(<Paaminnelsesvalg tjeneste={t} />)
+      await waitFor(() => expect(t.hent).toHaveBeenCalledTimes(2))
+      await waitFor(() => expect(naar().value).toBe('1'))
+      // Det forsinkede svaret vises ikke, og det som ventet, sendes ikke.
+      slipp()
+      await new Promise((r) => setTimeout(r, 20))
+      expect(naar().value).toBe('1')
+      expect(t.lagre).toHaveBeenCalledTimes(1)
+    } finally {
+      profil = 'meg'
+    }
   })
 
   it('viser feilen fra databasen og henter valgene på nytt', async () => {
