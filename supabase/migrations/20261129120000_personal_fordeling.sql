@@ -24,13 +24,29 @@
 --    (A-PUB-03), så det må oppdateres før det publiseres.
 --
 -- Låserekkefølgen er som før: tilgangen, oppsettet, datoene sortert, kladden.
+-- Lagringen av et forslag og publiseringen av en kladd med forslag tar
+-- oppsettet eksklusivt, så ingenting i grunnlaget kan endres i fagmiljøet
+-- mellom kontrollen av avtrykket og slutten av transaksjonen: alt som endrer
+-- grunnlaget, tar oppsettet delt (kalenderen, fritaket, medarbeiderne,
+-- kvalifikasjonene og oppsettet selv), og en ny stilling gjør det også
+-- (`personal.las_for_stilling`). Andre fagmiljøer venter ikke.
+--
+-- Et forslag uten endringer står i kladden med tidsrommet og vurderingen
+-- (`personal.etter_kladdendring`), så de udekkede plassene kan bekreftes og
+-- publiseres. Et nytt forslag på en kladd må dekke hele kladden fra i dag og
+-- beholde tillatelsen til å endre publisert plan, så hele kladden er vurdert
+-- på grunnlaget i avtrykket og tillatelsen aldri utvides til dager som ikke
+-- er valgt (B19).
+--
 -- Ingen personalopplysninger: forslaget har bare perioden, modusen og
 -- notatene fra fordelingen, og grunnlaget leses bare av tjenesterollen.
 --
 -- Tilbakeføring: en ny migrasjon som fjerner utløseren på
--- `personal.publiseringer`, funksjonene her og kolonnene `forslag` og
--- `forslag_avtrykk`, og legger `personal.kladd_json` og
--- `public.personal_endre_kladd` tilbake slik de var (20261129080000).
+-- `intern.stillingshistorikk`, funksjonene her og kolonnene `forslag` og
+-- `forslag_avtrykk`, og legger `personal.kladd_json`,
+-- `public.personal_endre_kladd` og `public.personal_publiser_kladd` tilbake
+-- slik de var (20261129080000), og `personal.etter_kladdendring` slik den var
+-- (20261129100000).
 
 -- --- 1. Forslaget på kladden ----------------------------------------------------------
 
@@ -78,9 +94,9 @@ revoke all on function personal.som_bruker(uuid) from public, anon, authenticate
 
 -- Alt et forslag for tidsrommet bygger på, som den innloggede (med
 -- `editCalendar`) ser grunnlaget, men uten det som avhenger av hvem som
--- spør, og med fritaket på registreringene. Publisert omfang er ikke med: det
--- endres bare når kladden publiseres eller en publisering trekkes tilbake, og
--- registreringene endres da også.
+-- spør, og med fritaket på registreringene. Publisert omfang er med: det
+-- avgjør hvilke dager fordelingen kan endre, og en tilbaketrekking kan endre
+-- det uten at registreringene i tidsrommet endres.
 create function personal.forslagsgrunnlag(fagmiljo uuid, fra date, til date)
 returns jsonb
 language plpgsql
@@ -94,7 +110,7 @@ begin
   end if;
   return jsonb_build_object(
     'grunnlag', public.personal_grunnlag(forslagsgrunnlag.fagmiljo)
-      - array['rolle', 'meg', 'simulering', 'vaktplanansvarlige', 'testmiljo', 'publisertTil'],
+      - array['rolle', 'meg', 'simulering', 'vaktplanansvarlige', 'testmiljo'],
     'fra', forslagsgrunnlag.fra,
     'til', forslagsgrunnlag.til,
     'stillinger', coalesce((
@@ -384,6 +400,9 @@ $$;
 -- modusen og tillatelsen), `notater` og tidsrommet grunnlaget ble lest for
 -- (`grunnlagFra`, `grunnlagTil`). Kladden dekker perioden fra i dag, og
 -- tillatelsen til å endre publisert plan følger med før endringene vurderes.
+-- Oppsettet låses eksklusivt, så grunnlaget står til lagringen er ferdig. På
+-- en kladd må forslaget dekke hele kladden fra i dag og beholde tillatelsen
+-- (`22023`), som `nyttForslagHinder` i domenet.
 create function public.personal_lagre_forslag(
   fagmiljo uuid, bruker uuid, forventet_revisjon bigint, endringer jsonb, forslag jsonb, avtrykk text
 )
@@ -401,6 +420,7 @@ declare
   periode_til date;
   tillat boolean;
   kladd personal.kladder;
+  start date;
 begin
   perform personal.som_bruker(personal_lagre_forslag.bruker);
   perform personal.krev_skrivetilgang(f, 'editCalendar');
@@ -417,7 +437,7 @@ begin
     raise exception 'Forslaget har feil form.' using errcode = '22023';
   end if;
 
-  perform personal.las_oppsett(f);
+  perform personal.las_oppsett(f, eksklusiv => true);
   perform personal.las_dag(f, s.d)
   from (select distinct (x ->> 'dato')::date as d from jsonb_array_elements(e) x order by 1) s;
   perform personal.las_kladd(f);
@@ -437,6 +457,17 @@ begin
   if periode_til < periode_fra then
     raise exception 'Perioden er passert.' using errcode = '22023';
   end if;
+  if kladd.id is not null then
+    start := greatest(personal.i_dag(f), kladd.fra);
+    if start <= kladd.til and (periode_fra > start or periode_til < kladd.til) then
+      raise exception 'Kladden gjelder % til %. Et nytt forslag må dekke hele kladden fra i dag, så hele kladden vurderes på nytt. Velg en periode som dekker den, eller avbryt kladden først.',
+        to_char(start, 'DD.MM.YYYY'), to_char(kladd.til, 'DD.MM.YYYY') using errcode = '22023';
+    end if;
+    if kladd.tillat_publisert and not tillat then
+      raise exception 'Kladden har lov til å endre publisert plan. Tillat endringer i publisert plan også for det nye forslaget, eller avbryt kladden først.'
+        using errcode = '22023';
+    end if;
+  end if;
   if kladd.id is null then
     insert into personal.kladder (fagmiljo_id, fra, til, tillat_publisert, opprettet_av, endret_av)
     values (f, periode_fra, periode_til, tillat, personal_lagre_forslag.bruker, personal_lagre_forslag.bruker)
@@ -445,7 +476,7 @@ begin
     update personal.kladder k set
       fra = least(k.fra, periode_fra),
       til = greatest(k.til, periode_til),
-      tillat_publisert = k.tillat_publisert or tillat
+      tillat_publisert = tillat
     where k.id = kladd.id;
   end if;
 
@@ -462,7 +493,7 @@ begin
     ),
     forslag_avtrykk = personal_lagre_forslag.avtrykk
   where k.id = kladd.id;
-  -- Ny revisjon, og ingen kladd når den står uten celler.
+  -- Ny revisjon; kladden står også uten celler, med forslaget.
   perform personal.etter_kladdendring(kladd.id);
   return personal.kladd_json(f);
 end;
@@ -473,32 +504,171 @@ comment on function public.personal_lagre_forslag(uuid, uuid, bigint, jsonb, jso
 
 -- --- 8. Publiseringen avviser et foreldet forslag ----------------------------------------------
 
--- Utløseren står på publiseringen, som `personal_publiser_kladd` lager etter
--- kontrollen av konfliktene og før registreringene skrives, så grunnlaget er
--- slik det var da kladden ble publisert.
-create function personal.kontroller_forslag()
+-- `personal_publiser_kladd` fra 20261129080000, med to tillegg: oppsettet
+-- låses eksklusivt når kladden har et forslag, og forslaget kontrolleres mot
+-- grunnlaget slik det er før publiseringen selv endrer noe (publisert omfang
+-- og registreringene), etter kontrollen av konfliktene. Ellers uendret.
+create or replace function public.personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  i_dag date;
+  kladd personal.kladder;
+  forrige date;
+  fra date;
+  til date;
+  konflikter integer;
+  publisert text;
+  endringer jsonb;
+  p bigint;
+  udekket integer;
+begin
+  perform personal.krev_skrivetilgang(personal_publiser_kladd.fagmiljo, 'editCalendar');
+  -- Med et forslag eksklusivt, så grunnlaget står fra kontrollen til slutten.
+  -- Får kladden et forslag imens, er revisjonen en annen (`PT409` under).
+  perform personal.las_oppsett(personal_publiser_kladd.fagmiljo,
+    eksklusiv => exists (select 1 from personal.kladder k where k.fagmiljo_id = personal_publiser_kladd.fagmiljo and k.forslag is not null));
+  i_dag := personal.i_dag(personal_publiser_kladd.fagmiljo);
+  select * into kladd from personal.kladder k where k.fagmiljo_id = personal_publiser_kladd.fagmiljo;
+  if kladd.id is null or kladd.revisjon is distinct from forventet_revisjon then
+    raise exception 'Kladden er endret av en annen siden den ble hentet. Hent den på nytt.' using errcode = 'PT409';
+  end if;
+  -- Datoene før kladden (låserekkefølgen), og så kladden på nytt.
+  perform personal.las_dag(personal_publiser_kladd.fagmiljo, s.d)
+  from (select distinct c.dato as d from personal.kladdceller c where c.kladd_id = kladd.id and c.dato >= i_dag order by 1) s;
+  perform personal.las_kladd(personal_publiser_kladd.fagmiljo);
+  select * into kladd from personal.kladder k where k.fagmiljo_id = personal_publiser_kladd.fagmiljo;
+  if kladd.id is null or kladd.revisjon is distinct from forventet_revisjon then
+    raise exception 'Kladden er endret av en annen siden den ble hentet. Hent den på nytt.' using errcode = 'PT409';
+  end if;
+
+  select count(*) into konflikter from personal.kladdceller c where c.kladd_id = kladd.id and c.dato >= i_dag and personal.i_konflikt(c);
+  if konflikter > 0 then
+    raise exception '% i kladden er i konflikt med endringer i kalenderen. Oppdater forslaget eller fjern konfliktene før publisering.',
+      case when konflikter = 1 then '1 vakt' else konflikter || ' vakter' end
+      using errcode = '22023', detail = jsonb_build_object('konflikter', konflikter)::text;
+  end if;
+  -- Grunnlaget slik det er før publiseringens egne endringer.
+  if personal.forslag_foreldet(kladd) then
+    raise exception 'Kalenderen er endret siden forslaget ble laget. Oppdater forslaget for en ny vurdering før publisering.'
+      using errcode = '22023', detail = jsonb_build_object('foreldet', true)::text;
+  end if;
+
+  insert into personal.vaktplaner (fagmiljo_id) values (personal_publiser_kladd.fagmiljo) on conflict do nothing;
+  select v.publisert_til into forrige from personal.vaktplaner v where v.fagmiljo_id = personal_publiser_kladd.fagmiljo for update;
+
+  -- Cellene som endrer noe, fra i dag.
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+      'medarbeider', c.medarbeider_id,
+      'dato', c.dato,
+      'status', c.status_id,
+      'tid', case when c.fra_min is not null then jsonb_build_object('start', c.fra_min, 'end', c.til_min) end,
+      'merknad', c.merknad
+    )) || jsonb_build_object('status', c.status_id) || case when c.status_id is not null then jsonb_build_object('laast', c.laast) else '{}'::jsonb end
+    order by c.dato, c.medarbeider_id), '[]'::jsonb),
+    string_agg(case when c.dato <= forrige and not kladd.tillat_publisert
+      then format('%s %s er i publisert plan, som kladden ikke har lov til å endre.', personal.medarbeidernavn(m), c.dato) end, ' ')
+  into endringer, publisert
+  from personal.kladdceller c
+  join personal.medarbeidere m on m.id = c.medarbeider_id
+  left join personal.oppforinger o on o.medarbeider_id = c.medarbeider_id and o.dato = c.dato
+  where c.kladd_id = kladd.id and c.dato >= i_dag and not personal.samme_innhold(c, o);
+  if publisert is not null then
+    raise exception 'Forslaget kan ikke publiseres: %', publisert using errcode = '22023';
+  end if;
+
+  fra := greatest(i_dag, least(kladd.fra, coalesce(forrige + 1, kladd.fra)));
+  til := greatest(forrige, kladd.til);
+  update personal.vaktplaner v set publisert_til = til where v.fagmiljo_id = personal_publiser_kladd.fagmiljo and v.publisert_til is distinct from til;
+
+  insert into personal.publiseringer (fagmiljo_id, aktor, fra, til, forrige_publisert_til, publisert_til)
+  values (personal_publiser_kladd.fagmiljo, (select auth.uid()), fra, til, forrige, til)
+  returning id into p;
+  insert into personal.publiseringsceller (publisering_id, medarbeider_id, dato, foer)
+  select p, (x ->> 'medarbeider')::uuid, (x ->> 'dato')::date, personal.loggrad(o)
+  from jsonb_array_elements(endringer) x
+  left join personal.oppforinger o on o.medarbeider_id = (x ->> 'medarbeider')::uuid and o.dato = (x ->> 'dato')::date;
+
+  begin
+    perform personal.skriv_kalender(personal_publiser_kladd.fagmiljo, endringer);
+  exception when sqlstate '22023' then
+    raise exception 'Forslaget kan ikke publiseres: %', sqlerrm using errcode = '22023';
+  end;
+
+  update personal.publiseringsceller pc set
+    etter = personal.loggrad(o), etter_id = o.id, etter_revisjon = o.revisjon, etter_fritak_revisjon = o.fritak_revisjon
+  from personal.oppforinger o
+  where pc.publisering_id = p and o.medarbeider_id = pc.medarbeider_id and o.dato = pc.dato;
+
+  udekket := case when fra <= til then personal.udekket(personal_publiser_kladd.fagmiljo, fra, til) else 0 end;
+  if udekket is distinct from bekreftet_udekket then
+    raise exception '%', case when udekket = 1 then '1 plass er udekket.' else udekket || ' plasser er udekket.' end
+      || ' Bekreft at forslaget publiseres med dem.'
+      using errcode = 'PT428', detail = jsonb_build_object('udekket', udekket)::text;
+  end if;
+
+  delete from personal.kladder k where k.id = kladd.id;
+  return personal.kladd_json(personal_publiser_kladd.fagmiljo);
+end;
+$$;
+
+
+-- Etter at kladdceller er lagt til, endret eller tatt ut: som i
+-- 20261129100000, men en kladd med et forslag står også uten celler. Et
+-- forslag uten endringer er en vurdering av tidsrommet, med de udekkede
+-- plassene, som kan publiseres med bekreftelse, oppdateres eller avbrytes.
+create or replace function personal.etter_kladdendring(kladd uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (select 1 from personal.kladdceller c where c.kladd_id = etter_kladdendring.kladd)
+     and not exists (select 1 from personal.kladder k where k.id = etter_kladdendring.kladd and (k.tillat_publisert or k.forslag is not null)) then
+    delete from personal.kladder k where k.id = etter_kladdendring.kladd;
+    return;
+  end if;
+  update personal.kladder k set
+    fra = least(k.fra, (select min(c.dato) from personal.kladdceller c where c.kladd_id = k.id)),
+    til = greatest(k.til, (select max(c.dato) from personal.kladdceller c where c.kladd_id = k.id)),
+    revisjon = nextval('personal.kladdrevisjoner'),
+    endret_kl = now(),
+    endret_av = (select auth.uid())
+  where k.id = etter_kladdendring.kladd;
+end;
+$$;
+
+-- En ny stilling (#602) er grunnlag for forslaget i fagmiljøene der
+-- brukeren er medarbeider: oppsettet låses delt i hvert av dem, sortert, som
+-- alt annet som endrer grunnlaget. Uten kontrollen av isolasjonsnivået
+-- (`personal.las_oppsett`), så en stilling kan endres som før.
+create function personal.las_for_stilling()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
-  if exists (
-    select 1 from personal.kladder k
-    where k.fagmiljo_id = new.fagmiljo_id and personal.forslag_foreldet(k)
-  ) then
-    raise exception 'Kalenderen er endret siden forslaget ble laget. Oppdater forslaget for en ny vurdering før publisering.'
-      using errcode = '22023', detail = jsonb_build_object('foreldet', true)::text;
-  end if;
-  return new;
+  perform pg_advisory_xact_lock_shared(hashtextextended('personal.oppsett:' || x.fagmiljo_id::text, 0))
+  from (
+    select distinct m.fagmiljo_id from personal.medarbeidere m
+    where m.bruker_id in (new.bruker_id, old.bruker_id)
+    order by 1
+  ) x;
+  return null;
 end;
 $$;
 
-revoke all on function personal.kontroller_forslag() from public, anon, authenticated, service_role;
+revoke all on function personal.las_for_stilling() from public, anon, authenticated, service_role;
 
-create trigger publiseringer_forslag
-before insert on personal.publiseringer
-for each row execute function personal.kontroller_forslag();
+create trigger stillingshistorikk_personal_las
+after insert or update or delete on intern.stillingshistorikk
+for each row execute function personal.las_for_stilling();
 
 -- --- 9. Rettighetene -------------------------------------------------------------------------
 

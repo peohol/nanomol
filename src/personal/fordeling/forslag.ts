@@ -13,7 +13,7 @@
 import { acceptProposal, proposalView, proposeAllocation, type AllocationRequest, type ProposalView } from '@delt/personal/allocation'
 import { inputRange } from '@delt/personal/allocation/model'
 import { DomainError } from '@delt/personal/commands'
-import { fordelEndring, kladdTilstand, medRevisjon, utenKonflikter, type Kladdcelle } from '@delt/personal/kladd'
+import { fordelEndring, kladdTilstand, medRevisjon, nyttForslagHinder, utenKonflikter, type Kladdcelle } from '@delt/personal/kladd'
 import { isRole } from '@delt/personal/permissions'
 import { entryAt } from '@delt/personal/rules'
 import type { IsoDate, PlannerState, Role } from '@delt/personal/types'
@@ -104,8 +104,10 @@ export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): {
   const { op, iDag, rolle } = g
   const tidsrom = grunnlagstidsrom(op, request, iDag)
   if (tidsrom.fra !== g.fra || tidsrom.til !== g.til) throw new DomainError(ENDRET_OPPSETT)
-  const gjeldende = medRevisjon((e) => g.revisjoner.get(e.id))
   const kladd = g.kladd.kladd
+  const hinder = nyttForslagHinder(kladd, request, iDag)
+  if (hinder) throw new DomainError(hinder)
+  const gjeldende = medRevisjon((e) => g.revisjoner.get(e.id))
   const iPerioden = (c: Kladdcelle) => c.date >= request.from && c.date <= request.to
   const kladd0 = kladd ? utenKonflikter(kladd, kladdTilstand(op, kladd, iDag, gjeldende).konflikter.filter(iPerioden)) : null
   const grunnlag = kladdTilstand(op, kladd0, iDag, gjeldende).state

@@ -8,6 +8,7 @@ import {
   forslagsgrunnlag,
   kladdTilstand,
   medRevisjon,
+  nyttForslagHinder,
   publiser,
   publiserbar,
   publiseringsplan,
@@ -324,5 +325,27 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     // Den som har myndighet over fritaket, får vite hvilke vakter.
     expect(melding(medFritak, 'localAdmin')).toMatch(/fordi 1 vakt er endret etter publiseringen \(Vakt 1 /)
     expect(melding(begge, 'localAdmin')).toMatch(/fordi 2 vakter er endret/)
+  })
+})
+
+describe('et nytt forslag på kladden (B19, OUSFAR)', () => {
+  const kladd = { fra: '2027-03-01', til: '2027-03-31', tillatPublisert: false }
+  const i = (from: string, to: string, allowPublished = false) => ({ from, to, allowPublished })
+
+  it('må dekke hele kladden fra i dag', () => {
+    expect(nyttForslagHinder(null, i('2027-04-01', '2027-04-30'), '2027-01-10')).toBeNull()
+    expect(nyttForslagHinder(kladd, i('2027-02-01', '2027-04-30'), '2027-01-10')).toBeNull()
+    expect(nyttForslagHinder(kladd, i('2027-03-02', '2027-04-30'), '2027-01-10')).toMatch(/^Kladden gjelder 01\.03\.2027 til 31\.03\.2027\. Et nytt forslag må dekke hele kladden/)
+    expect(nyttForslagHinder(kladd, i('2027-03-01', '2027-03-30'), '2027-01-10')).toMatch(/må dekke hele kladden/)
+    // Fra i dag: passerte dager i kladden trenger ikke være med, og en passert kladd stiller ingen krav.
+    expect(nyttForslagHinder(kladd, i('2027-03-15', '2027-04-30'), '2027-03-15')).toBeNull()
+    expect(nyttForslagHinder(kladd, i('2027-04-02', '2027-04-30'), '2027-04-01')).toBeNull()
+  })
+
+  it('beholder tillatelsen til å endre publisert plan', () => {
+    const tillatt = { ...kladd, tillatPublisert: true }
+    expect(nyttForslagHinder(tillatt, i('2027-03-01', '2027-03-31'), '2027-01-10')).toMatch(/^Kladden har lov til å endre publisert plan/)
+    expect(nyttForslagHinder(tillatt, i('2027-03-01', '2027-03-31', true), '2027-01-10')).toBeNull()
+    expect(nyttForslagHinder(kladd, i('2027-03-01', '2027-03-31', true), '2027-01-10')).toBeNull()
   })
 })

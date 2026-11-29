@@ -343,6 +343,9 @@ Bygd i `src/personal/fordeling/` (serverendepunktet `api/personal-fordeling.js`,
 | FRI | Fordelingen bruker vaktfritaket på serveren; nettleseren får forslaget etter lesemodellen, uten fritaket (A-FRI-04) | `fordelingsendepunkt.test.ts`, K16 | — |
 | KLA | Lag forslag oppretter eller utvider den delte kladden direkte; en kladd som endres mens forslaget lages, gir en konflikt og ingen endring (K-KLA-6) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts` | — |
 | TIL | Bare tjenesterollen når grunnlaget og lagringen, og bare for en bruker som redigerer kalenderen; innloggingen og rollen kontrolleres før tjenesterollen brukes (K-TIL-2) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts` | — |
+| DAT | Foreldelsen omfatter hele grunnlaget, også publisert omfang, og kontrolleres mot grunnlaget før publiseringens egne endringer; lagringen og publiseringen holder grunnlaget fast i fagmiljøet til de er ferdige, også mot et fritak eller en ny stilling en annen dag (K-DAT-5, A-PUB-03) | `fordeling.test.ts`, `personal.samtidighet.test.ts` | — |
+| KLA | Et forslag uten endringer står i kladden med de udekkede plassene og publiseres med bekreftelse; et nytt forslag dekker hele kladden og beholder tillatelsen til å endre publisert plan (K-KLA-6/7, A-PUB-05/06, B19) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts`, `kladd.test.ts`, `kladdlag.test.tsx` | — |
+| FAS | A-FAS-01–05 og 07 gjennom endepunktet og databasen: rollevekt fra stillingen, stillingen slik den var hver dag, tidligere vakter, vaktandel, vaktfritak (ferie og administrativt) og låste vakter; vaktplanansvarlig får det samme svaret når grunnlagene bare skiller seg i et skjermet fritak (A-FRI-05, K-TIL-7) | `fordelingsfasit.test.ts`, `fordelingsendepunkt.test.ts` | — |
 
 ## Startverdier som ikke er vedtatt
 

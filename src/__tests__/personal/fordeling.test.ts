@@ -249,9 +249,25 @@ describe('lagringen i kladden', () => {
     expect(etter.kladd!.celler).toHaveLength(endringer.length)
   })
 
-  it('uten endringer og uten kladd blir det ingen kladd', async () => {
+  it('et forslag uten endringer står i kladden med tidsrommet og forslaget, og publiseres med de udekkede plassene (K-KLA-6/7, B19)', async () => {
+    const g = await lesGrunnlag('adminB', dag[0], dag[1])
+    const k = (await lagre('adminB', g, [])).kladd!
+    expect(k).toMatchObject({ fra: dag[0], til: dag[1], celler: [], forslag: { foreldet: false } })
+    expect(await kladd()).toEqual(k)
+    // Publiseringen bekrefter de udekkede plassene og utvider publisert omfang, uten å endre noe.
+    expect(await publiser(k.revisjon)).toMatchObject({ publisertTil: dag[1], kladd: null })
+    expect((await kalender(p, 'vanligB', dag[0]!, dag[1]!)).oppforinger).toEqual([])
+  })
+
+  it('en kladd med forslag står når den siste vakten tas ut for hånd', async () => {
     const g = await lesGrunnlag('adminB')
-    expect((await lagre('adminB', g, [])).kladd).toBeNull()
+    const k = (await lagre('adminB', g, [ny('Maja Holte', dag[0]!, S_ID.duty1)])).kladd!
+    const c = k.celler[0]!
+    const etter = await p.kall<{ kladd: Kladd | null }>('adminB', ENDRE_KLADD, [
+      p.S,
+      JSON.stringify([{ medarbeider: c.medarbeider, dato: c.dato, revisjon: c.revisjon, fjern: true }]),
+    ])
+    expect(etter.kladd).toMatchObject({ celler: [], forslag: { request: forslag(g).request } })
   })
 
   it('tillatelsen til å endre publisert plan gjelder før endringene vurderes', async () => {
@@ -261,6 +277,47 @@ describe('lagringen i kladden', () => {
     expect(await kode(() => lagre('adminB', g, endring))).toMatch(/^22023 .* er i publisert plan/)
     const tillatt = forslag(g, { request: { ...forslag(g).request, allowPublished: true } })
     expect((await lagre('adminB', g, endring, { forslag: tillatt })).kladd).toMatchObject({ tillatPublisert: true, celler: [{ dato: dag[0] }] })
+  })
+})
+
+describe('et nytt forslag på kladden (B19, A-PUB-05/06)', () => {
+  it('må dekke hele kladden fra i dag: et forslag for en annen periode avvises, og et foreldet forslag står foreldet til hele kladden er vurdert på nytt', async () => {
+    const g = await lesGrunnlag('adminB', dag[0], dag[4])
+    await lagre('adminB', g, [ny('Maja Holte', dag[0]!, S_ID.duty1)])
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Noor Aasen'), dato: dag[2], revisjon: null, status: S_ID.away }])])
+    expect((await kladd())!.forslag!.foreldet).toBe(true)
+    // En senere periode alene, og en som er over et år fra kladden: kladden står som den var.
+    for (const [fra, til] of [
+      [dag[5]!, dag[9]!],
+      [addDays(dag[0]!, 300), addDays(dag[0]!, 320)],
+    ]) {
+      const g2 = await lesGrunnlag('adminB', fra, til)
+      expect(await kode(() => lagre('adminB', g2, [ny('Sanna Myhre', fra!, S_ID.duty1)]))).toMatch(/^22023 Kladden gjelder .* Et nytt forslag må dekke hele kladden/)
+    }
+    expect(await kladd()).toMatchObject({ fra: dag[0], til: dag[4], forslag: { foreldet: true } })
+    // Et forslag over hele kladden og mer: kladden er vurdert på nytt.
+    const g3 = await lesGrunnlag('adminB', dag[0], dag[9])
+    const k = (await lagre('adminB', g3, [ny('Sanna Myhre', dag[7]!, S_ID.duty1)])).kladd!
+    expect(k).toMatchObject({ fra: dag[0], til: dag[9], forslag: { foreldet: false } })
+    expect(k.celler.map((c) => c.medarbeider).sort()).toEqual([id('Maja Holte'), id('Sanna Myhre')].sort())
+  })
+
+  it('beholder tillatelsen til å endre publisert plan: uten den avvises forslaget, og tillatelsen utvides aldri lydløst', async () => {
+    await p.somServer((tx) => tx.query('insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ($1, $2)', [p.S, dag[1]]))
+    const g = await lesGrunnlag('adminB', dag[0], dag[2])
+    const tillatt = (gr: Forslagsgrunnlag, allowPublished: boolean) => forslag(gr, { request: { ...forslag(gr).request, allowPublished } })
+    await lagre('adminB', g, [ny('Maja Holte', dag[0]!, S_ID.duty1)], { forslag: tillatt(g, true) })
+    const g2 = await lesGrunnlag('adminB', dag[0], dag[9])
+    expect(await kode(() => lagre('adminB', g2, [], { forslag: tillatt(g2, false) }))).toMatch(/^22023 Kladden har lov til å endre publisert plan/)
+    expect(await kladd()).toMatchObject({ til: dag[2], tillatPublisert: true })
+    // En kladd uten tillatelse får den bare når et forslag over hele kladden velger den.
+    await p.somServer((tx) => tx.query('delete from personal.kladder where fagmiljo_id = $1', [p.S]))
+    const g3 = await lesGrunnlag('adminB', dag[2], dag[3])
+    await lagre('adminB', g3, [ny('Maja Holte', dag[2]!, S_ID.duty1)])
+    const g4 = await lesGrunnlag('adminB', dag[0], dag[3])
+    expect((await lagre('adminB', g4, [], { forslag: tillatt(g4, false) })).kladd).toMatchObject({ fra: dag[0], tillatPublisert: false })
+    const g5 = await lesGrunnlag('adminB', dag[0], dag[3])
+    expect((await lagre('adminB', g5, [], { forslag: tillatt(g5, true) })).kladd).toMatchObject({ fra: dag[0], til: dag[3], tillatPublisert: true })
   })
 })
 
@@ -281,6 +338,22 @@ describe('foreldelsen (A-PUB-03)', () => {
     const etter = await lagre('adminB', g2, [], { forslag: forslag(g2, { request: { ...forslag(g2).request, mode: 'repair' } }) })
     expect(etter.kladd!.forslag!.foreldet).toBe(false)
     expect(await publiser(etter.kladd!.revisjon)).toMatchObject({ publisertTil: dag.at(-1), kladd: null })
+  })
+
+  it('en tilbaketrekking som bare endrer publisert omfang, gjør forslaget foreldet; publiseringen som selv utvider omfanget, gjør ikke det', async () => {
+    // Et forslag uten endringer publiseres: bare publisert omfang endres.
+    const g = await lesGrunnlag('adminB', dag[0], dag[1])
+    const forste = (await lagre('adminB', g, [])).kladd!
+    expect(await publiser(forste.revisjon)).toMatchObject({ publisertTil: dag[1] })
+    const pub = (await p.kall<{ sistePublisering: { id: number } }>('adminB', KLADD, [p.S])).sistePublisering.id
+    // Et nytt forslag, og så trekkes publiseringen tilbake: dagene er åpne for fordeling igjen.
+    const g2 = await lesGrunnlag('adminB', dag[0], dag[9])
+    await lagre('adminB', g2, [])
+    expect((await kladd())!.forslag!.foreldet).toBe(false)
+    await p.kall('adminB', 'select public.personal_trekk_tilbake($1, $2)', [p.S, pub])
+    expect((await kladd())!.forslag!.foreldet).toBe(true)
+    const f = (await publiser((await kladd())!.revisjon)) as { code?: string; message?: string }
+    expect([f.code, f.message]).toEqual(['22023', FORELDET])
   })
 
   it('en kladd uten forslag publiseres som før', async () => {

@@ -637,9 +637,10 @@ funksjonsbryteren kontrolleres på nytt som ellers.
 - **Grunnlaget** (`personal.forslagsgrunnlag(fagmiljø, fra, til)`, høyst
   1500 dager): alt forslaget bygger på, som deterministisk JSON. Grunnlaget
   for kalenderen uten det som avhenger av hvem som spør (dagen i dag,
-  oppsettet, medarbeiderne med kvalifikasjoner, perioder og vaktandel),
-  stillingen per dag for medarbeiderne med konto (`intern.stillingsperioder`,
-  #602) og registreringene i tidsrommet med fritaket. **Avtrykket**
+  oppsettet, medarbeiderne med kvalifikasjoner, perioder og vaktandel,
+  publisert omfang), stillingen per dag for medarbeiderne med konto
+  (`intern.stillingsperioder`, #602) og registreringene i tidsrommet med
+  fritaket. **Avtrykket**
   (`personal.avtrykk`) er md5 av det. Tidsrommet er det domenet sier kan
   påvirke forslaget (`inputRange`).
 - `public.personal_fordelingsgrunnlag(fagmiljø, bruker, fra, til)` gir
@@ -654,10 +655,30 @@ funksjonsbryteren kontrolleres på nytt som ellers.
   (`personal.kladder.forslag`: perioden og modusen, notatene og tidsrommet
   grunnlaget ble lest for) med avtrykket (`forslag_avtrykk`).
 - **Foreldelsen**: kladden viser `forslag.foreldet` når avtrykket av
-  grunnlaget nå er et annet, også etter et nytt vaktfritak eller en ny dag.
-  Manuelle endringer i kladden gjør ikke forslaget foreldet. Publiseringen
-  avviser et foreldet forslag (`22023`, utløseren `publiseringer_forslag`),
-  til det er oppdatert med et nytt forslag («Oppdater forslaget»).
+  grunnlaget nå er et annet, også etter et nytt vaktfritak, en ny stilling,
+  en tilbaketrekking eller en ny dag. Manuelle endringer i kladden gjør ikke
+  forslaget foreldet. Publiseringen avviser et foreldet forslag (`22023`),
+  kontrollert i `personal_publiser_kladd` mot grunnlaget slik det er før
+  publiseringen selv endrer publisert omfang og registreringene, til det er
+  oppdatert med et nytt forslag («Oppdater forslaget»).
+- **Hele grunnlaget står til transaksjonen er ferdig**: lagringen og
+  publiseringen av en kladd med forslag tar oppsettet eksklusivt
+  (`personal.las_oppsett`). Alt som endrer grunnlaget, tar det delt:
+  kalenderen, fritaket, medarbeiderne, kvalifikasjonene, vaktandelen og
+  oppsettet, og en ny stilling i hvert fagmiljø der brukeren er medarbeider
+  (utløseren `stillingshistorikk_personal_las`). En endring som kom først,
+  gjør forslaget foreldet; en som kommer etter, venter. Bare fagmiljøet
+  venter. Prøvd med to forbindelser mot Postgres 17.
+- **Et forslag uten endringer** står i kladden med tidsrommet og forslaget
+  (`personal.etter_kladdendring`), også når den siste vakten tas ut for
+  hånd, så de udekkede plassene kan bekreftes og publiseres, eller forslaget
+  oppdateres eller avbrytes.
+- **Et nytt forslag på en kladd** må dekke hele kladden fra i dag og beholde
+  tillatelsen til å endre publisert plan (`22023`, som `nyttForslagHinder` i
+  domenet), så hele kladden er vurdert på grunnlaget i avtrykket, kladden
+  aldri blir lengre enn et forslag kan være, og tillatelsen aldri gjelder
+  dager den ikke er valgt for. Skjemaet sier fra og kan utvide perioden til
+  hele kladden.
 
 Nettleseren får kladden slik den ble lagret og forslaget etter lesemodellen
 (`proposalView` uten tilstanden): uten vaktfritaket og uten tallene som

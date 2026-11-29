@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { allocatedTypes, allocationPeriodError, type AllocationMode, type AllocationRequest } from '@delt/personal/allocation'
 import { addMonths, endOfMonth } from '@delt/personal/dates'
-import { beskrivKonflikt, FORELDET, type Kladd, type Publiseringscelle, type Udekket } from '@delt/personal/kladd'
+import { beskrivKonflikt, FORELDET, nyttForslagHinder, type Kladd, type Publiseringscelle, type Udekket } from '@delt/personal/kladd'
 import { personById, rulesForDate, statusIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Merke } from '../../components/Merke'
@@ -137,10 +137,18 @@ function Bekreftelse(props: {
   )
 }
 
-/** «Oppdater forslaget»: fyll hull og vurder konflikter på nytt i kladdens tidsrom fra i dag, med færrest endringer. `null` når tidsrommet er passert. */
-export function oppdatering(kladd: Kladd, today: IsoDate): AllocationRequest | null {
+/**
+ * «Oppdater forslaget»: fyll hull og vurder konflikter på nytt i kladdens
+ * tidsrom fra i dag, med færrest endringer, og hvorfor det ikke går (tidsrommet
+ * er passert, eller lengre enn et forslag kan være).
+ */
+export function oppdatering(kladd: Kladd, today: IsoDate): { request: AllocationRequest | null; hinder: string | null } {
   const from = kladd.fra < today ? today : kladd.fra
-  return from > kladd.til ? null : { from, to: kladd.til, mode: 'repair', allowPublished: kladd.tillatPublisert }
+  if (from > kladd.til) return { request: null, hinder: null }
+  const feil = allocationPeriodError(from, kladd.til, today)
+  return feil
+    ? { request: null, hinder: `Kladden er for lang til å oppdateres samlet. ${feil} Avbryt kladden, eller ta ut vaktene utenfor.` }
+    : { request: { from, to: kladd.til, mode: 'repair', allowPublished: kladd.tillatPublisert }, hinder: null }
 }
 
 const MODUSER: readonly Trinnvalg<AllocationMode>[] = [
@@ -162,12 +170,22 @@ function Forslagsskjema({ k }: { k: Kladdlag }) {
   const periodefeil = skjema.fra && skjema.til ? allocationPeriodError(skjema.fra, skjema.til, today) : 'Velg en periode.'
   const forste = skjema.fra < today ? today : skjema.fra
   const publisertIPerioden = !periodefeil && !!k.operativ.publishedThrough && k.operativ.publishedThrough >= forste
+  // Har kladden tillatelsen, må et nytt forslag velge den uttrykkelig (`nyttForslagHinder`).
+  const visTillatelse = publisertIPerioden || !!k.kladd?.tillatPublisert
+  const request: AllocationRequest = { from: skjema.fra, to: skjema.til, mode: skjema.modus, allowPublished: visTillatelse && skjema.tillatPublisert }
+  const hinder = periodefeil ? null : nyttForslagHinder(k.kladd, request, today)
   const ingenVakter = !allocatedTypes(k.operativ).length
   const lag = async () => {
     settRegner(true)
-    await k.lagForslag({ from: skjema.fra, to: skjema.til, mode: skjema.modus, allowPublished: publisertIPerioden && skjema.tillatPublisert })
+    await k.lagForslag(request)
     settRegner(false)
   }
+  /** Perioden utvidet så den dekker hele kladden fra i dag. */
+  const dekkKladden = (kl: Kladd) => {
+    const start = kl.fra < today ? today : kl.fra
+    endre({ fra: forste < start ? forste : start, til: skjema.til > kl.til ? skjema.til : kl.til })
+  }
+  const dekker = !k.kladd || nyttForslagHinder(k.kladd, { ...request, allowPublished: true }, today) === null
   return (
     <section className="vaktfordeling__forslag" aria-labelledby="forslag-tittel">
       <Panelhode id="forslag-tittel" ikon="kalender">
@@ -175,7 +193,7 @@ function Forslagsskjema({ k }: { k: Kladdlag }) {
       </Panelhode>
       <p className="vaktfordeling__dempet">
         {k.kladd
-          ? 'Forslaget lages oppå kladden. Kladden beholdes og utvides; ingenting forkastes uten at du velger Avbryt.'
+          ? 'Forslaget lages oppå kladden og dekker hele kladden, så alt vurderes på nytt. Kladden beholdes; ingenting forkastes uten at du velger Avbryt.'
           : 'Forslaget fordeler vaktene i perioden etter oppsettet, kvalifikasjonene, vaktandelene og fraværet, og legges i kladden.'}
       </p>
       <form
@@ -202,12 +220,12 @@ function Forslagsskjema({ k }: { k: Kladdlag }) {
           />
         </label>
         <Trinnbryter etikett="Hva skal gjøres" valg={MODUSER} verdi={skjema.modus} onVelg={(modus) => endre({ modus })} />
-        {publisertIPerioden ? (
+        {visTillatelse ? (
           <Bryter pa={skjema.tillatPublisert} onEndre={(tillatPublisert) => endre({ tillatPublisert })}>
             Tillat endringer i publisert plan
           </Bryter>
         ) : null}
-        <Knapp type="submit" variant="primary" ikon="vakt" disabled={!!periodefeil || ingenVakter || k.arbeider || !!k.usikkert}>
+        <Knapp type="submit" variant="primary" ikon="vakt" disabled={!!periodefeil || !!hinder || ingenVakter || k.arbeider || !!k.usikkert}>
           {regner ? 'Beregner …' : 'Lag forslag'}
         </Knapp>
       </form>
@@ -215,6 +233,16 @@ function Forslagsskjema({ k }: { k: Kladdlag }) {
         <p className="vaktfordeling__advarsel" role="alert">
           {periodefeil}
         </p>
+      ) : null}
+      {hinder ? (
+        <div className="vaktfordeling__advarsel" role="status">
+          <p>{hinder}</p>
+          {k.kladd && !dekker ? (
+            <Knapp variant="subtle" onClick={() => dekkKladden(k.kladd!)}>
+              Utvid perioden til hele kladden
+            </Knapp>
+          ) : null}
+        </div>
       ) : null}
       {ingenVakter ? <p className="vaktfordeling__dempet">Oppsettet har ingen vakter som fordeles.</p> : null}
     </section>
@@ -291,7 +319,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
   const gyldig =
     !!bekreft?.grunnlag && !!k.grunnlag && bekreft.grunnlag.revisjon === k.grunnlag.revisjon && (bekreft.slag === 'avbryt' || bekreft.grunnlag.avtrykk === k.grunnlag.avtrykk)
   const { today } = useKalender()
-  const nyttForslag = oppdatering(kladd, today)
+  const { request: nyttForslag, hinder: oppdateringshinder } = oppdatering(kladd, today)
   const publiser = async (g: Grunnlag, n: number) => {
     settBekreft(null)
     const r = await k.publiser(g, n)
@@ -338,7 +366,13 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
           <KIkon navn="advarsel" /> {FORELDET}
         </p>
       ) : null}
-      {!kladd.celler.length && kladd.tillatPublisert ? (
+      {oppdateringshinder ? <p className="vaktfordeling__dempet">{oppdateringshinder}</p> : null}
+      {!kladd.celler.length && kladd.forslag ? (
+        <p className="vaktfordeling__dempet">
+          Forslaget endrer ingen vakter. «Publiser forslag» publiserer {dato.dagMnd(kladd.fra)}–{dato.dagMnd(kladd.til)} slik planen står
+          {udekket ? ', med de udekkede plassene' : ''}.
+        </p>
+      ) : !kladd.celler.length && kladd.tillatPublisert ? (
         <p className="vaktfordeling__dempet">
           Kladden er tom, men har fortsatt lov til å endre den publiserte planen {dato.dagMnd(kladd.fra)}–{dato.dagMnd(kladd.til)}, så en endring som
           tok vakter ut av den, kan angres. Avbryt den når du ikke trenger den.

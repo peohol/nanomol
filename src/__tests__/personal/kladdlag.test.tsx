@@ -1290,5 +1290,44 @@ describe('kladden i kalenderen', () => {
       await screen.findByText(/Det er ingen kladd nå/)
       expect((await kalender(p, 'vanligB', dag[0]!, dag[9]!)).oppforinger.length).toBeGreaterThan(1)
     })
+
+    /** Velger perioden i skjemaet for «Lag forslag». */
+    async function velgPeriode(u: ReturnType<typeof userEvent.setup>, fra: string, til: string) {
+      const felt = (navn: string) => within(screen.getByRole('region', { name: /Lag forslag|Nytt forslag i kladden/ })).getByLabelText(navn) as HTMLInputElement
+      await u.clear(felt('Fra'))
+      await u.type(felt('Fra'), fra)
+      await u.clear(felt('Til'))
+      await u.type(felt('Til'), til)
+    }
+
+    it('et forslag uten endringer, når alle er opptatt, vises i kladden med de udekkede plassene og publiseres med bekreftelse', async () => {
+      await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
+        p.S,
+        JSON.stringify([...ider.values()].map((m) => ({ medarbeider: m, dato: dag[0], revisjon: null, status: S_ID.vacation }))),
+      ])
+      const u = await visFanen()
+      await velgPeriode(u, dag[0]!, dag[0]!)
+      await u.click(screen.getByRole('button', { name: 'Lag forslag' }))
+      await screen.findByText(/Forslaget endrer ingen vakter/)
+      expect(screen.getByText(/0 endringer\..*2 plasser udekket/)).toBeTruthy()
+      await u.click(screen.getByRole('button', { name: /Publiser forslag/ }))
+      const dialog = within(await screen.findByRole('dialog'))
+      await u.click(dialog.getByRole('button', { name: 'Publiser med 2 udekkede plasser' }))
+      await screen.findByText(/Det er ingen kladd nå/)
+      expect((await p.kall<{ publisertTil: string }>('adminB', 'select public.personal_kladd($1)', [p.S])).publisertTil).toBe(dag[0])
+    })
+
+    it('et nytt forslag på kladden må dekke hele kladden: skjemaet sier fra og kan utvide perioden', async () => {
+      await kladdcelle('Sanna Myhre', dag[8]!, V1)
+      const u = await visFanen()
+      await screen.findByText(/1 endring\./)
+      await velgPeriode(u, dag[0]!, dag[4]!)
+      await screen.findByText(/Et nytt forslag må dekke hele kladden/)
+      expect((screen.getByRole('button', { name: 'Lag forslag' }) as HTMLButtonElement).disabled).toBe(true)
+      await u.click(screen.getByRole('button', { name: 'Utvid perioden til hele kladden' }))
+      expect((screen.getByLabelText('Til') as HTMLInputElement).value).toBe(dag[8])
+      expect(screen.queryByText(/Et nytt forslag må dekke hele kladden/)).toBeNull()
+      expect((screen.getByRole('button', { name: 'Lag forslag' }) as HTMLButtonElement).disabled).toBe(false)
+    })
   })
 })

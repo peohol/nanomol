@@ -13,8 +13,9 @@
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
-import { vakttyper } from '@delt/personal/kladd'
+import { FORELDET, vakttyper } from '@delt/personal/kladd'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { objekt } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { behandleFordeling } from '../../personal/fordeling/endepunkt'
 import type { Person } from '../hjelp/persongalleri'
@@ -47,6 +48,8 @@ async function post(person: Person | null, kropp: unknown, metode = 'POST'): Pro
   return { status: r.status, svar: JSON.parse(tekst) as Record<string, unknown>, tekst }
 }
 const periode = (ekstra: Record<string, unknown> = {}) => ({ fagmiljo: p.S, fra: dag[0], til: dag.at(-1), modus: 'new', ...ekstra })
+/** En kladdendring til `status` for en tom operativ celle uten kladdcelle. */
+const kladdvakt = (navn: string, dato: string, status: string) => ({ medarbeider: id(navn), dato, revisjon: null, erstatter_revisjon: null, status })
 
 /** Publiserer kladden og bekrefter de udekkede plassene databasen fant. */
 async function publiser(): Promise<unknown> {
@@ -187,13 +190,11 @@ describe('forslaget', () => {
     expect(k.forslag).toBeUndefined()
   })
 
-  it('kladdceller i konflikt i perioden vurderes på nytt; resten av kladden står', async () => {
-    // En manuell vakt i kladden utenfor perioden, og en som kommer i konflikt i perioden.
-    const kladdvakt = (navn: string, dato: string, status: string) => ({ medarbeider: id(navn), dato, revisjon: null, erstatter_revisjon: null, status })
-    const utenfor = arbeidsdag(Math.round((Date.parse(dag.at(-1)!) - Date.parse(iDag)) / 864e5) + 14)
+  it('kladdceller i konflikt vurderes på nytt; resten av kladden står', async () => {
+    // To manuelle vakter i kladden, og den ene kommer i konflikt.
     await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
       p.S,
-      JSON.stringify([kladdvakt('Alma Berg', dag[1]!, S_ID.duty1), kladdvakt('Sanna Myhre', utenfor, S_ID.duty1)]),
+      JSON.stringify([kladdvakt('Alma Berg', dag[1]!, S_ID.duty1), kladdvakt('Sanna Myhre', dag[8]!, S_ID.duty1)]),
     ])
     await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, id('Alma Berg')])
     await p.kall('vanligB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[1], revisjon: null, status: S_ID.vacation }])])
@@ -201,7 +202,91 @@ describe('forslaget', () => {
     expect((await post('adminB', periode({ modus: 'repair' }))).status).toBe(200)
     const k = lesKladdsvar(await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])).kladd!
     expect(k.celler.filter((c) => c.konflikt)).toEqual([])
-    expect(k.celler.some((c) => c.personId === id('Sanna Myhre') && c.date === utenfor)).toBe(true)
+    expect(k.celler.some((c) => c.personId === id('Sanna Myhre') && c.date === dag[8] && c.ny?.statusId === S_ID.duty1)).toBe(true)
     expect(k.celler.some((c) => c.personId === id('Alma Berg') && c.date === dag[1])).toBe(false)
+  })
+
+  it('et nytt forslag må dekke hele kladden og beholde tillatelsen; ellers avvises det med årsaken, før noe lagres (B19)', async () => {
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [p.S, JSON.stringify([kladdvakt('Sanna Myhre', dag[8]!, S_ID.duty1)])])
+    const r = await post('adminB', periode({ til: dag[4] }))
+    expect(r).toMatchObject({ status: 422, svar: { feil: expect.stringMatching(/^Kladden gjelder .* Et nytt forslag må dekke hele kladden/) } })
+    const k = lesKladdsvar(await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])).kladd!
+    expect(k.forslag).toBeUndefined()
+    expect(k.celler).toHaveLength(1)
+  })
+})
+
+describe('et forslag uten endringer (K-KLA-6/7, B19)', () => {
+  it('når alle som kan ha vakt, er opptatt: forslaget står i kladden med de udekkede plassene og publiseres med bekreftelse', async () => {
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([...ider.values()].map((m) => ({ medarbeider: m, dato: dag[0], revisjon: null, status: S_ID.vacation })))])
+    const r = await post('adminB', periode({ til: dag[0] }))
+    expect(r.status).toBe(200)
+    expect((r.svar.forslag as { changes: unknown[] }).changes).toEqual([])
+    expect((r.svar.forslag as { uncovered: unknown[] }).uncovered.length).toBe(2)
+    const k = lesKladdsvar(r.svar.kladd).kladd!
+    expect(k).toMatchObject({ fra: dag[0], til: dag[0], celler: [], forslag: { foreldet: false } })
+    // Publiseringen ber om bekreftelse for de to udekkede plassene, og utvider publisert omfang.
+    const forsok = await p.prov('adminB', PUBLISER, [p.S, k.revisjon, 0])
+    expect('feil' in forsok && [forsok.feil.code, JSON.parse(forsok.feil.detail ?? '{}')]).toEqual(['PT428', { udekket: 2 }])
+    expect(await publiser()).toMatchObject({ publisertTil: dag[0], kladd: null })
+  })
+
+  it('når planen alt er gyldig: forslaget står uten endringer og publiseres uten udekkede plasser', async () => {
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([kladdvakt('Alma Berg', dag[0]!, S_ID.duty1), kladdvakt('Maja Holte', dag[0]!, S_ID.duty2)]),
+    ])
+    expect(await publiser()).toMatchObject({ publisertTil: dag[0], kladd: null })
+    const r = await post('adminB', periode({ til: dag[0], modus: 'repair' }))
+    expect(r.status).toBe(200)
+    const k = lesKladdsvar(r.svar.kladd).kladd!
+    expect(k).toMatchObject({ celler: [], forslag: { request: { mode: 'repair' }, foreldet: false } })
+    expect(await p.kall('adminB', PUBLISER, [p.S, k.revisjon, 0])).toMatchObject({ publisertTil: dag[0], kladd: null })
+  })
+})
+
+describe('skjermingen av vaktfritaket (A-FRI-04, A-FRI-05, K-TIL-7)', () => {
+  /** Alt vaktplanansvarlig får fra et forslag og kladden, uten planresultatet (vaktene og de udekkede plassene). */
+  async function utenFritaksdetaljer(fritak: boolean) {
+    await p.somServer(async (tx) => {
+      await tx.query('delete from personal.kladder where fagmiljo_id = $1', [p.S])
+      await tx.query('delete from personal.oppforinger where fagmiljo_id = $1', [p.S])
+    })
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[2], revisjon: null, status: S_ID.away }])])
+    if (fritak) {
+      const borte = (await kalender(p, 'arkitektB', dag[2]!, dag[2]!)).oppforinger[0]!
+      await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [p.S, id('Alma Berg'), dag[2], borte.revisjon, borte.fritak_revisjon])
+    }
+    const r = await post('adminB', periode())
+    const { changes: _c, uncovered: _u, ...forslag } = r.svar.forslag as Record<string, unknown>
+    const kladd = (k: unknown) => {
+      const { celler: _celler, revisjon: _r, id: _id, forslag: f, ...rest } = objekt(objekt(k).kladd)
+      const { laget: _l, ...forslagUtenTid } = objekt(f)
+      return { ...rest, forslag: forslagUtenTid }
+    }
+    const lest = await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])
+    const notater = (await p.somServer((tx) => tx.query<{ n: unknown }>(`select forslag -> 'notater' as n from personal.kladder where fagmiljo_id = $1`, [p.S]))).rows[0]!.n
+    // En endring i grunnlaget gjør forslaget foreldet, med den samme korte årsaken.
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Noor Aasen'), dato: dag[6], revisjon: null, status: S_ID.vacation }])])
+    const foreldet = await p.prov('adminB', PUBLISER, [p.S, lesKladdsvar(await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])).kladd!.revisjon, 0])
+    const avvist = await post('adminB', periode({ til: dag[4] }))
+    return {
+      status: r.status,
+      nokler: Object.keys(r.svar).sort(),
+      forslag,
+      kladd: kladd(r.svar.kladd),
+      lest: kladd(lest),
+      notater,
+      foreldet: 'feil' in foreldet ? [foreldet.feil.code, foreldet.feil.message, foreldet.feil.detail] : null,
+      avvist: [avvist.status, avvist.svar],
+    }
+  }
+
+  it('to grunnlag som bare skiller seg i et skjermet fritak, gir vaktplanansvarlig det samme svaret, de samme notatene, feilene og kladden', async () => {
+    const uten = await utenFritaksdetaljer(false)
+    const med = await utenFritaksdetaljer(true)
+    expect(uten.status).toBe(200)
+    expect(uten.foreldet).toEqual(["22023", FORELDET, expect.stringMatching(/"foreldet": ?true/)])
+    expect(med).toEqual(uten)
   })
 })

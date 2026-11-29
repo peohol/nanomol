@@ -1,7 +1,7 @@
 import { allocatedTypes, type AllocationRequest } from './allocation/model.ts';
 import { proposalFingerprint } from './allocation/proposal.ts';
 import { DomainError, newId } from './commands.ts';
-import { addDays, eachDay } from './dates.ts';
+import { addDays, eachDay, formatDateNo } from './dates.ts';
 import { seesExemptionDetails } from './permissions.ts';
 import { cellKey, dayCoverage, entryAt, entryIndex, entryProblems, personById, statusIndex, transitionErrors } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, StatusDefinition } from './types.ts';
@@ -382,6 +382,24 @@ export function forslagForeldet(op: PlannerState, kladd: Kladd | null, today: Is
 }
 
 export const FORELDET = 'Kalenderen er endret siden forslaget ble laget. Oppdater forslaget for en ny vurdering før publisering.';
+
+/**
+ * Hvorfor et nytt forslag ikke kan legges på kladden, eller `null` (B19,
+ * OUSFAR): det må dekke hele kladden fra i dag, så hele kladden vurderes på
+ * grunnlaget forslaget lagres med, og beholde tillatelsen til å endre
+ * publisert plan, så tillatelsen aldri gjelder dager den ikke er valgt for.
+ * Databasen kontrollerer det samme (`personal_lagre_forslag`).
+ */
+export function nyttForslagHinder(kladd: Pick<Kladd, 'fra' | 'til' | 'tillatPublisert'> | null, request: Pick<AllocationRequest, 'from' | 'to' | 'allowPublished'>, today: IsoDate): string | null {
+  if (!kladd) return null;
+  const start = kladd.fra < today ? today : kladd.fra;
+  const fra = request.from < today ? today : request.from;
+  if (start <= kladd.til && (fra > start || request.to < kladd.til))
+    return `Kladden gjelder ${formatDateNo(start)} til ${formatDateNo(kladd.til)}. Et nytt forslag må dekke hele kladden fra i dag, så hele kladden vurderes på nytt. Velg en periode som dekker den, eller avbryt kladden først.`;
+  if (kladd.tillatPublisert && !request.allowPublished)
+    return 'Kladden har lov til å endre publisert plan. Tillat endringer i publisert plan også for det nye forslaget, eller avbryt kladden først.';
+  return null;
+}
 
 /** Hva «Publiser forslag» vil gjøre, uten å gjøre det. */
 export function publiseringsplan(op: PlannerState, kladd: Kladd, today: IsoDate, gjeldende: Gjeldende = sammeSomErstattet): Publiseringsplan {
