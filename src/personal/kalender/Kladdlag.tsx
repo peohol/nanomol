@@ -155,7 +155,8 @@ export interface Kladdlag {
    */
   fjernKonflikter: (viste: readonly Kladdcelle[]) => Promise<boolean>
   /** «Lag forslag» eller «Oppdater forslaget» for perioden, oppå kladden. Svarer med forslaget, eller `null` når det ikke ble laget (feilen er vist). */
-  lagForslag: (request: AllocationRequest) => Promise<Forslagsvisning | null>
+  /** Bare når kladden fortsatt er den brukeren så (`forventetRevisjon`, null uten kladd; A-PUB-10). */
+  lagForslag: (request: AllocationRequest, forventetRevisjon: number | null) => Promise<Forslagsvisning | null>
 }
 
 const Kontekst = createContext<Kladdlag | null>(null)
@@ -690,10 +691,14 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   )
 
   const lagForslag = useCallback(
-    async (request: AllocationRequest): Promise<Forslagsvisning | null> => {
+    async (request: AllocationRequest, forventetRevisjon: number | null): Promise<Forslagsvisning | null> => {
+      if ((ref.current.kladd?.revisjon ?? null) !== forventetRevisjon) {
+        notify(KLADD_ENDRET, 'error')
+        return null
+      }
       let forslag: Forslagsvisning | null = null
       await handling(
-        () => lagForslagKall(fagmiljo, request),
+        () => lagForslagKall(fagmiljo, request, forventetRevisjon),
         ({ svar: s, forslag: f }, startet) => {
           settSvar(s, startet)
           // Forslaget erstatter kladden: stegene i den gjelder celler som ikke er slik lenger.

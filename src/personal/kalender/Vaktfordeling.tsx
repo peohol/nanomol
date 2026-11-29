@@ -177,7 +177,8 @@ function Forslagsskjema({ k }: { k: Kladdlag }) {
   const ingenVakter = !allocatedTypes(k.operativ).length
   const lag = async () => {
     settRegner(true)
-    await k.lagForslag(request)
+    // Kladden slik skjemaet viste den; er den endret siden, lages ingenting (A-PUB-10).
+    await k.lagForslag(request, k.kladd?.revisjon ?? null)
     settRegner(false)
   }
   /** Perioden utvidet så den dekker hele kladden fra i dag. */
@@ -351,7 +352,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
           <Knapp variant="subtle" disabled={!kanHandle} onClick={() => settBekreft({ slag: 'avbryt', grunnlag: k.grunnlag! })}>
             Avbryt
           </Knapp>
-          <Knapp ikon="vakt" disabled={!nyttForslag || !kanHandle} onClick={() => void (nyttForslag && k.lagForslag(nyttForslag))}>
+          <Knapp ikon="vakt" disabled={!nyttForslag || !kanHandle} onClick={() => void (nyttForslag && k.lagForslag(nyttForslag, kladd.revisjon ?? null))}>
             Oppdater forslaget
           </Knapp>
           <Knapp variant="primary" ikon="publish" disabled={!publiserbar} onClick={vedPubliser}>

@@ -639,21 +639,27 @@ funksjonsbryteren kontrolleres på nytt som ellers.
   for kalenderen uten det som avhenger av hvem som spør (dagen i dag,
   oppsettet, medarbeiderne med kvalifikasjoner, perioder og vaktandel,
   publisert omfang), stillingen per dag for medarbeiderne med konto
-  (`intern.stillingsperioder`, #602) og registreringene i tidsrommet med
-  fritaket. **Avtrykket**
+  (`intern.stillingsperioder`, #602; en stilling som er fjernet fra lista
+  siden, står med navnet, så tidligere dager vektes som før) og
+  registreringene i tidsrommet med fritaket. **Avtrykket**
   (`personal.avtrykk`) er md5 av det. Tidsrommet er det domenet sier kan
   påvirke forslaget (`inputRange`).
 - `public.personal_fordelingsgrunnlag(fagmiljø, bruker, fra, til)` gir
   rollen, grunnlaget, avtrykket og kladden. Svaret forlater aldri serveren.
 - `public.personal_lagre_forslag(fagmiljø, bruker, forventet_revisjon,
   endringer, forslag, avtrykk)` legger forslaget i kladden. `PT409` når
-  kladden eller grunnlaget er endret siden lesingen. Kladden opprettes eller
+  kladden er en annen enn den brukeren så (revisjonen kommer fra nettleseren,
+  null uten kladd, og endepunktet kontrollerer den også før beregningen),
+  eller grunnlaget er endret siden lesingen. Kladden opprettes eller
   utvides til perioden fra i dag, og tillatelsen til å endre publisert plan
   settes før endringene vurderes. Endringene (opptil 5000) går gjennom den
   samme kjernen som `personal_endre_kladd` (`personal.endre_kladd`), i ett,
   så reglene vurderes med hele dagen. Forslaget lagres på kladden
   (`personal.kladder.forslag`: perioden og modusen, notatene og tidsrommet
-  grunnlaget ble lest for) med avtrykket (`forslag_avtrykk`).
+  grunnlaget ble lest for) med avtrykket (`forslag_avtrykk`). Svaret har
+  også rollen slik den er ved lagringen (under tilgangslåsen), og
+  endepunktet filtrerer forslaget etter den, ikke etter rollen før
+  beregningen (K-DAT-1, K-TIL-7).
 - **Foreldelsen**: kladden viser `forslag.foreldet` når avtrykket av
   grunnlaget nå er et annet, også etter et nytt vaktfritak, en ny stilling,
   en tilbaketrekking eller en ny dag. Manuelle endringer i kladden gjør ikke

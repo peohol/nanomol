@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
+import { addDays } from '@delt/personal/dates'
 import { applyToCells, removeEntry, setStatus } from '@delt/personal/commands'
 import { dayCoverage, peopleForDate } from '@delt/personal/rules'
 import { vurderSlipp } from '../../personal/kalender/flytting/flytt'
@@ -158,6 +159,28 @@ describe('byggTilstand (A-KAL-08, A-MED-03)', () => {
     expect(mars.people.find((p) => p.id === 'a')).toMatchObject({ active: true, qualifications: [S.duty1] })
     const juli = s.peopleHistory.find((h) => h.effectiveFrom === '2026-07-01')!
     expect(juli.people.find((p) => p.id === 'a')!.active).toBe(false)
+  })
+
+  it('beholder en stilling som er fjernet fra lista, på dagene den gjaldt, med navnet den hadde (#602)', () => {
+    const g = grunnlag([medarbeider('a'), medarbeider('b')])
+    const gjeldende = g.kategorier[0]!.id
+    const igar = addDays(g.iDag, -1)
+    const stillinger = new Map([
+      [
+        'a',
+        [
+          { fra: '2026-01-01', til: igar, stilling: 'fjernet', fjernet: 'Tidligere stilling' },
+          { fra: g.iDag, til: '2027-12-31', stilling: gjeldende },
+        ],
+      ],
+      ['b', [{ fra: '2026-01-01', til: '2027-12-31', stilling: 'ukjent' }]],
+    ])
+    const s = byggTilstand({ ...g, stillinger }, [])
+    expect(s.categories).toContainEqual({ id: 'fjernet', name: 'Tidligere stilling', short: 'Tidligere stilling' })
+    const stilling = (dag: string, id: string) => peopleForDate(s, dag, g.iDag).find((p) => p.id === id)!.categoryId
+    expect([stilling(igar, 'a'), stilling(g.iDag, 'a')]).toEqual(['fjernet', gjeldende])
+    // En stilling som verken står i lista eller er fjernet fra den, står som uten stilling (B14).
+    expect(stilling(igar, 'b')).toBe(UTEN_STILLING.id)
   })
 
   it('bruker periodene for medarbeidere som ikke er syntetiske', () => {

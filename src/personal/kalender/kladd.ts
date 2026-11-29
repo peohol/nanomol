@@ -48,17 +48,23 @@ export const trekkTilbake = (fagmiljo: string, publisering: number): Promise<Kla
 
 /**
  * «Lag forslag» og «Oppdater forslaget»: serveren lager forslaget for
- * perioden og legger det i kladden (`src/personal/fordeling/endepunkt.ts`).
- * Svarer med kladden slik den er lagret, og forslaget slik rollen får se det.
+ * perioden og legger det i kladden (`src/personal/fordeling/endepunkt.ts`),
+ * bare når kladden fortsatt er den brukeren så (`forventetRevisjon`, null uten
+ * kladd). Svarer med kladden slik den er lagret, og forslaget slik rollen får
+ * se det.
  */
-export async function lagForslag(fagmiljo: string, request: AllocationRequest): Promise<{ svar: Kladdsvar; forslag: Forslagsvisning }> {
+export async function lagForslag(
+  fagmiljo: string,
+  request: AllocationRequest,
+  forventetRevisjon: number | null,
+): Promise<{ svar: Kladdsvar; forslag: Forslagsvisning }> {
   const { data } = await klient().auth.getSession()
   const token = data.session?.access_token
   if (!token) throw new Kalenderfeil('Du er ikke logget inn.', false)
   const res = await fetch(FORDELINGSADRESSE, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ fagmiljo, fra: request.from, til: request.to, modus: request.mode, tillatPublisert: request.allowPublished === true }),
+    body: JSON.stringify({ fagmiljo, fra: request.from, til: request.to, modus: request.mode, tillatPublisert: request.allowPublished === true, forventetRevisjon }),
   }).catch(() => null)
   const svar = objekt(await res?.json().catch(() => null))
   if (res?.status === 404) throw new FinnesIkke()

@@ -17,7 +17,7 @@ import { FORELDET, vakttyper } from '@delt/personal/kladd'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { objekt } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
-import { behandleFordeling } from '../../personal/fordeling/endepunkt'
+import { behandleFordeling, KLADD_ANNEN } from '../../personal/fordeling/endepunkt'
 import type { Person } from '../hjelp/persongalleri'
 import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, testtoken, tilstand, type Personaldatabase } from './database'
 
@@ -34,12 +34,18 @@ const ENDRE = 'select public.personal_endre_kalender($1, $2)'
 /** Det testen vil gjøre før et kall med tjenesterollen. */
 let forKall: (funksjon: string) => Promise<void> = async () => {}
 
+/** Revisjonen av kladden i Sandkasse nå, eller `null` uten kladd. */
+const kladdrevisjon = async () => lesKladdsvar(await p.kall('arkitektB', 'select public.personal_kladd($1)', [p.S])).kladd?.revisjon ?? null
+
+/** Forslaget som `person`; uten `forventetRevisjon` har personen sett kladden slik den er nå. */
 async function post(person: Person | null, kropp: unknown, metode = 'POST'): Promise<{ status: number; svar: Record<string, unknown>; tekst: string }> {
+  const o = objekt(kropp)
+  const medRevisjon = 'forventetRevisjon' in o ? o : { ...o, forventetRevisjon: await kladdrevisjon() }
   const r = await behandleFordeling(
     new Request('http://lokal/api/personal-fordeling', {
       method: metode,
       headers: person ? { authorization: `Bearer ${testtoken(person)}` } : {},
-      ...(metode === 'POST' ? { body: JSON.stringify(kropp) } : {}),
+      ...(metode === 'POST' ? { body: JSON.stringify(medRevisjon) } : {}),
     }),
     {},
     fordelingsoppsett(p, (f) => forKall(f)),
@@ -104,7 +110,16 @@ describe('kontrollene før tjenesterollen brukes', () => {
     forKall = async (f) => void kall.push(f)
     expect((await post(null, periode())).status).toBe(401)
     expect((await post('adminB', periode(), 'GET')).status).toBe(405)
-    for (const feil of [{ fagmiljo: 'x' }, { fra: 'i dag' }, { modus: 'alt' }, { tillatPublisert: 'ja' }])
+    for (const feil of [
+      { fagmiljo: 'x' },
+      { fra: 'i dag' },
+      { modus: 'alt' },
+      { tillatPublisert: 'ja' },
+      { forventetRevisjon: undefined },
+      { forventetRevisjon: 'en' },
+      { forventetRevisjon: 0 },
+      { forventetRevisjon: 1.5 },
+    ])
       expect((await post('adminB', periode(feil))).status).toBe(400)
     expect(kall).toEqual([])
   })
@@ -213,6 +228,104 @@ describe('forslaget', () => {
     const k = lesKladdsvar(await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])).kladd!
     expect(k.forslag).toBeUndefined()
     expect(k.celler).toHaveLength(1)
+  })
+})
+
+describe('kladden brukeren så (A-PUB-10, personal-design.md §5)', () => {
+  const vakt = (navn: string, dato: string) =>
+    p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [p.S, JSON.stringify([kladdvakt(navn, dato, S_ID.duty1)])])
+  /** Det databasen har i kladden: vaktene (medarbeider og dato) og om den har et forslag. */
+  const iKladden = async () => {
+    const k = lesKladdsvar(await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])).kladd
+    return k && { vakter: k.celler.map((c) => [c.personId, c.date]), forslag: !!k.forslag }
+  }
+
+  it('en annen la en vakt i kladden før serveren leste den: konflikt, ingen beregning og ingen endring', async () => {
+    await vakt('Alma Berg', dag[1]!)
+    const sett = await kladdrevisjon()
+    await vakt('Sanna Myhre', dag[8]!)
+    const kall: string[] = []
+    forKall = async (f) => void kall.push(f)
+    const r = await post('adminB', periode({ modus: 'repair', forventetRevisjon: sett }))
+    expect(r).toMatchObject({ status: 409, svar: { konflikt: true, feil: KLADD_ANNEN } })
+    expect(kall).toEqual(['personal_fordelingsgrunnlag'])
+    expect(await iKladden()).toEqual({
+      vakter: [
+        [id('Alma Berg'), dag[1]],
+        [id('Sanna Myhre'), dag[8]],
+      ],
+      forslag: false,
+    })
+  })
+
+  it('en kladd som er laget mens brukeren så ingen, eller avbrutt mens brukeren så den, gir konflikt', async () => {
+    await vakt('Sanna Myhre', dag[8]!)
+    expect(await post('adminB', periode({ forventetRevisjon: null }))).toMatchObject({ status: 409, svar: { feil: KLADD_ANNEN } })
+    expect(await iKladden()).toEqual({ vakter: [[id('Sanna Myhre'), dag[8]]], forslag: false })
+
+    const sett = await kladdrevisjon()
+    await p.kall('adminB', 'select public.personal_avbryt_kladd($1, $2)', [p.S, sett])
+    expect(await post('adminB', periode({ forventetRevisjon: sett }))).toMatchObject({ status: 409, svar: { feil: KLADD_ANNEN } })
+    expect(await iKladden()).toBeNull()
+  })
+})
+
+describe('rollen ved lagringen (K-DAT-1, K-TIL-7)', () => {
+  /**
+   * arkitektB er lokal administrator i Sandkasse; testen tar det bort mens
+   * forslaget lages og setter det tilbake etterpå (uten utløserne, for
+   * Sandkasse har ingen annen administrator).
+   */
+  const administrator = (til: string | null) =>
+    p.somServer(async (tx) => {
+      await tx.query('set local session_replication_role = replica')
+      await tx.query('update public.fagmiljoadministratorer set til = $3 where bruker_id = $1 and fagmiljo_id = $2', [p.id('arkitektB'), p.S, til])
+    })
+  /** Et fritak i perioden, så de skjermede tallene fra beregningen ville avhenge av det. */
+  async function medFritak() {
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[2], revisjon: null, status: S_ID.away }])])
+    const borte = (await kalender(p, 'arkitektB', dag[2]!, dag[2]!)).oppforinger[0]!
+    await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [p.S, id('Alma Berg'), dag[2], borte.revisjon, borte.fritak_revisjon])
+  }
+
+  it('lokal administrator får tallene; nedgradert til vaktplanansvarlig mens forslaget lages, får svaret ingen av dem', async () => {
+    await medFritak()
+    const full = await post('arkitektB', periode())
+    expect(full.status).toBe(200)
+    expect(full.svar.forslag).toMatchObject({ fairness: expect.any(Array) })
+
+    await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('arkitektB')])
+    forKall = async (f) => {
+      if (f === 'personal_lagre_forslag') await administrator(new Date().toISOString())
+    }
+    try {
+      const r = await post('arkitektB', periode({ modus: 'repair' }))
+      expect(r.status).toBe(200)
+      expect(r.svar.forslag).toMatchObject({ fairness: null, localOptimum: null })
+      expect(r.tekst).not.toMatch(/exempt|fritak|historyTarget|avtrykk/)
+      expect((await grunnlag(p, 'arkitektB')).rolle).toBe('planner')
+    } finally {
+      forKall = async () => {}
+      await administrator(null)
+      await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, false)', [p.S, p.id('arkitektB')])
+    }
+    expect((await grunnlag(p, 'arkitektB')).rolle).toBe('localAdmin')
+  })
+
+  it('uten skrivetilgang ved lagringen lagres ingenting, og svaret har ingen tall', async () => {
+    await medFritak()
+    forKall = async (f) => {
+      if (f === 'personal_lagre_forslag') await administrator(new Date().toISOString())
+    }
+    try {
+      const r = await post('arkitektB', periode())
+      expect(r).toMatchObject({ status: 404, svar: { feil: 'Finnes ikke.' } })
+      expect(r.tekst).not.toMatch(/fairness|historyTarget|changes/)
+    } finally {
+      forKall = async () => {}
+      await administrator(null)
+    }
+    expect(lesKladdsvar(await p.kall('arkitektB', 'select public.personal_kladd($1)', [p.S])).kladd).toBeNull()
   })
 })
 

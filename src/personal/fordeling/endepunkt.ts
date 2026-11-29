@@ -10,13 +10,17 @@
  *  1. den innloggede autentiseres med sitt eget token hos Supabase Auth;
  *  2. rollen slås opp som den innloggede (`personal_grunnlag`): bare den som
  *     redigerer kalenderen, får lage forslag;
- *  3. det som er sendt inn, kontrolleres (perioden, modusen og tillatelsen);
+ *  3. det som er sendt inn, kontrolleres (perioden, modusen, tillatelsen og
+ *     revisjonen av kladden brukeren så);
  *  4. først da brukes tjenesterollen, mot to funksjoner som bare den når, og
  *     som kontrollerer rollen på nytt som den innloggede
  *     (`personal_fordelingsgrunnlag` og `personal_lagre_forslag`).
  *
- * Nettleseren får kladden slik databasen lagret den, og forslaget etter
- * lesemodellen (`proposalView`), aldri grunnlaget med fritaket. Den hemmelige
+ * Kladden må være den brukeren så (`forventetRevisjon`, null uten kladd), både
+ * før beregningen og ved lagringen, så et forslag aldri lydløst erstatter en
+ * annens nyere arbeid i kladden (A-PUB-10). Nettleseren får kladden slik
+ * databasen lagret den, og forslaget etter lesemodellen (`proposalView`) for
+ * rollen ved lagringen, aldri grunnlaget med fritaket (K-DAT-1, K-TIL-7). Den hemmelige
  * nøkkelen leses fra miljøet her og forlater aldri serveren.
  */
 import { createClient } from '@supabase/supabase-js'
@@ -51,6 +55,9 @@ export interface Fordelingsoppsett {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MODUSER: readonly AllocationMode[] = ['repair', 'new']
 const FINNES_IKKE = new Set(['P0002', '42501'])
+
+/** Kladden er en annen enn den brukeren så da forslaget ble bestilt. */
+export const KLADD_ANNEN = 'Kladden er endret siden du så den. Se over kladden og lag forslaget på nytt.'
 
 /** Oppsettet mot Supabase, med adressen og nøklene i miljøet. */
 export function supabaseoppsett(miljo: Miljo): Fordelingsoppsett {
@@ -104,15 +111,20 @@ async function kall(rpc: Rpc, funksjon: string, argumenter: Record<string, unkno
   return data
 }
 
-/** Forespørselen: fagmiljøet og perioden, modusen og tillatelsen (`AllocationRequest`). */
-async function lesForesporsel(foresporsel: Request): Promise<{ fagmiljo: string; request: AllocationRequest }> {
+/** Forespørselen: fagmiljøet, perioden, modusen og tillatelsen (`AllocationRequest`) og revisjonen av kladden brukeren så. */
+async function lesForesporsel(foresporsel: Request): Promise<{ fagmiljo: string; request: AllocationRequest; forventetRevisjon: number | null }> {
   const o = objekt(await foresporsel.json().catch(() => null))
-  const { fagmiljo, fra, til, modus, tillatPublisert } = o
+  const { fagmiljo, fra, til, modus, tillatPublisert, forventetRevisjon } = o
   if (typeof fagmiljo !== 'string' || !UUID.test(fagmiljo)) throw new Avvist(400, 'Ukjent fagmiljø.')
   if (!isIsoDate(fra) || !isIsoDate(til)) throw new Avvist(400, 'Perioden må ha en start og en slutt.')
   if (!MODUSER.includes(modus as AllocationMode)) throw new Avvist(400, 'Ukjent modus for forslaget.')
   if (tillatPublisert !== undefined && typeof tillatPublisert !== 'boolean') throw new Avvist(400, 'Ukjent tillatelse.')
-  return { fagmiljo, request: { from: fra, to: til, mode: modus as AllocationMode, allowPublished: tillatPublisert === true } }
+  if (forventetRevisjon !== null && !(Number.isSafeInteger(forventetRevisjon) && (forventetRevisjon as number) > 0)) throw new Avvist(400, 'Ukjent revisjon av kladden.')
+  return {
+    fagmiljo,
+    request: { from: fra, to: til, mode: modus as AllocationMode, allowPublished: tillatPublisert === true },
+    forventetRevisjon: forventetRevisjon as number | null,
+  }
 }
 
 /** «Lag forslag» og «Oppdater forslaget»: lager forslaget for perioden og legger det i kladden. */
@@ -122,7 +134,7 @@ export async function behandleFordeling(foresporsel: Request, miljo: Miljo, opps
     const token = bearer(foresporsel)
     const bruker = token ? await oppsett.innlogget(token).catch(() => null) : null
     if (!token || !bruker) throw new Avvist(401, 'Du er ikke logget inn.')
-    const { fagmiljo, request } = await lesForesporsel(foresporsel)
+    const { fagmiljo, request, forventetRevisjon } = await lesForesporsel(foresporsel)
 
     // Rollen, som den innloggede.
     const g = objekt(await kall(oppsett.somBruker(token), 'personal_grunnlag', { fagmiljo }))
@@ -136,16 +148,22 @@ export async function behandleFordeling(foresporsel: Request, miljo: Miljo, opps
     const tjeneste = oppsett.tjeneste()
     if (!tjeneste) throw new Error('Den hemmelige nøkkelen mangler i miljøet.')
     const grunnlag = lesFordelingsgrunnlag(await kall(tjeneste, 'personal_fordelingsgrunnlag', { fagmiljo, bruker, fra, til }), fagmiljo)
+    // Kladden brukeren så, før beregningen; lagringen kontrollerer det samme igjen, under låsen.
+    if ((grunnlag.kladd.kladd?.revisjon ?? null) !== forventetRevisjon) throw new Avvist(409, KLADD_ANNEN, true)
     const { lagring, visning } = lagForslag(grunnlag, request)
-    const kladd = await kall(tjeneste, 'personal_lagre_forslag', {
-      fagmiljo,
-      bruker,
-      forventet_revisjon: lagring.forventetRevisjon,
-      endringer: lagring.endringer,
-      forslag: lagring.forslag,
-      avtrykk: lagring.avtrykk,
-    })
-    return svar(200, { kladd, forslag: visning })
+    const { rolle, ...kladd } = objekt(
+      await kall(tjeneste, 'personal_lagre_forslag', {
+        fagmiljo,
+        bruker,
+        forventet_revisjon: forventetRevisjon,
+        endringer: lagring.endringer,
+        forslag: lagring.forslag,
+        avtrykk: lagring.avtrykk,
+      }),
+    )
+    // Etter rollen ved lagringen: den kan være lavere enn da grunnlaget ble lest.
+    if (!isRole(rolle) || !can(rolle, 'editCalendar')) throw new Error('Lagringen ga ingen rolle.')
+    return svar(200, { kladd, forslag: visning(rolle) })
   } catch (e) {
     if (e instanceof Avvist) return svar(e.status, { feil: e.message, ...(e.konflikt ? { konflikt: true } : {}) })
     if (e instanceof DomainError) return svar(422, { feil: e.message })

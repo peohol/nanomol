@@ -38,12 +38,15 @@ interface Svar {
   svar: { kladd?: unknown; forslag?: { fairness: FairnessRow[] | null; uncovered: unknown[] }; feil?: string }
 }
 
+/** Forslaget som `person`, som har sett kladden slik den er nå. */
 async function forslag(person: Person | string, fra: string, til: string, ekstra: Record<string, unknown> = {}, fagmiljo = p.S): Promise<Svar> {
+  const forventetRevisjon =
+    (await p.somServer((tx) => tx.query<{ r: string }>('select revisjon::text as r from personal.kladder where fagmiljo_id = $1', [fagmiljo]))).rows[0]?.r ?? null
   const r = await behandleFordeling(
     new Request('http://lokal/api/personal-fordeling', {
       method: 'POST',
       headers: { authorization: `Bearer ${testtoken(person)}` },
-      body: JSON.stringify({ fagmiljo, fra, til, modus: 'new', ...ekstra }),
+      body: JSON.stringify({ fagmiljo, fra, til, modus: 'new', forventetRevisjon: forventetRevisjon && Number(forventetRevisjon), ...ekstra }),
     }),
     {},
     fordelingsoppsett(p),
@@ -277,51 +280,98 @@ describe('vaktfritaket (A-FAS-04, A-FAS-05, A-FAS-07)', () => {
 })
 
 describe('stillingen slik den var hver dag (#602)', () => {
-  it('en LIS som er overlege fra i dag: 10 tidligere vakter med halvparten hver, og to nye med 1/3 og 2/3 (10·½ + 2·⅓ og 10·½ + 2·⅔)', async () => {
-    const f = await syntetiskFagmiljo(p, { nokkel: 'fasit-stilling', navn: 'Fasit stilling', administrator: 'Ada', medlemmer: { Ada: 'Ada', Kari: 'Kari', Per: 'Per' } })
-    const stilling = async (navn: string) =>
-      (await p.somServer((tx) => tx.query<{ id: string }>(`select id from public.stillinger where lower(navn) = $1`, [navn]))).rows[0]!.id
-    const [lis, overlege] = [await stilling('lis'), await stilling('overlege')]
-    // Rollevektene for stillingene, som i Sandkasse (LIS 2 og overlege 1 på vakt 1), og ingen vakt 2.
+  const stilling = async (navn: string) =>
+    (await p.somServer((tx) => tx.query<{ id: string }>(`select id from public.stillinger where lower(navn) = $1`, [navn]))).rows[0]!.id
+
+  /**
+   * Et eget fagmiljø der `a` og `b` er kvalifisert for vakt 1 fra før de ti
+   * tidligere vaktene, som de har annenhver, med rollevektene `vekter` på
+   * vakt 1 og ingen vakt 2, fra i dag eller, med `tidligere`, også de
+   * tidligere dagene. Stillingshistorikken til de to settes i testen.
+   */
+  async function toPaVakt(nokkel: string, navn: [string, string, string], vekter: Record<string, number>, tidligere = false) {
+    const [administrator, a, b] = navn
+    const f = await syntetiskFagmiljo(p, { nokkel, navn: `Fasit ${nokkel}`, administrator, medlemmer: Object.fromEntries(navn.map((n) => [n, n])) })
     const regler = {
       ...PILOT,
       staffing: PILOT.staffing.map((r) =>
-        r.statusId === V1 ? { ...r, categoryWeights: { [lis]: 2, [overlege]: 1 } } : { ...r, perWeekday: r.perWeekday.map(() => 0) as typeof r.perWeekday },
+        r.statusId === V1 ? { ...r, categoryWeights: vekter } : { ...r, perWeekday: r.perWeekday.map(() => 0) as typeof r.perWeekday },
       ),
     }
-    await p.kall(f.konto.Ada, 'select public.personal_lagre_oppsett($1, $2, 1)', [
+    await p.kall(f.konto[administrator]!, 'select public.personal_lagre_oppsett($1, $2, 1)', [
       f.id,
       JSON.stringify({ enhet: { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }, regler }),
     ])
-    const medarbeider = async (konto: string) =>
-      (await p.somServer((tx) => tx.query<{ id: string }>(`select id from personal.medarbeidere where fagmiljo_id = $1 and bruker_id = $2`, [f.id, konto]))).rows[0]!.id
-    const [kari, per] = [await medarbeider(f.konto.Kari), await medarbeider(f.konto.Per)]
-    // Medarbeidere og kvalifisert for vakt 1 fra før de tidligere vaktene; Kari var LIS til i går og er overlege fra i dag.
-    for (const m of [kari, per]) {
+    if (tidligere) await utenUtlosere(`update personal.oppsett set gjelder_fra = '2026-01-01' where fagmiljo_id = $1 and versjon = 2`, [f.id])
+    const konto = [f.konto[a]!, f.konto[b]!] as const
+    const medarbeider = async (k: string) =>
+      (await p.somServer((tx) => tx.query<{ id: string }>(`select id from personal.medarbeidere where fagmiljo_id = $1 and bruker_id = $2`, [f.id, k]))).rows[0]!.id
+    const ider = [await medarbeider(konto[0]), await medarbeider(konto[1])] as const
+    for (const m of ider) {
       await utenUtlosere(`update personal.medarbeiderperioder set fra = '2026-01-01' where medarbeider_id = $1`, [m])
       await utenUtlosere(`insert into personal.kvalifikasjoner (medarbeider_id, status_id, fra) values ($1, $2, '2026-01-01')`, [m, V1])
     }
-    await utenUtlosere(`delete from intern.stillingshistorikk where bruker_id = any ($1)`, [[f.konto.Kari, f.konto.Per]])
+    await utenUtlosere(`delete from intern.stillingshistorikk where bruker_id = any ($1)`, [[...konto]])
+    for (const [k, d] of arbeidsdager(addDays(iDag, -1), 10, true).entries())
+      await utenUtlosere(
+        `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ($1, $2, $3, $4, (personal.oppsett_for($1, $3)).versjon)`,
+        [f.id, ider[k % 2]!, d, V1],
+      )
+    /** Forventet over tidshorisonten og i perioden for `a` og `b`, med et forslag for de to neste arbeidsdagene. */
+    const tall = async () => {
+      const dager = arbeidsdager(iDag, 2)
+      const s = await forslag(f.konto[administrator]!, dager[0]!, dager[1]!, {}, f.id)
+      expect(s.status).toBe(200)
+      const rad = (m: string) => s.svar.forslag!.fairness!.find((r) => r.personId === m && r.statusId === V1)!
+      return ider.map((m) => [round(rad(m).historyTarget), round(rad(m).target)])
+    }
+    return { administrator: f.konto[administrator]!, konto, tall }
+  }
+
+  it('en LIS som er overlege fra i dag: 10 tidligere vakter med halvparten hver, og to nye med 1/3 og 2/3 (10·½ + 2·⅓ og 10·½ + 2·⅔)', async () => {
+    const [lis, overlege] = [await stilling('lis'), await stilling('overlege')]
+    // Rollevektene for stillingene, som i Sandkasse (LIS 2 og overlege 1 på vakt 1).
+    const { konto, tall } = await toPaVakt('fasit-stilling', ['Ada', 'Kari', 'Per'], { [lis]: 2, [overlege]: 1 })
+    // Kari var LIS til i går og er overlege fra i dag.
     await utenUtlosere(`insert into intern.stillingshistorikk (bruker_id, fra, stilling_id, endret_kl) values ($1, null, $3, now()), ($1, $4, $5, now()), ($2, null, $3, now())`, [
-      f.konto.Kari,
-      f.konto.Per,
+      konto[0],
+      konto[1],
       lis,
       iDag,
       overlege,
     ])
-    const tidligere = arbeidsdager(addDays(iDag, -1), 10, true)
-    for (const [k, d] of tidligere.entries())
-      await utenUtlosere(
-        `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon) values ($1, $2, $3, $4, (personal.oppsett_for($1, $3)).versjon)`,
-        [f.id, k % 2 ? per : kari, d, V1],
-      )
-    const dager = arbeidsdager(iDag, 2)
-    const s = await forslag(f.konto.Ada, dager[0]!, dager[1]!, {}, f.id)
-    expect(s.status).toBe(200)
-    const rad = (m: string) => s.svar.forslag!.fairness!.find((r) => r.personId === m && r.statusId === V1)!
-    expect(round(rad(kari).historyTarget)).toBe(round(5 + 2 / 3))
-    expect(round(rad(per).historyTarget)).toBe(round(5 + 4 / 3))
-    expect(round(rad(kari).target)).toBe(round(2 / 3))
-    expect(round(rad(per).target)).toBe(round(4 / 3))
+    expect(await tall()).toEqual([
+      [round(5 + 2 / 3), round(2 / 3)],
+      [round(5 + 4 / 3), round(4 / 3)],
+    ])
+  })
+
+  it('en stilling som fjernes fra lista, beholder vekten på tidligere dager: 20/3 og 10/3 før og etter (A-NY-19, personal.md §8.5)', async () => {
+    const overlege = await stilling('overlege')
+    const kategori = (await p.somServer((tx) => tx.query<{ k: string }>(`select kategori_id as k from public.stillinger where id = $1`, [overlege]))).rows[0]!.k
+    const ny = await p.kall<string>('systemarkitekt', `select public.lagre_stilling(null, $1, 'Fasitstilling')`, [kategori])
+    // Vektene 2 og 1 gjaldt også de tidligere dagene.
+    const { administrator, konto, tall } = await toPaVakt('fasit-fjernet', ['Eva', 'Ola', 'Siri'], { [ny]: 2, [overlege]: 1 }, true)
+    // Ola har hatt den nye stillingen hele tiden, Siri overlege.
+    await utenUtlosere(`update public.profiles set stilling_id = $2 where id = $1`, [konto[0], ny])
+    await utenUtlosere(`insert into intern.stillingshistorikk (bruker_id, fra, stilling_id, endret_kl) values ($1, null, $3, now()), ($2, null, $4, now())`, [
+      konto[0],
+      konto[1],
+      ny,
+      overlege,
+    ])
+    // Ti tidligere vakter med vekt 2 og 1: 10·⅔ og 10·⅓, og to nye med ⅔ og ⅓ hver.
+    expect(await tall()).toEqual([
+      [round(20 / 3 + 4 / 3), round(4 / 3)],
+      [round(10 / 3 + 2 / 3), round(2 / 3)],
+    ])
+    // Den lokale administratoren gjør Ola til overlege fra i dag, og stillingen fjernes så fra lista (#602): de tidligere dagene står.
+    await p.kall(administrator, 'select public.sett_stilling($1, $2)', [konto[0], overlege])
+    expect(await p.kall('systemarkitekt', 'select public.fjern_stilling($1)', [ny])).toBe(0)
+    expect(await p.somServer(async (tx) => (await tx.query(`select 1 from public.stillinger where id = $1`, [ny])).rows.length)).toBe(0)
+    expect(await tall()).toEqual([
+      [round(20 / 3 + 1), 1],
+      [round(10 / 3 + 1), 1],
+    ])
   })
 })

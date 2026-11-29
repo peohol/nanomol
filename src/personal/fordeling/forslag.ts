@@ -48,7 +48,8 @@ function lesStillinger(v: unknown): Map<string, Stillingsperiode[]> {
     const fra = tekst(o.fra)
     const til = tekst(o.til)
     if (!m || !fra || !til) continue
-    ut.set(m, [...(ut.get(m) ?? []), { fra, til, stilling: tekst(o.stilling) }])
+    const fjernet = tekst(o.fjernet)
+    ut.set(m, [...(ut.get(m) ?? []), { fra, til, stilling: tekst(o.stilling), ...(fjernet ? { fjernet } : {}) }])
   }
   return ut
 }
@@ -83,7 +84,6 @@ export function lesFordelingsgrunnlag(svar: unknown, fagmiljo: string): Fordelin
 
 /** Det som lagres i kladden med forslaget (`personal_lagre_forslag`). */
 export interface Lagring {
-  forventetRevisjon: number | null
   endringer: Kladdendring[]
   forslag: { request: AllocationRequest; notater: string[]; grunnlagFra: IsoDate; grunnlagTil: IsoDate }
   avtrykk: string
@@ -100,7 +100,7 @@ export const OPERATIV_ENDRING = 'Forslaget ville endret noe utenfor kladden. Ing
  * meldingen til brukeren når det ikke kan lages (perioden, reglene, eller et
  * grunnlag lest for et annet tidsrom enn oppsettet nå krever).
  */
-export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): { lagring: Lagring; visning: Forslagsvisning } {
+export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): { lagring: Lagring; visning: (rolle: Role) => Forslagsvisning } {
   const { op, iDag, rolle } = g
   const tidsrom = grunnlagstidsrom(op, request, iDag)
   if (tidsrom.fra !== g.fra || tidsrom.til !== g.til) throw new DomainError(ENDRET_OPPSETT)
@@ -121,14 +121,16 @@ export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): {
     const o = entryAt(op, c.personId, c.date)
     return o ? (g.revisjoner.get(o.id) ?? null) : null
   }
-  const { state: _s, ...visning } = proposalView(p, rolle)
   return {
     lagring: {
-      forventetRevisjon: kladd?.revisjon ?? null,
       endringer: kladdendringer(kladd, endredeCeller(kladd, f.kladd), erstatter),
       forslag: { request, notater: p.notes, grunnlagFra: g.fra, grunnlagTil: g.til },
       avtrykk: g.avtrykk,
     },
-    visning,
+    // Etter rollen ved lagringen, som kan være en annen enn da grunnlaget ble lest (K-DAT-1).
+    visning: (r) => {
+      const { state: _s, ...v } = proposalView(p, r)
+      return v
+    },
   }
 }

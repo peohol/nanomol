@@ -18,7 +18,10 @@
 --    endringene legges i kladden med de vanlige kontrollene (kjernen i
 --    `personal_endre_kladd`, nå `personal.endre_kladd`), og forslaget lagres
 --    på kladden med avtrykket.
---    Avvises (`PT409`) når kladden eller grunnlaget er endret siden lesingen.
+--    Avvises (`PT409`) når kladden er endret siden brukeren så den (revisjonen
+--    kommer fra nettleseren) eller grunnlaget er endret siden lesingen. Gir
+--    også rollen slik den er ved lagringen, så svaret med forslaget filtreres
+--    etter den og ikke etter rollen før beregningen (K-DAT-1, K-TIL-7).
 -- 4. **Foreldelsen**: kladden viser om grunnlaget er endret siden forslaget
 --    ble laget (`foreldet`), og publiseringen avviser et foreldet forslag
 --    (A-PUB-03), så det må oppdateres før det publiseres.
@@ -114,7 +117,10 @@ begin
     'fra', forslagsgrunnlag.fra,
     'til', forslagsgrunnlag.til,
     'stillinger', coalesce((
-      select jsonb_agg(jsonb_build_object('medarbeider', m.id, 'fra', s.fra, 'til', s.til, 'stilling', s.stilling_id) order by m.id, s.fra)
+      select jsonb_agg(jsonb_build_object('medarbeider', m.id, 'fra', s.fra, 'til', s.til, 'stilling', s.stilling_id)
+        -- En stilling som er fjernet fra lista, står med navnet, så tidligere vekter står (#602).
+        || case when s.fjernet then jsonb_build_object('fjernet', s.stilling) else '{}'::jsonb end
+        order by m.id, s.fra)
       from personal.medarbeidere m
       join intern.stillingsperioder(
         array(select x.bruker_id from personal.medarbeidere x
@@ -394,7 +400,7 @@ $$;
 -- --- 7. Lagringen av forslaget -------------------------------------------------------------
 
 -- Legger forslagets endringer i kladden og lagrer forslaget på den, som
--- `bruker`. `forventet_revisjon` er kladdens revisjon da grunnlaget ble lest
+-- `bruker`. `forventet_revisjon` er kladdens revisjon slik brukeren så den
 -- (null uten kladd), `avtrykk` grunnlagets. `endringer` er kladdendringer som
 -- i `personal_endre_kladd` (kan være tom). `forslag` har `request` (perioden,
 -- modusen og tillatelsen), `notater` og tidsrommet grunnlaget ble lest for
@@ -402,7 +408,7 @@ $$;
 -- tillatelsen til å endre publisert plan følger med før endringene vurderes.
 -- Oppsettet låses eksklusivt, så grunnlaget står til lagringen er ferdig. På
 -- en kladd må forslaget dekke hele kladden fra i dag og beholde tillatelsen
--- (`22023`), som `nyttForslagHinder` i domenet.
+-- (`22023`), som `nyttForslagHinder` i domenet. Gir kladden og rollen.
 create function public.personal_lagre_forslag(
   fagmiljo uuid, bruker uuid, forventet_revisjon bigint, endringer jsonb, forslag jsonb, avtrykk text
 )
@@ -421,9 +427,11 @@ declare
   tillat boolean;
   kladd personal.kladder;
   start date;
+  rolle text;
 begin
   perform personal.som_bruker(personal_lagre_forslag.bruker);
-  perform personal.krev_skrivetilgang(f, 'editCalendar');
+  -- Rollen står til lagringen er ferdig (tilgangslåsen); svaret til nettleseren filtreres etter den.
+  rolle := personal.krev_skrivetilgang(f, 'editCalendar');
   if jsonb_typeof(e) is distinct from 'array' then
     raise exception 'Endringene må være en liste.' using errcode = '22023';
   end if;
@@ -495,7 +503,7 @@ begin
   where k.id = kladd.id;
   -- Ny revisjon; kladden står også uten celler, med forslaget.
   perform personal.etter_kladdendring(kladd.id);
-  return personal.kladd_json(f);
+  return personal.kladd_json(f) || jsonb_build_object('rolle', rolle);
 end;
 $$;
 

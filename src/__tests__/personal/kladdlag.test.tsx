@@ -88,7 +88,7 @@ const { Kalender } = await import('../../personal/kalender/Kalender')
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { Vaktfordeling } = await import('../../personal/kalender/Vaktfordeling')
 const { Meldinger } = await import('../../personal/kalender/deler')
-const { behandleFordeling } = await import('../../personal/fordeling/endepunkt')
+const { behandleFordeling, KLADD_ANNEN } = await import('../../personal/fordeling/endepunkt')
 const { FORDELINGSADRESSE } = await import('../../personal/kalender/kladdmodell')
 
 let p: Personaldatabase
@@ -1328,6 +1328,21 @@ describe('kladden i kalenderen', () => {
       expect((screen.getByLabelText('Til') as HTMLInputElement).value).toBe(dag[8])
       expect(screen.queryByText(/Et nytt forslag må dekke hele kladden/)).toBeNull()
       expect((screen.getByRole('button', { name: 'Lag forslag' }) as HTMLButtonElement).disabled).toBe(false)
+    })
+
+    it('«Lag forslag» på en kladd en annen har endret før dørklokken ringte, avvises, og den nye kladden hentes (A-PUB-10)', async () => {
+      await kladdcelle('Sanna Myhre', dag[8]!, V1)
+      const u = await visFanen()
+      await screen.findByText(/1 endring\./)
+      // En annen vaktplanansvarlig legger en vakt i kladden; siden har ikke fått beskjed ennå.
+      await kladdcelle('Maja Holte', dag[3]!, V2)
+      await velgPeriode(u, dag[0]!, dag[9]!)
+      await u.click(screen.getByRole('button', { name: 'Lag forslag' }))
+      await screen.findByText(KLADD_ANNEN)
+      await screen.findByText(/2 endringer\./)
+      const lagret = (await p.kall<{ kladd: { celler: { medarbeider: string }[]; forslag?: unknown } }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd
+      expect(lagret.celler.map((c) => c.medarbeider).sort()).toEqual([id('Maja Holte'), id('Sanna Myhre')].sort())
+      expect(lagret.forslag).toBeUndefined()
     })
   })
 })

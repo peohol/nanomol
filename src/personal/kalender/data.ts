@@ -52,6 +52,8 @@ export interface Stillingsperiode {
   fra: IsoDate
   til: IsoDate
   stilling: string | null
+  /** Navnet når stillingen er fjernet fra lista siden (#602); den står likevel, så tidligere vekter står. */
+  fjernet?: string
 }
 
 function lesEnhet(v: unknown, fagmiljo: string): Unit {
@@ -123,6 +125,15 @@ function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate, stillinger
   return [...dager].sort()
 }
 
+/** Stillingene i periodene som er fjernet fra lista siden, med navnet de hadde (#602). */
+function fjernedeStillinger(g: Kalendergrunnlag): StaffCategory[] {
+  const kjente = new Set(g.kategorier.map((k) => k.id))
+  const ut = new Map<string, StaffCategory>()
+  for (const perioder of g.stillinger?.values() ?? [])
+    for (const p of perioder) if (p.stilling && p.fjernet && !kjente.has(p.stilling)) ut.set(p.stilling, { id: p.stilling, name: p.fjernet, short: p.fjernet })
+  return [...ut.values()]
+}
+
 /**
  * Domenets tilstand for registreringene: oppsettet og medarbeiderne slik de
  * gjelder hver dag, med medlemskap og kvalifikasjoner etter datoen som i
@@ -134,8 +145,10 @@ function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate, stillinger
  */
 export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag: IsoDate = g.iDag): PlannerState {
   const rules = g.regelsett[g.regelsett.length - 1]!
-  const kjente = new Set(g.kategorier.map((k) => k.id))
-  // En stilling som er fjernet fra lista, står som uten stilling (B14).
+  // En stilling som er fjernet fra lista, står i historikken med vekten den hadde (#602, personal.md §8.5).
+  // En ukjent stilling ellers står som uten stilling (B14).
+  const fjernede = fjernedeStillinger(g)
+  const kjente = new Set([...g.kategorier, ...fjernede].map((k) => k.id))
   const stilling = (m: Medarbeider, dag: IsoDate) => {
     const s = stillingPaa(m, dag, g.stillinger)
     return s && kjente.has(s) ? s : null
@@ -152,7 +165,7 @@ export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag
   )
   return {
     unit: g.enhet,
-    categories: harUtenStilling ? [...g.kategorier, UTEN_STILLING] : g.kategorier,
+    categories: [...g.kategorier, ...fjernede, ...(harUtenStilling ? [UTEN_STILLING] : [])],
     people,
     rules,
     ruleVersions: g.regelsett.slice(0, -1),
