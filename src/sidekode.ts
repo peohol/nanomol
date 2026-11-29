@@ -28,7 +28,15 @@ export const Diskusjonsmeny = senere(() => import('./components/diskusjoner/Disk
  */
 export const Personalside = senere(() => import('./personal/Personalside'), 'Personalside')
 
-/** Alle sidene over unntatt {@link Personalside}, i den rekkefølgen de er ført opp. */
+/**
+ * Personalpanelene på forsiden (`src/forside/registrerte.ts`): hentes på samme
+ * måte, først når panelet vises for noen med personalfunksjonen der hen
+ * arbeider, og står heller ikke blant {@link SENERE_SIDER}.
+ */
+export const Dagenidag = senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')
+export const Minevakterpanel = senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')
+
+/** Alle sidene over unntatt personalkoden ({@link Personalside} og panelene), i den rekkefølgen de er ført opp. */
 export const SENERE_SIDER = [
   Stoffside,
   Versjonsside,

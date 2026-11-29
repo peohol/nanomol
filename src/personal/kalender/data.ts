@@ -83,11 +83,14 @@ export function lesKalendergrunnlag(g: Personalgrunnlag, fagmiljo: string): Kale
   }
 }
 
-/** Er medarbeideren med i kalenderen dagen (`personal.aktiv_paa`)? */
-export function aktivPaa(m: Medarbeider, dag: IsoDate): boolean {
-  if (m.syntetisk) return dag >= m.aktivFra && (m.aktivTil === null || dag <= m.aktivTil)
-  return m.perioder.some((p) => p.fra <= dag && (p.til === null || dag <= p.til))
+/** Er medarbeideren med i kalenderen minst én dag fra og med `fra` til og med `til`? */
+export function aktivI(m: Medarbeider, fra: IsoDate, til: IsoDate): boolean {
+  const perioder = m.syntetisk ? [{ fra: m.aktivFra, til: m.aktivTil }] : m.perioder
+  return perioder.some((p) => p.fra <= til && (p.til === null || fra <= p.til))
 }
+
+/** Er medarbeideren med i kalenderen dagen (`personal.aktiv_paa`)? */
+export const aktivPaa = (m: Medarbeider, dag: IsoDate): boolean => aktivI(m, dag, dag)
 
 /** Den første dagen medarbeideren var med i kalenderen, etter hele medlemskapshistorikken. */
 export function forsteDag(m: Medarbeider): IsoDate | undefined {

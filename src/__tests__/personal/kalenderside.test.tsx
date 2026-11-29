@@ -28,10 +28,20 @@ const db = vi.hoisted(() => ({
   /** Rollen `personal_grunnlag` gir, eller feilkoden den svarer med. */
   grunnlag: { rolle: 'localAdmin' } as { rolle: string } | { feil: string },
   personalkodeHentet: false,
+  /** Personalpanelene på forsiden (P5). */
+  forsidekodeHentet: false,
 }))
 
 vi.mock('../../personal/Personalside', async (original) => {
   db.personalkodeHentet = true
+  return original()
+})
+vi.mock('../../personal/forside/Dagenidag', async (original) => {
+  db.forsidekodeHentet = true
+  return original()
+})
+vi.mock('../../personal/mine/Minevakter', async (original) => {
+  db.forsidekodeHentet = true
   return original()
 })
 vi.mock('../../auth/okt', () => ({
@@ -156,6 +166,20 @@ describe('uten personalfunksjonen i fagmiljøet', () => {
     expect(db.kall.some((k) => k.funksjon.startsWith('personal_'))).toBe(false)
     expect(db.personalkodeHentet).toBe(false)
   })
+
+  it('har ingen personalpaneler på forsiden, og en dag i kalenderen er en ukjent adresse', async () => {
+    db.personal = ['annet']
+    await visApp('#/')
+    await waitFor(() => expect(document.querySelector('.forside__paneler')).not.toBeNull())
+    expect(screen.queryByRole('region', { name: 'Dagen i dag' })).toBeNull()
+    expect(screen.queryByText('Mine vakter')).toBeNull()
+    cleanup()
+    await visApp('#/kalender/dag/2026-12-01')
+    await somUkjentAdresse('#/kalender/dag/2026-12-01')
+    expect(db.kall.some((k) => k.funksjon.startsWith('personal_'))).toBe(false)
+    expect(db.personalkodeHentet).toBe(false)
+    expect(db.forsidekodeHentet).toBe(false)
+  })
 })
 
 describe('med personalfunksjonen i fagmiljøet', () => {
@@ -183,9 +207,24 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
     expect(within(faner).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
       ['Kalender', '#/kalender', 'page'],
+      ['Mine vakter', '#/kalender/mine', null],
       ['Vaktfordeling', '#/kalender/vaktfordeling', null],
       ['Medarbeidere', '#/kalender/medarbeidere', null],
     ])
+  })
+
+  it('har Dagen i dag øverst og Mine vakter blant panelene på forsiden, uten å hente kladden', async () => {
+    db.personal = ['sandkasse']
+    db.grunnlag = { rolle: 'planner' }
+    await visApp('#/')
+    expect(await screen.findByRole('region', { name: 'Dagen i dag' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Mine vakter' })).toBeTruthy()
+    await waitFor(() => expect(db.kall.filter((k) => k.funksjon === 'personal_grunnlag').length).toBeGreaterThan(0))
+    expect(db.forsidekodeHentet).toBe(true)
+    expect(db.kall.filter((k) => k.funksjon.startsWith('personal_')).every((k) => k.argumenter.fagmiljo === 'sandkasse')).toBe(true)
+    expect(db.kall.some((k) => k.funksjon === 'personal_kladd')).toBe(false)
+    // Kalenderen har ikke noe oppsett i denne testen: panelene feiler for seg, resten av forsiden står.
+    expect((await screen.findAllByText('Kunne ikke hente dette nå.')).length).toBeGreaterThan(0)
   })
 
   it('viser Medarbeidere for vaktplanansvarlige, med adressen til fanen', async () => {
@@ -198,13 +237,14 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     expect(window.location.hash).toBe('#/kalender/medarbeidere')
   })
 
-  it('gir en kollega bare kalenderen, og en fane hen ikke har, blir kalenderen', async () => {
+  it('gir en kollega kalenderen og Mine vakter, og en fane hen ikke har, blir kalenderen', async () => {
     db.personal = ['sandkasse']
     db.grunnlag = { rolle: 'reader' }
     await visApp('#/kalender/medarbeidere')
     expect(await screen.findByText('Kalenderen har ikke noe oppsett ennå.')).toBeTruthy()
     await waitFor(() => expect(window.location.hash).toBe('#/kalender'))
-    expect(screen.queryByRole('navigation', { name: 'Kalender' })).toBeNull()
+    const faner = await screen.findByRole('navigation', { name: 'Kalender' })
+    expect(within(faner).getAllByRole('link').map((a) => a.textContent)).toEqual(['Kalender', 'Mine vakter'])
     expect(screen.queryByText('Ingen medarbeidere ennå.')).toBeNull()
   })
 
