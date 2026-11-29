@@ -327,24 +327,17 @@ export function Hint() {
 
 // --- Meldingene og angre ---------------------------------------------------------------------
 
-/** Meldingene nederst, med «Angre» når den siste endringen kan angres. */
+/** Meldingene nederst, med «Angre» så lenge endringen meldingen gjelder, er den som angres nå. */
 export function Meldinger() {
-  const { toasts, dismiss, undo, undoLabel } = useKalender()
+  const { toasts, dismiss, angreFra } = useKalender()
   return createPortal(
     <div className="kmeldinger" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="kmelding" data-tone={t.tone} role={t.tone === 'error' ? 'alert' : undefined}>
           {t.tone === 'warning' ? <KIkon navn="udekket" /> : t.tone === 'error' ? <KIkon navn="advarsel" /> : null}
           <span className="kmelding__tekst">{t.message}</span>
-          {t.undoable && undoLabel ? (
-            <button
-              type="button"
-              className="kmelding__knapp"
-              onClick={() => {
-                undo()
-                dismiss(t.id)
-              }}
-            >
+          {t.undoable ? (
+            <button type="button" className="kmelding__knapp" onClick={() => angreFra(t.id)}>
               <KIkon navn="angre" /> Angre
             </button>
           ) : null}

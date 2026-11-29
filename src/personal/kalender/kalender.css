@@ -162,6 +162,15 @@
   text-align: center;
 }
 
+.kal__sanntid {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
 .kal__feil {
   display: flex;
   flex-wrap: wrap;

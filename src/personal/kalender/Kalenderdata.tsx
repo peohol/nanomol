@@ -82,8 +82,14 @@ export interface Melding {
   id: number
   message: string
   tone: Meldingstone
-  /** Meldingen gjelder den siste endringen, som kan angres herfra. */
+  /** Meldingen gjelder den endringen som angres nå (den øverste i angrelisten), så den kan angres herfra. */
   undoable: boolean
+}
+
+/** Meldingen en endring får når den er lagret (udekkede vakter); en endring som avvises, får bare feilen. */
+export interface Varsel {
+  tekst: string
+  tone: Meldingstone
 }
 
 export interface Kalenderdata {
@@ -105,21 +111,31 @@ export interface Kalenderdata {
   hentefeil: string | null
   provIgjen: () => void
   /**
+   * Sanntiden er nede: andres endringer kommer ikke inn av seg selv, så det
+   * som vises, kan være foreldet. Står til kanalen er tilkoblet igjen og alt
+   * som er hentet, er hentet på nytt etter det; en vanlig henting alene
+   * friskmelder den ikke.
+   */
+  sanntidNede: boolean
+  /**
    * Lagrer overgangen fra `base` til `next` som én endring som kan angres.
    * `base` er tilstanden endringen er regnet ut fra (standard: den viste);
    * bare cellene som er endret fra den, lagres, så det som har kommet fra
    * andre i mellomtiden, ikke skrives over. Kaster `DomainError` med en gang
    * når rollen ikke kan gjøre den; ellers svarer løftet om databasen tok
-   * imot den.
+   * imot den. `varsel` vises først når databasen har tatt imot endringen,
+   * med «Angre» for nettopp den endringen.
    */
-  commit: (label: string, next: PlannerState, base?: PlannerState) => Promise<boolean>
+  commit: (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel) => Promise<boolean>
   undo: () => void
   redo: () => void
   undoLabel: string | null
   redoLabel: string | null
   toasts: Melding[]
-  notify: (message: string, tone?: Meldingstone, undoable?: boolean) => void
+  notify: (message: string, tone?: Meldingstone) => void
   dismiss: (id: number) => void
+  /** Angrer endringen meldingen gjelder, om den fortsatt er den som angres nå; ellers ingenting. */
+  angreFra: (meldingId: number) => void
 }
 
 const Kontekst = createContext<Kalenderdata | null>(null)
@@ -172,6 +188,7 @@ interface Venter {
   /** Det brukeren så i de samme cellene; endringen sendes med de revisjonene (A-NY-12). */
   sett: Map<string, Sett>
   slag: Slag
+  varsel?: Varsel
   svar: (ok: boolean) => void
   /** Revisjonen hver celle i `mal` fikk da endringen ble lagret (`null`: tom). */
   resultat?: Map<string, Celleversjon | null>
@@ -296,6 +313,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const [venter, setVenter] = useState<readonly Venter[]>([])
   const [historie, setHistorie] = useState<{ past: Historie[]; future: Historie[] }>({ past: [], future: [] })
   const [hentefeil, setHentefeil] = useState<string | null>(null)
+  const [sanntidNede, settSanntidNede] = useState(false)
   const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const [toasts, setToasts] = useState<Melding[]>([])
 
@@ -342,13 +360,27 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
 
   // --- Meldingene ---------------------------------------------------------------------
   const nr = useRef(0)
-  const notify = useCallback((message: string, tone: Meldingstone = 'info', undoable = false) => {
-    nr.current += 1
-    const id = nr.current
-    setToasts((t) => [...t.slice(-2), { id, message, tone, undoable }])
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), undoable ? 7000 : 4500)
+  /** Endringen hver melding gjelder, når den kan angres derfra. */
+  const meldingGjelder = useRef(new Map<number, Historie>())
+  const fjernMelding = useCallback((id: number) => {
+    meldingGjelder.current.delete(id)
+    setToasts((t) => t.filter((x) => x.id !== id))
   }, [])
-  const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])
+  const melde = useCallback(
+    (message: string, tone: Meldingstone, gjelder?: Historie) => {
+      nr.current += 1
+      const id = nr.current
+      if (gjelder) meldingGjelder.current.set(id, gjelder)
+      setToasts((t) => {
+        for (const x of t.slice(0, -2)) meldingGjelder.current.delete(x.id)
+        return [...t.slice(-2), { id, message, tone, undoable: false }]
+      })
+      window.setTimeout(() => fjernMelding(id), gjelder ? 7000 : 4500)
+    },
+    [fjernMelding],
+  )
+  const notify = useCallback((message: string, tone: Meldingstone = 'info') => melde(message, tone), [melde])
+  const dismiss = fjernMelding
 
   // --- Hentingen ------------------------------------------------------------------------
   /** Månedene som skal hentes på nytt når køen er tom. */
@@ -360,6 +392,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    * til da, også om andre hentinger lykkes. Ingenting prøves igjen av seg selv.
    */
   const utdaterte = useRef(new Set<Maned>())
+  /** Sanntidskanalen: nede nå, nummeret på tilkoblingen, og månedene som må hentes etter den før sanntiden er frisk. */
+  const kanal = useRef({ nede: false, nr: 0, gjenstar: new Set<Maned>() })
+  const friskmeld = useCallback(() => {
+    if (!kanal.current.nede && !kanal.current.gjenstar.size) settSanntidNede(false)
+  }, [])
   /** Øker for hver lagret endring og ved et nytt fagmiljø eller ny rolle, så et eldre svar ikke skriver over noe nyere. */
   const endringsnr = useRef(0)
   const henter = useRef(new Set<Maned>())
@@ -402,6 +439,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         for (const gruppe of iKall(nye)) {
           const rom = tidsromFor(gruppe)!
           const start = endringsnr.current
+          const tilkobling = kanal.current.nr
           const oppforinger = await hentKalender(fagmiljo, rom.fra, rom.til)
           if (!levende.current) return
           for (const m of gruppe) ferdige.add(m)
@@ -411,8 +449,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           }
           legg(gruppe.map((maned) => ({ maned, oppforinger: oppforinger.filter((o) => manedFor(o.entry.date) === maned) })))
           for (const m of gruppe) utdaterte.current.delete(m)
+          // Bare en henting som begynte mens kanalen var oppe, viser at det andre har endret, er med.
+          if (tilkobling === kanal.current.nr && !kanal.current.nede) for (const m of gruppe) kanal.current.gjenstar.delete(m)
         }
         if (!utdaterte.current.size) setHentefeil(null)
+        friskmeld()
       } catch (e) {
         // Også gruppene etter den som feilet, er ikke hentet.
         for (const m of nye) if (!ferdige.has(m)) utdaterte.current.add(m)
@@ -426,7 +467,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         void hent(igjen, true)
       }
     },
-    [fagmiljo, legg],
+    [fagmiljo, legg, friskmeld],
   )
 
   const vis = useCallback((fra: IsoDate, til: IsoDate) => {
@@ -466,6 +507,9 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       const hentede = new Set(ref.current.maneder.keys())
       const maneder = [...ringt].filter((m) => hentede.has(m) || henter.current.has(m) || utdaterte.current.has(m))
       ringt.clear()
+      // Det som ikke lenger er hentet, holder ikke sanntiden nede.
+      for (const m of kanal.current.gjenstar) if (!maneder.includes(m)) kanal.current.gjenstar.delete(m)
+      friskmeld()
       if (maneder.length) void hent(maneder, true)
       if (grunnlagRingt) {
         grunnlagRingt = false
@@ -483,12 +527,20 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         senere()
       },
       vedStatus: (status) => {
-        if (status === 'frakoblet') return
+        const k = kanal.current
+        if (status === 'frakoblet') {
+          // Ingen ny henting og ingen ny tilkobling herfra (klienten kobler selv til igjen); bare beskjed.
+          k.nede = true
+          settSanntidNede(true)
+          return
+        }
         // Tilkoblet, første gang eller igjen: en endring før kanalen sto, eller mens den var nede, har ikke
         // ringt. Det som er hentet, og det som hentes nå, hentes én gang til, og grunnlaget med.
-        for (const m of ref.current.maneder.keys()) ringt.add(m)
-        for (const m of henter.current) ringt.add(m)
-        for (const m of utdaterte.current) ringt.add(m)
+        k.nede = false
+        k.nr += 1
+        k.gjenstar = new Set([...ref.current.maneder.keys(), ...henter.current, ...utdaterte.current])
+        for (const m of k.gjenstar) ringt.add(m)
+        friskmeld()
         grunnlagRingt = true
         senere()
       },
@@ -497,7 +549,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       if (tidtaker) clearTimeout(tidtaker)
       stopp()
     }
-  }, [fagmiljo, hent])
+  }, [fagmiljo, hent, friskmeld])
 
   // --- Endringene -------------------------------------------------------------------------
   const kjorer = useRef(false)
@@ -584,9 +636,9 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           const celler = await send(v)
           if (!levende.current) return
           ok = true
-          if (celler.length) {
+          const lagret: Historie | undefined = celler.length ? { label: v.label, celler } : undefined
+          if (lagret) {
             setHistorie((h) => {
-              const lagret: Historie = { label: v.label, celler }
               if (v.slag.type === 'ny') return { past: [...h.past, lagret].slice(-MAKS_HISTORIE), future: [] }
               const x = v.slag.historie
               const past = medGjenopprettede(h.past.filter((y) => y !== x), x, lagret)
@@ -594,6 +646,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
               return v.slag.type === 'angre' ? { past, future: [lagret, ...future] } : { past: [...past, lagret], future }
             })
           }
+          if (v.varsel) melde(v.varsel.tekst, v.varsel.tone, lagret)
         } catch (e) {
           if (!levende.current) return
           const feil = e as Error
@@ -621,12 +674,12 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       skitne.current.clear()
       void hent(igjen, true)
     }
-  }, [send, notify, hent, settVenter])
+  }, [send, notify, melde, hent, settVenter])
 
   const legInn = useCallback(
-    (label: string, mal: Map<string, CalendarEntry | undefined>, sett: Map<string, Sett>, slag: Slag): Promise<boolean> =>
+    (label: string, mal: Map<string, CalendarEntry | undefined>, sett: Map<string, Sett>, slag: Slag, varsel?: Varsel): Promise<boolean> =>
       new Promise<boolean>((svar) => {
-        const v: Venter = { label, mal: new Map(), sett, slag, svar }
+        const v: Venter = { label, mal: new Map(), sett, slag, svar, ...(varsel ? { varsel } : {}) }
         // Hver viste registrering knyttes til endringen den kommer fra (en kopi når den er brukt før).
         for (const [k, e] of mal) {
           const egen = e && (versjonAv.current.has(e) || fraEndring.current.has(e)) ? { ...e } : e
@@ -648,7 +701,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   }, [])
 
   const commit = useCallback(
-    (label: string, next: PlannerState, base?: PlannerState): Promise<boolean> => {
+    (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel): Promise<boolean> => {
       const vist = ref.current.state
       const mal = malMellom((base ?? vist).entries, next.entries)
       if (!mal.size) return Promise.resolve(true)
@@ -667,7 +720,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         const versjon = u ? u.bekreftet.versjoner.get(k) : e && versjonAv.current.get(e)
         sett.set(k, w ? { etter: w } : egen ? { etter: egen } : { ...(e ? { entry: e } : {}), versjon: versjon ?? null })
       }
-      return legInn(label, mal, sett, { type: 'ny' })
+      return legInn(label, mal, sett, { type: 'ny' }, varsel)
     },
     [sperre, legInn],
   )
@@ -714,6 +767,20 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     [notify, sperre, legInn],
   )
   const undo = useCallback(() => steg('angre'), [steg])
+  const angreFra = useCallback(
+    (id: number) => {
+      const h = ref.current.historie.past
+      const gjelder = meldingGjelder.current.get(id)
+      fjernMelding(id)
+      if (gjelder && gjelder === h[h.length - 1]) steg('angre')
+    },
+    [steg, fjernMelding],
+  )
+  const sisteEndring = historie.past[historie.past.length - 1]
+  const meldinger = useMemo(
+    () => toasts.map((t) => ({ ...t, undoable: !!sisteEndring && meldingGjelder.current.get(t.id) === sisteEndring })),
+    [toasts, sisteEndring],
+  )
   const redo = useCallback(() => steg('gjorom'), [steg])
 
   const aktiv = useMemo(() => new Map(grunnlag.medarbeidere.map((m) => [m.id, m])), [grunnlag.medarbeidere])
@@ -736,14 +803,16 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     hentet,
     hentefeil,
     provIgjen,
+    sanntidNede,
     commit,
     undo,
     redo,
-    undoLabel: historie.past[historie.past.length - 1]?.label ?? null,
+    undoLabel: sisteEndring?.label ?? null,
     redoLabel: historie.future[0]?.label ?? null,
-    toasts,
+    toasts: meldinger,
     notify,
     dismiss,
+    angreFra,
   }
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }

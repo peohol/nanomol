@@ -94,13 +94,15 @@ function Fake({ start, role, meg, children }: { start: PlannerState; role: Role;
     hentet: () => true,
     hentefeil: null,
     provIgjen: () => {},
-    commit: (label: string, next: PlannerState) => {
+    commit: (label: string, next: PlannerState, _base?: PlannerState, varsel?: { tekst: string; tone: string }) => {
       if (fake.kast) throw new DomainError(fake.kast)
       const blokk = can(role, 'editCalendar') ? null : ownChangeBlocker(naa.current, next, meg, TUE)
       if (blokk) throw new DomainError(blokk)
       historie.current.push(naa.current)
       fake.lagret.push(label)
       sett(next)
+      // Som Kalenderdata: varselet vises når endringen er lagret.
+      if (varsel) fake.meldinger.push(varsel)
       return Promise.resolve(true)
     },
     undo: () => fake.angre(),
@@ -110,6 +112,7 @@ function Fake({ start, role, meg, children }: { start: PlannerState; role: Role;
     toasts: [],
     notify: (tekst: string, tone?: string) => fake.meldinger.push({ tekst, tone }),
     dismiss: () => {},
+    angreFra: () => {},
   }
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }

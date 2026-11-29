@@ -283,11 +283,12 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       avslutt()
       try {
         const x = gjennomfor(s, r.domeneRolle, k, m, v, t, r.sperreFor)
-        void commit(x.label, x.state, s)
         const n = endringsmelding(x.label, x.uncovered)
-        // Vanlig vellykket flytting trenger ingen melding; udekkede behov varsles (A-FLY-06).
-        if (n.tone === 'warning') notify(n.text, n.tone, true)
-        settKunngjoring(n.text)
+        // Vanlig vellykket flytting trenger ingen melding; udekkede behov varsles når den er lagret (A-FLY-06).
+        const lagret = commit(x.label, x.state, s, n.tone === 'warning' ? { tekst: n.text, tone: n.tone } : undefined)
+        void lagret.then((ok) => {
+          if (ok) settKunngjoring(n.text)
+        })
       } catch (e) {
         const tekst = (e as Error).message
         notify(tekst, 'error')

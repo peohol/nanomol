@@ -198,10 +198,11 @@ function fritakFraAnnen(personId: string, date: string, fritak: boolean) {
   db.celler.set(`${date}|${personId}`, { ...c, entry: { ...uten, ...(fritak ? { exempt: true } : {}) }, fritakRevisjon: ++db.sisteFritak })
 }
 
-async function vis(rolle: Role, meg: string | null = null, { hentet = true } = {}) {
+async function vis(rolle: Role, meg: string | null = null, { hentet = true, meldinger = false } = {}) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Kalenderdata fagmiljo="sandkasse" grunnlag={grunnlag(rolle, meg)} hentGrunnlag={hentGrunnlag}>
       {children}
+      {meldinger ? <Meldinger /> : null}
     </Kalenderdata>
   )
   const r = renderHook(() => useKalender(), { wrapper })
@@ -308,6 +309,83 @@ describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
 })
 
 type Kilde = Awaited<ReturnType<typeof vis>>
+
+describe('«Angre» i en melding gjelder bare endringen meldingen er om (A-ANG-01, A-FLY-06)', () => {
+  const UDEKKET = { tekst: 'Vakt 1 3. des blir udekket.', tone: 'warning' as const }
+  const angreKnapper = () => screen.queryAllByRole('button', { name: 'Angre' })
+  const melding = () => screen.getByText(UDEKKET.tekst).closest('.kmelding') as HTMLElement
+
+  it('varselet kommer når endringen er lagret, og «Angre» i det forsvinner når en ny endring er gjort', async () => {
+    lagret('a', '2026-12-03', S.duty1)
+    const r = await vis('planner', null, { meldinger: true })
+    const slipp = holdLagring()
+    let ok: Promise<boolean>
+    act(() => {
+      ok = r.result.current.commit('Borte', satt(r.result.current.state, 'a', '2026-12-03', S.away), undefined, UDEKKET)
+    })
+    // Ikke noe varsel før databasen har tatt imot endringen.
+    expect(screen.queryByText(UDEKKET.tekst)).toBeNull()
+    slipp()
+    await act(async () => expect(await ok!).toBe(true))
+    expect(within(melding()).getByRole('button', { name: 'Angre' })).toBeTruthy()
+
+    await gjor(r, 'Ferie', (s) => satt(s, 'b', '2026-12-04', S.vacation))
+    // Varselet står, men angre derfra ville nå angret Ferie: knappen er borte.
+    expect(melding()).toBeTruthy()
+    expect(angreKnapper()).toEqual([])
+    // Også et klikk som rakk å komme før knappen forsvant, angrer ingenting.
+    act(() => r.result.current.angreFra(r.result.current.toasts[0]!.id))
+    expect([iDb('a', '2026-12-03'), iDb('b', '2026-12-04')]).toEqual([S.away, S.vacation])
+    expect(db.endringer).toHaveLength(2)
+    expect(r.result.current.undoLabel).toBe('Ferie')
+  })
+
+  it('«Angre» i varselet angrer nettopp den endringen, og bare én gang', async () => {
+    lagret('a', '2026-12-03', S.duty1)
+    const r = await vis('planner', null, { meldinger: true })
+    await gjor(r, 'Ferie', (s) => satt(s, 'b', '2026-12-04', S.vacation))
+    await act(async () => {
+      await r.result.current.commit('Borte', satt(r.result.current.state, 'a', '2026-12-03', S.away), undefined, UDEKKET)
+    })
+    const u = userEvent.setup()
+    await u.click(within(melding()).getByRole('button', { name: 'Angre' }))
+    await waitFor(() => expect(iDb('a', '2026-12-03')).toBe(S.duty1))
+    expect(iDb('b', '2026-12-04')).toBe(S.vacation)
+    expect(screen.queryByText(UDEKKET.tekst)).toBeNull()
+    await waitFor(() => expect([r.result.current.undoLabel, r.result.current.redoLabel]).toEqual(['Ferie', 'Borte']))
+  })
+
+  it('en endring som avvises, gir bare feilen: ikke varselet, og ingen «Angre» for en tidligere endring', async () => {
+    lagret('a', '2026-12-03', S.duty1)
+    const r = await vis('planner', null, { meldinger: true })
+    await gjor(r, 'Ferie', (s) => satt(s, 'b', '2026-12-04', S.vacation))
+    // En annen har endret vakten siden den ble hentet.
+    db.celler.get('2026-12-03|a')!.revisjon = ++db.sisteRevisjon
+    await act(async () => {
+      const ok = await r.result.current.commit('Borte', satt(r.result.current.state, 'a', '2026-12-03', S.away), undefined, UDEKKET)
+      expect(ok).toBe(false)
+    })
+    expect(screen.queryByText(UDEKKET.tekst)).toBeNull()
+    expect(screen.getByText('Cellen er endret av en annen. Kalenderen hentes på nytt.')).toBeTruthy()
+    expect(angreKnapper()).toEqual([])
+    expect(r.result.current.undoLabel).toBe('Ferie')
+  })
+
+  it('en avvist endring nummer to tar ikke «Angre» fra varselet om den første', async () => {
+    lagret('a', '2026-12-03', S.duty1)
+    lagret('b', '2026-12-04', S.away)
+    const r = await vis('planner', null, { meldinger: true })
+    await act(async () => {
+      await r.result.current.commit('Borte', satt(r.result.current.state, 'a', '2026-12-03', S.away), undefined, UDEKKET)
+    })
+    db.celler.get('2026-12-04|b')!.revisjon = ++db.sisteRevisjon
+    await act(async () => {
+      expect(await r.result.current.commit('Ferie', satt(r.result.current.state, 'b', '2026-12-04', S.vacation))).toBe(false)
+    })
+    expect(within(melding()).getByRole('button', { name: 'Angre' })).toBeTruthy()
+    expect(r.result.current.undoLabel).toBe('Borte')
+  })
+})
 
 /** Statusen i databasen for cellen, eller `null`. */
 const iDb = (personId: string, date: string) => db.celler.get(`${date}|${personId}`)?.entry.statusId ?? null
@@ -811,6 +889,79 @@ describe('en henting som feiler eller ikke blir gjort (K-KON-5, A-NY-12)', () =>
   })
 })
 
+describe('når sanntiden er nede (A-KAL-01, K-KON-5)', () => {
+  const JAN = { fra: '2027-01-01', til: '2027-01-31' }
+  const vent = (ms: number) => act(async () => void (await new Promise((ok) => setTimeout(ok, ms))))
+  const ferieFraAnnen = (dag: string) => {
+    const c = db.celler.get(`${dag}|a`)!
+    db.celler.set(`${dag}|a`, { ...c, entry: { ...c.entry, statusId: S.vacation }, revisjon: ++db.sisteRevisjon })
+  }
+
+  it('sier fra når kanalen går ned; en vanlig henting friskmelder den ikke, men tilkobling og ny henting gjør', async () => {
+    lagret('a', '2026-12-03', S.away)
+    const r = await vis('planner')
+    act(() => db.kanal?.('tilkoblet'))
+    await vent(300)
+    expect(r.result.current.sanntidNede).toBe(false)
+    act(() => db.kanal?.('frakoblet'))
+    expect(r.result.current.sanntidNede).toBe(true)
+    // En annen endrer uten at klokken når fram; en henting av en annen måned lykkes, men kanalen er fortsatt nede.
+    ferieFraAnnen('2026-12-03')
+    act(() => r.result.current.vis(JAN.fra, JAN.til))
+    await waitFor(() => expect(r.result.current.hentet(JAN.fra, JAN.til)).toBe(true))
+    await vent(300)
+    expect(r.result.current.sanntidNede).toBe(true)
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.away)
+    const hentinger = db.hentinger.length
+
+    // Ingen ny henting og ingen ny tilkobling av seg selv mens den er nede.
+    await vent(600)
+    expect(db.hentinger).toHaveLength(hentinger)
+
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.vacation)
+  })
+
+  it('sier fra når kanalen ikke kommer opp første gang', async () => {
+    const r = await vis('planner')
+    expect(r.result.current.sanntidNede).toBe(false)
+    act(() => db.kanal?.('frakoblet'))
+    expect(r.result.current.sanntidNede).toBe(true)
+  })
+
+  it('står når hentingen etter tilkoblingen feiler, og går bort når «Prøv igjen» lykkes med kanalen oppe', async () => {
+    lagret('a', '2026-12-03', S.away)
+    const r = await vis('planner')
+    act(() => db.kanal?.('frakoblet'))
+    ferieFraAnnen('2026-12-03')
+    db.feil.set(MANED.fra, 1)
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(r.result.current.hentefeil).not.toBeNull())
+    expect(r.result.current.sanntidNede).toBe(true)
+    act(() => r.result.current.provIgjen())
+    await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
+    expect(celle(r.result.current.state, 'a', '2026-12-03')?.statusId).toBe(S.vacation)
+  })
+
+  it('en henting som begynte før tilkoblingen, friskmelder den ikke', async () => {
+    const r = await vis('planner')
+    act(() => db.kanal?.('frakoblet'))
+    let slipp = () => {}
+    db.vent = new Promise<void>((ok) => (slipp = ok))
+    act(() => r.result.current.vis(JAN.fra, JAN.til))
+    await waitFor(() => expect(db.hentinger.at(-1)).toEqual(JAN))
+    // Kanalen kommer opp mens januar hentes; svaret som er underveis, kan være lest før en endring.
+    act(() => db.kanal?.('tilkoblet'))
+    await vent(300)
+    db.vent = null
+    await act(async () => slipp())
+    await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
+    // Januar er hentet på nytt etter tilkoblingen, ikke bare godtatt fra svaret som var underveis.
+    expect(db.hentinger.filter((h) => h.fra === JAN.fra).length).toBe(2)
+  })
+})
+
 describe('et vaktfritak fra en annen lokal administrator og egne merknader (A-NY-12, K-DAT-2, K-DAT-4, A-FRI-04)', () => {
   const K = '2026-12-03|a'
   const fritakIDb = () => !!db.celler.get(K)!.entry.exempt
@@ -1127,6 +1278,38 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(within(screen.getByRole('region', { name: 'Flervalg' })).getByText('4 valgt')).toBeTruthy()
     })
 
+    it('måneden avslutter flervalget: kortklikk åpner statusboblen, dobbeltklikk sletter, og bare den cellen lagres', async () => {
+      lagret('a', '2026-12-03', S.homeOffice)
+      lagret('b', '2026-12-04', S.away)
+      const u = await visKalender()
+      await u.keyboard('{Control>}')
+      await u.click(rute('a', '2026-12-01'))
+      await u.click(rute('b', '2026-12-02'))
+      await u.keyboard('{/Control}')
+      expect(valgt()).toEqual(['a|2026-12-01', 'b|2026-12-02'])
+
+      await u.keyboard('m')
+      await waitFor(() => expect(document.querySelector('.mkort')).not.toBeNull())
+      expect(screen.queryByRole('region', { name: 'Flervalg' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Velg flere' })).toBeNull()
+      await u.click(rute('a', '2026-12-03'))
+      const boble = screen.getByRole('dialog')
+      await u.click(within(boble).getByRole('button', { name: /^Ferie/ }))
+      await waitFor(() => expect(iDb('a', '2026-12-03')).toBe(S.vacation))
+      expect(db.endringer).toEqual([[expect.objectContaining({ medarbeider: 'a', dato: '2026-12-03', status: S.vacation })]])
+      await u.keyboard('{Escape}')
+      await u.dblClick(rute('b', '2026-12-04'))
+      await waitFor(() => expect(iDb('b', '2026-12-04')).toBeNull())
+      expect(db.endringer).toHaveLength(2)
+
+      // Tilbake i uka er utvalget tomt, og valgmodus er av.
+      await u.keyboard('u')
+      await waitFor(() => expect(document.querySelector('.mkort')).toBeNull())
+      expect(velgFlere().getAttribute('aria-pressed')).toBe('false')
+      expect(valgt()).toEqual([])
+      expect(screen.queryByRole('region', { name: 'Flervalg' })).toBeNull()
+    })
+
     it('en kollega velger bare egne celler med Ctrl+klikk og Shift+klikk, og får årsaken for de andre', async () => {
       const u = await visKalender(grunnlag('reader', 'a'))
       await u.keyboard('{Control>}')
@@ -1142,6 +1325,16 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(valgt()).toEqual(['a|2026-12-02', 'a|2026-12-03'])
       expect(screen.getAllByText(OWN_BLOCK.other).length).toBeGreaterThan(0)
     })
+  })
+
+  it('viser at kalenderen ikke oppdateres av seg selv mens sanntiden er nede, og ikke etter at den er tilbake', async () => {
+    await visKalender()
+    const tekst = /Kalenderen oppdateres ikke av seg selv nå/
+    expect(screen.queryByText(tekst)).toBeNull()
+    act(() => db.kanal?.('frakoblet'))
+    expect(screen.getByText(tekst)).toBeTruthy()
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(screen.queryByText(tekst)).toBeNull())
   })
 
   describe('helår', () => {

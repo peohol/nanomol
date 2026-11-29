@@ -90,7 +90,7 @@ export function Kalender() {
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
   const [valgtDato, settDato] = useBevart<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
   const [apen, settApen] = useState<Apen | null>(null)
-  const [flervalg, settFlervalg] = useState(false)
+  const [flervalgPa, settFlervalg] = useState(false)
   const [valgte, settValgte] = useState<Cell[]>([])
   const [fokus, settFokus] = useState(0)
   useAngreTaster()
@@ -155,6 +155,8 @@ export function Kalender() {
 
   // Flervalg (A-FLT-01): «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte, ikke i måneden.
   const kanVelge = (planlegger || rett.egne) && visning !== 'maned'
+  /** Månedskortene viser ikke et utvalg: der er flervalget avsluttet, og et klikk åpner statusboblen. */
+  const flervalg = flervalgPa && kanVelge
   /** Den sist valgte cellen, der et Shift+klikk velger fra; glemmes når visningen eller perioden byttes. */
   const sist = useRef<Cell | null>(null)
   useEffect(() => {
@@ -164,6 +166,11 @@ export function Kalender() {
     settValgte([])
     sist.current = null
   }, [])
+  useEffect(() => {
+    if (kanVelge) return
+    settFlervalg(false)
+    tomValg()
+  }, [kanVelge, tomValg])
   /** Rutenettet som vises nå, med radene og kolonnene slik visningen har dem (samme som piltastene). */
   const rot = useRef<HTMLDivElement>(null)
   const rutenett = useCallback(
@@ -268,6 +275,11 @@ export function Kalender() {
             Prøv igjen
           </Button>
         </div>
+      ) : null}
+      {data.sanntidNede ? (
+        <p className="kal__sanntid" role="status">
+          <KIkon navn="advarsel" /> Kalenderen oppdateres ikke av seg selv nå. Endringer fra andre kan mangle til forbindelsen er tilbake.
+        </p>
       ) : null}
       {!klar ? (
         <p className="kal__henter" role="status">

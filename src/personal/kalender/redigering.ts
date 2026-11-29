@@ -64,20 +64,18 @@ const hvorFor = (navn: string | undefined, dag: IsoDate) => `${navn ?? ''}, ${da
  * kan lagres, ellers `null`.
  */
 export function useLagring() {
-  const { state, today, commit, notify } = useKalender()
+  const { state, today, commit } = useKalender()
   const rett = useRett()
   /** `base` er tilstanden endringen er regnet ut fra (standard: den viste). */
   const lagre = (label: string, endring: Endring, base: PlannerState = state): string | null => {
     const sperret = rett.sperreFor(endring.state)
     if (sperret) return sperret
+    const n = endring.uncovered.length ? endringsmelding(label, endring.uncovered) : null
     try {
-      void commit(label, endring.state, base)
+      // Varselet om udekkede vakter kommer når endringen er lagret, med «Angre» for nettopp den.
+      void commit(label, endring.state, base, n ? { tekst: n.text, tone: n.tone } : undefined)
     } catch (e) {
       return feiltekst(e)
-    }
-    if (endring.uncovered.length) {
-      const n = endringsmelding(label, endring.uncovered)
-      notify(n.text, n.tone, true)
     }
     return null
   }

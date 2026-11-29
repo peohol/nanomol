@@ -139,11 +139,12 @@ describe('tastaturet: «Flytt», piltaster, Enter og Escape (A-FLY-08)', () => {
     await u.keyboard('{Enter}')
 
     expect(commit).toHaveBeenCalledTimes(1)
-    const [label, etter] = commit.mock.calls[0] as [string, PlannerState]
+    const [label, etter, , varsel] = commit.mock.calls[0] as [string, PlannerState, PlannerState, unknown]
     expect(label).toContain('overtok')
     expect(etter.entries.map((e) => [e.personId, e.date, e.note])).toEqual([['f1', THU, 'Merknad A']])
-    // Udekket mandag varsles, og kan angres.
-    expect(notify).toHaveBeenCalledWith(expect.stringContaining('blir udekket'), 'warning', true)
+    // Udekket mandag varsles når flyttingen er lagret, og kan angres derfra.
+    expect(varsel).toEqual({ tekst: expect.stringContaining('blir udekket'), tone: 'warning' })
+    expect(notify).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
