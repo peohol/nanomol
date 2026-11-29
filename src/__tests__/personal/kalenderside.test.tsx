@@ -205,7 +205,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     await waitFor(() => expect(window.location.hash).toBe('#/kalender'))
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
     expect(within(faner).queryByRole('link', { name: 'Regler' })).toBeNull()
-    expect(db.kall.some((k) => k.funksjon === 'personal_siste_registrering' || k.funksjon === 'personal_lagre_oppsett')).toBe(false)
+    expect(db.kall.some((k) => ['personal_virkningsgrunnlag', 'personal_lagre_regler', 'personal_lagre_oppsett'].includes(k.funksjon))).toBe(false)
   })
 
   it('gir en kollega bare kalenderen, og en fane hen ikke har, blir kalenderen', async () => {

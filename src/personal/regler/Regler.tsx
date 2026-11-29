@@ -153,7 +153,7 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
       {kanEndre && endret && viser && feil.length === 0 && (
         <Virkning
           fagmiljo={fagmiljo}
-          grunnlag={g}
+          versjon={gjeldende.version}
           utkast={utkast}
           onLukk={() => setViser(false)}
           onLagret={() => {

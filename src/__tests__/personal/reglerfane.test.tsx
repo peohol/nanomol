@@ -31,14 +31,24 @@ const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
   bruker: 'arkitektB' as string,
   kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[],
+  /** Gjøres én gang, før det `nr`-te kallet til `funksjon`: en endring mellom to av fanens kall. */
+  foer: null as null | { funksjon: string; nr: number; gjor: () => Promise<unknown> },
 }))
 
 vi.mock('../../auth/klient', () => ({
   klient: () => ({
     rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
       t.kall.push({ funksjon, argumenter })
+      const foer = t.foer
+      if (foer?.funksjon === funksjon && t.kall.filter((k) => k.funksjon === funksjon).length === foer.nr) {
+        t.foer = null
+        await foer.gjor()
+      }
       return (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter)
     },
+    // Kalenderen dørklokken hører til, vises bare når fanen forsvinner; ingen ringinger i testen.
+    channel: () => ({ on: function () { return this }, subscribe: () => undefined }),
+    removeChannel: async () => undefined,
     auth: { getSession: async () => ({ data: { session: { access_token: (await import('./database')).testtoken(t.bruker) } } }) },
   }),
 }))
@@ -56,7 +66,9 @@ let fagmiljo: Fagmiljoreferanse
 const ider = new Map<string, string>()
 const id = (navn: string) => ider.get(navn)!
 const ENDRE = 'select public.personal_endre_kalender($1, $2)'
-const SISTE = 'select public.personal_siste_registrering($1)'
+const VIRKNING = 'select public.personal_virkningsgrunnlag($1)'
+const LAGRE = 'select public.personal_lagre_regler($1, $2, $3, $4)'
+const siste = async (person: string, f: string) => (await p.kall<{ siste: string | null }>(person, VIRKNING, [f])).siste
 const ENHET = { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }
 
 /** Den n-te mandagen fra i dag som ikke er helligdag. */
@@ -99,6 +111,7 @@ afterAll(async () => {
 beforeEach(() => {
   t.bruker = 'arkitektB'
   t.kall = []
+  t.foer = null
   sessionStorage.clear()
 })
 
@@ -148,7 +161,8 @@ describe('fanen Regler', () => {
     const dialog = await screen.findByRole('dialog')
     const udekket = await within(dialog).findByRole('table', { name: 'Udekkede plasser' })
     // Kalenderen er hentet fra i dag til den siste registreringen, i tidsrom på høyst 400 dager.
-    expect(kallTil('personal_siste_registrering')).toEqual([{ fagmiljo: p.S }])
+    // Stempelet for grunnlaget er lest før og etter, og var det samme.
+    expect(kallTil('personal_virkningsgrunnlag')).toEqual([{ fagmiljo: p.S }, { fagmiljo: p.S }])
     expect(kallTil('personal_kalender')).toEqual(tidsrom(iDag, ferie).map((x) => ({ fagmiljo: p.S, ...x })))
     expect(kallTil('personal_kalender')).toHaveLength(2)
     expect(within(dialog).getByText(/^Vurdert til og med/).textContent).toContain(ferie.slice(0, 4))
@@ -158,12 +172,12 @@ describe('fanen Regler', () => {
     const datoer = within(udekket).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent)
     expect(datoer).toContain(dato.kort(mandag(0)))
     expect(datoer).not.toContain(dato.kort(vakt))
-    expect(kallTil('personal_lagre_oppsett')).toEqual([])
+    expect(kallTil('personal_lagre_regler')).toEqual([])
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
     expect(await screen.findByText('Reglene er lagret og gjelder fra i dag.')).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    const [lagret] = kallTil('personal_lagre_oppsett') as [{ oppsett: { enhet: unknown; regler: Record<string, unknown> }; forventet_versjon: number }]
+    const [lagret] = kallTil('personal_lagre_regler') as [{ oppsett: { enhet: unknown; regler: Record<string, unknown> }; forventet_versjon: number; forventet_stempel: string }]
     expect(lagret.forventet_versjon).toBe(for_.at(-1)!.version)
     expect(Object.keys(lagret.oppsett.regler)).not.toContain('version')
     expect(Object.keys(lagret.oppsett.regler)).not.toContain('effectiveFrom')
@@ -174,6 +188,75 @@ describe('fanen Regler', () => {
     // Ingen registrering er endret eller fjernet (A-REG-04).
     expect((await kalender(p, 'arkitektB', iDag, addDays(iDag, 400))).oppforinger).toEqual(registreringer)
     expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
+  })
+
+  /** Alma tar Vakt 2 på dagen, slik en vaktplanansvarlig gjør i kalenderen. */
+  const vakt2 = (dag: string) => p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag, revisjon: null, status: S_ID.duty2 }])])
+  /** Datoene i «Udekkede plasser». */
+  const udekkedeDatoer = (dialog: HTMLElement) =>
+    within(within(dialog).getByRole('table', { name: 'Udekkede plasser' }))
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => within(r).getAllByRole('cell')[0]!.textContent)
+  async function apneVirkningen() {
+    await visFanen()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByRole('table', { name: 'Udekkede plasser' })
+    return dialog
+  }
+
+  it('leser grunnlaget på nytt når kalenderen endres mellom kallene, i begge rekkefølger', async () => {
+    // Etter kallet før kalenderen: Almas vakt kommer med, og stempelet etter er et annet.
+    t.foer = { funksjon: 'personal_kalender', nr: 1, gjor: () => vakt2(mandag(3)) }
+    let dialog = await apneVirkningen()
+    expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(3)))
+    expect(udekkedeDatoer(dialog)).toContain(dato.kort(mandag(2)))
+    expect(kallTil('personal_virkningsgrunnlag')).toHaveLength(4)
+    cleanup()
+    t.kall = []
+    sessionStorage.clear()
+    // Etter kalenderen, før stempelet leses igjen: det som ble hentet, brukes ikke.
+    t.foer = { funksjon: 'personal_virkningsgrunnlag', nr: 2, gjor: () => vakt2(mandag(4)) }
+    dialog = await apneVirkningen()
+    expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(4)))
+    expect(kallTil('personal_virkningsgrunnlag')).toHaveLength(4)
+    expect(kallTil('personal_lagre_regler')).toEqual([])
+  })
+
+  it('viser den nye virkningen før noe lagres når kalenderen endres mens den står åpen', async () => {
+    const for_ = await versjoner()
+    const dialog = await apneVirkningen()
+    expect(udekkedeDatoer(dialog)).toContain(dato.kort(mandag(5)))
+    await vakt2(mandag(5))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    // Databasen avviser lagringen, og den nye virkningen hentes; ingenting er lagret.
+    expect(await within(dialog).findByText('Kalenderen ble endret mens du så på virkningen. Dette er virkningen slik den er nå.')).toBeTruthy()
+    await waitFor(() => expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(5))))
+    expect(await versjoner()).toHaveLength(for_.length)
+    const [avvist, godtatt] = kallTil('personal_lagre_regler') as { forventet_stempel: string }[]
+    expect(godtatt).toBeUndefined()
+    // Med den nye virkningen kan det lagres.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    await screen.findByText('Reglene er lagret og gjelder fra i dag.')
+    expect(await versjoner()).toHaveLength(for_.length + 1)
+    expect((kallTil('personal_lagre_regler') as { forventet_stempel: string }[])[1]!.forventet_stempel).not.toBe(avvist!.forventet_stempel)
+  })
+
+  it('lagrer ingenting når rollen ikke lenger gir tilgang, og fanen forsvinner', async () => {
+    const for_ = await versjoner()
+    const dialog = await apneVirkningen()
+    // I en annen fane velger den samme personen «Vis som» vaktplanansvarlig.
+    await p.kall('arkitektB', 'select public.personal_vis_som($1, $2, null)', [p.S, 'planner'])
+    try {
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+      await waitFor(() => expect(screen.queryByRole('table', { name: 'Statuser' })).toBeNull())
+      expect(await versjoner()).toHaveLength(for_.length)
+      expect(kallTil('personal_lagre_regler')).toHaveLength(1)
+    } finally {
+      await p.kall('arkitektB', 'select public.personal_vis_som($1, null, null)', [p.S])
+    }
   })
 
   it('gir domenets feil for et ugyldig utkast, og sender ingenting', async () => {
@@ -210,8 +293,9 @@ describe('fanen Regler', () => {
     await userEvent.clear(vindu)
     await userEvent.type(vindu, '5')
     expect(within(lagring).getByRole('alert').textContent).toContain('Det korte vinduet må være mellom 7 og 120 dager.')
-    expect(kallTil('personal_lagre_oppsett')).toEqual([])
-    expect(kallTil('personal_siste_registrering')).toEqual([])
+    expect(kallTil('personal_lagre_regler')).toEqual([])
+    expect(kallTil('personal_virkningsgrunnlag')).toEqual([])
+    expect(kallTil('personal_lagre_regler')).toEqual([])
   })
 
   it('tar vare på det som står i et tallfelt når appen oppdateres', async () => {
@@ -292,26 +376,53 @@ describe('tilgangen på serveren (K-TIL-2/3)', () => {
   it('gir den siste registreringen fra i dag bare til den som kan endre reglene', async () => {
     const forbi = addDays(iDag, -10)
     await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Emil Østby'), dato: forbi, revisjon: null, status: S_ID.vacation }])])
-    const siste = await p.kall<string>('arkitektB', SISTE, [p.S])
-    expect(siste >= iDag).toBe(true)
-    expect(siste).toBe(addDays(iDag, 500))
+    const grunnlaget = await p.kall<{ i_dag: string; siste: string; stempel: string }>('arkitektB', VIRKNING, [p.S])
+    expect(grunnlaget).toEqual({ i_dag: iDag, siste: addDays(iDag, 500), stempel: expect.stringMatching(/^[0-9a-f]{32}$/) })
     // Vaktplanansvarlig, kollega og systemarkitekt uten medlemskap: avvist.
-    for (const person of ['adminB', 'vanligB'] as const) expect(await p.feilkode(person, SISTE, [p.S]), person).toBe('42501')
-    expect(await p.feilkode('systemarkitekt', SISTE, [p.S])).toMatch(/^(42501|P0002)$/)
+    const oppsett = JSON.stringify({ enhet: ENHET, regler: defaultRuleSet() })
+    const versjon = (await versjoner()).at(-1)!.version
+    for (const person of ['adminB', 'vanligB'] as const) {
+      expect(await p.feilkode(person, VIRKNING, [p.S]), person).toBe('42501')
+      expect(await p.feilkode(person, LAGRE, [p.S, oppsett, versjon, grunnlaget.stempel]), person).toBe('42501')
+    }
+    expect(await p.feilkode('systemarkitekt', VIRKNING, [p.S])).toMatch(/^(42501|P0002)$/)
+    expect(await p.feilkode('systemarkitekt', LAGRE, [p.S, oppsett, versjon, grunnlaget.stempel])).toMatch(/^(42501|P0002)$/)
     // «Vis som» med en lavere rolle gjelder også her (K-SKJ-7).
     await p.kall('arkitektB', 'select public.personal_vis_som($1, $2, null)', [p.S, 'planner'])
-    expect(await p.feilkode('arkitektB', SISTE, [p.S])).toBe('42501')
-    expect(await p.feilkode('arkitektB', 'select public.personal_lagre_oppsett($1, $2, 1)', [p.S, JSON.stringify({ enhet: ENHET, regler: defaultRuleSet() })])).toBe('42501')
+    expect(await p.feilkode('arkitektB', VIRKNING, [p.S])).toBe('42501')
+    expect(await p.feilkode('arkitektB', LAGRE, [p.S, oppsett, versjon, grunnlaget.stempel])).toBe('42501')
+    expect(await p.feilkode('arkitektB', 'select public.personal_lagre_oppsett($1, $2, 1)', [p.S, oppsett])).toBe('42501')
     await p.kall('arkitektB', 'select public.personal_vis_som($1, null, null)', [p.S])
-    expect(await p.kall<string>('arkitektB', SISTE, [p.S])).toBe(siste)
+    expect(await p.kall('arkitektB', VIRKNING, [p.S])).toEqual(grunnlaget)
+    expect((await versjoner()).at(-1)!.version).toBe(versjon)
+  })
+
+  it('lagrer bare når grunnlaget er det virkningen ble regnet ut fra (A-REG-04, K-KON-3)', async () => {
+    const gjeldende = (await versjoner()).at(-1)!
+    const { version: _v, effectiveFrom: _f, ...regler } = gjeldende
+    const oppsett = JSON.stringify({ enhet: ENHET, regler: { ...regler, allocation: { ...regler.allocation, spacing: 5 } } })
+    const { stempel } = await p.kall<{ stempel: string }>('arkitektB', VIRKNING, [p.S])
+    // Et stempel som ikke er det gjeldende, og en registrering etter at stempelet ble lest: avvist, ingenting lagret.
+    expect(await p.feilkode('arkitektB', LAGRE, [p.S, oppsett, gjeldende.version, 'et annet'])).toBe('PT412')
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: mandag(8), revisjon: null, status: S_ID.duty2 }])])
+    expect(await p.feilkode('arkitektB', LAGRE, [p.S, oppsett, gjeldende.version, stempel])).toBe('PT412')
+    // En eldre versjon er fortsatt en konflikt med en annens lagring (A-REG-05).
+    const nytt = await p.kall<{ stempel: string }>('arkitektB', VIRKNING, [p.S])
+    expect(nytt.stempel).not.toBe(stempel)
+    expect(await p.feilkode('arkitektB', LAGRE, [p.S, oppsett, gjeldende.version - 1, nytt.stempel])).toBe('PT409')
+    expect((await versjoner()).at(-1)!.version).toBe(gjeldende.version)
+    // Med det gjeldende stempelet lagres en ny versjon, og stempelet følger med.
+    await p.kall('arkitektB', LAGRE, [p.S, oppsett, gjeldende.version, nytt.stempel])
+    expect((await versjoner()).at(-1)).toMatchObject({ version: gjeldende.version + 1, effectiveFrom: iDag, allocation: { spacing: 5 } })
+    expect((await p.kall<{ stempel: string }>('arkitektB', VIRKNING, [p.S])).stempel).not.toBe(nytt.stempel)
   })
 
   it('gir ingenting fra et annet fagmiljø, og tar ikke med kladden', async () => {
     const annet = await syntetiskFagmiljo(p, { nokkel: 'annet-regler', navn: 'Annet regler', administrator: 'Ada', medlemmer: { Ada: 'Ada', Bo: 'Bo' } })
-    expect(await p.kall(annet.konto.Ada, SISTE, [annet.id])).toBeNull()
-    expect(await p.feilkode(annet.konto.Ada, SISTE, [p.S])).toMatch(/^(42501|P0002)$/)
-    expect(await p.feilkode('arkitektB', SISTE, [annet.id])).toMatch(/^(42501|P0002)$/)
-    expect(await p.feilkode(annet.konto.Bo, SISTE, [annet.id])).toBe('42501')
+    expect(await siste(annet.konto.Ada, annet.id)).toBeNull()
+    expect(await p.feilkode(annet.konto.Ada, VIRKNING, [p.S])).toMatch(/^(42501|P0002)$/)
+    expect(await p.feilkode('arkitektB', VIRKNING, [annet.id])).toMatch(/^(42501|P0002)$/)
+    expect(await p.feilkode(annet.konto.Bo, VIRKNING, [annet.id])).toBe('42501')
     // Forslaget i kladden (testen over) ligger før den siste registreringen; en kladdcelle lenger frem teller ikke.
     const kladd = (await p.kall<{ kladd: { revisjon: number } }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd
     await p.kall('adminB', 'select public.personal_avbryt_kladd($1, $2)', [p.S, kladd.revisjon])
@@ -322,7 +433,7 @@ describe('tilgangen på serveren (K-TIL-2/3)', () => {
       JSON.stringify([{ medarbeider: id('Alma Berg'), dato: sen, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1, tid: null, merknad: null }]),
     ])
     expect((await p.kall<{ kladd: { celler: unknown[] } }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd.celler).toHaveLength(1)
-    expect(await p.kall<string>('arkitektB', SISTE, [p.S])).toBe(addDays(iDag, 500))
+    expect(await siste('arkitektB', p.S)).toBe(addDays(iDag, 500))
   })
 })
 

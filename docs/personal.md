@@ -1049,7 +1049,10 @@ bindende detaljspesifikasjon.
   og endrer ingen registrering, historikk eller publisert plan. Har en annen
   lagret imens, forkastes utkastet med en melding (A-REG-05). Et forslag i
   kladden blir foreldet, og virkningen sier fra. Står fanen åpen over
-  midnatt, hentes oppsettet med den nye dagen (K-DAT-4).
+  midnatt, hentes oppsettet med den nye dagen (K-DAT-4). Virkningen regnes
+  ut fra ett grunnlag, og lagringen avvises når kalenderen, medarbeiderne
+  eller dagen er endret siden; da vises den nye virkningen før noe kan
+  lagres (docs/personal-database.md, «Oppsettet»).
 - **Medarbeidere** (P2c, `src/personal/medarbeidere/`, etter prototypens
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler
