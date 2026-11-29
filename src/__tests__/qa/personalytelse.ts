@@ -14,13 +14,21 @@
  * - Y5 smal skjerm (390 px) med berøring: dagsvisningen og helåret.
  *
  * Fristene er romslige for en delt maskin og fanger store tilbakefall, ikke
- * små svingninger; tallene skrives ut. Fra første endring i databasen, også
- * når oppsettet eller nettleseren feiler: de ekstra medarbeiderne med
- * registreringene fjernes, og publisert omfang settes tilbake nøyaktig slik det
- * var (ingen rad, en rad uten dato eller en dato). Y6 kontrollerer til slutt at
- * Sandkasse er som før kjøringen, så den kan gjentas uten rester.
+ * små svingninger; tallene skrives ut.
+ *
+ * Kjøringen berører bare sine egne rader: medarbeiderne har et merke med en
+ * egen kode for kjøringen, og bare de fjernes. Utgangspunktet leses før første
+ * endring: publisert omfang (ingen rad, en rad uten dato eller en dato) og
+ * administratorens «Vis som», som slås av mens kjøringen går. Begge settes
+ * tilbake nøyaktig, også når oppsettet eller nettleseren feiler, og Y6
+ * kontrollerer at Sandkasse og «Vis som» er som før kjøringen.
+ *
+ * Rader etter en avbrutt, tidligere kjøring (`Ytelse <seks bokstaver> <bokstav>`) røres
+ * ikke, men telles; `QA_RYDD_AVBRUTTE=1` fjerner dem i et eget punkt før
+ * utgangspunktet leses.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalytelse.ts
  */
+import { randomBytes } from 'node:crypto'
 import { todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
@@ -36,33 +44,54 @@ const FRIST = { helar: 4000, henting: 1000, boble: 500, piltast: 300, visning: 2
 const AR = Number(todayIn('Europe/Oslo').slice(0, 4))
 const FRA = `${AR}-01-01`
 const TIL = `${AR}-12-31`
-const MERKE = 'Ytelse '
+/**
+ * Merket på denne kjøringens medarbeidere, med en egen kode av seks bokstaver (syntetiske navn kan ikke ha fire sifre
+ * på rad), så ingen andre rader berøres.
+ */
+const MERKE = `Ytelse ${[...randomBytes(6)].map((b) => String.fromCharCode(97 + (b % 26))).join('')} `
+/** Navnene en avbrutt, tidligere kjøring kan ha etterlatt. */
+const AVBRUTT = `^Ytelse [a-z]{6} [A-Z]$`
 
-/** Raden for publisert omfang som JSON, eller `null` når Sandkasse ikke har noen. */
-const vaktplanraden = (): string | null =>
-  lokalSql(s, `select coalesce((select to_jsonb(v)::text from personal.vaktplaner v where fagmiljo_id = '${sandkasse}'), '')`) || null
-/** Et avtrykk av Sandkasses medarbeidere, registreringer og publiserte omfang, for å vise at kjøringen ikke etterlot noe. */
+/** Svaret på en spørring etter én JSON-verdi, som tekst, eller `null` når det ikke er noe. */
+const json = (sql: string): string | null => lokalSql(s, `select coalesce((${sql})::text, '')`) || null
+/** Raden for publisert omfang i Sandkasse, eller `null` når det ikke er noen. */
+const vaktplanraden = () => json(`select to_jsonb(v) from personal.vaktplaner v where fagmiljo_id = '${sandkasse}'`)
+/** Administratorens «Vis som» i alle fagmiljøer, eller `null` når det ikke er noe. */
+const visSomRadene = () => json(`select jsonb_agg(to_jsonb(v) order by v.fagmiljo_id) from personal.vis_som v where bruker_id = '${adminId}'`)
+/** Et avtrykk av Sandkasses medarbeidere, registreringer og publiserte omfang og administratorens «Vis som». */
 const avtrykk = () =>
   lokalSql(
     s,
     `select md5(concat_ws('|',
        (select string_agg(x::text, ',' order by x::text) from personal.medarbeidere x where fagmiljo_id = '${sandkasse}'),
        (select string_agg(x::text, ',' order by x::text) from personal.oppforinger x where fagmiljo_id = '${sandkasse}'),
-       (select string_agg(x::text, ',' order by x::text) from personal.vaktplaner x where fagmiljo_id = '${sandkasse}')))`,
+       (select string_agg(x::text, ',' order by x::text) from personal.vaktplaner x where fagmiljo_id = '${sandkasse}'),
+       (select string_agg(x::text, ',' order by x::text) from personal.vis_som x where bruker_id = '${adminId}')))`,
   )
 
-/** Fjerner bare det kjøringen la til: de ekstra medarbeiderne med registreringene deres. */
-function rydd() {
+/** Fjerner medarbeiderne med navn som passer til mønsteret, med registreringene deres. */
+function fjernMedarbeidere(monster: string) {
   lokalSql(
     s,
     `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
      delete from personal.oppforinger o using personal.medarbeidere m
-       where m.id = o.medarbeider_id and m.fagmiljo_id = '${sandkasse}' and m.syntetisk_navn like '${MERKE}%';
-     delete from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and syntetisk_navn like '${MERKE}%';
+       where m.id = o.medarbeider_id and m.fagmiljo_id = '${sandkasse}' and m.syntetisk_navn ~ '${monster}';
+     delete from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and syntetisk_navn ~ '${monster}';
      commit;`,
   )
-  glemVisSom(s, adminId)
 }
+const avbrutte = () => Number(lokalSql(s, `select count(*) from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and syntetisk_navn ~ '${AVBRUTT}'`))
+/** Det kjøringen la til, og bare det. */
+const ryddKjoringen = () => fjernMedarbeidere(`^${MERKE}`)
+
+if (process.env.QA_RYDD_AVBRUTTE === '1')
+  await punkt('Opprydding etter avbrutte kjøringer', async () => {
+    const n = avbrutte()
+    fjernMedarbeidere(AVBRUTT)
+    krev(avbrutte() === 0, 'radene etter avbrutte kjøringer står fortsatt')
+    return `${n} medarbeidere fjernet`
+  })
+else if (avbrutte()) logg(`Merk: ${avbrutte()} medarbeidere etter en avbrutt kjøring står i Sandkasse og røres ikke (QA_RYDD_AVBRUTTE=1 fjerner dem).`)
 
 /** Tiden arbeidet tar, i hele millisekunder. */
 async function tid(arbeid: () => Promise<unknown>): Promise<number> {
@@ -98,12 +127,12 @@ const klikkTilBoble = (side: Side, n: number, grense = 10_000): Promise<number> 
     return Math.round(performance.now() - t)
   }, [n, grense] as [number, number])
 
-/** Publisert omfang og avtrykket før kjøringen; satt før første endring, så `finally` alltid kan sette det tilbake. */
-const utgangspunkt = { rad: vaktplanraden(), avtrykk: '' }
+/** Utgangspunktet, lest før første endring, så `finally` alltid kan sette det tilbake og kontrollere det. */
+const utgangspunkt = { rad: vaktplanraden(), visSom: visSomRadene(), avtrykk: avtrykk() }
 let aapent: Testmiljo | undefined
 try {
-  rydd()
-  utgangspunkt.avtrykk = avtrykk()
+  // Målingene gjøres med administratorens egen rolle.
+  glemVisSom(s, adminId)
   lokalSql(
     s,
     `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
@@ -248,17 +277,24 @@ try {
     throw e
   })
 } finally {
-  await punkt('Y6 ingen rester: Sandkasse er som før kjøringen', async () => {
-    rydd()
+  await punkt('Y6 ingen rester: Sandkasse og «Vis som» er som før kjøringen', async () => {
+    ryddKjoringen()
     lokalSql(
       s,
-      utgangspunkt.rad
-        ? `update personal.vaktplaner v set publisert_til = r.publisert_til from jsonb_populate_record(null::personal.vaktplaner, '${utgangspunkt.rad}') r where v.fagmiljo_id = '${sandkasse}'`
-        : `delete from personal.vaktplaner where fagmiljo_id = '${sandkasse}'`,
+      `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
+       ${
+         utgangspunkt.rad
+           ? `update personal.vaktplaner v set publisert_til = r.publisert_til from jsonb_populate_record(null::personal.vaktplaner, '${utgangspunkt.rad}') r where v.fagmiljo_id = '${sandkasse}';`
+           : `delete from personal.vaktplaner where fagmiljo_id = '${sandkasse}';`
+       }
+       delete from personal.vis_som where bruker_id = '${adminId}';
+       ${utgangspunkt.visSom ? `insert into personal.vis_som select * from jsonb_populate_recordset(null::personal.vis_som, '${utgangspunkt.visSom}');` : ''}
+       commit;`,
     )
     krev(vaktplanraden() === utgangspunkt.rad, `publisert omfang er ${vaktplanraden() ?? 'ingen rad'}, var ${utgangspunkt.rad ?? 'ingen rad'}`)
-    krev(!utgangspunkt.avtrykk || avtrykk() === utgangspunkt.avtrykk, 'medarbeiderne, registreringene eller publisert omfang i Sandkasse er ikke som før')
-    return utgangspunkt.rad ? `publisert omfang tilbake til ${utgangspunkt.rad}` : 'ingen rad for publisert omfang, som før'
+    krev(visSomRadene() === utgangspunkt.visSom, `«Vis som» er ${visSomRadene() ?? 'av'}, var ${utgangspunkt.visSom ?? 'av'}`)
+    krev(avtrykk() === utgangspunkt.avtrykk, 'medarbeiderne, registreringene, publisert omfang eller «Vis som» er ikke som før')
+    return `publisert omfang ${utgangspunkt.rad ? `tilbake til ${utgangspunkt.rad}` : 'uten rad, som før'}; «Vis som» ${utgangspunkt.visSom ? 'satt tilbake' : 'av, som før'}`
   })
   await aapent?.avslutt()
   rapport()

@@ -12,7 +12,9 @@ ja.
 
 ## P7a – P2 til P4c (#639)
 
-Kontrollert 29.11.2026 mot `main` på `fa48c5f` (P4c). P4d (#637), P5 og P6
+Kontrollert 29.11.2026 mot `main` på `fa48c5f` (P4c). P4d (#637) ble slått
+sammen etterpå (`425816e`). Den negative tilgangskontrollen under omfatter
+også handlingene P4d la til i endepunktet. Resten av P4d, og P5 og P6,
 kontrolleres når de er slått sammen.
 
 ### Slik er det kontrollert
@@ -53,7 +55,7 @@ ikke er testmiljø (med syntetisk godkjenning) og Sandkasse.
   kladden eller oppsettet) gir akkurat sin feil og endrer ingenting.
 
 Med funksjonen av i fagmiljøet får også den lokale administratoren «finnes
-ikke» overalt. Utenfor et testmiljø får alle «finnes ikke» fra «Vis som». «Vis som» senker rollen på serveren, og en kollega kan ikke vise
+ikke» overalt. Utenfor et testmiljø får hver rolle «finnes ikke» fra «Vis som», også lokal administrator, og ingenting endres. «Vis som» senker rollen på serveren, og en kollega kan ikke vise
 seg som vaktplanansvarlig.
 
 For forslaget gjelder dette:
@@ -62,7 +64,10 @@ For forslaget gjelder dette:
 - Tjenesterollen gir grunnlaget og lagrer bare for en bruker som redigerer
   kalenderen i fagmiljøet.
 - Endepunktet `api/personal-fordeling` avviser de samme personene før
-  tjenesterollen brukes.
+  tjenesterollen brukes, for hver handling: forslaget, vurderingen av en plass
+  og vaktbelastningen. Vurderingen og belastningen endrer ingenting, heller
+  ikke for vaktplanansvarlig. En ny handling i endepunktet må få en rad i
+  testen.
 
 Nettleseren har ingen rettigheter i skjemaet `personal`. Testen ble prøvd mot
 en svekket rolle (kollega med `editPeople`) og mot feil argumenter for den
@@ -74,10 +79,15 @@ laveste rollen, og ble rød begge ganger.
 
 Sandkasse ble fylt med 30 syntetiske medarbeidere og en status de fleste
 hverdager i hele året. Tallene er fra skymaskinen og et produksjonsbygg mot
-den lokale databasen. Kjøringen fjerner det den la inn og setter publisert
-omfang tilbake slik det var, også når oppsettet feiler; Y6 kontrollerer at
-Sandkasse er som før (prøvd med en feil i oppsettet, uten rad, med en rad
-uten dato og med en dato).
+den lokale databasen. Kjøringen berører bare sine egne rader: medarbeiderne
+har en egen kode for kjøringen, og bare de fjernes. Publisert omfang og
+administratorens «Vis som» leses før første endring og settes tilbake nøyaktig,
+også når oppsettet feiler. Y6 kontrollerer at Sandkasse og «Vis som» er som
+før. Dette er prøvd med en medarbeider med samme navnestart som fantes fra
+før, en rest etter en avbrutt kjøring, et aktivt «Vis som», en feil i
+oppsettet, og publisert omfang uten rad, med en rad uten dato og med en dato.
+Rester etter avbrutte kjøringer fjernes bare når det bes om det, i et eget
+punkt.
 
 | Måling | Resultat | Frist |
 | --- | --- | --- |
@@ -118,7 +128,9 @@ kalenderen på smal skjerm.
 - **I dag beholder medarbeiderraden** (A-DAG-03, personal-design.md §4,
   «Bevar valgt medarbeiderrad der mulig»). Før gikk I dag og T alltid til
   datoen i hodet. Nå fokuserer de cellen i dag til medarbeideren som sist
-  hadde fokus, når den vises.
+  hadde fokus, når den vises. Fokuseringen skjer én gang, når cellen er
+  tegnet. Senere navigasjon, et nytt døgn eller en ny innlasting tar ikke
+  fokus fra en annen kontroll (det gjorde den før, etter første I dag).
 - **Nettleserkontrollen P4 var foreldet:** den ventet bare fanene Kalender og
   Medarbeidere, fra før Vaktfordeling kom i P4b. Nå venter den alle tre, og en
   ny fane (som Mine vakter i P5) gjør den ikke rød. P5b kontrollerer også at
@@ -142,7 +154,7 @@ prøvd, står i akseptmatrisen under «Gjennomføring i OUSFAR».
 | FLT | A-FLT-01–04 | — |
 | ANG | A-ANG-01–04; A-ANG-05 er utgått | — |
 | MED | A-MED-01–05 | — |
-| REG | A-REG-01–03 og 05 (oppsettet er data per fagmiljø, versjonert, og gamle registreringer omskrives aldri) | **A-REG-04 og A-REG-06: ingen brukerflate for reglene.** Oppsettet kan bare endres gjennom databasen (`personal_lagre_oppsett`). Det finnes ingen side der lokal administrator ser statuskatalogen med kolonnen «Vaktfritak», endrer bemanningsbehov og vekter, og ser virkningen før lagring (domenets `ruleImpact` finnes, men brukes ikke). Ingen av trinnene P4a–P4c tok det med. Bør bli et eget løp før den samlede P7 |
+| REG | A-REG-01–03 og 05 (oppsettet er data per fagmiljø, versjonert, og gamle registreringer omskrives aldri) | **A-REG-04 og A-REG-06: ingen brukerflate for reglene.** Oppsettet kan bare endres gjennom databasen (`personal_lagre_oppsett`). Det finnes ingen side der lokal administrator ser statuskatalogen med kolonnen «Vaktfritak», endrer bemanningsbehov og vekter, og ser virkningen før lagring (domenets `ruleImpact` finnes, men brukes ikke). Ingen av trinnene P4a–P4c tok det med. Bygges nå som P4e (#645) |
 | VAN | A-VAN-01–03 | A-VAN-04: årsaken i «Vis vurdering» hører til P4d |
 | FRI | A-FRI-01–06 | — |
 | FOR | A-FOR-01–19 (motoren med testene fra prototypen; A-FOR-13 målt over) | — |
@@ -155,15 +167,28 @@ prøvd, står i akseptmatrisen under «Gjennomføring i OUSFAR».
 | NY | A-NY-01, 03, 04, 06, 07, 12–14, 16–20 | A-NY-02: se merknad 1 under. A-NY-05: tilgangen og planleggingen stopper, men varslene hører til P6. A-NY-08: varselet ved endring hører til P6. A-NY-09 og 10 hører til P5, og A-NY-11 til P6. A-NY-15 kontrolleres samlet i P7 |
 | UX | A-UX-01–04 og 06 | A-UX-05 (avatarene på forsiden) hører til P5 |
 
-De tekniske kriteriene i §8 for P2–P4 er oppfylt:
+De tekniske kriteriene i §8, slik de er dokumentert for P2–P4c. «Delvis» betyr
+at en del av kriteriet er prøvd og resten hører til et annet trinn eller
+mangler.
 
-- K-SKJ-1–5 og 7–10, og K-TIL-1–7;
-- K-MED-1–6, K-KON-1–5 og K-DAT-1–6;
-- K-KLA-1–8, med kladden og forslaget;
-- K-UI-2 og 3, kontrollert over.
-
-K-SKJ-6 har en merknad (merknad 1 under). K-UI-1 (hele matrisen) og K-UI-4
-tas i den samlede P7, og K-VAR-1–4 hører til P6.
+| Kriterium | Status | Avgrensning |
+| --- | --- | --- |
+| K-SKJ-1–5, 7–10 | Oppfylt | — |
+| K-SKJ-6 | Avvik | Bryteren slås på uten kodeendring, men godkjenningen for et fagmiljø er en migrasjon (merknad 1) |
+| K-TIL-1–6 | Oppfylt | Med den samlede negative kontrollen over |
+| K-TIL-7 | Oppfylt for P4c | Forslaget, kladden og historikken. Vurderingen og belastningen fra P4d er prøvd i #637 og i endepunktet over |
+| K-MED-1, 2, 4–6 | Oppfylt | — |
+| K-MED-3 | Delvis | Avsluttet medlemskap fjerner fra planleggingen og stopper tilgangen samme dag, uten å skrive om historikken. Varslene hører til P6 |
+| K-KON-1, 2, 4, 5 | Oppfylt | — |
+| K-KON-3 | Delvis | Et nytt oppsett gjelder fra dagen det lagres, og tidligere dager vurderes etter oppsettet som gjaldt da. **Konsekvensen vises ikke før lagring**: det finnes ingen brukerflate for reglene (A-REG-04, merknad 2) |
+| K-DAT-1–6 | Oppfylt | K-DAT-3 mot Postgres 17, K-DAT-6 målt over |
+| K-KLA-1 | Delvis | Kladden finnes bare i planleggerflatene, og ikke i kollegers API-svar. Dagen i dag, Mine vakter, ordinær statistikk og varsler hører til P5 og P6 |
+| K-KLA-2–7 | Oppfylt | — |
+| K-KLA-8 | Delvis | Bare den siste publiseringen, grensen på 24 timer, senere endringer, en nyere vakt etter grensen og tilgangen er prøvd. Dager som er passert siden publiseringen, er ikke prøvd særskilt, og varslene hører til P6 |
+| K-UI-1 | Står igjen | Hele matrisen tas i den samlede P7 |
+| K-UI-2, 3 | Oppfylt for P3–P4c | Kontrollert over |
+| K-UI-4 | Står igjen | P5 |
+| K-VAR-1–4 | Står igjen | P6 |
 
 ### Kartlagt, ikke aktivert
 
@@ -187,5 +212,6 @@ tas i den samlede P7, og K-VAR-1–4 hører til P6.
    (§8.3), og det er en kodeendring, om enn bare én rad. Slik er det vedtatt i
    §8.3. Kriteriet bør enten leses slik, eller endres når aktiveringen
    planlegges.
-2. **Brukerflaten for reglene mangler** (A-REG-04, A-REG-06, over). Til den
+2. **Brukerflaten for reglene mangler** (A-REG-04, A-REG-06 og den delen av
+   K-KON-3 som gjelder å vise konsekvensen før lagring; bygges i P4e, #645). Til den
    finnes, endrer bare en utvikler oppsettet i et fagmiljø.

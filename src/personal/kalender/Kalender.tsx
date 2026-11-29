@@ -86,6 +86,8 @@ export function Kalender() {
   const [flervalgPa, settFlervalg] = useState(false)
   const [valgte, settValgte] = useState<Cell[]>([])
   const [fokus, settFokus] = useState(0)
+  /** Et I dag (knappen eller T) som venter på at dagens celle er tegnet; fokuseres én gang, og annen navigasjon avlyser det. */
+  const venterIDag = useRef(false)
   const rot = useRef<HTMLDivElement>(null)
   /** Medarbeideren i raden som sist hadde fokus i rutenettet; I dag blir i raden (A-DAG-03). */
   const sisteRad = useRef<string | null>(null)
@@ -106,6 +108,7 @@ export function Kalender() {
 
   const til = useCallback(
     (v: Visning, d: IsoDate) => {
+      venterIDag.current = false
       settDato(d)
       if (v !== valgtVisning) endreValg((x) => ({ ...x, visning: v }))
     },
@@ -115,6 +118,7 @@ export function Kalender() {
   const vises = useCallback((x: IsoDate) => visHelg || x === today || !erHelg(state, x, today), [visHelg, today, state])
   const iDag = () => {
     til(valgtVisning, today)
+    venterIDag.current = true
     settFokus((n) => n + 1)
   }
 
@@ -143,10 +147,18 @@ export function Kalender() {
     window.addEventListener('keydown', t)
     return () => window.removeEventListener('keydown', t)
   })
+  // Når dataene er klare og cellene tegnet (to bilderuter), fokuseres dagens celle én gang. Endres det som vises før det,
+  // eller forsvinner kalenderen, avlyses rammen som venter.
   useEffect(() => {
-    if (!fokus || !klar) return
-    const r = requestAnimationFrame(() => requestAnimationFrame(() => fokuserIDag(rot.current, sisteRad.current, today)))
-    return () => cancelAnimationFrame(r)
+    if (!venterIDag.current || !klar) return
+    let ramme = requestAnimationFrame(() => {
+      ramme = requestAnimationFrame(() => {
+        if (!venterIDag.current) return
+        venterIDag.current = false
+        fokuserIDag(rot.current, sisteRad.current, today)
+      })
+    })
+    return () => cancelAnimationFrame(ramme)
   }, [fokus, valgtDato, visning, klar, today])
 
   // Flervalg (A-FLT-01): «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte, ikke i måneden.

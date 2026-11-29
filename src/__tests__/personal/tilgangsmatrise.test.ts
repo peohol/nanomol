@@ -16,14 +16,15 @@
  *   rollen som skal ha funksjonen, får et svar med de samme argumentene, og
  *   kallet gjør det det skal (rullet tilbake): svaret har det `svar` krever,
  *   og tabellene i `endrer` endres (en funksjon som bare leser, endrer
- *   ingenting). Utenfor et testmiljø får også den rollen P0002 fra «Vis som».
+ *   ingenting). Utenfor et testmiljø får hver rolle P0002 fra «Vis som».
  * - Bevisste forretningsfeil (`FORRETNINGSFEIL`) gir akkurat sin kode for den
  *   laveste rollen, ikke en tilgangsfeil, og endrer ingenting.
  * - «Vis som» i Sandkasse senker rollen også på serveren.
  * - Funksjonene bare tjenesterollen når (forslaget, P4c), avviser nettleseren,
  *   og tjenesterollen selv avviser dem som ikke redigerer kalenderen.
  * - Serverendepunktet `api/personal-fordeling` avviser de samme personene før
- *   tjenesterollen brukes.
+ *   tjenesterollen brukes, for hver handling (forslag, vurdering, belastning),
+ *   og planleggeren får svaret.
  * - Nettleseren har ingen rettigheter til noe i skjemaet `personal`.
  *
  * Bare syntetiske kontoer og medarbeidere.
@@ -32,7 +33,7 @@ import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { FUNKSJONSKONTROLLER } from '../data/funksjonskontroller'
-import { behandleFordeling } from '../../personal/fordeling/endepunkt'
+import { behandleFordeling, HANDLINGER } from '../../personal/fordeling/endepunkt'
 import { avsluttMedlemskap, opprettMedlem } from '../hjelp/persongalleri'
 import type { Transaction } from '@electric-sql/pglite'
 import { feilFra, opprettBruker, som } from '../hjelp/testdatabase'
@@ -228,6 +229,20 @@ const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) =>
 
 /** Den første personen med rollen. */
 const lavesteMed = (roller: Record<string, Rolle>, rolle: Rolle) => Object.entries(roller).find(([, r]) => r === rolle)![0]
+/**
+ * Handlingene i endepunktet `api/personal-fordeling` (P4c, P4d): kroppen, tjenestekallene planleggeren gir, og om
+ * planleggerens kall skal endre noe. Nøklene er handlingene endepunktet tar imot, så en ny handling må stå her.
+ */
+const ENDEPUNKTET: Record<(typeof HANDLINGER)[number], { kropp: (k: Kontekst) => object; kall: string[]; endrer: boolean }> = {
+  vurdering: { kropp: (k) => ({ handling: 'vurdering', dato: k.dag, status: S_ID.duty1 }), kall: ['personal_fordelingsgrunnlag'], endrer: false },
+  belastning: { kropp: (k) => ({ handling: 'belastning', fra: k.dag, til: addDays(k.dag, 6) }), kall: ['personal_fordelingsgrunnlag'], endrer: false },
+  forslag: {
+    kropp: (k) => ({ fra: iDag, til: addDays(k.dag, 4), modus: 'repair', forventetRevisjon: k.kladdrevisjon }),
+    kall: ['personal_fordelingsgrunnlag', 'personal_lagre_forslag'],
+    endrer: true,
+  },
+}
+
 const sqlFor = (signatur: string, antall: number) => `select public.${signatur.slice(0, signatur.indexOf('('))}(${Array.from({ length: antall }, (_, i) => `$${i + 1}`).join(', ')})`
 
 let p: Personaldatabase
@@ -449,9 +464,12 @@ describe('funksjonene i kalenderen', () => {
         const utfall = await prov(m.id[laveste]!, sql, args)
         const hva = `${laveste}: ${signatur} ga ${utfall.kode ?? 'svar'}`
         if (inngang.bareTestmiljo && navn === 'Q') {
-          // Utenfor et testmiljø finnes den ikke, heller ikke for den som ellers ville hatt den.
-          expect(utfall.kode, hva).toBe('P0002')
-          expect(utfall.endret, hva).toEqual([])
+          // Utenfor et testmiljø finnes den ikke for noen rolle, heller ikke for den lokale administratoren.
+          for (const [hvem, rolle] of Object.entries(m.roller)) {
+            if (RANG[rolle] < RANG[inngang.minste]) continue
+            const u = await prov(m.id[hvem]!, sql, args)
+            expect([u.kode, u.endret], `${hvem}: ${signatur} utenfor et testmiljø`).toEqual(['P0002', []])
+          }
           return
         }
         expect(utfall.kode, hva).toBeNull()
@@ -567,7 +585,13 @@ describe('forslaget på serveren (P4c)', () => {
     }
   })
 
-  it('endepunktet avviser de samme personene før tjenesterollen brukes, og planleggeren får forslaget', async () => {
+  it('endepunktet har en rad for hver handling', () => {
+    expect(Object.keys(ENDEPUNKTET).sort()).toEqual([...HANDLINGER].sort())
+  })
+
+  // Handlingene som bare leser, først: forslaget endrer kladden.
+  const handlinger = Object.entries(ENDEPUNKTET).sort(([, a], [, b]) => Number(a.endrer) - Number(b.endrer))
+  it.each(handlinger)('endepunktet, %s: avviser de samme personene før tjenesterollen brukes, og planleggeren får svaret', async (handling, h) => {
     for (const navn of ['Q', 'S'] as const) {
       const m = miljo[navn]
       const kall: string[] = []
@@ -577,7 +601,7 @@ describe('forslaget på serveren (P4c)', () => {
           new Request('http://lokal/api/personal-fordeling', {
             method: 'POST',
             headers: konto ? { authorization: `Bearer ${testtoken(konto)}` } : {},
-            body: JSON.stringify({ fagmiljo: m.kontekst.fagmiljo, fra: iDag, til: addDays(m.kontekst.dag, 4), modus: 'repair', forventetRevisjon: m.kontekst.kladdrevisjon }),
+            body: JSON.stringify({ fagmiljo: m.kontekst.fagmiljo, ...h.kropp(m.kontekst) }),
           }),
           {},
           oppsett,
@@ -591,7 +615,8 @@ describe('forslaget på serveren (P4c)', () => {
       expect(await avtrykk()).toEqual(for_)
       const r = await post(m.id.vaktplanansvarlig!)
       expect(r.status, await r.clone().text()).toBe(200)
-      expect(kall).toEqual(['personal_fordelingsgrunnlag', 'personal_lagre_forslag'])
+      expect(kall).toEqual(h.kall)
+      if (!h.endrer) expect(await avtrykk(), `${navn} ${handling} bare leser`).toEqual(for_)
     }
   })
 })

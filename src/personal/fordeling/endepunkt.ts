@@ -118,30 +118,35 @@ async function kall(rpc: Rpc, funksjon: string, argumenter: Record<string, unkno
   return data
 }
 
+/** Handlingene endepunktet tar imot; tilgangsmatrisen prøver hver av dem. */
+export const HANDLINGER = ['forslag', 'vurdering', 'belastning'] as const
+
 /** Det nettleseren ber om: et forslag på kladden brukeren så, en vurdering av en plass eller vaktbelastningen. */
-type Foresporsel =
+type Foresporsel = (
   | { handling: 'forslag'; fagmiljo: string; request: AllocationRequest; forventetRevisjon: number | null }
   | { handling: 'vurdering'; fagmiljo: string; dato: IsoDate; statusId: string }
   | { handling: 'belastning'; fagmiljo: string; fra: IsoDate; til: IsoDate }
+) & { handling: Handling }
+type Handling = (typeof HANDLINGER)[number]
 
 async function lesForesporsel(foresporsel: Request): Promise<Foresporsel> {
   const o = objekt(await foresporsel.json().catch(() => null))
   const { fagmiljo, handling = 'forslag', fra, til } = o
   if (typeof fagmiljo !== 'string' || !UUID.test(fagmiljo)) throw new Avvist(400, 'Ukjent fagmiljø.')
+  if (!(HANDLINGER as readonly unknown[]).includes(handling)) throw new Avvist(400, 'Ukjent forespørsel.')
   if (handling === 'vurdering') {
     if (!isIsoDate(o.dato) || typeof o.status !== 'string' || !o.status) throw new Avvist(400, 'Vurderingen må ha en dag og en vakttype.')
     return { handling, fagmiljo, dato: o.dato, statusId: o.status }
   }
   if (!isIsoDate(fra) || !isIsoDate(til)) throw new Avvist(400, 'Perioden må ha en start og en slutt.')
   if (handling === 'belastning') return { handling, fagmiljo, fra, til }
-  if (handling !== 'forslag') throw new Avvist(400, 'Ukjent forespørsel.')
   const { modus, tillatPublisert } = o
   if (!MODUSER.includes(modus as AllocationMode)) throw new Avvist(400, 'Ukjent modus for forslaget.')
   if (tillatPublisert !== undefined && typeof tillatPublisert !== 'boolean') throw new Avvist(400, 'Ukjent tillatelse.')
   const { forventetRevisjon } = o
   if (forventetRevisjon !== null && !(Number.isSafeInteger(forventetRevisjon) && (forventetRevisjon as number) > 0)) throw new Avvist(400, 'Ukjent revisjon av kladden.')
   return {
-    handling,
+    handling: 'forslag',
     fagmiljo,
     request: { from: fra, to: til, mode: modus as AllocationMode, allowPublished: tillatPublisert === true },
     forventetRevisjon: forventetRevisjon as number | null,
