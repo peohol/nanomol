@@ -646,6 +646,13 @@ funksjonsbryteren kontrolleres på nytt som ellers.
   påvirke forslaget (`inputRange`).
 - `public.personal_fordelingsgrunnlag(fagmiljø, bruker, fra, til)` gir
   rollen, grunnlaget, avtrykket og kladden. Svaret forlater aldri serveren.
+  Den tar tilgangslåsen delt, som kommandoene (`personal.krev_skrivetilgang`),
+  og leser så rollen, grunnlaget, publisert omfang og kladden i én setning,
+  fra det samme øyeblikket (`*_personal_fordelingsgrunnlag_tilgang.sql`,
+  K-DAT-1). En endring av medlemskap, roller eller myndighet som er i gang,
+  blir ferdig først, og en som kommer etter, venter til lesingen er ferdig,
+  så svaret filtreres alltid etter rollen dataene ble lest med. Prøvd med to
+  forbindelser mot Postgres 17.
 - `public.personal_lagre_forslag(fagmiljø, bruker, forventet_revisjon,
   endringer, forslag, avtrykk)` legger forslaget i kladden. `PT409` når
   kladden er en annen enn den brukeren så (revisjonen kommer fra nettleseren,
@@ -703,6 +710,34 @@ Nettleseren får kladden slik den ble lagret og forslaget etter lesemodellen
 (`proposalView` uten tilstanden): uten vaktfritaket og uten tallene som
 avhenger av det for roller uten myndighet over fritak.
 
+Det samme endepunktet gir to svar til (`handling` i forespørselen, P4d:
+A-FKL-01/02, A-BEL-01–05). Begge regnes fra det samme grunnlaget, i planen
+slik den blir når kladden publiseres nå (`publisertKladdTilstand`): kladden
+lagt over, og et administrativt fritak står der statusen i cellen er den
+samme, og faller bort ved et statusbytte, som `personal.skriv_kalender` gjør.
+Vurderingen utledes fra kladden som leses sammen med grunnlaget; er
+forslaget i kladden byttet mellom lesingene, leses grunnlaget på nytt (to
+ganger til, så `409`):
+
+- **`vurdering`** (en dag og en vakttype fra i dag): hver plass, den som har
+  den, og hver medarbeider som valgt, mulig, opptatt eller ikke mulig, med
+  årsaken. Tidsrommet er forslagets når dagen er i det, ellers bare dagen.
+  Hvor mye dårligere planen blir, og leddene, er bare med for roller med
+  myndighet over fritak.
+- **`belastning`** (et tidsrom på høyst 731 dager): per vakttype og
+  medarbeider vaktandelen, de ledige dagene og antallet, og med en kladd
+  med celler eller et beregnet forslag (også uten endringer) antallet i
+  kladden og samlet etter publisering. Forventet antall etter regnes med
+  fraværet og fritakene i planen etter, ikke før. Forventet antall og
+  avviket er bare med for roller med myndighet over fritak.
+
+Nettleseren viser et svar bare for forespørselen det ble hentet for
+(`useServersvar`): et nytt tidsrom eller en ny plass viser ingenting før det
+nye svaret er kommet, og et svar for den samme som hentes på nytt eller ikke
+kunne hentes, står merket som ikke bekreftet. Avviser endepunktet tilgangen
+(401, 403, 404), fjernes svaret, og rollen bekreftes på nytt
+(`bekreftTilgang`), så siden låses til den er bekreftet (P3).
+
 ### Låserekkefølgen
 
 Den er den samme overalt: tilgangen (delt), oppsettet (delt), datoene
@@ -740,6 +775,8 @@ fordelt vakt, så den operative planen er den samme som før.
 
 `*_personal_fordeling.sql` legger bare til: kolonnene for forslaget på
 kladden, funksjonene for tjenesterollen og utløseren på publiseringene.
+`*_personal_fordelingsgrunnlag_tilgang.sql` erstatter bare lesingen for
+tjenesterollen.
 
 ## Testene
 

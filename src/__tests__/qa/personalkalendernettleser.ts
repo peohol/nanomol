@@ -32,6 +32,9 @@
  *   kladden uten å sende vaktfritaket til nettleseren, en endring i
  *   kalenderen gjør det foreldet, og «Oppdater forslaget» fornyer det
  *   (A-PUB-03, A-FRI-04).
+ * - K17 «Vis vurdering» og vaktbelastningen (P4d): med tallene for lokal
+ *   administrator, og uten dem, også i svaret, for vaktplanansvarlig
+ *   (A-FKL-01/02, A-BEL-01–05).
  *
  * Registreringene i Sandkasse fra neste uke og utover, kladden og
  * publiseringene fjernes før og etter, så kjøringen kan gjentas.
@@ -105,7 +108,7 @@ const kladdcelle = (navn: string, dag: string) =>
     s,
     `select coalesce((select coalesce(c.status_id, '') || '|' || c.laast from personal.kladdceller c join personal.kladder k on k.id = c.kladd_id where k.fagmiljo_id = '${sandkasse}' and c.medarbeider_id = '${id(navn)}' and c.dato = '${dag}'), '')`,
   )
-// Kalenderen prøves først som den operative planen: neste uke er publisert (K1–K12). Kladden prøves etter det (K13–K16).
+// Kalenderen prøves først som den operative planen: neste uke er publisert (K1–K12). Kladden prøves etter det (K13–K17).
 publiserTil(addDays(FRE, 7))
 logg(`Sandkasse ${sandkasse}, neste uke fra ${MAN}`)
 
@@ -565,6 +568,45 @@ try {
     krev(!(await kladd.getByRole('button', { name: 'Publiser forslag' }).isDisabled()), 'det fornyede forslaget kan ikke publiseres')
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
     return `kladden ${etter}, deretter ${kladden()}`
+  })
+
+  await kpunkt('K17 «Vis vurdering» og vaktbelastningen med tallene for lokal administrator, og uten dem for vaktplanansvarlig', async () => {
+    // Bygger på forslaget fra K16, som står i kladden.
+    await tilVaktfordelingen(admin)
+    const belastning = admin.locator('.vaktfordeling__belastning')
+    const tabell = belastning.getByRole('table', { name: /^Vaktbelastning for/ })
+    const kolonner = async () => (await tabell.getByRole('columnheader').allInnerTexts()).map((k: string) => k.trim())
+    await innen(60_000, 'vaktbelastningen', async () => (await tabell.count()) > 0 && (await belastning.getAttribute('aria-busy')) === 'false')
+    const med = await kolonner()
+    krev(['I kladden', 'Etter', 'Forventet', 'Avvik'].every((k) => med.includes(k)), `kolonnene for lokal administrator: ${med.join(', ')}`)
+    krev((await belastning.locator('.avvik__stolpe').count()) > 0, 'ingen avviksstolper')
+    await bilde(admin, 'k17-belastning')
+
+    await admin.locator('.vaktfordeling__kladd .vaktfordeling__celle').first().click()
+    const dialog = admin.getByRole('dialog')
+    await innen(60_000, 'vurderingen', () => dialog.getByText('Valgt', { exact: true }).first().isVisible())
+    krev(await dialog.getByText('dårligere planen blir med medarbeideren i stedet', { exact: false }).isVisible(), 'vurderingen uten tallene')
+    await bilde(admin, 'k17-vurdering')
+    await admin.keyboard.press('Escape')
+    await innen(5_000, 'vurderingen lukket', async () => (await dialog.count()) === 0)
+
+    // Som vaktplanansvarlig: ingen tall som kan avsløre et vaktfritak, verken i visningen eller i svaret.
+    const visSom = admin.getByRole('group', { name: 'Vis som' })
+    await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption({ label: 'Vaktplanansvarlig' })
+    await innen(15_000, 'som vaktplanansvarlig', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'planner')
+    await tilVaktfordelingen(admin)
+    await innen(60_000, 'vaktbelastningen uten tallene', async () => (await tabell.count()) > 0 && !(await kolonner()).includes('Forventet'))
+    const svar = svarFraFordelingen.filter((x) => x.startsWith('{"belastning"')).at(-1) ?? ''
+    krev(/"exemptionDetails":false/.test(svar) && !/"expected":-?\d/.test(svar), `belastningen til vaktplanansvarlig: ${svar.slice(0, 300)}`)
+    await admin.locator('.vaktfordeling__kladd .vaktfordeling__celle').first().click()
+    await innen(60_000, 'vurderingen', () => dialog.getByText('Valgt', { exact: true }).first().isVisible())
+    const vurdering = svarFraFordelingen.filter((x) => x.startsWith('{"vurdering"')).at(-1) ?? ''
+    krev(/"detaljert":false/.test(vurdering) && !/"delta"|"breakdown"/.test(vurdering), `vurderingen til vaktplanansvarlig: ${vurdering.slice(0, 300)}`)
+    await bilde(admin, 'k17-vurdering-vaktplanansvarlig')
+    await admin.keyboard.press('Escape')
+    await avsluttVisSom(admin)
+    krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+    return `kolonnene ${med.join(', ')}`
   })
 } finally {
   rydd()
