@@ -140,9 +140,31 @@ export interface Kalenderdata {
   dismiss: (id: number) => void
   /** Angrer endringen meldingen gjelder, om den fortsatt er den som angres nå; ellers ingenting. */
   angreFra: (meldingId: number) => void
+  /**
+   * Stegnummeret (`nyttSteg`) til endringen Angre og Gjør om gjelder nå, så et
+   * lag over kalenderen (vaktplankladden, `Kladdlag.tsx`) kan flette sin egen
+   * historie inn i riktig rekkefølge.
+   */
+  undoNr: number | null
+  redoNr: number | null
+  /** Glemmer det som kan gjøres om: en ny endring i et annet lag er gjort. */
+  glemGjorOm: () => void
+  /** Den ordinære revisjonen registreringen hadde i databasen, eller `undefined` når den venter på svar. */
+  revisjon: (e: CalendarEntry) => number | undefined
+  /** Øker når kladdens dørklokke ringer og når sanntiden kobles til: kladden må hentes på nytt. */
+  kladdklokke: number
+  /** Henter tidsrommet på nytt nå (etter en publisering eller tilbaketrekking). */
+  hentPaNytt: (fra: IsoDate, til: IsoDate) => Promise<void>
 }
 
 const Kontekst = createContext<Kalenderdata | null>(null)
+
+/** Konteksten, for et lag som viser kalenderen med noe lagt over (`Kladdlag.tsx`). */
+export const KalenderdataKontekst = Kontekst
+
+/** Stegnumrene øker for hver endring i alle lagene, så historiene kan flettes. */
+let stegnr = 0
+export const nyttSteg = (): number => (stegnr += 1)
 
 export function useKalender(): Kalenderdata {
   const k = useContext(Kontekst)
@@ -172,6 +194,8 @@ interface Historiecelle {
 interface Historie {
   label: string
   celler: Historiecelle[]
+  /** Når endringen først ble gjort (`nyttSteg`); en angre og gjør om beholder det. */
+  nr: number
 }
 
 type Slag = { type: 'ny' } | { type: 'angre' | 'gjorom'; historie: Historie }
@@ -324,6 +348,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const [sanntid, settSanntidstilstand] = useState<Sanntid<Maned>>(SANNTID_START)
   const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const [toasts, setToasts] = useState<Melding[]>([])
+  const [kladdklokke, setKladdklokke] = useState(0)
 
   const role = grunnlag.rolle
   const meg = grunnlag.meg
@@ -561,6 +586,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     }
     const stopp = abonner(fagmiljo, {
       vedRinging: (_n, rad) => {
+        // Kladdens rad (bare for dem som redigerer kalenderen) gjelder kladden, ikke grunnlaget.
+        if (rad?.slag === 'kladd') {
+          setKladdklokke((n) => n + 1)
+          return
+        }
         const maned = rad && typeof rad.maned === 'string' ? manedFor(rad.maned) : null
         if (maned) ringt.add(maned)
         else grunnlagRingt = true
@@ -576,6 +606,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         // ringt. Det som er hentet, og det som hentes nå, hentes én gang til, og grunnlaget med.
         const alle = [...ref.current.maneder.keys(), ...henter.current, ...utdaterte.current]
         settSanntid((s) => tilkoblet(s, alle))
+        setKladdklokke((n) => n + 1)
         for (const m of alle) ringt.add(m)
         grunnlagRingt = true
         senere()
@@ -672,7 +703,9 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           const celler = await send(v)
           if (!levende.current) return
           ok = true
-          const lagret: Historie | undefined = celler.length ? { label: v.label, celler } : undefined
+          const lagret: Historie | undefined = celler.length
+            ? { label: v.label, celler, nr: v.slag.type === 'ny' ? nyttSteg() : v.slag.historie.nr }
+            : undefined
           if (lagret) {
             setHistorie((h) => {
               if (v.slag.type === 'ny') return { past: [...h.past, lagret].slice(-MAKS_HISTORIE), future: [] }
@@ -818,6 +851,9 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     [toasts, sisteEndring],
   )
   const redo = useCallback(() => steg('gjorom'), [steg])
+  const glemGjorOm = useCallback(() => setHistorie((h) => (h.future.length ? { ...h, future: [] } : h)), [])
+  const revisjon = useCallback((e: CalendarEntry) => versjonAv.current.get(e)?.revisjon, [])
+  const hentPaNytt = useCallback((fra: IsoDate, til: IsoDate) => hent(manederI(fra, til).filter((m) => ref.current.maneder.has(m)), true), [hent])
 
   const aktiv = useMemo(() => new Map(grunnlag.medarbeidere.map((m) => [m.id, m])), [grunnlag.medarbeidere])
   const aktivPaa = useCallback(
@@ -854,6 +890,12 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     notify,
     dismiss,
     angreFra,
+    undoNr: sisteEndring?.nr ?? null,
+    redoNr: historie.future[0]?.nr ?? null,
+    glemGjorOm,
+    revisjon,
+    kladdklokke,
+    hentPaNytt,
   }
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }

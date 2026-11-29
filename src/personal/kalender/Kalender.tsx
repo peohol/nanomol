@@ -18,12 +18,13 @@ import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
-import { Hint, KIkon, KIkonknapp, Meldinger, TilIDag, useAngreTaster, useSmal } from './deler'
+import { KIkon, KIkonknapp, TilIDag, useAngreTaster, useSmal } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
-import { lesKalendergrunnlag } from './data'
-import { Kalenderdata, useKalender } from './Kalenderdata'
+import { useKalender } from './Kalenderdata'
+import { Kalenderramme } from './Kalenderramme'
+import { useKladd } from './Kladdlag'
 import { useLagring } from './redigering'
 import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
@@ -36,23 +37,13 @@ import { useVisningsvalg } from './visningsvalg'
 import './kalender.css'
 
 /** Kalender-fanen: dataene for fagmiljøet rundt selve kalenderen. */
-export function Kalenderside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
-  const lest = useMemo(() => {
-    try {
-      return lesKalendergrunnlag(grunnlag, fagmiljo.id)
-    } catch (e) {
-      return e as Error
-    }
-  }, [grunnlag, fagmiljo.id])
-  if (lest instanceof Error) return <p className="gruppeside__ingress">{lest.message}</p>
+export function Kalenderside(innhold: Faneinnhold) {
   return (
-    <Kalenderdata fagmiljo={fagmiljo.id} grunnlag={lest} hentGrunnlag={hentPaNytt}>
+    <Kalenderramme {...innhold}>
       <FlyttProvider>
         <Kalender />
       </FlyttProvider>
-      <Meldinger />
-      <Hint />
-    </Kalenderdata>
+    </Kalenderramme>
   )
 }
 
@@ -85,6 +76,7 @@ export function Kalender() {
   const { state, role, today, notify, undo, redo, undoLabel, redoLabel, fagmiljo, aktivPaa } = data
   const planlegger = can(role, 'editCalendar')
   const rett = useRett()
+  const kladd = useKladd()
   const { fjern } = useLagring()
   const smal = useSmal()
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
@@ -218,7 +210,8 @@ export function Kalender() {
     if (feil) notify(feil, 'error')
   }
   const fremhevet = (e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId))
-  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today), [state, today])
+  // Den som bare ser den operative planen, ser «Ikke publisert», ikke «Udekket», etter den publiserte planen.
+  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, !planlegger), [state, today, planlegger])
   const ctx: Cellehandlinger = { folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag: data.forsteDag }
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
 
@@ -275,6 +268,14 @@ export function Kalender() {
         <div className="kal__feil" role="alert">
           <p className="skjemafeil">{data.hentefeil}</p>
           <Button variant="kant" onClick={data.provIgjen}>
+            Prøv igjen
+          </Button>
+        </div>
+      ) : null}
+      {kladd.hentefeil ? (
+        <div className="kal__feil" role="alert">
+          <p className="skjemafeil">Kladden kunne ikke hentes: {kladd.hentefeil}</p>
+          <Button variant="kant" onClick={kladd.provIgjen}>
             Prøv igjen
           </Button>
         </div>

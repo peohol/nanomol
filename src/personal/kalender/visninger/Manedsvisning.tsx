@@ -15,8 +15,9 @@ import type { CalendarEntry, IsoDate, Person, StatusDefinition } from '@delt/per
 import type { Cellehandlinger } from '../cellehandlinger'
 import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
-import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
-import { datoEtikett, dobbeltklikk, piltaster, statustekst, useKanEndre } from './celler'
+import { useKladd } from '../Kladdlag'
+import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
+import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, useKanEndre, useKladdcelle } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
   const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
@@ -60,11 +61,13 @@ function Dagen({
   ctx: Cellehandlinger
 }) {
   const { state, today } = useKalender()
+  const k = useKladd()
   const kanEndre = useKanEndre(ctx.planlegger)
   const d = x.dato
-  const plan = dagsplan(state, d, today, ctx.aktivPaa)
+  const plan = dagsplan(state, d, today, ctx.aktivPaa, k.planlegger ? { konflikter: k.konflikter } : { operativ: true })
   const dk = ctx.dekning(d)
   const synlig = new Set(ctx.folk.map((p) => p.id))
+  const fjernet = k.fjernet(d).filter((c) => c.erstatter && synlig.has(c.personId))
   const iPlass = new Set(plan.plasser.flatMap((p) => (p.person ? [p.person.id] : [])))
   const andre = sorter(
     state,
@@ -147,14 +150,15 @@ function Dagen({
               <li key={`tom-${pl.status.id}-${i}`}>
                 <button
                   type="button"
-                  className={`mkort mkort--udekket ${toneKlasse(pl.status)}`}
-                  aria-label={`${pl.status.name}: udekket, ${dato.langAar(d)}`}
-                  data-hint={`${pl.status.name}: udekket`}
+                  className={`mkort ${pl.upublisert ? 'mkort--upublisert' : 'mkort--udekket'} ${toneKlasse(pl.status)}`}
+                  data-konflikt={pl.konflikt ? '' : undefined}
+                  aria-label={`${pl.status.name}: ${tomPlass(pl)}, ${dato.langAar(d)}`}
+                  data-hint={`${pl.status.name}: ${tomPlass(pl)}`}
                   onClick={(ev) => ctx.aapne(undefined, d, ev.currentTarget)}
                 >
                   <StatusIkon def={pl.status} />
                   <span className="mkort__navn" aria-hidden="true">
-                    Udekket
+                    {tomPlassKort(pl)}
                   </span>
                 </button>
               </li>
@@ -172,6 +176,19 @@ function Dagen({
               />
             </li>
           ))}
+          {fjernet.map((c) => {
+            const def = statusdef(state, rulesForDate(state, d, today), c.erstatter!.statusId)
+            const hvem = navn.get(c.personId) ?? ''
+            return def ? (
+              <li key={`fjernes-${c.personId}`}>
+                <span className={`mkort mkort--fjernes ${toneKlasse(def)}`} data-hint={`${fjernesTekst(def)}: ${hvem}`}>
+                  <StatusIkon def={def} />
+                  <s className="mkort__navn">{hvem}</s>
+                  <span className="kun-skjermleser">, {fjernesTekst(def)}</span>
+                </span>
+              </li>
+            ) : null
+          })}
         </ul>
       ) : null}
     </div>
@@ -198,12 +215,15 @@ function Manedskort({
   endres: boolean
   ctx: Cellehandlinger
 }) {
-  const forklaring = `${person.name}: ${statustekst(def, entry)}`
+  const kl = useKladdcelle()(entry)
+  const forklaring = `${person.name}: ${statustekst(def, entry, kl)}`
   return (
     <button
       type="button"
       className={['mkort', toneKlasse(def), ctx.fremhevet(entry) ? '' : 'statusmerke--dempet'].filter(Boolean).join(' ')}
       data-flytt={endres ? entry.id : undefined}
+      data-kladd={kl.kladd ? '' : undefined}
+      data-konflikt={kl.konflikt ? '' : undefined}
       data-mal-dato={entry.date}
       data-mal-person={person.id}
       aria-label={forklaring}
@@ -217,6 +237,7 @@ function Manedskort({
       </span>
       {detaljtekst(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+      {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
     </button>
   )
 }

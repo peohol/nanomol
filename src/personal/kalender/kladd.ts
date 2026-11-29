@@ -1,17 +1,14 @@
 /**
  * Vaktplankladden slik databasen gir den (`personal.kladd_json`: kladden,
  * publisert omfang og den siste publiseringen, docs/personal-database.md),
- * lest om til domenets kladd (`@delt/personal/kladd`). Kommandoene for
- * kladden svarer alle med den samme formen.
+ * lest om til domenets kladd (`@delt/personal/kladd`), og kallene for den.
+ * Kommandoene for kladden svarer alle med den samme formen, så svaret er
+ * alltid hele kladden slik den er etterpå.
  */
-import type { Kladd, Kladdcelle } from '@delt/personal/kladd'
-import type { IsoDate } from '@delt/personal/types'
-import { lesOppforing } from './data'
-
-const tekst = (v: unknown): string | null => (typeof v === 'string' ? v : null)
-const tall = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-const liste = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
-const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+import { sammeInnhold, type Kladd, type Kladdcelle } from '@delt/personal/kladd'
+import type { IsoDate, TimeRange } from '@delt/personal/types'
+import { kall } from './api'
+import { liste, lesOppforing, nokkelFor, objekt, tall, tekst } from './data'
 
 /** Den siste publiseringen, når den fortsatt kan trekkes tilbake. */
 export interface SistePublisering {
@@ -71,4 +68,85 @@ function lesSistePublisering(v: unknown): SistePublisering | null {
 export function lesKladdsvar(v: unknown): Kladdsvar {
   const o = objekt(v)
   return { publisertTil: tekst(o.publisertTil), kladd: lesKladd(o.kladd), sistePublisering: lesSistePublisering(o.sistePublisering) }
+}
+
+// --- Kallene ----------------------------------------------------------------------------
+
+/** Kladden, publisert omfang og den siste publiseringen (bare for dem som redigerer kalenderen). */
+export const hentKladd = (fagmiljo: string): Promise<Kladdsvar> => kall('personal_kladd', { fagmiljo }, lesKladdsvar)
+
+/** Én endring slik `personal_endre_kladd` tar imot den (`personal.kladdform`). */
+export type Kladdendring =
+  | { medarbeider: string; dato: IsoDate; revisjon: number; fjern: true }
+  | {
+      medarbeider: string
+      dato: IsoDate
+      /** Kladdcellens revisjon, `null` for en ny celle. */
+      revisjon: number | null
+      /** Den ordinære revisjonen til den operative cellen kladden erstatter, `null` for en tom celle. */
+      erstatter_revisjon: number | null
+      status: string | null
+      tid: TimeRange | null
+      merknad: string | null
+      laast?: boolean
+    }
+
+export const endreKladd = (fagmiljo: string, endringer: readonly Kladdendring[]): Promise<Kladdsvar> =>
+  kall('personal_endre_kladd', { fagmiljo, endringer }, lesKladdsvar)
+
+/** «Avbryt»: forkaster kladden slik den ble hentet. */
+export const avbrytKladd = (fagmiljo: string, revisjon: number): Promise<Kladdsvar> =>
+  kall('personal_avbryt_kladd', { fagmiljo, forventet_revisjon: revisjon }, lesKladdsvar)
+
+/** «Publiser forslag» med det antallet udekkede plasser brukeren har bekreftet. */
+export const publiserKladd = (fagmiljo: string, revisjon: number, udekket: number): Promise<Kladdsvar> =>
+  kall('personal_publiser_kladd', { fagmiljo, forventet_revisjon: revisjon, bekreftet_udekket: udekket }, lesKladdsvar)
+
+/** «Trekk tilbake siste publisering». */
+export const trekkTilbake = (fagmiljo: string, publisering: number): Promise<Kladdsvar> =>
+  kall('personal_trekk_tilbake', { fagmiljo, publisering }, lesKladdsvar)
+
+// --- Endringene ----------------------------------------------------------------------------
+
+/** Cellene i kladden etter cellenøkkelen. */
+export const kladdceller = (kladd: Kladd | null): Map<string, Kladdcelle> => new Map((kladd?.celler ?? []).map((c) => [nokkelFor(c), c]))
+
+/** Cellene som er endret fra `for` til `etter`, med cellen etterpå (`undefined`: tatt ut av kladden). */
+export function endredeCeller(for_: Kladd | null, etter: Kladd | null): Map<string, Kladdcelle | undefined> {
+  const a = kladdceller(for_)
+  const b = kladdceller(etter)
+  const ut = new Map<string, Kladdcelle | undefined>()
+  for (const k of new Set([...a.keys(), ...b.keys()])) if (a.get(k) !== b.get(k)) ut.set(k, b.get(k))
+  return ut
+}
+
+/**
+ * Endringene som gjør cellene i `naa` til `maal`, med revisjonene i `naa`
+ * (A-NY-12). En celle som alt er slik, sendes ikke. `erstatter` gir den
+ * ordinære revisjonen den nye kladdcellen bygger på: kladdcellens egen når
+ * den har en, ellers den operative cellens (kastes når den ikke er kjent).
+ */
+export function kladdendringer(naa: Kladd | null, maal: ReadonlyMap<string, Kladdcelle | undefined>, erstatter: (c: Kladdcelle) => number | null): Kladdendring[] {
+  const celler = kladdceller(naa)
+  const ut: Kladdendring[] = []
+  for (const [k, c] of maal) {
+    const x = celler.get(k)
+    if (!c) {
+      if (x?.revisjon !== undefined) ut.push({ medarbeider: x.personId, dato: x.date, revisjon: x.revisjon, fjern: true })
+      continue
+    }
+    const r = erstatter(c)
+    if (x && sammeInnhold(x.ny, c.ny) && (x.erstatterRevisjon ?? null) === r) continue
+    ut.push({
+      medarbeider: c.personId,
+      dato: c.date,
+      revisjon: x?.revisjon ?? null,
+      erstatter_revisjon: r,
+      status: c.ny?.statusId ?? null,
+      tid: c.ny?.time ?? null,
+      merknad: c.ny?.note ?? null,
+      ...(c.ny?.locked ? { laast: true } : {}),
+    })
+  }
+  return ut
 }

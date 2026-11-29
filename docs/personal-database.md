@@ -30,7 +30,9 @@ en endring** og **dørklokken** for sanntid (`*_personal_egne_statuser.sql`).
 P4a ([#633](https://github.com/peohol/ousfar/issues/633)) legger til
 **publisert omfang**, **vaktplankladden**, **publiseringen**, **den trygge
 tilbaketrekkingen** og **låsen** (`*_personal_vaktplan.sql`, «Vaktplankladden»
-under). Brukerflaten for kladden kommer i P4b, og fordelingen på serveren i
+under). P4b gir kladden en brukerflate i kalenderen og fanen Vaktfordeling,
+uten nye funksjoner i databasen: appen bruker kommandoene under, og databasen
+kontrollerer alt på nytt ved hvert kall. Fordelingen på serveren kommer i
 P4c.
 
 ## Skjerming og tilgang

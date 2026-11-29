@@ -314,11 +314,24 @@ Bygd i domenet (`supabase/functions/_delt/personal/kladd.ts`, overført fra prot
 
 | Gruppe | Bygd i P4a | Prøvd av | Står igjen |
 | --- | --- | --- | --- |
-| PUB | Én aktiv, delt kladd per fagmiljø, bare for planleggerne; publisert omfang, så en vakt etter publisert dato aldri er operativ; publisering i én transaksjon med bekreftelse av udekkede plasser (`PT428`) og avvisning ved konflikt, ugyldig kandidat og publisert plan uten tillatelse; Avbryt; tilbaketrekking av siste publisering de første 24 timene; låsen, også i kladden ved en ny merknad og når kladden erstatter en låst registrering; kalenderreglene også når en kladdcelle tas ut (én per dag og to plasser per dag); kommandoene avvist med gyldige argumenter i et annet aktivert fagmiljø, med «Vis som» og etter avsluttet medlemskap, uten at noe endres (A-PUB-01–06, -08–10, K-TIL-3) | `vaktplan.test.ts`, `kladd.test.ts`, `personal.samtidighet.test.ts` | Fanen Vaktfordeling og den stiplede kladden (P4b); forslaget og foreldelsen (A-PUB-03, A-PUB-07, P4c) |
+| PUB | Én aktiv, delt kladd per fagmiljø, bare for planleggerne; publisert omfang, så en vakt etter publisert dato aldri er operativ; publisering i én transaksjon med bekreftelse av udekkede plasser (`PT428`) og avvisning ved konflikt, ugyldig kandidat og publisert plan uten tillatelse; Avbryt; tilbaketrekking av siste publisering de første 24 timene; låsen, også i kladden ved en ny merknad og når kladden erstatter en låst registrering; kalenderreglene også når en kladdcelle tas ut (én per dag og to plasser per dag); kommandoene avvist med gyldige argumenter i et annet aktivert fagmiljø, med «Vis som» og etter avsluttet medlemskap, uten at noe endres (A-PUB-01–06, -08–10, K-TIL-3) | `vaktplan.test.ts`, `kladd.test.ts`, `personal.samtidighet.test.ts` | Fanen Vaktfordeling og den stiplede kladden (P4b, under); forslaget og foreldelsen (A-PUB-03, A-PUB-07, P4c) |
 | FRI | Kladden har aldri fritak, og et fritak gir aldri konflikt i kladden (K-TIL-7); tilbaketrekkingen gjenoppretter fritaket, og når en celle er endret, også bare fritaket, får roller uten fritaksmyndighet den samme korte årsaken uten antall, status eller dato (K-TIL-4/7; restrisikoen i personal.md §3.4) | `vaktplan.test.ts`, `kladd.test.ts` | Negative API-tester for forslaget og belastningen (P4c) |
-| DAG | Publisert omfang i grunnlaget for alle roller (`publisertTil`) | `vaktplan.test.ts` | Skillet mellom udekket og upublisert i visningene (P4b) |
-| ANG | Tilbaketrekkingen er en egen, validert handling, aldri en generell angring | `vaktplan.test.ts` | Angre per lag i kladden (A-ANG-02, P4b) |
+| DAG | Publisert omfang i grunnlaget for alle roller (`publisertTil`) | `vaktplan.test.ts` | Skillet mellom udekket og upublisert i visningene (P4b, under) |
+| ANG | Tilbaketrekkingen er en egen, validert handling, aldri en generell angring | `vaktplan.test.ts` | Angre per lag i kladden (A-ANG-02, P4b, under) |
 | NY-12 | To publiseringer, kladden mot publiseringen, en egen status mot publiseringen (K-KLA-5) og tilbaketrekkingen mot en endring, med to forbindelser mot Postgres 17 | `personal.samtidighet.test.ts` | — |
+
+### P4b – kladden i kalenderen og fanen Vaktfordeling (#633)
+
+Bygd i `src/personal/kalender/Kladdlag.tsx` (ett lag over kalenderens data, som prototypens `synlighet.tsx`), `Vaktfordeling.tsx` og visningene. Ingen ny migrasjon. Testene står i `src/__tests__/personal/kladdlag.test.tsx` (mot databasen med alle migrasjonene) og `kalendervisning.test.tsx`, nettleserkontrollen i `personalkalendernettleser.ts` (K13–K15).
+
+| Gruppe | Bygd i P4b | Prøvd av | Står igjen |
+| --- | --- | --- | --- |
+| PUB | Hver endring går enten i kladden eller i den operative planen (`fordelEndring`), aldri delt; kladden med stiplet ramme i alle visningene og det den fjerner gjennomstreket; fanen Vaktfordeling med sammendraget, endringene per dag og vakttype, konfliktene med «Fjern konfliktene fra kladden», Publiser forslag med bekreftelse av de udekkede plassene (med antallet databasen fant når det var et annet), Avbryt og Trekk tilbake siste publisering (A-PUB-01–06, -08–10) | `kladdlag.test.tsx`, K13–K15 | Forslaget, foreldelsen, forklaringen og vaktbelastningen (A-PUB-03, A-PUB-07, P4c) |
+| KAL | Stiplet kladd i uke, måned og helår (A-KAL-05) | `kalendervisning.test.tsx`, K13 | — |
+| DAG | «Ikke publisert» skilt fra «Udekket» for kollegene, og «Konflikt» for vaktplanansvarlige | `kladdlag.test.tsx`, `kalendervisning.test.tsx`, K13 | — |
+| BOB | Lås og lås opp i verktøylinjen, bare for vaktplanansvarlige og bare på vakter (A-BOB-02) | `kladdlag.test.tsx`, K13 | — |
+| ANG | Angre og gjør om ett steg av gangen, i laget steget hører til, i den rekkefølgen stegene ble gjort; «Avbryt» kan angres, publisering og tilbaketrekking ikke (A-ANG-02) | `kladdlag.test.tsx` | — |
+| KLA | Kollegene ser bare den operative planen; en kollegas egen status gjør kladdcellen til en konflikt som ikke legges over (K-KLA-1, K-KLA-2, K-TIL-7) | `kladdlag.test.tsx`, K13 | — |
 
 ## Startverdier som ikke er vedtatt
 

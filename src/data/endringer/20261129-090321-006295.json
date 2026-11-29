@@ -1,0 +1,17 @@
+{
+  "id": "20261129-090321-006295",
+  "semver": "minor",
+  "opprettet": "2026-11-29T09:03:21Z",
+  "sammendrag": "Personalkalenderen: vaktplankladden i kalenderen og fanen Vaktfordeling",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "Vaktplanansvarlige ser kladden i kalenderen med stiplet ramme. Det kladden fjerner, vises gjennomstreket. Kollegene ser bare den publiserte planen.",
+    "Den nye fanen Vaktfordeling viser hvor langt planen er publisert, hva kladden endrer, konflikter og udekkede plasser, med Publiser forslag, Avbryt og Trekk tilbake siste publisering.",
+    "Angre og gjør om går ett steg av gangen, både i kladden og i den publiserte planen.",
+    "Vakter kan låses og låses opp i statusboblen."
+  ],
+  "bareSystemarkitekter": true
+}

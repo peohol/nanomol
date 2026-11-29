@@ -31,6 +31,7 @@ import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '
 import { klikkvalg, type Cellehandlinger } from '../cellehandlinger'
 import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
+import { useKladd } from '../Kladdlag'
 import { useRett } from '../rett'
 import { dato, detaljtekst, erArbeidsdag, fridag, statusdef, toneKlasse, udekketTekst, utenforTekst, type Dekning } from '../visning'
 import './visninger.css'
@@ -39,7 +40,19 @@ import './visninger.css'
 
 /** En celle (medarbeider og dato), slik alle visningene viser den. `tekst` er det skjermlesere og forklaringen sier. */
 export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
-  | { type: 'status'; entry: CalendarEntry; def: StatusDefinition; detalj?: string; endres: boolean }
+  | {
+      type: 'status'
+      entry: CalendarEntry
+      def: StatusDefinition
+      detalj?: string
+      endres: boolean
+      /** Statusen er fra kladden (stiplet ramme, bare for vaktplanansvarlige). */
+      kladd?: boolean
+      /** Kladdvakten i cellen som statusen er i konflikt med. */
+      konflikt?: StatusDefinition
+    }
+  /** Kladden fjerner tildelingen (gjennomstreket); `def` er den som fjernes. */
+  | { type: 'fjernes'; def: StatusDefinition }
   | { type: 'utenfor' }
   | { type: 'fri' }
   /** `flyttTom`: verdien til `data-flytt-tom` når Til stede kan dras herfra. */
@@ -49,8 +62,34 @@ export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
 export type Statuscelle = Extract<Celleinfo, { type: 'status' }>
 
 /** Forklaringen til en status: navnet, tid og merknad, og lås. */
-export const statustekst = (def: StatusDefinition, entry: CalendarEntry): string =>
-  [def.name, detaljtekst(entry), entry.locked ? 'låst' : null].filter(Boolean).join(', ')
+export const statustekst = (def: StatusDefinition, entry: CalendarEntry, kladd?: { kladd?: boolean; konflikt?: StatusDefinition }): string =>
+  [
+    def.name,
+    kladd?.kladd ? 'kladd, ikke publisert' : null,
+    kladd?.konflikt ? `i konflikt med ${kladd.konflikt.name} i kladden` : null,
+    detaljtekst(entry),
+    entry.locked ? 'låst' : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+/** «Vakt 1 fjernes i kladden» */
+export const fjernesTekst = (def: StatusDefinition): string => `${def.name} fjernes i kladden`
+
+/** Kladden i en celle: om statusen er fra kladden, og kladdvakten den er i konflikt med. */
+export function useKladdcelle(): (entry: CalendarEntry) => { kladd?: boolean; konflikt?: StatusDefinition } {
+  const { state, today } = useKalender()
+  const k = useKladd()
+  return useCallback(
+    (entry: CalendarEntry) => {
+      const kladd = k.erKladd(entry)
+      const c = k.iKonflikt(entry.personId, entry.date)
+      const konflikt = c?.ny ? statusdef(state, rulesForDate(state, entry.date, today), c.ny.statusId) : undefined
+      return { ...(kladd ? { kladd } : {}), ...(konflikt ? { konflikt } : {}) }
+    },
+    [k, state, today],
+  )
+}
 
 /**
  * Kan den innloggede endre (flytte, slette) registreringen her?
@@ -70,6 +109,8 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
   const { state, today } = useKalender()
   const { aktivPaa, forsteDag, planlegger } = ctx
   const kanEndre = useKanEndre(planlegger)
+  const k = useKladd()
+  const kladdcelle = useKladdcelle()
   return useMemo(() => {
     const idx = entryIndex(state.entries)
     const regler = new Map<IsoDate, RuleSet>()
@@ -84,7 +125,13 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
       const entry = idx.get(cellKey(person.id, dag))
       const def = entry ? statusdef(state, rules, entry.statusId) : undefined
       // En registrering vises alltid, også utenfor medarbeiderens perioder: ingenting forsvinner lydløst.
-      if (entry && def) return { type: 'status', arbeidsdag, entry, def, detalj: detaljtekst(entry), tekst: statustekst(def, entry), endres: kanEndre(entry) }
+      if (entry && def) {
+        const kl = kladdcelle(entry)
+        return { type: 'status', arbeidsdag, entry, def, detalj: detaljtekst(entry), tekst: statustekst(def, entry, kl), endres: kanEndre(entry), ...kl }
+      }
+      const fjernes = k.celle(person.id, dag)?.erstatter
+      const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
+      if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
       if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
       if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg' }
       return {
@@ -94,7 +141,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
         flyttTom: planlegger && presenceDraggable(state, { personId: person.id, date: dag }, today) ? `${person.id}|${dag}` : undefined,
       }
     }
-  }, [state, today, kanEndre, aktivPaa, forsteDag, planlegger])
+  }, [state, today, kanEndre, aktivPaa, forsteDag, planlegger, k, kladdcelle])
 }
 
 /** Klassene til en celle i et rutenett: i dag, inneværende uke, fridag og utenfor medarbeiderens perioder. */
@@ -149,6 +196,8 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
         .filter(Boolean)
         .join(' ')}
       data-flytt={info.endres ? entry.id : undefined}
+      data-kladd={info.kladd ? '' : undefined}
+      data-konflikt={info.konflikt ? '' : undefined}
       aria-hidden="true"
     >
       <StatusIkon def={def} />
@@ -156,6 +205,17 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
       {!kompakt && detalj ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {!kompakt && entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
       {kompakt && (detalj || entry.locked) ? <span className="statusmerke__prikk" /> : null}
+      {info.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
+    </span>
+  )
+}
+
+/** En tildeling kladden fjerner: gjennomstreket, i statusens tone. */
+export function Fjernes({ def, kompakt }: { def: StatusDefinition; kompakt?: boolean }) {
+  return (
+    <span className={['statusmerke', 'statusmerke--fjernes', toneKlasse(def), kompakt ? 'statusmerke--kompakt' : ''].filter(Boolean).join(' ')} aria-hidden="true">
+      <StatusIkon def={def} />
+      {kompakt ? null : <s className="statusmerke__navn">{def.name}</s>}
     </span>
   )
 }
@@ -167,6 +227,7 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
  */
 export function Celleinnhold({ info, kompakt, ctx, tekst }: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean }) {
   if (info.type === 'status') return <Statusmerke info={info} kompakt={kompakt} ctx={ctx} />
+  if (info.type === 'fjernes') return <Fjernes def={info.def} kompakt={kompakt} />
   if (info.type === 'utenfor')
     return (
       <span className="celle__utenfor" aria-hidden="true">
@@ -199,8 +260,8 @@ export function Celleinnhold({ info, kompakt, ctx, tekst }: { info: Celleinfo; k
 /** Forklaringen ved pekeren og fokus der cellen ikke viser teksten: helår, og en merknad eller tid i uka. */
 export function cellehint(info: Celleinfo, kompakt: boolean, person?: Person, dag?: IsoDate): string | undefined {
   const hvem = kompakt && person && dag ? `${person.name}, ${dato.dagMnd(dag)}\n` : ''
-  if (info.type === 'status') return kompakt || info.detalj || info.entry.locked ? `${hvem}${info.tekst}` : undefined
-  if (info.type === 'utenfor') return `${hvem}${info.tekst}`
+  if (info.type === 'status') return kompakt || info.detalj || info.entry.locked || info.kladd || info.konflikt ? `${hvem}${info.tekst}` : undefined
+  if (info.type === 'utenfor' || info.type === 'fjernes') return `${hvem}${info.tekst}`
   return undefined
 }
 
@@ -291,8 +352,9 @@ export function Dekningsprikker({ d }: { d: Dekning }) {
         <span
           key={s.status.id}
           className={`dekning__prikk ${toneKlasse(s.status)}`}
-          data-mangler={s.missing ? '' : undefined}
-          data-hint={`${s.status.name}: ${s.missing ? (s.missing > 1 ? `${s.missing} udekket` : 'udekket') : 'dekket'}`}
+          data-mangler={s.missing && !d.upublisert ? '' : undefined}
+          data-upublisert={s.missing && d.upublisert ? '' : undefined}
+          data-hint={`${s.status.name}: ${!s.missing ? 'dekket' : d.upublisert ? 'ikke publisert' : s.missing > 1 ? `${s.missing} udekket` : 'udekket'}`}
         >
           <StatusIkon def={s.status} />
         </span>

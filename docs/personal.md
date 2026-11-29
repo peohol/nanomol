@@ -1136,8 +1136,17 @@ bindende detaljspesifikasjon.
   det samme (`personal.egen_sperre`, [personal-database.md](personal-database.md)).
   Fra P4a har databasen publisert omfang, vaktplankladden, publiseringen,
   tilbaketrekkingen og låsen ([personal-database.md](personal-database.md),
-  «Vaktplankladden»): en vakt etter publisert dato hører til kladden. Kladden
-  og låsen i grensesnittet kommer i P4b. Personalikonene tegnes med
+  «Vaktplankladden»): en vakt etter publisert dato hører til kladden. Fra
+  P4b ser vaktplanansvarlige kladden lagt over den operative planen, med
+  stiplet ramme, og det den fjerner gjennomstreket; kollegene ser bare den
+  operative planen, med «Ikke publisert» for dagene etter publisert plan.
+  Hver endring går enten i kladden eller i den operative planen, aldri delt,
+  og angre og gjør om går ett steg av gangen i laget steget hører til
+  (`Kladdlag.tsx`). Låsen står i statusboblen. Fanen Vaktfordeling viser
+  hvor langt planen er publisert, kladden med endringene, konfliktene og de
+  udekkede plassene, og har Publiser forslag (med bekreftelse av de
+  udekkede plassene), Avbryt og Trekk tilbake siste publisering. Det
+  automatiske forslaget kommer i P4c. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

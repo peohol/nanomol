@@ -8,16 +8,32 @@ import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
 import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
 import { FinnesIkke } from '../grunnlag'
-import { lesOppforing, lesOppforinger, type Endring, type Lestoppforing } from './data'
+import { lesOppforing, lesOppforinger, objekt, type Endring, type Lestoppforing } from './data'
 
-/** En feil fra kalenderkallene. `konflikt`: en celle er endret av en annen siden den ble hentet (`PT409`). */
+/**
+ * En feil fra kalenderkallene. `konflikt`: en celle eller kladden er endret av
+ * en annen siden den ble hentet (`PT409`). `udekket`: publiseringen har et
+ * annet antall udekkede plasser enn det som ble bekreftet (`PT428`), med
+ * antallet databasen fant.
+ */
 export class Kalenderfeil extends Error {
   constructor(
     message: string,
     readonly konflikt: boolean,
+    readonly udekket?: number,
   ) {
     super(message)
     this.name = 'Kalenderfeil'
+  }
+}
+
+/** Antallet udekkede plasser i detaljene til en `PT428`. */
+function udekketI(detaljer: string | undefined): number | undefined {
+  try {
+    const n = (JSON.parse(detaljer ?? '') as { udekket?: unknown }).udekket
+    return typeof n === 'number' && Number.isInteger(n) && n >= 0 ? n : undefined
+  } catch {
+    return undefined
   }
 }
 
@@ -26,19 +42,18 @@ export class Kalenderfeil extends Error {
  * regelbruddene, revisjonskonflikten, egne statuser og bemanningen. Ellers den
  * generelle meldingen med koden. «Finnes ikke.» er funksjonen slått av siden.
  */
-export function tilKalenderfeil(feil: Databasefeil): Error {
+export function tilKalenderfeil(feil: Databasefeil & { details?: string }): Error {
   if (feil.code === 'P0002') return new FinnesIkke()
   const melding = feil.message?.trim() ?? ''
-  return new Kalenderfeil(/^\p{Lu}/u.test(melding) ? melding : uventetFeil(feil), feil.code === 'PT409')
+  const udekket = feil.code === 'PT428' ? udekketI(feil.details) : undefined
+  return new Kalenderfeil(/^\p{Lu}/u.test(melding) ? melding : uventetFeil(feil), feil.code === 'PT409', udekket)
 }
 
-async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {
+export async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {
   const { data, error } = await klient().rpc(funksjon, argumenter)
   if (error) throw tilKalenderfeil(error)
   return les(data)
 }
-
-const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
 /** Oppføringene i tidsrommet (høyst 400 dager), slik rollen får se dem. */
 export const hentKalender = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Lestoppforing[]> =>

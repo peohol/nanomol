@@ -163,6 +163,12 @@ vi.mock('../../personal/kalender/api', async (original) => {
   }
 })
 
+// Kladden: ingen, og alt er publisert. Kladdlaget prøves for seg (`kladdlag.test.tsx`).
+vi.mock('../../personal/kalender/kladd', async (original) => ({
+  ...(await original<typeof import('../../personal/kalender/kladd')>()),
+  hentKladd: async () => ({ publisertTil: '2099-12-31', kladd: null, sistePublisering: null }),
+}))
+
 // Grunnlaget for siden (`Personalside`): rollen databasen gir nå, eller en feil som når nettet svikter.
 vi.mock('../../personal/grunnlag', async (original) => {
   const ekte = await original<typeof import('../../personal/grunnlag')>()
@@ -214,6 +220,8 @@ function grunnlag(rolle: Role, meg: string | null = null): Kalendergrunnlag {
     regelsett: [{ ...defaultRuleSet(), version: 1 }],
     // b er kvalifisert for Vakt 1 først fra 2. desember.
     medarbeidere: [medarbeider('a'), { ...medarbeider('b'), kvalifikasjoner: [{ status: S.duty1, fra: '2026-12-02', til: null }] }],
+    // Alt er publisert: kladden prøves i egne tester.
+    publisertTil: '2099-12-31',
   }
 }
 
@@ -226,6 +234,7 @@ function svarFra(g: Kalendergrunnlag): Record<string, unknown> {
     enhet: g.enhet,
     kategorier: g.kategorier,
     regelsett: g.regelsett,
+    publisertTil: g.publisertTil,
     medarbeidere: g.medarbeidere.map((m) => ({
       id: m.id,
       navn: m.navn,

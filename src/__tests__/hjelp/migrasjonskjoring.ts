@@ -409,8 +409,26 @@ export function strukturskript(): string {
   return deler.join('\n;\n')
 }
 
+/**
+ * PGlite leser sine egne pakker som `Blob`; jsdom sin `Blob` mangler
+ * `arrayBuffer`, så en test i jsdom får den her.
+ */
+function medArrayBuffer() {
+  const blob = globalThis.Blob?.prototype as Partial<Blob> | undefined
+  if (!blob || blob.arrayBuffer) return
+  blob.arrayBuffer = function (this: Blob) {
+    return new Promise<ArrayBuffer>((ok, feil) => {
+      const leser = new FileReader()
+      leser.onload = () => ok(leser.result as ArrayBuffer)
+      leser.onerror = () => feil(leser.error)
+      leser.readAsArrayBuffer(this)
+    })
+  }
+}
+
 /** En tom database med det Supabase har på plass før migrasjonene. */
 export async function grunnlagsdatabase(): Promise<PGlite> {
+  medArrayBuffer()
   const db = new PGlite()
   await db.exec(SUPABASE_GRUNNLAG)
   return db

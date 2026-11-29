@@ -472,7 +472,7 @@ describe('«Vis som»', () => {
     db.svar.personal_grunnlag = { data: svar('localAdmin') }
     side('medarbeidere')
     await screen.findByRole('table')
-    expect(fanene()).toEqual(['Kalender', 'Medarbeidere'])
+    expect(fanene()).toEqual(['Kalender', 'Vaktfordeling', 'Medarbeidere'])
     db.svar.personal_vis_som = { data: simulering('localAdmin', { rolle: 'reader', medarbeider: null }).simulering }
     const slipp = ventende()
     await userEvent.selectOptions(screen.getByLabelText('Rolle'), 'reader')
@@ -499,7 +499,7 @@ describe('«Vis som»', () => {
     db.svar.personal_vis_som = { data: simulering('localAdmin').simulering }
     db.svar.personal_grunnlag = { data: svar('localAdmin') }
     await userEvent.click(screen.getByRole('button', { name: 'Avslutt' }))
-    await waitFor(() => expect(fanene()).toEqual(['Kalender', 'Medarbeidere']))
+    await waitFor(() => expect(fanene()).toEqual(['Kalender', 'Vaktfordeling', 'Medarbeidere']))
     expect(kallTil('personal_vis_som')).toEqual([
       { fagmiljo: 'f1', rolle: 'reader', medarbeider: null },
       { fagmiljo: 'f1', rolle: 'reader', medarbeider: 'alma' },
