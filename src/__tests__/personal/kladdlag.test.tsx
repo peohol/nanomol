@@ -26,7 +26,7 @@
  *
  * Bare syntetiske medarbeidere i Sandkasse.
  */
-import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode, useEffect, type ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -36,7 +36,7 @@ import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { setEntryLocked } from '@delt/personal/allocation/proposal'
 import type { PlannerState } from '@delt/personal/types'
 import type { Person } from '../hjelp/persongalleri'
-import { byggPersonaldatabase, grunnlag, kalender, settPublisertTil, type Personaldatabase } from './database'
+import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, settPublisertTil, type Personaldatabase } from './database'
 
 /** Databasen og den innloggede, for klienten og dørklokken under. */
 const t = vi.hoisted(() => ({
@@ -59,20 +59,13 @@ vi.mock('../../auth/klient', () => ({
       t.venterFor.delete(funksjon)
       await for_
       if (t.feilEnGang.delete(funksjon)) return { data: null, error: { code: '08006', message: 'Nettverksfeil i testen.' } }
-      const navn = Object.keys(argumenter)
-      const sql = `select public.${funksjon}(${navn.map((n, i) => `${n} => $${i + 1}`).join(', ')})`
-      const verdier = navn.map((n) => (argumenter[n] !== null && typeof argumenter[n] === 'object' ? JSON.stringify(argumenter[n]) : argumenter[n]))
-      try {
-        const data = await t.p!.kall(t.bruker, sql, verdier)
-        const etter = t.venterEtter.get(funksjon)
-        t.venterEtter.delete(funksjon)
-        await etter
-        return { data, error: null }
-      } catch (e) {
-        const f = e as { code?: string; message?: string; detail?: string }
-        return { data: null, error: { code: f.code, message: f.message, details: f.detail } }
-      }
+      const svar = await (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter)
+      const etter = t.venterEtter.get(funksjon)
+      t.venterEtter.delete(funksjon)
+      if (!svar.error) await etter
+      return svar
     },
+    auth: { getSession: async () => ({ data: { session: { access_token: (await import('./database')).testtoken(t.bruker) } } }) },
   }),
 }))
 vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
@@ -95,6 +88,8 @@ const { Kalender } = await import('../../personal/kalender/Kalender')
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { Vaktfordeling } = await import('../../personal/kalender/Vaktfordeling')
 const { Meldinger } = await import('../../personal/kalender/deler')
+const { behandleFordeling } = await import('../../personal/fordeling/endepunkt')
+const { FORDELINGSADRESSE } = await import('../../personal/kalender/kladdmodell')
 
 let p: Personaldatabase
 let iDag: string
@@ -126,6 +121,11 @@ beforeAll(async () => {
     this.removeAttribute('open')
     this.dispatchEvent(new Event('close'))
   }
+  // Serverendepunktet for forslaget kjøres i prosessen, mot testdatabasen.
+  vi.stubGlobal('fetch', async (adresse: string, init?: RequestInit) => {
+    expect(adresse).toBe(FORDELINGSADRESSE)
+    return behandleFordeling(new Request(`http://lokal${adresse}`, init), {}, fordelingsoppsett(p))
+  })
   p = await byggPersonaldatabase()
   t.p = p
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
@@ -1240,6 +1240,55 @@ describe('kladden i kalenderen', () => {
       expect(under('Vakt 1').querySelector('strong')).toBeNull()
       expect(under('Vakt 2').querySelector('strong')?.textContent).toMatch(/Alma/)
       expect(under('Vakt 2').querySelector('s')).toBeNull()
+    })
+
+    it('«Lag forslag» legger forslaget i kladden, «Oppdater forslaget» fornyer et foreldet forslag, og det publiseres', async () => {
+      cleanup()
+      t.bruker = 'adminB'
+      const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, 'adminB')), p.S)
+      render(
+        <Kalenderdata fagmiljo={p.S} grunnlag={g} hentGrunnlag={async () => true}>
+          <Kladdlaget>
+            <Vaktfordeling />
+          </Kladdlaget>
+        </Kalenderdata>,
+      )
+      const u = userEvent.setup()
+      const lag = await screen.findByRole('button', { name: 'Lag forslag' })
+      const felt = (navn: string) => screen.getByLabelText(navn) as HTMLInputElement
+      await u.clear(felt('Fra'))
+      await u.type(felt('Fra'), dag[0]!)
+      await u.clear(felt('Til'))
+      await u.type(felt('Til'), dag[9]!)
+      fireEvent.change(screen.getByRole('slider', { name: 'Hva skal gjøres' }), { target: { value: '1' } })
+      expect(screen.getByRole('slider', { name: 'Hva skal gjøres' }).getAttribute('aria-valuetext')).toBe('Fordel på nytt')
+      await u.click(lag)
+      await screen.findByText('Ikke publisert')
+      const kladd = (await kalender(p, 'adminB', dag[0]!, dag[9]!)).oppforinger
+      expect(kladd).toEqual([])
+      const lagret = (
+        await p.kall<{ kladd: { celler: unknown[]; forslag: { request: { mode: string } } } }>('adminB', 'select public.personal_kladd($1)', [p.S])
+      ).kladd
+      expect(lagret.celler.length).toBeGreaterThan(0)
+      expect(lagret.forslag.request.mode).toBe('new')
+      expect(screen.getByRole('heading', { name: 'Nytt forslag i kladden' })).toBeTruthy()
+
+      // En endring i kalenderen gjør forslaget foreldet; «Oppdater forslaget» fornyer det.
+      await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Noor Aasen'), dato: dag[4], revisjon: null, status: S_ID.vacation }]),
+      ])
+      act(() => t.ringer?.(1, { slag: 'kladd' }))
+      await screen.findByText(/Oppdater forslaget for en ny vurdering/)
+      expect((screen.getByRole('button', { name: /Publiser forslag/ }) as HTMLButtonElement).disabled).toBe(true)
+      await u.click(screen.getByRole('button', { name: 'Oppdater forslaget' }))
+      await waitFor(() => expect(screen.queryByText(/Oppdater forslaget for en ny vurdering/)).toBeNull())
+      await waitFor(() => expect((screen.getByRole('button', { name: /Publiser forslag/ }) as HTMLButtonElement).disabled).toBe(false))
+      await u.click(screen.getByRole('button', { name: /Publiser forslag/ }))
+      const bekreft = screen.queryByRole('button', { name: /^Publiser med/ })
+      if (bekreft) await u.click(bekreft)
+      await screen.findByText(/Det er ingen kladd nå/)
+      expect((await kalender(p, 'vanligB', dag[0]!, dag[9]!)).oppforinger.length).toBeGreaterThan(1)
     })
   })
 })

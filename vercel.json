@@ -22,6 +22,7 @@
     "api/pubchem-synk.ts": { "maxDuration": 300 },
     "api/farmakologiportalen-synk.ts": { "maxDuration": 300 },
     "api/cypinfo.ts": { "maxDuration": 300 },
-    "api/kuratering-mcp.ts": { "includeFiles": "docs/{kontrollorinstruks,kuratorprotokoll}.md" }
+    "api/kuratering-mcp.ts": { "includeFiles": "docs/{kontrollorinstruks,kuratorprotokoll}.md" },
+    "api/personal-fordeling.js": { "maxDuration": 60 }
   }
 }

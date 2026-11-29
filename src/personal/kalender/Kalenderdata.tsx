@@ -44,7 +44,8 @@ import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/
 import { klient } from '../../auth/klient'
 import { lagAbonner } from '../../gruppechat/dorklokke'
 import { endreKalender, hentKalender, Kalenderfeil } from './api'
-import { endreKalenderMedKladd, kladdInn, kladdUt, type Kladdsvar } from './kladd'
+import { endreKalenderMedKladd } from './kladd'
+import { kladdInn, kladdUt, type Kladdsvar } from './kladdmodell'
 import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
 import {
   aktivPaa as erAktivPaa,

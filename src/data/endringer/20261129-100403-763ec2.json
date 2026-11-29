@@ -1,0 +1,16 @@
+{
+  "id": "20261129-100403-763ec2",
+  "semver": "minor",
+  "opprettet": "2026-11-29T10:04:03Z",
+  "sammendrag": "Personalkalenderen: automatisk forslag til vaktplan",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "I fanen Vaktfordeling lager «Lag forslag» et forslag til vaktplan for perioden du velger, enten ved å fylle hull eller ved å fordele på nytt. Forslaget legges i kladden og kan justeres i kalenderen før det publiseres.",
+    "Forslaget tar hensyn til fravær og vaktfritak uten at vaktfritaket vises for andre enn dem som har myndighet over det.",
+    "Er kalenderen endret siden forslaget ble laget, sier fanen fra, og «Oppdater forslaget» lager en ny vurdering før publisering."
+  ],
+  "bareSystemarkitekter": true
+}

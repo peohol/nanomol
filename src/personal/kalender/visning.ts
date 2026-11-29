@@ -328,6 +328,9 @@ const F = {
 }
 
 /** Kalenderdatoer som tekst. Datoen er fagmiljøets, uten klokkeslett, så den leses i UTC. */
+/** «1 vakt», «2 vakter». */
+export const flertall = (n: number, en: string, flere: string): string => `${n} ${n === 1 ? en : flere}`
+
 export const dato = {
   lang: (d: IsoDate) => stor(F.lang.format(utc(d))),
   langAar: (d: IsoDate) => stor(F.langAar.format(utc(d))),

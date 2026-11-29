@@ -17,7 +17,7 @@ import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { antallUdekket, medRevisjon, publiseringsplan, TILBAKETREKKING_ENDRET } from '@delt/personal/kladd'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { lesKladdsvar } from '../../personal/kalender/kladd'
+import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { som } from '../hjelp/testdatabase'
 import { avsluttMedlemskap, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import {
