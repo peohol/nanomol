@@ -18,6 +18,8 @@
  *   brytes eller en versjonskonflikt avvises, og ingenting kan lagres før den
  *   er regnet ut på nytt (også ved gjenoppkobling uten ringing, og når et
  *   eldre svar kommer sist);
+ * - dialogen kan ikke lukkes mens lagringen pågår, og etter lagringen vises
+ *   ikke de gamle reglene som gjeldende før de nye er hentet;
  * - et «Legg til»-valg følger ikke med til et nytt utkast eller en ny versjon,
  *   og overskriver aldri et behov som finnes;
  * - bare den som kan endre reglene, får lese hvor langt kalenderen går og
@@ -467,6 +469,65 @@ describe('fanen Regler', () => {
     const gjeldende = (await versjoner()).at(-1)!
     expect(leggTilBehov(gjeldende, kandidat.value, [true, true, true, true, true, false, false])).toBe(gjeldende)
     expect(gjeldende.staffing.find((s) => s.statusId === kandidat.value)).toEqual(deres)
+  })
+
+  it('lar ikke dialogen lukkes mens lagringen pågår, og beholder utkastet når den avvises', async () => {
+    const for_ = await versjoner()
+    const dialog = await apneVirkningen()
+    const tilbake = () => within(dialog).getByRole('button', { name: 'Tilbake' }) as HTMLButtonElement
+    const slipp = holdNeste('personal_lagre_regler', new Error('Forbindelsen er brutt i testen'))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    await waitFor(() => expect(tilbake().disabled).toBe(true))
+    // Ingen vei ut: Tilbake, Escape og lukkeknappen.
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lukk virkningen fra i dag' }))
+    expect(screen.getByRole('dialog')).toBe(dialog)
+    expect(dialog.hasAttribute('open')).toBe(true)
+    slipp()
+    // Avvist: dialogen kan lukkes igjen, og utkastet står.
+    await waitFor(() => expect(tilbake().disabled).toBe(false))
+    await userEvent.click(tilbake())
+    expect(screen.getByRole('region', { name: 'Ulagrede endringer' })).toBeTruthy()
+    expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(false)
+    expect(await versjoner()).toHaveLength(for_.length)
+  })
+
+  it('viser ikke de gamle reglene som gjeldende etter lagringen, mens de nye hentes', async () => {
+    const for_ = await versjoner()
+    const dialog = await apneVirkningen()
+    const slipp = holdNeste('personal_grunnlag')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    expect(await screen.findByText('Reglene er lagret. De nye reglene hentes …')).toBeTruthy()
+    // Lagret, men ikke hentet: verken de gamle eller de nye verdiene står som gjeldende eller kan endres.
+    expect(screen.queryByRole('checkbox', { name: 'Vakt 2 på mandag' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
+    expect(screen.queryByText('Reglene er lagret og gjelder fra i dag.')).toBeNull()
+    expect(await versjoner()).toHaveLength(for_.length + 1)
+    slipp()
+    expect(await screen.findByText('Reglene er lagret og gjelder fra i dag.')).toBeTruthy()
+    expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(false)
+    // Tilbake som før, så de neste testene har den vanlige bemanningen.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Lagre' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(true))
+  })
+
+  it('viser ikke de gamle reglene etter lagringen når de nye ikke kan hentes, og viser de nye etter et nytt forsøk', async () => {
+    const dialog = await apneVirkningen()
+    const slipp = holdNeste('personal_grunnlag', new Error('Forbindelsen er brutt i testen'))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    slipp()
+    await screen.findByRole('button', { name: 'Prøv igjen' })
+    expect(screen.queryByRole('checkbox', { name: 'Vakt 2 på mandag' })).toBeNull()
+    expect(screen.queryByText('Reglene er lagret og gjelder fra i dag.')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(false))
+    // Tilbake som før.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Lagre' }))
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(true))
   })
 
   it('skjuler virkningen og henter siden på nytt når funksjonen er slått av (P0002)', async () => {

@@ -70,7 +70,9 @@ type Kobling = 'ukjent' | 'oppe' | 'nede'
  * grunnlag som er endret (`PT412`). Avviser den tilgangen (`42501`, eller
  * funksjonen er borte), hentes også siden på nytt. «Lagre» sender versjonen
  * utkastet bygger på; har en annen lagret en ny versjon imens, står virkningen
- * sperret til siden har hentet den og forkastet utkastet (A-REG-05).
+ * sperret til siden har hentet den og forkastet utkastet (A-REG-05). Mens
+ * lagringen pågår, kan dialogen ikke lukkes, så utkastet ikke kan endres før
+ * svaret er kommet.
  */
 export function Virkning({
   fagmiljo,
@@ -231,9 +233,11 @@ export function Virkning({
       tittel="Virkningen fra i dag"
       ikon="kalender"
       onLukk={onLukk}
+      // Mens lagringen pågår, står dialogen: svaret avgjør hva som skjer med utkastet.
+      vedLukking={() => !arbeider}
       fot={
         <div className="personalregler__knapper">
-          <Button variant="subtle" onClick={onLukk}>
+          <Button variant="subtle" onClick={onLukk} disabled={arbeider}>
             Tilbake
           </Button>
           <Button onClick={() => void lagre()} disabled={arbeider || !virkning}>

@@ -80,6 +80,12 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
   const [lagret, setLagret] = useBevart<Regelutkast | null>(`personal-regler-${fagmiljo}`, null)
   const [viser, setViser] = useBevart(`personal-regler-virkning-${fagmiljo}`, false)
   const [melding, setMelding] = useState<'endretImens' | 'lagret' | null>(null)
+  /**
+   * Reglene er lagret fra versjonen `fra`, og den nye versjonen er ikke hentet
+   * ennå: skjemaet vises ikke, så den gamle versjonen ikke står som gjeldende
+   * eller kan endres videre, før den nye er hentet (`feil`: hentingen gikk ikke).
+   */
+  const [etterLagring, setEtterLagring] = useState<{ fra: number; feil: boolean } | null>(null)
 
   // Står fanen åpen over midnatt, hentes oppsettet med den nye dagen, så
   // virkningen regnes fra den dagen en lagring gjelder fra (K-DAT-4).
@@ -108,6 +114,27 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
     setMelding('endretImens')
   }, [foreldet, avsluttUtkast])
 
+  const nyeHentet = etterLagring !== null && gjeldende.version > etterLagring.fra
+  useEffect(() => {
+    if (!nyeHentet) return
+    setEtterLagring(null)
+    setMelding('lagret')
+  }, [nyeHentet])
+  const hentDeNye = useCallback(async () => {
+    setEtterLagring((e) => e && { ...e, feil: false })
+    if (!(await hentPaNytt())) setEtterLagring((e) => e && { ...e, feil: true })
+  }, [hentPaNytt])
+  // Svaret på en lagring gjelder bare utkastet den ble startet fra.
+  const utkastetNaa = useRef(utkastnr)
+  utkastetNaa.current = utkastnr
+  const lagretFra = (nr: number, fra: number) => {
+    if (utkastetNaa.current !== nr) return
+    avsluttUtkast()
+    setMelding(null)
+    setEtterLagring({ fra, feil: false })
+    void hentDeNye()
+  }
+
   const endre = (fn: (r: RuleSet) => RuleSet) => {
     setMelding(null)
     setLagret({ versjon: gjeldende.version, regler: fn(utkast) })
@@ -129,16 +156,35 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
           Reglene er lagret og gjelder fra i dag.
         </p>
       )}
-      <Statuskatalog regler={gjeldende} />
-      <Bemanningsbehov regler={utkast} kanEndre={kanEndre} onEndre={endre} />
-      <Rollevekter regler={utkast} stillinger={g.kategorier} kanEndre={kanEndre} onEndre={endre} />
-      <Details summary="Avanserte valg">
-        <div className="personalregler__avansert">
-          <Belastning regler={utkast} kanEndre={kanEndre} onEndre={endre} />
-          <Fordelingsvekter regler={utkast} kanEndre={kanEndre} onEndre={endre} />
+      {etterLagring && (
+        <div className="notis" role="status">
+          {etterLagring.feil ? (
+            <>
+              <p>Reglene er lagret, men de nye reglene kunne ikke hentes.</p>
+              <Button variant="kant" onClick={() => void hentDeNye()}>
+                Prøv igjen
+              </Button>
+            </>
+          ) : (
+            <p>Reglene er lagret. De nye reglene hentes …</p>
+          )}
         </div>
-      </Details>
-      {kanEndre && endret && (
+      )}
+      <Statuskatalog regler={gjeldende} />
+      {/* Bare den gjeldende versjonen kan vises og endres; rett etter en lagring er den ikke hentet ennå. */}
+      {!etterLagring && (
+        <>
+          <Bemanningsbehov regler={utkast} kanEndre={kanEndre} onEndre={endre} />
+          <Rollevekter regler={utkast} stillinger={g.kategorier} kanEndre={kanEndre} onEndre={endre} />
+          <Details summary="Avanserte valg">
+            <div className="personalregler__avansert">
+              <Belastning regler={utkast} kanEndre={kanEndre} onEndre={endre} />
+              <Fordelingsvekter regler={utkast} kanEndre={kanEndre} onEndre={endre} />
+            </div>
+          </Details>
+        </>
+      )}
+      {kanEndre && endret && !etterLagring && (
         <div className="personalregler__lagring" role="region" aria-label="Ulagrede endringer">
           <p>
             <strong>Ulagrede endringer.</strong> De gjelder fra i dag når de er lagret.
@@ -168,11 +214,7 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
           tidssone={g.enhet.timeZone}
           utkast={utkast}
           onLukk={() => setViser(false)}
-          onLagret={() => {
-            avsluttUtkast()
-            setMelding('lagret')
-            void hentPaNytt()
-          }}
+          onLagret={() => lagretFra(utkastnr, gjeldende.version)}
           onEndretImens={() => void hentPaNytt()}
         />
       )}
