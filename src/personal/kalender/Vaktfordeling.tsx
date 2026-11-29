@@ -525,6 +525,7 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
   return (
     <div className="personaltabell__ramme">
       <table className="personaltabell vaktfordeling__endringer">
+        <caption className="kun-skjermleser">Endringene i kladden</caption>
         <thead>
           <tr>
             <th scope="col">Dag</th>

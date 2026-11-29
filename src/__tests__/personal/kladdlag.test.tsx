@@ -1231,7 +1231,7 @@ describe('kladden i kalenderen', () => {
         JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[5], revisjon: null, erstatter_revisjon: op.revisjon, status: V2 }]),
       ])
       await visFanen()
-      const tabell = await screen.findByRole('table')
+      const tabell = await screen.findByRole('table', { name: 'Endringene i kladden' })
       const kolonner = within(tabell).getAllByRole('columnheader').map((th) => th.textContent?.trim() ?? '')
       const rad = within(tabell).getAllByRole('row')[1]!
       const celler = within(rad).getAllByRole('cell')
