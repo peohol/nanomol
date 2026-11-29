@@ -36,7 +36,7 @@ import { Virkning } from './Virkning'
 import '../kalender/kalender.css'
 import './regler.css'
 
-/** Navnet tallfeltenes tekst bevares under ved en oppdatering av appen, per fagmiljø. */
+/** Navnet tallfeltenes tekst bevares under ved en oppdatering av appen: per fagmiljø og versjon, så en ny versjon ikke får feltene fra den forrige. */
 const Bevaringsnavn = createContext<string | null>(null)
 
 /** Utkastet og versjonen av oppsettet det er laget fra. */
@@ -107,7 +107,7 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
   const forkast = () => (setLagret(null), setViser(false))
 
   return (
-    <Bevaringsnavn.Provider value={`personal-regler-${fagmiljo}`}>
+    <Bevaringsnavn.Provider value={`personal-regler-${fagmiljo}-v${gjeldende.version}`}>
     <div className="gruppeside__del personalregler">
       {melding === 'endretImens' && (
         <p className="notis" role="status">

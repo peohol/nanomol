@@ -308,6 +308,18 @@ describe('fanen Regler', () => {
     glemBildet()
     await visFanen()
     expect((screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' }) as HTMLInputElement).value).toBe('2,')
+    // Har en annen lagret en ny versjon før appen er oppe igjen, står feltet som i den nye versjonen.
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' }), '3,')
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    const gjeldende = (await versjoner()).at(-1)!
+    const { version: _v, effectiveFrom: _f, ...regler } = gjeldende
+    await p.kall('arkitektB', 'select public.personal_lagre_oppsett($1, $2, $3)', [p.S, JSON.stringify({ enhet: ENHET, regler }), gjeldende.version])
+    await visFanen()
+    expect((screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' }) as HTMLInputElement).value).not.toBe('3,')
+    expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
   })
 
   it('henter oppsettet med den nye dagen når fanen står åpen over midnatt (K-DAT-4)', async () => {
