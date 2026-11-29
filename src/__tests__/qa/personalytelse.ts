@@ -88,23 +88,25 @@ const visningen = async (side: Side): Promise<string> => (await side.getByRole('
  * Tiden fra et klikk på celle nr. `n` til statusboblen står og er tegnet (to bilderuter), målt i siden: det brukeren
  * venter på, uten Playwrights egne kontroller før klikket.
  */
-const klikkTilBoble = (side: Side, n: number): Promise<number> =>
-  side.evaluate(async (n: number) => {
-    const el = document.querySelectorAll<HTMLElement>('.kalender [data-mal-person]')[n]!
+const klikkTilBoble = (side: Side, n: number, grense = 10_000): Promise<number> =>
+  side.evaluate(async ([n, grense]: [number, number]) => {
+    const el = document.querySelectorAll<HTMLElement>('.kalender [data-mal-person]')[n]
+    if (!el) throw new Error(`ingen celle nr. ${n} i kalenderen`)
     el.scrollIntoView({ block: 'center', inline: 'center' })
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
     const t = performance.now()
-    const boble = new Promise<void>((ok) => {
+    const boble = new Promise<void>((ok, feil) => {
       const o = new MutationObserver(() => {
-        if (document.querySelector('[role="dialog"]')) (o.disconnect(), ok())
+        if (document.querySelector('[role="dialog"]')) (o.disconnect(), clearTimeout(stopp), ok())
       })
+      const stopp = setTimeout(() => (o.disconnect(), feil(new Error(`statusboblen åpnet seg ikke innen ${grense / 1000} s`))), grense)
       o.observe(document.body, { childList: true, subtree: true })
     })
     el.click()
     await boble
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
     return Math.round(performance.now() - t)
-  }, n)
+  }, [n, grense] as [number, number])
 
 const miljo = await apneTestmiljo()
 try {
@@ -139,6 +141,7 @@ try {
     const celler = await radene(admin).count()
     krev(celler > 30 * 200, `bare ${celler} celler i helåret`)
     await bilde(admin, 'y1-helar')
+    krev(hentinger.length > 0, 'ingen henting av året ble målt')
     const henting = Math.max(...hentinger)
     krev(ms < FRIST.helar, `helåret tok ${ms} ms, over ${FRIST.helar} ms`)
     krev(henting < FRIST.henting, `hentingen av året tok ${henting} ms, over ${FRIST.henting} ms`)
