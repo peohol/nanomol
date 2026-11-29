@@ -1,0 +1,1245 @@
+// @vitest-environment jsdom
+/**
+ * Vaktplankladden i appen (`Kladdlag.tsx`, P4b, #633) mot den ekte
+ * databasen (PGlite med alle migrasjonene): kalenderens data og kladdlaget
+ * gjør de samme kallene som i nettleseren, som den innloggede.
+ *
+ * - En vakt etter publisert plan går i kladden: den vises for
+ *   vaktplanansvarlig, men står ikke i den operative planen, og kollegene ser
+ *   dagen som ikke publisert (A-PUB-01, K-KLA-1).
+ * - En operativ status fra vaktplanansvarlig tar cellen ut av kladden (K-KLA-2).
+ * - Angre og gjør om går ett steg av gangen, i laget steget hører til, i den
+ *   rekkefølgen stegene ble gjort (A-ANG-01).
+ * - En kollegas egen status gjør kladdcellen til en konflikt som ikke legges
+ *   over, og som kan tas ut av kladden (K-TIL-7, A-PUB-06).
+ * - Publiseringen krever bekreftelse av de udekkede plassene, med antallet
+ *   databasen fant når det var et annet; tilbaketrekkingen gjør den til kladd
+ *   igjen (A-PUB-02, A-PUB-03, A-PUB-09).
+ * - Låsen lagres og fjernes med vakten i kladden, også ved angre og gjør om
+ *   (A-PUB-04). «Avbryt» forkaster kladden slik den ble bekreftet (A-PUB-10).
+ * - Bekreftelsene gjelder nøyaktig kladden og planen som ble vist, og den
+ *   publiseringen som ble vist (A-PUB-02, A-PUB-09).
+ * - En endring regnet ut fra det brukeren så, avvises når en berørt celle er
+ *   endret siden, og andres endringer i andre celler står (K-DAT-2).
+ * - En operativ endring som tar en vakt ut av kladden, setter den inn igjen
+ *   når den angres, i samme kall (A-ANG-01, A-ANG-02).
+ *
+ * Bare syntetiske medarbeidere i Sandkasse.
+ */
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { StrictMode, useEffect, type ReactNode } from 'react'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { setExemption, setStatus } from '@delt/personal/commands'
+import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { setEntryLocked } from '@delt/personal/allocation/proposal'
+import type { PlannerState } from '@delt/personal/types'
+import type { Person } from '../hjelp/persongalleri'
+import { byggPersonaldatabase, grunnlag, kalender, settPublisertTil, type Personaldatabase } from './database'
+
+/** Databasen og den innloggede, for klienten og dørklokken under. */
+const t = vi.hoisted(() => ({
+  p: null as null | import('./database').Personaldatabase,
+  bruker: 'adminB' as string,
+  /** Funksjoner som feiler én gang, som et brudd i nettverket. */
+  feilEnGang: new Set<string>(),
+  /** Det neste kallet til funksjonen venter på løftet før det gjøres (et tregt nett på vei til databasen). */
+  venterFor: new Map<string, Promise<void>>(),
+  /** Svaret på det neste kallet til funksjonen venter på løftet etter at det er gjort (et tregt svar). */
+  venterEtter: new Map<string, Promise<void>>(),
+  ringer: null as null | ((n: number | null, rad?: Record<string, unknown> | null) => void),
+}))
+
+// Klienten kaller funksjonene i testdatabasen som den innloggede, med navngitte argumenter som PostgREST.
+vi.mock('../../auth/klient', () => ({
+  klient: () => ({
+    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
+      const for_ = t.venterFor.get(funksjon)
+      t.venterFor.delete(funksjon)
+      await for_
+      if (t.feilEnGang.delete(funksjon)) return { data: null, error: { code: '08006', message: 'Nettverksfeil i testen.' } }
+      const navn = Object.keys(argumenter)
+      const sql = `select public.${funksjon}(${navn.map((n, i) => `${n} => $${i + 1}`).join(', ')})`
+      const verdier = navn.map((n) => (argumenter[n] !== null && typeof argumenter[n] === 'object' ? JSON.stringify(argumenter[n]) : argumenter[n]))
+      try {
+        const data = await t.p!.kall(t.bruker, sql, verdier)
+        const etter = t.venterEtter.get(funksjon)
+        t.venterEtter.delete(funksjon)
+        await etter
+        return { data, error: null }
+      } catch (e) {
+        const f = e as { code?: string; message?: string; detail?: string }
+        return { data: null, error: { code: f.code, message: f.message, details: f.detail } }
+      }
+    },
+  }),
+}))
+vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
+// Dørklokken ringer når testen sier det, som sanntiden gjør etter en endring fra en annen.
+vi.mock('../../gruppechat/dorklokke', () => ({
+  lagAbonner: () => (_fagmiljo: string, valg: { vedRinging: (n: number | null, rad?: Record<string, unknown> | null) => void }) => {
+    t.ringer = valg.vedRinging
+    return () => {
+      t.ringer = null
+    }
+  },
+}))
+
+const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
+const { Kladdlaget, useKladd, udekketIPlanen, OPPDATERES } = await import('../../personal/kalender/Kladdlag')
+const { lesKalendergrunnlag } = await import('../../personal/kalender/data')
+const { lesGrunnlag } = await import('../../personal/grunnlag')
+const { erUpublisert } = await import('../../personal/kalender/visning')
+const { Kalender } = await import('../../personal/kalender/Kalender')
+const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
+const { Vaktfordeling } = await import('../../personal/kalender/Vaktfordeling')
+const { Meldinger } = await import('../../personal/kalender/deler')
+
+let p: Personaldatabase
+let iDag: string
+/** Ti hverdager uten helligdag på rad, fra en uke frem. */
+const dag: string[] = []
+const ider = new Map<string, string>()
+const id = (navn: string) => ider.get(navn)!
+const V1 = S_ID.duty1
+const V2 = S_ID.duty2
+
+function arbeidsdag(n: number): string {
+  let d = addDays(iDag, n)
+  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
+  return d
+}
+
+beforeAll(async () => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  Element.prototype.scrollIntoView ??= function () {}
+  Element.prototype.scrollTo ??= function () {}
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+  p = await byggPersonaldatabase()
+  t.p = p
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
+  const g = await grunnlag(p, 'arkitektB')
+  iDag = g.i_dag
+  for (const m of g.medarbeidere) ider.set(m.navn, m.id)
+  await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, id('Alma Berg')])
+  for (let d = arbeidsdag(7); dag.length < 10; d = arbeidsdag(Math.round((Date.parse(d) - Date.parse(iDag)) / 864e5) + 1)) dag.push(d)
+}, 120_000)
+
+afterAll(async () => {
+  await p.db.close()
+})
+
+// Hver test begynner med en tom kalender uten kladd og uten publisert omfang: alle vakter fra i dag hører til kladden.
+beforeEach(async () => {
+  await p.somServer(async (tx) => {
+    await tx.query('delete from personal.kladder where fagmiljo_id = $1', [p.S])
+    await tx.query('delete from personal.publiseringsceller c using personal.publiseringer x where x.id = c.publisering_id and x.fagmiljo_id = $1', [p.S])
+    await tx.query('delete from personal.publiseringer where fagmiljo_id = $1', [p.S])
+    await tx.query('delete from personal.oppforinger where fagmiljo_id = $1', [p.S])
+    await tx.query('delete from personal.vaktplaner where fagmiljo_id = $1', [p.S])
+  })
+})
+
+afterEach(() => cleanup())
+
+/** Kalenderens data med kladdlaget, som den innloggede ser dem, med de ti dagene hentet (`streng`: i StrictMode, som i utviklingsmodus). */
+async function apne(bruker: Person, streng = false) {
+  cleanup()
+  t.bruker = bruker
+  const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, bruker)), p.S)
+  const lag = ({ children }: { children: ReactNode }) => (
+    <Kalenderdata fagmiljo={p.S} grunnlag={g} hentGrunnlag={async () => true}>
+      <Kladdlaget>{children}</Kladdlaget>
+    </Kalenderdata>
+  )
+  const wrapper = streng ? ({ children }: { children: ReactNode }) => <StrictMode>{lag({ children })}</StrictMode> : lag
+  const r = renderHook(
+    () => {
+      const kal = useKalender()
+      const k = useKladd()
+      const { vis } = kal
+      useEffect(() => vis(dag[0]!, dag[9]!), [vis])
+      return { kal, k }
+    },
+    { wrapper },
+  )
+  await waitFor(() => expect(r.result.current.kal.hentet(dag[0]!, dag[9]!) && r.result.current.k.hentet).toBe(true))
+  return r
+}
+type Visning = Awaited<ReturnType<typeof apne>>
+
+const celle = (s: PlannerState, navn: string, d: string) => s.entries.find((e) => e.personId === id(navn) && e.date === d)
+/** Den operative cellen i databasen, slik den lokale administratoren ser den. */
+const iDatabasen = async (navn: string, d: string) => (await kalender(p, 'arkitektB', d, d)).oppforinger.find((o) => o.medarbeider === id(navn))
+
+/** Lagrer en endring av den viste planen slik visningene gjør (`commit`), og svarer om den ble lagret. */
+async function lagre(r: Visning, label: string, endre: (s: PlannerState) => PlannerState): Promise<boolean> {
+  const { kal } = r.result.current
+  let ok = false
+  await act(async () => {
+    ok = await kal.commit(label, endre(kal.state))
+  })
+  return ok
+}
+const status = (navn: string, d: string, statusId: string) => (s: PlannerState) => {
+  const res = setStatus(s, 'planner', { personId: id(navn), date: d, statusId }, { today: iDag })
+  expect(res.applied).toBe(true)
+  return res.state
+}
+/** Angrer eller gjør om, og venter til kallet er ferdig. */
+async function steg(r: Visning, retning: 'undo' | 'redo') {
+  await act(async () => r.result.current.kal[retning]())
+  await waitFor(() => expect(r.result.current.k.arbeider || r.result.current.kal.lagrer()).toBe(false))
+}
+/** Et løfte testen slipper når den vil. */
+function utsatt() {
+  let slipp = () => {}
+  const lofte = new Promise<void>((ok) => (slipp = ok))
+  return { lofte, slipp }
+}
+/** Kladden i databasen: revisjonen og cellene med revisjonene. */
+const kladdenNaa = async () => {
+  const k = (await p.kall<{ kladd: { revisjon: number; celler: { medarbeider: string; dato: string; revisjon: number }[] } | null }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd
+  return k && { revisjon: k.revisjon, celler: k.celler.map((c) => [c.medarbeider, c.dato, c.revisjon]) }
+}
+/** Kladden får lov til å endre publisert plan (som etter en tilbaketrekking), og planen publiseres til og med `til`. */
+async function tillatPublisert(til: string) {
+  await p.somServer((tx) => tx.query('update personal.kladder set tillat_publisert = true where fagmiljo_id = $1', [p.S]))
+  await settPublisertTil(p, til)
+}
+/** Dørklokken for kladden ringer, som etter en endring fra en annen. */
+async function ringKladd(r: Visning) {
+  const for_ = r.result.current.k.kladd
+  act(() => t.ringer?.(1, { slag: 'kladd' }))
+  await waitFor(() => expect(r.result.current.k.kladd).not.toBe(for_))
+}
+
+describe('kladden i kalenderen', () => {
+  it('en vakt etter publisert plan går i kladden: vaktplanansvarlig ser den, den operative planen og kollegene ikke', async () => {
+    const r = await apne('adminB')
+    expect(r.result.current.k.planlegger).toBe(true)
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[0]!, V1))).toBe(true)
+    const { kal, k } = r.result.current
+    const vakt = celle(kal.state, 'Alma Berg', dag[0]!)
+    expect(vakt?.statusId).toBe(V1)
+    expect(k.erKladd(vakt)).toBe(true)
+    expect(celle(k.operativ, 'Alma Berg', dag[0]!)).toBeUndefined()
+    expect(k.kladd!.celler.map((c) => [c.personId, c.date, c.ny?.statusId])).toEqual([[id('Alma Berg'), dag[0], V1]])
+    expect(await iDatabasen('Alma Berg', dag[0]!)).toBeUndefined()
+
+    const kollega = await apne('vanligB')
+    const { kal: kk, k: kk2 } = kollega.result.current
+    expect(kk2.planlegger).toBe(false)
+    expect(celle(kk.state, 'Alma Berg', dag[0]!)).toBeUndefined()
+    expect(erUpublisert(kk.state, dag[0]!, kk.today)).toBe(true)
+  })
+
+  it('en operativ status fra vaktplanansvarlig tar cellen ut av kladden', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[1]!, V1))).toBe(true)
+    expect(await lagre(r, 'Ferie satt', status('Alma Berg', dag[1]!, S_ID.vacation))).toBe(true)
+    expect((await iDatabasen('Alma Berg', dag[1]!))?.status).toBe(S_ID.vacation)
+    // Kladden kommer med svaret, før dørklokken ringer.
+    expect(r.result.current.k.kladd).toBeNull()
+    expect(celle(r.result.current.kal.state, 'Alma Berg', dag[1]!)?.statusId).toBe(S_ID.vacation)
+  })
+
+  it('angre og gjør om går ett steg av gangen, i laget steget hører til, i rekkefølgen stegene ble gjort', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Steg 1', status('Alma Berg', dag[2]!, V1))).toBe(true)
+    expect(await lagre(r, 'Steg 2', status('Sanna Myhre', dag[3]!, S_ID.vacation))).toBe(true)
+    expect(await lagre(r, 'Steg 3', status('Maja Holte', dag[2]!, V2))).toBe(true)
+    const vist = () => {
+      const s = r.result.current.kal.state
+      return [
+        celle(s, 'Alma Berg', dag[2]!)?.statusId ?? null,
+        celle(s, 'Sanna Myhre', dag[3]!)?.statusId ?? null,
+        celle(s, 'Maja Holte', dag[2]!)?.statusId ?? null,
+      ]
+    }
+    expect(vist()).toEqual([V1, S_ID.vacation, V2])
+    expect(r.result.current.kal.undoLabel).toBe('Steg 3')
+
+    await steg(r, 'undo')
+    expect(vist()).toEqual([V1, S_ID.vacation, null])
+    expect(r.result.current.kal.undoLabel).toBe('Steg 2')
+    await steg(r, 'undo')
+    await waitFor(() => expect(vist()).toEqual([V1, null, null]))
+    expect(await iDatabasen('Sanna Myhre', dag[3]!)).toBeUndefined()
+    expect(r.result.current.kal.undoLabel).toBe('Steg 1')
+    await steg(r, 'undo')
+    expect(vist()).toEqual([null, null, null])
+    expect(r.result.current.k.kladd).toBeNull()
+
+    expect(r.result.current.kal.redoLabel).toBe('Steg 1')
+    await steg(r, 'redo')
+    expect(vist()).toEqual([V1, null, null])
+    expect(r.result.current.kal.redoLabel).toBe('Steg 2')
+    await steg(r, 'redo')
+    await waitFor(() => expect(vist()).toEqual([V1, S_ID.vacation, null]))
+    expect(r.result.current.kal.redoLabel).toBe('Steg 3')
+    // Et nytt steg glemmer det som kunne gjøres om, i begge lagene.
+    expect(await lagre(r, 'Steg 4', status('Maja Holte', dag[4]!, V1))).toBe(true)
+    expect(r.result.current.kal.redoLabel).toBeNull()
+  })
+
+  it('en kollegas egen status gjør kladdcellen til en konflikt som ikke legges over, og som kan tas ut av kladden', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[4]!, V1))).toBe(true)
+    // Alma Berg (vanligB med «Vis som») registrerer ferie selv.
+    const k = await p.kall<{ kladd: { celler: { erstatter: unknown }[] } }>('adminB', 'select public.personal_kladd($1)', [p.S])
+    expect(k.kladd.celler[0]!.erstatter).toBeNull()
+    await p.kall('vanligB', 'select public.personal_endre_kalender($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[4], revisjon: null, status: S_ID.vacation }]),
+    ])
+    await act(() => r.result.current.kal.hentPaNytt(dag[4]!, dag[4]!))
+    await ringKladd(r)
+    const { kal, k: lag } = r.result.current
+    expect(lag.konflikter.map((c) => [c.personId, c.date])).toEqual([[id('Alma Berg'), dag[4]]])
+    expect(celle(kal.state, 'Alma Berg', dag[4]!)?.statusId).toBe(S_ID.vacation)
+    expect(lag.iKonflikt(id('Alma Berg'), dag[4]!)).toBeDefined()
+    expect(lag.plan!.konflikter).toHaveLength(1)
+
+    let ok = true
+    // Bare konfliktene som ble vist: en annen liste tas ikke ut.
+    await act(async () => {
+      ok = await r.result.current.k.fjernKonflikter([])
+    })
+    expect(ok).toBe(false)
+    expect(r.result.current.k.kladd?.celler).toHaveLength(1)
+    await act(async () => {
+      ok = await r.result.current.k.fjernKonflikter(r.result.current.k.konflikter)
+    })
+    expect(ok).toBe(true)
+    expect(r.result.current.k.kladd).toBeNull()
+    // En konflikt kan ikke settes inn igjen (den operative cellen er endret), så fjerningen er ikke et steg som kan angres.
+    expect(r.result.current.kal.undoLabel).toBe('Vakt 1 satt')
+  })
+
+  it('publiserer med bekreftelse av de udekkede plassene, og tilbaketrekkingen gjør publiseringen til kladd igjen', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[5]!, V1))).toBe(true)
+    const n = udekketIPlanen(r.result.current.k.plan)
+    expect(n).toBeGreaterThan(0)
+
+    let svar: Awaited<ReturnType<typeof r.result.current.k.publiser>> = { ok: false }
+    await act(async () => {
+      svar = await r.result.current.k.publiser(r.result.current.k.grunnlag!, n + 1)
+    })
+    expect(svar).toEqual({ ok: false, udekket: n })
+    expect(r.result.current.k.kladd).not.toBeNull()
+
+    await act(async () => {
+      svar = await r.result.current.k.publiser(r.result.current.k.grunnlag!, n)
+    })
+    expect(svar).toEqual({ ok: true })
+    {
+      const { kal, k } = r.result.current
+      expect(k.kladd).toBeNull()
+      expect(k.operativ.publishedThrough).toBe(dag[5])
+      const vakt = celle(kal.state, 'Alma Berg', dag[5]!)
+      expect(vakt?.statusId).toBe(V1)
+      expect(k.erKladd(vakt)).toBe(false)
+      expect(k.sistePublisering?.til).toBe(dag[5])
+      expect(kal.undoLabel).toBeNull()
+    }
+    expect((await iDatabasen('Alma Berg', dag[5]!))?.status).toBe(V1)
+    expect((await kalender(p, 'vanligB', dag[5]!, dag[5]!)).oppforinger).toHaveLength(1)
+
+    let trukket = false
+    await act(async () => {
+      trukket = await r.result.current.k.trekkTilbake(r.result.current.k.sistePublisering!.id)
+    })
+    expect(trukket).toBe(true)
+    const { kal, k } = r.result.current
+    expect(k.sistePublisering).toBeNull()
+    expect(k.operativ.publishedThrough).toBe(addDays(iDag, -1))
+    expect(celle(k.operativ, 'Alma Berg', dag[5]!)).toBeUndefined()
+    expect(k.erKladd(celle(kal.state, 'Alma Berg', dag[5]!))).toBe(true)
+    expect(await iDatabasen('Alma Berg', dag[5]!)).toBeUndefined()
+  })
+
+  it('låser og låser opp vakten i kladden, også ved angre og gjør om, og publiserer den med låsen slik den står', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[6]!, V1))).toBe(true)
+    const las = (laast: boolean) => (s: PlannerState) => setEntryLocked(s, 'planner', celle(s, 'Alma Berg', dag[6]!)!.id, laast)
+    const iKladden = () => p.somServer(async (tx) => (await tx.query<{ laast: boolean }>('select laast from personal.kladdceller where fagmiljo_id = $1', [p.S])).rows[0]?.laast)
+    const vist = () => !!celle(r.result.current.kal.state, 'Alma Berg', dag[6]!)?.locked
+    expect(await lagre(r, 'Låst', las(true))).toBe(true)
+    expect([vist(), await iKladden()]).toEqual([true, true])
+    expect(await lagre(r, 'Låst opp', las(false))).toBe(true)
+    expect([vist(), await iKladden()]).toEqual([false, false])
+    await steg(r, 'undo')
+    expect([vist(), await iKladden()]).toEqual([true, true])
+    await steg(r, 'redo')
+    expect([vist(), await iKladden()]).toEqual([false, false])
+    await steg(r, 'undo')
+    let svar: Awaited<ReturnType<typeof r.result.current.k.publiser>> = { ok: false }
+    await act(async () => {
+      const k = r.result.current.k
+      svar = await k.publiser(k.grunnlag!, udekketIPlanen(k.plan))
+    })
+    expect(svar).toEqual({ ok: true })
+    expect((await iDatabasen('Alma Berg', dag[6]!))?.laast).toBe(true)
+  })
+
+  it('«Avbryt» forkaster kladden slik den ble bekreftet, ikke en kladd en annen har endret siden', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[6]!, V1))).toBe(true)
+    const sett = r.result.current.k.grunnlag!
+    // En annen vaktplanansvarlig legger til en vakt i kladden.
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Maja Holte'), dato: dag[6], revisjon: null, erstatter_revisjon: null, status: V2 }]),
+    ])
+    await ringKladd(r)
+    let ok = true
+    await act(async () => {
+      ok = await r.result.current.k.avbryt(sett)
+    })
+    expect(ok).toBe(false)
+    expect(r.result.current.k.kladd?.celler).toHaveLength(2)
+
+    await act(async () => {
+      ok = await r.result.current.k.avbryt(r.result.current.k.grunnlag!)
+    })
+    expect(ok).toBe(true)
+    expect(r.result.current.k.kladd).toBeNull()
+    // Avbryt er ikke et steg som kan angres: stegene i kladden er glemt.
+    expect(r.result.current.kal.undoLabel).toBeNull()
+    expect((await p.kall<{ kladd: unknown }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd).toBeNull()
+  })
+
+  it('to endringer i samme kladdcelle angres og gjøres om etter hverandre, med revisjonskjeden bundet bare av egne steg', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1', status('Alma Berg', dag[7]!, V1))).toBe(true)
+    expect(await lagre(r, 'Vakt 2', status('Alma Berg', dag[7]!, V2))).toBe(true)
+    const vist = () => celle(r.result.current.kal.state, 'Alma Berg', dag[7]!)?.statusId ?? null
+    expect(vist()).toBe(V2)
+    await steg(r, 'undo')
+    expect(vist()).toBe(V1)
+    expect(r.result.current.kal.undoLabel).toBe('Vakt 1')
+    await steg(r, 'undo')
+    expect(vist()).toBeNull()
+    expect(r.result.current.k.kladd).toBeNull()
+    await steg(r, 'redo')
+    expect(vist()).toBe(V1)
+    await steg(r, 'redo')
+    expect(vist()).toBe(V2)
+
+    // En annen endrer cellen: angre stopper, og den andres arbeid står.
+    const c = r.result.current.k.kladd!.celler[0]!
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[7], revisjon: c.revisjon, erstatter_revisjon: null, status: V2, merknad: 'Fra en annen' }]),
+    ])
+    await ringKladd(r)
+    await steg(r, 'undo')
+    expect(r.result.current.k.kladd!.celler[0]!.ny?.note).toBe('Fra en annen')
+    expect(vist()).toBe(V2)
+  })
+
+  it('en operativ status som tok en vakt ut av kladden, setter den inn igjen når den angres, og tar den ut igjen når den gjøres om', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[8]!, V1))).toBe(true)
+    expect(await lagre(r, 'Ferie satt', status('Alma Berg', dag[8]!, S_ID.vacation))).toBe(true)
+    expect(r.result.current.k.kladd).toBeNull()
+    await steg(r, 'undo')
+    await waitFor(() => expect(celle(r.result.current.kal.state, 'Alma Berg', dag[8]!)?.statusId).toBe(V1))
+    expect(await iDatabasen('Alma Berg', dag[8]!)).toBeUndefined()
+    expect(r.result.current.k.kladd!.celler.map((c) => [c.personId, c.ny?.statusId])).toEqual([[id('Alma Berg'), V1]])
+    await steg(r, 'redo')
+    await waitFor(() => expect(celle(r.result.current.kal.state, 'Alma Berg', dag[8]!)?.statusId).toBe(S_ID.vacation))
+    expect(r.result.current.k.kladd).toBeNull()
+
+    // Er vakten i kladden endret av en annen etter en angre, gjøres ferien ikke om, og ingenting endres.
+    await steg(r, 'undo')
+    await waitFor(() => expect(r.result.current.k.kladd?.celler).toHaveLength(1))
+    const c = r.result.current.k.kladd!.celler[0]!
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[8], revisjon: c.revisjon, erstatter_revisjon: null, status: V1, merknad: 'Fra en annen' }]),
+    ])
+    await steg(r, 'redo')
+    expect(await iDatabasen('Alma Berg', dag[8]!)).toBeUndefined()
+    const k = await p.kall<{ kladd: { celler: { ny: { merknad?: string } }[] } }>('adminB', 'select public.personal_kladd($1)', [p.S])
+    expect(k.kladd.celler.map((x) => x.ny.merknad)).toEqual(['Fra en annen'])
+  })
+
+  it('en operativ endring tar aldri ut en kladdvakt den ikke så, og databasen avviser kladdceller med en annen revisjon', async () => {
+    const r = await apne('adminB')
+    const revisjon = (await kalender(p, 'adminB', dag[9]!, dag[9]!)).oppforinger.length
+    expect(revisjon).toBe(0)
+    // En annen legger en vakt i kladden etter at cellen ble vist; den nye kladden har ikke nådd denne fanen.
+    const for_ = r.result.current.kal.state
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[9], revisjon: null, erstatter_revisjon: null, status: V1 }]),
+    ])
+    let ok = true
+    await act(async () => {
+      ok = await r.result.current.kal.commit('Ferie satt', status('Alma Berg', dag[9]!, S_ID.vacation)(for_), for_)
+    })
+    expect(ok).toBe(false)
+    expect(await iDatabasen('Alma Berg', dag[9]!)).toBeUndefined()
+    const k = await p.kall<{ kladd: { celler: unknown[] } }>('adminB', 'select public.personal_kladd($1)', [p.S])
+    expect(k.kladd.celler).toHaveLength(1)
+
+    // Kommandoen selv: feil revisjon og en kladdcelle utenfor cellene som endres, avvises.
+    const endring = JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[9], revisjon: null, status: S_ID.vacation }])
+    const prov = (ut: unknown[], person = 'adminB') =>
+      p.prov(person, 'select public.personal_endre_kalender_med_kladd($1, $2, $3, $4)', [p.S, endring, JSON.stringify(ut), '[]'])
+    const feil = async (x: Awaited<ReturnType<typeof prov>>) => ('feil' in x ? x.feil.code : 'ok')
+    const rev = (await p.kall<{ kladd: { celler: { revisjon: number }[] } }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd.celler[0]!.revisjon
+    expect(await feil(await prov([{ medarbeider: id('Alma Berg'), dato: dag[9], revisjon: rev + 1000 }]))).toBe('PT409')
+    expect(await feil(await prov([{ medarbeider: id('Maja Holte'), dato: dag[9], revisjon: rev }]))).toBe('22023')
+    expect(await feil(await prov([{ medarbeider: id('Alma Berg'), dato: dag[9], revisjon: rev }]))).toBe('ok')
+    // Kollegene kan ikke bruke den.
+    expect(await feil(await prov([], 'vanligB'))).toBe('42501')
+  })
+
+  it('et fritak alene fra lokal administrator tar ikke en kladdvakt i konflikt ut av kladden, og kladden er den samme for vaktplanansvarlig (K-TIL-7)', async () => {
+    const d = dag[5]!
+    const planlegger = await apne('adminB')
+    expect(await lagre(planlegger, 'Vakt 1 satt', status('Alma Berg', d, V1))).toBe(true)
+    // Alma registrerer Borte selv: kladdvakten er i konflikt.
+    await p.kall('vanligB', 'select public.personal_endre_kalender($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Alma Berg'), dato: d, revisjon: null, status: S_ID.away }]),
+    ])
+    const for_ = await kladdenNaa()
+    const r = await apne('arkitektB')
+    expect(r.result.current.k.konflikter.map((c) => c.personId)).toEqual([id('Alma Berg')])
+    const fritak = (paa: boolean) => (s: PlannerState) => setExemption(s, 'localAdmin', celle(s, 'Alma Berg', d)!.id, paa, iDag)
+    const iDb = async () => !!(await iDatabasen('Alma Berg', d))?.fritak
+    expect(await lagre(r, 'Fritak gitt', fritak(true))).toBe(true)
+    expect([await iDb(), await kladdenNaa()]).toEqual([true, for_])
+    expect(await lagre(r, 'Fritak fjernet', fritak(false))).toBe(true)
+    expect([await iDb(), await kladdenNaa()]).toEqual([false, for_])
+    await steg(r, 'undo')
+    expect([await iDb(), await kladdenNaa()]).toEqual([true, for_])
+    expect(r.result.current.k.konflikter).toHaveLength(1)
+    // Vaktplanansvarlig uten myndighet over fritak ser den samme kladden, med de samme revisjonene og konflikten.
+    const etter = await apne('adminB')
+    expect(etter.result.current.k.kladd!.revisjon).toBe(for_!.revisjon)
+    expect(etter.result.current.k.konflikter).toHaveLength(1)
+
+    // Kommandoen selv: en kladdcelle oppgitt for et fritak alene avvises, og uten tar fritaket ingenting ut av kladden.
+    const o = (await kalender(p, 'arkitektB', d, d)).oppforinger.find((x) => x.medarbeider === id('Alma Berg'))!
+    const endring = JSON.stringify([{ medarbeider: id('Alma Berg'), dato: d, revisjon: o.revisjon, status: S_ID.away, fritak: false, fritak_revisjon: o.fritak_revisjon }])
+    const prov = (ut: unknown[]) =>
+      p.prov<{ kladd: { kladd: { revisjon: number } } }>('arkitektB', 'select public.personal_endre_kalender_med_kladd($1, $2, $3, $4)', [p.S, endring, JSON.stringify(ut), '[]'])
+    const [m, dato, revisjon] = for_!.celler[0]!
+    const avvist = await prov([{ medarbeider: m, dato, revisjon }])
+    expect('feil' in avvist && avvist.feil.code).toBe('PT409')
+    const lagret = await prov([])
+    expect('ok' in lagret && lagret.ok.kladd.kladd.revisjon).toBe(for_!.revisjon)
+    // Den gamle kommandoen er enig: et fritak alene tar ingenting ut av kladden.
+    await p.kall('arkitektB', 'select public.personal_endre_kalender($1, $2)', [p.S, endring])
+    expect([await iDb(), await kladdenNaa()]).toEqual([false, for_])
+  })
+
+  it('angre og gjør om går gjennom begge lagene i samme celle, to ganger, og stopper bare ved en annens endring', async () => {
+    const d = dag[3]!
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', d, V1))).toBe(true)
+    expect(await lagre(r, 'Ferie satt', status('Alma Berg', d, S_ID.vacation))).toBe(true)
+    const vist = () => celle(r.result.current.kal.state, 'Alma Berg', d)?.statusId ?? null
+    for (let i = 0; i < 2; i++) {
+      // Angre ferien setter vakten inn igjen i kladden med en ny revisjon; angre vakten tar nettopp den ut.
+      await steg(r, 'undo')
+      expect(vist()).toBe(V1)
+      expect(await iDatabasen('Alma Berg', d)).toBeUndefined()
+      await steg(r, 'undo')
+      expect(vist()).toBeNull()
+      expect(await kladdenNaa()).toBeNull()
+      // Gjør om vakten gir den en ny revisjon; gjør om ferien tar ut nettopp den.
+      await steg(r, 'redo')
+      expect(vist()).toBe(V1)
+      await steg(r, 'redo')
+      expect(vist()).toBe(S_ID.vacation)
+      expect((await iDatabasen('Alma Berg', d))?.status).toBe(S_ID.vacation)
+      expect(await kladdenNaa()).toBeNull()
+    }
+    expect(r.result.current.kal.toasts.filter((m) => m.tone === 'error')).toEqual([])
+
+    // En annen endrer vakten i kladden mellom stegene: angre stopper, og den andres arbeid står.
+    await steg(r, 'undo')
+    const c = r.result.current.k.kladd!.celler[0]!
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Alma Berg'), dato: d, revisjon: c.revisjon, erstatter_revisjon: null, status: V1, merknad: 'Fra en annen' }]),
+    ])
+    await ringKladd(r)
+    await steg(r, 'undo')
+    expect(r.result.current.k.kladd!.celler[0]!.ny?.note).toBe('Fra en annen')
+    expect(r.result.current.kal.toasts.some((m) => /kan ikke angres/.test(m.message))).toBe(true)
+  })
+
+  it('et steg i kladden som bygger på en operativ status, gjøres om etter egne angre og gjør om av statusen, to ganger', async () => {
+    const d = dag[2]!
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Borte satt', status('Alma Berg', d, S_ID.away))).toBe(true)
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', d, V1))).toBe(true)
+    const erstatter = () => r.result.current.k.kladd?.celler[0]?.erstatter?.statusId ?? null
+    expect(erstatter()).toBe(S_ID.away)
+    const vist = () => celle(r.result.current.kal.state, 'Alma Berg', d)?.statusId ?? null
+    for (let i = 0; i < 2; i++) {
+      await steg(r, 'undo')
+      expect([vist(), r.result.current.k.kladd]).toEqual([S_ID.away, null])
+      await steg(r, 'undo')
+      expect(vist()).toBeNull()
+      expect(await iDatabasen('Alma Berg', d)).toBeUndefined()
+      // Borte får en ny revisjon; vakten i kladden bygger på den når den gjøres om.
+      await steg(r, 'redo')
+      expect((await iDatabasen('Alma Berg', d))?.status).toBe(S_ID.away)
+      await steg(r, 'redo')
+      expect([vist(), erstatter()]).toEqual([V1, S_ID.away])
+    }
+    expect(r.result.current.kal.toasts.filter((m) => m.tone === 'error')).toEqual([])
+  })
+
+  it('en endring som tok den siste vakten ut av en kladd med lov til å endre publisert plan, angres og gjøres om; tillatelsen gjenopprettes ikke over en annens arbeid', async () => {
+    const d = dag[4]!
+    const r0 = await apne('adminB')
+    expect(await lagre(r0, 'Vakt 1 satt', status('Alma Berg', d, V1))).toBe(true)
+    await tillatPublisert(dag[9]!)
+    const r = await apne('adminB')
+    expect(r.result.current.k.kladd?.tillatPublisert).toBe(true)
+    const vist = () => celle(r.result.current.kal.state, 'Alma Berg', d)?.statusId ?? null
+    expect(await lagre(r, 'Ferie satt', status('Alma Berg', d, S_ID.vacation))).toBe(true)
+    // Kladden står tom, med tillatelsen, så vakten kan settes inn igjen.
+    expect((await kladdenNaa())?.celler).toEqual([])
+    expect(r.result.current.k.kladd).toMatchObject({ tillatPublisert: true, celler: [] })
+    for (let i = 0; i < 2; i++) {
+      await steg(r, 'undo')
+      expect(vist()).toBe(V1)
+      expect(await iDatabasen('Alma Berg', d)).toBeUndefined()
+      await steg(r, 'redo')
+      expect(vist()).toBe(S_ID.vacation)
+      expect((await kladdenNaa())?.celler).toEqual([])
+    }
+    expect(r.result.current.kal.toasts.filter((m) => m.tone === 'error')).toEqual([])
+
+    // En annen avbryter den tomme kladden: angre gjenoppretter ikke tillatelsen, og ingenting endres.
+    await p.kall('adminB', 'select public.personal_avbryt_kladd($1, $2)', [p.S, (await kladdenNaa())!.revisjon])
+    await ringKladd(r)
+    await steg(r, 'undo')
+    expect((await iDatabasen('Alma Berg', d))?.status).toBe(S_ID.vacation)
+    expect(await kladdenNaa()).toBeNull()
+    expect(r.result.current.kal.toasts.some((m) => m.tone === 'error' && /publisert plan/.test(m.message))).toBe(true)
+  })
+
+  it('angre setter ikke den siste vakten inn igjen i en kladd med lov til å endre publisert plan når en annen har lagt en vakt i cellen imens', async () => {
+    const d = dag[5]!
+    const r0 = await apne('adminB')
+    expect(await lagre(r0, 'Vakt 1 satt', status('Alma Berg', d, V1))).toBe(true)
+    await tillatPublisert(dag[9]!)
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Ferie satt', status('Alma Berg', d, S_ID.vacation))).toBe(true)
+    expect(r.result.current.k.kladd).toMatchObject({ tillatPublisert: true, celler: [] })
+    const ferie = (await iDatabasen('Alma Berg', d))!
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Alma Berg'), dato: d, revisjon: null, erstatter_revisjon: ferie.revisjon, status: V2, merknad: 'Fra en annen' }]),
+    ])
+    await ringKladd(r)
+    const denAndres = await kladdenNaa()
+    expect(denAndres?.celler).toHaveLength(1)
+    await steg(r, 'undo')
+    expect((await iDatabasen('Alma Berg', d))?.status).toBe(S_ID.vacation)
+    expect(await kladdenNaa()).toEqual(denAndres)
+    expect(r.result.current.kal.toasts.some((m) => m.tone === 'error' && /endret/.test(m.message))).toBe(true)
+  })
+
+  it('«Prøv igjen» i kalenderen åpner ikke publiseringen før kalenderen er hentet, heller ikke når den feiler igjen', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[7]!, V1))).toBe(true)
+    const publiser = async () => {
+      let svar: Awaited<ReturnType<typeof r.result.current.k.publiser>> = { ok: true }
+      await act(async () => {
+        svar = await r.result.current.k.publiser(r.result.current.k.grunnlag!, udekketIPlanen(r.result.current.k.plan))
+      })
+      return svar
+    }
+    t.feilEnGang.add('personal_kalender')
+    await act(() => r.result.current.kal.hentPaNytt(dag[0]!, dag[9]!))
+    expect(r.result.current.k.usikkert).toMatch(/Kalenderen kunne ikke hentes/)
+    for (const feiler of [true, false]) {
+      const u = utsatt()
+      t.venterFor.set('personal_kalender', u.lofte)
+      if (feiler) t.feilEnGang.add('personal_kalender')
+      act(() => r.result.current.kal.provIgjen())
+      // Feilen er borte straks, men det som vises, er ikke hentet ennå.
+      expect(r.result.current.kal.hentefeil).toBeNull()
+      expect(r.result.current.k.usikkert).toBe(OPPDATERES)
+      expect(await publiser()).toEqual({ ok: false })
+      expect(await iDatabasen('Alma Berg', dag[7]!)).toBeUndefined()
+      await act(async () => u.slipp())
+      if (feiler) await waitFor(() => expect(r.result.current.k.usikkert).toMatch(/Kalenderen kunne ikke hentes/))
+      else await waitFor(() => expect(r.result.current.k.usikkert).toBeNull())
+    }
+    expect(await publiser()).toEqual({ ok: true })
+  })
+
+  it('et eldre svar på en egen endring skriver ikke over en nyere kladd fra en annen som er hentet imens', async () => {
+    const r = await apne('adminB')
+    const personer = () => r.result.current.k.kladd?.celler.map((c) => c.personId).sort() ?? null
+    const fraEnAnnen = (navn: string, d: string) =>
+      p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id(navn), dato: d, revisjon: null, erstatter_revisjon: null, status: V2 }]),
+      ])
+    // En endring i kladden: den er lagret, men svaret er underveis mens en annen legger til en vakt og dørklokken henter den.
+    const endring = utsatt()
+    t.venterEtter.set('personal_endre_kladd', endring.lofte)
+    let lagret: Promise<boolean> = Promise.resolve(false)
+    act(() => {
+      lagret = r.result.current.kal.commit('Vakt 1 satt', status('Alma Berg', dag[8]!, V1)(r.result.current.kal.state))
+    })
+    await waitFor(async () => expect((await kladdenNaa())?.celler).toHaveLength(1))
+    await fraEnAnnen('Maja Holte', dag[8]!)
+    await ringKladd(r)
+    const begge = [id('Alma Berg'), id('Maja Holte')].sort()
+    expect(personer()).toEqual(begge)
+    await act(async () => {
+      endring.slipp()
+      await lagret
+    })
+    await waitFor(() => expect(personer()).toEqual(begge))
+
+    // En publisering: svaret (uten kladd) er underveis mens en annen lager en ny kladd.
+    const publisering = utsatt()
+    t.venterEtter.set('personal_publiser_kladd', publisering.lofte)
+    let publisert: Promise<unknown> = Promise.resolve()
+    act(() => {
+      const { k } = r.result.current
+      publisert = k.publiser(k.grunnlag!, udekketIPlanen(k.plan))
+    })
+    await waitFor(async () => expect(await kladdenNaa()).toBeNull())
+    await fraEnAnnen('Sanna Myhre', dag[9]!)
+    await ringKladd(r)
+    expect(personer()).toEqual([id('Sanna Myhre')])
+    await act(async () => {
+      publisering.slipp()
+      await publisert
+    })
+    await waitFor(() => expect(personer()).toEqual([id('Sanna Myhre')]))
+    expect(r.result.current.k.operativ.publishedThrough).toBe(dag[8])
+  })
+
+  it('et eldre svar skriver ikke over en nyere kladd når to hentinger overlapper, og publiseringen venter til kladden er hentet', async () => {
+    const r = await apne('adminB')
+    const personer = () => r.result.current.k.kladd?.celler.map((c) => c.personId).sort() ?? null
+    // A: endringen er lagret (R1), men svaret holdes igjen.
+    const a = utsatt()
+    t.venterEtter.set('personal_endre_kladd', a.lofte)
+    let lagret: Promise<boolean> = Promise.resolve(false)
+    act(() => {
+      lagret = r.result.current.kal.commit('Vakt 1 satt', status('Alma Berg', dag[1]!, V1)(r.result.current.kal.state))
+    })
+    await waitFor(async () => expect((await kladdenNaa())?.celler).toHaveLength(1))
+    // F1 henter R1, men svaret holdes igjen.
+    const f1 = utsatt()
+    t.venterEtter.set('personal_kladd', f1.lofte)
+    act(() => t.ringer?.(1, { slag: 'kladd' }))
+    await waitFor(() => expect(t.venterEtter.has('personal_kladd')).toBe(false))
+    // B endrer kladden (R2), og F2 henter det.
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([{ medarbeider: id('Maja Holte'), dato: dag[1], revisjon: null, erstatter_revisjon: null, status: V2 }]),
+    ])
+    await ringKladd(r)
+    const begge = [id('Alma Berg'), id('Maja Holte')].sort()
+    expect(personer()).toEqual(begge)
+    // A sitt eldre svar kommer mens F1 fortsatt pågår. Kladden hentes på nytt (F3, holdes igjen), og til den er ferdig, er det
+    // som vises, usikkert, og publiseringen venter.
+    const f3 = utsatt()
+    t.venterEtter.set('personal_kladd', f3.lofte)
+    await act(async () => {
+      a.slipp()
+      await lagret
+    })
+    await waitFor(() => expect(t.venterEtter.has('personal_kladd')).toBe(false))
+    expect(r.result.current.k.usikkert).toBe(OPPDATERES)
+    let svar: { ok: boolean } = { ok: true }
+    await act(async () => {
+      svar = await r.result.current.k.publiser(r.result.current.k.grunnlag!, udekketIPlanen(r.result.current.k.plan))
+    })
+    expect(svar).toEqual({ ok: false })
+    // F1 er eldre enn F3 og forkastes; F3 viser R2. Ingen dørklokke ringer.
+    await act(async () => f1.slipp())
+    expect(r.result.current.k.usikkert).toBe(OPPDATERES)
+    await act(async () => f3.slipp())
+    await waitFor(() => expect(r.result.current.k.usikkert).toBeNull())
+    expect(personer()).toEqual(begge)
+    expect((await kladdenNaa())?.celler).toHaveLength(2)
+  })
+
+  it('en endring regnet ut fra det brukeren så, avvises når den berørte cellen er endret siden, og andres endringer i andre celler står', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[0]!, V1))).toBe(true)
+    const sett = r.result.current.kal.state
+    // En annen bytter vakten i samme celle, og sanntiden henter det inn før endringen her sendes.
+    const c = r.result.current.k.kladd!.celler[0]!
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([
+        { medarbeider: id('Alma Berg'), dato: dag[0], revisjon: c.revisjon, erstatter_revisjon: null, status: V2 },
+        { medarbeider: id('Maja Holte'), dato: dag[1], revisjon: null, erstatter_revisjon: null, status: V1 },
+      ]),
+    ])
+    await ringKladd(r)
+    expect(() => r.result.current.kal.commit('Merknad', status('Alma Berg', dag[0]!, V1)(sett), sett)).toThrow(/endret mens du gjorde endringen/)
+    expect(celle(r.result.current.kal.state, 'Alma Berg', dag[0]!)?.statusId).toBe(V2)
+
+    // En uavhengig celle fra det samme utsnittet lagres, og den andres vakter står.
+    let ok = false
+    await act(async () => {
+      ok = await r.result.current.kal.commit('Vakt 2 satt', status('Sanna Myhre', dag[2]!, V2)(sett), sett)
+    })
+    expect(ok).toBe(true)
+    const vakter = r.result.current.k.kladd!.celler.map((x) => [x.personId, x.date, x.ny?.statusId]).sort()
+    expect(vakter).toEqual(
+      [
+        [id('Alma Berg'), dag[0], V2],
+        [id('Maja Holte'), dag[1], V1],
+        [id('Sanna Myhre'), dag[2], V2],
+      ].sort(),
+    )
+  })
+
+  it('ingen endring i kladden, publisering eller Avbryt mens en endring i kalenderen venter, og to publiseringer samtidig gir én', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[3]!, V1))).toBe(true)
+    let operativ: Promise<boolean> = Promise.resolve(false)
+    act(() => {
+      operativ = r.result.current.kal.commit('Ferie satt', status('Sanna Myhre', dag[3]!, S_ID.vacation)(r.result.current.kal.state))
+    })
+    expect(r.result.current.kal.lagrer()).toBe(true)
+    expect(() => r.result.current.kal.commit('Vakt 2', status('Maja Holte', dag[3]!, V2)(r.result.current.kal.state))).toThrow(/Vent til/)
+    let svar: Awaited<ReturnType<typeof r.result.current.k.publiser>> = { ok: true }
+    await act(async () => {
+      svar = await r.result.current.k.publiser(r.result.current.k.grunnlag!, udekketIPlanen(r.result.current.k.plan))
+    })
+    expect(svar).toEqual({ ok: false })
+    expect(await act(() => operativ)).toBe(true)
+    expect(r.result.current.k.kladd).not.toBeNull()
+
+    const { k } = r.result.current
+    let a: { ok: boolean } = { ok: false }
+    let b: { ok: boolean } = { ok: false }
+    await act(async () => {
+      ;[a, b] = await Promise.all([k.publiser(k.grunnlag!, udekketIPlanen(k.plan)), k.publiser(k.grunnlag!, udekketIPlanen(k.plan))])
+    })
+    expect([a.ok, b.ok].sort()).toEqual([false, true])
+    expect(r.result.current.k.kladd).toBeNull()
+  })
+
+  it('publiseringen gjelder kladden og planen som ble bekreftet: en ny kladd med samme antall udekkede publiseres ikke', async () => {
+    await settPublisertTil(p, addDays(dag[0]!, -1))
+    const r = await apne('adminB')
+    // Fasit: én Vakt 1 og én Vakt 2 hver av to arbeidsdager gir fire plasser; tre tildelinger gir én udekket.
+    expect(await lagre(r, 'A', status('Alma Berg', dag[0]!, V1))).toBe(true)
+    expect(await lagre(r, 'B', status('Maja Holte', dag[0]!, V2))).toBe(true)
+    expect(await lagre(r, 'C', status('Sanna Myhre', dag[1]!, V1))).toBe(true)
+    const plan = r.result.current.k.plan!
+    expect([plan.fra, plan.til]).toEqual([dag[0], dag[1]])
+    expect(plan.udekket.map((u) => [u.date, u.status.id, u.antall])).toEqual([[dag[1], V2, 1]])
+    expect(plan.celler.map((c) => [c.date, c.for, c.etter?.statusId]).sort()).toEqual(
+      [
+        [dag[0], null, V1],
+        [dag[0], null, V2],
+        [dag[1], null, V1],
+      ].sort(),
+    )
+    const sett = r.result.current.k.grunnlag!
+    // En annen bytter hvem som har Vakt 1 den første dagen: samme antall udekkede, en annen plan.
+    const celler = r.result.current.k.kladd!.celler
+    const alma = celler.find((c) => c.personId === id('Alma Berg'))!
+    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+      p.S,
+      JSON.stringify([
+        { medarbeider: id('Alma Berg'), dato: dag[0], revisjon: alma.revisjon, fjern: true },
+        { medarbeider: id('Jonas Vik'), dato: dag[0], revisjon: null, erstatter_revisjon: null, status: V1 },
+      ]),
+    ])
+    await ringKladd(r)
+    expect(udekketIPlanen(r.result.current.k.plan)).toBe(1)
+    let svar: Awaited<ReturnType<typeof r.result.current.k.publiser>> = { ok: true }
+    await act(async () => {
+      svar = await r.result.current.k.publiser(sett, 1)
+    })
+    expect(svar).toEqual({ ok: false })
+    expect(r.result.current.k.operativ.publishedThrough).toBe(addDays(dag[0]!, -1))
+    expect(await iDatabasen('Jonas Vik', dag[0]!)).toBeUndefined()
+
+    // Det databasen finner, bekreftes på nytt (PT428), og så publiseres planen som ble vist.
+    await act(async () => {
+      svar = await r.result.current.k.publiser(r.result.current.k.grunnlag!, 0)
+    })
+    expect(svar).toEqual({ ok: false, udekket: 1 })
+    await act(async () => {
+      svar = await r.result.current.k.publiser(r.result.current.k.grunnlag!, 1)
+    })
+    expect(svar).toEqual({ ok: true })
+    expect((await iDatabasen('Jonas Vik', dag[0]!))?.status).toBe(V1)
+  })
+
+  it('tilbaketrekkingen gjelder publiseringen som ble bekreftet, ikke en nyere', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[4]!, V1))).toBe(true)
+    await act(async () => void (await r.result.current.k.publiser(r.result.current.k.grunnlag!, udekketIPlanen(r.result.current.k.plan))))
+    const forste = r.result.current.k.sistePublisering!.id
+    expect(await lagre(r, 'Vakt 2 satt', status('Maja Holte', dag[5]!, V2))).toBe(true)
+    await act(async () => void (await r.result.current.k.publiser(r.result.current.k.grunnlag!, udekketIPlanen(r.result.current.k.plan))))
+    expect(r.result.current.k.sistePublisering!.id).not.toBe(forste)
+    let ok = true
+    await act(async () => {
+      ok = await r.result.current.k.trekkTilbake(forste)
+    })
+    expect(ok).toBe(false)
+    expect((await iDatabasen('Maja Holte', dag[5]!))?.status).toBe(V2)
+  })
+
+  it('en melding om en operativ endring kan ikke angre den etter en nyere endring i kladden, og en melding om et steg i kladden angrer det', async () => {
+    const r = await apne('adminB')
+    await act(async () => {
+      await r.result.current.kal.commit('Ferie satt', status('Sanna Myhre', dag[6]!, S_ID.vacation)(r.result.current.kal.state), undefined, {
+        tekst: 'Ferie satt.',
+        tone: 'info',
+      })
+    })
+    const ferie = r.result.current.kal.toasts.find((t) => t.message === 'Ferie satt.')!
+    expect(ferie.undoable).toBe(true)
+    await act(async () => {
+      await r.result.current.kal.commit('Vakt 1 satt', status('Alma Berg', dag[6]!, V1)(r.result.current.kal.state), undefined, { tekst: 'Vakt 1 satt.', tone: 'info' })
+    })
+    expect(r.result.current.kal.toasts.find((t) => t.id === ferie.id)?.undoable).toBe(false)
+    act(() => r.result.current.kal.angreFra(ferie.id))
+    expect(celle(r.result.current.kal.state, 'Sanna Myhre', dag[6]!)?.statusId).toBe(S_ID.vacation)
+    expect(celle(r.result.current.kal.state, 'Alma Berg', dag[6]!)?.statusId).toBe(V1)
+
+    const vakt = r.result.current.kal.toasts.find((t) => t.message === 'Vakt 1 satt.')!
+    expect(vakt.undoable).toBe(true)
+    await act(async () => r.result.current.kal.angreFra(vakt.id))
+    await waitFor(() => expect(celle(r.result.current.kal.state, 'Alma Berg', dag[6]!)).toBeUndefined())
+    expect(celle(r.result.current.kal.state, 'Sanna Myhre', dag[6]!)?.statusId).toBe(S_ID.vacation)
+  })
+
+  it('en kladd som ikke kunne hentes på nytt, vises som usikker og kan ikke publiseres før «Prøv igjen» lykkes', async () => {
+    const r = await apne('adminB')
+    expect(await lagre(r, 'Vakt 1 satt', status('Alma Berg', dag[7]!, V1))).toBe(true)
+    t.feilEnGang.add('personal_kladd')
+    act(() => t.ringer?.(1, { slag: 'kladd' }))
+    await waitFor(() => expect(r.result.current.k.hentefeil).toBe('Nettverksfeil i testen.'))
+    expect(r.result.current.k.usikkert).toMatch(/kunne ikke hentes på nytt/)
+    let svar: Awaited<ReturnType<typeof r.result.current.k.publiser>> = { ok: true }
+    await act(async () => {
+      svar = await r.result.current.k.publiser(r.result.current.k.grunnlag!, udekketIPlanen(r.result.current.k.plan))
+    })
+    expect(svar).toEqual({ ok: false })
+    expect(await iDatabasen('Alma Berg', dag[7]!)).toBeUndefined()
+    act(() => r.result.current.k.provIgjen())
+    await waitFor(() => expect(r.result.current.k.usikkert).toBeNull())
+  })
+
+  it('kladden hentes og lagres også i StrictMode, der effektene ryddes opp og settes opp på nytt', async () => {
+    const r = await apne('adminB', true)
+    expect(r.result.current.k.hentefeil).toBeNull()
+    expect(await lagre(r, 'Vakt 1', status('Alma Berg', dag[0]!, V1))).toBe(true)
+    await waitFor(() => expect(r.result.current.k.kladd?.celler).toHaveLength(1))
+  })
+
+  it('fanen Vaktfordeling viser en feil i hentingen av kalenderen med «Prøv igjen», ikke en henting som aldri blir ferdig', async () => {
+    cleanup()
+    t.bruker = 'adminB'
+    t.feilEnGang.add('personal_kalender')
+    const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, 'adminB')), p.S)
+    render(
+      <Kalenderdata fagmiljo={p.S} grunnlag={g} hentGrunnlag={async () => true}>
+        <Kladdlaget>
+          <Vaktfordeling />
+        </Kladdlaget>
+      </Kalenderdata>,
+    )
+    const feil = await screen.findByRole('alert')
+    expect(feil.textContent).toContain('Nettverksfeil i testen.')
+    expect(screen.queryByText('Henter kladden …')).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Prøv igjen' }))
+    await screen.findByText(/Det er ingen kladd nå/)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  describe('hele kalenderen', () => {
+    /** Kalenderen slik siden viser den, som den innloggede, ved uka med `dag[0]`. */
+    async function visKalender(bruker: Person) {
+      cleanup()
+      t.bruker = bruker
+      const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, bruker)), p.S)
+      render(
+        <Kalenderdata fagmiljo={p.S} grunnlag={g} hentGrunnlag={async () => true}>
+          <Kladdlaget>
+            <FlyttProvider>
+              <Kalender />
+            </FlyttProvider>
+          </Kladdlaget>
+        </Kalenderdata>,
+      )
+      const u = userEvent.setup()
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      for (let i = 0; i < 6 && !rute('Alma Berg', dag[0]!); i++) {
+        await u.click(screen.getByRole('button', { name: 'Neste' }))
+        await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      }
+      expect(rute('Alma Berg', dag[0]!)).toBeTruthy()
+      return u
+    }
+    const rute = (navn: string, d: string) => document.querySelector<HTMLElement>(`button[data-mal-person="${id(navn)}"][data-mal-dato="${d}"]`)
+
+    it('kladden har stiplet ramme i uke, måned og helår, og kollegene ser bare at dagen ikke er publisert', async () => {
+      await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, erstatter_revisjon: null, status: V1 }]),
+      ])
+      const u = await visKalender('adminB')
+      await waitFor(() => expect(rute('Alma Berg', dag[0]!)!.querySelector('[data-kladd]')).toBeTruthy())
+      expect(rute('Alma Berg', dag[0]!)!.getAttribute('aria-label')).toMatch(/Vakt 1/)
+      for (const tast of ['m', 'h']) {
+        await u.keyboard(tast)
+        await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+        await waitFor(() => expect(document.querySelectorAll('[data-kladd]')).toHaveLength(1))
+      }
+
+      await visKalender('vanligB')
+      const etikett = rute('Alma Berg', dag[0]!)!.getAttribute('aria-label') ?? ''
+      expect(etikett).not.toMatch(/Vakt 1/)
+      expect(document.querySelector('[data-kladd]')).toBeNull()
+      expect(document.querySelector('[data-upublisert]')).toBeTruthy()
+    })
+
+    it('vaktfritaket i statusboblen på en status i konflikt med kladden tar ikke vakten ut av kladden (K-TIL-7)', async () => {
+      await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, erstatter_revisjon: null, status: V1 }]),
+      ])
+      await p.kall('vanligB', 'select public.personal_endre_kalender($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, status: S_ID.away }]),
+      ])
+      const for_ = await kladdenNaa()
+      const fritak = async () => !!(await iDatabasen('Alma Berg', dag[0]!))?.fritak
+      const u = await visKalender('arkitektB')
+      for (const paa of [true, false]) {
+        await u.click(rute('Alma Berg', dag[0]!)!)
+        const bryter = within(await screen.findByRole('dialog')).getByRole('switch', { name: 'Vaktfritak' })
+        await u.click(bryter)
+        await waitFor(async () => expect(await fritak()).toBe(paa))
+        await u.keyboard('{Escape}')
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+        expect(await kladdenNaa()).toEqual(for_)
+      }
+      expect(screen.queryAllByRole('alert')).toEqual([])
+    })
+
+    it('Ferie i statusboblen over den siste vakten i en kladd med lov til å endre publisert plan, angres og gjøres om med tastene', async () => {
+      await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, erstatter_revisjon: null, status: V1 }]),
+      ])
+      await tillatPublisert(dag[9]!)
+      const vakter = async () => (await kladdenNaa())?.celler.length ?? null
+      const u = await visKalender('adminB')
+      await waitFor(() => expect(rute('Alma Berg', dag[0]!)!.querySelector('[data-kladd]')).toBeTruthy())
+      await u.click(rute('Alma Berg', dag[0]!)!)
+      await u.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Ferie/ }))
+      await waitFor(async () => expect((await iDatabasen('Alma Berg', dag[0]!))?.status).toBe(S_ID.vacation))
+      expect(await vakter()).toBe(0)
+      await u.keyboard('{Escape}')
+      await u.keyboard('{Control>}z{/Control}')
+      await waitFor(async () => expect(await vakter()).toBe(1))
+      expect(await iDatabasen('Alma Berg', dag[0]!)).toBeUndefined()
+      await waitFor(() => expect(rute('Alma Berg', dag[0]!)!.querySelector('[data-kladd]')).toBeTruthy())
+      await u.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
+      await waitFor(async () => expect((await iDatabasen('Alma Berg', dag[0]!))?.status).toBe(S_ID.vacation))
+      expect(await vakter()).toBe(0)
+      expect(screen.queryAllByRole('alert')).toEqual([])
+    })
+
+    it('låsen settes og fjernes i statusboblen og når databasen, også ved angre og gjør om med tastene', async () => {
+      await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, erstatter_revisjon: null, status: V1 }]),
+      ])
+      const laast = () => p.somServer(async (tx) => (await tx.query<{ laast: boolean }>('select laast from personal.kladdceller where fagmiljo_id = $1', [p.S])).rows[0]?.laast)
+      const u = await visKalender('adminB')
+      await waitFor(() => expect(rute('Alma Berg', dag[0]!)!.querySelector('[data-kladd]')).toBeTruthy())
+      const boble = async () => {
+        await u.click(rute('Alma Berg', dag[0]!)!)
+        return within(await screen.findByRole('dialog'))
+      }
+      await u.click((await boble()).getByRole('button', { name: /^Lås$/ }))
+      await waitFor(async () => expect(await laast()).toBe(true))
+      await u.keyboard('{Escape}')
+      await u.click((await boble()).getByRole('button', { name: /^Låst$/ }))
+      await waitFor(async () => expect(await laast()).toBe(false))
+      await u.keyboard('{Escape}')
+      await u.keyboard('{Control>}z{/Control}')
+      await waitFor(async () => expect(await laast()).toBe(true))
+      await u.keyboard('{Control>}{Shift>}z{/Shift}{/Control}')
+      await waitFor(async () => expect(await laast()).toBe(false))
+    })
+  })
+
+  describe('fanen Vaktfordeling', () => {
+    /** Fanen slik siden viser den, med meldingene, som den innloggede. */
+    async function visFanen(bruker: Person = 'adminB') {
+      cleanup()
+      t.bruker = bruker
+      const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, bruker)), p.S)
+      render(
+        <Kalenderdata fagmiljo={p.S} grunnlag={g} hentGrunnlag={async () => true}>
+          <Kladdlaget>
+            <Vaktfordeling />
+            <Meldinger />
+          </Kladdlaget>
+        </Kalenderdata>,
+      )
+      await waitFor(() => expect(screen.queryByText('Henter kladden …')).toBeNull())
+      return userEvent.setup()
+    }
+    const kladdcelle = (navn: string, d: string, status: string, revisjon: number | null = null) =>
+      p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id(navn), dato: d, revisjon, erstatter_revisjon: null, status }]),
+      ])
+    const ring = () => act(() => t.ringer?.(1, { slag: 'kladd' }))
+    /** Publiserer kladden som en annen vaktplanansvarlig, med antallet udekkede databasen finner. */
+    async function publiserKladden() {
+      const rev = (await p.kall<{ kladd: { revisjon: number } }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd.revisjon
+      const forsok = await p.prov('adminB', 'select public.personal_publiser_kladd($1, $2, 0)', [p.S, rev])
+      const n = 'feil' in forsok ? (JSON.parse(forsok.feil.detail ?? '{}') as { udekket: number }).udekket : 0
+      if ('feil' in forsok) await p.kall('adminB', 'select public.personal_publiser_kladd($1, $2, $3)', [p.S, rev, n])
+    }
+
+    it('en bekreftelse kan ikke gis mens kalenderen hentes på nytt', async () => {
+      await kladdcelle('Alma Berg', dag[0]!, V1)
+      const u = await visFanen()
+      await screen.findByText(/1 endring\./)
+      await u.click(screen.getByRole('button', { name: 'Avbryt' }))
+      const dialog = within(await screen.findByRole('dialog'))
+      expect((dialog.getByRole('button', { name: 'Forkast kladden' }) as HTMLButtonElement).disabled).toBe(false)
+      // En annen endrer kalenderen; dørklokken henter måneden på nytt, og svaret er underveis.
+      const henting = utsatt()
+      t.venterFor.set('personal_kalender', henting.lofte)
+      act(() => t.ringer?.(1, { maned: dag[0] }))
+      await dialog.findByText(OPPDATERES)
+      expect((dialog.getByRole('button', { name: 'Forkast kladden' }) as HTMLButtonElement).disabled).toBe(true)
+      await act(async () => henting.slipp())
+      await waitFor(() => expect((dialog.getByRole('button', { name: 'Forkast kladden' }) as HTMLButtonElement).disabled).toBe(false))
+      expect(dialog.queryByText(OPPDATERES)).toBeNull()
+    })
+
+    it('Avbryt ber om bekreftelse for kladden som ble vist, og en endring imens må ses før den kan bekreftes', async () => {
+      await kladdcelle('Alma Berg', dag[0]!, V1)
+      const u = await visFanen()
+      await screen.findByText(/1 endring\./)
+      await u.click(screen.getByRole('button', { name: 'Avbryt' }))
+      const dialog = within(await screen.findByRole('dialog'))
+      expect(dialog.getByText(/Dette kan ikke angres/)).toBeTruthy()
+      await kladdcelle('Maja Holte', dag[0]!, V2)
+      ring()
+      await dialog.findByText('Kladden er endret mens bekreftelsen sto åpen.')
+      expect(dialog.queryByRole('button', { name: 'Forkast kladden' })).toBeNull()
+      await u.click(dialog.getByRole('button', { name: 'Se det nye grunnlaget' }))
+      expect(dialog.getByText(/2 endringer i kladden forkastes/)).toBeTruthy()
+      await u.click(dialog.getByRole('button', { name: 'Forkast kladden' }))
+      await screen.findByText(/Det er ingen kladd nå/)
+      expect((await p.kall<{ kladd: unknown }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd).toBeNull()
+    })
+
+    it('«Fjern konfliktene fra kladden» tar ut konfliktene som ble vist, som en egen handling uten angre', async () => {
+      await kladdcelle('Alma Berg', dag[4]!, V1)
+      await p.kall('vanligB', 'select public.personal_endre_kalender($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[4], revisjon: null, status: S_ID.vacation }]),
+      ])
+      const u = await visFanen()
+      await screen.findByText(/En vakt i kladden er i konflikt/)
+      await u.click(screen.getByRole('button', { name: 'Fjern konfliktene fra kladden' }))
+      await screen.findByText(/Det er ingen kladd nå/)
+      const melding = await screen.findByText('1 konflikt fjernet fra kladden.')
+      expect(within(melding.closest('.kmelding') as HTMLElement).queryByRole('button', { name: 'Angre' })).toBeNull()
+      expect((await iDatabasen('Alma Berg', dag[4]!))?.status).toBe(S_ID.vacation)
+    })
+
+    it('trekk tilbake gjelder publiseringen som ble vist; en nyere publisering imens må ses først', async () => {
+      await kladdcelle('Alma Berg', dag[2]!, V1)
+      await publiserKladden()
+      const u = await visFanen()
+      await u.click(await screen.findByRole('button', { name: 'Trekk tilbake siste publisering' }))
+      const dialog = within(await screen.findByRole('dialog'))
+      await kladdcelle('Maja Holte', dag[3]!, V2)
+      await publiserKladden()
+      ring()
+      await dialog.findByText('En nyere publisering er gjort, eller denne kan ikke trekkes tilbake lenger.')
+      expect(dialog.queryByRole('button', { name: 'Trekk tilbake' })).toBeNull()
+      await u.click(dialog.getByRole('button', { name: 'Se det nye grunnlaget' }))
+      await u.click(dialog.getByRole('button', { name: 'Trekk tilbake' }))
+      await waitFor(async () => expect(await iDatabasen('Maja Holte', dag[3]!)).toBeUndefined())
+      expect((await iDatabasen('Alma Berg', dag[2]!))?.status).toBe(V1)
+    })
+
+    it('en kladd som ikke kunne hentes på nytt, gir feilen med «Prøv igjen», og publisering og Avbryt er sperret til da', async () => {
+      await kladdcelle('Alma Berg', dag[1]!, V1)
+      const u = await visFanen()
+      await screen.findByText(/1 endring\./)
+      t.feilEnGang.add('personal_kladd')
+      ring()
+      expect((await screen.findByRole('alert')).textContent).toContain('Kladden kunne ikke hentes: Nettverksfeil i testen.')
+      expect((screen.getByRole('button', { name: 'Publiser forslag' }) as HTMLButtonElement).disabled).toBe(true)
+      expect((screen.getByRole('button', { name: 'Avbryt' }) as HTMLButtonElement).disabled).toBe(true)
+      await u.click(screen.getByRole('button', { name: 'Prøv igjen' }))
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Publiser forslag' }) as HTMLButtonElement).disabled).toBe(false))
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('endringstabellen viser en vakt som byttes fra Vakt 1 til Vakt 2 gjennomstreket under Vakt 1 og ny under Vakt 2', async () => {
+      await settPublisertTil(p, dag[5]!)
+      await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[5], revisjon: null, status: V1 }]),
+      ])
+      const op = (await kalender(p, 'adminB', dag[5]!, dag[5]!)).oppforinger[0]!
+      // Kladden har lov til å endre publisert plan i sitt tidsrom (som et forslag), og bytter vakten.
+      await p.somServer((tx) => tx.query('insert into personal.kladder (fagmiljo_id, fra, til, tillat_publisert) values ($1, $2, $2, true)', [p.S, dag[5]]))
+      await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[5], revisjon: null, erstatter_revisjon: op.revisjon, status: V2 }]),
+      ])
+      await visFanen()
+      const tabell = await screen.findByRole('table')
+      const kolonner = within(tabell).getAllByRole('columnheader').map((th) => th.textContent?.trim() ?? '')
+      const rad = within(tabell).getAllByRole('row')[1]!
+      const celler = within(rad).getAllByRole('cell')
+      const under = (navn: string) => celler[kolonner.findIndex((k) => k.endsWith(navn)) - 1]!
+      expect(under('Vakt 1').querySelector('s')?.textContent).toMatch(/Alma/)
+      expect(under('Vakt 1').querySelector('strong')).toBeNull()
+      expect(under('Vakt 2').querySelector('strong')?.textContent).toMatch(/Alma/)
+      expect(under('Vakt 2').querySelector('s')).toBeNull()
+    })
+  })
+})

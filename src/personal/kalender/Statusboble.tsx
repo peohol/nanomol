@@ -162,6 +162,7 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
               settAapnetNaa(true)
             }}
           />
+          {r.kanLase ? <Verktoy ikon="lock" tekst={r.laast ? 'Låst' : 'Lås'} trykket={r.laast} onClick={() => r.settLaas(!r.laast)} /> : null}
           <Verktoy
             ikon="trash"
             tekst="Slett"

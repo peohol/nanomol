@@ -1,0 +1,129 @@
+/* Fanen Vaktfordeling: publiseringen, kladden og det den endrer. */
+.vaktfordeling {
+  display: grid;
+  gap: var(--rom-5);
+}
+
+.vaktfordeling__sanntid {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.vaktfordeling__publisering {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3) var(--rom-4);
+  padding: var(--rom-4);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-panel);
+  background: var(--flate);
+}
+
+.vaktfordeling__publisering p {
+  display: grid;
+  flex: 1 1 16rem;
+  gap: var(--rom-1);
+  margin: 0;
+}
+
+.vaktfordeling__publisering small,
+.vaktfordeling__dempet {
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.vaktfordeling__kladd {
+  display: grid;
+  gap: var(--rom-4);
+  padding: var(--rom-4);
+  border: var(--kant) dashed var(--linje-kontroll);
+  border-radius: var(--runding-panel);
+  background: var(--flate);
+}
+
+.vaktfordeling__hode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--rom-3);
+}
+
+.vaktfordeling__hode .panelhode {
+  display: inline-flex;
+  margin-right: var(--rom-2);
+}
+
+.vaktfordeling__sammendrag {
+  margin: var(--rom-2) 0 0;
+  color: var(--blekk-dempet);
+}
+
+.vaktfordeling__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+.vaktfordeling__advarsel,
+.vaktfordeling__konflikter,
+.vaktfordeling__ugyldige,
+.vaktfordeling__feil {
+  margin: 0;
+  padding: var(--rom-3) var(--rom-4);
+  border-left: 4px solid var(--alvorlig-kant);
+  border-radius: var(--runding-felt);
+  background: var(--alvorlig-flate);
+  color: var(--alvorlig-blekk);
+}
+
+.vaktfordeling__konflikter {
+  display: grid;
+  gap: var(--rom-2);
+  justify-items: start;
+}
+
+.vaktfordeling__konflikter p,
+.vaktfordeling__konflikter ul {
+  margin: 0;
+}
+
+.vaktfordeling__type {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.vaktfordeling__endringer td {
+  white-space: normal;
+}
+
+.vaktfordeling__endringer s {
+  color: var(--blekk-dempet);
+}
+
+.vaktfordeling__udekket {
+  display: block;
+  color: var(--alvorlig-blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+.vaktfordeling__liste {
+  display: grid;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vaktfordeling__liste li {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+}

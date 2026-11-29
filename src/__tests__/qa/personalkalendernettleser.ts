@@ -19,10 +19,17 @@
  *   andres, ikke vakter og ikke tidligere dager (K-TIL-6, A-NY-17/18);
  * - K10 filtrene huskes etter ny innlasting (A-FLT-02–04);
  * - K11 smal skjerm med berøring, lyst og mørkt tema: dagsvisning uten
- *   sidelengs rulling og boblen som bunnark (A-NY-16, K-UI-3).
+ *   sidelengs rulling og boblen som bunnark (A-NY-16, K-UI-3);
+ * - K12 mørkt tema på PC;
+ * - K13 vaktplankladden (P4b): en vakt etter publisert plan har stiplet ramme,
+ *   står bare i kladden, låses i boblen og er usynlig for en kollega
+ *   (A-PUB-01, A-PUB-04, K-KLA-1);
+ * - K14 fanen Vaktfordeling: publisering med bekreftelse av de udekkede
+ *   plassene og tilbaketrekking (A-PUB-02, A-PUB-03, A-PUB-09);
+ * - K15 fanen i mørkt tema og på smal skjerm, og «Avbryt» med bekreftelse (A-PUB-10).
  *
- * Registreringene i Sandkasse fra neste uke og utover fjernes før og etter,
- * så kjøringen kan gjentas.
+ * Registreringene i Sandkasse fra neste uke og utover, kladden og
+ * publiseringene fjernes før og etter, så kjøringen kan gjentas.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalkalendernettleser.ts
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
@@ -51,14 +58,26 @@ const FRE = addDays(MAN, 4)
 const NAVN = { alma: 'Alma Berg', jonas: 'Jonas Vik', maja: 'Maja Holte', sanna: 'Sanna Myhre', emil: 'Emil Østby' }
 
 function rydd() {
+  sql(`delete from personal.kladder where fagmiljo_id = '${sandkasse}'`)
+  sql(`delete from personal.publiseringsceller c using personal.publiseringer x where x.id = c.publisering_id and x.fagmiljo_id = '${sandkasse}'`)
+  sql(`delete from personal.publiseringer where fagmiljo_id = '${sandkasse}'`)
   sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato >= '${MAN}'`)
   glemVisSom(s, adminId)
 }
 rydd()
-// Kalenderen prøves her som den operative planen: neste uke er publisert. Vakter etter publisert plan hører til kladden (P4).
-sql(
-  `insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${addDays(FRE, 7)}') on conflict (fagmiljo_id) do update set publisert_til = greatest(personal.vaktplaner.publisert_til, excluded.publisert_til)`,
-)
+/** Publisert omfang i Sandkasse: vakter etter datoen hører til kladden (P4). */
+const publiserTil = (dag: string) =>
+  sql(
+    `insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${dag}') on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`,
+  )
+/** Kladdcellen i databasen som `status|låst`, eller tom. */
+const kladdcelle = (navn: string, dag: string) =>
+  lokalSql(
+    s,
+    `select coalesce((select coalesce(c.status_id, '') || '|' || c.laast from personal.kladdceller c join personal.kladder k on k.id = c.kladd_id where k.fagmiljo_id = '${sandkasse}' and c.medarbeider_id = '${id(navn)}' and c.dato = '${dag}'), '')`,
+  )
+// Kalenderen prøves først som den operative planen: neste uke er publisert (K1–K12). Kladden prøves etter det (K13–K15).
+publiserTil(addDays(FRE, 7))
 logg(`Sandkasse ${sandkasse}, neste uke fra ${MAN}`)
 
 const celle = (side: Side, navn: string, dag: string) => side.locator(`button[data-mal-person="${id(navn)}"][data-mal-dato="${dag}"]`)
@@ -111,6 +130,28 @@ const kpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
       throw e
     }
   })
+/** «Vis som» kollega, eventuelt som en av de syntetiske medarbeiderne. */
+async function visSomKollega(side: Side, navn?: string) {
+  const visSom = side.getByRole('group', { name: 'Vis som' })
+  await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption({ label: 'Kollega' })
+  await innen(15_000, 'som kollega', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'reader')
+  if (navn) {
+    await visSom.getByRole('combobox', { name: 'Som medarbeider' }).selectOption({ label: navn })
+    await innen(15_000, `som ${navn}`, async () => (await visSom.getByRole('combobox', { name: 'Som medarbeider' }).inputValue()) === id(navn))
+  }
+  await innen(20_000, 'kalenderen hentet', async () => (await side.locator('.kal__henter').count()) === 0)
+}
+async function avsluttVisSom(side: Side) {
+  const visSom = side.getByRole('group', { name: 'Vis som' })
+  await visSom.getByRole('button', { name: 'Avslutt' }).click()
+  await innen(15_000, 'tilbake som lokal administrator', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'localAdmin')
+}
+/** Til fanen Vaktfordeling, når kladden er hentet. */
+async function tilVaktfordelingen(side: Side) {
+  await side.goto(`${miljo.url}/#/kalender/vaktfordeling`)
+  await side.reload()
+  await innen(20_000, 'vaktfordelingen', async () => (await side.locator('.vaktfordeling[aria-busy="false"]').count()) > 0)
+}
 async function iDb(navn: string, dag: string, status: string) {
   try {
     await innen(10_000, `${navn} ${dag}: «${status}» i databasen`, async () => statusI(navn, dag) === status)
@@ -149,7 +190,9 @@ try {
     const tittel = await admin.locator('.kal__tittel').first().innerText()
     krev(/^Uke \d+/.test(tittel), `tittelen ${tittel}`)
     const rader = await admin.locator('tbody th').count()
-    const antall = Number(lokalSql(s, `select count(*) from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and (aktiv_til is null or aktiv_til >= current_date)`))
+    const antall = Number(
+      lokalSql(s, `select count(*) from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and (aktiv_til is null or aktiv_til >= current_date)`),
+    )
     krev(rader >= antall, `${rader} rader, ${antall} medarbeidere`)
     krev((await admin.locator('[aria-current="date"]').count()) > 0, 'ingen aria-current="date"')
     await bilde(admin, 'k01-uke')
@@ -170,7 +213,10 @@ try {
       await vent(400)
       await bilde(admin, `k02-${navn}`)
       // Rutenettet ruller i sin egen ramme: siden blir aldri bredere enn vinduet.
-      const bredde: { side: number; vindu: number } = await admin.evaluate(() => ({ side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }))
+      const bredde: { side: number; vindu: number } = await admin.evaluate(() => ({
+        side: document.documentElement.scrollWidth,
+        vindu: document.documentElement.clientWidth,
+      }))
       krev(bredde.side <= bredde.vindu, `${navn}: siden er ${bredde.side} px bred i et vindu på ${bredde.vindu} px`)
       krev((await admin.locator('.kalender').count()) > 0, `kalenderen forsvant i visningen ${navn}: ${konsoll.join(' | ')}`)
     }
@@ -275,10 +321,14 @@ try {
       await settStatus(admin, NAVN.emil, TOR, 'Hjemmekontor')
       await iDb(NAVN.emil, TOR, 'hjemmekontor')
       await lukkBoble(admin)
-      const ms = await innen(10_000, 'endringen i den andre fanen', async () => /Hjemmekontor/.test((await celle(annen, NAVN.emil, TOR).getAttribute('aria-label')) ?? ''))
+      const ms = await innen(10_000, 'endringen i den andre fanen', async () =>
+        /Hjemmekontor/.test((await celle(annen, NAVN.emil, TOR).getAttribute('aria-label')) ?? ''),
+      )
       // En annen endrer cellen (merknad direkte i databasen), og angre i den første fanen avvises.
       sql(`update personal.oppforinger set merknad = 'Endret av en annen' where medarbeider_id = '${id(NAVN.emil)}' and dato = '${TOR}'`)
-      await innen(10_000, 'den nye merknaden i den første fanen', async () => /Endret av en annen/.test((await celle(admin, NAVN.emil, TOR).getAttribute('aria-label')) ?? ''))
+      await innen(10_000, 'den nye merknaden i den første fanen', async () =>
+        /Endret av en annen/.test((await celle(admin, NAVN.emil, TOR).getAttribute('aria-label')) ?? ''),
+      )
       await admin.keyboard.press('Control+z')
       await innen(5_000, 'meldingen om at det ikke kan angres', () => admin.locator('.kmelding').filter({ hasText: 'kan ikke angres' }).isVisible())
       krev(statusI(NAVN.emil, TOR) === 'hjemmekontor', 'angret over en annens endring')
@@ -290,12 +340,7 @@ try {
   })
 
   await kpunkt('K9 «Vis som» kollega som Alma: egne statuser fra i dag, ikke andres, ikke vakter, ikke tidligere dager', async () => {
-    const visSom = admin.getByRole('group', { name: 'Vis som' })
-    await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption({ label: 'Kollega' })
-    await innen(15_000, 'som kollega', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'reader')
-    await visSom.getByRole('combobox', { name: 'Som medarbeider' }).selectOption({ label: NAVN.alma })
-    await innen(15_000, 'som Alma', async () => (await visSom.getByRole('combobox', { name: 'Som medarbeider' }).inputValue()) === id(NAVN.alma))
-    await innen(20_000, 'kalenderen hentet', async () => (await admin.locator('.kal__henter').count()) === 0)
+    await visSomKollega(admin, NAVN.alma)
     await nesteUke(admin)
     await settStatus(admin, NAVN.alma, FRE, 'Ferie')
     await iDb(NAVN.alma, FRE, 'ferie')
@@ -314,8 +359,7 @@ try {
       await innen(5_000, 'boblen for i går', () => boble(admin).getByText('Tidligere dager rettes av vaktplanansvarlig.').isVisible())
       await lukkBoble(admin)
     }
-    await visSom.getByRole('button', { name: 'Avslutt' }).click()
-    await innen(15_000, 'tilbake som lokal administrator', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'localAdmin')
+    await avsluttVisSom(admin)
   })
 
   await kpunkt('K10 filtrene: Helg og Fremhev huskes etter ny innlasting', async () => {
@@ -331,7 +375,11 @@ try {
     const helgEtter = () => admin.locator('.filterpille').filter({ hasText: /Helg/ }).first().getAttribute('aria-pressed')
     await innen(10_000, `Helg etter ny innlasting (før: ${for_})`, async () => (await helgEtter()) !== for_)
     await admin.locator('.filterpille').filter({ hasText: /Helg/ }).first().click()
-    await admin.locator('.filterpille').filter({ hasText: /Fremhev/ }).first().click()
+    await admin
+      .locator('.filterpille')
+      .filter({ hasText: /Fremhev/ })
+      .first()
+      .click()
     await innen(5_000, 'Fremhev', () => admin.getByRole('dialog', { name: 'Fremhev statuser' }).isVisible())
     await bilde(admin, 'k10-fremhev')
     await admin.keyboard.press('Escape')
@@ -372,6 +420,78 @@ try {
       await bilde(admin, `k12-moerkt-${tast}`)
     }
     await admin.emulateMedia({ colorScheme: 'light' })
+  })
+
+  await kpunkt(
+    'K13 kladden: en vakt etter publisert plan har stiplet ramme, står ikke i den operative planen, låses i boblen, og en kollega ser den ikke',
+    async () => {
+      rydd()
+      publiserTil(addDays(MAN, -1))
+      await tilKalenderen(admin)
+      await nesteUke(admin)
+      await settStatus(admin, NAVN.alma, MAN, 'Vakt 1')
+      await innen(10_000, 'vakten i kladden', async () => kladdcelle(NAVN.alma, MAN) === 'vakt1|false')
+      krev(statusI(NAVN.alma, MAN) === '', `vakten står i den operative planen: ${statusI(NAVN.alma, MAN)}`)
+      await innen(5_000, 'Lås i boblen', () => boble(admin).getByRole('button', { name: 'Lås', exact: true }).isVisible())
+      await boble(admin).getByRole('button', { name: 'Lås', exact: true }).click()
+      await innen(10_000, 'vakten låst i kladden', async () => kladdcelle(NAVN.alma, MAN) === 'vakt1|true')
+      await lukkBoble(admin)
+      await innen(5_000, 'stiplet ramme', async () => (await celle(admin, NAVN.alma, MAN).locator('[data-kladd]').count()) > 0)
+      await bilde(admin, 'k13-kladd')
+      await visSomKollega(admin)
+      await nesteUke(admin)
+      const etikett = (await celle(admin, NAVN.alma, MAN).getAttribute('aria-label')) ?? ''
+      krev(!/Vakt 1/.test(etikett) && (await celle(admin, NAVN.alma, MAN).locator('[data-kladd]').count()) === 0, `kollegaen ser kladden: ${etikett}`)
+      await bilde(admin, 'k13-kollega')
+      await avsluttVisSom(admin)
+      return etikett
+    },
+  )
+
+  await kpunkt('K14 Vaktfordeling: kladden oppsummert, publisering med bekreftelse av de udekkede plassene og tilbaketrekking', async () => {
+    await tilVaktfordelingen(admin)
+    const kladd = admin.locator('.vaktfordeling__kladd')
+    await innen(10_000, 'kladden', () => kladd.getByText('Ikke publisert').isVisible())
+    await bilde(admin, 'k14-kladd')
+    await kladd.getByRole('button', { name: 'Publiser forslag' }).click()
+    const bekreft = admin.getByRole('dialog', { name: 'Publisere med udekkede plasser?' })
+    await innen(5_000, 'bekreftelsen av de udekkede plassene', () => bekreft.isVisible())
+    await bilde(admin, 'k14-bekreft')
+    await bekreft.getByRole('button', { name: /^Publiser med / }).click()
+    await iDb(NAVN.alma, MAN, 'vakt1')
+    krev(kladdcelle(NAVN.alma, MAN) === '', 'kladden står etter publiseringen')
+    await innen(10_000, 'publisert til og med', () => admin.getByText('Publisert til og med').isVisible())
+    await admin.getByRole('button', { name: 'Trekk tilbake siste publisering' }).click()
+    const trekk = admin.getByRole('dialog', { name: 'Trekk tilbake siste publisering?' })
+    await innen(5_000, 'bekreftelsen av tilbaketrekkingen', () => trekk.isVisible())
+    await trekk.getByRole('button', { name: 'Trekk tilbake', exact: true }).click()
+    await iDb(NAVN.alma, MAN, '')
+    await innen(10_000, 'kladden igjen', async () => kladdcelle(NAVN.alma, MAN) === 'vakt1|true')
+    await innen(10_000, 'kladden vist igjen', () => kladd.getByText('Ikke publisert').isVisible())
+  })
+
+  await kpunkt('K15 Vaktfordeling i mørkt tema og på smal skjerm, og «Avbryt» forkaster kladden', async () => {
+    await admin.emulateMedia({ colorScheme: 'dark' })
+    await vent(300)
+    await bilde(admin, 'k15-moerkt')
+    await admin.emulateMedia({ colorScheme: 'light' })
+    await admin.setViewportSize({ width: 390, height: 844 })
+    try {
+      await vent(300)
+      const m: { side: number; bredde: number } = await admin.evaluate(() => ({ side: document.documentElement.scrollWidth, bredde: window.innerWidth }))
+      await bilde(admin, 'k15-smal')
+      krev(m.side <= m.bredde, `siden ruller sidelengs: ${m.side} > ${m.bredde}`)
+    } finally {
+      await admin.setViewportSize({ width: 1440, height: 900 })
+    }
+    await admin.locator('.vaktfordeling__kladd').getByRole('button', { name: 'Avbryt', exact: true }).click()
+    const forkast = admin.getByRole('dialog', { name: 'Forkaste kladden?' })
+    await innen(5_000, 'bekreftelsen av Avbryt', () => forkast.isVisible())
+    await bilde(admin, 'k15-avbryt')
+    await forkast.getByRole('button', { name: 'Forkast kladden', exact: true }).click()
+    await innen(10_000, 'kladden forkastet', async () => kladdcelle(NAVN.alma, MAN) === '')
+    await innen(10_000, 'ingen kladd', () => admin.getByText('Det er ingen kladd nå.', { exact: false }).isVisible())
+    krev(statusI(NAVN.alma, MAN) === '', 'Avbryt endret den operative planen')
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
   })
 } finally {

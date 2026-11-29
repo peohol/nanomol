@@ -64,6 +64,9 @@ export function sammeInnhold(a: CalendarEntry | null | undefined, b: CalendarEnt
   );
 }
 
+/** Bare vaktfritaket er endret: det kladden aldri rører. */
+const bareFritak = (a?: CalendarEntry, b?: CalendarEntry) => !!a && !!b && a.id === b.id && sammeInnhold(a, b) && !!a.exempt !== !!b.exempt;
+
 /** Helt lik registrering, også ID (for å finne hva en endring faktisk rørte). */
 const likt = (a?: CalendarEntry, b?: CalendarEntry) => a === b || (!!a && !!b && a.id === b.id && sammeInnhold(a, b) && !!a.exempt === !!b.exempt);
 
@@ -191,6 +194,7 @@ export interface Fordelt {
 export const DELT = {
   publisert: 'Endringen gjelder både publisert plan og kladden og kan ikke gjøres samlet. Endre den publiserte dagen for seg.',
   fortid: 'Endringen gjelder både en tidligere dag og kladden og kan ikke gjøres samlet. Endre den tidligere dagen for seg.',
+  fritak: 'Vaktfritaket gjelder den publiserte planen og endres for seg, ikke sammen med kladden.',
 } as const;
 
 export interface Fordelingsvalg {
@@ -213,6 +217,9 @@ export interface Fordelingsvalg {
  * - En vakt i publisert plan utenfor kladden endres operativt, uten egen
  *   bekreftelse: vaktplanansvarlig vet at publisert plan gjelder for alle.
  * - En passert dag endres alltid operativt (kladden endrer aldri fortiden).
+ * - Et vaktfritak alene er alltid operativt og rører aldri kladden: det har
+ *   sin egen revisjon, og kladden har aldri fritak (K-TIL-7). Det gis ikke på
+ *   en registrering fra kladden, og ikke i samme endring som kladden (`DELT`).
  * - Én endring er atomisk og deles aldri lydløst: går en del i kladden, går
  *   hele i kladden, og en endring som også gjelder en passert dag eller en
  *   publisert dag kladden ikke har lov til å endre, avvises (`DELT`).
@@ -231,15 +238,20 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
     const c = (y ?? x)!;
     const ov = kladd?.celler.find((z) => nokkel(z) === k);
     const ovAnvendt = !!ov && c.date >= today && gjeldende(ov, o.get(k));
+    if (bareFritak(x, y)) {
+      // Fritaket står bare på den operative registreringen; en kladdcelle i konflikt står som den er.
+      if (ovAnvendt) throw new DomainError(DELT.fritak);
+      return [{ k, y, c, ov, ovAnvendt, egenKladd: false, fast: null, fritak: true }];
+    }
     const vakt = erVakt(y) || (!y && erVakt(x));
     const kladdTillatt = ovAnvendt || !erPublisert(op, c.date) || (!!kladd?.tillatPublisert && iPeriode(c.date));
     const egenKladd = vakt && kladdTillatt;
     // En passert dag, og en publisert dag kladden ikke har lov til å endre, kan bare endres operativt.
     const fast = c.date < today ? ('fortid' as const) : !kladdTillatt ? ('publisert' as const) : null;
-    return [{ k, y, c, ov, ovAnvendt, egenKladd, fast }];
+    return [{ k, y, c, ov, ovAnvendt, egenKladd, fast, fritak: false }];
   });
   if (!endringer.length && bareRegistreringer(op, neste)) return { op, kladd };
-  const fremtid = endringer.filter((e) => e.c.date >= today);
+  const fremtid = endringer.filter((e) => e.c.date >= today && !e.fritak);
   const datoer = new Set(endringer.map((e) => e.c.date));
 
   /** Fordelingen når endringene fra i dag går i kladden (`iKladd`) eller er operative. Passerte dager er alltid operative. */
@@ -249,8 +261,11 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
     const opEndring = new Map<string, CalendarEntry | null>();
     let fra = kladd?.fra;
     let til = kladd?.til;
-    for (const { k, y, c, ov, ovAnvendt } of endringer) {
-      if (iKladd && c.date >= today) {
+    for (const { k, y, c, ov, ovAnvendt, fritak } of endringer) {
+      if (fritak) {
+        if (iKladd) throw new DomainError(DELT.fritak);
+        opEndring.set(k, y ?? null);
+      } else if (iKladd && c.date >= today) {
         // En kladdcelle i konflikt bygger nå på det som står i den operative planen (konflikten er løst).
         const naa = o.get(k) ?? null;
         const erstatter = ovAnvendt ? ov!.erstatter : naa && withoutExempt(naa);
@@ -284,7 +299,8 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
           };
     const liste = [...celler.values()];
     const endretKladd = !kladd || liste.length !== kladd.celler.length || liste.some((c, i) => c !== kladd.celler[i]) || fra !== kladd.fra || til !== kladd.til;
-    const nyKladd: Kladd | null = !endretKladd ? kladd : liste.length || kladd?.forslag ? { tillatPublisert: false, ...kladd, fra: fra!, til: til!, celler: liste } : null;
+    // En tom kladd forsvinner, unntatt med et forslag eller med lov til å endre den publiserte planen (som i databasen).
+    const nyKladd: Kladd | null = !endretKladd ? kladd : liste.length || kladd?.forslag || kladd?.tillatPublisert ? { tillatPublisert: false, ...kladd, fra: fra!, til: til!, celler: liste } : null;
     return { op: nyOp, kladd: nyKladd };
   };
 

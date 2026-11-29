@@ -265,6 +265,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // #633 (P4): vaktplankladden, publiseringen og tilbaketrekkingen, for dem som redigerer kalenderen.
   'personal_kladd(fagmiljo uuid)': 'personal',
   'personal_endre_kladd(fagmiljo uuid, endringer jsonb)': 'personal',
+  'personal_endre_kalender_med_kladd(fagmiljo uuid, endringer jsonb, kladd_ut jsonb, kladd_inn jsonb)': 'personal',
   'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': 'personal',
   'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': 'personal',
   'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': 'personal',

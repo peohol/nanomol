@@ -30,7 +30,9 @@ en endring** og **dørklokken** for sanntid (`*_personal_egne_statuser.sql`).
 P4a ([#633](https://github.com/peohol/ousfar/issues/633)) legger til
 **publisert omfang**, **vaktplankladden**, **publiseringen**, **den trygge
 tilbaketrekkingen** og **låsen** (`*_personal_vaktplan.sql`, «Vaktplankladden»
-under). Brukerflaten for kladden kommer i P4b, og fordelingen på serveren i
+under). P4b gir kladden en brukerflate i kalenderen og fanen Vaktfordeling,
+uten nye funksjoner i databasen: appen bruker kommandoene under, og databasen
+kontrollerer alt på nytt ved hvert kall. Fordelingen på serveren kommer i
 P4c.
 
 ## Skjerming og tilgang
@@ -542,7 +544,32 @@ siste publiseringen når den fortsatt kan trekkes tilbake
   operative, tas ut, og kladden forsvinner med den siste cellen.
 - `personal_avbryt_kladd(fagmiljø, forventet_revisjon)` forkaster kladden
   slik den ble hentet (`PT409` når en annen har endret den siden, A-PUB-10).
-  Den operative planen står.
+  Den operative planen står. Appen ber om bekreftelse for kladden som ble
+  vist, og Avbryt kan ikke angres.
+- `personal_endre_kalender_med_kladd(fagmiljø, endringer, kladd_ut,
+  kladd_inn)` (P4b) er en vaktplanansvarligs endring i kalenderen, som
+  `personal_endre_kalender`, med kladdcellene den tar ut av kladden
+  (`kladd_ut`: `{medarbeider, dato, revisjon}` slik de ble vist). Kladdcellene
+  fra i dag i cellene der det andre ser (status, tid, merknad eller lås),
+  endres (`personal.synlig_endring`, det samme vilkåret som i
+  `personal_endre_kalender`), må være nøyaktig dem, med de revisjonene;
+  ellers avvises alt med `PT409`, så en annen planleggers nyere vakt i
+  kladden aldri forsvinner lydløst (A-PUB-10, K-DAT-2). Et fritak alene tar
+  aldri noe ut av kladden og gir den ingen ny revisjon (K-TIL-7); en
+  kladdcelle oppgitt for det, avvises (`PT409`). Når endringen angres,
+  settes kladdcellene inn igjen i samme transaksjon (`kladd_inn`, i formen
+  til `personal_endre_kladd`; uten `erstatter_revisjon` bygger cellen på den
+  operative cellen slik endringen etterlot den), med de samme kontrollene
+  som i kladden, også tillatelsen til å endre publisert plan. En kladd med
+  den tillatelsen (etter en tilbaketrekking) står derfor tom, med
+  tillatelsen og en ny revisjon, når den siste cellen tas ut
+  (`personal.etter_kladdendring`, erstattet i P4b), til den publiseres eller
+  avbrytes; en endring som tok den siste vakten ut, kan da angres.
+  Tillatelsen gjenopprettes aldri på annen måte: er kladden avbrutt imens,
+  avvises hele angringen (`22023`), og har en annen lagt en celle der,
+  avvises den (`PT409`). Kladdcellene må være i cellene som endres
+  (`22023`). Svaret er cellene etterpå og kladden. Appen sender alle vaktplanansvarliges
+  endringer i kalenderen hit; kollegene bruker `personal_endre_kalender`.
 
 ### Publiseringen
 
@@ -603,7 +630,9 @@ kladden finnes), publisert omfang (`for share` når kalenderen skrives, `for
 update` ved publisering og tilbaketrekking), så radene og dørklokkene.
 Publiseringen leser derfor kladdens datoer før den låser kladden, og avviser
 den når kladden er endret imens. En planleggers endring tar kladden før
-radene. To uavhengige endringer venter dermed på hverandre i stedet for å gi
+radene. `personal_endre_kalender_med_kladd` tar alle låsene i den rekkefølgen
+før den kaller de to kommandoene, som tar de samme låsene igjen i samme
+transaksjon. To uavhengige endringer venter dermed på hverandre i stedet for å gi
 vranglås.
 
 ## Sandkasse

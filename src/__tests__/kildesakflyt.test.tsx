@@ -37,16 +37,6 @@ import { pilotklokke, pilotlesing, pilotuttrekk } from './hjelp/pilotside'
 import { besvarAlt, planen, planpanel, stoppet, tidslinje } from './hjelp/verktoyflyt'
 import { nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
 
-// PGlite leser sine egne pakker som `Blob`; jsdom sin `Blob` mangler `arrayBuffer`.
-Blob.prototype.arrayBuffer ??= function (this: Blob) {
-  return new Promise<ArrayBuffer>((ok, feil) => {
-    const leser = new FileReader()
-    leser.onload = () => ok(leser.result as ArrayBuffer)
-    leser.onerror = () => feil(leser.error)
-    leser.readAsArrayBuffer(this)
-  })
-}
-
 // Pilotuttrekket har sertralin, mirtazapin og paliperidon.
 const PILOT = pilotuttrekk(FEST_PILOT)
 

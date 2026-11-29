@@ -1136,8 +1136,37 @@ bindende detaljspesifikasjon.
   det samme (`personal.egen_sperre`, [personal-database.md](personal-database.md)).
   Fra P4a har databasen publisert omfang, vaktplankladden, publiseringen,
   tilbaketrekkingen og låsen ([personal-database.md](personal-database.md),
-  «Vaktplankladden»): en vakt etter publisert dato hører til kladden. Kladden
-  og låsen i grensesnittet kommer i P4b. Personalikonene tegnes med
+  «Vaktplankladden»): en vakt etter publisert dato hører til kladden. Fra
+  P4b ser vaktplanansvarlige kladden lagt over den operative planen, med
+  stiplet ramme, og det den fjerner gjennomstreket; kollegene ser bare den
+  operative planen, med «Ikke publisert» for dagene etter publisert plan.
+  Hver endring går enten i kladden eller i den operative planen, aldri delt,
+  og regnes ut fra det brukeren så i begge lagene: er en berørt celle endret
+  av en annen siden, avvises den, mens andres endringer i andre celler står.
+  Angre og gjør om går ett steg av gangen i laget steget hører til, i
+  rekkefølgen stegene ble gjort, også fra «Angre» i en melding; en operativ
+  endring som tok en vakt ut av kladden, setter den inn igjen når den angres,
+  i samme kall (`Kladdlag.tsx`, `personal_endre_kalender_med_kladd`). En egen
+  angre eller gjør om i ett lag gir stegene i begge lagene som forventet
+  nøyaktig de cellene, de nye revisjonene, så kjeden går gjennom begge lagene
+  i samme celle; en endring fra en annen stopper den. Et vaktfritak alene
+  rører aldri kladden (K-TIL-7). Låsen
+  står i statusboblen og kan også fjernes. Fanen Vaktfordeling viser hvor
+  langt planen er publisert, kladden med endringene per dag og vakttype
+  (det som erstattes under vakttypen det hadde), konfliktene og de udekkede
+  plassene, og har Publiser forslag (med bekreftelse av de udekkede
+  plassene), Avbryt (med bekreftelse) og Trekk tilbake siste publisering.
+  Bekreftelsene gjelder nøyaktig kladden og planen, eller publiseringen, som
+  ble vist; er de endret imens, må det nye grunnlaget ses før det kan
+  bekreftes. Publisering, Avbryt, tilbaketrekking og «Fjern konfliktene» er
+  egne handlinger, ikke steg som kan angres. Feiler hentingen av kalenderen
+  eller kladden, står feilen med «Prøv igjen», og publisering og Avbryt er
+  sperret til det er hentet, også mens «Prøv igjen» eller en ny henting av
+  noe som er vist, pågår. Et svar på et eget kall skriver ikke over en nyere
+  kladd som er hentet imens: kladden hentes da på nytt, og publisering og
+  Avbryt venter til den er hentet. En kladd med lov til å endre den
+  publiserte planen står tom til den publiseres eller avbrytes, så en
+  endring som tok den siste vakten ut, kan angres. Det automatiske forslaget kommer i P4c. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

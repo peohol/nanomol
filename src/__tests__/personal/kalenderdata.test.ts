@@ -58,6 +58,7 @@ function grunnlag(medarbeidere: Medarbeider[]): Kalendergrunnlag {
       { ...regler, version: 2 },
     ],
     medarbeidere,
+    publisertTil: null,
   }
 }
 

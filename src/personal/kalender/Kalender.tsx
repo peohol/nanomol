@@ -13,17 +13,16 @@ import { can } from '@delt/personal/permissions'
 import { startOfWeek } from '@delt/personal/dates'
 import { entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
-import { Button } from '../../components/Button'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
-import { Hint, KIkon, KIkonknapp, Meldinger, TilIDag, useAngreTaster, useSmal } from './deler'
+import { Angreknapper, Hentestatus, KIkon, KIkonknapp, TilIDag, useAngreTaster, useSmal } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
-import { lesKalendergrunnlag } from './data'
-import { Kalenderdata, useKalender } from './Kalenderdata'
+import { useKalender } from './Kalenderdata'
+import { Kalenderramme } from './Kalenderramme'
 import { useLagring } from './redigering'
 import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
@@ -36,23 +35,13 @@ import { useVisningsvalg } from './visningsvalg'
 import './kalender.css'
 
 /** Kalender-fanen: dataene for fagmiljøet rundt selve kalenderen. */
-export function Kalenderside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
-  const lest = useMemo(() => {
-    try {
-      return lesKalendergrunnlag(grunnlag, fagmiljo.id)
-    } catch (e) {
-      return e as Error
-    }
-  }, [grunnlag, fagmiljo.id])
-  if (lest instanceof Error) return <p className="gruppeside__ingress">{lest.message}</p>
+export function Kalenderside(innhold: Faneinnhold) {
   return (
-    <Kalenderdata fagmiljo={fagmiljo.id} grunnlag={lest} hentGrunnlag={hentPaNytt}>
+    <Kalenderramme {...innhold}>
       <FlyttProvider>
         <Kalender />
       </FlyttProvider>
-      <Meldinger />
-      <Hint />
-    </Kalenderdata>
+    </Kalenderramme>
   )
 }
 
@@ -82,7 +71,7 @@ function fokuserIDag() {
 
 export function Kalender() {
   const data = useKalender()
-  const { state, role, today, notify, undo, redo, undoLabel, redoLabel, fagmiljo, aktivPaa } = data
+  const { state, role, today, notify, fagmiljo, aktivPaa } = data
   const planlegger = can(role, 'editCalendar')
   const rett = useRett()
   const { fjern } = useLagring()
@@ -218,7 +207,8 @@ export function Kalender() {
     if (feil) notify(feil, 'error')
   }
   const fremhevet = (e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId))
-  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today), [state, today])
+  // Den som bare ser den operative planen, ser «Ikke publisert», ikke «Udekket», etter den publiserte planen.
+  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, !planlegger), [state, today, planlegger])
   const ctx: Cellehandlinger = { folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag: data.forsteDag }
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
 
@@ -236,10 +226,7 @@ export function Kalender() {
           </h2>
         </div>
         <div className="kal__hoyre">
-          <div className="kal__angre">
-            <KIkonknapp ikon="angre" etikett={undoLabel ? `Angre: ${undoLabel} (Ctrl + Z)` : 'Ingenting å angre'} disabled={!undoLabel} onClick={undo} />
-            <KIkonknapp ikon="gjorom" etikett={redoLabel ? `Gjør om: ${redoLabel}` : 'Ingenting å gjøre om'} disabled={!redoLabel} onClick={redo} />
-          </div>
+          <Angreknapper className="kal__angre" />
           <Trinnbryter<Visning>
             etikett="Visning"
             // På smale flater er uka dagslisten, så valget viser det som faktisk vises.
@@ -271,19 +258,7 @@ export function Kalender() {
           </button>
         ) : null}
       </div>
-      {data.hentefeil ? (
-        <div className="kal__feil" role="alert">
-          <p className="skjemafeil">{data.hentefeil}</p>
-          <Button variant="kant" onClick={data.provIgjen}>
-            Prøv igjen
-          </Button>
-        </div>
-      ) : null}
-      {data.sanntidNede ? (
-        <p className="kal__sanntid" role="status">
-          <KIkon navn="advarsel" /> Kalenderen oppdateres ikke av seg selv nå. Endringer fra andre kan mangle til forbindelsen er tilbake.
-        </p>
-      ) : null}
+      <Hentestatus prefiks="kal" />
       {!klar ? (
         <p className="kal__henter" role="status">
           Henter kalenderen …

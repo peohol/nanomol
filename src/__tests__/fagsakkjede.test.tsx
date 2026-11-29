@@ -65,16 +65,6 @@ const sporsmal = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-// PGlite leser sine egne pakker som `Blob`; jsdom sin `Blob` mangler `arrayBuffer`.
-Blob.prototype.arrayBuffer ??= function (this: Blob) {
-  return new Promise<ArrayBuffer>((ok, feil) => {
-    const leser = new FileReader()
-    leser.onload = () => ok(leser.result as ArrayBuffer)
-    leser.onerror = () => feil(leser.error)
-    leser.readAsArrayBuffer(this)
-  })
-}
-
 beforeEach(() => {
   sessionStorage.clear()
   glemBildet()

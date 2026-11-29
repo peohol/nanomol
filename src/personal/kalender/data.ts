@@ -16,10 +16,11 @@ import type { CalendarEntry, DutyShareSchedule, IsoDate, Person, PlannerState, R
 import type { Personalgrunnlag } from '../grunnlag'
 import { lesMedarbeidergrunnlag, type Medarbeider } from '../medarbeidere/modell'
 
-const tekst = (v: unknown): string | null => (typeof v === 'string' ? v : null)
-const tall = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-const liste = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
-const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+// Lesing av svarene fra databasen, felles for kalenderen og kladden.
+export const tekst = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+export const tall = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+export const liste = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+export const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 
 // --- Grunnlaget ----------------------------------------------------------------------
 
@@ -36,6 +37,8 @@ export interface Kalendergrunnlag {
   /** Alle versjonene av oppsettet, i lagringsrekkefølge; den siste gjelder fra i dag. */
   regelsett: RuleSet[]
   medarbeidere: Medarbeider[]
+  /** Siste dag i den publiserte vaktplanen (`personal.vaktplaner`), eller `null` når ingenting er publisert. */
+  publisertTil: IsoDate | null
 }
 
 function lesEnhet(v: unknown, fagmiljo: string): Unit {
@@ -61,6 +64,7 @@ export function lesKalendergrunnlag(g: Personalgrunnlag, fagmiljo: string): Kale
     kategorier: m.stillinger,
     regelsett,
     medarbeidere: m.medarbeidere,
+    publisertTil: tekst(g.svar.publisertTil),
   }
 }
 
@@ -127,6 +131,7 @@ export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag
     peopleSchedule: skift.filter((dag) => dag > iDag).map(snapshot),
     entries,
     dutyShares,
+    ...(g.publisertTil ? { publishedThrough: g.publisertTil } : {}),
   }
 }
 
@@ -238,6 +243,8 @@ export interface Endring {
   status: string | null
   tid: TimeRange | null
   merknad: string | null
+  /** Låsen (A-PUB-04): bare vaktplanansvarlige sender den, og bare når den endres. */
+  laast?: boolean
   fritak?: boolean
   fritak_revisjon?: number
 }
@@ -258,8 +265,10 @@ const rang = (e: Endring, for_?: CalendarEntry) => (e.status === null ? 0 : for_
  * revisjonene fra hentingen, én per celle. Samme status er samme registrering,
  * som i databasen; et endret fritak følger med i den samme endringen, med
  * fritaksrevisjonen, og en ny registrering med fritak får det i samme
- * endring, så statusen og fritaket lagres sammen. Låsen hører til
- * vaktplankladden (P4) og sendes ikke.
+ * endring, så statusen og fritaket lagres sammen. Låsen sendes bare når den
+ * endres (en ny registrering med lås, eller en lås satt eller fjernet), så en
+ * kollegas egne endringer aldri har den; databasen beholder den ellers på den
+ * samme registreringen.
  */
 export function endringerMellom(for_: readonly CalendarEntry[], etter: readonly CalendarEntry[], versjoner: ReadonlyMap<string, Celleversjon>): Endringer {
   const a = entryIndex(for_ as CalendarEntry[])
@@ -275,7 +284,8 @@ export function endringerMellom(for_: readonly CalendarEntry[], etter: readonly 
     const sammeRegistrering = !!x && !!y && x.statusId === y.statusId
     const innhold = !sammeRegistrering || !sammeTid(x.time, y.time) || (x.note ?? '') !== (y.note ?? '')
     const nyttFritak = !!y && (sammeRegistrering ? !!x.exempt !== !!y.exempt : !!y.exempt)
-    if (!innhold && !nyttFritak) continue
+    const nyLas = !!y && (sammeRegistrering ? !!x.locked !== !!y.locked : !!y.locked)
+    if (!innhold && !nyttFritak && !nyLas) continue
     if (x && !versjon) throw new Error('Kalenderen er ikke ferdig hentet. Prøv igjen.')
     const e: Endring = {
       medarbeider: personId,
@@ -284,6 +294,7 @@ export function endringerMellom(for_: readonly CalendarEntry[], etter: readonly 
       status: y?.statusId ?? null,
       tid: y?.time ?? null,
       merknad: y?.note ?? null,
+      ...(nyLas ? { laast: !!y.locked } : {}),
     }
     if (nyttFritak) {
       if (sammeRegistrering && versjon?.fritakRevisjon === undefined) throw new Error('Vaktfritaket kan ikke endres her.')

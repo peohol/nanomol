@@ -182,6 +182,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
     expect(within(faner).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
       ['Kalender', '#/kalender', 'page'],
+      ['Vaktfordeling', '#/kalender/vaktfordeling', null],
       ['Medarbeidere', '#/kalender/medarbeidere', null],
     ])
   })

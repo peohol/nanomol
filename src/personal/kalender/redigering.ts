@@ -23,6 +23,7 @@ import {
   type BulkOperation,
   type BulkResult,
 } from '@delt/personal/commands'
+import { setEntryLocked } from '@delt/personal/allocation/proposal'
 import { formatTime, isValidRange, parseTime } from '@delt/personal/dates'
 import { can } from '@delt/personal/permissions'
 import { checkNote, NOTE_MAX_LENGTH } from '@delt/personal/privacy'
@@ -219,6 +220,8 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
   }
 
   const kanGiFritak = kanRedigere && !!entry && can(role, 'manageExemption') && allowsAdministrativeExemption(state, entry, today)
+  // Låsen finnes bare for oppgavene som fordeles automatisk, og for en registrering som alt er låst (A-PUB-04).
+  const kanLase = kanRedigere && rett.planlegger && !!entry && (rett.vakttyper.has(entry.statusId) || !!entry.locked)
 
   return {
     person,
@@ -236,6 +239,17 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     fjern,
     /** Administrativt vaktfritak: bare med myndighet, og bare der statusen tillater det (A-FRI-02). */
     kanGiFritak,
+    /** Låsen: fordelingen endrer aldri en låst tildeling (A-PUB-04). */
+    kanLase,
+    laast: !!entry?.locked,
+    settLaas: (paa: boolean) =>
+      settMelding(
+        kjor(
+          () =>
+            entry &&
+            lagre(`${valgt?.name ?? 'Status'} ${paa ? 'låst' : 'låst opp'} for ${hvor}`, { state: setEntryLocked(state, rett.domeneRolle, entry.id, paa), uncovered: [] }),
+        ),
+      ),
     fritak: !!entry?.exempt,
     settFritak: (paa: boolean) =>
       settMelding(

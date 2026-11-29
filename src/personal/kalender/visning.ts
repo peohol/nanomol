@@ -57,7 +57,16 @@ export interface Plass {
   /** Den som har plassen, eller undefined når den er tom (udekket). */
   person?: Person
   entry?: CalendarEntry
+  /** Tom fordi planen ikke er publisert så langt ennå (for andre enn vaktplanansvarlige), ikke udekket. */
+  upublisert?: boolean
+  /** Tom fordi kladdvakten her er i konflikt med en endring i kalenderen (bare vaktplanansvarlige). */
+  konflikt?: { person?: Person; naa?: StatusDefinition }
 }
+
+/** Teksten etter navnet på en tom plass («Vakt 1: udekket»). */
+export const tomPlass = (p: Plass): string =>
+  p.upublisert ? 'ikke publisert' : p.konflikt ? `i konflikt${p.konflikt.person ? `, ${p.konflikt.person.name}${p.konflikt.naa ? ` har ${p.konflikt.naa.name}` : ''}` : ''}` : 'udekket'
+export const tomPlassKort = (p: Plass): string => (p.upublisert ? 'Ikke publisert' : p.konflikt ? 'Konflikt' : 'Udekket')
 
 /** Én medarbeider en dag. */
 export interface Personrad {
@@ -79,8 +88,20 @@ export interface Dagsplan {
   grupper: { gruppe: string; navn: string; personer: Personrad[] }[]
   /** Alle aktive medarbeidere denne dagen. */
   personer: Personrad[]
-  /** Udekkede plasser. */
+  /** Udekkede plasser (ingen når dagen ikke er publisert). */
   udekket: number
+  upublisert: boolean
+}
+
+/** Er dagen etter den publiserte planen, for en som bare ser den operative planen? Passerte dager regnes ikke. */
+export const erUpublisert = (state: PlannerState, dag: IsoDate, today: IsoDate): boolean =>
+  dag >= today && !(state.publishedThrough && dag <= state.publishedThrough)
+
+/** Dagens plan for en som ser den operative planen (`operativ`), eller med kladdens konflikter (vaktplanansvarlige). */
+export interface Dagsplanvalg {
+  operativ?: boolean
+  /** Kladdcellene i konflikt: de tomme plassene for vaktene deres står som konflikt. */
+  konflikter?: readonly { personId: string; date: IsoDate; ny: CalendarEntry | null }[]
 }
 
 /** Er dagen en arbeidsdag i fagmiljøet (arbeidskalenderen, ikke ukedagen hardkodet)? */
@@ -188,8 +209,10 @@ export function iGrupper(rules: RuleSet, rader: Personrad[]): Dagsplan['grupper'
  * først, i katalogens rekkefølge; i gruppen til stede sorteres de andre etter
  * stilling og navn, i de andre gruppene etter navn.
  */
-export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Dagsplan {
+export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa, valg: Dagsplanvalg = {}): Dagsplan {
   const rules = rulesForDate(state, dato, today)
+  const upublisert = !!valg.operativ && erUpublisert(state, dato, today)
+  const konflikter = (valg.konflikter ?? []).filter((k) => k.date === dato && k.ny)
   const personer = personrader(state, dato, today, aktivPaa)
   const dekning = dayCoverage(state, dato, today)
   const plasser: Plass[] = []
@@ -200,7 +223,17 @@ export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, akt
       continue
     }
     for (const e of slot.valid) plasser.push({ status, entry: e, person: personAt(state, e.personId, dato, today) })
-    for (let i = 0; i < slot.missing; i++) plasser.push({ status })
+    const iKonflikt = konflikter.filter((k) => k.ny!.statusId === status.id)
+    for (let i = 0; i < slot.missing; i++) {
+      const k = iKonflikt[i]
+      const naa = k && entryAt(state, k.personId, dato)
+      const person = k && personAt(state, k.personId, dato, today)
+      plasser.push({
+        status,
+        ...(upublisert ? { upublisert } : {}),
+        ...(k ? { konflikt: { ...(person ? { person } : {}), ...(naa ? { naa: statusdef(state, rules, naa.statusId) } : {}) } } : {}),
+      })
+    }
   }
   const iPlass = new Set(plasser.flatMap((p) => (p.person ? [p.person.id] : [])))
   const kat = new Map(state.categories.map((c, i) => [c.id, i]))
@@ -215,7 +248,8 @@ export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, akt
     plasser,
     grupper: iGrupper(rules, andre),
     personer,
-    udekket: dekning.reduce((n, s) => n + s.missing, 0),
+    udekket: upublisert ? 0 : dekning.reduce((n, s) => n + s.missing, 0),
+    upublisert,
   }
 }
 
@@ -223,12 +257,19 @@ export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, akt
 export interface Dekning {
   slots: CoverageSlot[]
   udekket: CoverageSlot[]
+  /** Planen er ikke publisert så langt: de tomme plassene er ikke udekket, bare ikke publisert ennå. */
+  upublisert: boolean
 }
 
-/** Dekningen dagen; en registrering utenfor medlemskapet dekker ingenting (`dayCoverage`). */
-export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate): Dekning {
+/**
+ * Dekningen dagen; en registrering utenfor medlemskapet dekker ingenting
+ * (`dayCoverage`). For en som bare ser den operative planen (`operativ`) er en
+ * tom plass etter den publiserte planen ikke udekket.
+ */
+export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate, operativ = false): Dekning {
   const slots = dayCoverage(state, dag, today)
-  return { slots, udekket: slots.filter((s) => s.missing > 0) }
+  const upublisert = operativ && erUpublisert(state, dag, today)
+  return { slots, udekket: upublisert ? [] : slots.filter((s) => s.missing > 0), upublisert }
 }
 
 export const udekketTekst = (d: Dekning): string =>

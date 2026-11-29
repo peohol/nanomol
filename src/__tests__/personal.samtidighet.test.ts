@@ -986,6 +986,40 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect(operativ(db2)).toBe('')
     }, 60_000)
 
+    it('en endring i kalenderen som tar en vakt ut av kladden, og en endring av den samme kladdcellen eller en publisering: den som kommer sist, venter og avvises (P4b)', async () => {
+      const alma = ider['Alma Berg']!
+      const ferie = (db: string) =>
+        `${som(KONTO.planlegger1)} select public.personal_endre_kalender_med_kladd(${S}, '${JSON.stringify([{ medarbeider: alma, dato, revisjon: null, status: 'ferie' }])}', '${JSON.stringify([
+          { medarbeider: alma, dato, revisjon: tall(db, `select revisjon from personal.kladdceller where medarbeider_id = '${alma}' and dato = '${dato}'`) },
+        ])}', '[]');`
+      const kladden = (db: string) =>
+        psql(db, `select coalesce(string_agg(c.status_id || ':' || to_char(c.dato, 'DD'), ',' order by c.dato), '') from personal.kladdceller c where c.fagmiljo_id = ${S}`)
+      const lag = () => {
+        const db = utenPublisering()
+        forbered(db, KONTO.planlegger1, [
+          { navn: 'Alma Berg', status: 'vakt1' },
+          { navn: 'Noor Aasen', dag: neste, status: 'vakt2' },
+        ])
+        return db
+      }
+      for (const forst of ['ferie', 'kladd'] as const) {
+        const db = lag()
+        const a = ferie(db)
+        const b = kladdendring(db, KONTO.planlegger2, [{ navn: 'Alma Berg', status: 'vakt2' }])
+        const r = forst === 'ferie' ? await samtidig(db, 'read committed', a, b) : await samtidig(db, 'read committed', b, a)
+        expect(r.steg, forst).toBe('PT409')
+        expect([operativ(db), kladden(db)], forst).toEqual(forst === 'ferie' ? [`Alma Berg:${dd(dato)}:ferie`, `vakt2:${dd(neste)}`] : ['', `vakt2:${dd(dato)},vakt2:${dd(neste)}`])
+      }
+      for (const forst of ['ferie', 'publisering'] as const) {
+        const db = lag()
+        const a = ferie(db)
+        const b = publiser(db, KONTO.planlegger2, S, 2)
+        const r = forst === 'ferie' ? await samtidig(db, 'read committed', a, b) : await samtidig(db, 'read committed', b, a)
+        expect(r.steg, forst).toBe('PT409')
+        expect(operativ(db), forst).toBe(forst === 'ferie' ? `Alma Berg:${dd(dato)}:ferie` : `Alma Berg:${dd(dato)}:vakt1,Noor Aasen:${dd(neste)}:vakt2`)
+      }
+    }, 90_000)
+
     it('en planleggers endring i kalenderen og en publisering samme uke venter på hverandre, uten vranglås, i begge rekkefølger', async () => {
       for (const forst of ['endring', 'publisering'] as const) {
         const db = utenPublisering()
