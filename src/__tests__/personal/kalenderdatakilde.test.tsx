@@ -1070,6 +1070,63 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(iDb('a', '2026-12-02')).toBe(S.duty1)
     })
 
+    it('Shift+klikk i dagsvisningen velger radene slik de står der, og bare de cellene lagres', async () => {
+      // Grunnlisten er a, b, c; b er borte, så dagsvisningen viser a og c under Til stede og b under Fraværende.
+      lagret('b', I_DAG, S.away)
+      const g = grunnlag('planner')
+      const u = await visKalender({ ...g, medarbeidere: [...g.medarbeidere, medarbeider('c')] })
+      await u.keyboard('d')
+      await waitFor(() => expect(document.querySelector('.dagvisning')).not.toBeNull())
+      expect([...document.querySelectorAll<HTMLElement>('button.dag__rad')].map((b) => b.dataset.malPerson)).toEqual(['a', 'c', 'b'])
+      await u.keyboard('{Control>}')
+      await u.click(rute('a', I_DAG))
+      await u.keyboard('{/Control}')
+      await u.keyboard('{Shift>}')
+      await u.click(rute('c', I_DAG))
+      await u.keyboard('{/Shift}')
+      expect(valgt()).toEqual([`a|${I_DAG}`, `c|${I_DAG}`])
+
+      const linje = screen.getByRole('region', { name: 'Flervalg' })
+      await u.click(within(linje).getByRole('button', { name: 'Sett status' }))
+      await u.click(screen.getByRole('button', { name: 'Hjemmekontor' }))
+      await u.click(within(screen.getByRole('dialog', { name: 'Før lagring' })).getByRole('button', { name: 'Sett Hjemmekontor' }))
+      await waitFor(() => expect(db.endringer).toHaveLength(1))
+      expect(db.endringer[0]!.map((e) => [e.medarbeider, e.dato, e.status]).sort()).toEqual([
+        ['a', I_DAG, S.homeOffice],
+        ['c', I_DAG, S.homeOffice],
+      ])
+      expect(iDb('b', I_DAG)).toBe(S.away)
+    })
+
+    it('Shift+klikk etter bytte av uke eller visning velger bare cellen, og de valgte cellene står', async () => {
+      const u = await visKalender()
+      await u.keyboard('{Control>}')
+      await u.click(rute('a', '2026-12-01'))
+      await u.keyboard('{/Control}')
+      // Neste uke: ankeret vises ikke, så Shift+klikk gir ikke et område over to uker.
+      await u.click(screen.getByRole('button', { name: 'Neste' }))
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      await u.keyboard('{Shift>}')
+      await u.click(rute('b', '2026-12-09'))
+      await u.keyboard('{/Shift}')
+      expect(valgt()).toEqual(['b|2026-12-09'])
+      await u.click(screen.getByRole('button', { name: 'Forrige' }))
+      await waitFor(() => expect(valgt()).toEqual(['a|2026-12-01']))
+
+      // Helår etter et valg i uka: ankeret glemmes ved byttet, så Shift+klikk velger bare cellen.
+      await u.keyboard('{Control>}')
+      await u.click(rute('a', '2026-12-02'))
+      await u.keyboard('{/Control}')
+      await u.keyboard('h')
+      await waitFor(() => expect(document.querySelector('.rutenett--helar')).not.toBeNull())
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      await u.keyboard('{Shift>}')
+      await u.click(rute('b', '2026-12-04'))
+      await u.keyboard('{/Shift}')
+      expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-02', 'b|2026-12-04', 'b|2026-12-09'])
+      expect(within(screen.getByRole('region', { name: 'Flervalg' })).getByText('4 valgt')).toBeTruthy()
+    })
+
     it('en kollega velger bare egne celler med Ctrl+klikk og Shift+klikk, og får årsaken for de andre', async () => {
       const u = await visKalender(grunnlag('reader', 'a'))
       await u.keyboard('{Control>}')

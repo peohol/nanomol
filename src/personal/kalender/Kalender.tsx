@@ -31,7 +31,7 @@ import { Dagvisning } from './visninger/Dagvisning'
 import { Helarsvisning } from './visninger/Helarsvisning'
 import { Manedsvisning } from './visninger/Manedsvisning'
 import { Ukevisning } from './visninger/Ukevisning'
-import { dekningFor, erHelg, hentetidsrom, naviger, omrade, periode, periodefolk, VISNINGER, type Visning } from './visning'
+import { dekningFor, erHelg, hentetidsrom, naviger, omrade, periode, periodefolk, VISNINGER, type Rutecelle, type Visning } from './visning'
 import { useVisningsvalg } from './visningsvalg'
 import './kalender.css'
 
@@ -155,12 +155,27 @@ export function Kalender() {
 
   // Flervalg (A-FLT-01): «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte, ikke i måneden.
   const kanVelge = (planlegger || rett.egne) && visning !== 'maned'
-  /** Den sist valgte cellen, der et Shift+klikk velger fra. */
+  /** Den sist valgte cellen, der et Shift+klikk velger fra; glemmes når visningen eller perioden byttes. */
   const sist = useRef<Cell | null>(null)
+  useEffect(() => {
+    sist.current = null
+  }, [visning, p.fra])
   const tomValg = useCallback(() => {
     settValgte([])
     sist.current = null
   }, [])
+  /** Rutenettet som vises nå, med radene og kolonnene slik visningen har dem (samme som piltastene). */
+  const rot = useRef<HTMLDivElement>(null)
+  const rutenett = useCallback(
+    (): Rutecelle[] =>
+      [...(rot.current?.querySelectorAll<HTMLElement>('[data-rad][data-kol][data-mal-person][data-mal-dato]') ?? [])].map((el) => ({
+        rad: Number(el.dataset.rad),
+        kol: Number(el.dataset.kol),
+        personId: el.dataset.malPerson!,
+        date: el.dataset.malDato!,
+      })),
+    [],
+  )
   const aapne = useCallback(
     (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null, mod?: Klikkvalg) => {
       if (!personId || !(flervalg || (mod?.velg && kanVelge))) {
@@ -173,8 +188,8 @@ export function Kalender() {
       }
       const her = { personId, date: dag }
       const fra = mod?.omrade ? sist.current : null
-      // En kollega velger bare egne celler (A-NY-17/18), og bare dager som vises og er med i perioden.
-      const celler = fra ? omrade(synlige.map((x) => x.id), fra, her).filter((c) => vises(c.date) && aktivPaa(c.personId, c.date)) : [her]
+      // Et område er cellene som vises mellom de to; en kollega velger bare egne celler (A-NY-17/18), og bare dager i medlemskapet.
+      const celler = fra ? omrade(rutenett(), fra, her).filter((c) => aktivPaa(c.personId, c.date)) : [her]
       const sperret = celler.map((c) => rett.sperre(c.personId, c.date)).find(Boolean)
       const lov = celler.filter((c) => !rett.sperre(c.personId, c.date))
       if (sperret) notify(sperret, 'info')
@@ -185,7 +200,7 @@ export function Kalender() {
         fra ? [...v, ...lov.filter((c) => !valgt(v, c))] : valgt(v, her) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, her],
       )
     },
-    [flervalg, kanVelge, synlige, vises, aktivPaa, rett, notify],
+    [flervalg, kanVelge, rutenett, aktivPaa, rett, notify],
   )
   // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor.
   const slett = (entry: CalendarEntry) => {
@@ -198,7 +213,7 @@ export function Kalender() {
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
 
   return (
-    <div className="kalender" aria-busy={!klar}>
+    <div className="kalender" aria-busy={!klar} ref={rot}>
       <div className="kal__verktoy">
         <div className="kal__nav">
           <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige" onClick={() => til(valgtVisning, naviger(visning, valgtDato, -1, vises))} />

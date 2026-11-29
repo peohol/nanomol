@@ -344,16 +344,26 @@ export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d
 // --- Byggeklossene i visningene ------------------------------------------------------------
 
 /** «Man 28 des»: ukedag, dag og kort måned, så uka er entydig også ved årsskiftet. */
+/** En celle slik visningen viser den: rad og kolonne i rutenettet (`data-rad`, `data-kol`). */
+export interface Rutecelle extends Cell {
+  rad: number
+  kol: number
+}
+
 /**
- * Cellene i rektangelet mellom to celler (Shift+klikk i flervalg, A-FLT-01):
- * medarbeiderne mellom dem i rekkefølgen de vises, og dagene mellom, i hver
- * retning. En medarbeider som ikke vises, gir bare den andre cellen.
+ * Cellene i rektangelet mellom to celler slik de står i rutenettet som vises
+ * (Shift+klikk i flervalg, A-FLT-01): radene og kolonnene visningen faktisk
+ * har, etter sortering, inndeling og Helg-filteret, i hver retning. Vises
+ * ikke `fra`, gir det bare `til`, så et skjult anker aldri gir et område.
  */
-export function omrade(folk: readonly string[], a: Cell, b: Cell): Cell[] {
-  const [r1, r2] = [folk.indexOf(a.personId), folk.indexOf(b.personId)].sort((x, y) => x - y) as [number, number]
-  if (r1 < 0) return [b]
-  const [d1, d2] = [a.date, b.date].sort() as [IsoDate, IsoDate]
-  return folk.slice(r1, r2 + 1).flatMap((personId) => eachDay(d1, d2).map((date) => ({ personId, date })))
+export function omrade(celler: readonly Rutecelle[], fra: Cell, til: Cell): Cell[] {
+  const finn = (c: Cell) => celler.find((x) => x.personId === c.personId && x.date === c.date)
+  const a = finn(fra)
+  const b = finn(til)
+  if (!a || !b) return [til]
+  const [r1, r2] = [a.rad, b.rad].sort((x, y) => x - y) as [number, number]
+  const [k1, k2] = [a.kol, b.kol].sort((x, y) => x - y) as [number, number]
+  return celler.filter((c) => c.rad >= r1 && c.rad <= r2 && c.kol >= k1 && c.kol <= k2).map(({ personId, date }) => ({ personId, date }))
 }
 
 export const ukedagDato = (d: IsoDate): string => `${dato.ukedagKort(d)} ${Number(d.slice(8))} ${dato.mndKort(d).toLowerCase()}`

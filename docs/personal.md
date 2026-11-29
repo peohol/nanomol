@@ -1078,10 +1078,13 @@ bindende detaljspesifikasjon.
   Statusboblen (`Statusboble.tsx`, `redigering.ts`) setter, bytter og
   fjerner en status med en gang, med merknad og klokkeslett, overtakelse av
   vakt (A-OVT) og administrativt vaktfritak for lokale administratorer;
-  «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk (fra den forrige
-  cellen) direkte i dag, uke og helår, setter eller fjerner status i flere
+  «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte i dag, uke og
+  helår, setter eller fjerner status i flere
   celler med forhåndsvisning; i valgmodus velger også et dobbeltklikk bare,
-  mens det ellers sletter statusen (A-FLT-01, A-BOB-04). Helåret viser en
+  mens det ellers sletter statusen (A-FLT-01, A-BOB-04). Shift+klikk velger
+  rektangelet fra den forrige valgte cellen slik cellene står i visningen
+  (sortering, inndeling og Helg-filteret), og bare når den cellen vises;
+  ankeret glemmes når visningen eller perioden byttes. Helåret viser en
   prikk i hjørnet for merknad, klokkeslett og lås (A-MRK-03), og en
   medarbeider har bare rad i en periode med minst én dag i medlemskapet
   eller en registrering der (A-KAL-08). Flyttingen (`flytting/`) er dra og slipp, langt trykk og
