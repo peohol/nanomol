@@ -15,9 +15,9 @@ import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { OWN_BLOCK, ownChangeBlocker } from '@delt/personal/own'
 import type { CalendarEntry } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { gjorTilSystemarkitekt, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
+import { gjorTilSystemarkitekt, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { opprettBruker } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, grunnlag, kalender, PILOT, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, syntetiskFagmiljo, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let R: string
@@ -80,6 +80,7 @@ let fritaksdag: string
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
+  await settPublisertTil(p, ALT_PUBLISERT)
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   const g = await grunnlag(p, 'arkitektB')
@@ -89,27 +90,20 @@ beforeAll(async () => {
   await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, id('Alma Berg')])
 
   // R: medlemmene er medarbeiderne (P2c), med en syntetisk godkjenning.
-  const ny = (brukernavn: string, fornavn: string) => opprettBruker(p.db, { brukernavn, fornavn, etternavn: 'Testesen', rolle: 'user' })
-  konto.adminR = await ny('test.adminr', 'Ada')
-  R = await opprettFagmiljo(p.db, { nokkel: 'test-reelt-r', navn: 'Fagmiljø R', administrator: konto.adminR })
-  konto.planR = await ny('test.planr', 'Pia')
-  konto.kollegaR = await ny('test.kollegar', 'Kari')
-  konto.annenR = await ny('test.annenr', 'Ola')
-  for (const k of [konto.planR, konto.kollegaR, konto.annenR]) await opprettMedlem(p.db, k, R, { primaer: true })
-  await p.somServer((tx) =>
-    tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal', $1, 'Syntetisk godkjenning i testen')`, [R]),
-  )
-  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Syntetisk fagmiljø i testen')`, [R])
-  await p.kall(konto.adminR, 'select public.personal_lagre_oppsett($1, $2, null)', [
-    R,
-    JSON.stringify({ enhet: { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }, regler: PILOT }),
-  ])
-  await p.kall(konto.adminR, 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [R, konto.planR])
+  const r = await syntetiskFagmiljo(p, {
+    nokkel: 'test-reelt-r',
+    navn: 'Fagmiljø R',
+    administrator: 'adminR',
+    medlemmer: { adminR: 'Ada', planR: 'Pia', kollegaR: 'Kari', annenR: 'Ola' },
+    planleggere: ['planR'],
+  })
+  R = r.id
+  Object.assign(konto, r.konto)
   iDagR = (await grunnlag(p, konto.adminR, R)).i_dag
   for (const m of (await grunnlag(p, konto.adminR, R)).medarbeidere) ider.set(m.navn, m.id)
 
   // En systemarkitekt som ikke er medlem av Sandkasse.
-  konto.arkitektC = await ny('test.arkitektc', 'Cato')
+  konto.arkitektC = await opprettBruker(p.db, { brukernavn: 'test.arkitektc', fornavn: 'Cato', etternavn: 'Testesen', rolle: 'user' })
   await gjorTilSystemarkitekt(p.db, konto.arkitektC)
   await opprettMedlem(p.db, konto.arkitektC, p.galleri.fagmiljo.A, { primaer: true })
 

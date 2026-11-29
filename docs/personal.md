@@ -128,6 +128,9 @@ virksomhet og ført inn her:
 - oppbevaringstid og sletting
 - revisjonsspor: hva som logges om endringer, og hvem som ser det
 - reell bruk og hvem som er ansvarlig i virksomheten
+- restrisikoen ved det skjermede vaktfritaket (§6.2): at en planlegger uten
+  fritaksmyndighet kan slutte seg til et fritak fordi et forslag blir
+  foreldet eller en tilbaketrekking avvises uten synlig endring
 
 Til det er avklart, står funksjonen av i produksjon eller er bare tilgjengelig
 med syntetiske data.
@@ -772,9 +775,13 @@ være likt med og uten fritak: kalenderen, historikken, statistikk,
 forklaringer og årsaker, poeng og rangering av kandidater, avtrykket, hvorfor
 et forslag er foreldet, konfliktmeldinger og varsler. Et forslag som blir
 foreldet fordi et fritak er endret, får den samme generelle årsaken som ved
-andre endringer i grunnlaget. Restrisikoen, at noen sammenligner forslag
-eller ser at et forslag ble foreldet uten synlig endring og slutter seg til
-fritaket, kan ikke utelukkes helt og vurderes i §3.4.
+andre endringer i grunnlaget. En tilbaketrekking som avvises fordi en celle
+er endret etter publiseringen, også bare fritaket, gir en planlegger uten
+fritaksmyndighet den samme korte årsaken uten antall, status eller dato,
+uansett hva som er endret (K-TIL-4/7); tilbaketrekkingen overskriver aldri
+fritaket. Restrisikoen, at noen sammenligner forslag eller ser at et forslag
+ble foreldet eller en tilbaketrekking avvist uten synlig endring og slutter
+seg til fritaket, kan ikke utelukkes helt og vurderes i §3.4.
 
 Krav:
 
@@ -1127,8 +1134,10 @@ bindende detaljspesifikasjon.
   i dag og fremover, men ikke vakter, ikke en dag med egen vakt og ikke lås
   eller fritak (`own.ts`, B15, B15b, B16, K-TIL-6); databasen kontrollerer
   det samme (`personal.egen_sperre`, [personal-database.md](personal-database.md)).
-  Til P4 regnes alt i den operative kalenderen som publisert: det finnes
-  ingen kladd og ingen lås i grensesnittet. Personalikonene tegnes med
+  Fra P4a har databasen publisert omfang, vaktplankladden, publiseringen,
+  tilbaketrekkingen og låsen ([personal-database.md](personal-database.md),
+  «Vaktplankladden»): en vakt etter publisert dato hører til kladden. Kladden
+  og låsen i grensesnittet kommer i P4b. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

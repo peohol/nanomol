@@ -233,6 +233,17 @@ export function invariantErrors(entries: CalendarEntry[], rules: RuleSet, date: 
   return errors;
 }
 
+/**
+ * Feilene i modellens faste krav (`invariantErrors`) for datoene i `next`,
+ * med registreringene i `before` som utgangspunkt for grensene. Tom liste
+ * betyr at kravene holder. Som `assertInvariants`, uten å kaste.
+ */
+export function transitionErrors(next: PlannerState, before: PlannerState | undefined, dates: Iterable<IsoDate>, today: IsoDate = todayIn(next.unit.timeZone)): string[] {
+  const after = entriesByDate(next.entries);
+  const prior = before ? entriesByDate(before.entries) : undefined;
+  return [...new Set([...new Set(dates)].flatMap((d) => invariantErrors(after.get(d) ?? [], rulesForDate(next, d, today), d, prior?.get(d) ?? [])))];
+}
+
 // ---------------------------------------------------------------------------
 // Krav til én status
 // ---------------------------------------------------------------------------

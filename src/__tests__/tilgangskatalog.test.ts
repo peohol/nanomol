@@ -62,6 +62,8 @@ describe('katalogvaktene', () => {
       // #631: fagmiljøene der den innloggede selv kan gi vaktfritak, til dørklokken.
       'mine_fritaksfagmiljoer()',
       'mine_lesbare_fagmiljoer()',
+      // #633: fagmiljøene der den innloggede selv har en handling i kalenderen, til dørklokken.
+      'mine_personalfagmiljoer(handling text)',
       // P5: fagmiljøene den innloggede selv kan endre utkastene i.
       'mine_redigerbare_fagmiljoer()',
       // P4b: fagmiljøet fortolkningen gjelder for den innloggede selv.
@@ -69,16 +71,21 @@ describe('katalogvaktene', () => {
       'opprett_fagmiljo(navn text)',
       'opprett_gruppe(navn text, beskrivelse text, fagmiljo uuid)',
       // #616: personalkalenderen i ett fagmiljø, etter funksjonen og rollen der (`personal`).
+      'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)',
       'personal_endre_kalender(fagmiljo uuid, endringer jsonb)',
+      'personal_endre_kladd(fagmiljo uuid, endringer jsonb)',
       'personal_grunnlag(fagmiljo uuid)',
       'personal_historikk(fagmiljo uuid, fra date, til date)',
       'personal_kalender(fagmiljo uuid, fra date, til date)',
+      'personal_kladd(fagmiljo uuid)',
       'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)',
       'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)',
       'personal_medlemmer(fagmiljo uuid)',
+      'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)',
       'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)',
       'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)',
       'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)',
+      'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)',
       'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)',
       'sett_fagmiljoadministrator(bruker uuid, fagmiljo uuid, administrator boolean)',
       // #598: funksjonsbryterne og testmiljøene, bare for systemarkitektene.

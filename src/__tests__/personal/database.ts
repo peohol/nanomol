@@ -22,7 +22,7 @@ import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { byggPersongalleri, opprettFagmiljo, opprettMedlem, type Person, type Persongalleri } from '../hjelp/persongalleri'
-import { feilFra, nyDatabase, som } from '../hjelp/testdatabase'
+import { feilFra, nyDatabase, opprettBruker, som } from '../hjelp/testdatabase'
 
 const MIGRASJONER = resolve(__dirname, '../../../supabase/migrations')
 
@@ -116,10 +116,56 @@ export async function byggPersonaldatabase(): Promise<Personaldatabase> {
   return { db, galleri, S, id, kall, feilkode, feil, somServer, prov }
 }
 
+/**
+ * Et syntetisk fagmiljø som ikke er testmiljø, med en syntetisk godkjenning,
+ * funksjonen på og pilotoppsettet. Medlemmene (navnet i testen og fornavnet)
+ * er medarbeiderne (P2c); `administrator` er lokal administrator, og
+ * `planleggere` blir vaktplanansvarlige. Gir fagmiljøet og kontoene.
+ */
+export async function syntetiskFagmiljo<N extends string>(
+  p: Personaldatabase,
+  { nokkel, navn, administrator, medlemmer, planleggere = [] }: { nokkel: string; navn: string; administrator: NoInfer<N>; medlemmer: Record<N, string>; planleggere?: NoInfer<N>[] },
+): Promise<{ id: string; konto: Record<N, string> }> {
+  const konto = {} as Record<N, string>
+  for (const k of Object.keys(medlemmer) as N[])
+    konto[k] = await opprettBruker(p.db, { brukernavn: `test.${k.toLowerCase()}`, fornavn: medlemmer[k], etternavn: 'Testesen', rolle: 'user' })
+  const id = await opprettFagmiljo(p.db, { nokkel, navn, administrator: konto[administrator] })
+  for (const k of Object.keys(medlemmer) as N[]) if (k !== administrator) await opprettMedlem(p.db, konto[k], id, { primaer: true })
+  await p.somServer((tx) =>
+    tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal', $1, 'Syntetisk godkjenning i testen')`, [id]),
+  )
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Syntetisk fagmiljø i testen')`, [id])
+  await p.kall(konto[administrator], 'select public.personal_lagre_oppsett($1, $2, null)', [
+    id,
+    JSON.stringify({ enhet: { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }, regler: PILOT }),
+  ])
+  for (const k of planleggere) await p.kall(konto[administrator], 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [id, konto[k]])
+  return { id, konto }
+}
+
+/** Så langt frem publisert omfang kan stå: alle vaktene i testen er publisert. */
+export const ALT_PUBLISERT = '2099-12-31'
+
+/**
+ * Publisert omfang som publiseringen setter det (P4, `personal.vaktplaner`):
+ * en fordelt vakt fra i dag kan bare stå i den operative planen til og med
+ * datoen. Testene fra før kladden (P2–P3) publiserer alt.
+ */
+export const settPublisertTil = (p: Personaldatabase, dato: string | null, fagmiljo = p.S) =>
+  p.somServer((tx) =>
+    tx.query(
+      `insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ($1, $2)
+       on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`,
+      [fagmiljo, dato],
+    ),
+  )
+
 /** Grunnlaget for kalenderen slik personen får det (`public.personal_grunnlag`). */
 export interface Grunnlag {
   rolle: string
   i_dag: string
+  /** Publisert omfang (P4): vaktene er publisert til og med datoen. */
+  publisertTil: string | null
   enhet: { id: string; name: string; timeZone: string; workYearStartMonth: number; hideWeekendsByDefault: boolean } | null
   regelsett: ({ version: number; effectiveFrom: string } & Record<string, unknown>)[]
   kategorier: { id: string; name: string; short: string }[]
@@ -174,6 +220,7 @@ export function tilstand(g: Grunnlag, oppforinger: readonly Oppforing[]): Planne
     ruleVersionSeq: rules!.version,
     peopleFrom: '2000-01-01',
     peopleHistory: [],
+    ...(g.publisertTil ? { publishedThrough: g.publisertTil } : {}),
     entries: oppforinger.map((o) => ({
       id: o.id,
       personId: o.medarbeider,

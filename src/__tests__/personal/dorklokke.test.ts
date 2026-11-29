@@ -18,7 +18,7 @@ import { addDays, addMonths, startOfMonth } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { opprettFagmiljo, type Person } from '../hjelp/persongalleri'
 import { feilFra, som } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, grunnlag, kalender, migrasjon, PILOT, PILOT_I_UTPROVINGEN, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, migrasjon, PILOT, PILOT_I_UTPROVINGEN, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let T: string
@@ -68,6 +68,7 @@ const maned = (n: number) => addMonths(startOfMonth(iDag), n)
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
+  await settPublisertTil(p, ALT_PUBLISERT)
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   const g = await grunnlag(p, 'arkitektB')

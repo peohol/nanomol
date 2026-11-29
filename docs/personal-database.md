@@ -27,6 +27,12 @@ P3 ([#631](https://github.com/peohol/ousfar/issues/631)) legger til
 **kollegaens egne statuser** (`editOwnStatus`), **den samlede kontrollen av
 en endring** og **dørklokken** for sanntid (`*_personal_egne_statuser.sql`).
 
+P4a ([#633](https://github.com/peohol/ousfar/issues/633)) legger til
+**publisert omfang**, **vaktplankladden**, **publiseringen**, **den trygge
+tilbaketrekkingen** og **låsen** (`*_personal_vaktplan.sql`, «Vaktplankladden»
+under). Brukerflaten for kladden kommer i P4b, og fordelingen på serveren i
+P4c.
+
 ## Skjerming og tilgang
 
 Alt ligger i skjemaet `personal`, som nettleseren ikke har noen rettigheter
@@ -427,8 +433,10 @@ innhold ut over tidspunktet. Den er i publikasjonen `supabase_realtime`, og
 sanntid følger RLS: lesing for dem som ser funksjonen
 (`mine_fagmiljoer_med_funksjon('personal')`) og den begrensende
 `aktivt_medlemskap`. Fritaksradene leses bare av dem som kan gi fritak i
-fagmiljøet (`public.mine_fritaksfagmiljoer()`, `manageExemption` med
-den aktive rollen, også under «Vis som»). Ingen kan skrive fra klienten.
+fagmiljøet, og kladdraden (`slag = 'kladd'`, tom måned, P4a) bare av dem som
+redigerer kalenderen (`public.mine_personalfagmiljoer(handling)` med
+`manageExemption` og `editCalendar`, med den aktive rollen, også under «Vis
+som»). Ingen kan skrive fra klienten.
 
 Utløsere per setning ringer:
 
@@ -439,8 +447,12 @@ Utløsere per setning ringer:
 - **fritaksraden for måneden** når bare fritaket endres, så andre lokale
   administratorer får det i sanntid;
 - **grunnlaget** for oppsettet, medarbeiderne og periodene,
-  kvalifikasjonene, vaktandelen, de vaktplanansvarlige og navnet eller
-  stillingen i profilen til en medarbeider eller vaktplanansvarlig.
+  kvalifikasjonene, vaktandelen, de vaktplanansvarlige, publisert omfang (P4a)
+  og navnet eller stillingen i profilen til en medarbeider eller
+  vaktplanansvarlig;
+- **kladdraden** (P4a) når kladden opprettes, endres, publiseres, forkastes
+  eller trekkes tilbake. Et fritak alene endrer aldri kladden og ringer den
+  ikke.
 
 En transaksjon ringer hver rad bare én gang (`xmin` mot transaksjonen), så en
 endring av 500 celler gir én hendelse per måned.
@@ -454,6 +466,145 @@ måned, der den ene endrer bare fritaket og den andre det de andre ser, venter
 derfor på hverandre i stedet for å gi vranglås (`40P01`), også i
 `personal_sett_fritak` og i en kommando med flere celler. Et fritak låser
 aldri den vanlige raden, så kollegaene merker ikke noe til det.
+
+## Vaktplankladden (P4a: K-KLA-1–8, A-PUB-01–10, K-TIL-7, K-DAT-5)
+
+`*_personal_vaktplan.sql` skiller den operative planen fra kladden
+(personal.md §8.7 og §8.8, personal-design.md §5, B19). Reglene er de samme
+som i domenet (`supabase/functions/_delt/personal/kladd.ts`, overført fra
+prototypen), og databasen avgjør dem på nytt ved hvert kall.
+
+### Publisert omfang
+
+`personal.vaktplaner (fagmiljo_id, publisert_til)` har datoen planen er
+publisert til og med. En **fordelt vakt** (en status med bemanningsbehov
+minst én ukedag, `personal.fordeles`) fra i dag kan bare stå i den operative
+planen til og med den datoen (`personal.kontroller_publisert`, før hver ny
+registrering og hver ny status, `22023` «Vakter etter publisert plan hører
+til kladden …»). Kollegene ser derfor aldri en upublisert vakt, heller ikke
+gjennom en annen vei inn. Andre statuser og passerte dager er som før.
+Grunnlaget har datoen (`publisertTil`), så alle rollene kan skille udekket
+fra upublisert. Migrasjonen setter den til den siste dagen med en fordelt
+vakt i hver kalender som finnes (i dag bare Sandkasse), så ingenting endrer
+synlighet; uten vakter står den tom.
+
+### Kladden
+
+`personal.kladder` har én aktiv, delt kladd per fagmiljø (`unique`), med
+tidsrommet, tillatelsen til å endre publisert plan i tidsrommet
+(`tillat_publisert`, satt av det automatiske forslaget i P4c) og en revisjon.
+`personal.kladdceller` har en rad per celle i kladden: den nye statusen med
+tid, merknad og lås, eller ingen (en vakt som fjernes), og **det den
+erstatter** som et øyeblikksbilde av den operative registreringen
+(`personal.oppforing_json` uten fritak, med id og ordinær revisjon). Kladden
+har aldri fritak (en kontroll i tabellen).
+
+- **Konflikt** (`personal.i_konflikt`): den operative cellen har ikke lenger
+  den id-en og den ordinære revisjonen, eller er ikke lenger tom. Fritaket har
+  sin egen revisjon, så et fritak gir aldri konflikt, og kladden ser lik ut
+  med og uten fritak for alle rollene (K-TIL-7). En celle i konflikt legges
+  ikke over, teller ikke og blokkerer publisering (K-KLA-2).
+- **En kollegas egen status** i cellen gjør kladdcellen til en konflikt. **En
+  vaktplanansvarligs endring** i den operative cellen tar kladdcellen ut av
+  kladden i samme transaksjon (`personal_endre_kalender`): klienten har alt
+  avgjort at endringen er operativ (`fordelEndring`). Det gjelder bare en
+  endring i det andre ser (status, tid, merknad eller lås); et vaktfritak
+  alene endrer aldri kladden (K-TIL-7).
+- **Passerte dager** endres aldri av kladden (K-DAT-5): en kladdcelle før i
+  dag er utløpt og publiseres ikke.
+- En medarbeider som er ute av den fremtidige planleggingen, er også ute av
+  kladden etter sin siste dag (`personal.rydd_kladd`).
+
+### Kommandoene for kladden
+
+Alle krever `editCalendar` og svarer med kladden, publisert omfang og den
+siste publiseringen når den fortsatt kan trekkes tilbake
+(`personal.kladd_json`). Kolleger når ingen av dem (A-PUB-08, K-KLA-1).
+
+- `personal_kladd(fagmiljø)` leser kladden. Hver celle har `konflikt`, slik
+  serveren ser den nå.
+- `personal_endre_kladd(fagmiljø, endringer)` tar opptil 500 endringer
+  `{medarbeider, dato, revisjon, erstatter_revisjon, status, tid, merknad,
+  laast}` eller `{medarbeider, dato, revisjon, fjern: true}`. `revisjon` er
+  kladdcellens (null for en ny), `erstatter_revisjon` den ordinære revisjonen
+  til den operative cellen klienten så (null for en tom); er en av dem endret,
+  avvises alt med `PT409`. En ny celle bygger alltid på den operative cellen
+  slik den står, så en konflikt er løst når cellen endres igjen. Ingen
+  tidligere dag, og en publisert dag bare når cellen alt er i kladden, eller
+  kladden har tillatelse og dagen er i tidsrommet (`22023`). Kalenderreglene
+  vurderes for planen slik den vises med kladden, med hele endringen
+  (`personal.statusbrudd` med kladdcellene som ikke er i konflikt), så et
+  bytte i én endring går, mens to med den samme vakten avvises. Det gjelder
+  hver celle i endringen slik den vises etterpå, også når en kladdcelle tas
+  ut og den operative registreringen kommer tilbake (K-DAT-2, K-KLA-3/6): den
+  vurderes som en ny status når den ikke var det som ble vist, så en
+  kladdcelle i konflikt alltid kan tas ut. En celle som blir lik den
+  operative, tas ut, og kladden forsvinner med den siste cellen.
+- `personal_avbryt_kladd(fagmiljø, forventet_revisjon)` forkaster kladden
+  slik den ble hentet (`PT409` når en annen har endret den siden, A-PUB-10).
+  Den operative planen står.
+
+### Publiseringen
+
+`personal_publiser_kladd(fagmiljø, forventet_revisjon, bekreftet_udekket)`
+gjør kladden operativ i én transaksjon (K-KLA-3, A-PUB-01–03):
+
+1. kladden er den som ble hentet (`PT409` ellers, også når en annen
+   publiserte den først);
+2. ingen celle fra i dag i konflikt (`22023`, «… i konflikt med endringer i
+   kalenderen …»), og ingen celle i publisert plan uten tillatelse;
+3. publisert omfang utvides til kladdens slutt, og cellene fra i dag som
+   endrer noe, skrives med de samme reglene og den samme kontrollen som
+   `personal_endre_kalender` (`personal.skriv_kalender`); en ugyldig kandidat
+   avviser alt;
+4. de udekkede plassene i publiseringens tidsrom (`personal.udekket`, som
+   `dayCoverage`) må være det brukeren bekreftet, ellers `PT428` med antallet
+   (`detail: {"udekket": n}`), og ingenting er endret (K-KLA-7);
+5. publiseringen og cellene den endret, føres i `personal.publiseringer` og
+   `personal.publiseringsceller` (før med fritaket, etter med id og begge
+   revisjonene), og kladden slettes.
+
+### Tilbaketrekkingen
+
+`personal_trekk_tilbake(fagmiljø, publisering)` gjelder bare den siste
+publiseringen, bare én gang og bare de første 24 timene etter serverens
+tidspunkt (K-KLA-8, A-PUB-09). Cellene fra i dag gjenopprettes slik de var
+før, også fritaket; passerte dager står. Den avvises i sin helhet når
+
+- en av cellene er endret siden publiseringen, også bare fritaket (begge
+  revisjonene sammenlignes, så fritaket aldri overskrives). Årsaken nevner
+  antallet, statusen og datoen bare for roller med myndighet over fritak
+  (`manageExemption`); andre får den samme korte årsaken uansett hva som er
+  endret («… fordi kalenderen er endret etter publiseringen …», K-TIL-4/7,
+  `endretEtterPublisering`), så et skjermet fritak ikke kan knyttes til en
+  celle. Restrisikoen står i personal.md §6.2 og §3.4;
+- en nyere vakt ville stått etter den nye publiseringsgrensen (aldri før i
+  går, og aldri etter grensen publiseringen satte);
+- den gjenopprettede planen bryter kalenderreglene.
+
+Det tilbaketrukne forslaget blir kladd igjen når ingen annen kladd finnes.
+Ingenting i publiseringsloggen slettes (oppbevaringstiden avgjøres i §3.4).
+
+### Låsen (A-PUB-04)
+
+Endringene i kalenderen og kladden kan låse og låse opp en registrering
+(`laast`), bare med `editCalendar` (`42501` for en kollega). Uten `laast`
+beholder den samme registreringen låsen, og en ny status er en ny
+registrering uten lås. I kladden er det cellen slik den ble vist som avgjør
+(`personal.beholdt_las`): kladdcellen, eller den operative registreringen når
+kladdcellen mangler eller er i konflikt, så en ny merknad i kladden ikke
+låser opp en låst vakt ved publiseringen. Fordelingen (P4c) endrer aldri en låst vakt.
+
+### Låserekkefølgen
+
+Den er den samme overalt: tilgangen (delt), oppsettet (delt), datoene
+sortert, kladden (`personal.las_kladd`, rådgivende, så den gjelder også før
+kladden finnes), publisert omfang (`for share` når kalenderen skrives, `for
+update` ved publisering og tilbaketrekking), så radene og dørklokkene.
+Publiseringen leser derfor kladdens datoer før den låser kladden, og avviser
+den når kladden er endret imens. En planleggers endring tar kladden før
+radene. To uavhengige endringer venter dermed på hverandre i stedet for å gi
+vranglås.
 
 ## Sandkasse
 
@@ -473,6 +624,9 @@ opprettes. Alle virkelige fagmiljøer står av.
 `shield-2`, som katalogen, i en ny versjon av oppsettet fra i dag, bare når
 Sandkasse er et aktivt testmiljø med oppsett og ikonene er de gamle.
 Tidligere dager beholder versjonen som gjaldt da.
+
+`*_personal_vaktplan.sql` setter publisert omfang til den siste dagen med en
+fordelt vakt, så den operative planen er den samme som før.
 
 ## Testene
 
@@ -530,6 +684,20 @@ under «Vis som» og i testmiljøet), RLS for fagmiljøene, ikke-medlemmer og
 utprøving, ingen skriving fra klienten, og
 ikonversjonen i Sandkasse.
 
+`src/__tests__/personal/vaktplan.test.ts` (P4a): publisert omfang (vakter
+etter datoen hører til kladden, andre statuser og passerte dager er som før,
+og migrasjonens startverdi), kladden bare for planleggerne, usynlig for
+kollegene, revisjonene (`PT409`), ingen tidligere dag og en publisert dag
+bare med tillatelse, reglene for planen med kladden (bytte og «én per dag»),
+en celle som blir lik den operative, en planleggers og en kollegas endring i
+en kladdcelle (K-KLA-2), at et fritak aldri gir konflikt og at kladden er
+lik med og uten fritak (K-TIL-7), Avbryt, publiseringen med bekreftelsen av
+udekkede plasser (`PT428`, samme antall som domenet), tilbaketrekkingen
+(også fritaket gjenopprettet, bare den siste, 24-timersgrensen, en endret
+celle og en nyere vakt), låsen, dørklokken for kladden og en medarbeider som
+er ute av planleggingen. `src/__tests__/personal/kladd.test.ts` prøver de
+samme reglene i domenet, overført fra prototypens tester.
+
 `src/__tests__/personal.samtidighet.test.ts` kjører de samtidige endringene
 med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
 `OUSFAR_POSTGRES_URL` er satt, og i CI med Postgres 17):
@@ -562,6 +730,13 @@ med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
 - (P3) et fritak og en merknad i samme måned i hver sin rekkefølge, med
   `personal_endre_kalender` og `personal_sett_fritak`, i to kommandoer og i én:
   begge lagres, uten vranglås;
+- (P4a) kladden: to publiseringer av den samme kladden, en endring i kladden
+  og en publisering i begge rekkefølger, en kollegas egen status og en
+  publisering i den samme cellen i begge rekkefølger (K-KLA-5), en endring
+  av en publisert vakt og en tilbaketrekking i begge rekkefølger, og en
+  planleggers endring og en publisering samme uke uten vranglås; den som
+  kommer sist, venter og avvises, og ingenting går tapt. I `repeatable read`
+  stoppes kladden og publiseringen (`25001`);
 - (P3, K-DAT-6) 30 medarbeidere med statuser hele arbeidsåret:
   `personal_kalender` for året svarer på under ett sekund for den lokale
   administratoren og planleggeren.
