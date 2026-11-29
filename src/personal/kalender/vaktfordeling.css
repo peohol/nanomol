@@ -32,10 +32,21 @@
 }
 
 .vaktfordeling__publisering small,
-.vaktfordeling__dempet {
+.vaktfordeling__dempet,
+.vaktfordeling__gammelt {
   margin: 0;
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
+}
+
+/* Et svar fra før den siste endringen: merket med teksten over og en stiplet ramme, uten å svekke kontrasten (`Svarstatus`). */
+.vaktfordeling__gammelt {
+  font-weight: 600;
+}
+
+[data-gammelt] {
+  outline: var(--kant) dashed var(--linje-kontroll);
+  outline-offset: 2px;
 }
 
 .vaktfordeling__kladd {

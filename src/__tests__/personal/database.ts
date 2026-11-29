@@ -203,6 +203,18 @@ export const fordelingsoppsett = (p: Personaldatabase, forKall: (funksjon: strin
   },
 })
 
+/**
+ * Publiserer kladden i `fagmiljo` som `person`, og bekrefter de udekkede
+ * plassene databasen fant (`PT428`). Svaret fra publiseringen, eller feilen.
+ */
+export async function publiserKladden(p: Personaldatabase, person: Person | string = 'adminB', fagmiljo = p.S): Promise<unknown> {
+  const revisjon = (await p.kall<{ kladd: { revisjon: number } | null }>(person, 'select public.personal_kladd($1)', [fagmiljo])).kladd?.revisjon ?? null
+  const forsok = (udekket: number) => p.kall(person, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, revisjon, udekket]).catch((e: Databasefeil) => e)
+  const r = await forsok(0)
+  const f = r as Partial<Databasefeil>
+  return f.code === 'PT428' ? forsok((JSON.parse(f.detail!) as { udekket: number }).udekket) : r
+}
+
 /** Så langt frem publisert omfang kan stå: alle vaktene i testen er publisert. */
 export const ALT_PUBLISERT = '2099-12-31'
 

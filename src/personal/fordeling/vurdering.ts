@@ -13,7 +13,7 @@
  */
 import { assessSlots, workload, type AllocationRequest, type CandidateExplanation, type Workload } from '@delt/personal/allocation'
 import { DomainError } from '@delt/personal/commands'
-import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
+import { publisertKladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { seesExemptionDetails } from '@delt/personal/permissions'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
 import { ENDRET_OPPSETT, gjeldendeI, grunnlagstidsrom, type Fordelingsgrunnlag } from './forslag'
@@ -52,8 +52,8 @@ export function vurderingsforesporsel(kladd: Kladd | null, dato: IsoDate, iDag: 
   return { from: dato, to: dato, mode: 'repair', allowPublished: !!kladd?.tillatPublisert }
 }
 
-/** Den operative planen med kladden lagt over (ikke konfliktene). */
-const medKladden = (g: Fordelingsgrunnlag): PlannerState => kladdTilstand(g.op, g.kladd.kladd, g.iDag, gjeldendeI(g)).state
+/** Planen slik den blir når kladden publiseres nå (ikke konfliktene), med fritakene som da står. */
+const medKladden = (g: Fordelingsgrunnlag): PlannerState => publisertKladdTilstand(g.op, g.kladd.kladd, g.iDag, gjeldendeI(g)).state
 
 /** Kaster når grunnlaget er lest for et annet tidsrom enn `request` krever nå. */
 function krevTidsrom(g: Fordelingsgrunnlag, fra: IsoDate, til: IsoDate) {
@@ -82,11 +82,15 @@ export function lagVurdering(g: Fordelingsgrunnlag, request: AllocationRequest, 
   return { dato, statusId, detaljert, plasser }
 }
 
-/** Vaktbelastningen `fra`–`til`: den publiserte planen, og med kladden når den har vakter (A-BEL-03). */
+/**
+ * Vaktbelastningen `fra`–`til`: den publiserte planen, og med kladden når den
+ * har celler eller et beregnet forslag, også uten endringer (A-BEL-03). En tom
+ * kladd uten forslag er ingen plan å sammenligne med.
+ */
 export function lagBelastning(g: Fordelingsgrunnlag, fra: IsoDate, til: IsoDate): Workload {
   krevTidsrom(g, fra, til)
   const kladd = g.kladd.kladd
-  const proposal = kladd?.celler.length ? { state: medKladden(g), from: kladd.fra, to: kladd.til } : undefined
+  const proposal = kladd && (kladd.celler.length || kladd.forslag) ? { state: medKladden(g), from: kladd.fra, to: kladd.til } : undefined
   return workload(g.op, fra, til, g.iDag, { ...(proposal ? { proposal } : {}), exemptionDetails: seesExemptionDetails(g.rolle) })
 }
 

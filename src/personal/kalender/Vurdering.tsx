@@ -3,7 +3,7 @@
  * har den, og hver medarbeider som valgt, mulig (hvor mye dårligere planen
  * blir, per ledd, bare med fritaksmyndighet), opptatt eller ikke mulig, med
  * årsaken. Vurderingen regnes på serveren i planen slik den står, med
- * kladden, og hentes på nytt når kalenderen eller kladden endres.
+ * kladden, og hentes på nytt når kalenderen eller kladden endres (`useServersvar`).
  */
 import { TERM_LABELS, TERMS } from '@delt/personal/allocation'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
@@ -12,8 +12,7 @@ import type { Kandidatvurdering } from '../fordeling/vurdering'
 import { Knapp } from './deler'
 import { useKalender } from './Kalenderdata'
 import { vurderPlass } from './kladd'
-import { useKladd } from './Kladdlag'
-import { useServersvar } from './serversvar'
+import { Svarstatus, useServersvar } from './serversvar'
 import { dato } from './visning'
 import './vaktfordeling.css'
 
@@ -32,9 +31,8 @@ function ledd(k: Kandidatvurdering): string | null {
 }
 
 export function Vurdering({ dag, status, onLukk }: { dag: IsoDate; status: StatusDefinition; onLukk: () => void }) {
-  const { fagmiljo, state, today, endringsklokke } = useKalender()
-  const k = useKladd()
-  const v = useServersvar(() => vurderPlass(fagmiljo, dag, status.id), [fagmiljo, dag, status.id, state.entries, endringsklokke, today, k.kladd?.revisjon])
+  const { fagmiljo } = useKalender()
+  const v = useServersvar(JSON.stringify([fagmiljo, dag, status.id]), () => vurderPlass(fagmiljo, dag, status.id))
   const plasser = v.svar?.plasser ?? []
   return (
     <Modallag apen tittel={`${status.name}, ${dato.lang(dag)}`} ikon="kalender" meta="Vurderingen av hver medarbeider i planen slik den står" onLukk={onLukk}>
@@ -46,6 +44,7 @@ export function Vurdering({ dag, status, onLukk }: { dag: IsoDate; status: Statu
           </Knapp>
         </div>
       ) : null}
+      <Svarstatus s={v} hva="vurderingen" />
       {!v.svar ? (
         v.feil ? null : (
           <p className="vaktfordeling__dempet" role="status">
@@ -57,7 +56,7 @@ export function Vurdering({ dag, status, onLukk }: { dag: IsoDate; status: Statu
           Fordelingen vurderer ikke denne vakten: dagen er låst, publisert uten tillatelse til å endre den, eller har ingen behov for vakttypen.
         </p>
       ) : (
-        <div className="vurdering" aria-busy={v.henter}>
+        <div className="vurdering" aria-busy={v.henter} data-gammelt={v.gammelt ? '' : undefined}>
           {plasser.map((p, i) => {
             const har = p.kandidater.find((c) => c.verdict === 'chosen')
             return (

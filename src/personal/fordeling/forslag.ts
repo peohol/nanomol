@@ -13,7 +13,7 @@
 import { acceptProposal, proposalView, proposeAllocation, type AllocationRequest, type ProposalView } from '@delt/personal/allocation'
 import { inputRange } from '@delt/personal/allocation/model'
 import { DomainError } from '@delt/personal/commands'
-import { fordelEndring, kladdTilstand, medRevisjon, nyttForslagHinder, utenKonflikter, type Kladdcelle } from '@delt/personal/kladd'
+import { fordelEndring, kladdTilstand, medRevisjon, publisertKladdTilstand, nyttForslagHinder, utenKonflikter, type Kladdcelle } from '@delt/personal/kladd'
 import { isRole } from '@delt/personal/permissions'
 import { entryAt } from '@delt/personal/rules'
 import type { IsoDate, PlannerState, Role } from '@delt/personal/types'
@@ -113,7 +113,8 @@ export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): {
   const gjeldende = gjeldendeI(g)
   const iPerioden = (c: Kladdcelle) => c.date >= request.from && c.date <= request.to
   const kladd0 = kladd ? utenKonflikter(kladd, kladdTilstand(op, kladd, iDag, gjeldende).konflikter.filter(iPerioden)) : null
-  const grunnlag = kladdTilstand(op, kladd0, iDag, gjeldende).state
+  // Med fritakene slik de står etter publisering, som vurderingen og belastningen.
+  const grunnlag = publisertKladdTilstand(op, kladd0, iDag, gjeldende).state
   const p = proposeAllocation(grunnlag, rolle, request, iDag)
   const neste = acceptProposal(grunnlag, rolle, p, iDag)
   const f = fordelEndring(op, kladd0, grunnlag, neste, iDag, { alltidKladd: true, gjeldende })

@@ -24,7 +24,7 @@ import { Knapp } from './deler'
 import { useKalender } from './Kalenderdata'
 import { hentBelastning } from './kladd'
 import { useKladd } from './Kladdlag'
-import { useServersvar } from './serversvar'
+import { Svarstatus, useServersvar } from './serversvar'
 import { dato } from './visning'
 
 /** Hurtigvalgene for tidsrommet i dager, og det selvvalgte (A-BEL-01). */
@@ -48,14 +48,14 @@ function stolpe(v: number, skala: number) {
 }
 
 export function Belastning() {
-  const { fagmiljo, today, state, endringsklokke } = useKalender()
+  const { fagmiljo, today, state } = useKalender()
   const k = useKladd()
   const [valg, settValg] = useBevart(`personal-belastning-${fagmiljo}`, () => ({ tidsrom: '91', type: '', fra: today, til: addDays(today, 90) }))
   // Hurtigvalgene slutter der planen slutter: kladden, den publiserte planen eller i dag.
   const slutt = [k.kladd?.til, k.operativ.publishedThrough].reduce<IsoDate>((a, d) => (d && d > a ? d : a), today)
   const { fra, til } = valg.tidsrom === 'selv' ? valg : { fra: addDays(slutt, -(Number(valg.tidsrom) - 1)), til: slutt }
   const periodefeil = checkWorkloadPeriod(fra, til)
-  const b = useServersvar(periodefeil ? null : () => hentBelastning(fagmiljo, fra, til), [fagmiljo, fra, til, state.entries, endringsklokke, k.kladd?.revisjon])
+  const b = useServersvar(periodefeil ? null : JSON.stringify([fagmiljo, fra, til]), () => hentBelastning(fagmiljo, fra, til))
   const navn = useMemo(() => statusIndex(state.rules), [state.rules])
   const typer = b.svar?.types ?? []
   const type = typer.find((t) => t.statusId === valg.type) ?? typer[0]
@@ -124,6 +124,7 @@ export function Belastning() {
           </Knapp>
         </div>
       ) : null}
+      <Svarstatus s={b} hva="vaktbelastningen" />
       {!b.svar || periodefeil ? (
         b.feil || periodefeil ? null : (
           <p className="vaktfordeling__dempet" role="status">
@@ -133,7 +134,7 @@ export function Belastning() {
       ) : !rader.length ? (
         <p className="vaktfordeling__dempet">Ingen vakter i tidsrommet.</p>
       ) : (
-        <div className="personaltabell__ramme">
+        <div className="personaltabell__ramme" data-gammelt={b.gammelt ? '' : undefined}>
           <table className="personaltabell vaktfordeling__belastningstabell">
             <caption className="kun-skjermleser">
               Vaktbelastning for {navn.get(type!.statusId)?.name ?? 'vakttypen'}, {dato.dagMnd(fra)}–{dato.dagMnd(til)}

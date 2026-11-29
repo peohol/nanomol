@@ -20,7 +20,7 @@ import { objekt } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
 import { behandleFordeling, KLADD_ANNEN } from '../../personal/fordeling/endepunkt'
 import type { Person } from '../hjelp/persongalleri'
-import { ALT_PUBLISERT, byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, settPublisertTil, testtoken, tilstand, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, publiserKladden, settPublisertTil, syntetiskFagmiljo, testtoken, tilstand, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let iDag: string
@@ -39,7 +39,7 @@ let forKall: (funksjon: string) => Promise<void> = async () => {}
 const kladdrevisjon = async () => lesKladdsvar(await p.kall('arkitektB', 'select public.personal_kladd($1)', [p.S])).kladd?.revisjon ?? null
 
 /** Forslaget som `person`; uten `forventetRevisjon` har personen sett kladden slik den er nå. */
-async function post(person: Person | null, kropp: unknown, metode = 'POST'): Promise<{ status: number; svar: Record<string, unknown>; tekst: string }> {
+async function post(person: Person | string | null, kropp: unknown, metode = 'POST'): Promise<{ status: number; svar: Record<string, unknown>; tekst: string }> {
   const o = objekt(kropp)
   const medRevisjon = 'forventetRevisjon' in o ? o : { ...o, forventetRevisjon: await kladdrevisjon() }
   const r = await behandleFordeling(
@@ -58,20 +58,7 @@ const periode = (ekstra: Record<string, unknown> = {}) => ({ fagmiljo: p.S, fra:
 /** En kladdendring til `status` for en tom operativ celle uten kladdcelle. */
 const kladdvakt = (navn: string, dato: string, status: string) => ({ medarbeider: id(navn), dato, revisjon: null, erstatter_revisjon: null, status })
 
-/** Publiserer kladden og bekrefter de udekkede plassene databasen fant. */
-async function publiser(): Promise<unknown> {
-  const k = lesKladdsvar(await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])).kladd!
-  const forsok = async (udekket: number) => {
-    try {
-      return await p.kall('adminB', PUBLISER, [p.S, k.revisjon, udekket])
-    } catch (e) {
-      return e as { code: string; detail?: string }
-    }
-  }
-  const r = await forsok(0)
-  const f = r as { code?: string; detail?: string }
-  return f.code === 'PT428' ? forsok((JSON.parse(f.detail!) as { udekket: number }).udekket) : r
-}
+const publiser = () => publiserKladden(p)
 
 /** Den første hverdagen uten helligdag minst `n` dager frem. */
 function arbeidsdag(n: number): string {
@@ -530,5 +517,111 @@ describe('vaktbelastningen (A-BEL-01–05)', () => {
     expect((await belastning('adminB', dag[0]!, dag.at(-1)!)).tekst).toBe(for_.tekst)
     expect(await belastning('adminB', dag[0]!, addDays(dag[0]!, 731))).toMatchObject({ status: 422, svar: { feil: expect.stringMatching(/731/) } })
     expect((await belastning('vanligB', dag[0]!, dag.at(-1)!)).status).toBe(403)
+  })
+})
+
+describe('rollen når grunnlaget leses for vurderingen og belastningen (K-DAT-1, K-TIL-2, K-TIL-7)', () => {
+  const HANDLINGER = {
+    vurdering: (fagmiljo = p.S) => ({ fagmiljo, handling: 'vurdering', dato: dag[0], status: S_ID.duty1 }),
+    belastning: (fagmiljo = p.S) => ({ fagmiljo, handling: 'belastning', fra: dag[0], til: dag[0] }),
+  }
+  /** «Vis som» for den lokale administratoren i Sandkasse (testmiljø): en lavere rolle, eller tilbake med `null`. */
+  const visSom = (rolle: string | null) => p.kall('arkitektB', 'select public.personal_vis_som($1, $2, null)', [p.S, rolle])
+  /** Tallene som bare roller med fritaksmyndighet får. */
+  const TALL = /"expected":\s*-?\d|"delta"|"breakdown"|"detaljert":true|"exemptionDetails":true/
+
+  /** Alma Borte og Jonas med den publiserte vakten samme dag, med eller uten skjermet fritak for Alma. */
+  async function borteOgVakt(fritak: boolean) {
+    await settPublisertTil(p, ALT_PUBLISERT)
+    await p.kall('adminB', ENDRE, [
+      p.S,
+      JSON.stringify([
+        { medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, status: S_ID.away },
+        { medarbeider: id('Jonas Vik'), dato: dag[0], revisjon: null, status: S_ID.duty1 },
+      ]),
+    ])
+    if (fritak) {
+      const o = (await kalender(p, 'arkitektB', dag[0]!, dag[0]!)).oppforinger.find((x) => x.medarbeider === id('Alma Berg'))!
+      await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [p.S, o.medarbeider, o.dato, o.revisjon, o.fritak_revisjon])
+    }
+  }
+
+  it('en rolle som senkes like før grunnlaget leses, gjelder svaret; uten kalenderredigering finnes det ikke', async () => {
+    await borteOgVakt(true)
+    for (const [navn, kropp] of Object.entries(HANDLINGER)) {
+      const senket = async (rolle: string) => {
+        forKall = async (f) => {
+          if (f === 'personal_fordelingsgrunnlag') await visSom(rolle)
+        }
+        try {
+          return await post('arkitektB', kropp())
+        } finally {
+          forKall = async () => {}
+          await visSom(null)
+        }
+      }
+      const med = await post('arkitektB', kropp())
+      expect(med.tekst, navn).toMatch(TALL)
+      const planlegger = await senket('planner')
+      expect(planlegger.status, navn).toBe(200)
+      expect(planlegger.tekst, navn).not.toMatch(TALL)
+      // Det samme svaret som når rollen var senket fra før.
+      await visSom('planner')
+      try {
+        expect(planlegger.tekst, navn).toBe((await post('arkitektB', kropp())).tekst)
+      } finally {
+        await visSom(null)
+      }
+      expect(await senket('reader'), navn).toMatchObject({ status: 404, svar: { feil: 'Finnes ikke.' } })
+    }
+  })
+
+  it('med og uten skjermet fritak får vaktplanansvarlig det samme svaret, med kandidatene i samme rekkefølge; administratoren ser forskjellen', async () => {
+    const svar: Record<string, { vpa: string; admin: string }[]> = { vurdering: [], belastning: [] }
+    for (const fritak of [false, true]) {
+      await borteOgVakt(fritak)
+      for (const [navn, kropp] of Object.entries(HANDLINGER)) svar[navn]!.push({ vpa: (await post('adminB', kropp())).tekst, admin: (await post('arkitektB', kropp())).tekst })
+      await p.somServer((tx) => tx.query('delete from personal.oppforinger where fagmiljo_id = $1', [p.S]))
+    }
+    for (const [navn, [uten, med]] of Object.entries(svar)) {
+      expect(med!.vpa, navn).toBe(uten!.vpa)
+      expect(med!.vpa, navn).not.toMatch(TALL)
+      expect(med!.vpa, navn).not.toMatch(/"exempt"|fritak|avtrykk|forslagsgrunnlag/)
+    }
+    // Forventet antall for den ene vakten: Alma har en del uten fritak og ingen med, og summen er 1 (A-FAS-07).
+    const forventet = (tekst: string) =>
+      Object.fromEntries(
+        (JSON.parse(tekst) as { belastning: { types: { statusId: string; rows: { personId: string; before: { expected: number } }[] }[] } }).belastning.types
+          .find((t) => t.statusId === S_ID.duty1)!
+          .rows.map((r) => [r.personId, r.before.expected]),
+      )
+    const [uten, med] = svar.belastning!.map((x) => forventet(x.admin))
+    expect(uten![id('Alma Berg')]).toBeGreaterThan(0)
+    expect(med![id('Alma Berg')] ?? 0).toBe(0)
+    for (const f of [uten!, med!]) expect(Object.values(f).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9)
+  })
+
+  it('stopper et annet fagmiljø, systemarkitekten uten lokal myndighet og et avsluttet medlemskap, før tjenesterollen og uten data ut', async () => {
+    const f = await syntetiskFagmiljo(p, { nokkel: 'p4d-tilgang', navn: 'Fasit tilgang', administrator: 'Ada', medlemmer: { Ada: 'Ada', Per: 'Per' }, planleggere: ['Per'] })
+    const kall: string[] = []
+    forKall = async (x) => void kall.push(x)
+    for (const [navn, kropp] of Object.entries(HANDLINGER)) {
+      expect((await post('systemarkitekt', kropp())).status, navn).toBe(403)
+      // Med rollen i sitt eget fagmiljø, ingenting i Sandkasse.
+      expect(await post(f.konto.Per, kropp()), navn).toMatchObject({ status: 404, svar: { feil: 'Finnes ikke.' } })
+      expect(await post(f.konto.Ada, kropp()), navn).toMatchObject({ status: 404, svar: { feil: 'Finnes ikke.' } })
+    }
+    expect(kall).toEqual([])
+    for (const [navn, kropp] of Object.entries(HANDLINGER)) expect((await post(f.konto.Per, kropp(f.id))).status, navn).toBe(200)
+    await p.somServer((tx) =>
+      tx.query(`update public.medlemskap set status = 'deaktivert', til = now() where bruker_id = $1 and fagmiljo_id = $2 and status <> 'deaktivert'`, [f.konto.Per, f.id]),
+    )
+    kall.length = 0
+    for (const [navn, kropp] of Object.entries(HANDLINGER)) {
+      const r = await post(f.konto.Per, kropp(f.id))
+      expect(r, navn).toMatchObject({ status: 404, svar: { feil: 'Finnes ikke.' } })
+      expect(r.tekst, navn).not.toMatch(/Alma|Jonas|avtrykk|forslagsgrunnlag/)
+    }
+    expect(kall).toEqual([])
   })
 })

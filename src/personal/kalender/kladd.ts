@@ -48,11 +48,19 @@ export const publiserKladd = (fagmiljo: string, revisjon: number, udekket: numbe
 export const trekkTilbake = (fagmiljo: string, publisering: number): Promise<Kladdsvar> =>
   kall('personal_trekk_tilbake', { fagmiljo, publisering }, lesKladdsvar)
 
+/** Serverendepunktet avviste innloggingen eller rollen (401, 403): rollen må bekreftes på nytt. */
+export class AvvistTilgang extends Kalenderfeil {
+  constructor(message: string) {
+    super(message, false)
+    this.name = 'AvvistTilgang'
+  }
+}
+
 /** Et kall til serverendepunktet for fordelingen, med den innloggedes token. Svarer med svaret, eller kaster feilen. */
 async function tilFordelingen(kropp: Record<string, unknown>): Promise<Record<string, unknown>> {
   const { data } = await klient().auth.getSession()
   const token = data.session?.access_token
-  if (!token) throw new Kalenderfeil('Du er ikke logget inn.', false)
+  if (!token) throw new AvvistTilgang('Du er ikke logget inn.')
   const res = await fetch(FORDELINGSADRESSE, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -60,6 +68,7 @@ async function tilFordelingen(kropp: Record<string, unknown>): Promise<Record<st
   }).catch(() => null)
   const svar = objekt(await res?.json().catch(() => null))
   if (res?.status === 404) throw new FinnesIkke()
+  if (res?.status === 401 || res?.status === 403) throw new AvvistTilgang(tekst(svar.feil) ?? UVENTET_FEIL)
   if (!res?.ok) throw new Kalenderfeil(tekst(svar.feil) ?? UVENTET_FEIL, svar.konflikt === true)
   return svar
 }
