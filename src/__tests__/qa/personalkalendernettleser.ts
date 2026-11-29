@@ -170,6 +170,8 @@ try {
   await kpunkt('K4 angre og gjør om med Ctrl+Z og Ctrl+Y, uten melding ved vellykket endring, og endringen står etter ny innlasting', async () => {
     await admin.keyboard.press('Control+z')
     await iDb(NAVN.alma, MAN, '')
+    // Gjør om finnes først når svaret på angringen er kommet tilbake i kalenderen, ikke bare i databasen.
+    await innen(10_000, 'Gjør om tilgjengelig', async () => (await admin.getByRole('button', { name: /^Gjør om: / }).count()) > 0)
     await admin.keyboard.press('Control+y')
     await iDb(NAVN.alma, MAN, 'ferie')
     const meldinger = await admin.locator('.kmelding').count()

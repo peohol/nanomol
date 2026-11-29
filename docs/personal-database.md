@@ -445,6 +445,16 @@ Utløsere per setning ringer:
 En transaksjon ringer hver rad bare én gang (`xmin` mot transaksjonen), så en
 endring av 500 celler gir én hendelse per måned.
 
+Fritaksradene ringes først når transaksjonen avsluttes: utløseren samler
+månedene i `personal.fritaksringer`, og en utsatt utløser (`deferrable
+initially deferred`) ringer dem samlet og sortert og tømmer tabellen.
+Låserekkefølgen blir da den samme for alle: de vanlige radene underveis, i
+stigende måned, og fritaksradene til slutt. To uavhengige endringer i samme
+måned, der den ene endrer bare fritaket og den andre det de andre ser, venter
+derfor på hverandre i stedet for å gi vranglås (`40P01`), også i
+`personal_sett_fritak` og i en kommando med flere celler. Et fritak låser
+aldri den vanlige raden, så kollegaene merker ikke noe til det.
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,
@@ -549,6 +559,9 @@ med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
   angring mot en celle planleggeren har endret, også mens endringen pågår;
 - (P3) to endringer over de samme to månedene i motsatt rekkefølge: den andre
   venter på dørklokken og begge lagres, uten vranglås;
+- (P3) et fritak og en merknad i samme måned i hver sin rekkefølge, med
+  `personal_endre_kalender` og `personal_sett_fritak`, i to kommandoer og i én:
+  begge lagres, uten vranglås;
 - (P3, K-DAT-6) 30 medarbeidere med statuser hele arbeidsåret:
   `personal_kalender` for året svarer på under ett sekund for den lokale
   administratoren og planleggeren.

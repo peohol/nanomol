@@ -27,8 +27,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startportSql } from '../faginnhold/migrasjonshistorikk'
-import { Okt, psql, SERVER, slettDatabaser } from './hjelp/ektepostgres'
-import { strukturskript } from './hjelp/migrasjonskjoring'
+import { lagStrukturdatabase, Okt, psql, SERVER, slettDatabaser } from './hjelp/ektepostgres'
 
 const KONTO = {
   admin: '00000000-0000-4000-8000-0000000000e1',
@@ -111,9 +110,8 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
   const dato = tirsdag()
 
   beforeAll(() => {
-    psql('postgres', `create database ${mal};`)
     databaser.push(mal)
-    psql(mal, strukturskript())
+    lagStrukturdatabase(mal)
     psql(mal, OPPSETT)
     ider = JSON.parse(psql(mal, 'select json_object_agg(syntetisk_navn, id) from personal.medarbeidere where syntetisk_navn is not null'))
     iR = JSON.parse(psql(mal, `select json_object_agg(bruker_id, id) from personal.medarbeidere where fagmiljo_id = ${R}`))
@@ -759,6 +757,117 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
         to.avslutt()
       }
       expect(psql(db, `select count(*) from personal.oppforinger where fagmiljo_id = ${S}`)).toBe('4')
+    }, 30_000)
+  })
+
+  // Fritaksraden og den vanlige raden for samme måned: to slag, men én låserekkefølge (K-DAT-2, K-DAT-3).
+  describe('når den ene endrer bare fritaket og den andre det de andre ser, i samme måned', () => {
+    /** Fire virkedager i en måned frem, med Borte for Noor Aasen og begge radene i dørklokken. */
+    const dager = (() => {
+      const maned = addDays(`${dato.slice(0, 7)}-01`, 40).slice(0, 7)
+      const ut: string[] = []
+      for (let d = `${maned}-01`; ut.length < 4; d = addDays(d, 1)) if (weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)) ut.push(d)
+      return ut as [string, string, string, string]
+    })()
+    const noor = () => ider['Noor Aasen']
+    const celle = (db: string, dag: string) =>
+      JSON.parse(
+        psql(db, `select json_build_object('revisjon', revisjon, 'fritak_revisjon', fritak_revisjon) from personal.oppforinger where medarbeider_id = '${noor()}' and dato = '${dag}'`),
+      ) as { revisjon: number; fritak_revisjon: number }
+    const endreCeller = (endringer: Record<string, unknown>[]) =>
+      `${som(KONTO.admin)} select public.personal_endre_kalender(${S}, '${JSON.stringify(endringer)}');`
+    /** Bare fritaket, som endring i `personal_endre_kalender`. */
+    const fritak = (db: string, dag: string) => {
+      const c = celle(db, dag)
+      return { medarbeider: noor(), dato: dag, revisjon: c.revisjon, status: 'borte', fritak: true, fritak_revisjon: c.fritak_revisjon }
+    }
+    /** Bare fritaket, med `personal_sett_fritak`. */
+    const settFritak = (db: string, dag: string) => {
+      const c = celle(db, dag)
+      return `${som(KONTO.admin)} select public.personal_sett_fritak(${S}, '${noor()}', '${dag}', true, ${c.revisjon}, ${c.fritak_revisjon});`
+    }
+    const merknad = (db: string, dag: string) => {
+      const c = celle(db, dag)
+      return { medarbeider: noor(), dato: dag, revisjon: c.revisjon, status: 'borte', merknad: 'Rom 2', fritak_revisjon: c.fritak_revisjon }
+    }
+    const forbered = () => {
+      const db = nyDatabase()
+      psql(db, `begin; ${endreCeller(dager.map((d) => ({ medarbeider: noor(), dato: d, revisjon: null, status: 'borte' })))} commit;`)
+      // Fritaksraden finnes også: et fritak gitt og fjernet igjen før testen.
+      for (const pa of [true, false]) {
+        const c = celle(db, dager[0])
+        psql(db, `begin; ${endreCeller([{ medarbeider: noor(), dato: dager[0], revisjon: c.revisjon, status: 'borte', fritak: pa, fritak_revisjon: c.fritak_revisjon }])} commit;`)
+      }
+      expect(psql(db, `select string_agg(slag, ',' order by slag) from public.personal_klokker where fagmiljo_id = ${S} and maned = '${dager[0].slice(0, 7)}-01'`)).toBe(
+        'fritak,kalender',
+      )
+      return db
+    }
+    const slutt = (db: string) =>
+      psql(
+        db,
+        `select string_agg(to_char(dato, 'DD') || ':' || fritak || ':' || coalesce(merknad, '-'), ',' order by dato) from personal.oppforinger where medarbeider_id = '${noor()}'`,
+      )
+    const ventet = (() => {
+      const [d1, d2, d3, d4] = dager.map((d) => d.slice(8))
+      return `${d1}:true:-,${d2}:false:Rom 2,${d3}:false:Rom 2,${d4}:true:-`
+    })()
+
+    for (const vei of ['endre', 'sett_fritak'] as const) {
+      it(`lagrer begge når A har tatt fritaket og venter på den vanlige raden som B holder, og B så endrer et fritak (${vei})`, async () => {
+        const db = forbered()
+        const [d1, d2, d3, d4] = dager
+        const [a, b] = [new Okt(db), new Okt(db)]
+        try {
+          expect(await a.kjor('begin;')).toBe('00000')
+          expect(await b.kjor('begin;')).toBe('00000')
+          // B lagrer en merknad dag 3 og holder den vanlige raden for måneden.
+          expect(await b.kjor(endreCeller([merknad(db, d3)]))).toBe('00000')
+          // A endrer bare fritaket dag 1 og så merknaden dag 2, og venter på den vanlige raden.
+          if (vei === 'sett_fritak') expect(await a.kjor(settFritak(db, d1))).toBe('00000')
+          const svarA = a.send(endreCeller(vei === 'endre' ? [fritak(db, d1), merknad(db, d2)] : [merknad(db, d2)]))()
+          expect(await a.venterFortsatt(svarA, 500)).toBe(true)
+          // B endrer bare fritaket dag 4. Med fritaksraden låst underveis ville B nå vente på A, og A på B (40P01).
+          expect(await b.kjor(vei === 'endre' ? endreCeller([fritak(db, d4)]) : settFritak(db, d4))).toBe('00000')
+          expect(await b.kjor('commit;')).toBe('00000')
+          expect(await svarA).toBe('00000')
+          expect(await a.kjor('commit;')).toBe('00000')
+        } finally {
+          a.avslutt()
+          b.avslutt()
+        }
+        expect(slutt(db)).toBe(ventet)
+      }, 30_000)
+    }
+
+    it('lagrer begge når hver kommando har fritaket og merknaden i motsatt rekkefølge, mens en tredje holder den vanlige raden', async () => {
+      const db = forbered()
+      const [d1, d2, d3, d4] = dager
+      const maned = `${d1.slice(0, 7)}-01`
+      const [holder, a, b] = [new Okt(db), new Okt(db), new Okt(db)]
+      try {
+        expect(await holder.kjor(`begin; select 1 from public.personal_klokker where fagmiljo_id = ${S} and maned = '${maned}' and slag = 'kalender' for update;`)).toBe(
+          '00000',
+        )
+        expect(await a.kjor('begin;')).toBe('00000')
+        expect(await b.kjor('begin;')).toBe('00000')
+        const svarA = a.send(endreCeller([fritak(db, d1), merknad(db, d2)]))()
+        expect(await a.venterFortsatt(svarA, 500)).toBe(true)
+        const svarB = b.send(endreCeller([merknad(db, d3), fritak(db, d4)]))()
+        expect(await b.venterFortsatt(svarB, 500)).toBe(true)
+        expect(await holder.kjor('commit;')).toBe('00000')
+        expect(await svarA).toBe('00000')
+        expect(await a.kjor('commit;')).toBe('00000')
+        expect(await svarB).toBe('00000')
+        expect(await b.kjor('commit;')).toBe('00000')
+      } finally {
+        holder.avslutt()
+        a.avslutt()
+        b.avslutt()
+      }
+      expect(slutt(db)).toBe(ventet)
+      // Begge radene er ringt, fritaksraden ved slutten av transaksjonene.
+      expect(psql(db, `select count(*) from public.personal_klokker where fagmiljo_id = ${S} and maned = '${maned}' and siste_endring > now() - interval '1 minute'`)).toBe('2')
     }, 30_000)
   })
 

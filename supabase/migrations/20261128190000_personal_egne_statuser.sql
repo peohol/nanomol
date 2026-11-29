@@ -20,7 +20,9 @@
 --    hendelsene. Et fritak alene ringer ikke den raden (A-FRI-04), men en egen
 --    rad for måneden (`slag = 'fritak'`), som bare de som kan gi vaktfritak i
 --    fagmiljøet, ser, så en annen administrator får det i sanntid (A-FRI-06).
---    De andre får ingen hendelse.
+--    De andre får ingen hendelse. Fritaksradene ringes når transaksjonen
+--    avsluttes, etter alle de vanlige radene, så de to slagene alltid låses i
+--    samme rekkefølge (ingen vranglås mellom uavhengige endringer).
 -- 4. **Vaktikonene**: Vakt 1 og Vakt 2 får sine egne ikoner i Sandkasse
 --    (`shield-1` og `shield-2`, som `defaultRuleSet()`), med en ny versjon av
 --    oppsettet som gjelder fra i dag.
@@ -33,8 +35,8 @@
 -- `20261127210000_personal_grunnmur.sql`, `20261128050000_personal_medarbeidere.sql`
 -- og `20261127220000_personal_kalender.sql`, fjerner utløserne `*_klokke_*`,
 -- tar `public.personal_klokker` ut av publikasjonen og fjerner den og de nye
--- funksjonene (også `public.mine_fritaksfagmiljoer`). Vaktikonene står (en ny versjon av oppsettet kan sette dem
--- tilbake).
+-- funksjonene (også `public.mine_fritaksfagmiljoer`) og `personal.fritaksringer`.
+-- Vaktikonene står (en ny versjon av oppsettet kan sette dem tilbake).
 
 -- --- 1. Handlingene ---------------------------------------------------------------
 
@@ -528,12 +530,65 @@ as $$
   where k.xmin <> pg_current_xact_id()::xid
 $$;
 
+-- Fritaksradene ringes først når transaksjonen avsluttes. Låserekkefølgen er da
+-- den samme for alle: de vanlige radene underveis, i stigende måned (cellene
+-- lagres i stigende dato), og så fritaksradene samlet, sortert, ved slutten.
+-- En transaksjon som venter på en fritaksrad, holder alle sine vanlige rader og
+-- venter ikke på flere, og en som venter på en vanlig rad, holder ingen
+-- fritaksrad, så to uavhengige endringer i samme måned venter på hverandre i
+-- stedet for å gi vranglås (40P01), også når den ene endrer bare fritaket og
+-- den andre det de andre ser, i én eller flere kommandoer. Et fritak låser
+-- heller aldri den vanlige raden, så kolleger merker ikke noe til det.
+-- Tabellen holder månedene som skal ringes, per transaksjon; den tømmes ved
+-- slutten (og forsvinner med en avbrutt transaksjon).
+create table personal.fritaksringer (
+  transaksjon xid8 not null default pg_current_xact_id(),
+  fagmiljo_id uuid not null,
+  maned date not null,
+  primary key (transaksjon, fagmiljo_id, maned)
+);
+
+alter table personal.fritaksringer enable row level security;
+revoke all on personal.fritaksringer from public, anon, authenticated;
+
+comment on table personal.fritaksringer is
+  'Fritaksringingene som venter til transaksjonen avsluttes (dørklokken, docs/personal-database.md). Tom utenfor en transaksjon.';
+
+-- Ved slutten av transaksjonen: ring alle fritaksradene den har samlet, i fast
+-- rekkefølge (`ring_klokker`), og tøm den. Den første utløsningen tar alle; de
+-- neste finner ingen.
+create function personal.ring_fritak_ved_slutt()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  f uuid[];
+  m date[];
+begin
+  with tatt as (
+    delete from personal.fritaksringer r where r.transaksjon = pg_current_xact_id() returning r.fagmiljo_id, r.maned
+  )
+  select array_agg(t.fagmiljo_id), array_agg(t.maned) into f, m from tatt t;
+  if f is not null then
+    perform personal.ring_klokker(f, m, 'fritak');
+  end if;
+  return null;
+end;
+$$;
+
+create constraint trigger fritaksringer_ved_slutt
+after insert on personal.fritaksringer
+deferrable initially deferred
+for each row execute function personal.ring_fritak_ved_slutt();
+
 -- Kalenderoppføringene ringer måneden når noe kollegaene ser, er endret: en
 -- ny eller fjernet registrering, statusen, tiden, merknaden, låsen eller
 -- regelversjonen. Fritaket alene ringer bare fritaksraden for måneden, som
 -- bare de som kan gi vaktfritak, ser, så hendelsene for de andre er like med
--- og uten fritak (A-FRI-04, A-FRI-06, K-TIL-4). Kontoslettingens nulling av
--- hvem som endret, ringer ingen.
+-- og uten fritak (A-FRI-04, A-FRI-06, K-TIL-4), og først når transaksjonen
+-- avsluttes (over). Kontoslettingens nulling av hvem som endret, ringer ingen.
 create function personal.klokke_oppforinger()
 returns trigger
 language plpgsql
@@ -551,12 +606,14 @@ begin
     join gamle g on g.medarbeider_id = n.medarbeider_id and g.dato = n.dato
     where (n.id, n.status_id, n.fra_min, n.til_min, n.merknad, n.laast, n.regelversjon)
       is distinct from (g.id, g.status_id, g.fra_min, g.til_min, g.merknad, g.laast, g.regelversjon);
-    perform personal.ring_klokker(array_agg(n.fagmiljo_id), array_agg(n.dato), 'fritak')
+    insert into personal.fritaksringer (fagmiljo_id, maned)
+    select distinct n.fagmiljo_id, date_trunc('month', n.dato)::date
     from nye n
     join gamle g on g.medarbeider_id = n.medarbeider_id and g.dato = n.dato
     where (n.id, n.status_id, n.fra_min, n.til_min, n.merknad, n.laast, n.regelversjon)
       is not distinct from (g.id, g.status_id, g.fra_min, g.til_min, g.merknad, g.laast, g.regelversjon)
-      and (n.fritak, n.fritak_revisjon) is distinct from (g.fritak, g.fritak_revisjon);
+      and (n.fritak, n.fritak_revisjon) is distinct from (g.fritak, g.fritak_revisjon)
+    on conflict do nothing;
   end if;
   return null;
 end;
