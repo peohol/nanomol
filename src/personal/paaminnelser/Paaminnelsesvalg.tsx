@@ -2,6 +2,7 @@ import { compareReminders, daysBeforeLabel, nextReminder, REMINDER_LIMITS, remin
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useRettigheter } from '../../auth/rettigheter'
 import { Button } from '../../components/Button'
+import { useBevart } from '../../oppdatering/Bevaring'
 import { personalfagmiljo } from '../../personaltilgang'
 import { PAAMINNELSESTJENESTE, type Paaminnelsestjeneste, type Paaminnelsesvalg as Valg } from './api'
 import './paaminnelser.css'
@@ -22,8 +23,12 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
   const fagmiljo = personalfagmiljo(useRettigheter())
   const [valg, setValg] = useState<Valg | null>(null)
   const [feil, setFeil] = useState<string | null>(null)
-  // Det siste som er sendt; et eldre svar overskriver ikke et nyere valg.
+  // Det siste valget. Lagringene går én om gangen, og en som er gått forbi
+  // av et nyere valg før den er sendt, sendes ikke: databasen får dem i
+  // samme rekkefølge som de ble gjort, og et eldre svar overskriver ikke et
+  // nyere valg på skjermen.
   const sist = useRef(0)
+  const ko = useRef<Promise<void>>(Promise.resolve())
   const id = useId()
   const fagmiljoId = fagmiljo?.id ?? null
 
@@ -51,14 +56,19 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
       }
       setFeil(null)
       const nr = ++sist.current
-      try {
-        const svar = await tjeneste.lagre(fagmiljoId, neste)
-        if (nr === sist.current) setValg(svar)
-      } catch (aarsak) {
+      const send = async () => {
         if (nr !== sist.current) return
-        setFeil(aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET)
-        tjeneste.hent(fagmiljoId).then(setValg, () => undefined)
+        try {
+          const svar = await tjeneste.lagre(fagmiljoId, neste)
+          if (nr === sist.current) setValg(svar)
+        } catch (aarsak) {
+          if (nr !== sist.current) return
+          setFeil(aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET)
+          await tjeneste.hent(fagmiljoId).then(setValg, () => undefined)
+        }
       }
+      ko.current = ko.current.then(send)
+      await ko.current
     },
     [fagmiljoId, tjeneste, valg],
   )
@@ -94,7 +104,7 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
             {mine.length > 0 && (
               <ul className="paaminnelser__liste">
                 {mine.map((r, i) => (
-                  <Rad key={`${r.daysBefore}-${r.time}-${i}`} navn={o.navn} paaminnelse={r} onEndre={(n) => bytt(r, n)} onFjern={() => void lagre(alle.filter((x) => x !== r))} />
+                  <Rad key={`${r.daysBefore}-${r.time}-${i}`} fagmiljo={fagmiljoId} navn={o.navn} paaminnelse={r} onEndre={(n) => bytt(r, n)} onFjern={() => void lagre(alle.filter((x) => x !== r))} />
                 ))}
               </ul>
             )}
@@ -115,10 +125,32 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
   )
 }
 
-/** Én påminnelse: når (dager før) og klokkeslettet, som lagres når feltet forlates. */
-function Rad({ navn, paaminnelse, onEndre, onFjern }: { navn: string; paaminnelse: Reminder; onEndre: (r: Reminder) => void; onFjern: () => void }) {
-  const [tid, setTid] = useState(paaminnelse.time)
-  useEffect(() => setTid(paaminnelse.time), [paaminnelse.time])
+/**
+ * Én påminnelse: når (dager før) og klokkeslettet, som lagres når feltet
+ * forlates. Et klokkeslett som ikke er lagret ennå, kommer tilbake etter en
+ * oppdatering av appen.
+ */
+function Rad({
+  fagmiljo,
+  navn,
+  paaminnelse,
+  onEndre,
+  onFjern,
+}: {
+  fagmiljo: string | null
+  navn: string
+  paaminnelse: Reminder
+  onEndre: (r: Reminder) => void
+  onFjern: () => void
+}) {
+  const [tid, setTid] = useBevart(`kalenderpaaminnelse/${fagmiljo}/${paaminnelse.statusId}/${paaminnelse.daysBefore}/${paaminnelse.time}`, paaminnelse.time)
+  // Et nytt lagret klokkeslett erstatter utkastet; det bevarte står når raden kommer tilbake.
+  const lagretTid = useRef(paaminnelse.time)
+  useEffect(() => {
+    if (lagretTid.current === paaminnelse.time) return
+    lagretTid.current = paaminnelse.time
+    setTid(paaminnelse.time)
+  }, [paaminnelse.time, setTid])
   const lagreTid = () => {
     if (tid && tid !== paaminnelse.time) onEndre({ ...paaminnelse, time: tid })
   }

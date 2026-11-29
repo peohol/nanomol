@@ -15,6 +15,7 @@ import { VARSELFORMAL } from '../../enhetsvarsler/formal'
 import type { Paaminnelsestjeneste } from '../../personal/paaminnelser/api'
 import { lesPaaminnelsesvalg } from '../../personal/paaminnelser/api'
 import { KALENDERFORMAL } from '../../personal/paaminnelser/Kalendervarsler'
+import { glemBildet, oppdaterOgTaVare } from '../../oppdatering/bevaring'
 import { Paaminnelsesvalg } from '../../personal/paaminnelser/Paaminnelsesvalg'
 
 const LAB: Fagmiljoreferanse = { id: 'lab', nokkel: 'lab', navn: 'Syntetisk lab', standard: true, apent: true, ikon: 'laboratorium' }
@@ -27,7 +28,11 @@ vi.mock('../../auth/rettigheter', async (original) => ({
 vi.mock('../../auth/okt', () => ({ useProfil: () => ({ id: 'meg' }) }))
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  glemBildet()
+  sessionStorage.clear()
+})
 
 const OPPGAVER = [
   { status: 'vakt1', navn: 'Vakt 1' },
@@ -83,6 +88,45 @@ describe('valgene per oppgavetype', () => {
     // Den første (to dager før) gjort lik den neste: feilen vises, og ingenting sendes.
     await userEvent.selectOptions(within(referent).getAllByRole('combobox')[0]!, 'Dagen før')
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'To påminnelser er like.')
+    expect(t.lagre).not.toHaveBeenCalled()
+  })
+
+  it('lagrer én om gangen, i rekkefølge, og hopper over et valg som er gått forbi før det er sendt', async () => {
+    const ventende: { liste: Reminder[]; svar: () => void }[] = []
+    const { t } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }], (_f, l) =>
+      new Promise((ferdig) => ventende.push({ liste: [...l], svar: () => ferdig({ oppgaver: OPPGAVER, paaminnelser: [...l], medarbeider: true }) })),
+    )
+    render(<Paaminnelsesvalg tjeneste={t} />)
+    await screen.findByRole('group', { name: 'Vakt 1' })
+    // Raden tegnes på nytt for hvert valg, så feltet hentes hver gang.
+    const naar = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Vakt 1: når' })
+    await userEvent.selectOptions(naar(), 'Samme dag')
+    await userEvent.selectOptions(naar(), '2 dager før')
+    await userEvent.selectOptions(naar(), '3 dager før')
+    // Bare det første er sendt; de neste venter på svaret.
+    expect(ventende.map((v) => v.liste[0]!.daysBefore)).toEqual([0])
+    ventende[0]!.svar()
+    // Det mellomste er gått forbi og sendes aldri; det siste sendes etter det første.
+    await waitFor(() => expect(ventende.map((v) => v.liste[0]!.daysBefore)).toEqual([0, 3]))
+    ventende[1]!.svar()
+    await waitFor(() => expect(naar().value).toBe('3'))
+    expect(t.lagre).toHaveBeenCalledTimes(2)
+  })
+
+  it('tar vare på et klokkeslett som ikke er lagret ennå, når appen oppdateres', async () => {
+    const start = [{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }]
+    const { t } = falsk(start)
+    render(<Paaminnelsesvalg tjeneste={t} />)
+    const kl = within(await screen.findByRole('group', { name: 'Vakt 1' })).getByLabelText<HTMLInputElement>('Vakt 1: klokkeslett')
+    await userEvent.clear(kl)
+    await userEvent.type(kl, '06:45')
+    // «Oppdater nå» før feltet er forlatt: den nye versjonen viser utkastet, og ingenting er lagret.
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    render(<Paaminnelsesvalg tjeneste={falsk(start).t} />)
+    const igjen = within(await screen.findByRole('group', { name: 'Vakt 1' })).getByLabelText<HTMLInputElement>('Vakt 1: klokkeslett')
+    expect(igjen.value).toBe('06:45')
     expect(t.lagre).not.toHaveBeenCalled()
   })
 
