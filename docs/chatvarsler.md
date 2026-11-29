@@ -70,14 +70,28 @@ eller avsendernavn krever et nytt ja fra Peder.
    (`{ handling: 'nokkel' }`), abonnerer hos nettleserens push-tjeneste og
    lagrer abonnementet (`lagre_pushabonnement`), bare med innloggingen til
    kontoen som slo på (`src/auth/kontobundet.ts`): har en annen logget inn
-   imens, lagres det ikke, og abonnementet avsluttes. Påslag, avslag,
-   synkroniseringen ved innlogging og avslutningen ved utlogging skjer én om
-   gangen, i rekkefølge, og hver gjelder bare kontoen den ble satt i gang for:
+   imens, lagres det ikke, og abonnementet avsluttes. Står endepunktet på en
+   annen konto hos serveren, avviser `lagre_pushabonnement` det (`PT409`), og
+   appen avslutter det og prøver én gang med et nytt endepunkt; bryteren står
+   på først når serveren har abonnementet for kontoen. Et abonnement på enheten
+   som ikke hører til kontoen som slår på, brukes aldri: det avsluttes, og et
+   nytt lages.
+   Abonnementet, tjenestearbeideren og eieren er felles for alle faner i
+   nettleseren. Påslag, avslag, synkroniseringen ved innlogging og
+   avslutningen ved utlogging skjer derfor én om gangen i hele nettleseren, i
+   rekkefølge (Web Locks, `ousfar/chatvarsler/enhet`; uten den støttes ikke
+   varslene), og hver gjelder bare kontoen som er logget inn når den kjører:
    en sen avslåing eller utlogging fra en tidligere konto rører ikke
-   abonnementet til en som har logget inn etterpå, og slettingen
-   (`slett_pushabonnement`) sendes bare med den tidligere kontoens innlogging. Hvilken konto
+   abonnementet til en som har logget inn etterpå, i samme fane eller en
+   annen, og slettingen (`slett_pushabonnement`) sendes bare med den
+   tidligere kontoens innlogging. Kjører utloggingen etter fristen på tre
+   sekunder, avsluttes abonnementet likevel på enheten. Hvilken konto
    abonnementet på enheten hører til, står i nettleserens lokale lager
-   (`src/chatvarsler/enhet.ts`).
+   (`src/chatvarsler/enhet.ts`); uten lokalt lager slås varslene ikke på, og
+   eieren glemmes bare av en operasjon som fant den samme eieren da den
+   begynte. Bryteren står på bare når abonnementet hører til kontoen som ser
+   den; en annen kontos abonnement vises som av. Den leses på nytt etter hver
+   operasjon og når en annen fane endrer eieren.
 2. **Køen.** Utløserne `gruppemeldinger_chatvarsel` og
    `direktemeldinger_chatvarsel` legger en ny melding i køen når minst én
    mottaker har et abonnement. Mottakerne avgjøres av
@@ -162,9 +176,12 @@ Endres `favicon.svg`, lages de på nytt.
   Vault etterlignet).
 - `src/__tests__/chatvarsler.webpush.test.ts`: krypteringen mot eksempelet i
   RFC 8291 og VAPID-signaturen.
-- `src/__tests__/chatvarsler.enhet.test.ts`: enheten med en falsk nettleser, og
-  at tjenestearbeideren, databasen og appen er enige om adressene.
+- `src/__tests__/chatvarsler.enhet.test.ts`: enheten med en falsk nettleser
+  (`src/__tests__/hjelp/pushnettleser.ts`, også med to faner som deler
+  abonnementet, lageret og låsen), og at tjenestearbeideren, databasen og
+  appen er enige om adressene.
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren og «Chatmeldinger» i
-  varselinnstillingene, og knappen dit fra chatinnstillingene.
+  varselinnstillingene, og knappen dit fra chatinnstillingene; bryteren i to
+  faner etter et kontobytte.
 - `src/__tests__/qa/chatvarslernettleser.ts`: tjenestearbeideren i en ekte
   nettleser i det lokale testmiljøet (varselet vises og åpner samtalen).

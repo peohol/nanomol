@@ -16,6 +16,7 @@ import { direktemeldingene } from '../direktemeldinger/useDirekte'
 import { lesFormalvalg, VARSELFORMAL } from '../enhetsvarsler/formal'
 import { lyttEtterApning } from '../varsler/bjella'
 import { meldOktskifte } from '../auth/oktskifte'
+import { falskNettleser, port } from './hjelp/pushnettleser'
 
 let profil = 'meg'
 let kontekst: string | null = 'lab'
@@ -35,6 +36,7 @@ afterEach(() => {
 function falske(start: Varseltilstand, slaPa: () => Promise<Varseltilstand> = async () => 'pa'): Chatvarsler {
   return {
     tilstand: vi.fn(async () => start),
+    lytt: vi.fn(() => () => undefined),
     slaPa: vi.fn(slaPa),
     slaAv: vi.fn(async () => 'av' as const),
     synk: vi.fn(async () => undefined),
@@ -533,6 +535,76 @@ describe('svar som kommer i en annen rekkefølge enn de ble bedt om', () => {
 })
 
 const bryter_ = () => screen.getByRole<HTMLInputElement>('switch', { name: /Varsler på denne enheten/ })
+
+describe('bryteren for enheten med nettleserens abonnement, i to faner', () => {
+  const A = 'https://fcm.googleapis.com/fcm/send/a'
+  const ENHET = /Varsler på denne enheten/
+  /**
+   * Bruker-1 sitt abonnement står på enheten; bruker-2 har logget inn, og
+   * synkroniseringen holdes til porten åpnes (med `feil`: avslutningen feiler da).
+   */
+  function etterKontobytte(feil?: Error) {
+    profil = 'bruker-2'
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: 'bruker-2', rader: { [A]: 'bruker-1' } })
+    const p = port()
+    n.fra!.unsubscribe.mockImplementationOnce(async () => {
+      await p.vent()
+      if (feil) throw feil
+      n.abonnert.delete(n.fra!)
+      return true
+    })
+    const en = n.fane()
+    const to = n.fane()
+    const synk = en.synk('bruker-2').then(
+      () => null,
+      (e: unknown) => e,
+    )
+    render(
+      <>
+        <section aria-label="fane 1">
+          <Enhetsbryter varsler={en} />
+          <Enhetsbryter varsler={en} />
+        </section>
+        <section aria-label="fane 2">
+          <Enhetsbryter varsler={to} />
+        </section>
+      </>,
+    )
+    const brytere = () => screen.getAllByRole<HTMLInputElement>('switch', { name: ENHET })
+    return { n, en, to, synk, slipp: p.apne, brytere }
+  }
+
+  afterEach(() => {
+    profil = 'meg'
+  })
+
+  it('viser av, ikke på, for en annen kontos abonnement før og etter synkroniseringen, og påslag virker i begge faner', async () => {
+    const { n, synk, slipp, brytere } = etterKontobytte()
+    await waitFor(() => expect(brytere()).toHaveLength(3))
+    for (const b of brytere()) expect(b.checked).toBe(false)
+    slipp()
+    expect(await synk).toBeNull()
+    expect(n.abonnert.size).toBe(0)
+    await new Promise((r) => setTimeout(r, 20))
+    for (const b of brytere()) expect(b.checked).toBe(false)
+    // Slått på i fane 1: alle tre bryterne står på, også i fane 2.
+    await userEvent.click(brytere()[0]!)
+    await waitFor(() => expect(brytere().map((b) => b.checked)).toEqual([true, true, true]))
+    expect(Object.fromEntries(n.hosServeren)).toEqual({ [A]: 'bruker-1', 'https://fcm.googleapis.com/fcm/send/ny': 'bruker-2' })
+  })
+
+  it('viser av når synkroniseringen ikke får avsluttet det gamle abonnementet', async () => {
+    const { synk, slipp, brytere } = etterKontobytte(new Error('nettleseren svarer ikke'))
+    await waitFor(() => expect(brytere()).toHaveLength(3))
+    slipp()
+    expect(String(await synk)).toContain('svarer ikke')
+    await new Promise((r) => setTimeout(r, 20))
+    for (const b of brytere()) expect(b.checked).toBe(false)
+    // Påslaget gir bruker-2 et eget abonnement likevel.
+    await userEvent.click(brytere()[2]!)
+    await waitFor(() => expect(brytere().map((b) => b.checked)).toEqual([true, true, true]))
+  })
+})
 
 describe('Chatinnstillinger', () => {
   it('viser veien til varselinnstillingene øverst, over valgene for direktemeldingene', async () => {

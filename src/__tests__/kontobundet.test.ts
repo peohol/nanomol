@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const t = vi.hoisted(() => ({
   okt: null as null | { user: { id: string }; access_token: string },
   kall: [] as { navn: string; argumenter: unknown; autorisering: string | null }[],
+  /** Feilen databasen gir på neste kall, eller `null`. */
+  feil: null as null | { code: string; message: string },
 }))
 
 vi.mock('../auth/klient', () => ({
@@ -17,7 +19,9 @@ vi.mock('../auth/klient', () => ({
     rpc: (navn: string, argumenter: unknown) => {
       const kall = { navn, argumenter, autorisering: null as string | null }
       t.kall.push(kall)
-      const svar = Promise.resolve({ data: { versjon: 'v2' }, error: null })
+      const error = t.feil
+      t.feil = null
+      const svar = Promise.resolve({ data: error ? null : { versjon: 'v2' }, error })
       return Object.assign(svar, {
         setHeader: (navn: string, verdi: string) => {
           if (navn === 'Authorization') kall.autorisering = verdi
@@ -29,6 +33,7 @@ vi.mock('../auth/klient', () => ({
 }))
 
 const { AnnenKonto, ANNEN_KONTO, rpcForKonto } = await import('../auth/kontobundet')
+const { EndepunktOpptatt } = await import('../chatvarsler/enhet')
 const { settFormalvalg } = await import('../enhetsvarsler/api')
 const { PAAMINNELSESTJENESTE } = await import('../personal/paaminnelser/api')
 const { varselserver } = await import('../chatvarsler/api')
@@ -36,6 +41,7 @@ const { varselserver } = await import('../chatvarsler/api')
 beforeEach(() => {
   t.okt = { user: { id: 'kari' }, access_token: 'token-kari' }
   t.kall = []
+  t.feil = null
 })
 
 describe('kall bundet til kontoen', () => {
@@ -71,5 +77,15 @@ describe('kall bundet til kontoen', () => {
     await expect(settFormalvalg('kalender', true, 'kari')).rejects.toBeInstanceOf(AnnenKonto)
     await expect(varselserver.lagre(abonnement, 'kari')).rejects.toBeInstanceOf(AnnenKonto)
     expect(t.kall).toEqual([])
+  })
+
+  it('et endepunkt som står på en annen konto hos serveren (PT409), gir EndepunktOpptatt, og andre feil en vanlig feil', async () => {
+    const abonnement = { endepunkt: 'https://push.invalid/1', p256dh: 'p', auth: 'a' }
+    t.feil = { code: 'PT409', message: 'Endepunktet står på en annen konto.' }
+    await expect(varselserver.lagre(abonnement, 'kari')).rejects.toBeInstanceOf(EndepunktOpptatt)
+    t.feil = { code: '42501', message: 'nei' }
+    const annen = await varselserver.lagre(abonnement, 'kari').catch((e: unknown) => e)
+    expect(annen).toBeInstanceOf(Error)
+    expect(annen).not.toBeInstanceOf(EndepunktOpptatt)
   })
 })

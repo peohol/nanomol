@@ -118,11 +118,12 @@ afterEach(async () => {
 })
 
 describe('abonnementene', () => {
-  it('lagres for den innloggede, og et endepunkt som står på en annen, røres ikke', async () => {
+  it('lagres for den innloggede, og et endepunkt som står på en annen, røres ikke og avvises med PT409', async () => {
     const a = enheter.vanligA.abonnement
     await lagre('vanligA', a)
     expect(await abonnementer()).toEqual([{ endepunkt: a.endepunkt, bruker_id: id('vanligA') }])
-    await lagre('vanligB', { ...a, auth: enheter.vanligB.abonnement.auth })
+    // Kallet går ikke bra uten at noe er lagret for den innloggede (src/chatvarsler/enhet.ts lager da et nytt endepunkt).
+    expect((await feilFra(() => lagre('vanligB', { ...a, auth: enheter.vanligB.abonnement.auth })))?.code).toBe('PT409')
     expect(await abonnementer()).toEqual([{ endepunkt: a.endepunkt, bruker_id: id('vanligA') }])
     const [rad] = (await db.query<{ auth: string }>('select auth from public.pushabonnementer')).rows
     expect(rad!.auth).toBe(a.auth)

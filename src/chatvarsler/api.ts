@@ -6,13 +6,17 @@
  */
 import { klient } from '../auth/klient'
 import { innlogget, rpcForKonto } from '../auth/kontobundet'
-import { lagChatvarsler, type Varselserver } from './enhet'
+import { EndepunktOpptatt, LAASNAVN, lagChatvarsler, type Varselserver } from './enhet'
 
 const FUNKSJON = 'chatvarsel'
+
+/** Endepunktet står på en annen konto (`lagre_pushabonnement`). */
+const OPPTATT = 'PT409'
 
 /** Med `bruker` bare med innloggingen til den kontoen, så abonnementet aldri knyttes til en annen. */
 async function rpc(navn: string, argumenter: Record<string, unknown>, bruker?: string): Promise<void> {
   const { error } = await (bruker ? rpcForKonto(bruker, navn, argumenter) : klient().rpc(navn, argumenter))
+  if (error?.code === OPPTATT) throw new EndepunktOpptatt()
   if (error) throw new Error('Kunne ikke lagre valget. Prøv igjen.')
 }
 
@@ -42,6 +46,12 @@ export const chatvarsler =
         })(),
         server: varselserver,
         innlogget,
+        laas: window.navigator.locks ? <T,>(operasjon: () => Promise<T>) => window.navigator.locks.request(LAASNAVN, operasjon) as Promise<T> : null,
+        vedLagerendring: (lytter) => {
+          const vedEndring = (h: StorageEvent) => lytter(h.key)
+          window.addEventListener('storage', vedEndring)
+          return () => window.removeEventListener('storage', vedEndring)
+        },
         grunnadresse: document.baseURI,
       })
 

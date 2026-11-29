@@ -1,6 +1,7 @@
 /**
- * Varslene på enheten (`src/chatvarsler/enhet.ts`) med en falsk nettleser:
- * tilstandene, å slå på og av, kontobytte og utlogging, og at
+ * Varslene på enheten (`src/chatvarsler/enhet.ts`) med en falsk nettleser
+ * (`hjelp/pushnettleser.ts`): tilstandene, å slå på og av, kontobytte og
+ * utlogging, også i to faner som deler abonnementet, og at
  * tjenestearbeideren og appen er enige om meldingen og adressene.
  */
 import { readFileSync } from 'node:fs'
@@ -9,112 +10,42 @@ import { describe, expect, it, vi } from 'vitest'
 import { chatadresse } from '@delt/chatvarsel'
 import { MAKS_STI, VARSELSTI } from '@delt/enhetsvarsel'
 import { AnnenKonto } from '../auth/annenkonto'
-import { APNE_MELDING, EIERNOKKEL, lagChatvarsler, TJENESTEARBEIDER, type Lagretabonnement, type Varselserver } from '../chatvarsler/enhet'
+import { APNE_MELDING, EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
+import { falskNettleser, NYTT, port, type Nettleseroppsett } from './hjelp/pushnettleser'
 
-const NOKKEL = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
-const nokkelbytes = (b64: string) => {
-  const vanlig = b64.replace(/-/g, '+').replace(/_/g, '/')
-  return Uint8Array.from(atob(vanlig + '='.repeat((4 - (vanlig.length % 4)) % 4)), (c) => c.charCodeAt(0)).buffer
-}
+const A = 'https://fcm.googleapis.com/fcm/send/a'
 
-function falskAbonnement(endepunkt: string, nokkel = NOKKEL) {
-  const a = {
-    endpoint: endepunkt,
-    options: { applicationServerKey: nokkelbytes(nokkel) },
-    getKey: (navn: string) => new Uint8Array(navn === 'auth' ? 16 : 65).fill(7).buffer,
-    unsubscribe: vi.fn(async () => {
-      abonnert.delete(a)
-      return true
-    }),
-  }
-  return a
-}
-const abonnert = new Set<ReturnType<typeof falskAbonnement>>()
-
-function oppsett({
-  tillatelse = 'default' as NotificationPermission,
-  svar = 'granted' as NotificationPermission,
-  stotte = true,
-  ua = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0',
-  eier = null as string | null,
-  abonnement = null as ReturnType<typeof falskAbonnement> | null,
-  /** Kontoen som er logget inn i fanen; kan byttes underveis (`okt.konto`). */
-  konto = 'bruker-1' as string | null,
-  /** Venter før registreringen hentes, som en treg nettleser. */
-  vent = async () => undefined as void,
-} = {}) {
-  const okt = { konto }
-  abonnert.clear()
-  if (abonnement) abonnert.add(abonnement)
-  let registrert = abonnement !== null
-  const lager = new Map<string, string>(eier ? [[EIERNOKKEL, eier]] : [])
-  const lagret: Lagretabonnement[] = []
-  const slettet: string[] = []
-  const server: Varselserver = {
-    nokkel: vi.fn(async () => NOKKEL),
-    // Som `auth/kontobundet.ts`: bare med innloggingen til den det gjelder.
-    lagre: vi.fn(async (a, bruker) => {
-      if (okt.konto !== bruker) throw new AnnenKonto()
-      lagret.push(a)
-    }),
-    slett: vi.fn(async (e, bruker) => {
-      if (okt.konto !== bruker) throw new AnnenKonto()
-      slettet.push(e)
-    }),
-  }
-  const pushManager = {
-    getSubscription: async () => [...abonnert][0] ?? null,
-    subscribe: vi.fn(async () => {
-      const a = falskAbonnement('https://fcm.googleapis.com/fcm/send/ny')
-      abonnert.add(a)
-      return a
-    }),
-  }
-  const Notification = {
-    permission: tillatelse,
-    requestPermission: vi.fn(async () => (Notification.permission = svar)),
-  }
-  const register = vi.fn(async () => {
-    registrert = true
-    return { pushManager }
-  })
-  const navigator = {
-    userAgent: ua,
-    platform: ua.includes('iPhone') ? 'iPhone' : 'Linux x86_64',
-    maxTouchPoints: 0,
-    ...(stotte && {
-      serviceWorker: { register, ready: Promise.resolve(), getRegistration: async () => {
-        await vent()
-        return registrert ? { pushManager } : undefined
-      },
-    },
-    }),
-  } as unknown as Navigator
-  const varsler = lagChatvarsler({
-    navigator,
-    vindu: {
-      isSecureContext: true,
-      matchMedia: () => ({ matches: false }) as MediaQueryList,
-      ...(stotte && { PushManager: {}, Notification: Notification as unknown as typeof globalThis.Notification }),
-    },
-    lager: { getItem: (k) => lager.get(k) ?? null, setItem: (k, v) => void lager.set(k, v), removeItem: (k) => void lager.delete(k) },
-    server,
-    innlogget: async () => okt.konto,
-    grunnadresse: 'https://ousfar.example/',
-  })
-  return { varsler, server, lagret, slettet, lager, register, Notification, pushManager, okt }
+/** Nettleseren med én fane. */
+function oppsett(o: Nettleseroppsett = {}) {
+  const n = falskNettleser(o)
+  return { ...n, varsler: n.fane() }
 }
 
 describe('tilstanden', () => {
   it('er «ustottet» uten push i nettleseren, og «hjemskjerm» i Safari på iPhone utenfor Hjem-skjermen', async () => {
-    expect(await oppsett({ stotte: false }).varsler.tilstand()).toBe('ustottet')
-    expect(await oppsett({ stotte: false, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1' }).varsler.tilstand()).toBe('hjemskjerm')
+    expect(await oppsett({ stotte: false }).varsler.tilstand('bruker-1')).toBe('ustottet')
+    expect(await oppsett({ stotte: false, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1' }).varsler.tilstand('bruker-1')).toBe('hjemskjerm')
+  })
+
+  it('er «ustottet» uten lås mellom fanene, og da gjør ingen operasjon noe', async () => {
+    const o = oppsett({ utenLaas: true, tillatelse: 'granted' })
+    expect(await o.varsler.tilstand('bruker-1')).toBe('ustottet')
+    expect(await o.varsler.slaPa('bruker-1')).toBe('ustottet')
+    expect(o.register).not.toHaveBeenCalled()
   })
 
   it('er «blokkert» når brukeren har sagt nei i nettleseren, og «av» før noe er valgt', async () => {
-    expect(await oppsett({ tillatelse: 'denied' }).varsler.tilstand()).toBe('blokkert')
-    expect(await oppsett().varsler.tilstand()).toBe('av')
-    expect(await oppsett({ tillatelse: 'granted' }).varsler.tilstand()).toBe('av')
+    expect(await oppsett({ tillatelse: 'denied' }).varsler.tilstand('bruker-1')).toBe('blokkert')
+    expect(await oppsett().varsler.tilstand('bruker-1')).toBe('av')
+    expect(await oppsett({ tillatelse: 'granted' }).varsler.tilstand('bruker-1')).toBe('av')
+  })
+
+  it('er «på» bare for kontoen abonnementet hører til: en annen kontos, eller et ingen vet hvem hører til, er av', async () => {
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1' })
+    expect(await o.varsler.tilstand('bruker-1')).toBe('pa')
+    expect(await o.varsler.tilstand('bruker-2')).toBe('av')
+    o.lager.clear()
+    expect(await o.varsler.tilstand('bruker-1')).toBe('av')
   })
 })
 
@@ -125,7 +56,7 @@ describe('å slå på og av', () => {
     expect(o.Notification.requestPermission).toHaveBeenCalledOnce()
     expect(o.register).toHaveBeenCalledWith(`https://ousfar.example/${TJENESTEARBEIDER}`, { scope: 'https://ousfar.example/' })
     expect(o.pushManager.subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: expect.any(Uint8Array) })
-    expect(o.lagret).toEqual([{ endepunkt: 'https://fcm.googleapis.com/fcm/send/ny', p256dh: expect.stringMatching(/^[A-Za-z0-9_-]{87}$/), auth: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/) }])
+    expect(o.lagret).toEqual([{ endepunkt: NYTT, p256dh: expect.stringMatching(/^[A-Za-z0-9_-]{87}$/), auth: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/) }])
     expect(o.lager.get(EIERNOKKEL)).toBe('bruker-1')
     // Bare med innloggingen til den som slo på (`auth/kontobundet.ts`).
     expect(o.server.lagre).toHaveBeenCalledWith(expect.anything(), 'bruker-1')
@@ -136,7 +67,7 @@ describe('å slå på og av', () => {
     // Kontoen er byttet før abonnementet lagres: kallet sendes ikke (`AnnenKonto`).
     vi.mocked(o.server.lagre).mockRejectedValueOnce(new Error('Du er ikke lenger logget inn som den som gjorde valget, så det er ikke lagret.'))
     await expect(o.varsler.slaPa('bruker-1')).rejects.toThrow('ikke lenger logget inn')
-    expect(await o.varsler.tilstand()).toBe('av')
+    expect(await o.varsler.tilstand('bruker-1')).toBe('av')
     expect(o.lager.has(EIERNOKKEL)).toBe(false)
     expect(o.lagret).toEqual([])
   })
@@ -152,61 +83,107 @@ describe('å slå på og av', () => {
     const o = oppsett()
     vi.mocked(o.server.lagre).mockRejectedValueOnce(new Error('nettverk'))
     await expect(o.varsler.slaPa('bruker-1')).rejects.toThrow('nettverk')
-    expect(await o.varsler.tilstand()).toBe('av')
+    expect(await o.varsler.tilstand('bruker-1')).toBe('av')
     expect(o.lager.has(EIERNOKKEL)).toBe(false)
   })
 
+  it('står ikke på når nettleseren ikke tar vare på hvem det hører til', async () => {
+    const o = oppsett()
+    o.lager.set = () => o.lager
+    await expect(o.varsler.slaPa('bruker-1')).rejects.toThrow('ikke lagrer valget')
+    expect(o.abonnert.size).toBe(0)
+    expect(o.hosServeren.size).toBe(0)
+    expect(await o.varsler.tilstand('bruker-1')).toBe('av')
+  })
+
   it('lager et nytt abonnement når serveren har byttet nøkkel', async () => {
-    const gammelt = falskAbonnement('https://fcm.googleapis.com/fcm/send/gammelt', 'AAAA')
-    const o = oppsett({ tillatelse: 'granted', abonnement: gammelt })
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1' })
+    o.fra!.options.applicationServerKey = new Uint8Array([0, 0, 0]).buffer
     await o.varsler.slaPa('bruker-1')
-    expect(gammelt.unsubscribe).toHaveBeenCalled()
-    expect(o.lagret.map((a) => a.endepunkt)).toEqual(['https://fcm.googleapis.com/fcm/send/ny'])
+    expect(o.fra!.unsubscribe).toHaveBeenCalled()
+    expect(o.lagret.map((a) => a.endepunkt)).toEqual([NYTT])
   })
 
   it('slår av: sletter på serveren, avslutter på enheten og glemmer eieren', async () => {
-    const a = falskAbonnement('https://fcm.googleapis.com/fcm/send/a')
-    const o = oppsett({ tillatelse: 'granted', abonnement: a, eier: 'bruker-1' })
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', rader: { [A]: 'bruker-1' } })
     expect(await o.varsler.slaAv('bruker-1')).toBe('av')
-    expect(o.slettet).toEqual([a.endpoint])
-    expect(a.unsubscribe).toHaveBeenCalled()
+    expect(o.slettet).toEqual([A])
+    expect(o.hosServeren.size).toBe(0)
+    expect(o.fra!.unsubscribe).toHaveBeenCalled()
     expect(o.lager.has(EIERNOKKEL)).toBe(false)
   })
 
   it('avslutter på enheten og glemmer eieren også når serveren ikke svarer', async () => {
-    const a = falskAbonnement('https://fcm.googleapis.com/fcm/send/a')
-    const o = oppsett({ tillatelse: 'granted', abonnement: a, eier: 'bruker-1' })
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1' })
     vi.mocked(o.server.slett).mockRejectedValueOnce(new Error('nettverk'))
     await expect(o.varsler.vedUtlogging('bruker-1')).rejects.toThrow('nettverk')
-    expect(a.unsubscribe).toHaveBeenCalled()
+    expect(o.fra!.unsubscribe).toHaveBeenCalled()
     expect(o.lager.has(EIERNOKKEL)).toBe(false)
-    expect(await o.varsler.tilstand()).toBe('av')
+    expect(await o.varsler.tilstand('bruker-1')).toBe('av')
   })
 
   it('logger ut på samme måte', async () => {
-    const a = falskAbonnement('https://fcm.googleapis.com/fcm/send/a')
-    const o = oppsett({ tillatelse: 'granted', abonnement: a, eier: 'bruker-1' })
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1' })
     await o.varsler.vedUtlogging('bruker-1')
-    expect(o.slettet).toEqual([a.endpoint])
-    expect(await o.varsler.tilstand()).toBe('av')
+    expect(o.slettet).toEqual([A])
+    expect(await o.varsler.tilstand('bruker-1')).toBe('av')
+  })
+})
+
+describe('serverregistreringen', () => {
+  it('bruker aldri et abonnement på enheten som ikke hører til kontoen: det avsluttes, og et nytt lagres', async () => {
+    for (const eier of ['bruker-1', null]) {
+      // Bruker-1 sitt abonnement står igjen hos serveren (slettingen ved utloggingen nådde ikke frem).
+      const o = oppsett({ tillatelse: 'granted', abonnement: A, eier, konto: 'bruker-2', rader: { [A]: 'bruker-1' } })
+      expect(await o.varsler.slaPa('bruker-2')).toBe('pa')
+      expect(o.fra!.unsubscribe).toHaveBeenCalled()
+      // Det gamle endepunktet er aldri sendt for bruker-2.
+      expect(vi.mocked(o.server.lagre).mock.calls.map(([a]) => a.endepunkt)).toEqual([NYTT])
+      expect(Object.fromEntries(o.hosServeren)).toEqual({ [A]: 'bruker-1', [NYTT]: 'bruker-2' })
+      expect(o.lager.get(EIERNOKKEL)).toBe('bruker-2')
+    }
+  })
+
+  it('står på først når serveren har det for kontoen: et endepunkt som står på en annen, byttes én gang', async () => {
+    // Push-tjenesten gir det samme endepunktet som står på bruker-1 hos serveren.
+    const o = oppsett({ konto: 'bruker-2', endepunkter: [A], rader: { [A]: 'bruker-1' } })
+    expect(await o.varsler.slaPa('bruker-2')).toBe('pa')
+    expect(o.pushManager.subscribe).toHaveBeenCalledTimes(2)
+    expect(Object.fromEntries(o.hosServeren)).toEqual({ [A]: 'bruker-1', [`${NYTT}-2`]: 'bruker-2' })
+    expect([...o.abonnert].map((a) => a.endpoint)).toEqual([`${NYTT}-2`])
+  })
+
+  it('står av når endepunktet fortsatt står på en annen: ingenting på enheten, ingen eier', async () => {
+    const o = oppsett({ konto: 'bruker-2', endepunkter: [A, A], rader: { [A]: 'bruker-1' } })
+    await expect(o.varsler.slaPa('bruker-2')).rejects.toThrow('Varsler kan ikke slås på akkurat nå')
+    expect(o.abonnert.size).toBe(0)
+    expect(o.lager.has(EIERNOKKEL)).toBe(false)
+    expect(Object.fromEntries(o.hosServeren)).toEqual({ [A]: 'bruker-1' })
+    expect(await o.varsler.tilstand('bruker-2')).toBe('av')
+  })
+
+  it('ved innlogging: et abonnement som står på en annen hos serveren, avsluttes', async () => {
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-2', konto: 'bruker-2', rader: { [A]: 'bruker-1' } })
+    await o.varsler.synk('bruker-2')
+    expect(o.fra!.unsubscribe).toHaveBeenCalled()
+    expect(o.lager.has(EIERNOKKEL)).toBe(false)
+    expect(await o.varsler.tilstand('bruker-2')).toBe('av')
   })
 })
 
 describe('ved innlogging', () => {
   it('lagrer abonnementet på nytt for den det hører til', async () => {
-    const a = falskAbonnement('https://fcm.googleapis.com/fcm/send/a')
-    const o = oppsett({ tillatelse: 'granted', abonnement: a, eier: 'bruker-1' })
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1' })
     await o.varsler.synk('bruker-1')
-    expect(o.lagret.map((x) => x.endepunkt)).toEqual([a.endpoint])
-    expect(a.unsubscribe).not.toHaveBeenCalled()
+    expect(o.lagret.map((x) => x.endepunkt)).toEqual([A])
+    expect(o.fra!.unsubscribe).not.toHaveBeenCalled()
   })
 
   it('avslutter et abonnement som hører til en annen konto, uten å lagre det for den nye', async () => {
     for (const eier of ['bruker-1', null]) {
-      const a = falskAbonnement('https://fcm.googleapis.com/fcm/send/a')
-      const o = oppsett({ tillatelse: 'granted', abonnement: a, eier, konto: 'bruker-2' })
+      const o = oppsett({ tillatelse: 'granted', abonnement: A, eier, konto: 'bruker-2' })
       await o.varsler.synk('bruker-2')
-      expect(a.unsubscribe).toHaveBeenCalled()
+      expect(o.fra!.unsubscribe).toHaveBeenCalled()
       expect(o.lagret).toEqual([])
       expect(o.slettet).toEqual([])
     }
@@ -220,17 +197,10 @@ describe('ved innlogging', () => {
 })
 
 describe('kontobytte mens noe pågår på enheten', () => {
-  /** En port som holder til den åpnes. */
-  function port() {
-    let apne: () => void = () => undefined
-    const venter = new Promise<void>((r) => (apne = r))
-    return { vent: () => venter, apne: () => apne() }
-  }
-
   it('lar ikke en påslåing knytte abonnementet til den som var logget inn, når en annen har logget inn imens', async () => {
     const o = oppsett()
     let slipp: () => void = () => undefined
-    vi.mocked(o.server.nokkel).mockImplementationOnce(() => new Promise((r) => (slipp = () => r(NOKKEL))))
+    vi.mocked(o.server.nokkel).mockImplementationOnce(() => new Promise((r) => (slipp = () => r('BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'))))
     const pa = o.varsler.slaPa('bruker-1')
     await vi.waitFor(() => expect(o.server.nokkel).toHaveBeenCalled())
     // Utlogget (tidsfristen på tre sekunder er gått), og bruker-2 logger inn.
@@ -242,16 +212,15 @@ describe('kontobytte mens noe pågår på enheten', () => {
     // Ingenting lagret for noen, ingen eier, og abonnementet er avsluttet.
     expect(o.lagret).toEqual([])
     expect(o.lager.has(EIERNOKKEL)).toBe(false)
-    expect(await o.varsler.tilstand()).toBe('av')
+    expect(await o.varsler.tilstand('bruker-2')).toBe('av')
     // Bruker-2 slår på: abonnementet er hens.
     expect(await o.varsler.slaPa('bruker-2')).toBe('pa')
     expect(o.lager.get(EIERNOKKEL)).toBe('bruker-2')
   })
 
   it('lar ikke en sen avslåing eller utlogging treffe abonnementet til den som har logget inn etterpå', async () => {
-    const a = falskAbonnement('https://fcm.googleapis.com/fcm/send/a')
     const p = port()
-    const o = oppsett({ tillatelse: 'granted', abonnement: a, eier: 'bruker-1', vent: p.vent })
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', vent: p.vent })
     // Bruker-1 slår av og logger ut mens nettleseren er treg.
     const av = o.varsler.slaAv('bruker-1')
     const ut = o.varsler.vedUtlogging('bruker-1')
@@ -263,31 +232,118 @@ describe('kontobytte mens noe pågår på enheten', () => {
     await Promise.allSettled([av, ut, synk])
     expect(await pa).toBe('pa')
     // Bruker-1 sitt abonnement er avsluttet på enheten, men ikke slettet med bruker-2 sin innlogging.
-    expect(a.unsubscribe).toHaveBeenCalled()
+    expect(o.fra!.unsubscribe).toHaveBeenCalled()
     expect(o.slettet).toEqual([])
     expect(vi.mocked(o.server.slett).mock.calls.every(([, b]) => b === 'bruker-1')).toBe(true)
     // Bruker-2 sitt abonnement står, og er hens.
     expect(o.lager.get(EIERNOKKEL)).toBe('bruker-2')
-    expect(await o.varsler.tilstand()).toBe('pa')
-    expect(o.lagret.map((x) => x.endepunkt)).toEqual(['https://fcm.googleapis.com/fcm/send/ny'])
+    expect(await o.varsler.tilstand('bruker-2')).toBe('pa')
+    expect(o.lagret.map((x) => x.endepunkt)).toEqual([NYTT])
     // En ny, sen avslåing eller utlogging fra bruker-1 rører det ikke.
-    await o.varsler.slaAv('bruker-1')
+    await expect(o.varsler.slaAv('bruker-1')).rejects.toBeInstanceOf(AnnenKonto)
     await o.varsler.vedUtlogging('bruker-1')
-    expect(await o.varsler.tilstand()).toBe('pa')
+    expect(await o.varsler.tilstand('bruker-2')).toBe('pa')
     expect(o.lager.get(EIERNOKKEL)).toBe('bruker-2')
   })
 
   it('gjør én operasjon om gangen, i den rekkefølgen de ble satt i gang', async () => {
-    const a = falskAbonnement('https://fcm.googleapis.com/fcm/send/a')
     const p = port()
-    const o = oppsett({ tillatelse: 'granted', abonnement: a, eier: 'bruker-1', vent: p.vent })
+    const o = oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', vent: p.vent })
     const rekkefolge: string[] = []
     const av = o.varsler.slaAv('bruker-1').then(() => rekkefolge.push('av'))
     const pa = o.varsler.slaPa('bruker-1').then(() => rekkefolge.push('på'))
     p.apne()
     await Promise.all([av, pa])
     expect(rekkefolge).toEqual(['av', 'på'])
-    expect(await o.varsler.tilstand()).toBe('pa')
+    expect(await o.varsler.tilstand('bruker-1')).toBe('pa')
+  })
+})
+
+describe('to faner i den samme nettleseren', () => {
+  /** Bruker-1 sitt abonnement, med slettingen hos serveren holdt til porten åpnes. */
+  function medTregSletting(o: Nettleseroppsett = {}) {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', rader: { [A]: 'bruker-1' }, ...o })
+    const p = port()
+    const slett = vi.mocked(n.server.slett).getMockImplementation()!
+    vi.mocked(n.server.slett).mockImplementationOnce(async (e, b) => {
+      // Sjekken av innloggingen skjer før kallet sendes (`auth/kontobundet.ts`); svaret er tregt.
+      const kall = slett(e, b)
+      await p.vent()
+      return kall
+    })
+    return { ...n, slipp: p.apne, en: n.fane(), to: n.fane() }
+  }
+
+  it('en eldre avslåing i fane 1 fjerner aldri eieren eller abonnementet bruker-2 slår på i fane 2', async () => {
+    const n = medTregSletting()
+    const av = n.en.slaAv('bruker-1')
+    await vi.waitFor(() => expect(n.server.slett).toHaveBeenCalled())
+    // Bruker-2 logger inn i fane 2 og slår på mens svaret på slettingen venter.
+    n.okt.konto = 'bruker-2'
+    const synk = n.to.synk('bruker-2')
+    const pa = n.to.slaPa('bruker-2')
+    n.slipp()
+    expect(await av).toBe('av')
+    await synk
+    expect(await pa).toBe('pa')
+    expect(n.lager.get(EIERNOKKEL)).toBe('bruker-2')
+    expect([...n.abonnert].map((a) => a.endpoint)).toEqual([NYTT])
+    expect(Object.fromEntries(n.hosServeren)).toEqual({ [NYTT]: 'bruker-2' })
+    expect(await n.en.tilstand('bruker-2')).toBe('pa')
+    expect(await n.to.tilstand('bruker-2')).toBe('pa')
+  })
+
+  it('også uten felles lås fjerner en eldre avslåing bare eieren den fant da den begynte', async () => {
+    const n = medTregSletting({ laasPerFane: true })
+    const av = n.en.slaAv('bruker-1')
+    await vi.waitFor(() => expect(n.server.slett).toHaveBeenCalled())
+    n.okt.konto = 'bruker-2'
+    await n.to.synk('bruker-2')
+    expect(await n.to.slaPa('bruker-2')).toBe('pa')
+    n.slipp()
+    await av
+    // Den eldre avslåingen fant bruker-1 som eier; bruker-2 sin står.
+    expect(n.lager.get(EIERNOKKEL)).toBe('bruker-2')
+    expect(await n.to.tilstand('bruker-2')).toBe('pa')
+  })
+
+  it('utloggingen etter fristen: bruker-1 sitt abonnement avsluttes, og bruker-2 får sitt eget', async () => {
+    const n = medTregSletting()
+    const ut = n.en.vedUtlogging('bruker-1')
+    await vi.waitFor(() => expect(n.server.slett).toHaveBeenCalled())
+    // Fristen på tre sekunder er gått: utlogget, og bruker-2 logger inn i fane 2.
+    n.okt.konto = null
+    n.okt.konto = 'bruker-2'
+    const synk = n.to.synk('bruker-2')
+    const pa = n.to.slaPa('bruker-2')
+    n.slipp()
+    await ut
+    await synk
+    expect(await pa).toBe('pa')
+    expect(n.fra!.unsubscribe).toHaveBeenCalled()
+    expect(Object.fromEntries(n.hosServeren)).toEqual({ [NYTT]: 'bruker-2' })
+    expect(n.lager.get(EIERNOKKEL)).toBe('bruker-2')
+  })
+
+  it('en utlogging som kjører etter at utloggingen er ferdig, avslutter fortsatt abonnementet på enheten', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', rader: { [A]: 'bruker-1' } })
+    n.okt.konto = null
+    await n.fane().vedUtlogging('bruker-1')
+    expect(n.fra!.unsubscribe).toHaveBeenCalled()
+    // Uten innlogging sendes ingen sletting; push-tjenesten sier at endepunktet er borte ved neste varsel.
+    expect(n.slettet).toEqual([])
+    expect(n.lager.has(EIERNOKKEL)).toBe(false)
+  })
+
+  it('en endring i den ene fanen meldes til den andre', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-1' })
+    const en = n.fane()
+    const to = n.fane()
+    const meldt = vi.fn()
+    en.lytt(meldt)
+    await to.slaPa('bruker-1')
+    expect(meldt).toHaveBeenCalled()
+    expect(await en.tilstand('bruker-1')).toBe('pa')
   })
 })
 

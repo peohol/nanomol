@@ -78,7 +78,10 @@ av ett sted står av overalt:
   hentingen ikke, vises ingen valg, bare feilen og «Prøv igjen».
 - Bryteren for enheten har ett lager per enhet og innlogget bruker, og er låst
   overalt mens den slås på eller av. En avlesning av enheten som er satt i
-  gang før en nyere avlesning eller endring, vises ikke.
+  gang før en nyere avlesning eller endring, vises ikke. Den står på bare når
+  abonnementet på enheten hører til brukeren, og leses på nytt når enheten kan
+  være endret (synkroniseringen ved innlogging, eller en annen fane;
+  docs/chatvarsler.md, «Abonnementet»).
 - Lagrene lever til økten slutter, så et valg lagres ferdig også når man går
   fra siden; feiler det mens ingen ser det, vises feilen neste gang, over det
   som er lagret. Når valgene vises igjen, hentes de på nytt.

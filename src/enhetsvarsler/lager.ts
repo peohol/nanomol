@@ -14,6 +14,9 @@
  *   vises ingen valg før «Prøv igjen».
  * - **Enheten** (`Enhetslager`): ett lager per enhet (`Chatvarsler`) og
  *   innlogget bruker. Mens den slås på eller av, er bryteren låst overalt.
+ *   Den står på bare når abonnementet hører til brukeren, og leses på nytt
+ *   når enheten kan være endret (synkroniseringen ved innlogging, eller en
+ *   annen fane).
  *
  * Lagrene lever til økten slutter, så et valg lagres ferdig også når man går
  * fra siden; feiler det mens ingen ser det, vises feilen neste gang. Ved
@@ -187,6 +190,7 @@ export const INGEN_ENHET: Enhetstilstand = { tilstand: null, lagrer: false, feil
 export class Enhetslager extends Deltlager<Enhetstilstand> {
   /** Den siste avlesningen eller endringen; et eldre svar vises ikke. */
   private siste = 0
+  private slippEnheten: () => void = () => undefined
 
   constructor(
     private readonly varsler: Chatvarsler,
@@ -195,8 +199,17 @@ export class Enhetslager extends Deltlager<Enhetstilstand> {
     super(INGEN_ENHET)
   }
 
+  /** Leser enheten, og igjen hver gang den kan være endret (synkroniseringen ved innlogging, eller en annen fane). */
   protected start(): void {
+    this.slippEnheten = this.varsler.lytt(() => {
+      if (this.apent && !this.tilstand.lagrer) this.lesOgVis()
+    })
     this.lesOgVis()
+  }
+
+  lukk(): void {
+    this.slippEnheten()
+    super.lukk()
   }
 
   /** Tillatelsen kan være endret i nettleseren imens. */
@@ -213,7 +226,7 @@ export class Enhetslager extends Deltlager<Enhetstilstand> {
   }
 
   private lesEnheten(): Promise<Varseltilstand> {
-    return this.varsler.tilstand().catch(() => 'ustottet' as const)
+    return this.varsler.tilstand(this.bruker).catch(() => 'ustottet' as const)
   }
 
   /** Slår varslene på enheten på for den innloggede, eller av. */
