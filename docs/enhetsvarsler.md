@@ -69,16 +69,24 @@ varselinnstillingene og «Mine vakter») den samme tilstanden
 (`src/enhetsvarsler/lager.ts`, på `src/hooks/deltlager.ts`), så en bryter slått
 av ett sted står av overalt:
 
-- Formålene har ett lager per innlogget bruker og tilgangskontekst
-  (arbeidsfagmiljøet og funksjonene); endres konteksten, hentes de på nytt.
-  Hvert valg lagres for seg, ett om gangen og i rekkefølge, og et valg som er
-  gått forbi før det er sendt, sendes ikke. En feil viser det som sist er
-  bekreftet, forkaster det som venter, og henter valgene på nytt; imens er
-  bryterne låst.
+- Formålene har ett lager per innlogget bruker, siden valgene gjelder kontoen.
+  Endres tilgangskonteksten (arbeidsfagmiljøet og funksjonene), hentes de på
+  nytt når lagringene foran er ferdige. Hvert valg lagres for seg, ett om
+  gangen og i rekkefølge, og et valg som er gått forbi før det er sendt,
+  sendes ikke. En feil forkaster det som venter og henter valgene på nytt;
+  imens er bryterne låst. Går hentingen ikke, vises ingen valg, bare feilen og
+  «Prøv igjen».
 - Bryteren for enheten har ett lager per enhet og innlogget bruker, og er låst
   overalt mens den slås på eller av.
-- Logger en annen inn, lukkes den forriges lagre med en gang: det som ikke er
-  sendt, sendes ikke, og svar som kommer etterpå, vises ikke.
+- Lagrene lever til økten slutter, så et valg lagres ferdig også når man går
+  fra siden; feiler det mens ingen ser det, vises feilen neste gang, over det
+  som er lagret. Når valgene vises igjen, hentes de på nytt.
+- Ved selve øktskiftet (`vedOktskifte`: utlogging, eller en annen som logger
+  inn) lukkes alle lagrene med en gang: det som ikke er sendt, sendes ikke, og
+  svar som kommer etterpå, vises ikke. Hver lagring (valget per formål og
+  abonnementet på enheten) sendes dessuten bare med innloggingen til kontoen
+  som satte den i gang (`src/auth/kontobundet.ts`): er en annen logget inn i
+  det kallet skal sendes, sendes det ikke.
 
 ## De planlagte varslene
 
@@ -260,7 +268,10 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren for enheten, valgene
   per formål og veien fra chatinnstillingene, og at to steder som er åpne
   samtidig, viser de samme valgene (også med forsinkede og avviste kall,
-  kontekstbytte og kontobytte).
+  kontekstbytte og kontobytte), at valgene lagres ferdig når siden lukkes, og
+  at ingenting sendes eller vises etter øktskiftet.
+- `src/__tests__/kontobundet.test.ts`: at lagringene bare sendes med
+  innloggingen til kontoen som satte dem i gang.
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.
 
 ## Tilbakeføring

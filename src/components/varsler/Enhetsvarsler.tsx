@@ -1,4 +1,4 @@
-import { Suspense, useId, useMemo } from 'react'
+import { Suspense, useEffect, useId, useMemo } from 'react'
 import { useProfil } from '../../auth/okt'
 import { useArbeidskontekst, useRettigheter } from '../../auth/rettigheter'
 import { chatvarsler as standard } from '../../chatvarsler/api'
@@ -7,6 +7,7 @@ import { VARSELFORMAL } from '../../enhetsvarsler/formal'
 import { enhetslager, formallager, FORMALTJENESTE, INGEN_ENHET, INGEN_FORMAL, type Formaltjeneste } from '../../enhetsvarsler/lager'
 import { useDeltlager } from '../../hooks/deltlager'
 import { Bryter } from '../Bryter'
+import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 
 export type { Formaltjeneste } from '../../enhetsvarsler/lager'
@@ -23,8 +24,8 @@ export const VARSELTEKST: Record<Varseltilstand, string> = {
 
 /**
  * Tilgangskonteksten formålene gjelder: arbeidsfagmiljøet og funksjonene.
- * Endres den, hentes formålene på nytt (et nytt lager), så et formål man har
- * mistet, ikke blir stående.
+ * Endres den, hentes formålene på nytt, så et formål man har mistet, ikke
+ * blir stående.
  */
 function useTilgangskontekst(): string {
   const kontekst = useArbeidskontekst()
@@ -56,12 +57,14 @@ export function Enhetsvarsler({
   const bruker = useProfil().id
   const kontekst = useTilgangskontekst()
   // Det samme lageret som de andre stedene valgene vises (`enhetsvarsler/lager.ts`).
-  const lager = useMemo(() => formallager(tjeneste, bruker, kontekst), [tjeneste, bruker, kontekst])
+  const lager = useMemo(() => formallager(tjeneste, bruker, ''), [tjeneste, bruker])
+  useEffect(() => lager.kontekst(kontekst), [lager, kontekst])
   const { valg, feil, henterPaNytt } = useDeltlager(lager, INGEN_FORMAL)
   const id = useId()
 
   const vist = formal ? valg?.filter((v) => formal.includes(v.formal)) : valg
-  if (!vist?.length) return null
+  // Uten valgene (de kunne ikke hentes på nytt) vises bare feilen og «Prøv igjen».
+  if (!vist?.length && !(valg === null && feil)) return null
 
   return (
     <section className="varselinnstillinger__gruppe enhetsvarsler" aria-labelledby={`${id}-tittel`} aria-busy={henterPaNytt}>
@@ -75,7 +78,7 @@ export function Enhetsvarsler({
         <li className="varselinnstilling">
           <Enhetsbryter varsler={varsler} />
         </li>
-        {vist.map(({ formal, pa }) => {
+        {vist?.map(({ formal, pa }) => {
           const { tittel, forklaring, Innstillinger } = VARSELFORMAL[formal]!
           return (
             <li key={formal} className="varselinnstilling">
@@ -96,6 +99,13 @@ export function Enhetsvarsler({
         <p className="skjemafeil" role="alert">
           {feil}
         </p>
+      )}
+      {valg === null && (
+        <div>
+          <Button variant="kant" onClick={() => lager.provIgjen()}>
+            Prøv igjen
+          </Button>
+        </div>
       )}
     </section>
   )

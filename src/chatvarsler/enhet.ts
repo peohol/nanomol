@@ -41,7 +41,8 @@ export interface Lagretabonnement {
 /** Kallene mot serveren (`api.ts`). */
 export interface Varselserver {
   nokkel: () => Promise<string>
-  lagre: (abonnement: Lagretabonnement) => Promise<void>
+  /** Lagrer abonnementet for `bruker`, bare med hens innlogging (`auth/kontobundet.ts`). */
+  lagre: (abonnement: Lagretabonnement, bruker: string) => Promise<void>
   slett: (endepunkt: string) => Promise<void>
 }
 
@@ -153,7 +154,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       }
       abonnement ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fraBase64url(nokkel) })
       try {
-        await server.lagre(tilLagret(abonnement))
+        await server.lagre(tilLagret(abonnement), bruker)
       } catch (feil) {
         // Uten rad på serveren kommer det ingen varsler; da skal bryteren ikke stå på.
         await avslutt(false).catch(() => undefined)
@@ -177,7 +178,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       const abonnement = await abonnementet()
       if (!abonnement) return
       if (lesEier() === bruker && vindu.Notification!.permission === 'granted') {
-        await server.lagre(tilLagret(abonnement))
+        await server.lagre(tilLagret(abonnement), bruker)
       } else {
         await avslutt(false)
       }

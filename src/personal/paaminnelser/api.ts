@@ -41,16 +41,20 @@ export function lesPaaminnelsesvalg(data: unknown): Paaminnelsesvalg {
 /** Kallene, som byttes ut i testene. */
 export interface Paaminnelsestjeneste {
   hent: (fagmiljo: string) => Promise<Paaminnelsesvalg>
-  /** Lagrer hele lista; avvises (`PT409`) når valgene ikke lenger har `versjon`. */
-  lagre: (fagmiljo: string, paaminnelser: readonly Reminder[], versjon: string | null) => Promise<Paaminnelsesvalg>
+  /**
+   * Lagrer hele lista for `bruker`, bare med hens innlogging; avvises (`PT409`)
+   * når valgene ikke lenger har `versjon`.
+   */
+  lagre: (fagmiljo: string, paaminnelser: readonly Reminder[], versjon: string | null, bruker: string) => Promise<Paaminnelsesvalg>
 }
 
 export const PAAMINNELSESTJENESTE: Paaminnelsestjeneste = {
   hent: (fagmiljo) => kall('personal_paaminnelser', { fagmiljo }, lesPaaminnelsesvalg),
-  lagre: (fagmiljo, paaminnelser, versjon) =>
+  lagre: (fagmiljo, paaminnelser, versjon, bruker) =>
     kall(
       'personal_lagre_paaminnelser',
       { fagmiljo, paaminnelser: paaminnelser.map((r) => ({ status: r.statusId, dager: r.daysBefore, kl: r.time })), forventet_versjon: versjon },
       lesPaaminnelsesvalg,
+      bruker,
     ),
 }

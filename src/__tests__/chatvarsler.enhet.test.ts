@@ -109,6 +109,18 @@ describe('å slå på og av', () => {
     expect(o.pushManager.subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: expect.any(Uint8Array) })
     expect(o.lagret).toEqual([{ endepunkt: 'https://fcm.googleapis.com/fcm/send/ny', p256dh: expect.stringMatching(/^[A-Za-z0-9_-]{87}$/), auth: expect.stringMatching(/^[A-Za-z0-9_-]{22}$/) }])
     expect(o.lager.get(EIERNOKKEL)).toBe('bruker-1')
+    // Bare med innloggingen til den som slo på (`auth/kontobundet.ts`).
+    expect(o.server.lagre).toHaveBeenCalledWith(expect.anything(), 'bruker-1')
+  })
+
+  it('knytter ikke abonnementet til en annen konto som har logget inn imens', async () => {
+    const o = oppsett()
+    // Kontoen er byttet før abonnementet lagres: kallet sendes ikke (`AnnenKonto`).
+    vi.mocked(o.server.lagre).mockRejectedValueOnce(new Error('Du er ikke lenger logget inn som den som gjorde valget, så det er ikke lagret.'))
+    await expect(o.varsler.slaPa('bruker-1')).rejects.toThrow('ikke lenger logget inn')
+    expect(await o.varsler.tilstand()).toBe('av')
+    expect(o.lager.has(EIERNOKKEL)).toBe(false)
+    expect(o.lagret).toEqual([])
   })
 
   it('abonnerer ikke når brukeren sier nei', async () => {

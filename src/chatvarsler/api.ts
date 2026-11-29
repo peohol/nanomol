@@ -5,12 +5,14 @@
  * selv når en melding er lagret; appen sender ingenting.
  */
 import { klient } from '../auth/klient'
+import { rpcForKonto } from '../auth/kontobundet'
 import { lagChatvarsler, type Varselserver } from './enhet'
 
 const FUNKSJON = 'chatvarsel'
 
-async function rpc(navn: string, argumenter: Record<string, unknown>): Promise<void> {
-  const { error } = await klient().rpc(navn, argumenter)
+/** Med `bruker` bare med innloggingen til den kontoen, så abonnementet aldri knyttes til en annen. */
+async function rpc(navn: string, argumenter: Record<string, unknown>, bruker?: string): Promise<void> {
+  const { error } = await (bruker ? rpcForKonto(bruker, navn, argumenter) : klient().rpc(navn, argumenter))
   if (error) throw new Error('Kunne ikke lagre valget. Prøv igjen.')
 }
 
@@ -20,7 +22,7 @@ export const varselserver: Varselserver = {
     if (error || typeof data?.nokkel !== 'string') throw new Error('Varsler kan ikke slås på akkurat nå. Prøv igjen senere.')
     return data.nokkel
   },
-  lagre: (a) => rpc('lagre_pushabonnement', { endepunkt: a.endepunkt, p256dh: a.p256dh, auth: a.auth }),
+  lagre: (a, bruker) => rpc('lagre_pushabonnement', { endepunkt: a.endepunkt, p256dh: a.p256dh, auth: a.auth }, bruker),
   slett: (endepunkt) => rpc('slett_pushabonnement', { endepunkt }),
 }
 

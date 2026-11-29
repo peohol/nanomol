@@ -864,10 +864,13 @@ per oppgavetype, lastet ved behov gjennom `src/sidekode.ts` som
 `Kalendervarsler` (bryteren for enheten og de to formålene, nederst i fanen
 «Mine vakter»). Begge stedene deler ett lager per innlogget bruker og
 fagmiljø (`lager.ts`): et nytt fagmiljø eller en ny bruker får et nytt, tomt
-lager, så de forrige valgene aldri vises eller lagres der. Hver endring vises
-med en gang og lagres én om gangen med versjonen fra forrige svar; en som er
-gått forbi før den er sendt, sendes ikke, og en feil forkaster det som venter
-og viser valgene slik de er lagret.
+lager, så de forrige valgene aldri vises der. Hver endring vises med en gang
+og lagres én om gangen med versjonen fra forrige svar; en som er gått forbi
+før den er sendt, sendes ikke, og en feil forkaster det som venter, stenger
+valgene og henter dem på nytt. Lageret lever til økten slutter, så det som er
+valgt, lagres ferdig også når man går fra siden (en feil ingen så, vises neste
+gang); ved øktskiftet lukkes det med en gang, og hver lagring sendes bare med
+innloggingen til kontoen den hører til (`src/auth/kontobundet.ts`).
 
 ## Sandkasse
 

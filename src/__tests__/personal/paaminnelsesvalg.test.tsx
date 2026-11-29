@@ -5,7 +5,7 @@
  * «Mine vakter» (`Kalendervarsler`), med syntetiske data og falske kall.
  */
 import { REMINDER_LIMITS, type Reminder } from '@delt/personal/reminders'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Suspense } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -15,6 +15,7 @@ import { VARSELFORMAL } from '../../enhetsvarsler/formal'
 import type { Paaminnelsestjeneste, Paaminnelsesvalg as Valg } from '../../personal/paaminnelser/api'
 import { lesPaaminnelsesvalg } from '../../personal/paaminnelser/api'
 import { KALENDERFORMAL } from '../../personal/paaminnelser/Kalendervarsler'
+import { meldOktskifte } from '../../auth/oktskifte'
 import { glemBildet, oppdaterOgTaVare } from '../../oppdatering/bevaring'
 import { Paaminnelsesvalg } from '../../personal/paaminnelser/Paaminnelsesvalg'
 
@@ -31,6 +32,8 @@ vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
 
 afterEach(() => {
   cleanup()
+  // Lagrene lever til økten slutter.
+  meldOktskifte()
   glemBildet()
   sessionStorage.clear()
 })
@@ -73,7 +76,7 @@ describe('valgene per oppgavetype', () => {
     expect(within(vakt).getByText('Ingen påminnelse.')).toBeTruthy()
     await userEvent.click(within(vakt).getByRole('button', { name: 'Legg til påminnelse' }))
     await waitFor(() => expect(lagret()).toEqual([{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }]))
-    expect(t.lagre).toHaveBeenLastCalledWith('lab', [{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }], 'v1')
+    expect(t.lagre).toHaveBeenLastCalledWith('lab', [{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }], 'v1', 'meg')
     // Når: samme dag.
     await userEvent.selectOptions(within(vakt).getByRole('combobox', { name: 'Vakt 1: når' }), 'Samme dag')
     await waitFor(() => expect(lagret()).toEqual([{ statusId: 'vakt1', daysBefore: 0, time: '15:00' }]))
@@ -145,11 +148,11 @@ describe('valgene per oppgavetype', () => {
     expect(t.lagre).not.toHaveBeenCalled()
   })
 
-  it('viser aldri eller lagrer valgene fra ett fagmiljø i et annet, også med et forsinket svar', async () => {
+  it('viser aldri eller lagrer valgene fra ett fagmiljø i et annet, også med et forsinket svar, men lagrer det som ventet, ferdig der det hører til', async () => {
     const B: Fagmiljoreferanse = { ...LAB, id: 'lab-b', nokkel: 'lab-b', navn: 'Syntetisk lab B', standard: false }
     const vakt = { statusId: 'vakt1', daysBefore: 1, time: '15:00' }
     let slipp: () => void = () => undefined
-    const { t, lagret, svar } = falsk([vakt], async (f, l) => {
+    const { t, svar } = falsk([vakt], async (f, l) => {
       // Lagringen i A henger til den slippes.
       if (f === 'lab') await new Promise<void>((r) => (slipp = r))
       return { ...svar(f), paaminnelser: [...l], versjon: 'ny' }
@@ -167,16 +170,15 @@ describe('valgene per oppgavetype', () => {
       rerender(<Paaminnelsesvalg tjeneste={t} />)
       expect(screen.queryByRole('combobox', { name: 'Vakt 1: når' })).toBeNull()
       expect(within(await screen.findByRole('group', { name: 'Vakt 1' })).getByText('Ingen påminnelse.')).toBeTruthy()
-      // Svaret fra A kommer: det vises ikke i B, og det som ventet i A, sendes ikke.
+      // Svaret fra A kommer: det vises ikke i B. Det som ventet i A, lagres ferdig i A, med A sin liste.
       slipp()
-      await new Promise((r) => setTimeout(r, 20))
+      await waitFor(() => expect(t.lagre).toHaveBeenCalledTimes(2))
+      expect(t.lagre).toHaveBeenLastCalledWith('lab', [{ ...vakt, daysBefore: 3 }], 'ny', 'meg')
       expect(screen.queryByRole('combobox', { name: 'Vakt 1: når' })).toBeNull()
-      expect(t.lagre).toHaveBeenCalledTimes(1)
       // Den neste endringen i B lagres i B, med B sin liste.
       await userEvent.click(within(screen.getByRole('group', { name: 'Vakt 1' })).getByRole('button', { name: 'Legg til påminnelse' }))
-      await waitFor(() => expect(t.lagre).toHaveBeenCalledTimes(2))
-      expect(t.lagre).toHaveBeenLastCalledWith('lab-b', [vakt], 'v1')
-      expect(lagret('lab')).toEqual([vakt])
+      await waitFor(() => expect(t.lagre).toHaveBeenCalledTimes(3))
+      expect(t.lagre).toHaveBeenLastCalledWith('lab-b', [vakt], 'v1', 'meg')
     } finally {
       rettigheter = før
     }
@@ -304,6 +306,74 @@ describe('valgene per oppgavetype', () => {
     } finally {
       profil = 'meg'
     }
+  })
+
+  it('lagrer to endringer ferdig når siden lukkes mens den første venter, og viser dem når den åpnes igjen', async () => {
+    const v: (() => void)[] = []
+    const { t, lagret, svar } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }])
+    const ekte = vi.mocked(t.lagre).getMockImplementation()!
+    vi.mocked(t.lagre).mockImplementation(async (...a) => {
+      await new Promise<void>((r) => v.push(r))
+      return ekte(...a)
+    })
+    const { unmount } = render(<Paaminnelsesvalg tjeneste={t} />)
+    const naar = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Vakt 1: når' })
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Vakt 1: når' }), 'Samme dag')
+    await userEvent.click(within(screen.getByRole('group', { name: 'Referent' })).getByRole('button', { name: 'Legg til påminnelse' }))
+    // Lukket mens den første venter: begge lagres likevel, i rekkefølge.
+    unmount()
+    v[0]!()
+    await waitFor(() => expect(v).toHaveLength(2))
+    v[1]!()
+    await waitFor(() => expect(lagret()).toHaveLength(2))
+    expect(lagret()).toEqual([
+      { statusId: 'vakt1', daysBefore: 0, time: '15:00' },
+      { statusId: 'referent', daysBefore: 1, time: '15:00' },
+    ])
+    render(<Paaminnelsesvalg tjeneste={t} />)
+    await waitFor(() => expect(t.hent).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Vakt 1' })).toHaveProperty('disabled', false))
+    expect(naar().value).toBe('0')
+    expect(svar('lab').paaminnelser).toEqual(lagret())
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('sier fra neste gang når en endring ikke ble lagret mens siden var lukket', async () => {
+    let avvis: (e: Error) => void = () => undefined
+    const { t } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }], () => new Promise((_, a) => (avvis = a)))
+    const { unmount } = render(<Paaminnelsesvalg tjeneste={t} />)
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Vakt 1: når' }), 'Samme dag')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Vakt 1: når' }), '3 dager før')
+    unmount()
+    avvis(new Error('Påminnelser kan bare gjelde vaktene og oppgavene i kalenderen.'))
+    await waitFor(() => expect(t.hent).toHaveBeenCalledTimes(2))
+    // Åpnet igjen: feilen over det som er lagret, og den neste endringen er ikke sendt.
+    render(<Paaminnelsesvalg tjeneste={t} />)
+    expect((await screen.findByRole('alert')).textContent).toBe('Påminnelser kan bare gjelde vaktene og oppgavene i kalenderen.')
+    await waitFor(() => expect(screen.getByRole('group', { name: 'Vakt 1' })).toHaveProperty('disabled', false))
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Vakt 1: når' }).value).toBe('1')
+    expect(t.lagre).toHaveBeenCalledTimes(1)
+  })
+
+  it('sender ikke det som venter etter øktskiftet, og viser ikke svar som kommer etterpå, uten at siden åpnes på nytt', async () => {
+    let slipp: () => void = () => undefined
+    const { t, svar } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '15:00' }], async (f, l) => {
+      await new Promise<void>((r) => (slipp = r))
+      return { ...svar(f), paaminnelser: [...l], versjon: 'ny' }
+    })
+    render(<Paaminnelsesvalg tjeneste={t} />)
+    const naar = () => screen.getByRole<HTMLSelectElement>('combobox', { name: 'Vakt 1: når' })
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Vakt 1: når' }), 'Samme dag')
+    await userEvent.selectOptions(naar(), '3 dager før')
+    // Utlogging, eller en annen som logger inn: siden står som den er.
+    act(() => meldOktskifte())
+    slipp()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(t.lagre).toHaveBeenCalledTimes(1)
+    expect(t.lagre).toHaveBeenLastCalledWith('lab', [{ statusId: 'vakt1', daysBefore: 0, time: '15:00' }], 'v1', 'meg')
+    // Svaret er ikke vist: siden viser fortsatt det siste valget, som ikke er sendt.
+    expect(naar().value).toBe('3')
+    expect(t.hent).toHaveBeenCalledTimes(1)
   })
 
   it('viser feilen fra databasen og henter valgene på nytt', async () => {

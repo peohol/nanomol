@@ -9,13 +9,17 @@
 import type { DutyShareSchedule, Role } from '@delt/personal/types'
 import { klient } from '../auth/klient'
 import { lesbarFeil } from '../auth/databasefeil'
+import { rpcForKonto } from '../auth/kontobundet'
 import { FinnesIkke } from './grunnlag'
 import { lesInnstillinger, type Innstillinger } from './medarbeidere/modell'
 import { tolkSimulering, type Simulering } from './simulering'
 
-/** Et kall til en av kalenderens funksjoner i databasen, med feilene som over. */
-export async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {
-  const { data, error } = await klient().rpc(funksjon, argumenter)
+/**
+ * Et kall til en av kalenderens funksjoner i databasen, med feilene som over.
+ * Med `konto` sendes det bare med innloggingen til den kontoen (`kontobundet.ts`).
+ */
+export async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T, konto?: string): Promise<T> {
+  const { data, error } = await (konto ? rpcForKonto(konto, funksjon, argumenter) : klient().rpc(funksjon, argumenter))
   if (error) throw error.code === 'P0002' ? new FinnesIkke() : lesbarFeil(error)
   return les(data)
 }

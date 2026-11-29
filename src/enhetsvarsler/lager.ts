@@ -3,18 +3,22 @@
  * (varselinnstillingene og kalenderens i «Mine vakter», docs/enhetsvarsler.md),
  * så en bryter slått av ett sted står av overalt (`Deltlager`):
  *
- * - **Formålene** (`Formallager`): ett lager per innlogget bruker og
- *   tilgangskontekst (arbeidsfagmiljøet og funksjonene), så de hentes på nytt
- *   når de kan ha endret seg. Hvert valg lagres for seg, ett om gangen og i
- *   rekkefølge; et valg som er gått forbi av et nyere for det samme formålet
- *   før det er sendt, sendes ikke. En feil viser det som sist er bekreftet,
- *   forkaster det som venter, og henter valgene på nytt; imens kan de ikke
- *   endres.
+ * - **Formålene** (`Formallager`): ett lager per innlogget bruker, siden
+ *   valgene gjelder kontoen. Endres tilgangskonteksten (arbeidsfagmiljøet og
+ *   funksjonene), hentes de på nytt når lagringene foran er ferdige, så det
+ *   som vises etterpå, er det som er lagret. Hvert valg lagres for seg, ett om
+ *   gangen og i rekkefølge, bare med innloggingen til brukeren
+ *   (`kontobundet.ts`); et valg som er gått forbi av et nyere for det samme
+ *   formålet før det er sendt, sendes ikke. En feil forkaster det som venter
+ *   og henter valgene på nytt; imens er bryterne låst. Går hentingen ikke,
+ *   vises ingen valg før «Prøv igjen».
  * - **Enheten** (`Enhetslager`): ett lager per enhet (`Chatvarsler`) og
  *   innlogget bruker. Mens den slås på eller av, er bryteren låst overalt.
  *
- * Logger en annen inn, lukkes den forriges lagre med en gang: det som ikke er
- * sendt, sendes ikke, og svar som kommer etterpå, vises ikke.
+ * Lagrene lever til økten slutter, så et valg lagres ferdig også når man går
+ * fra siden; feiler det mens ingen ser det, vises feilen neste gang. Ved
+ * øktskiftet lukkes de med en gang: det som ikke er sendt, sendes ikke, og
+ * svar som kommer etterpå, vises ikke.
  */
 import type { Chatvarsler, Varseltilstand } from '../chatvarsler/enhet'
 import { Deltlager, lagerregister } from '../hooks/deltlager'
@@ -28,20 +32,23 @@ export const feiltekst = (aarsak: unknown): string => (aarsak instanceof Error &
 /** Kallene for valgene per formål; byttes ut i testene. */
 export interface Formaltjeneste {
   hent: () => Promise<Formalvalg[]>
-  sett: (formal: string, pa: boolean) => Promise<void>
+  /** Lagrer valget for `bruker`, bare med hens innlogging. */
+  sett: (formal: string, pa: boolean, bruker: string) => Promise<void>
 }
 
 export const FORMALTJENESTE: Formaltjeneste = { hent: hentFormalvalg, sett: settFormalvalg }
 
 export interface Formaltilstand {
-  /** Formålene den innloggede har, med valgene slik de vises. `null` til de er hentet. */
+  /** Formålene den innloggede har, med valgene slik de vises. `null` til de er hentet, eller når de ikke kunne hentes på nytt. */
   valg: Formalvalg[] | null
   feil: string | null
-  /** En lagring er avvist, og valgene hentes på nytt: de kan ikke endres imens. */
+  /** Valgene hentes på nytt (etter en avvist lagring, en ny tilgangskontekst, eller når de vises igjen): de kan ikke endres imens. */
   henterPaNytt: boolean
 }
 
 export const INGEN_FORMAL: Formaltilstand = { valg: null, feil: null, henterPaNytt: false }
+
+const IKKE_HENTET = 'Fikk ikke hentet varselvalgene.'
 
 const medValg = (valg: readonly Formalvalg[], formal: string, pa: boolean): Formalvalg[] => valg.map((v) => (v.formal === formal ? { ...v, pa } : v))
 
@@ -51,14 +58,48 @@ export class Formallager extends Deltlager<Formaltilstand> {
   /** Den siste endringen per formål; en eldre som ikke er sendt, sendes ikke. */
   private readonly siste = new Map<string, number>()
   private nr = 0
+  /** Tilgangskonteksten valgene sist ble hentet i. */
+  private gjeldende: string | undefined
+  /** En feil i en lagring ingen så: vises neste gang valgene vises. */
+  private usett: string | null = null
   private ko: Promise<void> = Promise.resolve()
 
-  constructor(private readonly tjeneste: Formaltjeneste) {
+  constructor(
+    private readonly tjeneste: Formaltjeneste,
+    private readonly bruker: string,
+  ) {
     super(INGEN_FORMAL)
   }
 
   protected start(): void {
-    void this.hent(null)
+    this.ko = this.ko.then(() => this.hent(null, true))
+  }
+
+  protected igjen(): void {
+    const { valg, feil, henterPaNytt } = this.tilstand
+    if (!valg) {
+      if (feil) this.provIgjen()
+      return
+    }
+    // Etter lagringene som venter, så det som vises, er det som er lagret.
+    if (henterPaNytt) return
+    const usett = this.usett
+    this.usett = null
+    this.paNytt(usett)
+  }
+
+  /** Tilgangskonteksten der valgene vises; en ny henter dem på nytt. */
+  kontekst(kontekst: string): void {
+    const forrige = this.gjeldende
+    this.gjeldende = kontekst
+    if (forrige !== undefined && forrige !== kontekst && this.apent) this.paNytt(this.tilstand.feil)
+  }
+
+  /** Henter valgene på nytt etter en feil i hentingen. */
+  provIgjen(): void {
+    if (this.tilstand.valg || this.tilstand.henterPaNytt) return
+    this.sett({ ...INGEN_FORMAL })
+    this.ko = this.ko.then(() => this.hent(null))
   }
 
   /** Viser valget med en gang og lagrer det når lagringene foran er ferdige. */
@@ -72,23 +113,30 @@ export class Formallager extends Deltlager<Formaltilstand> {
     return this.ko
   }
 
+  /** Stenger valgene og henter dem på nytt når lagringene foran er ferdige. */
+  private paNytt(feil: string | null): void {
+    this.sett({ ...this.tilstand, feil, henterPaNytt: this.tilstand.valg !== null })
+    this.ko = this.ko.then(() => this.hent(feil))
+  }
+
   private async send(nr: number, formal: string, pa: boolean): Promise<void> {
     if (!this.apent || this.siste.get(formal) !== nr) return
     try {
-      await this.tjeneste.sett(formal, pa)
+      await this.tjeneste.sett(formal, pa, this.bruker)
       if (!this.apent) return
       this.bekreftet = medValg(this.bekreftet, formal, pa)
     } catch (aarsak) {
       if (!this.apent) return
-      // Det som venter, sendes ikke; det som sist er bekreftet, vises til valgene er hentet.
+      // Det som venter, sendes ikke; valgene er låst til de er hentet på nytt.
       this.siste.clear()
       const melding = feiltekst(aarsak)
+      if (!this.vises) this.usett = melding
       this.sett({ valg: this.bekreftet, feil: melding, henterPaNytt: true })
       await this.hent(melding)
     }
   }
 
-  private async hent(feil: string | null): Promise<void> {
+  private async hent(feil: string | null, forste = false): Promise<void> {
     try {
       const valg = await this.tjeneste.hent()
       if (!this.apent) return
@@ -96,14 +144,15 @@ export class Formallager extends Deltlager<Formaltilstand> {
       this.sett({ valg, feil, henterPaNytt: false })
     } catch {
       if (!this.apent) return
-      // Uten svar første gang vises ingen formål (som før); etter en feil står det som sist er bekreftet.
-      this.sett({ valg: this.tilstand.valg ? this.bekreftet : [], feil, henterPaNytt: false })
+      // Uten svar første gang vises ingen formål (som før); senere vises ingen
+      // valg som ikke er bekreftet, bare feilen og «Prøv igjen».
+      this.sett(forste ? { valg: [], feil: null, henterPaNytt: false } : { valg: null, feil: feil ? `${feil} ${IKKE_HENTET}` : IKKE_HENTET, henterPaNytt: false })
     }
   }
 }
 
-/** Formålene for den innloggede `bruker` i tilgangskonteksten: det samme lageret for alle som viser dem samtidig. */
-export const formallager = lagerregister((tjeneste: Formaltjeneste) => new Formallager(tjeneste))
+/** Formålene for den innloggede `bruker`: det samme lageret for alle som viser dem samtidig, i alle tilgangskontekster. */
+export const formallager = lagerregister((tjeneste: Formaltjeneste, _sammenheng: string, bruker: string) => new Formallager(tjeneste, bruker))
 
 export interface Enhetstilstand {
   /** `null` til tilstanden er lest. */
@@ -127,6 +176,14 @@ export class Enhetslager extends Deltlager<Enhetstilstand> {
     void this.lesEnheten().then((tilstand) => {
       // En endring som alt er ferdig, vet bedre.
       if (this.tilstand.tilstand === null && !this.tilstand.lagrer) this.sett({ ...this.tilstand, tilstand })
+    })
+  }
+
+  /** Tillatelsen kan være endret i nettleseren imens. */
+  protected igjen(): void {
+    if (this.tilstand.lagrer) return
+    void this.lesEnheten().then((tilstand) => {
+      if (!this.tilstand.lagrer) this.sett({ ...this.tilstand, tilstand })
     })
   }
 

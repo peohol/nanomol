@@ -1,21 +1,23 @@
 /**
  * Tilstand som deles av alle stedene i appen som viser de samme valgene, for
- * én innlogget bruker og én sammenheng (som fagmiljøet eller rettighetene).
- * Brukes med `useDeltlager`, som `useSyncExternalStore`.
+ * én innlogget bruker og én sammenheng (som fagmiljøet). Brukes med
+ * `useDeltlager`, som `useSyncExternalStore`.
  *
  * - Et lager hentes første gang noen viser det, og deles så av alle som viser
  *   det samtidig.
- * - Et lager ingen viser, lukkes (etter at React har fått montere på nytt):
- *   det som ikke er sendt, sendes ikke, og svar som kommer etterpå, forkastes.
- * - Når en annen bruker tar et lager i bruk, lukkes alle lagrene til de andre
- *   brukerne med en gang, så ingenting en tidligere bruker satte i gang, kan
- *   sendes eller vises i den nye økten.
+ * - Et lager lever så lenge økten varer, også når ingen viser det: det
+ *   brukeren har valgt, lagres ferdig når hen går fra siden. Når noen viser
+ *   det igjen, hentes det som kan ha endret seg imens (`igjen`).
+ * - Ved selve øktskiftet (utlogging, eller en annen som logger inn,
+ *   `vedOktskifte`) lukkes alle lagrene med en gang: det som ikke er sendt,
+ *   sendes ikke, og svar som kommer etterpå, forkastes. En annen bruker som
+ *   tar et lager i bruk, lukker også de andres.
  */
 import { useMemo, useSyncExternalStore } from 'react'
+import { vedOktskifte } from '../auth/oktskifte'
 
 export abstract class Deltlager<T> {
   private readonly lyttere = new Set<() => void>()
-  private lukking: ReturnType<typeof setTimeout> | null = null
   private startet = false
   private lukket = false
   private onLukket: () => void = () => undefined
@@ -25,24 +27,33 @@ export abstract class Deltlager<T> {
   /** Henter det lageret viser, første gang noen viser det. */
   protected abstract start(): void
 
+  /** Når noen viser lageret igjen etter at ingen har vist det: hent det som kan ha endret seg imens. */
+  protected igjen(): void {}
+
   /** Om lageret fortsatt gjelder: et svar som kommer etter at det er lukket, forkastes. */
   protected get apent(): boolean {
     return !this.lukket
   }
 
+  /** Om noen viser lageret nå (og ser en feil når den kommer). */
+  protected get vises(): boolean {
+    return this.lyttere.size > 0
+  }
+
   les = (): T => this.tilstand
 
   lytt = (lytter: () => void): (() => void) => {
-    if (this.lukking) clearTimeout(this.lukking)
-    this.lukking = null
+    const forste = this.lyttere.size === 0
     this.lyttere.add(lytter)
-    if (!this.startet && !this.lukket) {
-      this.startet = true
-      this.start()
+    if (forste && !this.lukket) {
+      if (this.startet) this.igjen()
+      else {
+        this.startet = true
+        this.start()
+      }
     }
     return () => {
       this.lyttere.delete(lytter)
-      if (this.lyttere.size === 0 && !this.lukket) this.lukking = setTimeout(() => this.lyttere.size === 0 && this.lukk(), 0)
     }
   }
 
@@ -54,8 +65,6 @@ export abstract class Deltlager<T> {
 
   /** Lukker lageret med en gang: ingenting mer sendes eller vises fra det. */
   lukk(): void {
-    if (this.lukking) clearTimeout(this.lukking)
-    this.lukking = null
     if (this.lukket) return
     this.lukket = true
     this.onLukket()
@@ -67,6 +76,12 @@ export abstract class Deltlager<T> {
   }
 }
 
+/** Alle lagrene som er åpne, av alle slag: de lukkes ved øktskiftet. */
+const apne = new Set<Deltlager<unknown>>()
+vedOktskifte(() => {
+  for (const l of [...apne]) l.lukk()
+})
+
 /**
  * Lagrene av ett slag, ett per eier (tjenesten, som byttes ut i testene),
  * bruker og sammenheng.
@@ -77,20 +92,18 @@ export function lagerregister<E extends object, L extends Deltlager<unknown>>(la
     let lagre = etterEier.get(eier)
     if (!lagre) etterEier.set(eier, (lagre = new Map()))
     // En annen bruker: alt den forrige satte i gang, stoppes.
-    for (const [nokkel, l] of lagre)
-      if (l.bruker !== bruker) {
-        lagre.delete(nokkel)
-        l.lager.lukk()
-      }
+    for (const l of [...lagre.values()]) if (l.bruker !== bruker) l.lager.lukk()
     const nokkel = `${bruker}|${sammenheng}`
     const funnet = lagre.get(nokkel)
     if (funnet) return funnet.lager
     const lager = lag(eier, sammenheng, bruker)
     const map = lagre
     lager.vedLukking(() => {
+      apne.delete(lager)
       if (map.get(nokkel)?.lager === lager) map.delete(nokkel)
     })
     map.set(nokkel, { bruker, lager })
+    apne.add(lager)
     return lager
   }
 }

@@ -68,8 +68,10 @@ eller avsendernavn krever et nytt ja fra Peder.
    tjenestearbeideren `public/chatvarsler.js`, ber om tillatelse, henter den
    offentlige VAPID-nøkkelen fra Edge-funksjonen `chatvarsel`
    (`{ handling: 'nokkel' }`), abonnerer hos nettleserens push-tjeneste og
-   lagrer abonnementet (`lagre_pushabonnement`). Hvilken konto abonnementet på
-   enheten hører til, står i nettleserens lokale lager
+   lagrer abonnementet (`lagre_pushabonnement`), bare med innloggingen til
+   kontoen som slo på (`src/auth/kontobundet.ts`): har en annen logget inn
+   imens, lagres det ikke, og abonnementet avsluttes. Hvilken konto
+   abonnementet på enheten hører til, står i nettleserens lokale lager
    (`src/chatvarsler/enhet.ts`).
 2. **Køen.** Utløserne `gruppemeldinger_chatvarsel` og
    `direktemeldinger_chatvarsel` legger en ny melding i køen når minst én
