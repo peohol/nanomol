@@ -82,6 +82,9 @@ export function lesFordelingsgrunnlag(svar: unknown, fagmiljo: string): Fordelin
   }
 }
 
+/** Om en kladdcelle fortsatt bygger på den operative cellen, etter de ordinære revisjonene i grunnlaget. */
+export const gjeldendeI = (g: Fordelingsgrunnlag) => medRevisjon((e) => g.revisjoner.get(e.id))
+
 /** Det som lagres i kladden med forslaget (`personal_lagre_forslag`). */
 export interface Lagring {
   endringer: Kladdendring[]
@@ -107,7 +110,7 @@ export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): {
   const kladd = g.kladd.kladd
   const hinder = nyttForslagHinder(kladd, request, iDag)
   if (hinder) throw new DomainError(hinder)
-  const gjeldende = medRevisjon((e) => g.revisjoner.get(e.id))
+  const gjeldende = gjeldendeI(g)
   const iPerioden = (c: Kladdcelle) => c.date >= request.from && c.date <= request.to
   const kladd0 = kladd ? utenKonflikter(kladd, kladdTilstand(op, kladd, iDag, gjeldende).konflikter.filter(iPerioden)) : null
   const grunnlag = kladdTilstand(op, kladd0, iDag, gjeldende).state

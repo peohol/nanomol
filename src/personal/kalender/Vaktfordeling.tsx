@@ -4,8 +4,9 @@
  * konfliktene og de udekkede plassene, og «Publiser forslag», «Avbryt» og
  * «Trekk tilbake siste publisering». Kladden justeres i kalenderen, der den
  * har stiplet ramme. «Lag forslag» og «Oppdater forslaget» lager det
- * automatiske forslaget på serveren og legger det i kladden (P4c);
- * forklaringen og vaktbelastningen kommer i samme fane (P4d).
+ * automatiske forslaget på serveren og legger det i kladden (P4c). En
+ * vakttype en dag i kladden kan vurderes («Vis vurdering», `Vurdering.tsx`),
+ * og vaktbelastningen står under, også uten kladd (`Belastning.tsx`, P4d).
  *
  * Alt her er et grensesnitt: databasen kontrollerer rollen, revisjonene,
  * konfliktene og de udekkede plassene på nytt ved hvert kall.
@@ -23,12 +24,14 @@ import { Bryter } from '../../components/Bryter'
 import { Trinnbryter, type Trinnvalg } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
+import { Belastning } from './Belastning'
 import { Hentestatus, KIkon, Knapp, StatusIkon } from './deler'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
 import { OPPDATERES, udekketIPlanen, useKladd, type Grunnlag, type Kladdlag } from './Kladdlag'
 import type { SistePublisering } from './kladdmodell'
 import { dato, flertall, kortnavn, toneKlasse } from './visning'
+import { Vurdering } from './Vurdering'
 import './vaktfordeling.css'
 
 export function Vaktfordelingside(innhold: Faneinnhold) {
@@ -66,6 +69,7 @@ export function Vaktfordeling() {
         </p>
       )}
       {klar ? <Forslagsskjema k={k} /> : null}
+      {klar ? <Belastning /> : null}
     </div>
   )
 }
@@ -495,11 +499,13 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
  * Kladdens endringer per dag og vakttype: det som erstattes (gjennomstreket)
  * under vakttypen det hadde, og det nye under sin, så en vakt som byttes fra
  * Vakt 1 til Vakt 2 står i begge kolonnene. Vakttypene har navnet fra
- * regelsettet for dagen.
+ * regelsettet for dagen. En celle fra i dag åpner vurderingen av plassene
+ * (A-FKL-01).
  */
 function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: Udekket[] }) {
   const { state, today } = useKalender()
   const navn = useMemo(() => kortnavn(state.people), [state.people])
+  const [vurder, settVurder] = useState<{ dag: IsoDate; status: StatusDefinition } | null>(null)
   const hvem = (e: CalendarEntry | null) => (e ? (navn.get(e.personId) ?? personById(state, e.personId)?.name ?? '') : '')
   const datoer = useMemo(() => [...new Set([...celler.map((c) => c.date), ...udekket.map((u) => u.date)])].sort(), [celler, udekket])
   // Vakttypene med navnet fra regelsettet dagen der de først står.
@@ -540,8 +546,8 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
                 const ut = dagen.filter((c) => c.for?.statusId === t.id && c.etter?.statusId !== t.id)
                 const inn = dagen.filter((c) => c.etter?.statusId === t.id)
                 const u = udekket.find((x) => x.date === d && x.status.id === t.id)
-                return (
-                  <td key={t.id}>
+                const innhold = (
+                  <>
                     {ut.map((c) => (
                       <s key={`f${c.personId}`}>{hvem(c.for)} </s>
                     ))}
@@ -550,7 +556,22 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
                     ))}
                     {ut.length && !inn.length ? <small>Fjernes</small> : null}
                     {u ? <small className="vaktfordeling__udekket">Udekket{u.antall > 1 ? ` (${u.antall})` : ''}</small> : null}
-                    {!ut.length && !inn.length && !u ? <span aria-label="Uendret">·</span> : null}
+                  </>
+                )
+                return (
+                  <td key={t.id}>
+                    {!ut.length && !inn.length && !u ? (
+                      <span aria-label="Uendret">·</span>
+                    ) : d >= today ? (
+                      <button type="button" className="vaktfordeling__celle" onClick={() => settVurder({ dag: d, status: t })}>
+                        {innhold}
+                        <span className="kun-skjermleser">
+                          Vis vurdering av {t.name.toLowerCase()} {dato.kort(d)}
+                        </span>
+                      </button>
+                    ) : (
+                      innhold
+                    )}
                   </td>
                 )
               })}
@@ -558,6 +579,7 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
           ))}
         </tbody>
       </table>
+      {vurder ? <Vurdering dag={vurder.dag} status={vurder.status} onLukk={() => settVurder(null)} /> : null}
     </div>
   )
 }

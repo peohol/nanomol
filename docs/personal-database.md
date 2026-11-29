@@ -703,6 +703,20 @@ Nettleseren får kladden slik den ble lagret og forslaget etter lesemodellen
 (`proposalView` uten tilstanden): uten vaktfritaket og uten tallene som
 avhenger av det for roller uten myndighet over fritak.
 
+Det samme endepunktet gir to svar til, uten noe nytt i databasen
+(`handling` i forespørselen, P4d: A-FKL-01/02, A-BEL-01–05). Begge regnes
+fra det samme grunnlaget, i planen slik den står med kladden lagt over:
+
+- **`vurdering`** (en dag og en vakttype fra i dag): hver plass, den som har
+  den, og hver medarbeider som valgt, mulig, opptatt eller ikke mulig, med
+  årsaken. Tidsrommet er forslagets når dagen er i det, ellers bare dagen.
+  Hvor mye dårligere planen blir, og leddene, er bare med for roller med
+  myndighet over fritak.
+- **`belastning`** (et tidsrom på høyst 731 dager): per vakttype og
+  medarbeider vaktandelen, de ledige dagene og antallet, og med en kladd
+  også antallet i kladden og samlet etter publisering. Forventet antall og
+  avviket er bare med for roller med myndighet over fritak.
+
 ### Låserekkefølgen
 
 Den er den samme overalt: tilgangen (delt), oppsettet (delt), datoene
