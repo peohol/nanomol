@@ -1057,7 +1057,10 @@ bindende detaljspesifikasjon.
   midnatt, hentes oppsettet med den nye dagen (K-DAT-4). Virkningen regnes
   ut fra ett grunnlag, og lagringen avvises når kalenderen, medarbeiderne
   eller dagen er endret siden; da vises den nye virkningen før noe kan
-  lagres (docs/personal-database.md, «Oppsettet»).
+  lagres (docs/personal-database.md, «Oppsettet»). Virkningen skjules med en
+  gang dørklokken ringer, forbindelsen til den brytes eller lagringen møter en
+  nyere versjon, og «Lagre» er sperret til den er regnet ut på nytt; når
+  forbindelsen er tilbake, regnes den ut på nytt, og tilgangen kontrolleres.
 - **Medarbeidere** (P2c, `src/personal/medarbeidere/`, etter prototypens
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler

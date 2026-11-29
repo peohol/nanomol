@@ -88,8 +88,12 @@ const behov = (regler: RuleSet, statusId: string): StaffingRequirement => {
 const endreBehov = (regler: RuleSet, statusId: string, endre: (r: StaffingRequirement) => StaffingRequirement): RuleSet =>
   setStaffing(regler, endre(behov(regler, statusId)))
 
-/** Et nytt behov: én hver arbeidsdag i arbeidskalenderen, ikke helligdager, standard vekter. */
+/**
+ * Et nytt behov: én hver arbeidsdag i arbeidskalenderen, ikke helligdager,
+ * standard vekter. Et behov som finnes, endres ikke.
+ */
 export function leggTilBehov(regler: RuleSet, statusId: string, arbeidsdager: readonly boolean[]): RuleSet {
+  if (regler.staffing.some((s) => s.statusId === statusId)) return regler
   const perWeekday = arbeidsdager.map((a) => (a ? 1 : 0)) as StaffingRequirement['perWeekday']
   return setStaffing(regler, { statusId, perWeekday, onHolidays: false })
 }

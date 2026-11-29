@@ -243,11 +243,12 @@ interface Endrer {
 /** Antall per ukedag og helligdager per bemanningsoppgave (A-REG-01), og hvilke statuser som bemannes. */
 function Bemanningsbehov({ regler, kanEndre, onEndre }: Endrer) {
   const id = useId()
-  const navn = useContext(Bevaringsnavn)
-  const [ny, setNy] = useBevart(navn && `${navn}-ny`, '')
+  const [valgt, setNy] = useUtkastverdi('ny', '')
   const statuser = statusIndex(regler)
   const kalender = workCalendarOf(regler)
   const kandidater = nyeBehov(regler)
+  // Et valg som ikke lenger kan få et nytt behov (en annen har lagt det til), står ikke igjen.
+  const ny = kandidater.some((s) => s.id === valgt) ? valgt : ''
   const rader = behovIRekkefolge(regler)
   // Helligdager kan bare bemannes når de er arbeidsdager (validateRules).
   const helligdagerMulig = kalender.holidays || kalender.holidayCalendar === 'none'
@@ -467,6 +468,24 @@ function Fordelingsvekter({ regler, kanEndre, onEndre }: Endrer) {
 }
 
 /**
+ * En verdi i et felt som hører til utkastet, som teksten i et tallfelt: den
+ * overlever en oppdatering av appen, men ikke et nytt utkast eller en ny
+ * versjon (`Bevaringsnavn`). `useBevart` beholder verdien ved navnebytte, så
+ * den settes tilbake her, og den gamle vises ikke i mellomtiden.
+ */
+function useUtkastverdi<T>(del: string, tom: T): [T, (verdi: T) => void] {
+  const navn = useContext(Bevaringsnavn)
+  const [verdi, setVerdi] = useBevart<T>(navn && `${navn}-${del}`, tom)
+  const forrige = useRef(navn)
+  useEffect(() => {
+    if (forrige.current === navn) return
+    forrige.current = navn
+    setVerdi(tom)
+  }, [navn, setVerdi, tom])
+  return [forrige.current === navn ? verdi : tom, setVerdi]
+}
+
+/**
  * Et tallfelt med komma eller punktum. Mens det skrives, står teksten som
  * den er; et gyldig tall går til utkastet med en gang, og et tomt felt som
  * `undefined`. Når feltet forlates, står tallet fra utkastet igjen. Grensene
@@ -488,15 +507,7 @@ function Tall({
   disabled?: boolean
 }) {
   // Det som står i feltet mens det skrives, som «2,», overlever også en oppdatering av appen.
-  const navn = useContext(Bevaringsnavn)
-  const [tekst, setTekst] = useBevart<string | null>(navn && `${navn}-felt-${etikett}`, null)
-  // Et nytt utkast eller en ny versjon: teksten fra det forrige står ikke igjen (`useBevart` beholder den ved navnebytte).
-  const forrigeNavn = useRef(navn)
-  useEffect(() => {
-    if (forrigeNavn.current === navn) return
-    forrigeNavn.current = navn
-    setTekst(null)
-  }, [navn, setTekst])
+  const [tekst, setTekst] = useUtkastverdi<string | null>(`felt-${etikett}`, null)
   return (
     <input
       className="felt__inndata personalregler__tall"

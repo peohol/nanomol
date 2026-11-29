@@ -14,11 +14,17 @@
  * - har en annen lagret imens, avviser databasen lagringen, og utkastet
  *   forkastes med en melding (A-REG-05);
  * - et forslag i kladden blir foreldet, og virkningen sier fra;
+ * - virkningen skjules med en gang dørklokken ringer, forbindelsen til den
+ *   brytes eller en versjonskonflikt avvises, og ingenting kan lagres før den
+ *   er regnet ut på nytt (også ved gjenoppkobling uten ringing, og når et
+ *   eldre svar kommer sist);
+ * - et «Legg til»-valg følger ikke med til et nytt utkast eller en ny versjon,
+ *   og overskriver aldri et behov som finnes;
  * - bare den som kan endre reglene, får lese hvor langt kalenderen går og
  *   lagre: ikke vaktplanansvarlig, kollega, systemarkitekt uten medlemskap,
  *   et annet fagmiljø eller «Vis som» med en lavere rolle (K-TIL-3).
  */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S_ID } from '@delt/personal/catalog'
@@ -34,6 +40,8 @@ const t = vi.hoisted(() => ({
   /** Gjøres én gang, før det `nr`-te kallet til `funksjon`: en endring mellom to av fanens kall. */
   foer: null as null | { funksjon: string; nr: number; gjor: () => Promise<unknown> },
   ringer: [] as ((hendelse: unknown) => void)[],
+  /** Kanalenes status: testen bryter og gjenoppretter forbindelsen selv med `forbindelse()`. */
+  status: [] as ((status: string) => void)[],
 }))
 
 vi.mock('../../auth/klient', () => ({
@@ -52,7 +60,7 @@ vi.mock('../../auth/klient', () => ({
     channel: () => {
       const kanal = {
         on: (_slag: string, _filter: unknown, vedHendelse: (h: unknown) => void) => (t.ringer.push(vedHendelse), kanal),
-        subscribe: () => kanal,
+        subscribe: (vedStatus?: (status: string) => void) => (vedStatus && t.status.push(vedStatus), kanal),
       }
       return kanal
     },
@@ -64,7 +72,7 @@ vi.mock('../../auth/klient', () => ({
 const { Personalside } = await import('../../personal/Personalside')
 const { behandleFordeling } = await import('../../personal/fordeling/endepunkt')
 const { lagForslag } = await import('../../personal/kalender/kladd')
-const { erEndret, settRollevekt, tidsrom } = await import('../../personal/regler/modell')
+const { erEndret, leggTilBehov, settRollevekt, tidsrom } = await import('../../personal/regler/modell')
 const { dato } = await import('../../personal/kalender/visning')
 const { glemBildet, oppdaterOgTaVare } = await import('../../oppdatering/bevaring')
 
@@ -121,6 +129,7 @@ beforeEach(() => {
   t.kall = []
   t.foer = null
   t.ringer = []
+  t.status = []
   sessionStorage.clear()
 })
 
@@ -215,6 +224,29 @@ describe('fanen Regler', () => {
     await within(dialog).findByRole('table', { name: 'Udekkede plasser' })
     return dialog
   }
+  /** Dørklokken ringer for en endring i måneden dagen hører til. */
+  const ring = (dag: string) => {
+    for (const r of t.ringer) r({ new: { fagmiljo_id: p.S, slag: 'kalender', maned: `${dag.slice(0, 7)}-01`, siste_endring: Date.now() } })
+  }
+  /** Forbindelsen til dørklokken brytes (`CHANNEL_ERROR`) eller er oppe (`SUBSCRIBED`). */
+  const forbindelse = (status: 'CHANNEL_ERROR' | 'SUBSCRIBED') => act(() => t.status.forEach((s) => s(status)))
+  /** Holder det neste kallet til `funksjon` igjen til `slipp` kalles; `feil` gjør at det avvises. */
+  function holdNeste(funksjon: string, feil?: Error) {
+    let slipp!: () => void
+    const venter = new Promise<void>((r) => (slipp = r))
+    t.foer = { funksjon, nr: kallTil(funksjon).length + 1, gjor: () => venter.then(() => (feil ? Promise.reject(feil) : undefined)) }
+    return () => slipp()
+  }
+  /** Ingen virkning vises, og ingenting kan lagres. */
+  const sperret = (dialog: HTMLElement) => {
+    expect(within(dialog).queryByRole('table', { name: 'Udekkede plasser' })).toBeNull()
+    expect((within(dialog).getByRole('button', { name: 'Lagre' }) as HTMLButtonElement).disabled).toBe(true)
+  }
+  const lagreEnAnnenVersjon = async (endre: (r: Omit<RuleSet, 'version' | 'effectiveFrom'>) => Omit<RuleSet, 'version' | 'effectiveFrom'> = (r) => r) => {
+    const gjeldende = (await versjoner()).at(-1)!
+    const { version: _v, effectiveFrom: _f, ...regler } = gjeldende
+    await p.kall('arkitektB', 'select public.personal_lagre_oppsett($1, $2, $3)', [p.S, JSON.stringify({ enhet: ENHET, regler: endre(regler) }), gjeldende.version])
+  }
 
   it('leser grunnlaget på nytt når kalenderen endres mellom kallene, i begge rekkefølger', async () => {
     // Etter kallet før kalenderen: Almas vakt kommer med, og stempelet etter er et annet.
@@ -288,6 +320,153 @@ describe('fanen Regler', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('skjuler virkningen med en gang dørklokken ringer, og viser bare den siste ved flere raske ringinger med forsinket svar', async () => {
+    const dialog = await apneVirkningen()
+    expect(udekkedeDatoer(dialog)).toContain(dato.kort(mandag(10)))
+    const slipp = holdNeste('personal_virkningsgrunnlag')
+    const for_ = kallTil('personal_virkningsgrunnlag').length
+    act(() => {
+      ring(mandag(10))
+      ring(mandag(10))
+    })
+    // Før noe er hentet: den gamle virkningen står ikke som gjeldende.
+    sperret(dialog)
+    expect(within(dialog).getByText('Kalenderen er endret. Virkningen regnes ut på nytt …')).toBeTruthy()
+    // Den første hentingen står og venter; imens endres kalenderen og det ringer igjen.
+    await waitFor(() => expect(kallTil('personal_virkningsgrunnlag').length).toBe(for_ + 1))
+    await vakt2(mandag(10))
+    act(() => ring(mandag(10)))
+    sperret(dialog)
+    // Den andre hentingen gir den nye virkningen; svaret på den første, som kommer etter, brukes ikke.
+    await within(dialog).findByRole('table', { name: 'Udekkede plasser' })
+    expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(10)))
+    slipp()
+    await waitFor(() => expect(kallTil('personal_virkningsgrunnlag').length - for_).toBe(4))
+    await new Promise((r) => setTimeout(r, 400))
+    expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(10)))
+    // Ringingene ble samlet: to hentinger, hver med stempelet før og etter.
+    expect(kallTil('personal_virkningsgrunnlag').length - for_).toBe(4)
+    expect(kallTil('personal_lagre_regler')).toEqual([])
+  })
+
+  it('skjuler virkningen når forbindelsen brytes, og regner den ut på nytt når den er tilbake, uten at det har ringt', async () => {
+    const dialog = await apneVirkningen()
+    await forbindelse('SUBSCRIBED')
+    await within(dialog).findByRole('table', { name: 'Udekkede plasser' })
+    expect(udekkedeDatoer(dialog)).toContain(dato.kort(mandag(9)))
+    await forbindelse('CHANNEL_ERROR')
+    sperret(dialog)
+    expect(within(dialog).getByText('Forbindelsen til kalenderen er brutt. Virkningen vises igjen når den er tilbake.')).toBeTruthy()
+    // En endring mens forbindelsen er nede, ringer ikke.
+    await vakt2(mandag(9))
+    await new Promise((r) => setTimeout(r, 50))
+    sperret(dialog)
+    const slipp = holdNeste('personal_virkningsgrunnlag')
+    await forbindelse('SUBSCRIBED')
+    expect(within(dialog).getByText('Forbindelsen til kalenderen er tilbake. Virkningen regnes ut på nytt …')).toBeTruthy()
+    sperret(dialog)
+    slipp()
+    expect(await within(dialog).findByText('Forbindelsen til kalenderen var brutt. Dette er virkningen slik den er nå.')).toBeTruthy()
+    expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(9)))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tilbake' }))
+    expect(kallTil('personal_lagre_regler')).toEqual([])
+  })
+
+  it('viser ikke virkningen igjen når tilgangen er borte etter et brudd i forbindelsen, og fanen forsvinner', async () => {
+    const for_ = await versjoner()
+    const dialog = await apneVirkningen()
+    await forbindelse('CHANNEL_ERROR')
+    await p.kall('arkitektB', 'select public.personal_vis_som($1, $2, null)', [p.S, 'planner'])
+    try {
+      await forbindelse('SUBSCRIBED')
+      sperret(dialog)
+      await waitFor(() => expect(screen.queryByRole('table', { name: 'Statuser' })).toBeNull())
+      expect(screen.queryByRole('table', { name: 'Udekkede plasser' })).toBeNull()
+    } finally {
+      await p.kall('arkitektB', 'select public.personal_vis_som($1, null, null)', [p.S])
+    }
+    expect(kallTil('personal_lagre_regler')).toEqual([])
+    expect(await versjoner()).toHaveLength(for_.length)
+  })
+
+  it('sperrer Lagre etter en versjonskonflikt mens siden henter den nye versjonen, og forkaster utkastet når den er hentet (A-REG-05)', async () => {
+    const dialog = await apneVirkningen()
+    await lagreEnAnnenVersjon((r) => ({ ...r, allocation: { ...r.allocation, spacing: 6 } }) as typeof r)
+    const slipp = holdNeste('personal_grunnlag')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    expect(await within(dialog).findByText('En annen har lagret nye regler imens. Utkastet forkastes når de er hentet.')).toBeTruthy()
+    sperret(dialog)
+    await new Promise((r) => setTimeout(r, 400))
+    sperret(dialog)
+    slipp()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
+    expect(kallTil('personal_lagre_regler')).toHaveLength(1)
+  })
+
+  it('holder Lagre sperret etter en versjonskonflikt når siden ikke kan hente den nye versjonen', async () => {
+    const for_ = await versjoner()
+    const dialog = await apneVirkningen()
+    await lagreEnAnnenVersjon()
+    const slipp = holdNeste('personal_grunnlag', new Error('Forbindelsen er brutt i testen'))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    await within(dialog).findByText('En annen har lagret nye regler imens. Utkastet forkastes når de er hentet.')
+    slipp()
+    await new Promise((r) => setTimeout(r, 400))
+    // Siden låser seg, eller dialogen står sperret: ingen virkning og ingen lagring.
+    expect(screen.queryByRole('table', { name: 'Udekkede plasser' })).toBeNull()
+    const lagre = screen.queryByRole('button', { name: 'Lagre' }) as HTMLButtonElement | null
+    if (lagre) expect(lagre.disabled).toBe(true)
+    // Heller ikke når det ringer.
+    act(() => ring(mandag(2)))
+    await new Promise((r) => setTimeout(r, 400))
+    expect(screen.queryByRole('table', { name: 'Udekkede plasser' })).toBeNull()
+    expect(kallTil('personal_lagre_regler')).toHaveLength(1)
+    expect(await versjoner()).toHaveLength(for_.length + 1)
+  })
+
+  it('tar ikke med et «Legg til»-valg til et nytt utkast etter «Forkast»', async () => {
+    await visFanen()
+    const velg = () => screen.getByRole('combobox', { name: 'Status som skal bemannes' }) as HTMLSelectElement
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 1 på fredag' }))
+    await userEvent.selectOptions(velg(), [...velg().options].find((o) => o.value)!.value)
+    await userEvent.click(screen.getByRole('button', { name: 'Forkast' }))
+    expect(velg().value).toBe('')
+    expect((screen.getByRole('button', { name: 'Legg til' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('lar ikke et bevart «Legg til»-valg overskrive et behov en annen har lagt til', async () => {
+    await visFanen()
+    const velg = () => screen.getByRole('combobox', { name: 'Status som skal bemannes' }) as HTMLSelectElement
+    const kandidat = [...velg().options].find((o) => o.value)!
+    await userEvent.selectOptions(velg(), kandidat.value)
+    // Valget overlever en oppdatering av appen.
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    await visFanen()
+    expect(velg().value).toBe(kandidat.value)
+    // En annen legger til behovet med egne tall og vekter.
+    const deres = { statusId: kandidat.value, perWeekday: [1, 0, 0, 0, 0, 0, 0] as [number, number, number, number, number, number, number], onHolidays: false, categoryWeights: { lis: 3 }, load: 2 }
+    await lagreEnAnnenVersjon((r) => ({ ...r, staffing: [...r.staffing, deres] }))
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(Date.now() + 86_400_000))
+      document.dispatchEvent(new Event('visibilitychange'))
+      await waitFor(() => expect(screen.queryByRole('option', { name: kandidat.textContent! })).toBeNull())
+    } finally {
+      vi.useRealTimers()
+    }
+    // Ingen «Legg til» står med det gamle valget.
+    const legg = screen.queryByRole('button', { name: 'Legg til' }) as HTMLButtonElement | null
+    if (legg) expect(legg.disabled).toBe(true)
+    expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
+    // Og domenet endrer aldri et behov som finnes.
+    const gjeldende = (await versjoner()).at(-1)!
+    expect(leggTilBehov(gjeldende, kandidat.value, [true, true, true, true, true, false, false])).toBe(gjeldende)
+    expect(gjeldende.staffing.find((s) => s.statusId === kandidat.value)).toEqual(deres)
   })
 
   it('skjuler virkningen og henter siden på nytt når funksjonen er slått av (P0002)', async () => {
