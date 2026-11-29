@@ -278,8 +278,9 @@ $$;
 -- - `fritak_revisjon` er fritaksrevisjonen den som kan gi vaktfritak, hentet
 --   for registreringen som står i cellen. Er den endret siden (et fritak gitt
 --   eller fjernet, som ikke endrer den ordinære revisjonen), avvises hele
---   endringen (`PT409`), også når registreringen fjernes eller får en annen
---   status, så en foreldet endring aldri sletter et nyere fritak. For den
+--   endringen (`PT409`), også en ny merknad eller tid, og når registreringen
+--   fjernes eller får en annen status, så en foreldet endring eller en
+--   angring av den aldri sletter eller gjenoppretter et fritak. For den
 --   samme registreringen med et endret fritak er den påkrevd. En ny
 --   registrering har ingen (22023), og uten `manageExemption` er den ikke
 --   tillatt (42501): de andre ser ikke fritaket og får ingen konflikt av det.
@@ -452,7 +453,9 @@ comment on function public.personal_endre_kalender(uuid, jsonb) is
 -- abonnerer på tabellen én gang og får det rollen gir. Skrives bare av
 -- utløserne.
 create table public.personal_klokker (
-  id bigint generated always as identity primary key,
+  -- Ugjennomsiktig nøkkel, ingen teller: en stigende id ville telle også fritaksradene og
+  -- forsøkene som ender i en ringing av en eksisterende rad (`on conflict`), og røpe dem.
+  id uuid primary key default gen_random_uuid(),
   fagmiljo_id uuid not null references public.fagmiljoer (id),
   maned date,
   slag text not null default 'kalender',

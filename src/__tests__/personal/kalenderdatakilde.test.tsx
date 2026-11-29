@@ -22,14 +22,14 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
-import { DomainError, removeEntry, setExemption, setStatus } from '@delt/personal/commands'
+import { DomainError, removeEntry, setExemption, setStatus, updateDetails } from '@delt/personal/commands'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
 
 /** Den falske databasen: cellene med revisjon, kallene og dørklokken. */
 const db = vi.hoisted(() => ({
-  celler: new Map<string, { entry: CalendarEntry; revisjon: number }>(),
+  celler: new Map<string, { entry: CalendarEntry; revisjon: number; fritakRevisjon: number }>(),
   hentinger: [] as { fra: string; til: string }[],
   endringer: [] as Endring[][],
   nesteId: 1,
@@ -37,6 +37,8 @@ const db = vi.hoisted(() => ({
   medFritak: false,
   /** Den siste revisjonen som er gitt; den neste er alltid høyere, også for en celle som lages på nytt. */
   sisteRevisjon: 0,
+  /** Den siste fritaksrevisjonen, fra en egen teller som i databasen (`personal.fritaksrevisjoner`). */
+  sisteFritak: 1000,
   /** Holder en lagring tilbake til løftet er innfridd, før revisjonene kontrolleres. */
   ventEndring: null as null | Promise<void>,
   /** Holder svaret på en henting tilbake til løftet er innfridd; svaret er lest før det. */
@@ -65,7 +67,11 @@ vi.mock('../../personal/kalender/api', async (original) => {
   const ekte = await original<typeof import('../../personal/kalender/api')>()
   const les = (k: string): Lestoppforing => {
     const c = db.celler.get(k)!
-    return { entry: structuredClone(c.entry), versjon: { revisjon: c.revisjon, ...(db.medFritak ? { fritakRevisjon: c.revisjon } : {}) } }
+    // Som `personal_kalender`: fritaket og fritaksrevisjonen bare for den som kan gi vaktfritak.
+    const { exempt, ...uten } = structuredClone(c.entry)
+    return db.medFritak
+      ? { entry: { ...uten, ...(exempt ? { exempt } : {}) }, versjon: { revisjon: c.revisjon, fritakRevisjon: c.fritakRevisjon } }
+      : { entry: uten, versjon: { revisjon: c.revisjon } }
   }
   return {
     ...ekte,
@@ -78,9 +84,13 @@ vi.mock('../../personal/kalender/api', async (original) => {
     endreKalender: async (_fm: string, endringer: Endring[]) => {
       if (db.ventEndring) await db.ventEndring
       db.endringer.push(endringer)
+      // Som `personal_endre_kalender`: den ordinære revisjonen, og fritaksrevisjonen når den er med
+      // eller fritaket på den samme registreringen endres.
       for (const e of endringer) {
         const har = db.celler.get(`${e.dato}|${e.medarbeider}`)
-        if ((har?.revisjon ?? null) !== e.revisjon) throw new ekte.Kalenderfeil('Cellen er endret av en annen. Kalenderen hentes på nytt.', true)
+        const fritakVernet = 'fritak_revisjon' in e || (e.fritak !== undefined && har?.entry.statusId === e.status)
+        if ((har?.revisjon ?? null) !== e.revisjon || (fritakVernet && har?.fritakRevisjon !== e.fritak_revisjon))
+          throw new ekte.Kalenderfeil('Cellen er endret av en annen. Kalenderen hentes på nytt.', true)
       }
       return endringer.map((e) => {
         const k = `${e.dato}|${e.medarbeider}`
@@ -102,8 +112,12 @@ vi.mock('../../personal/kalender/api', async (original) => {
           ...(e.merknad ? { note: e.merknad } : {}),
           ...(fritak ? { exempt: true } : {}),
         }
-        db.sisteRevisjon = Math.max(db.sisteRevisjon, har?.revisjon ?? 0) + 1
-        db.celler.set(k, { entry, revisjon: db.sisteRevisjon })
+        // Som utløseren: en ny ordinær revisjon bare når det andre ser, endres, og en ny fritaksrevisjon bare med fritaket.
+        const sammeInnhold =
+          samme && (har.entry.note ?? '') === (entry.note ?? '') && JSON.stringify(har.entry.time ?? null) === JSON.stringify(entry.time ?? null)
+        const revisjon = sammeInnhold ? har.revisjon : ++db.sisteRevisjon
+        const fritakRevisjon = !samme || !!har.entry.exempt !== fritak ? ++db.sisteFritak : har.fritakRevisjon
+        db.celler.set(k, { entry, revisjon, fritakRevisjon })
         return { personId: e.medarbeider, date: e.dato, oppforing: les(k) }
       })
     },
@@ -146,8 +160,15 @@ function grunnlag(rolle: Role, meg: string | null = null): Kalendergrunnlag {
 
 function lagret(personId: string, date: string, statusId: string, revisjon = 1) {
   const entry: CalendarEntry = { id: `db-${db.nesteId++}`, personId, date, statusId, ruleVersion: 1 }
-  db.celler.set(`${date}|${personId}`, { entry, revisjon })
+  db.celler.set(`${date}|${personId}`, { entry, revisjon, fritakRevisjon: ++db.sisteFritak })
   db.sisteRevisjon = Math.max(db.sisteRevisjon, revisjon)
+}
+
+/** En annen lokal administrator gir eller fjerner fritaket, som i databasen: ny fritaksrevisjon, samme ordinære revisjon. */
+function fritakFraAnnen(personId: string, date: string, fritak: boolean) {
+  const c = db.celler.get(`${date}|${personId}`)!
+  const { exempt: _, ...uten } = c.entry
+  db.celler.set(`${date}|${personId}`, { ...c, entry: { ...uten, ...(fritak ? { exempt: true } : {}) }, fritakRevisjon: ++db.sisteFritak })
 }
 
 async function vis(rolle: Role, meg: string | null = null, { hentet = true } = {}) {
@@ -214,6 +235,7 @@ beforeEach(() => {
   db.endringer = []
   db.nesteId = 1
   db.sisteRevisjon = 0
+  db.sisteFritak = 1000
   db.medFritak = false
   db.ventEndring = null
   db.vent = null
@@ -318,7 +340,7 @@ describe('flere angre og gjør om etter hverandre (A-ANG-01, K-DAT-4)', () => {
     await steg(r, 'undo', { 'a|2026-12-03': S.vacation }, { undo: 'Ferie', redo: 'Hjemmekontor' })
     // En annen skriver en merknad i cellen, og dørklokken henter den.
     db.sisteRevisjon += 1
-    db.celler.set('2026-12-03|a', { entry: { ...db.celler.get('2026-12-03|a')!.entry, note: 'Endret av en annen' }, revisjon: db.sisteRevisjon })
+    db.celler.set('2026-12-03|a', { ...db.celler.get('2026-12-03|a')!, entry: { ...db.celler.get('2026-12-03|a')!.entry, note: 'Endret av en annen' }, revisjon: db.sisteRevisjon })
     await act(async () => {
       db.ringer?.(1, { maned: '2026-12-01' })
       await vi.advanceTimersByTimeAsync(300)
@@ -376,7 +398,7 @@ describe('samtidige endringer (A-NY-12)', () => {
     const for_ = r.result.current.state
     const ferie = satt(for_, 'a', '2026-12-03', S.vacation)
     // En annen endrer den samme cellen til Hjemmekontor, og dørklokken henter revisjon 2 før endringen her sendes.
-    db.celler.set('2026-12-03|a', { entry: { ...db.celler.get('2026-12-03|a')!.entry, statusId: S.homeOffice }, revisjon: 2 })
+    db.celler.set('2026-12-03|a', { ...db.celler.get('2026-12-03|a')!, entry: { ...db.celler.get('2026-12-03|a')!.entry, statusId: S.homeOffice }, revisjon: 2 })
     await act(async () => {
       db.ringer?.(1, { maned: '2026-12-01' })
     })
@@ -454,7 +476,7 @@ describe('samtidige endringer (A-NY-12)', () => {
       await r.result.current.commit('Vakt 1', satt(r.result.current.state, 'a', '2026-12-04', S.duty1))
     })
     // En annen endrer cellen, og dørklokken ringer for måneden.
-    db.celler.set('2026-12-04|a', { entry: { ...db.celler.get('2026-12-04|a')!.entry, note: 'Endret av en annen' }, revisjon: 9 })
+    db.celler.set('2026-12-04|a', { ...db.celler.get('2026-12-04|a')!, entry: { ...db.celler.get('2026-12-04|a')!.entry, note: 'Endret av en annen' }, revisjon: 9 })
     await act(async () => {
       db.ringer?.(1, { maned: '2026-12-01' })
       await vi.advanceTimersByTimeAsync(300)
@@ -524,7 +546,7 @@ describe('bytte av rolle, fagmiljø eller «Vis som» (K-DAT-1, A-FRI-06)', () =
     act(() => r.result.current.vis(MANED.fra, MANED.til))
     // Den første hentingen har lest Borte og holdes tilbake; så endrer en annen cellen.
     await waitFor(() => expect(db.hentinger).toHaveLength(1))
-    db.celler.set('2026-12-03|a', { entry: { ...db.celler.get('2026-12-03|a')!.entry, statusId: S.vacation }, revisjon: 2 })
+    db.celler.set('2026-12-03|a', { ...db.celler.get('2026-12-03|a')!, entry: { ...db.celler.get('2026-12-03|a')!.entry, statusId: S.vacation }, revisjon: 2 })
     db.vent = null
     naa = 'reader'
     r.rerender()
@@ -678,5 +700,80 @@ describe('dørklokken (K-KON-5)', () => {
     await act(async () => slipp())
     await waitFor(() => expect(celle(r.result.current.state, 'b', '2026-12-14')?.statusId).toBe(S.away))
     expect(db.hentinger).toEqual([MANED, MANED])
+  })
+})
+
+describe('et vaktfritak fra en annen lokal administrator og egne merknader (A-NY-12, K-DAT-2, K-DAT-4, A-FRI-04)', () => {
+  const K = '2026-12-03|a'
+  const fritakIDb = () => !!db.celler.get(K)!.entry.exempt
+  const merknadIDb = () => db.celler.get(K)!.entry.note
+  const vist = (r: Kilde) => celle(r.result.current.state, 'a', '2026-12-03')
+  /** En ny merknad på cellen med domenekommandoen, som detaljene i boblen. */
+  const merknad = (rolle: Role, note: string) => (s: PlannerState) => {
+    const x = updateDetails(s, rolle, celle(s, 'a', '2026-12-03')!.id, { note })
+    expect(x.applied).toBe(true)
+    return x.state
+  }
+  const lagre = async (r: Kilde, rolle: Role, note: string) => {
+    let ok = false
+    await act(async () => {
+      ok = await r.result.current.commit('Merknad', merknad(rolle, note)(r.result.current.state))
+    })
+    return ok
+  }
+
+  for (const [hva, for_, etter] of [
+    ['gir', false, true],
+    ['fjerner', true, false],
+  ] as const) {
+    it(`lar ikke en egen merknad eller angre bygge på et eldre fritak når en annen ${hva} det før dørklokken har ringt`, async () => {
+      db.medFritak = true
+      lagret('a', '2026-12-03', S.away, 1)
+      if (for_) fritakFraAnnen('a', '2026-12-03', true)
+      const r = await vis('localAdmin')
+      expect(!!vist(r)?.exempt).toBe(for_)
+
+      // Fritaket endres før merknaden lagres: hele endringen avvises, fritaket står, og måneden hentes på nytt.
+      fritakFraAnnen('a', '2026-12-03', etter)
+      expect(await lagre(r, 'localAdmin', 'Rom 2')).toBe(false)
+      expect([fritakIDb(), merknadIDb()]).toEqual([etter, undefined])
+      await waitFor(() => expect(!!vist(r)?.exempt).toBe(etter))
+
+      // Merknaden lagres, og fritaket endres tilbake etterpå: angre avvises og gjenoppretter ikke det gamle fritaket.
+      expect(await lagre(r, 'localAdmin', 'Rom 3')).toBe(true)
+      fritakFraAnnen('a', '2026-12-03', for_)
+      act(() => r.result.current.undo())
+      await waitFor(() => expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error' }))
+      expect([fritakIDb(), merknadIDb()]).toEqual([for_, 'Rom 3'])
+      await waitFor(() => expect(!!vist(r)?.exempt).toBe(for_))
+    })
+
+    it(`lar ikke gjør om bygge på et eldre fritak når en annen ${hva} det etter angre`, async () => {
+      db.medFritak = true
+      lagret('a', '2026-12-03', S.away, 1)
+      if (for_) fritakFraAnnen('a', '2026-12-03', true)
+      const r = await vis('localAdmin')
+      expect(await lagre(r, 'localAdmin', 'Rom 2')).toBe(true)
+      act(() => r.result.current.undo())
+      await waitFor(() => expect([merknadIDb(), r.result.current.redoLabel]).toEqual([undefined, 'Merknad']))
+
+      fritakFraAnnen('a', '2026-12-03', etter)
+      act(() => r.result.current.redo())
+      await waitFor(() => expect(r.result.current.toasts.at(-1)).toMatchObject({ tone: 'error' }))
+      expect([fritakIDb(), merknadIDb()]).toEqual([etter, undefined])
+    })
+  }
+
+  it('gir ingen fritaksavhengig konflikt for en rolle som ikke ser fritaket, og fritaket står', async () => {
+    lagret('a', '2026-12-03', S.away, 1)
+    const r = await vis('planner')
+    fritakFraAnnen('a', '2026-12-03', true)
+    expect(await lagre(r, 'planner', 'Rom 2')).toBe(true)
+    expect(db.endringer.at(-1)![0]).not.toHaveProperty('fritak_revisjon')
+    fritakFraAnnen('a', '2026-12-03', false)
+    fritakFraAnnen('a', '2026-12-03', true)
+    await steg(r, 'undo', { 'a|2026-12-03': S.away }, { undo: null, redo: 'Merknad' })
+    expect([fritakIDb(), merknadIDb()]).toEqual([true, undefined])
+    expect(db.endringer.at(-1)![0]).not.toHaveProperty('fritak')
   })
 })

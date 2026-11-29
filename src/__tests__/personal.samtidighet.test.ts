@@ -350,6 +350,44 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect(resultat(db3)).toEqual([['Noor Aasen', 'borte', true]])
     }, 60_000)
 
+    it('lar ikke en merknad eller angre av den bygge på et eldre fritak, i begge rekkefølger og begge retninger', async () => {
+      const merknad = (db: string) => psql(db, `select coalesce(string_agg(coalesce(merknad, '-'), ','), '') from personal.oppforinger where dato = '${dato}'`)
+      const tilstand = (db: string) => [...celler(db).map((c) => [c.navn, c.status, c.fritak]), merknad(db)]
+      for (const [for_, etter] of [
+        [false, true],
+        [true, false],
+      ] as const) {
+        const start = (db: string) => {
+          psql(db, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`)
+          if (for_) {
+            const o = celler(db)[0]!
+            psql(db, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', fritak: true, fritak_revisjon: o.fritak_revisjon }])} commit;`)
+          }
+          return celler(db)[0]!
+        }
+        // Hele cellen slik A ser den, med fritaket endret.
+        const fritak = (o: { revisjon: number; fritak_revisjon: number }, tekst?: string) =>
+          endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', ...(tekst ? { merknad: tekst } : {}), fritak: etter, fritak_revisjon: o.fritak_revisjon }])
+        const notat = (o: { revisjon: number; fritak_revisjon: number }, tekst?: string) =>
+          endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', ...(tekst ? { merknad: tekst } : {}), fritak_revisjon: o.fritak_revisjon }])
+
+        // A endrer fritaket mens B lagrer en merknad fra den samme hentingen, i begge rekkefølger.
+        const db = nyDatabase()
+        const o = start(db)
+        expect((await samtidig(db, 'read committed', fritak(o), notat(o, 'Rom 2'))).steg, `fritak ${etter}, så merknad`).toBe('PT409')
+        expect(tilstand(db)).toEqual([['Noor Aasen', 'borte', etter], '-'])
+        const db2 = nyDatabase()
+        const o2 = start(db2)
+        expect((await samtidig(db2, 'read committed', notat(o2, 'Rom 2'), fritak(o2))).steg, `merknad, så fritak ${etter}`).toBe('PT409')
+        expect(tilstand(db2)).toEqual([['Noor Aasen', 'borte', for_], 'Rom 2'])
+
+        // B har lagret merknaden; A endrer fritaket; B angrer merknaden med det B fikk tilbake: avvist, fritaket står.
+        const b = celler(db2)[0]!
+        expect((await samtidig(db2, 'read committed', fritak(b, 'Rom 2'), notat(b))).steg).toBe('PT409')
+        expect(tilstand(db2)).toEqual([['Noor Aasen', 'borte', etter], 'Rom 2'])
+      }
+    }, 60_000)
+
     it('tar datoen før raden også for fritaket, så ingen venter i ring', async () => {
       const db = nyDatabase()
       psql(db, `begin; ${endre(KONTO.planlegger1, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`)

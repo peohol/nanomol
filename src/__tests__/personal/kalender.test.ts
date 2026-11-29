@@ -618,7 +618,7 @@ describe('fritaket (K-TIL-4, K-DAT-1)', () => {
     expect((await celle('Ingrid Falk', dato))?.status).toBe(ingrid?.status)
   })
 
-  it('verner fritaket når registreringen fjernes eller får en annen status, bare for den som ser det (K-DAT-2, A-NY-12)', async () => {
+  it('verner fritaket når registreringen fjernes, får en annen status eller en ny merknad, bare for den som ser det (K-DAT-2, A-NY-12)', async () => {
     const dato = addDays(uke(4), 3)
     await sett('arkitektB', 'Noor Aasen', dato, S_ID.away)
     const sett_ = (await celle('Noor Aasen', dato))!
@@ -632,6 +632,10 @@ describe('fritaket (K-TIL-4, K-DAT-1)', () => {
     expect((await forsok('arkitektB', { fritak_revisjon: sett_.fritak_revisjon }))?.code).toBe('PT409')
     expect((await forsok('arkitektB', { status: S_ID.homeOffice, fritak_revisjon: sett_.fritak_revisjon }))?.code).toBe('PT409')
     expect(await celle('Noor Aasen', dato)).toMatchObject({ status: S_ID.away, fritak: true })
+    // En ny merknad på den samme registreringen med fritaksrevisjonen fra før fritaket: også konflikt.
+    expect((await forsok('arkitektB', { status: S_ID.away, merknad: 'Rom 2', fritak_revisjon: sett_.fritak_revisjon }))?.code).toBe('PT409')
+    expect(await celle('Noor Aasen', dato)).toMatchObject({ status: S_ID.away, fritak: true })
+    expect((await celle('Noor Aasen', dato))?.merknad).toBeUndefined()
     // Uten myndighet er fritaksrevisjonen ikke tillatt, og ingen fritaksavhengig konflikt.
     for (const uten of ['systemarkitekt', 'vanligB'] as const) {
       expect((await forsok(uten, { fritak_revisjon: naa.fritak_revisjon }))?.code, uten).toBe('42501')

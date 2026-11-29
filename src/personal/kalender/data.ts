@@ -223,8 +223,7 @@ const nesteManed = (m: Maned): Maned => manedFor(addMonths(manedStart(m), 1))
  * Én endring slik `personal_endre_kalender` tar imot den. `fritak` er det
  * administrative vaktfritaket, lagret sammen med statusen; `fritak_revisjon`
  * er fritaksrevisjonen som ble hentet (bare den som kan gi vaktfritak, har
- * den), når fritaket endres for den samme registreringen, og når en
- * registrering fjernes eller får en annen status.
+ * den), i hver endring av en celle som har en registrering.
  */
 export interface Endring {
   medarbeider: string
@@ -281,15 +280,13 @@ export function endringerMellom(for_: readonly CalendarEntry[], etter: readonly 
       merknad: y?.note ?? null,
     }
     if (nyttFritak) {
+      if (sammeRegistrering && versjon?.fritakRevisjon === undefined) throw new Error('Vaktfritaket kan ikke endres her.')
       e.fritak = !!y.exempt
-      if (sammeRegistrering) {
-        if (versjon?.fritakRevisjon === undefined) throw new Error('Vaktfritaket kan ikke endres her.')
-        e.fritak_revisjon = versjon.fritakRevisjon
-      }
     }
-    // Den som ser fritaket, verner det når registreringen fjernes eller får en annen status: et fritak
-    // gitt eller fjernet siden (uten ny ordinær revisjon) gir konflikt i stedet for å slettes.
-    if (x && !sammeRegistrering && versjon?.fritakRevisjon !== undefined) e.fritak_revisjon = versjon.fritakRevisjon
+    // Den som ser fritaket, verner det i hver endring av en registrering (fritaket, merknaden, tiden, en
+    // annen status eller sletting): et fritak gitt eller fjernet siden, uten ny ordinær revisjon, gir
+    // konflikt, så verken endringen eller en angring av den bygger på et eldre fritak.
+    if (x && versjon?.fritakRevisjon !== undefined) e.fritak_revisjon = versjon.fritakRevisjon
     endringer.push({ e, for_: x })
     celler.push({ personId, date, ...(x ? { for: x } : {}), ...(y ? { etter: y } : {}) })
   }

@@ -96,7 +96,7 @@ afterAll(async () => {
 })
 
 describe('dørklokken for personalkalenderen', () => {
-  it('har bare fagmiljøet, måneden og tidspunktet, og ligger i publikasjonen sanntiden lytter på', async () => {
+  it('har bare en ugjennomsiktig nøkkel, fagmiljøet, måneden, slaget og tidspunktet, og ligger i publikasjonen sanntiden lytter på', async () => {
     const kolonner = (
       await p.db.query<{ column_name: string }>(
         `select column_name from information_schema.columns where table_schema = 'public' and table_name = 'personal_klokker' order by ordinal_position`,
@@ -106,6 +106,37 @@ describe('dørklokken for personalkalenderen', () => {
     expect((await p.db.query(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'personal_klokker'`)).rows).toHaveLength(
       1,
     )
+  })
+
+  it('røper ikke skjult fritaksaktivitet i noe av raden en kollega kan lese: ingen teller, og de samme radene (K-DAT-1, A-FRI-04, A-FRI-06)', async () => {
+    // Ingen kolonne er en teller: ikke identity, ikke en sekvens, og nøkkelen er en tilfeldig uuid.
+    const kolonner = (
+      await p.db.query<{ column_name: string; data_type: string; is_identity: string; column_default: string | null }>(
+        `select column_name, data_type, is_identity, column_default from information_schema.columns where table_schema = 'public' and table_name = 'personal_klokker'`,
+      )
+    ).rows
+    expect(kolonner.filter((k) => k.is_identity === 'YES' || /nextval/.test(k.column_default ?? '')).map((k) => k.column_name)).toEqual([])
+    expect(kolonner.find((k) => k.column_name === 'id')).toMatchObject({ data_type: 'uuid', column_default: 'gen_random_uuid()' })
+
+    // Alt kollegaen kan lese, hele radene, før og etter fritak i måneder uten noen rad fra før (nye fritaksrader).
+    const alt = (person: Person) =>
+      som(p.db, p.id(person), async (tx) => (await tx.query<Rad & { id: string; siste_endring: string }>(`select * from public.personal_klokker order by fagmiljo_id, maned nulls first, slag`)).rows)
+    const [d1, d2] = [addDays(maned(7), 1), addDays(maned(8), 1)]
+    await sett('Alma Berg', d1, S_ID.away)
+    await sett('Alma Berg', d2, S_ID.away)
+    const for_ = await alt('vanligB')
+    for (const dag of [d1, d2, d1]) {
+      const c = (await celle('Alma Berg', dag))!
+      await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, $4, $5, $6)', [p.S, id('Alma Berg'), dag, !c.fritak, c.revisjon, c.fritak_revisjon])
+    }
+    expect(await synlige('arkitektB')).toEqual(expect.arrayContaining([`S ${maned(7)} fritak`, `S ${maned(8)} fritak`]))
+    expect(await alt('vanligB')).toEqual(for_)
+    // Den neste ordinære ringingen i en ny måned har bare innholdsløse felt og en nøkkel uten rekkefølge.
+    await sett('Alma Berg', addDays(maned(9), 1), S_ID.away)
+    const ny = (await alt('vanligB')).filter((r) => !for_.some((f) => f.id === r.id))
+    expect(ny).toHaveLength(1)
+    expect(Object.keys(ny[0]!).sort()).toEqual(['fagmiljo_id', 'id', 'maned', 'siste_endring', 'slag'])
+    expect(ny[0]!.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
   it('ringer måneden når en celle endres, én rad per måned, og ikke grunnlaget', async () => {

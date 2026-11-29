@@ -180,7 +180,7 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
     expect(celler).toHaveLength(3)
   })
 
-  it('verner fritaket når en registrering fjernes eller får en annen status, bare med fritaksrevisjonen (K-DAT-2, A-NY-12)', () => {
+  it('verner fritaket når en registrering fjernes, får en annen status eller en ny merknad, bare med fritaksrevisjonen (K-DAT-2, A-NY-12)', () => {
     const erstattet = [for_[0]!, oppforing('y2', 'b', '2026-12-01', S.homeOffice)]
     expect(endringerMellom(for_, [for_[0]!], versjoner).endringer).toEqual([
       { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: null, tid: null, merknad: null, fritak_revisjon: 2 },
@@ -193,8 +193,12 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
     expect(endringerMellom(for_, [for_[0]!], utenFritak).endringer).toEqual([
       { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: null, tid: null, merknad: null },
     ])
-    // En ny merknad på den samme registreringen rører ikke fritaket og sender det ikke.
+    // En ny merknad på den samme registreringen sender ikke fritaket, men verner det med fritaksrevisjonen.
     expect(endringerMellom(for_, [for_[0]!, { ...for_[1]!, note: 'Rom 2' }], versjoner).endringer).toEqual([
+      { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.away, tid: null, merknad: 'Rom 2', fritak_revisjon: 2 },
+    ])
+    // Uten fritaksrevisjonen (en rolle som ikke ser fritaket) er den samme merknaden uten fritak.
+    expect(endringerMellom(for_, [for_[0]!, { ...for_[1]!, note: 'Rom 2' }], utenFritak).endringer).toEqual([
       { medarbeider: 'b', dato: '2026-12-01', revisjon: 7, status: S.away, tid: null, merknad: 'Rom 2' },
     ])
   })
