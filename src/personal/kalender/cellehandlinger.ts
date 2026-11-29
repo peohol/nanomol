@@ -9,6 +9,16 @@ import type { Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import type { Dekning, Visning } from './visning'
 
+/** Tastene ved et klikk på en celle: Ctrl/Cmd eller Shift velger cellen, Shift fra den forrige (A-FLT-01). */
+export interface Klikkvalg {
+  velg: boolean
+  omrade: boolean
+}
+export const klikkvalg = (ev: Pick<MouseEvent, 'shiftKey' | 'ctrlKey' | 'metaKey'>): Klikkvalg => ({
+  velg: ev.shiftKey || ev.ctrlKey || ev.metaKey,
+  omrade: ev.shiftKey,
+})
+
 export interface Cellehandlinger {
   /** Medarbeiderne som vises (etter filteret), i fast rekkefølge. */
   folk: Person[]
@@ -16,9 +26,12 @@ export interface Cellehandlinger {
   alle: Person[]
   /** Vaktplanansvarlig: kan flytte og slette alt og velge flere. */
   planlegger: boolean
-  /** Trykk på en celle: åpner statusboblen, eller velger cellen i flervalg. Uten person: en dag i måneden. */
-  aapne: (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null) => void
-  /** Sletter statusen (dobbeltklikk): vaktplanansvarlige alt, andre egne statuser uten sperre (A-NY-17, A-NY-18). */
+  /**
+   * Trykk på en celle: åpner statusboblen, eller velger cellen i flervalg, også
+   * med Ctrl/Cmd eller Shift utenfor det (`valg`). Uten person: en dag i måneden.
+   */
+  aapne: (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null, valg?: Klikkvalg) => void
+  /** Sletter statusen (dobbeltklikk, ikke i flervalg): vaktplanansvarlige alt, andre egne statuser uten sperre (A-NY-17, A-NY-18). */
   slett: (entry: CalendarEntry) => void
   /** Står statusen frem etter Fremhev-filteret? Uten filter står alt frem. */
   fremhevet: (entry?: CalendarEntry) => boolean

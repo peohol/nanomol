@@ -270,7 +270,7 @@ describe('ukevisningen', () => {
     await userEvent.keyboard('{Control>}{Home}{/Control}')
     expect(document.activeElement).toBe(celle('f1', UKA))
     await userEvent.keyboard('{Enter}')
-    expect(ctx.aapne).toHaveBeenCalledWith('f1', UKA, celle('f1', UKA))
+    expect(ctx.aapne).toHaveBeenCalledWith('f1', UKA, celle('f1', UKA), { velg: false, omrade: false })
   })
 
   it('A-FLT-01: valgte celler i flervalg har aria-selected', () => {

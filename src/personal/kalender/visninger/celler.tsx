@@ -28,7 +28,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { presenceDraggable } from '@delt/personal/move'
 import { entryIndex, cellKey, rulesForDate, statusIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
-import type { Cellehandlinger } from '../cellehandlinger'
+import { klikkvalg, type Cellehandlinger } from '../cellehandlinger'
 import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useRett } from '../rett'
@@ -128,12 +128,24 @@ export function cellemal(p: Person, x: IsoDate, info: Celleinfo, ctx: Cellehandl
     'data-hint': plass.hint,
     'aria-label': `${p.name}, ${dato.langAar(x)}: ${info.tekst}`,
     'aria-selected': ctx.flervalg ? ctx.valgte.some((c) => c.personId === p.id && c.date === x) : undefined,
-    onClick: (ev: React.MouseEvent<HTMLElement>) => ctx.aapne(p.id, x, ev.currentTarget),
-    onDoubleClick: info.type === 'status' && info.endres ? () => ctx.slett(info.entry) : undefined,
+    onClick: (ev: React.MouseEvent<HTMLElement>) => ctx.aapne(p.id, x, ev.currentTarget, klikkvalg(ev)),
+    onDoubleClick: info.type === 'status' && info.endres ? dobbeltklikk(ctx, info.entry) : undefined,
   }
 }
 
-/** Statusmerket: ikon og navn, merknads- og låsikon, dempet når Fremhev ikke gjelder statusen. Kan dras når den kan endres. */
+/**
+ * Dobbeltklikk sletter statusen (A-BOB-04), men ikke i flervalg eller med
+ * Ctrl/Cmd eller Shift: der velger klikkene bare cellene (A-FLT-01).
+ */
+export const dobbeltklikk = (ctx: Cellehandlinger, entry: CalendarEntry) =>
+  ctx.flervalg ? undefined : (ev: React.MouseEvent) => (klikkvalg(ev).velg ? undefined : ctx.slett(entry))
+
+/**
+ * Statusmerket: ikon og navn, merknads- og låsikon, dempet når Fremhev ikke
+ * gjelder statusen. Kan dras når den kan endres. Kompakt (helår) er det bare
+ * ikonet, med en prikk i hjørnet når statusen har merknad, klokkeslett eller
+ * lås (A-MRK-03); forklaringen står i infoboblen og cellens navn.
+ */
 export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt?: boolean; ctx: Cellehandlinger }) {
   const { entry, def, detalj } = info
   return (
@@ -148,6 +160,7 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
       {kompakt ? null : <span className="statusmerke__navn">{def.name}</span>}
       {!kompakt && detalj ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {!kompakt && entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+      {kompakt && (detalj || entry.locked) ? <span className="statusmerke__prikk" /> : null}
     </span>
   )
 }

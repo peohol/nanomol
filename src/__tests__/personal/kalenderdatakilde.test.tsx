@@ -17,6 +17,11 @@
  * - En måned en henting ikke fikk oppdatert (feil, eller ikke forsøkt etter
  *   feilen), glemmes ikke: den hentes ved «Prøv igjen» og når den vises, og
  *   feilen står til da (K-KON-5).
+ * - Hele kalenderen (`Kalender`) over de samme dataene: flervalget med
+ *   Ctrl/Cmd+klikk og Shift+klikk, dobbeltklikk som bare velger i flervalg,
+ *   prikken for merknad og tid i helår og radene for medarbeidere med
+ *   medlemskap som begynner eller slutter utenfor perioden (A-FLT-01,
+ *   A-BOB-04, A-MRK-03, A-KAL-08).
  * - Et bytte av rolle eller fagmiljø begynner helt på nytt, og svar på eldre
  *   kall når ikke den nye kalenderen (K-DAT-1, A-FRI-06).
  * - Revisjonene er unike for hele databasen, som sekvensen i `personal.oppforinger`.
@@ -27,10 +32,11 @@
 import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect, type ReactNode } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
 import { DomainError, removeEntry, setExemption, setStatus, updateDetails } from '@delt/personal/commands'
 import { endOfMonth } from '@delt/personal/dates'
+import { OWN_BLOCK } from '@delt/personal/own'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
@@ -59,6 +65,8 @@ const db = vi.hoisted(() => ({
 }))
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
+// Visningsvalgene på kontoen: standarden, og ingenting lagres.
+vi.mock('../../auth/innstillinger', () => ({ hentInnstilling: async () => null, lagreSisteValg: () => async () => {} }))
 vi.mock('../../gruppechat/dorklokke', () => ({
   lagAbonner:
     () =>
@@ -142,6 +150,8 @@ vi.mock('../../personal/kalender/api', async (original) => {
 
 const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
+const { Kalender } = await import('../../personal/kalender/Kalender')
+const { Meldinger } = await import('../../personal/kalender/deler')
 
 const I_DAG = '2026-12-01'
 const MANED = { fra: '2026-12-01', til: '2026-12-31' }
@@ -975,5 +985,160 @@ describe('flytteboblen og en endring i sanntid mellom slipp og valg (A-FLY-02, A
       ['b', B, 2, S.homeOffice],
     ])
     expect(iDb('b', '2026-12-20')).toBe(S.away)
+  })
+})
+
+describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
+  beforeAll(() => {
+    globalThis.ResizeObserver ??= class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Element.prototype.scrollIntoView ??= function () {}
+  })
+
+  async function visKalender(g: Kalendergrunnlag = grunnlag('planner')) {
+    render(
+      <Kalenderdata fagmiljo="sandkasse" grunnlag={g} hentGrunnlag={hentGrunnlag}>
+        <FlyttProvider>
+          <Kalender />
+        </FlyttProvider>
+        <Meldinger />
+      </Kalenderdata>,
+    )
+    await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+    return userEvent.setup()
+  }
+  const rute = (personId: string, dag: string) => document.querySelector<HTMLElement>(`button[data-mal-person="${personId}"][data-mal-dato="${dag}"]`)!
+  const valgt = () =>
+    [...document.querySelectorAll<HTMLElement>('button[aria-selected="true"]')].map((b) => `${b.dataset.malPerson}|${b.dataset.malDato}`).sort()
+  const velgFlere = () => screen.getByRole('button', { name: 'Velg flere' })
+  const ingenBoble = () => expect(document.querySelector('[role="dialog"]')).toBeNull()
+
+  describe('flervalget', () => {
+    it('Ctrl+klikk velger direkte uten boblen, og Shift+klikk velger fra den forrige cellen; vanlig klikk i valgmodus velger også', async () => {
+      const u = await visKalender()
+      expect(velgFlere().getAttribute('aria-pressed')).toBe('false')
+      await u.keyboard('{Control>}')
+      await u.click(rute('a', '2026-12-01'))
+      await u.keyboard('{/Control}')
+      expect(velgFlere().getAttribute('aria-pressed')).toBe('true')
+      ingenBoble()
+      expect(valgt()).toEqual(['a|2026-12-01'])
+
+      await u.keyboard('{Shift>}')
+      await u.click(rute('b', '2026-12-03'))
+      await u.keyboard('{/Shift}')
+      expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-02', 'a|2026-12-03', 'b|2026-12-01', 'b|2026-12-02', 'b|2026-12-03'])
+      expect(within(screen.getByRole('region', { name: 'Flervalg' })).getByText('6 valgt')).toBeTruthy()
+
+      // Et vanlig klikk i valgmodus tar cellen ut igjen, og Cmd+klikk virker som Ctrl.
+      await u.click(rute('a', '2026-12-02'))
+      await u.keyboard('{Meta>}')
+      await u.click(rute('b', '2026-12-04'))
+      await u.keyboard('{/Meta}')
+      expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-03', 'b|2026-12-01', 'b|2026-12-02', 'b|2026-12-03', 'b|2026-12-04'])
+      ingenBoble()
+      expect(db.endringer).toEqual([])
+    })
+
+    it('dobbeltklikk i valgmodus sletter ingenting og gir ingen forhåndsvisning; utenfor valgmodus sletter det som før', async () => {
+      lagret('a', '2026-12-02', S.duty1)
+      lagret('a', '2026-12-03', S.homeOffice)
+      const u = await visKalender()
+      await u.click(velgFlere())
+      await u.dblClick(rute('a', '2026-12-02'))
+      expect(valgt()).toEqual([])
+      ingenBoble()
+      expect(db.endringer).toEqual([])
+      expect(iDb('a', '2026-12-02')).toBe(S.duty1)
+
+      // Ctrl+dobbeltklikk utenfor valgmodus velger også bare.
+      await u.click(velgFlere())
+      await u.keyboard('{Control>}')
+      await u.dblClick(rute('a', '2026-12-03'))
+      await u.keyboard('{/Control}')
+      expect(velgFlere().getAttribute('aria-pressed')).toBe('true')
+      expect(db.endringer).toEqual([])
+
+      // Utenfor valgmodus sletter dobbeltklikk statusen (A-BOB-04).
+      await u.click(velgFlere())
+      await u.dblClick(rute('a', '2026-12-03'))
+      await waitFor(() => expect(iDb('a', '2026-12-03')).toBeNull())
+      expect(db.endringer).toHaveLength(1)
+      expect(iDb('a', '2026-12-02')).toBe(S.duty1)
+    })
+
+    it('en kollega velger bare egne celler med Ctrl+klikk og Shift+klikk, og får årsaken for de andre', async () => {
+      const u = await visKalender(grunnlag('reader', 'a'))
+      await u.keyboard('{Control>}')
+      await u.click(rute('b', '2026-12-02'))
+      await u.keyboard('{/Control}')
+      expect(valgt()).toEqual([])
+      await u.keyboard('{Control>}')
+      await u.click(rute('a', '2026-12-02'))
+      await u.keyboard('{/Control}')
+      await u.keyboard('{Shift>}')
+      await u.click(rute('b', '2026-12-03'))
+      await u.keyboard('{/Shift}')
+      expect(valgt()).toEqual(['a|2026-12-02', 'a|2026-12-03'])
+      expect(screen.getAllByText(OWN_BLOCK.other).length).toBeGreaterThan(0)
+    })
+  })
+
+  describe('helår', () => {
+    it('en status med merknad eller klokkeslett har en synlig prikk; uten har den ingen, og forklaringen står', async () => {
+      lagret('a', '2026-12-02', S.duty1)
+      lagret('a', '2026-12-03', S.homeOffice)
+      lagret('b', '2026-12-04', S.away)
+      db.celler.get('2026-12-02|a')!.entry.note = 'Rom 2'
+      db.celler.get('2026-12-03|a')!.entry.time = { start: 8 * 60, end: 12 * 60 }
+      const u = await visKalender()
+      await u.keyboard('h')
+      await waitFor(() => expect(document.querySelector('.rutenett--helar')).not.toBeNull())
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      const prikk = (p: string, dag: string) => !!rute(p, dag).querySelector('.statusmerke__prikk')
+      expect([prikk('a', '2026-12-02'), prikk('a', '2026-12-03'), prikk('b', '2026-12-04')]).toEqual([true, true, false])
+      expect(rute('a', '2026-12-02').dataset.hint).toContain('Rom 2')
+      expect(rute('a', '2026-12-03').dataset.hint).toContain('08:00')
+      expect(rute('a', '2026-12-02').getAttribute('aria-label')).toContain('Rom 2')
+    })
+  })
+
+  describe('radene i en periode (A-KAL-08)', () => {
+    /** c begynner 1. mars, d slutter 27. januar; i dag er 1. desember. */
+    const medPerioder = (): Kalendergrunnlag => {
+      const g = grunnlag('planner')
+      return { ...g, medarbeidere: [...g.medarbeidere, { ...medarbeider('c'), aktivFra: '2027-03-01' }, { ...medarbeider('d'), aktivTil: '2027-01-27' }] }
+    }
+    const rader = () => [...new Set([...document.querySelectorAll<HTMLElement>('button[data-mal-person]')].map((b) => b.dataset.malPerson))].sort()
+    async function tilUka(u: ReturnType<typeof userEvent.setup>, uker: number) {
+      for (let i = 0; i < uker; i++) await u.click(screen.getByRole('button', { name: 'Neste' }))
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+    }
+
+    it('gir ingen rad til den som begynner etter eller har sluttet før uka, men beholder dagene utenfor medlemskapet inne i en uke', async () => {
+      const u = await visKalender(medPerioder())
+      expect(rader()).toEqual(['a', 'b', 'd'])
+      // Uka 25.–31. januar: d slutter onsdag og har «Ikke aktiv» resten av uka.
+      await tilUka(u, 8)
+      expect(rader()).toEqual(['a', 'b', 'd'])
+      expect(rute('d', '2027-01-28').getAttribute('aria-label')).toContain('Ikke aktiv')
+      expect(rute('d', '2027-01-27').getAttribute('aria-label')).not.toContain('Ikke aktiv')
+      // Uka 15.–21. februar: verken c eller d.
+      await tilUka(u, 3)
+      expect(rader()).toEqual(['a', 'b'])
+      // Uka 1.–7. mars: c er med.
+      await tilUka(u, 2)
+      expect(rader()).toEqual(['a', 'b', 'c'])
+    })
+
+    it('gir en rad til den som har en registrering i uka, også utenfor medlemskapet', async () => {
+      lagret('d', '2027-02-16', S.away)
+      const u = await visKalender(medPerioder())
+      await tilUka(u, 11)
+      expect(rader()).toEqual(['a', 'b', 'd'])
+    })
   })
 })

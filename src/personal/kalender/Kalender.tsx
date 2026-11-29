@@ -8,16 +8,16 @@
  * Valget av visning og filtrene lagres på kontoen (`visningsvalg.ts`), datoen
  * bare når appen oppdateres. Kalenderen åpner ellers på i dag.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { can } from '@delt/personal/permissions'
 import { startOfWeek } from '@delt/personal/dates'
-import { peopleInPeriod, type Cell } from '@delt/personal/rules'
+import type { Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
-import type { Cellehandlinger } from './cellehandlinger'
+import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
 import { Hint, KIkon, KIkonknapp, Meldinger, TilIDag, useAngreTaster, useSmal } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
@@ -31,7 +31,7 @@ import { Dagvisning } from './visninger/Dagvisning'
 import { Helarsvisning } from './visninger/Helarsvisning'
 import { Manedsvisning } from './visninger/Manedsvisning'
 import { Ukevisning } from './visninger/Ukevisning'
-import { dekningFor, erHelg, hentetidsrom, naviger, periode, VISNINGER, type Visning } from './visning'
+import { dekningFor, erHelg, hentetidsrom, naviger, omrade, periode, periodefolk, VISNINGER, type Visning } from './visning'
 import { useVisningsvalg } from './visningsvalg'
 import './kalender.css'
 
@@ -80,7 +80,7 @@ function fokuserIDag() {
   el.focus({ preventScroll: true })
 }
 
-function Kalender() {
+export function Kalender() {
   const data = useKalender()
   const { state, role, today, notify, undo, redo, undoLabel, redoLabel, fagmiljo, aktivPaa } = data
   const planlegger = can(role, 'editCalendar')
@@ -105,7 +105,7 @@ function Kalender() {
   useEffect(() => data.vis(rom.fra, rom.til), [data.vis, rom.fra, rom.til]) // eslint-disable-line react-hooks/exhaustive-deps
   const klar = data.hentet(rom.fra, rom.til)
 
-  const folk = useMemo(() => peopleInPeriod(state, rom.fra, rom.til, today), [state, rom.fra, rom.til, today])
+  const folk = useMemo(() => periodefolk(state, rom.fra, rom.til, today, aktivPaa), [state, rom.fra, rom.til, today, aktivPaa])
   const synlige = useMemo(() => folk.filter((x) => !filter.skjult.includes(x.id)), [folk, filter.skjult])
 
   const til = useCallback(
@@ -153,22 +153,39 @@ function Kalender() {
     return () => cancelAnimationFrame(r)
   }, [fokus, valgtDato, visning, klar])
 
+  // Flervalg (A-FLT-01): «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte, ikke i måneden.
+  const kanVelge = (planlegger || rett.egne) && visning !== 'maned'
+  /** Den sist valgte cellen, der et Shift+klikk velger fra. */
+  const sist = useRef<Cell | null>(null)
+  const tomValg = useCallback(() => {
+    settValgte([])
+    sist.current = null
+  }, [])
   const aapne = useCallback(
-    (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null) => {
-      if (flervalg && personId) {
-        // En kollega velger bare egne celler (A-NY-17/18); årsaken vises i stedet.
-        const sperret = rett.sperre(personId, dag)
-        if (sperret) return notify(sperret, 'info')
-        settValgte((v) =>
-          v.some((c) => c.personId === personId && c.date === dag)
-            ? v.filter((c) => !(c.personId === personId && c.date === dag))
-            : [...v, { personId, date: dag }],
-        )
+    (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null, mod?: Klikkvalg) => {
+      if (!personId || !(flervalg || (mod?.velg && kanVelge))) {
+        settApen({ personId, dato: dag, anker })
         return
       }
-      settApen({ personId, dato: dag, anker })
+      if (!flervalg) {
+        settFlervalg(true)
+        settApen(null)
+      }
+      const her = { personId, date: dag }
+      const fra = mod?.omrade ? sist.current : null
+      // En kollega velger bare egne celler (A-NY-17/18), og bare dager som vises og er med i perioden.
+      const celler = fra ? omrade(synlige.map((x) => x.id), fra, her).filter((c) => vises(c.date) && aktivPaa(c.personId, c.date)) : [her]
+      const sperret = celler.map((c) => rett.sperre(c.personId, c.date)).find(Boolean)
+      const lov = celler.filter((c) => !rett.sperre(c.personId, c.date))
+      if (sperret) notify(sperret, 'info')
+      if (!lov.length) return
+      sist.current = her
+      const valgt = (v: readonly Cell[], c: Cell) => v.some((x) => x.personId === c.personId && x.date === c.date)
+      settValgte((v) =>
+        fra ? [...v, ...lov.filter((c) => !valgt(v, c))] : valgt(v, her) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, her],
+      )
     },
-    [flervalg, rett, notify],
+    [flervalg, kanVelge, synlige, vises, aktivPaa, rett, notify],
   )
   // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor.
   const slett = (entry: CalendarEntry) => {
@@ -223,8 +240,8 @@ function Kalender() {
         >
           <KIkon navn={visHelg ? 'vis' : 'skjul'} /> {visning === 'dag' ? 'Helg og helligdager' : 'Helg'}
         </button>
-        {(planlegger || rett.egne) && visning !== 'maned' ? (
-          <button type="button" className="filterpille" aria-pressed={flervalg} onClick={() => (settFlervalg((f) => !f), settValgte([]))}>
+        {kanVelge ? (
+          <button type="button" className="filterpille" aria-pressed={flervalg} onClick={() => (settFlervalg((f) => !f), tomValg())}>
             <KIkon navn="utvalg" /> Velg flere
           </button>
         ) : null}
@@ -260,7 +277,7 @@ function Kalender() {
           onAapneDag={() => (settApen(null), til('dag', apen.dato))}
         />
       ) : null}
-      {flervalg ? <Flervalgslinje valgte={valgte} tom={() => settValgte([])} avslutt={() => (settFlervalg(false), settValgte([]))} /> : null}
+      {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} /> : null}
     </div>
   )
 }

@@ -25,7 +25,7 @@ import {
 } from '@delt/personal/dates'
 import { workCalendarOf } from '@delt/personal/catalog'
 import { dayKind } from '@delt/personal/people'
-import { activePeopleAt, dayCoverage, entryAt, personAt, rulesForDate, statusIndex, type CoverageSlot } from '@delt/personal/rules'
+import { activePeopleAt, dayCoverage, entryAt, peopleInPeriod, personAt, rulesForDate, statusIndex, type Cell, type CoverageSlot } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, StatusGroup } from '@delt/personal/types'
 
 // --- Visningsgruppene ----------------------------------------------------------------------
@@ -98,6 +98,20 @@ const etterNavn = (a: Personrad, b: Personrad) => sammenlign(a.person.name, b.pe
 
 /** Hvem som er med en dag. Utelatt: alle domenet regner som aktive. */
 export type AktivPaa = (personId: string, dato: IsoDate) => boolean
+
+/**
+ * Radene i en periode (A-KAL-08): medarbeiderne i listen for perioden
+ * (`peopleInPeriod`) med minst én dag i perioden de er med i kalenderen etter
+ * medlemskapet (`aktivPaa`), eller en registrering der. Listen gjelder i dag
+ * for alle fremtidige dager, så den alene gir en rad også til den som først
+ * begynner eller alt har sluttet etter perioden. Inne i perioden står dagene
+ * utenfor medlemskapet som før («Ikke registrert», «Ikke aktiv»).
+ */
+export function periodefolk(state: PlannerState, fra: IsoDate, til: IsoDate, today: IsoDate, aktivPaa: AktivPaa): Person[] {
+  const registrert = new Set(state.entries.filter((e) => e.date >= fra && e.date <= til).map((e) => e.personId))
+  const dager = eachDay(fra, til)
+  return peopleInPeriod(state, fra, til, today).filter((p) => registrert.has(p.id) || dager.some((d) => aktivPaa(p.id, d)))
+}
 
 /** Medarbeiderne en dag, med status og visningsgruppe. */
 export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Personrad[] {
@@ -330,6 +344,18 @@ export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d
 // --- Byggeklossene i visningene ------------------------------------------------------------
 
 /** «Man 28 des»: ukedag, dag og kort måned, så uka er entydig også ved årsskiftet. */
+/**
+ * Cellene i rektangelet mellom to celler (Shift+klikk i flervalg, A-FLT-01):
+ * medarbeiderne mellom dem i rekkefølgen de vises, og dagene mellom, i hver
+ * retning. En medarbeider som ikke vises, gir bare den andre cellen.
+ */
+export function omrade(folk: readonly string[], a: Cell, b: Cell): Cell[] {
+  const [r1, r2] = [folk.indexOf(a.personId), folk.indexOf(b.personId)].sort((x, y) => x - y) as [number, number]
+  if (r1 < 0) return [b]
+  const [d1, d2] = [a.date, b.date].sort() as [IsoDate, IsoDate]
+  return folk.slice(r1, r2 + 1).flatMap((personId) => eachDay(d1, d2).map((date) => ({ personId, date })))
+}
+
 export const ukedagDato = (d: IsoDate): string => `${dato.ukedagKort(d)} ${Number(d.slice(8))} ${dato.mndKort(d).toLowerCase()}`
 
 /** Tid og merknad til en registrering: «Kl. 08:00–12:00 · Kurs», eller undefined. */

@@ -16,7 +16,7 @@ import type { Cellehandlinger } from '../cellehandlinger'
 import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
-import { datoEtikett, piltaster, statustekst, useKanEndre } from './celler'
+import { datoEtikett, dobbeltklikk, piltaster, statustekst, useKanEndre } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
   const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
@@ -209,7 +209,7 @@ function Manedskort({
       aria-label={forklaring}
       data-hint={forklaring}
       onClick={(ev) => ctx.aapne(person.id, entry.date, ev.currentTarget)}
-      onDoubleClick={endres ? () => ctx.slett(entry) : undefined}
+      onDoubleClick={endres ? dobbeltklikk(ctx, entry) : undefined}
     >
       <StatusIkon def={def} />
       <span className="mkort__navn" aria-hidden="true">
