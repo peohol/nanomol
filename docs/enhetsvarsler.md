@@ -203,6 +203,16 @@ sin egen kø, fordi innholdet (antallet uleste) regnes ut når de sendes
 `intern.chatvarselmottakere` også krever valget «Chatmeldinger», så den som slår
 det av, ikke får flere chatvarsler, heller ikke dem som venter.
 
+## Kalenderen
+
+Personalkalenderen har formålene `kalender` (påminnelser om egne vakter og
+oppgaver) og `kalenderendring` (varsel ved endring i egen publisert plan),
+begge av som standard og bundet til funksjonen `personal`. Reglene, tekstene
+og kontrollen eies av OUSFAR Personal og står i
+[personal-database.md](personal-database.md), «Påminnelser og endringsvarsel».
+`Enhetsvarsler` tar `formal` for å vise bare noen av formålene, som i fanen
+«Mine vakter».
+
 ## Et nytt formål
 
 1. En migrasjon fra eierprosjektet fører inn raden i

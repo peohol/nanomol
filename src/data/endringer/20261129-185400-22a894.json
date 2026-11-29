@@ -1,0 +1,17 @@
+{
+  "id": "20261129-185400-22a894",
+  "semver": "minor",
+  "opprettet": "2026-11-29T18:54:00Z",
+  "sammendrag": "Personalkalenderen: påminnelser om vakter og varsel ved endring",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Under varslene kan du velge påminnelser før dine egne publiserte vakter og oppgaver i kalenderen: for hver oppgavetype inntil tre, fra samme dag til sju dager før, på det klokkeslettet du velger.",
+    "Påminnelsene følger planen: flyttes eller fjernes en vakt i den publiserte planen, flyttes eller fjernes påminnelsen også. Kladden gir aldri påminnelser.",
+    "Du kan også få et varsel når noen andre endrer vaktene eller oppgavene dine i den publiserte planen. Det er av til du slår det på.",
+    "Varslet viser bare at du har en vakt eller oppgave, ikke hvilken, slik at ingenting fra kalenderen står på låseskjermen."
+  ],
+  "bareSystemarkitekter": true
+}

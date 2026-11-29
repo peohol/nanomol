@@ -13,7 +13,8 @@ import { FinnesIkke } from './grunnlag'
 import { lesInnstillinger, type Innstillinger } from './medarbeidere/modell'
 import { tolkSimulering, type Simulering } from './simulering'
 
-async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {
+/** Et kall til en av kalenderens funksjoner i databasen, med feilene som over. */
+export async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {
   const { data, error } = await klient().rpc(funksjon, argumenter)
   if (error) throw error.code === 'P0002' ? new FinnesIkke() : lesbarFeil(error)
   return les(data)

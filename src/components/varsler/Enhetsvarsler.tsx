@@ -34,9 +34,19 @@ const feiltekst = (aarsak: unknown) => (aarsak instanceof Error && aarsak.messag
  * (docs/enhetsvarsler.md): bryteren for enheten, og under den hva man vil ha
  * varsel om, ett valg per formål man har (som «Chatmeldinger»). Bryteren
  * gjelder bare nettleseren den slås på i; valgene under gjelder alle enhetene
- * man har slått på. Vises ikke når man ikke har noe formål.
+ * man har slått på. Vises ikke når man ikke har noe formål. Med `formal` vises
+ * bare de formålene, for et prosjekt som viser sine valg på egen side.
  */
-export function Enhetsvarsler({ varsler = standard, tjeneste = FORMALTJENESTE }: { varsler?: Chatvarsler | null; tjeneste?: Formaltjeneste }) {
+export function Enhetsvarsler({
+  varsler = standard,
+  tjeneste = FORMALTJENESTE,
+  formal,
+}: {
+  varsler?: Chatvarsler | null
+  tjeneste?: Formaltjeneste
+  /** Bare disse formålene (som kalenderens i «Mine vakter»); utelatt: alle man har. */
+  formal?: readonly string[]
+}) {
   const [valg, setValg] = useState<Formalvalg[] | null>(null)
   const [feil, setFeil] = useState<string | null>(null)
   const id = useId()
@@ -66,7 +76,8 @@ export function Enhetsvarsler({ varsler = standard, tjeneste = FORMALTJENESTE }:
     [tjeneste],
   )
 
-  if (!valg?.length) return null
+  const vist = formal ? valg?.filter((v) => formal.includes(v.formal)) : valg
+  if (!vist?.length) return null
 
   return (
     <section className="varselinnstillinger__gruppe enhetsvarsler" aria-labelledby={`${id}-tittel`}>
@@ -80,7 +91,7 @@ export function Enhetsvarsler({ varsler = standard, tjeneste = FORMALTJENESTE }:
         <li className="varselinnstilling">
           <Enhetsbryter varsler={varsler} />
         </li>
-        {valg.map(({ formal, pa }) => {
+        {vist.map(({ formal, pa }) => {
           const { tittel, forklaring, Innstillinger } = VARSELFORMAL[formal]!
           return (
             <li key={formal} className="varselinnstilling">

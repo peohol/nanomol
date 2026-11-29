@@ -28,6 +28,13 @@ export const Diskusjonsmeny = senere(() => import('./components/diskusjoner/Disk
  */
 export const Personalside = senere(() => import('./personal/Personalside'), 'Personalside')
 
+/**
+ * Påminnelsene i personalkalenderen (P6), under valget i varselinnstillingene
+ * (`VARSELFORMAL`). Vises bare for dem databasen gir formålet `kalender`, altså
+ * dem som har personalfunksjonen, og hentes først da.
+ */
+export const Kalenderpaaminnelser = senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')
+
 /** Alle sidene over unntatt {@link Personalside}, i den rekkefølgen de er ført opp. */
 export const SENERE_SIDER = [
   Stoffside,

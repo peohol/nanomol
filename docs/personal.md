@@ -1217,6 +1217,14 @@ bindende detaljspesifikasjon.
   ([#600](https://github.com/peohol/ousfar/issues/600)); Personal lager
   ingen egen. Chatvalg styrer ikke kalendervalg.
 
+Bygd i P6 ([#640](https://github.com/peohol/ousfar/issues/640),
+[personal-database.md](personal-database.md), «Påminnelser og
+endringsvarsel»): oppgavetypene er statusene som er fremhevet i oppsettet
+(vaktene og Referent i piloten); høyst tre påminnelser per oppgavetype, fra
+samme dag til sju dager før. Til avklaringen i §3.4 viser påminnelsen verken
+oppgaven eller dagen, og endringsvarselet er alltid nøytralt. K-VAR-4 følger av
+de felles varslene (#600) og prøves på enhetene i P7.
+
 | ID | Krav |
 | --- | --- |
 | K-VAR-1 | Et varsel sendes én gang, til rett tid, også ved sommertid, og ikke etter en endring som fjerner tildelingen |

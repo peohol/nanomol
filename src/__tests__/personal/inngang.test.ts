@@ -185,8 +185,12 @@ describe('koden til personalfunksjonene', () => {
           .filter((m): m is string => m !== null && erPersonalkode(m))
           .map(() => relative(ROT, fil)),
       )
-    expect(viser).toEqual(['src/sidekode.ts'])
-    expect(readFileSync(join(SRC, 'sidekode.ts'), 'utf8')).toContain("senere(() => import('./personal/Personalside'), 'Personalside')")
+    expect([...new Set(viser)]).toEqual(['src/sidekode.ts'])
+    // Hver vei inn er en lasting ved behov: siden, og påminnelsene i varselinnstillingene (P6).
+    const sidekode = readFileSync(join(SRC, 'sidekode.ts'), 'utf8')
+    expect(sidekode).toContain("senere(() => import('./personal/Personalside'), 'Personalside')")
+    expect(sidekode).toContain("senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')")
+    expect(viser).toHaveLength([...sidekode.matchAll(/senere\(\(\) => import\('\.\/personal\//g)].length)
   })
 
   it('kjenner igjen en statisk import, så kontrollen ikke kan gå grønn av seg selv', () => {

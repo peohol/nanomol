@@ -8,21 +8,32 @@
  * databasen. Har det egne innstillinger under bryteren, lastes de bare for
  * dem som har formålet (`Innstillinger`, med `lazy`).
  */
-import type { ComponentType, LazyExoticComponent } from 'react'
+import type { ComponentType } from 'react'
+import { Kalenderpaaminnelser } from '../sidekode'
 
 export interface Varselformal {
   /** Navnet på bryteren. */
   tittel: string
   /** Hva man får varsel om. */
   forklaring: string
-  /** Formålets egne innstillinger, vist under bryteren når den står på. */
-  Innstillinger?: LazyExoticComponent<ComponentType>
+  /** Formålets egne innstillinger, vist under bryteren når den står på. Hentes først da (`lazy` eller `senere`). */
+  Innstillinger?: ComponentType
 }
 
 export const VARSELFORMAL: Readonly<Record<string, Varselformal>> = {
   chat: {
     tittel: 'Chatmeldinger',
     forklaring: 'Når noen skriver i gruppene dine eller sender deg en direktemelding. Varselet viser ikke selve meldingen.',
+  },
+  // Personalkalenderen (OUSFAR Personal, docs/personal-database.md, «Påminnelser og endringsvarsel»).
+  kalender: {
+    tittel: 'Påminnelser om vakter og oppgaver',
+    forklaring: 'Før dine egne publiserte vakter og oppgaver i kalenderen, når du selv velger under.',
+    Innstillinger: Kalenderpaaminnelser,
+  },
+  kalenderendring: {
+    tittel: 'Endringer i planen din',
+    forklaring: 'Når noen andre endrer vaktene eller oppgavene dine i den publiserte planen.',
   },
 }
 
