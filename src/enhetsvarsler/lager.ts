@@ -144,9 +144,10 @@ export class Formallager extends Deltlager<Formaltilstand> {
       this.sett({ valg, feil, henterPaNytt: false })
     } catch {
       if (!this.apent) return
-      // Uten svar første gang vises ingen formål (som før); senere vises ingen
-      // valg som ikke er bekreftet, bare feilen og «Prøv igjen».
-      this.sett(forste ? { valg: [], feil: null, henterPaNytt: false } : { valg: null, feil: feil ? `${feil} ${IKKE_HENTET}` : IKKE_HENTET, henterPaNytt: false })
+      // Uten svar første gang, eller når ingen formål vises, vises ingen (som
+      // før); ellers vises ingen valg som ikke er bekreftet, bare feilen og
+      // «Prøv igjen».
+      this.sett(forste || this.tilstand.valg?.length === 0 ? { valg: [], feil: null, henterPaNytt: false } : { valg: null, feil: feil ? `${feil} ${IKKE_HENTET}` : IKKE_HENTET, henterPaNytt: false })
     }
   }
 }
