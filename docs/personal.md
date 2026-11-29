@@ -1062,10 +1062,14 @@ bindende detaljspesifikasjon.
   en ringing og ved neste tilkobling. Feilen står til den er hentet, også om
   andre hentinger lykkes, og ingenting prøves igjen av seg selv. Mens
   kanalen er nede, også når den ikke kommer opp første gang, står en kort
-  beskjed om at kalenderen ikke oppdateres av seg selv; den går først bort
-  når kanalen er tilkoblet igjen og alt som er hentet, er hentet på nytt
-  etter det, ikke ved en vanlig henting alene. Ingen polling og ingen egen
-  ny tilkobling (§8.7). Et bytte
+  beskjed om at kalenderen ikke oppdateres av seg selv. Den går først bort
+  når kanalen er tilkoblet igjen og både hver måned som er hentet og
+  grunnlaget (medarbeiderne, oppsettet og rollen) er hentet på nytt av en
+  henting som begynte etter tilkoblingen; en ringing for en annen måned, en
+  vanlig henting eller en eldre henting friskmelder den ikke (`sanntid.ts`,
+  én tilstandsmaskin). Kan grunnlaget ikke hentes på nytt, står det forrige
+  med en feil, og «Prøv igjen» henter det. Ingen polling og ingen egen ny
+  tilkobling (§8.7). Et bytte
   av fagmiljø, rolle eller medarbeider i «Vis som», også når grunnlaget hentes
   på nytt med en annen rolle, gir en ny kalender: det hentede, køen, historien
   og meldingene begynner på nytt, det som ventet, sendes ikke, og svar på
@@ -1099,7 +1103,11 @@ bindende detaljspesifikasjon.
   medarbeider har bare rad i en periode med minst én dag i medlemskapet
   eller en registrering der (A-KAL-08). En registrering utenfor
   medlemskapet står med sin dato og status i alle fire visningene, men
-  dekker ingen vakt; før den første dagen i hele medlemskapshistorikken er
+  dekker ingen vakt. Domenet ser medlemskap og kvalifikasjoner etter datoen
+  også fremover (`peopleSchedule`, som `personal.aktiv_paa`), så boblen,
+  flervalget, flyttingen og konsekvensvarslene vurderer hver dag som
+  serveren; en tom dag utenfor medlemskapet kan ikke velges i flervalget,
+  mens en registrering der kan velges og fjernes. Før den første dagen i hele medlemskapshistorikken er
   cellen «Ikke registrert», etter den «Ikke aktiv». Statusens navn, ikon og
   farge er oppsettet som gjaldt dagen, i cellene, dagslisten, månedskortene
   og statusboblen (A-STA-11). Flyttingen (`flytting/`) er dra og slipp, langt trykk og

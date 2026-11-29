@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { can } from '@delt/personal/permissions'
 import { startOfWeek } from '@delt/personal/dates'
-import type { Cell } from '@delt/personal/rules'
+import { entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Trinnbryter } from '../../components/Trinnbryter'
@@ -195,8 +195,11 @@ export function Kalender() {
       }
       const her = { personId, date: dag }
       const fra = mod?.omrade ? sist.current : null
-      // Et område er cellene som vises mellom de to; en kollega velger bare egne celler (A-NY-17/18), og bare dager i medlemskapet.
-      const celler = fra ? omrade(rutenett(), fra, her).filter((c) => aktivPaa(c.personId, c.date)) : [her]
+      // Et område er cellene som vises mellom de to; en kollega velger bare egne celler (A-NY-17/18). En dag utenfor
+      // medlemskapet velges bare når den har en registrering, som da kan fjernes.
+      const valgbar = (c: Cell) => aktivPaa(c.personId, c.date) || !!entryAt(state, c.personId, c.date)
+      const celler = (fra ? omrade(rutenett(), fra, her) : [her]).filter(valgbar)
+      if (!celler.length) return notify('Medarbeideren er ikke med i kalenderen denne dagen.', 'info')
       const sperret = celler.map((c) => rett.sperre(c.personId, c.date)).find(Boolean)
       const lov = celler.filter((c) => !rett.sperre(c.personId, c.date))
       if (sperret) notify(sperret, 'info')
@@ -207,7 +210,7 @@ export function Kalender() {
         fra ? [...v, ...lov.filter((c) => !valgt(v, c))] : valgt(v, her) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, her],
       )
     },
-    [flervalg, kanVelge, rutenett, aktivPaa, rett, notify],
+    [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify],
   )
   // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor.
   const slett = (entry: CalendarEntry) => {
@@ -215,7 +218,7 @@ export function Kalender() {
     if (feil) notify(feil, 'error')
   }
   const fremhevet = (e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId))
-  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, aktivPaa), [state, today, aktivPaa])
+  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today), [state, today])
   const ctx: Cellehandlinger = { folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag: data.forsteDag }
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
 

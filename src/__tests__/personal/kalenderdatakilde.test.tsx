@@ -251,7 +251,8 @@ function holdLagring() {
   }
 }
 
-const hentGrunnlag = vi.fn()
+/** Henter grunnlaget på nytt; svarer som `useHenting` om hentingen ble det som vises. */
+const hentGrunnlag = vi.fn(async () => true)
 
 const celle = (s: PlannerState, personId: string, date: string) => s.entries.find((e) => e.personId === personId && e.date === date)
 
@@ -904,6 +905,130 @@ describe('når sanntiden er nede (A-KAL-01, K-KON-5)', () => {
     db.celler.set(`${dag}|a`, { ...c, entry: { ...c.entry, statusId: S.vacation }, revisjon: ++db.sisteRevisjon })
   }
 
+  const DES = '2026-12-03'
+  const MAR = '2027-03-10'
+  const MAI = '2027-05-12'
+  const maned = (dag: string) => ({ fra: `${dag.slice(0, 7)}-01`, til: endOfMonth(dag) })
+  async function gaTil(r: Kilde, dag: string) {
+    const { fra, til } = maned(dag)
+    act(() => r.result.current.vis(fra, til))
+    await waitFor(() => expect(r.result.current.hentet(fra, til)).toBe(true))
+  }
+  /** Venter et løfte ut, som et kall som svarer når testen vil. */
+  function holdt<T>() {
+    let svar: (x: T) => void = () => {}
+    const lofte = new Promise<T>((ok) => (svar = ok))
+    return { lofte, svar }
+  }
+  afterEach(() => hentGrunnlag.mockImplementation(async () => true))
+
+  it('en ringing for én måned friskmelder ikke de andre som ikke er hentet etter tilkoblingen', async () => {
+    for (const dag of [DES, MAR, MAI]) lagret('a', dag, S.away)
+    const r = await vis('planner')
+    await gaTil(r, MAR)
+    await gaTil(r, MAI)
+    act(() => db.kanal?.('frakoblet'))
+    ferieFraAnnen(MAR)
+    ferieFraAnnen(MAI)
+    // Ved tilkoblingen hentes desember, mars feiler og mai prøves ikke.
+    db.feil.set(maned(MAR).fra, 1)
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(r.result.current.hentefeil).not.toBeNull())
+    expect(r.result.current.sanntidNede).toBe(true)
+    // En ringing for desember, og en for en måned som aldri er hentet.
+    await act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      db.ringer?.(2, { maned: '2027-09-01' })
+      await new Promise((ok) => setTimeout(ok, 400))
+    })
+    expect(r.result.current.sanntidNede).toBe(true)
+    // Når mars og mai er hentet, er alt oppdatert.
+    act(() => r.result.current.provIgjen())
+    await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
+    expect([celle(r.result.current.state, 'a', MAR)?.statusId, celle(r.result.current.state, 'a', MAI)?.statusId]).toEqual([S.vacation, S.vacation])
+  })
+
+  it('en langsom henting etter tilkoblingen holder beskjeden til den er ferdig, også når en annen måned ringer imens', async () => {
+    lagret('a', DES, S.away)
+    lagret('a', MAR, S.away)
+    const r = await vis('planner')
+    await gaTil(r, MAR)
+    act(() => db.kanal?.('frakoblet'))
+    let slipp = () => {}
+    db.vent = new Promise<void>((ok) => (slipp = ok))
+    act(() => db.kanal?.('tilkoblet'))
+    await vent(300)
+    await act(async () => {
+      db.ringer?.(1, { maned: '2027-09-01' })
+      await new Promise((ok) => setTimeout(ok, 400))
+    })
+    expect(r.result.current.sanntidNede).toBe(true)
+    db.vent = null
+    await act(async () => slipp())
+    await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
+  })
+
+  it('står når månedene er hentet, men grunnlaget ikke kunne hentes, med feil og «Prøv igjen» som henter grunnlaget', async () => {
+    const r = await vis('planner')
+    act(() => db.kanal?.('frakoblet'))
+    hentGrunnlag.mockImplementationOnce(async () => false)
+    const kall = hentGrunnlag.mock.calls.length
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(r.result.current.hentefeil).toMatch(/kunne ikke hentes på nytt/))
+    expect(db.hentinger.at(-1)).toEqual(MANED)
+    expect(r.result.current.sanntidNede).toBe(true)
+    expect(hentGrunnlag.mock.calls.length).toBe(kall + 1)
+    // Ingenting prøves igjen av seg selv.
+    await vent(600)
+    expect(hentGrunnlag.mock.calls.length).toBe(kall + 1)
+    act(() => r.result.current.provIgjen())
+    await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
+    expect(r.result.current.hentefeil).toBeNull()
+    expect(hentGrunnlag.mock.calls.length).toBe(kall + 2)
+  })
+
+  it('en endring av grunnlaget mens det hentes, gir en ny henting; svaret på den forrige avgjør ingenting', async () => {
+    const r = await vis('planner')
+    act(() => db.kanal?.('frakoblet'))
+    const forste = holdt<boolean>()
+    const andre = holdt<boolean>()
+    hentGrunnlag.mockImplementationOnce(() => forste.lofte).mockImplementationOnce(() => andre.lofte)
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(db.hentinger.at(-1)).toEqual(MANED))
+    await waitFor(() => expect(hentGrunnlag).toHaveBeenCalled())
+    // Grunnlaget ringer mens det hentes: en ny henting, og den forrige blir forbigått (`useHenting` svarer false).
+    await act(async () => {
+      db.ringer?.(1, { maned: null })
+      await new Promise((ok) => setTimeout(ok, 400))
+    })
+    await act(async () => forste.svar(false))
+    expect(r.result.current.hentefeil).toBeNull()
+    expect(r.result.current.sanntidNede).toBe(true)
+    await act(async () => andre.svar(true))
+    await waitFor(() => expect(r.result.current.sanntidNede).toBe(false))
+    expect(r.result.current.hentefeil).toBeNull()
+  })
+
+  it('et bytte til en lavere rolle etter en mislykket henting av grunnlaget gir en ny kalender uten fritakene', async () => {
+    lagret('a', DES, S.away)
+    fritakFraAnnen('a', DES, true)
+    db.medFritak = true
+    const { r, bytt } = await visMedBytte('localAdmin')
+    expect(celle(r.result.current.state, 'a', DES)?.exempt).toBe(true)
+    act(() => db.kanal?.('frakoblet'))
+    hentGrunnlag.mockImplementationOnce(async () => false)
+    act(() => db.kanal?.('tilkoblet'))
+    await waitFor(() => expect(r.result.current.hentefeil).toMatch(/kunne ikke hentes på nytt/))
+    // Fritaket er fortsatt det som ble hentet med den gamle rollen, og kalenderen sier at den kan være utdatert.
+    expect(r.result.current.sanntidNede).toBe(true)
+    // «Prøv igjen» gir grunnlaget med en lavere rolle: en ny kalender, hentet på nytt uten fritakene.
+    db.medFritak = false
+    act(() => r.result.current.provIgjen())
+    await bytt('planner')
+    expect(celle(r.result.current.state, 'a', DES)?.exempt).toBeUndefined()
+    expect([r.result.current.sanntidNede, r.result.current.hentefeil]).toEqual([false, null])
+  })
+
   it('sier fra når kanalen går ned; en vanlig henting friskmelder den ikke, men tilkobling og ny henting gjør', async () => {
     lagret('a', '2026-12-03', S.away)
     const r = await vis('planner')
@@ -1396,6 +1521,52 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       const u = await visKalender(medPerioder())
       await tilUka(u, 11)
       expect(rader()).toEqual(['a', 'b', 'd'])
+    })
+
+    it('flervalget velger ikke en tom dag utenfor medlemskapet, og lagrer bare den gyldige dagen', async () => {
+      const u = await visKalender(medPerioder())
+      await tilUka(u, 8)
+      await u.keyboard('{Control>}')
+      await u.click(rute('d', '2027-01-27'))
+      await u.click(rute('d', '2027-01-28'))
+      await u.keyboard('{/Control}')
+      expect(valgt()).toEqual(['d|2027-01-27'])
+      expect(screen.getAllByText('Medarbeideren er ikke med i kalenderen denne dagen.').length).toBeGreaterThan(0)
+      // Shift+klikk over grensen tar bare med dagene i medlemskapet.
+      await u.keyboard('{Shift>}')
+      await u.click(rute('d', '2027-01-29'))
+      await u.keyboard('{/Shift}')
+      expect(valgt()).toEqual(['d|2027-01-27'])
+      const linje = screen.getByRole('region', { name: 'Flervalg' })
+      await u.click(within(linje).getByRole('button', { name: 'Sett status' }))
+      await u.click(screen.getByRole('button', { name: 'Ferie' }))
+      await u.click(within(screen.getByRole('dialog', { name: 'Før lagring' })).getByRole('button', { name: 'Sett Ferie' }))
+      await waitFor(() => expect(db.endringer).toHaveLength(1))
+      expect(db.endringer[0]!.map((e) => [e.medarbeider, e.dato, e.status])).toEqual([['d', '2027-01-27', S.vacation]])
+    })
+
+    it('en registrering utenfor medlemskapet kan velges og fjernes; en ny status der hoppes over med årsaken', async () => {
+      lagret('d', '2027-01-28', S.away)
+      const u = await visKalender(medPerioder())
+      await tilUka(u, 8)
+      await u.keyboard('{Control>}')
+      await u.click(rute('d', '2027-01-27'))
+      await u.click(rute('d', '2027-01-28'))
+      await u.keyboard('{/Control}')
+      expect(valgt()).toEqual(['d|2027-01-27', 'd|2027-01-28'])
+      const linje = screen.getByRole('region', { name: 'Flervalg' })
+      await u.click(within(linje).getByRole('button', { name: 'Sett status' }))
+      await u.click(screen.getByRole('button', { name: 'Ferie' }))
+      const for_ = screen.getByRole('dialog', { name: 'Før lagring' })
+      expect(for_.textContent).toContain('ikke aktiv')
+      await u.click(within(for_).getByRole('button', { name: 'Sett Ferie' }))
+      await waitFor(() => expect(db.endringer).toHaveLength(1))
+      expect(db.endringer[0]!.map((e) => [e.medarbeider, e.dato, e.status])).toEqual([['d', '2027-01-27', S.vacation]])
+      expect(iDb('d', '2027-01-28')).toBe(S.away)
+      // Fjern status virker også utenfor medlemskapet.
+      await u.click(within(linje).getByRole('button', { name: 'Avslutt' }))
+      await u.dblClick(rute('d', '2027-01-28'))
+      await waitFor(() => expect(iDb('d', '2027-01-28')).toBeNull())
     })
 
     /** Bytter visning med tasten og venter til den er tegnet og hentet. */

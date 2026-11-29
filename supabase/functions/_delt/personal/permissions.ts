@@ -109,7 +109,15 @@ export function requiredActions(from: PlannerState, to: PlannerState): Action[] 
   const out: Action[] = [];
   if (from.rules !== to.rules || from.ruleVersions !== to.ruleVersions) out.push('editRules');
   if (from.entries !== to.entries || from.publishedThrough !== to.publishedThrough) out.push('editCalendar');
-  if (from.people !== to.people || from.peopleHistory !== to.peopleHistory || from.peopleFrom !== to.peopleFrom || from.categories !== to.categories || from.unit !== to.unit) out.push('editPeople');
+  if (
+    from.people !== to.people ||
+    from.peopleHistory !== to.peopleHistory ||
+    from.peopleSchedule !== to.peopleSchedule ||
+    from.peopleFrom !== to.peopleFrom ||
+    from.categories !== to.categories ||
+    from.unit !== to.unit
+  )
+    out.push('editPeople');
   if (from.dutyShares !== to.dutyShares) out.push('editDutyShare');
   // Et vaktfritak kan ikke innvilges indirekte, heller ikke ved angre eller gjør om.
   if (from.entries !== to.entries && (exemptionsAdded(from, to) || exemptionsRemoved(from, to))) out.push('manageExemption');

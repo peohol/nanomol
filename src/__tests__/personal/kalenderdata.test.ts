@@ -6,6 +6,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
+import { applyToCells, removeEntry, setStatus } from '@delt/personal/commands'
+import { dayCoverage, peopleForDate } from '@delt/personal/rules'
+import { vurderSlipp } from '../../personal/kalender/flytting/flytt'
 import type { CalendarEntry } from '@delt/personal/types'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import {
@@ -136,13 +139,17 @@ describe('byggTilstand (A-KAL-08, A-MED-03)', () => {
     const ny = medarbeider('b', { aktivFra: '2026-12-10' })
     const g = grunnlag([sluttet, ny])
     const s = byggTilstand(g, [])
-    // I dag og fremover: den som har sluttet, er ikke aktiv; den som begynner senere, er det.
+    // I dag: verken den som har sluttet, eller den som begynner senere, er med.
     expect(s.people.map((p) => [p.id, p.active])).toEqual([
       ['a', false],
-      ['b', true],
+      ['b', false],
     ])
     expect(aktivPaa(ny, '2026-12-09')).toBe(false)
     expect(aktivPaa(ny, '2026-12-10')).toBe(true)
+    // Fremover skifter listen den dagen b begynner, som i databasen (`personal.aktiv_paa`).
+    expect(s.peopleSchedule?.map((h) => h.effectiveFrom)).toEqual(['2026-12-10'])
+    const aktiv = (dag: string) => peopleForDate(s, dag, g.iDag).find((p) => p.id === 'b')!.active
+    expect([aktiv('2026-12-09'), aktiv('2026-12-10'), aktiv('2027-06-01')]).toEqual([false, true, true])
     // Før i dag skifter listen når kvalifikasjonen begynner og når perioden slutter.
     const fra = s.peopleHistory.map((h) => h.effectiveFrom)
     expect(fra).toEqual(expect.arrayContaining(['2026-03-01', '2026-07-01']))
@@ -238,5 +245,56 @@ describe('endringerMellom (K-DAT-2, A-OVT-02, A-FRI-03)', () => {
     expect(() => endringerMellom(uhentet, [], versjoner)).toThrow('Kalenderen er ikke ferdig hentet')
     const utenMyndighet = new Map<string, Celleversjon>([['2026-12-01|b', { revisjon: 7 }]])
     expect(() => endringerMellom([for_[1]!], [{ ...for_[1]!, exempt: true }], utenMyndighet)).toThrow('Vaktfritaket kan ikke endres her.')
+  })
+})
+
+describe('medlemskap og kvalifikasjon etter dato i redigeringen (A-STA-07, A-FLT-01, A-FLY-04)', () => {
+  // I dag 28. november: d slutter 27. januar, c begynner 1. mars, e er kvalifisert for Vakt 1 fra 10. desember.
+  const g = grunnlag([
+    medarbeider('a', { kvalifikasjoner: [{ status: S.duty1, fra: '2026-01-01', til: null }] }),
+    medarbeider('c', { aktivFra: '2027-03-01' }),
+    medarbeider('d', { aktivTil: '2027-01-27', kvalifikasjoner: [{ status: S.duty1, fra: '2026-01-01', til: null }] }),
+    medarbeider('e', { kvalifikasjoner: [{ status: S.duty1, fra: '2026-12-10', til: null }] }),
+  ])
+  const settes = (s: ReturnType<typeof byggTilstand>, personId: string, date: string, statusId: string = S.vacation) =>
+    setStatus(s, 'planner', { personId, date, statusId }, { today: g.iDag }).applied
+
+  it('godtar en ny status til og med siste dag og fra første dag i medlemskapet, som databasen (`personal.aktiv_paa`)', () => {
+    const s = byggTilstand(g, [])
+    expect([settes(s, 'd', '2027-01-27'), settes(s, 'd', '2027-01-28')]).toEqual([true, false])
+    expect([settes(s, 'c', '2027-02-28'), settes(s, 'c', '2027-03-01')]).toEqual([false, true])
+  })
+
+  it('følger en kvalifikasjon som begynner senere', () => {
+    const s = byggTilstand(g, [])
+    expect([settes(s, 'e', '2026-12-09', S.duty1), settes(s, 'e', '2026-12-10', S.duty1)]).toEqual([false, true])
+  })
+
+  it('flervalget lagrer den gyldige dagen og hopper over den utenfor medlemskapet, med årsaken', () => {
+    const s = byggTilstand(g, [])
+    const r = applyToCells(s, 'planner', [{ personId: 'd', date: '2027-01-27' }, { personId: 'd', date: '2027-01-28' }], { type: 'set', statusId: S.vacation }, { today: g.iDag })
+    expect(r.results.map((x) => [x.cell.date, x.outcome])).toEqual([
+      ['2027-01-27', 'set'],
+      ['2027-01-28', 'skipped'],
+    ])
+    expect(r.results[1]!.reason).toContain('ikke aktiv')
+    expect(r.state.entries.map((e) => e.date)).toEqual(['2027-01-27'])
+  })
+
+  it('en flytting til en dag utenfor medlemskapet går ikke, en innenfor går', () => {
+    const s = byggTilstand(g, [oppforing('x', 'd', '2027-01-25', S.vacation)])
+    const slipp = (date: string) => vurderSlipp(s, 'planner', { kind: 'entry', entryId: 'x' }, { personId: 'd', date }, g.iDag).type
+    expect([slipp('2027-01-27'), slipp('2027-01-28')]).toEqual(['ok', 'nei'])
+  })
+
+  it('en vakt utenfor medlemskapet står og kan fjernes, men dekker ingenting, også i konsekvensen av å fjerne den', () => {
+    const s = byggTilstand(g, [oppforing('v', 'd', '2027-01-28', S.duty1)])
+    const udekket = (x: typeof s) => dayCoverage(x, '2027-01-28', g.iDag).find((c) => c.status.id === S.duty1)!.missing
+    expect(udekket(s)).toBeGreaterThan(0)
+    const r = removeEntry(s, 'planner', 'v', g.iDag)
+    expect(r.state.entries).toEqual([])
+    // Vakten var ikke dekket før heller: å fjerne den gjør ingen ny vakt udekket.
+    expect(r.uncovered).toEqual([])
+    expect(udekket(r.state)).toBe(udekket(s))
   })
 })

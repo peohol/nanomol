@@ -39,6 +39,7 @@ import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/
 import { klient } from '../../auth/klient'
 import { lagAbonner } from '../../gruppechat/dorklokke'
 import { endreKalender, hentKalender, Kalenderfeil } from './api'
+import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
 import {
   aktivPaa as erAktivPaa,
   forsteDag as forsteMedlemsdag,
@@ -150,6 +151,9 @@ export function useKalender(): Kalenderdata {
 }
 
 /** Dørklokken for kalenderen: rader per fagmiljø og måned (også fritaksradene, for dem som ser dem), og én for grunnlaget (`maned` tom). */
+/** Grunnlaget kunne ikke hentes på nytt: det som vises, er det forrige, til «Prøv igjen» lykkes. */
+const GRUNNLAGSFEIL = 'Medarbeiderne, oppsettet og tilgangen kunne ikke hentes på nytt. Det som vises, kan være utdatert.'
+
 const abonner = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
 
 interface Manedsdata {
@@ -295,8 +299,11 @@ interface Kalenderdatavalg {
   fagmiljo: string
   /** Grunnlaget lest med `lesKalendergrunnlag`. */
   grunnlag: Kalendergrunnlag
-  /** Henter grunnlaget på nytt (medarbeiderne, oppsettet, rollen). */
-  hentGrunnlag: () => void
+  /**
+   * Henter grunnlaget på nytt (medarbeiderne, oppsettet, rollen), og svarer om
+   * nettopp denne hentingen ble det som vises (`useHenting`).
+   */
+  hentGrunnlag: () => Promise<boolean>
   children: ReactNode
 }
 
@@ -316,7 +323,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const [venter, setVenter] = useState<readonly Venter[]>([])
   const [historie, setHistorie] = useState<{ past: Historie[]; future: Historie[] }>({ past: [], future: [] })
   const [hentefeil, setHentefeil] = useState<string | null>(null)
-  const [sanntidNede, settSanntidNede] = useState(false)
+  const [grunnlagsfeil, settGrunnlagsfeil] = useState(false)
+  const [sanntid, settSanntidstilstand] = useState<Sanntid<Maned>>(SANNTID_START)
   const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const [toasts, setToasts] = useState<Melding[]>([])
 
@@ -349,17 +357,58 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     ref.current.venter = ny
     setVenter(ny)
   }, [])
-  const hentGrunnlagRef = useRef(hentGrunnlag)
-  hentGrunnlagRef.current = hentGrunnlag
   /** Er kalenderen fortsatt den viste? Etter et bytte gjør svar på eldre kall ingenting her. */
   const levende = useRef(true)
+
+  // --- Sanntidens tilstand (`sanntid.ts`) -------------------------------------------------
+  const sanntidRef = useRef<Sanntid<Maned>>(SANNTID_START)
+  const settSanntid = useCallback((endre: (s: Sanntid<Maned>) => Sanntid<Maned>) => {
+    const ny = endre(sanntidRef.current)
+    if (ny === sanntidRef.current) return
+    sanntidRef.current = ny
+    if (levende.current) settSanntidstilstand(ny)
+  }, [])
+
+  // --- Grunnlaget -------------------------------------------------------------------------
+  const hentGrunnlagRef = useRef(hentGrunnlag)
+  hentGrunnlagRef.current = hentGrunnlag
+  /** Det siste egne kallet: tilkoblingen det begynte ved, og grunnlaget som ble vist da. */
+  const grunnlagskall = useRef<{ nr: number; tilkobling: number; ved: Kalendergrunnlag } | null>(null)
+  const grunnlagRef = useRef(grunnlag)
+  grunnlagRef.current = grunnlag
+  /** Grunnlaget er hentet etter kallet: av dette kallet, eller av et nyere som erstattet det (f.eks. «Vis som»). */
+  const grunnlagFerskt = useCallback(
+    (k: { tilkobling: number }) => {
+      grunnlagskall.current = null
+      settGrunnlagsfeil(false)
+      settSanntid((s) => grunnlagHentet(s, k.tilkobling))
+    },
+    [settSanntid],
+  )
+  /**
+   * Henter grunnlaget på nytt. Feiler det, står det gamle med en feil og
+   * «Prøv igjen», og sanntiden friskmeldes ikke; ingenting prøves igjen av seg selv.
+   */
+  const hentGrunnlagPaNytt = useCallback(async () => {
+    const k = { nr: (grunnlagskall.current?.nr ?? 0) + 1, tilkobling: sanntidRef.current.nr, ved: grunnlagRef.current }
+    grunnlagskall.current = k
+    const ok = await hentGrunnlagRef.current()
+    if (!levende.current || grunnlagskall.current !== k) return
+    if (ok) grunnlagFerskt(k)
+    else settGrunnlagsfeil(true)
+  }, [grunnlagFerskt])
+  // Et nytt grunnlag etter kallet kommer fra en henting som begynte etter det (`useHenting` viser bare den siste).
+  useEffect(() => {
+    const k = grunnlagskall.current
+    if (k && grunnlag !== k.ved) grunnlagFerskt(k)
+  }, [grunnlag, grunnlagFerskt])
   // En ny dag: grunnlaget hentes også på nytt, så medarbeiderne og rollen følger databasen.
   const forrigeDag = useRef(today)
   useEffect(() => {
     if (today === forrigeDag.current) return
     forrigeDag.current = today
-    hentGrunnlagRef.current()
-  }, [today])
+    void hentGrunnlagPaNytt()
+  }, [today, hentGrunnlagPaNytt])
 
   // --- Meldingene ---------------------------------------------------------------------
   const nr = useRef(0)
@@ -395,11 +444,6 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    * til da, også om andre hentinger lykkes. Ingenting prøves igjen av seg selv.
    */
   const utdaterte = useRef(new Set<Maned>())
-  /** Sanntidskanalen: nede nå, nummeret på tilkoblingen, og månedene som må hentes etter den før sanntiden er frisk. */
-  const kanal = useRef({ nede: false, nr: 0, gjenstar: new Set<Maned>() })
-  const friskmeld = useCallback(() => {
-    if (!kanal.current.nede && !kanal.current.gjenstar.size) settSanntidNede(false)
-  }, [])
   /** Øker for hver lagret endring og ved et nytt fagmiljø eller ny rolle, så et eldre svar ikke skriver over noe nyere. */
   const endringsnr = useRef(0)
   const henter = useRef(new Set<Maned>())
@@ -442,7 +486,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         for (const gruppe of iKall(nye)) {
           const rom = tidsromFor(gruppe)!
           const start = endringsnr.current
-          const tilkobling = kanal.current.nr
+          const tilkobling = sanntidRef.current.nr
           const oppforinger = await hentKalender(fagmiljo, rom.fra, rom.til)
           if (!levende.current) return
           for (const m of gruppe) ferdige.add(m)
@@ -452,11 +496,10 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           }
           legg(gruppe.map((maned) => ({ maned, oppforinger: oppforinger.filter((o) => manedFor(o.entry.date) === maned) })))
           for (const m of gruppe) utdaterte.current.delete(m)
-          // Bare en henting som begynte mens kanalen var oppe, viser at det andre har endret, er med.
-          if (tilkobling === kanal.current.nr && !kanal.current.nede) for (const m of gruppe) kanal.current.gjenstar.delete(m)
+          // Bare en henting som begynte etter den siste tilkoblingen, viser at det andre har endret, er med.
+          settSanntid((s) => manederHentet(s, tilkobling, gruppe))
         }
         if (!utdaterte.current.size) setHentefeil(null)
-        friskmeld()
       } catch (e) {
         // Også gruppene etter den som feilet, er ikke hentet.
         for (const m of nye) if (!ferdige.has(m)) utdaterte.current.add(m)
@@ -470,7 +513,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         void hent(igjen, true)
       }
     },
-    [fagmiljo, legg, friskmeld],
+    [fagmiljo, legg, settSanntid],
   )
 
   const vis = useCallback((fra: IsoDate, til: IsoDate) => {
@@ -486,7 +529,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const provIgjen = useCallback(() => {
     setHentefeil(null)
     void hent([...(onsket ? manederI(onsket.fra, onsket.til) : []), ...utdaterte.current])
-  }, [onsket, hent])
+    if (grunnlagsfeil || sanntidRef.current.grunnlag) void hentGrunnlagPaNytt()
+  }, [onsket, hent, grunnlagsfeil, hentGrunnlagPaNytt])
 
   // Et annet fagmiljø, en annen rolle eller medarbeider (`Kalenderdata` lager en ny kalender): det som venter,
   // sendes ikke, og svarene på kall som er underveis, gjør ingenting.
@@ -510,13 +554,10 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       const hentede = new Set(ref.current.maneder.keys())
       const maneder = [...ringt].filter((m) => hentede.has(m) || henter.current.has(m) || utdaterte.current.has(m))
       ringt.clear()
-      // Det som ikke lenger er hentet, holder ikke sanntiden nede.
-      for (const m of kanal.current.gjenstar) if (!maneder.includes(m)) kanal.current.gjenstar.delete(m)
-      friskmeld()
       if (maneder.length) void hent(maneder, true)
       if (grunnlagRingt) {
         grunnlagRingt = false
-        hentGrunnlagRef.current()
+        void hentGrunnlagPaNytt()
       }
     }
     const senere = () => {
@@ -530,20 +571,16 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         senere()
       },
       vedStatus: (status) => {
-        const k = kanal.current
         if (status === 'frakoblet') {
           // Ingen ny henting og ingen ny tilkobling herfra (klienten kobler selv til igjen); bare beskjed.
-          k.nede = true
-          settSanntidNede(true)
+          settSanntid(frakoblet)
           return
         }
         // Tilkoblet, første gang eller igjen: en endring før kanalen sto, eller mens den var nede, har ikke
         // ringt. Det som er hentet, og det som hentes nå, hentes én gang til, og grunnlaget med.
-        k.nede = false
-        k.nr += 1
-        k.gjenstar = new Set([...ref.current.maneder.keys(), ...henter.current, ...utdaterte.current])
-        for (const m of k.gjenstar) ringt.add(m)
-        friskmeld()
+        const alle = [...ref.current.maneder.keys(), ...henter.current, ...utdaterte.current]
+        settSanntid((s) => tilkoblet(s, alle))
+        for (const m of alle) ringt.add(m)
         grunnlagRingt = true
         senere()
       },
@@ -552,7 +589,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       if (tidtaker) clearTimeout(tidtaker)
       stopp()
     }
-  }, [fagmiljo, hent, friskmeld])
+  }, [fagmiljo, hent, hentGrunnlagPaNytt, settSanntid])
 
   // --- Endringene -------------------------------------------------------------------------
   const kjorer = useRef(false)
@@ -809,9 +846,9 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     forsteDag,
     vis,
     hentet,
-    hentefeil,
+    hentefeil: hentefeil ?? (grunnlagsfeil ? GRUNNLAGSFEIL : null),
     provIgjen,
-    sanntidNede,
+    sanntidNede: kanVaereForeldet(sanntid),
     commit,
     undo,
     redo,

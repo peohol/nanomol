@@ -125,7 +125,7 @@ export function statusdef(state: PlannerState, rules: RuleSet, statusId: string)
 /**
  * Medarbeiderne en dag, med status og visningsgruppe: de som er med dagen,
  * og den som har en registrering der uten å være med. En registrering vises
- * alltid, som i uka og helåret; den dekker ingenting (`dekningstilstand`).
+ * alltid, som i uka og helåret; den dekker ingenting (`dayCoverage`).
  */
 export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Personrad[] {
   const rules = rulesForDate(state, dato, today)
@@ -191,7 +191,7 @@ export function iGrupper(rules: RuleSet, rader: Personrad[]): Dagsplan['grupper'
 export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Dagsplan {
   const rules = rulesForDate(state, dato, today)
   const personer = personrader(state, dato, today, aktivPaa)
-  const dekning = dayCoverage(dekningstilstand(state, aktivPaa), dato, today)
+  const dekning = dayCoverage(state, dato, today)
   const plasser: Plass[] = []
   for (const status of rules.statuses.filter((s) => s.highlighted)) {
     const slot = dekning.find((s) => s.status.id === status.id)
@@ -225,23 +225,9 @@ export interface Dekning {
   udekket: CoverageSlot[]
 }
 
-const dekningstilstander = new WeakMap<PlannerState, WeakMap<AktivPaa, PlannerState>>()
-
-/**
- * Registreringene som kan dekke et behov: bare dager medarbeideren er med.
- * En registrering utenfor medlemskapet vises, men gir ingen dekning.
- */
-export function dekningstilstand(state: PlannerState, aktivPaa?: AktivPaa): PlannerState {
-  if (!aktivPaa) return state
-  let perState = dekningstilstander.get(state)
-  if (!perState) dekningstilstander.set(state, (perState = new WeakMap()))
-  let s = perState.get(aktivPaa)
-  if (!s) perState.set(aktivPaa, (s = { ...state, entries: state.entries.filter((e) => aktivPaa(e.personId, e.date)) }))
-  return s
-}
-
-export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Dekning {
-  const slots = dayCoverage(dekningstilstand(state, aktivPaa), dag, today)
+/** Dekningen dagen; en registrering utenfor medlemskapet dekker ingenting (`dayCoverage`). */
+export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate): Dekning {
+  const slots = dayCoverage(state, dag, today)
   return { slots, udekket: slots.filter((s) => s.missing > 0) }
 }
 

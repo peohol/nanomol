@@ -81,7 +81,7 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     flervalg,
     vises: (x) => visHelg || !erHelg(state, x) || x === today,
     gaa: vi.fn(),
-    dekning: (x) => dekningFor(state, x, today, aktivPaa),
+    dekning: (x) => dekningFor(state, x, today),
     aktivPaa,
     forsteDag,
   }
@@ -118,16 +118,17 @@ describe('rene hjelpere i visning.ts', () => {
   })
 
   it('A-KAL-08: en registrering utenfor medlemskapet står i dagslisten og månedens dag, men dekker ingenting', () => {
-    // f4 er med til 29. desember; en Vakt 1 dagen etter vises, men dekker ikke vakten.
+    // f4 er med til 29. desember (den kommende listen fra 30. desember); en Vakt 1 dagen etter vises, men dekker ikke vakten.
     const s0 = tilstand()
-    const state: PlannerState = { ...s0, entries: [...s0.entries, { id: 'u1', personId: 'f4', date: '2026-12-30', statusId: S.duty1, ruleVersion: 1 }] }
+    const med: PlannerState = { ...s0, entries: [...s0.entries, { id: 'u1', personId: 'f4', date: '2026-12-30', statusId: S.duty1, ruleVersion: 1 }] }
+    const state: PlannerState = { ...med, peopleSchedule: [{ effectiveFrom: '2026-12-30', people: s0.people.map((p) => (p.id === 'f4' ? { ...p, active: false } : p)) }] }
     const rad = visning.personrader(state, '2026-12-30', I_DAG, aktivPaa).find((r) => r.person.id === 'f4')
     expect(rad?.status?.id).toBe(S.duty1)
     const plan = visning.dagsplan(state, '2026-12-30', I_DAG, aktivPaa)
     expect(plan.personer.some((r) => r.person.id === 'f4')).toBe(true)
-    const udekket = (x?: typeof aktivPaa) => visning.dekningFor(state, '2026-12-30', I_DAG, x).udekket.map((d) => d.status.id)
-    expect(udekket()).not.toContain(S.duty1)
-    expect(udekket(aktivPaa)).toContain(S.duty1)
+    const udekket = (x: PlannerState) => visning.dekningFor(x, '2026-12-30', I_DAG).udekket.map((d) => d.status.id)
+    expect(udekket(med)).not.toContain(S.duty1)
+    expect(udekket(state)).toContain(S.duty1)
     expect(plan.udekket).toBeGreaterThan(0)
   })
 

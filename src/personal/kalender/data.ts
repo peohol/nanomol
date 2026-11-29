@@ -76,12 +76,6 @@ export function forsteDag(m: Medarbeider): IsoDate | undefined {
   return m.perioder.reduce<IsoDate | undefined>((a, p) => (a === undefined || p.fra < a ? p.fra : a), undefined)
 }
 
-/** Er medarbeideren med i kalenderen dagen eller senere? */
-function aktivFraOgMed(m: Medarbeider, dag: IsoDate): boolean {
-  if (m.syntetisk) return m.aktivTil === null || m.aktivTil >= dag
-  return m.perioder.some((p) => p.til === null || p.til >= dag)
-}
-
 const kvalifisertPaa = (m: Medarbeider, dag: IsoDate): string[] =>
   [...new Set(m.kvalifikasjoner.filter((k) => k.fra <= dag && (k.til === null || dag <= k.til)).map((k) => k.status))].sort()
 
@@ -89,13 +83,13 @@ function person(m: Medarbeider, dag: IsoDate, aktiv: boolean): Person {
   return { id: m.id, name: m.navn, categoryId: m.stilling ?? UTEN_STILLING.id, qualifications: kvalifisertPaa(m, dag), active: aktiv }
 }
 
-/** Dagene medarbeiderlisten skifter før i dag: når en periode eller en kvalifikasjon begynner eller slutter. */
+/** Dagene medarbeiderlisten skifter, utenom i dag: når en periode eller en kvalifikasjon begynner eller slutter. */
 function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate): IsoDate[] {
   const dager = new Set<IsoDate>([RULES_EPOCH])
   const legg = (d: IsoDate | null, etter = 0) => {
     if (!d) return
     const dag = etter ? addDays(d, etter) : d
-    if (dag > RULES_EPOCH && dag < iDag) dager.add(dag)
+    if (dag > RULES_EPOCH && dag !== iDag) dager.add(dag)
   }
   for (const m of medarbeidere) {
     const perioder = m.syntetisk ? [{ fra: m.aktivFra, til: m.aktivTil }] : m.perioder
@@ -107,24 +101,30 @@ function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate): IsoDate[]
 
 /**
  * Domenets tilstand for registreringene: oppsettet og medarbeiderne slik de
- * gjaldt hver dag. Tidligere dager vurderes etter medarbeiderlisten som gjaldt
- * da (`peopleHistory`), i dag og fremover etter dagens, der den som begynner
- * senere, også står som aktiv; `aktivPaa` sier hvilke dager hen faktisk er med.
- * `iDag` er dagen som gjelder, når siden har stått åpen over midnatt.
+ * gjelder hver dag, med medlemskap og kvalifikasjoner etter datoen som i
+ * databasen (`personal.aktiv_paa`): før i dag i `peopleHistory`, fra i dag i
+ * `people`, og når noe begynner eller slutter senere, i `peopleSchedule`.
+ * Domenets kontroller (boblen, flervalget, flyttingen, dekningen og
+ * konsekvensene) vurderer da hver dag som serveren. `iDag` er dagen som
+ * gjelder, når siden har stått åpen over midnatt.
  */
 export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag: IsoDate = g.iDag): PlannerState {
   const rules = g.regelsett[g.regelsett.length - 1]!
   const harUtenStilling = g.medarbeidere.some((m) => !m.stilling)
   const dutyShares: Record<string, DutyShareSchedule> = Object.fromEntries(g.medarbeidere.map((m) => [m.id, m.vaktandel]))
+  const liste = (dag: IsoDate) => g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag)))
+  const snapshot = (dag: IsoDate) => ({ effectiveFrom: dag, people: liste(dag) })
+  const skift = skifter(g.medarbeidere, iDag)
   return {
     unit: g.enhet,
     categories: harUtenStilling ? [...g.kategorier, UTEN_STILLING] : g.kategorier,
-    people: g.medarbeidere.map((m) => person(m, iDag, aktivFraOgMed(m, iDag))),
+    people: liste(iDag),
     rules,
     ruleVersions: g.regelsett.slice(0, -1),
     ruleVersionSeq: rules.version,
     peopleFrom: iDag,
-    peopleHistory: skifter(g.medarbeidere, iDag).map((dag) => ({ effectiveFrom: dag, people: g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag))) })),
+    peopleHistory: skift.filter((dag) => dag < iDag).map(snapshot),
+    peopleSchedule: skift.filter((dag) => dag > iDag).map(snapshot),
     entries,
     dutyShares,
   }

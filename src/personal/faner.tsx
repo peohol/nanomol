@@ -21,8 +21,8 @@ import { Medarbeidere } from './medarbeidere/Medarbeidere'
 export interface Faneinnhold {
   fagmiljo: Fagmiljoreferanse
   grunnlag: Personalgrunnlag
-  /** Henter grunnlaget på nytt, etter en endring. */
-  hentPaNytt: () => void
+  /** Henter grunnlaget på nytt, etter en endring; svarer om nettopp denne hentingen ble det som vises. */
+  hentPaNytt: () => Promise<boolean>
 }
 
 export interface Kalenderfanedefinisjon {
