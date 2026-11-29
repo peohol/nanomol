@@ -5,7 +5,7 @@
  * selv når en melding er lagret; appen sender ingenting.
  */
 import { klient } from '../auth/klient'
-import { rpcForKonto } from '../auth/kontobundet'
+import { innlogget, rpcForKonto } from '../auth/kontobundet'
 import { lagChatvarsler, type Varselserver } from './enhet'
 
 const FUNKSJON = 'chatvarsel'
@@ -23,7 +23,7 @@ export const varselserver: Varselserver = {
     return data.nokkel
   },
   lagre: (a, bruker) => rpc('lagre_pushabonnement', { endepunkt: a.endepunkt, p256dh: a.p256dh, auth: a.auth }, bruker),
-  slett: (endepunkt) => rpc('slett_pushabonnement', { endepunkt }),
+  slett: (endepunkt, bruker) => rpc('slett_pushabonnement', { endepunkt }, bruker),
 }
 
 /** Varslene på denne enheten, eller `null` utenfor en nettleser. */
@@ -41,6 +41,7 @@ export const chatvarsler =
           }
         })(),
         server: varselserver,
+        innlogget,
         grunnadresse: document.baseURI,
       })
 
@@ -50,7 +51,7 @@ export const chatvarsler =
  * går uansett. Et abonnement som ble stående, avsluttes ved neste innlogging
  * på enheten, eller slettes når push-tjenesten sier at det er borte.
  */
-export async function avsluttVarslerVedUtlogging(): Promise<void> {
-  if (!chatvarsler) return
-  await Promise.race([chatvarsler.vedUtlogging().catch(() => undefined), new Promise((ferdig) => setTimeout(ferdig, 3000))])
+export async function avsluttVarslerVedUtlogging(bruker: string | null): Promise<void> {
+  if (!chatvarsler || !bruker) return
+  await Promise.race([chatvarsler.vedUtlogging(bruker).catch(() => undefined), new Promise((ferdig) => setTimeout(ferdig, 3000))])
 }

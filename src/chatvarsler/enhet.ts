@@ -10,6 +10,7 @@
  * Nettleseren nås bare gjennom `Enhetsavhengigheter`, så logikken kan prøves
  * uten en ekte nettleser.
  */
+import { AnnenKonto } from '../auth/annenkonto'
 
 /** Hvordan det står til med varslene på enheten. */
 export type Varseltilstand =
@@ -43,7 +44,8 @@ export interface Varselserver {
   nokkel: () => Promise<string>
   /** Lagrer abonnementet for `bruker`, bare med hens innlogging (`auth/kontobundet.ts`). */
   lagre: (abonnement: Lagretabonnement, bruker: string) => Promise<void>
-  slett: (endepunkt: string) => Promise<void>
+  /** Sletter abonnementet for `bruker`, bare med hens innlogging. */
+  slett: (endepunkt: string, bruker: string) => Promise<void>
 }
 
 export interface Enhetsavhengigheter {
@@ -51,6 +53,8 @@ export interface Enhetsavhengigheter {
   vindu: Pick<Window, 'matchMedia' | 'isSecureContext'> & { Notification?: typeof Notification; PushManager?: unknown }
   lager: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null
   server: Varselserver
+  /** Kontoen som er logget inn i fanen nå, eller `null`. */
+  innlogget: () => Promise<string | null>
   /** Adressen tjenestearbeideren hentes fra og gjelder for (mappa `index.html` ligger i). */
   grunnadresse: string
 }
@@ -118,74 +122,114 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     return (await abonnementet()) ? 'pa' : 'av'
   }
 
-  /** Avslutter abonnementet på enheten, og sletter det på serveren når det er den innloggedes. */
-  async function avslutt(slettPaServeren: boolean): Promise<void> {
-    const abonnement = await abonnementet()
+  /**
+   * Avslutter `abonnement` (og ikke et annet som kan ha kommet til imens),
+   * og sletter det på serveren for `slettFor`, bare med hens innlogging.
+   */
+  async function avslutt(abonnement: PushSubscription, slettFor: string | null): Promise<void> {
     try {
-      if (abonnement && slettPaServeren) await server.slett(abonnement.endpoint)
+      if (slettFor) await server.slett(abonnement.endpoint, slettFor)
     } finally {
       // Også når serveren ikke svarer: enheten skal ikke få flere varsler.
       try {
-        await abonnement?.unsubscribe()
+        await abonnement.unsubscribe()
       } finally {
         settEier(null)
       }
     }
   }
 
+  /** Om abonnementet på enheten hører til `bruker`, eller ingen. */
+  const egetEllerIngens = (bruker: string) => {
+    const eier = lesEier()
+    return eier === null || eier === bruker
+  }
+
+  /**
+   * Én operasjon på enheten om gangen, i rekkefølge: påslag, avslag,
+   * synkroniseringen ved innlogging og avslutningen ved utlogging krysser
+   * aldri hverandre, så en sen operasjon fra en tidligere konto aldri treffer
+   * abonnementet til den som er logget inn nå.
+   */
+  let ko: Promise<unknown> = Promise.resolve()
+  const etter = <T>(operasjon: () => Promise<T>): Promise<T> => {
+    const neste = ko.then(operasjon)
+    ko = neste.catch(() => undefined)
+    return neste
+  }
+
   return {
     tilstand,
 
-    /** Ber om tillatelse, registrerer tjenestearbeideren, abonnerer og lagrer abonnementet for `bruker`. */
-    async slaPa(bruker: string): Promise<Varseltilstand> {
-      if (!stottes()) return tilstand()
-      const tillatelse =
-        vindu.Notification!.permission === 'granted' ? 'granted' : await vindu.Notification!.requestPermission()
-      if (tillatelse !== 'granted') return tilstand()
+    /**
+     * Ber om tillatelse, registrerer tjenestearbeideren, abonnerer og lagrer
+     * abonnementet for `bruker`, bare mens hen er logget inn.
+     */
+    slaPa: (bruker: string): Promise<Varseltilstand> =>
+      etter(async () => {
+        if (!stottes()) return tilstand()
+        if ((await avh.innlogget()) !== bruker) throw new AnnenKonto()
+        const tillatelse =
+          vindu.Notification!.permission === 'granted' ? 'granted' : await vindu.Notification!.requestPermission()
+        if (tillatelse !== 'granted') return tilstand()
 
-      const reg = await navigator.serviceWorker.register(new URL(TJENESTEARBEIDER, avh.grunnadresse).href, { scope: omfang })
-      await navigator.serviceWorker.ready
-      const nokkel = await server.nokkel()
-      let abonnement = await reg.pushManager.getSubscription()
-      // Et abonnement med en annen nøkkel (byttet på serveren) virker ikke; da lages et nytt.
-      if (abonnement && base64url(abonnement.options.applicationServerKey) !== nokkel) {
-        await abonnement.unsubscribe()
-        abonnement = null
-      }
-      abonnement ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fraBase64url(nokkel) })
-      try {
-        await server.lagre(tilLagret(abonnement), bruker)
-      } catch (feil) {
-        // Uten rad på serveren kommer det ingen varsler; da skal bryteren ikke stå på.
-        await avslutt(false).catch(() => undefined)
-        throw feil
-      }
-      settEier(bruker)
-      return tilstand()
-    },
+        const reg = await navigator.serviceWorker.register(new URL(TJENESTEARBEIDER, avh.grunnadresse).href, { scope: omfang })
+        await navigator.serviceWorker.ready
+        const nokkel = await server.nokkel()
+        let abonnement = await reg.pushManager.getSubscription()
+        // Et abonnement med en annen nøkkel (byttet på serveren) virker ikke; da lages et nytt.
+        if (abonnement && base64url(abonnement.options.applicationServerKey) !== nokkel) {
+          await abonnement.unsubscribe()
+          abonnement = null
+        }
+        abonnement ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fraBase64url(nokkel) })
+        const eget = abonnement
+        try {
+          await server.lagre(tilLagret(eget), bruker)
+        } catch (feil) {
+          // Uten rad på serveren kommer det ingen varsler; da skal bryteren ikke stå på.
+          await avslutt(eget, null).catch(() => undefined)
+          throw feil
+        }
+        // Logget ut, eller en annen inn, mens det ble lagret: det hører ikke til den som er logget inn nå.
+        if ((await avh.innlogget()) !== bruker) {
+          await avslutt(eget, bruker).catch(() => undefined)
+          throw new AnnenKonto()
+        }
+        settEier(bruker)
+        return tilstand()
+      }),
 
-    /** Slår av varslene på enheten. */
-    async slaAv(): Promise<Varseltilstand> {
-      await avslutt(true)
-      return tilstand()
-    },
+    /** Slår av varslene på enheten for `bruker`; et abonnement som hører til en annen, røres ikke. */
+    slaAv: (bruker: string): Promise<Varseltilstand> =>
+      etter(async () => {
+        const abonnement = await abonnementet()
+        if (abonnement && egetEllerIngens(bruker)) await avslutt(abonnement, bruker)
+        return tilstand()
+      }),
 
     /**
      * Ved innlogging: et abonnement som hører til `bruker`, lagres på nytt
      * (nettleseren kan ha byttet nøklene); et som hører til en annen, avsluttes.
      */
-    async synk(bruker: string): Promise<void> {
-      const abonnement = await abonnementet()
-      if (!abonnement) return
-      if (lesEier() === bruker && vindu.Notification!.permission === 'granted') {
-        await server.lagre(tilLagret(abonnement), bruker)
-      } else {
-        await avslutt(false)
-      }
-    },
+    synk: (bruker: string): Promise<void> =>
+      etter(async () => {
+        if ((await avh.innlogget()) !== bruker) return
+        const abonnement = await abonnementet()
+        if (!abonnement) return
+        if (lesEier() === bruker && vindu.Notification!.permission === 'granted') {
+          await server.lagre(tilLagret(abonnement), bruker)
+        } else {
+          await avslutt(abonnement, null)
+        }
+      }),
 
-    /** Før utlogging: ingen varsler til enheten etter at brukeren har logget ut. */
-    vedUtlogging: () => avslutt(true),
+    /** Før utlogging: ingen varsler til enheten etter at `bruker` har logget ut. */
+    vedUtlogging: (bruker: string): Promise<void> =>
+      etter(async () => {
+        const abonnement = await abonnementet()
+        if (abonnement && egetEllerIngens(bruker)) await avslutt(abonnement, bruker)
+      }),
   }
 }
 

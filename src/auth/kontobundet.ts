@@ -5,16 +5,17 @@
  * innloggingen fra økten i det det sendes, kontrollerer at den hører til
  * `bruker`, og sender med akkurat den.
  */
+import { AnnenKonto } from './annenkonto'
 import { klient } from './klient'
 
-export const ANNEN_KONTO = 'Du er ikke lenger logget inn som den som gjorde valget, så det er ikke lagret.'
+export { ANNEN_KONTO, AnnenKonto } from './annenkonto'
 
-/** En annen konto (eller ingen) er logget inn nå: kallet er ikke sendt. */
-export class AnnenKonto extends Error {
-  constructor() {
-    super(ANNEN_KONTO)
-    this.name = 'AnnenKonto'
-  }
+/** Kontoen som er logget inn i fanen nå, eller `null`. */
+export async function innlogget(): Promise<string | null> {
+  const {
+    data: { session },
+  } = await klient().auth.getSession()
+  return session?.user.id ?? null
 }
 
 /** `klient().rpc(funksjon, argumenter)` med innloggingen til `bruker`, eller {@link AnnenKonto} uten å sende noe. */

@@ -62,6 +62,8 @@ export class Formallager extends Deltlager<Formaltilstand> {
   private gjeldende: string | undefined
   /** En feil i en lagring ingen så: vises neste gang valgene vises. */
   private usett: string | null = null
+  /** Hentinger som er lagt i køen og ikke ferdige: valgene er låst til den siste er ferdig. */
+  private hentinger = 0
   private ko: Promise<void> = Promise.resolve()
 
   constructor(
@@ -72,7 +74,7 @@ export class Formallager extends Deltlager<Formaltilstand> {
   }
 
   protected start(): void {
-    this.ko = this.ko.then(() => this.hent(null, true))
+    this.hentIKo(null, true)
   }
 
   protected igjen(): void {
@@ -99,7 +101,7 @@ export class Formallager extends Deltlager<Formaltilstand> {
   provIgjen(): void {
     if (this.tilstand.valg || this.tilstand.henterPaNytt) return
     this.sett({ ...INGEN_FORMAL })
-    this.ko = this.ko.then(() => this.hent(null))
+    this.hentIKo(null)
   }
 
   /** Viser valget med en gang og lagrer det når lagringene foran er ferdige. */
@@ -116,7 +118,13 @@ export class Formallager extends Deltlager<Formaltilstand> {
   /** Stenger valgene og henter dem på nytt når lagringene foran er ferdige. */
   private paNytt(feil: string | null): void {
     this.sett({ ...this.tilstand, feil, henterPaNytt: this.tilstand.valg !== null })
-    this.ko = this.ko.then(() => this.hent(feil))
+    this.hentIKo(feil)
+  }
+
+  /** Legger en henting i køen, etter lagringene og hentingene foran. */
+  private hentIKo(feil: string | null, forste = false): void {
+    this.hentinger++
+    this.ko = this.ko.then(() => this.hent(feil, forste))
   }
 
   private async send(nr: number, formal: string, pa: boolean): Promise<void> {
@@ -125,6 +133,9 @@ export class Formallager extends Deltlager<Formaltilstand> {
       await this.tjeneste.sett(formal, pa, this.bruker)
       if (!this.apent) return
       this.bekreftet = medValg(this.bekreftet, formal, pa)
+      // Det som vises, er det som er lagret, når ingen nyere endring av formålet venter.
+      const { valg } = this.tilstand
+      if (valg && this.siste.get(formal) === nr) this.sett({ ...this.tilstand, valg: medValg(valg, formal, pa) })
     } catch (aarsak) {
       if (!this.apent) return
       // Det som venter, sendes ikke; valgene er låst til de er hentet på nytt.
@@ -132,21 +143,29 @@ export class Formallager extends Deltlager<Formaltilstand> {
       const melding = feiltekst(aarsak)
       if (!this.vises) this.usett = melding
       this.sett({ valg: this.bekreftet, feil: melding, henterPaNytt: true })
+      this.hentinger++
       await this.hent(melding)
     }
   }
 
+  /** Henter valgene (lagt i køen med `hentIKo`, eller i en lagring som feilet); låser dem opp når ingen henting står igjen. */
   private async hent(feil: string | null, forste = false): Promise<void> {
+    let valg: Formalvalg[] | undefined
     try {
-      const valg = await this.tjeneste.hent()
-      if (!this.apent) return
-      this.bekreftet = valg
-      this.sett({ valg, feil, henterPaNytt: false })
+      valg = await this.tjeneste.hent()
     } catch {
-      if (!this.apent) return
+      valg = undefined
+    }
+    const flere = --this.hentinger > 0
+    if (!this.apent) return
+    if (valg) {
+      this.bekreftet = valg
+      this.sett({ valg, feil, henterPaNytt: flere })
+    } else {
       // Uten svar første gang, eller når ingen formål vises, vises ingen (som
       // før); ellers vises ingen valg som ikke er bekreftet, bare feilen og
       // «Prøv igjen».
+      if (flere) return // Den neste hentingen avgjør.
       this.sett(forste || this.tilstand.valg?.length === 0 ? { valg: [], feil: null, henterPaNytt: false } : { valg: null, feil: feil ? `${feil} ${IKKE_HENTET}` : IKKE_HENTET, henterPaNytt: false })
     }
   }
@@ -166,6 +185,9 @@ export interface Enhetstilstand {
 export const INGEN_ENHET: Enhetstilstand = { tilstand: null, lagrer: false, feil: null }
 
 export class Enhetslager extends Deltlager<Enhetstilstand> {
+  /** Den siste avlesningen eller endringen; et eldre svar vises ikke. */
+  private siste = 0
+
   constructor(
     private readonly varsler: Chatvarsler,
     private readonly bruker: string,
@@ -174,17 +196,19 @@ export class Enhetslager extends Deltlager<Enhetstilstand> {
   }
 
   protected start(): void {
-    void this.lesEnheten().then((tilstand) => {
-      // En endring som alt er ferdig, vet bedre.
-      if (this.tilstand.tilstand === null && !this.tilstand.lagrer) this.sett({ ...this.tilstand, tilstand })
-    })
+    this.lesOgVis()
   }
 
   /** Tillatelsen kan være endret i nettleseren imens. */
   protected igjen(): void {
-    if (this.tilstand.lagrer) return
+    if (!this.tilstand.lagrer) this.lesOgVis()
+  }
+
+  /** Leser tilstanden og viser den, bare når ingen nyere avlesning eller endring er satt i gang imens. */
+  private lesOgVis(): void {
+    const nr = ++this.siste
     void this.lesEnheten().then((tilstand) => {
-      if (!this.tilstand.lagrer) this.sett({ ...this.tilstand, tilstand })
+      if (nr === this.siste) this.sett({ ...this.tilstand, tilstand })
     })
   }
 
@@ -196,9 +220,11 @@ export class Enhetslager extends Deltlager<Enhetstilstand> {
   async endre(pa: boolean): Promise<void> {
     const { tilstand, lagrer } = this.tilstand
     if (!this.apent || lagrer || (tilstand !== 'pa' && tilstand !== 'av')) return
+    // Avlesninger som er satt i gang før endringen, vises ikke etter den.
+    ++this.siste
     this.sett({ tilstand, lagrer: true, feil: null })
     try {
-      const ny = pa ? await this.varsler.slaPa(this.bruker) : await this.varsler.slaAv()
+      const ny = pa ? await this.varsler.slaPa(this.bruker) : await this.varsler.slaAv(this.bruker)
       this.sett({ tilstand: ny, lagrer: false, feil: null })
     } catch (aarsak) {
       const ny = await this.lesEnheten()

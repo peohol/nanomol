@@ -46,6 +46,8 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
   private versjon: string | null = null
   /** En feil i en lagring ingen så: vises neste gang valgene vises. */
   private usett: string | null = null
+  /** Hentinger som er satt i gang og ikke ferdige: valgene er stengt til den siste er ferdig. */
+  private hentinger = 0
   private ko: Promise<void> = Promise.resolve()
 
   constructor(
@@ -57,6 +59,7 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
   }
 
   protected start(): void {
+    this.hentinger++
     void this.hent(null)
   }
 
@@ -78,6 +81,7 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
   provIgjen(): void {
     if (this.tilstand.valg || this.tilstand.henterPaNytt) return
     this.sett({ ...INGEN_PAAMINNELSER })
+    this.hentinger++
     void this.hent(null)
   }
 
@@ -96,6 +100,7 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
   /** Stenger valgene og henter dem på nytt når lagringene foran er ferdige. */
   private paNytt(feil: string | null): void {
     this.sett({ ...this.tilstand, feil, henterPaNytt: true })
+    this.hentinger++
     this.ko = this.ko.then(() => this.hent(feil))
   }
 
@@ -116,19 +121,28 @@ export class Paaminnelseslager extends Deltlager<Paaminnelsestilstand> {
       const melding = aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET
       if (!this.vises) this.usett = melding
       this.sett({ ...this.tilstand, feil: melding, henterPaNytt: true })
+      this.hentinger++
       await this.hent(melding)
     }
   }
 
-  /** Henter valgene og viser dem slik de er lagret, med `feil` over. */
+  /**
+   * Henter valgene og viser dem slik de er lagret, med `feil` over. Står en
+   * henting igjen bak denne, forblir valgene stengt til den er ferdig.
+   */
   private async hent(feil: string | null): Promise<void> {
+    let valg: Paaminnelsesvalg | undefined
     try {
-      const valg = await this.tjeneste.hent(this.fagmiljo)
-      if (!this.apent) return
-      this.versjon = valg.versjon
-      this.sett({ valg, feil, henterPaNytt: false })
+      valg = await this.tjeneste.hent(this.fagmiljo)
     } catch {
-      if (!this.apent) return
+      valg = undefined
+    }
+    const flere = --this.hentinger > 0
+    if (!this.apent) return
+    if (valg) {
+      this.versjon = valg.versjon
+      this.sett({ valg, feil, henterPaNytt: flere })
+    } else if (!flere) {
       // Uten det som er lagret, vises ingen valg å bygge videre på.
       this.versjon = null
       this.sett({ valg: null, feil: feil ? `${feil} ${IKKE_HENTET}` : IKKE_HENTET, henterPaNytt: false })

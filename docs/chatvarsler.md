@@ -70,7 +70,12 @@ eller avsendernavn krever et nytt ja fra Peder.
    (`{ handling: 'nokkel' }`), abonnerer hos nettleserens push-tjeneste og
    lagrer abonnementet (`lagre_pushabonnement`), bare med innloggingen til
    kontoen som slo på (`src/auth/kontobundet.ts`): har en annen logget inn
-   imens, lagres det ikke, og abonnementet avsluttes. Hvilken konto
+   imens, lagres det ikke, og abonnementet avsluttes. Påslag, avslag,
+   synkroniseringen ved innlogging og avslutningen ved utlogging skjer én om
+   gangen, i rekkefølge, og hver gjelder bare kontoen den ble satt i gang for:
+   en sen avslåing eller utlogging fra en tidligere konto rører ikke
+   abonnementet til en som har logget inn etterpå, og slettingen
+   (`slett_pushabonnement`) sendes bare med den tidligere kontoens innlogging. Hvilken konto
    abonnementet på enheten hører til, står i nettleserens lokale lager
    (`src/chatvarsler/enhet.ts`).
 2. **Køen.** Utløserne `gruppemeldinger_chatvarsel` og

@@ -74,10 +74,11 @@ av ett sted står av overalt:
   nytt når lagringene foran er ferdige. Hvert valg lagres for seg, ett om
   gangen og i rekkefølge, og et valg som er gått forbi før det er sendt,
   sendes ikke. En feil forkaster det som venter og henter valgene på nytt;
-  imens er bryterne låst. Går hentingen ikke, vises ingen valg, bare feilen og
-  «Prøv igjen».
+  imens er bryterne låst, til den siste hentingen i køen er ferdig. Går
+  hentingen ikke, vises ingen valg, bare feilen og «Prøv igjen».
 - Bryteren for enheten har ett lager per enhet og innlogget bruker, og er låst
-  overalt mens den slås på eller av.
+  overalt mens den slås på eller av. En avlesning av enheten som er satt i
+  gang før en nyere avlesning eller endring, vises ikke.
 - Lagrene lever til økten slutter, så et valg lagres ferdig også når man går
   fra siden; feiler det mens ingen ser det, vises feilen neste gang, over det
   som er lagret. Når valgene vises igjen, hentes de på nytt.

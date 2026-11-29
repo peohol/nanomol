@@ -62,6 +62,7 @@ export const APNE_MODULER = new Map(
       'src/chatvarsler/enhet.ts',
       // Abonnementet lagres bare med innloggingen til kontoen som slo på.
       'src/auth/kontobundet.ts',
+      'src/auth/annenkonto.ts',
     ],
     'skjermbildene en bruker møter før innlogging er fullført': [
       'src/components/konto/Innlogging.tsx',

@@ -418,6 +418,122 @@ describe('valgene når man går fra siden, ved et nytt fagmiljø og ved øktskif
   })
 })
 
+describe('svar som kommer i en annen rekkefølge enn de ble bedt om', () => {
+  const I = 'Varselinnstillingene'
+  const M = 'Mine vakter'
+  const CHAT = /Chatmeldinger/
+  const ENHET = /Varsler på denne enheten/
+
+  it('holder formålene låst til den siste av flere hentinger ved nye fagmiljøer er ferdig, og viser det som er lagret', async () => {
+    let lagret = true
+    const t = tjeneste([{ formal: 'chat', pa: true }], async (_f, pa) => {
+      lagret = pa
+    })
+    const { rerender, bryterI } = toSteder(falske('pa'), t)
+    await screen.findAllByRole('switch', { name: CHAT })
+    const h = ventende<{ formal: string; pa: boolean }[]>()
+    vi.mocked(t.hent).mockImplementation(h.fn)
+    try {
+      // To nye fagmiljøer raskt etter hverandre.
+      kontekst = 'lab-b'
+      rerender()
+      kontekst = 'lab-c'
+      rerender()
+      await waitFor(() => expect(h.kall).toHaveLength(1))
+      h.kall[0]!.ferdig([{ formal: 'chat', pa: lagret }])
+      await waitFor(() => expect(h.kall).toHaveLength(2))
+      // Den første er ferdig, men den andre står igjen: fortsatt låst, og et forsøk på å endre gjør ingenting.
+      for (const sted of [I, M]) expect(bryterI(sted, CHAT).disabled).toBe(true)
+      await userEvent.click(bryterI(I, CHAT))
+      expect(t.sett).not.toHaveBeenCalled()
+      // En annen enhet har slått det av imens.
+      lagret = false
+      h.kall[1]!.ferdig([{ formal: 'chat', pa: lagret }])
+      await waitFor(() => expect(bryterI(I, CHAT).disabled).toBe(false))
+      for (const sted of [I, M]) expect(bryterI(sted, CHAT).checked).toBe(false)
+      // Nå går det, og begge viser det som er lagret.
+      await userEvent.click(bryterI(M, CHAT))
+      await waitFor(() => expect(t.sett).toHaveBeenCalledWith('chat', true, 'meg'))
+      for (const sted of [I, M]) expect(bryterI(sted, CHAT).checked).toBe(lagret)
+    } finally {
+      kontekst = 'lab'
+    }
+  })
+
+  it('holder formålene låst også når en avvist lagring henter på nytt mens et nytt fagmiljø venter', async () => {
+    const s = ventende<void>()
+    const t = tjeneste([{ formal: 'chat', pa: true }], s.fn)
+    const { rerender, bryterI } = toSteder(falske('pa'), t)
+    await screen.findAllByRole('switch', { name: CHAT })
+    const h = ventende<{ formal: string; pa: boolean }[]>()
+    vi.mocked(t.hent).mockImplementation(h.fn)
+    try {
+      await userEvent.click(bryterI(I, CHAT))
+      kontekst = 'lab-b'
+      rerender()
+      s.kall[0]!.avvis(new Error('Kunne ikke lagre valget. Prøv igjen.'))
+      await waitFor(() => expect(h.kall).toHaveLength(1))
+      h.kall[0]!.ferdig([{ formal: 'chat', pa: true }])
+      await waitFor(() => expect(h.kall).toHaveLength(2))
+      expect(bryterI(I, CHAT).disabled).toBe(true)
+      h.kall[1]!.ferdig([{ formal: 'chat', pa: true }])
+      await waitFor(() => expect(bryterI(I, CHAT).disabled).toBe(false))
+      for (const sted of [I, M]) expect(bryterI(sted, CHAT).checked).toBe(true)
+      expect(t.sett).toHaveBeenCalledTimes(1)
+    } finally {
+      kontekst = 'lab'
+    }
+  })
+
+  it.each([
+    ['på', 'av', 'pa', 'av'],
+    ['av', 'på', 'av', 'pa'],
+  ] as const)('lar ikke en gammel avlesning («%s») overskrive at enheten er slått %s', async (_gammel, _ny, gammel, ny) => {
+    const start = ny === 'av' ? 'pa' : 'av'
+    const varsler = falske(start)
+    vi.mocked(varsler.slaPa).mockResolvedValue('pa')
+    vi.mocked(varsler.slaAv).mockResolvedValue('av')
+    const vis = () => <Enhetsvarsler varsler={varsler} tjeneste={tjeneste()} />
+    const { unmount } = render(vis())
+    await screen.findByRole('switch', { name: ENHET })
+    unmount()
+    // Åpnet igjen: avlesningen henger.
+    const les = ventende<Varseltilstand>()
+    vi.mocked(varsler.tilstand).mockImplementation(les.fn)
+    render(vis())
+    await waitFor(() => expect(les.kall).toHaveLength(1))
+    await userEvent.click(await screen.findByRole('switch', { name: ENHET }))
+    await waitFor(() => expect(bryter_().checked).toBe(ny === 'pa'))
+    // Den gamle avlesningen kommer etterpå, og vises ikke.
+    les.kall[0]!.ferdig(gammel)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(bryter_().checked).toBe(ny === 'pa')
+  })
+
+  it('viser den nyeste av to avlesninger som krysser hverandre', async () => {
+    const varsler = falske('av')
+    const vis = () => <Enhetsvarsler varsler={varsler} tjeneste={tjeneste()} />
+    const forste = render(vis())
+    await screen.findByRole('switch', { name: ENHET })
+    forste.unmount()
+    const les = ventende<Varseltilstand>()
+    vi.mocked(varsler.tilstand).mockImplementation(les.fn)
+    const andre = render(vis())
+    await waitFor(() => expect(les.kall).toHaveLength(1))
+    andre.unmount()
+    render(vis())
+    await waitFor(() => expect(les.kall).toHaveLength(2))
+    // Den nyeste svarer først («på»), den eldste til slutt («av»).
+    les.kall[1]!.ferdig('pa')
+    await waitFor(() => expect(bryter_().checked).toBe(true))
+    les.kall[0]!.ferdig('av')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(bryter_().checked).toBe(true)
+  })
+})
+
+const bryter_ = () => screen.getByRole<HTMLInputElement>('switch', { name: /Varsler på denne enheten/ })
+
 describe('Chatinnstillinger', () => {
   it('viser veien til varselinnstillingene øverst, over valgene for direktemeldingene', async () => {
     act(() =>
