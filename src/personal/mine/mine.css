@@ -1,0 +1,14 @@
+/* Fanen «Mine vakter» (P5): ukene som forsidepanelenes hendelseslister, med uka over. */
+.minevakter {
+  max-width: 44rem;
+}
+
+.minevakter__uke + .minevakter__uke {
+  margin-top: var(--rom-4);
+}
+
+.minevakter__ukenavn {
+  margin: 0 0 var(--rom-1) var(--rom-3);
+  color: var(--blekk-dempet);
+  font: italic var(--vekt-medium) 1rem / 1 var(--skrift-display);
+}

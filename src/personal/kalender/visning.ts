@@ -253,6 +253,30 @@ export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, akt
   }
 }
 
+/** Én av den innloggedes egne kommende oppgaver. */
+export interface MinOppgave {
+  dato: IsoDate
+  entry: CalendarEntry
+  status: StatusDefinition
+}
+
+/**
+ * Egne kommende vakter og oppgaver (A-NY-10): statusene i gruppen til stede
+ * (vaktene, Referent, Opplæring i piloten) fra i dag til og med `til`, i den
+ * planen `state` har, i datorekkefølge. Er planen den operative, er det bare
+ * det som er publisert, aldri kladden.
+ */
+export function mineOppgaver(state: PlannerState, personId: string, today: IsoDate, til: IsoDate): MinOppgave[] {
+  return state.entries
+    .filter((e) => e.personId === personId && e.date >= today && e.date <= til)
+    .flatMap((entry) => {
+      const rules = rulesForDate(state, entry.date, today)
+      const status = statusdef(state, rules, entry.statusId)
+      return status && status.group === tilstedegruppe(rules)?.id ? [{ dato: entry.date, entry, status }] : []
+    })
+    .sort((a, b) => a.dato.localeCompare(b.dato) || sammenlign(a.status.name, b.status.name))
+}
+
 /** Dekningen en dag: plassene som skal dekkes, og de som er udekket. */
 export interface Dekning {
   slots: CoverageSlot[]

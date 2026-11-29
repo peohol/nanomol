@@ -347,6 +347,17 @@ Bygd i `src/personal/fordeling/` (serverendepunktet `api/personal-fordeling.js`,
 | KLA | Et forslag uten endringer står i kladden med de udekkede plassene og publiseres med bekreftelse; et nytt forslag dekker hele kladden og beholder tillatelsen til å endre publisert plan (K-KLA-6/7, A-PUB-05/06, B19) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts`, `kladd.test.ts`, `kladdlag.test.tsx` | — |
 | FAS | A-FAS-01–05 og 07 gjennom endepunktet og databasen: rollevekt fra stillingen, stillingen slik den var hver dag, også når den er fjernet fra lista siden (A-NY-19, 20/3 og 10/3), tidligere vakter, vaktandel, vaktfritak (ferie og administrativt) og låste vakter; vaktplanansvarlig får det samme svaret når grunnlagene bare skiller seg i et skjermet fritak (A-FRI-05, K-TIL-7) | `fordelingsfasit.test.ts`, `fordelingsendepunkt.test.ts`, `kalenderdata.test.ts` | — |
 
+### P5 – Dagen i dag og Mine vakter (#638)
+
+Bygd i `src/personal/forside/` (Dagen i dag og den publiserte planen for flatene som bare leser den), `src/personal/mine/` (panelet og fanen Mine vakter) og adressen `#/kalender/dag/<dato>`. Ingen migrasjon. Testene står i `src/__tests__/personal/forsidepaneler.test.tsx` (mot databasen med alle migrasjonene), `kalenderside.test.tsx` og `inngang.test.ts`.
+
+| Gruppe | Bygd i P5 | Prøvd av | Står igjen |
+| --- | --- | --- | --- |
+| NY-09 | Dagen i dag øverst på forsiden for dem som har personalfunksjonen der de arbeider: datoen mellom like piler, «I dag» og «I kalenderen» til dagen i dagsvisningen; de fremhevede oppgavene som kort, Til stede etter stilling, Jobber et annet sted og Fraværende med statusen under navnet, hver medarbeider én gang; ingen knapper eller lenker på medarbeiderne, bare en forklaring der det finnes en merknad; bare den publiserte planen, også for vaktplanansvarlige, og «Ikke publisert» aldri lik «Udekket» (K-UI-4); feiler en ny henting, vises feilen og ikke det som var hentet | `forsidepaneler.test.tsx`, `kalenderside.test.tsx` | Profilbilder (A-UX-05) venter på §3.4/§8.13; initialer til da |
+| NY-10 | Mine vakter: de tre neste egne publiserte vaktene og oppgavene på forsiden med «Alle mine vakter», og fanen `#/kalender/mine` for alle roller med alle kommende uke for uke; hver rad lenker til dagen; aldri kladden eller andres | `forsidepaneler.test.tsx`, `inngang.test.ts`, `medarbeiderfane.test.tsx` | Påminnelsene i fanen (P6) |
+| KAL | `#/kalender/dag/<dato>` åpner dagen i dagsvisningen uten å endre den lagrede visningen; en dag som ikke finnes, og adressen uten tilgang, er en ukjent adresse (K-SKJ-2) | `forsidepaneler.test.tsx`, `inngang.test.ts`, `kalenderside.test.tsx` | — |
+| SKJ | Personalpanelene hentes bare gjennom `src/sidekode.ts` når de vises for noen med funksjonen; uten funksjonen hentes verken koden eller noe fra databasen (K-SKJ-8) | `inngang.test.ts`, `kalenderside.test.tsx` | — |
+
 ## Startverdier som ikke er vedtatt
 
 Rollevekt (LIS 2 / overlege 1 for vakt 1, omvendt for vakt 2), belastning (1,5 / 1), vektene 20 / 1 / 6 / 2 / 0,5 / 3, kort vindu 42 dager, største ekstra utjevning 50 %, stabilitet 0,5, søkegrenser og periodegrenser. Se kartleggingen §3. Beholdes som justerbare standarder i pilotoppsettet; ingen av dem er vedtak.

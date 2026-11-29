@@ -1,0 +1,253 @@
+/*
+ * «Dagen i dag» øverst på forsiden (P5, personal-design.md §3), fra den
+ * samlede prototypen (peohol/vaktplan `design/app/app.css`, `.dagen`,
+ * `.plass`, `.gruppe`, `.personkort`). Rammen er den samme som
+ * forsidepanelene (`.oppsummering`); fargene per status kommer fra
+ * `tone-*` i kalender.css.
+ */
+.dagen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-6);
+  min-width: 0;
+  padding: var(--rom-7) var(--rom-8);
+  background: var(--flate);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-panel);
+}
+
+.dagen__hode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-4);
+}
+
+.dagen__datonav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+  min-width: 0;
+}
+
+.dagen__dato {
+  margin: 0;
+  font: var(--vekt-medium) clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem) / 1.1 var(--skrift-display);
+  letter-spacing: -0.015em;
+}
+
+.dagen__fri {
+  margin: calc(-1 * var(--rom-3)) 0 0;
+  color: var(--blekk-dempet);
+  font: italic var(--vekt-normal) var(--tekst-ingress) / 1.3 var(--skrift-display);
+}
+
+.dagen__tom {
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-style: italic;
+}
+
+.dagen__innhold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-5);
+}
+
+/* --- De fremhevede oppgavene ------------------------------------------------------- */
+.dagen__plasser {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: var(--rom-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dagen__plass {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+  min-width: 0;
+  padding: var(--rom-3) var(--rom-4);
+  border: 1.5px solid color-mix(in srgb, var(--system-farge) 35%, transparent);
+  border-radius: var(--runding-kort);
+  background: var(--status-flate);
+}
+
+.dagen__plasstype {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  color: var(--status-blekk);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+}
+
+.dagen__hvem {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-width: 0;
+  color: var(--blekk-sterk);
+  font: var(--vekt-medium) 1.1875rem / 1.2 var(--skrift-display);
+}
+
+.dagen__navn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Udekket: rød, stiplet, med ikon og tekst. Ikke publisert: nøytral, aldri lik udekket. */
+.dagen__plass[data-udekket] {
+  border: 2px dashed var(--alvorlig-blekk);
+  background: var(--alvorlig-flate);
+}
+
+.dagen__plass[data-udekket] .dagen__hvem--tom {
+  color: var(--alvorlig-blekk);
+  font: var(--vekt-halvfet) var(--tekst-etikett) / 1.3 var(--skrift-ui);
+}
+
+.dagen__plass[data-upublisert] {
+  border: 1.5px dotted var(--linje-kontroll);
+  background: transparent;
+}
+
+.dagen__plass[data-upublisert] .dagen__hvem--tom {
+  color: var(--blekk-dempet);
+  font: italic var(--vekt-normal) var(--tekst-etikett) / 1.3 var(--skrift-ui);
+}
+
+/* --- Gruppene og medarbeiderne ---------------------------------------------------- */
+.dagen__gruppe {
+  display: grid;
+  grid-template-columns: minmax(8rem, 11rem) 1fr;
+  align-items: start;
+  gap: var(--rom-2) var(--rom-5);
+  padding-top: var(--rom-4);
+  border-top: var(--kant) solid var(--linje);
+}
+
+.dagen__gruppenavn {
+  margin: 0;
+  padding-top: var(--rom-2);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+}
+
+.dagen__stillinger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+}
+
+.dagen__stilling {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+}
+
+.dagen__stillingsnavn {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+}
+
+.dagen__personer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Ingen klikk og ingen generell hover-effekt: bare en forklaring der det finnes en merknad. */
+.dagen__person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  max-width: 100%;
+  min-height: 2.5rem;
+  padding: var(--rom-1) var(--rom-4) var(--rom-1) var(--rom-1);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-pille);
+  background: var(--flate);
+}
+
+.dagen__personer .tone-onske .dagen__person {
+  border-style: dashed;
+}
+
+.dagen__persontekst {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dagen__personnavn {
+  overflow: hidden;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dagen__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  color: var(--status-blekk);
+  font-size: var(--tekst-meta);
+  white-space: nowrap;
+}
+
+.dagen__status .statusikon .ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.dagen__merknad {
+  cursor: help;
+}
+
+.dagen__merknadsikon {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+  opacity: 0.7;
+}
+
+@media (max-width: 47.5em) {
+  .dagen {
+    padding: var(--rom-6) var(--rom-5) var(--rom-7);
+    border-radius: var(--runding-kort);
+  }
+
+  .dagen__gruppe {
+    grid-template-columns: 1fr;
+    gap: var(--rom-2);
+  }
+
+  .dagen__gruppenavn {
+    padding-top: 0;
+  }
+
+  .dagen__plasser {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dagen__hvem {
+    font-size: var(--tekst-etikett);
+  }
+}
+
+@media (forced-colors: active) {
+  .dagen__plass[data-udekket] {
+    border-color: Mark;
+  }
+}
