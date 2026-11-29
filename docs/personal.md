@@ -1077,7 +1077,13 @@ bindende detaljspesifikasjon.
   «Velg flere» setter eller fjerner status i flere celler med
   forhåndsvisning. Flyttingen (`flytting/`) er dra og slipp, langt trykk og
   tastatur med presisjonsmarkøren og valgbobler for bytte, erstatning,
-  bytte av vaktdager og overtakelse (B18). Kolleger endrer egne statuser fra
+  bytte av vaktdager og overtakelse (B18). Et valg i valgboblen lagres fra
+  kalenderen valgene ble vist for, med revisjonene fra den. Endres en av de
+  berørte dagene eller valgene selv mens boblen står åpen (sanntid, en egen
+  lagring), regnes valgene ut på nytt med beskjeden «Kalenderen er endret.
+  Velg på nytt.», og ingenting sendes før brukeren velger igjen; går
+  flyttingen ikke lenger, lukkes boblen med årsaken. Andre celler endres
+  uavhengig (A-FLY-04, A-NY-12). Kolleger endrer egne statuser fra
   i dag og fremover, men ikke vakter, ikke en dag med egen vakt og ikke lås
   eller fritak (`own.ts`, B15, B15b, B16, K-TIL-6); databasen kontrollerer
   det samme (`personal.egen_sperre`, [personal-database.md](personal-database.md)).

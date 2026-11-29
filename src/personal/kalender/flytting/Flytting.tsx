@@ -23,6 +23,7 @@ import { createPortal } from 'react-dom'
 import { OWN_BLOCK } from '@delt/personal/own'
 import { personById, statusIndex, type Cell } from '@delt/personal/rules'
 import type { DropSource, DropTarget } from '@delt/personal/move'
+import type { PlannerState } from '@delt/personal/types'
 import { Boble, KIkon, Knapp } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { endringsmelding } from '../meldingstekst'
@@ -30,6 +31,7 @@ import { useRett } from '../rett'
 import { dato } from '../visning'
 import {
   alleMal,
+  berorteDager,
   erPiltast,
   gjennomfor,
   kildeFra,
@@ -37,6 +39,7 @@ import {
   malnokkel,
   markering,
   naboMal,
+  valgForeldet,
   vurderSlipp,
   type Mal,
   type Slipp,
@@ -81,9 +84,20 @@ interface Dialog {
   mal: DropTarget
   etikett: string
   valg: Valg[]
+  /**
+   * Kalenderen valgene ble regnet ut fra og vist for. Valget lagres fra den og
+   * med revisjonene den ble hentet med (`commit(…, grunnlag)`), aldri fra en
+   * nyere tilstand brukeren ikke har sett (A-FLY-04, A-NY-12).
+   */
+  grunnlag: PlannerState
+  /** Valgene er regnet ut på nytt fordi kalenderen ble endret mens boblen sto åpen. */
+  endret?: boolean
   anker: HTMLElement | null
   punkt: Punkt
 }
+
+/** Står i valgboblen når valgene er regnet ut på nytt. */
+const ENDRET = 'Kalenderen er endret. Velg på nytt.'
 
 const midt = (r: DOMRect): Punkt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 const stille = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -256,10 +270,16 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
     settTast(null)
   }, [])
 
-  /** Lagre valget som én endring, vurdert på nytt mot kalenderen slik den er nå. */
+  /**
+   * Lagre valget som én endring, regnet ut fra kalenderen brukeren så: den
+   * gjeldende ved et direkte slipp, og valgboblens grunnlag etter et valg. En
+   * annens endring av de samme cellene siden gir konflikt i stedet for å bli
+   * overskrevet (revisjonene i grunnlaget).
+   */
   const lagre = useCallback(
-    (k: DropSource, m: DropTarget, v: Pick<Valg, 'kind' | 'motpart'>) => {
-      const { state: s, today: t, rett: r } = live.current
+    (k: DropSource, m: DropTarget, v: Pick<Valg, 'kind' | 'motpart'>, grunnlag?: PlannerState) => {
+      const { state: naa, today: t, rett: r } = live.current
+      const s = grunnlag ?? naa
       avslutt()
       try {
         const x = gjennomfor(s, r.domeneRolle, k, m, v, t, r.sperreFor)
@@ -289,12 +309,40 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
         avslutt()
         if (fraTastatur) settKunngjoring('Ingenting er endret.')
       } else if (x.type === 'ok') lagre(k, m.target, x.valg)
-      else if (x.type === 'valg') settDialog({ kilde: k, mal: m.target, etikett: x.etikett, valg: x.valg, anker: m.el, punkt })
+      else if (x.type === 'valg') settDialog({ kilde: k, mal: m.target, etikett: x.etikett, valg: x.valg, anker: m.el, punkt, grunnlag: live.current.state })
       else if (fraTastatur) settKunngjoring(`Ikke mulig: ${x.grunn}`)
       else notify(x.grunn, 'error')
     },
     [vurder, avslutt, lagre, notify],
   )
+
+  // Valgboblen følger kalenderen: endres en av de berørte dagene, eller valgene selv, mens den står
+  // åpen (sanntid, en egen lagring), vises de nye valgene, som må velges på nytt; går flyttingen ikke
+  // lenger, lukkes den med årsaken. Andre endringer lar boblen og grunnlaget stå (A-FLY-04, A-NY-12).
+  useEffect(() => {
+    const d = live.current.dialog
+    if (!d || d.grunnlag === state) return
+    const { rett: r, today: t } = live.current
+    const vurdert = (s: PlannerState): Slipp => {
+      try {
+        return vurderSlipp(s, r.domeneRolle, d.kilde, d.mal, t, r.sperreFor)
+      } catch (e) {
+        return { type: 'nei', grunn: (e as Error).message }
+      }
+    }
+    const naa = vurdert(state)
+    const dager = berorteDager(d.grunnlag, d.kilde, d.mal)
+    if (!valgForeldet(d.grunnlag, state, dager, vurdert(d.grunnlag), naa)) return
+    if (naa.type === 'valg') {
+      settDialog({ ...d, etikett: naa.etikett, valg: naa.valg, grunnlag: state, endret: true })
+      settKunngjoring(ENDRET)
+    } else {
+      avslutt()
+      const tekst = naa.type === 'nei' ? `Kalenderen er endret: ${naa.grunn}` : 'Kalenderen er endret. Flytt på nytt.'
+      notify(tekst, 'error')
+      settKunngjoring(tekst)
+    }
+  }, [state, avslutt, notify])
 
   /** Det som dras nå, til ny vurdering når kalenderen endres under draget. */
   const draKilde = useRef<DropSource | null>(null)
@@ -704,7 +752,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
             document.body,
           )
         : null}
-      {dialog ? <Valgboble dialog={dialog} onVelg={(v) => lagre(dialog.kilde, dialog.mal, v)} onLukk={avbryt} /> : null}
+      {dialog ? <Valgboble dialog={dialog} onVelg={(v) => lagre(dialog.kilde, dialog.mal, v, dialog.grunnlag)} onLukk={avbryt} /> : null}
       {createPortal(
         <>
           <div className="kun-skjermleser" role="status" aria-live="polite">
@@ -757,6 +805,7 @@ function Valgboble({ dialog, onVelg, onLukk }: { dialog: Dialog; onVelg: (v: Val
       klasse="flyttvalg-boble"
     >
       <div className="flyttvalg" ref={liste} onKeyDown={piler}>
+        {dialog.endret ? <p className="flyttvalg__endret">{ENDRET}</p> : null}
         {dialog.valg.map((v, i) => (
           <button
             key={`${v.kind}-${v.motpart ?? ''}`}

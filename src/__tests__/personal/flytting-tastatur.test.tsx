@@ -11,14 +11,16 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { OWN_BLOCK } from '@delt/personal/own'
+import { updateDetails } from '@delt/personal/commands'
 import { entryAt } from '@delt/personal/rules'
 import type { PlannerState, Role } from '@delt/personal/types'
 import { added, d, makeState } from './fixtures'
+import { celle, Rutenett } from './flyttrutenett'
 
 const k = vi.hoisted(() => ({ verdi: null as unknown as Record<string, unknown> }))
 vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => k.verdi }))
 
-const { FlyttProvider, useFlytting } = await import('../../personal/kalender/flytting/Flytting')
+const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { kildeFra, malFra } = await import('../../personal/kalender/flytting/flytt')
 
 const TODAY = '2026-11-24'
@@ -34,51 +36,24 @@ function kalender(state: PlannerState, role: Role = 'planner', meg: string | nul
   k.verdi = { state, role, today: TODAY, meg, commit, notify }
 }
 
-/** Et lite rutenett: personer i rader, datoer i kolonner, som uke og helår. */
-function Rutenett({ state, folk, datoer }: { state: PlannerState; folk: string[]; datoer: string[] }) {
-  const { start, aktiv } = useFlytting()
-  return (
-    <>
-      <table data-aktiv={aktiv ?? ''}>
-        <tbody>
-          {folk.map((p) => (
-            <tr key={p}>
-              {datoer.map((dag) => {
-                const e = entryAt(state, p, dag)
-                return (
-                  <td key={dag} data-testid={`${p}|${dag}`} data-mal-dato={dag} data-mal-person={p} data-flytt-tom={e ? undefined : ''}>
-                    {e ? (
-                      <button type="button" data-flytt={e.id} onClick={() => apnet(e.id)}>
-                        {e.statusId}
-                      </button>
-                    ) : null}
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {state.entries.map((e) => (
-        <button key={e.id} type="button" onClick={() => start(e.id)}>
-          Flytt {e.personId} {e.date}
-        </button>
-      ))}
-    </>
-  )
-}
 const apnet = vi.fn()
 
 function vis(state: PlannerState, folk: string[], datoer: string[], role: Role = 'planner', meg: string | null = null) {
   kalender(state, role, meg)
-  return render(
+  const tre = (s: PlannerState) => (
     <FlyttProvider>
-      <Rutenett state={state} folk={folk} datoer={datoer} />
-    </FlyttProvider>,
+      <Rutenett state={s} folk={folk} datoer={datoer} onApne={apnet} />
+    </FlyttProvider>
   )
+  const r = render(tre(state))
+  /** Kalenderen endres utenfra, som når sanntid eller en annen lagring henter den på nytt. */
+  const endret = (s: PlannerState) => {
+    k.verdi = { ...k.verdi, state: s }
+    r.rerender(tre(s))
+  }
+  return { ...r, endret }
 }
 
-const celle = (p: string, dag: string) => screen.getByTestId(`${p}|${dag}`)
 const velgerMal = () => document.documentElement.hasAttribute('data-velger-mal')
 
 /** A-UX-04: Kari (f1) Vakt 1 mandag, Per (f4) Vakt 1 torsdag, hver med sin merknad. */
@@ -243,6 +218,62 @@ describe('tastaturet: «Flytt», piltaster, Enter og Escape (A-FLY-08)', () => {
     await u.click(screen.getByText(`Flytt f1 ${MON}`))
     expect(velgerMal()).toBe(false)
     expect(notify).toHaveBeenCalledWith(OWN_BLOCK.duty, 'error')
+  })
+})
+
+describe('valgboblen når kalenderen endres mens den står åpen (A-FLY-02, A-FLY-04, A-NY-12)', () => {
+  const ENDRET = 'Kalenderen er endret. Velg på nytt.'
+  const TUE = '2026-12-01'
+
+  /** Kari (f1) slipper Vakt 1 mandag på Per (f4) torsdag, og valgboblen åpnes. */
+  async function aapen(s: PlannerState) {
+    const r = vis(s, ['f1', 'f3', 'f4'], [MON, TUE, THU])
+    const u = userEvent.setup()
+    await u.click(screen.getByText(`Flytt f1 ${MON}`))
+    await u.keyboard('{ArrowRight}{ArrowRight}{ArrowDown}{ArrowDown}{Enter}')
+    expect(within(screen.getByRole('dialog')).queryByText(ENDRET)).toBeNull()
+    return { ...r, u }
+  }
+  const merknad = (s: PlannerState, p: string, dag: string, note: string) => updateDetails(s, 'planner', entryAt(s, p, dag)!.id, { note }).state
+
+  it('en ny merknad i målcellen gir valgene på nytt med beskjed; ingenting lagres før et nytt valg, og det bygger på den nye kalenderen', async () => {
+    const s = fasit()
+    const { endret, u } = await aapen(s)
+    const naa = merknad(s, 'f4', THU, 'Merknad C')
+    act(() => endret(naa))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText(ENDRET)).toBeTruthy()
+    expect(commit).not.toHaveBeenCalled()
+    expect(document.querySelector('[role="status"]')?.textContent).toBe(ENDRET)
+
+    await u.click(within(dialog).getByText('Bytt vaktdager'))
+    expect(commit).toHaveBeenCalledTimes(1)
+    const [, etter, grunnlag] = commit.mock.calls[0] as [string, PlannerState, PlannerState]
+    // Bundet til kalenderen med den nye merknaden, som følger med til mandag.
+    expect(grunnlag).toBe(naa)
+    expect(entryAt(etter, 'f4', MON)).toMatchObject({ statusId: S.duty1, note: 'Merknad C' })
+  })
+
+  it('en endring av en annen celle lar boblen og grunnlaget stå: valget lagres fra kalenderen brukeren så', async () => {
+    const s = fasit()
+    const { endret, u } = await aapen(s)
+    act(() => endret(added(s, d('f3', TUE, S.homeOffice))))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).queryByText(ENDRET)).toBeNull()
+    await u.click(within(dialog).getByText('Bytt vaktdager'))
+    expect(commit).toHaveBeenCalledTimes(1)
+    // Grunnlaget er det valgene ble vist for; Kalenderdata sender da bare de to cellene som er endret fra det.
+    expect(commit.mock.calls[0]![2]).toBe(s)
+  })
+
+  it('går flyttingen ikke lenger, lukkes boblen med årsaken, og ingenting lagres', async () => {
+    const s = fasit()
+    const { endret } = await aapen(s)
+    // En annen fjerner Karis vakt mandag.
+    act(() => endret(added(makeState(), d('f4', THU, S.duty1, { note: 'Merknad B' }))))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/^Kalenderen er endret/), 'error')
+    expect(commit).not.toHaveBeenCalled()
   })
 })
 

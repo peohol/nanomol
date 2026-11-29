@@ -270,6 +270,14 @@
   gap: var(--rom-1);
 }
 
+.flyttvalg__endret {
+  margin: 0;
+  padding: var(--rom-2) var(--rom-3);
+  border-radius: var(--runding-felt);
+  background: var(--flate-hevet);
+  font-weight: 600;
+}
+
 .flyttvalg__valg {
   display: flex;
   align-items: flex-start;

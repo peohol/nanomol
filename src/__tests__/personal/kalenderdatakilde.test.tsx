@@ -17,15 +17,20 @@
  * - Et bytte av rolle eller fagmiljø begynner helt på nytt, og svar på eldre
  *   kall når ikke den nye kalenderen (K-DAT-1, A-FRI-06).
  * - Revisjonene er unike for hele databasen, som sekvensen i `personal.oppforinger`.
+ * - Valgboblen i flyttingen bygger på kalenderen valgene ble vist for: en
+ *   endring i sanntid av de berørte cellene gir nye valg som må velges på
+ *   nytt, og ingenting sendes før det (A-FLY-02, A-FLY-04, A-NY-12).
  */
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useEffect, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
 import { DomainError, removeEntry, setExemption, setStatus, updateDetails } from '@delt/personal/commands'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
 import type { Endring, Kalendergrunnlag, Lestoppforing } from '../../personal/kalender/data'
+import { Rutenett } from './flyttrutenett'
 
 /** Den falske databasen: cellene med revisjon, kallene og dørklokken. */
 const db = vi.hoisted(() => ({
@@ -125,6 +130,7 @@ vi.mock('../../personal/kalender/api', async (original) => {
 })
 
 const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
+const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 
 const I_DAG = '2026-12-01'
 const MANED = { fra: '2026-12-01', til: '2026-12-31' }
@@ -775,5 +781,107 @@ describe('et vaktfritak fra en annen lokal administrator og egne merknader (A-NY
     await steg(r, 'undo', { 'a|2026-12-03': S.away }, { undo: null, redo: 'Merknad' })
     expect([fritakIDb(), merknadIDb()]).toEqual([true, undefined])
     expect(db.endringer.at(-1)![0]).not.toHaveProperty('fritak')
+  })
+})
+
+describe('flytteboblen og en endring i sanntid mellom slipp og valg (A-FLY-02, A-FLY-04, A-NY-12)', () => {
+  const ENDRET = 'Kalenderen er endret. Velg på nytt.'
+  const A = '2026-12-03'
+  const B = '2026-12-08'
+  const sett = { k: null as null | ReturnType<typeof useKalender> }
+
+  function Flyttekalender() {
+    const k = useKalender()
+    sett.k = k
+    const { vis } = k
+    useEffect(() => vis(MANED.fra, MANED.til), [vis])
+    return <Rutenett state={k.state} folk={['a', 'b']} datoer={[A, B]} />
+  }
+
+  /** Planleggeren slipper Hjemmekontor fra a 3. desember på Borte hos b 8. desember, og valgboblen åpnes. */
+  async function slippet() {
+    lagret('a', A, S.homeOffice, 1)
+    lagret('b', B, S.away, 2)
+    render(
+      <Kalenderdata fagmiljo="sandkasse" grunnlag={grunnlag('planner')} hentGrunnlag={hentGrunnlag}>
+        <FlyttProvider>
+          <Flyttekalender />
+        </FlyttProvider>
+      </Kalenderdata>,
+    )
+    const u = userEvent.setup()
+    await u.click(await screen.findByText(`Flytt a ${A}`))
+    await u.keyboard('{ArrowRight}{ArrowDown}{Enter}')
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByText('Flytt og erstatt Borte')).toBeTruthy()
+    return { u, dialog }
+  }
+
+  /** En annen lagrer cellen til b: ny revisjon i databasen. */
+  function endretAvAnnen(endring: Partial<CalendarEntry>) {
+    const c = db.celler.get(`${B}|b`)!
+    db.celler.set(`${B}|b`, { ...c, entry: { ...c.entry, ...endring }, revisjon: ++db.sisteRevisjon })
+  }
+  const ring = () =>
+    act(async () => {
+      db.ringer?.(1, { maned: '2026-12-01' })
+      await vi.advanceTimersByTimeAsync(300)
+    })
+  const iDbB = () => db.celler.get(`${B}|b`)!.entry
+
+  it('en ny status hos b gir nye valg med beskjed, sender ingenting, og den nye statusen står', async () => {
+    const { u, dialog } = await slippet()
+    endretAvAnnen({ statusId: S.vacation })
+    await ring()
+    await waitFor(() => expect(within(dialog).getByText(ENDRET)).toBeTruthy())
+    expect(within(dialog).queryByText('Flytt og erstatt Borte')).toBeNull()
+    expect(db.endringer).toEqual([])
+
+    await u.click(within(dialog).getByText('Avbryt'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(db.endringer).toEqual([])
+    expect([iDb('a', A), iDbB().statusId]).toEqual([S.homeOffice, S.vacation])
+  })
+
+  it('en ny merknad hos b gir valgene på nytt; et nytt valg sender bare de to cellene, med revisjonen som ble vist, og merknaden følger med', async () => {
+    const { u, dialog } = await slippet()
+    endretAvAnnen({ note: 'Rom 2' })
+    await ring()
+    await waitFor(() => expect(within(dialog).getByText(ENDRET)).toBeTruthy())
+    expect(db.endringer).toEqual([])
+
+    await u.click(within(dialog).getByText('Bytt statusene'))
+    await waitFor(() => expect(db.endringer).toHaveLength(1))
+    expect(db.endringer[0]!.map((e) => [e.medarbeider, e.dato, e.revisjon, e.status, e.merknad]).sort()).toEqual([
+      ['a', A, 1, S.away, 'Rom 2'],
+      ['b', B, 3, S.homeOffice, null],
+    ])
+    expect(db.celler.get(`${A}|a`)!.entry).toMatchObject({ statusId: S.away, note: 'Rom 2' })
+    expect(sett.k!.toasts).toEqual([])
+  })
+
+  it('en endring som ikke er hentet ennå, gir konflikt i stedet for å bli overskrevet', async () => {
+    const { u, dialog } = await slippet()
+    endretAvAnnen({ statusId: S.vacation })
+    await u.click(within(dialog).getByText('Flytt og erstatt Borte'))
+    await waitFor(() => expect(sett.k!.toasts.at(-1)).toMatchObject({ tone: 'error', message: 'Cellen er endret av en annen. Kalenderen hentes på nytt.' }))
+    expect(db.endringer.at(-1)!.find((e) => e.medarbeider === 'b')).toMatchObject({ revisjon: 2 })
+    expect([iDb('a', A), iDbB().statusId]).toEqual([S.homeOffice, S.vacation])
+  })
+
+  it('en endring av en annen celle lar valgene stå, og flyttingen sender bare sine egne celler', async () => {
+    const { u, dialog } = await slippet()
+    lagret('b', '2026-12-20', S.away, ++db.sisteRevisjon)
+    await ring()
+    await waitFor(() => expect(sett.k!.state.entries).toHaveLength(3))
+    expect(within(dialog).queryByText(ENDRET)).toBeNull()
+
+    await u.click(within(dialog).getByText('Flytt og erstatt Borte'))
+    await waitFor(() => expect(db.endringer).toHaveLength(1))
+    expect(db.endringer[0]!.map((e) => [e.medarbeider, e.dato, e.revisjon, e.status]).sort()).toEqual([
+      ['a', A, 1, null],
+      ['b', B, 2, S.homeOffice],
+    ])
+    expect(iDb('b', '2026-12-20')).toBe(S.away)
   })
 })

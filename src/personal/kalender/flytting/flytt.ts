@@ -295,6 +295,33 @@ export interface Lagring {
   uncovered: CoverageEffect[]
 }
 
+/** Dagene en flytting kan endre eller vurdere konsekvensene for: kildens og målets. */
+export function berorteDager(state: PlannerState, kilde: DropSource, mal: DropTarget): IsoDate[] {
+  const fra = kilde.kind === 'presence' ? kilde.cell.date : state.entries.find((e) => e.id === kilde.entryId)?.date
+  return [...new Set([fra, mal.date].filter((d): d is IsoDate => !!d))]
+}
+
+/**
+ * Om valgene etter et slipp ikke lenger gjelder i `naa`, med `grunnlag` som
+ * tilstanden de ble regnet ut fra (A-FLY-04, A-NY-12): en registrering på en
+ * av dagene er endret, lagt til eller fjernet (status, merknad, tid, fritak),
+ * eller valgene selv er andre, som når oppsettet eller kvalifikasjonene er
+ * endret. Andre dager og celler gjør ingenting.
+ */
+export function valgForeldet(grunnlag: PlannerState, naa: PlannerState, dager: readonly IsoDate[], for_: Slipp, etter: Slipp): boolean {
+  if (grunnlag === naa) return false
+  const pa = (s: PlannerState) =>
+    JSON.stringify(
+      s.entries
+        .filter((e) => dager.includes(e.date))
+        .map((e) => [e.date, e.personId, e])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])) || String(a[1]).localeCompare(String(b[1]))),
+    )
+  if (pa(grunnlag) !== pa(naa)) return true
+  const valg = (x: Slipp) => (x.type === 'valg' ? { etikett: x.etikett, valg: x.valg } : x)
+  return JSON.stringify(valg(for_)) !== JSON.stringify(valg(etter))
+}
+
 /**
  * Gjennomfør et valgt slipp, vurdert på nytt mot `gjeldende` kalender rett
  * før lagring (A-FLY-04): er valget ikke lenger mulig, eller kan endringen
