@@ -1060,7 +1060,12 @@ bindende detaljspesifikasjon.
   en henting ikke fikk oppdatert, fordi kallet feilet eller ikke ble gjort
   etter feilen, huskes og hentes igjen ved «Prøv igjen», når den vises, ved
   en ringing og ved neste tilkobling. Feilen står til den er hentet, også om
-  andre hentinger lykkes, og ingenting prøves igjen av seg selv. Et bytte
+  andre hentinger lykkes, og ingenting prøves igjen av seg selv. Mens
+  kanalen er nede, også når den ikke kommer opp første gang, står en kort
+  beskjed om at kalenderen ikke oppdateres av seg selv; den går først bort
+  når kanalen er tilkoblet igjen og alt som er hentet, er hentet på nytt
+  etter det, ikke ved en vanlig henting alene. Ingen polling og ingen egen
+  ny tilkobling (§8.7). Et bytte
   av fagmiljø, rolle eller medarbeider i «Vis som», også når grunnlaget hentes
   på nytt med en annen rolle, gir en ny kalender: det hentede, køen, historien
   og meldingene begynner på nytt, det som ventet, sendes ikke, og svar på
@@ -1075,11 +1080,16 @@ bindende detaljspesifikasjon.
   fortsatt er slik endringen etterlot dem. Etter en egen angre eller gjør om
   forventer resten av historien de nye revisjonene, så flere steg på samme
   celle går etter hverandre, mens en endring fra en annen stopper dem.
+  Varselet om en udekket vakt kommer først når databasen har tatt imot
+  endringen; avvises den, kommer bare feilen. «Angre» i varselet gjelder
+  nettopp den endringen og står bare så lenge den er den som angres nå
+  (A-ANG-01, A-FLY-06).
   Statusboblen (`Statusboble.tsx`, `redigering.ts`) setter, bytter og
   fjerner en status med en gang, med merknad og klokkeslett, overtakelse av
   vakt (A-OVT) og administrativt vaktfritak for lokale administratorer;
   «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte i dag, uke og
-  helår, setter eller fjerner status i flere
+  helår (i måneden avsluttes valgmodus og utvalget tømmes, så et kortklikk
+  åpner statusboblen), setter eller fjerner status i flere
   celler med forhåndsvisning; i valgmodus velger også et dobbeltklikk bare,
   mens det ellers sletter statusen (A-FLT-01, A-BOB-04). Shift+klikk velger
   rektangelet fra den forrige valgte cellen slik cellene står i visningen
@@ -1087,7 +1097,12 @@ bindende detaljspesifikasjon.
   ankeret glemmes når visningen eller perioden byttes. Helåret viser en
   prikk i hjørnet for merknad, klokkeslett og lås (A-MRK-03), og en
   medarbeider har bare rad i en periode med minst én dag i medlemskapet
-  eller en registrering der (A-KAL-08). Flyttingen (`flytting/`) er dra og slipp, langt trykk og
+  eller en registrering der (A-KAL-08). En registrering utenfor
+  medlemskapet står med sin dato og status i alle fire visningene, men
+  dekker ingen vakt; før den første dagen i hele medlemskapshistorikken er
+  cellen «Ikke registrert», etter den «Ikke aktiv». Statusens navn, ikon og
+  farge er oppsettet som gjaldt dagen, i cellene, dagslisten, månedskortene
+  og statusboblen (A-STA-11). Flyttingen (`flytting/`) er dra og slipp, langt trykk og
   tastatur med presisjonsmarkøren og valgbobler for bytte, erstatning,
   bytte av vaktdager og overtakelse (B18). Et valg i valgboblen lagres fra
   kalenderen valgene ble vist for, med revisjonene fra den. Endres en av de

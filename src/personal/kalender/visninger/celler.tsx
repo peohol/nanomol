@@ -26,13 +26,13 @@
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { presenceDraggable } from '@delt/personal/move'
-import { entryIndex, cellKey, rulesForDate, statusIndex } from '@delt/personal/rules'
+import { entryIndex, cellKey, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
 import { klikkvalg, type Cellehandlinger } from '../cellehandlinger'
 import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useRett } from '../rett'
-import { dato, detaljtekst, erArbeidsdag, forsteAktiveDag, fridag, toneKlasse, udekketTekst, utenforTekst, type Dekning } from '../visning'
+import { dato, detaljtekst, erArbeidsdag, fridag, statusdef, toneKlasse, udekketTekst, utenforTekst, type Dekning } from '../visning'
 import './visninger.css'
 
 // --- Hva cellen inneholder ------------------------------------------------------------------
@@ -63,18 +63,16 @@ export function useKanEndre(planlegger: boolean): (e: CalendarEntry) => boolean 
 }
 
 /**
- * Celleinnholdet for perioden `fra`–`til` (det visningen viser). Regnes ut
- * per celle når den tegnes; regelsettet per dag og første aktive dag per
- * medarbeider huskes, så helåret ikke regner det samme om og om igjen.
+ * Celleinnholdet i visningen. Regnes ut per celle når den tegnes;
+ * regelsettet per dag huskes, så helåret ikke regner det samme om og om igjen.
  */
-export function useCeller(ctx: Cellehandlinger, fra: IsoDate, til: IsoDate): (person: Person, dag: IsoDate) => Celleinfo {
+export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) => Celleinfo {
   const { state, today } = useKalender()
-  const { aktivPaa, planlegger } = ctx
+  const { aktivPaa, forsteDag, planlegger } = ctx
   const kanEndre = useKanEndre(planlegger)
   return useMemo(() => {
     const idx = entryIndex(state.entries)
     const regler = new Map<IsoDate, RuleSet>()
-    const forste = new Map<string, IsoDate | undefined>()
     const reglerFor = (d: IsoDate) => {
       let r = regler.get(d)
       if (!r) regler.set(d, (r = rulesForDate(state, d, today)))
@@ -84,13 +82,10 @@ export function useCeller(ctx: Cellehandlinger, fra: IsoDate, til: IsoDate): (pe
       const rules = reglerFor(dag)
       const arbeidsdag = erArbeidsdag(rules, dag)
       const entry = idx.get(cellKey(person.id, dag))
-      const def = entry ? (statusIndex(rules).get(entry.statusId) ?? statusIndex(state.rules).get(entry.statusId)) : undefined
+      const def = entry ? statusdef(state, rules, entry.statusId) : undefined
       // En registrering vises alltid, også utenfor medarbeiderens perioder: ingenting forsvinner lydløst.
       if (entry && def) return { type: 'status', arbeidsdag, entry, def, detalj: detaljtekst(entry), tekst: statustekst(def, entry), endres: kanEndre(entry) }
-      if (!aktivPaa(person.id, dag)) {
-        if (!forste.has(person.id)) forste.set(person.id, forsteAktiveDag(aktivPaa, person.id, fra, til))
-        return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forste.get(person.id)) }
-      }
+      if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
       if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg' }
       return {
         type: 'tilstede',
@@ -99,7 +94,7 @@ export function useCeller(ctx: Cellehandlinger, fra: IsoDate, til: IsoDate): (pe
         flyttTom: planlegger && presenceDraggable(state, { personId: person.id, date: dag }, today) ? `${person.id}|${dag}` : undefined,
       }
     }
-  }, [state, today, kanEndre, aktivPaa, planlegger, fra, til])
+  }, [state, today, kanEndre, aktivPaa, forsteDag, planlegger])
 }
 
 /** Klassene til en celle i et rutenett: i dag, inneværende uke, fridag og utenfor medarbeiderens perioder. */

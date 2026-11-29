@@ -32,6 +32,8 @@ const I_DAG = '2026-12-29'
 const UKA = '2026-12-28'
 
 const aktivPaa = (id: string, d: IsoDate) => (id === 'f5' ? d >= '2026-12-30' : id === 'f4' ? d <= '2026-12-29' : true)
+/** Medlemskapshistorikken: f5 begynner 30. desember, de andre var med fra før. */
+const forsteDag = (id: string): IsoDate | undefined => (id === 'f5' ? '2026-12-30' : '2026-01-01')
 
 function tilstand(): PlannerState {
   const s = makeState()
@@ -79,8 +81,9 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     flervalg,
     vises: (x) => visHelg || !erHelg(state, x) || x === today,
     gaa: vi.fn(),
-    dekning: (x) => dekningFor(state, x, today),
+    dekning: (x) => dekningFor(state, x, today, aktivPaa),
     aktivPaa,
+    forsteDag,
   }
   return { state, ctx }
 }
@@ -109,12 +112,23 @@ describe('rene hjelpere i visning.ts', () => {
   })
 
   it('A-KAL-08: «Ikke registrert» før første aktive dag, ellers «Ikke aktiv»', () => {
-    const forste = visning.forsteAktiveDag(aktivPaa, 'f5', UKA, '2027-01-03')
-    expect(forste).toBe('2026-12-30')
-    expect(visning.utenforTekst('2026-12-29', forste)).toBe('Ikke registrert')
-    const per = visning.forsteAktiveDag(aktivPaa, 'f4', UKA, '2027-01-03')
-    expect(visning.utenforTekst('2026-12-30', per)).toBe('Ikke aktiv')
+    expect(visning.utenforTekst('2026-12-29', forsteDag('f5'))).toBe('Ikke registrert')
+    expect(visning.utenforTekst('2026-12-30', forsteDag('f4'))).toBe('Ikke aktiv')
     expect(visning.utenforTekst('2026-12-30', undefined)).toBe('Ikke registrert')
+  })
+
+  it('A-KAL-08: en registrering utenfor medlemskapet står i dagslisten og månedens dag, men dekker ingenting', () => {
+    // f4 er med til 29. desember; en Vakt 1 dagen etter vises, men dekker ikke vakten.
+    const s0 = tilstand()
+    const state: PlannerState = { ...s0, entries: [...s0.entries, { id: 'u1', personId: 'f4', date: '2026-12-30', statusId: S.duty1, ruleVersion: 1 }] }
+    const rad = visning.personrader(state, '2026-12-30', I_DAG, aktivPaa).find((r) => r.person.id === 'f4')
+    expect(rad?.status?.id).toBe(S.duty1)
+    const plan = visning.dagsplan(state, '2026-12-30', I_DAG, aktivPaa)
+    expect(plan.personer.some((r) => r.person.id === 'f4')).toBe(true)
+    const udekket = (x?: typeof aktivPaa) => visning.dekningFor(state, '2026-12-30', I_DAG, x).udekket.map((d) => d.status.id)
+    expect(udekket()).not.toContain(S.duty1)
+    expect(udekket(aktivPaa)).toContain(S.duty1)
+    expect(plan.udekket).toBeGreaterThan(0)
   })
 
   it('A-FLT-04: Helg skjuler helligdager etter oppsettet som gjaldt dagen, ikke det siste', () => {

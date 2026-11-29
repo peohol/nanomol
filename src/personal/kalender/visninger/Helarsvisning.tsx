@@ -32,7 +32,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
   const uker = useMemo(() => lop(dager, startOfWeek), [dager])
   const ukestart = useMemo(() => new Set(uker.map((u) => u.forste)), [uker])
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
-  const celle = useCeller(ctx, fra, til)
+  const celle = useCeller(ctx)
   const { dekning } = ctx
   const dagene = useMemo(
     () =>

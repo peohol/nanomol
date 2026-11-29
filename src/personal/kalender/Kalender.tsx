@@ -215,8 +215,8 @@ export function Kalender() {
     if (feil) notify(feil, 'error')
   }
   const fremhevet = (e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId))
-  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today), [state, today])
-  const ctx: Cellehandlinger = { folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa }
+  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, aktivPaa), [state, today, aktivPaa])
+  const ctx: Cellehandlinger = { folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag: data.forsteDag }
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
 
   return (

@@ -8,7 +8,7 @@
  * nedenfra (`Boble`). Oppførselen står i `redigering.ts`.
  */
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import { cellKey, entryIndex, statusIndex, timeText } from '@delt/personal/rules'
+import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
 import { Avatar, Boble, KIkon, Knapp, StatusIkon, type Kikonnavn } from './deler'
@@ -17,7 +17,7 @@ import { useKalender } from './Kalenderdata'
 import { udekketListe } from './meldingstekst'
 import { useDetaljer, useStatusredigering, type Overtakelse, type Statusvalggruppe } from './redigering'
 import { useRett } from './rett'
-import { dato, kortnavn, toneKlasse } from './visning'
+import { dato, kortnavn, statusdef, toneKlasse } from './visning'
 import './statusboble.css'
 
 export interface StatusbobleProps {
@@ -73,10 +73,11 @@ function AapneDag({ onAapneDag }: { onAapneDag: () => void }) {
 // --- Valget av medarbeider -----------------------------------------------------------------------
 
 function Personvelger({ dag, folk, velg, onAapneDag }: { dag: IsoDate; folk: Person[]; velg: (id: string) => void; onAapneDag: () => void }) {
-  const { state, aktivPaa } = useKalender()
+  const { state, today, aktivPaa } = useKalender()
   const rett = useRett()
   const idx = entryIndex(state.entries)
-  const statuses = statusIndex(state.rules)
+  // Statusene slik de het dagen, som i cellen (`statusdef`).
+  const rules = rulesForDate(state, dag, today)
   // Kolleger kan bare velge seg selv (A-NY-17).
   const meg = rett.meg ? (folk.find((p) => p.id === rett.meg) ?? state.people.find((p) => p.id === rett.meg)) : undefined
   const valgbare = (rett.planlegger ? folk : meg ? [meg] : []).filter((p) => aktivPaa(p.id, dag))
@@ -87,7 +88,7 @@ function Personvelger({ dag, folk, velg, onAapneDag }: { dag: IsoDate; folk: Per
         <ul>
           {valgbare.map((p, i) => {
             const e = idx.get(cellKey(p.id, dag))
-            const def = e ? statuses.get(e.statusId) : undefined
+            const def = e ? statusdef(state, rules, e.statusId) : undefined
             return (
               <li key={p.id}>
                 <button type="button" className="personvelger__rad" onClick={() => velg(p.id)} data-autofocus={i === 0 ? '' : undefined}>
@@ -267,8 +268,8 @@ export function Statusvalgliste({
 }
 
 function Lesevisning({ entry }: { entry?: CalendarEntry }) {
-  const { state } = useKalender()
-  const def = entry ? statusIndex(state.rules).get(entry.statusId) : undefined
+  const { state, today } = useKalender()
+  const def = entry ? statusdef(state, rulesForDate(state, entry.date, today), entry.statusId) : undefined
   if (!entry || !def) return <p className="dempet">Ingen status.</p>
   const detaljer = detaljtekst(entry)
   return (

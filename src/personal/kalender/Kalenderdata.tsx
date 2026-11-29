@@ -41,6 +41,7 @@ import { lagAbonner } from '../../gruppechat/dorklokke'
 import { endreKalender, hentKalender, Kalenderfeil } from './api'
 import {
   aktivPaa as erAktivPaa,
+  forsteDag as forsteMedlemsdag,
   byggTilstand,
   endringerMellom,
   iKall,
@@ -103,6 +104,8 @@ export interface Kalenderdata {
   fagmiljo: string
   /** Er medarbeideren med i kalenderen dagen? Utenfor periodene vises cellen som «Ikke aktiv». */
   aktivPaa: (personId: string, dato: IsoDate) => boolean
+  /** Den første dagen medarbeideren var med, etter hele medlemskapshistorikken: før den er cellen «Ikke registrert», etter «Ikke aktiv». */
+  forsteDag: (personId: string) => IsoDate | undefined
   /** Ber om at tidsrommet hentes og holdes oppdatert. */
   vis: (fra: IsoDate, til: IsoDate) => void
   /** Er alt i tidsrommet hentet? */
@@ -791,6 +794,10 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     },
     [aktiv],
   )
+  const forsteDag = useCallback((personId: string) => {
+    const m = aktiv.get(personId)
+    return m && forsteMedlemsdag(m)
+  }, [aktiv])
 
   const verdi: Kalenderdata = {
     state,
@@ -799,6 +806,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     meg,
     fagmiljo,
     aktivPaa,
+    forsteDag,
     vis,
     hentet,
     hentefeil,

@@ -18,7 +18,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
   const { state, today } = useKalender()
   const til = addDays(fra, 6)
   const dager = eachDay(fra, til).filter(ctx.vises)
-  const celle = useCeller(ctx, fra, til)
+  const celle = useCeller(ctx)
   const { ramme, hjorne } = useNavnekolonne()
   const stilling = new Map(state.categories.map((c) => [c.id, c.short]))
   // Én celle i rutenettet tas med Tab (dagens kolonne når den vises); piltastene tar resten.

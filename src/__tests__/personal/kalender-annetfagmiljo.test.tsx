@@ -43,6 +43,7 @@ function oppsett() {
     gaa: vi.fn(),
     dekning: (x: IsoDate) => dekningFor(state, x, LORDAG),
     aktivPaa: () => true,
+    forsteDag: () => undefined,
   }
   return { state, ctx }
 }

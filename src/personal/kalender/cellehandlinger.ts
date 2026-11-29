@@ -45,4 +45,6 @@ export interface Cellehandlinger {
   dekning: (dag: IsoDate) => Dekning
   /** Er medarbeideren med i kalenderen dagen? */
   aktivPaa: (personId: string, dag: IsoDate) => boolean
+  /** Den første dagen medarbeideren var med (`Kalenderdata.forsteDag`). */
+  forsteDag: (personId: string) => IsoDate | undefined
 }

@@ -44,7 +44,7 @@ const SORTERINGER: Record<Dagkategori, readonly { verdi: Sortering; tekst: strin
 
 export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
   const { state, today } = useKalender()
-  const celle = useCeller(ctx, dag, dag)
+  const celle = useCeller(ctx)
   const rules = rulesForDate(state, dag, today)
   const sortering = SORTERINGER[valg.kategori].some((s) => s.verdi === valg.sortering) ? valg.sortering : 'navn'
   const synlig = new Set(ctx.folk.map((p) => p.id))

@@ -22,6 +22,13 @@
  *   prikken for merknad og tid i helår og radene for medarbeidere med
  *   medlemskap som begynner eller slutter utenfor perioden (A-FLT-01,
  *   A-BOB-04, A-MRK-03, A-KAL-08).
+ * - Varselet om en udekket vakt kommer når endringen er lagret, og «Angre» i
+ *   det gjelder bare den endringen (A-ANG-01, A-FLY-06).
+ * - Mens sanntiden er nede, sier kalenderen fra, til kanalen er oppe og alt er
+ *   hentet på nytt etter det (A-KAL-01).
+ * - Måneden avslutter flervalget; en registrering utenfor medlemskapet og en
+ *   status fra et eldre oppsett er den samme i alle fire visningene
+ *   (A-KAL-04, A-KAL-08, A-STA-11).
  * - Et bytte av rolle eller fagmiljø begynner helt på nytt, og svar på eldre
  *   kall når ikke den nye kalenderen (K-DAT-1, A-FRI-06).
  * - Revisjonene er unike for hele databasen, som sekvensen i `personal.oppforinger`.
@@ -1389,6 +1396,71 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       const u = await visKalender(medPerioder())
       await tilUka(u, 11)
       expect(rader()).toEqual(['a', 'b', 'd'])
+    })
+
+    /** Bytter visning med tasten og venter til den er tegnet og hentet. */
+    async function tilVisning(u: ReturnType<typeof userEvent.setup>, tast: 'd' | 'u' | 'm' | 'h', klasse: string) {
+      await u.keyboard(tast)
+      await waitFor(() => expect(document.querySelector(klasse)).not.toBeNull())
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+    }
+    /** Det cellen sier i hver av de fire visningene: navnet i uke og helår, raden i dagen, kortet i måneden. */
+    async function iAlleVisninger(u: ReturnType<typeof userEvent.setup>, personId: string, dag: string) {
+      const tekst = () => rute(personId, dag).getAttribute('aria-label') ?? rute(personId, dag).textContent ?? ''
+      const ut: Record<string, string> = { uke: tekst() }
+      await tilVisning(u, 'd', '.dagvisning')
+      ut.dag = rute(personId, dag).textContent ?? ''
+      await tilVisning(u, 'm', '.mkort')
+      ut.maned = tekst()
+      await tilVisning(u, 'h', '.rutenett--helar')
+      ut.helar = tekst()
+      return ut
+    }
+
+    it('en registrering etter at medlemskapet er slutt, står med samme status i alle fire visningene og dekker ingenting', async () => {
+      // d sluttet 27. januar; Borte 16. februar står likevel, i uka, dagen, måneden og helåret.
+      lagret('d', '2027-02-16', S.away)
+      const u = await visKalender(medPerioder())
+      await tilUka(u, 11)
+      const vist = await iAlleVisninger(u, 'd', '2027-02-16')
+      for (const [hvor, t] of Object.entries(vist)) expect([hvor, t.includes('Borte')]).toEqual([hvor, true])
+      // En dag uten registrering utenfor medlemskapet er fortsatt «Ikke aktiv».
+      expect(document.querySelector('button[data-mal-person="d"][data-mal-dato="2027-02-17"]')?.getAttribute('aria-label')).toContain('Ikke aktiv')
+    })
+
+    it('en som er meldt inn igjen etter et langt opphold, er «Ikke aktiv» før den nye perioden, ikke «Ikke registrert»', async () => {
+      const g = grunnlag('planner')
+      const e: Medarbeider = {
+        ...medarbeider('e'),
+        syntetisk: false,
+        perioder: [
+          { fra: '2024-01-01', til: '2024-06-30' },
+          { fra: '2027-06-01', til: null },
+        ],
+      }
+      const u = await visKalender({ ...g, medarbeidere: [...g.medarbeidere, e, { ...medarbeider('c'), aktivFra: '2027-06-01' }] })
+      await tilVisning(u, 'h', '.rutenett--helar')
+      await u.click(screen.getByRole('button', { name: 'Neste' }))
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      expect(rute('e', '2027-03-10').getAttribute('aria-label')).toContain('Ikke aktiv')
+      expect(rute('e', '2027-06-10').getAttribute('aria-label')).not.toMatch(/Ikke aktiv|Ikke registrert/)
+      // c er ny fra juni: før det er hen ikke registrert.
+      expect(rute('c', '2027-03-10').getAttribute('aria-label')).toContain('Ikke registrert')
+    })
+
+    it('en status fra et eldre oppsett har navnet den hadde da, i alle fire visningene og i leseboblen for en kollega', async () => {
+      const g = grunnlag('reader', 'b')
+      const naa = g.regelsett[0]!
+      const for_ = { ...naa, statuses: naa.statuses.map((x) => (x.id === S.away ? { ...x, name: 'Borte før' } : x)) }
+      lagret('a', '2026-11-10', S.away)
+      const u = await visKalender({ ...g, regelsett: [for_, { ...naa, version: 2, effectiveFrom: '2026-11-20' }] })
+      for (let i = 0; i < 3; i++) await u.click(screen.getByRole('button', { name: 'Forrige' }))
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+      await u.click(rute('a', '2026-11-10'))
+      expect(within(screen.getByRole('dialog')).getByText('Borte før')).toBeTruthy()
+      await u.keyboard('{Escape}')
+      const vist = await iAlleVisninger(u, 'a', '2026-11-10')
+      for (const [hvor, t] of Object.entries(vist)) expect([hvor, t.includes('Borte før')]).toEqual([hvor, true])
     })
   })
 })

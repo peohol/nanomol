@@ -113,18 +113,35 @@ export function periodefolk(state: PlannerState, fra: IsoDate, til: IsoDate, tod
   return peopleInPeriod(state, fra, til, today).filter((p) => registrert.has(p.id) || dager.some((d) => aktivPaa(p.id, d)))
 }
 
-/** Medarbeiderne en dag, med status og visningsgruppe. */
+/**
+ * Statusen slik den het og så ut dagen (`rules`: regelsettet som gjaldt da),
+ * med dagens oppsett bare for en status det ikke hadde. Den samme i cellen,
+ * i dagslisten, i månedskortet og i statusboblen.
+ */
+export function statusdef(state: PlannerState, rules: RuleSet, statusId: string): StatusDefinition | undefined {
+  return statusIndex(rules).get(statusId) ?? statusIndex(state.rules).get(statusId)
+}
+
+/**
+ * Medarbeiderne en dag, med status og visningsgruppe: de som er med dagen,
+ * og den som har en registrering der uten å være med. En registrering vises
+ * alltid, som i uka og helåret; den dekker ingenting (`dekningstilstand`).
+ */
 export function personrader(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Personrad[] {
   const rules = rulesForDate(state, dato, today)
-  const statuses = statusIndex(rules)
-  return activePeopleAt(state, dato, today)
-    .filter((p) => !aktivPaa || aktivPaa(p.id, dato))
-    .map((person) => {
-      const entry = entryAt(state, person.id, dato)
-      const status = entry ? statuses.get(entry.statusId) : undefined
-      const kind = dayKind(person, dato, rules)
-      return { person, entry, status, gruppe: visningsgruppe(rules, entry?.statusId), ...(!entry && kind !== 'work' ? { fri: fridag(rules, dato) ?? 'Helg' } : {}) }
-    })
+  const med = activePeopleAt(state, dato, today).filter((p) => !aktivPaa || aktivPaa(p.id, dato))
+  const ider = new Set(med.map((p) => p.id))
+  const utenfor = state.entries.flatMap((e) => {
+    if (e.date !== dato || ider.has(e.personId)) return []
+    const p = personAt(state, e.personId, dato, today) ?? state.people.find((x) => x.id === e.personId)
+    return p ? [p] : []
+  })
+  return [...med, ...utenfor].map((person) => {
+    const entry = entryAt(state, person.id, dato)
+    const status = entry ? statusdef(state, rules, entry.statusId) : undefined
+    const kind = dayKind(person, dato, rules)
+    return { person, entry, status, gruppe: visningsgruppe(rules, entry?.statusId), ...(!entry && kind !== 'work' ? { fri: fridag(rules, dato) ?? 'Helg' } : {}) }
+  })
 }
 
 export type Sortering = 'navn' | 'stilling' | 'status'
@@ -174,7 +191,7 @@ export function iGrupper(rules: RuleSet, rader: Personrad[]): Dagsplan['grupper'
 export function dagsplan(state: PlannerState, dato: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Dagsplan {
   const rules = rulesForDate(state, dato, today)
   const personer = personrader(state, dato, today, aktivPaa)
-  const dekning = dayCoverage(state, dato, today)
+  const dekning = dayCoverage(dekningstilstand(state, aktivPaa), dato, today)
   const plasser: Plass[] = []
   for (const status of rules.statuses.filter((s) => s.highlighted)) {
     const slot = dekning.find((s) => s.status.id === status.id)
@@ -208,8 +225,23 @@ export interface Dekning {
   udekket: CoverageSlot[]
 }
 
-export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate): Dekning {
-  const slots = dayCoverage(state, dag, today)
+const dekningstilstander = new WeakMap<PlannerState, WeakMap<AktivPaa, PlannerState>>()
+
+/**
+ * Registreringene som kan dekke et behov: bare dager medarbeideren er med.
+ * En registrering utenfor medlemskapet vises, men gir ingen dekning.
+ */
+export function dekningstilstand(state: PlannerState, aktivPaa?: AktivPaa): PlannerState {
+  if (!aktivPaa) return state
+  let perState = dekningstilstander.get(state)
+  if (!perState) dekningstilstander.set(state, (perState = new WeakMap()))
+  let s = perState.get(aktivPaa)
+  if (!s) perState.set(aktivPaa, (s = { ...state, entries: state.entries.filter((e) => aktivPaa(e.personId, e.date)) }))
+  return s
+}
+
+export function dekningFor(state: PlannerState, dag: IsoDate, today: IsoDate, aktivPaa?: AktivPaa): Dekning {
+  const slots = dayCoverage(dekningstilstand(state, aktivPaa), dag, today)
   return { slots, udekket: slots.filter((s) => s.missing > 0) }
 }
 
@@ -385,18 +417,6 @@ export function lop<T>(liste: readonly T[], nokkel: (x: T) => string): { nokkel:
     else ut.push({ nokkel: n, forste: x, antall: 1 })
   }
   return ut
-}
-
-/**
- * Hvor langt bakover fra den viste perioden vi leter etter en tidligere
- * aktiv dag. Medarbeidere som sluttet før det, er ikke med i perioden.
- */
-const SOK_BAKOVER = 400
-
-/** Den første dagen medarbeideren er aktiv fra litt før `fra` til `til`, eller undefined. */
-export function forsteAktiveDag(aktivPaa: AktivPaa, personId: string, fra: IsoDate, til: IsoDate): IsoDate | undefined {
-  for (let d = addDays(fra, -SOK_BAKOVER); d <= til; d = addDays(d, 1)) if (aktivPaa(personId, d)) return d
-  return undefined
 }
 
 /** En dag medarbeideren ikke er med: «Ikke registrert» før første aktive dag, ellers «Ikke aktiv» (A-KAL-08). */

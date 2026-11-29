@@ -70,6 +70,12 @@ export function aktivPaa(m: Medarbeider, dag: IsoDate): boolean {
   return m.perioder.some((p) => p.fra <= dag && (p.til === null || dag <= p.til))
 }
 
+/** Den første dagen medarbeideren var med i kalenderen, etter hele medlemskapshistorikken. */
+export function forsteDag(m: Medarbeider): IsoDate | undefined {
+  if (m.syntetisk) return m.aktivFra
+  return m.perioder.reduce<IsoDate | undefined>((a, p) => (a === undefined || p.fra < a ? p.fra : a), undefined)
+}
+
 /** Er medarbeideren med i kalenderen dagen eller senere? */
 function aktivFraOgMed(m: Medarbeider, dag: IsoDate): boolean {
   if (m.syntetisk) return m.aktivTil === null || m.aktivTil >= dag

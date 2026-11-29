@@ -44,7 +44,7 @@ import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, Ti
 import { useKalender } from './Kalenderdata'
 import { endringsmelding } from './meldingstekst'
 import { useRett } from './rett'
-import { dato, statusgrupper } from './visning'
+import { dato, statusdef, statusgrupper } from './visning'
 
 /** En beregnet endring: tilstanden etter, og vaktene som blir udekket. */
 export interface Endring {
@@ -133,7 +133,7 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
   const rules = rulesForDate(state, dag, today)
   const statuses = statusIndex(rules)
   const entry = entryAt(state, personId, dag)
-  const valgt = entry ? statuses.get(entry.statusId) : undefined
+  const valgt = entry ? statusdef(state, rules, entry.statusId) : undefined
   const cell: Cell = { personId, date: dag }
   const hvor = hvorFor(person?.name, dag)
   /** Hvorfor cellen ikke kan endres her (en annens, tidligere dag, egen vakt), eller `null`. */
