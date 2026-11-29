@@ -23,6 +23,7 @@ const { Dagvisning } = await import('../../personal/kalender/visninger/Dagvisnin
 const { Manedsvisning } = await import('../../personal/kalender/visninger/Manedsvisning')
 const { Helarsvisning } = await import('../../personal/kalender/visninger/Helarsvisning')
 const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
+const { iDagMaal, radenTil } = await import('../../personal/kalender/visninger/celler')
 const visning = await import('../../personal/kalender/visning')
 const { dekningFor, erHelg, periode } = visning
 type Cellehandlinger = import('../../personal/kalender/cellehandlinger').Cellehandlinger
@@ -192,6 +193,17 @@ describe('ukevisningen', () => {
     expect(knapp.getAttribute('aria-label')).not.toMatch(/i dag/i)
     // Helligdagen står ved datoen.
     expect(hoder.find((t) => t.startsWith('Fre 1 jan'))).toContain('nyttårsdag')
+  })
+
+  it('A-DAG-03: I dag blir i raden til medarbeideren som sist hadde fokus, ellers datoen; en skjult medarbeider gir datoen', () => {
+    const { ctx } = oppsett({ skjult: ['f3'] })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const dato = document.querySelector('[aria-current="date"] button')
+    expect(radenTil(celle('f2', '2026-12-31'))).toBe('f2')
+    expect(radenTil(dato)).toBeNull()
+    expect(iDagMaal(document, 'f2', I_DAG)).toBe(celle('f2', I_DAG))
+    expect(iDagMaal(document, null, I_DAG)).toBe(dato)
+    expect(iDagMaal(document, 'f3', I_DAG)).toBe(dato)
   })
 
   it('A-KAL-08: dager utenfor medarbeiderens perioder er «Ikke registrert» og «Ikke aktiv», skravert', () => {

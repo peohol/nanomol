@@ -19,7 +19,7 @@
  *   måneden) flyttes personen med statusen til datoen.
  * - `data-rad` og `data-kol`: plassen i rutenettet, for piltastene.
  * - `aria-selected` i flervalg, `aria-current="date"` på i dag,
- *   `data-idag-fokus` på det I dag fokuserer, og `data-rull="<px>"` på en
+ *   `data-idag-fokus` på det I dag fokuserer uten en valgt medarbeiderrad (`iDagMaal`), og `data-rull="<px>"` på en
  *   ramme som ruller vannrett, med bredden til den faste navnekolonnen.
  *
  * Flyttingen setter selv `data-slippmal` på målet og `data-flyttes` på kilden.
@@ -35,6 +35,22 @@ import { useKladd } from '../Kladdlag'
 import { useRett } from '../rett'
 import { dato, detaljtekst, erArbeidsdag, fridag, statusdef, toneKlasse, udekketTekst, utenforTekst, type Dekning } from '../visning'
 import './visninger.css'
+
+// --- I dag ----------------------------------------------------------------------------------
+
+/**
+ * Det I dag (knappen og T) fokuserer i visningen `rot` (A-DAG-03): cellen til
+ * medarbeideren i raden som sist hadde fokus, på dagens dato, når den vises;
+ * ellers det visningen har merket med `data-idag-fokus` (datoen i hodet).
+ */
+export function iDagMaal(rot: ParentNode, rad: string | null, iDag: IsoDate): HTMLElement | null {
+  const celle = rad ? [...rot.querySelectorAll<HTMLElement>(`button[data-mal-person][data-mal-dato="${iDag}"]`)].find((el) => el.dataset.malPerson === rad) : undefined
+  return celle ?? rot.querySelector<HTMLElement>('[data-idag-fokus]')
+}
+
+/** Medarbeideren i raden elementet står i, eller null utenfor rutenettet. */
+export const radenTil = (el: EventTarget | null): string | null =>
+  (el instanceof Element ? el.closest<HTMLElement>('[data-mal-person][data-mal-dato]')?.dataset.malPerson : undefined) ?? null
 
 // --- Hva cellen inneholder ------------------------------------------------------------------
 

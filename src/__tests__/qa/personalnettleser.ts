@@ -12,7 +12,7 @@
  *   `utprøving`): Kalender under Personal, siden med fagmiljøet og fanene,
  *   koden hentes først nå, og en direkte adresse til fanen Medarbeidere med
  *   de syntetiske medarbeiderne, også etter ny innlasting;
- * - «Vis som» (K-SKJ-7): som kollega forsvinner fanen Medarbeidere, også
+ * - «Vis som» (K-SKJ-7): som kollega forsvinner fanene Vaktfordeling og Medarbeidere, også
  *   etter ny innlasting, og «Avslutt» gir den virkelige rollen tilbake;
  * - hele forløpet i Medarbeidere (K-UI-2/3): «Ny» kvittert med tastaturet og
  *   uten vakter, vakter og vaktandel som står etter ny innlasting, konflikten
@@ -308,7 +308,9 @@ try {
     const over = await admin.locator('.personalside .gruppeside__overtittel').textContent()
     krev(over === SANDKASSE, `overtittelen: ${over}`)
     const faner: string[] = await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link').allInnerTexts()
-    krev(faner.join('|') === 'Kalender|Medarbeidere', `fanene: ${faner.join(' | ')}`)
+    // Den lokale administratoren ser kalenderen først og fanene for planleggingen; nye faner (som Mine vakter, P5) kan komme i tillegg.
+    const forventet = ['Kalender', 'Vaktfordeling', 'Medarbeidere']
+    krev(faner[0] === 'Kalender' && forventet.join('|') === faner.filter((f) => forventet.includes(f)).join('|'), `fanene: ${faner.join(' | ')}`)
     krev(adminSpor.kode.length > 0, 'personalkoden ble ikke hentet')
     krev(adminSpor.kall.includes('personal_grunnlag'), `kallene: ${adminSpor.kall.join(', ')}`)
     await bilde(admin, '03-kalender')
@@ -331,10 +333,12 @@ try {
     await admin.emulateMedia({ colorScheme: 'light' })
   })
 
-  await punkt('P5b «Vis som» i Sandkasse: som kollega forsvinner Medarbeidere, og valget avsluttes igjen', async () => {
+  await punkt('P5b «Vis som» i Sandkasse: som kollega forsvinner Vaktfordeling og Medarbeidere, og valget avsluttes igjen', async () => {
     const visSom = admin.getByRole('group', { name: 'Vis som' })
     const rolle = visSom.getByRole('combobox', { name: 'Rolle' })
-    const medarbeiderfaner = () => admin.getByRole('link', { name: 'Medarbeidere' }).count()
+    // Som kollega forsvinner begge planleggerfanene (Vaktfordeling og Medarbeidere).
+    const medarbeiderfaner = async () =>
+      (await admin.getByRole('link', { name: 'Medarbeidere' }).count()) + (await admin.getByRole('link', { name: 'Vaktfordeling', exact: true }).count())
     await rolle.selectOption({ label: 'Kollega' })
     try {
       await innen(15_000, 'Medarbeidere borte som kollega', async () => (await rolle.inputValue()) === 'reader' && (await medarbeiderfaner()) === 0)
@@ -350,7 +354,7 @@ try {
       // Valget avsluttes også når en kontroll feiler, så resten av kjøringen er som lokal administrator.
       await visSom.getByRole('button', { name: 'Avslutt' }).click()
     }
-    await innen(15_000, 'tilbake som lokal administrator', async () => (await rolle.inputValue()) === 'localAdmin' && (await medarbeiderfaner()) === 1)
+    await innen(15_000, 'tilbake som lokal administrator', async () => (await rolle.inputValue()) === 'localAdmin' && (await medarbeiderfaner()) === 2)
   })
 
   await medarbeiderforlopet(admin)

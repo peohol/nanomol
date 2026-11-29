@@ -284,7 +284,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ## Gjennomføring i OUSFAR
 
-Hvor radene er bygd og prøvd, trinn for trinn (§8.11). Hele matrisen kontrolleres samlet i P7 (K-UI-1).
+Hvor radene er bygd og prøvd, trinn for trinn (§8.11). Hele matrisen kontrolleres samlet i P7 (K-UI-1). Kontrollen av P2–P4 står i [personal-produktaksept.md](personal-produktaksept.md) (P7a).
 
 ### P3 – kalenderens fire visninger og manuell planlegging (#631)
 

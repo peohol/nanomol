@@ -1,0 +1,473 @@
+/**
+ * Den samlede negative tilgangskontrollen i P7a (#639, docs/personal.md §3.3,
+ * §8.4 og K-SKJ-3, K-TIL-1–3): hver funksjon nettleseren kan kalle i
+ * personalkalenderen, prøvd med gyldige argumenter for et aktivert fagmiljø
+ * som alle som ikke skal ha den.
+ *
+ * - Funksjonene finnes i databasen, ikke i en liste: en ny `personal_*`-funksjon,
+ *   eller en ny funksjon med kontrollen `personal`, som ikke står i `INNGANGER`,
+ *   gjør testen rød til den er prøvd her.
+ * - I hvert av to fagmiljøer, Q (aktivert, ikke testmiljø) og Sandkasse
+ *   (testmiljø med «Vis som»): rollene under den funksjonen krever, får 42501;
+ *   alle utenfor (et annet aktivert fagmiljø, også dets lokale administrator
+ *   og vaktplanansvarlige, en systemarkitekt uten medlemskap, et tidligere og
+ *   et invitert medlem, utlogget) får 42501 eller P0002 (som om funksjonen
+ *   ikke fantes); og ingenting i skjemaet `personal` endres. Den laveste
+ *   rollen som skal ha funksjonen, kommer gjennom tilgangskontrollen med de
+ *   samme argumentene (rullet tilbake).
+ * - «Vis som» i Sandkasse senker rollen også på serveren.
+ * - Funksjonene bare tjenesterollen når (forslaget, P4c), avviser nettleseren,
+ *   og tjenesterollen selv avviser dem som ikke redigerer kalenderen.
+ * - Serverendepunktet `api/personal-fordeling` avviser de samme personene før
+ *   tjenesterollen brukes.
+ * - Nettleseren har ingen rettigheter til noe i skjemaet `personal`.
+ *
+ * Bare syntetiske kontoer og medarbeidere.
+ */
+import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { FUNKSJONSKONTROLLER } from '../data/funksjonskontroller'
+import { behandleFordeling } from '../../personal/fordeling/endepunkt'
+import { avsluttMedlemskap, opprettMedlem } from '../hjelp/persongalleri'
+import { feilFra, opprettBruker, som } from '../hjelp/testdatabase'
+import {
+  byggPersonaldatabase,
+  fordelingsoppsett,
+  grunnlag,
+  kalender,
+  rpcSom,
+  settPublisertTil,
+  syntetiskFagmiljo,
+  testtoken,
+  TJENESTEROLLEN,
+  type Personaldatabase,
+} from './database'
+
+type Rolle = 'reader' | 'planner' | 'localAdmin'
+const RANG: Record<Rolle, number> = { reader: 0, planner: 1, localAdmin: 2 }
+const TILGANGSFEIL = ['42501', 'P0002']
+
+/** Det argumentene til et fagmiljø bygger på, lest som den lokale administratoren. */
+interface Kontekst {
+  fagmiljo: string
+  /** En medarbeider kollegaen ikke er. */
+  annen: string
+  /** En arbeidsdag frem i tid uten registreringer. */
+  dag: string
+  /** Revisjonene av en «Borte» den lokale administratoren kan gi fritak på. */
+  borte: { medarbeider: string; dato: string; revisjon: number; fritak_revisjon: number }
+  kladdrevisjon: number
+  publisering: number
+  oppsettversjon: number
+  medarbeiderrevisjon: number
+  /** En bruker i fagmiljøet som kan bli vaktplanansvarlig. */
+  medlem: string
+  /** Oppsettet som gjelder, som `personal_lagre_oppsett` tar imot det. */
+  oppsett: unknown
+}
+
+interface Inngang {
+  /** Den laveste rollen i kalenderen som skal ha funksjonen. */
+  minste: Rolle
+  /** Argumentene, i rekkefølgen i signaturen. */
+  argumenter: (k: Kontekst) => unknown[]
+  /** Bare i et testmiljø; utenfor avvises den for alle. */
+  bareTestmiljo?: true
+}
+
+const ny = (k: Kontekst, medarbeider: string, status: string | null) => ({ medarbeider, dato: k.dag, revisjon: null, status })
+const nyIKladden = (k: Kontekst) => ({ medarbeider: k.annen, dato: k.dag, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1 })
+
+/** Hver funksjon i `public` med kontrollen `personal`, med gyldige argumenter. */
+const INNGANGER: Record<string, Inngang> = {
+  'personal_grunnlag(fagmiljo uuid)': { minste: 'reader', argumenter: (k) => [k.fagmiljo] },
+  'personal_kalender(fagmiljo uuid, fra date, til date)': { minste: 'reader', argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)] },
+  'personal_historikk(fagmiljo uuid, fra date, til date)': { minste: 'planner', argumenter: (k) => [k.fagmiljo, k.borte.dato, k.borte.dato] },
+  // En kollega endrer bare egne statuser (A-NY-17); en annens celle krever planleggeren.
+  'personal_endre_kalender(fagmiljo uuid, endringer jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify([ny(k, k.annen, S_ID.homeOffice)])],
+  },
+  'personal_endre_kalender_med_kladd(fagmiljo uuid, endringer jsonb, kladd_ut jsonb, kladd_inn jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify([ny(k, k.annen, S_ID.homeOffice)]), '[]', '[]'],
+  },
+  'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato, true, k.borte.revisjon, k.borte.fritak_revisjon],
+  },
+  'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.annen, JSON.stringify([S_ID.duty1, S_ID.duty2]), k.medarbeiderrevisjon],
+  },
+  'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.annen, JSON.stringify({ ordinary: [{ from: k.dag, percent: 60 }], temporary: [] }), k.medarbeiderrevisjon],
+  },
+  'personal_medlemmer(fagmiljo uuid)': { minste: 'localAdmin', argumenter: (k) => [k.fagmiljo] },
+  'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)': { minste: 'localAdmin', argumenter: (k) => [k.fagmiljo, k.medlem, true] },
+  'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon],
+  },
+  'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': { minste: 'reader', argumenter: (k) => [k.fagmiljo, 'reader', null], bareTestmiljo: true },
+  'personal_kladd(fagmiljo uuid)': { minste: 'planner', argumenter: (k) => [k.fagmiljo] },
+  'personal_endre_kladd(fagmiljo uuid, endringer jsonb)': { minste: 'planner', argumenter: (k) => [k.fagmiljo, JSON.stringify([nyIKladden(k)])] },
+  'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': { minste: 'planner', argumenter: (k) => [k.fagmiljo, k.kladdrevisjon] },
+  // −1 er aldri riktig antall udekkede: planleggeren kommer gjennom tilgangen og får PT428.
+  'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.kladdrevisjon, -1],
+  },
+  'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': { minste: 'planner', argumenter: (k) => [k.fagmiljo, k.publisering] },
+}
+
+/** Funksjonene bare tjenesterollen når, med gyldige argumenter for `bruker` (P4c). */
+const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) => unknown[]> = {
+  'personal_fordelingsgrunnlag(fagmiljo uuid, bruker uuid, fra date, til date)': (k, bruker) => [k.fagmiljo, bruker, k.dag, addDays(k.dag, 6)],
+  'personal_lagre_forslag(fagmiljo uuid, bruker uuid, forventet_revisjon bigint, endringer jsonb, forslag jsonb, avtrykk text)': (k, bruker) => [
+    k.fagmiljo,
+    bruker,
+    k.kladdrevisjon,
+    '[]',
+    '{}',
+    '0'.repeat(32),
+  ],
+}
+
+const sqlFor = (signatur: string, antall: number) => `select public.${signatur.slice(0, signatur.indexOf('('))}(${Array.from({ length: antall }, (_, i) => `$${i + 1}`).join(', ')})`
+
+let p: Personaldatabase
+let iDag: string
+/** Personene i hvert fagmiljø: de med en rolle der, og de som står utenfor. */
+const miljo: Record<'Q' | 'S', { kontekst: Kontekst; roller: Record<string, Rolle>; utenfor: Record<string, string | null>; id: Record<string, string> }> = {} as never
+
+/** Den første arbeidsdagen uten helligdag minst `n` dager frem. */
+function arbeidsdag(n: number): string {
+  let d = addDays(iDag, n)
+  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
+  return d
+}
+
+/** Et avtrykk av hver tabell i skjemaet `personal`, så en avvist handling kan vise at ingenting er endret. */
+async function avtrykk(): Promise<Record<string, string>> {
+  return p.somServer(async (tx) => {
+    const tabeller = (await tx.query<{ t: string }>(`select tablename as t from pg_tables where schemaname = 'personal' order by 1`)).rows.map((r) => r.t)
+    const svar: Record<string, string> = {}
+    for (const t of tabeller)
+      svar[t] = (await tx.query<{ h: string }>(`select md5(coalesce(string_agg(x::text, ',' order by x::text), '')) as h from personal.${t} x`)).rows[0]!.h
+    return svar
+  })
+}
+
+/** SQLSTATE for kallet som personen (null = utlogget), eller null når det gikk. Kallet lagres når det går. */
+async function kode(person: string | null, sql: string, argumenter: unknown[]): Promise<string | null> {
+  return (await feilFra(() => som(p.db, person, (tx) => tx.query(sql, argumenter))))?.code ?? null
+}
+
+/** Leser det argumentene trenger i fagmiljøet, som den lokale administratoren og planleggeren. */
+async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, annen: string, medlem: string): Promise<Kontekst> {
+  const g = await grunnlag(p, admin, fagmiljo)
+  const dag = arbeidsdag(21)
+  const borteDag = arbeidsdag(14)
+  const borte = (await kalender(p, admin, borteDag, borteDag, fagmiljo)).oppforinger.find((o) => o.medarbeider === annen && o.status === S_ID.away)!
+  const k = (await p.kall<{ kladd: { revisjon: number } | null; sistePublisering: { id: number } | null }>(planlegger, 'select public.personal_kladd($1)', [fagmiljo]))
+  const m = g.medarbeidere.find((x) => x.id === annen) as unknown as { revisjon: number }
+  const regler = g.regelsett.at(-1)!
+  const { version: _v, effectiveFrom: _e, ...gjeldende } = regler
+  return {
+    fagmiljo,
+    annen,
+    dag,
+    borte: { medarbeider: annen, dato: borteDag, revisjon: borte.revisjon, fritak_revisjon: borte.fritak_revisjon! },
+    kladdrevisjon: k.kladd!.revisjon,
+    publisering: k.sistePublisering!.id,
+    oppsettversjon: regler.version,
+    medarbeiderrevisjon: m.revisjon,
+    medlem,
+    oppsett: { enhet: { timeZone: g.enhet!.timeZone, workYearStartMonth: g.enhet!.workYearStartMonth, hideWeekendsByDefault: g.enhet!.hideWeekendsByDefault }, regler: gjeldende },
+  }
+}
+
+/** En publisering i dag og en ny kladd etterpå, så tilbaketrekking, Avbryt og publisering har gyldige revisjoner. */
+async function publiseringOgKladd(fagmiljo: string, planlegger: string, medarbeider: string, annenMedarbeider: string) {
+  const vakt = (m: string, dato: string) => ({ medarbeider: m, dato, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1 })
+  const k1 = await p.kall<{ kladd: { revisjon: number } }>(planlegger, 'select public.personal_endre_kladd($1, $2)', [fagmiljo, JSON.stringify([vakt(medarbeider, arbeidsdag(7))])])
+  const krav = await p.feil(planlegger, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, k1.kladd.revisjon, -1])
+  expect(krav?.code).toBe('PT428')
+  await p.kall(planlegger, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, k1.kladd.revisjon, JSON.parse(krav!.detail!).udekket])
+  await p.kall(planlegger, 'select public.personal_endre_kladd($1, $2)', [fagmiljo, JSON.stringify([vakt(annenMedarbeider, arbeidsdag(10))])])
+}
+
+beforeAll(async () => {
+  p = await byggPersonaldatabase()
+  iDag = (await p.db.query<{ d: string }>(`select personal.i_dag($1)::text as d`, [p.S])).rows[0]!.d
+
+  // Q: aktivert med syntetisk godkjenning, ikke testmiljø; medlemmene er medarbeiderne.
+  const q = await syntetiskFagmiljo(p, {
+    nokkel: 'test-reelt-q',
+    navn: 'Fagmiljø Q',
+    administrator: 'adminQ',
+    medlemmer: { adminQ: 'Quinn', planQ: 'Pål', kollegaQ: 'Kim', ekstraQ: 'Eli', tidligereQ: 'Tor', tilbakeQ: 'Siv' },
+    planleggere: ['planQ', 'tidligereQ', 'tilbakeQ'],
+  })
+  // R: et annet aktivert fagmiljø, med sin egen administrator og planlegger.
+  const r = await syntetiskFagmiljo(p, {
+    nokkel: 'test-reelt-r',
+    navn: 'Fagmiljø R',
+    administrator: 'adminR',
+    medlemmer: { adminR: 'Rut', planR: 'Rolf' },
+    planleggere: ['planR'],
+  })
+  await settPublisertTil(p, null, q.id)
+  const gQ = await grunnlag(p, q.konto.adminQ, q.id)
+  const medarbeider = (fornavn: string) => gQ.medarbeidere.find((m) => m.navn.startsWith(fornavn))!.id
+  await p.kall(q.konto.adminQ, 'select public.personal_endre_kalender($1, $2)', [
+    q.id,
+    JSON.stringify([{ medarbeider: medarbeider('Eli'), dato: arbeidsdag(14), revisjon: null, status: S_ID.away }]),
+  ])
+  await p.kall(q.konto.adminQ, 'select public.personal_sett_kvalifikasjoner($1, $2, $3, $4)', [
+    q.id,
+    medarbeider('Eli'),
+    JSON.stringify([S_ID.duty1]),
+    (gQ.medarbeidere.find((m) => m.navn.startsWith('Eli')) as unknown as { revisjon: number }).revisjon,
+  ])
+  await p.kall(q.konto.adminQ, 'select public.personal_sett_kvalifikasjoner($1, $2, $3, $4)', [
+    q.id,
+    medarbeider('Kim'),
+    JSON.stringify([S_ID.duty1]),
+    (gQ.medarbeidere.find((m) => m.navn.startsWith('Kim')) as unknown as { revisjon: number }).revisjon,
+  ])
+  await publiseringOgKladd(q.id, q.konto.planQ, medarbeider('Kim'), medarbeider('Eli'))
+  // Et tidligere medlem (var vaktplanansvarlig), og et som er meldt inn igjen og står som kollega (K-TIL-3).
+  await avsluttMedlemskap(p.db, q.konto.tidligereQ, q.id)
+  await avsluttMedlemskap(p.db, q.konto.tilbakeQ, q.id)
+  await opprettMedlem(p.db, q.konto.tilbakeQ, q.id, { primaer: true })
+  const invitert = await opprettBruker(p.db, { brukernavn: 'test.invitertq', fornavn: 'Ivar', etternavn: 'Testesen', rolle: 'user' })
+  await p.somServer((tx) => tx.query(`insert into public.medlemskap (bruker_id, fagmiljo_id, status) values ($1, $2, 'invitert')`, [invitert, q.id]))
+  const ekstra = (await p.db.query<{ id: string }>(`select id from public.profiles where username = 'test.ekstraq'`)).rows[0]!.id
+
+  miljo.Q = {
+    kontekst: await lesKontekst(q.id, q.konto.adminQ, q.konto.planQ, medarbeider('Eli'), ekstra),
+    roller: { 'lokal administrator': 'localAdmin', vaktplanansvarlig: 'planner', kollega: 'reader', 'meldt inn igjen': 'reader' },
+    utenfor: {
+      'lokal administrator i et annet fagmiljø': r.konto.adminR,
+      'vaktplanansvarlig i et annet fagmiljø': r.konto.planR,
+      'systemarkitekt uten medlemskap': p.id('systemarkitekt'),
+      'lokal administrator i Sandkasse': p.id('arkitektB'),
+      'tidligere vaktplanansvarlig': q.konto.tidligereQ,
+      invitert,
+      utlogget: null,
+    },
+    id: { 'lokal administrator': q.konto.adminQ, vaktplanansvarlig: q.konto.planQ, kollega: q.konto.kollegaQ, 'meldt inn igjen': q.konto.tilbakeQ },
+  }
+
+  // Sandkasse: testmiljøet, med de syntetiske medarbeiderne og «Vis som».
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
+  await settPublisertTil(p, null)
+  const gS = await grunnlag(p, 'arkitektB')
+  const syntetisk = (navn: string) => gS.medarbeidere.find((m) => m.navn === navn)!.id
+  await p.kall('arkitektB', 'select public.personal_endre_kalender($1, $2)', [
+    p.S,
+    JSON.stringify([{ medarbeider: syntetisk('Maja Holte'), dato: arbeidsdag(14), revisjon: null, status: S_ID.away }]),
+  ])
+  await publiseringOgKladd(p.S, p.id('adminB'), syntetisk('Jonas Vik'), syntetisk('Sanna Myhre'))
+  miljo.S = {
+    kontekst: await lesKontekst(p.S, p.id('arkitektB'), p.id('adminB'), syntetisk('Maja Holte'), p.id('vanligB')),
+    roller: { 'lokal administrator': 'localAdmin', vaktplanansvarlig: 'planner', kollega: 'reader', 'systemarkitekt som kollega': 'reader' },
+    utenfor: {
+      'lokal administrator i Q': q.konto.adminQ,
+      'vaktplanansvarlig i Q': q.konto.planQ,
+      'medlem av et annet fagmiljø': p.id('vanligA'),
+      'lokal administrator i et annet fagmiljø': p.id('adminA'),
+      'tidligere medlem': p.id('avsluttetA'),
+      'uten medlemskap': p.id('utenMedlemskap'),
+      utlogget: null,
+    },
+    id: { 'lokal administrator': p.id('arkitektB'), vaktplanansvarlig: p.id('adminB'), kollega: p.id('vanligB'), 'systemarkitekt som kollega': p.id('systemarkitekt') },
+  }
+}, 180_000)
+
+afterAll(async () => {
+  await p.db.close()
+})
+
+describe('funksjonene i kalenderen', () => {
+  it('er alle prøvd her: hver `personal_*`-funksjon og hver funksjon med kontrollen `personal`', async () => {
+    const { rows } = await p.db.query<{ signatur: string }>(`
+      select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as signatur
+      from pg_proc p where p.pronamespace = 'public'::regnamespace order by 1`)
+    const iDatabasen = rows.map((r) => r.signatur).filter((s) => s.startsWith('personal_') || FUNKSJONSKONTROLLER[s] === 'personal')
+    expect(iDatabasen.sort()).toEqual([...Object.keys(INNGANGER), ...Object.keys(TJENESTEFUNKSJONER)].sort())
+  })
+
+  for (const navn of ['Q', 'S'] as const) {
+    describe(navn === 'Q' ? 'i et aktivert fagmiljø (Q)' : 'i testmiljøet (Sandkasse)', () => {
+      it.each(Object.entries(INNGANGER))('%s', async (signatur, inngang) => {
+        const m = miljo[navn]
+        const args = inngang.argumenter(m.kontekst)
+        const sql = sqlFor(signatur, args.length)
+        const for_ = await avtrykk()
+        const svar: Record<string, string | null> = {}
+        for (const [hvem, rolle] of Object.entries(m.roller)) if (RANG[rolle] < RANG[inngang.minste]) svar[hvem] = await kode(m.id[hvem]!, sql, args)
+        for (const [hvem, konto] of Object.entries(m.utenfor)) svar[hvem] = await kode(konto, sql, args)
+        // Ingen fikk gjøre noe.
+        expect(await avtrykk()).toEqual(for_)
+        for (const [hvem, k] of Object.entries(svar)) {
+          if (hvem in m.roller) expect(k, `${hvem}: ${signatur}`).toBe('42501')
+          else expect(TILGANGSFEIL, `${hvem}: ${signatur} ga ${k}`).toContain(k)
+        }
+        // Den laveste rollen som skal ha den, kommer gjennom tilgangskontrollen (rullet tilbake).
+        const laveste = Object.entries(m.roller).find(([, r]) => r === inngang.minste)![0]
+        const prov = await p.prov(m.id[laveste]!, sql, args)
+        if (inngang.bareTestmiljo && navn === 'Q') expect('feil' in prov && prov.feil.code, `${signatur} utenfor et testmiljø`).toBeTruthy()
+        else expect(TILGANGSFEIL, `${laveste}: ${signatur} ga ${'feil' in prov ? prov.feil.code : 'svar'}`).not.toContain('feil' in prov ? prov.feil.code : null)
+      })
+    })
+  }
+
+  it('«Vis som» senker rollen på serveren: som kollega og som vaktplanansvarlig mister den lokale administratoren det rollen ikke har', async () => {
+    const m = miljo.S
+    for (const rolle of ['reader', 'planner'] as const) {
+      await p.kall(m.id['lokal administrator']!, 'select public.personal_vis_som($1, $2, null)', [p.S, rolle])
+      try {
+        const for_ = await avtrykk()
+        for (const [signatur, inngang] of Object.entries(INNGANGER)) {
+          if (RANG[inngang.minste] <= RANG[rolle]) continue
+          const args = inngang.argumenter(m.kontekst)
+          expect(await kode(m.id['lokal administrator']!, sqlFor(signatur, args.length), args), `Vis som ${rolle}: ${signatur}`).toBe('42501')
+        }
+        expect(await avtrykk()).toEqual(for_)
+      } finally {
+        await p.kall(m.id['lokal administrator']!, 'select public.personal_vis_som($1, null, null)', [p.S])
+      }
+    }
+  })
+
+  it('«Vis som» kan aldri gi mer enn rollen: en kollega kan ikke vise seg som vaktplanansvarlig', async () => {
+    const m = miljo.S
+    expect(TILGANGSFEIL.concat('22023')).toContain(await kode(m.id.kollega!, 'select public.personal_vis_som($1, $2, null)', [p.S, 'planner']))
+    expect((await grunnlag(p, m.id.kollega!)).rolle).toBe('reader')
+  })
+
+  it('funksjonen av i fagmiljøet: også den lokale administratoren får P0002 overalt', async () => {
+    const m = miljo.Q
+    await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'av', 'Av i testen')`, [m.kontekst.fagmiljo])
+    try {
+      const for_ = await avtrykk()
+      for (const [signatur, inngang] of Object.entries(INNGANGER)) {
+        const args = inngang.argumenter(m.kontekst)
+        for (const hvem of Object.keys(m.roller)) expect(await kode(m.id[hvem]!, sqlFor(signatur, args.length), args), `${hvem}: ${signatur}`).toBe('P0002')
+      }
+      expect(await avtrykk()).toEqual(for_)
+    } finally {
+      await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'På igjen i testen')`, [m.kontekst.fagmiljo])
+    }
+  })
+
+  it('dørklokkens fagmiljølister nevner bare fagmiljøene personen har en rolle i', async () => {
+    for (const navn of ['Q', 'S'] as const) {
+      const m = miljo[navn]
+      for (const [hvem, konto] of Object.entries(m.utenfor)) {
+        if (konto === null) continue
+        for (const handling of ['view', 'editCalendar', 'manageExemption']) {
+          const liste = await p.kall<string[] | null>(konto, 'select public.mine_personalfagmiljoer($1)', [handling])
+          expect(liste ?? [], `${hvem} ${handling}`).not.toContain(m.kontekst.fagmiljo)
+        }
+      }
+      for (const [hvem, rolle] of Object.entries(m.roller)) {
+        const liste = await p.kall<string[] | null>(m.id[hvem]!, `select public.mine_personalfagmiljoer('editCalendar')`)
+        expect((liste ?? []).includes(m.kontekst.fagmiljo), `${hvem}`).toBe(RANG[rolle] >= RANG.planner)
+      }
+    }
+  })
+})
+
+describe('forslaget på serveren (P4c)', () => {
+  it('funksjonene bare tjenesterollen når, avviser alle innloggede, også den lokale administratoren', async () => {
+    for (const navn of ['Q', 'S'] as const) {
+      const m = miljo[navn]
+      const for_ = await avtrykk()
+      for (const [signatur, argumenter] of Object.entries(TJENESTEFUNKSJONER)) {
+        for (const [hvem, konto] of [...Object.entries(m.id), ...Object.entries(m.utenfor)]) {
+          const args = argumenter(m.kontekst, konto)
+          expect(await kode(konto, sqlFor(signatur, args.length), args), `${hvem}: ${signatur}`).toBe('42501')
+        }
+      }
+      expect(await avtrykk()).toEqual(for_)
+    }
+  })
+
+  it('tjenesterollen gir grunnlaget og lagrer bare for en bruker som redigerer kalenderen i fagmiljøet', async () => {
+    for (const navn of ['Q', 'S'] as const) {
+      const m = miljo[navn]
+      const tjeneste = rpcSom(p, TJENESTEROLLEN)
+      const for_ = await avtrykk()
+      // Uten bruker (utlogget) avvises kallet som ugyldig før tilgangen; det prøves i endepunktet.
+      const personer = [...Object.entries(m.roller).filter(([, r]) => r === 'reader').map(([h]) => [h, m.id[h]!] as const), ...Object.entries(m.utenfor)]
+      for (const [hvem, konto] of personer.filter(([, k]) => k !== null)) {
+        for (const [signatur, argumenter] of Object.entries(TJENESTEFUNKSJONER)) {
+          const navnet = signatur.slice(0, signatur.indexOf('('))
+          const parametre = signatur.slice(signatur.indexOf('(') + 1, -1).split(', ').map((s) => s.split(' ')[0]!)
+          const verdier = argumenter(m.kontekst, konto)
+          const { error } = await tjeneste(navnet, Object.fromEntries(parametre.map((n, i) => [n, verdier[i]])))
+          expect(TILGANGSFEIL, `${navn} ${hvem}: ${signatur} ga ${error?.code ?? 'svar'}`).toContain(error?.code)
+        }
+      }
+      expect(await avtrykk()).toEqual(for_)
+      // Planleggeren får grunnlaget.
+      const { error } = await tjeneste('personal_fordelingsgrunnlag', { fagmiljo: m.kontekst.fagmiljo, bruker: m.id.vaktplanansvarlig, fra: m.kontekst.dag, til: addDays(m.kontekst.dag, 6) })
+      expect(error).toBeNull()
+    }
+  })
+
+  it('endepunktet avviser de samme personene før tjenesterollen brukes, og planleggeren får forslaget', async () => {
+    for (const navn of ['Q', 'S'] as const) {
+      const m = miljo[navn]
+      const kall: string[] = []
+      const oppsett = fordelingsoppsett(p, async (f) => void kall.push(f))
+      const post = (konto: string | null) =>
+        behandleFordeling(
+          new Request('http://lokal/api/personal-fordeling', {
+            method: 'POST',
+            headers: konto ? { authorization: `Bearer ${testtoken(konto)}` } : {},
+            body: JSON.stringify({ fagmiljo: m.kontekst.fagmiljo, fra: iDag, til: addDays(m.kontekst.dag, 4), modus: 'repair', forventetRevisjon: m.kontekst.kladdrevisjon }),
+          }),
+          {},
+          oppsett,
+        )
+      const for_ = await avtrykk()
+      for (const [hvem, konto] of [...Object.entries(m.roller).filter(([, r]) => r === 'reader').map(([h]) => [h, m.id[h]!] as const), ...Object.entries(m.utenfor)]) {
+        const r = await post(konto)
+        expect([401, 403, 404], `${navn} ${hvem}: ${r.status}`).toContain(r.status)
+      }
+      expect(kall).toEqual([])
+      expect(await avtrykk()).toEqual(for_)
+      const r = await post(m.id.vaktplanansvarlig!)
+      expect(r.status, await r.clone().text()).toBe(200)
+      expect(kall).toEqual(['personal_fordelingsgrunnlag', 'personal_lagre_forslag'])
+    }
+  })
+})
+
+describe('skjemaet `personal`', () => {
+  it('gir nettleseren ingen rettigheter til tabeller, sekvenser eller funksjoner der, og ingen bruk av skjemaet', async () => {
+    const { rows } = await p.somServer((tx) =>
+      tx.query<{ hva: string; rolle: string }>(`
+        select format('%s %s', c.relkind, c.relname) as hva, r.rolname as rolle
+        from pg_class c cross join (values ('anon'), ('authenticated')) r(rolname)
+        where c.relnamespace = 'personal'::regnamespace and c.relkind in ('r', 'v', 'm', 'S', 'p')
+          and (has_table_privilege(r.rolname, c.oid, 'select, insert, update, delete, truncate, references, trigger')
+               or (c.relkind = 'S' and has_sequence_privilege(r.rolname, c.oid, 'usage, select, update')))
+        union all
+        select format('f %s(%s)', f.proname, pg_get_function_identity_arguments(f.oid)), r.rolname
+        from pg_proc f cross join (values ('anon'), ('authenticated')) r(rolname)
+        where f.pronamespace = 'personal'::regnamespace and has_function_privilege(r.rolname, f.oid, 'execute')
+        union all
+        select 'skjemaet', r.rolname from (values ('anon'), ('authenticated')) r(rolname) where has_schema_privilege(r.rolname, 'personal', 'usage')`),
+    )
+    expect(rows).toEqual([])
+  })
+})

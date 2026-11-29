@@ -1,0 +1,236 @@
+/**
+ * Ytelsen i personalkalenderen med et helt år (P7a, #639, `docs/personal.md`
+ * §8.7 «Ytelse», K-DAT-6 og A-NY-16) i det lokale testmiljøet
+ * (docs/qa-testmiljo.md), med bare syntetiske medarbeidere i Sandkasse.
+ *
+ * Sandkasse får 18 syntetiske medarbeidere til (30 i alt), med en status de
+ * fleste hverdager i hele kalenderåret, også vakter og merknader, rett i
+ * tabellene som i K-DAT-6-testen. Så måles, som lokal administrator:
+ *
+ * - Y1 helåret: fra adressen til alle radene står, og hentingen av året;
+ * - Y2 statusboblen åpnes fra en celle i helåret;
+ * - Y3 ett steg med piltastene i helåret;
+ * - Y4 bytte mellom visningene (H → M → U → D → H);
+ * - Y5 smal skjerm (390 px) med berøring: dagsvisningen og helåret.
+ *
+ * Fristene er romslige for en delt maskin og fanger store tilbakefall, ikke
+ * små svingninger; tallene skrives ut. De ekstra medarbeiderne med
+ * registreringene fjernes etterpå, og publisert omfang settes tilbake.
+ *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalytelse.ts
+ */
+import { todayIn } from '@delt/personal/dates'
+import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
+import { apneTestmiljo } from './testmiljo'
+
+const s = await startLokalDatabase()
+const adminpassord = await sikreAdministrator(s)
+const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
+const sandkasse = sikreSandkasse(s, adminId)
+
+/** Fristene i millisekunder. */
+const FRIST = { helar: 4000, henting: 1000, boble: 500, piltast: 300, visning: 2500 }
+const AR = Number(todayIn('Europe/Oslo').slice(0, 4))
+const FRA = `${AR}-01-01`
+const TIL = `${AR}-12-31`
+const MERKE = 'Ytelse '
+
+/** Publisert omfang før kjøringen, som settes tilbake etterpå. */
+const publisertFor = lokalSql(s, `select coalesce((select publisert_til::text from personal.vaktplaner where fagmiljo_id = '${sandkasse}'), '')`)
+
+/** Fjerner bare det kjøringen la til: de ekstra medarbeiderne med registreringene deres. */
+function rydd() {
+  lokalSql(
+    s,
+    `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
+     delete from personal.oppforinger o using personal.medarbeidere m
+       where m.id = o.medarbeider_id and m.fagmiljo_id = '${sandkasse}' and m.syntetisk_navn like '${MERKE}%';
+     delete from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and syntetisk_navn like '${MERKE}%';
+     commit;`,
+  )
+  glemVisSom(s, adminId)
+}
+
+rydd()
+lokalSql(
+  s,
+  `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
+   insert into personal.medarbeidere (fagmiljo_id, syntetisk_navn, aktiv_fra)
+   select '${sandkasse}', '${MERKE}' || chr(64 + i), '${FRA}' from generate_series(1, 18) i;
+   with m as (select id, row_number() over (order by id) n from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and syntetisk_navn like '${MERKE}%'),
+   d as (select dag::date, row_number() over (order by dag) k from generate_series('${FRA}'::date, '${TIL}'::date, '1 day') dag where extract(isodow from dag) < 6)
+   insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon, merknad)
+   select '${sandkasse}', m.id, d.dag,
+     case (m.n + d.k) % 30 when 0 then 'vakt1' when 1 then 'vakt2'
+       else (array['borte', 'ferie', 'hjemmekontor', 'forskning', 'undervisning', 'avspasering', 'onske-fri', 'opplaering'])[1 + (m.n * 7 + d.k) % 8] end,
+     1, case when (m.n + d.k) % 11 = 0 then 'Syntetisk merknad' end
+   from m cross join d where (m.n * 3 + d.k) % 9 <> 0
+   on conflict on constraint oppforinger_celle do nothing;
+   insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${TIL}')
+   on conflict (fagmiljo_id) do update set publisert_til = greatest(personal.vaktplaner.publisert_til, excluded.publisert_til);
+   commit; analyze personal.oppforinger;`,
+)
+const medarbeidere = Number(lokalSql(s, `select count(*) from personal.medarbeidere where fagmiljo_id = '${sandkasse}'`))
+const oppforinger = Number(lokalSql(s, `select count(*) from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato between '${FRA}' and '${TIL}'`))
+logg(`Sandkasse ${sandkasse}: ${medarbeidere} medarbeidere, ${oppforinger} registreringer i ${AR}`)
+
+/** Tiden arbeidet tar, i hele millisekunder. */
+async function tid(arbeid: () => Promise<unknown>): Promise<number> {
+  const t = performance.now()
+  await arbeid()
+  return Math.round(performance.now() - t)
+}
+const radene = (side: Side) => side.locator('.kalender [data-mal-person]')
+const ferdig = async (side: Side) => (await side.locator('.kalender').count()) > 0 && (await side.locator('.kal__henter').count()) === 0
+/** Visningen slik glidebryteren sier den. */
+const visningen = async (side: Side): Promise<string> => (await side.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''
+/**
+ * Tiden fra et klikk på celle nr. `n` til statusboblen står og er tegnet (to bilderuter), målt i siden: det brukeren
+ * venter på, uten Playwrights egne kontroller før klikket.
+ */
+const klikkTilBoble = (side: Side, n: number): Promise<number> =>
+  side.evaluate(async (n: number) => {
+    const el = document.querySelectorAll<HTMLElement>('.kalender [data-mal-person]')[n]!
+    el.scrollIntoView({ block: 'center', inline: 'center' })
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    const t = performance.now()
+    const boble = new Promise<void>((ok) => {
+      const o = new MutationObserver(() => {
+        if (document.querySelector('[role="dialog"]')) (o.disconnect(), ok())
+      })
+      o.observe(document.body, { childList: true, subtree: true })
+    })
+    el.click()
+    await boble
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    return Math.round(performance.now() - t)
+  }, n)
+
+const miljo = await apneTestmiljo()
+try {
+  krev(medarbeidere >= 30, `bare ${medarbeidere} medarbeidere i Sandkasse`)
+  krev(oppforinger > 18 * 200, `bare ${oppforinger} registreringer i ${AR}`)
+  const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 } })
+  /** Varigheten av hvert kall til `personal_kalender`, fra forespørsel til svar. */
+  const hentinger: number[] = []
+  const start = new Map<unknown, number>()
+  admin.on('request', (r: Side) => {
+    if (/\/rpc\/personal_kalender\b/.test(r.url())) start.set(r, performance.now())
+  })
+  admin.on('requestfinished', (r: Side) => {
+    const t = start.get(r)
+    if (t !== undefined) hentinger.push(Math.round(performance.now() - t))
+  })
+  await admin.goto(`${miljo.url}/#/`)
+  await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+  if ((await admin.locator('.forside__tittel').first().innerText()) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
+  // Første innlasting av kalenderkoden telles ikke med.
+  await admin.goto(`${miljo.url}/#/kalender`)
+  await innen(30_000, 'kalenderen', () => ferdig(admin))
+
+  await punkt('Y1 helåret med 30 medarbeidere: alle radene står, og året hentes på under ett sekund (K-DAT-6)', async () => {
+    await admin.keyboard.press('h')
+    await innen(10_000, 'helåret', async () => /helår/i.test(await visningen(admin)))
+    hentinger.length = 0
+    const ms = await tid(async () => {
+      await admin.reload()
+      await innen(FRIST.helar * 3, 'helåret med alle radene', async () => (await ferdig(admin)) && /helår/i.test(await visningen(admin)))
+    })
+    const celler = await radene(admin).count()
+    krev(celler > 30 * 200, `bare ${celler} celler i helåret`)
+    await bilde(admin, 'y1-helar')
+    const henting = Math.max(...hentinger)
+    krev(ms < FRIST.helar, `helåret tok ${ms} ms, over ${FRIST.helar} ms`)
+    krev(henting < FRIST.henting, `hentingen av året tok ${henting} ms, over ${FRIST.henting} ms`)
+    return `${ms} ms til ${celler} celler; henting ${hentinger.join(', ')} ms`
+  })
+
+  await punkt('Y2 statusboblen åpnes fra en celle i helåret', async () => {
+    const ms = await klikkTilBoble(admin, 400)
+    await innen(5_000, 'statusboblen', () => admin.locator('[role="dialog"]').last().isVisible())
+    await bilde(admin, 'y2-boble')
+    await admin.keyboard.press('Escape')
+    await innen(5_000, 'boblen lukket', async () => (await admin.locator('[role="dialog"]').count()) === 0)
+    krev(ms < FRIST.boble, `boblen tok ${ms} ms, over ${FRIST.boble} ms`)
+    return `${ms} ms`
+  })
+
+  await punkt('Y3 ett steg med piltastene i helåret', async () => {
+    const fokus = () => admin.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-mal-dato') ?? '')
+    await radene(admin).nth(400).focus()
+    krev(await fokus(), 'cellen fikk ikke fokus')
+    const ms: number[] = []
+    for (let i = 0; i < 5; i++) {
+      const forrige = await fokus()
+      ms.push(
+        await tid(async () => {
+          await admin.keyboard.press('ArrowRight')
+          await innen(FRIST.piltast * 10, 'neste celle', async () => (await fokus()) !== forrige)
+        }),
+      )
+    }
+    const median = [...ms].sort((a, b) => a - b)[2]!
+    krev(median < FRIST.piltast, `piltastene tok ${ms.join(', ')} ms`)
+    return `${ms.join(', ')} ms`
+  })
+
+  await punkt('Y4 bytte mellom visningene med hurtigtastene', async () => {
+    const svar: string[] = []
+    for (const [tast, navn] of [
+      ['m', 'måned'],
+      ['u', 'uke'],
+      ['d', 'dag'],
+      ['h', 'helår'],
+    ] as const) {
+      await admin.locator('body').click({ position: { x: 5, y: 5 } })
+      const ms = await tid(async () => {
+        await admin.keyboard.press(tast)
+        await innen(FRIST.visning * 3, `visningen ${navn}`, async () => new RegExp(navn, 'i').test(await visningen(admin)) && (await ferdig(admin)))
+      })
+      svar.push(`${navn} ${ms} ms`)
+      krev(ms < FRIST.visning, `${navn} tok ${ms} ms, over ${FRIST.visning} ms`)
+    }
+    return svar.join(', ')
+  })
+
+  await punkt('Y5 smal skjerm med berøring: dagsvisningen og helåret med et helt år', async () => {
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    await mobil.goto(`${miljo.url}/#/kalender`)
+    await innen(30_000, 'kalenderen på smal skjerm', () => ferdig(mobil))
+    const svar: string[] = []
+    for (const [tast, navn] of [
+      ['d', 'dag'],
+      ['h', 'helår'],
+    ] as const) {
+      const ms = await tid(async () => {
+        await mobil.keyboard.press(tast)
+        await innen(FRIST.visning * 3, `visningen ${navn}`, async () => new RegExp(navn, 'i').test(await visningen(mobil)) && (await ferdig(mobil)))
+      })
+      const bredde: { side: number; vindu: number } = await mobil.evaluate(() => ({ side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }))
+      krev(bredde.side <= bredde.vindu, `${navn}: siden er ${bredde.side} px bred i et vindu på ${bredde.vindu} px`)
+      await bilde(mobil, `y5-${navn}`)
+      await mobil.emulateMedia({ colorScheme: 'dark' })
+      await bilde(mobil, `y5-${navn}-moerkt`)
+      await mobil.emulateMedia({ colorScheme: 'light' })
+      svar.push(`${navn} ${ms} ms`)
+      krev(ms < FRIST.visning, `${navn} tok ${ms} ms på smal skjerm, over ${FRIST.visning} ms`)
+    }
+    // Et trykk på en celle i helåret åpner boblen som bunnark.
+    const ms = await klikkTilBoble(mobil, 100)
+    await innen(5_000, 'bunnarket', () => mobil.locator('[role="dialog"]').last().isVisible())
+    await bilde(mobil, 'y5-bunnark')
+    svar.push(`bunnark ${ms} ms`)
+    krev(ms < FRIST.boble, `bunnarket tok ${ms} ms, over ${FRIST.boble} ms`)
+    return svar.join(', ')
+  })
+} finally {
+  rydd()
+  lokalSql(
+    s,
+    publisertFor
+      ? `update personal.vaktplaner set publisert_til = '${publisertFor}' where fagmiljo_id = '${sandkasse}'`
+      : `delete from personal.vaktplaner where fagmiljo_id = '${sandkasse}'`,
+  )
+  await miljo.avslutt()
+  rapport()
+}
