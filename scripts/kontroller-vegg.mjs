@@ -60,6 +60,8 @@ export const APNE_MODULER = new Map(
     'varslene om nye chatmeldinger på enheten, som avsluttes ved utlogging (docs/chatvarsler.md); ingen faglig innhold': [
       'src/chatvarsler/api.ts',
       'src/chatvarsler/enhet.ts',
+      // Abonnementet lagres bare med innloggingen til kontoen som slo på.
+      'src/auth/kontobundet.ts',
     ],
     'skjermbildene en bruker møter før innlogging er fullført': [
       'src/components/konto/Innlogging.tsx',
