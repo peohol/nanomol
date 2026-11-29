@@ -46,11 +46,14 @@ ikke er testmiljø (med syntetisk godkjenning) og Sandkasse.
   som er logget ut.
 - **Ingenting endres:** ingen tabell i skjemaet `personal` er endret etter
   forsøkene.
-- **Den laveste rollen som skal ha funksjonen**, kommer gjennom kontrollen med
-  de samme argumentene.
+- **Den laveste rollen som skal ha funksjonen**, får et svar med de samme
+  argumentene, og kallet virker: svaret er det ventede, og de ventede tabellene
+  endres (en funksjon som bare leser, endrer ingenting). Bevisste
+  forretningsfeil (feil antall udekkede ved publisering, en eldre revisjon av
+  kladden eller oppsettet) gir akkurat sin feil og endrer ingenting.
 
 Med funksjonen av i fagmiljøet får også den lokale administratoren «finnes
-ikke» overalt. «Vis som» senker rollen på serveren, og en kollega kan ikke vise
+ikke» overalt. Utenfor et testmiljø får alle «finnes ikke» fra «Vis som». «Vis som» senker rollen på serveren, og en kollega kan ikke vise
 seg som vaktplanansvarlig.
 
 For forslaget gjelder dette:
@@ -62,7 +65,8 @@ For forslaget gjelder dette:
   tjenesterollen brukes.
 
 Nettleseren har ingen rettigheter i skjemaet `personal`. Testen ble prøvd mot
-en svekket rolle (kollega med `editPeople`) og ble da rød.
+en svekket rolle (kollega med `editPeople`) og mot feil argumenter for den
+laveste rollen, og ble rød begge ganger.
 
 **Funn:** ingen hull.
 
@@ -70,7 +74,10 @@ en svekket rolle (kollega med `editPeople`) og ble da rød.
 
 Sandkasse ble fylt med 30 syntetiske medarbeidere og en status de fleste
 hverdager i hele året. Tallene er fra skymaskinen og et produksjonsbygg mot
-den lokale databasen.
+den lokale databasen. Kjøringen fjerner det den la inn og setter publisert
+omfang tilbake slik det var, også når oppsettet feiler; Y6 kontrollerer at
+Sandkasse er som før (prøvd med en feil i oppsettet, uten rad, med en rad
+uten dato og med en dato).
 
 | Måling | Resultat | Frist |
 | --- | --- | --- |

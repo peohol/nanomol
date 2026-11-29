@@ -13,8 +13,12 @@
  *   og vaktplanansvarlige, en systemarkitekt uten medlemskap, et tidligere og
  *   et invitert medlem, utlogget) får 42501 eller P0002 (som om funksjonen
  *   ikke fantes); og ingenting i skjemaet `personal` endres. Den laveste
- *   rollen som skal ha funksjonen, kommer gjennom tilgangskontrollen med de
- *   samme argumentene (rullet tilbake).
+ *   rollen som skal ha funksjonen, får et svar med de samme argumentene, og
+ *   kallet gjør det det skal (rullet tilbake): svaret har det `svar` krever,
+ *   og tabellene i `endrer` endres (en funksjon som bare leser, endrer
+ *   ingenting). Utenfor et testmiljø får også den rollen P0002 fra «Vis som».
+ * - Bevisste forretningsfeil (`FORRETNINGSFEIL`) gir akkurat sin kode for den
+ *   laveste rollen, ikke en tilgangsfeil, og endrer ingenting.
  * - «Vis som» i Sandkasse senker rollen også på serveren.
  * - Funksjonene bare tjenesterollen når (forslaget, P4c), avviser nettleseren,
  *   og tjenesterollen selv avviser dem som ikke redigerer kalenderen.
@@ -30,6 +34,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { FUNKSJONSKONTROLLER } from '../data/funksjonskontroller'
 import { behandleFordeling } from '../../personal/fordeling/endepunkt'
 import { avsluttMedlemskap, opprettMedlem } from '../hjelp/persongalleri'
+import type { Transaction } from '@electric-sql/pglite'
 import { feilFra, opprettBruker, som } from '../hjelp/testdatabase'
 import {
   byggPersonaldatabase,
@@ -61,6 +66,8 @@ interface Kontekst {
   publisering: number
   oppsettversjon: number
   medarbeiderrevisjon: number
+  /** Antallet udekkede plasser publiseringen av kladden krever bekreftet. */
+  udekket: number
   /** En bruker i fagmiljøet som kan bli vaktplanansvarlig. */
   medlem: string
   /** Oppsettet som gjelder, som `personal_lagre_oppsett` tar imot det. */
@@ -72,7 +79,14 @@ interface Inngang {
   minste: Rolle
   /** Argumentene, i rekkefølgen i signaturen. */
   argumenter: (k: Kontekst) => unknown[]
-  /** Bare i et testmiljø; utenfor avvises den for alle. */
+  /**
+   * Tabellene i skjemaet `personal` kallet skal endre for den laveste rollen. Uten: funksjonen bare leser, og ingenting
+   * endres.
+   */
+  endrer?: string[]
+  /** Det svaret til den laveste rollen skal vise, utover at det finnes. */
+  svar?: (svar: never, k: Kontekst) => boolean
+  /** Bare i et testmiljø; utenfor avvises den for alle med P0002 («Finnes ikke»). */
   bareTestmiljo?: true
 }
 
@@ -81,47 +95,123 @@ const nyIKladden = (k: Kontekst) => ({ medarbeider: k.annen, dato: k.dag, revisj
 
 /** Hver funksjon i `public` med kontrollen `personal`, med gyldige argumenter. */
 const INNGANGER: Record<string, Inngang> = {
-  'personal_grunnlag(fagmiljo uuid)': { minste: 'reader', argumenter: (k) => [k.fagmiljo] },
-  'personal_kalender(fagmiljo uuid, fra date, til date)': { minste: 'reader', argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)] },
-  'personal_historikk(fagmiljo uuid, fra date, til date)': { minste: 'planner', argumenter: (k) => [k.fagmiljo, k.borte.dato, k.borte.dato] },
+  'personal_grunnlag(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (g: { enhet: { id: string }; rolle: string }, k) => g.enhet.id === k.fagmiljo && g.rolle === 'reader',
+  },
+  'personal_kalender(fagmiljo uuid, fra date, til date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)],
+    svar: (c: { fra: string; oppforinger: unknown[] }, k) => c.fra === k.dag && Array.isArray(c.oppforinger),
+  },
+  'personal_historikk(fagmiljo uuid, fra date, til date)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.borte.dato, k.borte.dato],
+    svar: (h: { dato: string }[], k) => h.some((x) => x.dato === k.borte.dato),
+  },
   // En kollega endrer bare egne statuser (A-NY-17); en annens celle krever planleggeren.
   'personal_endre_kalender(fagmiljo uuid, endringer jsonb)': {
     minste: 'planner',
     argumenter: (k) => [k.fagmiljo, JSON.stringify([ny(k, k.annen, S_ID.homeOffice)])],
+    endrer: ['oppforinger', 'endringer'],
   },
   'personal_endre_kalender_med_kladd(fagmiljo uuid, endringer jsonb, kladd_ut jsonb, kladd_inn jsonb)': {
     minste: 'planner',
     argumenter: (k) => [k.fagmiljo, JSON.stringify([ny(k, k.annen, S_ID.homeOffice)]), '[]', '[]'],
+    endrer: ['oppforinger', 'endringer'],
   },
   'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato, true, k.borte.revisjon, k.borte.fritak_revisjon],
+    endrer: ['oppforinger', 'fritaksringer'],
   },
   'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)': {
     minste: 'planner',
-    argumenter: (k) => [k.fagmiljo, k.annen, JSON.stringify([S_ID.duty1, S_ID.duty2]), k.medarbeiderrevisjon],
+    // Bare Vakt 2: medarbeideren har Vakt 1 (Q) eller begge (Sandkasse) fra før, så kallet endrer noe.
+    argumenter: (k) => [k.fagmiljo, k.annen, JSON.stringify([S_ID.duty2]), k.medarbeiderrevisjon],
+    endrer: ['kvalifikasjoner', 'innstillingslogg'],
   },
   'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)': {
     minste: 'planner',
     argumenter: (k) => [k.fagmiljo, k.annen, JSON.stringify({ ordinary: [{ from: k.dag, percent: 60 }], temporary: [] }), k.medarbeiderrevisjon],
+    endrer: ['vaktandeler', 'innstillingslogg'],
   },
-  'personal_medlemmer(fagmiljo uuid)': { minste: 'localAdmin', argumenter: (k) => [k.fagmiljo] },
-  'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)': { minste: 'localAdmin', argumenter: (k) => [k.fagmiljo, k.medlem, true] },
+  'personal_medlemmer(fagmiljo uuid)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (m: { bruker: string; vaktplanansvarlig: boolean }[], k) => m.some((x) => x.bruker === k.medlem && !x.vaktplanansvarlig),
+  },
+  'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo, k.medlem, true],
+    endrer: ['vaktplanansvarlige'],
+  },
   'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon],
+    endrer: ['oppsett'],
+    svar: (o: { version: number }, k) => o.version === k.oppsettversjon + 1,
   },
-  'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': { minste: 'reader', argumenter: (k) => [k.fagmiljo, 'reader', null], bareTestmiljo: true },
-  'personal_kladd(fagmiljo uuid)': { minste: 'planner', argumenter: (k) => [k.fagmiljo] },
-  'personal_endre_kladd(fagmiljo uuid, endringer jsonb)': { minste: 'planner', argumenter: (k) => [k.fagmiljo, JSON.stringify([nyIKladden(k)])] },
-  'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': { minste: 'planner', argumenter: (k) => [k.fagmiljo, k.kladdrevisjon] },
-  // −1 er aldri riktig antall udekkede: planleggeren kommer gjennom tilgangen og får PT428.
+  'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, 'reader', null],
+    endrer: ['vis_som'],
+    svar: (v: { rolle: string; reell_rolle: string }) => v.rolle === 'reader' && v.reell_rolle === 'reader',
+    bareTestmiljo: true,
+  },
+  'personal_kladd(fagmiljo uuid)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (v: { kladd: { revisjon: number } | null }, k) => v.kladd?.revisjon === k.kladdrevisjon,
+  },
+  'personal_endre_kladd(fagmiljo uuid, endringer jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify([nyIKladden(k)])],
+    endrer: ['kladder', 'kladdceller'],
+  },
+  'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.kladdrevisjon],
+    endrer: ['kladder', 'kladdceller'],
+    svar: (v: { kladd: unknown }) => v.kladd === null,
+  },
   'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': {
     minste: 'planner',
-    argumenter: (k) => [k.fagmiljo, k.kladdrevisjon, -1],
+    argumenter: (k) => [k.fagmiljo, k.kladdrevisjon, k.udekket],
+    endrer: ['publiseringer', 'vaktplaner', 'kladder'],
   },
-  'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': { minste: 'planner', argumenter: (k) => [k.fagmiljo, k.publisering] },
+  'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.publisering],
+    endrer: ['publiseringer', 'vaktplaner'],
+  },
 }
+
+/**
+ * Bevisste forretningsfeil: den laveste rollen kommer gjennom tilgangen og får akkurat denne feilen, ikke en
+ * tilgangsfeil, og ingenting endres.
+ */
+const FORRETNINGSFEIL: { signatur: string; hva: string; argumenter: (k: Kontekst) => unknown[]; kode: string }[] = [
+  {
+    signatur: 'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)',
+    hva: 'feil antall udekkede bekreftet',
+    argumenter: (k) => [k.fagmiljo, k.kladdrevisjon, k.udekket + 1],
+    kode: 'PT428',
+  },
+  {
+    signatur: 'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)',
+    hva: 'en eldre revisjon av kladden',
+    argumenter: (k) => [k.fagmiljo, k.kladdrevisjon - 1],
+    kode: 'PT409',
+  },
+  {
+    signatur: 'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)',
+    hva: 'en eldre versjon av oppsettet',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify(k.oppsett), k.oppsettversjon - 1],
+    kode: 'PT409',
+  },
+]
 
 /** Funksjonene bare tjenesterollen når, med gyldige argumenter for `bruker` (P4c). */
 const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) => unknown[]> = {
@@ -136,6 +226,8 @@ const TJENESTEFUNKSJONER: Record<string, (k: Kontekst, bruker: string | null) =>
   ],
 }
 
+/** Den første personen med rollen. */
+const lavesteMed = (roller: Record<string, Rolle>, rolle: Rolle) => Object.entries(roller).find(([, r]) => r === rolle)![0]
 const sqlFor = (signatur: string, antall: number) => `select public.${signatur.slice(0, signatur.indexOf('('))}(${Array.from({ length: antall }, (_, i) => `$${i + 1}`).join(', ')})`
 
 let p: Personaldatabase
@@ -150,15 +242,45 @@ function arbeidsdag(n: number): string {
   return d
 }
 
-/** Et avtrykk av hver tabell i skjemaet `personal`, så en avvist handling kan vise at ingenting er endret. */
-async function avtrykk(): Promise<Record<string, string>> {
-  return p.somServer(async (tx) => {
-    const tabeller = (await tx.query<{ t: string }>(`select tablename as t from pg_tables where schemaname = 'personal' order by 1`)).rows.map((r) => r.t)
-    const svar: Record<string, string> = {}
-    for (const t of tabeller)
-      svar[t] = (await tx.query<{ h: string }>(`select md5(coalesce(string_agg(x::text, ',' order by x::text), '')) as h from personal.${t} x`)).rows[0]!.h
-    return svar
+type Sporring = Pick<Transaction, 'query'>
+
+/** Et avtrykk av hver tabell i skjemaet `personal`, lest med rettighetene transaksjonen har. */
+async function tabellavtrykk(tx: Sporring): Promise<Record<string, string>> {
+  const tabeller = (await tx.query<{ t: string }>(`select tablename as t from pg_tables where schemaname = 'personal' order by 1`)).rows.map((r) => r.t)
+  const svar: Record<string, string> = {}
+  for (const t of tabeller)
+    svar[t] = (await tx.query<{ h: string }>(`select md5(coalesce(string_agg(x::text, ',' order by x::text), '')) as h from personal.${t} x`)).rows[0]!.h
+  return svar
+}
+/** Avtrykket av skjemaet `personal`, så en avvist handling kan vise at ingenting er endret. */
+const avtrykk = () => p.somServer(tabellavtrykk)
+
+class Tilbake extends Error {}
+/**
+ * Kallet som personen i en transaksjon som rulles tilbake: SQLSTATE (null når det gikk), svaret, og
+ * tabellene i skjemaet `personal` kallet endret.
+ */
+async function prov(person: string, sql: string, argumenter: unknown[]): Promise<{ kode: string | null; svar: unknown; endret: string[] }> {
+  let utfall: { kode: string | null; svar: unknown; endret: string[] } | undefined
+  await som(p.db, person, async (tx) => {
+    const somServer = () => tx.query(`select set_config('role', 'none', true)`)
+    await somServer()
+    const for_ = await tabellavtrykk(tx)
+    await tx.query(`select set_config('role', 'authenticated', true)`)
+    await tx.query('savepoint kallet')
+    try {
+      const rad = (await tx.query<Record<string, unknown>>(sql, argumenter)).rows[0]
+      await somServer()
+      const etter = await tabellavtrykk(tx)
+      utfall = { kode: null, svar: rad ? Object.values(rad)[0] : null, endret: Object.keys(etter).filter((t) => etter[t] !== for_[t]) }
+    } catch (e) {
+      utfall = { kode: (e as { code?: string }).code ?? String(e), svar: null, endret: [] }
+    }
+    throw new Tilbake()
+  }).catch((e) => {
+    if (!(e instanceof Tilbake)) throw e
   })
+  return utfall!
 }
 
 /** SQLSTATE for kallet som personen (null = utlogget), eller null når det gikk. Kallet lagres når det går. */
@@ -172,7 +294,9 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
   const dag = arbeidsdag(21)
   const borteDag = arbeidsdag(14)
   const borte = (await kalender(p, admin, borteDag, borteDag, fagmiljo)).oppforinger.find((o) => o.medarbeider === annen && o.status === S_ID.away)!
-  const k = (await p.kall<{ kladd: { revisjon: number } | null; sistePublisering: { id: number } | null }>(planlegger, 'select public.personal_kladd($1)', [fagmiljo]))
+  const k = await p.kall<{ kladd: { revisjon: number } | null; sistePublisering: { id: number } | null }>(planlegger, 'select public.personal_kladd($1)', [fagmiljo])
+  const krav = await p.feil(planlegger, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, k.kladd!.revisjon, -1])
+  expect(krav?.code).toBe('PT428')
   const m = g.medarbeidere.find((x) => x.id === annen) as unknown as { revisjon: number }
   const regler = g.regelsett.at(-1)!
   const { version: _v, effectiveFrom: _e, ...gjeldende } = regler
@@ -185,6 +309,7 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
     publisering: k.sistePublisering!.id,
     oppsettversjon: regler.version,
     medarbeiderrevisjon: m.revisjon,
+    udekket: (JSON.parse(krav!.detail!) as { udekket: number }).udekket,
     medlem,
     oppsett: { enhet: { timeZone: g.enhet!.timeZone, workYearStartMonth: g.enhet!.workYearStartMonth, hideWeekendsByDefault: g.enhet!.hideWeekendsByDefault }, regler: gjeldende },
   }
@@ -320,10 +445,29 @@ describe('funksjonene i kalenderen', () => {
           else expect(TILGANGSFEIL, `${hvem}: ${signatur} ga ${k}`).toContain(k)
         }
         // Den laveste rollen som skal ha den, kommer gjennom tilgangskontrollen (rullet tilbake).
-        const laveste = Object.entries(m.roller).find(([, r]) => r === inngang.minste)![0]
-        const prov = await p.prov(m.id[laveste]!, sql, args)
-        if (inngang.bareTestmiljo && navn === 'Q') expect('feil' in prov && prov.feil.code, `${signatur} utenfor et testmiljø`).toBeTruthy()
-        else expect(TILGANGSFEIL, `${laveste}: ${signatur} ga ${'feil' in prov ? prov.feil.code : 'svar'}`).not.toContain('feil' in prov ? prov.feil.code : null)
+        const laveste = lavesteMed(m.roller, inngang.minste)
+        const utfall = await prov(m.id[laveste]!, sql, args)
+        const hva = `${laveste}: ${signatur} ga ${utfall.kode ?? 'svar'}`
+        if (inngang.bareTestmiljo && navn === 'Q') {
+          // Utenfor et testmiljø finnes den ikke, heller ikke for den som ellers ville hatt den.
+          expect(utfall.kode, hva).toBe('P0002')
+          expect(utfall.endret, hva).toEqual([])
+          return
+        }
+        expect(utfall.kode, hva).toBeNull()
+        expect(utfall.svar, hva).not.toBeNull()
+        if (inngang.svar) expect(inngang.svar(utfall.svar as never, m.kontekst), `${hva}: ${JSON.stringify(utfall.svar).slice(0, 300)}`).toBe(true)
+        if (inngang.endrer) expect(utfall.endret, hva).toEqual(expect.arrayContaining(inngang.endrer))
+        else expect(utfall.endret, `${hva}: en funksjon som bare leser`).toEqual([])
+      })
+
+      it.each(FORRETNINGSFEIL.map((f) => [`${f.signatur.slice(0, f.signatur.indexOf('('))} med ${f.hva}`, f] as const))('%s gir forretningsfeilen', async (_, f) => {
+        const m = miljo[navn]
+        const laveste = lavesteMed(m.roller, INNGANGER[f.signatur]!.minste)
+        const args = f.argumenter(m.kontekst)
+        const utfall = await prov(m.id[laveste]!, sqlFor(f.signatur, args.length), args)
+        expect(utfall.kode, `${laveste}: ${f.signatur}`).toBe(f.kode)
+        expect(utfall.endret).toEqual([])
       })
     })
   }

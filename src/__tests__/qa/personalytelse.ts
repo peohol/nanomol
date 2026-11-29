@@ -14,14 +14,17 @@
  * - Y5 smal skjerm (390 px) med berøring: dagsvisningen og helåret.
  *
  * Fristene er romslige for en delt maskin og fanger store tilbakefall, ikke
- * små svingninger; tallene skrives ut. De ekstra medarbeiderne med
- * registreringene fjernes etterpå, og publisert omfang settes tilbake.
+ * små svingninger; tallene skrives ut. Fra første endring i databasen, også
+ * når oppsettet eller nettleseren feiler: de ekstra medarbeiderne med
+ * registreringene fjernes, og publisert omfang settes tilbake nøyaktig slik det
+ * var (ingen rad, en rad uten dato eller en dato). Y6 kontrollerer til slutt at
+ * Sandkasse er som før kjøringen, så den kan gjentas uten rester.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalytelse.ts
  */
 import { todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
-import { apneTestmiljo } from './testmiljo'
+import { apneTestmiljo, type Testmiljo } from './testmiljo'
 
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
@@ -35,8 +38,18 @@ const FRA = `${AR}-01-01`
 const TIL = `${AR}-12-31`
 const MERKE = 'Ytelse '
 
-/** Publisert omfang før kjøringen, som settes tilbake etterpå. */
-const publisertFor = lokalSql(s, `select coalesce((select publisert_til::text from personal.vaktplaner where fagmiljo_id = '${sandkasse}'), '')`)
+/** Raden for publisert omfang som JSON, eller `null` når Sandkasse ikke har noen. */
+const vaktplanraden = (): string | null =>
+  lokalSql(s, `select coalesce((select to_jsonb(v)::text from personal.vaktplaner v where fagmiljo_id = '${sandkasse}'), '')`) || null
+/** Et avtrykk av Sandkasses medarbeidere, registreringer og publiserte omfang, for å vise at kjøringen ikke etterlot noe. */
+const avtrykk = () =>
+  lokalSql(
+    s,
+    `select md5(concat_ws('|',
+       (select string_agg(x::text, ',' order by x::text) from personal.medarbeidere x where fagmiljo_id = '${sandkasse}'),
+       (select string_agg(x::text, ',' order by x::text) from personal.oppforinger x where fagmiljo_id = '${sandkasse}'),
+       (select string_agg(x::text, ',' order by x::text) from personal.vaktplaner x where fagmiljo_id = '${sandkasse}')))`,
+  )
 
 /** Fjerner bare det kjøringen la til: de ekstra medarbeiderne med registreringene deres. */
 function rydd() {
@@ -50,29 +63,6 @@ function rydd() {
   )
   glemVisSom(s, adminId)
 }
-
-rydd()
-lokalSql(
-  s,
-  `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
-   insert into personal.medarbeidere (fagmiljo_id, syntetisk_navn, aktiv_fra)
-   select '${sandkasse}', '${MERKE}' || chr(64 + i), '${FRA}' from generate_series(1, 18) i;
-   with m as (select id, row_number() over (order by id) n from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and syntetisk_navn like '${MERKE}%'),
-   d as (select dag::date, row_number() over (order by dag) k from generate_series('${FRA}'::date, '${TIL}'::date, '1 day') dag where extract(isodow from dag) < 6)
-   insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon, merknad)
-   select '${sandkasse}', m.id, d.dag,
-     case (m.n + d.k) % 30 when 0 then 'vakt1' when 1 then 'vakt2'
-       else (array['borte', 'ferie', 'hjemmekontor', 'forskning', 'undervisning', 'avspasering', 'onske-fri', 'opplaering'])[1 + (m.n * 7 + d.k) % 8] end,
-     1, case when (m.n + d.k) % 11 = 0 then 'Syntetisk merknad' end
-   from m cross join d where (m.n * 3 + d.k) % 9 <> 0
-   on conflict on constraint oppforinger_celle do nothing;
-   insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${TIL}')
-   on conflict (fagmiljo_id) do update set publisert_til = greatest(personal.vaktplaner.publisert_til, excluded.publisert_til);
-   commit; analyze personal.oppforinger;`,
-)
-const medarbeidere = Number(lokalSql(s, `select count(*) from personal.medarbeidere where fagmiljo_id = '${sandkasse}'`))
-const oppforinger = Number(lokalSql(s, `select count(*) from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato between '${FRA}' and '${TIL}'`))
-logg(`Sandkasse ${sandkasse}: ${medarbeidere} medarbeidere, ${oppforinger} registreringer i ${AR}`)
 
 /** Tiden arbeidet tar, i hele millisekunder. */
 async function tid(arbeid: () => Promise<unknown>): Promise<number> {
@@ -108,8 +98,34 @@ const klikkTilBoble = (side: Side, n: number, grense = 10_000): Promise<number> 
     return Math.round(performance.now() - t)
   }, [n, grense] as [number, number])
 
-const miljo = await apneTestmiljo()
+/** Publisert omfang og avtrykket før kjøringen; satt før første endring, så `finally` alltid kan sette det tilbake. */
+const utgangspunkt = { rad: vaktplanraden(), avtrykk: '' }
+let aapent: Testmiljo | undefined
 try {
+  rydd()
+  utgangspunkt.avtrykk = avtrykk()
+  lokalSql(
+    s,
+    `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
+     insert into personal.medarbeidere (fagmiljo_id, syntetisk_navn, aktiv_fra)
+     select '${sandkasse}', '${MERKE}' || chr(64 + i), '${FRA}' from generate_series(1, 18) i;
+     with m as (select id, row_number() over (order by id) n from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and syntetisk_navn like '${MERKE}%'),
+     d as (select dag::date, row_number() over (order by dag) k from generate_series('${FRA}'::date, '${TIL}'::date, '1 day') dag where extract(isodow from dag) < 6)
+     insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon, merknad)
+     select '${sandkasse}', m.id, d.dag,
+       case (m.n + d.k) % 30 when 0 then 'vakt1' when 1 then 'vakt2'
+         else (array['borte', 'ferie', 'hjemmekontor', 'forskning', 'undervisning', 'avspasering', 'onske-fri', 'opplaering'])[1 + (m.n * 7 + d.k) % 8] end,
+       1, case when (m.n + d.k) % 11 = 0 then 'Syntetisk merknad' end
+     from m cross join d where (m.n * 3 + d.k) % 9 <> 0
+     on conflict on constraint oppforinger_celle do nothing;
+     insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${TIL}')
+     on conflict (fagmiljo_id) do update set publisert_til = greatest(personal.vaktplaner.publisert_til, excluded.publisert_til);
+     commit; analyze personal.oppforinger;`,
+  )
+  const medarbeidere = Number(lokalSql(s, `select count(*) from personal.medarbeidere where fagmiljo_id = '${sandkasse}'`))
+  const oppforinger = Number(lokalSql(s, `select count(*) from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato between '${FRA}' and '${TIL}'`))
+  logg(`Sandkasse ${sandkasse}: ${medarbeidere} medarbeidere, ${oppforinger} registreringer i ${AR}`)
+  const miljo = (aapent = await apneTestmiljo())
   krev(medarbeidere >= 30, `bare ${medarbeidere} medarbeidere i Sandkasse`)
   krev(oppforinger > 18 * 200, `bare ${oppforinger} registreringer i ${AR}`)
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 } })
@@ -226,14 +242,24 @@ try {
     krev(ms < FRIST.boble, `bunnarket tok ${ms} ms, over ${FRIST.boble} ms`)
     return svar.join(', ')
   })
+} catch (e) {
+  // En feil i oppsettet eller i oppstarten av nettleseren gjør kjøringen rød; ryddingen under skjer uansett.
+  await punkt('Oppsettet av Sandkasse og testmiljøet', async () => {
+    throw e
+  })
 } finally {
-  rydd()
-  lokalSql(
-    s,
-    publisertFor
-      ? `update personal.vaktplaner set publisert_til = '${publisertFor}' where fagmiljo_id = '${sandkasse}'`
-      : `delete from personal.vaktplaner where fagmiljo_id = '${sandkasse}'`,
-  )
-  await miljo.avslutt()
+  await punkt('Y6 ingen rester: Sandkasse er som før kjøringen', async () => {
+    rydd()
+    lokalSql(
+      s,
+      utgangspunkt.rad
+        ? `update personal.vaktplaner v set publisert_til = r.publisert_til from jsonb_populate_record(null::personal.vaktplaner, '${utgangspunkt.rad}') r where v.fagmiljo_id = '${sandkasse}'`
+        : `delete from personal.vaktplaner where fagmiljo_id = '${sandkasse}'`,
+    )
+    krev(vaktplanraden() === utgangspunkt.rad, `publisert omfang er ${vaktplanraden() ?? 'ingen rad'}, var ${utgangspunkt.rad ?? 'ingen rad'}`)
+    krev(!utgangspunkt.avtrykk || avtrykk() === utgangspunkt.avtrykk, 'medarbeiderne, registreringene eller publisert omfang i Sandkasse er ikke som før')
+    return utgangspunkt.rad ? `publisert omfang tilbake til ${utgangspunkt.rad}` : 'ingen rad for publisert omfang, som før'
+  })
+  await aapent?.avslutt()
   rapport()
 }
