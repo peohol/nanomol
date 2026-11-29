@@ -20,7 +20,7 @@ import type { Faneinnhold } from '../faner'
 import { Hentestatus, KIkon, Knapp, StatusIkon } from './deler'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
-import { udekketIPlanen, useKladd, type Grunnlag, type Kladdlag } from './Kladdlag'
+import { OPPDATERES, udekketIPlanen, useKladd, type Grunnlag, type Kladdlag } from './Kladdlag'
 import type { SistePublisering } from './kladd'
 import { dato, kortnavn, toneKlasse } from './visning'
 import './vaktfordeling.css'
@@ -65,10 +65,25 @@ export function Vaktfordeling() {
   )
 }
 
+/** Hvorfor det som vises, kan være foreldet: en feil, eller en henting som pågår. */
+function Usikkert({ k }: { k: Kladdlag }) {
+  if (!k.usikkert) return null
+  return k.usikkert === OPPDATERES ? (
+    <p className="vaktfordeling__dempet" role="status">
+      {k.usikkert}
+    </p>
+  ) : (
+    <p className="vaktfordeling__advarsel" role="status">
+      <KIkon navn="advarsel" /> {k.usikkert}
+    </p>
+  )
+}
+
 /**
  * En bekreftelse som gjelder nøyaktig det som ble vist da den ble åpnet. Er
  * det endret siden (`gyldig` usann), kan den ikke bekreftes: brukeren ser
- * det nye grunnlaget først (`onOppdater`).
+ * det nye grunnlaget først (`onOppdater`). Mens det som vises kan være
+ * foreldet, kan den heller ikke bekreftes.
  */
 function Bekreftelse(props: {
   apen: boolean
@@ -76,7 +91,9 @@ function Bekreftelse(props: {
   gyldig: boolean
   endret: string
   bekreft: string
-  arbeider: boolean
+  k: Kladdlag
+  /** Grunnlaget hentes på nytt: ingenting kan bekreftes ennå. */
+  venter?: boolean
   onBekreft: () => void
   onOppdater: () => void
   onLukk: () => void
@@ -94,18 +111,18 @@ function Bekreftelse(props: {
             Avbryt
           </Knapp>
           {props.gyldig ? (
-            <Knapp variant="primary" data-autofocus="" disabled={props.arbeider} onClick={props.onBekreft}>
+            <Knapp variant="primary" data-autofocus="" disabled={props.k.arbeider || props.venter || !!props.k.usikkert} onClick={props.onBekreft}>
               {props.bekreft}
             </Knapp>
           ) : (
-            <Knapp variant="primary" data-autofocus="" disabled={props.arbeider} onClick={props.onOppdater}>
+            <Knapp variant="primary" data-autofocus="" disabled={props.k.arbeider || props.venter} onClick={props.onOppdater}>
               Se det nye grunnlaget
             </Knapp>
           )}
         </div>
       }
     >
-      {props.gyldig ? null : (
+      {props.gyldig ? <Usikkert k={props.k} /> : (
         <p className="vaktfordeling__advarsel" role="alert">
           <KIkon navn="advarsel" /> {props.endret}
         </p>
@@ -146,7 +163,7 @@ function Publiseringsstatus({ k }: { k: Kladdlag }) {
         gyldig={!!bekreft && p?.id === bekreft.id}
         endret="En nyere publisering er gjort, eller denne kan ikke trekkes tilbake lenger."
         bekreft="Trekk tilbake"
-        arbeider={k.arbeider}
+        k={k}
         onBekreft={() => {
           const id = bekreft!.id
           settBekreft(null)
@@ -220,11 +237,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
           </Knapp>
         </div>
       </div>
-      {k.usikkert ? (
-        <p className="vaktfordeling__advarsel" role="status">
-          <KIkon navn="advarsel" /> {k.usikkert}
-        </p>
-      ) : null}
+      <Usikkert k={k} />
       <p className="vaktfordeling__dempet">Kladden har stiplet ramme i kalenderen og justeres der. Kollegene ser den ikke før den er publisert.</p>
       {plan.foreldet ? (
         <p className="vaktfordeling__advarsel" role="status">
@@ -269,7 +282,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
         gyldig={gyldig}
         endret="Kladden er endret mens bekreftelsen sto åpen."
         bekreft="Forkast kladden"
-        arbeider={k.arbeider}
+        k={k}
         onBekreft={() => {
           const g = bekreft!.grunnlag!
           settBekreft(null)
@@ -289,7 +302,8 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
         gyldig={gyldig}
         endret={bekreft?.grunnlag ? 'Kladden eller kalenderen er endret mens bekreftelsen sto åpen.' : 'Henter planen på nytt …'}
         bekreft={`Publiser med ${flertall(n, 'udekket plass', 'udekkede plasser')}`}
-        arbeider={k.arbeider || !bekreft?.grunnlag}
+        k={k}
+        venter={!bekreft?.grunnlag}
         onBekreft={() => void publiser(bekreft!.grunnlag!, n)}
         onOppdater={oppdater}
         onLukk={() => settBekreft(null)}

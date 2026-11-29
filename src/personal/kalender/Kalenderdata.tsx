@@ -123,6 +123,13 @@ export interface Kalenderdata {
   hentefeil: string | null
   provIgjen: () => void
   /**
+   * Noe som er vist, hentes på nytt eller venter på det: en henting som
+   * feilet (også etter «Prøv igjen», til den har lyktes), eller en måned som
+   * er endret og hentes eller skal hentes igjen. Det som vises, kan være
+   * foreldet så lenge.
+   */
+  oppdateres: boolean
+  /**
    * Sanntiden er nede: andres endringer kommer ikke inn av seg selv, så det
    * som vises, kan være foreldet. Står til kanalen er tilkoblet igjen og alt
    * som er hentet, er hentet på nytt etter det; en vanlig henting alene
@@ -166,8 +173,32 @@ export interface Kalenderdata {
   hentPaNytt: (fra: IsoDate, til: IsoDate) => Promise<void>
   /** En endring venter på svar eller sendes nå. */
   lagrer: () => boolean
-  /** Kladden slik databasen svarte på den siste endringen sendt med kladdcellene. */
-  kladdsvar: Kladdsvar | null
+  /** Kladden slik databasen svarte på den siste endringen sendt med kladdcellene, og når kallet begynte (`tikk`). */
+  kladdsvar: { svar: Kladdsvar; startet: number } | null
+  /**
+   * Gir endringene som tok kladdceller ut av kladden, de nye revisjonene der
+   * de forventet nøyaktig de gamle (en egen angre eller gjør om i kladden).
+   */
+  bindKladd: (o: Overgang) => void
+  /**
+   * Følger egne angre og gjør om i kalenderen: revisjonene cellene hadde og
+   * fikk, i kalenderen og for kladdcellene som ble satt inn igjen. Svarer med
+   * en funksjon som avslutter.
+   */
+  paEgneOverganger: (lytter: (o: { operativ: Overgang; kladd: Overgang }) => void) => () => void
+}
+
+/** Revisjonene celler hadde før en egen angre eller gjør om, og de fikk (`null`: tom celle eller ikke i kladden). */
+export interface Overgang {
+  gammel: ReadonlyMap<string, number | null>
+  ny: ReadonlyMap<string, number | null>
+}
+
+/** Revisjonen byttet der den er nøyaktig den gamle i overgangen; ellers `undefined`. */
+export function byttRevisjon(k: string, r: number | null, o: Overgang): number | null | undefined {
+  if (!o.gammel.has(k) || o.gammel.get(k) !== r || !o.ny.has(k)) return undefined
+  const n = o.ny.get(k)!
+  return n === r ? undefined : n
 }
 
 const Kontekst = createContext<Kalenderdata | null>(null)
@@ -178,6 +209,10 @@ export const KalenderdataKontekst = Kontekst
 /** Stegnumrene øker for hver endring i alle lagene, så historiene kan flettes. */
 let stegnr = 0
 export const nyttSteg = (): number => (stegnr += 1)
+
+/** En klokke for rekkefølgen mellom kall og hentinger i alle lagene: et svar på et kall som begynte før en henting ble ferdig, kan være eldre enn den. */
+let klokke = 0
+export const tikk = (): number => (klokke += 1)
 
 export function useKalender(): Kalenderdata {
   const k = useContext(Kontekst)
@@ -242,8 +277,8 @@ interface Venter {
   resultat?: Map<string, Celleversjon | null>
   /** Kladdcellene endringen tar ut av kladden og setter inn igjen (`personal_endre_kalender_med_kladd`). */
   kladd?: { ut: readonly Kladdcelle[]; inn: readonly Kladdcelle[] }
-  /** Kladden slik databasen svarte. */
-  kladdsvar?: Kladdsvar
+  /** Kladden slik databasen svarte, og når kallet begynte. */
+  kladdsvar?: { svar: Kladdsvar; startet: number }
 }
 
 /** Tilstanden en visning ble tegnet fra: det hentede og endringene som ventet. */
@@ -320,6 +355,55 @@ function medGjenopprettede(liste: Historie[], x: Historie, lagret: Historie): Hi
   })
 }
 
+/**
+ * Revisjonene en egen angre eller gjør om (`x`, lagret som `lagret`) ga:
+ * cellene i kalenderen fikk tilbake innholdet de hadde med revisjonen
+ * `forVersjon`, nå med en ny, og kladdcellene en angre satte inn igjen, fikk
+ * nye revisjoner. En gjør om som tar dem ut igjen, binder ingenting: stegene
+ * som forventet dem, kommer først etter en ny angre.
+ */
+function egneOverganger(v: Venter, x: Historie, lagret: Historie): { operativ: Overgang; kladd: Overgang } {
+  const operativ = { gammel: new Map<string, number | null>(), ny: new Map<string, number | null>() }
+  for (const c of x.celler) {
+    const k = cellKey(c.personId, c.date)
+    const ny = lagret.celler.find((y) => cellKey(y.personId, y.date) === k)
+    if (!ny) continue
+    operativ.gammel.set(k, c.forVersjon?.revisjon ?? null)
+    operativ.ny.set(k, ny.etterVersjon?.revisjon ?? null)
+  }
+  const kladd = { gammel: new Map<string, number | null>(), ny: new Map<string, number | null>() }
+  if (v.kladd?.inn.length) {
+    const nye = new Map((v.kladdsvar?.svar.kladd?.celler ?? []).map((c) => [cellKey(c.personId, c.date), c.revisjon ?? null]))
+    for (const c of v.kladd.inn) {
+      const k = cellKey(c.personId, c.date)
+      kladd.gammel.set(k, c.revisjon ?? null)
+      kladd.ny.set(k, nye.get(k) ?? null)
+    }
+  }
+  return { operativ, kladd }
+}
+
+/**
+ * Kladdcellene endringene tok ut, med de nye revisjonene der de var nøyaktig
+ * de gamle. En celle som ikke er i kladden nå (en egen angre i kladden tok den
+ * ut), står uten revisjon til en gjør om setter den inn igjen.
+ */
+function medKladdrevisjoner(liste: Historie[], o: Overgang): Historie[] {
+  if (!o.gammel.size) return liste
+  return liste.map((h) => {
+    if (!h.kladd) return h
+    let endret = false
+    const kladd = h.kladd.map((c) => {
+      const n = byttRevisjon(cellKey(c.personId, c.date), c.revisjon ?? null, o)
+      if (n === undefined) return c
+      endret = true
+      const { revisjon: _r, ...uten } = c
+      return n === null ? uten : { ...uten, revisjon: n }
+    })
+    return endret ? { ...h, kladd } : h
+  })
+}
+
 interface Bekreftet {
   entries: CalendarEntry[]
   versjoner: Map<string, Celleversjon>
@@ -372,7 +456,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const [toasts, setToasts] = useState<Melding[]>([])
   const [kladdklokke, setKladdklokke] = useState(0)
-  const [kladdsvar, setKladdsvar] = useState<Kladdsvar | null>(null)
+  const [kladdsvar, setKladdsvar] = useState<Kalenderdata['kladdsvar']>(null)
+  const [oppdateres, settOppdateres] = useState(false)
 
   const role = grunnlag.rolle
   const meg = grunnlag.meg
@@ -486,6 +571,14 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const versjonAv = useRef(new WeakMap<CalendarEntry, Celleversjon>())
   /** Endringen fra denne fanen hver viste registrering kommer fra, til den er lagret og hentet. */
   const fraEndring = useRef(new WeakMap<CalendarEntry, Venter>())
+  /** Lagene over som følger egne angre og gjør om (`paEgneOverganger`). */
+  const lyttere = useRef(new Set<(o: { operativ: Overgang; kladd: Overgang }) => void>())
+  /** `oppdateres`: en måned som er vist, er utdatert, skal hentes igjen eller hentes på nytt nå. */
+  const merk = useCallback(() => {
+    if (!levende.current) return
+    const vist = ref.current.maneder
+    settOppdateres(utdaterte.current.size > 0 || skitne.current.size > 0 || [...henter.current].some((m) => vist.has(m)))
+  }, [])
 
   const legg = useCallback(
     (rader: { maned: Maned; oppforinger: Lestoppforing[] }[]) =>
@@ -509,12 +602,14 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     async (onskede: readonly Maned[], paNytt = false) => {
       if (paNytt) for (const m of onskede) if (henter.current.has(m)) skitne.current.add(m)
       const nye = onskede.filter((m) => !henter.current.has(m))
-      if (!nye.length) return
+      if (!nye.length) return merk()
       if (ref.current.venter.length) {
         for (const m of nye) skitne.current.add(m)
+        merk()
         return
       }
       for (const m of nye) henter.current.add(m)
+      merk()
       /** Månedene dette kallet har fått oppdatert eller lagt til side for en ny henting. */
       const ferdige = new Set<Maned>()
       try {
@@ -547,8 +642,9 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         skitne.current.clear()
         void hent(igjen, true)
       }
+      merk()
     },
-    [fagmiljo, legg, settSanntid],
+    [fagmiljo, legg, settSanntid, merk],
   )
 
   const vis = useCallback((fra: IsoDate, til: IsoDate) => {
@@ -682,9 +778,10 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       const endret = new Set(celler.map(nokkelFor))
       const berort = new Set([...endret, ...v.mal.keys()])
       if (endringer.length && v.kladd) {
+        const startet = tikk()
         const r = await endreKalenderMedKladd(fagmiljo, endringer, kladdUt(v.kladd.ut), kladdInn(v.kladd.inn))
         leggCeller(r.celler)
-        v.kladdsvar = r.kladd
+        v.kladdsvar = { svar: r.kladd, startet }
       } else if (endringer.length) leggCeller(await endreKalender(fagmiljo, endringer))
       const b1 = bekreftetFra(ref.current.maneder)
       // En celle endringen ikke rørte, står slik brukeren så den.
@@ -726,13 +823,16 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
             : undefined
           if (v.kladdsvar) setKladdsvar(v.kladdsvar)
           if (lagret) {
+            const o = v.slag.type === 'ny' ? null : egneOverganger(v, v.slag.historie, lagret)
             setHistorie((h) => {
               if (v.slag.type === 'ny') return { past: [...h.past, lagret].slice(-MAKS_HISTORIE), future: [] }
               const x = v.slag.historie
-              const past = medGjenopprettede(h.past.filter((y) => y !== x), x, lagret)
-              const future = medGjenopprettede(h.future.filter((y) => y !== x), x, lagret)
+              const past = medKladdrevisjoner(medGjenopprettede(h.past.filter((y) => y !== x), x, lagret), o!.kladd)
+              const future = medKladdrevisjoner(medGjenopprettede(h.future.filter((y) => y !== x), x, lagret), o!.kladd)
               return v.slag.type === 'angre' ? { past, future: [lagret, ...future] } : { past: [...past, lagret], future }
             })
+            // Lagene over (kladden) binder stegene sine til de nye revisjonene.
+            if (o) for (const f of lyttere.current) f(o)
           }
           if (v.varsel) notify(v.varsel.tekst, v.varsel.tone, lagret?.nr)
         } catch (e) {
@@ -872,6 +972,14 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   )
   const redo = useCallback(() => steg('gjorom'), [steg])
   const glemGjorOm = useCallback(() => setHistorie((h) => (h.future.length ? { ...h, future: [] } : h)), [])
+  const paEgneOverganger = useCallback((f: (o: { operativ: Overgang; kladd: Overgang }) => void) => {
+    lyttere.current.add(f)
+    return () => void lyttere.current.delete(f)
+  }, [])
+  const bindKladd = useCallback(
+    (o: Overgang) => setHistorie((h) => ({ past: medKladdrevisjoner(h.past, o), future: medKladdrevisjoner(h.future, o) })),
+    [],
+  )
   const revisjon = useCallback((e: CalendarEntry) => versjonAv.current.get(e)?.revisjon, [])
   const hentPaNytt = useCallback((fra: IsoDate, til: IsoDate) => hent(manederI(fra, til).filter((m) => ref.current.maneder.has(m)), true), [hent])
   const lagrer = useCallback(() => kjorer.current || ref.current.venter.length > 0, [])
@@ -901,6 +1009,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     hentet,
     hentefeil,
     provIgjen,
+    oppdateres,
     sanntidNede: kanVaereForeldet(sanntid),
     commit,
     undo,
@@ -919,6 +1028,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     hentPaNytt,
     lagrer,
     kladdsvar,
+    bindKladd,
+    paEgneOverganger,
   }
   return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
 }
@@ -942,6 +1053,6 @@ export function angreFraMelding(toasts: readonly Melding[], id: number, undoNr: 
 function kladdcellerEtter(v: Venter): Kladdcelle[] {
   if (!v.kladd) return []
   if (!v.kladd.inn.length) return [...v.kladd.ut]
-  const nye = new Map((v.kladdsvar?.kladd?.celler ?? []).map((c) => [cellKey(c.personId, c.date), c]))
+  const nye = new Map((v.kladdsvar?.svar.kladd?.celler ?? []).map((c) => [cellKey(c.personId, c.date), c]))
   return v.kladd.inn.flatMap((c) => nye.get(cellKey(c.personId, c.date)) ?? [])
 }

@@ -1146,7 +1146,11 @@ bindende detaljspesifikasjon.
   Angre og gjør om går ett steg av gangen i laget steget hører til, i
   rekkefølgen stegene ble gjort, også fra «Angre» i en melding; en operativ
   endring som tok en vakt ut av kladden, setter den inn igjen når den angres,
-  i samme kall (`Kladdlag.tsx`, `personal_endre_kalender_med_kladd`). Låsen
+  i samme kall (`Kladdlag.tsx`, `personal_endre_kalender_med_kladd`). En egen
+  angre eller gjør om i ett lag gir stegene i begge lagene som forventet
+  nøyaktig de cellene, de nye revisjonene, så kjeden går gjennom begge lagene
+  i samme celle; en endring fra en annen stopper den. Et vaktfritak alene
+  rører aldri kladden (K-TIL-7). Låsen
   står i statusboblen og kan også fjernes. Fanen Vaktfordeling viser hvor
   langt planen er publisert, kladden med endringene per dag og vakttype
   (det som erstattes under vakttypen det hadde), konfliktene og de udekkede
@@ -1157,7 +1161,9 @@ bindende detaljspesifikasjon.
   bekreftes. Publisering, Avbryt, tilbaketrekking og «Fjern konfliktene» er
   egne handlinger, ikke steg som kan angres. Feiler hentingen av kalenderen
   eller kladden, står feilen med «Prøv igjen», og publisering og Avbryt er
-  sperret til det er hentet. Det automatiske forslaget kommer i P4c. Personalikonene tegnes med
+  sperret til det er hentet, også mens «Prøv igjen» eller en ny henting av
+  noe som er vist, pågår. Et svar på et eget kall skriver ikke over en nyere
+  kladd som er hentet imens: kladden hentes da én gang til. Det automatiske forslaget kommer i P4c. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én

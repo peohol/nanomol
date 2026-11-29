@@ -275,6 +275,26 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     expect(c.revisjon).toBe(1)
   })
 
+  it('et vaktfritak alene er operativt og rører aldri kladden; på en registrering fra kladden avvises det', () => {
+    const { op, r, gjeldende, kladd } = publisertMedKladd()
+    // Cellen er i konflikt: f1 er Borte i den operative planen.
+    const borte = added(op, d('f1', MAN, S.away))
+    const b = at(borte, 'f1', MAN)!
+    r.set(b.id, 7)
+    const visning = kladdTilstand(borte, kladd, IDAG, gjeldende)
+    expect(visning.konflikter).toHaveLength(1)
+    const fritak = (s: PlannerState, id: string) => ({ ...s, entries: s.entries.map((x) => (x.id === id ? { ...x, exempt: true } : x)) })
+    const f = fordelEndring(borte, kladd, visning.state, fritak(visning.state, b.id), IDAG, { gjeldende })
+    expect(f.kladd).toBe(kladd)
+    expect(at(f.op, 'f1', MAN)?.exempt).toBe(true)
+
+    const tom: PlannerState = { ...makeState(), publishedThrough: IDAG }
+    const ny: CalendarEntry = { id: 'k1', personId: 'f1', date: MAN, statusId: S.away, ruleVersion: 1 }
+    const egen: Kladd = { fra: MAN, til: MAN, tillatPublisert: false, celler: [{ personId: 'f1', date: MAN, ny, erstatter: null, revisjon: 1, erstatterRevisjon: null }] }
+    const v = kladdTilstand(tom, egen, IDAG, revisjoner().gjeldende)
+    expect(() => fordelEndring(tom, egen, v.state, fritak(v.state, 'k1'), IDAG, { gjeldende: revisjoner().gjeldende })).toThrow(DELT.fritak)
+  })
+
   it('tilbaketrekking avvises også når bare fritaket er endret, med en generell årsak', () => {
     const { op, kladd } = medKladd()
     const r = publiser(op, kladd, IDAG, NAA)

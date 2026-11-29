@@ -3,20 +3,29 @@
 -- kladdcellene den tar ut av kladden, i én transaksjon
 -- (`personal_endre_kalender_med_kladd`).
 --
--- `personal_endre_kalender` tar kladdcellene i cellene som endres, ut av
--- kladden uten å se på revisjonene deres. Appen sender derfor en
--- vaktplanansvarligs endring hit, med kladdcellene den tar ut slik de ble
--- vist (`kladd_ut`, med revisjonen). En annen kladdcelle fra i dag i de samme
--- cellene, eller en kladdcelle med en annen revisjon, avviser hele endringen
--- (`PT409`), så en annen planleggers nyere arbeid i kladden aldri forsvinner
--- lydløst (A-PUB-10, K-DAT-2).
+-- `personal_endre_kalender` tar kladdcellene i cellene der det andre ser
+-- (status, tid, merknad eller lås), endres, ut av kladden uten å se på
+-- revisjonene deres; et fritak alene endrer aldri kladden (K-TIL-7). Appen
+-- sender derfor en vaktplanansvarligs endring hit, med kladdcellene den tar ut
+-- slik de ble vist (`kladd_ut`, med revisjonen). En annen kladdcelle fra i dag
+-- i de samme cellene, en kladdcelle med en annen revisjon, eller en kladdcelle
+-- i en celle der bare fritaket endres, avviser hele endringen (`PT409`), så en
+-- annen planleggers nyere arbeid i kladden aldri forsvinner lydløst
+-- (A-PUB-10, K-DAT-2), og et fritak aldri tar noe ut av kladden.
+--
+-- `personal.synlig_endring` er det samme vilkåret som `personal_endre_kalender`
+-- bruker for cellene den tar ut av kladden (P4a, uendret); `kladdlag.test.tsx`
+-- prøver at de to er enige om et fritak alene.
 --
 -- Når endringen angres, settes kladdcellene inn igjen i samme transaksjon
 -- (`kladd_inn`, i formen til `personal_endre_kladd`). En celle uten
 -- `erstatter_revisjon` bygger på den operative cellen slik endringen nettopp
 -- etterlot den. Kalenderreglene, publisert omfang og revisjonene
 -- kontrolleres som i de to kommandoene, og alt lagres samlet eller ikke i det
--- hele tatt (A-ANG-01, A-ANG-02).
+-- hele tatt (A-ANG-01, A-ANG-02). Også tillatelsen til å endre den publiserte
+-- planen: tok endringen den siste cellen ut av en kladd med den tillatelsen,
+-- finnes kladden ikke lenger, og en celle i publisert plan settes ikke inn
+-- igjen uten den. Da avvises hele angringen (`22023`), og ingenting endres.
 --
 -- Låserekkefølgen er den fra P4a: tilgangen, oppsettet, datoene sortert,
 -- kladden, så radene og dørklokkene. De to kommandoene tar de samme låsene
@@ -27,6 +36,23 @@
 --
 -- Tilbakeføring: en ny migrasjon som fjerner funksjonen. Appen må da sende
 -- endringene til `personal_endre_kalender` igjen.
+
+-- Endrer endringen det andre ser i cellen (status, tid, merknad eller lås)? Som i `personal_endre_kalender`.
+create function personal.synlig_endring(o personal.oppforinger, e jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select o.id is null
+    or o.status_id is distinct from e ->> 'status'
+    or o.fra_min is distinct from (e -> 'tid' ->> 'start')::smallint
+    or o.til_min is distinct from (e -> 'tid' ->> 'end')::smallint
+    or o.merknad is distinct from personal.merknad(e ->> 'merknad')
+    or (e ? 'laast' and (e ->> 'laast')::boolean is distinct from o.laast)
+$$;
+
+revoke all on function personal.synlig_endring(personal.oppforinger, jsonb) from public, anon, authenticated, service_role;
 
 create function public.personal_endre_kalender_med_kladd(fagmiljo uuid, endringer jsonb, kladd_ut jsonb, kladd_inn jsonb)
 returns jsonb
@@ -43,6 +69,8 @@ declare
   nr integer;
   inn jsonb;
   svar jsonb;
+  -- Cellene der det andre ser, endres; bare der kan kladdceller tas ut.
+  synlig jsonb;
 begin
   perform personal.krev_skrivetilgang(f, 'editCalendar');
   if jsonb_typeof(endringer) is distinct from 'array' or jsonb_array_length(endringer) not between 1 and 500 then
@@ -88,10 +116,16 @@ begin
   i_dag := personal.i_dag(f);
   select * into kladd from personal.kladder k where k.fagmiljo_id = f;
 
-  -- Kladdcellene fra i dag i cellene som endres, er nøyaktig dem endringen tar ut, med revisjonene som ble vist.
+  select coalesce(jsonb_agg(x), '[]') into synlig
+  from jsonb_array_elements(endringer) x
+  left join personal.oppforinger o on o.medarbeider_id = (x ->> 'medarbeider')::uuid and o.dato = (x ->> 'dato')::date
+  where personal.synlig_endring(o, x);
+
+  -- Kladdcellene fra i dag i cellene der det andre ser, endres, er nøyaktig dem endringen tar ut, med revisjonene
+  -- som ble vist. Et fritak alene tar ingenting ut av kladden (K-TIL-7).
   if exists (
     select 1 from personal.kladdceller c
-    join jsonb_array_elements(endringer) x on c.medarbeider_id = (x ->> 'medarbeider')::uuid and c.dato = (x ->> 'dato')::date
+    join jsonb_array_elements(synlig) x on c.medarbeider_id = (x ->> 'medarbeider')::uuid and c.dato = (x ->> 'dato')::date
     where c.kladd_id = kladd.id and c.dato >= i_dag
       and not exists (
         select 1 from jsonb_array_elements(kladd_ut) u
@@ -101,6 +135,7 @@ begin
     select 1 from jsonb_array_elements(kladd_ut) u
     where not exists (
       select 1 from personal.kladdceller c
+      join jsonb_array_elements(synlig) x on c.medarbeider_id = (x ->> 'medarbeider')::uuid and c.dato = (x ->> 'dato')::date
       where c.kladd_id = kladd.id and c.medarbeider_id = (u ->> 'medarbeider')::uuid and c.dato = (u ->> 'dato')::date
         and c.revisjon = (u ->> 'revisjon')::bigint
     )

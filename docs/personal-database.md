@@ -550,14 +550,21 @@ siste publiseringen når den fortsatt kan trekkes tilbake
   kladd_inn)` (P4b) er en vaktplanansvarligs endring i kalenderen, som
   `personal_endre_kalender`, med kladdcellene den tar ut av kladden
   (`kladd_ut`: `{medarbeider, dato, revisjon}` slik de ble vist). Kladdcellene
-  fra i dag i cellene som endres, må være nøyaktig dem, med de revisjonene;
+  fra i dag i cellene der det andre ser (status, tid, merknad eller lås),
+  endres (`personal.synlig_endring`, det samme vilkåret som i
+  `personal_endre_kalender`), må være nøyaktig dem, med de revisjonene;
   ellers avvises alt med `PT409`, så en annen planleggers nyere vakt i
-  kladden aldri forsvinner lydløst (A-PUB-10, K-DAT-2). Når endringen angres,
+  kladden aldri forsvinner lydløst (A-PUB-10, K-DAT-2). Et fritak alene tar
+  aldri noe ut av kladden og gir den ingen ny revisjon (K-TIL-7); en
+  kladdcelle oppgitt for det, avvises (`PT409`). Når endringen angres,
   settes kladdcellene inn igjen i samme transaksjon (`kladd_inn`, i formen
   til `personal_endre_kladd`; uten `erstatter_revisjon` bygger cellen på den
   operative cellen slik endringen etterlot den), med de samme kontrollene
-  som i kladden. Kladdcellene må være i cellene som endres (`22023`). Svaret
-  er cellene etterpå og kladden. Appen sender alle vaktplanansvarliges
+  som i kladden. Det gjelder også tillatelsen til å endre publisert plan:
+  tok endringen den siste cellen ut av en kladd med den tillatelsen, finnes
+  kladden ikke lenger, og hele angringen avvises (`22023`) i stedet for å
+  sette en celle inn i publisert plan uten den. Kladdcellene må være i
+  cellene som endres (`22023`). Svaret er cellene etterpå og kladden. Appen sender alle vaktplanansvarliges
   endringer i kalenderen hit; kollegene bruker `personal_endre_kalender`.
 
 ### Publiseringen
