@@ -3,7 +3,7 @@ import { staffingMax } from '@delt/personal/commands'
 import { can } from '@delt/personal/permissions'
 import { statusIndex } from '@delt/personal/rules'
 import type { AllocationSettings, RuleSet, StaffCategory, StatusDefinition } from '@delt/personal/types'
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Details } from '../../components/Details'
 import { lesTall } from '../../domain/thcTall'
@@ -36,7 +36,11 @@ import { Virkning } from './Virkning'
 import '../kalender/kalender.css'
 import './regler.css'
 
-/** Navnet tallfeltenes tekst bevares under ved en oppdatering av appen: per fagmiljø og versjon, så en ny versjon ikke får feltene fra den forrige. */
+/**
+ * Navnet tallfeltenes tekst bevares under ved en oppdatering av appen: per
+ * fagmiljø, versjon og utkast. Når utkastet forkastes, lagres eller blir
+ * foreldet, skifter navnet, og teksten i feltene forsvinner med utkastet.
+ */
 const Bevaringsnavn = createContext<string | null>(null)
 
 /** Utkastet og versjonen av oppsettet det er laget fra. */
@@ -91,12 +95,18 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
   const utkast = gjelder ? lagret.regler : gjeldende
   // Et utkast fra en eldre versjon forkastes med en gang, så det ikke kan bli gjeldende igjen.
   const foreldet = lagret !== null && !gjelder
-  useEffect(() => {
-    if (!foreldet) return
+  // Hvert utkast har sitt nummer; tallfeltenes tekst hører til det, og forsvinner med det.
+  const [utkastnr, setUtkastnr] = useBevart(`personal-regler-utkastnr-${fagmiljo}`, 0)
+  const avsluttUtkast = useCallback(() => {
     setLagret(null)
     setViser(false)
+    setUtkastnr((n) => n + 1)
+  }, [setLagret, setViser, setUtkastnr])
+  useEffect(() => {
+    if (!foreldet) return
+    avsluttUtkast()
     setMelding('endretImens')
-  }, [foreldet, setLagret, setViser])
+  }, [foreldet, avsluttUtkast])
 
   const endre = (fn: (r: RuleSet) => RuleSet) => {
     setMelding(null)
@@ -104,10 +114,10 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
   }
   const endret = erEndret(utkast, gjeldende)
   const feil = useMemo(() => (endret ? utkastfeil(utkast) : []), [endret, utkast])
-  const forkast = () => (setLagret(null), setViser(false))
+  const forkast = avsluttUtkast
 
   return (
-    <Bevaringsnavn.Provider value={`personal-regler-${fagmiljo}-v${gjeldende.version}`}>
+    <Bevaringsnavn.Provider value={`personal-regler-${fagmiljo}-v${gjeldende.version}-${utkastnr}`}>
     <div className="gruppeside__del personalregler">
       {melding === 'endretImens' && (
         <p className="notis" role="status">
@@ -154,11 +164,12 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
         <Virkning
           fagmiljo={fagmiljo}
           versjon={gjeldende.version}
+          kilde={g}
+          tidssone={g.enhet.timeZone}
           utkast={utkast}
           onLukk={() => setViser(false)}
           onLagret={() => {
-            setLagret(null)
-            setViser(false)
+            avsluttUtkast()
             setMelding('lagret')
             void hentPaNytt()
           }}
@@ -479,6 +490,13 @@ function Tall({
   // Det som står i feltet mens det skrives, som «2,», overlever også en oppdatering av appen.
   const navn = useContext(Bevaringsnavn)
   const [tekst, setTekst] = useBevart<string | null>(navn && `${navn}-felt-${etikett}`, null)
+  // Et nytt utkast eller en ny versjon: teksten fra det forrige står ikke igjen (`useBevart` beholder den ved navnebytte).
+  const forrigeNavn = useRef(navn)
+  useEffect(() => {
+    if (forrigeNavn.current === navn) return
+    forrigeNavn.current = navn
+    setTekst(null)
+  }, [navn, setTekst])
   return (
     <input
       className="felt__inndata personalregler__tall"

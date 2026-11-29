@@ -4,10 +4,11 @@ import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
-import { useHenting } from '../../hooks/useHenting'
+import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
+import { abonnerKalender, useDagensDato } from '../kalender/Kalenderdata'
 import { dato, flertall } from '../kalender/visning'
-import { GRUNNLAG_ENDRET, hentVirkningsgrunnlag, lagreRegler } from './api'
+import { GRUNNLAG_ENDRET, hentVirkningsgrunnlag, lagreRegler, type Virkningsgrunnlag } from './api'
 
 /** Koden databasen gir når rollen ikke (lenger) gir tilgang. */
 const TILGANG_MANGLER = '42501'
@@ -17,6 +18,14 @@ export const MAKS_RADER = 50
 
 const TILSTEDE: Record<Presence, string> = { present: 'til stede', away: 'fraværende', off: 'ikke arbeidsdag' }
 
+/** Hvor lenge ringingene fra dørklokken samles før virkningen regnes ut på nytt. */
+const RINGEPAUSE_MS = 300
+
+/** Avvisningen databasen gir når kalenderen ikke finnes for den innloggede, eller rollen ikke gir tilgang. */
+const erTilgangsfeil = (e: unknown) => e instanceof FinnesIkke || (e instanceof Kalenderfeil && e.kode === TILGANG_MANGLER)
+
+type Henting = { status: 'laster' } | { status: 'feil'; melding: string } | { status: 'klar'; data: Virkningsgrunnlag }
+
 /**
  * Virkningen av utkastet før det lagres (A-REG-04, K-KON-3): fra i dag og
  * minst 365 dager frem, eller til den siste registreringen, regnet med
@@ -24,15 +33,20 @@ const TILSTEDE: Record<Presence, string> = { present: 'til stede', away: 'fravæ
  * Ingenting av det som er lagret, endres: registreringer som blir ugyldige,
  * står og vises i kalenderen til en planlegger rydder.
  *
- * «Lagre» sender versjonen utkastet bygger på og stempelet for grunnlaget.
- * Har en annen lagret en ny versjon imens, forkastes utkastet (A-REG-05). Er
- * kalenderen, medarbeiderne eller dagen endret siden virkningen ble regnet
- * ut, avviser databasen lagringen, og den nye virkningen vises før noe kan
- * lagres: det som bekreftes, er alltid virkningen som lagres.
+ * Virkningen som vises, er alltid den som lagres: den regnes ut på nytt når
+ * dørklokken ringer for fagmiljøet, når siden har hentet grunnlaget på nytt og
+ * når dagen skifter, og databasen avviser en lagring fra et grunnlag som er
+ * endret (`PT412`). Mens den regnes ut på nytt, eller når det ikke gikk, vises
+ * ingen virkning og ingenting kan lagres. Avviser databasen tilgangen
+ * (`42501`, eller funksjonen er borte), hentes også siden på nytt.
+ * «Lagre» sender versjonen utkastet bygger på; har en annen lagret en ny
+ * versjon imens, forkastes utkastet (A-REG-05).
  */
 export function Virkning({
   fagmiljo,
   versjon,
+  kilde,
+  tidssone,
   utkast,
   onLukk,
   onLagret,
@@ -41,34 +55,87 @@ export function Virkning({
   fagmiljo: string
   /** Versjonen av oppsettet utkastet bygger på. */
   versjon: number
+  /** Sidens grunnlag: hentes det på nytt, regnes virkningen ut på nytt. */
+  kilde: unknown
+  /** Fagmiljøets tidssone, for dagskiftet. */
+  tidssone: string
   utkast: RuleSet
   onLukk: () => void
   onLagret: () => void
-  /** Databasen har en nyere versjon enn utkastet bygger på, eller rollen er en annen. */
+  /** Databasen har en nyere versjon enn utkastet bygger på, eller rollen er en annen: siden hentes på nytt. */
   onEndretImens: () => void
 }) {
-  const hent = useCallback(() => hentVirkningsgrunnlag(fagmiljo), [fagmiljo])
-  const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo)
-  const grunnlag = tilstand.status === 'klar' ? tilstand.data : null
-  const virkning = useMemo(() => (grunnlag ? ruleImpact(grunnlag.tilstand, utkast, grunnlag.iDag) : null), [grunnlag, utkast])
+  const [tilstand, setTilstand] = useState<Henting>({ status: 'laster' })
   const [arbeider, setArbeider] = useState(false)
-  const [feil, setFeil] = useState<string | null>(null)
-  /** Stempelet databasen avviste: virkningen som vises, er ikke lenger den som ville blitt lagret. */
-  const [avvist, setAvvist] = useState<string | null>(null)
-  const utdatert = grunnlag !== null && grunnlag.stempel === avvist
+  /** Virkningen er regnet ut på nytt fordi grunnlaget ble endret mens dialogen sto åpen. */
+  const [fornyet, setFornyet] = useState(false)
+  const vedEndretImens = useRef(onEndretImens)
+  vedEndretImens.current = onEndretImens
+
+  const siste = useRef(0)
+  const hent = useCallback(async () => {
+    const denne = ++siste.current
+    // Det gamle grunnlaget vises ikke mens det nye hentes, og ikke om det ikke kan hentes.
+    setTilstand({ status: 'laster' })
+    try {
+      const data = await hentVirkningsgrunnlag(fagmiljo)
+      if (denne === siste.current) setTilstand({ status: 'klar', data })
+    } catch (e) {
+      if (denne !== siste.current) return
+      setTilstand({ status: 'feil', melding: e instanceof Error ? e.message : 'Virkningen kunne ikke regnes ut. Prøv igjen.' })
+      if (erTilgangsfeil(e)) vedEndretImens.current()
+    }
+  }, [fagmiljo])
+  const fornye = useCallback(() => {
+    setFornyet(true)
+    void hent()
+  }, [hent])
+
+  // Første gang, og når siden har hentet grunnlaget på nytt.
+  const forsteKilde = useRef(kilde)
+  useEffect(() => {
+    if (forsteKilde.current === kilde) void hent()
+    else fornye()
+  }, [kilde, hent, fornye])
+
+  // Dørklokken: en endring i kalenderen, medarbeiderne eller kladden i fagmiljøet.
+  useEffect(() => {
+    let tidtaker: ReturnType<typeof setTimeout> | null = null
+    const stopp = abonnerKalender(fagmiljo, {
+      vedRinging: () => {
+        if (tidtaker) clearTimeout(tidtaker)
+        tidtaker = setTimeout(fornye, RINGEPAUSE_MS)
+      },
+      vedStatus: () => undefined,
+    })
+    return () => {
+      if (tidtaker) clearTimeout(tidtaker)
+      stopp()
+    }
+  }, [fagmiljo, fornye])
+
+  const grunnlag = tilstand.status === 'klar' ? tilstand.data : null
+
+  // Ny dag i fagmiljøets tidssone: virkningen gjelder fra den.
+  const iDagNaa = useDagensDato(tidssone)
+  const fornyetFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (!grunnlag || iDagNaa <= grunnlag.iDag || fornyetFor.current === iDagNaa) return
+    fornyetFor.current = iDagNaa
+    fornye()
+  }, [grunnlag, iDagNaa, fornye])
+
+  const virkning = useMemo(() => (grunnlag ? ruleImpact(grunnlag.tilstand, utkast, grunnlag.iDag) : null), [grunnlag, utkast])
 
   // Et grunnlag med en annen versjon enn utkastet bygger på: en annen har lagret imens.
   const annenVersjon = grunnlag !== null && grunnlag.versjon !== versjon
-  const vedEndretImens = useRef(onEndretImens)
-  vedEndretImens.current = onEndretImens
   useEffect(() => {
     if (annenVersjon) vedEndretImens.current()
   }, [annenVersjon])
 
   const lagre = async () => {
-    if (!grunnlag || utdatert) return
+    if (!grunnlag) return
     setArbeider(true)
-    setFeil(null)
     try {
       await lagreRegler(fagmiljo, grunnlag, utkast, versjon)
       onLagret()
@@ -76,16 +143,15 @@ export function Virkning({
     } catch (e) {
       // Ved en konflikt står «Lagre» sperret til oppsettet er hentet på nytt og utkastet forkastet.
       if (e instanceof Kalenderfeil && e.konflikt) return onEndretImens()
-      if (e instanceof Kalenderfeil && e.kode === GRUNNLAG_ENDRET) {
-        setAvvist(grunnlag.stempel)
-        void hentPaNytt()
-      } else {
-        setFeil(e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.')
-        // Rollen kan være en annen nå: siden hentes på nytt, og fanen forsvinner om den ikke gjelder lenger.
-        if (e instanceof Kalenderfeil && e.kode === TILGANG_MANGLER) onEndretImens()
+      if (e instanceof Kalenderfeil && e.kode === GRUNNLAG_ENDRET) fornye()
+      else {
+        // Ingen virkning står igjen som om den kunne lagres.
+        setTilstand({ status: 'feil', melding: e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.' })
+        if (erTilgangsfeil(e)) onEndretImens()
       }
+    } finally {
+      setArbeider(false)
     }
-    setArbeider(false)
   }
 
   return (
@@ -100,7 +166,7 @@ export function Virkning({
           <Button variant="subtle" onClick={onLukk}>
             Tilbake
           </Button>
-          <Button onClick={() => void lagre()} disabled={arbeider || !virkning || annenVersjon || utdatert}>
+          <Button onClick={() => void lagre()} disabled={arbeider || !virkning || annenVersjon}>
             Lagre
           </Button>
         </div>
@@ -108,30 +174,22 @@ export function Virkning({
     >
       <div className="personalregler__virkning">
         <p>Registreringene, historikken og den publiserte planen endres ikke.</p>
-        {feil && (
-          <p className="skjemafeil" role="alert">
-            {feil}
+        {fornyet && tilstand.status !== 'feil' && (
+          <p className="notis" role="status">
+            {tilstand.status === 'laster'
+              ? 'Kalenderen er endret. Virkningen regnes ut på nytt …'
+              : 'Kalenderen ble endret mens du så på virkningen. Dette er virkningen slik den er nå.'}
           </p>
         )}
-        {tilstand.status === 'laster' && <p className="personaltomt">Regner ut virkningen …</p>}
+        {tilstand.status === 'laster' && !fornyet && <p className="personaltomt">Regner ut virkningen …</p>}
         {tilstand.status === 'feil' && (
           <div>
             <p className="skjemafeil" role="alert">
               {tilstand.melding}
             </p>
-            <Button variant="kant" onClick={() => void hentPaNytt()}>
+            <Button variant="kant" onClick={() => void hent()}>
               Prøv igjen
             </Button>
-          </div>
-        )}
-        {avvist !== null && (
-          <div className="notis" role="status">
-            <p>{utdatert ? 'Kalenderen er endret siden virkningen ble regnet ut. Den nye virkningen må hentes før du kan lagre.' : 'Kalenderen ble endret mens du så på virkningen. Dette er virkningen slik den er nå.'}</p>
-            {utdatert && tilstand.status === 'klar' && !arbeider && (
-              <Button variant="kant" onClick={() => void hentPaNytt()}>
-                Hent på nytt
-              </Button>
-            )}
           </div>
         )}
         {grunnlag?.forslag && (

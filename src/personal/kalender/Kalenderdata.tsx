@@ -235,7 +235,7 @@ export function useKalender(): Kalenderdata {
 
 /** Dørklokken for kalenderen: rader per fagmiljø og måned (også fritaksradene, for dem som ser dem), og én for grunnlaget (`maned` tom). */
 
-const abonner = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
+export const abonnerKalender = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
 
 interface Manedsdata {
   entries: CalendarEntry[]
@@ -717,7 +717,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     const senere = () => {
       if (!tidtaker) tidtaker = setTimeout(kjor, 250)
     }
-    const stopp = abonner(fagmiljo, {
+    const stopp = abonnerKalender(fagmiljo, {
       vedRinging: (_n, rad) => {
         // Kladdens rad (bare for dem som redigerer kalenderen) gjelder kladden, ikke grunnlaget.
         if (rad?.slag === 'kladd') {

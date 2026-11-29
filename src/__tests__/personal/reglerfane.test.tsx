@@ -33,6 +33,7 @@ const t = vi.hoisted(() => ({
   kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[],
   /** Gjøres én gang, før det `nr`-te kallet til `funksjon`: en endring mellom to av fanens kall. */
   foer: null as null | { funksjon: string; nr: number; gjor: () => Promise<unknown> },
+  ringer: [] as ((hendelse: unknown) => void)[],
 }))
 
 vi.mock('../../auth/klient', () => ({
@@ -47,7 +48,14 @@ vi.mock('../../auth/klient', () => ({
       return (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter)
     },
     // Kalenderen dørklokken hører til, vises bare når fanen forsvinner; ingen ringinger i testen.
-    channel: () => ({ on: function () { return this }, subscribe: () => undefined }),
+    // Dørklokken: testen ringer selv med `ring()`.
+    channel: () => {
+      const kanal = {
+        on: (_slag: string, _filter: unknown, vedHendelse: (h: unknown) => void) => (t.ringer.push(vedHendelse), kanal),
+        subscribe: () => kanal,
+      }
+      return kanal
+    },
     removeChannel: async () => undefined,
     auth: { getSession: async () => ({ data: { session: { access_token: (await import('./database')).testtoken(t.bruker) } } }) },
   }),
@@ -112,6 +120,7 @@ beforeEach(() => {
   t.bruker = 'arkitektB'
   t.kall = []
   t.foer = null
+  t.ringer = []
   sessionStorage.clear()
 })
 
@@ -230,10 +239,18 @@ describe('fanen Regler', () => {
     const dialog = await apneVirkningen()
     expect(udekkedeDatoer(dialog)).toContain(dato.kort(mandag(5)))
     await vakt2(mandag(5))
+    // Den nye hentingen holdes igjen: imens vises ingen virkning, og ingenting kan lagres.
+    let slipp!: () => void
+    t.foer = { funksjon: 'personal_virkningsgrunnlag', nr: kallTil('personal_virkningsgrunnlag').length + 1, gjor: () => new Promise<void>((r) => (slipp = r)) }
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
-    // Databasen avviser lagringen, og den nye virkningen hentes; ingenting er lagret.
+    expect(await within(dialog).findByText('Kalenderen er endret. Virkningen regnes ut på nytt …')).toBeTruthy()
+    expect(within(dialog).queryByRole('table', { name: 'Udekkede plasser' })).toBeNull()
+    expect((within(dialog).getByRole('button', { name: 'Lagre' }) as HTMLButtonElement).disabled).toBe(true)
+    slipp()
+    // Databasen avviste lagringen, og den nye virkningen er hentet; ingenting er lagret.
     expect(await within(dialog).findByText('Kalenderen ble endret mens du så på virkningen. Dette er virkningen slik den er nå.')).toBeTruthy()
-    await waitFor(() => expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(5))))
+    await within(dialog).findByRole('table', { name: 'Udekkede plasser' })
+    expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(5)))
     expect(await versjoner()).toHaveLength(for_.length)
     const [avvist, godtatt] = kallTil('personal_lagre_regler') as { forventet_stempel: string }[]
     expect(godtatt).toBeUndefined()
@@ -242,6 +259,112 @@ describe('fanen Regler', () => {
     await screen.findByText('Reglene er lagret og gjelder fra i dag.')
     expect(await versjoner()).toHaveLength(for_.length + 1)
     expect((kallTil('personal_lagre_regler') as { forventet_stempel: string }[])[1]!.forventet_stempel).not.toBe(avvist!.forventet_stempel)
+  })
+
+  it('regner ut virkningen på nytt når dørklokken ringer, og når dagen skifter mens den står åpen', async () => {
+    const dialog = await apneVirkningen()
+    const for_ = kallTil('personal_virkningsgrunnlag').length
+    await vakt2(mandag(6))
+    for (const ring of t.ringer) ring({ new: { fagmiljo_id: p.S, slag: 'kalender', maned: `${mandag(6).slice(0, 7)}-01`, siste_endring: Date.now() } })
+    expect(await within(dialog).findByText('Kalenderen ble endret mens du så på virkningen. Dette er virkningen slik den er nå.')).toBeTruthy()
+    await waitFor(() => expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(6))))
+    expect(kallTil('personal_virkningsgrunnlag').length).toBeGreaterThanOrEqual(for_ + 2)
+    // Ny dag: virkningen hentes på nytt, én gang, og kan bekreftes og lagres.
+    const forDagen = kallTil('personal_virkningsgrunnlag').length
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(Date.now() + 86_400_000))
+      document.dispatchEvent(new Event('visibilitychange'))
+      await waitFor(() => expect(kallTil('personal_virkningsgrunnlag').length).toBeGreaterThan(forDagen))
+      await within(dialog).findByRole('table', { name: 'Udekkede plasser' })
+      document.dispatchEvent(new Event('visibilitychange'))
+      await new Promise((r) => setTimeout(r, 100))
+      const etter = kallTil('personal_virkningsgrunnlag').length
+      expect(etter - forDagen).toBeLessThanOrEqual(4)
+      // Den nye dagen gjelder også i databasen her (PGlite følger klokken): virkningen fra den kan bekreftes.
+      // Den lagres ikke, så de neste testene har dagen i dag.
+      await waitFor(() => expect((within(dialog).getByRole('button', { name: 'Lagre' }) as HTMLButtonElement).disabled).toBe(false))
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Tilbake' }))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('skjuler virkningen og henter siden på nytt når funksjonen er slått av (P0002)', async () => {
+    const for_ = await versjoner()
+    const dialog = await apneVirkningen()
+    const grunnlagFor = kallTil('personal_grunnlag').length
+    await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'av', 'Av i testen')`, [p.S])
+    try {
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+      await waitFor(() => expect(screen.queryByRole('table', { name: 'Udekkede plasser' })).toBeNull())
+      await waitFor(() => expect(kallTil('personal_grunnlag').length).toBeGreaterThan(grunnlagFor))
+    } finally {
+      await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+    }
+    expect(await versjoner()).toHaveLength(for_.length)
+  })
+
+  it('skjuler den forrige virkningen når den nye hentingen etter PT412 avvises (42501)', async () => {
+    const for_ = await versjoner()
+    const dialog = await apneVirkningen()
+    await vakt2(mandag(7))
+    t.foer = {
+      funksjon: 'personal_virkningsgrunnlag',
+      nr: kallTil('personal_virkningsgrunnlag').length + 1,
+      gjor: () => p.kall('arkitektB', 'select public.personal_vis_som($1, $2, null)', [p.S, 'planner']),
+    }
+    try {
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+      await waitFor(() => expect(screen.queryByRole('table', { name: 'Udekkede plasser' })).toBeNull())
+      await waitFor(() => expect(screen.queryByRole('table', { name: 'Statuser' })).toBeNull())
+      expect(await versjoner()).toHaveLength(for_.length)
+      expect(kallTil('personal_lagre_regler')).toHaveLength(1)
+    } finally {
+      await p.kall('arkitektB', 'select public.personal_vis_som($1, null, null)', [p.S])
+    }
+  })
+
+  it('forkaster feltteksten sammen med utkastet, også i fanen som står (uten ny innlasting)', async () => {
+    await visFanen()
+    const felt = () => screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' }) as HTMLInputElement
+    const forkastet = felt().value
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 1 på fredag' }))
+    await userEvent.clear(felt())
+    await userEvent.type(felt(), '3,')
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    await visFanen()
+    // Teksten er tilbake uten fokus; «Forkast» tar den med utkastet.
+    expect(felt().value).toBe('3,')
+    expect(document.activeElement).not.toBe(felt())
+    await userEvent.click(screen.getByRole('button', { name: 'Forkast' }))
+    expect(felt().value).toBe(forkastet)
+    expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
+
+    // Det samme når en annen lagrer en ny versjon mens fanen står: teksten følger ikke med til den.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 1 på fredag' }))
+    await userEvent.clear(felt())
+    await userEvent.type(felt(), '4,')
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    await visFanen()
+    expect(felt().value).toBe('4,')
+    const gjeldende = (await versjoner()).at(-1)!
+    const { version: _v, effectiveFrom: _f, ...regler } = gjeldende
+    await p.kall('arkitektB', 'select public.personal_lagre_oppsett($1, $2, $3)', [p.S, JSON.stringify({ enhet: ENHET, regler }), gjeldende.version])
+    // Siden henter grunnlaget på nytt (her ved et dagskifte), og utkastet er foreldet.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date(Date.now() + 86_400_000))
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(await screen.findByText('Reglene er endret av noen andre siden du begynte. Her er de som gjelder nå.')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(felt().value).not.toBe('4,')
   })
 
   it('lagrer ingenting når rollen ikke lenger gir tilgang, og fanen forsvinner', async () => {

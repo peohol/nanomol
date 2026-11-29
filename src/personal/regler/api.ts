@@ -11,7 +11,7 @@ import { IMPACT_MIN_DAYS } from '@delt/personal/commands'
 import { can } from '@delt/personal/permissions'
 import type { IsoDate, PlannerState, RuleSet, Unit } from '@delt/personal/types'
 import { hentGrunnlag } from '../grunnlag'
-import { hentKalender, kall } from '../kalender/api'
+import { hentKalender, kall, Kalenderfeil } from '../kalender/api'
 import { byggTilstand, lesKalendergrunnlag } from '../kalender/data'
 import { hentKladd } from '../kalender/kladd'
 import { tidsrom, tilLagring } from './modell'
@@ -72,7 +72,7 @@ export async function hentVirkningsgrunnlag(fagmiljo: string): Promise<Virknings
     const etter = await hentStempel(fagmiljo)
     if (etter.stempel !== for_.stempel) continue
     const g = lesKalendergrunnlag(personal, fagmiljo)
-    if (!can(g.rolle, 'editRules')) throw new Error('Rollen din i kalenderen gir ikke tilgang til dette.')
+    if (!can(g.rolle, 'editRules')) throw new Kalenderfeil('Rollen din i kalenderen gir ikke tilgang til dette.', false, undefined, '42501')
     return {
       tilstand: byggTilstand(g, deler.flat().map((o) => o.entry), for_.iDag),
       iDag: for_.iDag,

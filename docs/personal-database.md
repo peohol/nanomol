@@ -159,7 +159,13 @@ helgefilteret).
     låsen for oppsettet eksklusivt før stempelet leses, så en endring i
     kalenderen (som tar den delt) enten er med i stempelet eller venter til
     lagringen er ferdig. En annen versjon gir `PT409`; et annet stempel gir
-    `PT412`, og fanen viser den nye virkningen før noe kan lagres.
+    `PT412`, og fanen viser den nye virkningen før noe kan lagres. Prøvd på
+    ekte Postgres 17 med to forbindelser (`personal.samtidighet.test.ts`).
+  - Dialogen regner virkningen ut på nytt når dørklokken ringer for
+    fagmiljøet, når siden har hentet grunnlaget på nytt og ved ny dag. Mens
+    den regnes ut, og når hentingen eller lagringen avvises, vises ingen
+    virkning og ingenting kan lagres; avviser databasen tilgangen (`42501`,
+    `P0002`), hentes siden på nytt.
 
 `public.personal_lagre_oppsett(fagmiljø, {enhet, regler}, forventet_versjon)`
 krever `editRules`. Har noen lagret imens, avvises den med `PT409`. En status
