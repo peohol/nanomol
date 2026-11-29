@@ -6,7 +6,7 @@ import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
-import { abonnerKalender, useDagensDato } from '../kalender/Kalenderdata'
+import { abonnerKalender, useDagensDato } from '../kalender/klokke'
 import { dato, flertall } from '../kalender/visning'
 import { GRUNNLAG_ENDRET, hentVirkningsgrunnlag, lagreRegler, type Virkningsgrunnlag } from './api'
 

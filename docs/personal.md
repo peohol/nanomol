@@ -1026,15 +1026,20 @@ bindende detaljspesifikasjon.
   tittel og sidesti, ingen kall til databasen (K-SKJ-2). Svarer databasen
   «Finnes ikke.» (funksjonen slått av siden rettighetene ble hentet, eller
   avsluttet medlemskap), er siden det samme. Koden ligger i `src/personal/`
-  og hentes bare gjennom `Personalside` i `src/sidekode.ts`, aldri på
-  forhånd (K-SKJ-8); en test følger importtreet fra inngangen og hver
-  side og feiler på en statisk import av personalkoden.
+  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside` og
+  forsidepanelene `Dagenidag` og `Minevakterpanel`), aldri på forhånd
+  (K-SKJ-8); en test følger importtreet fra inngangen og hver side og
+  feiler på en statisk import av personalkoden.
 - **Fanene** står i `src/personal/faner.tsx`, én oppføring per fane, med
   leddet i adressen (`KALENDERFANER` i `src/domain/rute.ts`,
   `#/kalender/medarbeidere`) og rollene som ser den, etter rollen
-  `public.personal_grunnlag` gir: Kalender for alle, Vaktfordeling og
-  Medarbeidere for vaktplanansvarlige og lokale administratorer, og Regler
-  for lokale administratorer. En fane rollen ikke har, blir kalenderen.
+  `public.personal_grunnlag` gir: Kalender og Mine vakter for alle,
+  Vaktfordeling og Medarbeidere for vaktplanansvarlige og lokale
+  administratorer, og Regler for lokale administratorer. En fane rollen ikke
+  har, blir kalenderen.
+  `#/kalender/dag/<dato>` (P5) er selve kalenderen åpnet på dagen i
+  dagsvisningen; adressen skrives om til `#/kalender` når dagen er åpnet,
+  og visningen brukeren har lagret, endres ikke før hen velger en annen.
 - **Regler** (P4e, `src/personal/regler/`, etter prototypens `RulesPage.tsx`):
   statuskatalogen skrivebeskyttet med vaktfritaket (A-STA-06, A-REG-06),
   bemanningsbehovene per ukedag og helligdager, hvilke statuser som bemannes,
@@ -1201,8 +1206,43 @@ bindende detaljspesifikasjon.
   dobbelttelling. Ren leseflate for alle roller; kun merknadsboble ved
   behov. «I kalenderen» er en ordinær knapp til valgt dato. Ingen status
   betyr planlagt til stede, ikke registrert oppmøte. Bare operativ plan,
-  aldri kladd; skill udekket fra upublisert.
-- **Mine vakter**: egne kommende vakter og oppgaver, med lenke til dagen.
+  aldri kladd; skill udekket fra upublisert. Bygd i P5
+  (`src/personal/forside/Dagenidag.tsx`), registrert i
+  `src/forside/registrerte.ts` med funksjonen `personal` og `plass: 'topp'`.
+  Planen hentes med `personal_grunnlag` og `personal_kalender` for måneden
+  som vises (`src/personal/forside/plan.ts`), aldri `personal_kladd`.
+  Grunnlaget og kalenderens dørklokke (`public.personal_klokker`, siste
+  lagrede endring i grunnlaget og hver måned) leses før og etter vaktene, og
+  et lengre tidsrom hentes del for del; er noe endret imens (publisering,
+  tilbaketrekking, en flyttet vakt, rolle, medarbeider eller innlogging),
+  hentes alt på nytt med det nye grunnlaget, så publisert omfang og alle
+  delene hører til samme operative plan. Planen hentes på nytt når kalenderens dørklokke ringer for
+  grunnlaget eller en måned som vises, når dørklokken kobles til igjen, når
+  siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle fire flatene
+  (Dagen i dag, panelet og fanen Mine vakter, vakttallene) sier fra når det
+  som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
+  beskjed, til planen er hentet etter ny tilkobling) og mens en endring
+  hentes. Ringer grunnlaget, vises ingenting av det gamle før planen er
+  hentet på nytt.
+  Feiler en ny henting, vises feilen og ikke det som var hentet; avviser
+  databasen grunnlaget eller vaktene som om kalenderen ikke fantes, vises
+  ingenting. Et svar for en annen innlogging vises aldri.
+- **Mine vakter** (P5, `src/personal/mine/`): egne kommende vakter og
+  oppgaver (statusene i gruppen til stede) i den publiserte planen, fra i
+  dag og et år fram, hentet og holdt fersk som Dagen i dag. På forsiden de
+  tre neste med «Alle mine vakter», også når det neste året er tomt; i fanen `#/kalender/mine` uke for uke,
+  med «Til og med <dato>» og «Vis et år til», så alle kommende kan nås, også
+  oppgaver langt etter publisert plan. Fanen henter sidens grunnlag på nytt
+  når noe utenfor planen kan være endret, så tilgangen til fanen følger med.
+  Hver rad lenker til `#/kalender/dag/<dato>`. Nederst i fanen står
+  Vakttall (A-BEL-06, `Vakttall.tsx`): bare antallet vakter per vakttype og
+  medarbeider i den publiserte planen, for 3 eller 12 måneder eller et
+  selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
+  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Alle som er
+  med i kalenderen minst én dag i tidsrommet, står i tabellen, også med 0
+  (ingen vakter av typen); utvalget avhenger ikke av fritak, vaktandel,
+  kvalifikasjoner eller forventet belastning. Påminnelsene
+  (P6) settes inn i fanen.
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
   redigering, ikke en sammenpresset tabell.

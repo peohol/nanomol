@@ -12,7 +12,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { StatusIkon } from '../kalender/deler'
 import { lesKalendergrunnlag, type Kalendergrunnlag } from '../kalender/data'
-import { useDagensDato } from '../kalender/Kalenderdata'
+import { useDagensDato } from '../kalender/klokke'
 import { toneKlasse } from '../kalender/visning'
 import {
   behovIRekkefolge,
