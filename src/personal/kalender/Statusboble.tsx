@@ -1,0 +1,401 @@
+/**
+ * Statusboblen (A-BOB-01–06, personal-design.md §2 og §4): ved cellen, med
+ * fast hode (bilde, navn og dato), en midtstilt verktøylinje øverst (Flytt,
+ * Merknad, Slett og administrativt vaktfritak der det er lov), merknad og
+ * klokkeslett rett under, og statusvalgene gruppert etter visningsgruppe.
+ * Et valg lagres med en gang; et nytt klikk på valgt status fjerner den. Uten
+ * medarbeider (måned) velges først hvem. På smale flater er boblen et ark
+ * nedenfra (`Boble`). Oppførselen står i `redigering.ts`.
+ */
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
+import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
+import { Bryter } from '../../components/Bryter'
+import { Avatar, Boble, KIkon, Knapp, StatusIkon, type Kikonnavn } from './deler'
+import { useFlytting } from './flytting/Flytting'
+import { useKalender } from './Kalenderdata'
+import { udekketListe } from './meldingstekst'
+import { useDetaljer, useStatusredigering, type Overtakelse, type Statusvalggruppe } from './redigering'
+import { useRett } from './rett'
+import { dato, kortnavn, statusdef, toneKlasse } from './visning'
+import './statusboble.css'
+
+export interface StatusbobleProps {
+  /** Medarbeideren; uten: en dag i måneden, der medarbeideren velges først. */
+  personId?: string
+  dato: IsoDate
+  anker: HTMLElement | null
+  /** Medarbeiderne som vises, til valget av medarbeider. */
+  folk: Person[]
+  onLukk: () => void
+  /** Åpne dagen i dagsvisningen. */
+  onAapneDag: () => void
+}
+
+export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag }: StatusbobleProps) {
+  const [valgtPerson, settValgtPerson] = useState(personId)
+  const { state } = useKalender()
+  const navn = valgtPerson ? state.people.find((p) => p.id === valgtPerson)?.name : undefined
+  return (
+    <Boble
+      anker={anker}
+      etikett={valgtPerson ? `${navn ?? 'Status'}, ${dato.lang(dag)}` : `Velg medarbeider, ${dato.lang(dag)}`}
+      onLukk={onLukk}
+      klasse="statusboble"
+    >
+      {valgtPerson ? (
+        <Redigering personId={valgtPerson} dag={dag} onLukk={onLukk} onAapneDag={onAapneDag} />
+      ) : (
+        <Personvelger dag={dag} folk={folk} velg={settValgtPerson} onAapneDag={onAapneDag} />
+      )}
+    </Boble>
+  )
+}
+
+/** Merknad og klokkeslett som én kort tekst. */
+export function detaljtekst(entry: CalendarEntry | undefined): string | undefined {
+  if (!entry) return undefined
+  const tid = timeText(entry)
+  const deler = [tid ? `Kl. ${tid}` : null, entry.note ?? null].filter(Boolean)
+  return deler.length ? deler.join(' · ') : undefined
+}
+
+function AapneDag({ onAapneDag }: { onAapneDag: () => void }) {
+  return (
+    <div className="statusboble__fot">
+      <Knapp variant="subtle" ikon="kalender" onClick={onAapneDag}>
+        Åpne dagen
+      </Knapp>
+    </div>
+  )
+}
+
+// --- Valget av medarbeider -----------------------------------------------------------------------
+
+function Personvelger({ dag, folk, velg, onAapneDag }: { dag: IsoDate; folk: Person[]; velg: (id: string) => void; onAapneDag: () => void }) {
+  const { state, today, aktivPaa } = useKalender()
+  const rett = useRett()
+  const idx = entryIndex(state.entries)
+  // Statusene slik de het dagen, som i cellen (`statusdef`).
+  const rules = rulesForDate(state, dag, today)
+  // Kolleger kan bare velge seg selv (A-NY-17).
+  const meg = rett.meg ? (folk.find((p) => p.id === rett.meg) ?? state.people.find((p) => p.id === rett.meg)) : undefined
+  const valgbare = (rett.planlegger ? folk : meg ? [meg] : []).filter((p) => aktivPaa(p.id, dag))
+  return (
+    <div className="personvelger">
+      <p className="statusboble__tittel">{dato.lang(dag)}</p>
+      {valgbare.length ? (
+        <ul>
+          {valgbare.map((p, i) => {
+            const e = idx.get(cellKey(p.id, dag))
+            const def = e ? statusdef(state, rules, e.statusId) : undefined
+            return (
+              <li key={p.id}>
+                <button type="button" className="personvelger__rad" onClick={() => velg(p.id)} data-autofocus={i === 0 ? '' : undefined}>
+                  <Avatar navn={p.name} />
+                  <span className="personvelger__navn">{p.name}</span>
+                  {def ? (
+                    <span className={`personvelger__status ${toneKlasse(def)}`}>
+                      <StatusIkon def={def} />
+                      {def.name}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="dempet">Ingen medarbeidere å velge denne dagen.</p>
+      )}
+      <AapneDag onAapneDag={onAapneDag} />
+    </div>
+  )
+}
+
+// --- Redigeringen -----------------------------------------------------------------------------------
+
+function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; dag: IsoDate; onLukk: () => void; onAapneDag: () => void }) {
+  const r = useStatusredigering(personId, dag)
+  const flytting = useFlytting()
+  const [merknadApen, settMerknadApen] = useState(!!(r.entry?.note || r.entry?.time))
+  // Åpnet med knappen: merknadsfeltet får fokus.
+  const [aapnetNaa, settAapnetNaa] = useState(false)
+  const id = useId()
+
+  const hode = (
+    <div className="statusboble__hode">
+      <Avatar navn={r.person?.name ?? ''} />
+      <div>
+        <p className="statusboble__tittel">{r.person?.name}</p>
+        <p className="dempet">{dato.lang(dag)}</p>
+      </div>
+    </div>
+  )
+  if (r.overtakelse) {
+    return (
+      <div className="statusboble__redigering">
+        {hode}
+        <Overta o={r.overtakelse} />
+      </div>
+    )
+  }
+  return (
+    <div className="statusboble__redigering">
+      {hode}
+      {r.kanRedigere && r.entry ? (
+        <div className="statusboble__verktoy" role="toolbar" aria-label="Verktøy">
+          <Verktoy
+            ikon="flytt"
+            tekst="Flytt"
+            onClick={() => {
+              flytting.start(r.entry!.id)
+              onLukk()
+            }}
+          />
+          <Verktoy
+            ikon="merknad"
+            tekst="Merknad"
+            trykket={merknadApen}
+            onClick={() => {
+              settMerknadApen((m) => !m)
+              settAapnetNaa(true)
+            }}
+          />
+          <Verktoy
+            ikon="trash"
+            tekst="Slett"
+            fare
+            onClick={() => {
+              if (!r.fjern()) onLukk()
+            }}
+          />
+        </div>
+      ) : null}
+      {r.kanGiFritak ? (
+        <div className="statusboble__fritak">
+          <Bryter pa={r.fritak} onEndre={r.settFritak}>
+            Vaktfritak
+          </Bryter>
+        </div>
+      ) : null}
+      {/* Merknaden står øverst, rett under verktøylinjen, så den er synlig når den åpnes. */}
+      {r.kanRedigere && r.entry && merknadApen ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} fokus={aapnetNaa} /> : null}
+      {r.melding ? (
+        <p className="statusboble__melding" role="alert">
+          {r.melding}
+        </p>
+      ) : null}
+      {r.problemer.length ? <p className="statusboble__melding">{r.problemer.map((p) => p.message).join(' ')}</p> : null}
+      {r.kanRedigere ? (
+        <Statusvalgliste grupper={r.grupper} onVelg={r.velg} beskrivelse={id} />
+      ) : (
+        <>
+          <Lesevisning entry={r.entry} />
+          {r.sperre ? <p className="statusboble__sperre">{r.sperre}</p> : null}
+        </>
+      )}
+      <AapneDag onAapneDag={onAapneDag} />
+    </div>
+  )
+}
+
+function Verktoy({ ikon, tekst, onClick, trykket, fare }: { ikon: Kikonnavn; tekst: string; onClick: () => void; trykket?: boolean; fare?: boolean }) {
+  return (
+    <button type="button" className="statusboble__verktoyknapp" aria-pressed={trykket} data-fare={fare ? '' : undefined} onClick={onClick}>
+      <KIkon navn={ikon} />
+      <span>{tekst}</span>
+    </button>
+  )
+}
+
+/**
+ * Statusvalgene gruppert etter visningsgruppe. Den valgte har bakgrunn og
+ * hake, de andre er dempet, men klikkbare. Et valg som ikke går, står med
+ * årsaken (forklaring og skjermlesertekst), og et trykk sier hvorfor.
+ */
+export function Statusvalgliste({
+  grupper,
+  onVelg,
+  beskrivelse,
+}: {
+  grupper: Statusvalggruppe[]
+  onVelg: (s: Statusvalggruppe['items'][number]['status']) => void
+  beskrivelse?: string
+}) {
+  const harValgt = grupper.some((g) => g.items.some((x) => x.valgt))
+  let forste = !harValgt
+  return (
+    <div className="statusvalg" data-valgt={harValgt ? '' : undefined}>
+      {grupper.map((g) => (
+        <div key={g.gruppe} role="group" aria-label={g.navn} className="statusvalg__gruppe">
+          <p className="statusvalg__tittel" aria-hidden="true">
+            {g.navn}
+          </p>
+          {g.items.map(({ status: s, valgt, hindring }) => {
+            const autofokus = valgt || (forste && !hindring)
+            if (autofokus) forste = false
+            const hint = valgt ? 'Klikk igjen for å fjerne' : (hindring ?? undefined)
+            // Årsaken står ved siden av knappen, så den ikke blir en del av navnet.
+            return (
+              <Fragment key={s.id}>
+                <button
+                  type="button"
+                  className={`statusvalg__valg ${toneKlasse(s)}`}
+                  aria-pressed={valgt}
+                  aria-disabled={hindring ? true : undefined}
+                  aria-describedby={hindring && beskrivelse ? `${beskrivelse}-${s.id}` : undefined}
+                  data-autofocus={autofokus ? '' : undefined}
+                  data-hint={hint}
+                  onClick={() => onVelg(s)}
+                >
+                  <StatusIkon def={s} />
+                  <span>{s.name}</span>
+                  {valgt ? <KIkon navn="done" className="statusvalg__hake" /> : null}
+                </button>
+                {hindring && beskrivelse ? (
+                  <span id={`${beskrivelse}-${s.id}`} className="kun-skjermleser">
+                    {hindring}
+                  </span>
+                ) : null}
+              </Fragment>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Lesevisning({ entry }: { entry?: CalendarEntry }) {
+  const { state, today } = useKalender()
+  const def = entry ? statusdef(state, rulesForDate(state, entry.date, today), entry.statusId) : undefined
+  if (!entry || !def) return <p className="dempet">Ingen status.</p>
+  const detaljer = detaljtekst(entry)
+  return (
+    <div className={`statusboble__lesing ${toneKlasse(def)}`}>
+      <StatusIkon def={def} />
+      <div>
+        <strong>{def.name}</strong>
+        {detaljer ? <p className="dempet">{detaljer}</p> : null}
+      </div>
+    </div>
+  )
+}
+
+/** Vakten er tildelt en annen: spørsmålet, det som skjer, og valget (A-OVT-01). */
+function Overta({ o }: { o: Overtakelse }) {
+  const id = useId()
+  const ref = useRef<HTMLDivElement>(null)
+  // Valget erstatter statusvalgene: fokus til «Overta vakten», så tastaturet ikke mister plassen.
+  useEffect(() => {
+    const boble = ref.current?.closest<HTMLElement>('.boble')
+    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true })
+    // Når valget er gjort, kommer statusvalgene tilbake: fokus til det valgte, så det ikke faller ut av boblen.
+    return () => {
+      requestAnimationFrame(() => {
+        if (!boble?.isConnected || boble.contains(document.activeElement)) return
+        ;(boble.querySelector<HTMLElement>('[data-autofocus]') ?? boble).focus({ preventScroll: true })
+      })
+    }
+  }, [])
+  const kort = kortnavn([
+    { id: 'til', name: o.til },
+    { id: 'fra', name: o.fra },
+  ])
+  return (
+    <div className="statusboble__overta" role="group" aria-labelledby={id} ref={ref}>
+      <p id={id}>
+        <strong>
+          {o.status.name} er allerede tildelt {o.fra}. Vil du overta vakten?
+        </strong>
+      </p>
+      {o.mister || o.udekket.length ? (
+        <ul className="statusboble__folger">
+          {o.mister ? (
+            <li>
+              {kort.get('til')} mister {o.mister.name}.
+            </li>
+          ) : null}
+          {o.udekket.length ? (
+            <li data-udekket="">
+              <KIkon navn="udekket" />
+              {udekketListe(o.udekket)} blir udekket.
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+      <div className="statusboble__knapper">
+        <Knapp variant="subtle" onClick={o.avbryt}>
+          Avbryt
+        </Knapp>
+        <Knapp variant="primary" onClick={o.bekreft} data-autofocus="">
+          Overta vakten
+        </Knapp>
+      </div>
+    </div>
+  )
+}
+
+function Detaljer({ personId, dag, hvor, fokus }: { personId: string; dag: IsoDate; hvor: string; fokus?: boolean }) {
+  const d = useDetaljer(personId, dag, hvor)
+  const id = useId()
+  return (
+    <div className="statusboble__detaljer">
+      <div className="felt">
+        <label className="felt__merkelapp" htmlFor={`${id}-felt`}>
+          Merknad
+        </label>
+        <textarea
+          id={`${id}-felt`}
+          className="felt__inndata statusboble__merknad"
+          rows={2}
+          autoFocus={fokus}
+          data-autofocus={fokus ? '' : undefined}
+          value={d.merknad}
+          maxLength={d.maksLengde + 20}
+          onChange={(e) => d.settMerknad(e.target.value)}
+          onBlur={d.lagre}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              d.lagre()
+            }
+          }}
+          aria-invalid={d.merknadFeil ? true : undefined}
+          aria-describedby={`${id}-merknad`}
+        />
+        <span id={`${id}-merknad`} className={d.merknadFeil ? 'statusboble__feil' : 'felt__hjelp'}>
+          {d.merknadFeil ?? `${d.merknad.length}/${d.maksLengde}`}
+        </span>
+      </div>
+      <Bryter pa={d.heleDagen} onEndre={d.settHeleDagen}>
+        Hele dagen
+      </Bryter>
+      {!d.heleDagen ? (
+        <div className="statusboble__tidsrom">
+          <label className="felt">
+            <span className="felt__merkelapp">Fra</span>
+            <input className="felt__inndata" type="time" value={d.tid.fra} onChange={(e) => d.settTid({ fra: e.target.value })} onBlur={d.lagre} />
+          </label>
+          <label className="felt">
+            <span className="felt__merkelapp">Til</span>
+            <input
+              className="felt__inndata"
+              type="time"
+              value={d.tid.til}
+              onChange={(e) => d.settTid({ til: e.target.value })}
+              onBlur={d.lagre}
+              aria-invalid={d.tidFeil ? true : undefined}
+            />
+          </label>
+        </div>
+      ) : null}
+      {d.tidFeil || d.feil ? (
+        <p className="statusboble__feil" role="alert">
+          {d.tidFeil ?? d.feil}
+        </p>
+      ) : null}
+    </div>
+  )
+}

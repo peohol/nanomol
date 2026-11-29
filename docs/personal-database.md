@@ -23,6 +23,10 @@ vaktandelen) og **«Vis som»** (`*_personal_medarbeidere.sql`), med
 brukerflatene i `src/personal/` (docs/personal.md §7.4). Kalenderens
 visninger kommer i P3.
 
+P3 ([#631](https://github.com/peohol/ousfar/issues/631)) legger til
+**kollegaens egne statuser** (`editOwnStatus`), **den samlede kontrollen av
+en endring** og **dørklokken** for sanntid (`*_personal_egne_statuser.sql`).
+
 ## Skjerming og tilgang
 
 Alt ligger i skjemaet `personal`, som nettleseren ikke har noen rettigheter
@@ -89,6 +93,7 @@ for brukeren der, ellers ingenting:
 Handlingene per rolle står i `personal.kan(rolle, handling)`, med de samme
 navnene og den samme tabellen som `MATRIX` i `permissions.ts`; en test holder
 dem like. Ny handling i P2b: `managePlanners` (B3), bare for `localAdmin`.
+Ny handling i P3: `editOwnStatus` (K-TIL-6), for alle rollene.
 
 ### Vaktplanansvarlige (K-TIL-5)
 
@@ -282,9 +287,10 @@ Uansett vei inn, også rett i tabellen:
 
 ### Kommandoene
 
-`public.personal_endre_kalender(fagmiljø, endringer)` krever `editCalendar` og
-tar en liste med opptil 500 endringer `{medarbeider, dato, revisjon, status,
-tid, merknad}`. Alt lagres samlet eller ingenting (K-DAT-2):
+`public.personal_endre_kalender(fagmiljø, endringer)` krever `editOwnStatus`
+(fra P3; før `editCalendar`) og tar en liste med opptil 500 endringer
+`{medarbeider, dato, revisjon, status, tid, merknad}`. Alt lagres samlet eller
+ingenting (K-DAT-2):
 
 1. formen på alle endringene, og ingen celle to ganger. `revisjon` og
    `status` må alltid stå der; bare en uttrykkelig `status: null` fjerner
@@ -292,25 +298,69 @@ tid, merknad}`. Alt lagres samlet eller ingenting (K-DAT-2):
 2. låsen på hver dato, i fast rekkefølge;
 3. revisjonene: hver celle må ha revisjonen klienten så (null for en tom
    celle), ellers `PT409`;
-4. endringene én etter én, kontrollert med de samme reglene og meldingene som
+4. for en rolle uten `editCalendar`: reglene for egne statuser
+   («Kollegaens egne statuser» under), ellers `42501`;
+5. endringene én etter én, kontrollert med de samme reglene og meldingene som
    `planSet` i rules.ts (`personal.statusbrudd`): medarbeideren registrert
    dagen, statusen kjent og aktiv etter reglene som gjaldt dagen,
    kvalifikasjonen, arbeidsdagen etter arbeidskalenderen og de norske
    helligdagene, tidsrommet, merknaden (`checkNote`), og om vakten eller alle
-   plassene alt er tatt. En vakt tas over ved å fjerne den hos den som har
-   den først i samme endring. Brudd gir `22023` med meldingen og hvilken
-   endring det gjelder.
+   plassene alt er tatt. Fra P3 telles de andre på dagen etter hele
+   endringen (`statusbrudd` med alle endringene): to kan bytte vakt eller
+   plass i samme endring, i hvilken som helst rekkefølge, mens to med samme
+   «én per dag»-status eller flere enn behovet etter endringen avvises som
+   før (A-STA-01/02). Brudd gir `22023` med meldingen og hvilken endring det
+   gjelder;
+6. alt lagres, sortert etter dato og medarbeider, uansett rekkefølgen i
+   forespørselen («Samtidighet» under). Svaret følger forespørselen.
 
 Samme status i cellen beholder registreringen (låsen, fritaket og
 regelversjonen); en ny status er en ny registrering (`entryFromPlan`).
+
+Fra P3 kan en endring også ha det administrative vaktfritaket (`fritak`, ja
+eller nei), så statusen og fritaket lagres i samme transaksjon: en angring
+som gjenoppretter en status med fritak, gjenoppretter begge eller ingen av
+dem. Det krever `manageExemption` (ellers `42501`) og en status som kan ha
+administrativt fritak (ellers `22023`). For den samme registreringen (samme
+status) må `fritak_revisjon` være den klienten så (ellers `PT409`); en ny
+registrering har ingen. Fritaket settes til slutt i cellen, etter statusen.
+Kalenderen i appen sender alle sine endringer slik.
+
+Enhver endring av en celle med en registrering (en ny merknad eller tid, en
+ny status eller en sletting) kan også ha `fritak_revisjon` uten `fritak`, og
+kalenderen i appen sender den alltid for den som ser fritaket. Da må fritaksrevisjonen være den klienten så
+(ellers `PT409`), så en endring regnet ut fra en eldre tilstand ikke fjerner et
+nyere fritak uten konflikt, og en angring av en merknad ikke gjenoppretter et
+eldre fritak. Bare den som kan gi fritak, sender og ser
+fritaksrevisjonen (ellers `42501`); for en ny registrering er den feil form
+(`22023`). Andre kan fortsatt fjerne eller endre registreringen som før.
 
 `public.personal_sett_fritak(...)` krever `manageExemption` (lokal
 administrator), revisjonen og fritaksrevisjonen klienten så, og en status som
 kan ha administrativt fritak. Vaktplanansvarlige kan ikke gi fritak, heller
 ikke på egne registreringer.
 
-Kollegaens egne statuser (B6, B15, B15b, B16, K-TIL-6) hører til P3; i P2b
-endrer bare planleggerne kalenderen.
+### Kollegaens egne statuser (P3: K-TIL-6, B6, B15, B15b, B16)
+
+En rolle med `editOwnStatus`, men uten `editCalendar` (kollegaen og «Vis som»
+kollega), får reglene i `ownChangeBlocker` (own.ts) i databasen, i
+`personal.egen_sperre`, med de samme meldingene og `42501` (detaljen har
+endringen, medarbeideren og datoen). For hver endring som faktisk endrer
+cellen (status, tidsrom eller merknad):
+
+- bare egen medarbeider (`personal.meg`); uten en er alt «Du kan bare endre
+  dine egne statuser.»;
+- bare fra og med i dag i fagmiljøets tidssone (K-DAT-4): en angring av en
+  endring fra i går avvises etter midnatt;
+- ikke på en dag med egen vakt eller egen bemannet oppgave
+  (`personal.fordeles`, som `allocatedStatusIds`), og ikke til en slik;
+- ikke en låst registrering med samme status (låsen og fritaket er
+  planleggernes).
+
+Fritaket påvirker ikke svaret, så kollegaen får aldri vite om det finnes.
+Planleggerne og den lokale administratoren er uendret. En angring er en ny,
+validert endring fra revisjonen klienten så (A-NY-12): har noen endret cellen
+siden, får den `PT409`.
 
 ### Lesemodellen for fritak (K-TIL-4, K-DAT-1)
 
@@ -340,7 +390,9 @@ ingen venter i ring:
    En status kan derfor ikke fjernes fra oppsettet samtidig som den tas i
    bruk;
 3. datoen i `personal.dager`, i fast rekkefølge når flere datoer endres;
-4. raden. Også fritaket tar datoen før raden.
+4. raden. Også fritaket tar datoen før raden;
+5. dørklokken (under), etter raden: kommandoene skriver i stigende dato, så
+   to endringer over de samme månedene ringer dem i den samme rekkefølgen.
 
 Endringer av samme dato prøves derfor etter hverandre, og den andre får
 `PT409` eller regelbruddet. Ingen endring overskriver en annen. Det samme
@@ -360,6 +412,49 @@ lagret like før, ryddes av avslutningen, og en som venter, avvises etter den,
 også rett i tabellen, der bare oppsettet låses. «Vis som» tar tilgangslåsen
 eksklusivt, som de andre tilgangsendringene.
 
+### Dørklokken (P3: sanntid)
+
+`public.personal_klokker (id, fagmiljo_id, maned, slag, siste_endring)` har én
+rad per fagmiljø, måned (første dag i måneden) og slag, og én rad med tom
+måned for grunnlaget (`unique nulls not distinct`). Slaget er `kalender` for
+det alle med funksjonen ser, og `fritak` for vaktfritaket. Nøkkelen `id` er en
+tilfeldig uuid, ikke en teller: en stigende id ville også telle fritaksradene
+og ringingene som treffer en eksisterende rad (`on conflict`), og røpe skjult
+aktivitet. Klienten abonnerer på den med
+`lagAbonner(klient, {tabell: 'personal_klokker', nokkel: 'fagmiljo_id',
+hendelser: '*'})` og henter måneden eller grunnlaget på nytt; raden har ingen
+innhold ut over tidspunktet. Den er i publikasjonen `supabase_realtime`, og
+sanntid følger RLS: lesing for dem som ser funksjonen
+(`mine_fagmiljoer_med_funksjon('personal')`) og den begrensende
+`aktivt_medlemskap`. Fritaksradene leses bare av dem som kan gi fritak i
+fagmiljøet (`public.mine_fritaksfagmiljoer()`, `manageExemption` med
+den aktive rollen, også under «Vis som»). Ingen kan skrive fra klienten.
+
+Utløsere per setning ringer:
+
+- **måneden** når en oppføring legges inn, fjernes eller endres i det andre
+  ser (status, tid, merknad, lås, regelversjon, ny registrering). En endring
+  av bare fritaket ringer ikke denne raden, så klokken røper det ikke for
+  kolleger og planleggere;
+- **fritaksraden for måneden** når bare fritaket endres, så andre lokale
+  administratorer får det i sanntid;
+- **grunnlaget** for oppsettet, medarbeiderne og periodene,
+  kvalifikasjonene, vaktandelen, de vaktplanansvarlige og navnet eller
+  stillingen i profilen til en medarbeider eller vaktplanansvarlig.
+
+En transaksjon ringer hver rad bare én gang (`xmin` mot transaksjonen), så en
+endring av 500 celler gir én hendelse per måned.
+
+Fritaksradene ringes først når transaksjonen avsluttes: utløseren samler
+månedene i `personal.fritaksringer`, og en utsatt utløser (`deferrable
+initially deferred`) ringer dem samlet og sortert og tømmer tabellen.
+Låserekkefølgen blir da den samme for alle: de vanlige radene underveis, i
+stigende måned, og fritaksradene til slutt. To uavhengige endringer i samme
+måned, der den ene endrer bare fritaket og den andre det de andre ser, venter
+derfor på hverandre i stedet for å gi vranglås (`40P01`), også i
+`personal_sett_fritak` og i en kommando med flere celler. Et fritak låser
+aldri den vanlige raden, så kollegaene merker ikke noe til det.
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,
@@ -373,6 +468,11 @@ bare når Sandkasse finnes og er merket som testmiljø:
 
 Ingen konto blir medarbeider, og ingen godkjenning for ordinær bruk
 opprettes. Alle virkelige fagmiljøer står av.
+
+`*_personal_egne_statuser.sql` gir Vakt 1 og Vakt 2 ikonene `shield-1` og
+`shield-2`, som katalogen, i en ny versjon av oppsettet fra i dag, bare når
+Sandkasse er et aktivt testmiljø med oppsett og ikonene er de gamle.
+Tidligere dager beholder versjonen som gjaldt da.
 
 ## Testene
 
@@ -411,7 +511,24 @@ syntetisk testmiljø:
   fremover;
 - endringsloggen, og kontosletting av en planlegger som har endret kalenderen,
   gitt fritak og fylt en dag som senere er over et senket behov;
-- en ukjent status og den gamle innstillingen `personal.foer` rett i tabellen.
+- en ukjent status og den gamle innstillingen `personal.foer` rett i tabellen;
+- (P3) bytte av vakt og plass samme dag i én endring, og at to med samme
+  vakt eller flere enn behovet etter endringen fortsatt avvises.
+
+`src/__tests__/personal/egnestatuser.test.ts` (P3), med Sandkasse og fagmiljø
+R: egne statuser fra i dag, i begge fagmiljøene; hver regel avvist med den
+samme meldingen som own.ts, også for systemarkitekten uten medarbeider; at
+fritaket ikke røpes; planleggerne uten reglene; paritet med
+`ownChangeBlocker` over medarbeidere, dager og valg; angring, også mot en
+endret celle (`PT409`), fra i går og over midnatt (K-DAT-4).
+
+`src/__tests__/personal/dorklokke.test.ts` (P3): kolonnene og publikasjonen,
+månedene og grunnlaget som ringer, at ingen kolonne er en teller og at
+skjulte fritak ikke endrer noe i radene en kollega leser, at bare fritaket
+ringer bare fritaksraden, at fritaksradene bare leses av dem som kan gi fritak (også
+under «Vis som» og i testmiljøet), RLS for fagmiljøene, ikke-medlemmer og
+utprøving, ingen skriving fra klienten, og
+ikonversjonen i Sandkasse.
 
 `src/__tests__/personal.samtidighet.test.ts` kjører de samtidige endringene
 med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
@@ -420,8 +537,12 @@ med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
 - i `read committed`, som data-API-et bruker: to som lagrer oppsettet fra den
   samme versjonen, to som endrer den samme cellen, den samme vakten til to,
   grensen rett i tabellen, fritaket mot en statusendring og mot flere celler
-  samme dag i begge rekkefølger, at fritaket tar datoen før raden, og en status
-  som fjernes fra oppsettet mens den tas i bruk, i begge rekkefølger;
+  samme dag i begge rekkefølger, at fritaket tar datoen før raden, at en status
+  med fritak lagres i én transaksjon slik at et samtidig fritak eller en
+  samtidig status gir konflikt for hele endringen, at en foreldet sletting,
+  ny status eller merknad ikke fjerner eller gjenoppretter et fritak, i begge
+  rekkefølger, begge retninger og ved angring, og en status som fjernes fra
+  oppsettet mens den tas i bruk, i begge rekkefølger;
 - i `read committed`: utpeking, lagring av oppsettet, endring i kalenderen og
   fritak mens rollen eller medlemskapet til den som handler fjernes;
 - i `read committed`, i et fagmiljø der medlemmene er medarbeiderne (P2c):
@@ -432,7 +553,18 @@ med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
   begge rekkefølger, og mot en administratorrolle eller et medlemskap som
   fjernes;
 - i `repeatable read`: alle endringene stoppes med `25001`, også
-  innstillingene, et avsluttet medlemskap og «Vis som».
+  innstillingene, et avsluttet medlemskap og «Vis som»;
+- (P3, A-NY-12) kollegaen og en planlegger som endrer kollegaens celle
+  samtidig, i begge rekkefølger (`PT409`, ingen lydløs overskriving), og
+  angring mot en celle planleggeren har endret, også mens endringen pågår;
+- (P3) to endringer over de samme to månedene i motsatt rekkefølge: den andre
+  venter på dørklokken og begge lagres, uten vranglås;
+- (P3) et fritak og en merknad i samme måned i hver sin rekkefølge, med
+  `personal_endre_kalender` og `personal_sett_fritak`, i to kommandoer og i én:
+  begge lagres, uten vranglås;
+- (P3, K-DAT-6) 30 medarbeidere med statuser hele arbeidsåret:
+  `personal_kalender` for året svarer på under ett sekund for den lokale
+  administratoren og planleggeren.
 
 `src/__tests__/personal/medarbeidere.test.ts` (P2c), med et syntetisk
 fagmiljø R som ikke er testmiljø og har en syntetisk godkjenning i

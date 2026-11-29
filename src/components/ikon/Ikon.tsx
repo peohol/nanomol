@@ -55,10 +55,29 @@ const SYNLIG = 0.6
  * lyst og mørkt tema. Farge er aldri eneste betydningsbærer: ikonet står
  * alltid sammen med tekst, eller har `etikett`.
  */
-export function Ikon({ navn, storrelse = 'tekst', etikett, className, ...rest }: IkonProps) {
+export function Ikon({ navn, ...rest }: IkonProps) {
+  return <Tegning navn={navn} definisjon={IKONER[navn] ?? IKONER.fallback} {...rest} />
+}
+
+export interface EgetIkonProps extends Omit<IkonProps, 'navn'> {
+  /** Navnet på ikonet (`data-ikon`), til stilene og testene. */
+  navn: string
+  /** Tegningen, i samme form og stil som registeret. */
+  definisjon: Ikondefinisjon
+}
+
+/**
+ * Et ikon som ikke står i registeret, men tegnes på samme måte, for en del av
+ * appen som lastes for seg og har egne ikoner (som personalkalenderen), så
+ * tegningene ikke kommer med i resten av appen.
+ */
+export function EgetIkon(props: EgetIkonProps) {
+  return <Tegning {...props} />
+}
+
+function Tegning({ navn, definisjon, storrelse = 'tekst', etikett, className, ...rest }: EgetIkonProps) {
   const svg = useRef<SVGSVGElement>(null)
   const [spilt, setSpilt] = useState(0)
-  const definisjon: Ikondefinisjon = IKONER[navn] ?? IKONER.fallback
 
   useEffect(() => {
     const el = svg.current

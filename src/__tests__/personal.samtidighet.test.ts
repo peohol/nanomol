@@ -27,8 +27,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { startportSql } from '../faginnhold/migrasjonshistorikk'
-import { Okt, psql, SERVER, slettDatabaser } from './hjelp/ektepostgres'
-import { strukturskript } from './hjelp/migrasjonskjoring'
+import { lagStrukturdatabase, Okt, psql, SERVER, slettDatabaser } from './hjelp/ektepostgres'
 
 const KONTO = {
   admin: '00000000-0000-4000-8000-0000000000e1',
@@ -111,9 +110,8 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
   const dato = tirsdag()
 
   beforeAll(() => {
-    psql('postgres', `create database ${mal};`)
     databaser.push(mal)
-    psql(mal, strukturskript())
+    lagStrukturdatabase(mal)
     psql(mal, OPPSETT)
     ider = JSON.parse(psql(mal, 'select json_object_agg(syntetisk_navn, id) from personal.medarbeidere where syntetisk_navn is not null'))
     iR = JSON.parse(psql(mal, `select json_object_agg(bruker_id, id) from personal.medarbeidere where fagmiljo_id = ${R}`))
@@ -130,7 +128,10 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
     return db
   }
 
-  const endre = (bruker: string, endringer: { navn: string; revisjon?: number | null; status: string | null; merknad?: string }[]) =>
+  const endre = (
+    bruker: string,
+    endringer: { navn: string; revisjon?: number | null; status: string | null; merknad?: string; fritak?: boolean; fritak_revisjon?: number }[],
+  ) =>
     `${som(bruker)} select public.personal_endre_kalender(${S}, '${JSON.stringify(
       endringer.map(({ navn, revisjon, ...rest }) => ({ medarbeider: ider[navn], dato, revisjon: revisjon ?? null, ...rest })),
     )}');`
@@ -282,6 +283,108 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect(celler(db).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'borte', true], ['Tobias Lunde', 'ferie', false]])
       expect(celler(db2).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'borte', false], ['Tobias Lunde', 'ferie', false]])
     }, 30_000)
+
+    it('lagrer en status med fritak i én transaksjon: et samtidig fritak eller en samtidig status gir konflikt for hele endringen', async () => {
+      // Angre som gjenoppretter Borte med fritak for Noor og samtidig en annen celle, mens fritaket endres av en annen.
+      const db = nyDatabase()
+      psql(db, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`)
+      const o = celler(db)[0]!
+      const angre = endre(KONTO.admin, [
+        { navn: 'Tobias Lunde', status: 'ferie' },
+        { navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', fritak: true, fritak_revisjon: o.fritak_revisjon },
+      ])
+      const fritak = `${som(KONTO.admin)} select public.personal_sett_fritak(${S}, '${ider['Noor Aasen']}', '${dato}', true, ${o.revisjon}, ${o.fritak_revisjon});`
+      const r = await samtidig(db, 'read committed', fritak, angre)
+      expect(r.steg).toBe('PT409')
+      // Ingen del av angringen er lagret: Tobias har ingen status, og fritaket er det den andre satte.
+      expect(celler(db).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'borte', true]])
+
+      // En samtidig ny status i den samme cellen: angringen med fritak avvises helt.
+      const db2 = nyDatabase()
+      psql(db2, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'hjemmekontor' }])} commit;`)
+      const o2 = celler(db2)[0]!
+      const r2 = await samtidig(
+        db2,
+        'read committed',
+        endre(KONTO.planlegger1, [{ navn: 'Noor Aasen', revisjon: o2.revisjon, status: 'ferie' }]),
+        endre(KONTO.admin, [
+          { navn: 'Tobias Lunde', status: 'ferie' },
+          { navn: 'Noor Aasen', revisjon: o2.revisjon, status: 'borte', fritak: true },
+        ]),
+      )
+      expect(r2.steg).toBe('PT409')
+      expect(celler(db2).map((c) => [c.navn, c.status, c.fritak])).toEqual([['Noor Aasen', 'ferie', false]])
+    }, 30_000)
+
+    it('lar ikke en foreldet sletting eller erstatning fjerne et nyere fritak, i begge rekkefølger, og ikke angre over det', async () => {
+      const borte = `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`
+      const resultat = (db: string) => celler(db).map((c) => [c.navn, c.status, c.fritak])
+      for (const ny of [null, 'hjemmekontor'] as const) {
+        // A gir fritak (den ordinære revisjonen er den samme); B fjerner eller erstatter med fritaksrevisjonen fra før.
+        const db = nyDatabase()
+        psql(db, borte)
+        const o = celler(db)[0]!
+        const gi = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', fritak: true, fritak_revisjon: o.fritak_revisjon }])
+        const fjern = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: ny, fritak_revisjon: o.fritak_revisjon }])
+        expect((await samtidig(db, 'read committed', gi, fjern)).steg, `fritak først, så ${ny ?? 'sletting'}`).toBe('PT409')
+        expect(resultat(db)).toEqual([['Noor Aasen', 'borte', true]])
+        // Motsatt rekkefølge: B først, så avvises fritaket fra den gamle hentingen.
+        const db2 = nyDatabase()
+        psql(db2, borte)
+        const o2 = celler(db2)[0]!
+        const fjern2 = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o2.revisjon, status: ny, fritak_revisjon: o2.fritak_revisjon }])
+        const gi2 = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o2.revisjon, status: 'borte', fritak: true, fritak_revisjon: o2.fritak_revisjon }])
+        expect((await samtidig(db2, 'read committed', fjern2, gi2)).steg, `${ny ?? 'sletting'} først, så fritak`).toBe('PT409')
+        expect(resultat(db2)).toEqual(ny ? [['Noor Aasen', ny, false]] : [])
+      }
+      // Angre etter en annens fritak: B satte Borte i stedet for Ferie, A gir fritak, B angrer til Ferie med det B så.
+      const db3 = nyDatabase()
+      psql(db3, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'ferie' }])} commit;`)
+      psql(db3, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: celler(db3)[0]!.revisjon, status: 'borte' }])} commit;`)
+      const b = celler(db3)[0]!
+      const gi3 = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: b.revisjon, status: 'borte', fritak: true, fritak_revisjon: b.fritak_revisjon }])
+      const angre = endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: b.revisjon, status: 'ferie', fritak_revisjon: b.fritak_revisjon }])
+      expect((await samtidig(db3, 'read committed', gi3, angre)).steg).toBe('PT409')
+      expect(resultat(db3)).toEqual([['Noor Aasen', 'borte', true]])
+    }, 60_000)
+
+    it('lar ikke en merknad eller angre av den bygge på et eldre fritak, i begge rekkefølger og begge retninger', async () => {
+      const merknad = (db: string) => psql(db, `select coalesce(string_agg(coalesce(merknad, '-'), ','), '') from personal.oppforinger where dato = '${dato}'`)
+      const tilstand = (db: string) => [...celler(db).map((c) => [c.navn, c.status, c.fritak]), merknad(db)]
+      for (const [for_, etter] of [
+        [false, true],
+        [true, false],
+      ] as const) {
+        const start = (db: string) => {
+          psql(db, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', status: 'borte' }])} commit;`)
+          if (for_) {
+            const o = celler(db)[0]!
+            psql(db, `begin; ${endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', fritak: true, fritak_revisjon: o.fritak_revisjon }])} commit;`)
+          }
+          return celler(db)[0]!
+        }
+        // Hele cellen slik A ser den, med fritaket endret.
+        const fritak = (o: { revisjon: number; fritak_revisjon: number }, tekst?: string) =>
+          endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', ...(tekst ? { merknad: tekst } : {}), fritak: etter, fritak_revisjon: o.fritak_revisjon }])
+        const notat = (o: { revisjon: number; fritak_revisjon: number }, tekst?: string) =>
+          endre(KONTO.admin, [{ navn: 'Noor Aasen', revisjon: o.revisjon, status: 'borte', ...(tekst ? { merknad: tekst } : {}), fritak_revisjon: o.fritak_revisjon }])
+
+        // A endrer fritaket mens B lagrer en merknad fra den samme hentingen, i begge rekkefølger.
+        const db = nyDatabase()
+        const o = start(db)
+        expect((await samtidig(db, 'read committed', fritak(o), notat(o, 'Rom 2'))).steg, `fritak ${etter}, så merknad`).toBe('PT409')
+        expect(tilstand(db)).toEqual([['Noor Aasen', 'borte', etter], '-'])
+        const db2 = nyDatabase()
+        const o2 = start(db2)
+        expect((await samtidig(db2, 'read committed', notat(o2, 'Rom 2'), fritak(o2))).steg, `merknad, så fritak ${etter}`).toBe('PT409')
+        expect(tilstand(db2)).toEqual([['Noor Aasen', 'borte', for_], 'Rom 2'])
+
+        // B har lagret merknaden; A endrer fritaket; B angrer merknaden med det B fikk tilbake: avvist, fritaket står.
+        const b = celler(db2)[0]!
+        expect((await samtidig(db2, 'read committed', fritak(b, 'Rom 2'), notat(b))).steg).toBe('PT409')
+        expect(tilstand(db2)).toEqual([['Noor Aasen', 'borte', etter], 'Rom 2'])
+      }
+    }, 60_000)
 
     it('tar datoen før raden også for fritaket, så ingen venter i ring', async () => {
       const db = nyDatabase()
@@ -552,5 +655,284 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect((await samtidig(db, 'read committed', avsluttMedlemskap(KONTO.planlegger2), visSom(KONTO.planlegger2, 'reader'))).steg).toBe('P0002')
       expect(simuleringer(db)).toBe('0')
     }, 60_000)
+  })
+
+  // A-NY-12 (#631): kollegaen endrer egne statuser med den samme kommandoen, låsen og revisjonen som planleggerne.
+  describe('når en kollega og en planlegger endrer kollegaens celle samtidig', () => {
+    const kollega = () => iR[KONTO.kollega]!
+    const endreR = (bruker: string, status: string | null, revisjon: number | null = null) =>
+      `${som(bruker)} select public.personal_endre_kalender(${R}, '${JSON.stringify([{ medarbeider: kollega(), dato, revisjon, status }])}');`
+    const cellen = (db: string) =>
+      psql(
+        db,
+        `select coalesce(string_agg(status_id || ':' || revisjon, ','), '') from personal.oppforinger where medarbeider_id = '${kollega()}' and dato = '${dato}'`,
+      )
+    const revisjon = (db: string) => Number(cellen(db).split(':')[1])
+
+    it('gir konflikt, ikke lydløs overskriving, hvem som enn kommer først', async () => {
+      for (const [forst, andre, status] of [
+        [KONTO.planlegger1, KONTO.kollega, 'borte'],
+        [KONTO.kollega, KONTO.planlegger1, 'hjemmekontor'],
+      ] as const) {
+        const db = nyDatabase()
+        const r = await samtidig(db, 'read committed', endreR(forst, status), endreR(andre, status === 'borte' ? 'hjemmekontor' : 'borte'))
+        expect(r.steg, forst).toBe('PT409')
+        expect(cellen(db).split(':')[0], forst).toBe(status)
+      }
+    }, 60_000)
+
+    it('avviser angringen når planleggeren har endret cellen, også mens endringen pågår', async () => {
+      const db = nyDatabase()
+      psql(db, `begin; ${endreR(KONTO.kollega, 'hjemmekontor')} commit;`)
+      const egen = revisjon(db)
+      // Angre er en ny, validert endring fra revisjonen kollegaen så (A-NY-12).
+      const r = await samtidig(db, 'read committed', endreR(KONTO.planlegger1, 'borte', egen), endreR(KONTO.kollega, null, egen))
+      expect(r.steg).toBe('PT409')
+      expect(cellen(db).split(':')[0]).toBe('borte')
+      const planleggerens = cellen(db)
+      const okt = new Okt(db)
+      try {
+        expect(await okt.kjor(`begin; ${endreR(KONTO.kollega, null, egen)}`)).toBe('PT409')
+        expect(await okt.kjor('rollback;')).toBe('00000')
+      } finally {
+        okt.avslutt()
+      }
+      expect(cellen(db)).toBe(planleggerens)
+    }, 30_000)
+
+    it('lar kollegaen angre sin egen endring når ingen andre har rørt cellen', async () => {
+      const db = nyDatabase()
+      psql(db, `begin; ${endreR(KONTO.kollega, 'hjemmekontor')} commit;`)
+      psql(db, `begin; ${endreR(KONTO.kollega, null, revisjon(db))} commit;`)
+      expect(cellen(db)).toBe('')
+    }, 30_000)
+  })
+
+  // Dørklokken (#631) har én rad per fagmiljø og måned, og en endring over flere
+  // måneder ringer dem i stigende rekkefølge, så to endringer ikke kan låse hverandre.
+  describe('når to endringer over de samme to månedene ringer dørklokken samtidig', () => {
+    /** De to første virkedagene i måneden etter `dato` og i måneden etter den. */
+    const dager = (() => {
+      const virkedag = (d: string) => weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)
+      const forste = (maned: string) => {
+        const ut: string[] = []
+        for (let d = `${maned}-01`; ut.length < 2; d = addDays(d, 1)) if (virkedag(d)) ut.push(d)
+        return ut
+      }
+      const a = addDays(`${dato.slice(0, 7)}-01`, 40).slice(0, 7)
+      const b = addDays(`${a}-01`, 40).slice(0, 7)
+      return { a, b, i_a: forste(a), i_b: forste(b) }
+    })()
+    const endreDager = (bruker: string, navn: string, datoer: string[]) =>
+      `${som(bruker)} select public.personal_endre_kalender(${S}, '${JSON.stringify(
+        datoer.map((d) => ({ medarbeider: ider[navn], dato: d, revisjon: null, status: 'borte' })),
+      )}');`
+
+    it('venter heller enn å gi vranglås, når forespørslene lister månedene i motsatt rekkefølge', async () => {
+      const db = nyDatabase()
+      psql(db, `insert into public.personal_klokker (fagmiljo_id, maned) values (${S}, '${dager.a}-01'), (${S}, '${dager.b}-01') on conflict do nothing;`)
+      const holder = new Okt(db)
+      const en = new Okt(db)
+      const to = new Okt(db)
+      try {
+        // En tredje holder den andre måneden, så den første endringen står midt i ringingen.
+        expect(await holder.kjor(`begin; select 1 from public.personal_klokker where fagmiljo_id = ${S} and maned = '${dager.b}-01' for update;`)).toBe('00000')
+        expect(await en.kjor('begin;')).toBe('00000')
+        expect(await to.kjor('begin;')).toBe('00000')
+        // Den første lister den senere måneden først, den andre den tidligere.
+        const svarEn = en.send(endreDager(KONTO.planlegger1, 'Alma Berg', [dager.i_b[0]!, dager.i_a[0]!]))()
+        expect(await en.venterFortsatt(svarEn, 500)).toBe(true)
+        const svarTo = to.send(endreDager(KONTO.planlegger2, 'Noor Aasen', [dager.i_a[1]!, dager.i_b[1]!]))()
+        expect(await to.venterFortsatt(svarTo, 500)).toBe(true)
+        expect(await holder.kjor('commit;')).toBe('00000')
+        // Uten fast rekkefølge ville den første nå vente på den tidligere måneden, som den andre holder (40P01).
+        expect(await svarEn).toBe('00000')
+        expect(await to.venterFortsatt(svarTo, 300)).toBe(true)
+        expect(await en.kjor('commit;')).toBe('00000')
+        expect(await svarTo).toBe('00000')
+        expect(await to.kjor('commit;')).toBe('00000')
+      } finally {
+        holder.avslutt()
+        en.avslutt()
+        to.avslutt()
+      }
+      expect(psql(db, `select count(*) from personal.oppforinger where fagmiljo_id = ${S}`)).toBe('4')
+    }, 30_000)
+  })
+
+  // Fritaksraden og den vanlige raden for samme måned: to slag, men én låserekkefølge (K-DAT-2, K-DAT-3).
+  describe('når den ene endrer bare fritaket og den andre det de andre ser, i samme måned', () => {
+    /** Fire virkedager i en måned frem, med Borte for Noor Aasen og begge radene i dørklokken. */
+    const dager = (() => {
+      const maned = addDays(`${dato.slice(0, 7)}-01`, 40).slice(0, 7)
+      const ut: string[] = []
+      for (let d = `${maned}-01`; ut.length < 4; d = addDays(d, 1)) if (weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)) ut.push(d)
+      return ut as [string, string, string, string]
+    })()
+    const noor = () => ider['Noor Aasen']
+    const celle = (db: string, dag: string) =>
+      JSON.parse(
+        psql(db, `select json_build_object('revisjon', revisjon, 'fritak_revisjon', fritak_revisjon) from personal.oppforinger where medarbeider_id = '${noor()}' and dato = '${dag}'`),
+      ) as { revisjon: number; fritak_revisjon: number }
+    const endreCeller = (endringer: Record<string, unknown>[]) =>
+      `${som(KONTO.admin)} select public.personal_endre_kalender(${S}, '${JSON.stringify(endringer)}');`
+    /** Bare fritaket, som endring i `personal_endre_kalender`. */
+    const fritak = (db: string, dag: string) => {
+      const c = celle(db, dag)
+      return { medarbeider: noor(), dato: dag, revisjon: c.revisjon, status: 'borte', fritak: true, fritak_revisjon: c.fritak_revisjon }
+    }
+    /** Bare fritaket, med `personal_sett_fritak`. */
+    const settFritak = (db: string, dag: string) => {
+      const c = celle(db, dag)
+      return `${som(KONTO.admin)} select public.personal_sett_fritak(${S}, '${noor()}', '${dag}', true, ${c.revisjon}, ${c.fritak_revisjon});`
+    }
+    const merknad = (db: string, dag: string) => {
+      const c = celle(db, dag)
+      return { medarbeider: noor(), dato: dag, revisjon: c.revisjon, status: 'borte', merknad: 'Rom 2', fritak_revisjon: c.fritak_revisjon }
+    }
+    const forbered = () => {
+      const db = nyDatabase()
+      psql(db, `begin; ${endreCeller(dager.map((d) => ({ medarbeider: noor(), dato: d, revisjon: null, status: 'borte' })))} commit;`)
+      // Fritaksraden finnes også: et fritak gitt og fjernet igjen før testen.
+      for (const pa of [true, false]) {
+        const c = celle(db, dager[0])
+        psql(db, `begin; ${endreCeller([{ medarbeider: noor(), dato: dager[0], revisjon: c.revisjon, status: 'borte', fritak: pa, fritak_revisjon: c.fritak_revisjon }])} commit;`)
+      }
+      expect(psql(db, `select string_agg(slag, ',' order by slag) from public.personal_klokker where fagmiljo_id = ${S} and maned = '${dager[0].slice(0, 7)}-01'`)).toBe(
+        'fritak,kalender',
+      )
+      return db
+    }
+    const slutt = (db: string) =>
+      psql(
+        db,
+        `select string_agg(to_char(dato, 'DD') || ':' || fritak || ':' || coalesce(merknad, '-'), ',' order by dato) from personal.oppforinger where medarbeider_id = '${noor()}'`,
+      )
+    const ventet = (() => {
+      const [d1, d2, d3, d4] = dager.map((d) => d.slice(8))
+      return `${d1}:true:-,${d2}:false:Rom 2,${d3}:false:Rom 2,${d4}:true:-`
+    })()
+
+    for (const vei of ['endre', 'sett_fritak'] as const) {
+      it(`lagrer begge når A har tatt fritaket og venter på den vanlige raden som B holder, og B så endrer et fritak (${vei})`, async () => {
+        const db = forbered()
+        const [d1, d2, d3, d4] = dager
+        const [a, b] = [new Okt(db), new Okt(db)]
+        try {
+          expect(await a.kjor('begin;')).toBe('00000')
+          expect(await b.kjor('begin;')).toBe('00000')
+          // B lagrer en merknad dag 3 og holder den vanlige raden for måneden.
+          expect(await b.kjor(endreCeller([merknad(db, d3)]))).toBe('00000')
+          // A endrer bare fritaket dag 1 og så merknaden dag 2, og venter på den vanlige raden.
+          if (vei === 'sett_fritak') expect(await a.kjor(settFritak(db, d1))).toBe('00000')
+          const svarA = a.send(endreCeller(vei === 'endre' ? [fritak(db, d1), merknad(db, d2)] : [merknad(db, d2)]))()
+          expect(await a.venterFortsatt(svarA, 500)).toBe(true)
+          // B endrer bare fritaket dag 4. Med fritaksraden låst underveis ville B nå vente på A, og A på B (40P01).
+          expect(await b.kjor(vei === 'endre' ? endreCeller([fritak(db, d4)]) : settFritak(db, d4))).toBe('00000')
+          expect(await b.kjor('commit;')).toBe('00000')
+          expect(await svarA).toBe('00000')
+          expect(await a.kjor('commit;')).toBe('00000')
+        } finally {
+          a.avslutt()
+          b.avslutt()
+        }
+        expect(slutt(db)).toBe(ventet)
+      }, 30_000)
+    }
+
+    it('lagrer begge når hver kommando har fritaket og merknaden i motsatt rekkefølge, mens en tredje holder den vanlige raden', async () => {
+      const db = forbered()
+      const [d1, d2, d3, d4] = dager
+      const maned = `${d1.slice(0, 7)}-01`
+      const [holder, a, b] = [new Okt(db), new Okt(db), new Okt(db)]
+      try {
+        expect(await holder.kjor(`begin; select 1 from public.personal_klokker where fagmiljo_id = ${S} and maned = '${maned}' and slag = 'kalender' for update;`)).toBe(
+          '00000',
+        )
+        expect(await a.kjor('begin;')).toBe('00000')
+        expect(await b.kjor('begin;')).toBe('00000')
+        const svarA = a.send(endreCeller([fritak(db, d1), merknad(db, d2)]))()
+        expect(await a.venterFortsatt(svarA, 500)).toBe(true)
+        const svarB = b.send(endreCeller([merknad(db, d3), fritak(db, d4)]))()
+        expect(await b.venterFortsatt(svarB, 500)).toBe(true)
+        expect(await holder.kjor('commit;')).toBe('00000')
+        expect(await svarA).toBe('00000')
+        expect(await a.kjor('commit;')).toBe('00000')
+        expect(await svarB).toBe('00000')
+        expect(await b.kjor('commit;')).toBe('00000')
+      } finally {
+        holder.avslutt()
+        a.avslutt()
+        b.avslutt()
+      }
+      expect(slutt(db)).toBe(ventet)
+      // Begge radene er ringt, fritaksraden ved slutten av transaksjonene.
+      expect(psql(db, `select count(*) from public.personal_klokker where fagmiljo_id = ${S} and maned = '${maned}' and siste_endring > now() - interval '1 minute'`)).toBe('2')
+    }, 30_000)
+  })
+
+  // K-DAT-6 (personal.md §8.7 «Ytelse»): et fagmiljø med 30 medarbeidere og statuser hele arbeidsåret.
+  describe('med 30 medarbeidere og statuser hele arbeidsåret', () => {
+    const FRIST_MS = 1000
+    const ar = Number(todayIn('Europe/Oslo').slice(0, 4))
+    const fra = `${ar}-01-01`
+    const til = `${ar}-12-31`
+
+    /**
+     * Fyller Sandkasse rett i tabellene, som superbruker og uten utløserne:
+     * det er lesingen som måles. 18 syntetiske medarbeidere til, og for hver
+     * hverdag én med Vakt 1, én med Vakt 2 og resten med andre statuser, med
+     * noen tomme celler.
+     */
+    const fyll = (db: string) =>
+      psql(
+        db,
+        `begin;
+         set local session_replication_role = replica;
+         insert into personal.medarbeidere (fagmiljo_id, syntetisk_navn, aktiv_fra)
+         select ${S}, 'Ytelse ' || chr(64 + i), '${fra}' from generate_series(1, 18) i;
+         with m as (select id, row_number() over (order by id) n from personal.medarbeidere where fagmiljo_id = ${S}),
+         d as (select dag::date, row_number() over (order by dag) k from generate_series('${fra}'::date, '${til}'::date, '1 day') dag where extract(isodow from dag) < 6)
+         insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon, merknad)
+         select ${S}, m.id, d.dag,
+           case (m.n + d.k) % 30 when 0 then 'vakt1' when 1 then 'vakt2'
+             else (array['borte', 'ferie', 'hjemmekontor', 'forskning', 'undervisning', 'avspasering', 'onske-fri', 'opplaering'])[1 + (m.n * 7 + d.k) % 8] end,
+           1, case when (m.n + d.k) % 11 = 0 then 'Syntetisk merknad' end
+         from m cross join d where (m.n * 3 + d.k) % 9 <> 0
+         on conflict on constraint oppforinger_celle do nothing;
+         commit;
+         analyze personal.oppforinger;
+         select count(*) from personal.medarbeidere where fagmiljo_id = ${S};`,
+      )
+
+    /** Kjøretiden til ett kall av `personal_kalender` for hele året, som den innloggede, målt av psql. */
+    const kjoretid = (db: string, bruker: string) => {
+      const ut = psql(
+        db,
+        `begin; ${som(bruker)}
+         \\timing on
+         select jsonb_array_length(public.personal_kalender(${S}, '${fra}', '${til}') -> 'oppforinger');
+         \\timing off
+         commit;`,
+      )
+      const tid = /Time: ([\d.]+) ms/.exec(ut)
+      const antall = /^(\d+)$/m.exec(ut)
+      return { ms: Number(tid![1]), antall: Number(antall![1]) }
+    }
+
+    it('svarer på under ett sekund for hele året, for administratoren og planleggeren (K-DAT-6)', () => {
+      const db = nyDatabase()
+      expect(fyll(db).split('\n').at(-1)).toBe('30')
+      const lagret = Number(psql(db, `select count(*) from personal.oppforinger where fagmiljo_id = ${S} and dato between '${fra}' and '${til}'`))
+      expect(lagret).toBeGreaterThan(30 * 250 * 0.85)
+      for (const [hvem, bruker] of [
+        ['lokal administrator', KONTO.admin],
+        ['vaktplanansvarlig', KONTO.planlegger1],
+      ] as const) {
+        const { ms, antall } = kjoretid(db, bruker)
+        expect(antall, hvem).toBe(lagret)
+        expect(ms, `K-DAT-6: personal_kalender for ${ar} som ${hvem} tok ${ms} ms med ${antall} oppføringer, over ${FRIST_MS} ms`).toBeLessThan(FRIST_MS)
+      }
+    }, 120_000)
   })
 })

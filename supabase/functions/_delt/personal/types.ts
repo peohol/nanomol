@@ -309,6 +309,12 @@ export interface PlannerState {
   peopleFrom: IsoDate;
   /** Tidligere medarbeiderlister, eldst først. Brukes for dager før i dag. */
   peopleHistory: PeopleSnapshot[];
+  /**
+   * Kommende medarbeiderlister, eldst først, alle etter `peopleFrom`: når et
+   * medlemskap eller en kvalifikasjon begynner eller slutter senere. Uten den
+   * gjelder dagens liste for alle dager fremover.
+   */
+  peopleSchedule?: PeopleSnapshot[];
   entries: CalendarEntry[];
   /** Vaktandel per medarbeider-ID. Mangler en medarbeider, er vaktandelen 100 %. */
   dutyShares: Record<string, DutyShareSchedule>;

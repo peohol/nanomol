@@ -1,0 +1,500 @@
+// @vitest-environment jsdom
+/**
+ * Kalenderens visninger (dag, uke, måned og helår), cellene og filtrene, med
+ * en enkel syntetisk tilstand i stedet for databasen (`useKalender` byttes ut).
+ * Bare oppdiktede medarbeidere (`fixtures.ts`).
+ *
+ * I dag er tirsdag 29. desember 2026 (ISO-uke 53). Lise begynner 30. desember
+ * (før det: «Ikke registrert»), Per slutter 29. desember (etter det: «Ikke
+ * aktiv»), og 1. januar er helligdag.
+ */
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
+import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
+import { makeState } from './fixtures'
+
+const kal = vi.hoisted(() => ({ verdi: null as unknown }))
+vi.mock('../../personal/kalender/Kalenderdata', () => ({ useKalender: () => kal.verdi }))
+
+const { Ukevisning } = await import('../../personal/kalender/visninger/Ukevisning')
+const { Dagvisning } = await import('../../personal/kalender/visninger/Dagvisning')
+const { Manedsvisning } = await import('../../personal/kalender/visninger/Manedsvisning')
+const { Helarsvisning } = await import('../../personal/kalender/visninger/Helarsvisning')
+const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
+const visning = await import('../../personal/kalender/visning')
+const { dekningFor, erHelg, periode } = visning
+type Cellehandlinger = import('../../personal/kalender/cellehandlinger').Cellehandlinger
+type Filter = import('../../personal/kalender/visningsvalg').Filter
+
+const I_DAG = '2026-12-29'
+const UKA = '2026-12-28'
+
+const aktivPaa = (id: string, d: IsoDate) => (id === 'f5' ? d >= '2026-12-30' : id === 'f4' ? d <= '2026-12-29' : true)
+/** Medlemskapshistorikken: f5 begynner 30. desember, de andre var med fra før. */
+const forsteDag = (id: string): IsoDate | undefined => (id === 'f5' ? '2026-12-30' : '2026-01-01')
+
+function tilstand(): PlannerState {
+  const s = makeState()
+  const e = (id: string, personId: string, date: IsoDate, statusId: string, x: Partial<CalendarEntry> = {}): CalendarEntry => ({
+    id,
+    personId,
+    date,
+    statusId,
+    ruleVersion: 1,
+    ...x,
+  })
+  return {
+    ...s,
+    entries: [
+      e('e1', 'f1', I_DAG, S.duty1, { note: 'Kurs', time: { start: 8 * 60, end: 12 * 60 } }),
+      e('e2', 'f2', '2026-12-30', S.vacation),
+      e('e3', 'f2', '2026-12-31', S.duty2),
+      e('e4', 'f3', I_DAG, S.homeOffice, { locked: true }),
+    ],
+  }
+}
+
+interface Oppsett {
+  role?: Role
+  meg?: string | null
+  today?: IsoDate
+  visHelg?: boolean
+  fremhev?: string[]
+  skjult?: string[]
+  flervalg?: boolean
+}
+
+/** Kalenderdataene og det kalenderen gir visningene, som i `Kalender.tsx`. */
+function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false }: Oppsett = {}) {
+  const state = tilstand()
+  kal.verdi = { state, role, today, meg, fagmiljo: 'syntetisk', aktivPaa }
+  const ctx: Cellehandlinger = {
+    folk: state.people.filter((p) => !skjult.includes(p.id)),
+    alle: state.people,
+    planlegger: role === 'planner' || role === 'localAdmin',
+    aapne: vi.fn(),
+    slett: vi.fn(),
+    fremhevet: (e) => !fremhev.length || (!!e && fremhev.includes(e.statusId)),
+    valgte: flervalg ? [{ personId: 'f1', date: I_DAG }] : [],
+    flervalg,
+    vises: (x) => visHelg || !erHelg(state, x) || x === today,
+    gaa: vi.fn(),
+    dekning: (x) => dekningFor(state, x, today),
+    aktivPaa,
+    forsteDag,
+  }
+  return { state, ctx }
+}
+
+/** Cellen til en medarbeider en dag (slippmålet i uke og helår). */
+const celle = (personId: string, d: IsoDate) => document.querySelector<HTMLElement>(`button[data-mal-person="${personId}"][data-mal-dato="${d}"]`)!
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  Element.prototype.scrollIntoView ??= function () {}
+  Element.prototype.scrollTo ??= function () {}
+})
+
+afterEach(() => cleanup())
+
+describe('rene hjelpere i visning.ts', () => {
+  it('A-KAL-03: uka ved årsskiftet heter «Uke 53», med kort måned på hver dato', () => {
+    expect(periode('uke', '2026-12-31', 1).tittel).toBe('Uke 53')
+    expect(periode('uke', '2027-01-03', 1).tittel).toBe('Uke 53')
+    expect(visning.ukedagDato('2026-12-28')).toBe('Man 28 des')
+    expect(visning.ukedagDato('2027-01-01')).toBe('Fre 1 jan')
+  })
+
+  it('A-KAL-08: «Ikke registrert» før første aktive dag, ellers «Ikke aktiv»', () => {
+    expect(visning.utenforTekst('2026-12-29', forsteDag('f5'))).toBe('Ikke registrert')
+    expect(visning.utenforTekst('2026-12-30', forsteDag('f4'))).toBe('Ikke aktiv')
+    expect(visning.utenforTekst('2026-12-30', undefined)).toBe('Ikke registrert')
+  })
+
+  it('A-KAL-08: en registrering utenfor medlemskapet står i dagslisten og månedens dag, men dekker ingenting', () => {
+    // f4 er med til 29. desember (den kommende listen fra 30. desember); en Vakt 1 dagen etter vises, men dekker ikke vakten.
+    const s0 = tilstand()
+    const med: PlannerState = { ...s0, entries: [...s0.entries, { id: 'u1', personId: 'f4', date: '2026-12-30', statusId: S.duty1, ruleVersion: 1 }] }
+    const state: PlannerState = { ...med, peopleSchedule: [{ effectiveFrom: '2026-12-30', people: s0.people.map((p) => (p.id === 'f4' ? { ...p, active: false } : p)) }] }
+    const rad = visning.personrader(state, '2026-12-30', I_DAG, aktivPaa).find((r) => r.person.id === 'f4')
+    expect(rad?.status?.id).toBe(S.duty1)
+    const plan = visning.dagsplan(state, '2026-12-30', I_DAG, aktivPaa)
+    expect(plan.personer.some((r) => r.person.id === 'f4')).toBe(true)
+    const udekket = (x: PlannerState) => visning.dekningFor(x, '2026-12-30', I_DAG).udekket.map((d) => d.status.id)
+    expect(udekket(med)).not.toContain(S.duty1)
+    expect(udekket(state)).toContain(S.duty1)
+    expect(plan.udekket).toBeGreaterThan(0)
+  })
+
+  it('A-FLT-04: Helg skjuler helligdager etter oppsettet som gjaldt dagen, ikke det siste', () => {
+    const { state } = oppsett()
+    // Til og med 2026 hadde fagmiljøet ingen helligdagskalender; fra 2027 den norske.
+    const for_ = { ...state.rules, version: 1, effectiveFrom: '2000-01-01', workCalendar: { ...workCalendarOf(state.rules), holidayCalendar: 'none' as const } }
+    const na = { ...state.rules, version: 2, effectiveFrom: '2027-01-01', workCalendar: { ...workCalendarOf(state.rules), holidayCalendar: 'no' as const } }
+    const s2: PlannerState = { ...state, rules: na, ruleVersions: [for_], ruleVersionSeq: 2 }
+    const iDag = '2027-03-01'
+    // 1. mai 2026 er en fredag: ingen helligdag etter oppsettet som gjaldt da.
+    expect(erHelg(s2, '2026-05-01', iDag)).toBe(false)
+    expect(erHelg(s2, '2027-05-17', iDag)).toBe(true)
+    expect(erHelg(s2, '2026-05-02', iDag)).toBe(true)
+  })
+
+  it('A-FLT-04: måneden uten helg har fem kolonner, men i dag på en lørdag står med tomme plasser ellers', () => {
+    const { state } = oppsett()
+    const uten = visning.manedsrutenett('2027-01-15', (x) => !erHelg(state, x))
+    expect(uten.kolonner).toEqual([0, 1, 2, 3, 4])
+    // Første nyttårsdag er en hverdag: plassen står, men dagen er skjult.
+    expect(uten.uker[0]!.find((x) => x.dato === '2027-01-01')?.vises).toBe(false)
+    const lordag = visning.manedsrutenett('2027-01-15', (x) => !erHelg(state, x) || x === '2027-01-09')
+    expect(lordag.kolonner).toEqual([0, 1, 2, 3, 4, 5])
+    expect(
+      lordag.uker
+        .map((u) => u[5]!)
+        .filter((x) => x.vises)
+        .map((x) => x.dato),
+    ).toEqual(['2027-01-09'])
+  })
+
+  it('tid og merknad, løp av like nøkler og gruppene i dagsvisningen', () => {
+    expect(visning.detaljtekst({ time: { start: 480, end: 720 }, note: 'Kurs' })).toBe('Kl. 08:00–12:00 · Kurs')
+    expect(visning.detaljtekst({ note: '  ' })).toBeUndefined()
+    expect(visning.lop(['a', 'a', 'b', 'a'], (x) => x).map((l) => [l.nokkel, l.antall])).toEqual([
+      ['a', 2],
+      ['b', 1],
+      ['a', 1],
+    ])
+    const { state } = oppsett()
+    const rader = visning.personrader(state, I_DAG, I_DAG, aktivPaa)
+    expect(visning.daggrupper(state, state.rules, rader, 'stilling').map((g) => g.navn)).toEqual(['LIS', 'Overlege'])
+    expect(visning.daggrupper(state, state.rules, rader, 'tilstede').map((g) => g.navn)).toEqual(['Til stede', 'Jobber et annet sted'])
+  })
+})
+
+describe('ukevisningen', () => {
+  it('A-KAL-03, A-DAG-02: datoene ved årsskiftet med kort måned, og i dag med aria-current uten «i dag» i navnet', () => {
+    const { ctx } = oppsett()
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const hoder = screen.getAllByRole('columnheader').map((th) => th.textContent ?? '')
+    expect(hoder.some((t) => t.startsWith('Man 28 des'))).toBe(true)
+    expect(hoder.some((t) => t.startsWith('Fre 1 jan'))).toBe(true)
+    expect(document.querySelector('caption')?.textContent).toContain('Uke 53')
+    const idag = document.querySelectorAll('[aria-current="date"]')
+    expect(idag).toHaveLength(1)
+    expect(idag[0]!.textContent).toContain('Tir 29 des')
+    const knapp = within(idag[0] as HTMLElement).getByRole('button')
+    expect(knapp.getAttribute('aria-label')).toBe('Tirsdag 29. desember 2026, Udekket: Vakt 2')
+    expect(knapp.getAttribute('aria-label')).not.toMatch(/i dag/i)
+    // Helligdagen står ved datoen.
+    expect(hoder.find((t) => t.startsWith('Fre 1 jan'))).toContain('nyttårsdag')
+  })
+
+  it('A-KAL-08: dager utenfor medarbeiderens perioder er «Ikke registrert» og «Ikke aktiv», skravert', () => {
+    const { ctx } = oppsett()
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const lise = celle('f5', UKA)
+    expect(lise.getAttribute('aria-label')).toMatch(/Ikke registrert$/)
+    expect(lise.textContent).toBe('Ikke registrert')
+    expect(lise.closest('td')?.classList.contains('utenfor')).toBe(true)
+    expect(celle('f5', '2026-12-30').getAttribute('aria-label')).not.toMatch(/Ikke/)
+    const per = celle('f4', '2026-12-30')
+    expect(per.getAttribute('aria-label')).toMatch(/Ikke aktiv$/)
+    expect(per.closest('td')?.classList.contains('utenfor')).toBe(true)
+  })
+
+  it('A-FLT-04: skjult helg skjuler helger og helligdager, men i dag vises alltid', () => {
+    const { ctx } = oppsett({ visHelg: false })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const hoder = screen.getAllByRole('columnheader').map((th) => th.textContent ?? '')
+    expect(hoder.filter((t) => /^(Man|Tir|Ons|Tor|Fre|Lør|Søn) /.test(t))).toHaveLength(4)
+    expect(hoder.some((t) => t.startsWith('Fre 1 jan') || t.startsWith('Lør') || t.startsWith('Søn'))).toBe(false)
+    cleanup()
+    const lordag = oppsett({ visHelg: false, today: '2027-01-02' })
+    render(<Ukevisning fra={UKA} ctx={lordag.ctx} />)
+    expect(screen.getAllByRole('columnheader').some((th) => th.textContent?.startsWith('Lør 2 jan'))).toBe(true)
+    expect(document.querySelector('[aria-current="date"]')?.textContent).toContain('Lør 2 jan')
+  })
+
+  it('A-FLY: attributtene til flyttingen for vaktplanansvarlige: status, Til stede og slippmål', () => {
+    const { ctx } = oppsett()
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const kari = celle('f1', I_DAG)
+    expect(kari.querySelector('[data-flytt]')?.getAttribute('data-flytt')).toBe('e1')
+    expect(kari.getAttribute('data-rad')).toBe('0')
+    expect(kari.getAttribute('data-kol')).toBe('1')
+    // Til stede på en arbeidsdag uten status kan dras; ikke på helligdagen eller utenfor periodene.
+    expect(celle('f1', UKA).querySelector('[data-flytt-tom]')?.getAttribute('data-flytt-tom')).toBe(`f1|${UKA}`)
+    expect(celle('f1', '2027-01-01').querySelector('[data-flytt-tom]')).toBeNull()
+    expect(celle('f5', UKA).querySelector('[data-flytt-tom]')).toBeNull()
+    // En låst status kan vaktplanansvarlige flytte.
+    expect(celle('f3', I_DAG).querySelector('[data-flytt]')?.getAttribute('data-flytt')).toBe('e4')
+  })
+
+  it('A-NY-17, A-NY-18: en kollega kan dra og slette egne statuser, ikke egen vakt, andres eller Til stede', async () => {
+    const { ctx } = oppsett({ role: 'reader', meg: 'f2' })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    expect(celle('f2', '2026-12-30').querySelector('[data-flytt]')?.getAttribute('data-flytt')).toBe('e2')
+    expect(celle('f2', '2026-12-31').querySelector('[data-flytt]')).toBeNull()
+    expect(celle('f1', I_DAG).querySelector('[data-flytt]')).toBeNull()
+    expect(document.querySelector('[data-flytt-tom]')).toBeNull()
+    await userEvent.dblClick(celle('f2', '2026-12-30'))
+    expect(ctx.slett).toHaveBeenCalledWith(expect.objectContaining({ id: 'e2' }))
+    vi.mocked(ctx.slett).mockClear()
+    await userEvent.dblClick(celle('f1', I_DAG))
+    await userEvent.dblClick(celle('f2', '2026-12-31'))
+    expect(ctx.slett).not.toHaveBeenCalled()
+  })
+
+  it('A-FLT-02: statuser Fremhev ikke gjelder, dempes', () => {
+    const { ctx } = oppsett({ fremhev: [S.vacation] })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    expect(celle('f1', I_DAG).querySelector('.statusmerke')?.classList.contains('statusmerke--dempet')).toBe(true)
+    expect(celle('f2', '2026-12-30').querySelector('.statusmerke')?.classList.contains('statusmerke--dempet')).toBe(false)
+  })
+
+  it('A-MRK-03: merknad og tid står i navnet og i forklaringen, med merknadsikon', () => {
+    const { ctx } = oppsett()
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const kari = celle('f1', I_DAG)
+    expect(kari.getAttribute('aria-label')).toBe('Kari Prøvesen, Tirsdag 29. desember 2026: Vakt 1, Kl. 08:00–12:00 · Kurs')
+    expect(kari.getAttribute('data-hint')).toBe('Vakt 1, Kl. 08:00–12:00 · Kurs')
+    expect(kari.querySelector('.statusmerke__merknad')).not.toBeNull()
+  })
+
+  it('A-KAL-09: piltaster, Home/End og PageDown flytter fokus, Enter åpner boblen', async () => {
+    const { ctx } = oppsett()
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    // Bare én celle tas med Tab: dagens kolonne i første rad.
+    expect([...document.querySelectorAll('button.celle[tabindex="0"]')]).toEqual([celle('f1', I_DAG)])
+    celle('f1', I_DAG).focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(celle('f1', '2026-12-30'))
+    await userEvent.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(celle('f2', '2026-12-30'))
+    await userEvent.keyboard('{End}')
+    expect(document.activeElement).toBe(celle('f2', '2027-01-03'))
+    await userEvent.keyboard('{Home}')
+    expect(document.activeElement).toBe(celle('f2', UKA))
+    await userEvent.keyboard('{PageDown}')
+    expect(document.activeElement).toBe(celle('f5', UKA))
+    await userEvent.keyboard('{Control>}{Home}{/Control}')
+    expect(document.activeElement).toBe(celle('f1', UKA))
+    await userEvent.keyboard('{Enter}')
+    expect(ctx.aapne).toHaveBeenCalledWith('f1', UKA, celle('f1', UKA), { velg: false, omrade: false })
+  })
+
+  it('A-FLT-01: valgte celler i flervalg har aria-selected', () => {
+    const { ctx } = oppsett({ flervalg: true })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    expect(celle('f1', I_DAG).getAttribute('aria-selected')).toBe('true')
+    expect(celle('f2', I_DAG).getAttribute('aria-selected')).toBe('false')
+  })
+
+  it('A-FLT-03: skjulte medarbeidere har ingen rad, men dekningen regnes av alle', () => {
+    const { ctx } = oppsett({ skjult: ['f1'] })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    expect(screen.queryByText('Kari Prøvesen')).toBeNull()
+    // Vakt 1 er dekket av Kari også når hun er skjult; Vakt 2 er udekket.
+    const tir = screen.getByRole('button', { name: /^Tirsdag 29\. desember 2026/ }).closest('th')!
+    expect(tir.querySelector('[data-hint="Vakt 1: dekket"]')).not.toBeNull()
+    expect(tir.querySelector('[data-hint="Vakt 2: udekket"]')?.hasAttribute('data-mangler')).toBe(true)
+    expect(tir.hasAttribute('data-udekket')).toBe(true)
+  })
+})
+
+describe('dagsvisningen', () => {
+  it('A-KAL-02: alle som er med dagen, med status, merknad og tid, delt inn etter tilstedeværelse', () => {
+    const { ctx } = oppsett()
+    const endre = vi.fn()
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={endre} />)
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Til stede 3', 'Jobber et annet sted 1'])
+    expect(screen.getByText('Kl. 08:00–12:00 · Kurs')).toBeTruthy()
+    // Lise begynner i morgen og står ikke i lista i dag.
+    expect(screen.queryByText('Lise Fiktiv')).toBeNull()
+    expect(screen.getByText('Per Hansen')).toBeTruthy()
+    fireEvent.change(screen.getByRole('slider', { name: 'Del inn etter' }), { target: { value: '1' } })
+    expect(endre).toHaveBeenCalledWith({ kategori: 'stilling', sortering: 'navn' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sorter etter' }), { target: { value: 'status' } })
+    expect(endre).toHaveBeenLastCalledWith({ kategori: 'tilstede', sortering: 'status' })
+  })
+
+  it('A-KAL-02: etter stilling, og en sortering inndelingen ikke tillater, blir alfabetisk', () => {
+    const { ctx } = oppsett()
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'stilling', sortering: 'stilling' }} endreValg={vi.fn()} />)
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['LIS 3', 'Overlege 1'])
+    expect((screen.getByRole('combobox', { name: 'Sorter etter' }) as HTMLSelectElement).value).toBe('navn')
+    const rad = celle('f1', I_DAG)
+    expect(rad.querySelector('[data-flytt="e1"]')).not.toBeNull()
+  })
+
+  it('A-DAG-01: udekket behov står som tekst', () => {
+    const { ctx } = oppsett()
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    expect(screen.getByText(/Udekket: Vakt 2/)).toBeTruthy()
+  })
+})
+
+describe('månedsvisningen', () => {
+  it('A-KAL-04, A-MRK-04: ett kort per person med én forklaring, og kortet åpner personens boble', async () => {
+    const { ctx } = oppsett()
+    render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
+    const kort = screen.getByRole('button', { name: 'Kari Prøvesen: Vakt 1, Kl. 08:00–12:00 · Kurs' })
+    expect(kort.getAttribute('data-hint')).toBe(kort.getAttribute('aria-label'))
+    expect(kort.getAttribute('data-flytt')).toBe('e1')
+    expect(kort.getAttribute('data-mal-person')).toBe('f1')
+    expect(kort.querySelector('[data-hint]')).toBeNull()
+    await userEvent.click(kort)
+    expect(ctx.aapne).toHaveBeenCalledWith('f1', I_DAG, kort)
+    // Hele dagen er slippmål for en datoflytting (uten person).
+    expect(kort.closest('.maned__dag')?.getAttribute('data-mal-dato')).toBe(I_DAG)
+    expect(kort.closest('.maned__dag')?.hasAttribute('data-mal-person')).toBe(false)
+  })
+
+  it('A-KAL-04: datoen og uka navigerer, plussknappen åpner boblen uten person', async () => {
+    const { ctx } = oppsett()
+    render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
+    const dag = document.querySelector('[aria-current="date"]') as HTMLElement
+    expect(dag.classList.contains('idag')).toBe(true)
+    await userEvent.click(within(dag).getByRole('button', { name: 'Tirsdag 29. desember 2026, Udekket: Vakt 2' }))
+    expect(ctx.gaa).toHaveBeenCalledWith('dag', I_DAG)
+    await userEvent.click(screen.getByRole('button', { name: 'Uke 53, denne uka' }))
+    expect(ctx.gaa).toHaveBeenCalledWith('uke', UKA)
+    const pluss = within(dag).getByRole('button', { name: 'Legg til status, Tirsdag 29. desember 2026' })
+    await userEvent.click(pluss)
+    expect(ctx.aapne).toHaveBeenCalledWith(undefined, I_DAG, pluss)
+    // Udekket vakt står som en egen plass.
+    expect(within(dag).getByRole('button', { name: 'Vakt 2: udekket, Tirsdag 29. desember 2026' })).toBeTruthy()
+  })
+
+  it('A-FLT-04: uten helg har måneden ingen lørdag og søndag, og helligdagen står uten kort', () => {
+    const { ctx } = oppsett({ visHelg: false })
+    render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
+    const ukedager = [...document.querySelectorAll('.maned__ukedag')].map((x) => x.textContent)
+    expect(ukedager).toEqual(['Man', 'Tir', 'Ons', 'Tor', 'Fre'])
+    const nyttar = screen.getByRole('button', { name: /^Fredag 1\. januar 2027/ }).closest('.maned__dag')!
+    expect(nyttar.classList.contains('maned__dag--skjult')).toBe(true)
+    expect(nyttar.querySelector('.maned__kortene')).toBeNull()
+  })
+
+  it('A-FLT-02: Fremhev demper kortene som ikke gjelder', () => {
+    const { ctx } = oppsett({ fremhev: [S.vacation] })
+    render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
+    expect(screen.getByRole('button', { name: /^Kari Prøvesen: Vakt 1/ }).classList.contains('statusmerke--dempet')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Ola Testmann: Ferie' }).classList.contains('statusmerke--dempet')).toBe(false)
+  })
+})
+
+describe('helårsvisningen', () => {
+  const ar = () => periode('helar', I_DAG, 1)
+
+  it('A-KAL-05, A-DAG-02: hele arbeidsåret, i dag med aria-current, og overskriftene navigerer', async () => {
+    const { ctx } = oppsett()
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    expect(document.querySelectorAll('[data-dato-hode]')).toHaveLength(365)
+    const idag = document.querySelector('th[aria-current="date"]')!
+    expect(idag.getAttribute('data-dato-hode')).toBe(I_DAG)
+    expect(
+      within(idag as HTMLElement)
+        .getByRole('button')
+        .getAttribute('aria-label'),
+    ).not.toMatch(/i dag/i)
+    await userEvent.click(screen.getByRole('button', { name: 'Desember 2026' }))
+    expect(ctx.gaa).toHaveBeenCalledWith('maned', '2026-12-01')
+    await userEvent.click(screen.getByRole('button', { name: 'Uke 53, denne uka' }))
+    expect(ctx.gaa).toHaveBeenCalledWith('uke', UKA)
+    await userEvent.click(within(idag as HTMLElement).getByRole('button'))
+    expect(ctx.gaa).toHaveBeenCalledWith('dag', I_DAG)
+  })
+
+  it('A-KAL-05: korte, entydige navn med hele navnet for skjermlesere og i forklaringen', () => {
+    const { ctx } = oppsett()
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    const rad = screen.getByRole('rowheader', { name: /Kari Prøvesen/ })
+    expect(rad.getAttribute('data-hint')).toBe('Kari Prøvesen')
+    expect(rad.querySelector('[aria-hidden="true"]')?.textContent).toBe('Kari')
+  })
+
+  it('A-KAL-08, A-MRK-03: kompakte celler med forklaring, og dager utenfor periodene', () => {
+    const { ctx } = oppsett()
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    const kari = celle('f1', I_DAG)
+    expect(kari.querySelector('.statusmerke--kompakt')?.getAttribute('data-flytt')).toBe('e1')
+    expect(kari.getAttribute('data-hint')).toBe('Kari Prøvesen, 29. des\nVakt 1, Kl. 08:00–12:00 · Kurs')
+    expect(celle('f5', '2026-06-01').getAttribute('aria-label')).toMatch(/Ikke registrert$/)
+    expect(celle('f4', '2026-12-30').closest('td')?.classList.contains('utenfor')).toBe(true)
+    expect(celle('f1', I_DAG).closest('td')?.classList.contains('denne-uka')).toBe(true)
+  })
+
+  it('A-FLT-04: skjult helg tar helger og helligdager ut av året, ikke i dag', () => {
+    const lordag = oppsett({ visHelg: false, today: '2026-12-26' })
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={lordag.ctx} />)
+    const datoer = [...document.querySelectorAll('[data-dato-hode]')].map((x) => x.getAttribute('data-dato-hode'))
+    expect(datoer).toContain('2026-12-26')
+    expect(datoer).not.toContain('2026-12-27')
+    expect(datoer).not.toContain('2026-12-25')
+  })
+
+  it('A-KAL-05: Gå til dato og hurtigvalg av måned', async () => {
+    const { ctx } = oppsett()
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    expect(
+      within(screen.getByRole('group', { name: 'Hopp til måned' }))
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toHaveLength(12)
+    fireEvent.change(screen.getByLabelText('Gå til dato'), { target: { value: '2026-03-02' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Gå' }))
+    expect(ctx.gaa).toHaveBeenCalledWith('helar', '2026-03-02')
+  })
+})
+
+describe('filtrene', () => {
+  function filtre(start: Partial<Filter> = {}) {
+    const { state } = oppsett()
+    let filter: Filter = { fremhev: [], skjult: [], helg: null, ...start }
+    const settFilter = vi.fn((f: Filter | ((f: Filter) => Filter)) => {
+      filter = typeof f === 'function' ? f(filter) : f
+    })
+    const vis = () => render(<Filtervalg filter={filter} settFilter={settFilter} folk={state.people} statuser={state.rules.statuses.filter((s) => s.active)} />)
+    return { vis, settFilter, filter: () => filter }
+  }
+
+  it('A-FLT-02: Fremhev har Nullstill øverst og avkrysning av flere statuser', async () => {
+    const f = filtre()
+    f.vis()
+    await userEvent.click(screen.getByRole('button', { name: 'Fremhev' }))
+    const boble = screen.getByRole('dialog', { name: 'Fremhev statuser' })
+    const topp = boble.querySelector('.avkrysningsliste__topp')!
+    expect(within(topp as HTMLElement).getByRole('button', { name: 'Nullstill' })).toHaveProperty('disabled', true)
+    expect(boble.querySelector('.avkrysningsliste__liste')?.contains(topp)).toBe(false)
+    await userEvent.click(within(boble).getByRole('checkbox', { name: 'Ferie' }))
+    await userEvent.click(within(boble).getByRole('checkbox', { name: 'Vakt 1' }))
+    expect(f.filter().fremhev).toEqual([S.vacation, S.duty1])
+  })
+
+  it('A-FLT-03, A-FLT-04: Vis alle og Skjul alle øverst, og hele stillingen på én gang', async () => {
+    const f = filtre({ skjult: ['f1'] })
+    f.vis()
+    await userEvent.click(screen.getByRole('button', { name: '4 av 5 medarbeidere' }))
+    const boble = screen.getByRole('dialog', { name: 'Vis medarbeidere' })
+    await userEvent.click(within(boble).getByRole('button', { name: 'Skjul alle' }))
+    expect(new Set(f.filter().skjult)).toEqual(new Set(['f1', 'f2', 'f3', 'f4', 'f5']))
+    await userEvent.click(within(boble).getByRole('button', { name: 'Vis alle' }))
+    expect(f.filter().skjult).toEqual([])
+    // LIS: Kari er skjult, så stillingen står delvis; et trykk skjuler hele stillingen.
+    const lis = within(boble).getByRole('checkbox', { name: 'LIS' }) as HTMLInputElement
+    expect(lis.indeterminate).toBe(true)
+    await userEvent.click(lis)
+    expect(new Set(f.filter().skjult)).toEqual(new Set(['f1', 'f3', 'f4']))
+  })
+})

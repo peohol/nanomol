@@ -23,7 +23,7 @@ describe('statuskatalogen', () => {
     const rules = defaultRuleSet();
     const groups = statusesByGroup(rules).map((g) => [g.group.name, g.items.map((x) => `${x.name}:${x.icon}`)]);
     expect(groups).toEqual([
-      ['Til stede', ['Vakt 1:shield', 'Vakt 2:shield', 'Referent:pencil', 'Opplæring:bulb']],
+      ['Til stede', ['Vakt 1:shield-1', 'Vakt 2:shield-2', 'Referent:pencil', 'Opplæring:bulb']],
       ['Jobber et annet sted', ['Hjemmekontor:house', 'Forskning:microscope', 'Undervisning:cap']],
       ['Fraværende', ['Borte:cross', 'Ferie:sun', 'Avspasering:clock', 'Ønske om fri:question']],
     ]);

@@ -1,0 +1,332 @@
+/**
+ * Flyttingen i personalkalenderen (personal-design.md §4, A-FLY-06, A-FLY-09),
+ * overført fra prototypen (`design/shared/skall.css`) på OUSFARs tokens:
+ * laget med kortet og presisjonsmarkøren under dra, markeringen av målet,
+ * boblen «Ikke mulig», linjen mens et mål velges, og valgboblen.
+ *
+ * Markeringen av målet er mer enn farge: ramme med ulik strek (hel, stiplet,
+ * prikket), et skravert mønster når slippet ikke er mulig, og et symbol i
+ * hjørnet. Symbolet står i flyttelaget, ikke i cellen, så visningenes egne
+ * stiler ikke berøres.
+ */
+
+:root,
+:root[data-tema='lyst'] {
+  /* Kortets bakgrunn er delvis gjennomsiktig med uskarphet bak, så målet under synes (justerbare designverdier). */
+  --flytt-kort-dekning: 62%;
+  --flytt-kort-uskarphet: 3px;
+  --flytt-ok: var(--aksent);
+  --flytt-ok-flate: var(--aksent-flate);
+  --flytt-valg: var(--toksisk-kant);
+  --flytt-valg-flate: var(--toksisk-flate);
+  --flytt-nei: var(--alvorlig-kant);
+  --flytt-nei-skravur: color-mix(in srgb, var(--alvorlig) 18%, transparent);
+  --flytt-paa-merke: var(--flate);
+  --flytt-markor: var(--blekk-sterk);
+  --flytt-markor-kant: var(--flate);
+}
+
+:root[data-tema='moerkt'] {
+  --flytt-kort-dekning: 70%;
+  --flytt-nei-skravur: color-mix(in srgb, var(--alvorlig) 26%, transparent);
+  --flytt-paa-merke: var(--flate-bunn);
+}
+
+/* --- Laget med kortet og markøren --------------------------------------------------------- */
+.flyttlag {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--lag-modal) + 3);
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.flyttlag[data-modus] {
+  display: block;
+}
+
+.flyttlag:not([data-modus='dra']) .flyttkort,
+.flyttlag:not([data-modus='dra']) .flyttmarkor {
+  display: none;
+}
+
+.flyttkort {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  will-change: transform;
+}
+
+.flyttkort__innhold {
+  margin: 0;
+  opacity: 1 !important;
+  background-color: color-mix(in srgb, var(--flyttkort-flate, var(--flate)) var(--flytt-kort-dekning), transparent) !important;
+  -webkit-backdrop-filter: blur(var(--flytt-kort-uskarphet));
+  backdrop-filter: blur(var(--flytt-kort-uskarphet));
+  box-shadow: var(--skygge-modal);
+  border-radius: var(--runding-merke);
+  outline: 0 !important;
+}
+
+/* Til stede: en subtil, halvtransparent kontur uten fyll. */
+.flyttkort__tilstede {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 var(--rom-3);
+  border: var(--kant-tykk) dashed var(--aksent);
+  color: var(--blekk);
+  font: var(--vekt-halvfet) var(--tekst-liten) / 1 var(--skrift-ui);
+  white-space: nowrap;
+  --flyttkort-flate: transparent;
+}
+
+.flyttmarkor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+
+.flyttmarkor path {
+  fill: var(--flytt-markor);
+  stroke: var(--flytt-markor-kant);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+/* --- «Ikke mulig» over målet ------------------------------------------------------------------- */
+.slippboble {
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 24px));
+  padding: var(--rom-2) var(--rom-3);
+  font-size: var(--tekst-liten);
+  line-height: var(--linjehoyde-tett, 1.35);
+  pointer-events: none;
+}
+
+.slippboble[hidden] {
+  display: none;
+}
+
+.slippboble p {
+  margin: 0;
+}
+
+.slippboble__tittel {
+  font-weight: var(--vekt-fet);
+  color: var(--alvorlig-blekk, var(--alvorlig));
+}
+
+/* --- Markeringen av målet ------------------------------------------------------------------------ */
+[data-slippmal='ok'] {
+  outline: 2px solid var(--flytt-ok) !important;
+  outline-offset: -2px;
+  background-color: var(--flytt-ok-flate) !important;
+}
+
+[data-slippmal='valg'] {
+  outline: 2px dashed var(--flytt-valg) !important;
+  outline-offset: -3px;
+  background-color: var(--flytt-valg-flate) !important;
+}
+
+[data-slippmal='nei'] {
+  outline: 2px dotted var(--flytt-nei) !important;
+  outline-offset: -3px;
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, var(--flytt-nei-skravur) 6px 8px) !important;
+}
+
+/* Symbolet i hjørnet av målet: hake, piler og forbudt. */
+.slippmerke {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.2rem;
+  border-radius: var(--runding-pille);
+  color: var(--flytt-paa-merke);
+  font: 900 0.6875rem / 1 var(--skrift-ui);
+}
+
+.slippmerke[hidden] {
+  display: none;
+}
+
+.slippmerke[data-fb='ok'] {
+  background: var(--flytt-ok);
+}
+
+.slippmerke[data-fb='ok']::before {
+  content: '\2713';
+}
+
+.slippmerke[data-fb='valg'] {
+  background: var(--flytt-valg);
+}
+
+.slippmerke[data-fb='valg']::before {
+  content: '\21C4';
+}
+
+.slippmerke[data-fb='nei'] {
+  background: var(--flytt-nei);
+}
+
+.slippmerke[data-fb='nei']::before {
+  content: '\2298';
+}
+
+/* Målet som er valgt med tastaturet, også når cellen ikke selv kan ha fokus. */
+[data-tastmal] {
+  box-shadow: 0 0 0 var(--fokusring) var(--fokus) !important;
+  position: relative;
+  z-index: 1;
+}
+
+[data-velger-mal] [data-mal-dato]:hover {
+  cursor: copy;
+}
+
+/* --- Kilden og draget ------------------------------------------------------------------------------ */
+[data-flytt],
+[data-flytt-tom] {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[data-flytt] {
+  cursor: grab;
+}
+
+[data-flyttes] {
+  opacity: 0.35;
+}
+
+/* Presisjonsmarkøren erstatter musepekeren mens noe dras. */
+[data-drar],
+[data-drar] * {
+  cursor: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Meldingene ligger aldri over et mål under draget: de slipper pekeren gjennom og tones ned. */
+[data-drar] .kmeldinger,
+[data-drar] .kmeldinger * {
+  pointer-events: none !important;
+}
+
+[data-drar] .kmeldinger {
+  opacity: 0.2;
+}
+
+/* --- Linjen mens et mål velges ----------------------------------------------------------------------- */
+.flyttlinje {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--toppmeny-offset) - var(--rom-3));
+  z-index: var(--lag-popover);
+  display: flex;
+  align-items: center;
+  gap: var(--rom-4);
+  max-width: calc(100vw - 24px);
+  padding: var(--rom-2) var(--rom-2) var(--rom-2) var(--rom-5);
+  background: var(--aksent);
+  color: var(--paa-aksent);
+  font: var(--vekt-medium) var(--tekst-liten) / 1.3 var(--skrift-ui);
+  border-radius: var(--runding-pille);
+  box-shadow: var(--skygge-modal);
+  transform: translateX(-50%);
+}
+
+.flyttlinje__tekst {
+  min-width: 0;
+}
+
+@media (max-width: 47.5em) {
+  .flyttlinje {
+    top: auto;
+    bottom: calc(var(--rom-6) + 4rem + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+  }
+}
+
+/* --- Valgboblen --------------------------------------------------------------------------------------- */
+.flyttvalg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+}
+
+.flyttvalg__endret {
+  margin: 0;
+  padding: var(--rom-2) var(--rom-3);
+  border-radius: var(--runding-felt);
+  background: var(--flate-hevet);
+  font-weight: 600;
+}
+
+.flyttvalg__valg {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-3);
+  width: 100%;
+  min-height: var(--hoyde-trykk, 2.75rem);
+  padding: var(--rom-2) var(--rom-3);
+  border: 0;
+  border-radius: var(--runding-knapp);
+  background: transparent;
+  color: var(--blekk);
+  font: var(--vekt-medium) var(--tekst-ui) / var(--linjehoyde-ui, 1.35) var(--skrift-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.flyttvalg__valg .ikon {
+  margin-top: 0.1rem;
+}
+
+.flyttvalg__valg:hover:not([aria-disabled]) {
+  background: var(--flate-hevet);
+}
+
+.flyttvalg__valg:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: -2px;
+}
+
+.flyttvalg__valg[aria-disabled] {
+  color: var(--blekk-dempet);
+  cursor: not-allowed;
+}
+
+.flyttvalg__tekst {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.flyttvalg__tekst small {
+  color: var(--blekk-dempet);
+  font: var(--vekt-normal) var(--tekst-liten) / 1.35 var(--skrift-ui);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flyttkort,
+  .flyttmarkor {
+    will-change: auto;
+  }
+}

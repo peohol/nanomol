@@ -15,8 +15,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { INTERN_AUTH_DOMENE } from '@delt/brukernavn'
-import { Okt, psql, SERVER, slettDatabaser } from './hjelp/ektepostgres'
-import { strukturskript } from './hjelp/migrasjonskjoring'
+import { lagStrukturdatabase, Okt, psql, SERVER, slettDatabaser } from './hjelp/ektepostgres'
 
 const KONTO = {
   admin: '00000000-0000-4000-8000-0000000000e0',
@@ -72,9 +71,8 @@ describe.skipIf(!SERVER)('samtidige skrivinger i direktemeldingene (ekte Postgre
   const databaser: string[] = []
 
   beforeAll(() => {
-    psql('postgres', `create database ${mal};`)
     databaser.push(mal)
-    psql(mal, strukturskript())
+    lagStrukturdatabase(mal)
     psql(mal, OPPSETT)
   }, 120_000)
 

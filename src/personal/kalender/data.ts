@@ -1,0 +1,304 @@
+/**
+ * Kalenderen slik databasen gir den (`public.personal_grunnlag` og
+ * `public.personal_kalender`, docs/personal-database.md), lest om til
+ * domenets tilstand (`PlannerState`), så visningene og kommandoene i
+ * `@delt/personal` kan brukes som de er. Og motsatt: en endret tilstand blir
+ * til endringene `public.personal_endre_kalender` tar imot, med revisjonen
+ * hver celle hadde da den ble hentet (K-DAT-2).
+ *
+ * Det som står her, er bare visningen og forslaget til endring. Databasen
+ * avgjør rollen, reglene og revisjonene på nytt ved hvert kall (K-TIL-2).
+ */
+import { addDays, addMonths, endOfMonth, startOfMonth } from '@delt/personal/dates'
+import { cellKey, entryIndex } from '@delt/personal/rules'
+import { RULES_EPOCH } from '@delt/personal/catalog'
+import type { CalendarEntry, DutyShareSchedule, IsoDate, Person, PlannerState, Role, RuleSet, StaffCategory, TimeRange, Unit } from '@delt/personal/types'
+import type { Personalgrunnlag } from '../grunnlag'
+import { lesMedarbeidergrunnlag, type Medarbeider } from '../medarbeidere/modell'
+
+const tekst = (v: unknown): string | null => (typeof v === 'string' ? v : null)
+const tall = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const liste = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+const objekt = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+
+// --- Grunnlaget ----------------------------------------------------------------------
+
+/** Stillingen for medarbeidere uten stilling i profilen (B14): de står for seg, ikke borte. */
+export const UTEN_STILLING: StaffCategory = { id: '', name: 'Uten stilling', short: '–' }
+
+export interface Kalendergrunnlag {
+  iDag: IsoDate
+  rolle: Role
+  /** Den innloggedes medarbeider i kalenderen (eller den syntetiske i «Vis som»), ellers `null`. */
+  meg: string | null
+  enhet: Unit
+  kategorier: StaffCategory[]
+  /** Alle versjonene av oppsettet, i lagringsrekkefølge; den siste gjelder fra i dag. */
+  regelsett: RuleSet[]
+  medarbeidere: Medarbeider[]
+}
+
+function lesEnhet(v: unknown, fagmiljo: string): Unit {
+  const o = objekt(v)
+  return {
+    id: tekst(o.id) ?? fagmiljo,
+    name: tekst(o.name) ?? '',
+    workYearStartMonth: tall(o.workYearStartMonth) ?? 1,
+    timeZone: tekst(o.timeZone) ?? 'Europe/Oslo',
+    hideWeekendsByDefault: o.hideWeekendsByDefault === true,
+  }
+}
+
+export function lesKalendergrunnlag(g: Personalgrunnlag, fagmiljo: string): Kalendergrunnlag {
+  const m = lesMedarbeidergrunnlag(g)
+  const regelsett = (liste(g.svar.regelsett) as RuleSet[]).filter((r) => typeof r?.version === 'number').sort((a, b) => a.version - b.version)
+  if (!regelsett.length) throw new Error('Kalenderen har ikke noe oppsett ennå.')
+  return {
+    iDag: m.iDag,
+    rolle: g.rolle,
+    meg: tekst(g.svar.meg),
+    enhet: lesEnhet(g.svar.enhet, fagmiljo),
+    kategorier: m.stillinger,
+    regelsett,
+    medarbeidere: m.medarbeidere,
+  }
+}
+
+/** Er medarbeideren med i kalenderen dagen (`personal.aktiv_paa`)? */
+export function aktivPaa(m: Medarbeider, dag: IsoDate): boolean {
+  if (m.syntetisk) return dag >= m.aktivFra && (m.aktivTil === null || dag <= m.aktivTil)
+  return m.perioder.some((p) => p.fra <= dag && (p.til === null || dag <= p.til))
+}
+
+/** Den første dagen medarbeideren var med i kalenderen, etter hele medlemskapshistorikken. */
+export function forsteDag(m: Medarbeider): IsoDate | undefined {
+  if (m.syntetisk) return m.aktivFra
+  return m.perioder.reduce<IsoDate | undefined>((a, p) => (a === undefined || p.fra < a ? p.fra : a), undefined)
+}
+
+const kvalifisertPaa = (m: Medarbeider, dag: IsoDate): string[] =>
+  [...new Set(m.kvalifikasjoner.filter((k) => k.fra <= dag && (k.til === null || dag <= k.til)).map((k) => k.status))].sort()
+
+function person(m: Medarbeider, dag: IsoDate, aktiv: boolean): Person {
+  return { id: m.id, name: m.navn, categoryId: m.stilling ?? UTEN_STILLING.id, qualifications: kvalifisertPaa(m, dag), active: aktiv }
+}
+
+/** Dagene medarbeiderlisten skifter, utenom i dag: når en periode eller en kvalifikasjon begynner eller slutter. */
+function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate): IsoDate[] {
+  const dager = new Set<IsoDate>([RULES_EPOCH])
+  const legg = (d: IsoDate | null, etter = 0) => {
+    if (!d) return
+    const dag = etter ? addDays(d, etter) : d
+    if (dag > RULES_EPOCH && dag !== iDag) dager.add(dag)
+  }
+  for (const m of medarbeidere) {
+    const perioder = m.syntetisk ? [{ fra: m.aktivFra, til: m.aktivTil }] : m.perioder
+    for (const p of perioder) (legg(p.fra), legg(p.til, 1))
+    for (const k of m.kvalifikasjoner) (legg(k.fra), legg(k.til, 1))
+  }
+  return [...dager].sort()
+}
+
+/**
+ * Domenets tilstand for registreringene: oppsettet og medarbeiderne slik de
+ * gjelder hver dag, med medlemskap og kvalifikasjoner etter datoen som i
+ * databasen (`personal.aktiv_paa`): før i dag i `peopleHistory`, fra i dag i
+ * `people`, og når noe begynner eller slutter senere, i `peopleSchedule`.
+ * Domenets kontroller (boblen, flervalget, flyttingen, dekningen og
+ * konsekvensene) vurderer da hver dag som serveren. `iDag` er dagen som
+ * gjelder, når siden har stått åpen over midnatt.
+ */
+export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag: IsoDate = g.iDag): PlannerState {
+  const rules = g.regelsett[g.regelsett.length - 1]!
+  const harUtenStilling = g.medarbeidere.some((m) => !m.stilling)
+  const dutyShares: Record<string, DutyShareSchedule> = Object.fromEntries(g.medarbeidere.map((m) => [m.id, m.vaktandel]))
+  const liste = (dag: IsoDate) => g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag)))
+  const snapshot = (dag: IsoDate) => ({ effectiveFrom: dag, people: liste(dag) })
+  const skift = skifter(g.medarbeidere, iDag)
+  return {
+    unit: g.enhet,
+    categories: harUtenStilling ? [...g.kategorier, UTEN_STILLING] : g.kategorier,
+    people: liste(iDag),
+    rules,
+    ruleVersions: g.regelsett.slice(0, -1),
+    ruleVersionSeq: rules.version,
+    peopleFrom: iDag,
+    peopleHistory: skift.filter((dag) => dag < iDag).map(snapshot),
+    peopleSchedule: skift.filter((dag) => dag > iDag).map(snapshot),
+    entries,
+    dutyShares,
+  }
+}
+
+// --- Registreringene -------------------------------------------------------------------
+
+/** Det som må med for å endre en celle: revisjonen den hadde, og revisjonen av fritaket (bare med myndighet). */
+export interface Celleversjon {
+  revisjon: number
+  fritakRevisjon?: number
+}
+
+export interface Lestoppforing {
+  entry: CalendarEntry
+  versjon: Celleversjon
+}
+
+function lesTid(v: unknown): TimeRange | undefined {
+  const o = objekt(v)
+  const start = tall(o.start)
+  const end = tall(o.end)
+  return start === null || end === null ? undefined : { start, end }
+}
+
+/** Én oppføring slik `personal.oppforing_json` gir den, eller `null` når den mangler noe. */
+export function lesOppforing(v: unknown): Lestoppforing | null {
+  const o = objekt(v)
+  const id = tekst(o.id)
+  const personId = tekst(o.medarbeider)
+  const date = tekst(o.dato)
+  const statusId = tekst(o.status)
+  const revisjon = tall(o.revisjon)
+  if (!id || !personId || !date || !statusId || revisjon === null) return null
+  const time = lesTid(o.tid)
+  const note = tekst(o.merknad)
+  const fritakRevisjon = tall(o.fritak_revisjon)
+  return {
+    entry: {
+      id,
+      personId,
+      date,
+      statusId,
+      ...(time ? { time } : {}),
+      ...(note ? { note } : {}),
+      ruleVersion: tall(o.regelversjon) ?? 0,
+      ...(o.laast === true ? { locked: true } : {}),
+      ...(o.fritak === true ? { exempt: true } : {}),
+    },
+    versjon: { revisjon, ...(fritakRevisjon !== null ? { fritakRevisjon } : {}) },
+  }
+}
+
+export const lesOppforinger = (v: unknown): Lestoppforing[] => liste(v).flatMap((o) => lesOppforing(o) ?? [])
+
+// --- Månedene -----------------------------------------------------------------------------
+
+/** En måned som `YYYY-MM`. Kalenderen hentes og holdes oppdatert måned for måned (dørklokken). */
+export type Maned = string
+
+export const manedFor = (dag: IsoDate): Maned => dag.slice(0, 7)
+export const manedStart = (m: Maned): IsoDate => `${m}-01`
+
+/** Månedene tidsrommet berører, eldst først. */
+export function manederI(fra: IsoDate, til: IsoDate): Maned[] {
+  const ut: Maned[] = []
+  for (let d = startOfMonth(fra); d <= til; d = addMonths(d, 1)) ut.push(manedFor(d))
+  return ut
+}
+
+/** Det sammenhengende tidsrommet som dekker månedene (`personal_kalender` tar høyst 400 dager). */
+export function tidsromFor(maneder: readonly Maned[]): { fra: IsoDate; til: IsoDate } | null {
+  if (!maneder.length) return null
+  const sortert = [...maneder].sort()
+  return { fra: manedStart(sortert[0]!), til: endOfMonth(manedStart(sortert[sortert.length - 1]!)) }
+}
+
+/** Høyst så mange måneder i ett kall: et helt arbeidsår (`personal.krev_tidsrom`, 400 dager). */
+export const MANEDER_PER_KALL = 12
+
+/**
+ * Månedene i grupper som kan hentes med ett kall hver: sammenhengende måneder,
+ * høyst `MANEDER_PER_KALL` i hvert, så tidsrommet aldri blir lengre enn
+ * databasen tar imot, og ingen måneder mellom hentes uten å være bedt om.
+ */
+export function iKall(maneder: readonly Maned[]): Maned[][] {
+  const ut: Maned[][] = []
+  for (const m of [...new Set(maneder)].sort()) {
+    const g = ut[ut.length - 1]
+    if (g && g.length < MANEDER_PER_KALL && nesteManed(g[g.length - 1]!) === m) g.push(m)
+    else ut.push([m])
+  }
+  return ut
+}
+
+/** Måneden etter. */
+const nesteManed = (m: Maned): Maned => manedFor(addMonths(manedStart(m), 1))
+
+// --- Endringene ------------------------------------------------------------------------------
+
+/**
+ * Én endring slik `personal_endre_kalender` tar imot den. `fritak` er det
+ * administrative vaktfritaket, lagret sammen med statusen; `fritak_revisjon`
+ * er fritaksrevisjonen som ble hentet (bare den som kan gi vaktfritak, har
+ * den), i hver endring av en celle som har en registrering.
+ */
+export interface Endring {
+  medarbeider: string
+  dato: IsoDate
+  revisjon: number | null
+  status: string | null
+  tid: TimeRange | null
+  merknad: string | null
+  fritak?: boolean
+  fritak_revisjon?: number
+}
+
+export interface Endringer {
+  endringer: Endring[]
+  /** Cellene som endres, med registreringen før og etter. */
+  celler: { personId: string; date: IsoDate; for?: CalendarEntry; etter?: CalendarEntry }[]
+}
+
+const sammeTid = (a?: TimeRange, b?: TimeRange) => a?.start === b?.start && a?.end === b?.end
+
+/** Rekkefølgen databasen gjør endringene i: det som frigjøres, før det som tas (A-OVT). */
+const rang = (e: Endring, for_?: CalendarEntry) => (e.status === null ? 0 : for_ ? 1 : 2)
+
+/**
+ * Endringene fra registreringene `for` (slik de ble hentet) til `etter`, med
+ * revisjonene fra hentingen, én per celle. Samme status er samme registrering,
+ * som i databasen; et endret fritak følger med i den samme endringen, med
+ * fritaksrevisjonen, og en ny registrering med fritak får det i samme
+ * endring, så statusen og fritaket lagres sammen. Låsen hører til
+ * vaktplankladden (P4) og sendes ikke.
+ */
+export function endringerMellom(for_: readonly CalendarEntry[], etter: readonly CalendarEntry[], versjoner: ReadonlyMap<string, Celleversjon>): Endringer {
+  const a = entryIndex(for_ as CalendarEntry[])
+  const b = entryIndex(etter as CalendarEntry[])
+  const endringer: { e: Endring; for_?: CalendarEntry }[] = []
+  const celler: Endringer['celler'] = []
+  for (const nokkel of new Set([...a.keys(), ...b.keys()])) {
+    const x = a.get(nokkel)
+    const y = b.get(nokkel)
+    if (x === y) continue
+    const { personId, date } = (x ?? y)!
+    const versjon = versjoner.get(nokkel)
+    const sammeRegistrering = !!x && !!y && x.statusId === y.statusId
+    const innhold = !sammeRegistrering || !sammeTid(x.time, y.time) || (x.note ?? '') !== (y.note ?? '')
+    const nyttFritak = !!y && (sammeRegistrering ? !!x.exempt !== !!y.exempt : !!y.exempt)
+    if (!innhold && !nyttFritak) continue
+    if (x && !versjon) throw new Error('Kalenderen er ikke ferdig hentet. Prøv igjen.')
+    const e: Endring = {
+      medarbeider: personId,
+      dato: date,
+      revisjon: x ? versjon!.revisjon : null,
+      status: y?.statusId ?? null,
+      tid: y?.time ?? null,
+      merknad: y?.note ?? null,
+    }
+    if (nyttFritak) {
+      if (sammeRegistrering && versjon?.fritakRevisjon === undefined) throw new Error('Vaktfritaket kan ikke endres her.')
+      e.fritak = !!y.exempt
+    }
+    // Den som ser fritaket, verner det i hver endring av en registrering (fritaket, merknaden, tiden, en
+    // annen status eller sletting): et fritak gitt eller fjernet siden, uten ny ordinær revisjon, gir
+    // konflikt, så verken endringen eller en angring av den bygger på et eldre fritak.
+    if (x && versjon?.fritakRevisjon !== undefined) e.fritak_revisjon = versjon.fritakRevisjon
+    endringer.push({ e, for_: x })
+    celler.push({ personId, date, ...(x ? { for: x } : {}), ...(y ? { etter: y } : {}) })
+  }
+  endringer.sort((p, q) => rang(p.e, p.for_) - rang(q.e, q.for_))
+  return { endringer: endringer.map((x) => x.e), celler }
+}
+
+/** Cellenøkkelen (`cellKey`) for en celle. */
+export const nokkelFor = (c: { personId: string; date: IsoDate }) => cellKey(c.personId, c.date)

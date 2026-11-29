@@ -1,0 +1,313 @@
+/**
+ * Kalenderen (personal-design.md §4, docs/personal.md §8.8): dag, uke, måned
+ * og helår med felles verktøylinje, filtre, statusboblen, flervalg og
+ * flytting, slik prototypen viser dem. Visningene står i `visninger/`,
+ * statusboblen og flervalget i `Statusboble.tsx` og `Flervalgslinje.tsx`, og
+ * flyttingen i `flytting/`; her står det som binder dem sammen.
+ *
+ * Valget av visning og filtrene lagres på kontoen (`visningsvalg.ts`), datoen
+ * bare når appen oppdateres. Kalenderen åpner ellers på i dag.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { can } from '@delt/personal/permissions'
+import { startOfWeek } from '@delt/personal/dates'
+import { entryAt, type Cell } from '@delt/personal/rules'
+import type { CalendarEntry, IsoDate } from '@delt/personal/types'
+import { Button } from '../../components/Button'
+import { Trinnbryter } from '../../components/Trinnbryter'
+import { useBevart } from '../../oppdatering/Bevaring'
+import type { Faneinnhold } from '../faner'
+import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
+import { Hint, KIkon, KIkonknapp, Meldinger, TilIDag, useAngreTaster, useSmal } from './deler'
+import { Filtervalg } from './Filtervalg'
+import { Flervalgslinje } from './Flervalgslinje'
+import { FlyttProvider } from './flytting/Flytting'
+import { lesKalendergrunnlag } from './data'
+import { Kalenderdata, useKalender } from './Kalenderdata'
+import { useLagring } from './redigering'
+import { useRett } from './rett'
+import { Statusboble } from './Statusboble'
+import { Dagvisning } from './visninger/Dagvisning'
+import { Helarsvisning } from './visninger/Helarsvisning'
+import { Manedsvisning } from './visninger/Manedsvisning'
+import { Ukevisning } from './visninger/Ukevisning'
+import { dekningFor, erHelg, hentetidsrom, naviger, omrade, periode, periodefolk, VISNINGER, type Rutecelle, type Visning } from './visning'
+import { useVisningsvalg } from './visningsvalg'
+import './kalender.css'
+
+/** Kalender-fanen: dataene for fagmiljøet rundt selve kalenderen. */
+export function Kalenderside({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
+  const lest = useMemo(() => {
+    try {
+      return lesKalendergrunnlag(grunnlag, fagmiljo.id)
+    } catch (e) {
+      return e as Error
+    }
+  }, [grunnlag, fagmiljo.id])
+  if (lest instanceof Error) return <p className="gruppeside__ingress">{lest.message}</p>
+  return (
+    <Kalenderdata fagmiljo={fagmiljo.id} grunnlag={lest} hentGrunnlag={hentPaNytt}>
+      <FlyttProvider>
+        <Kalender />
+      </FlyttProvider>
+      <Meldinger />
+      <Hint />
+    </Kalenderdata>
+  )
+}
+
+/** Tastene som bytter visning (H og Å for helår). */
+const TASTER: Record<string, Visning | undefined> = { d: 'dag', u: 'uke', m: 'maned', h: 'helar', å: 'helar' }
+
+/** Hvilken celle boblen står ved. */
+interface Apen {
+  personId?: string
+  dato: IsoDate
+  anker: HTMLElement | null
+}
+
+/** Fokuser og vis dagens dato, også til høyre for en fast navnekolonne. */
+function fokuserIDag() {
+  const el = document.querySelector<HTMLElement>('[data-idag-fokus]')
+  if (!el) return
+  const ramme = el.closest<HTMLElement>('[data-rull]')
+  if (ramme) {
+    const navn = Number(ramme.dataset.rull) || 0
+    const venstre = el.getBoundingClientRect().left - ramme.getBoundingClientRect().left
+    if (venstre < navn || venstre > ramme.clientWidth - el.offsetWidth) ramme.scrollLeft += venstre - navn - 24
+  }
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  el.focus({ preventScroll: true })
+}
+
+export function Kalender() {
+  const data = useKalender()
+  const { state, role, today, notify, undo, redo, undoLabel, redoLabel, fagmiljo, aktivPaa } = data
+  const planlegger = can(role, 'editCalendar')
+  const rett = useRett()
+  const { fjern } = useLagring()
+  const smal = useSmal()
+  const [valg, endreValg] = useVisningsvalg(fagmiljo)
+  const [valgtDato, settDato] = useBevart<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
+  const [apen, settApen] = useState<Apen | null>(null)
+  const [flervalgPa, settFlervalg] = useState(false)
+  const [valgte, settValgte] = useState<Cell[]>([])
+  const [fokus, settFokus] = useState(0)
+  useAngreTaster()
+
+  const valgtVisning = valg.visning
+  // På smale flater er uka en dagsliste: rutenettet blir aldri en presset matrise.
+  const visning: Visning = smal && valgtVisning === 'uke' ? 'dag' : valgtVisning
+  const filter = valg.filter
+  const visHelg = filter.helg ?? !state.unit.hideWeekendsByDefault
+  const p = periode(visning, valgtDato, state.unit.workYearStartMonth)
+  const rom = hentetidsrom(visning, p)
+  useEffect(() => data.vis(rom.fra, rom.til), [data.vis, rom.fra, rom.til]) // eslint-disable-line react-hooks/exhaustive-deps
+  const klar = data.hentet(rom.fra, rom.til)
+
+  const folk = useMemo(() => periodefolk(state, rom.fra, rom.til, today, aktivPaa), [state, rom.fra, rom.til, today, aktivPaa])
+  const synlige = useMemo(() => folk.filter((x) => !filter.skjult.includes(x.id)), [folk, filter.skjult])
+
+  const til = useCallback(
+    (v: Visning, d: IsoDate) => {
+      settDato(d)
+      if (v !== valgtVisning) endreValg((x) => ({ ...x, visning: v }))
+    },
+    [settDato, valgtVisning, endreValg],
+  )
+  // Dagens dato vises alltid, også når helgen er skjult (I dag og T).
+  const vises = useCallback((x: IsoDate) => visHelg || x === today || !erHelg(state, x, today), [visHelg, today, state])
+  const iDag = () => {
+    til(valgtVisning, today)
+    settFokus((n) => n + 1)
+  }
+
+  // T går til i dag og fokuserer selve datoen, D/U/M/H bytter visning og Alt + piltast blar (A-KAL-09).
+  useEffect(() => {
+    const t = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (el.closest?.('input, textarea, select, [role="dialog"], dialog, .boble')) return
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return
+      if (e.altKey) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        til(valgtVisning, naviger(visning, valgtDato, e.key === 'ArrowLeft' ? -1 : 1, vises))
+        return
+      }
+      const tast = e.key.toLowerCase()
+      const v = TASTER[tast]
+      if (tast === 't') {
+        e.preventDefault()
+        iDag()
+      } else if (v) {
+        e.preventDefault()
+        til(v, valgtDato)
+      }
+    }
+    window.addEventListener('keydown', t)
+    return () => window.removeEventListener('keydown', t)
+  })
+  useEffect(() => {
+    if (!fokus || !klar) return
+    const r = requestAnimationFrame(() => requestAnimationFrame(fokuserIDag))
+    return () => cancelAnimationFrame(r)
+  }, [fokus, valgtDato, visning, klar])
+
+  // Flervalg (A-FLT-01): «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte, ikke i måneden.
+  const kanVelge = (planlegger || rett.egne) && visning !== 'maned'
+  /** Månedskortene viser ikke et utvalg: der er flervalget avsluttet, og et klikk åpner statusboblen. */
+  const flervalg = flervalgPa && kanVelge
+  /** Den sist valgte cellen, der et Shift+klikk velger fra; glemmes når visningen eller perioden byttes. */
+  const sist = useRef<Cell | null>(null)
+  useEffect(() => {
+    sist.current = null
+  }, [visning, p.fra])
+  const tomValg = useCallback(() => {
+    settValgte([])
+    sist.current = null
+  }, [])
+  useEffect(() => {
+    if (kanVelge) return
+    settFlervalg(false)
+    tomValg()
+  }, [kanVelge, tomValg])
+  /** Rutenettet som vises nå, med radene og kolonnene slik visningen har dem (samme som piltastene). */
+  const rot = useRef<HTMLDivElement>(null)
+  const rutenett = useCallback(
+    (): Rutecelle[] =>
+      [...(rot.current?.querySelectorAll<HTMLElement>('[data-rad][data-kol][data-mal-person][data-mal-dato]') ?? [])].map((el) => ({
+        rad: Number(el.dataset.rad),
+        kol: Number(el.dataset.kol),
+        personId: el.dataset.malPerson!,
+        date: el.dataset.malDato!,
+      })),
+    [],
+  )
+  const aapne = useCallback(
+    (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null, mod?: Klikkvalg) => {
+      if (!personId || !(flervalg || (mod?.velg && kanVelge))) {
+        settApen({ personId, dato: dag, anker })
+        return
+      }
+      if (!flervalg) {
+        settFlervalg(true)
+        settApen(null)
+      }
+      const her = { personId, date: dag }
+      const fra = mod?.omrade ? sist.current : null
+      // Et område er cellene som vises mellom de to; en kollega velger bare egne celler (A-NY-17/18). En dag utenfor
+      // medlemskapet velges bare når den har en registrering, som da kan fjernes.
+      const valgbar = (c: Cell) => aktivPaa(c.personId, c.date) || !!entryAt(state, c.personId, c.date)
+      const celler = (fra ? omrade(rutenett(), fra, her) : [her]).filter(valgbar)
+      if (!celler.length) return notify('Medarbeideren er ikke med i kalenderen denne dagen.', 'info')
+      const sperret = celler.map((c) => rett.sperre(c.personId, c.date)).find(Boolean)
+      const lov = celler.filter((c) => !rett.sperre(c.personId, c.date))
+      if (sperret) notify(sperret, 'info')
+      if (!lov.length) return
+      sist.current = her
+      const valgt = (v: readonly Cell[], c: Cell) => v.some((x) => x.personId === c.personId && x.date === c.date)
+      settValgte((v) =>
+        fra ? [...v, ...lov.filter((c) => !valgt(v, c))] : valgt(v, her) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, her],
+      )
+    },
+    [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify],
+  )
+  // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor.
+  const slett = (entry: CalendarEntry) => {
+    const feil = fjern(entry)
+    if (feil) notify(feil, 'error')
+  }
+  const fremhevet = (e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId))
+  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today), [state, today])
+  const ctx: Cellehandlinger = { folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag: data.forsteDag }
+  const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
+
+  return (
+    <div className="kalender" aria-busy={!klar} ref={rot}>
+      <div className="kal__verktoy">
+        <div className="kal__nav">
+          <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige" onClick={() => til(valgtVisning, naviger(visning, valgtDato, -1, vises))} />
+          <KIkonknapp ikon="chev" etikett="Neste" onClick={() => til(valgtVisning, naviger(visning, valgtDato, 1, vises))} />
+          <TilIDag vist={p} today={today} onClick={iDag} />
+          <h2 className="kal__tittel" aria-live="polite" tabIndex={-1} data-idag-fokus={visning === 'dag' && valgtDato === today ? '' : undefined}>
+            {p.tittel}
+            {p.under ? <small>{p.under}</small> : null}
+            {denneUka ? <span className="kal__denne">Denne uka</span> : null}
+          </h2>
+        </div>
+        <div className="kal__hoyre">
+          <div className="kal__angre">
+            <KIkonknapp ikon="angre" etikett={undoLabel ? `Angre: ${undoLabel} (Ctrl + Z)` : 'Ingenting å angre'} disabled={!undoLabel} onClick={undo} />
+            <KIkonknapp ikon="gjorom" etikett={redoLabel ? `Gjør om: ${redoLabel}` : 'Ingenting å gjøre om'} disabled={!redoLabel} onClick={redo} />
+          </div>
+          <Trinnbryter<Visning>
+            etikett="Visning"
+            // På smale flater er uka dagslisten, så valget viser det som faktisk vises.
+            valg={VISNINGER.filter((v) => !smal || v.verdi !== 'uke').map((v) => ({ verdi: v.verdi, merke: smal ? v.kort : v.tekst, navn: v.tekst }))}
+            verdi={visning}
+            onVelg={(v) => til(v, valgtDato)}
+          />
+        </div>
+      </div>
+      <div className="kal__filtre">
+        <Filtervalg
+          filter={filter}
+          settFilter={(f) => endreValg((x) => ({ ...x, filter: typeof f === 'function' ? f(x.filter) : f }))}
+          folk={folk}
+          statuser={state.rules.statuses.filter((s) => s.active)}
+        />
+        <button
+          type="button"
+          className="filterpille"
+          aria-pressed={visHelg}
+          onClick={() => endreValg((x) => ({ ...x, filter: { ...x.filter, helg: !visHelg } }))}
+          data-hint={visHelg ? 'Skjul helg og helligdager' : 'Vis helg og helligdager'}
+        >
+          <KIkon navn={visHelg ? 'vis' : 'skjul'} /> {visning === 'dag' ? 'Helg og helligdager' : 'Helg'}
+        </button>
+        {kanVelge ? (
+          <button type="button" className="filterpille" aria-pressed={flervalg} onClick={() => (settFlervalg((f) => !f), tomValg())}>
+            <KIkon navn="utvalg" /> Velg flere
+          </button>
+        ) : null}
+      </div>
+      {data.hentefeil ? (
+        <div className="kal__feil" role="alert">
+          <p className="skjemafeil">{data.hentefeil}</p>
+          <Button variant="kant" onClick={data.provIgjen}>
+            Prøv igjen
+          </Button>
+        </div>
+      ) : null}
+      {data.sanntidNede ? (
+        <p className="kal__sanntid" role="status">
+          <KIkon navn="advarsel" /> Kalenderen oppdateres ikke av seg selv nå. Endringer fra andre kan mangle til forbindelsen er tilbake.
+        </p>
+      ) : null}
+      {!klar ? (
+        <p className="kal__henter" role="status">
+          Henter kalenderen …
+        </p>
+      ) : (
+        <>
+          {visning === 'dag' ? <Dagvisning dag={valgtDato} ctx={ctx} valg={valg.dag} endreValg={(dag) => endreValg((x) => ({ ...x, dag }))} /> : null}
+          {visning === 'uke' ? <Ukevisning fra={p.fra} ctx={ctx} /> : null}
+          {visning === 'maned' ? <Manedsvisning dag={valgtDato} ctx={ctx} /> : null}
+          {visning === 'helar' ? <Helarsvisning fra={p.fra} til={p.til} dag={valgtDato} ctx={ctx} /> : null}
+        </>
+      )}
+      {apen ? (
+        <Statusboble
+          key={`${apen.personId}|${apen.dato}`}
+          personId={apen.personId}
+          dato={apen.dato}
+          anker={apen.anker}
+          folk={synlige}
+          onLukk={() => settApen(null)}
+          onAapneDag={() => (settApen(null), til('dag', apen.dato))}
+        />
+      ) : null}
+      {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} /> : null}
+    </div>
+  )
+}

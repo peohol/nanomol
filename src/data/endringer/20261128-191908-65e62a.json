@@ -1,0 +1,17 @@
+{
+  "id": "20261128-191908-65e62a",
+  "semver": "minor",
+  "opprettet": "2026-11-28T19:19:08Z",
+  "sammendrag": "Personalkalenderen: dag, uke, måned og helår med redigering, flytting og egne statuser",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "punkter": [
+    "Kalenderen under Personal har fire visninger – dag, uke, måned og helår – med felles dato, «I dag», filtre (Fremhev, medarbeidere og stillinger, helg) og hurtigtaster. Valgene huskes per fagmiljø.",
+    "Statusboblen setter, bytter og fjerner en status med én gang, med merknad, klokkeslett og overtakelse av vakt. Flere celler kan endres samtidig med «Velg flere».",
+    "Statuser kan flyttes og byttes med dra og slipp, berøring eller tastatur, med valg og konsekvenser når målet er opptatt. Alt kan angres og gjøres om.",
+    "Medarbeiderne setter selv sine egne statuser fra i dag og fremover, men ikke vakter. Databasen kontrollerer dette, og endringer fra andre vises med en gang."
+  ],
+  "bareSystemarkitekter": true
+}

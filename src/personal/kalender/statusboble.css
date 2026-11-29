@@ -1,0 +1,356 @@
+/**
+ * Statusboblen og flervalget (P3, arbeidsdel B), overført fra prototypen
+ * (`design/app/app.css`: statusredigering, verktøylinje, statusvalg,
+ * personvelger, flervalg) på OUSFARs tokens. Boblen selv (pil, ark, rulling)
+ * står i `kalender.css`. Boblene står i en portal på <body>, så tokenene står
+ * på dokumentet, med egne verdier i mørkt tema.
+ */
+:root,
+:root[data-tema='lyst'] {
+  --sb-verktoy-flate: var(--flate-hevet);
+  --sb-verktoy-aktiv: var(--flate);
+  --sb-valg-hover: var(--flate-hevet);
+  --sb-dempet-valg: 0.55;
+  --sb-skygge-linje: var(--skygge-toppmeny);
+}
+
+:root[data-tema='moerkt'] {
+  --sb-verktoy-flate: color-mix(in srgb, var(--flate-hevet) 70%, var(--flate-bunn));
+  --sb-verktoy-aktiv: var(--flate-hevet);
+  --sb-valg-hover: color-mix(in srgb, var(--flate-hevet) 80%, var(--flate));
+  --sb-dempet-valg: 0.5;
+}
+
+.statusboble {
+  width: min(24rem, calc(100vw - 24px));
+}
+
+.statusboble__redigering,
+.personvelger,
+.statusboble__overta,
+.statusboble__forhandsvisning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.statusboble p {
+  margin: 0;
+}
+
+/* Navn, bilde og dato står fast øverst når innholdet ruller. */
+.statusboble__hode {
+  position: sticky;
+  top: calc(-1 * var(--boble-topp));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  margin: calc(-1 * var(--boble-topp)) calc(-1 * var(--boble-side)) calc(-1 * var(--rom-2));
+  padding: var(--boble-topp) var(--boble-side) var(--rom-2);
+  background: var(--flate);
+}
+
+.statusboble__tittel {
+  color: var(--blekk-sterk);
+  font: var(--vekt-halvfet) var(--tekst-ui) / var(--linjehoyde-ui) var(--skrift-ui);
+}
+
+/* --- Verktøylinjen ------------------------------------------------------------------- */
+.statusboble__verktoy {
+  display: flex;
+  justify-content: center;
+  gap: var(--rom-1);
+  padding: var(--rom-1);
+  border-radius: var(--runding-felt);
+  background: var(--sb-verktoy-flate);
+}
+
+.statusboble__verktoyknapp {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 6rem;
+  min-height: var(--hoyde-trykk);
+  padding: var(--rom-2) var(--rom-1);
+  border: 0;
+  border-radius: var(--runding-felt);
+  background: none;
+  color: var(--blekk);
+  font: var(--vekt-medium) var(--tekst-meta) / 1.2 var(--skrift-ui);
+  cursor: pointer;
+}
+
+.statusboble__verktoyknapp .ikon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.statusboble__verktoyknapp:hover {
+  background: var(--sb-verktoy-aktiv);
+}
+
+.statusboble__verktoyknapp[aria-pressed='true'] {
+  background: var(--sb-verktoy-aktiv);
+  color: var(--aksent);
+  box-shadow: inset 0 0 0 var(--kant) var(--aksent);
+}
+
+.statusboble__verktoyknapp[data-fare]:hover {
+  color: var(--alvorlig-blekk);
+}
+
+.statusboble__verktoyknapp:focus-visible,
+.statusvalg__valg:focus-visible,
+.personvelger__rad:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: 1px;
+}
+
+.statusboble__fritak {
+  display: flex;
+  justify-content: center;
+}
+
+/* --- Merknad og klokkeslett ------------------------------------------------------------- */
+.statusboble__detaljer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  padding-bottom: var(--rom-3);
+  border-bottom: var(--kant) solid var(--linje);
+}
+
+.statusboble__merknad {
+  min-height: 0;
+  padding: var(--rom-3) var(--rom-4);
+  resize: vertical;
+  line-height: var(--linjehoyde-ui);
+}
+
+.statusboble__tidsrom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-3);
+}
+
+.statusboble__tidsrom .felt {
+  flex: 1 1 7rem;
+}
+
+.statusboble__feil {
+  color: var(--alvorlig-blekk);
+  font-size: var(--tekst-meta);
+}
+
+.statusboble__melding {
+  padding: var(--rom-2) var(--rom-4);
+  border-radius: var(--runding-felt);
+  background: var(--alvorlig-flate);
+  color: var(--alvorlig-blekk);
+  font-size: var(--tekst-liten);
+}
+
+.statusboble__sperre {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+/* --- Statusvalgene ------------------------------------------------------------------------- */
+.statusvalg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--rom-3);
+}
+
+.statusvalg__gruppe {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.statusvalg__tittel {
+  margin: 0 0 var(--rom-1);
+  padding-inline: var(--rom-3);
+  color: var(--blekk-dempet);
+  font: var(--vekt-halvfet) var(--tekst-liten) / 1.3 var(--skrift-ui);
+}
+
+.statusvalg__valg {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-height: 2.5rem;
+  padding: 0 var(--rom-3);
+  border: 0;
+  border-radius: var(--runding-felt);
+  background: none;
+  color: var(--blekk);
+  font: var(--vekt-normal) var(--tekst-ui) / 1.2 var(--skrift-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.statusvalg__valg:hover {
+  background: var(--sb-valg-hover);
+}
+
+/* Med en valgt status er de andre dempet, men klikkbare. */
+.statusvalg[data-valgt] .statusvalg__valg[aria-pressed='false'] {
+  color: var(--blekk-dempet);
+}
+
+.statusvalg[data-valgt] .statusvalg__valg[aria-pressed='false'] .statusikon {
+  opacity: 0.75;
+}
+
+.statusvalg__valg[aria-pressed='true'] {
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+.statusvalg__valg[aria-disabled='true'] {
+  opacity: var(--sb-dempet-valg);
+  cursor: not-allowed;
+}
+
+.statusvalg__hake {
+  width: 1rem;
+  height: 1rem;
+  margin-left: auto;
+}
+
+.statusboble__lesing {
+  display: flex;
+  gap: var(--rom-3);
+  padding: var(--rom-3);
+  border-radius: var(--runding-felt);
+  background: var(--status-flate);
+}
+
+.statusboble__lesing p {
+  margin-top: var(--rom-1);
+}
+
+.statusboble__fot {
+  display: flex;
+  justify-content: center;
+}
+
+/* --- Overtakelse og forhåndsvisning ----------------------------------------------------- */
+.statusboble__folger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tekst-liten);
+}
+
+.statusboble__folger li,
+.statusboble__udekket {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.statusboble__folger li[data-udekket],
+.statusboble__udekket {
+  color: var(--alvorlig-blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+.statusboble__folger .ikon,
+.statusboble__udekket .ikon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.statusboble__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--rom-2);
+}
+
+/* --- Valget av medarbeider ------------------------------------------------------------------ */
+.personvelger ul {
+  display: flex;
+  flex-direction: column;
+  max-height: 22rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.personvelger__rad {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  width: 100%;
+  min-height: var(--hoyde-trykk);
+  padding: var(--rom-1) var(--rom-2);
+  border: 0;
+  border-radius: var(--runding-felt);
+  background: none;
+  color: var(--blekk);
+  font: var(--vekt-medium) var(--tekst-ui) / 1.2 var(--skrift-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.personvelger__rad:hover {
+  background: var(--sb-valg-hover);
+}
+
+.personvelger__navn {
+  flex: 1;
+  min-width: 0;
+}
+
+.personvelger__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  color: var(--status-blekk);
+  font-size: var(--tekst-liten);
+}
+
+/* --- Flervalget ------------------------------------------------------------------------------ */
+.flervalg {
+  position: sticky;
+  bottom: var(--rom-5);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  gap: var(--rom-3);
+  max-width: 100%;
+  padding: var(--rom-2) var(--rom-2) var(--rom-2) var(--rom-5);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-pille);
+  background: var(--flate);
+  box-shadow: var(--sb-skygge-linje);
+}
+
+.flervalg__antall {
+  color: var(--blekk-sterk);
+  font: var(--vekt-halvfet) var(--tekst-ui) / 1.2 var(--skrift-ui);
+}
+
+@media (max-width: 47.5em) {
+  .flervalg {
+    bottom: var(--rom-3);
+    border-radius: var(--runding-panel);
+  }
+
+  .statusvalg__valg {
+    min-height: var(--hoyde-trykk);
+  }
+}

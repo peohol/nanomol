@@ -241,6 +241,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // #598: funksjonene den innloggede har, og fagmiljøene der hen har én (radsikkerheten).
   'mine_funksjoner()': 'eier',
   'mine_fagmiljoer_med_funksjon(funksjon text)': 'eier',
+  // #631: fagmiljøene der den innloggede selv kan gi vaktfritak (dørklokkens fritaksrader).
+  'mine_fritaksfagmiljoer()': 'eier',
   // #598: funksjonsbryterne og testmiljøene, bare for systemarkitektene.
   'funksjonsoversikt()': 'systemarkitekt',
   'sett_funksjonsbryter(funksjon text, fagmiljo uuid, tilstand text, begrunnelse text)': 'systemarkitekt',

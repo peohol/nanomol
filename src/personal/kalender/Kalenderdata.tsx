@@ -1,0 +1,859 @@
+/**
+ * Kalenderens data i appen: grunnlaget og registreringene slik databasen gir
+ * dem, lest om til domenets tilstand (`data.ts`), med endringer, angre og gjør
+ * om, meldinger og sanntid. Visningene og kommandoene bruker `useKalender()`
+ * med de samme navnene som prototypen (`state`, `commit`, `undo` …), så
+ * domenekommandoene i `@delt/personal` kan brukes slik de er.
+ *
+ * - Registreringene hentes måned for måned for det som vises, og holdes
+ *   oppdatert med dørklokken (`public.personal_klokker`): en endring i en
+ *   måned som er hentet, henter den måneden på nytt (K-KON-5). Når kanalen
+ *   kobles til, første gang og igjen, hentes det som er hentet eller hentes,
+ *   én gang til. En måned en henting ikke fikk oppdatert (feil, eller et
+ *   kall som ikke ble gjort etter feilen), huskes og hentes igjen ved «Prøv
+ *   igjen», når den vises, ved en ringing og ved tilkobling; feilen står til
+ *   den er hentet.
+ * - Ett fagmiljø, én rolle og én medarbeider per kalender: et bytte gir en ny
+ *   (`Kalenderdata` med nøkkel), og svar på eldre kall når den ikke.
+ * - `commit` regner ut cellene som er endret, viser dem med en gang og
+ *   sender dem samlet med revisjonene brukeren så (K-DAT-2): fra hentingen,
+ *   eller for en celle en tidligere egen endring har endret, den revisjonen
+ *   nettopp den endringen ga. Endringene
+ *   sendes én etter én i den rekkefølgen de ble gjort. Avviser databasen en
+ *   endring, forsvinner den og de som venter etter den, og meldingen derfra
+ *   vises; var cellen endret av en annen imens, hentes måneden på nytt.
+ * - Angre og gjør om er nye endringer som kontrolleres som andre: de gjøres
+ *   bare når cellene fortsatt er slik endringen etterlot dem (samme revisjon),
+ *   og bare når rollen kan gjøre endringen. En egen angre eller gjør om gir
+ *   resten av historien de nye revisjonene, så flere steg kan følge.
+ * - Uten `editCalendar` gjelder reglene for egne statuser (`own.ts`) før noe
+ *   sendes; databasen kontrollerer dem på nytt.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { todayIn } from '@delt/personal/dates'
+import { DomainError } from '@delt/personal/commands'
+import { ownChangeBlocker } from '@delt/personal/own'
+import { can } from '@delt/personal/permissions'
+import { cellKey, entryIndex } from '@delt/personal/rules'
+import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
+import { klient } from '../../auth/klient'
+import { lagAbonner } from '../../gruppechat/dorklokke'
+import { endreKalender, hentKalender, Kalenderfeil } from './api'
+import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
+import {
+  aktivPaa as erAktivPaa,
+  forsteDag as forsteMedlemsdag,
+  byggTilstand,
+  endringerMellom,
+  iKall,
+  manederI,
+  manedFor,
+  nokkelFor,
+  tidsromFor,
+  type Celleversjon,
+  type Kalendergrunnlag,
+  type Lestoppforing,
+  type Maned,
+} from './data'
+
+/** Hvor ofte dagens dato sjekkes, så en side som står åpen over midnatt får ny dag (K-DAT-4). */
+const DATOSJEKK_MS = 60_000
+
+/**
+ * Dagens dato i fagmiljøets tidssone, som skifter ved midnatt også når siden
+ * står åpen: reglene for egne statuser, angre og vaktandel regnes fra den.
+ */
+function useDagensDato(tidssone: string): IsoDate {
+  const [dato, setDato] = useState(() => todayIn(tidssone))
+  useEffect(() => {
+    const sjekk = () => setDato(todayIn(tidssone))
+    sjekk()
+    const tidtaker = window.setInterval(sjekk, DATOSJEKK_MS)
+    document.addEventListener('visibilitychange', sjekk)
+    return () => {
+      window.clearInterval(tidtaker)
+      document.removeEventListener('visibilitychange', sjekk)
+    }
+  }, [tidssone])
+  return dato
+}
+
+export type Meldingstone = 'info' | 'success' | 'warning' | 'error'
+
+export interface Melding {
+  id: number
+  message: string
+  tone: Meldingstone
+  /** Meldingen gjelder den endringen som angres nå (den øverste i angrelisten), så den kan angres herfra. */
+  undoable: boolean
+}
+
+/** Meldingen en endring får når den er lagret (udekkede vakter); en endring som avvises, får bare feilen. */
+export interface Varsel {
+  tekst: string
+  tone: Meldingstone
+}
+
+export interface Kalenderdata {
+  /** Tilstanden slik den vises: det som er hentet, med endringene som venter på svar. */
+  state: PlannerState
+  role: Role
+  /** I dag i fagmiljøets tidssone. */
+  today: IsoDate
+  /** Den innloggedes medarbeider (eller den syntetiske i «Vis som»), ellers `null`. */
+  meg: string | null
+  fagmiljo: string
+  /** Er medarbeideren med i kalenderen dagen? Utenfor periodene vises cellen som «Ikke aktiv». */
+  aktivPaa: (personId: string, dato: IsoDate) => boolean
+  /** Den første dagen medarbeideren var med, etter hele medlemskapshistorikken: før den er cellen «Ikke registrert», etter «Ikke aktiv». */
+  forsteDag: (personId: string) => IsoDate | undefined
+  /** Ber om at tidsrommet hentes og holdes oppdatert. */
+  vis: (fra: IsoDate, til: IsoDate) => void
+  /** Er alt i tidsrommet hentet? */
+  hentet: (fra: IsoDate, til: IsoDate) => boolean
+  /** En feil ved hentingen, med «Prøv igjen». */
+  hentefeil: string | null
+  provIgjen: () => void
+  /**
+   * Sanntiden er nede: andres endringer kommer ikke inn av seg selv, så det
+   * som vises, kan være foreldet. Står til kanalen er tilkoblet igjen og alt
+   * som er hentet, er hentet på nytt etter det; en vanlig henting alene
+   * friskmelder den ikke.
+   */
+  sanntidNede: boolean
+  /**
+   * Lagrer overgangen fra `base` til `next` som én endring som kan angres.
+   * `base` er tilstanden endringen er regnet ut fra (standard: den viste);
+   * bare cellene som er endret fra den, lagres, så det som har kommet fra
+   * andre i mellomtiden, ikke skrives over. Kaster `DomainError` med en gang
+   * når rollen ikke kan gjøre den; ellers svarer løftet om databasen tok
+   * imot den. `varsel` vises først når databasen har tatt imot endringen,
+   * med «Angre» for nettopp den endringen.
+   */
+  commit: (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel) => Promise<boolean>
+  undo: () => void
+  redo: () => void
+  undoLabel: string | null
+  redoLabel: string | null
+  toasts: Melding[]
+  notify: (message: string, tone?: Meldingstone) => void
+  dismiss: (id: number) => void
+  /** Angrer endringen meldingen gjelder, om den fortsatt er den som angres nå; ellers ingenting. */
+  angreFra: (meldingId: number) => void
+}
+
+const Kontekst = createContext<Kalenderdata | null>(null)
+
+export function useKalender(): Kalenderdata {
+  const k = useContext(Kontekst)
+  if (!k) throw new Error('useKalender må brukes inne i Kalenderdata')
+  return k
+}
+
+/** Dørklokken for kalenderen: rader per fagmiljø og måned (også fritaksradene, for dem som ser dem), og én for grunnlaget (`maned` tom). */
+
+const abonner = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
+
+interface Manedsdata {
+  entries: CalendarEntry[]
+  versjoner: Map<string, Celleversjon>
+}
+
+/** En celle i en endring som er lagret: før og etter, med revisjonene. */
+interface Historiecelle {
+  personId: string
+  date: IsoDate
+  for?: CalendarEntry
+  etter?: CalendarEntry
+  forVersjon: Celleversjon | null
+  etterVersjon: Celleversjon | null
+}
+
+interface Historie {
+  label: string
+  celler: Historiecelle[]
+}
+
+type Slag = { type: 'ny' } | { type: 'angre' | 'gjorom'; historie: Historie }
+
+/** En celle slik databasen hadde den: registreringen (eller tom) og revisjonen. */
+type Lest = { entry?: CalendarEntry; versjon: Celleversjon | null }
+
+/**
+ * Det brukeren så i en celle da endringen ble regnet ut: cellen fra
+ * databasen, eller cellen slik en bestemt tidligere endring fra denne fanen
+ * etterlot den (`etter`). Den siste sendes med revisjonen den endringen ga.
+ */
+type Sett = Lest | { etter: Venter }
+
+interface Venter {
+  label: string
+  /** Det cellene skal bli: registreringen, eller `undefined` for tom. */
+  mal: Map<string, CalendarEntry | undefined>
+  /** Det brukeren så i de samme cellene; endringen sendes med de revisjonene (A-NY-12). */
+  sett: Map<string, Sett>
+  slag: Slag
+  varsel?: Varsel
+  svar: (ok: boolean) => void
+  /** Revisjonen hver celle i `mal` fikk da endringen ble lagret (`null`: tom). */
+  resultat?: Map<string, Celleversjon | null>
+}
+
+/** Tilstanden en visning ble tegnet fra: det hentede og endringene som ventet. */
+interface Utsnitt {
+  bekreftet: Bekreftet
+  venter: readonly Venter[]
+}
+
+/** Registreringene med de ventende endringene lagt over, i rekkefølge. */
+function medVentende(entries: CalendarEntry[], venter: readonly Venter[]): CalendarEntry[] {
+  return venter.length ? medMal(entries, ...venter.map((v) => v.mal)) : entries
+}
+
+/** Den siste av endringene som rører cellen. */
+function sisteMed(venter: readonly Venter[], k: string): Venter | undefined {
+  for (let i = venter.length - 1; i >= 0; i--) if (venter[i]!.mal.has(k)) return venter[i]
+  return undefined
+}
+
+/** Registreringene med cellene i `maler` lagt over, i rekkefølge. */
+function medMal(entries: CalendarEntry[], ...maler: ReadonlyMap<string, CalendarEntry | undefined>[]): CalendarEntry[] {
+  const idx = new Map(entryIndex(entries))
+  for (const mal of maler) for (const [k, e] of mal) e ? idx.set(k, e) : idx.delete(k)
+  return [...idx.values()]
+}
+
+/** Endringen fra `for` til `etter`, celle for celle. */
+function malMellom(for_: CalendarEntry[], etter: CalendarEntry[]): Map<string, CalendarEntry | undefined> {
+  const a = entryIndex(for_)
+  const b = entryIndex(etter)
+  const mal = new Map<string, CalendarEntry | undefined>()
+  for (const k of new Set([...a.keys(), ...b.keys()])) if (a.get(k) !== b.get(k)) mal.set(k, b.get(k))
+  return mal
+}
+
+const sammeVersjon = (a: Celleversjon | null | undefined, b: Celleversjon | null | undefined) =>
+  (a ?? null) === null ? (b ?? null) === null : !!b && a!.revisjon === b.revisjon && a!.fritakRevisjon === b.fritakRevisjon
+
+/** Cellen slik en tidligere endring fra denne fanen etterlot den, med revisjonen den fikk. */
+function etterEgen(w: Venter, k: string, naa: CalendarEntry | undefined, naaVersjon: Celleversjon | undefined): Lest {
+  if (!w.resultat) throw new Kalenderfeil('Den forrige endringen ble ikke lagret, så denne er heller ikke lagret.', true)
+  const versjon = w.resultat.get(k) ?? null
+  if (!versjon) return { versjon: null }
+  const entry = naa && sammeVersjon(naaVersjon, versjon) ? naa : w.mal.get(k)
+  return { ...(entry ? { entry } : {}), versjon }
+}
+
+const MAKS_HISTORIE = 50
+
+/**
+ * Etter en vellykket angre eller gjør om av `x`: cellene er tilbake slik de
+ * var før `x`, med nye revisjoner fra databasen. Historien som forventet de
+ * cellene med revisjonen før `x`, forventer nå de nye, så flere angre og gjør
+ * om på samme celle går etter hverandre. Bare nøyaktig den revisjonen byttes,
+ * så en endring fra en annen fortsatt stopper angre.
+ */
+function medGjenopprettede(liste: Historie[], x: Historie, lagret: Historie): Historie[] {
+  const nye = new Map<string, Celleversjon | null>()
+  for (const c of x.celler) {
+    const ny = lagret.celler.find((y) => y.personId === c.personId && y.date === c.date)
+    if (ny && c.forVersjon) nye.set(cellKey(c.personId, c.date), c.forVersjon)
+  }
+  if (!nye.size) return liste
+  return liste.map((h) => {
+    let endret = false
+    const celler = h.celler.map((c) => {
+      const k = cellKey(c.personId, c.date)
+      const gammel = nye.get(k)
+      if (!gammel || !sammeVersjon(c.etterVersjon, gammel)) return c
+      endret = true
+      return { ...c, etterVersjon: lagret.celler.find((y) => cellKey(y.personId, y.date) === k)!.etterVersjon }
+    })
+    return endret ? { ...h, celler } : h
+  })
+}
+
+interface Bekreftet {
+  entries: CalendarEntry[]
+  versjoner: Map<string, Celleversjon>
+}
+
+const samlet = new WeakMap<ReadonlyMap<Maned, Manedsdata>, Bekreftet>()
+/** Alt som er hentet, som én liste og ett oppslag på revisjonene. */
+function bekreftetFra(maneder: ReadonlyMap<Maned, Manedsdata>): Bekreftet {
+  let b = samlet.get(maneder)
+  if (!b) {
+    b = { entries: [], versjoner: new Map() }
+    for (const m of maneder.values()) {
+      b.entries.push(...m.entries)
+      for (const [k, v] of m.versjoner) b.versjoner.set(k, v)
+    }
+    samlet.set(maneder, b)
+  }
+  return b
+}
+
+interface Kalenderdatavalg {
+  fagmiljo: string
+  /** Grunnlaget lest med `lesKalendergrunnlag`. */
+  grunnlag: Kalendergrunnlag
+  /**
+   * Henter grunnlaget på nytt (medarbeiderne, oppsettet, rollen), og svarer om
+   * nettopp denne hentingen ble det som vises (`useHenting`).
+   */
+  hentGrunnlag: () => Promise<boolean>
+  children: ReactNode
+}
+
+/**
+ * Kalenderens data for ett fagmiljø, én rolle og én medarbeider («Vis som»).
+ * Endres en av dem, også når grunnlaget hentes på nytt med en annen rolle,
+ * begynner alt på nytt: det hentede, køen, historien, meldingene og det som
+ * vises inni. Svar på kall fra før byttet når aldri den nye kalenderen.
+ */
+export function Kalenderdata(valg: Kalenderdatavalg) {
+  const { rolle, meg } = valg.grunnlag
+  return <Kalenderkontekst key={JSON.stringify([valg.fagmiljo, rolle, meg])} {...valg} />
+}
+
+function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalenderdatavalg) {
+  const [maneder, setManeder] = useState<ReadonlyMap<Maned, Manedsdata>>(new Map())
+  const [venter, setVenter] = useState<readonly Venter[]>([])
+  const [historie, setHistorie] = useState<{ past: Historie[]; future: Historie[] }>({ past: [], future: [] })
+  const [hentefeil, setHentefeil] = useState<string | null>(null)
+  const [sanntid, settSanntidstilstand] = useState<Sanntid<Maned>>(SANNTID_START)
+  const [onsket, setOnsket] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
+  const [toasts, setToasts] = useState<Melding[]>([])
+
+  const role = grunnlag.rolle
+  const meg = grunnlag.meg
+  const iDagNaa = useDagensDato(grunnlag.enhet.timeZone)
+  const today = iDagNaa > grunnlag.iDag ? iDagNaa : grunnlag.iDag
+
+  // Bekreftet: det databasen har gitt. Vist: med det som venter på svar.
+  const bekreftet = bekreftetFra(maneder)
+  // Medarbeiderne slik de er i dag, også når siden har stått åpen over midnatt (K-DAT-4).
+  const tilstand = useMemo(() => byggTilstand(grunnlag, bekreftet.entries, today), [grunnlag, bekreftet.entries, today])
+  /** Hva hver viste tilstand ble tegnet fra, så en endring regnet ut fra den sendes med det brukeren så. */
+  const utsnitt = useRef(new WeakMap<readonly CalendarEntry[], Utsnitt>())
+  const state = useMemo(() => {
+    const s = venter.length ? { ...tilstand, entries: medVentende(tilstand.entries, venter) } : tilstand
+    if (!utsnitt.current.has(s.entries)) utsnitt.current.set(s.entries, { bekreftet, venter })
+    return s
+  }, [tilstand, venter, bekreftet])
+
+  // Det siste, også mellom tegningene: månedene og køen skrives hit samtidig som de settes.
+  const ref = useRef({ maneder, venter, historie, state, role, meg, today, onsket })
+  Object.assign(ref.current, { historie, state, role, meg, today, onsket })
+  const settManeder = useCallback((endre: (m: ReadonlyMap<Maned, Manedsdata>) => ReadonlyMap<Maned, Manedsdata>) => {
+    const ny = endre(ref.current.maneder)
+    ref.current.maneder = ny
+    setManeder(ny)
+  }, [])
+  const settVenter = useCallback((ny: readonly Venter[]) => {
+    ref.current.venter = ny
+    setVenter(ny)
+  }, [])
+  /** Er kalenderen fortsatt den viste? Etter et bytte gjør svar på eldre kall ingenting her. */
+  const levende = useRef(true)
+
+  // --- Sanntidens tilstand (`sanntid.ts`) -------------------------------------------------
+  const sanntidRef = useRef<Sanntid<Maned>>(SANNTID_START)
+  const settSanntid = useCallback((endre: (s: Sanntid<Maned>) => Sanntid<Maned>) => {
+    const ny = endre(sanntidRef.current)
+    if (ny === sanntidRef.current) return
+    sanntidRef.current = ny
+    if (levende.current) settSanntidstilstand(ny)
+  }, [])
+
+  // --- Grunnlaget -------------------------------------------------------------------------
+  const hentGrunnlagRef = useRef(hentGrunnlag)
+  hentGrunnlagRef.current = hentGrunnlag
+  /** Det siste egne kallet: tilkoblingen det begynte ved, og grunnlaget som ble vist da. */
+  const grunnlagskall = useRef<{ nr: number; tilkobling: number; ved: Kalendergrunnlag } | null>(null)
+  const grunnlagRef = useRef(grunnlag)
+  grunnlagRef.current = grunnlag
+  /** Grunnlaget er hentet etter kallet: av dette kallet, eller av et nyere som erstattet det (f.eks. «Vis som»). */
+  const grunnlagFerskt = useCallback(
+    (k: { tilkobling: number }) => {
+      grunnlagskall.current = null
+      settSanntid((s) => grunnlagHentet(s, k.tilkobling))
+    },
+    [settSanntid],
+  )
+  /**
+   * Henter grunnlaget på nytt. Feiler det, friskmeldes ikke sanntiden, og
+   * ingenting prøves igjen av seg selv: rollen er ikke bekreftet, og siden
+   * (`Personalside`) låser kalenderen til et nytt forsøk lykkes.
+   */
+  const hentGrunnlagPaNytt = useCallback(async () => {
+    const k = { nr: (grunnlagskall.current?.nr ?? 0) + 1, tilkobling: sanntidRef.current.nr, ved: grunnlagRef.current }
+    grunnlagskall.current = k
+    const ok = await hentGrunnlagRef.current()
+    if (!levende.current || grunnlagskall.current !== k) return
+    if (ok) grunnlagFerskt(k)
+  }, [grunnlagFerskt])
+  // Et nytt grunnlag etter kallet kommer fra en henting som begynte etter det (`useHenting` viser bare den siste).
+  useEffect(() => {
+    const k = grunnlagskall.current
+    if (k && grunnlag !== k.ved) grunnlagFerskt(k)
+  }, [grunnlag, grunnlagFerskt])
+  // En ny dag: grunnlaget hentes også på nytt, så medarbeiderne og rollen følger databasen.
+  const forrigeDag = useRef(today)
+  useEffect(() => {
+    if (today === forrigeDag.current) return
+    forrigeDag.current = today
+    void hentGrunnlagPaNytt()
+  }, [today, hentGrunnlagPaNytt])
+
+  // --- Meldingene ---------------------------------------------------------------------
+  const nr = useRef(0)
+  /** Endringen hver melding gjelder, når den kan angres derfra. */
+  const meldingGjelder = useRef(new Map<number, Historie>())
+  const fjernMelding = useCallback((id: number) => {
+    meldingGjelder.current.delete(id)
+    setToasts((t) => t.filter((x) => x.id !== id))
+  }, [])
+  const melde = useCallback(
+    (message: string, tone: Meldingstone, gjelder?: Historie) => {
+      nr.current += 1
+      const id = nr.current
+      if (gjelder) meldingGjelder.current.set(id, gjelder)
+      setToasts((t) => {
+        for (const x of t.slice(0, -2)) meldingGjelder.current.delete(x.id)
+        return [...t.slice(-2), { id, message, tone, undoable: false }]
+      })
+      window.setTimeout(() => fjernMelding(id), gjelder ? 7000 : 4500)
+    },
+    [fjernMelding],
+  )
+  const notify = useCallback((message: string, tone: Meldingstone = 'info') => melde(message, tone), [melde])
+  const dismiss = fjernMelding
+
+  // --- Hentingen ------------------------------------------------------------------------
+  /** Månedene som skal hentes på nytt når køen er tom. */
+  const skitne = useRef(new Set<Maned>())
+  /**
+   * Månedene en henting ikke fikk oppdatert: kallet feilet, eller det kom ikke
+   * så langt. Det som vises av dem, kan være foreldet til de er hentet igjen,
+   * ved «Prøv igjen», når de vises, eller når kanalen kobles til; feilen står
+   * til da, også om andre hentinger lykkes. Ingenting prøves igjen av seg selv.
+   */
+  const utdaterte = useRef(new Set<Maned>())
+  /** Øker for hver lagret endring og ved et nytt fagmiljø eller ny rolle, så et eldre svar ikke skriver over noe nyere. */
+  const endringsnr = useRef(0)
+  const henter = useRef(new Set<Maned>())
+  /** Revisjonen hver registrering fra databasen hadde, så en endring sendes med det brukeren så. */
+  const versjonAv = useRef(new WeakMap<CalendarEntry, Celleversjon>())
+  /** Endringen fra denne fanen hver viste registrering kommer fra, til den er lagret og hentet. */
+  const fraEndring = useRef(new WeakMap<CalendarEntry, Venter>())
+
+  const legg = useCallback(
+    (rader: { maned: Maned; oppforinger: Lestoppforing[] }[]) =>
+      settManeder((forrige) => {
+        const ny = new Map(forrige)
+        for (const { maned, oppforinger } of rader) {
+          for (const o of oppforinger) versjonAv.current.set(o.entry, o.versjon)
+          ny.set(maned, { entries: oppforinger.map((o) => o.entry), versjoner: new Map(oppforinger.map((o) => [nokkelFor(o.entry), o.versjon])) })
+        }
+        return ny
+      }),
+    [settManeder],
+  )
+
+  /**
+   * Henter månedene. `paNytt` er en henting fordi måneden er endret (dørklokken,
+   * en konflikt): en måned som alt hentes, kan ha blitt lest før endringen, så
+   * den hentes igjen når den hentingen er ferdig.
+   */
+  const hent = useCallback(
+    async (onskede: readonly Maned[], paNytt = false) => {
+      if (paNytt) for (const m of onskede) if (henter.current.has(m)) skitne.current.add(m)
+      const nye = onskede.filter((m) => !henter.current.has(m))
+      if (!nye.length) return
+      if (ref.current.venter.length) {
+        for (const m of nye) skitne.current.add(m)
+        return
+      }
+      for (const m of nye) henter.current.add(m)
+      /** Månedene dette kallet har fått oppdatert eller lagt til side for en ny henting. */
+      const ferdige = new Set<Maned>()
+      try {
+        for (const gruppe of iKall(nye)) {
+          const rom = tidsromFor(gruppe)!
+          const start = endringsnr.current
+          const tilkobling = sanntidRef.current.nr
+          const oppforinger = await hentKalender(fagmiljo, rom.fra, rom.til)
+          if (!levende.current) return
+          for (const m of gruppe) ferdige.add(m)
+          if (start !== endringsnr.current || ref.current.venter.length) {
+            for (const m of gruppe) skitne.current.add(m)
+            continue
+          }
+          legg(gruppe.map((maned) => ({ maned, oppforinger: oppforinger.filter((o) => manedFor(o.entry.date) === maned) })))
+          for (const m of gruppe) utdaterte.current.delete(m)
+          // Bare en henting som begynte etter den siste tilkoblingen, viser at det andre har endret, er med.
+          settSanntid((s) => manederHentet(s, tilkobling, gruppe))
+        }
+        if (!utdaterte.current.size) setHentefeil(null)
+      } catch (e) {
+        // Også gruppene etter den som feilet, er ikke hentet.
+        for (const m of nye) if (!ferdige.has(m)) utdaterte.current.add(m)
+        if (levende.current) setHentefeil((e as Error).message)
+      } finally {
+        for (const m of nye) henter.current.delete(m)
+      }
+      if (levende.current && skitne.current.size && !ref.current.venter.length) {
+        const igjen = [...skitne.current]
+        skitne.current.clear()
+        void hent(igjen, true)
+      }
+    },
+    [fagmiljo, legg, settSanntid],
+  )
+
+  const vis = useCallback((fra: IsoDate, til: IsoDate) => {
+    setOnsket((f) => (f && f.fra === fra && f.til === til ? f : { fra, til }))
+  }, [])
+  useEffect(() => {
+    if (!onsket) return
+    const mangler = manederI(onsket.fra, onsket.til).filter((m) => !ref.current.maneder.has(m) || utdaterte.current.has(m))
+    if (mangler.length) void hent(mangler)
+  }, [onsket, hent])
+
+  const hentet = useCallback((fra: IsoDate, til: IsoDate) => manederI(fra, til).every((m) => maneder.has(m)), [maneder])
+  const provIgjen = useCallback(() => {
+    setHentefeil(null)
+    void hent([...(onsket ? manederI(onsket.fra, onsket.til) : []), ...utdaterte.current])
+    if (sanntidRef.current.grunnlag) void hentGrunnlagPaNytt()
+  }, [onsket, hent, hentGrunnlagPaNytt])
+
+  // Et annet fagmiljø, en annen rolle eller medarbeider (`Kalenderdata` lager en ny kalender): det som venter,
+  // sendes ikke, og svarene på kall som er underveis, gjør ingenting.
+  useEffect(() => {
+    levende.current = true
+    return () => {
+      levende.current = false
+      for (const v of ref.current.venter) v.svar(false)
+      ref.current.venter = []
+    }
+  }, [])
+
+  // --- Sanntid --------------------------------------------------------------------------
+  useEffect(() => {
+    let tidtaker: ReturnType<typeof setTimeout> | null = null
+    const ringt = new Set<Maned>()
+    let grunnlagRingt = false
+    const kjor = () => {
+      tidtaker = null
+      // Hentede måneder, og de som hentes nå (også første gang): svaret kan være lest før endringen.
+      const hentede = new Set(ref.current.maneder.keys())
+      const maneder = [...ringt].filter((m) => hentede.has(m) || henter.current.has(m) || utdaterte.current.has(m))
+      ringt.clear()
+      if (maneder.length) void hent(maneder, true)
+      if (grunnlagRingt) {
+        grunnlagRingt = false
+        void hentGrunnlagPaNytt()
+      }
+    }
+    const senere = () => {
+      if (!tidtaker) tidtaker = setTimeout(kjor, 250)
+    }
+    const stopp = abonner(fagmiljo, {
+      vedRinging: (_n, rad) => {
+        const maned = rad && typeof rad.maned === 'string' ? manedFor(rad.maned) : null
+        if (maned) ringt.add(maned)
+        else grunnlagRingt = true
+        senere()
+      },
+      vedStatus: (status) => {
+        if (status === 'frakoblet') {
+          // Ingen ny henting og ingen ny tilkobling herfra (klienten kobler selv til igjen); bare beskjed.
+          settSanntid(frakoblet)
+          return
+        }
+        // Tilkoblet, første gang eller igjen: en endring før kanalen sto, eller mens den var nede, har ikke
+        // ringt. Det som er hentet, og det som hentes nå, hentes én gang til, og grunnlaget med.
+        const alle = [...ref.current.maneder.keys(), ...henter.current, ...utdaterte.current]
+        settSanntid((s) => tilkoblet(s, alle))
+        for (const m of alle) ringt.add(m)
+        grunnlagRingt = true
+        senere()
+      },
+    })
+    return () => {
+      if (tidtaker) clearTimeout(tidtaker)
+      stopp()
+    }
+  }, [fagmiljo, hent, hentGrunnlagPaNytt, settSanntid])
+
+  // --- Endringene -------------------------------------------------------------------------
+  const kjorer = useRef(false)
+
+  /** Cellene etter svaret fra databasen. */
+  const leggCeller = useCallback(
+    (celler: { personId: string; date: IsoDate; oppforing: Lestoppforing | null }[]) => {
+      endringsnr.current += 1
+      settManeder((forrige) => {
+        const ny = new Map(forrige)
+        for (const c of celler) {
+          const maned = manedFor(c.date)
+          const m = ny.get(maned)
+          if (!m) continue
+          const nokkel = cellKey(c.personId, c.date)
+          const entries = m.entries.filter((e) => !(e.personId === c.personId && e.date === c.date))
+          const versjoner = new Map(m.versjoner)
+          versjoner.delete(nokkel)
+          if (c.oppforing) {
+            versjonAv.current.set(c.oppforing.entry, c.oppforing.versjon)
+            entries.push(c.oppforing.entry)
+            versjoner.set(nokkel, c.oppforing.versjon)
+          }
+          ny.set(maned, { entries, versjoner })
+        }
+        return ny
+      })
+    },
+    [settManeder],
+  )
+
+
+  /** Gjør én ventende endring mot databasen; gir cellene før og etter. */
+  const send = useCallback(
+    async (v: Venter): Promise<Historiecelle[]> => {
+      const b0 = bekreftetFra(ref.current.maneder)
+      const for_ = entryIndex(b0.entries)
+      // Fra det brukeren så, med revisjonene da, til målet: har noen endret cellen siden, avviser databasen
+      // endringen (PT409), også når dørklokken har hentet den nye revisjonen imens.
+      const sett: CalendarEntry[] = []
+      const settVersjoner = new Map<string, Celleversjon>()
+      for (const [k, x] of v.sett) {
+        const s = 'etter' in x ? etterEgen(x.etter, k, for_.get(k), b0.versjoner.get(k)) : x
+        if (s.entry) sett.push(s.entry)
+        if (s.versjon) settVersjoner.set(k, s.versjon)
+      }
+      // Statusen og fritaket i én endring, lagret samlet eller ikke i det hele tatt.
+      const { endringer, celler } = endringerMellom(sett, [...v.mal.values()].filter((e) => !!e), settVersjoner)
+      const endret = new Set(celler.map(nokkelFor))
+      const berort = new Set([...endret, ...v.mal.keys()])
+      if (endringer.length) leggCeller(await endreKalender(fagmiljo, endringer))
+      const b1 = bekreftetFra(ref.current.maneder)
+      // En celle endringen ikke rørte, står slik brukeren så den.
+      v.resultat = new Map([...v.mal.keys()].map((k) => [k, (endret.has(k) ? b1.versjoner.get(k) : settVersjoner.get(k)) ?? null]))
+      const etter = entryIndex(b1.entries)
+      return [...berort].flatMap((k) => {
+        const x = for_.get(k)
+        const y = etter.get(k)
+        if (x === y) return []
+        const [date, personId] = k.split('|') as [IsoDate, string]
+        return [
+          {
+            personId,
+            date,
+            ...(x ? { for: x } : {}),
+            ...(y ? { etter: y } : {}),
+            forVersjon: b0.versjoner.get(k) ?? null,
+            etterVersjon: b1.versjoner.get(k) ?? null,
+          },
+        ]
+      })
+    },
+    [fagmiljo, leggCeller],
+  )
+
+  const kjorKo = useCallback(async () => {
+    if (kjorer.current) return
+    kjorer.current = true
+    try {
+      while (levende.current && ref.current.venter.length) {
+        const v = ref.current.venter[0]!
+        let ok = false
+        try {
+          const celler = await send(v)
+          if (!levende.current) return
+          ok = true
+          const lagret: Historie | undefined = celler.length ? { label: v.label, celler } : undefined
+          if (lagret) {
+            setHistorie((h) => {
+              if (v.slag.type === 'ny') return { past: [...h.past, lagret].slice(-MAKS_HISTORIE), future: [] }
+              const x = v.slag.historie
+              const past = medGjenopprettede(h.past.filter((y) => y !== x), x, lagret)
+              const future = medGjenopprettede(h.future.filter((y) => y !== x), x, lagret)
+              return v.slag.type === 'angre' ? { past, future: [lagret, ...future] } : { past: [...past, lagret], future }
+            })
+          }
+          if (v.varsel) melde(v.varsel.tekst, v.varsel.tone, lagret)
+        } catch (e) {
+          if (!levende.current) return
+          const feil = e as Error
+          notify(feil.message, 'error')
+          const forkastet = ref.current.venter
+          settVenter([])
+          for (const x of forkastet.slice(1)) x.svar(false)
+          v.svar(false)
+          if (feil instanceof Kalenderfeil && feil.konflikt) void hent([...new Set([...v.mal.keys()].map((k) => manedFor(k.split('|')[0]!)))], true)
+          // En endring som ikke kan angres lenger, står ikke igjen.
+          if (v.slag.type !== 'ny') {
+            const h = v.slag.historie
+            setHistorie((x) => ({ past: x.past.filter((y) => y !== h), future: x.future.filter((y) => y !== h) }))
+          }
+          break
+        }
+        settVenter(ref.current.venter.slice(1))
+        v.svar(ok)
+      }
+    } finally {
+      kjorer.current = false
+    }
+    if (levende.current && skitne.current.size) {
+      const igjen = [...skitne.current]
+      skitne.current.clear()
+      void hent(igjen, true)
+    }
+  }, [send, notify, melde, hent, settVenter])
+
+  const legInn = useCallback(
+    (label: string, mal: Map<string, CalendarEntry | undefined>, sett: Map<string, Sett>, slag: Slag, varsel?: Varsel): Promise<boolean> =>
+      new Promise<boolean>((svar) => {
+        const v: Venter = { label, mal: new Map(), sett, slag, svar, ...(varsel ? { varsel } : {}) }
+        // Hver viste registrering knyttes til endringen den kommer fra (en kopi når den er brukt før).
+        for (const [k, e] of mal) {
+          const egen = e && (versjonAv.current.has(e) || fraEndring.current.has(e)) ? { ...e } : e
+          if (egen) fraEndring.current.set(egen, v)
+          v.mal.set(k, egen)
+        }
+        settVenter([...ref.current.venter, v])
+        void kjorKo()
+      }),
+    [kjorKo, settVenter],
+  )
+
+  /** Kan rollen gjøre overgangen? Uten `editCalendar` gjelder reglene for egne statuser. */
+  const sperre = useCallback((for_: PlannerState, etter: PlannerState): string | null => {
+    const { role: r, meg: m, today: t } = ref.current
+    if (!can(r, 'editOwnStatus')) return 'Du kan ikke endre kalenderen.'
+    if (can(r, 'editCalendar')) return null
+    return ownChangeBlocker(for_, etter, m, t)
+  }, [])
+
+  const commit = useCallback(
+    (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel): Promise<boolean> => {
+      const vist = ref.current.state
+      const mal = malMellom((base ?? vist).entries, next.entries)
+      if (!mal.size) return Promise.resolve(true)
+      const blokk = sperre(vist, base && base !== vist ? { ...next, entries: medMal(vist.entries, mal) } : next)
+      if (blokk) throw new DomainError(blokk)
+      // Det brukeren så i hver celle: slik den siste endringen fra denne fanen som tilstanden ble tegnet med,
+      // etterlot den, ellers slik databasen hadde den da. Også en tom celle bindes til nettopp det.
+      const fraEntries = (base ?? vist).entries
+      const u = utsnitt.current.get(fraEntries)
+      const fra = entryIndex(u ? u.bekreftet.entries : fraEntries)
+      const sett = new Map<string, Sett>()
+      for (const k of mal.keys()) {
+        const w = u ? sisteMed(u.venter, k) : undefined
+        const e = w ? undefined : fra.get(k)
+        const egen = !u && e ? fraEndring.current.get(e) : undefined
+        const versjon = u ? u.bekreftet.versjoner.get(k) : e && versjonAv.current.get(e)
+        sett.set(k, w ? { etter: w } : egen ? { etter: egen } : { ...(e ? { entry: e } : {}), versjon: versjon ?? null })
+      }
+      return legInn(label, mal, sett, { type: 'ny' }, varsel)
+    },
+    [sperre, legInn],
+  )
+
+  const steg = useCallback(
+    (retning: 'angre' | 'gjorom') => {
+      const { historie: h, state: vist } = ref.current
+      const b = bekreftetFra(ref.current.maneder)
+      const item = retning === 'angre' ? h.past[h.past.length - 1] : h.future[0]
+      if (!item) return
+      if (ref.current.venter.length) {
+        notify('Vent til den forrige endringen er lagret.', 'info')
+        return
+      }
+      const naa = entryIndex(b.entries)
+      const endret = item.celler.some((c) => {
+        const k = cellKey(c.personId, c.date)
+        return !sammeVersjon(c.etterVersjon, b.versjoner.get(k)) || !c.etter !== !naa.get(k)
+      })
+      const tekst = retning === 'angre' ? 'angres' : 'gjøres om'
+      if (endret) {
+        notify(`«${item.label}» kan ikke ${tekst}: kalenderen er endret siden.`, 'error')
+        setHistorie((x) => ({ past: x.past.filter((y) => y !== item), future: x.future.filter((y) => y !== item) }))
+        return
+      }
+      const mal = new Map<string, CalendarEntry | undefined>(item.celler.map((c) => [cellKey(c.personId, c.date), c.for]))
+      const etter = { ...vist, entries: medMal(vist.entries, mal) }
+      const blokk = sperre(vist, etter)
+      if (blokk) {
+        notify(`«${item.label}» kan ikke ${tekst}: ${blokk}`, 'error')
+        return
+      }
+      // Med revisjonene som nettopp er kontrollert, så en endring som kommer inn før den sendes, avvises.
+      const sett = new Map<string, Sett>(
+        item.celler.map((c) => {
+          const k = cellKey(c.personId, c.date)
+          const e = naa.get(k)
+          return [k, { ...(e ? { entry: e } : {}), versjon: b.versjoner.get(k) ?? null }]
+        }),
+      )
+      // Som andre vellykkede endringer får angre ingen melding: kalenderen viser den (personal-design.md §2).
+      void legInn(item.label, mal, sett, { type: retning, historie: item })
+    },
+    [notify, sperre, legInn],
+  )
+  const undo = useCallback(() => steg('angre'), [steg])
+  const angreFra = useCallback(
+    (id: number) => {
+      const h = ref.current.historie.past
+      const gjelder = meldingGjelder.current.get(id)
+      fjernMelding(id)
+      if (gjelder && gjelder === h[h.length - 1]) steg('angre')
+    },
+    [steg, fjernMelding],
+  )
+  const sisteEndring = historie.past[historie.past.length - 1]
+  const meldinger = useMemo(
+    () => toasts.map((t) => ({ ...t, undoable: !!sisteEndring && meldingGjelder.current.get(t.id) === sisteEndring })),
+    [toasts, sisteEndring],
+  )
+  const redo = useCallback(() => steg('gjorom'), [steg])
+
+  const aktiv = useMemo(() => new Map(grunnlag.medarbeidere.map((m) => [m.id, m])), [grunnlag.medarbeidere])
+  const aktivPaa = useCallback(
+    (personId: string, dato: IsoDate) => {
+      const m = aktiv.get(personId)
+      return !!m && erAktivPaa(m, dato)
+    },
+    [aktiv],
+  )
+  const forsteDag = useCallback((personId: string) => {
+    const m = aktiv.get(personId)
+    return m && forsteMedlemsdag(m)
+  }, [aktiv])
+
+  const verdi: Kalenderdata = {
+    state,
+    role,
+    today,
+    meg,
+    fagmiljo,
+    aktivPaa,
+    forsteDag,
+    vis,
+    hentet,
+    hentefeil,
+    provIgjen,
+    sanntidNede: kanVaereForeldet(sanntid),
+    commit,
+    undo,
+    redo,
+    undoLabel: sisteEndring?.label ?? null,
+    redoLabel: historie.future[0]?.label ?? null,
+    toasts: meldinger,
+    notify,
+    dismiss,
+    angreFra,
+  }
+  return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
+}
