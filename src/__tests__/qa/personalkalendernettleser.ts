@@ -76,11 +76,27 @@ async function settStatus(side: Side, navn: string, dag: string, status: string)
   await innen(5_000, 'statusboblen', () => boble(side).isVisible())
   await boble(side).getByRole('button', { name: status, exact: true }).click()
 }
+/** Det Ctrl+Z angrer nå, slik knappen sier det. */
+const angreNavn = (side: Side) =>
+  side
+    .getByRole('button', { name: /^(Angre: |Ingenting å angre)/ })
+    .first()
+    .evaluate((el: Element) => el.getAttribute('aria-label') ?? el.getAttribute('title') ?? el.textContent ?? '')
+/**
+ * Ctrl+Z når kalenderen har fått svaret på endringen, ikke bare når databasen
+ * har den: før det venter endringen fortsatt, og angre gjelder den forrige.
+ */
+async function angreEtter(side: Side, forrige: string) {
+  await innen(10_000, 'Angre for den nye endringen', async () => (await angreNavn(side)) !== forrige)
+  await side.keyboard.press('Control+z')
+}
 async function lukkBoble(side: Side) {
   if (await boble(side).count()) await side.keyboard.press('Escape')
   await innen(5_000, 'boblen lukket', async () => (await side.locator('[role="dialog"]').count()) === 0)
 }
 let gjeldende: Side = null
+/** Angre-knappen før den første endringen (K3). */
+let ingenAngre = ''
 /** Et punkt med skjermbilde når det feiler. */
 const kpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
   punkt(kode, async () => {
@@ -161,6 +177,7 @@ try {
   await nesteUke(admin)
 
   await kpunkt('K3 statusboblen: Ferie lagres straks', async () => {
+    ingenAngre = await angreNavn(admin)
     await settStatus(admin, NAVN.alma, MAN, 'Ferie')
     await iDb(NAVN.alma, MAN, 'ferie')
     await bilde(admin, 'k03-boble')
@@ -168,7 +185,7 @@ try {
   })
 
   await kpunkt('K4 angre og gjør om med Ctrl+Z og Ctrl+Y, uten melding ved vellykket endring, og endringen står etter ny innlasting', async () => {
-    await admin.keyboard.press('Control+z')
+    await angreEtter(admin, ingenAngre)
     await iDb(NAVN.alma, MAN, '')
     // Gjør om finnes først når svaret på angringen er kommet tilbake i kalenderen, ikke bare i databasen.
     await innen(10_000, 'Gjør om tilgjengelig', async () => (await admin.getByRole('button', { name: /^Gjør om: / }).count()) > 0)
@@ -188,6 +205,7 @@ try {
     await bilde(admin, 'k05-jonas')
     await iDb(NAVN.jonas, TIR, 'vakt1')
     await lukkBoble(admin)
+    const forrige = await angreNavn(admin)
     await settStatus(admin, NAVN.maja, TIR, 'Vakt 1')
     const sporsmal = boble(admin).getByText(`Vakt 1 er allerede tildelt ${NAVN.jonas}. Vil du overta vakten?`)
     await innen(5_000, 'spørsmålet om overtakelse', () => sporsmal.isVisible())
@@ -196,12 +214,13 @@ try {
     await iDb(NAVN.maja, TIR, 'vakt1')
     await iDb(NAVN.jonas, TIR, '')
     await lukkBoble(admin)
-    await admin.keyboard.press('Control+z')
+    await angreEtter(admin, forrige)
     await iDb(NAVN.jonas, TIR, 'vakt1')
     await iDb(NAVN.maja, TIR, '')
   })
 
   await kpunkt('K6 dra og slipp: Almas Ferie flyttes fra mandag til onsdag, og angres med én angre', async () => {
+    const forrige = await angreNavn(admin)
     const kilde = celle(admin, NAVN.alma, MAN).locator('[data-flytt]').first()
     const mal = celle(admin, NAVN.alma, ONS)
     const a = (await kilde.boundingBox())!
@@ -214,7 +233,7 @@ try {
     await admin.mouse.up()
     await iDb(NAVN.alma, ONS, 'ferie')
     await iDb(NAVN.alma, MAN, '')
-    await admin.keyboard.press('Control+z')
+    await angreEtter(admin, forrige)
     await iDb(NAVN.alma, MAN, 'ferie')
     await iDb(NAVN.alma, ONS, '')
   })
