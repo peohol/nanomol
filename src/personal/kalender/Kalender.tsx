@@ -8,7 +8,7 @@
  * Valget av visning og filtrene lagres på kontoen (`visningsvalg.ts`), datoen
  * bare når appen oppdateres. Kalenderen åpner ellers på i dag.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { can } from '@delt/personal/permissions'
 import { startOfWeek } from '@delt/personal/dates'
 import { entryAt, type Cell } from '@delt/personal/rules'
@@ -29,6 +29,7 @@ import { Statusboble } from './Statusboble'
 import { Dagvisning } from './visninger/Dagvisning'
 import { Helarsvisning } from './visninger/Helarsvisning'
 import { Manedsvisning } from './visninger/Manedsvisning'
+import { iDagMaal, radenTil } from './visninger/celler'
 import { Ukevisning } from './visninger/Ukevisning'
 import { dekningFor, erHelg, hentetidsrom, naviger, omrade, periode, periodefolk, VISNINGER, type Rutecelle, type Visning } from './visning'
 import { useVisningsvalg } from './visningsvalg'
@@ -55,9 +56,12 @@ interface Apen {
   anker: HTMLElement | null
 }
 
-/** Fokuser og vis dagens dato, også til høyre for en fast navnekolonne. */
-function fokuserIDag() {
-  const el = document.querySelector<HTMLElement>('[data-idag-fokus]')
+/**
+ * Fokuser og vis dagens dato, også til høyre for en fast navnekolonne: i raden til medarbeideren som sist hadde fokus
+ * når den vises, ellers datoen (A-DAG-03).
+ */
+function fokuserIDag(rot: HTMLElement | null, rad: string | null, iDag: IsoDate) {
+  const el = rot && iDagMaal(rot, rad, iDag)
   if (!el) return
   const ramme = el.closest<HTMLElement>('[data-rull]')
   if (ramme) {
@@ -89,6 +93,11 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const [flervalgPa, settFlervalg] = useState(false)
   const [valgte, settValgte] = useState<Cell[]>([])
   const [fokus, settFokus] = useState(0)
+  /** Et I dag (knappen eller T) som venter på at dagens celle er tegnet; fokuseres én gang, og annen navigasjon avlyser det. */
+  const venterIDag = useRef(false)
+  const rot = useRef<HTMLDivElement>(null)
+  /** Medarbeideren i raden som sist hadde fokus i rutenettet; I dag blir i raden (A-DAG-03). */
+  const sisteRad = useRef<string | null>(null)
   useAngreTaster()
 
   const valgtVisning: Visning = lenkedag ? 'dag' : valg.visning
@@ -106,6 +115,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
 
   const til = useCallback(
     (v: Visning, d: IsoDate) => {
+      venterIDag.current = false
       settDato(d)
       if (v === valgtVisning) return
       settLenkedag(false)
@@ -123,6 +133,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const vises = useCallback((x: IsoDate) => visHelg || x === today || !erHelg(state, x, today), [visHelg, today, state])
   const iDag = () => {
     til(valgtVisning, today)
+    venterIDag.current = true
     settFokus((n) => n + 1)
   }
 
@@ -151,11 +162,19 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     window.addEventListener('keydown', t)
     return () => window.removeEventListener('keydown', t)
   })
+  // Når dataene er klare og cellene tegnet (to bilderuter), fokuseres dagens celle én gang. Endres det som vises før det,
+  // eller forsvinner kalenderen, avlyses rammen som venter.
   useEffect(() => {
-    if (!fokus || !klar) return
-    const r = requestAnimationFrame(() => requestAnimationFrame(fokuserIDag))
-    return () => cancelAnimationFrame(r)
-  }, [fokus, valgtDato, visning, klar])
+    if (!venterIDag.current || !klar) return
+    let ramme = requestAnimationFrame(() => {
+      ramme = requestAnimationFrame(() => {
+        if (!venterIDag.current) return
+        venterIDag.current = false
+        fokuserIDag(rot.current, sisteRad.current, today)
+      })
+    })
+    return () => cancelAnimationFrame(ramme)
+  }, [fokus, valgtDato, visning, klar, today])
 
   // Flervalg (A-FLT-01): «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte, ikke i måneden.
   const kanVelge = (planlegger || rett.egne) && visning !== 'maned'
@@ -176,7 +195,6 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     tomValg()
   }, [kanVelge, tomValg])
   /** Rutenettet som vises nå, med radene og kolonnene slik visningen har dem (samme som piltastene). */
-  const rot = useRef<HTMLDivElement>(null)
   const rutenett = useCallback(
     (): Rutecelle[] =>
       [...(rot.current?.querySelectorAll<HTMLElement>('[data-rad][data-kol][data-mal-person][data-mal-dato]') ?? [])].map((el) => ({
@@ -216,19 +234,58 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     },
     [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify],
   )
-  // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor.
-  const slett = (entry: CalendarEntry) => {
-    const feil = fjern(entry)
-    if (feil) notify(feil, 'error')
-  }
-  const fremhevet = (e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId))
+  // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor. Slettingen bruker alltid den
+  // siste tilstanden, uten at cellene tegnes på nytt for det.
+  const sisteFjern = useRef(fjern)
+  useLayoutEffect(() => {
+    sisteFjern.current = fjern
+  })
+  const slett = useCallback(
+    (entry: CalendarEntry) => {
+      const feil = sisteFjern.current(entry)
+      if (feil) notify(feil, 'error')
+    },
+    [notify],
+  )
+  const fremhevet = useCallback((e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId)), [filter.fremhev])
   // Den som bare ser den operative planen, ser «Ikke publisert», ikke «Udekket», etter den publiserte planen.
   const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, !planlegger), [state, today, planlegger])
-  const ctx: Cellehandlinger = { folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag: data.forsteDag }
+  const forsteDag = data.forsteDag
+  const ctx = useMemo<Cellehandlinger>(
+    () => ({ folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag }),
+    [synlige, folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, forsteDag],
+  )
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
+  const endreDag = useCallback((dag: typeof valg.dag) => endreValg((x) => ({ ...x, dag })), [endreValg])
+  // Rutenettet tegnes bare på nytt når det det viser, endres: ikke når statusboblen åpnes eller lukkes (helåret har
+  // flere tusen celler med et helt år, P7a).
+  const visningen = useMemo(
+    () =>
+      !klar ? (
+        <p className="kal__henter" role="status">
+          Henter kalenderen …
+        </p>
+      ) : (
+        <>
+          {visning === 'dag' ? <Dagvisning dag={valgtDato} ctx={ctx} valg={valg.dag} endreValg={endreDag} /> : null}
+          {visning === 'uke' ? <Ukevisning fra={p.fra} ctx={ctx} /> : null}
+          {visning === 'maned' ? <Manedsvisning dag={valgtDato} ctx={ctx} /> : null}
+          {visning === 'helar' ? <Helarsvisning fra={p.fra} til={p.til} dag={valgtDato} ctx={ctx} /> : null}
+        </>
+      ),
+    [klar, visning, valgtDato, ctx, valg.dag, endreDag, p.fra, p.til],
+  )
 
   return (
-    <div className="kalender" aria-busy={!klar} ref={rot}>
+    <div
+      className="kalender"
+      aria-busy={!klar}
+      ref={rot}
+      onFocus={(e) => {
+        const rad = radenTil(e.target)
+        if (rad) sisteRad.current = rad
+      }}
+    >
       <div className="kal__verktoy">
         <div className="kal__nav">
           <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige" onClick={() => til(valgtVisning, naviger(visning, valgtDato, -1, vises))} />
@@ -274,18 +331,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
         ) : null}
       </div>
       <Hentestatus prefiks="kal" />
-      {!klar ? (
-        <p className="kal__henter" role="status">
-          Henter kalenderen …
-        </p>
-      ) : (
-        <>
-          {visning === 'dag' ? <Dagvisning dag={valgtDato} ctx={ctx} valg={valg.dag} endreValg={(dag) => endreValg((x) => ({ ...x, dag }))} /> : null}
-          {visning === 'uke' ? <Ukevisning fra={p.fra} ctx={ctx} /> : null}
-          {visning === 'maned' ? <Manedsvisning dag={valgtDato} ctx={ctx} /> : null}
-          {visning === 'helar' ? <Helarsvisning fra={p.fra} til={p.til} dag={valgtDato} ctx={ctx} /> : null}
-        </>
-      )}
+      {visningen}
       {apen ? (
         <Statusboble
           key={`${apen.personId}|${apen.dato}`}
