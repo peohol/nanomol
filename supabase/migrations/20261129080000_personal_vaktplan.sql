@@ -768,14 +768,35 @@ $$;
 comment on function public.personal_kladd(uuid) is
   'Vaktplankladden, publisert omfang og den siste publiseringen, for dem som redigerer personalkalenderen (docs/personal-database.md).';
 
+-- Låsen en kladdendring uten `laast` beholder: den samme statusen beholder
+-- låsen i cellen slik den ble vist (kladdcellen, eller den operative når
+-- kladdcellen mangler eller er i konflikt); en ny status er ulåst
+-- (`entryFromPlan`).
+create function personal.beholdt_las(c personal.kladdceller, o personal.oppforinger, status text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when c.id is not null and not personal.i_konflikt(c) then c.laast and c.status_id is not distinct from status
+    else coalesce(o.laast, false) and o.status_id is not distinct from status
+  end
+$$;
+
 -- Endringer i kladden, samlet eller ikke i det hele tatt. Kladden opprettes
 -- ved den første cellen og forsvinner når den siste tas ut. For hver celle:
 -- kladdcellens revisjon (`PT409`), den operative cellen slik klienten så den
 -- (`erstatter_revisjon`, `PT409`), ingen tidligere dag, og en publisert dag
 -- bare når cellen alt er i kladden eller kladden har tillatelse i sitt
 -- tidsrom. Kalenderreglene vurderes for planen slik den vises med kladden
--- (de operative cellene med kladdcellene som ikke er i konflikt). En celle
--- som blir lik den operative, tas ut av kladden.
+-- (de operative cellene med kladdcellene som ikke er i konflikt), for hver
+-- celle i endringen slik den nå vises, også når en kladdcelle tas ut og den
+-- operative registreringen kommer tilbake. En celle som blir lik den
+-- operative, tas ut av kladden. Uten `laast` beholder den samme statusen
+-- låsen den hadde i cellen slik den ble vist (kladdcellen, ellers den
+-- operative); en ny status er ulåst, som i kalenderen.
 create function public.personal_endre_kladd(fagmiljo uuid, endringer jsonb)
 returns jsonb
 language plpgsql
@@ -793,8 +814,8 @@ declare
   dag date;
   c personal.kladdceller;
   o personal.oppforinger;
-  samme boolean[] := '{}';
-  vist text;
+  vist text[] := '{}';
+  status text;
   brudd text[];
   overlegg jsonb;
 begin
@@ -838,10 +859,9 @@ begin
         using errcode = '22023', detail = jsonb_build_object('endring', nr, 'medarbeider', m.id, 'dato', dag)::text;
     end if;
     select * into o from personal.oppforinger x where x.medarbeider_id = m.id and x.dato = dag;
-    if e ? 'fjern' then
-      samme := samme || true;
-      continue;
-    end if;
+    -- Det som vises i cellen før endringen: kladdcellen, eller den operative når den er i konflikt.
+    vist := vist || case when c.id is not null and not personal.i_konflikt(c) then c.status_id else o.status_id end;
+    continue when e ? 'fjern';
     if (o.id is null) <> (coalesce(jsonb_typeof(e -> 'erstatter_revisjon'), 'null') = 'null')
        or (o.id is not null and o.revisjon <> (e ->> 'erstatter_revisjon')::bigint) then
       raise exception 'Kalenderen er endret av en annen siden den ble hentet. Hent den på nytt.'
@@ -851,9 +871,6 @@ begin
       raise exception '% % er i publisert plan, som kladden ikke har lov til å endre.', personal.medarbeidernavn(m), dag
         using errcode = '22023', detail = jsonb_build_object('endring', nr, 'medarbeider', m.id, 'dato', dag)::text;
     end if;
-    -- Det som vises i cellen før endringen: kladdcellen, eller den operative når den er i konflikt.
-    vist := case when c.id is not null and not personal.i_konflikt(c) then c.status_id else o.status_id end;
-    samme := samme || (vist is not distinct from (e ->> 'status'));
   end loop;
 
   if kladd.id is null then
@@ -871,10 +888,11 @@ begin
       continue;
     end if;
     select * into o from personal.oppforinger x where x.medarbeider_id = (e ->> 'medarbeider')::uuid and x.dato = dag;
+    select * into c from personal.kladdceller x where x.kladd_id = kladd.id and x.medarbeider_id = (e ->> 'medarbeider')::uuid and x.dato = dag;
     insert into personal.kladdceller as x (kladd_id, fagmiljo_id, medarbeider_id, dato, status_id, fra_min, til_min, merknad, laast, erstatter)
     values (kladd.id, personal_endre_kladd.fagmiljo, (e ->> 'medarbeider')::uuid, dag, e ->> 'status',
       (e -> 'tid' ->> 'start')::smallint, (e -> 'tid' ->> 'end')::smallint, personal.merknad(e ->> 'merknad'),
-      coalesce((e ->> 'laast')::boolean, false),
+      coalesce((e ->> 'laast')::boolean, personal.beholdt_las(c, o, e ->> 'status')),
       case when o.id is not null then personal.oppforing_json(o, false) end)
     on conflict (kladd_id, medarbeider_id, dato) do update set
       status_id = excluded.status_id, fra_min = excluded.fra_min, til_min = excluded.til_min, merknad = excluded.merknad,
@@ -885,15 +903,26 @@ begin
     end if;
   end loop;
 
-  -- Reglene for planen slik den vises med kladden, med hele endringen.
+  -- Reglene for planen slik den vises med kladden, med hele endringen: hver
+  -- celle i endringen slik den nå vises. En celle som tas ut av kladden, viser
+  -- den operative registreringen igjen, som vurderes som en ny status når den
+  -- ikke var det som ble vist (en kladdcelle i konflikt kan alltid tas ut).
   for e, nr in select x, n from jsonb_array_elements(endringer) with ordinality y (x, n) loop
-    continue when e ? 'fjern' or (e ->> 'status') is null;
     select * into m from personal.medarbeidere x where x.id = (e ->> 'medarbeider')::uuid;
     dag := (e ->> 'dato')::date;
+    if e ? 'fjern' then
+      select * into o from personal.oppforinger x where x.medarbeider_id = m.id and x.dato = dag;
+      status := o.status_id;
+    else
+      status := e ->> 'status';
+    end if;
+    continue when status is null;
     select coalesce(jsonb_agg(jsonb_build_object('medarbeider', x.medarbeider_id, 'dato', x.dato, 'status', x.status_id)), '[]'::jsonb)
     into overlegg
     from personal.kladdceller x where x.kladd_id = kladd.id and x.dato = dag and not personal.i_konflikt(x);
-    brudd := personal.statusbrudd(m, dag, e ->> 'status', personal.gyldig_tid(e -> 'tid'), e ->> 'merknad', samme[nr], overlegg);
+    brudd := case when e ? 'fjern'
+      then personal.statusbrudd(m, dag, status, true, null, vist[nr] is not distinct from status, overlegg)
+      else personal.statusbrudd(m, dag, status, personal.gyldig_tid(e -> 'tid'), e ->> 'merknad', vist[nr] is not distinct from status, overlegg) end;
     if cardinality(brudd) > 0 then
       raise exception '%', array_to_string(brudd, ' ')
         using errcode = '22023', detail = jsonb_build_object('endring', nr, 'medarbeider', m.id, 'dato', dag)::text;
@@ -1048,7 +1077,10 @@ comment on function public.personal_publiser_kladd(uuid, bigint, integer) is
 -- tilbake, de første 24 timene etter serverens tidspunkt. Cellene fra i dag
 -- gjenopprettes slik de var før publiseringen, også fritaket; passerte dager
 -- står. Avvises i sin helhet når en av cellene er endret siden (også bare
--- fritaket, med den samme generelle årsaken), når en nyere vakt ville stått
+-- fritaket). Årsaken nevner antallet, statusen og datoen bare for dem som har
+-- myndighet over vaktfritak; andre får den samme korte årsaken uansett hva
+-- som er endret, så en endring av et skjermet fritak ikke kan knyttes til en
+-- celle (`endretEtterPublisering`). Avvises også når en nyere vakt ville stått
 -- etter den nye publiseringsgrensen, og når den gjenopprettede planen bryter
 -- kalenderreglene. Publiseringen blir kladd igjen når ingen kladd finnes.
 create function public.personal_trekk_tilbake(fagmiljo uuid, publisering bigint)
@@ -1068,8 +1100,8 @@ declare
   nyere text[];
   endringer jsonb;
   k uuid;
+  r constant text := personal.krev_skrivetilgang(personal_trekk_tilbake.fagmiljo, 'editCalendar');
 begin
-  perform personal.krev_skrivetilgang(personal_trekk_tilbake.fagmiljo, 'editCalendar');
   perform personal.las_oppsett(personal_trekk_tilbake.fagmiljo);
   i_dag := personal.i_dag(personal_trekk_tilbake.fagmiljo);
   perform personal.las_dag(personal_trekk_tilbake.fagmiljo, s.d)
@@ -1096,6 +1128,10 @@ begin
   left join personal.oppforinger o on o.medarbeider_id = pc.medarbeider_id and o.dato = pc.dato
   where pc.publisering_id = pub.id and pc.dato >= i_dag
     and (o.id, o.revisjon, o.fritak_revisjon) is distinct from (pc.etter_id, pc.etter_revisjon, pc.etter_fritak_revisjon);
+  if endret is not null and not personal.kan(r, 'manageExemption') then
+    raise exception 'Publiseringen kan ikke trekkes tilbake fordi kalenderen er endret etter publiseringen. Rett vaktene manuelt.'
+      using errcode = '22023';
+  end if;
   if endret is not null then
     raise exception 'Publiseringen kan ikke trekkes tilbake fordi % er endret etter publiseringen (%). Rett vaktene manuelt.',
       case when cardinality(endret) = 1 then '1 vakt' else cardinality(endret) || ' vakter' end,

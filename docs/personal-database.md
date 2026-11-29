@@ -534,8 +534,12 @@ siste publiseringen når den fortsatt kan trekkes tilbake
   kladden har tillatelse og dagen er i tidsrommet (`22023`). Kalenderreglene
   vurderes for planen slik den vises med kladden, med hele endringen
   (`personal.statusbrudd` med kladdcellene som ikke er i konflikt), så et
-  bytte i én endring går, mens to med den samme vakten avvises. En celle som
-  blir lik den operative, tas ut, og kladden forsvinner med den siste cellen.
+  bytte i én endring går, mens to med den samme vakten avvises. Det gjelder
+  hver celle i endringen slik den vises etterpå, også når en kladdcelle tas
+  ut og den operative registreringen kommer tilbake (K-DAT-2, K-KLA-3/6): den
+  vurderes som en ny status når den ikke var det som ble vist, så en
+  kladdcelle i konflikt alltid kan tas ut. En celle som blir lik den
+  operative, tas ut, og kladden forsvinner med den siste cellen.
 - `personal_avbryt_kladd(fagmiljø, forventet_revisjon)` forkaster kladden
   slik den ble hentet (`PT409` når en annen har endret den siden, A-PUB-10).
   Den operative planen står.
@@ -567,9 +571,13 @@ publiseringen, bare én gang og bare de første 24 timene etter serverens
 tidspunkt (K-KLA-8, A-PUB-09). Cellene fra i dag gjenopprettes slik de var
 før, også fritaket; passerte dager står. Den avvises i sin helhet når
 
-- en av cellene er endret siden publiseringen, også bare fritaket, med den
-  samme generelle årsaken («… fordi 1 vakt er endret etter publiseringen …»,
-  §8.4);
+- en av cellene er endret siden publiseringen, også bare fritaket (begge
+  revisjonene sammenlignes, så fritaket aldri overskrives). Årsaken nevner
+  antallet, statusen og datoen bare for roller med myndighet over fritak
+  (`manageExemption`); andre får den samme korte årsaken uansett hva som er
+  endret («… fordi kalenderen er endret etter publiseringen …», K-TIL-4/7,
+  `endretEtterPublisering`), så et skjermet fritak ikke kan knyttes til en
+  celle. Restrisikoen står i personal.md §6.2 og §3.4;
 - en nyere vakt ville stått etter den nye publiseringsgrensen (aldri før i
   går, og aldri etter grensen publiseringen satte);
 - den gjenopprettede planen bryter kalenderreglene.
@@ -582,7 +590,10 @@ Ingenting i publiseringsloggen slettes (oppbevaringstiden avgjøres i §3.4).
 Endringene i kalenderen og kladden kan låse og låse opp en registrering
 (`laast`), bare med `editCalendar` (`42501` for en kollega). Uten `laast`
 beholder den samme registreringen låsen, og en ny status er en ny
-registrering uten lås. Fordelingen (P4c) endrer aldri en låst vakt.
+registrering uten lås. I kladden er det cellen slik den ble vist som avgjør
+(`personal.beholdt_las`): kladdcellen, eller den operative registreringen når
+kladdcellen mangler eller er i konflikt, så en ny merknad i kladden ikke
+låser opp en låst vakt ved publiseringen. Fordelingen (P4c) endrer aldri en låst vakt.
 
 ### Låserekkefølgen
 

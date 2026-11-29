@@ -8,17 +8,30 @@
  *
  * I Sandkasse (S, funksjonen på) er arkitektB lokal administrator og adminB
  * vaktplanansvarlig. vanligB er kollega og er, med «Vis som», den syntetiske
- * medarbeideren Alma Berg; systemarkitekt er kollega uten medarbeider. Bare
+ * medarbeideren Alma Berg; systemarkitekt er kollega uten medarbeider. I de
+ * syntetiske fagmiljøene Q og P (ikke testmiljø, syntetisk godkjenning) er
+ * medlemmene medarbeiderne; P har en oppgave med to plasser per dag. Bare
  * syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
-import { antallUdekket, medRevisjon, publiseringsplan } from '@delt/personal/kladd'
+import { antallUdekket, medRevisjon, publiseringsplan, TILBAKETREKKING_ENDRET } from '@delt/personal/kladd'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { lesKladdsvar } from '../../personal/kalender/kladd'
 import { som } from '../hjelp/testdatabase'
-import type { Person } from '../hjelp/persongalleri'
-import { byggPersonaldatabase, grunnlag, kalender, migrasjon, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { avsluttMedlemskap, opprettMedlem, type Person } from '../hjelp/persongalleri'
+import {
+  byggPersonaldatabase,
+  grunnlag,
+  kalender,
+  migrasjon,
+  PILOT,
+  settPublisertTil,
+  syntetiskFagmiljo,
+  tilstand,
+  type Oppforing,
+  type Personaldatabase,
+} from './database'
 
 let p: Personaldatabase
 let iDag: string
@@ -79,6 +92,14 @@ async function kl(navn: string, dato: string, status: string | null, ekstra: Rec
   return { medarbeider: id(navn), dato, revisjon: c?.revisjon ?? null, erstatter_revisjon: (await celle(navn, dato))?.revisjon ?? null, status, ...ekstra }
 }
 const kladdSvar = async (person: Person, ...endringer: unknown[]) => svar(person, ENDRE_KLADD, [p.S, JSON.stringify(endringer)])
+/** Tar kladdcellen ut av kladden fra revisjonen den har nå. */
+async function fjern(navn: string, dato: string) {
+  const { medarbeider, revisjon } = await kl(navn, dato, null)
+  return { medarbeider, dato, revisjon, fjern: true }
+}
+/** Gir kladden tillatelse til å endre publisert plan fra `fra` (det automatiske forslaget gir den, P4c). */
+const tillatPublisert = (fra: string, fagmiljo = p.S) =>
+  p.somServer((tx) => tx.query('update personal.kladder set tillat_publisert = true, fra = least(fra, $2) where fagmiljo_id = $1', [fagmiljo, fra]))
 
 /** Udekkede plasser etter domenet for publiseringen av kladden slik den står (`publiseringsplan`). */
 async function udekketIDomenet(): Promise<number> {
@@ -213,6 +234,35 @@ describe('kladden (A-PUB-01, A-PUB-05, A-PUB-06, A-PUB-08, K-KLA-1)', () => {
     // Et bytte i én endring går.
     expect(await kladdSvar('adminB', await kl('Maja Holte', dag[4]!, V2), await kl('Sanna Myhre', dag[4]!, V1))).toBe('lagret')
     expect(await kladdSvar('adminB', await kl('Ida Strand', dag[5]!, V1))).toMatch(/^22023 Ida Strand er ikke kvalifisert for vakt 1/)
+  })
+
+  it('vurderer reglene også når en kladdcelle tas ut og den operative vakten kommer tilbake (K-DAT-2, K-KLA-3/6)', async () => {
+    // Publisert Vakt 1 hos Maja, og en kladd med tillatelse som flytter den til Sanna.
+    await endreKladd('adminB', [await kl('Maja Holte', dag[1]!, V1)])
+    await publiserKladden()
+    await endreKladd('adminB', [await kl('Ida Strand', dag[6]!, S_ID.homeOffice)])
+    await tillatPublisert(dag[1]!)
+    await endreKladd('adminB', [await kl('Maja Holte', dag[1]!, null), await kl('Sanna Myhre', dag[1]!, V1)])
+    const forKallet = await kladd()
+    // Bare Majas celle ut: to med Vakt 1 samme dag. Hele endringen avvises, uten ny revisjon.
+    expect(await kladdSvar('adminB', await fjern('Maja Holte', dag[1]!))).toMatch(/^22023 Vakt 1 er alt tildelt samme dag/)
+    expect(await kladd()).toEqual(forKallet)
+    expect((await celle('Maja Holte', dag[1]!))!.status).toBe(V1)
+    // Å angre hele flyttingen i én endring går, og den operative planen står.
+    const k = await endreKladd('adminB', [await fjern('Maja Holte', dag[1]!), await fjern('Sanna Myhre', dag[1]!)])
+    expect(k.kladd!.celler.map((c) => [c.medarbeider, c.dato])).toEqual([[id('Ida Strand'), dag[6]]])
+    expect((await kalender(p, 'arkitektB', dag[1]!, dag[1]!)).oppforinger.map((o) => [o.medarbeider, o.status])).toEqual([[id('Maja Holte'), V1]])
+    // Et gyldig samlet bytte: Majas celle ut og Sannas ut av Vakt 1 i samme endring.
+    await endreKladd('adminB', [await kl('Maja Holte', dag[1]!, null), await kl('Sanna Myhre', dag[1]!, V1)])
+    expect(await kladdSvar('adminB', await fjern('Maja Holte', dag[1]!), await kl('Sanna Myhre', dag[1]!, V2))).toBe('lagret')
+  })
+
+  it('en kladdcelle i konflikt kan alltid tas ut, også når kladden har en vakt samme dag', async () => {
+    await endreKladd('adminB', [await kl('Alma Berg', dag[3]!, V1)])
+    expect(await endreOp('vanligB', await op('Alma Berg', dag[3]!, S_ID.vacation))).toBe('lagret')
+    expect(await kladdSvar('adminB', await kl('Maja Holte', dag[3]!, V1))).toBe('lagret')
+    const k = await endreKladd('adminB', [await fjern('Alma Berg', dag[3]!)])
+    expect(k.kladd!.celler.map((c) => [c.medarbeider, c.ny?.status, c.konflikt])).toEqual([[id('Maja Holte'), V1, false]])
   })
 
   it('en celle som blir lik den operative, går ut av kladden, og kladden forsvinner med den siste cellen', async () => {
@@ -377,16 +427,30 @@ describe('tilbaketrekkingen (A-PUB-09, K-KLA-8)', () => {
     expect(await trekk(andre)).toBe('lagret')
   })
 
-  it('avvises i sin helhet når en celle er endret siden, også bare fritaket, med den samme årsaken', async () => {
+  it('avvises i sin helhet når en celle er endret siden, også bare fritaket; årsaken lokaliserer ingenting for roller uten myndighet over fritak (K-TIL-4/7)', async () => {
+    const kort = `22023 ${TILBAKETREKKING_ENDRET}`
     const pub = await publiser(kl('Maja Holte', dag[0]!, V1), kl('Alma Berg', dag[1]!, S_ID.away))
     expect(await endreOp('adminB', await op('Maja Holte', dag[0]!, V1, { merknad: 'Byttet' }))).toBe('lagret')
-    const melding = await trekk(pub)
-    expect(melding).toMatch(/^22023 Publiseringen kan ikke trekkes tilbake fordi 1 vakt er endret etter publiseringen \(Vakt 1 /)
-    // En ny publisering å prøve fritaket på.
-    const pub2 = await publiser(kl('Alma Berg', dag[2]!, S_ID.away))
+    expect(await trekk(pub)).toBe(kort)
+    expect(await trekk(pub, 'arkitektB')).toMatch(/^22023 Publiseringen kan ikke trekkes tilbake fordi 1 vakt er endret etter publiseringen \(Vakt 1 /)
+
+    // En ny publisering med to celler å prøve fritaket på.
+    const pub2 = await publiser(kl('Alma Berg', dag[2]!, S_ID.away), kl('Maja Holte', dag[3]!, V1))
+    const prov = async (person: Person) => {
+      const r = await p.prov(person, TREKK, [p.S, pub2])
+      return 'ok' in r ? 'lagret' : `${r.feil.code} ${r.feil.message}`
+    }
+    expect(await prov('adminB')).toBe('lagret')
     const borte = (await celle('Alma Berg', dag[2]!))!
     await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [p.S, id('Alma Berg'), dag[2], borte.revisjon, borte.fritak_revisjon])
-    expect(await trekk(pub2)).toMatch(/^22023 Publiseringen kan ikke trekkes tilbake fordi 1 vakt er endret etter publiseringen \(Borte /)
+    // Et rent fritak: den samme korte årsaken som en ordinær endring, og ingen detaljer i svaret.
+    expect(await trekk(pub2)).toBe(kort)
+    expect((await p.feil('adminB', TREKK, [p.S, pub2]))!.detail ?? null).toBeNull()
+    expect(await trekk(pub2, 'arkitektB')).toMatch(/^22023 Publiseringen kan ikke trekkes tilbake fordi 1 vakt er endret etter publiseringen \(Borte /)
+    // Fritaket og en ordinær endring i to celler: fortsatt den samme.
+    expect(await endreOp('adminB', await op('Maja Holte', dag[3]!, V1, { merknad: 'Byttet' }))).toBe('lagret')
+    expect(await trekk(pub2)).toBe(kort)
+    expect(await trekk(pub2, 'arkitektB')).toMatch(/fordi 2 vakter er endret etter publiseringen/)
     expect(await celle('Alma Berg', dag[2]!)).toMatchObject({ status: S_ID.away, fritak: true })
   })
 
@@ -412,6 +476,26 @@ describe('låsen (A-PUB-04)', () => {
     const k = await endreKladd('adminB', [await kl('Sanna Myhre', dag[5]!, V1, { laast: true })])
     expect(k.kladd!.celler[0]!.ny).toMatchObject({ status: V1, laast: true })
   })
+
+  it('i kladden beholder den samme statusen låsen når feltet ikke sendes, også ved publisering; false låser opp, og en ny status er ulåst', async () => {
+    const ny = (k: Kladdjson, navn: string) => k.kladd?.celler.find((c) => c.medarbeider === id(navn))?.ny
+    // En låst vakt i kladden får en ny merknad uten låsen, og publiseres låst.
+    await endreKladd('adminB', [await kl('Sanna Myhre', dag[5]!, V1, { laast: true })])
+    expect(ny(await endreKladd('adminB', [await kl('Sanna Myhre', dag[5]!, V1, { merknad: 'Avtalt' })]), 'Sanna Myhre')).toMatchObject({ merknad: 'Avtalt', laast: true })
+    await publiserKladden()
+    expect(await celle('Sanna Myhre', dag[5]!)).toMatchObject({ status: V1, merknad: 'Avtalt', laast: true })
+
+    // En kladd som erstatter en låst operativ registrering med samme status, arver låsen.
+    expect(await endreOp('adminB', await op('Maja Holte', dag[7]!, S_ID.vacation, { laast: true }))).toBe('lagret')
+    expect(ny(await endreKladd('adminB', [await kl('Maja Holte', dag[7]!, S_ID.vacation, { merknad: 'Hytta' })]), 'Maja Holte')).toMatchObject({ merknad: 'Hytta', laast: true })
+    // Lik den operative, også låsen: ut av kladden.
+    expect((await endreKladd('adminB', [await kl('Maja Holte', dag[7]!, S_ID.vacation)])).kladd).toBeNull()
+    // Uttrykkelig false låser opp; en ny status arver ikke låsen.
+    expect(ny(await endreKladd('adminB', [await kl('Maja Holte', dag[7]!, S_ID.vacation, { laast: false })]), 'Maja Holte')).not.toHaveProperty('laast')
+    expect(ny(await endreKladd('adminB', [await kl('Maja Holte', dag[7]!, S_ID.homeOffice)]), 'Maja Holte')).not.toHaveProperty('laast')
+    expect(ny(await endreKladd('adminB', [await kl('Maja Holte', dag[7]!, S_ID.vacation)]), 'Maja Holte')).not.toHaveProperty('laast')
+    expect((await celle('Maja Holte', dag[7]!))!.laast).toBe(true)
+  })
 })
 
 describe('dørklokken for kladden', () => {
@@ -436,5 +520,151 @@ describe('medarbeideren ute av planleggingen', () => {
     } finally {
       await p.somServer((tx) => tx.query('update personal.medarbeidere set aktiv_til = null where id = $1', [id('Emil Østby')]))
     }
+  })
+})
+
+describe('kladdkommandoene uten planleggerrett (A-PUB-01, K-TIL-3)', () => {
+  // Gyldige argumenter: kladden slik den står, en gyldig endring og den siste publiseringen.
+  const kommandoer = async (f: string, k: Kladdjson, endring: unknown): Promise<[string, unknown[]][]> => [
+    [KLADD, [f]],
+    [ENDRE_KLADD, [f, JSON.stringify([endring])]],
+    [AVBRYT, [f, k.kladd!.revisjon]],
+    [PUBLISER, [f, k.kladd!.revisjon, 0]],
+    [TREKK, [f, k.sistePublisering!.id]],
+  ]
+  const avvist = async (person: string, f: string, k: Kladdjson, endring: unknown) =>
+    Promise.all((await kommandoer(f, k, endring)).map(async ([sql, args]) => p.feilkode(person, sql, args)))
+  /** Alt kommandoene kan endre i fagmiljøet: kladden, kalenderen, publisert omfang og publiseringene. */
+  const alt = async (f: string) =>
+    p.somServer(async (tx) =>
+      Promise.all(
+        [...['kladder', 'kladdceller', 'oppforinger', 'vaktplaner', 'publiseringer'].map((t) => `personal.${t} x where x.fagmiljo_id = $1`),
+          'personal.publiseringsceller x join personal.publiseringer y on y.id = x.publisering_id where y.fagmiljo_id = $1'].map(async (fra) =>
+          sortert((await tx.query(`select to_jsonb(x) from ${fra}`, [f], { rowMode: 'array' })).rows as unknown[][]),
+        ),
+      ),
+    )
+
+  /** Publiserer kladden i fagmiljøet med antallet udekkede plasser databasen krever. */
+  async function publiserI(person: string, f: string) {
+    const k = await p.kall<Kladdjson>(person, KLADD, [f])
+    const krav = await p.feil(person, PUBLISER, [f, k.kladd!.revisjon, -1])
+    expect(krav?.code).toBe('PT428')
+    await p.kall(person, PUBLISER, [f, k.kladd!.revisjon, JSON.parse(krav!.detail!).udekket])
+  }
+
+  it('i et annet aktivert fagmiljø, med «Vis som» og etter et avsluttet medlemskap: avvist, og ingenting endret', async () => {
+    const q = await syntetiskFagmiljo(p, {
+      nokkel: 'test-reelt-q',
+      navn: 'Fagmiljø Q',
+      administrator: 'adminQ',
+      medlemmer: { adminQ: 'Quinn', planQ: 'Pål', kollegaQ: 'Kim' },
+      planleggere: ['planQ'],
+    })
+    const Q = q.id
+    const g = await grunnlag(p, q.konto.adminQ, Q)
+    const kim = g.medarbeidere.find((m) => m.navn.startsWith('Kim'))!.id
+    const pal = g.medarbeidere.find((m) => m.navn.startsWith('Pål'))!.id
+    const endringQ = (medarbeider: string, k: Kladdjson | null) => ({
+      medarbeider,
+      dato: dag[4],
+      revisjon: k?.kladd?.celler.find((c) => c.medarbeider === medarbeider && c.dato === dag[4])?.revisjon ?? null,
+      erstatter_revisjon: null,
+      status: S_ID.homeOffice,
+    })
+    // En publisering og en kladd i Q, med gyldige revisjoner.
+    await p.kall(q.konto.planQ, ENDRE_KLADD, [Q, JSON.stringify([{ ...endringQ(pal, null), dato: dag[3] }])])
+    await publiserI(q.konto.planQ, Q)
+    const k = await p.kall<Kladdjson>(q.konto.planQ, ENDRE_KLADD, [Q, JSON.stringify([endringQ(kim, null)])])
+    const for_ = await alt(Q)
+
+    // Kollegaen i Q, og vaktplanansvarlig og lokal administrator i Sandkasse, som ikke er medlemmer av Q.
+    expect(await avvist(q.konto.kollegaQ, Q, k, endringQ(pal, k))).toEqual(Array(5).fill('42501'))
+    for (const person of ['adminB', 'arkitektB'] as const) expect(await avvist(p.id(person), Q, k, endringQ(pal, k)), person).toEqual(Array(5).fill('P0002'))
+    expect(await alt(Q)).toEqual(for_)
+    // Etter et avsluttet medlemskap er planleggeren ute, og kommer tilbake som kollega uten planleggerrett.
+    // Medlemskapet tar selv hans fremtidige registreringer ut (K-MED-3); kommandoene endrer ingenting mer.
+    await avsluttMedlemskap(p.db, q.konto.planQ, Q)
+    const etterSlutt = await alt(Q)
+    expect(await avvist(q.konto.planQ, Q, k, endringQ(pal, k))).toEqual(Array(5).fill('42501'))
+    await opprettMedlem(p.db, q.konto.planQ, Q, { primaer: true })
+    expect(await avvist(q.konto.planQ, Q, k, endringQ(pal, k))).toEqual(Array(5).fill('42501'))
+    expect(await alt(Q)).toEqual(etterSlutt)
+
+    // «Vis som» kollega i Sandkasse: vaktplanansvarlig mister kommandoene, og ingenting endres.
+    await endreKladd('adminB', [await kl('Maja Holte', dag[0]!, V1)])
+    await publiserKladden()
+    const kS = await endreKladd('adminB', [await kl('Sanna Myhre', dag[1]!, V1)])
+    const endringS = await kl('Maja Holte', dag[1]!, V2)
+    const forS = await alt(p.S)
+    await p.kall('adminB', 'select public.personal_vis_som($1, $2, null)', [p.S, 'reader'])
+    try {
+      expect(await avvist(p.id('adminB'), p.S, kS, endringS)).toEqual(Array(5).fill('42501'))
+    } finally {
+      await p.kall('adminB', 'select public.personal_vis_som($1, null, null)', [p.S])
+    }
+    expect(await alt(p.S)).toEqual(forS)
+    expect(await kladdSvar('adminB', endringS)).toBe('lagret')
+  })
+
+  it('i et oppsett med to plasser per dag: en kladdcelle tas ikke ut når den operative registreringen ville fylt en tredje plass', async () => {
+    const medisin = 'medisinansvar'
+    const regler = {
+      ...PILOT,
+      statuses: [...PILOT.statuses, { id: medisin, name: 'Medisinansvar', group: PILOT.statuses[0]!.group, present: true, icon: 'pill', tone: 'teal', uniquePerDay: false, requiresQualification: false, active: true }],
+      staffing: [...PILOT.staffing, { statusId: medisin, perWeekday: [2, 2, 2, 2, 2, 0, 0], onHolidays: false }],
+    }
+    const P = await syntetiskFagmiljo(p, {
+      nokkel: 'test-reelt-p',
+      navn: 'Fagmiljø P',
+      administrator: 'adminP',
+      medlemmer: { adminP: 'Petra', planP: 'Pelle', annaP: 'Anna', brorP: 'Bror', cillaP: 'Cilla' },
+      planleggere: ['planP'],
+    })
+    const f = P.id
+    const versjon = (await grunnlag(p, P.konto.adminP, f)).regelsett.at(-1)!.version
+    await p.kall(P.konto.adminP, 'select public.personal_lagre_oppsett($1, $2, $3)', [
+      f,
+      JSON.stringify({ enhet: { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }, regler }),
+      versjon,
+    ])
+    const g = await grunnlag(p, P.konto.adminP, f)
+    const m = (fornavn: string) => g.medarbeidere.find((x) => x.navn.startsWith(fornavn))!.id
+    const plan = P.konto.planP
+    const d = dag[2]!
+    const hent = () => p.kall<Kladdjson>(plan, KLADD, [f])
+    const celle = async (medarbeider: string, status: string | null) => {
+      const k = await hent()
+      const o = (await kalender(p, plan, d, d, f)).oppforinger.find((x) => x.medarbeider === medarbeider)
+      return { medarbeider, dato: d, revisjon: k.kladd?.celler.find((c) => c.medarbeider === medarbeider && c.dato === d)?.revisjon ?? null, erstatter_revisjon: o?.revisjon ?? null, status }
+    }
+    const fjernP = async (medarbeider: string) => {
+      const { revisjon } = await celle(medarbeider, null)
+      return { medarbeider, dato: d, revisjon, fjern: true }
+    }
+    const endre = async (...e: unknown[]) => {
+      const feil = await p.feil(plan, ENDRE_KLADD, [f, JSON.stringify(e)])
+      return feil ? `${feil.code} ${feil.message}` : 'lagret'
+    }
+
+    // Anna og Bror har de to plassene, publisert; kladden (med tillatelse) gir Annas plass til Cilla.
+    expect(await endre(await celle(m('Anna'), medisin), await celle(m('Bror'), medisin))).toBe('lagret')
+    await publiserI(plan, f)
+    expect(await endre({ ...(await celle(m('Pelle'), S_ID.homeOffice)), dato: dag[6] })).toBe('lagret')
+    await tillatPublisert(d, f)
+    expect(await endre(await celle(m('Anna'), null), await celle(m('Cilla'), medisin))).toBe('lagret')
+    // En tredje på dagen avvises, også når den kommer av at Annas kladdcelle tas ut.
+    expect(await endre(await celle(m('Pelle'), medisin))).toMatch(/^22023 Alle 2 plassene for medisinansvar er fylt samme dag/)
+    const forKallet = await hent()
+    expect(await endre(await fjernP(m('Anna')))).toMatch(/^22023 Alle 2 plassene for medisinansvar er fylt samme dag/)
+    expect(await hent()).toEqual(forKallet)
+    // Tas begge ut, eller Bror byttes ut samtidig, går det.
+    expect(await endre(await fjernP(m('Anna')), await celle(m('Bror'), null))).toBe('lagret')
+    expect((await hent()).kladd!.celler.filter((c) => c.dato === d).map((c) => [c.medarbeider, c.ny?.status ?? null]).sort()).toEqual(
+      [
+        [m('Bror'), null],
+        [m('Cilla'), medisin],
+      ].sort(),
+    )
   })
 })

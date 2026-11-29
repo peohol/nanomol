@@ -2,8 +2,9 @@ import { allocatedTypes, type AllocationRequest } from './allocation/model.ts';
 import { proposalFingerprint } from './allocation/proposal.ts';
 import { DomainError, newId } from './commands.ts';
 import { addDays, eachDay } from './dates.ts';
+import { seesExemptionDetails } from './permissions.ts';
 import { cellKey, dayCoverage, entryAt, entryIndex, entryProblems, personById, statusIndex, transitionErrors } from './rules.ts';
-import type { CalendarEntry, IsoDate, PlannerState, StatusDefinition } from './types.ts';
+import type { CalendarEntry, IsoDate, PlannerState, Role, StatusDefinition } from './types.ts';
 
 /**
  * Den operative planen, vaktplankladden og publiseringen (personal-design.md
@@ -433,15 +434,16 @@ export const publisertTilEtterTilbaketrekking = (forrige: IsoDate | undefined, e
  * «Trekk tilbake siste publisering»: gjenoppretter den forrige operative
  * planen i cellene publiseringen endret, fra i dag (passerte vaktdager
  * skrives ikke om). Avvises i sin helhet når en av cellene er endret etter
- * publiseringen. Det tilbaketrukne forslaget blir kladd igjen når det ikke
- * finnes en annen aktiv kladd.
+ * publiseringen (årsaken etter rollen, `endretEtterPublisering`). Det
+ * tilbaketrukne forslaget blir kladd igjen når det ikke finnes en annen
+ * aktiv kladd.
  */
-export function trekkTilbake(op: PlannerState, p: Publisering | null, kladd: Kladd | null, today: IsoDate, naa: number): { op: PlannerState; kladd: Kladd | null } {
+export function trekkTilbake(op: PlannerState, p: Publisering | null, kladd: Kladd | null, today: IsoDate, naa: number, role: Role): { op: PlannerState; kladd: Kladd | null } {
   if (!kanTrekkesTilbake(p, naa)) throw new DomainError(TILBAKETREKKING_FOR_SENT);
   const idx = entryIndex(op.entries);
   const aktuelle = p.celler.filter((c) => c.date >= today);
   const endret = aktuelle.filter((c) => !likt(idx.get(nokkel(c)) ?? undefined, c.etter ?? undefined) && !sammeInnholdMedFritak(idx.get(nokkel(c)), c.etter));
-  if (endret.length) throw new DomainError(endretEtterPublisering(op, endret.map((c) => (c.etter ?? c.for)!)));
+  if (endret.length) throw new DomainError(endretEtterPublisering(op, endret.map((c) => (c.etter ?? c.for)!), role));
   const bort = new Set(aktuelle.map(nokkel));
   const igjen = new Set(op.entries.filter((e) => !bort.has(nokkel(e))).map((e) => e.id));
   const tilbake = aktuelle.flatMap((c) => (c.for ? [igjen.has(c.for.id) ? { ...c.for, id: newId('s') } : c.for] : []));
@@ -467,8 +469,17 @@ const sammeInnholdMedFritak = (a: CalendarEntry | null | undefined, b: CalendarE
 
 export const TILBAKETREKKING_FOR_SENT = 'Bare siste publisering kan trekkes tilbake, og bare de første 24 timene.';
 
-/** Den generelle årsaken når en vakt er endret etter publiseringen (også bare et fritak, uten å si det, §8.4). */
-export function endretEtterPublisering(op: PlannerState, vakter: CalendarEntry[]): string {
+/** Årsaken for roller uten myndighet over vaktfritak: uten antall, status eller dato (K-TIL-4/7). */
+export const TILBAKETREKKING_ENDRET = 'Publiseringen kan ikke trekkes tilbake fordi kalenderen er endret etter publiseringen. Rett vaktene manuelt.';
+
+/**
+ * Årsaken når en vakt er endret etter publiseringen, også bare fritaket, uten
+ * å si det (§8.4). Antallet, statusen og datoen nevnes bare for roller med
+ * myndighet over vaktfritak; andre får den samme korte årsaken uansett hva som
+ * er endret, så en endring av et skjermet fritak ikke kan knyttes til en celle.
+ */
+export function endretEtterPublisering(op: PlannerState, vakter: CalendarEntry[], role: Role): string {
+  if (!seesExemptionDetails(role)) return TILBAKETREKKING_ENDRET;
   const statuses = statusIndex(op.rules);
   const hva = vakter.slice(0, 3).map((e) => `${statuses.get(e.statusId)?.name ?? 'vakt'} ${e.date}`);
   return `Publiseringen kan ikke trekkes tilbake fordi ${flertall(vakter.length, 'vakt', 'vakter')} er endret etter publiseringen (${hva.join(', ')}${vakter.length > 3 ? ' …' : ''}). Rett vaktene manuelt.`;

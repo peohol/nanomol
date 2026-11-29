@@ -978,7 +978,7 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
         ])}');`
       const trekk = (db: string) => `${som(KONTO.planlegger1)} select public.personal_trekk_tilbake(${S}, ${publisering(db)});`
       const db = lag()
-      // «… fordi 1 vakt er endret etter publiseringen …»
+      // «… fordi kalenderen er endret etter publiseringen …»
       expect((await samtidig(db, 'read committed', merknad(db), trekk(db))).steg).toBe('22023')
       expect(operativ(db)).toBe(`Alma Berg:${dd(dato)}:vakt1`)
       const db2 = lag()

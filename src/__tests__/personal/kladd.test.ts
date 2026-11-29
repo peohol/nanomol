@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { entryAt } from '@delt/personal/rules'
-import type { CalendarEntry, PlannerState } from '@delt/personal/types'
+import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
 import {
   DELT,
   fordelEndring,
@@ -13,6 +13,7 @@ import {
   publiseringsplan,
   publisertTilEtterTilbaketrekking,
   skillUtKladd,
+  TILBAKETREKKING_ENDRET,
   TILBAKETREKKING_MS,
   trekkTilbake,
   type Kladd,
@@ -132,8 +133,8 @@ describe('kladden: Lag forslag → juster → Publiser forslag, Avbryt og Trekk 
     const r = publiser(op, kladd, IDAG, NAA)
     expect(r.op.publishedThrough).toBe(TIR)
     expect(r.op.entries).toHaveLength(2)
-    expect(() => trekkTilbake(r.op, r.publisering, null, IDAG, NAA + TILBAKETREKKING_MS)).toThrow(/24 timene/)
-    const t = trekkTilbake(r.op, r.publisering, null, IDAG, NAA + 1000)
+    expect(() => trekkTilbake(r.op, r.publisering, null, IDAG, NAA + TILBAKETREKKING_MS, 'planner')).toThrow(/24 timene/)
+    const t = trekkTilbake(r.op, r.publisering, null, IDAG, NAA + 1000, 'planner')
     expect(t.op.publishedThrough).toBe(IDAG)
     expect(t.op.entries).toHaveLength(0)
     expect(t.kladd!.celler).toHaveLength(2)
@@ -143,7 +144,7 @@ describe('kladden: Lag forslag → juster → Publiser forslag, Avbryt og Trekk 
     const { op, kladd } = medKladd()
     const r = publiser(op, kladd, IDAG, NAA)
     const endret = added(r.op, d('f5', MAN, S.duty1), true)
-    expect(() => trekkTilbake(endret, r.publisering, null, IDAG, NAA + 1000)).toThrow(/endret etter publiseringen/)
+    expect(() => trekkTilbake(endret, r.publisering, null, IDAG, NAA + 1000, 'planner')).toThrow(/endret etter publiseringen/)
   })
 
   it('et foreldet forslag kan ikke publiseres før det er oppdatert (B19)', () => {
@@ -184,25 +185,25 @@ describe('kladden: Lag forslag → juster → Publiser forslag, Avbryt og Trekk 
 
   it('tilbaketrekking gjenoppretter når ingenting annet er endret', () => {
     const r = fjernetVakt()
-    expect(at(trekkTilbake(r.op, r.publisering, null, IDAG, NAA + 1000).op, 'f1', MAN)?.statusId).toBe(S.duty1)
+    expect(at(trekkTilbake(r.op, r.publisering, null, IDAG, NAA + 1000, 'planner').op, 'f1', MAN)?.statusId).toBe(S.duty1)
   })
 
   it('tilbaketrekking avvises når en nyere vakt i en annen celle ville gitt to like vakter', () => {
     const r = fjernetVakt()
-    expect(() => trekkTilbake(added(r.op, d('f5', MAN, S.duty1)), r.publisering, null, IDAG, NAA + 1000)).toThrow(/kan ikke trekkes tilbake/)
+    expect(() => trekkTilbake(added(r.op, d('f5', MAN, S.duty1)), r.publisering, null, IDAG, NAA + 1000, 'planner')).toThrow(/kan ikke trekkes tilbake/)
   })
 
   it('tilbaketrekking avvises når den gjenopprettede vakten er ugyldig (endret kvalifikasjon)', () => {
     const r = fjernetVakt()
     const uten = { ...r.op, people: r.op.people.map((p) => (p.id === 'f1' ? { ...p, qualifications: [S.duty2] } : p)) }
-    expect(() => trekkTilbake(uten, r.publisering, null, IDAG, NAA + 1000)).toThrow(/kan ikke trekkes tilbake/)
+    expect(() => trekkTilbake(uten, r.publisering, null, IDAG, NAA + 1000, 'planner')).toThrow(/kan ikke trekkes tilbake/)
   })
 
   it('tilbaketrekking avvises når en nyere vakt ville stått etter den gjenopprettede publiseringsgrensen', () => {
     const { op, kladd } = medKladd()
     const r = publiser(op, kladd, IDAG, NAA)
     const nyere = added(r.op, d('f5', MAN, S.duty2))
-    expect(() => trekkTilbake(nyere, r.publisering, null, IDAG, NAA + 1000)).toThrow(/lagt inn etter publiseringen/)
+    expect(() => trekkTilbake(nyere, r.publisering, null, IDAG, NAA + 1000, 'planner')).toThrow(/lagt inn etter publiseringen/)
   })
 
   it('publiseringsgrensen etter tilbaketrekking er aldri før i går og aldri etter publiseringens grense', () => {
@@ -279,7 +280,29 @@ describe('kladden og vaktfritaket i OUSFAR (K-TIL-7)', () => {
     const r = publiser(op, kladd, IDAG, NAA)
     const e = at(r.op, 'f1', MAN)!
     const medFritak = { ...r.op, entries: r.op.entries.map((x) => (x.id === e.id ? { ...x, exempt: true } : x)) }
-    expect(() => trekkTilbake(medFritak, r.publisering, null, IDAG, NAA + 1000)).toThrow(/endret etter publiseringen/)
-    expect(() => trekkTilbake(medFritak, r.publisering, null, IDAG, NAA + 1000)).not.toThrow(/fritak/i)
+    expect(() => trekkTilbake(medFritak, r.publisering, null, IDAG, NAA + 1000, 'planner')).toThrow(/endret etter publiseringen/)
+    expect(() => trekkTilbake(medFritak, r.publisering, null, IDAG, NAA + 1000, 'planner')).not.toThrow(/fritak/i)
+  })
+
+  it('årsaken lokaliserer ingen endring for roller uten myndighet over fritak (K-TIL-4/7)', () => {
+    const { op, kladd } = medKladd()
+    const r = publiser(op, kladd, IDAG, NAA)
+    const e = at(r.op, 'f1', MAN)!
+    const medFritak = { ...r.op, entries: r.op.entries.map((x) => (x.id === e.id ? { ...x, exempt: true } : x)) }
+    const ordinaer = { ...r.op, entries: r.op.entries.map((x) => (x.id === e.id ? { ...x, note: 'Ny merknad' } : x)) }
+    const begge = { ...medFritak, entries: medFritak.entries.map((x) => ({ ...x, note: 'Ny merknad' })) }
+    const melding = (s: typeof op, role: Role) => {
+      try {
+        trekkTilbake(s, r.publisering, null, IDAG, NAA + 1000, role)
+      } catch (err) {
+        return (err as Error).message
+      }
+      return null
+    }
+    // Samme korte årsak for et rent fritak, en ordinær endring og flere celler.
+    for (const s of [medFritak, ordinaer, begge]) expect(melding(s, 'planner')).toBe(TILBAKETREKKING_ENDRET)
+    // Den som har myndighet over fritaket, får vite hvilke vakter.
+    expect(melding(medFritak, 'localAdmin')).toMatch(/fordi 1 vakt er endret etter publiseringen \(Vakt 1 /)
+    expect(melding(begge, 'localAdmin')).toMatch(/fordi 2 vakter er endret/)
   })
 })
