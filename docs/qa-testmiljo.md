@@ -166,8 +166,13 @@ kjøringen uten at passordet skrives inn.
   én gang med mus, én gang med bare tastaturet og én gang på smal skjerm med
   berøring (også flytting med langt trykk) i lyst og mørkt tema. Den berører
   bare det den selv legger inn, og setter publisert omfang, «Vis som» og
-  administratorens varselvalg tilbake (A18). `QA_PUNKTER=A9` kjører bare
-  gjennomgangen med punktet.
+  administratorens varselvalg tilbake (A18). Perioden er mandag–fredag i den
+  første hele arbeidsuka etter i dag uten helligdag og innenfor én måned
+  (`arbeidsuke.ts`, med egen test), så kjøringen er den samme uansett ukedag,
+  og navigeringen dit er et kjent antall steg som kontrolleres ett for ett.
+  `QA_PUNKTER=A9` kjører bare gjennomgangen med punktet, og
+  `QA_AVBRYT_ETTER=A2` avbryter kjøringen med vilje etter punktet, så
+  ryddingen kan kontrolleres etter et avbrudd.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
   kontrollen fra D7 (`docs/d7-kontroll.md`): forsiden (panelene, «Tilpass
   forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,

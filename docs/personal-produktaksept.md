@@ -244,7 +244,7 @@ og hele matrisen på nytt (K-UI-1). Alt med syntetiske medarbeidere.
 
 | Hva | Resultat |
 | --- | --- |
-| Hele testsuiten (`npm test`) | Grønn: 406 testfiler og 9 879 tester med P7b (405 og 9 867 før) |
+| Hele testsuiten (`npm test`) | Grønn: 408 testfiler og 9 890 tester med P7b (405 og 9 867 før) |
 | Samtidighet mot ekte Postgres 17 (`personal.samtidighet.test.ts`) | Grønn: 63 tester (47 i P7a; nye fra P4d, P6 og P4e) |
 | Den negative tilgangskontrollen (`tilgangsmatrise.test.ts`) med funksjonene fra P4d, P6 og P4e | Grønn |
 | Fasitene (`fordelingsfasit.test.ts`, `allocation/`, `fagmiljo-kkon2.test.ts`) | Grønne, A-FAS-01–11 |
@@ -306,9 +306,14 @@ Angre; varselvalgene lagres og står etter ny innlasting. Hele forløpet går é
 gang med mus, én gang med **bare tastaturet** (også publiseringen og byttet
 med «Flytt», piltastene og Ctrl+Z) og én gang på **smal skjerm med berøring**
 i lyst og mørkt tema, også flytting med langt trykk og dra, «Vis vurdering»,
-vaktbelastningen og påminnelsesvalgene. Ingen side ruller sidelengs. Skriptet
-berører bare det det selv legger inn, og A18 kontrollerer at Sandkasse er som
-før.
+vaktbelastningen og påminnelsesvalgene. Ingen side ruller sidelengs. Perioden
+er mandag–fredag i den første hele arbeidsuka etter i dag uten helligdag og
+innenfor én måned (`arbeidsuke.ts`, testet for alle ukedager, helligdager og
+månedsskifter), så kjøringen ikke avhenger av datoen. Skriptet berører bare
+det det selv legger inn, også etter et avbrudd midt i (kladden og
+kladdcellene fjernes eksplisitt; prøvd med `QA_AVBRYT_ETTER=A2`), og A18
+kontrollerer at Sandkasse er som før. Står det en kladd i Sandkasse fra før,
+begynner ikke kjøringen, og kladden står urørt (prøvd).
 
 ### Rettet i P7b
 
@@ -316,14 +321,20 @@ før.
   kvalifikasjonene bare dem som planlegger (`personal_grunnlag`). Appen regnet
   derfor hver vakt som ugyldig for en kollega, så «Dagen i dag» viste «Vakt 1 –
   Udekket» med navnet rett under, og datoene i kalenderen var merket
-  «Udekket». Det gjaldt alle med rollen kollega, ikke bare «Vis som». Nå regnes
-  vaktene i den publiserte planen som kvalifiserte for roller som ikke får
-  kvalifikasjonene: serveren kontrollerte dem da de ble lagret, og kollegaen
-  kan ikke tildele vakter selv (A-NY-18). Kvalifikasjonene gis fortsatt bare
-  planleggerne. Funnet i A6, A12 og A17; regresjonstest i
-  `kalenderdata.test.ts`. Avgrensning: blir en vakt ugyldig senere fordi
-  kvalifikasjonen avsluttes, ser planleggerne hullet, mens kollegene ser vakten
-  til den er rettet.
+  «Udekket». Det gjaldt alle med rollen kollega, ikke bare «Vis som». Nå sier
+  kalenderen (`personal_kalender`) selv fra, for roller som ikke får
+  kvalifikasjonene, når en registrering står på en medarbeider som ikke er
+  kvalifisert for statusen den dagen (`ukvalifisert`), etter kvalifikasjonene
+  slik de er lagret nå (migrasjonen `*_personal_dekning_for_kolleger.sql`).
+  Appen regner dekningen ut fra dette flagget og ingenting annet. En kollega
+  ser derfor de samme udekkede plassene som vaktplanansvarlig, også når en
+  kvalifikasjon er avsluttet etter publiseringen, uten å få periodene,
+  historikken eller fritaket. Tilgangen og fordelings- og publiseringsreglene
+  er uendret. Funnet i A6, A12 og A17. Testene (`dekningkolleger.test.ts`, mot
+  databasen, og `kalenderdata.test.ts`) viser begge rollene på forsiden og i
+  kalenderen for en ordinær gyldig vakt, en reelt tom plass, en publisert vakt
+  med senere avsluttet kvalifikasjon (udekket for begge), en historisk gyldig
+  vakt og en upublisert dag, og at serveren ikke gir kalenderen uten tilgang.
 - **Teknisk ordlyd ved publisering** (A-NY-15): «Databasen fant N udekkede
   plasser, mens planen her viser M» er nå «Kalenderen er endret av en annen
   imens: nå står N plasser udekket, ikke M».
@@ -390,6 +401,12 @@ syntetiske medarbeidere og et helt år), på skymaskinen uten annen last:
 | Dag, uke og måned | under 0,4 s | under 0,3 s | 2,5 s |
 | Forslag for 366 dager (`ytelse.test.ts`) | grønn | 2,7–2,9 s | 20 s |
 
+Kalenderen gjør nå litt mer for kolleger (vurderingen av kvalifikasjonen per
+vakt). Mot Postgres 17 med 30 medarbeidere og 6 960 registreringer i året tok
+`personal_kalender` 0,17 s for lokal administrator, 0,11 s for
+vaktplanansvarlig og 0,15 s for en kollega; kollegaen er nå med i K-DAT-6-testen
+i `personal.samtidighet.test.ts`.
+
 Alt er innenfor fristene, men helåret er blitt litt tregere siden P7a
 (designendringene i helåret, #646–#652), og på smal skjerm er marginen liten.
 Mens hele testsuiten gikk samtidig, gikk helåret på smal skjerm over fristen
@@ -441,7 +458,9 @@ her påvirker andre fagmiljøer.
    Se at forslaget står stiplet, flytt eller bytt en vakt, åpne «Vis vurdering»
    og vaktbelastningen, og trykk Publiser forslag.
 4. **Som kollega igjen:** se vaktene i kalenderen, i «Mine vakter» og i «Dagen
-   i dag» på forsiden. Ingen vakt skal stå som «Udekket» når den har et navn.
+   i dag» på forsiden. «Udekket» skal stå på de samme plassene som
+   vaktplanansvarlig ser som udekket, og ikke på en vakt med et navn som er
+   gyldig.
 5. **Vaktbytte:** som vaktplanansvarlig, dra en vakt til en annen dag med en
    annens vakt og velg «Bytt vaktdager». Angre med Ctrl+Z.
 6. **Som lokal administrator:** fanen Regler. Endre et bemanningsbehov, se

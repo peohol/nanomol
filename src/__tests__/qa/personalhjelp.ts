@@ -193,9 +193,13 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
     )
   const celle = (side: Side, navn: string, dag: string) => side.locator(`button[data-mal-person="${id(navn)}"][data-mal-dato="${dag}"]`)
   const boble = (side: Side) => side.locator('[role="dialog"]').last()
+  /**
+   * Kalenderen lastet på nytt med adressen. Siden lastes fra en tom side, ikke med `reload`: en dag i adressen
+   * (`#/kalender/dag/…`) erstattes av `#/kalender` når den er åpnet, og en ny innlasting etterpå ville mistet den.
+   */
   async function tilKalenderen(side: Side, adresse = '#/kalender') {
+    await side.goto('about:blank')
     await side.goto(`${url()}/${adresse}`)
-    await side.reload()
     await innen(20_000, 'kalenderen', async () => (await side.locator('.kalender').count()) > 0 && (await side.locator('.kal__henter').count()) === 0)
   }
   async function settStatus(side: Side, navn: string, dag: string, status: string) {

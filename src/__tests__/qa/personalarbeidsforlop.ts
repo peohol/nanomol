@@ -6,8 +6,10 @@
  * administrator og spiller rollene med «Vis som»: kollegaen er den syntetiske
  * Alma Berg, og vaktplanansvarlig er rollen uten egen medarbeider.
  *
- * Forløpet går over de fem første hverdagene fra i dag (D0–D4) og gås gjennom
- * tre ganger, hver gang fra samme utgangspunkt:
+ * Forløpet går over mandag–fredag i den første hele arbeidsuka etter i dag
+ * uten helligdag og innenfor én måned (D0–D4, `arbeidsuke.ts`), så det er det
+ * samme uansett dagen det kjøres, og gås gjennom tre ganger, hver gang fra
+ * samme utgangspunkt:
  *
  * Med mus på vanlig skjerm (A1–A8):
  * - A1 kollegaen registrerer Ferie D3–D4 med flervalg og Ønske om fri D2;
@@ -47,11 +49,14 @@
  * Sandkasses registreringer og medarbeidere mot avtrykket før kjøringen.
  *
  * `QA_PUNKTER=A9` (eller flere, med komma) kjører bare gjennomgangene med de
- * punktene, hele; A18 kjøres alltid.
+ * punktene, hele; A18 kjøres alltid. `QA_AVBRYT_ETTER=A2` avbryter kjøringen
+ * med vilje etter punktet (for eksempel med en kladd i Sandkasse), så
+ * ryddingen og A18 kan kontrolleres etter et avbrudd.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalarbeidsforlop.ts
  */
-import { addDays, holidaysForYear, todayIn } from '@delt/personal/dates'
+import { addDays, todayIn } from '@delt/personal/dates'
 import { dato } from '../../personal/kalender/visning'
+import { arbeidsuke, manederMellom, ukerMellom } from './arbeidsuke'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
@@ -66,11 +71,9 @@ const { sql, id, statusI, kladdcelle, kladden, celle, boble, tilKalenderen, sett
 
 const ALMA = 'Alma Berg'
 const I_DAG = todayIn('Europe/Oslo')
-const ukedag = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay()
-/** De fem første arbeidsdagene (hverdager uten helligdag) fra i dag: perioden forslaget lages for. */
-const D: string[] = []
-for (let d = I_DAG; D.length < 5; d = addDays(d, 1)) if (ukedag(d) % 6 !== 0 && !holidaysForYear(Number(d.slice(0, 4))).has(d)) D.push(d)
-const [D0, D1, D2, D3, D4] = D as [string, string, string, string, string]
+/** Perioden forslaget lages for: mandag–fredag i én uke og én måned, etter i dag (`arbeidsuke`). */
+const D = arbeidsuke(I_DAG)
+const [D0, D1, D2, D3, D4] = D
 const VAKTNAVN: Record<string, string> = { vakt1: 'Vakt 1', vakt2: 'Vakt 2' }
 
 // --- Utgangspunktet og ryddingen ---------------------------------------------------------------------
@@ -112,24 +115,33 @@ const avtrykk = () =>
     s,
     `select md5(concat_ws('|', ${[
       ...SPEILENE.map(([t, f]) => `(select string_agg(to_jsonb(x)::text, ',' order by to_jsonb(x)::text) from ${t} x where ${f})`),
-      ...['personal.oppforinger', 'personal.medarbeidere', 'personal.kladder', 'personal.publiseringer', 'personal.endringer'].map(
+      ...['personal.oppforinger', 'personal.medarbeidere', 'personal.kladder', 'personal.kladdceller', 'personal.publiseringer', 'personal.endringer'].map(
         (t) => `(select string_agg(to_jsonb(x)::text, ',' order by to_jsonb(x)::text) from ${t} x where ${iSandkasse})`,
       ),
+      `(select string_agg(to_jsonb(x)::text, ',' order by to_jsonb(x)::text) from personal.publiseringsceller x join personal.publiseringer p on p.id = x.publisering_id where p.fagmiljo_id = '${sandkasse}')`,
     ].join(', ')}))`,
   )
-const kladdFraFor = lokalSql(s, `select count(*) from personal.kladder where fagmiljo_id = '${sandkasse}'`)
+/** Kladdene i Sandkasse før kjøringen (det skal ikke stå noen); ryddingen fjerner bare de andre. */
+const kladderFor = lokalSql(s, `select coalesce(string_agg(quote_literal(id::text), ',' order by id), '') from personal.kladder where fagmiljo_id = '${sandkasse}'`)
+const kladdFraFor = kladderFor ? String(kladderFor.split(',').length) : '0'
+/** Kladdene kjøringen har laget: de i Sandkasse som ikke sto før. */
+const kjoringensKladder = `select id from personal.kladder where fagmiljo_id = '${sandkasse}'${kladderFor ? ` and id::text not in (${kladderFor})` : ''}`
 const utgangspunkt = {
   speil: SPEILENE.map(([t, f]) => speil(t, f)),
   publisering: maks('personal.publiseringer'),
   endring: maks('personal.endringer'),
   avtrykk: avtrykk(),
 }
-/** Setter alt kjøringen kan ha berørt, tilbake til utgangspunktet, uten utløsere (som personalytelse.ts). */
+/**
+ * Setter alt kjøringen kan ha berørt, tilbake til utgangspunktet, uten utløsere (som personalytelse.ts). Uten
+ * utløsere kaskaderer ikke fremmednøklene heller, så kladdcellene fjernes før kladden de hører til.
+ */
 function rydd() {
   lokalSql(
     s,
     `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
-     delete from personal.kladder where fagmiljo_id = '${sandkasse}';
+     delete from personal.kladdceller where kladd_id in (${kjoringensKladder});
+     delete from personal.kladder where id in (${kjoringensKladder});
      delete from personal.publiseringsceller c using personal.publiseringer p where p.id = c.publisering_id and p.fagmiljo_id = '${sandkasse}' and p.id > ${utgangspunkt.publisering};
      delete from personal.publiseringer where fagmiljo_id = '${sandkasse}' and id > ${utgangspunkt.publisering};
      delete from personal.endringer where fagmiljo_id = '${sandkasse}' and id > ${utgangspunkt.endring};
@@ -216,13 +228,27 @@ async function visSomVaktplanansvarlig(side: Side) {
   }
   await innen(20_000, 'kalenderen hentet', async () => (await side.locator('.kal__henter').count()) === 0)
 }
-/** Uka med dagen i ukevisningen. */
+/** Om kalenderen viser dagen (en celle for medarbeideren den dagen). */
+const viser = (side: Side, dag: string) => celle(side, ALMA, dag).isVisible()
+/**
+ * Blar fra perioden med i dag til perioden med dagen: `steg` trykk på `trykk` (én periode frem), hvert til den
+ * neste perioden står, og ingen flere. `forste` sier at perioden med i dag står før det første trykket.
+ */
+async function blaFrem(side: Side, dag: string, steg: number, trykk: () => Promise<void>, forste = () => viser(side, I_DAG)) {
+  await innen(10_000, `perioden med ${I_DAG}`, forste)
+  for (let i = 0; i < steg; i++) {
+    const foer = await side.locator('[data-mal-dato]').first().getAttribute('data-mal-dato')
+    await trykk()
+    await innen(10_000, `periode ${i + 1} av ${steg} mot ${dag}`, async () => (await side.locator('[data-mal-dato]').first().getAttribute('data-mal-dato')) !== foer)
+  }
+  await innen(10_000, `perioden med ${dag}`, () => viser(side, dag))
+}
+/** Uka med dagen i ukevisningen: U og T, så «Neste» så mange uker som dagen er frem. */
 async function ukaMed(side: Side, dag: string) {
   await side.locator('body').click({ position: { x: 5, y: 5 } })
   await side.keyboard.press('u')
   await side.keyboard.press('t')
-  for (let i = 0; i < 3 && !(await celle(side, ALMA, dag).isVisible()); i++) await side.getByRole('button', { name: dag > I_DAG ? 'Neste' : 'Forrige' }).click()
-  await innen(10_000, `uka med ${dag}`, () => celle(side, ALMA, dag).isVisible())
+  await blaFrem(side, dag, ukerMellom(I_DAG, dag), () => side.getByRole('button', { name: 'Neste' }).click())
 }
 /** Venter til en vakt er publisert: ingen kladd, og publisert omfang dekker D4. */
 async function publisert() {
@@ -323,11 +349,17 @@ async function pilTil(side: Side, navn: string, dag: string) {
   }
   throw new Error(`kom ikke til ${navn} ${dag} med piltastene`)
 }
-/** Uka med i dag, og fokus på cellen, med bare tastaturet: U, T og piltastene. */
+/**
+ * Uka med dagen, og fokus på cellen, med bare tastaturet: U og T (fokus på dagens celle), Alt+pil høyre så
+ * mange uker som dagen er frem, Tab inn i rutenettet igjen, og piltastene.
+ */
 async function tilCellenMedTastaturet(side: Side, navn: string, dag: string) {
   await side.keyboard.press('u')
   await side.keyboard.press('t')
   await innen(5_000, 'fokus på dagens celle', async () => (await side.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.malDato ?? '')) === I_DAG)
+  const uker = ukerMellom(I_DAG, dag)
+  await blaFrem(side, dag, uker, () => side.keyboard.press('Alt+ArrowRight'))
+  if (uker) await tabTilRutenettet(side)
   await pilTil(side, navn, dag)
 }
 /**
@@ -391,12 +423,16 @@ async function langtTrykkOgDra(side: Side, fra: { x: number; y: number }, til: {
 
 /** `QA_PUNKTER=A9`: bare gjennomgangene med de punktene. */
 const bare = process.env.QA_PUNKTER?.split(',').map((p) => p.trim())
+/** `QA_AVBRYT_ETTER=A2`: kjøringen avbrytes med vilje etter punktet, for å kontrollere ryddingen (A18). */
+const avbrytEtter = process.env.QA_AVBRYT_ETTER?.trim()
 const kjor = (...punkter: string[]) => !bare || punkter.some((p) => bare.includes(p))
 let gjeldende: Side = null
+/** Kastes etter punktet i `QA_AVBRYT_ETTER`: resten hoppes over, og ryddingen (A18) kjøres som ellers. */
+class Avbrutt extends Error {}
 const konsoll: string[] = []
 /** Et punkt med skjermbilde når det feiler, og uten feil i siden. */
-const apunkt = (kode: string, arbeid: () => Promise<string | void>) =>
-  punkt(kode, async () => {
+const apunkt = async (kode: string, arbeid: () => Promise<string | void>) => {
+  await punkt(kode, async () => {
     try {
       const svar = await arbeid()
       krev(konsoll.length === 0, `feil i siden: ${konsoll.splice(0).join(' | ')}`)
@@ -407,6 +443,8 @@ const apunkt = (kode: string, arbeid: () => Promise<string | void>) =>
       throw e
     }
   })
+  if (avbrytEtter && kode.split(' ')[0] === avbrytEtter) throw new Avbrutt(`avbrutt med vilje etter ${avbrytEtter}`)
+}
 function lyttPa(side: Side, navn: string) {
   sidenavn.set(side, navn)
   side.on('pageerror', (e: Error) => konsoll.push(e.message))
@@ -426,13 +464,24 @@ async function tilForsiden(side: Side) {
   await side.reload()
   await innen(30_000, 'Dagen i dag', async () => (await dagen(side).locator('.dagen__innhold, .dagen__tom').count()) > 0)
 }
-/** Tom når Dagen i dag viser Alma på vakten; ellers hva den viser. */
-async function dagenViserAlma(side: Side, v: string): Promise<string> {
-  // I helgen eller på en helligdag er D0 en senere dag enn den forsiden viser: bla dit med «Neste dag».
-  for (let d = I_DAG; d < D0; d = addDays(d, 1)) {
+/** Datoen «Dagen i dag» viser. */
+const dagenViser = async (side: Side) => ((await dagen(side).locator('.dagen__dato').innerText()) as string).trim()
+/**
+ * Blar «Dagen i dag» fra i dag til dagen med «Neste dag»: ett trykk per dag, og hvert trykk må vise den neste
+ * datoen før det neste.
+ */
+async function dagenTil(side: Side, dag: string) {
+  krev(dag >= I_DAG, `${dag} er før i dag`)
+  await innen(10_000, `Dagen i dag viser ${I_DAG}`, async () => (await dagenViser(side)) === dato.lang(I_DAG))
+  for (let d = addDays(I_DAG, 1); d <= dag; d = addDays(d, 1)) {
     await dagen(side).getByRole('button', { name: 'Neste dag' }).click()
-    await vent(300)
+    const neste = dato.lang(d)
+    await innen(10_000, `Dagen i dag viser ${d}`, async () => (await dagenViser(side)) === neste)
   }
+}
+/** Tom når Dagen i dag viser Alma på vakten D0; ellers hva den viser. */
+async function dagenViserAlma(side: Side, v: string): Promise<string> {
+  await dagenTil(side, D0)
   const plass = () => dagen(side).locator('.dagen__plass', { hasText: VAKTNAVN[v]! }).first()
   try {
     await innen(15_000, 'Dagen i dag', async () => ((await plass().innerText()) as string).includes('Alma'))
@@ -464,7 +513,6 @@ async function kollegaSerVakten(side: Side, kall: string[], v: string, prefiks: 
   krev(mine.includes(`#/kalender/dag/${D0}`), `Mine vakter: ${mine.join(', ')}`)
   await bilde(side, `${prefiks}-mine-vakter`)
   await tilForsiden(side)
-  while ((await dagen(side).locator('.dagen__dato').innerText()).trim() !== dato.lang(D0)) await dagen(side).getByRole('button', { name: 'Neste dag' }).click()
   const ikkeAlma = await dagenViserAlma(side, v)
   if (ikkeAlma) avvik.push(ikkeAlma)
   const panel = side.locator('.oppsummering', { has: side.getByRole('heading', { name: 'Mine vakter' }) })
@@ -475,7 +523,13 @@ async function kollegaSerVakten(side: Side, kall: string[], v: string, prefiks: 
   return `${mine.length} rader i Mine vakter; kall: ${[...new Set(kall)].join(', ')}`
 }
 
-krev(kladdFraFor === '0', `Sandkasse har en kladd fra før; kjøringen rører den ikke (${kladdFraFor})`)
+// En kladd i Sandkasse fra før står urørt: kjøringen begynner ikke (Sandkasse har høyst én kladd).
+if (kladdFraFor !== '0') {
+  await punkt('Utgangspunktet: ingen kladd i Sandkasse fra før', async () => {
+    throw new Error(`Sandkasse har en kladd fra før; kjøringen rører den ikke (${kladdFraFor})`)
+  })
+  rapport()
+}
 logg(`Sandkasse ${sandkasse}; perioden ${D.join(', ')}`)
 try {
   miljo = await apneTestmiljo()
@@ -799,8 +853,11 @@ try {
     const mkall = lyttPa(mobil, 'mobil')
     await h.medFordelingen(mobil)
     const tapp = (l: Side) => l.tap()
-    /** Dagsvisningen for dagen, med en adresse som fra en lenke. */
-    const tilDagen = (dag: string) => tilKalenderen(mobil, `#/kalender/dag/${dag}`)
+    /** Dagsvisningen for dagen, med en adresse som fra en lenke, og kontroll av at det er den dagen som vises. */
+    const tilDagen = async (dag: string) => {
+      await tilKalenderen(mobil, `#/kalender/dag/${dag}`)
+      await innen(10_000, `dagsvisningen for ${dag}`, () => viser(mobil, dag))
+    }
     try {
       await apunkt(`A14 smal skjerm: kollegaen registrerer Ferie ${D3} og Ønske om fri ${D2} i bunnarket, lyst og mørkt`, async () => {
         await tilDagen(D3)
@@ -830,10 +887,7 @@ try {
         await mobil.keyboard.press('m')
         const kilde = () => mobil.locator(`button.mkort[data-mal-person="${id(ALMA)}"][data-mal-dato="${D2}"]`)
         await innen(10_000, 'måneden', async () => /måned/i.test((await mobil.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''))
-        for (let i = 0; i < 2 && !(await kilde().isVisible().catch(() => false)); i++) {
-          if (D2.slice(0, 7) !== I_DAG.slice(0, 7) || i > 0) await mobil.getByRole('button', { name: 'Neste' }).tap()
-          await vent(800)
-        }
+        await blaFrem(mobil, D2, manederMellom(I_DAG, D2), () => mobil.getByRole('button', { name: 'Neste' }).tap(), async () => (await mobil.locator(`[data-mal-dato="${I_DAG}"]`).count()) > 0)
         await innen(10_000, 'måneden med Ønske om fri', () => kilde().isVisible())
         krev(await kilde().getAttribute('data-flytt'), 'kollegaens egen status kan ikke flyttes')
         await kilde().evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
@@ -942,9 +996,11 @@ try {
     }
   }
 } catch (e) {
-  await punkt('Oppsettet av Sandkasse og testmiljøet', async () => {
-    throw e
-  })
+  if (e instanceof Avbrutt) await punkt(`Avbrutt med vilje (QA_AVBRYT_ETTER=${avbrytEtter})`, async () => `kladd i Sandkasse nå: ${kladden() || 'ingen'}`)
+  else
+    await punkt('Oppsettet av Sandkasse og testmiljøet', async () => {
+      throw e
+    })
 } finally {
   await punkt('A18 ingen rester: det kjøringen la inn, er fjernet, og Sandkasse, publisert omfang og «Vis som» er som før', async () => {
     rydd()

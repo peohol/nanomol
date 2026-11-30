@@ -405,6 +405,14 @@ endring av bare fritaket endrer verken revisjonen, ID-en eller tidspunktet
 andre ser. Kalenderen, svarene fra kommandoene og historikken er derfor
 nøyaktig like med og uten fritak for alle andre roller.
 
+Kvalifikasjonene får bare rollene som redigerer kalenderen
+(`personal_grunnlag`). For de andre rollene sier kalenderen i stedet fra med
+`ukvalifisert: true` på en oppføring når medarbeideren ikke er kvalifisert for
+statusen den dagen, etter kvalifikasjonene slik de er lagret nå og oppsettet
+som gjelder dagen (`*_personal_dekning_for_kolleger.sql`, P7b). Appen regner
+dekningen ut fra dette flagget, så en kollega ser de samme udekkede plassene
+som planleggeren, uten å få periodene, historikken eller fritaket.
+
 ### Endringsloggen
 
 `personal.endringer` får en rad per endring: hvem, når, før og etter. Ingen
