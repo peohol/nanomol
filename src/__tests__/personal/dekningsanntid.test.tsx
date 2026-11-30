@@ -18,10 +18,18 @@
  * - et svar som ble lest før endringen, kommer etter den;
  * - oppsettet endres, så statusen ikke lenger krever kvalifikasjon, og tilbake.
  *
+ * For kollegaen bygger dekningen både på grunnlaget (om statusen krever
+ * kvalifikasjon) og på serverens vurdering i registreringene. Grunnlaget og
+ * månedene hentes hver for seg, så de vises som én oppdatering: til begge er
+ * hentet etter ringingen, står det forrige bildet, merket som under
+ * oppdatering. Det prøves med svaret på grunnlaget og på måneden holdt tilbake
+ * hver for seg, med kravet slått på og av, med en ny ringing mens den første
+ * oppdateringen pågår, og etter frakobling og tilkobling.
+ *
  * Bare syntetiske medarbeidere i Sandkasse.
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, addMonths, endOfMonth, holidaysForYear, startOfMonth, weekdayIndex } from '@delt/personal/dates'
@@ -35,6 +43,8 @@ const t = vi.hoisted(() => ({
   kall: [] as string[],
   /** Svaret på neste kall til funksjonen holdes tilbake til løftet er innfridd; det er lest før (én gang). */
   hold: new Map<string, Promise<void>>(),
+  /** Funksjonene som har svart, i rekkefølge (etter at et holdt svar er sluppet). */
+  svart: [] as string[],
   /** Dørklokkene som lytter. */
   klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
 }))
@@ -71,6 +81,7 @@ vi.mock('../../auth/klient', () => ({
         t.hold.delete(funksjon)
         await hold
       }
+      t.svart.push(funksjon)
       return svar
     },
   }),
@@ -85,7 +96,8 @@ vi.mock('../../gruppechat/dorklokke', () => ({
 
 const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kalenderdata')
 const { lesKalendergrunnlag } = await import('../../personal/kalender/data')
-const { lesGrunnlag } = await import('../../personal/grunnlag')
+const { hentGrunnlag } = await import('../../personal/grunnlag')
+const { useHenting } = await import('../../hooks/useHenting')
 const { hentLesbarplan } = await import('../../personal/forside/plan')
 
 const V1 = S_ID.duty1
@@ -143,22 +155,45 @@ async function forsiden() {
   return mangler(plan!.state)
 }
 
-/** Kalenderen som står åpen for den innloggede, med grunnlaget hentet på nytt når den ber om det. */
+/** Holder tilbake svaret på neste kall til funksjonen (det er lest før), og gir det som slipper det. */
+function holdNeste(funksjon: string) {
+  let slipp!: () => void
+  t.hold.set(funksjon, new Promise<void>((ok) => (slipp = ok)))
+  return () =>
+    act(async () => {
+      slipp()
+      await new Promise((ok) => setTimeout(ok, 0))
+    })
+}
+
+/** Venter til et kall til funksjonen er lest (det holdte svaret er tatt), og til et nytt svar fra `annen` er behandlet. */
+async function lestOgSvart(holdt: string, annen: string, fra: number) {
+  await waitFor(() => {
+    expect(t.hold.has(holdt)).toBe(false)
+    expect(t.svart.filter((f) => f === annen).length).toBeGreaterThan(fra)
+  }, VENT)
+  await act(() => new Promise<void>((ok) => setTimeout(ok, 50)))
+}
+const svar = (funksjon: string) => t.svart.filter((f) => f === funksjon).length
+
+/**
+ * Kalenderen som står åpen for den innloggede, i rammen slik siden har den: grunnlaget hentes
+ * med `useHenting` (bare den siste hentingen vises), og på nytt når kalenderen ber om det.
+ */
 async function apneKalenderen() {
-  const forste = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p(), t.bruker)), p().S)
   function Med({ children }: { children: ReactNode }) {
-    const [g, settG] = useState(forste)
-    const hentGrunnlag = useCallback(async () => {
-      settG(lesKalendergrunnlag(lesGrunnlag(await grunnlag(p(), t.bruker)), p().S))
-      return true
-    }, [])
+    const hent = useCallback(() => hentGrunnlag(p().S), [])
+    const { tilstand, hentPaNytt } = useHenting(hent)
+    const g = useMemo(() => (tilstand.status === 'klar' ? lesKalendergrunnlag(tilstand.data, p().S) : null), [tilstand])
+    if (!g) return null
     return (
-      <Kalenderdata fagmiljo={p().S} grunnlag={g} hentGrunnlag={hentGrunnlag}>
+      <Kalenderdata fagmiljo={p().S} grunnlag={g} hentGrunnlag={hentPaNytt}>
         {children}
       </Kalenderdata>
     )
   }
   const r = renderHook(() => useKalender(), { wrapper: Med })
+  await waitFor(() => expect(r.result.current).toBeTruthy(), VENT)
   const vis = async (dag: IsoDate) => {
     const [fra, til] = [startOfMonth(dag), endOfMonth(dag)]
     act(() => r.result.current.vis(fra, til))
@@ -204,6 +239,7 @@ beforeEach(async () => {
     JSON.stringify([{ medarbeider, dato: vaktdag, revisjon: null, status: V1 }]),
   ])
   t.kall.length = 0
+  t.svart.length = 0
   t.hold.clear()
 })
 
@@ -271,5 +307,88 @@ describe.each(Object.entries(ROLLER))('kalenderen står åpen som %s', (_navn, p
     await kreverKvalifikasjon(true)
     ring()
     await k.viser(1)
+  })
+})
+
+describe('kalenderen står åpen som kollega: grunnlaget og månedene vises som én oppdatering', () => {
+  // Vakt 1 krever kvalifikasjon ved starten av hver test (testene over kan ha slått kravet av).
+  beforeEach(async () => {
+    t.bruker = ROLLER.kollega
+    await kreverKvalifikasjon(true)
+  })
+
+  /** Kalenderen er under oppdatering og viser fortsatt det forrige, samstemte bildet. */
+  const underOppdatering = (k: Awaited<ReturnType<typeof apneKalenderen>>, n: number) => {
+    expect(k.r.result.current.oppdateres).toBe(true)
+    expect(mangler(k.r.result.current.state)).toBe(n)
+  }
+
+  it.each([
+    ['på', 'grunnlaget'],
+    ['på', 'måneden'],
+    ['av', 'grunnlaget'],
+    ['av', 'måneden'],
+  ] as const)('kravet om kvalifikasjon slås %s, og svaret på %s kommer sist', async (retning, sist) => {
+    const [for_, etter] = retning === 'på' ? [false, true] : [true, false]
+    await kvalifiser([])
+    await kreverKvalifikasjon(for_)
+    const k = await apneKalenderen()
+    const [gammel, ny] = [for_ ? 1 : 0, etter ? 1 : 0]
+    await k.viser(gammel)
+    const [holdt, annen] = sist === 'grunnlaget' ? ['personal_grunnlag', 'personal_kalender'] : ['personal_kalender', 'personal_grunnlag']
+    const slipp = holdNeste(holdt)
+    const fra = svar(annen)
+    await kreverKvalifikasjon(etter)
+    ring()
+    await lestOgSvart(holdt, annen, fra)
+    underOppdatering(k, gammel)
+    await slipp()
+    await k.viser(ny)
+  })
+
+  it('en ny ringing mens den første oppdateringen pågår: bare det som er hentet etter den siste, vises', async () => {
+    await kvalifiser([])
+    const k = await apneKalenderen()
+    await k.viser(1)
+    const slippForste = holdNeste('personal_grunnlag')
+    let fra = svar('personal_kalender')
+    // Medarbeideren blir kvalifisert …
+    await kvalifiser([V1])
+    ring()
+    await lestOgSvart('personal_grunnlag', 'personal_kalender', fra)
+    underOppdatering(k, 1)
+    // … og oppsettet endres før grunnlaget er kommet: Vakt 1 krever ikke lenger kvalifikasjon.
+    const slippAndre = holdNeste('personal_grunnlag')
+    fra = svar('personal_kalender')
+    await kreverKvalifikasjon(false)
+    ring()
+    await lestOgSvart('personal_grunnlag', 'personal_kalender', fra)
+    underOppdatering(k, 1)
+    // Svaret på den første hentingen er forbigått av den andre, og avslutter ikke oppdateringen.
+    await slippForste()
+    await act(() => new Promise<void>((ok) => setTimeout(ok, 50)))
+    underOppdatering(k, 1)
+    await slippAndre()
+    await k.viser(0)
+  })
+
+  it('frakobling og tilkobling: alt hentes på nytt som én oppdatering, og sanntiden friskmeldes', async () => {
+    const k = await apneKalenderen()
+    await k.viser(0)
+    act(() => {
+      for (const kl of t.klokker) kl.vedStatus('frakoblet')
+    })
+    expect(k.r.result.current.sanntidNede).toBe(true)
+    await kvalifiser([])
+    const slipp = holdNeste('personal_grunnlag')
+    const fra = svar('personal_kalender')
+    act(() => {
+      for (const kl of t.klokker) kl.vedStatus('tilkoblet')
+    })
+    await lestOgSvart('personal_grunnlag', 'personal_kalender', fra)
+    underOppdatering(k, 0)
+    await slipp()
+    await k.viser(1)
+    expect(k.r.result.current.sanntidNede).toBe(false)
   })
 })

@@ -174,7 +174,9 @@ kjøringen uten at passordet skrives inn.
   `QA_AVBRYT_ETTER=A2` avbryter kjøringen med vilje etter punktet, så
   ryddingen kan kontrolleres etter et avbrudd. Hver gjennomgang begynner med
   administratorens påminnelser i Sandkasse fjernet og varselvalgene for
-  kalenderen av; det administratoren hadde fra før, settes tilbake til slutt.
+  kalenderen av, og uten registreringer og datolåser i Sandkasse i perioden;
+  det som sto fra før, settes tilbake til slutt. Står det en kladd i
+  Sandkasse, begynner ikke kjøringen.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
   kontrollen fra D7 (`docs/d7-kontroll.md`): forsiden (panelene, «Tilpass
   forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,

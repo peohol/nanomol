@@ -150,9 +150,11 @@ function rydd() {
   )
 }
 /**
- * Utgangspunktet for hver gjennomgang: vakter fra i dag hører til kladden, «Vis som» er av, og administratoren har
- * ingen påminnelser i Sandkasse og har slått av påminnelser og endringsvarsel. Valgene administratoren hadde fra
- * før, uansett hva de var, settes tilbake av ryddingen (A18), så A8, A12 og A17 alltid begynner fra det samme.
+ * Utgangspunktet for hver gjennomgang: vakter fra i dag hører til kladden, «Vis som» er av, Sandkasse har ingen
+ * registreringer (og dermed ingen låste) og ingen datolåser D0–D4, og administratoren har ingen påminnelser i
+ * Sandkasse og har slått av påminnelser og endringsvarsel. Det som sto fra før, uansett hva det var, settes tilbake
+ * av ryddingen (A18), så hver gjennomgang begynner fra det samme: forslaget lages for en tom uke, og A15 flytter til
+ * en tom dag, også når en tidligere kjøring eller prøving har lagt noe inn i Sandkasse.
  */
 function nyGjennomgang() {
   rydd()
@@ -162,6 +164,8 @@ function nyGjennomgang() {
   lokalSql(
     s,
     `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
+     delete from personal.oppforinger x where ${iPerioden};
+     delete from personal.dager x where ${iPerioden};
      delete from personal.paaminnelser where bruker_id = '${adminId}' and fagmiljo_id = '${sandkasse}';
      delete from intern.enhetsvarsler where bruker_id = '${adminId}' and formal in ('kalender', 'kalenderendring');
      insert into public.enhetsvarselvalg (bruker_id, formal, pa) values ('${adminId}', 'kalender', false), ('${adminId}', 'kalenderendring', false)

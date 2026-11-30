@@ -244,7 +244,7 @@ og hele matrisen på nytt (K-UI-1). Alt med syntetiske medarbeidere.
 
 | Hva | Resultat |
 | --- | --- |
-| Hele testsuiten (`npm test`) | Grønn: 409 testfiler og 9 898 tester med P7b (405 og 9 867 før) |
+| Hele testsuiten (`npm test`) | Grønn: 409 testfiler og 9 904 tester med P7b (405 og 9 867 før) |
 | Samtidighet mot ekte Postgres 17 (`personal.samtidighet.test.ts`) | Grønn: 63 tester (47 i P7a; nye fra P4d, P6 og P4e) |
 | Den negative tilgangskontrollen (`tilgangsmatrise.test.ts`) med funksjonene fra P4d, P6 og P4e | Grønn |
 | Fasitene (`fordelingsfasit.test.ts`, `allocation/`, `fagmiljo-kkon2.test.ts`) | Grønne, A-FAS-01–11 |
@@ -317,7 +317,13 @@ begynner ikke kjøringen, og kladden står urørt (prøvd). Hver gjennomgang
 begynner med administratorens påminnelser i Sandkasse fjernet og
 påminnelsene og endringsvarselet av, uansett hva administratoren hadde fra
 før; ryddingen setter valgene tilbake (prøvd med begge på og to påminnelser
-fra før, etter en hel kjøring og etter et avbrudd).
+fra før, etter en hel kjøring og etter et avbrudd). Hver gjennomgang begynner
+også uten registreringer (dermed uten låste) og uten datolåser i Sandkasse
+D0–D4, så forslaget lages for en tom uke og A15 flytter til en tom dag; det
+som sto der fra før, settes tilbake og kontrolleres i A18 (prøvd med Forskning
+hos Alma D1 og en låst vakt og en datolås D0 fra før, etter en hel kjøring og
+etter et avbrudd etter A15). Testforutsetningen er altså bare at det ikke står
+en kladd i Sandkasse.
 
 ### Rettet i P7b
 
@@ -346,7 +352,16 @@ fra før, etter en hel kjøring og etter et avbrudd).
   det for kollega og vaktplanansvarlig mot databasen, i kalenderen og på
   forsiden, uten ny innlasting: kvalifikasjonen avsluttes og gis igjen, en
   tidligere hentet måned vises igjen, et gammelt svar kommer etter endringen,
-  og kravet om kvalifikasjon tas bort og settes tilbake i oppsettet.
+  og kravet om kvalifikasjon tas bort og settes tilbake i oppsettet. Fordi
+  dekningen for slike roller bygger både på grunnlaget (om statusen krever
+  kvalifikasjon) og på registreringene, vises de som én oppdatering: fra
+  dørklokken ringer for grunnlaget til både grunnlaget og alle månedene er
+  hentet etter ringingen, står det forrige, samstemte bildet, merket som under
+  oppdatering, og månedene som hentes imens, vises sammen med det nye
+  grunnlaget. Testen holder tilbake svaret på grunnlaget og på måneden hver for
+  seg, med kravet slått på og av, og kontrollerer mellomtilstanden før svaret
+  slippes; også en ny ringing mens den første oppdateringen pågår (det
+  forbigåtte grunnlagssvaret avslutter den ikke) og frakobling og tilkobling.
 - **Teknisk ordlyd ved publisering** (A-NY-15): «Databasen fant N udekkede
   plasser, mens planen her viser M» er nå «Kalenderen er endret av en annen
   imens: nå står N plasser udekket, ikke M».
