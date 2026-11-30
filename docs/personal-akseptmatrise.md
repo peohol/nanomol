@@ -372,7 +372,7 @@ Bygd i `src/personal/forside/` (Dagen i dag og den publiserte planen for flatene
 
 ### P4e – regler og bemanningsbehov for lokal administrator (#643)
 
-Bygd i `src/personal/regler/` (fanen Regler, `#/kalender/regler`) og migrasjonen `20261129193000_personal_regelvirkning.sql`, som gir hvor langt frem virkningen må regnes, og et stempel som binder lagringen til grunnlaget virkningen ble vist for. Funnet kom fra P7a (#639). Testene står i `src/__tests__/personal/reglerfane.test.tsx`, mot databasen bygd av migrasjonene.
+Bygd i `src/personal/regler/` (fanen Regler, `#/kalender/regler`) og migrasjonen `20261130001000_personal_regelvirkning.sql`, som gir hvor langt frem virkningen må regnes, og et stempel som binder lagringen til grunnlaget virkningen ble vist for. Funnet kom fra P7a (#639). Testene står i `src/__tests__/personal/reglerfane.test.tsx`, mot databasen bygd av migrasjonene.
 
 | Gruppe | Bygd i P4e | Prøvd av | Står igjen |
 | --- | --- | --- | --- |

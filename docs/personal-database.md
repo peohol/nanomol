@@ -141,7 +141,7 @@ helgefilteret).
 - **Konsekvensen før lagring** regnes i appen med `ruleImpact` fra
   domenekoden, i fanen Regler (P4e, `src/personal/regler/`); databasen gir
   grunnlaget, og avgjør at det som lagres, er det virkningen ble vist for
-  (migrasjonen `20261129193000_personal_regelvirkning.sql`):
+  (migrasjonen `20261130001000_personal_regelvirkning.sql`):
   - `personal.virkningsstempel(fagmiljø)` er et stempel for dagen i
     fagmiljøets tidssone, den gjeldende versjonen og dørklokkens rader for
     grunnlaget, kladden og månedene fra denne måneden, også fritaksradene.
