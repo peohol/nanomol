@@ -1,0 +1,14 @@
+{
+  "id": "20261130-093322-9d0f0d",
+  "semver": "patch",
+  "opprettet": "2026-11-30T09:33:22Z",
+  "sammendrag": "Chatvarslene røper ikke lenger hvilken samtale de gjelder",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Tjenesten som bringer varselet fram til mobilen eller nettleseren (Google, Apple, Mozilla eller Microsoft), ser ikke lenger hvilken samtale et chatvarsel gjelder, og kan heller ikke se at to enheter følger den samme samtalen. Varselet ser ut og virker som før."
+  ]
+}

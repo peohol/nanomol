@@ -51,9 +51,10 @@ det må tillates i nettleserens innstillinger.
 
 | Spørsmål | Svar |
 | --- | --- |
-| Innholdet i varselet | Enheten viser alltid den faste teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner Chat (ikke samtalen). Serveren sender bare den samme faste teksten og delen av appen (`#/chat`), kryptert for nettleseren; gruppens navn, antallet uleste og adressen til samtalen går ikke ut (se «Hva varselet viser»). Ingen meldingstekst, ingen avsender, ingen ID-er |
+| Innholdet i varselet (den krypterte nyttelasten) | Enheten viser alltid den faste teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner Chat (ikke samtalen). Serveren sender bare den samme faste teksten og delen av appen (`#/chat`), kryptert for nettleseren; gruppens navn, antallet uleste og adressen til samtalen går ikke ut (se «Hva varselet viser»). Ingen meldingstekst, ingen avsender, ingen ID-er |
 | Hvem ser det | Den som har enheten, også en annen som er logget inn der. Det kan stå på låseskjermen; derfor står det bare den faste teksten |
 | Push-tjenestene | Nettleserens egen tjeneste bringer varselet fram: Google (Chrome, Edge og Android), Mozilla (Firefox), Apple (Safari) eller Microsoft (eldre Edge). Varselet er kryptert for den ene nettleseren (RFC 8291), så tjenesten kan ikke lese det. Den ser at enheten får et varsel, når, og hvor stort det er |
+| Hodene i klartekst | Utenfor den krypterte nyttelasten sender serveren HTTP-hodene push-tjenesten trenger, og dem kan tjenesten lese: endepunktet (enhetens adresse hos tjenesten), VAPID-signaturen med appens offentlige nøkkel og kontaktadresse, krypteringsformatet, levetiden (`TTL`), hastegraden (`Urgency`) og emnet (`Topic`). Emnet er det eneste av dem som skiller samtalene, og det er ugjennomsiktig: en avkortet HMAC-SHA-256 med en hemmelig nøkkel bare serveren har (`CHATVARSEL_EMNENOKKEL`), over samtalen og abonnementets endepunkt (se «Emnet»). Tjenesten kan ikke se hvilken samtale det gjelder, og heller ikke at to enheter eller to brukere følger den samme. Den kan se at to varsler til den samme enheten gjelder den samme samtalen, siden det er det emnet er til for |
 | Hva databasen lagrer | Per enhet: push-tjenestens adresse for nettleseren og nøklene varselet krypteres med (`public.pushabonnementer`), og hvem det hører til. Ingenting om hvilke varsler som er sendt |
 | Køen | En ny melding legger bare ID-ene sine i `intern.chatvarselko`, og bare når noen som kan få varsel om den, har varsler på. Varslene som venter på push-tjenesten (`intern.chatvarselutsendinger`), har bare endepunktet, samtalen og antallet forsøk, og slettes når de er sendt. Ingen rad brukes etter ti minutter; det som er eldre, slettes ved neste henting eller melding i køen, og senest av nattjobben for lagringstiden (`intern.rydd_chatvarselko()`) |
 | Kallet fra databasen | Utløseren ber Edge-funksjonen `chatvarsel-utsending` om utsendingen med pg_net. Kallet har ikke noe innhold, bare den hemmelige nøkkelen funksjonen krever |
@@ -276,10 +277,14 @@ eller avsendernavn krever et nytt ja fra Peder.
      direktemeldinger», blokkering og demping), får ikke noe, og varselet
      slettes. Det prøves ved hvert forsøk.
    - Den krypterer og sender hvert varsel (`_edge/webpush.ts`, den felles
-     `sendFraKilde` i `_edge/enhetsvarsler.ts` med `CHATVARSELKILDE` fra
-     `_edge/chatvarsler.ts`), bare til kjente push-tjenester (`PUSHTJENESTER`
-     i `_delt/enhetsvarsel.ts`), og fører svaret (`chatvarsel_kvitter`). Den
+     `sendFraKilde` i `_edge/enhetsvarsler.ts` med `chatvarselkilde` fra
+     `_edge/chatvarsler.ts`), med et ugjennomsiktig emne (`Topic`, se
+     «Emnet»), bare til kjente push-tjenester (`PUSHTJENESTER` i
+     `_delt/enhetsvarsel.ts`), og fører svaret (`chatvarsel_kvitter`). Den
      samme kjøringen sender de planlagte varslene for de andre formålene.
+     Mangler emnenøkkelen, sendes ingen chatvarsler (de planlagte varslene
+     går som før): ingenting hentes eller holdes, og meldingene i køen går ut
+     etter ti minutter som ellers.
    - Et sendt varsel slettes. Svarer push-tjenesten 404 eller 410, slettes
      abonnementet. En midlertidig feil prøves igjen etter 1, 4 og 9 sekunder,
      og ellers ved neste utsending, høyst fem ganger og aldri etter ti
@@ -296,6 +301,29 @@ Ingen i appen kan velge hvem som får varsel eller hva det står: det avgjøres
 i databasen, og bare databasen ber om utsendingen. Går et varsel tapt fordi
 utsendingen stoppet midt i, kan det sendes på nytt når holdet går ut (ett
 minutt); det erstatter da det forrige på enheten (samme merke og emne).
+
+### Emnet
+
+Web Push-hodet `Topic` (RFC 8030 §5.4) får push-tjenesten til å slå sammen
+varsler som venter på en enhet som er av: et nytt varsel med det samme emnet
+erstatter det forrige, så enheten bare får det siste. Hodet står utenfor den
+krypterte nyttelasten og går i klartekst til push-tjenesten.
+
+Emnet er derfor ugjennomsiktig (`chatvarselemne` i `_edge/chatvarsler.ts`):
+HMAC-SHA-256 med nøkkelen `CHATVARSEL_EMNENOKKEL` over den entydige
+JSON-tabellen `["ousfar/chatvarsel/topic/v1", samtalen, endepunktet]`, der
+samtalen er ID-en med små bokstaver og endepunktet abonnementets adresse hos
+push-tjenesten. De første 24 byte av HMAC-en gir nøyaktig 32 base64url-tegn
+uten utfylling, som er det Web Push tillater. Det gir:
+
+- samme samtale på samme abonnement: samme emne, så sammenslåingen virker;
+- ulike samtaler på samme abonnement: ulike emner;
+- samme samtale på ulike abonnementer: ulike emner, så push-tjenesten ikke
+  kan koble enhetene eller brukerne i samme samtale sammen.
+
+Samtalens ID går aldri ut som emne: uten en gyldig nøkkel sendes ingen
+chatvarsler. De planlagte varslene for de andre formålene
+(`docs/enhetsvarsler.md`) har sitt eget emne og er ikke berørt.
 
 Varslene teller ett kall til Edge-funksjonen per melding som noen skal ha
 varsel om (gratisplanen har 500 000 i måneden), og ingen ekstra lesing eller
@@ -319,6 +347,14 @@ i databasen, sammen med adressen til funksjonen: `chatvarsel_utloser` og
 dem i Vault, sender ikke databasen noe kall, og ingen varsler går ut; mangler
 den i miljøet, svarer funksjonen 401.
 
+`CHATVARSEL_EMNENOKKEL` er HMAC-nøkkelen for emnet (`Topic`, se «Emnet»): 32
+tilfeldige byte, base64url, som hemmelighet i miljøet til Edge-funksjonene
+(ikke i Vault, siden databasen ikke trenger den). Den ble satt i produksjonen
+30.11.2026, før koden som bruker den. Mangler den eller er den kortere enn 32
+byte, sendes ingen chatvarsler, og loggen sier hvorfor. Byttes den, får hver
+samtale nye emner; det eneste som skjer, er at et varsel som venter hos
+push-tjenesten da ikke slås sammen med det neste.
+
 Nye nøkler lages med WebCrypto (P-256) og settes med Management API-et
 (`POST /v1/projects/<ref>/secrets`). Byttes de, virker ikke de gamle
 abonnementene lenger; appen lager et nytt neste gang brukeren slår på, og de
@@ -336,8 +372,11 @@ Endres `favicon.svg`, lages de på nytt.
 - `src/__tests__/chatvarsler.test.ts`: abonnementene, køen, mottakerne og
   utsendingen ende til ende mot testdatabasen, med en falsk push-tjeneste som
   dekrypterer varselet: nye forsøk etter feil uten dobbelt sending, nye
-  meldinger underveis, og at databasen ber om utsendingen selv (pg_net og
-  Vault etterlignet).
+  meldinger underveis, at databasen ber om utsendingen selv (pg_net og
+  Vault etterlignet), og emnet: formatet, HMAC-en mot `node:crypto`, at
+  samme samtale på samme abonnement gir samme emne og ulike samtaler eller
+  ulike abonnementer ulike, at samtalens ID ikke står i noe hode, og at ingen
+  chatvarsler hentes eller sendes uten en gyldig nøkkel.
 - `src/__tests__/chatvarsler.webpush.test.ts`: krypteringen mot eksempelet i
   RFC 8291 og VAPID-signaturen.
 - `src/__tests__/chatvarsler.enhet.test.ts`: enheten med en falsk nettleser
