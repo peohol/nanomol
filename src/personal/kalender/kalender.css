@@ -393,9 +393,19 @@
 /* --- Filtrene (Fremhev og Alle medarbeidere) --------------------------------------------------
    Valgene står fast øverst, og listen under ruller for seg: én avkrysning per linje, med ikonet
    eller navnet ved siden av, gruppert under statusgruppen eller stillingen. */
+/* Innholdet i boblen (og omslaget rundt det) er en kolonne, så listen krymper til plassen og ruller for seg,
+ * også i arket på smal skjerm. */
+.filterboble .boble__innhold,
+.filterboble .boble__innhold > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .avkrysningsliste {
   display: flex;
   flex-direction: column;
+  min-height: 0;
   max-height: min(28rem, 70dvh);
 }
 
