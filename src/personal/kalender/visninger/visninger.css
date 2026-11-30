@@ -443,17 +443,20 @@ td.utenfor,
   gap: var(--rom-3) var(--rom-5);
 }
 
-.dag__sortering {
+.dag__valg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+}
+
+.dag__valgnavn {
   display: inline-flex;
   align-items: center;
   gap: var(--rom-2);
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
-}
-
-.dag__sortering .felt__inndata {
-  width: auto;
-  min-height: 2.25rem;
+  white-space: nowrap;
 }
 
 .dag__fridag {
@@ -584,8 +587,10 @@ td.utenfor,
     grid-column: 2;
   }
 
-  .dag__sortering .felt__inndata {
-    min-height: 2.75rem;
+  /* Navnet på valget over bryteren, likt for begge. */
+  .dag__valg {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
@@ -649,6 +654,15 @@ td.utenfor,
 
 .maned__dag[data-udekket] {
   box-shadow: inset 0 3px 0 var(--kal-udekket);
+}
+
+/* Hjørnene nederst følger rammens runding, så kanten rundt i dag går rundt hjørnet i stedet for å kuttes. */
+.maned__dag--hjorne-v {
+  border-bottom-left-radius: calc(var(--runding-panel) - var(--kant));
+}
+
+.maned__dag--hjorne-h {
+  border-bottom-right-radius: calc(var(--runding-panel) - var(--kant));
 }
 
 .maned__dag.idag[data-udekket] {
@@ -902,6 +916,7 @@ td.utenfor,
 
   .maned__dag {
     min-height: 0;
+    border-radius: 0;
   }
 
   .maned__ukedagnavn {
@@ -1113,6 +1128,11 @@ td.utenfor,
 
 .rutenett--helar thead .denne-uka:not(.idag):not(.fridag) {
   background: color-mix(in srgb, var(--aksent) 6%, var(--flate));
+}
+
+/* Den nederste raden får kant også nederst: rullefeltet står under den, så rammen ligger ikke inntil cellene. */
+.rutenett--helar tbody tr:last-child > * {
+  border-bottom: var(--kant) solid var(--linje);
 }
 
 /* Tydelige ukegrenser, også med helgen skjult. */

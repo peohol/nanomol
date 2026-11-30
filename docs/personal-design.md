@@ -133,8 +133,10 @@ Ingen aktivering med reelle data før §3.4 og P7.
   sammenligningen: det følger aldri en flytting og er skjult for andre enn
   lokal administrator, så utfallet er det samme for alle roller.
 - Fremhev og Alle medarbeidere: fest Nullstill, Vis alle og Skjul alle
-  øverst i menyene; listen kan rulles separat. Filtre endrer aldri dekning
-  eller fordelingsgrunnlag.
+  øverst i menyene; listen kan rulles separat. Én avkrysning per linje med
+  ikonet eller navnet ved siden av, gruppert under statusgruppen eller
+  stillingen, og medarbeiderne rykket inn under stillingen (Peder
+  30.11.2026, #646). Filtre endrer aldri dekning eller fordelingsgrunnlag.
 - Symmetriske forrige/neste-piler. Vis/skjul Helg (i dagsvisning kan teksten
   være Helg og helligdager), med åpent/lukket øye, i alle fire visninger.
   Skjult filter hopper over helger og helligdager i dagsnavigasjon og
@@ -159,6 +161,9 @@ Ingen aktivering med reelle data før §3.4 og P7.
   (samme tre grupper som på forsiden, sorter alfabetisk, etter stilling
   eller etter status). Bruk alfabetisk navn ved lik sorteringsverdi, stabil
   stillings-/statusrekkefølge fra konfigurasjon. Vis merknad og tid direkte.
+  Begge valgene er brytere med synlig navn og ikon: «Grupper etter»
+  (Tilstedeværelse, Stilling) og «⇅ Sorter etter» (valgene inndelingen
+  tillater) (Peder 30.11.2026, #646).
 - Dagsnavigasjon med helger og helligdager tilgjengelig; gyldig status og
   dekning følger arbeids- og bemanningskalenderen, ikke ukedagen hardkodet.
 
@@ -175,6 +180,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
   åpner den ISO-uken. Plussknapp horisontalt midtstilt på datolinjen når
   datocellen har hover/fokus (synlig/tilgjengelig med berøring). Kort snakkeboble
   «Legg til status»; åpner person-/statusvalg for datoen, ikke navigasjon.
+- Dagene i hjørnene nederst følger rammens runding, så kanten rundt i dag
+  går rundt hjørnet (Peder 30.11.2026, #646).
 - Hver status/person er ett kompakt kort som akkurat omslutter ikon og
   navn. Også ved flere med samme status har hver sitt ikon og navn som
   samlet draggable og egen informasjonsboble. Prøv responsivt to indre
@@ -230,6 +237,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
 - Celler der personen er til stede uten status, ser tomme ut. Den stiplede
   Til stede-konturen vises bare ved hover, tastaturfokus og når cellen er
   slippmål; cellen kan fortsatt dras fra (Peder 27.11.2026).
+- Den nederste raden har kant også nederst, siden rullefeltet står under
+  den (Peder 30.11.2026, #646).
 - Siktet (Peder 30.11.2026, #646): når pekeren står på en celle, eller
   cellen har synlig tastaturfokus, får raden til venstre for cellen med
   navnet og kolonnen over den med datoen en subtil farge (`--kal-sikte`, en

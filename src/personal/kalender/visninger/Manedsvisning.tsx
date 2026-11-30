@@ -23,6 +23,9 @@ export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger
   const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   const forste = uker[0] ?? []
+  /** Hjørnene nederst i rammen: dagene der følger rundingen, så markeringen av i dag ikke kuttes. */
+  const hjorne = (r: number, k: number) =>
+    r !== uker.length - 1 ? '' : [k === 0 ? 'maned__dag--hjorne-v' : '', k === kolonner.length - 1 ? 'maned__dag--hjorne-h' : ''].filter(Boolean).join(' ')
   return (
     <div className="maned" style={{ ['--kolonner' as string]: kolonner.length }} onKeyDown={piltaster}>
       {forste.map((x) => (
@@ -33,7 +36,7 @@ export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger
       {uker.map((uke, r) =>
         uke.map((x, k) =>
           x.vises || !isWeekend(x.dato) ? (
-            <Dagen key={x.dato} x={x} mnd={dag.slice(0, 7)} rad={r} kol={k} ukestart={k === 0} navn={navn} ctx={ctx} />
+            <Dagen key={x.dato} x={x} mnd={dag.slice(0, 7)} rad={r} kol={k} ukestart={k === 0} hjorne={hjorne(r, k)} navn={navn} ctx={ctx} />
           ) : (
             <div key={x.dato} className="maned__dag maned__dag--tom" aria-hidden="true" />
           ),
@@ -49,6 +52,7 @@ function Dagen({
   rad,
   kol,
   ukestart,
+  hjorne,
   navn,
   ctx,
 }: {
@@ -57,6 +61,7 @@ function Dagen({
   rad: number
   kol: number
   ukestart: boolean
+  hjorne: string
   navn: Map<string, string>
   ctx: Cellehandlinger
 }) {
@@ -82,6 +87,7 @@ function Dagen({
     d.slice(0, 7) !== mnd ? 'maned__dag--utenfor' : '',
     plan.arbeidsdag ? '' : 'maned__dag--fri',
     x.vises ? '' : 'maned__dag--skjult',
+    hjorne,
   ]
   return (
     <div

@@ -329,9 +329,9 @@ describe('dagsvisningen', () => {
     // Lise begynner i morgen og står ikke i lista i dag.
     expect(screen.queryByText('Lise Fiktiv')).toBeNull()
     expect(screen.getByText('Per Hansen')).toBeTruthy()
-    fireEvent.change(screen.getByRole('slider', { name: 'Del inn etter' }), { target: { value: '1' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Grupper etter' }), { target: { value: '1' } })
     expect(endre).toHaveBeenCalledWith({ kategori: 'stilling', sortering: 'navn' })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sorter etter' }), { target: { value: 'status' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Sorter etter' }), { target: { value: '2' } })
     expect(endre).toHaveBeenLastCalledWith({ kategori: 'tilstede', sortering: 'status' })
   })
 
@@ -339,7 +339,10 @@ describe('dagsvisningen', () => {
     const { ctx } = oppsett()
     render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'stilling', sortering: 'stilling' }} endreValg={vi.fn()} />)
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['LIS 3', 'Overlege 1'])
-    expect((screen.getByRole('combobox', { name: 'Sorter etter' }) as HTMLSelectElement).value).toBe('navn')
+    // Bare Navn og Status ved inndeling etter stilling.
+    const sortering = screen.getByRole('slider', { name: 'Sorter etter' })
+    expect(sortering.getAttribute('aria-valuetext')).toBe('Navn')
+    expect(sortering.getAttribute('max')).toBe('1')
     const rad = celle('f1', I_DAG)
     expect(rad.querySelector('[data-flytt="e1"]')).not.toBeNull()
   })
@@ -365,6 +368,22 @@ describe('månedsvisningen', () => {
     // Hele dagen er slippmål for en datoflytting (uten person).
     expect(kort.closest('.maned__dag')?.getAttribute('data-mal-dato')).toBe(I_DAG)
     expect(kort.closest('.maned__dag')?.hasAttribute('data-mal-person')).toBe(false)
+  })
+
+  it('hjørnene nederst følger rammens runding, med og uten helg', () => {
+    for (const visHelg of [true, false]) {
+      const { ctx } = oppsett({ visHelg })
+      render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
+      const rammen = document.querySelector<HTMLElement>('.maned')!
+      const dagene = [...rammen.children]
+      const kolonner = Number(rammen.style.getPropertyValue('--kolonner'))
+      expect(kolonner).toBe(visHelg ? 7 : 5)
+      // Desember 2026: den siste uka begynner mandag 28. desember.
+      expect([...document.querySelectorAll('.maned__dag--hjorne-v')]).toEqual([dagene[dagene.length - kolonner]])
+      expect(dagene[dagene.length - kolonner]?.getAttribute('data-mal-dato')).toBe('2026-12-28')
+      expect([...document.querySelectorAll('.maned__dag--hjorne-h')]).toEqual([dagene[dagene.length - 1]])
+      cleanup()
+    }
   })
 
   it('A-KAL-04: datoen og uka navigerer, plussknappen åpner boblen uten person', async () => {
