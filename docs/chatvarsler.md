@@ -4,7 +4,9 @@ Leses når varslene om nye meldinger i gruppechatten og direktemeldingene
 endres: hva de viser, hvem som får dem, og hvordan de sendes. Peder ba om dem
 19.11.2026: «Innfør muligheten for å få skrivebordsvarsler eller varsler på
 mobil hvis man får nye meldinger i chatten. Hvis man trykker på varslet, skal
-man komme direkte til den aktuelle chatten.»
+man komme direkte til den aktuelle chatten.» Den direkte veien til samtalen
+er senere tatt bort: varselet viser en fast tekst og åpner Chat (Peders valg
+30.11.2026, se «Hva varselet viser»).
 
 Infrastrukturen brukes nå også av de andre formålene, med planlagte varsler
 ([enhetsvarsler.md](enhetsvarsler.md), #600). Det som står her om
@@ -21,15 +23,15 @@ abonnementene, krypteringen, tjenestearbeideren og nøklene, gjelder dem alle.
 - Et varsel kommer når noen andre skriver i en gruppechat man er aktivt
   medlem av, eller sender en direktemelding man kan motta (bryteren på, ikke
   blokkert, samtalen ikke dempet), og «Chatmeldinger» står på.
-- Varselet sier **aldri hva som er skrevet eller hvem som skrev det**: bare
-  gruppens navn eller «Direktemelding», og hvor mange uleste det er.
-  Trykk på varselet åpner samtalen (`#/chat/gruppe/<id>` eller
-  `#/chat/direkte/<id>`), i et vindu med appen som alt er åpent, ellers i et nytt.
+- Varselet viser **alltid bare «OUSFAR: Du har et nytt varsel»**: ikke hva
+  som er skrevet, hvem som skrev det, gruppens navn eller antallet uleste.
+  Trykk på varselet åpner Chat (`#/chat`), ikke samtalen, i et vindu med
+  appen som alt er åpent, ellers i et nytt.
 - Har mottakeren alt lest meldingen (samtalen er åpen), kommer det ikke noe
   varsel. Ellers vises det, også når appen er åpen: nettleserne krever at
   hvert varsel som leveres, vises (`userVisibleOnly`).
-- Et nytt varsel om den samme samtalen erstatter det forrige, så det blir
-  ett per samtale.
+- Alle varslene fra OUSFAR har det samme merket, så et nytt erstatter det
+  forrige: det står høyst ett på enheten.
 - Varslene slutter når man slår av, logger ut (på enheten også når serveren
   ikke svarer), mister tilgangen til gruppen eller OUSFAR, eller en annen
   konto logger inn i den samme nettleseren.
@@ -79,8 +81,7 @@ eller avsendernavn krever et nytt ja fra Peder.
    Abonnementet, tjenestearbeideren og eieren er felles for alle faner i
    nettleseren. Påslag, avslag, synkroniseringen ved innlogging og
    avslutningen ved utlogging skjer derfor én om gangen i hele nettleseren, i
-   rekkefølge (Web Locks, `ousfar/chatvarsler/enhet`; uten den støttes ikke
-   varslene), og hver gjelder bare kontoen som er logget inn når den kjører:
+   rekkefølge (Web Locks, `ousfar/chatvarsler/enhet`), og hver gjelder bare kontoen som er logget inn når den kjører:
    en sen avslåing eller utlogging fra en tidligere konto rører ikke
    abonnementet til en som har logget inn etterpå, i samme fane eller en
    annen, og slettingen (`slett_pushabonnement`) sendes bare med den
@@ -92,7 +93,9 @@ eller avsendernavn krever et nytt ja fra Peder.
    operasjonen sjekker før hver ny bivirkning (abonnere, lagre, avslutte,
    føre inn eieren) at den ikke er stoppet; et kall nettleseren eller serveren
    allerede har begynt på, kan likevel bli ferdig senere: et sent abonnement
-   får ingen eier og avsluttes av den neste synkroniseringen eller det neste
+   får ingen eier med endepunktet; hører det ifølge lageret til kontoen som er
+   logget inn, gjelder det først når serveren har bekreftet det for kontoen,
+   ellers avsluttes det av den neste synkroniseringen eller det neste
    påslaget, og en sen lagring gjelder et endepunkt som da er avsluttet på
    enheten, så push-tjenesten avviser det, og serveren sletter raden
    (`borte`). Tillatelsesdialogen vises før enheten holdes (den kan stå så
@@ -155,27 +158,62 @@ eller avsendernavn krever et nytt ja fra Peder.
    varselet til tjenestearbeideren gjennom DevTools; at en ekte push-tjeneste
    avviser et avsluttet endepunkt, og visningen på låseskjermen, prøves på
    fysiske enheter (K-VAR-4). Hvilken konto abonnementet på enheten hører
-   til, står i nettleserens lokale lager (`EIERNOKKEL` i
-   `src/chatvarsler/enhet.ts`) sammen med endepunktet det gjelder og når
-   påslaget begynte; en eier for et annet endepunkt gjelder ikke. Uten lokalt lager slås varslene ikke på, og eieren
-   glemmes bare for det endepunktet som ble avsluttet. Bryteren står på bare
-   når abonnementet hører til kontoen som ser den; en annen kontos abonnement
-   vises som av. Den leses på nytt etter hver operasjon og når en annen fane
-   endrer eieren.
+   til, står i nettleserens lokale lager (`src/chatvarsler/enhet.ts`):
+   kontoen under `TIDLIGERE_EIERNOKKEL` (den skriver både denne versjonen og
+   en fane med versjonen fra før), og den samme kontoen med endepunktet og når
+   påslaget begynte under `EIERNOKKEL`. Eieren er bekreftet bare når begge
+   sier det samme for abonnementet som står; ellers gjelder den bare for
+   kontoen som er logget inn, og bare til serveren har bekreftet at
+   endepunktet står på den (da føres den inn med endepunktet); står det på en
+   annen konto, avsluttes det. Eieren glemmes når abonnementet den gjelder,
+   er avsluttet, eller ikke står på enheten lenger. Bryteren står på bare når
+   abonnementet hører til kontoen som ser den, bekreftet; en annen kontos
+   abonnement vises som av. Den leses på nytt etter hver operasjon og når en
+   annen fane endrer eieren.
+   **Nettlesere uten lås eller lager.** Uten Web Locks eller lokalt lager
+   kan ikke fanene vite hvem abonnementet hører til, eller holde seg unna
+   hverandre. Da kan varsler ikke slås på (bryteren sier at nettleseren ikke
+   kan vise varsler fra OUSFAR), men et abonnement som står fra før, leses
+   likevel: innloggingssiden og varselinnstillingene sier fra om det («… lar
+   ikke OUSFAR styre dem lenger»), med knappen som avslutter det og veien til
+   nettleserens innstillinger, og synkroniseringen ved innlogging og
+   utloggingen avslutter det og sletter det hos serveren for kontoen. En
+   avlesning som ikke svarer, regnes ikke som at det ikke finnes noe.
    **Oppdateringen.** Enheter som har slått på før denne versjonen, har en
    eldre tjenestearbeider, som viser det serveren sender, og eieren lagret
-   som bare kontoen (`TIDLIGERE_EIERNOKKEL`). Fordi serveren nå bare sender
-   den faste teksten, viser også den gamle arbeideren bare den, mens appen er
-   lukket og før enheten har hentet den nye. Den nye arbeideren tar over med
-   en gang nettleseren henter den (ved navigering i appen og minst hvert
-   døgn), også mens faner med appen er åpne, og fjerner varslene den gamle
-   viste, som kan ha innhold fra før. Abonnementet beholdes: finnes bare den
-   gamle eieren, gjelder den for abonnementet som finnes, og eieren føres inn
-   på nytt (med endepunktet) når serveren har bekreftet at abonnementet er
-   lagret for kontoen. Hører det til en annen konto hos serveren, avsluttes
-   det; svarer ikke serveren, beholdes det og prøves igjen. Den gamle
-   nøkkelen skrives fortsatt sammen med den nye og fjernes med den, så en
-   fane som ennå ikke er lastet på nytt, ser det samme.
+   som bare kontoen (`TIDLIGERE_EIERNOKKEL`).
+   - *Tjenestearbeideren:* serveren sender nå bare den faste teksten, så også
+     den gamle arbeideren viser bare den for varsler som sendes etter
+     utrullingen. Den nye tar over med en gang nettleseren henter den (ved
+     navigering i appen og minst hvert døgn), også mens faner med appen er
+     åpne, og fjerner varslene den gamle viste.
+   - *Restvinduet:* varsler som alt er sendt før utrullingen, kan ikke gjøres
+     om. Serveren på main sendte gruppens navn, antallet uleste og adressen
+     til samtalen, med levetid 24 timer hos push-tjenesten. En enhet som var
+     avslått eller uten nett da, kan få et slikt varsel levert inntil et døgn
+     etter utsendingen, og den gamle arbeideren viser det med innholdet til
+     enheten har hentet den nye. Varsler den gamle alt viser, står til den
+     nye tar over (eller brukeren fjerner dem). Det er det samme som appen
+     viser i dag, og bare i overgangen. Nettleserkontrollen viser det (K11).
+   - *Abonnementet:* det beholdes. Kontoen i den gamle nøkkelen gjelder for
+     abonnementet som står, til serveren har bekreftet at det er lagret for
+     kontoen (synkroniseringen ved innlogging og lasting); da føres eieren
+     inn med endepunktet. Hører det til en annen konto hos serveren,
+     avsluttes det; svarer ikke serveren, beholdes det og prøves igjen, og
+     bryteren står av så lenge.
+   - *Faner som ikke er lastet på nytt:* de kjører koden fra main, holder
+     ikke låsen og skriver bare den gamle nøkkelen. Appens egen sjekk etter
+     ny versjon (`Oppdateringsmelding`) laster dem på nytt eller ber om det
+     innen et minutt mens de vises. Til da avklarer de nye fanene enheten
+     hver gang den gamle nøkkelen endres: et abonnement den gamle fanen har
+     slått på for kontoen som er logget inn, bekreftes hos serveren og
+     beholdes; et som står for en annen konto, avsluttes. Et abonnement uten
+     eier røres ikke da (en gammel fane kan være midt i et påslag), og
+     heller ikke et som alt er bekreftet (fanen kan ennå ikke ha fått med
+     seg en ny innlogging, eller ha en tillatelsesdialog åpen); de avklares
+     ved neste innlogging. En gammel fane kan fortsatt avslutte
+     abonnementet til kontoen som er logget inn nå (den spør ikke hvem det
+     hører til); da viser de nye fanene av, og ingen annen konto får varsler.
 2. **Køen.** Utløserne `gruppemeldinger_chatvarsel` og
    `direktemeldinger_chatvarsel` legger en ny melding i køen når minst én
    mottaker har et abonnement. Mottakerne avgjøres av
@@ -270,7 +308,9 @@ Endres `favicon.svg`, lages de på nytt.
   operasjon over fristen, sene svar etter at en operasjon er stoppet, og
   samme konto i to faner), oppdateringen fra den gamle eieren (beholdt,
   ført inn etter serveren, avsluttet når den hører til en annen, og faner med
-  den gamle og den nye koden om hverandre), at tjenestearbeideren, databasen
+  den gamle og den nye koden om hverandre, også med koden fra main i en fane
+  som ikke er lastet på nytt, `src/__tests__/hjelp/framain/`), nettlesere
+  uten lås eller lager med et abonnement fra før, at tjenestearbeideren, databasen
   og appen er enige om adressene, at tjenestearbeideren alltid viser den
   faste teksten og bare åpner delen av appen, og at en ny versjon tar over
   og fjerner de gamle varslene. Den falske nettleseren har ett abonnement
@@ -281,6 +321,6 @@ Endres `favicon.svg`, lages de på nytt.
 - `src/__tests__/qa/chatvarslernettleser.ts`: tjenestearbeideren i en ekte
   nettleser i det lokale testmiljøet (varselet vises med den faste teksten
   og åpner Chat). Oppdateringen fra versjonen på main prøves i
-  `kalendervarslernettleser.ts` (K11).
+  `kalendervarslernettleser.ts` (K11 og K12).
   Push-tjenesten og nøkkelen etterlignes i `src/__tests__/qa/pushhjelp.ts`,
   felles med `kalendervarslernettleser.ts` (docs/enhetsvarsler.md).

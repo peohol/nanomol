@@ -294,9 +294,10 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
   alt feiler (varslene som vises, fjernes, og innloggingssiden sier fra), en
   tillatelsesdialog som står mens en annen konto slår på, og «Slå av
   varslene» fra en innloggingsside som står igjen, i kø bak påslaget til den
-  nye kontoen, og oppdateringen fra versjonen på main (K11: abonnementet og
+  nye kontoen, oppdateringen fra versjonen på main (K11: abonnementet og
   eieren beholdes, og den nye tjenestearbeideren tar over mens fanene er
-  åpne og fjerner de gamle varslene). Levering gjennom en ekte
+  åpne og fjerner de gamle varslene, også et som ble sendt før
+  oppdateringen), og en fane med koden fra main samtidig med en ny (K12). Levering gjennom en ekte
   push-tjeneste og visningen på låseskjermen prøves på fysiske enheter
   (K-VAR-4), også at push-tjenesten avviser et avsluttet endepunkt.
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.
