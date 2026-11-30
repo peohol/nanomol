@@ -7,13 +7,12 @@
  * åpner adressen i appen når brukeren trykker på det. Den mellomlagrer ingenting og
  * svarer ikke på noen forespørsler, så appen lastes som før.
  *
- * Varselet er kryptert for denne nettleseren og har bare tittel, tekst,
- * adressen i appen og et merke (`supabase/functions/_delt/enhetsvarsel.ts`).
- * Innholdet vises bare når kontoen som er logget inn i nettleseren, er den
- * abonnementet hører til (`src/chatvarsler/visning.ts`, lest uten nettet).
- * Ellers, og når det ikke kan leses, vises en fast tekst uten noe om hva
- * varselet gjelder: etter utlogging, etter et kontobytte, og når nettleseren
- * ikke avsluttet abonnementet.
+ * Varselet viser alltid den samme faste teksten, uansett hva serveren sendte,
+ * og åpner bare den delen av appen det gjelder (Chat, Kalender), aldri den
+ * bestemte samtalen eller dagen. Så viser enheten aldri noe fra en konto,
+ * heller ikke fra en tidligere konto som ikke er logget inn lenger, når
+ * nettleseren ikke avsluttet abonnementet (docs/chatvarsler.md, «Hva
+ * varselet viser»). Hva det gjelder, ser brukeren først i appen, logget inn.
  * Hver push viser et varsel: abonnementet er laget med `userVisibleOnly`, og
  * nettlesere som ikke får se et varsel, viser sitt eget eller slutter å levere.
  * Har mottakeren alt lest meldingen, sendes det ikke noe.
@@ -29,70 +28,30 @@ const MELDING = 'ousfar-chatvarsel-apne'
 
 const ikon = new URL('ikon-192.png', self.registration.scope).href
 
-/** Varselet uten innhold. */
-const NOYTRALT = { tittel: 'OUSFAR', tekst: 'Du har et nytt varsel', sti: '#/', merke: 'ousfar' }
+/** Det varselet alltid viser. */
+const TITTEL = 'OUSFAR'
+const TEKST = 'Du har et nytt varsel'
 
-/** Hvem varselet kan vise innhold for (`src/chatvarsler/visning.ts`). */
-const VISNINGSBASE = 'ousfar-varselvisning'
-const VISNINGSTABELL = 'visning'
-const VISNINGSNOKKEL = 'gjeldende'
-const VISNINGSFRIST = 2000
-
-/** Sant bare når kontoen som er logget inn, er den abonnementet hører til; ellers, og ved feil eller uten svar, usant. */
-function kanViseInnhold() {
-  return new Promise((ok) => {
-    const tidtaker = setTimeout(() => ok(false), VISNINGSFRIST)
-    const svar = (verdi) => {
-      clearTimeout(tidtaker)
-      ok(verdi)
-    }
-    try {
-      const apnes = self.indexedDB.open(VISNINGSBASE, 1)
-      apnes.onupgradeneeded = () => apnes.result.createObjectStore(VISNINGSTABELL)
-      apnes.onerror = () => svar(false)
-      apnes.onsuccess = () => {
-        const db = apnes.result
-        const ferdig = (verdi) => {
-          db.close()
-          svar(verdi)
-        }
-        try {
-          const les = db.transaction(VISNINGSTABELL, 'readonly').objectStore(VISNINGSTABELL).get(VISNINGSNOKKEL)
-          les.onsuccess = () => {
-            const v = les.result
-            ferdig(Boolean(v && typeof v.innlogget === 'string' && v.innlogget === v.eier))
-          }
-          les.onerror = () => ferdig(false)
-        } catch {
-          ferdig(false)
-        }
-      }
-    } catch {
-      svar(false)
-    }
-  })
+/** Delen av appen en adresse hører til (`#/chat/gruppe/…` gir `#/chat`), eller forsiden. */
+function del(sti) {
+  return erSti(sti) ? `#/${sti.slice(2).split('/')[0]}` : '#/'
 }
 
-self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (hendelse) => hendelse.waitUntil(self.clients.claim()))
-
+/** Bare delen av appen varselet gjelder; tittelen, teksten og merket fra serveren brukes ikke. */
 function lesVarsel(data) {
   try {
     const v = data && data.json()
-    if (v && typeof v.tittel === 'string' && typeof v.tekst === 'string' && erSti(v.sti)) {
-      return { tittel: v.tittel, tekst: v.tekst, sti: v.sti, merke: typeof v.merke === 'string' ? v.merke : 'ousfar' }
-    }
+    return { sti: del(v && v.sti) }
   } catch {
-    // Ukjent innhold: varselet under sier bare at det er noe nytt.
+    return { sti: '#/' }
   }
-  return NOYTRALT
 }
 
 async function vis(hendelse) {
-  const varsel = (await kanViseInnhold()) ? lesVarsel(hendelse.data) : NOYTRALT
-  await self.registration.showNotification(varsel.tittel, {
-    body: varsel.tekst,
-    tag: varsel.merke,
+  const varsel = lesVarsel(hendelse.data)
+  await self.registration.showNotification(TITTEL, {
+    body: TEKST,
+    tag: 'ousfar',
     renotify: true,
     icon: ikon,
     badge: ikon,
@@ -104,7 +63,7 @@ self.addEventListener('push', (hendelse) => hendelse.waitUntil(vis(hendelse)))
 
 /** Åpner adressen i appen: i et vindu med appen som alt er åpent, ellers i et nytt. */
 async function apne(sti) {
-  const trygg = erSti(sti) ? sti : '#/'
+  const trygg = del(sti)
   const adresse = new URL(self.registration.scope)
   adresse.hash = trygg
   const vinduer = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })

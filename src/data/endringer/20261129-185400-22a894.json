@@ -11,9 +11,9 @@
     "Under varslene og nederst i fanen Mine vakter kan du velge påminnelser før dine egne publiserte vakter og oppgaver i kalenderen: for hver oppgavetype inntil tre, fra samme dag til sju dager før, på det klokkeslettet du velger. Begge stedene viser de samme valgene.",
     "Påminnelsene følger planen: flyttes eller fjernes en vakt i den publiserte planen, flyttes eller fjernes påminnelsen også. Kladden gir aldri påminnelser.",
     "Du kan også få et varsel når noen andre endrer vaktene eller oppgavene dine i den publiserte planen. Det er av til du slår det på.",
-    "Et varsel åpner kalenderen i fagmiljøet det gjelder. Arbeider du i et annet fagmiljø, får du først spørsmål om å bytte.",
-    "Varslet viser bare at du har en vakt eller oppgave, ikke hvilken, slik at ingenting fra kalenderen står på låseskjermen.",
-    "Varsler på denne enheten viser bare «Du har et nytt varsel» når kontoen de hører til, ikke er logget inn i nettleseren. Ble varslene ikke slått av ved utlogging, sier innloggingssiden fra og lar deg slå dem av der."
+    "Et trykk på varselet åpner Kalender. Selve dagen åpner du fra appen, i fagmiljøet du arbeider i.",
+    "Varsler på denne enheten viser alltid bare «OUSFAR: Du har et nytt varsel», også for chatten, og et trykk åpner bare den delen av appen det gjelder (Chat eller Kalender). Hva det gjelder, ser du når du er logget inn.",
+    "Ble varslene ikke slått av ved utlogging, sier innloggingssiden fra og lar deg slå dem av der."
   ],
   "bareSystemarkitekter": true
 }

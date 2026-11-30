@@ -14,9 +14,9 @@
  * Punktene: bryteren står av i varselinnstillingene (bjella → ⚙), med
  * «Chatmeldinger» under, og veien dit fra Innstillinger → Chat; å slå på lagrer
  * abonnementet; en ny direktemelding legges i køen og gir varsel til Ada; hver
- * push viser et varsel, også mens appen er i bruk, med tittel og tekst uten
- * meldingen; trykk åpner samtalen i vinduet som er åpent; mobil og
- * mørkt tema; utlogging sletter abonnementet.
+ * push viser et varsel, også mens appen er i bruk, alltid med den faste teksten
+ * «OUSFAR: Du har et nytt varsel»; trykk åpner Chat (ikke samtalen) i vinduet
+ * som er åpent; mobil og mørkt tema; utlogging sletter abonnementet.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
@@ -185,28 +185,29 @@ try {
     })
   })
 
-  await punkt('V5 med appen i bakgrunnen vises varselet, med tittel og tekst uten meldingen', async () => {
+  await punkt('V5 med appen i bakgrunnen vises varselet, med den faste teksten og uten samtalen', async () => {
     const annen: Side = await kontekst.newPage()
     await annen.goto('about:blank')
     await annen.bringToFront()
     await lever()
     await innen(5_000, 'varselet', async () => (await synlige()).length > 0)
     const [v] = await synlige()
-    krev(v!.tittel === 'Direktemelding' && v!.tekst === 'Du har fått en ny direktemelding', JSON.stringify(v))
-    krev(v!.sti === `#/chat/direkte/${samtale}` && v!.merke === `chat:direkte:${samtale}`, JSON.stringify(v))
+    krev(v!.tittel === 'OUSFAR' && v!.tekst === 'Du har et nytt varsel', JSON.stringify(v))
+    krev(v!.sti === '#/chat' && v!.merke === 'ousfar' && !JSON.stringify(v).includes(samtale), JSON.stringify(v))
     await annen.close()
     return `«${v!.tittel}: ${v!.tekst}»`
   })
 
-  await punkt('V6 trykk på varselet åpner samtalen i vinduet som er åpent', async () => {
+  await punkt('V6 trykk på varselet åpner Chat i vinduet som er åpent', async () => {
     await ada.goto(`${miljo.url}/#/`)
     await ada.getByRole('button', { name: /^Kontoen din/ }).waitFor({ timeout: 30_000 })
     // Det tjenestearbeideren gjør ved et trykk; å gi fokus krever et ekte trykk og kan avvises her.
     await arbeider()
       .evaluate((sti: string) => (globalThis as unknown as { apne: (s: string) => Promise<unknown> }).apne(sti), innhold.sti)
       .catch(() => undefined)
-    await innen(10_000, 'adressen', async () => (await ada.evaluate(() => location.hash)) === innhold.sti)
-    await ada.getByRole('main', { name: 'Grupper og samtaler' }).getByText('Syntetisk hemmelig tekst').waitFor({ timeout: 20_000 })
+    // Tjenestearbeideren åpner bare delen av appen, uansett adressen serveren sendte.
+    await innen(10_000, 'adressen', async () => (await ada.evaluate(() => location.hash)) === '#/chat')
+    await ada.getByRole('main', { name: 'Grupper og samtaler' }).waitFor({ timeout: 20_000 })
     await bilde(ada, '03-samtalen-apnet-pc')
   })
 

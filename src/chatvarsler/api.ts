@@ -7,7 +7,6 @@
 import { klient } from '../auth/klient'
 import { innlogget, rpcForKonto } from '../auth/kontobundet'
 import { EndepunktOpptatt, LAASNAVN, lagChatvarsler, type Varselserver } from './enhet'
-import { lagVisningslager } from './visning'
 
 const FUNKSJON = 'chatvarsel'
 
@@ -31,25 +30,6 @@ export const varselserver: Varselserver = {
   slett: (endepunkt, bruker) => rpc('slett_pushabonnement', { endepunkt }, bruker),
 }
 
-/** Hvem varslene på enheten kan vise innhold for (`visning.ts`), eller `null` utenfor en nettleser. */
-const visning =
-  typeof window === 'undefined'
-    ? null
-    : lagVisningslager(
-        (() => {
-          try {
-            return window.indexedDB ?? null
-          } catch {
-            return null
-          }
-        })(),
-      )
-
-/** Fører inn kontoen som er logget inn i nettleseren nå, så tjenestearbeideren vet hvem varslene kan vise innhold for. */
-export async function meldInnlogget(bruker: string | null): Promise<void> {
-  await visning?.skriv({ innlogget: bruker })
-}
-
 /** Varslene på denne enheten, eller `null` utenfor en nettleser. */
 export const chatvarsler =
   typeof window === 'undefined'
@@ -65,7 +45,6 @@ export const chatvarsler =
           }
         })(),
         server: varselserver,
-        visning: visning ?? undefined,
         innlogget,
         laas: window.navigator.locks ? <T,>(operasjon: () => Promise<T>) => window.navigator.locks.request(LAASNAVN, operasjon) as Promise<T> : null,
         vedLagerendring: (lytter) => {
@@ -77,16 +56,14 @@ export const chatvarsler =
       })
 
 /**
- * Før utlogging: først, uten nettet, slutter varslene på enheten å vise
- * innhold. Så avsluttes abonnementet på enheten, og slettingen hos serveren
- * sendes mens kontoen er logget inn. Venter høyst tre sekunder; utloggingen
- * går uansett, og avslutningen på enheten (som har egne frister) fortsetter.
- * Står abonnementet igjen, sier innloggingssiden fra (`Uavklartevarsler`);
- * det avsluttes ved neste innlogging på enheten, eller slettes når
- * push-tjenesten sier at det er borte.
+ * Før utlogging: varslene som vises på enheten, fjernes, abonnementet
+ * avsluttes på enheten, og slettingen hos serveren sendes mens kontoen er
+ * logget inn. Venter høyst tre sekunder; utloggingen går uansett, og
+ * avslutningen på enheten fortsetter. Står abonnementet igjen, sier
+ * innloggingssiden fra (`Uavklartevarsler`); det avsluttes ved neste
+ * innlogging på enheten, eller slettes når push-tjenesten sier at det er borte.
  */
 export async function avsluttVarslerVedUtlogging(bruker: string | null): Promise<void> {
   if (!chatvarsler || !bruker) return
-  await meldInnlogget(null)
   await Promise.race([chatvarsler.vedUtlogging(bruker).catch(() => undefined), new Promise((ferdig) => setTimeout(ferdig, 3000))])
 }

@@ -6,14 +6,12 @@
  * `lagre_pushabonnement` og `slett_pushabonnement`: bare med innloggingen til
  * kontoen det gjelder, og et endepunkt som står på en annen konto, lagres
  * ikke. Push-tjenesten leverer bare til abonnementer som står på enheten
- * (`levert`), også når raden står hos serveren. Tjenestearbeideren viser
- * innhold bare når kontoen som er logget inn, er eieren (`viserInnhold`, som
- * `public/chatvarsler.js`). Bare syntetiske kontoer.
+ * (`levert`), også når raden står hos serveren. Varslene som vises, står i
+ * `vist`. Bare syntetiske kontoer.
  */
 import { vi } from 'vitest'
 import { AnnenKonto } from '../../auth/annenkonto'
 import { EIERNOKKEL, EndepunktOpptatt, lagChatvarsler, type Chatvarsler, type Lagretabonnement, type Varselserver } from '../../chatvarsler/enhet'
-import type { Visning } from '../../chatvarsler/visning'
 
 export const NOKKEL = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
 export const NYTT = 'https://fcm.googleapis.com/fcm/send/ny'
@@ -25,9 +23,8 @@ const nokkelbytes = (b64: string) => {
 
 /**
  * Hvordan nettleseren svarer når et abonnement avsluttes (`unsubscribe`) eller
- * tjenestearbeideren avregistreres (`unregister`): `ok`, `usann` (svarer
- * `false`), `avvist` (kaster) eller `henger` (svarer aldri). Bare `ok` fjerner
- * noe.
+ * leses: `ok`, `usann` (svarer `false`), `avvist` (kaster) eller `henger`
+ * (svarer aldri). Bare `ok` fjerner noe.
  */
 export type Nettlesersvar = 'ok' | 'usann' | 'avvist' | 'henger'
 
@@ -68,7 +65,7 @@ export interface Nettleseroppsett {
   svar?: NotificationPermission
   stotte?: boolean
   ua?: string
-  /** Kontoen i det lokale lageret som abonnementet hører til. */
+  /** Kontoen i det lokale lageret som abonnementet fra før (`abonnement`) hører til. */
   eier?: string | null
   /** Et abonnement på enheten fra før, med dette endepunktet. */
   abonnement?: string | null
@@ -84,13 +81,13 @@ export interface Nettleseroppsett {
   utenLaas?: boolean
   /** Hver fane med sin egen lås, som før låsen var felles (bare for å vise hva låsen gjør). */
   laasPerFane?: boolean
-  /** Hvordan nettleseren svarer på `unsubscribe`, `unregister` og avlesningen av abonnementet; kan byttes underveis (`atferd`). */
+  /** Hvordan nettleseren svarer på `unsubscribe` og avlesningen av abonnementet; kan byttes underveis (`atferd`). */
   avslutt?: Nettlesersvar
-  avregistrer?: Nettlesersvar
   les?: Nettlesersvar
-  /** Hvor lenge appen venter på nettleseren og på serveren (`frist` og `serverfrist` i `lagChatvarsler`). */
+  /** Fristene i `lagChatvarsler`. */
   frist?: number
   serverfrist?: number
+  operasjonsfrist?: number
 }
 
 export function falskNettleser({
@@ -107,15 +104,13 @@ export function falskNettleser({
   utenLaas = false,
   laasPerFane = false,
   avslutt = 'ok',
-  avregistrer = 'ok',
   les = 'ok',
   frist,
   serverfrist,
+  operasjonsfrist,
 }: Nettleseroppsett = {}) {
   const okt = { konto }
-  const atferd = { avslutt, avregistrer, les }
-  /** Det tjenestearbeideren leser (`visning.ts`); appen fører inn kontoen ved innlogging og utlogging (`byttKonto`). */
-  const visning: Visning = { innlogget: konto, eier: null }
+  const atferd = { avslutt, les }
   /** Som en avlesning i nettleseren: `ok` gir svaret, ellers avvises den eller henger. */
   const lest = async <T>(svar: () => T): Promise<T> => {
     if (atferd.les === 'henger') return new Promise<T>(() => undefined)
@@ -130,7 +125,7 @@ export function falskNettleser({
   }
   const fra = abonnement === null ? null : nytt(abonnement)
   let registrert = fra !== null
-  const lager = new Map<string, string>(eier ? [[EIERNOKKEL, eier]] : [])
+  const lager = new Map<string, string>(eier ? [[EIERNOKKEL, JSON.stringify({ konto: eier, endepunkt: abonnement ?? 'ukjent', kl: 0 })]] : [])
   /** Endepunktene hos serveren, med kontoen de står på. */
   const server_ = new Map<string, string>(Object.entries(rader))
   const lagret: Lagretabonnement[] = []
@@ -164,14 +159,13 @@ export function falskNettleser({
     permission: tillatelse,
     requestPermission: vi.fn(async () => (Notification.permission = svar)),
   }
-  // Som i nettleseren: en avregistrert tjenestearbeider tar abonnementene med seg.
-  const unregister = vi.fn(() =>
-    svarSom(atferd.avregistrer, () => {
-      abonnert.clear()
-      registrert = false
-    }),
-  )
-  const registreringen = { pushManager, unregister }
+  /** Varslene som vises fra appen. */
+  const vist: { tittel: string; close: () => void }[] = []
+  const visVarsel = (tittel: string) => {
+    const v = { tittel, close: () => void vist.splice(vist.indexOf(v), 1) }
+    vist.push(v)
+  }
+  const registreringen = { pushManager, getNotifications: async () => [...vist] }
   const register = vi.fn(async () => {
     registrert = true
     return registreringen
@@ -206,7 +200,8 @@ export function falskNettleser({
   const fanelyttere = new Map<number, Set<(nokkel: string | null) => void>>()
   let faner = 0
 
-  function fane(): Chatvarsler {
+  /** En fane; `innlogget` erstatter avlesningen av innloggingen i den (som en som ikke svarer). */
+  function fane(innlogget: () => Promise<string | null> = async () => okt.konto): Chatvarsler {
     const nr = ++faner
     const lyttere = new Set<(nokkel: string | null) => void>()
     fanelyttere.set(nr, lyttere)
@@ -232,21 +227,16 @@ export function falskNettleser({
         },
       },
       server,
-      innlogget: async () => okt.konto,
+      innlogget,
       laas: utenLaas ? null : laasPerFane ? lagLaas() : felles,
       vedLagerendring: (f) => {
         lyttere.add(f)
         return () => void lyttere.delete(f)
       },
       grunnadresse: 'https://ousfar.example/',
-      visning: {
-        skriv: async (endring) => {
-          Object.assign(visning, endring)
-          return true
-        },
-      },
       frist,
       serverfrist,
+      operasjonsfrist,
     })
   }
 
@@ -286,17 +276,21 @@ export function falskNettleser({
     slettet,
     lager,
     register,
-    unregister,
+    registreringen,
     atferd,
-    visning,
-    /** Om tjenestearbeideren viser innholdet i et varsel nå. */
-    viserInnhold: () => visning.innlogget !== null && visning.innlogget === visning.eier,
-    /** Logger inn `ny` (eller ut, med `null`), slik økten melder det (`meldInnlogget`). */
+    vist,
+    visVarsel,
+    /** Kontoen abonnementet står på i det lokale lageret, eller `null`. */
+    eier: (): string | null => (JSON.parse(lager.get(EIERNOKKEL) ?? 'null') as { konto?: string } | null)?.konto ?? null,
+    /** Endepunktet eieren i det lokale lageret gjelder. */
+    eierAvEndepunkt: (): string | null => (JSON.parse(lager.get(EIERNOKKEL) ?? 'null') as { endepunkt?: string } | null)?.endepunkt ?? null,
+    /** Logger inn `ny`, eller ut med `null`. */
     byttKonto: (ny: string | null) => {
       okt.konto = ny
-      visning.innlogget = ny
     },
     /** Om push-tjenesten leverer et varsel til `endepunkt`: bare når abonnementet står på enheten. */
+    /** Et abonnement push-tjenesten lager på enheten (som et som kommer sent). */
+    nyttAbonnement: (endepunkt: string) => nytt(endepunkt),
     levert: (endepunkt: string) => [...abonnert].some((a) => a.endpoint === endepunkt),
     Notification,
     pushManager,

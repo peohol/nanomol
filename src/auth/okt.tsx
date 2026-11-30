@@ -17,7 +17,7 @@ import {
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Profil } from '@delt/profil'
-import { avsluttVarslerVedUtlogging, meldInnlogget } from '../chatvarsler/api'
+import { avsluttVarslerVedUtlogging } from '../chatvarsler/api'
 import { tilgangFor, type Tilgang } from '../domain/tilgang'
 import * as api from './api'
 import { erKonfigurert, klient } from './klient'
@@ -68,8 +68,6 @@ export function OktProvider({ children }: { children: ReactNode }) {
       if (hendelse === 'SIGNED_OUT') void tomMellomlageret()
       // Det som er husket i minnet, også, når en annen konto tar over.
       const naa = ny?.user.id ?? null
-      // Varslene på enheten viser innhold bare for den som er logget inn (`chatvarsler/visning.ts`).
-      void meldInnlogget(naa)
       if (hendelse === 'SIGNED_OUT' || naa !== forrige) meldOktskifte()
       forrige = naa
       setOkt(ny)

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { chatvarsler as standard } from '../../chatvarsler/api'
-import type { Chatvarsler } from '../../chatvarsler/enhet'
+import type { Chatvarsler, Uavklart } from '../../chatvarsler/enhet'
 import { feiltekst } from '../../enhetsvarsler/feiltekst'
 import { Button } from '../Button'
 
 export const UAVKLART =
-  'Varsler er fortsatt slått på i denne nettleseren for en konto som ikke er logget inn. Varslene viser ikke hva de gjelder.'
+  'Varsler er fortsatt slått på i denne nettleseren for en konto som ikke er logget inn. Varslene viser bare «Du har et nytt varsel».'
 
 /**
  * Sier fra når enheten har et abonnement som ikke hører til `konto` (eller
@@ -15,7 +15,7 @@ export const UAVKLART =
  * Leses på nytt når enheten kan være endret, også i en annen fane.
  */
 export function Uavklartevarsler({ konto, varsler = standard }: { konto: string | null; varsler?: Chatvarsler | null }) {
-  const [uavklart, setUavklart] = useState(false)
+  const [uavklart, setUavklart] = useState<Uavklart | null>(null)
   const [rydder, setRydder] = useState(false)
   const [feil, setFeil] = useState<string | null>(null)
 
@@ -46,7 +46,7 @@ export function Uavklartevarsler({ konto, varsler = standard }: { konto: string 
     setRydder(true)
     setFeil(null)
     try {
-      await varsler.ryddEnheten(konto)
+      await varsler.ryddEnheten(konto, uavklart.endepunkt)
     } catch (aarsak) {
       setFeil(feiltekst(aarsak))
     } finally {

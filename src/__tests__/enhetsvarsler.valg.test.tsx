@@ -42,7 +42,7 @@ function falske(start: Varseltilstand, slaPa: () => Promise<Varseltilstand> = as
     slaAv: vi.fn(async () => 'av' as const),
     synk: vi.fn(async () => undefined),
     vedUtlogging: vi.fn(async () => undefined),
-    uavklart: vi.fn(async () => false),
+    uavklart: vi.fn(async () => null),
     ryddEnheten: vi.fn(async () => undefined),
   }
 }
@@ -545,13 +545,12 @@ describe('bryteren for enheten med nettleserens abonnement, i to faner', () => {
   /**
    * Bruker-1 sitt abonnement står på enheten; bruker-2 har logget inn, og
    * synkroniseringen holdes til porten åpnes (med `feil`: avslutningen feiler
-   * da, og tjenestearbeideren lar seg heller ikke avregistrere).
+   * da).
    */
   function etterKontobytte(feil?: Error) {
     profil = 'bruker-2'
     const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: 'bruker-2', rader: { [A]: 'bruker-1' } })
     const p = port()
-    if (feil) n.atferd.avregistrer = 'avvist'
     n.fra!.unsubscribe.mockImplementationOnce(async () => {
       await p.vent()
       if (feil) throw feil
@@ -603,7 +602,8 @@ describe('bryteren for enheten med nettleserens abonnement, i to faner', () => {
     await waitFor(() => expect(brytere()).toHaveLength(3))
     slipp()
     expect(String(await synk)).toContain(IKKE_AVSLUTTET)
-    expect(n.unregister).toHaveBeenCalled()
+    // Abonnementet står til det kan avsluttes; tjenestearbeideren avregistreres ikke.
+    expect(n.levert(A)).toBe(true)
     await new Promise((r) => setTimeout(r, 20))
     for (const b of brytere()) expect(b.checked).toBe(false)
     // Påslaget gir bruker-2 et eget abonnement likevel.
@@ -650,7 +650,7 @@ describe('bryteren for samme konto i to faner, og varsler som står igjen for en
 
   it('sier fra på innloggingssiden og ved bryteren om varsler som står igjen, og avslutter dem når nettleseren svarer', async () => {
     profil = 'bruker-2'
-    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: null, avslutt: 'usann', avregistrer: 'avvist' })
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: null, avslutt: 'usann' })
     const varsler = n.fane()
     render(
       <>
@@ -668,6 +668,8 @@ describe('bryteren for samme konto i to faner, og varsler som står igjen for en
     // Nettleseren avslutter det ikke: veien til innstillingene vises.
     await userEvent.click(fane('innloggingen').getByRole('button', { name: 'Slå av varslene i denne nettleseren' }))
     await waitFor(() => expect(fane('innloggingen').getByRole('alert').textContent).toContain('nettleserens innstillinger'))
+    // Bruker-2 har logget inn, og nettleseren svarer nå.
+    n.byttKonto('bruker-2')
     n.atferd.avslutt = 'ok'
     await userEvent.click(fane('bryteren').getByRole('button', { name: 'Slå av varslene i denne nettleseren' }))
     await waitFor(() => expect(screen.queryByText(UAVKLART)).toBeNull())

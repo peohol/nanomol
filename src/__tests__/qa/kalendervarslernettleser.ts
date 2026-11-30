@@ -14,8 +14,9 @@
  *   for Vakt 1 lagres og planlegges for den publiserte vakten;
  * - K2 to faner: de samme valgene i begge, og av i den ene står av i den
  *   andre uten ny lasting (og på igjen);
- * - K3 varselet er nøytralt, og et trykk åpner dagen i Sandkasse, med tilbud
- *   om bytte når brukeren arbeider i et annet fagmiljø;
+ * - K3 varselet viser alltid den faste teksten «OUSFAR: Du har et nytt
+ *   varsel», og et trykk åpner bare Kalender, i fagmiljøet brukeren arbeider
+ *   i, aldri dagen eller fagmiljøet serveren sendte;
  * - K4 utlogging mens synkroniseringen i en ny fane (lagringen) og
  *   slettingen hos serveren holdes forbi fristen: abonnementet er avsluttet på
  *   enheten med en gang (push-tjenesten leverer ikke lenger til det gamle
@@ -24,16 +25,22 @@
  *   serverfristen; en sen lagring etterpå gir ikke noe abonnement på enheten,
  *   bare en rad for et avsluttet endepunkt, som serveren sletter når
  *   push-tjenesten sier at det er borte;
- * - K5 av når nettleseren ikke svarer på avslutningen: tjenestearbeideren
- *   avregistreres og tar abonnementet med seg;
- * - K6 avviser nettleseren både avslutningen og avregistreringen, sier
- *   bryteren fra og står på, og av virker når nettleseren svarer igjen;
+ * - K5 svarer ikke nettleseren på avslutningen, sier bryteren fra innen
+ *   fristen og står på (tjenestearbeideren avregistreres ikke), og av virker
+ *   når nettleseren svarer igjen;
+ * - K6 avviser nettleseren avslutningen, sier bryteren fra og står på, og av
+ *   virker når nettleseren svarer igjen;
  * - K7 på og utlogging: ingen abonnementer igjen;
- * - K8 utlogging når nettleseren avviser avslutningen og avregistreringen og
- *   slettingen hos serveren holdes: varselet viser innhold mens kontoen er
- *   logget inn, og bare en fast tekst etterpå, mens abonnementet og raden
- *   står; innloggingssiden sier fra, og knappen der avslutter abonnementet
- *   når nettleseren svarer igjen.
+ * - K8 utlogging når nettleseren avviser avslutningen og slettingen hos
+ *   serveren holdes: varslene som vises, fjernes, og varselet viser den faste
+ *   teksten både før og etter, mens abonnementet og raden står;
+ *   innloggingssiden sier fra, og knappen der avslutter abonnementet når
+ *   nettleseren svarer igjen;
+ * - K9 tillatelsesdialogen i én fane holder ikke enheten: en annen konto
+ *   logger inn og slår på imens, og dialogen endrer ingenting når den lukkes;
+ * - K10 «Slå av varslene» fra en innloggingsside som står igjen i en annen
+ *   fane, satt i kø bak påslaget til den nye kontoen, avslutter ikke det,
+ *   heller ikke et nytt trykk etterpå.
  */
 import { randomBytes } from 'node:crypto'
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
@@ -97,8 +104,12 @@ async function tilMineVakter(side: Side, fagmiljo: string) {
   await enheten(side).waitFor({ timeout: 30_000 })
 }
 async function slaa(side: Side, pa: boolean) {
+  await innen(15_000, 'bryteren klar', async () => !(await enheten(side).isDisabled()))
   await enheten(side).click({ force: true })
-  await innen(20_000, pa ? 'på' : 'av', async () => (await paa(side)) === pa && !(await enheten(side).isDisabled()))
+  await innen(20_000, pa ? 'på' : 'av', async () => (await paa(side)) === pa && !(await enheten(side).isDisabled())).catch(async (e: Error) => {
+    const tilstand = { pa: await paa(side), sperret: await enheten(side).isDisabled(), feil: await varsler(side).locator('.skjemafeil').allInnerTexts() }
+    throw new Error(`${e.message} (${JSON.stringify(tilstand)})`)
+  })
   const feil = await varsler(side).locator('.skjemafeil').allInnerTexts()
   krev(feil.length === 0, `feil: ${feil.join(' | ')}`)
 }
@@ -196,36 +207,43 @@ try {
     await bilde(to, 'k2-fane-2')
   })
 
-  await kpunkt('K3 varselet er nøytralt, og et trykk åpner dagen i Sandkasse etter tilbudet om bytte', async () => {
+  const FAST = { tittel: 'OUSFAR', tekst: 'Du har et nytt varsel' }
+  const fast = (v: Vist) => v.tittel === FAST.tittel && v.tekst === FAST.tekst
+  /** Varslene tjenestearbeideren viser nå. */
+  const synlige = async () =>
+    (await arbeider().evaluate(async () => {
+      const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
+      return (await r.getNotifications()).length
+    })) as number
+
+  await kpunkt('K3 varselet viser bare den faste teksten, og et trykk åpner Kalender i fagmiljøet brukeren arbeider i', async () => {
     const rad = JSON.parse(
       verdi(
         `select json_build_object('tittel', tittel, 'tekst', tekst, 'sti', sti, 'merke', merke)::text from intern.enhetsvarsler where bruker_id = '${adminId}' and formal = 'kalender' and ferdig_kl is null order by kl limit 1`,
       ),
     ) as { tittel: string; tekst: string; sti: string; merke: string }
+    // Serveren sender fortsatt dagen og fagmiljøet; tjenestearbeideren bruker bare delen av appen.
     krev(rad.sti === `#/kalender/dag/${TIR}/${sandkasse}`, `adressen ${rad.sti}`)
     krev(!/Vakt|Alma|Berg/.test(`${rad.tittel} ${rad.tekst}`), `teksten sier for mye: ${rad.tittel}: ${rad.tekst}`)
     const v = await vistEtterPush(en, rad)
-    krev(v.sti === rad.sti && v.tittel === rad.tittel && v.tekst === rad.tekst, JSON.stringify(v))
+    krev(fast(v) && v.sti === '#/kalender', JSON.stringify(v))
     // Brukeren arbeider i et annet fagmiljø når varselet trykkes på.
     await to.close()
     await byttFagmiljo(en, STANDARD)
     await arbeider()
       .evaluate((sti: string) => (globalThis as unknown as { apne: (s: string) => Promise<unknown> }).apne(sti), rad.sti)
       .catch(() => undefined)
-    await innen(10_000, 'adressen', async () => (await en.evaluate(() => location.hash)) === rad.sti)
-    const bytte = en.getByRole('button', { name: `Bytt til ${SANDKASSE}` })
-    await bytte.waitFor({ timeout: 15_000 })
-    const ingress = await en.locator('.gruppeside__ingress').innerText()
-    krev(ingress.includes(`du arbeider nå i ${STANDARD}`), ingress)
-    await bilde(en, 'k3-tilbud-om-bytte')
-    await bytte.click()
-    await innen(20_000, 'dagen i Sandkasse', async () => (await en.locator('.dagvisning').count()) > 0)
-    await bilde(en, 'k3-dagen')
-    return `«${v!.tittel}: ${v!.tekst}» → ${rad.sti.replace(sandkasse, '<Sandkasse>')}`
+    await innen(10_000, 'Kalender', async () => (await en.evaluate(() => location.hash)) === '#/kalender')
+    await vent(1500)
+    krev((await en.evaluate(() => location.hash)) === '#/kalender', 'adressen endret seg etter trykket')
+    krev((await en.getByRole('button', { name: `Bytt til ${SANDKASSE}` }).count()) === 0, 'tilbud om bytte til fagmiljøet fra varselet')
+    krev((await en.locator('.forside__tittel, .gruppeside__ingress').allInnerTexts()).every((t: string) => !t.includes(SANDKASSE)), 'Sandkasse vises')
+    await bilde(en, 'k3-kalenderen')
+    return `«${v.tittel}: ${v.tekst}» → ${v.sti}`
   })
 
   /** Setter `nokkel` i det lokale lageret (felles for fanene), eller fjerner den. */
-  const lagret = (nokkel: string, pa: boolean) => en.evaluate(([n, p]: [string, boolean]) => (p ? localStorage.setItem(n, '1') : localStorage.removeItem(n)), [nokkel, pa])
+  const lagret = (nokkel: string, pa: boolean) => [en, to].find((side) => side && !side.isClosed())!.evaluate(([n, p]: [string, boolean]) => (p ? localStorage.setItem(n, '1') : localStorage.removeItem(n)), [nokkel, pa])
   const tjenestearbeidere = (side: Side) => side.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) as Promise<number>
 
   /** Holder kallene til `rpc` tilbake (høyst `antall`) til den gitte funksjonen kalles; gir hvor mange som er sendt. */
@@ -290,36 +308,42 @@ try {
     return `${gammelt.split('/').at(-1)} → ${nytt.split('/').at(-1)}; påslaget ventet ${(tid / 1000).toFixed(1)} s`
   })
 
-  await kpunkt('K5 av når nettleseren ikke svarer på avslutningen: tjenestearbeideren avregistreres og tar abonnementet med seg', async () => {
-    krev((await tjenestearbeidere(en)) === 1, 'ingen tjenestearbeider før')
-    await lagret(HOLD, true)
+  /** Slår av i `side` mens nettleseren ikke avslutter (`hindring`): feilen vises innen fristen, og bryteren står på. */
+  async function avUtenAvslutning(side: Side, hindring: string) {
+    const endepunkt = await levertTil(side)
+    await lagret(hindring, true)
     const start = Date.now()
-    await slaa(en, false)
+    await enheten(side).click({ force: true })
+    const feiltekst = async () => (await varsler(side).locator('.skjemafeil').allInnerTexts()).join(' ')
+    await innen(15_000, 'feilen', async () => (await feiltekst()).includes('avsluttet ikke'))
+    await innen(5_000, 'ferdig', async () => !(await enheten(side).isDisabled()))
     const tid = Date.now() - start
+    krev(await paa(side), 'bryteren står av mens enheten fortsatt kan få varsler')
+    krev((await levertTil(side)) === endepunkt, 'abonnementet er borte')
+    krev((await tjenestearbeidere(side)) === 1, 'tjenestearbeideren er avregistrert')
+    await varsler(side).scrollIntoViewIfNeeded()
+    return { tid, vist: await feiltekst() }
+  }
+
+  await kpunkt('K5 svarer ikke nettleseren på avslutningen, sier bryteren fra innen fristen og står på', async () => {
+    const { tid, vist } = await avUtenAvslutning(en, HOLD)
+    krev(tid < 6_000, `feilen kom etter ${tid} ms`)
+    await bilde(en, 'k5-nettleseren-svarer-ikke')
+    await lagret(HOLD, false)
+    await slaa(en, false)
     krev((await levertTil(en)) === null, 'abonnementet står')
-    krev((await tjenestearbeidere(en)) === 0, 'tjenestearbeideren står')
     krev(abonnementer(boId) === '', `rader igjen: ${abonnementer(boId)}`)
     await innen(10_000, 'fane 2 viser av', async () => !(await paa(to)))
-    await lagret(HOLD, false)
     await slaa(to, true)
     await innen(10_000, 'fane 1 viser på', () => paa(en))
     krev(abonnementer(boId) !== '', 'ingen rad etter påslaget')
-    return `av etter ${(tid / 1000).toFixed(1)} s`
+    return `feilen etter ${(tid / 1000).toFixed(1)} s: ${vist}`
   })
 
-  await kpunkt('K6 avviser nettleseren både avslutningen og avregistreringen, sier bryteren fra og står på', async () => {
-    const endepunkt = await levertTil(en)
-    await lagret(AVVIS, true)
-    await enheten(en).click({ force: true })
-    const feiltekst = async () => (await varsler(en).locator('.skjemafeil').allInnerTexts()).join(' ')
-    await innen(15_000, 'feilen', async () => (await feiltekst()).includes('avsluttet ikke'))
-    await innen(5_000, 'ferdig', async () => !(await enheten(en).isDisabled()))
-    krev(await paa(en), 'bryteren står av mens enheten fortsatt kan få varsler')
+  await kpunkt('K6 avviser nettleseren avslutningen, sier bryteren fra og står på', async () => {
+    const { vist } = await avUtenAvslutning(en, AVVIS)
     krev(await paa(to), 'fane 2 viser av')
-    krev((await levertTil(en)) === endepunkt, 'abonnementet er borte')
-    await varsler(en).scrollIntoViewIfNeeded()
     await bilde(en, 'k6-nettleseren-avviser')
-    const vist = await feiltekst()
     await lagret(AVVIS, false)
     await slaa(en, false)
     await innen(10_000, 'fane 2 viser av', async () => !(await paa(to)))
@@ -335,23 +359,24 @@ try {
     krev((await levertTil(en)) === null, 'abonnementet står etter utloggingen')
   })
 
-  await kpunkt('K8 utlogging når nettleseren avviser avslutningen og slettingen henger: varselet viser ikke innhold, og innloggingssiden sier fra', async () => {
-    const INNHOLD = { tittel: 'QA-gruppa', tekst: '2 uleste meldinger', sti: '#/chat', merke: 'qa' }
+  await kpunkt('K8 utlogging når nettleseren avviser avslutningen og slettingen henger: varslene fjernes, varselet viser bare den faste teksten, og innloggingssiden sier fra', async () => {
+    const INNHOLD = { tittel: 'QA-gruppa', tekst: '2 uleste meldinger', sti: '#/chat/gruppe/0f8e3c1a-1111-4222-8333-944445555666', merke: 'qa' }
     await loggInn(en, 'qa-kal-bo', boPassord)
     await tilMineVakter(en, SANDKASSE)
     await slaa(en, true)
     const endepunkt = await levertTil(en)
     const inne = await vistEtterPush(en, INNHOLD)
-    krev(inne.tittel === INNHOLD.tittel && inne.tekst === INNHOLD.tekst, `innlogget: ${JSON.stringify(inne)}`)
+    krev(fast(inne) && inne.sti === '#/chat', `innlogget: ${JSON.stringify(inne)}`)
     const sletting = await holdTilbake('slett_pushabonnement')
     await lagret(AVVIS, true)
     await loggUt(en)
     krev(sletting.sendt() === 1, `slettinger sendt før utloggingen: ${sletting.sendt()}`)
     krev((await levertTil(en)) === endepunkt, 'abonnementet er borte, men nettleseren avviste avslutningen')
     krev(abonnementer(boId) === endepunkt, 'raden er borte før slettingen ble sluppet')
-    // Push til det gamle endepunktet mens slettingen venter: varselet viser ikke innhold.
+    krev((await synlige()) === 0, 'varselet fra før utloggingen vises fortsatt')
+    // Push til det gamle endepunktet mens slettingen venter: den samme faste teksten.
     const ute = await vistEtterPush(en, INNHOLD)
-    krev(ute.tittel === 'OUSFAR' && ute.tekst === 'Du har et nytt varsel' && ute.sti === '#/', `utlogget: ${JSON.stringify(ute)}`)
+    krev(fast(ute) && ute.sti === '#/chat', `utlogget: ${JSON.stringify(ute)}`)
     const merknad = en.locator('.uavklartevarsler')
     await merknad.waitFor({ timeout: 15_000 })
     await bilde(en, 'k8-innloggingen-sier-fra')
@@ -366,8 +391,95 @@ try {
     krev((await levertTil(en)) === null, 'abonnementet står')
     await sletting.slipp()
     await innen(15_000, 'raden slettet', async () => abonnementer(boId) === '')
-    krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
     return `«${ute.tittel}: ${ute.tekst}»; ${feil}`
+  })
+
+  /** Logger inn `brukernavn` i `side` og slår på i «Mine vakter»; gir hvor lenge påslaget tok. */
+  async function innOgPa(side: Side, brukernavn: string, passord: string) {
+    await loggInn(side, brukernavn, passord)
+    await tilMineVakter(side, SANDKASSE)
+    const start = Date.now()
+    await slaa(side, true)
+    return Date.now() - start
+  }
+
+  await kpunkt('K9 tillatelsesdialogen i én fane holder ikke enheten: en annen konto logger inn og slår på imens', async () => {
+    await loggInn(en, 'qa-kal-bo', boPassord)
+    await tilMineVakter(en, SANDKASSE)
+    // Som en dialog brukeren lar stå: tillatelsen er ikke gitt i fane 1, og svaret kommer når skriptet vil.
+    await en.addInitScript(() => {
+      const g = globalThis as unknown as { qaTillatelse?: string; qaSvar?: (s: string) => void }
+      Object.defineProperty(Notification, 'permission', { configurable: true, get: () => g.qaTillatelse ?? 'default' })
+      Notification.requestPermission = () => new Promise((ok) => (g.qaSvar = (s: string) => ok((g.qaTillatelse = s) as NotificationPermission)))
+    })
+    await en.reload()
+    await enheten(en).waitFor({ timeout: 30_000 })
+    await innen(15_000, 'bryteren klar', async () => !(await enheten(en).isDisabled()))
+    krev((await en.evaluate(() => Notification.permission)) === 'default', 'tillatelsen er gitt i fane 1')
+    await enheten(en).click({ force: true })
+    await innen(10_000, 'dialogen', () => en.evaluate(() => typeof (globalThis as unknown as { qaSvar?: unknown }).qaSvar === 'function'))
+    // Bo går fra dialogen; qa-admin logger inn i fane 2 og slår på.
+    await loggUt(to)
+    const tid = await innOgPa(to, 'qa-admin', adminpassord)
+    krev(tid < 5_000, `påslaget ventet ${tid} ms på dialogen`)
+    const admin = abonnementer(adminId)
+    krev(admin !== '' && (await levertTil(to)) === admin, `qa-admin: ${admin}`)
+    // Dialogen lukkes med ja: påslaget gjaldt Bo, som ikke er logget inn lenger, og endrer ingenting.
+    await en.evaluate(() => (globalThis as unknown as { qaSvar?: (s: string) => void }).qaSvar?.('granted')).catch(() => undefined)
+    await vent(2_000)
+    krev(abonnementer(boId) === '', `Bo fikk en rad: ${abonnementer(boId)}`)
+    krev(abonnementer(adminId) === admin && (await levertTil(to)) === admin, 'qa-admin sitt abonnement er endret')
+    await tilMineVakter(to, SANDKASSE)
+    krev(await paa(to), 'qa-admin ser av')
+    await en.close()
+    return `påslaget i fane 2 tok ${(tid / 1000).toFixed(1)} s mens dialogen sto`
+  })
+
+  await kpunkt('K10 «Slå av varslene» fra en innloggingsside som står igjen, satt i kø bak påslaget til den nye kontoen, avslutter ikke det', async () => {
+    // qa-admin logger ut mens nettleseren avviser avslutningen: abonnementet står igjen.
+    await lagret(AVVIS, true)
+    await loggUt(to)
+    const gammelt = await levertTil(to)
+    krev(gammelt !== null, 'abonnementet ble avsluttet')
+    // En fane som ikke får med seg innloggingen i de andre (som en fane som henger etter).
+    const tre: Side = await kontekst.newPage()
+    await tre.addInitScript(() => {
+      delete (globalThis as { BroadcastChannel?: unknown }).BroadcastChannel
+    })
+    await tre.goto(`${miljo.url}/#/`)
+    const merknad = tre.locator('.uavklartevarsler')
+    const knapp = merknad.getByRole('button', { name: 'Slå av varslene i denne nettleseren' })
+    await merknad.waitFor({ timeout: 30_000 })
+    // Bo logger inn i fane 2 mens nettleseren fortsatt avviser: synkroniseringen får ikke avsluttet det gamle.
+    await loggInn(to, 'qa-kal-bo', boPassord)
+    await tilMineVakter(to, SANDKASSE)
+    krev((await levertTil(to)) === gammelt, 'det gamle abonnementet ble avsluttet ved innloggingen')
+    await lagret(AVVIS, false)
+    // Bo slår på; lagringen holdes, så påslaget holder enheten (det gamle avsluttes først).
+    const lagring = await holdTilbake('lagre_pushabonnement', 1)
+    await innen(15_000, 'bryteren klar', async () => !(await enheten(to).isDisabled()))
+    await enheten(to).click({ force: true })
+    await innen(5_000, 'lagringen sendt', async () => lagring.sendt() === 1)
+    krev((await tre.locator('input[name=username]').count()) === 1, 'fane 3 fikk med seg innloggingen')
+    // Trykket i fane 3 settes i kø bak påslaget.
+    await knapp.click({ timeout: 3_000 })
+    await vent(300)
+    await lagring.slipp()
+    await innen(20_000, 'på', async () => (await paa(to)) && !(await enheten(to).isDisabled()))
+    const nytt = abonnementer(boId)
+    await vent(1_500)
+    krev(nytt !== '' && nytt !== gammelt && (await levertTil(to)) === nytt, `Bo: ${nytt}, på enheten: ${await levertTil(to)}`)
+    // Fane 3 tror fortsatt at ingen er logget inn, og viser nå merknaden for Bo sitt abonnement. Et trykk der endrer ingenting.
+    await innen(10_000, 'merknaden i fane 3', async () => (await merknad.count()) > 0)
+    await knapp.click({ timeout: 5_000 })
+    await vent(1_500)
+    krev((await levertTil(to)) === nytt && abonnementer(boId) === nytt, 'Bo sitt abonnement ble avsluttet')
+    await tilMineVakter(to, SANDKASSE)
+    krev(await paa(to), 'Bo ser av')
+    await bilde(to, 'k10-bo-beholder-varslene')
+    await tre.close()
+    krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+    return `${String(gammelt).split('/').at(-1)} avsluttet av påslaget; ${nytt.split('/').at(-1)} står etter to trykk i fane 3`
   })
 } finally {
   rydd()

@@ -120,8 +120,10 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  *
  *   #/kalender/dag/2026-12-01
  *
- * Et varsel fra kalenderen (P6) legger fagmiljøet det gjelder, til slutt i
- * adressen, så det aldri åpner kalenderen i et annet fagmiljø enn sitt eget:
+ * Adressen et varsel fra kalenderen (P6) har hos serveren, legger fagmiljøet
+ * det gjelder, til slutt, så den aldri åpner kalenderen i et annet fagmiljø
+ * enn sitt eget (selve varselet på enheten åpner bare `#/kalender`,
+ * docs/chatvarsler.md, «Hva varselet viser»):
  *
  *   #/kalender/dag/2026-12-01/<fagmiljø-ID>
  *   #/kalender/mine/<fagmiljø-ID>
