@@ -14,7 +14,7 @@ import { cellKey, entryIndex } from '@delt/personal/rules'
 import { RULES_EPOCH } from '@delt/personal/catalog'
 import type { CalendarEntry, DutyShareSchedule, IsoDate, Person, PlannerState, Role, RuleSet, StaffCategory, TimeRange, Unit } from '@delt/personal/types'
 import type { Personalgrunnlag } from '../grunnlag'
-import { lesMedarbeidergrunnlag, type Medarbeider } from '../medarbeidere/modell'
+import { lesMedarbeidergrunnlag, serKvalifikasjoner, type Medarbeider } from '../medarbeidere/modell'
 
 // Lesing av svarene fra databasen, felles for kalenderen og kladden.
 export const tekst = (v: unknown): string | null => (typeof v === 'string' ? v : null)
@@ -101,14 +101,26 @@ export function forsteDag(m: Medarbeider): IsoDate | undefined {
 const kvalifisertPaa = (m: Medarbeider, dag: IsoDate): string[] =>
   [...new Set(m.kvalifikasjoner.filter((k) => k.fra <= dag && (k.til === null || dag <= k.til)).map((k) => k.status))].sort()
 
+/**
+ * Lesemodellen gir kvalifikasjonene bare dem som planlegger (`personal_grunnlag`).
+ * For de andre er vaktene kontrollert av serveren da de ble lagret, så de
+ * regnes som kvalifiserte for alle statusene som krever det; ellers ville hver
+ * besatte vakt sett udekket ut (P7b). Rollen kan ikke tildele vakter selv
+ * (A-NY-18), så valgene den har, endres ikke. `null` når kvalifikasjonene er lest.
+ */
+function kvalifikasjonerUtenInnsyn(g: Kalendergrunnlag): string[] | null {
+  if (serKvalifikasjoner(g.rolle)) return null
+  return [...new Set(g.regelsett.flatMap((r) => r.statuses.filter((s) => s.requiresQualification).map((s) => s.id)))].sort()
+}
+
 /** Stillingen dagen: fra periodene når de er lest og dekker dagen, ellers fra profilen. */
 function stillingPaa(m: Medarbeider, dag: IsoDate, stillinger: Kalendergrunnlag['stillinger']): string | null {
   const p = stillinger?.get(m.id)?.find((x) => x.fra <= dag && dag <= x.til)
   return p ? p.stilling : m.stilling
 }
 
-function person(m: Medarbeider, dag: IsoDate, aktiv: boolean, stilling: string | null): Person {
-  return { id: m.id, name: m.navn, categoryId: stilling ?? UTEN_STILLING.id, qualifications: kvalifisertPaa(m, dag), active: aktiv }
+function person(m: Medarbeider, dag: IsoDate, aktiv: boolean, stilling: string | null, alle: string[] | null): Person {
+  return { id: m.id, name: m.navn, categoryId: stilling ?? UTEN_STILLING.id, qualifications: alle ?? kvalifisertPaa(m, dag), active: aktiv }
 }
 
 /** Dagene medarbeiderlisten skifter, utenom i dag: når en periode, en kvalifikasjon eller en stilling begynner eller slutter. */
@@ -157,7 +169,8 @@ export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag
     return s && kjente.has(s) ? s : null
   }
   const dutyShares: Record<string, DutyShareSchedule> = Object.fromEntries(g.medarbeidere.map((m) => [m.id, m.vaktandel]))
-  const liste = (dag: IsoDate) => g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag), stilling(m, dag)))
+  const alle = kvalifikasjonerUtenInnsyn(g)
+  const liste = (dag: IsoDate) => g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag), stilling(m, dag), alle))
   const snapshot = (dag: IsoDate) => ({ effectiveFrom: dag, people: liste(dag) })
   const skift = skifter(g.medarbeidere, iDag, g.stillinger)
   const people = liste(iDag)

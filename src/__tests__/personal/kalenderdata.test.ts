@@ -183,6 +183,28 @@ describe('byggTilstand (A-KAL-08, A-MED-03)', () => {
     expect(stilling(igar, 'b')).toBe(UTEN_STILLING.id)
   })
 
+  it('en kollega, som ikke får kvalifikasjonene, ser besatte vakter som dekket, ikke udekket (P7b)', () => {
+    // 2026-11-30 er en mandag med ett behov for Vakt 1 og ett for Vakt 2 i pilotoppsettet.
+    const mandag = '2026-11-30'
+    const vakter = [oppforing('v1', 'a', mandag, S.duty1), oppforing('v2', 'b', mandag, S.duty2)]
+    const dekning = (rolle: Kalendergrunnlag['rolle'], kvalifisert: boolean) => {
+      const k = (status: string) => (kvalifisert ? [{ status, fra: '2026-01-01', til: null }] : [])
+      const g = { ...grunnlag([medarbeider('a', { kvalifikasjoner: k(S.duty1) }), medarbeider('b', { kvalifikasjoner: k(S.duty2) })]), rolle }
+      return dayCoverage(byggTilstand(g, vakter), mandag, g.iDag).map((sl) => [sl.status.id, sl.missing])
+    }
+    // Lesemodellen gir kollegaen ingen kvalifikasjoner (`personal_grunnlag`); planleggeren får dem.
+    expect(dekning('reader', false)).toEqual(dekning('planner', true))
+    expect(dekning('reader', false).filter(([id]) => id === S.duty1 || id === S.duty2)).toEqual([
+      [S.duty1, 0],
+      [S.duty2, 0],
+    ])
+    // For planleggeren gjelder kvalifikasjonene fortsatt: uten dem er vaktene ikke gyldige.
+    expect(dekning('planner', false).filter(([id]) => id === S.duty1 || id === S.duty2)).toEqual([
+      [S.duty1, 1],
+      [S.duty2, 1],
+    ])
+  })
+
   it('bruker periodene for medarbeidere som ikke er syntetiske', () => {
     const m = medarbeider('a', { syntetisk: false, perioder: [{ fra: '2026-02-01', til: '2026-02-28' }] })
     expect(aktivPaa(m, '2026-01-31')).toBe(false)

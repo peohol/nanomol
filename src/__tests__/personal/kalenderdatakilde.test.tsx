@@ -781,8 +781,9 @@ describe('egne statuser (K-TIL-6, K-DAT-4)', () => {
       await r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-01', S.vacation))
     })
     expect(r.result.current.today).toBe('2026-12-01')
-    const kvalifisert = () => r.result.current.state.people.find((p) => p.id === 'b')!.qualifications
-    expect(kvalifisert()).toEqual([])
+    // Bs kvalifikasjon begynner i morgen: listen skifter da (en kollega får ikke selve kvalifikasjonene, P7b).
+    const skifter = () => r.result.current.state.peopleSchedule?.map((h) => h.effectiveFrom) ?? []
+    expect(skifter()).toContain('2026-12-02')
     await act(async () => {
       vi.setSystemTime(new Date('2026-12-02T00:00:30+01:00'))
       document.dispatchEvent(new Event('visibilitychange'))
@@ -790,7 +791,7 @@ describe('egne statuser (K-TIL-6, K-DAT-4)', () => {
     await waitFor(() => expect(r.result.current.today).toBe('2026-12-02'))
     // Medarbeiderne regnes fra den nye dagen, og grunnlaget hentes på nytt.
     expect(r.result.current.state.peopleFrom).toBe('2026-12-02')
-    expect(kvalifisert()).toEqual([S.duty1])
+    expect(skifter()).not.toContain('2026-12-02')
     expect(hentGrunnlag).toHaveBeenCalledTimes(1)
     const sendt = db.endringer.length
     act(() => r.result.current.undo())

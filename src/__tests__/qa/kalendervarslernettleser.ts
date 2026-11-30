@@ -755,8 +755,9 @@ try {
     fra = Date.now()
     await loggInn(b, 'qa-admin', adminpassord)
     await a.locator('input[name=username]').waitFor({ state: 'detached', timeout: 10_000 })
+    // Innloggingssiden er borte; appen tegnes rett etter (kontoknappen kommer når profilen er hentet).
+    await innen(10_000, 'fane 1 viser appen etter innloggingen', async () => (await a.evaluate(() => location.hash)) !== '' && (await a.getByRole('button', { name: /^Kontoen din/ }).count()) > 0)
     const inn = Date.now() - fra
-    krev((await a.evaluate(() => location.hash)) !== '' && (await a.getByRole('button', { name: /^Kontoen din/ }).count()) > 0, 'fane 1 viser ikke appen etter innloggingen')
     await k.close()
     return `fane 1 viste innloggingssiden ${(ut / 1000).toFixed(1)} s etter at utloggingen begynte, og appen igjen ${(inn / 1000).toFixed(1)} s etter at innloggingen begynte, uten ny lasting`
   })

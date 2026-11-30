@@ -1,0 +1,16 @@
+{
+  "id": "20261130-133938-fc5d68",
+  "semver": "patch",
+  "opprettet": "2026-11-30T13:39:38Z",
+  "sammendrag": "Personalkalenderen: besatte vakter står ikke lenger som udekket for kolleger",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Kolleger så vakter som var besatt i den publiserte planen, som «Udekket» i Dagen i dag og i kalenderen. Nå står bare plasser som faktisk er tomme, som udekket.",
+    "Meldingen når kalenderen er endret mens du publiserer et forslag, er skrevet enklere."
+  ],
+  "bareSystemarkitekter": true
+}
