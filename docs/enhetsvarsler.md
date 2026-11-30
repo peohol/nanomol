@@ -297,7 +297,10 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
   nye kontoen, oppdateringen fra versjonen på main (K11: abonnementet og
   eieren beholdes, og den nye tjenestearbeideren tar over mens fanene er
   åpne og fjerner de gamle varslene, også et som ble sendt før
-  oppdateringen), og en fane med koden fra main samtidig med en ny (K12). Levering gjennom en ekte
+  oppdateringen), en fane med koden fra main samtidig med en ny (K12), også
+  etter et kontobytte (K13, og K14 for den kjente overgangsbegrensningen i
+  docs/chatvarsler.md), og at en fane følger med når en annen logger ut og
+  inn (K15). Levering gjennom en ekte
   push-tjeneste og visningen på låseskjermen prøves på fysiske enheter
   (K-VAR-4), også at push-tjenesten avviser et avsluttet endepunkt.
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.

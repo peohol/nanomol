@@ -166,7 +166,12 @@ eller avsendernavn krever et nytt ja fra Peder.
    kontoen som er logget inn, og bare til serveren har bekreftet at
    endepunktet står på den (da føres den inn med endepunktet); står det på en
    annen konto, avsluttes det. Eieren glemmes når abonnementet den gjelder,
-   er avsluttet, eller ikke står på enheten lenger. Bryteren står på bare når
+   er avsluttet, eller ikke står på enheten lenger. Den skrives og glemmes
+   bare når ingen annen fane har endret nøklene siden de ble lest her (også i
+   utloggingen uten lås, som kan svare etter fristen, og mens serveren ble
+   spurt), og bare for abonnementet som fortsatt står; ellers avgjør den
+   andre fanen, og enheten avklares etter den. En sen opprydding eller
+   bekreftelse skriver dermed aldri over en nyere eier. Bryteren står på bare når
    abonnementet hører til kontoen som ser den, bekreftet; en annen kontos
    abonnement vises som av. Den leses på nytt etter hver operasjon og når en
    annen fane endrer eieren.
@@ -195,6 +200,11 @@ eller avsendernavn krever et nytt ja fra Peder.
      enheten har hentet den nye. Varsler den gamle alt viser, står til den
      nye tar over (eller brukeren fjerner dem). Det er det samme som appen
      viser i dag, og bare i overgangen. Nettleserkontrollen viser det (K11).
+     Restvinduet kan unngås ved å rulle ut i to steg: først serverens
+     nøytrale innhold alene (`tilEnheten`), og så resten minst et døgn etter
+     at den er i bruk. ChatGPT-kontrollen anbefaler det. Valget er Peders,
+     før sammenslåingen; ingenting aktiveres i produksjon som del av
+     kontrollen.
    - *Abonnementet:* det beholdes. Kontoen i den gamle nøkkelen gjelder for
      abonnementet som står, til serveren har bekreftet at det er lagret for
      kontoen (synkroniseringen ved innlogging og lasting); da føres eieren
@@ -204,16 +214,37 @@ eller avsendernavn krever et nytt ja fra Peder.
    - *Faner som ikke er lastet på nytt:* de kjører koden fra main, holder
      ikke låsen og skriver bare den gamle nøkkelen. Appens egen sjekk etter
      ny versjon (`Oppdateringsmelding`) laster dem på nytt eller ber om det
-     innen et minutt mens de vises. Til da avklarer de nye fanene enheten
-     hver gang den gamle nøkkelen endres: et abonnement den gamle fanen har
-     slått på for kontoen som er logget inn, bekreftes hos serveren og
-     beholdes; et som står for en annen konto, avsluttes. Et abonnement uten
-     eier røres ikke da (en gammel fane kan være midt i et påslag), og
-     heller ikke et som alt er bekreftet (fanen kan ennå ikke ha fått med
-     seg en ny innlogging, eller ha en tillatelsesdialog åpen); de avklares
-     ved neste innlogging. En gammel fane kan fortsatt avslutte
-     abonnementet til kontoen som er logget inn nå (den spør ikke hvem det
-     hører til); da viser de nye fanene av, og ingen annen konto får varsler.
+     når fanen får fokus igjen, og hvert minutt mens den vises. Til da
+     avklarer de nye fanene enheten hver gang den gamle nøkkelen endres: et
+     abonnement den gamle fanen har slått på for kontoen som er logget inn,
+     bekreftes hos serveren og beholdes; et som står for en annen konto,
+     avsluttes. Har den gamle fanen tatt et abonnement som var bekreftet for
+     kontoen som er logget inn, for en tidligere konto (den har ikke fått med
+     seg kontobyttet), gis det tilbake og bekreftes igjen (K13). Et
+     abonnement uten eier røres ikke da (en gammel fane kan være midt i et
+     påslag), og heller ikke et som alt er bekreftet (fanen kan ennå ikke ha
+     fått med seg en ny innlogging, eller ha en tillatelsesdialog åpen); de
+     avklares ved neste innlogging.
+   - *Overgangsbegrensningen (krever menneskelig aksept før sammenslåingen):*
+     slår en gammel fane av varslene mens den viser en tidligere konto,
+     avslutter den abonnementet som står, også når det hører til kontoen som
+     er logget inn nå. Koden fra main spør ikke hvem abonnementet hører til,
+     og den nye koden kan ikke hindre en fane som kjører den gamle. Det
+     krever at alt dette skjer samtidig: fanen kjører fortsatt koden fra main
+     (den er ikke lastet på nytt siden utrullingen), den viser fortsatt den
+     tidligere kontoen, og brukeren slår av der. Innloggingen er felles for
+     hele nettleseren, og appen (samme klient og økt som på main) følger med
+     når en annen fane logger ut eller inn: fanen viser innloggingssiden, og
+     så den nye kontoen, uten ny lasting (K15 måler hvor lang tid det tar).
+     En fane som er skjult, får beskjeden like fullt; en som nettleseren har
+     fryst, får den når den vises igjen. Vinduet er derfor den korte tiden
+     fra en annen fane logger inn til fanen har fått det med seg, og bare til
+     fanen er lastet på nytt med den nye versjonen. Følgene: ingen annen konto
+     får varslene, raden hos serveren slettes eller fjernes av
+     push-tjenesten, de nye fanene viser av, og kontoen slår på igjen der
+     (K14, som viser følgene og ikke at kravet er oppfylt). Slår kontoen som
+     er logget inn, av varslene i en gammel fane som viser den selv, er det
+     et vanlig avslag.
 2. **Køen.** Utløserne `gruppemeldinger_chatvarsel` og
    `direktemeldinger_chatvarsel` legger en ny melding i køen når minst én
    mottaker har et abonnement. Mottakerne avgjøres av
@@ -309,7 +340,10 @@ Endres `favicon.svg`, lages de på nytt.
   samme konto i to faner), oppdateringen fra den gamle eieren (beholdt,
   ført inn etter serveren, avsluttet når den hører til en annen, og faner med
   den gamle og den nye koden om hverandre, også med koden fra main i en fane
-  som ikke er lastet på nytt, `src/__tests__/hjelp/framain/`), nettlesere
+  som ikke er lastet på nytt, `src/__tests__/hjelp/framain/`, også etter et
+  kontobytte), en sen opprydding eller bekreftelse som aldri skriver over en
+  nyere eier (utloggingen uten lås som leser sent etter fristen, og en gammel
+  fane som bytter abonnementet mens serveren svarer), nettlesere
   uten lås eller lager med et abonnement fra før, at tjenestearbeideren, databasen
   og appen er enige om adressene, at tjenestearbeideren alltid viser den
   faste teksten og bare åpner delen av appen, og at en ny versjon tar over
@@ -321,6 +355,6 @@ Endres `favicon.svg`, lages de på nytt.
 - `src/__tests__/qa/chatvarslernettleser.ts`: tjenestearbeideren i en ekte
   nettleser i det lokale testmiljøet (varselet vises med den faste teksten
   og åpner Chat). Oppdateringen fra versjonen på main prøves i
-  `kalendervarslernettleser.ts` (K11 og K12).
+  `kalendervarslernettleser.ts` (K11–K15).
   Push-tjenesten og nøkkelen etterlignes i `src/__tests__/qa/pushhjelp.ts`,
   felles med `kalendervarslernettleser.ts` (docs/enhetsvarsler.md).
