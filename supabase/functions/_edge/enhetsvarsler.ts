@@ -8,7 +8,7 @@
  * det står; her krypteres og sendes det, og svaret fra push-tjenesten føres
  * tilbake.
  */
-import { erPushtjeneste, erVarselsti, pushemne, VARSELMERKE, type Enhetsvarselinnhold } from '../_delt/enhetsvarsel.ts'
+import { erPushtjeneste, erVarselsti, pushemne, tilEnheten, VARSELMERKE, type Enhetsvarselinnhold } from '../_delt/enhetsvarsel.ts'
 import { sendPush, vapidnokkel, type Pushabonnement, type Pushutfall, type Vapidnokler } from './webpush.ts'
 
 /** Hvor lenge push-tjenesten holder på et varsel for en enhet som er av: et døgn. */
@@ -40,6 +40,12 @@ export interface Utsendingsvalg {
   kontakt: string
   hent?: typeof fetch
   vent?: (ms: number) => Promise<void>
+  /**
+   * Det som sendes til enheten for innholdet fra kilden: alltid
+   * {@link tilEnheten}. Bare testene av hvilken versjon som sendes, ser
+   * innholdet selv.
+   */
+  vis?: (innhold: Enhetsvarselinnhold) => Enhetsvarselinnhold
 }
 
 /** Én kilde til varsler: funksjonene i databasen og hvordan hvert varsel leses og kvitteres. */
@@ -93,7 +99,7 @@ export function lesBekreftelse(data: unknown): Map<number, number> {
  */
 export async function sendFraKilde<V extends Pushabonnement>(
   kilde: Varselkilde<V>,
-  { db, nokler, kontakt, hent = fetch, vent = sov }: Utsendingsvalg,
+  { db, nokler, kontakt, hent = fetch, vent = sov, vis = tilEnheten }: Utsendingsvalg,
 ): Promise<Utsending> {
   const totalt: Utsending = { sendt: 0, borte: 0, feil: 0, hoppet: 0, stoppet: 0 }
   let signering: CryptoKey | null = null
@@ -118,7 +124,7 @@ export async function sendFraKilde<V extends Pushabonnement>(
         if (igjen < 1) return { ...kvittering, svar: 'stoppet' as const }
         const utfall = await sendPush(
           v,
-          kilde.innhold(v),
+          vis(kilde.innhold(v)),
           nokler,
           nokkel,
           { levetid: Math.min(igjen, LEVETID_SEKUNDER), emne: kilde.emne(v), kontakt, haster: true },

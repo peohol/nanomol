@@ -751,6 +751,127 @@ før den kaller de to kommandoene, som tar de samme låsene igjen i samme
 transaksjon. To uavhengige endringer venter dermed på hverandre i stedet for å gi
 vranglås.
 
+## Påminnelser og endringsvarsel (P6: A-NY-11, K-VAR-1–3, B7, B10)
+
+`*_personal_paaminnelser.sql` (#640) bygger på de felles varslene på enheten
+([enhetsvarsler.md](enhetsvarsler.md), #600). Personal lager ingen egen
+utsending; den fører inn to formål, planlegger varslene og kontrollerer dem
+rett før utsending.
+
+### Formålene og valgene
+
+| Formål | Valget i varselinnstillingene | Standard | Fristen | Adressen |
+| --- | --- | --- | --- | --- |
+| `kalender` | «Påminnelser om vakter og oppgaver», med tidspunktene under | av | 1 time | dagen i kalenderen i fagmiljøet (`#/kalender/dag/<dato>/<fagmiljø-ID>`) |
+| `kalenderendring` | «Endringer i planen din» (B10) | av | 6 timer | «Mine vakter» i fagmiljøet (`#/kalender/mine/<fagmiljø-ID>`) |
+
+Begge hører til funksjonen `personal`, så bare den som har kalenderen i et
+eget fagmiljø, ser dem, og hvert varsel gjelder ett fagmiljø. Adressen har
+fagmiljøet med, så et varsel om fagmiljø A aldri åpner kalenderen i B: arbeider
+brukeren i B, tilbyr appen byttet til A (`Kalenderbytte`), og kalenderen i A
+hentes først etter byttet, med databasens tilgangskontroll for A. Kan brukeren
+ikke lenger velge A eller har ikke kalenderen der (avsluttet medlemskap,
+funksjonen av), er adressen ukjent (K-SKJ-2), og ingenting om A vises
+(`kalenderbytte` i `src/personaltilgang.ts`). Bryteren for
+formålet er hovedbryteren: tidspunktene står, og varslene planlegges, men de
+sendes bare når den står på.
+
+**Oppgavetypene** er de aktive statusene med `highlighted` i oppsettet
+(`reminderTasks` i `_delt/personal/reminders.ts`, `personal.er_oppgave`): i
+piloten Vakt 1, Vakt 2 og Referent. Bare de som finnes i fagmiljøet, vises.
+`personal.paaminnelser` har den enkeltes valg per fagmiljø og oppgavetype:
+dager før (0–7) og klokkeslettet, høyst tre per oppgavetype.
+`public.personal_paaminnelser(fagmiljø)` og
+`public.personal_lagre_paaminnelser(fagmiljø, paaminnelser, forventet_versjon)`
+krever bare kalenderen i fagmiljøet (`view`), og gjelder alltid den
+innloggedes egne valg. Lagringen erstatter hele lista og planlegger på nytt i
+samme transaksjon. Svaret har versjonen av valgene (`md5` av lista,
+`personal.paaminnelsesversjon`); lagringen oppgir versjonen den bygger på, og
+er valgene lagret et annet sted siden (en annen fane eller enhet), lagres
+ingenting (`PT409`). Feilene har de samme meldingene som `reminderErrors`
+(`22023`).
+
+### Planleggingen
+
+- **Bare det publiserte.** Påminnelsene regnes bare fra den operative
+  kalenderen (`personal.oppforinger`), der en fordelt vakt etter publisert
+  omfang ikke kan stå (P4a). Kladden leses aldri (K-VAR-2, K-KLA-1); den
+  publiseres med de samme utløserne som alle andre endringer.
+- **Egne.** Mottakeren er den som er medarbeideren (`personal.meg`): kontoen i
+  ordinær drift, og i et testmiljø den som prøver kalenderen som den
+  syntetiske medarbeideren med «Vis som» (`personal.varselmottakere`).
+- **Tidspunktet** er dagen minus dagene før, med klokkeslettet i fagmiljøets
+  tidssone (`at time zone`), så det følger sommertiden (K-VAR-1). Et
+  klokkeslett som ikke finnes natten klokka stilles frem, blir det samme
+  klokkeslettet etter overgangen.
+- **Nøklene** er `p:<fagmiljø>:<bruker>:<dato>:<dager>:<ttmm>`, så én dag og
+  alt for én mottaker kan erstattes med prefikset (`intern.erstatt_enhetsvarsler`):
+  det som ikke gjelder lenger, avlyses, og det som er uendret, røres ikke.
+- **Når det planlegges.** Utløserne på `personal.oppforinger` legger hver
+  celle der statusen eller tiden er endret, i en kø for transaksjonen
+  (`personal.varselko`). Ved slutten av transaksjonen
+  (`personal.varsler_ved_slutt`, utsatt) planlegges hver mottaker og dag på
+  nytt, sortert, med låsen for mottakeren delt (`personal.las_paaminnelser`).
+  Om mottakeren har valgt noen påminnelser, avgjøres etter at låsen er tatt:
+  en lagring av valgene holder den eksklusivt til den er ferdig, så en vakt
+  som publiseres mens den første påminnelsen lagres, venter på lagringen og
+  planlegges med den (K-VAR-1). Lagringen tar låsen for oppsettet delt før
+  sin egen, som kalenderen.
+  Alt for en mottaker planlegges på nytt med låsen eksklusivt, etter nye valg
+  og etter «Vis som»; alt i fagmiljøet etter et nytt oppsett og nytt innhold
+  på låseskjermen (oppsettet holder sin egen lås eksklusivt). En endring
+  eller et bytte avlyser dermed det gamle og planlegger det nye, og en
+  planlegging av alt kan ikke lese kalenderen midt i en endring. En merknad,
+  en lås eller et fritak alene planlegger ingenting.
+
+### Kontrollen rett før utsending
+
+`personal.varselkontroll` er formålenes kontroll. En påminnelse sendes bare når
+mottakeren fortsatt har kalenderen i fagmiljøet og er medarbeideren,
+registreringen fortsatt har den samme oppgaven, dagen ikke er passert, og
+valget fortsatt står. Infrastrukturen kontrollerer i tillegg medlemskapet i
+fagmiljøet, funksjonen, bryteren for formålet og enheten. Varslene stopper
+derfor ved utlogging, sperring, avsluttet medlemskap og når valget slås av
+(K-VAR-3); chatvarslene er uendret.
+
+### Endringsvarselet (B10)
+
+Går til den som har valgt det, når en annen endrer en av egne vakter eller
+oppgaver fra i dag: en ny, fjernet eller flyttet oppgave, eller ny tid, også
+ved publisering og tilbaketrekking. Egne endringer, andre statuser,
+merknader, låsen og fritaket gir ikke varsel (K-VAR-2). Det er ett varsel per
+mottaker og fagmiljø (`e:<fagmiljø>`), to minutter etter den siste endringen
+(`personal.endringsvarsel_venting`), så en serie endringer gir ett. Teksten er
+nøytral («Planen din er endret»): den sier ikke hva som er endret, hvem som
+endret det eller når.
+
+### Låseskjermen (B7)
+
+Varslene viser aldri kollegers navn, fravær, merknader eller fritak. Til
+avklaringen i [personal.md](personal.md) §3.4 er gjort, viser påminnelsen
+heller ikke oppgaven eller dagen: «Påminnelse fra kalenderen» og «Du har en
+vakt eller oppgave i kalenderen. Trykk for å se den.» Når avklaringen
+tillater det for et fagmiljø, fører en migrasjon inn en rad i
+`personal.varselinnhold` med grunnlaget, og påminnelsene blir som «Vakt 1 i
+morgen», «Referent i dag» og «Vakt 2 torsdag 3. desember». Nettleseren har
+ingen vei dit. Endringsvarselet er nøytralt uansett.
+
+### I appen
+
+`src/personal/paaminnelser/` eier valgene: `Paaminnelsesvalg` (tidspunktene
+per oppgavetype, lastet ved behov gjennom `src/sidekode.ts` som
+`Innstillinger` for formålet `kalender` i `VARSELFORMAL`) og
+`Kalendervarsler` (bryteren for enheten og de to formålene, nederst i fanen
+«Mine vakter»). Begge stedene deler ett lager per innlogget bruker og
+fagmiljø (`lager.ts`): et nytt fagmiljø eller en ny bruker får et nytt, tomt
+lager, så de forrige valgene aldri vises der. Hver endring vises med en gang
+og lagres én om gangen med versjonen fra forrige svar; en som er gått forbi
+før den er sendt, sendes ikke, og en feil forkaster det som venter, stenger
+valgene og henter dem på nytt. Lageret lever til økten slutter, så det som er
+valgt, lagres ferdig også når man går fra siden (en feil ingen så, vises neste
+gang); ved øktskiftet lukkes det med en gang, og hver lagring sendes bare med
+innloggingen til kontoen den hører til (`src/auth/kontobundet.ts`).
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,
@@ -777,6 +898,9 @@ fordelt vakt, så den operative planen er den samme som før.
 kladden, funksjonene for tjenesterollen og utløseren på publiseringene.
 `*_personal_fordelingsgrunnlag_tilgang.sql` erstatter bare lesingen for
 tjenesterollen.
+
+`*_personal_paaminnelser.sql` legger bare til: formålene, tabellene (tomme),
+utløserne og funksjonene. Ingen får påminnelser før de selv har valgt dem.
 
 ## Testene
 
@@ -847,6 +971,20 @@ udekkede plasser (`PT428`, samme antall som domenet), tilbaketrekkingen
 celle og en nyere vakt), låsen, dørklokken for kladden og en medarbeider som
 er ute av planleggingen. `src/__tests__/personal/kladd.test.ts` prøver de
 samme reglene i domenet, overført fra prototypens tester.
+
+`src/__tests__/personal/paaminnelser.test.ts` (P6), med Sandkasse og fagmiljø R:
+formålene (av som standard, bare med kalenderen), valgene (oppgavetypene,
+egne valg, pariteten med `reminderErrors`, feil form og tilgangen på tvers av
+fagmiljøer), planleggingen (tidspunktet i Oslo-tid, også på begge sider av den
+neste overgangen til og fra sommertid, nøkler, nøytral tekst, bare oppgaver,
+bytte, flytting, nye valg, en merknad alene, ingen påminnelse om kladden før
+den er publisert), kontrollen (en annen mottaker, en annen oppgave, et annet
+fagmiljø, valget, funksjonen, en fjernet registrering og avsluttet
+medlemskap), endringsvarselet (av som standard, ett etter to minutter, ikke
+for egne endringer, andre statuser, merknader eller fritak), «Vis som»,
+innholdet på låseskjermen og et nytt oppsett.
+`src/__tests__/personal/paaminnelsesvalg.test.tsx`: valgene i appen og
+formålene i varselinnstillingene og «Mine vakter».
 
 `src/__tests__/personal.samtidighet.test.ts` kjører de samtidige endringene
 med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når

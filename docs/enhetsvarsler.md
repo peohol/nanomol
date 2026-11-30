@@ -32,7 +32,11 @@ hemmeligheter og Vault-navn.
 - **Personvernet som for chatten.** Innholdet avgjøres i databasen av
   eierprosjektets egne funksjoner, aldri av nettleseren. Varslene slutter ved
   utlogging, avsluttet medlemskap, mistet tilgang og når en annen konto logger
-  inn i nettleseren.
+  inn i nettleseren (abonnementet avsluttes på enheten uten å vente på
+  serveren). Serveren sender bare, og enheten viser alltid, den faste
+  teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner bare den delen av appen varselet gjelder (Chat,
+  Kalender), aldri samtalen, dagen eller fagmiljøet (docs/chatvarsler.md,
+  «Hva varselet viser», med plattformgrensen).
 
 ## Formålene
 
@@ -63,6 +67,34 @@ vises under formålets bryter når valget står på.
 bare gjennom `public.mine_enhetsvarselformal()` (formålene den innloggede har,
 `[{formal, pa}]`) og `public.sett_enhetsvarselvalg(formal, pa)`, som svarer
 `P0002` «Finnes ikke.» for et formål man ikke har.
+
+I appen deler alle stedene som viser «På denne enheten» samtidig (som
+varselinnstillingene og «Mine vakter») den samme tilstanden
+(`src/enhetsvarsler/lager.ts`, på `src/hooks/deltlager.ts`), så en bryter slått
+av ett sted står av overalt:
+
+- Formålene har ett lager per innlogget bruker, siden valgene gjelder kontoen.
+  Endres tilgangskonteksten (arbeidsfagmiljøet og funksjonene), hentes de på
+  nytt når lagringene foran er ferdige. Hvert valg lagres for seg, ett om
+  gangen og i rekkefølge, og et valg som er gått forbi før det er sendt,
+  sendes ikke. En feil forkaster det som venter og henter valgene på nytt;
+  imens er bryterne låst, til den siste hentingen i køen er ferdig. Går
+  hentingen ikke, vises ingen valg, bare feilen og «Prøv igjen».
+- Bryteren for enheten har ett lager per enhet og innlogget bruker, og er låst
+  overalt mens den slås på eller av. En avlesning av enheten som er satt i
+  gang før en nyere avlesning eller endring, vises ikke. Den står på bare når
+  abonnementet på enheten hører til brukeren, og leses på nytt når enheten kan
+  være endret (synkroniseringen ved innlogging, eller en annen fane;
+  docs/chatvarsler.md, «Abonnementet»).
+- Lagrene lever til økten slutter, så et valg lagres ferdig også når man går
+  fra siden; feiler det mens ingen ser det, vises feilen neste gang, over det
+  som er lagret. Når valgene vises igjen, hentes de på nytt.
+- Ved selve øktskiftet (`vedOktskifte`: utlogging, eller en annen som logger
+  inn) lukkes alle lagrene med en gang: det som ikke er sendt, sendes ikke, og
+  svar som kommer etterpå, vises ikke. Hver lagring (valget per formål og
+  abonnementet på enheten) sendes dessuten bare med innloggingen til kontoen
+  som satte den i gang (`src/auth/kontobundet.ts`): er en annen logget inn i
+  det kallet skal sendes, sendes det ikke.
 
 ## De planlagte varslene
 
@@ -123,7 +155,10 @@ Reglene:
    varslene med den samme koden (`sendFraKilde` i
    `supabase/functions/_edge/enhetsvarsler.ts`): ett varsel til hver av
    mottakerens enheter, kryptert for den ene nettleseren, med emnet (`Topic`)
-   fra varselets ID. Mens det sendes, holder databasen varselet, så to
+   fra varselets ID. Det som sendes, er bare den faste teksten og delen av
+   appen (`tilEnheten` i `_delt/enhetsvarsel.ts`), så også en eldre
+   tjenestearbeider viser bare den (docs/chatvarsler.md, «Oppdateringen»);
+   tittelen, teksten og adressen i databasen brukes ikke på enheten. Mens det sendes, holder databasen varselet, så to
    utsendinger aldri sender det samme.
    - **Den siste kontrollen.** Rett før push-kallene kontrollerer
      `public.enhetsvarsel_bekreft(varsler)` alt på nytt for hvert varsel og
@@ -203,6 +238,18 @@ sin egen kø, fordi innholdet (antallet uleste) regnes ut når de sendes
 `intern.chatvarselmottakere` også krever valget «Chatmeldinger», så den som slår
 det av, ikke får flere chatvarsler, heller ikke dem som venter.
 
+## Kalenderen
+
+Personalkalenderen har formålene `kalender` (påminnelser om egne vakter og
+oppgaver) og `kalenderendring` (varsel ved endring i egen publisert plan),
+begge av som standard og bundet til funksjonen `personal`. Reglene, tekstene
+og kontrollen eies av OUSFAR Personal og står i
+[personal-database.md](personal-database.md), «Påminnelser og endringsvarsel».
+`Enhetsvarsler` tar `formal` for å vise bare noen av formålene, som i fanen
+«Mine vakter». Adressene har fagmiljøet med (`#/kalender/dag/<dato>/<fagmiljø-ID>`,
+`#/kalender/mine/<fagmiljø-ID>`), så et varsel aldri åpner kalenderen i et annet
+fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
+
 ## Et nytt formål
 
 1. En migrasjon fra eierprosjektet fører inn raden i
@@ -230,7 +277,32 @@ det av, ikke får flere chatvarsler, heller ikke dem som venter.
   utsendingen ende til ende med en falsk push-tjeneste,
   chatvalget, klokken og nattjobben, mot testdatabasen med et syntetisk formål.
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren for enheten, valgene
-  per formål og veien fra chatinnstillingene.
+  per formål og veien fra chatinnstillingene, og at to steder som er åpne
+  samtidig, viser de samme valgene (også med forsinkede og avviste kall,
+  kontekstbytte og kontobytte), at valgene lagres ferdig når siden lukkes, og
+  at ingenting sendes eller vises etter øktskiftet.
+- `src/__tests__/kontobundet.test.ts`: at lagringene bare sendes med
+  innloggingen til kontoen som satte dem i gang.
+- `src/__tests__/qa/kalendervarslernettleser.ts`: kalenderens varsler i en
+  ekte nettleser i det lokale testmiljøet, med syntetiske kontoer: påslag og
+  påminnelse i «Mine vakter», to faner, et varsel med den faste teksten som
+  åpner Kalender i fagmiljøet brukeren arbeider i, utlogging mens
+  synkroniseringen i en ny fane og slettingen hos serveren holdes forbi
+  fristen (avsluttet på enheten med en gang, og den nye kontoen slår på
+  etter høyst serverfristen), en nettleser som ikke svarer på eller avviser
+  avslutningen (bryteren sier fra innen fristen og står på), utlogging når
+  alt feiler (varslene som vises, fjernes, og innloggingssiden sier fra), en
+  tillatelsesdialog som står mens en annen konto slår på, og «Slå av
+  varslene» fra en innloggingsside som står igjen, i kø bak påslaget til den
+  nye kontoen, oppdateringen fra versjonen på main (K11: abonnementet og
+  eieren beholdes, og den nye tjenestearbeideren tar over mens fanene er
+  åpne og fjerner de gamle varslene, også et som ble sendt før
+  oppdateringen), en fane med koden fra main samtidig med en ny (K12), også
+  etter et kontobytte (K13, og K14 for den kjente overgangsbegrensningen i
+  docs/chatvarsler.md), og at en fane følger med når en annen logger ut og
+  inn (K15). Levering gjennom en ekte
+  push-tjeneste og visningen på låseskjermen prøves på fysiske enheter
+  (K-VAR-4), også at push-tjenesten avviser et avsluttet endepunkt.
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.
 
 ## Tilbakeføring

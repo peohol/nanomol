@@ -15,3 +15,4 @@ export * from './dutyShare.ts';
 export * from './allocation/index.ts';
 export * from './own.ts';
 export * from './kladd.ts';
+export * from './reminders.ts';
