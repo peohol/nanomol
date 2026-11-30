@@ -1,0 +1,121 @@
+# Nøkkelbyttet for kopilageret (docs/drift-gjenoppretting.md, «Nøkkelen til
+# lageret»; src/drift/sikkerhetskopi/nokkelbytte.ts). Nettsiden til Backblaze
+# kan ikke lage en nøkkel uten rettighetene kopijobben aldri skal ha, så denne
+# jobben lager den. Den bruker hovednøkkelen og skal bare startes etter Peders
+# beslutning om det (dokumentet over, «Beslutningen om hovednøkkelen»).
+#
+# - Nøkkeleieren legger en midlertidig nøkkel som kan lage nøkler
+#   (B2_OPPSETT_ID og B2_OPPSETT_NOKKEL) og et GitHub-token som kan skrive
+#   hemmelighetene i miljøet (KOPI_GITHUB_TOKEN) i miljøet `backup`, og
+#   jobben startes for hånd.
+# - Jobben lager en nøkkel som bare gjelder kopibøtta, med nøyaktig
+#   rettighetene jobben trenger, kontrollerer den og legger den som ett par i
+#   B2_LAGERNOKKEL. Bare når det er sikkert lagret, slettes de gamle nøklene.
+# - Ryddesteget kjører også når byttet feiler eller jobben avbrytes, uten
+#   checkout: det sletter de tre midlertidige hemmelighetene, bekrefter at de
+#   er borte, ber GitHub trekke tokenet tilbake, og sier i oppsummeringen hva
+#   som gjenstår. Hovednøkkelen
+#   kan ikke slettes; nøkkeleieren lager en ny etter hver kjøring.
+# - Gikk byttet bra, startes kontrollen av lageret.
+#
+# Bare koden på main kjører med hemmelighetene, og ingen nøkkel skrives ut.
+name: Nøkkelbytte for kopilageret
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sikkerhetskopi
+  cancel-in-progress: false
+
+jobs:
+  bytte:
+    name: Nøkkelbytte
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: backup
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      # Uten installasjonsskript, og før hemmelighetene er i miljøet.
+      - run: npm ci --ignore-scripts
+
+      - name: Byttet
+        env:
+          B2_OPPSETT_ID: ${{ secrets.B2_OPPSETT_ID }}
+          B2_OPPSETT_NOKKEL: ${{ secrets.B2_OPPSETT_NOKKEL }}
+          KOPI_GITHUB_TOKEN: ${{ secrets.KOPI_GITHUB_TOKEN }}
+          # Bare for ID-ene til de gamle nøklene (lagernokkelIderFraMiljo), så de kan slettes etter byttet.
+          B2_LAGERNOKKEL: ${{ secrets.B2_LAGERNOKKEL }}
+          B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+        run: npm run -s sikkerhetskopi -- nokkelbytte
+
+      # Kontrollen av lageret med den nye nøkkelen (den venter til denne jobben er ferdig).
+      - name: Kontrollen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sikkerhetskopi.yml --repo "$GITHUB_REPOSITORY" --ref main -f modus=kontroll
+
+      # Kjører også ved feil og avbrudd, og trenger verken checkout eller npm.
+      # Skriver bare faste tekster, navnene og HTTP-statuser.
+      - name: Ryddingen
+        if: always()
+        env:
+          KOPI_GITHUB_TOKEN: ${{ secrets.KOPI_GITHUB_TOKEN }}
+          MILJO: backup
+          MIDLERTIDIGE: B2_OPPSETT_ID B2_OPPSETT_NOKKEL KOPI_GITHUB_TOKEN
+        run: |
+          api="${GITHUB_API_URL:-https://api.github.com}"
+          feil=0
+          linje() { echo "$1"; if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "$1" >> "$GITHUB_STEP_SUMMARY"; fi; }
+          linje "## Ryddingen etter nøkkelbyttet"
+          linje ""
+          if [ -z "${KOPI_GITHUB_TOKEN:-}" ]; then
+            linje "- KOPI_GITHUB_TOKEN manglet, så de midlertidige hemmelighetene ble ikke slettet her. Slett dem som finnes ($MIDLERTIDIGE) i miljøet $MILJO nå."
+            feil=1
+          else
+            hode=(-H "Authorization: Bearer $KOPI_GITHUB_TOKEN" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28')
+            sti="$api/repos/$GITHUB_REPOSITORY/environments/$MILJO/secrets"
+            for navn in $MIDLERTIDIGE; do
+              curl -s -o /dev/null -X DELETE "${hode[@]}" "$sti/$navn" || true
+            done
+            # 404 på en sletting beviser ikke fravær (GitHub svarer også 404 uten tilgang):
+            # fraværet bekreftes med den innloggede listen over navnene i miljøet.
+            liste=$(curl -s -f "${hode[@]}" "$sti?per_page=100") || liste=""
+            navn_i_miljoet=$(printf '%s' "$liste" | jq -r 'if (.secrets | type) == "array" and .total_count == (.secrets | length) then .secrets[].name else error end' 2>/dev/null) || liste=""
+            for navn in $MIDLERTIDIGE; do
+              if [ -z "$liste" ]; then
+                linje "- $navn: slettingen kunne ikke bekreftes (listen over hemmelighetene i miljøet kunne ikke leses). Kontroller at den er borte fra miljøet $MILJO, og slett den ellers nå."
+                feil=1
+              elif printf '%s\n' "$navn_i_miljoet" | grep -qx "$navn"; then
+                linje "- $navn finnes fortsatt i miljøet $MILJO. Slett den nå."
+                feil=1
+              else
+                linje "- $navn er slettet (bekreftet: finnes ikke i miljøet $MILJO)."
+              fi
+            done
+            status=$(printf '{"credentials":["%s"]}' "$KOPI_GITHUB_TOKEN" | curl -s -o /dev/null -w '%{http_code}' -X POST \
+              -H 'Accept: application/vnd.github+json' -H 'Content-Type: application/json' --data-binary @- \
+              "$api/credentials/revoke") || status=000
+            if [ "$status" = 202 ]; then
+              linje "- GitHub har tatt imot forespørselen om å trekke tilbake tokenet (det er ikke bekreftet ferdig). Slett det gjerne også under Settings, Developer settings, Personal access tokens; det utløper uansett innen 7 døgn."
+            else
+              linje "- GitHub tok ikke imot forespørselen om å trekke tilbake tokenet (svarte $status). Slett det nå under Settings, Developer settings, Personal access tokens."
+              feil=1
+            fi
+          fi
+          linje "- Hovednøkkelen i Backblaze trekkes bare tilbake ved at du lager en ny hovednøkkel. Gjør det nå hvis den lå i GitHub."
+          exit $feil

@@ -24,7 +24,7 @@ import { OffentligStopp, Stopp } from './feil'
 import { feiltekst, lagLogg } from './logg'
 import { lesSignatur, sammeMottakere, type Delfil, type Signatur } from './signatur'
 import { S3, type Versjon } from './s3'
-import { KVOTER, LAGER, MAKS_ALDER_TIMER, OPPBEVARING_DOGN, PREFIKS, PROVE_LAS_TIMER, RETTIGHETER, URORT_DOGN } from './drift'
+import { KVOTER, LAGER, MAKS_ALDER_TIMER, NOKKELBYTTE, OPPBEVARING_DOGN, PREFIKS, PROVE_LAS_TIMER, RETTIGHETER, URORT_DOGN } from './drift'
 
 const logg = lagLogg('kopilageret')
 const DOGN = 24 * 3600 * 1000
@@ -322,6 +322,41 @@ export interface Rettigheter {
   ekstra: string[]
 }
 
+/** Paret slik det ligger i `NOKKELBYTTE.hemmeligheter.par`: `keyID:nøkkel` (ingen av dem har kolon). */
+export const nokkelpar = (id: string, nokkel: string) => `${id}:${nokkel}`
+
+/**
+ * ID-ene til nøklene i miljøet, uten å trenge selve nøklene: fra paret og fra
+ * `B2_KEY_ID`, begge når begge finnes. Nøkkelbyttet sletter dem etter et
+ * bytte; `B2_KEY_ID` står til den nøkkelen er bekreftet borte, så også en ny
+ * kjøring etter et uavklart bytte eller en ufullført rydding finner den.
+ */
+export function lagernokkelIderFraMiljo(miljo: Record<string, string | undefined> = process.env): string[] {
+  const h = NOKKELBYTTE.hemmeligheter
+  const par = miljo[h.par]
+  const i = par ? par.indexOf(':') : -1
+  return [...new Set([par && i > 0 ? par.slice(0, i) : '', miljo[h.gamle.id] ?? ''])].filter(Boolean)
+}
+
+/**
+ * Nøkkelen til lageret fra miljøet: paret i `B2_LAGERNOKKEL`, ellers
+ * `B2_KEY_ID` og `B2_APPLICATION_KEY`; `null` når ingen av dem er satt.
+ */
+export function lagernokkelFraMiljo(miljo: Record<string, string | undefined> = process.env): { id: string; nokkel: string } | null {
+  const h = NOKKELBYTTE.hemmeligheter
+  const par = miljo[h.par]
+  if (par) {
+    const i = par.indexOf(':')
+    if (i < 1 || i === par.length - 1) throw new OffentligStopp(`${h.par} skal være «keyID:nøkkel».`)
+    return { id: par.slice(0, i), nokkel: par.slice(i + 1) }
+  }
+  const id = miljo[h.gamle.id]
+  const nokkel = miljo[h.gamle.nokkel]
+  if (id && nokkel) return { id, nokkel }
+  if (id || nokkel) throw new OffentligStopp(`Bare den ene av ${h.gamle.id} og ${h.gamle.nokkel} er satt.`)
+  return null
+}
+
 /**
  * Kontrollerer nøkkelen mot Backblaze uten å vise den: den gjelder bare
  * bøtta i `LAGER`, gir adressen i `LAGER`, har rettighetene jobben trenger og
@@ -345,7 +380,7 @@ export async function kontrollerNokkel(nokkelId: string, nokkel: string, adresse
   if (mangler.length) throw new OffentligStopp(`Nøkkelen mangler rettighetene ${mangler.join(', ')}.`)
   const forbudt = RETTIGHETER.forbudt.filter((r) => rettigheter.includes(r))
   if (forbudt.length) throw new OffentligStopp(`Nøkkelen har rettigheter kopijobben aldri skal ha: ${forbudt.join(', ')}. Lag en ny nøkkel uten dem.`)
-  const kjente = new Set<string>([...RETTIGHETER.kreves, 'readBucketRetentions', 'listBuckets', 'readBuckets', 'readBucketEncryption'])
+  const kjente = new Set<string>([...RETTIGHETER.ny, 'readBucketEncryption'])
   return { bucket: LAGER.bucket, s3Adresse: LAGER.endepunkt, rettigheter, ekstra: rettigheter.filter((r) => !kjente.has(r)) }
 }
 
