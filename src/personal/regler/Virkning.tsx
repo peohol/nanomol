@@ -1,4 +1,4 @@
-import { ruleImpact, type RuleImpact } from '@delt/personal/commands'
+import { ruleImpact, type CoverageChange, type RuleImpact } from '@delt/personal/commands'
 import { personById, statusIndex, type Presence } from '@delt/personal/rules'
 import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -292,6 +292,16 @@ export function Virkning({
   )
 }
 
+/**
+ * Dekningen vises i to lister: udekkede plasser (flere er merket), og
+ * overskudd (gyldige registreringer utover behovet, som står og ikke blir
+ * ugyldige).
+ */
+const DEKNING = [
+  { tittel: 'Udekkede plasser', for_: 'missingBefore', etter: 'missingAfter', merkFlere: true },
+  { tittel: 'Overskudd', for_: 'surplusBefore', etter: 'surplusAfter', merkFlere: false },
+] as const satisfies readonly { tittel: string; for_: keyof CoverageChange; etter: keyof CoverageChange; merkFlere: boolean }[]
+
 function Virkningsliste({ virkning, tilstand, utkast }: { virkning: RuleImpact; tilstand: PlannerState; utkast: RuleSet }) {
   const statuser = useMemo(() => new Map([...statusIndex(tilstand.rules), ...statusIndex(utkast)]), [tilstand.rules, utkast])
   const navn = (id: string) => personById(tilstand, id)?.name ?? 'Ukjent medarbeider'
@@ -303,19 +313,25 @@ function Virkningsliste({ virkning, tilstand, utkast }: { virkning: RuleImpact; 
   return (
     <>
       <p className="personaltabell__dempet">Vurdert til og med {dato.langAar(virkning.horizon)}.</p>
-      {ingen && <p>Ingen vakter eller registreringer påvirkes.</p>}
-      {virkning.coverage.length > 0 && (
-        <Liste tittel="Udekkede plasser" antall={virkning.coverage.length} kolonner={['Dato', 'Status', 'Før', 'Etter']}>
-          {virkning.coverage.slice(0, MAKS_RADER).map((c) => (
-            <tr key={`${c.date}|${c.statusId}`}>
-              <td>{dato.kort(c.date)}</td>
-              <td>{status(c.statusId)}</td>
-              <td className="personaltabell__tall">{c.missingBefore}</td>
-              <td className={`personaltabell__tall${c.missingAfter > c.missingBefore ? ' personalregler__verre' : ''}`}>{c.missingAfter}</td>
-            </tr>
-          ))}
-        </Liste>
-      )}
+      {ingen && <p>Ingen dager får endret behov eller dekning, og ingen registreringer påvirkes. Endringen virker på fordelingen av nye vakter.</p>}
+      {DEKNING.map(({ tittel, for_, etter, merkFlere }) => {
+        const rader = virkning.coverage.filter((c) => c[for_] !== c[etter])
+        return (
+          rader.length > 0 && (
+            <Liste key={tittel} tittel={tittel} antall={rader.length} kolonner={['Dato', 'Status', 'Behov', 'Før', 'Etter']}>
+              {rader.slice(0, MAKS_RADER).map((c) => (
+                <tr key={`${c.date}|${c.statusId}`}>
+                  <td>{dato.kort(c.date)}</td>
+                  <td>{status(c.statusId)}</td>
+                  <td className="personaltabell__tall">{c.requiredBefore === c.required ? c.required : `${c.requiredBefore} → ${c.required}`}</td>
+                  <td className="personaltabell__tall">{c[for_]}</td>
+                  <td className={`personaltabell__tall${merkFlere && c[etter] > c[for_] ? ' personalregler__verre' : ''}`}>{c[etter]}</td>
+                </tr>
+              ))}
+            </Liste>
+          )
+        )
+      })}
       {virkning.newlyInvalid.length > 0 && (
         <Liste tittel="Blir ugyldige" antall={virkning.newlyInvalid.length} kolonner={['Medarbeider', 'Dato', 'Status', 'Hvorfor']}>
           {sortert(virkning.newlyInvalid, (x) => x.entry)

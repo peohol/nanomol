@@ -194,10 +194,15 @@ describe('fanen Regler', () => {
     expect(within(dialog).getByText(/^Vurdert til og med/).textContent).toContain(ferie.slice(0, 4))
     // Den første mandagen uten vakt 2 får én plass mindre å dekke; mandagen med Almas vakt endres ikke.
     const [forste] = within(udekket).getAllByRole('row').slice(1)
-    expect(within(forste!).getAllByRole('cell').map((c) => c.textContent).slice(1)).toEqual(['Vakt 2', '1', '0'])
+    expect(within(forste!).getAllByRole('cell').map((c) => c.textContent).slice(1)).toEqual(['Vakt 2', '1 → 0', '1', '0'])
     const datoer = within(udekket).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent)
     expect(datoer).toContain(dato.kort(mandag(0)))
     expect(datoer).not.toContain(dato.kort(vakt))
+    // Almas vakt står og er gyldig, men er nå et overskudd.
+    const overskudd = within(dialog).getByRole('table', { name: 'Overskudd' })
+    const almas = within(overskudd).getAllByRole('row').find((r) => within(r).queryAllByRole('cell')[0]?.textContent === dato.kort(vakt))!
+    expect(within(almas).getAllByRole('cell').map((c) => c.textContent).slice(1)).toEqual(['Vakt 2', '1 → 0', '0', '1'])
+    expect(within(dialog).queryByRole('table', { name: 'Blir ugyldige' })).toBeNull()
     expect(kallTil('personal_lagre_regler')).toEqual([])
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
