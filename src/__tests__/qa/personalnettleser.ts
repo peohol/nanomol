@@ -281,8 +281,18 @@ try {
   const adminSpor = lytt(admin)
   await admin.goto(`${miljo.url}/#/`)
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
-  // Begynner i standardfagmiljøet, uansett hvor en tidligere kjøring sluttet.
-  if ((await admin.locator('.forside__tittel').first().innerText()) !== STANDARD) await byttFagmiljo(admin, STANDARD)
+  // Begynner i standardfagmiljøet, uansett hvor en tidligere kjøring sluttet. Etter et bytte
+  // fra Sandkasse nullstilles sporene, så forsiden der (Dagen i dag) ikke teller med i P3. Den
+  // kan ha kall for Sandkasse på vei en stund etter byttet, så det ventes til de har stilnet.
+  if ((await admin.locator('.forside__tittel').first().innerText()) !== STANDARD) {
+    await byttFagmiljo(admin, STANDARD)
+    for (let n = -1; n !== adminSpor.kall.length; ) {
+      n = adminSpor.kall.length
+      await vent(1_500)
+    }
+    adminSpor.kode.length = 0
+    adminSpor.kall.length = 0
+  }
 
   await punkt('P3 systemarkitekt i et fagmiljø uten funksjonen: det samme som for en vanlig bruker', async () => {
     const valg = await hovedvalgene(admin)
