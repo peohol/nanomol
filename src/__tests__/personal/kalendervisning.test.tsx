@@ -100,6 +100,8 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver
   Element.prototype.scrollIntoView ??= function () {}
   Element.prototype.scrollTo ??= function () {}
+  // jsdom har ikke PointerEvent; uten den får pekerhendelsene ingen koordinater.
+  globalThis.PointerEvent ??= class extends MouseEvent {} as unknown as typeof PointerEvent
 })
 
 afterEach(() => cleanup())
@@ -521,6 +523,37 @@ describe('helårsvisningen', () => {
     expect(merket().length).toBeGreaterThan(0)
     fireEvent.pointerLeave(screen.getByRole('table'))
     expect(merket()).toHaveLength(0)
+  })
+
+  it('#646: den siste aktive interaksjonen styrer siktet: tastaturfokuset med pekeren parkert, og en ekte pekerbevegelse igjen', () => {
+    const { state, ctx } = oppsett()
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    const [forste, andre, tredje] = state.people as [Person, Person, Person, ...Person[]]
+    /** Hvem og hvilken dag siktet gjelder: radhodet og datooverskriften som er merket. */
+    const sikte = () => ({
+      navn: document.querySelector('tbody th[data-sikte] .kun-skjermleser')?.textContent ?? null,
+      dato: document.querySelector('[data-dato-hode][data-sikte]')?.getAttribute('data-dato-hode') ?? null,
+    })
+    const B = '2026-12-31'
+
+    fireEvent.pointerMove(celle(andre.id, I_DAG), { clientX: 10, clientY: 10 })
+    expect(sikte()).toEqual({ navn: andre.name, dato: I_DAG })
+    // Tastaturet flytter fokuset mens pekeren står stille over den første cellen.
+    celle(tredje.id, B).focus()
+    expect(sikte()).toEqual({ navn: tredje.name, dato: B })
+    // Rulling legger en annen celle under den stille pekeren: det tar ikke styringen.
+    fireEvent.pointerOver(celle(forste.id, I_DAG))
+    fireEvent.pointerMove(celle(forste.id, I_DAG), { clientX: 10, clientY: 10 })
+    expect(sikte()).toEqual({ navn: tredje.name, dato: B })
+    // En ekte bevegelse gir pekeren styringen tilbake.
+    fireEvent.pointerMove(celle(forste.id, I_DAG), { clientX: 30, clientY: 12 })
+    expect(sikte()).toEqual({ navn: forste.name, dato: I_DAG })
+    // Pekeren går ut: fokuset tar over igjen, og når fokuset også går ut, er siktet borte.
+    fireEvent.pointerLeave(screen.getByRole('table'))
+    expect(sikte()).toEqual({ navn: tredje.name, dato: B })
+    celle(tredje.id, B).blur()
+    expect(document.querySelectorAll('[data-sikte]')).toHaveLength(0)
   })
 })
 
