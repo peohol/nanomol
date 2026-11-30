@@ -169,8 +169,17 @@ export function falskNettleser({
     }),
   }
   let neste = 0
+  /** Avlesningen som holdes tilbake (`holdAvlesning`): svaret gjelder enheten når porten åpnes. */
+  let holdt: { naar: () => boolean; p: ReturnType<typeof port>; tatt: boolean } | null = null
   const pushManager = {
-    getSubscription: () => lest(() => [...abonnert][0] ?? null),
+    getSubscription: async () => {
+      const h = holdt
+      if (h && !h.tatt && h.naar()) {
+        h.tatt = true
+        await h.p.vent()
+      }
+      return lest(() => [...abonnert][0] ?? null)
+    },
     // Som i nettleseren: ett abonnement per registrering. Med den samme nøkkelen gis det som står; med en annen avvises kallet.
     subscribe: vi.fn(async (valg?: { applicationServerKey?: BufferSource }) => {
       const har = [...abonnert][0]
@@ -320,10 +329,22 @@ export function falskNettleser({
     return p.apne
   }
 
+  /**
+   * Holder den neste avlesningen av abonnementet der `naar()` er sant, til
+   * porten åpnes; svaret er det som står på enheten da. `holdt()` er sant
+   * når en avlesning venter.
+   */
+  function holdAvlesning(naar: () => boolean = () => true) {
+    const h = { naar, p: port(), tatt: false }
+    holdt = h
+    return { slipp: h.p.apne, holdt: () => h.tatt }
+  }
+
   return {
     fane,
     gammelFane,
     holdTilbake,
+    holdAvlesning,
     /** Abonnementet på enheten fra før (`abonnement`). */
     fra,
     abonnert,

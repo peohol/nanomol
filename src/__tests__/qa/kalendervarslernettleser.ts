@@ -53,10 +53,19 @@
  * - K12 logikken fra main (`hjelp/framain/enhet.ts`) i en fane som ikke er
  *   lastet på nytt, samtidig med en ny: av og på der uten synkronisering
  *   imellom gir et nytt abonnement som den nye fanen bekrefter hos serveren
- *   og viser som på, også etter ny lasting. Etter et kontobytte binder et
- *   påslag i den gamle fanen ikke abonnementet til den gamle kontoen (den nye
- *   fanen avslutter det), og et avslag der avslutter den nye kontoens
- *   abonnement, som den nye fanen da viser som av.
+ *   og viser som på, også etter ny lasting;
+ * - K13 etter et kontobytte tar et påslag i den gamle fanen for den forrige
+ *   kontoen ikke abonnementet fra kontoen som er logget inn: de nye fanene
+ *   gir det tilbake, og den forrige kontoen får ingen rad;
+ * - K14 den kjente overgangsbegrensningen (docs/chatvarsler.md,
+ *   «Oppdateringen»): et avslag i en gammel fane som ikke har fått med seg
+ *   kontobyttet, avslutter abonnementet til kontoen som er logget inn; ingen
+ *   annen konto får det, de nye fanene viser av, og det slås på igjen. Et OK
+ *   her betyr at følgene er de beskrevne, ikke at kravet er oppfylt;
+ * - K15 én innlogging i hele nettleseren: når en fane logger ut og en annen
+ *   konto logger inn, følger en annen fane med uten ny lasting (samme
+ *   klient og økt som på main, `src/auth/klient.ts` og `src/auth/okt.tsx`),
+ *   så en fane bare viser en tidligere konto i den tiden det tar.
  */
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -670,7 +679,15 @@ try {
   }
   const eierskapI = async (side: Side) => JSON.parse((await side.evaluate((n: string) => localStorage.getItem(n), EIERNOKKEL)) ?? 'null') as { konto: string; endepunkt: string } | null
 
-  await kpunkt('K12 en fane med koden fra main samtidig med en ny: av og på der beholder det nye abonnementet, og etter et kontobytte binder den det ikke til den gamle kontoen', async () => {
+  /** Den nye fanen og den gamle i K12–K14, som bygger på hverandre. */
+  let k12: { ny: Side; k: Side; gammel: Awaited<ReturnType<typeof gammelFane>> } | null = null
+  const fraK12 = () => {
+    krev(k12 !== null, 'K12 er ikke kjørt')
+    return k12!
+  }
+  const kort = (e: string | null) => e?.split('/').at(-1) ?? 'ingen'
+
+  await kpunkt('K12 en fane med koden fra main samtidig med en ny: av og på der beholder det nye abonnementet, bekreftet hos serveren og vist som på', async () => {
     tomAlle()
     const { side: ny, k, nokkel } = await nyNettleser('qa-kal-bo', boPassord)
     await ny.reload()
@@ -678,6 +695,7 @@ try {
     await slaa(ny, true)
     const e1 = (await levertTil(ny))!
     const gammel = await gammelFane(k, nokkel)
+    k12 = { ny, k, gammel }
     // Av og på i den gamle fanen, uten synkronisering imellom.
     krev((await gammel.slaAv()) === 'av', 'den gamle slo ikke av')
     krev((await gammel.slaPa(boId)) === 'pa', 'den gamle slo ikke på')
@@ -690,25 +708,57 @@ try {
     await tilMineVakter(ny, SANDKASSE)
     await innen(15_000, 'på etter ny lasting', () => paa(ny))
     krev(abonnementer(boId) === e2 && (await levertTil(ny)) === e2, 'abonnementet er avsluttet etter ny lasting')
-    // Kontobytte: Bo logger ut i den nye fanen, qa-admin logger inn og slår på; den gamle tror fortsatt at Bo er logget inn.
+    return `${kort(e1)} → ${kort(e2)}`
+  })
+
+  await kpunkt('K13 etter et kontobytte: et påslag i en gammel fane som ikke har fått med seg byttet, tar ikke abonnementet fra kontoen som er logget inn', async () => {
+    const { ny, gammel } = fraK12()
+    // Bo logger ut i den nye fanen, qa-admin logger inn og slår på; den gamle tror fortsatt at Bo er logget inn.
     await loggUt(ny)
     await loggInn(ny, 'qa-admin', adminpassord)
     await tilMineVakter(ny, SANDKASSE)
     await slaa(ny, true)
     const e3 = (await levertTil(ny))!
     await gammel.slaPa(boId).catch(() => undefined)
-    await innen(15_000, 'abonnementet den gamle tok, avsluttet', async () => (await levertTil(ny)) === null)
-    await innen(15_000, 'den nye fanen viser av', async () => !(await paa(ny)))
-    krev(abonnementer(boId) === '', `Bo fikk en rad: ${abonnementer(boId)}`)
-    // Den gamle slår av etter kontobyttet: qa-admin sitt nye abonnement avsluttes, og den nye fanen viser av.
-    await slaa(ny, true)
+    await innen(15_000, 'eieren gitt tilbake til qa-admin', async () => (await ny.evaluate((n: string) => localStorage.getItem(n), TIDLIGERE_EIERNOKKEL)) === adminId)
+    await innen(15_000, 'den nye fanen viser på', () => paa(ny))
+    krev((await levertTil(ny)) === e3 && (await eierskapI(ny))?.endepunkt === e3, `på enheten: ${kort(await levertTil(ny))}`)
+    krev(abonnementer(adminId) === e3 && abonnementer(boId) === '', `rader: Bo «${abonnementer(boId)}», qa-admin «${abonnementer(adminId)}»`)
+    return `${kort(e3)} beholdt for qa-admin, ingen rad for Bo`
+  })
+
+  await kpunkt('K14 kjent overgangsbegrensning, ikke et oppfylt krav: et avslag i en gammel fane som ikke har fått med seg kontobyttet, avslutter abonnementet til kontoen som er logget inn; ingen annen konto får det, de nye fanene viser av, og det slås på igjen', async () => {
+    const { ny, k, gammel } = fraK12()
     const e4 = (await levertTil(ny))!
     await gammel.slaAv()
     await innen(15_000, 'av etter den gamle', async () => !(await paa(ny)) && (await levertTil(ny)) === null)
-    krev(abonnementer(boId) === '' && !abonnementer(adminId).includes(e4), `rader: Bo ${abonnementer(boId)}, qa-admin ${abonnementer(adminId)}`)
-    await bilde(ny, 'k12-etter-den-gamle-fanen')
+    krev(abonnementer(boId) === '' && !abonnementer(adminId).includes(e4), `rader: Bo «${abonnementer(boId)}», qa-admin «${abonnementer(adminId)}»`)
+    await bilde(ny, 'k14-etter-den-gamle-fanen')
+    await slaa(ny, true)
+    const e5 = (await levertTil(ny))!
+    krev(e5 !== null && abonnementer(adminId) === e5, 'ikke slått på igjen')
     await k.close()
-    return `${[e1, e2, e3, e4].map((e) => e.split('/').at(-1)).join(' → ')}`
+    return `${kort(e4)} avsluttet av den gamle fanen; slått på igjen: ${kort(e5)}`
+  })
+
+  await kpunkt('K15 en fane følger med når en annen logger ut og inn (én innlogging i hele nettleseren, samme klient og økt som på main)', async () => {
+    tomAlle()
+    const { side: a, k } = await nyNettleser('qa-kal-bo', boPassord)
+    await tilMineVakter(a, SANDKASSE)
+    const b: Side = await k.newPage()
+    await b.goto(`${miljo.url}/#/`)
+    await b.getByRole('button', { name: /^Kontoen din/ }).waitFor({ timeout: 30_000 })
+    let fra = Date.now()
+    await loggUt(b)
+    await a.locator('input[name=username]').waitFor({ timeout: 10_000 })
+    const ut = Date.now() - fra
+    fra = Date.now()
+    await loggInn(b, 'qa-admin', adminpassord)
+    await a.locator('input[name=username]').waitFor({ state: 'detached', timeout: 10_000 })
+    const inn = Date.now() - fra
+    krev((await a.evaluate(() => location.hash)) !== '' && (await a.getByRole('button', { name: /^Kontoen din/ }).count()) > 0, 'fane 1 viser ikke appen etter innloggingen')
+    await k.close()
+    return `fane 1 viste innloggingssiden ${(ut / 1000).toFixed(1)} s etter at utloggingen begynte, og appen igjen ${(inn / 1000).toFixed(1)} s etter at innloggingen begynte, uten ny lasting`
   })
 } finally {
   rydd()

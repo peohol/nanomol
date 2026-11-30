@@ -123,9 +123,22 @@ interface Eierskap {
   kl: number
 }
 
+/**
+ * Eiernøklene slik denne fanen sist leste eller skrev dem: `uendret` er sant
+ * bare når ingen annen fane har skrevet dem siden (heller ikke en med
+ * versjonen fra før, som ikke holder låsen). Eieren skrives og glemmes bare
+ * da, så en sen opprydding eller bekreftelse aldri skriver over en nyere eier.
+ */
+interface Eiervakt {
+  uendret(): boolean
+  /** Godtar nøklene slik de står nå; bare før de leses for en avgjørelse, og etter egne skrivinger. */
+  les(): void
+}
+
 /** En operasjon som holder enheten: `sjekk` kaster når fristen har gått, så ingenting endres etter det. */
 interface Operasjon {
   sjekk(): void
+  eiere: Eiervakt
 }
 
 /** Et abonnement på enheten som ikke hører til kontoen som spør: endepunktet, eller `null` når nettleseren ikke svarte. */
@@ -200,42 +213,67 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     return { konto, bekreftet: konto !== null && e?.konto === konto && e.endepunkt === abonnement.endpoint }
   }
   const eierAv = (abonnement: PushSubscription): string | null => eierskapAv(abonnement).konto
+  /** Begge eiernøklene som tekst, eller `null` når lageret ikke kan leses. */
+  const nokler = (): string | null => {
+    try {
+      return JSON.stringify([avh.lager?.getItem(EIERNOKKEL) ?? null, avh.lager?.getItem(TIDLIGERE_EIERNOKKEL) ?? null])
+    } catch {
+      return null
+    }
+  }
+  const eiervakt = (): Eiervakt => {
+    let sist = nokler()
+    return {
+      uendret: () => sist !== null && nokler() === sist,
+      les: () => void (sist = nokler()),
+    }
+  }
   /**
    * `kl` er når påslaget begynte (en utlogging som begynte etterpå, rører det
-   * ikke). Gir `false` når lageret ikke tok imot det: da vet ingen hvem
+   * ikke). Gir `'endret'` uten å skrive noe når en annen fane har endret
+   * eieren siden `vakt` leste den (den fanen avgjør, og denne avklarer etter
+   * den), og `'uten lager'` når lageret ikke tok imot det: da vet ingen hvem
    * abonnementet hører til.
    */
-  const settEier = (konto: string, endepunkt: string, kl: number): boolean => {
+  const settEier = (konto: string, endepunkt: string, kl: number, vakt: Eiervakt): 'ok' | 'endret' | 'uten lager' => {
+    if (!vakt.uendret()) return 'endret'
     try {
       avh.lager?.setItem(EIERNOKKEL, JSON.stringify({ konto, endepunkt, kl }))
       avh.lager?.setItem(TIDLIGERE_EIERNOKKEL, konto)
+      vakt.les()
       const e = lesEierskap()
-      return e?.konto === konto && e.endepunkt === endepunkt
+      return e?.konto === konto && e.endepunkt === endepunkt ? 'ok' : 'uten lager'
     } catch {
-      return false
+      return 'uten lager'
     }
   }
-  const glemAlt = () => {
+  /** Glemmer eieren, bare når ingen annen fane har endret den siden `vakt` leste den. */
+  const glemAlt = (vakt: Eiervakt) => {
+    if (!vakt.uendret()) return
     try {
       avh.lager?.removeItem(EIERNOKKEL)
       avh.lager?.removeItem(TIDLIGERE_EIERNOKKEL)
     } catch {
       // Står eieren, gjelder den et endepunkt som er borte.
     }
+    vakt.les()
   }
   /**
    * Glemmer eieren etter at `endepunkt` er avsluttet: når den står for det
    * endepunktet, eller ikke står for noe som finnes på enheten lenger (en fane
    * med den forrige versjonen kan ha byttet abonnementet uten å endre den).
-   * Eieren av et annet abonnement som står, røres ikke.
+   * Eieren av et annet abonnement som står, røres ikke, og heller ikke en
+   * eier en annen fane har skrevet siden `vakt` leste den (også mens
+   * abonnementet ble lest her), eller etter at operasjonen er stoppet.
    */
-  const glemEier = async (endepunkt: string) => {
+  const glemEier = async (endepunkt: string, vakt: Eiervakt, op?: Operasjon) => {
     const e = lesEierskap()
     if (e !== null && e.endepunkt !== endepunkt) {
       const naa = await abonnementet().catch(() => undefined)
       if (naa === undefined || naa?.endpoint === e.endepunkt) return
     }
-    glemAlt()
+    op?.sjekk()
+    glemAlt(vakt)
   }
 
   /**
@@ -245,7 +283,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
    */
   const glemUtenAbonnement = (op: Operasjon) => {
     op.sjekk()
-    if (lesEierskap() || lesTidligere()) glemAlt()
+    if (lesEierskap() || lesTidligere()) glemAlt(op.eiere)
   }
 
   /** Push i nettleseren: nok til å lese og avslutte et abonnement som står, også et fra før oppdateringen. */
@@ -313,6 +351,9 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     return eier === bruker && bekreftet ? 'pa' : 'av'
   }
 
+  /** Om `abonnement` fortsatt er det som står på enheten; `false` også når nettleseren ikke svarer. */
+  const gjelderFortsatt = async (abonnement: PushSubscription) => (await abonnementet().catch(() => null))?.endpoint === abonnement.endpoint
+
   /** Om abonnementet med `endepunkt` fortsatt er på enheten: `null` når nettleseren ikke svarer, som ikke er det samme som borte. */
   const fortsatt = (endepunkt: string): Promise<boolean | null> =>
     abonnementet().then(
@@ -329,14 +370,16 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
    * faste teksten), og bryteren sier det. Tjenestearbeideren avregistreres
    * aldri: en avregistrering som kom frem etter fristen, ville tatt med seg
    * abonnementet til den som slo på etterpå. Eieren glemmes bare for dette
-   * endepunktet.
+   * endepunktet, og bare når ingen annen fane har endret den imens (uten
+   * operasjon, i utloggingen uten lås: siden avslutningen begynte).
    */
   async function avsluttLokalt(abonnement: PushSubscription, op?: Operasjon): Promise<void> {
     op?.sjekk()
+    const vakt = op?.eiere ?? eiervakt()
     const endepunkt = abonnement.endpoint
     const avsluttet = await innenFrist(abonnement.unsubscribe().catch(() => false))
     if (avsluttet !== true && (await fortsatt(endepunkt)) !== false) throw new Error(IKKE_AVSLUTTET)
-    await glemEier(endepunkt)
+    await glemEier(endepunkt, vakt, op)
   }
 
   /**
@@ -386,6 +429,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         sjekk: () => {
           if (stoppet) throw new Error(AVBRUTT)
         },
+        eiere: eiervakt(),
       })
       kjoring.catch(() => undefined)
       const svar = await innenFrist(kjoring, operasjonsfrist)
@@ -418,12 +462,23 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
    * fått med seg en ny innlogging), og tillatelsen i denne fanen telles ikke
    * (en tillatelsesdialog kan stå åpen her mens en annen fane slår på). De
    * avsluttes ved neste innlogging eller påslag.
+   *
+   * Har en fane med den forrige versjonen tatt et abonnement som var
+   * bekreftet for `bruker`, for en annen konto (den har ikke fått med seg at
+   * `bruker` har logget inn), er det fortsatt `bruker` sitt: det lagres for
+   * hen og bekreftes igjen, og avsluttes bare om serveren har det på en annen
+   * konto. Eieren skrives bare når ingen annen fane har endret den siden den
+   * ble lest her (heller ikke mens serveren ble spurt); ellers avklares
+   * enheten på nytt etter den endringen.
    */
   async function synkroniser(bruker: string, op: Operasjon, ved: 'innlogging' | 'endring'): Promise<void> {
     if ((await konto()) !== bruker) return
     const abonnement = await abonnementet()
     if (!abonnement) return glemUtenAbonnement(op)
-    const { konto: eier, bekreftet } = eierskapAv(abonnement)
+    const { konto: lest, bekreftet } = eierskapAv(abonnement)
+    const forrige = lesEierskap()
+    const tatt = lest !== null && lest !== bruker && forrige?.konto === bruker && forrige.endepunkt === abonnement.endpoint
+    const eier = tatt ? bruker : lest
     if (ved === 'endring' && (eier === null || bekreftet || !kanStyres())) return
     if (!kanStyres() || eier !== bruker || (ved === 'innlogging' && vindu.Notification!.permission !== 'granted')) {
       op.sjekk()
@@ -439,7 +494,11 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       throw feil
     }
     op.sjekk()
-    if (!eierskapAv(abonnement).bekreftet) settEier(bruker, abonnement.endpoint, 0)
+    if (eierskapAv(abonnement).bekreftet) return
+    // En fane med den forrige versjonen har byttet abonnementet mens serveren ble spurt: raden for det gamle slettes, og enheten avklares etter den.
+    if (!(await gjelderFortsatt(abonnement))) return void slett(abonnement.endpoint, bruker)
+    op.sjekk()
+    settEier(bruker, abonnement.endpoint, tatt ? forrige.kl : 0, op.eiere)
   }
 
   /** Avklarer enheten for den som er logget inn her, når en annen fane har endret eieren. */
@@ -515,12 +574,20 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         }
         op.sjekk()
         const naa = await konto().catch(() => null)
+        const fortsattEget = naa === bruker && (await gjelderFortsatt(eget))
         // Stoppet mens innloggingen ble lest: ingen eier, sletting eller avslutning etterpå.
         op.sjekk()
+        // En fane med den forrige versjonen har byttet abonnementet imens: raden for dette slettes, og enheten avklares etter den.
+        if (naa === bruker && !fortsattEget) {
+          void slett(eget.endpoint, bruker)
+          return tilstand(bruker)
+        }
         // Logget ut, eller en annen inn, mens det ble lagret: det hører ikke
         // til den som er logget inn nå. Uten eier i lageret vet ingen fane hvem
         // det hører til.
-        const feil = naa !== bruker ? new AnnenKonto() : settEier(bruker, eget.endpoint, begynt) ? null : new Error(UTEN_LAGER)
+        // `'endret'`: en fane med den forrige versjonen har endret eieren imens; den avgjør, og enheten avklares etter den.
+        const skrevet = naa === bruker ? settEier(bruker, eget.endpoint, begynt, op.eiere) : null
+        const feil = skrevet === null ? new AnnenKonto() : skrevet === 'uten lager' ? new Error(UTEN_LAGER) : null
         if (feil) {
           void slett(eget.endpoint, bruker)
           await avsluttLokalt(eget, op).catch(() => undefined)
@@ -592,6 +659,8 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       }
       await etter(async (op) => {
         await lokalt.catch(() => undefined)
+        // Avslutningen uten lås over har glemt eieren selv: nøklene leses på nytt før avgjørelsene her.
+        op.eiere.les()
         const naa = await konto()
         if (naa !== null && naa !== bruker) return
         const abonnement = await abonnementet()
