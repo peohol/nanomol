@@ -95,7 +95,7 @@ describe('reglene i .github/prosjektansvar.json', () => {
   })
 
   it('kjenner systemarkitektene ved GitHub-brukeren, i dag Peder og Max', () => {
-    expect(Object.fromEntries(ARKITEKTER)).toEqual({ peohol: 'Peder', maxhag: 'Max' })
+    expect(Object.fromEntries(ARKITEKTER)).toEqual({ peohol: 'Peder', hagelien: 'Max' })
   })
 
   it('avviser en ufullstendig eller feil regelfil', () => {
@@ -160,8 +160,8 @@ describe('ansvarlig systemarkitekt', () => {
   })
 
   it('avviser ingen, flere eller ukjente assignees med en konkret retting', () => {
-    expect(vurderAnsvarlige([])).toMatchObject({ ok: false, melding: expect.stringMatching(/^PR-en har ingen ansvarlig\. Sett nøyaktig én assignee.*peohol eller maxhag.*Et navn i teksten teller ikke/) })
-    expect(vurderAnsvarlige(['peohol', 'maxhag'])).toMatchObject({ ok: false, melding: expect.stringContaining('2 ansvarlige (peohol, maxhag), men skal ha nøyaktig én') })
+    expect(vurderAnsvarlige([])).toMatchObject({ ok: false, melding: expect.stringMatching(/^PR-en har ingen ansvarlig\. Sett nøyaktig én assignee.*peohol eller hagelien.*Et navn i teksten teller ikke/) })
+    expect(vurderAnsvarlige(['peohol', 'hagelien'])).toMatchObject({ ok: false, melding: expect.stringContaining('2 ansvarlige (peohol, hagelien), men skal ha nøyaktig én') })
     expect(vurderAnsvarlige(['github-actions[bot]'])).toMatchObject({ ok: false, melding: expect.stringContaining(`ikke en av systemarkitektene i ${REGLER_STI}`) })
   })
 })
@@ -203,15 +203,15 @@ describe('vurderingen av en PR (etter overgangen)', () => {
   })
 
   it('Max i Dev: grønn for Max, ikke for Peder', () => {
-    const v = vurderHele(pr({ ansvarlige: ['maxhag'] }), saker({ 477: sak({ ansvarlige: ['maxhag'] }) }))
+    const v = vurderHele(pr({ ansvarlige: ['hagelien'] }), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
     expect(v.ok).toBe(true)
-    expect(v.melding).toContain('Max (maxhag) er ansvarlig')
-    expect(v.melding).toContain('«GitHub-ansvarlig: maxhag»')
+    expect(v.melding).toContain('Max (hagelien) er ansvarlig')
+    expect(v.melding).toContain('«GitHub-ansvarlig: hagelien»')
     expect(v.melding).not.toContain('peohol')
   })
 
   it.each(ETIKETTER)('fungerer likt i %s', (etikett) => {
-    const v = vurderHele(pr({ etiketter: [etikett], ansvarlige: ['maxhag'] }), saker({ 477: sak({ etiketter: [etikett], ansvarlige: ['maxhag'] }) }))
+    const v = vurderHele(pr({ etiketter: [etikett], ansvarlige: ['hagelien'] }), saker({ 477: sak({ etiketter: [etikett], ansvarlige: ['hagelien'] }) }))
     expect(v.ok).toBe(true)
     expect(v.melding).toContain(`ChatGPT-prosjektet ${PROSJEKTER.get(etikett)}`)
   })
@@ -231,15 +231,15 @@ describe('vurderingen av en PR (etter overgangen)', () => {
     const uten = vurderHele(pr({ ansvarlige: [], tekst: '## Sammendrag\nAnsvarlig: @peohol (Peder)\n## Arbeidsoppgave\nRefs #477' }))
     expect(uten.ok).toBe(false)
     expect(uten.feil[0]).toMatch(/^PR-en har ingen ansvarlig/)
-    const flere = vurderHele(pr({ ansvarlige: ['peohol', 'maxhag'] }))
+    const flere = vurderHele(pr({ ansvarlige: ['peohol', 'hagelien'] }))
     expect(flere.ok).toBe(false)
     expect(flere.feil[0]).toContain('2 ansvarlige')
   })
 
   it('avviser ulik ansvarlig på PR og Issue', () => {
-    const v = vurderHele(pr({ ansvarlige: ['maxhag'] }))
+    const v = vurderHele(pr({ ansvarlige: ['hagelien'] }))
     expect(v.ok).toBe(false)
-    expect(v.feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en maxhag')])
+    expect(v.feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en hagelien')])
   })
 
   it('avviser en PR uten arbeidsoppgave, og en som viser til noe som ikke er et Issue', () => {
@@ -251,10 +251,10 @@ describe('vurderingen av en PR (etter overgangen)', () => {
   it('krever at alle Issue-ene PR-en viser til, stemmer', () => {
     const tekst = '## Arbeidsoppgave\nRefs #477, Closes #478'
     expect(vurderHele(pr({ tekst }), saker({ 477: sak(), 478: sak() })).ok).toBe(true)
-    const v = vurderHele(pr({ tekst }), saker({ 477: sak(), 478: sak({ ansvarlige: ['maxhag'] }) }))
+    const v = vurderHele(pr({ tekst }), saker({ 477: sak(), 478: sak({ ansvarlige: ['hagelien'] }) }))
     expect(v.ok).toBe(false)
     expect(v.feil).toHaveLength(1)
-    expect(v.feil[0]).toContain('Issue #478 er tildelt maxhag, men PR-en peohol')
+    expect(v.feil[0]).toContain('Issue #478 er tildelt hagelien, men PR-en peohol')
   })
 
   it('godtar flere PR-er til samme Issue', () => {
@@ -268,22 +268,22 @@ describe('vurderingen av en PR (etter overgangen)', () => {
     expect(fraApp.ok).toBe(false)
     expect(fraApp.feil[0]).toMatch(/^Issue #477 har ingen ansvarlig/)
     expect(fraApp.feil[0]).not.toContain('opprettet direkte')
-    const direkte = vurderHele(pr(), saker({ 477: sak({ ansvarlige: [], viaApp: false, opprettetAv: 'maxhag' }) }))
+    const direkte = vurderHele(pr(), saker({ 477: sak({ ansvarlige: [], viaApp: false, opprettetAv: 'hagelien' }) }))
     expect(direkte.ok).toBe(false)
-    expect(direkte.feil[0]).toContain('Det ble opprettet direkte i GitHub av Max (maxhag)')
+    expect(direkte.feil[0]).toContain('Det ble opprettet direkte i GitHub av Max (hagelien)')
     const ukjent = vurderHele(pr(), saker({ 477: sak({ ansvarlige: [], viaApp: false, opprettetAv: 'noen-andre' }) }))
     expect(ukjent.feil[0]).not.toContain('opprettet direkte')
   })
 
   it('en grønn PR blir rød når bare assignee endres, og grønn igjen etter en uttrykkelig overføring av begge', () => {
     expect(vurderHele().ok).toBe(true)
-    const baarePr = vurderHele(pr({ ansvarlige: ['maxhag'] }))
+    const baarePr = vurderHele(pr({ ansvarlige: ['hagelien'] }))
     expect(baarePr.ok).toBe(false)
-    const baareSak = vurderHele(pr(), saker({ 477: sak({ ansvarlige: ['maxhag'] }) }))
+    const baareSak = vurderHele(pr(), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
     expect(baareSak.ok).toBe(false)
-    const overfort = vurderHele(pr({ ansvarlige: ['maxhag'] }), saker({ 477: sak({ ansvarlige: ['maxhag'] }) }))
+    const overfort = vurderHele(pr({ ansvarlige: ['hagelien'] }), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
     expect(overfort.ok).toBe(true)
-    expect(overfort.melding).toContain('«GitHub-ansvarlig: maxhag»')
+    expect(overfort.melding).toContain('«GitHub-ansvarlig: hagelien»')
   })
 
   it('samler alle feilene, også feil prosjektetikett', () => {
@@ -322,32 +322,32 @@ describe('OUSFAR Personal, for begge systemarkitektene', () => {
   it.each([...ARKITEKTER.keys()])('avviser en Personal-PR for %s med manglende eller flere assignees, på PR-en eller Issue-et', (login) => {
     const issue = saker({ 477: personalSak(login) })
     expect(vurderHele(personalPr(login, { ansvarlige: [] }), issue).feil).toEqual([expect.stringMatching(/^PR-en har ingen ansvarlig/)])
-    expect(vurderHele(personalPr(login, { ansvarlige: ['peohol', 'maxhag'] }), issue).feil).toEqual([expect.stringContaining('2 ansvarlige (peohol, maxhag)')])
+    expect(vurderHele(personalPr(login, { ansvarlige: ['peohol', 'hagelien'] }), issue).feil).toEqual([expect.stringContaining('2 ansvarlige (peohol, hagelien)')])
     expect(vurderHele(personalPr(login), saker({ 477: personalSak(login, { ansvarlige: [] }) })).feil).toEqual([expect.stringMatching(/^Issue #477 har ingen ansvarlig/)])
-    expect(vurderHele(personalPr(login), saker({ 477: personalSak(login, { ansvarlige: ['peohol', 'maxhag'] }) })).feil).toEqual([expect.stringContaining('Issue #477 har 2 ansvarlige')])
+    expect(vurderHele(personalPr(login), saker({ 477: personalSak(login, { ansvarlige: ['peohol', 'hagelien'] }) })).feil).toEqual([expect.stringContaining('Issue #477 har 2 ansvarlige')])
     expect(vurderHele(personalPr(login, { tekst: '## Sammendrag\nUten arbeidsoppgave.' }), saker({})).feil).toEqual([expect.stringMatching(/^PR-en viser ikke til en arbeidsoppgave/)])
   })
 
   it('avviser ulik prosjektetikett eller ulik ansvarlig på Issue og PR, begge veier', () => {
     expect(vurderHele(personalPr('peohol'), saker({ 477: sak({ ansvarlige: ['peohol'] }) })).feil).toEqual([expect.stringContaining('Issue #477 har prosjektetiketten ansvar:dev, men PR-en ansvar:personal')])
     expect(vurderHele(pr(), saker({ 477: personalSak('peohol') })).feil).toEqual([expect.stringContaining('Issue #477 har prosjektetiketten ansvar:personal, men PR-en ansvar:dev')])
-    expect(vurderHele(personalPr('maxhag'), saker({ 477: personalSak('peohol') })).feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en maxhag')])
-    expect(vurderHele(personalPr('peohol'), saker({ 477: personalSak('maxhag') })).feil).toEqual([expect.stringContaining('Issue #477 er tildelt maxhag, men PR-en peohol')])
+    expect(vurderHele(personalPr('hagelien'), saker({ 477: personalSak('peohol') })).feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en hagelien')])
+    expect(vurderHele(personalPr('peohol'), saker({ 477: personalSak('hagelien') })).feil).toEqual([expect.stringContaining('Issue #477 er tildelt hagelien, men PR-en peohol')])
   })
 
   it('en grønn Personal-PR blir rød når Issue-ets etikett eller ansvarlig endres etterpå', async () => {
     let etiketter = [{ name: PERSONAL }]
-    let ansvarlige = [{ login: 'maxhag' }]
+    let ansvarlige = [{ login: 'hagelien' }]
     const { github } = falskGithub(vanlig({ 'GET repos/peohol/ousfar/issues/477': () => ghSak({ labels: etiketter, assignees: ansvarlige }) }))
-    const rå = ghPr({ labels: [{ name: PERSONAL }], assignees: [{ login: 'maxhag' }] })
+    const rå = ghPr({ labels: [{ name: PERSONAL }], assignees: [{ login: 'hagelien' }] })
     expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).ok).toBe(true)
     etiketter = [{ name: 'ansvar:dev' }]
     expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).feil).toEqual([expect.stringContaining('Issue #477 har prosjektetiketten ansvar:dev, men PR-en ansvar:personal')])
     etiketter = [{ name: PERSONAL }]
     ansvarlige = [{ login: 'peohol' }]
-    expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en maxhag')])
+    expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en hagelien')])
     // Og når PR-en selv får en etikett til.
-    ansvarlige = [{ login: 'maxhag' }]
+    ansvarlige = [{ login: 'hagelien' }]
     expect(((await kontrollerPr(github, REPO, { ...rå, labels: [{ name: PERSONAL }, { name: 'ansvar:verktoy' }] }, 'main')) as Vurdering).ok).toBe(false)
   })
 
@@ -442,10 +442,10 @@ describe('kontrollen mot GitHub', () => {
     let ansvarlig = 'peohol'
     const { github, kall } = falskGithub(vanlig({ 'GET repos/peohol/ousfar/issues/477': () => ghSak({ assignees: [{ login: ansvarlig }] }) }))
     expect(((await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering).ok).toBe(true)
-    ansvarlig = 'maxhag'
+    ansvarlig = 'hagelien'
     const v = (await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering
     expect(v.ok).toBe(false)
-    expect(v.feil[0]).toContain('Issue #477 er tildelt maxhag, men PR-en peohol')
+    expect(v.feil[0]).toContain('Issue #477 er tildelt hagelien, men PR-en peohol')
     expect(kall.filter((k) => k.startsWith('GET repos/peohol/ousfar/issues/477'))).toHaveLength(2)
   })
 
