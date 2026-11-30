@@ -278,11 +278,12 @@ try {
   await vanlig.context().close()
 
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 } })
-  const adminSpor = lytt(admin)
   await admin.goto(`${miljo.url}/#/`)
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
-  // Begynner i standardfagmiljøet, uansett hvor en tidligere kjøring sluttet.
+  // Begynner i standardfagmiljøet, uansett hvor en tidligere kjøring sluttet. Lyttingen
+  // starter først der, så forsiden i Sandkasse (Dagen i dag) ikke teller med i P3.
   if ((await admin.locator('.forside__tittel').first().innerText()) !== STANDARD) await byttFagmiljo(admin, STANDARD)
+  const adminSpor = lytt(admin)
 
   await punkt('P3 systemarkitekt i et fagmiljø uten funksjonen: det samme som for en vanlig bruker', async () => {
     const valg = await hovedvalgene(admin)
