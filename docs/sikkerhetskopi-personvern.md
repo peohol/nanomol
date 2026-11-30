@@ -72,6 +72,27 @@ overføring, er en egen maskin i EU alternativet; koden er den samme.
    gjenoppretting om databasen går tapt mens Peder ikke er tilgjengelig.
 3. **GitHubs maskiner:** godkjent (Peder, 28.11.2026). Kopien lages på GitHubs
    maskiner som beskrevet over.
+4. **Kopiering før GitHub har en databehandleravtale:** ja (Peder,
+   30.11.2026), mot at avtalen ordnes etterpå (#656; «Databehandleravtalene»
+   under).
 
-Backblaze er en ny databehandler for krypterte persondata.
-Databehandleravtalen deres bør aksepteres på kontoen og føres i oversikten.
+## Databehandleravtalene
+
+Kontrollert 30.11.2026, før kopieringen slås på:
+
+- **Backblaze** er en ny databehandler for krypterte persondata.
+  Databehandleravtalen deres (DPA for EØS/EU, med standardkontraktsklausulene)
+  er en del av vilkårene for tjenesten, som godtas når kontoen opprettes
+  ([Backblaze, «Data Processing Addendum»](https://help.backblaze.com/hc/en-us/articles/360004146953-Data-Processing-Addendum);
+  [DPA for EEA/EU](https://www.backblaze.com/company/policy/dpa-for-eea-eu-residents)).
+  Den gjelder dermed kontoen, og føres i oversikten (§3.4). Det finnes ingen
+  egen signering på kontoen.
+- **GitHub** har en databehandleravtale bare for organisasjoner som har godtatt
+  GitHubs bedriftsvilkår (Corporate Terms of Service); en personlig konto, som
+  den `ousfar` ligger under, er dekket av de vanlige vilkårene og
+  personvernerklæringen, ikke av en databehandleravtale. Godkjenningen av
+  GitHubs maskiner (over) forutsatte en avtale, så det er Peders avgjørelse om
+  kopieringen slås på før repoet ligger i en organisasjon med avtalen.
+  **Peders beslutning 30.11.2026:** kopieringen slås på nå, og mangelen står
+  som kjent til den er rettet. Avtalen ordnes ved å flytte repoet til en
+  organisasjon med bedriftsvilkårene (#656).
