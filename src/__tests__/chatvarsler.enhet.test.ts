@@ -1011,6 +1011,127 @@ describe('en sen opprydding eller bekreftelse skriver aldri over en nyere eier',
   })
 })
 
+describe('en avlesning som feiler etter lagringen, regnes ikke som at abonnementet er byttet', () => {
+  const E1 = 'https://fcm.googleapis.com/fcm/send/e1'
+  /** Lagringen hos serveren lykkes, og avlesningene etter den svarer `art` til testen slipper dem. */
+  const feilerEtterLagring = (n: ReturnType<typeof falskNettleser>, art: 'avvist' | 'henger') => {
+    const ekte = vi.mocked(n.server.lagre).getMockImplementation()!
+    vi.mocked(n.server.lagre).mockImplementationOnce(async (a, b) => {
+      await ekte(a, b)
+      n.atferd.les = art
+    })
+  }
+  /** Når nettleseren svarer igjen: abonnementet står, raden og eieren gjelder det, bryteren står på, og varsler kommer frem. */
+  const virker = async (n: ReturnType<typeof falskNettleser>, fane: { tilstand: (b: string) => Promise<unknown> }, endepunkt: string) => {
+    n.atferd.les = 'ok'
+    expect(n.levert(endepunkt)).toBe(true)
+    expect(n.hosServeren.get(endepunkt)).toBe('bruker-1')
+    expect([n.eierAvEndepunkt(), n.tidligereEier()]).toEqual([endepunkt, 'bruker-1'])
+    expect(await fane.tilstand('bruker-1')).toBe('pa')
+    expect(n.slettet).toEqual([])
+  }
+
+  it('en gammel fane som slår av og på mens avlesningen feiler: eieren føres ikke inn for det gamle endepunktet', async () => {
+    const E2 = 'https://fcm.googleapis.com/fcm/send/e2'
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, endepunkter: [E2], frist: 50 })
+    const ny = n.fane()
+    const gammel = n.gammelFane()
+    const slipp = n.holdTilbake('lagre')
+    const synk = ny.synk('bruker-1').catch(() => undefined)
+    await vi.waitFor(() => expect(n.server.lagre).toHaveBeenCalled())
+    // Den gamle nøkkelen står med den samme kontoen til slutt.
+    await gammel.slaAv()
+    expect(await gammel.slaPa('bruker-1')).toBe('pa')
+    n.atferd.les = 'avvist'
+    slipp()
+    await synk
+    expect(n.eierAvEndepunkt()).not.toBe(A)
+    n.atferd.les = 'ok'
+    await ny.synk('bruker-1')
+    expect([n.eierAvEndepunkt(), n.tidligereEier()]).toEqual([E2, 'bruker-1'])
+    expect(await ny.tilstand('bruker-1')).toBe('pa')
+  })
+
+  for (const art of ['avvist', 'henger'] as const) {
+    it(`ved oppdateringen fra den gamle eieren (${art}): abonnementet bekreftes og raden står`, async () => {
+      const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, frist: 50 })
+      const ny = n.fane()
+      feilerEtterLagring(n, art)
+      await ny.synk('bruker-1').catch(() => undefined)
+      await virker(n, ny, A)
+    })
+
+    it(`ved påslag (${art}): det nye abonnementet bekreftes og raden står`, async () => {
+      const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-1', endepunkter: [E1], frist: 50 })
+      const ny = n.fane()
+      feilerEtterLagring(n, art)
+      await ny.slaPa('bruker-1').catch(() => undefined)
+      await virker(n, ny, E1)
+    })
+
+    it(`ved påslag med et abonnement som alt er bekreftet (${art}): raden står`, async () => {
+      const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, frist: 50 })
+      const ny = n.fane()
+      feilerEtterLagring(n, art)
+      await ny.slaPa('bruker-1').catch(() => undefined)
+      await virker(n, ny, A)
+    })
+  }
+})
+
+describe('utloggingen uten lås avslutter aldri et påslag fra en nyere innlogging', () => {
+  const E2 = 'https://fcm.googleapis.com/fcm/send/e2'
+  for (const [navn, neste] of [
+    ['en annen konto', 'bruker-2'],
+    ['den samme kontoen logget inn på nytt', 'bruker-1'],
+  ] as const) {
+    it(`${navn}: avlesningen i utloggingen svarer sent, med abonnementet påslaget har laget, før det er bekreftet`, async () => {
+      const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-1', endepunkter: [E2], frist: 2000 })
+      // Tjenestearbeideren er registrert fra før (varslene har vært på), uten abonnement nå.
+      await n.register()
+      const en = n.fane()
+      const to = n.fane()
+      // Fane 1 begynner utloggingen og har lest innloggingen; avlesningen av abonnementet holdes.
+      const avlesning = n.holdAvlesning()
+      const ut = en.vedUtlogging('bruker-1').catch(() => undefined)
+      await vi.waitFor(() => expect(avlesning.holdt()).toBe(true))
+      // En ny innlogging i fane 2 slår på; lagringen hos serveren holdes, så eieren er ikke ført inn.
+      if (neste === 'bruker-1') n.loggInnIgjen()
+      else n.byttKonto(neste)
+      const slipp = n.holdTilbake('lagre')
+      const pa = to.slaPa(neste)
+      await vi.waitFor(() => expect(n.levert(E2)).toBe(true))
+      expect(n.eierAvEndepunkt()).toBeNull()
+      avlesning.slipp()
+      await pause(10)
+      expect(n.levert(E2)).toBe(true)
+      slipp()
+      expect(await pa).toBe('pa')
+      await ut
+      expect(n.levert(E2)).toBe(true)
+      expect(n.hosServeren.get(E2)).toBe(neste)
+      expect([n.eierAvEndepunkt(), n.tidligereEier()]).toEqual([E2, neste])
+      expect(await to.tilstand(neste)).toBe('pa')
+    })
+  }
+
+  it('den samme innloggingen: utloggingen avslutter fortsatt abonnementet den leste, med en gang og uten lås', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' } })
+    const en = n.fane()
+    const to = n.fane()
+    // Fane 2 holder enheten; utloggingen i fane 1 avslutter likevel med en gang.
+    const slipp = n.holdTilbake('lagre')
+    const synk = to.synk('bruker-1')
+    await vi.waitFor(() => expect(n.server.lagre).toHaveBeenCalled())
+    const ut = en.vedUtlogging('bruker-1')
+    await vi.waitFor(() => expect(n.levert(A)).toBe(false))
+    slipp()
+    await synk.catch(() => undefined)
+    await ut
+    expect(n.hosServeren.has(A)).toBe(false)
+  })
+})
+
 describe('avklaringen når en annen fane endrer eieren', () => {
   it('en fane som ennå ikke har fått med seg en ny innlogging, avslutter ikke den nye kontoens bekreftede abonnement', async () => {
     const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-2' })

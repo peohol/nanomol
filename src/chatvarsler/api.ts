@@ -5,7 +5,7 @@
  * selv når en melding er lagret; appen sender ingenting.
  */
 import { klient } from '../auth/klient'
-import { innlogget, rpcForKonto } from '../auth/kontobundet'
+import { innlogget, innlogging, rpcForKonto } from '../auth/kontobundet'
 import { EndepunktOpptatt, LAASNAVN, lagChatvarsler, type Varselserver } from './enhet'
 
 const FUNKSJON = 'chatvarsel'
@@ -46,6 +46,7 @@ export const chatvarsler =
         })(),
         server: varselserver,
         innlogget,
+        innlogging,
         laas: window.navigator.locks ? <T,>(operasjon: () => Promise<T>) => window.navigator.locks.request(LAASNAVN, operasjon) as Promise<T> : null,
         vedLagerendring: (lytter) => {
           const vedEndring = (h: StorageEvent) => lytter(h.key)

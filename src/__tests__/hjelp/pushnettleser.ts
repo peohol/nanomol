@@ -123,7 +123,9 @@ export function falskNettleser({
   serverfrist,
   operasjonsfrist,
 }: Nettleseroppsett = {}) {
-  const okt = { konto }
+  /** `nr` teller innloggingene: en ny innlogging, også med den samme kontoen, er en annen. */
+  const okt = { konto, nr: 0 }
+  const standardInnlogget = async () => okt.konto
   const atferd = { avslutt, les }
   /** Som en avlesning i nettleseren: `ok` gir svaret, ellers avvises den eller henger. */
   const lest = async <T>(svar: () => T): Promise<T> => {
@@ -261,7 +263,7 @@ export function falskNettleser({
   }
 
   /** En fane; `innlogget` erstatter avlesningen av innloggingen i den (som en som ikke svarer). */
-  function fane(innlogget: () => Promise<string | null> = async () => okt.konto): Chatvarsler {
+  function fane(innlogget: () => Promise<string | null> = standardInnlogget): Chatvarsler {
     const nr = ++faner
     const lyttere = new Set<(nokkel: string | null) => void>()
     fanelyttere.set(nr, lyttere)
@@ -271,6 +273,8 @@ export function falskNettleser({
       lager: utenLager ? null : lageretI(nr),
       server,
       innlogget,
+      // Med en egen avlesning av innloggingen (som en som ikke svarer) gjelder den også for innloggingen.
+      innlogging: innlogget === standardInnlogget ? async () => (okt.konto === null ? null : `${okt.konto}#${okt.nr}`) : undefined,
       laas: utenLaas ? null : laasPerFane ? lagLaas() : felles,
       vedLagerendring: (f) => {
         lyttere.add(f)
@@ -365,7 +369,12 @@ export function falskNettleser({
     eierAvEndepunkt: (): string | null => (JSON.parse(lager.get(EIERNOKKEL) ?? 'null') as { endepunkt?: string } | null)?.endepunkt ?? null,
     /** Logger inn `ny`, eller ut med `null`. */
     byttKonto: (ny: string | null) => {
+      okt.nr++
       okt.konto = ny
+    },
+    /** Logger den samme kontoen inn på nytt: en ny innlogging. */
+    loggInnIgjen: () => {
+      okt.nr++
     },
     /** Om push-tjenesten leverer et varsel til `endepunkt`: bare når abonnementet står på enheten. */
     /** Eieren fra før oppdateringen (`TIDLIGERE_EIERNOKKEL`), slik en fane med den forrige versjonen leser den. */

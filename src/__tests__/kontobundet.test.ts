@@ -32,7 +32,7 @@ vi.mock('../auth/klient', () => ({
   }),
 }))
 
-const { AnnenKonto, ANNEN_KONTO, rpcForKonto } = await import('../auth/kontobundet')
+const { AnnenKonto, ANNEN_KONTO, innlogging, rpcForKonto } = await import('../auth/kontobundet')
 const { EndepunktOpptatt } = await import('../chatvarsler/enhet')
 const { settFormalvalg } = await import('../enhetsvarsler/api')
 const { PAAMINNELSESTJENESTE } = await import('../personal/paaminnelser/api')
@@ -42,6 +42,29 @@ beforeEach(() => {
   t.okt = { user: { id: 'kari' }, access_token: 'token-kari' }
   t.kall = []
   t.feil = null
+})
+
+/** Et syntetisk tilgangstoken med `session_id` (ikke signert; bare innholdet leses). */
+const token = (innhold: object) => `x.${btoa(JSON.stringify(innhold)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')}.y`
+
+describe('innloggingen (`innlogging`)', () => {
+  it('er den samme så lenge innloggingen varer, også når tokenet fornyes, og en annen etter en ny innlogging med den samme kontoen', async () => {
+    t.okt = { user: { id: 'kari' }, access_token: token({ sub: 'kari', session_id: 'okt-1', exp: 1 }) }
+    const forste = await innlogging()
+    t.okt = { user: { id: 'kari' }, access_token: token({ sub: 'kari', session_id: 'okt-1', exp: 2 }) }
+    expect(await innlogging()).toBe(forste)
+    t.okt = { user: { id: 'kari' }, access_token: token({ sub: 'kari', session_id: 'okt-2', exp: 3 }) }
+    expect(await innlogging()).not.toBe(forste)
+    t.okt = { user: { id: 'ola' }, access_token: token({ sub: 'ola', session_id: 'okt-1', exp: 4 }) }
+    expect(await innlogging()).not.toBe(forste)
+  })
+
+  it('er `null` uten innlogging, og tokenet selv når det ikke kan leses', async () => {
+    t.okt = null
+    expect(await innlogging()).toBeNull()
+    t.okt = { user: { id: 'kari' }, access_token: 'ikke-et-jwt' }
+    expect(await innlogging()).toBe('kari:ikke-et-jwt')
+  })
 })
 
 describe('kall bundet til kontoen', () => {

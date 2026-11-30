@@ -99,6 +99,12 @@ export interface Enhetsavhengigheter {
   /** Kontoen som er logget inn i fanen nå, eller `null`. */
   innlogget: () => Promise<string | null>
   /**
+   * Innloggingen som gjelder nå: den samme så lenge den samme innloggingen
+   * varer, og en annen etter en ny innlogging, også med den samme kontoen
+   * (standard: kontoen).
+   */
+  innlogging?: () => Promise<string | null>
+  /**
    * Kjører `operasjon` alene blant alle faner i nettleseren, i den rekkefølgen
    * de ber om det (`navigator.locks`), eller `null` når nettleseren ikke kan
    * det: da kan varsler ikke slås på.
@@ -221,11 +227,21 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       return null
     }
   }
+  /**
+   * Endringer i eiernøklene fra andre faner: også en som skriver det samme
+   * tilbake (av og på igjen i en fane med den forrige versjonen), regnes som
+   * en endring.
+   */
+  let endringer = 0
   const eiervakt = (): Eiervakt => {
-    let sist = nokler()
+    const naa = () => {
+      const n = nokler()
+      return n === null ? null : `${endringer}:${n}`
+    }
+    let sist = naa()
     return {
-      uendret: () => sist !== null && nokler() === sist,
-      les: () => void (sist = nokler()),
+      uendret: () => sist !== null && naa() === sist,
+      les: () => void (sist = naa()),
     }
   }
   /**
@@ -317,6 +333,8 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
 
   /** Kontoen som er logget inn nå. */
   const konto = () => iTide(avh.innlogget(), SVARER_IKKE, frist)
+  /** Innloggingen som gjelder nå (en annen etter hver ny innlogging), eller `null` når den ikke kan leses. */
+  const innlogging = () => iTide((avh.innlogging ?? avh.innlogget)(), SVARER_IKKE, frist).catch(() => null)
 
   /** Registreringen som gjelder appen, uten å lage en ny. */
   const registrering = async (): Promise<ServiceWorkerRegistration | undefined> =>
@@ -352,7 +370,15 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
   }
 
   /** Om `abonnement` fortsatt er det som står på enheten; `false` også når nettleseren ikke svarer. */
-  const gjelderFortsatt = async (abonnement: PushSubscription) => (await abonnementet().catch(() => null))?.endpoint === abonnement.endpoint
+  /**
+   * Om `abonnement` fortsatt er det som står på enheten: `'ukjent'` når
+   * nettleseren ikke svarer eller avviser avlesningen, som ikke sier at det
+   * er byttet.
+   */
+  const gjelderFortsatt = async (abonnement: PushSubscription): Promise<'ja' | 'nei' | 'ukjent'> => {
+    const naa = await abonnementet().catch(() => undefined)
+    return naa === undefined ? 'ukjent' : naa?.endpoint === abonnement.endpoint ? 'ja' : 'nei'
+  }
 
   /** Om abonnementet med `endepunkt` fortsatt er på enheten: `null` når nettleseren ikke svarer, som ikke er det samme som borte. */
   const fortsatt = (endepunkt: string): Promise<boolean | null> =>
@@ -405,6 +431,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     for (const l of [...lyttere]) l()
   }
   avh.vedLagerendring((nokkel) => {
+    if (nokkel === EIERNOKKEL || nokkel === TIDLIGERE_EIERNOKKEL || nokkel === null) endringer++
     // En fane med den forrige versjonen skriver bare den gamle nøkkelen og holder ikke låsen: enheten avklares med en gang.
     if (nokkel === TIDLIGERE_EIERNOKKEL || nokkel === null) void avklar()
     if (nokkel === EIERNOKKEL || nokkel === TIDLIGERE_EIERNOKKEL || nokkel === null) meld()
@@ -495,8 +522,11 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     }
     op.sjekk()
     if (eierskapAv(abonnement).bekreftet) return
-    // En fane med den forrige versjonen har byttet abonnementet mens serveren ble spurt: raden for det gamle slettes, og enheten avklares etter den.
-    if (!(await gjelderFortsatt(abonnement))) return void slett(abonnement.endpoint, bruker)
+    // En fane med den forrige versjonen har byttet abonnementet mens serveren
+    // ble spurt: raden for det gamle slettes, og enheten avklares etter den.
+    // Svarer ikke nettleseren, slettes ingenting: eieren føres inn så sant
+    // ingen annen fane har endret den imens (vakten).
+    if ((await gjelderFortsatt(abonnement)) === 'nei') return void slett(abonnement.endpoint, bruker)
     op.sjekk()
     settEier(bruker, abonnement.endpoint, tatt ? forrige.kl : 0, op.eiere)
   }
@@ -574,11 +604,13 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         }
         op.sjekk()
         const naa = await konto().catch(() => null)
-        const fortsattEget = naa === bruker && (await gjelderFortsatt(eget))
+        const fortsattEget = naa === bruker ? await gjelderFortsatt(eget) : 'ukjent'
         // Stoppet mens innloggingen ble lest: ingen eier, sletting eller avslutning etterpå.
         op.sjekk()
-        // En fane med den forrige versjonen har byttet abonnementet imens: raden for dette slettes, og enheten avklares etter den.
-        if (naa === bruker && !fortsattEget) {
+        // En fane med den forrige versjonen har byttet abonnementet imens: raden
+        // for dette slettes, og enheten avklares etter den. En avlesning som
+        // ikke svarer, sletter ingenting (vakten avgjør, som i synkroniseringen).
+        if (fortsattEget === 'nei') {
           void slett(eget.endpoint, bruker)
           return tilstand(bruker)
         }
@@ -648,9 +680,20 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         const e = lesEierskap()
         return e?.endepunkt !== abonnement.endpoint || (e.konto === bruker && e.kl <= start)
       }
+      const ved = await innlogging()
+      /**
+       * En annen innlogging enn den utloggingen begynte i, også med den samme
+       * kontoen: det den slår på, er nyere enn utloggingen og røres ikke,
+       * heller ikke et påslag den ikke har ført inn eieren for ennå.
+       */
+      const nyInnlogging = async () => {
+        const naa = await innlogging()
+        return naa !== null && naa !== ved
+      }
       const slettinger: Promise<void>[] = []
-      const lest = (await konto().catch(() => null)) === bruker ? await abonnementet().catch(() => null) : null
-      const forst = lest && fraFor(lest) ? lest : null
+      const lest = ved !== null && (await konto().catch(() => null)) === bruker ? await abonnementet().catch(() => null) : null
+      // Innloggingen leses på nytt etter abonnementet: avlesningen kan ha svart sent, etter en ny innlogging og et påslag i en annen fane.
+      const forst = lest && !(await nyInnlogging()) && fraFor(lest) ? lest : null
       let lokalt: Promise<void> = Promise.resolve()
       if (forst) {
         slettinger.push(slett(forst.endpoint, bruker))
