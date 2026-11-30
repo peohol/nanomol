@@ -2,8 +2,8 @@
 
 Vurderingen før kopiene av produksjonen settes i drift (tiltak 3, issue
 #615, [drift-gjenoppretting.md](drift-gjenoppretting.md), «Kopiene i drift»).
-Kopieringen står av (`PRODUKSJONSKOPI_PA` i `src/drift/sikkerhetskopi/drift.ts`)
-til nøklene er laget og lagt inn (se «Det Peder avgjør»; avgjort 28.11.2026).
+Kopieringen er slått på (`PRODUKSJONSKOPI_PA` i `src/drift/sikkerhetskopi/drift.ts`)
+etter at nøklene var laget og lagt inn (se «Det Peder avgjør»; avgjort 28.11.2026).
 
 ## Hva som behandles, og hvor
 

@@ -7,11 +7,12 @@
 /**
  * Bryteren for kopiering av produksjonen. Står den av, gjør jobben bare
  * kontrollen av lageret (`kontroll`) og ingenting med produksjonsdataene,
- * også om noen starter den med modus `kopi`. Den slås på i en egen PR når
- * nøkkeleieren (Peder, 28.11.2026) har lagt nøklene og tokenet i miljøet
- * `backup` (`docs/sikkerhetskopi-personvern.md`).
+ * også om noen starter den med modus `kopi`. Slått på etter at nøkkeleieren
+ * (Peder) la nøklene og tokenet i miljøet `backup`, nøkkelbyttet ga jobben en
+ * nøkkel med nøyaktig rettighetene den trenger, og kontrollen mot lageret gikk
+ * grønn fra `main` (30.11.2026; `docs/drift-gjenoppretting.md`).
  */
-export const PRODUKSJONSKOPI_PA = false
+export const PRODUKSJONSKOPI_PA = true
 
 /** Kopilageret: Backblaze B2 i EU, med S3-API-et. Avviker nøkkelens bøtte eller adresse, stopper jobben i stedet for å gjette. */
 export const LAGER = {
