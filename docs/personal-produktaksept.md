@@ -244,7 +244,7 @@ og hele matrisen på nytt (K-UI-1). Alt med syntetiske medarbeidere.
 
 | Hva | Resultat |
 | --- | --- |
-| Hele testsuiten (`npm test`) | Grønn: 408 testfiler og 9 890 tester med P7b (405 og 9 867 før) |
+| Hele testsuiten (`npm test`) | Grønn: 409 testfiler og 9 898 tester med P7b (405 og 9 867 før) |
 | Samtidighet mot ekte Postgres 17 (`personal.samtidighet.test.ts`) | Grønn: 63 tester (47 i P7a; nye fra P4d, P6 og P4e) |
 | Den negative tilgangskontrollen (`tilgangsmatrise.test.ts`) med funksjonene fra P4d, P6 og P4e | Grønn |
 | Fasitene (`fordelingsfasit.test.ts`, `allocation/`, `fagmiljo-kkon2.test.ts`) | Grønne, A-FAS-01–11 |
@@ -313,7 +313,11 @@ månedsskifter), så kjøringen ikke avhenger av datoen. Skriptet berører bare
 det det selv legger inn, også etter et avbrudd midt i (kladden og
 kladdcellene fjernes eksplisitt; prøvd med `QA_AVBRYT_ETTER=A2`), og A18
 kontrollerer at Sandkasse er som før. Står det en kladd i Sandkasse fra før,
-begynner ikke kjøringen, og kladden står urørt (prøvd).
+begynner ikke kjøringen, og kladden står urørt (prøvd). Hver gjennomgang
+begynner med administratorens påminnelser i Sandkasse fjernet og
+påminnelsene og endringsvarselet av, uansett hva administratoren hadde fra
+før; ryddingen setter valgene tilbake (prøvd med begge på og to påminnelser
+fra før, etter en hel kjøring og etter et avbrudd).
 
 ### Rettet i P7b
 
@@ -335,6 +339,14 @@ begynner ikke kjøringen, og kladden står urørt (prøvd).
   kalenderen for en ordinær gyldig vakt, en reelt tom plass, en publisert vakt
   med senere avsluttet kvalifikasjon (udekket for begge), en historisk gyldig
   vakt og en upublisert dag, og at serveren ikke gir kalenderen uten tilgang.
+  En kalender som står åpen, følger med: når dørklokken ringer for
+  grunnlaget (kvalifikasjonene eller oppsettet er endret), hentes alle
+  månedene som er hentet, på nytt for slike roller, og et svar som var
+  underveis, forkastes (`Kalenderdata.tsx`). `dekningsanntid.test.tsx` viser
+  det for kollega og vaktplanansvarlig mot databasen, i kalenderen og på
+  forsiden, uten ny innlasting: kvalifikasjonen avsluttes og gis igjen, en
+  tidligere hentet måned vises igjen, et gammelt svar kommer etter endringen,
+  og kravet om kvalifikasjon tas bort og settes tilbake i oppsettet.
 - **Teknisk ordlyd ved publisering** (A-NY-15): «Databasen fant N udekkede
   plasser, mens planen her viser M» er nå «Kalenderen er endret av en annen
   imens: nå står N plasser udekket, ikke M».

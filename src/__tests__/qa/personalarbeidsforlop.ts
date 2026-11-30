@@ -149,11 +149,24 @@ function rydd() {
      commit;`,
   )
 }
-/** Utgangspunktet for hver gjennomgang: vakter fra i dag hører til kladden, og «Vis som» er av. */
+/**
+ * Utgangspunktet for hver gjennomgang: vakter fra i dag hører til kladden, «Vis som» er av, og administratoren har
+ * ingen påminnelser i Sandkasse og har slått av påminnelser og endringsvarsel. Valgene administratoren hadde fra
+ * før, uansett hva de var, settes tilbake av ryddingen (A18), så A8, A12 og A17 alltid begynner fra det samme.
+ */
 function nyGjennomgang() {
   rydd()
   sql(
     `insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${addDays(D0, -1)}') on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`,
+  )
+  lokalSql(
+    s,
+    `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); set local session_replication_role = replica;
+     delete from personal.paaminnelser where bruker_id = '${adminId}' and fagmiljo_id = '${sandkasse}';
+     delete from intern.enhetsvarsler where bruker_id = '${adminId}' and formal in ('kalender', 'kalenderendring');
+     insert into public.enhetsvarselvalg (bruker_id, formal, pa) values ('${adminId}', 'kalender', false), ('${adminId}', 'kalenderendring', false)
+       on conflict (bruker_id, formal) do update set pa = false;
+     commit;`,
   )
   glemVisSom(s, adminId)
 }
@@ -679,12 +692,15 @@ try {
       const paaminnelse = varsler.getByRole('switch', { name: /^Påminnelser om vakter og oppgaver/ })
       await endring.waitFor({ timeout: 30_000 })
       const valg = (formal: string) => lokalSql(s, `select coalesce((select pa::text from public.enhetsvarselvalg where bruker_id = '${adminId}' and formal = '${formal}'), '')`)
-      if (!(await endring.isChecked())) await endring.click({ force: true })
+      const antall = () => lokalSql(s, `select count(*) from personal.paaminnelser where bruker_id = '${adminId}' and fagmiljo_id = '${sandkasse}' and status_id = '${v}'`)
+      // Utgangspunktet (`nyGjennomgang`): begge av, ingen påminnelser.
+      await innen(15_000, 'begge valgene av', async () => !(await endring.isChecked()) && !(await paaminnelse.isChecked()))
+      krev(antall() === '0', `påminnelser fra før: ${antall()}`)
+      await endring.click({ force: true })
       await innen(15_000, 'endringsvarselet lagret', async () => valg('kalenderendring') === 'true')
-      if (!(await paaminnelse.isChecked())) await paaminnelse.click({ force: true })
+      await paaminnelse.click({ force: true })
       await innen(15_000, 'påminnelsene på', async () => valg('kalender') === 'true')
       await varsler.getByRole('group', { name: VAKTNAVN[v] }).getByRole('button', { name: 'Legg til påminnelse' }).click()
-      const antall = () => lokalSql(s, `select count(*) from personal.paaminnelser where bruker_id = '${adminId}' and fagmiljo_id = '${sandkasse}' and status_id = '${v}'`)
       await innen(15_000, 'påminnelsen lagret', async () => antall() === '1')
       await admin.reload()
       await endring.waitFor({ timeout: 30_000 })
@@ -798,6 +814,8 @@ try {
       await innen(20_000, 'Mine vakter', async () => (await admin.locator('.minevakter__uke').count()) > 0)
       krev((await admin.locator(`.minevakter__uke a[href="#/kalender/dag/${D0}"]`).count()) > 0, 'vakten står ikke i Mine vakter')
       await tabTil(admin, /^Endringer i planen din/, { innenfor: '.kalendervarsler', maks: 200 })
+      // Utgangspunktet (`nyGjennomgang`): endringsvarselet er av, så mellomrom slår det på.
+      krev(!(await admin.locator('section.kalendervarsler').getByRole('switch', { name: /^Endringer i planen din/ }).isChecked()), 'endringsvarselet er på fra før')
       await admin.keyboard.press('Space')
       await innen(15_000, 'endringsvarselet lagret', async () =>
         lokalSql(s, `select coalesce((select pa::text from public.enhetsvarselvalg where bruker_id = '${adminId}' and formal = 'kalenderendring'), '')`) === 'true',
@@ -974,8 +992,11 @@ try {
         const varsler = mobil.locator('section.kalendervarsler')
         const paaminnelse = varsler.getByRole('switch', { name: /^Påminnelser om vakter og oppgaver/ })
         await paaminnelse.waitFor({ timeout: 30_000 })
-        if (!(await paaminnelse.isChecked())) await paaminnelse.evaluate((e: HTMLInputElement) => e.click())
+        // Utgangspunktet (`nyGjennomgang`): påminnelsene er av, og ingen er lagt til.
+        krev(!(await paaminnelse.isChecked()), 'påminnelsene er på fra før')
+        await paaminnelse.evaluate((e: HTMLInputElement) => e.click())
         const gruppe = varsler.getByRole('group', { name: VAKTNAVN[v] })
+        await innen(15_000, 'påminnelsene på', async () => (await paaminnelse.isChecked()) && (await gruppe.locator('li').count()) === 0)
         await gruppe.getByRole('button', { name: 'Legg til påminnelse' }).tap()
         await innen(15_000, 'påminnelsen', async () => (await gruppe.locator('li').count()) === 1)
         await varsler.scrollIntoViewIfNeeded()

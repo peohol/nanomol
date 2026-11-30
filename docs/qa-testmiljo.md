@@ -172,7 +172,9 @@ kjøringen uten at passordet skrives inn.
   og navigeringen dit er et kjent antall steg som kontrolleres ett for ett.
   `QA_PUNKTER=A9` kjører bare gjennomgangen med punktet, og
   `QA_AVBRYT_ETTER=A2` avbryter kjøringen med vilje etter punktet, så
-  ryddingen kan kontrolleres etter et avbrudd.
+  ryddingen kan kontrolleres etter et avbrudd. Hver gjennomgang begynner med
+  administratorens påminnelser i Sandkasse fjernet og varselvalgene for
+  kalenderen av; det administratoren hadde fra før, settes tilbake til slutt.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
   kontrollen fra D7 (`docs/d7-kontroll.md`): forsiden (panelene, «Tilpass
   forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,

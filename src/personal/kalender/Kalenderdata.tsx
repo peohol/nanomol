@@ -40,6 +40,7 @@ import { ownChangeBlocker } from '@delt/personal/own'
 import { can } from '@delt/personal/permissions'
 import { cellKey, entryIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
+import { serKvalifikasjoner } from '../medarbeidere/modell'
 import { endreKalender, hentKalender, Kalenderfeil } from './api'
 import { endreKalenderMedKladd } from './kladd'
 import { kladdInn, kladdUt, type Kladdsvar } from './kladdmodell'
@@ -679,6 +680,13 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       if (ringt.size || grunnlagRingt) setEndringsklokke((n) => n + 1)
       // Hentede måneder, og de som hentes nå (også første gang): svaret kan være lest før endringen.
       const hentede = new Set(ref.current.maneder.keys())
+      // For roller som ikke ser kvalifikasjonene, bygger dekningen på serverens vurdering i hver registrering
+      // (`unqualified`), og den bygger på grunnlaget (kvalifikasjonene og oppsettet). Endres grunnlaget, er alt som er
+      // hentet eller hentes nå, foreldet: svar som er underveis, forkastes, og alt hentes på nytt.
+      if (grunnlagRingt && !serKvalifikasjoner(ref.current.role)) {
+        endringsnr.current += 1
+        for (const m of [...hentede, ...henter.current, ...utdaterte.current]) ringt.add(m)
+      }
       const maneder = [...ringt].filter((m) => hentede.has(m) || henter.current.has(m) || utdaterte.current.has(m))
       ringt.clear()
       if (maneder.length) void hent(maneder, true)
