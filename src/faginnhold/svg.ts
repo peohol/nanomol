@@ -106,12 +106,23 @@ function erTrygVerdi(verdi: string): boolean {
   return (verdi.match(/url\s*\(/gi)?.length ?? 0) === [...verdi.matchAll(URL)].length
 }
 
-/** Enkle entiteter fra en DOCTYPE, som Illustrator lager dem (`<!ENTITY ns_svg "http://…">`). */
-function entiteter(kilde: string): Record<string, string> {
+/** Hvor mye tekst entitetene i en fil til sammen kan bli til; mer avvises før parseren utvider dem. */
+const ENTITETER_MEST = 100_000
+
+/**
+ * Enkle entiteter fra en DOCTYPE, som Illustrator lager dem
+ * (`<!ENTITY ns_svg "http://…">`): korte verdier uten andre entiteter i. Blir
+ * de til mer tekst enn {@link ENTITETER_MEST} der de brukes, er fila et
+ * forsøk på å fylle minnet, og `null` avviser den.
+ */
+function entiteter(kilde: string): Record<string, string> | null {
   const doctype = /<!DOCTYPE[^[>]*\[([\s\S]*?)\]\s*>/i.exec(kilde)?.[1] ?? ''
   const ut: Record<string, string> = {}
-  for (const [, navn, verdi] of [...doctype.matchAll(/<!ENTITY\s+([A-Za-z_][\w.-]*)\s+"([^"&<%]*)"\s*>/g)].slice(0, 100)) {
+  let utvidet = 0
+  for (const [, navn, verdi] of [...doctype.matchAll(/<!ENTITY\s+([A-Za-z_][\w.-]*)\s+"([^"&<%]{0,200})"\s*>/g)].slice(0, 100)) {
     ut[navn!] = verdi!
+    utvidet += kilde.split(`&${navn};`).length * verdi!.length
+    if (utvidet > ENTITETER_MEST) return null
   }
   return ut
 }
@@ -153,8 +164,10 @@ function rensAttributt(element: string, a: { uri: string; local: string; prefix:
 }
 
 function lesElementer(kilde: string): Element | null {
+  const egne = entiteter(kilde)
+  if (!egne) return null
   const parser = new SaxesParser({ xmlns: true, position: false })
-  Object.assign(parser.ENTITIES, entiteter(kilde))
+  Object.assign(parser.ENTITIES, egne)
   const stabel: (Element | null)[] = []
   let rot: Element | null = null
   let feil = false

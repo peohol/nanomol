@@ -119,6 +119,14 @@ describe('rensingen av SVG', () => {
     expect(renset('﻿  <svg><circle r="1"/></svg>')).toBe('<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>')
   })
 
+  it('avviser entiteter som blåser opp fila', () => {
+    const verdi = 'x'.repeat(200)
+    const bombe = `<!DOCTYPE svg [ <!ENTITY a "${verdi}"> ]><svg xmlns="http://www.w3.org/2000/svg"><text>${'&a;'.repeat(1000)}</text></svg>`
+    expect(rensSvg(bombe)).toEqual({ ok: false, feil: 'Fila kunne ikke leses som SVG.' })
+    const lang = `<!DOCTYPE svg [ <!ENTITY a "${'x'.repeat(201)}"> ]><svg xmlns="http://www.w3.org/2000/svg"><text>&a;</text></svg>`
+    expect(rensSvg(lang).ok).toBe(false)
+  })
+
   it('sier hvorfor en fil ikke kan brukes', () => {
     const feil = (kilde: unknown) => {
       const utfall = rensSvg(kilde)
@@ -287,6 +295,16 @@ describe('figuren i editoren', () => {
     })
     await within(vindu).findByText(/dradd\.svg/)
     expect(within(vindu).queryByRole('alert')).toBeNull()
+    // En ny fil som ikke kan brukes, tar bort den forrige, så den ikke settes inn ved et uhell.
+    await act(async () => {
+      fireEvent.drop(felt, { dataTransfer: { files: [new File(['x'], 'bilde.png', { type: 'image/png' })] } })
+    })
+    expect(within(vindu).queryByText(/dradd\.svg/)).toBeNull()
+    expect((within(vindu).getByRole('button', { name: 'Sett inn figuren' }) as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => {
+      fireEvent.drop(felt, { dataTransfer: { files: [svgfil(ENKEL, 'dradd.svg')] } })
+    })
+    await within(vindu).findByText(/dradd\.svg/)
     await user.click(within(vindu).getByRole('button', { name: 'Sett inn figuren' }))
     expect(finnNoder(endringer.at(-1), NODER.figur)).toHaveLength(1)
   })

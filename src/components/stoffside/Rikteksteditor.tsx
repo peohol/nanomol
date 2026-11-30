@@ -40,6 +40,7 @@ import {
   type Riktekstdokument,
 } from '../../faginnhold/riktekst'
 import { lengdeinnstilling } from '../../auth/innstillinger'
+import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Direktelenkepanel } from '../direktelenker/Direktelenkepanel'
 import { Lenkebrikkevisning } from '../direktelenker/Lenkebrikke'
@@ -317,6 +318,16 @@ type Tegnmenytilstand = { medTastatur: boolean } | null
 /** Figurvinduet når det står åpent: for en ny figur, eller for å bytte figuren på `pos`. */
 type Figurvindutilstand = { pos: number | null } | null
 
+/** Figurvinduet står åpent igjen etter en oppdatering av appen. */
+const FIGURVINDUFORM: Bevaringsform<Figurvindutilstand> = {
+  lagre: (v) => v,
+  les: (lagret) => {
+    if (lagret === null) return null
+    const pos = (lagret as { pos?: unknown } | undefined)?.pos
+    return pos === null || (typeof pos === 'number' && Number.isInteger(pos) && pos >= 0) ? { pos } : undefined
+  },
+}
+
 /**
  * Setter inn en figur der markøren står, på en egen linje. Står markøren i
  * bildeteksten til en annen figur, kommer den nye under den. Markøren flyttes
@@ -372,8 +383,8 @@ export function Rikteksteditor({
   const [underveis, setUnderveis] = useState<number | null>(null)
   const hoyde = underveis ?? valgt.lengde
   const [tegnmeny, setTegnmeny] = useState<Tegnmenytilstand>(null)
-  const [figurvindu, setFigurvindu] = useState<Figurvindutilstand>(null)
-  const figurhandlinger = useMemo(() => ({ bytt: (pos: number) => setFigurvindu({ pos }) }), [])
+  const [figurvindu, setFigurvindu] = useBevart<Figurvindutilstand>(figurer ? `figurvindu:${etikett}` : null, null, FIGURVINDUFORM)
+  const figurhandlinger = useMemo(() => ({ bytt: (pos: number) => setFigurvindu({ pos }) }), [setFigurvindu])
   const tegnknapp = useRef<HTMLButtonElement>(null)
   const over = useOverskriftsniva()
   const regler = useAutoerstattregler()
@@ -513,6 +524,7 @@ export function Rikteksteditor({
       )}
       {figurvindu && (
         <Figurvindu
+          navn={etikett}
           bytter={figurvindu.pos !== null}
           onLukk={() => {
             setFigurvindu(null)

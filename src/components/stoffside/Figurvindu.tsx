@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 import { SVG_FILTYPER, SVG_MEST, rensSvg, svgAdresse } from '../../faginnhold/svg'
+import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Modallag } from '../Modallag'
@@ -11,7 +12,21 @@ interface Valgt {
   tittel: string | null
 }
 
+/** Den valgte fila tas vare på når appen oppdateres; SVG-en renses igjen når den kommer tilbake. */
+const VALGFORM: Bevaringsform<Valgt | null> = {
+  lagre: (v) => v,
+  les: (lagret) => {
+    if (lagret === null) return null
+    const v = lagret as Partial<Valgt> | undefined
+    if (typeof v !== 'object' || typeof v.navn !== 'string') return undefined
+    const renset = rensSvg(v.svg)
+    return renset.ok ? { navn: v.navn, svg: renset.svg, tittel: renset.tittel } : undefined
+  },
+}
+
 export interface FigurvinduProps {
+  /** Navnet vinduet tas vare på under når appen oppdateres; entydig i skjemaet, som editorens etikett. */
+  navn: string
   /** Figuren som byttes, i stedet for en ny. */
   bytter?: boolean
   onVelg: (svg: string) => void
@@ -36,33 +51,38 @@ const erSvgfil = (fil: File) => fil.type === 'image/svg+xml' || /\.svg$/i.test(f
  * Bildeteksten skrives under figuren i teksten, der referansene også kan
  * settes inn.
  */
-export function Figurvindu({ bytter = false, onVelg, onLukk }: FigurvinduProps) {
+export function Figurvindu({ navn, bytter = false, onVelg, onLukk }: FigurvinduProps) {
   const filvelger = useRef<HTMLInputElement>(null)
-  const [valgt, setValgt] = useState<Valgt | null>(null)
+  const [valgt, setValgt] = useBevart<Valgt | null>(`figurvalg:${navn}`, null, VALGFORM)
   const [feil, setFeil] = useState<string | null>(null)
   const [over, setOver] = useState(false)
   const [leser, setLeser] = useState(false)
+  // Bare den sist valgte fila teller, også om en tidligere blir ferdig lest etter den.
+  const lesing = useRef(0)
 
   const les = async (fil: File | undefined) => {
     if (!fil) return
+    const nr = ++lesing.current
+    // En ny fil erstatter den forrige, også når den ikke kan brukes.
+    setValgt(null)
+    setFeil(null)
     if (!erSvgfil(fil)) {
       setFeil('Velg en SVG-fil (.svg).')
+      setLeser(false)
       return
     }
     setLeser(true)
+    let utfall: { valgt: Valgt } | { feil: string }
     try {
       const renset = rensSvg(await lesTekst(fil))
-      if (renset.ok) {
-        setValgt({ navn: fil.name, svg: renset.svg, tittel: renset.tittel })
-        setFeil(null)
-      } else {
-        setFeil(renset.feil)
-      }
+      utfall = renset.ok ? { valgt: { navn: fil.name, svg: renset.svg, tittel: renset.tittel } } : { feil: renset.feil }
     } catch {
-      setFeil('Fila kunne ikke leses.')
-    } finally {
-      setLeser(false)
+      utfall = { feil: 'Fila kunne ikke leses.' }
     }
+    if (nr !== lesing.current) return
+    setLeser(false)
+    if ('valgt' in utfall) setValgt(utfall.valgt)
+    else setFeil(utfall.feil)
   }
 
   // Hele vinduet tar imot fila, så en fil som slippes ved siden av feltet,
