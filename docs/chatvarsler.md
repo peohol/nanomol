@@ -84,8 +84,26 @@ eller avsendernavn krever et nytt ja fra Peder.
    en sen avslåing eller utlogging fra en tidligere konto rører ikke
    abonnementet til en som har logget inn etterpå, i samme fane eller en
    annen, og slettingen (`slett_pushabonnement`) sendes bare med den
-   tidligere kontoens innlogging. Kjører utloggingen etter fristen på tre
-   sekunder, avsluttes abonnementet likevel på enheten. Hvilken konto
+   tidligere kontoens innlogging.
+   Ved avslag og utlogging avsluttes abonnementet på enheten først, uten å
+   vente på serveren: da leverer push-tjenesten ikke flere varsler til
+   endepunktet, også om raden hos serveren står til slettingen kommer frem.
+   Slettingen sendes med en gang (ved utlogging før låsen, mens kontoen
+   fortsatt er logget inn) og ventes på utenfor låsen, så en sletting som
+   henger, aldri holder enheten for den neste kontoen. Kjører utloggingen
+   etter fristen på tre sekunder, avsluttes abonnementet likevel på enheten.
+   Avviser nettleseren avslutningen, eller svarer den ikke innen fem
+   sekunder, avregistreres tjenestearbeideren, som tar abonnementet med seg
+   (den registreres på nytt ved neste påslag). Står abonnementet likevel,
+   sier bryteren fra («Nettleseren avsluttet ikke varslene …»), eieren står og
+   bryteren står på, og synkroniseringen og påslaget for neste konto prøver
+   igjen og lagrer ingenting for den så lenge det står.
+   *Plattformgrensen:* bare når nettleseren verken avslutter abonnementet
+   eller avregistrerer tjenestearbeideren, og slettingen hos serveren heller
+   ikke kommer frem, kan enheten få varsler for den tidligere kontoen til
+   push-tjenesten eller serveren fjerner endepunktet; varslene er nøytrale
+   (ingen tekst eller avsender). Brukeren kan da slå av varsler for siden i
+   nettleserens innstillinger. Hvilken konto
    abonnementet på enheten hører til, står i nettleserens lokale lager
    (`src/chatvarsler/enhet.ts`); uten lokalt lager slås varslene ikke på, og
    eieren glemmes bare av en operasjon som fant den samme eieren da den
@@ -178,7 +196,9 @@ Endres `favicon.svg`, lages de på nytt.
   RFC 8291 og VAPID-signaturen.
 - `src/__tests__/chatvarsler.enhet.test.ts`: enheten med en falsk nettleser
   (`src/__tests__/hjelp/pushnettleser.ts`, også med to faner som deler
-  abonnementet, lageret og låsen), og at tjenestearbeideren, databasen og
+  abonnementet, lageret og låsen, en sletting som henger forbi fristen mens
+  en annen konto slår på, og en nettleser som avviser eller ikke svarer på
+  avslutningen og avregistreringen), og at tjenestearbeideren, databasen og
   appen er enige om adressene.
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren og «Chatmeldinger» i
   varselinnstillingene, og knappen dit fra chatinnstillingene; bryteren i to

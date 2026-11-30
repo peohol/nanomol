@@ -32,7 +32,8 @@ hemmeligheter og Vault-navn.
 - **Personvernet som for chatten.** Innholdet avgjøres i databasen av
   eierprosjektets egne funksjoner, aldri av nettleseren. Varslene slutter ved
   utlogging, avsluttet medlemskap, mistet tilgang og når en annen konto logger
-  inn i nettleseren.
+  inn i nettleseren (abonnementet avsluttes på enheten uten å vente på
+  serveren; plattformgrensen står i docs/chatvarsler.md, «Abonnementet»).
 
 ## Formålene
 
@@ -279,9 +280,13 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
 - `src/__tests__/qa/kalendervarslernettleser.ts`: kalenderens varsler i en
   ekte nettleser i det lokale testmiljøet, med syntetiske kontoer: påslag og
   påminnelse i «Mine vakter», to faner, et nøytralt varsel som åpner dagen i
-  riktig fagmiljø (med tilbud om bytte), og kontobytte mens det gamle
-  abonnementet står. Levering gjennom en ekte push-tjeneste og visningen på
-  låseskjermen prøves på fysiske enheter (K-VAR-4).
+  riktig fagmiljø (med tilbud om bytte), utlogging mens slettingen hos
+  serveren holdes forbi fristen (avsluttet på enheten med en gang, og den nye
+  kontoen slår på imens), en nettleser som ikke svarer på avslutningen
+  (tjenestearbeideren avregistreres) og en som avviser både avslutningen og
+  avregistreringen (bryteren sier fra og står på). Levering gjennom en ekte
+  push-tjeneste og visningen på låseskjermen prøves på fysiske enheter
+  (K-VAR-4), også at push-tjenesten avviser et avsluttet endepunkt.
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.
 
 ## Tilbakeføring
