@@ -10,10 +10,22 @@
  */
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { CHATADRESSE, chatvarselemne, chatvarselinnhold, erPushtjeneste } from '@delt/chatvarsel'
+import { createHmac } from 'node:crypto'
+import { CHATADRESSE, chatvarselinnhold, erPushtjeneste } from '@delt/chatvarsel'
 import { FAST_VARSEL } from '@delt/enhetsvarsel'
-import { erUtloser, LEVETID_SEKUNDER, MAKS_RUNDER, sendChatvarsler, vapidFraMiljo, VAPID_MILJO, type Varseldatabase } from '../../supabase/functions/_edge/chatvarsler'
-import type { Bytes, Pushabonnement } from '../../supabase/functions/_edge/webpush'
+import {
+  chatvarselemne,
+  EMNENOKKEL_MIN_BYTE,
+  emnenokkel,
+  erUtloser,
+  LEVETID_SEKUNDER,
+  MAKS_RUNDER,
+  sendChatvarsler,
+  vapidFraMiljo,
+  VAPID_MILJO,
+  type Varseldatabase,
+} from '../../supabase/functions/_edge/chatvarsler'
+import { fraBase64url, tilBase64url, type Bytes, type Pushabonnement } from '../../supabase/functions/_edge/webpush'
 import { byggPersongalleri, fjernAlleMedlemskap, type Person, type Persongalleri } from './hjelp/persongalleri'
 import { feilFra, nyDatabase, som } from './hjelp/testdatabase'
 import { dekrypter, nyeVapidnokler, nyttAbonnement, type Testabonnement } from './hjelp/webpush'
@@ -40,6 +52,14 @@ const somTjeneste = <T,>(arbeid: (tx: Transaction) => Promise<T>, i: PGlite = db
     await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ role: 'service_role' })])
     return arbeid(tx)
   })
+
+/** Hemmeligheten emnene (`Topic`) lages med, som `CHATVARSEL_EMNENOKKEL` i miljøet. */
+const nyEmnehemmelighet = (byte = EMNENOKKEL_MIN_BYTE) => tilBase64url(crypto.getRandomValues(new Uint8Array(byte)))
+const emnehemmelighet = nyEmnehemmelighet()
+/** Et emne er høyst 32 tegn fra base64url-alfabetet, uten utfylling (RFC 8030 §5.4); våre er alltid 32. */
+const EMNEFORMAT = /^[A-Za-z0-9_-]{32}$/
+/** Samtalens ID slik det gamle emnet viste den: uten bindestreker. */
+const raID = (samtale: string) => samtale.replace(/-/g, '')
 
 let teller = 0
 const nyKlientId = () => `00000000-0000-4000-9000-${String(++teller).padStart(12, '0')}`
@@ -408,12 +428,19 @@ describe('utsendingen fra Edge-funksjonen', () => {
     await tidenGaar()
 
     const push = pushtjeneste((url) => (url === enheter.dobbeltAB.abonnement.endepunkt ? 410 : 201))
-    const utfall = await sendChatvarsler({ db: tjenesteklient(), nokler, kontakt: 'https://ousfar.example', hent: push.hent, vent })
+    const utfall = await sendChatvarsler({ db: tjenesteklient(), nokler, emnehemmelighet, kontakt: 'https://ousfar.example', hent: push.hent, vent })
     expect(utfall).toEqual({ sendt: 1, borte: 1, feil: 0, hoppet: 0, stoppet: 0 })
     expect(push.mottatt).toHaveLength(2)
 
     const tilA = push.mottatt.find((m) => m.url === enheter.vanligA.abonnement.endepunkt)!
-    expect(tilA.hoder.Topic).toBe(chatvarselemne(agruppe))
+    const tilAB = push.mottatt.find((m) => m.url === enheter.dobbeltAB.abonnement.endepunkt)!
+    // Emnet går i klartekst til push-tjenesten: ugjennomsiktig, ulikt for hver enhet, og aldri samtalens ID.
+    const nokkel = await emnenokkel(emnehemmelighet)
+    expect(tilA.hoder.Topic).toBe(await chatvarselemne(nokkel, agruppe, enheter.vanligA.abonnement.endepunkt))
+    expect(tilAB.hoder.Topic).toBe(await chatvarselemne(nokkel, agruppe, enheter.dobbeltAB.abonnement.endepunkt))
+    expect(tilA.hoder.Topic).toMatch(EMNEFORMAT)
+    expect(tilA.hoder.Topic).not.toBe(tilAB.hoder.Topic)
+    for (const m of push.mottatt) expect(JSON.stringify(m.hoder)).not.toContain(raID(agruppe))
     expect(tilA.hoder.TTL).toBe(String(LEVETID_SEKUNDER))
     expect(tilA.hoder.Authorization).toMatch(new RegExp(`^vapid t=.+, k=${nokler.offentlig}$`))
     // Til enheten går bare den faste teksten og Chat, ikke gruppens navn, antallet eller samtalen
@@ -423,6 +450,23 @@ describe('utsendingen fra Edge-funksjonen', () => {
     expect(JSON.stringify(innhold)).not.toContain(agruppe)
     expect(await abonnementer()).toEqual([{ endepunkt: enheter.vanligA.abonnement.endepunkt, bruker_id: id('vanligA') }])
     expect(await utsendinger()).toEqual([])
+  })
+
+  it.each([
+    ['mangler', undefined],
+    ['er for kort', nyEmnehemmelighet(EMNENOKKEL_MIN_BYTE - 1)],
+  ])('sender ingenting, og holder ingenting, når emnenøkkelen %s', async (_, hemmelighet) => {
+    const nokler = await nyeVapidnokler()
+    await lagre('vanligA', enheter.vanligA.abonnement)
+    await sendGruppe('adminA')
+    await tidenGaar()
+    const push = pushtjeneste()
+    await expect(
+      sendChatvarsler({ db: tjenesteklient(), nokler, emnehemmelighet: hemmelighet, kontakt: 'https://ousfar.example', hent: push.hent, vent }),
+    ).rejects.toThrow(/CHATVARSEL_EMNENOKKEL/)
+    expect(push.mottatt).toEqual([])
+    // Ingenting ble hentet: varselet ligger klart til en utsending med nøkkelen.
+    expect(await hent()).toEqual([expect.objectContaining({ endepunkt: enheter.vanligA.abonnement.endepunkt, samtale: agruppe })])
   })
 
   it('prøver igjen etter en midlertidig feil, og sender hvert varsel bare én gang', async () => {
@@ -437,6 +481,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
     const utfall = await sendChatvarsler({
       db: tjenesteklient(),
       nokler,
+      emnehemmelighet,
       kontakt: 'https://ousfar.example',
       hent: push.hent,
       vent: async (ms) => void (ventet.push(ms), await tidenGaar()),
@@ -456,12 +501,12 @@ describe('utsendingen fra Edge-funksjonen', () => {
     await sendGruppe('adminA')
     await tidenGaar()
     const push = pushtjeneste(() => 500)
-    const forste = await sendChatvarsler({ db: tjenesteklient(), nokler, kontakt: 'https://ousfar.example', hent: push.hent, vent })
+    const forste = await sendChatvarsler({ db: tjenesteklient(), nokler, emnehemmelighet, kontakt: 'https://ousfar.example', hent: push.hent, vent })
     expect(forste).toEqual({ sendt: 0, borte: 0, feil: MAKS_RUNDER, hoppet: 0, stoppet: 0 })
     expect(await utsendinger()).toEqual([{ endepunkt: enheter.vanligA.abonnement.endepunkt, forsok: MAKS_RUNDER }])
     // Neste utsending (en ny melding et annet sted) tar det femte og siste forsøket.
     await tidenGaar()
-    const andre = await sendChatvarsler({ db: tjenesteklient(), nokler, kontakt: 'https://ousfar.example', hent: push.hent, vent })
+    const andre = await sendChatvarsler({ db: tjenesteklient(), nokler, emnehemmelighet, kontakt: 'https://ousfar.example', hent: push.hent, vent })
     expect(andre.feil).toBe(1)
     await tidenGaar()
     expect(await hent()).toEqual([])
@@ -498,7 +543,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
     await sendDirekte('vanligA')
     await tidenGaar()
     const push = pushtjeneste()
-    expect(await sendChatvarsler({ db: tjenesteklient(), nokler, kontakt: 'mailto:x@example.org', hent: push.hent, vent })).toEqual({
+    expect(await sendChatvarsler({ db: tjenesteklient(), nokler, emnehemmelighet, kontakt: 'mailto:x@example.org', hent: push.hent, vent })).toEqual({
       sendt: 0,
       borte: 0,
       feil: 0,
@@ -597,8 +642,55 @@ describe('innholdet i varselet', () => {
     expect(innhold).toEqual({ tittel, tekst, sti: `#/chat/${grunnlag.slag}/${samtale}`, merke: `chat:${grunnlag.slag}:${samtale}` })
   })
 
-  it('har et emne push-tjenesten godtar', () => {
-    expect(chatvarselemne(samtale)).toMatch(/^[A-Za-z0-9_-]{1,32}$/)
+  describe('emnet (Topic)', () => {
+    const annen = '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
+    const fcm = 'https://fcm.googleapis.com/fcm/send/enhet-1'
+    const mozilla = 'https://updates.push.services.mozilla.com/wpush/v2/enhet-2'
+    let nokkel: CryptoKey
+    beforeAll(async () => void (nokkel = await emnenokkel(emnehemmelighet)))
+
+    it('er 32 base64url-tegn uten utfylling, og viser ikke samtalen', async () => {
+      const emne = await chatvarselemne(nokkel, samtale, fcm)
+      expect(emne).toMatch(EMNEFORMAT)
+      expect(emne).not.toContain(raID(samtale))
+      expect(emne).not.toContain(samtale)
+    })
+
+    it('er HMAC-SHA-256 over samtalen og endepunktet, avkortet til 24 byte', async () => {
+      const forventet = createHmac('sha256', fraBase64url(emnehemmelighet))
+        .update(JSON.stringify(['ousfar/chatvarsel/topic/v1', samtale, fcm]))
+        .digest()
+        .subarray(0, 24)
+        .toString('base64url')
+      expect(await chatvarselemne(nokkel, samtale, fcm)).toBe(forventet)
+    })
+
+    it('er det samme for samme samtale på samme abonnement, så ventende varsler slås sammen', async () => {
+      expect(await chatvarselemne(nokkel, samtale, fcm)).toBe(await chatvarselemne(nokkel, samtale, fcm))
+      expect(await chatvarselemne(nokkel, samtale.toUpperCase(), fcm)).toBe(await chatvarselemne(nokkel, samtale, fcm))
+    })
+
+    it('er ulikt for ulike samtaler på samme abonnement', async () => {
+      expect(await chatvarselemne(nokkel, samtale, fcm)).not.toBe(await chatvarselemne(nokkel, annen, fcm))
+    })
+
+    it('er ulikt for samme samtale på ulike abonnementer', async () => {
+      expect(await chatvarselemne(nokkel, samtale, fcm)).not.toBe(await chatvarselemne(nokkel, samtale, mozilla))
+    })
+
+    it('avhenger av hemmeligheten', async () => {
+      const andreNokkel = await emnenokkel(nyEmnehemmelighet())
+      expect(await chatvarselemne(andreNokkel, samtale, fcm)).not.toBe(await chatvarselemne(nokkel, samtale, fcm))
+    })
+
+    it.each([
+      ['mangler', undefined],
+      ['er tom', '  '],
+      ['er for kort', nyEmnehemmelighet(EMNENOKKEL_MIN_BYTE - 1)],
+      ['ikke er base64url', `${nyEmnehemmelighet()}+/=`],
+    ])('godtas ikke når hemmeligheten %s', async (_, hemmelighet) => {
+      await expect(emnenokkel(hemmelighet)).rejects.toThrow(/CHATVARSEL_EMNENOKKEL/)
+    })
   })
 
   it.each([

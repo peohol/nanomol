@@ -15,7 +15,7 @@
  * og prøver igjen etter en midlertidig feil (`sendChatvarsler`).
  */
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { erUtloser, sendChatvarsler, UTLOSER_HODE, UTLOSER_MILJO, vapidFraMiljo } from '../_edge/chatvarsler.ts'
+import { EMNENOKKEL_MILJO, erUtloser, sendChatvarsler, UTLOSER_HODE, UTLOSER_MILJO, vapidFraMiljo } from '../_edge/chatvarsler.ts'
 import { sendEnhetsvarsler } from '../_edge/enhetsvarsler.ts'
 
 /** Litt lenger enn `intern.chatvarsel_ventetid()`. */
@@ -41,7 +41,11 @@ Deno.serve(async (request) => {
   const arbeid = (async () => {
     await new Promise((ferdig) => setTimeout(ferdig, VENT_MS))
     const valg = { db, nokler, kontakt }
-    const [chat, planlagte] = await Promise.allSettled([sendChatvarsler(valg), sendEnhetsvarsler(valg)])
+    const [chat, planlagte] = await Promise.allSettled([
+      // Uten emnenøkkelen feiler bare chatvarslene (før noe hentes); de planlagte varslene går som før.
+      sendChatvarsler({ ...valg, emnehemmelighet: Deno.env.get(EMNENOKKEL_MILJO) }),
+      sendEnhetsvarsler(valg),
+    ])
     for (const [navn, utfall] of [['Chatvarsler', chat], ['Planlagte varsler', planlagte]] as const) {
       if (utfall.status === 'fulfilled') console.log(`${navn}:`, JSON.stringify(utfall.value))
       else console.error(`${navn} feilet:`, utfall.reason instanceof Error ? utfall.reason.message : String(utfall.reason))

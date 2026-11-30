@@ -57,7 +57,8 @@ export interface Varselkilde<V extends Pushabonnement> {
   /** Svaret fra `hent`, kontrollert felt for felt. Det som ikke stemmer, sendes ikke. */
   les: (data: unknown) => V[]
   innhold: (varsel: V) => Enhetsvarselinnhold
-  emne: (varsel: V) => string
+  /** Web Push-hodet `Topic`: høyst 32 base64url-tegn. Kan regnes ut asynkront (chatvarslene bruker HMAC). */
+  emne: (varsel: V) => string | PromiseLike<string>
   /** Det `kvitter` trenger for å kjenne igjen varselet, uten svaret. */
   kvittering: (varsel: V) => Record<string, unknown>
   /**
@@ -122,12 +123,13 @@ export async function sendFraKilde<V extends Pushabonnement>(
           ? (levetider.get(nr) ?? 0) - Math.ceil((Date.now() - kontrollKl) / 1000) - MARGIN_SEKUNDER
           : LEVETID_SEKUNDER
         if (igjen < 1) return { ...kvittering, svar: 'stoppet' as const }
+        const emne = await kilde.emne(v)
         const utfall = await sendPush(
           v,
           vis(kilde.innhold(v)),
           nokler,
           nokkel,
-          { levetid: Math.min(igjen, LEVETID_SEKUNDER), emne: kilde.emne(v), kontakt, haster: true },
+          { levetid: Math.min(igjen, LEVETID_SEKUNDER), emne, kontakt, haster: true },
           hent,
         )
         return { ...kvittering, svar: utfall }

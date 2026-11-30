@@ -6,9 +6,9 @@
  * her krypteres og sendes det, og svaret fra push-tjenesten føres tilbake
  * (`chatvarsel_kvitter`).
  */
-import { chatvarselemne, chatvarselinnhold, SAMTALETYPER, type Chatvarselgrunnlag } from '../_delt/chatvarsel.ts'
-import { sendFraKilde, type Utsendingsvalg, type Varselkilde } from './enhetsvarsler.ts'
-import type { Pushabonnement, Vapidnokler } from './webpush.ts'
+import { chatvarselinnhold, SAMTALETYPER, type Chatvarselgrunnlag } from '../_delt/chatvarsel.ts'
+import { sendFraKilde, type Utsending, type Utsendingsvalg, type Varselkilde } from './enhetsvarsler.ts'
+import { fraBase64url, tilBase64url, type Bytes, type Pushabonnement, type Vapidnokler } from './webpush.ts'
 
 export { LEVETID_SEKUNDER, MAKS_RUNDER, type Utsending, type Varseldatabase } from './enhetsvarsler.ts'
 
@@ -78,19 +78,83 @@ export function lesVarsler(data: unknown): Varsel[] {
   })
 }
 
-/** Chatvarslene: ett varsel per enhet og samtale, med antallet uleste. */
-export const CHATVARSELKILDE: Varselkilde<Varsel> = {
-  hent: 'chatvarsel_hent',
-  kvitter: 'chatvarsel_kvitter',
-  les: lesVarsler,
-  innhold: chatvarselinnhold,
-  emne: (v) => chatvarselemne(v.samtale),
-  kvittering: (v) => ({ slag: v.slag, samtale: v.samtale, kl: v.kl }),
+// --- Emnet (`Topic`) ---------------------------------------------------------------
+
+/**
+ * Navnet på hemmeligheten i miljøet som emnet lages med (docs/chatvarsler.md,
+ * «Nøklene»): minst {@link EMNENOKKEL_MIN_BYTE} tilfeldige byte, base64url.
+ */
+export const EMNENOKKEL_MILJO = 'CHATVARSEL_EMNENOKKEL'
+export const EMNENOKKEL_MIN_BYTE = 32
+
+/** Byte av HMAC-en emnet beholder: 24 byte er nøyaktig 32 base64url-tegn, uten utfylling. */
+const EMNE_BYTE = 24
+/** Skiller emnene fra alt annet nøkkelen noen gang kunne blitt brukt til. */
+const EMNEFORMAL = 'ousfar/chatvarsel/topic/v1'
+
+/**
+ * HMAC-nøkkelen for emnene, fra hemmeligheten i miljøet. Kaster når den
+ * mangler eller er for kort, så chatvarslene ikke sendes uten et
+ * ugjennomsiktig emne.
+ */
+export async function emnenokkel(hemmelighet: string | undefined): Promise<CryptoKey> {
+  const kodet = hemmelighet?.trim() ?? ''
+  let bytes: Bytes | null = null
+  try {
+    bytes = /^[A-Za-z0-9_-]+$/.test(kodet) ? fraBase64url(kodet) : null
+  } catch {
+    bytes = null
+  }
+  if (!bytes || bytes.length < EMNENOKKEL_MIN_BYTE) {
+    throw new Error(`Chatvarslene er ikke satt opp: ${EMNENOKKEL_MILJO} mangler eller er kortere enn ${EMNENOKKEL_MIN_BYTE} byte.`)
+  }
+  return crypto.subtle.importKey('raw', bytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+}
+
+/**
+ * Emnet push-tjenesten slår sammen ventende varsler på (Web Push-hodet
+ * `Topic`, RFC 8030 §5.4): HMAC-SHA-256 med {@link emnenokkel} over samtalen
+ * og abonnementets endepunkt, avkortet til 32 base64url-tegn.
+ *
+ * Hodet går i klartekst til push-tjenesten, utenfor den krypterte
+ * meldingen, så det må ikke si hvilken samtale det gjelder. Samme samtale på
+ * samme abonnement gir samme emne, så en enhet som har vært av, bare får det
+ * siste varselet. Ulike abonnementer får ulike emner for samme samtale, så
+ * push-tjenesten heller ikke kan se at to enheter følger den samme.
+ */
+export async function chatvarselemne(nokkel: CryptoKey, samtale: string, endepunkt: string): Promise<string> {
+  // JSON-tabellen er entydig: ingen to par (samtale, endepunkt) gir den samme teksten.
+  const inndata = new TextEncoder().encode(JSON.stringify([EMNEFORMAL, samtale.toLowerCase(), endepunkt]))
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', nokkel, inndata))
+  return tilBase64url(mac.slice(0, EMNE_BYTE))
+}
+
+// --- Utsendingen --------------------------------------------------------------------
+
+/** Chatvarslene: ett varsel per enhet og samtale, med antallet uleste, og emnet fra {@link chatvarselemne}. */
+export function chatvarselkilde(nokkel: CryptoKey): Varselkilde<Varsel> {
+  return {
+    hent: 'chatvarsel_hent',
+    kvitter: 'chatvarsel_kvitter',
+    les: lesVarsler,
+    innhold: chatvarselinnhold,
+    emne: (v) => chatvarselemne(nokkel, v.samtale, v.endepunkt),
+    kvittering: (v) => ({ slag: v.slag, samtale: v.samtale, kl: v.kl }),
+  }
+}
+
+export interface Chatutsendingsvalg extends Utsendingsvalg {
+  /** Hemmeligheten fra {@link EMNENOKKEL_MILJO}. */
+  emnehemmelighet: string | undefined
 }
 
 /**
  * Sender chatvarslene som venter (`chatvarsel_hent`), og fører svaret fra
  * push-tjenesten (`chatvarsel_kvitter`), med den felles utsendingen
- * (`sendFraKilde`). Hver enhet får ett varsel per samtale.
+ * (`sendFraKilde`). Hver enhet får ett varsel per samtale. Uten en gyldig
+ * {@link EMNENOKKEL_MILJO} kaster den før noe hentes, så ingenting holdes
+ * eller sendes.
  */
-export const sendChatvarsler = (valg: Utsendingsvalg) => sendFraKilde(CHATVARSELKILDE, valg)
+export async function sendChatvarsler({ emnehemmelighet, ...valg }: Chatutsendingsvalg): Promise<Utsending> {
+  return sendFraKilde(chatvarselkilde(await emnenokkel(emnehemmelighet)), valg)
+}

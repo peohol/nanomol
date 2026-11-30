@@ -13,7 +13,7 @@
  * Det som er felles med de andre formålene (docs/enhetsvarsler.md), står i
  * `enhetsvarsel.ts`.
  */
-import { pushemne, type Enhetsvarselinnhold } from './enhetsvarsel.ts'
+import type { Enhetsvarselinnhold } from './enhetsvarsel.ts'
 
 export { erPushtjeneste, PUSHTJENESTER } from './enhetsvarsel.ts'
 
@@ -63,6 +63,3 @@ export function chatvarselinnhold(v: Chatvarselgrunnlag): Chatvarselinnhold {
     merke: `chat:${v.slag}:${v.samtale}`,
   }
 }
-
-/** Emnet push-tjenesten slår sammen ventende varsler på: ett per samtale ({@link pushemne}). */
-export const chatvarselemne = (samtale: string): string => pushemne(samtale)

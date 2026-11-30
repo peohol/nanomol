@@ -155,7 +155,8 @@ Reglene:
    varslene med den samme koden (`sendFraKilde` i
    `supabase/functions/_edge/enhetsvarsler.ts`): ett varsel til hver av
    mottakerens enheter, kryptert for den ene nettleseren, med emnet (`Topic`)
-   fra varselets ID. Det som sendes, er bare den faste teksten og delen av
+   fra varselets ID (chatvarslene har et ugjennomsiktig emne per samtale og
+   abonnement, docs/chatvarsler.md, «Emnet»). Det som sendes, er bare den faste teksten og delen av
    appen (`tilEnheten` i `_delt/enhetsvarsel.ts`), så også en eldre
    tjenestearbeider viser bare den (docs/chatvarsler.md, «Oppdateringen»);
    tittelen, teksten og adressen i databasen brukes ikke på enheten. Mens det sendes, holder databasen varselet, så to
