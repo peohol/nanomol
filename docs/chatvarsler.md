@@ -49,7 +49,7 @@ det må tillates i nettleserens innstillinger.
 
 | Spørsmål | Svar |
 | --- | --- |
-| Innholdet i varselet | Enheten viser alltid den faste teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner Chat (ikke samtalen). Serveren sender tittel (gruppens navn eller «Direktemelding»), antallet uleste og adressen til samtalen, kryptert for nettleseren, men tjenestearbeideren viser dem ikke (se «Hva varselet viser»). Ingen meldingstekst, ingen avsender, ingen ID-er for personer |
+| Innholdet i varselet | Enheten viser alltid den faste teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner Chat (ikke samtalen). Serveren sender bare den samme faste teksten og delen av appen (`#/chat`), kryptert for nettleseren; gruppens navn, antallet uleste og adressen til samtalen går ikke ut (se «Hva varselet viser»). Ingen meldingstekst, ingen avsender, ingen ID-er |
 | Hvem ser det | Den som har enheten, også en annen som er logget inn der. Det kan stå på låseskjermen; derfor står det bare den faste teksten |
 | Push-tjenestene | Nettleserens egen tjeneste bringer varselet fram: Google (Chrome, Edge og Android), Mozilla (Firefox), Apple (Safari) eller Microsoft (eldre Edge). Varselet er kryptert for den ene nettleseren (RFC 8291), så tjenesten kan ikke lese det. Den ser at enheten får et varsel, når, og hvor stort det er |
 | Hva databasen lagrer | Per enhet: push-tjenestens adresse for nettleseren og nøklene varselet krypteres med (`public.pushabonnementer`), og hvem det hører til. Ingenting om hvilke varsler som er sendt |
@@ -124,21 +124,27 @@ eller avsendernavn krever et nytt ja fra Peder.
    trykk som venter bak påslaget til en ny konto, eller kommer fra en fane
    som ikke har fått med seg innloggingen, rører ikke den nye kontoens
    abonnement.
-   **Hva varselet viser.** Tjenestearbeideren viser alltid «OUSFAR: Du har et
-   nytt varsel», uansett hva serveren sendte og hvem som er logget inn, og et
-   trykk åpner bare den delen av appen varselet gjelder (`#/chat`,
-   `#/kalender`), aldri samtalen, dagen eller fagmiljøet serveren sendte, og
-   forsiden når adressen ikke er godkjent. Hva det gjelder, ser brukeren
+   **Hva varselet viser.** Serveren sender bare den faste teksten «OUSFAR: Du
+   har et nytt varsel» og delen av appen varselet gjelder (`tilEnheten` i
+   `_delt/enhetsvarsel.ts`, brukt for alle formål i `sendFraKilde`).
+   Tjenestearbeideren viser alltid den faste teksten, uansett hva den fikk og
+   hvem som er logget inn, og et trykk åpner bare den delen av appen
+   (`#/chat`, `#/kalender`), aldri samtalen, dagen eller fagmiljøet, og
+   forsiden når adressen ikke er godkjent. Peder valgte dette 30. november
+   2026 («Alltid fast tekst»), også for chatten. Hva det gjelder, ser brukeren
    først i appen, logget inn, med tilgangen sin. Endringen gjelder alle
    formål. Den er valgt fordi tjenestearbeideren ikke kan vite sikkert hvem
    en push var til: et varsel som er på vei eller allerede vises, en
    ugyldiggjøring i nettleseren som ikke blir lagret, eller et abonnement
    nettleseren ikke avslutter, kunne ellers vise en tidligere kontos
    gruppenavn eller lenke når en annen er logget inn. Med fast tekst og bare
-   delen av appen viser enheten aldri noe fra en konto. Prisen er at varselet
-   ikke sier hvilken samtale eller dag det gjelder; et varsel med innhold
-   krever en binding mellom varselet og mottakeren som tjenestearbeideren
-   kan kontrollere selv, og er en sak for Dev og systemarkitekten.
+   delen av appen viser varselet ikke navn, antall eller lenker fra en konto.
+   Det som står igjen: et trykk viser hvilken del av appen det gjaldt (Chat
+   eller Kalender); varselet sier ikke hvilken samtale eller dag, og åpner
+   den ikke direkte; og et nøytralt varsel for en tidligere konto kan komme
+   i tilfellet under («Plattformgrensen»). Et varsel med innhold krever en
+   binding mellom varselet og mottakeren som tjenestearbeideren kan
+   kontrollere selv, og er en sak for Dev og systemarkitekten.
    *Plattformgrensen:* bare når nettleseren ikke avslutter abonnementet, og
    slettingen hos serveren heller ikke kommer frem, kan enheten fortsatt få
    varsler for den tidligere kontoen, til push-tjenesten eller serveren
@@ -149,13 +155,27 @@ eller avsendernavn krever et nytt ja fra Peder.
    varselet til tjenestearbeideren gjennom DevTools; at en ekte push-tjeneste
    avviser et avsluttet endepunkt, og visningen på låseskjermen, prøves på
    fysiske enheter (K-VAR-4). Hvilken konto abonnementet på enheten hører
-   til, står i nettleserens lokale lager (`src/chatvarsler/enhet.ts`) sammen
-   med endepunktet det gjelder og når påslaget begynte; en eier for et annet
-   endepunkt gjelder ikke. Uten lokalt lager slås varslene ikke på, og eieren
+   til, står i nettleserens lokale lager (`EIERNOKKEL` i
+   `src/chatvarsler/enhet.ts`) sammen med endepunktet det gjelder og når
+   påslaget begynte; en eier for et annet endepunkt gjelder ikke. Uten lokalt lager slås varslene ikke på, og eieren
    glemmes bare for det endepunktet som ble avsluttet. Bryteren står på bare
    når abonnementet hører til kontoen som ser den; en annen kontos abonnement
    vises som av. Den leses på nytt etter hver operasjon og når en annen fane
    endrer eieren.
+   **Oppdateringen.** Enheter som har slått på før denne versjonen, har en
+   eldre tjenestearbeider, som viser det serveren sender, og eieren lagret
+   som bare kontoen (`TIDLIGERE_EIERNOKKEL`). Fordi serveren nå bare sender
+   den faste teksten, viser også den gamle arbeideren bare den, mens appen er
+   lukket og før enheten har hentet den nye. Den nye arbeideren tar over med
+   en gang nettleseren henter den (ved navigering i appen og minst hvert
+   døgn), også mens faner med appen er åpne, og fjerner varslene den gamle
+   viste, som kan ha innhold fra før. Abonnementet beholdes: finnes bare den
+   gamle eieren, gjelder den for abonnementet som finnes, og eieren føres inn
+   på nytt (med endepunktet) når serveren har bekreftet at abonnementet er
+   lagret for kontoen. Hører det til en annen konto hos serveren, avsluttes
+   det; svarer ikke serveren, beholdes det og prøves igjen. Den gamle
+   nøkkelen skrives fortsatt sammen med den nye og fjernes med den, så en
+   fane som ennå ikke er lastet på nytt, ser det samme.
 2. **Køen.** Utløserne `gruppemeldinger_chatvarsel` og
    `direktemeldinger_chatvarsel` legger en ny melding i køen når minst én
    mottaker har et abonnement. Mottakerne avgjøres av
@@ -247,14 +267,20 @@ Endres `favicon.svg`, lages de på nytt.
   utloggingen, en nettleser som avviser eller ikke svarer på avslutningen
   og avlesningen, en gammel opprydding eller utlogging i kø bak den nye
   kontoens påslag, en tillatelsesdialog og en innlogging som ikke svarer, en
-  operasjon over fristen, og samme konto i to faner), at tjenestearbeideren,
-  databasen og appen er enige om adressene, og at tjenestearbeideren alltid
-  viser den faste teksten og bare åpner delen av appen.
+  operasjon over fristen, sene svar etter at en operasjon er stoppet, og
+  samme konto i to faner), oppdateringen fra den gamle eieren (beholdt,
+  ført inn etter serveren, avsluttet når den hører til en annen, og faner med
+  den gamle og den nye koden om hverandre), at tjenestearbeideren, databasen
+  og appen er enige om adressene, at tjenestearbeideren alltid viser den
+  faste teksten og bare åpner delen av appen, og at en ny versjon tar over
+  og fjerner de gamle varslene. Den falske nettleseren har ett abonnement
+  per registrering, som nettleseren.
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren og «Chatmeldinger» i
   varselinnstillingene, og knappen dit fra chatinnstillingene; bryteren i to
   faner etter et kontobytte.
 - `src/__tests__/qa/chatvarslernettleser.ts`: tjenestearbeideren i en ekte
   nettleser i det lokale testmiljøet (varselet vises med den faste teksten
-  og åpner Chat).
+  og åpner Chat). Oppdateringen fra versjonen på main prøves i
+  `kalendervarslernettleser.ts` (K11).
   Push-tjenesten og nøkkelen etterlignes i `src/__tests__/qa/pushhjelp.ts`,
   felles med `kalendervarslernettleser.ts` (docs/enhetsvarsler.md).

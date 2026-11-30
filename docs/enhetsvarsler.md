@@ -33,8 +33,8 @@ hemmeligheter og Vault-navn.
   eierprosjektets egne funksjoner, aldri av nettleseren. Varslene slutter ved
   utlogging, avsluttet medlemskap, mistet tilgang og når en annen konto logger
   inn i nettleseren (abonnementet avsluttes på enheten uten å vente på
-  serveren). Enheten viser alltid den faste teksten «OUSFAR: Du har et nytt
-  varsel», og et trykk åpner bare den delen av appen varselet gjelder (Chat,
+  serveren). Serveren sender bare, og enheten viser alltid, den faste
+  teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner bare den delen av appen varselet gjelder (Chat,
   Kalender), aldri samtalen, dagen eller fagmiljøet (docs/chatvarsler.md,
   «Hva varselet viser», med plattformgrensen).
 
@@ -155,7 +155,10 @@ Reglene:
    varslene med den samme koden (`sendFraKilde` i
    `supabase/functions/_edge/enhetsvarsler.ts`): ett varsel til hver av
    mottakerens enheter, kryptert for den ene nettleseren, med emnet (`Topic`)
-   fra varselets ID. Mens det sendes, holder databasen varselet, så to
+   fra varselets ID. Det som sendes, er bare den faste teksten og delen av
+   appen (`tilEnheten` i `_delt/enhetsvarsel.ts`), så også en eldre
+   tjenestearbeider viser bare den (docs/chatvarsler.md, «Oppdateringen»);
+   tittelen, teksten og adressen i databasen brukes ikke på enheten. Mens det sendes, holder databasen varselet, så to
    utsendinger aldri sender det samme.
    - **Den siste kontrollen.** Rett før push-kallene kontrollerer
      `public.enhetsvarsel_bekreft(varsler)` alt på nytt for hvert varsel og
@@ -291,7 +294,9 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
   alt feiler (varslene som vises, fjernes, og innloggingssiden sier fra), en
   tillatelsesdialog som står mens en annen konto slår på, og «Slå av
   varslene» fra en innloggingsside som står igjen, i kø bak påslaget til den
-  nye kontoen. Levering gjennom en ekte
+  nye kontoen, og oppdateringen fra versjonen på main (K11: abonnementet og
+  eieren beholdes, og den nye tjenestearbeideren tar over mens fanene er
+  åpne og fjerner de gamle varslene). Levering gjennom en ekte
   push-tjeneste og visningen på låseskjermen prøves på fysiske enheter
   (K-VAR-4), også at push-tjenesten avviser et avsluttet endepunkt.
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.

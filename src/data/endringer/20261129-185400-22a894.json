@@ -12,7 +12,7 @@
     "Påminnelsene følger planen: flyttes eller fjernes en vakt i den publiserte planen, flyttes eller fjernes påminnelsen også. Kladden gir aldri påminnelser.",
     "Du kan også få et varsel når noen andre endrer vaktene eller oppgavene dine i den publiserte planen. Det er av til du slår det på.",
     "Et trykk på varselet åpner Kalender. Selve dagen åpner du fra appen, i fagmiljøet du arbeider i.",
-    "Varsler på denne enheten viser alltid bare «OUSFAR: Du har et nytt varsel», også for chatten, og et trykk åpner bare den delen av appen det gjelder (Chat eller Kalender). Hva det gjelder, ser du når du er logget inn.",
+    "Varsler på denne enheten viser alltid bare «OUSFAR: Du har et nytt varsel», også for chatten, og et trykk åpner bare den delen av appen det gjelder (Chat eller Kalender). Hva det gjelder, ser du når du er logget inn. Har du alt slått på varsler for chatten, beholdes de, og varsler som står igjen fra før, fjernes.",
     "Ble varslene ikke slått av ved utlogging, sier innloggingssiden fra og lar deg slå dem av der."
   ],
   "bareSystemarkitekter": true
