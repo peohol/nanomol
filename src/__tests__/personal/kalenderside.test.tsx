@@ -201,7 +201,8 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     // Første gang hentes og omformes hele personalkoden, som kan ta mer enn standardsekundet på en delt CI-maskin.
     expect(await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })).toBeTruthy()
     expect(db.personalkodeHentet).toBe(true)
-    expect(document.title).toBe('Kalender – OUSFAR')
+    // Tittelen settes i en effekt etter overskriften; på en travel CI-maskin kan den komme et øyeblikk senere.
+    await waitFor(() => expect(document.title).toBe('Kalender – OUSFAR'))
     expect(screen.getByText('Sandkasse')).toBeTruthy()
     expect(db.kall.filter((k) => k.funksjon === 'personal_grunnlag').map((k) => k.argumenter)).toEqual([{ fagmiljo: 'sandkasse' }])
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
