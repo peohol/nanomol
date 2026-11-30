@@ -109,7 +109,12 @@ eller avsendernavn krever et nytt ja fra Peder.
    et abonnement ingen eier, eller som kontoen begynte å slå på før
    utloggingen begynte (også i en annen fane, ferdig imens): aldri et som er
    slått på etterpå, heller ikke av den samme kontoen etter en ny innlogging,
-   og ingenting når en annen har logget inn imens. Avslutningen er ferdig
+   og ingenting når en annen har logget inn imens. Uten lås leses
+   innloggingen (kontoen og øktens ID, `innlogging` i
+   `src/auth/kontobundet.ts`) på nytt etter at abonnementet er lest: har
+   avlesningen svart sent, etter en ny innlogging (også med den samme
+   kontoen) og et påslag i en annen fane som ennå ikke har ført inn eieren,
+   røres det ikke. Avslutningen er ferdig
    innen omtrent to sekunder, før utloggingen går videre etter tre.
    Bare `true` fra nettleseren, eller en avlesning som viser at abonnementet
    er borte, regnes som avsluttet; en avlesning som feiler, gjør det ikke.
@@ -170,7 +175,11 @@ eller avsendernavn krever et nytt ja fra Peder.
    bare når ingen annen fane har endret nøklene siden de ble lest her (også i
    utloggingen uten lås, som kan svare etter fristen, og mens serveren ble
    spurt), og bare for abonnementet som fortsatt står; ellers avgjør den
-   andre fanen, og enheten avklares etter den. En sen opprydding eller
+   andre fanen, og enheten avklares etter den. Også at en annen fane skriver
+   det samme tilbake (av og på igjen), regnes som en endring. Svarer ikke
+   nettleseren på avlesningen etter at serveren har lagret abonnementet,
+   eller avviser den, regnes det ikke som byttet: ingenting slettes, og
+   eieren føres inn så sant ingen annen fane har endret den imens. En sen opprydding eller
    bekreftelse skriver dermed aldri over en nyere eier. Bryteren står på bare når
    abonnementet hører til kontoen som ser den, bekreftet; en annen kontos
    abonnement vises som av. Den leses på nytt etter hver operasjon og når en
@@ -202,9 +211,9 @@ eller avsendernavn krever et nytt ja fra Peder.
      viser i dag, og bare i overgangen. Nettleserkontrollen viser det (K11).
      Restvinduet kan unngås ved å rulle ut i to steg: først serverens
      nøytrale innhold alene (`tilEnheten`), og så resten minst et døgn etter
-     at den er i bruk. ChatGPT-kontrollen anbefaler det. Valget er Peders,
-     før sammenslåingen; ingenting aktiveres i produksjon som del av
-     kontrollen.
+     at den er i bruk. ChatGPT-kontrollen anbefalte det. Peder valgte
+     30. november 2026 å rulle ut i ett steg, med restvinduet over; ingenting
+     aktiveres i produksjon som del av kontrollen.
    - *Abonnementet:* det beholdes. Kontoen i den gamle nøkkelen gjelder for
      abonnementet som står, til serveren har bekreftet at det er lagret for
      kontoen (synkroniseringen ved innlogging og lasting); da føres eieren
@@ -225,7 +234,7 @@ eller avsendernavn krever et nytt ja fra Peder.
      påslag), og heller ikke et som alt er bekreftet (fanen kan ennå ikke ha
      fått med seg en ny innlogging, eller ha en tillatelsesdialog åpen); de
      avklares ved neste innlogging.
-   - *Overgangsbegrensningen (krever menneskelig aksept før sammenslåingen):*
+   - *Overgangsbegrensningen (godtatt av Peder 30. november 2026):*
      slår en gammel fane av varslene mens den viser en tidligere konto,
      avslutter den abonnementet som står, også når det hører til kontoen som
      er logget inn nå. Koden fra main spør ikke hvem abonnementet hører til,
@@ -343,7 +352,11 @@ Endres `favicon.svg`, lages de på nytt.
   som ikke er lastet på nytt, `src/__tests__/hjelp/framain/`, også etter et
   kontobytte), en sen opprydding eller bekreftelse som aldri skriver over en
   nyere eier (utloggingen uten lås som leser sent etter fristen, og en gammel
-  fane som bytter abonnementet mens serveren svarer), nettlesere
+  fane som bytter abonnementet mens serveren svarer), en avlesning som
+  feiler eller ikke svarer etter lagringen (ved oppdateringen og påslaget:
+  ingenting slettes), utloggingen uten lås som svarer sent etter en ny
+  innlogging og et påslag som ennå ikke er bekreftet (en annen konto, og den
+  samme kontoen på nytt), nettlesere
   uten lås eller lager med et abonnement fra før, at tjenestearbeideren, databasen
   og appen er enige om adressene, at tjenestearbeideren alltid viser den
   faste teksten og bare åpner delen av appen, og at en ny versjon tar over
