@@ -18,7 +18,8 @@ import type { Innholdselementinnhold } from '../faginnhold/modell'
 import { erTomt, finnNoder, klartekst, NODER, rensDokument, type Riktekstdokument } from '../faginnhold/riktekst'
 import { rensFigurer, rensSvg, SVG_KILDE_MEST, SVG_MEST, svgAdresse } from '../faginnhold/svg'
 import { behandleKuratering } from '../kuratering/endepunkt'
-import { glemBildet, oppdaterOgTaVare } from '../oppdatering/bevaring'
+import { TekstSkjema } from '../components/stoffside/Skjemaer'
+import { glemBildet, oppdaterOgTaVare, taBilde } from '../oppdatering/bevaring'
 import { rensInnleggstekst, tekstTilLagring } from '../traad/modell'
 
 afterEach(cleanup)
@@ -68,25 +69,44 @@ describe('rensingen av SVG', () => {
     )
   })
 
-  it('godtar bare lenker innad i figuren og innebygde punktbilder', () => {
+  it('godtar bare lenker innad i figuren, og ingen punktbilder', () => {
     const svg = renset(
       `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
         <defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient></defs>
-        <use xlink:href="#g"/><use href="https://andre.no/x.svg#a"/>
+        <use xlink:href="#g"/><use href="https://andre.no/x.svg#a"/><use href="data:image/svg+xml;base64,PHN2Zy8+"/>
         <image href="https://andre.no/x.png" width="1" height="1"/>
         <image xlink:href="data:image/png;base64,iVBORw0KGgo=" width="1" height="1"/>
-        <image href="data:image/svg+xml;base64,PHN2Zy8+" width="1" height="1"/>
+        <image href="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="1" height="1"/>
+        <rect width="2" height="2" href="data:image/png;base64,iVBORw0KGgo="/>
+        <a href="#g"><circle r="1" xlink:href="data:image/png;base64,iVBORw0KGgo="/></a>
         <rect width="1" height="1" fill="url(#g)" stroke="url(https://andre.no/m)"/>
         <path d="M0 0" style="fill:url('https://andre.no/x')"/>
         <path d="M1 1" style="fill:url(#g);stroke:black"/>
       </svg>`,
     )
     expect(svg).toContain('<use href="#g"/>')
-    expect(svg).toContain('<image href="data:image/png;base64,iVBORw0KGgo=" width="1" height="1"/>')
+    expect(svg).toContain('<rect width="2" height="2"/>')
+    expect(svg).toContain('<g><circle r="1"/></g>')
     expect(svg).toContain('<rect width="1" height="1" fill="url(#g)"/>')
     expect(svg).toContain('<path d="M0 0"/>')
     expect(svg).toContain('<path d="M1 1" style="fill:url(#g);stroke:black"/>')
-    expect(svg).not.toMatch(/andre\.no|svg\+xml/)
+    expect(svg).not.toMatch(/andre\.no|svg\+xml|data:|<image/)
+  })
+
+  it('avviser en figur der alt som tegner, er fjernet, også når bare noe usynlig står igjen', () => {
+    const tom = (innhold: string) => rensSvg(`<svg xmlns="http://www.w3.org/2000/svg">${innhold}</svg>`)
+    for (const innhold of [
+      '<image href="https://andre.no/x.png" width="10" height="10"/>',
+      '<image href="data:image/png;base64,iVBORw0KGgo=" width="10" height="10"/>',
+      '<use href="https://andre.no/x.svg#a"/>',
+      '<g><use/></g>',
+      '<text> </text>',
+      '<defs><path id="p" d="M0 0L9 9"/></defs><title>Bare tittel</title>',
+    ]) {
+      expect(tom(innhold), innhold).toEqual({ ok: false, feil: 'Figuren er tom etter at det som ikke er tillatt, er fjernet.' })
+    }
+    expect(tom('<text>A</text>').ok).toBe(true)
+    expect(tom('<defs><path id="p" d="M0 0L9 9"/></defs><g><use href="#p"/></g>').ok).toBe(true)
   })
 
   it('bygger stilarkene opp på nytt av det som bare tegner', () => {
@@ -352,6 +372,12 @@ describe('figuren i editoren', () => {
       fireEvent.drop(felt, { dataTransfer: { files: [svgfil('<svg><script>x()</script></svg>')] } })
     })
     await waitFor(() => expect(within(vindu).getByRole('alert').textContent).toBe('Figuren er tom etter at det som ikke er tillatt, er fjernet.'))
+    await user.upload(
+      vindu.querySelector('input[type=file]') as HTMLInputElement,
+      svgfil('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><image href="https://andre.no/x.png" width="100" height="100"/></svg>', 'lenket.svg'),
+    )
+    await waitFor(() => expect(within(vindu).getByRole('alert').textContent).toBe('Figuren er tom etter at det som ikke er tillatt, er fjernet.'))
+    expect((within(vindu).getByRole('button', { name: 'Sett inn figuren' }) as HTMLButtonElement).disabled).toBe(true)
 
     await act(async () => {
       fireEvent.drop(felt, { dataTransfer: { files: [svgfil(ENKEL, 'dradd.svg')] } })
@@ -501,6 +527,87 @@ describe('figuren i editoren', () => {
     expect(screen.getByRole('dialog', { name: 'Bytt figur' })).toBe(vindu)
     expect(finnNoder(endringer.at(-1), NODER.figur)).toHaveLength(0)
   })
+
+  /** Åpner vinduet ved figuren eller markøren, velger `fil`, og lar appen oppdatere seg til `etterpå`. */
+  async function vinduEtterOppdatering(dokument: Riktekstdokument, etterpa: Riktekstdokument, knapp: 'Bytt figur' | number, fil: string) {
+    const user = userEvent.setup()
+    visEditor({ dokument })
+    await screen.findByRole('button', { name: 'Sett inn figur (SVG)' })
+    if (typeof knapp === 'number') editoren().commands.setTextSelection(knapp)
+    await user.click(typeof knapp === 'number' ? screen.getByRole('button', { name: 'Sett inn figur (SVG)' }) : screen.getAllByRole('button', { name: knapp })[0]!)
+    let vindu = screen.getByRole('dialog')
+    await user.upload(vindu.querySelector('input[type=file]') as HTMLInputElement, svgfil(fil))
+    await within(vindu).findByRole('img', { name: 'Ny' })
+    expect(oppdaterOgTaVare(vi.fn())).toBe(true)
+    cleanup()
+    glemBildet()
+    const endringer = visEditor({ dokument: etterpa })
+    vindu = await screen.findByRole('dialog')
+    await user.click(await within(vindu).findByRole('button', { name: /^(Sett inn|Bytt) figuren$/ }))
+    return { vindu, endringer }
+  }
+
+  it('setter ikke inn eller bytter i et annet utkast med samme lengde, som når to figurer har byttet plass', async () => {
+    const [a, b] = [ENKEL.replace('Kurve', 'Aaaaa'), ENKEL.replace('Kurve', 'Bbbbb')]
+    const ny = ENKEL.replace('Kurve', 'Ny')
+    const for_ = rensDokument({ type: 'doc', content: [avsnitt('Første'), figur(a, tekst('A')), figur(b, tekst('B'))] })
+    const byttetPlass = rensDokument({ type: 'doc', content: [avsnitt('Første'), figur(b, tekst('B')), figur(a, tekst('A'))] })
+    expect(JSON.stringify(byttetPlass).length).toBe(JSON.stringify(for_).length)
+    let { vindu, endringer } = await vinduEtterOppdatering(for_, byttetPlass, 'Bytt figur', ny)
+    expect(within(vindu).getByRole('alert').textContent).toBe('Figuren som skulle byttes, finnes ikke lenger. Lukk vinduet og velg «Bytt figur» ved figuren igjen.')
+    expect(endringer).toEqual([])
+    cleanup()
+
+    // En tekst som er endret til en annen med samme lengde.
+    const tekstFor = rensDokument({ type: 'doc', content: [avsnitt('Første'), avsnitt('Andre')] })
+    const tekstEtter = rensDokument({ type: 'doc', content: [avsnitt('Første'), avsnitt('Annen')] })
+    ;({ vindu, endringer } = await vinduEtterOppdatering(tekstFor, tekstEtter, 8, ny))
+    expect(within(vindu).getByRole('alert').textContent).toBe(
+      'Stedet i teksten der figuren skulle stå, finnes ikke lenger. Lukk vinduet, sett markøren der figuren skal stå, og prøv igjen.',
+    )
+    expect(endringer).toEqual([])
+  })
+
+  it('tar vare på et utkast med store figurer bare én gang, og laster ikke på nytt når det ikke får plass', async () => {
+    const user = userEvent.setup()
+    /** En lovlig figur på omtrent `kB` kilobyte. */
+    const stor = (navn: string, kB: number) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>${navn}</title>${'<path d="M0 0L1 1"/>'.repeat(Math.round((kB * 1000) / 21))}</svg>`
+    const [a, b, ny] = [renset(stor('A', 400)), renset(stor('B', 400)), stor('Ny', 400)]
+    render(
+      <TekstSkjema
+        tittel="Tekst"
+        start={{ dokument: rensDokument({ type: 'doc', content: [figur(a, tekst('A')), figur(b, tekst('B'))] }) }}
+        referanser={[]}
+        onLagre={async () => undefined}
+        onAvbryt={() => undefined}
+      />,
+    )
+    await user.click((await screen.findAllByRole('button', { name: 'Bytt figur' }))[0]!)
+    const vindu = screen.getByRole('dialog', { name: 'Bytt figur' })
+    await user.upload(vindu.querySelector('input[type=file]') as HTMLInputElement, svgfil(ny, 'ny.svg'))
+    await within(vindu).findByRole('img', { name: 'Ny' })
+
+    // Utkastet (to figurer) og den valgte fila står én gang hver; utgangspunktet og stedet er fingeravtrykk.
+    const bildet = JSON.stringify(taBilde()).length
+    const enGang = JSON.stringify([a, b, ny]).length
+    expect(bildet).toBeGreaterThan(enGang)
+    expect(bildet).toBeLessThan(enGang * 1.05)
+
+    // Er lagringen i fanen full, står utkastet og vinduet som før, og siden lastes ikke på nytt.
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Lagringen er full', 'QuotaExceededError')
+    })
+    const lastInn = vi.fn()
+    try {
+      expect(oppdaterOgTaVare(lastInn)).toBe(false)
+    } finally {
+      full.mockRestore()
+    }
+    expect(lastInn).not.toHaveBeenCalled()
+    expect(within(screen.getByRole('dialog', { name: 'Bytt figur' })).getByRole('img', { name: 'Ny' })).toBeTruthy()
+    sessionStorage.clear()
+  })
 })
 
 describe('figurene utenfor fagsidene', () => {
@@ -576,11 +683,14 @@ describe('figurene fra agentene', () => {
   it('avvises med grunnen når en figur ikke kan brukes, uten å sende den til databasen', async () => {
     const k = klient()
     const dyp = `<svg xmlns="http://www.w3.org/2000/svg">${'<g>'.repeat(5_000)}<rect/>${'</g>'.repeat(5_000)}</svg>`
-    const svar = await behandleKuratering(skriv([sett(ENKEL), sett('<p>ikke svg</p>'), sett(dyp)]), {}, k)
+    const lenket = '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://andre.no/x.png" width="9" height="9"/></svg>'
+    const svar = await behandleKuratering(skriv([sett(ENKEL), sett('<p>ikke svg</p>'), sett(dyp), sett(lenket)]), {}, k)
     expect(svar.status).toBe(400)
     expect(await svar.json()).toEqual({
       kode: '22023',
-      feil: 'Figurene kunne ikke brukes. Figur 2: Fila er ikke en SVG-figur. Figur 3: Figuren har for mange eller for dypt nestede deler.',
+      feil:
+        'Figurene kunne ikke brukes. Figur 2: Fila er ikke en SVG-figur. Figur 3: Figuren har for mange eller for dypt nestede deler. ' +
+        'Figur 4: Figuren er tom etter at det som ikke er tillatt, er fjernet.',
     })
     expect(handlingen(k.rpc)).toBeUndefined()
   })

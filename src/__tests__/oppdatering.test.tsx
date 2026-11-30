@@ -250,6 +250,20 @@ describe('meldingen om en ny versjon', () => {
     expect(within(melding).getByRole('button', { name: 'Oppdaterer …' })).toHaveProperty('disabled', true)
   })
 
+  it('laster ikke på nytt når det brukeren holder på med, ikke lot seg ta vare på, og lar hen oppdatere likevel', async () => {
+    const oppdater = vi.fn((valg?: { likevel?: boolean }) => valg?.likevel === true)
+    render(<Oppdateringsmelding aktiv hent={async () => ({ bygg: 'nytt', versjon: '9.9.9' })} oppdater={oppdater} />)
+    const melding = await screen.findByRole('alert')
+    await userEvent.click(within(melding).getByRole('button', { name: 'Oppdater nå' }))
+    await waitFor(() => expect(melding.textContent).toContain('er for stort til å tas vare på'))
+    expect(oppdater).toHaveBeenCalledWith(undefined)
+    expect(within(melding).getAllByRole('button').map((b) => b.textContent)).toEqual(['Prøv igjen', 'Oppdater likevel'])
+
+    await userEvent.click(within(melding).getByRole('button', { name: 'Oppdater likevel' }))
+    await waitFor(() => expect(oppdater).toHaveBeenLastCalledWith({ likevel: true }))
+    expect(within(melding).getAllByRole('button').map((b) => b.textContent)).toEqual(['Oppdaterer …'])
+  })
+
   it('spør igjen når fanen får fokus, og med én gang en del av appen ikke lar seg laste', async () => {
     const hent = vi.fn(async () => ({ ...KJORER }))
     render(<Oppdateringsmelding aktiv hent={hent} />)
@@ -345,6 +359,18 @@ describe('en ny versjon som ikke berører siden brukeren er på', () => {
     await waitFor(() => expect(oppdaterStille).toHaveBeenCalledOnce())
   })
 
+  it('gir meldingen i stedet for å laste på nytt i stillhet når det brukeren holder på med, ikke lot seg ta vare på', async () => {
+    meldSide('fortolkning')
+    const hent = vi.fn(fagsidebygg)
+    const oppdaterStille = vi.fn(() => false)
+    render(<Oppdateringsmelding aktiv hent={hent} oppdaterStille={oppdaterStille} stilleEtter={20} />)
+    await waitFor(() => expect(hent).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    act(() => roligOyeblikk())
+    await waitFor(() => expect(oppdaterStille).toHaveBeenCalledOnce())
+    expect((await screen.findByRole('alert')).textContent).toContain('Lagre det først og prøv igjen')
+  })
+
   it('oppdaterer ikke i stillhet mens et vindu står åpent', async () => {
     const { hent, oppdaterStille } = vis('fortolkning')
     await waitFor(() => expect(hent).toHaveBeenCalled())
@@ -404,6 +430,29 @@ describe('det som tas vare på gjennom en oppdatering', () => {
     expect(rulling()).toEqual([])
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
     sessionStorage.clear()
+  })
+
+  it('laster ikke på nytt når lagringen i fanen er full og noe skulle tas vare på, bare med «likevel»', async () => {
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Lagringen er full', 'QuotaExceededError')
+    })
+    try {
+      // Uten noe å ta vare på utenom rullingen lastes siden på nytt.
+      const lastInn = vi.fn()
+      expect(oppdaterOgTaVare(lastInn)).toBe(true)
+      expect(lastInn).toHaveBeenCalledOnce()
+
+      render(<Teller />)
+      lastInn.mockClear()
+      expect(oppdaterOgTaVare(lastInn)).toBe(false)
+      expect(oppdaterOgTaVare(lastInn, { rulling: false })).toBe(false)
+      expect(lastInn).not.toHaveBeenCalled()
+      expect(oppdaterOgTaVare(lastInn, { likevel: true })).toBe(true)
+      expect(lastInn).toHaveBeenCalledOnce()
+    } finally {
+      full.mockRestore()
+    }
+    expect(sessionStorage.getItem(LAGRINGSNOKKEL)).toBeNull()
   })
 
   it('kommer tilbake én gang, i den nye versjonen, med områdene rundt i navnet', async () => {

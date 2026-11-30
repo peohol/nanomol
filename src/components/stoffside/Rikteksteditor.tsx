@@ -41,6 +41,7 @@ import {
 } from '../../faginnhold/riktekst'
 import { lengdeinnstilling } from '../../auth/innstillinger'
 import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
+import { tekstavtrykk } from '../../oppdatering/fingeravtrykk'
 import { Button } from '../Button'
 import { Direktelenkepanel } from '../direktelenker/Direktelenkepanel'
 import { Lenkebrikkevisning } from '../direktelenker/Lenkebrikke'
@@ -316,13 +317,13 @@ type Verktoypanel = 'lenke' | 'referanse' | 'direktelenke' | 'konsentrasjon' | n
 type Tegnmenytilstand = { medTastatur: boolean } | null
 
 /**
- * Figurvinduet når det står åpent: for å bytte figuren på `pos`, eller for en
- * ny figur der markeringen sto da vinduet ble åpnet (`fra`–`til`). Med
- * `storrelse`, dokumentets størrelse da, kontrolleres det at markeringen
- * fortsatt viser til det samme når vinduet kommer tilbake etter en
- * oppdatering av appen.
+ * Figurvinduet når det står åpent: for å bytte figuren på `bytt`, eller for en
+ * ny figur der markeringen sto da vinduet ble åpnet (`fra`–`til`). `dokument`
+ * er fingeravtrykket av teksten da ({@link dokumentavtrykk}): markeringen
+ * brukes bare når teksten er nøyaktig den samme, også når vinduet kommer
+ * tilbake etter en oppdatering av appen.
  */
-type Figurvindutilstand = { bytt: number; storrelse: number } | { fra: number; til: number; storrelse: number } | null
+type Figurvindutilstand = { bytt: number; dokument: string } | { fra: number; til: number; dokument: string } | null
 
 const erPosisjon = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
 
@@ -332,17 +333,24 @@ const FIGURVINDUFORM: Bevaringsform<Figurvindutilstand> = {
   les: (lagret) => {
     if (lagret === null) return null
     const v = (typeof lagret === 'object' ? lagret : {}) as Record<string, unknown>
-    if (!erPosisjon(v.storrelse)) return undefined
-    if (erPosisjon(v.bytt)) return { bytt: v.bytt, storrelse: v.storrelse }
-    if (erPosisjon(v.fra) && erPosisjon(v.til) && v.fra <= v.til) return { fra: v.fra, til: v.til, storrelse: v.storrelse }
+    if (typeof v.dokument !== 'string') return undefined
+    if (erPosisjon(v.bytt)) return { bytt: v.bytt, dokument: v.dokument }
+    if (erPosisjon(v.fra) && erPosisjon(v.til) && v.fra <= v.til) return { fra: v.fra, til: v.til, dokument: v.dokument }
     return undefined
   },
 }
 
+/**
+ * Fingeravtrykket av teksten i editoren, renset som den lagres: det samme for
+ * utkastet som kommer tilbake etter en oppdatering, og et annet så snart noe
+ * i teksten er annerledes, også en figur eller en tekst med samme lengde.
+ */
+const dokumentavtrykk = (editor: Editor) => tekstavtrykk(JSON.stringify(rensDokument(editor.getJSON())))
+
 /** Vinduet for en ny figur, med markeringen slik den står nå. */
 function nyttFigurvindu(editor: Editor): Figurvindutilstand {
   const { from, to } = editor.state.selection
-  return { fra: from, til: to, storrelse: editor.state.doc.content.size }
+  return { fra: from, til: to, dokument: dokumentavtrykk(editor) }
 }
 
 const FIGURFEIL = {
@@ -356,9 +364,9 @@ const FIGURFEIL = {
  * under den. Markøren flyttes til bildeteksten, så den kan skrives med en
  * gang. Gir grunnen når det ikke går.
  */
-function settInnFigur(editor: Editor, svg: string, { fra, til, storrelse }: { fra: number; til: number; storrelse: number }): string | null {
+function settInnFigur(editor: Editor, svg: string, { fra, til, dokument }: { fra: number; til: number; dokument: string }): string | null {
   const { doc } = editor.state
-  if (doc.content.size !== storrelse || til > doc.content.size) return FIGURFEIL.sted
+  if (dokumentavtrykk(editor) !== dokument || til > doc.content.size) return FIGURFEIL.sted
   editor.commands.setTextSelection({ from: fra, to: til })
   const node = { type: NODER.figur, attrs: { svg }, content: [{ type: NODER.figurtekst }] }
   const iFigur = figurposisjon(editor.state)
@@ -379,8 +387,8 @@ function settInnFigur(editor: Editor, svg: string, { fra, til, storrelse }: { fr
 }
 
 /** Bytter SVG-en i figuren på `bytt`, eller gir grunnen når den ikke finnes der lenger. */
-function byttFigur(editor: Editor, svg: string, { bytt, storrelse }: { bytt: number; storrelse: number }): string | null {
-  if (editor.state.doc.content.size !== storrelse) return FIGURFEIL.bytt
+function byttFigur(editor: Editor, svg: string, { bytt, dokument }: { bytt: number; dokument: string }): string | null {
+  if (dokumentavtrykk(editor) !== dokument) return FIGURFEIL.bytt
   const byttet = editor
     .chain()
     .focus()
@@ -474,7 +482,7 @@ export function Rikteksteditor({
     setFigurvindu(null)
   }
   const figurhandlinger = useMemo(
-    () => ({ bytt: (pos: number) => editor && setFigurvindu({ bytt: pos, storrelse: editor.state.doc.content.size }) }),
+    () => ({ bytt: (pos: number) => editor && setFigurvindu({ bytt: pos, dokument: dokumentavtrykk(editor) }) }),
     [editor, setFigurvindu],
   )
 

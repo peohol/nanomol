@@ -611,10 +611,15 @@ og lenker.
 Bildeteksten kan også stå rett i figuren (`"content": [{ "type": "text", … }]`);
 den legges da i en `figurtekst`. SVG-en renses etter en tillatt-liste
 (`src/faginnhold/svg.ts`) til en statisk tegning: bare tegneelementene i SVG
-(former, tekst, gradienter, mønstre, utsnitt, markører, filtre og innebygde
-punktbilder), med lenker bare til noe i figuren (`#id`) og punktbilder bare som
-`data:image/png`, `jpeg`, `gif` eller `webp`; står både `href` og `xlink:href`,
-gjelder `href`, som i SVG 2. Skript, hendelser (`on…`), `foreignObject`,
+(former, tekst, gradienter, mønstre, utsnitt, markører og filtre), med
+lenker bare til noe i figuren (`#id`) og bare på elementene som viser til noe
+(`use`, `textPath`, gradientene, mønstrene og filtrene); står både `href` og
+`xlink:href`, gjelder `href`, som i SVG 2. Punktbilder (`image`) tas ikke
+med, heller ikke innebygde (`data:image/…`): de kan være animerte (GIF, APNG,
+WebP), og en figur er en statisk tegning. Står det ingenting igjen som tegner
+(en form, tekst eller en `use` som viser til noe), avvises figuren, både i
+vinduet og fra agentene, så en fil med bare et lenket bilde ikke lagres som en
+tom figur. Skript, hendelser (`on…`), `foreignObject`,
 SMIL-animasjoner, metadata, kommentarer og navnerommene fra tegneprogrammene
 fjernes. Stilarkene og `style`-attributtene bygges opp på nytt av vanlige
 regler med de tillatte egenskapene (presentasjonsegenskapene og noen få
@@ -642,9 +647,12 @@ limes inn der, blir bildeteksten sin.
 I editoren på fagsidene setter knappen «Figur» inn en figur der markøren står
 når vinduet åpnes: vinduet tar imot en SVG-fil fra filutforskeren eller dratt
 og sluppet, og viser den slik den blir lagret. Vinduet, fila og stedet i
-teksten (eller figuren som byttes) tas vare på ved «Oppdater nå»; finnes ikke
-stedet lenger i utkastet som kommer tilbake, sier vinduet fra i stedet for å
-sette figuren inn et annet sted. Markøren står så i bildeteksten, der knappen
+teksten (eller figuren som byttes) tas vare på ved «Oppdater nå», med et
+fingeravtrykk av utkastet slik det var; er utkastet som kommer tilbake, et
+annet — også med samme lengde, som når to figurer har byttet plass — sier
+vinduet fra i stedet for å sette figuren inn et annet sted. Utkastet tas vare
+på én gang (skjemaets utgangspunkt er bare et fingeravtrykk), og får det ikke
+plass i fanen, lastes siden ikke på nytt (`docs/oppdatering.md`). Markøren står så i bildeteksten, der knappen
 «Referanse» setter inn en sitering som ellers i teksten. Enter i bildeteksten
 gir et nytt avsnitt under figuren, og Backspace først i den velger figuren.
 Knappene ved figuren bytter den og fjerner den. Søket finner bildeteksten:

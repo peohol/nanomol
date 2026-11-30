@@ -25,6 +25,14 @@ versjonen seg ikke hente, blir den gamle stående, meldingen sier fra, og
 knappen blir «Prøv igjen». Brukeren havner altså ikke på «Fikk ikke hentet
 appen» fordi den nye versjonen ikke var å få tak i.
 
+Får ikke det brukeren holder på med, plass i fanens lagring — den kan bli full
+med et stort utkast, som en fagside med mange figurer — lastes siden ikke på
+nytt, og utkastet står som det er. Meldingen sier fra, så brukeren kan lagre
+først og trykke «Prøv igjen», eller velge «Oppdater likevel» og miste det som
+ikke er lagret. Det gjelder også en oppdatering i stillhet: da kommer
+meldingen. Er det ingenting å ta vare på utenom rullingen, lastes siden på
+nytt som før.
+
 Lot appen seg likevel ikke hente da siden startet på nytt, prøver den igjen
 av seg selv én gang: økten fornyes, og siden lastes på nytt med det brukeren
 holdt på med i behold. Brukeren ser bare at appen laster. Kortet «Fikk ikke

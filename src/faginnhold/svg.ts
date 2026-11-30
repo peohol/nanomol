@@ -5,7 +5,8 @@
  * HTML (`foreignObject`), animasjoner, og adresser til eksterne ressurser.
  * Det som lagres og vises, er bare en statisk tegning: elementene og
  * attributtene i listene under, i SVG-navnerommet, med lenker bare innad i
- * figuren (`#id`) og innebygde punktbilder (`data:image/png` og liknende).
+ * figuren (`#id`). Punktbilder (`image`) tas ikke med, heller ikke innebygde:
+ * de kan være animerte (GIF, APNG, WebP), og en figur er en tegning.
  * Stilarkene og `style`-attributtene bygges opp på nytt av reglene og
  * egenskapene som står i listene, med verdier som bare kan bruke funksjonene
  * i {@link CSS_FUNKSJONER}; `@`-regler (`@import`, `@font-face`,
@@ -27,9 +28,11 @@
  *
  * Parseren er `saxes`, som også leser FEST, og som virker likt i nettleseren
  * og på serveren. Rensingen er idempotent: renset SVG renses til seg selv.
- * Modulen importerer bare `saxes`, så serverendepunktene kan bruke den direkte.
+ * Modulen importerer bare `saxes` og fingeravtrykkene, så serverendepunktene
+ * kan bruke den direkte.
  */
 import { SaxesParser, type SaxesTagNS } from 'saxes'
+import { fnv1a } from '../oppdatering/fingeravtrykk.js'
 
 /** Navnet på figurnoden i rikteksten (`NODER.figur`); står her så serveren kan bruke den uten resten av rikteksten. */
 export const FIGURNODE = 'figur'
@@ -56,8 +59,6 @@ const ELEMENTER = new Set([
   'text', 'tspan', 'textPath',
   // Fyll, maling og utsnitt
   'linearGradient', 'radialGradient', 'stop', 'pattern', 'clipPath', 'mask', 'marker',
-  // Innebygde punktbilder (bare data:-adresser, se `erTrygHref`)
-  'image',
   // Filtre
   'filter', 'feBlend', 'feColorMatrix', 'feComponentTransfer', 'feComposite', 'feConvolveMatrix',
   'feDiffuseLighting', 'feDisplacementMap', 'feDistantLight', 'feDropShadow', 'feFlood', 'feFuncA',
@@ -118,8 +119,11 @@ const ATTRIBUTTER = new Set([
   'limitingConeAngle', 'tableValues', 'slope', 'intercept', 'amplitude', 'exponent',
 ])
 
-/** Innad i figuren, eller et innebygd punktbilde. Aldri en adresse utenfor. */
-const TRYGG_HREF = /^(#[\w.:-]+|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+)$/
+/** En lenke innad i figuren. Aldri en adresse utenfor. */
+const TRYGG_HREF = /^#[\w.:-]+$/
+
+/** Elementene en lenke (`href`) betyr noe på: de som viser til noe annet i figuren. */
+const HREF_ELEMENTER = new Set(['use', 'textPath', 'linearGradient', 'radialGradient', 'pattern', 'filter'])
 
 /** Attributtverdier: `url(...)` bare til noe i figuren, og ingenting som kan hente eller kjøre noe. */
 const FARLIG_VERDI = /@import|expression\s*\(|javascript:|vbscript:|\\|<\/?\s*style|-moz-binding|behavior\s*:/i
@@ -275,7 +279,7 @@ function rensAttributt(element: string, a: { uri: string; local: string; prefix:
   if (a.prefix === 'xmlns' || (a.prefix === '' && a.local === 'xmlns')) return null
   if (a.uri === XML_NAVNEROM) return a.local === 'space' ? ['xml:space', verdi === 'preserve' ? 'preserve' : 'default'] : null
   const href = (a.uri === XLINK_NAVNEROM || a.uri === '') && a.local === 'href'
-  if (href) return TRYGG_HREF.test(verdi.trim()) && (element !== 'image' || verdi.trim().startsWith('data:')) ? ['href', verdi.trim()] : null
+  if (href) return HREF_ELEMENTER.has(element) && TRYGG_HREF.test(verdi.trim()) ? ['href', verdi.trim()] : null
   if (a.uri !== '' || !ATTRIBUTTER.has(a.local)) return null
   if (a.local === 'style') {
     const stil = rensDeklarasjoner(verdi)
@@ -400,8 +404,28 @@ function rensStiler(element: Element): void {
   })
 }
 
+/** Formene: de tegner noe selv. */
+const FORMER = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon'])
+
+/** Elementene som bare samler andre, og tegner det de inneholder. */
+const GRUPPER = new Set(['svg', 'g', 'switch'])
+
+const tekstI = (element: Element): string => element.barn.map((b) => (typeof b === 'string' ? b : tekstI(b))).join('')
+
+/**
+ * Om noe i elementet blir tegnet: en form, en tekst med innhold eller en `use`
+ * som viser til noe, rett i figuren eller i en gruppe. Det som bare står i
+ * `defs`, en tittel, et stilark eller et utsnitt, tegner ingenting, og en
+ * `use` uten lenke heller ikke.
+ */
 function harTegning(element: Element): boolean {
-  return element.barn.some((b) => typeof b !== 'string' && (!['title', 'desc', 'style', 'defs'].includes(b.navn) || harTegning(b)))
+  return element.barn.some((b) => {
+    if (typeof b === 'string') return false
+    if (FORMER.has(b.navn)) return true
+    if (b.navn === 'use') return b.attrs.some(([navn]) => navn === 'href')
+    if (b.navn === 'text') return tekstI(b).trim() !== ''
+    return GRUPPER.has(b.navn) && harTegning(b)
+  })
 }
 
 function forsteTittel(rot: Element): string | null {
@@ -468,12 +492,7 @@ export function svgAdresse(svg: string): string {
  * sammenligningen ser at en figur er byttet, uten å vise hele SVG-en.
  */
 export function svgFingeravtrykk(svg: string): string {
-  let h = 0x811c9dc5
-  for (let i = 0; i < svg.length; i++) {
-    h ^= svg.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return (h >>> 0).toString(16).padStart(8, '0')
+  return fnv1a(svg)
 }
 
 const erObjekt = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
