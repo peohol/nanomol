@@ -16,17 +16,22 @@
  *   andre uten ny lasting (og på igjen);
  * - K3 varselet er nøytralt, og et trykk åpner dagen i Sandkasse, med tilbud
  *   om bytte når brukeren arbeider i et annet fagmiljø;
- * - K4 kontobytte i to faner der utloggingen ikke rekker å avslutte
- *   abonnementet før fristen: den nye kontoen ser av i begge faner mens det
- *   gamle står, og av etterpå; påslaget gir et eget abonnement for den nye
- *   kontoen hos serveren, og den gamle har ingen;
- * - K5 av og utlogging: ingen abonnementer igjen.
+ * - K4 utlogging mens slettingen hos serveren holdes forbi fristen:
+ *   abonnementet er avsluttet på enheten med en gang (push-tjenesten leverer
+ *   ikke lenger til det gamle endepunktet), raden står til slettingen kommer
+ *   frem, og den nye kontoen ser av i begge faner og slår på et eget
+ *   abonnement imens; etterpå er bare den gamle raden borte;
+ * - K5 av når nettleseren ikke svarer på avslutningen: tjenestearbeideren
+ *   avregistreres og tar abonnementet med seg;
+ * - K6 avviser nettleseren både avslutningen og avregistreringen, sier
+ *   bryteren fra og står på, og av virker når nettleseren svarer igjen;
+ * - K7 på og utlogging: ingen abonnementer igjen.
  */
 import { randomBytes } from 'node:crypto'
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreMedlem, sikreSandkasse, STANDARD, tilAdressen, vent, type Side } from './personalhjelp'
-import { ABONNEMENT, falskPushtjeneste, HOLD, nokkeltjeneste } from './pushhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreMedlem, sikreSandkasse, STANDARD, tilAdressen, type Side } from './personalhjelp'
+import { AVVIS, falskPushtjeneste, HOLD, levertTil, nokkeltjeneste } from './pushhjelp'
 import { apneTestmiljo } from './testmiljo'
 
 const s = await startLokalDatabase()
@@ -200,40 +205,90 @@ try {
     return `«${v!.tittel}: ${v!.tekst}» → ${rad.sti.replace(sandkasse, '<Sandkasse>')}`
   })
 
-  await kpunkt('K4 kontobytte i to faner mens det gamle abonnementet står: av for den nye kontoen, og påslaget gir et eget abonnement', async () => {
+  /** Setter `nokkel` i det lokale lageret (felles for fanene), eller fjerner den. */
+  const lagret = (nokkel: string, pa: boolean) => en.evaluate(([n, p]: [string, boolean]) => (p ? localStorage.setItem(n, '1') : localStorage.removeItem(n)), [nokkel, pa])
+  const tjenestearbeidere = (side: Side) => side.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) as Promise<number>
+
+  await kpunkt('K4 utlogging mens slettingen hos serveren holdes forbi fristen: avsluttet på enheten med en gang, og den nye kontoen slipper til', async () => {
     const gammelt = abonnementer(adminId)
-    krev(gammelt !== '', 'qa-admin har ikke varsler på')
-    // Nettleseren er treg til å avslutte abonnementet: utloggingen går etter fristen uansett.
-    await en.evaluate((n: string) => localStorage.setItem(n, '1'), HOLD)
+    krev(gammelt !== '' && (await levertTil(en)) === gammelt, `qa-admin har ikke varsler på: ${gammelt}`)
+    const SLETT = '**/rest/v1/rpc/slett_pushabonnement'
+    let slipp: () => void = () => undefined
+    const holdt = new Promise<void>((ok) => (slipp = ok))
+    let sendt = 0
+    await kontekst.route(SLETT, async (route: Side) => {
+      sendt++
+      await holdt
+      await route.continue()
+    })
     await loggUt(en)
-    krev(abonnementer(adminId) === '', `qa-admin har rader igjen: ${abonnementer(adminId)}`)
+    krev(sendt === 1, `slettinger sendt før utloggingen: ${sendt}`)
+    krev((await levertTil(en)) === null, 'abonnementet står på enheten etter utloggingen')
+    krev(abonnementer(adminId) === gammelt, 'slettingen kom frem før den ble sluppet')
     await loggInn(en, 'qa-kal-bo', boPassord)
     to = await kontekst.newPage()
     await tilMineVakter(en, SANDKASSE)
     await tilMineVakter(to, SANDKASSE)
-    krev((await en.evaluate((n: string) => localStorage.getItem(n), ABONNEMENT)) !== null, 'det gamle abonnementet er alt borte')
-    for (const side of [en, to]) krev(!(await paa(side)), 'den nye kontoen ser på for det gamle abonnementet')
-    await varsler(to).scrollIntoViewIfNeeded()
-    await bilde(to, 'k4-ny-konto-mens-det-gamle-star')
-    await en.evaluate((n: string) => localStorage.removeItem(n), HOLD)
-    await innen(15_000, 'det gamle abonnementet avsluttet', async () => (await en.evaluate((n: string) => localStorage.getItem(n), ABONNEMENT)) === null)
-    await vent(500)
-    for (const side of [en, to]) krev(!(await paa(side)), 'på etter synkroniseringen')
+    for (const side of [en, to]) krev(!(await paa(side)), 'den nye kontoen ser på')
+    // Påslaget for den nye kontoen venter ikke på slettingen til den gamle.
     await slaa(to, true)
     await innen(10_000, 'fane 1 viser på', () => paa(en))
     const nytt = abonnementer(boId)
     krev(nytt !== '' && nytt !== gammelt, `qa-kal-bo: ${nytt}`)
-    krev(abonnementer(adminId) === '', 'qa-admin har fått en rad')
-    await bilde(en, 'k4-ny-konto-pa')
-    return `${gammelt.split('/').at(-1)} → ${nytt.split('/').at(-1)}`
+    krev(abonnementer(adminId) === gammelt, 'den gamle raden er borte før slettingen ble sluppet')
+    krev((await levertTil(en)) === nytt, 'push-tjenesten leverer til et annet endepunkt enn det nye')
+    await varsler(to).scrollIntoViewIfNeeded()
+    await bilde(to, 'k4-ny-konto-mens-slettingen-venter')
+    slipp()
+    await innen(15_000, 'den gamle raden slettet', async () => abonnementer(adminId) === '')
+    krev(abonnementer(boId) === nytt, `qa-kal-bo etter slettingen: ${abonnementer(boId)}`)
+    await kontekst.unroute(SLETT)
+    return `${gammelt.split('/').at(-1)} (slettet etter fristen) → ${nytt.split('/').at(-1)}`
   })
 
-  await kpunkt('K5 av og utlogging: ingen abonnementer igjen', async () => {
+  await kpunkt('K5 av når nettleseren ikke svarer på avslutningen: tjenestearbeideren avregistreres og tar abonnementet med seg', async () => {
+    krev((await tjenestearbeidere(en)) === 1, 'ingen tjenestearbeider før')
+    await lagret(HOLD, true)
+    const start = Date.now()
+    await slaa(en, false)
+    const tid = Date.now() - start
+    krev((await levertTil(en)) === null, 'abonnementet står')
+    krev((await tjenestearbeidere(en)) === 0, 'tjenestearbeideren står')
+    krev(abonnementer(boId) === '', `rader igjen: ${abonnementer(boId)}`)
+    await innen(10_000, 'fane 2 viser av', async () => !(await paa(to)))
+    await lagret(HOLD, false)
+    await slaa(to, true)
+    await innen(10_000, 'fane 1 viser på', () => paa(en))
+    krev(abonnementer(boId) !== '', 'ingen rad etter påslaget')
+    return `av etter ${(tid / 1000).toFixed(1)} s`
+  })
+
+  await kpunkt('K6 avviser nettleseren både avslutningen og avregistreringen, sier bryteren fra og står på', async () => {
+    const endepunkt = await levertTil(en)
+    await lagret(AVVIS, true)
+    await enheten(en).click({ force: true })
+    const feiltekst = async () => (await varsler(en).locator('.skjemafeil').allInnerTexts()).join(' ')
+    await innen(15_000, 'feilen', async () => (await feiltekst()).includes('avsluttet ikke'))
+    await innen(5_000, 'ferdig', async () => !(await enheten(en).isDisabled()))
+    krev(await paa(en), 'bryteren står av mens enheten fortsatt kan få varsler')
+    krev(await paa(to), 'fane 2 viser av')
+    krev((await levertTil(en)) === endepunkt, 'abonnementet er borte')
+    await varsler(en).scrollIntoViewIfNeeded()
+    await bilde(en, 'k6-nettleseren-avviser')
+    const vist = await feiltekst()
+    await lagret(AVVIS, false)
     await slaa(en, false)
     await innen(10_000, 'fane 2 viser av', async () => !(await paa(to)))
+    krev((await levertTil(en)) === null, 'abonnementet står etter av')
+    return vist
+  })
+
+  await kpunkt('K7 på og utlogging: ingen abonnementer igjen', async () => {
     await slaa(to, true)
+    await innen(10_000, 'fane 1 viser på', () => paa(en))
     await loggUt(to)
     await innen(10_000, 'ingen rader', async () => verdi(`select count(*) from public.pushabonnementer where bruker_id in ${begge}`) === '0')
+    krev((await levertTil(en)) === null, 'abonnementet står etter utloggingen')
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
   })
 } finally {

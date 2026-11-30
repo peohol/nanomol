@@ -10,8 +10,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { chatadresse } from '@delt/chatvarsel'
 import { MAKS_STI, VARSELSTI } from '@delt/enhetsvarsel'
 import { AnnenKonto } from '../auth/annenkonto'
-import { APNE_MELDING, EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
-import { falskNettleser, NYTT, port, type Nettleseroppsett } from './hjelp/pushnettleser'
+import { APNE_MELDING, EIERNOKKEL, IKKE_AVSLUTTET, TJENESTEARBEIDER } from '../chatvarsler/enhet'
+import { falskNettleser, NOKKEL, NYTT, port, type Nettleseroppsett } from './hjelp/pushnettleser'
 
 const A = 'https://fcm.googleapis.com/fcm/send/a'
 
@@ -196,6 +196,60 @@ describe('ved innlogging', () => {
   })
 })
 
+describe('når nettleseren ikke avslutter abonnementet', () => {
+  const eget = (o: Nettleseroppsett) => oppsett({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', rader: { [A]: 'bruker-1' }, ...o })
+
+  it('avviser den, avregistreres tjenestearbeideren, som tar abonnementet med seg', async () => {
+    const o = eget({ avslutt: 'avvist' })
+    expect(await o.varsler.slaAv('bruker-1')).toBe('av')
+    expect(o.fra!.unsubscribe).toHaveBeenCalled()
+    expect(o.unregister).toHaveBeenCalled()
+    expect(o.abonnert.size).toBe(0)
+    expect(o.slettet).toEqual([A])
+    expect(o.lager.has(EIERNOKKEL)).toBe(false)
+  })
+
+  it('svarer den ikke innen fristen, avregistreres tjenestearbeideren', async () => {
+    const o = eget({ avslutt: 'henger', frist: 10 })
+    await o.varsler.vedUtlogging('bruker-1')
+    expect(o.unregister).toHaveBeenCalled()
+    expect(o.levert(A)).toBe(false)
+    expect(o.lager.has(EIERNOKKEL)).toBe(false)
+  })
+
+  it('svarer den «nei» uten at abonnementet står, er det avsluttet', async () => {
+    const o = eget({ avslutt: 'usann' })
+    o.fra!.unsubscribe.mockImplementationOnce(async () => {
+      o.abonnert.clear()
+      return false
+    })
+    expect(await o.varsler.slaAv('bruker-1')).toBe('av')
+    expect(o.unregister).not.toHaveBeenCalled()
+  })
+
+  it('står abonnementet etter begge, sier appen det: feilen vises, eieren står og bryteren står på; den neste prøver igjen', async () => {
+    const o = eget({ avslutt: 'usann', avregistrer: 'avvist' })
+    await expect(o.varsler.slaAv('bruker-1')).rejects.toThrow(IKKE_AVSLUTTET)
+    expect(o.levert(A)).toBe(true)
+    expect(o.lager.get(EIERNOKKEL)).toBe('bruker-1')
+    expect(await o.varsler.tilstand('bruker-1')).toBe('pa')
+    // Raden hos serveren er slettet, så serveren sender ikke flere varsler til endepunktet.
+    expect(o.hosServeren.size).toBe(0)
+    // Bruker-2 logger inn: synkroniseringen og påslaget prøver å avslutte det, sier fra, og lagrer ingenting.
+    o.okt.konto = 'bruker-2'
+    await expect(o.varsler.synk('bruker-2')).rejects.toThrow(IKKE_AVSLUTTET)
+    await expect(o.varsler.slaPa('bruker-2')).rejects.toThrow(IKKE_AVSLUTTET)
+    expect(await o.varsler.tilstand('bruker-2')).toBe('av')
+    expect(o.lagret).toEqual([])
+    // Nettleseren avslutter det neste gang: bruker-2 får sitt eget.
+    o.atferd.avslutt = 'ok'
+    await o.varsler.synk('bruker-2')
+    expect(o.abonnert.size).toBe(0)
+    expect(await o.varsler.slaPa('bruker-2')).toBe('pa')
+    expect(Object.fromEntries(o.hosServeren)).toEqual({ [NYTT]: 'bruker-2' })
+  })
+})
+
 describe('kontobytte mens noe pågår på enheten', () => {
   it('lar ikke en påslåing knytte abonnementet til den som var logget inn, når en annen har logget inn imens', async () => {
     const o = oppsett()
@@ -266,10 +320,13 @@ describe('to faner i den samme nettleseren', () => {
     const p = port()
     const slett = vi.mocked(n.server.slett).getMockImplementation()!
     vi.mocked(n.server.slett).mockImplementationOnce(async (e, b) => {
-      // Sjekken av innloggingen skjer før kallet sendes (`auth/kontobundet.ts`); svaret er tregt.
-      const kall = slett(e, b)
+      // Innloggingen sjekkes når kallet sendes (`auth/kontobundet.ts`), og
+      // kallet bærer den med seg; databasen nås først når porten åpnes.
+      if (n.okt.konto !== b) throw new AnnenKonto()
       await p.vent()
-      return kall
+      const naa = n.okt.konto
+      n.okt.konto = b
+      await slett(e, b).finally(() => (n.okt.konto = naa))
     })
     return { ...n, slipp: p.apne, en: n.fane(), to: n.fane() }
   }
@@ -307,22 +364,50 @@ describe('to faner i den samme nettleseren', () => {
     expect(await n.to.tilstand('bruker-2')).toBe('pa')
   })
 
-  it('utloggingen etter fristen: bruker-1 sitt abonnement avsluttes, og bruker-2 får sitt eget', async () => {
+  it('utloggingen med en sletting som ikke er fremme før fristen: avsluttet på enheten med en gang, og bruker-2 slipper til', async () => {
     const n = medTregSletting()
-    const ut = n.en.vedUtlogging('bruker-1')
-    await vi.waitFor(() => expect(n.server.slett).toHaveBeenCalled())
-    // Fristen på tre sekunder er gått: utlogget, og bruker-2 logger inn i fane 2.
-    n.okt.konto = null
+    let ferdig = false
+    const ut = n.en.vedUtlogging('bruker-1').then(() => (ferdig = true))
+    await vi.waitFor(() => expect(n.abonnert.size).toBe(0))
+    // Slettingen venter fortsatt: raden står hos serveren, men push-tjenesten leverer ikke til det gamle endepunktet.
+    expect(n.server.slett).toHaveBeenCalledWith(A, 'bruker-1')
+    expect(n.hosServeren.get(A)).toBe('bruker-1')
+    expect(n.levert(A)).toBe(false)
+    expect(n.lager.has(EIERNOKKEL)).toBe(false)
+    // Fristen på tre sekunder er gått: utlogget, og bruker-2 logger inn i fane 2 og slår på mens slettingen venter.
     n.okt.konto = 'bruker-2'
-    const synk = n.to.synk('bruker-2')
-    const pa = n.to.slaPa('bruker-2')
+    await n.to.synk('bruker-2')
+    expect(await n.to.slaPa('bruker-2')).toBe('pa')
+    expect(ferdig).toBe(false)
+    expect(n.levert(NYTT)).toBe(true)
+    // Slettingen kommer frem: bare raden til bruker-1 er borte.
     n.slipp()
     await ut
-    await synk
-    expect(await pa).toBe('pa')
-    expect(n.fra!.unsubscribe).toHaveBeenCalled()
     expect(Object.fromEntries(n.hosServeren)).toEqual({ [NYTT]: 'bruker-2' })
     expect(n.lager.get(EIERNOKKEL)).toBe('bruker-2')
+    expect(await n.en.tilstand('bruker-2')).toBe('pa')
+  })
+
+  it('utloggingen sender slettingen med en gang, mens kontoen er logget inn, også når en annen fane holder enheten', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', rader: { [A]: 'bruker-1' } })
+    const p = port()
+    vi.mocked(n.server.nokkel).mockImplementationOnce(async () => {
+      await p.vent()
+      return NOKKEL
+    })
+    const pa = n.fane().slaPa('bruker-1')
+    await vi.waitFor(() => expect(n.server.nokkel).toHaveBeenCalled())
+    const ut = n.fane().vedUtlogging('bruker-1')
+    await vi.waitFor(() => expect(n.slettet).toEqual([A]))
+    expect(n.server.slett).toHaveBeenCalledWith(A, 'bruker-1')
+    // Utlogget før den andre fanen slipper enheten: den lagrer ingenting, og ingenting står igjen.
+    n.okt.konto = null
+    p.apne()
+    await expect(pa).rejects.toBeInstanceOf(AnnenKonto)
+    await ut
+    expect(n.hosServeren.size).toBe(0)
+    expect(n.abonnert.size).toBe(0)
+    expect(n.lager.has(EIERNOKKEL)).toBe(false)
   })
 
   it('en utlogging som kjører etter at utloggingen er ferdig, avslutter fortsatt abonnementet på enheten', async () => {

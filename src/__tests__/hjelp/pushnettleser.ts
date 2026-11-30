@@ -5,7 +5,8 @@
  * `fane()` er en egen instans av appen. Serveren følger
  * `lagre_pushabonnement` og `slett_pushabonnement`: bare med innloggingen til
  * kontoen det gjelder, og et endepunkt som står på en annen konto, lagres
- * ikke. Bare syntetiske kontoer.
+ * ikke. Push-tjenesten leverer bare til abonnementer som står på enheten
+ * (`levert`), også når raden står hos serveren. Bare syntetiske kontoer.
  */
 import { vi } from 'vitest'
 import { AnnenKonto } from '../../auth/annenkonto'
@@ -17,6 +18,22 @@ export const NYTT = 'https://fcm.googleapis.com/fcm/send/ny'
 const nokkelbytes = (b64: string) => {
   const vanlig = b64.replace(/-/g, '+').replace(/_/g, '/')
   return Uint8Array.from(atob(vanlig + '='.repeat((4 - (vanlig.length % 4)) % 4)), (c) => c.charCodeAt(0)).buffer
+}
+
+/**
+ * Hvordan nettleseren svarer når et abonnement avsluttes (`unsubscribe`) eller
+ * tjenestearbeideren avregistreres (`unregister`): `ok`, `usann` (svarer
+ * `false`), `avvist` (kaster) eller `henger` (svarer aldri). Bare `ok` fjerner
+ * noe.
+ */
+export type Nettlesersvar = 'ok' | 'usann' | 'avvist' | 'henger'
+
+async function svarSom(svar: Nettlesersvar, ok: () => void): Promise<boolean> {
+  if (svar === 'henger') return new Promise<boolean>(() => undefined)
+  if (svar === 'avvist') throw new DOMException('Nettleseren avviste kallet.', 'InvalidStateError')
+  if (svar === 'usann') return false
+  ok()
+  return true
 }
 
 /** En port som holder til den åpnes. */
@@ -33,15 +50,12 @@ export interface Falskabonnement {
   unsubscribe: ReturnType<typeof vi.fn<() => Promise<boolean>>>
 }
 
-function lagAbonnement(abonnert: Set<Falskabonnement>, endepunkt: string, nokkel: string): Falskabonnement {
+function lagAbonnement(abonnert: Set<Falskabonnement>, endepunkt: string, nokkel: string, svar: () => Nettlesersvar): Falskabonnement {
   const a: Falskabonnement = {
     endpoint: endepunkt,
     options: { applicationServerKey: nokkelbytes(nokkel) },
     getKey: (navn: string) => new Uint8Array(navn === 'auth' ? 16 : 65).fill(7).buffer,
-    unsubscribe: vi.fn(async () => {
-      abonnert.delete(a)
-      return true
-    }),
+    unsubscribe: vi.fn(() => svarSom(svar(), () => abonnert.delete(a))),
   }
   return a
 }
@@ -67,6 +81,11 @@ export interface Nettleseroppsett {
   utenLaas?: boolean
   /** Hver fane med sin egen lås, som før låsen var felles (bare for å vise hva låsen gjør). */
   laasPerFane?: boolean
+  /** Hvordan nettleseren svarer på `unsubscribe` og `unregister`; kan byttes underveis (`atferd`). */
+  avslutt?: Nettlesersvar
+  avregistrer?: Nettlesersvar
+  /** Hvor lenge appen venter på nettleseren (`frist` i `lagChatvarsler`). */
+  frist?: number
 }
 
 export function falskNettleser({
@@ -82,11 +101,15 @@ export function falskNettleser({
   rader = {},
   utenLaas = false,
   laasPerFane = false,
+  avslutt = 'ok',
+  avregistrer = 'ok',
+  frist,
 }: Nettleseroppsett = {}) {
   const okt = { konto }
+  const atferd = { avslutt, avregistrer }
   const abonnert = new Set<Falskabonnement>()
   const nytt = (endepunkt: string, nokkel = NOKKEL) => {
-    const a = lagAbonnement(abonnert, endepunkt, nokkel)
+    const a = lagAbonnement(abonnert, endepunkt, nokkel, () => atferd.avslutt)
     abonnert.add(a)
     return a
   }
@@ -126,9 +149,17 @@ export function falskNettleser({
     permission: tillatelse,
     requestPermission: vi.fn(async () => (Notification.permission = svar)),
   }
+  // Som i nettleseren: en avregistrert tjenestearbeider tar abonnementene med seg.
+  const unregister = vi.fn(() =>
+    svarSom(atferd.avregistrer, () => {
+      abonnert.clear()
+      registrert = false
+    }),
+  )
+  const registreringen = { pushManager, unregister }
   const register = vi.fn(async () => {
     registrert = true
-    return { pushManager }
+    return registreringen
   })
   const navigator = {
     userAgent: ua,
@@ -140,7 +171,7 @@ export function falskNettleser({
         ready: Promise.resolve(),
         getRegistration: async () => {
           await vent()
-          return registrert ? { pushManager } : undefined
+          return registrert ? registreringen : undefined
         },
       },
     }),
@@ -193,6 +224,7 @@ export function falskNettleser({
         return () => void lyttere.delete(f)
       },
       grunnadresse: 'https://ousfar.example/',
+      frist,
     })
   }
 
@@ -208,6 +240,10 @@ export function falskNettleser({
     slettet,
     lager,
     register,
+    unregister,
+    atferd,
+    /** Om push-tjenesten leverer et varsel til `endepunkt`: bare når abonnementet står på enheten. */
+    levert: (endepunkt: string) => [...abonnert].some((a) => a.endpoint === endepunkt),
     Notification,
     pushManager,
     okt,

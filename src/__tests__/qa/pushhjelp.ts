@@ -9,7 +9,9 @@
  *   et nytt endepunkt for hvert abonnement, og huskes i det lokale lageret
  *   slik nettleseren husker sitt (felles for alle faner i konteksten). Mens
  *   `HOLD` står i lageret, venter avslutningen av et abonnement, som en treg
- *   nettleser.
+ *   nettleser; mens `AVVIS` står, avviser nettleseren både avslutningen og
+ *   avregistreringen av tjenestearbeideren. Som i nettleseren tar en
+ *   avregistrert tjenestearbeider abonnementet med seg.
  */
 import { randomBytes, webcrypto } from 'node:crypto'
 
@@ -18,6 +20,8 @@ type Kontekst = any
 
 /** Nøkkelen i det lokale lageret som holder avslutningen av abonnementet til den fjernes. */
 export const HOLD = 'qa-hold'
+/** Nøkkelen i det lokale lageret som får nettleseren til å avvise avslutningen og avregistreringen. */
+export const AVVIS = 'qa-avvis'
 /** Nøkkelen i det lokale lageret for abonnementet på enheten. */
 export const ABONNEMENT = 'qa-pushabonnement'
 
@@ -34,6 +38,11 @@ export async function nokkeltjeneste(kontekst: Kontekst): Promise<string[]> {
   return kall
 }
 
+/** Endepunktet push-tjenesten leverer til fra `side` nå, eller `null` når abonnementet er avsluttet. */
+export async function levertTil(side: Kontekst): Promise<string | null> {
+  return side.evaluate((n: string) => (JSON.parse(localStorage.getItem(n) ?? 'null') as { endepunkt: string } | null)?.endepunkt ?? null, ABONNEMENT)
+}
+
 /** Push-tjenesten i nettleseren, for alle sider i konteksten (se over). */
 export async function falskPushtjeneste(kontekst: Kontekst): Promise<void> {
   const ua = (await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
@@ -43,20 +52,31 @@ export async function falskPushtjeneste(kontekst: Kontekst): Promise<void> {
     auth: [...randomBytes(16)],
     abonnement: ABONNEMENT,
     hold: HOLD,
+    avvis: AVVIS,
   }
   await kontekst.addInitScript((f: typeof falskt) => {
     type Lagret = { endepunkt: string; nokkel: number[] }
     const les = (): Lagret | null => JSON.parse(localStorage.getItem(f.abonnement) ?? 'null')
+    const avvis = () => {
+      if (localStorage.getItem(f.avvis)) throw new DOMException('Avvist i testmiljøet.', 'InvalidStateError')
+    }
     const lag = (lagret: Lagret) => ({
       endpoint: lagret.endepunkt,
       options: { applicationServerKey: new Uint8Array(lagret.nokkel).buffer, userVisibleOnly: true },
       getKey: (navn: string) => new Uint8Array(navn === 'auth' ? f.auth : f.p256dh).buffer,
       unsubscribe: async () => {
+        avvis()
         while (localStorage.getItem(f.hold)) await new Promise((ok) => setTimeout(ok, 100))
         if (les()?.endepunkt === lagret.endepunkt) localStorage.removeItem(f.abonnement)
         return true
       },
     })
+    const avregistrer = ServiceWorkerRegistration.prototype.unregister
+    ServiceWorkerRegistration.prototype.unregister = async function () {
+      avvis()
+      localStorage.removeItem(f.abonnement)
+      return avregistrer.call(this)
+    }
     PushManager.prototype.getSubscription = async function () {
       const lagret = les()
       return (lagret ? lag(lagret) : null) as unknown as PushSubscription

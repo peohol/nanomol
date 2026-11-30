@@ -8,7 +8,7 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Chatvarsler, Varseltilstand } from '../chatvarsler/enhet'
+import { IKKE_AVSLUTTET, type Chatvarsler, type Varseltilstand } from '../chatvarsler/enhet'
 import { Chatinnstillinger } from '../components/chat/Chatinnstillinger'
 import { meldChatstatus } from '../components/chat/chatstyring'
 import { Enhetsbryter, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
@@ -541,12 +541,14 @@ describe('bryteren for enheten med nettleserens abonnement, i to faner', () => {
   const ENHET = /Varsler på denne enheten/
   /**
    * Bruker-1 sitt abonnement står på enheten; bruker-2 har logget inn, og
-   * synkroniseringen holdes til porten åpnes (med `feil`: avslutningen feiler da).
+   * synkroniseringen holdes til porten åpnes (med `feil`: avslutningen feiler
+   * da, og tjenestearbeideren lar seg heller ikke avregistrere).
    */
   function etterKontobytte(feil?: Error) {
     profil = 'bruker-2'
     const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: 'bruker-2', rader: { [A]: 'bruker-1' } })
     const p = port()
+    if (feil) n.atferd.avregistrer = 'avvist'
     n.fra!.unsubscribe.mockImplementationOnce(async () => {
       await p.vent()
       if (feil) throw feil
@@ -594,10 +596,11 @@ describe('bryteren for enheten med nettleserens abonnement, i to faner', () => {
   })
 
   it('viser av når synkroniseringen ikke får avsluttet det gamle abonnementet', async () => {
-    const { synk, slipp, brytere } = etterKontobytte(new Error('nettleseren svarer ikke'))
+    const { n, synk, slipp, brytere } = etterKontobytte(new Error('nettleseren svarer ikke'))
     await waitFor(() => expect(brytere()).toHaveLength(3))
     slipp()
-    expect(String(await synk)).toContain('svarer ikke')
+    expect(String(await synk)).toContain(IKKE_AVSLUTTET)
+    expect(n.unregister).toHaveBeenCalled()
     await new Promise((r) => setTimeout(r, 20))
     for (const b of brytere()) expect(b.checked).toBe(false)
     // Påslaget gir bruker-2 et eget abonnement likevel.

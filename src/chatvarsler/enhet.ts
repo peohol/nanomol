@@ -50,6 +50,7 @@ export class EndepunktOpptatt extends Error {
 }
 
 const UTEN_LAGER = 'Varsler kan ikke slås på i denne nettleseren, fordi den ikke lagrer valget.'
+export const IKKE_AVSLUTTET = 'Nettleseren avsluttet ikke varslene på denne enheten. Prøv igjen, eller slå av varsler for siden i nettleserens innstillinger.'
 
 /** Abonnementet slik databasen lagrer det. */
 export interface Lagretabonnement {
@@ -85,6 +86,8 @@ export interface Enhetsavhengigheter {
   laas: (<T>(operasjon: () => Promise<T>) => Promise<T>) | null
   /** Kaller `lytter` når det lokale lageret er endret i en annen fane (`storage`); gir en funksjon som slutter å lytte. */
   vedLagerendring: (lytter: (nokkel: string | null) => void) => () => void
+  /** Millisekunder nettleseren får til å avslutte et abonnement før tjenestearbeideren avregistreres i stedet (standard 5000). */
+  frist?: number
   /** Adressen tjenestearbeideren hentes fra og gjelder for (mappa `index.html` ligger i). */
   grunnadresse: string
 }
@@ -166,23 +169,46 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     return (await abonnementet()) && lesEier() === bruker ? 'pa' : 'av'
   }
 
+  /** `kall`, eller `'frist'` når nettleseren ikke har svart innen fristen. */
+  const innenFrist = <T>(kall: Promise<T>): Promise<T | 'frist'> => {
+    let tidtaker: ReturnType<typeof setTimeout> | undefined
+    const frist = new Promise<'frist'>((ok) => (tidtaker = setTimeout(() => ok('frist'), avh.frist ?? 5000)))
+    return Promise.race([kall, frist]).finally(() => clearTimeout(tidtaker))
+  }
+
+  /** Om abonnementet med `endepunkt` fortsatt er på enheten. */
+  const fortsatt = async (endepunkt: string) => (await abonnementet().catch(() => null))?.endpoint === endepunkt
+
   /**
-   * Avslutter `abonnement` (og ikke et annet som kan ha kommet til imens),
-   * og sletter det på serveren for `slettFor`, bare med hens innlogging.
-   * Eieren glemmes bare hvis den er den samme som da det begynte.
+   * Avslutter `abonnement` på enheten med en gang, uten å vente på serveren:
+   * da tar push-tjenesten ikke imot flere varsler til det, også om raden hos
+   * serveren står til slettingen kommer frem. Avviser nettleseren, eller
+   * svarer den ikke innen fristen, avregistreres tjenestearbeideren, som tar
+   * abonnementet med seg. Står det likevel, kastes en feil, og eieren står:
+   * enheten kan fortsatt få varsler, og bryteren sier det. Ellers glemmes
+   * eieren, hvis den er den samme som da det begynte.
    */
-  async function avslutt(abonnement: PushSubscription, slettFor: string | null): Promise<void> {
+  async function avsluttLokalt(abonnement: PushSubscription): Promise<void> {
     const eier = lesEier()
-    try {
-      if (slettFor) await server.slett(abonnement.endpoint, slettFor)
-    } finally {
-      // Også når serveren ikke svarer: enheten skal ikke få flere varsler.
-      try {
-        await abonnement.unsubscribe()
-      } finally {
-        if (lesEier() === eier) settEier(null)
-      }
+    const endepunkt = abonnement.endpoint
+    const avsluttet = await innenFrist(abonnement.unsubscribe().catch(() => false))
+    if (avsluttet !== true && (await fortsatt(endepunkt))) {
+      const reg = await registrering().catch(() => undefined)
+      if (reg) await innenFrist(reg.unregister().catch(() => false))
+      if (await fortsatt(endepunkt)) throw new Error(IKKE_AVSLUTTET)
     }
+    if (lesEier() === eier) settEier(null)
+  }
+
+  /**
+   * Sletter `endepunkt` hos serveren for `bruker`, bare med hens innlogging.
+   * Kallet sendes med en gang og ventes på utenfor låsen, så et kall som
+   * henger, aldri holder enheten for den neste.
+   */
+  const slett = (endepunkt: string, bruker: string): Promise<void> => {
+    const kall = server.slett(endepunkt, bruker)
+    kall.catch(() => undefined)
+    return kall
   }
 
   /** Om abonnementet på enheten hører til `bruker`, eller ingen. */
@@ -243,7 +269,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         // ingen vet hvems), eller som har en annen nøkkel (byttet på serveren),
         // brukes ikke: det avsluttes, og et nytt lages.
         if (abonnement && (lesEier() !== bruker || base64url(abonnement.options.applicationServerKey) !== nokkel)) {
-          await avslutt(abonnement, null)
+          await avsluttLokalt(abonnement)
           abonnement = null
         }
         let eget = abonnement ?? (await nytt(reg, nokkel))
@@ -253,13 +279,13 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
           } catch (feil) {
             if (!(feil instanceof EndepunktOpptatt)) throw feil
             // Endepunktet står på en annen konto hos serveren: et nytt endepunkt, én gang.
-            await eget.unsubscribe()
+            await avsluttLokalt(eget)
             eget = await nytt(reg, nokkel)
             await server.lagre(tilLagret(eget), bruker)
           }
         } catch (feil) {
           // Uten rad på serveren for `bruker` kommer det ingen varsler; da skal bryteren ikke stå på.
-          await avslutt(eget, null).catch(() => undefined)
+          await avsluttLokalt(eget).catch(() => undefined)
           throw feil
         }
         // Logget ut, eller en annen inn, mens det ble lagret: det hører ikke
@@ -267,20 +293,32 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         // det hører til.
         const feil = (await avh.innlogget()) !== bruker ? new AnnenKonto() : settEier(bruker) ? null : new Error(UTEN_LAGER)
         if (feil) {
-          await avslutt(eget, bruker).catch(() => undefined)
+          void slett(eget.endpoint, bruker)
+          await avsluttLokalt(eget).catch(() => undefined)
           throw feil
         }
         return tilstand(bruker)
       }),
 
-    /** Slår av varslene på enheten for `bruker`, bare mens hen er logget inn; et abonnement som hører til en annen, røres ikke. */
-    slaAv: (bruker: string): Promise<Varseltilstand> =>
-      etter(async () => {
+    /**
+     * Slår av varslene på enheten for `bruker`, bare mens hen er logget inn;
+     * et abonnement som hører til en annen, røres ikke. Enheten avsluttes med
+     * en gang; slettingen hos serveren ventes på etter at låsen er sluppet.
+     */
+    slaAv: async (bruker: string): Promise<Varseltilstand> => {
+      const slettinger: Promise<void>[] = []
+      const vist = await etter(async () => {
         if ((await avh.innlogget()) !== bruker) throw new AnnenKonto()
         const abonnement = await abonnementet()
-        if (abonnement && egetEllerIngens(bruker)) await avslutt(abonnement, bruker)
+        if (abonnement && egetEllerIngens(bruker)) {
+          slettinger.push(slett(abonnement.endpoint, bruker))
+          await avsluttLokalt(abonnement)
+        }
         return tilstand(bruker)
-      }),
+      })
+      await Promise.all(slettinger)
+      return vist
+    },
 
     /**
      * Ved innlogging: et abonnement som hører til `bruker`, lagres på nytt
@@ -292,28 +330,39 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         if ((await avh.innlogget()) !== bruker) return
         const abonnement = await abonnementet()
         if (!abonnement) return
-        if (lesEier() !== bruker || vindu.Notification!.permission !== 'granted') return avslutt(abonnement, null)
+        if (lesEier() !== bruker || vindu.Notification!.permission !== 'granted') return avsluttLokalt(abonnement)
         try {
           await server.lagre(tilLagret(abonnement), bruker)
         } catch (feil) {
-          if (feil instanceof EndepunktOpptatt) return avslutt(abonnement, null)
+          if (feil instanceof EndepunktOpptatt) return avsluttLokalt(abonnement)
           throw feil
         }
       }),
 
     /**
      * Før utlogging: ingen varsler til enheten etter at `bruker` har logget
-     * ut. Kjører den etter at utloggingen er ferdig (fristen gikk), avsluttes
-     * abonnementet fortsatt på enheten; har en annen logget inn imens, røres
-     * ingenting (synkroniseringen for den nye tar seg av det).
+     * ut. Slettingen hos serveren sendes med en gang, mens hen fortsatt er
+     * logget inn, uten å vente på låsen; abonnementet på enheten avsluttes
+     * under låsen, uten å vente på serveren. Kjører det etter at utloggingen
+     * er ferdig (fristen gikk), avsluttes abonnementet fortsatt på enheten;
+     * har en annen logget inn imens, røres ingenting (synkroniseringen for den
+     * nye tar seg av det).
      */
-    vedUtlogging: (bruker: string): Promise<void> =>
-      etter(async () => {
+    vedUtlogging: async (bruker: string): Promise<void> => {
+      const slettinger: Promise<void>[] = []
+      const forst = await abonnementet().catch(() => null)
+      if (forst && egetEllerIngens(bruker) && (await avh.innlogget()) === bruker) slettinger.push(slett(forst.endpoint, bruker))
+      await etter(async () => {
         const konto = await avh.innlogget()
         if (konto !== null && konto !== bruker) return
         const abonnement = await abonnementet()
-        if (abonnement && egetEllerIngens(bruker)) await avslutt(abonnement, konto)
-      }),
+        if (!abonnement || !egetEllerIngens(bruker)) return
+        // Et annet abonnement enn det over (laget imens): slettes også, mens hen er logget inn.
+        if (konto === bruker && abonnement.endpoint !== forst?.endpoint) slettinger.push(slett(abonnement.endpoint, bruker))
+        await avsluttLokalt(abonnement)
+      })
+      await Promise.all(slettinger)
+    },
   }
 }
 
