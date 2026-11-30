@@ -1,0 +1,17 @@
+{
+  "id": "20261130-101122-9d7055",
+  "semver": "patch",
+  "opprettet": "2026-11-30T10:11:22Z",
+  "sammendrag": "Personalkalenderen: tydeligere faner, og helåret uten «Gå til dato»",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Fanene Kalender, Mine vakter, Vaktfordeling og Medarbeidere har fått hvert sitt ikon, og fanen du er inne på er tydelig merket med turkis bakgrunn og en tykk turkis strek under.",
+    "Helåret har ikke lenger «Gå til dato». Hurtigvalget av måned står igjen.",
+    "I Medarbeidere står avkrysningene midt under Vakt 1 og Vakt 2."
+  ],
+  "bareSystemarkitekter": true
+}

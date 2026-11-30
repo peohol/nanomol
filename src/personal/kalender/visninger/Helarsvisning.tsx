@@ -4,18 +4,17 @@
  * rulling. Overskriftene er måneder, ISO-uker (én celle over alle viste dager
  * i uka, nummeret venstrejustert, tydelig ukegrense også med helgen skjult)
  * og dager; et klikk på dem åpner måneden, uka eller dagen. Hurtigvalg av
- * måned og «Gå til dato» ruller dit. Månedsnavnet står fast til høyre for
+ * måned ruller dit. Månedsnavnet står fast til høyre for
  * navnekolonnen, som bare er så bred som de korte, entydige navnene trenger;
  * hele navnet står i forklaringen og for skjermlesere. Statusene er avrundede
  * kort inni cellen; Til stede ser tom ut til den får pekeren eller fokus.
  * Pekeren eller tastaturfokuset på en celle markerer raden til venstre og
  * kolonnen over den, med navnet og datoen (`sikte.ts`, #646).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { eachDay, isIsoDate, isoWeek, startOfWeek } from '@delt/personal/dates'
+import { useEffect, useMemo, useRef } from 'react'
+import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
-import { Button } from '../../../components/Button'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
@@ -29,9 +28,6 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
   const { ramme, hjorne } = useNavnekolonne()
   const tabell = useRef<HTMLTableElement>(null)
   useSikte(tabell)
-  /** Datoen «Gå til dato» ba om, som skal få fokus når den er vist. */
-  const fokuser = useRef<IsoDate | null>(null)
-  const [maldato, settMaldato] = useState('')
   const denneUka = startOfWeek(today)
   const maneder = useMemo(() => lop(dager, (x) => x.slice(0, 7)), [dager])
   const uker = useMemo(() => lop(dager, startOfWeek), [dager])
@@ -57,24 +53,14 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
     const r = ramme.current
     const vist = dager.find((d) => d >= x) ?? dager[dager.length - 1]
     const el = r?.querySelector<HTMLElement>(`[data-dato-hode="${vist}"]`)
-    if (!r || !el) return null
+    if (!r || !el) return
     r.scrollTo?.({ left: Math.max(0, el.offsetLeft - (hjorne.current?.offsetWidth ?? 0) - 24), behavior: mykt ? 'smooth' : 'auto' })
-    return el
   }
   // Ved åpning og når datoen endres: vis den valgte datoen (eller i dag) i året.
   useEffect(() => {
     const mal = dag >= fra && dag <= til ? dag : today >= fra && today <= til ? today : fra
-    const el = rullTil(mal, false)
-    if (fokuser.current === dag) el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
-    fokuser.current = null
+    rullTil(mal, false)
   }, [fra, dag]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const gaaTil = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!isIsoDate(maldato)) return
-    fokuser.current = maldato
-    ctx.gaa('helar', maldato)
-  }
 
   return (
     <div className="helar">
@@ -92,15 +78,6 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
             </button>
           ))}
         </div>
-        <form className="helar__gaatil" onSubmit={gaaTil}>
-          <label>
-            <span>Gå til dato</span>
-            <input className="felt__inndata" type="date" value={maldato} onChange={(e) => settMaldato(e.target.value)} />
-          </label>
-          <Button type="submit" variant="kant" disabled={!isIsoDate(maldato)}>
-            Gå
-          </Button>
-        </form>
       </div>
       <div className="rutenett-ramme helar__ramme" ref={ramme} data-rull="0">
         <table
