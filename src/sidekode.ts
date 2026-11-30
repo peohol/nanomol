@@ -36,7 +36,21 @@ export const Personalside = senere(() => import('./personal/Personalside'), 'Per
 export const Dagenidag = senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')
 export const Minevakterpanel = senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')
 
-/** Alle sidene over unntatt personalkoden ({@link Personalside} og panelene), i den rekkefølgen de er ført opp. */
+/**
+ * Påminnelsene i personalkalenderen (P6), under valget i varselinnstillingene
+ * (`VARSELFORMAL`). Vises bare for dem databasen gir formålet `kalender`, altså
+ * dem som har personalfunksjonen, og hentes først da.
+ */
+export const Kalenderpaaminnelser = senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')
+
+/**
+ * Tilbudet om å bytte fagmiljø når et varsel fra kalenderen gjelder et annet
+ * enn det brukeren arbeider i (P6). Vises bare når brukeren kan bytte til det
+ * og har kalenderen der (`kalenderbytte` i src/personaltilgang.ts).
+ */
+export const Kalenderbytte = senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')
+
+/** Alle sidene over unntatt personalkoden ({@link Personalside}, panelene, påminnelsene og byttet), i den rekkefølgen de er ført opp. */
 export const SENERE_SIDER = [
   Stoffside,
   Versjonsside,

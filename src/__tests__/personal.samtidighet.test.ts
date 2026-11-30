@@ -31,10 +31,17 @@
  * og dataene fra det samme øyeblikket: en endring av tilgangen som er i gang,
  * blir ferdig først, og en som kommer etter, venter på lesingen.
  *
+ * P6 (#640): en kollega lagrer påminnelsene (den første, en endret eller den
+ * siste fjernet) mens en planlegger publiserer en endring av kollegaens dag.
+ * Vaktens commit venter på lagringen, i begge rekkefølger, og fasiten er én
+ * planlagt påminnelse for en fremtidig egen oppgave når valget står, med det
+ * siste klokkeslettet, og ingen når det er fjernet.
+ *
  * P4e (#643): reglene lagres bare mot grunnlaget virkningen ble regnet ut fra.
  * En endring i kalenderen, kvalifikasjonene eller et medlemskap som er i gang,
  * gjør at lagringen venter og avvises (`PT412`); en endring som kommer etter,
  * venter på lagringen og kontrolleres mot de nye reglene.
+ *
  * Bare syntetiske kontoer og medarbeidere, i syntetiske fagmiljøer.
  */
 import { INTERN_AUTH_DOMENE } from '@delt/brukernavn'
@@ -1282,6 +1289,100 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
   })
 
   // K-DAT-6 (personal.md §8.7 «Ytelse»): et fagmiljø med 30 medarbeidere og statuser hele arbeidsåret.
+  describe('når påminnelsene lagres mens kollegaens vakt endres (P6, K-VAR-1), i et fagmiljø der medlemmene er medarbeiderne', () => {
+    const kollega = () => iR[KONTO.kollega]!
+    type Valg = { status: string; dager: number; kl: string }[]
+    const DAGEN_FOER: Valg = [{ status: 'referent', dager: 1, kl: '15:00' }]
+    const versjonen = (db: string) => psql(db, `select personal.paaminnelsesversjon(${R}, '${KONTO.kollega}')`)
+    /** Kollegaens lagring av valgene, fra versjonen som er lagret nå (som appen). */
+    const lagreValg = (db: string, valg: Valg) =>
+      `${som(KONTO.kollega)} select public.personal_lagre_paaminnelser(${R}, '${JSON.stringify(valg)}', '${versjonen(db)}');`
+    /** Planleggerens publiserte endring av kollegaens dag. */
+    const vakt = (status: string | null, revisjon: number | null = null) =>
+      `${som(KONTO.planlegger1)} select public.personal_endre_kalender(${R}, '${JSON.stringify([{ medarbeider: kollega(), dato, revisjon, status }])}');`
+    /** De planlagte påminnelsene til kollegaen, med klokkeslettet i Oslo. */
+    const planlagt = (db: string) =>
+      psql(
+        db,
+        `select coalesce(string_agg(to_char(kl at time zone 'Europe/Oslo', 'YYYY-MM-DD HH24:MI'), ',' order by kl), '')
+         from intern.enhetsvarsler where formal = 'kalender' and bruker_id = '${KONTO.kollega}' and ferdig_kl is null`,
+      )
+    const dagenFoer = (kl: string) => `${addDays(dato, -1)} ${kl}`
+
+    /**
+     * Lagringen og vakten i hver sin transaksjon, i rekkefølgen `forst`. Den
+     * som lagrer valgene, holder låsen for kollegaens påminnelser til den er
+     * ferdig, så vaktens commit venter på den (uten vranglås), og avgjør
+     * deretter med det som er lagret.
+     */
+    async function samtidigLagring(db: string, forst: 'lagringen' | 'vakten', valg: Valg, status: string | null, revisjon: number | null = null) {
+      const lagring = new Okt(db)
+      const endring = new Okt(db)
+      const lagre = lagreValg(db, valg)
+      try {
+        expect(await lagring.kjor('begin;')).toBe('00000')
+        expect(await endring.kjor('begin;')).toBe('00000')
+        for (const steg of forst === 'lagringen' ? [() => lagring.kjor(lagre), () => endring.kjor(vakt(status, revisjon))] : [() => endring.kjor(vakt(status, revisjon)), () => lagring.kjor(lagre)])
+          expect(await steg()).toBe('00000')
+        const commit = endring.send('commit;')()
+        expect(await endring.venterFortsatt(commit, 500)).toBe(true)
+        expect(await lagring.kjor('commit;')).toBe('00000')
+        expect(await commit).toBe('00000')
+      } finally {
+        lagring.avslutt()
+        endring.avslutt()
+      }
+    }
+
+    for (const forst of ['lagringen', 'vakten'] as const) {
+      it(`planlegger én påminnelse når den første lagres mens en ny vakt publiseres (${forst} først)`, async () => {
+        const db = nyDatabase()
+        await samtidigLagring(db, forst, DAGEN_FOER, 'referent')
+        expect(planlagt(db)).toBe(dagenFoer('15:00'))
+      }, 30_000)
+
+      it(`planlegger ingen når den siste fjernes mens en ny vakt publiseres (${forst} først)`, async () => {
+        const db = nyDatabase()
+        psql(db, `begin; ${lagreValg(db, DAGEN_FOER)} commit;`)
+        await samtidigLagring(db, forst, [], 'referent')
+        expect(planlagt(db)).toBe('')
+      }, 30_000)
+
+      it(`planlegger den nye når den endres mens en ny vakt publiseres (${forst} først)`, async () => {
+        const db = nyDatabase()
+        psql(db, `begin; ${lagreValg(db, DAGEN_FOER)} commit;`)
+        await samtidigLagring(db, forst, [{ status: 'referent', dager: 1, kl: '08:00' }], 'referent')
+        expect(planlagt(db)).toBe(dagenFoer('08:00'))
+      }, 30_000)
+    }
+
+    it('planlegger én når vakten er publisert før den første påminnelsen lagres', async () => {
+      const db = nyDatabase()
+      const lagring = new Okt(db)
+      const endring = new Okt(db)
+      try {
+        // Lagringens transaksjon er åpnet før vakten publiseres, men lagrer etterpå.
+        expect(await lagring.kjor('begin;')).toBe('00000')
+        expect(await endring.kjor(`begin; ${vakt('referent')} commit;`)).toBe('00000')
+        expect(await lagring.kjor(lagreValg(db, DAGEN_FOER))).toBe('00000')
+        expect(await lagring.kjor('commit;')).toBe('00000')
+      } finally {
+        lagring.avslutt()
+        endring.avslutt()
+      }
+      expect(planlagt(db)).toBe(dagenFoer('15:00'))
+    }, 30_000)
+
+    it('avlyser påminnelsen når vakten fjernes mens valget lagres på nytt', async () => {
+      const db = nyDatabase()
+      psql(db, `begin; ${lagreValg(db, DAGEN_FOER)} ${vakt('referent')} commit;`)
+      expect(planlagt(db)).toBe(dagenFoer('15:00'))
+      const revisjon = Number(psql(db, `select revisjon from personal.oppforinger where medarbeider_id = '${kollega()}' and dato = '${dato}'`))
+      await samtidigLagring(db, 'lagringen', DAGEN_FOER, null, revisjon)
+      expect(planlagt(db)).toBe('')
+    }, 30_000)
+  })
+
   describe('med 30 medarbeidere og statuser hele arbeidsåret', () => {
     const FRIST_MS = 1000
     const ar = Number(todayIn('Europe/Oslo').slice(0, 4))

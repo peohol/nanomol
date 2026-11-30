@@ -1244,8 +1244,8 @@ bindende detaljspesifikasjon.
   fritak; aldri forventet, avvik, vaktandel eller ledige dager. Alle som er
   med i kalenderen minst én dag i tidsrommet, står i tabellen, også med 0
   (ingen vakter av typen); utvalget avhenger ikke av fritak, vaktandel,
-  kvalifikasjoner eller forventet belastning. Påminnelsene
-  (P6) settes inn i fanen.
+  kvalifikasjoner eller forventet belastning. Under dem
+  står Varsler med påminnelsene og endringsvarselet (P6, `Kalendervarsler`).
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
   redigering, ikke en sammenpresset tabell.
@@ -1277,6 +1277,20 @@ bindende detaljspesifikasjon.
 - Infrastrukturen er Devs felles varsler på enheten
   ([#600](https://github.com/peohol/ousfar/issues/600)); Personal lager
   ingen egen. Chatvalg styrer ikke kalendervalg.
+
+Bygd i P6 ([#640](https://github.com/peohol/ousfar/issues/640),
+[personal-database.md](personal-database.md), «Påminnelser og
+endringsvarsel»): oppgavetypene er statusene som er fremhevet i oppsettet
+(vaktene og Referent i piloten); høyst tre påminnelser per oppgavetype, fra
+samme dag til sju dager før. Til avklaringen i §3.4 viser påminnelsen verken
+oppgaven eller dagen, og endringsvarselet er alltid nøytralt. Enheten viser
+alltid den faste teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner
+bare Kalender i fagmiljøet brukeren arbeider i (runde 8, docs/chatvarsler.md,
+«Hva varselet viser»): adressen serveren lager, med dagen og fagmiljøet
+(`#/kalender/dag/<dato>/<fagmiljø-ID>`, med tilbud om bytte), åpnes bare fra
+appen, aldri fra varselet, så en tidligere kontos lenke aldri følger med til
+en annen konto på enheten. Valgene står i varselinnstillingene og nederst i «Mine vakter».
+K-VAR-4 følger av de felles varslene (#600) og prøves på enhetene i P7.
 
 | ID | Krav |
 | --- | --- |

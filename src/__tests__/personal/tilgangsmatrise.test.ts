@@ -77,6 +77,8 @@ interface Kontekst {
   medlem: string
   /** Oppsettet som gjelder, som `personal_lagre_oppsett` tar imot det. */
   oppsett: unknown
+  /** Versjonen av påminnelsene til kollegaen (den laveste rollen), bundet til kontoen og fagmiljøet. */
+  paaminnelsesversjon: string
   /** Stempelet for grunnlaget virkningen regnes ut fra (`personal_virkningsgrunnlag`, P4e). */
   stempel: string
 }
@@ -198,6 +200,17 @@ const INNGANGER: Record<string, Inngang> = {
     minste: 'planner',
     argumenter: (k) => [k.fagmiljo, k.kladdrevisjon, k.udekket],
     endrer: ['publiseringer', 'vaktplaner', 'kladder'],
+  },
+  'personal_paaminnelser(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (v: { versjon: string; paaminnelser: unknown[] }, k) => v.versjon === k.paaminnelsesversjon && Array.isArray(v.paaminnelser),
+  },
+  'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify([{ status: S_ID.duty1, dager: 1, kl: '15:00' }]), k.paaminnelsesversjon],
+    endrer: ['paaminnelser'],
+    svar: (v: { versjon: string }, k) => v.versjon !== k.paaminnelsesversjon,
   },
   'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': {
     minste: 'planner',
@@ -368,8 +381,8 @@ async function kode(person: string | null, sql: string, argumenter: unknown[]): 
   return (await feilFra(() => som(p.db, person, (tx) => tx.query(sql, argumenter))))?.code ?? null
 }
 
-/** Leser det argumentene trenger i fagmiljøet, som den lokale administratoren og planleggeren. */
-async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, annen: string, medlem: string): Promise<Kontekst> {
+/** Leser det argumentene trenger i fagmiljøet, som den lokale administratoren, planleggeren og kollegaen. */
+async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, kollega: string, annen: string, medlem: string): Promise<Kontekst> {
   const g = await grunnlag(p, admin, fagmiljo)
   const dag = arbeidsdag(21)
   const borteDag = arbeidsdag(14)
@@ -392,6 +405,7 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
     udekket: (JSON.parse(krav!.detail!) as { udekket: number }).udekket,
     medlem,
     oppsett: { enhet: { timeZone: g.enhet!.timeZone, workYearStartMonth: g.enhet!.workYearStartMonth, hideWeekendsByDefault: g.enhet!.hideWeekendsByDefault }, regler: gjeldende },
+    paaminnelsesversjon: (await p.kall<{ versjon: string }>(kollega, 'select public.personal_paaminnelser($1)', [fagmiljo])).versjon,
     stempel: (await p.kall<{ stempel: string }>(admin, 'select public.personal_virkningsgrunnlag($1)', [fagmiljo])).stempel,
   }
 }
@@ -455,7 +469,7 @@ beforeAll(async () => {
   const ekstra = (await p.db.query<{ id: string }>(`select id from public.profiles where username = 'test.ekstraq'`)).rows[0]!.id
 
   miljo.Q = {
-    kontekst: await lesKontekst(q.id, q.konto.adminQ, q.konto.planQ, medarbeider('Eli'), ekstra),
+    kontekst: await lesKontekst(q.id, q.konto.adminQ, q.konto.planQ, q.konto.kollegaQ, medarbeider('Eli'), ekstra),
     roller: { 'lokal administrator': 'localAdmin', vaktplanansvarlig: 'planner', kollega: 'reader', 'meldt inn igjen': 'reader' },
     utenfor: {
       'lokal administrator i et annet fagmiljø': r.konto.adminR,
@@ -481,7 +495,7 @@ beforeAll(async () => {
   ])
   await publiseringOgKladd(p.S, p.id('adminB'), syntetisk('Jonas Vik'), syntetisk('Sanna Myhre'))
   miljo.S = {
-    kontekst: await lesKontekst(p.S, p.id('arkitektB'), p.id('adminB'), syntetisk('Maja Holte'), p.id('vanligB')),
+    kontekst: await lesKontekst(p.S, p.id('arkitektB'), p.id('adminB'), p.id('vanligB'), syntetisk('Maja Holte'), p.id('vanligB')),
     roller: { 'lokal administrator': 'localAdmin', vaktplanansvarlig: 'planner', kollega: 'reader', 'systemarkitekt som kollega': 'reader' },
     utenfor: {
       'lokal administrator i Q': q.konto.adminQ,

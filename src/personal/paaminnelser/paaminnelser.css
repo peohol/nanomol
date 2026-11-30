@@ -1,0 +1,61 @@
+/* Påminnelsene i kalenderen (P6), under valget i varselinnstillingene og i «Mine vakter». */
+
+.paaminnelser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  margin-top: var(--rom-3);
+}
+
+.paaminnelser__merknad {
+  margin: 0;
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.paaminnelser__oppgave {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  margin: 0;
+  padding: var(--rom-3) 0 0;
+  border: 0;
+  border-top: var(--kant) solid var(--linje);
+}
+
+.paaminnelser__navn {
+  padding: 0;
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-halvfet);
+}
+
+.paaminnelser__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paaminnelser__rad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.paaminnelser__kl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+  font-size: var(--tekst-liten);
+}
+
+.kalendervarsler {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  margin-top: var(--rom-7);
+}

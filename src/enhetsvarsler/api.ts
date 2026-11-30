@@ -4,6 +4,7 @@
  * push-tjenesten), som var der først.
  */
 import { klient } from '../auth/klient'
+import { rpcForKonto } from '../auth/kontobundet'
 import { lesFormalvalg, type Formalvalg } from './formal'
 
 export async function hentFormalvalg(): Promise<Formalvalg[]> {
@@ -12,7 +13,8 @@ export async function hentFormalvalg(): Promise<Formalvalg[]> {
   return lesFormalvalg(data)
 }
 
-export async function settFormalvalg(formal: string, pa: boolean): Promise<void> {
-  const { error } = await klient().rpc('sett_enhetsvarselvalg', { formal, pa })
+/** Lagrer valget for `bruker`, bare med hens innlogging (`kontobundet.ts`). */
+export async function settFormalvalg(formal: string, pa: boolean, bruker: string): Promise<void> {
+  const { error } = await rpcForKonto(bruker, 'sett_enhetsvarselvalg', { formal, pa })
   if (error) throw new Error('Kunne ikke lagre valget. Prøv igjen.')
 }

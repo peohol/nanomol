@@ -5,12 +5,18 @@
  * selv når en melding er lagret; appen sender ingenting.
  */
 import { klient } from '../auth/klient'
-import { lagChatvarsler, type Varselserver } from './enhet'
+import { innlogget, innlogging, rpcForKonto } from '../auth/kontobundet'
+import { EndepunktOpptatt, LAASNAVN, lagChatvarsler, type Varselserver } from './enhet'
 
 const FUNKSJON = 'chatvarsel'
 
-async function rpc(navn: string, argumenter: Record<string, unknown>): Promise<void> {
-  const { error } = await klient().rpc(navn, argumenter)
+/** Endepunktet står på en annen konto (`lagre_pushabonnement`). */
+const OPPTATT = 'PT409'
+
+/** Med `bruker` bare med innloggingen til den kontoen, så abonnementet aldri knyttes til en annen. */
+async function rpc(navn: string, argumenter: Record<string, unknown>, bruker?: string): Promise<void> {
+  const { error } = await (bruker ? rpcForKonto(bruker, navn, argumenter) : klient().rpc(navn, argumenter))
+  if (error?.code === OPPTATT) throw new EndepunktOpptatt()
   if (error) throw new Error('Kunne ikke lagre valget. Prøv igjen.')
 }
 
@@ -20,8 +26,8 @@ export const varselserver: Varselserver = {
     if (error || typeof data?.nokkel !== 'string') throw new Error('Varsler kan ikke slås på akkurat nå. Prøv igjen senere.')
     return data.nokkel
   },
-  lagre: (a) => rpc('lagre_pushabonnement', { endepunkt: a.endepunkt, p256dh: a.p256dh, auth: a.auth }),
-  slett: (endepunkt) => rpc('slett_pushabonnement', { endepunkt }),
+  lagre: (a, bruker) => rpc('lagre_pushabonnement', { endepunkt: a.endepunkt, p256dh: a.p256dh, auth: a.auth }, bruker),
+  slett: (endepunkt, bruker) => rpc('slett_pushabonnement', { endepunkt }, bruker),
 }
 
 /** Varslene på denne enheten, eller `null` utenfor en nettleser. */
@@ -39,16 +45,26 @@ export const chatvarsler =
           }
         })(),
         server: varselserver,
+        innlogget,
+        innlogging,
+        laas: window.navigator.locks ? <T,>(operasjon: () => Promise<T>) => window.navigator.locks.request(LAASNAVN, operasjon) as Promise<T> : null,
+        vedLagerendring: (lytter) => {
+          const vedEndring = (h: StorageEvent) => lytter(h.key)
+          window.addEventListener('storage', vedEndring)
+          return () => window.removeEventListener('storage', vedEndring)
+        },
         grunnadresse: document.baseURI,
       })
 
 /**
- * Før utlogging: abonnementet på enheten avsluttes og slettes, så den som har
- * logget ut, ikke får varsler her. Venter høyst tre sekunder; utloggingen
- * går uansett. Et abonnement som ble stående, avsluttes ved neste innlogging
- * på enheten, eller slettes når push-tjenesten sier at det er borte.
+ * Før utlogging: varslene som vises på enheten, fjernes, abonnementet
+ * avsluttes på enheten, og slettingen hos serveren sendes mens kontoen er
+ * logget inn. Venter høyst tre sekunder; utloggingen går uansett, og
+ * avslutningen på enheten fortsetter. Står abonnementet igjen, sier
+ * innloggingssiden fra (`Uavklartevarsler`); det avsluttes ved neste
+ * innlogging på enheten, eller slettes når push-tjenesten sier at det er borte.
  */
-export async function avsluttVarslerVedUtlogging(): Promise<void> {
-  if (!chatvarsler) return
-  await Promise.race([chatvarsler.vedUtlogging().catch(() => undefined), new Promise((ferdig) => setTimeout(ferdig, 3000))])
+export async function avsluttVarslerVedUtlogging(bruker: string | null): Promise<void> {
+  if (!chatvarsler || !bruker) return
+  await Promise.race([chatvarsler.vedUtlogging(bruker).catch(() => undefined), new Promise((ferdig) => setTimeout(ferdig, 3000))])
 }

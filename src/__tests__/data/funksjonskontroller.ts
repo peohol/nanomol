@@ -269,6 +269,9 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': 'personal',
   'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': 'personal',
   'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': 'personal',
+  // #640 (P6): den innloggedes egne påminnelser i kalenderen.
+  'personal_paaminnelser(fagmiljo uuid)': 'personal',
+  'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)': 'personal',
   // #643 (P4e): grunnlaget for virkningen av et nytt oppsett, og lagringen når grunnlaget er det samme.
   'personal_virkningsgrunnlag(fagmiljo uuid)': 'personal',
   'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)': 'personal',

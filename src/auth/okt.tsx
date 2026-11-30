@@ -186,9 +186,9 @@ export function OktProvider({ children }: { children: ReactNode }) {
   }, [brukerId])
 
   const loggUt = useCallback(async () => {
-    await avsluttVarslerVedUtlogging()
+    await avsluttVarslerVedUtlogging(brukerId)
     await api.loggUt()
-  }, [])
+  }, [brukerId])
 
   const verdi = useMemo<Oktverdi>(() => {
     const klar = oktAvklart && (brukerId === null || profilFor === brukerId)

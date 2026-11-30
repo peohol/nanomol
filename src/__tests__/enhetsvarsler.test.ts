@@ -12,7 +12,7 @@
  */
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { pushemne, VARSELSTI } from '@delt/enhetsvarsel'
+import { FAST_VARSEL, pushemne, VARSELSTI, type Enhetsvarselinnhold } from '@delt/enhetsvarsel'
 import { lesEnhetsvarsler, sendEnhetsvarsler, type Varseldatabase } from '../../supabase/functions/_edge/enhetsvarsler'
 import type { Bytes } from '../../supabase/functions/_edge/webpush'
 import { LAGRINGSJOBBER, type Ryddesvar } from '../drift/gruppechatLagringstid'
@@ -489,12 +489,8 @@ describe('utsendingen fra Edge-funksjonen', () => {
     for (const e of [enheter.arkitektB, enheter.arkitektB2]) {
       const m = push.mottatt.find((x) => x.url === e.abonnement.endepunkt)!
       expect(m.hoder.Topic).toBe(pushemne(rad!.id))
-      expect(JSON.parse(await dekrypter(m.kropp, e))).toEqual({
-        tittel: 'Prøve',
-        tekst: 'Syntetisk påminnelse',
-        sti: '#/prove/dag-1',
-        merke: `${FORMAL}:a`,
-      })
+      // Til enheten går bare den faste teksten og delen av appen.
+      expect(JSON.parse(await dekrypter(m.kropp, e))).toEqual({ ...FAST_VARSEL, sti: '#/prove' })
     }
     expect(await rader()).toMatchObject([{ nokkel: 'a', ferdig: true }])
   })
@@ -575,9 +571,11 @@ describe('utsendingen fra Edge-funksjonen', () => {
     }
   }
   const send = async (db: Varseldatabase, push = pushtjeneste()) => ({
-    utfall: await sendEnhetsvarsler({ db, nokler: await nyeVapidnokler(), kontakt: 'https://ousfar.example', hent: push.hent, vent }),
+    utfall: await sendEnhetsvarsler({ db, nokler: await nyeVapidnokler(), kontakt: 'https://ousfar.example', hent: push.hent, vent, vis: innholdet }),
     push,
   })
+  /** Innholdet fra kilden uendret, for å se hvilken versjon som ble sendt (til enheten sendes ellers bare den faste teksten). */
+  const innholdet = (i: Enhetsvarselinnhold) => i
   const tekster = async (push: ReturnType<typeof pushtjeneste>) =>
     Promise.all(push.mottatt.map(async (m) => (JSON.parse(await dekrypter(m.kropp, enheter.arkitektB)) as { tekst: string }).tekst))
 
@@ -635,6 +633,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
         kontakt: 'https://ousfar.example',
         hent: hentPush,
         vent,
+        vis: innholdet,
       })
       expect(await tekster(push)).toEqual(['Syntetisk påminnelse'])
       expect(await rader()).toMatchObject([{ nokkel: 'a', versjon: 2, ferdig: true }])
@@ -662,7 +661,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
       return { push, iGang, slipp, hent: hentPush }
     }
     const utsending = (hent: typeof fetch) =>
-      sendEnhetsvarsler({ db: tjenesteklient(), nokler, kontakt: 'https://ousfar.example', hent, vent })
+      sendEnhetsvarsler({ db: tjenesteklient(), nokler, kontakt: 'https://ousfar.example', hent, vent, vis: innholdet })
     let nokler: Awaited<ReturnType<typeof nyeVapidnokler>>
     let kl: string
 
