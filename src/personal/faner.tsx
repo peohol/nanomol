@@ -19,6 +19,7 @@ import { Kalenderside } from './kalender/Kalender'
 import { Vaktfordelingside } from './kalender/Vaktfordeling'
 import { Medarbeidere } from './medarbeidere/Medarbeidere'
 import { Minevakterside } from './mine/Minevakter'
+import { Regler } from './regler/Regler'
 
 /** Det hver fane får: fagmiljøet og grunnlaget for kalenderen der. */
 export interface Faneinnhold {
@@ -46,6 +47,7 @@ export const KALENDERFANEDEFINISJONER: readonly Kalenderfanedefinisjon[] = [
   { id: 'mine', navn: 'Mine vakter', ikon: 'minevakter', vis: (rolle) => can(rolle, 'view'), Innhold: Minevakterside },
   { id: 'vaktfordeling', navn: 'Vaktfordeling', ikon: 'vaktfordeling', vis: (rolle) => can(rolle, 'editCalendar'), Innhold: Vaktfordelingside },
   { id: 'medarbeidere', navn: 'Medarbeidere', ikon: 'grupper', vis: (rolle) => can(rolle, 'editPeople'), Innhold: Medarbeidere },
+  { id: 'regler', navn: 'Regler', ikon: 'regler', vis: (rolle) => can(rolle, 'editRules'), Innhold: Regler },
 ]
 
 /** Fanene rollen ser. Selve kalenderen ser alle som ser siden. */

@@ -187,12 +187,20 @@ export function applyToCells(state: PlannerState, role: Role, cells: Cell[], op:
 // Regler: statuskatalog, bemanningsbehov og fordelingsvekter
 // ---------------------------------------------------------------------------
 
+/**
+ * Bemanningen en dag for én bemannet status før og etter en regelendring:
+ * behovet, de udekkede plassene og overskuddet (gyldige registreringer utover
+ * behovet). Et overskudd gjør ingen registrering ugyldig.
+ */
 export interface CoverageChange {
   date: IsoDate;
   statusId: string;
+  requiredBefore: number;
   required: number;
   missingBefore: number;
   missingAfter: number;
+  surplusBefore: number;
+  surplusAfter: number;
 }
 
 export interface PresenceChange {
@@ -207,7 +215,7 @@ export interface RuleImpact {
   newlyInvalid: { entry: CalendarEntry; reasons: string[] }[];
   /** Fremtidige registreringer som var ugyldige og blir gyldige. */
   newlyValid: CalendarEntry[];
-  /** Dager og statuser der antallet udekkede plasser endres. */
+  /** Dager og statuser der behovet, antallet udekkede plasser eller overskuddet endres. */
   coverage: CoverageChange[];
   /** Personer og dager der tilstedeværelsen endres (f.eks. når en status bytter kategori). */
   presence: PresenceChange[];
@@ -242,15 +250,19 @@ export function ruleImpact(before: PlannerState, afterRules: RuleSet, from: IsoD
     if (a !== b) presence.push({ personId: e.personId, date: e.date, before: a, after: b });
   }
   const coverage: CoverageChange[] = [];
+  const ingen = { required: 0, missing: 0, surplus: 0 };
   for (let d = from; d <= horizon; d = addDays(d, 1)) {
     const was = new Map(dayCoverage(before, d, from).map((sl) => [sl.status.id, sl]));
+    const change = (statusId: string, b: typeof ingen, a: typeof ingen) => {
+      if (b.required !== a.required || b.missing !== a.missing || b.surplus !== a.surplus)
+        coverage.push({ date: d, statusId, requiredBefore: b.required, required: a.required, missingBefore: b.missing, missingAfter: a.missing, surplusBefore: b.surplus, surplusAfter: a.surplus });
+    };
     for (const sl of dayCoverage(after, d, from)) {
-      const missingBefore = was.get(sl.status.id)?.missing ?? 0;
+      change(sl.status.id, was.get(sl.status.id) ?? ingen, sl);
       was.delete(sl.status.id);
-      if (missingBefore !== sl.missing) coverage.push({ date: d, statusId: sl.status.id, required: sl.required, missingBefore, missingAfter: sl.missing });
     }
-    // Bemanningskrav som faller bort helt.
-    for (const sl of was.values()) if (sl.missing) coverage.push({ date: d, statusId: sl.status.id, required: 0, missingBefore: sl.missing, missingAfter: 0 });
+    // Bemanningskrav som faller bort helt: det som var udekket eller i overskudd, er ikke det lenger.
+    for (const sl of was.values()) change(sl.status.id, sl, ingen);
   }
   return { newlyInvalid, newlyValid, coverage, presence, horizon };
 }
@@ -279,6 +291,9 @@ function layoutErrors(rules: RuleSet): string[] {
   }
   return errors;
 }
+
+/** Største antall per dag i et bemanningsbehov: én for en status som er én per dag. */
+export const staffingMax = (def: Pick<StatusDefinition, 'uniquePerDay'>): number => (def.uniquePerDay ? 1 : 20);
 
 export function validateRules(rules: RuleSet): string[] {
   const errors: string[] = layoutErrors(rules);
@@ -309,7 +324,7 @@ export function validateRules(rules: RuleSet): string[] {
     }
     // Fravær skal aldri kunne gi gyldig bemanning: alt som bemannes, regnes som fysisk til stede (A-STA-09).
     if (!def.present) errors.push(`«${def.name}» brukes i bemanningsbehov og må regnes som fysisk til stede.`);
-    const max = def.uniquePerDay ? 1 : 20;
+    const max = staffingMax(def);
     if (s.perWeekday.length !== 7 || s.perWeekday.some((n) => !Number.isInteger(n) || n < 0 || n > max)) errors.push(`Bemanningsbehovet for «${def.name}» må være hele tall mellom 0 og ${max}.`);
     // Et behov på en dag som ikke er arbeidsdag, kunne aldri dekkes: statuser som er til stede, gjelder bare arbeidsdager.
     const cal = workCalendarOf(rules);

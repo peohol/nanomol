@@ -750,7 +750,9 @@ describe('rullingen', () => {
     const mal = RULLET + 300 - OVER
 
     await nesteBilde()
-    expect(steder()).toEqual([RULLET])
+    // Så lenge klokka står, står siden der den var. Et tregt testmiljø kan rekke flere bilder før dette.
+    expect(steder().length).toBeGreaterThan(0)
+    expect(new Set(steder())).toEqual(new Set([RULLET]))
     klokke = 200
     await nesteBilde()
     expect(steder().at(-1)).toBeGreaterThan(RULLET)

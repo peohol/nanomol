@@ -21,6 +21,8 @@ export class Kalenderfeil extends Error {
     message: string,
     readonly konflikt: boolean,
     readonly udekket?: number,
+    /** Feilkoden fra databasen, som `PT412` når grunnlaget er endret siden det ble lest. */
+    readonly kode?: string,
   ) {
     super(message)
     this.name = 'Kalenderfeil'
@@ -46,7 +48,7 @@ export function tilKalenderfeil(feil: Databasefeil & { details?: string }): Erro
   if (feil.code === 'P0002') return new FinnesIkke()
   const melding = feil.message?.trim() ?? ''
   const udekket = feil.code === 'PT428' ? udekketI(feil.details) : undefined
-  return new Kalenderfeil(/^\p{Lu}/u.test(melding) ? melding : uventetFeil(feil), feil.code === 'PT409', udekket)
+  return new Kalenderfeil(/^\p{Lu}/u.test(melding) ? melding : uventetFeil(feil), feil.code === 'PT409', udekket, feil.code)
 }
 
 export async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {

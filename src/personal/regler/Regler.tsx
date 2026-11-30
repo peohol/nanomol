@@ -1,0 +1,575 @@
+import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, workCalendarOf } from '@delt/personal/catalog'
+import { staffingMax } from '@delt/personal/commands'
+import { can } from '@delt/personal/permissions'
+import { statusIndex } from '@delt/personal/rules'
+import type { AllocationSettings, RuleSet, StaffCategory, StatusDefinition } from '@delt/personal/types'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Button } from '../../components/Button'
+import { Details } from '../../components/Details'
+import { lesTall } from '../../domain/thcTall'
+import { renskTall } from '../../domain/tallfelt'
+import { useBevart } from '../../oppdatering/Bevaring'
+import type { Faneinnhold } from '../faner'
+import { StatusIkon } from '../kalender/deler'
+import { lesKalendergrunnlag, type Kalendergrunnlag } from '../kalender/data'
+import { useDagensDato } from '../kalender/klokke'
+import { toneKlasse } from '../kalender/visning'
+import {
+  behovIRekkefolge,
+  erEndret,
+  fjernBehov,
+  fritakstekst,
+  gruppenavn,
+  leggTilBehov,
+  nyeBehov,
+  settAntall,
+  settBelastning,
+  settFordeling,
+  settHelligdager,
+  settRollevekt,
+  STANDARDVEKT,
+  UKEDAGER,
+  utkastfeil,
+  visTall,
+} from './modell'
+import { Virkning } from './Virkning'
+import '../kalender/kalender.css'
+import './regler.css'
+
+/**
+ * Navnet tallfeltenes tekst bevares under ved en oppdatering av appen: per
+ * fagmiljø, versjon og utkast. Når utkastet forkastes, lagres eller blir
+ * foreldet, skifter navnet, og teksten i feltene forsvinner med utkastet.
+ */
+const Bevaringsnavn = createContext<string | null>(null)
+
+/** Utkastet og versjonen av oppsettet det er laget fra. */
+interface Regelutkast {
+  versjon: number
+  regler: RuleSet
+}
+
+/**
+ * Fanen Regler (P4e, #643, docs/personal.md §8.6, A-REG-01–06): statuskatalogen
+ * skrivebeskyttet med vaktfritaket, bemanningsbehovene med rollevekt per
+ * stilling, og bak «Avanserte valg» belastningen og vektene i fordelingen
+ * (A-NY-15). Endringene samles i et utkast som overlever en oppdatering av
+ * appen, og lagres samlet etter at virkningen er vist (A-REG-04). Bare den
+ * som kan endre reglene, ser fanen (`faner.tsx`); databasen kontrollerer det
+ * igjen ved lagringen.
+ *
+ * Utkastet er bundet til versjonen det ble laget fra. Har noen andre lagret
+ * en ny versjon imens, forkastes det for godt med en melding, så det aldri
+ * lagres over den andres endring (A-REG-05).
+ */
+export function Regler({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
+  const lest = useMemo(() => {
+    try {
+      return lesKalendergrunnlag(grunnlag, fagmiljo.id)
+    } catch (e) {
+      return e as Error
+    }
+  }, [grunnlag, fagmiljo.id])
+  if (lest instanceof Error) return <p className="gruppeside__ingress">{lest.message}</p>
+  return <Regelside fagmiljo={fagmiljo.id} g={lest} hentPaNytt={hentPaNytt} />
+}
+
+function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalendergrunnlag; hentPaNytt: Faneinnhold['hentPaNytt'] }) {
+  const gjeldende = g.regelsett[g.regelsett.length - 1]!
+  const kanEndre = can(g.rolle, 'editRules')
+  const [lagret, setLagret] = useBevart<Regelutkast | null>(`personal-regler-${fagmiljo}`, null)
+  const [viser, setViser] = useBevart(`personal-regler-virkning-${fagmiljo}`, false)
+  const [melding, setMelding] = useState<'endretImens' | 'lagret' | null>(null)
+  /**
+   * Reglene er lagret fra versjonen `fra`, og den nye versjonen er ikke hentet
+   * ennå: skjemaet vises ikke, så den gamle versjonen ikke står som gjeldende
+   * eller kan endres videre, før den nye er hentet (`feil`: hentingen gikk ikke).
+   */
+  const [etterLagring, setEtterLagring] = useState<{ fra: number; feil: boolean } | null>(null)
+
+  // Står fanen åpen over midnatt, hentes oppsettet med den nye dagen, så
+  // virkningen regnes fra den dagen en lagring gjelder fra (K-DAT-4).
+  const iDagNaa = useDagensDato(g.enhet.timeZone)
+  const hentetFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (iDagNaa <= g.iDag || hentetFor.current === iDagNaa) return
+    hentetFor.current = iDagNaa
+    void hentPaNytt()
+  }, [iDagNaa, g.iDag, hentPaNytt])
+
+  const gjelder = lagret !== null && lagret.versjon === gjeldende.version
+  const utkast = gjelder ? lagret.regler : gjeldende
+  // Et utkast fra en eldre versjon forkastes med en gang, så det ikke kan bli gjeldende igjen.
+  const foreldet = lagret !== null && !gjelder
+  // Hvert utkast har sitt nummer; tallfeltenes tekst hører til det, og forsvinner med det.
+  const [utkastnr, setUtkastnr] = useBevart(`personal-regler-utkastnr-${fagmiljo}`, 0)
+  const avsluttUtkast = useCallback(() => {
+    setLagret(null)
+    setViser(false)
+    setUtkastnr((n) => n + 1)
+  }, [setLagret, setViser, setUtkastnr])
+  useEffect(() => {
+    if (!foreldet) return
+    avsluttUtkast()
+    setMelding('endretImens')
+  }, [foreldet, avsluttUtkast])
+
+  const nyeHentet = etterLagring !== null && gjeldende.version > etterLagring.fra
+  useEffect(() => {
+    if (!nyeHentet) return
+    setEtterLagring(null)
+    setMelding('lagret')
+  }, [nyeHentet])
+  const hentDeNye = useCallback(async () => {
+    setEtterLagring((e) => e && { ...e, feil: false })
+    if (!(await hentPaNytt())) setEtterLagring((e) => e && { ...e, feil: true })
+  }, [hentPaNytt])
+  // Svaret på en lagring gjelder bare utkastet den ble startet fra.
+  const utkastetNaa = useRef(utkastnr)
+  utkastetNaa.current = utkastnr
+  const lagretFra = (nr: number, fra: number) => {
+    if (utkastetNaa.current !== nr) return
+    avsluttUtkast()
+    setMelding(null)
+    setEtterLagring({ fra, feil: false })
+    void hentDeNye()
+  }
+
+  const endre = (fn: (r: RuleSet) => RuleSet) => {
+    setMelding(null)
+    setLagret({ versjon: gjeldende.version, regler: fn(utkast) })
+  }
+  const endret = erEndret(utkast, gjeldende)
+  const feil = useMemo(() => (endret ? utkastfeil(utkast) : []), [endret, utkast])
+  const forkast = avsluttUtkast
+
+  return (
+    <Bevaringsnavn.Provider value={`personal-regler-${fagmiljo}-v${gjeldende.version}-${utkastnr}`}>
+    <div className="gruppeside__del personalregler">
+      {melding === 'endretImens' && (
+        <p className="notis" role="status">
+          Reglene er endret av noen andre siden du begynte. Her er de som gjelder nå.
+        </p>
+      )}
+      {melding === 'lagret' && (
+        <p className="notis" role="status">
+          Reglene er lagret og gjelder fra i dag.
+        </p>
+      )}
+      {etterLagring && (
+        <div className="notis" role="status">
+          {etterLagring.feil ? (
+            <>
+              <p>Reglene er lagret, men de nye reglene kunne ikke hentes.</p>
+              <Button variant="kant" onClick={() => void hentDeNye()}>
+                Prøv igjen
+              </Button>
+            </>
+          ) : (
+            <p>Reglene er lagret. De nye reglene hentes …</p>
+          )}
+        </div>
+      )}
+      <Statuskatalog regler={gjeldende} />
+      {/* Bare den gjeldende versjonen kan vises og endres; rett etter en lagring er den ikke hentet ennå. */}
+      {!etterLagring && (
+        <>
+          <Bemanningsbehov regler={utkast} kanEndre={kanEndre} onEndre={endre} />
+          <Rollevekter regler={utkast} stillinger={g.kategorier} kanEndre={kanEndre} onEndre={endre} />
+          <Details summary="Avanserte valg">
+            <div className="personalregler__avansert">
+              <Belastning regler={utkast} kanEndre={kanEndre} onEndre={endre} />
+              <Fordelingsvekter regler={utkast} kanEndre={kanEndre} onEndre={endre} />
+            </div>
+          </Details>
+        </>
+      )}
+      {kanEndre && endret && !etterLagring && (
+        <div className="personalregler__lagring" role="region" aria-label="Ulagrede endringer">
+          <p>
+            <strong>Ulagrede endringer.</strong> De gjelder fra i dag når de er lagret.
+          </p>
+          {feil.length > 0 && (
+            <ul className="skjemafeil" role="alert">
+              {feil.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+          )}
+          <div className="personalregler__knapper">
+            <Button variant="subtle" onClick={forkast}>
+              Forkast
+            </Button>
+            <Button onClick={() => setViser(true)} disabled={feil.length > 0}>
+              Se virkningen og lagre
+            </Button>
+          </div>
+        </div>
+      )}
+      {kanEndre && endret && viser && feil.length === 0 && (
+        <Virkning
+          fagmiljo={fagmiljo}
+          versjon={gjeldende.version}
+          kilde={g}
+          tidssone={g.enhet.timeZone}
+          utkast={utkast}
+          onLukk={() => setViser(false)}
+          onLagret={() => lagretFra(utkastnr, gjeldende.version)}
+          onEndretImens={() => void hentPaNytt()}
+        />
+      )}
+    </div>
+    </Bevaringsnavn.Provider>
+  )
+}
+
+function Seksjon({ tittel, hjelp, children }: { tittel: string; hjelp?: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <section className="personalregler__seksjon" aria-labelledby={id}>
+      <h2 id={id} className="gruppeside__deltittel">
+        {tittel}
+      </h2>
+      {hjelp && <p className="felt__hjelp">{hjelp}</p>}
+      {children}
+    </section>
+  )
+}
+
+function Statusnavn({ def }: { def: StatusDefinition | undefined }) {
+  if (!def) return <span className="personaltabell__dempet">Ukjent status</span>
+  return (
+    <span className={`personalregler__status ${toneKlasse(def)}`}>
+      <StatusIkon def={def} /> {def.name}
+    </span>
+  )
+}
+
+/** Statuskatalogen, skrivebeskyttet (A-STA-06, A-REG-06). */
+function Statuskatalog({ regler }: { regler: RuleSet }) {
+  return (
+    <Seksjon tittel="Statuser">
+      <div className="personaltabell__ramme">
+        <table className="personaltabell" aria-label="Statuser">
+          <thead>
+            <tr>
+              <th scope="col">Status</th>
+              <th scope="col">Gruppe</th>
+              <th scope="col">Vaktfritak</th>
+            </tr>
+          </thead>
+          <tbody>
+            {regler.statuses.map((s) => (
+              <tr key={s.id}>
+                <th scope="row">
+                  <Statusnavn def={s} />
+                  {!s.active && <span className="personaltabell__dempet"> (utgått)</span>}
+                </th>
+                <td>{gruppenavn(regler, s.group)}</td>
+                <td>{fritakstekst(s)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Seksjon>
+  )
+}
+
+interface Endrer {
+  regler: RuleSet
+  kanEndre: boolean
+  onEndre: (fn: (r: RuleSet) => RuleSet) => void
+}
+
+/** Antall per ukedag og helligdager per bemanningsoppgave (A-REG-01), og hvilke statuser som bemannes. */
+function Bemanningsbehov({ regler, kanEndre, onEndre }: Endrer) {
+  const id = useId()
+  const [valgt, setNy] = useUtkastverdi('ny', '')
+  const statuser = statusIndex(regler)
+  const kalender = workCalendarOf(regler)
+  const kandidater = nyeBehov(regler)
+  // Et valg som ikke lenger kan få et nytt behov (en annen har lagt det til), står ikke igjen.
+  const ny = kandidater.some((s) => s.id === valgt) ? valgt : ''
+  const rader = behovIRekkefolge(regler)
+  // Helligdager kan bare bemannes når de er arbeidsdager (validateRules).
+  const helligdagerMulig = kalender.holidays || kalender.holidayCalendar === 'none'
+
+  return (
+    <Seksjon tittel="Bemanningsbehov" hjelp="Antall per dag. Bare disse fordeles automatisk.">
+      {rader.length === 0 ? (
+        <p className="personaltomt">Ingen statuser bemannes.</p>
+      ) : (
+        <div className="personaltabell__ramme">
+          <table className="personaltabell" aria-label="Bemanningsbehov">
+            <thead>
+              <tr>
+                <th scope="col">Status</th>
+                {UKEDAGER.map((d) => (
+                  <th key={d.kort} scope="col" className="personaltabell__midt">
+                    <abbr title={d.lang}>{d.kort}</abbr>
+                  </th>
+                ))}
+                <th scope="col" className="personaltabell__midt">
+                  Helligdager
+                </th>
+                {kanEndre && (
+                  <th scope="col">
+                    <span className="kun-skjermleser">Fjern</span>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rader.map((r) => {
+                const def = statuser.get(r.statusId)
+                const navn = def?.name ?? r.statusId
+                const maks = def ? staffingMax(def) : 1
+                return (
+                  <tr key={r.statusId}>
+                    <th scope="row">
+                      <Statusnavn def={def} />
+                    </th>
+                    {r.perWeekday.map((n, i) => (
+                      <td key={i} className="personaltabell__midt">
+                        {kalender.weekdays[i] === false && n === 0 ? (
+                          <span className="personaltabell__dempet" aria-label={`${navn}: ${UKEDAGER[i]!.lang} er ikke arbeidsdag`}>
+                            –
+                          </span>
+                        ) : maks === 1 ? (
+                          <input
+                            type="checkbox"
+                            checked={n > 0}
+                            disabled={!kanEndre}
+                            aria-label={`${navn} på ${UKEDAGER[i]!.lang}`}
+                            onChange={(e) => onEndre((x) => settAntall(x, r.statusId, i, e.target.checked ? 1 : 0))}
+                          />
+                        ) : (
+                          <Tall
+                            verdi={n}
+                            heltall
+                            etikett={`${navn} på ${UKEDAGER[i]!.lang}, antall`}
+                            disabled={!kanEndre}
+                            onEndre={(v) => onEndre((x) => settAntall(x, r.statusId, i, v ?? 0))}
+                          />
+                        )}
+                      </td>
+                    ))}
+                    <td className="personaltabell__midt">
+                      <input
+                        type="checkbox"
+                        checked={r.onHolidays}
+                        disabled={!kanEndre || (!helligdagerMulig && !r.onHolidays)}
+                        aria-label={`${navn} også på helligdager`}
+                        onChange={(e) => onEndre((x) => settHelligdager(x, r.statusId, e.target.checked))}
+                      />
+                    </td>
+                    {kanEndre && (
+                      <td className="personaltabell__hoyre">
+                        <Button variant="subtle" onClick={() => onEndre((x) => fjernBehov(x, r.statusId))} aria-label={`Fjern bemanningsbehovet for ${navn}`}>
+                          Fjern
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {kanEndre && kandidater.length > 0 && (
+        <div className="personalregler__rad">
+          <label className="kun-skjermleser" htmlFor={`${id}-ny`}>
+            Status som skal bemannes
+          </label>
+          <select id={`${id}-ny`} className="felt__inndata personalregler__valg" value={ny} onChange={(e) => setNy(e.target.value)}>
+            <option value="">Velg status …</option>
+            {kandidater.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="kant"
+            disabled={!ny}
+            onClick={() => {
+              onEndre((x) => leggTilBehov(x, ny, kalender.weekdays))
+              setNy('')
+            }}
+          >
+            Legg til
+          </Button>
+        </div>
+      )}
+    </Seksjon>
+  )
+}
+
+/** Rollevekten per stilling og bemanningsoppgave (A-REG-03, A-NY-19): stillingene er appens. */
+function Rollevekter({ regler, stillinger, kanEndre, onEndre }: Endrer & { stillinger: readonly StaffCategory[] }) {
+  const statuser = statusIndex(regler)
+  const rader = behovIRekkefolge(regler)
+  if (!rader.length || !stillinger.length) return null
+  return (
+    <Seksjon tittel="Rollevekt" hjelp="Andelen hver stilling får av vakttypen. Tomt felt teller 1.">
+      <div className="personaltabell__ramme">
+        <table className="personaltabell" aria-label="Rollevekt">
+          <thead>
+            <tr>
+              <th scope="col">Stilling</th>
+              {rader.map((r) => (
+                <th key={r.statusId} scope="col" className="personaltabell__midt">
+                  <Statusnavn def={statuser.get(r.statusId)} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {stillinger.map((s) => (
+              <tr key={s.id}>
+                <th scope="row">{s.name}</th>
+                {rader.map((r) => (
+                  <td key={r.statusId} className="personaltabell__midt">
+                    <Tall
+                      verdi={r.categoryWeights?.[s.id]}
+                      plassholder={visTall(STANDARDVEKT)}
+                      etikett={`Rollevekt for ${s.name} på ${statuser.get(r.statusId)?.name ?? r.statusId}`}
+                      disabled={!kanEndre}
+                      onEndre={(v) => onEndre((x) => settRollevekt(x, r.statusId, s.id, v))}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Seksjon>
+  )
+}
+
+/** Hvor tung hver vakttype er når vaktene spres (1 er vanlig). */
+function Belastning({ regler, kanEndre, onEndre }: Endrer) {
+  const statuser = statusIndex(regler)
+  const rader = behovIRekkefolge(regler)
+  if (!rader.length) return null
+  return (
+    <Seksjon tittel="Belastning" hjelp="Hvor tung vakttypen er. 1,5 teller som halvannen vakt når vaktene spres.">
+      <div className="personalregler__felter">
+        {rader.map((r) => (
+          <label key={r.statusId} className="felt">
+            <span className="felt__merkelapp">
+              <Statusnavn def={statuser.get(r.statusId)} />
+            </span>
+            <Tall verdi={r.load} plassholder="1" etikett={`Belastning for ${statuser.get(r.statusId)?.name ?? r.statusId}`} disabled={!kanEndre} onEndre={(v) => onEndre((x) => settBelastning(x, r.statusId, v))} />
+          </label>
+        ))}
+      </div>
+    </Seksjon>
+  )
+}
+
+/** Alle innstillingene i fordelingen: vektene i prioritert rekkefølge (Peder 26.11.2026), så tidsrommene og grensen. */
+const VEKTER: readonly { felt: keyof AllocationSettings; navn: string }[] = [
+  { felt: 'historyFairness', navn: 'Historisk utjevning' },
+  { felt: 'spacing', navn: 'Avstand mellom vakter' },
+  { felt: 'shortTerm', navn: 'Jevn belastning over tid' },
+  { felt: 'periodFairness', navn: 'Rettferdighet i perioden' },
+  { felt: 'weekday', navn: 'Variasjon i ukedager' },
+  { felt: 'mixedCategories', navn: 'Ulik stilling samme dag' },
+  { felt: 'stability', navn: 'Stabilitet ved ny fordeling' },
+  { felt: 'historyDays', navn: 'Tidshorisont for utjevning' },
+  { felt: 'shortWindowDays', navn: 'Det korte vinduet' },
+  { felt: 'catchUpLimit', navn: 'Største ekstra utjevning i én plan' },
+]
+
+/** Vektene for de myke målene i fordelingen (§6.1); harde krav og dekning går alltid foran. */
+function Fordelingsvekter({ regler, kanEndre, onEndre }: Endrer) {
+  const verdier = allocationSettings(regler)
+  return (
+    <Seksjon tittel="Vekter i fordelingen" hjelp="Høyere tall veier tyngre. Harde krav og dekning går alltid foran.">
+      <div className="personalregler__felter">
+        {VEKTER.map(({ felt, navn }) => {
+          const grense = isAllocationLimitedField(felt) ? ALLOCATION_FIELD_LIMITS[felt] : null
+          const enhet = grense ? (grense.unit === 'prosent' ? ' (%)' : ' (dager)') : ''
+          return (
+            <label key={felt} className="felt">
+              <span className="felt__merkelapp">
+                {navn}
+                {enhet}
+              </span>
+              <Tall verdi={verdier[felt]} heltall={grense !== null} etikett={`${navn}${enhet}`} disabled={!kanEndre} onEndre={(v) => v !== undefined && onEndre((x) => settFordeling(x, felt, v))} />
+            </label>
+          )
+        })}
+      </div>
+    </Seksjon>
+  )
+}
+
+/**
+ * En verdi i et felt som hører til utkastet, som teksten i et tallfelt: den
+ * overlever en oppdatering av appen, men ikke et nytt utkast eller en ny
+ * versjon (`Bevaringsnavn`). `useBevart` beholder verdien ved navnebytte, så
+ * den settes tilbake her, og den gamle vises ikke i mellomtiden.
+ */
+function useUtkastverdi<T>(del: string, tom: T): [T, (verdi: T) => void] {
+  const navn = useContext(Bevaringsnavn)
+  const [verdi, setVerdi] = useBevart<T>(navn && `${navn}-${del}`, tom)
+  const forrige = useRef(navn)
+  useEffect(() => {
+    if (forrige.current === navn) return
+    forrige.current = navn
+    setVerdi(tom)
+  }, [navn, setVerdi, tom])
+  return [forrige.current === navn ? verdi : tom, setVerdi]
+}
+
+/**
+ * Et tallfelt med komma eller punktum. Mens det skrives, står teksten som
+ * den er; et gyldig tall går til utkastet med en gang, og et tomt felt som
+ * `undefined`. Når feltet forlates, står tallet fra utkastet igjen. Grensene
+ * kontrolleres av domenet, så feilen vises under skjemaet.
+ */
+function Tall({
+  verdi,
+  onEndre,
+  etikett,
+  plassholder,
+  heltall,
+  disabled,
+}: {
+  verdi: number | undefined
+  onEndre: (v: number | undefined) => void
+  etikett: string
+  plassholder?: string
+  heltall?: boolean
+  disabled?: boolean
+}) {
+  // Det som står i feltet mens det skrives, som «2,», overlever også en oppdatering av appen.
+  const [tekst, setTekst] = useUtkastverdi<string | null>(`felt-${etikett}`, null)
+  return (
+    <input
+      className="felt__inndata personalregler__tall"
+      type="text"
+      inputMode={heltall ? 'numeric' : 'decimal'}
+      autoComplete="off"
+      aria-label={etikett}
+      placeholder={plassholder}
+      disabled={disabled}
+      value={tekst ?? (verdi === undefined ? '' : visTall(verdi))}
+      onChange={(e) => {
+        const ren = renskTall(e.target.value)
+        if (ren === null || (heltall && /[.,]/.test(ren))) return
+        setTekst(ren)
+        if (ren === '') return onEndre(undefined)
+        const n = lesTall(ren)
+        if (n !== null) onEndre(n)
+      }}
+      onBlur={() => setTekst(null)}
+    />
+  )
+}
+

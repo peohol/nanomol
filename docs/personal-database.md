@@ -139,7 +139,33 @@ helgefilteret).
   er små bokstaver og bindestrek, for lange tekster og for mange elementer,
   og tekst som ligner et fødselsnummer.
 - **Konsekvensen før lagring** regnes i appen med `ruleImpact` fra
-  domenekoden (P3); databasen gir grunnlaget.
+  domenekoden, i fanen Regler (P4e, `src/personal/regler/`); databasen gir
+  grunnlaget, og avgjør at det som lagres, er det virkningen ble vist for
+  (migrasjonen `20261130001000_personal_regelvirkning.sql`):
+  - `personal.virkningsstempel(fagmiljø)` er et stempel for dagen i
+    fagmiljøets tidssone, den gjeldende versjonen og dørklokkens rader for
+    grunnlaget, kladden og månedene fra denne måneden, også fritaksradene.
+    Alt som endrer kalenderen, medarbeiderne, kvalifikasjonene, fritaket,
+    kladden eller oppsettet, ringer en av dem i samme transaksjon.
+  - `public.personal_virkningsgrunnlag(fagmiljø)` krever `editRules` og gir
+    `{i_dag, siste, stempel}`: dagen, den siste datoen fra i dag med en
+    registrering i den operative kalenderen (uten kladden) eller null, og
+    stempelet. Fanen leser det før og etter grunnlaget, kladden og kalenderen
+    fra i dag til den siste datoen, minst 365 dager, i tidsrom på høyst 400
+    dager (`public.personal_kalender`), og leser alt på nytt (høyst tre
+    ganger) når stempelet er endret imens.
+  - `public.personal_lagre_regler(fagmiljø, {enhet, regler}, forventet_versjon,
+    forventet_stempel)` lagrer som `personal_lagre_oppsett` under. Den tar
+    låsen for oppsettet eksklusivt før stempelet leses, så en endring i
+    kalenderen (som tar den delt) enten er med i stempelet eller venter til
+    lagringen er ferdig. En annen versjon gir `PT409`; et annet stempel gir
+    `PT412`, og fanen viser den nye virkningen før noe kan lagres. Prøvd på
+    ekte Postgres 17 med to forbindelser (`personal.samtidighet.test.ts`).
+  - Dialogen regner virkningen ut på nytt når dørklokken ringer for
+    fagmiljøet, når siden har hentet grunnlaget på nytt og ved ny dag. Mens
+    den regnes ut, og når hentingen eller lagringen avvises, vises ingen
+    virkning og ingenting kan lagres; avviser databasen tilgangen (`42501`,
+    `P0002`), hentes siden på nytt.
 
 `public.personal_lagre_oppsett(fagmiljø, {enhet, regler}, forventet_versjon)`
 krever `editRules`. Har noen lagret imens, avvises den med `PT409`. En status

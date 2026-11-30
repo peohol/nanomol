@@ -36,6 +36,12 @@
  * Vaktens commit venter på lagringen, i begge rekkefølger, og fasiten er én
  * planlagt påminnelse for en fremtidig egen oppgave når valget står, med det
  * siste klokkeslettet, og ingen når det er fjernet.
+ *
+ * P4e (#643): reglene lagres bare mot grunnlaget virkningen ble regnet ut fra.
+ * En endring i kalenderen, kvalifikasjonene eller et medlemskap som er i gang,
+ * gjør at lagringen venter og avvises (`PT412`); en endring som kommer etter,
+ * venter på lagringen og kontrolleres mot de nye reglene.
+ *
  * Bare syntetiske kontoer og medarbeidere, i syntetiske fagmiljøer.
  */
 import { INTERN_AUTH_DOMENE } from '@delt/brukernavn'
@@ -1202,6 +1208,83 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       } finally {
         okt.avslutt()
       }
+    }, 30_000)
+  })
+
+  // P4e (#643): reglene lagres bare mot det virkningen ble regnet ut fra. Lagringen tar
+  // oppsettlåsen eksklusivt før stempelet leses; det som endrer kalenderen eller
+  // medarbeiderne, tar den delt (eller tilgangslåsen), og er da enten med i stempelet
+  // eller venter til lagringen er ferdig og kontrolleres mot de nye reglene.
+  describe('når reglene lagres mens kalenderen eller medarbeiderne endres (P4e)', () => {
+    const stempel = (db: string, f = S) => psql(db, `select personal.virkningsstempel(${f})`)
+    const versjonerI = (db: string, f: string) => psql(db, `select string_agg(versjon::text, ',' order by versjon) from personal.oppsett where fagmiljo_id = ${f}`)
+    /** `personal_lagre_regler` som den lokale administratoren, med stempelet virkningen ble regnet ut fra. */
+    const lagreRegler = (db: string, f: string, st: string, endre: (regler: { statuses: { id: string }[] }) => void = () => undefined) => {
+      const regler = JSON.parse(psql(db, `select regler from personal.oppsett where fagmiljo_id = ${f} and versjon = 1`))
+      endre(regler)
+      return `${som(KONTO.admin)} select public.personal_lagre_regler(${f}, '${JSON.stringify({ enhet: ENHET, regler })}', 1, '${st}');`
+    }
+    const utenHjemmekontor = (r: { statuses: { id: string }[] }) => {
+      r.statuses = r.statuses.filter((x) => x.id !== 'hjemmekontor')
+    }
+
+    it('avviser lagringen (PT412) når en endring i kalenderen var i gang, og lagrer ingenting', async () => {
+      const db = nyDatabase()
+      const r = await samtidig(db, 'read committed', endre(KONTO.planlegger1, [{ navn: 'Alma Berg', status: 'vakt1' }]), lagreRegler(db, S, stempel(db)))
+      expect(r.steg).toBe('PT412')
+      expect(versjonerI(db, S)).toBe('1')
+      expect(celler(db).map((c) => c.status)).toEqual(['vakt1'])
+    }, 30_000)
+
+    it('lar en endring i kalenderen vente på lagringen og kontrolleres mot de nye reglene', async () => {
+      for (const [hva, status, resultat] of [
+        ['en status de nye reglene fjerner', 'hjemmekontor', '22023'],
+        ['en status de nye reglene beholder', 'vakt1', '00000'],
+      ] as const) {
+        const db = nyDatabase()
+        const r = await samtidig(db, 'read committed', lagreRegler(db, S, stempel(db), utenHjemmekontor), endre(KONTO.planlegger1, [{ navn: 'Alma Berg', status }]))
+        expect(r.steg, hva).toBe(resultat)
+        expect(versjonerI(db, S), hva).toBe('1,2')
+        const lagret = psql(db, `select coalesce(string_agg(status_id || ':' || regelversjon, ','), '') from personal.oppforinger where fagmiljo_id = ${S} and dato = '${dato}'`)
+        expect(lagret, hva).toBe(resultat === '00000' ? 'vakt1:2' : '')
+      }
+    }, 60_000)
+
+    it('avviser lagringen når kvalifikasjonene ble endret mens den ventet', async () => {
+      const db = nyDatabase()
+      const alma = ider['Alma Berg']!
+      const rev = psql(db, `select revisjon from personal.medarbeidere where id = '${alma}'`)
+      const st = stempel(db)
+      const r = await samtidig(
+        db,
+        'read committed',
+        `${som(KONTO.planlegger1)} select public.personal_sett_kvalifikasjoner(${S}, '${alma}', '["vakt1"]', ${rev});`,
+        lagreRegler(db, S, st),
+      )
+      expect(r.steg).toBe('PT412')
+      expect(versjonerI(db, S)).toBe('1')
+    }, 30_000)
+
+    it('avviser lagringen når et medlemskap ble avsluttet mens den ventet, der medlemmene er medarbeiderne', async () => {
+      const db = nyDatabase()
+      const st = stempel(db, R)
+      const r = await samtidig(
+        db,
+        'read committed',
+        `select intern.las_tilgang(null, 'Syntetisk test: medlemskap avsluttet');
+         update public.medlemskap set status = 'deaktivert', til = now() where bruker_id = '${KONTO.kollega}' and fagmiljo_id = ${R} and status <> 'deaktivert';`,
+        lagreRegler(db, R, st),
+      )
+      expect(r.steg).toBe('PT412')
+      expect(versjonerI(db, R)).toBe('1')
+    }, 30_000)
+
+    it('lagrer når ingenting er endret, og stempelet er da et annet etterpå', async () => {
+      const db = nyDatabase()
+      const st = stempel(db)
+      expect(psql(db, `begin; ${lagreRegler(db, S, st)} commit;`)).toContain('"version": 2')
+      expect(versjonerI(db, S)).toBe('1,2')
+      expect(stempel(db)).not.toBe(st)
     }, 30_000)
   })
 
