@@ -136,7 +136,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   øverst i menyene; listen kan rulles separat. Én avkrysning per linje med
   ikonet eller navnet ved siden av, gruppert under statusgruppen eller
   stillingen, og medarbeiderne rykket inn under stillingen (Peder
-  30.11.2026, #646). Filtre endrer aldri dekning eller fordelingsgrunnlag.
+  30.11.2026, #646), med samme skriftstørrelse som statusboblen. Filtre endrer aldri dekning eller fordelingsgrunnlag.
 - Symmetriske forrige/neste-piler. Vis/skjul Helg (i dagsvisning kan teksten
   være Helg og helligdager), med åpent/lukket øye, i alle fire visninger.
   Skjult filter hopper over helger og helligdager i dagsnavigasjon og
