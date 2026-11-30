@@ -106,6 +106,14 @@ export const KALENDERIKONER = {
   ]),
   udekket: I([P('M12 3.5 21 19H3z', 'f1', 'danger'), P('M12 9.5v4', 'l', 'i-ink'), C(12, 16.4, 0.9, 'h', null, 'pop')]),
   sjekk: I([C(12, 12, 9, 'f1', 'accent'), P('M8 12.4l2.7 2.7L16.2 9.5', 'l', 'i-ink')]),
+  /** Grupper etter: to grupper med en overskrift og linjer under. */
+  inndeling: I([
+    R(3.5, 3.5, 17, 7.5, 2, 'f1', 'accent'),
+    R(3.5, 13, 17, 7.5, 2, 'f2', 'accent'),
+    P('M7 7.25h7M7 16.75h10', 'l', 'i-ink'),
+  ]),
+  /** Sorter etter (⇅): en pil opp og en pil ned. */
+  sorter: I([P('M8.5 19.5V4.5M4.5 8.5l4-4 4 4', 'l', 'i-ink'), G([P('M15.5 4.5v15M11.5 15.5l4 4 4-4', 'l', 'accent')], 'bumpR')]),
 } satisfies Record<string, Ikondefinisjon>
 
 export type Kalenderikon = keyof typeof KALENDERIKONER

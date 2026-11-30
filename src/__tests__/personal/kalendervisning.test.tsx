@@ -12,7 +12,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
-import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate, Person, PlannerState, Role } from '@delt/personal/types'
 import { makeState } from './fixtures'
 
 const kal = vi.hoisted(() => ({ verdi: null as unknown }))
@@ -100,6 +100,8 @@ beforeAll(() => {
   } as unknown as typeof ResizeObserver
   Element.prototype.scrollIntoView ??= function () {}
   Element.prototype.scrollTo ??= function () {}
+  // jsdom har ikke PointerEvent; uten den får pekerhendelsene ingen koordinater.
+  globalThis.PointerEvent ??= class extends MouseEvent {} as unknown as typeof PointerEvent
 })
 
 afterEach(() => cleanup())
@@ -329,9 +331,9 @@ describe('dagsvisningen', () => {
     // Lise begynner i morgen og står ikke i lista i dag.
     expect(screen.queryByText('Lise Fiktiv')).toBeNull()
     expect(screen.getByText('Per Hansen')).toBeTruthy()
-    fireEvent.change(screen.getByRole('slider', { name: 'Del inn etter' }), { target: { value: '1' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Grupper etter' }), { target: { value: '1' } })
     expect(endre).toHaveBeenCalledWith({ kategori: 'stilling', sortering: 'navn' })
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sorter etter' }), { target: { value: 'status' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Sorter etter' }), { target: { value: '2' } })
     expect(endre).toHaveBeenLastCalledWith({ kategori: 'tilstede', sortering: 'status' })
   })
 
@@ -339,7 +341,10 @@ describe('dagsvisningen', () => {
     const { ctx } = oppsett()
     render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'stilling', sortering: 'stilling' }} endreValg={vi.fn()} />)
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['LIS 3', 'Overlege 1'])
-    expect((screen.getByRole('combobox', { name: 'Sorter etter' }) as HTMLSelectElement).value).toBe('navn')
+    // Bare Navn og Status ved inndeling etter stilling.
+    const sortering = screen.getByRole('slider', { name: 'Sorter etter' })
+    expect(sortering.getAttribute('aria-valuetext')).toBe('Navn')
+    expect(sortering.getAttribute('max')).toBe('1')
     const rad = celle('f1', I_DAG)
     expect(rad.querySelector('[data-flytt="e1"]')).not.toBeNull()
   })
@@ -365,6 +370,22 @@ describe('månedsvisningen', () => {
     // Hele dagen er slippmål for en datoflytting (uten person).
     expect(kort.closest('.maned__dag')?.getAttribute('data-mal-dato')).toBe(I_DAG)
     expect(kort.closest('.maned__dag')?.hasAttribute('data-mal-person')).toBe(false)
+  })
+
+  it('hjørnene nederst følger rammens runding, med og uten helg', () => {
+    for (const visHelg of [true, false]) {
+      const { ctx } = oppsett({ visHelg })
+      render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
+      const rammen = document.querySelector<HTMLElement>('.maned')!
+      const dagene = [...rammen.children]
+      const kolonner = Number(rammen.style.getPropertyValue('--kolonner'))
+      expect(kolonner).toBe(visHelg ? 7 : 5)
+      // Desember 2026: den siste uka begynner mandag 28. desember.
+      expect([...document.querySelectorAll('.maned__dag--hjorne-v')]).toEqual([dagene[dagene.length - kolonner]])
+      expect(dagene[dagene.length - kolonner]?.getAttribute('data-mal-dato')).toBe('2026-12-28')
+      expect([...document.querySelectorAll('.maned__dag--hjorne-h')]).toEqual([dagene[dagene.length - 1]])
+      cleanup()
+    }
   })
 
   it('A-KAL-04: datoen og uka navigerer, plussknappen åpner boblen uten person', async () => {
@@ -467,6 +488,72 @@ describe('helårsvisningen', () => {
     fireEvent.change(screen.getByLabelText('Gå til dato'), { target: { value: '2026-03-02' } })
     await userEvent.click(screen.getByRole('button', { name: 'Gå' }))
     expect(ctx.gaa).toHaveBeenCalledWith('helar', '2026-03-02')
+  })
+
+  it('#646: pekeren på en celle markerer raden til venstre med navnet og kolonnen over med datoen, ikke mer', () => {
+    const { state, ctx } = oppsett()
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    const merket = () => [...document.querySelectorAll('[data-sikte]')]
+    const [forste, andre, tredje] = state.people as [Person, Person, Person, ...Person[]]
+    const td = (id: string, d: IsoDate) => celle(id, d).closest('td')!
+    const dagnr = [...document.querySelectorAll('[data-dato-hode]')].findIndex((x) => x.getAttribute('data-dato-hode') === I_DAG)
+
+    fireEvent.pointerOver(celle(andre.id, I_DAG).firstElementChild ?? celle(andre.id, I_DAG))
+    const radhode = screen.getByRole('rowheader', { name: new RegExp(andre.name) })
+    const hode = document.querySelector(`[data-dato-hode="${I_DAG}"]`)!
+    expect(radhode.hasAttribute('data-sikte')).toBe(true)
+    expect(hode.hasAttribute('data-sikte')).toBe(true)
+    expect(td(andre.id, p.fra).hasAttribute('data-sikte')).toBe(true)
+    expect(td(forste.id, I_DAG).hasAttribute('data-sikte')).toBe(true)
+    // Ikke cellen selv, ikke til høyre, ikke under og ikke andre rader og kolonner.
+    for (const [id, d] of [[andre.id, I_DAG], [andre.id, '2026-12-30'], [tredje.id, I_DAG], [forste.id, '2026-12-28']] as const) {
+      expect(td(id, d).hasAttribute('data-sikte')).toBe(false)
+    }
+    expect(merket()).toHaveLength(1 + dagnr + 1 + 1)
+
+    // Til en annen celle: det forrige siktet forsvinner.
+    fireEvent.pointerOver(celle(forste.id, p.fra))
+    expect(merket()).toEqual([document.querySelector(`[data-dato-hode="${p.fra}"]`), screen.getByRole('rowheader', { name: new RegExp(forste.name) })])
+
+    // Overskriftene og navnet gir ikke noe sikte, og heller ikke når pekeren forlater tabellen.
+    fireEvent.pointerOver(hode)
+    expect(merket()).toHaveLength(0)
+    fireEvent.pointerOver(celle(tredje.id, I_DAG))
+    expect(merket().length).toBeGreaterThan(0)
+    fireEvent.pointerLeave(screen.getByRole('table'))
+    expect(merket()).toHaveLength(0)
+  })
+
+  it('#646: den siste aktive interaksjonen styrer siktet: tastaturfokuset med pekeren parkert, og en ekte pekerbevegelse igjen', () => {
+    const { state, ctx } = oppsett()
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    const [forste, andre, tredje] = state.people as [Person, Person, Person, ...Person[]]
+    /** Hvem og hvilken dag siktet gjelder: radhodet og datooverskriften som er merket. */
+    const sikte = () => ({
+      navn: document.querySelector('tbody th[data-sikte] .kun-skjermleser')?.textContent ?? null,
+      dato: document.querySelector('[data-dato-hode][data-sikte]')?.getAttribute('data-dato-hode') ?? null,
+    })
+    const B = '2026-12-31'
+
+    fireEvent.pointerMove(celle(andre.id, I_DAG), { clientX: 10, clientY: 10 })
+    expect(sikte()).toEqual({ navn: andre.name, dato: I_DAG })
+    // Tastaturet flytter fokuset mens pekeren står stille over den første cellen.
+    celle(tredje.id, B).focus()
+    expect(sikte()).toEqual({ navn: tredje.name, dato: B })
+    // Rulling legger en annen celle under den stille pekeren: det tar ikke styringen.
+    fireEvent.pointerOver(celle(forste.id, I_DAG))
+    fireEvent.pointerMove(celle(forste.id, I_DAG), { clientX: 10, clientY: 10 })
+    expect(sikte()).toEqual({ navn: tredje.name, dato: B })
+    // En ekte bevegelse gir pekeren styringen tilbake.
+    fireEvent.pointerMove(celle(forste.id, I_DAG), { clientX: 30, clientY: 12 })
+    expect(sikte()).toEqual({ navn: forste.name, dato: I_DAG })
+    // Pekeren går ut: fokuset tar over igjen, og når fokuset også går ut, er siktet borte.
+    fireEvent.pointerLeave(screen.getByRole('table'))
+    expect(sikte()).toEqual({ navn: tredje.name, dato: B })
+    celle(tredje.id, B).blur()
+    expect(document.querySelectorAll('[data-sikte]')).toHaveLength(0)
   })
 })
 

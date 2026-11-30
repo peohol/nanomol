@@ -8,6 +8,8 @@
  * navnekolonnen, som bare er så bred som de korte, entydige navnene trenger;
  * hele navnet står i forklaringen og for skjermlesere. Statusene er avrundede
  * kort inni cellen; Til stede ser tom ut til den får pekeren eller fokus.
+ * Pekeren eller tastaturfokuset på en celle markerer raden til venstre og
+ * kolonnen over den, med navnet og datoen (`sikte.ts`, #646).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { eachDay, isIsoDate, isoWeek, startOfWeek } from '@delt/personal/dates'
@@ -18,12 +20,15 @@ import type { Cellehandlinger } from '../cellehandlinger'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, piltaster, useCeller, useNavnekolonne } from './celler'
+import { useSikte } from './sikte'
 
 export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDate; dag: IsoDate; ctx: Cellehandlinger }) {
   const { state, today } = useKalender()
   const dager = useMemo(() => eachDay(fra, til).filter(ctx.vises), [fra, til, ctx.vises])
   // Navnekolonnen er bare så bred som nødvendig; den faste månedsoverskriften og rullingen til en dato starter til høyre for den.
   const { ramme, hjorne } = useNavnekolonne()
+  const tabell = useRef<HTMLTableElement>(null)
+  useSikte(tabell)
   /** Datoen «Gå til dato» ba om, som skal få fokus når den er vist. */
   const fokuser = useRef<IsoDate | null>(null)
   const [maldato, settMaldato] = useState('')
@@ -99,6 +104,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
       </div>
       <div className="rutenett-ramme helar__ramme" ref={ramme} data-rull="0">
         <table
+          ref={tabell}
           className="rutenett rutenett--helar"
           onKeyDown={piltaster}
           aria-label={`Helår ${dato.dagMnd(fra)} ${fra.slice(0, 4)} til ${dato.dagMnd(til)} ${til.slice(0, 4)}`}

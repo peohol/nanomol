@@ -390,6 +390,100 @@
   z-index: 1;
 }
 
+/* --- Filtrene (Fremhev og Alle medarbeidere) --------------------------------------------------
+   Valgene står fast øverst, og listen under ruller for seg: én avkrysning per linje, med ikonet
+   eller navnet ved siden av, gruppert under statusgruppen eller stillingen. */
+/* Innholdet i boblen (og omslaget rundt det) er en kolonne, så listen krymper til plassen og ruller for seg,
+ * også i arket på smal skjerm. */
+.filterboble .boble__innhold,
+.filterboble .boble__innhold > div {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.avkrysningsliste {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(28rem, 70dvh);
+}
+
+.boble[data-ark] .avkrysningsliste {
+  max-height: none;
+}
+
+.avkrysningsliste__topp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+  padding-bottom: var(--rom-3);
+  border-bottom: var(--kant) solid var(--linje);
+}
+
+.avkrysningsliste__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  min-height: 0;
+  margin: 0 calc(-1 * var(--rom-2));
+  padding-top: var(--rom-3);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.avkrysningsliste__liste > [role='group'] {
+  display: flex;
+  flex-direction: column;
+}
+
+.avkrysningsliste__tittel {
+  margin: 0;
+  padding: 0 var(--rom-2) var(--rom-1);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-meta);
+  font-weight: var(--vekt-medium);
+}
+
+.avkrysning {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-3);
+  min-height: 2.5rem;
+  padding: var(--rom-1) var(--rom-2);
+  border-radius: var(--runding-felt);
+  line-height: var(--linjehoyde-ui);
+  cursor: pointer;
+}
+
+.avkrysning:hover {
+  background: var(--flate-hevet);
+}
+
+.avkrysning input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--aksent);
+  cursor: pointer;
+}
+
+/* Hele stillingen: avkrysningen for gruppen, og medarbeiderne rykket inn under den. */
+.avkrysning--gruppe {
+  font-weight: var(--vekt-medium);
+}
+
+.avkrysning--gruppe ~ .avkrysning {
+  padding-left: calc(var(--rom-2) + 1.125rem + var(--rom-3));
+}
+
+@media (pointer: coarse) {
+  .avkrysning {
+    min-height: 2.75rem;
+  }
+}
+
 /* --- Meldingene -------------------------------------------------------------------------- */
 .kmeldinger {
   position: fixed;

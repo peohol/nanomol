@@ -2,13 +2,14 @@
  * Dagsvisningen (A-KAL-02): alle medarbeiderne som er med dagen, med status,
  * merknad og tid direkte i listen; ingen egne vaktkort over den. Listen deles
  * inn etter tilstedeværelse (visningsgruppene i fagmiljøets oppsett, som på
- * forsiden) eller etter stilling, og sorteres etter de tillatte valgene; valget
- * lagres på kontoen per fagmiljø (`visningsvalg.ts`). Datoen med år står i
+ * forsiden) eller etter stilling («Grupper etter»), og sorteres etter de
+ * tillatte valgene («Sorter etter»), begge med en bryter; valget lagres på
+ * kontoen per fagmiljø (`visningsvalg.ts`). Datoen med år står i
  * verktøylinjen. Også lesbar på smale flater, der uka blir dagsvisning.
  */
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
-import { Trinnbryter } from '../../../components/Trinnbryter'
+import { Trinnbryter, type Trinnvalg } from '../../../components/Trinnbryter'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, KIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
@@ -24,21 +25,21 @@ export interface DagvisningProps {
   endreValg: (dag: Visningsvalg['dag']) => void
 }
 
-const KATEGORIER: readonly { verdi: Dagkategori; merke: string }[] = [
+const KATEGORIER: readonly Trinnvalg<Dagkategori>[] = [
   { verdi: 'tilstede', merke: 'Tilstedeværelse' },
   { verdi: 'stilling', merke: 'Stilling' },
 ]
 
 /** Sorteringene hver inndeling tillater (personal-design.md §4 Dag). */
-const SORTERINGER: Record<Dagkategori, readonly { verdi: Sortering; tekst: string }[]> = {
+const SORTERINGER: Record<Dagkategori, readonly Trinnvalg<Sortering>[]> = {
   stilling: [
-    { verdi: 'navn', tekst: 'Navn' },
-    { verdi: 'status', tekst: 'Status' },
+    { verdi: 'navn', merke: 'Navn' },
+    { verdi: 'status', merke: 'Status' },
   ],
   tilstede: [
-    { verdi: 'navn', tekst: 'Navn' },
-    { verdi: 'stilling', tekst: 'Stilling' },
-    { verdi: 'status', tekst: 'Status' },
+    { verdi: 'navn', merke: 'Navn' },
+    { verdi: 'stilling', merke: 'Stilling' },
+    { verdi: 'status', merke: 'Status' },
   ],
 }
 
@@ -61,17 +62,23 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
   return (
     <div className="dagvisning">
       <div className="dag__verktoy">
-        <Trinnbryter<Dagkategori> etikett="Del inn etter" valg={KATEGORIER} verdi={valg.kategori} onVelg={(kategori) => endreValg({ ...valg, kategori })} />
-        <label className="dag__sortering">
-          <span>Sorter etter</span>
-          <select className="felt__inndata" value={sortering} onChange={(e) => endreValg({ ...valg, sortering: e.target.value as Sortering })}>
-            {SORTERINGER[valg.kategori].map((s) => (
-              <option key={s.verdi} value={s.verdi}>
-                {s.tekst}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="dag__valg">
+          <span className="dag__valgnavn" aria-hidden="true">
+            <KIkon navn="inndeling" /> Grupper etter
+          </span>
+          <Trinnbryter<Dagkategori> etikett="Grupper etter" valg={KATEGORIER} verdi={valg.kategori} onVelg={(kategori) => endreValg({ ...valg, kategori })} />
+        </div>
+        <div className="dag__valg">
+          <span className="dag__valgnavn" aria-hidden="true">
+            <KIkon navn="sorter" /> Sorter etter
+          </span>
+          <Trinnbryter<Sortering>
+            etikett="Sorter etter"
+            valg={SORTERINGER[valg.kategori]}
+            verdi={sortering}
+            onVelg={(sortering) => endreValg({ ...valg, sortering })}
+          />
+        </div>
         {fri ? <span className="dag__fridag">{fri}</span> : null}
       </div>
       {dk.udekket.length ? (

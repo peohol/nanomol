@@ -7,6 +7,9 @@
  *
  * - K1–K2 visningene: uke som standard med i dag markert, D/U/M/H og T med
  *   tastaturet, helåret og dagsvisningen;
+ * - K2b siktet i helåret: pekeren og tastaturfokuset på en celle markerer
+ *   raden til venstre med navnet og kolonnen over med datoen, og den siste
+ *   aktive interaksjonen styrer (#646);
  * - K3–K4 statusboblen med mus: sett, ny innlasting, angre og gjør om med
  *   tastaturet (A-BOB-03, A-ANG-01);
  * - K5 overtakelse av vakt med fasiten (A-OVT-01–03);
@@ -260,6 +263,65 @@ try {
     }
     await admin.keyboard.press('t')
     await innen(5_000, 'i dag', async () => (await admin.locator('[aria-current="date"]').count()) > 0)
+  })
+
+  await kpunkt('K2b helåret: pekeren og tastaturfokuset markerer raden til venstre og kolonnen over cellen, ikke mer (#646)', async () => {
+    await admin.locator('body').click({ position: { x: 5, y: 5 } })
+    await admin.keyboard.press('h')
+    await innen(10_000, 'helåret', async () => (await admin.locator('.rutenett--helar').count()) > 0)
+    /** Siktet slik siden har det: hvilke elementer som er merket, og om laget over dem har farge. */
+    const siktet = (navn: string, dag: string) =>
+      admin.evaluate(
+        ([person, d]: string[]) => {
+          const knapp = document.querySelector<HTMLElement>(`button[data-mal-person="${person}"][data-mal-dato="${d}"]`)!
+          const td = knapp.closest('td')!
+          const rad = td.parentElement as HTMLTableRowElement
+          const merket = [...document.querySelectorAll('.rutenett--helar [data-sikte]')]
+          const farge = (el: Element | null) => (el ? getComputedStyle(el, '::after').backgroundColor : '')
+          const hode = document.querySelector(`[data-dato-hode="${d}"]`)
+          return {
+            antall: merket.length,
+            ventet: td.cellIndex + rad.sectionRowIndex + 1,
+            navn: !!rad.cells[0]?.hasAttribute('data-sikte'),
+            dato: !!hode?.hasAttribute('data-sikte'),
+            selv: td.hasAttribute('data-sikte'),
+            farge: farge(rad.cells[0] ?? null),
+            cellefarge: farge(rad.cells[td.cellIndex - 1]?.querySelector('.celle') ?? null),
+          }
+        },
+        [id(navn), dag],
+      )
+    const gjennomsiktig = (f: string) => !f || f === 'rgba(0, 0, 0, 0)' || f === 'transparent'
+    const kontroller = (hva: string, x: Awaited<ReturnType<typeof siktet>>) => {
+      krev(x.navn && x.dato && !x.selv, `${hva}: navnet ${x.navn}, datoen ${x.dato}, cellen selv ${x.selv}`)
+      krev(x.antall === x.ventet, `${hva}: ${x.antall} merket, ventet ${x.ventet}`)
+      krev(!gjennomsiktig(x.farge) && !gjennomsiktig(x.cellefarge), `${hva}: ingen farge (${x.farge}, ${x.cellefarge})`)
+    }
+    await celle(admin, NAVN.emil, I_DAG).hover()
+    const peker = await siktet(NAVN.emil, I_DAG)
+    kontroller('pekeren', peker)
+    await bilde(admin, 'k02b-sikte')
+    await admin.emulateMedia({ colorScheme: 'dark' })
+    await bilde(admin, 'k02b-sikte-moerkt')
+    kontroller('mørkt tema', await siktet(NAVN.emil, I_DAG))
+    await admin.emulateMedia({ colorScheme: 'light' })
+    await admin.mouse.move(5, 5)
+    await innen(3_000, 'siktet borte når pekeren går ut', async () => (await admin.locator('[data-sikte]').count()) === 0)
+    // Med tastaturet: piltastene flytter fokuset, og siktet følger det, også med pekeren parkert over en annen celle.
+    await celle(admin, NAVN.emil, I_DAG).hover()
+    await celle(admin, NAVN.jonas, I_DAG).focus()
+    await admin.keyboard.press('ArrowRight')
+    const neste = await admin.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.malDato ?? '')
+    krev(neste > I_DAG, `fokuset flyttet til ${neste}`)
+    kontroller('tastaturet med pekeren parkert', await siktet(NAVN.jonas, neste))
+    // En ekte pekerbevegelse gir pekeren styringen tilbake, og når pekeren går ut, tar fokuset over igjen.
+    await celle(admin, NAVN.emil, I_DAG).hover({ position: { x: 3, y: 3 } })
+    kontroller('pekeren igjen', await siktet(NAVN.emil, I_DAG))
+    await admin.mouse.move(5, 5)
+    kontroller('fokuset når pekeren går ut', await siktet(NAVN.jonas, neste))
+    await admin.locator('body').click({ position: { x: 5, y: 5 } })
+    await innen(3_000, 'siktet borte når fokuset går ut', async () => (await admin.locator('[data-sikte]').count()) === 0)
+    return `${peker.antall} celler merket`
   })
 
   await nesteUke(admin)
@@ -555,7 +617,8 @@ try {
     await innen(60_000, 'forslaget i kladden', async () => /^[1-9]\d*\|true$/.test(kladden()))
     const kladd = admin.locator('.vaktfordeling__kladd')
     await innen(10_000, 'kladden vist', () => kladd.getByText('Ikke publisert').isVisible())
-    const svar = svarFraFordelingen.at(-1) ?? ''
+    // Svaret på forslaget: fanen kan hente vaktbelastningen samtidig, og det svaret kan komme sist.
+    const svar = [...svarFraFordelingen].reverse().find((x) => !x.startsWith('{"belastning"')) ?? ''
     krev(/"kladd"/.test(svar) && !/exempt|fritak|forslagsgrunnlag|avtrykk/.test(svar), `svaret til nettleseren: ${svar.slice(0, 300)}`)
     await bilde(admin, 'k16-forslag')
     const etter = kladden()
