@@ -265,9 +265,12 @@ GitHub; se «Beslutningen om hovednøkkelen» under.
      og *Secrets* skrive og høyst 7 døgns levetid, som `KOPI_GITHUB_TOKEN`
 
    Så startes «Nøkkelbytte for kopilageret» for hånd.
-2. Jobben lager en nøkkel som bare gjelder `ousfar-backup`, med nøyaktig
-   `RETTIGHETER.ny`, og kontrollerer den med den samme kontrollen kopijobben
-   gjør. Består den ikke kontrollen, slettes den igjen.
+2. Jobben henter først nøkkelen GitHub krever at hemmeligheter forsegles
+   til, og stopper uten å lage noe om den ikke er gyldig (32 byte). Så lager
+   den en nøkkel som bare gjelder `ousfar-backup`, med `RETTIGHETER.ny`, og
+   kontrollerer den med den samme kontrollen kopijobben gjør, og at den har
+   nøyaktig rettighetene byttet ba om: ingen ekstra og ingen mangler. Består
+   den ikke, slettes den igjen.
 3. Nøkkelen legges forseglet som ett par, `keyID:nøkkel`, i én hemmelighet,
    `B2_LAGERNOKKEL` (`forsegling.ts`, libsodiums `crypto_box_seal`, som
    GitHub krever). ID og nøkkel kan dermed ikke komme ut av takt. Nøkkelen
@@ -275,16 +278,37 @@ GitHub; se «Beslutningen om hovednøkkelen» under.
 
    | Utfall | Når | Hva jobben gjør |
    | --- | --- | --- |
-   | Byttet | GitHub bekreftet lagringen (2xx) | Sletter den gamle nøkkelen, nøkler fra tidligere bytter (bare nøkler som gjelder kopibøtta alene) og de gamle hemmelighetene `B2_KEY_ID` og `B2_APPLICATION_KEY`, og starter kontrollen av lageret |
-   | Uendret | Kontrollen eller GitHub avviste (4xx) | Sletter den nye nøkkelen igjen; kopijobben har fortsatt den gamle |
+   | Byttet | GitHub bekreftet lagringen (2xx) | Sletter de gamle hemmelighetene `B2_KEY_ID` og `B2_APPLICATION_KEY`, den gamle nøkkelen og nøkler fra tidligere bytter, og starter kontrollen av lageret (se ryddingen etter byttet under) |
+   | Uendret | Kontrollen avviste nøkkelen, GitHub avviste lagringen (4xx), eller forseglingen feilet før noe ble sendt | Sletter den nye nøkkelen igjen; kopijobben har fortsatt den gamle |
    | Uavklart | GitHub svarte 5xx eller ikke i det hele tatt | Sletter ingen nøkkel, så den som er lagret, virker. Kjør kontrollen for å se hvilken som er i bruk, og så byttet på nytt; det rydder de overflødige |
 
+   **Ryddingen etter byttet** regnes bare som gjort når den er bekreftet;
+   ellers blir kjøringen rød, og oppsummeringen sier nøyaktig hva som må
+   slettes for hånd (byttet står likevel):
+
+   - De gamle hemmelighetene regnes som slettet først når en fullstendig
+     liste over hemmelighetene i `backup` viser at de er borte. Et 404 på
+     slettingen er ikke nok: GitHub svarer også 404 når tokenet mangler
+     tilgang.
+   - Den gamle nøkkelen finnes med ID-en kopijobben brukte (fra
+     `B2_LAGERNOKKEL`, ellers `B2_KEY_ID`; den gamle nøkkelen selv gis ikke
+     til steget), uansett hva den heter. Nøkler fra tidligere bytter finnes
+     med navnet `ousfar-kopijobben-…`, men bare om de gjelder kopibøtta; en
+     nøkkel med det navnet for en annen bøtte røres ikke.
+   - Nøklene listes med `b2_list_keys` i v4, side for side: v3 utelater
+     nøkler som kan gjelde flere bøtter.
+   - Bare en nøkkel som gjelder kopibøtta alene, slettes. En som gjelder mer,
+     en som ikke kan slettes, og en liste som ikke kan hentes, gjør
+     kjøringen rød.
 4. En midlertidig nøkkel som ikke er hovednøkkelen, slettes i Backblaze.
 5. **Ryddesteget** kjører til slutt, også når byttet feiler eller jobben
    avbrytes. Det trenger verken checkout eller npm, så det kjører også når
    de stegene feilet. Det sletter de tre midlertidige hemmelighetene og
-   trekker tokenet tilbake hos GitHub. Lykkes ikke det, blir kjøringen rød,
-   og oppsummeringen sier hva som må slettes for hånd.
+   regner hver som slettet bare når den fullstendige listen over
+   hemmelighetene viser at den er borte (et 404 er ikke nok). Så ber det
+   GitHub trekke tokenet tilbake; svaret 202 betyr bare at forespørselen er
+   tatt imot, og oppsummeringen sier det. Kan en sletting ikke bekreftes,
+   blir kjøringen rød, og oppsummeringen sier hva som må slettes for hånd.
 
 Ryddingen kan ikke garanteres: GitHub kan stoppe en kjøring uten at
 ryddesteget kjører, og hovednøkkelen kan ikke slettes, bare erstattes.

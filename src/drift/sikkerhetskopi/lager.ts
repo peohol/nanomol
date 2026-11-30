@@ -326,6 +326,19 @@ export interface Rettigheter {
 export const nokkelpar = (id: string, nokkel: string) => `${id}:${nokkel}`
 
 /**
+ * Bare ID-en til nøkkelen i miljøet, uten å trenge selve nøkkelen: fra paret,
+ * ellers `B2_KEY_ID`. Nøkkelbyttet bruker den til å slette den gamle nøkkelen,
+ * også ved det første byttet, når bare `B2_KEY_ID` gis til jobben.
+ */
+export function lagernokkelIdFraMiljo(miljo: Record<string, string | undefined> = process.env): string | undefined {
+  const h = NOKKELBYTTE.hemmeligheter
+  const par = miljo[h.par]
+  const i = par ? par.indexOf(':') : -1
+  if (par && i > 0) return par.slice(0, i)
+  return miljo[h.gamle.id] || undefined
+}
+
+/**
  * Nøkkelen til lageret fra miljøet: paret i `B2_LAGERNOKKEL`, ellers
  * `B2_KEY_ID` og `B2_APPLICATION_KEY`; `null` når ingen av dem er satt.
  */
