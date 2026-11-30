@@ -18,10 +18,12 @@
   --kal-helar-celle: 1.75rem;
   --kal-helar-mnd: 2rem;
   --kal-helar-uke: 1.375rem;
+  --kal-sikte: color-mix(in srgb, var(--aksent) 10%, transparent);
 }
 
 :root[data-tema='moerkt'] {
   --kal-denne-uke: color-mix(in srgb, var(--aksent) 8%, transparent);
+  --kal-sikte: color-mix(in srgb, var(--aksent) 16%, transparent);
   --kal-utenfor-strek: color-mix(in srgb, var(--linje-sterk) 45%, transparent);
 }
 
@@ -441,17 +443,20 @@ td.utenfor,
   gap: var(--rom-3) var(--rom-5);
 }
 
-.dag__sortering {
+.dag__valg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+}
+
+.dag__valgnavn {
   display: inline-flex;
   align-items: center;
   gap: var(--rom-2);
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
-}
-
-.dag__sortering .felt__inndata {
-  width: auto;
-  min-height: 2.25rem;
+  white-space: nowrap;
 }
 
 .dag__fridag {
@@ -582,8 +587,10 @@ td.utenfor,
     grid-column: 2;
   }
 
-  .dag__sortering .felt__inndata {
-    min-height: 2.75rem;
+  /* Navnet på valget over bryteren, likt for begge. */
+  .dag__valg {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
@@ -647,6 +654,15 @@ td.utenfor,
 
 .maned__dag[data-udekket] {
   box-shadow: inset 0 3px 0 var(--kal-udekket);
+}
+
+/* Hjørnene nederst følger rammens runding, så kanten rundt i dag går rundt hjørnet i stedet for å kuttes. */
+.maned__dag--hjorne-v {
+  border-bottom-left-radius: calc(var(--runding-panel) - var(--kant));
+}
+
+.maned__dag--hjorne-h {
+  border-bottom-right-radius: calc(var(--runding-panel) - var(--kant));
 }
 
 .maned__dag.idag[data-udekket] {
@@ -900,6 +916,7 @@ td.utenfor,
 
   .maned__dag {
     min-height: 0;
+    border-radius: 0;
   }
 
   .maned__ukedagnavn {
@@ -1113,6 +1130,11 @@ td.utenfor,
   background: color-mix(in srgb, var(--aksent) 6%, var(--flate));
 }
 
+/* Den nederste raden får kant også nederst: rullefeltet står under den, så rammen ligger ikke inntil cellene. */
+.rutenett--helar tbody tr:last-child > * {
+  border-bottom: var(--kant) solid var(--linje);
+}
+
 /* Tydelige ukegrenser, også med helgen skjult. */
 .rutenett--helar .ukestart {
   border-left: var(--kant-tykk) solid var(--linje-sterk);
@@ -1128,4 +1150,22 @@ td.utenfor,
 
 .rutenett--helar td {
   min-width: var(--kal-helar-celle);
+}
+
+/* Siktet (#646, `sikte.ts`): raden til venstre for cellen pekeren eller fokuset står på, med navnet, og kolonnen
+ * over den, med datoen. Et lag over cellen, så i dag, uka, helgen, skraveringen og utvalget står under. */
+.rutenett--helar th[data-sikte]::after,
+.rutenett--helar td[data-sikte] > .celle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--kal-sikte);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .rutenett--helar th[data-sikte]::after,
+  .rutenett--helar td[data-sikte] > .celle::after {
+    display: none;
+  }
 }
