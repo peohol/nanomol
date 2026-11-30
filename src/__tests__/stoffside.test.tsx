@@ -2050,6 +2050,7 @@ describe('rikteksteditoren', () => {
       'Sett inn skillelinje',
       'Lenke',
       'Sett inn spesialtegn',
+      'Sett inn figur (SVG)',
       'Merk en konsentrasjon som kan vises i andre enheter',
       'Sett inn referanse',
     ])

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import {
+  erTomt,
   MERKER,
   NODER,
   OVERSKRIFTSATTRIBUTT,
@@ -8,6 +9,7 @@ import {
   type Riktekstnode,
   type Tekstmerke,
 } from '../../faginnhold/riktekst'
+import { rensSvg, svgAdresse } from '../../faginnhold/svg'
 import { Lenkebrikke } from '../direktelenker/Lenkebrikke'
 import { useOverskriftsniva } from '../Overskriftsniva'
 import { Referansepille } from '../referanser/Referansepille'
@@ -21,7 +23,8 @@ import { Konsentrasjon } from './Konsentrasjon'
  * nodene og merkene som er tillatt. Siteringene blir referansepiller med
  * numrene de har på siden, direktelenkene blir lenkebrikker med
  * forhåndsvisning, konsentrasjonene vises i måleenheten brukeren har valgt,
- * og all tekst går gjennom søkefremhevingen.
+ * figurene står midtstilt på en egen linje med bildeteksten under, og all
+ * tekst går gjennom søkefremhevingen.
  * Overskriftene legger seg under den nærmeste overskriften rundt teksten
  * (`UnderOverskrift`).
  */
@@ -59,6 +62,8 @@ function Node({ node }: { node: Riktekstnode }): ReactNode {
       return <Lenkebrikke attrs={node.attrs ?? {}} />
     case NODER.konsentrasjon:
       return <Konsentrasjon attrs={node.attrs ?? {}} />
+    case NODER.figur:
+      return <Figur node={node} />
     case NODER.tekst:
       return (node.marks ?? []).reduceRight<ReactNode>(
         (innhold, merke) => <Merke merke={merke}>{innhold}</Merke>,
@@ -67,6 +72,28 @@ function Node({ node }: { node: Riktekstnode }): ReactNode {
     default:
       return <>{barn(node)}</>
   }
+}
+
+/**
+ * En figur, alltid som `<img>`: nettleseren kjører da verken skript eller
+ * henter noe utenfra, uansett hva SVG-en inneholder. Teksten i figurens
+ * `<title>` er det skjermlesere leser; uten den er bildeteksten beskrivelsen.
+ */
+export function Figur({ node }: { node: Riktekstnode }) {
+  const svg = String(node.attrs?.svg ?? '')
+  const { adresse, tittel } = useMemo(() => {
+    const renset = rensSvg(svg)
+    return renset.ok ? { adresse: svgAdresse(renset.svg), tittel: renset.tittel } : { adresse: null, tittel: null }
+  }, [svg])
+  const bildetekst = node.content?.find((n) => n.type === NODER.figurtekst)
+  const medTekst = bildetekst !== undefined && !erTomt(bildetekst)
+  if (!adresse) return medTekst ? <p>{barn(bildetekst)}</p> : null
+  return (
+    <figure className="figur">
+      <img className="figur__bilde" src={adresse} alt={tittel ?? (medTekst ? '' : 'Figur')} decoding="async" />
+      {medTekst && <figcaption className="figur__tekst">{barn(bildetekst)}</figcaption>}
+    </figure>
+  )
 }
 
 function Overskrift({ node }: { node: Riktekstnode }) {

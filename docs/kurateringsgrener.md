@@ -114,6 +114,18 @@ grenen. Innholdet har samme form som revisjonene (`docs/faginnhold.md`).
 En referanse som finnes, deles med andre sider og endres aldri i en gren; lag
 en ny. Et kort på en annen side kan ikke endres eller flyttes hit.
 
+### Figurer
+
+En figur settes inn som en `figur`-node i rikteksten i innholdet, med SVG-en
+som tekst i `attrs.svg` og bildeteksten med siteringene i `figurtekst`
+(formen står i `docs/faginnhold.md`, «Figurene»). Endepunktet renser figurene
+før databasen ser dem (`rensFigurer` i `src/faginnhold/svg.ts`): det som ikke
+er tillatt, fjernes, og revisjonen lagres med den rensede SVG-en. Kan en figur
+ikke brukes (ikke SVG, ugyldig XML, tom etter rensingen eller større enn
+500 kB), avvises hele kallet med `22023` og grunnen per figur, som
+«Figurene kunne ikke brukes. Figur 2: Fila er ikke en SVG-figur.», og ingenting
+lagres. Les forhåndsvisningen for å se figuren slik den blir publisert.
+
 ## Prøvepubliseringen
 
 Hver lagring prøvepubliseres: hele grenen publiseres med alle databasens

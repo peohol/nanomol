@@ -12,7 +12,7 @@ import {
 } from '@tiptap/react'
 import { NodeSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
-import { Fragment, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { Fragment, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { useAutoerstattregler } from '../../autoerstatt/Autoerstattkilde'
 import { Autoerstatt } from '../../autoerstatt/editor'
 import { UTEN_AUTOERSTATT } from '../../autoerstatt/felt'
@@ -48,6 +48,8 @@ import { Kanthandtak, maalLengde, useDrattLengde } from '../Kanthandtak'
 import { lesKonsentrasjonsattrs, useKonsentrasjonskilde } from './Konsentrasjon'
 import { useOverskriftsniva } from '../Overskriftsniva'
 import { Referansevelger } from './Referansevelger'
+import { FIGUR_INN, FIGURNODER, FigurhandlingerKontekst, figurposisjon } from './Figurnode'
+import { Figurvindu } from './Figurvindu'
 import { Tegnmeny } from './Tegnmeny'
 import { useRedigering } from './Redigeringskontekst'
 
@@ -57,8 +59,8 @@ import { useRedigering } from './Redigeringskontekst'
  * Bygget på TipTap (ProseMirror), som i Slaids. Bare formateringen planen
  * nevner, er slått på: fet, kursiv, understreking, senket og hevet skrift,
  * kode, overskrifter i to nivåer, sitater, punktlister, nummererte lister,
- * skillelinjer, lenker, spesialtegn, referanser, direktelenker og
- * konsentrasjoner. Kodeblokker, farger,
+ * skillelinjer, lenker, spesialtegn, referanser, direktelenker,
+ * konsentrasjoner og figurer (SVG, se `Figurnode.tsx`). Kodeblokker, farger,
  * fontstørrelse og justering finnes ikke, så teksten alltid ser lik ut.
  *
  * Referansene settes inn som siteringsnoder med referanse-ID-ene — aldri med
@@ -286,6 +288,11 @@ export interface RikteksteditorProps {
    * kommentar som en brikke, som i diskusjonene og idéene.
    */
   direktelenker?: boolean
+  /**
+   * Knappen som setter inn en SVG-figur med bildetekst. Som standard der
+   * referansene er slått på, altså på fagsidene.
+   */
+  figurer?: boolean
   /** Markøren står i teksten når editoren åpnes. */
   autofokus?: boolean
   /** Lavere tekstfelt, til korte tekster som kommentarer. */
@@ -307,12 +314,51 @@ type Verktoypanel = 'lenke' | 'referanse' | 'direktelenke' | 'konsentrasjon' | n
 /** Tegnmenyen når den står åpen, og om den ble åpnet med tastaturet. */
 type Tegnmenytilstand = { medTastatur: boolean } | null
 
+/** Figurvinduet når det står åpent: for en ny figur, eller for å bytte figuren på `pos`. */
+type Figurvindutilstand = { pos: number | null } | null
+
+/**
+ * Setter inn en figur der markøren står, på en egen linje. Står markøren i
+ * bildeteksten til en annen figur, kommer den nye under den. Markøren flyttes
+ * til bildeteksten, så den kan skrives med en gang.
+ */
+function settInnFigur(editor: Editor, svg: string) {
+  const node = { type: NODER.figur, attrs: { svg }, content: [{ type: NODER.figurtekst }] }
+  const iFigur = figurposisjon(editor.state)
+  const merk = editor.chain().focus().command(({ tr }) => {
+    tr.setMeta(FIGUR_INN, true)
+    return true
+  })
+  const satt = iFigur === null ? merk.insertContent(node) : merk.insertContentAt(iFigur + editor.state.doc.nodeAt(iFigur)!.nodeSize, node)
+  satt.run()
+  // Den nye figuren er den nærmeste foran markøren.
+  let bildetekst: number | null = null
+  editor.state.doc.nodesBetween(0, editor.state.selection.from, (n, pos) => {
+    if (n.type.name === NODER.figur && n.attrs.svg === svg) bildetekst = pos + 2
+    return true
+  })
+  if (bildetekst !== null) editor.chain().setTextSelection(bildetekst).scrollIntoView().run()
+}
+
+function byttFigur(editor: Editor, pos: number, svg: string) {
+  editor
+    .chain()
+    .focus()
+    .command(({ tr }) => {
+      if (tr.doc.nodeAt(pos)?.type.name !== NODER.figur) return false
+      tr.setNodeAttribute(pos, 'svg', svg)
+      return true
+    })
+    .run()
+}
+
 export function Rikteksteditor({
   dokument,
   onEndre,
   etikett,
   referanser = true,
   direktelenker = false,
+  figurer = referanser,
   autofokus = false,
   kompakt = false,
   justerbar = false,
@@ -326,6 +372,8 @@ export function Rikteksteditor({
   const [underveis, setUnderveis] = useState<number | null>(null)
   const hoyde = underveis ?? valgt.lengde
   const [tegnmeny, setTegnmeny] = useState<Tegnmenytilstand>(null)
+  const [figurvindu, setFigurvindu] = useState<Figurvindutilstand>(null)
+  const figurhandlinger = useMemo(() => ({ bytt: (pos: number) => setFigurvindu({ pos }) }), [])
   const tegnknapp = useRef<HTMLButtonElement>(null)
   const over = useOverskriftsniva()
   const regler = useAutoerstattregler()
@@ -350,6 +398,8 @@ export function Rikteksteditor({
       ...(referanser ? [Sitering] : []),
       Direktelenkenode,
       Konsentrasjonsnode,
+      // Figurene står i alle editorene, som lenkebrikkene; knappen bare der `figurer` er slått på.
+      ...FIGURNODER,
       Autoerstatt.configure({ regler }),
     ],
     content: dokument,
@@ -368,7 +418,7 @@ export function Rikteksteditor({
   if (!editor) return null
 
   return (
-    <>
+    <FigurhandlingerKontekst.Provider value={figurer ? figurhandlinger : null}>
       <div
         className="rikteksteditor"
         data-hoyde={hoyde !== null || undefined}
@@ -391,6 +441,12 @@ export function Rikteksteditor({
           etikett={etikett}
           referanser={referanser}
           direktelenker={direktelenker}
+          figurer={figurer}
+          onFigur={() => {
+            setPanel(null)
+            setTegnmeny(null)
+            setFigurvindu({ pos: null })
+          }}
         />
         {tegnmeny && tegnknapp.current && (
           <Tegnmeny
@@ -455,7 +511,21 @@ export function Rikteksteditor({
           {hjelp}
         </p>
       )}
-    </>
+      {figurvindu && (
+        <Figurvindu
+          bytter={figurvindu.pos !== null}
+          onLukk={() => {
+            setFigurvindu(null)
+            editor.commands.focus()
+          }}
+          onVelg={(svg) => {
+            if (figurvindu.pos === null) settInnFigur(editor, svg)
+            else byttFigur(editor, figurvindu.pos, svg)
+            setFigurvindu(null)
+          }}
+        />
+      )}
+    </FigurhandlingerKontekst.Provider>
   )
 }
 
@@ -507,6 +577,8 @@ function Verktoylinje({
   etikett,
   referanser,
   direktelenker,
+  figurer,
+  onFigur,
 }: {
   editor: Editor
   panel: Verktoypanel
@@ -518,6 +590,8 @@ function Verktoylinje({
   etikett: string
   referanser: boolean
   direktelenker: boolean
+  figurer: boolean
+  onFigur: () => void
 }) {
   // Knappene viser hva som står på der markøren er, og tegnes på nytt når det endres.
   const aktive = useEditorState({
@@ -568,6 +642,12 @@ function Verktoylinje({
         >
           <Ikon navn="lenke" storrelse="ui" />
           Direktelenke
+        </Verktoyknapp>
+      )}
+      {figurer && (
+        <Verktoyknapp navn="Sett inn figur (SVG)" stil="referanse" meny onClick={onFigur}>
+          <Ikon navn="image" storrelse="ui" />
+          Figur
         </Verktoyknapp>
       )}
       {referanser && (

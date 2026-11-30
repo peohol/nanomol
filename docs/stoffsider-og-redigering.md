@@ -216,6 +216,7 @@ Relevant formatering:
 - lenke
 - symboler
 - referanser
+- figurer (SVG, på en egen linje med valgfri bildetekst; se `docs/faginnhold.md`, «Figurene»)
 
 Ikke gi fri kontroll over fontstørrelse, farger eller justering. Vanlig fritekst skal være venstrejustert og visuelt konsistent.
 

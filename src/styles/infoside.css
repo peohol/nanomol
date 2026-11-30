@@ -135,6 +135,34 @@
   border: 0;
 }
 
+/* En figur står på en egen linje, midtstilt, med bildeteksten rett under.
+   Den er aldri bredere enn teksten, og blir mindre med den. Flaten under er
+   lys i begge temaene, siden en SVG ofte har svarte streker og ingen bakgrunn. */
+.riktekst .figur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: var(--rom-2) 0;
+  text-align: center;
+}
+
+.riktekst .figur__bilde {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  padding: var(--rom-3);
+  background: var(--flate-figur);
+  border-radius: var(--runding-felt);
+}
+
+.riktekst .figur__tekst {
+  max-width: 100%;
+  font-size: var(--tekst-liten);
+  line-height: 1.5;
+  color: var(--blekk-dempet);
+}
+
 .infotekst,
 .dosetabell {
   width: 100%;

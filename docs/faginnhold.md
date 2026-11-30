@@ -48,6 +48,8 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `src/faginnhold/lagring.ts`, `lesing.ts` | Kallene appen gjør for å endre og lese, og konflikter gjort om til en egen feil |
 | `src/faginnhold/paneler.ts` | Panelene 1–7 og formen på hver elementtype |
 | `src/faginnhold/riktekst.ts` | Rikteksten: nodene og merkene som er tillatt, rensing og ren tekst |
+| `src/faginnhold/svg.ts` | Figurene: SVG renset etter en tillatt-liste, også for agentene i kurateringsgrenene |
+| `src/components/stoffside/Figurnode.tsx`, `Figurvindu.tsx` | Figuren i editoren, og vinduet som setter den inn (filutforskeren eller dra og slipp) |
 | `src/faginnhold/stoffside.ts` | En fagside satt sammen: panelene, nummereringen og publiseringsrekkefølgen |
 | `src/faginnhold/sok.ts` | Indekseringen, rangeringen og søket, for siden og hele kunnskapsbasen |
 | `src/faginnhold/globaltSok.ts` | Lesingen og indekseringen av hele kunnskapsbasen for det globale søket |
@@ -562,7 +564,7 @@ Tillatt er avsnitt, overskrifter i to nivåer (vist ett og to nivåer under
 den nærmeste overskriften rundt teksten, se `UnderOverskrift`), sitater,
 skillelinjer, linjeskift, punkt- og nummererte lister, fet, kursiv,
 understreket, senket og hevet skrift, kode, lenker (bare `http(s)`),
-siteringer og konsentrasjoner. Alt leses gjennom `rensDokument` før det vises.
+siteringer, konsentrasjoner og figurer. Alt leses gjennom `rensDokument` før det vises.
 Spesialtegnene i editorens tegnmeny (`src/faginnhold/spesialtegn.ts`) har de
 samme gruppene og tegnene som i mdeditz.
 
@@ -594,6 +596,47 @@ finner tallet som i kilden. I editoren merkes en konsentrasjon med knappen
 «Konsentrasjon» (markert tekst som «50–200 nmol/L» fyller ut feltene), og står
 som i kilden, på aksentflate med stiplet strek så det som er merket, synes. Hva kuratoren
 merker, står i `docs/kuratorprotokoll.md` («Konsentrasjonene i teksten»).
+
+**Figurene** er SVG-tegninger i teksten, på en egen linje og midtstilt, med en
+valgfri bildetekst rett under (Peder 2026-11-30, #655). En figur er en egen
+node med SVG-en og nøyaktig én bildetekst, som kan være tom og har det samme
+innholdet som et avsnitt: tekst med formatering, siteringer, konsentrasjoner
+og lenker.
+
+```json
+{ "type": "figur", "attrs": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 200\">…</svg>" },
+  "content": [{ "type": "figurtekst", "content": [{ "type": "text", "text": "Plasmakonsentrasjon over tid " }, { "type": "sitering", "attrs": { "referanser": ["<id>"] } }] }] }
+```
+
+Bildeteksten kan også stå rett i figuren (`"content": [{ "type": "text", … }]`);
+den legges da i en `figurtekst`. SVG-en renses etter en tillatt-liste
+(`src/faginnhold/svg.ts`): bare tegneelementene i SVG (former, tekst,
+gradienter, mønstre, utsnitt, markører, filtre og innebygde punktbilder), med
+lenker bare til noe i figuren (`#id`) og punktbilder bare som `data:image/png`,
+`jpeg`, `gif` eller `webp`. Skript, hendelser (`on…`), `foreignObject`,
+animasjoner, metadata, kommentarer, navnerommene fra tegneprogrammene og
+stilark eller verdier som henter noe utenfra (`@import`, `url(https://…)`),
+fjernes. Rotelementet får `viewBox` og naturlig størrelse når fila mangler
+dem. En figur er høyst 500 kB etter rensingen (fila høyst 5 MB). Den renses når
+den velges, når agentene skriver den, og hver gang teksten leses, og vises
+alltid som `<img>`, der nettleseren verken kjører skript eller henter noe. Kan
+den ikke brukes, står bildeteksten igjen som et avsnitt. Teksten i figurens
+`<title>` er det skjermlesere leser; uten den er bildeteksten beskrivelsen.
+Figuren står på en lys flate i begge temaene, siden en SVG ofte har svarte
+streker uten bakgrunn.
+
+I editoren på fagsidene setter knappen «Figur» inn en figur der markøren står:
+vinduet tar imot en SVG-fil fra filutforskeren eller dratt og sluppet, og viser
+den slik den blir lagret. Markøren står så i bildeteksten, der knappen
+«Referanse» setter inn en sitering som ellers i teksten. Enter i bildeteksten
+gir et nytt avsnitt under figuren, og Backspace først i den velger figuren.
+Knappene ved figuren bytter den og fjerner den. Noden står i alle editorene,
+som lenkebrikkene, men knappen bare der referansene er slått på (`figurer` i
+`Rikteksteditor`). Søket finner bildeteksten. Historikken og sammenligningen av
+utgaver viser figurene i et kort som et eget felt, med tittelen, størrelsen og
+et fingeravtrykk, så det synes når en figur er satt inn, byttet eller fjernet.
+Agentene setter inn figurer med `skriv` i kurateringsgrenene
+(`docs/kurateringsgrener.md`, «Figurer»).
 
 **Redigeringen.** Administratorer får knappen «Rediger». Knappene for å endre
 vises først når utkastet er hentet, og alt lagres som utkast mot revisjonen
