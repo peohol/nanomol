@@ -87,7 +87,7 @@ export function Figurvindu({ bytter = false, onVelg, onLukk }: FigurvinduProps) 
       onLukk={onLukk}
       autofokus=".figurvindu__velg"
       fot={
-        <div className="skjema__knapper">
+        <div className="skjema__knapper redigering__knapper">
           <Button variant="subtle" onClick={onLukk}>
             Avbryt
           </Button>
