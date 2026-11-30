@@ -106,6 +106,12 @@ Ingen aktivering med reelle data før §3.4 og P7.
 
 ### Felles
 
+- Fanene Kalender, Mine vakter, Vaktfordeling og Medarbeidere er faneark
+  på en felles grunnlinje, hver med sitt ikon. Fanen man er inne på har
+  turkis bakgrunn, turkis tekst og tykk turkis underkant, i samme turkis
+  som dagens ramme; de andre er dempet med gråtonede ikoner til pekeren
+  kommer. På smal skjerm deler fanene bredden likt, med ikonet over navnet
+  (Peder 30.11.2026, #652).
 - Bruk den retningsstyrte, roterende presisjonsmarkøren fra vaktplan#5.
   På mobil ligger pilspissen synlig foran/over fingeren (prøv 30–40 px,
   juster etter praktisk test og skjermkant). Det visuelt angitte målet og
@@ -221,7 +227,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
 ### Helår
 
 - Helg/helligdag-filter og I dag som over. Hurtigknapper for måneder som
-  i den eksisterende v0.11-prototypen.
+  i den eksisterende v0.11-prototypen. Ingen «Gå til dato»; riktig dato
+  er enkel å finne uten (Peder 30.11.2026, #652).
 - ISO-ukenummer venstrejustert i én celle som dekker alle viste dager i
   uken (segmenter ved nødvendige tabellgrenser viser riktig ukenummer);
   tydeligere ukegrenser, også med helg skjult. Måneden markeres bare med en

@@ -8,6 +8,7 @@ import { kalenderadresse, type Kalenderfane, type Rute } from '../domain/rute'
 import { useHenting } from '../hooks/useHenting'
 import { useLukkMedEscape } from '../hooks/useLukkMedEscape'
 import { fanerFor } from './faner'
+import { KIkon } from './kalender/deler'
 import { FinnesIkke, hentGrunnlag, type Personalgrunnlag } from './grunnlag'
 import { visSom } from './kommandoer'
 import { lesMedarbeidergrunnlag } from './medarbeidere/modell'
@@ -195,11 +196,12 @@ function Kalenderflate({
         </h1>
         {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={laas !== null} onVelg={velgVisSom} />}
         {faner.length > 1 && (
-          <nav aria-label="Kalender">
-            <ul className="gruppeside__faner">
+          <nav aria-label="Kalender" className="kalenderfaner">
+            <ul className="kalenderfaner__liste">
               {faner.map((f) => (
                 <li key={f.id ?? ''}>
-                  <a className="gruppeside__fane" href={kalenderadresse(f.id)} aria-current={f === vist ? 'page' : undefined}>
+                  <a className="kalenderfane" href={kalenderadresse(f.id)} aria-current={f === vist ? 'page' : undefined} data-ih="">
+                    <KIkon navn={f.ikon} storrelse="ui" />
                     {f.navn}
                   </a>
                 </li>

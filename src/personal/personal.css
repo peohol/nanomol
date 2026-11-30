@@ -68,6 +68,11 @@
   text-align: center;
 }
 
+/* Ikonet er en blokk (`base.css`), så det midtstilles med margen, ikke med teksten (#652). */
+.personaltabell__midt > .ikon {
+  margin-inline: auto;
+}
+
 .personaltabell .personaltabell__tall {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -84,6 +89,107 @@
 
 .personaltabell__mangler {
   font-style: italic;
+}
+
+/*
+ * Fanene i kalenderen (#652): faneark som står på en felles grunnlinje, hver
+ * med sitt ikon. Fanen man er inne på er et turkist ark med tykk turkis
+ * underkant, i samme turkis som dagens ramme i kalenderen; de andre er dempet,
+ * med gråtonede ikoner, til pekeren kommer. På smal skjerm deler fanene
+ * bredden likt, med ikonet over navnet og ikonene på linje.
+ */
+.kalenderfaner {
+  margin-top: var(--rom-2);
+}
+
+.kalenderfaner__liste {
+  display: flex;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: var(--kant) solid var(--linje-sterk);
+}
+
+.kalenderfane {
+  --fane-strek: transparent;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-height: var(--hoyde-trykk);
+  margin-bottom: calc(-1 * var(--kant));
+  padding: var(--rom-2) var(--rom-4);
+  border-radius: var(--runding-felt) var(--runding-felt) 0 0;
+  font: var(--vekt-medium) var(--tekst-ui) / var(--linjehoyde-ui) var(--skrift-ui);
+  color: var(--blekk-dempet);
+  text-decoration: none;
+  box-shadow: inset 0 calc(-1 * var(--kant-tykk) - var(--kant)) 0 var(--fane-strek);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.kalenderfane .ikon {
+  filter: grayscale(1);
+  opacity: 0.7;
+  transition:
+    filter 120ms ease,
+    opacity 120ms ease;
+}
+
+.kalenderfane:hover {
+  --fane-strek: var(--linje-sterk);
+  background: var(--flate-hevet);
+  color: var(--blekk);
+}
+
+.kalenderfane:hover .ikon,
+.kalenderfane[aria-current='page'] .ikon {
+  filter: none;
+  opacity: 1;
+}
+
+.kalenderfane[aria-current='page'] {
+  --fane-strek: var(--aksent);
+  background: var(--aksent-flate);
+  color: var(--aksent);
+  font-weight: var(--vekt-halvfet);
+}
+
+@media (max-width: 47.5em) {
+  .kalenderfaner__liste {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--rom-1);
+  }
+
+  .kalenderfane {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: var(--rom-1);
+    height: 100%;
+    padding: var(--rom-2) var(--rom-1);
+    font-size: var(--tekst-liten);
+    text-align: center;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kalenderfane,
+  .kalenderfane .ikon {
+    transition: none;
+  }
+}
+
+/* Uten farger bærer understrekingen og den fete skriften markeringen. */
+@media (forced-colors: active) {
+  .kalenderfane[aria-current='page'] {
+    border-bottom: var(--kant-tykk) solid CanvasText;
+  }
 }
 
 /* Redigeringen av én medarbeider. */

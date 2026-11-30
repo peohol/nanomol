@@ -476,7 +476,7 @@ describe('helårsvisningen', () => {
     expect(datoer).not.toContain('2026-12-25')
   })
 
-  it('A-KAL-05: Gå til dato og hurtigvalg av måned', async () => {
+  it('A-KAL-05: hurtigvalg av måned, uten «Gå til dato» (#652)', () => {
     const { ctx } = oppsett()
     const p = ar()
     render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
@@ -485,9 +485,7 @@ describe('helårsvisningen', () => {
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toHaveLength(12)
-    fireEvent.change(screen.getByLabelText('Gå til dato'), { target: { value: '2026-03-02' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Gå' }))
-    expect(ctx.gaa).toHaveBeenCalledWith('helar', '2026-03-02')
+    expect(screen.queryByLabelText('Gå til dato')).toBeNull()
   })
 
   it('#646: pekeren på en celle markerer raden til venstre med navnet og kolonnen over med datoen, ikke mer', () => {
