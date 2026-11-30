@@ -26,6 +26,9 @@
  * verken kjører skript eller henter noe utenfra, så selv en figur som skulle
  * slippe forbi rensingen, ikke kan gjøre noe.
  *
+ * Størrelsen i teksten er ikke en del av SVG-en: figurnoden har bredden som
+ * en egen egenskap ({@link FIGURBREDDE}), og fila forblir som den er.
+ *
  * Parseren er `saxes`, som også leser FEST, og som virker likt i nettleseren
  * og på serveren. Rensingen er idempotent: renset SVG renses til seg selv.
  * Modulen importerer bare `saxes` og fingeravtrykkene, så serverendepunktene
@@ -242,9 +245,53 @@ interface Element {
   barn: (Element | string)[]
 }
 
+/** Størrelsen figuren har av seg selv, i CSS-piksler. */
+export interface Naturligstorrelse {
+  bredde: number
+  hoyde: number
+}
+
 export type Svgutfall =
-  | { ok: true; svg: string; /** Teksten i `<title>` øverst i figuren, til skjermlesere. */ tittel: string | null }
+  | {
+      ok: true
+      svg: string
+      /** Teksten i `<title>` øverst i figuren, til skjermlesere. */
+      tittel: string | null
+      /** Størrelsen fila oppgir (`width`/`height`, ellers `viewBox`), som figuren vises i når den har plass. */
+      naturlig: Naturligstorrelse
+    }
   | { ok: false; feil: string }
+
+/**
+ * Bredden en figur kan få i teksten, i prosent av innholdsbredden i kortet
+ * (`attrs.bredde` på figurnoden). Uten den er bredden «Auto»: figurens egen
+ * størrelse. Figuren er uansett aldri bredere enn kortet eller høyere enn
+ * 70 % av skjermhøyden.
+ */
+export const FIGURBREDDE = { minst: 10, mest: 100 } as const
+
+/** Bredden i prosent, eller `null` for «Auto». */
+export type Figurbredde = number | null
+
+/**
+ * Bredden slik den lagres: et helt tall fra {@link FIGURBREDDE}.minst til
+ * .mest, `null` for «Auto» (også når den mangler eller er `"auto"`), og
+ * `undefined` når verdien ikke kan brukes. Tall som tekst, også med `%`,
+ * godtas, og desimaler avrundes.
+ */
+export function lesFigurbredde(verdi: unknown): Figurbredde | undefined {
+  if (verdi === undefined || verdi === null) return null
+  if (typeof verdi === 'string' && /^\s*auto\s*$/i.test(verdi)) return null
+  const tall = typeof verdi === 'number' ? verdi : typeof verdi === 'string' && /^\s*\d+(\.\d+)?\s*%?\s*$/.test(verdi) ? parseFloat(verdi) : NaN
+  if (!Number.isFinite(tall)) return undefined
+  const hel = Math.round(tall)
+  return hel >= FIGURBREDDE.minst && hel <= FIGURBREDDE.mest ? hel : undefined
+}
+
+/** Attributtene til en figurnode: SVG-en, og bredden bare når den ikke er «Auto». */
+export function figurattributter(svg: string, bredde: Figurbredde): { svg: string; bredde?: number } {
+  return bredde === null ? { svg } : { svg, bredde }
+}
 
 const FEIL = {
   mangler: 'Figuren mangler SVG.',
@@ -253,6 +300,7 @@ const FEIL = {
   ikkeSvg: 'Fila er ikke en SVG-figur.',
   tom: 'Figuren er tom etter at det som ikke er tillatt, er fjernet.',
   sammensatt: 'Figuren har for mange eller for dypt nestede deler.',
+  bredde: `Bredden må være et tall fra ${FIGURBREDDE.minst} til ${FIGURBREDDE.mest} (prosent av bredden i kortet), eller «auto».`,
 } as const
 
 /** Grunnen til at en fil på `tegn` tegn (eller byte) er for stor til å leses, eller `null`. */
@@ -381,6 +429,29 @@ function rensRot(rot: Element): void {
   rot.attrs = [['xmlns', SVG_NAVNEROM], ...attr]
 }
 
+/** Lengdeenhetene i SVG, i CSS-piksler. */
+const ENHETER: Record<string, number> = { '': 1, px: 1, pt: 4 / 3, pc: 16, mm: 96 / 25.4, cm: 96 / 2.54, in: 96, em: 16, ex: 8 }
+
+/** Størrelsen nettleseren gir figuren i `<img>` uten annen bredde: `width`/`height`, ellers `viewBox`, ellers 300 × 150. */
+function naturligStorrelse(rot: Element): Naturligstorrelse {
+  const attr = new Map(rot.attrs)
+  const lengde = (v: string | undefined) => {
+    const m = /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(v ?? '')
+    const enhet = m ? ENHETER[m[2]!.toLowerCase()] : undefined
+    const px = m && enhet ? parseFloat(m[1]!) * enhet : NaN
+    return Number.isFinite(px) && px > 0 ? px : null
+  }
+  const vb = attr.get('viewBox')?.trim().split(/[\s,]+/).map(Number)
+  const forhold = vb?.length === 4 && vb.every(Number.isFinite) && vb[2]! > 0 && vb[3]! > 0 ? vb[2]! / vb[3]! : null
+  const bredde = lengde(attr.get('width'))
+  const hoyde = lengde(attr.get('height'))
+  const avrundet = (b: number, h: number) => ({ bredde: Math.round(b * 100) / 100, hoyde: Math.round(h * 100) / 100 })
+  if (bredde && hoyde) return avrundet(bredde, hoyde)
+  if (bredde && forhold) return avrundet(bredde, bredde / forhold)
+  if (hoyde && forhold) return avrundet(hoyde * forhold, hoyde)
+  return { bredde: 300, hoyde: 150 }
+}
+
 function skriv(element: Element, iTekst = false): string {
   const tekst = iTekst || TEKSTELEMENTER.has(element.navn)
   const barn = element.barn
@@ -476,7 +547,7 @@ function rensUtenMinne(kilde: string): Svgutfall {
     const svg = skriv(rot)
     if (svg.length > SVG_MEST) return { ok: false, feil: forStor(svg.length) }
     // Den samme strengen når rensingen ikke endret noe, så den ikke holdes to ganger.
-    return { ok: true, svg: svg === kilde ? kilde : svg, tittel: forsteTittel(rot) }
+    return { ok: true, svg: svg === kilde ? kilde : svg, tittel: forsteTittel(rot), naturlig: naturligStorrelse(rot) }
   } catch {
     return { ok: false, feil: FEIL.ugyldig }
   }
@@ -529,11 +600,14 @@ export function rensFigurer(verdi: unknown): { verdi: unknown; feil: string[] } 
     nr += 1
     const attrs = erObjekt(ut.attrs) ? ut.attrs : {}
     const svg = rensSvg(attrs.svg)
-    if (!svg.ok) {
-      feil.push(`Figur ${nr}: ${svg.feil}`)
+    const bredde = lesFigurbredde(attrs.bredde)
+    const grunner = [...(svg.ok ? [] : [svg.feil]), ...(bredde === undefined ? [FEIL.bredde] : [])]
+    if (!svg.ok || bredde === undefined) {
+      feil.push(`Figur ${nr}: ${grunner.join(' ')}`)
       return ut
     }
-    return { ...ut, attrs: { ...attrs, svg: svg.svg } }
+    const { bredde: _bredde, ...andre } = attrs
+    return { ...ut, attrs: { ...andre, ...figurattributter(svg.svg, bredde) } }
   }
   try {
     return { verdi: gaa(verdi, 0), feil }

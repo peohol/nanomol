@@ -667,8 +667,44 @@
   flex-direction: column;
   align-items: center;
   gap: var(--rom-2);
-  max-width: 100%;
+  width: 100%;
   user-select: none;
+}
+
+/* Bredden velges ved figuren og i vinduet: en liten liste med «Bredde» foran. */
+.figur__breddevalg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  font-family: var(--skrift-ui);
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.figur__breddevalg select {
+  font: inherit;
+  color: var(--blekk);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.figur__breddevalg select:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+  border-radius: var(--runding-felt);
+}
+
+.figur__handling.figur__breddevalg {
+  display: inline-flex;
+}
+
+.figurvindu__bredde {
+  align-self: flex-start;
+  padding: var(--rom-1) var(--rom-3);
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
 }
 
 .figur__handlinger {

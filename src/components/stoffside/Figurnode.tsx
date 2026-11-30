@@ -2,9 +2,10 @@ import { Node, mergeAttributes, type Editor } from '@tiptap/core'
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
 import type { Node as PmNode } from '@tiptap/pm/model'
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useContext } from 'react'
 import { NODER } from '../../faginnhold/riktekst'
-import { rensSvg, svgAdresse } from '../../faginnhold/svg'
+import { lesFigurbredde, rensSvg, svgAdresse } from '../../faginnhold/svg'
+import { Breddevelger, Figurbilde, useVistfigur } from './Figurbilde'
 
 /**
  * Figurene i rikteksteditoren: en SVG på en egen linje, midtstilt, med en
@@ -17,7 +18,8 @@ import { rensSvg, svgAdresse } from '../../faginnhold/svg'
  * velger figuren, så den neste fjerner den.
  *
  * SVG-en renses når den leses inn (også ved innliming), og vises bare som
- * `<img>`.
+ * `<img>`. Bredden (`bredde`, i prosent av kortet, eller `null` for «Auto»)
+ * er en egenskap ved noden og velges ved figuren; endringen vises med en gang.
  */
 
 /** Det figurene i editoren trenger fra editoren rundt: å bytte SVG-en i figuren på `pos`. */
@@ -110,6 +112,11 @@ const Figurnoden = Node.create({
         },
         renderHTML: (attrs: { svg: string }) => ({ 'data-svg': attrs.svg }),
       },
+      bredde: {
+        default: null,
+        parseHTML: (element: HTMLElement) => lesFigurbredde(element.getAttribute('data-bredde')) ?? null,
+        renderHTML: (attrs: { bredde: number | null }) => (attrs.bredde === null ? {} : { 'data-bredde': String(attrs.bredde) }),
+      },
     }
   },
 
@@ -139,20 +146,17 @@ const Figurnoden = Node.create({
 export const FIGURNODER = [Figurnoden, Figurtekst]
 
 /** Figuren i editoren: bildet, knappene for å bytte og fjerne det, og bildeteksten under. */
-function Figurvisning({ node, selected, getPos, deleteNode, editor }: NodeViewProps) {
+function Figurvisning({ node, selected, getPos, deleteNode, editor, updateAttributes }: NodeViewProps) {
   const handlinger = useContext(FigurhandlingerKontekst)
-  const svg = String(node.attrs.svg ?? '')
-  const vist = useMemo(() => {
-    const renset = rensSvg(svg)
-    return renset.ok ? { adresse: svgAdresse(renset.svg), tittel: renset.tittel } : null
-  }, [svg])
+  const vist = useVistfigur(String(node.attrs.svg ?? ''))
+  const bredde = lesFigurbredde(node.attrs.bredde) ?? null
   const tom = node.firstChild?.content.size === 0
 
   return (
     <NodeViewWrapper as="figure" className={`figur figur--editor${selected ? ' figur--valgt' : ''}`} data-figur="">
       <div className="figur__ramme" contentEditable={false}>
         {vist ? (
-          <img className="figur__bilde" src={vist.adresse} alt={vist.tittel ?? 'Figur'} draggable={false} />
+          <Figurbilde figur={vist} bredde={bredde} alt={vist.tittel ?? 'Figur'} />
         ) : (
           <span className="figur__feil">Figuren kan ikke vises.</span>
         )}
@@ -173,6 +177,7 @@ function Figurvisning({ node, selected, getPos, deleteNode, editor }: NodeViewPr
             <button type="button" className="figur__handling" onClick={() => deleteNode()}>
               Fjern figuren
             </button>
+            <Breddevelger bredde={bredde} onEndre={(ny) => updateAttributes({ bredde: ny })} klasse="figur__handling" />
           </span>
         )}
       </div>

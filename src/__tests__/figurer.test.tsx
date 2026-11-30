@@ -189,6 +189,7 @@ describe('rensingen av SVG', () => {
     expect(utfall).toEqual({
       ok: true,
       tittel: 'Plasma konsentrasjon',
+      naturlig: { bredde: 10, hoyde: 20 },
       svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 20" width="10" height="20"><title> Plasma\n konsentrasjon </title><text x="1">Tid <tspan>(h)</tspan> &amp; dose</text></svg>',
     })
     const svg = renset(ENKEL)
@@ -234,6 +235,9 @@ const figur = (svg: unknown, bildetekst?: unknown[]) => ({
   attrs: { svg },
   content: [{ type: 'figurtekst', ...(bildetekst && { content: bildetekst }) }],
 })
+
+const avsnitt = (tekst: string) => ({ type: 'paragraph', content: [{ type: 'text', text: tekst }] })
+const tekst = (t: string) => [{ type: 'text', text: t }]
 
 describe('figuren i rikteksten', () => {
   it('renser SVG-en og beholder bildeteksten med referansene', () => {
@@ -437,8 +441,6 @@ describe('figuren i editoren', () => {
 
   /** Editoren i feltet, som TipTap henger på det. */
   const editoren = (navn = 'Tekst') => (screen.getByRole('textbox', { name: navn }) as HTMLElement & { editor: Editor }).editor
-  const avsnitt = (tekst: string) => ({ type: 'paragraph', content: [{ type: 'text', text: tekst }] })
-  const tekst = (t: string) => [{ type: 'text', text: t }]
   /** Bildetekstene og avsnittene i rekkefølge, og hvilken figur som står hvor. */
   const blokkene = (dokument: Riktekstdokument | undefined, figurer: Record<string, string>) =>
     (dokument?.content ?? []).map((n) =>
@@ -724,7 +726,288 @@ describe('figurene i historikken', () => {
   it('viser figurene med tittel, størrelse og fingeravtrykk, så et bytte synes', () => {
     expect(figurfelt(null)).toBeUndefined()
     const forste = figurfelt(ENKEL)!
-    expect(forste.verdi).toMatch(/^Figur 1: Kurve \(1 kB, [0-9a-f]{8}\)$/)
+    expect(forste.verdi).toMatch(/^Figur 1: Kurve \(1 kB, [0-9a-f]{8}, bredde Auto\)$/)
     expect(figurfelt(ENKEL.replace('r="4"', 'r="3"'))!.verdi).not.toBe(forste.verdi)
+  })
+
+  it('viser bredden, så en ny bredde synes', () => {
+    const medBredde = innholdsfelter('innholdselement', {
+      ...kort(ENKEL),
+      data: { dokument: { type: 'doc', content: [{ ...figur(ENKEL), attrs: { svg: ENKEL, bredde: 50 } }] } },
+    } as unknown as Innholdselementinnhold).find((f) => f.nokkel === 'figurer')!
+    expect(medBredde.verdi).toMatch(/^Figur 1: Kurve \(1 kB, [0-9a-f]{8}, bredde 50 %\)$/)
+    expect(medBredde.verdi.replace(' 50 %', ' Auto')).toBe(figurfelt(ENKEL)!.verdi)
+  })
+})
+
+/* --- Størrelsen ------------------------------------------------------------ */
+
+/** En figur med `bredde` på figurnoden. */
+const medBredde = (svg: string, bredde: unknown, bildetekst?: unknown[]) => ({ ...figur(svg, bildetekst), attrs: { svg, bredde } })
+/** Figurer med svært ulik form: svært høy, svært bred, liten og kvadratisk. */
+const FORMER = {
+  hoy: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 1000"><title>Høy</title><rect width="40" height="1000"/></svg>',
+  bred: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3000 20"><title>Bred</title><rect width="3000" height="20"/></svg>',
+  liten: '<svg xmlns="http://www.w3.org/2000/svg" width="16px" height="16px"><title>Liten</title><circle cx="8" cy="8" r="6"/></svg>',
+  kvadratisk: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><title>Kvadratisk</title><rect width="200" height="200"/></svg>',
+}
+
+describe('størrelsen på figurene', () => {
+  it('lagrer bredden som et helt tall fra 10 til 100 på figurnoden, og ellers ingen bredde («Auto»)', () => {
+    const attrs = (bredde: unknown) => rensDokument({ type: 'doc', content: [medBredde(ENKEL, bredde)] }).content![0]!.attrs
+    for (const [inn, ut] of [[50, 50], ['60%', 60], ['75 %', 75], [33.4, 33], [10, 10], [100, 100]] as const) {
+      expect(attrs(inn), String(inn)).toEqual({ svg: renset(ENKEL), bredde: ut })
+    }
+    for (const inn of [undefined, null, 'auto', ' AUTO ', 9, 101, 0, -5, 'stor', '50px', true, Number.NaN, [50], {}]) {
+      expect(attrs(inn), String(inn)).toEqual({ svg: renset(ENKEL) })
+    }
+    // SVG-en er den samme med og uten bredde, og rensingen gir det samme igjen.
+    const dokument = rensDokument({ type: 'doc', content: [medBredde(ENKEL, 40, tekst('Bildetekst'))] })
+    expect(rensDokument(dokument)).toEqual(dokument)
+    expect(finnNoder(dokument, NODER.figur)[0]!.attrs!.svg).toBe(renset(ENKEL))
+  })
+
+  it('kjenner den naturlige størrelsen fra width og height, enhetene og viewBox', () => {
+    const naturlig = (rot: string) => {
+      const utfall = rensSvg(`<svg xmlns="http://www.w3.org/2000/svg" ${rot}><rect width="1" height="1"/></svg>`)
+      if (!utfall.ok) throw new Error(utfall.feil)
+      return utfall.naturlig
+    }
+    expect(naturlig('width="200" height="100"')).toEqual({ bredde: 200, hoyde: 100 })
+    expect(naturlig('viewBox="0 0 40 1000"')).toEqual({ bredde: 40, hoyde: 1000 })
+    expect(naturlig('viewBox="0 0 3000 20"')).toEqual({ bredde: 3000, hoyde: 20 })
+    expect(naturlig('width="16px" height="16px"')).toEqual({ bredde: 16, hoyde: 16 })
+    expect(naturlig('width="10mm" height="5mm"')).toEqual({ bredde: 37.8, hoyde: 18.9 })
+    expect(naturlig('width="300" viewBox="0 0 2 1"')).toEqual({ bredde: 300, hoyde: 150 })
+    expect(naturlig('width="100%" viewBox="0 0 50 50"')).toEqual({ bredde: 50, hoyde: 50 })
+    expect(naturlig('')).toEqual({ bredde: 300, hoyde: 150 })
+  })
+
+  it('viser høye, brede, små og kvadratiske figurer i sin egen størrelse eller den valgte bredden, med forholdet bevart', () => {
+    const { container } = render(
+      <Riktekst
+        dokument={rensDokument({
+          type: 'doc',
+          content: [figur(FORMER.hoy), figur(FORMER.bred), figur(FORMER.liten), figur(FORMER.kvadratisk), medBredde(FORMER.kvadratisk, 50), medBredde(FORMER.hoy, 100)],
+        })}
+      />,
+    )
+    const stil = [...container.querySelectorAll<HTMLElement>('.figur__flate')].map((f) => [
+      f.style.getPropertyValue('--figur-onsket'),
+      Number(f.style.getPropertyValue('--figur-forhold')),
+    ])
+    expect(stil).toEqual([
+      ['calc(40px + 2 * var(--figur-luft))', 0.04],
+      ['calc(3000px + 2 * var(--figur-luft))', 150],
+      ['calc(16px + 2 * var(--figur-luft))', 1],
+      ['calc(200px + 2 * var(--figur-luft))', 1],
+      ['50%', 1],
+      ['100%', 0.04],
+    ])
+  })
+
+  /** Editoren med dokumentet, og endringene den sender. */
+  const visEditor = (dokument: Riktekstdokument) => {
+    const endringer: Riktekstdokument[] = []
+    render(<Rikteksteditor dokument={dokument} onEndre={(d) => endringer.push(d)} etikett="Tekst" referanser />)
+    return endringer
+  }
+  const fil = (svg: string) => new File([svg], 'figur.svg', { type: 'image/svg+xml' })
+
+  it('endrer bredden ved figuren i editoren, og viser den med en gang', async () => {
+    const user = userEvent.setup()
+    const endringer = visEditor(rensDokument({ type: 'doc', content: [figur(FORMER.kvadratisk, tekst('Står'))] }))
+    const valg = (await screen.findByLabelText('Bredde')) as HTMLSelectElement
+    expect(valg.value).toBe('auto')
+    expect([...valg.options].map((o) => o.text)).toEqual(['Auto', '10 %', '20 %', '30 %', '40 %', '50 %', '60 %', '70 %', '80 %', '90 %', '100 %'])
+
+    await user.selectOptions(valg, '50')
+    expect(finnNoder(endringer.at(-1), NODER.figur)[0]!.attrs).toEqual({ svg: renset(FORMER.kvadratisk), bredde: 50 })
+    expect(document.querySelector<HTMLElement>('.figur__flate')!.style.getPropertyValue('--figur-onsket')).toBe('50%')
+    expect(klartekst(endringer.at(-1)!)).toBe('Står')
+
+    await user.selectOptions(screen.getByLabelText('Bredde'), 'auto')
+    expect(finnNoder(endringer.at(-1), NODER.figur)[0]!.attrs).toEqual({ svg: renset(FORMER.kvadratisk) })
+  })
+
+  it('viser en bredde fra en agent som ikke står i lista, som et valg', async () => {
+    visEditor(rensDokument({ type: 'doc', content: [medBredde(ENKEL, 35)] }))
+    const valg = (await screen.findByLabelText('Bredde')) as HTMLSelectElement
+    expect(valg.value).toBe('35')
+    expect([...valg.options].map((o) => o.value)).toContain('35')
+  })
+
+  it('velges når figuren settes inn, og beholdes når SVG-en byttes', async () => {
+    const user = userEvent.setup()
+    let endringer = visEditor(rensDokument({ type: 'doc', content: [avsnitt('Før')] }))
+    await user.click(await screen.findByRole('button', { name: 'Sett inn figur (SVG)' }))
+    let vindu = screen.getByRole('dialog', { name: 'Sett inn figur' })
+    expect((within(vindu).getByLabelText('Bredde') as HTMLSelectElement).value).toBe('auto')
+    await user.upload(vindu.querySelector('input[type=file]') as HTMLInputElement, fil(FORMER.bred))
+    await within(vindu).findByRole('img', { name: 'Bred' })
+    await user.selectOptions(within(vindu).getByLabelText('Bredde'), '30')
+    await user.click(within(vindu).getByRole('button', { name: 'Sett inn figuren' }))
+    expect(finnNoder(endringer.at(-1), NODER.figur)[0]!.attrs).toEqual({ svg: renset(FORMER.bred), bredde: 30 })
+    cleanup()
+
+    // Byttes SVG-en, står bredden figuren hadde, i vinduet og etterpå.
+    endringer = visEditor(rensDokument({ type: 'doc', content: [medBredde(FORMER.kvadratisk, 70, tekst('Bildetekst'))] }))
+    await user.click(await screen.findByRole('button', { name: 'Bytt figur' }))
+    vindu = screen.getByRole('dialog', { name: 'Bytt figur' })
+    expect((within(vindu).getByLabelText('Bredde') as HTMLSelectElement).value).toBe('70')
+    await user.upload(vindu.querySelector('input[type=file]') as HTMLInputElement, fil(FORMER.hoy))
+    await within(vindu).findByRole('img', { name: 'Høy' })
+    await user.click(within(vindu).getByRole('button', { name: 'Bytt figuren' }))
+    let byttet = finnNoder(endringer.at(-1), NODER.figur)[0]!
+    expect(byttet.attrs).toEqual({ svg: renset(FORMER.hoy), bredde: 70 })
+    expect(klartekst(byttet)).toBe('Bildetekst')
+
+    // Bredden kan også endres i vinduet når figuren byttes.
+    await user.click(screen.getByRole('button', { name: 'Bytt figur' }))
+    vindu = screen.getByRole('dialog', { name: 'Bytt figur' })
+    await user.upload(vindu.querySelector('input[type=file]') as HTMLInputElement, fil(FORMER.liten))
+    await within(vindu).findByRole('img', { name: 'Liten' })
+    await user.selectOptions(within(vindu).getByLabelText('Bredde'), 'auto')
+    await user.click(within(vindu).getByRole('button', { name: 'Bytt figuren' }))
+    byttet = finnNoder(endringer.at(-1), NODER.figur)[0]!
+    expect(byttet.attrs).toEqual({ svg: renset(FORMER.liten) })
+  })
+
+  it('følger med når kortet lagres og åpnes igjen', async () => {
+    const user = userEvent.setup()
+    const lagret: Riktekstdokument[] = []
+    const vis = (dokument: Riktekstdokument) =>
+      render(
+        <TekstSkjema
+          tittel="Tekst"
+          start={{ dokument }}
+          referanser={[]}
+          onLagre={async ({ data }) => void lagret.push(data.dokument)}
+          onAvbryt={() => undefined}
+        />,
+      )
+    vis(rensDokument({ type: 'doc', content: [medBredde(FORMER.kvadratisk, 40)] }))
+    await user.selectOptions(await screen.findByLabelText('Bredde'), '80')
+    await user.click(screen.getByRole('button', { name: 'Lagre utkast' }))
+    await waitFor(() => expect(lagret).toHaveLength(1))
+    expect(finnNoder(lagret[0], NODER.figur)[0]!.attrs).toEqual({ svg: renset(FORMER.kvadratisk), bredde: 80 })
+    cleanup()
+
+    vis(rensDokument(lagret[0]))
+    expect(((await screen.findByLabelText('Bredde')) as HTMLSelectElement).value).toBe('80')
+    expect(document.querySelector<HTMLElement>('.figur__flate')!.style.getPropertyValue('--figur-onsket')).toBe('80%')
+  })
+
+  it('kan settes av agentene, også som tekst, og avvises med grunnen når den ikke kan brukes', () => {
+    const data = (bredde: unknown) => ({ endringer: [{ innhold: { data: { dokument: { type: 'doc', content: [medBredde(ENKEL, bredde)] } } } }] })
+    const attrs = (v: unknown) => finnNoder(v, NODER.figur)[0]!.attrs
+    expect(attrs(rensFigurer(data(60)).verdi)).toEqual({ svg: renset(ENKEL), bredde: 60 })
+    expect(attrs(rensFigurer(data('45%')).verdi)).toEqual({ svg: renset(ENKEL), bredde: 45 })
+    expect(attrs(rensFigurer(data('auto')).verdi)).toEqual({ svg: renset(ENKEL) })
+    expect(attrs(rensFigurer(data(null)).verdi)).toEqual({ svg: renset(ENKEL) })
+    expect(rensFigurer(data(150)).feil).toEqual(['Figur 1: Bredden må være et tall fra 10 til 100 (prosent av bredden i kortet), eller «auto».'])
+    expect(rensFigurer({ endringer: [{ ...medBredde('<p/>', 'bred') }] }).feil).toEqual([
+      'Figur 1: Fila er ikke en SVG-figur. Bredden må være et tall fra 10 til 100 (prosent av bredden i kortet), eller «auto».',
+    ])
+  })
+})
+
+/* --- Den forstørrede visningen --------------------------------------------- */
+
+describe('figuren i full størrelse', () => {
+  /** Flaten i laget er 800 × 600 piksler. */
+  const flaten = () => {
+    const bredde = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('figurforstorrelse__flate') ? 800 : 0
+    })
+    const hoyde = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('figurforstorrelse__flate') ? 600 : 0
+    })
+    return () => {
+      bredde.mockRestore()
+      hoyde.mockRestore()
+    }
+  }
+  const vis = (svg: string, bildetekst?: unknown[]) =>
+    render(<Riktekst dokument={rensDokument({ type: 'doc', content: [avsnitt('Før'), figur(svg, bildetekst)] })} />)
+  const bildet = (vindu: HTMLElement) => vindu.querySelector<HTMLImageElement>('.figurforstorrelse__bilde')!
+  const storrelse = (vindu: HTMLElement) => [bildet(vindu).style.width, bildet(vindu).style.height]
+
+  it('åpnes med et trykk på figuren, med hele figuren, bildeteksten og knappene for å forstørre', async () => {
+    const tilbake = flaten()
+    try {
+      const user = userEvent.setup()
+      vis(FORMER.kvadratisk, [{ type: 'text', text: 'Syntetisk ', marks: [{ type: 'italic' }] }, { type: 'text', text: 'bildetekst' }])
+      await user.click(screen.getByRole('button', { name: /Vis figuren større/ }))
+      const vindu = screen.getByRole('dialog', { name: 'Kvadratisk' })
+      // Hele figuren: den kvadratiske fyller høyden på 600, med 16 piksler luft rundt.
+      expect(storrelse(vindu)).toEqual(['568px', '568px'])
+      expect(within(vindu).getByRole('img', { name: 'Kvadratisk' })).toBe(bildet(vindu))
+      expect(vindu.querySelector('.figurforstorrelse__tekst')!.innerHTML).toBe('<p><em>Syntetisk </em>bildetekst</p>')
+      expect((within(vindu).getByRole('button', { name: 'Forminsk' }) as HTMLButtonElement).disabled).toBe(true)
+      expect((within(vindu).getByRole('button', { name: 'Hele figuren' }) as HTMLButtonElement).disabled).toBe(true)
+
+      await user.click(within(vindu).getByRole('button', { name: 'Forstørr' }))
+      expect(storrelse(vindu)).toEqual(['852px', '852px'])
+      expect((within(vindu).getByRole('button', { name: 'Hele figuren' }) as HTMLButtonElement).disabled).toBe(false)
+      await user.click(within(vindu).getByRole('button', { name: 'Hele figuren' }))
+      expect(storrelse(vindu)).toEqual(['568px', '568px'])
+
+      await user.click(within(vindu).getByRole('button', { name: 'Lukk figuren' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      tilbake()
+    }
+  })
+
+  it('viser høye og brede figurer hele, og forstørrer med tastene, Ctrl og hjulet, og dobbeltklikk, men ikke over grensen', async () => {
+    const tilbake = flaten()
+    try {
+      const user = userEvent.setup()
+      vis(FORMER.hoy)
+      await user.click(screen.getByRole('button', { name: /Vis figuren større/ }))
+      let vindu = screen.getByRole('dialog', { name: 'Høy' })
+      expect(storrelse(vindu)).toEqual(['22.72px', '568px'])
+      cleanup()
+
+      vis(FORMER.bred)
+      await user.click(screen.getByRole('button', { name: /Vis figuren større/ }))
+      vindu = screen.getByRole('dialog', { name: 'Bred' })
+      expect(storrelse(vindu)).toEqual(['768px', `${768 / 150}px`])
+      const flate = vindu.querySelector<HTMLElement>('.figurforstorrelse__flate')!
+      expect(document.activeElement).toBe(flate)
+
+      fireEvent.keyDown(flate, { key: '+' })
+      expect(storrelse(vindu)[0]).toBe('1152px')
+      fireEvent.keyDown(flate, { key: '0' })
+      expect(storrelse(vindu)[0]).toBe('768px')
+      // Hjulet alene ruller; med Ctrl forstørrer det.
+      fireEvent.wheel(flate, { deltaY: -100 })
+      expect(storrelse(vindu)[0]).toBe('768px')
+      fireEvent.wheel(flate, { deltaY: -100, ctrlKey: true })
+      expect(parseFloat(storrelse(vindu)[0]!)).toBeCloseTo(768 * Math.exp(0.2))
+      fireEvent.doubleClick(flate)
+      expect(storrelse(vindu)[0]).toBe('768px')
+      fireEvent.doubleClick(flate)
+      expect(storrelse(vindu)[0]).toBe('1920px')
+      for (let i = 0; i < 20; i++) fireEvent.keyDown(flate, { key: '+' })
+      expect(storrelse(vindu)[0]).toBe('7680px')
+      expect((within(vindu).getByRole('button', { name: 'Forstørr' }) as HTMLButtonElement).disabled).toBe(true)
+      for (let i = 0; i < 20; i++) fireEvent.keyDown(flate, { key: '-' })
+      expect(storrelse(vindu)[0]).toBe('768px')
+    } finally {
+      tilbake()
+    }
+  })
+
+  it('står åpen igjen etter «Oppdater nå»', async () => {
+    const user = userEvent.setup()
+    vis(FORMER.kvadratisk)
+    await user.click(screen.getByRole('button', { name: /Vis figuren større/ }))
+    expect(oppdaterOgTaVare(vi.fn())).toBe(true)
+    cleanup()
+    glemBildet()
+    vis(FORMER.kvadratisk)
+    expect(await screen.findByRole('dialog', { name: 'Kvadratisk' })).toBeTruthy()
   })
 })

@@ -24,7 +24,7 @@
 import { lesLenkemal } from '../direktelenker/mal'
 import { FORBINDELSESNOKKEL, lesTekstkonsentrasjon } from '../enheter/konsentrasjon'
 import { SITERING } from './referanser'
-import { FIGURNODE, rensSvg, type Svgutfall } from './svg'
+import { FIGURNODE, figurattributter, lesFigurbredde, rensSvg, type Svgutfall } from './svg'
 
 export interface Tekstmerke {
   type: string
@@ -228,7 +228,8 @@ function rensFigur(node: Record<string, unknown>, valg: Rensevalg): Riktekstnode
   const tekst = tekstnivaI(rensInnhold(node.content, valg).flatMap((n) => (n.type === NODER.avsnitt ? (n.content ?? []) : [n])))
   const innhold = tekst.length > 0 ? { content: tekst } : {}
   if (!svg.ok) return tekst.length > 0 ? [{ type: NODER.avsnitt, ...innhold }] : []
-  return [{ type: NODER.figur, attrs: { svg: svg.svg }, content: [{ type: NODER.figurtekst, ...innhold }] }]
+  const bredde = erObjekt(node.attrs) ? (lesFigurbredde(node.attrs.bredde) ?? null) : null
+  return [{ type: NODER.figur, attrs: figurattributter(svg.svg, bredde), content: [{ type: NODER.figurtekst, ...innhold }] }]
 }
 
 function erTekstniva(node: Riktekstnode): boolean {

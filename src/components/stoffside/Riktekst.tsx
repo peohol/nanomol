@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import {
   erTomt,
   MERKER,
@@ -9,11 +9,14 @@ import {
   type Riktekstnode,
   type Tekstmerke,
 } from '../../faginnhold/riktekst'
-import { rensSvg, svgAdresse } from '../../faginnhold/svg'
+import { lesFigurbredde } from '../../faginnhold/svg'
+import { useBevart } from '../../oppdatering/Bevaring'
 import { Lenkebrikke } from '../direktelenker/Lenkebrikke'
 import { useOverskriftsniva } from '../Overskriftsniva'
 import { Referansepille } from '../referanser/Referansepille'
 import { Uthev } from '../Uthev'
+import { Figurbilde, useVistfigur } from './Figurbilde'
+import { Figurforstorrelse } from './Figurforstorrelse'
 import { Konsentrasjon } from './Konsentrasjon'
 
 /**
@@ -78,20 +81,26 @@ function Node({ node }: { node: Riktekstnode }): ReactNode {
  * En figur, alltid som `<img>`: nettleseren kjører da verken skript eller
  * henter noe utenfra, uansett hva SVG-en inneholder. Teksten i figurens
  * `<title>` er det skjermlesere leser; uten den er bildeteksten beskrivelsen.
+ * Et trykk på figuren åpner den i full størrelse, med bildeteksten under
+ * (`Figurforstorrelse`); det står åpent igjen etter en oppdatering av appen.
  */
 export function Figur({ node }: { node: Riktekstnode }) {
   const svg = String(node.attrs?.svg ?? '')
-  const { adresse, tittel } = useMemo(() => {
-    const renset = rensSvg(svg)
-    return renset.ok ? { adresse: svgAdresse(renset.svg), tittel: renset.tittel } : { adresse: null, tittel: null }
-  }, [svg])
+  const figur = useVistfigur(svg)
+  const [apen, setApen] = useBevart(figur ? `figur:${figur.avtrykk}` : null, false)
   const bildetekst = node.content?.find((n) => n.type === NODER.figurtekst)
   const medTekst = bildetekst !== undefined && !erTomt(bildetekst)
-  if (!adresse) return medTekst ? <p>{barn(bildetekst)}</p> : null
+  if (!figur) return medTekst ? <p>{barn(bildetekst)}</p> : null
   return (
     <figure className="figur">
-      <img className="figur__bilde" src={adresse} alt={tittel ?? (medTekst ? '' : 'Figur')} decoding="async" />
+      <Figurbilde
+        figur={figur}
+        bredde={lesFigurbredde(node.attrs?.bredde) ?? null}
+        alt={figur.tittel ?? (medTekst ? '' : 'Figur')}
+        onAapne={() => setApen(true)}
+      />
       {medTekst && <figcaption className="figur__tekst">{barn(bildetekst)}</figcaption>}
+      {apen && <Figurforstorrelse figur={figur} bildetekst={medTekst ? <p>{barn(bildetekst)}</p> : null} onLukk={() => setApen(false)} />}
     </figure>
   )
 }

@@ -1,9 +1,10 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { SVG_FILTYPER, SVG_MEST, forStorSvgfil, rensSvg, svgAdresse } from '../../faginnhold/svg'
+import { SVG_FILTYPER, SVG_MEST, forStorSvgfil, lesFigurbredde, rensSvg, svgAdresse, type Figurbredde } from '../../faginnhold/svg'
 import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Modallag } from '../Modallag'
+import { Breddevelger } from './Figurbilde'
 
 /** En fil som er lest og renset, klar til å settes inn. */
 interface Valgt {
@@ -13,6 +14,12 @@ interface Valgt {
 }
 
 /** Den valgte fila tas vare på når appen oppdateres; SVG-en renses igjen når den kommer tilbake. */
+/** Bredden som er valgt i vinduet, tas vare på som den er når den kan brukes. */
+const BREDDEFORM: Bevaringsform<Figurbredde> = {
+  lagre: (v) => v,
+  les: (lagret) => lesFigurbredde(lagret),
+}
+
 const VALGFORM: Bevaringsform<Valgt | null> = {
   lagre: (v) => v,
   les: (lagret) => {
@@ -29,8 +36,10 @@ export interface FigurvinduProps {
   navn: string
   /** Figuren som byttes, i stedet for en ny. */
   bytter?: boolean
-  /** Setter inn eller bytter figuren; gir grunnen når det ikke gikk, og vinduet står da åpent med den. */
-  onVelg: (svg: string) => string | null
+  /** Bredden vinduet begynner med: den figuren som byttes, har, ellers «Auto». */
+  bredde?: Figurbredde
+  /** Setter inn eller bytter figuren med bredden; gir grunnen når det ikke gikk, og vinduet står da åpent med den. */
+  onVelg: (svg: string, bredde: Figurbredde) => string | null
   onLukk: () => void
 }
 
@@ -52,9 +61,10 @@ const erSvgfil = (fil: File) => fil.type === 'image/svg+xml' || /\.svg$/i.test(f
  * Bildeteksten skrives under figuren i teksten, der referansene også kan
  * settes inn.
  */
-export function Figurvindu({ navn, bytter = false, onVelg, onLukk }: FigurvinduProps) {
+export function Figurvindu({ navn, bytter = false, bredde: startbredde = null, onVelg, onLukk }: FigurvinduProps) {
   const filvelger = useRef<HTMLInputElement>(null)
   const [valgt, setValgt] = useBevart<Valgt | null>(`figurvalg:${navn}`, null, VALGFORM)
+  const [bredde, setBredde] = useBevart<Figurbredde>(`figurbredde:${navn}`, startbredde, BREDDEFORM)
   const [feil, setFeil] = useState<string | null>(null)
   const [over, setOver] = useState(false)
   const [leser, setLeser] = useState(false)
@@ -114,7 +124,7 @@ export function Figurvindu({ navn, bytter = false, onVelg, onLukk }: FigurvinduP
           <Button variant="subtle" onClick={onLukk}>
             Avbryt
           </Button>
-          <Button disabled={!valgt} onClick={() => valgt && setFeil(onVelg(valgt.svg))}>
+          <Button disabled={!valgt} onClick={() => valgt && setFeil(onVelg(valgt.svg, bredde))}>
             {bytter ? 'Bytt figuren' : 'Sett inn figuren'}
           </Button>
         </div>
@@ -154,13 +164,15 @@ export function Figurvindu({ navn, bytter = false, onVelg, onLukk }: FigurvinduP
             void les(fil)
           }}
         />
+        <Breddevelger bredde={bredde} onEndre={setBredde} klasse="figurvindu__bredde" />
         {feil && (
           <p className="skjemafeil" role="alert">
             {feil}
           </p>
         )}
         <p className="felt__hjelp">
-          SVG-fil, høyst {SVG_MEST / 1000} kB. Bildeteksten skriver du under figuren i teksten, og der kan du også sette inn referanser.
+          SVG-fil, høyst {SVG_MEST / 1000} kB. «Auto» viser figuren i sin egen størrelse; en prosent er av bredden i kortet. Figuren blir
+          aldri bredere enn kortet eller høyere enn skjermen gir plass til. Bildeteksten skriver du under figuren i teksten, og der kan du også sette inn referanser.
         </p>
       </div>
     </Modallag>

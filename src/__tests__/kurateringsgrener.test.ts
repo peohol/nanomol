@@ -1576,7 +1576,7 @@ describe('figurene', () => {
     return { status: svar.status, kropp: (await svar.json()) as T }
   }
 
-  it('går fra agenten gjennom serveren, kontrollen og publiseringen til siden, renset og med siteringen i bildeteksten, og holdes utenfor søket', async () => {
+  it('går fra agenten gjennom serveren, kontrollen og publiseringen til siden, renset, med bredden og siteringen i bildeteksten, og holdes utenfor søket', async () => {
     const s = await nyFagside('Figurstoff')
     const apnet = await gjennomServeren<Sammendrag>(claude, 'apne', { stoff: s.slug, formaal: 'Syntetisk figur' })
     expect(apnet.status).toBe(200)
@@ -1588,7 +1588,7 @@ describe('figurene', () => {
         { type: 'paragraph', content: [{ type: 'text', text: 'Syntetisk dosering' }] },
         {
           type: 'figur',
-          attrs: { svg: SVG.replace('<circle', '<script>alert(1)</script><circle onload="x()"') },
+          attrs: { svg: SVG.replace('<circle', '<script>alert(1)</script><circle onload="x()"'), bredde: '60 %' },
           content: [
             { type: 'text', text: 'Syntetisk bildetekst ' },
             { type: 'sitering', attrs: { referanser: [nyRef] } },
@@ -1619,6 +1619,16 @@ describe('figurene', () => {
       endringer: [{ sett: s.dosering, innhold: { ...kort(s.side, 'dosering', ''), data: { dokument: { type: 'doc', content: [{ type: 'figur', attrs: { svg: '<p/>' } }] } } } }],
     })
     expect(feil).toEqual({ status: 400, kropp: { kode: '22023', feil: 'Figurene kunne ikke brukes. Figur 1: Fila er ikke en SVG-figur.' } })
+    const breddefeil = await gjennomServeren(claude, 'skriv', {
+      gren,
+      forventet_revisjon: 0,
+      melding: 'x',
+      endringer: [{ sett: s.dosering, innhold: { ...kort(s.side, 'dosering', ''), data: { dokument: { type: 'doc', content: [{ type: 'figur', attrs: { svg: SVG, bredde: 150 } }] } } } }],
+    })
+    expect(breddefeil).toEqual({
+      status: 400,
+      kropp: { kode: '22023', feil: 'Figurene kunne ikke brukes. Figur 1: Bredden må være et tall fra 10 til 100 (prosent av bredden i kortet), eller «auto».' },
+    })
     expect((await agent<Sammendrag>(claude, 'les', { gren })).revisjon).toBe(0)
 
     const skrevet = await gjennomServeren<{ revisjon: number; teknisk: Teknisk }>(claude, 'skriv', { gren, forventet_revisjon: 0, melding: 'Figur', endringer })
@@ -1630,14 +1640,14 @@ describe('figurene', () => {
     // Siden: figuren lagret renset, og vist med bildeteksten og siteringen; kilden publisert.
     const lest = await publisert<{ elementer: { id: string; innhold: { data: { dokument: Json }; referanser: string[] } }[]; referanser: { id: string }[] }>(s.slug)
     const element = lest.elementer.find((e) => e.id === s.dosering)!
-    expect(finnNoder(element.innhold.data.dokument, NODER.figur)[0]!.attrs).toEqual({ svg: RENSET })
+    expect(finnNoder(element.innhold.data.dokument, NODER.figur)[0]!.attrs).toEqual({ svg: RENSET, bredde: 60 })
     expect(rensDokument(element.innhold.data.dokument)).toEqual({
       type: 'doc',
       content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Syntetisk dosering' }] },
         {
           type: 'figur',
-          attrs: { svg: RENSET },
+          attrs: { svg: RENSET, bredde: 60 },
           content: [{ type: 'figurtekst', content: [{ type: 'text', text: 'Syntetisk bildetekst ' }, { type: 'sitering', attrs: { referanser: [nyRef] } }] }],
         },
       ],
@@ -1652,7 +1662,7 @@ describe('figurene', () => {
     )!
     const iSoket = sokeside.elementer.find((e) => e.id === s.dosering)!.innhold.data.dokument
     expect(JSON.stringify(sok)).not.toContain('<svg')
-    expect((iSoket.content as Json[])[1]).toEqual({ ...(element.innhold.data.dokument.content as Json[])[1], attrs: { svg: '' } })
+    expect((iSoket.content as Json[])[1]).toEqual({ ...(element.innhold.data.dokument.content as Json[])[1], attrs: { svg: '', bredde: 60 } })
     // Resten av svaret er det samme som før figurene ble tatt ut.
     const utenSvg = (v: Json) => JSON.parse(JSON.stringify(v).split(JSON.stringify(RENSET)).join('""')) as Json
     const alle = await som(db, leser, async (tx) =>

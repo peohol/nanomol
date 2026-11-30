@@ -638,6 +638,31 @@ det skjermlesere leser; uten den er bildeteksten beskrivelsen. Figuren står på
 en lys flate i begge temaene, siden en SVG ofte har svarte streker uten
 bakgrunn.
 
+**Størrelsen** (Peder 2026-11-30, #663). Som standard («Auto») vises figuren i
+sin egen størrelse: `width` og `height` i fila (med enhetene `px`, `pt`, `mm`,
+`cm`, `in` …), ellers `viewBox`, ellers 300 × 150. Bredden kan også velges i
+prosent av innholdsbredden i kortet, som `attrs.bredde` på figurnoden: et helt
+tall fra 10 til 100 (`FIGURBREDDE`); uten den er figuren «Auto», og SVG-en
+endres ikke. Uansett er figuren aldri bredere enn kortet og aldri høyere enn
+70 % av den synlige skjermhøyden (`70dvh`, ellers `70vh`), og forholdet mellom
+bredde og høyde bevares, så den verken strekkes eller beskjæres
+(`.figur__flate` i `infoside.css`, regnet ut i CSS av bredden og forholdet som
+`Figurbilde` setter). Bredden velges i lista «Bredde» i vinduet når figuren
+settes inn eller byttes, og ved figuren i editoren, der den vises med en gang;
+byttes SVG-en, beholdes bredden. En bredde som ikke kan brukes, blir «Auto»
+når teksten leses. Historikken viser bredden sammen med figuren.
+
+**Full størrelse.** I lesemodus er figuren en knapp som åpner den i et modalt
+lag (`Figurforstorrelse`, `Modallag` med `arbeidsflate`: nesten hele vinduet,
+hele skjermen på mobil). Hele figuren vises først, så stor som flaten gir
+plass til, med bildeteksten og referansene under. Den forstørres med knappene
+øverst (Forminsk, Hele figuren, Forstørr), Ctrl/⌘ og musehjulet, to fingre på
+styreflaten eller berøringsskjermen, dobbeltklikk og tastene + og −; 0 viser
+hele figuren igjen. En forstørret figur flyttes ved å dra, med hjulet og med
+piltastene. Figuren tegnes i den størrelsen den vises i, så strekene er skarpe,
+høyst ti ganger hele figuren og 16 000 piksler på den lengste siden. Laget står
+åpent igjen etter en oppdatering av appen.
+
 Figurene hører til fagsidene. Noden finnes bare i editorene der knappen er
 slått på (`figurer` i `Rikteksteditor`, som standard der referansene er), og
 tekstene i diskusjonene, idéene og gruppeoppgavene renses med
@@ -658,10 +683,11 @@ gir et nytt avsnitt under figuren, og Backspace først i den velger figuren.
 Knappene ved figuren bytter den og fjerner den. Søket finner bildeteksten:
 `les_stoffer`, som søket i hele kunnskapsbasen leser, gir figurene uten SVG-en
 (`attrs.svg` er tom), så hver figur ikke går til hver bruker med søket;
-`les_stoff` gir dem som før. Historikken og sammenligningen av utgaver viser
-figurene i et kort som et eget felt, med tittelen, størrelsen og et
-fingeravtrykk, så det synes når en figur er satt inn, byttet eller fjernet.
-Agentene setter inn figurer med `skriv` i kurateringsgrenene
+`les_stoff` gir dem som før, og bredden står i begge. Historikken og sammenligningen av utgaver viser
+figurene i et kort som et eget felt, med tittelen, størrelsen, et
+fingeravtrykk og bredden, så det synes når en figur er satt inn, byttet,
+fjernet eller har fått en annen bredde. Agentene setter inn figurer, med
+bredden, med `skriv` i kurateringsgrenene
 (`docs/kurateringsgrener.md`, «Figurer»).
 
 **Redigeringen.** Administratorer får knappen «Rediger». Knappene for å endre

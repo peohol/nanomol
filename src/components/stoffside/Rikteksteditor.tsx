@@ -39,6 +39,7 @@ import {
   rensDokument,
   type Riktekstdokument,
 } from '../../faginnhold/riktekst'
+import { figurattributter, lesFigurbredde, type Figurbredde } from '../../faginnhold/svg'
 import { lengdeinnstilling } from '../../auth/innstillinger'
 import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
 import { tekstavtrykk } from '../../oppdatering/fingeravtrykk'
@@ -364,11 +365,16 @@ const FIGURFEIL = {
  * under den. Markøren flyttes til bildeteksten, så den kan skrives med en
  * gang. Gir grunnen når det ikke går.
  */
-function settInnFigur(editor: Editor, svg: string, { fra, til, dokument }: { fra: number; til: number; dokument: string }): string | null {
+function settInnFigur(
+  editor: Editor,
+  svg: string,
+  bredde: Figurbredde,
+  { fra, til, dokument }: { fra: number; til: number; dokument: string },
+): string | null {
   const { doc } = editor.state
   if (dokumentavtrykk(editor) !== dokument || til > doc.content.size) return FIGURFEIL.sted
   editor.commands.setTextSelection({ from: fra, to: til })
-  const node = { type: NODER.figur, attrs: { svg }, content: [{ type: NODER.figurtekst }] }
+  const node = { type: NODER.figur, attrs: figurattributter(svg, bredde), content: [{ type: NODER.figurtekst }] }
   const iFigur = figurposisjon(editor.state)
   const merk = editor.chain().focus().command(({ tr }) => {
     tr.setMeta(FIGUR_INN, true)
@@ -386,15 +392,15 @@ function settInnFigur(editor: Editor, svg: string, { fra, til, dokument }: { fra
   return null
 }
 
-/** Bytter SVG-en i figuren på `bytt`, eller gir grunnen når den ikke finnes der lenger. */
-function byttFigur(editor: Editor, svg: string, { bytt, dokument }: { bytt: number; dokument: string }): string | null {
+/** Bytter SVG-en i figuren på `bytt` og gir den bredden, eller gir grunnen når den ikke finnes der lenger. */
+function byttFigur(editor: Editor, svg: string, bredde: Figurbredde, { bytt, dokument }: { bytt: number; dokument: string }): string | null {
   if (dokumentavtrykk(editor) !== dokument) return FIGURFEIL.bytt
   const byttet = editor
     .chain()
     .focus()
     .command(({ tr }) => {
       if (tr.doc.nodeAt(bytt)?.type.name !== NODER.figur) return false
-      tr.setNodeAttribute(bytt, 'svg', svg)
+      tr.setNodeAttribute(bytt, 'svg', svg).setNodeAttribute(bytt, 'bredde', bredde)
       return true
     })
     .run()
@@ -586,9 +592,10 @@ export function Rikteksteditor({
         <Figurvindu
           navn={etikett}
           bytter={'bytt' in figurvindu}
+          bredde={'bytt' in figurvindu ? (lesFigurbredde(editor.state.doc.nodeAt(figurvindu.bytt)?.attrs.bredde) ?? null) : null}
           onLukk={lukkFigurvindu}
-          onVelg={(svg) => {
-            const feil = 'bytt' in figurvindu ? byttFigur(editor, svg, figurvindu) : settInnFigur(editor, svg, figurvindu)
+          onVelg={(svg, bredde) => {
+            const feil = 'bytt' in figurvindu ? byttFigur(editor, svg, bredde, figurvindu) : settInnFigur(editor, svg, bredde, figurvindu)
             if (!feil) lukkFigurvindu()
             return feil
           }}

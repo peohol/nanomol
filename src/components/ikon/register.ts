@@ -1131,6 +1131,15 @@ const REGISTER = {
     ],
   },
   plus: { vb: 24, parts: [C(12, 12, 9, 'f1', 'accent'), P('M12 8v8M8 12h8', 'l', null, 'pop')] },
+  // Forstørre og forminske en figur: luppen fra «search» med + og −.
+  zoomInn: {
+    vb: 24,
+    parts: [C(10.5, 10.5, 6.5, 'f1', 'accent'), P('M15.5 15.5 20.5 20.5', 'l', 'i-ink'), P('M10.5 8v5M8 10.5h5', 'l', null, 'pop')],
+  },
+  zoomUt: {
+    vb: 24,
+    parts: [C(10.5, 10.5, 6.5, 'f1', 'accent'), P('M15.5 15.5 20.5 20.5', 'l', 'i-ink'), P('M8 10.5h5', 'l', null, 'pop')],
+  },
   logout: {
     vb: 24,
     parts: [R(3.5, 4, 10, 16, 2.5, 'f1', 'glass'), G([P('M10 12h10M16.5 8.5 20 12l-3.5 3.5', 'l', 'i-ink')], 'bumpR')],

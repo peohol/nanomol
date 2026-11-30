@@ -10,7 +10,7 @@ import type { Innhold, Innholdselementinnhold, Objekttype } from './modell'
 import { FJERNET, panelFor } from './paneler'
 import { formaterReferanse } from './referanser'
 import { finnNoder, NODER } from './riktekst'
-import { rensSvg, svgFingeravtrykk } from './svg'
+import { lesFigurbredde, rensSvg, svgFingeravtrykk } from './svg'
 import { thcfelter } from './thcregler'
 import { elementtekster, type Elementtekst } from './sok'
 
@@ -28,14 +28,17 @@ function antall(n: number, en: string, flere: string): string {
 
 /**
  * Figurene i kortet, så det synes i historikken når en figur er satt inn,
- * fjernet eller byttet: tittelen i figuren, størrelsen og et fingeravtrykk.
- * Bildeteksten sammenlignes med den andre teksten.
+ * fjernet, byttet eller har fått en annen bredde: tittelen i figuren,
+ * størrelsen, et fingeravtrykk og bredden i teksten. Bildeteksten
+ * sammenlignes med den andre teksten.
  */
 function figurfelt(data: unknown): Felt[] {
   const figurer = finnNoder(data, NODER.figur).map((f, i) => {
     const svg = rensSvg(f.attrs?.svg)
     if (!svg.ok) return `Figur ${i + 1}: kan ikke vises`
-    return `Figur ${i + 1}: ${svg.tittel ?? 'uten tittel'} (${Math.max(1, Math.round(svg.svg.length / 1000))} kB, ${svgFingeravtrykk(svg.svg)})`
+    const bredde = lesFigurbredde(f.attrs?.bredde) ?? null
+    const kB = Math.max(1, Math.round(svg.svg.length / 1000))
+    return `Figur ${i + 1}: ${svg.tittel ?? 'uten tittel'} (${kB} kB, ${svgFingeravtrykk(svg.svg)}, bredde ${bredde === null ? 'Auto' : `${bredde} %`})`
   })
   return figurer.length > 0 ? [{ nokkel: 'figurer', navn: 'Figurer', verdi: figurer.join('\n') }] : []
 }
