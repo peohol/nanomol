@@ -38,6 +38,11 @@
  * - K17 «Vis vurdering» og vaktbelastningen (P4d): med tallene for lokal
  *   administrator, og uten dem, også i svaret, for vaktplanansvarlig
  *   (A-FKL-01/02, A-BEL-01–05).
+ * - K18 fanen Regler (P4e): statuskatalogen skrivebeskyttet, bemanningen
+ *   endret med bare tastaturet, virkningen før lagring og en ny versjon fra i
+ *   dag, i lyst og mørkt tema og på smal skjerm; en vaktplanansvarlig i
+ *   «Vis som» har ikke fanen (A-REG-01–06, A-NY-15, K-UI-2/3). Oppsettet
+ *   lagres tilbake som det var, som enda en versjon samme dag (A-REG-05).
  *
  * Registreringene i Sandkasse fra neste uke og utover, kladden og
  * publiseringene fjernes før og etter, så kjøringen kan gjentas.
@@ -670,6 +675,72 @@ try {
     await avsluttVisSom(admin)
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
     return `kolonnene ${med.join(', ')}`
+  })
+
+  await kpunkt('K18 Regler: bemanningen endres med tastaturet, virkningen vises før lagring, og en vaktplanansvarlig har ikke fanen', async () => {
+    rydd()
+    const versjon = () => Number(lokalSql(s, `select max(versjon) from personal.oppsett where fagmiljo_id = '${sandkasse}'`))
+    const for_ = versjon()
+    await admin.goto(`${miljo.url}/#/kalender/regler`)
+    await admin.reload()
+    await innen(20_000, 'fanen Regler', () => admin.getByRole('table', { name: 'Statuser' }).isVisible())
+    const katalog = admin.getByRole('table', { name: 'Statuser' })
+    krev((await katalog.locator('input, select, button').count()) === 0, 'statuskatalogen kan endres')
+    krev(await katalog.getByRole('cell', { name: 'Alltid' }).first().isVisible(), 'vaktfritaket mangler i katalogen')
+    krev(!(await admin.locator('details', { hasText: 'Avanserte valg' }).evaluate((d: HTMLDetailsElement) => d.open)), 'de avanserte valgene er åpne')
+    await bilde(admin, 'k18-regler')
+
+    // Bare tastaturet: fokus på Vakt 2 fredag, mellomrom krysser av.
+    const fredag = admin.getByRole('checkbox', { name: 'Vakt 2 på fredag' })
+    await fredag.focus()
+    await admin.keyboard.press('Space')
+    krev(!(await fredag.isChecked()), 'Vakt 2 på fredag ble ikke endret')
+    const lagring = admin.getByRole('region', { name: 'Ulagrede endringer' })
+    await lagring.getByRole('button', { name: 'Se virkningen og lagre' }).focus()
+    await admin.keyboard.press('Enter')
+    const virkning = admin.getByRole('dialog', { name: 'Virkningen fra i dag' })
+    await innen(20_000, 'virkningen', () => virkning.getByRole('table', { name: 'Endret behov og dekning' }).isVisible())
+    await bilde(admin, 'k18-virkning')
+    await admin.emulateMedia({ colorScheme: 'dark' })
+    await vent(300)
+    await bilde(admin, 'k18-virkning-moerkt')
+    await admin.emulateMedia({ colorScheme: 'light' })
+    krev(versjon() === for_, 'oppsettet ble lagret før «Lagre»')
+    await virkning.getByRole('button', { name: 'Lagre', exact: true }).click()
+    await innen(10_000, 'lagret', () => admin.getByText('Reglene er lagret og gjelder fra i dag.').isVisible())
+    krev(versjon() === for_ + 1, `versjonen er ${versjon()}, ventet ${for_ + 1}`)
+    const fra = lokalSql(s, `select gjelder_fra from personal.oppsett where fagmiljo_id = '${sandkasse}' and versjon = ${for_ + 1}`)
+    krev(fra === I_DAG, `den nye versjonen gjelder fra ${fra}`)
+
+    // Smal skjerm i mørkt tema: tabellene ruller inni rammen, ikke siden.
+    await admin.emulateMedia({ colorScheme: 'dark' })
+    await admin.setViewportSize({ width: 390, height: 844 })
+    try {
+      await vent(300)
+      const m: { side: number; bredde: number } = await admin.evaluate(() => ({ side: document.documentElement.scrollWidth, bredde: window.innerWidth }))
+      await bilde(admin, 'k18-smal-moerkt')
+      krev(m.side <= m.bredde, `siden ruller sidelengs: ${m.side} > ${m.bredde}`)
+    } finally {
+      await admin.setViewportSize({ width: 1440, height: 900 })
+      await admin.emulateMedia({ colorScheme: 'light' })
+    }
+
+    // Tilbake som det var: enda en versjon samme dag.
+    await admin.getByRole('checkbox', { name: 'Vakt 2 på fredag' }).check()
+    await lagring.getByRole('button', { name: 'Se virkningen og lagre' }).click()
+    await innen(20_000, 'virkningen', () => virkning.getByRole('button', { name: 'Lagre', exact: true }).isEnabled())
+    await virkning.getByRole('button', { name: 'Lagre', exact: true }).click()
+    await innen(10_000, 'lagret igjen', async () => versjon() === for_ + 2)
+
+    // En vaktplanansvarlig (i «Vis som») har ikke fanen, og adressen blir kalenderen.
+    const visSom = admin.getByRole('group', { name: 'Vis som' })
+    await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption({ label: 'Vaktplanansvarlig' })
+    await innen(15_000, 'som vaktplanansvarlig', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'planner')
+    await innen(10_000, 'adressen blir kalenderen', async () => admin.url().endsWith('#/kalender'))
+    krev((await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link', { name: 'Regler' }).count()) === 0, 'vaktplanansvarlig ser Regler')
+    await avsluttVisSom(admin)
+    krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+    return `versjon ${for_} → ${versjon()}`
   })
 } finally {
   rydd()

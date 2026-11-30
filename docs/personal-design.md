@@ -106,8 +106,9 @@ Ingen aktivering med reelle data før §3.4 og P7.
 
 ### Felles
 
-- Fanene Kalender, Mine vakter, Vaktfordeling og Medarbeidere er faneark
-  på en felles grunnlinje, hver med sitt ikon. Fanen man er inne på har
+- Fanene Kalender, Mine vakter, Vaktfordeling, Medarbeidere og Regler er
+  faneark på en felles grunnlinje, hver med sitt ikon (Regler: et oppsett
+  med to skyveknapper). Fanen man er inne på har
   turkis bakgrunn, turkis tekst og tykk turkis underkant, i samme turkis
   som dagens ramme; de andre er dempet med gråtonede ikoner til pekeren
   kommer. På smal skjerm deler fanene bredden likt, med ikonet over navnet

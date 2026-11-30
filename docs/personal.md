@@ -1035,10 +1035,37 @@ bindende detaljspesifikasjon.
   `#/kalender/medarbeidere`) og rollene som ser den, etter rollen
   `public.personal_grunnlag` gir: Kalender og Mine vakter for alle,
   Vaktfordeling og Medarbeidere for vaktplanansvarlige og lokale
-  administratorer. En fane rollen ikke har, blir kalenderen.
+  administratorer, og Regler for lokale administratorer. En fane rollen ikke
+  har, blir kalenderen.
   `#/kalender/dag/<dato>` (P5) er selve kalenderen åpnet på dagen i
   dagsvisningen; adressen skrives om til `#/kalender` når dagen er åpnet,
   og visningen brukeren har lagret, endres ikke før hen velger en annen.
+- **Regler** (P4e, `src/personal/regler/`, etter prototypens `RulesPage.tsx`):
+  statuskatalogen skrivebeskyttet med vaktfritaket (A-STA-06, A-REG-06),
+  bemanningsbehovene per ukedag og helligdager, hvilke statuser som bemannes,
+  og rollevekten per stilling (tomt teller 1). Belastningen og alle
+  innstillingene i fordelingen (vektene, stabiliteten, tidshorisonten, det
+  korte vinduet og grensen for utjevning) står bak «Avanserte valg»
+  (A-NY-15). Endringene samles i et utkast som, med teksten i feltene,
+  overlever en oppdatering av appen, og «Se virkningen og lagre» viser først virkningen fra i dag, minst
+  365 dager frem eller til den siste registreringen, regnet med `ruleImpact`:
+  én rad per dag og status der behovet, de udekkede plassene eller
+  overskuddet endres, også når et fullt dekket behov fjernes eller innføres
+  (overskudd er gyldige registreringer utover behovet, og de blir ikke
+  ugyldige), med en oppsummering av dagene som får flere eller færre
+  udekkede plasser og mer eller mindre overskudd, registreringer som blir
+  ugyldige eller gyldige og endret tilstedeværelse (A-REG-04, K-KON-3).
+  Hver liste viser de første 50 radene, og «Vis alle» viser resten. Lagringen er en ny versjon fra i dag
+  og endrer ingen registrering, historikk eller publisert plan. Har en annen
+  lagret imens, forkastes utkastet med en melding (A-REG-05). Et forslag i
+  kladden blir foreldet, og virkningen sier fra. Står fanen åpen over
+  midnatt, hentes oppsettet med den nye dagen (K-DAT-4). Virkningen regnes
+  ut fra ett grunnlag, og lagringen avvises når kalenderen, medarbeiderne
+  eller dagen er endret siden; da vises den nye virkningen før noe kan
+  lagres (docs/personal-database.md, «Oppsettet»). Virkningen skjules med en
+  gang dørklokken ringer, forbindelsen til den brytes eller lagringen møter en
+  nyere versjon, og «Lagre» er sperret til den er regnet ut på nytt; når
+  forbindelsen er tilbake, regnes den ut på nytt, og tilgangen kontrolleres.
 - **Medarbeidere** (P2c, `src/personal/medarbeidere/`, etter prototypens
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler

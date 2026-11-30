@@ -147,10 +147,10 @@ describe('fanene i kalenderen', () => {
     expect(KALENDERFANEDEFINISJONER.map((f) => f.id)).toEqual([undefined, ...KALENDERFANER])
   })
 
-  it('viser Mine vakter for alle, og Vaktfordeling og Medarbeidere bare for vaktplanansvarlige og lokale administratorer', () => {
+  it('viser Mine vakter for alle, Vaktfordeling og Medarbeidere bare for vaktplanansvarlige og lokale administratorer, og Regler bare for lokale administratorer', () => {
     expect(fanerFor('reader').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter'])
     expect(fanerFor('planner').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
-    expect(fanerFor('localAdmin').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
+    expect(fanerFor('localAdmin').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere', 'Regler'])
     expect(fanerFor('outsideArchitect')).toEqual([])
   })
 })

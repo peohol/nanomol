@@ -201,7 +201,8 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     // Første gang hentes og omformes hele personalkoden, som kan ta mer enn standardsekundet på en delt CI-maskin.
     expect(await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })).toBeTruthy()
     expect(db.personalkodeHentet).toBe(true)
-    expect(document.title).toBe('Kalender – OUSFAR')
+    // Tittelen settes i en effekt etter overskriften; på en travel CI-maskin kan den komme et øyeblikk senere.
+    await waitFor(() => expect(document.title).toBe('Kalender – OUSFAR'))
     expect(screen.getByText('Sandkasse')).toBeTruthy()
     expect(db.kall.filter((k) => k.funksjon === 'personal_grunnlag').map((k) => k.argumenter)).toEqual([{ fagmiljo: 'sandkasse' }])
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
@@ -210,6 +211,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
       ['Mine vakter', '#/kalender/mine', null],
       ['Vaktfordeling', '#/kalender/vaktfordeling', null],
       ['Medarbeidere', '#/kalender/medarbeidere', null],
+      ['Regler', '#/kalender/regler', null],
     ])
   })
 
@@ -235,6 +237,16 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     expect(within(faner).getByRole('link', { name: 'Medarbeidere' }).getAttribute('aria-current')).toBe('page')
     expect(await screen.findByText('Ingen medarbeidere ennå.')).toBeTruthy()
     expect(window.location.hash).toBe('#/kalender/medarbeidere')
+  })
+
+  it('gir en vaktplanansvarlig ikke Regler: adressen blir kalenderen (P4e)', async () => {
+    db.personal = ['sandkasse']
+    db.grunnlag = { rolle: 'planner' }
+    await visApp('#/kalender/regler')
+    await waitFor(() => expect(window.location.hash).toBe('#/kalender'))
+    const faner = await screen.findByRole('navigation', { name: 'Kalender' })
+    expect(within(faner).queryByRole('link', { name: 'Regler' })).toBeNull()
+    expect(db.kall.some((k) => ['personal_virkningsgrunnlag', 'personal_lagre_regler', 'personal_lagre_oppsett'].includes(k.funksjon))).toBe(false)
   })
 
   it('gir en kollega kalenderen og Mine vakter, og en fane hen ikke har, blir kalenderen', async () => {

@@ -101,6 +101,69 @@ describe('1. Historisk betydning bevares', () => {
     const moved = withStatus(s.rules, S.training, { group: 'fravaer', present: false });
     expect(ruleImpact(s, moved, TEST_TODAY).presence).toContainEqual({ personId: 'f2', date: FUTURE, before: 'present', after: 'away' });
   });
+
+  describe('virkningsoversikten viser overskudd ved siden av udekkede plasser', () => {
+    const needed = (s: PlannerState, need: number) => setStaffing(s.rules, { statusId: S.training, perWeekday: [need, need, need, need, need, 0, 0], onHolidays: false });
+    /**
+     * De oppgitte medarbeiderne på opplæring den kommende dagen, og et gammelt behov per arbeidsdag.
+     * Tildelingene gjøres mens behovet rommer dem, slik at et overskudd bare kan oppstå når behovet senkes etterpå.
+     */
+    const training = (need: number, people: string[]) => {
+      let s = withOldRules();
+      s = { ...s, rules: needed(s, Math.max(need, people.length)) };
+      for (const p of people) s = added(s, d(p, FUTURE, S.training));
+      return { ...s, rules: needed(s, need) };
+    };
+    const change = (s: PlannerState, next: RuleSet) => ruleImpact(s, next, TEST_TODAY).coverage.filter((c) => c.date === FUTURE && c.statusId === S.training);
+
+    it('behov 2 → 1 med to gyldige tildelinger gir overskudd, ikke ugyldige registreringer', () => {
+      const s = training(2, ['f2', 'f3']);
+      const next = needed(s, 1);
+      expect(change(s, next)).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 2, required: 1, missingBefore: 0, missingAfter: 0, surplusBefore: 0, surplusAfter: 1 }]);
+      expect(ruleImpact(s, next, TEST_TODAY).newlyInvalid).toEqual([]);
+    });
+
+    it('behov 1 → 2 fjerner overskuddet', () => {
+      const s = training(1, ['f2', 'f3']);
+      expect(change(s, needed(s, 2))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 1, required: 2, missingBefore: 0, missingAfter: 0, surplusBefore: 1, surplusAfter: 0 }]);
+    });
+
+    it('uendret behov og dekning gir ingen rader', () => {
+      const s = training(1, ['f2', 'f3']);
+      expect(ruleImpact(s, withStatus(s.rules, S.training, { description: 'Ny beskrivelse.' }), TEST_TODAY).coverage).toEqual([]);
+      expect(change(s, needed(s, 1))).toEqual([]);
+    });
+
+    it('overgang til og fra null behov vises som endret overskudd', () => {
+      const one = training(1, ['f2']);
+      expect(change(one, needed(one, 0))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 1, required: 0, missingBefore: 0, missingAfter: 0, surplusBefore: 0, surplusAfter: 1 }]);
+      const none = training(0, ['f2']);
+      expect(change(none, needed(none, 1))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 0, required: 1, missingBefore: 0, missingAfter: 0, surplusBefore: 1, surplusAfter: 0 }]);
+    });
+
+    /** «Fjern»: statusen er ikke lenger en bemanningsoppgave, men en manuell status. */
+    const withoutStaffing = (s: PlannerState): RuleSet => ({ ...s.rules, staffing: s.rules.staffing.filter((r) => r.statusId !== S.training) });
+
+    it('et fjernet bemanningsbehov viser at de udekkede plassene forsvinner', () => {
+      const s = training(2, ['f2']);
+      expect(change(s, withoutStaffing(s))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 2, required: 0, missingBefore: 1, missingAfter: 0, surplusBefore: 0, surplusAfter: 0 }]);
+    });
+
+    it('et fjernet, fullt dekket behov vises selv om dekningen er uendret, og tildelingen blir verken overskudd eller ugyldig', () => {
+      const s = training(1, ['f2']);
+      const impact = ruleImpact(s, withoutStaffing(s), TEST_TODAY);
+      expect(change(s, withoutStaffing(s))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 1, required: 0, missingBefore: 0, missingAfter: 0, surplusBefore: 0, surplusAfter: 0 }]);
+      expect([impact.newlyInvalid, impact.newlyValid, impact.presence]).toEqual([[], [], []]);
+    });
+
+    it('et nytt behov for en manuell status som alt er fullt dekket, vises selv om dekningen er uendret', () => {
+      const s = added(withOldRules(), d('f2', FUTURE, S.training));
+      expect(s.rules.staffing.some((r) => r.statusId === S.training)).toBe(false);
+      const impact = ruleImpact(s, needed(s, 1), TEST_TODAY);
+      expect(change(s, needed(s, 1))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 0, required: 1, missingBefore: 0, missingAfter: 0, surplusBefore: 0, surplusAfter: 0 }]);
+      expect([impact.newlyInvalid, impact.newlyValid, impact.presence]).toEqual([[], [], []]);
+    });
+  });
 });
 
 describe('Kontroll 2: kvalifikasjon og medarbeiderhistorikk', () => {

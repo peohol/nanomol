@@ -1,0 +1,144 @@
+/*
+ * Fanen Regler (P4e): statuskatalogen, bemanningsbehovene, rollevektene og
+ * de avanserte valgene, og virkningen før lagring. Tabellene er
+ * Medarbeidere-fanens (`personal.css`), feltene skjemaets; her står bare
+ * det som er eget. Lastes bare med personalkoden (K-SKJ-8).
+ */
+
+.personalregler {
+  display: grid;
+  gap: var(--rom-5);
+}
+
+.personalregler__seksjon {
+  display: grid;
+  gap: var(--rom-3);
+  min-width: 0;
+}
+
+.personalregler__seksjon > .gruppeside__deltittel,
+.personalregler__seksjon > .felt__hjelp {
+  margin: 0;
+}
+
+.personalregler__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.personalregler__status .statusikon {
+  color: var(--status-blekk);
+}
+
+/* Smale tallfelt i tabellene, med tallene rett under hverandre. */
+.personalregler__tall {
+  width: 4.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.personalregler__rad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.personalregler__valg {
+  width: auto;
+  min-width: 12rem;
+}
+
+.personalregler__avansert {
+  display: grid;
+  gap: var(--rom-5);
+  padding-top: var(--rom-3);
+}
+
+.personalregler__felter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-3) var(--rom-5);
+}
+
+.personalregler__felter .felt {
+  flex: 0 1 13rem;
+}
+
+/* Det ulagrede står fast nederst, så «Lagre» alltid er innen rekkevidde. */
+.personalregler__lagring {
+  position: sticky;
+  bottom: var(--rom-3);
+  z-index: 1;
+  display: grid;
+  gap: var(--rom-2);
+  padding: var(--rom-3) var(--rom-4);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-panel);
+  background: var(--flate-hevet);
+  box-shadow: var(--skygge-toppmeny);
+}
+
+.personalregler__lagring p,
+.personalregler__lagring ul {
+  margin: 0;
+}
+
+.personalregler__lagring ul {
+  padding-left: var(--rom-5);
+}
+
+.personalregler__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--rom-2);
+}
+
+/* Virkningen før lagring. */
+.personalregler__virkning {
+  display: grid;
+  gap: var(--rom-4);
+}
+
+.personalregler__virkning > p {
+  margin: 0;
+}
+
+.personalregler__liste {
+  display: grid;
+  gap: var(--rom-2);
+}
+
+.personalregler__liste h3 {
+  margin: 0;
+  font-size: var(--tekst-lesing);
+  font-weight: var(--vekt-halvfet);
+}
+
+.personalregler__liste p {
+  margin: 0;
+}
+
+.personalregler__oppsummering {
+  margin: 0;
+  padding-left: var(--rom-4);
+}
+
+.personalregler__flere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+}
+
+.personalregler__verre {
+  color: var(--alvorlig-blekk);
+  font-weight: var(--vekt-halvfet);
+}
+
+.personaltabell .personalregler__arsak {
+  white-space: normal;
+  min-width: 14rem;
+}

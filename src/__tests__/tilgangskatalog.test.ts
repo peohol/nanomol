@@ -81,6 +81,7 @@ describe('katalogvaktene', () => {
       'personal_kladd(fagmiljo uuid)',
       'personal_lagre_oppsett(fagmiljo uuid, oppsett jsonb, forventet_versjon integer)',
       'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)',
+      'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)',
       'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)',
       'personal_medlemmer(fagmiljo uuid)',
       'personal_paaminnelser(fagmiljo uuid)',
@@ -89,6 +90,7 @@ describe('katalogvaktene', () => {
       'personal_sett_kvalifikasjoner(fagmiljo uuid, medarbeider uuid, statuser jsonb, forventet_revisjon bigint)',
       'personal_sett_vaktplanansvarlig(fagmiljo uuid, bruker uuid, ansvarlig boolean)',
       'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)',
+      'personal_virkningsgrunnlag(fagmiljo uuid)',
       'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)',
       'sett_fagmiljoadministrator(bruker uuid, fagmiljo uuid, administrator boolean)',
       // #598: funksjonsbryterne og testmiljøene, bare for systemarkitektene.
