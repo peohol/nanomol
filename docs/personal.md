@@ -1052,8 +1052,10 @@ bindende detaljspesifikasjon.
   én rad per dag og status der behovet, de udekkede plassene eller
   overskuddet endres, også når et fullt dekket behov fjernes eller innføres
   (overskudd er gyldige registreringer utover behovet, og de blir ikke
-  ugyldige), registreringer som blir ugyldige eller gyldige og endret
-  tilstedeværelse (A-REG-04, K-KON-3). Lagringen er en ny versjon fra i dag
+  ugyldige), med en oppsummering av dagene som får flere eller færre
+  udekkede plasser og mer eller mindre overskudd, registreringer som blir
+  ugyldige eller gyldige og endret tilstedeværelse (A-REG-04, K-KON-3).
+  Hver liste viser de første 50 radene, og «Vis alle» viser resten. Lagringen er en ny versjon fra i dag
   og endrer ingen registrering, historikk eller publisert plan. Har en annen
   lagret imens, forkastes utkastet med en melding (A-REG-05). Et forslag i
   kladden blir foreldet, og virkningen sier fra. Står fanen åpen over

@@ -31,6 +31,7 @@ import userEvent from '@testing-library/user-event'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import type { CoverageChange } from '@delt/personal/commands'
 import type { RuleSet } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, settPublisertTil, ALT_PUBLISERT, syntetiskFagmiljo, type Personaldatabase } from './database'
@@ -76,6 +77,7 @@ const { behandleFordeling } = await import('../../personal/fordeling/endepunkt')
 const { lagForslag } = await import('../../personal/kalender/kladd')
 const { erEndret, leggTilBehov, settRollevekt, tidsrom } = await import('../../personal/regler/modell')
 const { dato } = await import('../../personal/kalender/visning')
+const { MAKS_RADER } = await import('../../personal/regler/Virkning')
 const { glemBildet, oppdaterOgTaVare } = await import('../../oppdatering/bevaring')
 
 let p: Personaldatabase
@@ -148,6 +150,13 @@ afterEach(() => {
 const kallTil = (funksjon: string) => t.kall.filter((k) => k.funksjon === funksjon).map((k) => k.argumenter)
 /** Tabellen i virkningen med endret behov, udekkede plasser og overskudd. */
 const DEKNING = 'Endret behov og dekning'
+/** Cellene etter datoen i radene for dagen i en tabell i virkningen. */
+const raderPa = (tabell: HTMLElement, dag: string) =>
+  within(tabell)
+    .getAllByRole('row')
+    .map((r) => within(r).queryAllByRole('cell').map((c) => c.textContent))
+    .filter((celler) => celler[0] === dato.kort(dag))
+    .map((celler) => celler.slice(1))
 const versjoner = async () => (await grunnlag(p, 'arkitektB')).regelsett as unknown as RuleSet[]
 
 async function visFanen() {
@@ -183,6 +192,33 @@ describe('fanen Regler', () => {
       .filter((celler) => celler[3]!.textContent!.includes('→'))
       .map((celler) => celler[0]!.textContent)
 
+  // Kjøres før lagringen i neste test, mens Vakt 2 fortsatt har behov på mandager.
+  it('viser alle konsekvensene før lagring, også et nytt overskudd etter de første 50 radene', async () => {
+    // Alma har en gyldig, publisert Vakt 2 på den 61. mandagen; uten vakt 2 på mandager blir den et overskudd.
+    const sen = mandag(60)
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: sen, revisjon: null, status: S_ID.duty2 }])])
+    await visFanen()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    const dialog = await screen.findByRole('dialog')
+    const dekning = await within(dialog).findByRole('table', { name: DEKNING })
+    const antall = Number(within(dialog).getByRole('heading', { name: new RegExp(`^${DEKNING}: `) }).textContent!.split(': ')[1])
+    expect(antall).toBeGreaterThan(MAKS_RADER)
+    // Oppsummeringen sier straks at det kommer et overskudd, og hvilken dag.
+    const oppsummering = within(within(dialog).getByRole('list', { name: 'Oppsummering av dekningen' })).getAllByRole('listitem').map((x) => x.textContent)
+    expect(oppsummering).toContain(`Mer overskudd: 1 dag, første ${dato.kort(sen)}`)
+    expect(oppsummering.find((x) => x!.startsWith('Færre udekkede plasser'))).toMatch(new RegExp(`^Færre udekkede plasser: ${antall - 1} dager, første ${dato.kort(mandag(0))}`))
+    // De første radene vises; «Vis alle» viser resten, med dagen og verdiene før og etter, uten å lagre.
+    expect(within(dekning).getAllByRole('row')).toHaveLength(MAKS_RADER + 1)
+    expect(raderPa(dekning, sen)).toEqual([])
+    await userEvent.click(within(dialog).getByRole('button', { name: `Vis alle ${antall} i ${DEKNING}` }))
+    expect(within(dekning).getAllByRole('row')).toHaveLength(antall + 1)
+    expect(raderPa(dekning, sen)).toEqual([['Vakt 2', '1 → 0', '0', '0 → 1']])
+    await userEvent.click(within(dialog).getByRole('button', { name: `Vis færre i ${DEKNING}` }))
+    expect(within(dekning).getAllByRole('row')).toHaveLength(MAKS_RADER + 1)
+    expect(kallTil('personal_lagre_regler')).toEqual([])
+  })
+
   it('viser virkningen fra i dag til den siste registreringen før lagring, og lagrer en ny versjon fra i dag uten å endre registreringene', async () => {
     const vakt = mandag(1)
     const ferie = addDays(iDag, 500)
@@ -205,10 +241,9 @@ describe('fanen Regler', () => {
     expect(within(dialog).getByText(/^Vurdert til og med/).textContent).toContain(ferie.slice(0, 4))
     // Én rad per dag: den første mandagen uten vakt 2 får én plass mindre å dekke,
     // og Almas vakt står og er gyldig, men er nå et overskudd. Ingen registrering blir ugyldig.
-    const rad = (dag: string) => within(dekning).getAllByRole('row').filter((r) => within(r).queryAllByRole('cell')[0]?.textContent === dato.kort(dag))
     expect(within(dekning).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Dato', 'Status', 'Behov', 'Udekket', 'Overskudd'])
-    expect(rad(mandag(0)).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent).slice(1))).toEqual([['Vakt 2', '1 → 0', '1 → 0', '0']])
-    expect(rad(vakt).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent).slice(1))).toEqual([['Vakt 2', '1 → 0', '0', '0 → 1']])
+    expect(raderPa(dekning, mandag(0))).toEqual([['Vakt 2', '1 → 0', '1 → 0', '0']])
+    expect(raderPa(dekning, vakt)).toEqual([['Vakt 2', '1 → 0', '0', '0 → 1']])
     expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(vakt))
     expect(within(dialog).queryByRole('table', { name: 'Blir ugyldige' })).toBeNull()
     expect(kallTil('personal_lagre_regler')).toEqual([])
@@ -843,5 +878,48 @@ describe('modellen', () => {
     const omstokket = { ...r, staffing: r.staffing.map((s) => Object.fromEntries(Object.entries(s).reverse()) as typeof s) }
     expect(erEndret(omstokket, r)).toBe(false)
     expect(erEndret(uten, r)).toBe(true)
+  })
+})
+
+describe('listene i virkningen', () => {
+  /** Syntetisk virkning: 60 dager med én udekket plass mindre, og deretter én dag med en udekket plass mer. */
+  it('oppsummerer og viser en økning i udekkede plasser som kommer etter de første 50 radene', async () => {
+    const { Virkningsliste } = await import('../../personal/regler/Virkning')
+    const { makeState } = await import('./fixtures')
+    const tilstand = makeState()
+    const fra = '2027-01-04'
+    const rad = (n: number, endring: Partial<CoverageChange>): CoverageChange => ({
+      date: addDays(fra, 7 * n), statusId: S_ID.duty2, requiredBefore: 1, required: 1, missingBefore: 0, missingAfter: 0, surplusBefore: 0, surplusAfter: 0, ...endring,
+    })
+    const ferre = Array.from({ length: 60 }, (_, n) => rad(n, { requiredBefore: 1, required: 0, missingBefore: 1 }))
+    const flere = rad(60, { missingAfter: 1 })
+    render(<Virkningsliste virkning={{ coverage: [...ferre, flere], newlyInvalid: [], newlyValid: [], presence: [], horizon: flere.date }} tilstand={tilstand} utkast={tilstand.rules} />)
+
+    const tabell = screen.getByRole('table', { name: DEKNING })
+    const oppsummering = within(screen.getByRole('list', { name: 'Oppsummering av dekningen' })).getAllByRole('listitem')
+    expect(oppsummering.map((x) => x.textContent)).toEqual([
+      `Flere udekkede plasser: 1 dag, første ${dato.kort(flere.date)}`,
+      `Færre udekkede plasser: 60 dager, første ${dato.kort(fra)}, siste ${dato.kort(ferre.at(-1)!.date)}`,
+    ])
+    expect(oppsummering[0]!.className).toContain('personalregler__verre')
+    expect(raderPa(tabell, flere.date)).toEqual([])
+    expect(screen.getByText(`Viser de første ${MAKS_RADER} av 61 radene.`)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: `Vis alle 61 i ${DEKNING}` }))
+    expect(raderPa(tabell, flere.date)).toEqual([['Vakt 2', '1', '0 → 1', '0']])
+    const celle = within(tabell).getAllByRole('row').at(-1)!.querySelectorAll('td')[3]!
+    expect(celle.className).toContain('personalregler__verre')
+    expect(screen.getByRole('button', { name: `Vis færre i ${DEKNING}` }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('viser alle radene uten knapp når det er 50 eller færre', async () => {
+    const { Virkningsliste } = await import('../../personal/regler/Virkning')
+    const { makeState } = await import('./fixtures')
+    const tilstand = makeState()
+    const coverage = Array.from({ length: MAKS_RADER }, (_, n): CoverageChange => ({
+      date: addDays('2027-01-04', 7 * n), statusId: S_ID.duty2, requiredBefore: 1, required: 0, missingBefore: 1, missingAfter: 0, surplusBefore: 0, surplusAfter: 0,
+    }))
+    render(<Virkningsliste virkning={{ coverage, newlyInvalid: [], newlyValid: [], presence: [], horizon: coverage.at(-1)!.date }} tilstand={tilstand} utkast={tilstand.rules} />)
+    expect(within(screen.getByRole('table', { name: DEKNING })).getAllByRole('row')).toHaveLength(MAKS_RADER + 1)
+    expect(screen.queryByRole('button', { name: /^Vis alle/ })).toBeNull()
   })
 })
