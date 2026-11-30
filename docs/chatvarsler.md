@@ -212,8 +212,10 @@ eller avsendernavn krever et nytt ja fra Peder.
      Restvinduet kan unngås ved å rulle ut i to steg: først serverens
      nøytrale innhold alene (`tilEnheten`), og så resten minst et døgn etter
      at den er i bruk. ChatGPT-kontrollen anbefalte det. Peder valgte
-     30. november 2026 å rulle ut i ett steg, med restvinduet over; ingenting
-     aktiveres i produksjon som del av kontrollen.
+     30. november 2026 å rulle ut i ett steg, med restvinduet over; ingen
+     bruker chatten ennå, og ingen ekte brukere ser personalkalenderen, så
+     det gjelder i praksis ingen. Ingenting aktiveres i produksjon som del av
+     kontrollen.
    - *Abonnementet:* det beholdes. Kontoen i den gamle nøkkelen gjelder for
      abonnementet som står, til serveren har bekreftet at det er lagret for
      kontoen (synkroniseringen ved innlogging og lasting); da føres eieren
