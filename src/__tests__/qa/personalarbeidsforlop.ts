@@ -50,7 +50,7 @@
  * punktene, hele; A18 kjøres alltid.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalarbeidsforlop.ts
  */
-import { addDays, todayIn } from '@delt/personal/dates'
+import { addDays, holidaysForYear, todayIn } from '@delt/personal/dates'
 import { dato } from '../../personal/kalender/visning'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
@@ -67,9 +67,9 @@ const { sql, id, statusI, kladdcelle, kladden, celle, boble, tilKalenderen, sett
 const ALMA = 'Alma Berg'
 const I_DAG = todayIn('Europe/Oslo')
 const ukedag = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay()
-/** De fem første hverdagene fra i dag: perioden forslaget lages for. */
+/** De fem første arbeidsdagene (hverdager uten helligdag) fra i dag: perioden forslaget lages for. */
 const D: string[] = []
-for (let d = I_DAG; D.length < 5; d = addDays(d, 1)) if (ukedag(d) % 6 !== 0) D.push(d)
+for (let d = I_DAG; D.length < 5; d = addDays(d, 1)) if (ukedag(d) % 6 !== 0 && !holidaysForYear(Number(d.slice(0, 4))).has(d)) D.push(d)
 const [D0, D1, D2, D3, D4] = D as [string, string, string, string, string]
 const VAKTNAVN: Record<string, string> = { vakt1: 'Vakt 1', vakt2: 'Vakt 2' }
 
@@ -428,6 +428,11 @@ async function tilForsiden(side: Side) {
 }
 /** Tom når Dagen i dag viser Alma på vakten; ellers hva den viser. */
 async function dagenViserAlma(side: Side, v: string): Promise<string> {
+  // I helgen eller på en helligdag er D0 en senere dag enn den forsiden viser: bla dit med «Neste dag».
+  for (let d = I_DAG; d < D0; d = addDays(d, 1)) {
+    await dagen(side).getByRole('button', { name: 'Neste dag' }).click()
+    await vent(300)
+  }
   const plass = () => dagen(side).locator('.dagen__plass', { hasText: VAKTNAVN[v]! }).first()
   try {
     await innen(15_000, 'Dagen i dag', async () => ((await plass().innerText()) as string).includes('Alma'))
