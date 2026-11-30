@@ -112,7 +112,21 @@ export { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtal
  * med fanene etter {@link KALENDERFANER}:
  *
  *   #/kalender
+ *   #/kalender/mine
+ *   #/kalender/vaktfordeling
  *   #/kalender/medarbeidere
+ *
+ * og en dag i dagsvisningen, som forsiden og «Mine vakter» lenker til:
+ *
+ *   #/kalender/dag/2026-12-01
+ *
+ * Adressen et varsel fra kalenderen (P6) har hos serveren, legger fagmiljøet
+ * det gjelder, til slutt, så den aldri åpner kalenderen i et annet fagmiljø
+ * enn sitt eget (selve varselet på enheten åpner bare `#/kalender`,
+ * docs/chatvarsler.md, «Hva varselet viser»):
+ *
+ *   #/kalender/dag/2026-12-01/<fagmiljø-ID>
+ *   #/kalender/mine/<fagmiljø-ID>
  *
  * Bare den som har personalfunksjonen i fagmiljøet hen arbeider i, ser den.
  * For alle andre er adressen nøyaktig som en ukjent adresse
@@ -196,13 +210,21 @@ export type Rute =
       side: 'kalender'
       /** Fanen i personalkalenderen. Utelatt for selve kalenderen. */
       fane?: Kalenderfane
+      /** Dagen kalenderen åpner på, i dagsvisningen. Bare for selve kalenderen. */
+      dag?: string
+      /**
+       * Fagmiljøet adressen gjelder (fra et varsel). Utelatt: fagmiljøet
+       * brukeren arbeider i. Et annet fagmiljø åpnes bare etter et bytte til
+       * det (`kalenderbytte` i src/personaltilgang.ts).
+       */
+      fagmiljo?: string
     }
 
 /**
  * Fanene i personalkalenderen utenom selve kalenderen, slik de står i
  * adressen. Hvem som ser hver av dem, står ved fanene (`src/personal/faner.tsx`).
  */
-export const KALENDERFANER = ['medarbeidere'] as const
+export const KALENDERFANER = ['mine', 'vaktfordeling', 'medarbeidere'] as const
 export type Kalenderfane = (typeof KALENDERFANER)[number]
 
 /** Fanene på forslagsoversikten utenom «Mine forslag». */
@@ -293,11 +315,27 @@ const TIL_BEHANDLING = 'til-behandling'
 
 const FORSLAG = new RegExp(`^#\\/forslag(?:\\/(${ID}|${TIL_BEHANDLING}))?\\/?$`, 'i')
 
-const KALENDER = new RegExp(`^#\\/kalender(?:\\/(${KALENDERFANER.join('|')}))?\\/?$`, 'i')
+const KALENDER = new RegExp(`^#\\/kalender(?:\\/(${KALENDERFANER.join('|')}))?(?:\\/(${ID}))?\\/?$`, 'i')
+const KALENDERDAG = new RegExp(`^#\\/kalender\\/dag\\/(\\d{4}-\\d{2}-\\d{2})(?:\\/(${ID}))?\\/?$`, 'i')
 
-/** Adressen til personalkalenderen, eller til en fane i den. */
-export function kalenderadresse(fane?: Kalenderfane): string {
-  return fane ? `#/kalender/${fane}` : '#/kalender'
+/** En dag som finnes (`2026-12-01`), ikke bare med formen til en. */
+function erDato(dag: string): boolean {
+  const d = new Date(`${dag}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === dag
+}
+
+/**
+ * Adressen til personalkalenderen, til en fane i den, eller til en dag i
+ * dagsvisningen, med fagmiljøet til slutt når den gjelder et bestemt.
+ */
+export function kalenderadresse(fane?: Kalenderfane, dag?: string, fagmiljo?: string): string {
+  const sti = fane ? `#/kalender/${fane}` : dag ? `#/kalender/dag/${dag}` : '#/kalender'
+  return fagmiljo ? `${sti}/${fagmiljo}` : sti
+}
+
+/** Kalenderruten, med fagmiljøet fra adressen når den har et. */
+function kalenderrute(del: { fane?: Kalenderfane; dag?: string }, fagmiljo: string | undefined): Rute {
+  return { side: 'kalender', ...del, ...(fagmiljo ? { fagmiljo: fagmiljo.toLowerCase() } : {}) }
 }
 
 /** Adressen til helsiden for stoffregisteret. */
@@ -351,8 +389,10 @@ export function lesRute(hash: string, register: Stoffregister = STOFFREGISTER, k
     if (!ledd) return { side: 'forslag' }
     return ledd === TIL_BEHANDLING ? { side: 'forslag', fane: 'behandling' } : { side: 'forslag', forslag: ledd }
   }
+  const kalenderdag = KALENDERDAG.exec(hash)
+  if (kalenderdag && erDato(kalenderdag[1]!)) return kalenderrute({ dag: kalenderdag[1]! }, kalenderdag[2])
   const kalender = KALENDER.exec(hash)
-  if (kalender) return kalender[1] ? { side: 'kalender', fane: kalender[1].toLowerCase() as Kalenderfane } : { side: 'kalender' }
+  if (kalender) return kalenderrute(kalender[1] ? { fane: kalender[1].toLowerCase() as Kalenderfane } : {}, kalender[2])
   const fortolkning = FORTOLKNINGSSIDE.exec(hash)
   if (fortolkning?.[1]) {
     const analytt = fortolkning[1].toLowerCase()
@@ -453,7 +493,7 @@ export function adresse(rute: Rute): string {
     case 'chat':
       return chatadresse(rute.samtale)
     case 'kalender':
-      return kalenderadresse(rute.fane)
+      return kalenderadresse(rute.fane, rute.dag, rute.fagmiljo)
     default:
       if (!rute.analytt) return FORTOLKNINGSADRESSE
       if (!rute.rediger) return `#/fortolkning/${rute.analytt}`
@@ -519,8 +559,10 @@ export function sidesti(rute: Rute): string {
       return rute.verktoy ? `verktoy/${rute.verktoy}` : 'verktoy'
     case 'grupper':
       return rute.gruppe ? `grupper/${rute.gruppe}` : 'grupper'
-    case 'forslag':
     case 'kalender':
+      // En dag er den samme siden som kalenderen: å bla til en dag er ikke å gå til en annen side.
+      return kalenderadresse(rute.fane).slice(2)
+    case 'forslag':
       return adresse(rute).slice(2)
     case 'fortolkning':
       return ['fortolkning', rute.analytt, rute.rediger ? REDIGER : undefined].filter(Boolean).join('/')

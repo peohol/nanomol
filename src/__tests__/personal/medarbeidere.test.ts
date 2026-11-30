@@ -18,7 +18,7 @@ import type { DutyShareSchedule } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { feilFra, opprettBruker } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, grunnlag, kalender, PILOT, type Grunnlag, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, PILOT, type Grunnlag, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 /** Det syntetiske «virkelige» fagmiljøet, og kontoene der. */
@@ -64,6 +64,7 @@ const visSom = (person: Person | string, fagmiljo: string, rolle: string | null,
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
+  await settPublisertTil(p, ALT_PUBLISERT)
   const ny = (brukernavn: string, fornavn: string) => opprettBruker(p.db, { brukernavn, fornavn, etternavn: 'Testesen', rolle: 'user' })
   konto.adminR = await ny('test.adminr', 'Ada')
   R = await opprettFagmiljo(p.db, { nokkel: 'test-reelt-r', navn: 'Fagmiljø R', administrator: konto.adminR })

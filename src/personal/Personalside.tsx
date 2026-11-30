@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Fagmiljoreferanse } from '../auth/rettigheter'
 import { Button } from '../components/Button'
 import { useFanetittel } from '../components/grupper/gruppedeler'
@@ -33,16 +33,26 @@ type Svar = { finnes: true; grunnlag: Personalgrunnlag } | { finnes: false }
  * Et valg i «Vis som» endrer rollen hele siden bygger på. Til kalenderen er
  * hentet på nytt med den nye rollen, vises ingen fane og intet innhold fra den
  * forrige, og valgene er låst; feiler hentingen, kan den prøves igjen.
+ *
+ * Det samme gjelder når grunnlaget hentes på nytt av en fane (etter en ny
+ * tilkobling, ved midnatt, når grunnlaget ringer, eller etter en endring) og
+ * hentingen feiler: rollen er da ikke bekreftet, så verken fanene, det som er
+ * hentet med den forrige rollen (som fritakene), historien, meldingene eller
+ * handlingene vises før et nytt forsøk lykkes. Fanen bygges da opp på nytt
+ * fra databasen (A-TIL-04, A-FRI-06).
  */
 export function Personalside({
   fagmiljo,
   fane,
+  dag,
   onGaaTil,
   onLukk,
   onFinnesIkke,
 }: {
   fagmiljo: Fagmiljoreferanse
   fane?: Kalenderfane
+  /** Dagen kalenderen åpner på i dagsvisningen (`#/kalender/dag/…`, fra forsiden og «Mine vakter»). */
+  dag?: string
   onGaaTil: (rute: Rute, valg?: { erstatt?: boolean }) => void
   onLukk: () => void
   /** Databasen svarer at kalenderen ikke finnes for den innloggede. */
@@ -67,6 +77,7 @@ export function Personalside({
     <Kalenderflate
       fagmiljo={fagmiljo}
       fane={fane}
+      dag={dag}
       grunnlag={tilstand.status === 'klar' && tilstand.data.finnes ? tilstand.data.grunnlag : null}
       feil={tilstand.status === 'feil' ? tilstand.melding : null}
       hentPaNytt={hentPaNytt}
@@ -76,9 +87,25 @@ export function Personalside({
   )
 }
 
+/** Hvorfor grunnlaget hentes med siden låst: et valg i «Vis som», eller en henting som ikke kunne bekrefte rollen. */
+type Laasegrunn = keyof typeof LAASETEKST
+interface Laas {
+  grunn: Laasegrunn
+  /** Hentes nå; ellers feilet hentingen, og den kan prøves igjen. */
+  venter: boolean
+}
+const LAASETEKST = {
+  visSom: { venter: 'Kalenderen hentes med valget i «Vis som» …', feil: 'Kalenderen kunne ikke hentes med valget i «Vis som».' },
+  tilgang: {
+    venter: 'Kalenderen hentes på nytt …',
+    feil: 'Tilgangen din i kalenderen kunne ikke bekreftes på nytt. Kalenderen vises igjen når den er hentet.',
+  },
+} as const
+
 function Kalenderflate({
   fagmiljo,
   fane,
+  dag,
   grunnlag,
   feil,
   hentPaNytt,
@@ -87,6 +114,7 @@ function Kalenderflate({
 }: {
   fagmiljo: Fagmiljoreferanse
   fane?: Kalenderfane
+  dag?: string
   /** `null` til grunnlaget er hentet, eller når det ikke kunne hentes (`feil`). */
   grunnlag: Personalgrunnlag | null
   feil: string | null
@@ -95,27 +123,47 @@ function Kalenderflate({
   onLukk: () => void
 }) {
   const overskrift = useId()
-  // Et valg i «Vis som» som venter på at kalenderen hentes med den nye rollen, eller som ikke fikk hentet den.
-  const [bytte, setBytte] = useState<'venter' | 'feil' | null>(null)
+  // Grunnlaget som venter på å bli bekreftet på nytt, eller som ikke kunne bekreftes.
+  const [laas, settLaas] = useState<Laas | null>(null)
   // Simuleringen serveren bekreftet, til den står i grunnlaget.
   const [bekreftet, setBekreftet] = useState<Simulering | null>(null)
-  const hentMedNyRolle = useCallback(async () => {
-    setBytte('venter')
-    const ok = await hentPaNytt()
-    setBytte(ok ? null : 'feil')
-    if (ok) setBekreftet(null)
-  }, [hentPaNytt])
-  const velgVisSom = useCallback(
-    async (rolle: Kalenderrolle | null, medarbeider: string | null) => {
-      setBytte('venter')
+  /** Øker ved hver henting og hver lås, så bare den siste avgjør låsen. */
+  const kall = useRef(0)
+  /**
+   * Henter grunnlaget på nytt. Feiler det, er rollen ikke bekreftet: siden
+   * låses, og ingenting som bygger på det forrige grunnlaget vises, til et nytt
+   * forsøk lykkes (A-TIL-04). Fanene bygges da opp på nytt fra databasen.
+   */
+  const bekreft = useCallback(
+    async (grunn: Laasegrunn) => {
+      const n = (kall.current += 1)
+      const ok = await hentPaNytt()
+      if (n === kall.current) {
+        settLaas(ok ? null : { grunn, venter: false })
+        if (ok) setBekreftet(null)
+      }
+      return ok
+    },
+    [hentPaNytt],
+  )
+  /** Låser siden mens grunnlaget hentes, og gjør svar på eldre hentinger virkningsløse for låsen. */
+  const laasOgBekreft = useCallback(
+    async (grunn: Laasegrunn, forst?: () => Promise<Simulering | null>) => {
+      kall.current += 1
+      settLaas({ grunn, venter: true })
       try {
-        setBekreftet(await visSom(fagmiljo.id, rolle, medarbeider))
+        if (forst) setBekreftet(await forst())
       } finally {
         // Også etter en avvisning: rollen kan være endret et annet sted imens.
-        await hentMedNyRolle()
+        await bekreft(grunn)
       }
     },
-    [fagmiljo.id, hentMedNyRolle],
+    [bekreft],
+  )
+  const hentForFane = useCallback(() => bekreft('tilgang'), [bekreft])
+  const velgVisSom = useCallback(
+    (rolle: Kalenderrolle | null, medarbeider: string | null) => laasOgBekreft('visSom', () => visSom(fagmiljo.id, rolle, medarbeider)),
+    [fagmiljo.id, laasOgBekreft],
   )
   const syntetiske = useMemo(() => (grunnlag ? lesMedarbeidergrunnlag(grunnlag).medarbeidere.filter((m) => m.syntetisk) : []), [grunnlag])
   useLukkMedEscape(onLukk)
@@ -124,14 +172,16 @@ function Kalenderflate({
     document.getElementById(overskrift)?.focus({ preventScroll: true })
   }, [overskrift])
 
-  const faner = grunnlag && !bytte ? fanerFor(grunnlag.rolle) : []
+  const faner = grunnlag && !laas ? fanerFor(grunnlag.rolle) : []
   const valgt = faner.find((f) => f.id === fane)
   // En fane rollen ikke ser, er selve kalenderen, og adressen skrives om til den.
-  const ikkeForRollen = grunnlag !== null && !bytte && fane !== undefined && !valgt
+  const ikkeForRollen = grunnlag !== null && !laas && fane !== undefined && !valgt
   useEffect(() => {
     if (ikkeForRollen) onGaaTil({ side: 'kalender' }, { erstatt: true })
   }, [ikkeForRollen, onGaaTil])
   const vist = valgt ?? faner[0]
+  // Dagen er åpnet i kalenderen: adressen blir kalenderens, så den ikke åpner dagen igjen ved neste besøk.
+  const dagApnet = useCallback(() => onGaaTil({ side: 'kalender' }, { erstatt: true }), [onGaaTil])
 
   return (
     <section className="gruppeside personalside" aria-labelledby={overskrift} aria-busy={!grunnlag && !feil}>
@@ -143,7 +193,7 @@ function Kalenderflate({
         <h1 id={overskrift} className="gruppeside__tittel" tabIndex={-1}>
           Kalender
         </h1>
-        {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={bytte !== null} onVelg={velgVisSom} />}
+        {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={laas !== null} onVelg={velgVisSom} />}
         {faner.length > 1 && (
           <nav aria-label="Kalender">
             <ul className="gruppeside__faner">
@@ -170,24 +220,24 @@ function Kalenderflate({
           </div>
         </div>
       )}
-      {bytte === 'venter' && (
+      {laas?.venter && (
         <p className="gruppeside__ingress" role="status">
-          Kalenderen hentes med valget i «Vis som» …
+          {LAASETEKST[laas.grunn].venter}
         </p>
       )}
-      {bytte === 'feil' && (
+      {laas && !laas.venter && (
         <div className="gruppeside__del">
           <p className="skjemafeil" role="alert">
-            Kalenderen kunne ikke hentes med valget i «Vis som».
+            {LAASETEKST[laas.grunn].feil}
           </p>
           <div>
-            <Button variant="kant" onClick={() => void hentMedNyRolle()}>
+            <Button variant="kant" onClick={() => void laasOgBekreft(laas.grunn)}>
               Prøv igjen
             </Button>
           </div>
         </div>
       )}
-      {grunnlag && vist && <vist.Innhold fagmiljo={fagmiljo} grunnlag={grunnlag} hentPaNytt={hentPaNytt} />}
+      {grunnlag && vist && <vist.Innhold fagmiljo={fagmiljo} grunnlag={grunnlag} hentPaNytt={hentForFane} {...(dag && !vist.id ? { dag, dagApnet } : {})} />}
     </section>
   )
 }

@@ -16,13 +16,14 @@
  *
  * Alle medarbeiderne i kalenderen er syntetiske (K-SKJ-9).
  */
-import { defaultRuleSet } from '@delt/personal/catalog'
+import { defaultRuleSet, STATUS_IDS } from '@delt/personal/catalog'
 import type { PlannerState, RuleSet } from '@delt/personal/types'
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { byggPersongalleri, opprettFagmiljo, opprettMedlem, type Person, type Persongalleri } from '../hjelp/persongalleri'
-import { feilFra, nyDatabase, som } from '../hjelp/testdatabase'
+import { feilFra, nyDatabase, opprettBruker, som } from '../hjelp/testdatabase'
+import type { Fordelingsoppsett } from '../../personal/fordeling/endepunkt'
 
 const MIGRASJONER = resolve(__dirname, '../../../supabase/migrations')
 
@@ -31,6 +32,16 @@ export const PILOT: Omit<RuleSet, 'version' | 'effectiveFrom'> = (() => {
   const { version: _v, effectiveFrom: _e, ...regler } = defaultRuleSet()
   return regler
 })()
+
+/**
+ * Pilotoppsettet slik `*_personal_utproving.sql` la det inn i Sandkasse: med
+ * det felles skjoldet på Vakt 1 og Vakt 2, som `*_personal_egne_statuser.sql`
+ * erstatter med hvert sitt (`shield-1`, `shield-2`, som domenet).
+ */
+export const PILOT_I_UTPROVINGEN: Omit<RuleSet, 'version' | 'effectiveFrom'> = {
+  ...PILOT,
+  statuses: PILOT.statuses.map((s) => (s.id === STATUS_IDS.duty1 || s.id === STATUS_IDS.duty2 ? { ...s, icon: 'shield' } : s)),
+}
 
 /** Feilen databasen ga, med SQLSTATE-koden. */
 export type Databasefeil = NonNullable<Awaited<ReturnType<typeof feilFra>>>
@@ -106,10 +117,127 @@ export async function byggPersonaldatabase(): Promise<Personaldatabase> {
   return { db, galleri, S, id, kall, feilkode, feil, somServer, prov }
 }
 
+/**
+ * Et syntetisk fagmiljø som ikke er testmiljø, med en syntetisk godkjenning,
+ * funksjonen på og pilotoppsettet. Medlemmene (navnet i testen og fornavnet)
+ * er medarbeiderne (P2c); `administrator` er lokal administrator, og
+ * `planleggere` blir vaktplanansvarlige. Gir fagmiljøet og kontoene.
+ */
+export async function syntetiskFagmiljo<N extends string>(
+  p: Personaldatabase,
+  { nokkel, navn, administrator, medlemmer, planleggere = [] }: { nokkel: string; navn: string; administrator: NoInfer<N>; medlemmer: Record<N, string>; planleggere?: NoInfer<N>[] },
+): Promise<{ id: string; konto: Record<N, string> }> {
+  const konto = {} as Record<N, string>
+  for (const k of Object.keys(medlemmer) as N[])
+    konto[k] = await opprettBruker(p.db, { brukernavn: `test.${k.toLowerCase()}`, fornavn: medlemmer[k], etternavn: 'Testesen', rolle: 'user' })
+  const id = await opprettFagmiljo(p.db, { nokkel, navn, administrator: konto[administrator] })
+  for (const k of Object.keys(medlemmer) as N[]) if (k !== administrator) await opprettMedlem(p.db, konto[k], id, { primaer: true })
+  await p.somServer((tx) =>
+    tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal', $1, 'Syntetisk godkjenning i testen')`, [id]),
+  )
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Syntetisk fagmiljø i testen')`, [id])
+  await p.kall(konto[administrator], 'select public.personal_lagre_oppsett($1, $2, null)', [
+    id,
+    JSON.stringify({ enhet: { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }, regler: PILOT }),
+  ])
+  for (const k of planleggere) await p.kall(konto[administrator], 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [id, konto[k]])
+  return { id, konto }
+}
+
+/**
+ * Kaller SQL som tjenesterollen, slik serverendepunktet gjør med den hemmelige
+ * nøkkelen (P4c): uten innlogget bruker. Gir den første verdien i den første
+ * raden.
+ */
+export const somTjenesten = <R = unknown>(p: Personaldatabase, sql: string, parametre: unknown[] = []) =>
+  p.db.transaction(async (tx) => {
+    await tx.query(`select set_config('role', 'service_role', true)`)
+    await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ role: 'service_role' })])
+    const rad = (await tx.query<Record<string, R>>(sql, parametre)).rows[0]
+    return rad ? Object.values(rad)[0]! : (null as R)
+  })
+
+/** Den som kaller gjennom `rpcSom`: en person, eller tjenesterollen. */
+export const TJENESTEROLLEN = Symbol('tjenesterollen')
+
+/**
+ * Et kall til `public.<funksjon>` med navngitte argumenter, slik supabase-js
+ * gjør det gjennom PostgREST (`rpc`), med svaret eller feilen på samme form:
+ * som personen, eller som tjenesterollen.
+ */
+export const rpcSom =
+  (p: Personaldatabase, kaller: Person | string | typeof TJENESTEROLLEN) =>
+  async (
+    funksjon: string,
+    argumenter: Record<string, unknown>,
+  ): Promise<{ data: unknown; error: { code?: string; message: string; details?: string } | null }> => {
+    const navn = Object.keys(argumenter)
+    const sql = `select public.${funksjon}(${navn.map((n, i) => `${n} => $${i + 1}`).join(', ')})`
+    const verdier = navn.map((n) => (argumenter[n] !== null && typeof argumenter[n] === 'object' ? JSON.stringify(argumenter[n]) : argumenter[n]))
+    try {
+      return { data: kaller === TJENESTEROLLEN ? await somTjenesten(p, sql, verdier) : await p.kall(kaller, sql, verdier), error: null }
+    } catch (e) {
+      const f = e as { code?: string; message?: string; detail?: string }
+      return { data: null, error: { code: f.code, message: f.message ?? '', details: f.detail } }
+    }
+  }
+
+/** Det oppdiktede tokenet til en person, for `fordelingsoppsett`. */
+export const testtoken = (person: Person | string) => `test:${person}`
+
+/**
+ * Serverendepunktet for forslaget (`behandleFordeling`) mot testdatabasen:
+ * Supabase Auth er byttet ut med `testtoken`, og kallene går som PostgREST
+ * ville gjort dem, som den innloggede eller som tjenesterollen. `forKall`
+ * kjøres før hvert kall med tjenesterollen.
+ */
+export const fordelingsoppsett = (p: Personaldatabase, forKall: (funksjon: string) => Promise<void> = async () => {}): Fordelingsoppsett => ({
+  innlogget: async (t) => (t.startsWith('test:') ? p.id(t.slice(5)) : null),
+  somBruker: (t) => rpcSom(p, t.slice(5)),
+  tjeneste: () => {
+    const rpc = rpcSom(p, TJENESTEROLLEN)
+    return async (funksjon, argumenter) => {
+      await forKall(funksjon)
+      return rpc(funksjon, argumenter)
+    }
+  },
+})
+
+/**
+ * Publiserer kladden i `fagmiljo` som `person`, og bekrefter de udekkede
+ * plassene databasen fant (`PT428`). Svaret fra publiseringen, eller feilen.
+ */
+export async function publiserKladden(p: Personaldatabase, person: Person | string = 'adminB', fagmiljo = p.S): Promise<unknown> {
+  const revisjon = (await p.kall<{ kladd: { revisjon: number } | null }>(person, 'select public.personal_kladd($1)', [fagmiljo])).kladd?.revisjon ?? null
+  const forsok = (udekket: number) => p.kall(person, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, revisjon, udekket]).catch((e: Databasefeil) => e)
+  const r = await forsok(0)
+  const f = r as Partial<Databasefeil>
+  return f.code === 'PT428' ? forsok((JSON.parse(f.detail!) as { udekket: number }).udekket) : r
+}
+
+/** Så langt frem publisert omfang kan stå: alle vaktene i testen er publisert. */
+export const ALT_PUBLISERT = '2099-12-31'
+
+/**
+ * Publisert omfang som publiseringen setter det (P4, `personal.vaktplaner`):
+ * en fordelt vakt fra i dag kan bare stå i den operative planen til og med
+ * datoen. Testene fra før kladden (P2–P3) publiserer alt.
+ */
+export const settPublisertTil = (p: Personaldatabase, dato: string | null, fagmiljo = p.S) =>
+  p.somServer((tx) =>
+    tx.query(
+      `insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ($1, $2)
+       on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`,
+      [fagmiljo, dato],
+    ),
+  )
+
 /** Grunnlaget for kalenderen slik personen får det (`public.personal_grunnlag`). */
 export interface Grunnlag {
   rolle: string
   i_dag: string
+  /** Publisert omfang (P4): vaktene er publisert til og med datoen. */
+  publisertTil: string | null
   enhet: { id: string; name: string; timeZone: string; workYearStartMonth: number; hideWeekendsByDefault: boolean } | null
   regelsett: ({ version: number; effectiveFrom: string } & Record<string, unknown>)[]
   kategorier: { id: string; name: string; short: string }[]
@@ -164,6 +292,7 @@ export function tilstand(g: Grunnlag, oppforinger: readonly Oppforing[]): Planne
     ruleVersionSeq: rules!.version,
     peopleFrom: '2000-01-01',
     peopleHistory: [],
+    ...(g.publisertTil ? { publishedThrough: g.publisertTil } : {}),
     entries: oppforinger.map((o) => ({
       id: o.id,
       personId: o.medarbeider,

@@ -1,0 +1,565 @@
+// @vitest-environment jsdom
+/**
+ * Statusboblen og flervalget (arbeidsdel B i P3) rendret mot en enkel fake
+ * av kalenderkonteksten (`useKalender`): tilstanden er domenets, `commit`
+ * kontrollerer egne statuser som den ekte (`ownChangeBlocker`) og legger
+ * endringen i en angreliste, og meldingene samles. Bare syntetiske
+ * medarbeidere (`fixtures.ts`, `seed.ts`).
+ */
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useRef, useState, type ReactNode } from 'react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TEST_TODAY } from './hjelp'
+import { makeState } from './fixtures'
+import { createSeedState } from './seed'
+import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { DomainError } from '@delt/personal/commands'
+import { addDays } from '@delt/personal/dates'
+import { ownChangeBlocker } from '@delt/personal/own'
+import { can } from '@delt/personal/permissions'
+import { entryAt, type Cell } from '@delt/personal/rules'
+import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
+
+/** Det fake-konteksten har sett, og håndtak for testene. */
+const fake = vi.hoisted(() => ({
+  lagret: [] as string[],
+  meldinger: [] as { tekst: string; tone?: string }[],
+  flyttet: [] as string[],
+  /** Kastes fra `commit` når satt, som når databasen avviser endringen. */
+  kast: null as string | null,
+  state: null as unknown,
+  angre: () => {},
+  /** Endrer kalenderen utenfra, som når dørklokken henter en annens endring. */
+  utenfra: (_s: unknown) => {},
+}))
+
+vi.mock('../../personal/kalender/Kalenderdata', async () => {
+  const React = await import('react')
+  const Kontekst = React.createContext<unknown>(null)
+  return { Kontekst, useKalender: () => React.useContext(Kontekst) }
+})
+vi.mock('../../personal/kalender/flytting/Flytting', () => ({
+  useFlytting: () => ({ aktiv: null, start: (id: string) => fake.flyttet.push(id), avbryt: () => {} }),
+}))
+
+const { Kontekst } = (await import('../../personal/kalender/Kalenderdata')) as unknown as { Kontekst: React.Context<unknown> }
+const { Statusboble } = await import('../../personal/kalender/Statusboble')
+const { Flervalgslinje } = await import('../../personal/kalender/Flervalgslinje')
+
+const TUE = TEST_TODAY
+const MON = addDays(TUE, -1)
+const WED = addDays(TUE, 1)
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+})
+beforeEach(() => {
+  fake.lagret = []
+  fake.meldinger = []
+  fake.flyttet = []
+  fake.kast = null
+})
+afterEach(cleanup)
+
+/** Kalenderkonteksten med tilstanden i minnet. */
+function Fake({ start, role, meg, children }: { start: PlannerState; role: Role; meg: string | null; children: ReactNode }) {
+  const [state, settState] = useState(start)
+  const naa = useRef(state)
+  const historie = useRef<PlannerState[]>([])
+  naa.current = state
+  fake.state = state
+  const sett = (s: PlannerState) => {
+    naa.current = s
+    fake.state = s
+    settState(s)
+  }
+  fake.utenfra = (s) => act(() => sett(s as PlannerState))
+  fake.angre = () => {
+    const forrige = historie.current.pop()
+    if (forrige) act(() => sett(forrige))
+  }
+  const verdi = {
+    state,
+    role,
+    today: TUE,
+    meg,
+    fagmiljo: 'test',
+    aktivPaa: () => true,
+    vis: () => {},
+    hentet: () => true,
+    hentefeil: null,
+    provIgjen: () => {},
+    commit: (label: string, next: PlannerState, _base?: PlannerState, varsel?: { tekst: string; tone: string }) => {
+      if (fake.kast) throw new DomainError(fake.kast)
+      const blokk = can(role, 'editCalendar') ? null : ownChangeBlocker(naa.current, next, meg, TUE)
+      if (blokk) throw new DomainError(blokk)
+      historie.current.push(naa.current)
+      fake.lagret.push(label)
+      sett(next)
+      // Som Kalenderdata: varselet vises når endringen er lagret.
+      if (varsel) fake.meldinger.push(varsel)
+      return Promise.resolve(true)
+    },
+    undo: () => fake.angre(),
+    redo: () => {},
+    undoLabel: null,
+    redoLabel: null,
+    toasts: [],
+    notify: (tekst: string, tone?: string) => fake.meldinger.push({ tekst, tone }),
+    dismiss: () => {},
+    angreFra: () => {},
+  }
+  return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
+}
+
+const naa = () => fake.state as PlannerState
+const status = (personId: string, dag = TUE) => entryAt(naa(), personId, dag)
+
+function medEntries(s: PlannerState, ...entries: Omit<CalendarEntry, 'id' | 'ruleVersion'>[]): PlannerState {
+  return { ...s, entries: [...s.entries, ...entries.map((e, i) => ({ id: `t${i}`, ruleVersion: s.rules.version, ...e }))] }
+}
+
+function visBoble(
+  start: PlannerState,
+  { role = 'planner', meg = null, personId = 'f1', dag = TUE }: { role?: Role; meg?: string | null; personId?: string; dag?: string } = {},
+) {
+  const onLukk = vi.fn()
+  const onAapneDag = vi.fn()
+  const utfall = render(
+    <Fake start={start} role={role} meg={meg}>
+      <Statusboble personId={personId || undefined} dato={dag} anker={null} folk={start.people} onLukk={onLukk} onAapneDag={onAapneDag} />
+    </Fake>,
+  )
+  return { onLukk, onAapneDag, ...utfall }
+}
+
+const valg = (navn: string) => screen.getByRole('button', { name: navn })
+const harValg = (navn: string) => screen.queryByRole('button', { name: navn }) !== null
+
+describe('statusboblen: sett, bytt og fjern (A-BOB-03/04)', () => {
+  it('lagrer et valg med en gang, bytter med et nytt og fjerner med nytt klikk, uten melding', async () => {
+    visBoble(makeState())
+    expect(screen.getByRole('dialog', { name: /^Kari Prøvesen, / })).toBeTruthy()
+    // Gruppert etter visningsgruppe.
+    expect(screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'))).toEqual(['Til stede', 'Jobber et annet sted', 'Fraværende'])
+    await userEvent.click(valg('Hjemmekontor'))
+    expect(status('f1')?.statusId).toBe(S.homeOffice)
+    expect(valg('Hjemmekontor').getAttribute('aria-pressed')).toBe('true')
+    expect(valg('Hjemmekontor').querySelector('.statusvalg__hake')).toBeTruthy()
+    expect(valg('Ferie').getAttribute('aria-pressed')).toBe('false')
+
+    await userEvent.click(valg('Ferie'))
+    expect(status('f1')?.statusId).toBe(S.vacation)
+    expect(naa().entries).toHaveLength(1)
+
+    await userEvent.click(valg('Ferie'))
+    expect(status('f1')).toBeUndefined()
+    expect(fake.lagret).toEqual([
+      'Hjemmekontor for Kari Prøvesen, 24. nov',
+      'Hjemmekontor byttet til Ferie for Kari Prøvesen, 24. nov',
+      'Ferie fjernet for Kari Prøvesen, 24. nov',
+    ])
+    // Vanlige vellykkede endringer gir ingen melding (A-ANG-01, A-FLY-06).
+    expect(fake.meldinger).toEqual([])
+  })
+
+  it('velger og fjerner med Enter og Mellomrom, og Escape lukker (A-BOB-06)', async () => {
+    const { onLukk } = visBoble(makeState())
+    valg('Forskning').focus()
+    await userEvent.keyboard('{Enter}')
+    expect(status('f1')?.statusId).toBe(S.research)
+    valg('Forskning').focus()
+    await userEvent.keyboard(' ')
+    expect(status('f1')).toBeUndefined()
+    await userEvent.keyboard('{Escape}')
+    expect(onLukk).toHaveBeenCalled()
+  })
+
+  it('verktøylinjen har Flytt, Merknad og Slett; Slett fjerner og lukker, Flytt starter flyttingen', async () => {
+    const start = medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice })
+    const { onLukk, onAapneDag } = visBoble(start)
+    const verktoy = screen.getByRole('toolbar', { name: 'Verktøy' })
+    expect(
+      within(verktoy)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Flytt', 'Merknad', 'Slett'])
+    await userEvent.click(within(verktoy).getByRole('button', { name: 'Flytt' }))
+    expect(fake.flyttet).toEqual(['t0'])
+    await userEvent.click(within(verktoy).getByRole('button', { name: 'Slett' }))
+    expect(status('f1')).toBeUndefined()
+    expect(onLukk).toHaveBeenCalledTimes(2)
+    await userEvent.click(screen.getByRole('button', { name: 'Åpne dagen' }))
+    expect(onAapneDag).toHaveBeenCalled()
+  })
+
+  it('en status som ikke kan gis, står med årsaken og lagres ikke', async () => {
+    // Siri har ingen vaktkvalifikasjon.
+    visBoble(makeState(), { personId: 'f3' })
+    expect(valg('Vakt 1').getAttribute('aria-disabled')).toBe('true')
+    await userEvent.click(valg('Vakt 1'))
+    expect(screen.getByRole('alert').textContent).toMatch(/^Vakt 1 kan ikke velges: /)
+    expect(fake.lagret).toEqual([])
+  })
+
+  it('utgåtte statuser kan ikke velges, men en gammel registrering står og kan fjernes (A-STA-11)', async () => {
+    const s = makeState()
+    const gammel = { ...s, rules: { ...s.rules, statuses: s.rules.statuses.map((x) => (x.id === S.research ? { ...x, active: false } : x)) } }
+    visBoble(gammel)
+    expect(harValg('Forskning')).toBe(false)
+    cleanup()
+    visBoble(medEntries(gammel, { personId: 'f1', date: TUE, statusId: S.research }))
+    expect(valg('Forskning').getAttribute('aria-pressed')).toBe('true')
+    await userEvent.click(valg('Forskning'))
+    expect(status('f1')).toBeUndefined()
+  })
+
+  it('viser feilen fra commit (DomainError) i boblen', async () => {
+    visBoble(makeState())
+    fake.kast = 'Cellen er endret av en annen.'
+    await userEvent.click(valg('Ferie'))
+    expect(screen.getByRole('alert').textContent).toBe('Cellen er endret av en annen.')
+    expect(status('f1')).toBeUndefined()
+  })
+
+  it('uten medarbeider velges medarbeideren først (måned)', async () => {
+    const s = makeState()
+    visBoble(s, { personId: '' })
+    expect(screen.getByRole('dialog', { name: /^Velg medarbeider/ })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Ola Testmann' }))
+    await userEvent.click(valg('Ferie'))
+    expect(status('f2')?.statusId).toBe(S.vacation)
+  })
+})
+
+describe('overtakelse av vakt (A-OVT-01–03)', () => {
+  /** Fasiten: Jonas Vik Vakt 1 og Maja Holte Vakt 2 tirsdag. */
+  function fasit(): PlannerState {
+    const s = createSeedState()
+    const fri = { ...s, entries: s.entries.filter((e) => e.date !== TUE) }
+    return medEntries(fri, { personId: 'p02', date: TUE, statusId: S.duty1 }, { personId: 'p08', date: TUE, statusId: S.duty2 })
+  }
+
+  it('spør først, med det mottakeren mister og det som blir udekket; Avbryt endrer ingenting', async () => {
+    visBoble(fasit(), { personId: 'p08' })
+    await userEvent.click(valg('Vakt 1'))
+    const sporsmal = screen.getByRole('group', { name: 'Vakt 1 er allerede tildelt Jonas Vik. Vil du overta vakten?' })
+    const tekst = sporsmal.textContent!
+    expect(tekst).toContain('Maja mister Vakt 2.')
+    expect(tekst).toContain('Vakt 2 24. nov blir udekket.')
+    // Følgene står før valget.
+    expect(tekst.indexOf('blir udekket')).toBeLessThan(tekst.indexOf('Overta vakten'))
+    expect(
+      within(sporsmal)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Avbryt', 'Overta vakten'])
+    await userEvent.click(within(sporsmal).getByRole('button', { name: 'Avbryt' }))
+    expect(status('p08')?.statusId).toBe(S.duty2)
+    expect(status('p02')?.statusId).toBe(S.duty1)
+    expect(fake.lagret).toEqual([])
+  })
+
+  it('Maja overtar Vakt 1: Maja Vakt 1, Jonas ingen status, Vakt 2 udekket, som én endring med én Angre', async () => {
+    visBoble(fasit(), { personId: 'p08' })
+    await userEvent.click(valg('Vakt 1'))
+    await userEvent.click(screen.getByRole('button', { name: 'Overta vakten' }))
+    expect(status('p08')?.statusId).toBe(S.duty1)
+    expect(status('p02')).toBeUndefined()
+    expect(fake.lagret).toHaveLength(1)
+    expect(fake.meldinger).toEqual([{ tekst: expect.stringContaining('Vakt 2 24. nov blir udekket.'), tone: 'warning' }])
+    fake.angre()
+    expect(status('p08')?.statusId).toBe(S.duty2)
+    expect(status('p02')?.statusId).toBe(S.duty1)
+  })
+
+  it('Borte for Jonas i stedet erstatter vakten uten spørsmål, og Vakt 1 blir udekket (A-BOB-05)', async () => {
+    visBoble(fasit(), { personId: 'p02' })
+    await userEvent.click(valg('Borte'))
+    expect(screen.queryByText(/Vil du overta vakten/)).toBeNull()
+    expect(status('p02')?.statusId).toBe(S.away)
+    expect(fake.meldinger).toEqual([{ tekst: expect.stringContaining('Vakt 1 24. nov blir udekket.'), tone: 'warning' }])
+  })
+})
+
+describe('merknad og klokkeslett (A-MRK-01–07)', () => {
+  const medStatus = () => medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice })
+
+  it('Merknad åpner feltet med fokus; merknaden lagres når feltet forlates, og ulovlig tekst lagres ikke', async () => {
+    visBoble(medStatus())
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    const felt = screen.getByRole('textbox', { name: 'Merknad' })
+    expect(document.activeElement).toBe(felt)
+    expect((screen.getByRole('switch', { name: 'Hele dagen' }) as HTMLInputElement).checked).toBe(true)
+    await userEvent.type(felt, 'Kurs hele dagen')
+    await userEvent.tab()
+    expect(status('f1')?.note).toBe('Kurs hele dagen')
+    expect(fake.lagret).toEqual(['Merknad for Kari Prøvesen, 24. nov'])
+
+    await userEvent.clear(felt)
+    await userEvent.type(felt, '01017012345')
+    expect(screen.getByText('Merknaden ligner et fødselsnummer og kan ikke lagres.')).toBeTruthy()
+    await userEvent.tab()
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'Influensa')
+    await userEvent.keyboard('{Enter}')
+    expect(status('f1')?.note).toBe('Kurs hele dagen')
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'x'.repeat(121))
+    expect(screen.getByText('Merknaden kan være høyst 120 tegn.')).toBeTruthy()
+    await userEvent.tab()
+    expect(fake.lagret).toHaveLength(1)
+  })
+
+  it('Fra/Til uten «Hele dagen»; et ugyldig tidsrom kan ikke lagres', async () => {
+    visBoble(medStatus())
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Hele dagen' }))
+    const fra = screen.getByLabelText('Fra') as HTMLInputElement
+    const til = screen.getByLabelText('Til') as HTMLInputElement
+    await userEvent.type(fra, '10:00')
+    await userEvent.type(til, '09:00')
+    await userEvent.tab()
+    expect(screen.getByRole('alert').textContent).toBe('Til må være senere enn Fra.')
+    expect(status('f1')?.time).toBeUndefined()
+    await userEvent.clear(til)
+    await userEvent.type(til, '12:00')
+    await userEvent.tab()
+    expect(status('f1')?.time).toEqual({ start: 600, end: 720 })
+    // Tilbake til hele dagen.
+    await userEvent.click(screen.getByRole('switch', { name: 'Hele dagen' }))
+    expect(status('f1')?.time).toBeUndefined()
+    expect(fake.lagret).toEqual(['Kl. 10:00–12:00 for Kari Prøvesen, 24. nov', 'Hele dagen for Kari Prøvesen, 24. nov'])
+  })
+
+  it('lagrer bare det som er endret, og en Angre mens boblen er åpen blir ikke omgjort når den lukkes (A-MRK-07)', async () => {
+    const start = medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice, note: 'Før' })
+    const { unmount } = visBoble(start)
+    // Med merknad står feltene åpne fra start; å gå gjennom dem uten å endre lagrer ingenting.
+    const felt = screen.getByRole('textbox', { name: 'Merknad' })
+    felt.focus()
+    await userEvent.tab()
+    expect(fake.lagret).toEqual([])
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'Etter')
+    await userEvent.tab()
+    expect(status('f1')?.note).toBe('Etter')
+    fake.angre()
+    expect(status('f1')?.note).toBe('Før')
+    expect((felt as HTMLTextAreaElement).value).toBe('Før')
+    unmount()
+    expect(status('f1')?.note).toBe('Før')
+    expect(fake.lagret).toEqual(['Merknad for Kari Prøvesen, 24. nov'])
+  })
+
+  it('en endret merknad som ikke er lagret, lagres når boblen lukkes, og følger statusen ved bytte (A-MRK-06)', async () => {
+    const { unmount } = visBoble(medStatus())
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Merknad' }), 'Møte kl. 10')
+    unmount()
+    expect(status('f1')?.note).toBe('Møte kl. 10')
+    cleanup()
+    visBoble(naa())
+    await userEvent.click(valg('Forskning'))
+    expect(status('f1')).toMatchObject({ statusId: S.research, note: 'Møte kl. 10' })
+  })
+})
+
+describe('et merknadsutkast mens cellen endres (A-NY-12)', () => {
+  const medStatus = () => medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice, note: 'Før' })
+  const endre = (endring: Partial<CalendarEntry>) =>
+    fake.utenfra({ ...naa(), entries: naa().entries.map((e) => (e.personId === 'f1' && e.date === TUE ? { ...e, ...endring } : e)) })
+
+  it('lagrer ikke over en annens nyere merknad, og viser at utkastet ikke er lagret', async () => {
+    visBoble(medStatus())
+    const felt = screen.getByRole('textbox', { name: 'Merknad' }) as HTMLTextAreaElement
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'Mitt utkast')
+    endre({ note: 'En annens merknad' })
+    await userEvent.tab()
+    expect(status('f1')?.note).toBe('En annens merknad')
+    expect(fake.lagret).toEqual([])
+    expect(felt.value).toBe('En annens merknad')
+    expect(screen.getByText('Cellen ble endret mens du skrev, så endringen er ikke lagret.')).toBeTruthy()
+    // Et nytt utkast etter konflikten lagres som vanlig.
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'Nytt utkast')
+    await userEvent.tab()
+    expect(status('f1')?.note).toBe('Nytt utkast')
+  })
+
+  it('lagrer ikke utkastet mot en ny registrering, når statusen er erstattet mens boblen var åpen', async () => {
+    const { unmount } = visBoble(medStatus())
+    await userEvent.type(screen.getByRole('textbox', { name: 'Merknad' }), ' og etter')
+    endre({ id: 'ny', statusId: S.research, note: undefined })
+    unmount()
+    expect(status('f1')).toMatchObject({ id: 'ny', statusId: S.research })
+    expect(status('f1')?.note).toBeUndefined()
+    expect(fake.lagret).toEqual([])
+  })
+})
+
+describe('administrativt vaktfritak (A-BOB-02, A-FRI-02/03)', () => {
+  const borte = () => medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.away })
+
+  it('vises som bryter for lokal administrator på en status med administrativt fritak', async () => {
+    visBoble(borte(), { role: 'localAdmin' })
+    const bryter = screen.getByRole('switch', { name: 'Vaktfritak' }) as HTMLInputElement
+    expect(bryter.checked).toBe(false)
+    await userEvent.click(bryter)
+    expect(status('f1')?.exempt).toBe(true)
+    expect(fake.lagret).toEqual(['Vaktfritak gitt for Kari Prøvesen, 24. nov'])
+  })
+
+  it('vises ikke uten myndighet, og ikke på en status uten administrativt fritak', () => {
+    visBoble(borte(), { role: 'planner' })
+    expect(screen.queryByRole('switch', { name: 'Vaktfritak' })).toBeNull()
+    cleanup()
+    visBoble(medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.vacation }), { role: 'localAdmin' })
+    expect(screen.queryByRole('switch', { name: 'Vaktfritak' })).toBeNull()
+  })
+})
+
+describe('kollega: egne statuser (A-NY-17/18, K-TIL-6)', () => {
+  it('ser ikke vaktene, men kan sette Ferie og Opplæring på egen dag', async () => {
+    visBoble(makeState(), { role: 'reader', meg: 'f1' })
+    expect(harValg('Vakt 1')).toBe(false)
+    expect(harValg('Vakt 2')).toBe(false)
+    await userEvent.click(valg('Opplæring'))
+    expect(status('f1')?.statusId).toBe(S.training)
+    await userEvent.click(valg('Ferie'))
+    expect(status('f1')?.statusId).toBe(S.vacation)
+    expect(screen.queryByRole('switch', { name: 'Vaktfritak' })).toBeNull()
+  })
+
+  it('en annens celle, en tidligere dag og en dag med egen vakt vises uten valg, med årsaken', () => {
+    const s = medEntries(
+      makeState(),
+      { personId: 'f2', date: TUE, statusId: S.homeOffice },
+      { personId: 'f1', date: MON, statusId: S.homeOffice },
+      { personId: 'f1', date: WED, statusId: S.duty1 },
+    )
+    visBoble(s, { role: 'reader', meg: 'f1', personId: 'f2' })
+    expect(screen.getByText('Du kan bare endre dine egne statuser.')).toBeTruthy()
+    expect(screen.getByText('Hjemmekontor')).toBeTruthy()
+    expect(screen.queryByRole('toolbar')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Til stede' })).toBeNull()
+    cleanup()
+    visBoble(s, { role: 'reader', meg: 'f1', dag: MON })
+    expect(screen.getByText('Tidligere dager rettes av vaktplanansvarlig.')).toBeTruthy()
+    expect(screen.queryByRole('toolbar')).toBeNull()
+    cleanup()
+    visBoble(s, { role: 'reader', meg: 'f1', dag: WED })
+    expect(screen.getByText('Du har en publisert vakt denne dagen. Bytte av vakt går via vaktplanansvarlig.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Slett' })).toBeNull()
+    expect(fake.lagret).toEqual([])
+  })
+
+  it('kan ikke overta Referent fra en annen: valget står med årsaken', async () => {
+    visBoble(medEntries(makeState(), { personId: 'f2', date: TUE, statusId: S.referent }), { role: 'reader', meg: 'f1' })
+    expect(valg('Referent').getAttribute('aria-disabled')).toBe('true')
+    await userEvent.click(valg('Referent'))
+    expect(screen.getByRole('alert').textContent).toBe('Referent kan ikke velges: Allerede tildelt Ola Testmann.')
+    expect(screen.queryByText(/Vil du overta/)).toBeNull()
+    expect(fake.lagret).toEqual([])
+  })
+
+  it('velger bare seg selv når medarbeideren velges først', () => {
+    visBoble(makeState(), { role: 'reader', meg: 'f1', personId: '' })
+    const dialog = screen.getByRole('dialog')
+    expect(
+      within(dialog)
+        .getAllByRole('button', { name: /Prøvesen|Testmann|Eksempel|Hansen|Fiktiv/ })
+        .map((b) => b.textContent),
+    ).toEqual(['KPKari Prøvesen'])
+  })
+})
+
+describe('flervalg (A-FLT-01, A-NY-17/18)', () => {
+  function visFlervalg(start: PlannerState, valgte: Cell[], role: Role = 'planner', meg: string | null = null) {
+    const tom = vi.fn()
+    const avslutt = vi.fn()
+    render(
+      <Fake start={start} role={role} meg={meg}>
+        <Flervalgslinje valgte={valgte} tom={tom} avslutt={avslutt} />
+      </Fake>,
+    )
+    return { tom, avslutt }
+  }
+
+  it('Sett status viser hva som forsvinner og blir udekket, og lagres som én endring', async () => {
+    const start = medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.duty1 }, { personId: 'f2', date: TUE, statusId: S.homeOffice })
+    const valgte = [
+      { personId: 'f1', date: TUE },
+      { personId: 'f2', date: TUE },
+      { personId: 'f3', date: TUE },
+    ]
+    const { tom, avslutt } = visFlervalg(start, valgte)
+    const linje = screen.getByRole('region', { name: 'Flervalg' })
+    expect(within(linje).getByText('3 valgt')).toBeTruthy()
+    await userEvent.click(within(linje).getByRole('button', { name: 'Sett status' }))
+    await userEvent.click(valg('Ferie'))
+    const forhand = screen.getByRole('dialog', { name: 'Før lagring' })
+    expect(forhand.textContent).toContain('Ferie på 3 av 3')
+    expect(forhand.textContent).toContain('Forsvinner: Vakt 1 (Kari, 24. nov), Hjemmekontor (Ola, 24. nov)')
+    expect(forhand.textContent).toContain('Vakt 1 24. nov blir udekket.')
+    await userEvent.click(within(forhand).getByRole('button', { name: 'Sett Ferie' }))
+    expect(['f1', 'f2', 'f3'].map((p) => status(p)?.statusId)).toEqual([S.vacation, S.vacation, S.vacation])
+    expect(fake.lagret).toEqual(['Ferie satt på 3 celler'])
+    expect(fake.meldinger).toEqual([{ tekst: expect.stringContaining('Vakt 1 24. nov blir udekket.'), tone: 'warning' }])
+    expect(tom).toHaveBeenCalled()
+    fake.angre()
+    expect(status('f1')?.statusId).toBe(S.duty1)
+    expect(status('f3')).toBeUndefined()
+    await userEvent.click(within(linje).getByRole('button', { name: 'Avslutt' }))
+    expect(avslutt).toHaveBeenCalled()
+  })
+
+  it('Fjern status med forhåndsvisning', async () => {
+    const start = medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice }, { personId: 'f1', date: WED, statusId: S.research })
+    visFlervalg(start, [
+      { personId: 'f1', date: TUE },
+      { personId: 'f1', date: WED },
+      { personId: 'f2', date: TUE },
+    ])
+    await userEvent.click(screen.getByRole('button', { name: 'Fjern status' }))
+    const forhand = screen.getByRole('dialog', { name: 'Før lagring' })
+    expect(forhand.textContent).toContain('Fjern 2 statuser')
+    expect(forhand.textContent).toContain('Forsvinner: Hjemmekontor (Kari, 24. nov), Forskning (Kari, 25. nov)')
+    await userEvent.click(within(forhand).getByRole('button', { name: 'Fjern' }))
+    expect(naa().entries).toEqual([])
+    expect(fake.lagret).toEqual(['Status fjernet fra 2 celler'])
+  })
+
+  it('en kollega bruker det bare på egne celler: vaktene er ikke valg, og de andre hoppes over med årsak', async () => {
+    const start = medEntries(makeState(), { personId: 'f1', date: WED, statusId: S.duty2 })
+    visFlervalg(
+      start,
+      [
+        { personId: 'f1', date: TUE },
+        { personId: 'f1', date: WED },
+        { personId: 'f1', date: MON },
+        { personId: 'f2', date: TUE },
+      ],
+      'reader',
+      'f1',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Sett status' }))
+    expect(harValg('Vakt 1')).toBe(false)
+    await userEvent.click(valg('Ferie'))
+    const forhand = screen.getByRole('dialog', { name: 'Før lagring' })
+    expect(forhand.textContent).toContain('Ferie på 1 av 4')
+    expect(forhand.textContent).toContain('Kari, 25. nov (Du har en publisert vakt denne dagen')
+    expect(forhand.textContent).toContain('Kari, 23. nov (Tidligere dager rettes av vaktplanansvarlig)')
+    expect(forhand.textContent).toContain('Ola, 24. nov (Du kan bare endre dine egne statuser)')
+    await userEvent.click(within(forhand).getByRole('button', { name: 'Sett Ferie' }))
+    expect(status('f1')?.statusId).toBe(S.vacation)
+    expect(status('f1', WED)?.statusId).toBe(S.duty2)
+    expect(status('f2')).toBeUndefined()
+  })
+})

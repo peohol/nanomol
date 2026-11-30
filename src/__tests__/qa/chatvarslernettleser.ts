@@ -11,19 +11,21 @@
  * når det kommer fra push-tjenesten. Krypteringen og sendingen er prøvd i
  * `chatvarsler.test.ts` og `chatvarsler.webpush.test.ts`.
  *
- * Punktene: bryteren står av i Innstillinger → Chat; å slå på lagrer
+ * Punktene: bryteren står av i varselinnstillingene (bjella → ⚙), med
+ * «Chatmeldinger» under, og veien dit fra Innstillinger → Chat; å slå på lagrer
  * abonnementet; en ny direktemelding legges i køen og gir varsel til Ada; hver
- * push viser et varsel, også mens appen er i bruk, med tittel og tekst uten
- * meldingen; trykk åpner samtalen i vinduet som er åpent; mobil og
- * mørkt tema; utlogging sletter abonnementet.
+ * push viser et varsel, også mens appen er i bruk, alltid med den faste teksten
+ * «OUSFAR: Du har et nytt varsel»; trykk åpner Chat (ikke samtalen) i vinduet
+ * som er åpent; mobil og mørkt tema; utlogging sletter abonnementet.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { randomBytes, webcrypto } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { internAuthAdresse } from '@delt/brukernavn'
 import { chatvarselinnhold } from '@delt/chatvarsel'
 import { lokalSql, sikreTestkonto, slaPaFunksjoner, startLokalDatabase, type Status } from './lokalmiljo'
+import { falskPushtjeneste, nokkeltjeneste } from './pushhjelp'
 import { apneTestmiljo } from './testmiljo'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -83,10 +85,6 @@ lokalSql(s, `delete from public.pushabonnementer where bruker_id in ${begge}; de
   delete from public.direktesamtaler where bruker_lav in ${begge} and bruker_hoy in ${begge};`)
 const tilbakestillBrytere = slaPaFunksjoner(s, 'gruppechat_aktivert', 'direktemeldinger_aktivert')
 
-// VAPID-nøkkelen Edge-funksjonen ville gitt.
-const par = (await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair
-const offentlig = Buffer.from(await webcrypto.subtle.exportKey('raw', par.publicKey)).toString('base64url')
-
 // Det hodeløse skallet svarer «denied» på varsler, uansett tillatelse.
 const miljo = await apneTestmiljo({ helChromium: true })
 try {
@@ -98,66 +96,34 @@ try {
   const ada: Side = await miljo.brukerside('qa-chat-ada', pw.ada, { viewport: { width: 1440, height: 900 } })
   const kontekst = ada.context()
   await kontekst.grantPermissions(['notifications'])
-  const kall: string[] = []
-  await kontekst.route('**/functions/v1/chatvarsel', async (route: Side) => {
-    const kropp = route.request().postDataJSON() as { handling?: string }
-    kall.push(kropp.handling ?? 'send')
-    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(kropp.handling === 'nokkel' ? { nokkel: offentlig } : { sendt: 0 }) })
-  })
-
-  // Push-tjenesten (FCM) kan ikke nås fra testmiljøet, og Chromium avviser da
-  // abonnementet. Abonnementet lages derfor her, med ekte nøkler, og huskes i
-  // det lokale lageret slik nettleseren husker sitt.
-  const ua = (await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])) as CryptoKeyPair
-  const falskt = {
-    endepunkt: `https://fcm.googleapis.com/fcm/send/qa-${randomBytes(8).toString('hex')}`,
-    p256dh: [...new Uint8Array(await webcrypto.subtle.exportKey('raw', ua.publicKey))],
-    auth: [...randomBytes(16)],
-  }
-  await kontekst.addInitScript((f: typeof falskt) => {
-    const NOKKEL = 'qa-pushabonnement'
-    const lag = (lagret: { nokkel: number[] }) => ({
-      endpoint: f.endepunkt,
-      options: { applicationServerKey: new Uint8Array(lagret.nokkel).buffer, userVisibleOnly: true },
-      getKey: (navn: string) => new Uint8Array(navn === 'auth' ? f.auth : f.p256dh).buffer,
-      unsubscribe: async () => {
-        localStorage.removeItem(NOKKEL)
-        return true
-      },
-    })
-    PushManager.prototype.getSubscription = async function () {
-      const lagret = localStorage.getItem(NOKKEL)
-      return (lagret ? lag(JSON.parse(lagret)) : null) as unknown as PushSubscription
-    }
-    PushManager.prototype.subscribe = async function (valg?: PushSubscriptionOptionsInit) {
-      const nokkel = [...new Uint8Array(valg!.applicationServerKey as ArrayBuffer)]
-      localStorage.setItem(NOKKEL, JSON.stringify({ nokkel }))
-      return lag({ nokkel }) as unknown as PushSubscription
-    }
-  }, falskt)
+  const { kall } = await nokkeltjeneste(kontekst)
+  await falskPushtjeneste(kontekst)
   await ada.reload()
 
-  async function aapneChatfanen(side: Side) {
+  /** Varselinnstillingene, slik man kommer dit fra chatinnstillingene: Innstillinger → Chat → «Varselinnstillinger». */
+  async function aapneVarselinnstillinger(side: Side) {
     await side.goto(`${miljo.url}/#/`)
     await side.getByRole('button', { name: /^Kontoen din/ }).click({ timeout: 30_000 })
     await side.getByRole('button', { name: 'Innstillinger' }).click()
-    const vindu = side.getByRole('dialog', { name: 'Innstillinger' })
-    await vindu.getByRole('tab', { name: 'Chat' }).click()
-    return vindu
+    const innstillinger = side.getByRole('dialog', { name: 'Innstillinger' })
+    await innstillinger.getByRole('tab', { name: 'Chat' }).click()
+    await innstillinger.getByRole('button', { name: 'Varselinnstillinger' }).click()
+    return side.getByRole('dialog', { name: 'Varselinnstillinger' })
   }
   const bryter = (vindu: Side) => vindu.getByRole('switch', { name: /Varsler på denne enheten/ })
 
-  await punkt('V1 bryteren står av i Innstillinger → Chat, over de andre chatvalgene', async () => {
-    const vindu = await aapneChatfanen(ada)
+  await punkt('V1 bryteren står av i varselinnstillingene, med «Chatmeldinger» på under', async () => {
+    const vindu = await aapneVarselinnstillinger(ada)
     await bryter(vindu).waitFor({ timeout: 15_000 })
     await bilde(ada, '01-innstillinger-av-pc')
     krev(!(await bryter(vindu).isChecked()), 'står på')
-    const tekst = await vindu.locator('.chatvarslervalg').textContent()
-    krev(tekst?.includes('Ingen varsler om nye meldinger på denne enheten.'), `forklaringen: ${tekst}`)
+    const tekst = await vindu.locator('.enhetsvarsler').textContent()
+    krev(tekst?.includes('Ingen varsler på denne enheten.'), `forklaringen: ${tekst}`)
+    krev(await vindu.getByRole('switch', { name: /Chatmeldinger/ }).isChecked(), '«Chatmeldinger» står ikke på')
   })
 
   await punkt('V2 å slå på registrerer tjenestearbeideren og lagrer abonnementet', async () => {
-    const vindu = ada.getByRole('dialog', { name: 'Innstillinger' })
+    const vindu = ada.getByRole('dialog', { name: 'Varselinnstillinger' })
     await bryter(vindu).click({ force: true })
     await innen(20_000, 'på eller feil', async () => (await bryter(vindu).isChecked()) || (await vindu.locator('.skjemafeil').count()) > 0)
     const feil = await vindu.locator('.skjemafeil').textContent().catch(() => null)
@@ -219,34 +185,35 @@ try {
     })
   })
 
-  await punkt('V5 med appen i bakgrunnen vises varselet, med tittel og tekst uten meldingen', async () => {
+  await punkt('V5 med appen i bakgrunnen vises varselet, med den faste teksten og uten samtalen', async () => {
     const annen: Side = await kontekst.newPage()
     await annen.goto('about:blank')
     await annen.bringToFront()
     await lever()
     await innen(5_000, 'varselet', async () => (await synlige()).length > 0)
     const [v] = await synlige()
-    krev(v!.tittel === 'Direktemelding' && v!.tekst === 'Du har fått en ny direktemelding', JSON.stringify(v))
-    krev(v!.sti === `#/chat/direkte/${samtale}` && v!.merke === `chat:direkte:${samtale}`, JSON.stringify(v))
+    krev(v!.tittel === 'OUSFAR' && v!.tekst === 'Du har et nytt varsel', JSON.stringify(v))
+    krev(v!.sti === '#/chat' && v!.merke === 'ousfar' && !JSON.stringify(v).includes(samtale), JSON.stringify(v))
     await annen.close()
     return `«${v!.tittel}: ${v!.tekst}»`
   })
 
-  await punkt('V6 trykk på varselet åpner samtalen i vinduet som er åpent', async () => {
+  await punkt('V6 trykk på varselet åpner Chat i vinduet som er åpent', async () => {
     await ada.goto(`${miljo.url}/#/`)
     await ada.getByRole('button', { name: /^Kontoen din/ }).waitFor({ timeout: 30_000 })
     // Det tjenestearbeideren gjør ved et trykk; å gi fokus krever et ekte trykk og kan avvises her.
     await arbeider()
       .evaluate((sti: string) => (globalThis as unknown as { apne: (s: string) => Promise<unknown> }).apne(sti), innhold.sti)
       .catch(() => undefined)
-    await innen(10_000, 'adressen', async () => (await ada.evaluate(() => location.hash)) === innhold.sti)
-    await ada.getByRole('main', { name: 'Grupper og samtaler' }).getByText('Syntetisk hemmelig tekst').waitFor({ timeout: 20_000 })
+    // Tjenestearbeideren åpner bare delen av appen, uansett adressen serveren sendte.
+    await innen(10_000, 'adressen', async () => (await ada.evaluate(() => location.hash)) === '#/chat')
+    await ada.getByRole('main', { name: 'Grupper og samtaler' }).waitFor({ timeout: 20_000 })
     await bilde(ada, '03-samtalen-apnet-pc')
   })
 
   await punkt('V7 mobil og mørkt tema', async () => {
     const mobil: Side = await miljo.brukerside('qa-chat-bo', pw.bo, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
-    const vindu = await aapneChatfanen(mobil)
+    const vindu = await aapneVarselinnstillinger(mobil)
     await bryter(vindu).waitFor({ timeout: 15_000 })
     await bilde(mobil, '04-innstillinger-mobil')
     await mobil.emulateMedia({ colorScheme: 'dark' })
@@ -255,6 +222,8 @@ try {
 
   await punkt('V8 utlogging sletter abonnementet', async () => {
     await ada.goto(`${miljo.url}/#/`)
+    // Innstillingene fra V2 står fortsatt åpne under varselinnstillingene.
+    for (let i = 0; i < 3 && (await ada.getByRole('dialog').count()) > 0; i++) await ada.keyboard.press('Escape')
     await ada.getByRole('button', { name: /^Kontoen din/ }).click({ timeout: 30_000 })
     await ada.getByRole('button', { name: /Logg ut/ }).click()
     await ada.locator('input[name=username]').waitFor({ timeout: 20_000 })

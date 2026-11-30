@@ -23,6 +23,12 @@ import type { CalendarEntry, PlannerState, Role } from './types.ts';
 
 export type Action =
   | 'view'
+  /**
+   * Endre egne statuser fra i dag og fremover, uten vakter og vaktfritak
+   * (B15, B15b, B16, K-TIL-6). Reglene står i `own.ts`; den som har
+   * `editCalendar`, trenger dem ikke.
+   */
+  | 'editOwnStatus'
   | 'editCalendar'
   | 'editPeople'
   /** Sette ordinær vaktandel og midlertidige perioder. */
@@ -36,9 +42,9 @@ export type Action =
   | 'resetDemo';
 
 const MATRIX: Record<Role, ReadonlySet<Action>> = {
-  reader: new Set(['view']),
-  planner: new Set(['view', 'editCalendar', 'editPeople', 'editDutyShare', 'resetDemo']),
-  localAdmin: new Set(['view', 'editCalendar', 'editPeople', 'editDutyShare', 'editRules', 'manageExemption', 'managePlanners', 'resetDemo']),
+  reader: new Set(['view', 'editOwnStatus']),
+  planner: new Set(['view', 'editOwnStatus', 'editCalendar', 'editPeople', 'editDutyShare', 'resetDemo']),
+  localAdmin: new Set(['view', 'editOwnStatus', 'editCalendar', 'editPeople', 'editDutyShare', 'editRules', 'manageExemption', 'managePlanners', 'resetDemo']),
   outsideArchitect: new Set([]),
 };
 
@@ -80,6 +86,7 @@ export class PermissionError extends Error {
 
 const ACTION_TEXT: Record<Action, string> = {
   view: 'se planen',
+  editOwnStatus: 'endre egne statuser',
   editCalendar: 'endre kalenderen',
   editPeople: 'endre medarbeidere',
   editDutyShare: 'endre vaktandeler',
@@ -102,7 +109,15 @@ export function requiredActions(from: PlannerState, to: PlannerState): Action[] 
   const out: Action[] = [];
   if (from.rules !== to.rules || from.ruleVersions !== to.ruleVersions) out.push('editRules');
   if (from.entries !== to.entries || from.publishedThrough !== to.publishedThrough) out.push('editCalendar');
-  if (from.people !== to.people || from.peopleHistory !== to.peopleHistory || from.peopleFrom !== to.peopleFrom || from.categories !== to.categories || from.unit !== to.unit) out.push('editPeople');
+  if (
+    from.people !== to.people ||
+    from.peopleHistory !== to.peopleHistory ||
+    from.peopleSchedule !== to.peopleSchedule ||
+    from.peopleFrom !== to.peopleFrom ||
+    from.categories !== to.categories ||
+    from.unit !== to.unit
+  )
+    out.push('editPeople');
   if (from.dutyShares !== to.dutyShares) out.push('editDutyShare');
   // Et vaktfritak kan ikke innvilges indirekte, heller ikke ved angre eller gjør om.
   if (from.entries !== to.entries && (exemptionsAdded(from, to) || exemptionsRemoved(from, to))) out.push('manageExemption');

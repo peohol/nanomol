@@ -135,12 +135,15 @@ export function workload(state: PlannerState, from: IsoDate, to: IsoDate, today:
   // Uten overlapp med tidsrommet har den foreslåtte planen ingen vakter her.
   const planned = proposal ? (plan ? tally(proposal.state, plan).perPerson : types.map(() => new Array<number>(people.length).fill(0))) : undefined;
 
-  // Tilstedeværelsen avhenger ikke av vaktene, så én tabell gjelder både før og etter.
-  const table = shareTable(state, people, types, window, today, (date, statusId) => {
+  // Dagene med vakter før eller etter. Vektene etter regnes fra planen etter: en samlet endring kan også
+  // flytte fravær og fritak (et vaktbytte mot ferie), så tilstedeværelsen er ikke den samme.
+  const demandOf = (date: IsoDate, statusId: string) => {
     const t = types.indexOf(statusId);
     const k = dayNumber(date) - window.start;
     return Math.max(before.perDay[t]![k]!, after?.perDay[t]![k]! ?? 0);
-  });
+  };
+  const table = shareTable(state, people, types, window, today, demandOf);
+  const tableAfter = proposal ? shareTable(proposal.state, people, types, window, today, demandOf) : undefined;
 
   const exp = (values: number[] | undefined, i: number) => (exemptionDetails ? values![i]! : null);
   return {
@@ -150,7 +153,7 @@ export function workload(state: PlannerState, from: IsoDate, to: IsoDate, today:
     ...(plan ? { plan } : {}),
     types: types.map((statusId, t) => {
       const expBefore = expectedIn(table, t, window, before.perDay[t]!);
-      const expAfter = after ? expectedIn(table, t, window, after.perDay[t]!) : undefined;
+      const expAfter = after ? expectedIn(tableAfter!, t, window, after.perDay[t]!) : undefined;
       const rows: WorkloadRow[] = people.map((p, i) => ({
         personId: p.id,
         name: p.name,

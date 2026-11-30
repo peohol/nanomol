@@ -1,0 +1,833 @@
+/**
+ * Flytting i kalenderen (personal-design.md §2 og §4, vaktplan#5, A-FLY-01–09):
+ * dra og slipp med den retningsstyrte, roterende presisjonsmarkøren, langt
+ * trykk på berøringsskjerm, eller «Flytt» i statusboblen (eller `start` fra
+ * tastaturet) og så piltaster og Enter, eller et klikk på målet. Escape
+ * avbryter, også i valgboblen.
+ *
+ * Visningene merker bare elementene (`cellehandlinger.ts`): `data-flytt` på
+ * en status som kan dras, `data-flytt-tom` på Til stede i en tom celle, og
+ * `data-mal-dato`/`data-mal-person` på det som tar imot. Lytterne er delegert
+ * på dokumentet, så flyttingen ikke kjenner visningene, og et klikk uten
+ * drag går videre til cellen og åpner boblen som før.
+ *
+ * Markørens spiss er slippunktet: målet som markeres, er alltid det som
+ * brukes, også under automatisk rulling. På berøring står spissen over
+ * fingeren. Markeringen av målet er mer enn farge (ramme, mønster og
+ * symbol), og forklaring vises bare når slippet ikke er mulig, som en boble
+ * over målet. Reglene er domenets (`flytt.ts`), og hver flytting er én
+ * endring som kan angres med én handling.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { OWN_BLOCK } from '@delt/personal/own'
+import { personById, statusIndex, type Cell } from '@delt/personal/rules'
+import type { DropSource, DropTarget } from '@delt/personal/move'
+import type { PlannerState } from '@delt/personal/types'
+import { Boble, KIkon, Knapp } from '../deler'
+import { useKalender } from '../Kalenderdata'
+import { endringsmelding } from '../meldingstekst'
+import { useRett } from '../rett'
+import { dato } from '../visning'
+import {
+  alleMal,
+  berorteDager,
+  erPiltast,
+  gjennomfor,
+  kildeFra,
+  malFra,
+  malnokkel,
+  markering,
+  naboMal,
+  valgForeldet,
+  vurderSlipp,
+  type Mal,
+  type Slipp,
+  type Tilbakemelding,
+  type Valg,
+} from './flytt'
+import {
+  KANTRULLING,
+  kantrulling,
+  kortsentrum,
+  lerp,
+  MARKOR,
+  oppstart,
+  retningFra,
+  spissFor,
+  trykkbevegelse,
+  TRYKK,
+  utjevning,
+  vinkelforskjell,
+  type Punkt,
+  type Storrelse,
+} from './peker'
+import './flytting.css'
+
+export interface Flytting {
+  /** Registreringen som flyttes med tastatur eller klikk, eller `null`. */
+  aktiv: string | null
+  /**
+   * Begynner å flytte registreringen (fra statusboblen eller tastaturet). En
+   * celle i stedet for en registrering flytter Til stede fra den tomme cellen.
+   */
+  start: (entryId: string | Cell) => void
+  avbryt: () => void
+}
+
+const Kontekst = createContext<Flytting>({ aktiv: null, start: () => {}, avbryt: () => {} })
+export const useFlytting = () => useContext(Kontekst)
+
+/** Valgboblen etter et slipp på et opptatt mål. */
+interface Dialog {
+  kilde: DropSource
+  mal: DropTarget
+  etikett: string
+  valg: Valg[]
+  /**
+   * Kalenderen valgene ble regnet ut fra og vist for. Valget lagres fra den og
+   * med revisjonene den ble hentet med (`commit(…, grunnlag)`), aldri fra en
+   * nyere tilstand brukeren ikke har sett (A-FLY-04, A-NY-12).
+   */
+  grunnlag: PlannerState
+  /** Valgene er regnet ut på nytt fordi kalenderen ble endret mens boblen sto åpen. */
+  endret?: boolean
+  anker: HTMLElement | null
+  punkt: Punkt
+}
+
+/** Står i valgboblen når valgene er regnet ut på nytt. */
+const ENDRET = 'Kalenderen er endret. Velg på nytt.'
+
+const midt = (r: DOMRect): Punkt => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+const stille = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Taster i skrivefelt, bobler og linjen med Avbryt hører til dem, ikke til valget av mål. */
+const iSkrivefelt = (t: EventTarget | null) => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable], .boble, .flyttlinje')
+const fokuserbar = (el: HTMLElement) => el.tabIndex >= 0 || el.matches('button, a[href], input, select, textarea')
+
+/** Målet under et punkt, eller `null`. Flyttelaget slipper pekeren gjennom. */
+function malVed(p: Punkt): Mal | null {
+  return typeof document.elementFromPoint === 'function' ? malFra(document.elementFromPoint(p.x, p.y)) : null
+}
+
+/** Attributter som ikke skal følge kortet: flyttingens, forklaringene og fokus. */
+const UTEN = [
+  'id',
+  'tabindex',
+  'data-flytt',
+  'data-flytt-tom',
+  'data-mal-dato',
+  'data-mal-person',
+  'data-hint',
+  'data-slippmal',
+  'data-tastmal',
+  'data-flyttes',
+  'data-boble-aapen',
+  'data-idag-fokus',
+]
+const KOPIERT = [
+  'display',
+  'alignItems',
+  'justifyContent',
+  'gap',
+  'padding',
+  'borderRadius',
+  'border',
+  'fontFamily',
+  'fontSize',
+  'fontWeight',
+  'lineHeight',
+  'color',
+  'boxSizing',
+] as const
+
+/**
+ * Kortet som dras: samme form og innhold som statusen, med delvis
+ * gjennomsiktig bakgrunn og uskarphet bak (flytting.css). Til stede er en tom
+ * kontur. Stilen kopieres fra originalen, så kortet ser likt ut utenfor
+ * cellen det kom fra.
+ */
+function lagKort(el: HTMLElement, kilde: DropSource): HTMLElement {
+  if (kilde.kind === 'presence') {
+    const k = document.createElement('span')
+    k.className = 'flyttkort__innhold flyttkort__tilstede'
+    k.textContent = 'Til stede'
+    return k
+  }
+  const k = el.cloneNode(true) as HTMLElement
+  for (const x of [k, ...k.querySelectorAll<HTMLElement>('*')]) for (const a of UTEN) x.removeAttribute(a)
+  const r = el.getBoundingClientRect()
+  const cs = getComputedStyle(el)
+  for (const p of KOPIERT) k.style[p] = cs[p]
+  if (/^(table-cell|inline|table-row)$/.test(cs.display)) k.style.display = 'flex'
+  const bg = cs.backgroundColor
+  if (bg && bg !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(bg)) k.style.setProperty('--flyttkort-flate', bg)
+  k.style.width = `${r.width}px`
+  k.style.minHeight = `${r.height}px`
+  k.classList.add('flyttkort__innhold')
+  return k
+}
+
+export function FlyttProvider({ children }: { children: ReactNode }) {
+  const { state, today, commit, notify } = useKalender()
+  const rett = useRett()
+  const kanFlytteNoe = rett.planlegger || rett.egne
+  const [tast, settTast] = useState<DropSource | null>(null)
+  const [dialog, settDialog] = useState<Dialog | null>(null)
+  const [kunngjoring, settKunngjoring] = useState('')
+
+  // Det gjeldende, for lytterne og for vurderingen rett før lagring (A-FLY-04).
+  const live = useRef({ state, today, rett, dialog })
+  live.current = { state, today, rett, dialog }
+
+  const navn = useCallback((id: string) => personById(live.current.state, id)?.name ?? 'ukjent', [])
+
+  /**
+   * Hvorfor kilden ikke kan flyttes av den innloggede, eller `null`. Kolleger
+   * flytter bare egne statuser fra i dag, ikke vakter og ikke en dag med egen
+   * vakt (A-NY-17, A-NY-18); bare vaktplanansvarlige flytter andres.
+   */
+  const flyttesperre = useCallback((k: DropSource): string | null => {
+    const { state: s, rett: r } = live.current
+    if (r.planlegger) return null
+    if (!r.egne) return OWN_BLOCK.planner
+    const celle = k.kind === 'presence' ? k.cell : s.entries.find((e) => e.id === k.entryId)
+    return celle ? r.sperre(celle.personId, celle.date) : 'Fant ikke statusen.'
+  }, [])
+
+  const vurder = useCallback((k: DropSource, m: DropTarget): Slipp => {
+    const { state: s, rett: r, today: t } = live.current
+    try {
+      return vurderSlipp(s, r.domeneRolle, k, m, t, r.sperreFor)
+    } catch (e) {
+      return { type: 'nei', grunn: (e as Error).message }
+    }
+  }, [])
+
+  // --- Markeringen av målet, felles for dra og tastatur (direkte i DOM-en) ---------------------
+  const lag = useRef<HTMLDivElement>(null)
+  const kortPlass = useRef<HTMLDivElement>(null)
+  const kortRamme = useRef<HTMLDivElement>(null)
+  const markor = useRef<SVGSVGElement>(null)
+  const boble = useRef<HTMLDivElement>(null)
+  const bobleTekst = useRef<HTMLParagraphElement>(null)
+  const merke = useRef<HTMLSpanElement>(null)
+  const merket = useRef<{ el: HTMLElement; fb: Tilbakemelding | null; grunn: string } | null>(null)
+
+  const merking = useMemo(() => {
+    /** Forklaringen står bare når slippet ikke er mulig: en boble over målet, under når det ikke er plass. */
+    const plasser = () => {
+      const m = merket.current
+      const b = boble.current
+      const s = merke.current
+      if (!b || !s) return
+      if (!m?.el.isConnected || !m.fb) {
+        b.hidden = true
+        s.hidden = true
+        return
+      }
+      const r = m.el.getBoundingClientRect()
+      s.hidden = false
+      s.dataset.fb = m.fb
+      s.style.transform = `translate(${Math.round(r.right - 3)}px, ${Math.round(r.top + 3)}px) translateX(-100%)`
+      b.hidden = m.fb !== 'nei'
+      if (b.hidden) return
+      const { width: w, height: h } = b.getBoundingClientRect()
+      const kant = 12
+      const avstand = 10
+      const midtX = r.left + r.width / 2
+      const x = Math.min(Math.max(kant, midtX - w / 2), innerWidth - kant - w)
+      const over = r.top - h - avstand >= kant
+      b.dataset.side = over ? 'over' : 'under'
+      b.style.transform = `translate(${Math.round(x)}px, ${Math.round(over ? r.top - h - avstand : r.bottom + avstand)}px)`
+      b.style.setProperty('--pil', `${Math.min(Math.max(16, midtX - x), w - 16)}px`)
+    }
+    /** Marker målet for kilden (eller fjern markeringen), og svar med utfallet. */
+    const merk = (el: HTMLElement | null, k: DropSource | null, tvang = false): Slipp | null => {
+      const forrige = merket.current
+      if (!tvang && forrige?.el === el) return null
+      forrige?.el.removeAttribute('data-slippmal')
+      merket.current = null
+      let slipp: Slipp | null = null
+      const m = el && k ? malFra(el) : null
+      if (m && k) {
+        slipp = vurder(k, m.target)
+        const fb = markering(slipp)
+        if (fb) m.el.setAttribute('data-slippmal', fb)
+        merket.current = { el: m.el, fb, grunn: slipp.type === 'nei' ? slipp.grunn : '' }
+      }
+      if (bobleTekst.current) bobleTekst.current.textContent = merket.current?.grunn ?? ''
+      plasser()
+      return slipp
+    }
+    return { merk, plasser }
+  }, [vurder])
+
+  // --- Lagring ------------------------------------------------------------------------------------
+
+  const avslutt = useCallback(() => {
+    settDialog(null)
+    settTast(null)
+  }, [])
+
+  /**
+   * Lagre valget som én endring, regnet ut fra kalenderen brukeren så: den
+   * gjeldende ved et direkte slipp, og valgboblens grunnlag etter et valg. En
+   * annens endring av de samme cellene siden gir konflikt i stedet for å bli
+   * overskrevet (revisjonene i grunnlaget).
+   */
+  const lagre = useCallback(
+    (k: DropSource, m: DropTarget, v: Pick<Valg, 'kind' | 'motpart'>, grunnlag?: PlannerState) => {
+      const { state: naa, today: t, rett: r } = live.current
+      const s = grunnlag ?? naa
+      avslutt()
+      try {
+        const x = gjennomfor(s, r.domeneRolle, k, m, v, t, r.sperreFor)
+        const n = endringsmelding(x.label, x.uncovered)
+        // Vanlig vellykket flytting trenger ingen melding; udekkede behov varsles når den er lagret (A-FLY-06).
+        const lagret = commit(x.label, x.state, s, n.tone === 'warning' ? { tekst: n.text, tone: n.tone } : undefined)
+        void lagret.then((ok) => {
+          if (ok) settKunngjoring(n.text)
+        })
+      } catch (e) {
+        const tekst = (e as Error).message
+        notify(tekst, 'error')
+        settKunngjoring(tekst)
+      }
+    },
+    [avslutt, commit, notify],
+  )
+
+  /**
+   * Slipp på målet: lagre direkte når det er entydig, ellers vis valgene. Fra
+   * tastaturet blir et slipp som ikke er mulig, stående, så et annet mål kan
+   * velges; med pekeren er draget over, og årsaken vises som melding.
+   */
+  const slipp = useCallback(
+    (k: DropSource, m: Mal, punkt: Punkt, fraTastatur: boolean) => {
+      const x = vurder(k, m.target)
+      if (x.type === 'samme') {
+        avslutt()
+        if (fraTastatur) settKunngjoring('Ingenting er endret.')
+      } else if (x.type === 'ok') lagre(k, m.target, x.valg)
+      else if (x.type === 'valg') settDialog({ kilde: k, mal: m.target, etikett: x.etikett, valg: x.valg, anker: m.el, punkt, grunnlag: live.current.state })
+      else if (fraTastatur) settKunngjoring(`Ikke mulig: ${x.grunn}`)
+      else notify(x.grunn, 'error')
+    },
+    [vurder, avslutt, lagre, notify],
+  )
+
+  // Valgboblen følger kalenderen: endres en av de berørte dagene, eller valgene selv, mens den står
+  // åpen (sanntid, en egen lagring), vises de nye valgene, som må velges på nytt; går flyttingen ikke
+  // lenger, lukkes den med årsaken. Andre endringer lar boblen og grunnlaget stå (A-FLY-04, A-NY-12).
+  useEffect(() => {
+    const d = live.current.dialog
+    if (!d || d.grunnlag === state) return
+    const { rett: r, today: t } = live.current
+    const vurdert = (s: PlannerState): Slipp => {
+      try {
+        return vurderSlipp(s, r.domeneRolle, d.kilde, d.mal, t, r.sperreFor)
+      } catch (e) {
+        return { type: 'nei', grunn: (e as Error).message }
+      }
+    }
+    const naa = vurdert(state)
+    const dager = berorteDager(d.grunnlag, d.kilde, d.mal)
+    if (!valgForeldet(d.grunnlag, state, dager, vurdert(d.grunnlag), naa)) return
+    if (naa.type === 'valg') {
+      settDialog({ ...d, etikett: naa.etikett, valg: naa.valg, grunnlag: state, endret: true })
+      settKunngjoring(ENDRET)
+    } else {
+      avslutt()
+      const tekst = naa.type === 'nei' ? `Kalenderen er endret: ${naa.grunn}` : 'Kalenderen er endret. Flytt på nytt.'
+      notify(tekst, 'error')
+      settKunngjoring(tekst)
+    }
+  }, [state, avslutt, notify])
+
+  /** Det som dras nå, til ny vurdering når kalenderen endres under draget. */
+  const draKilde = useRef<DropSource | null>(null)
+  const fn = useRef({ flyttesperre, slipp, merking })
+  fn.current = { flyttesperre, slipp, merking }
+
+  // --- Dra og slipp med presisjonsmarkøren --------------------------------------------------------
+  useEffect(() => {
+    if (!kanFlytteNoe) return
+    const anim = {
+      spiss: { x: 0, y: 0 } as Punkt,
+      maling: { x: 0, y: 0 } as Punkt,
+      vinkel: -Math.PI / 4,
+      malVinkel: -Math.PI / 4,
+      kort: { x: 0, y: 0 } as Punkt,
+      start: { x: 0, y: 0 } as Punkt,
+      str: { w: 60, h: 24 } as Storrelse,
+      oppstart: 0,
+      sist: 0,
+      ramme: 0,
+    }
+    let trykk: { kilde: DropSource; el: HTMLElement; start: Punkt; id: number; beroring: boolean; timer: number } | null = null
+    // `beveget`: på berøring flyttes ingenting før fingeren har beveget seg etter det lange trykket.
+    let dra: { kilde: DropSource; el: HTMLElement; beroring: boolean; start: Punkt; beveget: boolean } | null = null
+    let rulling = 0
+    let topp = 0
+    let hindreKlikk = 0
+
+    const tegn = () => {
+      const naa = performance.now()
+      const dt = anim.sist ? Math.min(64, naa - anim.sist) : 16
+      anim.sist = naa
+      const rolig = stille()
+      anim.vinkel = rolig ? anim.malVinkel : anim.vinkel + vinkelforskjell(anim.vinkel, anim.malVinkel) * utjevning(dt, MARKOR.dreiMs)
+      const onsket = kortsentrum(anim.spiss, anim.vinkel, anim.str)
+      if (anim.oppstart < 1) anim.oppstart = Math.max(anim.oppstart, oppstart(anim.start, anim.spiss, anim.str))
+      const mal = anim.oppstart < 1 && !rolig ? lerp(anim.start, onsket, anim.oppstart) : onsket
+      anim.kort = rolig ? mal : lerp(anim.kort, mal, utjevning(dt, MARKOR.folgMs))
+      if (markor.current) {
+        markor.current.style.transform = `translate(${anim.spiss.x}px, ${anim.spiss.y}px) rotate(${anim.vinkel}rad)`
+        markor.current.style.opacity = String(rolig ? 1 : Math.max(0.2, anim.oppstart))
+      }
+      if (kortRamme.current) kortRamme.current.style.transform = `translate(${anim.kort.x}px, ${anim.kort.y}px) translate(-50%, -50%)`
+      fn.current.merking.plasser()
+      anim.ramme = dra ? requestAnimationFrame(tegn) : 0
+    }
+
+    const visMal = (m: Mal | null, tvang = false) => {
+      if (dra) fn.current.merking.merk(m?.el ?? null, dra.kilde, tvang)
+    }
+
+    const flyttTil = (p: Punkt) => {
+      anim.spiss = p
+      const r = retningFra(anim.maling, p)
+      if (r !== null) {
+        anim.malVinkel = r
+        anim.maling = { ...p }
+      }
+      visMal(malVed(p))
+    }
+
+    /** Rull nær kanten av rullefeltet under spissen (vannrett i helåret) og vinduet. */
+    const rull = () => {
+      if (!dra) return
+      const p = anim.spiss
+      let flyttet = false
+      let loddrett = false
+      const felt = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(p.x, p.y)?.closest<HTMLElement>('[data-rull]') : null
+      if (felt) {
+        const { dx, dy } = kantrulling(p, felt.getBoundingClientRect(), { venstre: Number(felt.dataset.rull) || 0 })
+        const fx = felt.scrollLeft
+        const fy = felt.scrollTop
+        if (dx) felt.scrollLeft += dx
+        if (dy) felt.scrollTop += dy
+        loddrett = felt.scrollTop !== fy
+        flyttet = loddrett || felt.scrollLeft !== fx
+      }
+      // Vinduet ruller loddrett når rullefeltet ikke selv gjorde det.
+      const { dy } = kantrulling(p, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, { topp })
+      if (dy && !loddrett) {
+        const fy = scrollY
+        scrollBy(0, dy)
+        flyttet ||= scrollY !== fy
+      }
+      // Etter rulling er noe annet under spissen: markeringen følger, så det viste målet er det som brukes.
+      if (flyttet) visMal(malVed(p))
+    }
+
+    const loft = () => {
+      if (!trykk) return
+      const t = trykk
+      trykk = null
+      clearTimeout(t.timer)
+      dra = { kilde: t.kilde, el: t.el, beroring: t.beroring, start: t.start, beveget: !t.beroring }
+      draKilde.current = t.kilde
+      const kort = lagKort(t.el, t.kilde)
+      kortPlass.current?.replaceChildren(kort)
+      const r = t.el.getBoundingClientRect()
+      anim.start = midt(r)
+      anim.kort = { ...anim.start }
+      anim.str = { w: Math.max(24, kort.offsetWidth || r.width), h: Math.max(18, kort.offsetHeight || r.height) }
+      anim.oppstart = 0
+      anim.maling = spissFor(t.start, t.beroring)
+      anim.spiss = { ...anim.maling }
+      topp = Math.max(0, document.querySelector('.toppmeny')?.getBoundingClientRect().bottom ?? 0)
+      t.el.setAttribute('data-flyttes', '')
+      document.documentElement.setAttribute('data-drar', '')
+      if (lag.current) lag.current.dataset.modus = 'dra'
+      if (t.beroring) navigator.vibrate?.(12)
+      flyttTil(anim.spiss)
+      anim.sist = 0
+      if (!anim.ramme) anim.ramme = requestAnimationFrame(tegn)
+      rulling = window.setInterval(rull, KANTRULLING.intervallMs)
+    }
+
+    const rydd = () => {
+      if (trykk) clearTimeout(trykk.timer)
+      trykk = null
+      if (dra) {
+        dra.el.removeAttribute('data-flyttes')
+        fn.current.merking.merk(null, null)
+        document.documentElement.removeAttribute('data-drar')
+        if (lag.current) delete lag.current.dataset.modus
+        kortPlass.current?.replaceChildren()
+      }
+      dra = null
+      draKilde.current = null
+      clearInterval(rulling)
+      cancelAnimationFrame(anim.ramme)
+      anim.ramme = 0
+    }
+
+    const ned = (e: PointerEvent) => {
+      if (e.button !== 0 || dra || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
+      // Mens et mål velges med tastatur eller valgene står åpne, er et trykk et valg, ikke et nytt drag.
+      if (live.current.dialog || lag.current?.dataset.modus === 'tast') return
+      const k = kildeFra(e.target as Element)
+      if (!k || fn.current.flyttesperre(k.kilde)) return
+      const beroring = e.pointerType === 'touch'
+      trykk = {
+        kilde: k.kilde,
+        el: k.el,
+        start: { x: e.clientX, y: e.clientY },
+        id: e.pointerId,
+        beroring,
+        timer: beroring ? window.setTimeout(loft, TRYKK.langtTrykk) : 0,
+      }
+    }
+    const beveg = (e: PointerEvent) => {
+      if (trykk && e.pointerId === trykk.id) {
+        const b = trykkbevegelse(trykk.start, { x: e.clientX, y: e.clientY }, trykk.beroring)
+        if (b === 'rull') {
+          clearTimeout(trykk.timer)
+          trykk = null
+        }
+        if (b !== 'dra') return
+        loft()
+      }
+      if (!dra) return
+      e.preventDefault()
+      dra.beveget ||= trykkbevegelse(dra.start, { x: e.clientX, y: e.clientY }, true) === 'rull'
+      flyttTil(spissFor({ x: e.clientX, y: e.clientY }, dra.beroring))
+    }
+    const opp = (e: PointerEvent) => {
+      if (trykk) {
+        // Et klikk uten drag: går videre til cellen, som åpner boblen.
+        clearTimeout(trykk.timer)
+        trykk = null
+        return
+      }
+      if (!dra) return
+      hindreKlikk = performance.now() + 400
+      // Slippunktet er spissen, og målet er det som er markert.
+      const p = spissFor({ x: e.clientX, y: e.clientY }, dra.beroring)
+      const m = dra.beveget ? malVed(p) : null
+      const k = dra.kilde
+      rydd()
+      if (m) fn.current.slipp(k, m, p, false)
+    }
+    const avbrutt = () => {
+      if (dra) settKunngjoring('Flyttingen er avbrutt. Ingenting er endret.')
+      rydd()
+    }
+    // Klikket nettleseren sender etter slippet, åpner ikke cellen; et valg i valgboblen går alltid gjennom.
+    const klikk = (e: MouseEvent) => {
+      if (performance.now() < hindreKlikk && !(e.target as Element | null)?.closest?.('.boble')) {
+        e.preventDefault()
+        e.stopPropagation()
+        hindreKlikk = 0
+      }
+    }
+    const tastNed = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && dra) {
+        e.preventDefault()
+        e.stopPropagation()
+        avbrutt()
+      }
+    }
+    // Vanlig berøringsrulling til draget har begynt; deretter ruller bare kanten.
+    const hindreRull = (e: TouchEvent) => {
+      if (dra && e.cancelable) e.preventDefault()
+    }
+    const meny = (e: Event) => {
+      if (trykk?.beroring || dra) e.preventDefault()
+    }
+    document.addEventListener('pointerdown', ned)
+    window.addEventListener('pointermove', beveg, { passive: false })
+    window.addEventListener('pointerup', opp)
+    window.addEventListener('pointercancel', avbrutt)
+    window.addEventListener('blur', avbrutt)
+    window.addEventListener('click', klikk, true)
+    window.addEventListener('keydown', tastNed, true)
+    document.addEventListener('touchmove', hindreRull, { passive: false })
+    document.addEventListener('contextmenu', meny)
+    return () => {
+      rydd()
+      document.removeEventListener('pointerdown', ned)
+      window.removeEventListener('pointermove', beveg)
+      window.removeEventListener('pointerup', opp)
+      window.removeEventListener('pointercancel', avbrutt)
+      window.removeEventListener('blur', avbrutt)
+      window.removeEventListener('click', klikk, true)
+      window.removeEventListener('keydown', tastNed, true)
+      document.removeEventListener('touchmove', hindreRull)
+      document.removeEventListener('contextmenu', meny)
+    }
+  }, [kanFlytteNoe])
+
+  // --- Tastaturet og klikk på målet ----------------------------------------------------------------
+  // `start`: piltastene flytter målet mellom cellene, Enter (eller et klikk på et mål) slipper der, Escape avbryter.
+  const tastMal = useRef<HTMLElement | null>(null)
+  const beskriv = useCallback(
+    (el: HTMLElement, x: Slipp | null) => {
+      const m = malFra(el)
+      if (!m) return ''
+      const hvor = [m.target.personId ? navn(m.target.personId) : '', dato.kort(m.target.date)].filter(Boolean).join(', ')
+      return x?.type === 'nei' ? `${hvor}. Ikke mulig: ${x.grunn}` : x?.type === 'valg' ? `${hvor}. Gir valg.` : hvor
+    },
+    [navn],
+  )
+
+  useEffect(() => {
+    if (!tast) return
+    const kilde = tast
+    const rot = document.documentElement
+    rot.setAttribute('data-velger-mal', '')
+    if (lag.current) lag.current.dataset.modus = 'tast'
+
+    const velg = (el: HTMLElement | null, fokus: boolean) => {
+      tastMal.current?.removeAttribute('data-tastmal')
+      tastMal.current = el
+      if (!el) return fn.current.merking.merk(null, null)
+      el.setAttribute('data-tastmal', '')
+      if (fokus && fokuserbar(el)) el.focus({ preventScroll: true })
+      if (fokus) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+      // En fast navnekolonne (data-rull) dekker ikke målet.
+      const felt = fokus ? el.closest<HTMLElement>('[data-rull]') : null
+      if (felt) {
+        const venstre = el.getBoundingClientRect().left - felt.getBoundingClientRect().left
+        const navnekolonne = Number(felt.dataset.rull) || 0
+        if (venstre < navnekolonne) felt.scrollLeft -= navnekolonne - venstre + 8
+      }
+      const x = fn.current.merking.merk(el, kilde, true)
+      settKunngjoring(beskriv(el, x))
+    }
+
+    // Start i cellen statusen står i (eller den første).
+    const fraCelle = (() => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-flytt], [data-flytt-tom]')) {
+        const k = kildeFra(el)
+        if (!k || k.el !== el) continue
+        if (
+          kilde.kind === 'entry'
+            ? k.kilde.kind === 'entry' && k.kilde.entryId === kilde.entryId
+            : k.kilde.kind === 'presence' && malnokkel({ ...k.kilde.cell }) === malnokkel(kilde.cell)
+        )
+          return malFra(el)?.el ?? null
+      }
+      return null
+    })()
+    const forste = fraCelle ?? alleMal()[0]?.el ?? null
+    velg(forste, true)
+    const s = live.current.state
+    const e = kilde.kind === 'entry' ? s.entries.find((x) => x.id === kilde.entryId) : undefined
+    const hva = e
+      ? `${statusIndex(s.rules).get(e.statusId)?.name ?? 'Statusen'} for ${navn(e.personId)}`
+      : kilde.kind === 'presence'
+        ? `Til stede for ${navn(kilde.cell.personId)}`
+        : 'Statusen'
+    settKunngjoring(`Flytter ${hva}. Piltastene velger mål, Enter slipper, Escape avbryter.`)
+
+    const slippHer = (el: HTMLElement, punkt?: Punkt) => {
+      const m = malFra(el)
+      if (!m) return
+      const r = el.getBoundingClientRect()
+      fn.current.slipp(kilde, m, punkt ?? { x: r.left + r.width / 2, y: r.bottom }, !punkt)
+    }
+    const tastNed = (ev: KeyboardEvent) => {
+      if (live.current.dialog || ev.ctrlKey || ev.metaKey || ev.altKey || iSkrivefelt(ev.target)) return
+      if (ev.key === 'Escape') {
+        ev.preventDefault()
+        ev.stopPropagation()
+        avslutt()
+        settKunngjoring('Flyttingen er avbrutt. Ingenting er endret.')
+      } else if (erPiltast(ev.key)) {
+        ev.preventDefault()
+        ev.stopPropagation()
+        const alle = alleMal()
+        const her = tastMal.current ? alle.findIndex((m) => m.el === tastMal.current) : -1
+        const neste =
+          her < 0
+            ? 0
+            : naboMal(
+                alle.map((m) => m.target),
+                her,
+                ev.key,
+              )
+        if (alle[neste] && neste !== her) velg(alle[neste]!.el, true)
+      } else if ((ev.key === 'Enter' || ev.key === ' ') && tastMal.current) {
+        ev.preventDefault()
+        ev.stopPropagation()
+        slippHer(tastMal.current)
+      }
+    }
+    const klikk = (ev: MouseEvent) => {
+      const m = malFra(ev.target as Element)
+      if (!m || live.current.dialog) return
+      ev.preventDefault()
+      ev.stopPropagation()
+      velg(m.el, false)
+      slippHer(m.el, { x: ev.clientX, y: ev.clientY })
+    }
+    // Med mus markeres målet under pekeren, som under dra.
+    const over = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse' || live.current.dialog) return
+      const m = malFra(ev.target as Element)
+      if (m && m.el !== tastMal.current) velg(m.el, false)
+    }
+    const fokus = (ev: FocusEvent) => {
+      const m = malFra(ev.target as Element)
+      if (m && m.el !== tastMal.current && !live.current.dialog) velg(m.el, false)
+    }
+    const plasser = () => fn.current.merking.plasser()
+    window.addEventListener('keydown', tastNed, true)
+    window.addEventListener('click', klikk, true)
+    document.addEventListener('pointerover', over)
+    document.addEventListener('focusin', fokus)
+    window.addEventListener('scroll', plasser, true)
+    window.addEventListener('resize', plasser)
+    return () => {
+      rot.removeAttribute('data-velger-mal')
+      if (lag.current?.dataset.modus === 'tast') delete lag.current.dataset.modus
+      tastMal.current?.removeAttribute('data-tastmal')
+      tastMal.current = null
+      fn.current.merking.merk(null, null)
+      window.removeEventListener('keydown', tastNed, true)
+      window.removeEventListener('click', klikk, true)
+      document.removeEventListener('pointerover', over)
+      document.removeEventListener('focusin', fokus)
+      window.removeEventListener('scroll', plasser, true)
+      window.removeEventListener('resize', plasser)
+    }
+  }, [tast, avslutt, beskriv, navn])
+
+  // Endres kalenderen imens (sanntid, angre), vurderes det markerte målet på nytt.
+  useEffect(() => {
+    const m = merket.current
+    const k = draKilde.current ?? tast
+    if (m && k) merking.merk(m.el, k, true)
+  }, [state, tast, merking])
+
+  const start = useCallback(
+    (x: string | Cell) => {
+      const k: DropSource = typeof x === 'string' ? { kind: 'entry', entryId: x } : { kind: 'presence', cell: x }
+      const sperre = fn.current.flyttesperre(k)
+      if (sperre) return notify(sperre, 'error')
+      settDialog(null)
+      settTast(k)
+    },
+    [notify],
+  )
+  const avbryt = useCallback(() => {
+    avslutt()
+    settKunngjoring('Flyttingen er avbrutt. Ingenting er endret.')
+  }, [avslutt])
+  const verdi = useMemo<Flytting>(() => ({ aktiv: tast?.kind === 'entry' ? tast.entryId : null, start, avbryt }), [tast, start, avbryt])
+
+  const flyttes = tast?.kind === 'entry' ? state.entries.find((e) => e.id === tast.entryId) : undefined
+  const hva = flyttes
+    ? `${statusIndex(state.rules).get(flyttes.statusId)?.name ?? 'statusen'} for ${navn(flyttes.personId)}`
+    : tast?.kind === 'presence'
+      ? `Til stede for ${navn(tast.cell.personId)}`
+      : ''
+
+  return (
+    <Kontekst.Provider value={verdi}>
+      {children}
+      {tast && !dialog
+        ? createPortal(
+            <div className="flyttlinje" role="region" aria-label="Flytting">
+              <KIkon navn="flytt" />
+              <span className="flyttlinje__tekst">Velg hvor {hva} skal flyttes</span>
+              <Knapp onClick={avbryt} aria-keyshortcuts="Escape">
+                Avbryt
+              </Knapp>
+            </div>,
+            document.body,
+          )
+        : null}
+      {dialog ? <Valgboble dialog={dialog} onVelg={(v) => lagre(dialog.kilde, dialog.mal, v, dialog.grunnlag)} onLukk={avbryt} /> : null}
+      {createPortal(
+        <>
+          <div className="kun-skjermleser" role="status" aria-live="polite">
+            {kunngjoring}
+          </div>
+          <div className="flyttlag" ref={lag} aria-hidden="true">
+            <div className="flyttkort" ref={kortRamme}>
+              <div ref={kortPlass} />
+            </div>
+            <span className="slippmerke" ref={merke} hidden />
+            <div className="boble slippboble" ref={boble} hidden>
+              <p className="slippboble__tittel">Ikke mulig</p>
+              <p ref={bobleTekst} />
+              <span className="boble__pil" />
+            </div>
+            <svg className="flyttmarkor" ref={markor} width="1" height="1" overflow="visible">
+              <path d={`M0 0 L${-MARKOR.lengde} -6 Q${-MARKOR.lengde - 5} 0 ${-MARKOR.lengde} 6 Z`} />
+            </svg>
+          </div>
+        </>,
+        document.body,
+      )}
+    </Kontekst.Provider>
+  )
+}
+
+/**
+ * Valgboblen ved slipp på et opptatt mål (personal-design.md §2 og §4): ingen
+ * innledning, bare valgene med konsekvensen under, og Avbryt. Opp og ned
+ * flytter mellom valgene, Enter velger og Escape avbryter hele flyttingen.
+ */
+function Valgboble({ dialog, onVelg, onLukk }: { dialog: Dialog; onVelg: (v: Valg) => void; onLukk: () => void }) {
+  const liste = useRef<HTMLDivElement>(null)
+  const forste = dialog.valg.findIndex((v) => v.mulig)
+  const piler = (e: React.KeyboardEvent) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) || !liste.current) return
+    e.preventDefault()
+    const knapper = [...liste.current.querySelectorAll<HTMLButtonElement>('button')]
+    const i = knapper.indexOf(document.activeElement as HTMLButtonElement)
+    const n = e.key === 'Home' ? 0 : e.key === 'End' ? knapper.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : -1) + knapper.length) % knapper.length
+    knapper[n]?.focus()
+  }
+  return (
+    <Boble
+      anker={dialog.anker?.isConnected ? dialog.anker : undefined}
+      x={dialog.punkt.x}
+      y={dialog.punkt.y}
+      etikett={dialog.etikett}
+      onLukk={onLukk}
+      klasse="flyttvalg-boble"
+    >
+      <div className="flyttvalg" ref={liste} onKeyDown={piler}>
+        {dialog.endret ? <p className="flyttvalg__endret">{ENDRET}</p> : null}
+        {dialog.valg.map((v, i) => (
+          <button
+            key={`${v.kind}-${v.motpart ?? ''}`}
+            type="button"
+            className="flyttvalg__valg"
+            aria-disabled={v.mulig ? undefined : true}
+            data-autofocus={i === forste ? '' : undefined}
+            onClick={() => v.mulig && onVelg(v)}
+          >
+            <KIkon navn={v.ikon} />
+            <span className="flyttvalg__tekst">
+              {v.tekst}
+              {v.under.length ? <small>{v.under.join(' ')}</small> : null}
+            </span>
+          </button>
+        ))}
+        <button type="button" className="flyttvalg__valg" data-autofocus={forste < 0 ? '' : undefined} onClick={onLukk}>
+          <KIkon navn="close" />
+          <span className="flyttvalg__tekst">Avbryt</span>
+        </button>
+      </div>
+    </Boble>
+  )
+}

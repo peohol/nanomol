@@ -6,15 +6,13 @@ import {
   applyPlan,
   coverageEffects,
   dayCoverage,
-  entriesByDate,
   entryAt,
   entryFromPlan,
   entryProblems,
-  invariantErrors,
   personById,
   planSet,
   presenceOf,
-  rulesForDate,
+  transitionErrors,
   type Cell,
   type CoverageEffect,
   type EntryDraft,
@@ -65,7 +63,7 @@ export interface SetOptions {
 /** Kontroller modellens faste krav for datoene som er endret. Kaster ved brudd (programfeil, ikke brukerfeil). */
 export function assertInvariants(next: PlannerState, dates: Iterable<IsoDate>, today: IsoDate = todayIn(next.unit.timeZone), before?: PlannerState): PlannerState {
   for (const date of new Set(dates)) {
-    const errors = invariantErrors(entriesByDate(next.entries).get(date) ?? [], rulesForDate(next, date, today), date, before ? (entriesByDate(before.entries).get(date) ?? []) : []);
+    const errors = transitionErrors(next, before, [date], today);
     if (errors.length) throw new DomainError(`Endringen kan ikke lagres: ${errors.join(' ')}`);
   }
   return next;
@@ -409,10 +407,12 @@ export function upsertPerson(state: PlannerState, role: Role, person: Person, to
   if (errors.length) throw new DomainError(errors.join(' '));
   const exists = state.people.some((p) => p.id === person.id);
   const people = exists ? state.people.map((p) => (p.id === person.id ? person : p)) : [...state.people, person];
-  // En liste som ble innført i dag, har aldri gjeldt for en tidligere dag.
+  // En liste som ble innført i dag, har aldri gjeldt for en tidligere dag. Den nye listen gjelder fremover,
+  // så kommende lister fra før endringen faller bort.
   const keepCurrent = state.peopleFrom < today;
+  const { peopleSchedule: _, ...rest } = state;
   return {
-    ...state,
+    ...rest,
     people,
     peopleFrom: today,
     peopleHistory: keepCurrent ? [...state.peopleHistory, { effectiveFrom: state.peopleFrom, people: state.people }] : state.peopleHistory,

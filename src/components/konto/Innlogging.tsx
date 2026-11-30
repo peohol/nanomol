@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { KONFIGURASJON_MANGLER } from '../../auth/klient'
 import { useOkt } from '../../auth/okt'
 import { Button } from '../Button'
+import { Uavklartevarsler } from '../varsler/Uavklartevarsler'
 import { Felt } from './Felt'
 
 /**
@@ -42,6 +43,7 @@ export function Innlogging() {
 
   return (
     <form className="skjema" onSubmit={(hendelse) => void send(hendelse)}>
+      <Uavklartevarsler konto={null} />
       <Felt
         merkelapp="Brukernavn"
         name="username"

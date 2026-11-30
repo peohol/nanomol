@@ -4,11 +4,21 @@
  * og endringene i «Tilpass forsiden» er rene funksjoner.
  */
 import { describe, expect, it } from 'vitest'
-import { erStandard, flytt, lesOppsett, MODULREKKEFOLGE, settSynlig, STANDARDOPPSETT, synligeModuler } from '../forside/moduler'
+import { erStandard, flytt, INNEBYGDE_MODULER, lesOppsett, MODULREKKEFOLGE, settSynlig, STANDARDOPPSETT, synligeModuler } from '../forside/moduler'
+import { REGISTRERTE_MODULER } from '../forside/registrerte'
+
+/**
+ * Panelene eierprosjektene har registrert med en funksjon og standard på
+ * (#599). De står etter forsidens egne, og er på når de er nye for brukeren.
+ */
+const REGISTRERT_PAA = (Object.entries(REGISTRERTE_MODULER) as [string, { standard: boolean; funksjon?: string }][])
+  .filter(([, d]) => d.standard)
+  .map(([m]) => m)
+const SISTE = MODULREKKEFOLGE[MODULREKKEFOLGE.length - 1]!
 
 describe('Forsideoppsett', () => {
   it('har de fire standardpanelene på og de valgfrie av, i fast rekkefølge', () => {
-    expect(synligeModuler(STANDARDOPPSETT)).toEqual(['viktig_nytt', 'aktuelt', 'grupper', 'fagsider'])
+    expect(synligeModuler(STANDARDOPPSETT)).toEqual(['viktig_nytt', 'aktuelt', 'grupper', 'fagsider', ...REGISTRERT_PAA])
     expect(STANDARDOPPSETT.map((v) => v.modul)).toEqual(MODULREKKEFOLGE)
     expect(erStandard(STANDARDOPPSETT)).toBe(true)
   })
@@ -41,21 +51,34 @@ describe('Forsideoppsett', () => {
       { modul: 'fagsider', synlig: true },
       { modul: 'viktig_nytt', synlig: false },
     ])
-    expect(synligeModuler(oppsett)).toEqual(['fagsider'])
-    expect(oppsett.slice(2).every((v) => !v.synlig)).toBe(true)
+    // Et registrert panel med funksjon er nytt fordi funksjonen er det, og får standardvalget sitt.
+    expect(synligeModuler(oppsett)).toEqual(['fagsider', ...REGISTRERT_PAA.filter((m) => (REGISTRERTE_MODULER as Record<string, { funksjon?: string }>)[m]!.funksjon)])
+    expect(oppsett.slice(2).filter((v) => Object.hasOwn(INNEBYGDE_MODULER, v.modul)).every((v) => !v.synlig)).toBe(true)
     expect(oppsett.slice(2).map((v) => v.modul)).toEqual(MODULREKKEFOLGE.filter((m) => m !== 'fagsider' && m !== 'viktig_nytt'))
   })
 
   it('skrur paneler av og på, og flytter dem ett steg om gangen', () => {
     const uten = settSynlig(STANDARDOPPSETT, 'aktuelt', false)
-    expect(synligeModuler(uten)).toEqual(['viktig_nytt', 'grupper', 'fagsider'])
+    expect(synligeModuler(uten)).toEqual(['viktig_nytt', 'grupper', 'fagsider', ...REGISTRERT_PAA])
     expect(erStandard(uten)).toBe(false)
 
     const opp = flytt(STANDARDOPPSETT, 'grupper', -1)
-    expect(synligeModuler(opp)).toEqual(['viktig_nytt', 'grupper', 'aktuelt', 'fagsider'])
+    expect(synligeModuler(opp)).toEqual(['viktig_nytt', 'grupper', 'aktuelt', 'fagsider', ...REGISTRERT_PAA])
     expect(flytt(opp, 'grupper', 1)).toEqual(STANDARDOPPSETT)
     // Ytterst står panelet stille.
     expect(flytt(STANDARDOPPSETT, 'viktig_nytt', -1)).toBe(STANDARDOPPSETT)
-    expect(flytt(STANDARDOPPSETT, 'favoritter', 1)).toBe(STANDARDOPPSETT)
+    expect(flytt(STANDARDOPPSETT, SISTE, 1)).toBe(STANDARDOPPSETT)
+  })
+
+  it('har registrerte paneler med eget navn og innhold, etter forsidens egne (#599)', () => {
+    const registrerte = Object.entries(REGISTRERTE_MODULER) as [string, { innhold?: unknown; plass?: string }][]
+    for (const [modul, definisjon] of registrerte) {
+      expect(Object.hasOwn(INNEBYGDE_MODULER, modul), modul).toBe(false)
+      expect(typeof definisjon.innhold, modul).toBe('function')
+      expect(['paneler', 'topp', undefined], modul).toContain(definisjon.plass)
+    }
+    expect(MODULREKKEFOLGE).toEqual([...Object.keys(INNEBYGDE_MODULER), ...registrerte.map(([m]) => m)])
+    // Forsidens egne paneler finnes for alle og viser innholdet selv.
+    for (const definisjon of Object.values(INNEBYGDE_MODULER)) expect(definisjon).not.toHaveProperty('funksjon')
   })
 })

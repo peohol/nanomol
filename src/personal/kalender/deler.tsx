@@ -1,0 +1,425 @@
+/**
+ * Små byggeklosser for kalenderen, felles for visningene, statusboblen og
+ * flyttingen: ikonene, statusikonet, avataren, boblen ved en celle, «I dag»,
+ * forklaringene (`data-hint`), meldingene med «Angre» og tastene for angre og
+ * gjør om. Knappene, ikonknappene, trinnbryteren og bryteren er OUSFARs egne.
+ */
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Button, type Knappevariant } from '../../components/Button'
+import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
+import type { Ikonnavn } from '../../components/ikon/register'
+import { Ikonknapp, type IkonknappProps } from '../../components/Ikonknapp'
+import { lagErApne, useEscapelag } from '../../hooks/lagstakk'
+import type { StatusDefinition } from '@delt/personal/types'
+import { KALENDERIKONER, STATUSTEGNING, type Kalenderikon } from './ikoner'
+import { useKalender } from './Kalenderdata'
+import { useKladd } from './Kladdlag'
+import { initialer, toneKlasse } from './visning'
+
+// --- Ikonene -----------------------------------------------------------------------------
+
+export type Kikonnavn = Kalenderikon | Ikonnavn
+
+const erKalenderikon = (n: string): n is Kalenderikon => Object.hasOwn(KALENDERIKONER, n)
+
+/** Et ikon fra kalenderens egne tegninger eller fra OUSFARs register. */
+export function KIkon({ navn, ...rest }: Omit<IkonProps, 'navn'> & { navn: Kikonnavn }) {
+  return erKalenderikon(navn) ? <EgetIkon navn={navn} definisjon={KALENDERIKONER[navn]} {...rest} /> : <Ikon navn={navn} {...rest} />
+}
+
+/** Tegningen for statusens ikonnøkkel i oppsettet. */
+export const statusikon = (def: Pick<StatusDefinition, 'icon'>): Kikonnavn => STATUSTEGNING[def.icon] ?? 'fallback'
+
+/** Statusens ikon i statusens tone (`--system-farge`). */
+export function StatusIkon({ def, etikett }: { def: Pick<StatusDefinition, 'icon' | 'tone' | 'wish' | 'name'>; etikett?: boolean }) {
+  return (
+    <span className={`statusikon ${toneKlasse(def)}`}>
+      <KIkon navn={statusikon(def)} etikett={etikett ? def.name : undefined} />
+    </span>
+  )
+}
+
+/** OUSFARs ikonknapp med et kalenderikon. */
+export function KIkonknapp({ ikon, ...rest }: Omit<IkonknappProps, 'ikon' | 'innhold'> & { ikon: Kikonnavn }) {
+  return erKalenderikon(ikon) ? <Ikonknapp ikon="fallback" innhold={<KIkon navn={ikon} storrelse="ui" />} {...rest} /> : <Ikonknapp ikon={ikon} {...rest} />
+}
+
+/** OUSFARs knapp med et kalenderikon foran. */
+export function Knapp({
+  ikon,
+  variant = 'kant',
+  children,
+  ...rest
+}: { ikon?: Kikonnavn; variant?: Knappevariant; children: ReactNode } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> &
+  Record<`data-${string}`, string | undefined>) {
+  return (
+    <Button type="button" variant={variant} icon={ikon ? <KIkon navn={ikon} storrelse="ui" /> : undefined} data-ih="" {...rest}>
+      {children}
+    </Button>
+  )
+}
+
+/** Initialene i en sirkel. Profilbilder tas i bruk senere (§3.4). */
+export function Avatar({ navn, stor, title }: { navn: string; stor?: boolean; title?: string }) {
+  return (
+    <span className="kavatar" data-stor={stor ? '' : undefined} aria-hidden="true" data-hint={title}>
+      {initialer(navn)}
+    </span>
+  )
+}
+
+// --- Smal flate ------------------------------------------------------------------------
+
+/** Samme grense som resten av OUSFAR (47,5em). */
+const SMAL = '(max-width: 47.5em)'
+
+export function useSmal(): boolean {
+  const [smal, setSmal] = useState(() => typeof matchMedia === 'function' && matchMedia(SMAL).matches)
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return
+    const mq = matchMedia(SMAL)
+    const p = () => setSmal(mq.matches)
+    mq.addEventListener('change', p)
+    return () => mq.removeEventListener('change', p)
+  }, [])
+  return smal
+}
+
+/**
+ * «I dag» når den viste perioden ikke er i dag: en tydelig knapp med en pil
+ * mot i dag, så den ikke kan forveksles med en merking av dagen som vises.
+ * Inneholder perioden i dag, står kalenderikonet i stedet for pilen.
+ */
+export function TilIDag({ vist, today, onClick }: { vist: { fra: string; til: string }; today: string; onClick: () => void }) {
+  const retning = today < vist.fra ? 'forrige' : today > vist.til ? 'neste' : undefined
+  return (
+    <Knapp ikon={retning ? 'pil' : 'idag'} data-retning={retning} onClick={onClick} data-hint="I dag (T)" aria-keyshortcuts="T">
+      I dag
+    </Knapp>
+  )
+}
+
+// --- Boblen --------------------------------------------------------------------------------
+
+const FOKUSERBAR = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"]), a[href]'
+
+/** Tab og Shift+Tab blir i laget. */
+export function fangTab(e: React.KeyboardEvent, rot: HTMLElement | null) {
+  if (e.key !== 'Tab' || !rot) return
+  const f = [...rot.querySelectorAll<HTMLElement>(FOKUSERBAR)].filter((el) => el.offsetParent !== null)
+  if (!f.length) return
+  const forste = f[0]!
+  const siste = f[f.length - 1]!
+  if (e.shiftKey && document.activeElement === forste) {
+    e.preventDefault()
+    siste.focus()
+  } else if (!e.shiftKey && document.activeElement === siste) {
+    e.preventDefault()
+    forste.focus()
+  }
+}
+
+function fokuserForste(rot: HTMLElement | null) {
+  ;(
+    rot?.querySelector<HTMLElement>('[data-autofocus]:not(:disabled)') ??
+    rot?.querySelector<HTMLElement>('button:not(:disabled), input:not(:disabled)') ??
+    rot
+  )?.focus({
+    preventScroll: true,
+  })
+}
+
+/**
+ * En boble ved et element eller et punkt, med pil mot det, i en portal over
+ * alt annet, så den aldri klippes og aldri står utenfor vinduet. På smale
+ * flater et ark nedenfra. Escape og trykk utenfor lukker, og fokus går tilbake
+ * dit det var. Statusboblen, filtrene, flervalget og valgene ved flytting.
+ */
+export function Boble({
+  anker,
+  x,
+  y,
+  etikett,
+  onLukk,
+  children,
+  bred,
+  klasse,
+}: {
+  anker?: HTMLElement | null
+  x?: number
+  y?: number
+  etikett: string
+  onLukk: () => void
+  children: ReactNode
+  bred?: boolean
+  klasse?: string
+}) {
+  const ref = useRef<HTMLElement>(null)
+  const innhold = useRef<HTMLDivElement>(null)
+  const smal = useSmal()
+  const [pos, setPos] = useState<{ left: number; top: number; side: 'under' | 'over'; pil: number; maks: number } | null>(null)
+  // Siden velges én gang per anker, så pilen ikke bytter side når innholdet vokser.
+  const valgtSide = useRef<{ anker: unknown; side: 'under' | 'over' } | null>(null)
+  const forrige = useRef<HTMLElement | null>(document.activeElement as HTMLElement | null)
+  const lukk = useRef(onLukk)
+  lukk.current = onLukk
+  const plasser = useCallback(() => {
+    const el = ref.current
+    // Forsvinner ankeret (raden flyttes etter en endring), blir boblen stående der den var.
+    if (!el || smal || (anker && !anker.isConnected)) return
+    const r = anker?.getBoundingClientRect() ?? new DOMRect(x ?? 0, y ?? 0, 0, 0)
+    const b = el.offsetWidth
+    const h = (innhold.current?.scrollHeight ?? el.offsetHeight) + (el.offsetHeight - el.clientHeight)
+    const marg = 12
+    const avstand = 10
+    const midt = r.left + r.width / 2
+    const left = Math.min(Math.max(marg, midt - b / 2), innerWidth - b - marg)
+    const under = innerHeight - r.bottom
+    const nokkel = anker ?? `${x},${y}`
+    if (valgtSide.current?.anker !== nokkel) valgtSide.current = { anker: nokkel, side: under >= h + 16 || under > r.top ? 'under' : 'over' }
+    const side = valgtSide.current.side
+    // Boblen dekker aldri ankeret: får ikke alt plass, ruller innholdet.
+    const maks = Math.max(120, side === 'under' ? innerHeight - r.bottom - avstand - marg : r.top - avstand - marg)
+    const hoyde = Math.min(h, maks)
+    const top = side === 'under' ? r.bottom + avstand : r.top - avstand - hoyde
+    setPos({ left, top, side, maks, pil: Math.min(Math.max(18, midt - left), b - 18) })
+  }, [anker, x, y, smal])
+  useLayoutEffect(() => {
+    plasser()
+  }, [plasser, children])
+  useEffect(() => {
+    const p = () => plasser()
+    const iakt = typeof ResizeObserver === 'function' ? new ResizeObserver(p) : null
+    if (innhold.current?.firstElementChild) iakt?.observe(innhold.current.firstElementChild)
+    window.addEventListener('resize', p)
+    window.addEventListener('scroll', p, true)
+    return () => {
+      iakt?.disconnect()
+      window.removeEventListener('resize', p)
+      window.removeEventListener('scroll', p, true)
+    }
+  }, [plasser])
+  // Escape lukker boblen, også når fokus har gått ut av den, og aldri siden bak (lagstakken).
+  useEscapelag(true, () => lukk.current(), ref)
+  useEffect(() => {
+    fokuserForste(ref.current)
+    const f = forrige.current
+    anker?.setAttribute('data-boble-aapen', '')
+    const ned = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (ref.current?.contains(t) || anker?.contains(t)) return
+      if ((t as HTMLElement).closest?.('.kmeldinger, .boble, .ark-slor')) return
+      lukk.current()
+    }
+    document.addEventListener('pointerdown', ned)
+    return () => {
+      anker?.removeAttribute('data-boble-aapen')
+      document.removeEventListener('pointerdown', ned)
+      if (f?.isConnected) f.focus({ preventScroll: true })
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  return createPortal(
+    <>
+      {smal ? <div className="ark-slor" onClick={onLukk} /> : null}
+      <section
+        ref={ref}
+        className={['boble', klasse].filter(Boolean).join(' ')}
+        data-ark={smal ? '' : undefined}
+        data-bred={bred ? '' : undefined}
+        data-side={pos?.side}
+        role="dialog"
+        aria-modal={smal}
+        aria-label={etikett}
+        tabIndex={-1}
+        style={smal ? undefined : { left: pos?.left ?? -9999, top: pos?.top ?? 0, maxHeight: pos?.maks, ['--pil' as string]: `${pos?.pil ?? 0}px` }}
+        onKeyDown={(e) => fangTab(e, ref.current)}
+      >
+        {smal ? <span className="ark__hank" aria-hidden="true" /> : <span className="boble__pil" aria-hidden="true" />}
+        <div className="boble__innhold" ref={innhold}>
+          <div>{children}</div>
+        </div>
+      </section>
+    </>,
+    document.body,
+  )
+}
+
+// --- Forklaringene ------------------------------------------------------------------------
+
+/**
+ * Korte forklaringer (`data-hint`) i en liten boble over elementet, med en
+ * gang ved peker og tastaturfokus. Én felles boble for hele kalenderen, så et
+ * rutenett med tusenvis av celler ikke trenger ett tips per celle. Den vises
+ * ikke mens noe dras (`data-drar` på dokumentet), og forsvinner ved trykk,
+ * rulling og Escape. Teksten står også i elementets eget navn for skjermlesere.
+ */
+export function Hint() {
+  const boble = useRef<HTMLDivElement>(null)
+  const tekst = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    let aktiv: HTMLElement | null = null
+    const skjul = () => {
+      aktiv = null
+      if (boble.current) boble.current.hidden = true
+    }
+    const vis = (el: HTMLElement) => {
+      const b = boble.current
+      const t = el.dataset.hint
+      if (!b || !t || document.documentElement.hasAttribute('data-drar')) return skjul()
+      aktiv = el
+      tekst.current!.textContent = t
+      b.hidden = false
+      const r = el.getBoundingClientRect()
+      const { width: w, height: h } = b.getBoundingClientRect()
+      const kant = 8
+      const avstand = 8
+      const midt = r.left + r.width / 2
+      const left = Math.min(Math.max(kant, midt - w / 2), innerWidth - kant - w)
+      const over = r.top - h - avstand >= kant
+      b.dataset.side = over ? 'over' : 'under'
+      b.style.transform = `translate(${Math.round(left)}px, ${Math.round(over ? r.top - h - avstand : r.bottom + avstand)}px)`
+      b.style.setProperty('--pil', `${Math.min(Math.max(10, midt - left), w - 10)}px`)
+    }
+    const finn = (e: Event) => (e.target as Element | null)?.closest?.<HTMLElement>('[data-hint]') ?? null
+    const inn = (e: Event) => {
+      const el = finn(e)
+      if (el && el !== aktiv) vis(el)
+      else if (!el) skjul()
+    }
+    const ut = (e: Event) => {
+      const til = (e as MouseEvent | FocusEvent).relatedTarget as Element | null
+      if (aktiv && !aktiv.contains(til)) skjul()
+    }
+    // Escape skjuler en forklaring som vises. Står ingen boble åpen, gjør tasten ikke mer (WCAG 1.4.13);
+    // ellers lukker den også boblen (lagstakken).
+    const tast = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !aktiv) return
+      if (!lagErApne()) e.preventDefault()
+      skjul()
+    }
+    // Forklaringen følger det den forklarer: er det tatt bort (ny henting, feil, tapt tilgang), skjules den.
+    const borte = new MutationObserver(() => {
+      if (aktiv && !aktiv.isConnected) skjul()
+    })
+    borte.observe(document.body, { childList: true, subtree: true })
+    document.addEventListener('pointerover', inn)
+    document.addEventListener('pointerout', ut)
+    document.addEventListener('focusin', inn)
+    document.addEventListener('focusout', ut)
+    document.addEventListener('pointerdown', skjul, true)
+    document.addEventListener('keydown', tast)
+    window.addEventListener('scroll', skjul, true)
+    window.addEventListener('resize', skjul)
+    return () => {
+      borte.disconnect()
+      document.removeEventListener('pointerover', inn)
+      document.removeEventListener('pointerout', ut)
+      document.removeEventListener('focusin', inn)
+      document.removeEventListener('focusout', ut)
+      document.removeEventListener('pointerdown', skjul, true)
+      document.removeEventListener('keydown', tast)
+      window.removeEventListener('scroll', skjul, true)
+      window.removeEventListener('resize', skjul)
+    }
+  }, [])
+  return createPortal(
+    <div className="khint" ref={boble} role="tooltip" hidden>
+      <span ref={tekst} />
+      <span className="khint__pil" aria-hidden="true" />
+    </div>,
+    document.body,
+  )
+}
+
+// --- Meldingene og angre ---------------------------------------------------------------------
+
+/** Meldingene nederst, med «Angre» så lenge endringen meldingen gjelder, er den som angres nå. */
+export function Meldinger() {
+  const { toasts, dismiss, angreFra } = useKalender()
+  return createPortal(
+    <div className="kmeldinger" role="status" aria-live="polite">
+      {toasts.map((t) => (
+        <div key={t.id} className="kmelding" data-tone={t.tone} role={t.tone === 'error' ? 'alert' : undefined}>
+          {t.tone === 'warning' ? <KIkon navn="udekket" /> : t.tone === 'error' ? <KIkon navn="advarsel" /> : null}
+          <span className="kmelding__tekst">{t.message}</span>
+          {t.undoable ? (
+            <button type="button" className="kmelding__knapp" onClick={() => angreFra(t.id)}>
+              <KIkon navn="angre" /> Angre
+            </button>
+          ) : null}
+          <button type="button" className="kmelding__lukk" aria-label="Lukk meldingen" onClick={() => dismiss(t.id)}>
+            <KIkon navn="close" />
+          </button>
+        </div>
+      ))}
+    </div>,
+    document.body,
+  )
+}
+
+/** Ctrl/Cmd + Z angrer og Ctrl/Cmd + Shift + Z (eller Y) gjør om, utenfor skrivefelt og dialogvinduer. */
+export function useAngreTaster() {
+  const { undo, redo } = useKalender()
+  useEffect(() => {
+    const p = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (!(t instanceof Element) || t.closest('input, textarea, select, [contenteditable], dialog')) return
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const k = e.key.toLowerCase()
+      if (k === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        undo()
+      } else if ((k === 'z' && e.shiftKey) || k === 'y') {
+        e.preventDefault()
+        redo()
+      }
+    }
+    window.addEventListener('keydown', p)
+    return () => window.removeEventListener('keydown', p)
+  }, [undo, redo])
+}
+
+/**
+ * Det som gjør det viste usikkert: feilene fra hentingen av kalenderen og
+ * kladden, hver med «Prøv igjen», og beskjeden når sanntiden er nede. Brukes
+ * i kalenderen og i fanen Vaktfordeling (`prefiks` for klassene).
+ */
+export function Hentestatus({ prefiks }: { prefiks: string }) {
+  const data = useKalender()
+  const kladd = useKladd()
+  const feil = [
+    { melding: data.hentefeil, provIgjen: data.provIgjen },
+    { melding: kladd.hentefeil && `Kladden kunne ikke hentes: ${kladd.hentefeil}`, provIgjen: kladd.provIgjen },
+  ]
+  return (
+    <>
+      {feil.map((f, i) =>
+        f.melding ? (
+          <div key={i} className={`${prefiks}__feil`} role="alert">
+            <p className="skjemafeil">{f.melding}</p>
+            <Knapp onClick={f.provIgjen}>Prøv igjen</Knapp>
+          </div>
+        ) : null,
+      )}
+      {data.sanntidNede ? (
+        <p className={`${prefiks}__sanntid`} role="status">
+          <KIkon navn="advarsel" /> {SANNTID_NEDE}
+        </p>
+      ) : null}
+    </>
+  )
+}
+
+export const SANNTID_NEDE = 'Kalenderen oppdateres ikke av seg selv nå. Endringer fra andre kan mangle til forbindelsen er tilbake.'
+
+/** Angre og gjør om med knapper, med det de gjelder; tastene i `useAngreTaster`. */
+export function Angreknapper({ className }: { className: string }) {
+  const { undo, redo, undoLabel, redoLabel } = useKalender()
+  return (
+    <div className={className}>
+      <KIkonknapp ikon="angre" etikett={undoLabel ? `Angre: ${undoLabel} (Ctrl + Z)` : 'Ingenting å angre'} disabled={!undoLabel} onClick={undo} />
+      <KIkonknapp ikon="gjorom" etikett={redoLabel ? `Gjør om: ${redoLabel}` : 'Ingenting å gjøre om'} disabled={!redoLabel} onClick={redo} />
+    </div>
+  )
+}

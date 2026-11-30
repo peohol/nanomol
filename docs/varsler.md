@@ -18,6 +18,7 @@ Varslene berører ikke fortolkningen; de forteller bare at noe er endret.
 | `src/styles/varsler.css` | Vinduet. Tallet på bjella står i `toppmeny.css`, og skuffen arkivet står i, i `skuff.css` |
 | `supabase/migrations/*_gruppechat_varsler.sql` | Varslene om gruppechatten (se `docs/gruppechat.md`, «Varslene») |
 | `supabase/migrations/*_chatvarsler.sql`, `src/chatvarsler/` | Varslene på enheten (push) om nye chatmeldinger, utenfor bjella (se `docs/chatvarsler.md`) |
+| `supabase/migrations/*_enhetsvarsler.sql`, `src/enhetsvarsler/`, `src/components/varsler/Enhetsvarsler.tsx` | Varslene på enheten for flere formål, med planlagte varsler, og bryteren i varselinnstillingene (se `docs/enhetsvarsler.md`) |
 | `supabase/migrations/*_varselarkiv.sql` | Arkivet: når et varsel ble arkivert, og funksjonene som arkiverer og henter fram |
 
 ## Kategoriene
@@ -169,7 +170,9 @@ siste endringen alltid lagres sist.
 ## Endringsloggen
 
 Føringene i endringsloggen (`src/data/endringslogg.ts`) er varsler i appen, ikke i databasen:
-de kommer med appen selv. Hvor langt brukeren er kommet, lagres i
+de kommer med appen selv. En føring under utprøving (`bareSystemarkitekter`,
+`docs/endringslogg.md` steg 4b) er aldri et varsel, heller ikke for
+systemarkitektene. Hvor langt brukeren er kommet, lagres i
 `brukerinnstillinger` under `varsler.endringslogg`: `fra` (føringene til og
 med denne er historie), `lest` (de nyere som er lest) og `arkivert` (de av
 dem som er lagt i arkivet). De er versjonsnumre; et publisert nummer endres

@@ -128,7 +128,7 @@ const kallTil = (funksjon: string) => db.kall.filter((k) => k.funksjon === funks
 
 describe('Medarbeidere-fanen', () => {
   it('viser dem som er med fremover, de nye først, med stillingen, vaktene og vaktandelen i dag', () => {
-    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={() => {}} />)
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={async () => true} />)
     const tabell = screen.getByRole('table')
     const kolonner = within(tabell).getAllByRole('columnheader').map((c) => c.textContent)
     // Bare oppgavene som krever kvalifikasjon og er aktive i dagens oppsett.
@@ -150,7 +150,7 @@ describe('Medarbeidere-fanen', () => {
   })
 
   it('lagrer vaktene som hele lista med revisjonen som ble vist, og henter grunnlaget på nytt', async () => {
-    const hentPaNytt = vi.fn()
+    const hentPaNytt = vi.fn(async () => true)
     render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={hentPaNytt} />)
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     const dialog = screen.getByRole('dialog')
@@ -163,7 +163,7 @@ describe('Medarbeidere-fanen', () => {
   })
 
   it('kvitterer «Ny» også når ingen vakter velges, med revisjonen som ble vist', async () => {
-    const hentPaNytt = vi.fn()
+    const hentPaNytt = vi.fn(async () => true)
     db.svar.personal_sett_kvalifikasjoner = { data: { id: 'ny', revisjon: 4, ny: false, kvalifikasjoner: [], vaktandel: { ordinary: [], temporary: [] } } }
     render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={hentPaNytt} />)
     await userEvent.click(screen.getByRole('button', { name: 'Velg vakter for Nora Ny' }))
@@ -174,7 +174,7 @@ describe('Medarbeidere-fanen', () => {
   })
 
   it('viser serverens avvisning i redigeringen, og henter grunnlaget på nytt', async () => {
-    const hentPaNytt = vi.fn()
+    const hentPaNytt = vi.fn(async () => true)
     const melding = 'Medarbeideren er endret av en annen siden den ble hentet. Hent den på nytt.'
     db.svar.personal_sett_kvalifikasjoner = { feil: { code: 'PT409', message: melding } }
     render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={hentPaNytt} />)
@@ -201,8 +201,9 @@ describe('Medarbeidere-fanen', () => {
     })
     const forst = grunnlag('planner')
     let gjeldende = forst
-    const hentPaNytt = vi.fn(() => {
+    const hentPaNytt = vi.fn(async () => {
       gjeldende = endret(forst)
+      return true
     })
     const { rerender } = render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={gjeldende} hentPaNytt={hentPaNytt} />)
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
@@ -247,7 +248,7 @@ describe('Medarbeidere-fanen', () => {
         },
       }
     }
-    const vis = (g: Personalgrunnlag) => <Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={() => {}} />
+    const vis = (g: Personalgrunnlag) => <Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={async () => true} />
     const { rerender } = render(vis(medVakter(['vakt1'], 3)))
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     const dialog = screen.getByRole('dialog')
@@ -275,7 +276,7 @@ describe('Medarbeidere-fanen', () => {
         svar: { ...g.svar, medarbeidere: (g.svar.medarbeidere as Record<string, unknown>[]).map((m) => (m.id === 'alma' ? { ...m, syntetisk: false, perioder } : m)) },
       }
     }
-    const vis = (g: Personalgrunnlag) => <Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={() => {}} />
+    const vis = (g: Personalgrunnlag) => <Medarbeidere fagmiljo={FAGMILJO} grunnlag={g} hentPaNytt={async () => true} />
     const { rerender } = render(vis(iPerioder([{ fra: '2026-01-01', til: null }])))
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     const dialog = screen.getByRole('dialog')
@@ -298,7 +299,7 @@ describe('Medarbeidere-fanen', () => {
     const avkrysset = (dialog: HTMLElement) => ['Vakt 1', 'Vakt 2'].filter((n) => (within(dialog).getByRole('checkbox', { name: n }) as HTMLInputElement).checked)
 
     bevar([])
-    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={() => {}} />)
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={async () => true} />)
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     let dialog = screen.getByRole('dialog')
     await waitFor(() => expect(within(dialog).getByRole('status').textContent).toMatch(/endret av noen andre/))
@@ -306,7 +307,7 @@ describe('Medarbeidere-fanen', () => {
     cleanup()
 
     bevar(['vakt1'])
-    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={() => {}} />)
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={async () => true} />)
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     dialog = screen.getByRole('dialog')
     expect(within(dialog).queryByRole('status')).toBeNull()
@@ -318,7 +319,7 @@ describe('Medarbeidere-fanen', () => {
     db.svar.personal_lagre_vaktandel = {
       data: { id: 'alma', revisjon: 4, kvalifikasjoner: [{ status: 'vakt1', fra: '2026-01-01', til: null }], vaktandel: { ordinary: [{ from: '2026-06-01', percent: 80 }, { from: '2027-01-01', percent: 60 }], temporary: [] } },
     }
-    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={() => {}} />)
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={async () => true} />)
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     const dialog = screen.getByRole('dialog')
     await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Vakt 2' }))
@@ -337,7 +338,7 @@ describe('Medarbeidere-fanen', () => {
   })
 
   it('lagrer vaktandelen som hele planen, og avviser en dag før i dag før noe sendes', async () => {
-    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={() => {}} />)
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('planner')} hentPaNytt={async () => true} />)
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('heading', { name: 'Vaktandel nå 80 %' })).toBeTruthy()
@@ -390,7 +391,7 @@ describe('Medarbeidere-fanen', () => {
     }
     const g = grunnlag('planner')
     const medarbeidere = (g.svar.medarbeidere as Record<string, unknown>[]).map((m) => (m.id === 'alma' ? { ...m, vaktandel } : m))
-    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={{ ...g, svar: { ...g.svar, medarbeidere } }} hentPaNytt={() => {}} />)
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={{ ...g, svar: { ...g.svar, medarbeidere } }} hentPaNytt={async () => true} />)
     await userEvent.click(screen.getByRole('button', { name: 'Endre Alma Berg' }))
     const liste = within(screen.getByRole('dialog')).getByRole('list', { name: 'Ordinær vaktandel' })
     const rader = within(liste).getAllByRole('listitem')
@@ -405,7 +406,7 @@ describe('Medarbeidere-fanen', () => {
     // Lesemodellen gir ikke en kollega kvalifikasjonene, så ingen står som nye.
     const uten = grunnlag('reader')
     const medarbeidere = (uten.svar.medarbeidere as Record<string, unknown>[]).map((m) => ({ ...m, kvalifikasjoner: [] }))
-    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={{ ...uten, svar: { ...uten.svar, medarbeidere } }} hentPaNytt={() => {}} />)
+    render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={{ ...uten, svar: { ...uten.svar, medarbeidere } }} hentPaNytt={async () => true} />)
     const tabell = screen.getByRole('table')
     expect(within(tabell).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Medarbeider', 'Stilling', 'Vaktandel'])
     expect(within(tabell).getAllByRole('rowheader').map(lest)).toEqual(['Alma Berg', 'Nora Ny'])
@@ -415,7 +416,7 @@ describe('Medarbeidere-fanen', () => {
   })
 
   it('lar bare den lokale administratoren velge de vaktplanansvarlige blant medlemmene', async () => {
-    const hentPaNytt = vi.fn()
+    const hentPaNytt = vi.fn(async () => true)
     render(<Medarbeidere fagmiljo={FAGMILJO} grunnlag={grunnlag('localAdmin')} hentPaNytt={hentPaNytt} />)
     expect(await screen.findByRole('heading', { name: 'Vaktplanansvarlige' })).toBeTruthy()
     const kari = await screen.findByRole('checkbox', { name: 'Kari Kollega' })
@@ -463,7 +464,7 @@ describe('«Vis som»', () => {
     db.svar.personal_vis_som = { data: simulering('planner', { rolle: 'reader', medarbeider: null }).simulering }
     db.svar.personal_grunnlag = { data: svar('planner', { rolle: 'reader', medarbeider: null }) }
     await userEvent.selectOptions(rolle, 'reader')
-    await waitFor(() => expect(fanene()).toEqual([]))
+    await waitFor(() => expect(fanene()).toEqual(['Kalender', 'Mine vakter']))
     expect(kallTil('personal_vis_som')).toEqual([{ fagmiljo: 'f1', rolle: 'reader', medarbeider: null }])
   })
 
@@ -471,7 +472,7 @@ describe('«Vis som»', () => {
     db.svar.personal_grunnlag = { data: svar('localAdmin') }
     side('medarbeidere')
     await screen.findByRole('table')
-    expect(fanene()).toEqual(['Kalender', 'Medarbeidere'])
+    expect(fanene()).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
     db.svar.personal_vis_som = { data: simulering('localAdmin', { rolle: 'reader', medarbeider: null }).simulering }
     const slipp = ventende()
     await userEvent.selectOptions(screen.getByLabelText('Rolle'), 'reader')
@@ -485,8 +486,8 @@ describe('«Vis som»', () => {
     expect((screen.getByRole('button', { name: 'Avslutt' }) as HTMLButtonElement).disabled).toBe(true)
     slipp({ data: svar('localAdmin', { rolle: 'reader', medarbeider: null }) })
     await waitFor(() => expect(screen.queryByText(/Kalenderen hentes med valget/)).toBeNull())
-    // Som kollega finnes ikke Medarbeidere.
-    expect(fanene()).toEqual([])
+    // Som kollega finnes bare Kalender og Mine vakter.
+    expect(fanene()).toEqual(['Kalender', 'Mine vakter'])
     expect(screen.queryByRole('table')).toBeNull()
     expect((screen.getByLabelText('Som medarbeider') as HTMLSelectElement).disabled).toBe(false)
 
@@ -498,7 +499,7 @@ describe('«Vis som»', () => {
     db.svar.personal_vis_som = { data: simulering('localAdmin').simulering }
     db.svar.personal_grunnlag = { data: svar('localAdmin') }
     await userEvent.click(screen.getByRole('button', { name: 'Avslutt' }))
-    await waitFor(() => expect(fanene()).toEqual(['Kalender', 'Medarbeidere']))
+    await waitFor(() => expect(fanene()).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere']))
     expect(kallTil('personal_vis_som')).toEqual([
       { fagmiljo: 'f1', rolle: 'reader', medarbeider: null },
       { fagmiljo: 'f1', rolle: 'reader', medarbeider: 'alma' },
@@ -520,7 +521,7 @@ describe('«Vis som»', () => {
     db.svar.personal_grunnlag = { data: svar('localAdmin', { rolle: 'reader', medarbeider: null }) }
     await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
-    expect(fanene()).toEqual([])
+    expect(fanene()).toEqual(['Kalender', 'Mine vakter'])
     expect((screen.getByLabelText('Rolle') as HTMLSelectElement).value).toBe('reader')
     expect((screen.getByLabelText('Rolle') as HTMLSelectElement).disabled).toBe(false)
   })

@@ -48,6 +48,10 @@ const SVARER_OM_SEG_SELV: Readonly<Record<string, boolean | string | readonly st
   // #598: funksjonene den innloggede har, og fagmiljøene der hen har én.
   'mine_funksjoner()': [],
   'mine_fagmiljoer_med_funksjon(funksjon text)': [],
+  // #631: fagmiljøene der den innloggede selv kan gi vaktfritak.
+  'mine_fritaksfagmiljoer()': [],
+  // #633: fagmiljøene der den innloggede selv har en handling i kalenderen.
+  'mine_personalfagmiljoer(handling text)': [],
   // P6: gruppene den innloggede kan lese.
   'mine_lesbare_grupper()': [],
   // Gruppesymbolene: gruppene den innloggede styrer.

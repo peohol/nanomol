@@ -241,6 +241,10 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // #598: funksjonene den innloggede har, og fagmiljøene der hen har én (radsikkerheten).
   'mine_funksjoner()': 'eier',
   'mine_fagmiljoer_med_funksjon(funksjon text)': 'eier',
+  // #631: fagmiljøene der den innloggede selv kan gi vaktfritak (dørklokkens fritaksrader).
+  'mine_fritaksfagmiljoer()': 'eier',
+  // #633: fagmiljøene der den innloggede selv har en handling i kalenderen (dørklokkens fritaks- og kladdrader).
+  'mine_personalfagmiljoer(handling text)': 'eier',
   // #598: funksjonsbryterne og testmiljøene, bare for systemarkitektene.
   'funksjonsoversikt()': 'systemarkitekt',
   'sett_funksjonsbryter(funksjon text, fagmiljo uuid, tilstand text, begrunnelse text)': 'systemarkitekt',
@@ -258,6 +262,16 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_lagre_vaktandel(fagmiljo uuid, medarbeider uuid, vaktandel jsonb, forventet_revisjon bigint)': 'personal',
   'personal_medlemmer(fagmiljo uuid)': 'personal',
   'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)': 'personal',
+  // #633 (P4): vaktplankladden, publiseringen og tilbaketrekkingen, for dem som redigerer kalenderen.
+  'personal_kladd(fagmiljo uuid)': 'personal',
+  'personal_endre_kladd(fagmiljo uuid, endringer jsonb)': 'personal',
+  'personal_endre_kalender_med_kladd(fagmiljo uuid, endringer jsonb, kladd_ut jsonb, kladd_inn jsonb)': 'personal',
+  'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)': 'personal',
+  'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)': 'personal',
+  'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)': 'personal',
+  // #640 (P6): den innloggedes egne påminnelser i kalenderen.
+  'personal_paaminnelser(fagmiljo uuid)': 'personal',
+  'personal_lagre_paaminnelser(fagmiljo uuid, paaminnelser jsonb, forventet_versjon text)': 'personal',
   'mine_grupper()': 'gruppemyndighet',
   'mine_lesbare_fagmiljoer()': 'eier',
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).
@@ -379,4 +393,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // Varslene om nye chatmeldinger på enheten (supabase/migrations/*_chatvarsler.sql).
   'lagre_pushabonnement(endepunkt text, p256dh text, auth text)': 'eier',
   'slett_pushabonnement(endepunkt text)': 'eier',
+  // Valgene per formål for varslene på enheten (supabase/migrations/*_enhetsvarsler.sql, #600):
+  // bare formål den innloggede selv har, gjennom funksjonsbryterne.
+  'mine_enhetsvarselformal()': 'eier',
+  'sett_enhetsvarselvalg(formal text, pa boolean)': 'eier',
 }

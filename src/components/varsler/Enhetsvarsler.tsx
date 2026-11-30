@@ -1,0 +1,144 @@
+import { Suspense, useEffect, useId, useMemo } from 'react'
+import { useProfil } from '../../auth/okt'
+import { useArbeidskontekst, useRettigheter } from '../../auth/rettigheter'
+import { chatvarsler as standard } from '../../chatvarsler/api'
+import type { Chatvarsler, Varseltilstand } from '../../chatvarsler/enhet'
+import { VARSELFORMAL } from '../../enhetsvarsler/formal'
+import { enhetslager, formallager, FORMALTJENESTE, INGEN_ENHET, INGEN_FORMAL, type Formaltjeneste } from '../../enhetsvarsler/lager'
+import { useDeltlager } from '../../hooks/deltlager'
+import { Bryter } from '../Bryter'
+import { Button } from '../Button'
+import { Ikon } from '../ikon/Ikon'
+import { Uavklartevarsler } from './Uavklartevarsler'
+
+export type { Formaltjeneste } from '../../enhetsvarsler/lager'
+
+/** Hva bryteren for enheten betyr, og hvorfor den er låst når den er det. */
+export const VARSELTEKST: Record<Varseltilstand, string> = {
+  pa: 'Du får varsler her om det du har valgt under. Varslene viser aldri innholdet i meldinger.',
+  av: 'Ingen varsler på denne enheten.',
+  blokkert: 'Varsler er blokkert for OUSFAR i nettleseren. Tillat varsler for siden i nettleserens innstillinger, og prøv igjen.',
+  hjemskjerm:
+    'På iPhone og iPad: legg OUSFAR til på Hjem-skjermen (Del → Legg til på Hjem-skjerm), åpne appen derfra og slå på varsler her.',
+  ustottet: 'Denne nettleseren kan ikke vise varsler fra OUSFAR.',
+}
+
+/**
+ * Tilgangskonteksten formålene gjelder: arbeidsfagmiljøet og funksjonene.
+ * Endres den, hentes formålene på nytt, så et formål man har mistet, ikke
+ * blir stående.
+ */
+function useTilgangskontekst(): string {
+  const kontekst = useArbeidskontekst()
+  const { funksjoner } = useRettigheter()
+  return useMemo(
+    () => [kontekst ?? '', ...funksjoner.map((f) => `${f.funksjon}@${f.fagmiljo}`).sort()].join('|'),
+    [kontekst, funksjoner],
+  )
+}
+
+/**
+ * «Varsler på denne enheten» øverst i varselinnstillingene
+ * (docs/enhetsvarsler.md): bryteren for enheten, og under den hva man vil ha
+ * varsel om, ett valg per formål man har (som «Chatmeldinger»). Bryteren
+ * gjelder bare nettleseren den slås på i; valgene under gjelder alle enhetene
+ * man har slått på. Vises ikke når man ikke har noe formål. Med `formal` vises
+ * bare de formålene, for et prosjekt som viser sine valg på egen side.
+ */
+export function Enhetsvarsler({
+  varsler = standard,
+  tjeneste = FORMALTJENESTE,
+  formal,
+}: {
+  varsler?: Chatvarsler | null
+  tjeneste?: Formaltjeneste
+  /** Bare disse formålene (som kalenderens i «Mine vakter»); utelatt: alle man har. */
+  formal?: readonly string[]
+}) {
+  const bruker = useProfil().id
+  const kontekst = useTilgangskontekst()
+  // Det samme lageret som de andre stedene valgene vises (`enhetsvarsler/lager.ts`).
+  const lager = useMemo(() => formallager(tjeneste, bruker, ''), [tjeneste, bruker])
+  useEffect(() => lager.kontekst(kontekst), [lager, kontekst])
+  const { valg, feil, henterPaNytt } = useDeltlager(lager, INGEN_FORMAL)
+  const id = useId()
+
+  const vist = formal ? valg?.filter((v) => formal.includes(v.formal)) : valg
+  // Uten valgene (de kunne ikke hentes på nytt) vises bare feilen og «Prøv igjen».
+  if (!vist?.length && !(valg === null && feil)) return null
+
+  return (
+    <section className="varselinnstillinger__gruppe enhetsvarsler" aria-labelledby={`${id}-tittel`} aria-busy={henterPaNytt}>
+      <h3 id={`${id}-tittel`} className="varselinnstillinger__overskrift">
+        <span className="varselinnstillinger__ikon" aria-hidden="true">
+          <Ikon navn="skjerm" storrelse="ui" />
+        </span>
+        På denne enheten
+      </h3>
+      <ul className="varselinnstillinger__liste">
+        <li className="varselinnstilling">
+          <Enhetsbryter varsler={varsler} />
+        </li>
+        {vist?.map(({ formal, pa }) => {
+          const { tittel, forklaring, Innstillinger } = VARSELFORMAL[formal]!
+          return (
+            <li key={formal} className="varselinnstilling">
+              <Bryter pa={pa} laast={henterPaNytt} onEndre={(ny) => void lager.endre(formal, ny)}>
+                <span className="varselinnstilling__tittel">{tittel}</span>
+                <span className="varselinnstilling__forklaring">{forklaring}</span>
+              </Bryter>
+              {pa && Innstillinger && (
+                <Suspense fallback={null}>
+                  <Innstillinger />
+                </Suspense>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {feil && (
+        <p className="skjemafeil" role="alert">
+          {feil}
+        </p>
+      )}
+      {valg === null && (
+        <div>
+          <Button variant="kant" onClick={() => lager.provIgjen()}>
+            Prøv igjen
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Bryteren for selve enheten (docs/chatvarsler.md, «Abonnementet»): av til den
+ * enkelte slår den på, og bare for nettleseren den slås på i.
+ */
+export function Enhetsbryter({ varsler = standard }: { varsler?: Chatvarsler | null }) {
+  const bruker = useProfil().id
+  // Det samme lageret for alle brytere for enheten som vises samtidig (`enhetsvarsler/lager.ts`).
+  const lager = useMemo(() => (varsler ? enhetslager(varsler, bruker, '') : null), [varsler, bruker])
+  const vist = useDeltlager(lager, INGEN_ENHET)
+  const { lagrer, feil } = vist
+  const tilstand = varsler ? vist.tilstand : 'ustottet'
+
+  if (tilstand === null) return null
+  const kanEndres = lager !== null && (tilstand === 'pa' || tilstand === 'av')
+
+  return (
+    <>
+      <Bryter pa={tilstand === 'pa'} laast={lagrer || !kanEndres} onEndre={(ny) => void lager?.endre(ny)}>
+        <span className="varselinnstilling__tittel">Varsler på denne enheten</span>
+        <span className="varselinnstilling__forklaring">{VARSELTEKST[tilstand]}</span>
+      </Bryter>
+      <Uavklartevarsler konto={bruker} varsler={varsler} />
+      {feil && (
+        <p className="skjemafeil" role="alert">
+          {feil}
+        </p>
+      )}
+    </>
+  )
+}

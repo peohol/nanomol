@@ -59,6 +59,7 @@ import { erEtgAnalytt, etgTilfeller, type EtgAlternativ, type Etgtilfeller } fro
 import type { Rute } from './domain/flytting'
 import { erRedigering, FORSIDE, fortolkningsnokkel, fortolkningsrute, lesRute, redigeringsrute, sidesti } from './domain/rute'
 import { Forside } from './components/forside/Forside'
+import { useGlemPanelerUtenTilgang } from './components/forside/useForsideoppsett'
 import { Ukjentside } from './components/forside/Ukjentside'
 import { rusModulFor } from './domain/rus'
 import { erThcAnalytt } from './domain/thc'
@@ -131,6 +132,7 @@ import {
   Fortolkningsredigering,
   Gruppeflate,
   Grupperside,
+  Kalenderbytte,
   Kurateringsside,
   Personalside,
   sidekodeFor,
@@ -146,7 +148,7 @@ import type { Analyte } from './types'
 import { lagVerktoysperrelager } from './verktoy/sperrer'
 import { lagRegelvarsellager } from './verktoy/overvaking/regelvarsler'
 import { VerktoytilgangProvider, verktoyeneVisesFor } from './verktoy/synlighet'
-import { personalfagmiljo, synligRute, utenPersonal } from './personaltilgang'
+import { kalenderbytte, personalfagmiljo, synligRute, utenPersonal } from './personaltilgang'
 
 // Åpnes appen på en slik side (en direkte lenke, eller siden som sto før en
 // oppdatering), hentes koden til den sammen med appen, ikke etter den.
@@ -528,13 +530,18 @@ function Arbeidsflate({
     [personalAvvist, rettigheter],
   )
   const personal = personalfagmiljo(synligeRettigheter)
+  // Det som er hentet til et forsidepanel brukeren mister, glemmes (#599).
+  useGlemPanelerUtenTilgang(synligeRettigheter)
   const oppdaterRettigheter = useOppdaterRettigheter()
   const rettighetskontekst = useArbeidskontekst()
   const avvisPersonal = useCallback(() => {
     setPersonalAvvist(true)
     oppdaterRettigheter()
   }, [oppdaterRettigheter])
-  const rute = synligRute(flate ? flatebakgrunn(adresserute, inngangsvei(), adressegrunnlag) : adresserute, personal)
+  const fraAdressen = flate ? flatebakgrunn(adresserute, inngangsvei(), adressegrunnlag) : adresserute
+  // Et varsel fra kalenderen i et annet fagmiljø enn det brukeren arbeider i (P6).
+  const personalbytte = kalenderbytte(synligeRettigheter, fraAdressen)
+  const rute = synligRute(fraAdressen, personal, personalbytte)
   // Fagsidene, også en tidligere versjon eller en kurateringsgren av en.
   const paaInfoside = rute.side === 'stoff' || rute.side === 'versjon' || rute.side === 'kuratering'
   // Siden brukeren er på, for meldingen om en ny versjon: den står bare når
@@ -1118,13 +1125,22 @@ function Arbeidsflate({
               </main>
             )}
 
-            {rute.side === 'kalender' && personal && (
+            {rute.side === 'kalender' && personalbytte && (
+              <main className="scene scene--infoside">
+                <Senere>
+                  <Kalenderbytte fagmiljo={personalbytte} gjeldende={synligeRettigheter.arbeidsfagmiljo} onLukk={lukkInfoside} />
+                </Senere>
+              </main>
+            )}
+
+            {rute.side === 'kalender' && personal && !personalbytte && (
               <main className="scene scene--infoside">
                 <Senere>
                   <Personalside
                     key={personal.id}
                     fagmiljo={personal}
                     fane={rute.fane}
+                    dag={rute.dag}
                     onGaaTil={gaaTil}
                     onLukk={lukkInfoside}
                     onFinnesIkke={avvisPersonal}

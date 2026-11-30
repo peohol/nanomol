@@ -19,8 +19,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { INTERN_AUTH_DOMENE } from '@delt/brukernavn'
-import { Okt, psql, SERVER } from './hjelp/ektepostgres'
-import { strukturskript } from './hjelp/migrasjonskjoring'
+import { lagStrukturdatabase, Okt, psql, SERVER } from './hjelp/ektepostgres'
 
 const KONTO = {
   arkitekt: '00000000-0000-4000-8000-0000000000d1',
@@ -187,9 +186,8 @@ describe.skipIf(!SERVER)('P5 på tvers ved samtidige transaksjoner (ekte Postgre
   const databaser: string[] = []
 
   beforeAll(() => {
-    psql('postgres', `create database ${mal};`)
     databaser.push(mal)
-    psql(mal, strukturskript())
+    lagStrukturdatabase(mal)
     psql(mal, OPPSETT)
   }, 120_000)
 

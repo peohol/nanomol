@@ -10,18 +10,24 @@
  */
 import type { ComponentType } from 'react'
 import { can } from '@delt/personal/permissions'
-import type { Role } from '@delt/personal/types'
+import type { IsoDate, Role } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../auth/rettigheter'
 import type { Kalenderfane } from '../domain/rute'
 import type { Personalgrunnlag } from './grunnlag'
+import { Kalenderside } from './kalender/Kalender'
+import { Vaktfordelingside } from './kalender/Vaktfordeling'
 import { Medarbeidere } from './medarbeidere/Medarbeidere'
+import { Minevakterside } from './mine/Minevakter'
 
 /** Det hver fane får: fagmiljøet og grunnlaget for kalenderen der. */
 export interface Faneinnhold {
   fagmiljo: Fagmiljoreferanse
   grunnlag: Personalgrunnlag
-  /** Henter grunnlaget på nytt, etter en endring. */
-  hentPaNytt: () => void
+  /** Henter grunnlaget på nytt, etter en endring; svarer om nettopp denne hentingen ble det som vises. */
+  hentPaNytt: () => Promise<boolean>
+  /** Bare selve kalenderen: dagen den åpner på i dagsvisningen, og når den er åpnet. */
+  dag?: IsoDate
+  dagApnet?: () => void
 }
 
 export interface Kalenderfanedefinisjon {
@@ -32,13 +38,10 @@ export interface Kalenderfanedefinisjon {
   Innhold: ComponentType<Faneinnhold>
 }
 
-/** Kalenderens fire visninger kommer i P3. */
-function Kalenderen() {
-  return <p className="gruppeside__ingress">Kalenderen kommer her.</p>
-}
-
 export const KALENDERFANEDEFINISJONER: readonly Kalenderfanedefinisjon[] = [
-  { id: undefined, navn: 'Kalender', vis: (rolle) => can(rolle, 'view'), Innhold: Kalenderen },
+  { id: undefined, navn: 'Kalender', vis: (rolle) => can(rolle, 'view'), Innhold: Kalenderside },
+  { id: 'mine', navn: 'Mine vakter', vis: (rolle) => can(rolle, 'view'), Innhold: Minevakterside },
+  { id: 'vaktfordeling', navn: 'Vaktfordeling', vis: (rolle) => can(rolle, 'editCalendar'), Innhold: Vaktfordelingside },
   { id: 'medarbeidere', navn: 'Medarbeidere', vis: (rolle) => can(rolle, 'editPeople'), Innhold: Medarbeidere },
 ]
 

@@ -9,9 +9,9 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { INGEN_RETTIGHETER, type Fagmiljoreferanse, type Rettigheter } from '../../auth/rettigheter'
-import { adresse, KALENDERFANER, lesRute, sidesti, type Rute } from '../../domain/rute'
+import { adresse, KALENDERFANER, kalenderadresse, lesRute, sidesti, type Rute } from '../../domain/rute'
 import { KALENDERFANEDEFINISJONER, fanerFor } from '../../personal/faner'
-import { personalfagmiljo, personalvalg, synligRute, utenPersonal } from '../../personaltilgang'
+import { kalenderbytte, personalfagmiljo, personalvalg, synligRute, utenPersonal } from '../../personaltilgang'
 
 const fagmiljo = (id: string, navn: string): Fagmiljoreferanse => ({ id, nokkel: id, navn, standard: false, apent: true, ikon: 'laboratorium' })
 const SANDKASSE = fagmiljo('sandkasse', 'Sandkasse')
@@ -38,6 +38,39 @@ describe('adressen til kalenderen', () => {
     }
     expect(adresse({ side: 'kalender' })).toBe('#/kalender')
     expect(sidesti({ side: 'kalender' })).toBe('kalender')
+  })
+
+  it('leser og skriver en dag i dagsvisningen, som er den samme siden som kalenderen', () => {
+    const rute: Rute = { side: 'kalender', dag: '2026-12-01' }
+    expect(lesRute('#/kalender/dag/2026-12-01')).toEqual(rute)
+    expect(lesRute('#/kalender/dag/2026-12-01/')).toEqual(rute)
+    expect(adresse(rute)).toBe('#/kalender/dag/2026-12-01')
+    expect(kalenderadresse(undefined, '2026-12-01')).toBe('#/kalender/dag/2026-12-01')
+    // Å bla til en dag er ikke å gå til en annen side.
+    expect(sidesti(rute)).toBe('kalender')
+    // Bare en dag som finnes.
+    for (const ugyldig of ['#/kalender/dag/2026-02-30', '#/kalender/dag/2026-13-01', '#/kalender/dag/26-12-01', '#/kalender/dag', '#/kalender/dag/2026-12-01/x'])
+      expect(lesRute(ugyldig)).toEqual({ side: 'ukjent', adresse: ugyldig })
+    // Uten tilgang er dagen som en ukjent adresse, med adressen slik den sto.
+    expect(synligRute(rute, null)).toEqual({ side: 'ukjent', adresse: '#/kalender/dag/2026-12-01' })
+  })
+
+  it('leser og skriver fagmiljøet et varsel gjelder, til slutt i adressen (P6)', () => {
+    const A = '0b7c2a4e-1f3d-4c5b-9a8e-7d6c5b4a3f21'
+    const dag: Rute = { side: 'kalender', dag: '2026-12-01', fagmiljo: A }
+    const mine: Rute = { side: 'kalender', fane: 'mine', fagmiljo: A }
+    expect(lesRute(`#/kalender/dag/2026-12-01/${A}`)).toEqual(dag)
+    expect(lesRute(`#/kalender/dag/2026-12-01/${A.toUpperCase()}/`)).toEqual(dag)
+    expect(lesRute(`#/kalender/mine/${A}`)).toEqual(mine)
+    expect(adresse(dag)).toBe(`#/kalender/dag/2026-12-01/${A}`)
+    expect(adresse(mine)).toBe(`#/kalender/mine/${A}`)
+    expect(kalenderadresse('mine', undefined, A)).toBe(`#/kalender/mine/${A}`)
+    // Den samme siden som kalenderen.
+    expect(sidesti(dag)).toBe('kalender')
+    expect(sidesti(mine)).toBe('kalender/mine')
+    // Bare en fagmiljø-ID, og bare én.
+    for (const ugyldig of [`#/kalender/dag/2026-12-01/${A}/${A}`, '#/kalender/mine/sandkasse', `#/kalender/dag/2026-02-30/${A}`])
+      expect(lesRute(ugyldig)).toEqual({ side: 'ukjent', adresse: ugyldig })
   })
 
   it('gir en ukjent adresse for et ledd som ikke er en fane', () => {
@@ -78,6 +111,27 @@ describe('hvem som ser personalfunksjonene', () => {
     expect(synligRute(forside, null)).toBe(forside)
   })
 
+  it('åpner et varsel fra et annet fagmiljø bare etter et bytte dit, og bare med kalenderen der (P6)', () => {
+    const dagI = (f: Fagmiljoreferanse): Rute => ({ side: 'kalender', dag: '2026-12-01', fagmiljo: f.id })
+    const iAnnet = { ...rettigheter(ANNET, ['sandkasse', 'annet']), velgbareFagmiljoer: [SANDKASSE, ANNET] }
+    // Arbeider i ANNET, varselet gjelder SANDKASSE: byttet tilbys, og kalenderen i ANNET vises ikke.
+    expect(kalenderbytte(iAnnet, dagI(SANDKASSE))).toBe(SANDKASSE)
+    expect(synligRute(dagI(SANDKASSE), ANNET, SANDKASSE)).toEqual(dagI(SANDKASSE))
+    expect(synligRute(dagI(SANDKASSE), ANNET)).toEqual({ side: 'ukjent', adresse: adresse(dagI(SANDKASSE)) })
+    // Også når hen ikke har kalenderen der hen arbeider nå.
+    expect(kalenderbytte({ ...iAnnet, funksjoner: [{ funksjon: 'personal', fagmiljo: 'sandkasse' }] }, dagI(SANDKASSE))).toBe(SANDKASSE)
+    // Varselet gjelder fagmiljøet hen alt arbeider i: ingen bytte, kalenderen vises.
+    expect(kalenderbytte(iAnnet, dagI(ANNET))).toBeNull()
+    expect(synligRute(dagI(ANNET), ANNET)).toEqual(dagI(ANNET))
+    // Medlemskapet i SANDKASSE er avsluttet (kan ikke velges), eller funksjonen er tatt bort der: ingen bytte, en ukjent adresse.
+    for (const uten of [{ ...iAnnet, velgbareFagmiljoer: [ANNET] }, { ...iAnnet, funksjoner: [{ funksjon: 'personal', fagmiljo: 'annet' }] }]) {
+      expect(kalenderbytte(uten, dagI(SANDKASSE))).toBeNull()
+      expect(synligRute(dagI(SANDKASSE), personalfagmiljo(uten), kalenderbytte(uten, dagI(SANDKASSE)))).toEqual({ side: 'ukjent', adresse: adresse(dagI(SANDKASSE)) })
+    }
+    // Uten fagmiljø i adressen: som før.
+    expect(kalenderbytte(iAnnet, { side: 'kalender' })).toBeNull()
+  })
+
   it('har Kalender under Personal bare med tilgang, merket når brukeren står i kalenderen', () => {
     expect(personalvalg(rettigheter(ANNET, ['sandkasse']), { side: 'kalender' })).toEqual([])
     expect(personalvalg(INGEN_RETTIGHETER, { side: 'forside' })).toEqual([])
@@ -93,10 +147,10 @@ describe('fanene i kalenderen', () => {
     expect(KALENDERFANEDEFINISJONER.map((f) => f.id)).toEqual([undefined, ...KALENDERFANER])
   })
 
-  it('viser Medarbeidere bare for vaktplanansvarlige og lokale administratorer', () => {
-    expect(fanerFor('reader').map((f) => f.navn)).toEqual(['Kalender'])
-    expect(fanerFor('planner').map((f) => f.navn)).toEqual(['Kalender', 'Medarbeidere'])
-    expect(fanerFor('localAdmin').map((f) => f.navn)).toEqual(['Kalender', 'Medarbeidere'])
+  it('viser Mine vakter for alle, og Vaktfordeling og Medarbeidere bare for vaktplanansvarlige og lokale administratorer', () => {
+    expect(fanerFor('reader').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter'])
+    expect(fanerFor('planner').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
+    expect(fanerFor('localAdmin').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere'])
     expect(fanerFor('outsideArchitect')).toEqual([])
   })
 })
@@ -176,7 +230,7 @@ describe('koden til personalfunksjonene', () => {
     expect([...tre].filter(erPersonalkode).map((f) => relative(ROT, f))).toEqual([])
   })
 
-  it('nås bare gjennom den ene lastingen i src/sidekode.ts', () => {
+  it('nås bare gjennom lastingene i src/sidekode.ts: siden og panelene på forsiden', () => {
     const utenfor = kildefiler(SRC).filter((f) => !erPersonalkode(f))
     const viser = utenfor
       .flatMap((fil) =>
@@ -185,8 +239,19 @@ describe('koden til personalfunksjonene', () => {
           .filter((m): m is string => m !== null && erPersonalkode(m))
           .map(() => relative(ROT, fil)),
       )
-    expect(viser).toEqual(['src/sidekode.ts'])
-    expect(readFileSync(join(SRC, 'sidekode.ts'), 'utf8')).toContain("senere(() => import('./personal/Personalside'), 'Personalside')")
+    expect([...new Set(viser)]).toEqual(['src/sidekode.ts'])
+    const sidekode = readFileSync(join(SRC, 'sidekode.ts'), 'utf8')
+    // Hver vei inn er en lasting ved behov, aldri en statisk import.
+    expect([...sidekode.matchAll(/['"]\.\/personal\/[^'"]+['"]/g)].length).toBe(viser.length)
+    for (const lasting of [
+      "senere(() => import('./personal/Personalside'), 'Personalside')",
+      "senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')",
+      "senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')",
+      "senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')",
+      "senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')",
+    ])
+      expect(sidekode).toContain(lasting)
+    expect(sidekode).not.toMatch(/^\s*(import|export)[^(]*['"]\.\/personal\//m)
   })
 
   it('kjenner igjen en statisk import, så kontrollen ikke kan gå grønn av seg selv', () => {

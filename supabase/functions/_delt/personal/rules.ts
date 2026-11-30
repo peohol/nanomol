@@ -96,8 +96,9 @@ export function ruleSetByVersion(state: PlannerState, version: number): RuleSet 
  * etter det som gjaldt da.
  */
 export function peopleForDate(state: PlannerState, date: IsoDate, today: IsoDate = todayIn(state.unit.timeZone)): Person[] {
-  if (date >= today || !state.peopleHistory.length) return state.people;
-  return inEffect([...state.peopleHistory, { effectiveFrom: state.peopleFrom, people: state.people }], date).people;
+  const coming = state.peopleSchedule ?? [];
+  if ((date >= today || !state.peopleHistory.length) && !coming.length) return state.people;
+  return inEffect([...state.peopleHistory, { effectiveFrom: state.peopleFrom, people: state.people }, ...coming], date).people;
 }
 
 /** Tilstanden sett fra en dato: samme registreringer, men med regler og medarbeidere slik de gjaldt da. */
@@ -230,6 +231,17 @@ export function invariantErrors(entries: CalendarEntry[], rules: RuleSet, date: 
     errors.push(cap === 1 ? `${name} er tildelt flere ${date}.` : `${name} har flere enn ${cap} ${date}.`);
   }
   return errors;
+}
+
+/**
+ * Feilene i modellens faste krav (`invariantErrors`) for datoene i `next`,
+ * med registreringene i `before` som utgangspunkt for grensene. Tom liste
+ * betyr at kravene holder. Som `assertInvariants`, uten å kaste.
+ */
+export function transitionErrors(next: PlannerState, before: PlannerState | undefined, dates: Iterable<IsoDate>, today: IsoDate = todayIn(next.unit.timeZone)): string[] {
+  const after = entriesByDate(next.entries);
+  const prior = before ? entriesByDate(before.entries) : undefined;
+  return [...new Set([...new Set(dates)].flatMap((d) => invariantErrors(after.get(d) ?? [], rulesForDate(next, d, today), d, prior?.get(d) ?? [])))];
 }
 
 // ---------------------------------------------------------------------------
@@ -463,9 +475,10 @@ export function dayCoverage(state: PlannerState, date: IsoDate, today: IsoDate =
     if (required === 0 && assigned.length === 0) continue;
     const valid: CalendarEntry[] = [];
     const invalid: CalendarEntry[] = [];
-    // Bare statuser som regnes som fysisk til stede, kan dekke et behov (A-STA-09), selv om oppsettet er endret.
+    // Bare statuser som regnes som fysisk til stede, kan dekke et behov (A-STA-09), selv om oppsettet er endret,
+    // og bare for en medarbeider som er med dagen: en registrering utenfor medlemskapet står, men dekker ingenting.
     const counts = status.present;
-    for (const e of assigned) (counts && problemsIn(s, e).length === 0 ? valid : invalid).push(e);
+    for (const e of assigned) (counts && personById(s, e.personId)?.active && problemsIn(s, e).length === 0 ? valid : invalid).push(e);
     slots.push({ status, required, assigned, valid, invalid, missing: Math.max(0, required - valid.length), surplus: Math.max(0, valid.length - required) });
   }
   return slots;

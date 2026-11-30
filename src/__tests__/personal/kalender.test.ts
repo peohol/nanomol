@@ -21,7 +21,7 @@ import type { RuleSet, StatusDefinition } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { feilFra, opprettBruker, som } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, grunnlag, kalender, PILOT, tilstand, type Oppforing, type Personaldatabase } from './database'
+import { ALT_PUBLISERT, byggPersonaldatabase, settPublisertTil, grunnlag, kalender, PILOT, tilstand, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 /** Det andre testmiljøet. */
@@ -56,6 +56,8 @@ interface Endring {
   status?: string | null
   tid?: { start: number; end: number }
   merknad?: string
+  fritak?: boolean
+  fritak_revisjon?: number
 }
 
 const ENDRE = 'select public.personal_endre_kalender($1, $2)'
@@ -107,6 +109,7 @@ const gjeldende = async (): Promise<Omit<RuleSet, 'version' | 'effectiveFrom'>> 
 
 beforeAll(async () => {
   p = await byggPersonaldatabase()
+  await settPublisertTil(p, ALT_PUBLISERT)
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
   for (const v of ['systemarkitekt', 'adminB'] as const) {
     await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id(v)])
@@ -129,6 +132,7 @@ beforeAll(async () => {
     }
   })
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [T])
+  await settPublisertTil(p, ALT_PUBLISERT, T)
 
   const g = await grunnlag(p, 'arkitektB')
   iDag = g.i_dag
@@ -382,6 +386,47 @@ describe('kalenderreglene på serveren (K-DAT-2)', () => {
     expect(await celle('Alma Berg', d1)).toBeUndefined()
   })
 
+  it('bytter to «én per dag»-statuser samme dag i én endring, men gir aldri to den samme etterpå (A-STA-02)', async () => {
+    const dato = addDays(uke(7), 2)
+    await sett('systemarkitekt', 'Alma Berg', dato, S_ID.duty1)
+    await sett('systemarkitekt', 'Maja Holte', dato, S_ID.duty2)
+    const [a, b] = [(await celle('Alma Berg', dato))!, (await celle('Maja Holte', dato))!]
+    // Byttet vurderes etter hele endringen, så rekkefølgen i lista avgjør ingenting.
+    await endre('adminB', [
+      { medarbeider: id('Alma Berg'), dato, revisjon: a.revisjon, status: S_ID.duty2 },
+      { medarbeider: id('Maja Holte'), dato, revisjon: b.revisjon, status: S_ID.duty1 },
+    ])
+    expect([(await celle('Alma Berg', dato))!.status, (await celle('Maja Holte', dato))!.status]).toEqual([S_ID.duty2, S_ID.duty1])
+    // To med den samme etter endringen: avvist, og ingenting lagret.
+    const [a2, b2] = [(await celle('Alma Berg', dato))!, (await celle('Maja Holte', dato))!]
+    const feil = await endreFeil('adminB', [
+      { medarbeider: id('Alma Berg'), dato, revisjon: a2.revisjon, status: S_ID.duty1 },
+      { medarbeider: id('Maja Holte'), dato, revisjon: b2.revisjon, status: S_ID.duty1 },
+    ])
+    expect(feil).toMatchObject({ code: '22023', message: 'Vakt 1 er alt tildelt samme dag.' })
+    expect(JSON.parse(feil!.detail!)).toMatchObject({ endring: 1 })
+    expect(
+      (
+        await endreFeil('adminB', [
+          { medarbeider: id('Jonas Vik'), dato, revisjon: null, status: S_ID.duty1 },
+          { medarbeider: id('Maja Holte'), dato, revisjon: b2.revisjon, status: S_ID.duty1 },
+        ])
+      )?.message,
+    ).toBe('Vakt 1 er alt tildelt samme dag.')
+    expect([(await celle('Alma Berg', dato))!.status, (await celle('Maja Holte', dato))!.status, await celle('Jonas Vik', dato)]).toEqual([
+      S_ID.duty2,
+      S_ID.duty1,
+      undefined,
+    ])
+    // En vakt kan tas over også når den gis før den fjernes i lista.
+    await endre('adminB', [
+      { medarbeider: id('Jonas Vik'), dato, revisjon: null, status: S_ID.duty1 },
+      { medarbeider: id('Maja Holte'), dato, revisjon: b2.revisjon, status: null },
+    ])
+    expect((await celle('Jonas Vik', dato))!.status).toBe(S_ID.duty1)
+    expect(await celle('Maja Holte', dato)).toBeUndefined()
+  })
+
   it('lagrer alt eller ingenting', async () => {
     const dato = addDays(uke(2), 4)
     const feil = await endreFeil('systemarkitekt', [
@@ -528,6 +573,89 @@ describe('fritaket (K-TIL-4, K-DAT-1)', () => {
       ),
     ).toBe('23514')
   })
+
+  it('lagrer en status og fritaket i samme endring, eller ingen av dem (angre med fritak)', async () => {
+    const dato = addDays(uke(4), 2)
+    // En ny registrering med fritak, som når angre gjenoppretter en slettet status.
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away, { fritak: true })
+    const ny = (await celle('Noor Aasen', dato))!
+    expect([ny.status, ny.fritak]).toEqual([S_ID.away, true])
+    // En erstatning tilbake til en status med fritak: samme kall.
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.homeOffice)
+    expect((await celle('Noor Aasen', dato))!.fritak).toBe(false)
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away, { fritak: true })
+    expect((await celle('Noor Aasen', dato))!.fritak).toBe(true)
+    // Samme registrering: fritaket tas bort med fritaksrevisjonen, uten ny revisjon av innholdet.
+    const for_ = (await celle('Noor Aasen', dato))!
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away, { fritak: false, fritak_revisjon: for_.fritak_revisjon })
+    const etter = (await celle('Noor Aasen', dato))!
+    expect([etter.fritak, etter.revisjon]).toEqual([false, for_.revisjon])
+    expect(etter.fritak_revisjon).toBeGreaterThan(for_.fritak_revisjon!)
+
+    // Alt eller ingenting: en feil i fritaket stopper også statusen i samme kall.
+    const ingrid = await celle('Ingrid Falk', dato)
+    const forsok = (person: Person, fritak: Partial<Endring>) =>
+      feilFra(() =>
+        endre(person, [
+          { medarbeider: id('Ingrid Falk'), dato, revisjon: ingrid?.revisjon ?? null, status: S_ID.homeOffice },
+          { medarbeider: id('Noor Aasen'), dato, revisjon: etter.revisjon, status: S_ID.away, ...fritak },
+        ]),
+      )
+    // Foreldet fritaksrevisjon, og manglende fritaksrevisjon på samme registrering.
+    expect((await forsok('arkitektB', { fritak: true, fritak_revisjon: for_.fritak_revisjon }))?.code).toBe('PT409')
+    expect((await forsok('arkitektB', { fritak: true }))?.code).toBe('PT409')
+    // Uten myndighet: verken vaktplanansvarlig eller kollega kan gi fritak.
+    for (const uten of ['systemarkitekt', 'vanligB'] as const) {
+      expect((await forsok(uten, { fritak: true, fritak_revisjon: etter.fritak_revisjon }))?.code).toBe('42501')
+    }
+    // Feil form: et fritak på en fjernet status, og et fritak som ikke er ja eller nei.
+    for (const form of [{ status: null, fritak: false }, { fritak: 'ja' as unknown as boolean }]) {
+      expect((await forsok('arkitektB', form))?.code).toBe('22023')
+    }
+    expect((await celle('Ingrid Falk', dato))?.status).toBe(ingrid?.status)
+    expect((await celle('Noor Aasen', dato))!.fritak).toBe(false)
+    // En status som ikke kan ha administrativt fritak.
+    const ferie = { medarbeider: id('Ingrid Falk'), dato, revisjon: ingrid?.revisjon ?? null, status: S_ID.vacation, fritak: true }
+    expect((await feilFra(() => endre('arkitektB', [ferie])))?.message).toBe('Statusen kan ikke ha administrativt vaktfritak.')
+    expect((await celle('Ingrid Falk', dato))?.status).toBe(ingrid?.status)
+  })
+
+  it('verner fritaket når registreringen fjernes, får en annen status eller en ny merknad, bare for den som ser det (K-DAT-2, A-NY-12)', async () => {
+    const dato = addDays(uke(4), 3)
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away)
+    const sett_ = (await celle('Noor Aasen', dato))!
+    // En annen administrator gir fritak; den ordinære revisjonen er den samme.
+    await sett('arkitektB', 'Noor Aasen', dato, S_ID.away, { fritak: true, fritak_revisjon: sett_.fritak_revisjon })
+    const naa = (await celle('Noor Aasen', dato))!
+    expect([naa.fritak, naa.revisjon]).toEqual([true, sett_.revisjon])
+    const forsok = (person: Person, e: Partial<Endring>) =>
+      feilFra(() => endre(person, [{ medarbeider: id('Noor Aasen'), dato, revisjon: sett_.revisjon, status: null, ...e }]))
+    // Fjernet eller erstattet med fritaksrevisjonen fra før fritaket: konflikt, og fritaket står.
+    expect((await forsok('arkitektB', { fritak_revisjon: sett_.fritak_revisjon }))?.code).toBe('PT409')
+    expect((await forsok('arkitektB', { status: S_ID.homeOffice, fritak_revisjon: sett_.fritak_revisjon }))?.code).toBe('PT409')
+    expect(await celle('Noor Aasen', dato)).toMatchObject({ status: S_ID.away, fritak: true })
+    // En ny merknad på den samme registreringen med fritaksrevisjonen fra før fritaket: også konflikt.
+    expect((await forsok('arkitektB', { status: S_ID.away, merknad: 'Rom 2', fritak_revisjon: sett_.fritak_revisjon }))?.code).toBe('PT409')
+    expect(await celle('Noor Aasen', dato)).toMatchObject({ status: S_ID.away, fritak: true })
+    expect((await celle('Noor Aasen', dato))?.merknad).toBeUndefined()
+    // Uten myndighet er fritaksrevisjonen ikke tillatt, og ingen fritaksavhengig konflikt.
+    for (const uten of ['systemarkitekt', 'vanligB'] as const) {
+      expect((await forsok(uten, { fritak_revisjon: naa.fritak_revisjon }))?.code, uten).toBe('42501')
+    }
+    // En ny registrering har ingen fritaksrevisjon.
+    const ingrid = await celle('Ingrid Falk', dato)
+    expect(ingrid).toBeUndefined()
+    expect(
+      (await feilFra(() => endre('arkitektB', [{ medarbeider: id('Ingrid Falk'), dato, revisjon: null, status: S_ID.away, fritak_revisjon: 1 }])))?.code,
+    ).toBe('22023')
+    // Med fritaksrevisjonen som står, erstattes registreringen, uten fritaket (en ny status er en ny registrering).
+    expect(await forsok('arkitektB', { status: S_ID.homeOffice, fritak_revisjon: naa.fritak_revisjon })).toBeNull()
+    expect(await celle('Noor Aasen', dato)).toMatchObject({ status: S_ID.homeOffice, fritak: false })
+    // Uten fritaksrevisjon (som en planlegger, som ikke ser fritaket) gjelder bare den ordinære revisjonen.
+    const ny = (await celle('Noor Aasen', dato))!
+    expect(await feilFra(() => endre('systemarkitekt', [{ medarbeider: id('Noor Aasen'), dato, revisjon: ny.revisjon, status: null }]))).toBeNull()
+    expect(await celle('Noor Aasen', dato)).toBeUndefined()
+  })
 })
 
 describe('bemanningsgrensene og oppsettet over tid (K-KON-3)', () => {
@@ -576,6 +704,28 @@ describe('bemanningsgrensene og oppsettet over tid (K-KON-3)', () => {
     expect((await endreFeil('systemarkitekt', [{ medarbeider: id('Sanna Myhre'), dato, revisjon: null, status: POLIKLINIKK.id }]))?.message).toBe(
       'Alle 1 plassene for poliklinikk er fylt samme dag.',
     )
+  })
+
+  it('vurderer plassene etter hele endringen: en plass kan byttes, men aldri fylles over behovet (A-STA-02)', async () => {
+    // Behovet er nå 1 (forrige test).
+    const dato = addDays(uke(5), 2)
+    await sett('systemarkitekt', 'Sanna Myhre', dato, POLIKLINIKK.id)
+    const sanna = (await celle('Sanna Myhre', dato))!
+    await endre('adminB', [
+      { medarbeider: id('Emil Østby'), dato, revisjon: null, status: POLIKLINIKK.id },
+      { medarbeider: id('Sanna Myhre'), dato, revisjon: sanna.revisjon, status: S_ID.homeOffice },
+    ])
+    expect((await celle('Emil Østby', dato))!.status).toBe(POLIKLINIKK.id)
+    const sanna2 = (await celle('Sanna Myhre', dato))!
+    expect(
+      (
+        await endreFeil('adminB', [
+          { medarbeider: id('Sanna Myhre'), dato, revisjon: sanna2.revisjon, status: POLIKLINIKK.id },
+          { medarbeider: id('Tobias Lunde'), dato, revisjon: null, status: S_ID.homeOffice },
+        ])
+      )?.message,
+    ).toBe('Alle 1 plassene for poliklinikk er fylt samme dag.')
+    expect((await celle('Sanna Myhre', dato))!.status).toBe(S_ID.homeOffice)
   })
 
   it('holder grensene i databasen også utenom kommandoene', async () => {

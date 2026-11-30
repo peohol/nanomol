@@ -13,7 +13,7 @@ dokumentet der de overlapper. Prosjektinstruksene står i
 [PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md) med avsnitt 3.5 om
 ikke-kliniske personalfunksjoner.
 
-**Status 28.11.2026:** domenekoden (P2a) og databasen (P2b, [personal-database.md](personal-database.md)) er på plass, og P2c (medarbeiderne, innstillingene og «Vis som») er bygd. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
+**Status 28.11.2026:** domenekoden (P2a) og databasen (P2b, [personal-database.md](personal-database.md)) er på plass, P2c (medarbeiderne, innstillingene og «Vis som») er bygd, og P3 (kalenderens fire visninger og manuell planlegging, [#631](https://github.com/peohol/ousfar/issues/631)) er bygd og venter på kontroll. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
 den bygges innenfor; konkrete regler legges til her når de er vedtatt (§6).
 Integrasjonsplanen, akseptkriteriene og rekkefølgen står i §8, og
 sjekklisten over prototypens funksjonalitet i
@@ -128,6 +128,9 @@ virksomhet og ført inn her:
 - oppbevaringstid og sletting
 - revisjonsspor: hva som logges om endringer, og hvem som ser det
 - reell bruk og hvem som er ansvarlig i virksomheten
+- restrisikoen ved det skjermede vaktfritaket (§6.2): at en planlegger uten
+  fritaksmyndighet kan slutte seg til et fritak fordi et forslag blir
+  foreldet eller en tilbaketrekking avvises uten synlig endring
 
 Til det er avklart, står funksjonen av i produksjon eller er bare tilgjengelig
 med syntetiske data.
@@ -740,8 +743,11 @@ bruker derfor en ny, felles mekanisme fra Dev:
   har godkjent produktet og §3.4 er avklart. Da settes den til `på` uten ny
   kode (P7). Andre fagmiljøer står av.
 - **Uten spor i endringsloggen** ([#601](https://github.com/peohol/ousfar/issues/601)):
-  føringer for personalfunksjonene vises bare for systemarkitektene. Til det
-  finnes, er føringene nøytrale og uten varsel.
+  føringer for personalfunksjonene får `"bareSystemarkitekter": true` og vises
+  bare for systemarkitektene, uten ny versjon, varsel eller melding om å
+  oppdatere for andre (`docs/endringslogg.md` steg 4b). Når kalenderen tas i
+  bruk (P7), skrives én ny føring for alle; de gamle står urørt. Føringene fra
+  før feltet fantes, er nøytrale og står som de er.
 - **Forsiden** ([#599](https://github.com/peohol/ousfar/issues/599)) og
   **varslene på enheten** ([#600](https://github.com/peohol/ousfar/issues/600))
   viser personalmodulene og -valgene bare for dem som har funksjonen.
@@ -769,9 +775,13 @@ være likt med og uten fritak: kalenderen, historikken, statistikk,
 forklaringer og årsaker, poeng og rangering av kandidater, avtrykket, hvorfor
 et forslag er foreldet, konfliktmeldinger og varsler. Et forslag som blir
 foreldet fordi et fritak er endret, får den samme generelle årsaken som ved
-andre endringer i grunnlaget. Restrisikoen, at noen sammenligner forslag
-eller ser at et forslag ble foreldet uten synlig endring og slutter seg til
-fritaket, kan ikke utelukkes helt og vurderes i §3.4.
+andre endringer i grunnlaget. En tilbaketrekking som avvises fordi en celle
+er endret etter publiseringen, også bare fritaket, gir en planlegger uten
+fritaksmyndighet den samme korte årsaken uten antall, status eller dato,
+uansett hva som er endret (K-TIL-4/7); tilbaketrekkingen overskriver aldri
+fritaket. Restrisikoen, at noen sammenligner forslag eller ser at et forslag
+ble foreldet eller en tilbaketrekking avvist uten synlig endring og slutter
+seg til fritaket, kan ikke utelukkes helt og vurderes i §3.4.
 
 Krav:
 
@@ -917,8 +927,10 @@ vaktplanansvarlig ikke skal se. Et forslag for et helt år tok om lag
 4,5 sekunder i prototypen, mer enn CPU-tiden en Edge-funksjon får. Standard
 er derfor et serverendepunkt i Vercel med den samme delte koden, som
 kontrollerer innloggingen og rollen i databasen før det leser noe, og som har
-en fast tidsgrense. Plasseringen og grensen fastsettes etter måling i P4. Forslaget lagres med
-avtrykket som redigerbar kladd. «Publiser forslag» validerer og godtar/
+en fast tidsgrense (60 sekunder). Målt i P4c: et forslag for et helt år med tolv
+medarbeidere tar om lag 4,4 sekunder, en måned om lag 0,15 sekunder
+(`api/personal-fordeling.js`, docs/personal-database.md, «Det automatiske
+forslaget»). Forslaget lagres med avtrykket som redigerbar kladd. «Publiser forslag» validerer og godtar/
 publiserer i én kommando. Endret grunnlag må vurderes på nytt.
 Svaret til rollen følger lesemodellen.
 
@@ -1014,15 +1026,19 @@ bindende detaljspesifikasjon.
   tittel og sidesti, ingen kall til databasen (K-SKJ-2). Svarer databasen
   «Finnes ikke.» (funksjonen slått av siden rettighetene ble hentet, eller
   avsluttet medlemskap), er siden det samme. Koden ligger i `src/personal/`
-  og hentes bare gjennom `Personalside` i `src/sidekode.ts`, aldri på
-  forhånd (K-SKJ-8); en test følger importtreet fra inngangen og hver
-  side og feiler på en statisk import av personalkoden.
+  og hentes bare gjennom lastingene i `src/sidekode.ts` (`Personalside` og
+  forsidepanelene `Dagenidag` og `Minevakterpanel`), aldri på forhånd
+  (K-SKJ-8); en test følger importtreet fra inngangen og hver side og
+  feiler på en statisk import av personalkoden.
 - **Fanene** står i `src/personal/faner.tsx`, én oppføring per fane, med
   leddet i adressen (`KALENDERFANER` i `src/domain/rute.ts`,
   `#/kalender/medarbeidere`) og rollene som ser den, etter rollen
-  `public.personal_grunnlag` gir: Kalender for alle, Medarbeidere for
-  vaktplanansvarlige og lokale administratorer. En fane rollen ikke har,
-  blir kalenderen. Visningene (P3) fylles inn i kalenderfanen.
+  `public.personal_grunnlag` gir: Kalender og Mine vakter for alle,
+  Vaktfordeling og Medarbeidere for vaktplanansvarlige og lokale
+  administratorer. En fane rollen ikke har, blir kalenderen.
+  `#/kalender/dag/<dato>` (P5) er selve kalenderen åpnet på dagen i
+  dagsvisningen; adressen skrives om til `#/kalender` når dagen er åpnet,
+  og visningen brukeren har lagret, endres ikke før hen velger en annen.
 - **Medarbeidere** (P2c, `src/personal/medarbeidere/`, etter prototypens
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler
@@ -1041,6 +1057,123 @@ bindende detaljspesifikasjon.
   revisjonen som ble vist; har noen andre endret medarbeideren imens,
   vises serverens melding, og grunnlaget hentes på nytt. Under tabellen
   velger den lokale administratoren de vaktplanansvarlige blant medlemmene.
+- **Kalenderen** (P3, `src/personal/kalender/`, etter prototypens
+  `design/app/Kalender.tsx`, `Statusboble.tsx` og `shared/flytting.tsx`):
+  dag, uke (standard), måned og helår med felles dato, «I dag» (T),
+  D/U/M/H, Alt+←/→ og Ctrl+Z/Ctrl+Y; filtrene Fremhev, medarbeiderne og
+  stillingene og Helg, og inndelingen og sorteringen i dagsvisningen,
+  huskes på kontoen per fagmiljø. Datalaget (`data.ts`, `Kalenderdata.tsx`)
+  leser grunnlaget og registreringene om til domenets tilstand, så
+  domenekommandoene i `@delt/personal` brukes som de er; registreringene
+  hentes måned for måned og holdes oppdatert med dørklokken
+  `public.personal_klokker`; et vaktfritak ringer en egen rad som bare de
+  som kan gi fritak, ser. Når kanalen kobles til, første gang og igjen,
+  hentes det som er hentet eller hentes nå én gang til, og grunnlaget med, så
+  en endring før kanalen sto eller mens den var nede ikke går tapt. En måned
+  en henting ikke fikk oppdatert, fordi kallet feilet eller ikke ble gjort
+  etter feilen, huskes og hentes igjen ved «Prøv igjen», når den vises, ved
+  en ringing og ved neste tilkobling. Feilen står til den er hentet, også om
+  andre hentinger lykkes, og ingenting prøves igjen av seg selv. Mens
+  kanalen er nede, også når den ikke kommer opp første gang, står en kort
+  beskjed om at kalenderen ikke oppdateres av seg selv. Den går først bort
+  når kanalen er tilkoblet igjen og både hver måned som er hentet og
+  grunnlaget (medarbeiderne, oppsettet og rollen) er hentet på nytt av en
+  henting som begynte etter tilkoblingen; en ringing for en annen måned, en
+  vanlig henting eller en eldre henting friskmelder den ikke (`sanntid.ts`,
+  én tilstandsmaskin). Kan grunnlaget ikke hentes på nytt (etter en ny
+  tilkobling, ved midnatt, når grunnlaget ringer eller etter en endring), er
+  rollen ikke bekreftet, og siden låses (`Personalside.tsx`): verken fanene,
+  det som er hentet med den forrige rollen (som fritakene), historien,
+  meldingene eller handlingene vises, bare en feil med «Prøv igjen». Lykkes
+  det, bygges kalenderen opp på nytt fra databasen med rollen den gir, uten
+  den gamle historien, også når rollen er den samme. Ingen polling og ingen
+  egen ny tilkobling (§8.7). Et bytte
+  av fagmiljø, rolle eller medarbeider i «Vis som», også når grunnlaget hentes
+  på nytt med en annen rolle, gir en ny kalender: det hentede, køen, historien
+  og meldingene begynner på nytt, det som ventet, sendes ikke, og svar på
+  kall fra før byttet når ikke den nye. En endring vises med en gang og sendes med
+  revisjonene fra det brukeren så, én etter én: for en celle en tidligere
+  egen endring har endret, revisjonen nettopp den endringen ga, ellers
+  revisjonen fra hentingen, også for en tom celle. En endring regnet ut fra
+  et eldre grunnlag avvises derfor selv om en nyere egen endring venter i
+  køen. Avviser databasen den, forsvinner den med meldingen derfra, og ved en
+  revisjonskonflikt hentes måneden på nytt (A-NY-12). Angre og gjør om
+  (høyst 50 steg) er nye, kontrollerte endringer, og bare når cellene
+  fortsatt er slik endringen etterlot dem. Etter en egen angre eller gjør om
+  forventer resten av historien de nye revisjonene, så flere steg på samme
+  celle går etter hverandre, mens en endring fra en annen stopper dem.
+  Varselet om en udekket vakt kommer først når databasen har tatt imot
+  endringen; avvises den, kommer bare feilen. «Angre» i varselet gjelder
+  nettopp den endringen og står bare så lenge den er den som angres nå
+  (A-ANG-01, A-FLY-06).
+  Statusboblen (`Statusboble.tsx`, `redigering.ts`) setter, bytter og
+  fjerner en status med en gang, med merknad og klokkeslett, overtakelse av
+  vakt (A-OVT) og administrativt vaktfritak for lokale administratorer;
+  «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte i dag, uke og
+  helår (i måneden avsluttes valgmodus og utvalget tømmes, så et kortklikk
+  åpner statusboblen), setter eller fjerner status i flere
+  celler med forhåndsvisning; i valgmodus velger også et dobbeltklikk bare,
+  mens det ellers sletter statusen (A-FLT-01, A-BOB-04). Shift+klikk velger
+  rektangelet fra den forrige valgte cellen slik cellene står i visningen
+  (sortering, inndeling og Helg-filteret), og bare når den cellen vises;
+  ankeret glemmes når visningen eller perioden byttes. Helåret viser en
+  prikk i hjørnet for merknad, klokkeslett og lås (A-MRK-03), og en
+  medarbeider har bare rad i en periode med minst én dag i medlemskapet
+  eller en registrering der (A-KAL-08). En registrering utenfor
+  medlemskapet står med sin dato og status i alle fire visningene, men
+  dekker ingen vakt. Domenet ser medlemskap og kvalifikasjoner etter datoen
+  også fremover (`peopleSchedule`, som `personal.aktiv_paa`), så boblen,
+  flervalget, flyttingen og konsekvensvarslene vurderer hver dag som
+  serveren; en tom dag utenfor medlemskapet kan ikke velges i flervalget,
+  mens en registrering der kan velges og fjernes. Før den første dagen i hele medlemskapshistorikken er
+  cellen «Ikke registrert», etter den «Ikke aktiv». Statusens navn, ikon og
+  farge er oppsettet som gjaldt dagen, i cellene, dagslisten, månedskortene
+  og statusboblen (A-STA-11). Flyttingen (`flytting/`) er dra og slipp, langt trykk og
+  tastatur med presisjonsmarkøren og valgbobler for bytte, erstatning,
+  bytte av vaktdager og overtakelse (B18). Et valg i valgboblen lagres fra
+  kalenderen valgene ble vist for, med revisjonene fra den. Endres en av de
+  berørte dagene eller valgene selv mens boblen står åpen (sanntid, en egen
+  lagring), regnes valgene ut på nytt med beskjeden «Kalenderen er endret.
+  Velg på nytt.», og ingenting sendes før brukeren velger igjen; går
+  flyttingen ikke lenger, lukkes boblen med årsaken. Andre celler endres
+  uavhengig (A-FLY-04, A-NY-12). Kolleger endrer egne statuser fra
+  i dag og fremover, men ikke vakter, ikke en dag med egen vakt og ikke lås
+  eller fritak (`own.ts`, B15, B15b, B16, K-TIL-6); databasen kontrollerer
+  det samme (`personal.egen_sperre`, [personal-database.md](personal-database.md)).
+  Fra P4a har databasen publisert omfang, vaktplankladden, publiseringen,
+  tilbaketrekkingen og låsen ([personal-database.md](personal-database.md),
+  «Vaktplankladden»): en vakt etter publisert dato hører til kladden. Fra
+  P4b ser vaktplanansvarlige kladden lagt over den operative planen, med
+  stiplet ramme, og det den fjerner gjennomstreket; kollegene ser bare den
+  operative planen, med «Ikke publisert» for dagene etter publisert plan.
+  Hver endring går enten i kladden eller i den operative planen, aldri delt,
+  og regnes ut fra det brukeren så i begge lagene: er en berørt celle endret
+  av en annen siden, avvises den, mens andres endringer i andre celler står.
+  Angre og gjør om går ett steg av gangen i laget steget hører til, i
+  rekkefølgen stegene ble gjort, også fra «Angre» i en melding; en operativ
+  endring som tok en vakt ut av kladden, setter den inn igjen når den angres,
+  i samme kall (`Kladdlag.tsx`, `personal_endre_kalender_med_kladd`). En egen
+  angre eller gjør om i ett lag gir stegene i begge lagene som forventet
+  nøyaktig de cellene, de nye revisjonene, så kjeden går gjennom begge lagene
+  i samme celle; en endring fra en annen stopper den. Et vaktfritak alene
+  rører aldri kladden (K-TIL-7). Låsen
+  står i statusboblen og kan også fjernes. Fanen Vaktfordeling viser hvor
+  langt planen er publisert, kladden med endringene per dag og vakttype
+  (det som erstattes under vakttypen det hadde), konfliktene og de udekkede
+  plassene, og har Publiser forslag (med bekreftelse av de udekkede
+  plassene), Avbryt (med bekreftelse) og Trekk tilbake siste publisering.
+  Bekreftelsene gjelder nøyaktig kladden og planen, eller publiseringen, som
+  ble vist; er de endret imens, må det nye grunnlaget ses før det kan
+  bekreftes. Publisering, Avbryt, tilbaketrekking og «Fjern konfliktene» er
+  egne handlinger, ikke steg som kan angres. Feiler hentingen av kalenderen
+  eller kladden, står feilen med «Prøv igjen», og publisering og Avbryt er
+  sperret til det er hentet, også mens «Prøv igjen» eller en ny henting av
+  noe som er vist, pågår. Et svar på et eget kall skriver ikke over en nyere
+  kladd som er hentet imens: kladden hentes da på nytt, og publisering og
+  Avbryt venter til den er hentet. En kladd med lov til å endre den
+  publiserte planen står tom til den publiseres eller avbrytes, så en
+  endring som tok den siste vakten ut, kan angres. Det automatiske forslaget kommer i P4c. Personalikonene tegnes med
+  `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én
   syntetisk medarbeider, og «Avslutt». Valget lagres og håndheves på
@@ -1054,8 +1187,43 @@ bindende detaljspesifikasjon.
   dobbelttelling. Ren leseflate for alle roller; kun merknadsboble ved
   behov. «I kalenderen» er en ordinær knapp til valgt dato. Ingen status
   betyr planlagt til stede, ikke registrert oppmøte. Bare operativ plan,
-  aldri kladd; skill udekket fra upublisert.
-- **Mine vakter**: egne kommende vakter og oppgaver, med lenke til dagen.
+  aldri kladd; skill udekket fra upublisert. Bygd i P5
+  (`src/personal/forside/Dagenidag.tsx`), registrert i
+  `src/forside/registrerte.ts` med funksjonen `personal` og `plass: 'topp'`.
+  Planen hentes med `personal_grunnlag` og `personal_kalender` for måneden
+  som vises (`src/personal/forside/plan.ts`), aldri `personal_kladd`.
+  Grunnlaget og kalenderens dørklokke (`public.personal_klokker`, siste
+  lagrede endring i grunnlaget og hver måned) leses før og etter vaktene, og
+  et lengre tidsrom hentes del for del; er noe endret imens (publisering,
+  tilbaketrekking, en flyttet vakt, rolle, medarbeider eller innlogging),
+  hentes alt på nytt med det nye grunnlaget, så publisert omfang og alle
+  delene hører til samme operative plan. Planen hentes på nytt når kalenderens dørklokke ringer for
+  grunnlaget eller en måned som vises, når dørklokken kobles til igjen, når
+  siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle fire flatene
+  (Dagen i dag, panelet og fanen Mine vakter, vakttallene) sier fra når det
+  som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
+  beskjed, til planen er hentet etter ny tilkobling) og mens en endring
+  hentes. Ringer grunnlaget, vises ingenting av det gamle før planen er
+  hentet på nytt.
+  Feiler en ny henting, vises feilen og ikke det som var hentet; avviser
+  databasen grunnlaget eller vaktene som om kalenderen ikke fantes, vises
+  ingenting. Et svar for en annen innlogging vises aldri.
+- **Mine vakter** (P5, `src/personal/mine/`): egne kommende vakter og
+  oppgaver (statusene i gruppen til stede) i den publiserte planen, fra i
+  dag og et år fram, hentet og holdt fersk som Dagen i dag. På forsiden de
+  tre neste med «Alle mine vakter», også når det neste året er tomt; i fanen `#/kalender/mine` uke for uke,
+  med «Til og med <dato>» og «Vis et år til», så alle kommende kan nås, også
+  oppgaver langt etter publisert plan. Fanen henter sidens grunnlag på nytt
+  når noe utenfor planen kan være endret, så tilgangen til fanen følger med.
+  Hver rad lenker til `#/kalender/dag/<dato>`. Nederst i fanen står
+  Vakttall (A-BEL-06, `Vakttall.tsx`): bare antallet vakter per vakttype og
+  medarbeider i den publiserte planen, for 3 eller 12 måneder eller et
+  selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
+  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Alle som er
+  med i kalenderen minst én dag i tidsrommet, står i tabellen, også med 0
+  (ingen vakter av typen); utvalget avhenger ikke av fritak, vaktandel,
+  kvalifikasjoner eller forventet belastning. Under dem
+  står Varsler med påminnelsene og endringsvarselet (P6, `Kalendervarsler`).
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
   redigering, ikke en sammenpresset tabell.
@@ -1087,6 +1255,20 @@ bindende detaljspesifikasjon.
 - Infrastrukturen er Devs felles varsler på enheten
   ([#600](https://github.com/peohol/ousfar/issues/600)); Personal lager
   ingen egen. Chatvalg styrer ikke kalendervalg.
+
+Bygd i P6 ([#640](https://github.com/peohol/ousfar/issues/640),
+[personal-database.md](personal-database.md), «Påminnelser og
+endringsvarsel»): oppgavetypene er statusene som er fremhevet i oppsettet
+(vaktene og Referent i piloten); høyst tre påminnelser per oppgavetype, fra
+samme dag til sju dager før. Til avklaringen i §3.4 viser påminnelsen verken
+oppgaven eller dagen, og endringsvarselet er alltid nøytralt. Enheten viser
+alltid den faste teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner
+bare Kalender i fagmiljøet brukeren arbeider i (runde 8, docs/chatvarsler.md,
+«Hva varselet viser»): adressen serveren lager, med dagen og fagmiljøet
+(`#/kalender/dag/<dato>/<fagmiljø-ID>`, med tilbud om bytte), åpnes bare fra
+appen, aldri fra varselet, så en tidligere kontos lenke aldri følger med til
+en annen konto på enheten. Valgene står i varselinnstillingene og nederst i «Mine vakter».
+K-VAR-4 følger av de felles varslene (#600) og prøves på enhetene i P7.
 
 | ID | Krav |
 | --- | --- |
@@ -1126,7 +1308,7 @@ går parallelt.
 | **P2c** | Medarbeidere i kalenderen (automatisk tilknytning 1:1 med medlemmene og stillingene, kvalifikasjoner, vaktandel, vaktplanansvarlige) og `Vis som`, med menyvalget | P2b, B2 | K-MED-1–5, K-SKJ-7–8 |
 | **P3** | Kalenderens fire visninger og manuell planlegging: statusboblen, flervalg, filtre, flytting og bytte, overtakelse, merknader og klokkeslett, angre, sanntid, og medarbeidernes egne statuser | P2c, P1, B15b, B16, B17, B18 | A-gruppene STA, KAL, DAG, BOB, MRK, OVT, FLY, FLT, ANG, MED, VAN, FRI, TIL og relevante A-UX; K-UI-1–3, K-KON-5, K-DAT-4, K-DAT-6, K-TIL-6 |
 | **P4** | Vaktplankladden, vaktfordelingen på serveren, vaktbelastningen, lås, redigerbart forslag, samlet publisering og trygg tilbaketrekking (B19), kontrollert mot prototypen og fasiten | P3, #602 | A-gruppene REG, FOR, PUB, FKL og BEL; K-UI-1, K-MED-6, K-TIL-7, K-KLA-1–8, K-DAT-5 |
-| **P5** | Dagen i dag og Mine vakter | P4, #599 | A-NY-09 og A-NY-10 og relevante A-UX; K-UI-1, K-UI-4 |
+| **P5** | Dagen i dag og Mine vakter, med kollegenes faktiske vakttall fra den publiserte planen | P4, #599 | A-NY-09, A-NY-10 og A-BEL-06 og relevante A-UX; K-UI-1, K-UI-4, K-KLA-1 |
 | **P6** | Påminnelser og varsel ved endring | P4, #600, B7, B10 | A-NY-11; K-UI-1, K-VAR-1–4 |
 | **P7** | Samlet produktaksept med syntetiske data i Sandkasse og det lokale testmiljøet, negativ tilgangskontroll, ytelse og mobil. Deretter avklaringen i §3.4 og, etter Peders ja, `på` for OUS Klinisk farmakologi. Første plan starter fra blanke ark | P1–P6 | Hele akseptmatrisen; §3.4 ført inn; Peders ja |
 | **P8** | Avvikling av prototypen, etter verifisert pilot og særskilt beslutning, med kontroll av gamle utrullinger og historikk uten å gjengi innhold | P7 | Peders beslutning |

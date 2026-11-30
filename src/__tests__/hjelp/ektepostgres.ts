@@ -5,6 +5,7 @@
  * produksjonen. Testene lager egne, midlertidige databaser på den.
  */
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { strukturskript } from './migrasjonskjoring'
 
 export const SERVER = process.env.OUSFAR_POSTGRES_URL
 
@@ -24,6 +25,27 @@ export function psql(database: string, sql: string): string {
   })
   if (r.status !== 0) throw new Error(`psql feilet: ${r.stderr || r.error?.message}`)
   return r.stdout.trim()
+}
+
+/**
+ * Lager databasen `navn` med hele databasestrukturen (`strukturskript()`).
+ * Rollene er felles for hele serveren, så når flere testfiler bygger samtidig,
+ * kan to `alter role ... set` i hver sin database støte sammen («tuple
+ * concurrently updated»). Da lages databasen på nytt, høyst fem ganger; alle
+ * andre feil stopper med en gang.
+ */
+export function lagStrukturdatabase(navn: string): void {
+  const skript = strukturskript()
+  for (let forsok = 1; ; forsok++) {
+    psql('postgres', `create database ${navn};`)
+    try {
+      psql(navn, skript)
+      return
+    } catch (feil) {
+      if (forsok >= 5 || !/tuple concurrently updated/.test(String(feil))) throw feil
+      psql('postgres', `drop database if exists ${navn} with (force);`)
+    }
+  }
 }
 
 /**
