@@ -2,12 +2,22 @@
  * Figurene på fagsidene: SVG renset etter en tillatt-liste.
  *
  * En SVG-fil er et XML-dokument som kan inneholde skript, hendelser,
- * HTML (`foreignObject`), animasjoner som bytter lenker, og adresser til
- * eksterne ressurser. Det som lagres og vises, er bare det tegningen trenger:
- * elementene og attributtene i listene under, i SVG-navnerommet, med lenker
- * bare innad i figuren (`#id`) og innebygde punktbilder (`data:image/png` og
- * liknende). Alt annet fjernes med innholdet sitt; kommentarer, metadata,
- * prosesseringsinstruksjoner og navnerommene fra tegneprogrammene også.
+ * HTML (`foreignObject`), animasjoner, og adresser til eksterne ressurser.
+ * Det som lagres og vises, er bare en statisk tegning: elementene og
+ * attributtene i listene under, i SVG-navnerommet, med lenker bare innad i
+ * figuren (`#id`) og innebygde punktbilder (`data:image/png` og liknende).
+ * Stilarkene og `style`-attributtene bygges opp på nytt av reglene og
+ * egenskapene som står i listene, med verdier som bare kan bruke funksjonene
+ * i {@link CSS_FUNKSJONER}; `@`-regler (`@import`, `@font-face`,
+ * `@keyframes` …) og animasjoner og overganger i CSS fjernes, som
+ * SMIL-animasjonene. Alt annet fjernes med innholdet sitt; kommentarer,
+ * metadata, prosesseringsinstruksjoner og navnerommene fra tegneprogrammene
+ * også.
+ *
+ * Arbeidet er avgrenset før det begynner: fila er høyst
+ * {@link SVG_KILDE_MEST} tegn, og treet høyst {@link DYBDE_MEST} nivåer dypt
+ * og {@link DELER_MEST} deler stort. Alt som ikke kan leses, gir et utfall
+ * med grunnen, aldri et unntak.
  *
  * Figuren renses når den velges i editoren, når agentene skriver den
  * (`src/kuratering/endepunkt.ts`), og hver gang en riktekst leses
@@ -61,24 +71,40 @@ const SOM_GRUPPE = new Set(['a'])
 /** Elementene der mellomrom i teksten betyr noe. */
 const TEKSTELEMENTER = new Set(['text', 'tspan', 'textPath', 'title', 'desc', 'style'])
 
-const ATTRIBUTTER = new Set([
-  // Felles
-  'id', 'class', 'style', 'transform', 'transform-origin', 'lang', 'role', 'aria-label', 'aria-hidden',
-  // Geometri
-  'viewBox', 'preserveAspectRatio', 'width', 'height', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy',
-  'r', 'rx', 'ry', 'fx', 'fy', 'fr', 'd', 'points', 'pathLength',
-  // Presentasjon
+/**
+ * Presentasjonsegenskapene: som attributter og i CSS (stilarkene og
+ * `style`). Verdiene deres kontrolleres som CSS ({@link erTrygCssverdi}).
+ */
+const PRESENTASJON = [
   'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap',
   'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset', 'opacity', 'color',
   'display', 'visibility', 'clip-path', 'clip-rule', 'mask', 'filter', 'marker-start', 'marker-mid',
   'marker-end', 'paint-order', 'vector-effect', 'shape-rendering', 'text-rendering', 'image-rendering',
   'color-interpolation', 'color-interpolation-filters', 'stop-color', 'stop-opacity', 'flood-color',
-  'flood-opacity', 'lighting-color', 'overflow', 'mix-blend-mode', 'isolation',
+  'flood-opacity', 'lighting-color', 'overflow', 'mix-blend-mode', 'isolation', 'transform', 'transform-origin',
   // Skrift og tekst
   'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'font-stretch',
   'font-size-adjust', 'text-anchor', 'dominant-baseline', 'alignment-baseline', 'baseline-shift',
-  'letter-spacing', 'word-spacing', 'text-decoration', 'writing-mode', 'direction', 'unicode-bidi',
-  'white-space', 'dx', 'dy', 'rotate', 'textLength', 'lengthAdjust', 'startOffset', 'method', 'spacing', 'side',
+  'letter-spacing', 'word-spacing', 'text-decoration', 'writing-mode', 'direction', 'unicode-bidi', 'white-space',
+]
+const PRESENTASJONSATTRIBUTTER = new Set(PRESENTASJON)
+
+/** Det som kan stå i CSS: presentasjonsegenskapene og noen få til, som tegneprogrammene skriver. */
+const CSS_EGENSKAPER = new Set([
+  ...PRESENTASJON,
+  'font', 'font-feature-settings', 'font-kerning', 'line-height', 'text-transform', 'transform-box',
+  'marker', 'mask-type', 'enable-background', 'x', 'y', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height',
+])
+
+const ATTRIBUTTER = new Set([
+  ...PRESENTASJON,
+  // Felles
+  'id', 'class', 'style', 'lang', 'role', 'aria-label', 'aria-hidden',
+  // Geometri
+  'viewBox', 'preserveAspectRatio', 'width', 'height', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy',
+  'r', 'rx', 'ry', 'fx', 'fy', 'fr', 'd', 'points', 'pathLength',
+  // Tekst
+  'dx', 'dy', 'rotate', 'textLength', 'lengthAdjust', 'startOffset', 'method', 'spacing', 'side',
   // Gradienter, mønstre, utsnitt og markører
   'href', 'gradientUnits', 'gradientTransform', 'spreadMethod', 'offset', 'patternUnits',
   'patternContentUnits', 'patternTransform', 'clipPathUnits', 'maskUnits', 'maskContentUnits',
@@ -95,7 +121,7 @@ const ATTRIBUTTER = new Set([
 /** Innad i figuren, eller et innebygd punktbilde. Aldri en adresse utenfor. */
 const TRYGG_HREF = /^(#[\w.:-]+|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+)$/
 
-/** CSS og attributtverdier: `url(...)` bare til noe i figuren, og ingenting som kan hente eller kjøre noe. */
+/** Attributtverdier: `url(...)` bare til noe i figuren, og ingenting som kan hente eller kjøre noe. */
 const FARLIG_VERDI = /@import|expression\s*\(|javascript:|vbscript:|\\|<\/?\s*style|-moz-binding|behavior\s*:/i
 const URL = /url\s*\(\s*(['"]?)(.*?)\1\s*\)/gi
 
@@ -104,6 +130,82 @@ function erTrygVerdi(verdi: string): boolean {
   for (const [, , adresse] of verdi.matchAll(URL)) if (!/^#[\w.:-]+$/.test(adresse!.trim())) return false
   // Et `url(` som ikke ble lest som en hel url(...) over, kan skjule noe.
   return (verdi.match(/url\s*\(/gi)?.length ?? 0) === [...verdi.matchAll(URL)].length
+}
+
+/**
+ * Funksjonene en CSS-verdi kan bruke: farger, transformasjoner, regning,
+ * filtre og `url(#id)`. Ingen kan hente noe utenfra; `image-set`, `image`,
+ * `cross-fade`, `element`, `attr`, `var` og de andre står ikke her.
+ */
+const CSS_FUNKSJONER = new Set([
+  'url', 'rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'calc', 'min', 'max', 'clamp',
+  'matrix', 'translate', 'translatex', 'translatey', 'rotate', 'scale', 'scalex', 'scaley', 'skew', 'skewx', 'skewy',
+  'blur', 'brightness', 'contrast', 'drop-shadow', 'grayscale', 'hue-rotate', 'invert', 'opacity', 'saturate', 'sepia',
+])
+
+/** En CSS-verdi som bare tegner: kjente funksjoner, `url` bare til `#id`, og ingen tegn som bryter ut av verdien. */
+function erTrygCssverdi(verdi: string): boolean {
+  if (verdi === '' || /[@\\<>{};]/.test(verdi) || !erTrygVerdi(verdi)) return false
+  for (const [, navn] of verdi.matchAll(/([\w-]+)\s*\(/g)) if (!CSS_FUNKSJONER.has(navn!.toLowerCase())) return false
+  // Et `(` uten et funksjonsnavn foran (etter et tegn som ikke er en del av et navn).
+  return !/(^|[^\w\s-])\s*\(/.test(verdi)
+}
+
+const utenKommentarer = (css: string) => css.replace(/\/\*[\s\S]*?(\*\/|$)/g, ' ')
+const sammentrukket = (tekst: string) => tekst.replace(/\s+/g, ' ').trim()
+
+/** Deklarasjonene som er tillatt, som `egenskap:verdi;…`; tom når ingen er det. */
+function rensDeklarasjoner(css: string): string {
+  return utenKommentarer(css)
+    .split(';')
+    .flatMap((deklarasjon) => {
+      const kolon = deklarasjon.indexOf(':')
+      if (kolon < 0) return []
+      const egenskap = sammentrukket(deklarasjon.slice(0, kolon)).toLowerCase()
+      const verdi = sammentrukket(deklarasjon.slice(kolon + 1))
+      return CSS_EGENSKAPER.has(egenskap) && erTrygCssverdi(verdi) ? [`${egenskap}:${verdi}`] : []
+    })
+    .join(';')
+}
+
+/** En selektor som bare velger: navn, klasser, ID-er, attributter og kombinatorer. */
+const TRYGG_SELEKTOR = /^[\w\s.#,>+~*:()[\]="'|^$-]+$/
+
+/**
+ * Et stilark bygd opp på nytt av reglene som er tillatt: vanlige regler med
+ * en trygg selektor og de tillatte deklarasjonene. `@`-regler fjernes med
+ * innholdet sitt, og det som ikke kan leses som en regel, likeså.
+ */
+function rensStilark(css: string): string {
+  const tekst = utenKommentarer(css)
+  const regler: string[] = []
+  let start = 0
+  for (let i = 0; i < tekst.length; i++) {
+    const tegn = tekst[i]
+    if (tegn === ';' || tegn === '}') {
+      // En `@`-regel uten blokk, eller noe løst: det tas ikke med.
+      start = i + 1
+      continue
+    }
+    if (tegn !== '{') continue
+    // Blokken går til den samsvarende `}`, med blokkene inni.
+    let dybde = 1
+    let slutt = i + 1
+    while (slutt < tekst.length && dybde > 0) {
+      if (tekst[slutt] === '{') dybde += 1
+      else if (tekst[slutt] === '}') dybde -= 1
+      slutt += 1
+    }
+    const selektor = sammentrukket(tekst.slice(start, i))
+    const blokk = tekst.slice(i + 1, slutt - 1)
+    if (dybde === 0 && !selektor.startsWith('@') && TRYGG_SELEKTOR.test(selektor) && !blokk.includes('{')) {
+      const deklarasjoner = rensDeklarasjoner(blokk)
+      if (deklarasjoner) regler.push(`${selektor}{${deklarasjoner}}`)
+    }
+    i = slutt - 1
+    start = slutt
+  }
+  return regler.join('')
 }
 
 /** Hvor mye tekst entitetene i en fil til sammen kan bli til; mer avvises før parseren utvider dem. */
@@ -146,7 +248,22 @@ const FEIL = {
   ugyldig: 'Fila kunne ikke leses som SVG.',
   ikkeSvg: 'Fila er ikke en SVG-figur.',
   tom: 'Figuren er tom etter at det som ikke er tillatt, er fjernet.',
+  sammensatt: 'Figuren har for mange eller for dypt nestede deler.',
 } as const
+
+/** Grunnen til at en fil på `tegn` tegn (eller byte) er for stor til å leses, eller `null`. */
+export function forStorSvgfil(tegn: number): string | null {
+  return tegn > SVG_KILDE_MEST ? FEIL.forStorKilde : null
+}
+
+/** Hvor dypt elementene kan stå inni hverandre; tegneprogrammene bruker noen titalls nivåer. */
+const DYBDE_MEST = 256
+
+/** Hvor mange elementer og tekster fila kan ha, også de som fjernes. */
+const DELER_MEST = 200_000
+
+/** Kastes for å stoppe lesingen når fila er for sammensatt. */
+class ForSammensatt extends Error {}
 
 function forStor(tegn: number): string {
   return `Figuren er for stor (${Math.ceil(tegn / 1000)} kB). Største figur er ${SVG_MEST / 1000} kB.`
@@ -160,10 +277,31 @@ function rensAttributt(element: string, a: { uri: string; local: string; prefix:
   const href = (a.uri === XLINK_NAVNEROM || a.uri === '') && a.local === 'href'
   if (href) return TRYGG_HREF.test(verdi.trim()) && (element !== 'image' || verdi.trim().startsWith('data:')) ? ['href', verdi.trim()] : null
   if (a.uri !== '' || !ATTRIBUTTER.has(a.local)) return null
+  if (a.local === 'style') {
+    const stil = rensDeklarasjoner(verdi)
+    return stil ? ['style', stil] : null
+  }
+  if (PRESENTASJONSATTRIBUTTER.has(a.local)) return erTrygCssverdi(sammentrukket(verdi)) ? [a.local, verdi] : null
   return erTrygVerdi(verdi) ? [a.local, verdi] : null
 }
 
-function lesElementer(kilde: string): Element | null {
+/**
+ * Attributtene på et element, renset, hvert navn én gang. `href` går foran
+ * `xlink:href`, som i SVG 2: står begge, gjelder `href`, også når den fjernes.
+ */
+function rensAttributter(element: string, attributter: SaxesTagNS['attributes']): [string, string][] {
+  const alle = Object.values(attributter)
+  const harHref = alle.some((a) => a.uri === '' && a.local === 'href')
+  const ut = new Map<string, string>()
+  for (const a of alle) {
+    if (harHref && a.uri === XLINK_NAVNEROM && a.local === 'href') continue
+    const renset = rensAttributt(element, a)
+    if (renset && !ut.has(renset[0])) ut.set(renset[0], renset[1])
+  }
+  return [...ut]
+}
+
+function lesElementer(kilde: string): Element | 'sammensatt' | null {
   const egne = entiteter(kilde)
   if (!egne) return null
   const parser = new SaxesParser({ xmlns: true, position: false })
@@ -175,7 +313,13 @@ function lesElementer(kilde: string): Element | null {
   parser.on('error', () => {
     feil = true
   })
+  let deler = 0
+  const tell = () => {
+    deler += 1
+    if (deler > DELER_MEST || stabel.length > DYBDE_MEST) throw new ForSammensatt()
+  }
   parser.on('opentag', (tag: SaxesTagNS) => {
+    tell()
     const forelder = stabel.at(-1)
     // Inni noe som er fjernet, fjernes alt.
     if (stabel.length > 0 && forelder === null) return void stabel.push(null)
@@ -185,10 +329,7 @@ function lesElementer(kilde: string): Element | null {
       if (stabel.length === 0) feil = true
       return void stabel.push(null)
     }
-    const attrs = Object.values(tag.attributes).flatMap((a) => {
-      const renset = rensAttributt(lokalt, a)
-      return renset ? [renset] : []
-    })
+    const attrs = rensAttributter(lokalt, tag.attributes)
     const element: Element = { navn: lokalt, attrs, barn: [] }
     if (forelder) forelder.barn.push(element)
     else rot = element
@@ -199,14 +340,17 @@ function lesElementer(kilde: string): Element | null {
   })
   const tekst = (t: string) => {
     const forelder = stabel.at(-1)
-    if (forelder) forelder.barn.push(t)
+    if (!forelder) return
+    tell()
+    forelder.barn.push(t)
   }
   parser.on('text', tekst)
   parser.on('cdata', tekst)
 
   try {
     parser.write(kilde).close()
-  } catch {
+  } catch (e) {
+    if (e instanceof ForSammensatt) return 'sammensatt'
     return null
   }
   return feil ? null : rot
@@ -242,15 +386,14 @@ function skriv(element: Element, iTekst = false): string {
   return barn === '' ? `<${element.navn}${attrs}/>` : `<${element.navn}${attrs}>${barn}</${element.navn}>`
 }
 
-/** Et `<style>`-element med noe farlig i fjernes helt; det samme gjør tomme tekster utenfor tekstelementene. */
+/** Stilarkene bygges opp på nytt av det som er tillatt; et som blir tomt, fjernes. */
 function rensStiler(element: Element): void {
   element.barn = element.barn.filter((b) => {
     if (typeof b === 'string') return true
     if (b.navn === 'style') {
-      const css = b.barn.filter((x): x is string => typeof x === 'string').join('')
-      if (!erTrygVerdi(css)) return false
+      const css = rensStilark(b.barn.filter((x): x is string => typeof x === 'string').join(''))
       b.barn = [css]
-      return true
+      return css !== ''
     }
     rensStiler(b)
     return true
@@ -267,8 +410,11 @@ function forsteTittel(rot: Element): string | null {
   return tekst || null
 }
 
+/** De siste utfallene, etter kilden. Bare kilder som kan være en lagret figur, og til sammen høyst {@link HUSKES_TEGN} tegn. */
 const UTFALL = new Map<string, Svgutfall>()
 const HUSKES = 32
+const HUSKES_TEGN = 4_000_000
+let husketTegn = 0
 
 /**
  * SVG-en renset etter tillatt-listen, eller hvorfor den ikke kan brukes.
@@ -280,22 +426,36 @@ export function rensSvg(kilde: unknown): Svgutfall {
   const husket = UTFALL.get(kilde)
   if (husket) return husket
   const utfall = rensUtenMinne(kilde)
-  if (UTFALL.size >= HUSKES) UTFALL.delete(UTFALL.keys().next().value!)
-  UTFALL.set(kilde, utfall)
+  if (kilde.length <= SVG_MEST) {
+    UTFALL.set(kilde, utfall)
+    husketTegn += kilde.length
+    for (const nokkel of UTFALL.keys()) {
+      if (UTFALL.size <= HUSKES && husketTegn <= HUSKES_TEGN) break
+      UTFALL.delete(nokkel)
+      husketTegn -= nokkel.length
+    }
+  }
   return utfall
 }
 
 function rensUtenMinne(kilde: string): Svgutfall {
-  if (kilde.length > SVG_KILDE_MEST) return { ok: false, feil: FEIL.forStorKilde }
-  // Et byte order mark eller mellomrom foran XML-deklarasjonen er vanlig i filer.
-  const rot = lesElementer(kilde.replace(/^﻿/, '').trimStart())
-  if (!rot) return { ok: false, feil: /<svg[\s>]/i.test(kilde) ? FEIL.ugyldig : FEIL.ikkeSvg }
-  rensRot(rot)
-  rensStiler(rot)
-  if (!harTegning(rot)) return { ok: false, feil: FEIL.tom }
-  const svg = skriv(rot)
-  if (svg.length > SVG_MEST) return { ok: false, feil: forStor(svg.length) }
-  return { ok: true, svg, tittel: forsteTittel(rot) }
+  const forStorFil = forStorSvgfil(kilde.length)
+  if (forStorFil) return { ok: false, feil: forStorFil }
+  try {
+    // Et byte order mark eller mellomrom foran XML-deklarasjonen er vanlig i filer.
+    const rot = lesElementer(kilde.replace(/^\uFEFF/, '').trimStart())
+    if (rot === 'sammensatt') return { ok: false, feil: FEIL.sammensatt }
+    if (!rot) return { ok: false, feil: /<svg[\s>]/i.test(kilde) ? FEIL.ugyldig : FEIL.ikkeSvg }
+    rensRot(rot)
+    rensStiler(rot)
+    if (!harTegning(rot)) return { ok: false, feil: FEIL.tom }
+    const svg = skriv(rot)
+    if (svg.length > SVG_MEST) return { ok: false, feil: forStor(svg.length) }
+    // Den samme strengen når rensingen ikke endret noe, så den ikke holdes to ganger.
+    return { ok: true, svg: svg === kilde ? kilde : svg, tittel: forsteTittel(rot) }
+  } catch {
+    return { ok: false, feil: FEIL.ugyldig }
+  }
 }
 
 /** Adressen figuren vises med i `<img>`. */
@@ -318,18 +478,34 @@ export function svgFingeravtrykk(svg: string): string {
 
 const erObjekt = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
+/** Hvor dypt data fra agentene kan være nestet; et dokument er noen titalls nivåer. */
+const DATADYBDE_MEST = 200
+
+/** Sant når dataene har en figur. Billig: bare typene leses. */
+export function harFigurer(verdi: unknown): boolean {
+  const gaa = (v: unknown, dybde: number): boolean => {
+    if (dybde > DATADYBDE_MEST) return false
+    if (Array.isArray(v)) return v.some((x) => gaa(x, dybde + 1))
+    if (!erObjekt(v)) return false
+    return v.type === FIGURNODE || Object.values(v).some((x) => gaa(x, dybde + 1))
+  }
+  return gaa(verdi, 0)
+}
+
 /**
  * Figurene i data med dokumenter i (som endringene en agent skriver), rensede,
  * med det som ikke kan brukes, som en feil per figur. Resten av dataene er
- * urørt; `rensDokument` tar det andre når teksten leses.
+ * urørt; `rensDokument` tar det andre når teksten leses. Data som er nestet
+ * dypere enn {@link DATADYBDE_MEST} nivåer, avvises.
  */
 export function rensFigurer(verdi: unknown): { verdi: unknown; feil: string[] } {
   const feil: string[] = []
   let nr = 0
-  const gaa = (v: unknown): unknown => {
-    if (Array.isArray(v)) return v.map(gaa)
+  const gaa = (v: unknown, dybde: number): unknown => {
+    if (dybde > DATADYBDE_MEST) throw new ForSammensatt()
+    if (Array.isArray(v)) return v.map((x) => gaa(x, dybde + 1))
     if (!erObjekt(v)) return v
-    const ut = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, gaa(x)]))
+    const ut = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, gaa(x, dybde + 1)]))
     if (ut.type !== FIGURNODE) return ut
     nr += 1
     const attrs = erObjekt(ut.attrs) ? ut.attrs : {}
@@ -340,5 +516,9 @@ export function rensFigurer(verdi: unknown): { verdi: unknown; feil: string[] } 
     }
     return { ...ut, attrs: { ...attrs, svg: svg.svg } }
   }
-  return { verdi: gaa(verdi), feil }
+  try {
+    return { verdi: gaa(verdi, 0), feil }
+  } catch {
+    return { verdi, feil: ['Dataene er for dypt nestet.'] }
+  }
 }

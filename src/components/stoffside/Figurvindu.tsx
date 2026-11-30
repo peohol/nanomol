@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { SVG_FILTYPER, SVG_MEST, rensSvg, svgAdresse } from '../../faginnhold/svg'
+import { SVG_FILTYPER, SVG_MEST, forStorSvgfil, rensSvg, svgAdresse } from '../../faginnhold/svg'
 import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
@@ -29,7 +29,8 @@ export interface FigurvinduProps {
   navn: string
   /** Figuren som byttes, i stedet for en ny. */
   bytter?: boolean
-  onVelg: (svg: string) => void
+  /** Setter inn eller bytter figuren; gir grunnen når det ikke gikk, og vinduet står da åpent med den. */
+  onVelg: (svg: string) => string | null
   onLukk: () => void
 }
 
@@ -66,8 +67,10 @@ export function Figurvindu({ navn, bytter = false, onVelg, onLukk }: FigurvinduP
     // En ny fil erstatter den forrige, også når den ikke kan brukes.
     setValgt(null)
     setFeil(null)
-    if (!erSvgfil(fil)) {
-      setFeil('Velg en SVG-fil (.svg).')
+    // En fil som er for stor, leses ikke i det hele tatt.
+    const avvist = erSvgfil(fil) ? forStorSvgfil(fil.size) : 'Velg en SVG-fil (.svg).'
+    if (avvist) {
+      setFeil(avvist)
       setLeser(false)
       return
     }
@@ -111,7 +114,7 @@ export function Figurvindu({ navn, bytter = false, onVelg, onLukk }: FigurvinduP
           <Button variant="subtle" onClick={onLukk}>
             Avbryt
           </Button>
-          <Button disabled={!valgt} onClick={() => valgt && onVelg(valgt.svg)}>
+          <Button disabled={!valgt} onClick={() => valgt && setFeil(onVelg(valgt.svg))}>
             {bytter ? 'Bytt figuren' : 'Sett inn figuren'}
           </Button>
         </div>

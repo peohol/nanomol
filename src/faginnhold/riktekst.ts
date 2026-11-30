@@ -18,12 +18,13 @@
  * Det som ikke er på lista over tillatte noder og merker, blir ikke vist som
  * formatering — teksten i det beholdes — og lenker må være nettadresser.
  * En figur renses etter tillatt-listen i `svg.ts`; kan den ikke brukes, står
- * bildeteksten igjen som et avsnitt.
+ * bildeteksten igjen som et avsnitt. Figurene hører til fagsidene: andre
+ * tekster renses med `figurer: false`, og der blir bildeteksten et avsnitt.
  */
 import { lesLenkemal } from '../direktelenker/mal'
 import { FORBINDELSESNOKKEL, lesTekstkonsentrasjon } from '../enheter/konsentrasjon'
 import { SITERING } from './referanser'
-import { FIGURNODE, rensSvg } from './svg'
+import { FIGURNODE, rensSvg, type Svgutfall } from './svg'
 
 export interface Tekstmerke {
   type: string
@@ -168,7 +169,13 @@ function siteringsider(attrs: unknown): string[] {
  * Nodene i `innhold`, renset. En node som ikke er tillatt, erstattes av
  * innholdet sitt, så teksten i den ikke går tapt.
  */
-function rensInnhold(innhold: unknown): Riktekstnode[] {
+/** Hva en riktekst kan ha i tillegg til det alle har. */
+interface Rensevalg {
+  /** Figurer (SVG); bare på fagsidene. */
+  figurer: boolean
+}
+
+function rensInnhold(innhold: unknown, valg: Rensevalg): Riktekstnode[] {
   if (!Array.isArray(innhold)) return []
   return innhold.flatMap((node): Riktekstnode[] => {
     if (!erObjekt(node) || typeof node.type !== 'string') return []
@@ -185,10 +192,10 @@ function rensInnhold(innhold: unknown): Riktekstnode[] {
     if (node.type === NODER.direktelenke) return rensDirektelenke(node.attrs)
     if (node.type === NODER.konsentrasjon) return rensKonsentrasjon(node.attrs)
     if (node.type === NODER.linjeskift || node.type === NODER.skillelinje) return [{ type: node.type }]
-    if (node.type === NODER.figur) return rensFigur(node)
-    if (!TILLATTE_NODER.has(node.type) || node.type === NODER.dokument) return rensInnhold(node.content)
+    if (node.type === NODER.figur) return rensFigur(node, valg)
+    if (!TILLATTE_NODER.has(node.type) || node.type === NODER.dokument) return rensInnhold(node.content, valg)
 
-    const content = rensInnhold(node.content)
+    const content = rensInnhold(node.content, valg)
     if (LISTER.has(node.type)) {
       const punkter = content.filter((n) => n.type === NODER.listepunkt)
       return punkter.length > 0 ? [{ type: node.type, content: punkter }] : []
@@ -216,9 +223,9 @@ function tekstnivaI(noder: Riktekstnode[]): Riktekstnode[] {
  * `figurtekst` eller, som agentene kan skrive den, rett i figuren. Kan
  * figuren ikke brukes, står bildeteksten igjen som et avsnitt.
  */
-function rensFigur(node: Record<string, unknown>): Riktekstnode[] {
-  const svg = rensSvg(erObjekt(node.attrs) ? node.attrs.svg : undefined)
-  const tekst = tekstnivaI(rensInnhold(node.content).flatMap((n) => (n.type === NODER.avsnitt ? (n.content ?? []) : [n])))
+function rensFigur(node: Record<string, unknown>, valg: Rensevalg): Riktekstnode[] {
+  const svg: Svgutfall = valg.figurer ? rensSvg(erObjekt(node.attrs) ? node.attrs.svg : undefined) : { ok: false, feil: '' }
+  const tekst = tekstnivaI(rensInnhold(node.content, valg).flatMap((n) => (n.type === NODER.avsnitt ? (n.content ?? []) : [n])))
   const innhold = tekst.length > 0 ? { content: tekst } : {}
   if (!svg.ok) return tekst.length > 0 ? [{ type: NODER.avsnitt, ...innhold }] : []
   return [{ type: NODER.figur, attrs: { svg: svg.svg }, content: [{ type: NODER.figurtekst, ...innhold }] }]
@@ -255,11 +262,12 @@ function blokker(innhold: Riktekstnode[]): Riktekstnode[] {
 
 /**
  * Et dokument fra databasen eller editoren, renset til det som kan vises.
- * Alt som ikke er et dokument, blir et tomt dokument.
+ * Alt som ikke er et dokument, blir et tomt dokument. Med `figurer: false`
+ * (tekstene utenfor fagsidene) blir en figur bildeteksten sin, som et avsnitt.
  */
-export function rensDokument(verdi: unknown): Riktekstdokument {
+export function rensDokument(verdi: unknown, { figurer = true }: Partial<Rensevalg> = {}): Riktekstdokument {
   if (!erObjekt(verdi) || verdi.type !== NODER.dokument) return tomtDokument()
-  return { type: 'doc', content: blokker(rensInnhold(verdi.content)) }
+  return { type: 'doc', content: blokker(rensInnhold(verdi.content, { figurer })) }
 }
 
 /** Sant når dokumentet verken har tekst, siteringer, lenkebrikker, konsentrasjoner eller figurer. */

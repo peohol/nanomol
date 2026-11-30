@@ -610,31 +610,49 @@ og lenker.
 
 Bildeteksten kan også stå rett i figuren (`"content": [{ "type": "text", … }]`);
 den legges da i en `figurtekst`. SVG-en renses etter en tillatt-liste
-(`src/faginnhold/svg.ts`): bare tegneelementene i SVG (former, tekst,
-gradienter, mønstre, utsnitt, markører, filtre og innebygde punktbilder), med
-lenker bare til noe i figuren (`#id`) og punktbilder bare som `data:image/png`,
-`jpeg`, `gif` eller `webp`. Skript, hendelser (`on…`), `foreignObject`,
-animasjoner, metadata, kommentarer, navnerommene fra tegneprogrammene og
-stilark eller verdier som henter noe utenfra (`@import`, `url(https://…)`),
-fjernes. Rotelementet får `viewBox` og naturlig størrelse når fila mangler
-dem. En figur er høyst 500 kB etter rensingen (fila høyst 5 MB). Den renses når
-den velges, når agentene skriver den, og hver gang teksten leses, og vises
-alltid som `<img>`, der nettleseren verken kjører skript eller henter noe. Kan
-den ikke brukes, står bildeteksten igjen som et avsnitt. Teksten i figurens
-`<title>` er det skjermlesere leser; uten den er bildeteksten beskrivelsen.
-Figuren står på en lys flate i begge temaene, siden en SVG ofte har svarte
-streker uten bakgrunn.
+(`src/faginnhold/svg.ts`) til en statisk tegning: bare tegneelementene i SVG
+(former, tekst, gradienter, mønstre, utsnitt, markører, filtre og innebygde
+punktbilder), med lenker bare til noe i figuren (`#id`) og punktbilder bare som
+`data:image/png`, `jpeg`, `gif` eller `webp`; står både `href` og `xlink:href`,
+gjelder `href`, som i SVG 2. Skript, hendelser (`on…`), `foreignObject`,
+SMIL-animasjoner, metadata, kommentarer og navnerommene fra tegneprogrammene
+fjernes. Stilarkene og `style`-attributtene bygges opp på nytt av vanlige
+regler med de tillatte egenskapene (presentasjonsegenskapene og noen få
+skriftegenskaper), med verdier som bare kan bruke farge-, transformasjons-,
+regne- og filterfunksjonene og `url(#id)`; `@`-regler (`@import`,
+`@font-face`, `@keyframes`, `@media`), animasjoner og overganger i CSS og alt
+som kan hente noe (`image-set`, `url(https://…)`) fjernes. Rotelementet får
+`viewBox` og naturlig størrelse når fila mangler dem. En figur er høyst 500 kB
+etter rensingen; fila er høyst 5 MB (vinduet leser ikke en større fil), og
+treet høyst 256 nivåer dypt og 200 000 deler stort. Rensingen gir alltid et
+utfall med grunnen, aldri et unntak. Den gjøres når figuren velges, når
+agentene skriver den, og hver gang teksten leses, og figuren vises alltid som
+`<img>`, der nettleseren verken kjører skript eller henter noe. Kan den ikke
+brukes, står bildeteksten igjen som et avsnitt. Teksten i figurens `<title>` er
+det skjermlesere leser; uten den er bildeteksten beskrivelsen. Figuren står på
+en lys flate i begge temaene, siden en SVG ofte har svarte streker uten
+bakgrunn.
 
-I editoren på fagsidene setter knappen «Figur» inn en figur der markøren står:
-vinduet tar imot en SVG-fil fra filutforskeren eller dratt og sluppet, og viser
-den slik den blir lagret. Markøren står så i bildeteksten, der knappen
+Figurene hører til fagsidene. Noden finnes bare i editorene der knappen er
+slått på (`figurer` i `Rikteksteditor`, som standard der referansene er), og
+tekstene i diskusjonene, idéene og gruppeoppgavene renses med
+`rensDokument(…, { figurer: false })` når de lagres og leses: en figur som
+limes inn der, blir bildeteksten sin.
+
+I editoren på fagsidene setter knappen «Figur» inn en figur der markøren står
+når vinduet åpnes: vinduet tar imot en SVG-fil fra filutforskeren eller dratt
+og sluppet, og viser den slik den blir lagret. Vinduet, fila og stedet i
+teksten (eller figuren som byttes) tas vare på ved «Oppdater nå»; finnes ikke
+stedet lenger i utkastet som kommer tilbake, sier vinduet fra i stedet for å
+sette figuren inn et annet sted. Markøren står så i bildeteksten, der knappen
 «Referanse» setter inn en sitering som ellers i teksten. Enter i bildeteksten
 gir et nytt avsnitt under figuren, og Backspace først i den velger figuren.
-Knappene ved figuren bytter den og fjerner den. Noden står i alle editorene,
-som lenkebrikkene, men knappen bare der referansene er slått på (`figurer` i
-`Rikteksteditor`). Søket finner bildeteksten. Historikken og sammenligningen av
-utgaver viser figurene i et kort som et eget felt, med tittelen, størrelsen og
-et fingeravtrykk, så det synes når en figur er satt inn, byttet eller fjernet.
+Knappene ved figuren bytter den og fjerner den. Søket finner bildeteksten:
+`les_stoffer`, som søket i hele kunnskapsbasen leser, gir figurene uten SVG-en
+(`attrs.svg` er tom), så hver figur ikke går til hver bruker med søket;
+`les_stoff` gir dem som før. Historikken og sammenligningen av utgaver viser
+figurene i et kort som et eget felt, med tittelen, størrelsen og et
+fingeravtrykk, så det synes når en figur er satt inn, byttet eller fjernet.
 Agentene setter inn figurer med `skriv` i kurateringsgrenene
 (`docs/kurateringsgrener.md`, «Figurer»).
 

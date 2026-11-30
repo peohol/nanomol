@@ -118,11 +118,14 @@ en ny. Et kort på en annen side kan ikke endres eller flyttes hit.
 
 En figur settes inn som en `figur`-node i rikteksten i innholdet, med SVG-en
 som tekst i `attrs.svg` og bildeteksten med siteringene i `figurtekst`
-(formen står i `docs/faginnhold.md`, «Figurene»). Endepunktet renser figurene
-før databasen ser dem (`rensFigurer` i `src/faginnhold/svg.ts`): det som ikke
-er tillatt, fjernes, og revisjonen lagres med den rensede SVG-en. Kan en figur
-ikke brukes (ikke SVG, ugyldig XML, tom etter rensingen eller større enn
-500 kB), avvises hele kallet med `22023` og grunnen per figur, som
+(formen står i `docs/faginnhold.md`, «Figurene»). Har kallet figurer,
+kontrollerer endepunktet først agentnøkkelen (`kuratering_agent_kjent`, bare
+for tjenesterollen) og svarer `403` for en ukjent nøkkel uten å rense noe.
+Så renser det figurene før databasen ser dem (`rensFigurer` i
+`src/faginnhold/svg.ts`): det som ikke er tillatt, fjernes, og revisjonen
+lagres med den rensede SVG-en. Kan en figur ikke brukes (ikke SVG, ugyldig
+XML, tom etter rensingen, større enn 500 kB eller for sammensatt), avvises
+hele kallet med `22023` og grunnen per figur, som
 «Figurene kunne ikke brukes. Figur 2: Fila er ikke en SVG-figur.», og ingenting
 lagres. Les forhåndsvisningen for å se figuren slik den blir publisert.
 

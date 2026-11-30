@@ -18,6 +18,8 @@ import type { Innholdselementinnhold } from '../faginnhold/modell'
 import { erTomt, finnNoder, klartekst, NODER, rensDokument, type Riktekstdokument } from '../faginnhold/riktekst'
 import { rensFigurer, rensSvg, SVG_KILDE_MEST, SVG_MEST, svgAdresse } from '../faginnhold/svg'
 import { behandleKuratering } from '../kuratering/endepunkt'
+import { glemBildet, oppdaterOgTaVare } from '../oppdatering/bevaring'
+import { rensInnleggstekst, tekstTilLagring } from '../traad/modell'
 
 afterEach(cleanup)
 
@@ -87,16 +89,77 @@ describe('rensingen av SVG', () => {
     expect(svg).not.toMatch(/andre\.no|svg\+xml/)
   })
 
-  it('fjerner et stilark som importerer eller henter noe, og beholder et som bare tegner', () => {
+  it('bygger stilarkene opp på nytt av det som bare tegner', () => {
     const svg = renset(
       `<svg xmlns="http://www.w3.org/2000/svg">
         <style>@import url(https://andre.no/a.css);</style>
         <style><![CDATA[ .a { fill: url(https://andre.no/x) } ]]></style>
-        <style>.b > .c { fill: red }</style>
+        <style>/* Illustrator */ .b > .c { fill: red; stroke : #000 ; } .d{fill:blue}</style>
         <rect class="b" width="1" height="1"/>
       </svg>`,
     )
-    expect(svg).toBe('<svg xmlns="http://www.w3.org/2000/svg"><style>.b &gt; .c { fill: red }</style><rect class="b" width="1" height="1"/></svg>')
+    expect(svg).toBe('<svg xmlns="http://www.w3.org/2000/svg"><style>.b &gt; .c{fill:red;stroke:#000}.d{fill:blue}</style><rect class="b" width="1" height="1"/></svg>')
+  })
+
+  it('fjerner animasjoner, @-regler og ressurser i CSS, også uten url(...)', () => {
+    const svg = renset(
+      `<svg xmlns="http://www.w3.org/2000/svg">
+        <style>
+          @keyframes snurr { from { transform: rotate(0) } to { transform: rotate(360deg) } }
+          @font-face { font-family: X; src: url(https://andre.no/x.woff) }
+          @media screen { .m { fill: red } }
+          .a { animation: snurr 1s infinite; transition: fill 1s; fill: green }
+          .b { fill: image-set("https://andre.no/x.png" 1x) }
+          .c { background: url(https://andre.no/x.png); cursor: url(x.cur), auto }
+          .d { fill: var(--x); stroke: attr(data-x) }
+          .e { fill: red } } .f { fill: blue }
+        </style>
+        <rect class="a" width="1" height="1" style="animation-name: snurr; fill: image-set('x.png' 1x); stroke: rgb(0, 0, 0)"/>
+        <rect fill="image-set('x.png' 1x)" stroke="rgb(1,2,3)" width="1" height="1" transform="translate(1 2) rotate(3)"/>
+      </svg>`,
+    )
+    expect(svg).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg"><style>.a{fill:green}.e{fill:red}.f{fill:blue}</style>' +
+        '<rect class="a" width="1" height="1" style="stroke:rgb(0, 0, 0)"/>' +
+        '<rect stroke="rgb(1,2,3)" width="1" height="1" transform="translate(1 2) rotate(3)"/></svg>',
+    )
+  })
+
+  it('beholder én href per element, med href foran xlink:href som i SVG 2, og renser til det samme igjen', () => {
+    const kilde = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <defs><circle id="a" r="1"/><circle id="b" r="2"/></defs>
+      <use href="#a" xlink:href="#a"/><use xlink:href="#b" href="#a"/><use href="https://andre.no/x" xlink:href="#b"/>
+    </svg>`
+    const svg = renset(kilde)
+    expect(svg).toContain('<use href="#a"/><use href="#a"/><use/>')
+    expect(renset(svg)).toBe(svg)
+    // Lagret, lest og lagret igjen er figuren den samme.
+    const lagret = rensDokument(JSON.parse(JSON.stringify(rensDokument({ type: 'doc', content: [figur(kilde)] }))))
+    expect(finnNoder(lagret, NODER.figur)[0]!.attrs).toEqual({ svg })
+  })
+
+  it('renser hver normalisering til seg selv', () => {
+    const kilder = [
+      '<svg xmlns="http://www.w3.org/2000/svg" width="50%" height="50%" viewBox="0 0 4 2"><a href="#x"><rect id="x" width="1" height="1"/></a></svg>',
+      '<svg width="20px" height="10"><text xml:space="preserve">  a  </text><text xml:space="x">b</text><rect width="1" height="1"/></svg>',
+      '<?xml version="1.0"?><!-- k --><svg xmlns="http://www.w3.org/2000/svg"><style><![CDATA[ a > b { fill : red } ]]></style><g style=" fill : red ; ; stroke:blue "><path d="M0 0"/></g></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><text>&lt;&amp;&gt;"\'</text><rect width="1" height="1" aria-label="a &quot;b&quot;"/></svg>',
+    ]
+    for (const kilde of kilder) {
+      const svg = renset(kilde)
+      expect(renset(svg)).toBe(svg)
+    }
+  })
+
+  it('avviser en dypt nestet eller svært sammensatt fil med grunnen, uten å kaste', () => {
+    const dyp = `<svg xmlns="http://www.w3.org/2000/svg">${'<g>'.repeat(50_000)}<rect/>${'</g>'.repeat(50_000)}</svg>`
+    expect(rensSvg(dyp)).toEqual({ ok: false, feil: 'Figuren har for mange eller for dypt nestede deler.' })
+    const mange = `<svg xmlns="http://www.w3.org/2000/svg">${'<metadata/>'.repeat(250_000)}<rect/></svg>`
+    expect(rensSvg(mange)).toEqual({ ok: false, feil: 'Figuren har for mange eller for dypt nestede deler.' })
+    // En lagret figur som er slik, vises ikke, men siden tegnes.
+    const dokument = rensDokument({ type: 'doc', content: [figur(dyp, [{ type: 'text', text: 'Teksten står' }])] })
+    expect(dokument.content).toEqual([{ type: 'paragraph', content: [{ type: 'text', text: 'Teksten står' }] }])
+    expect(() => render(<Riktekst dokument={{ type: 'doc', content: [figur(dyp)] } as Riktekstdokument} />)).not.toThrow()
   })
 
   it('beholder teksten, mellomrommene i den og tittelen, og er idempotent', () => {
@@ -345,12 +408,142 @@ describe('figuren i editoren', () => {
     expect(editor.getJSON().content!.map((n) => n.type)).toEqual(['figur', 'paragraph'])
     editor.destroy()
   })
+
+  /** Editoren i feltet, som TipTap henger på det. */
+  const editoren = (navn = 'Tekst') => (screen.getByRole('textbox', { name: navn }) as HTMLElement & { editor: Editor }).editor
+  const avsnitt = (tekst: string) => ({ type: 'paragraph', content: [{ type: 'text', text: tekst }] })
+  const tekst = (t: string) => [{ type: 'text', text: t }]
+  /** Bildetekstene og avsnittene i rekkefølge, og hvilken figur som står hvor. */
+  const blokkene = (dokument: Riktekstdokument | undefined, figurer: Record<string, string>) =>
+    (dokument?.content ?? []).map((n) =>
+      n.type === NODER.figur ? `figur ${Object.entries(figurer).find(([, svg]) => svg === n.attrs?.svg)?.[0] ?? '?'}: ${klartekst(n)}` : klartekst(n),
+    )
+
+  it('leser ikke en fil som er for stor', async () => {
+    const les = vi.spyOn(FileReader.prototype, 'readAsText')
+    visEditor()
+    const vindu = await (async () => {
+      await userEvent.setup().click(await screen.findByRole('button', { name: 'Sett inn figur (SVG)' }))
+      return screen.getByRole('dialog', { name: 'Sett inn figur' })
+    })()
+    const stor = svgfil(ENKEL, 'stor.svg')
+    Object.defineProperty(stor, 'size', { value: SVG_KILDE_MEST + 1 })
+    await act(async () => {
+      fireEvent.drop(vindu.querySelector('.figurvindu__slipp')!, { dataTransfer: { files: [stor] } })
+    })
+    expect(within(vindu).getByRole('alert').textContent).toBe('Fila er for stor. Største SVG-fil er 5 MB.')
+    expect(les).not.toHaveBeenCalled()
+    les.mockRestore()
+  })
+
+  it('setter inn og bytter figuren der vinduet ble åpnet fra, også når vinduet kommer tilbake etter «Oppdater nå»', async () => {
+    const user = userEvent.setup()
+    const svg = { A: renset(ENKEL), B: renset(ENKEL.replace('Kurve', 'B')), ny: renset(ENKEL.replace('Kurve', 'Ny')), byttet: renset(ENKEL.replace('Kurve', 'Byttet')) }
+    let dokument = rensDokument({
+      type: 'doc',
+      content: [avsnitt('Første'), figur(svg.A, tekst('A')), avsnitt('Andre'), figur(svg.B, tekst('B')), avsnitt('Siste')],
+    })
+    let endringer = visEditor({ dokument })
+    /** Appen oppdateres med vinduet åpent, og tegnes opp igjen med utkastet slik det sto. */
+    const oppdater = () => {
+      oppdaterOgTaVare(vi.fn())
+      cleanup()
+      glemBildet()
+      endringer = visEditor({ dokument })
+    }
+
+    // Markøren står sist i «Andre» når vinduet åpnes.
+    await screen.findByRole('button', { name: 'Sett inn figur (SVG)' })
+    editoren().commands.setTextSelection(19)
+    await user.click(screen.getByRole('button', { name: 'Sett inn figur (SVG)' }))
+    let vindu = screen.getByRole('dialog', { name: 'Sett inn figur' })
+    await user.upload(vindu.querySelector('input[type=file]') as HTMLInputElement, svgfil(ENKEL.replace('Kurve', 'Ny'), 'ny.svg'))
+    await within(vindu).findByRole('img', { name: 'Ny' })
+
+    oppdater()
+    vindu = await screen.findByRole('dialog', { name: 'Sett inn figur' })
+    await within(vindu).findByRole('img', { name: 'Ny' })
+    // Markøren i den nye editoren står et annet sted; figuren kommer likevel der vinduet ble åpnet fra.
+    expect(editoren().state.selection.from).not.toBe(19)
+    await user.click(within(vindu).getByRole('button', { name: 'Sett inn figuren' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    dokument = endringer.at(-1)!
+    expect(blokkene(dokument, svg)).toEqual(['Første', 'figur A: A', 'Andre', 'figur ny: ', 'figur B: B', 'Siste'])
+
+    // Bytt den siste figuren, oppdater, og bytt.
+    await user.click(screen.getAllByRole('button', { name: 'Bytt figur' })[2]!)
+    vindu = screen.getByRole('dialog', { name: 'Bytt figur' })
+    await user.upload(vindu.querySelector('input[type=file]') as HTMLInputElement, svgfil(ENKEL.replace('Kurve', 'Byttet'), 'byttet.svg'))
+    await within(vindu).findByRole('img', { name: 'Byttet' })
+    oppdater()
+    vindu = await screen.findByRole('dialog', { name: 'Bytt figur' })
+    await user.click(await within(vindu).findByRole('button', { name: 'Bytt figuren' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(blokkene(endringer.at(-1), svg)).toEqual(['Første', 'figur A: A', 'Andre', 'figur ny: ', 'figur byttet: B', 'Siste'])
+  })
+
+  it('lukker ikke vinduet i stillhet når stedet ikke finnes lenger etter en oppdatering', async () => {
+    const user = userEvent.setup()
+    const dokument = rensDokument({ type: 'doc', content: [avsnitt('Første'), figur(ENKEL, tekst('A')), avsnitt('Andre')] })
+    let endringer = visEditor({ dokument })
+    await user.click(await screen.findByRole('button', { name: 'Bytt figur' }))
+    let vindu = screen.getByRole('dialog', { name: 'Bytt figur' })
+    await user.upload(vindu.querySelector('input[type=file]') as HTMLInputElement, svgfil(ENKEL.replace('Kurve', 'Annen')))
+    await within(vindu).findByRole('img', { name: 'Annen' })
+    oppdaterOgTaVare(vi.fn())
+    cleanup()
+    glemBildet()
+    // Utkastet som kommer tilbake, er et annet enn det vinduet ble åpnet i.
+    endringer = visEditor({ dokument: rensDokument({ type: 'doc', content: [avsnitt('Bare tekst nå')] }) })
+    vindu = await screen.findByRole('dialog', { name: 'Bytt figur' })
+    await user.click(await within(vindu).findByRole('button', { name: 'Bytt figuren' }))
+    expect(within(vindu).getByRole('alert').textContent).toBe('Figuren som skulle byttes, finnes ikke lenger. Lukk vinduet og velg «Bytt figur» ved figuren igjen.')
+    expect(screen.getByRole('dialog', { name: 'Bytt figur' })).toBe(vindu)
+    expect(finnNoder(endringer.at(-1), NODER.figur)).toHaveLength(0)
+  })
+})
+
+describe('figurene utenfor fagsidene', () => {
+  const kopiert = `<figure data-figur="" data-svg="${ENKEL.replace(/"/g, '&quot;')}" class="figur"><img class="figur__bilde" src="${svgAdresse(ENKEL)}" alt=""><div><figcaption class="figur__tekst">Bildetekst</figcaption></div></figure><p>Etter</p>`
+  const limInn = (referanser: boolean) => {
+    // jsdom har ikke utklippstavlehendelsen ProseMirror lager for innlimingen.
+    globalThis.ClipboardEvent ??= class extends Event {
+      clipboardData = null
+    } as unknown as typeof ClipboardEvent
+    const endringer: Riktekstdokument[] = []
+    render(<Rikteksteditor dokument={rensDokument(null)} onEndre={(d) => endringer.push(d)} etikett="Tekst" referanser={referanser} />)
+    ;(screen.getByRole('textbox', { name: 'Tekst' }) as HTMLElement & { editor: Editor }).editor.view.pasteHTML(kopiert)
+    return endringer.at(-1)!
+  }
+
+  it('blir bildeteksten sin når en kopiert figur limes inn i en tekst uten figurer, og står på fagsidene', () => {
+    const utenfor = limInn(false)
+    expect(finnNoder(utenfor, NODER.figur)).toHaveLength(0)
+    expect(klartekst(utenfor)).toContain('Bildetekst')
+    cleanup()
+    const fagside = limInn(true)
+    expect(finnNoder(fagside, NODER.figur)[0]!.attrs).toEqual({ svg: renset(ENKEL) })
+  })
+
+  it('lagres og vises ikke i diskusjoner, idéer og oppgaver', () => {
+    const medFigur = { type: 'doc', content: [figur(ENKEL, [{ type: 'text', text: 'Bildetekst' }]), { type: 'paragraph', content: [{ type: 'text', text: 'Etter' }] }] }
+    expect(tekstTilLagring(medFigur as Riktekstdokument)).toEqual({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Bildetekst' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: 'Etter' }] },
+      ],
+    })
+    expect(tekstTilLagring({ type: 'doc', content: [figur(ENKEL)] } as Riktekstdokument)).toBeNull()
+    expect(finnNoder(rensInnleggstekst(medFigur), NODER.figur)).toHaveLength(0)
+  })
 })
 
 describe('figurene fra agentene', () => {
   const NOKKEL = 'far_' + 'a'.repeat(64)
-  const klient = () => {
-    const rpc = vi.fn().mockResolvedValue({ data: { ok: true }, error: null })
+  /** Databasen: nøkkelen er kjent (eller ikke), og handlingen svarer `{ok: true}`. */
+  const klient = (kjent = true) => {
+    const rpc = vi.fn(async (funksjon: string) => ({ data: funksjon === 'kuratering_agent_kjent' ? kjent : { ok: true }, error: null }))
     return { rpc, klient: { rpc } as unknown as SupabaseClient }
   }
   const skriv = (endringer: unknown[]) =>
@@ -360,27 +553,50 @@ describe('figurene fra agentene', () => {
       body: JSON.stringify({ handling: 'skriv', data: { gren: 'g', forventet_revisjon: 1, endringer } }),
     })
   const sett = (svg: string) => ({ sett: 'k1', innhold: { data: { dokument: { type: 'doc', content: [figur(svg, [{ type: 'text', text: 'Bildetekst' }])] } } } })
+  const handlingen = (rpc: ReturnType<typeof klient>['rpc']) => rpc.mock.calls.find(([f]) => f === 'kuratering_agent') as unknown as [string, { data: unknown }] | undefined
 
-  it('renses før databasen ser dem', async () => {
+  it('renses før databasen ser dem, etter at nøkkelen er kontrollert', async () => {
     const k = klient()
     const svar = await behandleKuratering(skriv([sett(ENKEL.replace('<circle', '<circle onload="x()"'))]), {}, k)
     expect(svar.status).toBe(200)
-    const data = k.rpc.mock.calls[0]![1].data as { endringer: unknown[] }
+    expect(k.rpc.mock.calls.map(([f]) => f)).toEqual(['kuratering_agent_kjent', 'kuratering_agent'])
+    const data = handlingen(k.rpc)![1].data as { endringer: unknown[] }
     expect(finnNoder(data.endringer, NODER.figur)[0]!.attrs).toEqual({ svg: renset(ENKEL) })
     expect(data).toMatchObject({ gren: 'g', forventet_revisjon: 1 })
   })
 
-  it('avvises med grunnen når en figur ikke kan brukes, uten å nå databasen', async () => {
-    const k = klient()
-    const svar = await behandleKuratering(skriv([sett(ENKEL), sett('<p>ikke svg</p>')]), {}, k)
-    expect(svar.status).toBe(400)
-    expect(await svar.json()).toEqual({ kode: '22023', feil: 'Figurene kunne ikke brukes. Figur 2: Fila er ikke en SVG-figur.' })
-    expect(k.rpc).not.toHaveBeenCalled()
+  it('renser ingenting for en ukjent nøkkel', async () => {
+    const k = klient(false)
+    const svar = await behandleKuratering(skriv([sett(ENKEL)]), {}, k)
+    expect(svar.status).toBe(403)
+    expect(await svar.json()).toEqual({ kode: '42501', feil: 'Agentnøkkelen er ukjent eller ikke lenger gyldig.' })
+    expect(k.rpc.mock.calls.map(([f]) => f)).toEqual(['kuratering_agent_kjent'])
   })
 
-  it('lar data uten figurer være urørt', () => {
+  it('avvises med grunnen når en figur ikke kan brukes, uten å sende den til databasen', async () => {
+    const k = klient()
+    const dyp = `<svg xmlns="http://www.w3.org/2000/svg">${'<g>'.repeat(5_000)}<rect/>${'</g>'.repeat(5_000)}</svg>`
+    const svar = await behandleKuratering(skriv([sett(ENKEL), sett('<p>ikke svg</p>'), sett(dyp)]), {}, k)
+    expect(svar.status).toBe(400)
+    expect(await svar.json()).toEqual({
+      kode: '22023',
+      feil: 'Figurene kunne ikke brukes. Figur 2: Fila er ikke en SVG-figur. Figur 3: Figuren har for mange eller for dypt nestede deler.',
+    })
+    expect(handlingen(k.rpc)).toBeUndefined()
+  })
+
+  it('avviser data som er for dypt nestet, uten å kaste', async () => {
+    let dyp: unknown = figur(ENKEL)
+    for (let i = 0; i < 300; i++) dyp = [dyp]
+    expect(rensFigurer({ endringer: dyp }).feil).toEqual(['Dataene er for dypt nestet.'])
+  })
+
+  it('lar data uten figurer være urørt, og spør ikke databasen om nøkkelen', async () => {
     const data = { gren: 'g', endringer: [{ ny: 'x', data: { type: 'doc', content: [{ type: 'paragraph' }] } }] }
     expect(rensFigurer(data)).toEqual({ verdi: data, feil: [] })
+    const k = klient()
+    expect((await behandleKuratering(skriv([{ sett: 'k1', innhold: {} }]), {}, k)).status).toBe(200)
+    expect(k.rpc.mock.calls.map(([f]) => f)).toEqual(['kuratering_agent'])
   })
 })
 
