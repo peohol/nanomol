@@ -25,8 +25,8 @@ export const AVVIS = 'qa-avvis'
 /** Nøkkelen i det lokale lageret for abonnementet på enheten. */
 export const ABONNEMENT = 'qa-pushabonnement'
 
-/** Svarer på `chatvarsel` med en VAPID-nøkkel laget her; gir handlingene som ble bedt om. */
-export async function nokkeltjeneste(kontekst: Kontekst): Promise<string[]> {
+/** Svarer på `chatvarsel` med en VAPID-nøkkel laget her; gir handlingene som ble bedt om, og den offentlige nøkkelen. */
+export async function nokkeltjeneste(kontekst: Kontekst): Promise<{ kall: string[]; nokkel: string }> {
   const par = (await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])) as CryptoKeyPair
   const offentlig = Buffer.from(await webcrypto.subtle.exportKey('raw', par.publicKey)).toString('base64url')
   const kall: string[] = []
@@ -35,7 +35,7 @@ export async function nokkeltjeneste(kontekst: Kontekst): Promise<string[]> {
     kall.push(kropp.handling ?? 'send')
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(kropp.handling === 'nokkel' ? { nokkel: offentlig } : { sendt: 0 }) })
   })
-  return kall
+  return { kall, nokkel: offentlig }
 }
 
 /** Endepunktet push-tjenesten leverer til fra `side` nå, eller `null` når abonnementet er avsluttet. */

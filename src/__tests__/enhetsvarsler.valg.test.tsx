@@ -12,7 +12,7 @@ import { IKKE_AVSLUTTET, type Chatvarsler, type Varseltilstand } from '../chatva
 import { Chatinnstillinger } from '../components/chat/Chatinnstillinger'
 import { meldChatstatus } from '../components/chat/chatstyring'
 import { Enhetsbryter, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
-import { UAVKLART, Uavklartevarsler } from '../components/varsler/Uavklartevarsler'
+import { UAVKLART, Uavklartevarsler, UTEN_STYRING } from '../components/varsler/Uavklartevarsler'
 import { direktemeldingene } from '../direktemeldinger/useDirekte'
 import { lesFormalvalg, VARSELFORMAL } from '../enhetsvarsler/formal'
 import { lyttEtterApning } from '../varsler/bjella'
@@ -673,6 +673,19 @@ describe('bryteren for samme konto i to faner, og varsler som står igjen for en
     n.atferd.avslutt = 'ok'
     await userEvent.click(fane('bryteren').getByRole('button', { name: 'Slå av varslene i denne nettleseren' }))
     await waitFor(() => expect(screen.queryByText(UAVKLART)).toBeNull())
+    expect(n.levert(A)).toBe(false)
+  })
+
+  it('en nettleser uten lås med et abonnement fra før: bryteren sier at den ikke kan vise varsler, og merknaden sier fra og avslutter det', async () => {
+    profil = 'bruker-1'
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', utenLaas: true })
+    const varsler = n.fane()
+    render(<Enhetsbryter varsler={varsler} />)
+    await waitFor(() => expect(screen.getByText(UTEN_STYRING)).toBeTruthy())
+    expect(screen.getByText(VARSELTEKST.ustottet)).toBeTruthy()
+    expect(screen.getByRole<HTMLInputElement>('switch', { name: ENHET }).disabled).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Slå av varslene i denne nettleseren' }))
+    await waitFor(() => expect(screen.queryByText(UTEN_STYRING)).toBeNull())
     expect(n.levert(A)).toBe(false)
   })
 })

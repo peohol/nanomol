@@ -45,13 +45,23 @@
  *   «Oppdateringen»): et abonnement laget av main, med eieren lagret slik main
  *   gjorde, og den gamle tjenestearbeideren aktiv med et varsel med innhold.
  *   Mens appen er lukket, viser den gamle arbeideren det serveren nå sender:
- *   bare den faste teksten. Når appen åpnes i to faner, beholdes
+ *   bare den faste teksten, og (restvinduet) et varsel sendt før
+ *   oppdateringen med innholdet. Når appen åpnes i to faner, beholdes
  *   abonnementet og eieren føres inn på nytt etter at serveren har bekreftet
- *   det; den nye arbeideren tar over mens fanene er åpne, fjerner varslene
- *   den gamle viste, og viser den faste teksten.
+ *   det; den nye arbeideren tar over mens fanene er åpne, fjerner alle
+ *   varslene den gamle viste, og viser den faste teksten;
+ * - K12 logikken fra main (`hjelp/framain/enhet.ts`) i en fane som ikke er
+ *   lastet på nytt, samtidig med en ny: av og på der uten synkronisering
+ *   imellom gir et nytt abonnement som den nye fanen bekrefter hos serveren
+ *   og viser som på, også etter ny lasting. Etter et kontobytte binder et
+ *   påslag i den gamle fanen ikke abonnementet til den gamle kontoen (den nye
+ *   fanen avslutter det), og et avslag der avslutter den nye kontoens
+ *   abonnement, som den nye fanen da viser som av.
  */
-import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { buildSync } from 'esbuild'
+import { oktKakenavn, tilgangstokenFra } from '../../auth/vegg'
 import { EIERNOKKEL, TIDLIGERE_EIERNOKKEL } from '../../chatvarsler/enhet'
 import { tilEnheten } from '@delt/enhetsvarsel'
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
@@ -118,10 +128,13 @@ async function tilMineVakter(side: Side, fagmiljo: string) {
 }
 /** Det siste appen skrev i konsollen (advarsler og feil), til feilmeldingene. */
 const sidelogg: string[] = []
-const lyttPa = (side: Side) =>
+let sidenr = 0
+const lyttPa = (side: Side) => {
+  const nr = ++sidenr
   side.on('console', (m: Side) => {
-    if (['warning', 'error'].includes(m.type())) sidelogg.push(m.text().slice(0, 200))
+    if (['warning', 'error'].includes(m.type())) sidelogg.push(`${nr}: ${m.text().slice(0, 300)}`)
   })
+}
 async function slaa(side: Side, pa: boolean) {
   await innen(15_000, 'bryteren klar', async () => !(await enheten(side).isDisabled()))
   await trykk(side)
@@ -521,19 +534,26 @@ try {
     return `${String(gammelt).split('/').at(-1)} avsluttet av påslaget; ${nytt.split('/').at(-1)} står etter to trykk i fane 3`
   })
 
-  /** Den siste versjonen av tjenestearbeideren på main før P6 (#642), som enhetene har nå. */
-  const ARBEIDER_PA_MAIN = '6eff727cd6d28aa72051422ab9d3c4c7525d7d75'
+  /** Versjonen fra main før P6 (#642), som enhetene og fanene som ikke er lastet på nytt, har: kopiene i `hjelp/framain/`. */
+  const framain = new URL('../hjelp/framain/', import.meta.url)
+  /** En ny nettleser med `brukernavn` logget inn, varsler tillatt, og push-tjenesten og nøkkelen etterlignet. */
+  async function nyNettleser(brukernavn: string, passord: string) {
+    const side: Side = await miljo.brukerside(brukernavn, passord, { viewport: { width: 1300, height: 900 } })
+    const k = side.context()
+    await k.grantPermissions(['notifications'])
+    const { nokkel } = await nokkeltjeneste(k)
+    await falskPushtjeneste(k)
+    return { side, k, nokkel }
+  }
+  const tomAlle = () => sql(`delete from public.pushabonnementer where bruker_id in ${begge}`)
+
   await kpunkt('K11 oppdateringen fra main: abonnementet beholdes, og den nye tjenestearbeideren tar over og fjerner de gamle varslene', async () => {
     if (to && !to.isClosed()) await to.close()
-    sql(`delete from public.pushabonnementer where bruker_id in ${begge}`)
-    const gammel = execFileSync('git', ['show', `${ARBEIDER_PA_MAIN}:public/chatvarsler.js`], { encoding: 'utf8' })
+    tomAlle()
+    const gammel = readFileSync(new URL('chatvarsler.js', framain), 'utf8')
     const fraMain = createHash('sha256').update(gammel).digest('hex')
     // En ny nettleser med versjonen fra main: tjenestearbeideren og eieren slik main lagret den.
-    const forste: Side = await miljo.brukerside('qa-kal-bo', boPassord, { viewport: { width: 1300, height: 900 } })
-    const k = forste.context()
-    await k.grantPermissions(['notifications'])
-    await nokkeltjeneste(k)
-    await falskPushtjeneste(k)
+    const { side: forste, k } = await nyNettleser('qa-kal-bo', boPassord)
     const ARBEIDER = '**/chatvarsler.js'
     await k.route(ARBEIDER, (route: Side) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'cache-control': 'no-cache' }, body: gammel }))
     await forste.reload()
@@ -556,14 +576,17 @@ try {
     await forste.close()
     const lukket = await vistEtterPush(tom, tilEnheten(INNHOLD), true)
     krev(fast(lukket) && lukket.sti === '#/chat', `appen lukket: ${JSON.stringify(lukket)}`)
-    krev((await visteVarsler(k)).length === 2, 'varselet med innhold er borte før oppdateringen')
+    // Restvinduet: et varsel serveren sendte før oppdateringen, som push-tjenesten leverer først nå, viser den gamle arbeideren med innholdet.
+    const sendtFor = await vistEtterPush(tom, { ...INNHOLD, tittel: 'QA-gruppa 2', merke: 'qa-2' }, true)
+    krev(sendtFor.tittel === 'QA-gruppa 2', `sendt før oppdateringen: ${JSON.stringify(sendtFor)}`)
+    krev((await visteVarsler(k)).length === 3, 'et varsel er borte før oppdateringen')
     // Appen åpnes i to faner med den nye koden; abonnementet beholdes og eieren føres inn etter serveren.
     await k.unroute(ARBEIDER)
     const faner: Side[] = []
     for (let i = 0; i < 2; i++) {
       const side: Side = await k.newPage()
       await tilMineVakter(side, SANDKASSE)
-      krev(await paa(side), `fane ${i + 1} viser av etter oppdateringen`)
+      await innen(15_000, `fane ${i + 1} viser på etter oppdateringen`, () => paa(side))
       faner.push(side)
     }
     await tom.close()
@@ -591,7 +614,101 @@ try {
     await varsler(faner[0]).scrollIntoViewIfNeeded()
     await bilde(faner[0], 'k11-etter-oppdateringen')
     await k.close()
-    return `main ${fraMain.slice(0, 8)}; eieren ført inn etter ${(eierskap / 1000).toFixed(1)} s; ${endepunkt!.split('/').at(-1)} beholdt`
+    return `main ${fraMain.slice(0, 8)}; eieren ført inn etter ${(eierskap / 1000).toFixed(1)} s; ${endepunkt!.split('/').at(-1)} beholdt; tre gamle varsler fjernet`
+  })
+
+  /**
+   * Logikken fra main (`hjelp/framain/enhet.ts`) i en fane i nettleseren, som en fane som ikke er lastet på nytt:
+   * på en tom side i appens adresse, så den ikke har den nye koden, med serverkallene med innloggingen som gjelder i
+   * nettleseren når de sendes, slik main gjorde (sendt herfra, med økten fra informasjonskapselen), og nøkkelen fra
+   * `nokkeltjeneste`. Gir funksjoner som kjører `slaPa` og `slaAv` der.
+   */
+  async function gammelFane(k: Side, vapid: string) {
+    const kode = buildSync({ entryPoints: [new URL('enhet.ts', framain).pathname], bundle: true, format: 'iife', globalName: 'OusfarFraMain', write: false }).outputFiles[0]!.text
+    const TOM = `${miljo.url}/qa-gammel-fane.html`
+    await k.route(TOM, (route: Side) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>gammel fane</title>' }))
+    await k.exposeFunction('qaGammelRpc', async (navn: string, kropp: object) => {
+      const kaker = (await k.cookies(miljo.url)) as { name: string; value: string }[]
+      const token = tilgangstokenFra(kaker.map((c) => `${c.name}=${c.value}`).join('; '), oktKakenavn(s.API_URL))
+      if (!token) throw new Error('Ikke logget inn.')
+      const svar = await fetch(`${s.API_URL}/rest/v1/rpc/${navn}`, {
+        method: 'POST',
+        headers: { apikey: s.PUBLISHABLE_KEY, Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(kropp),
+      })
+      if (!svar.ok) throw new Error(`${navn}: ${svar.status} ${await svar.text()}`)
+    })
+    const side: Side = await k.newPage()
+    await side.goto(TOM)
+    await side.addScriptTag({ content: kode })
+    await side.evaluate(
+      ([nokkel, grunn]: [string, string]) => {
+        const g = globalThis as unknown as {
+          OusfarFraMain: { lagChatvarsler: (avh: unknown) => unknown }
+          qaGammelRpc: (navn: string, kropp: object) => Promise<void>
+          qaGammel: unknown
+        }
+        g.qaGammel = g.OusfarFraMain.lagChatvarsler({
+          navigator,
+          vindu: window,
+          lager: localStorage,
+          server: {
+            nokkel: async () => nokkel,
+            lagre: (a: object) => g.qaGammelRpc('lagre_pushabonnement', a),
+            slett: (endepunkt: string) => g.qaGammelRpc('slett_pushabonnement', { endepunkt }),
+          },
+          grunnadresse: grunn,
+        })
+      },
+      [vapid, `${miljo.url}/`],
+    )
+    type Gammel = { slaPa: (b: string) => Promise<string>; slaAv: () => Promise<string> }
+    return {
+      slaPa: (bruker: string) => side.evaluate((b: string) => ((globalThis as unknown as { qaGammel: Gammel }).qaGammel.slaPa(b)), bruker) as Promise<string>,
+      slaAv: () => side.evaluate(() => (globalThis as unknown as { qaGammel: Gammel }).qaGammel.slaAv()) as Promise<string>,
+    }
+  }
+  const eierskapI = async (side: Side) => JSON.parse((await side.evaluate((n: string) => localStorage.getItem(n), EIERNOKKEL)) ?? 'null') as { konto: string; endepunkt: string } | null
+
+  await kpunkt('K12 en fane med koden fra main samtidig med en ny: av og på der beholder det nye abonnementet, og etter et kontobytte binder den det ikke til den gamle kontoen', async () => {
+    tomAlle()
+    const { side: ny, k, nokkel } = await nyNettleser('qa-kal-bo', boPassord)
+    await ny.reload()
+    await tilMineVakter(ny, SANDKASSE)
+    await slaa(ny, true)
+    const e1 = (await levertTil(ny))!
+    const gammel = await gammelFane(k, nokkel)
+    // Av og på i den gamle fanen, uten synkronisering imellom.
+    krev((await gammel.slaAv()) === 'av', 'den gamle slo ikke av')
+    krev((await gammel.slaPa(boId)) === 'pa', 'den gamle slo ikke på')
+    const e2 = (await levertTil(ny))!
+    krev(e2 !== null && e2 !== e1, `abonnementet etter den gamle: ${e2}`)
+    await innen(15_000, 'eieren for det nye abonnementet', async () => (await eierskapI(ny))?.endepunkt === e2)
+    await innen(15_000, 'den nye fanen viser på', () => paa(ny))
+    krev(abonnementer(boId) === e2 && (await levertTil(ny)) === e2, `Bo: ${abonnementer(boId)}, på enheten: ${await levertTil(ny)}`)
+    await ny.reload()
+    await tilMineVakter(ny, SANDKASSE)
+    await innen(15_000, 'på etter ny lasting', () => paa(ny))
+    krev(abonnementer(boId) === e2 && (await levertTil(ny)) === e2, 'abonnementet er avsluttet etter ny lasting')
+    // Kontobytte: Bo logger ut i den nye fanen, qa-admin logger inn og slår på; den gamle tror fortsatt at Bo er logget inn.
+    await loggUt(ny)
+    await loggInn(ny, 'qa-admin', adminpassord)
+    await tilMineVakter(ny, SANDKASSE)
+    await slaa(ny, true)
+    const e3 = (await levertTil(ny))!
+    await gammel.slaPa(boId).catch(() => undefined)
+    await innen(15_000, 'abonnementet den gamle tok, avsluttet', async () => (await levertTil(ny)) === null)
+    await innen(15_000, 'den nye fanen viser av', async () => !(await paa(ny)))
+    krev(abonnementer(boId) === '', `Bo fikk en rad: ${abonnementer(boId)}`)
+    // Den gamle slår av etter kontobyttet: qa-admin sitt nye abonnement avsluttes, og den nye fanen viser av.
+    await slaa(ny, true)
+    const e4 = (await levertTil(ny))!
+    await gammel.slaAv()
+    await innen(15_000, 'av etter den gamle', async () => !(await paa(ny)) && (await levertTil(ny)) === null)
+    krev(abonnementer(boId) === '' && !abonnementer(adminId).includes(e4), `rader: Bo ${abonnementer(boId)}, qa-admin ${abonnementer(adminId)}`)
+    await bilde(ny, 'k12-etter-den-gamle-fanen')
+    await k.close()
+    return `${[e1, e2, e3, e4].map((e) => e.split('/').at(-1)).join(' → ')}`
   })
 } finally {
   rydd()

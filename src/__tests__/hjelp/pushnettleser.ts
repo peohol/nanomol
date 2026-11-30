@@ -7,11 +7,14 @@
  * kontoen det gjelder, og et endepunkt som står på en annen konto, lagres
  * ikke. Push-tjenesten leverer bare til abonnementer som står på enheten
  * (`levert`), også når raden står hos serveren. Varslene som vises, står i
- * `vist`. Bare syntetiske kontoer.
+ * `vist`. `gammelFane()` er en fane med versjonen fra main
+ * (`framain/enhet.ts`), som ikke er lastet på nytt etter oppdateringen. Bare
+ * syntetiske kontoer.
  */
 import { vi } from 'vitest'
 import { AnnenKonto } from '../../auth/annenkonto'
 import { EIERNOKKEL, EndepunktOpptatt, TIDLIGERE_EIERNOKKEL, lagChatvarsler, type Chatvarsler, type Lagretabonnement, type Varselserver } from '../../chatvarsler/enhet'
+import { lagChatvarsler as lagFraMain } from './framain/enhet'
 
 export const NOKKEL = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
 export const NYTT = 'https://fcm.googleapis.com/fcm/send/ny'
@@ -86,6 +89,8 @@ export interface Nettleseroppsett {
   rader?: Record<string, string>
   /** Uten Web Locks i nettleseren. */
   utenLaas?: boolean
+  /** Uten lokalt lager i de nye fanene (det kaster, eller er slått av). */
+  utenLager?: boolean
   /** Hver fane med sin egen lås, som før låsen var felles (bare for å vise hva låsen gjør). */
   laasPerFane?: boolean
   /** Hvordan nettleseren svarer på `unsubscribe` og avlesningen av abonnementet; kan byttes underveis (`atferd`). */
@@ -110,6 +115,7 @@ export function falskNettleser({
   endepunkter = [],
   rader = {},
   utenLaas = false,
+  utenLager = false,
   laasPerFane = false,
   avslutt = 'ok',
   les = 'ok',
@@ -222,32 +228,38 @@ export function falskNettleser({
   const fanelyttere = new Map<number, Set<(nokkel: string | null) => void>>()
   let faner = 0
 
+  const vindu = {
+    isSecureContext: true,
+    matchMedia: () => ({ matches: false }) as MediaQueryList,
+    ...(stotte && { PushManager: {}, Notification: Notification as unknown as typeof globalThis.Notification }),
+  }
+  /** Det lokale lageret slik fane `nr` ser det: en endring meldes til de andre fanene (`storage`). */
+  const lageretI = (nr: number) => {
+    const meldAndre = (nokkel: string) => {
+      for (const [n, l] of fanelyttere) if (n !== nr) for (const f of l) f(nokkel)
+    }
+    return {
+      getItem: (k: string) => lager.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        lager.set(k, v)
+        meldAndre(k)
+      },
+      removeItem: (k: string) => {
+        lager.delete(k)
+        meldAndre(k)
+      },
+    }
+  }
+
   /** En fane; `innlogget` erstatter avlesningen av innloggingen i den (som en som ikke svarer). */
   function fane(innlogget: () => Promise<string | null> = async () => okt.konto): Chatvarsler {
     const nr = ++faner
     const lyttere = new Set<(nokkel: string | null) => void>()
     fanelyttere.set(nr, lyttere)
-    const meldAndre = (nokkel: string) => {
-      for (const [n, l] of fanelyttere) if (n !== nr) for (const f of l) f(nokkel)
-    }
     return lagChatvarsler({
       navigator,
-      vindu: {
-        isSecureContext: true,
-        matchMedia: () => ({ matches: false }) as MediaQueryList,
-        ...(stotte && { PushManager: {}, Notification: Notification as unknown as typeof globalThis.Notification }),
-      },
-      lager: {
-        getItem: (k) => lager.get(k) ?? null,
-        setItem: (k, v) => {
-          lager.set(k, v)
-          meldAndre(k)
-        },
-        removeItem: (k) => {
-          lager.delete(k)
-          meldAndre(k)
-        },
-      },
+      vindu,
+      lager: utenLager ? null : lageretI(nr),
       server,
       innlogget,
       laas: utenLaas ? null : laasPerFane ? lagLaas() : felles,
@@ -259,6 +271,29 @@ export function falskNettleser({
       frist,
       serverfrist,
       operasjonsfrist,
+    })
+  }
+
+  /**
+   * En fane med versjonen fra main, som ikke er lastet på nytt: den holder
+   * ikke låsen, skriver bare den gamle nøkkelen, og kaller serveren med den
+   * innloggingen som gjelder i nettleseren når kallet sendes (main bandt ikke
+   * kallene til en konto).
+   */
+  function gammelFane() {
+    const nr = ++faner
+    fanelyttere.set(nr, new Set())
+    const somInnlogget = (kall: (bruker: string) => Promise<void>) => (okt.konto === null ? Promise.reject(new Error('Ikke logget inn.')) : kall(okt.konto))
+    return lagFraMain({
+      navigator,
+      vindu,
+      lager: lageretI(nr),
+      server: {
+        nokkel: () => server.nokkel(),
+        lagre: (a) => somInnlogget((b) => server.lagre(a, b)),
+        slett: (e) => somInnlogget((b) => server.slett(e, b)),
+      },
+      grunnadresse: 'https://ousfar.example/',
     })
   }
 
@@ -287,6 +322,7 @@ export function falskNettleser({
 
   return {
     fane,
+    gammelFane,
     holdTilbake,
     /** Abonnementet på enheten fra før (`abonnement`). */
     fra,

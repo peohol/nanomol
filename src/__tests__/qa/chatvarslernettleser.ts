@@ -96,7 +96,7 @@ try {
   const ada: Side = await miljo.brukerside('qa-chat-ada', pw.ada, { viewport: { width: 1440, height: 900 } })
   const kontekst = ada.context()
   await kontekst.grantPermissions(['notifications'])
-  const kall = await nokkeltjeneste(kontekst)
+  const { kall } = await nokkeltjeneste(kontekst)
   await falskPushtjeneste(kontekst)
   await ada.reload()
 

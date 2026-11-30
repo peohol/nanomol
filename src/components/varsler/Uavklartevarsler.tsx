@@ -6,11 +6,15 @@ import { Button } from '../Button'
 
 export const UAVKLART =
   'Varsler er fortsatt slått på i denne nettleseren for en konto som ikke er logget inn. Varslene viser bare «Du har et nytt varsel».'
+/** Nettleseren kan ikke styre varslene fra appen (uten lås eller lokalt lager), men et abonnement fra før står. */
+export const UTEN_STYRING =
+  'Varsler er fortsatt slått på i denne nettleseren, men den lar ikke OUSFAR styre dem lenger. Slå dem av her, eller i nettleserens innstillinger for siden.'
 
 /**
  * Sier fra når enheten har et abonnement som ikke hører til `konto` (eller
  * noen, på innloggingssiden): nettleseren avsluttet det ikke ved utlogging
- * eller kontobytte (docs/chatvarsler.md, «Abonnementet»). Brukeren kan
+ * eller kontobytte, eller nettleseren kan ikke styre varslene lenger
+ * (docs/chatvarsler.md, «Abonnementet»). Brukeren kan
  * avslutte det her; ellers vises veien til nettleserens innstillinger.
  * Leses på nytt når enheten kan være endret, også i en annen fane.
  */
@@ -56,7 +60,7 @@ export function Uavklartevarsler({ konto, varsler = standard }: { konto: string 
 
   return (
     <div className="uavklartevarsler" role="status">
-      <p>{UAVKLART}</p>
+      <p>{uavklart.utenStyring ? UTEN_STYRING : UAVKLART}</p>
       <Button variant="kant" disabled={rydder} onClick={() => void rydd()}>
         Slå av varslene i denne nettleseren
       </Button>

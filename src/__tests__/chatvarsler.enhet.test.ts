@@ -495,11 +495,11 @@ describe('utlogging mens nettleseren eller serveren ikke svarer', () => {
     expect(n.levert(A)).toBe(true)
     expect(n.hosServeren.get(A)).toBe('bruker-1')
     n.byttKonto(null)
-    expect(await n.en.uavklart(null)).toEqual({ endepunkt: A })
+    expect(await n.en.uavklart(null)).toEqual({ endepunkt: A, utenStyring: false })
     // Bruker-2 logger inn: bryteren sier fra.
     n.byttKonto('bruker-2')
     await expect(n.to.synk('bruker-2')).rejects.toThrow(IKKE_AVSLUTTET)
-    expect(await n.to.uavklart('bruker-2')).toEqual({ endepunkt: A })
+    expect(await n.to.uavklart('bruker-2')).toEqual({ endepunkt: A, utenStyring: false })
     await expect(n.to.ryddEnheten('bruker-2', A)).rejects.toThrow(IKKE_AVSLUTTET)
     // Nettleseren svarer igjen: «Slå av varslene i denne nettleseren» avslutter det, uten serveren.
     n.atferd.avslutt = 'ok'
@@ -513,9 +513,9 @@ describe('utlogging mens nettleseren eller serveren ikke svarer', () => {
   it('sier ikke fra om abonnementet til den som er logget inn, eller når det ikke finnes; sier fra når nettleseren ikke svarer', async () => {
     const n = toFaner()
     expect(await n.en.uavklart('bruker-1')).toBeNull()
-    expect(await n.en.uavklart('bruker-2')).toEqual({ endepunkt: A })
+    expect(await n.en.uavklart('bruker-2')).toEqual({ endepunkt: A, utenStyring: false })
     n.atferd.les = 'avvist'
-    expect(await n.en.uavklart('bruker-1')).toEqual({ endepunkt: null })
+    expect(await n.en.uavklart('bruker-1')).toEqual({ endepunkt: null, utenStyring: false })
     n.atferd.les = 'ok'
     await n.en.slaAv('bruker-1')
     expect(await n.en.uavklart(null)).toBeNull()
@@ -554,7 +554,7 @@ describe('en gammel opprydding rører aldri den nye kontoens abonnement', () => 
 
   it('rydder bare det abonnementet merknaden viste', async () => {
     const n = igjen()
-    expect(await n.en.uavklart(null)).toEqual({ endepunkt: A })
+    expect(await n.en.uavklart(null)).toEqual({ endepunkt: A, utenStyring: false })
     await n.en.ryddEnheten(null, 'https://fcm.googleapis.com/fcm/send/et-annet')
     expect(n.levert(A)).toBe(true)
     await n.en.ryddEnheten(null, A)
@@ -563,7 +563,7 @@ describe('en gammel opprydding rører aldri den nye kontoens abonnement', () => 
 
   it('«Slå av varslene» fra en innloggingsside som står igjen, rører ikke abonnementet etter at kontoen har logget inn igjen', async () => {
     const n = igjen()
-    expect(await n.en.uavklart(null)).toEqual({ endepunkt: A })
+    expect(await n.en.uavklart(null)).toEqual({ endepunkt: A, utenStyring: false })
     // Bruker-1 logger inn i fane 2; nå er abonnementet hens eget.
     n.byttKonto('bruker-1')
     expect(await n.to.uavklart('bruker-1')).toBeNull()
@@ -572,15 +572,25 @@ describe('en gammel opprydding rører aldri den nye kontoens abonnement', () => 
     expect(await n.to.tilstand('bruker-1')).toBe('pa')
   })
 
-  it('eieren gjelder bare endepunktet den ble ført inn for', async () => {
-    const n = igjen()
-    n.byttKonto('bruker-1')
-    // Nettleseren har byttet abonnementet; eieren i lageret gjelder det gamle.
-    n.lager.set(EIERNOKKEL, JSON.stringify({ konto: 'bruker-1', endepunkt: 'https://fcm.googleapis.com/fcm/send/gammelt', kl: 0 }))
-    expect(await n.en.tilstand('bruker-1')).toBe('av')
-    expect(await n.en.uavklart('bruker-1')).toEqual({ endepunkt: A })
-    await n.en.synk('bruker-1')
-    expect(n.levert(A)).toBe(false)
+  it('eieren for et annet endepunkt er ubekreftet: abonnementet står av til serveren har bekreftet det for kontoen, og avsluttes når det står på en annen', async () => {
+    for (const [paServeren, beholdes] of [
+      ['bruker-1', true],
+      ['bruker-2', false],
+    ] as const) {
+      const n = igjen()
+      n.byttKonto('bruker-1')
+      n.hosServeren.set(A, paServeren)
+      // Abonnementet er byttet uten at eieren med endepunktet ble ført inn (som fra en fane med den forrige versjonen).
+      n.lager.set(EIERNOKKEL, JSON.stringify({ konto: 'bruker-1', endepunkt: 'https://fcm.googleapis.com/fcm/send/gammelt', kl: 0 }))
+      expect(await n.en.tilstand('bruker-1')).toBe('av')
+      expect(await n.en.uavklart('bruker-1')).toBeNull()
+      expect(await n.en.uavklart('bruker-2')).toEqual({ endepunkt: A, utenStyring: false })
+      await n.en.synk('bruker-1')
+      expect(n.levert(A)).toBe(beholdes)
+      expect(n.eierAvEndepunkt()).toBe(beholdes ? A : null)
+      expect(await n.en.tilstand('bruker-1')).toBe(beholdes ? 'pa' : 'av')
+      expect(n.hosServeren.get(A)).toBe(paServeren)
+    }
   })
 
   it('en utlogging som avslutter sent, glemmer ikke eieren av abonnementet den samme kontoen slår på etter ny innlogging', async () => {
@@ -758,7 +768,8 @@ describe('oppdateringen fra en versjon før runde 8, med eieren som bare kontoen
   it('beholder abonnementet til en vanlig bruker: synkroniseringen får det bekreftet hos serveren og fører inn endepunktet', async () => {
     const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' } })
     const en = n.fane()
-    expect(await en.tilstand('bruker-1')).toBe('pa')
+    // Ubekreftet til serveren har svart.
+    expect(await en.tilstand('bruker-1')).toBe('av')
     expect(await en.uavklart('bruker-1')).toBeNull()
     await en.synk('bruker-1')
     expect(n.levert(A)).toBe(true)
@@ -787,9 +798,11 @@ describe('oppdateringen fra en versjon før runde 8, med eieren som bare kontoen
     await expect(en.synk('bruker-1')).rejects.toThrow('nettverksfeil')
     expect(n.levert(A)).toBe(true)
     expect([n.eier(), n.tidligereEier()]).toEqual([null, 'bruker-1'])
-    expect(await en.tilstand('bruker-1')).toBe('pa')
+    expect(await en.tilstand('bruker-1')).toBe('av')
+    expect(await en.uavklart('bruker-1')).toBeNull()
     await en.synk('bruker-1')
     expect(n.eierAvEndepunkt()).toBe(A)
+    expect(await en.tilstand('bruker-1')).toBe('pa')
   })
 
   it('skriver eieren også slik en fane med den forrige versjonen leser den, og fjerner den der når abonnementet avsluttes', async () => {
@@ -826,6 +839,153 @@ describe('oppdateringen fra en versjon før runde 8, med eieren som bare kontoen
     await en.synk('bruker-1')
     expect(n.levert(a.endpoint)).toBe(true)
     expect(n.eierAvEndepunkt()).toBe(a.endpoint)
+  })
+})
+
+describe('en fane med versjonen fra main samtidig med nye faner (hjelp/framain/enhet.ts)', () => {
+  /** Etter oppdateringen: abonnementet A er ført over for bruker-1 med begge nøklene, og en fane med versjonen fra main står åpen. */
+  async function overfort(valg: Nettleseroppsett = {}) {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, ...valg })
+    const ny = n.fane()
+    await ny.synk('bruker-1')
+    expect(n.eierAvEndepunkt()).toBe(A)
+    return { ...n, ny, gammel: n.gammelFane() }
+  }
+  /** Venter til de nye fanene er ferdige med det de gjør etter en endring i den gamle. */
+  const rolig = async (ny: { tilstand: (b: string) => Promise<unknown> }) => {
+    await pause(5)
+    await ny.tilstand('bruker-1')
+  }
+
+  it('den gamle slår av og på igjen uten synkronisering imellom: det nye abonnementet, raden og bryteren står', async () => {
+    const n = await overfort({ endepunkter: ['https://fcm.googleapis.com/fcm/send/e2'] })
+    const E2 = 'https://fcm.googleapis.com/fcm/send/e2'
+    await n.gammel.slaAv()
+    expect(await n.gammel.slaPa('bruker-1')).toBe('pa')
+    await vi.waitFor(() => expect(n.eierAvEndepunkt()).toBe(E2))
+    expect(n.levert(E2)).toBe(true)
+    expect(n.hosServeren.get(E2)).toBe('bruker-1')
+    expect(await n.ny.tilstand('bruker-1')).toBe('pa')
+    // Neste innlogging eller lasting beholder det også.
+    await n.ny.synk('bruker-1')
+    expect(n.levert(E2)).toBe(true)
+    expect(n.hosServeren.get(E2)).toBe('bruker-1')
+  })
+
+  it('den gamle slår på mens den nye har ryddet etter avslaget: det samme, uansett rekkefølge', async () => {
+    const E2 = 'https://fcm.googleapis.com/fcm/send/e2'
+    const n = await overfort({ endepunkter: [E2] })
+    await n.gammel.slaAv()
+    await rolig(n.ny)
+    expect([n.eier(), n.tidligereEier()]).toEqual([null, null])
+    expect(await n.gammel.slaPa('bruker-1')).toBe('pa')
+    await vi.waitFor(() => expect(n.eierAvEndepunkt()).toBe(E2))
+    expect(await n.ny.tilstand('bruker-1')).toBe('pa')
+  })
+
+  it('et påslag i den gamle som ikke har skrevet eieren ennå, avsluttes ikke av en ny fane som rydder imens', async () => {
+    const E2 = 'https://fcm.googleapis.com/fcm/send/e2'
+    const n = await overfort({ endepunkter: [E2] })
+    await n.gammel.slaAv()
+    // Lagringen i den gamle holdes: abonnementet står, uten eier.
+    const slipp = n.holdTilbake('lagre')
+    const pa = n.gammel.slaPa('bruker-1')
+    await vi.waitFor(() => expect(n.levert(E2)).toBe(true))
+    n.gammelFaneSkriver(EIERNOKKEL, null)
+    await rolig(n.ny)
+    expect(n.levert(E2)).toBe(true)
+    slipp()
+    expect(await pa).toBe('pa')
+    await vi.waitFor(() => expect(n.eierAvEndepunkt()).toBe(E2))
+    expect(await n.ny.tilstand('bruker-1')).toBe('pa')
+  })
+
+  it('en gammel fane som slår på etter et kontobytte, binder ikke abonnementet til den gamle kontoen: den nye fanen avslutter det', async () => {
+    const n = await overfort()
+    // Bruker-1 logger ut i en ny fane; bruker-2 logger inn og slår på.
+    await n.ny.vedUtlogging('bruker-1')
+    n.byttKonto('bruker-2')
+    expect(await n.ny.slaPa('bruker-2')).toBe('pa')
+    const nytt = n.eierAvEndepunkt()!
+    // Den gamle fanen tror fortsatt at bruker-1 er logget inn, og slår på (med innloggingen til bruker-2, som main gjorde).
+    await n.gammel.slaPa('bruker-1')
+    // Bruker-2 sitt abonnement er brukt av den gamle og står nå i lageret for bruker-1: den nye fanen avslutter det.
+    await vi.waitFor(() => expect(n.levert(nytt)).toBe(false))
+    expect(await n.ny.tilstand('bruker-2')).toBe('av')
+    expect([...n.hosServeren.entries()].filter(([, b]) => b === 'bruker-1')).toEqual([])
+  })
+
+  it('en gammel fane som slår av etter et kontobytte, kan avslutte den nye kontoens abonnement; de nye fanene viser av, og ingen annen konto får varsler', async () => {
+    const n = await overfort()
+    await n.ny.vedUtlogging('bruker-1')
+    n.byttKonto('bruker-2')
+    expect(await n.ny.slaPa('bruker-2')).toBe('pa')
+    const nytt = n.eierAvEndepunkt()!
+    await n.gammel.slaAv()
+    expect(n.levert(nytt)).toBe(false)
+    await rolig(n.ny)
+    expect(await n.ny.tilstand('bruker-2')).toBe('av')
+    expect([n.eier(), n.tidligereEier()]).toEqual([null, null])
+    expect(n.hosServeren.has(nytt)).toBe(false)
+  })
+})
+
+describe('avklaringen når en annen fane endrer eieren', () => {
+  it('en fane som ennå ikke har fått med seg en ny innlogging, avslutter ikke den nye kontoens bekreftede abonnement', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-2' })
+    // Fanen leser fortsatt den forrige innloggingen.
+    n.fane(async () => 'bruker-1')
+    const ny = n.fane()
+    expect(await ny.slaPa('bruker-2')).toBe('pa')
+    await pause(5)
+    await ny.tilstand('bruker-2')
+    expect(n.levert(n.eierAvEndepunkt()!)).toBe(true)
+    expect(await ny.tilstand('bruker-2')).toBe('pa')
+  })
+
+  it('en fane der tillatelsesdialogen ennå står åpen, avslutter ikke den nye kontoens abonnement når eieren endres', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-2' })
+    n.fane()
+    const ny = n.fane()
+    expect(await ny.slaPa('bruker-2')).toBe('pa')
+    // Den andre fanen ser fortsatt «ikke avgjort» mens dialogen der står åpen.
+    n.Notification.permission = 'default'
+    await pause(20)
+    n.Notification.permission = 'granted'
+    expect(n.levert(n.eierAvEndepunkt()!)).toBe(true)
+    expect(await ny.tilstand('bruker-2')).toBe('pa')
+  })
+})
+
+describe('en nettleser som ikke kan styre varslene (uten lås eller lager), med et abonnement fra før', () => {
+  for (const [navn, valg] of [
+    ['uten lås', { utenLaas: true }],
+    ['uten lager', { utenLager: true }],
+  ] as const) {
+    it(`${navn}: står som ikke støttet, men abonnementet sies fra om og kan avsluttes; synkroniseringen og utloggingen avslutter det`, async () => {
+      const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, ...valg })
+      const en = n.fane()
+      expect(await en.tilstand('bruker-1')).toBe('ustottet')
+      expect(await en.uavklart('bruker-1')).toEqual({ endepunkt: A, utenStyring: true })
+      expect(await en.uavklart(null)).toEqual({ endepunkt: A, utenStyring: true })
+      await en.ryddEnheten('bruker-1', A)
+      expect(n.levert(A)).toBe(false)
+
+      const m = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, ...valg })
+      await m.fane().synk('bruker-1')
+      expect(m.levert(A)).toBe(false)
+      await vi.waitFor(() => expect(m.hosServeren.has(A)).toBe(false))
+
+      const u = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, ...valg })
+      await u.fane().vedUtlogging('bruker-1')
+      expect(u.levert(A)).toBe(false)
+      expect(u.hosServeren.has(A)).toBe(false)
+    })
+  }
+
+  it('en avlesning som ikke svarer, regnes ikke som at det ikke finnes noe', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, konto: 'bruker-1', utenLaas: true, les: 'henger', frist: 20 })
+    expect(await n.fane().uavklart('bruker-1')).toEqual({ endepunkt: null, utenStyring: true })
   })
 })
 

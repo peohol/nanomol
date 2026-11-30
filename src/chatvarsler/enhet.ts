@@ -131,6 +131,8 @@ interface Operasjon {
 /** Et abonnement på enheten som ikke hører til kontoen som spør: endepunktet, eller `null` når nettleseren ikke svarte. */
 export interface Uavklart {
   endepunkt: string | null
+  /** Nettleseren kan ikke styre varslene fra appen (uten lås eller lager): abonnementet kan høre til hvem som helst. */
+  utenStyring: boolean
 }
 
 /** iPhone og iPad, også iPad som utgir seg for å være en Mac. */
@@ -183,15 +185,21 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     }
   }
   /**
-   * Kontoen `abonnement` hører til, eller `null` når ingen vet det. Uten
-   * eierskap i lageret gjelder eieren fra før oppdateringen
-   * ({@link TIDLIGERE_EIERNOKKEL}).
+   * Kontoen `abonnement` hører til ifølge lageret, eller `null` når ingen vet
+   * det, og om det er bekreftet. Kontoen er den i {@link TIDLIGERE_EIERNOKKEL}:
+   * den skriver både denne versjonen og en fane med versjonen fra før, så den
+   * er alltid den siste som slo på eller tok over enheten. Bekreftet er den
+   * bare når {@link EIERNOKKEL} sier det samme for akkurat dette endepunktet;
+   * ellers (et abonnement fra en fane med den forrige versjonen, eller fra før
+   * oppdateringen) gjelder den bare til serveren har bekreftet at endepunktet
+   * står på kontoen (`synkroniser`), og bare for den kontoen.
    */
-  const eierAv = (abonnement: PushSubscription): string | null => {
+  const eierskapAv = (abonnement: PushSubscription): { konto: string | null; bekreftet: boolean } => {
+    const konto = lesTidligere()
     const e = lesEierskap()
-    if (e === null) return lesTidligere()
-    return e.endepunkt === abonnement.endpoint ? e.konto : null
+    return { konto, bekreftet: konto !== null && e?.konto === konto && e.endepunkt === abonnement.endpoint }
   }
+  const eierAv = (abonnement: PushSubscription): string | null => eierskapAv(abonnement).konto
   /**
    * `kl` er når påslaget begynte (en utlogging som begynte etterpå, rører det
    * ikke). Gir `false` når lageret ikke tok imot det: da vet ingen hvem
@@ -207,16 +215,27 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       return false
     }
   }
-  /** Glemmer eieren av `endepunkt`, bare når det er det eieren står for (eller den er fra før oppdateringen). */
-  const glemEier = (endepunkt: string) => {
+  const glemAlt = () => {
     try {
-      const e = lesEierskap()
-      if (e !== null && e.endepunkt !== endepunkt) return
       avh.lager?.removeItem(EIERNOKKEL)
       avh.lager?.removeItem(TIDLIGERE_EIERNOKKEL)
     } catch {
       // Står eieren, gjelder den et endepunkt som er borte.
     }
+  }
+  /**
+   * Glemmer eieren etter at `endepunkt` er avsluttet: når den står for det
+   * endepunktet, eller ikke står for noe som finnes på enheten lenger (en fane
+   * med den forrige versjonen kan ha byttet abonnementet uten å endre den).
+   * Eieren av et annet abonnement som står, røres ikke.
+   */
+  const glemEier = async (endepunkt: string) => {
+    const e = lesEierskap()
+    if (e !== null && e.endepunkt !== endepunkt) {
+      const naa = await abonnementet().catch(() => undefined)
+      if (naa === undefined || naa?.endpoint === e.endepunkt) return
+    }
+    glemAlt()
   }
 
   /**
@@ -226,18 +245,19 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
    */
   const glemUtenAbonnement = (op: Operasjon) => {
     op.sjekk()
-    const e = lesEierskap()
-    if (e || lesTidligere()) glemEier(e?.endepunkt ?? '')
+    if (lesEierskap() || lesTidligere()) glemAlt()
   }
 
-  // Uten lås eller lager kan ikke fanene vite hvem abonnementet hører til, eller holde seg unna hverandre.
-  const stottes = () =>
-    vindu.isSecureContext &&
-    'serviceWorker' in navigator &&
-    vindu.PushManager !== undefined &&
-    vindu.Notification !== undefined &&
-    avh.laas !== null &&
-    avh.lager !== null
+  /** Push i nettleseren: nok til å lese og avslutte et abonnement som står, også et fra før oppdateringen. */
+  const harPush = () => vindu.isSecureContext && 'serviceWorker' in navigator && vindu.PushManager !== undefined && vindu.Notification !== undefined
+  /**
+   * Lås og lager: uten dem kan ikke fanene vite hvem abonnementet hører til,
+   * eller holde seg unna hverandre. Da kan varsler ikke slås på, og et
+   * abonnement som står, hører ikke til noen: det avsluttes, og
+   * innloggingssiden og varselinnstillingene sier fra om det til da.
+   */
+  const kanStyres = () => avh.laas !== null && avh.lager !== null
+  const stottes = () => harPush() && kanStyres()
 
   const FORSENT = Symbol('forsent')
   /** `kall`, eller `FORSENT` når det ikke har svart innen `ms`. */
@@ -262,7 +282,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
 
   /** Registreringen som gjelder appen, uten å lage en ny. */
   const registrering = async (): Promise<ServiceWorkerRegistration | undefined> =>
-    stottes() ? iTide(navigator.serviceWorker.getRegistration(omfang), IKKE_LEST, frist) : undefined
+    harPush() ? iTide(navigator.serviceWorker.getRegistration(omfang), IKKE_LEST, frist) : undefined
 
   const abonnementet = async (): Promise<PushSubscription | null> => {
     const reg = await registrering()
@@ -287,7 +307,10 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     if (vindu.Notification!.permission === 'denied') return 'blokkert'
     if (vindu.Notification!.permission !== 'granted') return 'av'
     const abonnement = await abonnementet()
-    return abonnement && eierAv(abonnement) === bruker ? 'pa' : 'av'
+    if (!abonnement) return 'av'
+    // Ubekreftet (fra en fane med den forrige versjonen, eller fra før oppdateringen) står det av til synkroniseringen har bekreftet det hos serveren.
+    const { konto: eier, bekreftet } = eierskapAv(abonnement)
+    return eier === bruker && bekreftet ? 'pa' : 'av'
   }
 
   /** Om abonnementet med `endepunkt` fortsatt er på enheten: `null` når nettleseren ikke svarer, som ikke er det samme som borte. */
@@ -313,7 +336,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     const endepunkt = abonnement.endpoint
     const avsluttet = await innenFrist(abonnement.unsubscribe().catch(() => false))
     if (avsluttet !== true && (await fortsatt(endepunkt)) !== false) throw new Error(IKKE_AVSLUTTET)
-    glemEier(endepunkt)
+    await glemEier(endepunkt)
   }
 
   /**
@@ -339,6 +362,8 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     for (const l of [...lyttere]) l()
   }
   avh.vedLagerendring((nokkel) => {
+    // En fane med den forrige versjonen skriver bare den gamle nøkkelen og holder ikke låsen: enheten avklares med en gang.
+    if (nokkel === TIDLIGERE_EIERNOKKEL || nokkel === null) void avklar()
     if (nokkel === EIERNOKKEL || nokkel === TIDLIGERE_EIERNOKKEL || nokkel === null) meld()
   })
 
@@ -371,10 +396,56 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       return svar
     }).finally(meld)
 
-  /** Et abonnement på enheten som ikke hører til `bruker` (eller noen, når ingen er logget inn). */
+  /** Et abonnement på enheten som ikke hører til `bruker` (eller noen, når ingen er logget inn, eller nettleseren ikke kan styre varslene). */
   const fremmed = async (bruker: string | null): Promise<PushSubscription | null> => {
     const abonnement = await abonnementet()
-    return abonnement && (bruker === null || eierAv(abonnement) !== bruker) ? abonnement : null
+    return abonnement && (bruker === null || !kanStyres() || eierAv(abonnement) !== bruker) ? abonnement : null
+  }
+
+  /**
+   * Abonnementet på enheten for `bruker`, under låsen: et som hører til hen,
+   * lagres for hen hos serveren (ved innlogging, ellers når det ikke er
+   * bekreftet), og eieren føres inn med endepunktet først når serveren har
+   * det for hen. Et som hører til en annen, eller står på en annen konto hos
+   * serveren, avsluttes, og varslene som vises, fjernes; det samme når
+   * nettleseren ikke kan styre varslene (da slettes det også hos serveren
+   * for `bruker`). Når en annen fane har endret eieren (`ved: 'endring'`),
+   * avsluttes bare et ubekreftet abonnement som står for en annen konto (en
+   * fane med den forrige versjonen har tatt det for en konto som ikke er
+   * logget inn lenger), og et ubekreftet for `bruker` bekreftes: et uten eier
+   * røres ikke (en slik fane kan være midt i et påslag og har ikke skrevet
+   * eieren ennå), og heller ikke et bekreftet (denne fanen kan ennå ikke ha
+   * fått med seg en ny innlogging), og tillatelsen i denne fanen telles ikke
+   * (en tillatelsesdialog kan stå åpen her mens en annen fane slår på). De
+   * avsluttes ved neste innlogging eller påslag.
+   */
+  async function synkroniser(bruker: string, op: Operasjon, ved: 'innlogging' | 'endring'): Promise<void> {
+    if ((await konto()) !== bruker) return
+    const abonnement = await abonnementet()
+    if (!abonnement) return glemUtenAbonnement(op)
+    const { konto: eier, bekreftet } = eierskapAv(abonnement)
+    if (ved === 'endring' && (eier === null || bekreftet || !kanStyres())) return
+    if (!kanStyres() || eier !== bruker || (ved === 'innlogging' && vindu.Notification!.permission !== 'granted')) {
+      op.sjekk()
+      void lukkVarsler()
+      if (!kanStyres()) void slett(abonnement.endpoint, bruker)
+      return avsluttLokalt(abonnement, op)
+    }
+    try {
+      op.sjekk()
+      await iTide(server.lagre(tilLagret(abonnement), bruker))
+    } catch (feil) {
+      if (feil instanceof EndepunktOpptatt) return avsluttLokalt(abonnement, op)
+      throw feil
+    }
+    op.sjekk()
+    if (!eierskapAv(abonnement).bekreftet) settEier(bruker, abonnement.endpoint, 0)
+  }
+
+  /** Avklarer enheten for den som er logget inn her, når en annen fane har endret eieren. */
+  async function avklar(): Promise<void> {
+    const bruker = await konto().catch(() => null)
+    if (bruker !== null) await etter((op) => synkroniser(bruker, op, 'endring')).catch(() => undefined)
   }
 
   /** Abonnerer på nytt med nøkkelen. */
@@ -488,27 +559,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
      * som står på en annen konto hos serveren, avsluttes, og varslene som
      * vises fra det, fjernes.
      */
-    synk: (bruker: string): Promise<void> =>
-      etter(async (op) => {
-        if ((await konto()) !== bruker) return
-        const abonnement = await abonnementet()
-        if (!abonnement) return glemUtenAbonnement(op)
-        if (eierAv(abonnement) !== bruker || vindu.Notification!.permission !== 'granted') {
-          op.sjekk()
-          void lukkVarsler()
-          return avsluttLokalt(abonnement, op)
-        }
-        try {
-          op.sjekk()
-          await iTide(server.lagre(tilLagret(abonnement), bruker))
-        } catch (feil) {
-          if (feil instanceof EndepunktOpptatt) return avsluttLokalt(abonnement, op)
-          throw feil
-        }
-        // Fra før oppdateringen: nå bekreftet hos serveren for `bruker`, og føres inn med endepunktet.
-        op.sjekk()
-        if (lesEierskap() === null) settEier(bruker, abonnement.endpoint, 0)
-      }),
+    synk: (bruker: string): Promise<void> => etter((op) => synkroniser(bruker, op, 'innlogging')),
 
     /**
      * Før utlogging: ingen varsler til enheten etter at `bruker` har logget
@@ -562,8 +613,8 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     uavklart: (bruker: string | null): Promise<Uavklart | null> =>
       laast(() =>
         fremmed(bruker).then(
-          (a) => (a ? { endepunkt: a.endpoint } : null),
-          () => ({ endepunkt: null }),
+          (a) => (a ? { endepunkt: a.endpoint, utenStyring: !kanStyres() } : null),
+          () => ({ endepunkt: null, utenStyring: !kanStyres() }),
         ),
       ),
 
