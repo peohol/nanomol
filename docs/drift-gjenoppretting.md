@@ -265,8 +265,10 @@ GitHub; se «Beslutningen om hovednøkkelen» under.
      og *Secrets* skrive og høyst 7 døgns levetid, som `KOPI_GITHUB_TOKEN`
 
    Så startes «Nøkkelbytte for kopilageret» for hånd.
-2. Jobben henter først nøkkelen GitHub krever at hemmeligheter forsegles
-   til, og stopper uten å lage noe om den ikke er gyldig (32 byte). Så lager
+2. Jobben krever at bøtta har Object Lock bekreftet på (en status nøkkelen
+   ikke får lese, regnes ikke som på). Den henter nøkkelen GitHub krever at
+   hemmeligheter forsegles til, og stopper uten å lage noe om den ikke er
+   gyldig (32 byte). Så lager
    den en nøkkel som bare gjelder `ousfar-backup`, med `RETTIGHETER.ny`, og
    kontrollerer den med den samme kontrollen kopijobben gjør, og at den har
    nøyaktig rettighetene byttet ba om: ingen ekstra og ingen mangler. Består
@@ -278,7 +280,7 @@ GitHub; se «Beslutningen om hovednøkkelen» under.
 
    | Utfall | Når | Hva jobben gjør |
    | --- | --- | --- |
-   | Byttet | GitHub bekreftet lagringen (2xx) | Sletter de gamle hemmelighetene `B2_KEY_ID` og `B2_APPLICATION_KEY`, den gamle nøkkelen og nøkler fra tidligere bytter, og starter kontrollen av lageret (se ryddingen etter byttet under) |
+   | Byttet | GitHub bekreftet lagringen (2xx) | Sletter den gamle nøkkelen og nøkler fra tidligere bytter, så de gamle hemmelighetene `B2_KEY_ID` og `B2_APPLICATION_KEY`, og starter kontrollen av lageret (se ryddingen etter byttet under) |
    | Uendret | Kontrollen avviste nøkkelen, GitHub avviste lagringen (4xx), eller forseglingen feilet før noe ble sendt | Sletter den nye nøkkelen igjen; kopijobben har fortsatt den gamle |
    | Uavklart | GitHub svarte 5xx eller ikke i det hele tatt | Sletter ingen nøkkel, så den som er lagret, virker. Kjør kontrollen for å se hvilken som er i bruk, og så byttet på nytt; det rydder de overflødige |
 
@@ -286,20 +288,32 @@ GitHub; se «Beslutningen om hovednøkkelen» under.
    ellers blir kjøringen rød, og oppsummeringen sier nøyaktig hva som må
    slettes for hånd (byttet står likevel):
 
+   - De gamle nøklene finnes med ID-ene kopijobben har brukt, både fra
+     `B2_LAGERNOKKEL` og fra `B2_KEY_ID` (de gamle nøklene selv gis ikke til
+     steget), uansett hva nøklene heter. Nøkler fra tidligere bytter finnes
+     med navnet `ousfar-kopijobben-…`, men bare om de gjelder kopibøtta; en
+     nøkkel med det navnet for en annen bøtte røres ikke.
+   - Bare en nøkkel som gjelder kopibøtta alene, slettes. Slettingen regnes
+     som gjort først når en ny, fullstendig nøkkelliste viser at den er borte.
+     En nøkkel som gjelder mer, en som ikke kan slettes eller fortsatt finnes,
+     og en liste som ikke kan hentes, gjør kjøringen rød.
+   - `B2_KEY_ID` og `B2_APPLICATION_KEY` slettes først når de gamle nøklene er
+     bekreftet borte. Til da holder de ID-en, så en ny kjøring av byttet (også
+     etter et uavklart bytte) finner og sletter den opprinnelige nøkkelen.
+     Kopijobben bruker paret, så de gjør ingen skade mens de står.
    - De gamle hemmelighetene regnes som slettet først når en fullstendig
      liste over hemmelighetene i `backup` viser at de er borte. Et 404 på
      slettingen er ikke nok: GitHub svarer også 404 når tokenet mangler
      tilgang.
-   - Den gamle nøkkelen finnes med ID-en kopijobben brukte (fra
-     `B2_LAGERNOKKEL`, ellers `B2_KEY_ID`; den gamle nøkkelen selv gis ikke
-     til steget), uansett hva den heter. Nøkler fra tidligere bytter finnes
-     med navnet `ousfar-kopijobben-…`, men bare om de gjelder kopibøtta; en
-     nøkkel med det navnet for en annen bøtte røres ikke.
-   - Nøklene listes med `b2_list_keys` i v4, side for side: v3 utelater
-     nøkler som kan gjelde flere bøtter.
-   - Bare en nøkkel som gjelder kopibøtta alene, slettes. En som gjelder mer,
-     en som ikke kan slettes, og en liste som ikke kan hentes, gjør
-     kjøringen rød.
+
+   **API-versjonene** følger Backblazes dokumentasjon: innloggingen,
+   bøttelisten og nøkkellisten bruker v4 (v3 utelater nøkler for flere
+   bøtter, og en slik nøkkel kan ikke logge inn med v3). Den nye nøkkelen
+   lages med v3 og `bucketId`, så den er en vanlig nøkkel for én bøtte som
+   virker med alle versjonene. En nøkkel slettes med den versjonen som passer
+   typen: v3 for en vanlig nøkkel (de v3-listen også viser), v4 for en
+   flerbøttenøkkel. Testene bruker et falskt Backblaze med de samme
+   svarformene og de samme avvisningene.
 4. En midlertidig nøkkel som ikke er hovednøkkelen, slettes i Backblaze.
 5. **Ryddesteget** kjører til slutt, også når byttet feiler eller jobben
    avbrytes. Det trenger verken checkout eller npm, så det kjører også når

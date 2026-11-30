@@ -16,9 +16,16 @@
  * 4. Utfallet er `byttet`, `uendret` (kontrollen eller GitHub avviste, eller
  *    forseglingen feilet før noe ble sendt; den nye nøkkelen slettes) eller `uavklart` (GitHub svarte ikke sikkert; ingen
  *    nøkkel slettes, og kontrollen viser hvilken som er i bruk).
- * 5. Bare etter `byttet` slettes den gamle nøkkelen, nøkler fra tidligere
- *    bytter og de to gamle hemmelighetene. Det som ikke kan bekreftes slettet,
+ * 5. Bare etter `byttet` slettes de gamle nøklene og nøkler fra tidligere
+ *    bytter, og de to gamle hemmelighetene først når nøklene er bekreftet
+ *    borte (så en ny kjøring fortsatt finner dem). Det som ikke kan bekreftes,
  *    gjør kjøringen rød med det som må gjøres for hånd.
+ *
+ * Backblaze-kallene følger API-versjonene i Backblazes dokumentasjon:
+ * innloggingen, bøttelisten og nøkkellisten med v4 (v3 utelater nøkler for
+ * flere bøtter); den nye nøkkelen lages med v3 og `bucketId`, så den er en
+ * vanlig nøkkel for én bøtte som virker med alle versjonene; en nøkkel slettes
+ * med den versjonen som passer typen (v3 for vanlige, v4 for flerbøttenøkler).
  * 6. Til slutt slettes en midlertidig nøkkel som ikke er hovednøkkelen.
  *
  * De midlertidige hemmelighetene og tokenet ryddes av ryddesteget i
@@ -36,8 +43,11 @@ import { LAGER, NOKKELBYTTE, RETTIGHETER } from './drift'
 export interface Bytteoppsett {
   /** Den midlertidige nøkkelen som kan lage nøkler (`writeKeys`, `listKeys`, `deleteKeys`, `listBuckets`). */
   oppsett: { id?: string; nokkel?: string }
-  /** ID-en til nøkkelen kopijobben har nå, som slettes etter et vellykket bytte. */
-  gammelId?: string
+  /**
+   * ID-ene til nøklene kopijobben har brukt (fra paret og fra `B2_KEY_ID`),
+   * som slettes etter et vellykket bytte (`lagernokkelIderFraMiljo`).
+   */
+  gamleIder?: readonly string[]
   /** Et token som kan skrive hemmelighetene i miljøet (ryddesteget trekker det tilbake). */
   github: { token?: string; repo: string }
   b2Adresse?: string
@@ -70,7 +80,7 @@ interface B2Konto {
 }
 
 /** Et kall til Backblazes eget API; en feil gir bare kallet og statusen. */
-async function b2<T>(konto: B2Konto, kall: string, kropp: Record<string, unknown>, versjon: 'v3' | 'v4' = 'v3'): Promise<T> {
+async function b2<T>(konto: B2Konto, kall: string, kropp: Record<string, unknown>, versjon: 'v3' | 'v4'): Promise<T> {
   const svar = await fetch(`${konto.apiUrl}/b2api/${versjon}/${kall}`, {
     method: 'POST',
     headers: { authorization: konto.token, 'content-type': 'application/json' },
@@ -82,26 +92,23 @@ async function b2<T>(konto: B2Konto, kall: string, kropp: Record<string, unknown
   return (await svar.json()) as T
 }
 
+/** En nøkkel fra v4 av `b2_list_keys`; `bucketIds` er `null` for en nøkkel som gjelder alle bøtter. */
 interface Nokkelinfo {
   applicationKeyId: string
   keyName: string
-  bucketId?: string | null
-  bucketIds?: string[] | null
+  bucketIds: string[] | null
 }
 
-/**
- * Alle nøklene i kontoen, side for side. Med v4: v3 utelater nøkler som kan
- * gjelde flere bøtter (Backblaze, «b2_list_keys»), og de skal også sees.
- */
-async function alleNokler(konto: B2Konto): Promise<Nokkelinfo[]> {
-  const ut: Nokkelinfo[] = []
+/** Alle nøklene `b2_list_keys` gir i en versjon, side for side. */
+async function listNokler(konto: B2Konto, versjon: 'v3' | 'v4'): Promise<{ applicationKeyId: string; keyName: string; bucketIds?: string[] | null }[]> {
+  const ut: { applicationKeyId: string; keyName: string; bucketIds?: string[] | null }[] = []
   let start: string | null | undefined
   do {
-    const side = await b2<{ keys: Nokkelinfo[]; nextApplicationKeyId?: string | null }>(
+    const side = await b2<{ keys: { applicationKeyId: string; keyName: string; bucketIds?: string[] | null }[]; nextApplicationKeyId?: string | null }>(
       konto,
       'b2_list_keys',
       { accountId: konto.kontoId, maxKeyCount: 1000, ...(start ? { startApplicationKeyId: start } : {}) },
-      'v4',
+      versjon,
     )
     ut.push(...side.keys)
     start = side.nextApplicationKeyId
@@ -109,16 +116,25 @@ async function alleNokler(konto: B2Konto): Promise<Nokkelinfo[]> {
   return ut
 }
 
-/** Bøttene nøkkelen gjelder (v4 `bucketIds`, v3 `bucketId`); tom liste betyr alle. */
-const botterFor = (n: Nokkelinfo) => [n.bucketId, ...(n.bucketIds ?? [])].filter((b): b is string => Boolean(b))
+/**
+ * Alle nøklene i kontoen (v4, som også viser nøkler for flere bøtter), og
+ * hvilke av dem som er vanlige nøkler: de v3 også viser. Typen avgjør hvilken
+ * versjon av `b2_delete_key` som virker (Backblaze, «b2_delete_key»).
+ */
+async function nokkeloversikt(konto: B2Konto): Promise<{ alle: Nokkelinfo[]; vanlige: Set<string> }> {
+  const alle = (await listNokler(konto, 'v4')).map((n) => ({ applicationKeyId: n.applicationKeyId, keyName: n.keyName, bucketIds: n.bucketIds ?? null }))
+  const vanlige = new Set((await listNokler(konto, 'v3')).map((n) => n.applicationKeyId))
+  return { alle, vanlige }
+}
 
 async function loggInn(id: string, nokkel: string, adresse: string): Promise<B2Konto> {
-  const svar = await fetch(`${adresse}/b2api/v3/b2_authorize_account`, {
+  const svar = await fetch(`${adresse}/b2api/v4/b2_authorize_account`, {
     headers: { authorization: `Basic ${Buffer.from(`${id}:${nokkel}`).toString('base64')}` },
   }).catch(() => {
     throw new OffentligStopp('Backblaze svarer ikke (b2_authorize_account).')
   })
   if (!svar.ok) throw new OffentligStopp(`Backblaze godtok ikke den midlertidige nøkkelen (${svar.status}). Sjekk at keyID og nøkkelen er limt inn riktig.`)
+  // v4: rettighetene står under `allowed` (i v3 står de rett under `storageApi`).
   const k = (await svar.json()) as { accountId: string; authorizationToken: string; apiInfo: { storageApi: { apiUrl: string; allowed?: { capabilities?: string[] } } } }
   return { kontoId: k.accountId, apiUrl: k.apiInfo.storageApi.apiUrl, token: k.authorizationToken, rettigheter: k.apiInfo.storageApi.allowed?.capabilities ?? [] }
 }
@@ -209,13 +225,13 @@ export async function byttNokkel(valg: Bytteoppsett): Promise<Bytteresultat> {
     if (mangler.length) throw new OffentligStopp(`Den midlertidige nøkkelen kan ikke lage og slette nøkler (mangler ${mangler.join(', ')}). Bruk hovednøkkelen (Master Application Key).`)
 
     settTrinn('bøtta')
-    const { buckets } = await b2<{ buckets: { bucketId: string; bucketName: string; fileLockConfiguration?: { value?: { isFileLockEnabled?: boolean } | null } }[] }>(k, 'b2_list_buckets', {
-      accountId: k.kontoId,
-      bucketName: LAGER.bucket,
-    })
+    type Botte = { bucketId: string; bucketName: string; fileLockConfiguration?: { isClientAuthorizedToRead?: boolean; value?: { isFileLockEnabled?: boolean } | null } }
+    const { buckets } = await b2<{ buckets: Botte[] }>(k, 'b2_list_buckets', { accountId: k.kontoId, bucketName: LAGER.bucket }, 'v4')
     const botte = buckets.find((b) => b.bucketName === LAGER.bucket)
     if (!botte) throw new OffentligStopp(`Fant ikke bøtta ${LAGER.bucket}.`)
-    if (botte.fileLockConfiguration?.value?.isFileLockEnabled === false) throw new OffentligStopp(`Bøtta ${LAGER.bucket} har ikke Object Lock.`)
+    // Object Lock må være bekreftet på; en status nøkkelen ikke får lese, regnes ikke som på.
+    const laas = botte.fileLockConfiguration
+    if (laas?.isClientAuthorizedToRead !== true || laas.value?.isFileLockEnabled !== true) throw new OffentligStopp(`Bøtta ${LAGER.bucket} har ikke bekreftet Object Lock.`)
 
     // Før nøkkelen lages: et token som ikke virker, skal ikke etterlate en nøkkel ingen har.
     settTrinn('miljøet i GitHub')
@@ -223,16 +239,17 @@ export async function byttNokkel(valg: Bytteoppsett): Promise<Bytteresultat> {
 
     settTrinn('den nye nøkkelen')
     const navn = `${NOKKELBYTTE.navnPrefiks}${naa.toISOString().slice(0, 16).replace(/\D/g, '')}`
-    const ny = await b2<{ applicationKeyId: string; applicationKey: string }>(k, 'b2_create_key', {
-      accountId: k.kontoId,
-      keyName: navn,
-      bucketId: botte.bucketId,
-      capabilities: [...RETTIGHETER.ny],
-    })
+    // v3 med `bucketId`: en vanlig nøkkel for én bøtte (v4 lager en flerbøttenøkkel, som v3-innlogging ikke godtar).
+    const ny = await b2<{ applicationKeyId: string; applicationKey: string }>(
+      k,
+      'b2_create_key',
+      { accountId: k.kontoId, keyName: navn, bucketId: botte.bucketId, capabilities: [...RETTIGHETER.ny] },
+      'v3',
+    )
     masker(ny.applicationKey)
     logg(`Ny nøkkel ${navn} laget for ${LAGER.bucket}.`)
     const slettNy = (hvorfor: string) =>
-      b2(k, 'b2_delete_key', { applicationKeyId: ny.applicationKeyId }).then(
+      b2(k, 'b2_delete_key', { applicationKeyId: ny.applicationKeyId }, 'v3').then(
         () => logg(`Nøkkelen ${navn} er slettet igjen (${hvorfor}).`),
         () => r.funn.push(`Nøkkelen ${navn} (${hvorfor}) kunne ikke slettes; slett den i Backblaze.`),
       )
@@ -277,45 +294,67 @@ export async function byttNokkel(valg: Bytteoppsett): Promise<Bytteresultat> {
     // Ryddingen etter et bytte må bekreftes; det som ikke kan bekreftes, gjør kjøringen rød med det som må gjøres for hånd.
     settTrinn('de gamle nøklene')
     const ufullfort: string[] = []
-    const igjen = await github.slett(Object.values(h.gamle))
-    if (igjen.length) ufullfort.push(`Slett ${igjen.join(' og ')} i miljøet ${NOKKELBYTTE.miljo} i GitHub (sletting ikke bekreftet).`)
-    const nokler = await alleNokler(k).catch((e: unknown) => {
+    const gamleIder = [...new Set(valg.gamleIder ?? [])].filter((id) => id && id !== ny.applicationKeyId && id !== valg.oppsett.id)
+    const manuelt = (nokkel: string) => `I Backblaze, under Application Keys: slett ${nokkel}, men ikke «${navn}».`
+    const botter = (n: Nokkelinfo) => n.bucketIds ?? []
+    // Bare en nøkkel som gjelder kopibøtta alene, slettes.
+    const bareKopibotta = (n: Nokkelinfo) => botter(n).length > 0 && botter(n).every((b) => b === botte.bucketId)
+    // En nøkkel med jobbens navn som bare gjelder andre bøtter, er ikke kopijobbens og røres ikke.
+    const naarKopibotta = (n: Nokkelinfo) => botter(n).length === 0 || botter(n).includes(botte.bucketId)
+    const feil = (e: unknown) => (e instanceof OffentligStopp ? e.message.replace(/\.$/, '') : 'ukjent feil')
+
+    const oversikt = await nokkeloversikt(k).catch((e: unknown) => {
       ufullfort.push(
-        `Nøklene i Backblaze kunne ikke listes (${e instanceof OffentligStopp ? e.message.replace(/\.$/, '') : 'ukjent feil'}), så ingen gammel nøkkel er slettet. I Backblaze, under Application Keys: slett nøkkelen kopijobben brukte før og eldre nøkler som begynner med «${NOKKELBYTTE.navnPrefiks}», men ikke «${navn}».`,
+        `Nøklene i Backblaze kunne ikke listes (${feil(e)}), så ingen gammel nøkkel er slettet. ${manuelt(`nøkkelen kopijobben brukte før og eldre nøkler som begynner med «${NOKKELBYTTE.navnPrefiks}»`)}`,
       )
       return null
     })
-    const bareKopibotta = (n: Nokkelinfo) => {
-      const botter = botterFor(n)
-      return botter.length > 0 && botter.every((b) => b === botte.bucketId)
-    }
-    // En nøkkel med jobbens navn som bare gjelder andre bøtter, er ikke kopijobbens og røres ikke.
-    const naarKopibotta = (n: Nokkelinfo) => {
-      const botter = botterFor(n)
-      return botter.length === 0 || botter.includes(botte.bucketId)
-    }
-    const gamle = (nokler ?? []).filter(
-      (n) =>
-        n.applicationKeyId !== ny.applicationKeyId &&
-        n.applicationKeyId !== valg.oppsett.id &&
-        (n.applicationKeyId === valg.gammelId || (n.keyName.startsWith(NOKKELBYTTE.navnPrefiks) && naarKopibotta(n))),
-    )
-    const manuelt = `I Backblaze, under Application Keys: slett nøkkelen «%s», men ikke «${navn}».`
-    for (const n of gamle) {
-      // Bare nøkler som gjelder kopibøtta alene, slettes; en annen nøkkel med den gamle ID-en røres ikke.
-      if (!bareKopibotta(n)) {
-        ufullfort.push(`Nøkkelen «${n.keyName}» gjelder ikke bare ${LAGER.bucket}, så jobben slettet den ikke. ${manuelt.replace('%s', n.keyName)}`)
-        continue
-      }
-      const slettet = await b2(k, 'b2_delete_key', { applicationKeyId: n.applicationKeyId }).then(
-        () => true,
-        () => false,
+    let gjenstar = gamleIder.length > 0
+    if (oversikt) {
+      const gamle = oversikt.alle.filter(
+        (n) =>
+          n.applicationKeyId !== ny.applicationKeyId &&
+          n.applicationKeyId !== valg.oppsett.id &&
+          (gamleIder.includes(n.applicationKeyId) || (n.keyName.startsWith(NOKKELBYTTE.navnPrefiks) && naarKopibotta(n))),
       )
-      if (slettet) r.slettedeNokler++
-      else ufullfort.push(`Nøkkelen «${n.keyName}» kunne ikke slettes. ${manuelt.replace('%s', n.keyName)}`)
+      const sendt: Nokkelinfo[] = []
+      for (const n of gamle) {
+        if (!bareKopibotta(n)) {
+          ufullfort.push(`Nøkkelen «${n.keyName}» gjelder ikke bare ${LAGER.bucket}, så jobben slettet den ikke. ${manuelt(`nøkkelen «${n.keyName}»`)}`)
+          continue
+        }
+        const versjon = oversikt.vanlige.has(n.applicationKeyId) ? 'v3' : 'v4'
+        const sletting = await b2(k, 'b2_delete_key', { applicationKeyId: n.applicationKeyId }, versjon).then(
+          () => null,
+          (e: unknown) => e,
+        )
+        if (sletting) ufullfort.push(`Nøkkelen «${n.keyName}» kunne ikke slettes (${feil(sletting)}). ${manuelt(`nøkkelen «${n.keyName}»`)}`)
+        else sendt.push(n)
+      }
+      // Slettingen regnes som gjort først når en ny, fullstendig liste viser at nøklene er borte.
+      const etter = await listNokler(k, 'v4').catch((e: unknown) => {
+        ufullfort.push(`Slettingen av de gamle nøklene kunne ikke bekreftes (${feil(e)}). ${manuelt(sendt.map((n) => `«${n.keyName}»`).join(' og ') || 'den gamle nøkkelen')}`)
+        return null
+      })
+      if (etter) {
+        const finnes = new Set(etter.map((n) => n.applicationKeyId))
+        for (const n of sendt) {
+          if (finnes.has(n.applicationKeyId)) ufullfort.push(`Nøkkelen «${n.keyName}» finnes fortsatt etter slettingen. ${manuelt(`nøkkelen «${n.keyName}»`)}`)
+          else r.slettedeNokler++
+        }
+        gjenstar = gamleIder.some((id) => finnes.has(id))
+        if (gamleIder.some((id) => !oversikt.alle.some((n) => n.applicationKeyId === id))) logg('En gammel nøkkel fantes ikke lenger i Backblaze.')
+      }
     }
-    // Finnes ikke den gamle ID-en i den fullstendige listen, er nøkkelen alt borte.
-    if (nokler && valg.gammelId && !nokler.some((n) => n.applicationKeyId === valg.gammelId)) logg('Den gamle nøkkelen fantes ikke lenger i Backblaze.')
+
+    // De gamle hemmelighetene holder ID-en til den gamle nøkkelen til den er bekreftet borte, så en ny kjøring finner den.
+    const gamleHemmeligheter = Object.values(h.gamle)
+    if (gjenstar) {
+      ufullfort.push(`${gamleHemmeligheter.join(' og ')} står i miljøet ${NOKKELBYTTE.miljo} til den gamle nøkkelen er bekreftet slettet, så en ny kjøring av byttet finner og sletter den. Slettes nøkkelen for hånd, kan de to slettes i GitHub etterpå.`)
+    } else {
+      const igjen = await github.slett(gamleHemmeligheter)
+      if (igjen.length) ufullfort.push(`Slett ${igjen.join(' og ')} i miljøet ${NOKKELBYTTE.miljo} i GitHub (sletting ikke bekreftet).`)
+    }
     if (ufullfort.length) throw new OffentligStopp(`Byttet er gjort, men ryddingen er ikke fullført:\n  - ${ufullfort.join('\n  - ')}`)
   }
 
@@ -329,7 +368,9 @@ export async function byttNokkel(valg: Bytteoppsett): Promise<Bytteresultat> {
   if (!konto && valg.oppsett.id && valg.oppsett.nokkel) konto = await loggInn(valg.oppsett.id, valg.oppsett.nokkel, b2Adresse).catch(() => null)
   if (konto && valg.oppsett.id === konto.kontoId) r.oppsettsnokkel = 'hovednøkkel'
   else if (konto) {
-    const slettet = await b2(konto, 'b2_delete_key', { applicationKeyId: valg.oppsett.id }).then(
+    // Den midlertidige nøkkelen kan være av begge typer; v4 er prøvd først, så v3.
+    const slett = (versjon: 'v3' | 'v4') => b2(konto!, 'b2_delete_key', { applicationKeyId: valg.oppsett.id }, versjon)
+    const slettet = await slett('v4').catch(() => slett('v3')).then(
       () => true,
       () => false,
     )

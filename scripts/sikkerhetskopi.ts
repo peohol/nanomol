@@ -50,7 +50,7 @@ import { fileURLToPath } from 'node:url'
 import { Stopp, gjenopprett, lagReferanse, lesReferanse, summerAv, taKopi } from '../src/drift/sikkerhetskopi/kopi'
 import { LAGER, NOKKELBYTTE, PRODUKSJONSKOPI_PA } from '../src/drift/sikkerhetskopi/drift'
 import { byttNokkel, bytterapport } from '../src/drift/sikkerhetskopi/nokkelbytte'
-import { forbruk, hentKopi, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIdFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
+import { forbruk, hentKopi, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
 import { kjorNatt, lesMottakere, rapporttekst } from '../src/drift/sikkerhetskopi/natt'
 import { apneProsjekt } from '../src/drift/sikkerhetskopi/prosjekt'
 import { aktiverTryggLogg, avsluttMedFeil, masker, oppsummer, settTrinn, skriv } from '../src/drift/sikkerhetskopi/logg'
@@ -227,7 +227,7 @@ async function main(argv: string[]): Promise<void> {
     // Bare ID-en til den gamle nøkkelen brukes, til å slette den etter byttet; jobben får ikke den gamle nøkkelen selv.
     const parNokkel = process.env[NOKKELBYTTE.hemmeligheter.par]?.split(':').slice(1).join(':')
     if (parNokkel) masker(parNokkel)
-    const r = await byttNokkel({ oppsett, gammelId: lagernokkelIdFraMiljo(), github: { token, repo: fraMiljo('GITHUB_REPOSITORY', 'repoet') } })
+    const r = await byttNokkel({ oppsett, gamleIder: lagernokkelIderFraMiljo(), github: { token, repo: fraMiljo('GITHUB_REPOSITORY', 'repoet') } })
     oppsummer(bytterapport(r))
     if (r.stopp) throw new OffentligStopp(r.stopp)
   } else if (kommando === 'hent') {

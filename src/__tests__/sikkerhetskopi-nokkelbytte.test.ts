@@ -19,7 +19,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { apne, forsegl } from '../drift/sikkerhetskopi/forsegling'
 import { byttNokkel, bytterapport, type Bytteoppsett } from '../drift/sikkerhetskopi/nokkelbytte'
 import { LAGER, NOKKELBYTTE, RETTIGHETER } from '../drift/sikkerhetskopi/drift'
-import { lagernokkelFraMiljo, lagernokkelIdFraMiljo, nokkelpar } from '../drift/sikkerhetskopi/lager'
+import { lagernokkelFraMiljo, lagernokkelIderFraMiljo, nokkelpar } from '../drift/sikkerhetskopi/lager'
 
 describe('den forseglede boksen (crypto_box_seal)', () => {
   // Laget med libsodium-wrappers 0.7.15: crypto_box_seal('ousfar-prøve', pk) med denne private nøkkelen.
@@ -48,7 +48,7 @@ interface Nokkel {
   navn: string
   rettigheter: string[]
   bucketId: string | null
-  /** En nøkkel for flere bøtter (bare i v4 av `b2_list_keys`). */
+  /** En flerbøttenøkkel (laget med v4 av `b2_create_key`): bare v4 lister, godtar og sletter den. */
   flere?: string[]
 }
 
@@ -63,11 +63,12 @@ describe('nøkkelparet i miljøet', () => {
     expect(() => lagernokkelFraMiljo({ [h.gamle.id]: 'id2' })).toThrow(/Bare den ene/)
   })
 
-  it('finner ID-en til den gamle nøkkelen fra det byttet faktisk får, uten selve nøkkelen', () => {
-    expect(lagernokkelIdFraMiljo({ [h.par]: nokkelpar('id1', 'a:b') })).toBe('id1')
-    expect(lagernokkelIdFraMiljo({ [h.gamle.id]: 'id2' })).toBe('id2')
-    expect(lagernokkelIdFraMiljo({ [h.par]: '', [h.gamle.id]: 'id2' })).toBe('id2')
-    expect(lagernokkelIdFraMiljo({ [h.gamle.id]: '' })).toBeUndefined()
+  it('finner ID-ene til de gamle nøklene fra det byttet faktisk får, uten selve nøklene', () => {
+    expect(lagernokkelIderFraMiljo({ [h.par]: nokkelpar('id1', 'a:b') })).toEqual(['id1'])
+    expect(lagernokkelIderFraMiljo({ [h.gamle.id]: 'id2' })).toEqual(['id2'])
+    expect(lagernokkelIderFraMiljo({ [h.par]: nokkelpar('id1', 'a'), [h.gamle.id]: 'id2' })).toEqual(['id1', 'id2'])
+    expect(lagernokkelIderFraMiljo({ [h.par]: nokkelpar('id2', 'a'), [h.gamle.id]: 'id2' })).toEqual(['id2'])
+    expect(lagernokkelIderFraMiljo({ [h.par]: '', [h.gamle.id]: '' })).toEqual([])
     // Byttesteget får paret og den gamle ID-en, men aldri den gamle nøkkelen.
     const fil = readFileSync(fileURLToPath(new URL('../../.github/workflows/lagernokkel.yml', import.meta.url)), 'utf8')
     const steg = fil.slice(fil.indexOf('      - name: Byttet'), fil.indexOf('      - name: Kontrollen'))
@@ -96,7 +97,14 @@ describe('nøkkelbyttet', () => {
   let hemmelighetstilgang: 'ja' | '404' = 'ja'
   let offentlig: Uint8Array | null = null
   let slettFeiler = new Set<string>()
-  let listeFeiler = false
+  /** Svarer 200 på slettingen, men nøkkelen står. */
+  let slettesIkke = new Set<string>()
+  /** `alltid`: `b2_list_keys` svarer 500; `etter-sletting`: bare etter at en nøkkel er slettet. */
+  let listeFeiler: 'nei' | 'alltid' | 'etter-sletting' = 'nei'
+  let slettetNoe = false
+  let laas: 'på' | 'av' | 'uleselig' = 'på'
+  /** Kallene til Backblaze som versjon og navn, for å se at hvert går til en dokumentert versjon. */
+  let b2kall: string[] = []
 
   const alle = ['listKeys', 'writeKeys', 'deleteKeys', 'listBuckets', 'readBuckets', 'writeBuckets', 'bypassGovernance', 'listFiles', 'readFiles', 'writeFiles', 'deleteFiles']
   const hoved: Nokkel = { id: KONTO, hemmelig: 'hoved-hemmelig', navn: 'master', rettigheter: alle, bucketId: null }
@@ -108,6 +116,7 @@ describe('nøkkelbyttet', () => {
       req.on('end', () => ok(tekst ? JSON.parse(tekst) : {}))
     })
 
+  // Som Backblazes dokumenterte API (apidocs, v3 og v4): formen på svarene, hvilke versjoner som godtar hvilke nøkler, og sidene i nøkkellisten.
   const server = createServer(async (req, res) => {
     const svar = (status: number, data?: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json' })
@@ -119,45 +128,86 @@ describe('nøkkelbyttet', () => {
       return nokler.find((n) => n.id === id && n.hemmelig === hemmelig)
     }
     const innlogget = () => nokler.find((n) => req.headers.authorization === `T-${n.id}`)
-    if (url === '/b2api/v3/b2_authorize_account') {
+    const botter = (n: Nokkel) => n.flere ?? (n.bucketId ? [n.bucketId] : null)
+    const botteNavn = (id: string) => (id === BOTTE ? LAGER.bucket : `navn-${id}`)
+    const innlogging = url.match(/^\/b2api\/(v3|v4)\/b2_authorize_account$/)
+    if (innlogging) {
       const n = basic()
-      if (!n) return svar(401)
-      return svar(200, { accountId: KONTO, authorizationToken: `T-${n.id}`, apiInfo: { storageApi: { apiUrl: adresse, allowed: { capabilities: n.rettigheter } } } })
-    }
-    if (url === '/b2api/v4/b2_authorize_account') {
-      const n = basic()
-      if (!n || avvisFørsteInnlogging-- > 0) return svar(401)
-      return svar(200, { apiInfo: { storageApi: { s3ApiUrl: LAGER.endepunkt, allowed: { buckets: n.bucketId ? [{ id: n.bucketId, name: LAGER.bucket }] : null, capabilities: n.rettigheter, namePrefix: null } } } })
+      b2kall.push(`${innlogging[1]} b2_authorize_account`)
+      if (!n) return svar(401, { status: 401, code: 'unauthorized' })
+      // En flerbøttenøkkel godtas bare av v4.
+      if (innlogging[1] === 'v3' && n.flere) return svar(401, { status: 401, code: 'unauthorized' })
+      if (n.id.startsWith('ny-') && avvisFørsteInnlogging-- > 0) return svar(401, { status: 401, code: 'unauthorized' })
+      const felles = { absoluteMinimumPartSize: 5000000, apiUrl: adresse, downloadUrl: adresse, recommendedPartSize: 100000000, s3ApiUrl: LAGER.endepunkt }
+      const storageApi =
+        innlogging[1] === 'v3'
+          ? { ...felles, bucketId: n.bucketId, bucketName: n.bucketId ? botteNavn(n.bucketId) : null, capabilities: n.rettigheter, namePrefix: null, infoType: 'storageApi' }
+          : { ...felles, allowed: { buckets: botter(n)?.map((id) => ({ id, name: botteNavn(id) })) ?? null, capabilities: n.rettigheter, namePrefix: null }, infoType: 'storageApi' }
+      return svar(200, { accountId: KONTO, apiInfo: { storageApi }, applicationKeyExpirationTimestamp: null, authorizationToken: `T-${n.id}` })
     }
     const v = url.match(/^\/b2api\/(v3|v4)\/(\w+)$/)
-    if (v) {
+    if (v && req.method === 'POST') {
       const k = innlogget()
-      if (!k) return svar(401)
+      if (!k) return svar(401, { status: 401, code: 'bad_auth_token' })
       const b = await kropp(req)
-      const kall = v[2]
-      if (kall === 'b2_list_buckets') return svar(200, { buckets: [{ bucketId: BOTTE, bucketName: b.bucketName, fileLockConfiguration: { value: { isFileLockEnabled: true } } }] })
+      const [, versjon, kall] = v
+      b2kall.push(`${versjon} ${kall}`)
+      const nekt = () => svar(401, { status: 401, code: 'unauthorized' })
+      const ugyldig = () => svar(400, { status: 400, code: 'bad_request' })
+      if (kall === 'b2_list_buckets') {
+        if (!k.rettigheter.includes('listBuckets')) return nekt()
+        const value = laas === 'uleselig' ? null : { defaultRetention: { mode: null, period: null }, isFileLockEnabled: laas === 'på' }
+        return svar(200, {
+          buckets: [{ accountId: KONTO, bucketId: BOTTE, bucketName: b.bucketName, bucketType: 'allPrivate', fileLockConfiguration: { isClientAuthorizedToRead: laas !== 'uleselig', value }, revision: 3 }],
+        })
+      }
       if (kall === 'b2_create_key') {
-        if (!k.rettigheter.includes('writeKeys')) return svar(401)
+        if (!k.rettigheter.includes('writeKeys')) return nekt()
+        // v4 tok bort `bucketId` til fordel for `bucketIds` og lager flerbøttenøkler.
+        if (versjon === 'v3' ? 'bucketIds' in b : 'bucketId' in b) return ugyldig()
         const rett = b.capabilities as string[]
         opprettede.push(rett)
-        const ny = { id: `ny-${opprettede.length}`, hemmelig: randomBytes(16).toString('base64'), navn: String(b.keyName), rettigheter: [...rett, ...ekstraForNye], bucketId: String(b.bucketId) }
+        const ny: Nokkel = {
+          id: `ny-${opprettede.length}`,
+          hemmelig: randomBytes(16).toString('base64'),
+          navn: String(b.keyName),
+          rettigheter: [...rett, ...ekstraForNye],
+          bucketId: versjon === 'v3' ? ((b.bucketId as string | undefined) ?? null) : null,
+          ...(versjon === 'v4' ? { flere: b.bucketIds as string[] } : {}),
+        }
         nokler.push(ny)
-        return svar(200, { applicationKeyId: ny.id, applicationKey: ny.hemmelig })
+        return svar(200, { accountId: KONTO, applicationKey: ny.hemmelig, applicationKeyId: ny.id, capabilities: ny.rettigheter, keyName: ny.navn, ...(versjon === 'v3' ? { bucketId: ny.bucketId } : { bucketIds: ny.flere }) })
       }
       if (kall === 'b2_delete_key') {
-        if (b.applicationKeyId === KONTO || slettFeiler.has(String(b.applicationKeyId))) return svar(400)
-        nokler = nokler.filter((n) => n.id !== b.applicationKeyId)
-        return svar(200, {})
+        if (!k.rettigheter.includes('deleteKeys')) return nekt()
+        const n = nokler.find((x) => x.id === b.applicationKeyId)
+        if (!n) return svar(400, { status: 400, code: 'bad_request' })
+        // Hver nøkkeltype slettes med sin versjon.
+        if ((versjon === 'v4') !== Boolean(n.flere) || slettFeiler.has(n.id)) return ugyldig()
+        if (!slettesIkke.has(n.id)) nokler = nokler.filter((x) => x !== n)
+        slettetNoe = true
+        return svar(200, { accountId: KONTO, applicationKeyId: n.id, capabilities: n.rettigheter, keyName: n.navn })
       }
       if (kall === 'b2_list_keys') {
-        // Som Backblaze: v3 utelater nøkler for flere bøtter; sidene er små her, så sidevisningen prøves.
-        if (listeFeiler) return svar(500)
-        const synlige = v[1] === 'v4' ? nokler : nokler.filter((n) => !n.flere)
-        const fra = b.startApplicationKeyId ? synlige.findIndex((n) => n.id === b.startApplicationKeyId) : 0
+        if (!k.rettigheter.includes('listKeys')) return nekt()
+        if (listeFeiler === 'alltid' || (listeFeiler === 'etter-sletting' && slettetNoe)) return svar(500, { status: 500, code: 'internal_error' })
+        // v3 utelater flerbøttenøkler; neste side er en peker som ikke trenger å være en nøkkel-ID.
+        const synlige = versjon === 'v4' ? nokler : nokler.filter((n) => !n.flere)
+        const fra = b.startApplicationKeyId ? Number(String(b.startApplicationKeyId).replace('side-', '')) : 0
         const side = synlige.slice(fra, fra + 2)
-        const info = (n: Nokkel) => ({ applicationKeyId: n.id, keyName: n.navn, capabilities: n.rettigheter, ...(v[1] === 'v4' ? { bucketIds: n.flere ?? (n.bucketId ? [n.bucketId] : null) } : { bucketId: n.bucketId }) })
-        return svar(200, { keys: side.map(info), nextApplicationKeyId: synlige[fra + 2]?.id ?? null })
+        const info = (n: Nokkel) => ({
+          accountId: KONTO,
+          applicationKeyId: n.id,
+          capabilities: n.rettigheter,
+          expirationTimestamp: null,
+          keyName: n.navn,
+          namePrefix: null,
+          options: ['s3'],
+          ...(versjon === 'v4' ? { bucketIds: botter(n) } : { bucketId: n.bucketId }),
+        })
+        return svar(200, { keys: side.map(info), nextApplicationKeyId: fra + 2 < synlige.length ? `side-${fra + 2}` : null })
       }
+      return svar(404)
     }
     if (url === '/credentials/revoke') {
       const b = await kropp(req)
@@ -216,12 +266,16 @@ describe('nøkkelbyttet', () => {
     hemmelighetstilgang = 'ja'
     offentlig = null
     slettFeiler = new Set()
-    listeFeiler = false
+    slettesIkke = new Set()
+    listeFeiler = 'nei'
+    slettetNoe = false
+    laas = 'på'
+    b2kall = []
   })
 
   const valg = (o: Partial<Bytteoppsett> = {}): Bytteoppsett => ({
     oppsett: { id: KONTO, nokkel: hoved.hemmelig },
-    gammelId: nettside.id,
+    gamleIder: [nettside.id],
     github: { token: TOKEN, repo: 'peohol/ousfar' },
     b2Adresse: adresse,
     githubAdresse: adresse,
@@ -323,50 +377,122 @@ describe('nøkkelbyttet', () => {
     expect(bytterapport(r)).toMatch(/Slett den der nå/)
   })
 
+  it('bruker de dokumenterte API-versjonene: v4 for innlogging og lister, v3 for en vanlig nøkkel for én bøtte', async () => {
+    const r = await byttNokkel(valg())
+    expect(r).toMatchObject({ utfall: 'byttet', stopp: null })
+    expect(b2kall).not.toContain('v3 b2_authorize_account')
+    expect(b2kall).toContain('v3 b2_create_key')
+    expect(b2kall).toContain('v4 b2_list_buckets')
+    expect(b2kall.filter((x) => x.endsWith('b2_delete_key'))).toEqual(['v3 b2_delete_key', 'v3 b2_delete_key'])
+    // Den nye nøkkelen er en vanlig nøkkel, som også v3-innlogging godtar.
+    expect(nye()[0]!.bucketId).toBe(BOTTE)
+    expect(nye()[0]!.flere).toBeUndefined()
+  })
+
+  it('lager ingen nøkkel uten bekreftet Object Lock', async () => {
+    for (const tilstand of ['av', 'uleselig'] as const) {
+      laas = tilstand
+      const r = await byttNokkel(valg())
+      expect(r, tilstand).toMatchObject({ utfall: 'uendret' })
+      expect(r.stopp).toMatch(/har ikke bekreftet Object Lock/)
+    }
+    expect(opprettede).toEqual([])
+  })
+
   it('sletter en gammel nøkkel uten jobbens navn når ID-en kommer fra B2_KEY_ID alene', async () => {
-    const r = await byttNokkel(valg({ gammelId: lagernokkelIdFraMiljo({ [h.gamle.id]: nettside.id }) }))
+    const r = await byttNokkel(valg({ gamleIder: lagernokkelIderFraMiljo({ [h.gamle.id]: nettside.id }) }))
     expect(r).toMatchObject({ utfall: 'byttet', stopp: null, slettedeNokler: 2 })
     expect(ider()).not.toContain(nettside.id)
   })
 
-  it('ser og sletter en gammel nøkkel som bare v4 viser, over flere sider', async () => {
-    // Fem nøkler foran gir tre sider à to; den gamle står sist og vises ikke i v3.
+  it('ser og sletter en flerbøttenøkkel som bare v4 viser, over flere sider, med v4', async () => {
+    // Fire nøkler foran gir flere sider à to; den gamle står sist og vises ikke i v3.
     const fyll = Array.from({ length: 4 }, (_, i): Nokkel => ({ id: `fyll${i}`, hemmelig: 'f', navn: `annen${i}`, rettigheter: ['readFiles'], bucketId: 'annen-botte' }))
     const skjult: Nokkel = { ...nettside, id: 'skjult', bucketId: null, flere: [BOTTE] }
     nokler = [hoved, ...fyll, annenBotte, alleBotter, skjult]
-    const r = await byttNokkel(valg({ gammelId: skjult.id }))
+    hemmeligheter.set(h.gamle.id, skjult.id)
+    const r = await byttNokkel(valg({ gamleIder: [skjult.id] }))
     expect(r).toMatchObject({ utfall: 'byttet', stopp: null, slettedeNokler: 1 })
     expect(ider()).not.toContain(skjult.id)
+    expect(b2kall).toContain('v4 b2_delete_key')
+    expect(hemmeligheter.has(h.gamle.id)).toBe(false)
   })
 
-  it('blir rødt med det som må gjøres for hånd når den gamle nøkkelen gjelder mer enn kopibøtta', async () => {
+  it('blir rødt med det som må gjøres for hånd når den gamle nøkkelen gjelder mer enn kopibøtta, og beholder ID-en', async () => {
     const vid: Nokkel = { ...nettside, id: 'vid', bucketId: null, flere: [BOTTE, 'annen-botte'] }
     nokler.push(vid)
-    const r = await byttNokkel(valg({ gammelId: vid.id }))
+    const r = await byttNokkel(valg({ gamleIder: [vid.id] }))
     expect(r.utfall).toBe('byttet')
     expect(r.stopp).toMatch(/ryddingen er ikke fullført/)
     expect(r.stopp).toMatch(new RegExp(`slett nøkkelen «${vid.navn}», men ikke «${NOKKELBYTTE.navnPrefiks}202611281000»`))
     expect(ider()).toContain(vid.id)
+    expect(hemmeligheter.has(h.gamle.id)).toBe(true)
   })
 
-  it('blir rødt når en gammel nøkkel ikke kan slettes eller nøklene ikke kan listes', async () => {
-    slettFeiler = new Set([forrige.id])
+  /** En ny kjøring slik arbeidsflyten gjør den: ID-ene fra miljøet slik det står nå. */
+  const nyKjoring = (o: Partial<Bytteoppsett> = {}) => {
+    return byttNokkel(valg({ gamleIder: lagernokkelIderFraMiljo(Object.fromEntries(hemmeligheter)), naa: new Date('2026-11-29T10:00:00Z'), ...o }))
+  }
+  const ferdigRyddet = () => {
+    expect(ider()).not.toContain(nettside.id)
+    expect(ider().filter((id) => id.startsWith('ny-'))).toHaveLength(1)
+    expect([...hemmeligheter.keys()].sort()).toEqual([...Object.values(NOKKELBYTTE.midlertidige), h.par].sort())
+  }
+
+  it('finner den opprinnelige nøkkelen igjen når byttet kjøres på nytt etter et uavklart bytte', async () => {
+    lagring = 'lagre-og-500'
     let r = await byttNokkel(valg())
-    expect(r).toMatchObject({ utfall: 'byttet', slettedeNokler: 1 })
-    expect(r.stopp).toMatch(new RegExp(`«${forrige.navn}» kunne ikke slettes`))
-    expect(ider()).toContain(forrige.id)
-    nokler = [hoved, nettside, forrige, annenBotte, alleBotter]
-    hemmeligheter.set(h.gamle.id, nettside.id).set(h.gamle.nokkel, nettside.hemmelig)
+    expect(r.utfall).toBe('uavklart')
+    // GitHub lagret paret; begge de gamle hemmelighetene står.
+    expect(lagernokkelIderFraMiljo(Object.fromEntries(hemmeligheter))).toEqual(['ny-1', nettside.id])
+    lagring = null
+    r = await nyKjoring()
+    expect(r).toMatchObject({ utfall: 'byttet', stopp: null })
+    ferdigRyddet()
+  })
+
+  it('beholder sporet etter en nøkkel som ikke kunne slettes, og rydder den ved neste kjøring', async () => {
+    slettFeiler = new Set([nettside.id, forrige.id])
+    let r = await byttNokkel(valg())
+    expect(r).toMatchObject({ utfall: 'byttet', slettedeNokler: 0 })
+    expect(r.stopp).toMatch(new RegExp(`«${nettside.navn}» kunne ikke slettes`))
+    expect(r.stopp).toMatch(new RegExp(`${h.gamle.id} og ${h.gamle.nokkel} står i miljøet`))
+    expect(hemmeligheter.get(h.gamle.id)).toBe(nettside.id)
     slettFeiler = new Set()
-    opprettede = []
-    // Nøklene listes først etter byttet; feiler listen, er byttet gjort, men ryddingen ikke.
-    listeFeiler = true
-    r = await byttNokkel(valg())
+    r = await nyKjoring()
+    expect(r).toMatchObject({ utfall: 'byttet', stopp: null })
+    ferdigRyddet()
+    expect(ider()).not.toContain(forrige.id)
+  })
+
+  it('beholder sporet når nøklene ikke kan listes, og rydder ved neste kjøring', async () => {
+    listeFeiler = 'alltid'
+    let r = await byttNokkel(valg())
     expect(r).toMatchObject({ utfall: 'byttet', slettedeNokler: 0 })
     expect(r.stopp).toMatch(/kunne ikke listes \(Backblaze svarte 500 på b2_list_keys\)/)
     expect(r.stopp).toMatch(new RegExp(`men ikke «${NOKKELBYTTE.navnPrefiks}202611281000»`))
-    expect(ider()).toContain(nettside.id)
+    expect(hemmeligheter.get(h.gamle.id)).toBe(nettside.id)
     expect(bytterapport(r)).toMatch(/Byttet: /)
+    listeFeiler = 'nei'
+    r = await nyKjoring()
+    expect(r).toMatchObject({ utfall: 'byttet', stopp: null })
+    ferdigRyddet()
+  })
+
+  it('regner en sletting som gjort først når en ny liste viser at nøkkelen er borte', async () => {
+    listeFeiler = 'etter-sletting'
+    let r = await byttNokkel(valg())
+    expect(r).toMatchObject({ utfall: 'byttet', slettedeNokler: 0 })
+    expect(r.stopp).toMatch(/Slettingen av de gamle nøklene kunne ikke bekreftes/)
+    expect(hemmeligheter.get(h.gamle.id)).toBe(nettside.id)
+
+    nokler = [hoved, nettside, forrige, annenBotte, alleBotter]
+    listeFeiler = 'nei'
+    slettesIkke = new Set([nettside.id])
+    r = await byttNokkel(valg())
+    expect(r).toMatchObject({ utfall: 'byttet', slettedeNokler: 1 })
+    expect(r.stopp).toMatch(new RegExp(`«${nettside.navn}» finnes fortsatt etter slettingen`))
+    expect(hemmeligheter.get(h.gamle.id)).toBe(nettside.id)
   })
 
   it('blir rødt når slettingen av de gamle hemmelighetene ikke kan bekreftes', async () => {

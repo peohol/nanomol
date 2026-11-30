@@ -58,7 +58,7 @@ jobs:
           B2_OPPSETT_ID: ${{ secrets.B2_OPPSETT_ID }}
           B2_OPPSETT_NOKKEL: ${{ secrets.B2_OPPSETT_NOKKEL }}
           KOPI_GITHUB_TOKEN: ${{ secrets.KOPI_GITHUB_TOKEN }}
-          # Bare for ID-en til den gamle nøkkelen (lagernokkelIdFraMiljo), så den kan slettes etter byttet.
+          # Bare for ID-ene til de gamle nøklene (lagernokkelIderFraMiljo), så de kan slettes etter byttet.
           B2_LAGERNOKKEL: ${{ secrets.B2_LAGERNOKKEL }}
           B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
         run: npm run -s sikkerhetskopi -- nokkelbytte
