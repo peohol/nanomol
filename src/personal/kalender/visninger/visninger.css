@@ -18,10 +18,12 @@
   --kal-helar-celle: 1.75rem;
   --kal-helar-mnd: 2rem;
   --kal-helar-uke: 1.375rem;
+  --kal-sikte: color-mix(in srgb, var(--aksent) 10%, transparent);
 }
 
 :root[data-tema='moerkt'] {
   --kal-denne-uke: color-mix(in srgb, var(--aksent) 8%, transparent);
+  --kal-sikte: color-mix(in srgb, var(--aksent) 16%, transparent);
   --kal-utenfor-strek: color-mix(in srgb, var(--linje-sterk) 45%, transparent);
 }
 
@@ -1128,4 +1130,22 @@ td.utenfor,
 
 .rutenett--helar td {
   min-width: var(--kal-helar-celle);
+}
+
+/* Siktet (#646, `sikte.ts`): raden til venstre for cellen pekeren eller fokuset står på, med navnet, og kolonnen
+ * over den, med datoen. Et lag over cellen, så i dag, uka, helgen, skraveringen og utvalget står under. */
+.rutenett--helar th[data-sikte]::after,
+.rutenett--helar td[data-sikte] > .celle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--kal-sikte);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .rutenett--helar th[data-sikte]::after,
+  .rutenett--helar td[data-sikte] > .celle::after {
+    display: none;
+  }
 }

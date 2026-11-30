@@ -230,6 +230,13 @@ Ingen aktivering med reelle data før §3.4 og P7.
 - Celler der personen er til stede uten status, ser tomme ut. Den stiplede
   Til stede-konturen vises bare ved hover, tastaturfokus og når cellen er
   slippmål; cellen kan fortsatt dras fra (Peder 27.11.2026).
+- Siktet (Peder 30.11.2026, #646): når pekeren står på en celle, eller
+  cellen har synlig tastaturfokus, får raden til venstre for cellen med
+  navnet og kolonnen over den med datoen en subtil farge (`--kal-sikte`, en
+  svak tone av aksentfargen), så det er lett å se hvilken medarbeider og
+  hvilken dag cellen gjelder. Bare fram til cellen, ikke hele raden eller
+  kolonnen, og ikke cellen selv. Tonen ligger over i dag, uka, helgen,
+  skraveringen og utvalget, så de fortsatt synes.
 - Fast navnekolonne har jevn liten padding og er bare så bred som
   nødvendig. Vis fornavn; ved like fornavn etternavnsinitial, og
   tilstrekkelig videre disambiguering hvis også initial er lik. Fullt

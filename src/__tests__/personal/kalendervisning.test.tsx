@@ -12,7 +12,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
-import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate, Person, PlannerState, Role } from '@delt/personal/types'
 import { makeState } from './fixtures'
 
 const kal = vi.hoisted(() => ({ verdi: null as unknown }))
@@ -467,6 +467,41 @@ describe('helårsvisningen', () => {
     fireEvent.change(screen.getByLabelText('Gå til dato'), { target: { value: '2026-03-02' } })
     await userEvent.click(screen.getByRole('button', { name: 'Gå' }))
     expect(ctx.gaa).toHaveBeenCalledWith('helar', '2026-03-02')
+  })
+
+  it('#646: pekeren på en celle markerer raden til venstre med navnet og kolonnen over med datoen, ikke mer', () => {
+    const { state, ctx } = oppsett()
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    const merket = () => [...document.querySelectorAll('[data-sikte]')]
+    const [forste, andre, tredje] = state.people as [Person, Person, Person, ...Person[]]
+    const td = (id: string, d: IsoDate) => celle(id, d).closest('td')!
+    const dagnr = [...document.querySelectorAll('[data-dato-hode]')].findIndex((x) => x.getAttribute('data-dato-hode') === I_DAG)
+
+    fireEvent.pointerOver(celle(andre.id, I_DAG).firstElementChild ?? celle(andre.id, I_DAG))
+    const radhode = screen.getByRole('rowheader', { name: new RegExp(andre.name) })
+    const hode = document.querySelector(`[data-dato-hode="${I_DAG}"]`)!
+    expect(radhode.hasAttribute('data-sikte')).toBe(true)
+    expect(hode.hasAttribute('data-sikte')).toBe(true)
+    expect(td(andre.id, p.fra).hasAttribute('data-sikte')).toBe(true)
+    expect(td(forste.id, I_DAG).hasAttribute('data-sikte')).toBe(true)
+    // Ikke cellen selv, ikke til høyre, ikke under og ikke andre rader og kolonner.
+    for (const [id, d] of [[andre.id, I_DAG], [andre.id, '2026-12-30'], [tredje.id, I_DAG], [forste.id, '2026-12-28']] as const) {
+      expect(td(id, d).hasAttribute('data-sikte')).toBe(false)
+    }
+    expect(merket()).toHaveLength(1 + dagnr + 1 + 1)
+
+    // Til en annen celle: det forrige siktet forsvinner.
+    fireEvent.pointerOver(celle(forste.id, p.fra))
+    expect(merket()).toEqual([document.querySelector(`[data-dato-hode="${p.fra}"]`), screen.getByRole('rowheader', { name: new RegExp(forste.name) })])
+
+    // Overskriftene og navnet gir ikke noe sikte, og heller ikke når pekeren forlater tabellen.
+    fireEvent.pointerOver(hode)
+    expect(merket()).toHaveLength(0)
+    fireEvent.pointerOver(celle(tredje.id, I_DAG))
+    expect(merket().length).toBeGreaterThan(0)
+    fireEvent.pointerLeave(screen.getByRole('table'))
+    expect(merket()).toHaveLength(0)
   })
 })
 

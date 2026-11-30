@@ -1,0 +1,15 @@
+{
+  "id": "20261130-073519-dc6747",
+  "semver": "patch",
+  "opprettet": "2026-11-30T07:35:19Z",
+  "sammendrag": "Personalkalenderen: helåret viser hvilken medarbeider og dag cellen gjelder",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Når pekeren står på en celle i helåret, eller cellen har fokus fra tastaturet, får raden til venstre med navnet og kolonnen over med datoen en svak farge, så det er lett å se hvilken medarbeider og hvilken dag cellen gjelder."
+  ],
+  "bareSystemarkitekter": true
+}
