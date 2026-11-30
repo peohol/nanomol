@@ -33,7 +33,9 @@ hemmeligheter og Vault-navn.
   eierprosjektets egne funksjoner, aldri av nettleseren. Varslene slutter ved
   utlogging, avsluttet medlemskap, mistet tilgang og når en annen konto logger
   inn i nettleseren (abonnementet avsluttes på enheten uten å vente på
-  serveren; plattformgrensen står i docs/chatvarsler.md, «Abonnementet»).
+  serveren), og et varsel viser innhold bare for kontoen som er logget inn
+  på enheten (docs/chatvarsler.md, «Hva varselet viser», med
+  plattformgrensen).
 
 ## Formålene
 
@@ -280,11 +282,13 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
 - `src/__tests__/qa/kalendervarslernettleser.ts`: kalenderens varsler i en
   ekte nettleser i det lokale testmiljøet, med syntetiske kontoer: påslag og
   påminnelse i «Mine vakter», to faner, et nøytralt varsel som åpner dagen i
-  riktig fagmiljø (med tilbud om bytte), utlogging mens slettingen hos
-  serveren holdes forbi fristen (avsluttet på enheten med en gang, og den nye
-  kontoen slår på imens), en nettleser som ikke svarer på avslutningen
-  (tjenestearbeideren avregistreres) og en som avviser både avslutningen og
-  avregistreringen (bryteren sier fra og står på). Levering gjennom en ekte
+  riktig fagmiljø (med tilbud om bytte), utlogging mens synkroniseringen i
+  en ny fane og slettingen hos serveren holdes forbi fristen (avsluttet på
+  enheten med en gang, og den nye kontoen slår på etter høyst serverfristen),
+  en nettleser som ikke svarer på avslutningen (tjenestearbeideren
+  avregistreres), en som avviser både avslutningen og avregistreringen
+  (bryteren sier fra og står på), og utlogging når alt feiler (varselet viser
+  bare den faste teksten, og innloggingssiden sier fra). Levering gjennom en ekte
   push-tjeneste og visningen på låseskjermen prøves på fysiske enheter
   (K-VAR-4), også at push-tjenesten avviser et avsluttet endepunkt.
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.

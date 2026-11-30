@@ -85,25 +85,51 @@ eller avsendernavn krever et nytt ja fra Peder.
    abonnementet til en som har logget inn etterpå, i samme fane eller en
    annen, og slettingen (`slett_pushabonnement`) sendes bare med den
    tidligere kontoens innlogging.
+   Ingen operasjon holder enheten mens den venter uten frist: serveren og
+   registreringen av tjenestearbeideren får åtte sekunder, og hvert kall på
+   enheten i nettleseren (avslutte, avregistrere, lese abonnementet) ett
+   sekund. En lagring som henger i én fane, holder derfor den neste kontoen
+   høyst så lenge. En lagring som kommer frem etter fristen, gjelder et
+   endepunkt som da er avsluttet på enheten: push-tjenesten avviser det, og
+   serveren sletter raden (`borte`).
    Ved avslag og utlogging avsluttes abonnementet på enheten først, uten å
    vente på serveren: da leverer push-tjenesten ikke flere varsler til
    endepunktet, også om raden hos serveren står til slettingen kommer frem.
-   Slettingen sendes med en gang (ved utlogging før låsen, mens kontoen
-   fortsatt er logget inn) og ventes på utenfor låsen, så en sletting som
-   henger, aldri holder enheten for den neste kontoen. Kjører utloggingen
-   etter fristen på tre sekunder, avsluttes abonnementet likevel på enheten.
-   Avviser nettleseren avslutningen, eller svarer den ikke innen fem
-   sekunder, avregistreres tjenestearbeideren, som tar abonnementet med seg
-   (den registreres på nytt ved neste påslag). Står abonnementet likevel,
-   sier bryteren fra («Nettleseren avsluttet ikke varslene …»), eieren står og
-   bryteren står på, og synkroniseringen og påslaget for neste konto prøver
-   igjen og lagrer ingenting for den så lenge det står.
+   Ved utlogging skjer det med en gang, mens kontoen fortsatt er logget inn,
+   uten å vente på låsen (bare kontoens eget abonnement, eller et ingen eier),
+   og slettingen sendes samtidig og ventes på utenfor låsen; under låsen
+   avsluttes det en annen fane eventuelt har laget imens. Avslutningen er
+   ferdig innen omtrent to sekunder, før utloggingen går videre etter tre.
+   Bare `true` fra nettleseren, eller en avlesning som viser at abonnementet
+   er borte, regnes som avsluttet; en avlesning som feiler, gjør det ikke.
+   Avviser nettleseren avslutningen, svarer den «nei» mens abonnementet står,
+   eller svarer den ikke innen fristen, avregistreres tjenestearbeideren, som
+   tar abonnementet med seg (den registreres på nytt ved neste påslag). Kan
+   det heller ikke bekreftes, sier bryteren fra («Nettleseren avsluttet ikke
+   varslene …»), eieren står og bryteren står på, og synkroniseringen og
+   påslaget for neste konto prøver igjen og lagrer ingenting for den så
+   lenge det står. Står det igjen etter utlogging eller kontobytte, sier
+   innloggingssiden og bryteren for den neste kontoen fra
+   (`src/components/varsler/Uavklartevarsler.tsx`), med en knapp som
+   avslutter det på enheten.
+   **Hva varselet viser.** Tjenestearbeideren viser tittelen og teksten fra
+   serveren (gruppens navn og antallet uleste, eller kalenderens nøytrale
+   tekst) bare når kontoen som er logget inn i nettleseren, er den
+   abonnementet hører til. Det leser den uten nettet fra IndexedDB
+   (`src/chatvarsler/visning.ts`), der appen fører inn kontoen ved hver
+   innlogging og utlogging (ved utlogging først, før noe annet) og eieren når
+   den endres. Ellers, og når det ikke kan leses, viser den bare «OUSFAR: Du
+   har et nytt varsel» og åpner forsiden. Endringen gjelder alle formål.
    *Plattformgrensen:* bare når nettleseren verken avslutter abonnementet
    eller avregistrerer tjenestearbeideren, og slettingen hos serveren heller
-   ikke kommer frem, kan enheten få varsler for den tidligere kontoen til
-   push-tjenesten eller serveren fjerner endepunktet; varslene er nøytrale
-   (ingen tekst eller avsender). Brukeren kan da slå av varsler for siden i
-   nettleserens innstillinger. Hvilken konto
+   ikke kommer frem, kan enheten fortsatt få varsler for den tidligere
+   kontoen, til push-tjenesten eller serveren fjerner endepunktet; de viser
+   da bare den faste teksten over. Brukeren kan avslutte det på
+   innloggingssiden, eller slå av varsler for siden i nettleserens
+   innstillinger. Lokalt etterlignes push-tjenesten og leveres varselet til
+   tjenestearbeideren gjennom DevTools; at en ekte push-tjeneste avviser et
+   avsluttet endepunkt, og visningen på låseskjermen, prøves på fysiske
+   enheter (K-VAR-4). Hvilken konto Hvilken konto
    abonnementet på enheten hører til, står i nettleserens lokale lager
    (`src/chatvarsler/enhet.ts`); uten lokalt lager slås varslene ikke på, og
    eieren glemmes bare av en operasjon som fant den samme eieren da den
@@ -197,9 +223,12 @@ Endres `favicon.svg`, lages de på nytt.
 - `src/__tests__/chatvarsler.enhet.test.ts`: enheten med en falsk nettleser
   (`src/__tests__/hjelp/pushnettleser.ts`, også med to faner som deler
   abonnementet, lageret og låsen, en sletting som henger forbi fristen mens
-  en annen konto slår på, og en nettleser som avviser eller ikke svarer på
-  avslutningen og avregistreringen), og at tjenestearbeideren, databasen og
-  appen er enige om adressene.
+  en annen konto slår på, en synkronisering som henger i en annen fane under
+  utloggingen, en nettleser som avviser eller ikke svarer på avslutningen,
+  avregistreringen og avlesningen, og samme konto i to faner), at
+  tjenestearbeideren, databasen og appen er enige om adressene, og at
+  tjenestearbeideren viser innhold bare for kontoen som er logget inn
+  (med IndexedDB fra `fake-indexeddb`).
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren og «Chatmeldinger» i
   varselinnstillingene, og knappen dit fra chatinnstillingene; bryteren i to
   faner etter et kontobytte.
