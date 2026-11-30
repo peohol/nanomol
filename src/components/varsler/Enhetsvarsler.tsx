@@ -9,6 +9,7 @@ import { useDeltlager } from '../../hooks/deltlager'
 import { Bryter } from '../Bryter'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
+import { Uavklartevarsler } from './Uavklartevarsler'
 
 export type { Formaltjeneste } from '../../enhetsvarsler/lager'
 
@@ -132,6 +133,7 @@ export function Enhetsbryter({ varsler = standard }: { varsler?: Chatvarsler | n
         <span className="varselinnstilling__tittel">Varsler på denne enheten</span>
         <span className="varselinnstilling__forklaring">{VARSELTEKST[tilstand]}</span>
       </Bryter>
+      <Uavklartevarsler konto={bruker} varsler={varsler} />
       {feil && (
         <p className="skjemafeil" role="alert">
           {feil}

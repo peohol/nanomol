@@ -63,6 +63,11 @@ export const APNE_MODULER = new Map(
       // Abonnementet lagres bare med innloggingen til kontoen som slo på.
       'src/auth/kontobundet.ts',
       'src/auth/annenkonto.ts',
+      // Hvem varslene kan vise innhold for; føres inn ved utlogging, før noe annet.
+      'src/chatvarsler/visning.ts',
+      // Innloggingssiden sier fra om varsler som står igjen i nettleseren.
+      'src/components/varsler/Uavklartevarsler.tsx',
+      'src/enhetsvarsler/feiltekst.ts',
     ],
     'skjermbildene en bruker møter før innlogging er fullført': [
       'src/components/konto/Innlogging.tsx',

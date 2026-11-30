@@ -1328,3 +1328,19 @@
   width: 100%;
   height: 100%;
 }
+
+/* Varsler som står igjen i nettleseren for en konto som ikke er logget inn (`Uavklartevarsler`). */
+.uavklartevarsler {
+  display: grid;
+  gap: var(--rom-3);
+  justify-items: start;
+  padding: var(--rom-3) var(--rom-5);
+  font-size: var(--tekst-ui);
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje-sterk);
+  border-radius: var(--runding-felt);
+}
+
+.uavklartevarsler > p {
+  margin: 0;
+}

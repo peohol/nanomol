@@ -9,6 +9,11 @@
  *
  * Varselet er kryptert for denne nettleseren og har bare tittel, tekst,
  * adressen i appen og et merke (`supabase/functions/_delt/enhetsvarsel.ts`).
+ * Innholdet vises bare når kontoen som er logget inn i nettleseren, er den
+ * abonnementet hører til (`src/chatvarsler/visning.ts`, lest uten nettet).
+ * Ellers, og når det ikke kan leses, vises en fast tekst uten noe om hva
+ * varselet gjelder: etter utlogging, etter et kontobytte, og når nettleseren
+ * ikke avsluttet abonnementet.
  * Hver push viser et varsel: abonnementet er laget med `userVisibleOnly`, og
  * nettlesere som ikke får se et varsel, viser sitt eget eller slutter å levere.
  * Har mottakeren alt lest meldingen, sendes det ikke noe.
@@ -24,6 +29,50 @@ const MELDING = 'ousfar-chatvarsel-apne'
 
 const ikon = new URL('ikon-192.png', self.registration.scope).href
 
+/** Varselet uten innhold. */
+const NOYTRALT = { tittel: 'OUSFAR', tekst: 'Du har et nytt varsel', sti: '#/', merke: 'ousfar' }
+
+/** Hvem varselet kan vise innhold for (`src/chatvarsler/visning.ts`). */
+const VISNINGSBASE = 'ousfar-varselvisning'
+const VISNINGSTABELL = 'visning'
+const VISNINGSNOKKEL = 'gjeldende'
+const VISNINGSFRIST = 2000
+
+/** Sant bare når kontoen som er logget inn, er den abonnementet hører til; ellers, og ved feil eller uten svar, usant. */
+function kanViseInnhold() {
+  return new Promise((ok) => {
+    const tidtaker = setTimeout(() => ok(false), VISNINGSFRIST)
+    const svar = (verdi) => {
+      clearTimeout(tidtaker)
+      ok(verdi)
+    }
+    try {
+      const apnes = self.indexedDB.open(VISNINGSBASE, 1)
+      apnes.onupgradeneeded = () => apnes.result.createObjectStore(VISNINGSTABELL)
+      apnes.onerror = () => svar(false)
+      apnes.onsuccess = () => {
+        const db = apnes.result
+        const ferdig = (verdi) => {
+          db.close()
+          svar(verdi)
+        }
+        try {
+          const les = db.transaction(VISNINGSTABELL, 'readonly').objectStore(VISNINGSTABELL).get(VISNINGSNOKKEL)
+          les.onsuccess = () => {
+            const v = les.result
+            ferdig(Boolean(v && typeof v.innlogget === 'string' && v.innlogget === v.eier))
+          }
+          les.onerror = () => ferdig(false)
+        } catch {
+          ferdig(false)
+        }
+      }
+    } catch {
+      svar(false)
+    }
+  })
+}
+
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (hendelse) => hendelse.waitUntil(self.clients.claim()))
 
@@ -36,11 +85,11 @@ function lesVarsel(data) {
   } catch {
     // Ukjent innhold: varselet under sier bare at det er noe nytt.
   }
-  return { tittel: 'OUSFAR', tekst: 'Du har et nytt varsel', sti: '#/', merke: 'ousfar' }
+  return NOYTRALT
 }
 
 async function vis(hendelse) {
-  const varsel = lesVarsel(hendelse.data)
+  const varsel = (await kanViseInnhold()) ? lesVarsel(hendelse.data) : NOYTRALT
   await self.registration.showNotification(varsel.tittel, {
     body: varsel.tekst,
     tag: varsel.merke,

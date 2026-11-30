@@ -12,11 +12,16 @@
  * blant alle fanene (Web Locks, `laas`), og hver av dem gjelder bare kontoen
  * som er logget inn når den kjører. Bryteren står på bare når abonnementet
  * hører til kontoen som ser den; det en annen konto har slått på, vises som av.
+ * Ingen operasjon holder enheten mens den venter på serveren eller nettleseren
+ * uten en frist, og ved avslag og utlogging avsluttes abonnementet på enheten
+ * før noe venter på serveren. Hva varslene kan vise, avgjør tjenestearbeideren
+ * uten nettet (`visning.ts`).
  *
  * Nettleseren nås bare gjennom `Enhetsavhengigheter`, så logikken kan prøves
  * uten en ekte nettleser.
  */
 import { AnnenKonto } from '../auth/annenkonto'
+import type { Visningslager } from './visning'
 
 /** Hvordan det står til med varslene på enheten. */
 export type Varseltilstand =
@@ -51,6 +56,8 @@ export class EndepunktOpptatt extends Error {
 
 const UTEN_LAGER = 'Varsler kan ikke slås på i denne nettleseren, fordi den ikke lagrer valget.'
 export const IKKE_AVSLUTTET = 'Nettleseren avsluttet ikke varslene på denne enheten. Prøv igjen, eller slå av varsler for siden i nettleserens innstillinger.'
+const SVARER_IKKE = 'Serveren svarte ikke. Prøv igjen.'
+const IKKE_LEST = 'Nettleseren svarte ikke om varslene på denne enheten. Prøv igjen.'
 
 /** Abonnementet slik databasen lagrer det. */
 export interface Lagretabonnement {
@@ -86,8 +93,16 @@ export interface Enhetsavhengigheter {
   laas: (<T>(operasjon: () => Promise<T>) => Promise<T>) | null
   /** Kaller `lytter` når det lokale lageret er endret i en annen fane (`storage`); gir en funksjon som slutter å lytte. */
   vedLagerendring: (lytter: (nokkel: string | null) => void) => () => void
-  /** Millisekunder nettleseren får til å avslutte et abonnement før tjenestearbeideren avregistreres i stedet (standard 5000). */
+  /** Hvem varslene kan vise innhold for, lest av tjenestearbeideren (`visning.ts`). */
+  visning?: Visningslager
+  /**
+   * Millisekunder nettleseren får til hvert kall på enheten: å avslutte et
+   * abonnement (før tjenestearbeideren avregistreres i stedet), å avregistrere
+   * og å lese abonnementet (standard 1000).
+   */
   frist?: number
+  /** Millisekunder serveren og registreringen av tjenestearbeideren får mens enheten holdes (standard 8000). */
+  serverfrist?: number
   /** Adressen tjenestearbeideren hentes fra og gjelder for (mappa `index.html` ligger i). */
   grunnadresse: string
 }
@@ -120,8 +135,10 @@ export function tilLagret(abonnement: PushSubscription): Lagretabonnement {
 }
 
 export function lagChatvarsler(avh: Enhetsavhengigheter) {
-  const { navigator, vindu, server } = avh
+  const { navigator, vindu, server, visning } = avh
   const omfang = new URL('./', avh.grunnadresse).href
+  const frist = avh.frist ?? 1000
+  const serverfrist = avh.serverfrist ?? 8000
 
   const lesEier = () => {
     try {
@@ -135,11 +152,15 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     try {
       if (bruker) avh.lager?.setItem(EIERNOKKEL, bruker)
       else avh.lager?.removeItem(EIERNOKKEL)
-      return lesEier() === bruker
+      const lagret = lesEier() === bruker
+      if (lagret) void visning?.skriv({ eier: bruker })
+      return lagret
     } catch {
       return false
     }
   }
+  // Tjenestearbeideren skal kjenne eieren også fra før.
+  void visning?.skriv({ eier: lesEier() })
 
   // Uten lås eller lager kan ikke fanene vite hvem abonnementet hører til, eller holde seg unna hverandre.
   const stottes = () =>
@@ -150,11 +171,29 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     avh.laas !== null &&
     avh.lager !== null
 
+  const FORSENT = Symbol('forsent')
+  /** `kall`, eller `FORSENT` når det ikke har svart innen `ms`. */
+  const innenFrist = <T>(kall: Promise<T>, ms = frist): Promise<T | typeof FORSENT> => {
+    let tidtaker: ReturnType<typeof setTimeout> | undefined
+    const forsent = new Promise<typeof FORSENT>((ok) => (tidtaker = setTimeout(() => ok(FORSENT), ms)))
+    return Promise.race([kall, forsent]).finally(() => clearTimeout(tidtaker))
+  }
+  /** `kall` innen `ms`, ellers feilen `melding`: enheten holdes aldri av et kall uten svar. */
+  const iTide = async <T>(kall: Promise<T>, melding = SVARER_IKKE, ms = serverfrist): Promise<T> => {
+    kall.catch(() => undefined)
+    const svar = await innenFrist(kall, ms)
+    if (svar === FORSENT) throw new Error(melding)
+    return svar
+  }
+
   /** Registreringen som gjelder appen, uten å lage en ny. */
   const registrering = async (): Promise<ServiceWorkerRegistration | undefined> =>
-    stottes() ? navigator.serviceWorker.getRegistration(omfang) : undefined
+    stottes() ? iTide(navigator.serviceWorker.getRegistration(omfang), IKKE_LEST, frist) : undefined
 
-  const abonnementet = async (): Promise<PushSubscription | null> => (await registrering())?.pushManager.getSubscription() ?? null
+  const abonnementet = async (): Promise<PushSubscription | null> => {
+    const reg = await registrering()
+    return reg ? iTide(reg.pushManager.getSubscription(), IKKE_LEST, frist) : null
+  }
 
   /**
    * Tilstanden for `bruker`: «på» bare når abonnementet på enheten hører til
@@ -169,33 +208,31 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     return (await abonnementet()) && lesEier() === bruker ? 'pa' : 'av'
   }
 
-  /** `kall`, eller `'frist'` når nettleseren ikke har svart innen fristen. */
-  const innenFrist = <T>(kall: Promise<T>): Promise<T | 'frist'> => {
-    let tidtaker: ReturnType<typeof setTimeout> | undefined
-    const frist = new Promise<'frist'>((ok) => (tidtaker = setTimeout(() => ok('frist'), avh.frist ?? 5000)))
-    return Promise.race([kall, frist]).finally(() => clearTimeout(tidtaker))
-  }
-
-  /** Om abonnementet med `endepunkt` fortsatt er på enheten. */
-  const fortsatt = async (endepunkt: string) => (await abonnementet().catch(() => null))?.endpoint === endepunkt
+  /** Om abonnementet med `endepunkt` fortsatt er på enheten: `null` når nettleseren ikke svarer, som ikke er det samme som borte. */
+  const fortsatt = (endepunkt: string): Promise<boolean | null> =>
+    abonnementet().then(
+      (a) => a?.endpoint === endepunkt,
+      () => null,
+    )
 
   /**
-   * Avslutter `abonnement` på enheten med en gang, uten å vente på serveren:
-   * da tar push-tjenesten ikke imot flere varsler til det, også om raden hos
-   * serveren står til slettingen kommer frem. Avviser nettleseren, eller
-   * svarer den ikke innen fristen, avregistreres tjenestearbeideren, som tar
-   * abonnementet med seg. Står det likevel, kastes en feil, og eieren står:
-   * enheten kan fortsatt få varsler, og bryteren sier det. Ellers glemmes
-   * eieren, hvis den er den samme som da det begynte.
+   * Avslutter `abonnement` på enheten, uten å vente på serveren: da tar
+   * push-tjenesten ikke imot flere varsler til det, også om raden hos serveren
+   * står til slettingen kommer frem. Bare `true` fra nettleseren, eller en
+   * avlesning som viser at det er borte, regnes som avsluttet. Ellers
+   * avregistreres tjenestearbeideren, som tar abonnementet med seg; kan det
+   * heller ikke bekreftes, kastes en feil, og eieren står: enheten kan
+   * fortsatt få varsler (uten innhold, `visning.ts`), og bryteren sier det.
+   * Ellers glemmes eieren, hvis den er den samme som da det begynte.
    */
   async function avsluttLokalt(abonnement: PushSubscription): Promise<void> {
     const eier = lesEier()
     const endepunkt = abonnement.endpoint
     const avsluttet = await innenFrist(abonnement.unsubscribe().catch(() => false))
-    if (avsluttet !== true && (await fortsatt(endepunkt))) {
+    if (avsluttet !== true && (await fortsatt(endepunkt)) !== false) {
       const reg = await registrering().catch(() => undefined)
       if (reg) await innenFrist(reg.unregister().catch(() => false))
-      if (await fortsatt(endepunkt)) throw new Error(IKKE_AVSLUTTET)
+      if ((await fortsatt(endepunkt)) !== false) throw new Error(IKKE_AVSLUTTET)
     }
     if (lesEier() === eier) settEier(null)
   }
@@ -233,11 +270,18 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
    * tidligere konto aldri treffer abonnementet til den som er logget inn nå.
    * Uten lås støttes ikke varslene, og operasjonene gjør ingenting.
    */
-  const etter = <T>(operasjon: () => Promise<T>): Promise<T> => (avh.laas ? avh.laas(operasjon) : operasjon()).finally(meld)
+  const laast = <T>(operasjon: () => Promise<T>): Promise<T> => (avh.laas ? avh.laas(operasjon) : operasjon())
+  const etter = <T>(operasjon: () => Promise<T>): Promise<T> => laast(operasjon).finally(meld)
+
+  /** Et abonnement på enheten som ikke hører til `konto` (eller noen, når ingen er logget inn). */
+  const fremmed = async (konto: string | null): Promise<PushSubscription | null> => {
+    const abonnement = await abonnementet()
+    return abonnement && (konto === null || lesEier() !== konto) ? abonnement : null
+  }
 
   /** Abonnerer på nytt med nøkkelen. */
   const nytt = (reg: ServiceWorkerRegistration, nokkel: string) =>
-    reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fraBase64url(nokkel) })
+    iTide(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fraBase64url(nokkel) }))
 
   return {
     tilstand,
@@ -261,10 +305,10 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
           vindu.Notification!.permission === 'granted' ? 'granted' : await vindu.Notification!.requestPermission()
         if (tillatelse !== 'granted') return tilstand(bruker)
 
-        const reg = await navigator.serviceWorker.register(new URL(TJENESTEARBEIDER, avh.grunnadresse).href, { scope: omfang })
-        await navigator.serviceWorker.ready
-        const nokkel = await server.nokkel()
-        let abonnement = await reg.pushManager.getSubscription()
+        const reg = await iTide(navigator.serviceWorker.register(new URL(TJENESTEARBEIDER, avh.grunnadresse).href, { scope: omfang }))
+        await iTide(navigator.serviceWorker.ready)
+        const nokkel = await iTide(server.nokkel())
+        let abonnement = await iTide(reg.pushManager.getSubscription(), IKKE_LEST, frist)
         // Et abonnement som ikke hører til `bruker` (en annen konto sitt, eller
         // ingen vet hvems), eller som har en annen nøkkel (byttet på serveren),
         // brukes ikke: det avsluttes, og et nytt lages.
@@ -275,16 +319,19 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         let eget = abonnement ?? (await nytt(reg, nokkel))
         try {
           try {
-            await server.lagre(tilLagret(eget), bruker)
+            await iTide(server.lagre(tilLagret(eget), bruker))
           } catch (feil) {
             if (!(feil instanceof EndepunktOpptatt)) throw feil
             // Endepunktet står på en annen konto hos serveren: et nytt endepunkt, én gang.
             await avsluttLokalt(eget)
             eget = await nytt(reg, nokkel)
-            await server.lagre(tilLagret(eget), bruker)
+            await iTide(server.lagre(tilLagret(eget), bruker))
           }
         } catch (feil) {
-          // Uten rad på serveren for `bruker` kommer det ingen varsler; da skal bryteren ikke stå på.
+          // Uten rad på serveren for `bruker` kommer det ingen varsler; da skal
+          // bryteren ikke stå på. En lagring som kommer frem senere, gjelder et
+          // endepunkt som er avsluttet: push-tjenesten avviser det, og serveren
+          // sletter raden (`borte`).
           await avsluttLokalt(eget).catch(() => undefined)
           throw feil
         }
@@ -303,21 +350,22 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     /**
      * Slår av varslene på enheten for `bruker`, bare mens hen er logget inn;
      * et abonnement som hører til en annen, røres ikke. Enheten avsluttes med
-     * en gang; slettingen hos serveren ventes på etter at låsen er sluppet.
+     * en gang; slettingen hos serveren ventes på etter at låsen er sluppet,
+     * høyst serverfristen. Tilstanden leses på nytt til slutt, for en annen
+     * fane kan ha slått på imens.
      */
     slaAv: async (bruker: string): Promise<Varseltilstand> => {
       const slettinger: Promise<void>[] = []
-      const vist = await etter(async () => {
+      await etter(async () => {
         if ((await avh.innlogget()) !== bruker) throw new AnnenKonto()
         const abonnement = await abonnementet()
         if (abonnement && egetEllerIngens(bruker)) {
           slettinger.push(slett(abonnement.endpoint, bruker))
           await avsluttLokalt(abonnement)
         }
-        return tilstand(bruker)
       })
-      await Promise.all(slettinger)
-      return vist
+      await Promise.all(slettinger.map((kall) => innenFrist(kall, serverfrist)))
+      return tilstand(bruker)
     },
 
     /**
@@ -332,7 +380,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         if (!abonnement) return
         if (lesEier() !== bruker || vindu.Notification!.permission !== 'granted') return avsluttLokalt(abonnement)
         try {
-          await server.lagre(tilLagret(abonnement), bruker)
+          await iTide(server.lagre(tilLagret(abonnement), bruker))
         } catch (feil) {
           if (feil instanceof EndepunktOpptatt) return avsluttLokalt(abonnement)
           throw feil
@@ -341,18 +389,26 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
 
     /**
      * Før utlogging: ingen varsler til enheten etter at `bruker` har logget
-     * ut. Slettingen hos serveren sendes med en gang, mens hen fortsatt er
-     * logget inn, uten å vente på låsen; abonnementet på enheten avsluttes
-     * under låsen, uten å vente på serveren. Kjører det etter at utloggingen
-     * er ferdig (fristen gikk), avsluttes abonnementet fortsatt på enheten;
-     * har en annen logget inn imens, røres ingenting (synkroniseringen for den
-     * nye tar seg av det).
+     * ut. Mens hen fortsatt er logget inn, og uten å vente på låsen eller
+     * serveren, sendes slettingen hos serveren, og abonnementet avsluttes på
+     * enheten. Under låsen avsluttes det som er laget imens (påslag i en annen
+     * fane). Kjører det etter at utloggingen er ferdig (fristen gikk),
+     * avsluttes abonnementet fortsatt på enheten; har en annen logget inn
+     * imens, røres ingenting (synkroniseringen for den nye tar seg av det).
+     * Kaster {@link IKKE_AVSLUTTET} når abonnementet ikke kan bekreftes
+     * avsluttet.
      */
     vedUtlogging: async (bruker: string): Promise<void> => {
       const slettinger: Promise<void>[] = []
-      const forst = await abonnementet().catch(() => null)
-      if (forst && egetEllerIngens(bruker) && (await avh.innlogget()) === bruker) slettinger.push(slett(forst.endpoint, bruker))
+      const forst = (await avh.innlogget()) === bruker ? await abonnementet().catch(() => null) : null
+      let lokalt: Promise<void> = Promise.resolve()
+      if (forst && egetEllerIngens(bruker)) {
+        slettinger.push(slett(forst.endpoint, bruker))
+        lokalt = avsluttLokalt(forst).finally(meld)
+        lokalt.catch(() => undefined)
+      }
       await etter(async () => {
+        await lokalt.catch(() => undefined)
         const konto = await avh.innlogget()
         if (konto !== null && konto !== bruker) return
         const abonnement = await abonnementet()
@@ -361,8 +417,30 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         if (konto === bruker && abonnement.endpoint !== forst?.endpoint) slettinger.push(slett(abonnement.endpoint, bruker))
         await avsluttLokalt(abonnement)
       })
+      if (forst && (await fortsatt(forst.endpoint)) !== false) throw new Error(IKKE_AVSLUTTET)
       await Promise.all(slettinger)
     },
+
+    /**
+     * Om enheten har et abonnement som ikke hører til `konto` (eller noen,
+     * når ingen er logget inn): da kan den få varsler (uten innhold) som ingen
+     * her har slått på. Lest etter operasjonene som venter; `true` også når
+     * nettleseren ikke svarer.
+     */
+    uavklart: (konto: string | null): Promise<boolean> =>
+      laast(() =>
+        fremmed(konto).then(
+          (a) => a !== null,
+          () => true,
+        ),
+      ),
+
+    /** Avslutter et abonnement på enheten som ikke hører til `konto`, uten serveren (den kontoen er ikke logget inn). */
+    ryddEnheten: (konto: string | null): Promise<void> =>
+      etter(async () => {
+        const abonnement = await fremmed(konto)
+        if (abonnement) await avsluttLokalt(abonnement)
+      }),
   }
 }
 

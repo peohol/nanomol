@@ -26,11 +26,10 @@
 import type { Chatvarsler, Varseltilstand } from '../chatvarsler/enhet'
 import { Deltlager, lagerregister } from '../hooks/deltlager'
 import { hentFormalvalg, settFormalvalg } from './api'
+import { feiltekst } from './feiltekst'
 import type { Formalvalg } from './formal'
 
-const UVENTET = 'Noe gikk galt. Prøv igjen.'
-
-export const feiltekst = (aarsak: unknown): string => (aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET)
+export { feiltekst }
 
 /** Kallene for valgene per formål; byttes ut i testene. */
 export interface Formaltjeneste {
@@ -190,6 +189,8 @@ export const INGEN_ENHET: Enhetstilstand = { tilstand: null, lagrer: false, feil
 export class Enhetslager extends Deltlager<Enhetstilstand> {
   /** Den siste avlesningen eller endringen; et eldre svar vises ikke. */
   private siste = 0
+  /** Enheten ble meldt endret mens en endring her pågikk: den leses på nytt etterpå. */
+  private endretImens = false
   private slippEnheten: () => void = () => undefined
 
   constructor(
@@ -202,7 +203,8 @@ export class Enhetslager extends Deltlager<Enhetstilstand> {
   /** Leser enheten, og igjen hver gang den kan være endret (synkroniseringen ved innlogging, eller en annen fane). */
   protected start(): void {
     this.slippEnheten = this.varsler.lytt(() => {
-      if (this.apent && !this.tilstand.lagrer) this.lesOgVis()
+      if (this.tilstand.lagrer) this.endretImens = true
+      else if (this.apent) this.lesOgVis()
     })
     this.lesOgVis()
   }
@@ -235,6 +237,7 @@ export class Enhetslager extends Deltlager<Enhetstilstand> {
     if (!this.apent || lagrer || (tilstand !== 'pa' && tilstand !== 'av')) return
     // Avlesninger som er satt i gang før endringen, vises ikke etter den.
     ++this.siste
+    this.endretImens = false
     this.sett({ tilstand, lagrer: true, feil: null })
     try {
       const ny = pa ? await this.varsler.slaPa(this.bruker) : await this.varsler.slaAv(this.bruker)
@@ -243,6 +246,8 @@ export class Enhetslager extends Deltlager<Enhetstilstand> {
       const ny = await this.lesEnheten()
       this.sett({ tilstand: ny, lagrer: false, feil: feiltekst(aarsak) })
     }
+    // En annen fane kan ha endret enheten mens svaret ble ventet på: det som vises, er det som står.
+    if (this.endretImens && this.apent) this.lesOgVis()
   }
 }
 

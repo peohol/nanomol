@@ -16,21 +16,29 @@
  *   andre uten ny lasting (og på igjen);
  * - K3 varselet er nøytralt, og et trykk åpner dagen i Sandkasse, med tilbud
  *   om bytte når brukeren arbeider i et annet fagmiljø;
- * - K4 utlogging mens slettingen hos serveren holdes forbi fristen:
- *   abonnementet er avsluttet på enheten med en gang (push-tjenesten leverer
- *   ikke lenger til det gamle endepunktet), raden står til slettingen kommer
- *   frem, og den nye kontoen ser av i begge faner og slår på et eget
- *   abonnement imens; etterpå er bare den gamle raden borte;
+ * - K4 utlogging mens synkroniseringen i en ny fane (lagringen) og
+ *   slettingen hos serveren holdes forbi fristen: abonnementet er avsluttet på
+ *   enheten med en gang (push-tjenesten leverer ikke lenger til det gamle
+ *   endepunktet), raden står til slettingen kommer frem, og den nye kontoen
+ *   ser av i begge faner og slår på et eget abonnement etter høyst
+ *   serverfristen; en sen lagring etterpå gir ikke noe abonnement på enheten,
+ *   bare en rad for et avsluttet endepunkt, som serveren sletter når
+ *   push-tjenesten sier at det er borte;
  * - K5 av når nettleseren ikke svarer på avslutningen: tjenestearbeideren
  *   avregistreres og tar abonnementet med seg;
  * - K6 avviser nettleseren både avslutningen og avregistreringen, sier
  *   bryteren fra og står på, og av virker når nettleseren svarer igjen;
- * - K7 på og utlogging: ingen abonnementer igjen.
+ * - K7 på og utlogging: ingen abonnementer igjen;
+ * - K8 utlogging når nettleseren avviser avslutningen og avregistreringen og
+ *   slettingen hos serveren holdes: varselet viser innhold mens kontoen er
+ *   logget inn, og bare en fast tekst etterpå, mens abonnementet og raden
+ *   står; innloggingssiden sier fra, og knappen der avslutter abonnementet
+ *   når nettleseren svarer igjen.
  */
 import { randomBytes } from 'node:crypto'
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreMedlem, sikreSandkasse, STANDARD, tilAdressen, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreMedlem, sikreSandkasse, STANDARD, tilAdressen, vent, type Side } from './personalhjelp'
 import { AVVIS, falskPushtjeneste, HOLD, levertTil, nokkeltjeneste } from './pushhjelp'
 import { apneTestmiljo } from './testmiljo'
 
@@ -121,6 +129,31 @@ try {
   const konsoll: string[] = []
   en.on('pageerror', (e: Error) => konsoll.push(e.message))
   let to: Side = null
+  type Vist = { tittel: string; tekst: string; sti: string }
+  const arbeider = () => kontekst.serviceWorkers().filter((w: Side) => w.url().endsWith('/chatvarsler.js')).at(-1)
+  /** Leverer `data` til tjenestearbeideren gjennom DevTools, slik push-tjenesten ville gjort; gir varselet den viser. */
+  async function vistEtterPush(side: Side, data: object): Promise<Vist> {
+    const cdp = await kontekst.newCDPSession(side)
+    type Registrering = { registrationId: string; scopeURL: string; isDeleted: boolean }
+    const registreringer: Registrering[] = []
+    cdp.on('ServiceWorker.workerRegistrationUpdated', (h: { registrations: Registrering[] }) => registreringer.push(...h.registrations))
+    await cdp.send('ServiceWorker.enable')
+    const gjeldende = () => registreringer.filter((r) => r.scopeURL.startsWith(miljo.url)).at(-1)
+    await innen(10_000, 'registreringen', async () => gjeldende()?.isDeleted === false)
+    const vist = async () =>
+      (await arbeider().evaluate(async () => {
+        const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
+        return (await r.getNotifications()).map((n) => ({ tittel: n.title, tekst: n.body, sti: (n.data as { sti?: string })?.sti }))
+      })) as Vist[]
+    await arbeider().evaluate(async () => {
+      const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
+      for (const n of await r.getNotifications()) n.close()
+    })
+    await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(miljo.url).origin, registrationId: gjeldende()!.registrationId, data: JSON.stringify(data) })
+    await innen(5_000, 'varselet', async () => (await vist()).length > 0)
+    await cdp.detach()
+    return (await vist())[0]!
+  }
   /** Et punkt med bilder av begge faner når det feiler. */
   const kpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
     punkt(kode, async () => {
@@ -171,22 +204,8 @@ try {
     ) as { tittel: string; tekst: string; sti: string; merke: string }
     krev(rad.sti === `#/kalender/dag/${TIR}/${sandkasse}`, `adressen ${rad.sti}`)
     krev(!/Vakt|Alma|Berg/.test(`${rad.tittel} ${rad.tekst}`), `teksten sier for mye: ${rad.tittel}: ${rad.tekst}`)
-    const cdp = await kontekst.newCDPSession(en)
-    const registreringer: { registrationId: string; scopeURL: string }[] = []
-    cdp.on('ServiceWorker.workerRegistrationUpdated', (h: { registrations: { registrationId: string; scopeURL: string }[] }) => registreringer.push(...h.registrations))
-    await cdp.send('ServiceWorker.enable')
-    await innen(10_000, 'registreringen', async () => registreringer.some((r) => r.scopeURL.startsWith(miljo.url)))
-    const registrering = registreringer.find((r) => r.scopeURL.startsWith(miljo.url))!
-    const arbeider = () => kontekst.serviceWorkers().find((w: Side) => w.url().endsWith('/chatvarsler.js'))
-    await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(miljo.url).origin, registrationId: registrering.registrationId, data: JSON.stringify(rad) })
-    const vist = async () =>
-      (await arbeider().evaluate(async () => {
-        const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
-        return (await r.getNotifications()).map((n) => ({ tittel: n.title, tekst: n.body, sti: (n.data as { sti?: string })?.sti }))
-      })) as { tittel: string; tekst: string; sti: string }[]
-    await innen(5_000, 'varselet', async () => (await vist()).length > 0)
-    const [v] = await vist()
-    krev(v!.sti === rad.sti && v!.tittel === rad.tittel && v!.tekst === rad.tekst, JSON.stringify(v))
+    const v = await vistEtterPush(en, rad)
+    krev(v.sti === rad.sti && v.tittel === rad.tittel && v.tekst === rad.tekst, JSON.stringify(v))
     // Brukeren arbeider i et annet fagmiljø når varselet trykkes på.
     await to.close()
     await byttFagmiljo(en, STANDARD)
@@ -209,41 +228,66 @@ try {
   const lagret = (nokkel: string, pa: boolean) => en.evaluate(([n, p]: [string, boolean]) => (p ? localStorage.setItem(n, '1') : localStorage.removeItem(n)), [nokkel, pa])
   const tjenestearbeidere = (side: Side) => side.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) as Promise<number>
 
-  await kpunkt('K4 utlogging mens slettingen hos serveren holdes forbi fristen: avsluttet på enheten med en gang, og den nye kontoen slipper til', async () => {
-    const gammelt = abonnementer(adminId)
-    krev(gammelt !== '' && (await levertTil(en)) === gammelt, `qa-admin har ikke varsler på: ${gammelt}`)
-    const SLETT = '**/rest/v1/rpc/slett_pushabonnement'
+  /** Holder kallene til `rpc` tilbake (høyst `antall`) til den gitte funksjonen kalles; gir hvor mange som er sendt. */
+  async function holdTilbake(rpc: string, antall = Infinity) {
+    const rute = `**/rest/v1/rpc/${rpc}`
     let slipp: () => void = () => undefined
     const holdt = new Promise<void>((ok) => (slipp = ok))
     let sendt = 0
-    await kontekst.route(SLETT, async (route: Side) => {
-      sendt++
-      await holdt
+    await kontekst.route(rute, async (route: Side) => {
+      if (++sendt <= antall) await holdt
       await route.continue()
     })
+    return {
+      sendt: () => sendt,
+      slipp: async () => {
+        slipp()
+        await vent(300)
+        await kontekst.unroute(rute)
+      },
+    }
+  }
+  /** Som når push-tjenesten sier at et endepunkt er borte: serveren sletter raden (`chatvarsel_kvitter`). */
+  const borte = (endepunkt: string) =>
+    lokalSql(s, `select public.chatvarsel_kvitter(jsonb_build_array(jsonb_build_object('endepunkt', '${endepunkt}', 'slag', 'gruppe', 'samtale', null, 'kl', now(), 'svar', 'borte')))`)
+
+  await kpunkt('K4 utlogging mens synkroniseringen i den andre fanen og slettingen holdes forbi fristen: avsluttet på enheten med en gang, og den nye kontoen slipper til', async () => {
+    const gammelt = abonnementer(adminId)
+    krev(gammelt !== '' && (await levertTil(en)) === gammelt, `qa-admin har ikke varsler på: ${gammelt}`)
+    // Fane 2 åpnes og synkroniserer abonnementet; lagringen når ikke frem.
+    const lagring = await holdTilbake('lagre_pushabonnement', 1)
+    to = await kontekst.newPage()
+    await tilMineVakter(to, SANDKASSE)
+    await innen(15_000, 'synkroniseringen sendt', async () => lagring.sendt() === 1)
+    const sletting = await holdTilbake('slett_pushabonnement')
     await loggUt(en)
-    krev(sendt === 1, `slettinger sendt før utloggingen: ${sendt}`)
+    krev(sletting.sendt() === 1, `slettinger sendt før utloggingen: ${sletting.sendt()}`)
     krev((await levertTil(en)) === null, 'abonnementet står på enheten etter utloggingen')
     krev(abonnementer(adminId) === gammelt, 'slettingen kom frem før den ble sluppet')
     await loggInn(en, 'qa-kal-bo', boPassord)
-    to = await kontekst.newPage()
     await tilMineVakter(en, SANDKASSE)
     await tilMineVakter(to, SANDKASSE)
     for (const side of [en, to]) krev(!(await paa(side)), 'den nye kontoen ser på')
-    // Påslaget for den nye kontoen venter ikke på slettingen til den gamle.
+    // Påslaget for den nye kontoen venter høyst serverfristen på den hengende synkroniseringen.
+    const start = Date.now()
     await slaa(to, true)
+    const tid = Date.now() - start
     await innen(10_000, 'fane 1 viser på', () => paa(en))
     const nytt = abonnementer(boId)
     krev(nytt !== '' && nytt !== gammelt, `qa-kal-bo: ${nytt}`)
-    krev(abonnementer(adminId) === gammelt, 'den gamle raden er borte før slettingen ble sluppet')
     krev((await levertTil(en)) === nytt, 'push-tjenesten leverer til et annet endepunkt enn det nye')
     await varsler(to).scrollIntoViewIfNeeded()
-    await bilde(to, 'k4-ny-konto-mens-slettingen-venter')
-    slipp()
+    await bilde(to, 'k4-ny-konto-mens-kallene-venter')
+    // Slettingen kommer frem først, så den sene lagringen: den gjelder et endepunkt som er avsluttet på enheten.
+    await sletting.slipp()
     await innen(15_000, 'den gamle raden slettet', async () => abonnementer(adminId) === '')
+    await lagring.slipp()
+    await innen(15_000, 'den sene lagringen', async () => abonnementer(adminId) === gammelt)
+    krev((await levertTil(en)) === nytt, 'den sene lagringen ga et abonnement på enheten')
+    borte(gammelt)
+    krev(abonnementer(adminId) === '', `qa-admin har rader igjen: ${abonnementer(adminId)}`)
     krev(abonnementer(boId) === nytt, `qa-kal-bo etter slettingen: ${abonnementer(boId)}`)
-    await kontekst.unroute(SLETT)
-    return `${gammelt.split('/').at(-1)} (slettet etter fristen) → ${nytt.split('/').at(-1)}`
+    return `${gammelt.split('/').at(-1)} → ${nytt.split('/').at(-1)}; påslaget ventet ${(tid / 1000).toFixed(1)} s`
   })
 
   await kpunkt('K5 av når nettleseren ikke svarer på avslutningen: tjenestearbeideren avregistreres og tar abonnementet med seg', async () => {
@@ -289,7 +333,41 @@ try {
     await loggUt(to)
     await innen(10_000, 'ingen rader', async () => verdi(`select count(*) from public.pushabonnementer where bruker_id in ${begge}`) === '0')
     krev((await levertTil(en)) === null, 'abonnementet står etter utloggingen')
+  })
+
+  await kpunkt('K8 utlogging når nettleseren avviser avslutningen og slettingen henger: varselet viser ikke innhold, og innloggingssiden sier fra', async () => {
+    const INNHOLD = { tittel: 'QA-gruppa', tekst: '2 uleste meldinger', sti: '#/chat', merke: 'qa' }
+    await loggInn(en, 'qa-kal-bo', boPassord)
+    await tilMineVakter(en, SANDKASSE)
+    await slaa(en, true)
+    const endepunkt = await levertTil(en)
+    const inne = await vistEtterPush(en, INNHOLD)
+    krev(inne.tittel === INNHOLD.tittel && inne.tekst === INNHOLD.tekst, `innlogget: ${JSON.stringify(inne)}`)
+    const sletting = await holdTilbake('slett_pushabonnement')
+    await lagret(AVVIS, true)
+    await loggUt(en)
+    krev(sletting.sendt() === 1, `slettinger sendt før utloggingen: ${sletting.sendt()}`)
+    krev((await levertTil(en)) === endepunkt, 'abonnementet er borte, men nettleseren avviste avslutningen')
+    krev(abonnementer(boId) === endepunkt, 'raden er borte før slettingen ble sluppet')
+    // Push til det gamle endepunktet mens slettingen venter: varselet viser ikke innhold.
+    const ute = await vistEtterPush(en, INNHOLD)
+    krev(ute.tittel === 'OUSFAR' && ute.tekst === 'Du har et nytt varsel' && ute.sti === '#/', `utlogget: ${JSON.stringify(ute)}`)
+    const merknad = en.locator('.uavklartevarsler')
+    await merknad.waitFor({ timeout: 15_000 })
+    await bilde(en, 'k8-innloggingen-sier-fra')
+    const knapp = merknad.getByRole('button', { name: 'Slå av varslene i denne nettleseren' })
+    await knapp.click()
+    await innen(10_000, 'feilen', async () => (await merknad.locator('.skjemafeil').count()) > 0)
+    const feil = await merknad.locator('.skjemafeil').innerText()
+    krev(feil.includes('nettleserens innstillinger'), feil)
+    await lagret(AVVIS, false)
+    await knapp.click()
+    await innen(10_000, 'merknaden borte', async () => (await merknad.count()) === 0)
+    krev((await levertTil(en)) === null, 'abonnementet står')
+    await sletting.slipp()
+    await innen(15_000, 'raden slettet', async () => abonnementer(boId) === '')
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+    return `«${ute.tittel}: ${ute.tekst}»; ${feil}`
   })
 } finally {
   rydd()

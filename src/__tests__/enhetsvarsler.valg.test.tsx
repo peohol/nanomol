@@ -12,6 +12,7 @@ import { IKKE_AVSLUTTET, type Chatvarsler, type Varseltilstand } from '../chatva
 import { Chatinnstillinger } from '../components/chat/Chatinnstillinger'
 import { meldChatstatus } from '../components/chat/chatstyring'
 import { Enhetsbryter, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
+import { UAVKLART, Uavklartevarsler } from '../components/varsler/Uavklartevarsler'
 import { direktemeldingene } from '../direktemeldinger/useDirekte'
 import { lesFormalvalg, VARSELFORMAL } from '../enhetsvarsler/formal'
 import { lyttEtterApning } from '../varsler/bjella'
@@ -41,6 +42,8 @@ function falske(start: Varseltilstand, slaPa: () => Promise<Varseltilstand> = as
     slaAv: vi.fn(async () => 'av' as const),
     synk: vi.fn(async () => undefined),
     vedUtlogging: vi.fn(async () => undefined),
+    uavklart: vi.fn(async () => false),
+    ryddEnheten: vi.fn(async () => undefined),
   }
 }
 
@@ -606,6 +609,69 @@ describe('bryteren for enheten med nettleserens abonnement, i to faner', () => {
     // Påslaget gir bruker-2 et eget abonnement likevel.
     await userEvent.click(brytere()[2]!)
     await waitFor(() => expect(brytere().map((b) => b.checked)).toEqual([true, true, true]))
+  })
+})
+
+describe('bryteren for samme konto i to faner, og varsler som står igjen for en annen konto', () => {
+  const A = 'https://fcm.googleapis.com/fcm/send/a'
+  const ENHET = /Varsler på denne enheten/
+  const brytere = () => screen.getAllByRole<HTMLInputElement>('switch', { name: ENHET })
+  const fane = (navn: string) => within(screen.getByRole('region', { name: navn }))
+
+  afterEach(() => {
+    profil = 'meg'
+  })
+
+  it('viser på i begge faner når fane 2 slår på mens avslåingen i fane 1 venter på serveren', async () => {
+    profil = 'bruker-1'
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' } })
+    const slipp = n.holdTilbake('slett')
+    render(
+      <>
+        <section aria-label="fane 1">
+          <Enhetsbryter varsler={n.fane()} />
+        </section>
+        <section aria-label="fane 2">
+          <Enhetsbryter varsler={n.fane()} />
+        </section>
+      </>,
+    )
+    await waitFor(() => expect(brytere().map((b) => b.checked)).toEqual([true, true]))
+    await userEvent.click(fane('fane 1').getByRole('switch', { name: ENHET }))
+    await waitFor(() => expect(n.abonnert.size).toBe(0))
+    await waitFor(() => expect(fane('fane 2').getByRole<HTMLInputElement>('switch', { name: ENHET }).checked).toBe(false))
+    await userEvent.click(fane('fane 2').getByRole('switch', { name: ENHET }))
+    await waitFor(() => expect(fane('fane 2').getByRole<HTMLInputElement>('switch', { name: ENHET }).checked).toBe(true))
+    slipp()
+    await waitFor(() => expect(n.slettet).toEqual([A]))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(brytere().map((b) => b.checked)).toEqual([true, true])
+  })
+
+  it('sier fra på innloggingssiden og ved bryteren om varsler som står igjen, og avslutter dem når nettleseren svarer', async () => {
+    profil = 'bruker-2'
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: null, avslutt: 'usann', avregistrer: 'avvist' })
+    const varsler = n.fane()
+    render(
+      <>
+        <section aria-label="innloggingen">
+          <Uavklartevarsler konto={null} varsler={varsler} />
+        </section>
+        <section aria-label="bryteren">
+          <Enhetsbryter varsler={varsler} />
+        </section>
+      </>,
+    )
+    await waitFor(() => expect(fane('innloggingen').getByText(UAVKLART)).toBeTruthy())
+    await waitFor(() => expect(fane('bryteren').getByText(UAVKLART)).toBeTruthy())
+    expect(fane('bryteren').getByRole<HTMLInputElement>('switch', { name: ENHET }).checked).toBe(false)
+    // Nettleseren avslutter det ikke: veien til innstillingene vises.
+    await userEvent.click(fane('innloggingen').getByRole('button', { name: 'Slå av varslene i denne nettleseren' }))
+    await waitFor(() => expect(fane('innloggingen').getByRole('alert').textContent).toContain('nettleserens innstillinger'))
+    n.atferd.avslutt = 'ok'
+    await userEvent.click(fane('bryteren').getByRole('button', { name: 'Slå av varslene i denne nettleseren' }))
+    await waitFor(() => expect(screen.queryByText(UAVKLART)).toBeNull())
+    expect(n.levert(A)).toBe(false)
   })
 })
 

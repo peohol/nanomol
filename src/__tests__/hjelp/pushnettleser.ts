@@ -6,11 +6,14 @@
  * `lagre_pushabonnement` og `slett_pushabonnement`: bare med innloggingen til
  * kontoen det gjelder, og et endepunkt som står på en annen konto, lagres
  * ikke. Push-tjenesten leverer bare til abonnementer som står på enheten
- * (`levert`), også når raden står hos serveren. Bare syntetiske kontoer.
+ * (`levert`), også når raden står hos serveren. Tjenestearbeideren viser
+ * innhold bare når kontoen som er logget inn, er eieren (`viserInnhold`, som
+ * `public/chatvarsler.js`). Bare syntetiske kontoer.
  */
 import { vi } from 'vitest'
 import { AnnenKonto } from '../../auth/annenkonto'
 import { EIERNOKKEL, EndepunktOpptatt, lagChatvarsler, type Chatvarsler, type Lagretabonnement, type Varselserver } from '../../chatvarsler/enhet'
+import type { Visning } from '../../chatvarsler/visning'
 
 export const NOKKEL = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
 export const NYTT = 'https://fcm.googleapis.com/fcm/send/ny'
@@ -81,11 +84,13 @@ export interface Nettleseroppsett {
   utenLaas?: boolean
   /** Hver fane med sin egen lås, som før låsen var felles (bare for å vise hva låsen gjør). */
   laasPerFane?: boolean
-  /** Hvordan nettleseren svarer på `unsubscribe` og `unregister`; kan byttes underveis (`atferd`). */
+  /** Hvordan nettleseren svarer på `unsubscribe`, `unregister` og avlesningen av abonnementet; kan byttes underveis (`atferd`). */
   avslutt?: Nettlesersvar
   avregistrer?: Nettlesersvar
-  /** Hvor lenge appen venter på nettleseren (`frist` i `lagChatvarsler`). */
+  les?: Nettlesersvar
+  /** Hvor lenge appen venter på nettleseren og på serveren (`frist` og `serverfrist` i `lagChatvarsler`). */
   frist?: number
+  serverfrist?: number
 }
 
 export function falskNettleser({
@@ -103,10 +108,20 @@ export function falskNettleser({
   laasPerFane = false,
   avslutt = 'ok',
   avregistrer = 'ok',
+  les = 'ok',
   frist,
+  serverfrist,
 }: Nettleseroppsett = {}) {
   const okt = { konto }
-  const atferd = { avslutt, avregistrer }
+  const atferd = { avslutt, avregistrer, les }
+  /** Det tjenestearbeideren leser (`visning.ts`); appen fører inn kontoen ved innlogging og utlogging (`byttKonto`). */
+  const visning: Visning = { innlogget: konto, eier: null }
+  /** Som en avlesning i nettleseren: `ok` gir svaret, ellers avvises den eller henger. */
+  const lest = async <T>(svar: () => T): Promise<T> => {
+    if (atferd.les === 'henger') return new Promise<T>(() => undefined)
+    if (atferd.les === 'avvist') throw new DOMException('Nettleseren avviste avlesningen.', 'InvalidStateError')
+    return svar()
+  }
   const abonnert = new Set<Falskabonnement>()
   const nytt = (endepunkt: string, nokkel = NOKKEL) => {
     const a = lagAbonnement(abonnert, endepunkt, nokkel, () => atferd.avslutt)
@@ -138,7 +153,7 @@ export function falskNettleser({
   }
   let neste = 0
   const pushManager = {
-    getSubscription: async () => [...abonnert][0] ?? null,
+    getSubscription: () => lest(() => [...abonnert][0] ?? null),
     subscribe: vi.fn(async () => {
       const e = endepunkter[neste] ?? (neste === 0 ? NYTT : `${NYTT}-${neste + 1}`)
       neste++
@@ -171,7 +186,7 @@ export function falskNettleser({
         ready: Promise.resolve(),
         getRegistration: async () => {
           await vent()
-          return registrert ? registreringen : undefined
+          return lest(() => (registrert ? registreringen : undefined))
         },
       },
     }),
@@ -224,12 +239,43 @@ export function falskNettleser({
         return () => void lyttere.delete(f)
       },
       grunnadresse: 'https://ousfar.example/',
+      visning: {
+        skriv: async (endring) => {
+          Object.assign(visning, endring)
+          return true
+        },
+      },
       frist,
+      serverfrist,
     })
+  }
+
+  /**
+   * Holder det neste kallet `navn` til serveren tilbake til porten åpnes.
+   * Innloggingen sjekkes når kallet sendes (`auth/kontobundet.ts`), og
+   * kallet bærer den med seg; databasen nås først når porten åpnes.
+   */
+  function holdTilbake(navn: 'lagre' | 'slett') {
+    const p = port()
+    const kall = vi.mocked(server[navn]) as ReturnType<typeof vi.fn<(x: never, bruker: string) => Promise<void>>>
+    const ekte = kall.getMockImplementation()!
+    kall.mockImplementationOnce(async (x, bruker) => {
+      if (okt.konto !== bruker) throw new AnnenKonto()
+      await p.vent()
+      const naa = okt.konto
+      okt.konto = bruker
+      try {
+        await ekte(x, bruker)
+      } finally {
+        okt.konto = naa
+      }
+    })
+    return p.apne
   }
 
   return {
     fane,
+    holdTilbake,
     /** Abonnementet på enheten fra før (`abonnement`). */
     fra,
     abonnert,
@@ -242,6 +288,14 @@ export function falskNettleser({
     register,
     unregister,
     atferd,
+    visning,
+    /** Om tjenestearbeideren viser innholdet i et varsel nå. */
+    viserInnhold: () => visning.innlogget !== null && visning.innlogget === visning.eier,
+    /** Logger inn `ny` (eller ut, med `null`), slik økten melder det (`meldInnlogget`). */
+    byttKonto: (ny: string | null) => {
+      okt.konto = ny
+      visning.innlogget = ny
+    },
     /** Om push-tjenesten leverer et varsel til `endepunkt`: bare når abonnementet står på enheten. */
     levert: (endepunkt: string) => [...abonnert].some((a) => a.endpoint === endepunkt),
     Notification,
