@@ -6,7 +6,7 @@
  *   gitt, lages her, og kallet besvares i nettleseren.
  * - Push-tjenesten (FCM) kan ikke nås, og Chromium avviser da abonnementet.
  *   Abonnementet lages derfor i nettleseren av skriptet, med ekte nøkler og
- *   et nytt endepunkt for hvert abonnement, og huskes i det lokale lageret
+ *   et nytt endepunkt for hvert abonnement (ett om gangen, som i nettleseren), og huskes i det lokale lageret
  *   slik nettleseren husker sitt (felles for alle faner i konteksten). Mens
  *   `HOLD` står i lageret, venter avslutningen av et abonnement, som en treg
  *   nettleser; mens `AVVIS` står, avviser nettleseren både avslutningen og
@@ -81,10 +81,17 @@ export async function falskPushtjeneste(kontekst: Kontekst): Promise<void> {
       const lagret = les()
       return (lagret ? lag(lagret) : null) as unknown as PushSubscription
     }
+    // Som i nettleseren: ett abonnement per registrering. Med den samme nøkkelen gis det som finnes, med en annen avvises det.
     PushManager.prototype.subscribe = async function (valg?: PushSubscriptionOptionsInit) {
+      const nokkel = [...new Uint8Array(valg!.applicationServerKey as ArrayBuffer)]
+      const finnes = les()
+      if (finnes) {
+        if (finnes.nokkel.length === nokkel.length && finnes.nokkel.every((b, i) => b === nokkel[i])) return lag(finnes) as unknown as PushSubscription
+        throw new DOMException('Et abonnement med en annen nøkkel finnes alt.', 'InvalidStateError')
+      }
       const n = Number(localStorage.getItem(`${f.abonnement}-n`) ?? '0') + 1
       localStorage.setItem(`${f.abonnement}-n`, String(n))
-      const lagret = { endepunkt: `${f.grunn}-${n}`, nokkel: [...new Uint8Array(valg!.applicationServerKey as ArrayBuffer)] }
+      const lagret = { endepunkt: `${f.grunn}-${n}`, nokkel }
       localStorage.setItem(f.abonnement, JSON.stringify(lagret))
       return lag(lagret) as unknown as PushSubscription
     }

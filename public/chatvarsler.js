@@ -13,6 +13,9 @@
  * heller ikke fra en tidligere konto som ikke er logget inn lenger, når
  * nettleseren ikke avsluttet abonnementet (docs/chatvarsler.md, «Hva
  * varselet viser»). Hva det gjelder, ser brukeren først i appen, logget inn.
+ * En ny versjon tar over med en gang og fjerner varslene den forrige viste,
+ * så en enhet som oppdateres fra en eldre versjon, heller ikke beholder
+ * varsler med innhold (docs/chatvarsler.md, «Oppdateringen»).
  * Hver push viser et varsel: abonnementet er laget med `userVisibleOnly`, og
  * nettlesere som ikke får se et varsel, viser sitt eget eller slutter å levere.
  * Har mottakeren alt lest meldingen, sendes det ikke noe.
@@ -28,9 +31,23 @@ const MELDING = 'ousfar-chatvarsel-apne'
 
 const ikon = new URL('ikon-192.png', self.registration.scope).href
 
-/** Det varselet alltid viser. */
+/** Det varselet alltid viser (`FAST_VARSEL` i `_delt/enhetsvarsel.ts`). */
 const TITTEL = 'OUSFAR'
 const TEKST = 'Du har et nytt varsel'
+const MERKE = 'ousfar'
+
+/**
+ * En ny versjon tar over med en gang, også mens faner med appen er åpne, og
+ * fjerner varslene en tidligere versjon viste (de kan ha innhold fra før den
+ * faste teksten).
+ */
+async function overta() {
+  await self.clients.claim()
+  for (const varsel of await self.registration.getNotifications()) varsel.close()
+}
+
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (hendelse) => hendelse.waitUntil(overta()))
 
 /** Delen av appen en adresse hører til (`#/chat/gruppe/…` gir `#/chat`), eller forsiden. */
 function del(sti) {
@@ -51,7 +68,7 @@ async function vis(hendelse) {
   const varsel = lesVarsel(hendelse.data)
   await self.registration.showNotification(TITTEL, {
     body: TEKST,
-    tag: 'ousfar',
+    tag: MERKE,
     renotify: true,
     icon: ikon,
     badge: ikon,

@@ -11,7 +11,7 @@
  */
 import { vi } from 'vitest'
 import { AnnenKonto } from '../../auth/annenkonto'
-import { EIERNOKKEL, EndepunktOpptatt, lagChatvarsler, type Chatvarsler, type Lagretabonnement, type Varselserver } from '../../chatvarsler/enhet'
+import { EIERNOKKEL, EndepunktOpptatt, TIDLIGERE_EIERNOKKEL, lagChatvarsler, type Chatvarsler, type Lagretabonnement, type Varselserver } from '../../chatvarsler/enhet'
 
 export const NOKKEL = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
 export const NYTT = 'https://fcm.googleapis.com/fcm/send/ny'
@@ -34,6 +34,11 @@ async function svarSom(svar: Nettlesersvar, ok: () => void): Promise<boolean> {
   if (svar === 'usann') return false
   ok()
   return true
+}
+
+const likeBytes = (a: BufferSource | undefined, b: BufferSource | undefined) => {
+  const tall = (x: BufferSource | undefined) => (x ? [...new Uint8Array(ArrayBuffer.isView(x) ? x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength) : x)] : [])
+  return tall(a).join() === tall(b).join()
 }
 
 /** En port som holder til den åpnes. */
@@ -67,6 +72,8 @@ export interface Nettleseroppsett {
   ua?: string
   /** Kontoen i det lokale lageret som abonnementet fra før (`abonnement`) hører til. */
   eier?: string | null
+  /** Bare eieren fra før oppdateringen (`TIDLIGERE_EIERNOKKEL`, bare kontoen), som en nettleser der varslene ble slått på før runde 8. */
+  tidligereEier?: string | null
   /** Et abonnement på enheten fra før, med dette endepunktet. */
   abonnement?: string | null
   /** Kontoen som er logget inn i nettleseren; kan byttes underveis (`okt.konto`). */
@@ -96,6 +103,7 @@ export function falskNettleser({
   stotte = true,
   ua = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0',
   eier = null,
+  tidligereEier = null,
   abonnement = null,
   konto = 'bruker-1',
   vent = async () => undefined,
@@ -125,7 +133,15 @@ export function falskNettleser({
   }
   const fra = abonnement === null ? null : nytt(abonnement)
   let registrert = fra !== null
-  const lager = new Map<string, string>(eier ? [[EIERNOKKEL, JSON.stringify({ konto: eier, endepunkt: abonnement ?? 'ukjent', kl: 0 })]] : [])
+  const lager = new Map<string, string>([
+    ...(eier
+      ? [
+          [EIERNOKKEL, JSON.stringify({ konto: eier, endepunkt: abonnement ?? 'ukjent', kl: 0 })],
+          [TIDLIGERE_EIERNOKKEL, eier],
+        ]
+      : []),
+    ...(tidligereEier ? [[TIDLIGERE_EIERNOKKEL, tidligereEier]] : []),
+  ] as [string, string][])
   /** Endepunktene hos serveren, med kontoen de står på. */
   const server_ = new Map<string, string>(Object.entries(rader))
   const lagret: Lagretabonnement[] = []
@@ -149,7 +165,13 @@ export function falskNettleser({
   let neste = 0
   const pushManager = {
     getSubscription: () => lest(() => [...abonnert][0] ?? null),
-    subscribe: vi.fn(async () => {
+    // Som i nettleseren: ett abonnement per registrering. Med den samme nøkkelen gis det som står; med en annen avvises kallet.
+    subscribe: vi.fn(async (valg?: { applicationServerKey?: BufferSource }) => {
+      const har = [...abonnert][0]
+      if (har) {
+        if (likeBytes(har.options.applicationServerKey, valg?.applicationServerKey)) return har
+        throw new DOMException('Et abonnement med en annen nøkkel står.', 'InvalidStateError')
+      }
       const e = endepunkter[neste] ?? (neste === 0 ? NYTT : `${NYTT}-${neste + 1}`)
       neste++
       return nytt(e)
@@ -289,8 +311,14 @@ export function falskNettleser({
       okt.konto = ny
     },
     /** Om push-tjenesten leverer et varsel til `endepunkt`: bare når abonnementet står på enheten. */
-    /** Et abonnement push-tjenesten lager på enheten (som et som kommer sent). */
-    nyttAbonnement: (endepunkt: string) => nytt(endepunkt),
+    /** Eieren fra før oppdateringen (`TIDLIGERE_EIERNOKKEL`), slik en fane med den forrige versjonen leser den. */
+    tidligereEier: (): string | null => lager.get(TIDLIGERE_EIERNOKKEL) ?? null,
+    /** Som en fane med den forrige versjonen av appen som skriver i det lokale lageret (`null` fjerner): de andre fanene får beskjed. */
+    gammelFaneSkriver: (nokkel: string, verdi: string | null) => {
+      if (verdi === null) lager.delete(nokkel)
+      else lager.set(nokkel, verdi)
+      for (const l of fanelyttere.values()) for (const f of l) f(nokkel)
+    },
     levert: (endepunkt: string) => [...abonnert].some((a) => a.endpoint === endepunkt),
     Notification,
     pushManager,

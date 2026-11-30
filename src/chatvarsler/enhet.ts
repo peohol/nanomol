@@ -43,7 +43,17 @@ export const APNE_MELDING = 'ousfar-chatvarsel-apne'
 export const TJENESTEARBEIDER = 'chatvarsler.js'
 
 /** Nøkkelen i det lokale lageret for hvilken konto abonnementet på enheten hører til, med endepunktet (`Eierskap`). */
-export const EIERNOKKEL = 'ousfar/chatvarsler/eier'
+export const EIERNOKKEL = 'ousfar/chatvarsler/eierskap'
+
+/**
+ * Nøkkelen versjonene før runde 8 brukte, med bare kontoen. Den skrives
+ * fortsatt sammen med {@link EIERNOKKEL}, så en fane som ennå ikke er lastet
+ * på nytt etter oppdateringen, ser den samme eieren, og den leses når
+ * {@link EIERNOKKEL} ikke finnes (et abonnement fra før oppdateringen): da
+ * gjelder den abonnementet som står, til synkroniseringen har fått det
+ * bekreftet hos serveren for kontoen (docs/chatvarsler.md, «Oppdateringen»).
+ */
+export const TIDLIGERE_EIERNOKKEL = 'ousfar/chatvarsler/eier'
 
 /** Navnet på låsen som lar én operasjon på enheten kjøre om gangen, i alle faner. */
 export const LAASNAVN = 'ousfar/chatvarsler/enhet'
@@ -165,10 +175,22 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       return null
     }
   }
-  /** Kontoen `abonnement` hører til, eller `null` når ingen vet det. */
+  const lesTidligere = (): string | null => {
+    try {
+      return avh.lager?.getItem(TIDLIGERE_EIERNOKKEL) || null
+    } catch {
+      return null
+    }
+  }
+  /**
+   * Kontoen `abonnement` hører til, eller `null` når ingen vet det. Uten
+   * eierskap i lageret gjelder eieren fra før oppdateringen
+   * ({@link TIDLIGERE_EIERNOKKEL}).
+   */
   const eierAv = (abonnement: PushSubscription): string | null => {
     const e = lesEierskap()
-    return e?.endepunkt === abonnement.endpoint ? e.konto : null
+    if (e === null) return lesTidligere()
+    return e.endepunkt === abonnement.endpoint ? e.konto : null
   }
   /**
    * `kl` er når påslaget begynte (en utlogging som begynte etterpå, rører det
@@ -178,16 +200,20 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
   const settEier = (konto: string, endepunkt: string, kl: number): boolean => {
     try {
       avh.lager?.setItem(EIERNOKKEL, JSON.stringify({ konto, endepunkt, kl }))
+      avh.lager?.setItem(TIDLIGERE_EIERNOKKEL, konto)
       const e = lesEierskap()
       return e?.konto === konto && e.endepunkt === endepunkt
     } catch {
       return false
     }
   }
-  /** Glemmer eieren av `endepunkt`, bare når det er det eieren står for. */
+  /** Glemmer eieren av `endepunkt`, bare når det er det eieren står for (eller den er fra før oppdateringen). */
   const glemEier = (endepunkt: string) => {
     try {
-      if (lesEierskap()?.endepunkt === endepunkt) avh.lager?.removeItem(EIERNOKKEL)
+      const e = lesEierskap()
+      if (e !== null && e.endepunkt !== endepunkt) return
+      avh.lager?.removeItem(EIERNOKKEL)
+      avh.lager?.removeItem(TIDLIGERE_EIERNOKKEL)
     } catch {
       // Står eieren, gjelder den et endepunkt som er borte.
     }
@@ -198,9 +224,10 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
    * fristen) gjelder eieren ingenting: den glemmes, så de andre fanene leser
    * enheten på nytt. Bare under låsen.
    */
-  const glemUtenAbonnement = () => {
+  const glemUtenAbonnement = (op: Operasjon) => {
+    op.sjekk()
     const e = lesEierskap()
-    if (e) glemEier(e.endepunkt)
+    if (e || lesTidligere()) glemEier(e?.endepunkt ?? '')
   }
 
   // Uten lås eller lager kan ikke fanene vite hvem abonnementet hører til, eller holde seg unna hverandre.
@@ -312,7 +339,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
     for (const l of [...lyttere]) l()
   }
   avh.vedLagerendring((nokkel) => {
-    if (nokkel === EIERNOKKEL || nokkel === null) meld()
+    if (nokkel === EIERNOKKEL || nokkel === TIDLIGERE_EIERNOKKEL || nokkel === null) meld()
   })
 
   /** Alene blant alle faner i nettleseren (`laas`), i den rekkefølgen de ber om det. */
@@ -380,6 +407,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
         // Etter dialogen: kanskje en annen har logget inn imens.
         if ((await konto()) !== bruker) throw new AnnenKonto()
         if (vindu.Notification!.permission !== 'granted') return tilstand(bruker)
+        op.sjekk()
         const reg = await iTide(navigator.serviceWorker.register(new URL(TJENESTEARBEIDER, avh.grunnadresse).href, { scope: omfang }))
         await iTide(navigator.serviceWorker.ready)
         const nokkel = await iTide(server.nokkel())
@@ -408,19 +436,23 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
           // Uten rad på serveren for `bruker` kommer det ingen varsler; da skal
           // bryteren ikke stå på. En lagring som kommer frem senere, gjelder et
           // endepunkt som er avsluttet: push-tjenesten avviser det, og serveren
-          // sletter raden (`borte`).
-          await avsluttLokalt(eget).catch(() => undefined)
+          // sletter raden (`borte`). Er operasjonen stoppet, røres ingenting:
+          // en ny operasjon kan ha tatt i bruk det samme abonnementet (en
+          // nettleser har ett per registrering).
+          await avsluttLokalt(eget, op).catch(() => undefined)
           throw feil
         }
+        op.sjekk()
+        const naa = await konto().catch(() => null)
+        // Stoppet mens innloggingen ble lest: ingen eier, sletting eller avslutning etterpå.
         op.sjekk()
         // Logget ut, eller en annen inn, mens det ble lagret: det hører ikke
         // til den som er logget inn nå. Uten eier i lageret vet ingen fane hvem
         // det hører til.
-        const feil =
-          (await konto().catch(() => null)) !== bruker ? new AnnenKonto() : settEier(bruker, eget.endpoint, begynt) ? null : new Error(UTEN_LAGER)
+        const feil = naa !== bruker ? new AnnenKonto() : settEier(bruker, eget.endpoint, begynt) ? null : new Error(UTEN_LAGER)
         if (feil) {
           void slett(eget.endpoint, bruker)
-          await avsluttLokalt(eget).catch(() => undefined)
+          await avsluttLokalt(eget, op).catch(() => undefined)
           throw feil
         }
         return tilstand(bruker)
@@ -439,7 +471,7 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       await etter(async (op) => {
         if ((await konto()) !== bruker) throw new AnnenKonto()
         const abonnement = await abonnementet()
-        if (!abonnement) return glemUtenAbonnement()
+        if (!abonnement) return glemUtenAbonnement(op)
         if (egetEllerIngens(bruker, abonnement)) {
           op.sjekk()
           slettinger.push(slett(abonnement.endpoint, bruker))
@@ -460,8 +492,9 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       etter(async (op) => {
         if ((await konto()) !== bruker) return
         const abonnement = await abonnementet()
-        if (!abonnement) return glemUtenAbonnement()
+        if (!abonnement) return glemUtenAbonnement(op)
         if (eierAv(abonnement) !== bruker || vindu.Notification!.permission !== 'granted') {
+          op.sjekk()
           void lukkVarsler()
           return avsluttLokalt(abonnement, op)
         }
@@ -472,6 +505,9 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
           if (feil instanceof EndepunktOpptatt) return avsluttLokalt(abonnement, op)
           throw feil
         }
+        // Fra før oppdateringen: nå bekreftet hos serveren for `bruker`, og føres inn med endepunktet.
+        op.sjekk()
+        if (lesEierskap() === null) settEier(bruker, abonnement.endpoint, 0)
       }),
 
     /**

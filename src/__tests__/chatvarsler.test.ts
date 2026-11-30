@@ -10,7 +10,8 @@
  */
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { chatvarselemne, chatvarselinnhold, erPushtjeneste } from '@delt/chatvarsel'
+import { CHATADRESSE, chatvarselemne, chatvarselinnhold, erPushtjeneste } from '@delt/chatvarsel'
+import { FAST_VARSEL } from '@delt/enhetsvarsel'
 import { erUtloser, LEVETID_SEKUNDER, MAKS_RUNDER, sendChatvarsler, vapidFraMiljo, VAPID_MILJO, type Varseldatabase } from '../../supabase/functions/_edge/chatvarsler'
 import type { Bytes, Pushabonnement } from '../../supabase/functions/_edge/webpush'
 import { byggPersongalleri, fjernAlleMedlemskap, type Person, type Persongalleri } from './hjelp/persongalleri'
@@ -399,7 +400,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
   /** Ventingen mellom rundene: som om tiden har gått, uten å vente. */
   const vent = async () => void (await tidenGaar())
 
-  it('krypterer ett varsel per enhet til push-tjenesten, uten tekst og avsender, og sletter abonnementer som er borte', async () => {
+  it('krypterer ett varsel per enhet til push-tjenesten, med bare den faste teksten, og sletter abonnementer som er borte', async () => {
     const nokler = await nyeVapidnokler()
     await lagre('vanligA', enheter.vanligA.abonnement)
     await lagre('dobbeltAB', enheter.dobbeltAB.abonnement)
@@ -415,13 +416,11 @@ describe('utsendingen fra Edge-funksjonen', () => {
     expect(tilA.hoder.Topic).toBe(chatvarselemne(agruppe))
     expect(tilA.hoder.TTL).toBe(String(LEVETID_SEKUNDER))
     expect(tilA.hoder.Authorization).toMatch(new RegExp(`^vapid t=.+, k=${nokler.offentlig}$`))
+    // Til enheten går bare den faste teksten og Chat, ikke gruppens navn, antallet eller samtalen
+    // (også en tjenestearbeider fra før viser bare det den får).
     const innhold = JSON.parse(await dekrypter(tilA.kropp, enheter.vanligA))
-    expect(innhold).toEqual({
-      tittel: 'A-gruppen',
-      tekst: 'Ny melding i gruppechatten',
-      sti: `#/chat/gruppe/${agruppe}`,
-      merke: `chat:gruppe:${agruppe}`,
-    })
+    expect(innhold).toEqual({ ...FAST_VARSEL, sti: CHATADRESSE })
+    expect(JSON.stringify(innhold)).not.toContain(agruppe)
     expect(await abonnementer()).toEqual([{ endepunkt: enheter.vanligA.abonnement.endepunkt, bruker_id: id('vanligA') }])
     expect(await utsendinger()).toEqual([])
   })

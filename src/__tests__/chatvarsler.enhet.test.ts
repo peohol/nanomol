@@ -8,9 +8,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { chatadresse } from '@delt/chatvarsel'
-import { MAKS_STI, VARSELSTI } from '@delt/enhetsvarsel'
+import { delAvAppen, FAST_VARSEL, MAKS_STI, tilEnheten, VARSELSTI } from '@delt/enhetsvarsel'
 import { AnnenKonto } from '../auth/annenkonto'
-import { APNE_MELDING, EIERNOKKEL, IKKE_AVSLUTTET, TJENESTEARBEIDER } from '../chatvarsler/enhet'
+import { APNE_MELDING, EIERNOKKEL, IKKE_AVSLUTTET, TIDLIGERE_EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
 import { kalenderadresse, lesRute } from '../domain/rute'
 import { falskNettleser, NOKKEL, NYTT, port, type Nettleseroppsett } from './hjelp/pushnettleser'
 
@@ -689,25 +689,143 @@ describe('låsen holdes aldri lenger enn fristen', () => {
       const en = n.fane()
       const to = n.fane()
       const p = port()
-      // Abonnementet kommer fra push-tjenesten først etter fristen.
-      n.pushManager.subscribe.mockImplementationOnce(async () => {
+      // Abonnementet kommer fra push-tjenesten først etter fristen, og er da det som står (ett per registrering).
+      const ekte = n.pushManager.subscribe.getMockImplementation()!
+      n.pushManager.subscribe.mockImplementationOnce(async (valg) => {
         await p.vent()
-        return n.nyttAbonnement('https://fcm.googleapis.com/fcm/send/sent')
+        return ekte(valg)
       })
       const pa = en.slaPa('bruker-1')
       await expect(pa).rejects.toThrow('ble stoppet')
       // Enheten er sluppet: en annen konto, eller den samme, slår på.
       n.byttKonto(neste)
       expect(await to.slaPa(neste)).toBe('pa')
-      // Det sene abonnementet lagres ikke, får ingen eier og avsluttes; det nye står.
+      // Det sene svaret gir den gamle operasjonen det samme abonnementet; den lagrer, avslutter og fører inn ingenting.
       p.apne()
       await pause(20)
       expect(n.lagret.map((a) => a.endepunkt), neste).toEqual([NYTT])
       expect(Object.fromEntries(n.hosServeren)).toEqual({ [NYTT]: neste })
+      expect(n.levert(NYTT)).toBe(true)
       expect(n.eier()).toBe(neste)
-      expect(n.levert('https://fcm.googleapis.com/fcm/send/sent')).toBe(false)
       expect(await to.tilstand(neste)).toBe('pa')
     }
+  })
+
+  it('en lagring som avvises etter fristen, avslutter ikke abonnementet en ny operasjon for samme konto har tatt i bruk', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, operasjonsfrist: 50 })
+    const en = n.fane()
+    const to = n.fane()
+    const p = port()
+    vi.mocked(n.server.lagre).mockImplementationOnce(async () => {
+      await p.vent()
+      throw new Error('nettverksfeil')
+    })
+    await expect(en.slaPa('bruker-1')).rejects.toThrow('ble stoppet')
+    // Fane 2 bruker det samme abonnementet, og lykkes.
+    expect(await to.slaPa('bruker-1')).toBe('pa')
+    p.apne()
+    await pause(20)
+    expect(n.levert(A)).toBe(true)
+    expect([n.eier(), n.eierAvEndepunkt()]).toEqual(['bruker-1', A])
+    expect(Object.fromEntries(n.hosServeren)).toEqual({ [A]: 'bruker-1' })
+    expect(await to.tilstand('bruker-1')).toBe('pa')
+  })
+
+  it('en innlogging som leses sent til slutt, fører ikke inn eieren etter at operasjonen er stoppet', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-1', operasjonsfrist: 50 })
+    const p = port()
+    let kall = 0
+    // Den tredje avlesningen (etter lagringen) svarer først når porten åpnes.
+    const en = n.fane(async () => {
+      if (++kall === 3) await p.vent()
+      return n.okt.konto
+    })
+    const to = n.fane()
+    await expect(en.slaPa('bruker-1')).rejects.toThrow('ble stoppet')
+    // Abonnementet fra fane 1 har ingen eier; fane 2 avslutter det og slår på sitt eget.
+    expect(await to.slaPa('bruker-1')).toBe('pa')
+    const eget = n.eierAvEndepunkt()
+    expect(eget).not.toBeNull()
+    p.apne()
+    await pause(20)
+    expect(n.eierAvEndepunkt()).toBe(eget)
+    expect(n.levert(eget!)).toBe(true)
+    expect(await to.tilstand('bruker-1')).toBe('pa')
+  })
+})
+
+describe('oppdateringen fra en versjon før runde 8, med eieren som bare kontoen', () => {
+  it('beholder abonnementet til en vanlig bruker: synkroniseringen får det bekreftet hos serveren og fører inn endepunktet', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' } })
+    const en = n.fane()
+    expect(await en.tilstand('bruker-1')).toBe('pa')
+    expect(await en.uavklart('bruker-1')).toBeNull()
+    await en.synk('bruker-1')
+    expect(n.levert(A)).toBe(true)
+    expect([n.eier(), n.eierAvEndepunkt(), n.tidligereEier()]).toEqual(['bruker-1', A, 'bruker-1'])
+    expect(n.lagret.map((a) => a.endepunkt)).toEqual([A])
+    expect(await en.tilstand('bruker-1')).toBe('pa')
+  })
+
+  it('avslutter det når serveren har det på en annen konto, eller eieren er en annen', async () => {
+    for (const [tidligereEier, rader] of [
+      ['bruker-1', { [A]: 'bruker-2' }],
+      ['bruker-2', { [A]: 'bruker-2' }],
+    ] as const) {
+      const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier, konto: 'bruker-1', rader })
+      await n.fane().synk('bruker-1')
+      expect(n.levert(A)).toBe(false)
+      expect([n.eier(), n.tidligereEier()]).toEqual([null, null])
+      expect(n.hosServeren.get(A)).toBe('bruker-2')
+    }
+  })
+
+  it('beholder det og eieren når serveren ikke svarer, og prøver igjen neste gang', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' } })
+    const en = n.fane()
+    vi.mocked(n.server.lagre).mockRejectedValueOnce(new Error('nettverksfeil'))
+    await expect(en.synk('bruker-1')).rejects.toThrow('nettverksfeil')
+    expect(n.levert(A)).toBe(true)
+    expect([n.eier(), n.tidligereEier()]).toEqual([null, 'bruker-1'])
+    expect(await en.tilstand('bruker-1')).toBe('pa')
+    await en.synk('bruker-1')
+    expect(n.eierAvEndepunkt()).toBe(A)
+  })
+
+  it('skriver eieren også slik en fane med den forrige versjonen leser den, og fjerner den der når abonnementet avsluttes', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-1' })
+    const en = n.fane()
+    expect(await en.slaPa('bruker-1')).toBe('pa')
+    expect(n.tidligereEier()).toBe('bruker-1')
+    expect(await en.slaAv('bruker-1')).toBe('av')
+    expect(n.tidligereEier()).toBeNull()
+  })
+
+  it('en fane med den forrige versjonen som avslutter abonnementet, får de nye fanene til å lese enheten på nytt', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', abonnement: A, eier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' } })
+    const en = n.fane()
+    const endret = vi.fn()
+    en.lytt(endret)
+    // Den gamle fanen slår av: avslutter abonnementet og fjerner sin nøkkel.
+    n.abonnert.clear()
+    n.gammelFaneSkriver(TIDLIGERE_EIERNOKKEL, null)
+    expect(endret).toHaveBeenCalled()
+    expect(await en.tilstand('bruker-1')).toBe('av')
+    await en.synk('bruker-1')
+    expect([n.eier(), n.tidligereEier()]).toEqual([null, null])
+  })
+
+  it('en fane med den forrige versjonen som har slått på (bare den gamle nøkkelen), regnes som kontoens etter bekreftelse hos serveren', async () => {
+    const n = falskNettleser({ tillatelse: 'granted', konto: 'bruker-1' })
+    const en = n.fane()
+    // Den gamle fanen abonnerer og lagrer selv, og skriver bare kontoen.
+    await n.register()
+    const a = await n.pushManager.subscribe()
+    n.hosServeren.set(a.endpoint, 'bruker-1')
+    n.gammelFaneSkriver(TIDLIGERE_EIERNOKKEL, 'bruker-1')
+    await en.synk('bruker-1')
+    expect(n.levert(a.endpoint)).toBe(true)
+    expect(n.eierAvEndepunkt()).toBe(a.endpoint)
   })
 })
 
@@ -774,15 +892,24 @@ describe('tjenestearbeideren', () => {
   /** Tjenestearbeideren: `push` gir tittelen, teksten og adressen på varselet en push med `data` viser; `trykk` åpner et varsel med `sti`. */
   function arbeider() {
     const lyttere: Record<string, (h: unknown) => void> = {}
-    const vist: { tittel: string; tekst: string; sti: string }[] = []
+    const vist: { tittel: string; tekst: string; sti: string; merke: string; close: () => void }[] = []
     const apnet: string[] = []
+    const kall: string[] = []
     new Function('self', kilde)({
       registration: {
         scope: 'https://ousfar.example/',
-        showNotification: async (tittel: string, v: { body: string; data: { sti: string } }) => vist.push({ tittel, tekst: v.body, sti: v.data.sti }),
+        showNotification: async (tittel: string, v: { body: string; tag: string; data: { sti: string } }) => {
+          const varsel = { tittel, tekst: v.body, sti: v.data.sti, merke: v.tag, close: () => void vist.splice(vist.indexOf(varsel), 1) }
+          vist.push(varsel)
+        },
+        getNotifications: async () => [...vist],
       },
-      clients: { matchAll: async () => [], openWindow: async (url: string) => apnet.push(url), claim: async () => undefined },
-      skipWaiting: async () => undefined,
+      clients: {
+        matchAll: async () => [],
+        openWindow: async (url: string) => apnet.push(url),
+        claim: async () => void kall.push('claim'),
+      },
+      skipWaiting: async () => void kall.push('skipWaiting'),
       addEventListener: (navn: string, f: (h: unknown) => void) => (lyttere[navn] = f),
     })
     const vent = async (send: (waitUntil: (p: Promise<unknown>) => void) => void) => {
@@ -792,6 +919,10 @@ describe('tjenestearbeideren', () => {
     }
     return {
       apnet,
+      kall,
+      vist,
+      installer: () => lyttere.install!({}),
+      aktiver: () => vent((waitUntil) => lyttere.activate!({ waitUntil })),
       push: async (data: unknown) => {
         await vent((waitUntil) => lyttere.push!({ data: { json: () => data }, waitUntil }))
         return vist.at(-1)!
@@ -828,6 +959,31 @@ describe('tjenestearbeideren', () => {
     await t.trykk(kalenderadresse(undefined, '2026-12-01', id))
     await t.trykk('javascript:alert(1)')
     expect(t.apnet).toEqual(['https://ousfar.example/#/chat', 'https://ousfar.example/#/kalender', 'https://ousfar.example/#/'])
+  })
+
+  it('viser det samme som serveren sender til enheten, så en eldre tjenestearbeider heller ikke viser mer', async () => {
+    const t = arbeider()
+    const id = '0f8e3c1a-1111-4222-8333-944445555666'
+    for (const sti of [chatadresse({ type: 'gruppe', id }), kalenderadresse(undefined, '2026-12-01', id), '#/', 'javascript:alert(1)']) {
+      const fraServeren = tilEnheten({ tittel: 'Gruppa', tekst: '2 uleste', sti, merke: `chat:gruppe:${id}` })
+      expect(fraServeren).toEqual({ ...FAST_VARSEL, sti: delAvAppen(sti) })
+      const { close: _, ...vist } = await t.push({ tittel: 'Gruppa', tekst: '2 uleste', sti, merke: 'x' })
+      expect(vist).toEqual({ ...fraServeren })
+      // Og det serveren sender, viser den uendret.
+      const { close: __, ...igjen } = await t.push(fraServeren)
+      expect(igjen).toEqual(fraServeren)
+    }
+  })
+
+  it('tar over med en gang ved en ny versjon, og fjerner varslene den forrige viste', async () => {
+    const t = arbeider()
+    await t.push({ sti: '#/chat' })
+    t.vist.push({ tittel: 'A-gruppen', tekst: 'Ny melding i gruppechatten', sti: '#/chat/gruppe/x', merke: 'chat:gruppe:x', close: () => void t.vist.splice(0, 1) })
+    t.installer()
+    expect(t.kall).toEqual(['skipWaiting'])
+    await t.aktiver()
+    expect(t.kall).toEqual(['skipWaiting', 'claim'])
+    expect(t.vist).toEqual([])
   })
 
   it('mellomlagrer ingenting og svarer ikke på forespørsler', () => {

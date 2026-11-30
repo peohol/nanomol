@@ -40,13 +40,24 @@
  *   logger inn og slår på imens, og dialogen endrer ingenting når den lukkes;
  * - K10 «Slå av varslene» fra en innloggingsside som står igjen i en annen
  *   fane, satt i kø bak påslaget til den nye kontoen, avslutter ikke det,
- *   heller ikke et nytt trykk etterpå.
+ *   heller ikke et nytt trykk etterpå;
+ * - K11 oppdateringen fra versjonen på main (docs/chatvarsler.md,
+ *   «Oppdateringen»): et abonnement laget av main, med eieren lagret slik main
+ *   gjorde, og den gamle tjenestearbeideren aktiv med et varsel med innhold.
+ *   Mens appen er lukket, viser den gamle arbeideren det serveren nå sender:
+ *   bare den faste teksten. Når appen åpnes i to faner, beholdes
+ *   abonnementet og eieren føres inn på nytt etter at serveren har bekreftet
+ *   det; den nye arbeideren tar over mens fanene er åpne, fjerner varslene
+ *   den gamle viste, og viser den faste teksten.
  */
-import { randomBytes } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { createHash, randomBytes } from 'node:crypto'
+import { EIERNOKKEL, TIDLIGERE_EIERNOKKEL } from '../../chatvarsler/enhet'
+import { tilEnheten } from '@delt/enhetsvarsel'
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreMedlem, sikreSandkasse, STANDARD, tilAdressen, vent, type Side } from './personalhjelp'
-import { AVVIS, falskPushtjeneste, HOLD, levertTil, nokkeltjeneste } from './pushhjelp'
+import { ABONNEMENT, AVVIS, falskPushtjeneste, HOLD, levertTil, nokkeltjeneste } from './pushhjelp'
 import { apneTestmiljo } from './testmiljo'
 
 const s = await startLokalDatabase()
@@ -94,6 +105,8 @@ const MINE = '#/kalender/mine'
 const varsler = (side: Side) => side.locator('section.kalendervarsler')
 const enheten = (side: Side) => varsler(side).getByRole('switch', { name: /Varsler på denne enheten/ })
 const formalet = (side: Side) => varsler(side).getByRole('switch', { name: /Påminnelser om vakter og oppgaver/ })
+/** Trykker på bryteren uten å gå via skjermposisjonen, så et trykk ikke går tapt når siden flytter seg mens den lastes. */
+const trykk = (side: Side) => enheten(side).evaluate((e: HTMLInputElement) => e.click())
 const paa = async (side: Side) => (await enheten(side).getAttribute('aria-checked')) === 'true' || (await enheten(side).isChecked())
 
 async function tilMineVakter(side: Side, fagmiljo: string) {
@@ -103,11 +116,18 @@ async function tilMineVakter(side: Side, fagmiljo: string) {
   await tilAdressen(side, MINE)
   await enheten(side).waitFor({ timeout: 30_000 })
 }
+/** Det siste appen skrev i konsollen (advarsler og feil), til feilmeldingene. */
+const sidelogg: string[] = []
+const lyttPa = (side: Side) =>
+  side.on('console', (m: Side) => {
+    if (['warning', 'error'].includes(m.type())) sidelogg.push(m.text().slice(0, 200))
+  })
 async function slaa(side: Side, pa: boolean) {
   await innen(15_000, 'bryteren klar', async () => !(await enheten(side).isDisabled()))
-  await enheten(side).click({ force: true })
+  await trykk(side)
   await innen(20_000, pa ? 'på' : 'av', async () => (await paa(side)) === pa && !(await enheten(side).isDisabled())).catch(async (e: Error) => {
-    const tilstand = { pa: await paa(side), sperret: await enheten(side).isDisabled(), feil: await varsler(side).locator('.skjemafeil').allInnerTexts() }
+    const lager = await side.evaluate((n: string[]) => n.map((k) => localStorage.getItem(k)), [EIERNOKKEL, TIDLIGERE_EIERNOKKEL, ABONNEMENT]).catch(() => null)
+    const tilstand = { pa: await paa(side), sperret: await enheten(side).isDisabled(), feil: await varsler(side).locator('.skjemafeil').allInnerTexts(), lager, siden: sidelogg.slice(-8) }
     throw new Error(`${e.message} (${JSON.stringify(tilstand)})`)
   })
   const feil = await varsler(side).locator('.skjemafeil').allInnerTexts()
@@ -133,6 +153,8 @@ const miljo = await apneTestmiljo({ helChromium: true })
 try {
   const en: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1300, height: 900 } })
   const kontekst = en.context()
+  kontekst.on('page', lyttPa)
+  lyttPa(en)
   await kontekst.grantPermissions(['notifications'])
   await nokkeltjeneste(kontekst)
   await falskPushtjeneste(kontekst)
@@ -141,41 +163,63 @@ try {
   en.on('pageerror', (e: Error) => konsoll.push(e.message))
   let to: Side = null
   type Vist = { tittel: string; tekst: string; sti: string }
-  const arbeider = () => kontekst.serviceWorkers().filter((w: Side) => w.url().endsWith('/chatvarsler.js')).at(-1)
-  /** Leverer `data` til tjenestearbeideren gjennom DevTools, slik push-tjenesten ville gjort; gir varselet den viser. */
-  async function vistEtterPush(side: Side, data: object): Promise<Vist> {
-    const cdp = await kontekst.newCDPSession(side)
+  /** Tjenestearbeideren for varslene i `k` (den siste nettleseren har startet). */
+  const arbeider = (k: Side = kontekst) => k.serviceWorkers().filter((w: Side) => w.url().endsWith('/chatvarsler.js')).at(-1)
+  /** Varslene tjenestearbeideren i `k` viser nå. */
+  const visteVarsler = async (k: Side = kontekst) =>
+    (await arbeider(k).evaluate(async () => {
+      const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
+      return (await r.getNotifications()).map((n) => ({ tittel: n.title, tekst: n.body, sti: (n.data as { sti?: string })?.sti }))
+    })) as Vist[]
+  /**
+   * Leverer `data` til tjenestearbeideren gjennom DevTools, slik push-tjenesten ville gjort; gir varselet den viser.
+   * Varslene som vises fra før, fjernes først, med mindre `behold` er satt.
+   */
+  async function vistEtterPush(side: Side, data: object, behold = false): Promise<Vist> {
+    const k = side.context()
+    const cdp = await k.newCDPSession(side)
     type Registrering = { registrationId: string; scopeURL: string; isDeleted: boolean }
     const registreringer: Registrering[] = []
     cdp.on('ServiceWorker.workerRegistrationUpdated', (h: { registrations: Registrering[] }) => registreringer.push(...h.registrations))
     await cdp.send('ServiceWorker.enable')
     const gjeldende = () => registreringer.filter((r) => r.scopeURL.startsWith(miljo.url)).at(-1)
     await innen(10_000, 'registreringen', async () => gjeldende()?.isDeleted === false)
-    const vist = async () =>
-      (await arbeider().evaluate(async () => {
+    if (!behold)
+      await arbeider(k).evaluate(async () => {
         const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
-        return (await r.getNotifications()).map((n) => ({ tittel: n.title, tekst: n.body, sti: (n.data as { sti?: string })?.sti }))
-      })) as Vist[]
-    await arbeider().evaluate(async () => {
-      const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
-      for (const n of await r.getNotifications()) n.close()
-    })
+        for (const n of await r.getNotifications()) n.close()
+      })
+    const for_ = (await visteVarsler(k)).map((v) => JSON.stringify(v))
+    /** Varselet som er kommet til (nettleseren gir dem ikke alltid i rekkefølgen de ble vist). */
+    const nytt = async () => {
+      const igjen = [...for_]
+      return (await visteVarsler(k)).find((v) => {
+        const i = igjen.indexOf(JSON.stringify(v))
+        if (i < 0) return true
+        igjen.splice(i, 1)
+        return false
+      })
+    }
     await cdp.send('ServiceWorker.deliverPushMessage', { origin: new URL(miljo.url).origin, registrationId: gjeldende()!.registrationId, data: JSON.stringify(data) })
-    await innen(5_000, 'varselet', async () => (await vist()).length > 0)
+    await innen(5_000, 'varselet', async () => (await nytt()) !== undefined)
     await cdp.detach()
-    return (await vist())[0]!
+    return (await nytt())!
   }
   /** Et punkt med bilder av begge faner når det feiler. */
-  const kpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
-    punkt(kode, async () => {
+  /** `QA_PUNKTER=K11` (eller flere, med komma) kjører bare de punktene. */
+  const bare = process.env.QA_PUNKTER?.split(',')
+  const kpunkt = async (kode: string, arbeid: () => Promise<string | void>) => {
+    const navn = kode.split(' ')[0]!
+    if (bare && !bare.includes(navn)) return
+    await punkt(kode, async () => {
       try {
         return await arbeid()
       } catch (e) {
-        const navn = kode.split(' ')[0]
         for (const [i, side] of [en, to].entries()) if (side && !side.isClosed()) await bilde(side, `feil-${navn}-fane-${i + 1}`)
         throw e
       }
     })
+  }
 
   await kpunkt('K1 påslag i «Mine vakter»: abonnementet og påminnelsen lagres og planlegges for den publiserte vakten', async () => {
     await tilMineVakter(en, SANDKASSE)
@@ -209,12 +253,7 @@ try {
 
   const FAST = { tittel: 'OUSFAR', tekst: 'Du har et nytt varsel' }
   const fast = (v: Vist) => v.tittel === FAST.tittel && v.tekst === FAST.tekst
-  /** Varslene tjenestearbeideren viser nå. */
-  const synlige = async () =>
-    (await arbeider().evaluate(async () => {
-      const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
-      return (await r.getNotifications()).length
-    })) as number
+  const synlige = async () => (await visteVarsler()).length
 
   await kpunkt('K3 varselet viser bare den faste teksten, og et trykk åpner Kalender i fagmiljøet brukeren arbeider i', async () => {
     const rad = JSON.parse(
@@ -313,7 +352,7 @@ try {
     const endepunkt = await levertTil(side)
     await lagret(hindring, true)
     const start = Date.now()
-    await enheten(side).click({ force: true })
+    await trykk(side)
     const feiltekst = async () => (await varsler(side).locator('.skjemafeil').allInnerTexts()).join(' ')
     await innen(15_000, 'feilen', async () => (await feiltekst()).includes('avsluttet ikke'))
     await innen(5_000, 'ferdig', async () => !(await enheten(side).isDisabled()))
@@ -416,7 +455,7 @@ try {
     await enheten(en).waitFor({ timeout: 30_000 })
     await innen(15_000, 'bryteren klar', async () => !(await enheten(en).isDisabled()))
     krev((await en.evaluate(() => Notification.permission)) === 'default', 'tillatelsen er gitt i fane 1')
-    await enheten(en).click({ force: true })
+    await trykk(en)
     await innen(10_000, 'dialogen', () => en.evaluate(() => typeof (globalThis as unknown as { qaSvar?: unknown }).qaSvar === 'function'))
     // Bo går fra dialogen; qa-admin logger inn i fane 2 og slår på.
     await loggUt(to)
@@ -458,7 +497,7 @@ try {
     // Bo slår på; lagringen holdes, så påslaget holder enheten (det gamle avsluttes først).
     const lagring = await holdTilbake('lagre_pushabonnement', 1)
     await innen(15_000, 'bryteren klar', async () => !(await enheten(to).isDisabled()))
-    await enheten(to).click({ force: true })
+    await trykk(to)
     await innen(5_000, 'lagringen sendt', async () => lagring.sendt() === 1)
     krev((await tre.locator('input[name=username]').count()) === 1, 'fane 3 fikk med seg innloggingen')
     // Trykket i fane 3 settes i kø bak påslaget.
@@ -480,6 +519,79 @@ try {
     await tre.close()
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
     return `${String(gammelt).split('/').at(-1)} avsluttet av påslaget; ${nytt.split('/').at(-1)} står etter to trykk i fane 3`
+  })
+
+  /** Den siste versjonen av tjenestearbeideren på main før P6 (#642), som enhetene har nå. */
+  const ARBEIDER_PA_MAIN = '6eff727cd6d28aa72051422ab9d3c4c7525d7d75'
+  await kpunkt('K11 oppdateringen fra main: abonnementet beholdes, og den nye tjenestearbeideren tar over og fjerner de gamle varslene', async () => {
+    if (to && !to.isClosed()) await to.close()
+    sql(`delete from public.pushabonnementer where bruker_id in ${begge}`)
+    const gammel = execFileSync('git', ['show', `${ARBEIDER_PA_MAIN}:public/chatvarsler.js`], { encoding: 'utf8' })
+    const fraMain = createHash('sha256').update(gammel).digest('hex')
+    // En ny nettleser med versjonen fra main: tjenestearbeideren og eieren slik main lagret den.
+    const forste: Side = await miljo.brukerside('qa-kal-bo', boPassord, { viewport: { width: 1300, height: 900 } })
+    const k = forste.context()
+    await k.grantPermissions(['notifications'])
+    await nokkeltjeneste(k)
+    await falskPushtjeneste(k)
+    const ARBEIDER = '**/chatvarsler.js'
+    await k.route(ARBEIDER, (route: Side) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'cache-control': 'no-cache' }, body: gammel }))
+    await forste.reload()
+    await tilMineVakter(forste, SANDKASSE)
+    await slaa(forste, true)
+    const endepunkt = await levertTil(forste)
+    krev(endepunkt !== null && abonnementer(boId) === endepunkt, `abonnementet: ${endepunkt}, hos serveren: ${abonnementer(boId)}`)
+    const ny = (w: Side) => w.evaluate(() => typeof (globalThis as { overta?: unknown }).overta === 'function') as Promise<boolean>
+    krev(!(await ny(arbeider(k))), 'tjenestearbeideren er ikke den fra main')
+    await forste.evaluate(([n, gml, konto]: [string, string, string]) => {
+      localStorage.removeItem(n)
+      localStorage.setItem(gml, konto)
+    }, [EIERNOKKEL, TIDLIGERE_EIERNOKKEL, boId])
+    // Den gamle arbeideren viser det serveren sendte før: innholdet.
+    const INNHOLD = { tittel: 'QA-gruppa', tekst: '2 uleste meldinger', sti: '#/chat/gruppe/0f8e3c1a-1111-4222-8333-944445555666', merke: 'qa' }
+    const gammeltVarsel = await vistEtterPush(forste, INNHOLD)
+    krev(gammeltVarsel.tittel === INNHOLD.tittel, `den gamle arbeideren viste ${JSON.stringify(gammeltVarsel)}`)
+    // Appen lukkes; serveren sender nå bare den faste teksten, og den gamle arbeideren viser den.
+    const tom: Side = await k.newPage()
+    await forste.close()
+    const lukket = await vistEtterPush(tom, tilEnheten(INNHOLD), true)
+    krev(fast(lukket) && lukket.sti === '#/chat', `appen lukket: ${JSON.stringify(lukket)}`)
+    krev((await visteVarsler(k)).length === 2, 'varselet med innhold er borte før oppdateringen')
+    // Appen åpnes i to faner med den nye koden; abonnementet beholdes og eieren føres inn etter serveren.
+    await k.unroute(ARBEIDER)
+    const faner: Side[] = []
+    for (let i = 0; i < 2; i++) {
+      const side: Side = await k.newPage()
+      await tilMineVakter(side, SANDKASSE)
+      krev(await paa(side), `fane ${i + 1} viser av etter oppdateringen`)
+      faner.push(side)
+    }
+    await tom.close()
+    const eierskap = await innen(15_000, 'eieren ført inn', async () => (await faner[0].evaluate((n: string) => localStorage.getItem(n), EIERNOKKEL)) !== null)
+    const lagretEier = JSON.parse(await faner[0].evaluate((n: string) => localStorage.getItem(n), EIERNOKKEL)) as { konto: string; endepunkt: string }
+    krev(lagretEier.konto === boId && lagretEier.endepunkt === endepunkt, `eieren: ${JSON.stringify(lagretEier)}`)
+    krev((await levertTil(faner[0])) === endepunkt && abonnementer(boId) === endepunkt, 'abonnementet er byttet eller borte')
+    // Nettleseren ser etter en ny versjon mens fanene er åpne (det gjør den ved navigering og minst hvert døgn).
+    for (const side of faner) await side.evaluate(() => navigator.serviceWorker.addEventListener('controllerchange', () => ((globalThis as { qaByttet?: number }).qaByttet = 1 + ((globalThis as { qaByttet?: number }).qaByttet ?? 0))))
+    await faner[1].evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update())
+    // Uten `skipWaiting` ville den nye ventet til alle fanene var lukket.
+    await innen(15_000, 'den nye arbeideren aktiv', () =>
+      faner[1].evaluate(async () => {
+        const r = await navigator.serviceWorker.getRegistration()
+        return !!r && !r.installing && !r.waiting && r.active?.state === 'activated'
+      }),
+    )
+    for (const [i, side] of faner.entries())
+      await innen(10_000, `fane ${i + 1} styres av den nye`, async () => ((await side.evaluate(() => (globalThis as { qaByttet?: number }).qaByttet ?? 0)) as number) > 0)
+    await innen(10_000, 'de gamle varslene fjernet', async () => (await visteVarsler(k)).length === 0)
+    const etter = await vistEtterPush(faner[0], INNHOLD)
+    krev(fast(etter) && etter.sti === '#/chat', `etter oppdateringen: ${JSON.stringify(etter)}`)
+    for (const side of faner) krev(await paa(side), 'en fane viser av etter overtakelsen')
+    krev((await levertTil(faner[0])) === endepunkt && abonnementer(boId) === endepunkt, 'abonnementet er byttet eller borte etter overtakelsen')
+    await varsler(faner[0]).scrollIntoViewIfNeeded()
+    await bilde(faner[0], 'k11-etter-oppdateringen')
+    await k.close()
+    return `main ${fraMain.slice(0, 8)}; eieren ført inn etter ${(eierskap / 1000).toFixed(1)} s; ${endepunkt!.split('/').at(-1)} beholdt`
   })
 } finally {
   rydd()
