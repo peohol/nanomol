@@ -293,14 +293,17 @@ export function Virkning({
 }
 
 /**
- * Dekningen vises i to lister: udekkede plasser (flere er merket), og
- * overskudd (gyldige registreringer utover behovet, som står og ikke blir
- * ugyldige).
+ * Dekningen vises i én liste, med én rad per dag og status der behovet, de
+ * udekkede plassene eller overskuddet (gyldige registreringer utover behovet,
+ * som står og ikke blir ugyldige) endres. Bare flere udekkede plasser er merket.
  */
 const DEKNING = [
-  { tittel: 'Udekkede plasser', for_: 'missingBefore', etter: 'missingAfter', merkFlere: true },
-  { tittel: 'Overskudd', for_: 'surplusBefore', etter: 'surplusAfter', merkFlere: false },
-] as const satisfies readonly { tittel: string; for_: keyof CoverageChange; etter: keyof CoverageChange; merkFlere: boolean }[]
+  { kolonne: 'Behov', for_: 'requiredBefore', etter: 'required', merkFlere: false },
+  { kolonne: 'Udekket', for_: 'missingBefore', etter: 'missingAfter', merkFlere: true },
+  { kolonne: 'Overskudd', for_: 'surplusBefore', etter: 'surplusAfter', merkFlere: false },
+] as const satisfies readonly { kolonne: string; for_: keyof CoverageChange; etter: keyof CoverageChange; merkFlere: boolean }[]
+
+const fraTil = (for_: number, etter: number) => (for_ === etter ? `${etter}` : `${for_} → ${etter}`)
 
 function Virkningsliste({ virkning, tilstand, utkast }: { virkning: RuleImpact; tilstand: PlannerState; utkast: RuleSet }) {
   const statuser = useMemo(() => new Map([...statusIndex(tilstand.rules), ...statusIndex(utkast)]), [tilstand.rules, utkast])
@@ -314,24 +317,21 @@ function Virkningsliste({ virkning, tilstand, utkast }: { virkning: RuleImpact; 
     <>
       <p className="personaltabell__dempet">Vurdert til og med {dato.langAar(virkning.horizon)}.</p>
       {ingen && <p>Ingen dager får endret behov eller dekning, og ingen registreringer påvirkes. Endringen virker på fordelingen av nye vakter.</p>}
-      {DEKNING.map(({ tittel, for_, etter, merkFlere }) => {
-        const rader = virkning.coverage.filter((c) => c[for_] !== c[etter])
-        return (
-          rader.length > 0 && (
-            <Liste key={tittel} tittel={tittel} antall={rader.length} kolonner={['Dato', 'Status', 'Behov', 'Før', 'Etter']}>
-              {rader.slice(0, MAKS_RADER).map((c) => (
-                <tr key={`${c.date}|${c.statusId}`}>
-                  <td>{dato.kort(c.date)}</td>
-                  <td>{status(c.statusId)}</td>
-                  <td className="personaltabell__tall">{c.requiredBefore === c.required ? c.required : `${c.requiredBefore} → ${c.required}`}</td>
-                  <td className="personaltabell__tall">{c[for_]}</td>
-                  <td className={`personaltabell__tall${merkFlere && c[etter] > c[for_] ? ' personalregler__verre' : ''}`}>{c[etter]}</td>
-                </tr>
+      {virkning.coverage.length > 0 && (
+        <Liste tittel="Endret behov og dekning" antall={virkning.coverage.length} kolonner={['Dato', 'Status', ...DEKNING.map((k) => k.kolonne)]}>
+          {virkning.coverage.slice(0, MAKS_RADER).map((c) => (
+            <tr key={`${c.date}|${c.statusId}`}>
+              <td>{dato.kort(c.date)}</td>
+              <td>{status(c.statusId)}</td>
+              {DEKNING.map(({ kolonne, for_, etter, merkFlere }) => (
+                <td key={kolonne} className={`personaltabell__tall${merkFlere && c[etter] > c[for_] ? ' personalregler__verre' : ''}`}>
+                  {fraTil(c[for_], c[etter])}
+                </td>
               ))}
-            </Liste>
-          )
-        )
-      })}
+            </tr>
+          ))}
+        </Liste>
+      )}
       {virkning.newlyInvalid.length > 0 && (
         <Liste tittel="Blir ugyldige" antall={virkning.newlyInvalid.length} kolonner={['Medarbeider', 'Dato', 'Status', 'Hvorfor']}>
           {sortert(virkning.newlyInvalid, (x) => x.entry)

@@ -215,7 +215,7 @@ export interface RuleImpact {
   newlyInvalid: { entry: CalendarEntry; reasons: string[] }[];
   /** Fremtidige registreringer som var ugyldige og blir gyldige. */
   newlyValid: CalendarEntry[];
-  /** Dager og statuser der antallet udekkede plasser eller overskuddet endres. */
+  /** Dager og statuser der behovet, antallet udekkede plasser eller overskuddet endres. */
   coverage: CoverageChange[];
   /** Personer og dager der tilstedeværelsen endres (f.eks. når en status bytter kategori). */
   presence: PresenceChange[];
@@ -254,7 +254,7 @@ export function ruleImpact(before: PlannerState, afterRules: RuleSet, from: IsoD
   for (let d = from; d <= horizon; d = addDays(d, 1)) {
     const was = new Map(dayCoverage(before, d, from).map((sl) => [sl.status.id, sl]));
     const change = (statusId: string, b: typeof ingen, a: typeof ingen) => {
-      if (b.missing !== a.missing || b.surplus !== a.surplus)
+      if (b.required !== a.required || b.missing !== a.missing || b.surplus !== a.surplus)
         coverage.push({ date: d, statusId, requiredBefore: b.required, required: a.required, missingBefore: b.missing, missingAfter: a.missing, surplusBefore: b.surplus, surplusAfter: a.surplus });
     };
     for (const sl of dayCoverage(after, d, from)) {

@@ -141,10 +141,27 @@ describe('1. Historisk betydning bevares', () => {
       expect(change(none, needed(none, 1))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 0, required: 1, missingBefore: 0, missingAfter: 0, surplusBefore: 1, surplusAfter: 0 }]);
     });
 
+    /** «Fjern»: statusen er ikke lenger en bemanningsoppgave, men en manuell status. */
+    const withoutStaffing = (s: PlannerState): RuleSet => ({ ...s.rules, staffing: s.rules.staffing.filter((r) => r.statusId !== S.training) });
+
     it('et fjernet bemanningsbehov viser at de udekkede plassene forsvinner', () => {
       const s = training(2, ['f2']);
-      const removed = { ...s.rules, staffing: s.rules.staffing.filter((r) => r.statusId !== S.training) };
-      expect(change(s, removed)).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 2, required: 0, missingBefore: 1, missingAfter: 0, surplusBefore: 0, surplusAfter: 0 }]);
+      expect(change(s, withoutStaffing(s))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 2, required: 0, missingBefore: 1, missingAfter: 0, surplusBefore: 0, surplusAfter: 0 }]);
+    });
+
+    it('et fjernet, fullt dekket behov vises selv om dekningen er uendret, og tildelingen blir verken overskudd eller ugyldig', () => {
+      const s = training(1, ['f2']);
+      const impact = ruleImpact(s, withoutStaffing(s), TEST_TODAY);
+      expect(change(s, withoutStaffing(s))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 1, required: 0, missingBefore: 0, missingAfter: 0, surplusBefore: 0, surplusAfter: 0 }]);
+      expect([impact.newlyInvalid, impact.newlyValid, impact.presence]).toEqual([[], [], []]);
+    });
+
+    it('et nytt behov for en manuell status som alt er fullt dekket, vises selv om dekningen er uendret', () => {
+      const s = added(withOldRules(), d('f2', FUTURE, S.training));
+      expect(s.rules.staffing.some((r) => r.statusId === S.training)).toBe(false);
+      const impact = ruleImpact(s, needed(s, 1), TEST_TODAY);
+      expect(change(s, needed(s, 1))).toEqual([{ date: FUTURE, statusId: S.training, requiredBefore: 0, required: 1, missingBefore: 0, missingAfter: 0, surplusBefore: 0, surplusAfter: 0 }]);
+      expect([impact.newlyInvalid, impact.newlyValid, impact.presence]).toEqual([[], [], []]);
     });
   });
 });

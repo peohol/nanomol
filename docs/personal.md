@@ -1049,7 +1049,8 @@ bindende detaljspesifikasjon.
   (A-NY-15). Endringene samles i et utkast som, med teksten i feltene,
   overlever en oppdatering av appen, og «Se virkningen og lagre» viser først virkningen fra i dag, minst
   365 dager frem eller til den siste registreringen, regnet med `ruleImpact`:
-  dager der behovet endres, med udekkede plasser og overskudd hver for seg
+  én rad per dag og status der behovet, de udekkede plassene eller
+  overskuddet endres, også når et fullt dekket behov fjernes eller innføres
   (overskudd er gyldige registreringer utover behovet, og de blir ikke
   ugyldige), registreringer som blir ugyldige eller gyldige og endret
   tilstedeværelse (A-REG-04, K-KON-3). Lagringen er en ny versjon fra i dag

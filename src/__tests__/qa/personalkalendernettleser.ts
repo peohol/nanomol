@@ -699,7 +699,7 @@ try {
     await lagring.getByRole('button', { name: 'Se virkningen og lagre' }).focus()
     await admin.keyboard.press('Enter')
     const virkning = admin.getByRole('dialog', { name: 'Virkningen fra i dag' })
-    await innen(20_000, 'virkningen', () => virkning.getByRole('table', { name: 'Udekkede plasser' }).isVisible())
+    await innen(20_000, 'virkningen', () => virkning.getByRole('table', { name: 'Endret behov og dekning' }).isVisible())
     await bilde(admin, 'k18-virkning')
     await admin.emulateMedia({ colorScheme: 'dark' })
     await vent(300)
