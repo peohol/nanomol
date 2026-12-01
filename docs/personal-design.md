@@ -79,9 +79,11 @@ Ingen aktivering med reelle data før §3.4 og P7.
   i OUSFAR, og er adskilt fra datopilene.
 - Vakt 1, Vakt 2 og Referent i kompakte, tydelige kort øverst. Hvilke
   oppgaver som fremheves er konfigurerbart; Referent er fortsatt manuell.
-  Den operative dekningen vises korrekt, og «Ikke publisert» må aldri
-  se ut som «Udekket». Ingen kladd eller foreslått vakt, heller ikke for
-  VPA/admin. Medarbeidere vises én gang; ikke gjenta de fremhevede.
+  Tomme plasser følger kalenderens regel (§4, P7c): «Udekket» bare for
+  vaktplanansvarlig og lokal administrator, fra i dag til og med siste
+  publiserte dag; ellers ingen tom plass, heller ikke «Ikke publisert».
+  Ingen kladd eller foreslått vakt, heller ikke for VPA/admin. Medarbeidere
+  vises én gang; ikke gjenta de fremhevede.
 - Alle navn i medarbeiderkort har profilbilde (initialer som reserve).
   Bruk kun eksisterende tillatt OUSFAR-profilbilde for aktive medlemmer
   innenfor samme fagmiljø, ikke kopier eller lagre en ekstra bildedatabase.
@@ -155,11 +157,33 @@ Ingen aktivering med reelle data før §3.4 og P7.
   skjuler dem i perioder; kan vises igjen. Arbeidsdag og bemanningskrav
   følger fagmiljøets regler også i helger og helligdager; filteret styrer
   bare visning. Fagmiljø kan ha annen standard.
-- Marker faktisk udekket behov tydelig (f.eks. rød datooverskrift og
-  tilgjengelig tekst). Skill upublisert fra udekket. Planleggerens
-  kladdvisning kan markere konflikt/hull, operativ visning gjør ikke
-  skjulte kladdvakter til falske hull. Marker dagens dato og inneværende
-  uke langt tydeligere, også i høy kontrast.
+- Tomme plasser og upubliserte dager (Peder 1.12.2026, #672, P7c), likt
+  i dag, uke, måned, helår og på forsiden:
+
+  | Situasjon | Kollega | Vaktplanansvarlig / lokal administrator |
+  |---|---|---|
+  | Tidligere dag med udekket vakt | Ingen markering | Ingen markering |
+  | I dag eller senere, udekket innen publisert periode | Ingen markering | Rød «Udekket» (datooverskrift, prikker, tomme månedskort, tilgjengelig tekst) |
+  | Dag etter publisert periode | Ingen markering | Ingen markering |
+  | Upublisert vakt i kladden | Skjult | Stiplet markering |
+  | Publisert vakt med medarbeider | Synlig | Synlig |
+
+  Dekningen regnes uendret; bare visningen følger tabellen. Oversikten
+  over manglende bemanning og publiseringshorisonten står i fanen
+  Vaktfordeling. Kladdvakter i konflikt markeres fortsatt for
+  planleggerne, og den operative visningen gjør ikke skjulte kladdvakter
+  til falske hull. Marker dagens dato og inneværende uke langt tydeligere,
+  også i høy kontrast.
+- En kollega får aldri tilbud om å redigere en annens status (P7c): en
+  annens tomme celle er inaktiv (ingen boble, ingen markering ved
+  pekeren), og en annens registrering åpner bare en leseboble med
+  statusen, uten verktøy, statusvalg eller sperretekst. Ctrl/Shift+klikk
+  velger bare egne celler, uten melding om de andre. Serveren håndhever
+  det samme.
+- Med «Vis hurtigtaster» (den eksisterende innstillingen) står tastene
+  diskret ved kontrollene: T ved «I dag» og D/U/M/H ved visningsvalget;
+  Forrige/Neste, Angre og Gjør om har tastene i navnet eller forklaringen
+  (P7c). Ingen ny innstilling og ingen faste forklaringer.
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
   vis dagen om den ellers skjules. I helår ligger dagens celle synlig til
   høyre for fast navnekolonne. Bevar valgt medarbeiderrad der mulig.
@@ -194,8 +218,13 @@ Ingen aktivering med reelle data før §3.4 og P7.
 
 - Klikk på datotallet åpner dagsvisningen for datoen; klikk på ukenummeret
   åpner den ISO-uken. Plussknapp horisontalt midtstilt på datolinjen når
-  datocellen har hover/fokus (synlig/tilgjengelig med berøring). Kort snakkeboble
-  «Legg til status»; åpner person-/statusvalg for datoen, ikke navigasjon.
+  datocellen har hover/fokus (synlig/tilgjengelig med berøring), også på
+  smal skjerm (P7c). Kort snakkeboble «Legg til status». Den åpner
+  statusvelgeren direkte, uten mellomark med dato og «Åpne dagen»: en
+  kollega for seg selv (plussen står bare på dager kollegaen kan endre),
+  vaktplanansvarlig først med valget av medarbeider og så statusene
+  (Peder 1.12.2026, #672). Datotallet åpner dagen; boblene i måneden har
+  derfor ingen «Åpne dagen».
 - Dagene i hjørnene nederst følger rammens runding, så kanten rundt i dag
   går rundt hjørnet (Peder 30.11.2026, #646). På smal skjerm, der dagene
   står som en liste, gjelder det den første og den siste dagen i listen

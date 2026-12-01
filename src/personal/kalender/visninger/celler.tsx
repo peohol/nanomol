@@ -173,9 +173,12 @@ export function celleklasse(info: Celleinfo, dag: IsoDate, today: IsoDate, denne
  * Det en celle trenger i dag, uke og helår: slippmålet, plassen for
  * piltastene, flervalget, navnet for skjermlesere, forklaringen der innholdet
  * ikke står som tekst, boblen ved trykk (og Enter) og sletting med
- * dobbeltklikk der det er lov (A-BOB-04).
+ * dobbeltklikk der det er lov (A-BOB-04). En annens tomme celle er inaktiv
+ * for en kollega (`bareLese`, P7c): den kan fortsatt nås med piltastene, men
+ * et trykk åpner ingenting (`Kalender.aapne`).
  */
 export function cellemal(p: Person, x: IsoDate, info: Celleinfo, ctx: Cellehandlinger, plass: { rad: number; kol: number; tabbar?: boolean; hint?: string }) {
+  const inaktiv = info.type !== 'status' && ctx.bareLese(p.id)
   return {
     type: 'button' as const,
     tabIndex: plass.tabbar === false ? -1 : 0,
@@ -186,6 +189,7 @@ export function cellemal(p: Person, x: IsoDate, info: Celleinfo, ctx: Cellehandl
     'data-hint': plass.hint,
     'aria-label': `${p.name}, ${dato.langAar(x)}: ${info.tekst}`,
     'aria-selected': ctx.flervalg ? ctx.valgte.some((c) => c.personId === p.id && c.date === x) : undefined,
+    'aria-disabled': inaktiv || undefined,
     onClick: (ev: React.MouseEvent<HTMLElement>) => ctx.aapne(p.id, x, ev.currentTarget, klikkvalg(ev)),
     onDoubleClick: info.type === 'status' && info.endres ? dobbeltklikk(ctx, info.entry) : undefined,
   }
@@ -359,7 +363,7 @@ export function piltaster(e: React.KeyboardEvent<HTMLElement>) {
 /** Skjermleserteksten for en dato: full dato med år og udekket behov. Ikke «i dag»: det sier `aria-current` (A-DAG-02). */
 export const datoEtikett = (x: IsoDate, dk: Dekning): string => [dato.langAar(x), udekketTekst(dk)].filter(Boolean).join(', ')
 
-/** Behovene dagen: ett ikon per plass som skal dekkes, de udekkede stiplet i rødt og med tekst (A-DAG-01). */
+/** Behovene dagen der dekningen vises (`dekningFor`): ett ikon per vakttype, de udekkede stiplet i rødt og med tekst (A-DAG-01). */
 export function Dekningsprikker({ d }: { d: Dekning }) {
   if (!d.slots.length) return null
   return (
@@ -368,9 +372,8 @@ export function Dekningsprikker({ d }: { d: Dekning }) {
         <span
           key={s.status.id}
           className={`dekning__prikk ${toneKlasse(s.status)}`}
-          data-mangler={s.missing && !d.upublisert ? '' : undefined}
-          data-upublisert={s.missing && d.upublisert ? '' : undefined}
-          data-hint={`${s.status.name}: ${!s.missing ? 'dekket' : d.upublisert ? 'ikke publisert' : s.missing > 1 ? `${s.missing} udekket` : 'udekket'}`}
+          data-mangler={s.missing ? '' : undefined}
+          data-hint={`${s.status.name}: ${!s.missing ? 'dekket' : s.missing > 1 ? `${s.missing} udekket` : 'udekket'}`}
         >
           <StatusIkon def={s.status} />
         </span>

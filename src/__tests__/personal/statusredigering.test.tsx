@@ -437,7 +437,7 @@ describe('kollega: egne statuser (A-NY-17/18, K-TIL-6)', () => {
     expect(screen.queryByRole('switch', { name: 'Vaktfritak' })).toBeNull()
   })
 
-  it('en annens celle, en tidligere dag og en dag med egen vakt vises uten valg, med årsaken', () => {
+  it('en annens celle vises bare til lesing (P7c), en tidligere dag og en dag med egen vakt uten valg, med årsaken', () => {
     const s = medEntries(
       makeState(),
       { personId: 'f2', date: TUE, statusId: S.homeOffice },
@@ -445,7 +445,8 @@ describe('kollega: egne statuser (A-NY-17/18, K-TIL-6)', () => {
       { personId: 'f1', date: WED, statusId: S.duty1 },
     )
     visBoble(s, { role: 'reader', meg: 'f1', personId: 'f2' })
-    expect(screen.getByText('Du kan bare endre dine egne statuser.')).toBeTruthy()
+    // Ingen redigering å forsøke, og ingen forklaring om hvorfor: bare statusen.
+    expect(screen.queryByText('Du kan bare endre dine egne statuser.')).toBeNull()
     expect(screen.getByText('Hjemmekontor')).toBeTruthy()
     expect(screen.queryByRole('toolbar')).toBeNull()
     expect(screen.queryByRole('group', { name: 'Til stede' })).toBeNull()
@@ -518,6 +519,43 @@ describe('flervalg (A-FLT-01, A-NY-17/18)', () => {
     expect(status('f3')).toBeUndefined()
     await userEvent.click(within(linje).getByRole('button', { name: 'Avslutt' }))
     expect(avslutt).toHaveBeenCalled()
+  })
+
+  it('P7c: Ønske om fri på syv egne dager lagres med en gang, uten forhåndsvisning, som én endring med én Angre', async () => {
+    const dager = [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(TUE, n))
+    // Den første dagen har alt statusen: den står uendret og hindrer ikke.
+    const start = medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.wishOff })
+    const { tom } = visFlervalg(
+      start,
+      dager.map((date) => ({ personId: 'f1', date })),
+      'reader',
+      'f1',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Sett status' }))
+    await userEvent.click(valg('Ønske om fri'))
+    expect(screen.queryByRole('dialog', { name: 'Før lagring' })).toBeNull()
+    expect(dager.map((d) => status('f1', d)?.statusId)).toEqual(dager.map(() => S.wishOff))
+    expect(fake.lagret).toEqual(['Ønske om fri satt på 6 celler'])
+    expect(fake.meldinger).toEqual([])
+    expect(tom).toHaveBeenCalled()
+    fake.angre()
+    expect(dager.map((d) => status('f1', d)?.statusId ?? null)).toEqual([S.wishOff, null, null, null, null, null, null])
+  })
+
+  it('P7c: forhåndsvisningen står når en status erstattes, en celle hoppes over eller en vakt blir udekket', async () => {
+    // En annen status erstattes.
+    visFlervalg(medEntries(makeState(), { personId: 'f1', date: WED, statusId: S.homeOffice }), [{ personId: 'f1', date: TUE }, { personId: 'f1', date: WED }], 'reader', 'f1')
+    await userEvent.click(screen.getByRole('button', { name: 'Sett status' }))
+    await userEvent.click(valg('Ønske om fri'))
+    expect(screen.getByRole('dialog', { name: 'Før lagring' }).textContent).toContain('Forsvinner: Hjemmekontor')
+    expect(fake.lagret).toEqual([])
+    cleanup()
+    // En celle kan ikke endres (tidligere dag): den hoppes over med årsaken.
+    visFlervalg(makeState(), [{ personId: 'f1', date: TUE }, { personId: 'f1', date: MON }], 'reader', 'f1')
+    await userEvent.click(screen.getByRole('button', { name: 'Sett status' }))
+    await userEvent.click(valg('Ønske om fri'))
+    expect(screen.getByRole('dialog', { name: 'Før lagring' }).textContent).toContain('Tidligere dager rettes av vaktplanansvarlig')
+    expect(fake.lagret).toEqual([])
   })
 
   it('Fjern status med forhåndsvisning', async () => {

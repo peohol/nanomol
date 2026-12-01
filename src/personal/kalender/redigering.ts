@@ -230,6 +230,8 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     grupper,
     kanRedigere,
     sperre,
+    /** En annens celle for en kollega: bare lesing (P7c). */
+    bareLese: rett.bareLese(personId),
     /** Feilen eller årsaken etter siste forsøk. */
     melding,
     /** Hvorfor registreringen er ugyldig nå (f.eks. etter endret kvalifikasjon). */
@@ -417,6 +419,13 @@ export interface Forhandsvisning {
   antall: number
   /** Hvorfor endringen som helhet ikke kan lagres, eller `null`. */
   hindring: string | null
+  /**
+   * Kan endringen lagres uten forhåndsvisning (P7c)? Bare når den setter en
+   * status på minst én celle, ingen valgt celle hoppes over, ingen status
+   * erstattes eller fjernes, ingen vakt blir udekket og ingenting hindrer den.
+   * Ellers står forhåndsvisningen, så brukeren tar stilling til det.
+   */
+  direkte: boolean
 }
 
 const celler = (n: number) => `${n} ${n === 1 ? 'celle' : 'celler'}`
@@ -457,15 +466,19 @@ export function useFlervalg(valgte: readonly Cell[]) {
     const avvist = resultat.results.filter((r) => r.outcome === 'skipped' && !uendret(r.cell)).map((r) => ({ cell: r.cell, reason: r.reason ?? '' }))
     const antall = resultat.appliedCount
     const label = op.type === 'set' ? `${statuses.get(op.statusId)?.name ?? 'Status'} satt på ${celler(antall)}` : `Status fjernet fra ${celler(antall)}`
+    const forsvinner = resultat.results.filter((r) => r.outcome === 'replace' || r.outcome === 'clear')
+    const hoppesOver = [...sperret, ...avvist]
+    const hindring = antall ? rett.sperreFor(resultat.state) : null
     return {
       op,
       label,
       resultat,
-      forsvinner: resultat.results.filter((r) => r.outcome === 'replace' || r.outcome === 'clear'),
-      hoppesOver: [...sperret, ...avvist],
+      forsvinner,
+      hoppesOver,
       udekket: resultat.uncovered,
       antall,
-      hindring: antall ? rett.sperreFor(resultat.state) : null,
+      hindring,
+      direkte: op.type === 'set' && antall > 0 && !forsvinner.length && !hoppesOver.length && !resultat.uncovered.length && !hindring,
     }
   }
 

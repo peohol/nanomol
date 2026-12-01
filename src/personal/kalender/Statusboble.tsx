@@ -4,7 +4,9 @@
  * Merknad, Slett og administrativt vaktfritak der det er lov), merknad og
  * klokkeslett rett under, og statusvalgene gruppert etter visningsgruppe.
  * Et valg lagres med en gang; et nytt klikk på valgt status fjerner den. Uten
- * medarbeider (måned) velges først hvem. På smale flater er boblen et ark
+ * medarbeider (plussknappen i måneden for vaktplanansvarlige) velges først
+ * hvem, og så står statusvalgene. En kollega ser en annens registrering bare
+ * til lesing, uten sperretekst (P7c). På smale flater er boblen et ark
  * nedenfra (`Boble`). Oppførselen står i `redigering.ts`.
  */
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
@@ -28,8 +30,8 @@ export interface StatusbobleProps {
   /** Medarbeiderne som vises, til valget av medarbeider. */
   folk: Person[]
   onLukk: () => void
-  /** Åpne dagen i dagsvisningen. */
-  onAapneDag: () => void
+  /** Åpne dagen i dagsvisningen; uten: ingen slik knapp (dagsvisningen selv, og måneden, der datotallet gjør det). */
+  onAapneDag?: () => void
 }
 
 export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneDag }: StatusbobleProps) {
@@ -46,7 +48,7 @@ export function Statusboble({ personId, dato: dag, anker, folk, onLukk, onAapneD
       {valgtPerson ? (
         <Redigering personId={valgtPerson} dag={dag} onLukk={onLukk} onAapneDag={onAapneDag} />
       ) : (
-        <Personvelger dag={dag} folk={folk} velg={settValgtPerson} onAapneDag={onAapneDag} />
+        <Personvelger dag={dag} folk={folk} velg={settValgtPerson} />
       )}
     </Boble>
   )
@@ -60,7 +62,8 @@ export function detaljtekst(entry: CalendarEntry | undefined): string | undefine
   return deler.length ? deler.join(' · ') : undefined
 }
 
-function AapneDag({ onAapneDag }: { onAapneDag: () => void }) {
+function AapneDag({ onAapneDag }: { onAapneDag?: () => void }) {
+  if (!onAapneDag) return null
   return (
     <div className="statusboble__fot">
       <Knapp variant="subtle" ikon="kalender" onClick={onAapneDag}>
@@ -72,7 +75,7 @@ function AapneDag({ onAapneDag }: { onAapneDag: () => void }) {
 
 // --- Valget av medarbeider -----------------------------------------------------------------------
 
-function Personvelger({ dag, folk, velg, onAapneDag }: { dag: IsoDate; folk: Person[]; velg: (id: string) => void; onAapneDag: () => void }) {
+function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg: (id: string) => void }) {
   const { state, today, aktivPaa } = useKalender()
   const rett = useRett()
   const idx = entryIndex(state.entries)
@@ -108,14 +111,13 @@ function Personvelger({ dag, folk, velg, onAapneDag }: { dag: IsoDate; folk: Per
       ) : (
         <p className="dempet">Ingen medarbeidere å velge denne dagen.</p>
       )}
-      <AapneDag onAapneDag={onAapneDag} />
     </div>
   )
 }
 
 // --- Redigeringen -----------------------------------------------------------------------------------
 
-function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; dag: IsoDate; onLukk: () => void; onAapneDag: () => void }) {
+function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; dag: IsoDate; onLukk: () => void; onAapneDag?: () => void }) {
   const r = useStatusredigering(personId, dag)
   const flytting = useFlytting()
   const [merknadApen, settMerknadApen] = useState(!!(r.entry?.note || r.entry?.time))
@@ -187,13 +189,13 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
           {r.melding}
         </p>
       ) : null}
-      {r.problemer.length ? <p className="statusboble__melding">{r.problemer.map((p) => p.message).join(' ')}</p> : null}
+      {r.problemer.length && !r.bareLese ? <p className="statusboble__melding">{r.problemer.map((p) => p.message).join(' ')}</p> : null}
       {r.kanRedigere ? (
         <Statusvalgliste grupper={r.grupper} onVelg={r.velg} beskrivelse={id} />
       ) : (
         <>
           <Lesevisning entry={r.entry} />
-          {r.sperre ? <p className="statusboble__sperre">{r.sperre}</p> : null}
+          {r.sperre && !r.bareLese ? <p className="statusboble__sperre">{r.sperre}</p> : null}
         </>
       )}
       <AapneDag onAapneDag={onAapneDag} />

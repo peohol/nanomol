@@ -48,6 +48,8 @@ function tilstand(): PlannerState {
   })
   return {
     ...s,
+    // Publisert langt frem, så vaktplanansvarlige ser de udekkede plassene fra i dag (P7c, `visUdekket`).
+    publishedThrough: '2027-12-31',
     entries: [
       e('e1', 'f1', I_DAG, S.duty1, { note: 'Kurs', time: { start: 8 * 60, end: 12 * 60 } }),
       e('e2', 'f2', '2026-12-30', S.vacation),
@@ -75,6 +77,8 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     folk: state.people.filter((p) => !skjult.includes(p.id)),
     alle: state.people,
     planlegger: role === 'planner' || role === 'localAdmin',
+    bareLese: (id) => !(role === 'planner' || role === 'localAdmin') && id !== meg,
+    pluss: () => (role === 'planner' || role === 'localAdmin' ? {} : meg ? { personId: meg } : null),
     aapne: vi.fn(),
     slett: vi.fn(),
     fremhevet: (e) => !fremhev.length || (!!e && fremhev.includes(e.statusId)),
@@ -82,7 +86,7 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     flervalg,
     vises: (x) => visHelg || !erHelg(state, x) || x === today,
     gaa: vi.fn(),
-    dekning: (x) => dekningFor(state, x, today),
+    dekning: (x) => dekningFor(state, x, today, role === 'planner' || role === 'localAdmin'),
     aktivPaa,
     forsteDag,
   }
@@ -127,9 +131,9 @@ describe('rene hjelpere i visning.ts', () => {
     const state: PlannerState = { ...med, peopleSchedule: [{ effectiveFrom: '2026-12-30', people: s0.people.map((p) => (p.id === 'f4' ? { ...p, active: false } : p)) }] }
     const rad = visning.personrader(state, '2026-12-30', I_DAG, aktivPaa).find((r) => r.person.id === 'f4')
     expect(rad?.status?.id).toBe(S.duty1)
-    const plan = visning.dagsplan(state, '2026-12-30', I_DAG, aktivPaa)
+    const plan = visning.dagsplan(state, '2026-12-30', I_DAG, aktivPaa, { planlegger: true })
     expect(plan.personer.some((r) => r.person.id === 'f4')).toBe(true)
-    const udekket = (x: PlannerState) => visning.dekningFor(x, '2026-12-30', I_DAG).udekket.map((d) => d.status.id)
+    const udekket = (x: PlannerState) => visning.dekningFor(x, '2026-12-30', I_DAG, true).udekket.map((d) => d.status.id)
     expect(udekket(med)).not.toContain(S.duty1)
     expect(udekket(state)).toContain(S.duty1)
     expect(plan.udekket).toBeGreaterThan(0)
