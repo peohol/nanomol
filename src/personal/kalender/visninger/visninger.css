@@ -513,7 +513,8 @@ td.utenfor,
 }
 
 /* Gruppekortene i et rutenett: to side om side når hvert får minst
-   `--dag-kort-min`, ellers ett per rad; aldri flere enn to (#679). */
+   `--dag-kort-min`, ellers ett per rad; aldri flere enn to (#679). Radene i
+   kortet følger kortets egen bredde (`@container dagkort` under), ikke vinduets. */
 .dag__grupper {
   --dag-kort-min: 24rem;
   --dag-kort-rom: var(--rom-5);
@@ -549,6 +550,7 @@ td.utenfor,
 }
 
 .dag__liste {
+  container: dagkort / inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -562,9 +564,12 @@ td.utenfor,
   border-top: var(--kant) solid var(--linje);
 }
 
+/* Navnekolonnen er like bred i alle radene (så statusene står rett under
+   hverandre), høyst 16rem og høyst 40 % av raden, så statusen alltid får
+   resten i et smalt kort. */
 .dag__rad {
   display: grid;
-  grid-template-columns: auto minmax(8rem, 16rem) 1fr;
+  grid-template-columns: auto minmax(6rem, min(16rem, 40%)) minmax(0, 1fr);
   align-items: center;
   gap: var(--rom-4);
   width: 100%;
@@ -614,8 +619,9 @@ td.utenfor,
   overflow-wrap: anywhere;
 }
 
-/* Smal flate: navnet over statusen, store treffflater. */
-@media (max-width: 47.5em) {
+/* Smalt kort (mobil): navnet over statusen, store treffflater. Grensen er
+   under `--dag-kort-min`, så to kort side om side har navn og status på én linje. */
+@container dagkort (max-width: 23rem) {
   .dag__rad {
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--rom-1) var(--rom-3);
@@ -625,7 +631,9 @@ td.utenfor,
   .dag__status {
     grid-column: 2;
   }
+}
 
+@media (max-width: 47.5em) {
   /* Navnet på valget over bryteren, likt for begge. */
   .dag__valg {
     flex-direction: column;
