@@ -1,0 +1,14 @@
+{
+  "id": "20261130-120724-690101",
+  "semver": "patch",
+  "opprettet": "2026-11-30T12:07:24Z",
+  "sammendrag": "De nattlige, krypterte sikkerhetskopiene av databasen er slått på",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Databasen kopieres nå kryptert hver natt til det låste lageret i EU, og hver kopi kontrolleres der."
+  ],
+  "utenVarsel": true
+}
