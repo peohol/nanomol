@@ -1,0 +1,22 @@
+{
+  "id": "20261130-123022-8f497c",
+  "semver": "minor",
+  "opprettet": "2026-11-30T12:30:22Z",
+  "sammendrag": "Figurer (SVG) kan settes inn i teksten på fagsidene",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "stoff"
+  ],
+  "punkter": [
+    "Knappen «Figur» i teksteditoren på fagsidene åpner et vindu der du velger en SVG-fil eller drar og slipper den.",
+    "Figuren står på en egen linje, midtstilt, med en valgfri bildetekst under. I bildeteksten kan du sette inn referanser som ellers i teksten.",
+    "Figuren vises i sin egen størrelse, men aldri bredere enn kortet eller høyere enn 70 % av skjermen. Du kan også velge bredden i prosent av kortet, når du setter den inn og senere.",
+    "Trykk på en figur for å se den i full størrelse. Der kan du forstørre og flytte rundt i store figurer, også med to fingre på mobil.",
+    "Knappene ved figuren bytter og fjerner den. Historikken viser når en figur er satt inn, byttet, fjernet eller har fått en annen bredde.",
+    "Kuratoragentene kan også sette inn figurer, med bredden.",
+    "Alt i en figur som kan kjøre skript eller hente noe utenfra, fjernes før den lagres og vises."
+  ]
+}

@@ -405,6 +405,25 @@ endring av bare fritaket endrer verken revisjonen, ID-en eller tidspunktet
 andre ser. Kalenderen, svarene fra kommandoene og historikken er derfor
 nøyaktig like med og uten fritak for alle andre roller.
 
+Kvalifikasjonene får bare rollene som redigerer kalenderen
+(`personal_grunnlag`). For de andre rollene sier kalenderen i stedet fra med
+`ukvalifisert: true` på en oppføring når medarbeideren ikke er kvalifisert for
+statusen den dagen, etter kvalifikasjonene slik de er lagret nå og oppsettet
+som gjelder dagen (`*_personal_dekning_for_kolleger.sql`, P7b). Appen regner
+dekningen ut fra dette flagget, så en kollega ser de samme udekkede plassene
+som planleggeren, uten å få periodene, historikken eller fritaket.
+
+Dekningen bygger da både på grunnlaget (hvilke statuser oppsettet krever
+kvalifikasjon for) og på flagget, som hentes hver for seg. Både
+`personal_grunnlag` og `personal_kalender` svarer derfor med grunnlagets
+dørklokke (`grunnlagsklokke`: tidspunktet i `public.personal_klokker` for
+grunnlaget, lest i samme uttrykk som resten av svaret). Dørklokken skrives i
+samme transaksjon som endringen av oppsettet, medarbeiderne eller
+kvalifikasjonene, så like klokker betyr at grunnlaget og kalenderen er lest fra
+samme versjon. Appen viser dem bare sammen da; ellers hentes begge på nytt,
+også før dørklokken har ringt for endringen og når bare grunnlaget er hentet på
+nytt, f.eks. ved midnatt (`Kalenderdata.tsx`).
+
 ### Endringsloggen
 
 `personal.endringer` får en rad per endring: hvem, når, før og etter. Ingen

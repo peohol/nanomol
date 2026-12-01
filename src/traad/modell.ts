@@ -50,12 +50,12 @@ export function erNyKommentar(kommentar: Kommentar, sistSett: string | null, meg
 }
 
 /**
- * Rikteksten i et innlegg, renset for visning. Trådene har ikke
- * referansesystemet, så siteringer blir ikke stående selv om noen skulle
- * sende dem.
+ * Rikteksten i et innlegg, renset for visning. Trådene har verken
+ * referansesystemet eller figurene, så siteringer blir ikke stående selv om
+ * noen skulle sende dem, og en figur blir bildeteksten sin.
  */
 export function rensInnleggstekst(verdi: unknown): Riktekstdokument {
-  return utenSiteringer(rensDokument(verdi))
+  return utenSiteringer(rensDokument(verdi, { figurer: false }))
 }
 
 function utenSiteringer<T extends Riktekstnode>(node: T): T {

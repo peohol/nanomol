@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { UTEN_AUTOERSTATT } from '../../autoerstatt/felt'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { tekstavtrykk } from '../../oppdatering/fingeravtrykk'
 import {
   DOSEKOLONNER,
   FORSLAG_LEGEMIDDELFORMER,
@@ -120,10 +121,12 @@ function Skjemaramme<T>({
   const [forlater, setForlater] = useState(false)
   const skjemaId = useId()
 
-  // Det skjemaet ville lagret, som tekst: slik det var da vinduet åpnet, og nå.
-  // Utgangspunktet tas vare på sammen med det som er skrevet, så et utkast
-  // som kom tilbake etter en oppdatering av appen, fortsatt regnes som endret.
-  const signatur = () => JSON.stringify([kontroller(), kilder])
+  // Fingeravtrykket av det skjemaet ville lagret: slik det var da vinduet
+  // åpnet, og nå. Utgangspunktet tas vare på sammen med det som er skrevet, så
+  // et utkast som kom tilbake etter en oppdatering av appen, fortsatt regnes
+  // som endret. Bare fingeravtrykket, så en tekst med store figurer ikke tas
+  // vare på to ganger.
+  const signatur = () => tekstavtrykk(JSON.stringify([kontroller(), kilder]))
   const [start] = useBevart<string>('utgangspunkt', signatur)
 
   // Der fokus stod da brukeren ville lukke, så «Fortsett å redigere» kan føre det tilbake.

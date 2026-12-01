@@ -14,7 +14,7 @@ import { cellKey, entryIndex } from '@delt/personal/rules'
 import { RULES_EPOCH } from '@delt/personal/catalog'
 import type { CalendarEntry, DutyShareSchedule, IsoDate, Person, PlannerState, Role, RuleSet, StaffCategory, TimeRange, Unit } from '@delt/personal/types'
 import type { Personalgrunnlag } from '../grunnlag'
-import { lesMedarbeidergrunnlag, type Medarbeider } from '../medarbeidere/modell'
+import { lesMedarbeidergrunnlag, serKvalifikasjoner, type Medarbeider } from '../medarbeidere/modell'
 
 // Lesing av svarene fra databasen, felles for kalenderen og kladden.
 export const tekst = (v: unknown): string | null => (typeof v === 'string' ? v : null)
@@ -39,6 +39,12 @@ export interface Kalendergrunnlag {
   medarbeidere: Medarbeider[]
   /** Siste dag i den publiserte vaktplanen (`personal.vaktplaner`), eller `null` når ingenting er publisert. */
   publisertTil: IsoDate | null
+  /**
+   * Grunnlagets dørklokke da grunnlaget ble lest (`grunnlagsklokke`): når
+   * oppsettet, medarbeiderne eller kvalifikasjonene sist ble endret. Kalenderen
+   * svarer med den samme, så appen ser om de er lest fra samme versjon.
+   */
+  grunnlagsklokke?: string | null
   /**
    * Stillingen per dag for medarbeiderne med konto (#602), når den er lest for
    * et tidsrom (bare serveren, for fordelingen). Uten den, og utenfor
@@ -80,6 +86,7 @@ export function lesKalendergrunnlag(g: Personalgrunnlag, fagmiljo: string): Kale
     regelsett,
     medarbeidere: m.medarbeidere,
     publisertTil: tekst(g.svar.publisertTil),
+    grunnlagsklokke: tekst(g.svar.grunnlagsklokke),
   }
 }
 
@@ -101,18 +108,52 @@ export function forsteDag(m: Medarbeider): IsoDate | undefined {
 const kvalifisertPaa = (m: Medarbeider, dag: IsoDate): string[] =>
   [...new Set(m.kvalifikasjoner.filter((k) => k.fra <= dag && (k.til === null || dag <= k.til)).map((k) => k.status))].sort()
 
+/**
+ * Kvalifikasjonene for roller som ikke får dem (`personal_grunnlag` gir dem bare
+ * dem som redigerer kalenderen): serverens vurdering per registrering
+ * (`unqualified`, `personal_kalender`), og ingenting mer. En medarbeider regnes
+ * som kvalifisert for statusene som krever det, unntatt statusen serveren har
+ * sagt at medarbeideren ikke er kvalifisert for den dagen. Dekningen og
+ * problemene blir da de samme som planleggeren ser (P7b). Rollen kan ikke
+ * tildele vakter selv (A-NY-18), så valgene den har, endres ikke. `null` når
+ * kvalifikasjonene er lest.
+ */
+function utenInnsyn(g: Kalendergrunnlag, entries: readonly CalendarEntry[]): Serverdom | null {
+  if (serKvalifikasjoner(g.rolle)) return null
+  const statuser = [...new Set(g.regelsett.flatMap((r) => r.statuses.filter((s) => s.requiresQualification).map((s) => s.id)))].sort()
+  const ikke = new Map<string, string>()
+  for (const e of entries) if (e.unqualified) ikke.set(cellKey(e.personId, e.date), e.statusId)
+  return {
+    kvalifisert: (m, dag) => {
+      const unntatt = ikke.get(cellKey(m.id, dag))
+      return unntatt === undefined ? statuser : statuser.filter((s) => s !== unntatt)
+    },
+    skifter: [...new Set(entries.filter((e) => e.unqualified).flatMap((e) => [e.date, addDays(e.date, 1)]))],
+  }
+}
+
+/** Kvalifikasjonene etter serverens vurdering, for roller uten innsyn ({@link utenInnsyn}). */
+interface Serverdom {
+  kvalifisert: (m: Medarbeider, dag: IsoDate) => string[]
+  /** Dagene vurderingen skifter: dagen en registrering er ukvalifisert, og dagen etter. */
+  skifter: IsoDate[]
+}
+
 /** Stillingen dagen: fra periodene når de er lest og dekker dagen, ellers fra profilen. */
 function stillingPaa(m: Medarbeider, dag: IsoDate, stillinger: Kalendergrunnlag['stillinger']): string | null {
   const p = stillinger?.get(m.id)?.find((x) => x.fra <= dag && dag <= x.til)
   return p ? p.stilling : m.stilling
 }
 
-function person(m: Medarbeider, dag: IsoDate, aktiv: boolean, stilling: string | null): Person {
-  return { id: m.id, name: m.navn, categoryId: stilling ?? UTEN_STILLING.id, qualifications: kvalifisertPaa(m, dag), active: aktiv }
+function person(m: Medarbeider, dag: IsoDate, aktiv: boolean, stilling: string | null, dom: Serverdom | null): Person {
+  return { id: m.id, name: m.navn, categoryId: stilling ?? UTEN_STILLING.id, qualifications: dom ? dom.kvalifisert(m, dag) : kvalifisertPaa(m, dag), active: aktiv }
 }
 
-/** Dagene medarbeiderlisten skifter, utenom i dag: når en periode, en kvalifikasjon eller en stilling begynner eller slutter. */
-function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate, stillinger: Kalendergrunnlag['stillinger']): IsoDate[] {
+/**
+ * Dagene medarbeiderlisten skifter, utenom i dag: når en periode, en
+ * kvalifikasjon eller en stilling begynner eller slutter, og dagene i `ekstra`.
+ */
+function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate, stillinger: Kalendergrunnlag['stillinger'], ekstra: readonly IsoDate[] = []): IsoDate[] {
   const dager = new Set<IsoDate>([RULES_EPOCH])
   const legg = (d: IsoDate | null, etter = 0) => {
     if (!d) return
@@ -125,6 +166,7 @@ function skifter(medarbeidere: readonly Medarbeider[], iDag: IsoDate, stillinger
     for (const k of m.kvalifikasjoner) (legg(k.fra), legg(k.til, 1))
     for (const p of stillinger?.get(m.id) ?? []) (legg(p.fra), legg(p.til, 1))
   }
+  for (const d of ekstra) legg(d)
   return [...dager].sort()
 }
 
@@ -157,9 +199,10 @@ export function byggTilstand(g: Kalendergrunnlag, entries: CalendarEntry[], iDag
     return s && kjente.has(s) ? s : null
   }
   const dutyShares: Record<string, DutyShareSchedule> = Object.fromEntries(g.medarbeidere.map((m) => [m.id, m.vaktandel]))
-  const liste = (dag: IsoDate) => g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag), stilling(m, dag)))
+  const dom = utenInnsyn(g, entries)
+  const liste = (dag: IsoDate) => g.medarbeidere.map((m) => person(m, dag, aktivPaa(m, dag), stilling(m, dag), dom))
   const snapshot = (dag: IsoDate) => ({ effectiveFrom: dag, people: liste(dag) })
-  const skift = skifter(g.medarbeidere, iDag, g.stillinger)
+  const skift = skifter(g.medarbeidere, iDag, g.stillinger, dom?.skifter)
   const people = liste(iDag)
   const peopleHistory = skift.filter((dag) => dag < iDag).map(snapshot)
   const peopleSchedule = skift.filter((dag) => dag > iDag).map(snapshot)
@@ -225,6 +268,7 @@ export function lesOppforing(v: unknown): Lestoppforing | null {
       ruleVersion: tall(o.regelversjon) ?? 0,
       ...(o.laast === true ? { locked: true } : {}),
       ...(o.fritak === true ? { exempt: true } : {}),
+      ...(o.ukvalifisert === true ? { unqualified: true } : {}),
     },
     versjon: { revisjon, ...(fritakRevisjon !== null ? { fritakRevisjon } : {}) },
   }

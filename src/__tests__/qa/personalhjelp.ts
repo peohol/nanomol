@@ -1,6 +1,6 @@
 /**
- * Felles for nettleserkontrollene av personalkalenderen (`personalnettleser.ts`
- * og `personalkalendernettleser.ts`) i det lokale testmiljøet
+ * Felles for nettleserkontrollene av personalkalenderen (`personalnettleser.ts`,
+ * `personalkalendernettleser.ts`, `personalarbeidsforlop.ts` m.fl.) i det lokale testmiljøet
  * (docs/qa-testmiljo.md): punktene og rapporten, det syntetiske Sandkasse og
  * medlemskapene, menyen, adressene og fagmiljøbyttet. Bare syntetiske kontoer
  * og medarbeidere.
@@ -8,7 +8,10 @@
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { startportSql } from '../../faginnhold/migrasjonshistorikk'
+import { behandleFordeling } from '../../personal/fordeling/endepunkt'
+import { FORDELINGSADRESSE } from '../../personal/kalender/kladdmodell'
 import { lokalSql, type Status } from './lokalmiljo'
+import { byttFagmiljoITopp } from './fagmiljovalg'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Side = any
@@ -146,11 +149,10 @@ export async function somUkjent(side: Side, adresse: string) {
   krev(t.side === 'ukjent', `data-side ${t.side}`)
 }
 
+/** Går til forsiden og bytter fagmiljøet fra toppmenyen (`fagmiljovalg.ts`). */
 export async function byttFagmiljo(side: Side, til: string) {
   await tilAdressen(side, '#/')
-  await side.getByRole('button', { name: 'Bytt fagmiljø' }).click()
-  await side.getByRole('button', { name: new RegExp(til) }).click()
-  await innen(10_000, `arbeider i ${til}`, async () => (await side.locator('.forside__tittel').first().innerText()) === til)
+  await byttFagmiljoITopp(side, til)
 }
 
 /** Trykker Tab til knappen med navnet har fokus, og trykker Enter, som med tastaturet alene. */
@@ -161,6 +163,135 @@ export async function medTastaturet(side: Side, knapp: string) {
     await side.keyboard.press('Tab')
   }
   throw new Error(`fant ikke ${knapp} med Tab`)
+}
+
+/**
+ * Det kontrollene av selve kalenderen (`personalkalendernettleser.ts`,
+ * `personalarbeidsforlop.ts`) gjør i Sandkasse: cellene og statusboblen,
+ * angre, «Vis som», fanen Vaktfordeling med serverendepunktet for forslaget,
+ * og det databasen har for en celle. `url` gir adressen til appen når
+ * testmiljøet er åpnet.
+ */
+export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
+  const sql = (q: string) => lokalSql(s, `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); ${q}; commit;`)
+  /** Id-en til en syntetisk medarbeider i Sandkasse. */
+  const id = (navn: string) => lokalSql(s, `select id from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and syntetisk_navn = '${navn}'`)
+  /** Statusen databasen har for cellen, eller tom. */
+  const statusI = (navn: string, dag: string) =>
+    lokalSql(s, `select coalesce((select status_id from personal.oppforinger where medarbeider_id = '${id(navn)}' and dato = '${dag}'), '')`)
+  /** Kladdcellen i databasen som `status|låst`, eller tom. */
+  const kladdcelle = (navn: string, dag: string) =>
+    lokalSql(
+      s,
+      `select coalesce((select coalesce(c.status_id, '') || '|' || c.laast from personal.kladdceller c join personal.kladder k on k.id = c.kladd_id where k.fagmiljo_id = '${sandkasse}' and c.medarbeider_id = '${id(navn)}' and c.dato = '${dag}'), '')`,
+    )
+  /** Antallet celler i kladden, og om den har et forslag (`n|forslag`), eller tom uten kladd. */
+  const kladden = () =>
+    lokalSql(
+      s,
+      `select coalesce((select (select count(*) from personal.kladdceller c where c.kladd_id = k.id) || '|' || (k.forslag is not null) from personal.kladder k where k.fagmiljo_id = '${sandkasse}'), '')`,
+    )
+  const celle = (side: Side, navn: string, dag: string) => side.locator(`button[data-mal-person="${id(navn)}"][data-mal-dato="${dag}"]`)
+  const boble = (side: Side) => side.locator('[role="dialog"]').last()
+  /**
+   * Kalenderen lastet på nytt med adressen. Siden lastes fra en tom side, ikke med `reload`: en dag i adressen
+   * (`#/kalender/dag/…`) erstattes av `#/kalender` når den er åpnet, og en ny innlasting etterpå ville mistet den.
+   */
+  async function tilKalenderen(side: Side, adresse = '#/kalender') {
+    await side.goto('about:blank')
+    await side.goto(`${url()}/${adresse}`)
+    await innen(20_000, 'kalenderen', async () => (await side.locator('.kalender').count()) > 0 && (await side.locator('.kal__henter').count()) === 0)
+  }
+  async function settStatus(side: Side, navn: string, dag: string, status: string) {
+    await celle(side, navn, dag).click()
+    await innen(5_000, 'statusboblen', () => boble(side).isVisible())
+    await boble(side).getByRole('button', { name: status, exact: true }).click()
+  }
+  /** Det Ctrl+Z angrer nå, slik knappen sier det. */
+  const angreNavn = (side: Side): Promise<string> =>
+    side
+      .getByRole('button', { name: /^(Angre: |Ingenting å angre)/ })
+      .first()
+      .evaluate((el: Element) => el.getAttribute('aria-label') ?? el.getAttribute('title') ?? el.textContent ?? '')
+  /**
+   * Ctrl+Z når kalenderen har fått svaret på endringen, ikke bare når databasen
+   * har den: før det venter endringen fortsatt, og angre gjelder den forrige.
+   */
+  async function angreEtter(side: Side, forrige: string) {
+    await innen(10_000, 'Angre for den nye endringen', async () => (await angreNavn(side)) !== forrige)
+    await side.keyboard.press('Control+z')
+  }
+  async function lukkBoble(side: Side) {
+    if (await boble(side).count()) await side.keyboard.press('Escape')
+    await innen(5_000, 'boblen lukket', async () => (await side.locator('[role="dialog"]').count()) === 0)
+  }
+  /** «Vis som» kollega, eventuelt som en av de syntetiske medarbeiderne. */
+  async function visSomKollega(side: Side, navn?: string) {
+    const visSom = side.getByRole('group', { name: 'Vis som' })
+    await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption({ label: 'Kollega' })
+    await innen(15_000, 'som kollega', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'reader')
+    if (navn) {
+      await visSom.getByRole('combobox', { name: 'Som medarbeider' }).selectOption({ label: navn })
+      await innen(15_000, `som ${navn}`, async () => (await visSom.getByRole('combobox', { name: 'Som medarbeider' }).inputValue()) === id(navn))
+    }
+    await innen(20_000, 'kalenderen hentet', async () => (await side.locator('.kal__henter').count()) === 0)
+  }
+  async function avsluttVisSom(side: Side) {
+    const visSom = side.getByRole('group', { name: 'Vis som' })
+    await visSom.getByRole('button', { name: 'Avslutt' }).click()
+    await innen(15_000, 'tilbake som lokal administrator', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'localAdmin')
+  }
+  /** Til fanen Vaktfordeling, når kladden er hentet. */
+  async function tilVaktfordelingen(side: Side) {
+    await side.goto(`${url()}/#/kalender/vaktfordeling`)
+    await side.reload()
+    await innen(20_000, 'vaktfordelingen', async () => (await side.locator('.vaktfordeling[aria-busy="false"]').count()) > 0)
+  }
+  /** Venter til databasen har statusen for cellen; feilen sier hva den har, og meldingene i `side`. */
+  async function iDb(navn: string, dag: string, status: string, side?: Side) {
+    try {
+      await innen(10_000, `${navn} ${dag}: «${status}» i databasen`, async () => statusI(navn, dag) === status)
+    } catch (e) {
+      const meldinger: string[] = side ? await side.locator('.kmelding').allInnerTexts() : []
+      throw new Error(`${(e as Error).message} (har «${statusI(navn, dag)}»; meldinger: ${meldinger.join(' / ')})`)
+    }
+  }
+  /**
+   * Serverendepunktet for forslaget, kjørt her mot den lokale databasen, for
+   * siden (appen serveres uten Vercels funksjoner). Svarene til nettleseren
+   * tas vare på i `svarFraFordelingen`, så en kontroll kan se hva som sendes.
+   */
+  const svarFraFordelingen: string[] = []
+  async function medFordelingen(side: Side) {
+    const env = { SUPABASE_URL: s.API_URL, SUPABASE_PUBLISHABLE_KEY: s.PUBLISHABLE_KEY, SUPABASE_SECRET_KEY: s.SECRET_KEY }
+    await side.route(`**${FORDELINGSADRESSE}`, async (rute: Side) => {
+      const r = rute.request()
+      const svar = await behandleFordeling(new Request(r.url(), { method: r.method(), headers: r.headers(), body: r.postData() ?? undefined }), env)
+      const tekst = await svar.text()
+      svarFraFordelingen.push(tekst)
+      await rute.fulfill({ status: svar.status, headers: Object.fromEntries(svar.headers), body: tekst })
+    })
+  }
+  return {
+    sql,
+    id,
+    statusI,
+    kladdcelle,
+    kladden,
+    celle,
+    boble,
+    tilKalenderen,
+    settStatus,
+    angreNavn,
+    angreEtter,
+    lukkBoble,
+    visSomKollega,
+    avsluttVisSom,
+    tilVaktfordelingen,
+    iDb,
+    svarFraFordelingen,
+    medFordelingen,
+  }
 }
 
 /** Skriver ut resultatet og avslutter med feilkode når et punkt feilet. */

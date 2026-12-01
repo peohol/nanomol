@@ -35,6 +35,7 @@ import { apneTestmiljo, type Testmiljo } from './testmiljo'
 import { datamengde, KOBLEDE_SIDER, MALEBOERE, sikreYtelsesdata, somBruker, stoffnavn, type Ytelsesdata } from './ytelsesdata'
 import { endring, type Enhet, type Fordeling, fordeling, hentetInnen, referansestabilitet, tabell, telling, visFordeling } from './ytelsesmal'
 import { apneMaleside, GRENSE, les, loggInn, lukk, nullstill, type Profil, type Sidemaling, ventPaMerke } from './ytelsesside'
+import { arbeidsfagmiljoet, FAGMILJOKNAPP } from './fagmiljovalg'
 
 const UT = process.env.YTELSE_UT ?? join(tmpdir(), 'ousfar-ytelse')
 const GJENTAKELSER = Number(process.env.YTELSE_GJENTAKELSER ?? 5)
@@ -256,14 +257,13 @@ const SCENARIER: Record<string, Scenario> = {
     }
   },
 
-  /** Bytte arbeidsfagmiljø i kontomenyen: til det nye navnet og panelene står. Annenhver gang hver vei. */
+  /** Bytte arbeidsfagmiljø i toppmenyen: til det nye navnet og panelene står. Annenhver gang hver vei. */
   async fagmiljobytte(k, profil, nr) {
     const side = await varmForside(k, profil)
     try {
-      const fra = await side.locator('.forside__tittel').innerText()
+      const fra = await arbeidsfagmiljoet(side)
       const til = fra === k.fagmiljonavn.standard ? k.fagmiljonavn.annet : k.fagmiljonavn.standard
-      await side.getByRole('button', { name: /^Kontoen din/ }).click()
-      await side.getByText(/^Fagmiljø: /).click()
+      await side.getByRole('button', { name: FAGMILJOKNAPP }).click()
       await side.evaluate((t: string) => {
         const y = (window as never as { __ytelse: { nullstill(): void; forventetTittel: string | null } }).__ytelse
         y.nullstill()

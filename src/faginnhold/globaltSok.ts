@@ -4,7 +4,8 @@
  *
  * Dataene kommer fra fem kilder, som leses hver for seg (se {@link lesSokeindeks}):
  *
- * - **sider**: `les_stoffer` gir alle fagsidene på samme form som `les_stoff`.
+ * - **sider**: `les_stoffer` gir alle fagsidene på samme form som `les_stoff`,
+ *   men figurene uten SVG-en (`attrs.svg` er tom): søket trenger bare bildeteksten.
  * - **preparater** og **interaksjoner**: `les_preparatsok` og
  *   `les_interaksjonssok` gir bare navnene søket finner — preparatnavnene per
  *   legemiddelform og det hver interaksjon er med — for hver side, med de

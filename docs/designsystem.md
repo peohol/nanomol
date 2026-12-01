@@ -381,7 +381,11 @@ venstre inneholder den:
 3. sidens egne plasser (`TOPPMENYSPOR` i `Toppmenykilde.tsx`)
 4. et skille
 5. chatknappen (bare på smale flater) og bjella (`verktoy`)
-6. kontoen
+6. fagmiljøet brukeren arbeider i, med ikon og navn, og byttet av det
+   (`fagmiljo`, `Fagmiljomeny`); bare for den som har flere å velge mellom.
+   Navnet faller bort når menyen er kompakt og på smale flater, så knappen
+   blir rund som de andre. Sidene skriver ikke fagmiljøet øverst.
+7. kontoen
 
 Idéene og administrasjonen står i hovedmenyen (D6), så fagsøket får plassen.
 

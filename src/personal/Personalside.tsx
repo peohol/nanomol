@@ -22,8 +22,9 @@ import './personal.css'
 type Svar = { finnes: true; grunnlag: Personalgrunnlag } | { finnes: false }
 
 /**
- * Personalkalenderen (`#/kalender`, docs/personal.md §8.8): fagmiljøet,
- * fanene rollen ser (`faner.tsx`) og den valgte fanen. Vises bare for den som
+ * Personalkalenderen (`#/kalender`, docs/personal.md §8.8): fanene rollen
+ * ser (`faner.tsx`) og den valgte fanen. Fagmiljøet står i toppmenyen
+ * (`Fagmiljomeny`), ikke øverst på siden. Vises bare for den som
  * har personalfunksjonen i fagmiljøet hen arbeider i (`src/personaltilgang.ts`);
  * rollen kommer fra databasen. Svarer databasen at kalenderen ikke finnes —
  * funksjonen er slått av siden rettighetene ble hentet, eller medlemskapet er
@@ -190,7 +191,6 @@ function Kalenderflate({
         <Lukkeknapp onLukk={onLukk} />
       </ToppmenyInnhold>
       <header className="gruppeside__hode">
-        <p className="gruppeside__overtittel">{fagmiljo.navn}</p>
         <h1 id={overskrift} className="gruppeside__tittel" tabIndex={-1}>
           Kalender
         </h1>

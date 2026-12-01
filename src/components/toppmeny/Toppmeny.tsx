@@ -8,6 +8,8 @@ export interface ToppmenyProps {
   sok?: ReactNode
   /** Knappene foran kontoen: chatknappen (smale flater) og varslene. Idéene og administrasjonen står i hovedmenyen. */
   verktoy?: ReactNode
+  /** Fagmiljøet brukeren arbeider i, og byttet av det, rett foran kontoen (`Fagmiljomeny`). */
+  fagmiljo?: ReactNode
   /** Kontoen, sist i menyen. */
   konto: ReactNode
 }
@@ -15,7 +17,7 @@ export interface ToppmenyProps {
 /**
  * Den ene faste toppmenyen: en svevende pille øverst i vinduet, over alt
  * innhold, i rekkefølgen hovedmeny · fagsøk · sidens egne handlinger · skille
- * · chatknapp (smale flater), varsler og konto. Ingen logo.
+ * · chatknapp (smale flater), varsler, fagmiljø og konto. Ingen logo.
  *
  * Sidene fyller sine plasser i menyen med `ToppmenyInnhold` (se
  * `TOPPMENYSPOR`). Får de ikke plass i menyen ved siden av et brukbart
@@ -26,7 +28,7 @@ export interface ToppmenyProps {
  * Menyen tar `--toppmeny-offset` av vinduet øverst; innhold og ankere legger
  * seg under den (se `tokens.css`).
  */
-export function Toppmeny({ meny, sok, verktoy, konto }: ToppmenyProps) {
+export function Toppmeny({ meny, sok, verktoy, fagmiljo, konto }: ToppmenyProps) {
   const dokk = useDokk()
 
   return (
@@ -45,6 +47,8 @@ export function Toppmeny({ meny, sok, verktoy, konto }: ToppmenyProps) {
         </div>
         <span className="toppmeny__skille" aria-hidden="true" />
         {verktoy && <div className="toppmeny__verktoy">{verktoy}</div>}
+        {/* Alltid i menyen, også tom, så `useDokk` ser knappen komme og gå når rettighetene endres. */}
+        <div className="toppmeny__fagmiljo">{fagmiljo}</div>
         {konto}
       </nav>
     </header>

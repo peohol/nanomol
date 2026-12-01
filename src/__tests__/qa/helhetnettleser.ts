@@ -16,6 +16,7 @@ import { randomBytes } from 'node:crypto'
 import { arkiverTidligereGrupper, innen, klient, krev, lagAvslagsvakt, lagKontroll, rpc, vent, type Side } from './kontroll'
 import { lokalSql, sikreAdministrator, sikreTestkonto, slaPaFunksjoner, startLokalDatabase } from './lokalmiljo'
 import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet, byttFagmiljoITopp, FAGMILJOKNAPP } from './fagmiljovalg'
 
 const { punkt, bilde, paa, oppsettFeilet, rapport } = lagKontroll('d7')
 
@@ -132,12 +133,12 @@ try {
     if (m) kall.push(m[1]!)
   })
 
-  await punkt('F1 innlogging uten dyp lenke åpner forsiden med fagmiljøets navn og fokus på «Åpne fortolkning»', async () => {
+  await punkt('F1 innlogging uten dyp lenke åpner forsiden med fagmiljøets navn i toppmenyen og fokus på «Åpne fortolkning»', async () => {
     await paForsiden(ada).waitFor({ timeout: 30_000 })
     krev(hash(ada) === '#/', `adressen er ${hash(ada)}`)
-    const forste: string = await ada.getByRole('heading', { level: 1 }).first().innerText()
-    krev(forste.trim() === '' || forste === navnA, `overskriften viste først «${forste}»`)
-    const ms = await innen(10_000, `overskriften er «${navnA}»`, async () => (await ada.getByRole('heading', { level: 1 }).first().innerText()) === navnA)
+    const forste = await arbeidsfagmiljoet(ada)
+    krev(forste === '' || forste === navnA, `toppmenyen viste først «${forste}»`)
+    const ms = await innen(10_000, `fagmiljøet i toppmenyen er «${navnA}»`, async () => (await arbeidsfagmiljoet(ada)) === navnA)
     const tittel = `${navnA} (etter ${ms} ms)`
     const fokus: string = await ada.evaluate(() => document.activeElement?.textContent ?? '')
     krev(fokus.includes('Åpne fortolkning'), `fokus på «${fokus}»`)
@@ -231,9 +232,9 @@ try {
       await holdt
       return rute.fallback()
     })
-    await ada.getByRole('button', { name: 'Bytt fagmiljø' }).click()
+    await ada.getByRole('button', { name: FAGMILJOKNAPP }).click()
     await ada.getByRole('button', { name: new RegExp(navnB) }).click()
-    await innen(10_000, 'nytt navn', async () => (await ada.getByRole('heading', { level: 1 }).first().innerText()) === navnB)
+    await innen(10_000, 'nytt navn', async () => (await arbeidsfagmiljoet(ada)) === navnB)
     // Mens de nye svarene holdes igjen, skal ingen rad fra A stå igjen.
     await vent(800)
     const underveis: string[] = await ada.locator('.forside__paneler li').allInnerTexts()
@@ -246,17 +247,16 @@ try {
     const iB = await aktuelt()
     krev(iB.includes(varselB) && !iB.includes(varselA), 'databasen gir bare varselet fra B')
     await bilde(ada, '06-fagmiljo-b-pc')
-    await ada.getByRole('button', { name: 'Bytt fagmiljø' }).click()
-    await ada.getByRole('button', { name: new RegExp(navnA) }).click()
-    await innen(10_000, 'tilbake i A', async () => (await ada.getByRole('heading', { level: 1 }).first().innerText()) === navnA)
+    await byttFagmiljoITopp(ada, navnA)
     return `før: ${forFor.slice(0, 80)}`
   })
 
-  await punkt('F7 med bare ett fagmiljø står ingen pil ved navnet', async () => {
+  await punkt('F7 med bare ett fagmiljø står fagmiljøet ingen steder, heller ikke i toppmenyen', async () => {
     const bo: Side = await miljo.brukerside('qa-d7-bo', pw.bo, PC)
     await paForsiden(bo).waitFor({ timeout: 30_000 })
     await vent(1500)
-    krev((await bo.getByRole('button', { name: 'Bytt fagmiljø' }).count()) === 0, 'pila vises')
+    krev((await bo.getByRole('button', { name: FAGMILJOKNAPP }).count()) === 0, 'fagmiljøvalget vises')
+    krev((await bo.getByRole('heading', { level: 1 }).first().textContent()) === 'Forside', 'fagmiljøets navn står over forsiden')
     await bo.context().close()
   })
 

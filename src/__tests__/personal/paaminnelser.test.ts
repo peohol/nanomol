@@ -82,6 +82,12 @@ function arbeidsdagFra(dato: string): string {
   return d
 }
 const arbeidsdag = (n: number) => arbeidsdagFra(addDays(iDag, n))
+/** `n` ulike arbeidsdager etter hverandre, den første minst `fra` dager frem (over en helg kan `arbeidsdag` gi samme dag). */
+function arbeidsdager(fra: number, n: number): string[] {
+  const ut = [arbeidsdag(fra)]
+  while (ut.length < n) ut.push(arbeidsdagFra(addDays(ut.at(-1)!, 1)))
+  return ut
+}
 
 /** Den siste søndagen i måneden (1–12) i året: sommertiden begynner i mars og slutter i oktober i Europa. */
 function sisteSondag(aar: number, maned: number): string {
@@ -424,22 +430,23 @@ describe('varsel ved endring i egen publisert plan (B10)', () => {
   it('går ikke for egne endringer, andre statuser, merknader eller fritak', async () => {
     const kari = id('Kari Testesen')
     await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', true)`)
-    const dag = arbeidsdag(18)
+    // Tre ulike dager for Kari, så ingen av endringene skriver over en annen.
+    const [dag, hjemme, borteDag] = arbeidsdager(18, 3) as [string, string, string]
     await sett(konto.planR, kari, dag, S_ID.referent)
     await glem('kalenderendring')
     // Egen endring av en status uten oppgave.
-    await sett(konto.kollegaR, kari, arbeidsdag(19), S_ID.homeOffice)
+    await sett(konto.kollegaR, kari, hjemme, S_ID.homeOffice)
     // En vaktplanansvarlig setter en status uten oppgave.
-    await sett(konto.planR, kari, arbeidsdag(20), S_ID.away)
+    await sett(konto.planR, kari, borteDag, S_ID.away)
     // Merknad på oppgaven, og fritak på Borte.
     await sett(konto.planR, kari, dag, S_ID.referent, { merknad: 'Ta med protokollen' })
-    const borte = (await kalender(p, konto.adminR, arbeidsdag(20), arbeidsdag(20), R)).oppforinger.find((o) => o.medarbeider === kari)!
-    await p.kall(konto.adminR, 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [R, kari, arbeidsdag(20), borte.revisjon, borte.fritak_revisjon])
+    const borte = (await kalender(p, konto.adminR, borteDag, borteDag, R)).oppforinger.find((o) => o.medarbeider === kari)!
+    await p.kall(konto.adminR, 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [R, kari, borteDag, borte.revisjon, borte.fritak_revisjon])
     expect(await varsler('kalenderendring')).toEqual([])
     // En annen uten valget får ingenting.
     await sett(konto.planR, id('Pia Testesen'), arbeidsdag(21), S_ID.referent)
     expect(await varsler('kalenderendring')).toEqual([])
-    for (const [m, d] of [[kari, dag], [kari, arbeidsdag(19)], [kari, arbeidsdag(20)], [id('Pia Testesen'), arbeidsdag(21)]] as const) await sett(konto.planR, m, d, null)
+    for (const [m, d] of [[kari, dag], [kari, hjemme], [kari, borteDag], [id('Pia Testesen'), arbeidsdag(21)]] as const) await sett(konto.planR, m, d, null)
     await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', false)`)
   })
 })

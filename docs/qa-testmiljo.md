@@ -122,6 +122,14 @@ kjøringen uten at passordet skrives inn.
   i gruppeinnstillingene, tekst avvises, Bo ser symbolene i chatmenyen, i
   hodet på gruppechatten og i gruppeoversikten (også mobil og mørk modus), og
   å fjerne bildet gjør at medlemmet ikke når det lenger. Samme kontoer og bryter som chatmenyen.
+- `npx vite-node src/__tests__/qa/sidetoppnettleser.ts` er
+  nettleserkontrollen av sidetoppen (#667, `docs/designsystem.md`,
+  «Toppmenyen»): en konto med bare ett fagmiljø (`qa-sidetopp-vanlig`) ser
+  ingen fagmiljøknapp og intet fagmiljønavn, forsiden og kalenderen begynner
+  rett under toppmenyen, «Tilpass forsiden» står under panelene, og
+  systemarkitekten bytter fagmiljø fra ikonet og navnet foran kontoen; på
+  mobil (390 og 320 px) og i mørkt tema er knappen bare ikonet, uten
+  sidelengs rulling. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/hovedmenynettleser.ts` er
   nettleserkontrollen av den hierarkiske hovedmenyen (`docs/navigasjon.md`,
   «Hovedmenyen»): ingen stoffliste i siden før menyen åpnes, strukturen for
@@ -145,7 +153,7 @@ kjøringen uten at passordet skrives inn.
   Sandkasse, og systemarkitekten i et fagmiljø uten funksjonen ser ingen
   Personal i menyen, `#/kalender` er «Siden finnes ikke», og koden til
   personalsiden hentes ikke; etter bytte til Sandkasse står Kalender under
-  Personal, siden viser fagmiljøet og fanene, og koden hentes først da; en
+  Personal, siden viser fanene (fagmiljøet står i toppmenyen), og koden hentes først da; en
   direkte adresse til en fane, og bytte tilbake. Skriptet lager et syntetisk
   Sandkasse lokalt (testmiljø, migrasjonen `personal_utproving`).
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
@@ -158,6 +166,28 @@ kjøringen uten at passordet skrives inn.
   gang blir bredere enn vinduet. Samme syntetiske Sandkasse som over (felles
   hjelpere i `personalhjelp.ts`); registreringene fra neste uke fjernes før
   og etter. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
+  sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
+  fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen
+  og vaktbelastningen og publiserer, kollegaen ser vaktene i kalenderen,
+  «Mine vakter» og på forsiden, et vaktbytte med Angre, og varselvalgene;
+  én gang med mus, én gang med bare tastaturet og én gang på smal skjerm med
+  berøring (også flytting med langt trykk) i lyst og mørkt tema. Den berører
+  bare det den selv legger inn, og setter publisert omfang, «Vis som» og
+  administratorens varselvalg tilbake (A18). Perioden er mandag–fredag i den
+  første hele arbeidsuka etter i dag uten helligdag og innenfor én måned
+  (`arbeidsuke.ts`, med egen test), så kjøringen er den samme uansett ukedag,
+  og navigeringen dit er et kjent antall steg som kontrolleres ett for ett.
+  `QA_PUNKTER=A9` kjører bare gjennomgangen med punktet, og
+  `QA_AVBRYT_ETTER=A2` avbryter kjøringen med vilje etter punktet, så
+  ryddingen kan kontrolleres etter et avbrudd. Hver gjennomgang begynner med
+  administratorens påminnelser i Sandkasse fjernet og varselvalgene for
+  kalenderen av, og uten registreringer og datolåser i Sandkasse i perioden;
+  det som sto fra før, settes tilbake til slutt. Før noe endres,
+  kontrolleres testforutsetningene: ingen kladd i Sandkasse, pilotoppsettet
+  D0–D4, og de syntetiske medarbeiderne fra `*_personal_utproving.sql` med
+  de samme kvalifikasjonene og uten vaktandel. Er en ikke oppfylt, begynner
+  ikke kjøringen, og den sier hvilken. Smal skjerm går med bare berøring.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
   kontrollen fra D7 (`docs/d7-kontroll.md`): forsiden (panelene, «Tilpass
   forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,

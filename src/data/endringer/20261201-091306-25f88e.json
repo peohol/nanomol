@@ -1,0 +1,18 @@
+{
+  "id": "20261201-091306-25f88e",
+  "semver": "patch",
+  "opprettet": "2026-12-01T09:13:06Z",
+  "sammendrag": "Mer kompakt sidetopp: fagmiljøet står i toppmenyen, og sidene begynner rett under menyen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Sidene begynner tettere under toppmenyen, så mer av innholdet får plass uten å rulle.",
+    "Fagmiljøet du arbeider i, står ikke lenger øverst på forsiden. Har du flere fagmiljøer å velge mellom, står ikonet og navnet i toppmenyen til venstre for profilbildet, og der bytter du fagmiljø (før i kontomenyen). Har du bare ett, vises det ikke.",
+    "«Tilpass forsiden» står nederst på forsiden."
+  ]
+}

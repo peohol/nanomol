@@ -444,6 +444,31 @@ describe('plassene i toppmenyen', () => {
     expect(readFileSync('src/styles/tokens.css', 'utf8')).toMatch(/--dokk-offset:\s*calc\(var\(--dokkhoyde\)/)
   })
 
+  it('måler fagmiljøets plass også når den er tom, så knappen som kommer senere, får menyen til å måle på nytt', () => {
+    const observert: Element[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(element: Element) {
+          observert.push(element)
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    render(
+      <Ramme>
+        <ToppmenyKilde>
+          <Toppmeny meny={null} fagmiljo={null} konto={null} />
+        </ToppmenyKilde>
+      </Ramme>,
+    )
+    const plass = document.querySelector('.toppmeny__fagmiljo')
+    expect(plass).not.toBeNull()
+    expect(plass!.childElementCount).toBe(0)
+    expect(observert).toContain(plass)
+  })
+
   it('lar handlingene bli stående i siden når den står uten toppmeny', () => {
     render(<Side />)
     expect(screen.getByRole('button', { name: 'Trykket 0' })).toBeTruthy()

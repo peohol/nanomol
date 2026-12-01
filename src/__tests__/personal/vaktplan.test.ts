@@ -455,6 +455,25 @@ describe('tilbaketrekkingen (A-PUB-09, K-KLA-8)', () => {
     expect(await celle('Alma Berg', dag[2]!)).toMatchObject({ status: S_ID.away, fritak: true })
   })
 
+  it('lar dager som er passert siden publiseringen stå, også når de er endret siden (K-KLA-8)', async () => {
+    const pub = await publiser(kl('Maja Holte', dag[0]!, V1), kl('Sanna Myhre', dag[1]!, V1))
+    // Tiden går: Majas vakt ligger nå før i dag. Datoene flyttes uten utløserne, så alt annet er som publisert.
+    const passert = arbeidsdag(-3, -1)
+    await p.somServer(async (tx) => {
+      await tx.query('set local session_replication_role = replica')
+      await tx.query('update personal.oppforinger set dato = $3 where fagmiljo_id = $1 and dato = $2', [p.S, dag[0], passert])
+      await tx.query('update personal.publiseringsceller set dato = $3 where publisering_id = $1 and dato = $2', [pub, dag[0], passert])
+      // En senere rettelse av den passerte dagen (ny revisjon) hindrer ikke tilbaketrekkingen.
+      await tx.query('update personal.oppforinger set revisjon = revisjon + 1, merknad = $3 where fagmiljo_id = $1 and dato = $2', [p.S, passert, 'Rettet'])
+    })
+    expect(await trekk(pub)).toBe('lagret')
+    expect(await celle('Maja Holte', passert)).toMatchObject({ status: V1, merknad: 'Rettet' })
+    expect(await celle('Sanna Myhre', dag[1]!)).toBeUndefined()
+    const etter = await kladd()
+    expect(etter.publisertTil).toBe(addDays(iDag, -1))
+    expect(etter.kladd!.celler.map((c) => [c.medarbeider, c.dato])).toEqual([[id('Sanna Myhre'), dag[1]]])
+  })
+
   it('avvises når en nyere vakt ville stått etter den nye publiseringsgrensen', async () => {
     const pub = await publiser(kl('Maja Holte', dag[0]!, V1))
     expect(await endreOp('adminB', await op('Sanna Myhre', dag[0]!, V2))).toBe('lagret')

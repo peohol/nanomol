@@ -114,6 +114,35 @@ grenen. Innholdet har samme form som revisjonene (`docs/faginnhold.md`).
 En referanse som finnes, deles med andre sider og endres aldri i en gren; lag
 en ny. Et kort på en annen side kan ikke endres eller flyttes hit.
 
+### Figurer
+
+En figur settes inn som en `figur`-node i rikteksten i innholdet, med SVG-en
+som tekst i `attrs.svg` og bildeteksten med siteringene i `figurtekst`
+(formen står i `docs/faginnhold.md`, «Figurene»). Bredden er valgfri:
+`attrs.bredde` er et helt tall fra 10 til 100, i prosent av innholdsbredden i
+kortet; uten den, med `null` eller `"auto"`, er den «Auto», figurens egen
+størrelse. Figuren blir uansett aldri bredere enn kortet eller høyere enn 70 %
+av skjermhøyden, og bredden endrer ikke SVG-en. Skal en figur byttes, settes
+den nye SVG-en med den samme `bredde`.
+
+```json
+{ "type": "figur", "attrs": { "svg": "<svg …>…</svg>", "bredde": 60 },
+  "content": [{ "type": "figurtekst", "content": [{ "type": "text", "text": "Plasmakonsentrasjon over tid " }, { "type": "sitering", "attrs": { "referanser": ["<id>"] } }] }] }
+```
+ Har kallet figurer,
+kontrollerer endepunktet først agentnøkkelen (`kuratering_agent_kjent`, bare
+for tjenesterollen) og svarer `403` for en ukjent nøkkel uten å rense noe.
+Så renser det figurene før databasen ser dem (`rensFigurer` i
+`src/faginnhold/svg.ts`): det som ikke er tillatt, fjernes, og revisjonen
+lagres med den rensede SVG-en, med størrelsen skrevet inn i rotelementet som
+`width`, `height` og `viewBox`. Kan en figur ikke brukes (ikke SVG, ugyldig
+XML, tom etter rensingen, større enn 500 kB, for sammensatt, en side under
+0,01 eller over 100 000 piksler, eller en bredde som ikke er et tall fra 10 til
+100 eller `"auto"`), avvises
+hele kallet med `22023` og grunnen per figur, som
+«Figurene kunne ikke brukes. Figur 2: Fila er ikke en SVG-figur.», og ingenting
+lagres. Les forhåndsvisningen for å se figuren slik den blir publisert.
+
 ## Prøvepubliseringen
 
 Hver lagring prøvepubliseres: hele grenen publiseres med alle databasens

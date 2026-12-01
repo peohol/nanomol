@@ -9,8 +9,9 @@
  * `nullstill()`:
  * - `skall`: toppmenyen med fagsøket.
  * - `forside`: «Åpne fortolkning» på forsiden.
- * - `forside_tittel`: fagmiljøets navn over forsiden (ikke lenger «henter»);
- *   med `forventetTittel` først når det er det navnet.
+ * - `forside_tittel`: fagmiljøets navn i toppmenyen (`Fagmiljomeny`), der
+ *   rettighetene er kjent; med `forventetTittel` først når det er det navnet.
+ *   Står bare for den som har flere fagmiljøer å velge mellom, som `qa-admin`.
  * - `forside_paneler`: alle panelene på forsiden er hentet.
  * - `fagside_navn`, `fagside_innhold` (panelene hentet), `fagside_komplett`
  *   (ingen «Henter …» igjen på siden).
@@ -78,8 +79,8 @@
     skall: () => q('.toppmeny .toppmeny__sok input'),
     forside: () => q('.forside__hovedhandling button'),
     forside_tittel: () => {
-      const h = q('.forside__tittel')
-      return h && h.getAttribute('aria-busy') !== 'true' && tekst(h) && (!y.forventetTittel || tekst(h) === y.forventetTittel)
+      const h = q('.fagmiljomeny__navn')
+      return h && tekst(h) && (!y.forventetTittel || tekst(h) === y.forventetTittel)
     },
     forside_paneler: () => {
       // Ved et fagmiljøbytte gjelder panelene først når det nye navnet står.

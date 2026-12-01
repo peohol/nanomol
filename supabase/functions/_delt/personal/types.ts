@@ -227,6 +227,12 @@ export interface CalendarEntry {
    * bare roller som kan innvilge fritak, ser det; andre ser bare statusen.
    */
   exempt?: boolean;
+  /**
+   * Serverens vurdering for roller som ikke ser kvalifikasjonene: medarbeideren
+   * er ikke kvalifisert for statusen denne dagen (`personal_kalender`, P7b).
+   * Ellers utelatt; rollene som ser kvalifikasjonene, vurderer det selv.
+   */
+  unqualified?: true;
 }
 
 // ---------------------------------------------------------------------------

@@ -24,13 +24,14 @@ import { readFileSync, readdirSync } from 'node:fs'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { PANELREKKEFOLGE } from '../faginnhold/paneler'
+import { finnNoder, NODER, rensDokument } from '../faginnhold/riktekst'
 import { ROLLER } from '../kuratorprotokoll/agentklient'
 import { kontrollerDekning, kontrollpunkter, tomMatrise } from '../kuratorprotokoll/dekning'
 import { lagNokkel, nokkelmigrasjon, nokkelSha256 } from '../kuratorprotokoll/nokler'
 import { SELVTESTKRAV, SELVTESTPORTER, tomSelvtest } from '../kuratorprotokoll/selvtest'
-import { behandleKurateringMcp } from '../kuratering/endepunkt'
+import { behandleKuratering, behandleKurateringMcp } from '../kuratering/endepunkt'
 import { AGENTHANDLINGER } from '../kuratering/handlinger'
-import { faginnholdskall, feilFra, nyDatabase, opprettBruker, type Faginnholdskall } from './hjelp/testdatabase'
+import { faginnholdskall, feilFra, nyDatabase, opprettBruker, som, type Faginnholdskall } from './hjelp/testdatabase'
 
 const DOK = (tekst: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: tekst }] }] })
 const MAL = JSON.parse(readFileSync(new URL('../../supabase/maler/bivirkningsimport.json', import.meta.url), 'utf8'))
@@ -1542,5 +1543,131 @@ describe('historikken', () => {
     expect((await feilFra(() => db.query('delete from kuratering.grener where id = $1', [k.gren])))?.code).toBe('42501')
     const hendelser = await adm<{ hendelser: { hendelse: string }[] }>('les', { gren: k.gren })
     expect(hendelser.hendelser.map((h) => h.hendelse)).toContain('apnet')
+  })
+})
+
+describe('figurene', () => {
+  const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Syntetisk kurve</title><circle cx="5" cy="5" r="4"/></svg>'
+  const RENSET = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><title>Syntetisk kurve</title><circle cx="5" cy="5" r="4"/></svg>'
+
+  /** Serverens oppkobling: tjenesterollen, som i produksjonen. */
+  const tjenesteklient = {
+    rpc: async (funksjon: string, a: { nokkel: string; handling?: string; data?: Json }) => {
+      try {
+        if (funksjon === 'kuratering_agent') return { data: await agent(a.nokkel, a.handling!, a.data), error: null }
+        const data = await db.transaction(async (tx) => {
+          await tx.query(`select set_config('role', 'service_role', true)`)
+          return (await tx.query<{ svar: unknown }>(`select public.${funksjon}($1) as svar`, [a.nokkel])).rows[0]!.svar
+        })
+        return { data, error: null }
+      } catch (e) {
+        const f = e as { code?: string; message?: string }
+        return { data: null, error: { code: f.code, message: f.message } }
+      }
+    },
+  } as unknown as SupabaseClient
+  const gjennomServeren = async <T = Json>(nokkel: string, handling: string, data: Json) => {
+    const foresporsel = new Request('https://x/api/kuratering', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${nokkel}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ handling, data }),
+    })
+    const svar = await behandleKuratering(foresporsel, {}, { klient: tjenesteklient })
+    return { status: svar.status, kropp: (await svar.json()) as T }
+  }
+
+  it('går fra agenten gjennom serveren, kontrollen og publiseringen til siden, renset, med bredden og siteringen i bildeteksten, og holdes utenfor søket', async () => {
+    const s = await nyFagside('Figurstoff')
+    const apnet = await gjennomServeren<Sammendrag>(claude, 'apne', { stoff: s.slug, formaal: 'Syntetisk figur' })
+    expect(apnet.status).toBe(200)
+    const gren = apnet.kropp.id
+    const nyRef = crypto.randomUUID()
+    const dokument = {
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Syntetisk dosering' }] },
+        {
+          type: 'figur',
+          attrs: { svg: SVG.replace('<circle', '<script>alert(1)</script><circle onload="x()"'), bredde: '60 %' },
+          content: [
+            { type: 'text', text: 'Syntetisk bildetekst ' },
+            { type: 'sitering', attrs: { referanser: [nyRef] } },
+          ],
+        },
+      ],
+    }
+    const endringer = [
+      { ny: 'referanse', id: nyRef, innhold: { tittel: 'Figurkilde', forfattere: 'C', aar: '2026', lenke: `https://example.org/figur/${lopenummer}` } },
+      { sett: s.dosering, innhold: { ...kort(s.side, 'dosering', ''), data: { dokument }, referanser: [nyRef] } },
+      {
+        rapport: {
+          oppsummering: 'Syntetisk figur',
+          seksjoner: [{ seksjon: 'dosering', endret: ['Figur med bildetekst lagt til'] }],
+          kildegrunnlag: ['Figurkilde (2026)'],
+        },
+      },
+    ]
+
+    // En ukjent nøkkel kommer ikke forbi kontrollen før rensingen, og ingenting lagres.
+    const ukjent = await gjennomServeren(lagNokkel(), 'skriv', { gren, forventet_revisjon: 0, melding: 'x', endringer })
+    expect(ukjent).toEqual({ status: 403, kropp: { kode: '42501', feil: 'Agentnøkkelen er ukjent eller ikke lenger gyldig.' } })
+    // En figur som ikke kan brukes, avvises med grunnen.
+    const feil = await gjennomServeren(claude, 'skriv', {
+      gren,
+      forventet_revisjon: 0,
+      melding: 'x',
+      endringer: [{ sett: s.dosering, innhold: { ...kort(s.side, 'dosering', ''), data: { dokument: { type: 'doc', content: [{ type: 'figur', attrs: { svg: '<p/>' } }] } } } }],
+    })
+    expect(feil).toEqual({ status: 400, kropp: { kode: '22023', feil: 'Figurene kunne ikke brukes. Figur 1: Fila er ikke en SVG-figur.' } })
+    const breddefeil = await gjennomServeren(claude, 'skriv', {
+      gren,
+      forventet_revisjon: 0,
+      melding: 'x',
+      endringer: [{ sett: s.dosering, innhold: { ...kort(s.side, 'dosering', ''), data: { dokument: { type: 'doc', content: [{ type: 'figur', attrs: { svg: SVG, bredde: 150 } }] } } } }],
+    })
+    expect(breddefeil).toEqual({
+      status: 400,
+      kropp: { kode: '22023', feil: 'Figurene kunne ikke brukes. Figur 1: Bredden må være et tall fra 10 til 100 (prosent av bredden i kortet), eller «auto».' },
+    })
+    expect((await agent<Sammendrag>(claude, 'les', { gren })).revisjon).toBe(0)
+
+    const skrevet = await gjennomServeren<{ revisjon: number; teknisk: Teknisk }>(claude, 'skriv', { gren, forventet_revisjon: 0, melding: 'Figur', endringer })
+    expect(skrevet.status).toBe(200)
+    expect(skrevet.kropp.teknisk.ok).toBe(true)
+    await tilGodkjent(gren)
+    expect((await adm<{ ok: boolean }>('publiser', { gren, revisjon: 1 })).ok).toBe(true)
+
+    // Siden: figuren lagret renset, og vist med bildeteksten og siteringen; kilden publisert.
+    const lest = await publisert<{ elementer: { id: string; innhold: { data: { dokument: Json }; referanser: string[] } }[]; referanser: { id: string }[] }>(s.slug)
+    const element = lest.elementer.find((e) => e.id === s.dosering)!
+    expect(finnNoder(element.innhold.data.dokument, NODER.figur)[0]!.attrs).toEqual({ svg: RENSET, bredde: 60 })
+    expect(rensDokument(element.innhold.data.dokument)).toEqual({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Syntetisk dosering' }] },
+        {
+          type: 'figur',
+          attrs: { svg: RENSET, bredde: 60 },
+          content: [{ type: 'figurtekst', content: [{ type: 'text', text: 'Syntetisk bildetekst ' }, { type: 'sitering', attrs: { referanser: [nyRef] } }] }],
+        },
+      ],
+    })
+    expect(element.innhold.referanser).toEqual([nyRef])
+    expect(lest.referanser.map((r) => r.id)).toContain(nyRef)
+
+    // Søket: hele kunnskapsbasen som en vanlig bruker leser den, med bildeteksten, men uten SVG-en.
+    const sok = await som(db, leser, async (tx) => (await tx.query<{ s: Json }>(`select public.les_stoffer('publisert') as s`)).rows[0]!.s)
+    const sokeside = (sok.sider as { stoff: { slug: string }; elementer: { id: string; innhold: { data: { dokument: Json } } }[] }[]).find(
+      (side) => side.stoff.slug === s.slug,
+    )!
+    const iSoket = sokeside.elementer.find((e) => e.id === s.dosering)!.innhold.data.dokument
+    expect(JSON.stringify(sok)).not.toContain('<svg')
+    expect((iSoket.content as Json[])[1]).toEqual({ ...(element.innhold.data.dokument.content as Json[])[1], attrs: { svg: '', bredde: 60 } })
+    // Resten av svaret er det samme som før figurene ble tatt ut.
+    const utenSvg = (v: Json) => JSON.parse(JSON.stringify(v).split(JSON.stringify(RENSET)).join('""')) as Json
+    const alle = await som(db, leser, async (tx) =>
+      (await tx.query<{ s: Json }>(`select public.stoffsider_som_json(array_agg(objekt_id), 'publisert') as s from public.infosider where tilstand = 'publisert'`)).rows[0]!.s,
+    )
+    expect(sok).toEqual(utenSvg(alle))
   })
 })
