@@ -3,9 +3,10 @@
  * alle statuser. Hver medarbeider med status er ett kompakt kort med ikon og
  * kort navn, også når flere har samme status, med én forklaring for hele
  * kortet og i to indre kolonner når det er plass. De fremhevede oppgavene står
- * først, med de udekkede plassene. Datotallet åpner dagen og ukenummeret uka;
- * plussknappen på datolinjen åpner boblen for datoen uten medarbeider, og et
- * kort åpner medarbeiderens boble. Et kort kan dras til en annen dato (hele
+ * først, med de udekkede plassene der de vises (`visUdekket`). Datotallet
+ * åpner dagen og ukenummeret uka; plussknappen på datolinjen åpner
+ * statusvelgeren direkte (en kollega for seg selv, vaktplanansvarlige etter
+ * valget av medarbeider, P7c), og et kort åpner medarbeiderens boble. Et kort kan dras til en annen dato (hele
  * dagen er slippmål) eller rett på en annens kort (bytte).
  */
 import { useMemo } from 'react'
@@ -88,7 +89,7 @@ function Dagen({
   const k = useKladd()
   const kanEndre = useKanEndre(ctx.planlegger)
   const d = x.dato
-  const plan = dagsplan(state, d, today, ctx.aktivPaa, k.planlegger ? { konflikter: k.konflikter } : { operativ: true })
+  const plan = dagsplan(state, d, today, ctx.aktivPaa, { planlegger: ctx.planlegger, ...(k.planlegger ? { konflikter: k.konflikter } : {}) })
   const dk = ctx.dekning(d)
   const synlig = new Set(ctx.folk.map((p) => p.id))
   const fjernet = k.fjernet(d).filter((c) => c.erstatter && synlig.has(c.personId))
@@ -99,6 +100,7 @@ function Dagen({
     'status',
   )
   const fri = helligdag(rulesForDate(state, d, today), d) ?? (plan.arbeidsdag ? undefined : plan.fridag)
+  const pluss = x.vises ? ctx.pluss(d) : null
   const klasse = [
     'maned__dag',
     d === today ? 'idag' : '',
@@ -131,13 +133,13 @@ function Dagen({
           <span className="maned__tall">{Number(d.slice(8))}</span>
           {d.slice(8) === '01' || (rad === 0 && kol === 0) ? <small>{dato.mndKort(d)}</small> : null}
         </button>
-        {x.vises ? (
+        {pluss ? (
           <button
             type="button"
             className="maned__pluss"
             aria-label={`Legg til status, ${dato.langAar(d)}`}
             data-hint="Legg til status"
-            onClick={(ev) => ctx.aapne(undefined, d, ev.currentTarget)}
+            onClick={(ev) => ctx.aapne(pluss.personId, d, ev.currentTarget)}
           >
             <KIkon navn="plus" />
           </button>
@@ -175,7 +177,7 @@ function Dagen({
               <li key={`tom-${pl.status.id}-${i}`}>
                 <button
                   type="button"
-                  className={`mkort ${pl.upublisert ? 'mkort--upublisert' : 'mkort--udekket'} ${toneKlasse(pl.status)}`}
+                  className={`mkort mkort--udekket ${toneKlasse(pl.status)}`}
                   data-konflikt={pl.konflikt ? '' : undefined}
                   aria-label={`${pl.status.name}: ${tomPlass(pl)}, ${dato.langAar(d)}`}
                   data-hint={`${pl.status.name}: ${tomPlass(pl)}`}

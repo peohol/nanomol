@@ -7,6 +7,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, type Knappevariant } from '../../components/Button'
+import { Shortcut } from '../../components/Shortcut'
+import { useShortcutVisibility } from '../../hooks/useShortcutVisibility'
 import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
 import type { Ikonnavn } from '../../components/ikon/register'
 import { Ikonknapp, type IkonknappProps } from '../../components/Ikonknapp'
@@ -51,7 +53,7 @@ export function Knapp({
   variant = 'kant',
   children,
   ...rest
-}: { ikon?: Kikonnavn; variant?: Knappevariant; children: ReactNode } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> &
+}: { ikon?: Kikonnavn; variant?: Knappevariant; shortcut?: string; children: ReactNode } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> &
   Record<`data-${string}`, string | undefined>) {
   return (
     <Button type="button" variant={variant} icon={ikon ? <KIkon navn={ikon} storrelse="ui" /> : undefined} data-ih="" {...rest}>
@@ -94,9 +96,25 @@ export function useSmal(): boolean {
 export function TilIDag({ vist, today, onClick }: { vist: { fra: string; til: string }; today: string; onClick: () => void }) {
   const retning = today < vist.fra ? 'forrige' : today > vist.til ? 'neste' : undefined
   return (
-    <Knapp ikon={retning ? 'pil' : 'idag'} data-retning={retning} onClick={onClick} data-hint="I dag (T)" aria-keyshortcuts="T">
+    <Knapp ikon={retning ? 'pil' : 'idag'} data-retning={retning} onClick={onClick} data-hint="I dag (T)" shortcut="T">
       I dag
     </Knapp>
+  )
+}
+
+/**
+ * Tastene for et valg der hver knapp har sin tast (D/U/M/H for visningene),
+ * som hurtigtastmerker. Bare når brukeren har valgt «Vis hurtigtaster» (`Shortcut`).
+ */
+export function Tastemerker({ taster, className }: { taster: readonly string[]; className?: string }) {
+  const { visible } = useShortcutVisibility()
+  if (!visible) return null
+  return (
+    <span className={className} aria-hidden="true">
+      {taster.map((t) => (
+        <Shortcut key={t}>{t}</Shortcut>
+      ))}
+    </span>
   )
 }
 
@@ -418,8 +436,14 @@ export function Angreknapper({ className }: { className: string }) {
   const { undo, redo, undoLabel, redoLabel } = useKalender()
   return (
     <div className={className}>
-      <KIkonknapp ikon="angre" etikett={undoLabel ? `Angre: ${undoLabel} (Ctrl + Z)` : 'Ingenting å angre'} disabled={!undoLabel} onClick={undo} />
-      <KIkonknapp ikon="gjorom" etikett={redoLabel ? `Gjør om: ${redoLabel}` : 'Ingenting å gjøre om'} disabled={!redoLabel} onClick={redo} />
+      <KIkonknapp ikon="angre" etikett={undoLabel ? `Angre: ${undoLabel} (Ctrl + Z)` : 'Ingenting å angre'} disabled={!undoLabel} onClick={undo} aria-keyshortcuts="Control+Z" />
+      <KIkonknapp
+        ikon="gjorom"
+        etikett={redoLabel ? `Gjør om: ${redoLabel} (Ctrl + Y)` : 'Ingenting å gjøre om'}
+        disabled={!redoLabel}
+        onClick={redo}
+        aria-keyshortcuts="Control+Y Control+Shift+Z"
+      />
     </div>
   )
 }

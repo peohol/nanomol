@@ -508,9 +508,9 @@ her påvirker andre fagmiljøer.
    Se at forslaget står stiplet, flytt eller bytt en vakt, åpne «Vis vurdering»
    og vaktbelastningen, og trykk Publiser forslag.
 4. **Som kollega igjen:** se vaktene i kalenderen, i «Mine vakter» og i «Dagen
-   i dag» på forsiden. «Udekket» skal stå på de samme plassene som
-   vaktplanansvarlig ser som udekket, og ikke på en vakt med et navn som er
-   gyldig.
+   i dag» på forsiden. Kollegaen ser de publiserte vaktene med navn, men
+   ingen «Udekket» og ingen «Ikke publisert» (P7c). Som vaktplanansvarlig står
+   «Udekket» bare fra i dag til og med siste publiserte dag.
 5. **Vaktbytte:** som vaktplanansvarlig, dra en vakt til en annen dag med en
    annens vakt og velg «Bytt vaktdager». Angre med Ctrl+Z.
 6. **Som lokal administrator:** fanen Regler. Endre et bemanningsbehov, se
@@ -550,3 +550,52 @@ Teknisk er alle kriteriene i matrisen kontrollert, med disse unntakene:
    fra blanke ark.
 6. **Endringsloggen:** når kalenderen tas i bruk, skrives én føring for alle
    (P7a, «Kartlagt, ikke aktivert»).
+
+## P7c – kalenderens visning og statusredigering (#672, første arbeidspakke)
+
+Etter den praktiske produktaksepten i Sandkasse 1. desember 2026. Den
+tekniske P7b-godkjenningen gjelder ikke disse endringene; de prøves på nytt i
+den neste korte aksepttesten (#672, PR-rekkefølgen punkt 5).
+
+### Det brukeren merker
+
+- **Udekket og upubliserte dager** (tabellen i personal-design.md §4): kolleger
+  ser ingen tomme plasser, verken «Udekket» eller «Ikke publisert», i dag,
+  uke, måned, helår eller «Dagen i dag». Vaktplanansvarlig og lokal
+  administrator ser «Udekket» fra i dag til og med siste publiserte dag, ikke
+  for tidligere dager og ikke etter den publiserte planen. Kladden er fortsatt
+  skjult for kolleger og stiplet for planleggerne.
+- **Andres statuser:** en kollega får ingen redigering å forsøke. En annens
+  tomme celle er inaktiv og åpner ingenting, en annens status åpnes bare til
+  lesing, og Ctrl/Shift+klikk velger bare egne celler, uten melding.
+- **Plussknappen i måneden** står midt på datolinjen også på mobil og åpner
+  statusvalget direkte: en kollega for seg selv (bare på dager kollegaen kan
+  endre), vaktplanansvarlig etter valget av medarbeider. Datotallet åpner
+  dagen, så boblene i måneden har ikke lenger «Åpne dagen».
+- **Flervalg:** en status som ikke erstatter noe, ikke hopper over noen valgt
+  celle og ikke gjør noen vakt udekket, lagres med en gang, som én endring
+  med én Angre. Ellers står forhåndsvisningen som før.
+- **Hurtigtaster:** med «Vis hurtigtaster» står T ved «I dag» og D/U/M/H ved
+  visningsvalget.
+
+### Uendret
+
+Dekningen, fordelingen, publiseringen, påminnelsene, historikken og serverens
+tilgangskontroll er uendret; ingen migrasjon. Kollegers endring av andres
+statuser avvises fortsatt på serveren (`egnestatuser.test.ts`,
+`tilgangsmatrise.test.ts`), og vaktfritaket er like skjermet. Fortolkningen
+er ikke berørt.
+
+### Prøvd
+
+- Enhetstestene og testene mot databasen for rollene, de fire visningene,
+  forsiden, flervalget, plussknappen og hurtigtastene (akseptmatrisen, «P7c»).
+- Nettleserkontrollene i det lokale testmiljøet (`personalkalendernettleser.ts`
+  og `personalarbeidsforlop.ts`) med de oppdaterte punktene K9 og A1.
+
+### Begrensninger
+
+- Telefonene (iPhone og Android) er ikke prøvd fysisk for disse endringene;
+  smal skjerm og berøring er prøvd i nettleseren.
+- Vaktplanansvarlige som også er medarbeidere, får medarbeidervalget ved
+  plussknappen, også for seg selv.

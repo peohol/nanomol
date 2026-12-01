@@ -4,15 +4,17 @@
  * Datoen mellom to like piler, de fremhevede oppgavene som kort øverst, og så
  * alle andre én gang i visningsgruppene: til stede etter stilling, de andre
  * etter navn, med statusen under navnet. Bare den publiserte planen, aldri
- * kladden; en tom plass etter den publiserte planen er «Ikke publisert», ikke
- * «Udekket». Ingen redigering og ingen klikk på medarbeiderne: bare en
- * forklaring med statusen og merknaden der det finnes en merknad.
+ * kladden. Tomme plasser som i kalenderen (P7c, `visUdekket`): «Udekket» bare
+ * for vaktplanansvarlige og lokale administratorer innen den publiserte
+ * planen, ellers ingenting. Ingen redigering og ingen klikk på medarbeiderne:
+ * bare en forklaring med statusen og merknaden der det finnes en merknad.
  *
  * Registrert på forsiden i `src/forside/registrerte.ts` med funksjonen
  * `personal`, så bare den som har den, ser den.
  */
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { addDays, endOfMonth, startOfMonth } from '@delt/personal/dates'
+import { can } from '@delt/personal/permissions'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
 import { Knappelenke } from '../../components/Button'
@@ -65,7 +67,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
         </Knappelenke>
       </div>
       {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}
-      {tilstand.status === 'klar' ? <Dagen state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { operativ: true })} /> : <Panelstatus innhold={tilstand} />}
+      {tilstand.status === 'klar' ? <Dagen state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { planlegger: can(tilstand.plan.grunnlag.rolle, 'editCalendar') })} /> : <Panelstatus innhold={tilstand} />}
       <Hint />
     </div>
   )
@@ -125,16 +127,11 @@ function Merknad({ forklaring, children, className }: { forklaring: string | und
   )
 }
 
-/** En fremhevet oppgave: hvem som har den, eller tydelig udekket. «Ikke publisert» ser aldri ut som «Udekket». */
+/** En fremhevet oppgave: hvem som har den, eller tydelig udekket (bare der `dagsplan` gir en tom plass). */
 function Plasskort({ p }: { p: Plass }) {
   const info = detaljtekst(p.entry)
-  const tom = !p.person
   return (
-    <li
-      className={`dagen__plass ${toneKlasse(p.status)}`}
-      data-udekket={tom && !p.upublisert ? '' : undefined}
-      data-upublisert={tom && p.upublisert ? '' : undefined}
-    >
+    <li className={`dagen__plass ${toneKlasse(p.status)}`} data-udekket={p.person ? undefined : ''}>
       <span className="dagen__plasstype">
         <StatusIkon def={p.status} />
         {p.status.name}
@@ -146,7 +143,7 @@ function Plasskort({ p }: { p: Plass }) {
         </Merknad>
       ) : (
         <span className="dagen__hvem dagen__hvem--tom">
-          {p.upublisert ? null : <KIkon navn="udekket" aria-hidden="true" />}
+          <KIkon navn="udekket" aria-hidden="true" />
           {tomPlassKort(p)}
         </span>
       )}
