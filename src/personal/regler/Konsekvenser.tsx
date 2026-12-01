@@ -15,7 +15,7 @@ const BETYDNING: Record<Exclude<Endring['slag'], 'annet'>, { tittel: string; bet
   rollevekt: {
     tittel: 'Rollevekt',
     betyr:
-      'Rollevekten er relativ: den sier hvor stor andel en medarbeider i stillingen skal ha av vakttypen sammenlignet med de andre stillingene. Halv vekt betyr ikke halvparten så mange vakter; andelen avhenger også av hvor mange som kan ta vakten, og av vaktandelene deres.',
+      'Rollevekten er relativ: den sier hvor stor andel en medarbeider i stillingen skal ha av vakttypen sammenlignet med de andre stillingene. Halv vekt betyr ikke halvparten så mange vakter; andelen avhenger også av hvor mange som kan ta vakten, og av vaktandelene deres. Vekten gjelder fra i dag: forventet antall og avvik i vaktbelastningen regnes med den for dagene fra i dag, også for vakter som alt er publisert. Vaktene som er tildelt, står som før, og fordelingen bruker vekten når et nytt forslag beregnes.',
   },
   belastning: {
     tittel: 'Belastning',
@@ -28,10 +28,15 @@ const BETYDNING: Record<Exclude<Endring['slag'], 'annet'>, { tittel: string; bet
   },
 }
 
-/** Det som virker først ved neste forslag, ikke på kalenderen nå. */
-const VED_NESTE = new Set<Endring['slag']>(['rollevekt', 'belastning', 'fordeling'])
+/**
+ * Det som bare brukes av fordelingen, og derfor først virker ved neste
+ * forslag. Rollevekten er ikke med: den inngår også i forventet antall i
+ * vaktbelastningen (`allocation/expected.ts`) og virker der fra i dag.
+ */
+const VED_NESTE = new Set<Endring['slag']>(['belastning', 'fordeling'])
 
-const fraTil = (for_: number, etter: number) => `${visTall(for_)} → ${visTall(etter)}`
+/** «2 → 1», eller «0 (nytt behov)» når verdien er valgt sammen med et nytt behov. */
+const fraTil = (for_: number | null, etter: number) => (for_ === null ? `${visTall(etter)} (nytt behov)` : `${visTall(for_)} → ${visTall(etter)}`)
 
 /** Ukedagene og helligdagene i et behov, som «man, tir, ons» eller «man 2, tir 1». */
 function behovstekst(b: StaffingRequirement | null, jaNei: boolean): string {
@@ -166,7 +171,7 @@ function Prognoser({ prognoser, status, stilling }: { prognoser: ReturnType<type
                   {p.rader.map((r) => (
                     <tr key={r.stilling}>
                       <th scope="row">{stilling(r.stilling)}</th>
-                      <td className="personaltabell__tall">{prosent(r.for_)}</td>
+                      <td className="personaltabell__tall">{r.for_ === null ? 'Ikke bemannet' : prosent(r.for_)}</td>
                       <td className="personaltabell__tall">{prosent(r.etter)}</td>
                     </tr>
                   ))}

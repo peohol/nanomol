@@ -1090,8 +1090,13 @@ bindende detaljspesifikasjon.
   viser resten. Kontrollhorisonten vises ikke som en forklaring. «Dette
   endres ikke» sier at publiserte vakter ikke flyttes og publiserte planer
   ikke fordeles på nytt, at registreringer og historikk står, og at endret
-  rollevekt, belastning og avanserte valg først virker når et nytt forslag
-  beregnes. Lagringen er en ny versjon fra i dag
+  belastning og avanserte valg først virker når et nytt forslag beregnes.
+  En endret rollevekt virker derimot straks på forventet antall og avvik i
+  vaktbelastningen for dagene fra i dag, også for publiserte vakter
+  (`allocation/expected.ts` bruker reglene som gjelder hver dag), mens de
+  tildelte vaktene står; gjennomgangen sier begge deler. Et nytt
+  bemanningsbehov vises med rollevektene og belastningen som er valgt for
+  det («0 (nytt behov)»), og prognosen har da bare andelen etter. Lagringen er en ny versjon fra i dag
   og endrer ingen registrering, historikk eller publisert plan. Har en annen
   lagret imens, forkastes utkastet med en melding (A-REG-05). Et forslag i
   kladden blir foreldet, og gjennomgangen sier fra. Står fanen åpen over

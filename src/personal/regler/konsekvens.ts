@@ -79,8 +79,9 @@ export const ROLLEVEKT_FORKLARING =
 /** Én endring i utkastet, slik dialogen forklarer den. */
 export type Endring =
   | { slag: 'bemanning'; statusId: string; for_: StaffingRequirement | null; etter: StaffingRequirement | null }
-  | { slag: 'rollevekt'; statusId: string; stilling: string; for_: number; etter: number }
-  | { slag: 'belastning'; statusId: string; for_: number; etter: number }
+  /** `for_` er null når behovet er nytt: verdien er valgt sammen med behovet. */
+  | { slag: 'rollevekt'; statusId: string; stilling: string; for_: number | null; etter: number }
+  | { slag: 'belastning'; statusId: string; for_: number | null; etter: number }
   | { slag: 'fordeling'; felt: keyof AllocationSettings; for_: number; etter: number }
   /** Noe annet i oppsettet enn det fanen endrer (statusene, arbeidskalenderen, flagget for fast bemanning). */
   | { slag: 'annet' }
@@ -90,13 +91,17 @@ const sammeBehov = (a: StaffingRequirement | null, b: StaffingRequirement | null
   a !== null && b !== null && a.onHolidays === b.onHolidays && a.perWeekday.every((n, i) => n === b.perWeekday[i])
 const vekt = (b: StaffingRequirement | null, stilling: string) => b?.categoryWeights?.[stilling] ?? STANDARDVEKT
 const belastning = (b: StaffingRequirement | null) => b?.load ?? 1
+/** Verdien før: null for et nytt behov, ellers verdien den teller som. */
+const forVerdi = <T>(b: StaffingRequirement | null, verdi: (b: StaffingRequirement) => T): T | null => (b ? verdi(b) : null)
 
 /**
  * Endringene fra `gjeldende` til `utkast`: bemanningen per status, rollevekten
  * per status og stilling, belastningen og innstillingene i fordelingen, i
  * fanens rekkefølge. Rollevekt og belastning sammenlignes med verdien de
- * teller som (tomt felt teller 1). Alt annet som er endret, blir én
- * `annet`-endring, så ingenting lagres uten å vises.
+ * teller som (tomt felt teller 1). For et nytt behov vises hver rollevekt og
+ * belastning som er satt, så det som velges sammen med behovet, også står i
+ * gjennomgangen. Alt annet som er endret, blir én `annet`-endring, så
+ * ingenting lagres uten å vises.
  */
 export function endringer(gjeldende: RuleSet, utkast: RuleSet): Endring[] {
   const ut: Endring[] = []
@@ -109,14 +114,18 @@ export function endringer(gjeldende: RuleSet, utkast: RuleSet): Endring[] {
   for (const statusId of statuser) {
     const for_ = behovet(gjeldende, statusId)
     const etter = behovet(utkast, statusId)
-    if (!for_ || !etter) continue
-    const stillinger = [...new Set([...Object.keys(for_.categoryWeights ?? {}), ...Object.keys(etter.categoryWeights ?? {})])].sort()
-    for (const stilling of stillinger) if (vekt(for_, stilling) !== vekt(etter, stilling)) ut.push({ slag: 'rollevekt', statusId, stilling, for_: vekt(for_, stilling), etter: vekt(etter, stilling) })
+    if (!etter) continue
+    const stillinger = [...new Set([...Object.keys(for_?.categoryWeights ?? {}), ...Object.keys(etter.categoryWeights ?? {})])].sort()
+    for (const stilling of stillinger) {
+      if (for_ && vekt(for_, stilling) === vekt(etter, stilling)) continue
+      ut.push({ slag: 'rollevekt', statusId, stilling, for_: forVerdi(for_, (b) => vekt(b, stilling)), etter: vekt(etter, stilling) })
+    }
   }
   for (const statusId of statuser) {
     const for_ = behovet(gjeldende, statusId)
     const etter = behovet(utkast, statusId)
-    if (for_ && etter && belastning(for_) !== belastning(etter)) ut.push({ slag: 'belastning', statusId, for_: belastning(for_), etter: belastning(etter) })
+    if (!etter || (for_ ? belastning(for_) === belastning(etter) : etter.load === undefined)) continue
+    ut.push({ slag: 'belastning', statusId, for_: forVerdi(for_, belastning), etter: belastning(etter) })
   }
   const a = allocationSettings(gjeldende)
   const b = allocationSettings(utkast)
@@ -154,27 +163,29 @@ export function forventetAndel(tilstand: PlannerState, regler: RuleSet, statusId
   return new Map([...sum].map(([k, w]) => [k, w / alle]))
 }
 
-/** Prognosen før og etter for én vakttype: andelen per stilling, i stillingenes rekkefølge. */
+/** Prognosen før og etter for én vakttype: andelen per stilling, i stillingenes rekkefølge. `for_` er null når behovet er nytt. */
 export interface Andelsprognose {
   statusId: string
-  rader: { stilling: string; for_: number; etter: number }[]
+  rader: { stilling: string; for_: number | null; etter: number }[]
 }
 
 /**
  * Prognosene for vakttypene der rollevekten er endret, med medarbeiderne,
- * kvalifikasjonene og vaktandelene som gjelder `dag`. En vakttype ingen kan
- * ta, før eller etter, får ingen prognose.
+ * kvalifikasjonene og vaktandelene som gjelder `dag`. Et nytt behov får
+ * bare andelen etter. En vakttype ingen kan ta etter endringen, får ingen
+ * prognose.
  */
 export function andelsprognoser(tilstand: PlannerState, gjeldende: RuleSet, utkast: RuleSet, dag: IsoDate, endret: readonly Endring[]): Andelsprognose[] {
   const statuser = [...new Set(endret.flatMap((e) => (e.slag === 'rollevekt' ? [e.statusId] : [])))]
   return statuser.flatMap((statusId) => {
-    const for_ = forventetAndel(tilstand, gjeldende, statusId, dag)
+    const nytt = !behovet(gjeldende, statusId)
+    const for_ = nytt ? null : forventetAndel(tilstand, gjeldende, statusId, dag)
     const etter = forventetAndel(tilstand, utkast, statusId, dag)
-    if (!for_ || !etter) return []
+    if (!etter || (!nytt && !for_)) return []
     const rader = tilstand.categories
       .map((k) => k.id)
-      .filter((k) => for_.has(k) || etter.has(k))
-      .map((stilling) => ({ stilling, for_: for_.get(stilling) ?? 0, etter: etter.get(stilling) ?? 0 }))
+      .filter((k) => for_?.has(k) || etter.has(k))
+      .map((stilling) => ({ stilling, for_: for_ ? (for_.get(stilling) ?? 0) : null, etter: etter.get(stilling) ?? 0 }))
     return [{ statusId, rader }]
   })
 }

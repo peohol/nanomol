@@ -374,7 +374,10 @@ med «Forkast endringer» (kant) og «Gjennomgå endringer» (fylt). Dialogen
 «Hva vil de foreslåtte endringene medføre?» har én bolk per slags endring
 (endringen før → etter, så hva den betyr), tabellen for forventet andel som
 merket prognose ved endret rollevekt, dekningen ved endret bemanning, og til
-slutt «Dette endres ikke». Bare dialogen har «Lagre».
+slutt «Dette endres ikke». Et nytt behov vises med rollevekten og belastningen
+som er valgt for det. Rollevekten forklares som noe som virker straks på
+forventet antall og avvik fra i dag, mens tildelte vakter står; belastning og
+avanserte valg virker først ved neste forslag. Bare dialogen har «Lagre».
 
 ## 6. Kontroll
 
