@@ -104,9 +104,6 @@ export const APNE_MODULER = new Map(
       'src/oppdatering/forberedelse.ts',
       'src/hooks/useJevnligSjekk.ts',
     ],
-    'den midlertidige installasjonsprøven (Issue #673), som må lytte etter Chromes hendelser fra oppstarten; ingen faglig innhold': [
-      'src/installasjon/installasjonsvakt.ts',
-    ],
     'reglene for brukernavn og passord, delt med Edge-funksjonene': [
       'supabase/functions/_delt/brukernavn.ts',
       'supabase/functions/_delt/passord.ts',

@@ -1,6 +1,3 @@
-// Først: lytter etter Chromes installasjonshendelser fra oppstarten, før
-// innloggingen (midlertidig prøve, Issue #673, docs/installasjon.md).
-import './installasjon/installasjonsvakt'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { OktProvider } from './auth/okt'

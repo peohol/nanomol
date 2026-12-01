@@ -53,57 +53,32 @@ for en vanlig nettside (en «DIY»-app). Lagingen av appen fant derfor ikke
 manifestet, eller fikk ikke hentet eller tolket det, selv om produksjonen
 leverer det riktig.
 
-### Midlertidig installasjonsprøve
+**Årsaken (bekreftet på telefonen 1. desember 2026).** Reklameblokkeren
+AdGuard filtrerte nettsidene på telefonen (HTTPS-filtrering, vist som en
+nøkkel i statuslinjen). Den fjernet manifestlenken fra forsiden og la inn
+egne skript, før Chrome fikk siden. Serveren leverte siden riktig hele tiden.
+Uten lenken laget Chrome en app uten manifest, med `minimal-ui`.
 
-For å skille installasjonsveien fra manifestet er manifestet, ikonene og
-tjenestearbeideren uendret, og systemarkitektene har en egen knapp:
+Med AdGuard av kom siden fortsatt uten lenken: Chrome brukte kopien den hadde
+lagret mens AdGuard var på. Kopien har den samme `ETag` som originalen, så
+serveren svarte 304 og kopien ble stående. Det gikk i orden etter at
+«Bufrede bilder og filer» ble slettet i Chrome og OUSFAR ble installert på
+nytt. Den installerte appen fungerer også med AdGuard på igjen: Chrome har
+manifestet lagret i appen.
 
-- `src/installasjon/installasjonsvakt.ts` lytter etter `beforeinstallprompt`
-  og `appinstalled` fra oppstarten, før innloggingen (først i `main.tsx`,
-  utenfor innloggingsveggen). Hendelsen stoppes ikke (`preventDefault`), så
-  Chrome oppfører seg som før for alle.
-- Hovedmenyen → Apputvikling → «Installer OUSFAR» (bare systemarkitekter)
-  åpner `Installasjonsprove`: knappen åpner Chromes egen dialog med den lagrede
-  hendelsen, og er avslått når Chrome ikke har sendt den. Det finnes ingen
-  annen installasjonsvei der.
-- Vinduet viser om hendelsen er mottatt, visningsmodusen
-  (`display-mode`), manifestadressen siden oppgir, hentingen av manifestet
-  uten informasjonskapsler (status, innholdstype, feltene med adressene løst
-  opp), om tjenestearbeideren styrer siden, nettleseren, og hva som skjedde
-  ved hvert forsøk, også `appinstalled`.
-- Uteblir `beforeinstallprompt`, er ikke manifestet dermed ugyldig: Chrome
-  sender den ikke når appen alt er installert, og heller ikke alltid ellers.
+Det ble funnet med en midlertidig installasjonsprøve for systemarkitektene
+(PR #681 og #682), som ble fjernet igjen etterpå. Den viste blant annet
+manifestlenken i siden ved oppstart og i siden hentet på nytt fra serveren.
 
-**Første telefonprøve (1. desember 2026, kveld).** Vinduet viste «Ingen
-manifestlenke i siden» i Chrome på telefonen, og ingen `beforeinstallprompt`.
-Siden produksjonen leverer lenken, og appens egen kode verken fjerner eller
-endrer sidehodet, viser vinduet nå også:
+### Når appen likevel åpnes med nettleserlinjen
 
-- manifestlenken da vakten startet, rett etter at siden var lest inn, og en
-  linje i loggen hvis lenken fjernes eller legges til mens appen kjører;
-- elementene i sidehodet, adressen og hvordan siden ble lastet (navigering,
-  byte over nettet, protokoll);
-- siden hentet på nytt fra serveren uten informasjonskapsler og forbi
-  hurtigbufferen (`src/installasjon/sidekontroll.ts`): om den har lenken,
-  hodet og svarhodene `server` og `via`;
-- manifestet kontrollert fra lenken serveren oppgir, når siden selv mangler
-  den.
-
-Har serveren lenken men ikke siden på telefonen, mister siden den underveis
-eller på telefonen; mangler den også fra serveren, er det noe på veien.
-
-Prøven fjernes når årsaken er funnet.
-
-### Kontroll på en Android-telefon
-
-1. Avinstaller OUSFAR helt: hold fingeren på ikonet og velg «Avinstaller».
-   Kontroller i `chrome://webapks` at OUSFAR ikke står der lenger.
-2. Åpne `ousfar.vercel.app` i Chrome (ikke i appen) og logg inn som
-   systemarkitekt. Vent noen sekunder på siden.
-3. Menyen → Apputvikling → «Installer OUSFAR». Se om beforeinstallprompt er
-   mottatt, og hva som står ved «Manifest i siden», «Ved oppstart», «Fra
-   serveren» og «Henting av manifestet».
-4. Er knappen på: trykk den og velg «Installer» i Chromes dialog.
-5. Åpne OUSFAR fra Hjem-skjermen. Se etter adresselinjen, og kontroller i
-   `chrome://webapks` at «Manifest URL» er satt og «Display Mode» er
-   `standalone`.
+1. Slå av reklameblokkere og andre apper som filtrerer nettsider (som
+   AdGuard), eller unnta `ousfar.vercel.app` i dem.
+2. Avinstaller OUSFAR: hold fingeren på ikonet og velg «Avinstaller».
+3. I Chrome: ⋮ → «Logg» → «Slett nettlesingsdata», tidsrom «Hele tiden»,
+   bare «Bufrede bilder og filer» (da blir man ikke logget ut).
+4. Åpne `ousfar.vercel.app` i Chrome og installer fra Chromes meny
+   («Legg til på startsiden» → «Installer»).
+5. Åpne OUSFAR fra Hjem-skjermen. I `chrome://webapks` skal «Manifest URL»
+   være satt og «Display Mode» være `standalone`. Reklameblokkeren kan slås
+   på igjen.

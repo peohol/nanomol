@@ -1,0 +1,14 @@
+{
+  "id": "20261201-202006-71c69d",
+  "semver": "patch",
+  "opprettet": "2026-12-01T20:20:06Z",
+  "sammendrag": "Den midlertidige installasjonsprøven er fjernet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "«Installer OUSFAR» under Apputvikling er borte igjen. Den fant årsaken til at appen åpnet med nettleserlinje på Android: en reklameblokker på telefonen fjernet lenken til appens manifest."
+  ],
+  "bareSystemarkitekter": true
+}

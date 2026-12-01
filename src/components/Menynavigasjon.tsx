@@ -14,7 +14,6 @@ import { CHATIKON } from './chat/chatvisning'
 import { useChatstatus, visGruppesamtale } from './chat/chatstyring'
 import { nyeIdekommentarer } from './ideer/Idelag'
 import { apneIdelag, idestatus } from './ideer/idevisning'
-import { apneInstallasjonsprove } from './installasjon/installasjonsvisning'
 import { adminstatus, adminvalg, apneAdminpanel } from './konto/adminvisning'
 import { fagmeny } from './meny/fagmeny'
 import { nyttINiva, rensNiva, type Menypunkt, type Menyniva } from './meny/menytre'
@@ -152,15 +151,6 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
               vis: systemarkitekt,
               handling: etter(() => apneIdelag('oppgaver')),
               hint: 'Systemarkitekt',
-            },
-            // Midlertidig prøve av installasjonen på Android (Issue #673).
-            {
-              id: 'installer',
-              navn: 'Installer OUSFAR',
-              ikon: 'phone',
-              vis: systemarkitekt,
-              handling: etter(apneInstallasjonsprove),
-              hint: 'Systemarkitekt, midlertidig',
             },
           ],
         },
