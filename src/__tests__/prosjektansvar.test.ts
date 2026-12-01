@@ -500,7 +500,7 @@ describe('pauseordningen (status:pauset)', () => {
     expect(lik.statuser()).toEqual(['pending: Vurderes', 'success: Godkjent'])
     expect(lik.n[PRSTI]).toBe(2) // før og etter at grønt skrives
     for (const endring of [(t: Tilstand) => { t.sha = 'ny' }, (t: Tilstand) => { t.åpen = false }]) {
-      const g = simulertGithub((k, n, t) => { if (k === PRSTI) endring(t) })
+      const g = simulertGithub((k, _n, t) => { if (k === PRSTI) endring(t) })
       await g.kjør()
       expect(g.statuser()).toEqual(['pending: Vurderes'])
     }
