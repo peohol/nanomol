@@ -182,6 +182,8 @@ function Kalenderflate({
     if (ikkeForRollen) onGaaTil({ side: 'kalender' }, { erstatt: true })
   }, [ikkeForRollen, onGaaTil])
   const vist = valgt ?? faner[0]
+  /** Fanene står, og faneknappen «Kalender» er den synlige overskriften (#668); ellers (henting, feil, lås) vises overskriften. */
+  const medFaner = faner.length > 1
   // Dagen er åpnet i kalenderen: adressen blir kalenderens, så den ikke åpner dagen igjen ved neste besøk.
   const dagApnet = useCallback(() => onGaaTil({ side: 'kalender' }, { erstatt: true }), [onGaaTil])
 
@@ -191,12 +193,11 @@ function Kalenderflate({
         <Lukkeknapp onLukk={onLukk} />
       </ToppmenyInnhold>
       <header className="gruppeside__hode">
-        {/* Faneknappen «Kalender» er den synlige overskriften (#668); denne er for skjermlesere og fokus. */}
-        <h1 id={overskrift} className="kun-skjermleser" tabIndex={-1}>
+        <h1 id={overskrift} className={medFaner ? 'kun-skjermleser' : 'gruppeside__tittel'} tabIndex={-1}>
           Kalender
         </h1>
         {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={laas !== null} onVelg={velgVisSom} />}
-        {faner.length > 1 && (
+        {medFaner && (
           <nav aria-label="Kalender" className="kalenderfaner">
             <ul className="kalenderfaner__liste">
               {faner.map((f) => (

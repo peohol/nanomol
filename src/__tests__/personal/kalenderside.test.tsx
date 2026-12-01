@@ -200,8 +200,6 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     })
     // Første gang hentes og omformes hele personalkoden, som kan ta mer enn standardsekundet på en delt CI-maskin.
     const overskrift = await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })
-    // Faneknappen «Kalender» er den synlige overskriften; overskriften er bare for skjermlesere og fokus (#668).
-    expect(overskrift.classList.contains('kun-skjermleser')).toBe(true)
     expect(db.personalkodeHentet).toBe(true)
     // Tittelen settes i en effekt etter overskriften; på en travel CI-maskin kan den komme et øyeblikk senere.
     await waitFor(() => expect(document.title).toBe('Kalender – OUSFAR'))
@@ -210,6 +208,8 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     expect(document.querySelector('.personalside .gruppeside__hode')!.textContent).not.toContain('Sandkasse')
     expect(db.kall.filter((k) => k.funksjon === 'personal_grunnlag').map((k) => k.argumenter)).toEqual([{ fagmiljo: 'sandkasse' }])
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
+    // Med fanene er faneknappen «Kalender» den synlige overskriften; overskriften er bare for skjermlesere og fokus (#668).
+    expect(overskrift.classList.contains('kun-skjermleser')).toBe(true)
     expect(within(faner).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
       ['Kalender', '#/kalender', 'page'],
       ['Mine vakter', '#/kalender/mine', null],
@@ -286,6 +286,8 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     db.grunnlag = { feil: 'XX000' }
     await visApp('#/kalender')
     expect((await screen.findByRole('alert')).textContent).toMatch(/^Noe gikk galt/)
+    // Uten fanene står overskriften synlig, så siden har et navn (#668).
+    expect(screen.getByRole('heading', { level: 1, name: 'Kalender' }).classList.contains('kun-skjermleser')).toBe(false)
     db.grunnlag = { rolle: 'reader' }
     await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
     expect(await screen.findByText('Kalenderen har ikke noe oppsett ennå.')).toBeTruthy()
