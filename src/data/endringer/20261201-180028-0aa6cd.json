@@ -1,0 +1,14 @@
+{
+  "id": "20261201-180028-0aa6cd",
+  "semver": "patch",
+  "opprettet": "2026-12-01T18:00:28Z",
+  "sammendrag": "Personalkalenderen: gruppene i dagsvisningen side om side",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "I dagsvisningen står gruppene (for eksempel LIS og Overlege) to og to ved siden av hverandre når skjermen er bred nok. Flere grupper kommer på neste rad, og på mobil står de fortsatt under hverandre."
+  ],
+  "bareSystemarkitekter": true
+}

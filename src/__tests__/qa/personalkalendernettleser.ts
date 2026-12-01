@@ -7,6 +7,8 @@
  *
  * - K1–K2 visningene: uke som standard med i dag markert, D/U/M/H og T med
  *   tastaturet, helåret og dagsvisningen;
+ * - K2c dagsvisningen: gruppekortene to og to side om side på PC, ett per rad
+ *   på smal skjerm (#679);
  * - K2b siktet i helåret: pekeren og tastaturfokuset på en celle markerer
  *   raden til venstre med navnet og kolonnen over med datoen, og den siste
  *   aktive interaksjonen styrer (#646);
@@ -22,7 +24,8 @@
  *   andres, ikke vakter og ikke tidligere dager (K-TIL-6, A-NY-17/18);
  * - K10 filtrene huskes etter ny innlasting (A-FLT-02–04);
  * - K11 smal skjerm med berøring, lyst og mørkt tema: dagsvisning uten
- *   sidelengs rulling og boblen som bunnark (A-NY-16, K-UI-3);
+ *   sidelengs rulling, gruppekortene under hverandre og boblen som bunnark
+ *   (A-NY-16, K-UI-3, #679);
  * - K12 mørkt tema på PC;
  * - K13 vaktplankladden (P4b): en vakt etter publisert plan har stiplet ramme,
  *   står bare i kladden, låses i boblen og er usynlig for en kollega
@@ -128,6 +131,32 @@ const kpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
 /** Venter til databasen har statusen, med meldingene i kalenderen når den ikke får den. */
 const iDb = (navn: string, dag: string, status: string) => iDbI(navn, dag, status, gjeldende)
 
+/** Gruppekortene i dagsvisningen, avrundet: venstre kant, topp og høyre kant. */
+const gruppekort = (side: Side): Promise<{ v: number; t: number; h: number }[]> =>
+  side.evaluate(() =>
+    [...document.querySelectorAll('.dag__gruppe')].map((g) => {
+      const r = g.getBoundingClientRect()
+      return { v: Math.round(r.left), t: Math.round(r.top), h: Math.round(r.right) }
+    }),
+  )
+/** Dagsvisningen gruppert etter stilling (LIS og Overlege i Sandkasse); gir tilbake det som var valgt. */
+async function etterStilling(side: Side): Promise<string> {
+  const bryter = side.getByRole('slider', { name: 'Grupper etter' })
+  const for_ = (await bryter.getAttribute('aria-valuetext')) ?? ''
+  if (for_ !== 'Stilling') {
+    await bryter.focus()
+    await side.keyboard.press('ArrowRight')
+    await innen(5_000, 'Grupper etter Stilling', async () => (await bryter.getAttribute('aria-valuetext')) === 'Stilling')
+  }
+  return for_
+}
+async function tilbakeTil(side: Side, valgt: string) {
+  if (valgt && valgt !== 'Stilling') {
+    await side.getByRole('slider', { name: 'Grupper etter' }).focus()
+    await side.keyboard.press('ArrowLeft')
+  }
+}
+
 const miljo = await apneTestmiljo()
 try {
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 } })
@@ -190,6 +219,24 @@ try {
     }
     await admin.keyboard.press('t')
     await innen(5_000, 'i dag', async () => (await admin.locator('[aria-current="date"]').count()) > 0)
+  })
+
+  await kpunkt('K2c dagsvisningen: to gruppekort side om side, det tredje på en ny rad (#679)', async () => {
+    await admin.locator('body').click({ position: { x: 5, y: 5 } })
+    await admin.keyboard.press('d')
+    await innen(10_000, 'dagsvisningen', async () => (await admin.locator('.dag__gruppe').count()) > 0)
+    const valgt = await etterStilling(admin)
+    try {
+      await innen(5_000, 'minst to grupper', async () => (await admin.locator('.dag__gruppe').count()) >= 2)
+      const k = await gruppekort(admin)
+      const [a, b] = k as [(typeof k)[0], (typeof k)[0]]
+      krev(a.t === b.t && b.v > a.h, `de to første kortene står ikke side om side: ${JSON.stringify(k)}`)
+      krev(k.slice(2).every((x) => x.t > a.t), `et tredje kort står på samme rad: ${JSON.stringify(k)}`)
+      await bilde(admin, 'k02c-dag-kort')
+      return `${k.length} kort, ${b.h - a.v} px bredt`
+    } finally {
+      await tilbakeTil(admin, valgt)
+    }
   })
 
   await kpunkt('K2b helåret: pekeren og tastaturfokuset markerer raden til venstre og kolonnen over cellen, ikke mer (#646)', async () => {
@@ -434,6 +481,11 @@ try {
         krev(m.side <= m.bredde, `${tema}: siden ruller sidelengs: ${m.side} > ${m.bredde}`)
         await bilde(mobil, `k11-mobil-${tema}`)
       }
+      // Ett gruppekort per rad, ikke side om side (#679).
+      const valgt = await etterStilling(mobil)
+      const k = await gruppekort(mobil)
+      krev(k.length >= 2 && k.every((x, i) => x.v === k[0]?.v && (!i || x.t > (k[i - 1]?.t ?? 0))), `gruppekortene står ikke under hverandre: ${JSON.stringify(k)}`)
+      await tilbakeTil(mobil, valgt)
       const forste = mobil.locator('button[data-mal-person]').first()
       await forste.tap()
       await innen(5_000, 'bunnarket', () => mobil.locator('[role="dialog"]').last().isVisible())

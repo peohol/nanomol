@@ -512,10 +512,22 @@ td.utenfor,
   height: 1rem;
 }
 
+/* Gruppekortene i et rutenett: to side om side når hvert får minst
+   `--dag-kort-min`, ellers ett per rad; aldri flere enn to (#679). */
 .dag__grupper {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rom-5);
+  --dag-kort-min: 24rem;
+  --dag-kort-rom: var(--rom-5);
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(var(--dag-kort-min), (100% - var(--dag-kort-rom)) / 2)), 1fr)
+  );
+  align-items: start;
+  gap: var(--dag-kort-rom);
+}
+
+.dag__grupper > .kal__tom {
+  grid-column: 1 / -1;
 }
 
 .dag__gruppe {
