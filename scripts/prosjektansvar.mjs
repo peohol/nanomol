@@ -390,11 +390,22 @@ async function arbeidsflyter(github, repo, filer, sha) {
   return ut
 }
 
-/** Vurderer en PR (rådata fra GitHub) med ny tilstand fra GitHub. */
-export async function kontrollerPr(github, repo, rå, gren) {
+/**
+ * Grunnlaget en vurdering bygger på: PR-en og Issue-ene den viser til, med
+ * Issue-ene hentet på nytt fra GitHub. `nøkkel` er likt når to grunnlag gir
+ * samme vurdering, så en kjøring kan se om noe er endret underveis.
+ */
+export async function hentGrunnlag(github, repo, rå) {
   const pr = somPr(rå)
   const saker = new Map()
   for (const n of arbeidsoppgaver(pr.tekst, repo)) saker.set(n, somSak(await github(`repos/${repo}/issues/${n}`, { finnes: true }), repo))
+  const nøkkel = JSON.stringify({ sha: rå.head?.sha, pr, saker: [...saker] })
+  return { pr, saker, nøkkel }
+}
+
+/** Vurderer en PR (rådata fra GitHub) med ny tilstand fra GitHub. */
+export async function kontrollerPr(github, repo, rå, gren) {
+  const { pr, saker, nøkkel } = await hentGrunnlag(github, repo, rå)
   const filer = await alle(github, `repos/${repo}/pulls/${pr.nummer}/files`)
   const etterligning = finnEtterligning(await arbeidsflyter(github, repo, filer, rå.head.sha))
   const vurdering = vurderPr({ pr, saker, aktivertKl: await hentAktivering(github, repo, gren), repo, etterligning })
@@ -402,7 +413,7 @@ export async function kontrollerPr(github, repo, rå, gren) {
   if (endrerKontrollen.length) {
     vurdering.advarsler.push(`PR-en endrer kontrollen selv (${endrerKontrollen.join(', ')}). Den er vurdert med versjonen på main; endringen virker først når den er slått sammen, så den skal kontrolleres særskilt.`)
   }
-  return vurdering
+  return { ...vurdering, grunnlag: nøkkel }
 }
 
 /** De åpne PR-ene som viser til Issue-et under «Arbeidsoppgave». */
@@ -433,12 +444,39 @@ async function meldStatus(github, repo, sha, state, beskrivelse, lenke) {
   })
 }
 
+/** Høyst så mange vurderinger i én kjøring når grunnlaget endres underveis. */
+export const MAKS_RUNDER = 3
+
+/**
+ * Henter PR-en og Issue-ene på nytt etter at resultatet er skrevet, og gir
+ * PR-en tilbake når grunnlaget er endret siden vurderingen (og den fortsatt
+ * er åpen med samme commit), ellers `null`. Feiler hentingen, står
+ * resultatet: neste endring gir en ny kjøring uansett.
+ */
+async function endretSiden(github, repo, rå, grunnlag) {
+  if (!grunnlag) return null
+  try {
+    const ny = await github(`repos/${repo}/pulls/${rå.number}`, { finnes: true })
+    if (!ny || ny.state !== 'open' || ny.head?.sha !== rå.head.sha) return null
+    return (await hentGrunnlag(github, repo, ny)).nøkkel === grunnlag ? null : ny
+  } catch {
+    return null
+  }
+}
+
 /**
  * Vurderer PR-en og skriver resultatet på PR-ens siste commit: som
  * commit-statusen «Prosjektansvar» (den regelsettet krever) og som en check
  * run med samme navn og hele forklaringen. Begge startes som «pågår» før
  * vurderingen, så en gammel grønn ikke gjelder mens den nye lages; feiler
  * vurderingen, blir begge røde.
+ *
+ * To kjøringer kan vurdere samme PR samtidig (en fra PR-en og en fra
+ * Issue-et, som når en pause oppheves på begge), og den som vurderte et
+ * eldre grunnlag, kan skrive sist. Derfor henter hver kjøring PR-en og
+ * Issue-ene på nytt etter at den har skrevet resultatet, og vurderer og
+ * skriver på nytt hvis grunnlaget er endret. Den som skriver sist, har
+ * dermed alltid sjekket grunnlaget etterpå.
  */
 export async function vurderOgMeld(github, repo, rå, gren, lenke) {
   const sha = rå.head.sha
@@ -449,22 +487,27 @@ export async function vurderOgMeld(github, repo, rå, gren, lenke) {
   const detaljer = kontroll.html_url || lenke
   await meldStatus(github, repo, sha, 'pending', 'Vurderes', detaljer)
   let v
-  try {
-    v = await kontrollerPr(github, repo, rå, gren)
-  } catch (e) {
-    v = { ok: false, overgang: false, feil: [`Kontrollen kunne ikke fullføres: ${e.message}. Den kjøres på nytt ved neste endring av PR-en eller Issue-et.`], advarsler: [], melding: '' }
+  let gjeldende = rå
+  for (let runde = 1; gjeldende; runde++) {
+    try {
+      v = await kontrollerPr(github, repo, gjeldende, gren)
+    } catch (e) {
+      v = { ok: false, overgang: false, feil: [`Kontrollen kunne ikke fullføres: ${e.message}. Den kjøres på nytt ved neste endring av PR-en eller Issue-et.`], advarsler: [], melding: '' }
+    }
+    const linjer = [...(v.ok ? [v.melding] : v.feil), ...v.advarsler]
+    await github(`repos/${repo}/check-runs/${kontroll.id}`, {
+      metode: 'PATCH',
+      data: {
+        status: 'completed',
+        conclusion: v.ok ? 'success' : 'failure',
+        output: { title: tittelFor(v), summary: linjer.map((l) => `- ${l}`).join('\n').slice(0, 65000) },
+      },
+    })
+    await meldStatus(github, repo, sha, v.ok ? 'success' : 'failure', v.ok ? tittelFor(v) : `${tittelFor(v)}: se detaljer`, detaljer)
+    gjeldende = runde < MAKS_RUNDER ? await endretSiden(github, repo, gjeldende, v.grunnlag) : null
   }
-  const linjer = [...(v.ok ? [v.melding] : v.feil), ...v.advarsler]
-  await github(`repos/${repo}/check-runs/${kontroll.id}`, {
-    metode: 'PATCH',
-    data: {
-      status: 'completed',
-      conclusion: v.ok ? 'success' : 'failure',
-      output: { title: tittelFor(v), summary: linjer.map((l) => `- ${l}`).join('\n').slice(0, 65000) },
-    },
-  })
-  await meldStatus(github, repo, sha, v.ok ? 'success' : 'failure', v.ok ? tittelFor(v) : `${tittelFor(v)}: se detaljer`, detaljer)
-  return { nummer: rå.number, ...v }
+  const { grunnlag, ...resultat } = v
+  return { nummer: rå.number, ...resultat }
 }
 
 // ------------------------------------------------------------ Etikettene

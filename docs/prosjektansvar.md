@@ -256,7 +256,11 @@ informasjonsutveksling.
    - Får et Issue ny assignee eller etikett, eller slettes eller flyttes det,
      vurderes alle åpne PR-er som viser til det, på nytt med en ny status og
      check run, så en grønn kontroll ikke blir stående på et foreldet
-     grunnlag.
+     grunnlag. Kjører to vurderinger av samme PR samtidig (som når en pause
+     oppheves på både PR-en og Issue-et), henter hver av dem PR-en og
+     Issue-ene på nytt etter at den har skrevet resultatet, og vurderer og
+     skriver på nytt hvis noe er endret; et eldre resultat blir dermed ikke
+     stående sist.
    - Fordi «Prosjektansvar» kan etterlignes av enhver arbeidsflyt som kjører
      kode fra en gren eller PR (`pull_request`, `pull_request_target`, `push`,
      `workflow_dispatch`, `merge_group`), feiler kontrollen når en PR legger
