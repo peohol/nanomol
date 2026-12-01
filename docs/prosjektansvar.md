@@ -201,6 +201,15 @@ prosjektetiketten, og står under `statusetiketter` i
   testene før PR-en settes klar for kontroll. Tidligere sikkerhetsporter og
   ordinær uavhengig kontroll gjelder fortsatt.
 - **Draft alene betyr ikke** at en PR er pauset; bare etiketten gjør det.
+- **Når kontrollen ikke har vurdert en pauset PR siden etiketten kom** (som
+  PR-er som var pauset før sperren kom på `main`, eller etter en ny sperrende
+  statusetikett), oppfriskes statusen én gang uten å endre PR-en: kjør den
+  siste kjøringen av «Prosjektansvar – utløser» for PR-ens siste commit på
+  nytt (Actions → kjøringen → Re-run all jobs, eller
+  `POST /repos/peohol/ousfar/actions/runs/{id}/rerun`). Når den er ferdig,
+  vurderer den betrodde kontrollen fra `main` PR-en, og «Prosjektansvar» skal
+  da være rød med «Pauset». Det endrer verken etiketter, assignee, Draft eller
+  kode og krever ingen nye tilganger.
 
 **Konflikter mellom parallelle løp.** Én gren per arbeidsløp, aldri direkte til
 `main`. Før en PR er klar: oppdatert base, grønne tester og avhengighetene
@@ -256,11 +265,16 @@ informasjonsutveksling.
    - Får et Issue ny assignee eller etikett, eller slettes eller flyttes det,
      vurderes alle åpne PR-er som viser til det, på nytt med en ny status og
      check run, så en grønn kontroll ikke blir stående på et foreldet
-     grunnlag. Kjører to vurderinger av samme PR samtidig (som når en pause
-     oppheves på både PR-en og Issue-et), henter hver av dem PR-en og
-     Issue-ene på nytt etter at den har skrevet resultatet, og vurderer og
-     skriver på nytt hvis noe er endret; et eldre resultat blir dermed ikke
-     stående sist.
+     grunnlag.
+   - To vurderinger av samme PR kan kjøre samtidig (som når en pause settes
+     eller oppheves på både PR-en og Issue-et), og GitHub gir ingen rekkefølge
+     mellom dem. Derfor skrives grønt bare når PR-en og Issue-ene er hentet på
+     nytt og er uendret siden vurderingen, og etter hver skriving hentes de
+     igjen: er noe endret, settes statusen til «pågår» og PR-en vurderes på
+     nytt. Kan grunnlaget ikke bekreftes, eller endres det fortsatt etter tre
+     runder, ender kontrollen rød til neste endring. En grønn status står
+     dermed bare når kjøringen som skrev den, etterpå fant grunnlaget uendret;
+     kjøringene er likevel ikke atomiske.
    - Fordi «Prosjektansvar» kan etterlignes av enhver arbeidsflyt som kjører
      kode fra en gren eller PR (`pull_request`, `pull_request_target`, `push`,
      `workflow_dispatch`, `merge_group`), feiler kontrollen når en PR legger

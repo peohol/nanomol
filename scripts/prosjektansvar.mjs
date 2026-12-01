@@ -448,21 +448,32 @@ async function meldStatus(github, repo, sha, state, beskrivelse, lenke) {
 export const MAKS_RUNDER = 3
 
 /**
- * Henter PR-en og Issue-ene på nytt etter at resultatet er skrevet, og gir
- * PR-en tilbake når grunnlaget er endret siden vurderingen (og den fortsatt
- * er åpen med samme commit), ellers `null`. Feiler hentingen, står
- * resultatet: neste endring gir en ny kjøring uansett.
+ * Sammenligner grunnlaget en vurdering bygde på, med PR-en og Issue-ene slik
+ * de er nå:
+ * - `uendret`: det samme.
+ * - `endret`: noe er endret; `ny` er PR-en slik den er nå.
+ * - `utgått`: PR-en er lukket eller har fått en ny commit, som får sin egen
+ *   kjøring; statusen på den gamle commiten betyr ikke noe lenger.
+ * - `ukjent`: grunnlaget kunne ikke hentes, eller vurderingen hadde ikke noe.
+ * @returns {Promise<{ tilstand: 'uendret' | 'endret' | 'utgått' | 'ukjent', ny?: object }>}
  */
-async function endretSiden(github, repo, rå, grunnlag) {
-  if (!grunnlag) return null
+export async function sammenlignGrunnlag(github, repo, rå, grunnlag) {
+  if (!grunnlag) return { tilstand: 'ukjent' }
   try {
     const ny = await github(`repos/${repo}/pulls/${rå.number}`, { finnes: true })
-    if (!ny || ny.state !== 'open' || ny.head?.sha !== rå.head.sha) return null
-    return (await hentGrunnlag(github, repo, ny)).nøkkel === grunnlag ? null : ny
+    if (!ny || ny.state !== 'open' || ny.head?.sha !== rå.head.sha) return { tilstand: 'utgått' }
+    return (await hentGrunnlag(github, repo, ny)).nøkkel === grunnlag ? { tilstand: 'uendret' } : { tilstand: 'endret', ny }
   } catch {
-    return null
+    return { tilstand: 'ukjent' }
   }
 }
+
+/** En vurdering som sperrer fordi grunnlaget ikke kunne bekreftes. */
+const ubekreftet = (v, hvorfor) => ({
+  ...v,
+  ok: false,
+  feil: [`Kontrollen kunne ikke bekrefte at PR-en og Issue-ene er uendret siden vurderingen (${hvorfor}), og sperrer derfor. Den kjøres på nytt ved neste endring av PR-en eller Issue-et.`, ...(v.ok ? [] : v.feil)],
+})
 
 /**
  * Vurderer PR-en og skriver resultatet på PR-ens siste commit: som
@@ -472,11 +483,16 @@ async function endretSiden(github, repo, rå, grunnlag) {
  * vurderingen, blir begge røde.
  *
  * To kjøringer kan vurdere samme PR samtidig (en fra PR-en og en fra
- * Issue-et, som når en pause oppheves på begge), og den som vurderte et
- * eldre grunnlag, kan skrive sist. Derfor henter hver kjøring PR-en og
- * Issue-ene på nytt etter at den har skrevet resultatet, og vurderer og
- * skriver på nytt hvis grunnlaget er endret. Den som skriver sist, har
- * dermed alltid sjekket grunnlaget etterpå.
+ * Issue-et, som når en pause settes eller oppheves på begge), og GitHub gir
+ * ingen rekkefølge mellom dem. Derfor:
+ * - En grønn vurdering skrives bare når PR-en og Issue-ene er hentet på nytt
+ *   og er uendret; ellers vurderes de på nytt.
+ * - Etter at resultatet er skrevet, hentes de igjen. Er noe endret, settes
+ *   statusen til «pågår» (så en grønn ikke står) og PR-en vurderes på nytt.
+ * - Kan grunnlaget ikke bekreftes, eller er rundene brukt opp mens det
+ *   fortsatt endres, ender kjøringen rød. Neste endring gir en ny kjøring.
+ * Det gjør ikke kjøringene atomiske, men en grønn status står bare når den
+ * kjøringen som skrev den, etterpå har funnet grunnlaget uendret.
  */
 export async function vurderOgMeld(github, repo, rå, gren, lenke) {
   const sha = rå.head.sha
@@ -485,15 +501,7 @@ export async function vurderOgMeld(github, repo, rå, gren, lenke) {
     data: { name: KONTROLLNAVN, head_sha: sha, status: 'in_progress', ...(lenke ? { details_url: lenke } : {}) },
   })
   const detaljer = kontroll.html_url || lenke
-  await meldStatus(github, repo, sha, 'pending', 'Vurderes', detaljer)
-  let v
-  let gjeldende = rå
-  for (let runde = 1; gjeldende; runde++) {
-    try {
-      v = await kontrollerPr(github, repo, gjeldende, gren)
-    } catch (e) {
-      v = { ok: false, overgang: false, feil: [`Kontrollen kunne ikke fullføres: ${e.message}. Den kjøres på nytt ved neste endring av PR-en eller Issue-et.`], advarsler: [], melding: '' }
-    }
+  const skriv = async (v) => {
     const linjer = [...(v.ok ? [v.melding] : v.feil), ...v.advarsler]
     await github(`repos/${repo}/check-runs/${kontroll.id}`, {
       metode: 'PATCH',
@@ -504,7 +512,42 @@ export async function vurderOgMeld(github, repo, rå, gren, lenke) {
       },
     })
     await meldStatus(github, repo, sha, v.ok ? 'success' : 'failure', v.ok ? tittelFor(v) : `${tittelFor(v)}: se detaljer`, detaljer)
-    gjeldende = runde < MAKS_RUNDER ? await endretSiden(github, repo, gjeldende, v.grunnlag) : null
+  }
+  await meldStatus(github, repo, sha, 'pending', 'Vurderes', detaljer)
+  let v
+  let gjeldende = rå
+  for (let runde = 1; ; runde++) {
+    const siste = runde >= MAKS_RUNDER
+    try {
+      v = await kontrollerPr(github, repo, gjeldende, gren)
+    } catch (e) {
+      v = { ok: false, overgang: false, feil: [`Kontrollen kunne ikke fullføres: ${e.message}. Den kjøres på nytt ved neste endring av PR-en eller Issue-et.`], advarsler: [], melding: '' }
+    }
+    // Grønt skrives bare på et grunnlag som er bekreftet uendret.
+    if (v.ok) {
+      const før = await sammenlignGrunnlag(github, repo, gjeldende, v.grunnlag)
+      if (før.tilstand === 'utgått') break
+      if (før.tilstand === 'endret' && !siste) {
+        gjeldende = før.ny
+        continue
+      }
+      if (før.tilstand !== 'uendret') v = ubekreftet(v, før.tilstand === 'endret' ? 'endret under hver vurdering' : 'kunne ikke hentes')
+    }
+    await skriv(v)
+    if (!v.grunnlag) break
+    // Etterkontroll: en annen kjøring kan ha endret grunnlaget eller skrevet imens.
+    const etter = await sammenlignGrunnlag(github, repo, gjeldende, v.grunnlag)
+    if (etter.tilstand === 'uendret' || etter.tilstand === 'utgått') break
+    if (etter.tilstand === 'endret' && !siste) {
+      await meldStatus(github, repo, sha, 'pending', 'Vurderes på nytt', detaljer)
+      gjeldende = etter.ny
+      continue
+    }
+    if (v.ok) {
+      v = ubekreftet(v, etter.tilstand === 'endret' ? 'endret under hver vurdering' : 'kunne ikke hentes')
+      await skriv(v)
+    }
+    break
   }
   const { grunnlag, ...resultat } = v
   return { nummer: rå.number, ...resultat }
