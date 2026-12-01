@@ -244,7 +244,7 @@ og hele matrisen på nytt (K-UI-1). Alt med syntetiske medarbeidere.
 
 | Hva | Resultat |
 | --- | --- |
-| Hele testsuiten (`npm test`) | Grønn: 409 testfiler og 9 909 tester med P7b (405 og 9 867 før) |
+| Hele testsuiten (`npm test`) | Grønn: 409 testfiler og 9 913 tester med P7b (405 og 9 867 før) |
 | Samtidighet mot ekte Postgres 17 (`personal.samtidighet.test.ts`) | Grønn: 63 tester (47 i P7a; nye fra P4d, P6 og P4e) |
 | Den negative tilgangskontrollen (`tilgangsmatrise.test.ts`) med funksjonene fra P4d, P6 og P4e | Grønn |
 | Fasitene (`fordelingsfasit.test.ts`, `allocation/`, `fagmiljo-kkon2.test.ts`) | Grønne, A-FAS-01–11 |
@@ -378,7 +378,11 @@ står, uten adresser, taster eller programmatiske klikk. Bare «Vis som»
   for endringen, ved første henting og etter tilkobling. Testen lar selve
   lesningene havne på hver sin side av en endring i oppsettet uten ringing, i
   begge rekkefølger, ved første henting og etter tilkobling, og kontrollerer at
-  ingen tegning viser et blandet bilde som ferdig oppdatert
+  ingen tegning viser et blandet bilde som ferdig oppdatert. Det samme gjelder
+  når bare grunnlaget hentes på nytt (ved midnatt eller direkte fra kalenderen)
+  og er fra en annen versjon enn de hentede månedene: allerede i første tegning
+  vises det forrige, samstemte bildet som under oppdatering, til alt er hentet
+  på nytt sammen; testen prøver begge veiene med kravet slått på og av
   (`dekningsanntid.test.tsx`; `dekningkolleger.test.ts` viser at klokkene er
   like for begge rollene og endres med kvalifikasjonene og oppsettet).
 - **Teknisk ordlyd ved publisering** (A-NY-15): «Databasen fant N udekkede

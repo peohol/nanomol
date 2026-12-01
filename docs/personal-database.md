@@ -421,7 +421,8 @@ grunnlaget, lest i samme uttrykk som resten av svaret). Dørklokken skrives i
 samme transaksjon som endringen av oppsettet, medarbeiderne eller
 kvalifikasjonene, så like klokker betyr at grunnlaget og kalenderen er lest fra
 samme versjon. Appen viser dem bare sammen da; ellers hentes begge på nytt,
-også før dørklokken har ringt for endringen (`Kalenderdata.tsx`).
+også før dørklokken har ringt for endringen og når bare grunnlaget er hentet på
+nytt, f.eks. ved midnatt (`Kalenderdata.tsx`).
 
 ### Endringsloggen
 

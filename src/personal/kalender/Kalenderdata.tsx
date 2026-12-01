@@ -222,12 +222,11 @@ interface Manedsdata {
 const klokkeFor = (g: Kalendergrunnlag) => g.grunnlagsklokke ?? null
 
 /**
- * Den samlede oppdateringen (`samling` i `Kalenderkontekst`): grunnlaget som vises imens, grunnlaget hentingen etter den
- * siste ringingen begynte ved (`null` til den har begynt), månedene som er lagt til side, og hvor mange ganger alt er
- * hentet på nytt fordi grunnlaget og månedene var lest fra ulike versjoner.
+ * Den samlede oppdateringen (`samling` i `Kalenderkontekst`; grunnlaget som vises imens, er `samletGrunnlag`): grunnlaget
+ * hentingen etter den siste ringingen begynte ved (`null` til den har begynt), månedene som er lagt til side, og hvor
+ * mange ganger alt er hentet på nytt fordi grunnlaget og månedene var lest fra ulike versjoner.
  */
 interface Samling {
-  vist: Kalendergrunnlag
   ved: Kalendergrunnlag | null
   holdt: Map<Maned, Manedsdata>
   forsok: number
@@ -500,8 +499,19 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
 
   // Bekreftet: det databasen har gitt. Vist: med det som venter på svar.
   const bekreftet = bekreftetFra(maneder)
+  /**
+   * Et nytt grunnlag fra en annen versjon enn de hentede månedene uten at en samlet oppdatering pågår (hentet ved
+   * midnatt eller direkte, før dørklokken har ringt for det), for roller som ikke ser kvalifikasjonene: det forrige,
+   * samstemte bildet vises, merket som under oppdatering, også i første tegning, til alt er hentet på nytt sammen
+   * (`samle`, effekten nedenfor).
+   */
+  const blandet =
+    samletGrunnlag === null && !serKvalifikasjoner(role) && [...maneder.values()].some((m) => m.klokke !== klokkeFor(grunnlag))
+  /** Det siste samstemte grunnlaget som er vist. */
+  const sistVist = useRef(grunnlag)
   // Medarbeiderne slik de er i dag, også når siden har stått åpen over midnatt (K-DAT-4).
-  const vistGrunnlag = samletGrunnlag ?? grunnlag
+  const vistGrunnlag = samletGrunnlag ?? (blandet ? sistVist.current : grunnlag)
+  sistVist.current = vistGrunnlag
   const tilstand = useMemo(() => byggTilstand(vistGrunnlag, bekreftet.entries, today), [vistGrunnlag, bekreftet.entries, today])
   /** Hva hver viste tilstand ble tegnet fra, så en endring regnet ut fra den sendes med det brukeren så. */
   const utsnitt = useRef(new WeakMap<readonly CalendarEntry[], Utsnitt>())
@@ -619,11 +629,12 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    * Den samlede oppdateringen etter at grunnlaget er endret, for roller som ikke ser kvalifikasjonene. Dekningen
    * deres bygger både på grunnlaget (hvilke statuser som krever kvalifikasjon) og på serverens vurdering i hver
    * registrering (`unqualified`), som bygger på det samme. Fra dørklokken ringer for grunnlaget til både grunnlaget
-   * og alle månedene er hentet etter ringingen, vises det forrige, samstemte bildet (`vist`), merket som under
+   * og alle månedene er hentet etter ringingen, vises det forrige, samstemte bildet (`samletGrunnlag`), merket som under
    * oppdatering (`oppdateres`). Månedene som hentes imens, legges til side (`holdt`) og vises sammen med det nye
    * grunnlaget, men bare når alle er lest fra samme versjon av grunnlaget som det (grunnlagets dørklokke,
    * `grunnlagsklokke`); ellers hentes alt på nytt. Den begynner også når en måned er lest fra en annen versjon enn
-   * grunnlaget som vises, også før dørklokken har ringt (første henting, en endring imellom).
+   * grunnlaget som vises, også før dørklokken har ringt (første henting, en endring imellom), og når et nytt grunnlag er
+   * fra en annen versjon enn de hentede månedene (`blandet`).
    */
   const samling = useRef<Samling | null>(null)
   /** `oppdateres`: en måned som er vist, er utdatert, skal hentes igjen eller hentes på nytt nå, eller en samlet oppdatering pågår. */
@@ -646,8 +657,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     if (serKvalifikasjoner(ref.current.role)) return
     if (samling.current) Object.assign(samling.current, { ved: null, forsok: 0 })
     else {
-      samling.current = { vist: grunnlagRef.current, ved: null, holdt: new Map(), forsok: 0 }
-      settSamletGrunnlag(grunnlagRef.current)
+      samling.current = { ved: null, holdt: new Map(), forsok: 0 }
+      settSamletGrunnlag(sistVist.current)
     }
     merk()
   }, [merk])
@@ -764,6 +775,13 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     if (maneder.size) void hent([...maneder], true)
     void hentGrunnlagPaNytt()
   }
+
+  // Grunnlaget og månedene er lest fra ulike versjoner uten ringing (`blandet`): alt hentes på nytt sammen.
+  useEffect(() => {
+    if (!blandet || samling.current) return
+    samle()
+    omIgjen.current()
+  }, [blandet, samle])
 
   const vis = useCallback((fra: IsoDate, til: IsoDate) => {
     setOnsket((f) => (f && f.fra === fra && f.til === til ? f : { fra, til }))
@@ -1112,7 +1130,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const hentPaNytt = useCallback((fra: IsoDate, til: IsoDate) => hent(manederI(fra, til).filter((m) => ref.current.maneder.has(m)), true), [hent])
   const lagrer = useCallback(() => kjorer.current || ref.current.venter.length > 0, [])
 
-  const aktiv = useMemo(() => new Map(grunnlag.medarbeidere.map((m) => [m.id, m])), [grunnlag.medarbeidere])
+  // Medarbeiderne fra det samme, samstemte grunnlaget som tilstanden.
+  const aktiv = useMemo(() => new Map(vistGrunnlag.medarbeidere.map((m) => [m.id, m])), [vistGrunnlag.medarbeidere])
   const aktivPaa = useCallback(
     (personId: string, dato: IsoDate) => {
       const m = aktiv.get(personId)
@@ -1137,7 +1156,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     hentet,
     hentefeil,
     provIgjen,
-    oppdateres,
+    oppdateres: oppdateres || blandet,
     sanntidNede: kanVaereForeldet(sanntid),
     commit,
     undo,

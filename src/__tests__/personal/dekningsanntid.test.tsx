@@ -24,7 +24,9 @@
  * hentet etter ringingen, står det forrige bildet, merket som under
  * oppdatering. Det prøves med svaret på grunnlaget og på måneden holdt tilbake
  * hver for seg, med kravet slått på og av, med en ny ringing mens den første
- * oppdateringen pågår, og etter frakobling og tilkobling.
+ * oppdateringen pågår, og etter frakobling og tilkobling. Grunnlaget og
+ * månedene vises bare sammen når de er lest fra samme versjon, også når bare
+ * grunnlaget hentes på nytt uten ringing (ved midnatt eller direkte).
  *
  * Bare syntetiske medarbeidere i Sandkasse.
  */
@@ -51,7 +53,14 @@ const t = vi.hoisted(() => ({
   vist: [] as { hentet: boolean; oppdateres: boolean; mangler: number | undefined }[],
   /** Dørklokkene som lytter. */
   klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
+  /** Dagens dato i appen, når testen har latt det bli midnatt (`null`: den virkelige). */
+  iDag: null as string | null,
 }))
+
+vi.mock('@delt/personal/dates', async (original) => {
+  const m = await original<typeof import('@delt/personal/dates')>()
+  return { ...m, todayIn: (tidssone: string) => t.iDag ?? m.todayIn(tidssone) }
+})
 
 vi.mock('../../auth/klient', () => ({
   klient: () => ({
@@ -281,6 +290,7 @@ beforeEach(async () => {
   t.vist.length = 0
   t.hold.clear()
   t.forLesing.clear()
+  t.iDag = null
 })
 
 afterEach(() => {
@@ -467,6 +477,45 @@ describe('kalenderen står åpen som kollega: grunnlaget og månedene er lest fr
     // Ringingen som kommer til slutt, endrer ingenting.
     ring()
     await k.viser(1)
+  })
+
+  /** Grunnlaget hentes på nytt uten ringing og uten at månedene hentes: ved midnatt, eller direkte fra kalenderen. */
+  const hentGrunnlaget = {
+    midnatt: () =>
+      act(() => {
+        t.iDag = addDays(iDag, 1)
+        document.dispatchEvent(new Event('visibilitychange'))
+      }),
+    direkte: (k: Awaited<ReturnType<typeof apneKalenderen>>) =>
+      act(() => {
+        void k.r.result.current.bekreftTilgang()
+      }),
+  }
+
+  it.each([
+    ['midnatt', 'på'],
+    ['midnatt', 'av'],
+    ['direkte', 'på'],
+    ['direkte', 'av'],
+  ] as const)('nytt grunnlag fra en annen versjon enn den hentede måneden (%s, kravet slås %s), uten ringing', async (vei, retning) => {
+    const [for_, etter] = retning === 'på' ? [false, true] : [true, false]
+    const [gammel, ny] = [for_ ? 1 : 0, etter ? 1 : 0]
+    await kreverKvalifikasjon(for_)
+    const k = await apneKalenderen()
+    await k.viser(gammel)
+    const fra = svar('personal_kalender')
+    // Oppsettet endres; dørklokken ringer ikke (forsinket eller nede).
+    await kreverKvalifikasjon(etter)
+    const slipp = holdNeste('personal_grunnlag')
+    await hentGrunnlaget[vei](k)
+    await waitFor(() => expect(t.hold.has('personal_grunnlag')).toBe(false), VENT)
+    // Fra og med tegningen der det nye grunnlaget kommer.
+    const vist = t.vist.length
+    await slipp()
+    // Måneden hentes på nytt av kalenderen selv (før forsiden spør), ikke av brukeren eller en ringing.
+    await waitFor(() => expect(svar('personal_kalender')).toBeGreaterThan(fra), VENT)
+    await k.viser(ny)
+    aldriFerdigMedAnnet(vist, ny)
   })
 
   it('første henting: grunnlaget er lest før endringen og måneden etter, uten ringing', async () => {
