@@ -333,6 +333,28 @@ slik operativ korrigering. Dette er
 ikke en ny generell publiseringsflyt. Vanlige kolleger ser aldri kladden,
 heller ikke via Dagen i dag, Mine vakter, varsler, statistikk eller API.
 
+### Vaktbelastningen og «Vis vurdering» (P7c, #672)
+
+Standardvisningen skal være kort; detaljene finnes for den som vil
+etterprøve.
+
+- **Vaktbelastning [fra]–[til]** med norske datoer («1. sep.–30. nov.
+  2026») og antall dager under. Hurtigvalgene er 3 og 12 hele
+  kalendermåneder som slutter der planen slutter, ikke et fast antall dager.
+- Uten kladd: **Vakter**. Med kladd: **Vakter fra før** (den publiserte
+  planen), **Endring** (lagt til minus fjernet; «+2 (+3 −1)» når kladden
+  gjør begge deler) og **Vakter etter publisering**. **Forventet** og
+  **Avvik** (etter publisering, stolpen før kladden som ramme) bare for
+  roller med fritaksmyndighet. Hver kolonne har et info-ikon med én eller to
+  setninger, tilgjengelig ved peker, trykk og tastatur. Ingen «Ledige dager».
+- **Vis vurdering** (fra en celle i endringstabellen) viser først den som
+  har plassen med et merke for hvordan vakten kom dit: *Automatisk
+  forslag*, *Endret for hånd* eller *Publisert*, og vaktene fordelingen
+  ikke endrer (*Låst*, *Publisert*). De andre mulige og de som ikke var
+  tilgjengelige, står sammenlagt under. Teksten sier at forslaget søker en
+  god samlet plan, ikke at et enkelt valg er det beste, og tallet ved et
+  alternativ gjelder bare den ene plassen med resten av planen som nå.
+
 ## 6. Kontroll
 
 Bruk de nye og reviderte A-ID-ene i akseptmatrisen og K-ID-ene i personal.md.

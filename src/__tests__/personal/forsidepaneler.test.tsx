@@ -28,6 +28,7 @@ import type { CalendarEntry } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
 import type { Person } from '../hjelp/persongalleri'
 import { byggPersonaldatabase, grunnlag, kalender, settPublisertTil, type Personaldatabase } from './database'
+import { tidsromTekst } from '../../personal/tidsrom'
 
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
@@ -417,7 +418,7 @@ describe('vakttallene i fanen Mine vakter (A-BEL-06)', () => {
     expect(fra.value).not.toBe('')
     // Det selvvalgte tidsrommet begynner der hurtigvalget var, og hentes ferdig først.
     const tekst = () => document.querySelector('.minevakter__tall .minevakter__dempet')?.textContent ?? ''
-    await waitFor(() => expect(tekst()).toContain(`${dato.dagMnd(fra.value)} ${fra.value.slice(0, 4)}–${dato.dagMnd(til.value)}`))
+    await waitFor(() => expect(tekst()).toContain(`planen ${tidsromTekst(fra.value, til.value)} (`))
     await new Promise((r) => setTimeout(r, 100))
     const kall = t.kall.length
     fireEvent.change(til, { target: { value: addDays(fra.value, 731) } })

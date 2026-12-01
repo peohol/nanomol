@@ -1,38 +1,36 @@
 /**
  * Vaktbelastningen i fanen Vaktfordeling (A-BEL-01–05, personal-design.md
- * §5): per vakttype og medarbeider vaktandelen, de ledige dagene, antallet,
- * og med fritaksmyndighet forventet antall og avviket, også uten forslag.
- * Med en kladd også antallet i kladden og samlet etter publisering, over
- * nøyaktig det samme tidsrommet. Tallene regnes på serveren (de bygger på
- * vaktfritaket, A-FRI-04) og hentes på nytt når kalenderen eller kladden
- * endres.
+ * §5): per vakttype og medarbeider antallet vakter i et tidsrom, og med
+ * fritaksmyndighet forventet antall og avviket, også uten forslag. Med en
+ * kladd skilles det som står fra før (den publiserte planen), det kladden
+ * endrer (lagt til minus fjernet) og antallet etter publisering, over
+ * nøyaktig det samme tidsrommet og uten dobbelttelling. Tallene regnes på
+ * serveren (de bygger på vaktfritaket, A-FRI-04) og hentes på nytt når
+ * kalenderen eller kladden endres.
  *
- * Avviket vises som liggende stolper med null i midten: for få til venstre
- * (blå), for mange til høyre (rød), med tallet ved siden av og avviket som
- * tekst for skjermlesere i hver rad (A-BEL-04).
+ * Overskriften er tidsrommet med datoene; hver kolonne har et info-ikon med en
+ * kort forklaring. Avviket vises som liggende stolper med null i midten: for
+ * få til venstre (blå), for mange til høyre (rød), med tallet ved siden av og
+ * avviket som tekst for skjermlesere i hver rad (A-BEL-04). Med kladd er
+ * stolpen før kladden en ramme og stolpen etter publisering fylt.
  */
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { checkWorkloadPeriod, deviation, MAX_WORKLOAD_DAYS, type WorkloadRow } from '@delt/personal/allocation'
 import { addDays } from '@delt/personal/dates'
 import { statusIndex } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import { Merke } from '../../components/Merke'
 import { Panelhode } from '../../components/Panelhode'
-import { Trinnbryter, type Trinnvalg } from '../../components/Trinnbryter'
+import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { Infoikon } from '../Infoikon'
+import { dagerI, gyldigTidsromvalg, TIDSROMVALG, tidsromTekst, valgtTidsrom } from '../tidsrom'
 import { Knapp } from './deler'
 import { useKalender } from './Kalenderdata'
 import { hentBelastning } from './kladd'
 import { useKladd } from './Kladdlag'
 import { Svarstatus, useServersvar } from './serversvar'
 import { dato } from './visning'
-
-/** Hurtigvalgene for tidsrommet i dager, og det selvvalgte (A-BEL-01). */
-const TIDSROM: readonly Trinnvalg<string>[] = [
-  { verdi: '91', merke: '3 mnd' },
-  { verdi: '365', merke: '12 mnd' },
-  { verdi: 'selv', merke: 'Selvvalgt' },
-]
 
 const tall = (n: number) => n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })
 const medFortegn = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${tall(Math.abs(n))}`
@@ -47,27 +45,80 @@ function stolpe(v: number, skala: number) {
   return v >= 0 ? { left: '50%', width: `${b}%` } : { left: `${50 - b}%`, width: `${b}%` }
 }
 
+/** Forklaringene bak info-ikonene, med og uten kladd. */
+const FORKLARING = {
+  vakter: 'Vakter av typen i den publiserte planen i tidsrommet.',
+  fraFor: 'Vakter i den publiserte planen i tidsrommet, før kladden.',
+  endring:
+    'Det kladden endrer i tidsrommet: vakter den legger til minus vakter den fjerner. Når den gjør begge deler, står antallene i parentes. En vakt som flyttes til en annen, er fjernet hos den ene og lagt til hos den andre.',
+  etter: 'Vakter fra før pluss endringen: slik planen blir i tidsrommet når kladden publiseres.',
+  forventet: (medKladd: boolean) =>
+    `Medarbeiderens rettferdige andel av vaktene i tidsrommet, regnet dag for dag etter stillingsvekt, vaktandel og vaktfritak. ${medKladd ? 'Gjelder planen etter publisering.' : 'Gjelder vaktene som står i planen.'}`,
+  avvik: (medKladd: boolean) =>
+    medKladd
+      ? 'Vakter etter publisering minus forventet. Mot høyre (rødt): flere enn forventet; mot venstre (blått): færre. Den tomme stolpen er avviket før kladden.'
+      : 'Vakter minus forventet. Mot høyre (rødt): flere enn forventet; mot venstre (blått): færre.',
+}
+
+/** En kolonneoverskrift med info-ikon. */
+function Kolonne({ navn, forklaring }: { navn: string; forklaring: ReactNode }) {
+  return (
+    <th scope="col">
+      <span className="vaktfordeling__kolonne">
+        {navn}
+        <Infoikon etikett={`Om ${navn.toLowerCase()}`} forklaring={forklaring} />
+      </span>
+    </th>
+  )
+}
+
+/** Det kladden endrer for én medarbeider: netto, og lagt til og fjernet når den gjør begge deler. */
+function Endring({ c }: { c: NonNullable<WorkloadRow['change']> }) {
+  const netto = c.added - c.removed
+  const begge = c.added > 0 && c.removed > 0
+  return (
+    <>
+      <span aria-hidden={begge || undefined}>{netto ? medFortegn(netto) : '0'}</span>
+      {begge ? (
+        <>
+          <small className="vaktfordeling__delsum" aria-hidden="true">
+            {' '}
+            (+{c.added} −{c.removed})
+          </small>
+          <span className="kun-skjermleser">
+            {medFortegn(netto)}: {c.added} lagt til, {c.removed} fjernet
+          </span>
+        </>
+      ) : null}
+    </>
+  )
+}
+
 export function Belastning() {
   const { fagmiljo, today, state } = useKalender()
   const k = useKladd()
-  const [valg, settValg] = useBevart(`personal-belastning-${fagmiljo}`, () => ({ tidsrom: '91', type: '', fra: today, til: addDays(today, 90) }))
+  const [valg, settValg] = useBevart(`personal-belastning-${fagmiljo}`, () => ({ tidsrom: '3', type: '', fra: today, til: addDays(today, 90) }))
   // Hurtigvalgene slutter der planen slutter: kladden, den publiserte planen eller i dag.
   const slutt = [k.kladd?.til, k.operativ.publishedThrough].reduce<IsoDate>((a, d) => (d && d > a ? d : a), today)
-  const { fra, til } = valg.tidsrom === 'selv' ? valg : { fra: addDays(slutt, -(Number(valg.tidsrom) - 1)), til: slutt }
+  const tidsrom = gyldigTidsromvalg(valg.tidsrom)
+  const { fra, til } = valgtTidsrom(valg, slutt)
   const periodefeil = checkWorkloadPeriod(fra, til)
   const b = useServersvar(periodefeil ? null : JSON.stringify([fagmiljo, fra, til]), () => hentBelastning(fagmiljo, fra, til))
   const navn = useMemo(() => statusIndex(state.rules), [state.rules])
   const typer = b.svar?.types ?? []
   const type = typer.find((t) => t.statusId === valg.type) ?? typer[0]
   const detaljert = !!b.svar?.exemptionDetails
-  const medKladd = !!b.svar?.plan && !!type?.rows.some((r) => r.after)
+  const plan = b.svar?.plan
+  const medKladd = !!plan && !!type?.rows.some((r) => r.after)
   const rader = type?.rows ?? []
+  // Tallene som vises: etter publisering med kladd, ellers planen slik den står.
+  const vist = (r: WorkloadRow) => (medKladd && r.after ? r.after : r.before)
   const skala = Math.max(0.5, ...rader.flatMap((r) => [Math.abs(deviation(r.before) ?? 0), Math.abs((r.after && deviation(r.after)) ?? 0)]))
   return (
     <section className="vaktfordeling__belastning" aria-labelledby="belastning-tittel" aria-busy={b.henter}>
       <div className="vaktfordeling__hode">
         <Panelhode id="belastning-tittel" ikon="history">
-          Vaktbelastning
+          Vaktbelastning{periodefeil ? '' : ` ${tidsromTekst(fra, til)}`}
         </Panelhode>
         <div className="vaktfordeling__valg">
           {typer.length > 1 ? (
@@ -80,13 +131,13 @@ export function Belastning() {
           ) : null}
           <Trinnbryter
             etikett="Tidsrom"
-            valg={TIDSROM}
-            verdi={valg.tidsrom}
+            valg={TIDSROMVALG}
+            verdi={tidsrom}
             onVelg={(t) => settValg((v) => (t === 'selv' ? { ...v, tidsrom: t, fra, til } : { ...v, tidsrom: t }))}
           />
         </div>
       </div>
-      {valg.tidsrom === 'selv' ? (
+      {tidsrom === 'selv' ? (
         <div className="vaktfordeling__skjema">
           <label className="felt">
             <span className="felt__merkelapp">Fra</span>
@@ -112,8 +163,8 @@ export function Belastning() {
         </p>
       ) : (
         <p className="vaktfordeling__dempet">
-          {dato.dagMnd(fra)} {fra.slice(0, 4)}–{dato.dagMnd(til)} {til.slice(0, 4)}, begge dagene med.
-          {medKladd ? ' «Etter» er samlet etter at kladden er publisert, over det samme tidsrommet.' : ''}
+          {dagerI(fra, til)} dager.
+          {medKladd && plan ? ` Kladden gjelder ${tidsromTekst(plan.from, plan.to)}.` : ''}
         </p>
       )}
       {b.feil ? (
@@ -137,23 +188,24 @@ export function Belastning() {
         <div className="personaltabell__ramme" data-gammelt={b.gammelt ? '' : undefined}>
           <table className="personaltabell vaktfordeling__belastningstabell">
             <caption className="kun-skjermleser">
-              Vaktbelastning for {navn.get(type!.statusId)?.name ?? 'vakttypen'}, {dato.dagMnd(fra)}–{dato.dagMnd(til)}
+              Vaktbelastning for {navn.get(type!.statusId)?.name ?? 'vakttypen'}, {tidsromTekst(fra, til)}
             </caption>
             <thead>
               <tr>
                 <th scope="col">Medarbeider</th>
-                <th scope="col">Ledige dager</th>
-                <th scope="col">Vakter</th>
                 {medKladd ? (
                   <>
-                    <th scope="col">I kladden</th>
-                    <th scope="col">Etter</th>
+                    <Kolonne navn="Vakter fra før" forklaring={FORKLARING.fraFor} />
+                    <Kolonne navn="Endring" forklaring={FORKLARING.endring} />
+                    <Kolonne navn="Vakter etter publisering" forklaring={FORKLARING.etter} />
                   </>
-                ) : null}
+                ) : (
+                  <Kolonne navn="Vakter" forklaring={FORKLARING.vakter} />
+                )}
                 {detaljert ? (
                   <>
-                    <th scope="col">Forventet</th>
-                    <th scope="col">Avvik</th>
+                    <Kolonne navn="Forventet" forklaring={FORKLARING.forventet(medKladd)} />
+                    <Kolonne navn="Avvik" forklaring={FORKLARING.avvik(medKladd)} />
                   </>
                 ) : null}
               </tr>
@@ -161,7 +213,8 @@ export function Belastning() {
             <tbody>
               {rader.map((r) => {
                 const for_ = deviation(r.before)
-                const etter = r.after ? deviation(r.after) : null
+                const avvik = deviation(vist(r))
+                const forventet = vist(r).expected
                 return (
                   <tr key={r.personId}>
                     <th scope="row">
@@ -170,37 +223,32 @@ export function Belastning() {
                         <small className="vaktfordeling__tidslinje">{r.share.segments.map((x) => `${x.percent} % fra ${dato.dagMnd(x.from)}`).join(', ')}</small>
                       ) : null}
                     </th>
-                    <td>
-                      {r.availability.free} av {r.availability.days}
-                    </td>
                     <td>{r.before.count}</td>
                     {medKladd ? (
                       <>
-                        <td>{r.planned ?? 0}</td>
-                        <td>{r.after?.count ?? r.before.count}</td>
+                        <td>
+                          <Endring c={r.change ?? { added: 0, removed: 0 }} />
+                        </td>
+                        <td>{vist(r).count}</td>
                       </>
                     ) : null}
                     {detaljert ? (
                       <>
-                        <td>
-                          {r.before.expected !== null ? tall(r.before.expected) : ''}
-                          {medKladd && r.after?.expected != null ? ` → ${tall(r.after.expected)}` : ''}
-                        </td>
+                        <td>{forventet !== null ? tall(forventet) : ''}</td>
                         <td className="vaktfordeling__avvik">
                           <span className="avvik" aria-hidden="true">
                             <span className="avvik__akse" />
-                            <span className="avvik__stolpe" data-retning={(for_ ?? 0) < 0 ? 'for-faa' : 'for-mange'} data-for={medKladd ? '' : undefined} style={stolpe(for_ ?? 0, skala)} />
                             {medKladd ? (
-                              <span className="avvik__stolpe" data-retning={(etter ?? 0) < 0 ? 'for-faa' : 'for-mange'} data-etter="" style={stolpe(etter ?? 0, skala)} />
+                              <span className="avvik__stolpe" data-retning={(for_ ?? 0) < 0 ? 'for-faa' : 'for-mange'} data-for="" style={stolpe(for_ ?? 0, skala)} />
                             ) : null}
+                            <span className="avvik__stolpe" data-retning={(avvik ?? 0) < 0 ? 'for-faa' : 'for-mange'} data-etter={medKladd ? '' : undefined} style={stolpe(avvik ?? 0, skala)} />
                           </span>
                           <span className="avvik__tall" aria-hidden="true">
-                            {for_ !== null ? medFortegn(for_) : ''}
-                            {medKladd && etter !== null ? ` → ${medFortegn(etter)}` : ''}
+                            {avvik !== null ? medFortegn(avvik) : ''}
                           </span>
                           <span className="kun-skjermleser">
-                            {for_ !== null ? avvikstekst(for_) : ''}
-                            {medKladd && etter !== null ? `; etter publisering ${avvikstekst(etter)}` : ''}
+                            {avvik !== null ? (medKladd ? `Etter publisering ${avvikstekst(avvik)}` : avvikstekst(avvik)) : ''}
+                            {medKladd && for_ !== null ? `; før kladden ${avvikstekst(for_)}` : ''}
                           </span>
                         </td>
                       </>

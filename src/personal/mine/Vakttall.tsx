@@ -16,24 +16,17 @@
  */
 import { useCallback, useMemo } from 'react'
 import { checkWorkloadPeriod, MAX_WORKLOAD_DAYS, workloadTypes } from '@delt/personal/allocation'
-import { addDays } from '@delt/personal/dates'
 import { statusIndex } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
-import { Trinnbryter, type Trinnvalg } from '../../components/Trinnbryter'
+import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { aktivI, type Kalendergrunnlag } from '../kalender/data'
-import { dato, sammenlign } from '../kalender/visning'
+import { sammenlign } from '../kalender/visning'
 import { Foreldet } from '../forside/Foreldet'
 import { useLesbarplan, type Lesbarplan } from '../forside/plan'
-
-/** Hurtigvalgene for tidsrommet i dager, og det selvvalgte, som i vaktbelastningen (A-BEL-01). */
-const TIDSROM: readonly Trinnvalg<string>[] = [
-  { verdi: '91', merke: '3 mnd' },
-  { verdi: '365', merke: '12 mnd' },
-  { verdi: 'selv', merke: 'Selvvalgt' },
-]
+import { dagerI, gyldigTidsromvalg, TIDSROMVALG, tidsromTekst, valgtTidsrom } from '../tidsrom'
 
 interface Valg {
   tidsrom: string
@@ -45,11 +38,7 @@ interface Valg {
 const slutten = (g: Pick<Kalendergrunnlag, 'iDag' | 'publisertTil'>): IsoDate => (g.publisertTil && g.publisertTil > g.iDag ? g.publisertTil : g.iDag)
 
 /** Tidsrommet valget gir. */
-export function vakttallTidsrom(valg: Valg, g: Pick<Kalendergrunnlag, 'iDag' | 'publisertTil'>): { fra: IsoDate; til: IsoDate } {
-  if (valg.tidsrom === 'selv') return { fra: valg.fra, til: valg.til }
-  const til = slutten(g)
-  return { fra: addDays(til, -(Number(valg.tidsrom) - 1)), til }
-}
+export const vakttallTidsrom = (valg: Valg, g: Pick<Kalendergrunnlag, 'iDag' | 'publisertTil'>): { fra: IsoDate; til: IsoDate } => valgtTidsrom(valg, slutten(g))
 
 export interface Vakttall {
   /** Vakttypene, i oppsettets rekkefølge. */
@@ -75,11 +64,11 @@ export function vakttall(plan: Lesbarplan, fra: IsoDate, til: IsoDate): Vakttall
 }
 
 export function Vakttallseksjon({ fagmiljo }: Pick<Faneinnhold, 'fagmiljo'>) {
-  const [valg, settValg] = useBevart<Valg>(`personal.vakttall.${fagmiljo.id}`, () => ({ tidsrom: '91', fra: '', til: '' }))
+  const [valg, settValg] = useBevart<Valg>(`personal.vakttall.${fagmiljo.id}`, () => ({ tidsrom: '3', fra: '', til: '' }))
   const nokkel = JSON.stringify(valg)
   const tidsrom = useCallback((g: Kalendergrunnlag) => vakttallTidsrom(valg, g), [nokkel]) // eslint-disable-line react-hooks/exhaustive-deps
   // Et ugyldig selvvalgt tidsrom hentes ikke: det sies fra om i stedet.
-  const feil = valg.tidsrom === 'selv' ? checkWorkloadPeriod(valg.fra, valg.til) : null
+  const feil = gyldigTidsromvalg(valg.tidsrom) === 'selv' ? checkWorkloadPeriod(valg.fra, valg.til) : null
   const tilstand = useLesbarplan(fagmiljo.id, `vakttall|${nokkel}`, feil ? null : tidsrom)
   const plan = tilstand.status === 'klar' ? tilstand.plan : null
   const tall = useMemo(() => (plan && !feil ? vakttall(plan, plan.tidsrom.fra, plan.tidsrom.til) : null), [plan, feil])
@@ -96,9 +85,9 @@ export function Vakttallseksjon({ fagmiljo }: Pick<Faneinnhold, 'fagmiljo'>) {
         <h2 className="minevakter__overskrift" id="vakttall-tittel">
           Vakttall
         </h2>
-        <Trinnbryter etikett="Tidsrom" valg={TIDSROM} verdi={valg.tidsrom} onVelg={velg} />
+        <Trinnbryter etikett="Tidsrom" valg={TIDSROMVALG} verdi={gyldigTidsromvalg(valg.tidsrom)} onVelg={velg} />
       </div>
-      {valg.tidsrom === 'selv' ? (
+      {gyldigTidsromvalg(valg.tidsrom) === 'selv' ? (
         <div className="minevakter__skjema">
           <label className="felt">
             <span className="felt__merkelapp">Fra</span>
@@ -128,8 +117,7 @@ export function Vakttallseksjon({ fagmiljo }: Pick<Faneinnhold, 'fagmiljo'>) {
         <>
           <Foreldet utdatert={tilstand.status === 'klar' ? tilstand.utdatert : null} />
           <p className="minevakter__dempet">
-            Antall vakter i den publiserte planen, {dato.dagMnd(plan.tidsrom.fra)} {plan.tidsrom.fra.slice(0, 4)}–{dato.dagMnd(plan.tidsrom.til)}{' '}
-            {plan.tidsrom.til.slice(0, 4)}, begge dagene med. Alle som er med i kalenderen i tidsrommet, står her; 0 betyr ingen vakter av typen.
+            Antall vakter i den publiserte planen {tidsromTekst(plan.tidsrom.fra, plan.tidsrom.til)} ({dagerI(plan.tidsrom.fra, plan.tidsrom.til)} dager). Alle som er med i kalenderen i tidsrommet, står her; 0 betyr ingen vakter av typen.
           </p>
           {tall.typer.length && tall.rader.length ? (
             <div className="personaltabell__ramme">

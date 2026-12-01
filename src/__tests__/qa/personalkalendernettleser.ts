@@ -573,14 +573,20 @@ try {
     const kolonner = async () => (await tabell.getByRole('columnheader').allInnerTexts()).map((k: string) => k.trim())
     await innen(60_000, 'vaktbelastningen', async () => (await tabell.count()) > 0 && (await belastning.getAttribute('aria-busy')) === 'false')
     const med = await kolonner()
-    krev(['I kladden', 'Etter', 'Forventet', 'Avvik'].every((k) => med.includes(k)), `kolonnene for lokal administrator: ${med.join(', ')}`)
+    // Kolonnene har et info-ikon («i») etter navnet (P7c, #672).
+    krev(
+      ['Medarbeider', 'Vakter fra før', 'Endring', 'Vakter etter publisering', 'Forventet', 'Avvik'].every((k) => med.some((x: string) => x.replace(/\s*i$/, '') === k)),
+      `kolonnene for lokal administrator: ${med.join(', ')}`,
+    )
+    krev(!med.some((x: string) => /Ledige dager/.test(x)), 'ledige dager står fortsatt i tabellen')
     krev((await belastning.locator('.avvik__stolpe').count()) > 0, 'ingen avviksstolper')
     await bilde(admin, 'k17-belastning')
 
     await admin.locator('.vaktfordeling__kladd .vaktfordeling__celle').first().click()
     const dialog = admin.getByRole('dialog')
-    await innen(60_000, 'vurderingen', () => dialog.getByText('Valgt', { exact: true }).first().isVisible())
-    krev(await dialog.getByText('dårligere planen blir med medarbeideren i stedet', { exact: false }).isVisible(), 'vurderingen uten tallene')
+    await innen(60_000, 'vurderingen', () => dialog.locator('.vurdering__plass').first().isVisible())
+    krev(await dialog.getByText('de samlede målene ville endret seg', { exact: false }).isVisible(), 'vurderingen uten tallene')
+    krev((await dialog.getByText(/Automatisk forslag|Endret for hånd/).count()) > 0, 'vurderingen sier ikke hvordan vakten kom dit')
     await bilde(admin, 'k17-vurdering')
     await admin.keyboard.press('Escape')
     await innen(5_000, 'vurderingen lukket', async () => (await dialog.count()) === 0)
@@ -590,11 +596,11 @@ try {
     await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption({ label: 'Vaktplanansvarlig' })
     await innen(15_000, 'som vaktplanansvarlig', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'planner')
     await tilVaktfordelingen(admin)
-    await innen(60_000, 'vaktbelastningen uten tallene', async () => (await tabell.count()) > 0 && !(await kolonner()).includes('Forventet'))
+    await innen(60_000, 'vaktbelastningen uten tallene', async () => (await tabell.count()) > 0 && !(await kolonner()).some((k: string) => k.startsWith('Forventet')))
     const svar = svarFraFordelingen.filter((x) => x.startsWith('{"belastning"')).at(-1) ?? ''
     krev(/"exemptionDetails":false/.test(svar) && !/"expected":-?\d/.test(svar), `belastningen til vaktplanansvarlig: ${svar.slice(0, 300)}`)
     await admin.locator('.vaktfordeling__kladd .vaktfordeling__celle').first().click()
-    await innen(60_000, 'vurderingen', () => dialog.getByText('Valgt', { exact: true }).first().isVisible())
+    await innen(60_000, 'vurderingen', () => dialog.locator('.vurdering__plass').first().isVisible())
     const vurdering = svarFraFordelingen.filter((x) => x.startsWith('{"vurdering"')).at(-1) ?? ''
     krev(/"detaljert":false/.test(vurdering) && !/"delta"|"breakdown"/.test(vurdering), `vurderingen til vaktplanansvarlig: ${vurdering.slice(0, 300)}`)
     await bilde(admin, 'k17-vurdering-vaktplanansvarlig')

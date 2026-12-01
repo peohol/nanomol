@@ -1,0 +1,20 @@
+{
+  "id": "20261201-143919-4b96a9",
+  "semver": "patch",
+  "opprettet": "2026-12-01T14:39:19Z",
+  "sammendrag": "Personalkalenderen: enklere vaktbelastning og tydeligere «Vis vurdering»",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Vaktbelastningen har tidsrommet med datoer i overskriften, og hurtigvalgene er hele kalendermåneder (3 og 12 måneder) som slutter der planen slutter.",
+    "Med en kladd viser tabellen «Vakter fra før», «Endring» (lagt til minus fjernet, med delsummene når kladden gjør begge deler) og «Vakter etter publisering». «Forventet» og «Avvik» står som før, bare for den som har myndighet over vaktfritak.",
+    "«Ledige dager» er fjernet fra tabellen. Hver kolonne har et lite info-ikon med en kort forklaring.",
+    "«Vis vurdering» viser først hvem som har vakten og om den kommer fra det automatiske forslaget, er endret for hånd eller står i den publiserte planen, og hvilke vakter som er låst eller publisert og ikke endres. Alternativene er lagt sammen under.",
+    "Forklaringen påstår ikke lenger at et valg er det beste: forslaget søker en god samlet plan, og tallet ved et alternativ gjelder bare den ene plassen.",
+    "Vakttall i Mine vakter bruker de samme månedsvalgene og datoene."
+  ],
+  "bareSystemarkitekter": true
+}

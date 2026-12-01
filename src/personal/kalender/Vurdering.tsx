@@ -1,24 +1,46 @@
 /**
- * «Vis vurdering» for en vakttype en dag (A-FKL-01/02): hver plass, den som
- * har den, og hver medarbeider som valgt, mulig (hvor mye dårligere planen
- * blir, per ledd, bare med fritaksmyndighet), opptatt eller ikke mulig, med
- * årsaken. Vurderingen regnes på serveren i planen slik den står, med
- * kladden, og hentes på nytt når kalenderen eller kladden endres (`useServersvar`).
+ * «Vis vurdering» for en vakttype en dag (A-FKL-01–03): hver plass med den
+ * som har den (eller udekket) og hvordan vakten kom dit (automatisk forslag,
+ * endret for hånd eller publisert), og vaktene fordelingen ikke endrer (låst
+ * eller publisert uten tillatelse). Alternativene er lagt sammen under: de
+ * som også var mulige (med fritaksmyndighet: hvor mye de samlede målene ville
+ * endret seg, per ledd) og de som ikke var tilgjengelige, med årsaken.
+ *
+ * Teksten påstår ikke mer enn beregningen viser: fordelingen søker en god
+ * samlet plan ut fra flere mål, og tallet for et alternativ gjelder bare
+ * denne ene plassen med resten av planen slik den står. Vurderingen regnes på
+ * serveren i planen slik den står, med kladden, og hentes på nytt når
+ * kalenderen eller kladden endres (`useServersvar`).
  */
 import { TERM_LABELS, TERMS } from '@delt/personal/allocation'
+import type { Vakteopphav } from '@delt/personal/kladd'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
+import { Merke } from '../../components/Merke'
 import { Modallag } from '../../components/Modallag'
-import type { Kandidatvurdering } from '../fordeling/vurdering'
+import type { Fastvakt, Kandidatvurdering, Plassvurdering } from '../fordeling/vurdering'
 import { Knapp } from './deler'
 import { useKalender } from './Kalenderdata'
 import { vurderPlass } from './kladd'
 import { Svarstatus, useServersvar } from './serversvar'
-import { dato } from './visning'
+import { dato, flertall } from './visning'
 import './vaktfordeling.css'
 
-const DOM: Record<Kandidatvurdering['verdict'], string> = { chosen: 'Valgt', possible: 'Mulig', busy: 'Opptatt', blocked: 'Ikke mulig' }
+/** Hvordan vakten kom dit: merket og én setning. */
+const OPPHAV: Record<Vakteopphav, { merke: string; tekst: string }> = {
+  forslag: {
+    merke: 'Automatisk forslag',
+    tekst: 'Det automatiske forslaget har satt eller beholdt vakten her. Forslaget søker en god samlet plan ut fra flere mål; det er ikke vist at akkurat dette valget er det beste.',
+  },
+  manuell: { merke: 'Endret for hånd', tekst: 'Vakten er lagt inn eller endret for hånd, ikke valgt av fordelingen.' },
+  kladd: { merke: 'I kladden', tekst: 'Vakten står i kladden.' },
+  plan: { merke: 'Publisert', tekst: 'Vakten står i den publiserte planen.' },
+}
 
-const tall = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
+const FAST: Record<Fastvakt['grunn'], string> = { laast: 'Låst', publisert: 'Publisert' }
+
+const DOM: Record<Exclude<Kandidatvurdering['verdict'], 'chosen'>, string> = { possible: 'Mulig', busy: 'Opptatt', blocked: 'Ikke mulig' }
+
+const tall = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`
 
 /** Leddene som gjør planen dårligere eller bedre med denne medarbeideren, størst først. */
 function ledd(k: Kandidatvurdering): string | null {
@@ -30,12 +52,67 @@ function ledd(k: Kandidatvurdering): string | null {
   return deler.length ? deler.join(' · ') : null
 }
 
+/** Én medarbeider i alternativene: dommen, tallet (med fritaksmyndighet) og årsaken eller leddene. */
+function Kandidat({ c }: { c: Kandidatvurdering }) {
+  const l = ledd(c)
+  const d = c.verdict === 'possible' ? c.delta : undefined
+  return (
+    <li data-dom={c.verdict}>
+      <span className="vurdering__navn">{c.name}</span>
+      <span className="vurdering__dom">
+        {DOM[c.verdict as keyof typeof DOM]}
+        {d !== undefined ? <small> {tall(d)}{d < 0 ? ' (bedre)' : ''}</small> : null}
+      </span>
+      {c.reason || l ? <small className="vurdering__arsak">{c.reason ?? l}</small> : null}
+    </li>
+  )
+}
+
+/** En sammenlagt liste over alternativene. */
+function Alternativer({ tittel, kandidater }: { tittel: string; kandidater: Kandidatvurdering[] }) {
+  if (!kandidater.length) return null
+  return (
+    <details className="vurdering__mer">
+      <summary>{tittel}</summary>
+      <ul className="vurdering__liste">
+        {kandidater.map((c) => (
+          <Kandidat key={c.personId} c={c} />
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+function Plass({ p, nr, flere }: { p: Plassvurdering; nr: number; flere: boolean }) {
+  const har = p.kandidater.find((c) => c.verdict === 'chosen')
+  const mulige = p.kandidater.filter((c) => c.verdict === 'possible')
+  const andre = p.kandidater.filter((c) => c.verdict === 'busy' || c.verdict === 'blocked')
+  const opphav = har && p.opphav ? OPPHAV[p.opphav] : null
+  const navn = har?.name ?? 'Udekket'
+  return (
+    <section className="vurdering__plass" aria-label={`Plass ${nr}: ${har?.name ?? 'udekket'}`}>
+      <h3 className="vurdering__tittel">
+        {flere ? `Plass ${nr}: ` : ''}
+        <span className="vurdering__navn">{navn}</span> {opphav ? <Merke>{opphav.merke}</Merke> : null}
+      </h3>
+      {opphav ? <p className="vaktfordeling__dempet">{opphav.tekst}</p> : null}
+      {p.sperret ? <p className="vaktfordeling__dempet">{p.sperret}</p> : null}
+      {!har && !mulige.length && !p.sperret ? <p className="vaktfordeling__dempet">Ingen var tilgjengelige for plassen.</p> : null}
+      {har && !mulige.length ? <p className="vaktfordeling__dempet">Ingen andre var mulige.</p> : null}
+      <Alternativer tittel={har ? `${flertall(mulige.length, 'annen var mulig', 'andre var mulige')}` : flertall(mulige.length, 'var mulig', 'var mulige')} kandidater={mulige} />
+      <Alternativer tittel={`Ikke tilgjengelige (${andre.length})`} kandidater={andre} />
+    </section>
+  )
+}
+
 export function Vurdering({ dag, status, onLukk }: { dag: IsoDate; status: StatusDefinition; onLukk: () => void }) {
   const { fagmiljo } = useKalender()
   const v = useServersvar(JSON.stringify([fagmiljo, dag, status.id]), () => vurderPlass(fagmiljo, dag, status.id))
   const plasser = v.svar?.plasser ?? []
+  const faste = v.svar?.faste ?? []
+  const medTall = !!v.svar?.detaljert && plasser.some((p) => p.kandidater.some((c) => c.delta !== undefined))
   return (
-    <Modallag apen tittel={`${status.name}, ${dato.lang(dag)}`} ikon="kalender" meta="Vurderingen av hver medarbeider i planen slik den står" onLukk={onLukk}>
+    <Modallag apen tittel={`${status.name}, ${dato.lang(dag)}`} ikon="kalender" meta="I planen slik den står nå, med kladden" onLukk={onLukk}>
       {v.feil ? (
         <div className="vaktfordeling__feil" role="alert">
           <p>{v.feil}</p>
@@ -51,44 +128,34 @@ export function Vurdering({ dag, status, onLukk }: { dag: IsoDate; status: Statu
             Vurderer …
           </p>
         )
-      ) : !plasser.length ? (
+      ) : !plasser.length && !faste.length ? (
         <p className="vaktfordeling__dempet">
           Fordelingen vurderer ikke denne vakten: dagen er låst, publisert uten tillatelse til å endre den, eller har ingen behov for vakttypen.
         </p>
       ) : (
         <div className="vurdering" aria-busy={v.henter} data-gammelt={v.gammelt ? '' : undefined}>
-          {plasser.map((p, i) => {
-            const har = p.kandidater.find((c) => c.verdict === 'chosen')
-            return (
-              <section key={`${p.personId ?? 'udekket'}|${i}`} className="vurdering__plass" aria-label={`Plass ${i + 1}: ${har?.name ?? 'udekket'}`}>
-                {plasser.length > 1 ? (
-                  <h3 className="vurdering__tittel">
-                    Plass {i + 1}: {har?.name ?? 'Udekket'}
-                  </h3>
-                ) : !har ? (
-                  <h3 className="vurdering__tittel">Udekket</h3>
-                ) : null}
-                {p.sperret ? <p className="vaktfordeling__dempet">{p.sperret}</p> : null}
-                <ul className="vurdering__liste">
-                  {p.kandidater.map((c) => {
-                    const l = ledd(c)
-                    return (
-                      <li key={c.personId} data-dom={c.verdict}>
-                        <span className="vurdering__navn">{c.name}</span>
-                        <span className="vurdering__dom">
-                          {DOM[c.verdict]}
-                          {c.verdict === 'possible' && c.delta !== undefined ? <small title="Hvor mye dårligere planen blir"> {tall(c.delta)}</small> : null}
-                        </span>
-                        {c.reason || l ? <small className="vurdering__arsak">{c.reason ?? l}</small> : null}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
-            )
-          })}
-          {v.svar.detaljert ? (
-            <p className="vaktfordeling__dempet">Tallet er hvor mye dårligere planen blir med medarbeideren i stedet, lavere er bedre.</p>
+          {plasser.map((p, i) => (
+            <Plass key={`${p.personId ?? 'udekket'}|${i}`} p={p} nr={i + 1} flere={plasser.length + faste.length > 1} />
+          ))}
+          {faste.length ? (
+            <section className="vurdering__plass" aria-label="Endres ikke av fordelingen">
+              <h3 className="vurdering__tittel">Endres ikke av fordelingen</h3>
+              <ul className="vurdering__liste">
+                {faste.map((f) => (
+                  <li key={f.personId} data-dom="fast">
+                    <span className="vurdering__navn">{f.name}</span>
+                    <span className="vurdering__dom">{FAST[f.grunn]}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="vaktfordeling__dempet">Låste vakter, og publiserte vakter kladden ikke har lov til å endre, står fast og vurderes ikke.</p>
+            </section>
+          ) : null}
+          {medTall ? (
+            <p className="vaktfordeling__dempet">
+              Tallet ved «Mulig» er hvor mye de samlede målene ville endret seg om medarbeideren fikk plassen og resten av planen sto som nå: positivt er dårligere,
+              negativt bedre.
+            </p>
           ) : null}
         </div>
       )}
