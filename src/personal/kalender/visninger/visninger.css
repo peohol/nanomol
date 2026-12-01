@@ -532,6 +532,7 @@ td.utenfor,
 }
 
 .dag__gruppe {
+  container: dagkort / inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--rom-2);
@@ -550,7 +551,6 @@ td.utenfor,
 }
 
 .dag__liste {
-  container: dagkort / inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -619,9 +619,11 @@ td.utenfor,
   overflow-wrap: anywhere;
 }
 
-/* Smalt kort (mobil): navnet over statusen, store treffflater. Grensen er
-   under `--dag-kort-min`, så to kort side om side har navn og status på én linje. */
-@container dagkort (max-width: 23rem) {
+/* Smalt kort (mobil): navnet over statusen, store treffflater. Grensen er den
+   samme som `--dag-kort-min` (en container-spørring kan ikke lese variabler):
+   et kort som er smalere enn to side om side kan bli, stables alltid, og de som
+   står side om side har navn og status på én linje. */
+@container dagkort (width < 24rem) {
   .dag__rad {
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--rom-1) var(--rom-3);

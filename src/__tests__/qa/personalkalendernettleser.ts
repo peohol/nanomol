@@ -9,8 +9,10 @@
  *   tastaturet, helåret og dagsvisningen;
  * - K2c dagsvisningen med lange statuser, merknad og tid, gruppert etter
  *   stilling og tilstedeværelse: gruppekortene to og to side om side på PC
- *   (1440, 1000 og 940 px, nær grensen), ett per rad på mobil, og navn og status leses helt
- *   uten avkorting eller sidelengs rulling (#679);
+ *   (1440, 1000 og 940 px, nær grensen), ett per rad på mobil (390–420 px,
+ *   kortet på begge sider av radens brytepunkt), statusen under navnet bare i
+ *   kort smalere enn `--dag-kort-min`, og navn og status leses helt uten
+ *   avkorting eller sidelengs rulling (#679);
  * - K2b siktet i helåret: pekeren og tastaturfokuset på en celle markerer
  *   raden til venstre med navnet og kolonnen over med datoen, og den siste
  *   aktive interaksjonen styrer (#646);
@@ -158,6 +160,28 @@ const uleselig = (side: Side): Promise<string[]> =>
     if (document.documentElement.scrollWidth > document.documentElement.clientWidth) feil.push('siden ruller sidelengs')
     return feil
   })
+/** Rader som ikke følger kortets brytepunkt: statusen under navnet når kortet er smalere enn `--dag-kort-min`, ellers ved siden av. */
+const radbrudd = (side: Side): Promise<string[]> =>
+  side.evaluate(() => {
+    const feil: string[] = []
+    const grupper = document.querySelector<HTMLElement>('.dag__grupper')
+    if (!grupper) return ['ingen dagsvisning']
+    const prove = document.createElement('div')
+    prove.style.width = getComputedStyle(grupper).getPropertyValue('--dag-kort-min')
+    grupper.append(prove)
+    const grense = prove.getBoundingClientRect().width
+    prove.remove()
+    for (const kort of document.querySelectorAll<HTMLElement>('.dag__gruppe')) {
+      const smalt = kort.getBoundingClientRect().width < grense
+      for (const rad of kort.querySelectorAll<HTMLElement>('.dag__rad')) {
+        const navn = rad.querySelector('.dag__navn')!.getBoundingClientRect()
+        const status = rad.querySelector('.dag__status')!.getBoundingClientRect()
+        if (status.top >= navn.bottom - 1 !== smalt)
+          feil.push(`${Math.round(kort.getBoundingClientRect().width)} px kort (grense ${grense} px): statusen står ${smalt ? 'ved siden av' : 'under'} navnet`)
+      }
+    }
+    return feil
+  })
 /** Velger inndelingen i dagsvisningen med bryteren, og gir tilbake den som var valgt. */
 async function grupperEtter(side: Side, til: 'Stilling' | 'Tilstedeværelse'): Promise<string> {
   const bryter = side.getByRole('slider', { name: 'Grupper etter' })
@@ -253,12 +277,13 @@ try {
     try {
       for (const [side, hvem, bredder] of [
         [admin, 'admin', [1440, 1000, 940]],
-        [mobil, 'mobil', [390]],
+        // Rundt radens brytepunkt (kortet 24rem = 384 px) fra begge sider: kort à ca. 358, 380, 381, 382 og 386 px.
+        [mobil, 'mobil', [390, 412, 415, 416, 420]],
       ] as const) {
         await tilKalenderen(side, `#/kalender/dag/${MAN}`)
         await innen(10_000, 'statusene', async () => (await side.locator('.dag__rad .statusmerke__navn').count()) >= navn.length)
         for (const bredde of bredder) {
-          if (side === admin) await admin.setViewportSize({ width: bredde, height: 900 })
+          await side.setViewportSize({ width: bredde, height: side === admin ? 900 : 844 })
           for (const inndeling of ['Stilling', 'Tilstedeværelse'] as const) {
             const for_ = await grupperEtter(side, inndeling)
             valgt[hvem] ||= for_
@@ -266,10 +291,12 @@ try {
             const k = await gruppekort(side)
             const [a, b] = k as [(typeof k)[0], (typeof k)[0]]
             krev(k.length >= 2, `${bredde} px, ${inndeling}: bare ${k.length} gruppe`)
-            if (bredde > 390) {
+            if (side === admin) {
               krev(a.t === b.t && b.v > a.h, `${bredde} px, ${inndeling}: de to første kortene står ikke side om side: ${JSON.stringify(k)}`)
               krev(k.slice(2).every((x) => x.t > a.t), `${bredde} px, ${inndeling}: et tredje kort står på samme rad: ${JSON.stringify(k)}`)
-            } else krev(k.every((x, i) => x.v === a.v && (!i || x.t > (k[i - 1]?.t ?? 0))), `mobil, ${inndeling}: kortene står ikke under hverandre: ${JSON.stringify(k)}`)
+            } else krev(k.every((x, i) => x.v === a.v && (!i || x.t > (k[i - 1]?.t ?? 0))), `${bredde} px, ${inndeling}: kortene står ikke under hverandre: ${JSON.stringify(k)}`)
+            const brudd = await radbrudd(side)
+            krev(!brudd.length, `${bredde} px, ${inndeling}: ${brudd.slice(0, 3).join('; ')}`)
             const feil = await uleselig(side)
             krev(!feil.length, `${bredde} px, ${inndeling}: ${feil.slice(0, 4).join('; ')}`)
             await bilde(side, `k02c-${bredde}-${inndeling === 'Stilling' ? 'stilling' : 'tilstede'}`)
