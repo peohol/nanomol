@@ -26,6 +26,15 @@ export function ringingen(rad: Record<string, unknown> | null | undefined): Ring
   return rad && typeof rad.maned === 'string' ? { slag: 'maned', maned: manedFor(rad.maned) } : { slag: 'grunnlag' }
 }
 
+/**
+ * Så mange ganger grunnlaget og registreringene hentes på nytt når grunnlaget
+ * endres mellom lesningene (dørklokken har ennå ikke ringt), før hentingen gir
+ * opp med {@link ENDRET_UNDERVEIS} (forsiden og kalenderen).
+ */
+export const FORSOK = 3
+
+export const ENDRET_UNDERVEIS = 'Kalenderen ble endret mens den ble hentet. Prøv igjen.'
+
 /** Hvor ofte dagens dato sjekkes, så en side som står åpen over midnatt får ny dag (K-DAT-4). */
 export const DATOSJEKK_MS = 60_000
 
