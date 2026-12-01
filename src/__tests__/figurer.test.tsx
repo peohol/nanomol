@@ -815,6 +815,14 @@ describe('størrelsen på figurene', () => {
     expect(roten('height="0" width="0"')).toEqual([STANDARDROT, { bredde: 300, hoyde: 150 }])
     // En viewBox som ikke kan brukes, byttes mot en som viser tegningen slik den er.
     expect(roten('width="10" height="10" viewBox="0 0 -5 10"')).toEqual([rot('10', '10', '0 0 10 10'), { bredde: 10, hoyde: 10 }])
+    // Tallene i en gyldig viewBox står urørt, så et forskjøvet koordinatsystem med liten utstrekning ikke flyttes.
+    expect(roten('width="100" height="100" viewBox="1000001 0 1 1"', '<rect x="1000001" y="0" width="1" height="1"/>')).toEqual([
+      rot('100', '100', '1000001 0 1 1'),
+      { bredde: 100, hoyde: 100 },
+    ])
+    expect(roten('width="100" height="200" viewBox=" 1000001.123456789,-0.5, 1e-3  2E-3 "')[0]).toBe(rot('100', '200', '1000001.123456789 -0.5 1e-3 2E-3'))
+    // Tall som SVG ikke leser (som heksadesimaler), gir ingen viewBox, som i nettleseren.
+    expect(roten('width="10" height="10" viewBox="0x0 0 5 5"')[0]).toBe(rot('10', '10', '0 0 10 10'))
     // Små positive mål blir aldri 0, og enhetene regnes om til piksler.
     expect(roten('width="0.05" height="0.02"')).toEqual([rot('0.05', '0.02', '0 0 0.05 0.02'), { bredde: 0.05, hoyde: 0.02 }])
     expect(roten('width="0.001in" height="1e-1cm"')).toEqual([rot('0.096', '3.77953', '0 0 0.096 3.77953'), { bredde: 0.096, hoyde: 3.77953 }])

@@ -646,8 +646,10 @@ sin egen størrelse: `width` og `height` i fila (med enhetene `px`, `pt`, `mm`,
 ellers 300 × 150, som nettleseren gjør; `auto`, prosent og 0 gir ingen
 størrelse. Rensingen skriver denne størrelsen inn i rotelementet som `width` og
 `height` i piksler (seks gjeldende sifre) og en gyldig `viewBox` (`0 0 bredde
-høyde` når fila mangler den), så nettleseren tegner figuren like stor som
-visningene regner med, også for uvanlige filer. En side under 0,01 eller over
+høyde` når fila mangler den). Tallene i en gyldig `viewBox` står som i fila,
+bare med mellomrom mellom, siden en avrunding ville flytte tegningen. Slik
+tegner nettleseren figuren like stor som visningene regner med, også for
+uvanlige filer. En side under 0,01 eller over
 100 000 piksler (`FIGURSIDE`) avvises med grunnen. Bredden kan også velges i
 prosent av innholdsbredden i kortet, som `attrs.bredde` på figurnoden: et helt
 tall fra 10 til 100 (`FIGURBREDDE`); uten den er figuren «Auto», og SVG-en

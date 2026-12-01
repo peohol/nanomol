@@ -427,6 +427,9 @@ function lengde(verdi: string | undefined): number | null {
   return Number.isFinite(px) && px > 0 ? px : null
 }
 
+/** Et tall slik SVG skriver det, uten heksadesimaler, uendelig og annet `Number` godtar. */
+const SVG_TALL = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i
+
 /** Et tall slik det skrives i figuren: seks gjeldende sifre er nok, og det blir det samme når figuren renses igjen. */
 const somTall = (v: number) => String(Number(v.toPrecision(6)))
 
@@ -440,7 +443,9 @@ const somTall = (v: number) => String(Number(v.toPrecision(6)))
  */
 function rensRot(rot: Element): Naturligstorrelse | null {
   const attr = new Map(rot.attrs)
-  const tall = attr.get('viewBox')?.trim().split(/[\s,]+/).map(Number)
+  // Tallene i viewBox står som i fila, bare med mellomrom mellom: å runde dem av ville flytte tegningen.
+  const deler = attr.get('viewBox')?.trim().split(/[\s,]+/)
+  const tall = deler?.every((d) => SVG_TALL.test(d)) ? deler.map(Number) : undefined
   const viewBox = tall?.length === 4 && tall.every(Number.isFinite) && tall[2]! > 0 && tall[3]! > 0 ? tall : null
   const forhold = viewBox ? viewBox[2]! / viewBox[3]! : null
   let bredde = lengde(attr.get('width'))
@@ -452,7 +457,7 @@ function rensRot(rot: Element): Naturligstorrelse | null {
   if ([storrelse.bredde, storrelse.hoyde].some((side) => !(side >= FIGURSIDE.minst && side <= FIGURSIDE.mest))) return null
   const [b, h] = [somTall(storrelse.bredde), somTall(storrelse.hoyde)]
   // Uten viewBox er tegningen i piksler, så den samme størrelsen viser den slik den var.
-  const ramme = viewBox ? viewBox.map(somTall).join(' ') : `0 0 ${b} ${h}`
+  const ramme = viewBox ? deler!.join(' ') : `0 0 ${b} ${h}`
   for (const navn of ['xmlns', 'width', 'height', 'viewBox']) attr.delete(navn)
   rot.attrs = [['xmlns', SVG_NAVNEROM], ['width', b], ['height', h], ['viewBox', ramme], ...attr]
   return storrelse
