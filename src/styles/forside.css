@@ -1,7 +1,6 @@
 /**
  * Forsiden (`#/`, `src/components/forside/`) og siden for en ukjent adresse:
- * fagmiljøets navn som sidetittel og hovedhandlingen, fortolkningen, i et
- * bredt panel (`docs/design/d0-dashboard-chat/`, skisse 01 og 23). Alle
+ * hovedhandlingen, fortolkningen, øverst i et bredt panel (`docs/design/d0-dashboard-chat/`, skisse 01 og 23). Alle
  * verdier er tokens.
  */
 
@@ -97,51 +96,11 @@
   }
 }
 
-/* Tittelen med fagmiljøvalget, og «Tilpass forsiden» til høyre (skisse 01 og 04). */
-.forside__hode {
+/* «Tilpass forsiden» under panelene, til høyre. Fagmiljøet står i toppmenyen
+   (`Fagmiljomeny`), så siden har ingen synlig tittel øverst. */
+.forside__fot {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--rom-4) var(--rom-6);
-}
-
-.forside__overskrift {
-  display: flex;
-  align-items: center;
-  gap: var(--rom-4);
-  min-width: 0;
-}
-
-/* Pilen ved navnet peker ned, og panelet åpner under den, fra venstre
-   (`justering="start"`). */
-.forside__fagmiljopil .ikon {
-  transform: rotate(90deg);
-}
-
-.forside__fagmiljomerknad {
-  margin: 0;
-  padding: var(--rom-3) var(--rom-6) var(--rom-5);
-  color: var(--blekk-dempet);
-  font-family: var(--skrift-display);
-  font-style: italic;
-  text-wrap: pretty;
-}
-
-.forside__fagmiljofeil {
-  padding: 0 var(--rom-6);
-}
-
-.forside__tilpass {
-  flex: none;
-}
-
-/* Etter grunnregelen over, så den vinner på smal skjerm. */
-@media (max-width: 47.5em) {
-  .forside__hode {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+  justify-content: flex-end;
 }
 
 /* Panelene: én kolonne på nettbrett og mobil. Høyden følger innholdet. */

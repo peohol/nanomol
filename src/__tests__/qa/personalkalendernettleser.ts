@@ -52,6 +52,7 @@ import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
 
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
@@ -147,7 +148,7 @@ try {
   })
   await admin.goto(`${miljo.url}/#/`)
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
-  if ((await admin.locator('.forside__tittel').first().innerText()) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
+  if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
 
   await kpunkt('K1 uke som standard: alle de syntetiske medarbeiderne, «Uke N» og i dag markert for skjermlesere', async () => {
     await tilKalenderen(admin)

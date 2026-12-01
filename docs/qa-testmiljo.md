@@ -122,6 +122,14 @@ kjøringen uten at passordet skrives inn.
   i gruppeinnstillingene, tekst avvises, Bo ser symbolene i chatmenyen, i
   hodet på gruppechatten og i gruppeoversikten (også mobil og mørk modus), og
   å fjerne bildet gjør at medlemmet ikke når det lenger. Samme kontoer og bryter som chatmenyen.
+- `npx vite-node src/__tests__/qa/sidetoppnettleser.ts` er
+  nettleserkontrollen av sidetoppen (#667, `docs/designsystem.md`,
+  «Toppmenyen»): en konto med bare ett fagmiljø (`qa-sidetopp-vanlig`) ser
+  ingen fagmiljøknapp og intet fagmiljønavn, forsiden og kalenderen begynner
+  rett under toppmenyen, «Tilpass forsiden» står under panelene, og
+  systemarkitekten bytter fagmiljø fra ikonet og navnet foran kontoen; på
+  mobil (390 og 320 px) og i mørkt tema er knappen bare ikonet, uten
+  sidelengs rulling. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/hovedmenynettleser.ts` er
   nettleserkontrollen av den hierarkiske hovedmenyen (`docs/navigasjon.md`,
   «Hovedmenyen»): ingen stoffliste i siden før menyen åpnes, strukturen for
@@ -145,7 +153,7 @@ kjøringen uten at passordet skrives inn.
   Sandkasse, og systemarkitekten i et fagmiljø uten funksjonen ser ingen
   Personal i menyen, `#/kalender` er «Siden finnes ikke», og koden til
   personalsiden hentes ikke; etter bytte til Sandkasse står Kalender under
-  Personal, siden viser fagmiljøet og fanene, og koden hentes først da; en
+  Personal, siden viser fanene (fagmiljøet står i toppmenyen), og koden hentes først da; en
   direkte adresse til en fane, og bytte tilbake. Skriptet lager et syntetisk
   Sandkasse lokalt (testmiljø, migrasjonen `personal_utproving`).
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.

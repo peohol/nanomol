@@ -78,6 +78,7 @@ import { lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase } from
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreMedlem, sikreSandkasse, STANDARD, tilAdressen, vent, type Side } from './personalhjelp'
 import { ABONNEMENT, AVVIS, falskPushtjeneste, HOLD, levertTil, nokkeltjeneste } from './pushhjelp'
 import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
 
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
@@ -131,7 +132,7 @@ const paa = async (side: Side) => (await enheten(side).getAttribute('aria-checke
 async function tilMineVakter(side: Side, fagmiljo: string) {
   await side.goto(`${miljo.url}/#/`)
   await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
-  if ((await side.locator('.forside__tittel').first().innerText()) !== fagmiljo) await byttFagmiljo(side, fagmiljo)
+  if ((await arbeidsfagmiljoet(side)) !== fagmiljo) await byttFagmiljo(side, fagmiljo)
   await tilAdressen(side, MINE)
   await enheten(side).waitFor({ timeout: 30_000 })
 }
@@ -298,7 +299,7 @@ try {
     await vent(1500)
     krev((await en.evaluate(() => location.hash)) === '#/kalender', 'adressen endret seg etter trykket')
     krev((await en.getByRole('button', { name: `Bytt til ${SANDKASSE}` }).count()) === 0, 'tilbud om bytte til fagmiljøet fra varselet')
-    krev((await en.locator('.forside__tittel, .gruppeside__ingress').allInnerTexts()).every((t: string) => !t.includes(SANDKASSE)), 'Sandkasse vises')
+    krev((await en.locator('.gruppeside__hode, .gruppeside__ingress').allInnerTexts()).every((t: string) => !t.includes(SANDKASSE)), 'Sandkasse vises')
     await bilde(en, 'k3-kalenderen')
     return `«${v.tittel}: ${v.tekst}» → ${v.sti}`
   })

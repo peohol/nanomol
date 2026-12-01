@@ -79,8 +79,10 @@
   /* Luften mellom panelene på en oversikt. */
   --panelluft: var(--rom-8);
   /* Luften øverst på sidene i scenen (forsiden, gruppene, søket, verktøyene),
-     over det første de viser: overskriften eller lenken tilbake. */
-  --sidetopp: var(--rom-9);
+     over det første de viser, i tillegg til scenens egen (`.scene`). Ingen:
+     sidene begynner like tett under toppmenyen som fagsidene, så mest mulig
+     av innholdet får plass uten rulling (Peder 1.12.2026). */
+  --sidetopp: 0px;
   /* Det minste siden skal ha igjen mellom chatmenyen og diskusjonsmenyen når
      begge står åpne (D0, flyt.md §3; `useKantmeny`). */
   --lesebredde-minst: 45rem;
@@ -428,15 +430,6 @@
 :root[data-tema='moerkt'],
 :root[data-tema='moerkt'] ::backdrop {
   --slor: hsl(216 45% 5% / 0.55);
-}
-
-/* --- Smale flater ----------------------------------------------------------
-   På mobilen er høyden for verdifull til luft: sidene begynner rett under
-   toppmenyen, med bare scenens egen luft over (`.scene` i `base.css`). */
-@media (max-width: 47.5em) {
-  :root {
-    --sidetopp: 0px;
-  }
 }
 
 /* --- Redusert bevegelse ----------------------------------------------------

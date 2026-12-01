@@ -63,7 +63,7 @@ sender ingenting.
 | --- | --- |
 | `skall` | Toppmenyen med fagsøket står (brukbar navigasjon) |
 | `forside` | «Åpne fortolkning» står (første meningsfulle innhold) |
-| `forside_tittel` | Fagmiljøets navn står over forsiden |
+| `forside_tittel` | Fagmiljøets navn står i toppmenyen (til 1.12.2026: over forsiden) |
 | `forside_paneler` | Alle panelene på forsiden er hentet |
 | `fagsok_svar` | Første treff i fagsøket (Ctrl + K og et stoffnavn, skrevet så snart toppmenyen står), eller feilmeldingen: første vellykkede handling |
 | `fagside_navn` / `fagside_innhold` / `fagside_komplett` | Fagsidens navn; panelene hentet; ingen «Henter …» igjen (FEST, bivirkninger, kjemi og de andre kildene) |
