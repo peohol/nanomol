@@ -158,6 +158,28 @@ kjøringen uten at passordet skrives inn.
   gang blir bredere enn vinduet. Samme syntetiske Sandkasse som over (felles
   hjelpere i `personalhjelp.ts`); registreringene fra neste uke fjernes før
   og etter. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
+  sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
+  fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen
+  og vaktbelastningen og publiserer, kollegaen ser vaktene i kalenderen,
+  «Mine vakter» og på forsiden, et vaktbytte med Angre, og varselvalgene;
+  én gang med mus, én gang med bare tastaturet og én gang på smal skjerm med
+  berøring (også flytting med langt trykk) i lyst og mørkt tema. Den berører
+  bare det den selv legger inn, og setter publisert omfang, «Vis som» og
+  administratorens varselvalg tilbake (A18). Perioden er mandag–fredag i den
+  første hele arbeidsuka etter i dag uten helligdag og innenfor én måned
+  (`arbeidsuke.ts`, med egen test), så kjøringen er den samme uansett ukedag,
+  og navigeringen dit er et kjent antall steg som kontrolleres ett for ett.
+  `QA_PUNKTER=A9` kjører bare gjennomgangen med punktet, og
+  `QA_AVBRYT_ETTER=A2` avbryter kjøringen med vilje etter punktet, så
+  ryddingen kan kontrolleres etter et avbrudd. Hver gjennomgang begynner med
+  administratorens påminnelser i Sandkasse fjernet og varselvalgene for
+  kalenderen av, og uten registreringer og datolåser i Sandkasse i perioden;
+  det som sto fra før, settes tilbake til slutt. Før noe endres,
+  kontrolleres testforutsetningene: ingen kladd i Sandkasse, pilotoppsettet
+  D0–D4, og de syntetiske medarbeiderne fra `*_personal_utproving.sql` med
+  de samme kvalifikasjonene og uten vaktandel. Er en ikke oppfylt, begynner
+  ikke kjøringen, og den sier hvilken. Smal skjerm går med bare berøring.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
   kontrollen fra D7 (`docs/d7-kontroll.md`): forsiden (panelene, «Tilpass
   forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,

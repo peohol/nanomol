@@ -34,7 +34,7 @@ import { useProfil } from '../../auth/okt'
 import { FinnesIkke, hentGrunnlag, type Personalgrunnlag } from '../grunnlag'
 import { hentKalender } from '../kalender/api'
 import { aktivPaa as erAktivPaa, byggTilstand, lesKalendergrunnlag, manedFor, type Kalendergrunnlag, type Maned } from '../kalender/data'
-import { abonnerKalender, ringingen, useDagensDato } from '../kalender/klokke'
+import { abonnerKalender, ENDRET_UNDERVEIS, FORSOK, ringingen, useDagensDato } from '../kalender/klokke'
 import type { AktivPaa } from '../kalender/visning'
 
 export interface Tidsrom {
@@ -117,10 +117,7 @@ async function klokkene(fagmiljo: string, t: Tidsrom): Promise<string> {
   )
 }
 
-/** Så mange ganger registreringene hentes på nytt når grunnlaget endres imens, før hentingen gir opp. */
-const FORSOK = 3
-
-export const ENDRET_UNDERVEIS = 'Kalenderen ble endret mens den ble hentet. Prøv igjen.'
+export { ENDRET_UNDERVEIS }
 
 /**
  * Den publiserte planen i tidsrommet `tidsrom` gir for grunnlaget, eller

@@ -1,7 +1,9 @@
 # Produktaksept av personalkalenderen (P7)
 
-Den samlede produktaksepten i [personal.md](personal.md) §8.11 (P7) tas i deler.
-Dette dokumentet er kontrollen av det som er slått sammen, mot
+Den samlede produktaksepten i [personal.md](personal.md) §8.11 (P7) tas i deler:
+P7a (P2–P4c) og P7b, den avsluttende tekniske kontrollen av alt som er slått
+sammen. Resultatet, avvikene og det som gjenstår før ordinær bruk står samlet i
+[P7b](#p7b--avsluttende-teknisk-produktaksept-659). Dette dokumentet er kontrollen av det som er slått sammen, mot
 [akseptmatrisen](personal-akseptmatrise.md) og de tekniske kriteriene (`K-…`) i
 personal.md §8. Bare syntetiske medarbeidere, i testdatabasen, Sandkasse og det
 lokale testmiljøet ([qa-testmiljo.md](qa-testmiljo.md)).
@@ -230,3 +232,321 @@ mangler.
 2. **Brukerflaten for reglene mangler** (A-REG-04, A-REG-06 og den delen av
    K-KON-3 som gjelder å vise konsekvensen før lagring; bygges i P4e, #645). Til den
    finnes, endrer bare en utvikler oppsettet i et fagmiljø.
+
+## P7b – avsluttende teknisk produktaksept (#659)
+
+Kontrollert 30.11.2026 mot `main` på `b206abb` (P4e), med P4d, P5, P6, P4e og
+designjusteringene #646–#653 slått sammen. P7b bygger på P7a og kontrollerer
+det P7a lot stå, et sammenhengende arbeidsforløp i databasen og i nettleseren,
+og hele matrisen på nytt (K-UI-1). Alt med syntetiske medarbeidere.
+
+### Slik er det kontrollert
+
+| Hva | Resultat |
+| --- | --- |
+| Hele testsuiten (`npm test`) | Grønn: 409 testfiler og 9 913 tester med P7b (405 og 9 867 før) |
+| Samtidighet mot ekte Postgres 17 (`personal.samtidighet.test.ts`) | Grønn: 63 tester (47 i P7a; nye fra P4d, P6 og P4e) |
+| Den negative tilgangskontrollen (`tilgangsmatrise.test.ts`) med funksjonene fra P4d, P6 og P4e | Grønn |
+| Fasitene (`fordelingsfasit.test.ts`, `allocation/`, `fagmiljo-kkon2.test.ts`) | Grønne, A-FAS-01–11 |
+| Fortolkningen (74 testfiler, 1 981 tester, se under) | Grønn og upåvirket |
+| `npm run build` | Grønn, innloggingsveggen står |
+| **Ny:** arbeidsforløpet i databasen (`arbeidsforlop.test.ts`) | Grønn, 10 steg, se under |
+| **Ny:** arbeidsforløpet i nettleseren (`personalarbeidsforlop.ts`, A1–A18) | Grønn etter rettingen av «Udekket» for kolleger |
+| Nettleserkontrollene: Medarbeidere og skjermingen (P1–P11), kalenderen (K1–K18), forsiden (F1–F5), kalendervarslene (K1–K15), chatvarslene (V1–V8) | Grønne. K15 i kalendervarslene var ustabil på grunn av selve kontrollen (den så etter kontoknappen før appen var tegnet), og venter nå |
+| Ytelsen i nettleseren (`personalytelse.ts`, Y1–Y6) | Se «Ytelse» |
+
+### Arbeidsforløpet med syntetiske medarbeidere (§5)
+
+**I databasen** (`src/__tests__/personal/arbeidsforlop.test.ts`): et syntetisk
+fagmiljø som ikke er testmiljø, der hver medarbeider har sin egen konto: en
+lokal administrator, en vaktplanansvarlig og fem kolleger med ulike
+kvalifikasjoner (én uten). Stegene bygger på hverandre, gjennom de samme
+kommandoene og det samme serverendepunktet som appen:
+
+1. Kollegene registrerer selv tilgjengeligheten fremover: Ferie over flere
+   dager med flervalg, Ønske om fri, Forskning og Borte som deltidsfri, og slår
+   på påminnelser og varsel ved endring (A-NY-17, A-NY-18, A-NY-11).
+2. Vaktplanansvarlig lager forslaget: en kladd uten tall for forventet antall,
+   ingen vakt på en dag med egen status, bare til kvalifiserte og én per dag,
+   én udekket plass med årsaken. Kollegene får verken kladden, forslaget eller
+   varsler (A-PUB-01, 02, 08, K-KLA-1, K-KLA-6, A-FRI-04, K-VAR-2).
+3. Manuell justering: to vakter byttes samme dag i én endring, og én låses
+   (A-PUB-04).
+4. En kollegas egen status på en dag med kladdevakt gir konflikt; publiseringen
+   avvises til «Oppdater» har reparert med én endring, mens låsen og byttet
+   står (A-NY-20, K-KLA-2–4, A-PUB-03, A-FOR-14).
+5. Publiseringen krever bekreftelse av den udekkede plassen. Kollegene ser
+   vaktene, og vakttallene de ser, er de samme som antallet i vaktbelastningen
+   (K-KLA-7, A-BEL-05, A-BEL-06, A-PUB-07).
+6. Påminnelsene planlegges for egne publiserte vakter, og endringsvarselet går
+   bare til den som valgte det (K-VAR-1, K-VAR-2, B10).
+7. **Vaktbytte** etter publisering: to publiserte vakter byttes i én endring.
+   Påminnelsene flyttes til den som har vakten nå, og vakttallene teller for
+   riktig person (A-FOR-18, A-ANG-02).
+8. Negative tilfeller: status på egen publisert vakt, å tildele seg vakt, å
+   endre andres status, et bytte til en som ikke er kvalifisert, og alle
+   planleggerkallene som kollega: avvist, og ingenting endres (B15, A-TIL-02,
+   A-PUB-08).
+9. Tilbaketrekking: bare den siste publiseringen og bare uten senere endringer;
+   påminnelsene for vaktene som trekkes tilbake, avlyses, og de andre står
+   (A-PUB-09, K-KLA-8).
+10. En kollega slutter: ute av den fremtidige planleggingen og kladden, uten
+    tilgang og påminnelser, og historikken står (A-NY-05, K-MED-3, K-VAR-3).
+
+Forløpet er også prøvd med startdagen flyttet 8–30 dager frem (alle ukedager
+og over julen).
+
+**I nettleseren** (`src/__tests__/qa/personalarbeidsforlop.ts`, A1–A18, i
+Sandkasse i det lokale testmiljøet, med «Vis som»): kollegaen registrerer
+Ferie med flervalg og Ønske om fri; vaktplanansvarlig lager forslag, ser
+kladden stiplet, overtar en vakt i kladden, åpner «Vis vurdering» og
+vaktbelastningen og publiserer; kollegaen ser vaktene i kalenderen, «Mine
+vakter» og «Dagen i dag», uten kladd; et vaktbytte med «Bytt vaktdager» og
+Angre; varselvalgene lagres og står etter ny innlasting. Hele forløpet går én
+gang med mus, én gang med **bare tastaturet** (også publiseringen og byttet
+med «Flytt», piltastene og Ctrl+Z) og én gang på **smal skjerm med berøring**
+i lyst og mørkt tema, også flytting med langt trykk og dra, «Vis vurdering»,
+vaktbelastningen og påminnelsesvalgene. Ingen side ruller sidelengs. Perioden
+er mandag–fredag i den første hele arbeidsuka etter i dag uten helligdag og
+innenfor én måned (`arbeidsuke.ts`, testet for alle ukedager, helligdager og
+månedsskifter), så kjøringen ikke avhenger av datoen. Skriptet berører bare
+det det selv legger inn, også etter et avbrudd midt i (kladden og
+kladdcellene fjernes eksplisitt; prøvd med `QA_AVBRYT_ETTER=A2`), og A18
+kontrollerer at Sandkasse er som før. Står det en kladd i Sandkasse fra før,
+begynner ikke kjøringen, og kladden står urørt (prøvd). Hver gjennomgang
+begynner med administratorens påminnelser i Sandkasse fjernet og
+påminnelsene og endringsvarselet av, uansett hva administratoren hadde fra
+før; ryddingen setter valgene tilbake (prøvd med begge på og to påminnelser
+fra før, etter en hel kjøring og etter et avbrudd). Hver gjennomgang begynner
+også uten registreringer (dermed uten låste) og uten datolåser i Sandkasse
+D0–D4, så forslaget lages for en tom uke og A15 flytter til en tom dag; det
+som sto der fra før, settes tilbake og kontrolleres i A18 (prøvd med Forskning
+hos Alma D1 og en låst vakt og en datolås D0 fra før, etter en hel kjøring og
+etter et avbrudd etter A15). Før noe endres, kontrollerer skriptet
+testforutsetningene: ingen kladd i Sandkasse, oppsettet som gjelder hver dag
+D0–D4, er pilotoppsettet (versjon 1, som `*_personal_utproving.sql` lager), og
+medarbeiderne som er med i perioden, er de syntetiske derfra, med hele
+perioden, de samme kvalifikasjonene og uten vaktandel. Er en ikke oppfylt,
+begynner ikke kjøringen, den sier hvilken, og ingenting endres (prøvd med
+Almas kvalifikasjoner for Vakt 1 og Vakt 2 fjernet). Smal skjerm går med
+**bare berøring**: menyen, fanene, visningsbryteren, «I dag» og «Neste»,
+sløret som lukker bunnarket, «Lukk» i vurderingen og bryterne trykkes der de
+står, uten adresser, taster eller programmatiske klikk. Bare «Vis som»
+(prøvingens rollebytte) og datofeltene i forslaget settes som felt.
+
+### Rettet i P7b
+
+- **Besatte vakter sto som «Udekket» for kolleger.** Lesemodellen gir
+  kvalifikasjonene bare dem som planlegger (`personal_grunnlag`). Appen regnet
+  derfor hver vakt som ugyldig for en kollega, så «Dagen i dag» viste «Vakt 1 –
+  Udekket» med navnet rett under, og datoene i kalenderen var merket
+  «Udekket». Det gjaldt alle med rollen kollega, ikke bare «Vis som». Nå sier
+  kalenderen (`personal_kalender`) selv fra, for roller som ikke får
+  kvalifikasjonene, når en registrering står på en medarbeider som ikke er
+  kvalifisert for statusen den dagen (`ukvalifisert`), etter kvalifikasjonene
+  slik de er lagret nå (migrasjonen `*_personal_dekning_for_kolleger.sql`).
+  Appen regner dekningen ut fra dette flagget og ingenting annet. En kollega
+  ser derfor de samme udekkede plassene som vaktplanansvarlig, også når en
+  kvalifikasjon er avsluttet etter publiseringen, uten å få periodene,
+  historikken eller fritaket. Tilgangen og fordelings- og publiseringsreglene
+  er uendret. Funnet i A6, A12 og A17. Testene (`dekningkolleger.test.ts`, mot
+  databasen, og `kalenderdata.test.ts`) viser begge rollene på forsiden og i
+  kalenderen for en ordinær gyldig vakt, en reelt tom plass, en publisert vakt
+  med senere avsluttet kvalifikasjon (udekket for begge), en historisk gyldig
+  vakt og en upublisert dag, og at serveren ikke gir kalenderen uten tilgang.
+  En kalender som står åpen, følger med: når dørklokken ringer for
+  grunnlaget (kvalifikasjonene eller oppsettet er endret), hentes alle
+  månedene som er hentet, på nytt for slike roller, og et svar som var
+  underveis, forkastes (`Kalenderdata.tsx`). `dekningsanntid.test.tsx` viser
+  det for kollega og vaktplanansvarlig mot databasen, i kalenderen og på
+  forsiden, uten ny innlasting: kvalifikasjonen avsluttes og gis igjen, en
+  tidligere hentet måned vises igjen, et gammelt svar kommer etter endringen,
+  og kravet om kvalifikasjon tas bort og settes tilbake i oppsettet. Fordi
+  dekningen for slike roller bygger både på grunnlaget (om statusen krever
+  kvalifikasjon) og på registreringene, vises de som én oppdatering: fra
+  dørklokken ringer for grunnlaget til både grunnlaget og alle månedene er
+  hentet etter ringingen, står det forrige, samstemte bildet, merket som under
+  oppdatering, og månedene som hentes imens, vises sammen med det nye
+  grunnlaget. Testen holder tilbake svaret på grunnlaget og på måneden hver for
+  seg, med kravet slått på og av, og kontrollerer mellomtilstanden før svaret
+  slippes; også en ny ringing mens den første oppdateringen pågår (det
+  forbigåtte grunnlagssvaret avslutter den ikke) og frakobling og tilkobling.
+  Grunnlaget og kalenderen svarer også med grunnlagets dørklokke, lest i samme
+  uttrykk som resten av svaret (`grunnlagsklokke`), og vises bare sammen når
+  klokkene er like: er grunnlaget endret mellom de to lesningene, hentes begge
+  på nytt (høyst tre ganger, så «Prøv igjen»), også før dørklokken har ringt
+  for endringen, ved første henting og etter tilkobling. Testen lar selve
+  lesningene havne på hver sin side av en endring i oppsettet uten ringing, i
+  begge rekkefølger, ved første henting og etter tilkobling, og kontrollerer at
+  ingen tegning viser et blandet bilde som ferdig oppdatert. Det samme gjelder
+  når bare grunnlaget hentes på nytt (ved midnatt eller direkte fra kalenderen)
+  og er fra en annen versjon enn de hentede månedene: allerede i første tegning
+  vises det forrige, samstemte bildet som under oppdatering, til alt er hentet
+  på nytt sammen; testen prøver begge veiene med kravet slått på og av
+  (`dekningsanntid.test.tsx`; `dekningkolleger.test.ts` viser at klokkene er
+  like for begge rollene og endres med kvalifikasjonene og oppsettet).
+- **Teknisk ordlyd ved publisering** (A-NY-15): «Databasen fant N udekkede
+  plasser, mens planen her viser M» er nå «Kalenderen er endret av en annen
+  imens: nå står N plasser udekket, ikke M».
+- **Ny test for dager som er passert siden publiseringen** (K-KLA-8): de står
+  ved tilbaketrekking, også når de er rettet siden, og bare dagene fra i dag
+  gjenopprettes og blir kladd igjen (`vaktplan.test.ts`).
+- **Observert, ikke rettet:** trykker vaktplanansvarlig «Publiser forslag»
+  rett etter en endring i kalenderen, før fanen har hentet kladden på nytt,
+  avvises trykket med «Kladden er endret mens bekreftelsen sto åpen», og planen
+  hentes på nytt; et nytt trykk publiserer. Ingenting publiseres feil
+  (versjonskontrollen virker), men meldingen nevner en bekreftelse som ikke var
+  åpen. Sett i ett av fire forsøk på smal skjerm; kontrollen trykker nå på nytt
+  slik en bruker ville gjort.
+- **Akseptmatrisen, P6:** ordlyden om hva varselet åpner og hva låseskjermen
+  viser, er rettet etter runde 8 i P6 (se merknad 3 under).
+
+### Akseptmatrisen: det som sto igjen etter P7a
+
+| Rad | Status | Prøvd av |
+| --- | --- | --- |
+| A-BOB-01, infoboblen på forsiden | Oppfylt i appen; trykk på telefon gjenstår (fysisk enhet) | `forsidepaneler.test.tsx` |
+| A-VAN-04, årsaken ved 0 % i «Vis vurdering» | Oppfylt | `dutyShare.test.ts`, `Vurdering.tsx` |
+| A-REG-04, A-REG-06 | Oppfylt (P4e) | `reglerfane.test.tsx`, K18 |
+| A-PUB-07 | Oppfylt | `fordelingsfasit.test.ts`, K17, arbeidsforløpet steg 5 |
+| A-PUB-09, også varslene | Oppfylt | `vaktplan.test.ts`, arbeidsforløpet steg 9 |
+| A-FKL-01–02 | Oppfylt | `fordelingsendepunkt.test.ts`, `kladdlag.test.tsx`, K17, A4/A11/A16 |
+| A-BEL-01–06 | Oppfylt | `fordelingsendepunkt.test.ts`, `forsidepaneler.test.tsx`, K17, F4, arbeidsforløpet steg 5 |
+| A-NY-05, K-MED-3 | Oppfylt for tilgang, planlegging og varsler. Oppbevaringstiden avklares med virksomheten (B9) | `medarbeidere.test.ts`, `paaminnelser.test.ts`, arbeidsforløpet steg 10 |
+| A-NY-08 | Oppfylt | `paaminnelser.test.ts`, K13, arbeidsforløpet steg 6–7 |
+| A-NY-09, A-NY-10 | Oppfylt, med rettingen over | `forsidepaneler.test.tsx`, F1–F5, A6 |
+| A-NY-11 | Oppfylt i databasen og appen; leveringen krever fysiske enheter, og låseskjermen avklaringen (B7) | `paaminnelser.test.ts`, `paaminnelsesvalg.test.tsx`, kalendervarsler K1–K15 |
+| A-NY-15 | Oppfylt, med rettingen over | Gjennomgang av `src/personal/`; de avanserte valgene er skjult (K18) |
+| A-UX-05, profilbilder | Avklares med virksomheten (§8.13); initialer til da | — |
+| A-NY-02, K-SKJ-6 | Avvik som i P7a (merknad 1) | — |
+| K-KON-3 | Oppfylt (P4e) | `reglerfane.test.tsx` |
+| K-KLA-1 | Oppfylt | `forsidepaneler.test.tsx`, `paaminnelser.test.ts`, F1, arbeidsforløpet |
+| K-KLA-8 | Oppfylt, også passerte dager | `vaktplan.test.ts` |
+| K-UI-1 | Oppfylt for hele matrisen, med avvikene og avklaringene under | Denne kontrollen |
+| K-UI-2 | Oppfylt i nettleseren: hele forløpet med bare tastatur og på smal skjerm med bare berøring (menyen, fanene, visningsbryteren, «I dag»/«Neste», sløret over bunnarket, «Lukk» i vurderingen og bryterne trykkes; ingen adresser, taster eller programmatiske klikk), også langt trykk. «Vis som» og datofeltene settes som felt. P7a viste til K6 og K11 for berøring, men K6 bruker mus og K11 bare trykk. Ekte fingre på fysiske enheter står under | K2, K7, A9–A13, A14–A17 |
+| K-UI-3 | Oppfylt, også vurderingen, belastningen med forslag og påminnelsesvalgene på smal skjerm i lyst og mørkt tema | K11, K12, K15, F5, Y5, A14–A17 |
+| K-UI-4 | Oppfylt | `forsidepaneler.test.tsx`, F1 |
+| K-VAR-1–3 | Oppfylt | `paaminnelser.test.ts`, `personal.samtidighet.test.ts`, kalendervarsler og chatvarsler |
+| K-VAR-4 | Krever fysiske enheter | Se under |
+
+Endringene etter P7a (#646, #648, #652) motsier ingen rad i matrisen, og alle
+føringene i endringsloggen fra kalenderen gjelder bare systemarkitekter
+(K-SKJ-2). To setninger i P7a er foreldet: «P2–P4 sender ingen varsler»
+(P6 sender påminnelser, med fast tekst på låseskjermen) og BEL-raden, der
+A-BEL-06 nå er oppfylt.
+
+### Ytelse
+
+Målt på nytt med den samme kontrollen som i P7a (`personalytelse.ts`, 30
+syntetiske medarbeidere og et helt år), på skymaskinen uten annen last:
+
+| Måling | P7b | P7a | Frist |
+| --- | --- | --- | --- |
+| Året hentes fra databasen | 0,1–0,6 s | 0,5–0,6 s | 1 s (K-DAT-6) |
+| Helåret tegnet fra ny innlasting | 2,9 s | 2,3–2,8 s | 4 s |
+| Bytte til helår med hurtigtasten | 2,0 s | 1,5–1,8 s | 2,5 s |
+| Helåret på smal skjerm | 2,4 s | — | 2,5 s |
+| Statusboblen i helåret | 0,2–0,3 s | 0,19 s | 0,5 s |
+| Ett steg med piltastene | 0,11–0,2 s | 0,1–0,15 s | 0,3 s |
+| Dag, uke og måned | under 0,4 s | under 0,3 s | 2,5 s |
+| Forslag for 366 dager (`ytelse.test.ts`) | grønn | 2,7–2,9 s | 20 s |
+
+Kalenderen gjør nå litt mer for kolleger (vurderingen av kvalifikasjonen per
+vakt). Mot Postgres 17 med 30 medarbeidere og 6 960 registreringer i året tok
+`personal_kalender` 0,17 s for lokal administrator, 0,11 s for
+vaktplanansvarlig og 0,15 s for en kollega; kollegaen er nå med i K-DAT-6-testen
+i `personal.samtidighet.test.ts`.
+
+Alt er innenfor fristene, men helåret er blitt litt tregere siden P7a
+(designendringene i helåret, #646–#652), og på smal skjerm er marginen liten.
+Mens hele testsuiten gikk samtidig, gikk helåret på smal skjerm over fristen
+(2,7–3,2 s). Det er ikke et problem med 30 medarbeidere på en vanlig PC, men
+bør prøves på en vanlig telefon (fysiske enheter, under). Blir det for tregt,
+er tiltaket fortsatt å tegne bare de synlige ukene.
+
+### Fortolkningen er upåvirket
+
+Ingen PR fra Personal har endret fortolkningen: verken `src/regler/`,
+`src/forslag/`, dataene i `src/data/` (bare føringer i endringsloggen) eller
+domenet for analysene (`src/domain/`, utenom adressene til kalenderen i
+`rute.ts`). Felles filer Personal har endret (`App.tsx`, `sidekode.ts`,
+forsidens paneler, varslene), importeres ikke av fortolkningen, og
+personalmigrasjonene berører bare skjemaet `personal`, ett varselformål og to
+funksjoner for eget medlemskap. Testene for fortolkningen er kjørt særskilt og
+er grønne: `fortolkningUendret.test.ts` (all klinisk output lik), fortolkning
+per fagmiljø, redigering og hurtigtaster, intervall- og scenarioregler,
+kommentarene, rus, THC, BE i urin, EtG, analyttkatalogen, domenet og
+navigasjonen (74 filer, 1 981 tester).
+
+### Kontroller som krever fysiske enheter
+
+Nettleserkontrollene etterligner berøring, smal skjerm og varsler. Dette kan
+bare bekreftes på ekte enheter:
+
+| Kontroll | Prøvd i nettleseren | Gjenstår på enheten |
+| --- | --- | --- |
+| Varsler med appen lukket (K-VAR-4): PC/Mac, Android, iPhone/iPad fra Hjem-skjermen | Påslag, planlegging, fast tekst, trykk åpner Kalender, utlogging og kontobytte (kalendervarsler K1–K15), med en etterlignet push-tjeneste | At varselet faktisk kommer til rett tid gjennom den ekte tjenesten, også med appen lukket; låseskjermen viser bare «OUSFAR: Du har et nytt varsel»; trykket åpner Kalender fra Hjem-skjermen på iPhone |
+| Varsel ved endring (B10) | I databasen | Ett varsel på enheten etter en endring i egen vakt |
+| Flytting med langt trykk og dra (A-FLY-08, A-FLY-09) | Etterlignet berøring (A15) | Ekte fingre på iPhone og Android: rulling, kantrulling, markøren foran fingeren, presist slipp |
+| Bunnarket og infoboblene ved trykk (A-BOB-01, A-MRK-03) | Smal skjerm med berøring (K11, A14) | Tastaturet på skjermen mens merknaden skrives, rotasjon, trykk på en merknad på forsiden på iPhone |
+| Datovelgerne i «Lag forslag» | Bare med `fill` (det hodeløse skallet tar ikke imot sifrene) | At datoene kan skrives og velges på telefon og PC |
+| Skjermleser (VoiceOver, TalkBack) | Roller og navn | At kalenderen, bunnarket og belastningen leses opp forståelig |
+| Ytelsen på en vanlig telefon | Skymaskinen (Y5) | Helåret med et helt år på telefon |
+| Den runde knappen nederst på smal skjerm | Skjermbilder | Om den dekker noe viktig i kalenderen |
+
+### Sjekkliste for Peders praktiske produktaksept
+
+I den publiserte appen, i fagmiljøet **Sandkasse** (bare syntetiske
+medarbeidere). Bruk «Vis som» øverst i kalenderen for å bytte rolle. Ingenting
+her påvirker andre fagmiljøer.
+
+1. **PC:** Åpne Personal → Kalender. Bla i dag, uke, måned og helår, også med
+   tastene D, U, M, H og T.
+2. **Som kollega** («Vis som» → Kollega og en medarbeider): legg inn Ferie over
+   noen dager og Ønske om fri. Prøv å endre en vakt du har: det skal avvises.
+3. **Som vaktplanansvarlig:** fanen Vaktfordeling → Lag forslag for to uker.
+   Se at forslaget står stiplet, flytt eller bytt en vakt, åpne «Vis vurdering»
+   og vaktbelastningen, og trykk Publiser forslag.
+4. **Som kollega igjen:** se vaktene i kalenderen, i «Mine vakter» og i «Dagen
+   i dag» på forsiden. «Udekket» skal stå på de samme plassene som
+   vaktplanansvarlig ser som udekket, og ikke på en vakt med et navn som er
+   gyldig.
+5. **Vaktbytte:** som vaktplanansvarlig, dra en vakt til en annen dag med en
+   annens vakt og velg «Bytt vaktdager». Angre med Ctrl+Z.
+6. **Som lokal administrator:** fanen Regler. Endre et bemanningsbehov, se
+   virkningen før lagring, og avbryt.
+7. **Telefon (iPhone og Android):** legg OUSFAR til på Hjem-skjermen og åpne
+   den derfra. Gjør steg 2 og 4 der, og dra en status til en annen dag med
+   langt trykk.
+8. **Varsler:** nederst i «Mine vakter», slå på en påminnelse for Vakt 1 og
+   varsel ved endring. Gi deg selv en vakt i morgen (som vaktplanansvarlig) og
+   publiser. Lukk appen og se at påminnelsen kommer til tiden, og at
+   låseskjermen bare viser «OUSFAR: Du har et nytt varsel». Gjør det på PC,
+   Android og iPhone.
+9. **Til slutt:** trekk tilbake publiseringen (Vaktfordeling, innen 24 timer),
+   eller fjern vaktene du la inn, så Sandkasse er ryddig.
+
+Noter det som er uklart, tregt eller ser feil ut, så retter vi det.
+
+### Gjenstående avvik og avklaringer før ordinær bruk
+
+Teknisk er alle kriteriene i matrisen kontrollert, med disse unntakene:
+
+1. **Aktiveringen er en migrasjon** (K-SKJ-6, A-NY-02): uendret fra P7a,
+   merknad 1. Godkjenningen for et bestemt fagmiljø føres inn med én rad i en
+   migrasjon; bryteren slås på i appen.
+2. **Fysiske enheter:** tabellen over, særlig K-VAR-4. Krever Peders
+   praktiske prøving (sjekklisten).
+3. **Låseskjermen (B7):** enheten viser alltid den faste teksten. Sier
+   virksomheten ja til «Vakt 1 i morgen» på låseskjermen, trengs en
+   kodeendring i tillegg til raden i `personal.varselinnhold`.
+4. **Avklaringen med ansvarlig virksomhet (§3.4, §8.13)** før `på` i et
+   virkelig fagmiljø: formålet og dataminimeringen, rollene, oppbevaringstid og
+   sletting (B9), revisjonssporet og hvem som ser det, innholdet i varslene
+   (B7), profilbilder (A-UX-05), restrisikoen ved det skjermede vaktfritaket og
+   hvem i virksomheten som er ansvarlig.
+5. **Peders ja** til produktet etter den praktiske prøvingen, og deretter
+   til aktivering for OUS Klinisk farmakologi (P7, §8.11). Første plan starter
+   fra blanke ark.
+6. **Endringsloggen:** når kalenderen tas i bruk, skrives én føring for alle
+   (P7a, «Kartlagt, ikke aktivert»).
