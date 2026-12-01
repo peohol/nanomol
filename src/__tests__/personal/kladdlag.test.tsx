@@ -1465,27 +1465,34 @@ describe('kladden i kalenderen', () => {
     /** Overskriftene i vaktbelastningstabellen. */
     async function belastningskolonner() {
       const tabell = await screen.findByRole('table', { name: /^Vaktbelastning for/ })
-      return { tabell, kolonner: within(tabell).getAllByRole('columnheader').map((th) => th.textContent?.trim() ?? '') }
+      // Navnet uten forklaringen bak info-ikonet.
+      const navn = (th: HTMLElement) => (th.querySelector('.vaktfordeling__kolonne')?.firstChild ?? th).textContent?.trim() ?? ''
+      return { tabell, kolonner: within(tabell).getAllByRole('columnheader').map(navn) }
     }
 
-    it('«Vis vurdering» viser den som har plassen som valgt, uten tall for vaktplanansvarlig, og belastningen viser kladden uten forventet antall', async () => {
+    it('«Vis vurdering» viser den som har plassen og at den er endret for hånd, uten tall for vaktplanansvarlig, og belastningen viser kladden uten forventet antall', async () => {
       await kladdcelle('Alma Berg', dag[0]!, V1)
       const u = await visFanen()
       await screen.findByText(/1 endring\./)
       await u.click(screen.getByRole('button', { name: /Vis vurdering av vakt 1/ }))
       const dialog = within(await screen.findByRole('dialog'))
-      const alma = (await dialog.findByText('Alma Berg')).closest('li') as HTMLElement
-      expect(alma.dataset.dom).toBe('chosen')
-      expect(within(alma).getByText('Valgt')).toBeTruthy()
-      expect(dialog.queryByText(/dårligere planen blir/)).toBeNull()
+      const alma = (await dialog.findByText('Alma Berg')).closest('section') as HTMLElement
+      // Lagt i kladden for hånd, uten forslag: ikke presentert som fordelingens valg (A-FKL-03).
+      expect(within(alma).getByText('Endret for hånd')).toBeTruthy()
+      expect(within(alma).getByText(/ikke valgt av fordelingen/)).toBeTruthy()
+      expect(dialog.queryByText('Automatisk forslag')).toBeNull()
+      expect(dialog.queryByText(/samlede målene/)).toBeNull()
       expect(dialog.getAllByRole('listitem').some((li) => li.dataset.dom === 'possible' && /\d/.test(li.textContent ?? ''))).toBe(false)
       await u.click(dialog.getByRole('button', { name: /^Lukk/ }))
 
       const { tabell, kolonner } = await belastningskolonner()
-      expect(kolonner).toEqual(['Medarbeider', 'Ledige dager', 'Vakter', 'I kladden', 'Etter'])
+      expect(kolonner).toEqual(['Medarbeider', 'Vakter fra før', 'Endring', 'Vakter etter publisering'])
       const rad = within(tabell).getByRole('rowheader', { name: /Alma Berg/ }).closest('tr') as HTMLElement
       const celler = within(rad).getAllByRole('cell').map((c) => c.textContent)
-      expect(celler[kolonner.indexOf('I kladden') - 1]).toBe('1')
+      expect([celler[kolonner.indexOf('Vakter fra før') - 1], celler[kolonner.indexOf('Endring') - 1], celler[kolonner.indexOf('Vakter etter publisering') - 1]]).toEqual(['0', '+1', '1'])
+      // Overskriften har tidsrommet med datoene, og «Ledige dager» er borte.
+      expect(screen.getByRole('heading', { name: /^Vaktbelastning \d{1,2}\. / })).toBeTruthy()
+      expect(screen.queryByText(/begge dagene med|Ledige dager/)).toBeNull()
       expect(screen.getByText(/vises bare for den som har myndighet over vaktfritak/)).toBeTruthy()
     })
 
@@ -1574,12 +1581,12 @@ describe('kladden i kalenderen', () => {
       const u = await visFanen('arkitektB')
       await screen.findByText(/1 endring\./)
       const { kolonner } = await belastningskolonner()
-      expect(kolonner).toEqual(['Medarbeider', 'Ledige dager', 'Vakter', 'I kladden', 'Etter', 'Forventet', 'Avvik'])
+      expect(kolonner).toEqual(['Medarbeider', 'Vakter fra før', 'Endring', 'Vakter etter publisering', 'Forventet', 'Avvik'])
       expect(screen.queryByText(/vises bare for den som har myndighet over vaktfritak/)).toBeNull()
       expect(screen.getAllByText(/for få|for mange|som forventet/).length).toBeGreaterThan(0)
       await u.click(screen.getByRole('button', { name: /Vis vurdering av vakt 1/ }))
       const dialog = within(await screen.findByRole('dialog'))
-      await dialog.findByText(/dårligere planen blir med medarbeideren i stedet/)
+      await dialog.findByText(/de samlede målene ville endret seg/)
     })
   })
 })

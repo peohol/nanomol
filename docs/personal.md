@@ -229,9 +229,10 @@ Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   grensen.
 - **Vaktbelastningen skal kunne etterprøves.** En oversikt viser per
   medarbeider og vakttype antall, forventet antall og avvik over et valgt
-  tidsrom. Med et forslag vises også antall i forslaget, samlet etter
-  publisering og avviket etterpå, over det samme tidsrommet. En vakt som
-  flyttes til en annen, telles bare én gang.
+  tidsrom. Med et forslag vises vaktene fra før, endringen (lagt til minus
+  fjernet) og antallet etter publisering, med avviket etterpå, over det
+  samme tidsrommet. En vakt som flyttes til en annen, telles bare én gang
+  (personal-design.md §5, P7c).
 
 **Fasit (syntetiske medarbeidere A og B):**
 
@@ -338,11 +339,12 @@ jevnes ut senere. Avstand mellom vakter og jevn belastning gjelder fortsatt,
 og manglende historiske registreringer gir ingen kunstig vaktgjeld.
 
 **Oversikten over vaktbelastning** viser per medarbeider vaktandel (ett tall,
-eller spennet når den varierer i tidsrommet), praktisk tilgjengelighet
-(dager med vakt der medarbeideren var ledig, av dagene vedkommende kunne hatt
-vakten), forventet og faktisk antall, avvik, og hvordan et forslag endrer
-avviket. Forventet antall og avvik vises bare for roller med
-fritaksmyndighet (se lesemodellen under).
+eller spennet når den varierer i tidsrommet), forventet og faktisk antall,
+avvik, og hvordan et forslag endrer antallet og avviket. Den praktiske
+tilgjengeligheten (dager med vakt der medarbeideren var ledig) avgjør bare
+hvem som står i oversikten; den vises ikke som eget tall (fjernet i P7c,
+#672, fordi den ikke var selvforklarende). Forventet antall og avvik vises
+bare for roller med fritaksmyndighet (se lesemodellen under).
 
 **Fasit (syntetiske medarbeidere):**
 
@@ -1291,8 +1293,8 @@ bindende detaljspesifikasjon.
   når noe utenfor planen kan være endret, så tilgangen til fanen følger med.
   Hver rad lenker til `#/kalender/dag/<dato>`. Nederst i fanen står
   Vakttall (A-BEL-06, `Vakttall.tsx`): bare antallet vakter per vakttype og
-  medarbeider i den publiserte planen, for 3 eller 12 måneder eller et
-  selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
+  medarbeider i den publiserte planen, for 3 eller 12 hele kalendermåneder
+  eller et selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
   fritak; aldri forventet, avvik, vaktandel eller ledige dager. Alle som er
   med i kalenderen minst én dag i tidsrommet, står i tabellen, også med 0
   (ingen vakter av typen); utvalget avhenger ikke av fritak, vaktandel,

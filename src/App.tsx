@@ -23,6 +23,7 @@ import { CopyFlash } from './components/CopyFlash'
 import { Senere } from './components/Senere'
 import { ruteAv } from './components/Kopibevis'
 import { Idelag } from './components/ideer/Idelag'
+import { Installasjonsprove } from './components/installasjon/Installasjonsprove'
 import { Administrasjon } from './components/konto/Administrasjon'
 import { Kontomeny } from './components/konto/Kontomeny'
 import { Varselknapp } from './components/varsler/Varselknapp'
@@ -1278,6 +1279,7 @@ function Arbeidsflate({
             {/* Vinduene hovedmenyen åpner under Apputvikling og Administrasjon. */}
             <Idelag />
             <Administrasjon />
+            <Installasjonsprove />
 
             {endringsside && (
               <FaginnholdskildeProvider kilde={faginnhold}>

@@ -97,6 +97,12 @@ export interface Kladdforslag {
   foreldet?: boolean;
   /** Grunnlaget forslaget ble laget fra, når det er regnet ut her (`forslagsgrunnlag`). */
   grunnlag?: string;
+  /**
+   * Kladdrevisjonen da forslaget ble lagret: en kladdcelle med høyere
+   * revisjon er endret for hånd etter forslaget (`vaktensOpphav`). Mangler
+   * for forslag lagret før den ble innført.
+   */
+  celleklokke?: number;
 }
 
 export interface Kladd {
@@ -181,6 +187,24 @@ export function publisertKladdTilstand(op: PlannerState, kladd: Kladd | null, to
     return naa?.exempt && naa.statusId === e.statusId ? { ...uten, exempt: true } : uten;
   });
   return { ...v, state: { ...v.state, entries } };
+}
+
+/**
+ * Hvordan en vakt i planen med kladden kom dit (A-FKL-03): `forslag` når det
+ * automatiske forslaget satte eller beholdt den (cellen er ikke endret etter
+ * forslagets celleklokke, og dagen er i forslagets periode), `manuell` når
+ * kladdcellen er endret for hånd etter forslaget eller kladden ikke har noe
+ * forslag for dagen, `kladd` når forslaget er lagret uten celleklokke (så det
+ * ikke kan avgjøres), og `plan` når vakten står i den operative planen uten
+ * kladdcelle. `celle` er kladdcellen som er lagt over (`Kladdvisning.anvendt`).
+ */
+export type Vakteopphav = 'forslag' | 'manuell' | 'kladd' | 'plan';
+
+export function vaktensOpphav(forslag: Kladdforslag | undefined, celle: Kladdcelle | undefined, dato: IsoDate): Vakteopphav {
+  if (!celle) return 'plan';
+  if (!forslag || dato < forslag.request.from || dato > forslag.request.to) return 'manuell';
+  if (forslag.celleklokke === undefined || celle.revisjon === undefined) return 'kladd';
+  return celle.revisjon > forslag.celleklokke ? 'manuell' : 'forslag';
 }
 
 /** Vaktene etter publisert dato blir kladd fra i dag. Passerte dager står i den operative planen. */

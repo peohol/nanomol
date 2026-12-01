@@ -11,11 +11,12 @@
  * ikke), også når den er justert for hånd. Uten nettverk og uten nøkler, så
  * de prøves for seg.
  */
-import { assessSlots, workload, type AllocationRequest, type CandidateExplanation, type Workload } from '@delt/personal/allocation'
+import { assessSlots, workload, type AllocationRequest, type CandidateExplanation, type UnassessedReason, type Workload } from '@delt/personal/allocation'
 import { DomainError } from '@delt/personal/commands'
-import { publisertKladdTilstand, type Kladd } from '@delt/personal/kladd'
+import { publisertKladdTilstand, vaktensOpphav, type Kladd, type Kladdvisning, type Vakteopphav } from '@delt/personal/kladd'
 import { seesExemptionDetails } from '@delt/personal/permissions'
-import type { IsoDate, PlannerState } from '@delt/personal/types'
+import { cellKey } from '@delt/personal/rules'
+import type { IsoDate } from '@delt/personal/types'
 import { ENDRET_OPPSETT, gjeldendeI, grunnlagstidsrom, type Fordelingsgrunnlag } from './forslag'
 
 export const PASSERT = 'Passerte dager vurderes ikke.'
@@ -26,9 +27,31 @@ export type Kandidatvurdering = Pick<CandidateExplanation, 'personId' | 'name' |
 /** Én plass av vakttypen den dagen: den som har den (eller ingen), og hver medarbeider. */
 export interface Plassvurdering {
   personId: string | null
+  /** Hvordan vakten kom dit (A-FKL-03), når plassen er besatt. */
+  opphav?: Vakteopphav
   /** Plassen trengs, men det er ikke plass til en til. */
   sperret?: string
   kandidater: Kandidatvurdering[]
+}
+
+/** Hvorfor en vakt av typen den dagen ikke er en plass (`UnassessedReason`), på norsk. */
+export type Annengrunn = 'laast' | 'publisert' | 'ugyldig' | 'overskudd'
+
+const GRUNN: Record<UnassessedReason, Annengrunn> = { locked: 'laast', published: 'publisert', invalid: 'ugyldig', surplus: 'overskudd' }
+
+/**
+ * En vakt av typen den dagen som ikke er en plass fordelingen vurderer: låst,
+ * publisert uten tillatelse, åpen men i strid med reglene nå (fordelingen
+ * fjerner den), eller åpen og utover behovet (fordelingen lar den stå).
+ */
+export interface Annenvakt {
+  personId: string
+  name: string
+  grunn: Annengrunn
+  /** Regelbruddet, for `ugyldig`. */
+  problem?: string
+  /** Hvordan vakten kom dit, for de åpne (`ugyldig` og `overskudd`). */
+  opphav?: Vakteopphav
 }
 
 export interface Vurdering {
@@ -37,6 +60,7 @@ export interface Vurdering {
   /** Om tallene er med (`seesExemptionDetails`). */
   detaljert: boolean
   plasser: Plassvurdering[]
+  andre: Annenvakt[]
 }
 
 /**
@@ -52,8 +76,8 @@ export function vurderingsforesporsel(kladd: Kladd | null, dato: IsoDate, iDag: 
   return { from: dato, to: dato, mode: 'repair', allowPublished: !!kladd?.tillatPublisert }
 }
 
-/** Planen slik den blir når kladden publiseres nå (ikke konfliktene), med fritakene som da står. */
-const medKladden = (g: Fordelingsgrunnlag): PlannerState => publisertKladdTilstand(g.op, g.kladd.kladd, g.iDag, gjeldendeI(g)).state
+/** Planen slik den blir når kladden publiseres nå (ikke konfliktene), med fritakene som da står, og cellene som er lagt over. */
+const medKladden = (g: Fordelingsgrunnlag): Kladdvisning => publisertKladdTilstand(g.op, g.kladd.kladd, g.iDag, gjeldendeI(g))
 
 /** Kaster når grunnlaget er lest for et annet tidsrom enn `request` krever nå. */
 function krevTidsrom(g: Fordelingsgrunnlag, fra: IsoDate, til: IsoDate) {
@@ -65,9 +89,15 @@ export function lagVurdering(g: Fordelingsgrunnlag, request: AllocationRequest, 
   const t = grunnlagstidsrom(g.op, request, g.iDag)
   krevTidsrom(g, t.fra, t.til)
   const detaljert = seesExemptionDetails(g.rolle)
-  const plasser = assessSlots(medKladden(g), request, dato, statusId, g.iDag, { detailed: detaljert }).map(
+  const v = medKladden(g)
+  const lagtOver = new Map(v.anvendt.map((c) => [cellKey(c.personId, c.date), c]))
+  const forslag = g.kladd.kladd?.forslag
+  const opphav = (personId: string) => vaktensOpphav(forslag, lagtOver.get(cellKey(personId, dato)), dato)
+  const dag = assessSlots(v.state, request, dato, statusId, g.iDag, { detailed: detaljert })
+  const plasser = dag.slots.map(
     (p): Plassvurdering => ({
       personId: p.personId,
+      ...(p.personId ? { opphav: opphav(p.personId) } : {}),
       ...(p.blocked ? { sperret: p.blocked } : {}),
       kandidater: p.candidates.map(({ personId, name, verdict, delta, breakdown, reason }) => ({
         personId,
@@ -79,7 +109,17 @@ export function lagVurdering(g: Fordelingsgrunnlag, request: AllocationRequest, 
       })),
     }),
   )
-  return { dato, statusId, detaljert, plasser }
+  const navn = new Map(v.state.people.map((x) => [x.id, x.name]))
+  const andre = dag.others.map(
+    (o): Annenvakt => ({
+      personId: o.personId,
+      name: navn.get(o.personId) ?? '',
+      grunn: GRUNN[o.reason],
+      ...(o.problem ? { problem: o.problem } : {}),
+      ...(o.reason === 'invalid' || o.reason === 'surplus' ? { opphav: opphav(o.personId) } : {}),
+    }),
+  )
+  return { dato, statusId, detaljert, plasser, andre }
 }
 
 /**
@@ -90,7 +130,7 @@ export function lagVurdering(g: Fordelingsgrunnlag, request: AllocationRequest, 
 export function lagBelastning(g: Fordelingsgrunnlag, fra: IsoDate, til: IsoDate): Workload {
   krevTidsrom(g, fra, til)
   const kladd = g.kladd.kladd
-  const proposal = kladd && (kladd.celler.length || kladd.forslag) ? { state: medKladden(g), from: kladd.fra, to: kladd.til } : undefined
+  const proposal = kladd && (kladd.celler.length || kladd.forslag) ? { state: medKladden(g).state, from: kladd.fra, to: kladd.til } : undefined
   return workload(g.op, fra, til, g.iDag, { ...(proposal ? { proposal } : {}), exemptionDetails: seesExemptionDetails(g.rolle) })
 }
 

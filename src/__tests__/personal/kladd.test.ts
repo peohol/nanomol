@@ -20,6 +20,9 @@ import {
   trekkTilbake,
   utvidelseHinder,
   type Kladd,
+  type Kladdcelle,
+  type Kladdforslag,
+  vaktensOpphav,
 } from '@delt/personal/kladd'
 import { added, d, makeState } from './fixtures'
 
@@ -407,5 +410,27 @@ describe('en manuell endring som utvider kladden (B19, OUSFAR)', () => {
     expect(() => fordelEndring(uten, k, v, added(v, d('f4', langt, S.duty1)), IDAG)).toThrow(/høyst 366 dager/)
     expect(fordelEndring(uten, k, v, added(v, d('f4', '2027-11-26', S.duty1)), IDAG).kladd!.til).toBe('2027-11-26')
     expect(fordelEndring(uten, k, v, added(v, d('f4', langt, S.duty1)), IDAG, { alltidKladd: true }).kladd!.til).toBe(langt)
+  })
+})
+
+describe('vaktens opphav i vurderingen (A-FKL-03)', () => {
+  const celle = (revisjon?: number): Kladdcelle => ({ personId: 'f1', date: '2027-01-05', ny: null, erstatter: null, ...(revisjon !== undefined ? { revisjon } : {}) })
+  const forslag = (celleklokke?: number): Kladdforslag => ({
+    request: { from: '2027-01-04', to: '2027-01-15', mode: 'new' },
+    notater: [],
+    laget: '2026-12-01T12:00:00Z',
+    ...(celleklokke !== undefined ? { celleklokke } : {}),
+  })
+  it('forslagets celler, celler endret for hånd etterpå, kladd uten forslag og den publiserte planen', () => {
+    expect(vaktensOpphav(forslag(10), celle(9), '2027-01-05')).toBe('forslag')
+    expect(vaktensOpphav(forslag(10), celle(10), '2027-01-05')).toBe('forslag')
+    expect(vaktensOpphav(forslag(10), celle(11), '2027-01-05')).toBe('manuell')
+    // Utenfor forslagets periode, eller uten forslag: lagt inn for hånd.
+    expect(vaktensOpphav(forslag(10), celle(9), '2027-01-18')).toBe('manuell')
+    expect(vaktensOpphav(undefined, celle(9), '2027-01-05')).toBe('manuell')
+    // Et forslag uten celleklokke (lagret før den ble innført) kan ikke avgjøres.
+    expect(vaktensOpphav(forslag(), celle(9), '2027-01-05')).toBe('kladd')
+    // Ingen kladdcelle: vakten står i den operative (publiserte) planen.
+    expect(vaktensOpphav(forslag(10), undefined, '2027-01-05')).toBe('plan')
   })
 })

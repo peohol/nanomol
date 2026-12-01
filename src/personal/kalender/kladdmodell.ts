@@ -55,12 +55,14 @@ function lesForslag(v: unknown): Kladdforslag | null {
   const from = tekst(r.from)
   const to = tekst(r.to)
   const laget = tekst(o.laget)
+  const celleklokke = tall(o.celleklokke)
   if (!from || !to || !laget || (r.mode !== 'repair' && r.mode !== 'new')) return null
   return {
     request: { from, to, mode: r.mode, allowPublished: r.allowPublished === true },
     notater: liste(o.notater).flatMap((n) => tekst(n) ?? []),
     laget,
     foreldet: o.foreldet === true,
+    ...(celleklokke !== null ? { celleklokke } : {}),
   }
 }
 

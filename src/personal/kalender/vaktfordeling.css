@@ -226,11 +226,6 @@
   border-radius: var(--runding-felt);
 }
 
-.vurdering__liste li[data-dom='chosen'] {
-  background: var(--aksent-flate);
-  font-weight: var(--vekt-halvfet);
-}
-
 .vurdering__liste li[data-dom='busy'],
 .vurdering__liste li[data-dom='blocked'] {
   color: var(--blekk-dempet);
@@ -269,6 +264,18 @@
 
 .vaktfordeling__belastningstabell td {
   font-variant-numeric: tabular-nums;
+}
+
+/* Kolonneoverskrift med info-ikon, og delsummene i «Endring». */
+.vaktfordeling__kolonne {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.vaktfordeling__delsum {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
 }
 
 /*
@@ -332,4 +339,22 @@
 
 .avvik__tall {
   white-space: nowrap;
+}
+
+/* Alternativene i vurderingen er lagt sammen, så standardvisningen er kort. */
+.vurdering__mer > summary {
+  cursor: pointer;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  padding: var(--rom-1) 0;
+}
+
+.vurdering__mer > summary:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+  border-radius: var(--runding-felt);
+}
+
+.vurdering__mer[open] > summary {
+  margin-bottom: var(--rom-2);
 }
