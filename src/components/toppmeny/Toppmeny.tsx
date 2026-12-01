@@ -47,7 +47,8 @@ export function Toppmeny({ meny, sok, verktoy, fagmiljo, konto }: ToppmenyProps)
         </div>
         <span className="toppmeny__skille" aria-hidden="true" />
         {verktoy && <div className="toppmeny__verktoy">{verktoy}</div>}
-        {fagmiljo}
+        {/* Alltid i menyen, også tom, så `useDokk` ser knappen komme og gå når rettighetene endres. */}
+        <div className="toppmeny__fagmiljo">{fagmiljo}</div>
         {konto}
       </nav>
     </header>

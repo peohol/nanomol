@@ -349,9 +349,21 @@
    som har flere å velge mellom. Navnet krymper med ellipse før noe annet, og
    faller bort når menyen er kompakt og på smale flater; da er knappen rund som
    de andre, med navnet som tooltip. */
-.fagmiljomeny {
+/* Plassen står alltid i pillen, så målingen (`useDokk`) ser knappen komme og
+   gå; uten knapp tar den ingen plass. */
+.toppmeny__fagmiljo {
+  display: flex;
   flex: 0 1 auto;
   min-width: var(--hoyde-kontroll);
+}
+
+.toppmeny__fagmiljo:empty {
+  display: none;
+}
+
+.fagmiljomeny {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ikonknapp.fagmiljomeny__knapp {
@@ -377,7 +389,7 @@
 }
 
 /* Som bare ikonet krymper knappen ikke, som de andre runde knappene. */
-.toppmeny[data-kompakt] .fagmiljomeny {
+.toppmeny[data-kompakt] .toppmeny__fagmiljo {
   flex: none;
 }
 
