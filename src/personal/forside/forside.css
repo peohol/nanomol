@@ -101,7 +101,7 @@
   white-space: nowrap;
 }
 
-/* Udekket: rød, stiplet, med ikon og tekst. Ikke publisert: nøytral, aldri lik udekket. */
+/* Udekket: rød, stiplet, med ikon og tekst. */
 .dagen__plass[data-udekket] {
   border: 2px dashed var(--alvorlig-blekk);
   background: var(--alvorlig-flate);
@@ -110,16 +110,6 @@
 .dagen__plass[data-udekket] .dagen__hvem--tom {
   color: var(--alvorlig-blekk);
   font: var(--vekt-halvfet) var(--tekst-etikett) / 1.3 var(--skrift-ui);
-}
-
-.dagen__plass[data-upublisert] {
-  border: 1.5px dotted var(--linje-kontroll);
-  background: transparent;
-}
-
-.dagen__plass[data-upublisert] .dagen__hvem--tom {
-  color: var(--blekk-dempet);
-  font: italic var(--vekt-normal) var(--tekst-etikett) / 1.3 var(--skrift-ui);
 }
 
 /* --- Gruppene og medarbeiderne ---------------------------------------------------- */

@@ -17,7 +17,7 @@ import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
-import { Angreknapper, Hentestatus, KIkon, KIkonknapp, TilIDag, useAngreTaster, useSmal } from './deler'
+import { Angreknapper, Hentestatus, KIkon, KIkonknapp, Tastemerker, TilIDag, useAngreTaster, useSmal } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
@@ -46,8 +46,8 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
   )
 }
 
-/** Tastene som bytter visning (H og Å for helår). */
-const TASTER: Record<string, Visning | undefined> = { d: 'dag', u: 'uke', m: 'maned', h: 'helar', å: 'helar' }
+/** Tastene som bytter visning: hurtigtastene i `VISNINGER`, og Å for helår som merket på smale flater. */
+const TASTER: Record<string, Visning | undefined> = { ...Object.fromEntries(VISNINGER.map((v) => [v.tast.toLowerCase(), v.verdi])), å: 'helar' }
 
 /** Hvilken celle boblen står ved. */
 interface Apen {
@@ -205,8 +205,20 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       })),
     [],
   )
+  const bareLese = rett.bareLese
+  const pluss = useCallback(
+    (dag: IsoDate) => (planlegger ? {} : rett.egne && rett.meg && aktivPaa(rett.meg, dag) && !rett.sperre(rett.meg, dag) ? { personId: rett.meg } : null),
+    [planlegger, rett, aktivPaa],
+  )
   const aapne = useCallback(
     (personId: string | undefined, dag: IsoDate, anker: HTMLElement | null, mod?: Klikkvalg) => {
+      // En annens celle for en kollega: bare en registrering åpnes, til lesing, og ikke i flervalg; et område med
+      // Shift+klikk dit velger bare de egne cellene i det (P7c).
+      const omradeHit = flervalg && !!mod?.omrade && !!sist.current
+      if (personId && bareLese(personId) && !omradeHit) {
+        if (!flervalg && !mod?.velg && entryAt(state, personId, dag)) settApen({ personId, dato: dag, anker })
+        return
+      }
       if (!personId || !(flervalg || (mod?.velg && kanVelge))) {
         settApen({ personId, dato: dag, anker })
         return
@@ -220,7 +232,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       // Et område er cellene som vises mellom de to; en kollega velger bare egne celler (A-NY-17/18). En dag utenfor
       // medlemskapet velges bare når den har en registrering, som da kan fjernes.
       const valgbar = (c: Cell) => aktivPaa(c.personId, c.date) || !!entryAt(state, c.personId, c.date)
-      const celler = (fra ? omrade(rutenett(), fra, her) : [her]).filter(valgbar)
+      const celler = (fra ? omrade(rutenett(), fra, her) : [her]).filter((c) => !bareLese(c.personId) && valgbar(c))
       if (!celler.length) return notify('Medarbeideren er ikke med i kalenderen denne dagen.', 'info')
       const sperret = celler.map((c) => rett.sperre(c.personId, c.date)).find(Boolean)
       const lov = celler.filter((c) => !rett.sperre(c.personId, c.date))
@@ -232,7 +244,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
         fra ? [...v, ...lov.filter((c) => !valgt(v, c))] : valgt(v, her) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, her],
       )
     },
-    [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify],
+    [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify, bareLese],
   )
   // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor. Slettingen bruker alltid den
   // siste tilstanden, uten at cellene tegnes på nytt for det.
@@ -248,12 +260,12 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     [notify],
   )
   const fremhevet = useCallback((e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId)), [filter.fremhev])
-  // Den som bare ser den operative planen, ser «Ikke publisert», ikke «Udekket», etter den publiserte planen.
-  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, !planlegger), [state, today, planlegger])
+  // Udekket bare for vaktplanansvarlige og lokale administratorer, fra i dag til og med siste publiserte dag (P7c).
+  const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, planlegger), [state, today, planlegger])
   const forsteDag = data.forsteDag
   const ctx = useMemo<Cellehandlinger>(
-    () => ({ folk: synlige, alle: folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag }),
-    [synlige, folk, planlegger, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, forsteDag],
+    () => ({ folk: synlige, alle: folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag }),
+    [synlige, folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, forsteDag],
   )
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
   const endreDag = useCallback((dag: typeof valg.dag) => endreValg((x) => ({ ...x, dag })), [endreValg])
@@ -288,8 +300,14 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     >
       <div className="kal__verktoy">
         <div className="kal__nav">
-          <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige" onClick={() => til(valgtVisning, naviger(visning, valgtDato, -1, vises))} />
-          <KIkonknapp ikon="chev" etikett="Neste" onClick={() => til(valgtVisning, naviger(visning, valgtDato, 1, vises))} />
+          <KIkonknapp
+            ikon="chev"
+            data-retning="forrige"
+            etikett="Forrige"
+            aria-keyshortcuts="Alt+ArrowLeft"
+            onClick={() => til(valgtVisning, naviger(visning, valgtDato, -1, vises))}
+          />
+          <KIkonknapp ikon="chev" etikett="Neste" aria-keyshortcuts="Alt+ArrowRight" onClick={() => til(valgtVisning, naviger(visning, valgtDato, 1, vises))} />
           <TilIDag vist={p} today={today} onClick={iDag} />
           <h2 className="kal__tittel" aria-live="polite" tabIndex={-1} data-idag-fokus={visning === 'dag' && valgtDato === today ? '' : undefined}>
             {p.tittel}
@@ -306,6 +324,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
             verdi={visning}
             onVelg={(v) => til(v, valgtDato)}
           />
+          {smal ? null : <Tastemerker className="kal__taster" taster={VISNINGER.map((v) => v.tast)} />}
         </div>
       </div>
       <div className="kal__filtre">
@@ -340,7 +359,8 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           anker={apen.anker}
           folk={synlige}
           onLukk={() => settApen(null)}
-          onAapneDag={() => (settApen(null), til('dag', apen.dato))}
+          // I dagsvisningen er dagen alt åpen, og i måneden åpner datotallet den (P7c).
+          onAapneDag={visning === 'uke' || visning === 'helar' ? () => (settApen(null), til('dag', apen.dato)) : undefined}
         />
       ) : null}
       {flervalg ? <Flervalgslinje valgte={valgte} tom={tomValg} avslutt={() => (settFlervalg(false), tomValg())} /> : null}

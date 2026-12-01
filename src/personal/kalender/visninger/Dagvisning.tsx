@@ -86,7 +86,6 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
           <KIkon navn="udekket" /> {udekketTekst(dk)}
         </p>
       ) : null}
-      {dk.upublisert && dk.slots.length ? <p className="dag__upublisert">Vaktene er ikke publisert ennå.</p> : null}
       <div className="dag__grupper" onKeyDown={piltaster}>
         {grupper.map((g) => (
           <section key={g.id} className="dag__gruppe" aria-labelledby={`dag-gruppe-${g.id}`}>

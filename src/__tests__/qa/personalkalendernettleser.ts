@@ -379,8 +379,19 @@ try {
     const vakt = boble(admin).getByRole('button', { name: 'Vakt 1', exact: true })
     krev((await vakt.count()) === 0 || (await vakt.getAttribute('aria-disabled')) === 'true', 'Vakt 1 kan velges av en kollega')
     await lukkBoble(admin)
-    await celle(admin, NAVN.jonas, FRE).click()
-    await innen(5_000, 'boblen for en annen', () => boble(admin).getByText('Du kan bare endre dine egne statuser.').isVisible())
+    // En annens celle (P7c): tom er den inaktiv og åpner ingenting; med en status vises den bare til lesing.
+    const annen = celle(admin, NAVN.jonas, FRE)
+    if ((await annen.getAttribute('aria-disabled')) === 'true') {
+      // aria-disabled stopper Playwrights klikk; en bruker kan likevel klikke, og ingenting skal skje.
+      await annen.click({ force: true })
+      await vent(400)
+      krev((await boble(admin).count()) === 0, 'en annens tomme celle åpnet boblen')
+    } else {
+      await annen.click()
+      await innen(5_000, 'leseboblen for en annen', () => boble(admin).isVisible())
+      krev((await boble(admin).getByText('Du kan bare endre dine egne statuser.').count()) === 0, 'sperreteksten står for en annens celle')
+      krev((await boble(admin).getByRole('toolbar').count()) === 0, 'verktøylinjen står for en annens celle')
+    }
     await bilde(admin, 'k09-kollega-annen')
     await lukkBoble(admin)
     await admin.getByRole('button', { name: 'Forrige' }).click()

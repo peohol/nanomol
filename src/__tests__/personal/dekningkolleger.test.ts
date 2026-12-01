@@ -16,6 +16,7 @@
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { can } from '@delt/personal/permissions'
 import { dayCoverage, invalidEntries } from '@delt/personal/rules'
 import type { IsoDate, PlannerState } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -78,16 +79,16 @@ const mangler = (state: PlannerState, d: IsoDate) =>
       .map((s) => [s.status.id, s.missing]),
   )
 
-/** De tomme plassene for Vakt 1 og Vakt 2 slik «Dagen i dag» viser dem (operativ plan), og om de bare er upubliserte. */
+/** De tomme plassene for Vakt 1 og Vakt 2 slik «Dagen i dag» viser dem for rollen (operativ plan, som `Dagenidag`). */
 const tommePlasser = (plan: ReturnType<typeof lesbarplan>, d: IsoDate) =>
-  dagsplan(plan.state, d, plan.today, plan.aktivPaa, { operativ: true })
+  dagsplan(plan.state, d, plan.today, plan.aktivPaa, { planlegger: can(plan.grunnlag.rolle, 'editCalendar') })
     .plasser.filter((x) => !x.entry && (x.status.id === V1 || x.status.id === V2))
-    .map((x) => `${x.status.id}${x.upublisert ? ' upublisert' : ''}`)
+    .map((x) => x.status.id)
     .sort()
 
-/** De udekkede plassene i kalenderen for en som bare ser den operative planen. */
-const udekketIKalenderen = (state: PlannerState, d: IsoDate) =>
-  dekningFor(state, d, iDag, true)
+/** De udekkede plassene kalenderen viser rollen. */
+const udekketIKalenderen = (state: PlannerState, d: IsoDate, rolle: Rolle) =>
+  dekningFor(state, d, iDag, can(rolle, 'editCalendar'))
     .udekket.filter((s) => s.status.id === V1 || s.status.id === V2)
     .map((s) => `${s.status.id} ${s.missing}`)
     .sort()
@@ -155,16 +156,22 @@ describe('dekningen for kolleger (P7b)', () => {
     expect(problemer('reader')).toEqual([[m.avsluttet, dag[1], ['notQualified']]])
   })
 
-  it('«Dagen i dag» og kalenderen viser de tomme plassene likt for begge, og plassene etter publisert plan som upubliserte', async () => {
-    for (const r of ['planner', 'reader'] as const) {
-      const v = await visninger(r)
-      expect(tommePlasser(v.forside, igaar), `${r} i går`).toEqual([V2])
-      expect(tommePlasser(v.forside, dag[0]!), `${r} dag 0`).toEqual([V2])
-      expect(tommePlasser(v.forside, dag[1]!), `${r} dag 1`).toEqual([V1, V2].sort())
-      expect(tommePlasser(v.forside, dag[2]!), `${r} dag 2`).toEqual([`${V1} upublisert`, `${V2} upublisert`].sort())
-      expect(udekketIKalenderen(v.kalender, dag[0]!), `${r} dag 0`).toEqual([`${V2} 1`])
-      expect(udekketIKalenderen(v.kalender, dag[1]!), `${r} dag 1`).toEqual([`${V1} 1`, `${V2} 1`].sort())
-      expect(udekketIKalenderen(v.kalender, dag[2]!), `${r} dag 2`).toEqual([])
+  it('«Dagen i dag» og kalenderen viser udekket bare vaktplanansvarlig, fra i dag innen publisert plan (P7c)', async () => {
+    const planner = await visninger('planner')
+    // Tidligere dager og dagene etter publisert plan: ingen tomme plasser, verken «Udekket» eller «Ikke publisert».
+    expect(tommePlasser(planner.forside, igaar), 'i går').toEqual([])
+    expect(tommePlasser(planner.forside, dag[0]!), 'dag 0').toEqual([V2])
+    expect(tommePlasser(planner.forside, dag[1]!), 'dag 1').toEqual([V1, V2].sort())
+    expect(tommePlasser(planner.forside, dag[2]!), 'dag 2').toEqual([])
+    expect(udekketIKalenderen(planner.kalender, igaar, 'planner'), 'i går').toEqual([])
+    expect(udekketIKalenderen(planner.kalender, dag[0]!, 'planner'), 'dag 0').toEqual([`${V2} 1`])
+    expect(udekketIKalenderen(planner.kalender, dag[1]!, 'planner'), 'dag 1').toEqual([`${V1} 1`, `${V2} 1`].sort())
+    expect(udekketIKalenderen(planner.kalender, dag[2]!, 'planner'), 'dag 2').toEqual([])
+    // Kollegaen ser ingen tomme plasser noen dag, men dekningen under er den samme (testen over).
+    const reader = await visninger('reader')
+    for (const d of [igaar, ...dag]) {
+      expect(tommePlasser(reader.forside, d), d).toEqual([])
+      expect(udekketIKalenderen(reader.kalender, d, 'reader'), d).toEqual([])
     }
   })
 

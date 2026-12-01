@@ -1,0 +1,12 @@
+{
+  "id": "20261201-140802-83231c",
+  "semver": "patch",
+  "opprettet": "2026-12-01T14:08:02Z",
+  "sammendrag": "Behandlingsansvaret for plattformen og oppfølgingsplanen for personvern skrevet inn i planene",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Styringsdokumentene sier nå at Peder er behandlingsansvarlig for plattformens egen behandling av personopplysninger, og hvordan personvernet følges opp videre."
+  ]
+}

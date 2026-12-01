@@ -1,0 +1,20 @@
+{
+  "id": "20261201-142945-5a1fc6",
+  "semver": "patch",
+  "opprettet": "2026-12-01T14:29:45Z",
+  "sammendrag": "Personalkalenderen: mindre støy om udekkede vakter, ingen redigering av andres statuser og raskere registrering",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Kolleger ser ikke lenger «Udekket» eller «Ikke publisert» i kalenderen og i «Dagen i dag», bare de publiserte vaktene med navn.",
+    "Vaktplanansvarlige og lokale administratorer ser «Udekket» bare fra i dag til og med siste publiserte dag. Tidligere dager og dager etter den publiserte planen er uten markering; oversikten står i Vaktfordeling.",
+    "En kollega får ikke lenger tilbud om å redigere en annens status: en annens tomme celle åpner ingenting, og en annens status vises bare til lesing.",
+    "Plussknappen i måneden åpner statusvalget med en gang, uten mellomsteget med «Åpne dagen», og står midt på datolinjen også på mobil. Vaktplanansvarlige velger først medarbeider.",
+    "En status satt på flere dager med «Velg flere» lagres med en gang når ingenting erstattes, hoppes over eller blir udekket. Ellers vises det som før lagring.",
+    "Med «Vis hurtigtaster» står tastene T og D/U/M/H ved «I dag» og visningsvalget."
+  ],
+  "bareSystemarkitekter": true
+}

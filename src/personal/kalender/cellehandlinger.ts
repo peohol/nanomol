@@ -27,6 +27,18 @@ export interface Cellehandlinger {
   /** Vaktplanansvarlig: kan flytte og slette alt og velge flere. */
   planlegger: boolean
   /**
+   * Kan den innloggede bare lese medarbeiderens celler? Kolleger for andres
+   * celler (A-NY-17, P7c): de får ingen redigering å forsøke. En registrering
+   * åpnes for lesing, en tom celle gjør ingenting, og flervalget tar dem ikke med.
+   */
+  bareLese: (personId: string) => boolean
+  /**
+   * Hvem plussknappen i måneden gir en status dagen: vaktplanansvarlige velger
+   * medarbeider (`{}`), andre går rett til sin egen statusvelger når de kan
+   * endre dagen; `null`: ingen plussknapp (P7c).
+   */
+  pluss: (dag: IsoDate) => { personId?: string } | null
+  /**
    * Trykk på en celle: åpner statusboblen, eller velger cellen i flervalg, også
    * med Ctrl/Cmd eller Shift utenfor det (`valg`). Uten person: en dag i måneden.
    */

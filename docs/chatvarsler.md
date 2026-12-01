@@ -364,8 +364,10 @@ gamle slettes når push-tjenesten avviser dem.
 
 `public/ikon-180.png`, `ikon-192.png` og `ikon-512.png` er `favicon.svg` uten
 runde hjørner, gjengitt i de tre størrelsene. Varselet bruker 192, Hjem-skjermen
-på iPhone 180 (`apple-touch-icon`), og `public/manifest.webmanifest` alle.
-Endres `favicon.svg`, lages de på nytt.
+på iPhone 180 (`apple-touch-icon`), og `public/manifest.webmanifest` 192 og 512.
+`ikon-maskerbar-192.png` og `ikon-maskerbar-512.png` er det samme motivet i tre
+firedeler av størrelsen, midt på hel bakgrunn, for Android
+(`docs/installasjon.md`). Endres `favicon.svg`, lages alle på nytt.
 
 ## Testene
 

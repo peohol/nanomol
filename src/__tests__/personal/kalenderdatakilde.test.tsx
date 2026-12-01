@@ -77,6 +77,8 @@ const db = vi.hoisted(() => ({
   rolle: 'localAdmin' as Role,
   grunnlagskall: 0,
   grunnlagsfeil: 0,
+  /** Siste publiserte dag slik kladden svarer med den (`personal_kladd`). */
+  publisertTil: '2099-12-31',
 }))
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
@@ -169,13 +171,13 @@ vi.mock('../../personal/kalender/api', async (original) => {
 // den samme endringen i kalenderen.
 vi.mock('../../personal/kalender/kladd', async (original) => {
   const { endreKalender } = await import('../../personal/kalender/api')
-  const ingenKladd = { publisertTil: '2099-12-31', kladd: null, sistePublisering: null }
+  const ingenKladd = () => ({ publisertTil: db.publisertTil, kladd: null, sistePublisering: null })
   return {
     ...(await original<typeof import('../../personal/kalender/kladd')>()),
-    hentKladd: async () => ingenKladd,
+    hentKladd: async () => ingenKladd(),
     endreKalenderMedKladd: async (fm: string, endringer: Endring[], ut: readonly unknown[], inn: readonly unknown[]) => {
       expect([...ut, ...inn]).toEqual([])
-      return { celler: await endreKalender(fm, endringer), kladd: ingenKladd }
+      return { celler: await endreKalender(fm, endringer), kladd: ingenKladd() }
     },
   }
 })
@@ -201,6 +203,7 @@ const { Personalside } = await import('../../personal/Personalside')
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { Kalender } = await import('../../personal/kalender/Kalender')
 const { Meldinger } = await import('../../personal/kalender/deler')
+const { ShortcutVisibilityProvider } = await import('../../hooks/useShortcutVisibility')
 
 const I_DAG = '2026-12-01'
 const MANED = { fra: '2026-12-01', til: '2026-12-31' }
@@ -349,6 +352,7 @@ beforeEach(() => {
   db.rolle = 'localAdmin'
   db.grunnlagskall = 0
   db.grunnlagsfeil = 0
+  db.publisertTil = '2099-12-31'
   hentGrunnlag.mockClear()
 })
 
@@ -1480,12 +1484,14 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
 
   async function visKalender(g: Kalendergrunnlag = grunnlag('planner')) {
     render(
-      <Kalenderdata fagmiljo="sandkasse" grunnlag={g} hentGrunnlag={hentGrunnlag}>
-        <FlyttProvider>
-          <Kalender />
-        </FlyttProvider>
-        <Meldinger />
-      </Kalenderdata>,
+      <ShortcutVisibilityProvider>
+        <Kalenderdata fagmiljo="sandkasse" grunnlag={g} hentGrunnlag={hentGrunnlag}>
+          <FlyttProvider>
+            <Kalender />
+          </FlyttProvider>
+          <Meldinger />
+        </Kalenderdata>
+      </ShortcutVisibilityProvider>,
     )
     await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
     return userEvent.setup()
@@ -1567,8 +1573,9 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
 
       const linje = screen.getByRole('region', { name: 'Flervalg' })
       await u.click(within(linje).getByRole('button', { name: 'Sett status' }))
+      // Ingen status erstattes og ingenting hoppes over: lagres med en gang, uten «Før lagring» (P7c).
       await u.click(screen.getByRole('button', { name: 'Hjemmekontor' }))
-      await u.click(within(screen.getByRole('dialog', { name: 'Før lagring' })).getByRole('button', { name: 'Sett Hjemmekontor' }))
+      expect(screen.queryByRole('dialog', { name: 'Før lagring' })).toBeNull()
       await waitFor(() => expect(db.endringer).toHaveLength(1))
       expect(db.endringer[0]!.map((e) => [e.medarbeider, e.dato, e.status]).sort()).toEqual([
         ['a', I_DAG, S.homeOffice],
@@ -1638,7 +1645,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(screen.queryByRole('region', { name: 'Flervalg' })).toBeNull()
     })
 
-    it('en kollega velger bare egne celler med Ctrl+klikk og Shift+klikk, og får årsaken for de andre', async () => {
+    it('en kollega velger bare egne celler med Ctrl+klikk og Shift+klikk, uten melding om de andre (P7c)', async () => {
       const u = await visKalender(grunnlag('reader', 'a'))
       await u.keyboard('{Control>}')
       await u.click(rute('b', '2026-12-02'))
@@ -1651,7 +1658,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await u.click(rute('b', '2026-12-03'))
       await u.keyboard('{/Shift}')
       expect(valgt()).toEqual(['a|2026-12-02', 'a|2026-12-03'])
-      expect(screen.getAllByText(OWN_BLOCK.other).length).toBeGreaterThan(0)
+      expect(screen.queryAllByText(OWN_BLOCK.other)).toEqual([])
     })
   })
 
@@ -1726,6 +1733,129 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     })
   })
 
+  describe('rollene, plussknappen, flervalget og hurtigtastene (P7c, #672)', () => {
+    /** Gå til visningen med tasten og vent til den er hentet. */
+    const tilVisning = async (u: ReturnType<typeof userEvent.setup>, tast: string, klasse: string) => {
+      await u.keyboard(tast)
+      await waitFor(() => expect(document.querySelector(klasse)).not.toBeNull())
+      await waitFor(() => expect(document.querySelector('.kal__henter')).toBeNull())
+    }
+    /** Alt som markerer en tom plass: «Udekket», prikkene, de tomme månedskortene og «Ikke publisert». */
+    const markeringer = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-udekket], [data-mangler], [data-upublisert], .dekning__prikk, .mkort--udekket, .dag__udekket, .kolhode__udekket')].length +
+      screen.queryAllByText(/Udekket|Ikke publisert|ikke publisert ennå/).length
+
+    it('kollegaen ser publiserte vakter, men ingen tomme plasser i noen av de fire visningene', async () => {
+      lagret('b', '2026-12-02', S.duty1)
+      const u = await visKalender(grunnlag('reader', 'a'))
+      expect(rute('b', '2026-12-02').getAttribute('aria-label')).toContain('Vakt 1')
+      expect(markeringer()).toBe(0)
+      await tilVisning(u, 'm', '.maned')
+      expect(document.querySelector('.mkort')?.textContent).toContain('Syntetisk b')
+      expect(markeringer()).toBe(0)
+      await tilVisning(u, 'h', '.rutenett--helar')
+      expect(markeringer()).toBe(0)
+      await tilVisning(u, 'd', '.dagvisning')
+      expect(markeringer()).toBe(0)
+      await tilVisning(u, 'u', '.rutenett--uke')
+    })
+
+    it('vaktplanansvarlig ser «Udekket» fra i dag til og med siste publiserte dag, ikke før og ikke etter', async () => {
+      db.publisertTil = '2026-12-03'
+      const u = await visKalender({ ...grunnlag('planner'), publisertTil: '2026-12-03' })
+      const merket = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].map((el) => el.querySelector<HTMLElement>('[aria-label]')?.getAttribute('aria-label')?.match(/\d+\. \w+/)?.[0])
+      // Uka 30. nov–6. des: mandag er passert, torsdag 3. desember er siste publiserte dag.
+      expect(merket('thead th[data-udekket]')).toEqual(['1. desember', '2. desember', '3. desember'])
+      expect(screen.queryAllByText(/Ikke publisert/)).toEqual([])
+      await tilVisning(u, 'm', '.maned')
+      expect([...document.querySelectorAll<HTMLElement>('.maned__dag[data-udekket]')].map((el) => el.dataset.malDato)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
+      expect(document.querySelectorAll('.mkort--udekket').length).toBe(6)
+      await tilVisning(u, 'h', '.rutenett--helar')
+      expect([...document.querySelectorAll<HTMLElement>('th[data-udekket]')].map((el) => el.dataset.datoHode)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
+      await tilVisning(u, 'd', '.dagvisning')
+      expect(document.querySelector('.dag__udekket')).not.toBeNull()
+      await u.click(screen.getByRole('button', { name: 'Forrige' }))
+      await waitFor(() => expect(document.querySelector('.dag__udekket')).toBeNull())
+      await tilVisning(u, 'u', '.rutenett--uke')
+    })
+
+    it('en kollega får ingen redigering av en annens celle: en tom celle er inaktiv, en status vises bare til lesing', async () => {
+      lagret('b', '2026-12-03', S.homeOffice)
+      const u = await visKalender(grunnlag('reader', 'a'))
+      expect(rute('b', '2026-12-02').getAttribute('aria-disabled')).toBe('true')
+      await u.click(rute('b', '2026-12-02'))
+      ingenBoble()
+      rute('b', '2026-12-02').focus()
+      await u.keyboard('{Enter}')
+      ingenBoble()
+      // Ctrl+klikk velger heller ingenting og starter ikke flervalget.
+      await u.keyboard('{Control>}')
+      await u.click(rute('b', '2026-12-03'))
+      await u.keyboard('{/Control}')
+      expect(velgFlere().getAttribute('aria-pressed')).toBe('false')
+      ingenBoble()
+      expect(rute('b', '2026-12-03').hasAttribute('aria-disabled')).toBe(false)
+      await u.click(rute('b', '2026-12-03'))
+      const boble = screen.getByRole('dialog')
+      expect(boble.textContent).toContain('Hjemmekontor')
+      expect(boble.textContent).not.toContain(OWN_BLOCK.other)
+      expect(within(boble).queryByRole('toolbar')).toBeNull()
+      expect(within(boble).queryByRole('button', { name: /Ferie/ })).toBeNull()
+      expect(screen.queryAllByText(OWN_BLOCK.other)).toEqual([])
+      // Egne celler kan fortsatt redigeres.
+      await u.keyboard('{Escape}')
+      expect(rute('a', '2026-12-02').hasAttribute('aria-disabled')).toBe(false)
+      await u.click(rute('a', '2026-12-02'))
+      expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Ferie/ })).toBeTruthy()
+      expect(db.endringer).toEqual([])
+    })
+
+    it('plussknappen åpner statusvelgeren direkte for en kollega, og medarbeidervalget uten «Åpne dagen» for vaktplanansvarlig', async () => {
+      const pluss = (d: string) => document.querySelector<HTMLElement>(`.maned__dag[data-mal-dato="${d}"] .maned__pluss`)
+      let u = await visKalender(grunnlag('reader', 'a'))
+      await tilVisning(u, 'm', '.maned')
+      // En tidligere dag kan ikke endres: ingen plussknapp der.
+      expect(pluss('2026-11-30')).toBeNull()
+      await u.click(pluss('2026-12-02')!)
+      let boble = screen.getByRole('dialog')
+      expect(boble.textContent).toContain('Syntetisk a')
+      expect(within(boble).queryByRole('button', { name: 'Åpne dagen' })).toBeNull()
+      await u.click(within(boble).getByRole('button', { name: /^Ferie/ }))
+      await waitFor(() => expect(iDb('a', '2026-12-02')).toBe(S.vacation))
+      await u.keyboard('{Escape}')
+      await tilVisning(u, 'u', '.rutenett--uke')
+      cleanup()
+
+      u = await visKalender()
+      await tilVisning(u, 'm', '.maned')
+      await u.click(pluss('2026-12-03')!)
+      boble = screen.getByRole('dialog')
+      expect(within(boble).queryByRole('button', { name: 'Åpne dagen' })).toBeNull()
+      await u.click(within(boble).getByRole('button', { name: /Syntetisk b/ }))
+      await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Vakt 1/ }))
+      await waitFor(() => expect(iDb('b', '2026-12-03')).toBe(S.duty1))
+      await u.keyboard('{Escape}')
+      // Datotallet åpner fortsatt dagen.
+      await u.click(screen.getByRole('button', { name: /^Fredag 4\. desember 2026/ }))
+      await waitFor(() => expect(document.querySelector('.dagvisning')).not.toBeNull())
+      await tilVisning(u, 'u', '.rutenett--uke')
+    })
+
+    it('med «Vis hurtigtaster» står tastene ved I dag og visningene; uten står de ikke', async () => {
+      await visKalender()
+      expect(document.querySelector('.hurtigtast')).toBeNull()
+      cleanup()
+      localStorage.setItem('far:hurtigtaster', 'vis')
+      try {
+        await visKalender()
+        expect(within(screen.getByRole('button', { name: /I dag/ })).getByText('T')).toBeTruthy()
+        expect([...document.querySelectorAll('.kal__taster .tast')].map((t) => t.textContent)).toEqual(['D', 'U', 'M', 'H'])
+      } finally {
+        localStorage.removeItem('far:hurtigtaster')
+      }
+    })
+  })
+
   describe('radene i en periode (A-KAL-08)', () => {
     /** c begynner 1. mars, d slutter 27. januar; i dag er 1. desember. */
     const medPerioder = (): Kalendergrunnlag => {
@@ -1777,8 +1907,8 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(valgt()).toEqual(['d|2027-01-27'])
       const linje = screen.getByRole('region', { name: 'Flervalg' })
       await u.click(within(linje).getByRole('button', { name: 'Sett status' }))
+      // Den ene valgte dagen kan endres uten følger: lagres med en gang (P7c).
       await u.click(screen.getByRole('button', { name: 'Ferie' }))
-      await u.click(within(screen.getByRole('dialog', { name: 'Før lagring' })).getByRole('button', { name: 'Sett Ferie' }))
       await waitFor(() => expect(db.endringer).toHaveLength(1))
       expect(db.endringer[0]!.map((e) => [e.medarbeider, e.dato, e.status])).toEqual([['d', '2027-01-27', S.vacation]])
     })

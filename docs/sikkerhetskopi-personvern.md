@@ -2,8 +2,16 @@
 
 Vurderingen før kopiene av produksjonen settes i drift (tiltak 3, issue
 #615, [drift-gjenoppretting.md](drift-gjenoppretting.md), «Kopiene i drift»).
-Kopieringen står av (`PRODUKSJONSKOPI_PA` i `src/drift/sikkerhetskopi/drift.ts`)
-til nøklene er laget og lagt inn (se «Det Peder avgjør»; avgjort 28.11.2026).
+Kopieringen står av (`PRODUKSJONSKOPI_PA` i `src/drift/sikkerhetskopi/drift.ts`).
+
+**På pause siden 30.11.2026 (Peder).** Kopiprosjektet (#615, PR #654, #656)
+gjenopptas bare når Peder ber om det. Før det vurderes kopiene samlet på nytt
+([s4-pilotplan.md](s4-pilotplan.md) §3.4, oppfølgingsplanen punkt 4):
+risikoen ved å ikke ha noen kopi mot risikoen ved nye dataflyter, også
+løsninger innenfor avtaler som alt gjelder. Vurderingen under står som
+grunnlag, men godkjenningen av GitHubs maskiner (punkt 3 under) gir ikke
+grunnlag for å starte kopieringen: skal GitHub behandle personopplysninger som
+databehandler, må avtale og overføringsgrunnlag være på plass først.
 
 ## Hva som behandles, og hvor
 
@@ -74,4 +82,5 @@ overføring, er en egen maskin i EU alternativet; koden er den samme.
    maskiner som beskrevet over.
 
 Backblaze er en ny databehandler for krypterte persondata.
-Databehandleravtalen deres bør aksepteres på kontoen og føres i oversikten.
+Databehandleravtalen deres bekreftes for riktig part og føres i oversikten
+(S4 §3.4, oppfølgingsplanen punkt 2).

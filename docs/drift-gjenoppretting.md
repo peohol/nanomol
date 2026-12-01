@@ -194,11 +194,14 @@ Jobben `.github/workflows/sikkerhetskopi.yml` tar kopien hver natt klokka
 `src/drift/sikkerhetskopi/` (`natt.ts`, `lager.ts`, `deler.ts`) og kommandoen
 `npm run sikkerhetskopi -- natt`. Innstillingene står samlet i `drift.ts`.
 
-**Av til avklaringene er gjort.** `PRODUKSJONSKOPI_PA` i `drift.ts` står av.
+**Av, og prosjektet er på pause.** `PRODUKSJONSKOPI_PA` i `drift.ts` står av.
 Da gjør nattjobben bare kontrollen av nøkkelen og lageret (`kontroll`, under)
-og rører ikke produksjonen, også om noen starter den med modus `kopi`. Den
-slås på i en egen PR når nøklene og tokenet ligger i miljøet `backup`
-(avklaringene er gjort 28.11.2026).
+og rører ikke produksjonen, også om noen starter den med modus `kopi`. Peder
+satte kopiprosjektet på pause 30.11.2026 (#615, PR #654, #656). Før det
+gjenopptas, vurderes kopiene samlet på nytt
+([s4-pilotplan.md](s4-pilotplan.md) §3.4, oppfølgingsplanen punkt 4), og det
+gjenopptas bare når Peder ber om det. Kopieringen slås først på i en egen PR
+etter det.
 
 ### Bare det som er endret
 

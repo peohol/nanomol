@@ -505,7 +505,10 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 - **Samme redigeringsboble i alle visninger.** I dag-, uke- og
   månedsvisningen åpner et klikk på en status eller et navn boblen direkte
   for den medarbeideren og datoen, uten omvei om dagsvisningen. I månedsvisningen har hver medarbeider eget ikon og navn i ett kort;
-  klikk på dato/uke navigerer, og plussknappen legger til status.
+  klikk på dato/uke navigerer, og plussknappen åpner statusvelgeren
+  direkte (vaktplanansvarlige velger først medarbeider). En kollega får
+  aldri redigering av en annens status å forsøke, bare en leseboble for en
+  registrering (P7c).
   Forsiden er alltid en leseflate, jf. personal-design.md.
 - **Endringer lagres med en gang og kan angres.** En status settes ved å
   velge den og fjernes med slett, ved et nytt klikk på den valgte statusen
@@ -1172,7 +1175,10 @@ bindende detaljspesifikasjon.
   «Velg flere», eller Ctrl/Cmd+klikk og Shift+klikk direkte i dag, uke og
   helår (i måneden avsluttes valgmodus og utvalget tømmes, så et kortklikk
   åpner statusboblen), setter eller fjerner status i flere
-  celler med forhåndsvisning; i valgmodus velger også et dobbeltklikk bare,
+  celler med forhåndsvisning. En status som settes uten følger (ingen
+  status erstattes, ingen valgt celle hoppes over, ingen vakt blir
+  udekket), lagres med en gang uten forhåndsvisning, fortsatt som én
+  endring med én Angre (P7c). I valgmodus velger også et dobbeltklikk bare,
   mens det ellers sletter statusen (A-FLT-01, A-BOB-04). Shift+klikk velger
   rektangelet fra den forrige valgte cellen slik cellene står i visningen
   (sortering, inndeling og Helg-filteret), og bare når den cellen vises;
@@ -1205,7 +1211,10 @@ bindende detaljspesifikasjon.
   «Vaktplankladden»): en vakt etter publisert dato hører til kladden. Fra
   P4b ser vaktplanansvarlige kladden lagt over den operative planen, med
   stiplet ramme, og det den fjerner gjennomstreket; kollegene ser bare den
-  operative planen, med «Ikke publisert» for dagene etter publisert plan.
+  operative planen. Fra P7c viser kalenderen og forsiden ingen tomme
+  plasser for kolleger, og for planleggerne bare «Udekket» fra i dag til og
+  med siste publiserte dag (`visUdekket`, personal-design.md §4); ingen
+  «Ikke publisert».
   Hver endring går enten i kladden eller i den operative planen, aldri delt,
   og regnes ut fra det brukeren så i begge lagene: er en berørt celle endret
   av en annen siden, avvises den, mens andres endringer i andre celler står.
@@ -1247,7 +1256,7 @@ bindende detaljspesifikasjon.
   dobbelttelling. Ren leseflate for alle roller; kun merknadsboble ved
   behov. «Gå til kalenderen» er en ordinær knapp til valgt dato. Ingen status
   betyr planlagt til stede, ikke registrert oppmøte. Bare operativ plan,
-  aldri kladd; skill udekket fra upublisert. Bygd i P5
+  aldri kladd; tomme plasser som i kalenderen (P7c). Bygd i P5
   (`src/personal/forside/Dagenidag.tsx`), registrert i
   `src/forside/registrerte.ts` med funksjonen `personal` og `plass: 'topp'`.
   Planen hentes med `personal_grunnlag` og `personal_kalender` for måneden
