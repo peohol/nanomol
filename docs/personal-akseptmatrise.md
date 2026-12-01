@@ -202,7 +202,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 | --- | --- | --- | --- | --- | --- |
 | A-FKL-01 | «Vis vurdering» for en plass viser den som har plassen (eller udekket) og hver annen medarbeider som **mulig** (hvor mye de samlede målene ville endret seg med medarbeideren på plassen og resten av planen som nå, per ledd), **opptatt** eller **ikke mulig** (regelmotorens årsak). Fra P7c (#672) står alternativene sammenlagt under den som har plassen, så standardvisningen er kort. | §4, spes. §4 | Vedtatt; sammenleggingen P7c | Direkte: explainSlot; visningen tilpasses | u: allocation «forklaringen viser hvorfor» · e: vaktfordeling |
 | A-FKL-02 | Uten fritaksmyndighet: «Mulig» uten tall og uten rekkefølge etter tall. | §6.2 | Vedtatt | Erstattes: serverstyrt lesemodell | u: exemption · e: roller |
-| A-FKL-03 | Vurderingen skiller hvordan vakten kom dit: **automatisk forslag** (satt eller beholdt av forslaget), **endret for hånd** (kladdcellen er endret etter forslaget, eller kladden har ikke noe forslag for dagen) og **publisert**. Låste vakter, og publiserte vakter kladden ikke har lov til å endre, står som **faste** uten plass og uten vurdering. Teksten påstår aldri at et valg er globalt best: forslaget søker en god samlet plan ut fra flere mål, og tallet for et alternativ gjelder bare den ene plassen. | #672 (P7c) | Vedtatt 01.12.2026 (Issue #672) | Nytt: celleklokken på forslaget (`*_personal_forslagets_celleklokke.sql`), `vaktensOpphav` | — |
+| A-FKL-03 | Vurderingen skiller hvordan vakten kom dit: **automatisk forslag** (satt eller beholdt av forslaget), **endret for hånd** (kladdcellen er endret etter forslaget, eller kladden har ikke noe forslag for dagen) og **publisert**. De andre vaktene av typen den dagen står uten plass, med årsaken etter de samme reglene som fordelingen: **låst** og **publisert** (uten tillatelse) endres ikke; en åpen vakt som **bryter reglene** nå (for eksempel etter at kvalifikasjonen er trukket tilbake), fjernes eller erstattes av forslaget og vises med regelbruddet; åpne vakter **over behovet** (for eksempel etter at bemanningsbehovet er senket) står, men beskrives ikke som beskyttet. Teksten påstår aldri at et valg er globalt best: forslaget søker en god samlet plan ut fra flere mål, og tallet for et alternativ gjelder bare den ene plassen. | #672 (P7c) | Vedtatt 01.12.2026 (Issue #672) | Nytt: celleklokken på forslaget (`*_personal_forslagets_celleklokke.sql`), `vaktensOpphav` | — |
 
 ### BEL – Oversikt over vaktbelastning
 
@@ -362,12 +362,12 @@ Bygd i `src/personal/fordeling/vurdering.ts` (to nye svar fra det samme endepunk
 
 ### P7c – vaktbelastningen og «Vis vurdering» (#672)
 
-Endret i `Belastning.tsx`, `Vurdering.tsx`, `src/personal/tidsrom.ts` (felles med Vakttall), `workload.ts` (`change` i stedet for antallet i foreslått plan), `vurdering.ts` (opphav og faste vakter) og migrasjonen `*_personal_forslagets_celleklokke.sql`. Fordelingsalgoritmen er ikke endret.
+Endret i `Belastning.tsx`, `Vurdering.tsx`, `src/personal/tidsrom.ts` (felles med Vakttall), `workload.ts` (`change` i stedet for antallet i foreslått plan), `proposal.ts` (`assessSlots` gir også årsaken for vaktene som ikke er plasser), `vurdering.ts` (opphav og de andre vaktene) og migrasjonen `*_personal_forslagets_celleklokke.sql`. Fordelingsalgoritmen er ikke endret.
 
 | Gruppe | Endret i P7c | Prøvd av | Står igjen |
 | --- | --- | --- | --- |
 | BEL | Overskriften «Vaktbelastning [fra]–[til]», hurtigvalg i hele kalendermåneder, antall dager; kolonnene Vakter fra før, Endring og Vakter etter publisering med info-ikoner; Ledige dager fjernet; avviket etter publisering som tall (A-BEL-01–04); forventet og avvik fortsatt bare med fritaksmyndighet (A-BEL-05) | `belastningsfasit.test.ts`, `workload.test.ts`, `fordelingsendepunkt.test.ts`, `fordelingsfasit.test.ts`, `kladdlag.test.tsx`, K17, A4/A11/A16 | Praktisk prøving i Sandkasse |
-| FKL | Den som har plassen med opphav (automatisk forslag, endret for hånd, publisert), faste vakter (låst, publisert), alternativene sammenlagt, og tekst uten påstand om at et valg er det beste (A-FKL-01, A-FKL-03) | `fordelingsendepunkt.test.ts`, `kladd.test.ts`, `kladdlag.test.tsx`, K17 | — |
+| FKL | Den som har plassen med opphav (automatisk forslag, endret for hånd, publisert), de andre vaktene med årsaken (låst, publisert, bryter reglene, over behovet), alternativene sammenlagt, og tekst uten påstand om at et valg er det beste (A-FKL-01, A-FKL-03) | `fordelingsendepunkt.test.ts`, `vurderingsgrunn.test.ts`, `kladd.test.ts`, `kladdlag.test.tsx`, K17 | — |
 | FAS | Uavhengig fasit for vaktbelastningen (A-FAS-12) | `belastningsfasit.test.ts` | — |
 
 ### P5 – Dagen i dag og Mine vakter (#638)

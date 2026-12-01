@@ -768,8 +768,11 @@ ganger til, så `409`):
   den med opphavet (`opphav`: `forslag`, `manuell`, `plan`, eller `kladd`
   for et forslag uten celleklokke; P7c, A-FKL-03), og hver medarbeider som
   valgt, mulig, opptatt eller ikke mulig, med årsaken; og vaktene av typen
-  den dagen som ikke er plasser (`faste`: låst, eller publisert uten
-  tillatelse). Tidsrommet er forslagets når dagen er i det, ellers bare
+  den dagen som ikke er plasser (`andre`, med `grunn` etter de samme
+  reglene som fordelingen, `assessSlots`: `laast`, `publisert` uten
+  tillatelse, `ugyldig` for en åpen vakt som bryter reglene nå og fjernes,
+  med regelbruddet, og `overskudd` for åpne vakter over bemanningsbehovet,
+  som står urørt; de to åpne med opphavet). Tidsrommet er forslagets når dagen er i det, ellers bare
   dagen. Hvor mye dårligere planen blir, og leddene, er bare med for roller
   med myndighet over fritak.
 - **`belastning`** (et tidsrom på høyst 731 dager): per vakttype og

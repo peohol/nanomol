@@ -397,7 +397,7 @@ describe('vurderingen av en plass (A-FKL-01/02)', () => {
   const vurdering = (person: Person, dato: string, status: string = S_ID.duty1) => post(person, { fagmiljo: p.S, handling: 'vurdering', dato, status })
   type Svar = {
     plasser: { personId: string | null; opphav?: string; kandidater: { personId: string; verdict: string; delta?: number; reason?: string }[] }[]
-    faste: { personId: string; name: string; grunn: string }[]
+    andre: { personId: string; name: string; grunn: string; problem?: string; opphav?: string }[]
     detaljert: boolean
   }
   const gi = (r: { svar: Record<string, unknown> }) => r.svar.vurdering as Svar
@@ -427,21 +427,49 @@ describe('vurderingen av en plass (A-FKL-01/02)', () => {
     expect(await opphav(dag[0]!)).toEqual([[en.personId, 'forslag']])
   })
 
-  it('en vakt i kladden uten forslag er lagt inn for hånd; låste og publiserte vakter står som faste, uten plass (A-FKL-03)', async () => {
+  it('en vakt i kladden uten forslag er lagt inn for hånd; låste og publiserte vakter står fast, uten plass (A-FKL-03)', async () => {
     await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [p.S, JSON.stringify([kladdvakt('Sanna Myhre', dag[2]!, S_ID.duty1)])])
     expect(await opphav(dag[2]!)).toEqual([[id('Sanna Myhre'), 'manuell']])
     // Låst i kladden: fordelingen endrer den ikke, og den er ingen plass å vurdere.
     await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [p.S, JSON.stringify([{ ...kladdvakt('Alma Berg', dag[3]!, S_ID.duty1), laast: true }])])
     const laast = gi(await vurdering('adminB', dag[3]!))
     expect(laast.plasser).toEqual([])
-    expect(laast.faste).toEqual([{ personId: id('Alma Berg'), name: 'Alma Berg', grunn: 'laast' }])
+    expect(laast.andre).toEqual([{ personId: id('Alma Berg'), name: 'Alma Berg', grunn: 'laast' }])
     // Publisert uten tillatelse til å endre den.
     await p.somServer((tx) => tx.query('delete from personal.kladder where fagmiljo_id = $1', [p.S]))
     await settPublisertTil(p, ALT_PUBLISERT)
     await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[4], revisjon: null, status: S_ID.duty1 }])])
     const publisert = gi(await vurdering('adminB', dag[4]!))
     expect(publisert.plasser).toEqual([])
-    expect(publisert.faste).toEqual([{ personId: id('Alma Berg'), name: 'Alma Berg', grunn: 'publisert' }])
+    expect(publisert.andre).toEqual([{ personId: id('Alma Berg'), name: 'Alma Berg', grunn: 'publisert' }])
+  })
+
+  it('en åpen forslagsvakt der kvalifikasjonen er trukket tilbake etterpå, bryter reglene og fjernes; den er ikke publisert (A-FKL-03)', async () => {
+    expect((await post('adminB', periode({ til: dag[0] }))).status).toBe(200)
+    const k = await kladden()
+    const vakt = k.celler.find((c) => c.date === dag[0] && c.ny?.statusId === S_ID.duty1)!
+    type Medarbeider = { id: string; revisjon: number; kvalifikasjoner: { status: string; til: string | null }[] }
+    const medarbeider = async () => (await grunnlag(p, 'arkitektB')).medarbeidere.find((m) => m.id === vakt.personId) as unknown as Medarbeider
+    const kvalifiser = async (statuser: string[]) => {
+      const m = await medarbeider()
+      await p.kall('adminB', 'select public.personal_sett_kvalifikasjoner($1, $2, $3, $4)', [p.S, m.id, JSON.stringify(statuser), m.revisjon])
+    }
+    const for_ = (await medarbeider()).kvalifikasjoner.filter((q) => q.til === null).map((q) => q.status)
+    try {
+      await kvalifiser(for_.filter((x) => x !== S_ID.duty1))
+      const v = gi(await vurdering('adminB', dag[0]!))
+      // Plassen vurderes på nytt uten henne, og den gamle vakten står som et regelbrudd fordelingen fjerner, med opphavet.
+      expect(v.plasser.map((x) => x.personId)).toEqual([null])
+      expect(v.andre).toEqual([{ personId: vakt.personId, name: expect.any(String), grunn: 'ugyldig', problem: expect.stringMatching(/kvalifi/i), opphav: 'forslag' }])
+      // «Oppdater forslaget» gjør det vurderingen sa: vakten går til en kvalifisert medarbeider.
+      expect((await post('adminB', periode({ til: dag[0], modus: 'repair' }))).status).toBe(200)
+      const etter = (await kladden()).celler.filter((c) => c.date === dag[0] && c.ny?.statusId === S_ID.duty1).map((c) => c.personId)
+      expect(etter).toHaveLength(1)
+      expect(etter).not.toContain(vakt.personId)
+      expect(gi(await vurdering('adminB', dag[0]!)).andre).toEqual([])
+    } finally {
+      await kvalifiser(for_)
+    }
   })
 
   it('vurderer plassene i forslaget med den som har vakten som valgt; tallene bare med fritaksmyndighet', async () => {

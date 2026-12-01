@@ -1,8 +1,10 @@
 /**
  * «Vis vurdering» for en vakttype en dag (A-FKL-01–03): hver plass med den
  * som har den (eller udekket) og hvordan vakten kom dit (automatisk forslag,
- * endret for hånd eller publisert), og vaktene fordelingen ikke endrer (låst
- * eller publisert uten tillatelse). Alternativene er lagt sammen under: de
+ * endret for hånd eller publisert), og de andre vaktene av typen den dagen
+ * med årsaken: de fordelingen ikke endrer (låst, publisert uten tillatelse,
+ * eller over behovet) og de den fjerner fordi de bryter reglene nå.
+ * Alternativene er lagt sammen under: de
  * som også var mulige (med fritaksmyndighet: hvor mye de samlede målene ville
  * endret seg, per ledd) og de som ikke var tilgjengelige, med årsaken.
  *
@@ -17,7 +19,7 @@ import type { Vakteopphav } from '@delt/personal/kladd'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Merke } from '../../components/Merke'
 import { Modallag } from '../../components/Modallag'
-import type { Fastvakt, Kandidatvurdering, Plassvurdering } from '../fordeling/vurdering'
+import type { Annengrunn, Annenvakt, Kandidatvurdering, Plassvurdering } from '../fordeling/vurdering'
 import { Knapp } from './deler'
 import { useKalender } from './Kalenderdata'
 import { vurderPlass } from './kladd'
@@ -36,7 +38,48 @@ const OPPHAV: Record<Vakteopphav, { merke: string; tekst: string }> = {
   plan: { merke: 'Publisert', tekst: 'Vakten står i den publiserte planen.' },
 }
 
-const FAST: Record<Fastvakt['grunn'], string> = { laast: 'Låst', publisert: 'Publisert' }
+/** De andre vaktene etter årsak: merket, hvilken gruppe de vises i, og én setning om hva fordelingen gjør. */
+const ANDRE: Record<Annengrunn, { merke: string; fjernes: boolean; tekst: string }> = {
+  ugyldig: {
+    merke: 'Bryter reglene',
+    fjernes: true,
+    tekst: 'Vakten bryter reglene slik de er nå. Fordelingen regner den ikke med, og et nytt eller oppdatert forslag fjerner eller erstatter den.',
+  },
+  laast: { merke: 'Låst', fjernes: false, tekst: 'Låste vakter endres aldri av fordelingen.' },
+  publisert: { merke: 'Publisert', fjernes: false, tekst: 'Publiserte vakter endres ikke uten tillatelse til å endre den publiserte planen.' },
+  overskudd: {
+    merke: 'Over behovet',
+    fjernes: false,
+    tekst: 'Dagen har flere av vakten enn bemanningsbehovet. Fordelingen lar disse stå, men de er ikke beskyttet og kan fjernes for hånd.',
+  },
+}
+
+/** De andre vaktene i én gruppe, med forklaringen for hver årsak som forekommer. */
+function Andre({ tittel, vakter }: { tittel: string; vakter: Annenvakt[] }) {
+  if (!vakter.length) return null
+  const grunner = [...new Set(vakter.map((a) => a.grunn))]
+  return (
+    <section className="vurdering__plass" aria-label={tittel}>
+      <h3 className="vurdering__tittel">{tittel}</h3>
+      <ul className="vurdering__liste">
+        {vakter.map((a) => (
+          <li key={a.personId} data-dom={a.grunn}>
+            <span className="vurdering__navn">{a.name}</span>
+            <span className="vurdering__dom">{ANDRE[a.grunn].merke}</span>
+            {a.problem || a.opphav ? (
+              <small className="vurdering__arsak">{[a.problem, a.opphav ? OPPHAV[a.opphav].merke : null].filter(Boolean).join(' · ')}</small>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {grunner.map((g) => (
+        <p key={g} className="vaktfordeling__dempet">
+          {ANDRE[g].tekst}
+        </p>
+      ))}
+    </section>
+  )
+}
 
 const DOM: Record<Exclude<Kandidatvurdering['verdict'], 'chosen'>, string> = { possible: 'Mulig', busy: 'Opptatt', blocked: 'Ikke mulig' }
 
@@ -109,7 +152,7 @@ export function Vurdering({ dag, status, onLukk }: { dag: IsoDate; status: Statu
   const { fagmiljo } = useKalender()
   const v = useServersvar(JSON.stringify([fagmiljo, dag, status.id]), () => vurderPlass(fagmiljo, dag, status.id))
   const plasser = v.svar?.plasser ?? []
-  const faste = v.svar?.faste ?? []
+  const andre = v.svar?.andre ?? []
   const medTall = !!v.svar?.detaljert && plasser.some((p) => p.kandidater.some((c) => c.delta !== undefined))
   return (
     <Modallag apen tittel={`${status.name}, ${dato.lang(dag)}`} ikon="kalender" meta="I planen slik den står nå, med kladden" onLukk={onLukk}>
@@ -128,29 +171,17 @@ export function Vurdering({ dag, status, onLukk }: { dag: IsoDate; status: Statu
             Vurderer …
           </p>
         )
-      ) : !plasser.length && !faste.length ? (
+      ) : !plasser.length && !andre.length ? (
         <p className="vaktfordeling__dempet">
           Fordelingen vurderer ikke denne vakten: dagen er låst, publisert uten tillatelse til å endre den, eller har ingen behov for vakttypen.
         </p>
       ) : (
         <div className="vurdering" aria-busy={v.henter} data-gammelt={v.gammelt ? '' : undefined}>
           {plasser.map((p, i) => (
-            <Plass key={`${p.personId ?? 'udekket'}|${i}`} p={p} nr={i + 1} flere={plasser.length + faste.length > 1} />
+            <Plass key={`${p.personId ?? 'udekket'}|${i}`} p={p} nr={i + 1} flere={plasser.length + andre.length > 1} />
           ))}
-          {faste.length ? (
-            <section className="vurdering__plass" aria-label="Endres ikke av fordelingen">
-              <h3 className="vurdering__tittel">Endres ikke av fordelingen</h3>
-              <ul className="vurdering__liste">
-                {faste.map((f) => (
-                  <li key={f.personId} data-dom="fast">
-                    <span className="vurdering__navn">{f.name}</span>
-                    <span className="vurdering__dom">{FAST[f.grunn]}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="vaktfordeling__dempet">Låste vakter, og publiserte vakter kladden ikke har lov til å endre, står fast og vurderes ikke.</p>
-            </section>
-          ) : null}
+          <Andre tittel="Fjernes av fordelingen" vakter={andre.filter((a) => ANDRE[a.grunn].fjernes)} />
+          <Andre tittel="Endres ikke av fordelingen" vakter={andre.filter((a) => !ANDRE[a.grunn].fjernes)} />
           {medTall ? (
             <p className="vaktfordeling__dempet">
               Tallet ved «Mulig» er hvor mye de samlede målene ville endret seg om medarbeideren fikk plassen og resten av planen sto som nå: positivt er dårligere,

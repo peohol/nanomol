@@ -378,8 +378,12 @@ etterprøve.
   setninger, tilgjengelig ved peker, trykk og tastatur. Ingen «Ledige dager».
 - **Vis vurdering** (fra en celle i endringstabellen) viser først den som
   har plassen med et merke for hvordan vakten kom dit: *Automatisk
-  forslag*, *Endret for hånd* eller *Publisert*, og vaktene fordelingen
-  ikke endrer (*Låst*, *Publisert*). De andre mulige og de som ikke var
+  forslag*, *Endret for hånd* eller *Publisert*. De andre vaktene av typen
+  den dagen står med årsaken, etter de samme reglene som fordelingen:
+  under *Fjernes av fordelingen* de åpne som bryter reglene nå (*Bryter
+  reglene*, med regelbruddet), og under *Endres ikke av fordelingen* de
+  låste (*Låst*), de publiserte uten tillatelse (*Publisert*) og de åpne
+  over bemanningsbehovet (*Over behovet*: står, men er ikke beskyttet). De andre mulige og de som ikke var
   tilgjengelige, står sammenlagt under. Teksten sier at forslaget søker en
   god samlet plan, ikke at et enkelt valg er det beste, og tallet ved et
   alternativ gjelder bare den ene plassen med resten av planen som nå.
