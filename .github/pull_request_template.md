@@ -8,7 +8,7 @@
 
 ## Arbeidsoppgave
 
-<!-- Issue-et med oppgaven: «Refs #N» for en delleveranse, «Closes #N» bare når PR-en fullfører det. Issue-et og PR-en har den samme prosjektetiketten og den samme ene assignee-en: systemarkitekten som har oppgaven. Bare assignee-feltet teller, ikke navn i teksten (docs/prosjektansvar.md §3). Kontrollen «Prosjektansvar» sjekker det. -->
+<!-- Issue-et med oppgaven: «Refs #N» for en delleveranse, «Closes #N» bare når PR-en fullfører det. Issue-et og PR-en har den samme prosjektetiketten og den samme ene assignee-en: systemarkitekten som har oppgaven. Bare assignee-feltet teller, ikke navn i teksten (docs/prosjektansvar.md §3). Kontrollen «Prosjektansvar» sjekker det. Er Issue-et merket `status:pauset`, lages ingen PR før pausen er opphevet (docs/prosjektansvar.md §5). -->
 
 - Refs #
 

@@ -21,6 +21,14 @@
       "beskrivelse": "OUSFAR Personal eier PR-en: vaktplaner, fravær og intern arbeidsorganisering (docs/personal.md)"
     }
   },
+  "statusetiketter": {
+    "status:pauset": {
+      "navn": "Pauset",
+      "farge": "ededed",
+      "beskrivelse": "På vent: ikke arbeid med, kontroller eller slå sammen før den gjenopptas (docs/prosjektansvar.md)",
+      "sperrer": true
+    }
+  },
   "systemarkitekter": {
     "peohol": "Peder",
     "maxhag": "Max"
