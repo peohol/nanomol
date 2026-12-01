@@ -765,14 +765,21 @@ forslaget i kladden byttet mellom lesingene, leses grunnlaget på nytt (to
 ganger til, så `409`):
 
 - **`vurdering`** (en dag og en vakttype fra i dag): hver plass, den som har
-  den, og hver medarbeider som valgt, mulig, opptatt eller ikke mulig, med
-  årsaken. Tidsrommet er forslagets når dagen er i det, ellers bare dagen.
-  Hvor mye dårligere planen blir, og leddene, er bare med for roller med
-  myndighet over fritak.
+  den med opphavet (`opphav`: `forslag`, `manuell`, `plan`, eller `kladd`
+  for et forslag uten celleklokke; P7c, A-FKL-03), og hver medarbeider som
+  valgt, mulig, opptatt eller ikke mulig, med årsaken; og vaktene av typen
+  den dagen som ikke er plasser (`andre`, med `grunn` etter de samme
+  reglene som fordelingen, `assessSlots`: `laast`, `publisert` uten
+  tillatelse, `ugyldig` for en åpen vakt som bryter reglene nå og fjernes,
+  med regelbruddet, og `overskudd` for åpne vakter over bemanningsbehovet,
+  som står urørt; de to åpne med opphavet). Tidsrommet er forslagets når dagen er i det, ellers bare
+  dagen. Hvor mye dårligere planen blir, og leddene, er bare med for roller
+  med myndighet over fritak.
 - **`belastning`** (et tidsrom på høyst 731 dager): per vakttype og
-  medarbeider vaktandelen, de ledige dagene og antallet, og med en kladd
-  med celler eller et beregnet forslag (også uten endringer) antallet i
-  kladden og samlet etter publisering. Forventet antall etter regnes med
+  medarbeider vaktandelen, de ledige dagene (bare for utvalget; vises ikke)
+  og antallet, og med en kladd med celler eller et beregnet forslag (også
+  uten endringer) endringen (`change`: lagt til og fjernet, P7c) og antallet
+  samlet etter publisering. Forventet antall etter regnes med
   fraværet og fritakene i planen etter, ikke før. Forventet antall og
   avviket er bare med for roller med myndighet over fritak.
 
@@ -782,6 +789,15 @@ nye svaret er kommet, og et svar for den samme som hentes på nytt eller ikke
 kunne hentes, står merket som ikke bekreftet. Avviser endepunktet tilgangen
 (401, 403, 404), fjernes svaret, og rollen bekreftes på nytt
 (`bekreftTilgang`), så siden låses til den er bekreftet (P3).
+
+**Celleklokken** (P7c, `*_personal_forslagets_celleklokke.sql`): en utløser
+på `personal.kladder` gir forslaget et nytt tall fra
+`personal.kladdrevisjoner` hver gang `forslag` skrives. Cellene forslaget
+skrev, fikk lavere revisjoner; en celle som endres senere, får høyere. I
+forslagets periode er en kladdcelle med revisjon over celleklokken derfor
+endret for hånd etter forslaget (`vaktensOpphav` i `_delt/personal/kladd.ts`).
+`personal.kladd_json` gir celleklokken med forslaget. Den er bare en
+revisjon og avslører ikke noe om fritak.
 
 ### Låserekkefølgen
 

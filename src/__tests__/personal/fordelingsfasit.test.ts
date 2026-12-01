@@ -59,7 +59,7 @@ type Belastningstall = [antall: number, forventet: number | null]
 interface Belastningsrad {
   personId: string
   before: { count: number; expected: number | null }
-  planned?: number
+  change?: { added: number; removed: number }
   after?: { count: number; expected: number | null }
 }
 
@@ -83,7 +83,7 @@ async function belastning(person: Person | string, fra: string, til: string, sta
     tekst,
     for: Object.fromEntries(rader.map((r) => [navnPa(r.personId), tall(r.before)])),
     etter: Object.fromEntries(rader.flatMap((r) => (r.after ? [[navnPa(r.personId), tall(r.after)]] : []))),
-    foreslatt: Object.fromEntries(rader.flatMap((r) => (r.planned === undefined ? [] : [[navnPa(r.personId), r.planned]]))),
+    endring: Object.fromEntries(rader.flatMap((r) => (r.change === undefined ? [] : [[navnPa(r.personId), r.change.added - r.change.removed]]))),
   }
 }
 
@@ -478,7 +478,7 @@ describe('vaktbelastningen etter publisering (A-BEL-03, A-PUB-07)', () => {
     const b = await belastning('arkitektB', dag, dag)
     expect(b.for).toEqual({ 'Alma Berg': [0, 0], 'Jonas Vik': [1, 1] })
     expect(b.etter).toEqual(b.for)
-    expect(b.foreslatt).toEqual({ 'Alma Berg': 0, 'Jonas Vik': 1 })
+    expect(b.endring).toEqual({ 'Alma Berg': 0, 'Jonas Vik': 0 })
   })
 
   for (const [hva, status, fritak, celler, forventetEtter] of [
@@ -515,7 +515,8 @@ describe('vaktbelastningen etter publisering (A-BEL-03, A-PUB-07)', () => {
     expect(s.status).toBe(200)
     const b = await belastning('arkitektB', tidligere[0]!, dager.at(-1)!)
     expect(b.for).toEqual({ 'Alma Berg': [17, 15], 'Jonas Vik': [13, 15] })
-    expect(b.foreslatt).toEqual({ 'Alma Berg': 3, 'Jonas Vik': 7 })
+    // Netto endring: Alma hadde 5 i perioden og får 3, Jonas hadde 5 og får 7.
+    expect(b.endring).toEqual({ 'Alma Berg': -2, 'Jonas Vik': 2 })
     expect(b.etter).toEqual({ 'Alma Berg': [15, 15], 'Jonas Vik': [15, 15] })
   })
 })

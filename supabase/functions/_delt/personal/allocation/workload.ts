@@ -47,8 +47,14 @@ export interface WorkloadRow {
    */
   availability: { days: number; free: number };
   before: WorkloadStat;
-  /** Med forslag: vakter i den foreslåtte planen (forslagets periode innenfor tidsrommet). */
-  planned?: number;
+  /**
+   * Med forslag: det forslaget endrer i tidsrommet. `added` er vakter som
+   * finnes etter, men ikke før (samme dag og vakttype), og `removed` det
+   * motsatte, så `after.count − before.count = added − removed`. En vakt som
+   * står uendret, telles ikke, og en vakt som flyttes til en annen, er
+   * fjernet hos den ene og lagt til hos den andre.
+   */
+  change?: { added: number; removed: number };
   /** Med forslag: samlet etter at forslaget eventuelt godtas. */
   after?: WorkloadStat;
 }
@@ -115,25 +121,31 @@ export function workload(state: PlannerState, from: IsoDate, to: IsoDate, today:
   const window: Window = { start: dayNumber(from), end: dayNumber(to) };
   const days = window.end - window.start + 1;
 
-  /** Vaktene per vakttype og person, og per vakttype og dag, i tidsrommet. */
-  const tally = (s: PlannerState, range: { from: IsoDate; to: IsoDate } = { from, to }) => {
+  /** Vaktene per vakttype og person, og per vakttype og dag, i tidsrommet, og hver vakt (vakttype, person og dag). */
+  const tally = (s: PlannerState) => {
     const perPerson = types.map(() => new Array<number>(people.length).fill(0));
     const perDay = types.map(() => new Uint16Array(days));
+    const cells = new Map<string, [number, number]>();
     for (const e of s.entries) {
       const t = types.indexOf(e.statusId);
       const i = personIndex.get(e.personId);
-      if (t < 0 || i === undefined || e.date < range.from || e.date > range.to) continue;
+      if (t < 0 || i === undefined || e.date < from || e.date > to) continue;
       perPerson[t]![i]! += 1;
       perDay[t]![dayNumber(e.date) - window.start]! += 1;
+      cells.set(`${t}|${i}|${e.date}`, [t, i]);
     }
-    return { perPerson, perDay };
+    return { perPerson, perDay, cells };
   };
   const before = tally(state);
   const clipped = proposal ? { from: proposal.from > from ? proposal.from : from, to: proposal.to < to ? proposal.to : to } : undefined;
   const plan = clipped && clipped.from <= clipped.to ? clipped : undefined;
   const after = proposal ? tally(proposal.state) : undefined;
-  // Uten overlapp med tidsrommet har den foreslåtte planen ingen vakter her.
-  const planned = proposal ? (plan ? tally(proposal.state, plan).perPerson : types.map(() => new Array<number>(people.length).fill(0))) : undefined;
+  // Hver vakt som bare finnes på den ene siden, er lagt til eller fjernet.
+  const change = after ? types.map(() => people.map(() => ({ added: 0, removed: 0 }))) : undefined;
+  if (after && change) {
+    for (const [key, [t, i]] of after.cells) if (!before.cells.has(key)) change[t]![i]!.added += 1;
+    for (const [key, [t, i]] of before.cells) if (!after.cells.has(key)) change[t]![i]!.removed += 1;
+  }
 
   // Dagene med vakter før eller etter. Vektene etter regnes fra planen etter: en samlet endring kan også
   // flytte fravær og fritak (et vaktbytte mot ferie), så tilstedeværelsen er ikke den samme.
@@ -160,7 +172,7 @@ export function workload(state: PlannerState, from: IsoDate, to: IsoDate, today:
         share: shareSummary(state, p.id, from, to),
         availability: availabilityOf(table, i, t),
         before: { count: before.perPerson[t]![i]!, expected: exp(expBefore, i) },
-        ...(planned ? { planned: planned[t]![i]! } : {}),
+        ...(change ? { change: change[t]![i]! } : {}),
         ...(after ? { after: { count: after.perPerson[t]![i]!, expected: exp(expAfter, i) } } : {}),
       }));
       // Med: alle med vakter, og alle som kunne hatt vakten en dag med vakter og har vaktandel over 0 %.

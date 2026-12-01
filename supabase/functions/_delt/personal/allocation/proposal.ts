@@ -222,10 +222,35 @@ export interface SlotAssessment {
 }
 
 /**
+ * Hvorfor en vakt av typen den dagen ikke er en plass fordelingen vurderer,
+ * etter de samme reglene som `buildProblem`:
+ *
+ * - `locked`: låst, og fordelingen endrer den aldri.
+ * - `published`: på en publisert dato, og fordelingen endrer den ikke uten tillatelse.
+ * - `invalid`: åpen, men bryter reglene nå; fordelingen fjerner eller erstatter den.
+ * - `surplus`: åpen og gyldig, men utover bemanningsbehovet (eller grensen);
+ *   fordelingen lar den stå, men den er ikke beskyttet.
+ */
+export type UnassessedReason = 'locked' | 'published' | 'invalid' | 'surplus';
+
+export interface UnassessedEntry {
+  personId: string;
+  reason: UnassessedReason;
+  /** Regelbruddet, for `invalid`. */
+  problem?: string;
+}
+
+/** Vakttypen den dagen: plassene fordelingen vurderer, og de andre vaktene med årsaken. */
+export interface DayAssessment {
+  slots: SlotAssessment[];
+  others: UnassessedEntry[];
+}
+
+/**
  * Hver plass av vakttypen den dagen, vurdert i planen slik den står, også når
  * den er justert for hånd: uten søket, med den som har vakten nå som valgt
- * (`solutionFor`). Plassene er de fordelingen kan endre etter `request`;
- * låste, publiserte (uten tillatelse) og passerte vakter er ikke med.
+ * (`solutionFor`). Plassene er de fordelingen kan endre etter `request`; de
+ * andre vaktene av typen den dagen står i `others`, med årsaken.
  */
 export function assessSlots(
   state: PlannerState,
@@ -234,20 +259,30 @@ export function assessSlots(
   statusId: string,
   today: IsoDate = todayIn(state.unit.timeZone),
   { detailed = true }: { detailed?: boolean } = {},
-): SlotAssessment[] {
+): DayAssessment {
   const problem = buildProblem(state, request, today);
   const solution = solutionFor(problem);
   const type = problem.types.indexOf(statusId);
-  return problem.slots
-    .filter((s) => s.date === date && s.type === type)
-    .map((s) => {
-      const p = solution.person[s.index]!;
-      return {
-        personId: p >= 0 ? problem.people[p]!.id : null,
-        ...(s.blocked ? { blocked: s.blocked } : {}),
-        candidates: explainSlot({ problem, solution }, s.index, { detailed }),
-      };
+  const daySlots = problem.slots.filter((s) => s.date === date && s.type === type);
+  const slots = daySlots.map((s): SlotAssessment => {
+    const p = solution.person[s.index]!;
+    return {
+      personId: p >= 0 ? problem.people[p]!.id : null,
+      ...(s.blocked ? { blocked: s.blocked } : {}),
+      candidates: explainSlot({ problem, solution }, s.index, { detailed }),
+    };
+  });
+  const holders = new Set(daySlots.flatMap((s) => (s.incumbent ? [s.incumbent.id] : [])));
+  const invalid = new Map(problem.invalid.map((x) => [x.entry.id, x.problems]));
+  const published = isProtectedPublished(state, date, request);
+  const others = state.entries
+    .filter((e) => e.date === date && e.statusId === statusId && !holders.has(e.id))
+    .map((e): UnassessedEntry => {
+      const problems = invalid.get(e.id);
+      if (problems) return { personId: e.personId, reason: 'invalid', ...(problems[0] ? { problem: problems[0].message } : {}) };
+      return { personId: e.personId, reason: e.locked ? 'locked' : published ? 'published' : 'surplus' };
     });
+  return { slots, others };
 }
 
 function uncoveredReasons(p: Pick<Proposal, 'problem' | 'solution'>, slotIndex: number): string[] {

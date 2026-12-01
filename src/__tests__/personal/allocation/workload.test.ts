@@ -31,18 +31,18 @@ describe('oversikt over vaktbelastning', () => {
       ['b', 8, 10, -2],
     ]);
     expect(rows[0]!.after).toBeUndefined();
-    expect(rows[0]!.planned).toBeUndefined();
+    expect(rows[0]!.change).toBeUndefined();
   });
 
-  it('med forslag: foreslått plan, samlet etter og forventet etter over samme tidsrom (3 og 7 nye, 15 og 15 samlet)', () => {
+  it('med forslag: endringen, samlet etter og forventet etter over samme tidsrom (3 og 7 nye, 15 og 15 samlet)', () => {
     const s = base();
     const p = proposeAllocation(s, 'planner', { ...NEW, mode: 'new' }, TODAY);
     const w = workload(s, RANGE.from, RANGE.to, TODAY, { proposal: { state: p.state, ...NEW } });
     expect(w.plan).toEqual(NEW);
     const rows = w.types.find((t) => t.statusId === S.duty1)!.rows;
-    expect(rows.map((r) => [r.personId, r.before.count, r.planned, r.after!.count, r.after!.expected, deviation(r.after!)])).toEqual([
-      ['a', 12, 3, 15, 15, 0],
-      ['b', 8, 7, 15, 15, 0],
+    expect(rows.map((r) => [r.personId, r.before.count, r.change, r.after!.count, r.after!.expected, deviation(r.after!)])).toEqual([
+      ['a', 12, { added: 3, removed: 0 }, 15, 15, 0],
+      ['b', 8, { added: 7, removed: 0 }, 15, 15, 0],
     ]);
   });
 
@@ -53,10 +53,14 @@ describe('oversikt over vaktbelastning', () => {
     expect(p.changes.length).toBeGreaterThanOrEqual(2);
     expect(p.changes.every((c) => c.kind === 'replace')).toBe(true);
     const rows = rowsOf(s, RANGE.from, RANGE.to, { state: p.state, ...NEW });
-    expect(rows.map((r) => [r.before.count, r.before.expected, r.planned, r.after!.count, r.after!.expected])).toEqual([
-      [17, 15, 3, 15, 15],
-      [13, 15, 7, 15, 15],
+    // a hadde 5 i perioden og får 3, b hadde 5 og får 7: endringen er bare det som faktisk flyttes.
+    expect(rows.map((r) => [r.before.count, r.before.expected, r.after!.count - r.before.count, r.change!.added - r.change!.removed, r.after!.count, r.after!.expected])).toEqual([
+      [17, 15, -2, -2, 15, 15],
+      [13, 15, 2, 2, 15, 15],
     ]);
+    const flyttet = rows.reduce((n, r) => n + r.change!.added, 0);
+    expect(flyttet).toBe(rows.reduce((n, r) => n + r.change!.removed, 0));
+    expect(flyttet).toBe(p.changes.length);
     // Samlet antall vakter er det samme før og etter (30), og summen av avvikene er null.
     const sum = (f: (r: WorkloadRow) => number) => rows.reduce((n, r) => n + f(r), 0);
     expect(sum((r) => r.before.count)).toBe(30);
@@ -80,18 +84,18 @@ describe('oversikt over vaktbelastning', () => {
     const s = base();
     const p = proposeAllocation(s, 'planner', { ...NEW, mode: 'new' }, TODAY);
     const pastOnly = rowsOf(s, PAST[0]!, PAST[PAST.length - 1]!, { state: p.state, ...NEW });
-    expect(pastOnly.map((r) => [r.before.count, r.planned, r.after!.count])).toEqual([
-      [12, 0, 12],
-      [8, 0, 8],
+    expect(pastOnly.map((r) => [r.before.count, r.change, r.after!.count])).toEqual([
+      [12, { added: 0, removed: 0 }, 12],
+      [8, { added: 0, removed: 0 }, 8],
     ]);
     expect(workload(s, PAST[0]!, PAST[PAST.length - 1]!, TODAY, { proposal: { state: p.state, ...NEW } }).plan).toBeUndefined();
     // Én enkelt dag utenfor forslaget, med vakter: ingen i foreslått plan (Codex 26.11.2026).
     const day = PAST[0]!;
     const one = workload(s, day, day, TODAY, { proposal: { state: p.state, ...NEW } });
     expect(one.plan).toBeUndefined();
-    expect(one.types.flatMap((t) => t.rows).map((r) => [r.before.count, r.planned])).toEqual([
-      [1, 0],
-      [0, 0],
+    expect(one.types.flatMap((t) => t.rows).map((r) => [r.before.count, r.change])).toEqual([
+      [1, { added: 0, removed: 0 }],
+      [0, { added: 0, removed: 0 }],
     ]);
     const half = workload(s, RANGE.from, '2027-01-08', TODAY, { proposal: { state: p.state, ...NEW } });
     expect(half.plan).toEqual({ from: NEW.from, to: '2027-01-08' });
@@ -189,7 +193,7 @@ describe('oversikt over vaktbelastning', () => {
 
     const proposal = { state: preview!, ...NEW };
     const june = workload(undone, JUNE, JUNE, TODAY, { proposal }).types.flatMap((t) => t.rows);
-    expect(june.map((r) => [r.before.count, r.planned, r.after!.count])).toEqual([]);
+    expect(june.map((r) => [r.before.count, r.change, r.after!.count])).toEqual([]);
     // Over hele tidsrommet stemmer etter-tallene med kalenderen som faktisk blir lagret.
     const all = workload(undone, RANGE.from, JUNE, TODAY, { proposal }).types.find((t) => t.statusId === S.duty1)!.rows;
     const savedCount = (id: string) => accepted.entries.filter((e) => e.personId === id && e.statusId === S.duty1 && e.date >= RANGE.from && e.date <= JUNE).length;
