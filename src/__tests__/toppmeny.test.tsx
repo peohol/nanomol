@@ -840,8 +840,10 @@ describe('hovedmenyen', () => {
 
     const apputvikling = await gaaTil(meny, 'Apputvikling')
     expect(nivaet(meny)).toBe('Apputvikling')
-    expect(navnene(listene(apputvikling)[0]!)).toEqual(['Idéer for appen', 'Planlagte oppgaver'])
+    expect(navnene(listene(apputvikling)[0]!)).toEqual(['Idéer for appen', 'Planlagte oppgaver', 'Installer OUSFAR'])
     expect(within(apputvikling).getByText('Systemarkitekt')).toBeTruthy()
+    // Den midlertidige installasjonsprøven (Issue #673).
+    expect(within(apputvikling).getByText('Systemarkitekt, midlertidig')).toBeTruthy()
     // Fag har stoffregisteret; verktøyene og favorittene krever sin egen tilgang.
     const fag = await gaaTil(meny, 'Fag')
     expect(navnene(listene(fag)[0]!)).toEqual(['Stoffregister'])
