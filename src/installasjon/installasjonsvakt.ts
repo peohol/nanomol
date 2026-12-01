@@ -36,6 +36,12 @@ export interface Installasjonsstatus {
   kanInstallere: boolean
   /** Når Chrome sendte `appinstalled`, eller `null`. */
   installert: string | null
+  /**
+   * Manifestlenken da vakten startet, rett etter at siden var lest inn og før
+   * appen ble tegnet: adressen, `null` når siden ikke hadde noen, eller
+   * `undefined` uten dokument.
+   */
+  manifestVedOppstart?: string | null
   /** Det som har skjedd, eldst først. */
   logg: readonly Logglinje[]
 }
@@ -67,9 +73,21 @@ export function manifestadresse(dokument: Pick<Document, 'querySelector'>): stri
   return dokument.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.href || null
 }
 
+/** Elementene i sidens hode, i rekkefølge, med `rel` for lenkene. */
+export function hodet(dokument: Pick<Document, 'head'>): string {
+  return [...(dokument.head?.children ?? [])]
+    .map((e) => (e.tagName === 'LINK' ? `link(${e.getAttribute('rel') ?? ''})` : e.tagName.toLowerCase()))
+    .join(', ')
+}
+
+const erManifestlenke = (n: Node) => n.nodeName === 'LINK' && (n as Element).getAttribute('rel') === 'manifest'
+
+/** Det vakten trenger av vinduet; uten `document` følges ikke manifestlenken. */
+export type Vaktvindu = Pick<Window, 'addEventListener'> & { document?: Document; MutationObserver?: typeof MutationObserver }
+
 /** Lager vakten og begynner å lytte på `vindu`. */
-export function lagInstallasjonsvakt(vindu: Pick<Window, 'addEventListener'>, na: () => Date = () => new Date()): Installasjonsvakt {
-  let status = TOM
+export function lagInstallasjonsvakt(vindu: Vaktvindu, na: () => Date = () => new Date()): Installasjonsvakt {
+  let status: Installasjonsstatus = vindu.document ? { ...TOM, manifestVedOppstart: manifestadresse(vindu.document) } : TOM
   let hendelse: Installasjonshendelse | null = null
   const lyttere = new Set<() => void>()
 
@@ -77,6 +95,16 @@ export function lagInstallasjonsvakt(vindu: Pick<Window, 'addEventListener'>, na
     const tid = na().toISOString()
     status = { ...status, ...endring, logg: tekst ? [...status.logg, { tid, tekst }] : status.logg }
     for (const lytter of [...lyttere]) lytter()
+  }
+
+  // Forsvinner eller kommer manifestlenken mens appen kjører, føres det.
+  if (vindu.document?.head && vindu.MutationObserver) {
+    new vindu.MutationObserver((endringer) => {
+      for (const e of endringer) {
+        if ([...e.removedNodes].some(erManifestlenke)) oppdater({}, 'Manifestlenken ble fjernet fra siden.')
+        if ([...e.addedNodes].some(erManifestlenke)) oppdater({}, 'En manifestlenke ble lagt til i siden.')
+      }
+    }).observe(vindu.document.head, { childList: true })
   }
 
   vindu.addEventListener('beforeinstallprompt', (e) => {
