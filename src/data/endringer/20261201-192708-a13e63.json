@@ -1,0 +1,14 @@
+{
+  "id": "20261201-192708-a13e63",
+  "semver": "patch",
+  "opprettet": "2026-12-01T19:27:08Z",
+  "sammendrag": "Installasjonsprøven viser mer om manifestlenken",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Vinduet «Installer OUSFAR» viser nå om siden hadde manifestlenken da den ble åpnet, om serveren leverer siden med lenken, hva som står i sidehodet og hvordan siden ble lastet. Manifestet kontrolleres også når lenken mangler i siden."
+  ],
+  "bareSystemarkitekter": true
+}

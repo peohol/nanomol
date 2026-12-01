@@ -74,6 +74,24 @@ tjenestearbeideren uendret, og systemarkitektene har en egen knapp:
 - Uteblir `beforeinstallprompt`, er ikke manifestet dermed ugyldig: Chrome
   sender den ikke når appen alt er installert, og heller ikke alltid ellers.
 
+**Første telefonprøve (1. desember 2026, kveld).** Vinduet viste «Ingen
+manifestlenke i siden» i Chrome på telefonen, og ingen `beforeinstallprompt`.
+Siden produksjonen leverer lenken, og appens egen kode verken fjerner eller
+endrer sidehodet, viser vinduet nå også:
+
+- manifestlenken da vakten startet, rett etter at siden var lest inn, og en
+  linje i loggen hvis lenken fjernes eller legges til mens appen kjører;
+- elementene i sidehodet, adressen og hvordan siden ble lastet (navigering,
+  byte over nettet, protokoll);
+- siden hentet på nytt fra serveren uten informasjonskapsler og forbi
+  hurtigbufferen (`src/installasjon/sidekontroll.ts`): om den har lenken,
+  hodet og svarhodene `server` og `via`;
+- manifestet kontrollert fra lenken serveren oppgir, når siden selv mangler
+  den.
+
+Har serveren lenken men ikke siden på telefonen, mister siden den underveis
+eller på telefonen; mangler den også fra serveren, er det noe på veien.
+
 Prøven fjernes når årsaken er funnet.
 
 ### Kontroll på en Android-telefon
@@ -83,7 +101,8 @@ Prøven fjernes når årsaken er funnet.
 2. Åpne `ousfar.vercel.app` i Chrome (ikke i appen) og logg inn som
    systemarkitekt. Vent noen sekunder på siden.
 3. Menyen → Apputvikling → «Installer OUSFAR». Se om beforeinstallprompt er
-   mottatt, og hva som står ved «Henting» og feltene under.
+   mottatt, og hva som står ved «Manifest i siden», «Ved oppstart», «Fra
+   serveren» og «Henting av manifestet».
 4. Er knappen på: trykk den og velg «Installer» i Chromes dialog.
 5. Åpne OUSFAR fra Hjem-skjermen. Se etter adresselinjen, og kontroller i
    `chrome://webapks` at «Manifest URL» er satt og «Display Mode» er

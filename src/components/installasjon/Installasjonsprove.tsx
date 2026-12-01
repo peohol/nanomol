@@ -1,13 +1,22 @@
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react'
 import { useSystemarkitekt } from '../../auth/systemrolle'
-import { installasjonsvakt, manifestadresse, visningsmodus, VISNINGSMODUSER, type Installasjonsvakt } from '../../installasjon/installasjonsvakt'
+import { hodet, installasjonsvakt, manifestadresse, visningsmodus, VISNINGSMODUSER, type Installasjonsvakt } from '../../installasjon/installasjonsvakt'
 import { kontrollerManifest, type Manifestkontroll } from '../../installasjon/manifestkontroll'
+import { kontrollerSiden, type Sidekontroll } from '../../installasjon/sidekontroll'
 import { Button } from '../Button'
 import { Modallag } from '../Modallag'
 import { lyttEtterInstallasjonsprove } from './installasjonsvisning'
 import '../../styles/installasjon.css'
 
 const klokkeslett = (iso: string) => new Date(iso).toLocaleTimeString('nb-NO')
+
+/** Hvordan siden ble lastet: navigeringstypen, bytene som kom over nettet og protokollen. */
+function lasting(): string {
+  const n = performance.getEntriesByType?.('navigation')[0] as (PerformanceNavigationTiming & { deliveryType?: string }) | undefined
+  if (!n) return 'Ukjent'
+  const fra = n.deliveryType ? `, levert: ${n.deliveryType}` : ''
+  return `${n.type}, ${n.transferSize} byte over nettet, ${n.nextHopProtocol || 'ukjent protokoll'}${fra}`
+}
 
 /** Visningsmodusen nå, oppdatert når den skifter (som når appen installeres og åpnes). */
 function useVisningsmodus() {
@@ -44,8 +53,20 @@ export function Installasjonsprove({ vakt = installasjonsvakt }: Installasjonspr
 function Provevindu({ vakt, onLukk }: { vakt: Installasjonsvakt; onLukk: () => void }) {
   const status = useSyncExternalStore(vakt.lytt, vakt.les)
   const modus = useVisningsmodus()
-  const adresse = manifestadresse(document)
+  const lenke = manifestadresse(document)
+  const sideadresse = `${location.origin}${location.pathname}`
+  const [side, setSide] = useState<Sidekontroll | null>(null)
   const [manifest, setManifest] = useState<Manifestkontroll | null>(null)
+  // Uten lenke i siden her kontrolleres manifestet siden fra serveren oppgir.
+  const adresse = lenke ?? side?.manifestlenke ?? null
+
+  useEffect(() => {
+    let gjelder = true
+    void kontrollerSiden(sideadresse).then((k) => gjelder && setSide(k))
+    return () => {
+      gjelder = false
+    }
+  }, [sideadresse])
 
   useEffect(() => {
     if (!adresse) return
@@ -82,11 +103,31 @@ function Provevindu({ vakt, onLukk }: { vakt: Installasjonsvakt; onLukk: () => v
           <dd>{status.installert ? `Mottatt kl. ${klokkeslett(status.installert)}` : 'Ikke mottatt'}</dd>
           <dt>Visningsmodus</dt>
           <dd>{modus}</dd>
-          <dt>Manifest</dt>
-          <dd>{adresse ?? 'Ingen manifestlenke i siden'}</dd>
+          <dt>Manifest i siden</dt>
+          <dd>{lenke ?? 'Ingen manifestlenke i siden'}</dd>
+          <dt>Ved oppstart</dt>
+          <dd>{status.manifestVedOppstart === undefined ? 'Ukjent' : (status.manifestVedOppstart ?? 'Ingen manifestlenke')}</dd>
+          <dt>Hodet</dt>
+          <dd>{hodet(document)}</dd>
+          <dt>Adresse</dt>
+          <dd>{location.href}</dd>
+          <dt>Lasting</dt>
+          <dd>{lasting()}</dd>
+          {side && (
+            <>
+              <dt>Fra serveren</dt>
+              <dd>
+                {side.status === null ? 'Kom ikke fram' : `HTTP ${side.status}, ${side.manifestlenke ? `med manifestlenke ${side.manifestlenke}` : 'uten manifestlenke'}`}
+                {side.feil ? `: ${side.feil}` : ''}
+                {side.veien ? ` (${side.veien})` : ''}
+              </dd>
+              <dt>Hodet fra serveren</dt>
+              <dd>{side.hode || '(tomt)'}</dd>
+            </>
+          )}
           {manifest && (
             <>
-              <dt>Henting</dt>
+              <dt>Henting av manifestet</dt>
               <dd>
                 {manifest.status === null ? 'Kom ikke fram' : `HTTP ${manifest.status}, ${manifest.innholdstype ?? 'uten innholdstype'}`}
                 {manifest.feil ? `: ${manifest.feil}` : ''}

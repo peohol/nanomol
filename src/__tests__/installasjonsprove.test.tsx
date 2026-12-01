@@ -12,8 +12,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 const rolle = vi.hoisted(() => ({ systemarkitekt: true }))
 vi.mock('../auth/systemrolle', () => ({ useSystemarkitekt: () => rolle.systemarkitekt }))
 
-const { lagInstallasjonsvakt, manifestadresse, visningsmodus } = await import('../installasjon/installasjonsvakt')
+const { hodet, lagInstallasjonsvakt, manifestadresse, visningsmodus } = await import('../installasjon/installasjonsvakt')
 const { kontrollerManifest } = await import('../installasjon/manifestkontroll')
+const { kontrollerSiden } = await import('../installasjon/sidekontroll')
 const { Installasjonsprove } = await import('../components/installasjon/Installasjonsprove')
 const { apneInstallasjonsprove } = await import('../components/installasjon/installasjonsvisning')
 
@@ -108,6 +109,19 @@ describe('vakten', () => {
     expect(v.les()).toMatchObject({ installert: KL.toISOString(), kanInstallere: false })
   })
 
+  it('fører manifestlenken ved oppstart og om den fjernes eller legges til senere', async () => {
+    document.head.innerHTML = '<meta charset="utf-8"><link rel="manifest" href="./manifest.webmanifest">'
+    const v = lagInstallasjonsvakt(window, () => KL)
+    expect(v.les().manifestVedOppstart).toBe(new URL('./manifest.webmanifest', document.baseURI).href)
+    expect(hodet(document)).toBe('meta, link(manifest)')
+    document.head.querySelector('link')!.remove()
+    await Promise.resolve()
+    expect(v.les().logg.map((l) => l.tekst)).toEqual(['Manifestlenken ble fjernet fra siden.'])
+    document.head.innerHTML = ''
+    expect(lagInstallasjonsvakt(window, () => KL).les().manifestVedOppstart).toBeNull()
+    expect(lagInstallasjonsvakt(new EventTarget() as unknown as Window).les().manifestVedOppstart).toBeUndefined()
+  })
+
   it('leser visningsmodusen og manifestadressen slik nettleseren oppgir dem', () => {
     const modus = (aktiv: string) => ({ matchMedia: (q: string) => ({ matches: q === `(display-mode: ${aktiv})` }) }) as unknown as Window
     expect(visningsmodus(modus('standalone'))).toBe('standalone')
@@ -140,6 +154,31 @@ describe('kontrollen av manifestet', () => {
   })
 })
 
+describe('kontrollen av siden', () => {
+  const ADR = 'https://ousfar.example/'
+  const HTML = '<!doctype html><html><head><meta charset="utf-8"><link rel="manifest" href="./manifest.webmanifest"><title>x</title></head><body></body></html>'
+
+  it('henter siden uten informasjonskapsler og finner manifestlenken og veien', async () => {
+    const hent = vi.fn(async () => new Response(HTML, { status: 200, headers: { server: 'Vercel', via: '1.1 mellom' } }))
+    const k = await kontrollerSiden(ADR, hent as unknown as typeof fetch)
+    expect(hent).toHaveBeenCalledWith(ADR, { credentials: 'omit', cache: 'no-store' })
+    expect(k).toMatchObject({
+      status: 200,
+      manifestlenke: 'https://ousfar.example/manifest.webmanifest',
+      hode: 'meta, link(manifest), title',
+      veien: 'server: Vercel; via: 1.1 mellom',
+      feil: null,
+    })
+  })
+
+  it('sier fra om en side uten lenke, feil status og nettverksfeil', async () => {
+    const uten = await kontrollerSiden(ADR, (async () => new Response('<html><head></head></html>', { status: 503 })) as unknown as typeof fetch)
+    expect(uten).toMatchObject({ manifestlenke: null, feil: 'Svarte 503.' })
+    const nett = await kontrollerSiden(ADR, (async () => Promise.reject(new TypeError('Failed to fetch'))) as unknown as typeof fetch)
+    expect(nett).toMatchObject({ status: null, feil: 'Failed to fetch' })
+  })
+})
+
 describe('vinduet', () => {
   function apne(v = vakt()) {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
@@ -163,6 +202,21 @@ describe('vinduet', () => {
     await act(async () => fireEvent.click(knapp))
     expect(prompt).toHaveBeenCalledOnce()
     expect(screen.getByRole('list', { name: 'Forsøk' }).textContent).toContain('Valgt: installer (web).')
+  })
+
+  it('kontrollerer manifestet fra serveren når siden selv mangler lenken', async () => {
+    document.head.innerHTML = ''
+    const html = '<html><head><link rel="manifest" href="./manifest.webmanifest"></head></html>'
+    const manifest = JSON.stringify({ name: 'OUSFAR', display: 'standalone' })
+    const hent = vi.fn(async (adr: string) => new Response(adr.endsWith('.webmanifest') ? manifest : html, { status: 200 }))
+    vi.stubGlobal('fetch', hent)
+    render(<Installasjonsprove vakt={vakt().vakt} />)
+    await act(async () => apneInstallasjonsprove())
+    await act(async () => undefined)
+    const verdi = (navn: string) => screen.getByText(navn).nextElementSibling?.textContent
+    expect(verdi('Manifest i siden')).toBe('Ingen manifestlenke i siden')
+    expect(verdi('Fra serveren')).toMatch(/^HTTP 200, med manifestlenke .*manifest\.webmanifest$/)
+    expect(verdi('display')).toBe('standalone')
   })
 
   it('åpnes ikke for andre enn systemarkitektene', () => {
