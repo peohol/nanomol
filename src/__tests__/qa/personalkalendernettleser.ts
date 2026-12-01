@@ -7,6 +7,12 @@
  *
  * - K1–K2 visningene: uke som standard med i dag markert, D/U/M/H og T med
  *   tastaturet, helåret og dagsvisningen;
+ * - K2c dagsvisningen med lange statuser, merknad og tid, gruppert etter
+ *   stilling og tilstedeværelse: gruppekortene to og to side om side på PC
+ *   (1440, 1000 og 940 px, nær grensen), ett per rad på mobil (390–420 px,
+ *   kortet på begge sider av radens brytepunkt), statusen under navnet bare i
+ *   kort smalere enn `--dag-kort-min`, og navn og status leses helt uten
+ *   avkorting eller sidelengs rulling (#679);
  * - K2b siktet i helåret: pekeren og tastaturfokuset på en celle markerer
  *   raden til venstre med navnet og kolonnen over med datoen, og den siste
  *   aktive interaksjonen styrer (#646);
@@ -128,6 +134,66 @@ const kpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
 /** Venter til databasen har statusen, med meldingene i kalenderen når den ikke får den. */
 const iDb = (navn: string, dag: string, status: string) => iDbI(navn, dag, status, gjeldende)
 
+/** Gruppekortene i dagsvisningen, avrundet: venstre kant, topp og høyre kant. */
+const gruppekort = (side: Side): Promise<{ v: number; t: number; h: number }[]> =>
+  side.evaluate(() =>
+    [...document.querySelectorAll('.dag__gruppe')].map((g) => {
+      const r = g.getBoundingClientRect()
+      return { v: Math.round(r.left), t: Math.round(r.top), h: Math.round(r.right) }
+    }),
+  )
+/** Det i dagsvisningen som ikke leses helt: avkortet navn eller status, noe utenfor raden, eller sidelengs rulling. */
+const uleselig = (side: Side): Promise<string[]> =>
+  side.evaluate(() => {
+    const feil: string[] = []
+    const kuttet = (el: Element) => el.scrollWidth > el.clientWidth + 1
+    for (const rad of document.querySelectorAll<HTMLElement>('.dag__rad')) {
+      const r = rad.getBoundingClientRect()
+      const hvem = rad.querySelector('.dag__navn')?.firstChild?.textContent ?? '?'
+      for (const el of rad.querySelectorAll('.dag__navn, .statusmerke__navn, .dag__detalj'))
+        if (kuttet(el)) feil.push(`${hvem}: «${el.textContent}» er avkortet`)
+      for (const el of rad.querySelectorAll('.dag__navn, .dag__status > *')) {
+        const e = el.getBoundingClientRect()
+        if (e.right > r.right + 1 || e.left < r.left - 1) feil.push(`${hvem}: «${el.textContent}» går utenfor raden`)
+      }
+    }
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth) feil.push('siden ruller sidelengs')
+    return feil
+  })
+/** Rader som ikke følger kortets brytepunkt: statusen under navnet når kortet er smalere enn `--dag-kort-min`, ellers ved siden av. */
+const radbrudd = (side: Side): Promise<string[]> =>
+  side.evaluate(() => {
+    const feil: string[] = []
+    const grupper = document.querySelector<HTMLElement>('.dag__grupper')
+    if (!grupper) return ['ingen dagsvisning']
+    const prove = document.createElement('div')
+    prove.style.width = getComputedStyle(grupper).getPropertyValue('--dag-kort-min')
+    grupper.append(prove)
+    const grense = prove.getBoundingClientRect().width
+    prove.remove()
+    for (const kort of document.querySelectorAll<HTMLElement>('.dag__gruppe')) {
+      const smalt = kort.getBoundingClientRect().width < grense
+      for (const rad of kort.querySelectorAll<HTMLElement>('.dag__rad')) {
+        const navn = rad.querySelector('.dag__navn')!.getBoundingClientRect()
+        const status = rad.querySelector('.dag__status')!.getBoundingClientRect()
+        if (status.top >= navn.bottom - 1 !== smalt)
+          feil.push(`${Math.round(kort.getBoundingClientRect().width)} px kort (grense ${grense} px): statusen står ${smalt ? 'ved siden av' : 'under'} navnet`)
+      }
+    }
+    return feil
+  })
+/** Velger inndelingen i dagsvisningen med bryteren, og gir tilbake den som var valgt. */
+async function grupperEtter(side: Side, til: 'Stilling' | 'Tilstedeværelse'): Promise<string> {
+  const bryter = side.getByRole('slider', { name: 'Grupper etter' })
+  const for_ = (await bryter.getAttribute('aria-valuetext')) ?? ''
+  if (for_ !== til) {
+    await bryter.focus()
+    await side.keyboard.press(til === 'Stilling' ? 'ArrowRight' : 'ArrowLeft')
+    await innen(5_000, `Grupper etter ${til}`, async () => (await bryter.getAttribute('aria-valuetext')) === til)
+  }
+  return for_
+}
+
 const miljo = await apneTestmiljo()
 try {
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 } })
@@ -190,6 +256,62 @@ try {
     }
     await admin.keyboard.press('t')
     await innen(5_000, 'i dag', async () => (await admin.locator('[aria-current="date"]').count()) > 0)
+  })
+
+  await kpunkt('K2c dagsvisningen: to gruppekort side om side på PC, ett per rad på mobil, med navn og status lesbare (#679)', async () => {
+    // Lange statuser, merknad og tid for alle på mandag neste uke (tom før punktet, ryddes etter).
+    const STATUSER = ['hjemmekontor', 'undervisning', 'onske-fri', 'avspasering', 'opplaering', 'forskning']
+    const navn = lokalSql(s, `select syntetisk_navn from personal.medarbeidere where fagmiljo_id = '${sandkasse}' and aktiv_fra <= '${MAN}' and (aktiv_til is null or aktiv_til >= '${MAN}') order by syntetisk_navn`).split('\n')
+    sql(
+      navn
+        .map((n, i) => {
+          const tid = i % 2 ? '480, 930' : 'null, null'
+          const merknad = i % 3 ? 'null' : `'Kurs i Bergen hele dagen'`
+          return `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, fra_min, til_min, merknad, regelversjon) select '${sandkasse}', '${id(n)}', '${MAN}', '${STATUSER[i % STATUSER.length]}', ${tid}, ${merknad}, (personal.oppsett_for('${sandkasse}', '${MAN}')).versjon`
+        })
+        .join('; '),
+    )
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const valgt = { admin: '', mobil: '' }
+    const sjekket: string[] = []
+    try {
+      for (const [side, hvem, bredder] of [
+        [admin, 'admin', [1440, 1000, 940]],
+        // Rundt radens brytepunkt (kortet 24rem = 384 px) fra begge sider: kort à ca. 358, 380, 381, 382 og 386 px.
+        [mobil, 'mobil', [390, 412, 415, 416, 420]],
+      ] as const) {
+        await tilKalenderen(side, `#/kalender/dag/${MAN}`)
+        await innen(10_000, 'statusene', async () => (await side.locator('.dag__rad .statusmerke__navn').count()) >= navn.length)
+        for (const bredde of bredder) {
+          await side.setViewportSize({ width: bredde, height: side === admin ? 900 : 844 })
+          for (const inndeling of ['Stilling', 'Tilstedeværelse'] as const) {
+            const for_ = await grupperEtter(side, inndeling)
+            valgt[hvem] ||= for_
+            await vent(300)
+            const k = await gruppekort(side)
+            const [a, b] = k as [(typeof k)[0], (typeof k)[0]]
+            krev(k.length >= 2, `${bredde} px, ${inndeling}: bare ${k.length} gruppe`)
+            if (side === admin) {
+              krev(a.t === b.t && b.v > a.h, `${bredde} px, ${inndeling}: de to første kortene står ikke side om side: ${JSON.stringify(k)}`)
+              krev(k.slice(2).every((x) => x.t > a.t), `${bredde} px, ${inndeling}: et tredje kort står på samme rad: ${JSON.stringify(k)}`)
+            } else krev(k.every((x, i) => x.v === a.v && (!i || x.t > (k[i - 1]?.t ?? 0))), `${bredde} px, ${inndeling}: kortene står ikke under hverandre: ${JSON.stringify(k)}`)
+            const brudd = await radbrudd(side)
+            krev(!brudd.length, `${bredde} px, ${inndeling}: ${brudd.slice(0, 3).join('; ')}`)
+            const feil = await uleselig(side)
+            krev(!feil.length, `${bredde} px, ${inndeling}: ${feil.slice(0, 4).join('; ')}`)
+            await bilde(side, `k02c-${bredde}-${inndeling === 'Stilling' ? 'stilling' : 'tilstede'}`)
+            sjekket.push(`${bredde}/${inndeling}: ${k.length} kort à ${a.h - a.v} px`)
+          }
+        }
+        if (valgt[hvem] === 'Stilling') await grupperEtter(side, 'Stilling')
+      }
+    } finally {
+      await admin.setViewportSize({ width: 1440, height: 900 })
+      await mobil.context().close()
+      sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato = '${MAN}'`)
+      await tilKalenderen(admin)
+    }
+    return sjekket.join(', ')
   })
 
   await kpunkt('K2b helåret: pekeren og tastaturfokuset markerer raden til venstre og kolonnen over cellen, ikke mer (#646)', async () => {

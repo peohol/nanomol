@@ -5,7 +5,9 @@
  * forsiden) eller etter stilling («Grupper etter»), og sorteres etter de
  * tillatte valgene («Sorter etter»), begge med en bryter; valget lagres på
  * kontoen per fagmiljø (`visningsvalg.ts`). Datoen med år står i
- * verktøylinjen. Også lesbar på smale flater, der uka blir dagsvisning.
+ * verktøylinjen. Gruppene står to og to side om side når bredden tillater
+ * det (`.dag__grupper`, #679). Også lesbar på smale flater, der uka blir
+ * dagsvisning.
  */
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'

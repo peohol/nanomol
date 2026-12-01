@@ -202,6 +202,12 @@ Ingen aktivering med reelle data før §3.4 og P7.
   tillater) (Peder 30.11.2026, #646).
 - Medarbeidernavnene i UI-størrelsen (15 px), betydelig mindre enn
   brødteksten (Peder 1.12.2026, #668).
+- Gruppekortene står to og to side om side når hvert får minst 24rem, og
+  flere grupper fortsetter på neste rad; aldri mer enn to i bredden. På smal
+  skjerm ett kort per rad (Peder 1.12.2026, #679). Radene følger kortets egen
+  bredde: navnekolonnen er høyst 16rem og høyst 40 % av raden, så statusen
+  leses helt også i et smalt kort; i et kort smalere enn 24rem (mobil, også
+  brede telefoner) står statusen under navnet.
 - Dagsnavigasjon med helger og helligdager tilgjengelig; gyldig status og
   dekning følger arbeids- og bemanningskalenderen, ikke ukedagen hardkodet.
 
