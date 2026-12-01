@@ -1548,7 +1548,7 @@ describe('historikken', () => {
 
 describe('figurene', () => {
   const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Syntetisk kurve</title><circle cx="5" cy="5" r="4"/></svg>'
-  const RENSET = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="10" height="10"><title>Syntetisk kurve</title><circle cx="5" cy="5" r="4"/></svg>'
+  const RENSET = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><title>Syntetisk kurve</title><circle cx="5" cy="5" r="4"/></svg>'
 
   /** Serverens oppkobling: tjenesterollen, som i produksjonen. */
   const tjenesteklient = {

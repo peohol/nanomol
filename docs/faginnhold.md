@@ -626,8 +626,9 @@ regler med de tillatte egenskapene (presentasjonsegenskapene og noen få
 skriftegenskaper), med verdier som bare kan bruke farge-, transformasjons-,
 regne- og filterfunksjonene og `url(#id)`; `@`-regler (`@import`,
 `@font-face`, `@keyframes`, `@media`), animasjoner og overganger i CSS og alt
-som kan hente noe (`image-set`, `url(https://…)`) fjernes. Rotelementet får
-`viewBox` og naturlig størrelse når fila mangler dem. En figur er høyst 500 kB
+som kan hente noe (`image-set`, `url(https://…)`) fjernes. `width` og `height`
+er ikke tillatt i CSS, så et stilark ikke kan gi roten en annen størrelse i
+noen nettlesere enn den i fila. En figur er høyst 500 kB
 etter rensingen; fila er høyst 5 MB (vinduet leser ikke en større fil), og
 treet høyst 256 nivåer dypt og 200 000 deler stort. Rensingen gir alltid et
 utfall med grunnen, aldri et unntak. Den gjøres når figuren velges, når
@@ -640,7 +641,13 @@ bakgrunn.
 
 **Størrelsen** (Peder 2026-11-30, #663). Som standard («Auto») vises figuren i
 sin egen størrelse: `width` og `height` i fila (med enhetene `px`, `pt`, `mm`,
-`cm`, `in` …), ellers `viewBox`, ellers 300 × 150. Bredden kan også velges i
+`cm`, `in` …), det som mangler av dem regnet ut av forholdet i `viewBox`,
+ellers 300 × 150, som nettleseren gjør; `auto`, prosent og 0 gir ingen
+størrelse. Rensingen skriver denne størrelsen inn i rotelementet som `width` og
+`height` i piksler (seks gjeldende sifre) og en gyldig `viewBox` (`0 0 bredde
+høyde` når fila mangler den), så nettleseren tegner figuren like stor som
+visningene regner med, også for uvanlige filer. En side under 0,01 eller over
+100 000 piksler (`FIGURSIDE`) avvises med grunnen. Bredden kan også velges i
 prosent av innholdsbredden i kortet, som `attrs.bredde` på figurnoden: et helt
 tall fra 10 til 100 (`FIGURBREDDE`); uten den er figuren «Auto», og SVG-en
 endres ikke. Uansett er figuren aldri bredere enn kortet og aldri høyere enn

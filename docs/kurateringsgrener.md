@@ -134,9 +134,11 @@ kontrollerer endepunktet først agentnøkkelen (`kuratering_agent_kjent`, bare
 for tjenesterollen) og svarer `403` for en ukjent nøkkel uten å rense noe.
 Så renser det figurene før databasen ser dem (`rensFigurer` i
 `src/faginnhold/svg.ts`): det som ikke er tillatt, fjernes, og revisjonen
-lagres med den rensede SVG-en. Kan en figur ikke brukes (ikke SVG, ugyldig
-XML, tom etter rensingen, større enn 500 kB, for sammensatt, eller en bredde
-som ikke er et tall fra 10 til 100 eller `"auto"`), avvises
+lagres med den rensede SVG-en, med størrelsen skrevet inn i rotelementet som
+`width`, `height` og `viewBox`. Kan en figur ikke brukes (ikke SVG, ugyldig
+XML, tom etter rensingen, større enn 500 kB, for sammensatt, en side under
+0,01 eller over 100 000 piksler, eller en bredde som ikke er et tall fra 10 til
+100 eller `"auto"`), avvises
 hele kallet med `22023` og grunnen per figur, som
 «Figurene kunne ikke brukes. Figur 2: Fila er ikke en SVG-figur.», og ingenting
 lagres. Les forhåndsvisningen for å se figuren slik den blir publisert.

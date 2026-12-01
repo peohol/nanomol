@@ -392,9 +392,21 @@ function settInnFigur(
   return null
 }
 
+/**
+ * Figuren på `bytt`, bare når teksten er den samme som da vinduet ble åpnet
+ * og posisjonen er innenfor den: et utkast som er et annet etter en
+ * oppdatering av appen, kan være kortere enn posisjonen.
+ */
+function figurSomByttes(editor: Editor, { bytt, dokument }: { bytt: number; dokument: string }) {
+  if (dokumentavtrykk(editor) !== dokument || !Number.isInteger(bytt) || bytt < 0 || bytt >= editor.state.doc.content.size) return null
+  const node = editor.state.doc.nodeAt(bytt)
+  return node?.type.name === NODER.figur ? node : null
+}
+
 /** Bytter SVG-en i figuren på `bytt` og gir den bredden, eller gir grunnen når den ikke finnes der lenger. */
-function byttFigur(editor: Editor, svg: string, bredde: Figurbredde, { bytt, dokument }: { bytt: number; dokument: string }): string | null {
-  if (dokumentavtrykk(editor) !== dokument) return FIGURFEIL.bytt
+function byttFigur(editor: Editor, svg: string, bredde: Figurbredde, vindu: { bytt: number; dokument: string }): string | null {
+  if (!figurSomByttes(editor, vindu)) return FIGURFEIL.bytt
+  const { bytt } = vindu
   const byttet = editor
     .chain()
     .focus()
@@ -493,6 +505,8 @@ export function Rikteksteditor({
   )
 
   if (!editor) return null
+  /** Bredden figuren som byttes har; en figur som ikke finnes der lenger, gir «Auto» til vinduet sier fra. */
+  const startbredde = figurvindu && 'bytt' in figurvindu ? (lesFigurbredde(figurSomByttes(editor, figurvindu)?.attrs.bredde) ?? null) : null
 
   return (
     <FigurhandlingerKontekst.Provider value={figurer ? figurhandlinger : null}>
@@ -592,7 +606,7 @@ export function Rikteksteditor({
         <Figurvindu
           navn={etikett}
           bytter={'bytt' in figurvindu}
-          bredde={'bytt' in figurvindu ? (lesFigurbredde(editor.state.doc.nodeAt(figurvindu.bytt)?.attrs.bredde) ?? null) : null}
+          bredde={startbredde}
           onLukk={lukkFigurvindu}
           onVelg={(svg, bredde) => {
             const feil = 'bytt' in figurvindu ? byttFigur(editor, svg, bredde, figurvindu) : settInnFigur(editor, svg, bredde, figurvindu)

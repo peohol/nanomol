@@ -1,6 +1,7 @@
-import { type ReactNode } from 'react'
+import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import {
   erTomt,
+  finnNoder,
   MERKER,
   NODER,
   OVERSKRIFTSATTRIBUTT,
@@ -32,8 +33,16 @@ import { Konsentrasjon } from './Konsentrasjon'
  * (`UnderOverskrift`).
  */
 export function Riktekst({ dokument }: { dokument: Riktekstnode }) {
-  return <div className="riktekst">{barn(dokument)}</div>
+  const figurnummer = useMemo(() => new Map(finnNoder(dokument, NODER.figur).map((n, i) => [n, i])), [dokument])
+  return (
+    <Figurnummer.Provider value={figurnummer}>
+      <div className="riktekst">{barn(dokument)}</div>
+    </Figurnummer.Provider>
+  )
 }
+
+/** Hvilken figur i teksten en figurnode er, fra 0, så hver figur kan kjennes igjen, også to like. */
+const Figurnummer = createContext<ReadonlyMap<Riktekstnode, number>>(new Map())
 
 function barn(node: Riktekstnode): ReactNode[] {
   return (node.content ?? []).map((under, i) => <Node key={i} node={under} />)
@@ -83,11 +92,15 @@ function Node({ node }: { node: Riktekstnode }): ReactNode {
  * `<title>` er det skjermlesere leser; uten den er bildeteksten beskrivelsen.
  * Et trykk på figuren åpner den i full størrelse, med bildeteksten under
  * (`Figurforstorrelse`); det står åpent igjen etter en oppdatering av appen.
+ * Nøkkelen er figurens plass i teksten og SVG-en, i bevaringsområdet teksten
+ * står i (ett per kort og tekst på fagsiden), så to like figurer holdes fra
+ * hverandre.
  */
 export function Figur({ node }: { node: Riktekstnode }) {
   const svg = String(node.attrs?.svg ?? '')
   const figur = useVistfigur(svg)
-  const [apen, setApen] = useBevart(figur ? `figur:${figur.avtrykk}` : null, false)
+  const nummer = useContext(Figurnummer).get(node) ?? 0
+  const [apen, setApen] = useBevart(figur ? `figur:${nummer}:${figur.avtrykk}` : null, false)
   const bildetekst = node.content?.find((n) => n.type === NODER.figurtekst)
   const medTekst = bildetekst !== undefined && !erTomt(bildetekst)
   if (!figur) return medTekst ? <p>{barn(bildetekst)}</p> : null

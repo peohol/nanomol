@@ -93,11 +93,15 @@ const PRESENTASJON = [
 ]
 const PRESENTASJONSATTRIBUTTER = new Set(PRESENTASJON)
 
-/** Det som kan stå i CSS: presentasjonsegenskapene og noen få til, som tegneprogrammene skriver. */
+/**
+ * Det som kan stå i CSS: presentasjonsegenskapene og noen få til, som
+ * tegneprogrammene skriver. Ikke `width` og `height`: på roten ville de gi
+ * figuren en annen størrelse i noen nettlesere enn den i fila.
+ */
 const CSS_EGENSKAPER = new Set([
   ...PRESENTASJON,
   'font', 'font-feature-settings', 'font-kerning', 'line-height', 'text-transform', 'transform-box',
-  'marker', 'mask-type', 'enable-background', 'x', 'y', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height',
+  'marker', 'mask-type', 'enable-background', 'x', 'y', 'cx', 'cy', 'r', 'rx', 'ry',
 ])
 
 const ATTRIBUTTER = new Set([
@@ -293,6 +297,9 @@ export function figurattributter(svg: string, bredde: Figurbredde): { svg: strin
   return bredde === null ? { svg } : { svg, bredde }
 }
 
+/** Den minste og største siden en figur kan ha, i piksler: utenfor er den for liten til å sees eller for stor til å tegnes. */
+export const FIGURSIDE = { minst: 0.01, mest: 100_000 } as const
+
 const FEIL = {
   mangler: 'Figuren mangler SVG.',
   forStorKilde: `Fila er for stor. Største SVG-fil er ${Math.round(SVG_KILDE_MEST / 1_000_000)} MB.`,
@@ -300,6 +307,7 @@ const FEIL = {
   ikkeSvg: 'Fila er ikke en SVG-figur.',
   tom: 'Figuren er tom etter at det som ikke er tillatt, er fjernet.',
   sammensatt: 'Figuren har for mange eller for dypt nestede deler.',
+  storrelse: `Figuren har en størrelse som ikke kan vises. Bredden og høyden må være fra ${FIGURSIDE.minst.toLocaleString('nb-NO')} til ${FIGURSIDE.mest.toLocaleString('nb-NO')} piksler.`,
   bredde: `Bredden må være et tall fra ${FIGURBREDDE.minst} til ${FIGURBREDDE.mest} (prosent av bredden i kortet), eller «auto».`,
 } as const
 
@@ -408,48 +416,46 @@ function lesElementer(kilde: string): Element | 'sammensatt' | null {
   return feil ? null : rot
 }
 
-/** Rotelementet får navnerommet og en `viewBox`, så figuren kan skaleres. */
-function rensRot(rot: Element): void {
-  const attr = new Map(rot.attrs)
-  const tall = (v: string | undefined) => (v && /^\s*[\d.]+\s*(px)?\s*$/.test(v) ? parseFloat(v) : null)
-  const bredde = tall(attr.get('width'))
-  const hoyde = tall(attr.get('height'))
-  if (!attr.has('viewBox') && bredde && hoyde) attr.set('viewBox', `0 0 ${bredde} ${hoyde}`)
-  // En bredde i prosent gir ingen naturlig størrelse; viewBox gir den.
-  if ([attr.get('width'), attr.get('height')].some((v) => v?.trim().endsWith('%'))) {
-    attr.delete('width')
-    attr.delete('height')
-  }
-  const viewBox = attr.get('viewBox')?.trim().split(/[\s,]+/).map(Number)
-  if (!attr.has('width') && !attr.has('height') && viewBox?.length === 4 && viewBox.every(Number.isFinite) && viewBox[2]! > 0 && viewBox[3]! > 0) {
-    attr.set('width', String(viewBox[2]))
-    attr.set('height', String(viewBox[3]))
-  }
-  attr.delete('xmlns')
-  rot.attrs = [['xmlns', SVG_NAVNEROM], ...attr]
-}
-
 /** Lengdeenhetene i SVG, i CSS-piksler. */
 const ENHETER: Record<string, number> = { '': 1, px: 1, pt: 4 / 3, pc: 16, mm: 96 / 25.4, cm: 96 / 2.54, in: 96, em: 16, ex: 8 }
 
-/** Størrelsen nettleseren gir figuren i `<img>` uten annen bredde: `width`/`height`, ellers `viewBox`, ellers 300 × 150. */
-function naturligStorrelse(rot: Element): Naturligstorrelse {
+/** En lengde i piksler, eller `null` når den ikke gir noen (som `auto`, prosent og 0). */
+function lengde(verdi: string | undefined): number | null {
+  const m = /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(verdi ?? '')
+  const enhet = m ? ENHETER[m[2]!.toLowerCase()] : undefined
+  const px = m && enhet ? parseFloat(m[1]!) * enhet : NaN
+  return Number.isFinite(px) && px > 0 ? px : null
+}
+
+/** Et tall slik det skrives i figuren: seks gjeldende sifre er nok, og det blir det samme når figuren renses igjen. */
+const somTall = (v: number) => String(Number(v.toPrecision(6)))
+
+/**
+ * Rotelementet får navnerommet og en endelig størrelse: `width` og `height`
+ * i piksler, og en `viewBox`, så figuren kan skaleres. Størrelsen er den
+ * nettleseren gir figuren av seg selv: `width`/`height`, det som mangler av
+ * dem regnet ut av forholdet i `viewBox`, ellers 300 × 150. Med den samme
+ * størrelsen i fila tegner alle nettlesere figuren like stor som visningene
+ * regner med. Gir `null` når størrelsen ikke kan brukes.
+ */
+function rensRot(rot: Element): Naturligstorrelse | null {
   const attr = new Map(rot.attrs)
-  const lengde = (v: string | undefined) => {
-    const m = /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(v ?? '')
-    const enhet = m ? ENHETER[m[2]!.toLowerCase()] : undefined
-    const px = m && enhet ? parseFloat(m[1]!) * enhet : NaN
-    return Number.isFinite(px) && px > 0 ? px : null
-  }
-  const vb = attr.get('viewBox')?.trim().split(/[\s,]+/).map(Number)
-  const forhold = vb?.length === 4 && vb.every(Number.isFinite) && vb[2]! > 0 && vb[3]! > 0 ? vb[2]! / vb[3]! : null
-  const bredde = lengde(attr.get('width'))
-  const hoyde = lengde(attr.get('height'))
-  const avrundet = (b: number, h: number) => ({ bredde: Math.round(b * 100) / 100, hoyde: Math.round(h * 100) / 100 })
-  if (bredde && hoyde) return avrundet(bredde, hoyde)
-  if (bredde && forhold) return avrundet(bredde, bredde / forhold)
-  if (hoyde && forhold) return avrundet(hoyde * forhold, hoyde)
-  return { bredde: 300, hoyde: 150 }
+  const tall = attr.get('viewBox')?.trim().split(/[\s,]+/).map(Number)
+  const viewBox = tall?.length === 4 && tall.every(Number.isFinite) && tall[2]! > 0 && tall[3]! > 0 ? tall : null
+  const forhold = viewBox ? viewBox[2]! / viewBox[3]! : null
+  let bredde = lengde(attr.get('width'))
+  let hoyde = lengde(attr.get('height'))
+  if (bredde === null && hoyde === null) [bredde, hoyde] = viewBox ? [viewBox[2]!, viewBox[3]!] : [300, 150]
+  else if (hoyde === null) hoyde = forhold ? bredde! / forhold : 150
+  else if (bredde === null) bredde = forhold ? hoyde * forhold : 300
+  const storrelse = { bredde: Number(bredde!.toPrecision(6)), hoyde: Number(hoyde.toPrecision(6)) }
+  if ([storrelse.bredde, storrelse.hoyde].some((side) => !(side >= FIGURSIDE.minst && side <= FIGURSIDE.mest))) return null
+  const [b, h] = [somTall(storrelse.bredde), somTall(storrelse.hoyde)]
+  // Uten viewBox er tegningen i piksler, så den samme størrelsen viser den slik den var.
+  const ramme = viewBox ? viewBox.map(somTall).join(' ') : `0 0 ${b} ${h}`
+  for (const navn of ['xmlns', 'width', 'height', 'viewBox']) attr.delete(navn)
+  rot.attrs = [['xmlns', SVG_NAVNEROM], ['width', b], ['height', h], ['viewBox', ramme], ...attr]
+  return storrelse
 }
 
 function skriv(element: Element, iTekst = false): string {
@@ -541,13 +547,14 @@ function rensUtenMinne(kilde: string): Svgutfall {
     const rot = lesElementer(kilde.replace(/^\uFEFF/, '').trimStart())
     if (rot === 'sammensatt') return { ok: false, feil: FEIL.sammensatt }
     if (!rot) return { ok: false, feil: /<svg[\s>]/i.test(kilde) ? FEIL.ugyldig : FEIL.ikkeSvg }
-    rensRot(rot)
+    const naturlig = rensRot(rot)
+    if (!naturlig) return { ok: false, feil: FEIL.storrelse }
     rensStiler(rot)
     if (!harTegning(rot)) return { ok: false, feil: FEIL.tom }
     const svg = skriv(rot)
     if (svg.length > SVG_MEST) return { ok: false, feil: forStor(svg.length) }
     // Den samme strengen når rensingen ikke endret noe, så den ikke holdes to ganger.
-    return { ok: true, svg: svg === kilde ? kilde : svg, tittel: forsteTittel(rot), naturlig: naturligStorrelse(rot) }
+    return { ok: true, svg: svg === kilde ? kilde : svg, tittel: forsteTittel(rot), naturlig }
   } catch {
     return { ok: false, feil: FEIL.ugyldig }
   }

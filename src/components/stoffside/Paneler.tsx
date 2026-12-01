@@ -244,7 +244,10 @@ export function Paneltekst({
         visning={
           !tomt && (
             <>
-              <Tekstvisning nokkel={definisjon.nokkel} dokument={dokument} />
+              {/* Hver tekst har sitt eget område, så figurene i den tas vare på hver for seg (`Figur`). */}
+              <Bevaringsomrade navn={`tekst:${definisjon.nokkel}`}>
+                <Tekstvisning nokkel={definisjon.nokkel} dokument={dokument} />
+              </Bevaringsomrade>
               <Kortreferanser element={element} />
             </>
           )
@@ -462,7 +465,7 @@ function Kortserie<T>({
             navn={navn}
             element={element}
             redigerer={redigerer}
-            visning={type.visning(kort)}
+            visning={<Bevaringsomrade navn={`kort:${element.id}`}>{type.visning(kort)}</Bevaringsomrade>}
             ekstra={
               <>
                 {i > 0 && (

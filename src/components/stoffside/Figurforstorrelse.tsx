@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { Button } from '../Button'
 import { Ikonknapp } from '../Ikonknapp'
 import { Modallag } from '../Modallag'
+import type { Naturligstorrelse } from '../../faginnhold/svg'
 import type { Vistfigur } from './Figurbilde'
 
 /**
@@ -36,6 +37,20 @@ interface Anker {
 
 const mellom = (min: number, v: number, max: number) => Math.min(max, Math.max(min, v))
 
+/**
+ * Hele figuren i flaten, med luft rundt og forholdet bevart, også når den er
+ * mange tusen ganger høyere enn bred: den smale siden kan bli under en piksel.
+ */
+function helFigur(naturlig: Naturligstorrelse, plass: { bredde: number; hoyde: number }): { bredde: number; hoyde: number } {
+  const forhold = naturlig.bredde / naturlig.hoyde
+  const bredde = Math.max(0, plass.bredde - 2 * LUFT)
+  const hoyde = Math.max(0, plass.hoyde - 2 * LUFT)
+  return bredde / hoyde < forhold ? { bredde, hoyde: bredde / forhold } : { bredde: hoyde * forhold, hoyde }
+}
+
+/** Andelen av `side` som `fra` er; 0 når siden ikke har noen størrelse ennå. */
+const andel = (fra: number, side: number) => (side > 0 ? mellom(0, fra / side, 1) : 0.5)
+
 export function Figurforstorrelse({
   figur,
   bildetekst,
@@ -65,11 +80,7 @@ export function Figurforstorrelse({
     return () => vakt.disconnect()
   }, [])
 
-  const forhold = figur.naturlig.bredde / figur.naturlig.hoyde
-  const hel = plass
-    ? { bredde: Math.max(1, Math.min(plass.bredde - 2 * LUFT, (plass.hoyde - 2 * LUFT) * forhold)), hoyde: 0 }
-    : null
-  if (hel) hel.hoyde = hel.bredde / forhold
+  const hel = plass && helFigur(figur.naturlig, plass)
   const mest = hel ? Math.max(1, Math.min(MEST, STORST_PIKSLER / Math.max(hel.bredde, hel.hoyde))) : 1
   const vist = hel ? { bredde: hel.bredde * skala, hoyde: hel.hoyde * skala } : null
 
@@ -82,8 +93,8 @@ export function Figurforstorrelse({
       const px = punkt?.px ?? el.clientWidth / 2
       const py = punkt?.py ?? el.clientHeight / 2
       anker.current = {
-        fx: mellom(0, (el.scrollLeft + px - img.offsetLeft) / img.offsetWidth, 1),
-        fy: mellom(0, (el.scrollTop + py - img.offsetTop) / img.offsetHeight, 1),
+        fx: andel(el.scrollLeft + px - img.offsetLeft, img.offsetWidth),
+        fy: andel(el.scrollTop + py - img.offsetTop, img.offsetHeight),
         px,
         py,
       }

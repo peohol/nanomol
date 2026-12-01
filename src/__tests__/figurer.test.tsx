@@ -41,6 +41,8 @@ beforeAll(() => {
   }
 })
 
+/** Roten i en renset figur uten størrelse: nettleserens 300 × 150, skrevet inn i fila. */
+const STANDARDROT = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="150" viewBox="0 0 300 150">'
 const ENKEL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Kurve</title><circle cx="5" cy="5" r="4"/></svg>'
 
 const renset = (kilde: string) => {
@@ -118,7 +120,7 @@ describe('rensingen av SVG', () => {
         <rect class="b" width="1" height="1"/>
       </svg>`,
     )
-    expect(svg).toBe('<svg xmlns="http://www.w3.org/2000/svg"><style>.b &gt; .c{fill:red;stroke:#000}.d{fill:blue}</style><rect class="b" width="1" height="1"/></svg>')
+    expect(svg).toBe(STANDARDROT + '<style>.b &gt; .c{fill:red;stroke:#000}.d{fill:blue}</style><rect class="b" width="1" height="1"/></svg>')
   })
 
   it('fjerner animasjoner, @-regler og ressurser i CSS, også uten url(...)', () => {
@@ -139,7 +141,7 @@ describe('rensingen av SVG', () => {
       </svg>`,
     )
     expect(svg).toBe(
-      '<svg xmlns="http://www.w3.org/2000/svg"><style>.a{fill:green}.e{fill:red}.f{fill:blue}</style>' +
+      STANDARDROT + '<style>.a{fill:green}.e{fill:red}.f{fill:blue}</style>' +
         '<rect class="a" width="1" height="1" style="stroke:rgb(0, 0, 0)"/>' +
         '<rect stroke="rgb(1,2,3)" width="1" height="1" transform="translate(1 2) rotate(3)"/></svg>',
     )
@@ -190,7 +192,7 @@ describe('rensingen av SVG', () => {
       ok: true,
       tittel: 'Plasma konsentrasjon',
       naturlig: { bredde: 10, hoyde: 20 },
-      svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 20" width="10" height="20"><title> Plasma\n konsentrasjon </title><text x="1">Tid <tspan>(h)</tspan> &amp; dose</text></svg>',
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 10 20"><title> Plasma\n konsentrasjon </title><text x="1">Tid <tspan>(h)</tspan> &amp; dose</text></svg>',
     })
     const svg = renset(ENKEL)
     expect(renset(svg)).toBe(svg)
@@ -199,8 +201,8 @@ describe('rensingen av SVG', () => {
   it('leser filer fra Illustrator med entiteter i DOCTYPE, og håndskrevne uten navnerom', () => {
     expect(
       renset('<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "x" [ <!ENTITY ns_svg "http://www.w3.org/2000/svg"> ]><svg xmlns="&ns_svg;"><rect width="1" height="1"/></svg>'),
-    ).toBe('<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>')
-    expect(renset('﻿  <svg><circle r="1"/></svg>')).toBe('<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>')
+    ).toBe(STANDARDROT + '<rect width="1" height="1"/></svg>')
+    expect(renset('﻿  <svg><circle r="1"/></svg>')).toBe(STANDARDROT + '<circle r="1"/></svg>')
   })
 
   it('avviser entiteter som blåser opp fila', () => {
@@ -570,6 +572,18 @@ describe('figuren i editoren', () => {
     expect(endringer).toEqual([])
   })
 
+  it('krasjer ikke og endrer ingenting når utkastet som kommer tilbake, er kortere enn der figuren sto', async () => {
+    const ny = ENKEL.replace('Kurve', 'Ny')
+    const langt = rensDokument({ type: 'doc', content: [avsnitt('En lang tekst foran figuren. '.repeat(20)), figur(FORMER.kvadratisk, tekst('A'))] })
+    const kort = rensDokument({ type: 'doc', content: [avsnitt('Kort')] })
+    const { vindu, endringer } = await vinduEtterOppdatering(langt, kort, 'Bytt figur', ny)
+    expect(within(vindu).getByRole('alert').textContent).toBe('Figuren som skulle byttes, finnes ikke lenger. Lukk vinduet og velg «Bytt figur» ved figuren igjen.')
+    // Vinduet beholder «Auto» når figuren ikke finnes, og utkastet er det samme.
+    expect((within(vindu).getByLabelText('Bredde') as HTMLSelectElement).value).toBe('auto')
+    expect(endringer).toEqual([])
+    expect(editoren().getJSON()).toEqual(kort)
+  })
+
   it('tar vare på et utkast med store figurer bare én gang, og laster ikke på nytt når det ikke får plass', async () => {
     const user = userEvent.setup()
     /** En lovlig figur på omtrent `kB` kilobyte. */
@@ -777,10 +791,45 @@ describe('størrelsen på figurene', () => {
     expect(naturlig('viewBox="0 0 40 1000"')).toEqual({ bredde: 40, hoyde: 1000 })
     expect(naturlig('viewBox="0 0 3000 20"')).toEqual({ bredde: 3000, hoyde: 20 })
     expect(naturlig('width="16px" height="16px"')).toEqual({ bredde: 16, hoyde: 16 })
-    expect(naturlig('width="10mm" height="5mm"')).toEqual({ bredde: 37.8, hoyde: 18.9 })
+    expect(naturlig('width="10mm" height="5mm"')).toEqual({ bredde: 37.7953, hoyde: 18.8976 })
     expect(naturlig('width="300" viewBox="0 0 2 1"')).toEqual({ bredde: 300, hoyde: 150 })
     expect(naturlig('width="100%" viewBox="0 0 50 50"')).toEqual({ bredde: 50, hoyde: 50 })
     expect(naturlig('')).toEqual({ bredde: 300, hoyde: 150 })
+  })
+
+  it('skriver den samme størrelsen inn i fila, også for uvanlige filer, så nettleseren tegner figuren så stor som visningene regner med', () => {
+    const rens = (rot: string, innhold = '<rect width="1" height="1"/>') => rensSvg(`<svg xmlns="http://www.w3.org/2000/svg" ${rot}>${innhold}</svg>`)
+    const roten = (rot: string, innhold?: string) => {
+      const utfall = rens(rot, innhold)
+      if (!utfall.ok) throw new Error(utfall.feil)
+      expect(renset(utfall.svg), 'renses til seg selv').toBe(utfall.svg)
+      return [/^<svg[^>]*>/.exec(utfall.svg)![0], utfall.naturlig] as const
+    }
+    const rot = (b: string, h: string, vb: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${b}" height="${h}" viewBox="${vb}">`
+    // `auto` og prosent gir ingen størrelse; viewBox gir den, ikke 300 × 150.
+    expect(roten('width="auto" height="auto" viewBox="0 0 100 1000"')).toEqual([rot('100', '1000', '0 0 100 1000'), { bredde: 100, hoyde: 1000 }])
+    expect(roten('width="50%" height="auto" viewBox="0,0,30,10"')).toEqual([rot('30', '10', '0 0 30 10'), { bredde: 30, hoyde: 10 }])
+    // Det som mangler, regnes ut av forholdet i viewBox, ellers som nettleseren gjør: 300 bred eller 150 høy.
+    expect(roten('height="20" viewBox="0 0 2 1"')).toEqual([rot('40', '20', '0 0 2 1'), { bredde: 40, hoyde: 20 }])
+    expect(roten('width="80"')).toEqual([rot('80', '150', '0 0 80 150'), { bredde: 80, hoyde: 150 }])
+    expect(roten('height="0" width="0"')).toEqual([STANDARDROT, { bredde: 300, hoyde: 150 }])
+    // En viewBox som ikke kan brukes, byttes mot en som viser tegningen slik den er.
+    expect(roten('width="10" height="10" viewBox="0 0 -5 10"')).toEqual([rot('10', '10', '0 0 10 10'), { bredde: 10, hoyde: 10 }])
+    // Små positive mål blir aldri 0, og enhetene regnes om til piksler.
+    expect(roten('width="0.05" height="0.02"')).toEqual([rot('0.05', '0.02', '0 0 0.05 0.02'), { bredde: 0.05, hoyde: 0.02 }])
+    expect(roten('width="0.001in" height="1e-1cm"')).toEqual([rot('0.096', '3.77953', '0 0 0.096 3.77953'), { bredde: 0.096, hoyde: 3.77953 }])
+    // CSS kan ikke gi roten en annen størrelse enn den i fila.
+    const [medCss] = roten('width="10" height="20" style="width:500px;height:5px;fill:red"', '<style>svg{width:1px;height:1px;fill:blue}</style><rect width="1" height="1" style="width:3px"/>')
+    expect(medCss).toBe('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 10 20" style="fill:red">')
+    expect(rensSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><style>svg{width:1px;fill:blue}</style><rect width="1" height="1"/></svg>`)).toMatchObject({
+      ok: true,
+      svg: expect.stringContaining('<style>svg{fill:blue}</style>'),
+    })
+    // Det som er for lite til å sees eller for stort til å tegnes, avvises med grunnen.
+    const feil = 'Figuren har en størrelse som ikke kan vises. Bredden og høyden må være fra 0,01 til 100\u00a0000 piksler.'
+    for (const mal of ['width="0.001" height="10"', 'width="10" height="200000"', 'viewBox="0 0 1 1e-9"', 'width="1e-300" height="1"']) {
+      expect(rens(mal), mal).toEqual({ ok: false, feil })
+    }
   })
 
   it('viser høye, brede, små og kvadratiske figurer i sin egen størrelse eller den valgte bredden, med forholdet bevart', () => {
@@ -997,6 +1046,52 @@ describe('figuren i full størrelse', () => {
       expect(storrelse(vindu)[0]).toBe('768px')
     } finally {
       tilbake()
+    }
+  })
+
+  it('viser hele figuren også når den er ti tusen ganger høyere enn bred, og forstørrer den uten å regne feil', async () => {
+    const tilbake = flaten()
+    try {
+      const user = userEvent.setup()
+      vis('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 10000"><title>Strek</title><rect width="1" height="10000"/></svg>')
+      await user.click(screen.getByRole('button', { name: /Vis figuren større/ }))
+      const vindu = screen.getByRole('dialog', { name: 'Strek' })
+      expect(storrelse(vindu)).toEqual([`${568 / 10000}px`, '568px'])
+      const flate = vindu.querySelector<HTMLElement>('.figurforstorrelse__flate')!
+      fireEvent.keyDown(flate, { key: '+' })
+      expect(storrelse(vindu)).toEqual([`${(568 * 1.5) / 10000}px`, '852px'])
+      expect([flate.scrollLeft, flate.scrollTop].every(Number.isFinite)).toBe(true)
+      fireEvent.doubleClick(flate)
+      expect(storrelse(vindu)[1]).toBe('568px')
+    } finally {
+      tilbake()
+    }
+  })
+
+  it('åpner bare den figuren som ble trykket på, også når to like figurer har hver sin bildetekst, og etter «Oppdater nå»', async () => {
+    const user = userEvent.setup()
+    const vis2 = () =>
+      render(<Riktekst dokument={rensDokument({ type: 'doc', content: [figur(FORMER.kvadratisk, tekst('Første')), avsnitt('Mellom'), figur(FORMER.kvadratisk, tekst('Andre'))] })} />)
+    const apnet = async () => {
+      const vinduer = await screen.findAllByRole('dialog')
+      expect(vinduer).toHaveLength(1)
+      return vinduer[0]!.querySelector('.figurforstorrelse__tekst')!.textContent
+    }
+    const oppdater = () => {
+      expect(oppdaterOgTaVare(vi.fn())).toBe(true)
+      cleanup()
+      glemBildet()
+      vis2()
+    }
+    for (const [i, bildetekst] of [[1, 'Andre'], [0, 'Første']] as const) {
+      vis2()
+      await user.click(screen.getAllByRole('button', { name: /Vis figuren større/ })[i]!)
+      expect(await apnet()).toBe(bildetekst)
+      oppdater()
+      expect(await apnet()).toBe(bildetekst)
+      await user.click(screen.getByRole('button', { name: 'Lukk figuren' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      cleanup()
     }
   })
 
