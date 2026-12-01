@@ -4,6 +4,10 @@
 ingen endring i produksjonen. Gjennomført: tiltak 10 i testoppsettet og
 tiltak 2, verktøyet for sikkerhetskopi og gjenoppretting, prøvd lokalt
 (`docs/drift-gjenoppretting.md`). Ingen ekstern pilot er åpnet.
+**Oppdatert 01.12.2026:** behandlingsansvaret for plattformen er besluttet,
+med en forholdsmessig oppfølgingsplan for personvernet (§3.4,
+[#671](https://github.com/peohol/ousfar/issues/671)); sikkerhetskopiprosjektet
+står på pause (tiltak 3).
 **Grunnlag:** plan [#364](https://github.com/peohol/ousfar/issues/364) (§6,
 §10 P9, §12, §15 B9), P0-rapporten
 ([ousfar-nasjonal-p0-kartlegging.md](ousfar-nasjonal-p0-kartlegging.md), §6.3
@@ -31,7 +35,8 @@ Kontrollen 15.11.2026 viser fire ting som betyr mest:
    faginnhold, revisjoner, kurateringsgrener, brukere, medlemskap og
    diskusjoner finnes bare der (§2.3). Dette gjelder allerede i dag, ikke
    bare for piloten, og er planens første prioritet. Peder har valgt egne
-   krypterte kopier på gratisplanen (D7a, §3.2 valg b).
+   krypterte kopier på gratisplanen (D7a, §3.2 valg b). Arbeidet er satt på
+   pause 30.11.2026, og kopiene vurderes samlet på nytt (§3.4, punkt 4).
 2. **Tofaktor er slått på i Supabase, men ikke tatt i bruk i appen (F).**
    Ingen av de 14 kontoene har en faktor, og ingen operasjon krever den.
    Teknisk kan alt bygges uten kostnad på dagens plan (§3.1).
@@ -41,9 +46,10 @@ Kontrollen 15.11.2026 viser fire ting som betyr mest:
    skriptinjeksjon, selv om økten ligger i en informasjonskapsel som skript
    kan lese (§2.1).
 4. **Organisatorisk er alt knyttet til én person (F/U).** Supabase-, Vercel-
-   og GitHub-kontoene står på Peders personlige kontoer, uten avtaler,
-   behandlingsansvar eller supportordning beskrevet. Det må på plass før
-   andre virksomheter inviteres (B9).
+   og GitHub-kontoene står på Peders personlige kontoer. Peder står
+   personlig som behandlingsansvarlig for plattformen (besluttet 01.12.2026,
+   §3.4), men hvilke avtaler som gjelder, og en supportordning, er ikke
+   beskrevet. Det må på plass før andre virksomheter inviteres (B9).
 
 Planen i §4 deler tiltakene i **ti som Claude gjennomfører uten nye
 beslutninger** og **tolv som krever Peders uttrykkelige ja**. Beslutningene står
@@ -136,7 +142,7 @@ fra de offentlige kildene. Radtall er Postgres' estimater.
 | Avhengigheter | Ingen kjente sårbarheter i pakkene som sendes til nettleseren; 12 i utviklingsverktøyene (`npm audit`, bl.a. vitest og vite) |
 | Hemmeligheter | Produksjonsnøklene ligger som GitHub-miljøhemmeligheter (`produksjon`). Claude-miljøet har i tillegg den hemmelige nøkkelen, databasepassordet, et tilgangstoken til Supabase-kontoen og produksjonsadressen som miljøvariabler, altså full teknisk tilgang til produksjonen (F) |
 | Tester mot produksjonen | Fordi produksjonsadressen står i Claude-miljøet, kontakter komponenttestene (`npm test`) den ekte databasen uten innlogging. Det er hele årsaken til den gjentakende feilen `permission denied for table brukerinnstillinger`: alle forespørslene har brukeragent `node` og klienten `createBrowserClient`, og spør etter innstillingen `redigering.teksthoyde` (Supabase-loggene 14.–15.11). I CI er adressen ikke satt, så der skjer det ikke (F). Rettet i denne PR-en (tiltak 10) |
-| Personvern | Ingen behandlingsoversikt, personvernerklæring, databehandleravtaler eller avviksrutine er dokumentert i repoet (F). Appen behandler navn, brukernavn, profilbilder, fritekst i diskusjoner og idéer, tilgangslogg og øktdata (IP og nettleser i Auth); ingen pasientdata etter B4, men fritekst kan få det ved et uhell |
+| Personvern | Ingen behandlingsoversikt, personvernerklæring, databehandleravtaler eller avviksrutine er dokumentert i repoet (F). Behandlingsansvaret for plattformen er besluttet 01.12.2026 (§3.4). Appen behandler navn, brukernavn, profilbilder, fritekst i diskusjoner og idéer, tilgangslogg og øktdata (IP og nettleser i Auth); ingen pasientdata etter B4, men fritekst kan få det ved et uhell |
 
 ---
 
@@ -379,29 +385,125 @@ eier.
 
 ### 3.4 Personvern og datalagring (B9)
 
-- **Behandlingsansvar (U):** hvem som er behandlingsansvarlig for
-  brukerdataene (OUS ved avdelingen, eller Peder personlig), og om
-  personvernombudet ved OUS skal involveres. Ved en ekstern pilot behandles
-  personopplysninger om ansatte i en annen virksomhet.
-- **Databehandlere:** Supabase (database, innlogging; EU-region), Vercel
-  (appen og kanten), GitHub (kode og hemmeligheter, ingen persondata etter
-  regelen i `AGENTS.md`) og KI-tjenestene som agentene kjører på, i den grad
-  de leser produksjonsdata. Avtalene (DPA) må være inngått på riktig konto.
+**Beslutning 01.12.2026 (Peder,
+[#671](https://github.com/peohol/ousfar/issues/671)):** OUSFAR er et
+selvstendig, frivillig hjelpeverktøy og samarbeidsplattform for farmakologiske
+fagmiljøer. Det er ikke en formell del av sykehusenes IT-infrastruktur og ikke
+et offisielt personal- eller pasientsystem, og ansatte står fritt til ikke å
+bruke det. **Peder (`peohol`) står personlig som behandlingsansvarlig for
+plattformens egen behandling av personopplysninger.** Det er det vedtatte
+organisatoriske utgangspunktet, ikke en konklusjon om at dagens behandlinger og
+avtaler alt oppfyller personvernregelverket. Det som gjenstår, står under
+«Åpne avklaringer» og i oppfølgingsplanen nedenfor.
+
+**Det vedtatte utgangspunktet:**
+
+- **Plattformens behandlingsansvar:** Peder personlig, for det plattformen selv
+  behandler: kontoer og innlogging, profiler, samhandlingen (diskusjoner,
+  idéer, grupper, gruppechat og direktemeldinger), varsler, tilgangslogg og
+  driften av tjenestene.
+- **Arbeidsgiverstyrt bruk avklares særskilt:** der en virksomhet i praksis
+  bestemmer formålet og de vesentlige midlene, for eksempel vaktplanlegging som
+  arbeidsgiveren styrer, avklares behandlingsansvar og avtaler med den
+  virksomheten for den bruken. For personalfunksjonene gjelder
+  [personal.md](personal.md) §3.4 uendret: ingen bruk med reelle opplysninger
+  før det er avklart med ansvarlig virksomhet.
+- **OUS' godkjenning er ingen generell forutsetning** for å utvikle den
+  selvstendige plattformen. Arbeidsgivernes regler for bruk av eksterne
+  tjenester respekteres, og en virksomhet involveres når bruken gjelder den
+  (punktet over) eller når den deltar i en ekstern pilot (§3.6).
+- **Frivillig bruk er ikke i seg selv et dokumentert behandlingsgrunnlag.**
+  Grunnlaget fastsettes og skrives ned for hver behandling (oppfølgingsplanen,
+  punkt 1).
+- **Forholdsmessig:** arbeidet står i forhold til den faktiske risikoen: få
+  brukere, ingen pasientopplysninger og få personopplysninger.
+- **Reglene står:** ingen pasientopplysninger, heller ikke pseudonymiserte
+  (B4, [pasientopplysninger.md](pasientopplysninger.md)); minst mulig
+  personopplysninger; ingen særlige kategorier og ingen sensitive
+  personalopplysninger. Beslutningen endrer ingen sikkerhetsport,
+  tilgangsregel eller aktiveringsregel. Produktaksept, teknisk sammenslåing og
+  aktivering med reelle opplysninger er fortsatt tre ulike beslutninger.
+
+**Det som er kjent i dag:**
+
+- **Leverandører som behandler personopplysninger:** Supabase (database,
+  innlogging; EU-region), Vercel (appen og kanten), GitHub (kode og
+  hemmeligheter, ingen persondata etter regelen i `AGENTS.md`) og
+  KI-tjenestene som agentene kjører på, i den grad de leser produksjonsdata.
+  Hvilke databehandleravtaler som alt gjelder, er ikke bekreftet (punkt 2).
 - **Dataminimering:** ingen e-post; profilene vises bare for dem man
   samhandler med (P2c); diskusjonene og idéene er fritekst.
 - **Lagringstid (A):** medlemskap avsluttes og kontoer sperres, men slettes
   ikke (B7). Det trengs en regel for endelig sletting, for eksempel
   sletting av profil og bilde etter en fastsatt tid, med bidragene beholdt
-  under «tidligere bruker».
-- **Pasientdata:** forbudt i samhandlingen (B4). Skrivefeltene bør minne om
-  det, og en administrator kan alt skjule en kommentar
-  (`Diskusjonsside.tsx`). En avviksrutine må si hva som gjøres hvis det skjer.
-- **DPIA (U):** vurderes av behandlingsansvarlig. Uten pasientdata og med få
-  brukere er det trolig ikke påkrevd, men vurderingen bør dokumenteres.
+  under «tidligere bruker». Gruppechat og direktemeldinger har alt 12 måneders
+  lagringstid.
+- **Pasientdata:** forbudt i hele appen (B4). Appen minner ikke om regelen
+  (Peder 17.11.2026), men databasen avviser tekst som ligner et
+  fødselsnummer, og [pasientopplysninger.md](pasientopplysninger.md)
+  beskriver hva som gjøres hvis slike opplysninger likevel kommer inn.
+- **Sikkerhetskopi:** det finnes ingen kopi av produksjonsdatabasen (§0
+  punkt 1). Kopiprosjektet (tiltak 3) står på pause (punkt 4).
 
-**Akseptkriterier:** behandlingsansvar avklart skriftlig; databehandleravtaler
-inngått eller bekreftet; behandlingsoversikt og personvernerklæring godkjent
-og tilgjengelig i appen; regel for lagringstid og avviksrutine vedtatt.
+**Åpne avklaringer (U):**
+
+- behandlingsgrunnlaget for hver behandling;
+- om databehandleravtalene som finnes, gjelder for riktig part (Peder som
+  behandlingsansvarlig) og den faktiske behandlingen, om det skjer
+  overføring til land utenfor EU/EØS og på hvilket grunnlag, og om det trengs
+  flere avtaler;
+- om en vurdering av personvernkonsekvenser (DPIA) er påkrevd. Uten
+  pasientdata og med få brukere er det trolig ikke det, men vurderingen
+  dokumenteres;
+- hvem som er behandlingsansvarlig ved arbeidsgiverstyrt bruk, avklart med hver
+  virksomhet før slik bruk med reelle opplysninger.
+
+**Oppfølgingsplan, i prioritert rekkefølge.** Planen følges opp i
+S4-koordineringen ([#369](https://github.com/peohol/ousfar/issues/369)), med
+dokumentene i tiltak 13 og avklaringene i tiltak 14, ikke som et eget løp ved
+siden av. Den er dokumentasjon og avklaring og endrer ingenting i appen eller
+produksjonen.
+
+1. **Kartlegge behandlingene:** hvilke personopplysninger som behandles,
+   formål, behandlingsgrunnlag, lagringstid, leverandører og dataflyt. Særlig
+   fritekst, innloggingsdata og arbeidsgiverstyrt bruk. Resultatet er
+   behandlingsoversikten i tiltak 13.
+2. **Bekrefte avtalene som alt gjelder,** før nye avtaler inngås: for Supabase,
+   Vercel og de andre leverandørene, for riktig part og den faktiske
+   behandlingen, med overføring utenfor EU/EØS. En standardavtale kan være nok
+   når den faktisk gjelder, men det antas ikke. Mangler noe, legges det fram
+   for Peder.
+3. **Enkle dokumenter og rutiner:** personvernerklæring, behandlingsprotokoll,
+   rutiner for innsyn, retting, sletting og avvik, og en dokumentert
+   risikovurdering som også sier om en DPIA er påkrevd. Risikoen ved at det
+   ikke finnes noen sikkerhetskopi, er med i den samlede vurderingen.
+4. **Vurdere sikkerhetskopiene samlet på nytt:** risikoen ved å ikke ha noen
+   kopi veies mot risikoen ved nye dataflyter. Løsninger innenfor avtaler som
+   alt gjelder, også Supabases egne kopier, vurderes, og en anbefaling legges
+   fram for Peder før nye kostnader eller endringer i infrastrukturen. Å flytte
+   repoet til en GitHub-organisasjon er ikke et mål i seg selv. Skal GitHub
+   behandle personopplysninger som databehandler, må avtale og
+   overføringsgrunnlag være på plass før den behandlingen starter.
+   Kopiprosjektet ([#615](https://github.com/peohol/ousfar/issues/615),
+   [PR #654](https://github.com/peohol/ousfar/pull/654) og
+   [#656](https://github.com/peohol/ousfar/issues/656)) står på pause etter
+   Peders beslutning 30.11.2026 og gjenopptas bare når han ber om det. Denne
+   planen er ingen gjenopptakelse, ingen godkjenning av at GitHub Actions
+   behandler personopplysninger, og ikke fullmakt til å inngå avtaler eller
+   flytte repoet.
+
+Planen inneholder ingen reelle bruker- eller personalopplysninger, nøkler eller
+fortrolige avtaledokumenter, og slike legges ikke i det offentlige repoet
+eller i GitHub.
+
+**Akseptkriterier:** behandlingsansvaret for plattformen avklart skriftlig
+(gjort 01.12.2026, dette avsnittet); behandlingsgrunnlag og
+databehandleravtaler kartlagt og bekreftet, og eventuelle manglende avtaler
+inngått; behandlingsoversikt, personvernerklæring og risikovurdering godkjent
+av den behandlingsansvarlige, og erklæringen tilgjengelig i appen; regel for
+lagringstid og avviksrutine vedtatt; for arbeidsgiverstyrt bruk er
+behandlingsansvaret avklart med virksomheten før bruk med reelle opplysninger
+([personal.md](personal.md) §3.4).
 
 ### 3.5 Kapasitet og driftsstabilitet (D7)
 
@@ -431,8 +533,9 @@ Dette er det plan #364 kaller en obligatorisk pilotport som ikke kan hoppes
 over fordi tekniske tester er grønne:
 
 - **Eierskap og kontinuitet:** minst to personer med eiertilgang og tofaktor
-  på Supabase, Vercel og GitHub (A: Peder og Max), helst flyttet til en
-  organisasjonskonto, slik at driften ikke står og faller på én person.
+  på Supabase, Vercel og GitHub (A: Peder og Max), slik at driften ikke står
+  og faller på én person. En organisasjonskonto er et mulig middel for det,
+  ikke et mål i seg selv (§3.4).
 - **Avtale med pilotlaboratoriet:** formål, hvilke brukere, at appen er et
   støtteverktøy og at klinisk ansvar for fortolkningen ligger hos
   laboratoriet, ingen pasientdata, kontaktpunkt og responstid,
@@ -457,7 +560,7 @@ produksjonen utover vanlig utrulling av en kontrollert PR.
 | --- | --- | --- | --- | --- |
 | 1 | **Velg løsning for sikkerhetskopi** (Pro, egen kopi eller begge). **Besluttet 15.11.2026: b, egne krypterte kopier på gratisplanen** | J (D7) | – | Valget skrevet i planen (gjort) |
 | 2 | Gjenopprettingsverktøy og rutine: skript som tar en fullstendig kopi etter §3.2 (database med Auth-data, OUSFARs tilpasninger i `auth` og `storage` skilt ut mot en ren, versjonslik Supabase-referanse, migrasjonshistorikk, profilbilder, Auth-innstillinger, navnene på hemmelighetene) og gjenoppretter den i et Supabase-miljø i riktig rekkefølge, med en manifestfil som sammenligner radtall og kontrollsummer per tabell i §2.3 og `auth`, og tilpasningene; `docs/drift-gjenoppretting.md` med mål (RPO 24 t, RTO 8 t) | U | – | Prøvd i det lokale testmiljøet med syntetiske brukere: kopi → gjenoppretting i et nytt lokalt miljø → identiske tall, ingen duplikate plattformobjekter og fingeravtrykket lik referansen pluss tilpasningene, en eksisterende syntetisk bruker logger inn, en ny bruker opprettes gjennom adminflyten og får profil og medlemskap, og profilbildereglene holder (§3.2 prøven punkt 4–7). Ingen produksjonsdata eller hemmeligheter i repoet. **Gjort 15.11.2026** (`docs/drift-gjenoppretting.md`, `npm run sikkerhetskopi:prove`) |
-| 3 | Sikkerhetskopien i drift etter valget i 1: en planlagt, kryptert kopi etter §3.2 b, lagret utenfor Supabase og utenfor det offentlige repoet, med nøkkelen hos en navngitt eier | J (gjennomføring: lagringssted og nøkkeleier) | 1, 2 | Første kopi finnes, kan dekrypteres av nøkkeleieren og er lesbar. **Under arbeid (#615):** lageret er Backblaze B2 i EU, nattjobben og kontrollene er laget; Peder er nøkkeleier og har godkjent GitHubs maskiner (28.11.2026), og kopieringen slås på når nøklene er lagt inn ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)) |
+| 3 | Sikkerhetskopien i drift etter valget i 1: en planlagt, kryptert kopi etter §3.2 b, lagret utenfor Supabase og utenfor det offentlige repoet, med nøkkelen hos en navngitt eier | J (gjennomføring: lagringssted og nøkkeleier) | 1, 2 | Første kopi finnes, kan dekrypteres av nøkkeleieren og er lesbar. **På pause siden 30.11.2026 (Peder; #615, PR #654, #656):** lageret er Backblaze B2 i EU, nattjobben, kontrollene og nøklene er laget, og kopieringen står av ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)). Før arbeidet gjenopptas, vurderes kopiene samlet på nytt (§3.4, punkt 4), og det gjenopptas bare når Peder ber om det |
 | 4 | **Gjenopprettingsprøve** med en ekte kopi i et eget, midlertidig miljø; kopien slettes etterpå | J (D7b) | 2, 3 | Dokumentert prøve etter §3.2 punkt 1–8 med målt tid: innlogging med testbrukeren, ny bruker gjennom adminflyten og profilbilderettighetene |
 | 5 | Sikkerhetshoder i nettleseren: `Content-Security-Policy` (bare egne og Supabase-adresser), `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | U | – | Hodene står på svarene i forhåndsvisningen; appen virker i det lokale testmiljøet uten brudd på reglene; test i repoet holder dem på plass. **Gjort 15.11.2026** (`src/drift/sikkerhetshoder.ts`, `vercel.json`) |
 | 6 | Strengere passordregel for **nye** passord: minst 12 tegn, ikke lik brukernavnet, avvis de vanligste passordene; eksisterende passord gjelder til de byttes | U | – | Felles regel i `_delt/passord.ts` for app og server; tester ved grensene. **Delvis gjort 15.11.2026.** Hva som faktisk håndheves hvor: (a) **førstegangsoppsettet**, som hver ny konto og hvert nytt midlertidig passord går gjennom: hele regelen på serveren (`fullfor-oppsett`); (b) **vanlig passordbytte i appen**: hele regelen i appen; (c) **et passord satt utenom appen** (`PUT /auth/v1/user` med eget token): bare minstelengden i Supabase Auth. Minstelengden er 12 i `supabase/config.toml` (lokalt og i testene), men står på **6 i produksjonen** til innstillingen endres med tiltak 9 (D5c). Den verifiseres da ved å lese innstillingene tilbake fra Management API (`GET /v1/projects/{ref}/config/auth`, `password_min_length = 12`), uten prøveinnlogginger mot produksjonen. **Begrensning som gjenstår:** Supabase Auth har ingen hook når et passord settes (hooken for passordkontroll gjelder innlogging), og egen passordendring kan ikke stenges, så en ekstra Edge-funksjon ville ikke endret noe. Den som med vilje går utenom appen, kan derfor velge et passord på minst 12 tegn med brukernavnet eller et vanlig mønster, for sin egen konto. Et vern for de privilegerte som ikke avhenger av passordet, kommer med innloggingen i tiltak 7e. Tiltaket regnes som ferdig når produksjonsinnstillingen er lest tilbake og Peder har godtatt begrensningen (D5c). **Peder valgte 16.11.2026 å beholde regelen i appen** (12 tegn og de vanligste mønstrene avvist) mens innloggingen med kode på e-post venter (tiltak 7e) |
@@ -468,9 +571,9 @@ produksjonen utover vanlig utrulling av en kontrollert PR.
 | 9 | Innloggingsinnstillinger i produksjonen: minstelengde 12 også i Supabase, krav om gjeldende passord ved bytte, SSL påkrevd på databasetilkoblinger. Kontroll mot lekkede passord og utlogging etter inaktivitet finnes bare på Pro og faller bort etter D7a; listen over vanlige passord i tiltak 6 er vernet i stedet. Herder den passordinnloggingen som finnes i dag, og venter ikke på tiltak 7e; endringer i innloggingsinnstillingene som 7e selv trenger, er en senere, særskilt del av 7e | J (D5c) | 6 | Innstillingene lest tilbake; appens passordbytte sender gjeldende passord; migrasjonsutrullingen virker med SSL. Kravet om gjeldende passord ved bytte gjelder så lenge det finnes innlogging med passord |
 | 10 | Rette den gjentakende feilen `permission denied for table brukerinnstillinger`: testene skal aldri kunne nå en ekte Supabase, uansett hva miljøet inneholder. **Gjort i denne PR-en** (`vite.config.ts`, `testisolasjon.test.ts`) | U | – | Testen for isolasjonen er grønn; ingen forespørsler med brukeragent `node` mot `brukerinnstillinger` i loggen et døgn etter sammenslåingen |
 | 11 | Oppdatere utviklingsverktøyene med kjente sårbarheter (vitest, vite m.fl.) | U | – | `npm audit` uten høye og kritiske funn; alle tester grønne **Gjort 15.11.2026**: `vitest` 5, `vite` 6.4.6 og `vite-node` 3 som egen avhengighet (skriptene bruker den, og Vitest 5 tar den ikke lenger med); `npm audit` gir 0 funn, også for utviklingsverktøyene |
-| 12 | Påminnelse om at pasientopplysninger ikke skal skrives, i skrivefeltene for diskusjoner, idéer og grupper (B4 er besluttet) | U | – | Teksten vises i alle skrivefelt for samhandling; komponenttest **Gjort 15.11.2026**: `IKKE_PASIENTOPPLYSNINGER` i `src/traad/modell.ts` under hvert skrivefelt for diskusjoner, idéer, kommentarer og gruppebeskrivelser, lest med feltet; `pasientpaaminnelse.test.tsx` holder hver tekstredigerer i samhandlingen til den |
+| 12 | Påminnelse om at pasientopplysninger ikke skal skrives, i skrivefeltene for diskusjoner, idéer og grupper (B4 er besluttet) | U | – | Teksten vises i alle skrivefelt for samhandling; komponenttest **Gjort 15.11.2026**: `IKKE_PASIENTOPPLYSNINGER` i `src/traad/modell.ts` under hvert skrivefelt for diskusjoner, idéer, kommentarer og gruppebeskrivelser, lest med feltet; `pasientpaaminnelse.test.tsx` holder hver tekstredigerer i samhandlingen til den. **Tatt ut igjen 17.11.2026** etter Peders valg om ingen påminnelse i appen ([pasientopplysninger.md](pasientopplysninger.md)) |
 | 13 | Utkast til **personvern- og driftsdokumenter**: behandlingsoversikt, personvernerklæring for appen, databehandleroversikt, avviksrutine, regel for lagringstid og driftshåndbok med kapasitetsgrense | U (utkast) | – | Dokumentene ligger i `docs/`; ikke vist i appen før 14 |
-| 14 | **Behandlingsansvar, avtaler og godkjenning av dokumentene i 13**, avtale med pilotlaboratoriet | J (B9) | 13 | Skriftlig avklart; erklæringen kan vises i appen |
+| 14 | **Avtaler og godkjenning av dokumentene i 13**, avtale med pilotlaboratoriet. Behandlingsansvaret for plattformen er besluttet 01.12.2026; avtalene bekreftes og eventuell arbeidsgiverstyrt bruk avklares etter §3.4 | J (B9) | 13 | Skriftlig avklart; erklæringen kan vises i appen |
 | 15 | **Eierskap og kontinuitet**: minst to eiere med tofaktor på Supabase, Vercel og GitHub; Vercel-planen kontrollert mot vilkårene | J (B9) | – | Bekreftet av Peder |
 | 16 | **Agentenes tilgang** til produksjonen under piloten | J (B9) | – | Valget dokumentert og miljøene satt opp etter det |
 | 17 | Intern, adversarial sikkerhetsgjennomgang etter §3.3 punkt 1, med funn som Issues | U | 5, 6, 10–12 | Rapport i `docs/s4-sikkerhetsgjennomgang.md`; ingen åpne høye eller kritiske funn |
@@ -490,7 +593,7 @@ gjennomgangen ser det som faktisk skal i pilot.
 
 ## 5. Beslutninger som gjenstår fra D5, D7 og B9
 
-Hver har et anbefalt standardvalg. D7a er tatt; de andre gjenstår.
+Hver har et anbefalt standardvalg. D7a og B9a er tatt; de andre gjenstår.
 
 **Innloggingen, slik Peder bestemte 15.11.2026.** Ingen kode fra en app på
 telefonen, heller ikke for administratorer, så tiltak 7, 7b og 8 og D5a og D5b
@@ -509,9 +612,9 @@ må ha minst 12 tegn og kan ikke være de vanligste mønstrene.
 | **D5b** | ~~Hvem kan nullstille tofaktor for den som mister telefonen?~~ **Bortfalt 15.11.2026** sammen med D5a | – | 7b |
 | **D5d** | Hvilket domene skal e-posten med innloggingskoden sendes fra? | Avklares av Peder med ledelsen | 7e |
 | **D5c** | Kan Claude endre innloggingsinnstillingene i Supabase (passordlengde, gjeldende passord ved bytte, kryptert databasetilkobling)? Og godtas det at resten av passordregelen (brukernavnet, vanlige mønstre) ved senere bytte bare sjekkes i appen, fordi Supabase ikke kan sjekke det på serveren (tiltak 6)? | Ja til begge | 6, 9 |
-| **B9a** | Hvem er ansvarlig for brukerdataene: OUS ved avdelingen, eller du personlig? Skal personvernombudet involveres? | OUS ved avdelingen, med personvernombudet | 14 |
+| **B9a** | Hvem er ansvarlig for brukerdataene: OUS ved avdelingen, eller du personlig? Skal personvernombudet involveres? | **Besluttet av Peder 01.12.2026: Peder personlig, for plattformens egen behandling** (anbefalt var OUS ved avdelingen). Arbeidsgiverstyrt bruk avklares særskilt med virksomheten (§3.4) | 14 |
 | **B9b** | Hvem skal gjøre den uavhengige sikkerhetsgjennomgangen? | OUS' informasjonssikkerhet, ekstern test hvis det finnes midler | 18 |
-| **B9c** | Hvem skal være medeier av kontoene (Supabase, Vercel, GitHub), og skal de flyttes til en organisasjonskonto? | Max som medeier nå; organisasjonskonto før bredere utrulling | 15 |
+| **B9c** | Hvem skal være medeier av kontoene (Supabase, Vercel, GitHub), og skal de flyttes til en organisasjonskonto? | Max som medeier nå; en organisasjonskonto bare når den løser et konkret behov, som kontinuitet eller en avtale (§3.4) | 15 |
 | **B9d** | Skal KI-agentene ha full teknisk tilgang til produksjonen under piloten, eller bare lesetilgang? | Bare lesetilgang; endringer gjennom PR | 16 |
 | **B9e** | Hvem betaler, og hvem svarer pilotlaboratoriet når noe ikke virker? | Avklares med avdelingen | 19 |
 | **B9f** | Hvilket laboratorium blir piloten, og når? | Avgjøres når 1–20 er ferdige | 21 |
@@ -534,8 +637,10 @@ S4 er passert når alt under er oppfylt og kontrollert i S4-rapporten (tiltak
    det finnes innlogging med passord) og sikkerhetshoder (tiltak 5, 6, 9).
 4. Intern og uavhengig sikkerhetsgjennomgang gjort, uten åpne høye eller
    kritiske funn (§3.3).
-5. Behandlingsansvar, databehandleravtaler, personvernerklæring,
-   lagringsregel og avviksrutine avklart og godkjent (§3.4).
+5. Behandlingsansvaret for plattformen avklart (gjort 01.12.2026);
+   behandlingsgrunnlag og databehandleravtaler kartlagt og bekreftet;
+   personvernerklæring, risikovurdering, lagringsregel og avviksrutine
+   godkjent; arbeidsgiverstyrt bruk avklart med virksomheten (§3.4).
 6. Kapasitet valgt og kvoten under grensen; driftshåndbok finnes; den
    kjente loggfeilen rettet (§3.5).
 7. Minst to eiere med tofaktor på driftskontoene; agenttilgangen avgjort;
@@ -551,5 +656,6 @@ S4 er passert når alt under er oppfylt og kontrollert i S4-rapporten (tiltak
 
 - Ingen ekstern pilot åpnes, og ingen fagmiljøer opprettes, før punkt 9 i §6.
 - Ingen nye automatiske jobber eller kontrollordninger uten Peders ja; en
-  planlagt kopijobb etter D7a valg b er en slik og settes i drift i tiltak 3.
+  planlagt kopijobb etter D7a valg b er en slik og settes i drift i tiltak 3
+  (på pause, §3.4 punkt 4).
 - Chat og filer (P7, P8, S5) og delegert redigering (P5) er egne etapper.
