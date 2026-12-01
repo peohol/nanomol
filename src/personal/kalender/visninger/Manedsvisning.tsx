@@ -23,9 +23,25 @@ export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger
   const { kolonner, uker } = manedsrutenett(dag, ctx.vises)
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   const forste = uker[0] ?? []
-  /** Hjørnene nederst i rammen: dagene der følger rundingen, så markeringen av i dag ikke kuttes. */
-  const hjorne = (r: number, k: number) =>
-    r !== uker.length - 1 ? '' : [k === 0 ? 'maned__dag--hjorne-v' : '', k === kolonner.length - 1 ? 'maned__dag--hjorne-h' : ''].filter(Boolean).join(' ')
+  const mnd = dag.slice(0, 7)
+  /** Dagene som står som en liste på smal skjerm: månedens egne dager med en celle (`Dagen`). */
+  const iListen = uker.flat().filter((x) => harCelle(x) && x.dato.slice(0, 7) === mnd)
+  const listetopp = iListen[0]?.dato
+  const listebunn = iListen[iListen.length - 1]?.dato
+  /**
+   * Dagene i hjørnene følger rammens runding, så markeringen av i dag ikke
+   * kuttes: i rutenettet de to nederst, i listen på smal skjerm den første
+   * og den siste dagen (#646, #668).
+   */
+  const hjorne = (x: Manedsdag, r: number, k: number) =>
+    [
+      r === uker.length - 1 && k === 0 ? 'maned__dag--hjorne-v' : '',
+      r === uker.length - 1 && k === kolonner.length - 1 ? 'maned__dag--hjorne-h' : '',
+      x.dato === listetopp ? 'maned__dag--listetopp' : '',
+      x.dato === listebunn ? 'maned__dag--listebunn' : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
   return (
     <div className="maned" style={{ ['--kolonner' as string]: kolonner.length }} onKeyDown={piltaster}>
       {forste.map((x) => (
@@ -35,8 +51,8 @@ export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger
       ))}
       {uker.map((uke, r) =>
         uke.map((x, k) =>
-          x.vises || !isWeekend(x.dato) ? (
-            <Dagen key={x.dato} x={x} mnd={dag.slice(0, 7)} rad={r} kol={k} ukestart={k === 0} hjorne={hjorne(r, k)} navn={navn} ctx={ctx} />
+          harCelle(x) ? (
+            <Dagen key={x.dato} x={x} mnd={mnd} rad={r} kol={k} ukestart={k === 0} hjorne={hjorne(x, r, k)} navn={navn} ctx={ctx} />
           ) : (
             <div key={x.dato} className="maned__dag maned__dag--tom" aria-hidden="true" />
           ),
@@ -45,6 +61,9 @@ export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger
     </div>
   )
 }
+
+/** Dagen har en egen celle; en skjult helgedag står som et tomt felt i rutenettet og ikke i listen. */
+const harCelle = (x: Manedsdag) => x.vises || !isWeekend(x.dato)
 
 function Dagen({
   x,

@@ -15,6 +15,9 @@
   --kal-udekket: var(--alvorlig-kant);
   --kal-utenfor-strek: color-mix(in srgb, var(--linje-sterk) 55%, transparent);
   --kal-celle-hoyde: 3.25rem;
+  /* Navnene på medarbeiderne: betydelig mindre enn brødteksten i dagsvisningen, litt mindre i uka (#668). */
+  --kal-navn-dag: var(--tekst-ui);
+  --kal-navn-uke: var(--tekst-ingress);
   --kal-helar-celle: 1.75rem;
   --kal-helar-mnd: 2rem;
   --kal-helar-uke: 1.375rem;
@@ -97,6 +100,18 @@
   vertical-align: middle;
   margin-left: var(--rom-3);
   line-height: 1.2;
+}
+
+/* Uka: navnet litt mindre, med den samme luften rundt navn og stilling som i
+   dagsvisningen (brødtekstens linjehøyde). Mindre luft over og under, så
+   raden ikke blir høyere enn cellene for det. */
+.rutenett--uke .radhode {
+  padding-block: var(--rom-1);
+}
+
+.rutenett--uke .radhode > span:not(.kavatar) {
+  font-size: var(--kal-navn-uke);
+  line-height: inherit;
 }
 
 .radhode small {
@@ -552,6 +567,7 @@ td.utenfor,
   display: flex;
   flex-direction: column;
   min-width: 0;
+  font-size: var(--kal-navn-dag);
   font-weight: var(--vekt-medium);
 }
 
@@ -596,6 +612,8 @@ td.utenfor,
 
 /* --- Måned --------------------------------------------------------------------------------- */
 .maned {
+  /* Rundingen på innsiden av rammen, som dagene i hjørnene følger. */
+  --maned-indre-runding: calc(var(--runding-panel) - var(--kant));
   display: grid;
   grid-template-columns: repeat(var(--kolonner), minmax(0, 1fr));
   gap: var(--kant);
@@ -658,11 +676,11 @@ td.utenfor,
 
 /* Hjørnene nederst følger rammens runding, så kanten rundt i dag går rundt hjørnet i stedet for å kuttes. */
 .maned__dag--hjorne-v {
-  border-bottom-left-radius: calc(var(--runding-panel) - var(--kant));
+  border-bottom-left-radius: var(--maned-indre-runding);
 }
 
 .maned__dag--hjorne-h {
-  border-bottom-right-radius: calc(var(--runding-panel) - var(--kant));
+  border-bottom-right-radius: var(--maned-indre-runding);
 }
 
 .maned__dag.idag[data-udekket] {
@@ -917,6 +935,17 @@ td.utenfor,
   .maned__dag {
     min-height: 0;
     border-radius: 0;
+  }
+
+  /* Den første og den siste dagen i listen følger rammens runding (#668). */
+  .maned__dag--listetopp {
+    border-top-left-radius: var(--maned-indre-runding);
+    border-top-right-radius: var(--maned-indre-runding);
+  }
+
+  .maned__dag--listebunn {
+    border-bottom-left-radius: var(--maned-indre-runding);
+    border-bottom-right-radius: var(--maned-indre-runding);
   }
 
   .maned__ukedagnavn {
