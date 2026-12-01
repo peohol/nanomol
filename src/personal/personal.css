@@ -98,10 +98,6 @@
  * med gråtonede ikoner, til pekeren kommer. På smal skjerm deler fanene
  * bredden likt, med ikonet over navnet og ikonene på linje.
  */
-.kalenderfaner {
-  margin-top: var(--rom-2);
-}
-
 .kalenderfaner__liste {
   display: flex;
   gap: var(--rom-1);
@@ -150,10 +146,11 @@
   opacity: 1;
 }
 
+/* Teksten i vanlig skriftfarge for kontrasten; bakgrunnen og streken viser fanen (#668). */
 .kalenderfane[aria-current='page'] {
   --fane-strek: var(--aksent);
   background: var(--aksent-flate);
-  color: var(--aksent);
+  color: var(--blekk);
   font-weight: var(--vekt-halvfet);
 }
 

@@ -120,10 +120,10 @@ describe('Forsiden', () => {
     expect(onApneFortolkning).toHaveBeenCalledTimes(1)
   })
 
-  it('viser de fire standardpanelene med fagmiljøet som overskrift, uten pil når det bare er ett valg', async () => {
+  it('viser de fire standardpanelene, uten fagmiljøets navn øverst (det står i toppmenyen)', async () => {
     vis()
-    expect(screen.getByRole('heading', { level: 1, name: 'OUS Klinisk farmakologi' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Bytt fagmiljø' })).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Forside' }).classList).toContain('kun-skjermleser')
+    expect(screen.queryByText('OUS Klinisk farmakologi')).toBeNull()
     for (const tittel of ['Viktig nytt', 'Aktuelt for deg', 'Mine grupper', 'Oppdaterte fagsider']) expect(panel(tittel)).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Mine oppgaver' })).toBeNull()
     await waitFor(() => expect(within(panel('Mine grupper')).getByText('Du er ikke med i noen grupper ennå.')).toBeTruthy())
@@ -149,10 +149,17 @@ describe('Forsiden', () => {
     expect(screen.queryByText('Alle grupper')).toBeNull()
   })
 
-  it('lar en systemarkitekt bytte til et fagmiljø hen ikke er medlem av, merket «Ikke medlem»', async () => {
+  it('har ikke fagmiljøvalget, heller ikke for den som har flere å velge mellom (det står i toppmenyen)', () => {
     vis({ systemarkitekt: true, velgbareFagmiljoer: [KF, RT] })
-    await userEvent.click(screen.getByRole('button', { name: 'Bytt fagmiljø' }))
-    expect(screen.getByRole('button', { name: 'OUS Rettstoksikologi Ikke medlem' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /fagmiljø/i })).toBeNull()
+    expect(screen.queryByText('OUS Klinisk farmakologi')).toBeNull()
+  })
+
+  it('har «Tilpass forsiden» nederst, etter panelene', () => {
+    vis()
+    const forside = document.querySelector('.forside')!
+    const knapp = screen.getByRole('button', { name: 'Tilpass forsiden' })
+    expect(forside.querySelector('.forside__paneler')!.compareDocumentPosition(knapp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('lar de andre panelene virke når ett feiler, og «Prøv igjen» henter bare det på nytt', async () => {
@@ -200,7 +207,6 @@ describe('Forsiden', () => {
     const ny = utsatt<Oppsummering>()
     vi.mocked(api.hentOppsummering).mockImplementation((modul: Databasemodul) => (modul === 'grupper' ? ny.lovnad : Promise.resolve(TOM)))
     bytt({ arbeidsfagmiljo: RT })
-    expect(screen.getByRole('heading', { level: 1, name: 'OUS Rettstoksikologi' })).toBeTruthy()
     expect(within(panel('Mine grupper')).queryByText('Gammel gruppe')).toBeNull()
     expect(within(panel('Mine grupper')).getByText(/Henter/)).toBeTruthy()
 
@@ -218,11 +224,9 @@ describe('Forsiden', () => {
     const { rerender } = render(tegn(INGEN_RETTIGHETER, null))
     expect(screen.getByRole('button', { name: 'Åpne fortolkning' })).toBeTruthy()
     expect(within(panel('Mine grupper')).getByText(/Henter/)).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 1 }).textContent).not.toBe('OUSFAR')
     expect(api.hentOppsummering).not.toHaveBeenCalled()
 
     rerender(tegn(verdi, KF.id))
-    expect(screen.getByRole('heading', { level: 1, name: 'OUS Klinisk farmakologi' })).toBeTruthy()
     await waitFor(() => expect(within(panel('Oppdaterte fagsider')).getByText('Ingen nye hendelser.')).toBeTruthy())
     expect(vi.mocked(api.hentOppsummering).mock.calls.map(([m]) => m).sort()).toEqual(['aktuelt', 'fagsider', 'grupper', 'viktig_nytt'])
   })

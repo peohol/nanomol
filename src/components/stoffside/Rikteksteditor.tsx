@@ -12,7 +12,7 @@ import {
 } from '@tiptap/react'
 import { NodeSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
-import { Fragment, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { useAutoerstattregler } from '../../autoerstatt/Autoerstattkilde'
 import { Autoerstatt } from '../../autoerstatt/editor'
 import { UTEN_AUTOERSTATT } from '../../autoerstatt/felt'
@@ -39,7 +39,10 @@ import {
   rensDokument,
   type Riktekstdokument,
 } from '../../faginnhold/riktekst'
+import { figurattributter, lesFigurbredde, type Figurbredde } from '../../faginnhold/svg'
 import { lengdeinnstilling } from '../../auth/innstillinger'
+import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
+import { tekstavtrykk } from '../../oppdatering/fingeravtrykk'
 import { Button } from '../Button'
 import { Direktelenkepanel } from '../direktelenker/Direktelenkepanel'
 import { Lenkebrikkevisning } from '../direktelenker/Lenkebrikke'
@@ -48,6 +51,8 @@ import { Kanthandtak, maalLengde, useDrattLengde } from '../Kanthandtak'
 import { lesKonsentrasjonsattrs, useKonsentrasjonskilde } from './Konsentrasjon'
 import { useOverskriftsniva } from '../Overskriftsniva'
 import { Referansevelger } from './Referansevelger'
+import { FIGUR_INN, FIGURNODER, FigurhandlingerKontekst, figurposisjon } from './Figurnode'
+import { Figurvindu } from './Figurvindu'
 import { Tegnmeny } from './Tegnmeny'
 import { useRedigering } from './Redigeringskontekst'
 
@@ -57,8 +62,8 @@ import { useRedigering } from './Redigeringskontekst'
  * Bygget på TipTap (ProseMirror), som i Slaids. Bare formateringen planen
  * nevner, er slått på: fet, kursiv, understreking, senket og hevet skrift,
  * kode, overskrifter i to nivåer, sitater, punktlister, nummererte lister,
- * skillelinjer, lenker, spesialtegn, referanser, direktelenker og
- * konsentrasjoner. Kodeblokker, farger,
+ * skillelinjer, lenker, spesialtegn, referanser, direktelenker,
+ * konsentrasjoner og figurer (SVG, se `Figurnode.tsx`). Kodeblokker, farger,
  * fontstørrelse og justering finnes ikke, så teksten alltid ser lik ut.
  *
  * Referansene settes inn som siteringsnoder med referanse-ID-ene — aldri med
@@ -286,6 +291,11 @@ export interface RikteksteditorProps {
    * kommentar som en brikke, som i diskusjonene og idéene.
    */
   direktelenker?: boolean
+  /**
+   * Knappen som setter inn en SVG-figur med bildetekst. Som standard der
+   * referansene er slått på, altså på fagsidene.
+   */
+  figurer?: boolean
   /** Markøren står i teksten når editoren åpnes. */
   autofokus?: boolean
   /** Lavere tekstfelt, til korte tekster som kommentarer. */
@@ -307,12 +317,115 @@ type Verktoypanel = 'lenke' | 'referanse' | 'direktelenke' | 'konsentrasjon' | n
 /** Tegnmenyen når den står åpen, og om den ble åpnet med tastaturet. */
 type Tegnmenytilstand = { medTastatur: boolean } | null
 
+/**
+ * Figurvinduet når det står åpent: for å bytte figuren på `bytt`, eller for en
+ * ny figur der markeringen sto da vinduet ble åpnet (`fra`–`til`). `dokument`
+ * er fingeravtrykket av teksten da ({@link dokumentavtrykk}): markeringen
+ * brukes bare når teksten er nøyaktig den samme, også når vinduet kommer
+ * tilbake etter en oppdatering av appen.
+ */
+type Figurvindutilstand = { bytt: number; dokument: string } | { fra: number; til: number; dokument: string } | null
+
+const erPosisjon = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+
+/** Figurvinduet står åpent igjen etter en oppdatering av appen. */
+const FIGURVINDUFORM: Bevaringsform<Figurvindutilstand> = {
+  lagre: (v) => v,
+  les: (lagret) => {
+    if (lagret === null) return null
+    const v = (typeof lagret === 'object' ? lagret : {}) as Record<string, unknown>
+    if (typeof v.dokument !== 'string') return undefined
+    if (erPosisjon(v.bytt)) return { bytt: v.bytt, dokument: v.dokument }
+    if (erPosisjon(v.fra) && erPosisjon(v.til) && v.fra <= v.til) return { fra: v.fra, til: v.til, dokument: v.dokument }
+    return undefined
+  },
+}
+
+/**
+ * Fingeravtrykket av teksten i editoren, renset som den lagres: det samme for
+ * utkastet som kommer tilbake etter en oppdatering, og et annet så snart noe
+ * i teksten er annerledes, også en figur eller en tekst med samme lengde.
+ */
+const dokumentavtrykk = (editor: Editor) => tekstavtrykk(JSON.stringify(rensDokument(editor.getJSON())))
+
+/** Vinduet for en ny figur, med markeringen slik den står nå. */
+function nyttFigurvindu(editor: Editor): Figurvindutilstand {
+  const { from, to } = editor.state.selection
+  return { fra: from, til: to, dokument: dokumentavtrykk(editor) }
+}
+
+const FIGURFEIL = {
+  sted: 'Stedet i teksten der figuren skulle stå, finnes ikke lenger. Lukk vinduet, sett markøren der figuren skal stå, og prøv igjen.',
+  bytt: 'Figuren som skulle byttes, finnes ikke lenger. Lukk vinduet og velg «Bytt figur» ved figuren igjen.',
+} as const
+
+/**
+ * Setter inn en figur der markeringen sto da vinduet ble åpnet, på en egen
+ * linje. Står markøren i bildeteksten til en annen figur, kommer den nye
+ * under den. Markøren flyttes til bildeteksten, så den kan skrives med en
+ * gang. Gir grunnen når det ikke går.
+ */
+function settInnFigur(
+  editor: Editor,
+  svg: string,
+  bredde: Figurbredde,
+  { fra, til, dokument }: { fra: number; til: number; dokument: string },
+): string | null {
+  const { doc } = editor.state
+  if (dokumentavtrykk(editor) !== dokument || til > doc.content.size) return FIGURFEIL.sted
+  editor.commands.setTextSelection({ from: fra, to: til })
+  const node = { type: NODER.figur, attrs: figurattributter(svg, bredde), content: [{ type: NODER.figurtekst }] }
+  const iFigur = figurposisjon(editor.state)
+  const merk = editor.chain().focus().command(({ tr }) => {
+    tr.setMeta(FIGUR_INN, true)
+    return true
+  })
+  const satt = iFigur === null ? merk.insertContent(node) : merk.insertContentAt(iFigur + editor.state.doc.nodeAt(iFigur)!.nodeSize, node)
+  if (!satt.run()) return FIGURFEIL.sted
+  // Den nye figuren er den nærmeste foran markøren.
+  let bildetekst: number | null = null
+  editor.state.doc.nodesBetween(0, editor.state.selection.from, (n, pos) => {
+    if (n.type.name === NODER.figur && n.attrs.svg === svg) bildetekst = pos + 2
+    return true
+  })
+  if (bildetekst !== null) editor.chain().setTextSelection(bildetekst).scrollIntoView().run()
+  return null
+}
+
+/**
+ * Figuren på `bytt`, bare når teksten er den samme som da vinduet ble åpnet
+ * og posisjonen er innenfor den: et utkast som er et annet etter en
+ * oppdatering av appen, kan være kortere enn posisjonen.
+ */
+function figurSomByttes(editor: Editor, { bytt, dokument }: { bytt: number; dokument: string }) {
+  if (dokumentavtrykk(editor) !== dokument || !Number.isInteger(bytt) || bytt < 0 || bytt >= editor.state.doc.content.size) return null
+  const node = editor.state.doc.nodeAt(bytt)
+  return node?.type.name === NODER.figur ? node : null
+}
+
+/** Bytter SVG-en i figuren på `bytt` og gir den bredden, eller gir grunnen når den ikke finnes der lenger. */
+function byttFigur(editor: Editor, svg: string, bredde: Figurbredde, vindu: { bytt: number; dokument: string }): string | null {
+  if (!figurSomByttes(editor, vindu)) return FIGURFEIL.bytt
+  const { bytt } = vindu
+  const byttet = editor
+    .chain()
+    .focus()
+    .command(({ tr }) => {
+      if (tr.doc.nodeAt(bytt)?.type.name !== NODER.figur) return false
+      tr.setNodeAttribute(bytt, 'svg', svg).setNodeAttribute(bytt, 'bredde', bredde)
+      return true
+    })
+    .run()
+  return byttet ? null : FIGURFEIL.bytt
+}
+
 export function Rikteksteditor({
   dokument,
   onEndre,
   etikett,
   referanser = true,
   direktelenker = false,
+  figurer = referanser,
   autofokus = false,
   kompakt = false,
   justerbar = false,
@@ -326,6 +439,7 @@ export function Rikteksteditor({
   const [underveis, setUnderveis] = useState<number | null>(null)
   const hoyde = underveis ?? valgt.lengde
   const [tegnmeny, setTegnmeny] = useState<Tegnmenytilstand>(null)
+  const [figurvindu, setFigurvindu] = useBevart<Figurvindutilstand>(figurer ? `figurvindu:${etikett}` : null, null, FIGURVINDUFORM)
   const tegnknapp = useRef<HTMLButtonElement>(null)
   const over = useOverskriftsniva()
   const regler = useAutoerstattregler()
@@ -350,9 +464,12 @@ export function Rikteksteditor({
       ...(referanser ? [Sitering] : []),
       Direktelenkenode,
       Konsentrasjonsnode,
+      // Figurene hører til fagsidene: andre steder finnes de ikke, og en
+      // innlimt figur blir bildeteksten sin.
+      ...(figurer ? FIGURNODER : []),
       Autoerstatt.configure({ regler }),
     ],
-    content: dokument,
+    content: figurer ? dokument : rensDokument(dokument, { figurer }),
     editorProps: {
       attributes: {
         class: kompakt ? 'riktekst riktekstfelt riktekstfelt--kompakt' : 'riktekst riktekstfelt',
@@ -362,13 +479,37 @@ export function Rikteksteditor({
         ...(beskrevetAv ? { 'aria-describedby': beskrevetAv } : {}),
       },
     },
-    onUpdate: ({ editor: e }) => onEndre(rensDokument(e.getJSON())),
+    onUpdate: ({ editor: e }) => onEndre(rensDokument(e.getJSON(), { figurer })),
   })
 
+  // Markeringen editoren skal ha når figurvinduet er lukket. Vinduet gir
+  // fokuset tilbake til teksten når det forsvinner, og nettleseren setter da
+  // markøren først i teksten uten at editoren merker det; markeringen settes
+  // her, etter det, og skrives til siden med `view.focus()`, så det som
+  // skrives med en gang, havner der.
+  const etterVinduet = useRef<{ from: number; to: number } | null>(null)
+  useEffect(() => {
+    const markering = etterVinduet.current
+    if (figurvindu || !markering || !editor) return
+    etterVinduet.current = null
+    if (markering.to <= editor.state.doc.content.size) editor.chain().setTextSelection(markering).scrollIntoView().run()
+    editor.view.focus()
+  }, [figurvindu, editor])
+  const lukkFigurvindu = () => {
+    if (editor) etterVinduet.current = { from: editor.state.selection.from, to: editor.state.selection.to }
+    setFigurvindu(null)
+  }
+  const figurhandlinger = useMemo(
+    () => ({ bytt: (pos: number) => editor && setFigurvindu({ bytt: pos, dokument: dokumentavtrykk(editor) }) }),
+    [editor, setFigurvindu],
+  )
+
   if (!editor) return null
+  /** Bredden figuren som byttes har; en figur som ikke finnes der lenger, gir «Auto» til vinduet sier fra. */
+  const startbredde = figurvindu && 'bytt' in figurvindu ? (lesFigurbredde(figurSomByttes(editor, figurvindu)?.attrs.bredde) ?? null) : null
 
   return (
-    <>
+    <FigurhandlingerKontekst.Provider value={figurer ? figurhandlinger : null}>
       <div
         className="rikteksteditor"
         data-hoyde={hoyde !== null || undefined}
@@ -391,6 +532,12 @@ export function Rikteksteditor({
           etikett={etikett}
           referanser={referanser}
           direktelenker={direktelenker}
+          figurer={figurer}
+          onFigur={() => {
+            setPanel(null)
+            setTegnmeny(null)
+            setFigurvindu(nyttFigurvindu(editor))
+          }}
         />
         {tegnmeny && tegnknapp.current && (
           <Tegnmeny
@@ -455,7 +602,20 @@ export function Rikteksteditor({
           {hjelp}
         </p>
       )}
-    </>
+      {figurvindu && (
+        <Figurvindu
+          navn={etikett}
+          bytter={'bytt' in figurvindu}
+          bredde={startbredde}
+          onLukk={lukkFigurvindu}
+          onVelg={(svg, bredde) => {
+            const feil = 'bytt' in figurvindu ? byttFigur(editor, svg, bredde, figurvindu) : settInnFigur(editor, svg, bredde, figurvindu)
+            if (!feil) lukkFigurvindu()
+            return feil
+          }}
+        />
+      )}
+    </FigurhandlingerKontekst.Provider>
   )
 }
 
@@ -507,6 +667,8 @@ function Verktoylinje({
   etikett,
   referanser,
   direktelenker,
+  figurer,
+  onFigur,
 }: {
   editor: Editor
   panel: Verktoypanel
@@ -518,6 +680,8 @@ function Verktoylinje({
   etikett: string
   referanser: boolean
   direktelenker: boolean
+  figurer: boolean
+  onFigur: () => void
 }) {
   // Knappene viser hva som står på der markøren er, og tegnes på nytt når det endres.
   const aktive = useEditorState({
@@ -568,6 +732,12 @@ function Verktoylinje({
         >
           <Ikon navn="lenke" storrelse="ui" />
           Direktelenke
+        </Verktoyknapp>
+      )}
+      {figurer && (
+        <Verktoyknapp navn="Sett inn figur (SVG)" stil="referanse" meny onClick={onFigur}>
+          <Ikon navn="image" storrelse="ui" />
+          Figur
         </Verktoyknapp>
       )}
       {referanser && (

@@ -269,6 +269,8 @@ export interface Oppforing {
   revisjon: number
   fritak?: boolean
   fritak_revisjon?: number
+  /** Bare for roller uten innsyn i kvalifikasjonene: medarbeideren er ikke kvalifisert for statusen dagen (P7b). */
+  ukvalifisert?: true
 }
 
 export const kalender = (p: Personaldatabase, person: Person | string, fra: string, til: string, fagmiljo = p.S) =>

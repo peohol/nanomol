@@ -650,3 +650,173 @@
 .siteringsmerke--valgt {
   box-shadow: 0 0 0 var(--fokusring) var(--fokus);
 }
+
+/* Figuren mens teksten redigeres: knappene for å bytte og fjerne den står
+   under bildet, og bildeteksten er et vanlig tekstfelt under dem. Valgt
+   (klikk på bildet, eller Backspace først i bildeteksten) får den fokusringen. */
+.figur--editor {
+  border-radius: var(--runding-felt);
+}
+
+.figur--editor.figur--valgt {
+  box-shadow: 0 0 0 var(--fokusring) var(--fokus);
+}
+
+.figur__ramme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--rom-2);
+  width: 100%;
+  user-select: none;
+}
+
+/* Bredden velges ved figuren og i vinduet: en liten liste med «Bredde» foran. */
+.figur__breddevalg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  font-family: var(--skrift-ui);
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.figur__breddevalg select {
+  font: inherit;
+  color: var(--blekk);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.figur__breddevalg select:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+  border-radius: var(--runding-felt);
+}
+
+.figur__handling.figur__breddevalg {
+  display: inline-flex;
+}
+
+.figurvindu__bredde {
+  align-self: flex-start;
+  padding: var(--rom-1) var(--rom-3);
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
+}
+
+.figur__handlinger {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--rom-2);
+}
+
+.figur__handling {
+  min-height: var(--hoyde-liten);
+  padding: 0 var(--rom-4);
+  font-family: var(--skrift-ui);
+  font-size: var(--tekst-liten);
+  color: var(--blekk);
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+}
+
+.figur__handling:hover {
+  border-color: var(--aksent);
+}
+
+.figur__handling:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.figur__feil {
+  font-family: var(--skrift-ui);
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.figur__tekstfelt {
+  position: relative;
+  width: 100%;
+}
+
+.figur__tekstfelt .figur__tekst {
+  min-height: 1.5em;
+}
+
+/* Den tomme bildeteksten viser hva den er til. */
+.figur__tekstfelt[data-tom]::before {
+  position: absolute;
+  inset: 0;
+  content: attr(data-plassholder);
+  color: var(--blekk-dempet);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Vinduet som setter inn en figur: hele feltet tar imot en fil som slippes. */
+.figurvindu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.figurvindu__slipp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rom-3);
+  min-height: 12rem;
+  padding: var(--rom-6) var(--rom-5);
+  text-align: center;
+  color: var(--blekk-dempet);
+  background: var(--flate-hevet);
+  border: var(--kant-tykk) dashed var(--linje-kontroll);
+  border-radius: var(--runding-kort);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.figurvindu__slipp[data-over] {
+  color: var(--aksent);
+  background: var(--aksent-flate);
+  border-color: var(--aksent);
+}
+
+.figurvindu__ledetekst {
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-medium);
+  color: var(--blekk);
+}
+
+.figurvindu__eller {
+  font-size: var(--tekst-liten);
+}
+
+.figurvindu__forhand {
+  max-width: 100%;
+  max-height: 18rem;
+  padding: var(--rom-3);
+  background: var(--flate-figur);
+  border-radius: var(--runding-felt);
+}
+
+.figurvindu__fil {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--tekst-liten);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figurvindu__slipp {
+    transition: none;
+  }
+}

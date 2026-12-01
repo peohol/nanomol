@@ -9,8 +9,10 @@ import { describe, expect, it } from 'vitest'
 import {
   KONTROLLFILER,
   KONTROLLNAVN,
+  MAKS_RUNDER,
   PROSJEKTETIKETTER,
   REGLER_STI,
+  STATUSETIKETTER,
   SYSTEMARKITEKTER,
   arbeidsoppgaver,
   finnEtterligning,
@@ -21,6 +23,7 @@ import {
   prerForSak,
   prerForSha,
   somSak,
+  sperrendeEtiketter,
   synkEtiketter,
   vurderAnsvarlige,
   vurderEtiketter,
@@ -29,12 +32,16 @@ import {
   // @ts-expect-error - skriptet er vanlig JavaScript uten typer.
 } from '../../scripts/prosjektansvar.mjs'
 
-type Vurdering = { ok: boolean; overgang: boolean; feil: string[]; advarsler: string[]; melding: string }
+type Vurdering = { ok: boolean; overgang: boolean; sperret: string[]; feil: string[]; advarsler: string[]; melding: string }
 type Sak = { erPr: boolean; etiketter: string[]; ansvarlige: string[]; opprettetAv?: string; viaApp?: boolean }
 
 const PROSJEKTER = PROSJEKTETIKETTER as Map<string, string>
 const ARKITEKTER = SYSTEMARKITEKTER as Map<string, string>
 const ETIKETTER = [...PROSJEKTER.keys()]
+type Statusetikett = { navn: string; farge: string; beskrivelse: string; sperrer: boolean }
+const STATUS = STATUSETIKETTER as Map<string, Statusetikett>
+/** Pauseetiketten (docs/prosjektansvar.md §5): den eneste sperrende statusetiketten i dag. */
+const PAUSET = 'status:pauset'
 const REPO = 'peohol/ousfar'
 const les = (sti: string) => readFileSync(new URL(`../../${sti}`, import.meta.url), 'utf8')
 const oppramsing = (liste: string[]) => `${liste.slice(0, -1).join(', ')} eller ${liste.at(-1)}`
@@ -60,7 +67,7 @@ const vurderHele = (p = pr(), s = saker(), aktivertKl: string | null = AKTIVERT)
 /** En gyldig prosjektoppføring i regelfila. */
 const oppforing = (navn: string, felt: Record<string, unknown> = {}) => ({ navn, farge: '1d76db', beskrivelse: `${navn} eier PR-en (docs/prosjektansvar.md)`, ...felt })
 const regelfil = (prosjekter: unknown, systemarkitekter: unknown = { peohol: 'Peder' }) => JSON.stringify({ prosjekter, systemarkitekter })
-type Regler = { prosjekter: Map<string, string>; etiketter: Map<string, { navn: string; farge: string; beskrivelse: string }>; systemarkitekter: Map<string, string> }
+type Regler = { prosjekter: Map<string, string>; etiketter: Map<string, { navn: string; farge: string; beskrivelse: string }>; statusetiketter: Map<string, Statusetikett>; systemarkitekter: Map<string, string> }
 const REGELFIL = lesRegler(les(REGLER_STI)) as Regler
 
 describe('reglene i .github/prosjektansvar.json', () => {
@@ -119,11 +126,56 @@ describe('reglene i .github/prosjektansvar.json', () => {
   })
 })
 
+describe('statusetikettene i .github/prosjektansvar.json', () => {
+  const dev = { 'ansvar:dev': oppforing('OUSFAR Dev') }
+  const statusfil = (statusetiketter: unknown) => JSON.stringify({ prosjekter: dev, statusetiketter, systemarkitekter: { peohol: 'Peder' } })
+  const pause = (felt: Record<string, unknown> = {}) => ({ navn: 'Pauset', farge: 'ededed', beskrivelse: 'På vent (docs/prosjektansvar.md)', sperrer: true, ...felt })
+
+  it('har pauseetiketten, som sperrer, med fargen den alt har i GitHub og en beskrivelse GitHub godtar', () => {
+    expect([...STATUS.keys()]).toEqual([PAUSET])
+    expect(STATUS).toEqual(REGELFIL.statusetiketter)
+    const p = STATUS.get(PAUSET)!
+    expect(p).toMatchObject({ navn: 'Pauset', farge: 'ededed', sperrer: true })
+    expect(p.beskrivelse.length).toBeLessThanOrEqual(100)
+    expect(p.beskrivelse).toContain('docs/prosjektansvar.md')
+    // Den er ingen prosjektetikett og kan ikke forveksles med en.
+    expect(PROSJEKTER.has(PAUSET)).toBe(false)
+  })
+
+  it('er valgfri, og avviser feil prefiks, ugyldige felt og en sperre som ikke er ja/nei', () => {
+    expect(lesRegler(regelfil(dev)).statusetiketter.size).toBe(0)
+    expect(lesRegler(statusfil({})).statusetiketter.size).toBe(0)
+    expect(lesRegler(statusfil({ 'status:pauset': pause() })).statusetiketter.get('status:pauset')).toMatchObject({ sperrer: true })
+    expect(lesRegler(statusfil({ 'status:info': pause({ sperrer: undefined }) })).statusetiketter.get('status:info')).toMatchObject({ sperrer: false })
+    expect(() => lesRegler(statusfil({ pauset: pause() }))).toThrow(/statusetiketten pauset skal begynne med status:/)
+    expect(() => lesRegler(statusfil({ 'ansvar:pauset': pause() }))).toThrow(/skal begynne med status:/)
+    expect(() => lesRegler(statusfil({ [`status:${'x'.repeat(44)}`]: pause() }))).toThrow(/høyst 50 tegn/)
+    expect(() => lesRegler(statusfil({ 'status:pauset': pause({ sperrer: 'ja' }) }))).toThrow(/ugyldig «statusetiketter»: status:pauset/)
+    expect(() => lesRegler(statusfil({ 'status:pauset': pause({ farge: '#ededed' }) }))).toThrow(/ugyldig «statusetiketter»/)
+    expect(() => lesRegler(statusfil({ 'status:pauset': pause({ beskrivelse: 'x'.repeat(101) }) }))).toThrow(/ugyldig «statusetiketter»/)
+    expect(() => lesRegler(statusfil([]))).toThrow(/statusetiketter/)
+  })
+
+  it('finner pauseetiketten uansett store og små bokstaver, og bare sperrende statusetiketter', () => {
+    expect(sperrendeEtiketter(['ansvar:dev', PAUSET])).toEqual([PAUSET])
+    expect(sperrendeEtiketter([' Status:Pauset '])).toEqual([PAUSET])
+    expect(sperrendeEtiketter(['ansvar:dev', 'status:pause', 'pauset'])).toEqual([])
+    const regler = lesRegler(statusfil({ 'status:pauset': pause(), 'status:info': pause({ navn: 'Info', sperrer: false }) })) as Regler
+    expect(sperrendeEtiketter(['status:info', 'status:pauset'], regler)).toEqual(['status:pauset'])
+  })
+})
+
 describe('prosjektetiketten', () => {
   it.each(ETIKETTER)('godtar %s alene, også ved siden av andre etiketter', (etikett) => {
     for (const etiketter of [[etikett], ['Til ChatGPT-kontroll – ikke merge', etikett, 'bug']]) {
       expect(vurder(etiketter)).toMatchObject({ ok: true, etikett, prosjekt: PROSJEKTER.get(etikett) })
     }
+  })
+
+  it.each(ETIKETTER)('godtar %s sammen med pauseetiketten: statusetiketten teller ikke som prosjektetikett', (etikett) => {
+    expect(vurder([etikett, PAUSET, 'Til ChatGPT-kontroll – ikke merge'])).toMatchObject({ ok: true, etikett })
+    expect(vurder([PAUSET]).melding).toMatch(/^PR-en mangler prosjektetikett\./)
+    expect(vurder([etikett, ETIKETTER.find((e) => e !== etikett)!, PAUSET]).melding).toContain('2 prosjektetiketter')
   })
 
   it('avviser en PR uten prosjektetikett og sier hva som må gjøres', () => {
@@ -294,6 +346,173 @@ describe('vurderingen av en PR (etter overgangen)', () => {
   })
 })
 
+describe('pauseordningen (status:pauset)', () => {
+  const pausetPr = (felt: Parameters<typeof pr>[0] = {}) => pr({ etiketter: ['ansvar:dev', PAUSET], ...felt })
+  const pausetSak = (felt: Partial<Sak> = {}) => sak({ etiketter: ['ansvar:dev', PAUSET], ...felt })
+
+  it('stopper en PR som selv er pauset, med en forklaring og ellers gyldig merking', () => {
+    const v = vurderHele(pausetPr())
+    expect(v).toMatchObject({ ok: false, sperret: [PAUSET] })
+    expect(v.feil).toEqual([expect.stringMatching(/^Pauset: PR-en har etiketten status:pauset, som sperrer kontroll og sammenslåing\./)])
+    expect(v.feil[0]).toContain('docs/prosjektansvar.md')
+  })
+
+  it('stopper en PR når Issue-et den viser til er pauset, selv om PR-en ikke er merket (også om Draft er opphevet)', () => {
+    const v = vurderHele(pr(), saker({ 477: pausetSak() }))
+    expect(v).toMatchObject({ ok: false, sperret: [PAUSET] })
+    expect(v.feil).toEqual([expect.stringMatching(/^Pauset: Issue #477 har etiketten status:pauset/)])
+  })
+
+  it('samler PR-en og alle pausede Issue-er i én forklaring', () => {
+    const v = vurderHele(pausetPr({ tekst: '## Arbeidsoppgave\nRefs #477, Refs #478' }), saker({ 477: sak(), 478: pausetSak() }))
+    expect(v.feil).toEqual([expect.stringMatching(/^Pauset: PR-en og Issue #478 har etiketten status:pauset/)])
+  })
+
+  it('blir grønn igjen når etiketten er fjernet fra både PR-en og Issue-et, og ikke før', () => {
+    expect(vurderHele(pausetPr(), saker({ 477: pausetSak() })).ok).toBe(false)
+    expect(vurderHele(pr(), saker({ 477: pausetSak() })).ok).toBe(false)
+    expect(vurderHele(pausetPr(), saker({ 477: sak() })).ok).toBe(false)
+    expect(vurderHele(pr(), saker({ 477: sak() }))).toMatchObject({ ok: true, sperret: [] })
+  })
+
+  it('stopper også PR-er fra før overgangen, men bare når pauseetiketten faktisk står der', () => {
+    const gammel = pausetPr({ opprettet: FOR, ansvarlige: [] })
+    expect(vurderHele(gammel, saker({ 477: sak() }))).toMatchObject({ ok: false, overgang: true, sperret: [PAUSET] })
+    expect(vurderHele({ ...gammel, etiketter: ['ansvar:dev'] }, saker({ 477: sak() }))).toMatchObject({ ok: true, overgang: true })
+  })
+
+  it('blokkerer ikke urelaterte PR-er: et pauset Issue teller bare for PR-er som viser til det', () => {
+    // #615 er pauset, men PR-en viser til #477.
+    expect(vurderHele(pr(), saker({ 477: sak(), 615: pausetSak() })).ok).toBe(true)
+    // En henvisning andre steder enn under «Arbeidsoppgave» teller ikke.
+    expect(vurderHele(pr({ tekst: '## Sammendrag\nSe #615.\n\n## Arbeidsoppgave\nRefs #477' }), saker({ 477: sak(), 615: pausetSak() })).ok).toBe(true)
+    // En PR under «Arbeidsoppgave» er ikke en arbeidsoppgave og gir ingen pause, bare den vanlige feilen.
+    const viaPr = vurderHele(pr({ tekst: '## Arbeidsoppgave\nRefs #477, Refs #654' }), saker({ 477: sak(), 654: pausetSak({ erPr: true }) }))
+    expect(viaPr.sperret).toEqual([])
+    expect(viaPr.feil).toEqual([expect.stringContaining('#654 under «Arbeidsoppgave» er en PR')])
+  })
+
+  /**
+   * En GitHub med tilstand for PR #500 og Issue #477. `før` kan endre tilstanden
+   * før et kall besvares (som en annen kjøring eller en person gjør imens), og
+   * gi `'feil'` for et midlertidig 502-svar.
+   */
+  function simulertGithub(før: (kall: string, n: Record<string, number>, t: Tilstand) => void | 'feil' = () => {}) {
+    const t: Tilstand = { prEtiketter: ['ansvar:dev'], sakEtiketter: ['ansvar:dev'], sha: 'abc1234def', åpen: true }
+    const n: Record<string, number> = {}
+    const meldt: { sti: string; data: Record<string, unknown> }[] = []
+    const fetch = async (url: string, init: { method: string; body?: string }) => {
+      const sti = url.replace('https://api.github.com/', '')
+      const nøkkel = init.method === 'GET' ? sti.split('?')[0]! : `${init.method} ${sti.split('/').slice(0, 4).join('/')}`
+      n[nøkkel] = (n[nøkkel] ?? 0) + 1
+      const svar = (data: unknown) => ({ ok: true, status: 200, text: async () => JSON.stringify(data) })
+      if (før(nøkkel, n, t) === 'feil') return { ok: false, status: 502, text: async () => 'Bad Gateway' }
+      if (init.method !== 'GET') {
+        meldt.push({ sti, data: JSON.parse(init.body!) })
+        return svar(sti.endsWith('check-runs') ? { id: 9, html_url: 'https://github.com/peohol/ousfar/runs/9' } : {})
+      }
+      const etiketter = (e: string[]) => e.map((name) => ({ name }))
+      if (nøkkel === 'repos/peohol/ousfar/issues/477') return svar(ghSak({ labels: etiketter(t.sakEtiketter) }))
+      if (nøkkel === 'repos/peohol/ousfar/pulls/500/files') return svar([{ filename: 'docs/x.md', status: 'modified' }])
+      if (nøkkel === 'repos/peohol/ousfar/pulls/500') return svar({ ...ghPr({ labels: etiketter(t.prEtiketter), head: { sha: t.sha } }), state: t.åpen ? 'open' : 'closed' })
+      if (nøkkel === 'repos/peohol/ousfar/commits') return svar([commit(AKTIVERT)])
+      return { ok: false, status: 404, text: async () => '{}' }
+    }
+    const github = lagGithub({ token: 'x', fetch })
+    const statuser = () => meldt.filter((m) => m.sti.startsWith('repos/peohol/ousfar/statuses/')).map((m) => `${m.data.state}: ${m.data.description}`)
+    const kjør = () => vurderOgMeld(github, REPO, { ...ghPr({ labels: t.prEtiketter.map((name) => ({ name })) }), state: 'open' }, 'main') as Promise<Vurdering>
+    return { t, n, meldt, statuser, kjør }
+  }
+  type Tilstand = { prEtiketter: string[]; sakEtiketter: string[]; sha: string; åpen: boolean }
+  const SAK = 'repos/peohol/ousfar/issues/477'
+  const PRSTI = 'repos/peohol/ousfar/pulls/500'
+
+  it('merking og fjerning på Issue-et og PR-en gjør en grønn PR rød og grønn igjen, med «Pauset» som tittel', async () => {
+    const g = simulertGithub()
+    expect(await g.kjør()).toMatchObject({ ok: true })
+    expect(g.statuser()).toEqual(['pending: Vurderes', 'success: Godkjent'])
+    g.t.sakEtiketter = ['ansvar:dev', PAUSET]
+    expect(await g.kjør()).toMatchObject({ ok: false, sperret: [PAUSET] })
+    expect(g.statuser().at(-1)).toBe('failure: Pauset: se detaljer')
+    expect((g.meldt.filter((m) => m.sti.endsWith('check-runs/9')).at(-1)!.data.output as { title: string }).title).toBe('Pauset')
+    g.t.sakEtiketter = ['ansvar:dev']
+    g.t.prEtiketter = ['ansvar:dev', PAUSET]
+    expect(await g.kjør()).toMatchObject({ ok: false, sperret: [PAUSET] })
+    g.t.prEtiketter = ['ansvar:dev']
+    expect(await g.kjør()).toMatchObject({ ok: true, sperret: [] })
+    expect(g.statuser().at(-1)).toBe('success: Godkjent')
+  })
+
+  it('skriver aldri grønt når pausen settes mellom vurderingen og skrivingen', async () => {
+    // Issue-et hentes først til vurderingen, så til kontrollen før grønt skrives.
+    const g = simulertGithub((k, n, t) => { if (k === SAK && n[k] === 2) t.sakEtiketter = ['ansvar:dev', PAUSET] })
+    expect(await g.kjør()).toMatchObject({ ok: false, sperret: [PAUSET] })
+    expect(g.statuser()).toEqual(['pending: Vurderes', 'failure: Pauset: se detaljer'])
+  })
+
+  it('en gammel grønn som skrives etter en nyere rød, blir ikke stående', async () => {
+    // Pausen settes (og en annen kjøring skriver rødt) etter at denne kjøringen har bekreftet grunnlaget og før den skriver grønt.
+    const g = simulertGithub((k, n, t) => { if (k === `POST ${'repos/peohol/ousfar/statuses'}` && n[k] === 2) t.sakEtiketter = ['ansvar:dev', PAUSET] })
+    expect(await g.kjør()).toMatchObject({ ok: false, sperret: [PAUSET] })
+    expect(g.statuser()).toEqual(['pending: Vurderes', 'success: Godkjent', 'pending: Vurderes på nytt', 'failure: Pauset: se detaljer'])
+  })
+
+  it('lar ikke «Pauset» stå når pausen er opphevet mens kjøringen vurderte', async () => {
+    const g = simulertGithub((k, n, t) => { if (k === SAK && n[k] === 2) t.sakEtiketter = ['ansvar:dev'] })
+    g.t.sakEtiketter = ['ansvar:dev', PAUSET]
+    expect(await g.kjør()).toMatchObject({ ok: true, sperret: [] })
+    expect(g.statuser()).toEqual(['pending: Vurderes', 'failure: Pauset: se detaljer', 'pending: Vurderes på nytt', 'success: Godkjent'])
+  })
+
+  it('ender sperrende når grunnlaget ikke kan hentes før eller etter at grønt skrives', async () => {
+    // Før: grønt skrives aldri.
+    const før = simulertGithub((k, n) => (k === PRSTI && n[k] === 1 ? 'feil' : undefined))
+    const v1 = await før.kjør()
+    expect(v1).toMatchObject({ ok: false })
+    expect(v1.feil[0]).toMatch(/^Kontrollen kunne ikke bekrefte at PR-en og Issue-ene er uendret siden vurderingen \(kunne ikke hentes\)/)
+    expect(før.statuser()).toEqual(['pending: Vurderes', 'failure: 1 feil må rettes: se detaljer'])
+    // Etter: den grønne som alt er skrevet, erstattes av rødt.
+    const etter = simulertGithub((k, n) => (k === PRSTI && n[k] === 2 ? 'feil' : undefined))
+    expect(await etter.kjør()).toMatchObject({ ok: false })
+    expect(etter.statuser()).toEqual(['pending: Vurderes', 'success: Godkjent', 'failure: 1 feil må rettes: se detaljer'])
+    expect(v1).not.toHaveProperty('grunnlag')
+  })
+
+  it('ender sperrende når grunnlaget fortsatt endres i siste runde, og gir seg etter MAKS_RUNDER vurderinger', async () => {
+    expect(MAKS_RUNDER).toBe(3)
+    // Merknad på Issue-et skifter ved hver henting (som om noen endrer det hele tiden), uten pause.
+    const g = simulertGithub((k, n, t) => { if (k === SAK) t.sakEtiketter = n[k]! % 2 ? ['ansvar:dev'] : ['ansvar:dev', 'merknad'] })
+    const v = await g.kjør()
+    expect(v.ok).toBe(false)
+    expect(v.feil[0]).toContain('endret under hver vurdering')
+    expect(g.statuser().at(-1)).toMatch(/^failure: /)
+    expect(g.statuser()).not.toContain('success: Godkjent')
+    expect(g.n['repos/peohol/ousfar/pulls/500/files']).toBe(MAKS_RUNDER)
+    // Også når endringen kommer først i etterkontrollen av siste runde: grønt erstattes av rødt.
+    const sen = simulertGithub((k, n, t) => { if (k === SAK && [3, 6, 9].includes(n[k]!)) t.sakEtiketter = n[k] === 9 ? ['ansvar:dev', 'merknad', 'x'] : n[k] === 6 ? ['ansvar:dev'] : ['ansvar:dev', 'merknad'] })
+    expect(await sen.kjør()).toMatchObject({ ok: false })
+    expect(sen.statuser()).toEqual(['pending: Vurderes', 'success: Godkjent', 'pending: Vurderes på nytt', 'success: Godkjent', 'pending: Vurderes på nytt', 'success: Godkjent', 'failure: 1 feil må rettes: se detaljer'])
+  })
+
+  it('skriver én gang når grunnlaget er uendret, og ingenting på en commit som er erstattet eller en lukket PR', async () => {
+    const lik = simulertGithub()
+    await lik.kjør()
+    expect(lik.statuser()).toEqual(['pending: Vurderes', 'success: Godkjent'])
+    expect(lik.n[PRSTI]).toBe(2) // før og etter at grønt skrives
+    for (const endring of [(t: Tilstand) => { t.sha = 'ny' }, (t: Tilstand) => { t.åpen = false }]) {
+      const g = simulertGithub((k, _n, t) => { if (k === PRSTI) endring(t) })
+      await g.kjør()
+      expect(g.statuser()).toEqual(['pending: Vurderes'])
+    }
+  })
+
+  it('vurderes på nytt når etiketten settes eller fjernes, på PR-en og på Issue-et', () => {
+    const typer = (tekst: string, hendelse: string) => tekst.match(new RegExp(`${hendelse}:\\n(?:\\s+\\S.*\\n)*?\\s+types: \\[([^\\]]+)\\]`))?.[1]?.split(',').map((t) => t.trim())
+    expect(typer(les('.github/workflows/prosjektansvar-utloser.yml'), 'pull_request')).toEqual(expect.arrayContaining(['labeled', 'unlabeled']))
+    expect(typer(les('.github/workflows/prosjektansvar.yml'), 'issues')).toEqual(expect.arrayContaining(['labeled', 'unlabeled']))
+  })
+})
+
 describe('OUSFAR Personal, for begge systemarkitektene', () => {
   const PERSONAL = 'ansvar:personal'
   const personalPr = (login: string, felt: Parameters<typeof pr>[0] = {}) => pr({ etiketter: [PERSONAL, 'Til ChatGPT-kontroll – ikke merge'], ansvarlige: [login], ...felt })
@@ -433,6 +652,7 @@ const vanlig = (felt: Record<string, unknown> = {}) => ({
   'GET repos/peohol/ousfar/pulls/500/files': [{ filename: 'docs/x.md', status: 'modified' }],
   'GET repos/peohol/ousfar/issues/477': ghSak(),
   'GET repos/peohol/ousfar/commits': [commit(AKTIVERT)],
+  'GET repos/peohol/ousfar/pulls/500': { ...ghPr(), state: 'open' },
   ...felt,
 })
 const base64 = (s: string) => ({ content: Buffer.from(s, 'utf8').toString('base64') })
@@ -639,8 +859,23 @@ describe('etikettene i GitHub', () => {
 
   it('bruker regelfila når ingen regler er gitt, så den nye etiketten kommer med', async () => {
     const { github, kall } = falskGithub({ 'POST repos/peohol/ousfar/labels': {} })
-    expect(await synkEtiketter(github, REPO)).toEqual(ETIKETTER.map((e) => `${e}: opprettet.`))
-    expect(kall.filter((k) => k.startsWith('GET')).map((k) => decodeURIComponent(k.split('/labels/')[1]!))).toEqual(ETIKETTER)
+    const alle = [...ETIKETTER, ...STATUS.keys()]
+    expect(await synkEtiketter(github, REPO)).toEqual(alle.map((e) => `${e}: opprettet.`))
+    expect(kall.filter((k) => k.startsWith('GET')).map((k) => decodeURIComponent(k.split('/labels/')[1]!))).toEqual(alle)
+  })
+
+  it('holder også statusetikettene like regelfila, uten å slette eller omdøpe noe', async () => {
+    const regler = lesRegler(JSON.stringify({ prosjekter: { 'ansvar:dev': oppforing('OUSFAR Dev') }, statusetiketter: { 'status:pauset': { navn: 'Pauset', farge: 'ededed', beskrivelse: 'På vent (docs/prosjektansvar.md)', sperrer: true } }, systemarkitekter: { peohol: 'Peder' } })) as Regler
+    const sendtData: { sti: string; data: unknown }[] = []
+    const fetch = async (url: string, init: { method: string; body?: string }) => {
+      const sti = url.replace('https://api.github.com/', '')
+      if (init.method !== 'GET') sendtData.push({ sti, data: JSON.parse(init.body!) })
+      if (sti.endsWith('ansvar%3Adev')) return { ok: true, status: 200, text: async () => JSON.stringify({ name: 'ansvar:dev', color: '1d76db', description: 'OUSFAR Dev eier PR-en (docs/prosjektansvar.md)' }) }
+      if (sti.endsWith('status%3Apauset')) return { ok: true, status: 200, text: async () => JSON.stringify({ name: 'status:pauset', color: 'ededed', description: '' }) }
+      return { ok: true, status: 200, text: async () => '{}' }
+    }
+    expect(await synkEtiketter(lagGithub({ token: 'x', fetch }), REPO, regler)).toEqual(['ansvar:dev: uendret.', `status:pauset: rettet etter ${REGLER_STI}.`])
+    expect(sendtData).toEqual([{ sti: 'repos/peohol/ousfar/labels/status%3Apauset', data: { new_name: 'status:pauset', color: 'ededed', description: 'På vent (docs/prosjektansvar.md)' } }])
   })
 })
 
@@ -760,6 +995,21 @@ describe('dokumentene sier det samme', () => {
     expect(ansvar).toMatch(/tar bare han, uansett hvem som har oppgaven/)
     expect(ansvar).toMatch(/uavhengige fagkontrollen i OUSFAR Fag/)
     for (const login of ARKITEKTER.keys()) expect(ansvar).toContain(`\`${login}\``)
+  })
+
+  it('pauseordningen står i AGENTS.md, styringsdokumentet, kontrollstandarden og malene', () => {
+    for (const [navn, tekst] of Object.entries({ agents, ansvar, standard, mal, sakmal })) expect(tekst, navn).toContain(PAUSET)
+    // Statusoversikten har pausede oppgaver, og sier ikke lenger at statusetiketter ikke trengs.
+    expect(ansvar).not.toMatch(/trengs verken statusetiketter/)
+    expect(ansvar).toMatch(/^\| Pauset \|/m)
+    expect(ansvar).toContain('label%3Astatus%3Apauset')
+    expect(ansvar).toContain('-label%3Astatus%3Apauset')
+    expect(ansvar).toMatch(/### Pause/)
+    const flat = ansvar.replace(/\s+/g, ' ')
+    for (const del of ['uttrykkelig bestilling fra Peder', 'Draft alene betyr ikke', 'Automatiske oppfølgingsrunder', 'settes til Draft', 'er rød med tittelen «Pauset»']) expect(flat).toContain(del)
+    expect(agents).toMatch(/uttrykkelig bestilling fra Peder/)
+    expect(standard).toMatch(/pauset/)
+    expect(standard).toMatch(/Automatiske oppfølgingsrunder/)
   })
 
   it('AGENTS.md og kontrollstandarden ruter kontrollen etter både etikett og assignee', () => {

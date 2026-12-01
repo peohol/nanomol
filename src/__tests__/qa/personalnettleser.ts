@@ -9,7 +9,7 @@
  *   Personal i menyen, `#/kalender` er «Siden finnes ikke», og koden til
  *   personalsiden hentes ikke;
  * - `qa-admin` etter bytte til Sandkasse (testmiljø, funksjonen på
- *   `utprøving`): Kalender under Personal, siden med fagmiljøet og fanene,
+ *   `utprøving`): Kalender under Personal, siden med fanene (fagmiljøet i toppmenyen),
  *   koden hentes først nå, og en direkte adresse til fanen Medarbeidere med
  *   de syntetiske medarbeiderne, også etter ny innlasting;
  * - «Vis som» (K-SKJ-7): som kollega forsvinner fanene Vaktfordeling og Medarbeidere, også
@@ -54,6 +54,7 @@ import {
   type Side,
 } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
 
 /** Følger med på om koden til personalsiden og kallene til personalfunksjonene hentes. */
 function lytt(side: Side) {
@@ -284,7 +285,7 @@ try {
   // Begynner i standardfagmiljøet, uansett hvor en tidligere kjøring sluttet. Etter et bytte
   // fra Sandkasse nullstilles sporene, så forsiden der (Dagen i dag) ikke teller med i P3. Den
   // kan ha kall for Sandkasse på vei en stund etter byttet, så det ventes til de har stilnet.
-  if ((await admin.locator('.forside__tittel').first().innerText()) !== STANDARD) {
+  if ((await arbeidsfagmiljoet(admin)) !== STANDARD) {
     await byttFagmiljo(admin, STANDARD)
     for (let n = -1; n !== adminSpor.kall.length; ) {
       n = adminSpor.kall.length
@@ -315,8 +316,9 @@ try {
     await innen(10_000, 'siden Kalender', async () => (await admin.getByRole('heading', { level: 1, name: 'Kalender' }).count()) > 0)
     const t: { hash: string; tittel: string } = await admin.evaluate(() => ({ hash: location.hash, tittel: document.title }))
     krev(t.hash === '#/kalender' && t.tittel === 'Kalender – OUSFAR', JSON.stringify(t))
-    const over = await admin.locator('.personalside .gruppeside__overtittel').textContent()
-    krev(over === SANDKASSE, `overtittelen: ${over}`)
+    // Fagmiljøet står i toppmenyen, ikke over kalenderen (#667).
+    krev((await arbeidsfagmiljoet(admin)) === SANDKASSE, `toppmenyen: ${await arbeidsfagmiljoet(admin)}`)
+    krev(!(await admin.locator('.personalside .gruppeside__hode').innerText()).includes(SANDKASSE), 'fagmiljøet står over kalenderen')
     const faner: string[] = await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link').allInnerTexts()
     // Den lokale administratoren ser kalenderen først og fanene for planleggingen; nye faner (som Mine vakter, P5) kan komme i tillegg.
     const forventet = ['Kalender', 'Vaktfordeling', 'Medarbeidere']

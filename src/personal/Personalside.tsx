@@ -22,8 +22,9 @@ import './personal.css'
 type Svar = { finnes: true; grunnlag: Personalgrunnlag } | { finnes: false }
 
 /**
- * Personalkalenderen (`#/kalender`, docs/personal.md §8.8): fagmiljøet,
- * fanene rollen ser (`faner.tsx`) og den valgte fanen. Vises bare for den som
+ * Personalkalenderen (`#/kalender`, docs/personal.md §8.8): fanene rollen
+ * ser (`faner.tsx`) og den valgte fanen. Fagmiljøet står i toppmenyen
+ * (`Fagmiljomeny`), ikke øverst på siden. Vises bare for den som
  * har personalfunksjonen i fagmiljøet hen arbeider i (`src/personaltilgang.ts`);
  * rollen kommer fra databasen. Svarer databasen at kalenderen ikke finnes —
  * funksjonen er slått av siden rettighetene ble hentet, eller medlemskapet er
@@ -181,6 +182,8 @@ function Kalenderflate({
     if (ikkeForRollen) onGaaTil({ side: 'kalender' }, { erstatt: true })
   }, [ikkeForRollen, onGaaTil])
   const vist = valgt ?? faner[0]
+  /** Fanene står, og faneknappen «Kalender» er den synlige overskriften (#668); ellers (henting, feil, lås) vises overskriften. */
+  const medFaner = faner.length > 1
   // Dagen er åpnet i kalenderen: adressen blir kalenderens, så den ikke åpner dagen igjen ved neste besøk.
   const dagApnet = useCallback(() => onGaaTil({ side: 'kalender' }, { erstatt: true }), [onGaaTil])
 
@@ -190,12 +193,11 @@ function Kalenderflate({
         <Lukkeknapp onLukk={onLukk} />
       </ToppmenyInnhold>
       <header className="gruppeside__hode">
-        <p className="gruppeside__overtittel">{fagmiljo.navn}</p>
-        <h1 id={overskrift} className="gruppeside__tittel" tabIndex={-1}>
+        <h1 id={overskrift} className={medFaner ? 'kun-skjermleser' : 'gruppeside__tittel'} tabIndex={-1}>
           Kalender
         </h1>
         {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={laas !== null} onVelg={velgVisSom} />}
-        {faner.length > 1 && (
+        {medFaner && (
           <nav aria-label="Kalender" className="kalenderfaner">
             <ul className="kalenderfaner__liste">
               {faner.map((f) => (

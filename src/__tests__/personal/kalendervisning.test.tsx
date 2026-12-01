@@ -388,6 +388,28 @@ describe('månedsvisningen', () => {
     }
   })
 
+  it('listen på smal skjerm: den første og den siste dagen følger rammens runding, med og uten helg (#668)', () => {
+    // November 2026 begynner søndag 1. og slutter mandag 30.: uten helg er mandag 2. den første i listen.
+    for (const [visHelg, topp] of [
+      [true, '2026-11-01'],
+      [false, '2026-11-02'],
+    ] as const) {
+      const { ctx } = oppsett({ visHelg })
+      render(<Manedsvisning dag="2026-11-15" ctx={ctx} />)
+      const dato = (klasse: string) => [...document.querySelectorAll(`.${klasse}`)].map((d) => d.getAttribute('data-mal-dato'))
+      expect(dato('maned__dag--listetopp')).toEqual([topp])
+      expect(dato('maned__dag--listebunn')).toEqual(['2026-11-30'])
+      cleanup()
+    }
+    // Desember 2026: tirsdag 1. og torsdag 31., også når i dag er den første.
+    const { ctx } = oppsett({ today: '2026-12-01' })
+    render(<Manedsvisning dag="2026-12-01" ctx={ctx} />)
+    const topp = document.querySelector('.maned__dag--listetopp')!
+    expect(topp.getAttribute('data-mal-dato')).toBe('2026-12-01')
+    expect(topp.classList.contains('idag')).toBe(true)
+    expect(document.querySelector('.maned__dag--listebunn')!.getAttribute('data-mal-dato')).toBe('2026-12-31')
+  })
+
   it('A-KAL-04: datoen og uka navigerer, plussknappen åpner boblen uten person', async () => {
     const { ctx } = oppsett()
     render(<Manedsvisning dag={I_DAG} ctx={ctx} />)

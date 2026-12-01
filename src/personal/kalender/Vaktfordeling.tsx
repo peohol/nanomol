@@ -488,7 +488,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
             {plan.udekket.length > 12 ? <li>… og {plan.udekket.length - 12} til</li> : null}
           </ul>
         ) : (
-          <p>Databasen fant {flertall(n, 'udekket plass', 'udekkede plasser')}, mens planen her viser {udekket}. Kalenderen er endret av en annen imens.</p>
+          <p>Kalenderen er endret av en annen imens: nå står {flertall(n, 'plass', 'plasser')} udekket, ikke {udekket}.</p>
         )}
       </Bekreftelse>
     </section>

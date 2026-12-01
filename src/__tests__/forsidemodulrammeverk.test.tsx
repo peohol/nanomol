@@ -283,8 +283,8 @@ describe('forsiden med paneler som hører til en funksjon', () => {
     const topp = await screen.findByRole('region', { name: 'Syntetisk dag' })
     expect(await within(topp).findByText('topp kf 0')).toBeTruthy()
     const forside = document.querySelector('.forside')!
-    const deler = [...forside.children].slice(0, 4).map((d) => d.className)
-    expect(deler).toEqual(['forside__hode', 'forside__hovedhandling', 'forside__topp', 'forside__paneler'])
+    const deler = [...forside.children].slice(0, 5).map((d) => d.className)
+    expect(deler).toEqual(['kun-skjermleser', 'forside__hovedhandling', 'forside__topp', 'forside__paneler', 'forside__fot'])
     const panel = await screen.findByRole('region', { name: 'Syntetisk panel' })
     expect(document.querySelector('.forside__paneler')!.contains(panel)).toBe(true)
     expect(await within(panel).findByText('panel kf 0')).toBeTruthy()

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { applyToCells, removeEntry, setStatus } from '@delt/personal/commands'
-import { dayCoverage, peopleForDate } from '@delt/personal/rules'
+import { dayCoverage, invalidEntries, peopleForDate } from '@delt/personal/rules'
 import { vurderSlipp } from '../../personal/kalender/flytting/flytt'
 import type { CalendarEntry } from '@delt/personal/types'
 import type { Medarbeider } from '../../personal/medarbeidere/modell'
@@ -101,6 +101,13 @@ describe('lesOppforing', () => {
     expect(lest[0]!.entry.exempt).toBeUndefined()
     expect(lest[0]!.versjon).toEqual({ revisjon: 1 })
   })
+
+  it('leser serverens vurdering av kvalifikasjonen bare når den er sann (P7b)', () => {
+    const o = { id: 'e3', medarbeider: 'm1', dato: '2026-12-02', status: S.duty1, revisjon: 1 }
+    expect(lesOppforing({ ...o, ukvalifisert: true })!.entry.unqualified).toBe(true)
+    expect(lesOppforing({ ...o, ukvalifisert: 'ja' })!.entry).not.toHaveProperty('unqualified')
+    expect(lesOppforing(o)!.entry).not.toHaveProperty('unqualified')
+  })
 })
 
 describe('månedene', () => {
@@ -181,6 +188,42 @@ describe('byggTilstand (A-KAL-08, A-MED-03)', () => {
     expect([stilling(igar, 'a'), stilling(g.iDag, 'a')]).toEqual(['fjernet', gjeldende])
     // En stilling som verken står i lista eller er fjernet fra den, står som uten stilling (B14).
     expect(stilling(igar, 'b')).toBe(UTEN_STILLING.id)
+  })
+
+  it('en kollega, som ikke får kvalifikasjonene, ser dekningen etter serverens vurdering av hver vakt (P7b)', () => {
+    // 2026-11-30 er en mandag med ett behov for Vakt 1 og ett for Vakt 2 i pilotoppsettet; tirsdag likeså.
+    const [mandag, tirsdag] = ['2026-11-30', '2026-12-01']
+    // Vakt 1 på tirsdag står på en medarbeider serveren sier ikke er kvalifisert den dagen (`ukvalifisert`).
+    const vakter = [
+      oppforing('v1', 'a', mandag, S.duty1),
+      oppforing('v2', 'b', mandag, S.duty2),
+      { ...oppforing('v3', 'a', tirsdag, S.duty1), unqualified: true as const },
+    ]
+    const vurdert = (rolle: Kalendergrunnlag['rolle'], kvalifikasjoner: Medarbeider['kvalifikasjoner']) => {
+      const g = { ...grunnlag([medarbeider('a', { kvalifikasjoner }), medarbeider('b', { kvalifikasjoner })]), rolle }
+      const state = byggTilstand(g, vakter)
+      const dekning = (dag: string) => dayCoverage(state, dag, g.iDag).flatMap((sl) => (sl.status.id === S.duty1 || sl.status.id === S.duty2 ? [[sl.status.id, sl.missing]] : []))
+      return { mandag: dekning(mandag), tirsdag: dekning(tirsdag), problemer: invalidEntries(state, mandag, tirsdag, g.iDag).map((x) => x.entry.id) }
+    }
+    // Planleggeren vurderer selv, etter kvalifikasjonene: a sin Vakt 1 er avsluttet mandag.
+    const planlegger = vurdert('planner', [
+      { status: S.duty1, fra: '2026-01-01', til: mandag },
+      { status: S.duty2, fra: '2026-01-01', til: null },
+    ])
+    // Kollegaen får ingen kvalifikasjoner (`personal_grunnlag`), bare serverens flagg.
+    const kollega = vurdert('reader', [])
+    expect(kollega).toEqual(planlegger)
+    expect(kollega).toEqual({
+      mandag: [
+        [S.duty1, 0],
+        [S.duty2, 0],
+      ],
+      tirsdag: [
+        [S.duty1, 1],
+        [S.duty2, 1],
+      ],
+      problemer: ['v3'],
+    })
   })
 
   it('bruker periodene for medarbeidere som ikke er syntetiske', () => {

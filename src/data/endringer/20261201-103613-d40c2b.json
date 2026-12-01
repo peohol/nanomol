@@ -1,0 +1,18 @@
+{
+  "id": "20261201-103613-d40c2b",
+  "semver": "patch",
+  "opprettet": "2026-12-01T10:36:13Z",
+  "sammendrag": "Personalkalenderen: mer kompakt, uten overskriften «Kalender» og med mindre navn",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Overskriften «Kalender» er fjernet, så kalenderen begynner høyere opp. Fanen «Kalender» fungerer som overskrift.",
+    "Fanen du er inne på har svart skrift (lys i mørkt tema), så den er lettere å lese.",
+    "Navnene på medarbeiderne er betydelig mindre i dagsvisningen og litt mindre i uka, der navnet og stillingen har fått litt mer luft.",
+    "Knappen i «Dagen i dag» på forsiden heter «Gå til kalenderen».",
+    "I måneden på mobil går kanten rundt dagen i dag også rundt det avrundede hjørnet når i dag er den første eller den siste dagen i måneden."
+  ],
+  "bareSystemarkitekter": true
+}

@@ -33,6 +33,7 @@ import { todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
 
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
@@ -170,7 +171,7 @@ try {
   })
   await admin.goto(`${miljo.url}/#/`)
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
-  if ((await admin.locator('.forside__tittel').first().innerText()) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
+  if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
   // Første innlasting av kalenderkoden telles ikke med.
   await admin.goto(`${miljo.url}/#/kalender`)
   await innen(30_000, 'kalenderen', () => ferdig(admin))

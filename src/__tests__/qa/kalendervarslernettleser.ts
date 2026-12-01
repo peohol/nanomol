@@ -78,6 +78,7 @@ import { lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase } from
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreMedlem, sikreSandkasse, STANDARD, tilAdressen, vent, type Side } from './personalhjelp'
 import { ABONNEMENT, AVVIS, falskPushtjeneste, HOLD, levertTil, nokkeltjeneste } from './pushhjelp'
 import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
 
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
@@ -131,7 +132,7 @@ const paa = async (side: Side) => (await enheten(side).getAttribute('aria-checke
 async function tilMineVakter(side: Side, fagmiljo: string) {
   await side.goto(`${miljo.url}/#/`)
   await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
-  if ((await side.locator('.forside__tittel').first().innerText()) !== fagmiljo) await byttFagmiljo(side, fagmiljo)
+  if ((await arbeidsfagmiljoet(side)) !== fagmiljo) await byttFagmiljo(side, fagmiljo)
   await tilAdressen(side, MINE)
   await enheten(side).waitFor({ timeout: 30_000 })
 }
@@ -298,7 +299,7 @@ try {
     await vent(1500)
     krev((await en.evaluate(() => location.hash)) === '#/kalender', 'adressen endret seg etter trykket')
     krev((await en.getByRole('button', { name: `Bytt til ${SANDKASSE}` }).count()) === 0, 'tilbud om bytte til fagmiljøet fra varselet')
-    krev((await en.locator('.forside__tittel, .gruppeside__ingress').allInnerTexts()).every((t: string) => !t.includes(SANDKASSE)), 'Sandkasse vises')
+    krev((await en.locator('.gruppeside__hode, .gruppeside__ingress').allInnerTexts()).every((t: string) => !t.includes(SANDKASSE)), 'Sandkasse vises')
     await bilde(en, 'k3-kalenderen')
     return `«${v.tittel}: ${v.tekst}» → ${v.sti}`
   })
@@ -755,8 +756,9 @@ try {
     fra = Date.now()
     await loggInn(b, 'qa-admin', adminpassord)
     await a.locator('input[name=username]').waitFor({ state: 'detached', timeout: 10_000 })
+    // Innloggingssiden er borte; appen tegnes rett etter (kontoknappen kommer når profilen er hentet).
+    await innen(10_000, 'fane 1 viser appen etter innloggingen', async () => (await a.evaluate(() => location.hash)) !== '' && (await a.getByRole('button', { name: /^Kontoen din/ }).count()) > 0)
     const inn = Date.now() - fra
-    krev((await a.evaluate(() => location.hash)) !== '' && (await a.getByRole('button', { name: /^Kontoen din/ }).count()) > 0, 'fane 1 viser ikke appen etter innloggingen')
     await k.close()
     return `fane 1 viste innloggingssiden ${(ut / 1000).toFixed(1)} s etter at utloggingen begynte, og appen igjen ${(inn / 1000).toFixed(1)} s etter at innloggingen begynte, uten ny lasting`
   })

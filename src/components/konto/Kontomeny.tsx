@@ -8,7 +8,6 @@ import { forslagsadresse } from '../../domain/rute'
 import { Ikon } from '../ikon/Ikon'
 import { Menyvalg, Nedtrekksmeny } from '../toppmeny/Nedtrekksmeny'
 import { TilbehandlingMenyvalg } from '../forslag/behandling/Tilbehandling'
-import { Arbeidsfagmiljovalg } from './Arbeidsfagmiljovalg'
 import { Avatar } from './Avatar'
 import { Innstillinger, innstillingsforklaring, useInnstillingsfaner, type Visningsvalg } from './Innstillinger'
 import { Kontopanel } from './Kontopanel'
@@ -18,10 +17,10 @@ export type KontomenyProps = Visningsvalg
 
 /**
  * Kontoen, fra avataren helt til høyre i toppmenyen (D6; skisse 20): hvem
- * appen er logget inn som, veien til egen profil, fagmiljøet en med flere
- * medlemskap arbeider i, egne forslag og forslagene til behandling,
+ * appen er logget inn som, veien til egen profil, egne forslag og forslagene til behandling,
  * redaktøransvaret for en redaktør, Innstillinger (et vindu med fanene) og
- * utlogging. Gruppene og invitasjonene står i hovedmenyen.
+ * utlogging. Gruppene og invitasjonene står i hovedmenyen, og fagmiljøet en
+ * med flere å velge mellom arbeider i, i toppmenyen (`Fagmiljomeny`).
  */
 export function Kontomeny({ tema, bevegelse }: KontomenyProps) {
   const profil = useProfil()
@@ -31,8 +30,6 @@ export function Kontomeny({ tema, bevegelse }: KontomenyProps) {
   const navn = visningsnavn(profil)
 
   const [kontopanel, setKontopanel] = useBevart('kontopanel', false)
-  // Fagmiljøskuffen i menyen.
-  const [fagmiljoApen, setFagmiljoApen] = useState(false)
   // Teller åpningene, så det som skal være ferskt når menyen åpnes, kan hentes på nytt.
   const [apninger, setApninger] = useState(0)
   const [innstillinger, setInnstillinger] = useBevart('innstillinger', false)
@@ -57,11 +54,7 @@ export function Kontomeny({ tema, bevegelse }: KontomenyProps) {
         }}
         etikett="Konto"
         lag="kontomeny"
-        // Neste gang menyen åpnes, står skuffen lukket igjen.
-        onApne={() => {
-          setFagmiljoApen(false)
-          setApninger((n) => n + 1)
-        }}
+        onApne={() => setApninger((n) => n + 1)}
       >
         {(lukk) => (
           <>
@@ -90,7 +83,6 @@ export function Kontomeny({ tema, bevegelse }: KontomenyProps) {
                   }}
                 />
               </li>
-              <Arbeidsfagmiljovalg apen={fagmiljoApen} onVeksle={() => setFagmiljoApen((a) => !a)} />
               <li>
                 <Menyvalg
                   ikon="foresla"

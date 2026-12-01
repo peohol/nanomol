@@ -183,7 +183,7 @@ describe('uten personalfunksjonen i fagmiljøet', () => {
 })
 
 describe('med personalfunksjonen i fagmiljøet', () => {
-  it('har Kalender under Personal, og siden viser fagmiljøet og fanene til den lokale administratoren', async () => {
+  it('har Kalender under Personal, og siden viser fanene til den lokale administratoren, med fagmiljøet i toppmenyen', async () => {
     db.personal = ['sandkasse']
     await visApp('#/')
     const { meny, navn } = await hovedvalgene()
@@ -199,13 +199,17 @@ describe('med personalfunksjonen i fagmiljøet', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     // Første gang hentes og omformes hele personalkoden, som kan ta mer enn standardsekundet på en delt CI-maskin.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })).toBeTruthy()
+    const overskrift = await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })
     expect(db.personalkodeHentet).toBe(true)
     // Tittelen settes i en effekt etter overskriften; på en travel CI-maskin kan den komme et øyeblikk senere.
     await waitFor(() => expect(document.title).toBe('Kalender – OUSFAR'))
-    expect(screen.getByText('Sandkasse')).toBeTruthy()
+    // Fagmiljøet står i toppmenyen, ikke over kalenderen (#667).
+    expect(screen.getByRole('button', { name: 'Fagmiljø: Sandkasse' })).toBeTruthy()
+    expect(document.querySelector('.personalside .gruppeside__hode')!.textContent).not.toContain('Sandkasse')
     expect(db.kall.filter((k) => k.funksjon === 'personal_grunnlag').map((k) => k.argumenter)).toEqual([{ fagmiljo: 'sandkasse' }])
     const faner = await screen.findByRole('navigation', { name: 'Kalender' })
+    // Med fanene er faneknappen «Kalender» den synlige overskriften; overskriften er bare for skjermlesere og fokus (#668).
+    expect(overskrift.classList.contains('kun-skjermleser')).toBe(true)
     expect(within(faner).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
       ['Kalender', '#/kalender', 'page'],
       ['Mine vakter', '#/kalender/mine', null],
@@ -282,6 +286,8 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     db.grunnlag = { feil: 'XX000' }
     await visApp('#/kalender')
     expect((await screen.findByRole('alert')).textContent).toMatch(/^Noe gikk galt/)
+    // Uten fanene står overskriften synlig, så siden har et navn (#668).
+    expect(screen.getByRole('heading', { level: 1, name: 'Kalender' }).classList.contains('kun-skjermleser')).toBe(false)
     db.grunnlag = { rolle: 'reader' }
     await userEvent.click(screen.getByRole('button', { name: 'Prøv igjen' }))
     expect(await screen.findByText('Kalenderen har ikke noe oppsett ennå.')).toBeTruthy()

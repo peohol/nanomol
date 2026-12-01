@@ -1431,14 +1431,18 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       return { ms: Number(tid![1]), antall: Number(antall![1]) }
     }
 
-    it('svarer på under ett sekund for hele året, for administratoren og planleggeren (K-DAT-6)', () => {
+    it('svarer på under ett sekund for hele året, for administratoren, planleggeren og en kollega (K-DAT-6)', () => {
       const db = nyDatabase()
       expect(fyll(db).split('\n').at(-1)).toBe('30')
+      // Kollegaen får i tillegg serverens vurdering av kvalifikasjonen per vakt (P7b); ingen av de syntetiske
+      // medarbeiderne er kvalifisert, så hver vakt vurderes og flagges.
+      psql(db, `insert into public.medlemskap (bruker_id, fagmiljo_id) values ('${KONTO.kollega}', ${S});`)
       const lagret = Number(psql(db, `select count(*) from personal.oppforinger where fagmiljo_id = ${S} and dato between '${fra}' and '${til}'`))
       expect(lagret).toBeGreaterThan(30 * 250 * 0.85)
       for (const [hvem, bruker] of [
         ['lokal administrator', KONTO.admin],
         ['vaktplanansvarlig', KONTO.planlegger1],
+        ['kollega', KONTO.kollega],
       ] as const) {
         const { ms, antall } = kjoretid(db, bruker)
         expect(antall, hvem).toBe(lagret)

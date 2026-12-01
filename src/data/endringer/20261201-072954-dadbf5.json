@@ -1,0 +1,14 @@
+{
+  "id": "20261201-072954-dadbf5",
+  "semver": "patch",
+  "opprettet": "2026-12-01T07:29:54Z",
+  "sammendrag": "Felles ordning for å sette oppgaver på pause",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Utviklingsoppgaver kan nå settes på pause med en egen merking. Pausede oppgaver blir ikke arbeidet med, kontrollert eller tatt i bruk før de uttrykkelig gjenopptas, og det stoppes også automatisk."
+  ],
+  "utenVarsel": true
+}

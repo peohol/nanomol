@@ -4,18 +4,19 @@ import { useMurverk } from '../../hooks/useMurverk'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
-import { Fagmiljooverskrift } from './Fagmiljooverskrift'
 import { Forsidepanel } from './Forsidepanel'
 import { Tilpassforsiden } from './Tilpassforsiden'
 import { useForsideoppsett, useModultilgang } from './useForsideoppsett'
 
 /**
  * Den personlige forsiden (`#/`), der appen åpner (docs/forside.md,
- * `docs/design/d0-dashboard-chat/`, skisse 01–05 og 24): fagmiljøets navn, veien
- * inn til fortolkningen som den ene hovedhandlingen, feltet øverst for et
- * panel som hører til fagmiljøet, og panelene brukeren har valgt, hvert med
- * inntil tre hendelser. Paneler brukeren ikke har (`useModultilgang`), finnes
- * ikke her.
+ * `docs/design/d0-dashboard-chat/`, skisse 01–05 og 24): veien inn til
+ * fortolkningen som den ene hovedhandlingen, feltet øverst for et panel som
+ * hører til fagmiljøet, panelene brukeren har valgt, hvert med inntil tre
+ * hendelser, og «Tilpass forsiden» under dem. Paneler brukeren ikke har
+ * (`useModultilgang`), finnes ikke her. Fagmiljøet står i toppmenyen
+ * (`Fagmiljomeny`), ikke øverst på siden, så innholdet begynner rett under
+ * menyen; overskriften er bare for skjermlesere.
  *
  * Fokus står på «Åpne fortolkning» når siden åpnes, så `Enter` tar brukeren
  * rett inn i fortolkningen, like raskt som da den var startsiden. Knappen
@@ -41,12 +42,7 @@ export function Forside({ onApneFortolkning }: { onApneFortolkning: () => void }
 
   return (
     <div className="forside">
-      <div className="forside__hode">
-        <Fagmiljooverskrift />
-        <Button variant="subtle" className="forside__tilpass" icon={<Ikon navn="gears" />} aria-haspopup="dialog" onClick={() => setTilpass(true)}>
-          Tilpass forsiden
-        </Button>
-      </div>
+      <h1 className="kun-skjermleser">Forside</h1>
       <section className="forside__hovedhandling" aria-labelledby={tittelId}>
         <span className="forside__ikon" aria-hidden="true">
           <Ikon navn="interp" storrelse="plot" />
@@ -71,6 +67,11 @@ export function Forside({ onApneFortolkning }: { onApneFortolkning: () => void }
           ))}
         </div>
       )}
+      <div className="forside__fot">
+        <Button variant="subtle" className="forside__tilpass" icon={<Ikon navn="gears" />} aria-haspopup="dialog" onClick={() => setTilpass(true)}>
+          Tilpass forsiden
+        </Button>
+      </div>
       <Tilpassforsiden apen={tilpass} onLukk={lukkTilpass} oppsett={oppsett} tilgang={tilgang} onEndre={endreOppsett} />
     </div>
   )
