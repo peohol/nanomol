@@ -199,7 +199,9 @@ describe('med personalfunksjonen i fagmiljøet', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     // Første gang hentes og omformes hele personalkoden, som kan ta mer enn standardsekundet på en delt CI-maskin.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })).toBeTruthy()
+    const overskrift = await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })
+    // Faneknappen «Kalender» er den synlige overskriften; overskriften er bare for skjermlesere og fokus (#668).
+    expect(overskrift.classList.contains('kun-skjermleser')).toBe(true)
     expect(db.personalkodeHentet).toBe(true)
     // Tittelen settes i en effekt etter overskriften; på en travel CI-maskin kan den komme et øyeblikk senere.
     await waitFor(() => expect(document.title).toBe('Kalender – OUSFAR'))

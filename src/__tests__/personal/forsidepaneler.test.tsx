@@ -6,7 +6,7 @@
  * - «Dagen i dag» viser bare den publiserte planen, også for
  *   vaktplanansvarlige: kladden hentes aldri, og en tom plass etter den
  *   publiserte planen er «Ikke publisert», ikke «Udekket» (A-NY-09, K-UI-4).
- * - Datopilene, «I dag» og «I kalenderen» til dagen i dagsvisningen.
+ * - Datopilene, «I dag» og «Gå til kalenderen» til dagen i dagsvisningen.
  * - Feiler en ny henting, vises feilen, ikke det som var hentet før; uten
  *   kalenderen (`P0002`) vises ingenting (K-SKJ-2).
  * - «Mine vakter» viser bare egne publiserte vakter og oppgaver, med lenke
@@ -268,7 +268,7 @@ describe('Dagen i dag på forsiden', () => {
   it('blar med like piler, går tilbake med «I dag» og lenker til dagen i kalenderen', async () => {
     await dagen('vanligB')
     const u = userEvent.setup()
-    const lenke = () => screen.getByRole('link', { name: 'I kalenderen' }).getAttribute('href')
+    const lenke = () => screen.getByRole('link', { name: 'Gå til kalenderen' }).getAttribute('href')
     expect(lenke()).toBe(`#/kalender/dag/${iDag}`)
     expect(screen.queryByRole('button', { name: 'I dag' })).toBeNull()
     // Over månedsskiftet hentes en ny måned; pilene står imens, så fokus blir der det var.

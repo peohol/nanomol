@@ -75,7 +75,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
 - Ren leseflate for alle roller. Vis dato med like forrige/neste-knapper
   på hver side, f.eks. «← Lørdag 28. november →». Begge piler bruker
   stilen til B sin forrige-knapp; ingen separat overskrift «Dagen i dag».
-  «I kalenderen» er en ordinær knapp med samme stil som «Åpne fortolkning»
+  «Gå til kalenderen» er en ordinær knapp med samme stil som «Åpne fortolkning»
   i OUSFAR, og er adskilt fra datopilene.
 - Vakt 1, Vakt 2 og Referent i kompakte, tydelige kort øverst. Hvilke
   oppgaver som fremheves er konfigurerbart; Referent er fortsatt manuell.
@@ -97,7 +97,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
 - Ingen redigering, klikkhandling eller generell hover-effekt på
   medarbeiderkort, uansett rolle. Bare der det finnes merknad: en
   informasjonsboble med status og merknad ved hovering/fokus/berøring.
-  «I kalenderen» åpner valgt dato i dagsvisningen. Mine vakter viser bare
+  «Gå til kalenderen» åpner valgt dato i dagsvisningen. Mine vakter viser bare
   egne publiserte/operative oppgaver. «Alle mine vakter» er en vanlig knapp
   med kant og pil etter teksten, i samme stil som de andre knappene, ikke en
   tekstlenke (Peder 27.11.2026).
@@ -109,10 +109,14 @@ Ingen aktivering med reelle data før §3.4 og P7.
 - Fanene Kalender, Mine vakter, Vaktfordeling, Medarbeidere og Regler er
   faneark på en felles grunnlinje, hver med sitt ikon (Regler: et oppsett
   med to skyveknapper). Fanen man er inne på har
-  turkis bakgrunn, turkis tekst og tykk turkis underkant, i samme turkis
+  turkis bakgrunn, tekst i vanlig skriftfarge (svart i lyst tema, lys i
+  mørkt; Peder 1.12.2026, #668) og tykk turkis underkant, i samme turkis
   som dagens ramme; de andre er dempet med gråtonede ikoner til pekeren
   kommer. På smal skjerm deler fanene bredden likt, med ikonet over navnet
   (Peder 30.11.2026, #652).
+- Kalenderen har ingen synlig overskrift «Kalender»: faneknappen er
+  overskriften, og sideoverskriften står bare for skjermlesere og fokus
+  (Peder 1.12.2026, #668).
 - Bruk den retningsstyrte, roterende presisjonsmarkøren fra vaktplan#5.
   På mobil ligger pilspissen synlig foran/over fingeren (prøv 30–40 px,
   juster etter praktisk test og skjermkant). Det visuelt angitte målet og
@@ -171,6 +175,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
   Begge valgene er brytere med synlig navn og ikon: «Grupper etter»
   (Tilstedeværelse, Stilling) og «⇅ Sorter etter» (valgene inndelingen
   tillater) (Peder 30.11.2026, #646).
+- Medarbeidernavnene i UI-størrelsen (15 px), betydelig mindre enn
+  brødteksten (Peder 1.12.2026, #668).
 - Dagsnavigasjon med helger og helligdager tilgjengelig; gyldig status og
   dekning følger arbeids- og bemanningskalenderen, ikke ukedagen hardkodet.
 
@@ -180,6 +186,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
   «Man 28 des» og «Fre 1 jan» ved årsskiftet. Tilgjengelig full dato.
 - Medarbeidere i rader og dager i kolonner som A; dagens kolonne og
   inneværende uke fremheves.
+- Navnene litt mindre enn brødteksten, med den samme luften rundt navn og
+  stilling som i dagsvisningen (Peder 1.12.2026, #668).
 
 ### Måned
 
@@ -188,7 +196,9 @@ Ingen aktivering med reelle data før §3.4 og P7.
   datocellen har hover/fokus (synlig/tilgjengelig med berøring). Kort snakkeboble
   «Legg til status»; åpner person-/statusvalg for datoen, ikke navigasjon.
 - Dagene i hjørnene nederst følger rammens runding, så kanten rundt i dag
-  går rundt hjørnet (Peder 30.11.2026, #646).
+  går rundt hjørnet (Peder 30.11.2026, #646). På smal skjerm, der dagene
+  står som en liste, gjelder det den første og den siste dagen i listen
+  (Peder 1.12.2026, #668).
 - Hver status/person er ett kompakt kort som akkurat omslutter ikon og
   navn. Også ved flere med samme status har hver sitt ikon og navn som
   samlet draggable og egen informasjonsboble. Prøv responsivt to indre

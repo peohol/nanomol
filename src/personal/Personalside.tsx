@@ -191,7 +191,8 @@ function Kalenderflate({
         <Lukkeknapp onLukk={onLukk} />
       </ToppmenyInnhold>
       <header className="gruppeside__hode">
-        <h1 id={overskrift} className="gruppeside__tittel" tabIndex={-1}>
+        {/* Faneknappen «Kalender» er den synlige overskriften (#668); denne er for skjermlesere og fokus. */}
+        <h1 id={overskrift} className="kun-skjermleser" tabIndex={-1}>
           Kalender
         </h1>
         {grunnlag && <VisSom simulering={bekreftet ?? lesSimulering(grunnlag)} medarbeidere={syntetiske} last={laas !== null} onVelg={velgVisSom} />}

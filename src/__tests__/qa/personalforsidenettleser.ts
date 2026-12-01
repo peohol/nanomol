@@ -5,7 +5,7 @@
  * medarbeiderne i Sandkasse:
  *
  * - F1 «Dagen i dag» øverst på forsiden: datoen mellom like piler, de
- *   fremhevede oppgavene, gruppene og «I kalenderen», uten noe kall til
+ *   fremhevede oppgavene, gruppene og «Gå til kalenderen», uten noe kall til
  *   kladden, og en vakt en annen bytter, vises uten ny lasting (dørklokken)
  *   (A-NY-09, K-UI-4);
  * - F2 bare tastatur: pilene blar, «I dag» går tilbake, fokus blir stående
@@ -110,12 +110,12 @@ try {
       return !!topp && !!paneler && !!(topp.compareDocumentPosition(paneler) & Node.DOCUMENT_POSITION_FOLLOWING)
     })
     krev(over, 'Dagen i dag står ikke over panelene')
-    const lenke = await dagen(admin).getByRole('link', { name: 'I kalenderen' }).getAttribute('href')
-    krev(lenke === `#/kalender/dag/${I_DAG}`, `«I kalenderen» peker på ${lenke}`)
+    const lenke = await dagen(admin).getByRole('link', { name: 'Gå til kalenderen' }).getAttribute('href')
+    krev(lenke === `#/kalender/dag/${I_DAG}`, `«Gå til kalenderen» peker på ${lenke}`)
     // Fram til torsdag neste uke: Maja har Vakt 1.
     while ((await datoen(admin)) !== dato.lang(TOR)) await dagen(admin).getByRole('button', { name: 'Neste dag' }).click()
     await innen(10_000, 'Maja på Vakt 1', async () => (await dagen(admin).locator('.dagen__plass', { hasText: 'Vakt 1' }).innerText()).includes(MAJA))
-    krev((await dagen(admin).getByRole('link', { name: 'I kalenderen' }).getAttribute('href')) === `#/kalender/dag/${TOR}`, 'lenken følger ikke dagen')
+    krev((await dagen(admin).getByRole('link', { name: 'Gå til kalenderen' }).getAttribute('href')) === `#/kalender/dag/${TOR}`, 'lenken følger ikke dagen')
     await bilde(admin, 'f1-dagen')
     // En annen bytter vakten mens forsiden står åpen: dørklokken henter dagen på nytt uten at siden lastes om.
     sql(`delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and medarbeider_id = '${id(MAJA)}' and dato = '${TOR}'`)

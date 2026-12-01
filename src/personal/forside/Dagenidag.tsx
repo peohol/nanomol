@@ -61,7 +61,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
           ) : null}
         </div>
         <Knappelenke variant="primary" href={kalenderadresse(undefined, dag)} icon={<Ikon navn="chev" />}>
-          I kalenderen
+          Gå til kalenderen
         </Knappelenke>
       </div>
       {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}

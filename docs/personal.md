@@ -1212,7 +1212,7 @@ bindende detaljspesifikasjon.
   Til stede gruppert etter stilling, Jobber et annet sted og Fraværende
   med status under navnet; alfabetisk sortering, avatarer og ingen
   dobbelttelling. Ren leseflate for alle roller; kun merknadsboble ved
-  behov. «I kalenderen» er en ordinær knapp til valgt dato. Ingen status
+  behov. «Gå til kalenderen» er en ordinær knapp til valgt dato. Ingen status
   betyr planlagt til stede, ikke registrert oppmøte. Bare operativ plan,
   aldri kladd; skill udekket fra upublisert. Bygd i P5
   (`src/personal/forside/Dagenidag.tsx`), registrert i
