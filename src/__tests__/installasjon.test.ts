@@ -108,9 +108,8 @@ describe('ikonene i manifestet', () => {
 
   it('har ingen ikoner i vilkårlig størrelse', () => {
     // Chrome på Android velger et ikon med «sizes: any» (som en SVG) foran et
-    // PNG-ikon som ikke har nøyaktig den størrelsen telefonen vil ha. Det er
-    // den sannsynlige grunnen til at installasjonen ble en snarvei med
-    // nettleserlinje (docs/installasjon.md).
+    // PNG-ikon som ikke har nøyaktig den størrelsen telefonen vil ha, og et
+    // SVG-ikon uten egen størrelse er en unødig risiko (docs/installasjon.md).
     for (const ikon of manifest.icons) expect(ikon.sizes).not.toBe('any')
   })
 

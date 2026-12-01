@@ -1,0 +1,15 @@
+{
+  "id": "20261201-183238-c42b05",
+  "semver": "patch",
+  "opprettet": "2026-12-01T18:32:38Z",
+  "sammendrag": "Midlertidig prøve av installasjonen som app på Android",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Under Apputvikling i menyen står «Installer OUSFAR». Knappen åpner Chromes egen installasjonsdialog, men bare når Chrome har tilbudt installasjon på siden.",
+    "Vinduet viser om Chrome har tilbudt installasjon, hvordan siden vises nå (i nettleseren eller som app), om manifestet kan hentes og hva det sier, og hva som skjedde ved hvert forsøk."
+  ],
+  "bareSystemarkitekter": true
+}
