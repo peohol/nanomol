@@ -1429,8 +1429,10 @@ viser det i meldingen når regler mangler. Byttes det, tømmer appen reglene
 den har, før de nye hentes (`useKontekstbytte`).
 
 **Å velge arbeidsfagmiljø.** Den som er aktivt medlem av flere fagmiljøer,
-velger selv hvilket hen arbeider i (Peders valg 15.11.2026), under «Fagmiljø» i
-kontomenyen (`Arbeidsfagmiljovalg`). Valget er primærmedlemskapet og lagres på
+velger selv hvilket hen arbeider i (Peders valg 15.11.2026), i toppmenyen, der
+ikonet og navnet på fagmiljøet står foran kontoen (`Fagmiljomeny`, siden
+1.12.2026; før i kontomenyen og ved navnet på forsiden). Sidene skriver ikke
+fagmiljøet øverst, og den som bare har ett, ser det ikke. Valget er primærmedlemskapet og lagres på
 serveren: `public.velg_arbeidsfagmiljo(fagmiljo)`
 (`20261115020000_velg_arbeidsfagmiljo.sql`) gjør det valgte medlemskapet
 primært, bare for den innloggede selv og bare blant egne aktive medlemskap i

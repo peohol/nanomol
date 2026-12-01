@@ -11,6 +11,7 @@ import { startportSql } from '../../faginnhold/migrasjonshistorikk'
 import { behandleFordeling } from '../../personal/fordeling/endepunkt'
 import { FORDELINGSADRESSE } from '../../personal/kalender/kladdmodell'
 import { lokalSql, type Status } from './lokalmiljo'
+import { byttFagmiljoITopp } from './fagmiljovalg'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Side = any
@@ -148,11 +149,10 @@ export async function somUkjent(side: Side, adresse: string) {
   krev(t.side === 'ukjent', `data-side ${t.side}`)
 }
 
+/** Går til forsiden og bytter fagmiljøet fra toppmenyen (`fagmiljovalg.ts`). */
 export async function byttFagmiljo(side: Side, til: string) {
   await tilAdressen(side, '#/')
-  await side.getByRole('button', { name: 'Bytt fagmiljø' }).click()
-  await side.getByRole('button', { name: new RegExp(til) }).click()
-  await innen(10_000, `arbeider i ${til}`, async () => (await side.locator('.forside__tittel').first().innerText()) === til)
+  await byttFagmiljoITopp(side, til)
 }
 
 /** Trykker Tab til knappen med navnet har fokus, og trykker Enter, som med tastaturet alene. */

@@ -66,6 +66,7 @@ import { arbeidsuke, manederMellom, ukerMellom } from './arbeidsuke'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
 
 const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
@@ -615,7 +616,7 @@ try {
   await h.medFordelingen(admin)
   await admin.goto(`${miljo.url}/#/`)
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
-  if ((await admin.locator('.forside__tittel').first().innerText()) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
+  if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
 
   /** Vakten Alma fikk D0 i justeringen (A3, A10, A16). */
   let v = 'vakt1'

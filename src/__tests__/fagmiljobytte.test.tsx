@@ -26,7 +26,7 @@ const databasen = vi.hoisted(() => ({
   /** Katalogen svarer først når denne er innfridd. */
   katalogVenter: null as Promise<void> | null,
   katalogFeiler: false,
-  /** Hver gang forsidens overskrift tegnes: arbeidskonteksten, katalogens fagmiljø og om katalogen feilet. */
+  /** Hver gang forsiden tegnes: arbeidskonteksten, katalogens fagmiljø og om katalogen feilet. */
   visninger: [] as { kontekst: string | null; katalog: string | null; feil: boolean }[],
 }))
 
@@ -91,26 +91,28 @@ vi.mock('../auth/klient', async () => {
   }
 })
 vi.mock('../components/konto/Kontomeny', () => ({ Kontomeny: () => null }))
-// Overskriften på forsiden noterer hva den tegnes med, og bytter fagmiljøet
-// slik valget i appen gjør.
-vi.mock('../components/forside/Fagmiljooverskrift', async () => {
+// Forsiden får en føler øverst som noterer hva den tegnes med, og bytter
+// fagmiljøet slik valget i appen gjør.
+vi.mock('../components/forside/Forside', async (importOriginal) => {
+  const ekte = await importOriginal<typeof import('../components/forside/Forside')>()
   const { useArbeidskontekst, useRettigheter } = await import('../auth/rettigheter')
   const { useKatalogkilde } = await import('../katalog/Analyttkatalogkilde')
   const { useFagmiljobytte } = await import('../components/konto/useFagmiljobytte')
+  const Foler = () => {
+    const kontekst = useArbeidskontekst()
+    const { katalog, feil } = useKatalogkilde()
+    const { bytt } = useFagmiljobytte()
+    const rt = useRettigheter().velgbareFagmiljoer.find((f) => f.id === 'rt')
+    databasen.visninger.push({ kontekst, katalog: katalog.fagmiljo?.id ?? null, feil: feil !== null })
+    return <button className="bytt-til-rt" onClick={() => void (rt && bytt(rt))} />
+  }
   return {
-    Fagmiljooverskrift: () => {
-      const kontekst = useArbeidskontekst()
-      const { katalog, feil } = useKatalogkilde()
-      const { bytt } = useFagmiljobytte()
-      const rt = useRettigheter().velgbareFagmiljoer.find((f) => f.id === 'rt')
-      databasen.visninger.push({ kontekst, katalog: katalog.fagmiljo?.id ?? null, feil: feil !== null })
-      return (
-        <h1 className="forside__tittel">
-          {kontekst}
-          <button className="bytt-til-rt" onClick={() => void (rt && bytt(rt))} />
-        </h1>
-      )
-    },
+    Forside: (props: Parameters<typeof ekte.Forside>[0]) => (
+      <>
+        <Foler />
+        <ekte.Forside {...props} />
+      </>
+    ),
   }
 })
 

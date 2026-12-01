@@ -344,6 +344,62 @@
   overflow: hidden;
 }
 
+/* --- Fagmiljøet (`Fagmiljomeny`) ------------------------------------------------
+   Ikonet og navnet på fagmiljøet brukeren arbeider i, foran kontoen, for den
+   som har flere å velge mellom. Navnet krymper med ellipse før noe annet, og
+   faller bort når menyen er kompakt og på smale flater; da er knappen rund som
+   de andre, med navnet som tooltip. */
+.fagmiljomeny {
+  flex: 0 1 auto;
+  min-width: var(--hoyde-kontroll);
+}
+
+.ikonknapp.fagmiljomeny__knapp {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  width: auto;
+  max-width: 100%;
+  padding-inline: var(--rom-4) var(--rom-5);
+}
+
+.fagmiljomeny__navn {
+  overflow: hidden;
+  max-width: 14rem;
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toppmeny[data-kompakt] .fagmiljomeny__navn {
+  display: none;
+}
+
+/* Som bare ikonet krymper knappen ikke, som de andre runde knappene. */
+.toppmeny[data-kompakt] .fagmiljomeny {
+  flex: none;
+}
+
+.toppmeny[data-kompakt] .ikonknapp.fagmiljomeny__knapp {
+  justify-content: center;
+  width: var(--hoyde-kontroll);
+  padding: 0;
+}
+
+.fagmiljomeny__merknad {
+  margin: 0;
+  padding: var(--rom-3) var(--rom-6) var(--rom-5);
+  color: var(--blekk-dempet);
+  font-family: var(--skrift-display);
+  font-style: italic;
+  text-wrap: pretty;
+}
+
+.fagmiljomeny__feil {
+  padding: 0 var(--rom-6);
+}
+
 /* Noe nytt bak knappen (som i hovedmenyen): prikken fra `ideer.css`, i hjørnet av knappen. */
 .toppmeny__prikk {
   position: absolute;
@@ -695,6 +751,10 @@
   .menyknapp {
     min-width: var(--hoyde-trykk);
     height: var(--hoyde-trykk);
+  }
+
+  .toppmeny[data-kompakt] .ikonknapp.fagmiljomeny__knapp {
+    width: var(--hoyde-trykk);
   }
 
   /* Litt tettere på de aller smaleste telefonene (320 px), så knappene i en

@@ -28,6 +28,7 @@ import { Kontomeny } from './components/konto/Kontomeny'
 import { Varselknapp } from './components/varsler/Varselknapp'
 import { Fagsok } from './components/sok/Fagsok'
 import { Sokeside } from './components/sok/Sokeside'
+import { Fagmiljomeny } from './components/toppmeny/Fagmiljomeny'
 import { Toppmeny } from './components/toppmeny/Toppmeny'
 import { ToppmenyInnhold, ToppmenyKilde } from './components/toppmeny/Toppmenykilde'
 import { Ikonknapp } from './components/Ikonknapp'
@@ -1003,6 +1004,7 @@ function Arbeidsflate({
                   <Varselknapp />
                 </>
               }
+              fagmiljo={<Fagmiljomeny />}
               konto={<Kontomeny tema={tema} bevegelse={bevegelse} />}
             />
 

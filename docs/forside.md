@@ -1,20 +1,17 @@
 # Den personlige forsiden
 
-Forsiden (`#/`) er der appen åpner. Den har fire deler, ovenfra og ned:
+Forsiden (`#/`) er der appen åpner. Den begynner rett under toppmenyen, uten
+synlig tittel (Peder 1.12.2026: mest mulig innhold uten rulling), og har fire
+deler, ovenfra og ned:
 
-1. **Fagmiljøet** brukeren arbeider i, som overskrift, med «Tilpass forsiden»
-   til høyre. Den runde pila ved navnet har de samme valgene som «Fagmiljø» i
-   kontomenyen (`useFagmiljobytte`), og står bare der når det er noe å velge.
-   En systemarkitekt ser fagmiljøene hen ikke er medlem av, merket «Ikke
-   medlem»; valget gjør hen ikke til medlem.
-2. **Fortolkningen**, som den ene hovedhandlingen. «Åpne fortolkning» har fokus
+1. **Fortolkningen**, som den ene hovedhandlingen. «Åpne fortolkning» har fokus
    når siden åpnes, så `Enter` tar brukeren rett inn, og virker før panelene er
    hentet. Den kan ikke skjules eller flyttes.
-3. **Feltet øverst**, under fortolkningen og over panelene, i hele bredden,
+2. **Feltet øverst**, under fortolkningen og over panelene, i hele bredden,
    for et panel som hører til fagmiljøet (som Personals «Dagen i dag»). Det
    står bare der når brukeren har et slikt panel og ikke har skjult det
    (se «Paneler fra et eierprosjekt»).
-4. **Panelene** brukeren har valgt, i to uavhengige kolonner (én på smal
+3. **Panelene** brukeren har valgt, i to uavhengige kolonner (én på smal
    skjerm, under 56em): brukerens rekkefølge fordeles annethvert, første
    øverst til venstre og andre øverst til høyre, og hvert panel står rett
    under det forrige i sin kolonne, så et høyt panel ikke gir luft i
@@ -23,6 +20,14 @@ Forsiden (`#/`) er der appen åpner. Den har fire deler, ovenfra og ned:
    hendelser i `Oppsummeringskort` (`src/components/oppsummering/`). Hele raden fører til selve hendelsen:
    idéen eller kommentaren, tråden, forslaget, oppgaven, gruppen eller delen av
    fagsiden, ikke til en liste.
+4. **«Tilpass forsiden»**, til høyre under panelene.
+
+Fagmiljøet brukeren arbeider i, står ikke på forsiden, men i toppmenyen
+(`Fagmiljomeny`, foran kontoen), og bare for den som har flere å velge mellom
+(`kanVelgeArbeidsfagmiljo`). Derfra byttes det også (`useFagmiljobytte`). En
+systemarkitekt ser fagmiljøene hen ikke er medlem av, merket «Ikke medlem»;
+valget gjør hen ikke til medlem. Overskriften på forsiden («Forside») er bare
+for skjermlesere.
 
 Plan og skisser: `docs/ux-dashboard-chat-navigasjon-plan.md` §4 og
 `docs/design/d0-dashboard-chat/` (skisse 01–05 og 24).
