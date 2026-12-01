@@ -40,6 +40,12 @@ export interface Kalendergrunnlag {
   /** Siste dag i den publiserte vaktplanen (`personal.vaktplaner`), eller `null` når ingenting er publisert. */
   publisertTil: IsoDate | null
   /**
+   * Grunnlagets dørklokke da grunnlaget ble lest (`grunnlagsklokke`): når
+   * oppsettet, medarbeiderne eller kvalifikasjonene sist ble endret. Kalenderen
+   * svarer med den samme, så appen ser om de er lest fra samme versjon.
+   */
+  grunnlagsklokke?: string | null
+  /**
    * Stillingen per dag for medarbeiderne med konto (#602), når den er lest for
    * et tidsrom (bare serveren, for fordelingen). Uten den, og utenfor
    * periodene, gjelder stillingen i profilen.
@@ -80,6 +86,7 @@ export function lesKalendergrunnlag(g: Personalgrunnlag, fagmiljo: string): Kale
     regelsett,
     medarbeidere: m.medarbeidere,
     publisertTil: tekst(g.svar.publisertTil),
+    grunnlagsklokke: tekst(g.svar.grunnlagsklokke),
   }
 }
 

@@ -45,6 +45,10 @@ const t = vi.hoisted(() => ({
   hold: new Map<string, Promise<void>>(),
   /** Funksjonene som har svart, i rekkefølge (etter at et holdt svar er sluppet). */
   svart: [] as string[],
+  /** Neste kall til funksjonen venter med å lese fra databasen til løftet er innfridd (én gang). */
+  forLesing: new Map<string, Promise<void>>(),
+  /** Det kalenderen har vist, tegning for tegning: om måneden med vakten er hentet, om den oppdateres, og hvor mange som mangler. */
+  vist: [] as { hentet: boolean; oppdateres: boolean; mangler: number | undefined }[],
   /** Dørklokkene som lytter. */
   klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
 }))
@@ -75,6 +79,11 @@ vi.mock('../../auth/klient', () => ({
     },
     rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
       t.kall.push(funksjon)
+      const forLesing = t.forLesing.get(funksjon)
+      if (forLesing) {
+        t.forLesing.delete(funksjon)
+        await forLesing
+      }
       const svar = await (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter)
       const hold = t.hold.get(funksjon)
       if (hold) {
@@ -166,6 +175,28 @@ function holdNeste(funksjon: string) {
     })
 }
 
+/** Holder neste kall til funksjonen tilbake før det leser fra databasen, og gir det som slipper det. */
+function holdForLesing(funksjon: string) {
+  let slipp!: () => void
+  t.forLesing.set(funksjon, new Promise<void>((ok) => (slipp = ok)))
+  return () =>
+    act(async () => {
+      slipp()
+      await new Promise((ok) => setTimeout(ok, 0))
+    })
+}
+/** Venter til et kall til funksjonen er begynt (og står og venter på å lese, med `holdForLesing`). */
+const venterPaLesing = (funksjon: string) => waitFor(() => expect(t.forLesing.has(funksjon)).toBe(false), VENT)
+
+/**
+ * Kontrollerer at ingen tegning fra og med `fra` har vist den hentede måneden som ferdig oppdatert med en annen
+ * dekning enn `n`: et bilde satt sammen av to versjoner av grunnlaget vises aldri som samstemt.
+ */
+function aldriFerdigMedAnnet(fra: number, n: number) {
+  const feil = t.vist.slice(fra).filter((v) => v.hentet && !v.oppdateres && v.mangler !== n)
+  expect(feil, 'en blandet tilstand vist som ferdig').toEqual([])
+}
+
 /** Venter til et kall til funksjonen er lest (det holdte svaret er tatt), og til et nytt svar fra `annen` er behandlet. */
 async function lestOgSvart(holdt: string, annen: string, fra: number) {
   await waitFor(() => {
@@ -192,7 +223,14 @@ async function apneKalenderen() {
       </Kalenderdata>
     )
   }
-  const r = renderHook(() => useKalender(), { wrapper: Med })
+  const r = renderHook(
+    () => {
+      const k = useKalender()
+      t.vist.push({ hentet: k.hentet(startOfMonth(vaktdag), endOfMonth(vaktdag)), oppdateres: k.oppdateres, mangler: mangler(k.state) })
+      return k
+    },
+    { wrapper: Med },
+  )
   await waitFor(() => expect(r.result.current).toBeTruthy(), VENT)
   const vis = async (dag: IsoDate) => {
     const [fra, til] = [startOfMonth(dag), endOfMonth(dag)]
@@ -240,7 +278,9 @@ beforeEach(async () => {
   ])
   t.kall.length = 0
   t.svart.length = 0
+  t.vist.length = 0
   t.hold.clear()
+  t.forLesing.clear()
 })
 
 afterEach(() => {
@@ -389,6 +429,77 @@ describe('kalenderen står åpen som kollega: grunnlaget og månedene vises som 
     underOppdatering(k, 0)
     await slipp()
     await k.viser(1)
+    expect(k.r.result.current.sanntidNede).toBe(false)
+  })
+})
+
+/**
+ * Lesningene havner på hver sin side av en endring i oppsettet, og dørklokken ringer ikke for den før alt er behandlet
+ * (den kan være forsinket eller nede): grunnlaget og kalenderen svarer med grunnlagets dørklokke, og appen viser dem
+ * bare sammen når klokkene er like. Ellers hentes alt på nytt, uten ny innlasting og uten ny ringing.
+ */
+describe('kalenderen står åpen som kollega: grunnlaget og månedene er lest fra samme versjon', () => {
+  beforeEach(async () => {
+    t.bruker = ROLLER.kollega
+    await kvalifiser([])
+    // Utgangspunktet: Vakt 1 krever ikke kvalifikasjon, så den ukvalifiserte vakten dekker plassen.
+    await kreverKvalifikasjon(false)
+  })
+
+  it.each([
+    ['måneden leses før endringen, grunnlaget etter', 'personal_grunnlag', 'personal_kalender'],
+    ['grunnlaget leses før endringen, måneden etter', 'personal_kalender', 'personal_grunnlag'],
+  ] as const)('%s', async (_navn, sist, forst) => {
+    const k = await apneKalenderen()
+    await k.viser(0)
+    // En samlet oppdatering begynner (en annen endring i grunnlaget); den ene lesningen venter.
+    const slipp = holdForLesing(sist)
+    const fra = svar(forst)
+    ring()
+    await venterPaLesing(sist)
+    await waitFor(() => expect(svar(forst)).toBeGreaterThan(fra), VENT)
+    // Mellom lesningene: kravet om kvalifikasjon settes på. Dørklokken ringer ikke ennå.
+    const etter = t.vist.length
+    await kreverKvalifikasjon(true)
+    await slipp()
+    await k.viser(1)
+    aldriFerdigMedAnnet(etter, 1)
+    // Ringingen som kommer til slutt, endrer ingenting.
+    ring()
+    await k.viser(1)
+  })
+
+  it('første henting: grunnlaget er lest før endringen og måneden etter, uten ringing', async () => {
+    const slipp = holdForLesing('personal_kalender')
+    const apnet = apneKalenderen()
+    await venterPaLesing('personal_kalender')
+    await kreverKvalifikasjon(true)
+    await slipp()
+    const k = await apnet
+    await k.viser(1)
+    aldriFerdigMedAnnet(0, 1)
+  })
+
+  it('tilkobling igjen: en endring mens kanalen var nede og en til mellom lesningene, uten ringing', async () => {
+    await kreverKvalifikasjon(true)
+    const k = await apneKalenderen()
+    await k.viser(1)
+    act(() => {
+      for (const kl of t.klokker) kl.vedStatus('frakoblet')
+    })
+    await kreverKvalifikasjon(false)
+    const slipp = holdForLesing('personal_grunnlag')
+    const fra = svar('personal_kalender')
+    const etter = t.vist.length
+    act(() => {
+      for (const kl of t.klokker) kl.vedStatus('tilkoblet')
+    })
+    await venterPaLesing('personal_grunnlag')
+    await waitFor(() => expect(svar('personal_kalender')).toBeGreaterThan(fra), VENT)
+    await kreverKvalifikasjon(true)
+    await slipp()
+    await k.viser(1)
+    aldriFerdigMedAnnet(etter, 1)
     expect(k.r.result.current.sanntidNede).toBe(false)
   })
 })

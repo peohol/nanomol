@@ -8,7 +8,7 @@ import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
 import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
 import { FinnesIkke } from '../grunnlag'
-import { lesOppforing, lesOppforinger, objekt, type Endring, type Lestoppforing } from './data'
+import { lesOppforing, lesOppforinger, objekt, tekst, type Endring, type Lestoppforing } from './data'
 
 /**
  * En feil fra kalenderkallene. `konflikt`: en celle eller kladden er endret av
@@ -57,9 +57,22 @@ export async function kall<T>(funksjon: string, argumenter: Record<string, unkno
   return les(data)
 }
 
+/** Kalenderen i et tidsrom: oppføringene, og grunnlagets dørklokke da de ble lest (`Kalendergrunnlag.grunnlagsklokke`). */
+export interface Kalendersvar {
+  oppforinger: Lestoppforing[]
+  grunnlagsklokke: string | null
+}
+
+/** Kalenderen i tidsrommet (høyst 400 dager), slik rollen får se den. */
+export const hentKalendersvar = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Kalendersvar> =>
+  kall('personal_kalender', { fagmiljo, fra, til }, (svar) => {
+    const o = objekt(svar)
+    return { oppforinger: lesOppforinger(o.oppforinger), grunnlagsklokke: tekst(o.grunnlagsklokke) }
+  })
+
 /** Oppføringene i tidsrommet (høyst 400 dager), slik rollen får se dem. */
-export const hentKalender = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Lestoppforing[]> =>
-  kall('personal_kalender', { fagmiljo, fra, til }, (svar) => lesOppforinger(objekt(svar).oppforinger))
+export const hentKalender = async (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Lestoppforing[]> =>
+  (await hentKalendersvar(fagmiljo, fra, til)).oppforinger
 
 /** En celle etter en endring: oppføringen, eller `null` når den er tom. */
 export interface Endretcelle {

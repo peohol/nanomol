@@ -168,6 +168,32 @@ describe('dekningen for kolleger (P7b)', () => {
     }
   })
 
+  it('grunnlaget og kalenderen svarer med samme grunnlagsklokke, som endres med kvalifikasjonene og oppsettet', async () => {
+    const klokker = async () => {
+      const r = await Promise.all(
+        (['planner', 'reader'] as const).flatMap((rolle) => [
+          grunnlag(p, ROLLER[rolle]).then((g) => (g as unknown as { grunnlagsklokke: string | null }).grunnlagsklokke),
+          kalender(p, ROLLER[rolle], dag[0]!, dag[0]!).then((k) => (k as unknown as { grunnlagsklokke: string | null }).grunnlagsklokke),
+        ]),
+      )
+      expect(new Set(r).size, JSON.stringify(r)).toBe(1)
+      return r[0]
+    }
+    const foer = await klokker()
+    expect(foer).toBeTruthy()
+    await kvalifiser(m.gyldig, null)
+    const etterKvalifikasjon = await klokker()
+    expect(etterKvalifikasjon).not.toBe(foer)
+    const g = (await grunnlag(p, 'arkitektB')).regelsett.at(-1)! as unknown as Record<string, unknown> & { version: number; effectiveFrom: string }
+    const { version, effectiveFrom: _e, ...regler } = g
+    await p.kall('arkitektB', 'select public.personal_lagre_oppsett($1, $2, $3)', [
+      p.S,
+      JSON.stringify({ enhet: { timeZone: 'Europe/Oslo', workYearStartMonth: 1, hideWeekendsByDefault: false }, regler }),
+      version,
+    ])
+    expect(await klokker()).not.toBe(etterKvalifikasjon)
+  })
+
   it('serveren gir ingen kalender uten tilgang, og hjelpefunksjonen er ikke tilgjengelig for innloggede', async () => {
     // Et medlem av et annet fagmiljø får ikke vite at kalenderen finnes (som i tilgangsmatrisen).
     expect(await p.feilkode('vanligA', 'select public.personal_kalender($1, $2, $3)', [p.S, igaar, dag[2]])).toBe('P0002')

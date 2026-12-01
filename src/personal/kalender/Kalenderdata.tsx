@@ -41,10 +41,10 @@ import { can } from '@delt/personal/permissions'
 import { cellKey, entryIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
 import { serKvalifikasjoner } from '../medarbeidere/modell'
-import { endreKalender, hentKalender, Kalenderfeil } from './api'
+import { endreKalender, hentKalendersvar, Kalenderfeil } from './api'
 import { endreKalenderMedKladd } from './kladd'
 import { kladdInn, kladdUt, type Kladdsvar } from './kladdmodell'
-import { abonnerKalender, ringingen, useDagensDato } from './klokke'
+import { abonnerKalender, ENDRET_UNDERVEIS, FORSOK, ringingen, useDagensDato } from './klokke'
 import { frakoblet, grunnlagHentet, kanVaereForeldet, manederHentet, SANNTID_START, tilkoblet, type Sanntid } from './sanntid'
 import {
   aktivPaa as erAktivPaa,
@@ -214,6 +214,23 @@ export function useKalender(): Kalenderdata {
 interface Manedsdata {
   entries: CalendarEntry[]
   versjoner: Map<string, Celleversjon>
+  /** Grunnlagets dørklokke da måneden ble lest (`Kalendersvar`). */
+  klokke: string | null
+}
+
+/** Grunnlagets dørklokke da grunnlaget ble lest. */
+const klokkeFor = (g: Kalendergrunnlag) => g.grunnlagsklokke ?? null
+
+/**
+ * Den samlede oppdateringen (`samling` i `Kalenderkontekst`): grunnlaget som vises imens, grunnlaget hentingen etter den
+ * siste ringingen begynte ved (`null` til den har begynt), månedene som er lagt til side, og hvor mange ganger alt er
+ * hentet på nytt fordi grunnlaget og månedene var lest fra ulike versjoner.
+ */
+interface Samling {
+  vist: Kalendergrunnlag
+  ved: Kalendergrunnlag | null
+  holdt: Map<Maned, Manedsdata>
+  forsok: number
 }
 
 /** En celle i en endring som er lagret: før og etter, med revisjonene. */
@@ -413,7 +430,7 @@ function medCeller(maneder: ReadonlyMap<Maned, Manedsdata>, celler: readonly Lag
       entries.push(c.oppforing.entry)
       versjoner.set(nokkel, c.oppforing.versjon)
     }
-    ny.set(maned, { entries, versjoner })
+    ny.set(maned, { ...m, entries, versjoner })
   }
   return ny
 }
@@ -604,9 +621,11 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
    * registrering (`unqualified`), som bygger på det samme. Fra dørklokken ringer for grunnlaget til både grunnlaget
    * og alle månedene er hentet etter ringingen, vises det forrige, samstemte bildet (`vist`), merket som under
    * oppdatering (`oppdateres`). Månedene som hentes imens, legges til side (`holdt`) og vises sammen med det nye
-   * grunnlaget. `ved` er grunnlaget som ble vist da hentingen etter den siste ringingen begynte (`null` til da).
+   * grunnlaget, men bare når alle er lest fra samme versjon av grunnlaget som det (grunnlagets dørklokke,
+   * `grunnlagsklokke`); ellers hentes alt på nytt. Den begynner også når en måned er lest fra en annen versjon enn
+   * grunnlaget som vises, også før dørklokken har ringt (første henting, en endring imellom).
    */
-  const samling = useRef<{ vist: Kalendergrunnlag; ved: Kalendergrunnlag | null; holdt: Map<Maned, Manedsdata> } | null>(null)
+  const samling = useRef<Samling | null>(null)
   /** `oppdateres`: en måned som er vist, er utdatert, skal hentes igjen eller hentes på nytt nå, eller en samlet oppdatering pågår. */
   const merk = useCallback(() => {
     if (!levende.current) return
@@ -616,35 +635,57 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     )
   }, [])
 
-  const legg = useCallback(
-    (rader: { maned: Maned; oppforinger: Lestoppforing[] }[]) => {
-      const lest = rader.map(({ maned, oppforinger }): [Maned, Manedsdata] => {
-        for (const o of oppforinger) versjonAv.current.set(o.entry, o.versjon)
-        return [maned, { entries: oppforinger.map((o) => o.entry), versjoner: new Map(oppforinger.map((o) => [nokkelFor(o.entry), o.versjon])) }]
-      })
-      const s = samling.current
-      if (s) for (const [m, d] of lest) s.holdt.set(m, d)
-      else settManeder((forrige) => new Map([...forrige, ...lest]))
-    },
-    [settManeder],
-  )
+  /** En ny runde i den samlede oppdateringen (satt nedenfor, når hentingene finnes). */
+  const omIgjen = useRef(() => {})
 
-  /** Dørklokken har ringt for grunnlaget: for roller som ikke ser kvalifikasjonene begynner en samlet oppdatering, eller den venter på en ny henting. */
+  /**
+   * Dørklokken har ringt for grunnlaget, eller en måned er lest fra en annen versjon av grunnlaget: for roller som ikke
+   * ser kvalifikasjonene begynner en samlet oppdatering, eller den venter på en ny runde.
+   */
   const samle = useCallback(() => {
     if (serKvalifikasjoner(ref.current.role)) return
-    if (samling.current) samling.current.ved = null
+    if (samling.current) Object.assign(samling.current, { ved: null, forsok: 0 })
     else {
-      samling.current = { vist: grunnlagRef.current, ved: null, holdt: new Map() }
+      samling.current = { vist: grunnlagRef.current, ved: null, holdt: new Map(), forsok: 0 }
       settSamletGrunnlag(grunnlagRef.current)
     }
     merk()
   }, [merk])
 
-  /** Avslutter den samlede oppdateringen når grunnlaget og alle månedene er hentet etter den siste ringingen: alt vises på én gang. */
+  const legg = useCallback(
+    (rader: { maned: Maned; oppforinger: Lestoppforing[] }[], klokke: string | null) => {
+      const lest = rader.map(({ maned, oppforinger }): [Maned, Manedsdata] => {
+        for (const o of oppforinger) versjonAv.current.set(o.entry, o.versjon)
+        return [maned, { entries: oppforinger.map((o) => o.entry), versjoner: new Map(oppforinger.map((o) => [nokkelFor(o.entry), o.versjon])), klokke }]
+      })
+      const s = samling.current
+      if (s) for (const [m, d] of lest) s.holdt.set(m, d)
+      else if (!serKvalifikasjoner(ref.current.role) && klokke !== klokkeFor(grunnlagRef.current)) {
+        // Lest fra en annen versjon av grunnlaget enn den som vises: vises først når alt er hentet på nytt sammen.
+        samle()
+        samling.current!.holdt = new Map(lest)
+        omIgjen.current()
+      } else settManeder((forrige) => new Map([...forrige, ...lest]))
+    },
+    [settManeder, samle],
+  )
+
+  /**
+   * Avslutter den samlede oppdateringen når grunnlaget og alle månedene er hentet etter den siste ringingen, og alle er
+   * lest fra samme versjon av grunnlaget: alt vises på én gang. Er de lest fra ulike versjoner (grunnlaget er endret
+   * mellom lesningene, og dørklokken har ikke ringt for det ennå), hentes alt på nytt, høyst `FORSOK` ganger.
+   */
   const slipp = useCallback(() => {
     const s = samling.current
     if (!s || !levende.current || !s.ved || grunnlagRef.current === s.ved) return
     if (henter.current.size || skitne.current.size || utdaterte.current.size) return
+    const klokke = klokkeFor(grunnlagRef.current)
+    if ([...ref.current.maneder.keys(), ...s.holdt.keys()].some((m) => (s.holdt.get(m) ?? ref.current.maneder.get(m))!.klokke !== klokke)) {
+      s.forsok += 1
+      if (s.forsok < FORSOK) omIgjen.current()
+      else setHentefeil(ENDRET_UNDERVEIS)
+      return
+    }
     samling.current = null
     settManeder((forrige) => new Map([...forrige, ...s.holdt]))
     settSamletGrunnlag(null)
@@ -676,14 +717,17 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           const rom = tidsromFor(gruppe)!
           const start = endringsnr.current
           const tilkobling = sanntidRef.current.nr
-          const oppforinger = await hentKalender(fagmiljo, rom.fra, rom.til)
+          const svar = await hentKalendersvar(fagmiljo, rom.fra, rom.til)
           if (!levende.current) return
           for (const m of gruppe) ferdige.add(m)
           if (start !== endringsnr.current || ref.current.venter.length) {
             for (const m of gruppe) skitne.current.add(m)
             continue
           }
-          legg(gruppe.map((maned) => ({ maned, oppforinger: oppforinger.filter((o) => manedFor(o.entry.date) === maned) })))
+          legg(
+            gruppe.map((maned) => ({ maned, oppforinger: svar.oppforinger.filter((o) => manedFor(o.entry.date) === maned) })),
+            svar.grunnlagsklokke,
+          )
           for (const m of gruppe) utdaterte.current.delete(m)
           // Bare en henting som begynte etter den siste tilkoblingen, viser at det andre har endret, er med.
           settSanntid((s) => manederHentet(s, tilkobling, gruppe))
@@ -707,6 +751,20 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     [fagmiljo, legg, settSanntid, merk, slipp],
   )
 
+  // En ny runde i den samlede oppdateringen: svar som er underveis eller lagt til side, forkastes, og alt som er
+  // hentet, lagt til side eller hentes, hentes på nytt sammen med grunnlaget.
+  omIgjen.current = () => {
+    const s = samling.current
+    if (!s || !levende.current) return
+    const maneder = new Set([...ref.current.maneder.keys(), ...s.holdt.keys(), ...henter.current, ...utdaterte.current])
+    endringsnr.current += 1
+    s.ved = grunnlagRef.current
+    s.holdt = new Map()
+    merk()
+    if (maneder.size) void hent([...maneder], true)
+    void hentGrunnlagPaNytt()
+  }
+
   const vis = useCallback((fra: IsoDate, til: IsoDate) => {
     setOnsket((f) => (f && f.fra === fra && f.til === til ? f : { fra, til }))
   }, [])
@@ -721,6 +779,12 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   const hentet = useCallback((fra: IsoDate, til: IsoDate) => manederI(fra, til).every((m) => maneder.has(m)), [maneder])
   const provIgjen = useCallback(() => {
     setHentefeil(null)
+    const s = samling.current
+    if (s) {
+      s.forsok = 0
+      omIgjen.current()
+      return
+    }
     void hent([...(onsket ? manederI(onsket.fra, onsket.til) : []), ...utdaterte.current])
     if (sanntidRef.current.grunnlag) void hentGrunnlagPaNytt()
   }, [onsket, hent, hentGrunnlagPaNytt])
@@ -745,18 +809,18 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       tidtaker = null
       // Noe er endret, også i måneder som ikke er hentet: det som bygger på mer enn det som er hentet, spør på nytt.
       if (ringt.size || grunnlagRingt) setEndringsklokke((n) => n + 1)
-      // Hentede måneder (også de som er lagt til side), og de som hentes nå (også første gang): svaret kan være lest før endringen.
-      const s = samling.current
-      const hentede = new Set([...ref.current.maneder.keys(), ...(s?.holdt.keys() ?? [])])
       // En samlet oppdatering (roller som ikke ser kvalifikasjonene): serverens vurdering i hver registrering bygger
-      // på grunnlaget, så alt som er hentet eller hentes nå, er foreldet. Svar som er underveis eller lagt til side,
-      // forkastes, og alt hentes på nytt sammen med grunnlaget.
+      // på grunnlaget, så alt som er hentet, lagt til side eller hentes nå, er foreldet og hentes på nytt sammen med
+      // grunnlaget (`omIgjen`).
+      const s = samling.current
       if (grunnlagRingt && s) {
-        endringsnr.current += 1
-        s.ved = grunnlagRef.current
-        s.holdt = new Map()
-        for (const m of [...hentede, ...henter.current, ...utdaterte.current]) ringt.add(m)
+        grunnlagRingt = false
+        ringt.clear()
+        omIgjen.current()
+        return
       }
+      // Hentede måneder (også de som er lagt til side), og de som hentes nå (også første gang): svaret kan være lest før endringen.
+      const hentede = new Set([...ref.current.maneder.keys(), ...(s?.holdt.keys() ?? [])])
       const maneder = [...ringt].filter((m) => hentede.has(m) || henter.current.has(m) || utdaterte.current.has(m))
       ringt.clear()
       if (maneder.length) void hent(maneder, true)

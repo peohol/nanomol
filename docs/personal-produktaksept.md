@@ -244,7 +244,7 @@ og hele matrisen på nytt (K-UI-1). Alt med syntetiske medarbeidere.
 
 | Hva | Resultat |
 | --- | --- |
-| Hele testsuiten (`npm test`) | Grønn: 409 testfiler og 9 904 tester med P7b (405 og 9 867 før) |
+| Hele testsuiten (`npm test`) | Grønn: 409 testfiler og 9 909 tester med P7b (405 og 9 867 før) |
 | Samtidighet mot ekte Postgres 17 (`personal.samtidighet.test.ts`) | Grønn: 63 tester (47 i P7a; nye fra P4d, P6 og P4e) |
 | Den negative tilgangskontrollen (`tilgangsmatrise.test.ts`) med funksjonene fra P4d, P6 og P4e | Grønn |
 | Fasitene (`fordelingsfasit.test.ts`, `allocation/`, `fagmiljo-kkon2.test.ts`) | Grønne, A-FAS-01–11 |
@@ -322,8 +322,17 @@ også uten registreringer (dermed uten låste) og uten datolåser i Sandkasse
 D0–D4, så forslaget lages for en tom uke og A15 flytter til en tom dag; det
 som sto der fra før, settes tilbake og kontrolleres i A18 (prøvd med Forskning
 hos Alma D1 og en låst vakt og en datolås D0 fra før, etter en hel kjøring og
-etter et avbrudd etter A15). Testforutsetningen er altså bare at det ikke står
-en kladd i Sandkasse.
+etter et avbrudd etter A15). Før noe endres, kontrollerer skriptet
+testforutsetningene: ingen kladd i Sandkasse, oppsettet som gjelder hver dag
+D0–D4, er pilotoppsettet (versjon 1, som `*_personal_utproving.sql` lager), og
+medarbeiderne som er med i perioden, er de syntetiske derfra, med hele
+perioden, de samme kvalifikasjonene og uten vaktandel. Er en ikke oppfylt,
+begynner ikke kjøringen, den sier hvilken, og ingenting endres (prøvd med
+Almas kvalifikasjoner for Vakt 1 og Vakt 2 fjernet). Smal skjerm går med
+**bare berøring**: menyen, fanene, visningsbryteren, «I dag» og «Neste»,
+sløret som lukker bunnarket, «Lukk» i vurderingen og bryterne trykkes der de
+står, uten adresser, taster eller programmatiske klikk. Bare «Vis som»
+(prøvingens rollebytte) og datofeltene i forslaget settes som felt.
 
 ### Rettet i P7b
 
@@ -362,6 +371,16 @@ en kladd i Sandkasse.
   seg, med kravet slått på og av, og kontrollerer mellomtilstanden før svaret
   slippes; også en ny ringing mens den første oppdateringen pågår (det
   forbigåtte grunnlagssvaret avslutter den ikke) og frakobling og tilkobling.
+  Grunnlaget og kalenderen svarer også med grunnlagets dørklokke, lest i samme
+  uttrykk som resten av svaret (`grunnlagsklokke`), og vises bare sammen når
+  klokkene er like: er grunnlaget endret mellom de to lesningene, hentes begge
+  på nytt (høyst tre ganger, så «Prøv igjen»), også før dørklokken har ringt
+  for endringen, ved første henting og etter tilkobling. Testen lar selve
+  lesningene havne på hver sin side av en endring i oppsettet uten ringing, i
+  begge rekkefølger, ved første henting og etter tilkobling, og kontrollerer at
+  ingen tegning viser et blandet bilde som ferdig oppdatert
+  (`dekningsanntid.test.tsx`; `dekningkolleger.test.ts` viser at klokkene er
+  like for begge rollene og endres med kvalifikasjonene og oppsettet).
 - **Teknisk ordlyd ved publisering** (A-NY-15): «Databasen fant N udekkede
   plasser, mens planen her viser M» er nå «Kalenderen er endret av en annen
   imens: nå står N plasser udekket, ikke M».
@@ -400,7 +419,7 @@ en kladd i Sandkasse.
 | K-KLA-1 | Oppfylt | `forsidepaneler.test.tsx`, `paaminnelser.test.ts`, F1, arbeidsforløpet |
 | K-KLA-8 | Oppfylt, også passerte dager | `vaktplan.test.ts` |
 | K-UI-1 | Oppfylt for hele matrisen, med avvikene og avklaringene under | Denne kontrollen |
-| K-UI-2 | Oppfylt i nettleseren: hele forløpet med bare tastatur og på smal skjerm med berøring, også langt trykk. P7a viste til K6 og K11 for berøring, men K6 bruker mus og K11 bare trykk; flyttingen med berøring er først prøvd i nettleseren nå (A15) | K2, K7, A9–A13, A14–A17 |
+| K-UI-2 | Oppfylt i nettleseren: hele forløpet med bare tastatur og på smal skjerm med bare berøring (menyen, fanene, visningsbryteren, «I dag»/«Neste», sløret over bunnarket, «Lukk» i vurderingen og bryterne trykkes; ingen adresser, taster eller programmatiske klikk), også langt trykk. «Vis som» og datofeltene settes som felt. P7a viste til K6 og K11 for berøring, men K6 bruker mus og K11 bare trykk. Ekte fingre på fysiske enheter står under | K2, K7, A9–A13, A14–A17 |
 | K-UI-3 | Oppfylt, også vurderingen, belastningen med forslag og påminnelsesvalgene på smal skjerm i lyst og mørkt tema | K11, K12, K15, F5, Y5, A14–A17 |
 | K-UI-4 | Oppfylt | `forsidepaneler.test.tsx`, F1 |
 | K-VAR-1–3 | Oppfylt | `paaminnelser.test.ts`, `personal.samtidighet.test.ts`, kalendervarsler og chatvarsler |

@@ -48,12 +48,18 @@
  * settes tilbake), og A18 kontrollerer et avtrykk av alt dette og hele
  * Sandkasses registreringer og medarbeidere mot avtrykket før kjøringen.
  *
+ * Testforutsetningene (`forutsetningene`) kontrolleres før noe endres: ingen kladd i Sandkasse, pilotoppsettet hver dag
+ * D0–D4, og de syntetiske medarbeiderne med de samme kvalifikasjonene og uten vaktandel. Er en ikke oppfylt, begynner
+ * ikke kjøringen. Smal skjerm (A14–A17) går med bare berøring (K-UI-2).
+ *
  * `QA_PUNKTER=A9` (eller flere, med komma) kjører bare gjennomgangene med de
  * punktene, hele; A18 kjøres alltid. `QA_AVBRYT_ETTER=A2` avbryter kjøringen
  * med vilje etter punktet (for eksempel med en kladd i Sandkasse), så
  * ryddingen og A18 kan kontrolleres etter et avbrudd.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalarbeidsforlop.ts
  */
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { addDays, todayIn } from '@delt/personal/dates'
 import { dato } from '../../personal/kalender/visning'
 import { arbeidsuke, manederMellom, ukerMellom } from './arbeidsuke'
@@ -259,6 +265,12 @@ async function blaFrem(side: Side, dag: string, steg: number, trykk: () => Promi
     await innen(10_000, `periode ${i + 1} av ${steg} mot ${dag}`, async () => (await side.locator('[data-mal-dato]').first().getAttribute('data-mal-dato')) !== foer)
   }
   await innen(10_000, `perioden med ${dag}`, () => viser(side, dag))
+}
+/** Hvor mange dager det er fra `fra` til `til`. */
+function dagerMellom(fra: string, til: string): number {
+  let n = 0
+  for (let d = fra; d < til; d = addDays(d, 1)) n++
+  return n
 }
 /** Uka med dagen i ukevisningen: U og T, så «Neste» så mange uker som dagen er frem. */
 async function ukaMed(side: Side, dag: string) {
@@ -487,18 +499,18 @@ const dagenViser = async (side: Side) => ((await dagen(side).locator('.dagen__da
  * Blar «Dagen i dag» fra i dag til dagen med «Neste dag»: ett trykk per dag, og hvert trykk må vise den neste
  * datoen før det neste.
  */
-async function dagenTil(side: Side, dag: string) {
+async function dagenTil(side: Side, dag: string, trykk: (l: Side) => Promise<void> = (l) => l.click()) {
   krev(dag >= I_DAG, `${dag} er før i dag`)
   await innen(10_000, `Dagen i dag viser ${I_DAG}`, async () => (await dagenViser(side)) === dato.lang(I_DAG))
   for (let d = addDays(I_DAG, 1); d <= dag; d = addDays(d, 1)) {
-    await dagen(side).getByRole('button', { name: 'Neste dag' }).click()
+    await trykk(dagen(side).getByRole('button', { name: 'Neste dag' }))
     const neste = dato.lang(d)
     await innen(10_000, `Dagen i dag viser ${d}`, async () => (await dagenViser(side)) === neste)
   }
 }
 /** Tom når Dagen i dag viser Alma på vakten D0; ellers hva den viser. */
-async function dagenViserAlma(side: Side, v: string): Promise<string> {
-  await dagenTil(side, D0)
+async function dagenViserAlma(side: Side, v: string, trykk?: (l: Side) => Promise<void>): Promise<string> {
+  await dagenTil(side, D0, trykk)
   const plass = () => dagen(side).locator('.dagen__plass', { hasText: VAKTNAVN[v]! }).first()
   try {
     await innen(15_000, 'Dagen i dag', async () => ((await plass().innerText()) as string).includes('Alma'))
@@ -540,10 +552,57 @@ async function kollegaSerVakten(side: Side, kall: string[], v: string, prefiks: 
   return `${mine.length} rader i Mine vakter; kall: ${[...new Set(kall)].join(', ')}`
 }
 
-// En kladd i Sandkasse fra før står urørt: kjøringen begynner ikke (Sandkasse har høyst én kladd).
-if (kladdFraFor !== '0') {
-  await punkt('Utgangspunktet: ingen kladd i Sandkasse fra før', async () => {
-    throw new Error(`Sandkasse har en kladd fra før; kjøringen rører den ikke (${kladdFraFor})`)
+/**
+ * Testforutsetningene, kontrollert før noe endres. Forløpet regner med Sandkasse slik `*_personal_utproving.sql` lager
+ * den: oppsettet som gjelder hver dag D0–D4, er pilotoppsettet (versjon 1; et nytt oppsett med de samme reglene er det
+ * samme), og medarbeiderne som er med i perioden, er de syntetiske derfra, med hele perioden, de samme
+ * kvalifikasjonene hver dag og uten vaktandel. Ellers kan forslaget, overtakelsen (A3, A10, A16) og byttet bli andre
+ * enn forløpet regner med, uten at appen feiler. Registreringene, datolåsene og varselvalgene i perioden settes til et
+ * kjent utgangspunkt av `nyGjennomgang` og tilbake av ryddingen; en kladd fra før rører kjøringen ikke.
+ */
+function forutsetningene(): string[] {
+  const avvik: string[] = []
+  if (kladdFraFor !== '0') avvik.push(`Sandkasse har en kladd fra før (${kladdFraFor}); kjøringen rører den ikke`)
+  const dager = `generate_series('${D0}'::date, '${D4}'::date, interval '1 day') d`
+  const annetOppsett = lokalSql(
+    s,
+    `select coalesce(string_agg(d::date::text, ', ' order by d), '') from ${dager}
+     where personal.regler_for('${sandkasse}', d::date) is distinct from (select o.regler from personal.oppsett o where o.fagmiljo_id = '${sandkasse}' and o.versjon = 1)`,
+  )
+  if (annetOppsett) avvik.push(`oppsettet er et annet enn pilotoppsettet (versjon 1) ${annetOppsett}`)
+  const fil = readdirSync('supabase/migrations').find((f) => f.endsWith('_personal_utproving.sql'))!
+  const kilde = /medarbeidere constant jsonb := '(\[[\s\S]*?\])';/.exec(readFileSync(join('supabase/migrations', fil), 'utf8'))
+  krev(kilde, `fant ikke de syntetiske medarbeiderne i ${fil}`)
+  const ventet = new Map((JSON.parse(kilde![1]!) as [string, string, string[]][]).map(([navn, , k]) => [navn, JSON.stringify([...k].sort())]))
+  const faktisk = JSON.parse(
+    lokalSql(
+      s,
+      `select coalesce(jsonb_object_agg(coalesce(m.syntetisk_navn, 'konto ' || m.id), jsonb_build_object(
+         'hele', (select bool_and(personal.aktiv_paa(m, d::date)) from ${dager}),
+         'kvalifikasjoner', (select jsonb_agg(distinct to_jsonb(personal.kvalifikasjoner_paa(m.id, d::date))) from ${dager}),
+         'vaktandel', coalesce((select v.plan from personal.vaktandeler v where v.medarbeider_id = m.id), '{"ordinary": [], "temporary": []}'::jsonb)
+           = '{"ordinary": [], "temporary": []}'::jsonb
+       )), '{}') from personal.medarbeidere m
+       where m.fagmiljo_id = '${sandkasse}' and exists (select 1 from ${dager} where personal.aktiv_paa(m, d::date))`,
+    ),
+  ) as Record<string, { hele: boolean; kvalifikasjoner: string[][]; vaktandel: boolean }>
+  for (const navn of ventet.keys()) if (!faktisk[navn]) avvik.push(`${navn} er ikke med i perioden`)
+  for (const [navn, f] of Object.entries(faktisk)) {
+    if (!ventet.has(navn)) avvik.push(`${navn} er med i perioden, men er ikke en av de syntetiske medarbeiderne`)
+    else {
+      if (!f.hele) avvik.push(`${navn} er ikke med hele perioden`)
+      const k = f.kvalifikasjoner.map((x) => JSON.stringify([...x].sort()))
+      if (k.length !== 1 || k[0] !== ventet.get(navn)) avvik.push(`${navn} har kvalifikasjonene ${[...new Set(k)].join(' / ')}, ikke ${ventet.get(navn)}`)
+      if (!f.vaktandel) avvik.push(`${navn} har en vaktandel`)
+    }
+  }
+  return avvik
+}
+// Er en forutsetning ikke oppfylt, begynner ikke kjøringen, og ingenting i Sandkasse endres.
+const avvik = forutsetningene()
+if (avvik.length) {
+  await punkt('Testforutsetningene i Sandkasse', async () => {
+    throw new Error(`ikke oppfylt, kjøringen begynner ikke og endrer ingenting: ${avvik.join('; ')}`)
   })
   rapport()
 }
@@ -875,14 +934,59 @@ try {
     const mkall = lyttPa(mobil, 'mobil')
     await h.medFordelingen(mobil)
     const tapp = (l: Side) => l.tap()
-    /** Dagsvisningen for dagen, med en adresse som fra en lenke, og kontroll av at det er den dagen som vises. */
+    // Bare berøring (K-UI-2): menyen, fanene, visningsvalget, «I dag» og «Neste», sløret som lukker bunnarket, «Lukk» i
+    // vurderingen og bryteren trykkes der de står på skjermen, uten adresser, taster eller programmatiske klikk. «Vis
+    // som» (prøvingens rollebytte, ikke en del av forløpet) og datofeltene i forslaget settes som felt.
+    /**
+     * Et valg i menyen, som på telefonen: menyknappen, eventuelt en gruppe, og valget. Menyen åpner i gruppen siden hører
+     * til, så den går først tilbake til hovedmenyen når den gjør det.
+     */
+    const viaMenyen = async (gruppe: string | null, valg: string) => {
+      await mobil.locator('button.menyknapp').tap()
+      await mobil.getByRole('button', { name: 'Lukk menyen' }).waitFor({ timeout: 10_000 })
+      const tilbake = mobil.getByRole('button', { name: 'Tilbake til hovedmenyen' })
+      if (await tilbake.isVisible()) await tilbake.tap()
+      if (gruppe) await mobil.locator('button.menyvalg', { hasText: gruppe }).tap()
+      await mobil.locator('a.menyvalg', { hasText: valg }).first().tap()
+    }
+    const kalenderKlar = () =>
+      innen(20_000, 'kalenderen', async () => (await mobil.locator('.kalender').count()) > 0 && (await mobil.locator('.kal__henter').count()) === 0)
+    /** En fane i kalenderen. */
+    const fane = async (navn: string) => {
+      await mobil.locator('a.kalenderfane', { hasText: navn }).tap()
+      await innen(10_000, `fanen ${navn}`, async () => (await mobil.locator('a.kalenderfane[aria-current="page"]').innerText()).includes(navn))
+    }
+    /** Visningen, med valget på visningsbryteren (på smal skjerm D, M og Å). */
+    const visning = async (kort: string, navn: RegExp) => {
+      const bryter = mobil.locator('.trinnbryter', { has: mobil.getByRole('slider', { name: 'Visning' }) })
+      await bryter.locator('.trinnbryter__valg', { hasText: new RegExp(`^${kort}$`) }).tap()
+      await innen(10_000, `visningen ${kort}`, async () => navn.test((await mobil.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''))
+    }
+    /** Dagsvisningen for dagen: fanen Kalender, «D», «I dag» og «Neste» til dagen, hvert trykk én periode frem og høyst én per dag. */
     const tilDagen = async (dag: string) => {
-      await tilKalenderen(mobil, `#/kalender/dag/${dag}`)
-      await innen(10_000, `dagsvisningen for ${dag}`, () => viser(mobil, dag))
+      await fane('Kalender')
+      await kalenderKlar()
+      await visning('D', /^Dag$/)
+      await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
+      await innen(10_000, `dagen i dag (${I_DAG})`, () => viser(mobil, I_DAG))
+      const grense = dagerMellom(I_DAG, dag)
+      for (let i = 0; !(await viser(mobil, dag)); i++) {
+        krev(i < grense, `${dag} er ikke nådd etter ${grense} trykk på «Neste»`)
+        const foer = await mobil.locator('[data-mal-dato]').first().getAttribute('data-mal-dato')
+        await mobil.getByRole('button', { name: 'Neste' }).tap()
+        await innen(10_000, `dagen etter ${foer}`, async () => ((await mobil.locator('[data-mal-dato]').first().getAttribute('data-mal-dato')) ?? '') > (foer ?? ''))
+      }
+    }
+    /** Lukker bunnarket med et trykk på sløret over arket, som en finger utenfor det. */
+    const lukkArket = async () => {
+      await mobil.locator('.ark-slor').tap({ position: { x: 12, y: 12 } })
+      await innen(5_000, 'bunnarket lukket', async () => (await mobil.locator('[role="dialog"]').count()) === 0)
     }
     try {
       await apunkt(`A14 smal skjerm: kollegaen registrerer Ferie ${D3} og Ønske om fri ${D2} i bunnarket, lyst og mørkt`, async () => {
-        await tilDagen(D3)
+        await mobil.goto(`${miljo!.url}/#/`)
+        await viaMenyen('Personal', 'Kalender')
+        await kalenderKlar()
         await visSomKollega(mobil, ALMA)
         await tilDagen(D3)
         await celle(mobil, ALMA, D3).tap()
@@ -893,22 +997,22 @@ try {
         })
         await boble(mobil).getByRole('button', { name: 'Ferie', exact: true }).tap()
         await h.iDb(ALMA, D3, 'ferie', mobil)
-        await lukkBoble(mobil)
+        await lukkArket()
         await tilDagen(D2)
         await celle(mobil, ALMA, D2).tap()
         await innen(5_000, 'bunnarket', () => boble(mobil).isVisible())
         await boble(mobil).getByRole('button', { name: 'Ønske om fri', exact: true }).tap()
         await h.iDb(ALMA, D2, 'onske-fri', mobil)
-        await lukkBoble(mobil)
+        await lukkArket()
         await iBeggeTema(mobil, 'a14-dagen')
       })
 
       await apunkt(`A15 smal skjerm med berøring: langt trykk og dra flytter Ønske om fri ${D2} → ${D1}; et kort trykk og et langt trykk uten bevegelse flytter ingenting`, async () => {
         // På smal skjerm er uka en dagsliste; flyttingen mellom datoer prøves i måneden (slippet tolkes likt i alle visningene).
-        await tilKalenderen(mobil)
-        await mobil.keyboard.press('m')
+        await fane('Kalender')
+        await visning('M', /^Måned$/)
+        await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
         const kilde = () => mobil.locator(`button.mkort[data-mal-person="${id(ALMA)}"][data-mal-dato="${D2}"]`)
-        await innen(10_000, 'måneden', async () => /måned/i.test((await mobil.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''))
         await blaFrem(mobil, D2, manederMellom(I_DAG, D2), () => mobil.getByRole('button', { name: 'Neste' }).tap(), async () => (await mobil.locator(`[data-mal-dato="${I_DAG}"]`).count()) > 0)
         await innen(10_000, 'måneden med Ønske om fri', () => kilde().isVisible())
         krev(await kilde().getAttribute('data-flytt'), 'kollegaens egen status kan ikke flyttes')
@@ -923,13 +1027,13 @@ try {
         await innen(5_000, 'bunnarket etter et kort trykk', () => boble(mobil).isVisible())
         krev(statusI(ALMA, D2) === 'onske-fri' && statusI(ALMA, D1) === '', 'et kort trykk flyttet statusen')
         await bilde(mobil, 'a15-kort-trykk')
-        await lukkBoble(mobil)
+        await lukkArket()
         // Et langt trykk uten bevegelse flytter ingenting.
         await langtTrykkOgDra(mobil, await midten(kilde()), null)
         await vent(500)
         krev(statusI(ALMA, D2) === 'onske-fri' && statusI(ALMA, D1) === '', 'et langt trykk uten bevegelse flyttet statusen')
         krev(!(await mobil.evaluate(() => document.documentElement.hasAttribute('data-drar'))), 'draget står etter at fingeren er løftet')
-        if (await boble(mobil).count()) await lukkBoble(mobil)
+        if (await boble(mobil).count()) await lukkArket()
         // Langt trykk og dra: statusen flyttes til datoen spissen står på.
         await langtTrykkOgDra(mobil, await midten(kilde()), await midten(mal))
         await h.iDb(ALMA, D1, 'onske-fri', mobil)
@@ -940,7 +1044,8 @@ try {
 
       await apunkt('A16 smal skjerm: Vaktfordeling med forslag, «Vis vurdering» og vaktbelastningen, justering og publisering, lyst og mørkt', async () => {
         await visSomVaktplanansvarlig(mobil)
-        await tilVaktfordelingen(mobil)
+        await fane('Vaktfordeling')
+        await innen(20_000, 'vaktfordelingen', async () => (await mobil.locator('.vaktfordeling[aria-busy="false"]').count()) > 0)
         const skjema = mobil.locator('.vaktfordeling__forslag')
         await skjema.getByLabel('Fra').fill(D0)
         await skjema.getByLabel('Til').fill(D4)
@@ -971,7 +1076,7 @@ try {
           })
           krev(r.topp >= 0 && (r.bunn <= r.hoyde + 1 || r.ruller), `vurderingen står utenfor skjermen i høyden uten å rulle: ${JSON.stringify(r)}`)
         })
-        await mobil.keyboard.press('Escape')
+        await dialog.getByRole('button', { name: /^Lukk / }).tap()
         await innen(5_000, 'vurderingen lukket', async () => (await dialog.count()) === 0)
         // Justeringen i dagsvisningen, med berøring.
         velgVakt()
@@ -980,17 +1085,19 @@ try {
         await innen(5_000, 'bunnarket', () => boble(mobil).isVisible())
         await boble(mobil).getByRole('button', { name: VAKTNAVN[v], exact: true }).tap()
         await overta(mobil, tapp)
-        await lukkBoble(mobil)
-        await tilVaktfordelingen(mobil)
+        await lukkArket()
+        await fane('Vaktfordeling')
+        await innen(20_000, 'vaktfordelingen', async () => (await mobil.locator('.vaktfordeling[aria-busy="false"]').count()) > 0)
         const udekket = await publiser(mobil, tapp)
         await iBeggeTema(mobil, 'a16-publisert')
         return `${udekket}; Alma ${VAKTNAVN[v]} ${D0}`
       })
 
       await apunkt('A17 smal skjerm: kollegaen i «Mine vakter» med påminnelsesvalgene, og forsiden, lyst og mørkt', async () => {
-        await tilKalenderen(mobil)
+        await fane('Kalender')
+        await kalenderKlar()
         await visSomKollega(mobil, ALMA)
-        await mobil.goto(`${miljo!.url}/#/kalender/mine`)
+        await fane('Mine vakter')
         await innen(20_000, 'Mine vakter', async () => (await mobil.locator(`.minevakter__uke a[href="#/kalender/dag/${D0}"]`).count()) > 0)
         await iBeggeTema(mobil, 'a17-mine-vakter')
         const varsler = mobil.locator('section.kalendervarsler')
@@ -998,7 +1105,7 @@ try {
         await paaminnelse.waitFor({ timeout: 30_000 })
         // Utgangspunktet (`nyGjennomgang`): påminnelsene er av, og ingen er lagt til.
         krev(!(await paaminnelse.isChecked()), 'påminnelsene er på fra før')
-        await paaminnelse.evaluate((e: HTMLInputElement) => e.click())
+        await varsler.locator('label.bryter', { hasText: 'Påminnelser om vakter og oppgaver' }).tap()
         const gruppe = varsler.getByRole('group', { name: VAKTNAVN[v] })
         await innen(15_000, 'påminnelsene på', async () => (await paaminnelse.isChecked()) && (await gruppe.locator('li').count()) === 0)
         await gruppe.getByRole('button', { name: 'Legg til påminnelse' }).tap()
@@ -1009,10 +1116,11 @@ try {
           krev(!ut.length, `påminnelsesvalgene utenfor skjermen: ${ut.join(', ')}`)
         })
         mkall.length = 0
-        await tilForsiden(mobil)
+        await viaMenyen(null, 'Forsiden')
+        await innen(30_000, 'Dagen i dag', async () => (await dagen(mobil).locator('.dagen__innhold, .dagen__tom').count()) > 0)
         await iBeggeTema(mobil, 'a17-forsiden')
         krev(!mkall.includes('personal_kladd'), 'kollegaen hentet kladden')
-        const avvik = await dagenViserAlma(mobil, v)
+        const avvik = await dagenViserAlma(mobil, v, tapp)
         krev(!avvik, avvik)
       })
     } finally {

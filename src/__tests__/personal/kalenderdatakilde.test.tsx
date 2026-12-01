@@ -109,7 +109,8 @@ vi.mock('../../personal/kalender/api', async (original) => {
   }
   return {
     ...ekte,
-    hentKalender: async (_fm: string, fra: string, til: string) => {
+    // Som `personal_kalender`, uten grunnlagets dørklokke (grunnlaget i testen har den heller ikke).
+    hentKalendersvar: async (_fm: string, fra: string, til: string) => {
       db.hentinger.push({ fra, til })
       const feil = db.feil.get(fra) ?? 0
       if (feil) {
@@ -118,7 +119,7 @@ vi.mock('../../personal/kalender/api', async (original) => {
       }
       const svar = [...db.celler.entries()].filter(([, c]) => c.entry.date >= fra && c.entry.date <= til).map(([k]) => les(k))
       if (db.vent) await db.vent
-      return svar
+      return { oppforinger: svar, grunnlagsklokke: null }
     },
     endreKalender: async (_fm: string, endringer: Endring[]) => {
       if (db.ventEndring) await db.ventEndring
