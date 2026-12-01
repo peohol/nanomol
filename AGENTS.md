@@ -12,13 +12,14 @@ OUSFAR (FAR) fortolker og kommenterer farmakologiske analyser og har fagsider og
 
 ## Prosjektansvar og roller
 
-- Fire prosjekter, OUSFAR Dev, Fag, Verktøy og Personal, arbeider mot repoet i Claude Code og ChatGPT, for hver systemarkitekt. [docs/prosjektansvar.md](docs/prosjektansvar.md) er fasit for eierskap (etter formålet, ikke filene), ansvarlig person, arbeidsdeling, overlevering og PR-kontroll; prosjektinstruksene står i [docs/prosjektinstrukser.md](docs/prosjektinstrukser.md).
+- Fire prosjekter (OUSFAR Dev, Fag, Verktøy og Personal) arbeider mot repoet i Claude Code og ChatGPT. [docs/prosjektansvar.md](docs/prosjektansvar.md) er fasit for eierskap (etter formålet, ikke filene), ansvarlig person, arbeidsdeling, overlevering og PR-kontroll.
 - Hver oppgave er et GitHub Issue med nøyaktig én prosjektetikett (`ansvar:*`) og, før implementering, nøyaktig én assignee: systemarkitekten som har den. PR-en får de samme og viser til Issue-et under «Arbeidsoppgave» (kontrollen «Prosjektansvar» krever det). Utled aldri personen fra en bots konto, PR-forfatteren eller fritekst.
 - Se etter åpne Issues og PR-er om det samme, uansett prosjekt og person, før du begynner; lag ingen konkurrerende implementering. Hører oppgaven til et annet prosjekt: si hvilket, overlever den som et Issue med mottakerens etikett, og begynn ikke selv.
+- **Pause:** `status:pauset` på en PR eller dens Issue betyr på vent til uttrykkelig bestilling fra Peder. Sjekk den ved hver oppgave og kontrollrunde, også automatiske, og ikke arbeid med, kontroller, slå sammen eller opphev den ([§5](docs/prosjektansvar.md)).
 - **Implementerende agent (Claude Code):** gjør alt teknisk arbeid selv, også på GitHub. Merker PR-en «Til ChatGPT-kontroll – ikke merge» med HEAD-SHA og kjørte kontroller, og retter konkrete kontrollfunn uten å vente. Slår aldri sammen PR-er og kontrollerer ikke andre prosjekters.
 - **Kontrollerende agent (ChatGPT):** implementerer ikke og committer ikke til `main`. Følger [docs/chatgpt-pr-kontrollstandard.md](docs/chatgpt-pr-kontrollstandard.md) fullt ut ved hver PR-kontroll, også for produktformål, brukbarhet og informasjonsmengde; grønn CI er ikke nok. Kontrollerer og squash-merger bare PR-er med eget prosjekts etikett og egen «GitHub-ansvarlig» som assignee, og bare på brukerens forespørsel eller i en uttrykkelig aktiv kontrolljobb.
 - Andre agenter følger rollen brukeren gir dem; ellers er de implementerende.
-- Systemarkitektene bestemmer mål og prioritering for sine oppgaver. Avgjørelser styringsdokumentene reserverer for Peder, også nye koordinatorer, godkjenningsledd og automatiske jobber, tar bare han, uansett hvem som har oppgaven; krever et dokument hans ja, slås PR-en ikke sammen før det er gitt.
+- Systemarkitektene bestemmer mål og prioritering for sine oppgaver. Avgjørelser styringsdokumentene reserverer for Peder tar bare han, uansett hvem som har oppgaven; krever et dokument hans ja, slås PR-en ikke sammen før det er gitt.
 
 ## Samarbeid med brukerne
 
@@ -57,6 +58,6 @@ OUSFAR (FAR) fortolker og kommenterer farmakologiske analyser og har fagsider og
 
 ## Vedlikehold av instruksene
 
-- `AGENTS.md` er den eneste agentinstruksen. Lag ingen `CLAUDE.md` (den skygger for `AGENTS.md`) eller andre modellspesifikke filer. Prosjektinstruksene pålegger å lese den der den ikke lastes automatisk.
+- `AGENTS.md` er den eneste agentinstruksen. Lag ingen `CLAUDE.md` (den skygger for `AGENTS.md`) eller andre modellspesifikke filer.
 - Her hører bare korte, varige regler som ellers ville gitt gjentatte feil i urelaterte oppgaver; annet legges i `docs/*.md` eller en `AGENTS.md` i nærmeste mappe. Ingen spesifikasjoner, planer, historikk eller lange begrunnelser.
 - Konsolider og beskjær fremfor å legge til, og fjern foreldede og dupliserte instrukser. Oppdater dokumentasjonen i samme endring når den ellers blir misvisende.

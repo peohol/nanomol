@@ -160,16 +160,47 @@ prosjektet overtar både videre arbeid og kontroll; det første prosjektet stopp
 sitt. Kontroll og sammenslåing venter til flyttingen er gjort.
 
 **Status uten nye verktøy.** Hvor en oppgave står, leses av GitHub-feltene som
-alt finnes; det trengs verken statusetiketter eller en egen tavle:
+alt finnes. Den eneste statusetiketten er `status:pauset` (se «Pause» under),
+og det trengs ingen egen tavle:
 
 | Status | Betyr | Søk |
 | --- | --- | --- |
-| Ledig | Åpent Issue uten assignee | [`is:issue is:open no:assignee`](https://github.com/peohol/ousfar/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee) |
-| Tildelt / Pågår | Åpent Issue med assignee, med eller uten en åpen PR | [`is:issue is:open assignee:peohol`](https://github.com/peohol/ousfar/issues?q=is%3Aissue+is%3Aopen+assignee%3Apeohol) (bytt bruker) |
-| Til kontroll | Åpen PR med etiketten «Til ChatGPT-kontroll – ikke merge» | [`is:pr is:open assignee:peohol`](https://github.com/peohol/ousfar/pulls?q=is%3Apr+is%3Aopen+assignee%3Apeohol) (bytt bruker) |
+| Ledig | Åpent Issue uten assignee, ikke pauset | [`is:issue is:open no:assignee -label:status:pauset`](https://github.com/peohol/ousfar/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Astatus%3Apauset) |
+| Tildelt / Pågår | Åpent Issue med assignee, med eller uten en åpen PR, ikke pauset | [`is:issue is:open assignee:peohol -label:status:pauset`](https://github.com/peohol/ousfar/issues?q=is%3Aissue+is%3Aopen+assignee%3Apeohol+-label%3Astatus%3Apauset) (bytt bruker) |
+| Til kontroll | Åpen PR med etiketten «Til ChatGPT-kontroll – ikke merge», ikke pauset | [`is:pr is:open assignee:peohol -label:status:pauset`](https://github.com/peohol/ousfar/pulls?q=is%3Apr+is%3Aopen+assignee%3Apeohol+-label%3Astatus%3Apauset) (bytt bruker) |
+| Pauset | Åpent Issue eller åpen PR med `status:pauset`; ingen aktiv kø | [`is:open label:status:pauset`](https://github.com/peohol/ousfar/issues?q=is%3Aopen+label%3Astatus%3Apauset) |
 | Ferdig | Issue-et er lukket, normalt av «Closes #N» når siste PR slås sammen | |
 
 En felles GitHub Projects-tavle kan legges oppå senere, men er ikke nødvendig.
+
+### Pause
+
+En oppgave kan settes på vent uten å lukkes, med etiketten `status:pauset`
+(vedtatt av Peder 30.11.2026). Den er en statusetikett, uavhengig av
+prosjektetiketten, og står under `statusetiketter` i
+[`.github/prosjektansvar.json`](../.github/prosjektansvar.json).
+
+- **Merking.** Issue-et og hver åpen PR som hører til det, får `status:pauset`,
+  og PR-ene settes til Draft. Prosjektetiketten, assignee, historikken, grenen
+  og den åpne tilstanden beholdes.
+- **Under pausen.** En pauset oppgave prioriteres, implementeres, følges opp,
+  kontrolleres og slås ikke sammen, og det gjelder også PR-er som hører til et
+  pauset Issue. Claude og ChatGPT sjekker etiketten på både PR-en og Issue-et
+  under «Arbeidsoppgave» ved hver oppgave og hver kontrollrunde. Automatiske
+  oppfølgingsrunder (planlagte kjøringer, abonnementer på PR-er, «sjekk igjen»)
+  hopper over pausede oppgaver. Ingen lager konkurrerende arbeid eller
+  opphever en pause på eget initiativ. Statusoversikter kan vise pausede
+  oppgaver for seg, men ikke som aktiv kø.
+- **Sperre.** Kontrollen «Prosjektansvar» er rød med tittelen «Pauset» så lenge
+  PR-en eller et Issue den viser til under «Arbeidsoppgave», har etiketten
+  (§6, punkt 4). Det hindrer sammenslåing også om Draft oppheves ved en feil,
+  og andre PR-er berøres ikke.
+- **Gjenopptakelse** krever uttrykkelig bestilling fra Peder for de berørte
+  oppgavene. Da fjernes etiketten fra Issue-et og PR-ene. Implementerende agent
+  kontrollerer gjeldende `main` og avhengighetene, oppdaterer koden og kjører
+  testene før PR-en settes klar for kontroll. Tidligere sikkerhetsporter og
+  ordinær uavhengig kontroll gjelder fortsatt.
+- **Draft alene betyr ikke** at en PR er pauset; bare etiketten gjør det.
 
 **Konflikter mellom parallelle løp.** Én gren per arbeidsløp, aldri direkte til
 `main`. Før en PR er klar: oppdatert base, grønne tester og avhengighetene
@@ -185,7 +216,8 @@ informasjonsutveksling.
 
 1. **Nøyaktig én prosjektetikett** på hver PR, også dokumentasjonsendringer og
    små feilrettinger: en av etikettene i §1, den samme som på Issue-et. Claude
-   setter den når PR-en opprettes.
+   setter den når PR-en opprettes. En statusetikett som `status:pauset` (§5)
+   kommer i tillegg og teller ikke som prosjektetikett.
 2. **Nøyaktig én assignee**, den samme som på Issue-et (§3). Claude setter den
    når PR-en opprettes.
 3. **PR-beskrivelsen** følger malen (`.github/pull_request_template.md`): øverst
@@ -199,8 +231,10 @@ informasjonsutveksling.
 4. **Den automatiske kontrollen** «Prosjektansvar» (`scripts/prosjektansvar.mjs`)
    består bare når PR-en har nøyaktig én gyldig prosjektetikett og nøyaktig én
    assignee blant systemarkitektene, og viser til minst ett Issue som har den
-   samme etiketten og den samme ene assignee-en. Ellers feiler den med en kort
-   forklaring av hva som må rettes. Regelsettet «Prosjektansvar» på `main` gjør
+   samme etiketten og den samme ene assignee-en. Den feiler også så lenge PR-en
+   eller et av disse Issue-ene har en sperrende statusetikett (i dag
+   `status:pauset`, §5), uansett når PR-en ble opprettet. Ellers feiler den med
+   en kort forklaring av hva som må rettes. Regelsettet «Prosjektansvar» på `main` gjør
    den påkrevd før sammenslåing. Den kontrollerer bare merkingen, ikke om den er
    riktig, og ikke hvem som faktisk ba om arbeidet; det vurderer ChatGPT.
 5. **Betrodd kjøring.** En PR kan ikke endre det som vurderer den selv:
@@ -248,7 +282,8 @@ informasjonsutveksling.
    PR-ens assignee («GitHub-ansvarlig» i prosjektinstruksen), kontrollerer og
    slår sammen PR-en, etter [PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md).
    Ved «sjekk igjen» eller «alle åpne PR-er» hentes hele køen, men bare egen
-   kombinasjon av etikett og assignee kontrolleres. Har PR-en virkninger utenfor
+   kombinasjon av etikett og assignee kontrolleres, og aldri en pauset PR eller
+   en PR til et pauset Issue (§5). Har PR-en virkninger utenfor
    eget område (som felles CSS), kontrollerer det samme prosjektet også dem. Et
    annet prosjekt kan bli orientert, men gjør ingen parallell kontroll. Dette er
    en avgrensning i instruksene, ikke en teknisk lesesperre.
@@ -274,7 +309,7 @@ informasjonsutveksling.
    `package.json` for å føre en versjon, så PR-er fra ulike prosjekter kan slås
    sammen i hvilken som helst rekkefølge uten konflikt i endringsloggen.
 10. **Etikettene i GitHub** følger `.github/prosjektansvar.json`, der hvert
-    prosjekt har etikett, navn, farge og beskrivelse. Når fila endres på
+    prosjekt og hver statusetikett har etikett, navn, farge og beskrivelse. Når fila endres på
     `main`, oppretter arbeidsflyten `.github/workflows/prosjektetiketter.yml`
     etiketter som mangler, og retter farge og beskrivelse. Den kjører bare fra
     `main`, kan ikke skrive statuser eller check runs, og sletter eller omdøper
@@ -358,5 +393,7 @@ kontroller eller unntak:
   samme og viser til Issue-et.
 - Etiketten og assignee-en sier hvilket ChatGPT-prosjekt som kontrollerer og
   slår sammen; «sjekk igjen» betyr bare egen kombinasjon.
+- `status:pauset` på PR-en eller Issue-et betyr på vent: ingen arbeid, kontroll
+  eller sammenslåing før Peder uttrykkelig ber om å gjenoppta.
 - Hører noe til et annet prosjekt: si hvilket, overlever med et issue, og la det
   være.

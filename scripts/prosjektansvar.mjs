@@ -40,6 +40,14 @@
  *   eller flyttet. Vurderer på nytt alle åpne PR-er som viser til det, så en
  *   grønn kontroll aldri blir stående på et foreldet grunnlag.
  *
+ * **Statusetiketter.** En statusetikett (`statusetiketter` i regelfila, som
+ * `status:pauset`) kommer i tillegg til prosjektetiketten og teller aldri som
+ * en. Har den `sperrer`, blir kontrollen rød så lenge PR-en eller et Issue den
+ * viser til under «Arbeidsoppgave», har den, også for PR-er fra før
+ * overgangen. Den sperrer derfor sammenslåing selv om Draft oppheves ved en
+ * feil, og blir grønn igjen når etiketten er fjernet. Etikettendringer på PR-en
+ * og på Issue-et utløser begge en ny vurdering.
+ *
  * **Etikettene.** Regelfila er også fasiten for selve etikettene i GitHub
  * (navn, farge og beskrivelse). `node scripts/prosjektansvar.mjs etiketter`,
  * kjørt av `.github/workflows/prosjektetiketter.yml` når fila endres på `main`,
@@ -59,31 +67,43 @@ export const KONTROLLNAVN = 'Prosjektansvar'
 
 /** Alt som begynner slik, regnes som et forsøk på prosjektetikett, også en feilstavet. */
 const PREFIKS = 'ansvar:'
+/** Statusetikettene begynner slik, så de aldri kan forveksles med en prosjektetikett. */
+const STATUSPREFIKS = 'status:'
 /** GitHub godtar høyst så mange tegn i navnet og beskrivelsen av en etikett. */
 const NAVN_MAKS = 50
 const BESKRIVELSE_MAKS = 100
 
 /**
  * Leser og sjekker `.github/prosjektansvar.json`.
- * @returns {{ prosjekter: Map<string, string>, etiketter: Map<string, { navn: string, farge: string, beskrivelse: string }>, systemarkitekter: Map<string, string> }}
+ * @returns {{ prosjekter: Map<string, string>, etiketter: Map<string, { navn: string, farge: string, beskrivelse: string }>, statusetiketter: Map<string, { navn: string, farge: string, beskrivelse: string, sperrer: boolean }>, systemarkitekter: Map<string, string> }}
  *   `prosjekter` gir prosjektnavnet for hver etikett, `etiketter` hele oppføringen.
+ *   `statusetiketter` er valgfri i fila og tom når den mangler.
  */
 export function lesRegler(tekst = readFileSync(new URL(`../${REGLER_STI}`, import.meta.url), 'utf8')) {
-  const { prosjekter, systemarkitekter } = JSON.parse(tekst)
-  const ordbok = (verdi, hva, gyldig) => {
-    if (!verdi || typeof verdi !== 'object' || Array.isArray(verdi) || Object.keys(verdi).length === 0) throw new Error(`${REGLER_STI}: «${hva}» mangler eller er tom.`)
+  const { prosjekter, statusetiketter = {}, systemarkitekter } = JSON.parse(tekst)
+  const ordbok = (verdi, hva, gyldig, tom = false) => {
+    if (!verdi || typeof verdi !== 'object' || Array.isArray(verdi) || (!tom && Object.keys(verdi).length === 0)) throw new Error(`${REGLER_STI}: «${hva}» mangler eller er tom.`)
     for (const [nøkkel, innhold] of Object.entries(verdi)) if (!nøkkel.trim() || !gyldig(innhold)) throw new Error(`${REGLER_STI}: ugyldig «${hva}»: ${nøkkel}.`)
     return new Map(Object.entries(verdi))
   }
   const tekstfelt = (v, maks = Infinity) => typeof v === 'string' && v.trim().length > 0 && v.length <= maks
-  const etiketter = ordbok(prosjekter, 'prosjekter', (p) => Boolean(p) && typeof p === 'object' && tekstfelt(p.navn) && /^[0-9a-f]{6}$/.test(p.farge) && tekstfelt(p.beskrivelse, BESKRIVELSE_MAKS))
-  for (const etikett of etiketter.keys()) {
-    if (!etikett.startsWith(PREFIKS)) throw new Error(`${REGLER_STI}: prosjektetiketten ${etikett} skal begynne med ${PREFIKS}.`)
-    if (etikett.length > NAVN_MAKS || etikett !== etikett.trim()) throw new Error(`${REGLER_STI}: prosjektetiketten ${etikett} kan ikke opprettes i GitHub (høyst ${NAVN_MAKS} tegn, uten mellomrom først eller sist).`)
+  const etikettfelt = (e) => Boolean(e) && typeof e === 'object' && tekstfelt(e.navn) && /^[0-9a-f]{6}$/.test(e.farge) && tekstfelt(e.beskrivelse, BESKRIVELSE_MAKS)
+  /** Etikettene i en del av fila: riktig prefiks, og navn GitHub kan opprette. */
+  const etikettdel = (verdi, hva, slag, prefiks, gyldig, tom) => {
+    const del = ordbok(verdi, hva, gyldig, tom)
+    for (const etikett of del.keys()) {
+      if (!etikett.startsWith(prefiks)) throw new Error(`${REGLER_STI}: ${slag} ${etikett} skal begynne med ${prefiks}.`)
+      if (etikett.length > NAVN_MAKS || etikett !== etikett.trim()) throw new Error(`${REGLER_STI}: ${slag} ${etikett} kan ikke opprettes i GitHub (høyst ${NAVN_MAKS} tegn, uten mellomrom først eller sist).`)
+    }
+    return del
   }
+  const etiketter = etikettdel(prosjekter, 'prosjekter', 'prosjektetiketten', PREFIKS, etikettfelt)
+  const status = etikettdel(statusetiketter, 'statusetiketter', 'statusetiketten', STATUSPREFIKS, (e) => etikettfelt(e) && [undefined, true, false].includes(e.sperrer), true)
+  const utdrag = ({ navn, farge, beskrivelse }) => ({ navn, farge, beskrivelse })
   return {
     prosjekter: new Map([...etiketter].map(([etikett, p]) => [etikett, p.navn])),
-    etiketter: new Map([...etiketter].map(([etikett, { navn, farge, beskrivelse }]) => [etikett, { navn, farge, beskrivelse }])),
+    etiketter: new Map([...etiketter].map(([etikett, e]) => [etikett, utdrag(e)])),
+    statusetiketter: new Map([...status].map(([etikett, e]) => [etikett, { ...utdrag(e), sperrer: e.sperrer === true }])),
     systemarkitekter: ordbok(systemarkitekter, 'systemarkitekter', (navn) => tekstfelt(navn)),
   }
 }
@@ -93,10 +113,14 @@ const REGLER = lesRegler()
 export const PROSJEKTETIKETTER = REGLER.prosjekter
 /** GitHub-brukerne som kan være ansvarlige, med navnet de har i meldingene. */
 export const SYSTEMARKITEKTER = REGLER.systemarkitekter
+/** Statusetikettene, som `status:pauset`, med om de sperrer sammenslåing. */
+export const STATUSETIKETTER = REGLER.statusetiketter
 
 const PAA_NYTT = 'Kontrollen kjøres på nytt når PR-en eller Issue-et endres.'
 const DOK = 'docs/prosjektansvar.md'
-const oppramsing = (liste) => (liste.length < 2 ? liste.join('') : `${liste.slice(0, -1).join(', ')} eller ${liste.at(-1)}`)
+const ramsOpp = (ord) => (liste) => (liste.length < 2 ? liste.join('') : `${liste.slice(0, -1).join(', ')} ${ord} ${liste.at(-1)}`)
+const oppramsing = ramsOpp('eller')
+const opplisting = ramsOpp('og')
 const unike = (liste) => [...new Set(liste.map((e) => e.trim()))]
 const person = (login, regler) => `${regler.systemarkitekter.get(login) ?? login} (${login})`
 
@@ -134,6 +158,35 @@ export function vurderAnsvarlige(ansvarlige, regler = REGLER, hvem = 'PR-en') {
   return { ok: true, login, melding: `${person(login, regler)} er ansvarlig.` }
 }
 
+/**
+ * De sperrende statusetikettene (som `status:pauset`) blant etikettene på en
+ * PR eller et Issue, med navnet slik det står i regelfila. Store og små
+ * bokstaver teller ikke, som i GitHub.
+ * @param {string[]} etiketter Navnene på alle etikettene.
+ * @returns {string[]}
+ */
+export function sperrendeEtiketter(etiketter, regler = REGLER) {
+  const har = new Set(etiketter.map((e) => e.trim().toLowerCase()))
+  return [...regler.statusetiketter].filter(([etikett, { sperrer }]) => sperrer && har.has(etikett.toLowerCase())).map(([etikett]) => etikett)
+}
+
+/**
+ * Vurderer de sperrende statusetikettene på PR-en og Issue-ene den viser til.
+ * @param {{ hvem: string, etiketter: string[] }[]} merket PR-en og Issue-ene.
+ * @returns {{ sperret: string[], feil: string[] }} Etikettene som sperrer, og én forklaring per etikett.
+ */
+export function vurderSperrer(merket, regler = REGLER) {
+  const sperret = []
+  const feil = []
+  for (const [etikett, { navn }] of regler.statusetiketter) {
+    const hvem = merket.filter((m) => sperrendeEtiketter(m.etiketter, regler).includes(etikett)).map((m) => m.hvem)
+    if (hvem.length === 0) continue
+    sperret.push(etikett)
+    feil.push(`${navn}: ${opplisting(hvem)} har etiketten ${etikett}, som sperrer kontroll og sammenslåing. Etiketten fjernes fra både PR-en og Issue-et først når arbeidet uttrykkelig er gjenopptatt (${DOK}). ${PAA_NYTT}`)
+  }
+  return { sperret, feil }
+}
+
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
@@ -159,7 +212,8 @@ export function arbeidsoppgaver(tekst, repo) {
  *   begynte å gjelde, eller `null` når det ennå ikke gjelder.
  * @param {string} a.repo `eier/navn`.
  * @param {string[]} [a.etterligning] Funn fra `finnEtterligning`; de er alltid feil.
- * @returns {{ ok: boolean, overgang: boolean, feil: string[], advarsler: string[], melding: string }}
+ * @returns {{ ok: boolean, overgang: boolean, sperret: string[], feil: string[], advarsler: string[], melding: string }}
+ *   `sperret` er de sperrende statusetikettene (som `status:pauset`) på PR-en eller Issue-ene.
  */
 export function vurderPr({ pr, saker, aktivertKl, repo, etterligning = [], regler = REGLER }) {
   const etikett = vurderEtiketter(pr.etiketter, regler)
@@ -196,8 +250,15 @@ export function vurderPr({ pr, saker, aktivertKl, repo, etterligning = [], regle
     }
   }
 
+  const merket = [{ hvem: 'PR-en', etiketter: pr.etiketter }]
+  for (const nummer of numre) {
+    const sak = saker.get(nummer)
+    if (sak && !sak.erPr) merket.push({ hvem: `Issue #${nummer}`, etiketter: sak.etiketter })
+  }
+  const sperre = vurderSperrer(merket, regler)
+
   const overgang = !aktivertKl || Date.parse(pr.opprettet) < Date.parse(aktivertKl)
-  const feil = [...(etikett.ok ? [] : [etikett.melding]), ...(overgang ? [] : eierskap), ...etterligning]
+  const feil = [...sperre.feil, ...(etikett.ok ? [] : [etikett.melding]), ...(overgang ? [] : eierskap), ...etterligning]
   const advarsler = overgang
     ? eierskap.map((m) => `PR-en ble opprettet før kravet om ansvarlig og arbeidsoppgave gjaldt, og kan fullføres uten. ${m}`)
     : []
@@ -210,7 +271,7 @@ export function vurderPr({ pr, saker, aktivertKl, repo, etterligning = [], regle
   } else {
     melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}) og kontrollerer den i ChatGPT-prosjektet ${etikett.prosjekt}.`
   }
-  return { ok, overgang, feil, advarsler, melding }
+  return { ok, overgang, sperret: sperre.sperret, feil, advarsler, melding }
 }
 
 // ------------------------------------------------------- Etterligning
@@ -354,7 +415,11 @@ export async function prerForSha(github, repo, sha) {
   return (await alle(github, `repos/${repo}/pulls?state=open`)).filter((pr) => pr.head.sha === sha)
 }
 
-const tittelFor = (v) => (v.ok ? (v.advarsler.length ? 'Godkjent, med advarsler' : 'Godkjent') : `${v.feil.length} feil må rettes`)
+/** Tittelen på resultatet: navnet på en sperrende statusetikett (som «Pauset») går foran antall feil. */
+const tittelFor = (v, regler = REGLER) => {
+  if (v.sperret?.length) return opplisting(v.sperret.map((e) => regler.statusetiketter.get(e)?.navn ?? e))
+  return v.ok ? (v.advarsler.length ? 'Godkjent, med advarsler' : 'Godkjent') : `${v.feil.length} feil må rettes`
+}
 
 /**
  * Skriver commit-statusen «Prosjektansvar», som regelsettet krever, på
@@ -405,7 +470,7 @@ export async function vurderOgMeld(github, repo, rå, gren, lenke) {
 // ------------------------------------------------------------ Etikettene
 
 /**
- * Gjør prosjektetikettene i GitHub like regelfila: oppretter en som mangler,
+ * Gjør prosjekt- og statusetikettene i GitHub like regelfila: oppretter en som mangler,
  * og retter navnets store og små bokstaver, farge og beskrivelse på en som
  * avviker. Sletter eller omdøper aldri en etikett som ikke står i fila, så
  * eldre Issues og PR-er beholder sin.
@@ -413,7 +478,7 @@ export async function vurderOgMeld(github, repo, rå, gren, lenke) {
  */
 export async function synkEtiketter(github, repo, regler = REGLER) {
   const logg = []
-  for (const [navn, { farge, beskrivelse }] of regler.etiketter) {
+  for (const [navn, { farge, beskrivelse }] of [...regler.etiketter, ...regler.statusetiketter]) {
     const sti = `repos/${repo}/labels/${encodeURIComponent(navn)}`
     const finnes = await github(sti, { finnes: true })
     if (!finnes) {
