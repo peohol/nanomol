@@ -85,10 +85,14 @@
    «Forkast endringer» og «Gjennomgå endringer» alltid er innen rekkevidde. */
 .personalregler__lagring {
   position: sticky;
-  bottom: calc(var(--rom-3) + env(safe-area-inset-bottom));
+  /* `--pilletopp` er toppen av versjonspilla der den kan ligge under linjen (smal skjerm). */
+  bottom: calc(var(--pilletopp, 0px) + var(--rom-3) + env(safe-area-inset-bottom));
   z-index: 1;
-  display: grid;
-  gap: var(--rom-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-2) var(--rom-4);
   padding: var(--rom-3) var(--rom-4);
   border: var(--kant) solid var(--linje-kontroll);
   border-radius: var(--runding-panel);
@@ -96,8 +100,32 @@
   box-shadow: var(--skygge-toppmeny);
 }
 
+/* Feilene står på en egen linje mellom teksten og knappene. */
+.personalregler__lagring > .skjemafeil {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.personalregler__lagring > .personalregler__knapper {
+  order: 2;
+  margin-left: auto;
+}
+
 :root[data-dokk] .personalregler__lagring {
-  bottom: var(--dokk-offset);
+  bottom: max(var(--dokk-offset), calc(var(--pilletopp, 0px) + var(--rom-3)));
+}
+
+/* På smal skjerm fyller linjen bredden, så den står over versjonspilla
+   nederst til høyre (`endringslogg.css`, og `toppmeny.css` når dokken har
+   sidens handlinger). 1.875rem er pillas høyde. */
+@media (max-width: 47.99rem) {
+  .personalregler__lagring {
+    --pilletopp: calc(var(--rom-5) + 1.875rem);
+  }
+
+  :root[data-dokk] .app:has(.toppmeny__spor > *) .personalregler__lagring {
+    --pilletopp: calc(var(--rom-4) + var(--dokkhoyde) + var(--rom-3) + 1.875rem);
+  }
 }
 
 .personalregler__lagring p,
@@ -152,8 +180,6 @@
 }
 
 .personalregler__tabelltittel {
-  padding-bottom: var(--rom-1);
-  text-align: left;
   font-weight: var(--vekt-halvfet);
 }
 

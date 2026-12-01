@@ -139,7 +139,7 @@ helgefilteret).
   er små bokstaver og bindestrek, for lange tekster og for mange elementer,
   og tekst som ligner et fødselsnummer.
 - **Fast bemanning** (P7c, migrasjonen
-  `20261201150000_personal_fast_bemanning.sql`): det valgfrie feltet
+  `20261201160000_personal_fast_bemanning.sql`): det valgfrie feltet
   `fixedStaffing` (sannhetsverdi) i `regler` sier at bemanningsbehovene er et
   fast fagmiljøoppsett, så fanen Regler ikke viser redigeringen av dem. Det
   endrer ingen validering eller tilgang. Migrasjonen gir Sandkasse en ny

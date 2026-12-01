@@ -147,30 +147,32 @@ function Prognoser({ prognoser, status, stilling }: { prognoser: ReturnType<type
       {prognoser.map((p) => {
         const tittel = `Forventet andel av ${status(p.statusId)} (prognose)`
         return (
-          <div key={p.statusId} className="personaltabell__ramme">
-            <table className="personaltabell" aria-label={tittel}>
-              <caption className="personalregler__tabelltittel">{tittel}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Stilling</th>
-                  <th scope="col" className="personaltabell__tall">
-                    Nå
-                  </th>
-                  <th scope="col" className="personaltabell__tall">
-                    Etter endringen
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {p.rader.map((r) => (
-                  <tr key={r.stilling}>
-                    <th scope="row">{stilling(r.stilling)}</th>
-                    <td className="personaltabell__tall">{prosent(r.for_)}</td>
-                    <td className="personaltabell__tall">{prosent(r.etter)}</td>
+          <div key={p.statusId} className="personalregler__endring">
+            <p className="personalregler__tabelltittel">{tittel}</p>
+            <div className="personaltabell__ramme">
+              <table className="personaltabell" aria-label={tittel}>
+                <thead>
+                  <tr>
+                    <th scope="col">Stilling</th>
+                    <th scope="col" className="personaltabell__tall">
+                      Nå
+                    </th>
+                    <th scope="col" className="personaltabell__tall">
+                      Etter endringen
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {p.rader.map((r) => (
+                    <tr key={r.stilling}>
+                      <th scope="row">{stilling(r.stilling)}</th>
+                      <td className="personaltabell__tall">{prosent(r.for_)}</td>
+                      <td className="personaltabell__tall">{prosent(r.etter)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       })}
