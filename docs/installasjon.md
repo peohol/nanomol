@@ -29,11 +29,9 @@ Ved produktaksepten 1. desember 2026 åpnet OUSFAR seg fra Hjem-skjermen med
 en linje øverst med sidetittel, adresse og meny, mens andre webapper på samme
 telefon åpnet uten.
 
-**Hva linjen er.** Kan ikke Chrome lage en ekte app (en WebAPK), lager den en
-snarvei. En snarvei til en side som ber om `standalone`, får visningen
-`minimal-ui` i stedet (`ShortcutInfo::UpdateDisplayMode` i Chromium), og det
-er nettopp en linje med tittel, adresse og meny. At visningen ble `minimal-ui`
-og ikke en vanlig fane, viser at Chrome fikk lest manifestet.
+**Hva linjen er.** Linjen med tittel, adresse og meny er Chromes visning
+`minimal-ui`. Chrome gir en installert side den når manifestet ikke ber om
+noe annet, eller når appen er laget uten manifestet.
 
 **Det som var i orden.** Manifestet, ikonene og forsiden svarte 200 i
 produksjonen, uten innlogging, med riktig innholdstype, også for Googles
@@ -42,37 +40,51 @@ og PNG-ikoner i 192 og 512. Chromium fant ingen hindringer for installasjon
 (`Page.getInstallabilityErrors` tomt) i et produksjonsbygg lokalt. Appen
 navigerer ikke ut av området, og innloggingen skjer i appen.
 
-**Den sannsynlige årsaken.** Manifestet hadde også `favicon.svg` med
-`sizes: any`. Chrome velger ikon etter den størrelsen telefonen vil ha
-(`ManifestIconSelector` i Chromium): et PNG-ikon i nøyaktig den størrelsen
-først, ellers et SVG-ikon i vilkårlig størrelse foran et PNG-ikon som må
-skaleres. Bare telefoner som vil ha nøyaktig 192 punkter, fikk PNG-ikonet;
-de fleste fikk SVG-ikonet, og det var det appen skulle lages av. SVG-filen
-har ingen egen størrelse, bare et lerret på 48 × 48. En av webappene som
-virket på samme telefon, har et maskerbart ikon, som Chrome prøver først, og
-lerretet i SVG-en er 512 × 512. Feiler lagingen av appen, lager Chrome en
-snarvei i stedet (`WebApkInstallService::OnFinishedInstall`).
+**Første forsøk (PR #675).** Manifestet hadde også `favicon.svg` med
+`sizes: any`, som Chrome velger foran et PNG-ikon som må skaleres
+(`ManifestIconSelector`). Det ble byttet med PNG-ikoner, også maskerbare.
+Det løste ikke problemet.
 
-Dette er ikke bekreftet på en telefon ennå. Rettingen fjerner SVG-ikonet fra
-manifestet (det er fortsatt fanens ikon i nettleseren) og legger til
-maskerbare PNG-ikoner, så Chrome alltid velger et PNG-ikon i en størrelse som
-holder, på samme måte som for appene som virket.
+**Det `chrome://webapks` viste etterpå (fysisk telefon).** OUSFAR er
+installert som WebAPK, men med tom «Manifest URL», tomme farger og
+`minimal-ui`; mdeditz på samme telefon har manifestadressen, fargene og
+`standalone`. Chrome har altså laget appen uten manifestet, slik den gjør
+for en vanlig nettside (en «DIY»-app). Lagingen av appen fant derfor ikke
+manifestet, eller fikk ikke hentet eller tolket det, selv om produksjonen
+leverer det riktig.
+
+### Midlertidig installasjonsprøve
+
+For å skille installasjonsveien fra manifestet er manifestet, ikonene og
+tjenestearbeideren uendret, og systemarkitektene har en egen knapp:
+
+- `src/installasjon/installasjonsvakt.ts` lytter etter `beforeinstallprompt`
+  og `appinstalled` fra oppstarten, før innloggingen (først i `main.tsx`,
+  utenfor innloggingsveggen). Hendelsen stoppes ikke (`preventDefault`), så
+  Chrome oppfører seg som før for alle.
+- Hovedmenyen → Apputvikling → «Installer OUSFAR» (bare systemarkitekter)
+  åpner `Installasjonsprove`: knappen åpner Chromes egen dialog med den lagrede
+  hendelsen, og er avslått når Chrome ikke har sendt den. Det finnes ingen
+  annen installasjonsvei der.
+- Vinduet viser om hendelsen er mottatt, visningsmodusen
+  (`display-mode`), manifestadressen siden oppgir, hentingen av manifestet
+  uten informasjonskapsler (status, innholdstype, feltene med adressene løst
+  opp), om tjenestearbeideren styrer siden, nettleseren, og hva som skjedde
+  ved hvert forsøk, også `appinstalled`.
+- Uteblir `beforeinstallprompt`, er ikke manifestet dermed ugyldig: Chrome
+  sender den ikke når appen alt er installert, og heller ikke alltid ellers.
+
+Prøven fjernes når årsaken er funnet.
 
 ### Kontroll på en Android-telefon
 
-En snarvei som alt er laget, blir ikke en app av seg selv. Den gamle må
-fjernes og appen installeres på nytt:
-
-1. Hold fingeren på OUSFAR-ikonet på Hjem-skjermen og velg «Avinstaller» eller
-   «Fjern».
-2. Åpne `ousfar.vercel.app` i Chrome og logg inn.
-3. Trykk på menyen (de tre prikkene) og velg «Installer og lag en snarvei».
-   Vinduet skal vise OUSFAR med det runde ikonet og valget «Installer». Står
-   det «Installer siden som en app» eller «Kan ikke installere denne appen»,
-   er feilen der ennå.
-4. Velg «Installer» og vent på meldingen om at appen er installert.
-5. Åpne OUSFAR fra Hjem-skjermen. Det skal ikke være noen linje med adresse
-   over appen, og OUSFAR skal stå i telefonens appliste
-   (Innstillinger → Apper).
-6. Kontroller at du fortsatt er logget inn, gå mellom noen sider, og åpne et
-   varsel om det kommer et.
+1. Avinstaller OUSFAR helt: hold fingeren på ikonet og velg «Avinstaller».
+   Kontroller i `chrome://webapks` at OUSFAR ikke står der lenger.
+2. Åpne `ousfar.vercel.app` i Chrome (ikke i appen) og logg inn som
+   systemarkitekt. Vent noen sekunder på siden.
+3. Menyen → Apputvikling → «Installer OUSFAR». Se om beforeinstallprompt er
+   mottatt, og hva som står ved «Henting» og feltene under.
+4. Er knappen på: trykk den og velg «Installer» i Chromes dialog.
+5. Åpne OUSFAR fra Hjem-skjermen. Se etter adresselinjen, og kontroller i
+   `chrome://webapks` at «Manifest URL» er satt og «Display Mode» er
+   `standalone`.
