@@ -57,6 +57,7 @@ import { lesListe } from '../farmakologiportalen/synk'
 import type { Bivirkning, Bivirkningsdata } from '../bivirkninger/modell'
 import { thcRegelsettutgave } from './hjelp/thcgrunnlag'
 import { MALEENHET } from '../enheter/Maleenhet'
+import { glemBildet, oppdaterOgTaVare } from '../oppdatering/bevaring'
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -2458,6 +2459,51 @@ describe('kortene i farmakokinetikken', () => {
     expect(within(nytt).queryByLabelText('Overskrift')).toBeNull()
     expect(nytt.textContent).toContain(VEILEDNING)
     expect(nytt.querySelector('[data-ikon="fenomenologi"]')).not.toBeNull()
+  })
+
+  it('åpner bare figuren som ble trykket på i et fast kort, også når to faste kort har den samme figuren, og etter «Oppdater nå»', async () => {
+    const user = userEvent.setup()
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Syntetisk kurve</title><circle cx="5" cy="5" r="4"/></svg>'
+    // Kort tekst: kortene har ikke mer å vise, og er faste, med figuren rett under tittelen.
+    const data = (tilstand: Tilstand): Stoffsidedata => {
+      const grunn = side(tilstand)
+      const kort = (id: string, tittel: string, bildetekst: string) =>
+        utgave(id, {
+          infoside: 'hs',
+          panel: 'farmakokinetikk',
+          posisjon: 0,
+          elementtype: 'kinetikkort',
+          data: { tittel, dokument: { type: 'doc', content: [{ type: 'figur', attrs: { svg }, content: [{ type: 'figurtekst', content: [{ type: 'text', text: bildetekst }] }] }] } },
+        })
+      return { ...grunn, elementer: [...grunn.elementer, kort('k1', 'Absorpsjon', 'Bildetekst A'), kort('k2', 'Metabolisme', 'Bildetekst B')] }
+    }
+    const visSiden = async () => {
+      vis('amitriptylin', kilde({ data }))
+      await finnVerdi('10–20 nmol/L')
+    }
+    const apnet = async () => {
+      const vinduer = await screen.findAllByRole('dialog', { name: 'Syntetisk kurve' })
+      expect(vinduer).toHaveLength(1)
+      return vinduer[0]!.querySelector('.figurforstorrelse__tekst')!.textContent
+    }
+    for (const [kortet, bildetekst] of [['Metabolisme', 'Bildetekst B'], ['Absorpsjon', 'Bildetekst A']] as const) {
+      await visSiden()
+      await apneSkuff(user, 'Farmakokinetikk')
+      const region = screen.getByRole('region', { name: 'Farmakokinetikk' })
+      const knapper = within(region).getAllByRole('button', { name: /Vis figuren større/ })
+      expect(knapper).toHaveLength(2)
+      expect(screen.queryByRole('button', { name: kortet, expanded: false })).toBeNull()
+      await user.click(knapper[kortet === 'Absorpsjon' ? 0 : 1]!)
+      expect(await apnet()).toBe(bildetekst)
+      expect(oppdaterOgTaVare(vi.fn())).toBe(true)
+      cleanup()
+      glemBildet()
+      await visSiden()
+      expect(await apnet()).toBe(bildetekst)
+      await user.click(screen.getByRole('button', { name: 'Lukk figuren' }))
+      expect(screen.queryByRole('dialog', { name: 'Syntetisk kurve' })).toBeNull()
+      cleanup()
+    }
   })
 })
 

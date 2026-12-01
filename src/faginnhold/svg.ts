@@ -95,13 +95,13 @@ const PRESENTASJONSATTRIBUTTER = new Set(PRESENTASJON)
 
 /**
  * Det som kan stå i CSS: presentasjonsegenskapene og noen få til, som
- * tegneprogrammene skriver. Ikke `width` og `height`: på roten ville de gi
- * figuren en annen størrelse i noen nettlesere enn den i fila.
+ * tegneprogrammene skriver, og geometrien i SVG 2 (`width` og `height` på et
+ * rektangel). Rotens størrelse kan CSS ikke endre ({@link laasRotstorrelse}).
  */
 const CSS_EGENSKAPER = new Set([
   ...PRESENTASJON,
   'font', 'font-feature-settings', 'font-kerning', 'line-height', 'text-transform', 'transform-box',
-  'marker', 'mask-type', 'enable-background', 'x', 'y', 'cx', 'cy', 'r', 'rx', 'ry',
+  'marker', 'mask-type', 'enable-background', 'x', 'y', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height',
 ])
 
 const ATTRIBUTTER = new Set([
@@ -481,6 +481,31 @@ function rensStiler(element: Element): void {
   })
 }
 
+/** Om et stilark i figuren setter `width` eller `height`, på hva det enn er. */
+function stilarkMedStorrelse(element: Element): boolean {
+  return element.barn.some(
+    (b) => typeof b !== 'string' && (b.navn === 'style' ? b.barn.some((x) => typeof x === 'string' && /[{;](width|height):/.test(x)) : stilarkMedStorrelse(b)),
+  )
+}
+
+const STORRELSE_I_CSS = /^(width|height):/
+
+/**
+ * Roten beholder størrelsen i fila også når CSS prøver å endre den: `width`
+ * og `height` i rotens egen stil fjernes, og setter et stilark dem (som kan
+ * gjelde roten, eller bare rektanglene), får roten dem i stilen med
+ * `!important`, som går foran stilarkene. Geometrien til resten av figuren
+ * står urørt.
+ */
+function laasRotstorrelse(rot: Element, { bredde, hoyde }: Naturligstorrelse): void {
+  const stil = rot.attrs.find(([navn]) => navn === 'style')?.[1] ?? ''
+  const egne = stil.split(';').filter((d) => d !== '' && !STORRELSE_I_CSS.test(d))
+  const laast = stilarkMedStorrelse(rot) ? [`width:${somTall(bredde)}px !important`, `height:${somTall(hoyde)}px !important`] : []
+  const ny = [...egne, ...laast].join(';')
+  const uten = rot.attrs.filter(([navn]) => navn !== 'style')
+  rot.attrs = ny === '' ? uten : rot.attrs.some(([navn]) => navn === 'style') ? rot.attrs.map(([n, v]) => [n, n === 'style' ? ny : v]) : [...uten, ['style', ny]]
+}
+
 /** Formene: de tegner noe selv. */
 const FORMER = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon'])
 
@@ -550,6 +575,7 @@ function rensUtenMinne(kilde: string): Svgutfall {
     const naturlig = rensRot(rot)
     if (!naturlig) return { ok: false, feil: FEIL.storrelse }
     rensStiler(rot)
+    laasRotstorrelse(rot, naturlig)
     if (!harTegning(rot)) return { ok: false, feil: FEIL.tom }
     const svg = skriv(rot)
     if (svg.length > SVG_MEST) return { ok: false, feil: forStor(svg.length) }

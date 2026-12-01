@@ -626,9 +626,10 @@ regler med de tillatte egenskapene (presentasjonsegenskapene og noen få
 skriftegenskaper), med verdier som bare kan bruke farge-, transformasjons-,
 regne- og filterfunksjonene og `url(#id)`; `@`-regler (`@import`,
 `@font-face`, `@keyframes`, `@media`), animasjoner og overganger i CSS og alt
-som kan hente noe (`image-set`, `url(https://…)`) fjernes. `width` og `height`
-er ikke tillatt i CSS, så et stilark ikke kan gi roten en annen størrelse i
-noen nettlesere enn den i fila. En figur er høyst 500 kB
+som kan hente noe (`image-set`, `url(https://…)`) fjernes. Geometrien i CSS
+(`width` og `height` på et rektangel) står, men roten beholder størrelsen i
+fila: `width` og `height` i rotens egen stil fjernes, og setter et stilark dem,
+får roten dem i stilen med `!important` (`laasRotstorrelse`). En figur er høyst 500 kB
 etter rensingen; fila er høyst 5 MB (vinduet leser ikke en større fil), og
 treet høyst 256 nivåer dypt og 200 000 deler stort. Rensingen gir alltid et
 utfall med grunnen, aldri et unntak. Den gjøres når figuren velges, når

@@ -818,13 +818,23 @@ describe('størrelsen på figurene', () => {
     // Små positive mål blir aldri 0, og enhetene regnes om til piksler.
     expect(roten('width="0.05" height="0.02"')).toEqual([rot('0.05', '0.02', '0 0 0.05 0.02'), { bredde: 0.05, hoyde: 0.02 }])
     expect(roten('width="0.001in" height="1e-1cm"')).toEqual([rot('0.096', '3.77953', '0 0 0.096 3.77953'), { bredde: 0.096, hoyde: 3.77953 }])
-    // CSS kan ikke gi roten en annen størrelse enn den i fila.
-    const [medCss] = roten('width="10" height="20" style="width:500px;height:5px;fill:red"', '<style>svg{width:1px;height:1px;fill:blue}</style><rect width="1" height="1" style="width:3px"/>')
-    expect(medCss).toBe('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 10 20" style="fill:red">')
-    expect(rensSvg(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><style>svg{width:1px;fill:blue}</style><rect width="1" height="1"/></svg>`)).toMatchObject({
+    // CSS kan ikke gi roten en annen størrelse enn den i fila: rotens egen stil mister den,
+    // og setter et stilark størrelse, låses roten med !important.
+    expect(roten('width="10" height="20" style="width:500px;fill:red;height:5px"')[0]).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 10 20" style="fill:red">',
+    )
+    expect(roten('width="10" height="20" style="width:500px"', '<style>svg{width:1px;height:1px;fill:blue}</style><rect width="1" height="1"/>')[0]).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" viewBox="0 0 10 20" style="width:10px !important;height:20px !important">',
+    )
+    // Geometrien i CSS for resten av figuren står, i stilark og i stil.
+    const stolper = rensSvg(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><style>.bar{width:20px;height:70px;fill:red}</style><rect class="bar" x="10" y="10"/><rect x="50" y="10" style="width:20px;height:70px;fill:blue"/></svg>',
+    )
+    expect(stolper).toMatchObject({
       ok: true,
-      svg: expect.stringContaining('<style>svg{fill:blue}</style>'),
+      svg: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" style="width:100px !important;height:100px !important"><style>.bar{width:20px;height:70px;fill:red}</style><rect class="bar" x="10" y="10"/><rect x="50" y="10" style="width:20px;height:70px;fill:blue"/></svg>',
     })
+    expect(renset(renset(stolper.ok ? stolper.svg : ''))).toBe(stolper.ok && stolper.svg)
     // Det som er for lite til å sees eller for stort til å tegnes, avvises med grunnen.
     const feil = 'Figuren har en størrelse som ikke kan vises. Bredden og høyden må være fra 0,01 til 100\u00a0000 piksler.'
     for (const mal of ['width="0.001" height="10"', 'width="10" height="200000"', 'viewBox="0 0 1 1e-9"', 'width="1e-300" height="1"']) {

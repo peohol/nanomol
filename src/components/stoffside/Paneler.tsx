@@ -457,6 +457,8 @@ function Kortserie<T>({
       oppsummering: kanApnes ? type.oppsummering(kort, kontekst) : undefined,
       className: type.klasse?.(kort),
     }
+    // Hvert kort har sitt eget område, åpnet eller fast, så figurene i det tas vare på for seg (`Figur`).
+    const iKortet = (visning: ReactNode) => <Bevaringsomrade navn={`kort:${element.id}`}>{visning}</Bevaringsomrade>
     // Ankeret søket peker på står inne i kortet, så å gå dit åpner også kortet.
     const innhold = (
       <div id={elementAnker(element.id)} className="infokort__innhold">
@@ -465,7 +467,7 @@ function Kortserie<T>({
             navn={navn}
             element={element}
             redigerer={redigerer}
-            visning={<Bevaringsomrade navn={`kort:${element.id}`}>{type.visning(kort)}</Bevaringsomrade>}
+            visning={iKortet(type.visning(kort))}
             ekstra={
               <>
                 {i > 0 && (
@@ -519,7 +521,7 @@ function Kortserie<T>({
             )}
           />
         ) : (
-          (type.fast ?? type.visning)(kort)
+          iKortet((type.fast ?? type.visning)(kort))
         )}
         <Kortreferanser element={element} />
       </div>
