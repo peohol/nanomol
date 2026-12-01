@@ -48,6 +48,8 @@ kjernen og stegene ikke henter noe fra faginnholdet selv.
 | `src/faginnhold/lagring.ts`, `lesing.ts` | Kallene appen gjør for å endre og lese, og konflikter gjort om til en egen feil |
 | `src/faginnhold/paneler.ts` | Panelene 1–7 og formen på hver elementtype |
 | `src/faginnhold/riktekst.ts` | Rikteksten: nodene og merkene som er tillatt, rensing og ren tekst |
+| `src/faginnhold/svg.ts` | Figurene: SVG renset etter en tillatt-liste, også for agentene i kurateringsgrenene |
+| `src/components/stoffside/Figurnode.tsx`, `Figurvindu.tsx` | Figuren i editoren, og vinduet som setter den inn (filutforskeren eller dra og slipp) |
 | `src/faginnhold/stoffside.ts` | En fagside satt sammen: panelene, nummereringen og publiseringsrekkefølgen |
 | `src/faginnhold/sok.ts` | Indekseringen, rangeringen og søket, for siden og hele kunnskapsbasen |
 | `src/faginnhold/globaltSok.ts` | Lesingen og indekseringen av hele kunnskapsbasen for det globale søket |
@@ -562,7 +564,7 @@ Tillatt er avsnitt, overskrifter i to nivåer (vist ett og to nivåer under
 den nærmeste overskriften rundt teksten, se `UnderOverskrift`), sitater,
 skillelinjer, linjeskift, punkt- og nummererte lister, fet, kursiv,
 understreket, senket og hevet skrift, kode, lenker (bare `http(s)`),
-siteringer og konsentrasjoner. Alt leses gjennom `rensDokument` før det vises.
+siteringer, konsentrasjoner og figurer. Alt leses gjennom `rensDokument` før det vises.
 Spesialtegnene i editorens tegnmeny (`src/faginnhold/spesialtegn.ts`) har de
 samme gruppene og tegnene som i mdeditz.
 
@@ -594,6 +596,109 @@ finner tallet som i kilden. I editoren merkes en konsentrasjon med knappen
 «Konsentrasjon» (markert tekst som «50–200 nmol/L» fyller ut feltene), og står
 som i kilden, på aksentflate med stiplet strek så det som er merket, synes. Hva kuratoren
 merker, står i `docs/kuratorprotokoll.md` («Konsentrasjonene i teksten»).
+
+**Figurene** er SVG-tegninger i teksten, på en egen linje og midtstilt, med en
+valgfri bildetekst rett under (Peder 2026-11-30, #655). En figur er en egen
+node med SVG-en og nøyaktig én bildetekst, som kan være tom og har det samme
+innholdet som et avsnitt: tekst med formatering, siteringer, konsentrasjoner
+og lenker.
+
+```json
+{ "type": "figur", "attrs": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 200\">…</svg>" },
+  "content": [{ "type": "figurtekst", "content": [{ "type": "text", "text": "Plasmakonsentrasjon over tid " }, { "type": "sitering", "attrs": { "referanser": ["<id>"] } }] }] }
+```
+
+Bildeteksten kan også stå rett i figuren (`"content": [{ "type": "text", … }]`);
+den legges da i en `figurtekst`. SVG-en renses etter en tillatt-liste
+(`src/faginnhold/svg.ts`) til en statisk tegning: bare tegneelementene i SVG
+(former, tekst, gradienter, mønstre, utsnitt, markører og filtre), med
+lenker bare til noe i figuren (`#id`) og bare på elementene som viser til noe
+(`use`, `textPath`, gradientene, mønstrene og filtrene); står både `href` og
+`xlink:href`, gjelder `href`, som i SVG 2. Punktbilder (`image`) tas ikke
+med, heller ikke innebygde (`data:image/…`): de kan være animerte (GIF, APNG,
+WebP), og en figur er en statisk tegning. Står det ingenting igjen som tegner
+(en form, tekst eller en `use` som viser til noe), avvises figuren, både i
+vinduet og fra agentene, så en fil med bare et lenket bilde ikke lagres som en
+tom figur. Skript, hendelser (`on…`), `foreignObject`,
+SMIL-animasjoner, metadata, kommentarer og navnerommene fra tegneprogrammene
+fjernes. Stilarkene og `style`-attributtene bygges opp på nytt av vanlige
+regler med de tillatte egenskapene (presentasjonsegenskapene og noen få
+skriftegenskaper), med verdier som bare kan bruke farge-, transformasjons-,
+regne- og filterfunksjonene og `url(#id)`; `@`-regler (`@import`,
+`@font-face`, `@keyframes`, `@media`), animasjoner og overganger i CSS og alt
+som kan hente noe (`image-set`, `url(https://…)`) fjernes. Geometrien i CSS
+(`width` og `height` på et rektangel) står, men roten beholder størrelsen i
+fila: `width` og `height` i rotens egen stil fjernes, og setter et stilark dem,
+får roten dem i stilen med `!important` (`laasRotstorrelse`). En figur er høyst 500 kB
+etter rensingen; fila er høyst 5 MB (vinduet leser ikke en større fil), og
+treet høyst 256 nivåer dypt og 200 000 deler stort. Rensingen gir alltid et
+utfall med grunnen, aldri et unntak. Den gjøres når figuren velges, når
+agentene skriver den, og hver gang teksten leses, og figuren vises alltid som
+`<img>`, der nettleseren verken kjører skript eller henter noe. Kan den ikke
+brukes, står bildeteksten igjen som et avsnitt. Teksten i figurens `<title>` er
+det skjermlesere leser; uten den er bildeteksten beskrivelsen. Figuren står på
+en lys flate i begge temaene, siden en SVG ofte har svarte streker uten
+bakgrunn.
+
+**Størrelsen** (Peder 2026-11-30, #663). Som standard («Auto») vises figuren i
+sin egen størrelse: `width` og `height` i fila (med enhetene `px`, `pt`, `mm`,
+`cm`, `in` …), det som mangler av dem regnet ut av forholdet i `viewBox`,
+ellers 300 × 150, som nettleseren gjør; `auto`, prosent og 0 gir ingen
+størrelse. Rensingen skriver denne størrelsen inn i rotelementet som `width` og
+`height` i piksler (seks gjeldende sifre) og en gyldig `viewBox` (`0 0 bredde
+høyde` når fila mangler den). Tallene i en gyldig `viewBox` står som i fila,
+bare med mellomrom mellom, siden en avrunding ville flytte tegningen. Slik
+tegner nettleseren figuren like stor som visningene regner med, også for
+uvanlige filer. En side under 0,01 eller over
+100 000 piksler (`FIGURSIDE`) avvises med grunnen. Bredden kan også velges i
+prosent av innholdsbredden i kortet, som `attrs.bredde` på figurnoden: et helt
+tall fra 10 til 100 (`FIGURBREDDE`); uten den er figuren «Auto», og SVG-en
+endres ikke. Uansett er figuren aldri bredere enn kortet og aldri høyere enn
+70 % av den synlige skjermhøyden (`70dvh`, ellers `70vh`), og forholdet mellom
+bredde og høyde bevares, så den verken strekkes eller beskjæres
+(`.figur__flate` i `infoside.css`, regnet ut i CSS av bredden og forholdet som
+`Figurbilde` setter). Bredden velges i lista «Bredde» i vinduet når figuren
+settes inn eller byttes, og ved figuren i editoren, der den vises med en gang;
+byttes SVG-en, beholdes bredden. En bredde som ikke kan brukes, blir «Auto»
+når teksten leses. Historikken viser bredden sammen med figuren.
+
+**Full størrelse.** I lesemodus er figuren en knapp som åpner den i et modalt
+lag (`Figurforstorrelse`, `Modallag` med `arbeidsflate`: nesten hele vinduet,
+hele skjermen på mobil). Hele figuren vises først, så stor som flaten gir
+plass til, med bildeteksten og referansene under. Den forstørres med knappene
+øverst (Forminsk, Hele figuren, Forstørr), Ctrl/⌘ og musehjulet, to fingre på
+styreflaten eller berøringsskjermen, dobbeltklikk og tastene + og −; 0 viser
+hele figuren igjen. En forstørret figur flyttes ved å dra, med hjulet og med
+piltastene. Figuren tegnes i den størrelsen den vises i, så strekene er skarpe,
+høyst ti ganger hele figuren og 16 000 piksler på den lengste siden. Laget står
+åpent igjen etter en oppdatering av appen.
+
+Figurene hører til fagsidene. Noden finnes bare i editorene der knappen er
+slått på (`figurer` i `Rikteksteditor`, som standard der referansene er), og
+tekstene i diskusjonene, idéene og gruppeoppgavene renses med
+`rensDokument(…, { figurer: false })` når de lagres og leses: en figur som
+limes inn der, blir bildeteksten sin.
+
+I editoren på fagsidene setter knappen «Figur» inn en figur der markøren står
+når vinduet åpnes: vinduet tar imot en SVG-fil fra filutforskeren eller dratt
+og sluppet, og viser den slik den blir lagret. Vinduet, fila og stedet i
+teksten (eller figuren som byttes) tas vare på ved «Oppdater nå», med et
+fingeravtrykk av utkastet slik det var; er utkastet som kommer tilbake, et
+annet — også med samme lengde, som når to figurer har byttet plass — sier
+vinduet fra i stedet for å sette figuren inn et annet sted. Utkastet tas vare
+på én gang (skjemaets utgangspunkt er bare et fingeravtrykk), og får det ikke
+plass i fanen, lastes siden ikke på nytt (`docs/oppdatering.md`). Markøren står så i bildeteksten, der knappen
+«Referanse» setter inn en sitering som ellers i teksten. Enter i bildeteksten
+gir et nytt avsnitt under figuren, og Backspace først i den velger figuren.
+Knappene ved figuren bytter den og fjerner den. Søket finner bildeteksten:
+`les_stoffer`, som søket i hele kunnskapsbasen leser, gir figurene uten SVG-en
+(`attrs.svg` er tom), så hver figur ikke går til hver bruker med søket;
+`les_stoff` gir dem som før, og bredden står i begge. Historikken og sammenligningen av utgaver viser
+figurene i et kort som et eget felt, med tittelen, størrelsen, et
+fingeravtrykk og bredden, så det synes når en figur er satt inn, byttet,
+fjernet eller har fått en annen bredde. Agentene setter inn figurer, med
+bredden, med `skriv` i kurateringsgrenene
+(`docs/kurateringsgrener.md`, «Figurer»).
 
 **Redigeringen.** Administratorer får knappen «Rediger». Knappene for å endre
 vises først når utkastet er hentet, og alt lagres som utkast mot revisjonen

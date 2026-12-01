@@ -203,6 +203,8 @@
   --flate: #fffdf8; /* kort, paneler, felt */
   --flate-hevet: #efe8da; /* ikonsirkler, sekundærknapper, søkefelt */
   --flate-toppmeny: rgb(255 253 248 / 0.6); /* over backdrop-blur */
+  /* Under figurene på fagsidene: lyst i begge temaene, så strekene i en SVG synes. */
+  --flate-figur: #fffdf8;
   --linje: #e2d9c7; /* hårlinjer, kortkanter */
   --linje-sterk: #d3c8b2; /* innrykkslinjer */
   /* Kanten som alene viser hvor et felt eller en knapp er (WCAG 1.4.11). */
@@ -324,6 +326,7 @@
   --flate: #151a21;
   --flate-hevet: #1c232c;
   --flate-toppmeny: rgb(21 26 33 / 0.6);
+  --flate-figur: #ece7dc;
   --linje: #29313c;
   --linje-sterk: #3a4452;
   --linje-kontroll: #6e7987;

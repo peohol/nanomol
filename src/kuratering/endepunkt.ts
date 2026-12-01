@@ -23,6 +23,7 @@ import { join } from 'node:path'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Greninfo } from '../kurateringsko/modell.js'
 import { bearer, erSystemarkitekt, hvem, serverklient, svar, type Arkitektsjekk, type Githubsjekk, type Miljo } from '../server/tilgang.js'
+import { harFigurer, rensFigurer } from '../faginnhold/svg.js'
 import { AGENTHANDLINGER, AGENTHANDLINGSNAVN, KLIENT_ID } from './handlinger.js'
 
 export const MCP_PROTOKOLL = '2025-06-18'
@@ -38,7 +39,18 @@ export async function utforHandling(klient: SupabaseClient, nokkel: string, hand
   if (data !== undefined && (data === null || typeof data !== 'object' || Array.isArray(data))) {
     return { ok: false, status: 400, kode: '22023', feil: 'Argumentene må være et JSON-objekt.' }
   }
-  const { data: svaret, error } = await klient.rpc('kuratering_agent', { nokkel, handling, data: data ?? {} })
+  // Figurene renses her, før databasen ser dem, og en figur som ikke kan
+  // brukes, avvises med grunnen, så agenten kan rette den
+  // (`docs/kurateringsgrener.md`, «Figurer»). Rensingen gjøres bare for en
+  // nøkkel databasen kjenner, så endepunktet ikke gjør arbeidet for hvem som helst.
+  if (harFigurer(data)) {
+    const { data: kjent, error: nokkelfeil } = await klient.rpc('kuratering_agent_kjent', { nokkel })
+    if (nokkelfeil) return feilutfall(nokkelfeil.code, nokkelfeil.message, 'Databasen svarte med en feil.')
+    if (kjent !== true) return { ok: false, status: 403, kode: '42501', feil: 'Agentnøkkelen er ukjent eller ikke lenger gyldig.' }
+  }
+  const figurer = rensFigurer(data ?? {})
+  if (figurer.feil.length > 0) return { ok: false, status: 400, kode: '22023', feil: `Figurene kunne ikke brukes. ${figurer.feil.join(' ')}` }
+  const { data: svaret, error } = await klient.rpc('kuratering_agent', { nokkel, handling, data: figurer.verdi })
   if (error) return feilutfall(error.code, error.message, 'Databasen svarte med en feil.')
   // En handling som må lagre utfallet av en feil (publiseringen blokkerer
   // grenen med grunnen), svarer `{ok: false, kode, feil}` i stedet for å kaste den.

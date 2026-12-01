@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { useJevnligSjekk } from '../hooks/useJevnligSjekk'
-import { oppdaterOgTaVare } from '../oppdatering/bevaring'
+import { oppdaterOgTaVare, type Oppdateringsvalg } from '../oppdatering/bevaring'
 import { klargjoring as appensKlargjoring, type Klargjoring } from '../oppdatering/forberedelse'
 import { berortAvNyVersjon, gjeldendeSide, lyttEtterSide, vedRoligOyeblikk, ventPaaRo } from '../oppdatering/sider'
 import { hentUtlagtBygg, KJORER, nyVersjon, type Byggopplysninger } from '../oppdatering/versjon'
@@ -20,6 +20,12 @@ export const STILLE_ETTER = 1_000
 
 /** Oppdaterer i stillhet: det brukeren holdt på med, kommer tilbake, men ikke rulleplassen på siden hen forlot. */
 const oppdaterIStillhet = () => oppdaterOgTaVare(undefined, { rulling: false })
+
+/** Oppdaterer med «Oppdater nå», eller «Oppdater likevel» når det brukeren holder på med, ikke lot seg ta vare på. */
+const oppdaterMedValg = (valg?: Oppdateringsvalg) => oppdaterOgTaVare(undefined, valg)
+
+/** Svaret fra en oppdatering: `false` når det brukeren holder på med, ikke lot seg ta vare på, og siden står. */
+type Oppdatering = boolean | void
 
 /** En ny versjon som er funnet, og om den ble funnet fordi en del av appen ikke lot seg laste. */
 interface Funnet {
@@ -80,12 +86,18 @@ export function useOversteLag(aktiv: boolean): HTMLElement | null {
  * tilbake (`src/oppdatering/`). En oppdatering i stillhet tar vare på det
  * samme, bortsett fra rullingen.
  *
+ * Lar det brukeren holder på med, seg ikke ta vare på — lagringen i fanen er
+ * full, som den kan bli med et stort utkast med mange figurer — lastes siden
+ * ikke på nytt. Meldingen sier fra, så brukeren kan lagre først og prøve
+ * igjen, eller velge «Oppdater likevel» og miste det som ikke er lagret. Det
+ * gjelder også en oppdatering i stillhet.
+ *
  * Står den i appens rot, virker den også på innloggingssiden.
  */
 export function Oppdateringsmelding({
   aktiv = !import.meta.env.DEV,
   hent = hentUtlagtBygg,
-  oppdater = oppdaterOgTaVare,
+  oppdater = oppdaterMedValg,
   oppdaterStille = oppdaterIStillhet,
   stilleEtter = STILLE_ETTER,
   klargjoring = appensKlargjoring,
@@ -93,8 +105,8 @@ export function Oppdateringsmelding({
   /** Av i utviklingsserveren, som ikke legger ut noen versjonsfil. */
   aktiv?: boolean
   hent?: () => Promise<Byggopplysninger | null>
-  oppdater?: () => void
-  oppdaterStille?: () => void
+  oppdater?: (valg?: Oppdateringsvalg) => Oppdatering
+  oppdaterStille?: () => Oppdatering
   stilleEtter?: number
   klargjoring?: Klargjoring
 }) {
@@ -102,6 +114,8 @@ export function Oppdateringsmelding({
   const [oppdaterer, setOppdaterer] = useState(false)
   /** Den nye versjonen lot seg ikke hente da brukeren trykket «Oppdater nå». */
   const [ikkeHentet, setIkkeHentet] = useState(false)
+  /** Det brukeren holder på med, lot seg ikke ta vare på, og siden ble ikke lastet på nytt. */
+  const [ikkeBevart, setIkkeBevart] = useState(false)
   const nyttBygg = ny?.bygg ?? null
   const byggRef = useRef(nyttBygg)
   byggRef.current = nyttBygg
@@ -156,7 +170,10 @@ export function Oppdateringsmelding({
         () => {
           avbryt = null
           const bygg = byggRef.current
-          if (!document.querySelector('dialog[open]') && bygg && klargjoring.klar(bygg)) return oppdaterStille()
+          if (!document.querySelector('dialog[open]') && bygg && klargjoring.klar(bygg)) {
+            if (oppdaterStille() !== false) return
+            setIkkeBevart(true)
+          }
           // Et vindu står åpent, eller den nye versjonen er ikke hentet ennå:
           // neste rolige øyeblikk.
           if (bygg) void klargjoring.start(bygg)
@@ -179,7 +196,7 @@ export function Oppdateringsmelding({
   const vinduApent = lag !== document.body
   const berort = ny.lastefeil || berortAvNyVersjon(ny.bygg.endringer, KJORER.oppdatering, side, vinduApent)
   // Har brukeren trykket «Oppdater nå», blir meldingen stående til siden lastes.
-  if (!oppdaterer && (venter || !berort)) return null
+  if (!oppdaterer && !ikkeBevart && (venter || !berort)) return null
 
   const bygg = ny.bygg
   return createPortal(
@@ -188,25 +205,37 @@ export function Oppdateringsmelding({
         <strong>En ny versjon av OUSFAR er klar{bygg.versjon ? ` (${bygg.versjon})` : ''}.</strong>{' '}
         {ikkeHentet
           ? 'Fikk ikke hentet den. Sjekk nettforbindelsen og prøv igjen. Det du holder på med, blir stående.'
-          : 'Oppdater for å ta den i bruk. Det du holder på med, blir stående.'}
+          : ikkeBevart
+            ? 'Det du holder på med, er for stort til å tas vare på gjennom oppdateringen. Lagre det først og prøv igjen, eller oppdater likevel og mist det som ikke er lagret.'
+            : 'Oppdater for å ta den i bruk. Det du holder på med, blir stående.'}
       </p>
-      <button
-        type="button"
-        className="oppdateringsmelding__knapp"
-        disabled={oppdaterer}
-        onClick={() => {
-          setOppdaterer(true)
-          setIkkeHentet(false)
-          void klargjoring.start(bygg).then((klar) => {
-            if (klar) return oppdater()
-            setOppdaterer(false)
-            setIkkeHentet(true)
-          })
-        }}
-      >
-        <Ikon navn="reset" storrelse="ui" />
-        {oppdaterer ? 'Oppdaterer …' : ikkeHentet ? 'Prøv igjen' : 'Oppdater nå'}
-      </button>
+      {[false, ...(ikkeBevart && !oppdaterer ? [true] : [])].map((likevel) => (
+        <button
+          key={String(likevel)}
+          type="button"
+          className="oppdateringsmelding__knapp"
+          disabled={oppdaterer}
+          onClick={() => {
+            setOppdaterer(true)
+            setIkkeHentet(false)
+            void klargjoring.start(bygg).then((klar) => {
+              if (klar && oppdater(likevel ? { likevel } : undefined) !== false) return
+              setOppdaterer(false)
+              if (klar) setIkkeBevart(true)
+              else setIkkeHentet(true)
+            })
+          }}
+        >
+          <Ikon navn="reset" storrelse="ui" />
+          {likevel
+            ? 'Oppdater likevel'
+            : oppdaterer
+              ? 'Oppdaterer …'
+              : ikkeHentet || ikkeBevart
+                ? 'Prøv igjen'
+                : 'Oppdater nå'}
+        </button>
+      ))}
     </div>,
     lag,
   )

@@ -119,24 +119,40 @@ export function taBilde(): Oppdateringsbilde {
   return { tatt: Date.now(), eier, verdier, rulling: rulling.filter((r) => r.topp > 0) }
 }
 
+/** Valgene for `oppdaterOgTaVare`. */
+export interface Oppdateringsvalg {
+  /** Uten den tas ikke rulleplassene med. */
+  rulling?: boolean
+  /** Last siden på nytt selv om det brukeren holder på med, ikke lot seg ta vare på. */
+  likevel?: boolean
+}
+
 /**
  * Tar bildet, legger det i fanen og laster siden på nytt, med den nye
  * versjonen. Uten `rulling` tas ikke rulleplassene med: ved en oppdatering i
  * stillhet rett etter at brukeren gikk til en ny side, hører de til siden hen
  * forlot.
+ *
+ * Lar bildet seg ikke legge i fanen — fordi lagringen er full, som den kan bli
+ * med et stort utkast med mange figurer, eller ikke finnes — lastes siden
+ * bare på nytt når det ikke var noe å ta vare på utenom rulleplassene, eller
+ * med `likevel`. Ellers står siden som den er, med utkastet, og svaret er
+ * `false`, så brukeren kan lagre først (`Oppdateringsmelding`).
  */
 export function oppdaterOgTaVare(
   lastInn: () => void = () => window.location.reload(),
-  { rulling = true }: { rulling?: boolean } = {},
-): void {
+  { rulling = true, likevel = false }: Oppdateringsvalg = {},
+): boolean {
+  let bilde: Oppdateringsbilde | null = null
   try {
-    const bilde = taBilde()
+    bilde = taBilde()
     if (!rulling) bilde.rulling = []
     sessionStorage.setItem(LAGRINGSNOKKEL, JSON.stringify(bilde))
   } catch {
-    // Uten lagring i fanen oppdateres det likevel; det er viktigere enn å huske.
+    if (!likevel && bilde && Object.keys(bilde.verdier).length > 0) return false
   }
   lastInn()
+  return true
 }
 
 /* --- Etter oppdateringen -------------------------------------------------- */

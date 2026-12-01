@@ -8,18 +8,23 @@
  * understreking, senket og hevet skrift, kode, overskrifter i to nivåer,
  * sitater, punktlister, nummererte lister, skillelinjer, lenker,
  * referanser, direktelenker (lenkebrikker til en diskusjon, en idé eller en
- * kommentar, se `src/direktelenker/`) og konsentrasjoner (tall med enhet som
- * vises i måleenheten leseren har valgt, se `src/enheter/konsentrasjon.ts`).
+ * kommentar, se `src/direktelenker/`), konsentrasjoner (tall med enhet som
+ * vises i måleenheten leseren har valgt, se `src/enheter/konsentrasjon.ts`)
+ * og figurer (SVG på en egen linje, med en valgfri bildetekst, se `svg.ts`).
  * Fontstørrelse, farger og justering finnes ikke; vanlig fritekst er
  * venstrejustert og ser lik ut overalt.
  *
  * Alt som leses fra databasen, går gjennom {@link rensDokument} før det vises.
  * Det som ikke er på lista over tillatte noder og merker, blir ikke vist som
  * formatering — teksten i det beholdes — og lenker må være nettadresser.
+ * En figur renses etter tillatt-listen i `svg.ts`; kan den ikke brukes, står
+ * bildeteksten igjen som et avsnitt. Figurene hører til fagsidene: andre
+ * tekster renses med `figurer: false`, og der blir bildeteksten et avsnitt.
  */
 import { lesLenkemal } from '../direktelenker/mal'
 import { FORBINDELSESNOKKEL, lesTekstkonsentrasjon } from '../enheter/konsentrasjon'
 import { SITERING } from './referanser'
+import { FIGURNODE, figurattributter, lesFigurbredde, rensSvg, type Svgutfall } from './svg'
 
 export interface Tekstmerke {
   type: string
@@ -54,6 +59,10 @@ export const NODER = {
   sitering: SITERING,
   direktelenke: 'direktelenke',
   konsentrasjon: 'konsentrasjon',
+  /** En SVG-figur (`attrs.svg`) på en egen linje, med nøyaktig én `figurtekst`. */
+  figur: FIGURNODE,
+  /** Bildeteksten under en figur: tekst, siteringer og det andre som kan stå i et avsnitt. Kan være tom. */
+  figurtekst: 'figurtekst',
 } as const
 
 /** Merkene tekst kan ha. Navnene er TipTaps. */
@@ -160,7 +169,13 @@ function siteringsider(attrs: unknown): string[] {
  * Nodene i `innhold`, renset. En node som ikke er tillatt, erstattes av
  * innholdet sitt, så teksten i den ikke går tapt.
  */
-function rensInnhold(innhold: unknown): Riktekstnode[] {
+/** Hva en riktekst kan ha i tillegg til det alle har. */
+interface Rensevalg {
+  /** Figurer (SVG); bare på fagsidene. */
+  figurer: boolean
+}
+
+function rensInnhold(innhold: unknown, valg: Rensevalg): Riktekstnode[] {
   if (!Array.isArray(innhold)) return []
   return innhold.flatMap((node): Riktekstnode[] => {
     if (!erObjekt(node) || typeof node.type !== 'string') return []
@@ -177,24 +192,44 @@ function rensInnhold(innhold: unknown): Riktekstnode[] {
     if (node.type === NODER.direktelenke) return rensDirektelenke(node.attrs)
     if (node.type === NODER.konsentrasjon) return rensKonsentrasjon(node.attrs)
     if (node.type === NODER.linjeskift || node.type === NODER.skillelinje) return [{ type: node.type }]
-    if (!TILLATTE_NODER.has(node.type) || node.type === NODER.dokument) return rensInnhold(node.content)
+    if (node.type === NODER.figur) return rensFigur(node, valg)
+    if (!TILLATTE_NODER.has(node.type) || node.type === NODER.dokument) return rensInnhold(node.content, valg)
 
-    const content = rensInnhold(node.content)
+    const content = rensInnhold(node.content, valg)
     if (LISTER.has(node.type)) {
       const punkter = content.filter((n) => n.type === NODER.listepunkt)
       return punkter.length > 0 ? [{ type: node.type, content: punkter }] : []
     }
     if (BLOKKBEHOLDERE.has(node.type)) return [{ type: node.type, content: blokker(content) }]
-    // Et avsnitt og en overskrift inneholder bare tekstnivå.
-    const tekstniva = content.flatMap((n) => (erTekstniva(n) ? [n] : (n.content ?? []).filter(erTekstniva)))
+    // Et avsnitt og en overskrift inneholder bare tekstnivå; en bildetekst utenfor en figur blir et avsnitt.
+    const tekstniva = tekstnivaI(content)
     return [
       {
-        type: node.type,
+        type: node.type === NODER.figurtekst ? NODER.avsnitt : node.type,
         ...(node.type === NODER.overskrift && { attrs: { level: overskriftsniva(node.attrs) } }),
         ...(tekstniva.length > 0 && { content: tekstniva }),
       },
     ]
   })
+}
+
+/** Tekstnivået i nodene, med tekstnivået i blokker som ikke kan stå der, løftet opp. */
+function tekstnivaI(noder: Riktekstnode[]): Riktekstnode[] {
+  return noder.flatMap((n) => (erTekstniva(n) ? [n] : (n.content ?? []).filter(erTekstniva)))
+}
+
+/**
+ * En figur: SVG-en renset, og bildeteksten. Bildeteksten kan stå i en
+ * `figurtekst` eller, som agentene kan skrive den, rett i figuren. Kan
+ * figuren ikke brukes, står bildeteksten igjen som et avsnitt.
+ */
+function rensFigur(node: Record<string, unknown>, valg: Rensevalg): Riktekstnode[] {
+  const svg: Svgutfall = valg.figurer ? rensSvg(erObjekt(node.attrs) ? node.attrs.svg : undefined) : { ok: false, feil: '' }
+  const tekst = tekstnivaI(rensInnhold(node.content, valg).flatMap((n) => (n.type === NODER.avsnitt ? (n.content ?? []) : [n])))
+  const innhold = tekst.length > 0 ? { content: tekst } : {}
+  if (!svg.ok) return tekst.length > 0 ? [{ type: NODER.avsnitt, ...innhold }] : []
+  const bredde = erObjekt(node.attrs) ? (lesFigurbredde(node.attrs.bredde) ?? null) : null
+  return [{ type: NODER.figur, attrs: figurattributter(svg.svg, bredde), content: [{ type: NODER.figurtekst, ...innhold }] }]
 }
 
 function erTekstniva(node: Riktekstnode): boolean {
@@ -228,23 +263,24 @@ function blokker(innhold: Riktekstnode[]): Riktekstnode[] {
 
 /**
  * Et dokument fra databasen eller editoren, renset til det som kan vises.
- * Alt som ikke er et dokument, blir et tomt dokument.
+ * Alt som ikke er et dokument, blir et tomt dokument. Med `figurer: false`
+ * (tekstene utenfor fagsidene) blir en figur bildeteksten sin, som et avsnitt.
  */
-export function rensDokument(verdi: unknown): Riktekstdokument {
+export function rensDokument(verdi: unknown, { figurer = true }: Partial<Rensevalg> = {}): Riktekstdokument {
   if (!erObjekt(verdi) || verdi.type !== NODER.dokument) return tomtDokument()
-  return { type: 'doc', content: blokker(rensInnhold(verdi.content)) }
+  return { type: 'doc', content: blokker(rensInnhold(verdi.content, { figurer })) }
 }
 
-/** Sant når dokumentet verken har tekst, siteringer, lenkebrikker eller konsentrasjoner. */
+/** Sant når dokumentet verken har tekst, siteringer, lenkebrikker, konsentrasjoner eller figurer. */
 export function erTomt(dokument: Riktekstnode): boolean {
   if (dokument.type === NODER.tekst) return !dokument.text?.trim()
-  if (dokument.type === NODER.sitering || dokument.type === NODER.direktelenke || dokument.type === NODER.konsentrasjon) return false
+  if (dokument.type === NODER.sitering || dokument.type === NODER.direktelenke || dokument.type === NODER.konsentrasjon || dokument.type === NODER.figur) return false
   return (dokument.content ?? []).every(erTomt)
 }
 
 /**
  * Teksten i dokumentet uten formatering, med blokkene på hver sin linje.
- * Siteringene er ikke tekst og utelates; en lenkebrikke er navnet sitt, og en
+ * Siteringene er ikke tekst og utelates, og en figur er bildeteksten sin; en lenkebrikke er navnet sitt, og en
  * konsentrasjon tallet og enheten som i kilden, eller slik `konsentrasjon`
  * skriver den (i leserens måleenhet, i oppsummeringene). Brukes av søket.
  */

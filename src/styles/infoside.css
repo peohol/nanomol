@@ -135,6 +135,148 @@
   border: 0;
 }
 
+/* En figur står på en egen linje, midtstilt, med bildeteksten rett under.
+   Flaten under er lys i begge temaene, siden en SVG ofte har svarte streker
+   og ingen bakgrunn. */
+.riktekst .figur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: var(--rom-2) 0;
+  text-align: center;
+}
+
+/* Bredden er den figuren har av seg selv («Auto») eller den valgte prosenten
+   av kortet (`--figur-onsket`, satt av `Figurbilde`), men aldri bredere enn
+   kortet og aldri høyere enn 70 % av den synlige skjermhøyden: den bredden
+   høyden tillater, er høyden ganger forholdet mellom bredde og høyde. Bildet
+   fyller flaten med høyden etter forholdet, så det aldri strekkes eller
+   beskjæres. */
+.figur__flate {
+  --figur-luft: var(--rom-3);
+  --figur-makshoyde: 70vh;
+  box-sizing: border-box;
+  display: block;
+  flex: none;
+  width: min(100%, var(--figur-onsket), calc(var(--figur-makshoyde) * var(--figur-forhold) + 2 * var(--figur-luft)));
+  padding: var(--figur-luft);
+  background: var(--flate-figur);
+  border-radius: var(--runding-felt);
+}
+
+@supports (height: 1dvh) {
+  .figur__flate {
+    --figur-makshoyde: 70dvh;
+  }
+}
+
+.figur__flate .figur__bilde {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* I lesemodus åpner et trykk på figuren den i full størrelse. */
+.figur__flate--knapp {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: zoom-in;
+  transition: box-shadow 120ms ease;
+}
+
+.figur__flate--knapp:hover {
+  box-shadow: 0 0 0 var(--kant) var(--linje-kontroll);
+}
+
+.figur__flate--knapp:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.riktekst .figur__tekst {
+  max-width: 100%;
+  font-size: var(--tekst-liten);
+  line-height: 1.5;
+  color: var(--blekk-dempet);
+}
+
+/* Figuren i full størrelse (`Figurforstorrelse`): flaten fyller laget, og
+   figuren står midt i den. Er den større enn flaten, ruller flaten; de
+   automatiske margene midtstiller uten å skjære bort venstre eller øvre del. */
+.figurforstorrelse {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.figurforstorrelse__flate {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--flate-figur);
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+}
+
+.figurforstorrelse__flate[data-forstorret] {
+  cursor: grab;
+}
+
+.figurforstorrelse__flate:active[data-forstorret] {
+  cursor: grabbing;
+}
+
+.figurforstorrelse__flate:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: calc(-1 * var(--fokusring));
+}
+
+.figurforstorrelse__bilde {
+  display: block;
+  flex: none;
+  max-width: none;
+  margin: auto;
+}
+
+.figurforstorrelse__tekst {
+  flex: none;
+  max-height: 30%;
+  overflow-y: auto;
+  padding: var(--rom-4) var(--rom-6);
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+  border-top: var(--kant) solid var(--linje);
+}
+
+.figurforstorrelse__tekst p {
+  margin: 0;
+}
+
+.figurforstorrelse__knapper {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-1);
+}
+
+@media (max-width: 47.5em) {
+  .figurforstorrelse__tekst {
+    padding: var(--rom-3) var(--rom-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figur__flate--knapp {
+    transition: none;
+  }
+}
+
 .infotekst,
 .dosetabell {
   width: 100%;
