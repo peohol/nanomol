@@ -34,7 +34,7 @@ import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import type { CoverageChange } from '@delt/personal/commands'
 import type { RuleSet } from '@delt/personal/types'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
-import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, settPublisertTil, ALT_PUBLISERT, syntetiskFagmiljo, type Personaldatabase } from './database'
+import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, migrasjon, settPublisertTil, ALT_PUBLISERT, syntetiskFagmiljo, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
@@ -76,8 +76,10 @@ const { Personalside } = await import('../../personal/Personalside')
 const { behandleFordeling } = await import('../../personal/fordeling/endepunkt')
 const { lagForslag } = await import('../../personal/kalender/kladd')
 const { erEndret, leggTilBehov, settRollevekt, tidsrom } = await import('../../personal/regler/modell')
+const { BELASTNING_FORKLARING, FORDELINGSVALG } = await import('../../personal/regler/konsekvens')
 const { dato } = await import('../../personal/kalender/visning')
-const { MAKS_RADER } = await import('../../personal/regler/Virkning')
+const { MAKS_RADER } = await import('../../personal/regler/Dekning')
+const { GJENNOMGANG } = await import('../../personal/regler/Virkning')
 const { glemBildet, oppdaterOgTaVare } = await import('../../oppdatering/bevaring')
 
 let p: Personaldatabase
@@ -159,6 +161,13 @@ const raderPa = (tabell: HTMLElement, dag: string) =>
     .map((celler) => celler.slice(1))
 const versjoner = async () => (await grunnlag(p, 'arkitektB')).regelsett as unknown as RuleSet[]
 
+/** Lagrer en ny versjon av oppsettet direkte, som en annen lokal administrator. */
+const lagreEnAnnenVersjon = async (endre: (r: Omit<RuleSet, 'version' | 'effectiveFrom'>) => Omit<RuleSet, 'version' | 'effectiveFrom'> = (r) => r) => {
+  const gjeldende = (await versjoner()).at(-1)!
+  const { version: _v, effectiveFrom: _f, ...regler } = gjeldende
+  await p.kall('arkitektB', 'select public.personal_lagre_oppsett($1, $2, $3)', [p.S, JSON.stringify({ enhet: ENHET, regler: endre(regler) }), gjeldende.version])
+}
+
 async function visFanen() {
   render(<Personalside fagmiljo={fagmiljo} fane="regler" onGaaTil={vi.fn()} onLukk={vi.fn()} onFinnesIkke={vi.fn()} />)
   return screen.findByRole('table', { name: 'Statuser' })
@@ -181,6 +190,36 @@ describe('fanen Regler', () => {
     // Lørdag er ikke arbeidsdag: ingen avkrysning.
     expect(screen.queryByRole('checkbox', { name: 'Vakt 1 på lørdag' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
+    // Statusene kan ikke endres her, og fanen sier hvordan de endres (P7c).
+    expect(screen.getByText('Disse reglene kan ikke endres her. Be en KI-kodeagent om hjelp hvis du ønsker å endre dem.')).toBeTruthy()
+    // Bemanningen er ja/nei per dag: ingen «Antall per dag» over avkrysningene.
+    expect(screen.queryByText(/Antall per dag/)).toBeNull()
+    expect(screen.getByText('Kryss av dagene statusen skal bemannes. Bare disse fordeles automatisk.')).toBeTruthy()
+  })
+
+  it('viser rollevekt bare for stillingene medarbeiderne i fagmiljøet har, ikke hele stillingslisten (P7c)', async () => {
+    const g = await grunnlag(p, 'arkitektB')
+    // Appen har flere stillinger enn de to medarbeiderne i Sandkasse har.
+    expect(g.kategorier.length).toBeGreaterThan(2)
+    await visFanen()
+    const tabell = screen.getByRole('table', { name: 'Rollevekt' })
+    expect(within(tabell).getAllByRole('rowheader').map((r) => r.textContent)).toEqual(['LIS', 'Overlege'])
+    expect(screen.queryByText(/mangler stilling/)).toBeNull()
+  })
+
+  it('gir hvert avanserte valg et info-ikon med en kort forklaring, og holder valgene sammenfoldet (P7c)', async () => {
+    await visFanen()
+    const avansert = screen.getByText('Avanserte valg').closest('details')!
+    expect(avansert.open).toBe(false)
+    await userEvent.click(screen.getByText('Avanserte valg'))
+    const forklaring = (knapp: HTMLElement) => document.getElementById(knapp.getAttribute('aria-describedby')!)!.textContent
+    for (const { navn, forklaring: tekst } of FORDELINGSVALG) {
+      const knapp = within(avansert).getByRole('button', { name: `Om ${navn.toLowerCase()}` })
+      // En knapp: tastatur og trykk når den, og forklaringen er knyttet til den for skjermlesere.
+      expect(knapp.tagName).toBe('BUTTON')
+      expect(forklaring(knapp)).toBe(tekst)
+    }
+    for (const vakt of ['Vakt 1', 'Vakt 2']) expect(forklaring(within(avansert).getByRole('button', { name: `Om belastning for ${vakt}` }))).toBe(BELASTNING_FORKLARING)
   })
 
   /** Datoene i virkningen der antallet udekkede plasser endres. */
@@ -199,7 +238,7 @@ describe('fanen Regler', () => {
     await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: sen, revisjon: null, status: S_ID.duty2 }])])
     await visFanen()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
     const dialog = await screen.findByRole('dialog')
     const dekning = await within(dialog).findByRole('table', { name: DEKNING })
     const antall = Number(within(dialog).getByRole('heading', { name: new RegExp(`^${DEKNING}: `) }).textContent!.split(': ')[1])
@@ -230,7 +269,7 @@ describe('fanen Regler', () => {
     await visFanen()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
     const lagring = screen.getByRole('region', { name: 'Ulagrede endringer' })
-    await userEvent.click(within(lagring).getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(within(lagring).getByRole('button', { name: 'Gjennomgå endringer' }))
     const dialog = await screen.findByRole('dialog')
     const dekning = await within(dialog).findByRole('table', { name: DEKNING })
     // Kalenderen er hentet fra i dag til den siste registreringen, i tidsrom på høyst 400 dager.
@@ -238,7 +277,8 @@ describe('fanen Regler', () => {
     expect(kallTil('personal_virkningsgrunnlag')).toEqual([{ fagmiljo: p.S }, { fagmiljo: p.S }])
     expect(kallTil('personal_kalender')).toEqual(tidsrom(iDag, ferie).map((x) => ({ fagmiljo: p.S, ...x })))
     expect(kallTil('personal_kalender')).toHaveLength(2)
-    expect(within(dialog).getByText(/^Vurdert til og med/).textContent).toContain(ferie.slice(0, 4))
+    // Den tekniske kontrollhorisonten vises ikke som en forklaring (P7c).
+    expect(within(dialog).queryByText(/Vurdert til og med/)).toBeNull()
     // Én rad per dag: den første mandagen uten vakt 2 får én plass mindre å dekke,
     // og Almas vakt står og er gyldig, men er nå et overskudd. Ingen registrering blir ugyldig.
     expect(within(dekning).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Dato', 'Status', 'Behov', 'Udekket', 'Overskudd'])
@@ -269,7 +309,7 @@ describe('fanen Regler', () => {
   async function apneVirkningen() {
     await visFanen()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByRole('table', { name: DEKNING })
     return dialog
@@ -291,11 +331,6 @@ describe('fanen Regler', () => {
   const sperret = (dialog: HTMLElement) => {
     expect(within(dialog).queryByRole('table', { name: DEKNING })).toBeNull()
     expect((within(dialog).getByRole('button', { name: 'Lagre' }) as HTMLButtonElement).disabled).toBe(true)
-  }
-  const lagreEnAnnenVersjon = async (endre: (r: Omit<RuleSet, 'version' | 'effectiveFrom'>) => Omit<RuleSet, 'version' | 'effectiveFrom'> = (r) => r) => {
-    const gjeldende = (await versjoner()).at(-1)!
-    const { version: _v, effectiveFrom: _f, ...regler } = gjeldende
-    await p.kall('arkitektB', 'select public.personal_lagre_oppsett($1, $2, $3)', [p.S, JSON.stringify({ enhet: ENHET, regler: endre(regler) }), gjeldende.version])
   }
 
   it('leser grunnlaget på nytt når kalenderen endres mellom kallene, i begge rekkefølger', async () => {
@@ -325,12 +360,12 @@ describe('fanen Regler', () => {
     let slipp!: () => void
     t.foer = { funksjon: 'personal_virkningsgrunnlag', nr: kallTil('personal_virkningsgrunnlag').length + 1, gjor: () => new Promise<void>((r) => (slipp = r)) }
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
-    expect(await within(dialog).findByText('Kalenderen er endret. Virkningen regnes ut på nytt …')).toBeTruthy()
+    expect(await within(dialog).findByText('Kalenderen er endret. Konsekvensene regnes ut på nytt …')).toBeTruthy()
     expect(within(dialog).queryByRole('table', { name: DEKNING })).toBeNull()
     expect((within(dialog).getByRole('button', { name: 'Lagre' }) as HTMLButtonElement).disabled).toBe(true)
     slipp()
     // Databasen avviste lagringen, og den nye virkningen er hentet; ingenting er lagret.
-    expect(await within(dialog).findByText('Kalenderen ble endret mens du så på virkningen. Dette er virkningen slik den er nå.')).toBeTruthy()
+    expect(await within(dialog).findByText('Kalenderen ble endret mens du så på gjennomgangen. Dette er konsekvensene slik de er nå.')).toBeTruthy()
     await within(dialog).findByRole('table', { name: DEKNING })
     expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(5)))
     expect(await versjoner()).toHaveLength(for_.length)
@@ -348,7 +383,7 @@ describe('fanen Regler', () => {
     const for_ = kallTil('personal_virkningsgrunnlag').length
     await vakt2(mandag(6))
     for (const ring of t.ringer) ring({ new: { fagmiljo_id: p.S, slag: 'kalender', maned: `${mandag(6).slice(0, 7)}-01`, siste_endring: Date.now() } })
-    expect(await within(dialog).findByText('Kalenderen ble endret mens du så på virkningen. Dette er virkningen slik den er nå.')).toBeTruthy()
+    expect(await within(dialog).findByText('Kalenderen ble endret mens du så på gjennomgangen. Dette er konsekvensene slik de er nå.')).toBeTruthy()
     await waitFor(() => expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(6))))
     expect(kallTil('personal_virkningsgrunnlag').length).toBeGreaterThanOrEqual(for_ + 2)
     // Ny dag: virkningen hentes på nytt, én gang, og kan bekreftes og lagres.
@@ -383,7 +418,7 @@ describe('fanen Regler', () => {
     })
     // Før noe er hentet: den gamle virkningen står ikke som gjeldende.
     sperret(dialog)
-    expect(within(dialog).getByText('Kalenderen er endret. Virkningen regnes ut på nytt …')).toBeTruthy()
+    expect(within(dialog).getByText('Kalenderen er endret. Konsekvensene regnes ut på nytt …')).toBeTruthy()
     // Den første hentingen står og venter; imens endres kalenderen og det ringer igjen.
     await waitFor(() => expect(kallTil('personal_virkningsgrunnlag').length).toBe(for_ + 1))
     await vakt2(mandag(10))
@@ -408,17 +443,17 @@ describe('fanen Regler', () => {
     expect(udekkedeDatoer(dialog)).toContain(dato.kort(mandag(9)))
     await forbindelse('CHANNEL_ERROR')
     sperret(dialog)
-    expect(within(dialog).getByText('Forbindelsen til kalenderen er brutt. Virkningen vises igjen når den er tilbake.')).toBeTruthy()
+    expect(within(dialog).getByText('Forbindelsen til kalenderen er brutt. Konsekvensene vises igjen når den er tilbake.')).toBeTruthy()
     // En endring mens forbindelsen er nede, ringer ikke.
     await vakt2(mandag(9))
     await new Promise((r) => setTimeout(r, 50))
     sperret(dialog)
     const slipp = holdNeste('personal_virkningsgrunnlag')
     await forbindelse('SUBSCRIBED')
-    expect(within(dialog).getByText('Forbindelsen til kalenderen er tilbake. Virkningen regnes ut på nytt …')).toBeTruthy()
+    expect(within(dialog).getByText('Forbindelsen til kalenderen er tilbake. Konsekvensene regnes ut på nytt …')).toBeTruthy()
     sperret(dialog)
     slipp()
-    expect(await within(dialog).findByText('Forbindelsen til kalenderen var brutt. Dette er virkningen slik den er nå.')).toBeTruthy()
+    expect(await within(dialog).findByText('Forbindelsen til kalenderen var brutt. Dette er konsekvensene slik de er nå.')).toBeTruthy()
     expect(udekkedeDatoer(dialog)).not.toContain(dato.kort(mandag(9)))
     await userEvent.click(within(dialog).getByRole('button', { name: 'Tilbake' }))
     expect(kallTil('personal_lagre_regler')).toEqual([])
@@ -482,7 +517,7 @@ describe('fanen Regler', () => {
     const velg = () => screen.getByRole('combobox', { name: 'Status som skal bemannes' }) as HTMLSelectElement
     await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 1 på fredag' }))
     await userEvent.selectOptions(velg(), [...velg().options].find((o) => o.value)!.value)
-    await userEvent.click(screen.getByRole('button', { name: 'Forkast' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Forkast endringer' }))
     expect(velg().value).toBe('')
     expect((screen.getByRole('button', { name: 'Legg til' }) as HTMLButtonElement).disabled).toBe(true)
   })
@@ -528,7 +563,7 @@ describe('fanen Regler', () => {
     await waitFor(() => expect(tilbake().disabled).toBe(true))
     // Ingen vei ut: Tilbake, Escape og lukkeknappen.
     await userEvent.keyboard('{Escape}')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Lukk virkningen fra i dag' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lukk gjennomgangen' }))
     expect(screen.getByRole('dialog')).toBe(dialog)
     expect(dialog.hasAttribute('open')).toBe(true)
     slipp()
@@ -556,7 +591,7 @@ describe('fanen Regler', () => {
     expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(false)
     // Tilbake som før, så de neste testene har den vanlige bemanningen.
     await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
     await userEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Lagre' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(true))
   })
@@ -573,7 +608,7 @@ describe('fanen Regler', () => {
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(false))
     // Tilbake som før.
     await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
     await userEvent.click(await within(await screen.findByRole('dialog')).findByRole('button', { name: 'Lagre' }))
     await waitFor(() => expect((screen.getByRole('checkbox', { name: 'Vakt 2 på mandag' }) as HTMLInputElement).checked).toBe(true))
   })
@@ -627,7 +662,7 @@ describe('fanen Regler', () => {
     // Teksten er tilbake uten fokus; «Forkast» tar den med utkastet.
     expect(felt().value).toBe('3,')
     expect(document.activeElement).not.toBe(felt())
-    await userEvent.click(screen.getByRole('button', { name: 'Forkast' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Forkast endringer' }))
     expect(felt().value).toBe(forkastet)
     expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
 
@@ -677,7 +712,7 @@ describe('fanen Regler', () => {
     await userEvent.type(felt, '11')
     let lagring = screen.getByRole('region', { name: 'Ulagrede endringer' })
     expect(within(lagring).getByRole('alert').textContent).toBe('Rollevekter må være tall mellom 0 og 10.')
-    expect((within(lagring).getByRole('button', { name: 'Se virkningen og lagre' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((within(lagring).getByRole('button', { name: 'Gjennomgå endringer' }) as HTMLButtonElement).disabled).toBe(true)
     // Komma er desimaltegn, og et tomt felt teller 1 (A-NY-19).
     await userEvent.clear(felt)
     await userEvent.type(felt, '2,5')
@@ -754,9 +789,9 @@ describe('fanen Regler', () => {
     await visFanen()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 1 på fredag' }))
     const lagring = screen.getByRole('region', { name: 'Ulagrede endringer' })
-    await userEvent.click(within(lagring).getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(within(lagring).getByRole('button', { name: 'Gjennomgå endringer' }))
     const dialog = await screen.findByRole('dialog')
-    await within(dialog).findByText(/^Vurdert til og med/)
+    await within(dialog).findByRole('table', { name: DEKNING })
 
     // En annen lagrer en ny versjon mens virkningen står åpen.
     const for_ = await versjoner()
@@ -785,13 +820,233 @@ describe('fanen Regler', () => {
     t.bruker = 'arkitektB'
     await visFanen()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 1 på torsdag' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Se virkningen og lagre' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
     const dialog = await screen.findByRole('dialog')
-    expect(await within(dialog).findByText('Forslaget i Vaktfordeling må oppdateres etter lagringen.')).toBeTruthy()
+    expect(await within(dialog).findByText('Forslaget i Vaktfordeling er beregnet med de gamle reglene og må beregnes på nytt etter lagringen.')).toBeTruthy()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
     await screen.findByText('Reglene er lagret og gjelder fra i dag.')
     const kladd = (await p.kall<{ kladd: { forslag: { foreldet: boolean } } }>('adminB', 'select public.personal_kladd($1)', [p.S])).kladd
     expect(kladd.forslag.foreldet).toBe(true)
+  })
+})
+
+describe('gjennomgangen av endringene (P7c)', () => {
+  it('lagrer ingenting før gjennomgangen, og forklarer en endret rollevekt som relativ vekt med forventet andel som prognose', async () => {
+    const for_ = await versjoner()
+    const vakt1 = for_.at(-1)!.staffing.find((s) => s.statusId === S_ID.duty1)!
+    const lis = (await grunnlag(p, 'arkitektB')).kategorier.find((k) => k.name === 'LIS')!.id
+    expect(vakt1.categoryWeights?.[lis]).toBe(2)
+    await visFanen()
+    const felt = screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' })
+    await userEvent.clear(felt)
+    await userEvent.type(felt, '1')
+    // Handlingslinjen nederst: forkast eller gjennomgå. Ingenting er sendt.
+    const lagring = screen.getByRole('region', { name: 'Ulagrede endringer' })
+    expect(within(lagring).getAllByRole('button').map((b) => b.textContent)).toEqual(['Forkast endringer', 'Gjennomgå endringer'])
+    expect(within(lagring).queryByRole('button', { name: 'Lagre' })).toBeNull()
+    await userEvent.click(within(lagring).getByRole('button', { name: 'Gjennomgå endringer' }))
+    const dialog = await screen.findByRole('dialog', { name: GJENNOMGANG })
+    const prognose = await within(dialog).findByRole('table', { name: 'Forventet andel av Vakt 1 (prognose)' })
+    expect(kallTil('personal_lagre_regler')).toEqual([])
+
+    const rollevekt = within(dialog).getByRole('region', { name: 'Rollevekt' })
+    expect(within(rollevekt).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['LIS på Vakt 1: 2 → 1'])
+    expect(within(rollevekt).getByText(/Halv vekt betyr ikke halvparten så mange vakter/)).toBeTruthy()
+    // Uavhengig fasit: seks LIS og fire overleger er kvalifisert for Vakt 1, alle med vaktandel 100 %.
+    // Før: 6 · 2 = 12 mot 4 · 1 = 4, altså 75 % og 25 %. Etter: 6 mot 4, altså 60 % og 40 %.
+    // Halvert vekt gir 20 % færre forventede Vakt 1 for LIS, ikke 50 %.
+    expect(
+      within(prognose)
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => [within(r).getByRole('rowheader').textContent, ...within(r).getAllByRole('cell').map((c) => c.textContent)]),
+    ).toEqual([
+      ['LIS', '75 %', '60 %'],
+      ['Overlege', '25 %', '40 %'],
+    ])
+    // Ingen bemanning er endret: ingen dekningstabell, og ingen teknisk horisont.
+    expect(within(dialog).queryByRole('table', { name: DEKNING })).toBeNull()
+    expect(within(dialog).queryByRole('region', { name: 'Bemanningsbehov' })).toBeNull()
+    expect(within(dialog).queryByText(/Vurdert til og med/)).toBeNull()
+    const ikke = within(dialog).getByRole('region', { name: 'Dette endres ikke' })
+    expect(within(ikke).getByText('Publiserte vakter flyttes ikke, og publiserte planer fordeles ikke på nytt.')).toBeTruthy()
+    // Rollevekten virker straks på forventet antall og avvik, så den står ikke blant det som først virker ved neste forslag (ChatGPT-kontrollen av #676).
+    expect(within(rollevekt).getByText(/Vekten gjelder fra i dag: forventet antall og avvik i vaktbelastningen regnes med den/)).toBeTruthy()
+    expect(within(dialog).queryByText(/Endret rollevekt virker først/)).toBeNull()
+
+    // «Tilbake» lagrer ingenting, og utkastet står; «Forkast endringer» tar det bort.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tilbake' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(kallTil('personal_lagre_regler')).toEqual([])
+    expect((screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' }) as HTMLInputElement).value).toBe('1')
+    await userEvent.click(screen.getByRole('button', { name: 'Forkast endringer' }))
+    expect((screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' }) as HTMLInputElement).value).toBe('2')
+    expect(screen.queryByRole('region', { name: 'Ulagrede endringer' })).toBeNull()
+    expect(await versjoner()).toEqual(for_)
+  })
+
+  it('forklarer en endret bemanning som en endring i dekningen fra i dag, og et avansert valg med hva det påvirker', async () => {
+    await visFanen()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Vakt 1 på tirsdag' }))
+    await userEvent.click(screen.getByText('Avanserte valg'))
+    const avstand = screen.getByRole('textbox', { name: 'Avstand mellom vakter' })
+    await userEvent.clear(avstand)
+    await userEvent.type(avstand, '9')
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
+    const dialog = await screen.findByRole('dialog', { name: GJENNOMGANG })
+    await within(dialog).findByRole('table', { name: DEKNING })
+    const bemanning = within(dialog).getByRole('region', { name: 'Bemanningsbehov' })
+    // Dagene før og etter, med tirsdag bare før (de tidligere testene har endret andre dager).
+    const [linje] = within(bemanning).getAllByRole('listitem').map((l) => l.textContent!)
+    const [for_, etter] = linje!.replace(/^Vakt 1: /, '').split(' → ')
+    expect(linje).toMatch(/^Vakt 1: /)
+    expect(for_!.split(', ')).toEqual(expect.arrayContaining(['man', 'tir']))
+    expect(etter!.split(', ')).toEqual(for_!.split(', ').filter((d) => d !== 'tir'))
+    expect(within(bemanning).getByText(/gjelder fra i dag, og kalenderen viser dekningen etter det med en gang/)).toBeTruthy()
+    const avansert = within(dialog).getByRole('region', { name: 'Avanserte valg' })
+    const spacing = FORDELINGSVALG.find((v) => v.felt === 'spacing')!
+    expect(within(avansert).getByRole('listitem').textContent).toBe(`Avstand mellom vakter: ${String(await gjeldendeSpacing())} → 9 ${spacing.forklaring}`)
+    expect(within(dialog).getByText('Endret avanserte valg virker først når et nytt forslag beregnes i Vaktfordeling.')).toBeTruthy()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tilbake' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Forkast endringer' }))
+  })
+
+  it('sier at en endret rollevekt virker straks på forventet antall, mens en publisert vakt står uendret etter lagringen', async () => {
+    // En publisert Vakt 1 hos en LIS på den første arbeidsdagen fra i dag.
+    const dag = arbeidsdagFra(iDag)
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag, revisjon: null, status: S_ID.duty1 }])])
+    const registreringer = (await kalender(p, 'arkitektB', iDag, addDays(iDag, 400))).oppforinger
+    expect(registreringer).toEqual(expect.arrayContaining([expect.objectContaining({ dato: dag, status: S_ID.duty1 })]))
+    const for_ = await versjoner()
+    await visFanen()
+    const felt = screen.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' })
+    await userEvent.clear(felt)
+    await userEvent.type(felt, '1')
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
+    const dialog = await screen.findByRole('dialog', { name: GJENNOMGANG })
+    await within(dialog).findByRole('table', { name: 'Forventet andel av Vakt 1 (prognose)' })
+    const rollevekt = within(dialog).getByRole('region', { name: 'Rollevekt' })
+    expect(within(rollevekt).getByText(/også for vakter som alt er publisert\. Vaktene som er tildelt, står som før/)).toBeTruthy()
+    expect(within(dialog).queryByText(/Endret rollevekt virker først/)).toBeNull()
+    expect(within(dialog).getByText('Publiserte vakter flyttes ikke, og publiserte planer fordeles ikke på nytt.')).toBeTruthy()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    expect(await screen.findByText('Reglene er lagret og gjelder fra i dag.')).toBeTruthy()
+    const etter = await versjoner()
+    expect(etter).toHaveLength(for_.length + 1)
+    const lis = (await grunnlag(p, 'arkitektB')).kategorier.find((k) => k.name === 'LIS')!.id
+    expect(etter.at(-1)!.staffing.find((s) => s.statusId === S_ID.duty1)!.categoryWeights?.[lis]).toBe(1)
+    // Vakten og alle andre registreringer står uendret.
+    expect((await kalender(p, 'arkitektB', iDag, addDays(iDag, 400))).oppforinger).toEqual(registreringer)
+    // Tilbake til vekten før, så de neste testene har Sandkassens oppsett.
+    await lagreEnAnnenVersjon((r) => ({ ...r, staffing: for_.at(-1)!.staffing }))
+  })
+
+  it('viser og forklarer rollevekt og belastning valgt sammen med et nytt bemanningsbehov, og lagrer det som ble vist', async () => {
+    // Referent uten bemanningsbehov, som i katalogen (de tidligere testene kan ha lagt det til).
+    await lagreEnAnnenVersjon((r) => ({ ...r, staffing: r.staffing.filter((b) => b.statusId !== S_ID.referent) }))
+    const for_ = await versjoner()
+    await visFanen()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Status som skal bemannes' }), 'Referent')
+    await userEvent.click(screen.getByRole('button', { name: 'Legg til' }))
+    const vekt = screen.getByRole('textbox', { name: 'Rollevekt for LIS på Referent' })
+    await userEvent.clear(vekt)
+    await userEvent.type(vekt, '0')
+    await userEvent.click(screen.getByText('Avanserte valg'))
+    const last = screen.getByRole('textbox', { name: 'Belastning for Referent' })
+    await userEvent.clear(last)
+    await userEvent.type(last, '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
+    const dialog = await screen.findByRole('dialog', { name: GJENNOMGANG })
+    await within(dialog).findByRole('table', { name: DEKNING })
+
+    const bemanning = within(dialog).getByRole('region', { name: 'Bemanningsbehov' })
+    const [linje] = within(bemanning).getAllByRole('listitem').map((l) => l.textContent!)
+    expect(linje).toMatch(/^Referent: ikke bemannet → man, tir/)
+    const rollevekt = within(dialog).getByRole('region', { name: 'Rollevekt' })
+    expect(within(rollevekt).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['LIS på Referent: 0 (nytt behov)'])
+    expect(within(rollevekt).getByText(/Rollevekten er relativ/)).toBeTruthy()
+    // Referent har ikke vært bemannet: ingen andel før, og med LIS 0 går hele den forventede andelen til overlegene.
+    const prognose = within(dialog).getByRole('table', { name: 'Forventet andel av Referent (prognose)' })
+    expect(
+      within(prognose)
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => [within(r).getByRole('rowheader').textContent, ...within(r).getAllByRole('cell').map((c) => c.textContent)]),
+    ).toEqual([
+      ['LIS', 'Ikke bemannet', '0 %'],
+      ['Overlege', 'Ikke bemannet', '100 %'],
+    ])
+    const belastning = within(dialog).getByRole('region', { name: 'Belastning' })
+    expect(within(belastning).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Referent: 3 (nytt behov)'])
+    expect(within(belastning).getByText(/spres i tid/)).toBeTruthy()
+    expect(within(dialog).getByText('Endret belastning virker først når et nytt forslag beregnes i Vaktfordeling.')).toBeTruthy()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    expect(await screen.findByText('Reglene er lagret og gjelder fra i dag.')).toBeTruthy()
+    const lis = (await grunnlag(p, 'arkitektB')).kategorier.find((k) => k.name === 'LIS')!.id
+    const lagret = (await versjoner()).at(-1)!.staffing.find((s) => s.statusId === S_ID.referent)!
+    expect(lagret).toMatchObject({ categoryWeights: { [lis]: 0 }, load: 3 })
+    expect(lagret.perWeekday[0]).toBe(1)
+    await lagreEnAnnenVersjon((r) => ({ ...r, staffing: for_.at(-1)!.staffing }))
+  })
+})
+
+const gjeldendeSpacing = async () => {
+  const r = (await versjoner()).at(-1)!
+  return r.allocation?.spacing ?? 6
+}
+
+describe('fast bemanning (P7c, piloten og Sandkasse)', () => {
+  it('skjuler redigeringen av bemanningen, gir Sandkasse pilotens bemanning, og lar rollevekten endres og lagres', async () => {
+    const for_ = await versjoner()
+    await p.somServer((tx) => tx.exec(migrasjon('personal_fast_bemanning')))
+    // Bare én ny versjon, også når migrasjonen kjøres på nytt.
+    await p.somServer((tx) => tx.exec(migrasjon('personal_fast_bemanning')))
+    const fast = await versjoner()
+    expect(fast).toHaveLength(for_.length + 1)
+    const ny = fast.at(-1)!
+    expect(ny.fixedStaffing).toBe(true)
+    expect(ny.effectiveFrom).toBe(iDag)
+    // Pilotens bemanning: én Vakt 1 og én Vakt 2 hver ordinære ukedag, med rollevektene og belastningen som sto.
+    expect(ny.staffing.map(({ statusId, perWeekday, onHolidays }) => ({ statusId, perWeekday, onHolidays }))).toEqual(
+      [S_ID.duty1, S_ID.duty2].map((statusId) => ({ statusId, perWeekday: [1, 1, 1, 1, 1, 0, 0], onHolidays: false })),
+    )
+    for (const s of ny.staffing) {
+      const gammel = for_.at(-1)!.staffing.find((x) => x.statusId === s.statusId)!
+      expect([s.categoryWeights, s.load]).toEqual([gammel.categoryWeights, gammel.load])
+    }
+
+    await visFanen()
+    expect(screen.queryByRole('heading', { name: 'Bemanningsbehov' })).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.queryByText(/Antall per dag/)).toBeNull()
+    const felt = screen.getByRole('textbox', { name: 'Rollevekt for Overlege på Vakt 2' })
+    await userEvent.clear(felt)
+    await userEvent.type(felt, '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Gjennomgå endringer' }))
+    const dialog = await screen.findByRole('dialog', { name: GJENNOMGANG })
+    await within(dialog).findByRole('table', { name: 'Forventet andel av Vakt 2 (prognose)' })
+    expect(within(dialog).queryByRole('region', { name: 'Bemanningsbehov' })).toBeNull()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Lagre' }))
+    await screen.findByText('Reglene er lagret og gjelder fra i dag.')
+    const lagret = (await versjoner()).at(-1)!
+    expect(lagret.version).toBe(ny.version + 1)
+    expect(lagret.fixedStaffing).toBe(true)
+    expect(lagret.staffing.map((s) => [s.statusId, s.perWeekday, s.onHolidays])).toEqual(ny.staffing.map((s) => [s.statusId, s.perWeekday, s.onHolidays]))
+    const overlege = (await grunnlag(p, 'arkitektB')).kategorier.find((k) => k.name === 'Overlege')!.id
+    expect(lagret.staffing.find((s) => s.statusId === S_ID.duty2)!.categoryWeights?.[overlege]).toBe(3)
+  })
+
+  it('avviser et ugyldig flagg for fast bemanning på serveren (K-KON-4)', async () => {
+    const gjeldende = (await versjoner()).at(-1)!
+    const { version: _v, effectiveFrom: _f, ...regler } = gjeldende
+    const feil = await p.feil('arkitektB', 'select public.personal_lagre_oppsett($1, $2, $3)', [
+      p.S,
+      JSON.stringify({ enhet: ENHET, regler: { ...regler, fixedStaffing: 'ja' } }),
+      gjeldende.version,
+    ])
+    expect(feil?.message).toContain('«fixedStaffing» i reglene har feil type')
   })
 })
 
@@ -879,12 +1134,76 @@ describe('modellen', () => {
     expect(erEndret(omstokket, r)).toBe(false)
     expect(erEndret(uten, r)).toBe(true)
   })
+
+  it('regner forventet andel per stilling som motoren, med vaktandel og kvalifikasjon, og bare når noen kan ta vakten (P7c)', async () => {
+    const { forventetAndel, andelsprognoser, endringer } = await import('../../personal/regler/konsekvens')
+    const { makeState, person } = await import('./fixtures')
+    const dag = '2026-03-02'
+    const tilstand = {
+      ...makeState(),
+      people: [person('a', 'lis'), person('b', 'lis'), person('c', 'overlege'), person('d', 'overlege', [S_ID.duty2]), { ...person('e', 'lis'), active: false }],
+      dutyShares: { b: { ordinary: [{ from: '2026-01-01', percent: 50 }], temporary: [] } },
+    }
+    const regler = tilstand.rules
+    // Vakt 1, LIS 2 og overlege 1: a 2, b 2 · 0,5 = 1, c 1 (d er ikke kvalifisert, e er ikke aktiv). LIS 3/4, overlege 1/4.
+    expect(Object.fromEntries(forventetAndel(tilstand, regler, S_ID.duty1, dag)!)).toEqual({ lis: 0.75, overlege: 0.25 })
+    // LIS 1: a 1, b 0,5, c 1. LIS 1,5/2,5 = 60 %: halv vekt gir ikke halv andel.
+    const halv = settRollevekt(regler, S_ID.duty1, 'lis', 1)
+    expect(Object.fromEntries(forventetAndel(tilstand, halv, S_ID.duty1, dag)!)).toEqual({ lis: 0.6, overlege: 0.4 })
+    const endret = endringer(regler, halv)
+    expect(endret).toEqual([{ slag: 'rollevekt', statusId: S_ID.duty1, stilling: 'lis', for_: 2, etter: 1 }])
+    expect(andelsprognoser(tilstand, regler, halv, dag, endret)).toEqual([
+      { statusId: S_ID.duty1, rader: [{ stilling: 'lis', for_: 0.75, etter: 0.6 }, { stilling: 'overlege', for_: 0.25, etter: 0.4 }] },
+    ])
+    // Ingen kan ta vakten: ingen prognose, ingen tall.
+    expect(forventetAndel({ ...tilstand, people: [] }, regler, S_ID.duty1, dag)).toBeNull()
+    expect(andelsprognoser({ ...tilstand, people: [] }, regler, halv, dag, endret)).toEqual([])
+    // En tom vekt teller 1, så å tømme en vekt på 1 er ingen endring; alt annet enn det fanen endrer, vises som «annet».
+    expect(endringer(regler, settRollevekt(regler, S_ID.duty1, 'overlege', undefined))).toEqual([])
+    expect(endringer(regler, { ...regler, fixedStaffing: true })).toEqual([{ slag: 'annet' }])
+  })
+
+  it('regner forventet antall i vaktbelastningen med den nye rollevekten fra lagringsdagen, uten å endre en publisert vakt', async () => {
+    const { makeState, person, added, d } = await import('./fixtures')
+    const { commitRules } = await import('@delt/personal/commands')
+    const { workload } = await import('@delt/personal/allocation/workload')
+    const dag = '2026-03-02'
+    const s = added({ ...makeState(), people: [person('a', 'lis'), person('c', 'overlege')] }, d('a', dag, S_ID.duty1))
+    const rader = (x: typeof s) => workload(x, dag, dag, dag).types.find((t) => t.statusId === S_ID.duty1)!.rows.map((r) => [r.personId, r.before.count, r.before.expected])
+    // LIS 2 og overlege 1: forventet ⅔ og ⅓.
+    expect(rader(s)).toEqual([['a', 1, 2 / 3], ['c', 0, 1 / 3]])
+    const etter = commitRules(s, 'localAdmin', settRollevekt(s.rules, S_ID.duty1, 'lis', 1), dag)
+    // Samme vakt, men forventet ½ og ½ med en gang, uten noe nytt forslag.
+    expect(etter.entries).toEqual(s.entries)
+    expect(rader(etter)).toEqual([['a', 1, 0.5], ['c', 0, 0.5]])
+  })
+
+  it('tar med rollevekt og belastning valgt sammen med et nytt behov i endringene og prognosen', async () => {
+    const { andelsprognoser, endringer } = await import('../../personal/regler/konsekvens')
+    const { makeState, person } = await import('./fixtures')
+    const tilstand = { ...makeState(), people: [person('a', 'lis'), person('c', 'overlege')] }
+    const regler = tilstand.rules
+    expect(regler.staffing.some((b) => b.statusId === S_ID.referent)).toBe(false)
+    const nytt = { ...regler, staffing: [...regler.staffing, { statusId: S_ID.referent, perWeekday: [1, 0, 0, 0, 0, 0, 0] as [number, number, number, number, number, number, number], onHolidays: false, categoryWeights: { lis: 0 }, load: 3 }] }
+    const endret = endringer(regler, nytt)
+    expect(endret).toEqual([
+      { slag: 'bemanning', statusId: S_ID.referent, for_: null, etter: nytt.staffing.at(-1) },
+      { slag: 'rollevekt', statusId: S_ID.referent, stilling: 'lis', for_: null, etter: 0 },
+      { slag: 'belastning', statusId: S_ID.referent, for_: null, etter: 3 },
+    ])
+    expect(andelsprognoser(tilstand, regler, nytt, '2026-03-02', endret)).toEqual([
+      { statusId: S_ID.referent, rader: [{ stilling: 'lis', for_: null, etter: 0 }, { stilling: 'overlege', for_: null, etter: 1 }] },
+    ])
+    // Et nytt behov uten egne valg gir bare bemanningen.
+    const enkelt = { ...regler, staffing: [...regler.staffing, { ...nytt.staffing.at(-1)!, categoryWeights: undefined, load: undefined }] }
+    expect(endringer(regler, enkelt).map((e) => e.slag)).toEqual(['bemanning'])
+  })
 })
 
 describe('listene i virkningen', () => {
   /** Syntetisk virkning: 60 dager med én udekket plass mindre, og deretter én dag med en udekket plass mer. */
   it('oppsummerer og viser en økning i udekkede plasser som kommer etter de første 50 radene', async () => {
-    const { Virkningsliste } = await import('../../personal/regler/Virkning')
+    const { Virkningsliste } = await import('../../personal/regler/Dekning')
     const { makeState } = await import('./fixtures')
     const tilstand = makeState()
     const fra = '2027-01-04'
@@ -912,7 +1231,7 @@ describe('listene i virkningen', () => {
   })
 
   it('viser alle radene uten knapp når det er 50 eller færre', async () => {
-    const { Virkningsliste } = await import('../../personal/regler/Virkning')
+    const { Virkningsliste } = await import('../../personal/regler/Dekning')
     const { makeState } = await import('./fixtures')
     const tilstand = makeState()
     const coverage = Array.from({ length: MAKS_RADER }, (_, n): CoverageChange => ({

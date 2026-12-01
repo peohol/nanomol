@@ -81,9 +81,18 @@ export function sikreSandkasse(s: Status, admin: string) {
        where not exists (select 1 from public.fagmiljoadministratorer where bruker_id = '${admin}' and fagmiljo_id = '${id}');
      commit;`,
   )
-  const fil = readdirSync('supabase/migrations').find((f) => f.endsWith('_personal_utproving.sql'))!
-  lokalSql(s, `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); ${readFileSync(join('supabase/migrations', fil), 'utf8')}; commit;`)
+  kjorMigrasjon(s, 'personal_utproving')
   return id
+}
+
+/**
+ * Kjører migrasjonen med navnet (uten tidspunktet) på nytt i det lokale
+ * testmiljøet, f.eks. en som gjelder Sandkasse og ikke gjorde noe da
+ * migrasjonene ble kjørt, fordi Sandkasse ikke fantes ennå.
+ */
+export function kjorMigrasjon(s: Status, navn: string) {
+  const fil = readdirSync('supabase/migrations').find((f) => f.endsWith(`_${navn}.sql`))!
+  lokalSql(s, `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); ${readFileSync(join('supabase/migrations', fil), 'utf8')}; commit;`)
 }
 
 /** Gir brukeren aktivt medlemskap i fagmiljøet, uten å gjøre det til primærmedlemskap. */

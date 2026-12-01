@@ -106,6 +106,14 @@ export interface RuleSet {
   staffing: StaffingRequirement[];
   /** Vekter for de myke målene i den automatiske fordelingen. Utelatt = standardverdiene. */
   allocation?: AllocationSettings;
+  /**
+   * Bemanningsbehovene er et fast fagmiljøoppsett (OUSFAR docs/personal.md
+   * §8.6): hvilke statuser som bemannes, og antallet per ukedag og
+   * helligdager, endres i konfigurasjonen (en migrasjon), ikke i fanen Regler.
+   * Rollevekten og belastningen kan fortsatt endres der. Bare visning: motoren
+   * og valideringen er de samme. Utelatt = kan endres i fanen.
+   */
+  fixedStaffing?: boolean;
 }
 
 /**

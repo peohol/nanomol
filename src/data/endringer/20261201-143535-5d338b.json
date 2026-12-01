@@ -1,0 +1,19 @@
+{
+  "id": "20261201-143535-5d338b",
+  "semver": "patch",
+  "opprettet": "2026-12-01T14:35:35Z",
+  "sammendrag": "Personalkalenderen: enklere regelside med gjennomgang før lagring",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Fanen Regler viser bare stillingene medarbeiderne i fagmiljøet har.",
+    "Når bemanningen er fast for fagmiljøet, som én Vakt 1 og én Vakt 2 hver ukedag, kan den ikke lenger endres i fanen. Sandkasse følger piloten.",
+    "Under statusene står det at de ikke kan endres her, og at en KI-kodeagent kan hjelpe med å endre dem.",
+    "Hvert valg under «Avanserte valg» har et lite «i» som forklarer hva det påvirker, med mus, trykk og tastatur.",
+    "Ulagrede endringer gir en linje nederst med «Forkast endringer» og «Gjennomgå endringer». Gjennomgangen forklarer hva endringene betyr, også at en halvert rollevekt ikke betyr halvparten så mange vakter, og bare der kan de lagres."
+  ],
+  "bareSystemarkitekter": true
+}

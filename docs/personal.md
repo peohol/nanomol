@@ -854,7 +854,7 @@ bestillingen):
 | --- | --- |
 | Stillingskategorier | Appens stillinger (1:1, §7.4); stillingsvekt settes for LIS og overlege |
 | Statuskatalog: navn, ikon, visningsgruppe, regnes som fysisk til stede, fremhevet oppgave, vaktfritak (alltid / administrativt / aldri), om den er et ønske, om medarbeideren kan sette den selv, aktiv | §7.2 og §6.2; alle statuser uten bemanningsbehov kan settes av medarbeideren selv (vedtatt, B16) |
-| Bemanningsoppgaver: hvilke statuser som bemannes, antall per ukedag og helligdag, kvalifikasjonskrav, stillingsvekt per stilling, belastning | Vakt 1 og vakt 2, én hver per arbeidsdag, motsatte stillingsvekter (startverdi 2 : 1). Referent er én per dag, men manuell (§7.2) |
+| Bemanningsoppgaver: hvilke statuser som bemannes, antall per ukedag og helligdag, kvalifikasjonskrav, stillingsvekt per stilling, belastning; om bemanningen er fast (`fixedStaffing`) | Vakt 1 og vakt 2, én hver per ordinære ukedag, motsatte stillingsvekter (startverdi 2 : 1). Referent er én per dag, men manuell (§7.2). Bemanningen er fast (P7c, #672): den endres i konfigurasjonen, ikke i fanen Regler; oppsettet piloten aktiveres med, får `fixedStaffing`, og Sandkasse har det fra migrasjonen `personal_fast_bemanning` |
 | Fordelingsvekter, tidshorisont og grensen for utjevning | §6.1 med prototypens startverdier |
 | Tidssone, arbeidsdager, helligdagskalender og standard for helgefilter | Europe/Oslo, vanlige hverdager, norske helligdager |
 
@@ -873,6 +873,12 @@ bestillingen):
   serveren; stabilitetsvekten i ny plan blir en innstilling.
 - **Vanlige innstillinger står i kalenderen**; avanserte (regelsett, vekter)
   under lokal administrasjon i kalenderen, skjult som standard.
+- **Fast bemanning** (P7c, #672): et fagmiljø med et fast behov, som piloten,
+  har `fixedStaffing` i oppsettet. Da viser fanen Regler ikke redigeringen
+  av bemanningen; rollevekten og belastningen kan fortsatt endres. Flagget
+  styrer bare fanen: motoren, valideringen på serveren og tilgangen er de
+  samme, så et annet fagmiljø kan ha et annet behov og redigere det i fanen.
+  Et fast behov endres med en migrasjon (ordinær kontroll).
 - **LLM-assistert oppsett** (forslag, senere): et fagmiljø beskriver behovet
   med syntetiske eksempler, en agent foreslår et deklarativt oppsett med
   tester, og en lokal ansvarlig godkjenner en forhåndsvisning før
@@ -1045,25 +1051,57 @@ bindende detaljspesifikasjon.
   `#/kalender/dag/<dato>` (P5) er selve kalenderen åpnet på dagen i
   dagsvisningen; adressen skrives om til `#/kalender` når dagen er åpnet,
   og visningen brukeren har lagret, endres ikke før hen velger en annen.
-- **Regler** (P4e, `src/personal/regler/`, etter prototypens `RulesPage.tsx`):
-  statuskatalogen skrivebeskyttet med vaktfritaket (A-STA-06, A-REG-06),
-  bemanningsbehovene per ukedag og helligdager, hvilke statuser som bemannes,
-  og rollevekten per stilling (tomt teller 1). Belastningen og alle
+- **Regler** (P4e, forenklet i P7c, #672, `src/personal/regler/`, etter
+  prototypens `RulesPage.tsx`): én generell motor, men en enkel og
+  fagmiljøtilpasset side (A-NY-15, A-REG-07). Statuskatalogen står
+  skrivebeskyttet med vaktfritaket (A-STA-06, A-REG-06) og teksten «Disse
+  reglene kan ikke endres her. Be en KI-kodeagent om hjelp hvis du ønsker å
+  endre dem.» Bemanningsbehovene per ukedag og helligdager, og hvilke
+  statuser som bemannes, vises bare når de ikke er et fast fagmiljøoppsett
+  (`fixedStaffing` i oppsettet, §8.6); hjelpeteksten sier «kryss av» når
+  alle behovene er ja/nei per dag, og «antall» bare når et behov kan ha
+  flere. Rollevekten (tomt teller 1) vises bare for stillingene
+  medarbeiderne i kalenderen fremover har, ikke hele appens stillingsliste,
+  og medarbeidere uten stilling nevnes med at de teller 1; en vekt for en
+  stilling ingen har, står i oppsettet uten å virke. Belastningen og alle
   innstillingene i fordelingen (vektene, stabiliteten, tidshorisonten, det
-  korte vinduet og grensen for utjevning) står bak «Avanserte valg»
-  (A-NY-15). Endringene samles i et utkast som, med teksten i feltene,
-  overlever en oppdatering av appen, og «Se virkningen og lagre» viser først virkningen fra i dag, minst
-  365 dager frem eller til den siste registreringen, regnet med `ruleImpact`:
-  én rad per dag og status der behovet, de udekkede plassene eller
-  overskuddet endres, også når et fullt dekket behov fjernes eller innføres
-  (overskudd er gyldige registreringer utover behovet, og de blir ikke
-  ugyldige), med en oppsummering av dagene som får flere eller færre
-  udekkede plasser og mer eller mindre overskudd, registreringer som blir
-  ugyldige eller gyldige og endret tilstedeværelse (A-REG-04, K-KON-3).
-  Hver liste viser de første 50 radene, og «Vis alle» viser resten. Lagringen er en ny versjon fra i dag
+  korte vinduet og grensen for utjevning) står bak «Avanserte valg»,
+  sammenfoldet, hvert med et info-ikon med en kort forklaring på hva det
+  påvirker (`FORDELINGSVALG` i `konsekvens.ts`, appens tipsboble: mus,
+  trykk og tastatur). Endringene samles i et utkast som, med teksten i
+  feltene, overlever en oppdatering av appen. Så lenge det finnes ulagrede
+  endringer, står en linje fast nederst med «Forkast endringer» og
+  «Gjennomgå endringer». Gjennomgangen lagrer ingenting, men åpner dialogen
+  «Hva vil de foreslåtte endringene medføre?», og bare den har «Lagre». Den
+  forklarer hver endring i praksis (`Konsekvenser.tsx`): rollevekten som
+  relativ vekt, ikke et antall vakter, med den forventede andelen av
+  vakttypen per stilling før og etter som en merket prognose, regnet som
+  motorens forventning (§6.2) med dagens medarbeidere, kvalifikasjoner og
+  vaktandeler, som om alle er like tilgjengelige (LIS 2 → 1 på Vakt 1 i
+  Sandkasse: 75 % → 60 %, ikke halvparten); belastningen som spredning i
+  tid, ikke antall; de avanserte valgene med hva de prioriterer, uten
+  tallfestet virkning; og bemanningen som en endring i dekningen fra i dag,
+  med virkningen regnet med `ruleImpact` fra i dag, minst 365 dager frem
+  eller til den siste registreringen: én rad per dag og status der behovet,
+  de udekkede plassene eller overskuddet endres, også når et fullt dekket
+  behov fjernes eller innføres (overskudd er gyldige registreringer utover
+  behovet, og de blir ikke ugyldige), med en oppsummering av dagene som får
+  flere eller færre udekkede plasser og mer eller mindre overskudd,
+  registreringer som blir ugyldige eller gyldige og endret tilstedeværelse
+  (A-REG-04, K-KON-3). Hver liste viser de første 50 radene, og «Vis alle»
+  viser resten. Kontrollhorisonten vises ikke som en forklaring. «Dette
+  endres ikke» sier at publiserte vakter ikke flyttes og publiserte planer
+  ikke fordeles på nytt, at registreringer og historikk står, og at endret
+  belastning og avanserte valg først virker når et nytt forslag beregnes.
+  En endret rollevekt virker derimot straks på forventet antall og avvik i
+  vaktbelastningen for dagene fra i dag, også for publiserte vakter
+  (`allocation/expected.ts` bruker reglene som gjelder hver dag), mens de
+  tildelte vaktene står; gjennomgangen sier begge deler. Et nytt
+  bemanningsbehov vises med rollevektene og belastningen som er valgt for
+  det («0 (nytt behov)»), og prognosen har da bare andelen etter. Lagringen er en ny versjon fra i dag
   og endrer ingen registrering, historikk eller publisert plan. Har en annen
   lagret imens, forkastes utkastet med en melding (A-REG-05). Et forslag i
-  kladden blir foreldet, og virkningen sier fra. Står fanen åpen over
+  kladden blir foreldet, og gjennomgangen sier fra. Står fanen åpen over
   midnatt, hentes oppsettet med den nye dagen (K-DAT-4). Virkningen regnes
   ut fra ett grunnlag, og lagringen avvises når kalenderen, medarbeiderne
   eller dagen er endret siden; da vises den nye virkningen før noe kan

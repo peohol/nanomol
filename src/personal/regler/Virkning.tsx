@@ -1,22 +1,19 @@
-import { ruleImpact, type CoverageChange, type RuleImpact } from '@delt/personal/commands'
-import { personById, statusIndex, type Presence } from '@delt/personal/rules'
-import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types'
+import { ruleImpact } from '@delt/personal/commands'
+import type { RuleSet, StaffCategory } from '@delt/personal/types'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
 import { abonnerKalender, useDagensDato } from '../kalender/klokke'
-import { dato, flertall } from '../kalender/visning'
 import { GRUNNLAG_ENDRET, hentVirkningsgrunnlag, lagreRegler, type Virkningsgrunnlag } from './api'
+import { Konsekvenser } from './Konsekvenser'
+
+/** Overskriften på gjennomgangen før lagring (P7c, #672). */
+export const GJENNOMGANG = 'Hva vil de foreslåtte endringene medføre?'
 
 /** Koden databasen gir når rollen ikke (lenger) gir tilgang. */
 const TILGANG_MANGLER = '42501'
-
-/** Så mange rader vises i hver liste; resten telles. */
-export const MAKS_RADER = 50
-
-const TILSTEDE: Record<Presence, string> = { present: 'til stede', away: 'fraværende', off: 'ikke arbeidsdag' }
 
 /** Hvor lenge ringingene fra dørklokken samles før virkningen regnes ut på nytt. */
 const RINGEPAUSE_MS = 300
@@ -43,19 +40,22 @@ type Henting =
 
 const MERKNAD: Record<Grunn, string | undefined> = {
   forste: undefined,
-  endret: 'Kalenderen ble endret mens du så på virkningen. Dette er virkningen slik den er nå.',
-  tilbake: 'Forbindelsen til kalenderen var brutt. Dette er virkningen slik den er nå.',
+  endret: 'Kalenderen ble endret mens du så på gjennomgangen. Dette er konsekvensene slik de er nå.',
+  tilbake: 'Forbindelsen til kalenderen var brutt. Dette er konsekvensene slik de er nå.',
 }
 const LASTER: Record<Exclude<Grunn, 'forste'>, string> = {
-  endret: 'Kalenderen er endret. Virkningen regnes ut på nytt …',
-  tilbake: 'Forbindelsen til kalenderen er tilbake. Virkningen regnes ut på nytt …',
+  endret: 'Kalenderen er endret. Konsekvensene regnes ut på nytt …',
+  tilbake: 'Forbindelsen til kalenderen er tilbake. Konsekvensene regnes ut på nytt …',
 }
 
 /** Hva forbindelsen til dørklokken har vært: ikke meldt ennå, oppe eller nede. */
 type Kobling = 'ukjent' | 'oppe' | 'nede'
 
 /**
- * Virkningen av utkastet før det lagres (A-REG-04, K-KON-3): fra i dag og
+ * Gjennomgangen av utkastet før det lagres, «Hva vil de foreslåtte endringene
+ * medføre?» (P7c, A-REG-04/07): hva som er endret og hva det betyr
+ * (`Konsekvenser`), og bare her kan det lagres. Virkningen på kalenderen
+ * regnes fra i dag og
  * minst 365 dager frem, eller til den siste registreringen, regnet med
  * domenets `ruleImpact` på et grunnlag hentet i én sammenheng (`api.ts`).
  * Ingenting av det som er lagret, endres: registreringer som blir ugyldige,
@@ -79,6 +79,8 @@ export function Virkning({
   versjon,
   kilde,
   tidssone,
+  gjeldende,
+  kategorier,
   utkast,
   onLukk,
   onLagret,
@@ -91,6 +93,10 @@ export function Virkning({
   kilde: unknown
   /** Fagmiljøets tidssone, for dagskiftet. */
   tidssone: string
+  /** Oppsettet som gjelder nå, som utkastet sammenlignes med. */
+  gjeldende: RuleSet
+  /** Stillingene i appen, for navnene. */
+  kategorier: readonly StaffCategory[]
   utkast: RuleSet
   onLukk: () => void
   onLagret: () => void
@@ -205,6 +211,10 @@ export function Virkning({
   }, [grunnlag, iDagNaa, hent])
 
   const virkning = useMemo(() => (grunnlag ? ruleImpact(grunnlag.tilstand, utkast, grunnlag.iDag) : null), [grunnlag, utkast])
+  const konsekvensgrunnlag = useMemo(
+    () => (virkning && grunnlag ? { tilstand: grunnlag.tilstand, iDag: grunnlag.iDag, virkning, forslag: grunnlag.forslag } : null),
+    [virkning, grunnlag],
+  )
 
   const lagre = async () => {
     if (!grunnlag) return
@@ -230,7 +240,8 @@ export function Virkning({
     <Modallag
       apen
       bred
-      tittel="Virkningen fra i dag"
+      tittel={GJENNOMGANG}
+      lukketekst="Lukk gjennomgangen"
       ikon="kalender"
       onLukk={onLukk}
       // Mens lagringen pågår, står dialogen: svaret avgjør hva som skjer med utkastet.
@@ -247,10 +258,9 @@ export function Virkning({
       }
     >
       <div className="personalregler__virkning">
-        <p>Registreringene, historikken og den publiserte planen endres ikke.</p>
         {tilstand.status === 'laster' &&
           (tilstand.grunn === 'forste' ? (
-            <p className="personaltomt">Regner ut virkningen …</p>
+            <p className="personaltomt">Regner ut konsekvensene …</p>
           ) : (
             <p className="notis" role="status">
               {LASTER[tilstand.grunn]}
@@ -263,7 +273,7 @@ export function Virkning({
         )}
         {tilstand.status === 'nede' && (
           <p className="notis" role="status">
-            Forbindelsen til kalenderen er brutt. Virkningen vises igjen når den er tilbake.
+            Forbindelsen til kalenderen er brutt. Konsekvensene vises igjen når den er tilbake.
           </p>
         )}
         {tilstand.status === 'foreldet' && (
@@ -281,189 +291,14 @@ export function Virkning({
             </Button>
           </div>
         )}
-        {grunnlag?.forslag && (
-          <p className="notis" role="status">
-            Forslaget i Vaktfordeling må oppdateres etter lagringen.
-          </p>
-        )}
-        {virkning && grunnlag && <Virkningsliste virkning={virkning} tilstand={grunnlag.tilstand} utkast={utkast} />}
+        <Konsekvenser
+          gjeldende={gjeldende}
+          utkast={utkast}
+          kategorier={kategorier}
+          grunnlag={konsekvensgrunnlag}
+        />
       </div>
     </Modallag>
   )
 }
 
-/**
- * Dekningen vises i én liste, med én rad per dag og status der behovet, de
- * udekkede plassene eller overskuddet (gyldige registreringer utover behovet,
- * som står og ikke blir ugyldige) endres. Bare flere udekkede plasser er merket.
- */
-const DEKNING = [
-  { kolonne: 'Behov', for_: 'requiredBefore', etter: 'required', merkFlere: false },
-  { kolonne: 'Udekket', for_: 'missingBefore', etter: 'missingAfter', merkFlere: true },
-  { kolonne: 'Overskudd', for_: 'surplusBefore', etter: 'surplusAfter', merkFlere: false },
-] as const satisfies readonly { kolonne: string; for_: keyof CoverageChange; etter: keyof CoverageChange; merkFlere: boolean }[]
-
-const fraTil = (for_: number, etter: number) => (for_ === etter ? `${etter}` : `${for_} → ${etter}`)
-
-/**
- * Oppsummeringen over dekningen: hvor mange dager som får flere eller færre
- * udekkede plasser og mer eller mindre overskudd, og den første av dem, så en
- * konsekvens langt frem i tid ikke forsvinner bak de første radene.
- */
-const OPPSUMMERING: readonly { tekst: string; gjelder: (c: CoverageChange) => boolean; merk?: true }[] = [
-  { tekst: 'Flere udekkede plasser', gjelder: (c) => c.missingAfter > c.missingBefore, merk: true },
-  { tekst: 'Færre udekkede plasser', gjelder: (c) => c.missingAfter < c.missingBefore },
-  { tekst: 'Mer overskudd', gjelder: (c) => c.surplusAfter > c.surplusBefore },
-  { tekst: 'Mindre overskudd', gjelder: (c) => c.surplusAfter < c.surplusBefore },
-]
-
-export function Virkningsliste({ virkning, tilstand, utkast }: { virkning: RuleImpact; tilstand: PlannerState; utkast: RuleSet }) {
-  const statuser = useMemo(() => new Map([...statusIndex(tilstand.rules), ...statusIndex(utkast)]), [tilstand.rules, utkast])
-  const navn = (id: string) => personById(tilstand, id)?.name ?? 'Ukjent medarbeider'
-  const status = (id: string) => statuser.get(id)?.name ?? id
-  const sortert = <T,>(liste: readonly T[], e: (x: T) => CalendarEntry) =>
-    [...liste].sort((a, b) => e(a).date.localeCompare(e(b).date) || navn(e(a).personId).localeCompare(navn(e(b).personId), 'nb'))
-  const ingen = !virkning.coverage.length && !virkning.newlyInvalid.length && !virkning.newlyValid.length && !virkning.presence.length
-  const oppsummering = OPPSUMMERING.map((o) => ({ ...o, dager: [...new Set(virkning.coverage.filter(o.gjelder).map((c) => c.date))] })).filter((o) => o.dager.length)
-
-  return (
-    <>
-      <p className="personaltabell__dempet">Vurdert til og med {dato.langAar(virkning.horizon)}.</p>
-      {ingen && <p>Ingen dager får endret behov eller dekning, og ingen registreringer påvirkes. Endringen virker på fordelingen av nye vakter.</p>}
-      {virkning.coverage.length > 0 && (
-        <Liste
-          tittel="Endret behov og dekning"
-          kolonner={['Dato', 'Status', ...DEKNING.map((k) => k.kolonne)]}
-          rader={virkning.coverage}
-          nokkel={(c) => `${c.date}|${c.statusId}`}
-          rad={(c) => (
-            <>
-              <td>{dato.kort(c.date)}</td>
-              <td>{status(c.statusId)}</td>
-              {DEKNING.map(({ kolonne, for_, etter, merkFlere }) => (
-                <td key={kolonne} className={`personaltabell__tall${merkFlere && c[etter] > c[for_] ? ' personalregler__verre' : ''}`}>
-                  {fraTil(c[for_], c[etter])}
-                </td>
-              ))}
-            </>
-          )}
-        >
-          {oppsummering.length > 0 && (
-            <ul className="personalregler__oppsummering" aria-label="Oppsummering av dekningen">
-              {oppsummering.map(({ tekst, dager, merk }) => (
-                <li key={tekst} className={merk ? 'personalregler__verre' : undefined}>
-                  {tekst}: {flertall(dager.length, 'dag', 'dager')}, første {dato.kort(dager[0]!)}
-                  {dager.length > 1 && `, siste ${dato.kort(dager.at(-1)!)}`}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Liste>
-      )}
-      {virkning.newlyInvalid.length > 0 && (
-        <Liste
-          tittel="Blir ugyldige"
-          kolonner={['Medarbeider', 'Dato', 'Status', 'Hvorfor']}
-          rader={sortert(virkning.newlyInvalid, (x) => x.entry)}
-          nokkel={({ entry }) => entry.id}
-          rad={({ entry, reasons }) => (
-            <>
-              <td>{navn(entry.personId)}</td>
-              <td>{dato.kort(entry.date)}</td>
-              <td>{status(entry.statusId)}</td>
-              <td className="personalregler__arsak">{reasons.join(' ')}</td>
-            </>
-          )}
-        />
-      )}
-      {virkning.newlyValid.length > 0 && (
-        <Liste
-          tittel="Blir gyldige"
-          kolonner={['Medarbeider', 'Dato', 'Status']}
-          rader={sortert(virkning.newlyValid, (x) => x)}
-          nokkel={(e) => e.id}
-          rad={(e) => (
-            <>
-              <td>{navn(e.personId)}</td>
-              <td>{dato.kort(e.date)}</td>
-              <td>{status(e.statusId)}</td>
-            </>
-          )}
-        />
-      )}
-      {virkning.presence.length > 0 && (
-        <Liste
-          tittel="Endret tilstedeværelse"
-          kolonner={['Medarbeider', 'Dato', 'Før', 'Etter']}
-          rader={virkning.presence}
-          nokkel={(p) => `${p.date}|${p.personId}`}
-          rad={(p) => (
-            <>
-              <td>{navn(p.personId)}</td>
-              <td>{dato.kort(p.date)}</td>
-              <td>{TILSTEDE[p.before]}</td>
-              <td>{TILSTEDE[p.after]}</td>
-            </>
-          )}
-        />
-      )}
-    </>
-  )
-}
-
-/**
- * En liste i virkningen. De første {@link MAKS_RADER} radene vises først, og
- * «Vis alle» viser resten, så hver konsekvens kan ses før lagring.
- */
-function Liste<T>({
-  tittel,
-  kolonner,
-  rader,
-  nokkel,
-  rad,
-  children,
-}: {
-  tittel: string
-  kolonner: readonly string[]
-  rader: readonly T[]
-  nokkel: (rad: T) => string
-  rad: (rad: T) => React.ReactNode
-  children?: React.ReactNode
-}) {
-  const [alle, settAlle] = useState(false)
-  const flere = rader.length > MAKS_RADER
-  return (
-    <section className="personalregler__liste">
-      <h3>
-        {tittel}: {rader.length}
-      </h3>
-      {children}
-      <div className="personaltabell__ramme">
-        <table className="personaltabell" aria-label={tittel}>
-          <thead>
-            <tr>
-              {kolonner.map((k) => (
-                <th key={k} scope="col">
-                  {k}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(alle ? rader : rader.slice(0, MAKS_RADER)).map((x) => (
-              <tr key={nokkel(x)}>{rad(x)}</tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {flere && (
-        <div className="personalregler__flere">
-          <p className="personaltabell__dempet">{alle ? `Viser alle ${rader.length} radene.` : `Viser de første ${MAKS_RADER} av ${rader.length} radene.`}</p>
-          <Button variant="kant" aria-expanded={alle} aria-label={`${alle ? 'Vis færre' : `Vis alle ${rader.length}`} i ${tittel}`} onClick={() => settAlle(!alle)}>
-            {alle ? 'Vis færre' : `Vis alle ${rader.length}`}
-          </Button>
-        </div>
-      )}
-    </section>
-  )
-}
