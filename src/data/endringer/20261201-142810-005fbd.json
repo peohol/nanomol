@@ -1,0 +1,16 @@
+{
+  "id": "20261201-142810-005fbd",
+  "semver": "patch",
+  "opprettet": "2026-12-01T14:28:10Z",
+  "sammendrag": "Retting for installasjon som app på Android",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Appikonene som telefonen får ved installasjon er rettet, slik at Chrome på Android skal installere OUSFAR som en egen app uten nettleserlinjen øverst.",
+    "Ikonet på Hjem-skjermen på Android får telefonens egen form.",
+    "En OUSFAR-snarvei som alt ligger på Hjem-skjermen med nettleserlinje, må fjernes og appen installeres på nytt fra Chrome."
+  ]
+}

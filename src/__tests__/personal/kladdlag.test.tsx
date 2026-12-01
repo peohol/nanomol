@@ -87,7 +87,7 @@ const { Kalenderdata, useKalender } = await import('../../personal/kalender/Kale
 const { Kladdlaget, useKladd, udekketIPlanen, OPPDATERES } = await import('../../personal/kalender/Kladdlag')
 const { lesKalendergrunnlag } = await import('../../personal/kalender/data')
 const { lesGrunnlag } = await import('../../personal/grunnlag')
-const { dato, erUpublisert } = await import('../../personal/kalender/visning')
+const { dato, dekningFor } = await import('../../personal/kalender/visning')
 const { Kalender } = await import('../../personal/kalender/Kalender')
 const { FlyttProvider } = await import('../../personal/kalender/flytting/Flytting')
 const { Vaktfordeling } = await import('../../personal/kalender/Vaktfordeling')
@@ -261,7 +261,9 @@ describe('kladden i kalenderen', () => {
     const { kal: kk, k: kk2 } = kollega.result.current
     expect(kk2.planlegger).toBe(false)
     expect(celle(kk.state, 'Alma Berg', dag[0]!)).toBeUndefined()
-    expect(erUpublisert(kk.state, dag[0]!, kk.today)).toBe(true)
+    // Dagen er ikke publisert: kollegaen ser verken kladden eller noen markering der (P7c).
+    expect(kk.state.publishedThrough && dag[0]! <= kk.state.publishedThrough).toBeFalsy()
+    expect(dekningFor(kk.state, dag[0]!, kk.today, false)).toEqual({ slots: [], udekket: [] })
   })
 
   it('en operativ status fra vaktplanansvarlig tar cellen ut av kladden', async () => {
@@ -1028,7 +1030,7 @@ describe('kladden i kalenderen', () => {
     }
     const rute = (navn: string, d: string) => document.querySelector<HTMLElement>(`button[data-mal-person="${id(navn)}"][data-mal-dato="${d}"]`)
 
-    it('kladden har stiplet ramme i uke, måned og helår, og kollegene ser bare at dagen ikke er publisert', async () => {
+    it('kladden har stiplet ramme i uke, måned og helår, og kollegene ser ingenting av den, heller ingen markering (P7c)', async () => {
       await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
         p.S,
         JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[0], revisjon: null, erstatter_revisjon: null, status: V1 }]),
@@ -1046,7 +1048,9 @@ describe('kladden i kalenderen', () => {
       const etikett = rute('Alma Berg', dag[0]!)!.getAttribute('aria-label') ?? ''
       expect(etikett).not.toMatch(/Vakt 1/)
       expect(document.querySelector('[data-kladd]')).toBeNull()
-      expect(document.querySelector('[data-upublisert]')).toBeTruthy()
+      // Verken «Ikke publisert» eller «Udekket» (P7c).
+      expect(document.querySelector('[data-upublisert], [data-mangler], [data-udekket]')).toBeNull()
+      expect(screen.queryByText(/Ikke publisert|Udekket/)).toBeNull()
     })
 
     it('vaktfritaket i statusboblen på en status i konflikt med kladden tar ikke vakten ut av kladden (K-TIL-7)', async () => {

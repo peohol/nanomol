@@ -408,6 +408,7 @@ Det D5 bygde, og valgene som ble tatt underveis (alle **Teknisk**):
 - **Teknisk tilgang til databasen** kan ikke stenges helt med regler i
   databasen; den styres av regelen over og av hvem som har driftsnøklene
   (S4).
-- **Behandlingsansvaret** for OUSFAR er ikke avklart ennå (S4 §3.4). Det
-  gjelder hele appen og stopper ikke D5, men hendelser i direktemeldinger
-  meldes dit når det er avklart.
+- **Behandlingsansvaret** for plattformen ligger hos Peder personlig
+  (besluttet 01.12.2026, [s4-pilotplan.md](s4-pilotplan.md) §3.4). Hendelser
+  i direktemeldinger meldes til ham; hvor de noteres, avgjøres med
+  avviksrutinen i oppfølgingsplanen der.

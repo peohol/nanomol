@@ -1,8 +1,10 @@
 /**
  * Flervalget (A-FLT-01): antall valgte celler, «Sett status» og «Fjern status»
  * med forhåndsvisning av statusene som forsvinner og vaktene som blir
- * udekket, og én endring med én Angre. En kollega bruker det bare på egne
- * celler (A-NY-17/18); de andre står i forhåndsvisningen med årsaken.
+ * udekket, og én endring med én Angre. Uten slike følger, og når alle de
+ * valgte cellene endres, lagres en status med en gang (P7c,
+ * `Forhandsvisning.direkte`). En kollega bruker det bare på egne celler
+ * (A-NY-17/18); de andre står i forhåndsvisningen med årsaken.
  */
 import { useMemo, useRef, useState } from 'react'
 import type { BulkOperation } from '@delt/personal/commands'
@@ -44,6 +46,13 @@ export function Flervalgslinje({ valgte, tom, avslutt }: FlervalgslinjeProps) {
   const apne = (ny: BulkOperation) => {
     settFeil(null)
     settVelger(false)
+    const v = f.forhandsvis(ny)
+    // Ingenting å ta stilling til: lagres med en gang. Avvises den likevel, står forhåndsvisningen med feilen.
+    if (typeof v !== 'string' && v.direkte) {
+      const tekst = f.lagre(v)
+      if (!tekst) return tom()
+      settFeil(tekst)
+    }
     settOp(ny)
   }
 

@@ -24,6 +24,11 @@ export interface Rett {
   domeneRolle: Role
   /** Statusene som fordeles (vaktene), som bare vaktplanansvarlige setter. */
   vakttyper: ReadonlySet<string>
+  /**
+   * Kan den innloggede bare lese medarbeiderens celler? Alle andres for en
+   * kollega (P7c): kalenderen tilbyr ingen redigering der, og sier ikke hvorfor.
+   */
+  bareLese: (personId: string) => boolean
   /** Hvorfor cellen ikke kan endres her, eller `null`. */
   sperre: (personId: string, dag: IsoDate) => string | null
   /** Hvorfor en ferdig beregnet endring ikke kan lagres, eller `null`. */
@@ -41,6 +46,7 @@ export function useRett(): Rett {
       meg,
       domeneRolle: planlegger ? role : 'planner',
       vakttyper: allocatedStatusIds(state.rules),
+      bareLese: (personId) => !planlegger && (!egne || personId !== meg),
       sperre: (personId, dag) => (planlegger ? null : ownDayBlocker(state, meg, personId, dag, today)),
       sperreFor: (etter) => (planlegger ? null : ownChangeBlocker(state, etter, meg, today)),
     }

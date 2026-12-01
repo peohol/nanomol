@@ -226,21 +226,24 @@ som andre migrasjoner med risiko for tap av data (`AGENTS.md`).
   dit (for eksempel i en oppgave eller en PR), fjernes den der, og GitHubs
   støtte bes om å fjerne den fra historikken.
 
-**5. Hvem som varsles:** Peder (som eier av OUSFAR), forfatteren, og den som
-er behandlingsansvarlig for OUSFAR når det er avklart (S4, `docs/s4-pilotplan.md`
-§3.4). Den som la inn opplysningene, melder avvik etter rutinene i egen
-virksomhet.
+**5. Hvem som varsles:** Peder, som eier OUSFAR og er behandlingsansvarlig
+for plattformen (besluttet 01.12.2026, [s4-pilotplan.md](s4-pilotplan.md)
+§3.4), og forfatteren. Gjelder det arbeidsgiverstyrt bruk med egen
+behandlingsansvarlig (samme sted), varsles også den. Den som la inn
+opplysningene, melder avvik etter rutinene i egen virksomhet.
 
 **6. Hva som noteres:** dato, hvilken flate, hvilke ID-er, hvem som fjernet,
 hvilke kopier som er håndtert, og om det er meldt avvik. **Aldri
 opplysningene selv**, og ikke i repoet eller GitHub, som er offentlige. Hvor
-notatene føres, avgjøres sammen med behandlingsansvaret.
+notatene føres, avgjøres med avviksrutinen (S4 §3.4, oppfølgingsplanen
+punkt 3).
 
 ## Det som gjenstår å avgjøre
 
 Ingen av disse stopper P7; de gjelder hele appen.
 
-1. Hvor hendelsene noteres, og hvem som er behandlingsansvarlig (S4 §3.4).
+1. Hvor hendelsene noteres (avviksrutinen, S4 §3.4 punkt 3). Hvem som er
+   behandlingsansvarlig for plattformen, er avgjort: Peder, 01.12.2026.
 2. Om Peder vil gi et varig ja til målrettede datamigrasjoner som fjerner
    pasientopplysninger fra de låste historikkene (K1–K5), slik at det kan
    gjøres samme dag uten å vente på et eget ja hver gang. Anbefalt: ja, med

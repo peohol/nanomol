@@ -27,6 +27,7 @@ function oppsett() {
   const e = (id: string, personId: string, statusId: string): CalendarEntry => ({ id, personId, date: LORDAG, statusId, ruleVersion: 1 })
   const state: PlannerState = {
     ...createPostState(),
+    publishedThrough: LORDAG,
     entries: [e('m1', 'q1', P.medication), e('m2', 'q4', P.medication), e('h1', 'q2', P.secondment), e('p1', 'q8', P.leave)],
   }
   kal.verdi = { state, role: 'planner', today: LORDAG, meg: null, fagmiljo: 'syntetisk-post', aktivPaa: () => true }
@@ -34,6 +35,8 @@ function oppsett() {
     folk: state.people,
     alle: state.people,
     planlegger: true,
+    bareLese: () => false,
+    pluss: () => ({}),
     aapne: vi.fn(),
     slett: vi.fn(),
     fremhevet: () => true,
@@ -41,7 +44,7 @@ function oppsett() {
     flervalg: false,
     vises: (x: IsoDate) => !erHelg(state, x) || x === LORDAG,
     gaa: vi.fn(),
-    dekning: (x: IsoDate) => dekningFor(state, x, LORDAG),
+    dekning: (x: IsoDate) => dekningFor(state, x, LORDAG, true),
     aktivPaa: () => true,
     forsteDag: () => undefined,
   }
@@ -78,7 +81,7 @@ describe('et annet fagmiljø i de samme visningene (K-KON-5)', () => {
 
   it('helgen er arbeidsdager, og dekningen regner to plasser per oppgave', () => {
     const { ctx, state } = oppsett()
-    const d = dekningFor(state, LORDAG, LORDAG)
+    const d = dekningFor(state, LORDAG, LORDAG, true)
     const medisin = d.slots.find((s) => s.status.id === P.medication)!
     expect(medisin.required).toBe(2)
     expect(medisin.valid.map((e) => e.personId).sort()).toEqual(['q1', 'q4'])

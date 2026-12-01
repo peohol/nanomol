@@ -302,6 +302,17 @@ td.utenfor,
   background: var(--flate-hevet);
 }
 
+/* En annens tomme celle for en kollega: ingenting å åpne (P7c). */
+.celle[aria-disabled='true'],
+.dag__rad[aria-disabled='true'] {
+  cursor: default;
+}
+
+.celle[aria-disabled='true']:hover,
+.dag__rad[aria-disabled='true']:hover {
+  background: none;
+}
+
 .celle:focus-visible,
 .dag__rad:focus-visible,
 .kolhode:focus-visible,
@@ -855,22 +866,6 @@ td.utenfor,
   color: var(--alvorlig-blekk);
 }
 
-/* Ikke publisert ennå: ingen mangel for den som bare ser den operative planen. */
-.mkort--upublisert {
-  background: none;
-  outline: var(--kant) dotted var(--blekk-dempet);
-  outline-offset: -1px;
-  color: var(--blekk-dempet);
-  opacity: 0.75;
-}
-
-.dekning__prikk[data-upublisert] {
-  background: none;
-  outline: var(--kant) dotted var(--blekk-dempet);
-  outline-offset: -1px;
-  opacity: 0.5;
-}
-
 /* Vaktplankladden (bare vaktplanansvarlige): stiplet ramme. */
 .statusmerke[data-kladd],
 .mkort[data-kladd] {
@@ -911,15 +906,6 @@ td.utenfor,
   background: var(--flate);
 }
 
-.dag__upublisert {
-  margin: 0;
-  padding: var(--rom-3) var(--rom-4);
-  border: var(--kant) dotted var(--blekk-dempet);
-  border-radius: var(--runding-felt);
-  color: var(--blekk-dempet);
-  font-size: var(--tekst-liten);
-}
-
 /* Smal flate: dagene som en liste, aldri en presset matrise. */
 @media (max-width: 47.5em) {
   .maned {
@@ -954,13 +940,15 @@ td.utenfor,
     font-size: var(--tekst-liten);
   }
 
+  /* Plussknappen står midt på datolinjen også her, stor nok for berøring (P7c). */
+  .maned__datolinje {
+    min-height: 2.75rem;
+  }
+
   .maned__pluss {
-    position: static;
-    margin-left: var(--rom-3);
     width: 2.75rem;
     height: 2.75rem;
     opacity: 1;
-    transform: none;
   }
 
   .maned__kortene {

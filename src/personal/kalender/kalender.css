@@ -113,6 +113,12 @@
   gap: var(--rom-4);
 }
 
+/* Hurtigtastene til visningene, bare med «Vis hurtigtaster» (P7c). */
+.kal__taster {
+  display: inline-flex;
+  gap: var(--rom-1);
+}
+
 /* «I dag» brytes aldri over to linjer på smal skjerm. */
 .kal__nav > button {
   flex-shrink: 0;

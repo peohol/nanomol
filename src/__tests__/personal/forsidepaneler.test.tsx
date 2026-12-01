@@ -4,8 +4,9 @@
  * ekte databasen (PGlite med alle migrasjonene), som den innloggede:
  *
  * - «Dagen i dag» viser bare den publiserte planen, også for
- *   vaktplanansvarlige: kladden hentes aldri, og en tom plass etter den
- *   publiserte planen er «Ikke publisert», ikke «Udekket» (A-NY-09, K-UI-4).
+ *   vaktplanansvarlige: kladden hentes aldri. En tom plass står som «Udekket»
+ *   bare for vaktplanansvarlige, fra i dag innen den publiserte planen; ellers
+ *   står den ikke, heller ikke som «Ikke publisert» (A-NY-09, K-UI-4, P7c).
  * - Datopilene, «I dag» og «Gå til kalenderen» til dagen i dagsvisningen.
  * - Feiler en ny henting, vises feilen, ikke det som var hentet før; uten
  *   kalenderen (`P0002`) vises ingenting (K-SKJ-2).
@@ -241,7 +242,7 @@ describe('Dagen i dag på forsiden', () => {
     expect('plass' in REGISTRERTE_MODULER.personal_mine_vakter).toBe(false)
   })
 
-  it('viser bare den publiserte planen, også for vaktplanansvarlig: kladden hentes aldri, og en upublisert plass er ikke udekket', async () => {
+  it('viser bare den publiserte planen, også for vaktplanansvarlig: kladden hentes aldri, og en upublisert plass står ikke (P7c)', async () => {
     await settPublisertTil(p, dag[0]!)
     await operativt(['Alma Berg', dag[0]!, V1])
     // Dagen etter er ikke publisert: vakten i kladden er bare et forslag.
@@ -252,18 +253,34 @@ describe('Dagen i dag på forsiden', () => {
     // Vakt 1 har Alma; Vakt 2 er publisert og ikke dekket.
     expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Alma Berg'])
     expect(plass('Vakt 2').length).toBeGreaterThan(0)
-    expect(plass('Vakt 2').every((el) => el.hasAttribute('data-udekket') && !el.hasAttribute('data-upublisert'))).toBe(true)
+    expect(plass('Vakt 2').every((el) => el.hasAttribute('data-udekket'))).toBe(true)
     expect(screen.getAllByText('Udekket').length).toBeGreaterThan(0)
     // Alma står én gang: i plassen, ikke også blant medarbeiderne.
     expect([...document.querySelectorAll('.dagen__personnavn')].map((el) => el.textContent)).not.toContain('Alma Berg')
 
+    // Etter den publiserte planen: ingen tomme plasser, verken «Udekket» eller «Ikke publisert», og ingenting fra kladden.
     await tilDag(dag[1]!)
-    const v1 = plass('Vakt 1')
-    expect(v1.length).toBeGreaterThan(0)
-    expect(v1.every((el) => el.hasAttribute('data-upublisert') && !el.hasAttribute('data-udekket'))).toBe(true)
-    expect(v1.some((el) => el.textContent?.includes('Maja Holte'))).toBe(false)
+    expect(plass('Vakt 1')).toEqual([])
+    expect(plass('Vakt 2')).toEqual([])
     expect(screen.queryByText('Udekket')).toBeNull()
+    expect(screen.queryByText('Ikke publisert')).toBeNull()
+    // Maja står bare som til stede: vakten fra kladden vises ikke.
+    expect([...document.querySelectorAll('.dagen__status')].some((el) => el.closest('li')?.textContent?.includes('Maja Holte') && el.textContent?.includes('Vakt 1'))).toBe(false)
     expect(t.kall).not.toContain('personal_kladd')
+  })
+
+  it('kollegaen ser publiserte vakter med navn, men ingen tomme plasser (P7c)', async () => {
+    await settPublisertTil(p, dag[0]!)
+    await operativt(['Alma Berg', dag[0]!, V1])
+    await dagen('vanligB')
+    await tilDag(dag[0]!)
+    expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Alma Berg'])
+    expect(plass('Vakt 2')).toEqual([])
+    expect(document.querySelector('[data-udekket]')).toBeNull()
+    expect(screen.queryByText('Udekket')).toBeNull()
+    await tilDag(dag[1]!)
+    expect(document.querySelector('.dagen__plass')).toBeNull()
+    expect(screen.queryByText('Ikke publisert')).toBeNull()
   })
 
   it('blar med like piler, går tilbake med «I dag» og lenker til dagen i kalenderen', async () => {
@@ -527,10 +544,11 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     expect(kallTil('personal_grunnlag', kall)).toBeGreaterThanOrEqual(2)
   })
 
-  it('viser en vakt publisert mellom kallene med publiseringen den hører til: Vakt 2 er udekket, ikke «Ikke publisert»', async () => {
+  it('viser en vakt publisert mellom kallene med publiseringen den hører til: Vakt 2 blir udekket', async () => {
     await dagen('adminB')
     await tilDag(dag[0]!)
-    expect(plass('Vakt 2').every((el) => el.hasAttribute('data-upublisert'))).toBe(true)
+    // Ikke publisert ennå: ingen tom plass.
+    expect(plass('Vakt 2')).toEqual([])
     // Etter det første grunnlaget, før vaktene: Vakt 1 publiseres, Vakt 2 er udekket.
     t.foer.set('personal_kalender', async () => {
       await settPublisertTil(p, dag[0]!)
@@ -540,16 +558,17 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     synlig()
     await waitFor(() => expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Alma Berg']))
     expect(plass('Vakt 2').length).toBeGreaterThan(0)
-    expect(plass('Vakt 2').every((el) => el.hasAttribute('data-udekket') && !el.hasAttribute('data-upublisert'))).toBe(true)
+    expect(plass('Vakt 2').every((el) => el.hasAttribute('data-udekket'))).toBe(true)
     // Grunnlaget var endret imens, så vaktene ble hentet én gang til med det nye.
     expect(kallTil('personal_kalender', kall)).toBe(2)
   })
 
-  it('viser en vakt trukket tilbake mellom kallene som ikke publisert, aldri som udekket', async () => {
+  it('viser ingen tomme plasser for en vakt trukket tilbake mellom kallene, aldri udekket', async () => {
     await settPublisertTil(p, dag[0]!)
     await operativt(['Alma Berg', dag[0]!, V1])
     await dagen('adminB')
     await tilDag(dag[0]!)
+    expect(plass('Vakt 2').length).toBeGreaterThan(0)
     expect(plass('Vakt 2').every((el) => el.hasAttribute('data-udekket'))).toBe(true)
     t.foer.set('personal_kalender', async () => {
       await p.somServer(async (tx) => {
@@ -558,10 +577,10 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
       })
     })
     synlig()
-    await waitFor(() => expect(plass('Vakt 1').every((el) => el.hasAttribute('data-upublisert') && !el.hasAttribute('data-udekket'))).toBe(true))
-    expect(plass('Vakt 2').every((el) => el.hasAttribute('data-upublisert') && !el.hasAttribute('data-udekket'))).toBe(true)
+    await waitFor(() => expect(plass('Vakt 1')).toEqual([]))
+    expect(plass('Vakt 2')).toEqual([])
     expect(screen.queryByText('Udekket')).toBeNull()
-    expect(plass('Vakt 1').some((el) => el.textContent?.includes('Alma Berg'))).toBe(false)
+    expect(document.querySelector('.dagen__plass')).toBeNull()
   })
 
   it('kombinerer aldri grunnlaget for én innlogging med vaktene hentet for en annen', async () => {
