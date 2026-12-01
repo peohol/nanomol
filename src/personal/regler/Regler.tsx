@@ -2,7 +2,7 @@ import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, 
 import { staffingMax } from '@delt/personal/commands'
 import { can } from '@delt/personal/permissions'
 import { statusIndex } from '@delt/personal/rules'
-import type { AllocationSettings, RuleSet, StaffCategory, StatusDefinition } from '@delt/personal/types'
+import type { RuleSet, StaffCategory, StatusDefinition } from '@delt/personal/types'
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Details } from '../../components/Details'
@@ -10,18 +10,23 @@ import { lesTall } from '../../domain/thcTall'
 import { renskTall } from '../../domain/tallfelt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
+import { Infoikon } from '../Infoikon'
 import { StatusIkon } from '../kalender/deler'
 import { lesKalendergrunnlag, type Kalendergrunnlag } from '../kalender/data'
 import { useDagensDato } from '../kalender/klokke'
 import { toneKlasse } from '../kalender/visning'
+import { BELASTNING_FORKLARING, FORDELINGSVALG, ROLLEVEKT_FORKLARING } from './konsekvens'
 import {
+  bareJaNei,
   behovIRekkefolge,
+  bemanningKanEndres,
   erEndret,
   fjernBehov,
   fritakstekst,
   gruppenavn,
   leggTilBehov,
   nyeBehov,
+  relevanteStillinger,
   settAntall,
   settBelastning,
   settFordeling,
@@ -50,13 +55,16 @@ interface Regelutkast {
 }
 
 /**
- * Fanen Regler (P4e, #643, docs/personal.md §8.6, A-REG-01–06): statuskatalogen
- * skrivebeskyttet med vaktfritaket, bemanningsbehovene med rollevekt per
- * stilling, og bak «Avanserte valg» belastningen og vektene i fordelingen
- * (A-NY-15). Endringene samles i et utkast som overlever en oppdatering av
- * appen, og lagres samlet etter at virkningen er vist (A-REG-04). Bare den
- * som kan endre reglene, ser fanen (`faner.tsx`); databasen kontrollerer det
- * igjen ved lagringen.
+ * Fanen Regler (P4e, #643, forenklet i P7c, #672, docs/personal.md §8.6 og
+ * §8.8, A-REG-01–07): statuskatalogen skrivebeskyttet med vaktfritaket,
+ * bemanningsbehovene (bare når de ikke er et fast fagmiljøoppsett,
+ * `fixedStaffing`), rollevekten for stillingene fagmiljøet har, og bak
+ * «Avanserte valg» belastningen og vektene i fordelingen, hver med et
+ * info-ikon (A-NY-15). Endringene samles i et utkast som overlever en
+ * oppdatering av appen. En fast linje nederst forkaster dem eller åpner
+ * gjennomgangen, og bare den lagrer (A-REG-04). Bare den som kan endre
+ * reglene, ser fanen (`faner.tsx`); databasen kontrollerer det igjen ved
+ * lagringen.
  *
  * Utkastet er bundet til versjonen det ble laget fra. Har noen andre lagret
  * en ny versjon imens, forkastes det for godt med en melding, så det aldri
@@ -77,6 +85,7 @@ export function Regler({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
 function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalendergrunnlag; hentPaNytt: Faneinnhold['hentPaNytt'] }) {
   const gjeldende = g.regelsett[g.regelsett.length - 1]!
   const kanEndre = can(g.rolle, 'editRules')
+  const relevante = useMemo(() => relevanteStillinger(g), [g])
   const [lagret, setLagret] = useBevart<Regelutkast | null>(`personal-regler-${fagmiljo}`, null)
   const [viser, setViser] = useBevart(`personal-regler-virkning-${fagmiljo}`, false)
   const [melding, setMelding] = useState<'endretImens' | 'lagret' | null>(null)
@@ -174,8 +183,8 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
       {/* Bare den gjeldende versjonen kan vises og endres; rett etter en lagring er den ikke hentet ennå. */}
       {!etterLagring && (
         <>
-          <Bemanningsbehov regler={utkast} kanEndre={kanEndre} onEndre={endre} />
-          <Rollevekter regler={utkast} stillinger={g.kategorier} kanEndre={kanEndre} onEndre={endre} />
+          {bemanningKanEndres(gjeldende) && <Bemanningsbehov regler={utkast} kanEndre={kanEndre} onEndre={endre} />}
+          <Rollevekter regler={utkast} stillinger={relevante.stillinger} utenStilling={relevante.utenStilling} kanEndre={kanEndre} onEndre={endre} />
           <Details summary="Avanserte valg">
             <div className="personalregler__avansert">
               <Belastning regler={utkast} kanEndre={kanEndre} onEndre={endre} />
@@ -187,7 +196,7 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
       {kanEndre && endret && !etterLagring && (
         <div className="personalregler__lagring" role="region" aria-label="Ulagrede endringer">
           <p>
-            <strong>Ulagrede endringer.</strong> De gjelder fra i dag når de er lagret.
+            <strong>Ulagrede endringer</strong>
           </p>
           {feil.length > 0 && (
             <ul className="skjemafeil" role="alert">
@@ -197,11 +206,11 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
             </ul>
           )}
           <div className="personalregler__knapper">
-            <Button variant="subtle" onClick={forkast}>
-              Forkast
+            <Button variant="kant" onClick={forkast}>
+              Forkast endringer
             </Button>
             <Button onClick={() => setViser(true)} disabled={feil.length > 0}>
-              Se virkningen og lagre
+              Gjennomgå endringer
             </Button>
           </div>
         </div>
@@ -212,6 +221,8 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
           versjon={gjeldende.version}
           kilde={g}
           tidssone={g.enhet.timeZone}
+          gjeldende={gjeldende}
+          kategorier={g.kategorier}
           utkast={utkast}
           onLukk={() => setViser(false)}
           onLagret={() => lagretFra(utkastnr, gjeldende.version)}
@@ -223,13 +234,16 @@ function Regelside({ fagmiljo, g, hentPaNytt }: { fagmiljo: string; g: Kalenderg
   )
 }
 
-function Seksjon({ tittel, hjelp, children }: { tittel: string; hjelp?: string; children: ReactNode }) {
+function Seksjon({ tittel, hjelp, info, children }: { tittel: string; hjelp?: string; info?: string; children: ReactNode }) {
   const id = useId()
   return (
     <section className="personalregler__seksjon" aria-labelledby={id}>
-      <h2 id={id} className="gruppeside__deltittel">
-        {tittel}
-      </h2>
+      <div className="personalregler__tittel">
+        <h2 id={id} className="gruppeside__deltittel">
+          {tittel}
+        </h2>
+        {info && <Infoikon etikett={`Om ${tittel.toLowerCase()}`} forklaring={info} />}
+      </div>
       {hjelp && <p className="felt__hjelp">{hjelp}</p>}
       {children}
     </section>
@@ -272,6 +286,7 @@ function Statuskatalog({ regler }: { regler: RuleSet }) {
           </tbody>
         </table>
       </div>
+      <p className="felt__hjelp">Disse reglene kan ikke endres her. Be en KI-kodeagent om hjelp hvis du ønsker å endre dem.</p>
     </Seksjon>
   )
 }
@@ -296,7 +311,14 @@ function Bemanningsbehov({ regler, kanEndre, onEndre }: Endrer) {
   const helligdagerMulig = kalender.holidays || kalender.holidayCalendar === 'none'
 
   return (
-    <Seksjon tittel="Bemanningsbehov" hjelp="Antall per dag. Bare disse fordeles automatisk.">
+    <Seksjon
+      tittel="Bemanningsbehov"
+      hjelp={
+        bareJaNei(regler)
+          ? 'Kryss av dagene statusen skal bemannes. Bare disse fordeles automatisk.'
+          : 'Antall per dag, eller avkrysning for statuser som er én per dag. Bare disse fordeles automatisk.'
+      }
+    >
       {rader.length === 0 ? (
         <p className="personaltomt">Ingen statuser bemannes.</p>
       ) : (
@@ -407,13 +429,28 @@ function Bemanningsbehov({ regler, kanEndre, onEndre }: Endrer) {
   )
 }
 
-/** Rollevekten per stilling og bemanningsoppgave (A-REG-03, A-NY-19): stillingene er appens. */
-function Rollevekter({ regler, stillinger, kanEndre, onEndre }: Endrer & { stillinger: readonly StaffCategory[] }) {
+/**
+ * Rollevekten per stilling og bemanningsoppgave (A-REG-03, A-NY-19): bare
+ * stillingene medarbeiderne i fagmiljøet har (`relevanteStillinger`).
+ */
+function Rollevekter({ regler, stillinger, utenStilling, kanEndre, onEndre }: Endrer & { stillinger: readonly StaffCategory[]; utenStilling: number }) {
   const statuser = statusIndex(regler)
   const rader = behovIRekkefolge(regler)
-  if (!rader.length || !stillinger.length) return null
+  if (!rader.length) return null
+  const uten = utenStilling > 0 && (
+    <p className="felt__hjelp">
+      {utenStilling === 1 ? '1 medarbeider mangler stilling' : `${utenStilling} medarbeidere mangler stilling`} og teller med vekt {visTall(STANDARDVEKT)}.
+    </p>
+  )
+  if (!stillinger.length)
+    return (
+      <Seksjon tittel="Rollevekt">
+        <p className="personaltomt">Ingen medarbeidere i kalenderen har en stilling ennå.</p>
+        {uten}
+      </Seksjon>
+    )
   return (
-    <Seksjon tittel="Rollevekt" hjelp="Andelen hver stilling får av vakttypen. Tomt felt teller 1.">
+    <Seksjon tittel="Rollevekt" hjelp="Relativ vekt per medarbeider, ikke et antall vakter. Tomt felt teller 1." info={ROLLEVEKT_FORKLARING}>
       <div className="personaltabell__ramme">
         <table className="personaltabell" aria-label="Rollevekt">
           <thead>
@@ -446,7 +483,21 @@ function Rollevekter({ regler, stillinger, kanEndre, onEndre }: Endrer & { still
           </tbody>
         </table>
       </div>
+      {uten}
     </Seksjon>
+  )
+}
+
+/** Et felt bak «Avanserte valg»: navnet med et info-ikon, og tallfeltet (som har sitt eget navn). */
+function Valgfelt({ navn, info, infoetikett, children }: { navn: ReactNode; info: string; infoetikett: string; children: ReactNode }) {
+  return (
+    <div className="felt">
+      <span className="felt__merkelapp personalregler__merkelapp">
+        {navn}
+        <Infoikon etikett={infoetikett} forklaring={info} />
+      </span>
+      {children}
+    </div>
   )
 }
 
@@ -456,34 +507,20 @@ function Belastning({ regler, kanEndre, onEndre }: Endrer) {
   const rader = behovIRekkefolge(regler)
   if (!rader.length) return null
   return (
-    <Seksjon tittel="Belastning" hjelp="Hvor tung vakttypen er. 1,5 teller som halvannen vakt når vaktene spres.">
+    <Seksjon tittel="Belastning">
       <div className="personalregler__felter">
-        {rader.map((r) => (
-          <label key={r.statusId} className="felt">
-            <span className="felt__merkelapp">
-              <Statusnavn def={statuser.get(r.statusId)} />
-            </span>
-            <Tall verdi={r.load} plassholder="1" etikett={`Belastning for ${statuser.get(r.statusId)?.name ?? r.statusId}`} disabled={!kanEndre} onEndre={(v) => onEndre((x) => settBelastning(x, r.statusId, v))} />
-          </label>
-        ))}
+        {rader.map((r) => {
+          const navn = statuser.get(r.statusId)?.name ?? r.statusId
+          return (
+            <Valgfelt key={r.statusId} navn={<Statusnavn def={statuser.get(r.statusId)} />} info={BELASTNING_FORKLARING} infoetikett={`Om belastning for ${navn}`}>
+              <Tall verdi={r.load} plassholder="1" etikett={`Belastning for ${navn}`} disabled={!kanEndre} onEndre={(v) => onEndre((x) => settBelastning(x, r.statusId, v))} />
+            </Valgfelt>
+          )
+        })}
       </div>
     </Seksjon>
   )
 }
-
-/** Alle innstillingene i fordelingen: vektene i prioritert rekkefølge (Peder 26.11.2026), så tidsrommene og grensen. */
-const VEKTER: readonly { felt: keyof AllocationSettings; navn: string }[] = [
-  { felt: 'historyFairness', navn: 'Historisk utjevning' },
-  { felt: 'spacing', navn: 'Avstand mellom vakter' },
-  { felt: 'shortTerm', navn: 'Jevn belastning over tid' },
-  { felt: 'periodFairness', navn: 'Rettferdighet i perioden' },
-  { felt: 'weekday', navn: 'Variasjon i ukedager' },
-  { felt: 'mixedCategories', navn: 'Ulik stilling samme dag' },
-  { felt: 'stability', navn: 'Stabilitet ved ny fordeling' },
-  { felt: 'historyDays', navn: 'Tidshorisont for utjevning' },
-  { felt: 'shortWindowDays', navn: 'Det korte vinduet' },
-  { felt: 'catchUpLimit', navn: 'Største ekstra utjevning i én plan' },
-]
 
 /** Vektene for de myke målene i fordelingen (§6.1); harde krav og dekning går alltid foran. */
 function Fordelingsvekter({ regler, kanEndre, onEndre }: Endrer) {
@@ -491,17 +528,13 @@ function Fordelingsvekter({ regler, kanEndre, onEndre }: Endrer) {
   return (
     <Seksjon tittel="Vekter i fordelingen" hjelp="Høyere tall veier tyngre. Harde krav og dekning går alltid foran.">
       <div className="personalregler__felter">
-        {VEKTER.map(({ felt, navn }) => {
+        {FORDELINGSVALG.map(({ felt, navn, forklaring }) => {
           const grense = isAllocationLimitedField(felt) ? ALLOCATION_FIELD_LIMITS[felt] : null
           const enhet = grense ? (grense.unit === 'prosent' ? ' (%)' : ' (dager)') : ''
           return (
-            <label key={felt} className="felt">
-              <span className="felt__merkelapp">
-                {navn}
-                {enhet}
-              </span>
+            <Valgfelt key={felt} navn={`${navn}${enhet}`} info={forklaring} infoetikett={`Om ${navn.toLowerCase()}`}>
               <Tall verdi={verdier[felt]} heltall={grense !== null} etikett={`${navn}${enhet}`} disabled={!kanEndre} onEndre={(v) => v !== undefined && onEndre((x) => settFordeling(x, felt, v))} />
-            </label>
+            </Valgfelt>
           )
         })}
       </div>

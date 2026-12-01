@@ -43,6 +43,11 @@
  *   dag, i lyst og mørkt tema og på smal skjerm; en vaktplanansvarlig i
  *   «Vis som» har ikke fanen (A-REG-01–06, A-NY-15, K-UI-2/3). Oppsettet
  *   lagres tilbake som det var, som enda en versjon samme dag (A-REG-05).
+ * - K19 regelsiden med fast bemanning som i piloten (P7c, A-REG-07): ingen
+ *   redigering av bemanningen, bare stillingene medarbeiderne har, info-ikonet
+ *   med tastatur og med trykk på smal skjerm, handlingslinjen nederst, og
+ *   gjennomgangen med prognosen før noe lagres, i lyst og mørkt tema.
+ *   Oppsettet settes tilbake til det som gjaldt før, som en ny versjon.
  *
  * Registreringene i Sandkasse fra neste uke og utover, kladden og
  * publiseringene fjernes før og etter, så kjøringen kan gjentas.
@@ -50,7 +55,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -623,9 +628,9 @@ try {
     await admin.keyboard.press('Space')
     krev(!(await fredag.isChecked()), 'Vakt 2 på fredag ble ikke endret')
     const lagring = admin.getByRole('region', { name: 'Ulagrede endringer' })
-    await lagring.getByRole('button', { name: 'Se virkningen og lagre' }).focus()
+    await lagring.getByRole('button', { name: 'Gjennomgå endringer' }).focus()
     await admin.keyboard.press('Enter')
-    const virkning = admin.getByRole('dialog', { name: 'Virkningen fra i dag' })
+    const virkning = admin.getByRole('dialog', { name: 'Hva vil de foreslåtte endringene medføre?' })
     await innen(20_000, 'virkningen', () => virkning.getByRole('table', { name: 'Endret behov og dekning' }).isVisible())
     await bilde(admin, 'k18-virkning')
     await admin.emulateMedia({ colorScheme: 'dark' })
@@ -654,7 +659,7 @@ try {
 
     // Tilbake som det var: enda en versjon samme dag.
     await admin.getByRole('checkbox', { name: 'Vakt 2 på fredag' }).check()
-    await lagring.getByRole('button', { name: 'Se virkningen og lagre' }).click()
+    await lagring.getByRole('button', { name: 'Gjennomgå endringer' }).click()
     await innen(20_000, 'virkningen', () => virkning.getByRole('button', { name: 'Lagre', exact: true }).isEnabled())
     await virkning.getByRole('button', { name: 'Lagre', exact: true }).click()
     await innen(10_000, 'lagret igjen', async () => versjon() === for_ + 2)
@@ -667,6 +672,103 @@ try {
     krev((await admin.getByRole('navigation', { name: 'Kalender' }).getByRole('link', { name: 'Regler' }).count()) === 0, 'vaktplanansvarlig ser Regler')
     await avsluttVisSom(admin)
     krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+    return `versjon ${for_} → ${versjon()}`
+  })
+
+  await kpunkt('K19 Regler med fast bemanning: bare relevante valg, info-ikonet, handlingslinjen og gjennomgangen før lagring', async () => {
+    rydd()
+    const versjon = () => Number(lokalSql(s, `select max(versjon) from personal.oppsett where fagmiljo_id = '${sandkasse}'`))
+    const for_ = versjon()
+    kjorMigrasjon(s, 'personal_fast_bemanning')
+    krev(versjon() === for_ + 1, 'migrasjonen ga ingen ny versjon med fast bemanning')
+    try {
+      await admin.setViewportSize({ width: 1440, height: 900 })
+      await admin.goto(`${miljo.url}/#/kalender/regler`)
+      await admin.reload()
+      await innen(20_000, 'fanen Regler', () => admin.getByRole('table', { name: 'Statuser' }).isVisible())
+      krev((await admin.getByRole('heading', { name: 'Bemanningsbehov' }).count()) === 0, 'bemanningen kan endres')
+      krev((await admin.getByRole('checkbox').count()) === 0, 'det står avkrysninger for bemanningen')
+      krev((await admin.getByText(/Antall per dag/).count()) === 0, '«Antall per dag» står')
+      krev(await admin.getByText('Disse reglene kan ikke endres her. Be en KI-kodeagent om hjelp hvis du ønsker å endre dem.').isVisible(), 'statusteksten mangler')
+      const stillinger = await admin.getByRole('table', { name: 'Rollevekt' }).getByRole('rowheader').allTextContents()
+      krev(JSON.stringify(stillinger) === JSON.stringify(['LIS', 'Overlege']), `rollevekten gjelder ${stillinger.join(', ')}`)
+      await bilde(admin, 'k19-regler')
+
+      // Info-ikonet med tastaturet: fokus gir boblen med forklaringen.
+      await admin.getByText('Avanserte valg').click()
+      const info = admin.getByRole('button', { name: 'Om avstand mellom vakter' })
+      await info.focus()
+      await admin.keyboard.press('Shift+Tab')
+      await admin.keyboard.press('Tab')
+      await innen(5_000, 'boblen ved tastaturfokus', () => admin.locator('.tipsboble', { hasText: 'tett på hverandre' }).isVisible())
+      await bilde(admin, 'k19-info-tastatur')
+
+      // Rollevekten med tastaturet, og handlingslinjen nederst i vinduet.
+      const felt = admin.getByRole('textbox', { name: 'Rollevekt for LIS på Vakt 1' })
+      await felt.focus()
+      await admin.keyboard.press('Control+A')
+      await admin.keyboard.type('1')
+      const lagring = admin.getByRole('region', { name: 'Ulagrede endringer' })
+      await innen(5_000, 'handlingslinjen', () => lagring.isVisible())
+      const linje = await lagring.boundingBox()
+      krev(linje !== null && linje.y + linje.height <= 900 && linje.y > 600, `handlingslinjen står ikke nederst: ${JSON.stringify(linje)}`)
+      await bilde(admin, 'k19-handlingslinje')
+      await lagring.getByRole('button', { name: 'Gjennomgå endringer' }).focus()
+      await admin.keyboard.press('Enter')
+      const dialog = admin.getByRole('dialog', { name: 'Hva vil de foreslåtte endringene medføre?' })
+      await innen(20_000, 'prognosen', () => dialog.getByRole('table', { name: 'Forventet andel av Vakt 1 (prognose)' }).isVisible())
+      krev(versjon() === for_ + 1, 'oppsettet ble lagret før «Lagre»')
+      krev((await dialog.getByText(/Vurdert til og med/).count()) === 0, 'kontrollhorisonten vises')
+      await bilde(admin, 'k19-gjennomgang')
+      await admin.emulateMedia({ colorScheme: 'dark' })
+      await vent(300)
+      await bilde(admin, 'k19-gjennomgang-moerkt')
+      await admin.emulateMedia({ colorScheme: 'light' })
+      await dialog.getByRole('button', { name: 'Tilbake' }).click()
+
+      // Smal skjerm med berøring: info-ikonet viser boblen ved trykk, siden ruller ikke sidelengs,
+      // og «Forkast endringer» tar utkastet bort.
+      const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+      try {
+        await mobil.goto(`${miljo.url}/#/kalender/regler`)
+        await innen(20_000, 'fanen Regler på mobil', () => mobil.getByRole('table', { name: 'Statuser' }).isVisible())
+        await mobil.getByText('Avanserte valg').tap()
+        await mobil.getByRole('button', { name: 'Om belastning for Vakt 1' }).tap()
+        await innen(5_000, 'boblen ved trykk', () => mobil.locator('.tipsboble', { hasText: 'spres i tid' }).isVisible())
+        const m: { side: number; bredde: number } = await mobil.evaluate(() => ({ side: document.documentElement.scrollWidth, bredde: window.innerWidth }))
+        await bilde(mobil, 'k19-smal-trykk')
+        krev(m.side <= m.bredde, `siden ruller sidelengs: ${m.side} > ${m.bredde}`)
+        // Utkastet er bevart per fane i økten; på mobil endres en vekt og forkastes.
+        const vekt = mobil.getByRole('textbox', { name: 'Rollevekt for Overlege på Vakt 2' })
+        await vekt.tap()
+        await vekt.fill('3')
+        const mobillinje = mobil.getByRole('region', { name: 'Ulagrede endringer' })
+        await innen(5_000, 'handlingslinjen på mobil', () => mobillinje.isVisible())
+        await bilde(mobil, 'k19-smal-handlingslinje')
+        await mobillinje.getByRole('button', { name: 'Forkast endringer' }).tap()
+        await innen(5_000, 'forkastet på mobil', async () => (await mobillinje.count()) === 0)
+      } finally {
+        await mobil.context().close()
+      }
+      await admin.getByRole('button', { name: 'Forkast endringer' }).click()
+      await innen(5_000, 'forkastet', async () => (await lagring.count()) === 0)
+      krev(versjon() === for_ + 1, 'noe ble lagret')
+      krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+    } finally {
+      await admin.setViewportSize({ width: 1440, height: 900 })
+      await admin.emulateMedia({ colorScheme: 'light' })
+      // Tilbake til oppsettet som gjaldt før, som en ny versjon (arbeidsforløpet krever pilotoppsettet).
+      lokalSql(
+        s,
+        `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true);
+         insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+         select o.fagmiljo_id, (select max(versjon) + 1 from personal.oppsett where fagmiljo_id = o.fagmiljo_id),
+           greatest(personal.i_dag(o.fagmiljo_id), (select max(gjelder_fra) from personal.oppsett where fagmiljo_id = o.fagmiljo_id)),
+           o.tidssone, o.arbeidsaar_start, o.skjul_helg, o.regler
+         from personal.oppsett o where o.fagmiljo_id = '${sandkasse}' and o.versjon = ${for_};
+         commit;`,
+      )
+    }
     return `versjon ${for_} → ${versjon()}`
   })
 } finally {

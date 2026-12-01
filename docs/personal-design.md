@@ -333,6 +333,20 @@ slik operativ korrigering. Dette er
 ikke en ny generell publiseringsflyt. Vanlige kolleger ser aldri kladden,
 heller ikke via Dagen i dag, Mine vakter, varsler, statistikk eller API.
 
+### Regler (P7c, #672)
+
+Generell motor, enkel side for det enkelte fagmiljøet (A-REG-07). Siden viser
+bare det fagmiljøet trenger: rollevekt for stillingene medarbeiderne har, og
+ingen redigering av et fast bemanningsbehov (piloten). Statusene står
+skrivebeskyttet med én kort setning om at de endres med en KI-kodeagent.
+«Avanserte valg» er sammenfoldet; hvert valg har et lite «i» med en kort
+forklaring i appens tipsboble. Ulagrede endringer gir en linje fast nederst
+med «Forkast endringer» (kant) og «Gjennomgå endringer» (fylt). Dialogen
+«Hva vil de foreslåtte endringene medføre?» har én bolk per slags endring
+(endringen før → etter, så hva den betyr), tabellen for forventet andel som
+merket prognose ved endret rollevekt, dekningen ved endret bemanning, og til
+slutt «Dette endres ikke». Bare dialogen har «Lagre».
+
 ## 6. Kontroll
 
 Bruk de nye og reviderte A-ID-ene i akseptmatrisen og K-ID-ene i personal.md.

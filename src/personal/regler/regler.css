@@ -1,6 +1,7 @@
 /*
- * Fanen Regler (P4e): statuskatalogen, bemanningsbehovene, rollevektene og
- * de avanserte valgene, og virkningen før lagring. Tabellene er
+ * Fanen Regler (P4e, forenklet i P7c): statuskatalogen, bemanningsbehovene,
+ * rollevektene og de avanserte valgene, handlingslinjen nederst og
+ * gjennomgangen før lagring. Tabellene er
  * Medarbeidere-fanens (`personal.css`), feltene skjemaets; her står bare
  * det som er eget. Lastes bare med personalkoden (K-SKJ-8).
  */
@@ -16,9 +17,23 @@
   min-width: 0;
 }
 
-.personalregler__seksjon > .gruppeside__deltittel,
+.personalregler__seksjon .gruppeside__deltittel,
 .personalregler__seksjon > .felt__hjelp {
   margin: 0;
+}
+
+/* Overskriften, med info-ikonet rett etter. */
+.personalregler__tittel {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-1);
+}
+
+/* Navnet på et felt bak «Avanserte valg», med info-ikonet rett etter. */
+.personalregler__merkelapp {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
 }
 
 .personalregler__status {
@@ -66,10 +81,11 @@
   flex: 0 1 13rem;
 }
 
-/* Det ulagrede står fast nederst, så «Lagre» alltid er innen rekkevidde. */
+/* Handlingslinjen står fast nederst mens det finnes ulagrede endringer, så
+   «Forkast endringer» og «Gjennomgå endringer» alltid er innen rekkevidde. */
 .personalregler__lagring {
   position: sticky;
-  bottom: var(--rom-3);
+  bottom: calc(var(--rom-3) + env(safe-area-inset-bottom));
   z-index: 1;
   display: grid;
   gap: var(--rom-2);
@@ -78,6 +94,10 @@
   border-radius: var(--runding-panel);
   background: var(--flate-hevet);
   box-shadow: var(--skygge-toppmeny);
+}
+
+:root[data-dokk] .personalregler__lagring {
+  bottom: var(--dokk-offset);
 }
 
 .personalregler__lagring p,
@@ -96,7 +116,7 @@
   gap: var(--rom-2);
 }
 
-/* Virkningen før lagring. */
+/* Gjennomgangen før lagring: én bolk per slags endring, og det som ikke endres. */
 .personalregler__virkning {
   display: grid;
   gap: var(--rom-4);
@@ -106,6 +126,37 @@
   margin: 0;
 }
 
+.personalregler__endring {
+  display: grid;
+  gap: var(--rom-2);
+}
+
+.personalregler__endring h3,
+.personalregler__endring p,
+.personalregler__endring ul {
+  margin: 0;
+}
+
+.personalregler__endring h3,
+.personalregler__liste h3 {
+  font-size: var(--tekst-lesing);
+  font-weight: var(--vekt-halvfet);
+}
+
+.personalregler__endring ul {
+  padding-left: var(--rom-5);
+}
+
+.personalregler__forklaring {
+  color: var(--blekk-dempet);
+}
+
+.personalregler__tabelltittel {
+  padding-bottom: var(--rom-1);
+  text-align: left;
+  font-weight: var(--vekt-halvfet);
+}
+
 .personalregler__liste {
   display: grid;
   gap: var(--rom-2);
@@ -113,8 +164,6 @@
 
 .personalregler__liste h3 {
   margin: 0;
-  font-size: var(--tekst-lesing);
-  font-weight: var(--vekt-halvfet);
 }
 
 .personalregler__liste p {

@@ -138,6 +138,14 @@ helgefilteret).
   TypeScript-typene ellers sikrer: ukjente felt, feil typer, ID-er som ikke
   er små bokstaver og bindestrek, for lange tekster og for mange elementer,
   og tekst som ligner et fødselsnummer.
+- **Fast bemanning** (P7c, migrasjonen
+  `20261201150000_personal_fast_bemanning.sql`): det valgfrie feltet
+  `fixedStaffing` (sannhetsverdi) i `regler` sier at bemanningsbehovene er et
+  fast fagmiljøoppsett, så fanen Regler ikke viser redigeringen av dem. Det
+  endrer ingen validering eller tilgang. Migrasjonen gir Sandkasse en ny
+  versjon fra i dag med flagget og pilotens bemanning (Vakt 1 og Vakt 2, én
+  hver mandag–fredag, ikke helligdager), med rollevektene og belastningen som
+  sto, og endrer ingen registrering.
 - **Konsekvensen før lagring** regnes i appen med `ruleImpact` fra
   domenekoden, i fanen Regler (P4e, `src/personal/regler/`); databasen gir
   grunnlaget, og avgjør at det som lagres, er det virkningen ble vist for

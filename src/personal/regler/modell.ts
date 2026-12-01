@@ -11,7 +11,9 @@
  */
 import { addDays } from '@delt/personal/dates'
 import { removeStaffing, setStaffing, staffableStatuses, validateRules } from '@delt/personal/commands'
-import type { AllocationSettings, IsoDate, RuleSet, StaffingRequirement, StatusDefinition, Unit } from '@delt/personal/types'
+import type { AllocationSettings, IsoDate, RuleSet, StaffCategory, StaffingRequirement, StatusDefinition, Unit } from '@delt/personal/types'
+import type { Kalendergrunnlag } from '../kalender/data'
+import { erMedFremover } from '../medarbeidere/modell'
 
 /** Regelsettet uten det databasen setter selv ved lagringen (`personal.regelsett`). */
 export type Regler = Omit<RuleSet, 'version' | 'effectiveFrom'>
@@ -104,6 +106,27 @@ export const settAntall = (regler: RuleSet, statusId: string, ukedag: number, an
   endreBehov(regler, statusId, (r) => ({ ...r, perWeekday: r.perWeekday.map((n, i) => (i === ukedag ? antall : n)) as StaffingRequirement['perWeekday'] }))
 
 export const settHelligdager = (regler: RuleSet, statusId: string, onHolidays: boolean): RuleSet => endreBehov(regler, statusId, (r) => ({ ...r, onHolidays }))
+
+/**
+ * Stillingene fanen viser rollevekt for: de som medarbeiderne i kalenderen
+ * fremover har (som fanen Medarbeidere, `erMedFremover`), i stillingslistens
+ * rekkefølge, ikke hele appens stillingsliste (P7c). Motoren er den samme:
+ * en vekt for en stilling ingen har, står i oppsettet og virker ikke.
+ * `utenStilling` er dem som mangler stilling, eller har en som ikke er i
+ * lista; de teller med standardvekten (A-NY-19, B14).
+ */
+export function relevanteStillinger(g: Pick<Kalendergrunnlag, 'kategorier' | 'medarbeidere' | 'iDag'>): { stillinger: StaffCategory[]; utenStilling: number } {
+  const kjente = new Set(g.kategorier.map((k) => k.id))
+  const med = g.medarbeidere.filter((m) => erMedFremover(m, g.iDag))
+  const har = new Set(med.flatMap((m) => (m.stilling && kjente.has(m.stilling) ? [m.stilling] : [])))
+  return { stillinger: g.kategorier.filter((k) => har.has(k.id)), utenStilling: med.filter((m) => !m.stilling || !kjente.has(m.stilling)).length }
+}
+
+/** Kan bemanningsbehovene endres i fanen, eller er de et fast fagmiljøoppsett (`fixedStaffing`)? */
+export const bemanningKanEndres = (regler: RuleSet): boolean => regler.fixedStaffing !== true
+
+/** Tar alle behovene i oppsettet bare ja/nei per dag (én per dag), så «antall» ville vært misvisende? */
+export const bareJaNei = (regler: RuleSet): boolean => regler.staffing.every((b) => regler.statuses.find((s) => s.id === b.statusId)?.uniquePerDay === true)
 
 /** Uten vekt teller stillingen 1 (A-NY-19); en tom rollevekt fjernes derfor fra oppsettet. */
 export const STANDARDVEKT = 1

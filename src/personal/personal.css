@@ -280,3 +280,45 @@
   flex-basis: 100%;
   margin: 0;
 }
+
+/*
+ * Info-ikonet (`Infoikon.tsx`): en liten «i» i en ring ved en overskrift
+ * eller et felt. Knappen er 24 px for berøring; ringen inni følger teksten.
+ */
+.infoikon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blekk-dempet);
+  cursor: help;
+  vertical-align: middle;
+  border-radius: 50%;
+}
+
+.infoikon > span {
+  display: grid;
+  place-items: center;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  border: var(--kant) solid currentColor;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: var(--vekt-halvfet);
+  font-style: normal;
+  line-height: 1;
+}
+
+.infoikon:hover,
+.infoikon:focus-visible {
+  color: var(--aksent);
+}
+
+.infoikon:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 1px;
+}
