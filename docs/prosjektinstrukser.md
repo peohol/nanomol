@@ -20,10 +20,10 @@ Peder (`peohol`):
 GitHub-ansvarlig: peohol
 ```
 
-Max (`maxhag`):
+Max (`hagelien`):
 
 ```
-GitHub-ansvarlig: maxhag
+GitHub-ansvarlig: hagelien
 ```
 
 En ny systemarkitekt bruker sin egen GitHub-bruker på samme måte

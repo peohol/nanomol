@@ -1,0 +1,12 @@
+{
+  "id": "20261130-132812-3d069e",
+  "semver": "patch",
+  "opprettet": "2026-11-30T13:28:12Z",
+  "sammendrag": "Riktig GitHub-bruker for Max i kontrollen av ansvar",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Kontrollen som sjekker ansvarlig systemarkitekt for hver endring, kjenner nå GitHub-brukeren til Max, så oppgaver kan tildeles Max."
+  ]
+}

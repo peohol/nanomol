@@ -3,7 +3,7 @@
 **Felles fasit for hvem som eier hvilke oppgaver og PR-er** i prosjektene som
 arbeider mot `peohol/ousfar`: de fire prosjektområdene OUSFAR Dev, OUSFAR Fag,
 OUSFAR Verktøy og OUSFAR Personal, hvert av dem i Claude Code Projects og i ChatGPT, for hver
-systemarkitekt som utvikler (i dag Peder, `peohol`, og Max, `maxhag`).
+systemarkitekt som utvikler (i dag Peder og Max, med GitHub-brukerne `peohol` og `hagelien`; brukernavnet i appen kan være et annet, som Max' `maxhag`).
 Prosjektinstruksene som limes inn i prosjektinnstillingene, står i
 [prosjektinstrukser.md](prosjektinstrukser.md) og peker hit; detaljreglene står
 bare her.
@@ -59,7 +59,7 @@ Hver oppgave har to uavhengige merkinger:
 | Akse | Avgjøres av | Merkes med | Avgjør |
 | --- | --- | --- | --- |
 | **Prosjekt** | Formålet (§1–2) | Nøyaktig én prosjektetikett | Hvilket prosjektområde som eier oppgaven, og hvilket ChatGPT-prosjekt som kontrollerer |
-| **Ansvarlig systemarkitekt** | Hvem som har oppgaven | Nøyaktig én **assignee** på Issue-et og PR-en | Hvem sitt prosjekt det er: Peders ChatGPT-prosjekter kontrollerer bare PR-er med assignee `peohol`, Max' bare med `maxhag` |
+| **Ansvarlig systemarkitekt** | Hvem som har oppgaven | Nøyaktig én **assignee** på Issue-et og PR-en | Hvem sitt prosjekt det er: Peders ChatGPT-prosjekter kontrollerer bare PR-er med assignee `peohol`, Max' bare med `hagelien` |
 
 Systemarkitektene som kan være ansvarlige, står i
 [`.github/prosjektansvar.json`](../.github/prosjektansvar.json) sammen med
