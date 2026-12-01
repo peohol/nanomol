@@ -216,6 +216,11 @@ describe('ansvarlig systemarkitekt', () => {
     expect(vurderAnsvarlige(['peohol', 'hagelien'])).toMatchObject({ ok: false, melding: expect.stringContaining('2 ansvarlige (peohol, hagelien), men skal ha nøyaktig én') })
     expect(vurderAnsvarlige(['github-actions[bot]'])).toMatchObject({ ok: false, melding: expect.stringContaining(`ikke en av systemarkitektene i ${REGLER_STI}`) })
   })
+
+  it('kjenner Max ved GitHub-brukeren hagelien, ikke ved brukernavnet maxhag i appen', () => {
+    expect(vurderAnsvarlige(['hagelien'])).toMatchObject({ ok: true, login: 'hagelien' })
+    expect(vurderAnsvarlige(['maxhag'])).toMatchObject({ ok: false, melding: expect.stringContaining(`maxhag er ikke en av systemarkitektene i ${REGLER_STI}`) })
+  })
 })
 
 describe('arbeidsoppgaven i PR-beskrivelsen', () => {
@@ -366,6 +371,13 @@ describe('pauseordningen (status:pauset)', () => {
   it('samler PR-en og alle pausede Issue-er i én forklaring', () => {
     const v = vurderHele(pausetPr({ tekst: '## Arbeidsoppgave\nRefs #477, Refs #478' }), saker({ 477: sak(), 478: pausetSak() }))
     expect(v.feil).toEqual([expect.stringMatching(/^Pauset: PR-en og Issue #478 har etiketten status:pauset/)])
+  })
+
+  it.each([...ARKITEKTER.keys()])('sperrer også når %s er ansvarlig', (login) => {
+    const egen = (felt: Partial<Sak> = {}) => sak({ ansvarlige: [login], opprettetAv: login, ...felt })
+    expect(vurderHele(pr({ ansvarlige: [login] }), saker({ 477: egen() }))).toMatchObject({ ok: true, sperret: [] })
+    expect(vurderHele(pausetPr({ ansvarlige: [login] }), saker({ 477: egen() }))).toMatchObject({ ok: false, sperret: [PAUSET] })
+    expect(vurderHele(pr({ ansvarlige: [login] }), saker({ 477: egen({ etiketter: ['ansvar:dev', PAUSET] }) }))).toMatchObject({ ok: false, sperret: [PAUSET] })
   })
 
   it('blir grønn igjen når etiketten er fjernet fra både PR-en og Issue-et, og ikke før', () => {
