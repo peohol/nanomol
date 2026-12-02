@@ -53,9 +53,43 @@
   font-size: var(--tekst-liten);
 }
 
+/* Den kompakte utgaven i «Mine vakter» (#687): ikonet foran oppgavetypen, og én
+   påminnelse er én rad med når, klokkeslettet og «Fjern», så brede som innholdet. */
+.paaminnelser--kompakt .paaminnelser__navn {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.paaminnelser--kompakt .paaminnelser__rad {
+  flex-wrap: nowrap;
+}
+
+.paaminnelser--kompakt .paaminnelser__rad .felt__inndata {
+  width: auto;
+  min-width: 0;
+  padding-inline: var(--rom-4);
+}
+
+.paaminnelser--kompakt .paaminnelser__naar {
+  flex: 0 1 auto;
+  text-overflow: ellipsis;
+}
+
+.paaminnelser--kompakt .paaminnelser__klokkeslett,
+.paaminnelser--kompakt .paaminnelser__rad > button {
+  flex: none;
+}
+
 .kalendervarsler {
   display: flex;
   flex-direction: column;
   gap: var(--rom-3);
   margin-top: var(--rom-7);
+}
+
+.kalendervarsler__tittel {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
 }

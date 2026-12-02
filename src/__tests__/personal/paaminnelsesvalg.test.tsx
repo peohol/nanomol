@@ -7,14 +7,15 @@
 import { REMINDER_LIMITS, type Reminder } from '@delt/personal/reminders'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Suspense } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { INGEN_RETTIGHETER, type Fagmiljoreferanse, type Rettigheter } from '../../auth/rettigheter'
-import { Enhetsvarsler, type Formaltjeneste } from '../../components/varsler/Enhetsvarsler'
+import { VARSELTEKST, type Formaltjeneste } from '../../components/varsler/Enhetsvarsler'
+import type { Chatvarsler, Varseltilstand } from '../../chatvarsler/enhet'
 import { VARSELFORMAL } from '../../enhetsvarsler/formal'
 import type { Paaminnelsestjeneste, Paaminnelsesvalg as Valg } from '../../personal/paaminnelser/api'
 import { lesPaaminnelsesvalg } from '../../personal/paaminnelser/api'
-import { KALENDERFORMAL } from '../../personal/paaminnelser/Kalendervarsler'
+import { KALENDERBRYTER, KALENDERFORMAL, KALENDERVARSLER_RAMME, Kalendervarsler } from '../../personal/paaminnelser/Kalendervarsler'
+import type { StatusDefinition } from '@delt/personal/types'
 import { meldOktskifte } from '../../auth/oktskifte'
 import { glemBildet, oppdaterOgTaVare } from '../../oppdatering/bevaring'
 import { Paaminnelsesvalg } from '../../personal/paaminnelser/Paaminnelsesvalg'
@@ -397,26 +398,191 @@ describe('valgene per oppgavetype', () => {
   })
 })
 
+/** En falsk enhet som starter i `start`; `slaPa` gir tilstanden etter påslaget. */
+function enhet(start: Varseltilstand, slaPa: () => Promise<Varseltilstand> = async () => 'pa'): Chatvarsler {
+  return {
+    tilstand: vi.fn(async () => start),
+    lytt: vi.fn(() => () => undefined),
+    slaPa: vi.fn(slaPa),
+    slaAv: vi.fn(async () => 'av' as const),
+    synk: vi.fn(async () => undefined),
+    vedUtlogging: vi.fn(async () => undefined),
+    uavklart: vi.fn(async () => null),
+    ryddEnheten: vi.fn(async () => undefined),
+  }
+}
+
+/** Formålene i databasen: chat og kalenderens to, med valgene i `pa`. */
+function formaltjeneste(pa: Partial<Record<string, boolean>> = {}): Formaltjeneste {
+  return {
+    hent: vi.fn(async () => ['chat', 'kalender', 'kalenderendring'].map((formal) => ({ formal, pa: pa[formal] ?? false }))),
+    sett: vi.fn(async () => undefined),
+  }
+}
+
+const bryter = (formal: keyof typeof KALENDERBRYTER) => screen.findByRole<HTMLInputElement>('switch', { name: KALENDERBRYTER[formal] })
+
+describe('varslene i «Mine vakter» (#687)', () => {
+  it('har én overskrift og bare de to bryterne, endringene øverst og uten forklaring', async () => {
+    const { t } = falsk()
+    render(<Kalendervarsler varsler={enhet('av')} tjeneste={formaltjeneste()} paaminnelser={t} />)
+    await bryter('kalender')
+    expect(screen.getByRole('heading', { name: 'Varsler på denne enheten' })).toBeTruthy()
+    expect(screen.getAllByRole('heading')).toHaveLength(1)
+    expect(screen.getAllByRole('switch').map((b) => b.closest('label')!.textContent)).toEqual([KALENDERBRYTER.kalenderendring, KALENDERBRYTER.kalender])
+    expect(screen.queryByRole('switch', { name: /Chatmeldinger/ })).toBeNull()
+    expect(document.querySelector('.varselinnstilling__forklaring')).toBeNull()
+    // Rekkevidden står bak et info-ikon ved overskriften, ikke som tekst under bryterne.
+    const info = screen.getByRole('button', { name: 'Om varslene på denne enheten' })
+    expect(info.getAttribute('aria-describedby') ? document.getElementById(info.getAttribute('aria-describedby')!)?.textContent : KALENDERVARSLER_RAMME).toBe(KALENDERVARSLER_RAMME)
+  })
+
+  it('et avslag gjelder kontoen: på en annen enhet står valget av også (ingen valg per enhet)', async () => {
+    const f = formaltjeneste({ kalenderendring: true })
+    const t = falsk().t
+    render(
+      <>
+        <div data-testid="pc">
+          <Kalendervarsler varsler={enhet('pa')} tjeneste={f} paaminnelser={t} />
+        </div>
+        <div data-testid="telefon">
+          <Kalendervarsler varsler={enhet('pa')} tjeneste={f} paaminnelser={t} />
+        </div>
+      </>,
+    )
+    const pc = within(screen.getByTestId('pc'))
+    const telefon = within(screen.getByTestId('telefon'))
+    const her = await pc.findByRole<HTMLInputElement>('switch', { name: KALENDERBRYTER.kalenderendring })
+    const der = await telefon.findByRole<HTMLInputElement>('switch', { name: KALENDERBRYTER.kalenderendring })
+    await waitFor(() => expect([her.checked, der.checked, her.disabled]).toEqual([true, true, false]))
+    await userEvent.click(her)
+    await waitFor(() => expect([her.checked, der.checked]).toEqual([false, false]))
+    expect(f.sett).toHaveBeenCalledWith('kalenderendring', false, 'meg')
+  })
+
+  it('når enheten slås på, gjelder også de andre valgene kontoen alt har', async () => {
+    const v = enhet('av')
+    const f = formaltjeneste({ chat: true, kalenderendring: true })
+    render(<Kalendervarsler varsler={v} tjeneste={f} paaminnelser={falsk().t} />)
+    const endring = await bryter('kalenderendring')
+    const paaminnelser = await bryter('kalender')
+    await waitFor(() => expect(paaminnelser.disabled).toBe(false))
+    expect(endring.checked).toBe(false)
+    await userEvent.click(paaminnelser)
+    await waitFor(() => expect([paaminnelser.checked, endring.checked]).toEqual([true, true]))
+    // Bare påminnelsene ble lagret; endringsvarselet var alt valgt for kontoen.
+    expect(f.sett).toHaveBeenCalledTimes(1)
+    expect(f.sett).toHaveBeenCalledWith('kalender', true, 'meg')
+  })
+
+  it('slår på enheten og så formålet, og viser påminnelsene med statusikonet', async () => {
+    const { t } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '14:44' }])
+    const v = enhet('av')
+    const f = formaltjeneste()
+    const statuser = new Map([['vakt1', { id: 'vakt1', name: 'Vakt 1', icon: 'shield-1', tone: 'vakt' } as unknown as StatusDefinition]])
+    render(<Kalendervarsler varsler={v} tjeneste={f} paaminnelser={t} statuser={statuser} />)
+    const b = await bryter('kalender')
+    await waitFor(() => expect(b.disabled).toBe(false))
+    expect(b.checked).toBe(false)
+    await userEvent.click(b)
+    await waitFor(() => expect(b.checked).toBe(true))
+    expect(v.slaPa).toHaveBeenCalledWith('meg')
+    expect(f.sett).toHaveBeenCalledWith('kalender', true, 'meg')
+    expect(f.sett).toHaveBeenCalledTimes(1)
+    // Tidspunktene under, med skjoldet foran navnet og alt på én rad, uten «kl.».
+    const vakt = await screen.findByRole('group', { name: 'Vakt 1' })
+    expect(vakt.querySelector('legend .statusikon')).not.toBeNull()
+    const rad = within(vakt).getByRole('listitem')
+    expect([...rad.children].map((c) => c.tagName)).toEqual(['SELECT', 'INPUT', 'BUTTON'])
+    expect(rad.textContent).not.toContain('kl.')
+    // Endringsvarselet er ikke valgt, så det står av selv om enheten er på.
+    expect((await bryter('kalenderendring')).checked).toBe(false)
+  })
+
+  it('slår bare på formålet når enheten alt er på, og bare av formålet (enheten står)', async () => {
+    const v = enhet('pa')
+    const f = formaltjeneste({ chat: true })
+    render(<Kalendervarsler varsler={v} tjeneste={f} paaminnelser={falsk().t} />)
+    const b = await bryter('kalenderendring')
+    await waitFor(() => expect(b.disabled).toBe(false))
+    await userEvent.click(b)
+    await waitFor(() => expect(b.checked).toBe(true))
+    await userEvent.click(b)
+    await waitFor(() => expect(b.checked).toBe(false))
+    expect(f.sett).toHaveBeenNthCalledWith(1, 'kalenderendring', true, 'meg')
+    expect(f.sett).toHaveBeenNthCalledWith(2, 'kalenderendring', false, 'meg')
+    expect(v.slaPa).not.toHaveBeenCalled()
+    expect(v.slaAv).not.toHaveBeenCalled()
+  })
+
+  it('står av når enheten er av, selv om formålet er valgt (et annet sted)', async () => {
+    render(<Kalendervarsler varsler={enhet('av')} tjeneste={formaltjeneste({ kalender: true, kalenderendring: true })} paaminnelser={falsk().t} />)
+    const b = await bryter('kalender')
+    await waitFor(() => expect(b.disabled).toBe(false))
+    expect(b.checked).toBe(false)
+    expect((await bryter('kalenderendring')).checked).toBe(false)
+    expect(screen.queryByRole('group', { name: 'Vakt 1' })).toBeNull()
+  })
+
+  it('lagrer ikke formålet når enheten ikke kan slås på', async () => {
+    const v = enhet('av', async () => 'blokkert')
+    const f = formaltjeneste()
+    render(<Kalendervarsler varsler={v} tjeneste={f} paaminnelser={falsk().t} />)
+    const b = await bryter('kalenderendring')
+    await waitFor(() => expect(b.disabled).toBe(false))
+    await userEvent.click(b)
+    expect(await screen.findByText(VARSELTEKST.blokkert)).toBeTruthy()
+    expect(b.checked).toBe(false)
+    expect(b.disabled).toBe(true)
+    expect(f.sett).not.toHaveBeenCalled()
+  })
+
+  it.each(['blokkert', 'hjemskjerm', 'ustottet'] as const)('er låst og sier hvorfor når enheten er «%s»', async (tilstand) => {
+    render(<Kalendervarsler varsler={enhet(tilstand)} tjeneste={formaltjeneste({ kalender: true })} paaminnelser={falsk().t} />)
+    expect(await screen.findByText(VARSELTEKST[tilstand])).toBeTruthy()
+    for (const b of screen.getAllByRole<HTMLInputElement>('switch')) expect([b.checked, b.disabled]).toEqual([false, true])
+  })
+
+  it('vises ikke for den som ikke har kalenderens formål', async () => {
+    const f: Formaltjeneste = { hent: vi.fn(async () => [{ formal: 'chat', pa: true }]), sett: vi.fn(async () => undefined) }
+    const { container } = render(<Kalendervarsler varsler={enhet('pa')} tjeneste={f} />)
+    await waitFor(() => expect(f.hent).toHaveBeenCalled())
+    await act(async () => undefined)
+    expect(container.innerHTML).toBe('')
+  })
+})
+
+describe('de to utgavene av påminnelsene (kontrollen av PR #689)', () => {
+  const STATUSER = new Map([['vakt1', { id: 'vakt1', name: 'Vakt 1', icon: 'shield-1', tone: 'vakt' } as unknown as StatusDefinition]])
+
+  it('under bjella som før: innledningen, «kl.» foran klokkeslettet og ingen ikoner', async () => {
+    const { t } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '14:44' }])
+    const { container } = render(<Paaminnelsesvalg tjeneste={t} statuser={STATUSER} />)
+    const vakt = await screen.findByRole('group', { name: 'Vakt 1' })
+    expect(container.querySelector('.paaminnelser--kompakt')).toBeNull()
+    expect(container.querySelector('.paaminnelser__merknad')?.textContent).toContain('Låseskjermen viser ikke hva oppgaven er.')
+    expect(vakt.querySelector('.statusikon')).toBeNull()
+    const kl = within(vakt).getByLabelText<HTMLInputElement>('Vakt 1: klokkeslett')
+    expect(kl.closest('label.paaminnelser__kl')?.textContent).toBe('kl.')
+  })
+
+  it('i «Mine vakter» kompakt: ikonet, ingen «kl.», og innledningen bare for skjermleser', async () => {
+    const { t } = falsk([{ statusId: 'vakt1', daysBefore: 1, time: '14:44' }])
+    const { container } = render(<Paaminnelsesvalg tjeneste={t} statuser={STATUSER} kompakt />)
+    const vakt = await screen.findByRole('group', { name: 'Vakt 1' })
+    expect(container.querySelector('.paaminnelser--kompakt')).not.toBeNull()
+    const innledning = [...container.querySelectorAll('p')].find((p) => p.textContent?.includes('Låseskjermen'))
+    expect(innledning?.className).toBe('kun-skjermleser')
+    expect(vakt.querySelector('legend .statusikon')).not.toBeNull()
+    expect(container.querySelector('label.paaminnelser__kl')).toBeNull()
+    expect(within(vakt).getByRole('listitem').textContent).not.toContain('kl.')
+  })
+})
+
 describe('formålene i appen', () => {
-  it('står i varselinnstillingene med påminnelsene under, og bare de to i «Mine vakter»', async () => {
+  it('står i varselinnstillingene med påminnelsene under', () => {
     expect(Object.keys(VARSELFORMAL)).toEqual(expect.arrayContaining([...KALENDERFORMAL]))
     expect(VARSELFORMAL.kalender!.Innstillinger).toBeTruthy()
-    const tjeneste: Formaltjeneste = {
-      hent: vi.fn(async () => [
-        { formal: 'chat', pa: true },
-        { formal: 'kalender', pa: false },
-        { formal: 'kalenderendring', pa: false },
-      ]),
-      sett: vi.fn(async () => undefined),
-    }
-    render(
-      <Suspense fallback={null}>
-        <Enhetsvarsler varsler={null} tjeneste={tjeneste} formal={KALENDERFORMAL} />
-      </Suspense>,
-    )
-    expect(await screen.findByRole('switch', { name: /Påminnelser om vakter og oppgaver/ })).toBeTruthy()
-    expect(screen.getByRole('switch', { name: /Endringer i planen din/ })).toBeTruthy()
-    expect(screen.queryByRole('switch', { name: /Chatmeldinger/ })).toBeNull()
   })
 
   it('leser svaret fra databasen og hopper over det som har feil form', () => {

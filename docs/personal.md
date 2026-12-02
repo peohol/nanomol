@@ -391,7 +391,7 @@ Uten fritak er forventet ½ og ½, med fritak 0 og 1. Derfor gjelder:
 - **Statistikk og forklaringer** som avhenger av fritaket (forventet antall,
   avvik, største avvik, vurderingen av hver kandidat og hvem som er over
   målet for utjevning), gis bare til roller med fritaksmyndighet. Andre får
-  vanlig kalenderinnsyn og faktiske vakttall, og utvalget av medarbeidere i
+  vanlig kalenderinnsyn, og utvalget av medarbeidere i
   oversikter avhenger ikke av fritak. Tall som vises, er aldri bevisst feil.
 - Meldinger og varsler om fritak går bare til dem med myndighet.
 - Negative tilgangstester dekker også statistikk og API-svar: samme
@@ -1318,8 +1318,8 @@ bindende detaljspesifikasjon.
   hentes alt på nytt med det nye grunnlaget, så publisert omfang og alle
   delene hører til samme operative plan. Planen hentes på nytt når kalenderens dørklokke ringer for
   grunnlaget eller en måned som vises, når dørklokken kobles til igjen, når
-  siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle fire flatene
-  (Dagen i dag, panelet og fanen Mine vakter, vakttallene) sier fra når det
+  siden blir synlig og ved midnatt i fagmiljøets tidssone. Alle tre flatene
+  (Dagen i dag, panelet og fanen Mine vakter) sier fra når det
   som vises, kanskje ikke er gjeldende: mens dørklokken er nede (kalenderens
   beskjed, til planen er hentet etter ny tilkobling) og mens en endring
   hentes. Ringer grunnlaget, vises ingenting av det gamle før planen er
@@ -1334,15 +1334,19 @@ bindende detaljspesifikasjon.
   med «Til og med <dato>» og «Vis et år til», så alle kommende kan nås, også
   oppgaver langt etter publisert plan. Fanen henter sidens grunnlag på nytt
   når noe utenfor planen kan være endret, så tilgangen til fanen følger med.
-  Hver rad lenker til `#/kalender/dag/<dato>`. Nederst i fanen står
-  Vakttall (A-BEL-06, `Vakttall.tsx`): bare antallet vakter per vakttype og
-  medarbeider i den publiserte planen, for 3 eller 12 hele kalendermåneder
-  eller et selvvalgt tidsrom på høyst 731 dager, regnet fra `personal_kalender` uten
-  fritak; aldri forventet, avvik, vaktandel eller ledige dager. Alle som er
-  med i kalenderen minst én dag i tidsrommet, står i tabellen, også med 0
-  (ingen vakter av typen); utvalget avhenger ikke av fritak, vaktandel,
-  kvalifikasjoner eller forventet belastning. Under dem
-  står Varsler med påminnelsene og endringsvarselet (P6, `Kalendervarsler`).
+  Hver rad lenker til `#/kalender/dag/<dato>`. Fanen viser bare egne vakter:
+  vakttallene for alle kollegene (A-BEL-06) er tatt bort etter Peders
+  beslutning 2.12.2026 (#687), siden oversikten hører til vaktplanansvarlig
+  og administrator, som har vaktbelastningen. Under lista står «Varsler på
+  denne enheten» (P6, `Kalendervarsler`): to brytere, «Varsle meg om
+  endringer i planen min» og «Send meg påminnelser om vakter og oppgaver»,
+  uten egen bryter for enheten (å slå en på slår på enheten først), og under
+  påminnelsene tidspunktene per oppgavetype med statusikonet, én rad per
+  påminnelse. Valgene er kontoens, ikke enhetens (det finnes ingen valg per
+  enhet uten et eget produktvedtak): et avslag gjelder alle enhetene, og når
+  enheten slås på, gjelder også de andre valgene kontoen alt har (som chat).
+  Et info-ikon ved overskriften sier det kort. Varselinnstillingene under
+  bjella er som før, med «kl.» og raden som brytes på smal skjerm.
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
   redigering, ikke en sammenpresset tabell.
@@ -1427,7 +1431,7 @@ går parallelt.
 | **P2c** | Medarbeidere i kalenderen (automatisk tilknytning 1:1 med medlemmene og stillingene, kvalifikasjoner, vaktandel, vaktplanansvarlige) og `Vis som`, med menyvalget | P2b, B2 | K-MED-1–5, K-SKJ-7–8 |
 | **P3** | Kalenderens fire visninger og manuell planlegging: statusboblen, flervalg, filtre, flytting og bytte, overtakelse, merknader og klokkeslett, angre, sanntid, og medarbeidernes egne statuser | P2c, P1, B15b, B16, B17, B18 | A-gruppene STA, KAL, DAG, BOB, MRK, OVT, FLY, FLT, ANG, MED, VAN, FRI, TIL og relevante A-UX; K-UI-1–3, K-KON-5, K-DAT-4, K-DAT-6, K-TIL-6 |
 | **P4** | Vaktplankladden, vaktfordelingen på serveren, vaktbelastningen, lås, redigerbart forslag, samlet publisering og trygg tilbaketrekking (B19), kontrollert mot prototypen og fasiten | P3, #602 | A-gruppene REG, FOR, PUB, FKL og BEL; K-UI-1, K-MED-6, K-TIL-7, K-KLA-1–8, K-DAT-5 |
-| **P5** | Dagen i dag og Mine vakter, med kollegenes faktiske vakttall fra den publiserte planen | P4, #599 | A-NY-09, A-NY-10 og A-BEL-06 og relevante A-UX; K-UI-1, K-UI-4, K-KLA-1 |
+| **P5** | Dagen i dag og Mine vakter, med kollegenes faktiske vakttall fra den publiserte planen (vakttallene tatt bort 2.12.2026, #687) | P4, #599 | A-NY-09, A-NY-10 og A-BEL-06 og relevante A-UX; K-UI-1, K-UI-4, K-KLA-1 |
 | **P6** | Påminnelser og varsel ved endring | P4, #600, B7, B10 | A-NY-11; K-UI-1, K-VAR-1–4 |
 | **P7** | Samlet produktaksept med syntetiske data i Sandkasse og det lokale testmiljøet, negativ tilgangskontroll, ytelse og mobil. Deretter avklaringen i §3.4 og, etter Peders ja, `på` for OUS Klinisk farmakologi. Første plan starter fra blanke ark | P1–P6 | Hele akseptmatrisen; §3.4 ført inn; Peders ja |
 | **P8** | Avvikling av prototypen, etter verifisert pilot og særskilt beslutning, med kontroll av gamle utrullinger og historikk uten å gjengi innhold | P7 | Peders beslutning |

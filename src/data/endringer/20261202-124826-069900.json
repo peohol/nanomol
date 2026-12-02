@@ -1,0 +1,16 @@
+{
+  "id": "20261202-124826-069900",
+  "semver": "patch",
+  "opprettet": "2026-12-02T12:48:26Z",
+  "sammendrag": "Personalkalenderen: ryddigere «Mine vakter»",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "«Mine vakter» viser bare dine egne vakter. Tabellen med vakttall for alle kollegene er fjernet; vaktplanansvarlig og administrator har vaktbelastningen i Vaktfordeling.",
+    "Varslene heter «Varsler på denne enheten» og har bare to brytere: «Varsle meg om endringer i planen min» og «Send meg påminnelser om vakter og oppgaver». Å slå på en av dem slår også på varsler på enheten.",
+    "Under påminnelsene står vaktene med ikonene sine, og hver påminnelse står på én rad: når, klokkeslett og «Fjern»."
+  ],
+  "bareSystemarkitekter": true
+}

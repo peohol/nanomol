@@ -28,7 +28,7 @@ export const VARSELTEKST: Record<Varseltilstand, string> = {
  * Endres den, hentes formålene på nytt, så et formål man har mistet, ikke
  * blir stående.
  */
-function useTilgangskontekst(): string {
+export function useTilgangskontekst(): string {
   const kontekst = useArbeidskontekst()
   const { funksjoner } = useRettigheter()
   return useMemo(
@@ -42,18 +42,16 @@ function useTilgangskontekst(): string {
  * (docs/enhetsvarsler.md): bryteren for enheten, og under den hva man vil ha
  * varsel om, ett valg per formål man har (som «Chatmeldinger»). Bryteren
  * gjelder bare nettleseren den slås på i; valgene under gjelder alle enhetene
- * man har slått på. Vises ikke når man ikke har noe formål. Med `formal` vises
- * bare de formålene, for et prosjekt som viser sine valg på egen side.
+ * man har slått på. Vises ikke når man ikke har noe formål. Kalenderen viser
+ * sine to formål på egen måte i «Mine vakter» (`Kalendervarsler`), med de
+ * samme lagrene.
  */
 export function Enhetsvarsler({
   varsler = standard,
   tjeneste = FORMALTJENESTE,
-  formal,
 }: {
   varsler?: Chatvarsler | null
   tjeneste?: Formaltjeneste
-  /** Bare disse formålene (som kalenderens i «Mine vakter»); utelatt: alle man har. */
-  formal?: readonly string[]
 }) {
   const bruker = useProfil().id
   const kontekst = useTilgangskontekst()
@@ -63,9 +61,8 @@ export function Enhetsvarsler({
   const { valg, feil, henterPaNytt } = useDeltlager(lager, INGEN_FORMAL)
   const id = useId()
 
-  const vist = formal ? valg?.filter((v) => formal.includes(v.formal)) : valg
   // Uten valgene (de kunne ikke hentes på nytt) vises bare feilen og «Prøv igjen».
-  if (!vist?.length && !(valg === null && feil)) return null
+  if (!valg?.length && !(valg === null && feil)) return null
 
   return (
     <section className="varselinnstillinger__gruppe enhetsvarsler" aria-labelledby={`${id}-tittel`} aria-busy={henterPaNytt}>
@@ -79,7 +76,7 @@ export function Enhetsvarsler({
         <li className="varselinnstilling">
           <Enhetsbryter varsler={varsler} />
         </li>
-        {vist?.map(({ formal, pa }) => {
+        {valg?.map(({ formal, pa }) => {
           const { tittel, forklaring, Innstillinger } = VARSELFORMAL[formal]!
           return (
             <li key={formal} className="varselinnstilling">

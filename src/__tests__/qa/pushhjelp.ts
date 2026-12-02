@@ -55,6 +55,8 @@ export async function falskPushtjeneste(kontekst: Kontekst): Promise<void> {
     avvis: AVVIS,
   }
   await kontekst.addInitScript((f: typeof falskt) => {
+    // Rammer uten push (som en tom ramme som ikke er en sikker sammenheng) får ingen etterligning.
+    if (typeof ServiceWorkerRegistration === 'undefined' || typeof PushManager === 'undefined') return
     type Lagret = { endepunkt: string; nokkel: number[] }
     const les = (): Lagret | null => JSON.parse(localStorage.getItem(f.abonnement) ?? 'null')
     const avvis = () => {
@@ -96,4 +98,15 @@ export async function falskPushtjeneste(kontekst: Kontekst): Promise<void> {
       return lag(lagret) as unknown as PushSubscription
     }
   }, falskt)
+}
+
+/**
+ * Varsler som kan slås på i alle sider i konteksten: tillatelsen, nøkkelen og
+ * push-tjenesten over. Gjelder sider som lastes etterpå (last en åpen side på nytt).
+ */
+export async function medPush(kontekst: Kontekst): Promise<{ kall: string[]; nokkel: string }> {
+  await kontekst.grantPermissions(['notifications'])
+  const nokkel = await nokkeltjeneste(kontekst)
+  await falskPushtjeneste(kontekst)
+  return nokkel
 }

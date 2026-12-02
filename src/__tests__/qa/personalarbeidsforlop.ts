@@ -23,7 +23,7 @@
  *   dag» og panelet «Mine vakter» på forsiden, og ingen kladd;
  * - A7 to publiserte vakter byttes ved flytting i uka med «Bytt vaktdager»,
  *   og Angre setter dem tilbake;
- * - A8 nederst i «Mine vakter»: «Endringer i planen din» og en påminnelse
+ * - A8 nederst i «Mine vakter»: «Varsle meg om endringer i planen min» og en påminnelse
  *   lagres og står etter ny innlasting (pushen selv: kalendervarslernettleser.ts).
  *
  * Bare tastatur på vanlig skjerm (A9–A13), med tastaturmønstrene fra K2/K7 i
@@ -35,9 +35,10 @@
  * bunnarket, flytte en status med langt trykk og dra (og at et kort trykk
  * bare åpner bunnarket), velge et område med langt trykk i «Velg flere»
  * (A15b, uten drag), Vaktfordeling med forslag, «Vis vurdering» og
- * vaktbelastningen, publisering, «Mine vakter» med påminnelsesvalgene og
- * forsiden; ingen side ruller sidelengs, og ingenting står utenfor skjermen
- * (K-UI-3).
+ * vaktbelastningen, publisering, «Mine vakter» med påminnelsesvalgene (én
+ * rad per påminnelse) og de samme under bjella (som før, med «kl.»), og
+ * forsiden; ingen side ruller sidelengs, ingenting står utenfor skjermen, og
+ * valglistene kutter ikke teksten (K-UI-3).
  *
  * A18 ingen rester: alt kjøringen la inn, fjernes, og bare det. Før første
  * endring leses det kjøringen kan berøre: registreringene, datolåsene og
@@ -66,6 +67,7 @@ import { dato } from '../../personal/kalender/visning'
 import { arbeidsuke, manederMellom, ukerMellom } from './arbeidsuke'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { medPush } from './pushhjelp'
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -229,6 +231,20 @@ async function utenforSkjermen(side: Side, selektor: string): Promise<string[]> 
       if (r.left < -1 || r.right > document.documentElement.clientWidth + 1) ut.push(`${el.className || el.tagName} ${Math.round(r.left)}–${Math.round(r.right)}`)
     }
     return ut
+  }, selektor)
+}
+/** Valglistene innenfor `selektor` der den valgte teksten ikke får plass (avkuttet), som «klasse: tekst». */
+async function avkuttedeValg(side: Side, selektor: string): Promise<string[]> {
+  return side.evaluate((sel: string) => {
+    const maal = document.createElement('canvas').getContext('2d')!
+    return [...document.querySelectorAll<HTMLSelectElement>(sel)].flatMap((el) => {
+      const stil = getComputedStyle(el)
+      maal.font = `${stil.fontWeight} ${stil.fontSize} ${stil.fontFamily}`
+      const tekst = el.selectedOptions[0]?.text ?? ''
+      // Plassen til teksten: bredden minus luft på sidene og pilen (om lag 1,5em).
+      const plass = el.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight) - parseFloat(stil.fontSize) * 1.5
+      return maal.measureText(tekst).width > plass + 1 ? [`${el.className}: ${tekst}`] : []
+    })
   }, selektor)
 }
 /** Skjermbilder i lyst og mørkt tema, med kontroll av sidelengs rulling i begge. */
@@ -610,11 +626,15 @@ if (avvik.length) {
 }
 logg(`Sandkasse ${sandkasse}; perioden ${D.join(', ')}`)
 try {
-  miljo = await apneTestmiljo()
+  // Hele Chromium: det hodeløse skallet svarer «denied» på varsler, og varslene i «Mine vakter» slår på enheten (A8, A12, A17).
+  miljo = await apneTestmiljo({ helChromium: true })
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 }, locale: 'nb-NO' })
   gjeldende = admin
   const kall = lyttPa(admin, 'pc')
   await h.medFordelingen(admin)
+  // Varslene i «Mine vakter» slår på enheten (A8, A12).
+  await medPush(admin.context())
+  await admin.reload()
   await admin.goto(`${miljo.url}/#/`)
   await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
   if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
@@ -747,19 +767,22 @@ try {
       return `${b.p} ${b.fra} ↔ ${b.q} ${b.til} (${VAKTNAVN[b.v]}), og tilbake`
     })
 
-    await apunkt('A8 nederst i «Mine vakter»: «Endringer i planen din» og en påminnelse lagres og står etter ny innlasting', async () => {
+    await apunkt('A8 nederst i «Mine vakter»: «Varsle meg om endringer i planen min» og en påminnelse lagres og står etter ny innlasting', async () => {
       await tilKalenderen(admin)
       await visSomKollega(admin, ALMA)
       await admin.goto(`${miljo!.url}/#/kalender/mine`)
       const varsler = admin.locator('section.kalendervarsler')
-      const endring = varsler.getByRole('switch', { name: /^Endringer i planen din/ })
-      const paaminnelse = varsler.getByRole('switch', { name: /^Påminnelser om vakter og oppgaver/ })
+      const endring = varsler.getByRole('switch', { name: 'Varsle meg om endringer i planen min' })
+      const paaminnelse = varsler.getByRole('switch', { name: 'Send meg påminnelser om vakter og oppgaver' })
       await endring.waitFor({ timeout: 30_000 })
       const valg = (formal: string) => lokalSql(s, `select coalesce((select pa::text from public.enhetsvarselvalg where bruker_id = '${adminId}' and formal = '${formal}'), '')`)
       const antall = () => lokalSql(s, `select count(*) from personal.paaminnelser where bruker_id = '${adminId}' and fagmiljo_id = '${sandkasse}' and status_id = '${v}'`)
       // Utgangspunktet (`nyGjennomgang`): begge av, ingen påminnelser.
       await innen(15_000, 'begge valgene av', async () => !(await endring.isChecked()) && !(await paaminnelse.isChecked()))
       krev(antall() === '0', `påminnelser fra før: ${antall()}`)
+      await innen(15_000, 'bryterne klare', async () => !(await endring.isDisabled())).catch(async (e: Error) => {
+        throw new Error(`${e.message}: ${(await varsler.innerText()).replace(/\s+/g, ' ')}`)
+      })
       await endring.click({ force: true })
       await innen(15_000, 'endringsvarselet lagret', async () => valg('kalenderendring') === 'true')
       await paaminnelse.click({ force: true })
@@ -870,15 +893,15 @@ try {
       return udekket
     })
 
-    await apunkt('A12 bare tastatur: kollegaen i «Mine vakter» slår på «Endringer i planen din» med mellomrom, og ser vakten på forsiden', async () => {
+    await apunkt('A12 bare tastatur: kollegaen i «Mine vakter» slår på «Varsle meg om endringer i planen min» med mellomrom, og ser vakten på forsiden', async () => {
       await velgMedTastaturet(admin, 'Rolle', 'k', () => 'reader')
       await velgMedTastaturet(admin, 'Som medarbeider', 'a', () => id(ALMA))
       await tilFanen(admin, 'Mine vakter')
       await innen(20_000, 'Mine vakter', async () => (await admin.locator('.minevakter__uke').count()) > 0)
       krev((await admin.locator(`.minevakter__uke a[href="#/kalender/dag/${D0}"]`).count()) > 0, 'vakten står ikke i Mine vakter')
-      await tabTil(admin, /^Endringer i planen din/, { innenfor: '.kalendervarsler', maks: 200 })
+      await tabTil(admin, /^Varsle meg om endringer i planen min/, { innenfor: '.kalendervarsler', maks: 200 })
       // Utgangspunktet (`nyGjennomgang`): endringsvarselet er av, så mellomrom slår det på.
-      krev(!(await admin.locator('section.kalendervarsler').getByRole('switch', { name: /^Endringer i planen din/ }).isChecked()), 'endringsvarselet er på fra før')
+      krev(!(await admin.locator('section.kalendervarsler').getByRole('switch', { name: /^Varsle meg om endringer i planen min/ }).isChecked()), 'endringsvarselet er på fra før')
       await admin.keyboard.press('Space')
       await innen(15_000, 'endringsvarselet lagret', async () =>
         lokalSql(s, `select coalesce((select pa::text from public.enhetsvarselvalg where bruker_id = '${adminId}' and formal = 'kalenderendring'), '')`) === 'true',
@@ -933,6 +956,8 @@ try {
     gjeldende = mobil
     const mkall = lyttPa(mobil, 'mobil')
     await h.medFordelingen(mobil)
+    await medPush(mobil.context())
+    await mobil.reload()
     const tapp = (l: Side) => l.tap()
     // Bare berøring (K-UI-2): menyen, fanene, visningsvalget, «I dag» og «Neste», sløret som lukker bunnarket, «Lukk» i
     // vurderingen og bryteren trykkes der de står på skjermen, uten adresser, taster eller programmatiske klikk. «Vis
@@ -1122,7 +1147,7 @@ try {
         return `${udekket}; Alma ${VAKTNAVN[v]} ${D0}`
       })
 
-      await apunkt('A17 smal skjerm: kollegaen i «Mine vakter» med påminnelsesvalgene, og forsiden, lyst og mørkt', async () => {
+      await apunkt('A17 smal skjerm: kollegaen i «Mine vakter» med påminnelsesvalgene på én rad, de samme under bjella som før, og forsiden, lyst og mørkt', async () => {
         await fane('Kalender')
         await kalenderKlar()
         await visSomKollega(mobil, ALMA)
@@ -1130,11 +1155,12 @@ try {
         await innen(20_000, 'Mine vakter', async () => (await mobil.locator(`.minevakter__uke a[href="#/kalender/dag/${D0}"]`).count()) > 0)
         await iBeggeTema(mobil, 'a17-mine-vakter')
         const varsler = mobil.locator('section.kalendervarsler')
-        const paaminnelse = varsler.getByRole('switch', { name: /^Påminnelser om vakter og oppgaver/ })
+        const paaminnelse = varsler.getByRole('switch', { name: 'Send meg påminnelser om vakter og oppgaver' })
         await paaminnelse.waitFor({ timeout: 30_000 })
         // Utgangspunktet (`nyGjennomgang`): påminnelsene er av, og ingen er lagt til.
         krev(!(await paaminnelse.isChecked()), 'påminnelsene er på fra før')
-        await varsler.locator('label.bryter', { hasText: 'Påminnelser om vakter og oppgaver' }).tap()
+        await innen(15_000, 'bryteren klar', async () => !(await paaminnelse.isDisabled()))
+        await varsler.locator('label.bryter', { hasText: 'Send meg påminnelser om vakter og oppgaver' }).tap()
         const gruppe = varsler.getByRole('group', { name: VAKTNAVN[v] })
         await innen(15_000, 'påminnelsene på', async () => (await paaminnelse.isChecked()) && (await gruppe.locator('li').count()) === 0)
         await gruppe.getByRole('button', { name: 'Legg til påminnelse' }).tap()
@@ -1143,7 +1169,31 @@ try {
         await iBeggeTema(mobil, 'a17-paaminnelser', async () => {
           const ut = await utenforSkjermen(mobil, 'section.kalendervarsler, section.kalendervarsler select, section.kalendervarsler input, section.kalendervarsler button, section.kalendervarsler .bryter')
           krev(!ut.length, `påminnelsesvalgene utenfor skjermen: ${ut.join(', ')}`)
+          const avkuttet = await avkuttedeValg(mobil, 'section.kalendervarsler select')
+          krev(!avkuttet.length, `avkuttet valgliste: ${avkuttet.join(', ')}`)
+          // Den kompakte raden: når, klokkeslettet og «Fjern» på én linje, uten «kl.».
+          const rad = gruppe.locator('li').first()
+          const midt = await Promise.all(['select', 'input', 'button'].map(async (v) => ((b) => b.y + b.height / 2)((await rad.locator(v).boundingBox())!)))
+          krev(Math.max(...midt) - Math.min(...midt) < 4, `raden brytes: ${midt.join(', ')}`)
+          krev(!(await rad.innerText()).includes('kl.'), 'raden har «kl.»')
         })
+        // Den samme påminnelsen under bjella (varselinnstillingene): utformingen der er som før, med «kl.».
+        await mobil.getByRole('button', { name: /^Varsler( \(\d+ uleste\))?$/ }).tap()
+        await mobil.getByRole('dialog', { name: 'Varsler' }).getByRole('button', { name: 'Varselinnstillinger' }).tap()
+        const innstillinger = mobil.getByRole('dialog', { name: 'Varselinnstillinger' })
+        const bjellegruppe = innstillinger.getByRole('group', { name: VAKTNAVN[v] })
+        await innen(15_000, 'påminnelsen under bjella', async () => (await bjellegruppe.locator('li').count()) === 1)
+        krev((await bjellegruppe.locator('li label.paaminnelser__kl').innerText()).trim() === 'kl.', '«kl.» mangler under bjella')
+        krev((await innstillinger.locator('.paaminnelser--kompakt').count()) === 0, 'den kompakte utgaven under bjella')
+        await bjellegruppe.scrollIntoViewIfNeeded()
+        await iBeggeTema(mobil, 'a17-bjella', async () => {
+          const ut = await utenforSkjermen(mobil, '[role=dialog] .paaminnelser, [role=dialog] .paaminnelser select, [role=dialog] .paaminnelser input, [role=dialog] .paaminnelser button')
+          krev(!ut.length, `påminnelsene under bjella utenfor skjermen: ${ut.join(', ')}`)
+          const avkuttet = await avkuttedeValg(mobil, '[role=dialog] .paaminnelser select')
+          krev(!avkuttet.length, `avkuttet valgliste under bjella: ${avkuttet.join(', ')}`)
+        })
+        await innstillinger.getByRole('button', { name: 'Lukk varselinnstillinger' }).tap()
+        await innstillinger.waitFor({ state: 'detached', timeout: 10_000 })
         mkall.length = 0
         await viaMenyen(null, 'Forsiden')
         await innen(30_000, 'Dagen i dag', async () => (await dagen(mobil).locator('.dagen__innhold, .dagen__tom').count()) > 0)
