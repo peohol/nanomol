@@ -611,7 +611,8 @@ if (avvik.length) {
 }
 logg(`Sandkasse ${sandkasse}; perioden ${D.join(', ')}`)
 try {
-  miljo = await apneTestmiljo()
+  // Hele Chromium: det hodeløse skallet svarer «denied» på varsler, og varslene i «Mine vakter» slår på enheten (A8, A12, A17).
+  miljo = await apneTestmiljo({ helChromium: true })
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 }, locale: 'nb-NO' })
   gjeldende = admin
   const kall = lyttPa(admin, 'pc')
@@ -764,7 +765,9 @@ try {
       // Utgangspunktet (`nyGjennomgang`): begge av, ingen påminnelser.
       await innen(15_000, 'begge valgene av', async () => !(await endring.isChecked()) && !(await paaminnelse.isChecked()))
       krev(antall() === '0', `påminnelser fra før: ${antall()}`)
-      await innen(15_000, 'bryterne klare', async () => !(await endring.isDisabled()))
+      await innen(15_000, 'bryterne klare', async () => !(await endring.isDisabled())).catch(async (e: Error) => {
+        throw new Error(`${e.message}: ${(await varsler.innerText()).replace(/\s+/g, ' ')}`)
+      })
       await endring.click({ force: true })
       await innen(15_000, 'endringsvarselet lagret', async () => valg('kalenderendring') === 'true')
       await paaminnelse.click({ force: true })

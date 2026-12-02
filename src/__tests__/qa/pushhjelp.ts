@@ -55,6 +55,8 @@ export async function falskPushtjeneste(kontekst: Kontekst): Promise<void> {
     avvis: AVVIS,
   }
   await kontekst.addInitScript((f: typeof falskt) => {
+    // Rammer uten push (som en tom ramme som ikke er en sikker sammenheng) får ingen etterligning.
+    if (typeof ServiceWorkerRegistration === 'undefined' || typeof PushManager === 'undefined') return
     type Lagret = { endepunkt: string; nokkel: number[] }
     const les = (): Lagret | null => JSON.parse(localStorage.getItem(f.abonnement) ?? 'null')
     const avvis = () => {

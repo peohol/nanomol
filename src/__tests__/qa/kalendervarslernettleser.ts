@@ -282,7 +282,8 @@ try {
     krev(valgt('kalender') === 'true', 'påminnelsene er ikke valgt')
     krev(valgt('kalenderendring') !== 'true', 'endringsvarselet ble også slått på')
     const vakt1 = mine(en).getByRole('group', { name: 'Vakt 1' })
-    krev((await vakt1.locator('legend .statusikon svg').count()) === 1, 'Vakt 1 står uten ikon')
+    // Ikonet kommer med statusene fra planen i fanen.
+    await innen(15_000, 'Vakt 1 med ikonet', async () => (await vakt1.locator('legend .statusikon svg').count()) === 1)
     await vakt1.getByRole('button', { name: 'Legg til påminnelse' }).click()
     await innen(15_000, 'påminnelsen lagret', async () => verdi(`select count(*) from personal.paaminnelser where bruker_id = '${adminId}' and status_id = 'vakt1'`) === '1')
     await innen(15_000, 'planlagt', async () => verdi(`select count(*) from intern.enhetsvarsler where bruker_id = '${adminId}' and formal = 'kalender' and ferdig_kl is null`) !== '0')
