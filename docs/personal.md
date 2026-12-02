@@ -1075,7 +1075,8 @@ bindende detaljspesifikasjon.
   «Hva vil de foreslåtte endringene medføre?», og bare den har «Lagre».
   Dialogen er en kort, dynamisk tekst, ikke tabeller eller generelle
   forklaringer (`Konsekvenser.tsx`, `Fordelingstekst.tsx`, Peder 2.12.2026):
-  - **Endringene** som setninger med status og stilling som brikker
+  - **Endringene** som punktliste med status og stilling som piller (vakttypen
+    med statusikonet, overalt i dialogen)
     («Rollevekten for LIS på Vakt 1 reduseres fra 2 til 1.»), belastning og
     avanserte valg med hva de påvirker.
   - **Én vurdering per vakttype** med endret rollevekt eller bemanning

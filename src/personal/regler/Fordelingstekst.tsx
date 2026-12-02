@@ -14,7 +14,11 @@ import { EPS, overgang, sammeFordeling, type Fordeling, type Gruppe, type Vurder
 
 type Klar = Extract<Fordeling, { slag: 'fordeling' }>
 
-/** Navnene i teksten: vakttypen som brikke og i løpende tekst, og en stilling som brikke. */
+/**
+ * Navnene i teksten: vakttypen og stillingene som brikker, med statusikonet
+ * som i kalenderen, og vakttypens navn som ren tekst for skjermlesernes
+ * etikett på vurderingen.
+ */
 export interface Navn {
   status: ReactNode
   statustekst: string
@@ -62,10 +66,10 @@ const GRUNN: Record<Extract<Fordeling, { slag: 'ingen' }>['grunn'], string> = {
  * øverst, så dagens og den foreslåtte fordelingen i hvert sitt kort (side om
  * side når det er plass), og til slutt resultatet: endringen per medarbeider.
  */
-export function Vaktvurdering({ v, navn, tittel }: { v: Vurdering; navn: Navn; tittel: ReactNode }) {
+export function Vaktvurdering({ v, navn }: { v: Vurdering; navn: Navn }) {
   return (
     <section className="personalregler__vurdering" aria-label={`Vurdering av ${navn.statustekst}`}>
-      <h3>{tittel}</h3>
+      <h3>{navn.status}</h3>
       {v.behov && <Behov behov={v.behov} prognose={v.prognose !== null} navn={navn} />}
       {v.prognose && <Grunnlag v={v} navn={navn} />}
       {v.prognose && <Prognosetekst for_={v.prognose.for_} etter={v.prognose.etter} grupper={v.grupper} navn={navn} />}
@@ -79,15 +83,17 @@ function Behov({ behov, prognose, navn }: { behov: NonNullable<Vurdering['behov'
   if (behov.for_ !== behov.etter)
     return (
       <p>
-        Bemanningsbehovet endrer hvor mange {navn.statustekst} som skal fordeles: fra <strong>{behov.for_}</strong> til <strong>{behov.etter}</strong> per uke
+        Bemanningsbehovet endrer hvor mange {navn.status} som skal fordeles: fra <strong>{behov.for_}</strong> til <strong>{behov.etter}</strong> per uke
         {behov.helligdager ? ', og helligdagene er endret' : ''}.{resten}
       </p>
     )
   return (
     <p>
-      {behov.helligdager
-        ? `Bemanningsbehovet er endret for helligdagene; antallet ${navn.statustekst} per uke er det samme.`
-        : `Bemanningsbehovet flytter ${navn.statustekst} til andre ukedager; antallet per uke er det samme.`}
+      {behov.helligdager ? (
+        <>Bemanningsbehovet er endret for helligdagene; antallet {navn.status} per uke er det samme.</>
+      ) : (
+        <>Bemanningsbehovet flytter {navn.status} til andre ukedager; antallet per uke er det samme.</>
+      )}
       {resten}
     </p>
   )
@@ -100,7 +106,7 @@ function Grunnlag({ v, navn }: { v: Vurdering; navn: Navn }) {
   if (delvis.length)
     linjer.push(
       <>
-        Bare de som er kvalifisert for {navn.statustekst}, er med:{' '}
+        Bare de som er kvalifisert for {navn.status}, er med:{' '}
         {opplisting(
           delvis.map((g) => (
             <>
@@ -115,7 +121,7 @@ function Grunnlag({ v, navn }: { v: Vurdering; navn: Navn }) {
     if (g.antall === 0)
       linjer.push(
         <>
-          Ingen av de {g.ukvalifiserte} medarbeiderne i {gruppen(navn, g.stilling)} er kvalifisert for {navn.statustekst}, så de er ikke med.
+          Ingen av de {g.ukvalifiserte} medarbeiderne i {gruppen(navn, g.stilling)} er kvalifisert for {navn.status}, så de er ikke med.
         </>,
       )
     if (g.antall === 0 || Math.abs(g.vaktandel - g.antall) < EPS) continue
@@ -135,8 +141,8 @@ function Grunnlag({ v, navn }: { v: Vurdering; navn: Navn }) {
   for (const s of v.utenMedarbeidere)
     linjer.push(
       <>
-        Ingen aktive medarbeidere i {gruppen(navn, s)} kan ta {navn.statustekst} i dag, så rollevekten for gruppen er ikke med i prognosen. Den gjelder for
-        medarbeidere i stillingen som kan ta {navn.statustekst} senere.
+        Ingen aktive medarbeidere i {gruppen(navn, s)} kan ta {navn.status} i dag, så rollevekten for gruppen er ikke med i prognosen. Den gjelder for
+        medarbeidere i stillingen som kan ta {navn.status} senere.
       </>,
     )
   if (!linjer.length) return null
@@ -164,7 +170,7 @@ function Prognosetekst({ for_, etter, grupper, navn }: { for_: Fordeling | null;
     const f = etter as Klar
     return (
       <>
-        <p>Rollevektene endres, men forventet fordeling av {navn.statustekst} blir den samme som med dagens regler.</p>
+        <p>Rollevektene endres, men forventet fordeling av {navn.status} blir den samme som med dagens regler.</p>
         <Side>
           <Beskrivelse f={f} grupper={grupper} navn={navn} verb="har" innledning="Både dagens og de foreslåtte reglene gir" like={<>{deltakere(f, navn)} har i utgangspunktet like mange</>} />
         </Side>
@@ -182,7 +188,7 @@ function Prognosetekst({ for_, etter, grupper, navn }: { for_: Fordeling | null;
             </p>
           ) : for_.slag === 'ingen' ? (
             <p>
-              Med dagens regler kan forventet fordeling av {navn.statustekst} ikke beregnes, fordi {GRUNN[for_.grunn]}.
+              Med dagens regler kan forventet fordeling av {navn.status} ikke beregnes, fordi {GRUNN[for_.grunn]}.
             </p>
           ) : (
             <Beskrivelse f={for_} grupper={grupper} navn={navn} verb="har" innledning="Dagens regler gir" like={<>Med dagens regler har {deltakere(for_, navn)} i utgangspunktet like mange</>} />
@@ -191,7 +197,7 @@ function Prognosetekst({ for_, etter, grupper, navn }: { for_: Fordeling | null;
         <Side tittel="Med endringene">
           {etter.slag === 'ingen' ? (
             <p>
-              Med de foreslåtte reglene kan forventet fordeling av {navn.statustekst} ikke beregnes, fordi {GRUNN[etter.grunn]}.
+              Med de foreslåtte reglene kan forventet fordeling av {navn.status} ikke beregnes, fordi {GRUNN[etter.grunn]}.
             </p>
           ) : (
             <Beskrivelse
@@ -247,7 +253,7 @@ function Beskrivelse({
     return (
       <>
         <p>
-          {like} {navn.statustekst} per medarbeider.
+          {like} {navn.status} per medarbeider.
         </p>
         {uliktStore && andeler}
       </>
@@ -256,7 +262,7 @@ function Beskrivelse({
   return (
     <>
       <p>
-        {innledning} følgende forventede fordeling for hver <strong>{tall(f.vakter)}</strong> {navn.statustekst} som fordeles:
+        {innledning} følgende forventede fordeling for hver <strong>{tall(f.vakter)}</strong> {navn.status} som fordeles:
       </p>
       <Fordelingsliste f={f} grupper={grupper} navn={navn} verb={verb} />
       {andeler}

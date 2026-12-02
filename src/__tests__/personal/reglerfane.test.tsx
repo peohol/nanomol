@@ -867,6 +867,13 @@ describe('gjennomgangen av endringene (P7c)', () => {
       'LIS 60 % (6 av 10) av vaktene. Dette tilsvarer 20 % færre vakter per medarbeider.',
       'Overlege 40 % (4 av 10) av vaktene. Dette tilsvarer 60 % flere vakter per medarbeider.',
     ])
+    // Vakt 1 står overalt som en pille med statusikonet, også i overskriften: ingen omtale utenfor pillene.
+    const piller = [...dialog.querySelectorAll('.personalregler__merke')].filter((m) => m.textContent === 'Vakt 1')
+    expect(piller.length).toBe(5)
+    for (const m of piller) expect(m.querySelector('.statusikon svg')).not.toBeNull()
+    const utenPiller = dialog.cloneNode(true) as HTMLElement
+    for (const m of utenPiller.querySelectorAll('.personalregler__merke')) m.remove()
+    expect([...utenPiller.querySelectorAll('h3, p, li')].filter((e) => e.textContent!.includes('Vakt 1')).map(tekst)).toEqual([])
     // Ingen bemanning er endret: ingen dekningstabell, ingen tabell for prognosen og ingen teknisk horisont.
     expect(within(dialog).queryByRole('table')).toBeNull()
     expect(within(dialog).queryByText(/Vurdert til og med/)).toBeNull()

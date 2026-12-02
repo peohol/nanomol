@@ -400,9 +400,12 @@ per medarbeider»). Bolkene er skilt (Peder 2.12.2026): endringene i et
 lyst panel øverst; hver vakttype under en hårlinje med statusen som
 overskrift, med «I dag» og «Med endringene» som to kort side om side (under
 hverandre på smal skjerm) og endringen per medarbeider i et eget, aksentfarget
-felt under kortene; forutsetningene nederst i mindre, dempet tekst. Statuser
-står med statusikonet og stillinger som diskrete brikker, og nøkkeltallene er
-halvfete.
+felt under kortene; forutsetningene nederst i mindre, dempet tekst. Listene
+har synlige punkter. Vakttypen står overalt i dialogen, også i overskriften,
+i løpende tekst og i dekningstabellene, som en pille med statusikonet slik det
+ser ut i kalenderen (skjoldet med 1 eller 2 for Vakt 1 og Vakt 2), og
+stillingene som pilleformede brikker; nøkkeltallene er halvfete (Peder
+2.12.2026).
 Ingen tabell, ingen diagrammer og ingen generell redegjørelse for
 rollevekten. Dekningen ved endret bemanning står som før. Til slutt
 forutsetningene: prognosen kan avvike, tildelte vakter og historikken endres

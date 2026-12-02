@@ -62,7 +62,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -818,6 +818,9 @@ try {
   await kpunkt('K19 Regler med fast bemanning: bare relevante valg, info-ikonet, handlingslinjen og gjennomgangen før lagring', async () => {
     rydd()
     const versjon = () => Number(lokalSql(s, `select max(versjon) from personal.oppsett where fagmiljo_id = '${sandkasse}'`))
+    const start = versjon()
+    // Vaktikonene med tallet (`shield-1`, `shield-2`) som Sandkasse har i produksjonen; den lokale Sandkasse lages etter migrasjonen.
+    kjorMigrasjonsblokk(s, 'personal_egne_statuser', 'vaktikoner')
     const for_ = versjon()
     kjorMigrasjon(s, 'personal_fast_bemanning')
     krev(versjon() === for_ + 1, 'migrasjonen ga ingen ny versjon med fast bemanning')
@@ -862,6 +865,8 @@ try {
       krev(await vurdering.getByText('Altså har LIS-gruppen 75 % (12 av 16) og Overlege-gruppen 25 % (4 av 16) av vaktene.').isVisible(), 'dagens fordeling mangler')
       krev(await vurdering.getByText(/^LIS 60 % \(6 av 10\) av vaktene\. Dette tilsvarer 20 % færre vakter per medarbeider\.$/).isVisible(), 'endringen per medarbeider mangler')
       krev((await dialog.getByRole('table').count()) === 0, 'gjennomgangen har en tabell')
+      const punkter = await dialog.locator('ul').evaluateAll((l: Element[]) => l.map((u) => getComputedStyle(u).listStyleType))
+      krev(punkter.length > 0 && punkter.every((p: string) => p === 'disc'), `listene har ikke punkter: ${punkter.join(', ')}`)
       krev(versjon() === for_ + 1, 'oppsettet ble lagret før «Lagre»')
       krev((await dialog.getByText(/Vurdert til og med/).count()) === 0, 'kontrollhorisonten vises')
       await bilde(admin, 'k19-gjennomgang')
@@ -923,7 +928,7 @@ try {
          select o.fagmiljo_id, (select max(versjon) + 1 from personal.oppsett where fagmiljo_id = o.fagmiljo_id),
            greatest(personal.i_dag(o.fagmiljo_id), (select max(gjelder_fra) from personal.oppsett where fagmiljo_id = o.fagmiljo_id)),
            o.tidssone, o.arbeidsaar_start, o.skjul_helg, o.regler
-         from personal.oppsett o where o.fagmiljo_id = '${sandkasse}' and o.versjon = ${for_};
+         from personal.oppsett o where o.fagmiljo_id = '${sandkasse}' and o.versjon = ${start};
          commit;`,
       )
     }

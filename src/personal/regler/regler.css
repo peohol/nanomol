@@ -166,7 +166,20 @@
 .personalregler__vurdering ul {
   display: grid;
   gap: var(--rom-2);
-  padding-left: var(--rom-5);
+  padding-left: var(--rom-6);
+}
+
+/* Punktlistene i gjennomgangen har synlige punkter, ikke bare innrykk. */
+.personalregler__endringer ul,
+.personalregler__vurdering ul,
+.personalregler__oppsummering {
+  list-style: disc;
+}
+
+.personalregler__endringer li::marker,
+.personalregler__vurdering li::marker,
+.personalregler__oppsummering li::marker {
+  color: var(--blekk-dempet);
 }
 
 /* Nøkkeltallene skiller seg ut uten å rope. */
@@ -286,7 +299,7 @@
 
 .personalregler__oppsummering {
   margin: 0;
-  padding-left: var(--rom-4);
+  padding-left: var(--rom-6);
 }
 
 .personalregler__flere {

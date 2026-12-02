@@ -116,7 +116,6 @@ export function Konsekvenser({
         <Vaktvurdering
           key={x.statusId}
           v={x}
-          tittel={<Statusnavn def={statuser.get(x.statusId)} />}
           navn={{ status: status(x.statusId), statustekst: statuser.get(x.statusId)?.name ?? 'vakttypen', stilling }}
         />
       ))}
