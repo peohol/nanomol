@@ -915,7 +915,7 @@ describe('gjennomgangen av endringene (P7c)', () => {
     // Antallet vakter som fordeles, skilt fra fordelingen mellom gruppene.
     const antall = for_!.split(', ').length
     expect([...within(dialog).getByRole('region', { name: 'Vurdering av Vakt 1' }).querySelectorAll('p')].map(tekst)).toEqual([
-      `Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra ${antall} til ${antall - 1} per uke. Hvordan vaktene fordeles mellom gruppene, endres ikke.`,
+      `Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra ${antall} til ${antall - 1} per vanlig uke (uker med helligdager kan ha færre). Rollevektene er uendret, så den relative vektingen mellom gruppene er den samme.`,
     ])
     expect(within(dialog).getByText(/Det nye bemanningsbehovet gjelder fra i dag, og kalenderen viser dekningen etter det med en gang/)).toBeTruthy()
     const spacing = FORDELINGSVALG.find((v) => v.felt === 'spacing')!

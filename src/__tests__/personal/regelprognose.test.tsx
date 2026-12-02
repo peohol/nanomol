@@ -104,8 +104,8 @@ describe('prognosen for fordelingen mellom stillingene', () => {
       dutyShares: { overlege1: { ordinary: [{ from: '2026-01-01', percent: 50 }], temporary: [] } },
     })
     expect(medarbeidergrunnlag(s, s.rules, S.duty1, DAG)).toEqual([
-      { stilling: 'lis', antall: 6, vaktandel: 6, lik: 1, ukvalifiserte: 0 },
-      { stilling: 'overlege', antall: 4, vaktandel: 3.5, lik: null, ukvalifiserte: 2 },
+      { stilling: 'lis', antall: 6, deltakende: 6, vaktandel: 6, lik: 1, ukvalifiserte: 0 },
+      { stilling: 'overlege', antall: 4, deltakende: 4, vaktandel: 3.5, lik: null, ukvalifiserte: 2 },
     ])
     // LIS 6 · 2 = 12, overleger 3,5 · 1 = 3,5: for hver 31 er det 24 og 7.
     const f = klar(fordeling(medarbeidergrunnlag(s, s.rules, S.duty1, DAG), s.rules.staffing[0]!))
@@ -342,13 +342,16 @@ describe('teksten i dialogen «Hva vil de foreslåtte endringene medføre?»', (
     })
     vis(s, behov(s.rules, S.duty1, [1, 0, 1, 1, 1, 0, 0]))
     expect(endringene()).toEqual(['Bemanningsbehovet for Vakt 1 endres fra man, tir, ons, tor, fre til man, ons, tor, fre.'])
-    expect(vurdering()).toEqual(['Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra 5 til 4 per uke. Hvordan vaktene fordeles mellom gruppene, endres ikke.'])
+    // Rollevektene er uendret: den relative vektingen er den samme, men det sies ikke at fordelingen er det.
+    expect(vurdering()).toEqual([
+      'Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra 5 til 4 per vanlig uke (uker med helligdager kan ha færre). Rollevektene er uendret, så den relative vektingen mellom gruppene er den samme.',
+    ])
     expect(screen.queryByText(/Beregningene over er en prognose/)).toBeNull()
     cleanup()
-    // Begge deler: antallet og fordelingen hver for seg.
+    // Begge deler: antallet og fordelingen hver for seg, og prosentene gjelder ved samme antall vakter.
     vis(s, medVekter(behov(s.rules, S.duty1, [1, 0, 1, 1, 1, 0, 0]), S.duty1, { lis: 1 }))
-    expect(vurdering()[0]).toBe('Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra 5 til 4 per uke.')
-    expect(vurdering()).toContain('LIS 60 % (6 av 10) av vaktene. Dette tilsvarer 20 % færre vakter per medarbeider.')
+    expect(vurdering()[0]).toBe('Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra 5 til 4 per vanlig uke (uker med helligdager kan ha færre).')
+    expect(vurdering()).toContain('LIS 60 % (6 av 10) av vaktene. Dette tilsvarer 20 % færre vakter per medarbeider ved samme samlede antall vakter.')
     cleanup()
     const nytt: RuleSet = {
       ...s.rules,
@@ -385,5 +388,122 @@ describe('teksten i dialogen «Hva vil de foreslåtte endringene medføre?»', (
     // 0,05 mot 60: forholdstallet blir 1201, så tallene er omtrentlige for hver 100.
     expect(vurdering()).toContain('Medarbeideren i Overlege-gruppen får omtrent 0,1 vakter.')
     expect(vurdering()).toContain('Overlege under 1 % av vaktene. Dette tilsvarer 99 % færre vakter per medarbeider.')
+  })
+
+  it('sier at prosentene gjelder ved samme antall vakter når bemanningsbehovet endres samtidig, også når antallet går motsatt vei', () => {
+    // Uavhengig fasit (ChatGPT-kontrollen av #685): 2:1 → 1:1 og fem → to Vakt 1 per uke. Per overlege 1/16 → 1/10 av
+    // vaktene, altså 60 % flere ved samme antall; men 5/16 → 2/10 per uke er 36 % færre. Teksten må ikke si «60 % flere» alene.
+    const s = fasit()
+    const toDager = { ...s.rules, staffing: s.rules.staffing.map((b) => (b.statusId === S.duty1 ? { ...b, perWeekday: [1, 1, 0, 0, 0, 0, 0] as StaffingRequirement['perWeekday'] } : b)) }
+    const utkast = medVekter(toDager, S.duty1, { lis: 1 })
+    const p = prognose(s, s.rules, utkast)
+    expect(overgang(andel(p.for_, 'overlege'), andel(p.etter, 'overlege'))).toEqual({ slag: 'endring', relativ: expect.closeTo(0.6, 12) })
+    expect(((2 / 10) / (5 / 16) - 1) * 100).toBeCloseTo(-36, 9)
+    vis(s, utkast)
+    const v = vurdering()
+    expect(v[0]).toBe('Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra 5 til 2 per vanlig uke (uker med helligdager kan ha færre).')
+    expect(v.slice(-3)).toEqual([
+      'LIS 60 % (6 av 10) av vaktene. Dette tilsvarer 20 % færre vakter per medarbeider ved samme samlede antall vakter.',
+      'Overlege 40 % (4 av 10) av vaktene. Dette tilsvarer 60 % flere vakter per medarbeider ved samme samlede antall vakter.',
+      'Bemanningsbehovet endres også, så hvor mange Vakt 1 hver medarbeider faktisk får, avhenger i tillegg av hvor mange som skal fordeles.',
+    ])
+    expect(v.join(' ')).not.toMatch(/36 %/)
+    cleanup()
+    // Behovet flyttet til andre dager, med samme antall: også da gjelder prosentene ved samme antall vakter.
+    const flyttet = { ...s.rules, staffing: s.rules.staffing.map((b) => (b.statusId === S.duty1 ? { ...b, perWeekday: [0, 1, 1, 1, 1, 1, 0] as StaffingRequirement['perWeekday'] } : b)) }
+    vis(s, medVekter(flyttet, S.duty1, { lis: 1 }))
+    expect(vurdering()[0]).toBe('Bemanningsbehovet flytter Vakt 1 til andre ukedager; antallet per uke er det samme.')
+    expect(vurdering()).toContain('Overlege 40 % (4 av 10) av vaktene. Dette tilsvarer 60 % flere vakter per medarbeider ved samme samlede antall vakter.')
+  })
+
+  it('viser ingen relativ fordeling av 0 vakter når behovet er 0 alle dager, før, etter eller begge', () => {
+    const s = fasit()
+    const null_ = (r: RuleSet): RuleSet => ({ ...r, staffing: r.staffing.map((b) => (b.statusId === S.duty1 ? { ...b, perWeekday: [0, 0, 0, 0, 0, 0, 0] } : b)) })
+    // 0 → 5 med ny vekt: dagens side har ingen vakter å fordele.
+    vis({ ...s, rules: null_(s.rules) }, medVekter(s.rules, S.duty1, { lis: 1 }))
+    expect(vurdering().slice(0, 2)).toEqual(['Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra 0 til 5 per vanlig uke (uker med helligdager kan ha færre).', 'Vakt 1 bemannes ikke med dagens regler.'])
+    expect(vurdering()).not.toContain('Altså får')
+    cleanup()
+    // 5 → 0 med ny vekt.
+    vis(s, medVekter(null_(s.rules), S.duty1, { lis: 1 }))
+    expect(vurdering()).toEqual([
+      'Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra 5 til 0 per vanlig uke (uker med helligdager kan ha færre).',
+      'Med de foreslåtte reglene skal ingen Vakt 1 fordeles, så rollevektene påvirker ingen vakter så lenge behovet er 0.',
+    ])
+    expect(screen.queryByText(/Beregningene over er en prognose/)).toBeNull()
+    cleanup()
+    // 0 → 0 med ny vekt.
+    vis({ ...s, rules: null_(s.rules) }, medVekter(null_(s.rules), S.duty1, { lis: 1 }))
+    expect(vurdering()).toEqual(['Vakt 1 har ikke noe bemanningsbehov, verken i dag eller med endringene, så den endrede rollevekten påvirker ingen vakter nå.'])
+    cleanup()
+    // 5 → 0 uten ny vekt: bare antallet, uten noe om vektingen.
+    vis(s, null_(s.rules))
+    expect(vurdering()).toEqual(['Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra 5 til 0 per vanlig uke (uker med helligdager kan ha færre).'])
+  })
+
+  it('sier at endringen gjelder medarbeidere med vaktandel over 0 % når noen i en gruppe som er med, har 0 %', () => {
+    // Uavhengig fasit: seks LIS med 100 %, fire overleger der én har 0 %. 2:1 → 1:1 gir per deltakende overlege
+    // 1/15 → 1/9, altså 66,67 % flere ved samme antall; per LIS 2/15 → 1/9, altså 16,67 % færre.
+    const s = fasit({ dutyShares: { overlege4: { ordinary: [{ from: '2026-01-01', percent: 0 }], temporary: [] } } })
+    expect(medarbeidergrunnlag(s, s.rules, S.duty1, DAG)[1]).toEqual({ stilling: 'overlege', antall: 4, deltakende: 3, vaktandel: 3, lik: 1, ukvalifiserte: 0 })
+    const p = prognose(s, s.rules, medVekter(s.rules, S.duty1, { lis: 1 }))
+    expect(overgang(andel(p.for_, 'overlege'), andel(p.etter, 'overlege'))).toEqual({ slag: 'endring', relativ: expect.closeTo(2 / 3, 12) })
+    vis(s, medVekter(s.rules, S.duty1, { lis: 1 }))
+    expect(vurdering()).toEqual([
+      '1 av de 4 medarbeiderne i Overlege-gruppen har vaktandel 0 % og er ikke med i fordelingen.',
+      'Dagens regler gir følgende forventede fordeling for hver 15 Vakt 1 som fordeles:',
+      'De 6 medarbeiderne i LIS-gruppen har 2 vakter hver.',
+      'De 3 medarbeiderne i Overlege-gruppen som er med, har 1 vakt hver.',
+      'Altså har LIS-gruppen 80 % (12 av 15) og Overlege-gruppen 20 % (3 av 15) av vaktene.',
+      'Med de foreslåtte reglene vil LIS og Overlege i utgangspunktet få like mange Vakt 1 per medarbeider med vaktandel over 0 %.',
+      'Altså får',
+      'LIS 67 % (6 av 9) av vaktene. Dette tilsvarer 17 % færre vakter per medarbeider med vaktandel over 0 %.',
+      'Overlege 33 % (3 av 9) av vaktene. Dette tilsvarer 67 % flere vakter per medarbeider med vaktandel over 0 %.',
+    ])
+    cleanup()
+    // Gruppen går ut med rollevekt 0: den med 0 % er fortsatt nevnt, og ingen prosentendring for gruppen.
+    vis(s, medVekter(s.rules, S.duty1, { overlege: 0 }))
+    expect(vurdering()[0]).toBe('1 av de 4 medarbeiderne i Overlege-gruppen har vaktandel 0 % og er ikke med i fordelingen.')
+    expect(vurdering()).toContain('Overlege ingen av vaktene, mot 20 % med dagens regler.')
+    cleanup()
+    // Gruppen går inn igjen.
+    const uten = medVekter(s.rules, S.duty1, { overlege: 0 })
+    vis({ ...s, rules: uten }, s.rules)
+    expect(vurdering()).toContain('De 3 medarbeiderne i Overlege-gruppen som er med, får 1 vakt hver.')
+    expect(vurdering()).toContain('Overlege 20 % (3 av 15) av vaktene. Med dagens regler er gruppen ikke med i fordelingen.')
+  })
+
+  it('regner aldri en svært liten positiv vekt som 0 eller som lik en annen', () => {
+    const to = fasit({ people: [person('lis1', 'lis'), person('ol1', 'overlege')] })
+    const grunnlag = medarbeidergrunnlag(to, to.rules, S.duty1, DAG)
+    const behov = (w: Record<string, number>) => ({ ...to.rules.staffing[0]!, categoryWeights: w })
+    // 0,0000001 og 1: ikke et eksakt forholdstall med 0 vakter til den ene.
+    expect(heltallsfaktor([1e-7, 1])).toBeNull()
+    const liten = klar(fordeling(grunnlag, behov({ lis: 1e-7, overlege: 1 })))
+    expect(liten).toMatchObject({ vakter: 100, eksakt: false, like: false })
+    expect(liten.andeler[0]!.andel).toBeGreaterThan(0)
+    // 1e-10 og 9e-10: 1:9, ikke like.
+    const ni = klar(fordeling(grunnlag, behov({ lis: 1e-10, overlege: 9e-10 })))
+    expect(ni.like).toBe(false)
+    expect(ni.andeler.map((a) => a.andel)).toEqual([expect.closeTo(0.1, 12), expect.closeTo(0.9, 12)])
+    // 1e-10 → 0 (overlegen 1) er ikke den samme fordelingen.
+    const fra = medVekter(to.rules, S.duty1, { lis: 1e-10, overlege: 1 })
+    const til = medVekter(to.rules, S.duty1, { lis: 0, overlege: 1 })
+    const p = prognose({ ...to, rules: fra }, fra, til)
+    expect(sammeFordeling(p.for_!, p.etter)).toBe(false)
+
+    vis(to, medVekter(to.rules, S.duty1, { lis: 1e-7, overlege: 1 }))
+    expect(vurdering()).toContain('Medarbeideren i LIS-gruppen får under 0,1 vakter.')
+    expect(vurdering()).toContain('LIS under 1 % av vaktene. Dette tilsvarer over 99 % færre vakter per medarbeider.')
+    expect(vurdering().join(' ')).not.toMatch(/får 0 vakter|\(0 av/)
+    cleanup()
+    vis(to, medVekter(to.rules, S.duty1, { lis: 1e-10, overlege: 9e-10 }))
+    expect(vurdering()).toContain('Medarbeideren i LIS-gruppen får omtrent 10 vakter.')
+    // I dag 2:1, altså 1/3 til overlegen; 0,9 / (1/3) − 1 = 170 % flere.
+    expect(vurdering()).toContain('Overlege 90 % av vaktene. Dette tilsvarer 170 % flere vakter per medarbeider.')
+    cleanup()
+    vis({ ...to, rules: fra }, til)
+    expect(vurdering()).not.toContain('Rollevektene endres, men forventet fordeling av Vakt 1 blir den samme som med dagens regler.')
+    expect(vurdering()).toContain('LIS ingen av vaktene, mot under 1 % med dagens regler.')
   })
 })

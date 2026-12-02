@@ -18,10 +18,20 @@ import type { IsoDate, PlannerState, RuleSet, StaffingRequirement } from '@delt/
 import { behovet, type Endring } from './konsekvens'
 
 /**
- * Toleransen for avrunding når to uavrundede tall sammenlignes. Deltakelse
- * avgjøres aldri med den: som i motoren er enhver vekt over 0 med.
+ * Den relative toleransen for avrunding når to uavrundede tall sammenlignes
+ * ({@link nesten}). Deltakelse avgjøres aldri med den: som i motoren er
+ * enhver vekt over 0 med.
  */
 export const EPS = 1e-9
+
+/**
+ * Om `a` og `b` er like bortsett fra avrunding, uavhengig av størrelsen: 1e-10
+ * og 9e-10 er ulike, og 0 er bare lik 0.
+ */
+export const nesten = (a: number, b: number): boolean => Math.abs(a - b) <= EPS * Math.max(Math.abs(a), Math.abs(b))
+
+/** Om `x` er et positivt helt tall bortsett fra avrunding. */
+const positivtHelt = (x: number): boolean => Math.round(x) >= 1 && nesten(x, Math.round(x))
 
 /** Det største antallet vakter i et eksakt forholdstall («for hver 16 Vakt 1»); over det brukes 100 og omtrentlige tall. */
 export const MAKS_VAKTER = 100
@@ -34,9 +44,11 @@ export interface Gruppe {
   stilling: string
   /** Aktive medarbeidere som er kvalifisert for vakttypen. */
   antall: number
+  /** De kvalifiserte med vaktandel over 0: bare de er med i fordelingen. */
+  deltakende: number
   /** Summen av de kvalifiserte medarbeidernes vaktandeler (1 = én medarbeider med 100 %). */
   vaktandel: number
-  /** Vaktandelen når alle de kvalifiserte har den samme, ellers null. */
+  /** Vaktandelen når alle de deltakende har den samme, ellers null. */
   lik: number | null
   /** Aktive medarbeidere i stillingen som ikke er kvalifisert for vakttypen. */
   ukvalifiserte: number
@@ -55,13 +67,15 @@ export function medarbeidergrunnlag(tilstand: PlannerState, regler: RuleSet, sta
   for (const p of tilstand.people) {
     if (!p.active) continue
     let g = grupper.get(p.categoryId)
-    if (!g) grupper.set(p.categoryId, (g = { stilling: p.categoryId, antall: 0, vaktandel: 0, lik: null, ukvalifiserte: 0, andeler: new Set() }))
+    if (!g) grupper.set(p.categoryId, (g = { stilling: p.categoryId, antall: 0, deltakende: 0, vaktandel: 0, lik: null, ukvalifiserte: 0, andeler: new Set() }))
     if (def.requiresQualification && !p.qualifications.includes(statusId)) {
       g.ukvalifiserte += 1
       continue
     }
     const andel = dutyShareAt(tilstand, p.id, dag)
     g.antall += 1
+    if (!(andel > 0)) continue
+    g.deltakende += 1
     g.vaktandel += andel
     g.andeler.add(andel)
   }
@@ -86,7 +100,7 @@ export interface Andel {
   enhetsandel: number
   /** Gruppens vakter for hver `Fordeling.vakter` som fordeles. */
   vakter: number
-  /** Vaktene hver medarbeider har, når alle i gruppen har samme vaktandel; ellers null. */
+  /** Vaktene hver deltakende medarbeider har, når de alle har samme vaktandel; ellers null. */
   vakterHver: number | null
 }
 
@@ -112,14 +126,17 @@ export type Fordeling =
 
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
 
-/** Den minste faktoren som gjør alle `verdier` til hele tall uten felles faktor, eller null. */
+/**
+ * Den minste faktoren som gjør alle de positive `verdier` til positive hele
+ * tall uten felles faktor, eller null. Et lite positivt tall blir aldri 0:
+ * 0,0000001 og 1 har ingen slik faktor.
+ */
 export function heltallsfaktor(verdier: readonly number[]): number | null {
-  if (!verdier.length) return null
+  if (!verdier.length || !verdier.every((v) => v > 0 && Number.isFinite(v))) return null
   for (let k = 1; k <= MAKS_FAKTOR; k++) {
     const hele = verdier.map((v) => v * k)
-    if (!hele.every((h) => Math.abs(h - Math.round(h)) < 1e-6)) continue
-    const felles = hele.map(Math.round).reduce(gcd)
-    return felles > 0 ? k / felles : null
+    if (!hele.every(positivtHelt)) continue
+    return k / hele.map(Math.round).reduce(gcd)
   }
   return null
 }
@@ -138,7 +155,9 @@ export function fordeling(grupper: readonly Gruppe[], behov: StaffingRequirement
   const deltar = vekter.filter((v) => v.vekt > 0)
   const faktor = heltallsfaktor(deltar.map((v) => v.hver ?? v.vekt))
   const hele = faktor === null ? null : Math.round(faktor * sum)
-  const eksakt = hele !== null && hele <= MAKS_VAKTER
+  // Eksakt bare når forholdstallet gir hvert positive antall som et positivt helt tall.
+  const eksakt =
+    hele !== null && hele <= MAKS_VAKTER && deltar.every((v) => positivtHelt((v.vekt / sum) * hele) && (v.hver === null || positivtHelt((v.hver / sum) * hele)))
   const vakter = eksakt ? hele : MAKS_VAKTER
   const tall = (x: number) => (eksakt ? Math.round(x) : x)
   const andeler = vekter.map(({ g, rollevekt, vekt, hver }) => ({
@@ -150,7 +169,7 @@ export function fordeling(grupper: readonly Gruppe[], behov: StaffingRequirement
     vakterHver: hver === null ? null : tall((hver / sum) * vakter),
   }))
   const forste = deltar[0]!.hver
-  const like = deltar.length >= 2 && deltar.length === vekter.length && forste !== null && deltar.every((v) => v.hver !== null && Math.abs(v.hver - forste) < EPS)
+  const like = deltar.length >= 2 && deltar.length === vekter.length && forste !== null && deltar.every((v) => v.hver !== null && nesten(v.hver, forste))
   return { slag: 'fordeling', vakter, eksakt, like, andeler }
 }
 
@@ -179,7 +198,7 @@ export function sammeFordeling(for_: Fordeling, etter: Fordeling): boolean {
   const etterAndel = new Map(etter.andeler.map((a) => [a.stilling, a]))
   return for_.andeler.every((a) => {
     const b = etterAndel.get(a.stilling)
-    return b !== undefined && Math.abs(a.andel - b.andel) < EPS && Math.abs(a.enhetsandel - b.enhetsandel) < EPS
+    return b !== undefined && nesten(a.andel, b.andel) && nesten(a.enhetsandel, b.enhetsandel)
   })
 }
 
@@ -187,15 +206,33 @@ export function sammeFordeling(for_: Fordeling, etter: Fordeling): boolean {
 export interface Vurdering {
   statusId: string
   grupper: Gruppe[]
-  /** Bemanningsbehovet per uke før og etter, når det er endret for en vakttype som bemannes både før og etter. */
-  behov: { for_: number; etter: number; helligdager: boolean } | null
-  /** Prognosen når rollevekten er endret eller behovet er nytt; `for_` er null når vakttypen ikke bemannes i dag. */
+  /**
+   * Bemanningsbehovet per vanlig uke før og etter, når det er endret for en
+   * vakttype som har et behov både før og etter. `helligdager` sier at
+   * helligdagene er endret, `ferreHelligdager` at uker med helligdager har
+   * færre vakter før eller etter.
+   */
+  behov: { for_: number; etter: number; helligdager: boolean; ferreHelligdager: boolean } | null
+  /**
+   * Prognosen når rollevekten er endret eller vakttypen ikke bemannes i dag,
+   * og det skal fordeles vakter etter endringene; `for_` er null når ingen
+   * vakter fordeles i dag (intet behov, eller behov 0 alle dager).
+   */
   prognose: { for_: Fordeling | null; etter: Fordeling } | null
+  /**
+   * Når prognosen ellers ville vært med, men ingen vakter skal fordeles etter
+   * endringene: `etter` når det fordeles vakter i dag, `begge` når det heller
+   * ikke gjør det. En relativ fordeling av 0 vakter vises ikke.
+   */
+  utenVakter: 'etter' | 'begge' | null
   /** Stillinger med endret rollevekt der ingen aktive medarbeidere finnes. */
   utenMedarbeidere: string[]
 }
 
 const perUke = (b: StaffingRequirement) => b.perWeekday.reduce((s, n) => s + n, 0)
+
+/** Behovet, når det gir vakter å fordele; et behov på 0 alle dager gir ingen. */
+const medVakter = (b: StaffingRequirement | null | undefined) => (b && perUke(b) > 0 ? b : null)
 
 /**
  * Én vurdering per vakttype der rollevekten eller bemanningsbehovet er
@@ -212,9 +249,15 @@ export function vurderinger(tilstand: PlannerState, gjeldende: RuleSet, utkast: 
     const vekter = endret.flatMap((e) => (e.slag === 'rollevekt' && e.statusId === statusId ? [e.stilling] : []))
     const bemanning = endret.some((e) => e.slag === 'bemanning' && e.statusId === statusId)
     const grupper = medarbeidergrunnlag(tilstand, utkast, statusId, dag)
-    const behov = for_ && bemanning ? { for_: perUke(for_), etter: perUke(etter), helligdager: for_.onHolidays !== etter.onHolidays } : null
-    const prognose = vekter.length > 0 || !for_ ? { for_: for_ ? fordeling(grupper, for_) : null, etter: fordeling(grupper, etter) } : null
+    const behov =
+      for_ && bemanning
+        ? { for_: perUke(for_), etter: perUke(etter), helligdager: for_.onHolidays !== etter.onHolidays, ferreHelligdager: !for_.onHolidays || !etter.onHolidays }
+        : null
+    const fordeles = medVakter(for_)
+    const vurderes = vekter.length > 0 || !fordeles
+    const prognose = vurderes && medVakter(etter) ? { for_: fordeles ? fordeling(grupper, fordeles) : null, etter: fordeling(grupper, etter) } : null
+    const utenVakter = vurderes && !prognose ? (fordeles ? 'etter' : 'begge') : null
     const utenMedarbeidere = vekter.filter((s) => !grupper.some((g) => g.stilling === s))
-    return [{ statusId, grupper, behov, prognose, utenMedarbeidere }]
+    return [{ statusId, grupper, behov, prognose, utenVakter, utenMedarbeidere }]
   })
 }

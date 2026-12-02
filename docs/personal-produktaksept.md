@@ -631,7 +631,10 @@ publiserte vakter og historikken er uendret.
 - Teksten tilpasser seg: like vekter, ulike vaktandeler, medarbeidere uten
   kvalifikasjon, rollevekt 0, vekter endret i samme forhold, ingen som kan ta
   vakten, flere vakttyper og endret bemanningsbehov (antallet per uke for seg,
-  fordelingen for seg).
+  fordelingen for seg). Endres bemanningen samtidig med rollevektene, gjelder
+  prosentene ved samme samlede antall vakter, og teksten sier det. Behov 0,
+  medarbeidere med vaktandel 0 % og svært små desimalvekter er håndtert etter
+  ChatGPT-kontrollen av PR #685.
 - Dekningen ved endret bemanning, de avanserte valgene, at et forslag må
   beregnes på nytt, og at tallene er en prognose, står som før, men kortere.
 

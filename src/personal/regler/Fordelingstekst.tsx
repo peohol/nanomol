@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { EPS, overgang, sammeFordeling, type Fordeling, type Gruppe, type Vurdering } from './prognose'
+import { EPS, nesten, overgang, sammeFordeling, type Fordeling, type Gruppe, type Vurdering } from './prognose'
 
 /**
  * Den dynamiske teksten for én vakttype i dialogen «Hva vil de foreslåtte
@@ -26,8 +26,11 @@ export interface Navn {
 }
 
 const TALL = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 1 })
-/** Et tall med høyst én desimal, på norsk. */
-export const tall = (n: number): string => TALL.format(n)
+/** Et tall med høyst én desimal, på norsk; et positivt tall som ville blitt 0, er «under 0,1». */
+export const tall = (n: number): string => (n > 0 && n < 0.05 ? `under ${TALL.format(0.1)}` : TALL.format(n))
+
+/** «omtrent » foran et omtrentlig antall, men ikke foran «under 0,1». */
+const omtrent = (f: { eksakt: boolean }, n: number) => (f.eksakt || (n > 0 && n < 0.05) ? '' : 'omtrent ')
 
 /** En andel (0–1, også over 1 for en endring) som hel prosent, med «under 1 %» og «over 99 %» der avrundingen ellers ville sagt 0 eller 100. */
 export function prosent(x: number): string {
@@ -44,6 +47,14 @@ export const endringstekst = (relativ: number): string => `${prosent(Math.abs(re
 const gruppen = (navn: Navn, stilling: string) => <span className="personalregler__ubrutt">{navn.stilling(stilling)}-gruppen</span>
 
 const vakt = (n: number) => (n === 1 ? 'vakt' : 'vakter')
+
+/**
+ * «per medarbeider», eller «per medarbeider med vaktandel over 0 %» når noen
+ * kvalifiserte i en gruppe som er med, har vaktandel 0 %: endringen gjelder
+ * bare dem som er med i fordelingen.
+ */
+const perMedarbeider = (grupper: readonly Gruppe[]) =>
+  grupper.some((g) => g.deltakende > 0 && g.deltakende < g.antall) ? 'per medarbeider med vaktandel over 0 %' : 'per medarbeider'
 
 /** «A», «A og B», «A, B og C». */
 export function opplisting(deler: readonly ReactNode[]): ReactNode {
@@ -70,21 +81,35 @@ export function Vaktvurdering({ v, navn }: { v: Vurdering; navn: Navn }) {
   return (
     <section className="personalregler__vurdering" aria-label={`Vurdering av ${navn.statustekst}`}>
       <h3>{navn.status}</h3>
-      {v.behov && <Behov behov={v.behov} prognose={v.prognose !== null} navn={navn} />}
+      {v.behov && <Behov behov={v.behov} vekting={v.prognose === null && v.utenVakter === null} navn={navn} />}
+      {v.utenVakter && (
+        <p>
+          {v.utenVakter === 'begge' ? (
+            <>{navn.status} har ikke noe bemanningsbehov, verken i dag eller med endringene, så den endrede rollevekten påvirker ingen vakter nå.</>
+          ) : (
+            <>Med de foreslåtte reglene skal ingen {navn.status} fordeles, så rollevektene påvirker ingen vakter så lenge behovet er 0.</>
+          )}
+        </p>
+      )}
       {v.prognose && <Grunnlag v={v} navn={navn} />}
-      {v.prognose && <Prognosetekst for_={v.prognose.for_} etter={v.prognose.etter} grupper={v.grupper} navn={navn} />}
+      {v.prognose && <Prognosetekst for_={v.prognose.for_} etter={v.prognose.etter} grupper={v.grupper} navn={navn} fastAntall={v.behov !== null} />}
     </section>
   )
 }
 
-/** Endret bemanningsbehov endrer hvor mange vakter som fordeles, ikke hvordan. */
-function Behov({ behov, prognose, navn }: { behov: NonNullable<Vurdering['behov']>; prognose: boolean; navn: Navn }) {
-  const resten = prognose ? null : ' Hvordan vaktene fordeles mellom gruppene, endres ikke.'
+/**
+ * Endret bemanningsbehov endrer hvor mange vakter som fordeles. Er
+ * rollevektene uendret (`vekting`), er den relative vektingen mellom gruppene
+ * den samme, men ikke nødvendigvis fordelingen: dagene behovet ligger på,
+ * kan treffe medarbeidere med ulik tilgjengelighet.
+ */
+function Behov({ behov, vekting, navn }: { behov: NonNullable<Vurdering['behov']>; vekting: boolean; navn: Navn }) {
+  const resten = vekting && behov.for_ > 0 && behov.etter > 0 ? ' Rollevektene er uendret, så den relative vektingen mellom gruppene er den samme.' : null
   if (behov.for_ !== behov.etter)
     return (
       <p>
-        Bemanningsbehovet endrer hvor mange {navn.status} som skal fordeles: fra <strong>{behov.for_}</strong> til <strong>{behov.etter}</strong> per uke
-        {behov.helligdager ? ', og helligdagene er endret' : ''}.{resten}
+        Bemanningsbehovet endrer hvor mange {navn.status} som skal fordeles: fra <strong>{behov.for_}</strong> til <strong>{behov.etter}</strong> per vanlig uke
+        {behov.helligdager ? ', og helligdagene er endret' : behov.ferreHelligdager ? ' (uker med helligdager kan ha færre)' : ''}.{resten}
       </p>
     )
   return (
@@ -124,16 +149,35 @@ function Grunnlag({ v, navn }: { v: Vurdering; navn: Navn }) {
           Ingen av de {g.ukvalifiserte} medarbeiderne i {gruppen(navn, g.stilling)} er kvalifisert for {navn.status}, så de er ikke med.
         </>,
       )
-    if (g.antall === 0 || Math.abs(g.vaktandel - g.antall) < EPS) continue
+    if (g.antall === 0) continue
+    const kvalifiserte = g.ukvalifiserte > 0 ? 'kvalifiserte ' : ''
+    const uten = g.antall - g.deltakende
+    if (uten > 0)
+      linjer.push(
+        g.antall === 1 ? (
+          <>Medarbeideren i {gruppen(navn, g.stilling)} har vaktandel 0 % og er ikke med i fordelingen.</>
+        ) : (
+          <>
+            {uten === g.antall ? `Alle de ${g.antall}` : `${uten} av de ${g.antall}`} {kvalifiserte}medarbeiderne i {gruppen(navn, g.stilling)} har vaktandel 0 % og er ikke med i
+            fordelingen.
+          </>
+        ),
+      )
+    if (g.deltakende === 0 || nesten(g.vaktandel, g.deltakende)) continue
+    const hvem = uten > 0 ? (g.deltakende === 1 ? 'Den som er med' : `De ${g.deltakende} som er med`) : null
     linjer.push(
-      g.antall === 1 ? (
+      g.deltakende === 1 ? (
         <>
-          Medarbeideren i {gruppen(navn, g.stilling)} har vaktandel <strong>{tall(g.vaktandel * 100)} %</strong>.
+          {hvem ?? <>Medarbeideren i {gruppen(navn, g.stilling)}</>} har vaktandel <strong>{tall(g.vaktandel * 100)} %</strong>.
         </>
       ) : (
         <>
-          De {g.antall} {g.ukvalifiserte > 0 ? 'kvalifiserte ' : ''}medarbeiderne i {gruppen(navn, g.stilling)} har til sammen en vaktandel tilsvarende <strong>{tall(g.vaktandel)}</strong>{' '}
-          {g.vaktandel === 1 ? 'medarbeider' : 'medarbeidere'} med 100 % vaktandel.
+          {hvem ?? (
+            <>
+              De {g.antall} {kvalifiserte}medarbeiderne i {gruppen(navn, g.stilling)}
+            </>
+          )}{' '}
+          har til sammen en vaktandel tilsvarende <strong>{tall(g.vaktandel)}</strong> {g.vaktandel === 1 ? 'medarbeider' : 'medarbeidere'} med 100 % vaktandel.
         </>
       ),
     )
@@ -165,7 +209,12 @@ function Side({ tittel, children }: { tittel?: string; children: ReactNode }) {
   )
 }
 
-function Prognosetekst({ for_, etter, grupper, navn }: { for_: Fordeling | null; etter: Fordeling; grupper: Gruppe[]; navn: Navn }) {
+/**
+ * Dagens og den foreslåtte fordelingen, og endringen per medarbeider. Endres
+ * bemanningsbehovet samtidig (`fastAntall`), gjelder prosentene ved samme
+ * samlede antall vakter, og teksten sier det.
+ */
+function Prognosetekst({ for_, etter, grupper, navn, fastAntall }: { for_: Fordeling | null; etter: Fordeling; grupper: Gruppe[]; navn: Navn; fastAntall: boolean }) {
   if (for_ && sammeFordeling(for_, etter)) {
     const f = etter as Klar
     return (
@@ -214,7 +263,7 @@ function Prognosetekst({ for_, etter, grupper, navn }: { for_: Fordeling | null;
       </div>
       {sammenlign && etter.slag === 'fordeling' && (
         <div className="personalregler__resultat" role="group" aria-label="Endringen per medarbeider">
-          <Endringsliste for_={sammenlign} etter={etter} navn={navn} />
+          <Endringsliste for_={sammenlign} etter={etter} navn={navn} per={perMedarbeider(grupper)} fastAntall={fastAntall} />
         </div>
       )}
     </>
@@ -253,7 +302,7 @@ function Beskrivelse({
     return (
       <>
         <p>
-          {like} {navn.status} per medarbeider.
+          {like} {navn.status} {perMedarbeider(grupper)}.
         </p>
         {uliktStore && andeler}
       </>
@@ -272,36 +321,43 @@ function Beskrivelse({
 
 function Fordelingsliste({ f, grupper, navn, verb }: { f: Klar; grupper: Gruppe[]; navn: Navn; verb: 'har' | 'får' }) {
   const gruppe = new Map(grupper.map((g) => [g.stilling, g]))
-  const omtrent = f.eksakt ? '' : 'omtrent '
+  const medarbeiderne = (n: number, stilling: string, deMed: boolean) => {
+    const med = deMed ? ' som er med,' : ''
+    return n === 1 ? (
+      <>
+        Medarbeideren i {gruppen(navn, stilling)}
+        {med}
+      </>
+    ) : (
+      <>
+        De <strong>{n}</strong> medarbeiderne i {gruppen(navn, stilling)}
+        {med}
+      </>
+    )
+  }
   return (
     <ul>
       {f.andeler.map((a) => {
         const g = gruppe.get(a.stilling)!
-        const hvem =
-          g.antall === 1 ? (
-            <>Medarbeideren i {gruppen(navn, a.stilling)}</>
-          ) : (
-            <>
-              De <strong>{g.antall}</strong> medarbeiderne i {gruppen(navn, a.stilling)}
-            </>
-          )
+        const hvem = medarbeiderne(g.antall, a.stilling, false)
         if (!(a.andel > 0))
           return (
             <li key={a.stilling}>
               {hvem} er ikke med i fordelingen ({a.rollevekt === 0 ? 'rollevekt 0' : 'vaktandel 0 %'}).
             </li>
           )
+        // Har noen i gruppen vaktandel 0 %, gjelder antallet per medarbeider bare dem som er med.
         if (a.vakterHver !== null)
           return (
             <li key={a.stilling}>
-              {hvem} {verb} {omtrent}
+              {medarbeiderne(g.deltakende, a.stilling, g.deltakende < g.antall)} {verb} {omtrent(f, a.vakterHver)}
               <strong>{tall(a.vakterHver)}</strong> {vakt(a.vakterHver)}
-              {g.antall > 1 ? ' hver' : ''}.
+              {g.deltakende > 1 ? ' hver' : ''}.
             </li>
           )
         return (
           <li key={a.stilling}>
-            {hvem} {verb} til sammen {omtrent}
+            {hvem} {verb} til sammen {omtrent(f, a.vakter)}
             <strong>{tall(a.vakter)}</strong> {vakt(a.vakter)}.
           </li>
         )
@@ -339,7 +395,8 @@ function Andelssetning({ f, verb, navn }: { f: Klar; verb: 'har' | 'får'; navn:
 }
 
 /** Andelene med de foreslåtte reglene, med den relative endringen per medarbeider fra dagens. */
-function Endringsliste({ for_, etter, navn }: { for_: Klar; etter: Klar; navn: Navn }) {
+function Endringsliste({ for_, etter, navn, per, fastAntall }: { for_: Klar; etter: Klar; navn: Navn; per: string; fastAntall: boolean }) {
+  const ved = fastAntall ? ' ved samme samlede antall vakter' : ''
   const dagens = new Map(for_.andeler.map((a) => [a.stilling, a]))
   const linjer = etter.andeler.flatMap((a) => {
     const fra = dagens.get(a.stilling)
@@ -359,10 +416,11 @@ function Endringsliste({ for_, etter, navn }: { for_: Klar; etter: Klar; navn: N
         {o.slag === 'inn' ? (
           'Med dagens regler er gruppen ikke med i fordelingen.'
         ) : Math.abs(o.relativ) < EPS ? (
-          'Dette er like mange vakter per medarbeider som med dagens regler.'
+          `Dette er like mange vakter ${per} som med dagens regler${ved}.`
         ) : (
           <>
-            Dette tilsvarer <strong>{endringstekst(o.relativ)}</strong> vakter per medarbeider.
+            Dette tilsvarer <strong>{endringstekst(o.relativ)}</strong> vakter {per}
+            {ved}.
           </>
         )}
       </li>,
@@ -372,6 +430,11 @@ function Endringsliste({ for_, etter, navn }: { for_: Klar; etter: Klar; navn: N
     <>
       <p>Altså får</p>
       <ul>{linjer}</ul>
+      {fastAntall && (
+        <p>
+          Bemanningsbehovet endres også, så hvor mange {navn.status} hver medarbeider faktisk får, avhenger i tillegg av hvor mange som skal fordeles.
+        </p>
+      )}
     </>
   )
 }

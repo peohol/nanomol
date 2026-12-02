@@ -1099,8 +1099,21 @@ bindende detaljspesifikasjon.
     fordelingen, uten prosentendring. Vekter endret i samme forhold gir
     «blir den samme». Uten kvalifiserte eller uten positiv samlet vekt sier
     teksten hvorfor prognosen ikke kan beregnes. Endret bemanningsbehov
-    sier hvor mange vakter som fordeles per uke, atskilt fra fordelingen
-    mellom gruppene, og et nytt behov får bare fordelingen etter.
+    sier hvor mange vakter som fordeles per vanlig uke (uker med helligdager
+    kan ha færre), atskilt fra fordelingen mellom gruppene; uten endret
+    rollevekt sier teksten bare at den relative vektingen er den samme, ikke
+    at fordelingen er det. Endres bemanningen og rollevektene samtidig,
+    gjelder prosentene per medarbeider ved samme samlede antall vakter, og
+    teksten sier det, uten å regne en nettoeffekt. Et nytt behov får bare
+    fordelingen etter. Et behov på 0 alle dager regnes som ingen vakter å
+    fordele: ingen relativ fordeling vises for den siden (0 → positivt,
+    positivt → 0 og 0 → 0). Medarbeidere med vaktandel 0 % i en gruppe som
+    ellers er med, nevnes som ikke med, antallet per medarbeider gjelder dem
+    som er med, og endringen sies å gjelde medarbeidere med vaktandel over
+    0 %. Svært små positive vekter regnes aldri som 0 eller som like en
+    annen vekt (sammenligningene er relative), et forholdstall er bare eksakt
+    når det gir hvert positive antall som et positivt helt tall, og et
+    positivt antall som ville blitt 0, står som «under 0,1».
   - **Dekningen** ved endret bemanning, regnet med `ruleImpact` fra i dag,
     minst 365 dager frem eller til den siste registreringen: én rad per dag
     og status der behovet, de udekkede plassene eller overskuddet endres,
