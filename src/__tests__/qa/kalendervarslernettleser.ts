@@ -5,15 +5,22 @@
  * og `qa-kal-bo`, og bare de syntetiske medarbeiderne:
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/kalendervarslernettleser.ts
  *
+ * Bryteren for enheten står i varselinnstillingene (bjella → ⚙); i «Mine
+ * vakter» står bare kalenderens to brytere (#687). K2–K15 slår enheten av og
+ * på i varselinnstillingene (`tilInnstillingene`).
+ *
  * Push-tjenesten og Edge-funksjonen etterlignes som i chatvarslene
  * (`pushhjelp.ts`); varselet leveres til tjenestearbeideren gjennom DevTools.
  * Det som står igjen for fysiske enheter (K-VAR-4), er levering gjennom en
  * ekte push-tjeneste og visningen på låseskjermen.
  *
- * - K1 påslag i «Mine vakter»: abonnementet lagres for kontoen, påminnelsen
- *   for Vakt 1 lagres og planlegges for den publiserte vakten;
- * - K2 to faner: de samme valgene i begge, og av i den ene står av i den
- *   andre uten ny lasting (og på igjen);
+ * - K1 påslag i «Mine vakter» (#687): bryteren for påminnelsene slår på
+ *   enheten og formålet (abonnementet lagres for kontoen), Vakt 1 står med
+ *   skjoldet, og påminnelsen lagres på én rad og planlegges for den
+ *   publiserte vakten;
+ * - K2 to faner: de samme valgene i begge, og av for enheten i
+ *   varselinnstillingene i den ene står av i «Mine vakter» i den andre uten ny
+ *   lasting (og på igjen derfra);
  * - K3 varselet viser alltid den faste teksten «OUSFAR: Du har et nytt
  *   varsel», og et trykk åpner bare Kalender, i fagmiljøet brukeren arbeider
  *   i, aldri dagen eller fagmiljøet serveren sendte;
@@ -122,9 +129,12 @@ sql(`insert into personal.vis_som (bruker_id, fagmiljo_id, rolle, medarbeider_id
 logg(`Sandkasse ${sandkasse}, Alma har Vakt 1 ${TIR}`)
 
 const MINE = '#/kalender/mine'
-const varsler = (side: Side) => side.locator('section.kalendervarsler')
+/** Varselinnstillingene (bjella → ⚙), med bryteren for enheten. */
+const varsler = (side: Side) => side.getByRole('dialog', { name: 'Varselinnstillinger' })
 const enheten = (side: Side) => varsler(side).getByRole('switch', { name: /Varsler på denne enheten/ })
-const formalet = (side: Side) => varsler(side).getByRole('switch', { name: /Påminnelser om vakter og oppgaver/ })
+/** Kalenderens varsler nederst i «Mine vakter». */
+const mine = (side: Side) => side.locator('section.kalendervarsler')
+const paaminnelsene = (side: Side) => mine(side).getByRole('switch', { name: 'Send meg påminnelser om vakter og oppgaver' })
 /** Trykker på bryteren uten å gå via skjermposisjonen, så et trykk ikke går tapt når siden flytter seg mens den lastes. */
 const trykk = (side: Side) => enheten(side).evaluate((e: HTMLInputElement) => e.click())
 const paa = async (side: Side) => (await enheten(side).getAttribute('aria-checked')) === 'true' || (await enheten(side).isChecked())
@@ -134,7 +144,21 @@ async function tilMineVakter(side: Side, fagmiljo: string) {
   await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
   if ((await arbeidsfagmiljoet(side)) !== fagmiljo) await byttFagmiljo(side, fagmiljo)
   await tilAdressen(side, MINE)
+  await paaminnelsene(side).waitFor({ timeout: 30_000 })
+}
+/** Åpner varselinnstillingene fra bjella, om de ikke alt er åpne. */
+async function apneInnstillingene(side: Side) {
+  if (!(await varsler(side).isVisible())) {
+    const liste = side.getByRole('dialog', { name: 'Varsler' })
+    if (!(await liste.isVisible())) await side.getByRole('button', { name: /^Varsler( \(\d+ uleste\))?$/ }).click({ timeout: 30_000 })
+    await liste.getByRole('button', { name: 'Varselinnstillinger' }).click({ timeout: 15_000 })
+  }
   await enheten(side).waitFor({ timeout: 30_000 })
+}
+/** «Mine vakter» i fagmiljøet, med varselinnstillingene åpne over. */
+async function tilInnstillingene(side: Side, fagmiljo: string) {
+  await tilMineVakter(side, fagmiljo)
+  await apneInnstillingene(side)
 }
 /** Det siste appen skrev i konsollen (advarsler og feil), til feilmeldingene. */
 const sidelogg: string[] = []
@@ -244,31 +268,51 @@ try {
     })
   }
 
-  await kpunkt('K1 påslag i «Mine vakter»: abonnementet og påminnelsen lagres og planlegges for den publiserte vakten', async () => {
+  await kpunkt('K1 påslag i «Mine vakter»: bryteren for påminnelsene slår på enheten og formålet, og påminnelsen står på én rad og planlegges', async () => {
     await tilMineVakter(en, SANDKASSE)
-    krev(!(await paa(en)), 'står på før noe er valgt')
-    await slaa(en, true)
+    const p = paaminnelsene(en)
+    krev((await mine(en).getByRole('switch').count()) === 2, 'ikke to brytere i «Mine vakter»')
+    krev((await mine(en).getByRole('switch', { name: /Varsler på denne enheten/ }).count()) === 0, 'egen bryter for enheten i «Mine vakter»')
+    krev(!(await p.isChecked()), 'står på før noe er valgt')
+    await innen(15_000, 'bryteren klar', async () => !(await p.isDisabled()))
+    await p.evaluate((e: HTMLInputElement) => e.click())
+    await innen(20_000, 'på', () => p.isChecked())
     krev(abonnementer(adminId) !== '', 'ingen rad hos serveren')
-    if (!(await formalet(en).isChecked())) await formalet(en).click({ force: true })
-    await innen(15_000, 'formålet på', () => formalet(en).isChecked())
-    const vakt1 = varsler(en).getByRole('group', { name: 'Vakt 1' })
+    const valgt = (formal: string) => verdi(`select coalesce((select pa::text from public.enhetsvarselvalg where bruker_id = '${adminId}' and formal = '${formal}'), '')`)
+    krev(valgt('kalender') === 'true', 'påminnelsene er ikke valgt')
+    krev(valgt('kalenderendring') !== 'true', 'endringsvarselet ble også slått på')
+    const vakt1 = mine(en).getByRole('group', { name: 'Vakt 1' })
+    krev((await vakt1.locator('legend .statusikon svg').count()) === 1, 'Vakt 1 står uten ikon')
     await vakt1.getByRole('button', { name: 'Legg til påminnelse' }).click()
     await innen(15_000, 'påminnelsen lagret', async () => verdi(`select count(*) from personal.paaminnelser where bruker_id = '${adminId}' and status_id = 'vakt1'`) === '1')
     await innen(15_000, 'planlagt', async () => verdi(`select count(*) from intern.enhetsvarsler where bruker_id = '${adminId}' and formal = 'kalender' and ferdig_kl is null`) !== '0')
-    await varsler(en).scrollIntoViewIfNeeded()
+    // Én påminnelse er én rad: når, klokkeslettet og «Fjern» side om side, uten «kl.».
+    const rad = vakt1.locator('li').first()
+    const bokser = await Promise.all(['select', 'input[type=time]', 'button'].map(async (v) => (await rad.locator(v).boundingBox())!))
+    const midt = bokser.map((b) => b.y + b.height / 2)
+    krev(Math.max(...midt) - Math.min(...midt) < 4 && bokser[0]!.x < bokser[1]!.x && bokser[1]!.x < bokser[2]!.x, `ikke én rad: ${JSON.stringify(bokser)}`)
+    krev(!(await rad.innerText()).includes('kl.'), 'raden har «kl.»')
+    await mine(en).scrollIntoViewIfNeeded()
     await bilde(en, 'k1-mine-vakter-pa')
+    await en.emulateMedia({ colorScheme: 'dark' })
+    await vent(300)
+    await bilde(en, 'k1-mine-vakter-pa-moerkt')
+    await en.emulateMedia({ colorScheme: 'light' })
     return abonnementer(adminId).split('/').at(-1)
   })
 
   await kpunkt('K2 to faner: de samme valgene i begge, og av i den ene står av i den andre uten ny lasting', async () => {
     to = await kontekst.newPage()
-    await tilMineVakter(to, SANDKASSE)
+    await tilInnstillingene(to, SANDKASSE)
     krev(await paa(to), 'fane 2 viser av')
     await innen(15_000, 'påminnelsen i fane 2', async () => (await varsler(to).getByRole('group', { name: 'Vakt 1' }).locator('li').count()) === 1)
     await slaa(to, false)
-    await innen(10_000, 'fane 1 viser av', async () => !(await paa(en)))
+    await innen(10_000, 'fane 1 viser av', async () => !(await paaminnelsene(en).isChecked()))
     krev(abonnementer(adminId) === '', `rader igjen: ${abonnementer(adminId)}`)
-    await slaa(en, true)
+    // På igjen fra «Mine vakter»: påminnelsene var fortsatt valgt, så bare enheten slås på.
+    await innen(15_000, 'bryteren klar', async () => !(await paaminnelsene(en).isDisabled()))
+    await paaminnelsene(en).evaluate((e: HTMLInputElement) => e.click())
+    await innen(20_000, 'fane 1 viser på', () => paaminnelsene(en).isChecked())
     await innen(10_000, 'fane 2 viser på', () => paa(to))
     await varsler(to).scrollIntoViewIfNeeded()
     await bilde(to, 'k2-fane-2')
@@ -337,7 +381,7 @@ try {
     // Fane 2 åpnes og synkroniserer abonnementet; lagringen når ikke frem.
     const lagring = await holdTilbake('lagre_pushabonnement', 1)
     to = await kontekst.newPage()
-    await tilMineVakter(to, SANDKASSE)
+    await tilInnstillingene(to, SANDKASSE)
     await innen(15_000, 'synkroniseringen sendt', async () => lagring.sendt() === 1)
     const sletting = await holdTilbake('slett_pushabonnement')
     await loggUt(en)
@@ -345,8 +389,8 @@ try {
     krev((await levertTil(en)) === null, 'abonnementet står på enheten etter utloggingen')
     krev(abonnementer(adminId) === gammelt, 'slettingen kom frem før den ble sluppet')
     await loggInn(en, 'qa-kal-bo', boPassord)
-    await tilMineVakter(en, SANDKASSE)
-    await tilMineVakter(to, SANDKASSE)
+    await tilInnstillingene(en, SANDKASSE)
+    await tilInnstillingene(to, SANDKASSE)
     for (const side of [en, to]) krev(!(await paa(side)), 'den nye kontoen ser på')
     // Påslaget for den nye kontoen venter høyst serverfristen på den hengende synkroniseringen.
     const start = Date.now()
@@ -424,7 +468,7 @@ try {
   await kpunkt('K8 utlogging når nettleseren avviser avslutningen og slettingen henger: varslene fjernes, varselet viser bare den faste teksten, og innloggingssiden sier fra', async () => {
     const INNHOLD = { tittel: 'QA-gruppa', tekst: '2 uleste meldinger', sti: '#/chat/gruppe/0f8e3c1a-1111-4222-8333-944445555666', merke: 'qa' }
     await loggInn(en, 'qa-kal-bo', boPassord)
-    await tilMineVakter(en, SANDKASSE)
+    await tilInnstillingene(en, SANDKASSE)
     await slaa(en, true)
     const endepunkt = await levertTil(en)
     const inne = await vistEtterPush(en, INNHOLD)
@@ -459,7 +503,7 @@ try {
   /** Logger inn `brukernavn` i `side` og slår på i «Mine vakter»; gir hvor lenge påslaget tok. */
   async function innOgPa(side: Side, brukernavn: string, passord: string) {
     await loggInn(side, brukernavn, passord)
-    await tilMineVakter(side, SANDKASSE)
+    await tilInnstillingene(side, SANDKASSE)
     const start = Date.now()
     await slaa(side, true)
     return Date.now() - start
@@ -467,7 +511,7 @@ try {
 
   await kpunkt('K9 tillatelsesdialogen i én fane holder ikke enheten: en annen konto logger inn og slår på imens', async () => {
     await loggInn(en, 'qa-kal-bo', boPassord)
-    await tilMineVakter(en, SANDKASSE)
+    await tilInnstillingene(en, SANDKASSE)
     // Som en dialog brukeren lar stå: tillatelsen er ikke gitt i fane 1, og svaret kommer når skriptet vil.
     await en.addInitScript(() => {
       const g = globalThis as unknown as { qaTillatelse?: string; qaSvar?: (s: string) => void }
@@ -475,7 +519,7 @@ try {
       Notification.requestPermission = () => new Promise((ok) => (g.qaSvar = (s: string) => ok((g.qaTillatelse = s) as NotificationPermission)))
     })
     await en.reload()
-    await enheten(en).waitFor({ timeout: 30_000 })
+    await apneInnstillingene(en)
     await innen(15_000, 'bryteren klar', async () => !(await enheten(en).isDisabled()))
     krev((await en.evaluate(() => Notification.permission)) === 'default', 'tillatelsen er gitt i fane 1')
     await trykk(en)
@@ -491,7 +535,7 @@ try {
     await vent(2_000)
     krev(abonnementer(boId) === '', `Bo fikk en rad: ${abonnementer(boId)}`)
     krev(abonnementer(adminId) === admin && (await levertTil(to)) === admin, 'qa-admin sitt abonnement er endret')
-    await tilMineVakter(to, SANDKASSE)
+    await tilInnstillingene(to, SANDKASSE)
     krev(await paa(to), 'qa-admin ser av')
     await en.close()
     return `påslaget i fane 2 tok ${(tid / 1000).toFixed(1)} s mens dialogen sto`
@@ -514,7 +558,7 @@ try {
     await merknad.waitFor({ timeout: 30_000 })
     // Bo logger inn i fane 2 mens nettleseren fortsatt avviser: synkroniseringen får ikke avsluttet det gamle.
     await loggInn(to, 'qa-kal-bo', boPassord)
-    await tilMineVakter(to, SANDKASSE)
+    await tilInnstillingene(to, SANDKASSE)
     krev((await levertTil(to)) === gammelt, 'det gamle abonnementet ble avsluttet ved innloggingen')
     await lagret(AVVIS, false)
     // Bo slår på; lagringen holdes, så påslaget holder enheten (det gamle avsluttes først).
@@ -536,7 +580,7 @@ try {
     await knapp.click({ timeout: 5_000 })
     await vent(1_500)
     krev((await levertTil(to)) === nytt && abonnementer(boId) === nytt, 'Bo sitt abonnement ble avsluttet')
-    await tilMineVakter(to, SANDKASSE)
+    await tilInnstillingene(to, SANDKASSE)
     krev(await paa(to), 'Bo ser av')
     await bilde(to, 'k10-bo-beholder-varslene')
     await tre.close()
@@ -567,7 +611,7 @@ try {
     const ARBEIDER = '**/chatvarsler.js'
     await k.route(ARBEIDER, (route: Side) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'cache-control': 'no-cache' }, body: gammel }))
     await forste.reload()
-    await tilMineVakter(forste, SANDKASSE)
+    await tilInnstillingene(forste, SANDKASSE)
     await slaa(forste, true)
     const endepunkt = await levertTil(forste)
     krev(endepunkt !== null && abonnementer(boId) === endepunkt, `abonnementet: ${endepunkt}, hos serveren: ${abonnementer(boId)}`)
@@ -595,7 +639,7 @@ try {
     const faner: Side[] = []
     for (let i = 0; i < 2; i++) {
       const side: Side = await k.newPage()
-      await tilMineVakter(side, SANDKASSE)
+      await tilInnstillingene(side, SANDKASSE)
       await innen(15_000, `fane ${i + 1} viser på etter oppdateringen`, () => paa(side))
       faner.push(side)
     }
@@ -692,7 +736,7 @@ try {
     tomAlle()
     const { side: ny, k, nokkel } = await nyNettleser('qa-kal-bo', boPassord)
     await ny.reload()
-    await tilMineVakter(ny, SANDKASSE)
+    await tilInnstillingene(ny, SANDKASSE)
     await slaa(ny, true)
     const e1 = (await levertTil(ny))!
     const gammel = await gammelFane(k, nokkel)
@@ -706,7 +750,7 @@ try {
     await innen(15_000, 'den nye fanen viser på', () => paa(ny))
     krev(abonnementer(boId) === e2 && (await levertTil(ny)) === e2, `Bo: ${abonnementer(boId)}, på enheten: ${await levertTil(ny)}`)
     await ny.reload()
-    await tilMineVakter(ny, SANDKASSE)
+    await tilInnstillingene(ny, SANDKASSE)
     await innen(15_000, 'på etter ny lasting', () => paa(ny))
     krev(abonnementer(boId) === e2 && (await levertTil(ny)) === e2, 'abonnementet er avsluttet etter ny lasting')
     return `${kort(e1)} → ${kort(e2)}`
@@ -717,7 +761,7 @@ try {
     // Bo logger ut i den nye fanen, qa-admin logger inn og slår på; den gamle tror fortsatt at Bo er logget inn.
     await loggUt(ny)
     await loggInn(ny, 'qa-admin', adminpassord)
-    await tilMineVakter(ny, SANDKASSE)
+    await tilInnstillingene(ny, SANDKASSE)
     await slaa(ny, true)
     const e3 = (await levertTil(ny))!
     await gammel.slaPa(boId).catch(() => undefined)
@@ -745,7 +789,7 @@ try {
   await kpunkt('K15 en fane følger med når en annen logger ut og inn (én innlogging i hele nettleseren, samme klient og økt som på main)', async () => {
     tomAlle()
     const { side: a, k } = await nyNettleser('qa-kal-bo', boPassord)
-    await tilMineVakter(a, SANDKASSE)
+    await tilInnstillingene(a, SANDKASSE)
     const b: Side = await k.newPage()
     await b.goto(`${miljo.url}/#/`)
     await b.getByRole('button', { name: /^Kontoen din/ }).waitFor({ timeout: 30_000 })

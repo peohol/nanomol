@@ -246,8 +246,9 @@ oppgaver) og `kalenderendring` (varsel ved endring i egen publisert plan),
 begge av som standard og bundet til funksjonen `personal`. Reglene, tekstene
 og kontrollen eies av OUSFAR Personal og står i
 [personal-database.md](personal-database.md), «Påminnelser og endringsvarsel».
-`Enhetsvarsler` tar `formal` for å vise bare noen av formålene, som i fanen
-«Mine vakter». Adressene har fagmiljøet med (`#/kalender/dag/<dato>/<fagmiljø-ID>`,
+Fanen «Mine vakter» viser kalenderens to formål som egne brytere uten en
+bryter for enheten (`Kalendervarsler`, #687): å slå en på slår først på
+enheten, og den står på bare når enheten er på. Adressene har fagmiljøet med (`#/kalender/dag/<dato>/<fagmiljø-ID>`,
 `#/kalender/mine/<fagmiljø-ID>`), så et varsel aldri åpner kalenderen i et annet
 fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
 

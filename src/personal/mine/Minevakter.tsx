@@ -8,10 +8,12 @@
  *   år til om gangen, så alle kan nås.
  *
  * Hver rad er en lenke til dagen i kalenderens dagsvisning
- * (`#/kalender/dag/<dato>`). Under lista i fanen står vakttallene for alle
- * (`Vakttall.tsx`, A-BEL-06), og så varslene fra kalenderen (`Kalendervarsler`, P6).
+ * (`#/kalender/dag/<dato>`). Under lista i fanen står varslene fra kalenderen
+ * (`Kalendervarsler`, P6), med oppgavetypene vist med statusikonene fra planen.
+ * Fanen viser bare den innloggedes egne vakter, ingen tall for andre (#687).
  */
 import { useCallback, useMemo, useState } from 'react'
+import { statusIndex } from '@delt/personal/rules'
 import { addDays, isoWeek, startOfWeek } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { Button, Knappeinnhold, knappeklasse } from '../../components/Button'
@@ -28,7 +30,6 @@ import { dato, detaljtekst, mineOppgaver } from '../kalender/visning'
 import { Foreldet } from '../forside/Foreldet'
 import { useLesbarplan, type Lesbarplan, type Plantilstand, type Tidsrom } from '../forside/plan'
 import { Kalendervarsler } from '../paaminnelser/Kalendervarsler'
-import { Vakttallseksjon } from './Vakttall'
 import './mine.css'
 
 /** Så mange dager fram hentes først, og så mange til for hvert «Vis et år til» (kalenderen henter høyst 400 dager i ett kall). */
@@ -110,6 +111,9 @@ export function Minevakterside({ fagmiljo, hentPaNytt }: Faneinnhold) {
     }
     return [...m.entries()]
   }, [tilstand])
+  // Statusene i oppsettet, så påminnelsene viser oppgavetypene med ikonene fra kalenderen.
+  const rules = tilstand.status === 'klar' ? tilstand.plan.state.rules : null
+  const statuser = useMemo(() => (rules ? statusIndex(rules) : undefined), [rules])
   return (
     <div className="gruppeside__del minevakter" aria-busy={tilstand.status === 'laster' || (tilstand.status === 'klar' && tilstand.henter)}>
       {tilstand.status === 'klar' ? (
@@ -137,8 +141,7 @@ export function Minevakterside({ fagmiljo, hentPaNytt }: Faneinnhold) {
       ) : tilstand.status === 'finnesIkke' ? null : (
         <Panelstatus innhold={tilstand} />
       )}
-      <Vakttallseksjon fagmiljo={fagmiljo} />
-      <Kalendervarsler />
+      <Kalendervarsler statuser={statuser} />
     </div>
   )
 }

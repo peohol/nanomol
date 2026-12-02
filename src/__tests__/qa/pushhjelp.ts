@@ -97,3 +97,14 @@ export async function falskPushtjeneste(kontekst: Kontekst): Promise<void> {
     }
   }, falskt)
 }
+
+/**
+ * Varsler som kan slås på i alle sider i konteksten: tillatelsen, nøkkelen og
+ * push-tjenesten over. Gjelder sider som lastes etterpå (last en åpen side på nytt).
+ */
+export async function medPush(kontekst: Kontekst): Promise<{ kall: string[]; nokkel: string }> {
+  await kontekst.grantPermissions(['notifications'])
+  const nokkel = await nokkeltjeneste(kontekst)
+  await falskPushtjeneste(kontekst)
+  return nokkel
+}

@@ -1,4 +1,5 @@
 import { compareReminders, daysBeforeLabel, nextReminder, REMINDER_LIMITS, type Reminder } from '@delt/personal/reminders'
+import type { StatusDefinition } from '@delt/personal/types'
 import { useEffect, useId, useMemo, useRef } from 'react'
 import { useProfil } from '../../auth/okt'
 import { useRettigheter } from '../../auth/rettigheter'
@@ -6,6 +7,7 @@ import { Button } from '../../components/Button'
 import { useDeltlager } from '../../hooks/deltlager'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { personalfagmiljo } from '../../personaltilgang'
+import { StatusIkon } from '../kalender/deler'
 import { PAAMINNELSESTJENESTE, type Paaminnelsestjeneste } from './api'
 import { INGEN_PAAMINNELSER, paaminnelseslager } from './lager'
 import './paaminnelser.css'
@@ -20,9 +22,20 @@ const DAGER = Array.from({ length: REMINDER_LIMITS.maxDaysBefore + 1 }, (_, d) =
  * gang (én om gangen, `lager.ts`), og databasen planlegger påminnelsene på
  * nytt. Vises under valget
  * «Påminnelser om vakter og oppgaver» i varselinnstillingene, og i fanen
- * «Mine vakter» (`Kalendervarsler`).
+ * «Mine vakter» (`Kalendervarsler`), der oppgavetypene står med statusikonet
+ * fra oppsettet (`statuser`) og uten innledningen (`utenInnledning`, #687).
  */
-export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste?: Paaminnelsestjeneste }) {
+export function Paaminnelsesvalg({
+  tjeneste = PAAMINNELSESTJENESTE,
+  statuser,
+  utenInnledning,
+}: {
+  tjeneste?: Paaminnelsestjeneste
+  /** Statusene i oppsettet: oppgavetypene vises med ikonet sitt. */
+  statuser?: ReadonlyMap<string, StatusDefinition>
+  /** Uten teksten om hva påminnelsene er (der bryteren alt sier det). */
+  utenInnledning?: boolean
+}) {
   const fagmiljo = personalfagmiljo(useRettigheter())
   const bruker = useProfil().id
   const id = useId()
@@ -55,7 +68,7 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
 
   return (
     <div className="paaminnelser" role="group" aria-labelledby={`${id}-tittel`} aria-busy={henterPaNytt}>
-      <p id={`${id}-tittel`} className="paaminnelser__merknad">
+      <p id={`${id}-tittel`} className={utenInnledning ? 'kun-skjermleser' : 'paaminnelser__merknad'}>
         Påminnelser om dine publiserte vakter og oppgaver i {fagmiljo.navn}, etter klokka der. Låseskjermen viser ikke hva oppgaven er.
       </p>
       {!valg.medarbeider && <p className="paaminnelser__merknad">Du er ikke medarbeider i kalenderen her, så du får ingen påminnelser ennå.</p>}
@@ -63,10 +76,14 @@ export function Paaminnelsesvalg({ tjeneste = PAAMINNELSESTJENESTE }: { tjeneste
       {valg.oppgaver.map((o) => {
         const mine = alle.filter((r) => r.statusId === o.status).sort(compareReminders)
         const ny = nextReminder(o.status, alle)
+        const status = statuser?.get(o.status)
         return (
           // Mens valgene hentes på nytt etter en avvist lagring, kan ingenting endres.
           <fieldset key={o.status} className="paaminnelser__oppgave" disabled={henterPaNytt}>
-            <legend className="paaminnelser__navn">{o.navn}</legend>
+            <legend className="paaminnelser__navn">
+              {status && <StatusIkon def={status} />}
+              {o.navn}
+            </legend>
             {mine.length === 0 && <p className="paaminnelser__merknad">Ingen påminnelse.</p>}
             {mine.length > 0 && (
               <ul className="paaminnelser__liste">
@@ -124,7 +141,7 @@ function Rad({
   return (
     <li className="paaminnelser__rad">
       <select
-        className="felt__inndata"
+        className="felt__inndata paaminnelser__naar"
         aria-label={`${navn}: når`}
         value={paaminnelse.daysBefore}
         onChange={(e) => onEndre({ ...paaminnelse, daysBefore: Number(e.target.value) })}
@@ -135,20 +152,17 @@ function Rad({
           </option>
         ))}
       </select>
-      <label className="paaminnelser__kl">
-        <span aria-hidden="true">kl.</span>
-        <input
-          className="felt__inndata"
-          type="time"
-          aria-label={`${navn}: klokkeslett`}
-          value={tid}
-          onChange={(e) => setTid(e.target.value)}
-          onBlur={lagreTid}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') lagreTid()
-          }}
-        />
-      </label>
+      <input
+        className="felt__inndata paaminnelser__kl"
+        type="time"
+        aria-label={`${navn}: klokkeslett`}
+        value={tid}
+        onChange={(e) => setTid(e.target.value)}
+        onBlur={lagreTid}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') lagreTid()
+        }}
+      />
       <Button variant="kant" aria-label={`Fjern påminnelsen for ${navn.toLowerCase()} ${daysBeforeLabel(paaminnelse.daysBefore).toLowerCase()} kl. ${paaminnelse.time}`} onClick={onFjern}>
         Fjern
       </Button>

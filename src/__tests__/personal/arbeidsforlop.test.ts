@@ -5,8 +5,8 @@
  * publiseringen, påminnelsene, et vaktbytte, tilbaketrekkingen og et avsluttet
  * medlemskap. Alt går mot testdatabasen bygd av alle migrasjonene, gjennom de
  * samme kommandoene og det samme serverendepunktet (`behandleFordeling`) som
- * appen bruker, og vakttallene regnes med fanen «Mine vakter»s egen funksjon
- * (`vakttall`) fra det kollegaen får lese.
+ * appen bruker, og vakttallene en kollega kan regne seg fram til, regnes fra
+ * det kollegaen får lese (`personal_kalender`).
  *
  * Stegene bygger på hverandre og kjøres i rekkefølge. Datoene regnes fra
  * databasens «i dag»: `dag[0]`–`dag[9]` er ti arbeidsdager fra en uke frem
@@ -24,11 +24,7 @@ import { medRevisjon, publiseringsplan, TILBAKETREKKING_ENDRET } from '@delt/per
 import { OWN_BLOCK } from '@delt/personal/own'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { behandleFordeling } from '../../personal/fordeling/endepunkt'
-import { lesbarplan } from '../../personal/forside/plan'
-import { lesGrunnlag } from '../../personal/grunnlag'
-import { lesKalendergrunnlag, lesOppforinger } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
-import { vakttall } from '../../personal/mine/Vakttall'
 import { avsluttMedlemskap } from '../hjelp/persongalleri'
 import { byggPersonaldatabase, fordelingsoppsett, grunnlag, kalender, publiserKladden, syntetiskFagmiljo, testtoken, tilstand, type Personaldatabase } from './database'
 
@@ -158,20 +154,11 @@ async function fordeling(person: string, kropp: Record<string, unknown>): Promis
 const forslag = async (fra: string, til: string, modus: 'new' | 'repair') =>
   fordeling(konto.Pia, { fra, til, modus, forventetRevisjon: (await kladdjson()).kladd?.revisjon ?? null })
 
-/** Vakttallene i fanen «Mine vakter» som `person` (`vakttall`), etter navn og vakttype, bare tallene over null. */
-async function vakttallSom(person: string, fra: string, til: string) {
-  const g = lesKalendergrunnlag(lesGrunnlag(await grunnlag(p, person, F)), F)
-  const plan = lesbarplan(g, lesOppforinger((await kalender(p, person, fra, til, F)).oppforinger).map((o) => o.entry), { fra, til })
-  const t = vakttall(plan, fra, til)
-  return {
-    typer: t.typer.map((x) => x.id),
-    rader: t.rader.map((r) => r.navn),
-    tall: Object.fromEntries(t.rader.flatMap((r) => t.typer.flatMap((x, i) => (r.antall[i]! > 0 ? [[`${r.navn}|${x.id}`, r.antall[i]!]] : [])))),
-  }
-}
-/** Antallet per navn og vakttype i en liste vakter, på samme form. */
+/** Antallet per navn og vakttype i en liste vakter. */
 const tell = (vakter: Vakt[]) =>
   vakter.reduce<Record<string, number>>((a, v) => ({ ...a, [`${v.navn} Testesen|${v.status}`]: (a[`${v.navn} Testesen|${v.status}`] ?? 0) + 1 }), {})
+/** Vakttallene `person` kan regne ut fra den publiserte planen hen får lese, etter navn og vakttype. */
+const vakttallSom = async (person: string, fra: string, til: string) => tell(await operativeVakter(person, fra, til))
 
 /** Påminnelsene og endringsvarslene som venter på å sendes (`intern.enhetsvarsler`). */
 interface Varsel {
@@ -398,7 +385,7 @@ describe('arbeidsforløpet fra egne statuser til avsluttet medlemskap (P7b)', ()
     expect((await celle(holder, konflikt.dato))?.status).toBe(S_ID.vacation)
   })
 
-  it('5. publiseringen krever bekreftelse av den udekkede plassen; så ser kollegene vaktene, og vakttallene stemmer (K-KLA-7, A-PUB-02, A-BEL-06, A-PUB-07)', async () => {
+  it('5. publiseringen krever bekreftelse av den udekkede plassen; så ser kollegene vaktene, og vakttallene stemmer (K-KLA-7, A-PUB-02, A-PUB-07)', async () => {
     const vakter = utenRevisjon(await kladdvakter())
     const { revisjon } = (await kladdjson()).kladd!
     const f = await p.feil(konto.Pia, PUBLISER, [F, revisjon, 0])
@@ -415,11 +402,9 @@ describe('arbeidsforløpet fra egne statuser til avsluttet medlemskap (P7b)', ()
     expect(vakter).toContainEqual(forlop.laast)
     expect((await grunnlag(p, konto.Une, F)).publisertTil).toBe(dag[9])
 
-    // Vakttallene i «Mine vakter» som kollega: bare antallet, og det er vaktene som ble publisert.
+    // Vakttallene en kollega kan regne ut av det hen får lese, er vaktene som ble publisert.
     const tall = await vakttallSom(konto.Une, dag[0]!, dag[9]!)
-    expect(tall.typer).toEqual([V1, V2])
-    expect(tall.rader).toEqual(['Ada', 'Kari', 'Ola', 'Pia', 'Siri', 'Tor', 'Une'].map((n) => `${n} Testesen`))
-    expect(tall.tall).toEqual(tell(vakter))
+    expect(tall).toEqual(tell(vakter))
     // Det samme antallet i vaktbelastningen vaktplanansvarlig ser, uten forventet antall (A-BEL-05).
     const b = await fordeling(konto.Pia, { handling: 'belastning', fra: dag[0], til: dag[9] })
     expect(b.status, b.tekst).toBe(200)
@@ -427,7 +412,7 @@ describe('arbeidsforløpet fra egne statuser til avsluttet medlemskap (P7b)', ()
     const fraBelastning = Object.fromEntries(
       typer.flatMap((t) => t.rows.flatMap((r) => (r.before.count > 0 ? [[`${navnPa(r.personId)} Testesen|${t.statusId}`, r.before.count]] : []))),
     )
-    expect(fraBelastning).toEqual(tall.tall)
+    expect(fraBelastning).toEqual(tall)
     expect(typer.flatMap((t) => t.rows).every((r) => r.before.expected === null)).toBe(true)
   })
 
@@ -495,12 +480,12 @@ describe('arbeidsforløpet fra egne statuser til avsluttet medlemskap (P7b)', ()
 
     // Vakten teller for den som faktisk har den: hver dag for seg, og samlet er tallene de samme.
     const motpartsnavn = `${motpart} Testesen|${status}`
-    expect((await vakttallSom(leser, kariFra, kariFra)).tall).toEqual(tell(etter.filter((v) => v.dato === kariFra)))
-    expect((await vakttallSom(leser, kariFra, kariFra)).tall[motpartsnavn]).toBe(1)
-    expect((await vakttallSom(leser, kariFra, kariFra)).tall[`Kari Testesen|${status}`]).toBeUndefined()
-    expect((await vakttallSom(leser, motpartFra, motpartFra)).tall[`Kari Testesen|${status}`]).toBe(1)
-    expect((await vakttallSom(leser, motpartFra, motpartFra)).tall[motpartsnavn]).toBeUndefined()
-    expect((await vakttallSom(leser, dag[0]!, dag[9]!)).tall).toEqual(tallFor.tall)
+    expect(await vakttallSom(leser, kariFra, kariFra)).toEqual(tell(etter.filter((v) => v.dato === kariFra)))
+    expect((await vakttallSom(leser, kariFra, kariFra))[motpartsnavn]).toBe(1)
+    expect((await vakttallSom(leser, kariFra, kariFra))[`Kari Testesen|${status}`]).toBeUndefined()
+    expect((await vakttallSom(leser, motpartFra, motpartFra))[`Kari Testesen|${status}`]).toBe(1)
+    expect((await vakttallSom(leser, motpartFra, motpartFra))[motpartsnavn]).toBeUndefined()
+    expect(await vakttallSom(leser, dag[0]!, dag[9]!)).toEqual(tallFor)
   })
 
   it('8. negative tilfeller: egen publisert vakt, egne vakter, andres statuser, en ukvalifisert, og ingen kladd eller forventede tall for kollegene (A-NY-18, B15, A-TIL-02, A-PUB-08, A-BEL-05, K-KLA-1)', async () => {
@@ -618,8 +603,8 @@ describe('arbeidsforløpet fra egne statuser til avsluttet medlemskap (P7b)', ()
     expect(r.status, r.tekst).toBe(200)
     expect((await kladdvakter()).some((v) => v.navn === 'Kari')).toBe(false)
     expect((await kladdvakter()).length).toBeGreaterThan(0)
-    // Kollegenes vakttall for perioden etter i dag har henne ikke med.
-    expect((await vakttallSom(konto.Ola, dag[0]!, dag[9]!)).rader).not.toContain('Kari Testesen')
+    // Kollegene ser ingen vakter på henne etter i dag.
+    expect((await operativeVakter(konto.Ola)).filter((v) => v.navn === 'Kari')).toEqual([])
 
     // Historikken står: registreringen i dag, og endringsloggen med vaktene hun hadde og at de ble tatt ut.
     expect((await celle('Kari', iDag))?.status).toBe(S_ID.research)

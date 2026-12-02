@@ -25,6 +25,9 @@
 }
 
 .paaminnelser__navn {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
   padding: 0;
   font-size: var(--tekst-ui);
   font-weight: var(--vekt-halvfet);
@@ -39,18 +42,27 @@
   list-style: none;
 }
 
+/* Én påminnelse er én rad: når, klokkeslettet og «Fjern» (#687). Feltene er så brede som innholdet. */
 .paaminnelser__rad {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--rom-2);
 }
 
-.paaminnelser__kl {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--rom-1);
-  font-size: var(--tekst-liten);
+.paaminnelser__rad .felt__inndata {
+  width: auto;
+  min-width: 0;
+  padding-inline: var(--rom-4);
+}
+
+.paaminnelser__naar {
+  flex: 0 1 auto;
+  text-overflow: ellipsis;
+}
+
+.paaminnelser__kl,
+.paaminnelser__rad > button {
+  flex: none;
 }
 
 .kalendervarsler {
@@ -58,4 +70,10 @@
   flex-direction: column;
   gap: var(--rom-3);
   margin-top: var(--rom-7);
+}
+
+.kalendervarsler__tittel {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
 }

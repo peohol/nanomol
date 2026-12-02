@@ -930,8 +930,9 @@ ingen vei dit. Endringsvarselet er nøytralt uansett.
 `src/personal/paaminnelser/` eier valgene: `Paaminnelsesvalg` (tidspunktene
 per oppgavetype, lastet ved behov gjennom `src/sidekode.ts` som
 `Innstillinger` for formålet `kalender` i `VARSELFORMAL`) og
-`Kalendervarsler` (bryteren for enheten og de to formålene, nederst i fanen
-«Mine vakter»). Begge stedene deler ett lager per innlogget bruker og
+`Kalendervarsler` (de to formålene som to brytere nederst i fanen «Mine
+vakter», uten egen bryter for enheten: å slå en på slår på enheten først, og
+den står på bare når enheten er på; #687). Begge stedene deler ett lager per innlogget bruker og
 fagmiljø (`lager.ts`): et nytt fagmiljø eller en ny bruker får et nytt, tomt
 lager, så de forrige valgene aldri vises der. Hver endring vises med en gang
 og lagres én om gangen med versjonen fra forrige svar; en som er gått forbi

@@ -276,12 +276,12 @@ kommandoene og det samme serverendepunktet som appen:
    avvises til «Oppdater» har reparert med én endring, mens låsen og byttet
    står (A-NY-20, K-KLA-2–4, A-PUB-03, A-FOR-14).
 5. Publiseringen krever bekreftelse av den udekkede plassen. Kollegene ser
-   vaktene, og vakttallene de ser, er de samme som antallet i vaktbelastningen
-   (K-KLA-7, A-BEL-05, A-BEL-06, A-PUB-07).
+   vaktene, og antallet de kan lese ut, er det samme som i vaktbelastningen
+   (K-KLA-7, A-BEL-05, A-PUB-07).
 6. Påminnelsene planlegges for egne publiserte vakter, og endringsvarselet går
    bare til den som valgte det (K-VAR-1, K-VAR-2, B10).
 7. **Vaktbytte** etter publisering: to publiserte vakter byttes i én endring.
-   Påminnelsene flyttes til den som har vakten nå, og vakttallene teller for
+   Påminnelsene flyttes til den som har vakten nå, og vakten teller for
    riktig person (A-FOR-18, A-ANG-02).
 8. Negative tilfeller: status på egen publisert vakt, å tildele seg vakt, å
    endre andres status, et bytte til en som ikke er kvalifisert, og alle
@@ -433,7 +433,7 @@ Endringene etter P7a (#646, #648, #652) motsier ingen rad i matrisen, og alle
 føringene i endringsloggen fra kalenderen gjelder bare systemarkitekter
 (K-SKJ-2). To setninger i P7a er foreldet: «P2–P4 sender ingen varsler»
 (P6 sender påminnelser, med fast tekst på låseskjermen) og BEL-raden, der
-A-BEL-06 nå er oppfylt.
+A-BEL-06 nå er oppfylt (tatt bort igjen 2.12.2026, #687).
 
 ### Ytelse
 
