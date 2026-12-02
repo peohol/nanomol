@@ -7,8 +7,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, type Knappevariant } from '../../components/Button'
-import { Shortcut } from '../../components/Shortcut'
-import { useShortcutVisibility } from '../../hooks/useShortcutVisibility'
 import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
 import type { Ikonnavn } from '../../components/ikon/register'
 import { Ikonknapp, type IkonknappProps } from '../../components/Ikonknapp'
@@ -91,30 +89,16 @@ export function useSmal(): boolean {
 /**
  * «I dag» når den viste perioden ikke er i dag: en tydelig knapp med en pil
  * mot i dag, så den ikke kan forveksles med en merking av dagen som vises.
- * Inneholder perioden i dag, står kalenderikonet i stedet for pilen.
+ * Inneholder perioden i dag, står kalenderikonet i stedet for pilen. Tastemerket (T) står ikke på smale flater.
  */
 export function TilIDag({ vist, today, onClick }: { vist: { fra: string; til: string }; today: string; onClick: () => void }) {
   const retning = today < vist.fra ? 'forrige' : today > vist.til ? 'neste' : undefined
+  // Som i visningsvelgeren står ingen tastemerker på smale flater (#686).
+  const smal = useSmal()
   return (
-    <Knapp ikon={retning ? 'pil' : 'idag'} data-retning={retning} onClick={onClick} data-hint="I dag (T)" shortcut="T">
+    <Knapp ikon={retning ? 'pil' : 'idag'} data-retning={retning} onClick={onClick} data-hint="I dag (T)" shortcut={smal ? undefined : 'T'}>
       I dag
     </Knapp>
-  )
-}
-
-/**
- * Tastene for et valg der hver knapp har sin tast (D/U/M/H for visningene),
- * som hurtigtastmerker. Bare når brukeren har valgt «Vis hurtigtaster» (`Shortcut`).
- */
-export function Tastemerker({ taster, className }: { taster: readonly string[]; className?: string }) {
-  const { visible } = useShortcutVisibility()
-  if (!visible) return null
-  return (
-    <span className={className} aria-hidden="true">
-      {taster.map((t) => (
-        <Shortcut key={t}>{t}</Shortcut>
-      ))}
-    </span>
   )
 }
 

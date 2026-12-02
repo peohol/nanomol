@@ -205,7 +205,8 @@ bare fargene gjennom `--tast-flate`, `--tast-blekk` og `--tast-kant`
 - **`Trinnbryter`** (Atlas `MarginScale`) er noen få faste valg side om side,
   der en knott glir til valget. Valget trykkes eller dras dit; en usynlig
   skala under tar tastaturet og skjermleserne. Et valg kan vise et ikon i
-  stedet for merket (temaet i «Preferanser»). Brukes til sikkerhetsmarginen
+  stedet for merket (temaet i «Preferanser»), og en hurtigtast etter merket
+  som står med «Vis hurtigtaster» («Dag [D]» i personalkalenderen). Brukes til sikkerhetsmarginen
   i THC-modulen, visningene på fagsidene og preferansene.
 - **Tekstfelt** (rikteksteditorene og `<textarea>`) vokser aldri forbi halve
   den synlige høyden av flaten de står på (`--tekstfelt-maks`, i `cqh`), og

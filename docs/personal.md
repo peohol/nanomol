@@ -1167,8 +1167,8 @@ bindende detaljspesifikasjon.
   velger den lokale administratoren de vaktplanansvarlige blant medlemmene.
 - **Kalenderen** (P3, `src/personal/kalender/`, etter prototypens
   `design/app/Kalender.tsx`, `Statusboble.tsx` og `shared/flytting.tsx`):
-  dag, uke (standard), måned og helår med felles dato, «I dag» (T),
-  D/U/M/H, Alt+←/→ og Ctrl+Z/Ctrl+Y; filtrene Fremhev, medarbeiderne og
+  dag, uke (standard), måned og år (helår) med felles dato, «I dag» (T),
+  D/U/M/Å, Alt+←/→ og Ctrl+Z/Ctrl+Y; filtrene Fremhev, medarbeiderne og
   stillingene og Helg, og inndelingen og sorteringen i dagsvisningen,
   huskes på kontoen per fagmiljø. Datalaget (`data.ts`, `Kalenderdata.tsx`)
   leser grunnlaget og registreringene om til domenets tilstand, så

@@ -379,12 +379,15 @@ export const dato = {
 // --- Visningene og periodene -------------------------------------------------------------------
 
 export type Visning = 'dag' | 'uke' | 'maned' | 'helar'
-/** Visningene: navnet, det korte merket på smale flater og hurtigtasten (A-KAL-09). */
-export const VISNINGER: readonly { verdi: Visning; tekst: string; kort: string; tast: string }[] = [
-  { verdi: 'dag', tekst: 'Dag', kort: 'D', tast: 'D' },
-  { verdi: 'uke', tekst: 'Uke', kort: 'U', tast: 'U' },
-  { verdi: 'maned', tekst: 'Måned', kort: 'M', tast: 'M' },
-  { verdi: 'helar', tekst: 'Helår', kort: 'Å', tast: 'H' },
+/**
+ * Visningene: navnet og hurtigtasten (A-KAL-09). Tasten er også merket på smale
+ * flater, så den er forbokstaven i navnet. Helåret heter «År» med Å (Peder 2.12.2026, #686).
+ */
+export const VISNINGER: readonly { verdi: Visning; tekst: string; tast: string }[] = [
+  { verdi: 'dag', tekst: 'Dag', tast: 'D' },
+  { verdi: 'uke', tekst: 'Uke', tast: 'U' },
+  { verdi: 'maned', tekst: 'Måned', tast: 'M' },
+  { verdi: 'helar', tekst: 'År', tast: 'Å' },
 ]
 export const erVisning = (v: unknown): v is Visning => VISNINGER.some((x) => x.verdi === v)
 

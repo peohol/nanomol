@@ -1,0 +1,16 @@
+{
+  "id": "20261202-122411-a061c5",
+  "semver": "patch",
+  "opprettet": "2026-12-02T12:24:11Z",
+  "sammendrag": "Personalkalenderen: hurtigtastene står i visningsvelgeren, og «Helår» heter «År»",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Med «Vis hurtigtaster» står tasten nå inni hvert valg i visningsvelgeren, som «Dag [D]», i stedet for som egne merker ved siden av. På mobil vises ingen tastemerker.",
+    "Helårsvisningen heter nå «År», og hurtigtasten er Å i stedet for H."
+  ],
+  "bareSystemarkitekter": true
+}

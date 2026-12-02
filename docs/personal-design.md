@@ -195,9 +195,14 @@ Ingen aktivering med reelle data før §3.4 og P7.
   telefonen har det, ingen dialog. Uten «Velg flere» er langt trykk dra og
   slipp som før.
 - Med «Vis hurtigtaster» (den eksisterende innstillingen) står tastene
-  diskret ved kontrollene: T ved «I dag» og D/U/M/H ved visningsvalget;
-  Forrige/Neste, Angre og Gjør om har tastene i navnet eller forklaringen
-  (P7c). Ingen ny innstilling og ingen faste forklaringer.
+  diskret ved kontrollene: T ved «I dag», og inni hvert valg i
+  visningsvelgeren («Dag [D]», «Uke [U]», «Måned [M]», «År [Å]»), så det er
+  tydelig hvilken tast som hører til hvilket valg (Peder 2.12.2026, #686). På
+  smale flater står ingen tastemerker; der er merket i velgeren selve
+  forbokstaven. Forrige/Neste, Angre og Gjør om har tastene i navnet eller
+  forklaringen (P7c). Ingen ny innstilling og ingen faste forklaringer.
+- Helårsvisningen heter «År» i grensesnittet, med Å som hurtigtast; H bytter
+  ikke lenger visning (Peder 2.12.2026, #686).
 - I dag (og T) åpner/ruller/fokuserer **selve datoen**, ikke bare perioden;
   vis dagen om den ellers skjules. I helår ligger dagens celle synlig til
   høyre for fast navnekolonne. Bevar valgt medarbeiderrad der mulig.
@@ -285,7 +290,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   avvisningen i uke og helår. Et slipp i en tredje persons tomme celle der
   vakten er tatt, avvises fortsatt med årsak; ingen vakt overtas lydløst.
 
-### Helår
+### År (helårsvisningen)
 
 - Helg/helligdag-filter og I dag som over. Hurtigknapper for måneder som
   i den eksisterende v0.11-prototypen. Ingen «Gå til dato»; riktig dato

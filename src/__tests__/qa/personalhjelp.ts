@@ -185,6 +185,20 @@ export async function byttFagmiljo(side: Side, til: string) {
   await byttFagmiljoITopp(side, til)
 }
 
+/**
+ * Trykker en tast som en bokstav på tastaturet. Playwright kjenner bare tastene på et amerikansk
+ * tastatur og sender ingen `keydown` for andre tegn, så Å (visningen År) sendes som den `keydown`
+ * et norsk tastatur gir, til elementet med fokus.
+ */
+export async function trykkTast(side: Side, tast: string) {
+  if (/^[\x20-\x7e]$/.test(tast)) return side.keyboard.press(tast)
+  await side.evaluate((key: string) => {
+    const mal = document.activeElement ?? document.body
+    mal.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    mal.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }))
+  }, tast)
+}
+
 /** Trykker Tab til knappen med navnet har fokus, og trykker Enter, som med tastaturet alene. */
 export async function medTastaturet(side: Side, knapp: string) {
   for (let i = 0; i < 40; i++) {

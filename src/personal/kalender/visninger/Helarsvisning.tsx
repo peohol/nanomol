@@ -84,7 +84,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
           ref={tabell}
           className="rutenett rutenett--helar"
           onKeyDown={piltaster}
-          aria-label={`Helår ${dato.dagMnd(fra)} ${fra.slice(0, 4)} til ${dato.dagMnd(til)} ${til.slice(0, 4)}`}
+          aria-label={`År ${dato.dagMnd(fra)} ${fra.slice(0, 4)} til ${dato.dagMnd(til)} ${til.slice(0, 4)}`}
         >
           <thead>
             <tr>

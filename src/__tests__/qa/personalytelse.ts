@@ -31,7 +31,7 @@
 import { randomBytes } from 'node:crypto'
 import { todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, type Side } from './personalhjelp'
 import { apneTestmiljo, type Testmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -177,12 +177,12 @@ try {
   await innen(30_000, 'kalenderen', () => ferdig(admin))
 
   await punkt('Y1 helåret med 30 medarbeidere: alle radene står, og året hentes på under ett sekund (K-DAT-6)', async () => {
-    await admin.keyboard.press('h')
-    await innen(10_000, 'helåret', async () => /helår/i.test(await visningen(admin)))
+    await trykkTast(admin, 'å')
+    await innen(10_000, 'helåret', async () => /^år$/i.test(await visningen(admin)))
     hentinger.length = 0
     const ms = await tid(async () => {
       await admin.reload()
-      await innen(FRIST.helar * 3, 'helåret med alle radene', async () => (await ferdig(admin)) && /helår/i.test(await visningen(admin)))
+      await innen(FRIST.helar * 3, 'helåret med alle radene', async () => (await ferdig(admin)) && /^år$/i.test(await visningen(admin)))
     })
     const celler = await radene(admin).count()
     krev(celler > 30 * 200, `bare ${celler} celler i helåret`)
@@ -229,11 +229,11 @@ try {
       ['m', 'måned'],
       ['u', 'uke'],
       ['d', 'dag'],
-      ['h', 'helår'],
+      ['å', 'år'],
     ] as const) {
       await admin.locator('body').click({ position: { x: 5, y: 5 } })
       const ms = await tid(async () => {
-        await admin.keyboard.press(tast)
+        await trykkTast(admin, tast)
         await innen(FRIST.visning * 3, `visningen ${navn}`, async () => new RegExp(navn, 'i').test(await visningen(admin)) && (await ferdig(admin)))
       })
       svar.push(`${navn} ${ms} ms`)
@@ -249,10 +249,10 @@ try {
     const svar: string[] = []
     for (const [tast, navn] of [
       ['d', 'dag'],
-      ['h', 'helår'],
+      ['å', 'år'],
     ] as const) {
       const ms = await tid(async () => {
-        await mobil.keyboard.press(tast)
+        await trykkTast(mobil, tast)
         await innen(FRIST.visning * 3, `visningen ${navn}`, async () => new RegExp(navn, 'i').test(await visningen(mobil)) && (await ferdig(mobil)))
       })
       const bredde: { side: number; vindu: number } = await mobil.evaluate(() => ({ side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }))

@@ -116,7 +116,8 @@ a.knapp {
   font-size: var(--tekst-lesing);
 }
 
-.knapp--primary .hurtigtast {
+/* Også det valgte trinnet i en trinnbryter, som står på aksentknotten. */
+:is(.knapp--primary, .trinnbryter__valg--valgt) .hurtigtast {
   --tast-flate: color-mix(in oklab, var(--paa-aksent) 22%, transparent);
   --tast-blekk: var(--paa-aksent);
   --tast-kant: color-mix(in oklab, var(--paa-aksent) 55%, transparent);

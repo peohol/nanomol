@@ -6,6 +6,7 @@
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
+import { ShortcutVisibilityProvider } from '../hooks/useShortcutVisibility'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Trinnbryter, trinnVed, type Trinnvalg } from '../components/Trinnbryter'
 import { medPekerhendelser, trykkPaaValg } from './hjelp/pekerhendelser'
@@ -183,5 +184,27 @@ describe('trinnbryteren', () => {
     expect(skala.getAttribute('aria-valuetext')).toBeNull()
     expect(knott()).toBeNull()
     expect(document.querySelector('.trinnbryter__valg--valgt')).toBeNull()
+  })
+
+  it('viser hurtigtasten inni valget bare med «Vis hurtigtaster», og skalaen melder fortsatt bare navnet', () => {
+    const medTast = VALG.map((v, i) => ({ ...v, tast: 'ABC'[i] }))
+    const vis = () =>
+      render(
+        <ShortcutVisibilityProvider>
+          <Trinnbryter etikett="Margin" valg={medTast} verdi="a" onVelg={() => {}} />
+        </ShortcutVisibilityProvider>,
+      )
+    vis()
+    expect(document.querySelector('.hurtigtast')).toBeNull()
+    cleanup()
+    localStorage.setItem('far:hurtigtaster', 'vis')
+    try {
+      vis()
+      const valg = [...document.querySelectorAll('.trinnbryter__valg')]
+      expect(valg.map((v) => v.querySelector('.hurtigtast')?.textContent)).toEqual(['A', 'B', 'C'])
+      expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('Første')
+    } finally {
+      localStorage.removeItem('far:hurtigtaster')
+    }
   })
 })

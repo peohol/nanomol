@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Ikon } from './ikon/Ikon'
 import type { Ikonnavn } from './ikon/register'
+import { Shortcut } from './Shortcut'
 
 /** Ett valg på bryteren: verdien det står for og merket som vises. */
 export interface Trinnvalg<T> {
@@ -10,6 +11,12 @@ export interface Trinnvalg<T> {
   ikon?: Ikonnavn
   /** Det skjermlesere sier, når det trengs mer enn merket (som «Følg system» for «System»). */
   navn?: string
+  /**
+   * Hurtigtasten som velger valget, som merke etter teksten («Dag [D]»). Står
+   * bare med «Vis hurtigtaster» (`Shortcut`); selve tasten håndterer den som
+   * eier bryteren.
+   */
+  tast?: string | undefined
 }
 
 export interface TrinnbryterProps<T> {
@@ -178,6 +185,7 @@ export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse }: Tr
             data-ih={v.ikon && ''}
           >
             {v.ikon ? <Ikon navn={v.ikon} storrelse="ui" /> : v.merke}
+            {v.tast ? <Shortcut>{v.tast}</Shortcut> : null}
           </span>
         ))}
       </div>
