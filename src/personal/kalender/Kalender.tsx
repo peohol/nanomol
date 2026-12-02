@@ -23,6 +23,7 @@ import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { Kalenderramme } from './Kalenderramme'
+import { useOmradetrykk } from './omradetrykk'
 import { useLagring } from './redigering'
 import { useRett } from './rett'
 import { Statusboble } from './Statusboble'
@@ -180,15 +181,23 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const kanVelge = (planlegger || rett.egne) && visning !== 'maned'
   /** Månedskortene viser ikke et utvalg: der er flervalget avsluttet, og et klikk åpner statusboblen. */
   const flervalg = flervalgPa && kanVelge
-  /** Den sist valgte cellen, der et Shift+klikk velger fra; glemmes når visningen eller perioden byttes. */
+  /**
+   * Den sist valgte cellen, der et Shift+klikk (og et langt trykk med finger, `omradetrykk.ts`) velger fra; glemmes
+   * når visningen eller perioden byttes. `harAnker` tegner kalenderen på nytt når den kommer eller går.
+   */
   const sist = useRef<Cell | null>(null)
+  const [harAnker, settHarAnker] = useState(false)
+  const settSist = useCallback((c: Cell | null) => {
+    sist.current = c
+    settHarAnker(!!c)
+  }, [])
   useEffect(() => {
-    sist.current = null
-  }, [visning, p.fra])
+    settSist(null)
+  }, [visning, p.fra, settSist])
   const tomValg = useCallback(() => {
     settValgte([])
-    sist.current = null
-  }, [])
+    settSist(null)
+  }, [settSist])
   useEffect(() => {
     if (kanVelge) return
     settFlervalg(false)
@@ -238,14 +247,17 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       const lov = celler.filter((c) => !rett.sperre(c.personId, c.date))
       if (sperret) notify(sperret, 'info')
       if (!lov.length) return
-      sist.current = her
+      settSist(her)
       const valgt = (v: readonly Cell[], c: Cell) => v.some((x) => x.personId === c.personId && x.date === c.date)
       settValgte((v) =>
         fra ? [...v, ...lov.filter((c) => !valgt(v, c))] : valgt(v, her) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, her],
       )
     },
-    [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify, bareLese],
+    [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify, bareLese, settSist],
   )
+  // Et langt trykk med finger på en celle i flervalg er det samme som Shift+klikk der (A-FLT-01, #672).
+  const omradetrykk = flervalg && harAnker
+  useOmradetrykk(rot, omradetrykk, (el) => aapne(el.dataset.malPerson, el.dataset.malDato as IsoDate, el, { velg: true, omrade: true }))
   // Samme sletting som i statusboblen (`redigering.ts`); en sperret sletting sier hvorfor. Slettingen bruker alltid den
   // siste tilstanden, uten at cellene tegnes på nytt for det.
   const sisteFjern = useRef(fjern)
@@ -293,6 +305,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       className="kalender"
       aria-busy={!klar}
       ref={rot}
+      data-omradetrykk={omradetrykk ? '' : undefined}
       onFocus={(e) => {
         const rad = radenTil(e.target)
         if (rad) sisteRad.current = rad

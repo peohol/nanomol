@@ -33,7 +33,8 @@
  *
  * Smal skjerm med berøring, lyst og mørkt tema (A14–A17): registrere status i
  * bunnarket, flytte en status med langt trykk og dra (og at et kort trykk
- * bare åpner bunnarket), Vaktfordeling med forslag, «Vis vurdering» og
+ * bare åpner bunnarket), velge et område med langt trykk i «Velg flere»
+ * (A15b, uten drag), Vaktfordeling med forslag, «Vis vurdering» og
  * vaktbelastningen, publisering, «Mine vakter» med påminnelsesvalgene og
  * forsiden; ingen side ruller sidelengs, og ingenting står utenfor skjermen
  * (K-UI-3).
@@ -926,7 +927,7 @@ try {
     })
   }
 
-  if (kjor('A14', 'A15', 'A16', 'A17')) {
+  if (kjor('A14', 'A15', 'A15b', 'A16', 'A17')) {
     nyGjennomgang()
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'nb-NO' })
     gjeldende = mobil
@@ -1039,6 +1040,35 @@ try {
         await h.iDb(ALMA, D2, '', mobil)
         await bilde(mobil, 'a15-flyttet')
         await ingenSiderulling(mobil, 'uka etter flyttingen')
+      })
+
+      await apunkt(`A15b smal skjerm med berøring: i «Velg flere» velger et langt trykk området fra startcellen som Shift+klikk (${D1}–${D3}), bare egne celler, uten å flytte noe`, async () => {
+        await visning('Å', /^Helår$/)
+        await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
+        const valgte = async () =>
+          (await mobil.locator('button[aria-selected="true"][data-mal-dato]').evaluateAll((b: HTMLElement[]) => b.map((x) => `${x.dataset.malPerson}|${x.dataset.malDato}`))).sort()
+        const start = celle(mobil, ALMA, D1)
+        const annen = mobil.locator(`button[data-mal-dato="${D3}"]:not([data-mal-person="${id(ALMA)}"])`).first()
+        await innen(10_000, 'helåret med Almas celler', () => start.isVisible())
+        await start.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center', inline: 'center' }))
+        await mobil.getByRole('button', { name: 'Velg flere' }).tap()
+        await start.tap()
+        await innen(5_000, 'startcellen valgt', async () => (await valgte()).join() === `${id(ALMA)}|${D1}`)
+        krev(await mobil.locator('.kalender[data-omradetrykk]').count(), 'områdevalget gjelder ikke etter startcellen')
+        // Et langt trykk på en annens celle: rektangelet til den, men bare Almas celler, og ingenting flyttes eller åpnes.
+        await annen.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+        await langtTrykkOgDra(mobil, await midten(annen), null)
+        const venter = [D1, D2, D3].map((d) => `${id(ALMA)}|${d}`).sort()
+        await innen(5_000, 'området valgt', async () => (await valgte()).join() === venter.join())
+        krev(!(await mobil.evaluate(() => document.documentElement.hasAttribute('data-drar'))), 'det lange trykket begynte et drag')
+        krev((await mobil.locator('[role="dialog"]').count()) === 0, 'det lange trykket åpnet et ark')
+        await bilde(mobil, 'a15b-omraade')
+        // Et kort trykk tar én celle ut som før.
+        await celle(mobil, ALMA, D2).tap()
+        await innen(5_000, 'cellen tatt ut', async () => (await valgte()).join() === [D1, D3].map((d) => `${id(ALMA)}|${d}`).sort().join())
+        krev(statusI(ALMA, D1) === 'onske-fri' && statusI(ALMA, D3) === 'ferie' && statusI(ALMA, D2) === '', 'en status er endret av gesten')
+        await mobil.getByRole('region', { name: 'Flervalg' }).getByRole('button', { name: 'Avslutt' }).tap()
+        await ingenSiderulling(mobil, 'helåret etter områdevalget')
       })
 
       await apunkt('A16 smal skjerm: Vaktfordeling med forslag, «Vis vurdering» og vaktbelastningen, justering og publisering, lyst og mørkt', async () => {

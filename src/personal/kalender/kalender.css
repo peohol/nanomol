@@ -573,3 +573,21 @@
   outline: var(--fokusring) solid var(--tips-blekk);
   outline-offset: 2px;
 }
+
+/* Områdevalget med langt trykk i flervalg (`omradetrykk.ts`): ingen meny eller tekstmarkering fra nettleseren
+   under trykket, og en kort, diskret ring rundt sluttcellen når området er valgt. */
+[data-omradetrykk] [data-mal-dato] {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[data-omrade-bekreftet] {
+  animation: omradetrykk var(--fart-flyt, 300ms) ease-out 2;
+}
+
+@keyframes omradetrykk {
+  50% {
+    box-shadow: inset 0 0 0 var(--kant-tykk) var(--aksent);
+  }
+}
