@@ -2,7 +2,7 @@ import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, 
 import { staffingMax } from '@delt/personal/commands'
 import { can } from '@delt/personal/permissions'
 import { statusIndex } from '@delt/personal/rules'
-import type { RuleSet, StaffCategory, StatusDefinition } from '@delt/personal/types'
+import type { RuleSet, StaffCategory } from '@delt/personal/types'
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Details } from '../../components/Details'
@@ -11,10 +11,8 @@ import { renskTall } from '../../domain/tallfelt'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { Infoikon } from '../Infoikon'
-import { StatusIkon } from '../kalender/deler'
 import { lesKalendergrunnlag, type Kalendergrunnlag } from '../kalender/data'
 import { useDagensDato } from '../kalender/klokke'
-import { toneKlasse } from '../kalender/visning'
 import { BELASTNING_FORKLARING, FORDELINGSVALG, ROLLEVEKT_FORKLARING } from './konsekvens'
 import {
   bareJaNei,
@@ -37,6 +35,7 @@ import {
   utkastfeil,
   visTall,
 } from './modell'
+import { Statusnavn } from './navn'
 import { Virkning } from './Virkning'
 import '../kalender/kalender.css'
 import './regler.css'
@@ -247,15 +246,6 @@ function Seksjon({ tittel, hjelp, info, children }: { tittel: string; hjelp?: st
       {hjelp && <p className="felt__hjelp">{hjelp}</p>}
       {children}
     </section>
-  )
-}
-
-function Statusnavn({ def }: { def: StatusDefinition | undefined }) {
-  if (!def) return <span className="personaltabell__dempet">Ukjent status</span>
-  return (
-    <span className={`personalregler__status ${toneKlasse(def)}`}>
-      <StatusIkon def={def} /> {def.name}
-    </span>
   )
 }
 

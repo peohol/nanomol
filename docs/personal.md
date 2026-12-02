@@ -1072,27 +1072,65 @@ bindende detaljspesifikasjon.
   feltene, overlever en oppdatering av appen. Så lenge det finnes ulagrede
   endringer, står en linje fast nederst med «Forkast endringer» og
   «Gjennomgå endringer». Gjennomgangen lagrer ingenting, men åpner dialogen
-  «Hva vil de foreslåtte endringene medføre?», og bare den har «Lagre». Den
-  forklarer hver endring i praksis (`Konsekvenser.tsx`): rollevekten som
-  relativ vekt, ikke et antall vakter, med den forventede andelen av
-  vakttypen per stilling før og etter som en merket prognose, regnet som
-  motorens forventning (§6.2) med dagens medarbeidere, kvalifikasjoner og
-  vaktandeler, som om alle er like tilgjengelige (LIS 2 → 1 på Vakt 1 i
-  Sandkasse: 75 % → 60 %, ikke halvparten); belastningen som spredning i
-  tid, ikke antall; de avanserte valgene med hva de prioriterer, uten
-  tallfestet virkning; og bemanningen som en endring i dekningen fra i dag,
-  med virkningen regnet med `ruleImpact` fra i dag, minst 365 dager frem
-  eller til den siste registreringen: én rad per dag og status der behovet,
-  de udekkede plassene eller overskuddet endres, også når et fullt dekket
-  behov fjernes eller innføres (overskudd er gyldige registreringer utover
-  behovet, og de blir ikke ugyldige), med en oppsummering av dagene som får
-  flere eller færre udekkede plasser og mer eller mindre overskudd,
-  registreringer som blir ugyldige eller gyldige og endret tilstedeværelse
-  (A-REG-04, K-KON-3). Hver liste viser de første 50 radene, og «Vis alle»
-  viser resten. Kontrollhorisonten vises ikke som en forklaring. «Dette
-  endres ikke» sier at publiserte vakter ikke flyttes og publiserte planer
-  ikke fordeles på nytt, at registreringer og historikk står, og at endret
-  belastning og avanserte valg først virker når et nytt forslag beregnes.
+  «Hva vil de foreslåtte endringene medføre?», og bare den har «Lagre».
+  Dialogen er en kort, dynamisk tekst, ikke tabeller eller generelle
+  forklaringer (`Konsekvenser.tsx`, `Fordelingstekst.tsx`, Peder 2.12.2026):
+  - **Endringene** som punktliste med status og stilling som piller (vakttypen
+    med statusikonet, overalt i dialogen)
+    («Rollevekten for LIS på Vakt 1 reduseres fra 2 til 1.»), belastning og
+    avanserte valg med hva de påvirker.
+  - **Én vurdering per vakttype** med endret rollevekt eller bemanning
+    (`prognose.ts`), regnet som motorens forventning (§6.1–6.2): de aktive,
+    kvalifiserte medarbeiderne med vekten rollevekt × vaktandel, med dagens
+    medarbeidere, kvalifikasjoner og vaktandeler og det samme grunnlaget før
+    og etter. Teksten sier forventet fordeling «for hver N» vakter, der N er
+    det minste hele forholdstallet (seks LIS og fire overleger, 2:1 → 1:3:
+    for hver 16 har hver LIS 2 og hver overlege 1, altså 75 % og 25 %; for
+    hver 18 får de 1 og 3, altså 33 % og 67 %), og den relative endringen per
+    medarbeider av de uavrundede verdiene (56 % færre og 167 % flere). N er
+    et forholdstall, ikke en fordelingssyklus, og 2 per 16 sammenlignes ikke
+    med 2 per 18. Blir forholdstallet over 100, brukes 100 med omtrentlige
+    tall. Like vekter og vaktandeler sies kort («… i utgangspunktet like
+    mange Vakt 1 per medarbeider»), med gruppenes andeler når gruppene er
+    ulikt store. Ulike vaktandeler forklares («har til sammen en vaktandel
+    tilsvarende 4 medarbeidere med 100 % vaktandel»), og gruppen får et
+    samlet antall, ikke «hver». Medarbeidere uten kvalifikasjon nevnes og er
+    ikke med. Rollevekt 0 forklares som at gruppen går ut av eller inn i
+    fordelingen, uten prosentendring. Vekter endret i samme forhold gir
+    «blir den samme». Uten kvalifiserte eller uten positiv samlet vekt sier
+    teksten hvorfor prognosen ikke kan beregnes. Endret bemanningsbehov
+    sier hvor mange vakter som fordeles per vanlig uke (uker med helligdager
+    kan ha færre), atskilt fra fordelingen mellom gruppene; uten endret
+    rollevekt sier teksten bare at den relative vektingen er den samme, ikke
+    at fordelingen er det. Endres bemanningen og rollevektene samtidig,
+    gjelder prosentene per medarbeider ved samme samlede antall vakter, og
+    teksten sier det, uten å regne en nettoeffekt. Et nytt behov får bare
+    fordelingen etter. Et behov på 0 alle dager regnes som ingen vakter å
+    fordele: ingen relativ fordeling vises for den siden (0 → positivt,
+    positivt → 0 og 0 → 0). Medarbeidere med vaktandel 0 % i en gruppe som
+    ellers er med, nevnes som ikke med, antallet per medarbeider gjelder dem
+    som er med, og endringen sies å gjelde medarbeidere med vaktandel over
+    0 %. Svært små positive vekter regnes aldri som 0 eller som like en
+    annen vekt (sammenligningene er relative), et forholdstall er bare eksakt
+    når det gir hvert positive antall som et positivt helt tall, og et
+    positivt antall som ville blitt 0, står som «under 0,1».
+  - **Dekningen** ved endret bemanning, regnet med `ruleImpact` fra i dag,
+    minst 365 dager frem eller til den siste registreringen: én rad per dag
+    og status der behovet, de udekkede plassene eller overskuddet endres,
+    også når et fullt dekket behov fjernes eller innføres (overskudd er
+    gyldige registreringer utover behovet, og de blir ikke ugyldige), med en
+    oppsummering av dagene som får flere eller færre udekkede plasser og mer
+    eller mindre overskudd, registreringer som blir ugyldige eller gyldige
+    og endret tilstedeværelse (A-REG-04, K-KON-3). Hver liste viser de
+    første 50 radene, og «Vis alle» viser resten. Kontrollhorisonten vises
+    ikke som en forklaring.
+  - **Forutsetningene:** at tallene er en prognose som kan avvike på grunn
+    av tilgjengelighet, vaktfritak og utjevning av tidligere vaktbelastning;
+    at tildelte vakter og historikken ikke endres; at forventet
+    vaktbelastning beregnes etter de nye reglene fra i dag (rollevekt); at
+    endret belastning og avanserte valg først virker ved et nytt forslag;
+    og at et forslag i Vaktfordeling må beregnes på nytt. Prognosen er ingen
+    vaktplan, bruker ingen vaktfritak og endrer ikke motoren.
   En endret rollevekt virker derimot straks på forventet antall og avvik i
   vaktbelastningen for dagene fra i dag, også for publiserte vakter
   (`allocation/expected.ts` bruker reglene som gjelder hver dag), mens de

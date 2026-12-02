@@ -391,13 +391,27 @@ skrivebeskyttet med én kort setning om at de endres med en KI-kodeagent.
 «Avanserte valg» er sammenfoldet; hvert valg har et lite «i» med en kort
 forklaring i appens tipsboble. Ulagrede endringer gir en linje fast nederst
 med «Forkast endringer» (kant) og «Gjennomgå endringer» (fylt). Dialogen
-«Hva vil de foreslåtte endringene medføre?» har én bolk per slags endring
-(endringen før → etter, så hva den betyr), tabellen for forventet andel som
-merket prognose ved endret rollevekt, dekningen ved endret bemanning, og til
-slutt «Dette endres ikke». Et nytt behov vises med rollevekten og belastningen
-som er valgt for det. Rollevekten forklares som noe som virker straks på
-forventet antall og avvik fra i dag, mens tildelte vakter står; belastning og
-avanserte valg virker først ved neste forslag. Bare dialogen har «Lagre».
+«Hva vil de foreslåtte endringene medføre?» er en kort, dynamisk tekst etter
+Peders eksempel (2.12.2026): «Du har bedt om følgende endringer» som
+punktliste, så for hver vakttype korte avsnitt med forventet fordeling for
+hver N vakter med dagens og med de foreslåtte reglene, gruppenes andeler og
+den relative endringen per medarbeider («Dette tilsvarer 56 % færre vakter
+per medarbeider»). Bolkene er skilt (Peder 2.12.2026): endringene i et
+lyst panel øverst; hver vakttype under en hårlinje med statusen som
+overskrift, med «I dag» og «Med endringene» som to kort side om side (under
+hverandre på smal skjerm) og endringen per medarbeider i et eget, aksentfarget
+felt under kortene; forutsetningene nederst i mindre, dempet tekst. Listene
+har synlige punkter. Vakttypen står overalt i dialogen, også i overskriften,
+i løpende tekst og i dekningstabellene, som en pille med statusikonet slik det
+ser ut i kalenderen (skjoldet med 1 eller 2 for Vakt 1 og Vakt 2), og
+stillingene som pilleformede brikker; nøkkeltallene er halvfete (Peder
+2.12.2026).
+Ingen tabell, ingen diagrammer og ingen generell redegjørelse for
+rollevekten. Dekningen ved endret bemanning står som før. Til slutt
+forutsetningene: prognosen kan avvike, tildelte vakter og historikken endres
+ikke, forventet vaktbelastning beregnes etter de nye reglene fra i dag, og
+belastning og avanserte valg virker først ved neste forslag. Bare dialogen har
+«Lagre».
 
 ### Vaktbelastningen og «Vis vurdering» (P7c, #672)
 

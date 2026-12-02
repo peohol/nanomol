@@ -91,9 +91,30 @@ export function sikreSandkasse(s: Status, admin: string) {
  * migrasjonene ble kjørt, fordi Sandkasse ikke fantes ennå.
  */
 export function kjorMigrasjon(s: Status, navn: string) {
-  const fil = readdirSync('supabase/migrations').find((f) => f.endsWith(`_${navn}.sql`))!
-  lokalSql(s, `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); ${readFileSync(join('supabase/migrations', fil), 'utf8')}; commit;`)
+  kjorSql(s, migrasjon(navn))
 }
+
+/**
+ * Kjører bare blokken `do $<blokk>$ … $<blokk>$;` i migrasjonen med navnet,
+ * f.eks. et steg som gjelder Sandkasse i en migrasjon som ellers ikke kan
+ * kjøres på nytt.
+ */
+export function kjorMigrasjonsblokk(s: Status, navn: string, blokk: string) {
+  const kilde = migrasjon(navn)
+  const merke = `$${blokk}$`
+  const start = kilde.indexOf(`do ${merke}`)
+  const slutt = start < 0 ? -1 : kilde.indexOf(`${merke};`, start + merke.length + 3)
+  krev(start >= 0 && slutt > start, `fant ikke blokken ${blokk} i migrasjonen ${navn}`)
+  kjorSql(s, kilde.slice(start, slutt + merke.length + 1))
+}
+
+function migrasjon(navn: string): string {
+  const fil = readdirSync('supabase/migrations').find((f) => f.endsWith(`_${navn}.sql`))
+  krev(fil, `fant ikke migrasjonen ${navn}`)
+  return readFileSync(join('supabase/migrations', fil!), 'utf8')
+}
+
+const kjorSql = (s: Status, sql: string) => lokalSql(s, `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); ${sql}; commit;`)
 
 /** Gir brukeren aktivt medlemskap i fagmiljøet, uten å gjøre det til primærmedlemskap. */
 export function sikreMedlem(s: Status, bruker: string, fagmiljo: string) {
