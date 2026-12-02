@@ -557,6 +557,11 @@ Etter den praktiske produktaksepten i Sandkasse 1. desember 2026. Den
 tekniske P7b-godkjenningen gjelder ikke disse endringene; de prøves på nytt i
 den neste korte aksepttesten (#672, PR-rekkefølgen punkt 5).
 
+**Godkjent ved praktisk produktaksept 2. desember 2026:** Peder godkjente
+visningen av udekkede vakter, plussknappen i måneden og det ordinære
+flervalget slik de er beskrevet under. Områdevalget med langt trykk og
+info-ikonene venter fortsatt på prøven med fysiske telefoner.
+
 ### Det brukeren merker
 
 - **Udekket og upubliserte dager** (tabellen i personal-design.md §4): kolleger
@@ -605,3 +610,48 @@ er ikke berørt.
   smal skjerm og berøring er prøvd i nettleseren.
 - Vaktplanansvarlige som også er medarbeidere, får medarbeidervalget ved
   plussknappen, også for seg selv.
+
+## P7c – konsekvensvurdering ved regelendringer (#672)
+
+Bestilt av Peder 2. desember 2026 fordi dialogen «Hva vil de foreslåtte
+endringene medføre?» var for abstrakt. Ingen migrasjon: motoren,
+lagringen, tilgangskontrollen, kontrollen av foreldet grunnlag,
+publiserte vakter og historikken er uendret.
+
+### Det brukeren merker
+
+- Endringene står som korte setninger («Rollevekten for LIS på Vakt 1
+  reduseres fra 2 til 1.»), med statusikonet.
+- For hver vakttype med endret rollevekt står forventet fordeling for hver
+  N vakter med dagens og med de foreslåtte reglene, gruppenes andeler og hvor
+  mange prosent flere eller færre vakter hver medarbeider får, i stedet for
+  tabellen og de generelle forklaringene. Med seks LIS og fire overleger og
+  rollevekt 2:1 → 1:3 på Vakt 1 er det 75/25 % → 33/67 %, 56 % færre per LIS
+  og 167 % flere per overlege.
+- Teksten tilpasser seg: like vekter, ulike vaktandeler, medarbeidere uten
+  kvalifikasjon, rollevekt 0, vekter endret i samme forhold, ingen som kan ta
+  vakten, flere vakttyper og endret bemanningsbehov (antallet per uke for seg,
+  fordelingen for seg). Endres bemanningen samtidig med rollevektene, gjelder
+  prosentene ved samme samlede antall vakter, og teksten sier det. Behov 0,
+  medarbeidere med vaktandel 0 % og svært små desimalvekter er håndtert etter
+  ChatGPT-kontrollen av PR #685.
+- Dekningen ved endret bemanning, de avanserte valgene, at et forslag må
+  beregnes på nytt, og at tallene er en prognose, står som før, men kortere.
+
+### Prøvd
+
+- `regelprognose.test.tsx`: Peders fasit (2:1 → 1:3 og 2:1 → 1:1) som
+  uavhengig regning, alle spesialtilfellene i bestillingen, og hele teksten
+  ord for ord for eksemplet.
+- `reglerfane.test.tsx` mot databasen bygd av migrasjonene: gjennomgangen i
+  fanen med Sandkasses syntetiske medarbeidere, lagring, foreldet grunnlag
+  og tilgang som før.
+- Nettleserkontrollen K19 (`personalkalendernettleser.ts`): teksten i
+  dialogen uten tabell, i lyst og mørkt tema og på smal skjerm med berøring.
+
+### Begrensninger
+
+- Prognosen bygger på dagens medarbeidere, kvalifikasjoner og vaktandeler og
+  regner som om alle er like tilgjengelige; den er ingen vaktplan.
+- Med svært skjeve desimalvekter eller vaktandeler (forholdstall over 100)
+  vises omtrentlige tall for hver 100 vakter.

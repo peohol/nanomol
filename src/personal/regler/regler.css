@@ -144,43 +144,144 @@
   gap: var(--rom-2);
 }
 
-/* Gjennomgangen før lagring: én bolk per slags endring, og det som ikke endres. */
+/* Gjennomgangen før lagring: endringene i et panel, én vurdering per vakttype
+   med dagens og den foreslåtte fordelingen i hvert sitt kort og resultatet
+   under, dekningen, og forutsetningene til slutt. Bolkene skilles med luft og
+   en hårlinje; kortene står side om side når det er plass. */
 .personalregler__virkning {
   display: grid;
-  gap: var(--rom-4);
+  gap: var(--rom-8);
+  line-height: var(--linjehoyde-lesing);
 }
 
-.personalregler__virkning > p {
+.personalregler__virkning p,
+.personalregler__virkning h3,
+.personalregler__virkning h4,
+.personalregler__endringer ul,
+.personalregler__vurdering ul {
   margin: 0;
 }
 
-.personalregler__endring {
+.personalregler__endringer ul,
+.personalregler__vurdering ul {
   display: grid;
   gap: var(--rom-2);
+  padding-left: var(--rom-6);
 }
 
-.personalregler__endring h3,
-.personalregler__endring p,
-.personalregler__endring ul {
-  margin: 0;
+/* Punktlistene i gjennomgangen har synlige punkter, ikke bare innrykk. */
+.personalregler__endringer ul,
+.personalregler__vurdering ul,
+.personalregler__oppsummering {
+  list-style: disc;
 }
 
-.personalregler__endring h3,
+.personalregler__endringer li::marker,
+.personalregler__vurdering li::marker,
+.personalregler__oppsummering li::marker {
+  color: var(--blekk-dempet);
+}
+
+/* Nøkkeltallene skiller seg ut uten å rope. */
+.personalregler__virkning strong {
+  font-weight: var(--vekt-halvfet);
+  font-variant-numeric: tabular-nums;
+  color: var(--blekk-sterk);
+}
+
+.personalregler__endringer {
+  display: grid;
+  gap: var(--rom-3);
+  padding: var(--rom-6) var(--rom-7);
+  background: var(--flate-bunn);
+  border-radius: var(--runding-kort);
+}
+
+.personalregler__vurdering,
+.personalregler__dekning,
+.personalregler__forutsetninger {
+  display: grid;
+  gap: var(--rom-5);
+  padding-top: var(--rom-8);
+  border-top: var(--kant) solid var(--linje);
+}
+
+.personalregler__vurdering h3,
 .personalregler__liste h3 {
   font-size: var(--tekst-lesing);
   font-weight: var(--vekt-halvfet);
 }
 
-.personalregler__endring ul {
-  padding-left: var(--rom-5);
+.personalregler__grunnlag {
+  display: grid;
+  gap: var(--rom-2);
+  color: var(--blekk-dempet);
+}
+
+.personalregler__sider {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--rom-5);
+}
+
+.personalregler__side {
+  display: grid;
+  align-content: start;
+  gap: var(--rom-4);
+  padding: var(--rom-6);
+  background: var(--flate-bunn);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+}
+
+.personalregler__side h4 {
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk);
+}
+
+/* Resultatet: endringen per medarbeider, det leseren skal sitte igjen med. */
+.personalregler__resultat {
+  display: grid;
+  gap: var(--rom-3);
+  padding: var(--rom-6);
+  background: var(--aksent-flate);
+  border-radius: var(--runding-kort);
+}
+
+.personalregler__forutsetninger {
+  gap: var(--rom-3);
+  font-size: var(--tekst-ui);
+  color: var(--blekk-dempet);
 }
 
 .personalregler__forklaring {
   color: var(--blekk-dempet);
 }
 
-.personalregler__tabelltittel {
-  font-weight: var(--vekt-halvfet);
+/* En status eller stilling som en diskret brikke i teksten. */
+.personalregler__merke {
+  display: inline-flex;
+  /* Teksten gir grunnlinjen, så brikken står på linje med teksten rundt; ikonet sentreres. */
+  align-items: baseline;
+  gap: 0.3em;
+  padding: 0.02em 0.5em 0.06em;
+  font-size: 0.92em;
+  font-weight: var(--vekt-medium);
+  line-height: var(--linjehoyde-ui);
+  white-space: nowrap;
+  background: var(--flate);
+  border: var(--kant) solid var(--linje-sterk);
+  border-radius: var(--runding-pille);
+}
+
+.personalregler__merke .statusikon {
+  align-self: center;
+}
+
+/* «LIS-gruppen» brytes ikke mellom brikken og bindestreken. */
+.personalregler__ubrutt {
+  white-space: nowrap;
 }
 
 .personalregler__liste {
@@ -198,7 +299,7 @@
 
 .personalregler__oppsummering {
   margin: 0;
-  padding-left: var(--rom-4);
+  padding-left: var(--rom-6);
 }
 
 .personalregler__flere {

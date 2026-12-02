@@ -4,6 +4,7 @@ import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types'
 import { useMemo, useState } from 'react'
 import { Button } from '../../components/Button'
 import { dato, flertall } from '../kalender/visning'
+import { Statusnavn } from './navn'
 
 /** Så mange rader vises i hver liste; resten telles. */
 export const MAKS_RADER = 50
@@ -38,7 +39,7 @@ const OPPSUMMERING: readonly { tekst: string; gjelder: (c: CoverageChange) => bo
 export function Virkningsliste({ virkning, tilstand, utkast }: { virkning: RuleImpact; tilstand: PlannerState; utkast: RuleSet }) {
   const statuser = useMemo(() => new Map([...statusIndex(tilstand.rules), ...statusIndex(utkast)]), [tilstand.rules, utkast])
   const navn = (id: string) => personById(tilstand, id)?.name ?? 'Ukjent medarbeider'
-  const status = (id: string) => statuser.get(id)?.name ?? id
+  const status = (id: string) => <Statusnavn def={statuser.get(id)} merke />
   const sortert = <T,>(liste: readonly T[], e: (x: T) => CalendarEntry) =>
     [...liste].sort((a, b) => e(a).date.localeCompare(e(b).date) || navn(e(a).personId).localeCompare(navn(e(b).personId), 'nb'))
   const oppsummering = OPPSUMMERING.map((o) => ({ ...o, dager: [...new Set(virkning.coverage.filter(o.gjelder).map((c) => c.date))] })).filter((o) => o.dager.length)
