@@ -1,0 +1,16 @@
+{
+  "id": "20261202-105121-8bd1bd",
+  "semver": "patch",
+  "opprettet": "2026-12-02T10:51:21Z",
+  "sammendrag": "Personal: konsekvensene av endrede regler forklart med en kort, konkret tekst",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "I «Hva vil de foreslåtte endringene medføre?» står endringene som korte setninger, og for hver vakttype med endret rollevekt vises forventet fordeling for hver N vakter med dagens og de foreslåtte reglene, gruppenes andeler og hvor mange prosent flere eller færre vakter hver medarbeider får. Tabellen og de generelle forklaringene er borte.",
+    "Teksten tilpasser seg like vekter, ulike vaktandeler, medarbeidere uten kvalifikasjon, rollevekt 0, flere vakttyper og endret bemanningsbehov. Tallene er en prognose og endrer ingenting i fordelingen."
+  ],
+  "bareSystemarkitekter": true
+}

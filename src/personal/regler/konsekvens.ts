@@ -3,17 +3,14 @@
  * #672, docs/personal.md §8.8, «Regler»): grunnlaget for dialogen «Hva vil de
  * foreslåtte endringene medføre?» og for forklaringene bak info-ikonene.
  *
- * Alt her er rene funksjoner over domenets `RuleSet` og `PlannerState`.
- * Tall vises bare der de er regnet ut: den endrede dekningen (`ruleImpact`)
- * og den forventede andelen per stilling ({@link forventetAndel}), som er
- * motorens egen forventning (`categoryWeight`, `dutyShareAt`, §6.2) med
- * uttalte forutsetninger. Ingenting her gjetter på hvor mye et forslag vil
- * endre seg.
+ * Alt her er rene funksjoner over domenets `RuleSet`. Tall vises bare der
+ * de er regnet ut: den endrede dekningen (`ruleImpact`) og prognosen for
+ * fordelingen mellom stillingene (`prognose.ts`), som er motorens egen
+ * forventning (§6.2) med uttalte forutsetninger. Ingenting her gjetter på
+ * hvor mye et forslag vil endre seg.
  */
-import { categoryWeight } from '@delt/personal/allocation/expected'
 import { allocationSettings } from '@delt/personal/catalog'
-import { dutyShareAt } from '@delt/personal/dutyShare'
-import type { AllocationSettings, IsoDate, PlannerState, RuleSet, StaffingRequirement } from '@delt/personal/types'
+import type { AllocationSettings, RuleSet, StaffingRequirement } from '@delt/personal/types'
 import { behovIRekkefolge, erEndret, STANDARDVEKT } from './modell'
 
 // --- Forklaringene ---------------------------------------------------------------------------
@@ -86,7 +83,8 @@ export type Endring =
   /** Noe annet i oppsettet enn det fanen endrer (statusene, arbeidskalenderen, flagget for fast bemanning). */
   | { slag: 'annet' }
 
-const behovet = (r: RuleSet, statusId: string) => r.staffing.find((s) => s.statusId === statusId) ?? null
+/** Bemanningsbehovet for `statusId` i `r`, eller null når statusen ikke bemannes. */
+export const behovet = (r: RuleSet, statusId: string): StaffingRequirement | null => r.staffing.find((s) => s.statusId === statusId) ?? null
 const sammeBehov = (a: StaffingRequirement | null, b: StaffingRequirement | null) =>
   a !== null && b !== null && a.onHolidays === b.onHolidays && a.perWeekday.every((n, i) => n === b.perWeekday[i])
 const vekt = (b: StaffingRequirement | null, stilling: string) => b?.categoryWeights?.[stilling] ?? STANDARDVEKT
@@ -135,60 +133,3 @@ export function endringer(gjeldende: RuleSet, utkast: RuleSet): Endring[] {
   if (erEndret(resten(gjeldende), resten(utkast))) ut.push({ slag: 'annet' })
   return ut
 }
-
-// --- Prognosen for rollevekten ---------------------------------------------------------------
-
-/**
- * Den forventede andelen av en vakttype per stilling dagen `dag` (0–1), slik
- * motoren regner forventet antall (§6.2): hver medarbeider som er aktiv og
- * kvalifisert for vakttypen, får vekten stillingsvekt × vaktandel, og andelen
- * til en stilling er summen av vektene i stillingen delt på summen for alle.
- * Forutsetningen er at alle er like tilgjengelige: fravær, vaktfritak,
- * tidligere vakter og de myke målene er ikke med. `null` når ingen kan ta
- * vakttypen.
- */
-export function forventetAndel(tilstand: PlannerState, regler: RuleSet, statusId: string, dag: IsoDate): Map<string, number> | null {
-  const def = regler.statuses.find((s) => s.id === statusId)
-  const behov = behovet(regler, statusId)
-  if (!def || !behov) return null
-  const sum = new Map<string, number>()
-  let alle = 0
-  for (const p of tilstand.people) {
-    if (!p.active || (def.requiresQualification && !p.qualifications.includes(statusId))) continue
-    const w = categoryWeight(behov.categoryWeights, p.categoryId) * dutyShareAt(tilstand, p.id, dag)
-    sum.set(p.categoryId, (sum.get(p.categoryId) ?? 0) + w)
-    alle += w
-  }
-  if (!(alle > 0)) return null
-  return new Map([...sum].map(([k, w]) => [k, w / alle]))
-}
-
-/** Prognosen før og etter for én vakttype: andelen per stilling, i stillingenes rekkefølge. `for_` er null når behovet er nytt. */
-export interface Andelsprognose {
-  statusId: string
-  rader: { stilling: string; for_: number | null; etter: number }[]
-}
-
-/**
- * Prognosene for vakttypene der rollevekten er endret, med medarbeiderne,
- * kvalifikasjonene og vaktandelene som gjelder `dag`. Et nytt behov får
- * bare andelen etter. En vakttype ingen kan ta etter endringen, får ingen
- * prognose.
- */
-export function andelsprognoser(tilstand: PlannerState, gjeldende: RuleSet, utkast: RuleSet, dag: IsoDate, endret: readonly Endring[]): Andelsprognose[] {
-  const statuser = [...new Set(endret.flatMap((e) => (e.slag === 'rollevekt' ? [e.statusId] : [])))]
-  return statuser.flatMap((statusId) => {
-    const nytt = !behovet(gjeldende, statusId)
-    const for_ = nytt ? null : forventetAndel(tilstand, gjeldende, statusId, dag)
-    const etter = forventetAndel(tilstand, utkast, statusId, dag)
-    if (!etter || (!nytt && !for_)) return []
-    const rader = tilstand.categories
-      .map((k) => k.id)
-      .filter((k) => for_?.has(k) || etter.has(k))
-      .map((stilling) => ({ stilling, for_: for_ ? (for_.get(stilling) ?? 0) : null, etter: etter.get(stilling) ?? 0 }))
-    return [{ statusId, rader }]
-  })
-}
-
-/** En andel som hel prosent. */
-export const prosent = (andel: number): string => `${Math.round(andel * 100)} %`

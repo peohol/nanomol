@@ -144,7 +144,7 @@
   gap: var(--rom-2);
 }
 
-/* Gjennomgangen før lagring: én bolk per slags endring, og det som ikke endres. */
+/* Gjennomgangen før lagring: endringene, én vurdering per vakttype, og forutsetningene. */
 .personalregler__virkning {
   display: grid;
   gap: var(--rom-4);
@@ -179,8 +179,60 @@
   color: var(--blekk-dempet);
 }
 
-.personalregler__tabelltittel {
+/* Hver vakttypes vurdering og forutsetningene står under en diskret skillelinje. */
+.personalregler__vurdering {
+  display: grid;
+  gap: var(--rom-2);
+  padding-top: var(--rom-4);
+  border-top: var(--kant) solid var(--linje);
+}
+
+.personalregler__vurdering h3,
+.personalregler__vurdering p,
+.personalregler__vurdering ul {
+  margin: 0;
+}
+
+.personalregler__vurdering h3 {
+  font-size: var(--tekst-lesing);
   font-weight: var(--vekt-halvfet);
+}
+
+.personalregler__vurdering ul {
+  display: grid;
+  gap: var(--rom-1);
+  padding-left: var(--rom-5);
+}
+
+/* Nøkkeltallene skiller seg ut uten å rope. */
+.personalregler__virkning strong {
+  font-weight: var(--vekt-halvfet);
+  font-variant-numeric: tabular-nums;
+  color: var(--blekk-sterk);
+}
+
+/* En status eller stilling som en diskret brikke i teksten, som en direktelenke uten lenke. */
+.personalregler__merke {
+  display: inline-flex;
+  /* Teksten gir grunnlinjen, så brikken står på linje med teksten rundt; ikonet sentreres. */
+  align-items: baseline;
+  gap: 0.3em;
+  padding: 0.05em 0.45em 0.08em;
+  font-size: 0.92em;
+  font-weight: var(--vekt-medium);
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--blekk) 6%, transparent);
+  border: 1px solid var(--linje);
+  border-radius: var(--runding-pille);
+}
+
+.personalregler__merke .statusikon {
+  align-self: center;
+}
+
+/* «LIS-gruppen» brytes ikke mellom brikken og bindestreken. */
+.personalregler__ubrutt {
+  white-space: nowrap;
 }
 
 .personalregler__liste {
