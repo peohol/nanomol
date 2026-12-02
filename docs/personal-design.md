@@ -103,6 +103,13 @@ Ingen aktivering med reelle data før §3.4 og P7.
   egne publiserte/operative oppgaver. «Alle mine vakter» er en vanlig knapp
   med kant og pil etter teksten, i samme stil som de andre knappene, ikke en
   tekstlenke (Peder 27.11.2026).
+- Fanen «Mine vakter» har ingen tall eller tabeller for kolleger. Varslene
+  nederst heter «Varsler på denne enheten» (bjelleikon, én overskrift) og har
+  bare to brytere uten forklaringstekst: «Varsle meg om endringer i planen
+  min» øverst og «Send meg påminnelser om vakter og oppgaver». Under
+  påminnelsene står oppgavetypene med statusikonet, og én påminnelse er én
+  rad: smal nedtrekksmeny for når, klokkeslettet uten «kl.», og «Fjern»
+  (Peder 2.12.2026, #687).
 
 ## 4. Kalenderen (A)
 
