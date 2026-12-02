@@ -184,9 +184,13 @@ Ingen aktivering med reelle data før §3.4 og P7.
   med en startcelle valgt, velger et trykk som holdes i 500 ms på en annen
   celle det samme rektangelet som Shift+klikk, med endepunktene, og legger
   det til det som alt er valgt. Gesten er et valg, ikke dra og slipp:
-  ingen status flyttes eller endres. Kort trykk velger og tar ut som før;
-  løftes fingeren før tiden, eller beveger den seg (rulling), velges
-  ingenting, og klikket etter det lange trykket tar ikke cellen ut igjen.
+  ingen status flyttes eller endres. Løftes fingeren før tiden, velges
+  ikke noe område: trykket er et vanlig klikk som velger eller tar ut én
+  celle som før. Beveger fingeren seg (rulling), avbrytes berøringen, eller
+  kommer en finger til (også utenfor kalenderen), velges ingenting. Bare
+  klikket nettleseren kan sende etter det lange trykket, på den samme
+  cellen, svelges, så cellen ikke tas ut igjen; et nytt, raskt trykk går
+  alltid gjennom.
   Bekreftelsen er en kort ring rundt sluttcellen og en kort vibrasjon der
   telefonen har det, ingen dialog. Uten «Velg flere» er langt trykk dra og
   slipp som før.

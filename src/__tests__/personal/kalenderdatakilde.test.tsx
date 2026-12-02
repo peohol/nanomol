@@ -1664,19 +1664,20 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
 
     describe('langt trykk med finger (#672, 2.12.2026)', () => {
       /** Pekerhendelser som jsdom ikke har: en musehendelse med pekerens felt, her med finger. */
-      function finger(type: string, el: Element, x = 100, y = 100) {
+      function finger(type: string, el: Element, x = 100, y = 100, id = 7) {
         const e = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y })
-        Object.defineProperty(e, 'pointerId', { value: 7 })
+        Object.defineProperty(e, 'pointerId', { value: id })
         Object.defineProperty(e, 'pointerType', { value: 'touch' })
         act(() => void el.dispatchEvent(e))
       }
       const hold = (ms: number = OMRADETRYKK.holdMs + 50) => act(() => new Promise<void>((ok) => setTimeout(ok, ms)))
+      const klikk = (el: Element) => act(() => void el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
       /** Et trykk på `el`: holdt i `ms`, løftet, og så klikket nettleseren sender etterpå. */
       async function trykk(el: Element, ms?: number) {
         finger('pointerdown', el)
         if (ms !== 0) await hold(ms)
         finger('pointerup', el)
-        act(() => void el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
+        klikk(el)
       }
       const rot = () => document.querySelector<HTMLElement>('.kalender')!
       beforeEach(() => {
@@ -1724,6 +1725,69 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
         expect(db.endringer).toEqual([])
         expect(iDb('b', '2026-12-03')).toBe(S.away)
         expect(iDb('a', '2026-12-01')).toBe(S.homeOffice)
+      })
+
+      it('svelger bare klikket etter gesten: et nytt, raskt trykk går gjennom, også når klikket uteblir eller berøringen avbrytes', async () => {
+        const u = await visKalender()
+        await u.click(velgFlere())
+        await u.click(rute('a', '2026-12-01'))
+        // Langt trykk, løftet, men nettleseren sender ikke klikk: det neste raske trykket på en annen celle velger den.
+        finger('pointerdown', rute('a', '2026-12-02'))
+        await hold()
+        finger('pointerup', rute('a', '2026-12-02'))
+        expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-02'])
+        await trykk(rute('b', '2026-12-04'), 0)
+        expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-02', 'b|2026-12-04'])
+
+        // Langt trykk, så rulling som avbryter berøringen (pointercancel, uten klikk): det neste raske trykket går gjennom.
+        finger('pointerdown', rute('a', '2026-12-05'))
+        await hold()
+        expect(valgt()).toContain('a|2026-12-05')
+        finger('pointercancel', rute('a', '2026-12-05'))
+        await trykk(rute('b', '2026-12-01'), 0)
+        expect(valgt()).toContain('b|2026-12-01')
+
+        // Et klikk på en annen kontroll rett etter gesten går også gjennom: «Avslutt» avslutter flervalget.
+        finger('pointerdown', rute('a', '2026-12-06'))
+        await hold()
+        finger('pointerup', rute('a', '2026-12-06'))
+        klikk(within(screen.getByRole('region', { name: 'Flervalg' })).getByRole('button', { name: 'Avslutt' }))
+        expect(velgFlere().getAttribute('aria-pressed')).toBe('false')
+        expect(db.endringer).toEqual([])
+      })
+
+      it('to fingre avbryter gesten, også når den andre er utenfor rutenettet; en finger etterpå virker som før', async () => {
+        const u = await visKalender()
+        await u.click(velgFlere())
+        await u.click(rute('a', '2026-12-01'))
+        // Finger 1 på B, finger 2 på C før tiden, finger 1 løftes, finger 2 holdes: ingenting velges.
+        finger('pointerdown', rute('b', '2026-12-02'), 100, 100, 7)
+        finger('pointerdown', rute('b', '2026-12-03'), 200, 100, 8)
+        finger('pointerup', rute('b', '2026-12-02'), 100, 100, 7)
+        await hold()
+        finger('pointerup', rute('b', '2026-12-03'), 200, 100, 8)
+        expect(valgt()).toEqual(['a|2026-12-01'])
+        // Begge holdes i ro.
+        finger('pointerdown', rute('b', '2026-12-02'), 100, 100, 7)
+        finger('pointerdown', rute('b', '2026-12-03'), 200, 100, 8)
+        await hold()
+        finger('pointerup', rute('b', '2026-12-02'), 100, 100, 7)
+        finger('pointerup', rute('b', '2026-12-03'), 200, 100, 8)
+        expect(valgt()).toEqual(['a|2026-12-01'])
+        // Den andre fingeren utenfor rutenettet avbryter også.
+        finger('pointerdown', rute('b', '2026-12-03'), 100, 100, 7)
+        finger('pointerdown', document.body, 300, 600, 9)
+        await hold()
+        finger('pointerup', rute('b', '2026-12-03'), 100, 100, 7)
+        finger('pointerup', document.body, 300, 600, 9)
+        expect(valgt()).toEqual(['a|2026-12-01'])
+        expect(rute('b', '2026-12-03').hasAttribute('data-omrade-bekreftet')).toBe(false)
+
+        // Med én finger igjen virker gesten som før.
+        await trykk(rute('b', '2026-12-02'))
+        expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-02', 'b|2026-12-01', 'b|2026-12-02'])
+        expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+        expect(db.endringer).toEqual([])
       })
 
       it('uten «Velg flere» er et langt trykk på en status fortsatt dra og slipp', async () => {

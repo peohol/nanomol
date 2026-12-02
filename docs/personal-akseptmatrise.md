@@ -417,7 +417,7 @@ Bygd i `src/personal/kalender/` og `src/personal/forside/Dagenidag.tsx` etter de
 | KAL | Plussknappen i måneden midtstilt også på smal skjerm og åpner statusvelgeren direkte; ingen pluss på dager en kollega ikke kan endre; datotallet åpner dagen (A-KAL-04) | `kalenderdatakilde.test.tsx` | — |
 | FLT | Et flervalg uten følger lagres direkte, atomisk og med én angre; forhåndsvisningen står ved erstatning, overhopping, sletting og udekket vakt (A-FLT-01) | `statusredigering.test.tsx`, `kalenderdatakilde.test.tsx`, A1 | — |
 | KAL | Hurtigtastene diskret ved «I dag» og visningsvalget med «Vis hurtigtaster» (A-KAL-09) | `kalenderdatakilde.test.tsx` | — |
-| FLT | Områdevalg med langt trykk (500 ms) på berøringsskjerm i «Velg flere» med en startcelle: samme rektangel og regler som Shift+klikk, bare egne celler for en kollega, ingen drag eller endring av gesten; kort trykk, rulling og løft før tiden som før, og klikket etterpå svelges; uten «Velg flere» er langt trykk fortsatt dra og slipp (A-FLT-01, Peder 2.12.2026) | `kalenderdatakilde.test.tsx`, A15b | Fysisk Android og iPhone (P7 sluttkontroll) |
+| FLT | Områdevalg med langt trykk (500 ms) på berøringsskjerm i «Velg flere» med en startcelle: samme rektangel og regler som Shift+klikk, bare egne celler for en kollega, ingen drag eller endring av gesten; kort trykk og løft før tiden er et vanlig klikk, rulling og avbrutt berøring velger ingenting, to fingre (også utenfor rutenettet) avbryter, og bare klikket etter gesten på samme celle svelges, aldri et nytt trykk; uten «Velg flere» er langt trykk fortsatt dra og slipp (A-FLT-01, Peder 2.12.2026) | `kalenderdatakilde.test.tsx`, A15b | Fysisk Android og iPhone (P7 sluttkontroll) |
 
 ## Startverdier som ikke er vedtatt
 

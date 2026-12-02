@@ -11,6 +11,12 @@
  * nettleseren sender etter det lange trykket, svelges. Sluttcellen får en
  * kort markering (`data-omrade-bekreftet`), uten dialog. Mus og penn bruker
  * Shift+klikk som før.
+ *
+ * Bare klikket etter gesten svelges: på den holdte cellen, ett, innen
+ * `OMRADETRYKK.svelgMs`, og ikke etter en ny berøring, et klikk eller en tast
+ * (et nytt, selvstendig trykk går alltid gjennom). Med to fingre nede, også
+ * når den andre er utenfor kalenderen, avbrytes gesten, og ingen ny begynner
+ * før alle fingrene er løftet.
  */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { trykkbevegelse, type Punkt } from './flytting/peker'
@@ -18,7 +24,7 @@ import { trykkbevegelse, type Punkt } from './flytting/peker'
 export const OMRADETRYKK = {
   /** Så lenge (ms) fingeren må ligge stille på sluttcellen. */
   holdMs: 500,
-  /** Så lenge (ms) etter at fingeren er løftet svelges klikket nettleseren sender. */
+  /** Så lenge (ms) etter at fingeren er løftet kan klikket nettleseren sender på den holdte cellen, svelges. */
   svelgMs: 400,
   /** Så lenge (ms) sluttcellen er markert etter valget. */
   bekreftMs: 700,
@@ -40,14 +46,23 @@ export function useOmradetrykk(rot: RefObject<HTMLElement | null>, aktiv: boolea
     const el = rot.current
     if (!aktiv || !el) return
     let trykk: { id: number; start: Punkt; celle: HTMLElement; timer: number } | null = null
-    /** Fingeren som har fullført et langt trykk og ennå ikke er løftet. */
-    let holdt: number | null = null
-    let svelgTil = 0
+    /** Fingrene som er nede nå, også utenfor kalenderen: med mer enn én er det ingen områdegest. */
+    const fingre = new Set<number>()
+    /** Fingeren som har fullført et langt trykk og ennå ikke er løftet, og cellen den holdt. */
+    let holdt: { id: number; celle: HTMLElement } | null = null
+    /** Klikket nettleseren kan sende etter den fullførte gesten: bare på den cellen, bare ett, og bare til neste handling. */
+    let svelg: { celle: HTMLElement; til: number } | null = null
     const markeringer = new Set<number>()
 
     const stopp = () => {
       if (trykk) clearTimeout(trykk.timer)
       trykk = null
+    }
+    const nullstill = () => {
+      stopp()
+      fingre.clear()
+      holdt = null
+      svelg = null
     }
     const marker = (celle: HTMLElement) => {
       celle.setAttribute('data-omrade-bekreftet', '')
@@ -61,15 +76,18 @@ export function useOmradetrykk(rot: RefObject<HTMLElement | null>, aktiv: boolea
       const t = trykk
       trykk = null
       if (!t) return
-      holdt = t.id
+      holdt = { id: t.id, celle: t.celle }
       navigator.vibrate?.(12)
       siste.current(t.celle)
       marker(t.celle)
     }
+    // På vinduet, så også en finger utenfor kalenderen telles. En ny handling betyr at et klikk etter gesten ikke kommer.
     const ned = (e: PointerEvent) => {
-      // En ny finger avbryter et trykk som pågår.
-      stopp()
-      if (e.pointerType !== 'touch') return
+      svelg = null
+      if (e.pointerType !== 'touch') return stopp()
+      fingre.add(e.pointerId)
+      // En finger til avbryter gesten, og ingen av fingrene begynner en ny før alle er løftet.
+      if (fingre.size > 1) return stopp()
       const celle = (e.target as Element | null)?.closest?.<HTMLElement>(CELLE)
       if (!celle || !el.contains(celle)) return
       trykk = { id: e.pointerId, start: { x: e.clientX, y: e.clientY }, celle, timer: window.setTimeout(fullfort, OMRADETRYKK.holdMs) }
@@ -77,40 +95,50 @@ export function useOmradetrykk(rot: RefObject<HTMLElement | null>, aktiv: boolea
     const beveg = (e: PointerEvent) => {
       if (trykk?.id === e.pointerId && trykkbevegelse(trykk.start, { x: e.clientX, y: e.clientY }, true) === 'rull') stopp()
     }
-    /** Fingeren er løftet eller berøringen avbrutt: før tiden er det et vanlig trykk, etter den svelges klikket. */
+    /**
+     * Fingeren er løftet: før tiden er det et vanlig trykk, som går videre som klikk; etter den svelges klikket
+     * nettleseren kan sende på den holdte cellen. Avbrutt berøring sender ikke klikk, så da svelges ingenting.
+     */
     const slutt = (e: PointerEvent) => {
+      fingre.delete(e.pointerId)
       if (trykk?.id === e.pointerId) stopp()
-      if (holdt !== e.pointerId) return
+      if (holdt?.id !== e.pointerId) return
+      if (e.type === 'pointerup') svelg = { celle: holdt.celle, til: performance.now() + OMRADETRYKK.svelgMs }
       holdt = null
-      svelgTil = performance.now() + OMRADETRYKK.svelgMs
     }
     const klikk = (e: MouseEvent) => {
-      if (performance.now() >= svelgTil || !el.contains(e.target as Node)) return
+      const s = svelg
+      svelg = null
+      if (!s || performance.now() >= s.til || !s.celle.contains(e.target as Node)) return
       e.preventDefault()
       e.stopPropagation()
-      svelgTil = 0
+    }
+    const tast = () => {
+      svelg = null
     }
     // Ingen meny eller tekstmarkering fra nettleseren under trykket.
     const meny = (e: Event) => {
-      if (trykk || holdt !== null) e.preventDefault()
+      if (trykk || holdt) e.preventDefault()
     }
-    el.addEventListener('pointerdown', ned)
+    window.addEventListener('pointerdown', ned, true)
     window.addEventListener('pointermove', beveg)
     window.addEventListener('pointerup', slutt)
     window.addEventListener('pointercancel', slutt)
-    window.addEventListener('blur', stopp)
+    window.addEventListener('blur', nullstill)
     window.addEventListener('click', klikk, true)
+    window.addEventListener('keydown', tast, true)
     el.addEventListener('contextmenu', meny)
     return () => {
-      stopp()
+      nullstill()
       for (const t of markeringer) clearTimeout(t)
       el.querySelectorAll('[data-omrade-bekreftet]').forEach((c) => c.removeAttribute('data-omrade-bekreftet'))
-      el.removeEventListener('pointerdown', ned)
+      window.removeEventListener('pointerdown', ned, true)
       window.removeEventListener('pointermove', beveg)
       window.removeEventListener('pointerup', slutt)
       window.removeEventListener('pointercancel', slutt)
-      window.removeEventListener('blur', stopp)
+      window.removeEventListener('blur', nullstill)
       window.removeEventListener('click', klikk, true)
+      window.removeEventListener('keydown', tast, true)
       el.removeEventListener('contextmenu', meny)
     }
   }, [rot, aktiv])
