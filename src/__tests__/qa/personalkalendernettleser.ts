@@ -52,7 +52,8 @@
  * - K19 regelsiden med fast bemanning som i piloten (P7c, A-REG-07): ingen
  *   redigering av bemanningen, bare stillingene medarbeiderne har, info-ikonet
  *   med tastatur og med trykk på smal skjerm, handlingslinjen nederst, og
- *   gjennomgangen med prognosen før noe lagres, i lyst og mørkt tema.
+ *   gjennomgangen med den dynamiske prognoseteksten (75/25 % → 60/40 %,
+ *   uten tabell) før noe lagres, i lyst og mørkt tema og på smal skjerm.
  *   Oppsettet settes tilbake til det som gjaldt før, som en ny versjon.
  *
  * Registreringene i Sandkasse fra neste uke og utover, kladden og
@@ -61,7 +62,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -817,6 +818,9 @@ try {
   await kpunkt('K19 Regler med fast bemanning: bare relevante valg, info-ikonet, handlingslinjen og gjennomgangen før lagring', async () => {
     rydd()
     const versjon = () => Number(lokalSql(s, `select max(versjon) from personal.oppsett where fagmiljo_id = '${sandkasse}'`))
+    const start = versjon()
+    // Vaktikonene med tallet (`shield-1`, `shield-2`) som Sandkasse har i produksjonen; den lokale Sandkasse lages etter migrasjonen.
+    kjorMigrasjonsblokk(s, 'personal_egne_statuser', 'vaktikoner')
     const for_ = versjon()
     kjorMigrasjon(s, 'personal_fast_bemanning')
     krev(versjon() === for_ + 1, 'migrasjonen ga ingen ny versjon med fast bemanning')
@@ -855,10 +859,20 @@ try {
       await lagring.getByRole('button', { name: 'Gjennomgå endringer' }).focus()
       await admin.keyboard.press('Enter')
       const dialog = admin.getByRole('dialog', { name: 'Hva vil de foreslåtte endringene medføre?' })
-      await innen(20_000, 'prognosen', () => dialog.getByRole('table', { name: 'Forventet andel av Vakt 1 (prognose)' }).isVisible())
+      const vurdering = dialog.getByRole('region', { name: 'Vurdering av Vakt 1' })
+      await innen(20_000, 'prognosen', () => vurdering.isVisible())
+      // Den dynamiske teksten, ikke en tabell: seks LIS og fire overleger fra 2:1 til 1:1 (A-REG-07).
+      krev(await vurdering.getByText('Altså har LIS-gruppen 75 % (12 av 16) og Overlege-gruppen 25 % (4 av 16) av vaktene.').isVisible(), 'dagens fordeling mangler')
+      krev(await vurdering.getByText(/^LIS 60 % \(6 av 10\) av vaktene\. Dette tilsvarer 20 % færre vakter per medarbeider\.$/).isVisible(), 'endringen per medarbeider mangler')
+      krev((await dialog.getByRole('table').count()) === 0, 'gjennomgangen har en tabell')
+      const punkter = await dialog.locator('ul').evaluateAll((l: Element[]) => l.map((u) => getComputedStyle(u).listStyleType))
+      krev(punkter.length > 0 && punkter.every((p: string) => p === 'disc'), `listene har ikke punkter: ${punkter.join(', ')}`)
       krev(versjon() === for_ + 1, 'oppsettet ble lagret før «Lagre»')
       krev((await dialog.getByText(/Vurdert til og med/).count()) === 0, 'kontrollhorisonten vises')
       await bilde(admin, 'k19-gjennomgang')
+      await dialog.getByRole('region', { name: 'Forutsetninger' }).scrollIntoViewIfNeeded()
+      await bilde(admin, 'k19-gjennomgang-nederst')
+      await dialog.getByRole('region', { name: 'Endringene' }).scrollIntoViewIfNeeded()
       await admin.emulateMedia({ colorScheme: 'dark' })
       await vent(300)
       await bilde(admin, 'k19-gjennomgang-moerkt')
@@ -884,6 +898,16 @@ try {
         const mobillinje = mobil.getByRole('region', { name: 'Ulagrede endringer' })
         await innen(5_000, 'handlingslinjen på mobil', () => mobillinje.isVisible())
         await bilde(mobil, 'k19-smal-handlingslinje')
+        // Gjennomgangen på smal skjerm: teksten brytes, og siden ruller ikke sidelengs.
+        await mobillinje.getByRole('button', { name: 'Gjennomgå endringer' }).tap()
+        const mobildialog = mobil.getByRole('dialog', { name: 'Hva vil de foreslåtte endringene medføre?' })
+        await innen(20_000, 'prognosen på mobil', () => mobildialog.getByRole('region', { name: 'Vurdering av Vakt 2' }).isVisible())
+        const md: { side: number; bredde: number } = await mobil.evaluate(() => ({ side: document.documentElement.scrollWidth, bredde: window.innerWidth }))
+        krev(md.side <= md.bredde, `gjennomgangen ruller sidelengs: ${md.side} > ${md.bredde}`)
+        await bilde(mobil, 'k19-smal-gjennomgang')
+        await mobildialog.getByRole('group', { name: 'Endringen per medarbeider' }).scrollIntoViewIfNeeded()
+        await bilde(mobil, 'k19-smal-gjennomgang-resultat')
+        await mobildialog.getByRole('button', { name: 'Tilbake' }).tap()
         await mobillinje.getByRole('button', { name: 'Forkast endringer' }).tap()
         await innen(5_000, 'forkastet på mobil', async () => (await mobillinje.count()) === 0)
       } finally {
@@ -904,7 +928,7 @@ try {
          select o.fagmiljo_id, (select max(versjon) + 1 from personal.oppsett where fagmiljo_id = o.fagmiljo_id),
            greatest(personal.i_dag(o.fagmiljo_id), (select max(gjelder_fra) from personal.oppsett where fagmiljo_id = o.fagmiljo_id)),
            o.tidssone, o.arbeidsaar_start, o.skjul_helg, o.regler
-         from personal.oppsett o where o.fagmiljo_id = '${sandkasse}' and o.versjon = ${for_};
+         from personal.oppsett o where o.fagmiljo_id = '${sandkasse}' and o.versjon = ${start};
          commit;`,
       )
     }
