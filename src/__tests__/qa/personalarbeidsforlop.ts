@@ -1046,7 +1046,7 @@ try {
         await visning('Å', /^Helår$/)
         await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
         const valgte = async () =>
-          (await mobil.locator('button[aria-selected="true"]').evaluateAll((b: HTMLElement[]) => b.map((x) => `${x.dataset.malPerson}|${x.dataset.malDato}`))).sort()
+          (await mobil.locator('button[aria-selected="true"][data-mal-dato]').evaluateAll((b: HTMLElement[]) => b.map((x) => `${x.dataset.malPerson}|${x.dataset.malDato}`))).sort()
         const start = celle(mobil, ALMA, D1)
         const annen = mobil.locator(`button[data-mal-dato="${D3}"]:not([data-mal-person="${id(ALMA)}"])`).first()
         await innen(10_000, 'helåret med Almas celler', () => start.isVisible())
