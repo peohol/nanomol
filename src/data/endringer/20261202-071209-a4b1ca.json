@@ -1,0 +1,14 @@
+{
+  "id": "20261202-071209-a4b1ca",
+  "semver": "patch",
+  "opprettet": "2026-12-02T07:12:09Z",
+  "sammendrag": "Personalkalenderen: velg et helt område med langt trykk på mobil",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Med «Velg flere» på og én celle valgt kan du holde fingeren et halvt sekund på en annen celle for å velge hele området mellom dem, som Shift+klikk på PC. Et kort trykk velger eller tar ut én celle som før, og gesten flytter aldri en status. Uten «Velg flere» flytter et langt trykk statusen som før."
+  ],
+  "bareSystemarkitekter": true
+}

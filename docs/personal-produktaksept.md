@@ -577,6 +577,11 @@ den neste korte aksepttesten (#672, PR-rekkefølgen punkt 5).
   med én Angre. Ellers står forhåndsvisningen som før.
 - **Hurtigtaster:** med «Vis hurtigtaster» står T ved «I dag» og D/U/M/H ved
   visningsvalget.
+- **Områdevalg med langt trykk** (ønsket 2.12.2026): på telefon, med «Velg
+  flere» på og én celle valgt, velger et trykk som holdes et halvt sekund på
+  en annen celle hele området mellom dem, som Shift+klikk på PC. Gesten
+  flytter aldri en status; utenfor «Velg flere» er langt trykk fortsatt dra
+  og slipp.
 
 ### Uendret
 
@@ -591,7 +596,8 @@ er ikke berørt.
 - Enhetstestene og testene mot databasen for rollene, de fire visningene,
   forsiden, flervalget, plussknappen og hurtigtastene (akseptmatrisen, «P7c»).
 - Nettleserkontrollene i det lokale testmiljøet (`personalkalendernettleser.ts`
-  og `personalarbeidsforlop.ts`) med de oppdaterte punktene K9 og A1.
+  og `personalarbeidsforlop.ts`) med de oppdaterte punktene K9 og A1, og
+  A15b for områdevalget med langt trykk på smal skjerm med berøring.
 
 ### Begrensninger
 

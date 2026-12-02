@@ -9,7 +9,9 @@
  * en status som kan dras, `data-flytt-tom` på Til stede i en tom celle, og
  * `data-mal-dato`/`data-mal-person` på det som tar imot. Lytterne er delegert
  * på dokumentet, så flyttingen ikke kjenner visningene, og et klikk uten
- * drag går videre til cellen og åpner boblen som før.
+ * drag går videre til cellen og åpner boblen som før. Under en rot med
+ * `data-omradetrykk` (flervalg med en startcelle) er et langt trykk med finger
+ * et områdevalg (`omradetrykk.ts`) og begynner ikke et drag.
  *
  * Markørens spiss er slippunktet: målet som markeres, er alltid det som
  * brukes, også under automatisk rulling. På berøring står spissen over
@@ -480,6 +482,8 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       if (e.button !== 0 || dra || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return
       // Mens et mål velges med tastatur eller valgene står åpne, er et trykk et valg, ikke et nytt drag.
       if (live.current.dialog || lag.current?.dataset.modus === 'tast') return
+      // I flervalg med en valgt startcelle er et langt trykk med finger et områdevalg (`omradetrykk.ts`), ikke et drag.
+      if (e.pointerType === 'touch' && (e.target as Element).closest?.('[data-omradetrykk]')) return
       const k = kildeFra(e.target as Element)
       if (!k || fn.current.flyttesperre(k.kilde)) return
       const beroring = e.pointerType === 'touch'

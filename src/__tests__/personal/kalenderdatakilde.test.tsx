@@ -204,6 +204,7 @@ const { FlyttProvider } = await import('../../personal/kalender/flytting/Flyttin
 const { Kalender } = await import('../../personal/kalender/Kalender')
 const { Meldinger } = await import('../../personal/kalender/deler')
 const { ShortcutVisibilityProvider } = await import('../../hooks/useShortcutVisibility')
+const { OMRADETRYKK } = await import('../../personal/kalender/omradetrykk')
 
 const I_DAG = '2026-12-01'
 const MANED = { fra: '2026-12-01', til: '2026-12-31' }
@@ -1659,6 +1660,94 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await u.keyboard('{/Shift}')
       expect(valgt()).toEqual(['a|2026-12-02', 'a|2026-12-03'])
       expect(screen.queryAllByText(OWN_BLOCK.other)).toEqual([])
+    })
+
+    describe('langt trykk med finger (#672, 2.12.2026)', () => {
+      /** Pekerhendelser som jsdom ikke har: en musehendelse med pekerens felt, her med finger. */
+      function finger(type: string, el: Element, x = 100, y = 100) {
+        const e = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y })
+        Object.defineProperty(e, 'pointerId', { value: 7 })
+        Object.defineProperty(e, 'pointerType', { value: 'touch' })
+        act(() => void el.dispatchEvent(e))
+      }
+      const hold = (ms: number = OMRADETRYKK.holdMs + 50) => act(() => new Promise<void>((ok) => setTimeout(ok, ms)))
+      /** Et trykk på `el`: holdt i `ms`, løftet, og så klikket nettleseren sender etterpå. */
+      async function trykk(el: Element, ms?: number) {
+        finger('pointerdown', el)
+        if (ms !== 0) await hold(ms)
+        finger('pointerup', el)
+        act(() => void el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
+      }
+      const rot = () => document.querySelector<HTMLElement>('.kalender')!
+      beforeEach(() => {
+        document.elementFromPoint = () => null
+      })
+      afterEach(() => {
+        delete (document as { elementFromPoint?: unknown }).elementFromPoint
+      })
+
+      it('velger det samme området som Shift+klikk fra startcellen, uten å flytte noe; kort trykk velger én celle, og rulling velger ingenting', async () => {
+        lagret('a', '2026-12-01', S.homeOffice)
+        lagret('b', '2026-12-03', S.away)
+        const u = await visKalender()
+        await u.click(velgFlere())
+        // Uten startcelle gjelder ikke områdevalget.
+        expect(rot().hasAttribute('data-omradetrykk')).toBe(false)
+        await u.click(rute('a', '2026-12-01'))
+        expect(rot().hasAttribute('data-omradetrykk')).toBe(true)
+
+        // Langt trykk på statusen i sluttcellen: området velges, ingen drag, og klikket etterpå tar ikke cellen ut igjen.
+        const status = rute('b', '2026-12-03').querySelector('[data-flytt]')!
+        expect(status).toBeTruthy()
+        finger('pointerdown', status)
+        await hold()
+        expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+        expect(rute('b', '2026-12-03').hasAttribute('data-omrade-bekreftet')).toBe(true)
+        finger('pointerup', status)
+        act(() => void status.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
+        expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-02', 'a|2026-12-03', 'b|2026-12-01', 'b|2026-12-02', 'b|2026-12-03'])
+        ingenBoble()
+
+        // Et kort trykk velger eller tar ut én celle som før.
+        await trykk(rute('a', '2026-12-02'), 0)
+        expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-03', 'b|2026-12-01', 'b|2026-12-02', 'b|2026-12-03'])
+
+        // Fingeren beveger seg før tiden: rulling, ingenting velges.
+        finger('pointerdown', rute('b', '2026-12-05'))
+        finger('pointermove', rute('b', '2026-12-05'), 100, 140)
+        await hold()
+        finger('pointerup', rute('b', '2026-12-05'), 100, 140)
+        // Løftet før tiden: et vanlig trykk, som velger bare cellen.
+        await trykk(rute('b', '2026-12-04'), OMRADETRYKK.holdMs - 200)
+        expect(valgt()).toEqual(['a|2026-12-01', 'a|2026-12-03', 'b|2026-12-01', 'b|2026-12-02', 'b|2026-12-03', 'b|2026-12-04'])
+        expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+        expect(db.endringer).toEqual([])
+        expect(iDb('b', '2026-12-03')).toBe(S.away)
+        expect(iDb('a', '2026-12-01')).toBe(S.homeOffice)
+      })
+
+      it('uten «Velg flere» er et langt trykk på en status fortsatt dra og slipp', async () => {
+        lagret('a', '2026-12-02', S.homeOffice)
+        await visKalender()
+        const status = rute('a', '2026-12-02').querySelector('[data-flytt]')!
+        finger('pointerdown', status)
+        await hold()
+        expect(document.documentElement.hasAttribute('data-drar')).toBe(true)
+        finger('pointerup', status)
+        expect(document.documentElement.hasAttribute('data-drar')).toBe(false)
+        expect(valgt()).toEqual([])
+        expect(db.endringer).toEqual([])
+      })
+
+      it('en kollega velger bare egne celler i området, uten melding om de andre (P7c)', async () => {
+        const u = await visKalender(grunnlag('reader', 'a'))
+        await u.click(velgFlere())
+        await u.click(rute('a', '2026-12-02'))
+        await trykk(rute('b', '2026-12-04'))
+        expect(valgt()).toEqual(['a|2026-12-02', 'a|2026-12-03', 'a|2026-12-04'])
+        expect(screen.queryAllByText(OWN_BLOCK.other)).toEqual([])
+        ingenBoble()
+      })
     })
   })
 

@@ -1189,7 +1189,12 @@ bindende detaljspesifikasjon.
   mens det ellers sletter statusen (A-FLT-01, A-BOB-04). Shift+klikk velger
   rektangelet fra den forrige valgte cellen slik cellene står i visningen
   (sortering, inndeling og Helg-filteret), og bare når den cellen vises;
-  ankeret glemmes når visningen eller perioden byttes. Helåret viser en
+  ankeret glemmes når visningen eller perioden byttes. På berøringsskjerm
+  gjør et trykk som holdes stille i 500 ms på en celle det samme som
+  Shift+klikk der, når «Velg flere» er på og en startcelle er valgt
+  (`omradetrykk.ts`, #672): ingen status flyttes av gesten, et kort trykk
+  velger eller tar ut én celle som før, en bevegelse før tiden er rulling,
+  og utenfor flervalget er et langt trykk fortsatt dra og slipp. Helåret viser en
   prikk i hjørnet for merknad, klokkeslett og lås (A-MRK-03), og en
   medarbeider har bare rad i en periode med minst én dag i medlemskapet
   eller en registrering der (A-KAL-08). En registrering utenfor
