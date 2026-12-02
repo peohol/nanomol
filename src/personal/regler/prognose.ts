@@ -17,7 +17,10 @@ import { dutyShareAt } from '@delt/personal/dutyShare'
 import type { IsoDate, PlannerState, RuleSet, StaffingRequirement } from '@delt/personal/types'
 import { behovet, type Endring } from './konsekvens'
 
-/** Toleransen for avrunding i flyttall. */
+/**
+ * Toleransen for avrunding når to uavrundede tall sammenlignes. Deltakelse
+ * avgjøres aldri med den: som i motoren er enhver vekt over 0 med.
+ */
 export const EPS = 1e-9
 
 /** Det største antallet vakter i et eksakt forholdstall («for hver 16 Vakt 1»); over det brukes 100 og omtrentlige tall. */
@@ -130,9 +133,9 @@ export function fordeling(grupper: readonly Gruppe[], behov: StaffingRequirement
     return { g, rollevekt, vekt: rollevekt * g.vaktandel, hver: g.lik === null ? null : rollevekt * g.lik }
   })
   const sum = vekter.reduce((s, v) => s + v.vekt, 0)
-  if (!(sum > EPS)) return { slag: 'ingen', grunn: 'ingen-vekt' }
+  if (!(sum > 0)) return { slag: 'ingen', grunn: 'ingen-vekt' }
   // Hele tall per medarbeider der vaktandelene er like, ellers for gruppen samlet.
-  const deltar = vekter.filter((v) => v.vekt > EPS)
+  const deltar = vekter.filter((v) => v.vekt > 0)
   const faktor = heltallsfaktor(deltar.map((v) => v.hver ?? v.vekt))
   const hele = faktor === null ? null : Math.round(faktor * sum)
   const eksakt = hele !== null && hele <= MAKS_VAKTER
@@ -164,9 +167,9 @@ export type Overgang =
 export function overgang(for_: Andel | undefined, etter: Andel | undefined): Overgang | null {
   const fo = for_?.andel ?? 0
   const et = etter?.andel ?? 0
-  if (fo > EPS && et > EPS) return { slag: 'endring', relativ: etter!.enhetsandel / for_!.enhetsandel - 1 }
-  if (et > EPS) return { slag: 'inn' }
-  if (fo > EPS) return { slag: 'ut' }
+  if (fo > 0 && et > 0) return { slag: 'endring', relativ: etter!.enhetsandel / for_!.enhetsandel - 1 }
+  if (et > 0) return { slag: 'inn' }
+  if (fo > 0) return { slag: 'ut' }
   return null
 }
 

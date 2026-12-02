@@ -53,7 +53,7 @@ function prognose(tilstand: PlannerState, for_: RuleSet, etter: RuleSet, statusI
 
 /** Teksten i dialogen: hvert avsnitt og hvert punkt for seg, med mellomrommene samlet. */
 const tekst = (el: HTMLElement | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const linjer = (el: HTMLElement) => [...el.querySelectorAll('p, li, h3')].map((x) => tekst(x as HTMLElement))
+const linjer = (el: HTMLElement) => [...el.querySelectorAll('p, li')].map((x) => tekst(x as HTMLElement))
 
 function vis(tilstand: PlannerState, utkast: RuleSet) {
   render(
@@ -145,6 +145,18 @@ describe('prognosen for fordelingen mellom stillingene', () => {
     })
   })
 
+  it('regner enhver rollevekt over 0 som deltakelse, som motoren, også en svært liten', () => {
+    const s = fasit()
+    const p = prognose(s, s.rules, medVekter(s.rules, S.duty1, { lis: 0, overlege: 1e-10 }))
+    expect(klar(p.etter).andeler.map((a) => [a.stilling, a.andel])).toEqual([
+      ['lis', 0],
+      ['overlege', 1],
+    ])
+    expect(overgang(andel(p.for_, 'lis'), andel(p.etter, 'lis'))).toEqual({ slag: 'ut' })
+    // Overlegene får alle: 1/4 per medarbeider mot 1/16 i dag, altså 300 % flere.
+    expect(overgang(andel(p.for_, 'overlege'), andel(p.etter, 'overlege'))).toEqual({ slag: 'endring', relativ: expect.closeTo(3, 9) })
+  })
+
   it('kjenner igjen en uendret relativ fordeling når vektene endres i samme forhold', () => {
     const s = fasit()
     const p = prognose(s, s.rules, medVekter(s.rules, S.duty1, { lis: 4, overlege: 2 }))
@@ -174,6 +186,12 @@ describe('teksten i dialogen «Hva vil de foreslåtte endringene medføre?»', (
       'Beregningene over er en prognose. Den faktiske vaktfordelingen kan avvike fra prognosen på grunn av tilgjengelighet, vaktfritak og utjevning av tidligere vaktbelastning.',
       'Allerede tildelte vakter og historikken endres ikke. Forventet vaktbelastning beregnes etter de nye reglene fra i dag.',
     ])
+    // Dagens og den foreslåtte fordelingen i hvert sitt kort, og endringen per medarbeider for seg.
+    const region = screen.getByRole('region', { name: 'Vurdering av Vakt 1' })
+    expect(within(region).getAllByRole('heading').map(tekst)).toEqual(['Vakt 1', 'I dag', 'Med endringene'])
+    expect(linjer(within(region).getByRole('group', { name: 'I dag' }))).toEqual(vurdering().slice(0, 4))
+    expect(linjer(within(region).getByRole('group', { name: 'Med endringene' }))).toEqual(vurdering().slice(4, 7))
+    expect(linjer(within(region).getByRole('group', { name: 'Endringen per medarbeider' }))[0]).toBe('Altså får')
     // Ingen tabell og ingen generell redegjørelse.
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByText(/Rollevekten er relativ/)).toBeNull()
@@ -241,12 +259,11 @@ describe('teksten i dialogen «Hva vil de foreslåtte endringene medføre?»', (
       'Rollevekten for Overlege på Vakt 2 reduseres fra 2 til 1.',
     ])
     const v1 = vurdering()
-    expect(v1[0]).toBe('Vakt 1')
+    expect(within(screen.getByRole('region', { name: 'Vurdering av Vakt 1' })).getByRole('heading', { level: 3 }).textContent?.trim()).toBe('Vakt 1')
     expect(v1).toContain('Altså har LIS-gruppen 67 % (12 av 18), Overlege-gruppen 22 % (4 av 18) og Spesialist-gruppen 11 % (2 av 18) av vaktene.')
     expect(v1).toContain('Spesialist 27 % (6 av 22) av vaktene. Dette tilsvarer 145 % flere vakter per medarbeider.')
     expect(v1).toContain('LIS 55 % (12 av 22) av vaktene. Dette tilsvarer 18 % færre vakter per medarbeider.')
     const v2 = vurdering('Vakt 2')
-    expect(v2[0]).toBe('Vakt 2')
     // Vakt 2 før: 6 · 1 + 4 · 2 + 2 · 1 = 16; etter: 12 + 4 + 2 = 18.
     expect(v2).toContain('Dagens regler gir følgende forventede fordeling for hver 16 Vakt 2 som fordeles:')
     expect(v2).toContain('Regelendringene du har foreslått, gir følgende forventede fordeling for hver 18 Vakt 2 som fordeles:')
@@ -290,6 +307,15 @@ describe('teksten i dialogen «Hva vil de foreslåtte endringene medføre?»', (
       'De 4 medarbeiderne i Overlege-gruppen har 1 vakt hver.',
       'Altså har LIS-gruppen 75 % (12 av 16) og Overlege-gruppen 25 % (4 av 16) av vaktene.',
     ])
+  })
+
+  it('sier at en vekt for en stilling uten aktive medarbeidere i dag gjelder senere, ikke at den er uten virkning', () => {
+    const s = fasit({ categories: [...makeState().categories, SPESIALIST] })
+    vis(s, medVekter(s.rules, S.duty1, { spesialist: 3 }))
+    expect(vurdering()[0]).toBe(
+      'Ingen aktive medarbeidere i Spesialist-gruppen kan ta Vakt 1 i dag, så rollevekten for gruppen er ikke med i prognosen. Den gjelder for medarbeidere i stillingen som kan ta Vakt 1 senere.',
+    )
+    expect(vurdering()).toContain('Rollevektene endres, men forventet fordeling av Vakt 1 blir den samme som med dagens regler.')
   })
 
   it('forklarer hvorfor prognosen ikke kan beregnes', () => {

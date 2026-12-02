@@ -57,10 +57,15 @@ const GRUNN: Record<Extract<Fordeling, { slag: 'ingen' }>['grunn'], string> = {
 }
 
 
-export function Vaktvurdering({ v, navn, tittel }: { v: Vurdering; navn: Navn; tittel?: ReactNode }) {
+/**
+ * Én vakttype: overskriften, bemanningsbehovet og medarbeidergrunnlaget
+ * øverst, så dagens og den foreslåtte fordelingen i hvert sitt kort (side om
+ * side når det er plass), og til slutt resultatet: endringen per medarbeider.
+ */
+export function Vaktvurdering({ v, navn, tittel }: { v: Vurdering; navn: Navn; tittel: ReactNode }) {
   return (
     <section className="personalregler__vurdering" aria-label={`Vurdering av ${navn.statustekst}`}>
-      {tittel && <h3>{tittel}</h3>}
+      <h3>{tittel}</h3>
       {v.behov && <Behov behov={v.behov} prognose={v.prognose !== null} navn={navn} />}
       {v.prognose && <Grunnlag v={v} navn={navn} />}
       {v.prognose && <Prognosetekst for_={v.prognose.for_} etter={v.prognose.etter} grupper={v.grupper} navn={navn} />}
@@ -128,13 +133,29 @@ function Grunnlag({ v, navn }: { v: Vurdering; navn: Navn }) {
     )
   }
   for (const s of v.utenMedarbeidere)
-    linjer.push(<>Ingen aktive medarbeidere har stillingen {navn.stilling(s)}, så rollevekten for den påvirker ikke fordelingen.</>)
+    linjer.push(
+      <>
+        Ingen aktive medarbeidere i {gruppen(navn, s)} kan ta {navn.statustekst} i dag, så rollevekten for gruppen er ikke med i prognosen. Den gjelder for
+        medarbeidere i stillingen som kan ta {navn.statustekst} senere.
+      </>,
+    )
+  if (!linjer.length) return null
   return (
-    <>
+    <div className="personalregler__grunnlag">
       {linjer.map((l, i) => (
         <p key={i}>{l}</p>
       ))}
-    </>
+    </div>
+  )
+}
+
+/** Ett kort med én side av sammenligningen. */
+function Side({ tittel, children }: { tittel?: string; children: ReactNode }) {
+  return (
+    <div className="personalregler__side" role={tittel ? 'group' : undefined} aria-label={tittel}>
+      {tittel && <h4>{tittel}</h4>}
+      {children}
+    </div>
   )
 }
 
@@ -144,38 +165,51 @@ function Prognosetekst({ for_, etter, grupper, navn }: { for_: Fordeling | null;
     return (
       <>
         <p>Rollevektene endres, men forventet fordeling av {navn.statustekst} blir den samme som med dagens regler.</p>
-        <Beskrivelse f={f} grupper={grupper} navn={navn} verb="har" innledning="Både dagens og de foreslåtte reglene gir" like={<>{deltakere(f, navn)} har i utgangspunktet like mange</>} />
+        <Side>
+          <Beskrivelse f={f} grupper={grupper} navn={navn} verb="har" innledning="Både dagens og de foreslåtte reglene gir" like={<>{deltakere(f, navn)} har i utgangspunktet like mange</>} />
+        </Side>
       </>
     )
   }
   const sammenlign = for_?.slag === 'fordeling' ? for_ : null
   return (
     <>
-      {for_ === null ? (
-        <p>
-          {navn.status} bemannes ikke med dagens regler.
-        </p>
-      ) : for_.slag === 'ingen' ? (
-        <p>
-          Med dagens regler kan forventet fordeling av {navn.statustekst} ikke beregnes, fordi {GRUNN[for_.grunn]}.
-        </p>
-      ) : (
-        <Beskrivelse f={for_} grupper={grupper} navn={navn} verb="har" innledning="Dagens regler gir" like={<>Med dagens regler har {deltakere(for_, navn)} i utgangspunktet like mange</>} />
-      )}
-      {etter.slag === 'ingen' ? (
-        <p>
-          Med de foreslåtte reglene kan forventet fordeling av {navn.statustekst} ikke beregnes, fordi {GRUNN[etter.grunn]}.
-        </p>
-      ) : (
-        <Beskrivelse
-          f={etter}
-          grupper={grupper}
-          navn={navn}
-          verb="får"
-          innledning={sammenlign ? 'Regelendringene du har foreslått, gir' : 'De foreslåtte reglene gir'}
-          like={<>Med de foreslåtte reglene vil {deltakere(etter, navn)} i utgangspunktet få like mange</>}
-          sammenlign={sammenlign}
-        />
+      <div className="personalregler__sider">
+        <Side tittel="I dag">
+          {for_ === null ? (
+            <p>
+              {navn.status} bemannes ikke med dagens regler.
+            </p>
+          ) : for_.slag === 'ingen' ? (
+            <p>
+              Med dagens regler kan forventet fordeling av {navn.statustekst} ikke beregnes, fordi {GRUNN[for_.grunn]}.
+            </p>
+          ) : (
+            <Beskrivelse f={for_} grupper={grupper} navn={navn} verb="har" innledning="Dagens regler gir" like={<>Med dagens regler har {deltakere(for_, navn)} i utgangspunktet like mange</>} />
+          )}
+        </Side>
+        <Side tittel="Med endringene">
+          {etter.slag === 'ingen' ? (
+            <p>
+              Med de foreslåtte reglene kan forventet fordeling av {navn.statustekst} ikke beregnes, fordi {GRUNN[etter.grunn]}.
+            </p>
+          ) : (
+            <Beskrivelse
+              f={etter}
+              grupper={grupper}
+              navn={navn}
+              verb="får"
+              innledning={sammenlign ? 'Regelendringene du har foreslått, gir' : 'De foreslåtte reglene gir'}
+              like={<>Med de foreslåtte reglene vil {deltakere(etter, navn)} i utgangspunktet få like mange</>}
+              sammenlignes={sammenlign !== null}
+            />
+          )}
+        </Side>
+      </div>
+      {sammenlign && etter.slag === 'fordeling' && (
+        <div className="personalregler__resultat" role="group" aria-label="Endringen per medarbeider">
+          <Endringsliste for_={sammenlign} etter={etter} navn={navn} />
+        </div>
       )}
     </>
   )
@@ -187,8 +221,8 @@ const deltakere = (f: Klar, navn: Navn) => opplisting(f.andeler.filter((a) => a.
 /**
  * Én side av prognosen. Får alle like mange, sies det kort, med gruppenes
  * andeler når gruppene er ulikt store; ellers fordelingen per gruppe for
- * hver N vakter, og andelene. Med `sammenlign` (dagens fordeling) står
- * andelene som en liste med den relative endringen per medarbeider.
+ * hver N vakter, og andelene. Når siden `sammenlignes` med dagens, står
+ * andelene i resultatet under kortene, med endringen per medarbeider.
  */
 function Beskrivelse({
   f,
@@ -197,7 +231,7 @@ function Beskrivelse({
   verb,
   innledning,
   like,
-  sammenlign,
+  sammenlignes,
 }: {
   f: Klar
   grupper: Gruppe[]
@@ -205,13 +239,9 @@ function Beskrivelse({
   verb: 'har' | 'får'
   innledning: string
   like: ReactNode
-  sammenlign?: Klar | null
+  sammenlignes?: boolean
 }) {
-  const andeler = sammenlign ? (
-    <Endringsliste for_={sammenlign} etter={f} navn={navn} />
-  ) : (
-    <Andelssetning f={f} verb={verb} navn={navn} />
-  )
+  const andeler = sammenlignes ? null : <Andelssetning f={f} verb={verb} navn={navn} />
   if (f.like) {
     const uliktStore = new Set(f.andeler.map((a) => a.vakter)).size > 1
     return (
@@ -219,7 +249,7 @@ function Beskrivelse({
         <p>
           {like} {navn.statustekst} per medarbeider.
         </p>
-        {(sammenlign || uliktStore) && andeler}
+        {uliktStore && andeler}
       </>
     )
   }

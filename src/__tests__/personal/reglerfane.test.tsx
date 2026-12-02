@@ -907,9 +907,9 @@ describe('gjennomgangen av endringene (P7c)', () => {
     expect(etter!.split(', ')).toEqual(for_!.split(', ').filter((d) => d !== 'tir'))
     // Antallet vakter som fordeles, skilt fra fordelingen mellom gruppene.
     const antall = for_!.split(', ').length
-    expect(tekst(within(dialog).getByRole('region', { name: 'Vurdering av Vakt 1' }))).toBe(
+    expect([...within(dialog).getByRole('region', { name: 'Vurdering av Vakt 1' }).querySelectorAll('p')].map(tekst)).toEqual([
       `Bemanningsbehovet endrer hvor mange Vakt 1 som skal fordeles: fra ${antall} til ${antall - 1} per uke. Hvordan vaktene fordeles mellom gruppene, endres ikke.`,
-    )
+    ])
     expect(within(dialog).getByText(/Det nye bemanningsbehovet gjelder fra i dag, og kalenderen viser dekningen etter det med en gang/)).toBeTruthy()
     const spacing = FORDELINGSVALG.find((v) => v.felt === 'spacing')!
     expect(avansert).toBe(`«Avstand mellom vakter» økes fra ${String(await gjeldendeSpacing())} til 9. ${spacing.forklaring}`)

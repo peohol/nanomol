@@ -104,7 +104,7 @@ export function Konsekvenser({
 
   return (
     <>
-      <section className="personalregler__endring" aria-label="Endringene">
+      <section className="personalregler__endringer" aria-label="Endringene">
         <p>Du har bedt om følgende endringer:</p>
         <ul>
           {endret.map((e, i) => (
@@ -116,12 +116,12 @@ export function Konsekvenser({
         <Vaktvurdering
           key={x.statusId}
           v={x}
-          tittel={vakttyper.length > 1 ? status(x.statusId) : undefined}
+          tittel={<Statusnavn def={statuser.get(x.statusId)} />}
           navn={{ status: status(x.statusId), statustekst: statuser.get(x.statusId)?.name ?? 'vakttypen', stilling }}
         />
       ))}
       {har('bemanning') && v && grunnlag && (
-        <div className="personalregler__vurdering">
+        <div className="personalregler__dekning">
           {dekning ? (
             <Virkningsliste virkning={v} tilstand={grunnlag.tilstand} utkast={utkast} />
           ) : (
@@ -129,7 +129,7 @@ export function Konsekvenser({
           )}
         </div>
       )}
-      <section className="personalregler__vurdering" aria-label="Forutsetninger">
+      <section className="personalregler__forutsetninger" aria-label="Forutsetninger">
         {prognose && (
           <p>
             Beregningene over er en prognose. Den faktiske vaktfordelingen kan avvike fra prognosen på grunn av tilgjengelighet, vaktfritak og utjevning av tidligere

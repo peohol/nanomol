@@ -396,9 +396,13 @@ Peders eksempel (2.12.2026): «Du har bedt om følgende endringer» som
 punktliste, så for hver vakttype korte avsnitt med forventet fordeling for
 hver N vakter med dagens og med de foreslåtte reglene, gruppenes andeler og
 den relative endringen per medarbeider («Dette tilsvarer 56 % færre vakter
-per medarbeider»). Statuser står med statusikonet og stillinger som diskrete
-brikker, nøkkeltallene er halvfete, og hver vakttype og forutsetningene står
-under en tynn skillelinje; overskrift per vakttype bare når flere er endret.
+per medarbeider»). Bolkene er skilt (Peder 2.12.2026): endringene i et
+lyst panel øverst; hver vakttype under en hårlinje med statusen som
+overskrift, med «I dag» og «Med endringene» som to kort side om side (under
+hverandre på smal skjerm) og endringen per medarbeider i et eget, aksentfarget
+felt under kortene; forutsetningene nederst i mindre, dempet tekst. Statuser
+står med statusikonet og stillinger som diskrete brikker, og nøkkeltallene er
+halvfete.
 Ingen tabell, ingen diagrammer og ingen generell redegjørelse for
 rollevekten. Dekningen ved endret bemanning står som før. Til slutt
 forutsetningene: prognosen kan avvike, tildelte vakter og historikken endres
