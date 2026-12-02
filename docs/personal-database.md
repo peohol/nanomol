@@ -932,7 +932,10 @@ per oppgavetype, lastet ved behov gjennom `src/sidekode.ts` som
 `Innstillinger` for formålet `kalender` i `VARSELFORMAL`) og
 `Kalendervarsler` (de to formålene som to brytere nederst i fanen «Mine
 vakter», uten egen bryter for enheten: å slå en på slår på enheten først, og
-den står på bare når enheten er på; #687). Begge stedene deler ett lager per innlogget bruker og
+den står på bare når enheten er på; #687). Formålet er kontoens valg: et
+avslag i «Mine vakter» gjelder alle enhetene, og påslag av enheten gjenopptar
+de andre formålene kontoen har valgt. `Paaminnelsesvalg` har en kompakt
+utgave bare for «Mine vakter» (`kompakt`); under bjella er den uendret. Begge stedene deler ett lager per innlogget bruker og
 fagmiljø (`lager.ts`): et nytt fagmiljø eller en ny bruker får et nytt, tomt
 lager, så de forrige valgene aldri vises der. Hver endring vises med en gang
 og lagres én om gangen med versjonen fra forrige svar; en som er gått forbi

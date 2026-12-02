@@ -248,7 +248,9 @@ og kontrollen eies av OUSFAR Personal og står i
 [personal-database.md](personal-database.md), «Påminnelser og endringsvarsel».
 Fanen «Mine vakter» viser kalenderens to formål som egne brytere uten en
 bryter for enheten (`Kalendervarsler`, #687): å slå en på slår først på
-enheten, og den står på bare når enheten er på. Adressene har fagmiljøet med (`#/kalender/dag/<dato>/<fagmiljø-ID>`,
+enheten, og den står på bare når enheten er på. Valgene er fortsatt
+kontoens: et avslag der gjelder alle enhetene, og når enheten slås på, gjelder
+også de andre formålene kontoen har valgt (et info-ikon sier det). Adressene har fagmiljøet med (`#/kalender/dag/<dato>/<fagmiljø-ID>`,
 `#/kalender/mine/<fagmiljø-ID>`), så et varsel aldri åpner kalenderen i et annet
 fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
 

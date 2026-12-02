@@ -35,9 +35,10 @@
  * bunnarket, flytte en status med langt trykk og dra (og at et kort trykk
  * bare åpner bunnarket), velge et område med langt trykk i «Velg flere»
  * (A15b, uten drag), Vaktfordeling med forslag, «Vis vurdering» og
- * vaktbelastningen, publisering, «Mine vakter» med påminnelsesvalgene og
- * forsiden; ingen side ruller sidelengs, og ingenting står utenfor skjermen
- * (K-UI-3).
+ * vaktbelastningen, publisering, «Mine vakter» med påminnelsesvalgene (én
+ * rad per påminnelse) og de samme under bjella (som før, med «kl.»), og
+ * forsiden; ingen side ruller sidelengs, ingenting står utenfor skjermen, og
+ * valglistene kutter ikke teksten (K-UI-3).
  *
  * A18 ingen rester: alt kjøringen la inn, fjernes, og bare det. Før første
  * endring leses det kjøringen kan berøre: registreringene, datolåsene og
@@ -230,6 +231,20 @@ async function utenforSkjermen(side: Side, selektor: string): Promise<string[]> 
       if (r.left < -1 || r.right > document.documentElement.clientWidth + 1) ut.push(`${el.className || el.tagName} ${Math.round(r.left)}–${Math.round(r.right)}`)
     }
     return ut
+  }, selektor)
+}
+/** Valglistene innenfor `selektor` der den valgte teksten ikke får plass (avkuttet), som «klasse: tekst». */
+async function avkuttedeValg(side: Side, selektor: string): Promise<string[]> {
+  return side.evaluate((sel: string) => {
+    const maal = document.createElement('canvas').getContext('2d')!
+    return [...document.querySelectorAll<HTMLSelectElement>(sel)].flatMap((el) => {
+      const stil = getComputedStyle(el)
+      maal.font = `${stil.fontWeight} ${stil.fontSize} ${stil.fontFamily}`
+      const tekst = el.selectedOptions[0]?.text ?? ''
+      // Plassen til teksten: bredden minus luft på sidene og pilen (om lag 1,5em).
+      const plass = el.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight) - parseFloat(stil.fontSize) * 1.5
+      return maal.measureText(tekst).width > plass + 1 ? [`${el.className}: ${tekst}`] : []
+    })
   }, selektor)
 }
 /** Skjermbilder i lyst og mørkt tema, med kontroll av sidelengs rulling i begge. */
@@ -1132,7 +1147,7 @@ try {
         return `${udekket}; Alma ${VAKTNAVN[v]} ${D0}`
       })
 
-      await apunkt('A17 smal skjerm: kollegaen i «Mine vakter» med påminnelsesvalgene, og forsiden, lyst og mørkt', async () => {
+      await apunkt('A17 smal skjerm: kollegaen i «Mine vakter» med påminnelsesvalgene på én rad, de samme under bjella som før, og forsiden, lyst og mørkt', async () => {
         await fane('Kalender')
         await kalenderKlar()
         await visSomKollega(mobil, ALMA)
@@ -1154,7 +1169,31 @@ try {
         await iBeggeTema(mobil, 'a17-paaminnelser', async () => {
           const ut = await utenforSkjermen(mobil, 'section.kalendervarsler, section.kalendervarsler select, section.kalendervarsler input, section.kalendervarsler button, section.kalendervarsler .bryter')
           krev(!ut.length, `påminnelsesvalgene utenfor skjermen: ${ut.join(', ')}`)
+          const avkuttet = await avkuttedeValg(mobil, 'section.kalendervarsler select')
+          krev(!avkuttet.length, `avkuttet valgliste: ${avkuttet.join(', ')}`)
+          // Den kompakte raden: når, klokkeslettet og «Fjern» på én linje, uten «kl.».
+          const rad = gruppe.locator('li').first()
+          const midt = await Promise.all(['select', 'input', 'button'].map(async (v) => ((b) => b.y + b.height / 2)((await rad.locator(v).boundingBox())!)))
+          krev(Math.max(...midt) - Math.min(...midt) < 4, `raden brytes: ${midt.join(', ')}`)
+          krev(!(await rad.innerText()).includes('kl.'), 'raden har «kl.»')
         })
+        // Den samme påminnelsen under bjella (varselinnstillingene): utformingen der er som før, med «kl.».
+        await mobil.getByRole('button', { name: /^Varsler( \(\d+ uleste\))?$/ }).tap()
+        await mobil.getByRole('dialog', { name: 'Varsler' }).getByRole('button', { name: 'Varselinnstillinger' }).tap()
+        const innstillinger = mobil.getByRole('dialog', { name: 'Varselinnstillinger' })
+        const bjellegruppe = innstillinger.getByRole('group', { name: VAKTNAVN[v] })
+        await innen(15_000, 'påminnelsen under bjella', async () => (await bjellegruppe.locator('li').count()) === 1)
+        krev((await bjellegruppe.locator('li label.paaminnelser__kl').innerText()).trim() === 'kl.', '«kl.» mangler under bjella')
+        krev((await innstillinger.locator('.paaminnelser--kompakt').count()) === 0, 'den kompakte utgaven under bjella')
+        await bjellegruppe.scrollIntoViewIfNeeded()
+        await iBeggeTema(mobil, 'a17-bjella', async () => {
+          const ut = await utenforSkjermen(mobil, '[role=dialog] .paaminnelser, [role=dialog] .paaminnelser select, [role=dialog] .paaminnelser input, [role=dialog] .paaminnelser button')
+          krev(!ut.length, `påminnelsene under bjella utenfor skjermen: ${ut.join(', ')}`)
+          const avkuttet = await avkuttedeValg(mobil, '[role=dialog] .paaminnelser select')
+          krev(!avkuttet.length, `avkuttet valgliste under bjella: ${avkuttet.join(', ')}`)
+        })
+        await innstillinger.getByRole('button', { name: 'Lukk varselinnstillinger' }).tap()
+        await innstillinger.waitFor({ state: 'detached', timeout: 10_000 })
         mkall.length = 0
         await viaMenyen(null, 'Forsiden')
         await innen(30_000, 'Dagen i dag', async () => (await dagen(mobil).locator('.dagen__innhold, .dagen__tom').count()) > 0)

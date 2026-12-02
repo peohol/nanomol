@@ -307,6 +307,8 @@ try {
     await tilInnstillingene(to, SANDKASSE)
     krev(await paa(to), 'fane 2 viser av')
     await innen(15_000, 'påminnelsen i fane 2', async () => (await varsler(to).getByRole('group', { name: 'Vakt 1' }).locator('li').count()) === 1)
+    // Under bjella er raden som før, med «kl.» (bare «Mine vakter» har den kompakte raden).
+    krev((await varsler(to).getByRole('group', { name: 'Vakt 1' }).locator('li label.paaminnelser__kl').innerText()).trim() === 'kl.', '«kl.» mangler under bjella')
     await slaa(to, false)
     await innen(10_000, 'fane 1 viser av', async () => !(await paaminnelsene(en).isChecked()))
     krev(abonnementer(adminId) === '', `rader igjen: ${abonnementer(adminId)}`)

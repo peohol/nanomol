@@ -10,6 +10,7 @@ import { Uavklartevarsler } from '../../components/varsler/Uavklartevarsler'
 import { useTilgangskontekst, VARSELTEKST } from '../../components/varsler/Enhetsvarsler'
 import { enhetslager, formallager, FORMALTJENESTE, INGEN_ENHET, INGEN_FORMAL, type Formaltjeneste } from '../../enhetsvarsler/lager'
 import { useDeltlager } from '../../hooks/deltlager'
+import { Infoikon } from '../Infoikon'
 import type { Paaminnelsestjeneste } from './api'
 import { Paaminnelsesvalg } from './Paaminnelsesvalg'
 import '../../styles/varsler.css'
@@ -26,12 +27,23 @@ export const KALENDERBRYTER: Record<Kalenderformal, string> = {
 }
 
 /**
+ * Hva bryterne gjelder (info-ikonet ved overskriften): det som vises, er det
+ * enheten får, men valget av formål gjelder kontoen (kontrollen av PR #689).
+ */
+export const KALENDERVARSLER_RAMME =
+  'Bryterne viser hva denne enheten får. Valgene gjelder kontoen din: slår du av et valg her, slås det av på alle enhetene dine. Slår du på et valg, slås også varsler på denne enheten på, og andre valg du alt har slått på (som chat), gjelder da også her.'
+
+/**
  * «Varsler på denne enheten» nederst i fanen «Mine vakter» (P5/P6, A-NY-11,
  * #687): én bryter per formål kalenderen har, uten en egen bryter for
  * enheten. En bryter står på når enheten tar imot varsler for den innloggede
  * og formålet er valgt. Å slå den på slår først på varslene på enheten (med
  * nettleserens spørsmål om tillatelse) og så formålet; å slå den av slår bare
  * av formålet, så varslene på enheten for andre formål (som chat) står.
+ * Formålet er kontoens valg (`enhetsvarselvalg`, ingen valg per enhet): et
+ * avslag gjelder alle enhetene, og når enheten slås på, gjelder også de andre
+ * formålene kontoen har valgt. Info-ikonet ved overskriften sier det kort
+ * ({@link KALENDERVARSLER_RAMME}).
  *
  * Valgene er de samme som i varselinnstillingene (bjella → ⚙): begge stedene
  * deler lagrene for enheten og formålene (`enhetsvarsler/lager.ts`) og
@@ -75,10 +87,13 @@ export function Kalendervarsler({
 
   return (
     <section className="kalendervarsler" aria-labelledby={`${id}-tittel`} aria-busy={henterPaNytt || e.lagrer}>
-      <h2 className="minevakter__overskrift kalendervarsler__tittel" id={`${id}-tittel`}>
-        <Ikon navn="bell" storrelse="ui" />
-        Varsler på denne enheten
-      </h2>
+      <div className="kalendervarsler__tittel">
+        <h2 className="minevakter__overskrift kalendervarsler__tittel" id={`${id}-tittel`}>
+          <Ikon navn="bell" storrelse="ui" />
+          Varsler på denne enheten
+        </h2>
+        <Infoikon etikett="Om varslene på denne enheten" forklaring={KALENDERVARSLER_RAMME} />
+      </div>
       {tilstand && tilstand !== 'pa' && tilstand !== 'av' && <p className="paaminnelser__merknad">{VARSELTEKST[tilstand]}</p>}
       <Uavklartevarsler konto={bruker} varsler={varsler} />
       <ul className="varselinnstillinger__liste">
@@ -90,7 +105,7 @@ export function Kalendervarsler({
               <Bryter pa={paHer} laast={!kanEndres} onEndre={(ny) => void slaa(k, ny)}>
                 <span className="varselinnstilling__tittel">{KALENDERBRYTER[k]}</span>
               </Bryter>
-              {k === 'kalender' && paHer && <Paaminnelsesvalg tjeneste={paaminnelser} statuser={statuser} utenInnledning />}
+              {k === 'kalender' && paHer && <Paaminnelsesvalg tjeneste={paaminnelser} statuser={statuser} kompakt />}
             </li>
           )
         })}

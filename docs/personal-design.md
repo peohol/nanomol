@@ -109,7 +109,9 @@ Ingen aktivering med reelle data før §3.4 og P7.
   min» øverst og «Send meg påminnelser om vakter og oppgaver». Under
   påminnelsene står oppgavetypene med statusikonet, og én påminnelse er én
   rad: smal nedtrekksmeny for når, klokkeslettet uten «kl.», og «Fjern»
-  (Peder 2.12.2026, #687).
+  (Peder 2.12.2026, #687). Et info-ikon ved overskriften sier at valgene
+  gjelder kontoen (et avslag gjelder alle enheter). Varselinnstillingene
+  under bjella beholder sin utforming.
 
 ## 4. Kalenderen (A)
 

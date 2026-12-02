@@ -1342,7 +1342,11 @@ bindende detaljspesifikasjon.
   endringer i planen min» og «Send meg påminnelser om vakter og oppgaver»,
   uten egen bryter for enheten (å slå en på slår på enheten først), og under
   påminnelsene tidspunktene per oppgavetype med statusikonet, én rad per
-  påminnelse.
+  påminnelse. Valgene er kontoens, ikke enhetens (det finnes ingen valg per
+  enhet uten et eget produktvedtak): et avslag gjelder alle enhetene, og når
+  enheten slås på, gjelder også de andre valgene kontoen alt har (som chat).
+  Et info-ikon ved overskriften sier det kort. Varselinnstillingene under
+  bjella er som før, med «kl.» og raden som brytes på smal skjerm.
 - Valgt visning, dato, filtre, kategorisering og sortering huskes per bruker; utkast og skjemaer bruker
   `useBevart`. Små skjermer får en lesbar dagsvisning med lett tilgjengelig
   redigering, ikke en sammenpresset tabell.
