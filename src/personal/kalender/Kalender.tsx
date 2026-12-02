@@ -17,7 +17,7 @@ import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
-import { Angreknapper, Hentestatus, KIkon, KIkonknapp, Tastemerker, TilIDag, useAngreTaster, useSmal } from './deler'
+import { Angreknapper, Hentestatus, KIkon, KIkonknapp, TilIDag, useAngreTaster, useSmal } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
@@ -47,8 +47,8 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
   )
 }
 
-/** Tastene som bytter visning: hurtigtastene i `VISNINGER`, og Å for helår som merket på smale flater. */
-const TASTER: Record<string, Visning | undefined> = { ...Object.fromEntries(VISNINGER.map((v) => [v.tast.toLowerCase(), v.verdi])), å: 'helar' }
+/** Tastene som bytter visning: hurtigtastene i `VISNINGER`. */
+const TASTER: Record<string, Visning | undefined> = Object.fromEntries(VISNINGER.map((v) => [v.tast.toLowerCase(), v.verdi]))
 
 /** Hvilken celle boblen står ved. */
 interface Apen {
@@ -138,7 +138,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
     settFokus((n) => n + 1)
   }
 
-  // T går til i dag og fokuserer selve datoen, D/U/M/H bytter visning og Alt + piltast blar (A-KAL-09).
+  // T går til i dag og fokuserer selve datoen, D/U/M/Å bytter visning og Alt + piltast blar (A-KAL-09).
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
@@ -333,11 +333,16 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           <Trinnbryter<Visning>
             etikett="Visning"
             // På smale flater er uka dagslisten, så valget viser det som faktisk vises.
-            valg={VISNINGER.filter((v) => !smal || v.verdi !== 'uke').map((v) => ({ verdi: v.verdi, merke: smal ? v.kort : v.tekst, navn: v.tekst }))}
+            // Smalt står bare tasten som merke; ellers navnet med hurtigtasten inni («Dag [D]»).
+            valg={VISNINGER.filter((v) => !smal || v.verdi !== 'uke').map((v) => ({
+              verdi: v.verdi,
+              merke: smal ? v.tast : v.tekst,
+              navn: v.tekst,
+              tast: smal ? undefined : v.tast,
+            }))}
             verdi={visning}
             onVelg={(v) => til(v, valgtDato)}
           />
-          {smal ? null : <Tastemerker className="kal__taster" taster={VISNINGER.map((v) => v.tast)} />}
         </div>
       </div>
       <div className="kal__filtre">

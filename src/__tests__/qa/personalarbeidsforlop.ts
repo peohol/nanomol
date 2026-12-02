@@ -1043,7 +1043,7 @@ try {
       })
 
       await apunkt(`A15b smal skjerm med berøring: i «Velg flere» velger et langt trykk området fra startcellen som Shift+klikk (${D1}–${D3}), bare egne celler, uten å flytte noe`, async () => {
-        await visning('Å', /^Helår$/)
+        await visning('Å', /^År$/)
         await mobil.getByRole('button', { name: 'I dag', exact: true }).tap()
         const valgte = async () =>
           (await mobil.locator('button[aria-selected="true"][data-mal-dato]').evaluateAll((b: HTMLElement[]) => b.map((x) => `${x.dataset.malPerson}|${x.dataset.malDato}`))).sort()

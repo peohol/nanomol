@@ -5,7 +5,7 @@
  * Inngangen og at kalenderen er skjult for andre, kontrolleres av
  * `personalnettleser.ts`.
  *
- * - K1–K2 visningene: uke som standard med i dag markert, D/U/M/H og T med
+ * - K1–K2 visningene: uke som standard med i dag markert, D/U/M/Å og T med
  *   tastaturet, helåret og dagsvisningen;
  * - K2c dagsvisningen med lange statuser, merknad og tid, gruppert etter
  *   stilling og tilstedeværelse: gruppekortene to og to side om side på PC
@@ -61,7 +61,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -238,16 +238,16 @@ try {
     return `${tittel}, ${rader} rader`
   })
 
-  await kpunkt('K2 D/M/H/U og T med tastaturet, med helåret og dagsvisningen', async () => {
+  await kpunkt('K2 D/M/Å/U og T med tastaturet, med året og dagsvisningen', async () => {
     const valgt = async (): Promise<string> => (await admin.getByRole('slider', { name: 'Visning' }).getAttribute('aria-valuetext')) ?? ''
     for (const [tast, navn] of [
       ['d', 'dag'],
       ['m', 'måned'],
-      ['h', 'helår'],
+      ['å', 'år'],
       ['u', 'uke'],
     ] as const) {
       await admin.locator('body').click({ position: { x: 5, y: 5 } })
-      await admin.keyboard.press(tast)
+      await trykkTast(admin, tast)
       await innen(10_000, `visningen ${navn}`, async () => new RegExp(navn, 'i').test(await valgt()))
       await vent(400)
       await bilde(admin, `k02-${navn}`)
@@ -321,7 +321,7 @@ try {
 
   await kpunkt('K2b helåret: pekeren og tastaturfokuset markerer raden til venstre og kolonnen over cellen, ikke mer (#646)', async () => {
     await admin.locator('body').click({ position: { x: 5, y: 5 } })
-    await admin.keyboard.press('h')
+    await trykkTast(admin, 'å')
     await innen(10_000, 'helåret', async () => (await admin.locator('.rutenett--helar').count()) > 0)
     /** Siktet slik siden har det: hvilke elementer som er merket, og om laget over dem har farge. */
     const siktet = (navn: string, dag: string) =>
@@ -576,11 +576,11 @@ try {
     }
   })
 
-  await kpunkt('K12 mørkt tema på PC: uke, måned og helår', async () => {
+  await kpunkt('K12 mørkt tema på PC: uke, måned og år', async () => {
     await admin.emulateMedia({ colorScheme: 'dark' })
-    for (const tast of ['u', 'm', 'h']) {
+    for (const tast of ['u', 'm', 'å']) {
       await admin.locator('body').click({ position: { x: 5, y: 5 } })
-      await admin.keyboard.press(tast)
+      await trykkTast(admin, tast)
       await vent(600)
       await bilde(admin, `k12-moerkt-${tast}`)
     }

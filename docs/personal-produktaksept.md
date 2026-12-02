@@ -575,8 +575,8 @@ den neste korte aksepttesten (#672, PR-rekkefølgen punkt 5).
 - **Flervalg:** en status som ikke erstatter noe, ikke hopper over noen valgt
   celle og ikke gjør noen vakt udekket, lagres med en gang, som én endring
   med én Angre. Ellers står forhåndsvisningen som før.
-- **Hurtigtaster:** med «Vis hurtigtaster» står T ved «I dag» og D/U/M/H ved
-  visningsvalget.
+- **Hurtigtaster:** med «Vis hurtigtaster» står T ved «I dag» og tasten inni
+  hvert valg i visningsvelgeren («Dag [D]» … «År [Å]», #686).
 - **Områdevalg med langt trykk** (ønsket 2.12.2026): på telefon, med «Velg
   flere» på og én celle valgt, velger et trykk som holdes et halvt sekund på
   en annen celle hele området mellom dem, som Shift+klikk på PC. Gesten

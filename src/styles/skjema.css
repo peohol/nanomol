@@ -305,6 +305,12 @@
   color: var(--paa-aksent);
 }
 
+/* Hurtigtasten etter merket («Dag [D]»). På knotten står den i aksentens
+   egne farger, som i hovedknappen (`handlinger.css`). */
+.trinnbryter__valg .hurtigtast {
+  margin-inline-start: var(--rom-2);
+}
+
 /* Et ikon i stedet for merket står i sine egne farger, og i én farge på
    aksenten når valget står. */
 .trinnbryter__valg .ikon {
