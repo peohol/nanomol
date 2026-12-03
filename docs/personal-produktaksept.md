@@ -770,6 +770,10 @@ akseptmatrisen rad for rad (P7a, P7b og P7c over) og denne avslutningen.
 3. Aktiveringen som migrasjon (K-SKJ-6), med kalenderen fra blanke ark og
    én føring i endringsloggen for alle.
 
+Peder besluttet 3.12.2026 at aktiveringen skjer i to trinn, en skjermet pilot
+og deretter ordinær tilgjengelighet (B21). Beslutningsgrunnlaget, trinnene og
+sjekklisten for piloten står i [personal-pilot.md](personal-pilot.md).
+
 Personal skal **ikke aktiveres med reelle personalopplysninger** før punkt 1
 og 2 er gjort. Ønsket om påminnelser med egen oppgave og dag på
 låseskjermen («Vakt 1 i morgen») er en betinget oppgave (#691) som venter

@@ -300,6 +300,14 @@ describe('myndigheten når stillingen styrer vaktene (B14)', () => {
       await p.somServer((tx) =>
         tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal', $1, 'Syntetisk godkjenning i testen')`, [f]),
       )
+      await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'utprøving', $2)`, [f, GRUNN])
+    }
+    // Den skjermede piloten (trinn A, #690): under `utprøving` merker en vanlig
+    // ansatt ingenting; stillingen kan endres som før (K-SKJ-2).
+    expect(await p.db.query<{ f: string[] }>('select array(select personal.stilling_styrer_vakter($1)) as f', [k.kari]).then((r) => r.rows[0]!.f)).toEqual([])
+    expect(await prov(k.kari, k.kari, await stillingId('LIS'))).toBe('ok')
+    expect(await prov('adminA', k.kari, await stillingId('LIS'))).toBe('ok')
+    for (const f of [R, R2]) {
       await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', $2)`, [f, GRUNN])
     }
     const styrer = await p.db.query<{ f: string[] }>('select array(select personal.stilling_styrer_vakter($1) order by 1) as f', [k.kari]).then((r) => r.rows[0]!.f)

@@ -28,8 +28,10 @@ Herfra endres lista bare i appen, under «Stillinger» i administrasjonen.
 
 **Når stillingen styrer vaktene** (B14 i `docs/personal.md` §8.12, vedtatt av
 Peder 26.11.2026): er brukeren aktiv medarbeider i et fagmiljø der
-personalkalenderen følger medlemmene (`personal.stilling_styrer_vakter`, i dag
-ingen virkelige fagmiljøer), gjelder ikke tabellen over. Da kan stillingen bare
+personalkalenderen følger medlemmene og står på `på`
+(`personal.stilling_styrer_vakter`, i dag ingen virkelige fagmiljøer; ikke
+under `utprøving`, så den skjermede piloten ikke merkes, #690), gjelder ikke
+tabellen over. Da kan stillingen bare
 endres av en annen som er lokal administrator i **hvert** slikt fagmiljø
 (aktivt medlem og administrator, `intern.administrerte_fagmiljoer`, B2),
 uansett hvilket fagmiljø endringen gjøres fra. Brukeren kan ikke endre den

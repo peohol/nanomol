@@ -1,0 +1,13 @@
+{
+  "id": "20261203-074828-90c41b",
+  "semver": "patch",
+  "opprettet": "2026-12-03T07:48:28Z",
+  "sammendrag": "Personalkalenderen: plan for en skjermet pilot, og stillingen låses først når kalenderen er på for alle",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Beslutningsgrunnlaget, de to trinnene for innføringen og sjekklisten for piloten er skrevet inn i planene. Ingenting er slått på.",
+    "Mens kalenderen er under utprøving i et fagmiljø, kan medlemmene endre sin egen stilling som før. Låsen der bare en lokal administrator kan endre den, gjelder først når kalenderen er på for alle."
+  ],
+  "bareSystemarkitekter": true
+}

@@ -81,7 +81,10 @@ personal.krev_tilgang(fagmiljø, handling)
   der stoppes endringen, som tilgangsendringene (`intern.las_tilgang`).
 - **Kontosletting.** En konto kan slettes som før (`docs/brukere.md`), også
   når den har lagret oppsettet, utpekt og avsluttet vaktplanansvarlige, endret
-  kalenderen eller gitt fritak. Fremmednøklene nuller da `lagret_av`,
+  kalenderen eller gitt fritak, så lenge den aldri har vært medarbeider i et
+  virkelig fagmiljø. Er den det, stopper `personal.medarbeidere.bruker_id`
+  (`on delete restrict`) slettingen, også etter at medlemskapet er avsluttet,
+  til ordningen i B9 er vedtatt og bygd (`docs/personal-pilot.md` §1.3). Fremmednøklene nuller da `lagret_av`,
   `tildelt_av`, `avsluttet_av`, `endret_av` og `aktor` i endringsloggen, og de
   uforanderlige radene slipper bare den endringen gjennom
   (`personal.bare_kontosletting`: bare de feltene, bare til tomt, og bare når
@@ -234,7 +237,11 @@ eller testmerkingen.
   «Stilling per dag»).
 - **Til B14** gir `personal.stilling_styrer_vakter(bruker)` fagmiljøene der
   brukerens stilling styrer vaktene; `intern.stillingsavslag` krever lokal
-  administrativ myndighet i hvert av dem (`docs/stillinger.md`).
+  administrativ myndighet i hvert av dem (`docs/stillinger.md`). Det gjelder
+  bare der funksjonen står på `på`, ikke under `utprøving`
+  (`*_personal_stilling_bare_paa.sql`, #690): i den skjermede piloten kan en
+  vanlig ansatt endre sin egen stilling som før, så hen ikke merker noe
+  (K-SKJ-2). Medlemmene knyttes likevel til kalenderen fra `utprøving`.
 - `personal.innstillingslogg` fører hver endring av medlemskapet,
   kvalifikasjonene og vaktandelen, med hvem, når, før og etter. Loggen kan
   ikke endres.

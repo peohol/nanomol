@@ -13,7 +13,7 @@ dokumentet der de overlapper. Prosjektinstruksene står i
 [PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md) med avsnitt 3.5 om
 ikke-kliniske personalfunksjoner.
 
-**Status 28.11.2026:** domenekoden (P2a) og databasen (P2b, [personal-database.md](personal-database.md)) er på plass, P2c (medarbeiderne, innstillingene og «Vis som») er bygd, og P3 (kalenderens fire visninger og manuell planlegging, [#631](https://github.com/peohol/ousfar/issues/631)) er bygd og venter på kontroll. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
+**Status 3.12.2026:** utviklingsfasen er avsluttet (P2–P7, §8.11), og den praktiske produktaksepten i Sandkasse er gjennomført. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Innføringen i OUS Klinisk farmakologi skjer i to trinn (B21) etter [personal-pilot.md](personal-pilot.md). Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
 den bygges innenfor; konkrete regler legges til her når de er vedtatt (§6).
 Integrasjonsplanen, akseptkriteriene og rekkefølgen står i §8, og
 sjekklisten over prototypens funksjonalitet i
@@ -134,6 +134,11 @@ virksomhet og ført inn her:
 
 Til det er avklart, står funksjonen av i produksjon eller er bare tilgjengelig
 med syntetiske data.
+
+Beslutningsgrunnlaget for OUS Klinisk farmakologi, med en anbefaling for hvert
+punkt, og hva som kreves før hvert av de to trinnene (B21), står i
+[personal-pilot.md](personal-pilot.md). Avklaringene føres inn her når de er
+gjort, uten personopplysninger.
 
 ## 4. Produktprinsipper
 
@@ -755,13 +760,20 @@ bruker derfor en ny, felles mekanisme fra Dev:
   første planen starter fra blanke ark (A-FOR-19).
 - **Gangen:** Sandkasse står på `utprøving` under hele utviklingen, med
   syntetiske medarbeidere. OUS Klinisk farmakologi står på `av` til Peder
-  har godkjent produktet og §3.4 er avklart. Da settes den til `på` uten ny
-  kode (P7). Andre fagmiljøer står av.
+  har godkjent produktet og §3.4 er avklart. Deretter aktiveres den i to
+  separate trinn (B21, [personal-pilot.md](personal-pilot.md) §2): **trinn
+  A**, en skjermet pilot på `utprøving` der bare systemarkitekter med eget
+  aktivt medlemskap har kalenderen, og først etter Peders nye ja **trinn
+  B**, `på` for alle medlemmene. Godkjenningen føres inn med en migrasjon
+  før trinn A; bryteren settes i appen (B8). Ingenting går automatisk fra A
+  til B, og begge reverseres med bryteren uten at noe slettes. Andre
+  fagmiljøer står av.
 - **Uten spor i endringsloggen** ([#601](https://github.com/peohol/ousfar/issues/601)):
   føringer for personalfunksjonene får `"bareSystemarkitekter": true` og vises
   bare for systemarkitektene, uten ny versjon, varsel eller melding om å
   oppdatere for andre (`docs/endringslogg.md` steg 4b). Når kalenderen tas i
-  bruk (P7), skrives én ny føring for alle; de gamle står urørt. Føringene fra
+  bruk (trinn B, B21), skrives én ny føring for alle; de gamle står urørt.
+  Under trinn A har føringene fortsatt `bareSystemarkitekter`. Føringene fra
   før feltet fantes, er nøytrale og står som de er.
 - **Forsiden** ([#599](https://github.com/peohol/ousfar/issues/599)) og
   **varslene på enheten** ([#600](https://github.com/peohol/ousfar/issues/600))
@@ -1451,17 +1463,18 @@ går parallelt.
 | **P4** | Vaktplankladden, vaktfordelingen på serveren, vaktbelastningen, lås, redigerbart forslag, samlet publisering og trygg tilbaketrekking (B19), kontrollert mot prototypen og fasiten | P3, #602 | A-gruppene REG, FOR, PUB, FKL og BEL; K-UI-1, K-MED-6, K-TIL-7, K-KLA-1–8, K-DAT-5 |
 | **P5** | Dagen i dag og Mine vakter, med kollegenes faktiske vakttall fra den publiserte planen (vakttallene tatt bort 2.12.2026, #687) | P4, #599 | A-NY-09, A-NY-10 og A-BEL-06 og relevante A-UX; K-UI-1, K-UI-4, K-KLA-1 |
 | **P6** | Påminnelser og varsel ved endring | P4, #600, B7, B10 | A-NY-11; K-UI-1, K-VAR-1–4 |
-| **P7** | Samlet produktaksept med syntetiske data i Sandkasse og det lokale testmiljøet, negativ tilgangskontroll, ytelse og mobil. Deretter avklaringen i §3.4 og, etter Peders ja, `på` for OUS Klinisk farmakologi. Første plan starter fra blanke ark | P1–P6 | Hele akseptmatrisen; §3.4 ført inn; Peders ja |
+| **P7** | Samlet produktaksept med syntetiske data i Sandkasse og det lokale testmiljøet, negativ tilgangskontroll, ytelse og mobil. Deretter avklaringen i §3.4 og aktiveringen for OUS Klinisk farmakologi i to trinn (B21): skjermet pilot (`utprøving`) etter Peders ja, og `på` etter et nytt ja. Første plan starter fra blanke ark | P1–P6 | Hele akseptmatrisen; §3.4 ført inn; Peders ja til hvert trinn |
 | **P8** | Avvikling av prototypen, etter verifisert pilot og særskilt beslutning, med kontroll av gamle utrullinger og historikk uten å gjengi innhold | P7 | Peders beslutning |
 
 **Status 3.12.2026:** P2–P6 er bygd og teknisk kontrollert, og den praktiske
 produktaksepten i Sandkasse 1.–3.12.2026 er gjennomført
 ([personal-produktaksept.md](personal-produktaksept.md), «P7 – praktisk
 produktaksept og avslutning»). Utviklingsfasen er avsluttet. Det som står
-igjen i P7, er avklaringen i §3.4 og §8.13, Peders ja, aktiveringen og
-praktisk prøving i piloten (iPhone og varsel ved endring med flere kontoer),
-samlet i #690. Personal aktiveres ikke med reelle opplysninger før det er
-gjort.
+igjen i P7, er avklaringen i §3.4 og §8.13, Peders ja, aktiveringen i to
+trinn (B21) og praktisk prøving (iPhone og varsel ved endring med flere
+kontoer, først i Sandkasse), samlet i #690 og
+[personal-pilot.md](personal-pilot.md). Personal aktiveres ikke med reelle
+opplysninger før det er gjort.
 
 Teknisk sammenslåing, produktaksept og godkjenning for reell bruk er
 separate beslutninger (§5). Hvert trinn etter P2b kan slås sammen og
@@ -1512,6 +1525,12 @@ fortsatt avklaringen med ansvarlig virksomhet (§3.4, §8.13).
 | --- | --- | --- |
 | B20 | Skal hver vakt kunne vurderes for seg («Vis vurdering»)? | Nei. Vinduet tas bort fra brukerflaten og erstattes av én kort, sammenfoldet forklaring, «Hvordan fordeles vaktene?», i fanen Vaktfordeling (§4, §8.8). Etterprøvbarheten ivaretas av fasitene, vaktbelastningen og motorens vurdering i testene |
 
+**Avgjort av Peder 3.12.2026** om innføringen (#690):
+
+| Nr. | Spørsmål | Avgjørelse |
+| --- | --- | --- |
+| B21 | Hvordan tas kalenderen i bruk i OUS Klinisk farmakologi? | I to separate trinn. **Trinn A, skjermet pilot (`utprøving`):** etter de nødvendige personvernavklaringene og Peders uttrykkelige ja, bare for systemarkitekter med aktivt medlemskap i fagmiljøet. Kalenderen starter fra blanke ark, medarbeidere og stillinger knyttes automatisk til medlemskapene, ingenting overføres fra Sandkasse, og øvrige ansatte ser ingen spor (K-SKJ-2), håndhevet på serveren. **Trinn B (`på`):** først etter at Peder har prøvd systemet og gitt et nytt, uttrykkelig ja. Dataene fra piloten bevares, og føringen i endringsloggen for alle kommer først da. Ingen automatisk overgang; begge trinn kan reverseres ved å slå av funksjonen uten å slette data. Eksisterende brytere og godkjenninger gjenbrukes ([personal-pilot.md](personal-pilot.md) §2) |
+
 Avgjørelsene føres inn i §6 (regler) eller her, med dato.
 
 ### 8.13 Før bruk med reelle opplysninger
@@ -1523,3 +1542,6 @@ innholdet i varslene (B7), visning av eksisterende profilbilde innenfor
 fagmiljøet, revisjonsspor for tilbaketrekking og hvem i virksomheten som er ansvarlig. Ingen
 import av regneark eller syntetisk historikk; første plan starter fra blanke
 ark. Prototypen arkiveres eller slettes først etter P8.
+
+Beslutningsgrunnlaget med anbefalinger, og hvilke avklaringer som trengs før
+trinn A og før trinn B, står i [personal-pilot.md](personal-pilot.md) §1.

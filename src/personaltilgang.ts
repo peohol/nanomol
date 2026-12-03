@@ -5,7 +5,8 @@
  * Personalfunksjonene vises bare i fagmiljøet den innloggede arbeider i, og
  * bare når hen har funksjonen `personal` der (`public.mine_funksjoner()`,
  * funksjonsbryterne i #598). Under utprøvingen er det bare systemarkitekter
- * som selv er aktive medlemmer av et testmiljø (K-SKJ-1). For alle andre
+ * som selv er aktive medlemmer av fagmiljøet (K-SKJ-1), i Sandkasse og i
+ * den skjermede piloten (trinn A, docs/personal-pilot.md). For alle andre
  * finnes ingenting: ingen meny, og adressen er nøyaktig som en ukjent
  * adresse (K-SKJ-2). Koden til sidene ligger i `src/personal/` og hentes
  * bare når den vises for noen med tilgang (K-SKJ-8); ingenting utenfor den
