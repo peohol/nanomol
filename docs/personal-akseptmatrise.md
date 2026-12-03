@@ -425,8 +425,8 @@ Peder tok bort vurderingen per vakt 3.12.2026 og erstattet den med ett trekkspil
 
 | Gruppe | Endret | Prøvd av | Står igjen |
 | --- | --- | --- | --- |
-| FKL | «Hvordan fordeles vaktene?» under «Lag forslag», lukket som standard, med bare hensynene som har vekt i fagmiljøets regler; endringstabellen er tekst; `Vurdering.tsx`, klientkallet og handlingen `vurdering` i endepunktet er tatt bort (avvises nå med `400` før tjenesterollen); forslagets merknad om udekkede plasser viser ikke lenger til en vurdering per plass (A-FKL-01–03, A-VAN-04) | `fordelingsforklaring.test.ts`, `kladdlag.test.tsx`, `fordelingsendepunkt.test.ts`, `tilgangsmatrise.test.ts`, `vurderingsgrunn.test.ts`, `kladd.test.ts`, K17, A4/A11/A16 | — |
-| PAA | De datoavhengige testene av påminnelsene bruker ulike arbeidsdager (`arbeidsdager`), også de tre testene der to dager tett på hverandre kunne bli samme mandag (#665) | `paaminnelser.test.ts` | — |
+| FKL | «Hvordan fordeles vaktene?» under «Lag forslag», lukket som standard, med bare hensynene som har vekt i fagmiljøets regler; endringstabellen er tekst; `Vurdering.tsx`, klientkallet og handlingen `vurdering` i endepunktet er tatt bort (avvises nå med `400` før tjenesterollen); forslagets merknad om udekkede plasser viser ikke lenger til en vurdering per plass, og sier bare at de ikke kan dekkes uten å bryte et hardt krav når dekningen er bevist høyest mulig; ellers at de ikke er dekket i dette forslaget (A-FKL-01–03, A-VAN-04) | `allocation.test.ts`, `fordelingsforklaring.test.ts`, `kladdlag.test.tsx`, `fordelingsendepunkt.test.ts`, `tilgangsmatrise.test.ts`, `vurderingsgrunn.test.ts`, `kladd.test.ts`, K17, A4/A11/A16 | — |
+| PAA | De datoavhengige databasetestene bruker ulike arbeidsdager fra én hjelper (`ulikeArbeidsdager`), også der to forskyvninger kunne bli samme dag over en helg, påsken eller julen, for samme eller ulike medarbeidere (#665) | `arbeidsdager.test.ts`, `paaminnelser.test.ts`, `tilgangsmatrise.test.ts` | — |
 
 ## Startverdier som ikke er vedtatt
 

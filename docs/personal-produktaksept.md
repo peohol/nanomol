@@ -718,14 +718,24 @@ gjort med flere separate kontoer.
 
 ### Teknisk opprydding
 
-- **#665 (datoavhengig test av påminnelsene):** feilen som ble meldt, ble
-  rettet i P7b (`arbeidsdager(18, 3)` gir tre ulike arbeidsdager). Ved
-  gjennomgangen ble tre tilsvarende tilfeller funnet i samme fil: to dager
-  med to eller én dags avstand (`arbeidsdag(10)`/`(12)`, `(11)`/`(13)` og
-  `(16)`/`(17)`) blir samme mandag når den første er en lørdag. De bruker nå
-  `arbeidsdager`. I de andre testfilene bygges dagene etter hverandre, eller
-  dagene som kan falle sammen, gjelder ulike medarbeidere eller bare
+- **#665 (datoavhengige tester):** feilen som ble meldt, ble rettet i P7b.
+  En helg eller helligdag skyver en dag frem til neste arbeidsdag, så to
+  ulike forskyvninger kan gi samme dag, for eksempel over påsken eller i
+  julen. Det gjelder også når dagene gjelder ulike medarbeidere, fordi en
+  status som Referent eller Vakt 1 er unik per dag, og fordi en vakt ikke kan
+  legges oppå en annen status uten å erstatte den. Ved gjennomgangen etter
+  ChatGPTs kontroll ble alle databasetestene som regner dager fra «i dag»,
+  gått gjennom. Påminnelsestestene (fire tilfeller) og tilgangsmatrisen (den
+  publiserte vakten og kladdvakten kunne bli samme mandag 28.12.2026) henter
+  nå dagene fra én felles hjelper som alltid gir ulike arbeidsdager
+  (`src/__tests__/personal/arbeidsdager.ts`). Hjelperen prøves for hver dag i
+  tre år, og eksplisitt over påsken 2027 og julen 2026. De andre testfilene
+  bygger dagene etter hverandre, bruker én dag per test, eller prøver bare
   endringer som skal avvises.
+- **Merknaden om udekkede plasser** sier at plassene ikke kan dekkes uten å
+  bryte et hardt krav bare når dekningen er bevist høyest mulig. Hadde en dag
+  for mange kombinasjoner til å prøve alle, står det at plassene ikke er
+  dekket i dette forslaget. Begge prøves i motortestene.
 - **Funnet fra P7b** om «Publiser forslag» rett etter en endring: meldingen
   er nå «Kladden er endret siden du så den …», uten å nevne en bekreftelse;
   avvisningen står, fordi den hindrer publisering av en annen kladd enn den

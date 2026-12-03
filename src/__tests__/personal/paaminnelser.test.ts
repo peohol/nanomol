@@ -12,10 +12,11 @@
  * medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays, weekdayIndex } from '@delt/personal/dates'
 import { reminderErrors, type Reminder } from '@delt/personal/reminders'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap } from '../hjelp/persongalleri'
+import { arbeidsdagFra, arbeidsdag as arbeidsdagEtter, arbeidsdager as arbeidsdagerEtter } from './arbeidsdager'
 import { ALT_PUBLISERT, PILOT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, syntetiskFagmiljo, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -75,19 +76,9 @@ async function sett(person: string, medarbeider: string, dato: string, status: s
   await p.kall(person, ENDRE, [fagmiljo, JSON.stringify([{ medarbeider, dato, revisjon: celle?.revisjon ?? null, status, ...ekstra }])])
 }
 
-/** Den første hverdagen uten helligdag fra og med `dato`. */
-function arbeidsdagFra(dato: string): string {
-  let d = dato
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
-}
-const arbeidsdag = (n: number) => arbeidsdagFra(addDays(iDag, n))
-/** `n` ulike arbeidsdager etter hverandre, den første minst `fra` dager frem (over en helg kan `arbeidsdag` gi samme dag). */
-function arbeidsdager(fra: number, n: number): string[] {
-  const ut = [arbeidsdag(fra)]
-  while (ut.length < n) ut.push(arbeidsdagFra(addDays(ut.at(-1)!, 1)))
-  return ut
-}
+const arbeidsdag = (n: number) => arbeidsdagEtter(iDag, n)
+/** `n` ulike arbeidsdager etter hverandre, den første minst `fra` dager frem (over en helg eller påsken kan `arbeidsdag` gi samme dag). */
+const arbeidsdager = (fra: number, n: number) => arbeidsdagerEtter(iDag, fra, n)
 
 /** Den siste søndagen i måneden (1–12) i året: sommertiden begynner i mars og slutter i oktober i Europa. */
 function sisteSondag(aar: number, maned: number): string {
@@ -430,8 +421,8 @@ describe('varsel ved endring i egen publisert plan (B10)', () => {
   it('går ikke for egne endringer, andre statuser, merknader eller fritak', async () => {
     const kari = id('Kari Testesen')
     await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', true)`)
-    // Tre ulike dager for Kari, så ingen av endringene skriver over en annen.
-    const [dag, hjemme, borteDag] = arbeidsdager(18, 3) as [string, string, string]
+    // Fire ulike dager, så ingen av endringene skriver over en annen, og Pias Referent ikke faller på Karis dag (Referent er unik per dag, #665).
+    const [dag, hjemme, borteDag, piasDag] = arbeidsdager(18, 4) as [string, string, string, string]
     await sett(konto.planR, kari, dag, S_ID.referent)
     await glem('kalenderendring')
     // Egen endring av en status uten oppgave.
@@ -444,9 +435,9 @@ describe('varsel ved endring i egen publisert plan (B10)', () => {
     await p.kall(konto.adminR, 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [R, kari, borteDag, borte.revisjon, borte.fritak_revisjon])
     expect(await varsler('kalenderendring')).toEqual([])
     // En annen uten valget får ingenting.
-    await sett(konto.planR, id('Pia Testesen'), arbeidsdag(21), S_ID.referent)
+    await sett(konto.planR, id('Pia Testesen'), piasDag, S_ID.referent)
     expect(await varsler('kalenderendring')).toEqual([])
-    for (const [m, d] of [[kari, dag], [kari, hjemme], [kari, borteDag], [id('Pia Testesen'), arbeidsdag(21)]] as const) await sett(konto.planR, m, d, null)
+    for (const [m, d] of [[kari, dag], [kari, hjemme], [kari, borteDag], [id('Pia Testesen'), piasDag]] as const) await sett(konto.planR, m, d, null)
     await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalenderendring', false)`)
   })
 })

@@ -453,6 +453,7 @@ describe('harde krav og dekning', () => {
     expect(p.uncovered[0]!.reasons.join(' ')).toMatch(/samme dag: Person o2/);
     expect(allValid(p.state)).toBe(true);
     expect(p.notes.join(' ')).toContain('1 plass kan ikke dekkes uten å bryte et hardt krav');
+    expect(p.notes.join(' ')).toContain('Dekningen er den høyest mulige');
   });
 
   it('kvalifikasjon og én status per dag respekteres: ingen dobbel vakt, og en med annen status får ikke vakt', () => {
@@ -518,6 +519,21 @@ describe('søkets grenser og trekk', () => {
     expect(new Set(p.state.entries.map((e) => `${e.date}|${e.personId}`)).size).toBe(p.state.entries.length);
     expect(allValid(p.state)).toBe(true);
     expect(p.notes.join(' ')).toContain('5 dager hadde for mange kombinasjoner');
+  });
+
+  it('avkortet søk med udekkede plasser: merknaden sier at de er udekket, ikke at de ikke kan dekkes (#672)', () => {
+    // Tolv medarbeidere og tretten plasser samme dag: minst én står udekket, og kombinasjonene er for mange til å prøve alle.
+    const people = ['a', 'b', 'c', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm'].map((id, n) => person(id, n % 2 ? 'lis' : 'overlege'));
+    const base = stateWith(people);
+    const task = newStatus('oppgave');
+    const s = { ...base, rules: { ...base.rules, statuses: [...base.rules.statuses, task], staffing: [...base.rules.staffing, { statusId: task.id, perWeekday: [11, 11, 11, 11, 11, 0, 0] as StaffingRequirement['perWeekday'], onHolidays: false }] } };
+    const p = propose(s, { from: '2027-01-04', to: '2027-01-04' });
+    const notes = p.notes.join(' ');
+    expect(p.uncovered.length).toBeGreaterThan(0);
+    expect(allValid(p.state)).toBe(true);
+    expect(notes).toContain('1 dag hadde for mange kombinasjoner');
+    expect(notes).toContain(`${p.uncovered.length === 1 ? '1 plass' : `${p.uncovered.length} plasser`} er ikke dekket i dette forslaget.`);
+    expect(notes).not.toContain('kan ikke dekkes');
   });
 
   it('vanlig bemanning: søket er fullstendig og dekningen bevist høyest mulig', () => {
