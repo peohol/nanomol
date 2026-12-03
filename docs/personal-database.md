@@ -90,8 +90,10 @@ personal.krev_tilgang(fagmiljø, handling)
   kvalifikasjonene avsluttes. Vaktandelene etter i dag fjernes også, selv om
   medlemskapet var avsluttet fra før. Før profilen slettes, tar
   `personal.bevar_stillinger` (utløser på `public.profiles`) vare på
-  stillingen i medarbeiderens tid til og med i dag i
-  `personal.tidligere_stillinger`, fordi kaskaden sletter
+  stillingen i medarbeiderens medlemsperioder i fagmiljøet, til og med i dag
+  og ikke i opphold, i `personal.tidligere_stillinger`; en stilling som
+  senere fjernes fra lista, huskes da i `intern.fjernede_stillinger` som for
+  stillingshistorikken. Det trengs fordi kaskaden sletter
   stillingshistorikken; `personal.forslagsgrunnlag` og `personal_grunnlag`
   bruker den, så fordelingen og vaktbelastningen for kollegene står uendret.
   Lagrede forslag har medarbeiderne som henvisninger (`{{person:<id>}}`,

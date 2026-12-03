@@ -82,8 +82,9 @@ overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
   registreringene, vaktandelene, påminnelsene og visningsvalgene etter dagen
   slettes, og kvalifikasjonene avsluttes, også når medlemskapet var avsluttet
   fra før. Det som står igjen bakover, er uten navn og konto og vises som
-  «Tidligere medarbeider»: dagene, vaktandelen og stillingen personen hadde,
-  datert, så kollegenes forventede vakter regnes som før. I loggene er det
+  «Tidligere medarbeider»: dagene, vaktandelen og stillingen personen hadde
+  mens hen var medlem, datert, så kollegenes forventede vakter regnes som
+  før, også om stillingen senere fjernes fra lista. I loggene er det
   ikke lenger noe som peker på personen, og lagrede vaktforslag har aldri
   navn (de viser til medarbeideren, og navnet slås opp når forslaget vises).
   Innstillingsloggen beholder tidligere endringer av vaktandelen som

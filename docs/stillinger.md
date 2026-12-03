@@ -91,7 +91,9 @@ styrer forventet antall vakter, så et bytte skal ikke skrive om tidligere dager
   med ID-en, så nytt navn eller ny kategori er den samme stillingen. Fjernes
   en stilling noen har hatt, huskes den med navnet i
   `intern.fjernede_stillinger`, og ID-en står i historikken, så vektene per
-  stilling for tidligere dager står. Lista i appen er bare de som finnes.
+  stilling for tidligere dager står. Det gjelder også en stilling som bare en
+  tidligere medarbeider i personalkalenderen har hatt, etter at kontoen er
+  slettet (`personal.tidligere_stillinger`, B9). Lista i appen er bare de som finnes.
 - **Lesingen er på serveren**, for funksjonene til personalkalenderen;
   nettleseren når ikke tabellene eller funksjonene:
   - `intern.stillingsperioder(brukere uuid[], periode_fra date, periode_til date)`

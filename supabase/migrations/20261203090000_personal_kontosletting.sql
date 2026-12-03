@@ -20,8 +20,8 @@
 --    profilen, og loggene har bare hvem som endret, som alt nulles;
 -- 3. slettes påminnelsesvalgene, «Vis som» og vaktplanansvaret med kontoen,
 --    som før;
--- 4. tas stillingen vare på bakover, datert og knyttet bare til medarbeideren
---    (`personal.tidligere_stillinger`), før kaskaden sletter
+-- 4. tas stillingen i medlemsperiodene vare på bakover, datert og knyttet
+--    bare til medarbeideren (`personal.tidligere_stillinger`), før kaskaden sletter
 --    stillingshistorikken med profilen. Fordelingen og vaktbelastningen regner
 --    da kollegenes forventede vakter som før (ChatGPT-kontrollen av PR #693);
 -- 5. fjernes vaktandelene etter i dag, også når medlemskapet var avsluttet
@@ -366,8 +366,9 @@ comment on table personal.tidligere_stillinger is
 revoke all on personal.tidligere_stillinger from public, anon, authenticated, service_role;
 
 -- Før profilen slettes, og dermed før kaskaden sletter stillingshistorikken og
--- kobler medarbeiderne fra kontoen: stillingen i hver medarbeiders tid i
--- kalenderen, til og med i dag.
+-- kobler medarbeiderne fra kontoen: stillingen i hver medarbeiders
+-- medlemsperioder i fagmiljøet, til og med i dag. Ingenting fra tiden
+-- utenfor (et opphold, eller etter at medlemskapet ble avsluttet).
 create function personal.bevar_stillinger()
 returns trigger
 language plpgsql
@@ -381,10 +382,12 @@ begin
   for m in
     select * from personal.medarbeidere x where x.bruker_id = old.id and x.syntetisk_navn is null
   loop
-    dag := greatest(personal.i_dag(m.fagmiljo_id), m.aktiv_fra);
+    dag := personal.i_dag(m.fagmiljo_id);
     insert into personal.tidligere_stillinger (medarbeider_id, fra, til, stilling_id)
     select m.id, s.fra, s.til, s.stilling_id
-    from intern.stillingsperioder(array[old.id], m.aktiv_fra, dag) s
+    from personal.medarbeiderperioder p
+    cross join lateral intern.stillingsperioder(array[old.id], p.fra, least(coalesce(p.til, dag), dag)) s
+    where p.medarbeider_id = m.id and p.fra <= dag
     on conflict do nothing;
   end loop;
   return old;
@@ -523,5 +526,33 @@ begin
         and personal.reell_rolle(v.fagmiljo_id, v.bruker_id) is not null
     ), '[]'::jsonb)
   );
+end;
+$$;
+
+-- En stilling som fjernes fra lista, huskes også når bare en tidligere
+-- medarbeider i personalkalenderen har hatt den (B9): stillingshistorikken
+-- gikk med kontoen, men `personal.tidligere_stillinger` viser fortsatt til
+-- den, og vekten og navnet trengs for kollegenes historikk. Ellers som i
+-- 20261128094000_stillingshistorikk.sql.
+create or replace function intern.stilling_fjernet()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (select 1 from intern.stillingshistorikk h where h.stilling_id = old.id)
+    or exists (select 1 from personal.tidligere_stillinger t where t.stilling_id = old.id) then
+    insert into intern.fjernede_stillinger (id, navn, kategori, fjernet_av)
+    values (
+      old.id,
+      old.navn,
+      (select k.navn from public.stillingskategorier k where k.id = old.kategori_id),
+      (select auth.uid())
+    )
+    on conflict (id) do update set navn = excluded.navn, kategori = excluded.kategori,
+      fjernet_kl = excluded.fjernet_kl, fjernet_av = excluded.fjernet_av;
+  end if;
+  return null;
 end;
 $$;

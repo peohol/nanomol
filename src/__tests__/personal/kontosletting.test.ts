@@ -31,9 +31,9 @@ let K: string
 let iDag: string
 let lis: string
 let overlege: string
-const konto = { ada: '', lise: '', ola: '', per: '', paal: '', vera: '' }
-const medarbeider: Record<keyof typeof konto, string> = { ada: '', lise: '', ola: '', per: '', paal: '', vera: '' }
-const ETTERNAVN = { ada: 'Adamsen', lise: 'Lisebakk', ola: 'Olavsrud', per: 'Perlund', paal: 'Paalsby', vera: 'Veraas' } as const
+const konto = { ada: '', lise: '', ola: '', per: '', paal: '', vera: '', siv: '' }
+const medarbeider: Record<keyof typeof konto, string> = { ada: '', lise: '', ola: '', per: '', paal: '', vera: '', siv: '' }
+const ETTERNAVN = { ada: 'Adamsen', lise: 'Lisebakk', ola: 'Olavsrud', per: 'Perlund', paal: 'Paalsby', vera: 'Veraas', siv: 'Sivertsen' } as const
 
 /** Som superbruker uten utløsere: for å sette opp tidligere dager. */
 const utenUtlosere = (sql: string, parametre: unknown[] = []) =>
@@ -72,14 +72,15 @@ async function personalTekst(): Promise<string> {
 beforeAll(async () => {
   p = await byggPersonaldatabase()
   iDag = (await p.db.query<{ d: string }>(`select intern.stillingsdag()::text as d`)).rows[0]!.d
-  const stilling = async (navn: string) => (await p.db.query<{ id: string }>('select id from public.stillinger where navn = $1', [navn])).rows[0]!.id
-  lis = await stilling('LIS')
-  overlege = await stilling('Overlege')
+  // Egne stillinger, så testen kan fjerne dem fra lista: «LIS» har bare Lise hatt.
+  const leger = (await p.db.query<{ id: string }>(`select id from public.stillingskategorier where navn = 'Leger'`)).rows[0]!.id
+  lis = await p.kall<string>('systemarkitekt', `select public.lagre_stilling(null, $1, 'Test-LIS')`, [leger])
+  overlege = await p.kall<string>('systemarkitekt', `select public.lagre_stilling(null, $1, 'Test-overlege')`, [leger])
   for (const k of Object.keys(konto) as (keyof typeof konto)[]) {
     konto[k] = await opprettBruker(p.db, { brukernavn: `test.b9${k}`, fornavn: k[0]!.toUpperCase() + k.slice(1), etternavn: ETTERNAVN[k], rolle: 'user' })
   }
   K = await opprettFagmiljo(p.db, { nokkel: 'test-kontosletting', navn: 'Kontosletting (syntetisk)', administrator: konto.ada })
-  for (const k of ['lise', 'ola', 'per', 'paal', 'vera'] as const) await opprettMedlem(p.db, konto[k], K, { primaer: true })
+  for (const k of ['lise', 'ola', 'per', 'paal', 'vera', 'siv'] as const) await opprettMedlem(p.db, konto[k], K, { primaer: true })
   await p.somServer((tx) => tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal', $1, 'Syntetisk godkjenning i testen')`, [K]))
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Syntetisk fagmiljø i testen')`, [K])
   // Én Vakt 1 hver dag, ingen Vakt 2, vekt LIS 2 og overlege 1.
@@ -152,6 +153,61 @@ describe('slettet konto: det kollegene har bakover (B9)', () => {
       { fra: addDays(iDag, -30), til: addDays(iDag, -11), stilling_id: overlege },
       { fra: addDays(iDag, -10), til: iDag, stilling_id: lis },
     ])
+  })
+
+  it('beholder vekten når stillingen fjernes fra lista etter slettingen, eller før (K-MED-6)', async () => {
+    // Bare Lise, hvis konto er slettet, har hatt «Test-LIS»: stillingen huskes likevel med navnet.
+    expect(await p.kall('systemarkitekt', 'select public.fjern_stilling($1, null)', [lis])).toBe(0)
+    expect((await p.db.query('select navn from intern.fjernede_stillinger where id = $1', [lis])).rows).toEqual([{ navn: 'Test-LIS' }])
+    let n = await forventet()
+    expect(n.get(medarbeider.lise)).toBeCloseTo(5 + 20 / 3, 6)
+    expect(n.get(medarbeider.ola)).toBeCloseTo(5 + 10 / 3, 6)
+
+    // Motsatt rekkefølge: Ola får en annen stilling fra i dag (av den lokale administratoren, B14), «Test-overlege»
+    // fjernes mens historikken hans viser til den, og så slettes kontoen.
+    const annen = (await p.db.query<{ id: string }>(`select id from public.stillinger where navn = 'Overlege'`)).rows[0]!.id
+    await p.kall(konto.ada, 'select public.sett_stilling($1, $2)', [konto.ola, annen])
+    expect(await p.kall('systemarkitekt', 'select public.fjern_stilling($1, null)', [overlege])).toBe(0)
+    expect(await feilFra(() => slett(konto.ola))).toBeNull()
+    n = await forventet()
+    expect(n.get(medarbeider.lise)).toBeCloseTo(5 + 20 / 3, 6)
+    expect(n.get(medarbeider.ola)).toBeCloseTo(5 + 10 / 3, 6)
+  })
+
+  it('tar bare vare på stillingen i medlemsperiodene, også med opphold og gjeninntreden', async () => {
+    // Siv var medlem for 30–25 dager siden og igjen fra for 5 dager siden; i oppholdet byttet hen stilling to ganger.
+    const m = medarbeider.siv
+    await utenUtlosere('delete from personal.medarbeiderperioder where medarbeider_id = $1', [m])
+    await utenUtlosere('insert into personal.medarbeiderperioder (medarbeider_id, fra, til) values ($1, $2, $3), ($1, $4, null)', [
+      m,
+      addDays(iDag, -30),
+      addDays(iDag, -25),
+      addDays(iDag, -5),
+    ])
+    const annen = (await p.db.query<{ id: string }>(`select id from public.stillinger where navn = 'Kjemiker'`)).rows[0]!.id
+    const lege = (await p.db.query<{ id: string }>(`select id from public.stillinger where navn = 'LIS'`)).rows[0]!.id
+    await utenUtlosere('delete from intern.stillingshistorikk where bruker_id = $1', [konto.siv])
+    await utenUtlosere(`insert into intern.stillingshistorikk (bruker_id, fra, stilling_id) values ($1, null, $2), ($1, $3, $4), ($1, $5, $2)`, [
+      konto.siv,
+      lege,
+      addDays(iDag, -20),
+      annen,
+      addDays(iDag, -10),
+    ])
+    await utenUtlosere('update public.profiles set stilling_id = $2 where id = $1', [konto.siv, lege])
+
+    expect(await feilFra(() => slett(konto.siv))).toBeNull()
+
+    const { rows } = await p.db.query<{ fra: string; til: string; stilling_id: string }>(
+      'select fra::text, til::text, stilling_id from personal.tidligere_stillinger where medarbeider_id = $1 order by fra',
+      [m],
+    )
+    // Ingenting fra oppholdet, da hen var kjemiker.
+    expect(rows).toEqual([
+      { fra: addDays(iDag, -30), til: addDays(iDag, -25), stilling_id: lege },
+      { fra: addDays(iDag, -5), til: iDag, stilling_id: lege },
+    ])
+    expect((await grunnlag(p, konto.ada, K)).medarbeidere.find((x) => x.id === m)).toMatchObject({ stilling: lege, aktiv_til: iDag })
   })
 })
 
