@@ -282,7 +282,6 @@ const under = (m: Miljo) => Object.entries(m.roller).filter(([, r]) => RANG[r] <
  * endepunktet tar imot, så en ny handling må stå her.
  */
 const ENDEPUNKTET: Record<(typeof HANDLINGER)[number], { kropp: (k: Kontekst) => object; kall: string[]; endrer: string[] }> = {
-  vurdering: { kropp: (k) => ({ handling: 'vurdering', dato: k.dag, status: S_ID.duty1 }), kall: ['personal_fordelingsgrunnlag'], endrer: [] },
   belastning: { kropp: (k) => ({ handling: 'belastning', fra: k.dag, til: addDays(k.dag, 6) }), kall: ['personal_fordelingsgrunnlag'], endrer: [] },
   forslag: {
     kropp: (k) => ({ fra: iDag, til: addDays(k.dag, 4), modus: 'repair', forventetRevisjon: k.kladdrevisjon }),

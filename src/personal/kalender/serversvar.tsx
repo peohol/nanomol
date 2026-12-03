@@ -1,12 +1,11 @@
 /**
- * Et svar fra serveren som bygger på kalenderen (vurderingen og
- * vaktbelastningen, P4d): hentet for én forespørsel (`nokkel`) og på nytt når
+ * Et svar fra serveren som bygger på kalenderen (vaktbelastningen, P4d): hentet for én forespørsel (`nokkel`) og på nytt når
  * det kalenderen bygger på, endres (registreringene, kladden, dagen i dag og
  * `endringsklokke`, også for det som ikke er hentet), og ved «Prøv igjen».
  * Ingen polling.
  *
  * Et svar vises bare for forespørselen det ble hentet for: ved et nytt
- * tidsrom eller en ny plass vises ingenting til det nye svaret er kommet. For
+ * tidsrom vises ingenting til det nye svaret er kommet. For
  * den samme forespørselen står det forrige svaret, merket som gammelt, mens
  * et nytt hentes og når hentingen feiler (`Svarstatus`). Et svar på en eldre
  * henting tas aldri i bruk. Avviser serveren tilgangen (401, 403, 404), fjernes

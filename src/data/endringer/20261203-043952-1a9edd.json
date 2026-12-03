@@ -1,0 +1,16 @@
+{
+  "id": "20261203-043952-1a9edd",
+  "semver": "patch",
+  "opprettet": "2026-12-03T04:39:52Z",
+  "sammendrag": "Vaktfordeling: én kort forklaring i stedet for vurderingen av hver vakt",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Vinduet som åpnet seg ved trykk på en vakt i endringene i Vaktfordeling, er tatt bort. Endringene står som før, men åpner ingenting.",
+    "Under «Lag forslag» står i stedet «Hvordan fordeles vaktene?», lukket til du åpner den, med en kort forklaring av hva fordelingen tar hensyn til."
+  ],
+  "bareSystemarkitekter": true
+}

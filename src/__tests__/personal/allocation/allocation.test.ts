@@ -452,7 +452,7 @@ describe('harde krav og dekning', () => {
     expect(p.uncovered[0]!.reasons.join(' ')).toMatch(/Ikke til stede.*Person l1, Person l2, Person o1/);
     expect(p.uncovered[0]!.reasons.join(' ')).toMatch(/samme dag: Person o2/);
     expect(allValid(p.state)).toBe(true);
-    expect(p.notes.join(' ')).toContain('1 plasser kan ikke dekkes');
+    expect(p.notes.join(' ')).toContain('1 plass kan ikke dekkes uten å bryte et hardt krav');
   });
 
   it('kvalifikasjon og én status per dag respekteres: ingen dobbel vakt, og en med annen status får ikke vakt', () => {

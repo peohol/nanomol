@@ -14,7 +14,7 @@
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
-import { FORELDET, vakttyper } from '@delt/personal/kladd'
+import { FORELDET, medRevisjon, publiseringsplan, vakttyper, vaktensOpphav } from '@delt/personal/kladd'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { objekt } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
@@ -393,18 +393,27 @@ describe('skjermingen av vaktfritaket (A-FRI-04, A-FRI-05, K-TIL-7)', () => {
   })
 })
 
-describe('vurderingen av en plass (A-FKL-01/02)', () => {
-  const vurdering = (person: Person, dato: string, status: string = S_ID.duty1) => post(person, { fagmiljo: p.S, handling: 'vurdering', dato, status })
-  type Svar = {
-    plasser: { personId: string | null; opphav?: string; kandidater: { personId: string; verdict: string; delta?: number; reason?: string }[] }[]
-    andre: { personId: string; name: string; grunn: string; problem?: string; opphav?: string }[]
-    detaljert: boolean
-  }
-  const gi = (r: { svar: Record<string, unknown> }) => r.svar.vurdering as Svar
+describe('etterprøvbarheten uten «Vis vurdering» (#672, A-FKL-01/03)', () => {
   const kladden = async () => lesKladdsvar(await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])).kladd!
-  const opphav = async (dato: string, status: string = S_ID.duty1) => gi(await vurdering('adminB', dato, status)).plasser.map((x) => [x.personId, x.opphav])
+  /** Hvem som har vakt 1 dagen, og hvordan vakten kom dit, etter kladden slik databasen lagret den. */
+  const opphav = async (dato: string) => {
+    const k = await kladden()
+    return k.celler.filter((c) => c.date === dato && c.ny?.statusId === S_ID.duty1).map((c) => [c.personId, vaktensOpphav(k.forslag, c, dato)])
+  }
 
-  it('skiller vakter forslaget satte fra vakter endret for hånd etterpå, også når den samme legges inn igjen (A-FKL-03)', async () => {
+  it('den tidligere vurderingen av en plass er ingen handling lenger, og avvises før tjenesterollen', async () => {
+    const kall: string[] = []
+    forKall = async (f) => void kall.push(f)
+    for (const person of ['adminB', 'arkitektB', 'vanligB'] as const)
+      expect(await post(person, { fagmiljo: p.S, handling: 'vurdering', dato: dag[0], status: S_ID.duty1 }), person).toMatchObject({
+        status: 400,
+        svar: { feil: 'Ukjent forespørsel.' },
+      })
+    expect((await post('adminB', { fagmiljo: p.S, handling: 'noe annet', fra: dag[0], til: dag[1] })).status).toBe(400)
+    expect(kall).toEqual([])
+  })
+
+  it('kladden skiller fortsatt vakter forslaget satte fra vakter endret for hånd etterpå, også når den samme legges inn igjen (A-FKL-03)', async () => {
     expect((await post('adminB', periode({ til: dag[1] }))).status).toBe(200)
     const k = await kladden()
     expect(k.forslag?.celleklokke).toEqual(expect.any(Number))
@@ -417,7 +426,7 @@ describe('vurderingen av en plass (A-FKL-01/02)', () => {
 
     // Den samme medarbeideren tas ut og legges inn igjen for hånd: nå er det en manuell vakt, ikke fordelingens valg.
     await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [p.S, JSON.stringify([{ medarbeider: en.personId, dato: dag[0], revisjon: en.revisjon, fjern: true }])])
-    expect(await opphav(dag[0]!)).toEqual([[null, undefined]])
+    expect(await opphav(dag[0]!)).toEqual([])
     await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [p.S, JSON.stringify([{ medarbeider: en.personId, dato: dag[0], revisjon: null, erstatter_revisjon: null, status: S_ID.duty1 }])])
     expect(await opphav(dag[0]!)).toEqual([[en.personId, 'manuell']])
     expect(await opphav(dag[1]!)).toEqual([[to.personId, 'forslag']])
@@ -427,24 +436,7 @@ describe('vurderingen av en plass (A-FKL-01/02)', () => {
     expect(await opphav(dag[0]!)).toEqual([[en.personId, 'forslag']])
   })
 
-  it('en vakt i kladden uten forslag er lagt inn for hånd; låste og publiserte vakter står fast, uten plass (A-FKL-03)', async () => {
-    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [p.S, JSON.stringify([kladdvakt('Sanna Myhre', dag[2]!, S_ID.duty1)])])
-    expect(await opphav(dag[2]!)).toEqual([[id('Sanna Myhre'), 'manuell']])
-    // Låst i kladden: fordelingen endrer den ikke, og den er ingen plass å vurdere.
-    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [p.S, JSON.stringify([{ ...kladdvakt('Alma Berg', dag[3]!, S_ID.duty1), laast: true }])])
-    const laast = gi(await vurdering('adminB', dag[3]!))
-    expect(laast.plasser).toEqual([])
-    expect(laast.andre).toEqual([{ personId: id('Alma Berg'), name: 'Alma Berg', grunn: 'laast' }])
-    // Publisert uten tillatelse til å endre den.
-    await p.somServer((tx) => tx.query('delete from personal.kladder where fagmiljo_id = $1', [p.S]))
-    await settPublisertTil(p, ALT_PUBLISERT)
-    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[4], revisjon: null, status: S_ID.duty1 }])])
-    const publisert = gi(await vurdering('adminB', dag[4]!))
-    expect(publisert.plasser).toEqual([])
-    expect(publisert.andre).toEqual([{ personId: id('Alma Berg'), name: 'Alma Berg', grunn: 'publisert' }])
-  })
-
-  it('en åpen forslagsvakt der kvalifikasjonen er trukket tilbake etterpå, bryter reglene og fjernes; den er ikke publisert (A-FKL-03)', async () => {
+  it('en åpen forslagsvakt der kvalifikasjonen er trukket tilbake etterpå, stoppes før publisering og erstattes av «Oppdater forslaget»', async () => {
     expect((await post('adminB', periode({ til: dag[0] }))).status).toBe(200)
     const k = await kladden()
     const vakt = k.celler.find((c) => c.date === dag[0] && c.ny?.statusId === S_ID.duty1)!
@@ -457,98 +449,19 @@ describe('vurderingen av en plass (A-FKL-01/02)', () => {
     const for_ = (await medarbeider()).kvalifikasjoner.filter((q) => q.til === null).map((q) => q.status)
     try {
       await kvalifiser(for_.filter((x) => x !== S_ID.duty1))
-      const v = gi(await vurdering('adminB', dag[0]!))
-      // Plassen vurderes på nytt uten henne, og den gamle vakten står som et regelbrudd fordelingen fjerner, med opphavet.
-      expect(v.plasser.map((x) => x.personId)).toEqual([null])
-      expect(v.andre).toEqual([{ personId: vakt.personId, name: expect.any(String), grunn: 'ugyldig', problem: expect.stringMatching(/kvalifi/i), opphav: 'forslag' }])
-      // «Oppdater forslaget» gjør det vurderingen sa: vakten går til en kvalifisert medarbeider.
+      // Regelbruddet står i Vaktfordeling (`ugyldige`), og kladden kan ikke publiseres slik.
+      const oppforinger = (await kalender(p, 'adminB', iDag, dag[0]!)).oppforinger
+      const revisjoner = new Map(oppforinger.map((o) => [o.id, o.revisjon]))
+      const plan = publiseringsplan(tilstand(await grunnlag(p, 'adminB'), oppforinger), await kladden(), iDag, medRevisjon((e) => revisjoner.get(e.id)))
+      expect(plan.ugyldige.some((u) => /kvalifi/i.test(u))).toBe(true)
+      // «Oppdater forslaget»: vakten går til en kvalifisert medarbeider.
       expect((await post('adminB', periode({ til: dag[0], modus: 'repair' }))).status).toBe(200)
       const etter = (await kladden()).celler.filter((c) => c.date === dag[0] && c.ny?.statusId === S_ID.duty1).map((c) => c.personId)
       expect(etter).toHaveLength(1)
       expect(etter).not.toContain(vakt.personId)
-      expect(gi(await vurdering('adminB', dag[0]!)).andre).toEqual([])
     } finally {
       await kvalifiser(for_)
     }
-  })
-
-  it('vurderer plassene i forslaget med den som har vakten som valgt; tallene bare med fritaksmyndighet', async () => {
-    expect((await post('adminB', periode())).status).toBe(200)
-    const k = lesKladdsvar(await p.kall('adminB', 'select public.personal_kladd($1)', [p.S])).kladd!
-    const har = k.celler.filter((c) => c.date === dag[0] && c.ny?.statusId === S_ID.duty1).map((c) => c.personId)
-    const vpa = await vurdering('adminB', dag[0]!)
-    expect(vpa.status).toBe(200)
-    expect(gi(vpa).detaljert).toBe(false)
-    expect(gi(vpa).plasser.map((x) => x.personId).sort()).toEqual([...har].sort())
-    for (const plass of gi(vpa).plasser) {
-      expect(plass.kandidater.find((c) => c.verdict === 'chosen')?.personId).toBe(plass.personId)
-      expect(plass.kandidater.some((c) => c.verdict === 'possible')).toBe(true)
-      expect(plass.kandidater.every((c) => c.delta === undefined)).toBe(true)
-    }
-    expect(vpa.tekst).not.toMatch(/exempt|fritak|breakdown|forslagsgrunnlag|avtrykk/)
-    const admin = await vurdering('arkitektB', dag[0]!)
-    expect(gi(admin).detaljert).toBe(true)
-    expect(gi(admin).plasser.flatMap((x) => x.kandidater).some((c) => c.verdict === 'possible' && typeof c.delta === 'number')).toBe(true)
-  })
-
-  it('en vakt lagt i kladden for hånd vurderes slik den står, og et vaktfritak endrer ikke svaret uten fritaksmyndighet (K-TIL-7)', async () => {
-    await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
-      p.S,
-      JSON.stringify([{ medarbeider: id('Sanna Myhre'), dato: dag[3], revisjon: null, erstatter_revisjon: null, status: S_ID.duty1 }]),
-    ])
-    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dag[3], revisjon: null, status: S_ID.away }])])
-    const for_ = await vurdering('adminB', dag[3]!)
-    const sanna = gi(for_).plasser.find((x) => x.personId === id('Sanna Myhre'))!
-    expect(sanna.kandidater[0]).toMatchObject({ personId: id('Sanna Myhre'), verdict: 'chosen' })
-    // Alma er borte den dagen: hun kan ikke ha vakten, og årsaken er den alle ser.
-    expect(sanna.kandidater.find((c) => c.personId === id('Alma Berg'))?.verdict).toMatch(/busy|blocked/)
-
-    const borte = (await kalender(p, 'arkitektB', dag[3]!, dag[3]!)).oppforinger.find((o) => o.medarbeider === id('Alma Berg'))!
-    await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [p.S, id('Alma Berg'), dag[3], borte.revisjon, borte.fritak_revisjon])
-    expect((await vurdering('adminB', dag[3]!)).tekst).toBe(for_.tekst)
-  })
-
-  /** Lager forslaget på nytt for en lengre periode før hver av de første `ganger` lesingene av grunnlaget. */
-  function byttForslagetUnderveis(ganger: number) {
-    const lesinger: string[] = []
-    let endrer = false
-    forKall = async (f) => {
-      if (endrer || f !== 'personal_fordelingsgrunnlag') return
-      lesinger.push(f)
-      if (lesinger.length > ganger) return
-      endrer = true
-      try {
-        expect((await post('adminB', periode({ til: dag[2 + 2 * lesinger.length] }))).status).toBe(200)
-      } finally {
-        endrer = false
-      }
-    }
-    return lesinger
-  }
-
-  it('vurderer med kladden lest sammen med grunnlaget når forslaget byttes mellom lesingene', async () => {
-    expect((await post('adminB', periode({ til: dag[2] }))).status).toBe(200)
-    const lesinger = byttForslagetUnderveis(1)
-    const underveis = await vurdering('adminB', dag[0]!)
-    expect(underveis.status).toBe(200)
-    // Én lesing til, med perioden fra kladden slik den sto i den første.
-    expect(lesinger).toHaveLength(2)
-    forKall = async () => {}
-    expect((await vurdering('adminB', dag[0]!)).tekst).toBe(underveis.tekst)
-  })
-
-  it('gir konflikt når forslaget byttes ved hver lesing', async () => {
-    expect((await post('adminB', periode({ til: dag[2] }))).status).toBe(200)
-    const lesinger = byttForslagetUnderveis(Infinity)
-    expect(await vurdering('adminB', dag[0]!)).toMatchObject({ status: 409, svar: { feil: KLADD_ANNEN, konflikt: true } })
-    expect(lesinger).toHaveLength(3)
-  })
-
-  it('avviser en passert dag, feil form og roller uten kalenderredigering', async () => {
-    expect(await vurdering('adminB', addDays(iDag, -1))).toMatchObject({ status: 422, svar: { feil: 'Passerte dager vurderes ikke.' } })
-    expect((await post('adminB', { fagmiljo: p.S, handling: 'vurdering', dato: dag[0] })).status).toBe(400)
-    expect((await post('adminB', { fagmiljo: p.S, handling: 'noe annet', fra: dag[0], til: dag[1] })).status).toBe(400)
-    expect((await vurdering('vanligB', dag[0]!)).status).toBe(403)
   })
 })
 
@@ -595,15 +508,14 @@ describe('vaktbelastningen (A-BEL-01–05)', () => {
   })
 })
 
-describe('rollen når grunnlaget leses for vurderingen og belastningen (K-DAT-1, K-TIL-2, K-TIL-7)', () => {
+describe('rollen når grunnlaget leses for belastningen (K-DAT-1, K-TIL-2, K-TIL-7)', () => {
   const HANDLINGER = {
-    vurdering: (fagmiljo = p.S) => ({ fagmiljo, handling: 'vurdering', dato: dag[0], status: S_ID.duty1 }),
     belastning: (fagmiljo = p.S) => ({ fagmiljo, handling: 'belastning', fra: dag[0], til: dag[0] }),
   }
   /** «Vis som» for den lokale administratoren i Sandkasse (testmiljø): en lavere rolle, eller tilbake med `null`. */
   const visSom = (rolle: string | null) => p.kall('arkitektB', 'select public.personal_vis_som($1, $2, null)', [p.S, rolle])
   /** Tallene som bare roller med fritaksmyndighet får. */
-  const TALL = /"expected":\s*-?\d|"delta"|"breakdown"|"detaljert":true|"exemptionDetails":true/
+  const TALL = /"expected":\s*-?\d|"exemptionDetails":true/
 
   /** Alma Borte og Jonas med den publiserte vakten samme dag, med eller uten skjermet fritak for Alma. */
   async function borteOgVakt(fritak: boolean) {
@@ -651,8 +563,8 @@ describe('rollen når grunnlaget leses for vurderingen og belastningen (K-DAT-1,
     }
   })
 
-  it('med og uten skjermet fritak får vaktplanansvarlig det samme svaret, med kandidatene i samme rekkefølge; administratoren ser forskjellen', async () => {
-    const svar: Record<string, { vpa: string; admin: string }[]> = { vurdering: [], belastning: [] }
+  it('med og uten skjermet fritak får vaktplanansvarlig det samme svaret; administratoren ser forskjellen', async () => {
+    const svar: Record<string, { vpa: string; admin: string }[]> = { belastning: [] }
     for (const fritak of [false, true]) {
       await borteOgVakt(fritak)
       for (const [navn, kropp] of Object.entries(HANDLINGER)) svar[navn]!.push({ vpa: (await post('adminB', kropp())).tekst, admin: (await post('arkitektB', kropp())).tekst })

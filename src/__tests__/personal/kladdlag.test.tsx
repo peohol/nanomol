@@ -101,7 +101,7 @@ let iDag: string
 const dag: string[] = []
 const ider = new Map<string, string>()
 const id = (navn: string) => ider.get(navn)!
-/** Handlingen i hvert kall til fordelingsendepunktet (forslag, vurdering eller belastning). */
+/** Handlingen i hvert kall til fordelingsendepunktet (forslag eller belastning). */
 const fordelingskall: string[] = []
 /** Det neste kallet med handlingen venter på løftet, eller svarer med statuskoden i stedet. */
 const fordelingsvar = new Map<string, Promise<void> | number>()
@@ -1470,20 +1470,26 @@ describe('kladden i kalenderen', () => {
       return { tabell, kolonner: within(tabell).getAllByRole('columnheader').map(navn) }
     }
 
-    it('«Vis vurdering» viser den som har plassen og at den er endret for hånd, uten tall for vaktplanansvarlig, og belastningen viser kladden uten forventet antall', async () => {
+    it('endringene åpner ingen vurdering, «Hvordan fordeles vaktene?» er lukket og forklarer fordelingen, og belastningen viser kladden uten forventet antall', async () => {
       await kladdcelle('Alma Berg', dag[0]!, V1)
       const u = await visFanen()
       await screen.findByText(/1 endring\./)
-      await u.click(screen.getByRole('button', { name: /Vis vurdering av vakt 1/ }))
-      const dialog = within(await screen.findByRole('dialog'))
-      const alma = (await dialog.findByText('Alma Berg')).closest('section') as HTMLElement
-      // Lagt i kladden for hånd, uten forslag: ikke presentert som fordelingens valg (A-FKL-03).
-      expect(within(alma).getByText('Endret for hånd')).toBeTruthy()
-      expect(within(alma).getByText(/ikke valgt av fordelingen/)).toBeTruthy()
-      expect(dialog.queryByText('Automatisk forslag')).toBeNull()
-      expect(dialog.queryByText(/samlede målene/)).toBeNull()
-      expect(dialog.getAllByRole('listitem').some((li) => li.dataset.dom === 'possible' && /\d/.test(li.textContent ?? ''))).toBe(false)
-      await u.click(dialog.getByRole('button', { name: /^Lukk/ }))
+      // Cellene i endringene er tekst, ikke knapper som åpner en vurdering (#672).
+      const endringer = screen.getByRole('table', { name: 'Endringene i kladden' })
+      expect(within(endringer).getByText('Alma')).toBeTruthy()
+      expect(within(endringer).queryAllByRole('button')).toEqual([])
+      expect(screen.queryByText(/Vis vurdering/)).toBeNull()
+      // Forklaringen er lukket til den åpnes, og nevner verken tall eller en beste plan.
+      const forklaring = screen.getByText('Hvordan fordeles vaktene?').closest('details') as HTMLDetailsElement
+      expect(forklaring.open).toBe(false)
+      await u.click(screen.getByText('Hvordan fordeles vaktene?'))
+      await waitFor(() => expect(forklaring.open).toBe(true))
+      expect(within(forklaring).getByText(/dekke flest mulig vakter/)).toBeTruthy()
+      expect(within(forklaring).getByText(/Låste vakter, og publiserte vakter uten tillatelse/)).toBeTruthy()
+      expect(within(forklaring).getAllByRole('listitem').length).toBeGreaterThan(1)
+      expect(within(forklaring).getByText(/ikke nødvendigvis den beste mulige/)).toBeTruthy()
+      expect(forklaring.textContent).not.toMatch(/\d/)
+      expect(fordelingskall).not.toContain('vurdering')
 
       const { tabell, kolonner } = await belastningskolonner()
       expect(kolonner).toEqual(['Medarbeider', 'Vakter fra før', 'Endring', 'Vakter etter publisering'])
@@ -1504,20 +1510,18 @@ describe('kladden i kalenderen', () => {
       await waitFor(() => expect(antall(handling)).toBeGreaterThan(for_))
     }
 
-    it('belastningen og en åpen vurdering hentes på nytt når kalenderen er endret der den ikke er hentet, når grunnlaget endres og ved ny tilkobling', async () => {
+    it('belastningen hentes på nytt når kalenderen er endret der den ikke er hentet, når grunnlaget endres og ved ny tilkobling', async () => {
       await kladdcelle('Alma Berg', dag[0]!, V1)
-      const u = await visFanen()
+      await visFanen()
       await belastningskolonner()
-      await u.click(screen.getByRole('button', { name: /Vis vurdering av vakt 1/ }))
-      await within(await screen.findByRole('dialog')).findByText('Alma Berg')
       for (const [hva, gjor] of [
         ['en måned som ikke er hentet', () => act(() => t.ringer?.(1, { maned: addDays(dag[0]!, 200) }))],
         ['grunnlaget (kvalifikasjoner, vaktandel)', () => act(() => t.ringer?.(1, null))],
         ['ny tilkobling', () => act(() => t.status?.('tilkoblet'))],
       ] as const) {
-        const for_ = [antall('belastning'), antall('vurdering')]
+        const for_ = antall('belastning')
         gjor()
-        await waitFor(() => expect([antall('belastning') > for_[0]!, antall('vurdering') > for_[1]!], hva).toEqual([true, true]))
+        await waitFor(() => expect(antall('belastning'), hva).toBeGreaterThan(for_))
       }
     })
 
@@ -1557,36 +1561,28 @@ describe('kladden i kalenderen', () => {
       expect((await belastningskolonner()).tabell.closest('[data-gammelt]')).toBeNull()
     })
 
-    it('en avvist tilgang fjerner tallene og bekrefter rollen på nytt, for belastningen og vurderingen', async () => {
+    it('en avvist tilgang fjerner tallene i belastningen og bekrefter rollen på nytt', async () => {
       for (const kode of [401, 403, 404]) {
         await kladdcelle('Alma Berg', dag[0]!, V1)
-        const u = await visFanen()
+        await visFanen()
         await belastningskolonner()
-        await u.click(screen.getByRole('button', { name: /Vis vurdering av vakt 1/ }))
-        const dialog = within(await screen.findByRole('dialog'))
-        await dialog.findByText('Alma Berg')
         hentGrunnlag.mockClear()
         fordelingsvar.set('belastning', kode)
-        fordelingsvar.set('vurdering', kode)
         act(() => t.ringer?.(1, null))
         await waitFor(() => expect(screen.queryByRole('table', { name: /^Vaktbelastning for/ }), String(kode)).toBeNull())
-        await waitFor(() => expect(dialog.queryByText('Alma Berg'), String(kode)).toBeNull())
         expect(hentGrunnlag, String(kode)).toHaveBeenCalled()
         await p.somServer((tx) => tx.query('delete from personal.kladder where fagmiljo_id = $1', [p.S]))
       }
     })
 
-    it('med fritaksmyndighet har vurderingen tallene og belastningen forventet antall og avviket', async () => {
+    it('med fritaksmyndighet har belastningen forventet antall og avviket', async () => {
       await kladdcelle('Alma Berg', dag[0]!, V1)
-      const u = await visFanen('arkitektB')
+      await visFanen('arkitektB')
       await screen.findByText(/1 endring\./)
       const { kolonner } = await belastningskolonner()
       expect(kolonner).toEqual(['Medarbeider', 'Vakter fra før', 'Endring', 'Vakter etter publisering', 'Forventet', 'Avvik'])
       expect(screen.queryByText(/vises bare for den som har myndighet over vaktfritak/)).toBeNull()
       expect(screen.getAllByText(/for få|for mange|som forventet/).length).toBeGreaterThan(0)
-      await u.click(screen.getByRole('button', { name: /Vis vurdering av vakt 1/ }))
-      const dialog = within(await screen.findByRole('dialog'))
-      await dialog.findByText(/de samlede målene ville endret seg/)
     })
   })
 })

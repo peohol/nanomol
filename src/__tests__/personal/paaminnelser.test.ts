@@ -245,7 +245,8 @@ describe('valgene (A-NY-11)', () => {
 describe('planleggingen (K-VAR-1, K-VAR-2)', () => {
   it('planlegger påminnelsene for egne publiserte oppgaver, til rett tid i fagmiljøets tidssone', async () => {
     const kari = id('Kari Testesen')
-    const dag = arbeidsdag(10)
+    // To ulike arbeidsdager: `arbeidsdag(10)` og `arbeidsdag(12)` er samme mandag når den første er en lørdag (#665).
+    const [dag, hjemme] = arbeidsdager(10, 2) as [string, string]
     await lagre(konto.kollegaR, [
       { status: S_ID.referent, dager: 0, kl: '08:00' },
       { status: S_ID.referent, dager: 1, kl: '15:30' },
@@ -269,7 +270,7 @@ describe('planleggingen (K-VAR-1, K-VAR-2)', () => {
     await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalender', true)`)
     expect((await varsler('kalender', konto.kollegaR)).map((x) => x.tillatt)).toEqual([true, true])
     // Bare for oppgaver: en annen egen status gir ingen påminnelse, og ingen andre får Karis.
-    await sett(konto.kollegaR, kari, arbeidsdag(12), S_ID.homeOffice)
+    await sett(konto.kollegaR, kari, hjemme, S_ID.homeOffice)
     expect(await varsler('kalender', konto.kollegaR)).toHaveLength(2)
     expect((await varsler('kalender')).every((x) => x.bruker_id === konto.kollegaR)).toBe(true)
     await p.kall(konto.kollegaR, `select public.sett_enhetsvarselvalg('kalender', false)`)
@@ -278,8 +279,7 @@ describe('planleggingen (K-VAR-1, K-VAR-2)', () => {
   it('avlyser og planlegger på nytt ved endring og bytte, og når valgene endres', async () => {
     const kari = id('Kari Testesen')
     const ola = id('Ola Testesen')
-    const dag = arbeidsdag(11)
-    const annen = arbeidsdag(13)
+    const [dag, annen] = arbeidsdager(11, 2) as [string, string]
     await lagre(konto.kollegaR, [{ status: S_ID.referent, dager: 0, kl: '08:00' }])
     await lagre(konto.annenR, [{ status: S_ID.referent, dager: 2, kl: '12:00' }])
     await sett(konto.planR, kari, dag, S_ID.referent)
@@ -399,7 +399,7 @@ describe('kontrollen rett før utsending (K-VAR-1, K-VAR-3)', () => {
 describe('varsel ved endring i egen publisert plan (B10)', () => {
   it('går til den som har valgt det, når en annen endrer en egen vakt eller oppgave', async () => {
     const kari = id('Kari Testesen')
-    const dag = arbeidsdag(16)
+    const [dag, neste] = arbeidsdager(16, 2) as [string, string]
     // Av som standard: ingen varsel.
     await sett(konto.planR, kari, dag, S_ID.referent)
     expect(await varsler('kalenderendring')).toEqual([])
@@ -421,9 +421,9 @@ describe('varsel ved endring i egen publisert plan (B10)', () => {
     const kl = await p.somServer(async (tx) => (await tx.query<{ s: number }>(`select extract(epoch from kl - now())::integer as s from intern.enhetsvarsler where formal = 'kalenderendring'`)).rows[0]!.s)
     expect(kl).toBe(120)
     await sett(konto.planR, kari, dag, S_ID.referent)
-    await sett(konto.planR, kari, arbeidsdag(17), S_ID.referent)
+    await sett(konto.planR, kari, neste, S_ID.referent)
     expect(await varsler('kalenderendring')).toHaveLength(1)
-    await sett(konto.planR, kari, arbeidsdag(17), null)
+    await sett(konto.planR, kari, neste, null)
     await sett(konto.planR, kari, dag, null)
   })
 

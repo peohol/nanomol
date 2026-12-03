@@ -169,74 +169,6 @@
   font-size: var(--tekst-liten);
 }
 
-/* En celle i endringene åpner vurderingen av plassene (A-FKL-01). */
-.vaktfordeling__celle {
-  display: block;
-  width: 100%;
-  margin: calc(-1 * var(--rom-1));
-  padding: var(--rom-1);
-  border: 0;
-  border-radius: var(--runding-felt);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.vaktfordeling__celle:hover {
-  background: var(--flate-hevet);
-}
-
-.vaktfordeling__celle:focus-visible {
-  outline: var(--fokusring) solid var(--fokus);
-  outline-offset: 1px;
-}
-
-/* «Vis vurdering»: hver plass, og hver medarbeider med dommen og årsaken. */
-.vurdering {
-  display: grid;
-  gap: var(--rom-4);
-}
-
-.vurdering__plass {
-  display: grid;
-  gap: var(--rom-2);
-}
-
-.vurdering__tittel {
-  margin: 0;
-  font-size: var(--tekst-liten);
-  font-weight: var(--vekt-halvfet);
-}
-
-.vurdering__liste {
-  display: grid;
-  gap: var(--rom-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.vurdering__liste li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 var(--rom-3);
-  padding: var(--rom-2) var(--rom-3);
-  border-radius: var(--runding-felt);
-}
-
-.vurdering__liste li[data-dom='busy'],
-.vurdering__liste li[data-dom='blocked'] {
-  color: var(--blekk-dempet);
-}
-
-.vurdering__arsak {
-  grid-column: 1 / -1;
-  color: var(--blekk-dempet);
-  font-weight: normal;
-}
-
 /* Vaktbelastningen: valgene ved siden av tittelen når det er plass. */
 .vaktfordeling__belastning {
   --avvik-for-faa: var(--info);
@@ -341,20 +273,20 @@
   white-space: nowrap;
 }
 
-/* Alternativene i vurderingen er lagt sammen, så standardvisningen er kort. */
-.vurdering__mer > summary {
-  cursor: pointer;
-  color: var(--blekk-dempet);
+/* «Hvordan fordeles vaktene?»: kort tekst med punkter. */
+.vaktfordeling__forklaring {
+  display: grid;
+  gap: var(--rom-2);
   font-size: var(--tekst-liten);
-  padding: var(--rom-1) 0;
 }
 
-.vurdering__mer > summary:focus-visible {
-  outline: var(--fokusring) solid var(--fokus);
-  outline-offset: 2px;
-  border-radius: var(--runding-felt);
+.vaktfordeling__forklaring p,
+.vaktfordeling__forklaring ul {
+  margin: 0;
 }
 
-.vurdering__mer[open] > summary {
-  margin-bottom: var(--rom-2);
+.vaktfordeling__forklaring ul {
+  display: grid;
+  gap: var(--rom-1);
+  padding-left: var(--rom-5);
 }

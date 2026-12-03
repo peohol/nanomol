@@ -520,7 +520,6 @@ describe('arbeidsforløpet fra egne statuser til avsluttet medlemskap (P7b)', ()
     for (const kropp of [
       { fra: dag[10], til: dag[14], modus: 'new', forventetRevisjon: null },
       { handling: 'belastning', fra: dag[0], til: dag[9] },
-      { handling: 'vurdering', dato: dag[0], status: V1 },
     ])
       expect((await fordeling(konto.Kari, kropp)).status, JSON.stringify(kropp)).toBe(403)
     // Det kollegaen leser, har ingen fritak, kladd, kvalifikasjoner eller forventede tall (bare oppsettets tekster nevner vaktfritaket).

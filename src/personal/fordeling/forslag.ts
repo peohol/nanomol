@@ -113,7 +113,7 @@ export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): {
   const gjeldende = gjeldendeI(g)
   const iPerioden = (c: Kladdcelle) => c.date >= request.from && c.date <= request.to
   const kladd0 = kladd ? utenKonflikter(kladd, kladdTilstand(op, kladd, iDag, gjeldende).konflikter.filter(iPerioden)) : null
-  // Med fritakene slik de står etter publisering, som vurderingen og belastningen.
+  // Med fritakene slik de står etter publisering, som belastningen.
   const grunnlag = publisertKladdTilstand(op, kladd0, iDag, gjeldende).state
   const p = proposeAllocation(grunnlag, rolle, request, iDag)
   const neste = acceptProposal(grunnlag, rolle, p, iDag)

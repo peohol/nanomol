@@ -7,8 +7,10 @@ import type { AllocationRequest } from '@delt/personal/allocation/model';
 import type { CalendarEntry, IsoDate, PlannerState, StaffingRequirement } from '@delt/personal/types';
 
 /**
- * «Vis vurdering» for vaktene som ikke er plasser (A-FKL-03, kontrollfunn på
- * PR #678): årsaken skal følge de samme reglene som fordelingen, så en åpen
+ * Motorens vurdering av vaktene som ikke er plasser (A-FKL-03, kontrollfunn
+ * på PR #678). Vinduet «Vis vurdering» er tatt bort fra appen (#672), men
+ * vurderingen står i motoren for etterprøvbarheten: årsaken skal følge de
+ * samme reglene som fordelingen, så en åpen
  * vakt som fordelingen fjerner eller lar stå, ikke beskrives som låst eller
  * publisert. Hvert tilfelle prøves også mot det et nytt forslag faktisk gjør
  * med vakten. Syntetiske medarbeidere.

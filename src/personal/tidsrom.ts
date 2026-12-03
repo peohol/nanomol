@@ -1,5 +1,6 @@
 /**
- * Tidsrommet i vaktbelastningen og vakttallene (A-BEL-01, A-BEL-06):
+ * Tidsrommet i vaktbelastningen (A-BEL-01; vakttallene i «Mine vakter» er
+ * tatt bort, #687):
  * hurtigvalg i hele kalendermåneder som slutter på en gitt dag, eller et
  * selvvalgt tidsrom, og tidsrommet som lesbar norsk tekst med antall dager.
  */

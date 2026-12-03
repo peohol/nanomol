@@ -427,7 +427,7 @@ ikke, forventet vaktbelastning beregnes etter de nye reglene fra i dag, og
 belastning og avanserte valg virker først ved neste forslag. Bare dialogen har
 «Lagre».
 
-### Vaktbelastningen og «Vis vurdering» (P7c, #672)
+### Vaktbelastningen og «Hvordan fordeles vaktene?» (P7c, #672)
 
 Standardvisningen skal være kort; detaljene finnes for den som vil
 etterprøve.
@@ -441,17 +441,34 @@ etterprøve.
   **Avvik** (etter publisering, stolpen før kladden som ramme) bare for
   roller med fritaksmyndighet. Hver kolonne har et info-ikon med én eller to
   setninger, tilgjengelig ved peker, trykk og tastatur. Ingen «Ledige dager».
-- **Vis vurdering** (fra en celle i endringstabellen) viser først den som
-  har plassen med et merke for hvordan vakten kom dit: *Automatisk
-  forslag*, *Endret for hånd* eller *Publisert*. De andre vaktene av typen
-  den dagen står med årsaken, etter de samme reglene som fordelingen:
-  under *Fjernes av fordelingen* de åpne som bryter reglene nå (*Bryter
-  reglene*, med regelbruddet), og under *Endres ikke av fordelingen* de
-  låste (*Låst*), de publiserte uten tillatelse (*Publisert*) og de åpne
-  over bemanningsbehovet (*Over behovet*: står, men er ikke beskyttet). De andre mulige og de som ikke var
-  tilgjengelige, står sammenlagt under. Teksten sier at forslaget søker en
-  god samlet plan, ikke at et enkelt valg er det beste, og tallet ved et
-  alternativ gjelder bare den ene plassen med resten av planen som nå.
+- **Hvordan fordeles vaktene?** (Peder 3.12.2026) er ett trekkspill under
+  «Lag forslag», lukket som standard, med den vanlige trekkspillkomponenten
+  (mus, berøring og tastatur). Det erstatter vurderingen av hver enkelt vakt
+  («Vis vurdering»), som er tatt bort: cellene i endringstabellen er tekst og
+  åpner ingenting, og det finnes ingen egen knapp, modal eller tekst per
+  celle. Innholdet, kort og uten tall eller poeng:
+  - Algoritmen søker å dekke flest mulig vakter innenfor gjeldende regler,
+    medarbeidernes kvalifikasjoner og tilgjengelighet. Låste vakter, og
+    publiserte vakter uten tillatelse til å endre den publiserte planen,
+    endres ikke.
+  - Ved fordelingen forsøker den å: utjevne forskjeller i tidligere
+    vaktbelastning, basert på rollevekter, individuelle vaktandeler og
+    vaktfritak; spre vaktene jevnt over tid; unngå at samme medarbeider får
+    vakter tett etter hverandre; variere hvilke ukedager medarbeiderne har
+    vakt; gi ulike vakter samme dag til medarbeidere i ulike stillinger; og
+    beholde eksisterende gyldige tildelinger ved oppdatering av planen. Et
+    hensyn som har vekt 0 i fagmiljøets regler, nevnes ikke (uten historisk
+    utjevning står «fordele vaktene i perioden etter …» i stedet), og ulike
+    stillinger samme dag bare når flere vakttyper fordeles.
+  - Hensynene avveies etter fagmiljøets fordelingsregler. Resultatet er et
+    forslag til en god samlet plan, ikke nødvendigvis den beste mulige, og
+    kan justeres manuelt før publisering.
+- Det som krever handling, står der det hører hjemme, ikke i en forklaring:
+  konfliktene og de ugyldige vaktene i kladden (med regelbruddet) over
+  endringstabellen, «Udekket» i tabellen, i kalenderen og i bekreftelsen før
+  publisering, låsen i kalenderen og statusboblen, og et regelbrudd i en
+  registrering i statusboblen. Forslagets merknader sier hvor mange plasser
+  som ikke kan dekkes, uten å vise til en vurdering per plass.
 
 ## 6. Kontroll
 
