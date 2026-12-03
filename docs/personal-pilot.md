@@ -20,9 +20,11 @@ Kort sagt:
   nye mekanismer.
 - Undersøkelsen fant **ett hull**, som er rettet: en vanlig ansatt ville
   merket piloten ved å prøve å endre sin egen stilling (§2.2).
-- **Fire ting** må avgjøres eller bygges før trinn B, ikke før trinn A:
-  oppbevaringstiden, hva som skjer når en konto slettes (B9), lederens
-  skriftlige avklaring og informasjonen til kollegene (§1.10).
+- Før trinn A må avklaringen i §3.4 være gjort, fordi trinn A behandler
+  reelle opplysninger om alle medlemmene: lederens skriftlige avklaring,
+  oppbevaringstiden og ordningen når en konto slettes (B9), som også må
+  bygges (§1.3, §1.10). Før trinn B trengs i tillegg informasjonen til
+  kollegene og Peders nye ja.
 
 ## 1. Beslutningsgrunnlag
 
@@ -94,8 +96,8 @@ overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
 
 Sletting etter oppbevaringstiden trenger ikke bygges før de første dataene
 nærmer seg grensen (12 måneder etter trinn A). Ordningen for slettet konto
-(B9) bygges **før trinn B**, fordi en ansatt da kan be om å få kontoen
-slettet.
+(B9) bygges **før trinn A**, fordi alle medlemmene knyttes til kalenderen
+da, og en av dem kan be om å få kontoen slettet.
 
 ### 1.4 Roller, tilgang og innsyn
 
@@ -191,18 +193,24 @@ gjelder. Det står også i informasjonen til kollegene ved trinn B.
    frivillig og virksomheten ikke pålegger den. Det følger utgangspunktet
    fra 1.12.2026.
 2. **Lederen med personalansvar for fagmiljøet** avklarer skriftlig
-   (e-post er nok), før trinn B:
+   (e-post er nok), **før trinn A**, fordi trinn A allerede behandler reelle
+   opplysninger om alle medlemmene (navn, stilling, medlemsperioder, og
+   etter hvert kvalifikasjoner og vaktandel):
    - at fagmiljøet bruker kalenderen frivillig til intern planlegging, uten
      pålegg, og at de offisielle systemene gjelder (§1.9);
    - om Vakt 1, Vakt 2 og Referent er interne oppgaver (§1.9);
+   - hvilke opplysninger som lagres (§1.2);
+   - rollene og innsynet, revisjonssporet og restrisikoen ved vaktfritaket,
+     slik de er beskrevet i §1.4, §1.5 og §1.8;
    - oppbevaringstiden og ordningen ved slettet konto (§1.3);
-   - låseskjermen (§1.7);
+   - låseskjermen (§1.7) og profilbildene (§1.6);
+   - at fagmiljøet godtar den skjermede piloten (trinn A) og deretter ordinær
+     bruk (trinn B), hver etter Peders ja;
    - om OUS' personvernombud skal orienteres. **Anbefalt: ja**, med en kort
      orientering, fordi det gjelder opplysninger om ansatte på en plattform
      utenfor sykehusets systemer. Det er lite arbeid og gir trygghet.
-3. **Før trinn A** er det nok at lederen er orientert om og godtar den
-   skjermede piloten, og at Peder sier ja. Piloten registrerer lite om
-   kolleger, og ingen andre ser noe.
+3. Avklaringen føres inn i [personal.md](personal.md) §3.4, uten
+   personopplysninger, med de punktene der som ennå ikke er besvart.
 4. Behandlingen føres i behandlingsoversikten (s4-pilotplan tiltak 13). En
    vurdering av personvernkonsekvenser (DPIA) er trolig ikke påkrevd, fordi
    det ikke behandles helseopplysninger eller andre særlige kategorier, men
@@ -210,7 +218,7 @@ gjelder. Det står også i informasjonen til kollegene ved trinn B.
 
 Hvis lederen i stedet ønsker kalenderen som virksomhetens styrte
 planleggingsverktøy, er det arbeidsgiverstyrt bruk: da må behandlingsansvaret
-og en avtale avklares med OUS før trinn B.
+og en avtale avklares med OUS før trinn A.
 
 ## 2. Trinnvis aktivering
 
@@ -266,9 +274,12 @@ Tre forhold er funnet og håndtert:
 
 **Forutsetninger:**
 
-1. Lederen med personalansvar er orientert og godtar den skjermede piloten
-   (§1.10 punkt 3).
-2. Peders uttrykkelige ja til trinn A, med henvisning til dette dokumentet.
+1. Lederens skriftlige avklaring etter §1.10, ført inn i
+   [personal.md](personal.md) §3.4 (uten personopplysninger), slik §3.4
+   krever før bruk med reelle opplysninger.
+2. Oppbevaringstiden er vedtatt, og ordningen ved slettet konto (B9) er
+   bygd og kontrollert (§1.3).
+3. Peders uttrykkelige ja til trinn A, med henvisning til dette dokumentet.
 
 **Gjennomføringen** (Claude gjør alt teknisk):
 
@@ -291,9 +302,10 @@ Tre forhold er funnet og håndtert:
 **Forutsetninger:**
 
 1. Erfaringene fra trinn A er gjennomgått, og det som må rettes, er rettet.
-2. Lederens skriftlige avklaring etter §1.10 punkt 2, ført inn i
-   [personal.md](personal.md) §3.4 (uten personopplysninger).
-3. Ordningen ved slettet konto (B9) er bygd, og oppbevaringstiden er vedtatt.
+2. Avklaringene fra trinn A står fortsatt; endres noe, føres det inn i §3.4
+   før trinn B.
+3. Sletting etter oppbevaringstiden er planlagt bygd før de første dataene
+   når grensen (§1.3).
 4. En kort informasjon til kollegene er klar (formål, frivillighet, at de
    offisielle systemene gjelder, hva de kan registrere selv, hvem som ser
    hva).
@@ -329,7 +341,7 @@ Aksepttestene som alt er godkjent ([personal-produktaksept.md](personal-produkta
      hos Max, og ingenting under varselbjella.
 3. Rydd i Sandkasse etterpå.
 
-### 3.2 I trinn A, i OUS Klinisk farmakologi (etter godkjenningen)
+### 3.2 I trinn A, i OUS Klinisk farmakologi (etter avklaringen og godkjenningen)
 
 1. **Rollen din:** kontroller at du er lokal administrator i fagmiljøet;
    ellers ser du kalenderen bare som kollega.
