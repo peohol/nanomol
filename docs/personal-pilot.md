@@ -79,11 +79,16 @@ overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
   fremtidige registreringer fjernes, og alt til og med dagen står.
 - **Slettet konto (B9):** kontoen kan slettes. Samme dag avsluttes
   personens periode i kalenderen som ved et avsluttet medlemskap:
-  registreringene etter dagen, påminnelsene og visningsvalgene slettes, og
-  kvalifikasjonene avsluttes. Det som står igjen bakover, er uten navn og
-  konto og vises som «Tidligere medarbeider», og i loggene er det ikke lenger
-  noe som peker på personen. Før dette kunne en konto som noen gang hadde
-  vært medarbeider, ikke slettes i det hele tatt.
+  registreringene, vaktandelene, påminnelsene og visningsvalgene etter dagen
+  slettes, og kvalifikasjonene avsluttes, også når medlemskapet var avsluttet
+  fra før. Det som står igjen bakover, er uten navn og konto og vises som
+  «Tidligere medarbeider»: dagene, vaktandelen og stillingen personen hadde,
+  datert, så kollegenes forventede vakter regnes som før. I loggene er det
+  ikke lenger noe som peker på personen, og lagrede vaktforslag har aldri
+  navn (de viser til medarbeideren, og navnet slås opp når forslaget vises).
+  Innstillingsloggen beholder tidligere endringer av vaktandelen som
+  revisjonsspor, med oppbevaringstiden for loggene. Før dette kunne en konto
+  som noen gang hadde vært medarbeider, ikke slettes i det hele tatt.
 - **Funksjonen slått av:** ingenting slettes, og alt er tilbake uendret når
   den slås på igjen.
 - **Sikkerhetskopier:** det finnes ingen kopi av produksjonsdatabasen nå

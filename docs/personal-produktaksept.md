@@ -772,9 +772,9 @@ Beslutningsgrunnlaget, trinnene og sjekklisten står i
 1. Avklaringen med ansvarlig virksomhet etter personal.md §3.4 og §8.13,
    ført inn der.
 2. **Trinn A, skjermet pilot:** Peders uttrykkelige ja; en migrasjon med
-   pilotoppsettet og godkjenningen (K-SKJ-6) og en føring i endringsloggen
-   bare for systemarkitekter; deretter `utprøving` i appen. Kalenderen
-   starter fra blanke ark.
+   pilotoppsettet, godkjenningen (K-SKJ-6) og bryteren `utprøving`, og en
+   føring i endringsloggen bare for systemarkitekter. Kalenderen starter fra
+   blanke ark.
 3. **Trinn B, ordinær tilgjengelighet:** Peders nye, uttrykkelige ja; én
    føring i endringsloggen for alle, og `på` i appen samme dag.
 

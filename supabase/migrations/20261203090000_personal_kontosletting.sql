@@ -19,7 +19,17 @@
 --    peker lenger på personen: navnet og stillingen ble alltid lest fra
 --    profilen, og loggene har bare hvem som endret, som alt nulles;
 -- 3. slettes påminnelsesvalgene, «Vis som» og vaktplanansvaret med kontoen,
---    som før.
+--    som før;
+-- 4. tas stillingen vare på bakover, datert og knyttet bare til medarbeideren
+--    (`personal.tidligere_stillinger`), før kaskaden sletter
+--    stillingshistorikken med profilen. Fordelingen og vaktbelastningen regner
+--    da kollegenes forventede vakter som før (ChatGPT-kontrollen av PR #693);
+-- 5. fjernes vaktandelene etter i dag, også når medlemskapet var avsluttet
+--    fra før. Vaktandelen til og med i dag står.
+--
+-- Navnet står heller ikke i lagrede forslag: notatene der viser til
+-- medarbeideren, og navnet slås opp når de vises (`personRef` i
+-- supabase/functions/_delt/personal/allocation/proposal.ts).
 --
 -- Registreringene som står igjen, slettes med den ordinære oppbevaringstiden
 -- (§1.3). En medarbeider kan bare miste kontoen på denne måten: en rad uten
@@ -297,9 +307,32 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  dag date;
 begin
   perform personal.las_oppsett(new.fagmiljo_id, true);
   perform personal.avslutt_medarbeider(new.id);
+  -- Vaktandelene etter i dag fjernes; det som gjaldt til og med i dag, står,
+  -- så tidligere forventet vaktbelastning ikke skrives om.
+  dag := personal.i_dag(new.fagmiljo_id);
+  update personal.vaktandeler v
+  set plan = v.plan || jsonb_build_object(
+    'ordinary', coalesce((
+      select jsonb_agg(o order by n) from jsonb_array_elements(v.plan -> 'ordinary') with ordinality e(o, n)
+      where (o ->> 'from')::date <= dag
+    ), '[]'::jsonb),
+    'temporary', coalesce((
+      select jsonb_agg(case when (t ->> 'to')::date > dag then jsonb_set(t, '{to}', to_jsonb(dag::text)) else t end order by n)
+      from jsonb_array_elements(v.plan -> 'temporary') with ordinality e(t, n)
+      where (t ->> 'from')::date <= dag
+    ), '[]'::jsonb)
+  )
+  where v.medarbeider_id = new.id
+    and (exists (select 1 from jsonb_array_elements(v.plan -> 'ordinary') o where (o ->> 'from')::date > dag)
+      or exists (select 1 from jsonb_array_elements(v.plan -> 'temporary') t where (t ->> 'to')::date > dag));
+  if found then
+    update personal.medarbeidere x set revisjon = x.revisjon + 1 where x.id = new.id;
+  end if;
   return null;
 end;
 $$;
@@ -310,3 +343,185 @@ create trigger medarbeidere_frakoblet
 after update of bruker_id on personal.medarbeidere
 for each row when (old.bruker_id is not null and new.bruker_id is null)
 execute function personal.medarbeider_frakoblet();
+
+-- --- Stillingen bakover (B9) ------------------------------------------------------------
+
+-- Stillingen en tidligere medarbeider hadde, datert, uten navn og konto.
+-- Skrives bare når kontoen slettes, og slettes med medarbeideren
+-- (oppbevaringstiden, personal-pilot.md §1.3).
+create table personal.tidligere_stillinger (
+  medarbeider_id uuid not null references personal.medarbeidere (id) on delete cascade,
+  fra date not null,
+  til date not null,
+  -- Uten fremmednøkkel, som i stillingshistorikken: en stilling som fjernes
+  -- fra lista, står (`intern.fjernede_stillinger`).
+  stilling_id uuid,
+  primary key (medarbeider_id, fra),
+  constraint tidligere_stillinger_periode check (til >= fra)
+);
+
+comment on table personal.tidligere_stillinger is
+  'Stillingen per dag for medarbeidere hvis konto er slettet (B9): tatt vare på fra stillingshistorikken før den slettes med profilen, så fordelingen og vaktbelastningen for kollegene står uendret (docs/personal-database.md).';
+
+revoke all on personal.tidligere_stillinger from public, anon, authenticated, service_role;
+
+-- Før profilen slettes, og dermed før kaskaden sletter stillingshistorikken og
+-- kobler medarbeiderne fra kontoen: stillingen i hver medarbeiders tid i
+-- kalenderen, til og med i dag.
+create function personal.bevar_stillinger()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  m personal.medarbeidere;
+  dag date;
+begin
+  for m in
+    select * from personal.medarbeidere x where x.bruker_id = old.id and x.syntetisk_navn is null
+  loop
+    dag := greatest(personal.i_dag(m.fagmiljo_id), m.aktiv_fra);
+    insert into personal.tidligere_stillinger (medarbeider_id, fra, til, stilling_id)
+    select m.id, s.fra, s.til, s.stilling_id
+    from intern.stillingsperioder(array[old.id], m.aktiv_fra, dag) s
+    on conflict do nothing;
+  end loop;
+  return old;
+end;
+$$;
+
+revoke all on function personal.bevar_stillinger() from public, anon, authenticated, service_role;
+
+create trigger personal_bevar_stillinger
+before delete on public.profiles
+for each row execute function personal.bevar_stillinger();
+
+-- Grunnlaget for forslaget og vaktbelastningen, som i
+-- 20261129120000_personal_fordeling.sql, med stillingen til tidligere
+-- medarbeidere. Ellers uendret, så avtrykket for alt annet står.
+create or replace function personal.forslagsgrunnlag(fagmiljo uuid, fra date, til date)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if fra is null or til is null or til < fra or til - fra > 1500 then
+    raise exception 'Tidsrommet for grunnlaget må ha en start og en slutt, høyst 1500 dager fra hverandre.' using errcode = '22023';
+  end if;
+  return jsonb_build_object(
+    'grunnlag', public.personal_grunnlag(forslagsgrunnlag.fagmiljo)
+      - array['rolle', 'meg', 'simulering', 'vaktplanansvarlige', 'testmiljo'],
+    'fra', forslagsgrunnlag.fra,
+    'til', forslagsgrunnlag.til,
+    'stillinger', coalesce((
+      select jsonb_agg(jsonb_build_object('medarbeider', x.medarbeider, 'fra', x.fra, 'til', x.til, 'stilling', x.stilling_id)
+        -- En stilling som er fjernet fra lista, står med navnet, så tidligere vekter står (#602).
+        || case when x.fjernet then jsonb_build_object('fjernet', x.stilling) else '{}'::jsonb end
+        order by x.medarbeider, x.fra)
+      from (
+        select m.id as medarbeider, s.fra, s.til, s.stilling_id, s.stilling, s.fjernet
+        from personal.medarbeidere m
+        join intern.stillingsperioder(
+          array(select x.bruker_id from personal.medarbeidere x
+                where x.fagmiljo_id = forslagsgrunnlag.fagmiljo and x.syntetisk_navn is null and x.bruker_id is not null),
+          forslagsgrunnlag.fra, forslagsgrunnlag.til
+        ) s on s.bruker_id = m.bruker_id
+        where m.fagmiljo_id = forslagsgrunnlag.fagmiljo and m.syntetisk_navn is null
+        union all
+        -- Tidligere medarbeidere: stillingen kalenderen tok vare på (B9).
+        select t.medarbeider_id, greatest(t.fra, forslagsgrunnlag.fra), least(t.til, forslagsgrunnlag.til), t.stilling_id,
+          coalesce(st.navn, fj.navn), st.id is null and fj.id is not null
+        from personal.tidligere_stillinger t
+        join personal.medarbeidere m on m.id = t.medarbeider_id
+        left join public.stillinger st on st.id = t.stilling_id
+        left join intern.fjernede_stillinger fj on fj.id = t.stilling_id
+        where m.fagmiljo_id = forslagsgrunnlag.fagmiljo and m.bruker_id is null and m.syntetisk_navn is null
+          and t.fra <= forslagsgrunnlag.til and t.til >= forslagsgrunnlag.fra
+      ) x
+    ), '[]'::jsonb),
+    'oppforinger', coalesce((
+      select jsonb_agg(personal.oppforing_json(o, true) order by o.dato, o.medarbeider_id)
+      from personal.oppforinger o
+      where o.fagmiljo_id = forslagsgrunnlag.fagmiljo and o.dato between forslagsgrunnlag.fra and forslagsgrunnlag.til
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+
+-- Grunnlaget, som i 20261130140000_personal_dekning_for_kolleger.sql, med
+-- «Tidligere medarbeider» og den siste stillingen kalenderen tok vare på.
+create or replace function public.personal_grunnlag(fagmiljo uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  r text;
+  aktor constant uuid := (select auth.uid());
+begin
+  r := personal.krev_tilgang(personal_grunnlag.fagmiljo, 'view');
+  return jsonb_build_object(
+    'rolle', r,
+    'grunnlagsklokke', personal.grunnlagsklokke(personal_grunnlag.fagmiljo),
+    'i_dag', personal.i_dag(personal_grunnlag.fagmiljo),
+    'publisertTil', personal.publisert_til(personal_grunnlag.fagmiljo),
+    'enhet', personal.enhet(personal_grunnlag.fagmiljo),
+    'testmiljo', (select f.testmiljo from public.fagmiljoer f where f.id = personal_grunnlag.fagmiljo),
+    'meg', personal.meg(personal_grunnlag.fagmiljo, aktor),
+    'simulering', personal.vis_som_json(personal_grunnlag.fagmiljo, aktor),
+    'regelsett', coalesce((
+      select jsonb_agg(personal.regelsett(o) order by o.versjon)
+      from personal.oppsett o where o.fagmiljo_id = personal_grunnlag.fagmiljo
+    ), '[]'::jsonb),
+    'kategorier', coalesce((
+      select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.navn, 'short', s.navn) order by k.rekkefolge, s.rekkefolge, s.navn)
+      from public.stillinger s join public.stillingskategorier k on k.id = s.kategori_id
+    ), '[]'::jsonb),
+    'medarbeidere', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', m.id,
+        'navn', coalesce(m.syntetisk_navn, nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), ''), p.username, 'Tidligere medarbeider'),
+        'stilling', case
+          when m.syntetisk_navn is not null then m.syntetisk_stilling_id
+          -- En tidligere medarbeider: den siste stillingen kalenderen tok vare på (B9).
+          when m.bruker_id is null then (
+            select t.stilling_id from personal.tidligere_stillinger t where t.medarbeider_id = m.id order by t.fra desc limit 1
+          )
+          else p.stilling_id
+        end,
+        'syntetisk', m.syntetisk_navn is not null,
+        'aktiv_fra', m.aktiv_fra,
+        'aktiv_til', m.aktiv_til,
+        'perioder', personal.perioder_json(m),
+        'revisjon', m.revisjon,
+        'vaktandel', coalesce((select v.plan from personal.vaktandeler v where v.medarbeider_id = m.id), '{"ordinary": [], "temporary": []}'::jsonb)
+      ) || case when personal.kan(r, 'editCalendar') then jsonb_build_object('kvalifikasjoner', coalesce((
+        select jsonb_agg(jsonb_build_object('status', k.status_id, 'fra', k.fra, 'til', k.til) order by k.status_id, k.fra)
+        from personal.kvalifikasjoner k where k.medarbeider_id = m.id
+      ), '[]'::jsonb), 'ny', personal.er_ny(m)) else '{}'::jsonb end
+      order by coalesce(m.syntetisk_navn, p.first_name || ' ' || p.last_name), m.id)
+      from personal.medarbeidere m
+      left join public.profiles p on p.id = m.bruker_id
+      where m.fagmiljo_id = personal_grunnlag.fagmiljo
+    ), '[]'::jsonb),
+    'vaktplanansvarlige', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'bruker', v.bruker_id,
+        'navn', coalesce(nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), ''), p.username),
+        'fra', v.fra
+      ) order by p.first_name, p.last_name, v.bruker_id)
+      from personal.vaktplanansvarlige v
+      join public.profiles p on p.id = v.bruker_id
+      where v.fagmiljo_id = personal_grunnlag.fagmiljo and v.til is null
+        and personal.er_vaktplanansvarlig(v.fagmiljo_id, v.bruker_id)
+        and personal.reell_rolle(v.fagmiljo_id, v.bruker_id) is not null
+    ), '[]'::jsonb)
+  );
+end;
+$$;

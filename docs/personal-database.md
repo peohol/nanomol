@@ -87,7 +87,15 @@ personal.krev_tilgang(fagmiljø, handling)
   (`on delete set null`), og utløseren `medarbeidere_frakoblet` avslutter
   perioden samme dag med `personal.avslutt_medarbeider`, som også brukes ved
   et avsluttet medlemskap: registreringene etter i dag slettes og
-  kvalifikasjonene avsluttes. Raden står uten konto og uten syntetisk navn og
+  kvalifikasjonene avsluttes. Vaktandelene etter i dag fjernes også, selv om
+  medlemskapet var avsluttet fra før. Før profilen slettes, tar
+  `personal.bevar_stillinger` (utløser på `public.profiles`) vare på
+  stillingen i medarbeiderens tid til og med i dag i
+  `personal.tidligere_stillinger`, fordi kaskaden sletter
+  stillingshistorikken; `personal.forslagsgrunnlag` og `personal_grunnlag`
+  bruker den, så fordelingen og vaktbelastningen for kollegene står uendret.
+  Lagrede forslag har medarbeiderne som henvisninger (`{{person:<id>}}`,
+  `personRef`), ikke navn. Raden står uten konto og uten syntetisk navn og
   vises som «Tidligere medarbeider» (`personal.medarbeidernavn`); en slik rad
   kan ikke legges inn, og kontoen kan ikke fjernes fra en medarbeider på
   noen annen måte (`42501`). Syntetiske medarbeidere kjennes på det
@@ -999,7 +1007,8 @@ syntetisk Sandkasse (`src/__tests__/personal/database.ts`):
   og avsluttet vaktplanansvarlige, slettes som før, radene står med tomme
   felt, og ingen annen endring slipper gjennom; en medarbeider som slettes,
   blir «Tidligere medarbeider» uten noe som peker på personen
-  (`medarbeidere.test.ts`, B9);
+  (`medarbeidere.test.ts`, B9), med kollegenes forventede vakter, lagrede
+  forslag og vaktandelene etter i dag prøvd i `kontosletting.test.ts`;
 - `repeatable read` stopper endringene.
 
 `src/__tests__/personal/kalender.test.ts`, med Sandkasse og et andre

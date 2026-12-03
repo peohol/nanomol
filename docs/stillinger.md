@@ -83,8 +83,10 @@ styrer forventet antall vakter, så et bytte skal ikke skrive om tidligere dager
 - En endring gjelder **fra i dag** (norsk tid, `intern.stillingsdag()`), aldri
   bakover. Flere endringer samme dag gir dagens siste. En vakt på tabellen
   stopper også en direkte endring av en tidligere dag; bare dagens rad kan
-  endres. Historikken går med kontoen hvis den slettes (for en medarbeider i
-  kalenderen stopper kalenderen slettingen til B9 er avgjort).
+  endres. Historikken går med kontoen hvis den slettes. For en medarbeider i
+  personalkalenderen tar kalenderen først vare på stillingen bakover, datert
+  og uten navn eller konto, så kollegenes vaktfordeling står (B9,
+  `personal.tidligere_stillinger`, docs/personal-database.md).
 - **Katalogendringer skriver ikke om historikken.** Den viser til stillingen
   med ID-en, så nytt navn eller ny kategori er den samme stillingen. Fjernes
   en stilling noen har hatt, huskes den med navnet i

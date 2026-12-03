@@ -785,8 +785,10 @@ bruker derfor en ny, felles mekanisme fra Dev:
   separate trinn (B21, [personal-pilot.md](personal-pilot.md) §2): **trinn
   A**, en skjermet pilot på `utprøving` der bare systemarkitekter med eget
   aktivt medlemskap har kalenderen, og først etter Peders nye ja **trinn
-  B**, `på` for alle medlemmene. Godkjenningen føres inn med en migrasjon
-  før trinn A; bryteren settes i appen (B8). Ingenting går automatisk fra A
+  B**, `på` for alle medlemmene. Trinn A settes av én migrasjon, med
+  oppsettet, godkjenningen og bryteren `utprøving` (etter Peders ja
+  3.12.2026, [personal-pilot.md](personal-pilot.md) §2.3); trinn B settes i
+  appen (B8). Ingenting går automatisk fra A
   til B, og begge reverseres med bryteren uten at noe slettes. Andre
   fagmiljøer står av.
 - **Uten spor i endringsloggen** ([#601](https://github.com/peohol/ousfar/issues/601)):
