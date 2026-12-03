@@ -12,7 +12,7 @@
  * konfliktene og de udekkede plassene på nytt ved hvert kall.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { allocatedTypes, allocationPeriodError, type AllocationMode, type AllocationRequest } from '@delt/personal/allocation'
+import { allocatedTypes, allocationPeriodError, resolvePersonRefs, type AllocationMode, type AllocationRequest } from '@delt/personal/allocation'
 import { addMonths, endOfMonth } from '@delt/personal/dates'
 import { beskrivKonflikt, FORELDET, nyttForslagHinder, type Kladd, type Publiseringscelle, type Udekket } from '@delt/personal/kladd'
 import { personById, rulesForDate, statusIndex } from '@delt/personal/rules'
@@ -436,7 +436,7 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
       {kladd.forslag?.notater.length ? (
         <ul className="vaktfordeling__notater" aria-label="Om forslaget">
           {kladd.forslag.notater.map((n) => (
-            <li key={n}>{n}</li>
+            <li key={n}>{resolvePersonRefs(n, (id) => personById(k.operativ, id)?.name)}</li>
           ))}
         </ul>
       ) : null}

@@ -98,6 +98,12 @@ export interface Proposal {
   score: Delta;
   /** Kompromisser og begrensninger brukeren bør vite om. Avhenger ikke av vaktfritak. */
   notes: string[];
+  /**
+   * De samme notatene med medarbeiderne som henvisninger (`personRef`), ikke
+   * navn. Det er dem som lagres med forslaget: navnet slås opp når de vises
+   * (`resolvePersonRefs`), så det ikke blir stående når kontoen slettes (B9).
+   */
+  noteTemplates: string[];
   /** Om søket endte i et lokalt optimum, og teksten om det. Avhenger av kostnaden, og dermed av vaktfritak. */
   localOptimum: boolean;
   searchNote: string;
@@ -143,6 +149,14 @@ function applyChanges(state: PlannerState, request: AllocationRequest, changes: 
 }
 
 const name = (state: PlannerState, id: string) => personById(state, id)?.name ?? 'Ukjent';
+
+/** En henvisning til en medarbeider i et notat som lagres (`Proposal.noteTemplates`). */
+export const personRef = (id: string) => `{{person:${id}}}`;
+const PERSON_REF = /\{\{person:([^{}]+)\}\}/g;
+
+/** Notatet med navnene til medarbeiderne det viser til; en ukjent medarbeider blir «Ukjent». */
+export const resolvePersonRefs = (note: string, nameOf: (id: string) => string | undefined): string =>
+  note.replace(PERSON_REF, (_, id: string) => nameOf(id) ?? 'Ukjent');
 
 /** Kort årsak til at en person ikke kan ta en plass, gruppert for oversikt. */
 function reasonGroup(v: Violation, state: PlannerState, date: IsoDate, today: IsoDate): string | null {
@@ -384,7 +398,7 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
   if (locked) notes.push(`${locked} låste vakter er ikke endret.`);
   if (pr.untouchedInvalid.length) {
     notes.push(
-      `Disse vaktene bryter reglene, men er låste eller publiserte og er ikke endret: ${pr.untouchedInvalid.map((e) => `${statusName(e.statusId)} ${formatDateNo(e.date)} (${name(state, e.personId)})`).join(', ')}.`,
+      `Disse vaktene bryter reglene, men er låste eller publiserte og er ikke endret: ${pr.untouchedInvalid.map((e) => `${statusName(e.statusId)} ${formatDateNo(e.date)} (${personRef(e.personId)})`).join(', ')}.`,
     );
   }
   // Årsaken per plass står i `uncovered` (svaret på forslaget); appen viser ingen vurdering per plass (#672).
@@ -416,7 +430,8 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
     uncovered,
     fairness,
     score: sol.score(),
-    notes,
+    notes: notes.map((n) => resolvePersonRefs(n, (id) => name(state, id))),
+    noteTemplates: notes,
     localOptimum,
     searchNote,
     problem: pr,

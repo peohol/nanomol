@@ -128,7 +128,8 @@ export function lagForslag(g: Fordelingsgrunnlag, request: AllocationRequest): {
   return {
     lagring: {
       endringer: kladdendringer(kladd, endredeCeller(kladd, f.kladd), erstatter),
-      forslag: { request, notater: p.notes, grunnlagFra: g.fra, grunnlagTil: g.til },
+      // Uten navn: medarbeiderne står som henvisninger og slås opp ved visning (B9).
+      forslag: { request, notater: p.noteTemplates, grunnlagFra: g.fra, grunnlagTil: g.til },
       avtrykk: g.avtrykk,
     },
     // Etter rollen ved lagringen, som kan være en annen enn da grunnlaget ble lest (K-DAT-1).

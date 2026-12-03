@@ -415,7 +415,7 @@ står, uten adresser, taster eller programmatiske klikk. Bare «Vis som»
 | A-PUB-09, også varslene | Oppfylt | `vaktplan.test.ts`, arbeidsforløpet steg 9 |
 | A-FKL-01–02 | Oppfylt; revidert i P7 (se nederst) | `fordelingsendepunkt.test.ts`, `kladdlag.test.tsx`, K17, A4/A11/A16 |
 | A-BEL-01–06 | Oppfylt | `fordelingsendepunkt.test.ts`, `forsidepaneler.test.tsx`, K17, F4, arbeidsforløpet steg 5 |
-| A-NY-05, K-MED-3 | Oppfylt for tilgang, planlegging og varsler. Oppbevaringstiden avklares med virksomheten (B9) | `medarbeidere.test.ts`, `paaminnelser.test.ts`, arbeidsforløpet steg 10 |
+| A-NY-05, K-MED-3 | Oppfylt for tilgang, planlegging og varsler. Oppbevaringstiden og ordningen ved slettet konto (B9) er avklart og bygd 3.12.2026 (personal.md §3.4) | `medarbeidere.test.ts`, `paaminnelser.test.ts`, arbeidsforløpet steg 10 |
 | A-NY-08 | Oppfylt | `paaminnelser.test.ts`, K13, arbeidsforløpet steg 6–7 |
 | A-NY-09, A-NY-10 | Oppfylt, med rettingen over | `forsidepaneler.test.tsx`, F1–F5, A6 |
 | A-NY-11 | Oppfylt i databasen og appen; leveringen krever fysiske enheter, og låseskjermen avklaringen (B7) | `paaminnelser.test.ts`, `paaminnelsesvalg.test.tsx`, kalendervarsler K1–K15 |
@@ -765,12 +765,20 @@ akseptmatrisen rad for rad (P7a, P7b og P7c over) og denne avslutningen.
 
 **Avklaringer og beslutninger før pilot**, #690:
 
-1. Avklaringen med ansvarlig virksomhet etter personal.md §3.4 og §8.13.
-2. Peders uttrykkelige ja til aktivering for OUS Klinisk farmakologi.
-3. Aktiveringen som migrasjon (K-SKJ-6), med kalenderen fra blanke ark og
-   én føring i endringsloggen for alle.
+Peder besluttet 3.12.2026 at aktiveringen skjer i to separate trinn (B21).
+Beslutningsgrunnlaget, trinnene og sjekklisten står i
+[personal-pilot.md](personal-pilot.md):
+
+1. Avklaringen med ansvarlig virksomhet etter personal.md §3.4 og §8.13,
+   ført inn der.
+2. **Trinn A, skjermet pilot:** Peders uttrykkelige ja; en migrasjon med
+   pilotoppsettet, godkjenningen (K-SKJ-6) og bryteren `utprøving`, og en
+   føring i endringsloggen bare for systemarkitekter. Kalenderen starter fra
+   blanke ark.
+3. **Trinn B, ordinær tilgjengelighet:** Peders nye, uttrykkelige ja; én
+   føring i endringsloggen for alle, og `på` i appen samme dag.
 
 Personal skal **ikke aktiveres med reelle personalopplysninger** før punkt 1
-og 2 er gjort. Ønsket om påminnelser med egen oppgave og dag på
+og Peders ja til trinn A er gjort. Ønsket om påminnelser med egen oppgave og dag på
 låseskjermen («Vakt 1 i morgen») er en betinget oppgave (#691) som venter
 på avklaringen; til da står den nøytrale teksten.

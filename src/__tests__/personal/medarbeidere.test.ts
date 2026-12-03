@@ -618,3 +618,60 @@ describe('vaktplanansvarlige i medarbeiderne (B3, K-TIL-5)', () => {
     expect((await settKvalifikasjoner(konto.planR, R, kari.id, [S_ID.duty2], kari.revisjon)).kvalifikasjoner).toContainEqual({ status: S_ID.duty2, fra: iDag, til: null })
   })
 })
+
+describe('slettet konto (B9, #690, docs/personal-pilot.md §1.3)', () => {
+  it('kobler medarbeideren fra kontoen, avslutter perioden og lar resten stå som «Tidligere medarbeider»', async () => {
+    const tine = await opprettBruker(p.db, { brukernavn: 'test.slettetr', fornavn: 'Tine', etternavn: 'Testesen', rolle: 'user' })
+    await opprettMedlem(p.db, tine, R)
+    const m = await medarbeiderI(konto.adminR, R, 'Tine Testesen')
+    const omEnUke = addDays(iDag, 7)
+    await endre(konto.adminR, R, [iDag, omEnUke].map((dato) => ({ medarbeider: m.id, dato, revisjon: null, status: S_ID.vacation })))
+    await settKvalifikasjoner(konto.adminR, R, m.id, [S_ID.duty1], m.revisjon)
+    // Tine endrer også selv, så hen står som den som endret i loggen.
+    await endre(tine, R, [{ medarbeider: m.id, dato: omEnUke, revisjon: (await kalender(p, tine, omEnUke, omEnUke, R)).oppforinger[0]!.revisjon, status: S_ID.wishOff }])
+
+    expect(await feilFra(() => p.somServer((tx) => tx.query('delete from auth.users where id = $1', [tine])))).toBeNull()
+
+    // Raden står, uten konto og uten navn.
+    const rad = (await p.db.query<{ bruker_id: string | null; syntetisk_navn: string | null; aktiv_til: string | null }>(
+      'select bruker_id, syntetisk_navn, aktiv_til::text from personal.medarbeidere where id = $1', [m.id],
+    )).rows[0]!
+    expect(rad).toEqual({ bruker_id: null, syntetisk_navn: null, aktiv_til: iDag })
+    expect((await p.db.query<{ n: string }>('select personal.medarbeidernavn(m) as n from personal.medarbeidere m where m.id = $1', [m.id])).rows[0]!.n).toBe(
+      'Tidligere medarbeider',
+    )
+    // Perioden er avsluttet i dag: registreringen i dag står, den neste er fjernet, og kvalifikasjonen er avsluttet.
+    const etter = (await grunnlag(p, konto.adminR, R)).medarbeidere.find((x) => x.id === m.id) as Medarbeider
+    expect(etter.perioder).toEqual([{ fra: iDag, til: iDag }])
+    expect((await p.db.query<{ dato: string }>('select dato::text from personal.oppforinger where medarbeider_id = $1', [m.id])).rows).toEqual([{ dato: iDag }])
+    expect((await p.db.query('select 1 from personal.kvalifikasjoner where medarbeider_id = $1 and (til is null or til > $2)', [m.id, iDag])).rows).toEqual([])
+    // Ingenting i kalenderen peker lenger på kontoen.
+    for (const [tabell, kolonne] of [
+      ['personal.endringer', 'aktor'],
+      ['personal.innstillingslogg', 'aktor'],
+      ['personal.oppforinger', 'endret_av'],
+      ['personal.paaminnelser', 'bruker_id'],
+    ] as const) {
+      expect((await p.db.query(`select 1 from ${tabell} where ${kolonne} = $1`, [tine])).rows, tabell).toEqual([])
+    }
+    // Ingen ny medarbeider uten konto og navn, og ingen frakobling av en konto som finnes.
+    expect(await kode(() => p.somServer((tx) => tx.query('insert into personal.medarbeidere (fagmiljo_id, aktiv_fra) values ($1, $2)', [R, iDag])))).toBe('23514')
+    const kari = await medarbeiderI(konto.adminR, R, 'Kari Testesen')
+    expect(await kode(() => p.somServer((tx) => tx.query('update personal.medarbeidere set bruker_id = null where id = $1', [kari.id])))).toBe('42501')
+    // Et fagmiljø med en tidligere medarbeider kan fortsatt ikke bli testmiljø.
+    expect(await kode(() => p.kall('systemarkitekt', `select public.sett_testmiljo($1, true, $2)`, [R, GRUNN]))).not.toBeNull()
+  })
+
+  it('kobler også fra en tidligere medarbeider hvis medlemskap alt er avsluttet, uten å endre noe annet', async () => {
+    const ulf = await opprettBruker(p.db, { brukernavn: 'test.avsluttetr', fornavn: 'Ulf', etternavn: 'Testesen', rolle: 'user' })
+    await opprettMedlem(p.db, ulf, R)
+    const m = await medarbeiderI(konto.adminR, R, 'Ulf Testesen')
+    await avsluttMedlemskap(p.db, ulf, R)
+    const foer = (await grunnlag(p, konto.adminR, R)).medarbeidere.find((x) => x.id === m.id) as Medarbeider
+    expect(foer.perioder).toEqual([{ fra: iDag, til: iDag }])
+    expect(await feilFra(() => p.somServer((tx) => tx.query('delete from auth.users where id = $1', [ulf])))).toBeNull()
+    const etter = (await grunnlag(p, konto.adminR, R)).medarbeidere.find((x) => x.id === m.id) as Medarbeider
+    expect({ ...etter, navn: foer.navn }).toEqual(foer)
+    expect((await p.db.query('select 1 from personal.medarbeidere where id = $1 and bruker_id is null', [m.id])).rows).toHaveLength(1)
+  })
+})

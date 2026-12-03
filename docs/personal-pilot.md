@@ -1,0 +1,394 @@
+# Personal: pilot i OUS Klinisk farmakologi
+
+**Beslutningsgrunnlaget, den trinnvise aktiveringen og sjekklisten for
+piloten** av personalkalenderen
+([#690](https://github.com/peohol/ousfar/issues/690)). Eies av OUSFAR
+Personal. Utarbeidet 3.12.2026 etter Peders bestilling, etter at
+utviklingsfasen er avsluttet (P7,
+[personal-produktaksept.md](personal-produktaksept.md)). Rammen er
+[personal.md](personal.md) §3.4 og §8.13; det som er vedtatt der og i §8.12,
+vurderes ikke på nytt her.
+
+**Status 3.12.2026:** trinn A er godkjent. Lederen med personalansvar for
+fagmiljøet har gitt grønt lys, og Peder har sagt ja til trinn A (ført inn i
+[personal.md](personal.md) §3.4). Migrasjonen for trinn A og ordningen for
+slettede kontoer (B9) ligger i samme PR; kalenderen blir tilgjengelig for
+systemarkitektene i fagmiljøet når den er slått sammen og rullet ut. Trinn B
+er ikke godkjent. Dokumentet inneholder ingen reelle personalopplysninger.
+
+Kort sagt:
+
+- Kalenderen lagrer lite og ikke noe sensitivt, tilgangen håndheves på
+  serveren, og de eksisterende funksjonsbryterne dekker begge trinnene uten
+  nye mekanismer.
+- Undersøkelsen fant **ett hull**, som er rettet: en vanlig ansatt ville
+  merket piloten ved å prøve å endre sin egen stilling (§2.2).
+- Før trinn A måtte avklaringen i §3.4 være gjort, fordi trinn A behandler
+  reelle opplysninger om alle medlemmene: lederens avklaring,
+  oppbevaringstiden og ordningen når en konto slettes (B9), som nå er bygd
+  (§1.3, §1.10). Før trinn B trengs i tillegg informasjonen til kollegene og
+  Peders nye ja.
+
+## 1. Beslutningsgrunnlag
+
+### 1.1 Utgangspunktet (vedtatt)
+
+- OUSFAR er et **frivillig hjelpeverktøy** for intern planlegging og
+  samarbeid. Det erstatter ikke Personalportalen, MinGAT eller andre
+  offisielle personal- og arbeidstidssystemer (Peder 3.12.2026).
+- **Peder er behandlingsansvarlig** for plattformens egen behandling av
+  personopplysninger. Arbeidsgiverstyrt bruk avklares særskilt med
+  virksomheten ([s4-pilotplan.md](s4-pilotplan.md) §3.4, besluttet
+  1.12.2026).
+- Personvernreglene i [personal.md](personal.md) §3 står: bare status og
+  tid, ingen fraværsgrunn eller helseopplysninger, vaktfritak bare som ja/nei,
+  tilgang bare i eget fagmiljø, håndhevet på serveren.
+- Rollene og hva de kan, står i §8.4. Innføringen skjer i to trinn (B21,
+  §8.12).
+
+### 1.2 Formål og dataminimering
+
+**Formålet:** at fagmiljøet kan se hvem som er til stede og har hvilke
+interne oppgaver (Vakt 1, Vakt 2, Referent), og fordele de interne vaktene
+rettferdig over tid.
+
+**Det som faktisk lagres**, kontrollert i koden 3.12.2026:
+
+| Hva | Om hvem | Merknad |
+| --- | --- | --- |
+| Medarbeiderne | Alle aktive medlemmer i fagmiljøet, som en henvisning til kontoen og datoene medlemskapet varte | Navn og stilling hentes fra profilen hver gang, de kopieres ikke |
+| Kvalifikasjoner og vaktandel | Hvilke vakter personen kan ta, og relativ vaktbelastning, med datoer | Uten begrunnelse |
+| Registreringene i kalenderen | Én status per person og dag, eventuelt klokkeslett, en kort merknad, lås og administrativt vaktfritak (ja/nei) | Merknaden er høyst 120 tegn og avviser tekst som ligner et fødselsnummer og ord om sykdom og helse |
+| Kladd, forslag og publiseringer | Planleggernes arbeid og hva som ble publisert, med før og etter, så siste publisering kan trekkes tilbake i 24 timer | Bare planleggerne |
+| Endringsloggen | Hvem endret hva og når, med før og etter | Se §1.5 |
+| Vaktplanansvarlige | Hvem, fra og til, og hvem som utpekte | |
+| Påminnelser og visningsvalg | Den enkeltes egne valg | Slettes med kontoen |
+
+Det lagres **ikke** fraværsgrunn, sykdom, ferie-søknader, arbeidstid,
+overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
+
+**Anbefaling:** godta dette som dataminimert. Ingen endring trengs.
+
+### 1.3 Oppbevaringstid og sletting
+
+**Slik er det nå** (med ordningen for slettet konto bygd, B9):
+
+- **Ingenting slettes automatisk.** Kalenderen, endringsloggen og
+  innstillingsloggen har ingen oppbevaringsgrense.
+- **Avsluttet medlemskap:** tilgangen og varslene stopper samme dag,
+  fremtidige registreringer fjernes, og alt til og med dagen står.
+- **Slettet konto (B9):** kontoen kan slettes. Samme dag avsluttes
+  personens periode i kalenderen som ved et avsluttet medlemskap:
+  registreringene, vaktandelene, påminnelsene og visningsvalgene etter dagen
+  slettes, og kvalifikasjonene avsluttes, også når medlemskapet var avsluttet
+  fra før. Det som står igjen bakover, er uten navn og konto og vises som
+  «Tidligere medarbeider»: dagene, vaktandelen og stillingen personen hadde
+  mens hen var medlem, datert, så kollegenes forventede vakter regnes som
+  før, også om stillingen senere fjernes fra lista. I loggene er det
+  ikke lenger noe som peker på personen, og lagrede vaktforslag har aldri
+  navn (de viser til medarbeideren, og navnet slås opp når forslaget vises).
+  Innstillingsloggen beholder tidligere endringer av vaktandelen som
+  revisjonsspor, med oppbevaringstiden for loggene. Før dette kunne en konto
+  som noen gang hadde vært medarbeider, ikke slettes i det hele tatt.
+- **Funksjonen slått av:** ingenting slettes, og alt er tilbake uendret når
+  den slås på igjen.
+- **Sikkerhetskopier:** det finnes ingen kopi av produksjonsdatabasen nå
+  (kopiene står på pause). Blir de slått på, er personalkalenderen med og
+  oppbevares i 7 døgn.
+
+**Anbefaling:**
+
+| Hva | Oppbevares | Begrunnelse |
+| --- | --- | --- |
+| Registreringene i kalenderen | 24 måneder etter dagen de gjelder | Fordelingen ser 365 dager bakover (§6.1), og «År»-visningen og eventuelle spørsmål om fordelingen trenger noe mer |
+| Endringsloggen, publiseringene og innstillingsloggen | 12 måneder | Nok til å etterprøve endringer; samme lengde som gruppechat og direktemeldinger |
+| Kvalifikasjoner og vaktandel | Så lenge personen er medlem, deretter som registreringene | Trengs for å forklare tidligere fordelinger |
+| Ved slettet konto (B9) | Ingenting som peker på personen: fremover slettes alt, bakover står registreringene uten navn som «Tidligere medarbeider» til oppbevaringstiden er ute | Se under |
+
+**B9, slik den er bygd:** anbefalingen var først å slette alt om personen.
+Det ville endret kollegenes historikk: fordelingen over tid, vaktbelastningen
+og «År»-visningen bygger på hvem som tok vaktene de siste 365 dagene, og
+loggene kan ikke endres. Derfor fjernes navnet og koblingen til kontoen i
+stedet, mens dagene står til den ordinære oppbevaringstiden er ute. I et
+lite fagmiljø kan kollegene likevel skjønne hvem «Tidligere medarbeider» var;
+det er de samme dagene de så før, og de slettes med oppbevaringstiden.
+
+Sletting etter oppbevaringstiden trenger ikke bygges før de første dataene
+nærmer seg grensen (12 måneder etter trinn A). Ordningen for slettet konto
+(B9) er bygd før trinn A, fordi alle medlemmene knyttes til kalenderen da,
+og en av dem kan be om å få kontoen slettet.
+
+### 1.4 Roller, tilgang og innsyn
+
+Rollene er vedtatt (§8.4). Kontrollert i koden:
+
+- Kolleger ser den publiserte planen, «Dagen i dag» og egne vakter, og
+  endrer bare egne statuser. Ingen kladd, ingen historikk og ikke fritaket.
+- Vaktplanansvarlige og lokale administratorer planlegger. Bare lokal
+  administrator ser og gir administrativt vaktfritak.
+- Systemarkitektrollen gir ingenting uten eget aktivt medlemskap og lokale
+  roller, verken i appen, på serveren eller i fordelingen.
+- **Under `utprøving`** har bare systemarkitekter med eget aktivt medlemskap
+  kalenderen, med den lokale rollen de har i fagmiljøet. En systemarkitekt
+  som ikke er lokal administrator der, ser den som kollega.
+- Den som har teknisk tilgang til databasen (Peder som eier av
+  Supabase-kontoen, og agenter med tilgang til produksjonen, B9d i
+  s4-pilotplan), kan teknisk lese alt.
+
+**Anbefaling:** godta. I tillegg: agentene leser aldri personaltabellene i
+produksjonen uten en uttrykkelig bestilling for et bestemt formål
+(§3.1 gjelder fortsatt).
+
+### 1.5 Revisjonssporet og hvem som ser det
+
+| Spor | Innhold | Hvem ser det |
+| --- | --- | --- |
+| Kalenderens historikk | Hvem, når, før og etter for hver registrering | Vaktplanansvarlige og lokale administratorer. Fritaket og endringer som bare gjelder fritaket, bare lokal administrator |
+| Innstillingsloggen | Medlemskap, kvalifikasjoner og vaktandel | Ingen i appen, bare i databasen |
+| Publiseringene | Før og etter for siste publisering | Brukes bare av serveren for tilbaketrekking |
+| Tilgangsloggen (felles) | Funksjonsbryteren med begrunnelse, og utpeking av vaktplanansvarlige | Ingen i appen, bare i databasen |
+
+Ingen spor kan endres eller slettes i appen.
+
+**Anbefaling:** godta, med oppbevaringstiden i §1.3. Innstillingsloggen
+trenger ingen visning nå.
+
+### 1.6 Visning av eksisterende profilbilder
+
+Kalenderen viser i dag **ingen profilbilder**, bare initialer. Kollegene ser
+allerede hverandres bilder andre steder i appen (chat, grupper,
+brukerlisten), med de samme reglene for hvem som ser hvem.
+
+**Anbefaling:** behold initialene i piloten. Å vise de samme bildene i
+kalenderen gir ingen ny eksponering og trenger ingen egen avklaring, men det
+bygges bare hvis piloten viser et behov.
+
+### 1.7 Innholdet i varsler på låseskjermen
+
+Enheten viser i dag **alltid** «OUSFAR: Du har et nytt varsel», og et trykk
+åpner Kalender. Varslene sendes bare til den det gjelder, og tilgangen
+kontrolleres på nytt rett før hver utsending.
+
+**Anbefaling:** behold den nøytrale teksten i begge trinn. Egen oppgave og
+dag («Vakt 1 i morgen», B7) er lav risiko fordi det bare gjelder egne,
+publiserte vakter og er av som standard. Tas det med i lederens avklaring
+(§1.10), kan [#691](https://github.com/peohol/ousfar/issues/691) bygges når
+Peder ber om det.
+
+### 1.8 Restrisikoen ved skjermet vaktfritak
+
+Selve planen kan bli en annen med enn uten fritak; alt annet en planlegger
+uten fritaksmyndighet ser, er likt (K-TIL-4, K-TIL-7). Restrisikoen er at en
+vaktplanansvarlig som sammenligner forslag, eller ser at et forslag blir
+foreldet eller en tilbaketrekking avvises uten synlig endring, kan slutte seg
+til at en kollega har fritak. Grunnen kan aldri leses ut, for den lagres
+ikke.
+
+**Anbefaling:** godta restrisikoen, med disse tiltakene:
+
+- bare lokal administrator gir fritak, og vaktplanansvarlige holdes få;
+- de vaktplanansvarlige får beskjed om at det de eventuelt slutter seg til
+  om kolleger, behandles fortrolig;
+- ingen administrative fritak registreres i trinn A.
+
+### 1.9 Forholdet til de offisielle systemene
+
+- OUSFAR fører ikke arbeidstid, overtid, timer, lønn eller fravær, og en
+  status i kalenderen er ingen søknad om ferie eller permisjon.
+- Ved uoverensstemmelse gjelder de offisielle systemene.
+- Kalenderen fordeler bare **interne** oppgaver i fagmiljøet. Er Vakt 1 og
+  Vakt 2 arbeidstidsregulerte vakter (beredskap, overtid), er den offisielle
+  planen bindende, og OUSFAR er bare en støtte.
+
+**Anbefaling:** lederen bekrefter at Vakt 1, Vakt 2 og Referent er interne
+oppgaver innenfor den ordinære arbeidstiden, eller at den offisielle planen
+gjelder. Det står også i informasjonen til kollegene ved trinn B.
+
+### 1.10 Ansvar og avklaringer med virksomheten
+
+**Anbefaling:**
+
+1. **Peder er behandlingsansvarlig også for kalenderen**, så lenge bruken er
+   frivillig og virksomheten ikke pålegger den. Det følger utgangspunktet
+   fra 1.12.2026.
+2. **Lederen med personalansvar for fagmiljøet** avklarer skriftlig
+   (e-post er nok), **før trinn A**, fordi trinn A allerede behandler reelle
+   opplysninger om alle medlemmene (navn, stilling, medlemsperioder, og
+   etter hvert kvalifikasjoner og vaktandel):
+   - at fagmiljøet bruker kalenderen frivillig til intern planlegging, uten
+     pålegg, og at de offisielle systemene gjelder (§1.9);
+   - om Vakt 1, Vakt 2 og Referent er interne oppgaver (§1.9);
+   - hvilke opplysninger som lagres (§1.2);
+   - rollene og innsynet, revisjonssporet og restrisikoen ved vaktfritaket,
+     slik de er beskrevet i §1.4, §1.5 og §1.8;
+   - oppbevaringstiden og ordningen ved slettet konto (§1.3);
+   - låseskjermen (§1.7) og profilbildene (§1.6);
+   - at fagmiljøet godtar den skjermede piloten (trinn A) og deretter ordinær
+     bruk (trinn B), hver etter Peders ja;
+   - om OUS' personvernombud skal orienteres. **Anbefalt: ja**, med en kort
+     orientering, fordi det gjelder opplysninger om ansatte på en plattform
+     utenfor sykehusets systemer. Det er lite arbeid og gir trygghet.
+3. Avklaringen føres inn i [personal.md](personal.md) §3.4, uten
+   personopplysninger, med de punktene der som ennå ikke er besvart.
+4. Behandlingen føres i behandlingsoversikten (s4-pilotplan tiltak 13). En
+   vurdering av personvernkonsekvenser (DPIA) er trolig ikke påkrevd, fordi
+   det ikke behandles helseopplysninger eller andre særlige kategorier, men
+   vurderingen skrives ned der.
+
+Hvis lederen i stedet ønsker kalenderen som virksomhetens styrte
+planleggingsverktøy, er det arbeidsgiverstyrt bruk: da må behandlingsansvaret
+og en avtale avklares med OUS før trinn A.
+
+## 2. Trinnvis aktivering
+
+### 2.1 Trinnene (B21)
+
+| | Trinn A: skjermet pilot | Trinn B: ordinær tilgjengelighet |
+| --- | --- | --- |
+| Bryteren | `utprøving` | `på` |
+| Hvem har kalenderen | Systemarkitekter med eget aktivt medlemskap, med sin lokale rolle | Alle aktive medlemmer |
+| Medarbeidere i kalenderen | Alle aktive medlemmer, automatisk, med navn og stilling fra profilen | Uendret |
+| Øvrige ansatte | Ser ingen spor: ingen meny, ingen modul på forsiden, ingen varselvalg, ingen føring i endringsloggen; adressen gir «Siden finnes ikke» | Ser kalenderen |
+| Endringsloggen | Bare for systemarkitekter | Én føring for alle |
+| Krever | §2.3 | §2.4 |
+| Reversering | `av` | `utprøving` (tilbake til piloten) eller `av` |
+
+Begge trinn reverseres ved å endre bryteren, uten at noe slettes.
+Ingenting går automatisk fra A til B. Andre fagmiljøer berøres ikke.
+
+### 2.2 Mekanismene, kontrollert i koden
+
+Eksisterende funksjonsbrytere og godkjenninger
+([fagmiljoer.md](fagmiljoer.md), «Funksjonsbrytere per fagmiljø») dekker
+begge trinnene. Ingen ny mekanisme trengs.
+
+- **Godkjenningen** for fagmiljøet føres inn med en migrasjon. Uten den
+  nekter databasen både `utprøving` og `på`.
+- **Bryteren** settes i appen av en systemarkitekt (Administrasjon →
+  Funksjoner, B8), med en begrunnelse som føres i tilgangsloggen. Unntaket er
+  trinn A, der migrasjonen setter `utprøving` etter Peders ja, slik
+  Sandkasse ble satt opp (§2.3). Ingen kode går videre til `på`.
+- **Tilgangen** avgjøres på serveren for hvert kall, også varslene rett før
+  utsending.
+- **Ingenting overføres fra Sandkasse.** Syntetiske medarbeidere kan bare
+  finnes i et testmiljø, og standardfagmiljøet kan aldri merkes som testmiljø.
+- **Kalenderen starter fra blanke ark.** OUS Klinisk farmakologi har verken
+  oppsett, medarbeidere eller registreringer.
+
+Tre forhold er funnet og håndtert:
+
+1. **Rettet (denne PR-en):** under `utprøving` kunne en vanlig ansatt ikke
+   lenger endre sin egen stilling, og fikk en melding om planleggingen. Nå
+   gjelder den låsen (B14) bare ved `på`.
+2. **Godkjenningen skiller ikke mellom A og B.** Når den finnes, kan en
+   systemarkitekt sette `på` i appen. Trinn B holdes derfor tilbake av
+   fremgangsmåten, ikke av databasen: bare systemarkitektene kan endre
+   bryteren, og hver endring logges med begrunnelse. **Anbefaling:** godta
+   det, fordi det gjenbruker mekanismen og det er få systemarkitekter. Ønskes
+   en teknisk sperre, er det en endring i den felles mekanismen (OUSFAR Dev).
+3. **Medlemmene knyttes til kalenderen allerede i trinn A**, og
+   tilknytningen står selv om bryteren slås av. Det er som vedtatt (§8.5),
+   men gjorde at kontoene deres ikke kunne slettes. Rettet med B9 (§1.3).
+
+### 2.3 Trinn A: skjermet pilot
+
+**Forutsetninger:**
+
+1. ✓ Lederens avklaring etter §1.10, ført inn i [personal.md](personal.md)
+   §3.4 (uten personopplysninger). Lederen ga grønt lys 3.12.2026.
+2. ✓ Oppbevaringstiden er vedtatt, og ordningen ved slettet konto (B9) er
+   bygd og prøvd (§1.3).
+3. ✓ Peders uttrykkelige ja til trinn A, 3.12.2026.
+
+**Gjennomføringen** (Claude gjør alt teknisk):
+
+1. Én PR med migrasjonen `*_personal_pilot_klinisk_farmakologi.sql`, som
+   - fører inn pilotoppsettet for OUS Klinisk farmakologi: oppsettet fra
+     prototypen (`defaultRuleSet()`) med fast bemanning og rollevektene på
+     appens stillinger LIS og Overlege, som i Sandkasse, men uten noe av det
+     som er endret eller registrert der;
+   - fører inn godkjenningen med grunnlaget «B21 trinn A, skjermet pilot:
+     Peders ja 3.12.2026 etter lederens grønne lys»;
+   - setter bryteren til `utprøving`, men bare hvis den står av. Det sparer et
+     manuelt steg, og en ny kjøring setter aldri en bryter tilbake.
+
+   PR-en har en føring i endringsloggen bare for systemarkitekter, og
+   kontrolleres og slås sammen som vanlig. Testen `personalpilot.test.ts`
+   kjører migrasjonen mot et syntetisk fagmiljø med samme nøkkel.
+2. Sjekklisten i §3.2.
+
+### 2.4 Trinn B: ordinær tilgjengelighet
+
+**Forutsetninger:**
+
+1. Erfaringene fra trinn A er gjennomgått, og det som må rettes, er rettet.
+2. Avklaringene fra trinn A står fortsatt; endres noe, føres det inn i §3.4
+   før trinn B.
+3. Sletting etter oppbevaringstiden er planlagt bygd før de første dataene
+   når grensen (§1.3).
+4. En kort informasjon til kollegene er klar (formål, frivillighet, at de
+   offisielle systemene gjelder, hva de kan registrere selv, hvem som ser
+   hva).
+5. Peders nye, uttrykkelige ja til trinn B.
+
+**Gjennomføringen:**
+
+1. En PR med én føring i endringsloggen for alle, som sier at kalenderen er
+   tatt i bruk. De gamle føringene står urørt.
+2. Samme dag som PR-en slås sammen, setter en systemarkitekt bryteren til
+   `på`, med begrunnelsen «Trinn B, Peders ja <dato>».
+3. Kalenderdataene fra piloten bevares som de er.
+
+## 3. Sjekkliste for piloten
+
+Aksepttestene som alt er godkjent ([personal-produktaksept.md](personal-produktaksept.md),
+«P7»), gjentas ikke.
+
+### 3.1 Senere: iPhone og varsel (i Sandkasse, bare syntetiske medarbeidere)
+
+Peder 3.12.2026: utsatt, fordi det er det minst prekære. Kan tas etter at
+kalenderen er åpnet for fagmiljøet (trinn B).
+
+1. **iPhone:** logg inn med din egen konto på en lånt iPhone (eller la Max
+   gjøre det på sin). Legg OUSFAR til på Hjem-skjermen og åpne den derfra.
+   Registrer en status som syntetisk medarbeider («Vis som»), flytt den med
+   langt trykk, og slå på en påminnelse for Vakt 1. Gi medarbeideren en vakt
+   i morgen, publiser, lukk appen, og se at påminnelsen kommer og at trykket
+   åpner Kalender. **Logg ut til slutt**, så varslene stopper på den lånte
+   telefonen.
+2. **Varsel ved endring med to kontoer:** du og Max, hver på sin enhet.
+   - Du: «Vis som» en syntetisk medarbeider med en publisert vakt, og slå på
+     «Endringer i planen din» nederst i «Mine vakter».
+   - Max: flytt eller fjern den vakten.
+   - Forventet: ett varsel på din enhet etter omtrent to minutter, ingenting
+     hos Max, og ingenting under varselbjella.
+3. Rydd i Sandkasse etterpå.
+
+### 3.2 I trinn A, i OUS Klinisk farmakologi (etter avklaringen og godkjenningen)
+
+1. **Rollen din:** kontroller at du er lokal administrator i fagmiljøet;
+   ellers ser du kalenderen bare som kollega.
+2. **Blanke ark:** Kalender er tom, og medarbeiderne er nøyaktig fagmiljøets
+   aktive medlemmer med navn og stilling. Ingen syntetiske navn.
+3. **Stillingene:** se etter medarbeidere uten stilling, og rett dem i
+   brukerlisten.
+4. **Innstillingene:** sett kvalifikasjoner og vaktandel. De trengs i trinn B
+   og blir stående.
+5. **Egne statuser og varsler:** registrer dine egne statuser, og prøv
+   påminnelser på telefonen.
+6. **Forslag:** lag et forslag for en periode, se på fordelingen og
+   vaktbelastningen, og **avbryt** det. Publiser bare en plan som stemmer med
+   den som faktisk gjelder.
+7. **Skjermingen:** be lederen (som er orientert) se etter at Kalender ikke
+   står i menyen, ikke på forsiden eller i «Tilpass forsiden», ikke i
+   varselinnstillingene og ikke i endringsloggen, at adressen `#/kalender`
+   gir «Siden finnes ikke», og at hen kan endre sin egen stilling.
+8. **Ikke i trinn A:** registrer ikke kollegers fravær eller ønsker, og ikke
+   administrative fritak. Kollegene registrerer selv i trinn B.
+9. **Før trinn B:** gå gjennom det som står i kalenderen. Alt blir synlig
+   for kollegene i trinn B, og det som fjernes, står i historikken for
+   planleggerne.
+
+Utsatt til trinn B, eller til en særskilt godkjent avgrensning: prøving
+som krever at ordinære ansatte har kalenderen, som varsel ved endring på en
+kollegas egen iPhone.

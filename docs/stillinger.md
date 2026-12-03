@@ -28,8 +28,10 @@ Herfra endres lista bare i appen, under «Stillinger» i administrasjonen.
 
 **Når stillingen styrer vaktene** (B14 i `docs/personal.md` §8.12, vedtatt av
 Peder 26.11.2026): er brukeren aktiv medarbeider i et fagmiljø der
-personalkalenderen følger medlemmene (`personal.stilling_styrer_vakter`, i dag
-ingen virkelige fagmiljøer), gjelder ikke tabellen over. Da kan stillingen bare
+personalkalenderen følger medlemmene og står på `på`
+(`personal.stilling_styrer_vakter`, i dag ingen virkelige fagmiljøer; ikke
+under `utprøving`, så den skjermede piloten ikke merkes, #690), gjelder ikke
+tabellen over. Da kan stillingen bare
 endres av en annen som er lokal administrator i **hvert** slikt fagmiljø
 (aktivt medlem og administrator, `intern.administrerte_fagmiljoer`, B2),
 uansett hvilket fagmiljø endringen gjøres fra. Brukeren kan ikke endre den
@@ -81,13 +83,17 @@ styrer forventet antall vakter, så et bytte skal ikke skrive om tidligere dager
 - En endring gjelder **fra i dag** (norsk tid, `intern.stillingsdag()`), aldri
   bakover. Flere endringer samme dag gir dagens siste. En vakt på tabellen
   stopper også en direkte endring av en tidligere dag; bare dagens rad kan
-  endres. Historikken går med kontoen hvis den slettes (for en medarbeider i
-  kalenderen stopper kalenderen slettingen til B9 er avgjort).
+  endres. Historikken går med kontoen hvis den slettes. For en medarbeider i
+  personalkalenderen tar kalenderen først vare på stillingen bakover, datert
+  og uten navn eller konto, så kollegenes vaktfordeling står (B9,
+  `personal.tidligere_stillinger`, docs/personal-database.md).
 - **Katalogendringer skriver ikke om historikken.** Den viser til stillingen
   med ID-en, så nytt navn eller ny kategori er den samme stillingen. Fjernes
   en stilling noen har hatt, huskes den med navnet i
   `intern.fjernede_stillinger`, og ID-en står i historikken, så vektene per
-  stilling for tidligere dager står. Lista i appen er bare de som finnes.
+  stilling for tidligere dager står. Det gjelder også en stilling som bare en
+  tidligere medarbeider i personalkalenderen har hatt, etter at kontoen er
+  slettet (`personal.tidligere_stillinger`, B9). Lista i appen er bare de som finnes.
 - **Lesingen er på serveren**, for funksjonene til personalkalenderen;
   nettleseren når ikke tabellene eller funksjonene:
   - `intern.stillingsperioder(brukere uuid[], periode_fra date, periode_til date)`
