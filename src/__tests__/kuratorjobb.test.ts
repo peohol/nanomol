@@ -18,6 +18,7 @@ import { publiseringsplan } from '../faginnhold/stoffside'
 import { foresporselFraFelter, lesForesporsel, MAKS_STOFFER } from '../kuratorjobb/foresporsel'
 import { funksjonstest, kontrollerBruker } from '../kuratorjobb/funksjonstest'
 import { JOBBGREN, JOBBMAPPE, offentligFeil, samletStatus, type Kontroll } from '../kuratorjobb/modell'
+import { loggInnSomTestbruker, SYSTEMBOT } from '../kuratorjobb/testbruker'
 import { AVSNITT_4_8, erDmpAdresse, festomtaler, finnAvsnitt, kontrollerPdfsvar, lesPdfinfo, vurderDekning, type Festomtaler, type Pdfsvar } from '../kuratorjobb/spc'
 import type { Legemiddelutvalg } from '../legemiddeldata/lesing'
 import { SITERING } from '../faginnhold/referanser'
@@ -403,6 +404,53 @@ describe('det samlede utfallet', () => {
   })
 })
 
+describe('innloggingen som System Bot', () => {
+  const MILJO = { SUPABASE_URL: 'https://syntetisk.test', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_syntetisk', OUSFAR_TESTPASSORD: 'syntetisk-passord-xyz' }
+
+  /** En falsk klient som slipper inn bare adressene i `gyldige`, og husker forsøkene. */
+  function auth(gyldige: string[]) {
+    const forsok: string[] = []
+    const lag = () =>
+      ({
+        auth: {
+          signInWithPassword: async ({ email }: { email: string }) => {
+            forsok.push(email)
+            return { error: gyldige.includes(email) ? null : { status: 400, message: `Ugyldig ${email} syntetisk-passord-xyz` } }
+          },
+        },
+      }) as unknown as SupabaseClient
+    return { forsok, lag }
+  }
+
+  it('logger inn som systembot, uten å trenge brukernavnet i hemmelighetene', async () => {
+    const a = auth([`${SYSTEMBOT}@auth.ousfar.invalid`])
+    expect('klient' in (await loggInnSomTestbruker(MILJO, a.lag))).toBe(true)
+    expect(a.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`])
+  })
+
+  it('prøver brukernavnet i OUSFAR_TESTBRUKER bare når systembot ikke kommer inn (før omdøpingen er rullet ut)', async () => {
+    const a = auth(['kuratortest@auth.ousfar.invalid'])
+    expect('klient' in (await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTBRUKER: 'kuratortest' }, a.lag))).toBe(true)
+    expect(a.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`, 'kuratortest@auth.ousfar.invalid'])
+    const b = auth([`${SYSTEMBOT}@auth.ousfar.invalid`])
+    await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTBRUKER: 'kuratortest' }, b.lag)
+    expect(b.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`])
+  })
+
+  it('melder hva som mangler, uten passordet eller feilteksten fra innloggingen', async () => {
+    const a = auth([])
+    const feil = await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTBRUKER: 'Ugyldig navn' }, a.lag)
+    expect(feil).toEqual({ feil: 'System Bot kunne ikke logge inn (400). Kontroller passordet i hemmeligheten OUSFAR_TESTPASSORD.' })
+    // Et ugyldig brukernavn prøves ikke.
+    expect(a.forsok).toEqual([`${SYSTEMBOT}@auth.ousfar.invalid`])
+    expect(JSON.stringify(feil)).not.toMatch(/syntetisk-passord-xyz|Ugyldig/)
+    expect(await loggInnSomTestbruker({ ...MILJO, OUSFAR_TESTPASSORD: '' }, a.lag)).toEqual({
+      feil: 'System Bot er ikke satt opp: hemmeligheten OUSFAR_TESTPASSORD mangler (docs/kuratorjobber.md).',
+    })
+    expect(await loggInnSomTestbruker({ OUSFAR_TESTPASSORD: 'x' }, a.lag)).toEqual({ feil: 'SUPABASE_URL og SUPABASE_PUBLISHABLE_KEY mangler i miljøet.' })
+  })
+})
+
 describe('funksjonstesten', () => {
   let db: PGlite
   let kall: Faginnholdskall
@@ -417,7 +465,7 @@ describe('funksjonstesten', () => {
     db = await nyDatabase()
     await synkroniserUtdrag(db)
     admin = await opprettBruker(db, { brukernavn: 'redaktor', fornavn: 'Rita', etternavn: 'Redaktør', rolle: 'admin', systemarkitekt: true })
-    bruker = await opprettBruker(db, { brukernavn: 'kuratortest', fornavn: 'Kurator', etternavn: 'Test', rolle: 'user' })
+    bruker = await opprettBruker(db, { brukernavn: SYSTEMBOT, fornavn: 'System', etternavn: 'Bot', rolle: 'user' })
     kall = faginnholdskall(db, admin)
     const lager = lagFaginnholdslager(kall.klientFor(admin))
     const kilde = (await lager.opprettUtkast('referanse', { tittel: 'Syntetisk lærebok', forfattere: 'Nordmann O', aar: '2020', lenke: '' })).id
@@ -457,6 +505,7 @@ describe('funksjonstesten', () => {
       referanser: 'ok',
       utkast_skjult: 'ok',
       stoffliste: 'ok',
+      endringslogg: 'ok',
       fest: 'ok',
       preparatvisning: 'ok',
       interaksjoner: 'ok',
@@ -559,7 +608,7 @@ describe('funksjonstesten: kjemiske grunndata og laboratorieanalysene', () => {
   beforeAll(async () => {
     db = await nyDatabase()
     const admin = await opprettBruker(db, { brukernavn: 'redaktor', fornavn: 'Rita', etternavn: 'Redaktør', rolle: 'admin', systemarkitekt: true })
-    const bruker = await opprettBruker(db, { brukernavn: 'kuratortest', fornavn: 'Kurator', etternavn: 'Test', rolle: 'user' })
+    const bruker = await opprettBruker(db, { brukernavn: SYSTEMBOT, fornavn: 'System', etternavn: 'Bot', rolle: 'user' })
     const kall = faginnholdskall(db, admin)
     const lager = lagFaginnholdslager(kall.klientFor(admin))
     const side = (await lager.opprettUtkast('infoside', { navn: 'Citalopram' })).id

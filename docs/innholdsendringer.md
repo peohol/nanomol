@@ -52,10 +52,13 @@ den er ikke et system ved siden av.
   navn, art (`ki-agent` eller `system`) og om de er en rutine. En ny agent
   legges inn med en migrasjon.
 - **`agentprofiler`** — brukernavnet til profilen en agent vises med: loggen
-  viser navnet og profilbildet derfra, og agentens navn i detaljene. Kuratorboten (ChatGPT
-  monografikurator) har profilen `kuratortest`. En kobling legges inn med en
-  migrasjon, og gjelder også når profilen opprettes senere; uten profil vises
-  agenten med forbokstavene.
+  viser navnet og profilbildet derfra, og agentens navn i detaljene. En
+  kobling legges inn med en migrasjon, og gjelder også når profilen opprettes
+  senere; uten profil vises agenten med sitt eget navn og forbokstavene. I dag
+  har ingen agent en profil. ChatGPT monografikurator hadde profilen
+  `kuratortest` («Kurator Bot») til den kontoen ble den tekniske kontoen System
+  Bot (#698, `20261203131800_agentprofil_uten_systemkonto.sql`); en teknisk
+  konto skal aldri stå som den som gjorde en faglig endring.
 
 Loggen viser hvem som gjorde hver endring først, med profilbildet: personens
 egen profil, agentens profil, eller et tannhjul for systemet.

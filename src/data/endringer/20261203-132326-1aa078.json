@@ -1,0 +1,16 @@
+{
+  "id": "20261203-132326-1aa078",
+  "semver": "patch",
+  "opprettet": "2026-12-03T13:23:26Z",
+  "sammendrag": "«Kurator Bot» er blitt den tekniske kontoen «System Bot» i Sandkasse, og endringsloggen viser ChatGPT monografikurator med sitt eget navn",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Den tekniske kontoen automatikken leser appen med, heter nå System Bot (brukernavnet systembot). Den er ikke lenger medlem av OUS Klinisk farmakologi, men bare av Sandkasse, og står derfor ikke som medarbeider i et virkelig fagmiljø.",
+    "Endringene ChatGPT monografikurator har gjort på fagsidene, står i endringsloggen med agentens eget navn, ikke med kontoens navn og bilde. Endringene selv er de samme.",
+    "Den automatiske funksjonstesten av fagsidene kontrollerer nå også at endringsloggen for siden kan leses."
+  ],
+  "utenVarsel": true
+}

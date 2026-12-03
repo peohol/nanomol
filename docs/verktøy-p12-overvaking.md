@@ -66,7 +66,7 @@ Adminmeny har en prikk bare når en faglig sak venter på redaktørens beslutnin
 
 En **prøvesak** startes for hånd med oppgaven `provesak`. Den melder bare et syntetisk funn som ikke berører noen regel, kontrollerer ingen kilde og rører aldri de reelle sakene; i appen er den merket «Prøve», gir ingen prikk og kan ikke gi et varsel i verktøyene eller en nødstopp. Den avsluttes med testbeviset (`avslutt_prove`), aldri med en fiktiv faglig beslutning.
 
-FEST leses med testbrukeren i miljøet `kuratortest`, som i kuratorjobbene (`docs/kuratorjobber.md`). Arbeidsflyten har bare lesetilgang til repoet.
+FEST leses som System Bot, den tekniske kontoen i Sandkasse, med passordet i miljøet `kuratortest`, som i kuratorjobbene (`docs/kuratorjobber.md`). Arbeidsflyten har bare lesetilgang til repoet.
 
 For hånd:
 

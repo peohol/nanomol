@@ -17,7 +17,8 @@
  *
  * Miljøet:
  * - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`: prosjektet, de offentlige verdiene appen også har.
- * - `OUSFAR_TESTBRUKER`, `OUSFAR_TESTPASSORD`: testbrukeren, en vanlig bruker. Hemmelige; skrives aldri ut.
+ * - `OUSFAR_TESTPASSORD` (og valgfritt `OUSFAR_TESTBRUKER`): System Bot, en vanlig bruker i Sandkasse
+ *   (`src/kuratorjobb/testbruker.ts`). Hemmelige; skrives aldri ut.
  * - `JOBB_GREN`, `FORESPORSEL_COMMIT`, `KODE_COMMIT`, `KJORING`: hva jobben gjelder, til resultatet.
  *
  * Skriptet leser forespørselen som data og kjører aldri noe fra jobbgrenen.

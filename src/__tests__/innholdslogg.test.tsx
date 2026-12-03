@@ -91,11 +91,11 @@ const KURATERING = endring('k1', '2026-10-13T12:00:00Z', {
   agent: KURATOR,
   person: null,
   profil: {
-    id: 'kuratorbot',
-    username: 'kuratorbot',
-    first_name: 'Kurator',
-    last_name: 'Bot',
-    avatar_path: 'kuratorbot/avatar.webp',
+    id: 'syntetisk.agent',
+    username: 'syntetisk.agent',
+    first_name: 'Syntetisk',
+    last_name: 'Agent',
+    avatar_path: 'syntetisk.agent/avatar.webp',
     updated_at: '2026-10-13T00:00:00Z',
   },
   oppsummering: 'Dosering ved nyresvikt kontrollert mot SPC',
@@ -154,7 +154,7 @@ describe('endringsloggen for en side', () => {
     const lag = await screen.findByRole('dialog', { name: 'Endringslogg: Syntetin' })
     const foringer = await within(lag).findAllByRole('listitem')
     const [forste, andre] = foringer.filter((f) => f.classList.contains('loggskuff'))
-    expect(forste?.querySelector('.innholdslogg__hvem')?.textContent).toBe('Kurator Bot')
+    expect(forste?.querySelector('.innholdslogg__hvem')?.textContent).toBe('Syntetisk Agent')
     expect(forste?.querySelector('.innholdslogg__tid')?.textContent).toBe('13.10.2026 kl. 14:00')
     expect(forste?.textContent).toContain('Dosering ved nyresvikt kontrollert mot SPC')
     expect(within(forste!).getByText('KI-agent')).toBeTruthy()
@@ -165,7 +165,7 @@ describe('endringsloggen for en side', () => {
     expect(within(andre!).getByText('Person')).toBeTruthy()
   })
 
-  it('viser hvem som gjorde endringen med profilbildet, også for kuratorboten', async () => {
+  it('viser hvem som gjorde endringen med profilbildet, også for en agent med egen profil', async () => {
     const system = endring('s1', '2026-10-11T08:00:00Z', { aktor: 'system', person: null, profil: null })
     const { user } = vis([{ endringer: [KURATERING, endring('e1', '2026-10-12T08:15:00Z'), system], flere: false }])
     await user.click(screen.getByRole('button', { name: 'Endringslogg' }))
@@ -174,8 +174,8 @@ describe('endringsloggen for en side', () => {
       f.classList.contains('loggskuff'),
     )
     // Agentens egen profil gir bildet og navnet; agentnavnet står i detaljene.
-    expect(kurator!.querySelector('.avatar img')?.getAttribute('src')).toBe('https://bilder.test/kuratorbot/avatar.webp')
-    expect(kurator!.querySelector('.innholdslogg__hvem')?.textContent).toBe('Kurator Bot')
+    expect(kurator!.querySelector('.avatar img')?.getAttribute('src')).toBe('https://bilder.test/syntetisk.agent/avatar.webp')
+    expect(kurator!.querySelector('.innholdslogg__hvem')?.textContent).toBe('Syntetisk Agent')
     await user.click(within(kurator!).getByRole('button', { expanded: false }))
     expect(within(kurator!).getByText('ChatGPT monografikurator')).toBeTruthy()
     // Uten profilbilde: forbokstavene.
@@ -189,7 +189,7 @@ describe('endringsloggen for en side', () => {
   it('viser rapporten, migrasjonen og lenkene når en kuratering foldes ut', async () => {
     const { user } = vis([{ endringer: [KURATERING], flere: false }])
     await user.click(screen.getByRole('button', { name: 'Endringslogg' }))
-    await user.click(await screen.findByRole('button', { name: /Kurator Bot/ }))
+    await user.click(await screen.findByRole('button', { name: /Syntetisk Agent/ }))
     const lag = screen.getByRole('dialog')
     expect(within(lag).getByText('Endret: Maksdose ved nyresvikt')).toBeTruthy()
     expect(within(lag).getByText('Feil enhet rettet')).toBeTruthy()

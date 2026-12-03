@@ -20,6 +20,7 @@ import {
   som,
   type Faginnholdskall,
 } from './hjelp/testdatabase'
+import { SYSTEMBOT } from '../kuratorjobb/testbruker'
 
 const LOGGMIGRASJON = migrasjonsfiler().find((f) => f.endsWith('_innholdsendringer.sql'))!
 const AGENTFIL = '20991231000000_syntetisk_agentmigrasjon.sql'
@@ -554,9 +555,19 @@ describe('agentene', () => {
     expect(await feilFra(() => sql(leser, 'select * from public.agentprofiler'))).toBeTruthy()
   })
 
-  it('knytter kuratorboten til profilen sin', async () => {
+  it('viser ChatGPT monografikurator med sitt eget navn, ikke med den tekniske kontoens profil (#698)', async () => {
     const rader = await kall.fasit<{ agent: string; brukernavn: string }>('select agent, brukernavn from public.agentprofiler')
-    expect(rader).toEqual([{ agent: 'chatgpt-monografkurator', brukernavn: 'kuratortest' }])
+    expect(rader).toEqual([])
+    await opprettBruker(db, { brukernavn: SYSTEMBOT, fornavn: 'System', etternavn: 'Bot', rolle: 'user' })
+    const { side, slug, kort } = await nyFagside()
+    await db.exec(`
+      select intern.endring_start('chatgpt-monografkurator', '${AGENTFIL}', 'Kuratering');
+      select set_config('request.jwt.claims', '{"sub": "${admin}", "role": "authenticated"}', true);
+      select public.lagre_utkast('${kort}', 1, '${JSON.stringify(kortinnhold(side, 'Kuratert'))}');
+      select public.publiser_utkast('${kort}', 2);`)
+    const [endring] = (await logg(leser, { stoff: slug })).endringer
+    expect(endring).toMatchObject({ aktor: 'agent', agent: { nokkel: 'chatgpt-monografkurator', navn: 'ChatGPT monografikurator' } })
+    expect(endring!.profil).toBeUndefined()
   })
 
   it('avviser en ukjent agent, et feil filnavn og en agent som oppgir seg for sent', async () => {
