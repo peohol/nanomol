@@ -8,7 +8,7 @@
   ],
   "omfang": "Minimalt omfang",
   "punkter": [
-    "Den tekniske kontoen automatikken leser appen med, heter nå System Bot (brukernavnet systembot). Den er ikke lenger medlem av OUS Klinisk farmakologi, men bare av Sandkasse, og står derfor ikke som medarbeider i et virkelig fagmiljø.",
+    "Den tekniske kontoen automatikken leser appen med, heter nå System Bot (brukernavnet systembot). Den er ikke lenger medlem av OUS Klinisk farmakologi, men bare av Sandkasse, og står derfor ikke som medarbeider i et virkelig fagmiljø. Den er også fjernet fra personalkalenderen i OUS Klinisk farmakologi, der den feilaktig kom med da piloten startet.",
     "Endringene ChatGPT monografikurator har gjort på fagsidene, står i endringsloggen med agentens eget navn, ikke med kontoens navn og bilde. Endringene selv er de samme.",
     "Den automatiske funksjonstesten av fagsidene kontrollerer nå også at endringsloggen for siden kan leses."
   ],

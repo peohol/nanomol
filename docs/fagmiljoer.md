@@ -97,7 +97,9 @@ fagmiljøer (`src/__tests__/s2tilgang.test.ts`, `src/__tests__/sandkasse.test.ts
 - **System Bot** (`systembot`), den tekniske kontoen automatikken i GitHub
   Actions leser appen med, har Sandkasse som eneste fagmiljø, så den ikke
   fremstår som medarbeider i et virkelig fagmiljø
-  (`20261203131900_systembot.sql`, #698; `docs/kuratorjobber.md`).
+  (`20261203131900_systembot.sql`, #698; `docs/kuratorjobber.md`). Den
+  feilaktige medarbeiderregistreringen den fikk i personalkalenderen i OUS
+  Klinisk farmakologi da piloten startet, er fjernet i samme migrasjon.
 - **Felles for alle, også fra sandkassen:** fagsidene og stoffregisteret med
   diskusjonene sine, de felles idéene (D8) og grupper på tvers. Det som
   skrives der, ser alle, uansett hvilket fagmiljø man arbeider i.

@@ -18,6 +18,7 @@ import { malRegisteret } from '../kurateringsko/maling'
 import { funksjonstest, kontrollerBruker } from '../kuratorjobb/funksjonstest'
 import { SYSTEMBOT } from '../kuratorjobb/testbruker'
 import { AMITRIPTYLIN, synkroniserUtdrag } from './hjelp/fest'
+import { byggPersonaldatabase, grunnlag, migrasjon, type Personaldatabase } from './personal/database'
 import { faginnholdskall, feilFra, grunnlagsdatabase, kjorMigrasjoner, migrasjonsfiler, nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
 
 const MAPPE = resolve(__dirname, '../../supabase/migrations')
@@ -202,5 +203,76 @@ describe('System Bot i Sandkasse leser det automatikken trenger', () => {
     const maling = await malRegisteret(faginnholdskall(db, id.peohol).klientFor(id.bot), new Date().toISOString())
     expect(maling.feilet).toBe(0)
     expect(maling.stoffer.find((s) => s.stoff === 'amitriptylin')?.maal?.side).toBe(true)
+  })
+})
+
+describe('personalkalenderen: piloten i OUS Klinisk farmakologi hadde alt knyttet kontoen til kalenderen', () => {
+  // Som i produksjonen 3.12.2026: kontoen var medlem av OUS Klinisk farmakologi
+  // (fagmiljø A i galleriet) da den skjermede piloten startet, og ble medarbeider.
+  let p: Personaldatabase
+  let bot: string
+  let A: string
+
+  interface Rad { id: string; bruker_id: string | null; aktiv_til: string | null }
+  const medarbeidere = async (fagmiljo: string) =>
+    (await p.db.query<Rad>(`select id, bruker_id, aktiv_til::text from personal.medarbeidere where fagmiljo_id = $1 order by id`, [fagmiljo])).rows
+  const historikk = async (unntatt: string) =>
+    (
+      await p.db.query<{ t: string; n: number }>(
+        `select 'perioder' as t, count(*)::int as n from personal.medarbeiderperioder x join personal.medarbeidere m on m.id = x.medarbeider_id where m.bruker_id is distinct from $1
+         union all select 'logg', count(*)::int from personal.innstillingslogg x join personal.medarbeidere m on m.id = x.medarbeider_id where m.bruker_id is distinct from $1`,
+        [unntatt],
+      )
+    ).rows
+
+  beforeEach(async () => {
+    p = await byggPersonaldatabase()
+    A = p.galleri.fagmiljo.A
+    bot = await opprettBruker(p.db, { brukernavn: 'kuratortest', fornavn: 'Kurator', etternavn: 'Bot', rolle: 'user' })
+    await p.somServer((tx) => tx.exec(migrasjon('personal_pilot_klinisk_farmakologi')))
+    expect((await medarbeidere(A)).some((m) => m.bruker_id === bot)).toBe(true)
+  }, 120_000)
+
+  afterEach(async () => {
+    await p.db.close()
+  })
+
+  it('fjerner den feilaktige medarbeideren helt, og lar de andre medarbeiderne og historikken deres være', async () => {
+    const andre = (await medarbeidere(A)).filter((m) => m.bruker_id !== bot)
+    const forHistorikk = await historikk(bot)
+    const forGrunnlag = await grunnlag(p, 'systemarkitekt', A)
+    expect(forGrunnlag.medarbeidere.map((m) => m.navn)).toContain('Kurator Bot')
+
+    await p.somServer((tx) => tx.exec(migrasjonen))
+
+    expect(await medarbeidere(A)).toEqual(andre)
+    expect(await historikk(bot)).toEqual(forHistorikk)
+    const { rows } = await p.db.query(`select 1 from personal.medarbeidere where bruker_id = $1`, [bot])
+    expect(rows).toEqual([])
+    // Kalenderen og planleggingen ser den ikke, verken i dag eller bakover.
+    const etter = await grunnlag(p, 'systemarkitekt', A)
+    expect(etter.medarbeidere.map((m) => m.navn)).not.toContain('Kurator Bot')
+    expect(etter.medarbeidere.map((m) => m.navn)).not.toContain('System Bot')
+    expect(etter.medarbeidere).toHaveLength(forGrunnlag.medarbeidere.length - 1)
+    // Sandkasse følger ikke medlemmene: kontoen blir ingen medarbeider der heller.
+    expect((await medarbeidere(p.S)).some((m) => m.bruker_id === bot)).toBe(false)
+    // Vernet er på igjen.
+    const annen = andre[0]!.id
+    expect((await feilFra(() => p.somServer((tx) => tx.query(`delete from personal.medarbeiderperioder where medarbeider_id = $1`, [annen]))))?.message).toMatch(/kan ikke fjernes/)
+    expect((await feilFra(() => p.somServer((tx) => tx.query(`delete from personal.innstillingslogg where medarbeider_id = $1`, [annen]))))?.message).toMatch(/kan ikke endres/)
+  })
+
+  it('stopper uten å endre noe når kontoen har mer enn medlemskapet i kalenderen', async () => {
+    await p.somServer((tx) =>
+      tx.query(
+        `insert into personal.innstillingslogg (fagmiljo_id, medarbeider_id, aktor, hva, foer, etter)
+         select fagmiljo_id, id, $2, 'vaktandel', null, '{}'::jsonb from personal.medarbeidere where bruker_id = $1`,
+        [bot, p.id('systemarkitekt')],
+      ),
+    )
+    expect((await feilFra(() => p.somServer((tx) => tx.exec(migrasjonen))))?.message).toMatch(/mer enn medlemskapet i en personalkalender/)
+    expect((await medarbeidere(A)).some((m) => m.bruker_id === bot && m.aktiv_til === null)).toBe(true)
+    const { rows } = await p.db.query<{ username: string }>(`select username from public.profiles where id = $1`, [bot])
+    expect(rows[0]!.username).toBe('kuratortest')
   })
 })

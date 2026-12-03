@@ -21,8 +21,21 @@
 -- - Kontoen sperres ikke: sluttilstanden kontrolleres med en gang, med
 --   aktivt medlemskap og uten sperre.
 --
--- Alt føres i tilgangsloggen med grunnen under. Personalkalenderen følger
--- medlemskapene selv (`personal.synk_medarbeider`).
+-- - Personalkalenderen: kontoen ble knyttet til kalenderen i OUS Klinisk
+--   farmakologi som medarbeider da piloten startet 3.12.2026, fordi den var
+--   medlem. Den har aldri vært ansatt, så registreringen er feil, ikke
+--   historikk: medarbeideren, perioden og den automatiske loggføringen av
+--   medlemskapet fjernes for kontoen i alle fagmiljøer som ikke er testmiljøer,
+--   før medlemskapet avsluttes (ellers ville avslutningen latt den stå som
+--   tidligere medarbeider). Det gjøres bare når kontoen ikke har noe annet i
+--   kalenderen (registreringer, vakter, kvalifikasjoner, stillinger, kladder,
+--   publiseringer, vaktandeler, «vis som» eller loggføringer av andre enn
+--   medlemskapet); ellers stopper fila uten å endre noe. Vernet mot å endre
+--   loggen og fjerne perioder slås av bare for disse radene, i samme
+--   transaksjon, slik 20261106190000_slett_cpic_og_gamle_forhandsvisninger.sql
+--   gjør. Ingen andre medarbeidere eller deres historikk røres.
+--
+-- Alt føres i tilgangsloggen med grunnen under.
 --
 -- Bare for produksjonen: kontoen finnes bare der (`BARE_I_PRODUKSJON` i
 -- src/__tests__/hjelp/migrasjonskjoring.ts). `src/__tests__/systembot.test.ts`
@@ -78,6 +91,44 @@ begin
   set identity_data = jsonb_set(identity_data, '{email}', to_jsonb(adresse)), updated_at = now()
   where user_id = bot.id and provider = 'email' and identity_data ->> 'email' is distinct from adresse;
 
+  -- Den feilaktige medarbeiderregistreringen i personalkalenderen (over).
+  if exists (
+    select 1 from personal.medarbeidere m
+    join public.fagmiljoer f on f.id = m.fagmiljo_id
+    where m.bruker_id = bot.id and not f.testmiljo
+      and (
+        exists (select 1 from personal.endringer x where x.medarbeider_id = m.id)
+        or exists (select 1 from personal.oppforinger x where x.medarbeider_id = m.id)
+        or exists (select 1 from personal.kladdceller x where x.medarbeider_id = m.id)
+        or exists (select 1 from personal.publiseringsceller x where x.medarbeider_id = m.id)
+        or exists (select 1 from personal.vaktandeler x where x.medarbeider_id = m.id)
+        or exists (select 1 from personal.vis_som x where x.medarbeider_id = m.id)
+        or exists (select 1 from personal.kvalifikasjoner x where x.medarbeider_id = m.id)
+        or exists (select 1 from personal.tidligere_stillinger x where x.medarbeider_id = m.id)
+        or exists (
+          select 1 from personal.innstillingslogg x
+          where x.medarbeider_id = m.id and (x.aktor is not null or x.hva <> 'medlemskap')
+        )
+      )
+  ) then
+    raise exception 'System Bot: kontoen har mer enn medlemskapet i en personalkalender. Ingenting er endret.';
+  end if;
+  alter table personal.innstillingslogg disable trigger innstillingslogg_uendret;
+  alter table personal.medarbeiderperioder disable trigger medarbeiderperioder_kontroll;
+  delete from personal.innstillingslogg x
+  using personal.medarbeidere m, public.fagmiljoer f
+  where x.medarbeider_id = m.id and f.id = m.fagmiljo_id and m.bruker_id = bot.id and not f.testmiljo;
+  delete from personal.medarbeiderperioder x
+  using personal.medarbeidere m, public.fagmiljoer f
+  where x.medarbeider_id = m.id and f.id = m.fagmiljo_id and m.bruker_id = bot.id and not f.testmiljo;
+  -- De andre tabellene med medarbeideren er kontrollert tomme over; en ny
+  -- tabell med en referanse stopper slettingen og dermed hele fila.
+  delete from personal.medarbeidere m
+  using public.fagmiljoer f
+  where f.id = m.fagmiljo_id and m.bruker_id = bot.id and not f.testmiljo;
+  alter table personal.medarbeiderperioder enable trigger medarbeiderperioder_kontroll;
+  alter table personal.innstillingslogg enable trigger innstillingslogg_uendret;
+
   -- Sandkasse som eneste fagmiljø: de andre medlemskapene avsluttes først, så
   -- blir Sandkasse primærmedlemskapet (høyst ett aktivt primærmedlemskap).
   update public.medlemskap m
@@ -102,6 +153,11 @@ begin
       where m.bruker_id = bot.id and m.fagmiljo_id = sandkasse.id and m.status = 'aktiv' and m.primaer
     )
     or not intern.har_aktivt_medlemskap(bot.id)
+    or exists (
+      select 1 from personal.medarbeidere m
+      join public.fagmiljoer f on f.id = m.fagmiljo_id
+      where m.bruker_id = bot.id and not f.testmiljo
+    )
     or not exists (
       select 1 from public.profiles p
       where p.id = bot.id and p.username = nytt and p.first_name = 'System' and p.last_name = 'Bot' and p.role = 'user'
@@ -114,6 +170,6 @@ begin
     raise exception 'System Bot: sluttilstanden er ikke som ventet.';
   end if;
 
-  raise notice 'System Bot: brukernavn %, eneste fagmiljø %, aktivt primærmedlemskap, ikke sperret.', nytt, sandkasse.navn;
+  raise notice 'System Bot: brukernavn %, eneste fagmiljø %, aktivt primærmedlemskap, ikke sperret, ikke medarbeider i en personalkalender.', nytt, sandkasse.navn;
 end;
 $$;
