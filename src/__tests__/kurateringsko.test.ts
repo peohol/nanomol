@@ -56,6 +56,7 @@ import {
   type Svar,
 } from '../kurateringsko/modell'
 import { faginnholdskall, nyDatabase, opprettBruker } from './hjelp/testdatabase'
+import { SYSTEMBOT } from '../kuratorjobb/testbruker'
 
 // Innstillingene uten en pilot og i runde 1, så testene ikke avhenger av hva køen gjør nå.
 const INNST: Koinnstillinger = { ...INNSTILLINGER, forrang: [], bare_forrang: false, de_novo_runde: 1 }
@@ -828,7 +829,7 @@ describe('tallene fra databasen', () => {
   beforeAll(async () => {
     const db = await nyDatabase()
     const admin = await opprettBruker(db, { brukernavn: 'redaktor', fornavn: 'Rita', etternavn: 'Redaktør', rolle: 'admin', systemarkitekt: true })
-    const bruker = await opprettBruker(db, { brukernavn: 'kuratortest', fornavn: 'Kurator', etternavn: 'Test', rolle: 'user' })
+    const bruker = await opprettBruker(db, { brukernavn: SYSTEMBOT, fornavn: 'System', etternavn: 'Bot', rolle: 'user' })
     const kall = faginnholdskall(db, admin)
     const lager = lagFaginnholdslager(kall.klientFor(admin))
     const kilde = (await lager.opprettUtkast('referanse', { tittel: 'Syntetisk kilde', forfattere: 'Nordmann O', aar: '2020', lenke: '' })).id

@@ -10,8 +10,8 @@
  *
  * Miljøet:
  * - `GITHUB_REPOSITORY`, `GH_TOKEN`: repoet og nøkkelen PR-ene og utrullingene slås opp med.
- * - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `OUSFAR_TESTBRUKER`, `OUSFAR_TESTPASSORD`:
- *   testbrukeren stoffene og tallene leses som (`src/kuratorjobb/testbruker.ts`). Uten den
+ * - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `OUSFAR_TESTPASSORD` (og valgfritt `OUSFAR_TESTBRUKER`):
+ *   System Bot, som stoffene og tallene leses som (`src/kuratorjobb/testbruker.ts`). Uten den
  *   leses de ikke, og køen bruker det den har.
  * - `OUSFAR_KO_ADRESSE`, `ACTIONS_ID_TOKEN_REQUEST_URL`, `ACTIONS_ID_TOKEN_REQUEST_TOKEN`:
  *   kurateringsgrenene i OUSFAR leses der med OIDC-tokenet for kjøringen. Uten dem

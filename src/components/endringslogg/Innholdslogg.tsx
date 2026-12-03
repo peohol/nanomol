@@ -202,7 +202,8 @@ const erObjekttype = (type: string): type is Objekttype => (OBJEKTTYPER as reado
 
 /**
  * Hvem som gjorde endringen, slik den står i loggen. En agent med egen profil
- * (som kuratorboten) står med navnet i profilen; agentnavnet står i detaljene.
+ * (`agentprofiler`) står med navnet i profilen; agentnavnet står i detaljene.
+ * Uten profil står agenten med sitt eget navn.
  */
 export function hvem(endring: Endring): string {
   const person = endring.person && fulltNavn(endring.person)

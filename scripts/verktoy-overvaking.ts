@@ -19,8 +19,7 @@
  * arbeidsflyten sender `funn.json` til appen (`/api/kildeovervaking`).
  *
  * Miljøet for FEST: `SUPABASE_URL` og `SUPABASE_PUBLISHABLE_KEY` med
- * testbrukeren (`OUSFAR_TESTBRUKER`, `OUSFAR_TESTPASSORD`), som i
- * kuratorjobbene, eller `VITE_SUPABASE_URL` og `SUPABASE_SECRET_KEY`. Uten
+ * System Bot (passordet i `OUSFAR_TESTPASSORD`), som i kuratorjobbene, eller `VITE_SUPABASE_URL` og `SUPABASE_SECRET_KEY`. Uten
  * noen av dem er FEST ikke kontrollert: rapporten har det som en feil, og
  * arbeidsflyten blir rød. `--uten-fest` utelater FEST med vilje, for prøving.
  *
@@ -69,7 +68,7 @@ async function festlesing(): Promise<((ider: string[]) => Promise<Legemiddelutva
       return (await svar.json()) as Legemiddelutvalg
     }
   }
-  if (!process.env.OUSFAR_TESTBRUKER) return { feil: MANGLER_FEST }
+  if (!process.env.OUSFAR_TESTPASSORD) return { feil: MANGLER_FEST }
   const innlogget = await loggInnSomTestbruker().catch((e: unknown) => ({ feil: e instanceof Error ? e.message : String(e) }))
   if ('feil' in innlogget) return innlogget
   const leser = lagLegemiddelleser(innlogget.klient)

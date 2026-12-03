@@ -47,8 +47,24 @@ const SUPABASE_GRUNNLAG = /* sql */ `
   create schema auth;
   grant usage on schema auth to anon, authenticated, service_role;
   -- Bare kolonnene og tabellene migrasjonene bruker: sperren (P3) og øktene
-  -- den sletter, med de samme typene som i Supabase Auth.
-  create table auth.users (id uuid primary key default gen_random_uuid(), email text, banned_until timestamptz);
+  -- den sletter, og adressen og identiteten et nytt brukernavn gir
+  -- (20261203131900_systembot.sql), med de samme typene som i Supabase Auth.
+  create table auth.users (
+    id uuid primary key default gen_random_uuid(),
+    email text,
+    banned_until timestamptz,
+    encrypted_password text,
+    updated_at timestamptz
+  );
+  create table auth.identities (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    provider text not null,
+    provider_id text not null,
+    identity_data jsonb not null,
+    email text generated always as (lower(identity_data ->> 'email')) stored,
+    updated_at timestamptz
+  );
   create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade);
   create table auth.refresh_tokens (
     id bigserial primary key,
@@ -107,7 +123,7 @@ const SUPABASE_GRUNNLAG = /* sql */ `
  * kjører den selv (`fagmiljoer.test.ts`). Det samme gjelder fagmiljøet
  * Sandkasse, med de to som administratorer (`sandkasse.test.ts`).
  */
-const BARE_I_PRODUKSJON = /_(oppgaver_utfort_1_56_0|koble_infosider_til_fest_virkestoff|fagmiljoer_tilbakefylling|sandkasse|personal_pilot_klinisk_farmakologi)\.sql$/
+const BARE_I_PRODUKSJON = /_(oppgaver_utfort_1_56_0|koble_infosider_til_fest_virkestoff|fagmiljoer_tilbakefylling|sandkasse|personal_pilot_klinisk_farmakologi|systembot)\.sql$/
 
 /**
  * Det testdatabasen får i stedet for en migrasjon som bare kjøres i

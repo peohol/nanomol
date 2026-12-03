@@ -177,7 +177,7 @@ En kontroll har `id`, `status`, `melding` (på norsk), og eventuelt `rpc`,
 | `jobb.startet_kl`, `jobb.ferdig_kl` | Tidspunktene |
 | `foresporsel`, `referanse` | Forespørselen slik den ble lest, med standardverdiene fylt inn |
 | `feil` | Det som stoppet jobben før stoffene, f.eks. en ugyldig forespørsel |
-| `bruker` | Kontrollene av testbrukeren: innloggingen, og at den ikke er administrator |
+| `bruker` | Kontrollene av System Bot: innloggingen, og at den ikke er administrator |
 | `stoffer.<stoff>` | Utfallet per stoff, og per oppgave med fila detaljene står i |
 
 ### Funksjonstesten
@@ -189,6 +189,7 @@ En kontroll har `id`, `status`, `melding` (på norsk), og eventuelt `rpc`,
 | `referanser` | Alle referansene siden siterer, kom med i svaret |
 | `utkast_skjult` | En vanlig bruker ser ikke utkastet |
 | `stoffliste` | Siden står i lista over fagsider |
+| `endringslogg` | `les_endringslogg` for siden, slik «Endringslogg» viser den: antall publiserte endringer, og hvor mange som står på en person og på en agent. Ikke aktuell når siden ikke har noen |
 | `fest`, `preparatvisning` | `les_legemidler` for virkestoffene siden er koblet til, og preparatseksjonen. Advarsel når FEST-kopien er eldre enn tre døgn |
 | `interaksjoner`, `interaksjonsvisning` | `les_interaksjoner` og interaksjonsseksjonen |
 | `bivirkninger`, `bivirkningsvisning` | `les_bivirkninger`, og at appen viser alle radene den får (`antall.rader` mot `antall.rader_appen_viser`) |
@@ -267,7 +268,7 @@ at det ble ett bilde per side (`sidebilder`). Sidebildene er PNG i gråtoner,
   venter den nye. Bruk en egen gren per stoff eller kuratering.
 - **Grenene vokser.** Hver kjøring med preparatomtaler legger til noen
   megabyte. Slett jobbgrenen når kurateringen er ferdig.
-- **Testbrukeren** er en vanlig bruker og ser bare det publiserte. Utkast,
+- **System Bot** er en vanlig bruker og ser bare det publiserte. Utkast,
   historikken til upubliserte endringer og administratorfunksjoner testes
   ikke.
 - **EMA.** Preparatomtaler for sentralt godkjente legemidler ligger hos EMA og
@@ -275,9 +276,22 @@ at det ble ett bilde per side (`sidebilder`). Sidebildene er PNG i gråtoner,
 
 ## Sikkerheten
 
-- Testbrukeren er en egen, vanlig bruker i OUSFAR. Brukernavnet og passordet
-  ligger som hemmeligheter i GitHub-miljøet `kuratortest`, som bare `main` får
-  bruke. Jobben som videresender fra jobbgrenene, har ingen hemmeligheter, og
+- Funksjonstesten, kurateringskøen og kildeovervåkingen for Verktøy logger inn
+  som **System Bot** (brukernavnet `systembot`, `SYSTEMBOT` i
+  `src/kuratorjobb/testbruker.ts`), en teknisk konto som er en vanlig bruker
+  uten systemrolle, med Sandkasse som eneste fagmiljø. Den er dermed ingen
+  medarbeider i et virkelig fagmiljø, og leser det felles innholdet (fagsidene,
+  stoffregisteret, endringsloggen og datakildene som FEST) som alle andre.
+  Den gjør ingen faglige endringer, og står ikke som aktør for noen i
+  endringsloggen (`docs/innholdsendringer.md`). Kontoen het `kuratortest`
+  («Kurator Bot») til 3.12.2026 (#698, `20261203131900_systembot.sql`).
+- Passordet ligger som hemmeligheten `OUSFAR_TESTPASSORD` i GitHub-miljøet
+  `kuratortest` (navnet er fra før omdøpingen; et miljø kan ikke gis nytt navn
+  uten at hemmelighetene legges inn på nytt), som bare `main` får bruke.
+  Brukernavnet er ikke hemmelig og står i koden. Hemmeligheten
+  `OUSFAR_TESTBRUKER` trengs ikke lenger: har den et brukernavn, prøves det
+  bare når `systembot` ikke kommer inn, slik at automatikken gikk videre med
+  det gamle navnet til omdøpingen var rullet ut. Den kan slettes. Jobben som videresender fra jobbgrenene, har ingen hemmeligheter, og
   en endret arbeidsflyt på en jobbgren får ikke tak i dem.
 - Skriptet skriver aldri ut passordet eller feilmeldingen fra innloggingen.
 - Repoet, jobbgrenene og loggene i Actions er offentlige. Resultatet har bare
@@ -292,19 +306,21 @@ at det ble ett bilde per side (`sidebilder`). Sidebildene er PNG i gråtoner,
 
 ## Oppsettet (én gang)
 
-Testbrukeren og hemmelighetene settes opp av en systemarkitekt:
+System Bot og hemmeligheten finnes i produksjonen. I et nytt miljø settes de
+opp av en systemarkitekt:
 
-1. Lag en vanlig bruker i OUSFAR (hovedmenyen → Administrasjon → Brukere → Opprett bruker), f.eks. `kuratortest`,
-   og fullfør førstegangsoppsettet med den: logg inn med det midlertidige
-   passordet, velg et nytt passord og navnet «Kurator Test». Gi den aldri
-   adminrollen.
+1. Lag en vanlig bruker med brukernavnet `systembot` i Sandkasse (hovedmenyen
+   → Administrasjon → Brukere → Opprett bruker), og fullfør
+   førstegangsoppsettet med den: logg inn med det midlertidige passordet, velg
+   et nytt passord og navnet «System Bot». Gi den aldri adminrollen eller et
+   medlemskap i et virkelig fagmiljø.
 2. I GitHub: repoet → Settings → Environments → New environment →
    `kuratortest`. Under «Deployment branches and tags» velges «Selected
    branches and tags», og `main` legges til.
-3. I samme miljø, «Environment secrets» → Add secret: `OUSFAR_TESTBRUKER`
-   (brukernavnet) og `OUSFAR_TESTPASSORD` (passordet).
+3. I samme miljø, «Environment secrets» → Add secret: `OUSFAR_TESTPASSORD`
+   (passordet).
 
-Uten testbrukeren stopper funksjonstesten med en feil som sier det. SPC-
+Uten System Bot stopper funksjonstesten med en feil som sier det. SPC-
 hentingen med `spc.adresser` virker uten, men da uten preparatene fra FEST.
 
 ## Kurateringskøen
