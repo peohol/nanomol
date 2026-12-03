@@ -81,10 +81,17 @@ personal.krev_tilgang(fagmiljø, handling)
   der stoppes endringen, som tilgangsendringene (`intern.las_tilgang`).
 - **Kontosletting.** En konto kan slettes som før (`docs/brukere.md`), også
   når den har lagret oppsettet, utpekt og avsluttet vaktplanansvarlige, endret
-  kalenderen eller gitt fritak, så lenge den aldri har vært medarbeider i et
-  virkelig fagmiljø. Er den det, stopper `personal.medarbeidere.bruker_id`
-  (`on delete restrict`) slettingen, også etter at medlemskapet er avsluttet,
-  til ordningen i B9 er vedtatt og bygd (`docs/personal-pilot.md` §1.3). Fremmednøklene nuller da `lagret_av`,
+  kalenderen eller gitt fritak, og også når den er eller har vært
+  medarbeider (B9, `docs/personal-pilot.md` §1.3,
+  `*_personal_kontosletting.sql`). Da nuller `personal.medarbeidere.bruker_id`
+  (`on delete set null`), og utløseren `medarbeidere_frakoblet` avslutter
+  perioden samme dag med `personal.avslutt_medarbeider`, som også brukes ved
+  et avsluttet medlemskap: registreringene etter i dag slettes og
+  kvalifikasjonene avsluttes. Raden står uten konto og uten syntetisk navn og
+  vises som «Tidligere medarbeider» (`personal.medarbeidernavn`); en slik rad
+  kan ikke legges inn, og kontoen kan ikke fjernes fra en medarbeider på
+  noen annen måte (`42501`). Syntetiske medarbeidere kjennes på det
+  syntetiske navnet. Fremmednøklene nuller dessuten `lagret_av`,
   `tildelt_av`, `avsluttet_av`, `endret_av` og `aktor` i endringsloggen, og de
   uforanderlige radene slipper bare den endringen gjennom
   (`personal.bare_kontosletting`: bare de feltene, bare til tomt, og bare når
@@ -199,8 +206,8 @@ P2c) eller et syntetisk navn og en stilling (testmiljø), aldri begge.
   etter låsen i `read committed`, så to samtidige endringer prøves etter
   hverandre og den andre ser den første. Bare planleggerne ser dem i
   lesemodellen.
-- **En konto som slettes,** stoppes så lenge den er medarbeider: ordningen
-  for historikken avgjøres før ordinær bruk (B9).
+- **En konto som slettes,** kobles fra medarbeideren, og perioden avsluttes
+  samme dag; historikken står som «Tidligere medarbeider» (B9).
 
 ### 1:1 med medlemmene (P2c: K-MED-1, K-MED-3, K-MED-5, B13)
 
@@ -990,7 +997,9 @@ syntetisk Sandkasse (`src/__tests__/personal/database.ts`):
 - medarbeiderne: K-MED-4 begge veier, testmerkingen og Sandkasse;
 - kontosletting: en lokal administrator som har lagret oppsettet og utpekt
   og avsluttet vaktplanansvarlige, slettes som før, radene står med tomme
-  felt, og ingen annen endring slipper gjennom;
+  felt, og ingen annen endring slipper gjennom; en medarbeider som slettes,
+  blir «Tidligere medarbeider» uten noe som peker på personen
+  (`medarbeidere.test.ts`, B9);
 - `repeatable read` stopper endringene.
 
 `src/__tests__/personal/kalender.test.ts`, med Sandkasse og et andre

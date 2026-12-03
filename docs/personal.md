@@ -13,7 +13,7 @@ dokumentet der de overlapper. Prosjektinstruksene står i
 [PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md) med avsnitt 3.5 om
 ikke-kliniske personalfunksjoner.
 
-**Status 3.12.2026:** utviklingsfasen er avsluttet (P2–P7, §8.11), og den praktiske produktaksepten i Sandkasse er gjennomført. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Innføringen i OUS Klinisk farmakologi skjer i to trinn (B21) etter [personal-pilot.md](personal-pilot.md). Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
+**Status 3.12.2026:** utviklingsfasen er avsluttet (P2–P7, §8.11), og den praktiske produktaksepten i Sandkasse er gjennomført. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Innføringen i OUS Klinisk farmakologi skjer i to trinn (B21) etter [personal-pilot.md](personal-pilot.md): trinn A, den skjermede piloten for systemarkitektene i fagmiljøet, er godkjent 3.12.2026 (§3.4); trinn B er ikke godkjent. Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
 den bygges innenfor; konkrete regler legges til her når de er vedtatt (§6).
 Integrasjonsplanen, akseptkriteriene og rekkefølgen står i §8, og
 sjekklisten over prototypens funksjonalitet i
@@ -139,6 +139,27 @@ Beslutningsgrunnlaget for OUS Klinisk farmakologi, med en anbefaling for hvert
 punkt, og hva som kreves før hvert av de to trinnene (B21), står i
 [personal-pilot.md](personal-pilot.md). Avklaringene føres inn her når de er
 gjort, uten personopplysninger.
+
+**OUS Klinisk farmakologi, 3.12.2026.** Lederen med personalansvar for
+fagmiljøet har gitt grønt lys (formidlet av Peder), og Peder har godkjent
+trinn A. Lagt til grunn er anbefalingene i
+[personal-pilot.md](personal-pilot.md) §1:
+
+- OUSFAR er et frivillig hjelpeverktøy for intern planlegging; de offisielle
+  personal- og arbeidstidssystemene gjelder, og Peder er behandlingsansvarlig
+  så lenge bruken er frivillig (§1.1, §1.9, §1.10);
+- opplysningene i §1.2, rollene og innsynet i §8.4, og revisjonssporet i
+  §1.5, uten visning av innstillingsloggen;
+- oppbevaring: registreringene 24 måneder, loggene 12 måneder; ved slettet
+  konto fjernes navnet og koblingen til kontoen, og det fremtidige slettes
+  (B9, bygd 3.12.2026);
+- restrisikoen ved det skjermede vaktfritaket godtas med tiltakene i §1.8;
+  ingen administrative fritak i trinn A;
+- nøytral tekst på låseskjermen og initialer i stedet for profilbilder.
+
+Står igjen før trinn B: orienteringen av OUS' personvernombud (anbefalt),
+informasjonen til kollegene, føringen i behandlingsoversikten og Peders nye
+ja (personal-pilot.md §2.4).
 
 ## 4. Produktprinsipper
 
@@ -843,9 +864,9 @@ medlemmene og stillingene i appen).
   prototypen); planleggeren ser at stillingen mangler (vedtatt, B14).
 - **Avsluttet eller sperret medlemskap** stopper tilgang, varsler og
   fremtidig planlegging fra den dagen. Historikken bevares innenfor
-  oppbevaringstiden (§3.4). Hva som skjer med historikken når en konto
-  slettes, avgjøres med ansvarlig virksomhet før ordinær bruk (§3.4, B9).
-  Ingen ordning for anonymisering eller sletting er valgt ennå.
+  oppbevaringstiden (§3.4). Slettes kontoen, avsluttes perioden samme dag,
+  og det som står igjen bakover, er uten navn og konto («Tidligere
+  medarbeider»), så kollegenes historikk står uendret (B9).
 - **Stillingen er felles** for hele profilen, mens vekten per stilling er
   fagmiljøets oppsett. En endring gjelder fra dagen den lagres, uansett
   hvilket fagmiljø den gjøres fra, og skriver aldri om tidligere dager. En
@@ -1470,11 +1491,11 @@ går parallelt.
 produktaksepten i Sandkasse 1.–3.12.2026 er gjennomført
 ([personal-produktaksept.md](personal-produktaksept.md), «P7 – praktisk
 produktaksept og avslutning»). Utviklingsfasen er avsluttet. Det som står
-igjen i P7, er avklaringen i §3.4 og §8.13, Peders ja, aktiveringen i to
-trinn (B21) og praktisk prøving (iPhone og varsel ved endring med flere
-kontoer, først i Sandkasse), samlet i #690 og
-[personal-pilot.md](personal-pilot.md). Personal aktiveres ikke med reelle
-opplysninger før det er gjort.
+igjen i P7, er de to trinnene (B21), samlet i #690 og
+[personal-pilot.md](personal-pilot.md). Trinn A er avklart og godkjent
+3.12.2026 (§3.4) og aktiveres med en migrasjon. Trinn B krever det som står
+igjen i §3.4 og Peders nye ja. Prøvingen på iPhone og varsel ved endring
+med flere kontoer er utsatt og kan tas etter trinn B (Peder 3.12.2026).
 
 Teknisk sammenslåing, produktaksept og godkjenning for reell bruk er
 separate beslutninger (§5). Hvert trinn etter P2b kan slås sammen og
@@ -1487,8 +1508,9 @@ revisjonene 27.11.2026, B17–B19) og bestillingen 26.11.2026 (§8.1 og §8.3).
 
 **Avgjort av Peder 26.11.2026.** B3–B6, B13 og B15 i prosjektets samtale og
 på beslutningskort; de øvrige bekreftet av Peder etter ChatGPT-kontrollen og
-formidlet i PR #603. B7, B9 og aktiveringen for ordinære brukere krever
-fortsatt avklaringen med ansvarlig virksomhet (§3.4, §8.13).
+formidlet i PR #603. B7 og aktiveringen for ordinære brukere krever
+fortsatt avklaringen med ansvarlig virksomhet (§3.4, §8.13). B9 er avgjort
+3.12.2026.
 
 | Nr. | Spørsmål | Avgjørelse |
 | --- | --- | --- |
@@ -1500,7 +1522,7 @@ fortsatt avklaringen med ansvarlig virksomhet (§3.4, §8.13).
 | B6 | Kan medarbeiderne selv registrere statuser? | Ja, fortløpende, som i dagens regneark. Vaktplanansvarlig tildeler vakter, men legger ikke inn andres ferieønsker og lignende |
 | B7 | Hva kan stå på låseskjermen om egen oppgave? | Egen oppgave og dag («Vakt 1 i morgen»), forutsatt at avklaringen i §3.4 tillater det; aldri andres opplysninger |
 | B8 | Hvem slår på kalenderen for et fagmiljø? | En systemarkitekt i appen, etter Peders uttrykkelige produktgodkjenning og avklaringen med ansvarlig virksomhet (§3.4) |
-| B9 | Hva skjer med historikken når en konto slettes? | Avgjøres med ansvarlig virksomhet før ordinær bruk (§3.4). Ingen ordning for anonymisering eller sletting er godkjent nå |
+| B9 | Hva skjer med historikken når en konto slettes? | Avgjort 3.12.2026 med trinn A (§3.4): perioden avsluttes samme dag som ved et avsluttet medlemskap, og det som står igjen bakover, er uten navn og konto («Tidligere medarbeider») til oppbevaringstiden er ute ([personal-pilot.md](personal-pilot.md) §1.3) |
 | B10 | Varsel når egen publisert plan endres? | Eget valg, av som standard |
 | B11 | Rekkefølgen i §8.11, og når kan P2a starte? | Rekkefølgen står. P2a (domenekoden uten database og visning) kan bygges parallelt med designarbeidet når P0 er godkjent, uten å vente på B1 eller Dev-leveranser den ikke trenger |
 | B12 | Holde første versjon til én status per dag og dagbaserte oppgaver? | Ja; nye modeller avklares når et fagmiljø trenger dem |

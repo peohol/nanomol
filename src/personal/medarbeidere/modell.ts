@@ -66,6 +66,9 @@ function lesKvalifikasjoner(v: unknown): Kvalifikasjonsperiode[] {
   })
 }
 
+/** Navnet på en medarbeider hvis konto er slettet (B9): serveren gir da ikke noe navn. */
+export const TIDLIGERE_MEDARBEIDER = 'Tidligere medarbeider'
+
 function lesMedarbeider(v: unknown): Medarbeider | null {
   const o = objekt(v)
   const id = tekst(o.id)
@@ -73,7 +76,7 @@ function lesMedarbeider(v: unknown): Medarbeider | null {
   if (!id || !aktivFra) return null
   return {
     id,
-    navn: tekst(o.navn) ?? '',
+    navn: tekst(o.navn) ?? TIDLIGERE_MEDARBEIDER,
     stilling: tekst(o.stilling),
     syntetisk: o.syntetisk === true,
     aktivFra,

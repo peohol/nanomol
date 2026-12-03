@@ -9,9 +9,12 @@ utviklingsfasen er avsluttet (P7,
 [personal.md](personal.md) §3.4 og §8.13; det som er vedtatt der og i §8.12,
 vurderes ikke på nytt her.
 
-**Status:** ingenting er aktivert. OUS Klinisk farmakologi står på `av`, og
-ingen godkjenning finnes. Dokumentet inneholder ingen reelle
-personalopplysninger.
+**Status 3.12.2026:** trinn A er godkjent. Lederen med personalansvar for
+fagmiljøet har gitt grønt lys, og Peder har sagt ja til trinn A (ført inn i
+[personal.md](personal.md) §3.4). Migrasjonen for trinn A og ordningen for
+slettede kontoer (B9) ligger i samme PR; kalenderen blir tilgjengelig for
+systemarkitektene i fagmiljøet når den er slått sammen og rullet ut. Trinn B
+er ikke godkjent. Dokumentet inneholder ingen reelle personalopplysninger.
 
 Kort sagt:
 
@@ -20,11 +23,11 @@ Kort sagt:
   nye mekanismer.
 - Undersøkelsen fant **ett hull**, som er rettet: en vanlig ansatt ville
   merket piloten ved å prøve å endre sin egen stilling (§2.2).
-- Før trinn A må avklaringen i §3.4 være gjort, fordi trinn A behandler
-  reelle opplysninger om alle medlemmene: lederens skriftlige avklaring,
-  oppbevaringstiden og ordningen når en konto slettes (B9), som også må
-  bygges (§1.3, §1.10). Før trinn B trengs i tillegg informasjonen til
-  kollegene og Peders nye ja.
+- Før trinn A måtte avklaringen i §3.4 være gjort, fordi trinn A behandler
+  reelle opplysninger om alle medlemmene: lederens avklaring,
+  oppbevaringstiden og ordningen når en konto slettes (B9), som nå er bygd
+  (§1.3, §1.10). Før trinn B trengs i tillegg informasjonen til kollegene og
+  Peders nye ja.
 
 ## 1. Beslutningsgrunnlag
 
@@ -68,17 +71,19 @@ overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
 
 ### 1.3 Oppbevaringstid og sletting
 
-**Slik er det nå:**
+**Slik er det nå** (med ordningen for slettet konto bygd, B9):
 
 - **Ingenting slettes automatisk.** Kalenderen, endringsloggen og
   innstillingsloggen har ingen oppbevaringsgrense.
 - **Avsluttet medlemskap:** tilgangen og varslene stopper samme dag,
   fremtidige registreringer fjernes, og alt til og med dagen står.
-- **Slettet konto:** en konto som noen gang har vært medarbeider i et
-  virkelig fagmiljø, **kan ikke slettes** før B9 er avgjort og bygd. Etter
-  trinn A gjelder det alle medlemmene i fagmiljøet. I praksis sperres kontoer
-  i OUSFAR og slettes ikke (s4-pilotplan §3.4), så det merkes ikke før noen
-  ber om sletting. Dokumentasjonen sa noe annet; den er rettet.
+- **Slettet konto (B9):** kontoen kan slettes. Samme dag avsluttes
+  personens periode i kalenderen som ved et avsluttet medlemskap:
+  registreringene etter dagen, påminnelsene og visningsvalgene slettes, og
+  kvalifikasjonene avsluttes. Det som står igjen bakover, er uten navn og
+  konto og vises som «Tidligere medarbeider», og i loggene er det ikke lenger
+  noe som peker på personen. Før dette kunne en konto som noen gang hadde
+  vært medarbeider, ikke slettes i det hele tatt.
 - **Funksjonen slått av:** ingenting slettes, og alt er tilbake uendret når
   den slås på igjen.
 - **Sikkerhetskopier:** det finnes ingen kopi av produksjonsdatabasen nå
@@ -92,12 +97,20 @@ overtid, lønn eller kontaktopplysninger. Fritak lagres uten grunn.
 | Registreringene i kalenderen | 24 måneder etter dagen de gjelder | Fordelingen ser 365 dager bakover (§6.1), og «År»-visningen og eventuelle spørsmål om fordelingen trenger noe mer |
 | Endringsloggen, publiseringene og innstillingsloggen | 12 måneder | Nok til å etterprøve endringer; samme lengde som gruppechat og direktemeldinger |
 | Kvalifikasjoner og vaktandel | Så lenge personen er medlem, deretter som registreringene | Trengs for å forklare tidligere fordelinger |
-| Ved slettet konto (B9) | Alt om personen i kalenderen slettes; i loggene står bare «tidligere medarbeider» | Ingen grunn til å beholde mer; navnene står ikke i loggene i dag heller |
+| Ved slettet konto (B9) | Ingenting som peker på personen: fremover slettes alt, bakover står registreringene uten navn som «Tidligere medarbeider» til oppbevaringstiden er ute | Se under |
+
+**B9, slik den er bygd:** anbefalingen var først å slette alt om personen.
+Det ville endret kollegenes historikk: fordelingen over tid, vaktbelastningen
+og «År»-visningen bygger på hvem som tok vaktene de siste 365 dagene, og
+loggene kan ikke endres. Derfor fjernes navnet og koblingen til kontoen i
+stedet, mens dagene står til den ordinære oppbevaringstiden er ute. I et
+lite fagmiljø kan kollegene likevel skjønne hvem «Tidligere medarbeider» var;
+det er de samme dagene de så før, og de slettes med oppbevaringstiden.
 
 Sletting etter oppbevaringstiden trenger ikke bygges før de første dataene
 nærmer seg grensen (12 måneder etter trinn A). Ordningen for slettet konto
-(B9) bygges **før trinn A**, fordi alle medlemmene knyttes til kalenderen
-da, og en av dem kan be om å få kontoen slettet.
+(B9) er bygd før trinn A, fordi alle medlemmene knyttes til kalenderen da,
+og en av dem kan be om å få kontoen slettet.
 
 ### 1.4 Roller, tilgang og innsyn
 
@@ -246,8 +259,9 @@ begge trinnene. Ingen ny mekanisme trengs.
 - **Godkjenningen** for fagmiljøet føres inn med en migrasjon. Uten den
   nekter databasen både `utprøving` og `på`.
 - **Bryteren** settes i appen av en systemarkitekt (Administrasjon →
-  Funksjoner, B8), med en begrunnelse som føres i tilgangsloggen. Ingen kode
-  endrer den av seg selv.
+  Funksjoner, B8), med en begrunnelse som føres i tilgangsloggen. Unntaket er
+  trinn A, der migrasjonen setter `utprøving` etter Peders ja, slik
+  Sandkasse ble satt opp (§2.3). Ingen kode går videre til `på`.
 - **Tilgangen** avgjøres på serveren for hvert kall, også varslene rett før
   utsending.
 - **Ingenting overføres fra Sandkasse.** Syntetiske medarbeidere kan bare
@@ -268,34 +282,34 @@ Tre forhold er funnet og håndtert:
    en teknisk sperre, er det en endring i den felles mekanismen (OUSFAR Dev).
 3. **Medlemmene knyttes til kalenderen allerede i trinn A**, og
    tilknytningen står selv om bryteren slås av. Det er som vedtatt (§8.5),
-   men gjør at kontoene deres ikke kan slettes før B9 er bygd (§1.3).
+   men gjorde at kontoene deres ikke kunne slettes. Rettet med B9 (§1.3).
 
 ### 2.3 Trinn A: skjermet pilot
 
 **Forutsetninger:**
 
-1. Lederens skriftlige avklaring etter §1.10, ført inn i
-   [personal.md](personal.md) §3.4 (uten personopplysninger), slik §3.4
-   krever før bruk med reelle opplysninger.
-2. Oppbevaringstiden er vedtatt, og ordningen ved slettet konto (B9) er
-   bygd og kontrollert (§1.3).
-3. Peders uttrykkelige ja til trinn A, med henvisning til dette dokumentet.
+1. ✓ Lederens avklaring etter §1.10, ført inn i [personal.md](personal.md)
+   §3.4 (uten personopplysninger). Lederen ga grønt lys 3.12.2026.
+2. ✓ Oppbevaringstiden er vedtatt, og ordningen ved slettet konto (B9) er
+   bygd og prøvd (§1.3).
+3. ✓ Peders uttrykkelige ja til trinn A, 3.12.2026.
 
 **Gjennomføringen** (Claude gjør alt teknisk):
 
-1. En PR med én migrasjon som
+1. Én PR med migrasjonen `*_personal_pilot_klinisk_farmakologi.sql`, som
    - fører inn pilotoppsettet for OUS Klinisk farmakologi: oppsettet fra
      prototypen (`defaultRuleSet()`) med fast bemanning og rollevektene på
      appens stillinger LIS og Overlege, som i Sandkasse, men uten noe av det
      som er endret eller registrert der;
-   - fører inn godkjenningen med grunnlaget «Trinn A, skjermet pilot, Peders
-     ja <dato>, personal-pilot.md».
+   - fører inn godkjenningen med grunnlaget «B21 trinn A, skjermet pilot:
+     Peders ja 3.12.2026 etter lederens grønne lys»;
+   - setter bryteren til `utprøving`, men bare hvis den står av. Det sparer et
+     manuelt steg, og en ny kjøring setter aldri en bryter tilbake.
 
    PR-en har en føring i endringsloggen bare for systemarkitekter, og
-   kontrolleres og slås sammen som vanlig.
-2. Etter utrullingen setter en systemarkitekt bryteren til `utprøving` i
-   appen, med begrunnelsen «Trinn A, skjermet pilot».
-3. Sjekklisten i §3.2.
+   kontrolleres og slås sammen som vanlig. Testen `personalpilot.test.ts`
+   kjører migrasjonen mot et syntetisk fagmiljø med samme nøkkel.
+2. Sjekklisten i §3.2.
 
 ### 2.4 Trinn B: ordinær tilgjengelighet
 
@@ -324,7 +338,10 @@ Tre forhold er funnet og håndtert:
 Aksepttestene som alt er godkjent ([personal-produktaksept.md](personal-produktaksept.md),
 «P7»), gjentas ikke.
 
-### 3.1 Nå, i Sandkasse (bare syntetiske medarbeidere, krever ingen godkjenning)
+### 3.1 Senere: iPhone og varsel (i Sandkasse, bare syntetiske medarbeidere)
+
+Peder 3.12.2026: utsatt, fordi det er det minst prekære. Kan tas etter at
+kalenderen er åpnet for fagmiljøet (trinn B).
 
 1. **iPhone:** logg inn med din egen konto på en lånt iPhone (eller la Max
    gjøre det på sin). Legg OUSFAR til på Hjem-skjermen og åpne den derfra.

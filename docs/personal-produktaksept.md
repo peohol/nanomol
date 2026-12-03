@@ -415,7 +415,7 @@ står, uten adresser, taster eller programmatiske klikk. Bare «Vis som»
 | A-PUB-09, også varslene | Oppfylt | `vaktplan.test.ts`, arbeidsforløpet steg 9 |
 | A-FKL-01–02 | Oppfylt; revidert i P7 (se nederst) | `fordelingsendepunkt.test.ts`, `kladdlag.test.tsx`, K17, A4/A11/A16 |
 | A-BEL-01–06 | Oppfylt | `fordelingsendepunkt.test.ts`, `forsidepaneler.test.tsx`, K17, F4, arbeidsforløpet steg 5 |
-| A-NY-05, K-MED-3 | Oppfylt for tilgang, planlegging og varsler. Oppbevaringstiden avklares med virksomheten (B9) | `medarbeidere.test.ts`, `paaminnelser.test.ts`, arbeidsforløpet steg 10 |
+| A-NY-05, K-MED-3 | Oppfylt for tilgang, planlegging og varsler. Oppbevaringstiden og ordningen ved slettet konto (B9) er avklart og bygd 3.12.2026 (personal.md §3.4) | `medarbeidere.test.ts`, `paaminnelser.test.ts`, arbeidsforløpet steg 10 |
 | A-NY-08 | Oppfylt | `paaminnelser.test.ts`, K13, arbeidsforløpet steg 6–7 |
 | A-NY-09, A-NY-10 | Oppfylt, med rettingen over | `forsidepaneler.test.tsx`, F1–F5, A6 |
 | A-NY-11 | Oppfylt i databasen og appen; leveringen krever fysiske enheter, og låseskjermen avklaringen (B7) | `paaminnelser.test.ts`, `paaminnelsesvalg.test.tsx`, kalendervarsler K1–K15 |

@@ -2,12 +2,16 @@
   "id": "20261203-074828-90c41b",
   "semver": "patch",
   "opprettet": "2026-12-03T07:48:28Z",
-  "sammendrag": "Personalkalenderen: plan for en skjermet pilot, og stillingen låses først når kalenderen er på for alle",
-  "typer": ["Funksjonalitet"],
+  "sammendrag": "Personalkalenderen: skjermet pilot i OUS Klinisk farmakologi for systemarkitektene, og kontoer kan slettes",
+  "typer": [
+    "Funksjonalitet"
+  ],
   "omfang": "Minimalt omfang",
   "punkter": [
-    "Beslutningsgrunnlaget, de to trinnene for innføringen og sjekklisten for piloten er skrevet inn i planene. Ingenting er slått på.",
-    "Mens kalenderen er under utprøving i et fagmiljø, kan medlemmene endre sin egen stilling som før. Låsen der bare en lokal administrator kan endre den, gjelder først når kalenderen er på for alle."
+    "Kalenderen er slått på som skjermet pilot (utprøving) i OUS Klinisk farmakologi. Bare systemarkitekter som selv er medlemmer der, ser den, med sin rolle i fagmiljøet. Den starter fra blanke ark med fagmiljøets medlemmer; de andre ansatte ser ingenting ennå.",
+    "Mens kalenderen er under utprøving i et fagmiljø, kan medlemmene endre sin egen stilling som før. Låsen der bare en lokal administrator kan endre den, gjelder først når kalenderen er på for alle.",
+    "En konto som har vært med i kalenderen, kan nå slettes. Personen fjernes fra og med samme dag, og det som står igjen bakover, vises som «Tidligere medarbeider».",
+    "Beslutningsgrunnlaget, de to trinnene for innføringen og sjekklisten for piloten står i planene."
   ],
   "bareSystemarkitekter": true
 }
