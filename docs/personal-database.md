@@ -763,26 +763,18 @@ Nettleseren får kladden slik den ble lagret og forslaget etter lesemodellen
 (`proposalView` uten tilstanden): uten vaktfritaket og uten tallene som
 avhenger av det for roller uten myndighet over fritak.
 
-Det samme endepunktet gir to svar til (`handling` i forespørselen, P4d:
-A-FKL-01/02, A-BEL-01–05). Begge regnes fra det samme grunnlaget, i planen
-slik den blir når kladden publiseres nå (`publisertKladdTilstand`): kladden
-lagt over, og et administrativt fritak står der statusen i cellen er den
-samme, og faller bort ved et statusbytte, som `personal.skriv_kalender` gjør.
-Vurderingen utledes fra kladden som leses sammen med grunnlaget; er
-forslaget i kladden byttet mellom lesingene, leses grunnlaget på nytt (to
-ganger til, så `409`):
+Det samme endepunktet gir ett svar til (`handling: 'belastning'`, P4d:
+A-BEL-01–05), regnet fra det samme grunnlaget, i planen slik den blir når
+kladden publiseres nå (`publisertKladdTilstand`): kladden lagt over, og et
+administrativt fritak står der statusen i cellen er den samme, og faller bort
+ved et statusbytte, som `personal.skriv_kalender` gjør. Handlingen
+`vurdering` (vurderingen av én plass, «Vis vurdering») er tatt bort
+(Peder 3.12.2026, #672) og avvises nå som en ukjent forespørsel (`400`) før
+tjenesterollen brukes. Motorens vurdering (`assessSlots`, `explainSlot`) og
+celleklokken som skiller forslagets vakter fra manuelle (`vaktensOpphav`)
+står i den delte koden og prøves i testene (`vurderingsgrunn.test.ts`,
+`kladd.test.ts`, `fordelingsendepunkt.test.ts`):
 
-- **`vurdering`** (en dag og en vakttype fra i dag): hver plass, den som har
-  den med opphavet (`opphav`: `forslag`, `manuell`, `plan`, eller `kladd`
-  for et forslag uten celleklokke; P7c, A-FKL-03), og hver medarbeider som
-  valgt, mulig, opptatt eller ikke mulig, med årsaken; og vaktene av typen
-  den dagen som ikke er plasser (`andre`, med `grunn` etter de samme
-  reglene som fordelingen, `assessSlots`: `laast`, `publisert` uten
-  tillatelse, `ugyldig` for en åpen vakt som bryter reglene nå og fjernes,
-  med regelbruddet, og `overskudd` for åpne vakter over bemanningsbehovet,
-  som står urørt; de to åpne med opphavet). Tidsrommet er forslagets når dagen er i det, ellers bare
-  dagen. Hvor mye dårligere planen blir, og leddene, er bare med for roller
-  med myndighet over fritak.
 - **`belastning`** (et tidsrom på høyst 731 dager): per vakttype og
   medarbeider vaktandelen, de ledige dagene (bare for utvalget; vises ikke)
   og antallet, og med en kladd med celler eller et beregnet forslag (også
@@ -792,7 +784,7 @@ ganger til, så `409`):
   avviket er bare med for roller med myndighet over fritak.
 
 Nettleseren viser et svar bare for forespørselen det ble hentet for
-(`useServersvar`): et nytt tidsrom eller en ny plass viser ingenting før det
+(`useServersvar`): et nytt tidsrom viser ingenting før det
 nye svaret er kommet, og et svar for den samme som hentes på nytt eller ikke
 kunne hentes, står merket som ikke bekreftet. Avviser endepunktet tilgangen
 (401, 403, 404), fjernes svaret, og rollen bekreftes på nytt

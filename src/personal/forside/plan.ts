@@ -1,7 +1,7 @@
 /**
  * Den publiserte planen for en flate som bare leser den: «Dagen i dag» og
- * «Mine vakter» på forsiden, og fanen «Mine vakter» med vakttallene (P5,
- * A-NY-09, A-NY-10, A-BEL-06, K-UI-4). Grunnlaget og registreringene hentes
+ * «Mine vakter» på forsiden, og fanen «Mine vakter» (P5, A-NY-09, A-NY-10,
+ * K-UI-4; vakttallene, A-BEL-06, er tatt bort, #687). Grunnlaget og registreringene hentes
  * slik rollen får se dem (`personal_grunnlag`, `personal_kalender`), og planen
  * bygges som i kalenderen (`byggTilstand`), uten kladden: den hentes aldri
  * her, heller ikke for vaktplanansvarlige.

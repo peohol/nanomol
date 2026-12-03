@@ -16,7 +16,8 @@
  * - A2 vaktplanansvarlig lager forslag for D0–D4 i fanen Vaktfordeling;
  *   kladden står stiplet i kalenderen, og ferien er respektert;
  * - A3 en manuell justering i kladden: Alma overtar en vakt D0;
- * - A4 «Vis vurdering» og vaktbelastningen;
+ * - A4 «Hvordan fordeles vaktene?» og vaktbelastningen; endringene åpner
+ *   ingen vurdering;
  * - A5 «Publiser forslag» (med bekreftelsen av udekkede plasser når det
  *   trengs): vaktene er operative, kladden er borte;
  * - A6 kollegaen ser vaktene i kalenderen, i «Mine vakter» og i «Dagen i
@@ -34,8 +35,8 @@
  * Smal skjerm med berøring, lyst og mørkt tema (A14–A17): registrere status i
  * bunnarket, flytte en status med langt trykk og dra (og at et kort trykk
  * bare åpner bunnarket), velge et område med langt trykk i «Velg flere»
- * (A15b, uten drag), Vaktfordeling med forslag, «Vis vurdering» og
- * vaktbelastningen, publisering, «Mine vakter» med påminnelsesvalgene (én
+ * (A15b, uten drag), Vaktfordeling med forslag, «Hvordan fordeles vaktene?»
+ * og vaktbelastningen, publisering, «Mine vakter» med påminnelsesvalgene (én
  * rad per påminnelse) og de samme under bjella (som før, med «kl.»), og
  * forsiden; ingen side ruller sidelengs, ingenting står utenfor skjermen, og
  * valglistene kutter ikke teksten (K-UI-3).
@@ -329,8 +330,15 @@ async function publiser(side: Side, trykk: (l: Side) => Promise<void>): Promise<
 }
 const sidenavn = new WeakMap<object, string>()
 const navnPa = (side: Side) => sidenavn.get(side) ?? 'side'
-/** Den første cellen i kladdens endringer som åpner vurderingen. */
-const vurderingscelle = (side: Side) => side.locator('.vaktfordeling__kladd .vaktfordeling__celle').first()
+/** «Hvordan fordeles vaktene?» i fanen Vaktfordeling, og om den står åpen. */
+const forklaring = (side: Side) => side.locator('.vaktfordeling__forslag details').filter({ hasText: 'Hvordan fordeles vaktene?' })
+const forklaringApen = (side: Side) => forklaring(side).evaluate((d: HTMLDetailsElement) => d.open)
+/** Endringene i kladden er tekst: ingen celle er en knapp som åpner en vurdering (#672). */
+async function ingenVurdering(side: Side) {
+  const knapper = await side.locator('.vaktfordeling__endringer button').count()
+  krev(!knapper, `${knapper} knapper i endringene`)
+  krev(!(await side.getByText(/Vis vurdering/).count()), '«Vis vurdering» står fortsatt')
+}
 
 // --- Tastaturet ----------------------------------------------------------------------------------------
 
@@ -710,17 +718,18 @@ try {
       return `${VAKTNAVN[v]} ${D0}`
     })
 
-    await apunkt('A4 «Vis vurdering» og vaktbelastningen', async () => {
+    await apunkt('A4 «Hvordan fordeles vaktene?» og vaktbelastningen', async () => {
       await tilVaktfordelingen(admin)
       const belastning = admin.locator('.vaktfordeling__belastning')
       await innen(60_000, 'vaktbelastningen', async () => (await belastning.getByRole('table', { name: /^Vaktbelastning for/ }).count()) > 0 && (await belastning.getAttribute('aria-busy')) === 'false')
       await bilde(admin, 'a04-belastning')
-      await vurderingscelle(admin).click()
-      const dialog = admin.getByRole('dialog')
-      await innen(60_000, 'vurderingen', () => dialog.locator('.vurdering__plass').first().isVisible())
-      await bilde(admin, 'a04-vurdering')
-      await admin.keyboard.press('Escape')
-      await innen(5_000, 'vurderingen lukket', async () => (await dialog.count()) === 0)
+      await ingenVurdering(admin)
+      krev(!(await forklaringApen(admin)), 'forklaringen står åpen fra start')
+      await forklaring(admin).locator('summary').click()
+      await innen(5_000, 'forklaringen åpen', async () => (await forklaringApen(admin)) && (await forklaring(admin).getByText(/dekke flest mulig vakter/).isVisible()))
+      await bilde(admin, 'a04-forklaring')
+      await forklaring(admin).locator('summary').click()
+      await innen(5_000, 'forklaringen lukket', async () => !(await forklaringApen(admin)))
       return `kolonnene ${(await belastning.getByRole('columnheader').allInnerTexts()).join(', ')}`
     })
 
@@ -871,18 +880,17 @@ try {
       return `kladden ${kladden()}; Alma ${VAKTNAVN[v]} ${D0}`
     })
 
-    await apunkt('A11 bare tastatur: «Vis vurdering», vaktbelastningen og «Publiser forslag»', async () => {
+    await apunkt('A11 bare tastatur: «Hvordan fordeles vaktene?», vaktbelastningen og «Publiser forslag»', async () => {
       await tilFanen(admin, 'Vaktfordeling')
       await innen(20_000, 'vaktfordelingen', async () => (await admin.locator('.vaktfordeling[aria-busy="false"]').count()) > 0)
       const belastning = admin.locator('.vaktfordeling__belastning')
       await innen(60_000, 'vaktbelastningen', async () => (await belastning.getByRole('table', { name: /^Vaktbelastning for/ }).count()) > 0)
-      await tabTil(admin, /Vis vurdering av/, { innenfor: '.vaktfordeling__kladd' })
+      await tabTil(admin, 'Hvordan fordeles vaktene?', { innenfor: '.vaktfordeling__forslag' })
       await admin.keyboard.press('Enter')
-      const dialog = admin.getByRole('dialog')
-      await innen(60_000, 'vurderingen', () => dialog.locator('.vurdering__plass').first().isVisible())
-      await bilde(admin, 'a11-vurdering')
-      await admin.keyboard.press('Escape')
-      await innen(5_000, 'vurderingen lukket', async () => (await dialog.count()) === 0)
+      await innen(5_000, 'forklaringen åpen', async () => (await forklaringApen(admin)) && (await forklaring(admin).getByText(/dekke flest mulig vakter/).isVisible()))
+      await bilde(admin, 'a11-forklaring')
+      await admin.keyboard.press('Enter')
+      await innen(5_000, 'forklaringen lukket', async () => !(await forklaringApen(admin)))
       await tabTil(admin, 'Publiser forslag', { innenfor: '.vaktfordeling__kladd', bakover: true })
       const udekket = await publiser(admin, async (l) => {
         if ((await fokusnavn(admin)) !== (await l.innerText()).trim()) await tabTil(admin, (await l.innerText()).trim(), { innenfor: '[role="dialog"], .vaktfordeling__kladd' })
@@ -959,8 +967,8 @@ try {
     await medPush(mobil.context())
     await mobil.reload()
     const tapp = (l: Side) => l.tap()
-    // Bare berøring (K-UI-2): menyen, fanene, visningsvalget, «I dag» og «Neste», sløret som lukker bunnarket, «Lukk» i
-    // vurderingen og bryteren trykkes der de står på skjermen, uten adresser, taster eller programmatiske klikk. «Vis
+    // Bare berøring (K-UI-2): menyen, fanene, visningsvalget, «I dag» og «Neste», sløret som lukker bunnarket,
+    // «Hvordan fordeles vaktene?» og bryteren trykkes der de står på skjermen, uten adresser, taster eller programmatiske klikk. «Vis
     // som» (prøvingens rollebytte, ikke en del av forløpet) og datofeltene i forslaget settes som felt.
     /**
      * Et valg i menyen, som på telefonen: menyknappen, eventuelt en gruppe, og valget. Menyen åpner i gruppen siden hører
@@ -1096,7 +1104,7 @@ try {
         await ingenSiderulling(mobil, 'helåret etter områdevalget')
       })
 
-      await apunkt('A16 smal skjerm: Vaktfordeling med forslag, «Vis vurdering» og vaktbelastningen, justering og publisering, lyst og mørkt', async () => {
+      await apunkt('A16 smal skjerm: Vaktfordeling med forslag, «Hvordan fordeles vaktene?» og vaktbelastningen, justering og publisering, lyst og mørkt', async () => {
         await visSomVaktplanansvarlig(mobil)
         await fane('Vaktfordeling')
         await innen(20_000, 'vaktfordelingen', async () => (await mobil.locator('.vaktfordeling[aria-busy="false"]').count()) > 0)
@@ -1115,23 +1123,16 @@ try {
         })
         await belastning.scrollIntoViewIfNeeded()
         await iBeggeTema(mobil, 'a16-belastning')
-        await vurderingscelle(mobil).scrollIntoViewIfNeeded()
-        await vurderingscelle(mobil).tap()
-        const dialog = mobil.getByRole('dialog')
-        await innen(60_000, 'vurderingen', () => dialog.locator('.vurdering__plass').first().isVisible())
-        await iBeggeTema(mobil, 'a16-vurdering', async () => {
-          const ut = await utenforSkjermen(mobil, 'dialog[open], dialog[open] table, dialog[open] button')
-          krev(!ut.length, `vurderingen utenfor skjermen: ${ut.join(', ')}`)
-          const r: { topp: number; bunn: number; hoyde: number; ruller: boolean } = await mobil.evaluate(() => {
-            const d = [...document.querySelectorAll<HTMLElement>('dialog[open]')].pop()!
-            const b = d.getBoundingClientRect()
-            const ruller = [d, ...d.querySelectorAll<HTMLElement>('*')].some((e) => e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(e).overflowY))
-            return { topp: Math.round(b.top), bunn: Math.round(b.bottom), hoyde: window.innerHeight, ruller }
-          })
-          krev(r.topp >= 0 && (r.bunn <= r.hoyde + 1 || r.ruller), `vurderingen står utenfor skjermen i høyden uten å rulle: ${JSON.stringify(r)}`)
+        await ingenVurdering(mobil)
+        await forklaring(mobil).locator('summary').scrollIntoViewIfNeeded()
+        await forklaring(mobil).locator('summary').tap()
+        await innen(5_000, 'forklaringen åpen', async () => (await forklaringApen(mobil)) && (await forklaring(mobil).getByText(/dekke flest mulig vakter/).isVisible()))
+        await iBeggeTema(mobil, 'a16-forklaring', async () => {
+          const ut = await utenforSkjermen(mobil, '.vaktfordeling__forslag details, .vaktfordeling__forklaring p, .vaktfordeling__forklaring li')
+          krev(!ut.length, `forklaringen utenfor skjermen: ${ut.join(', ')}`)
         })
-        await dialog.getByRole('button', { name: /^Lukk / }).tap()
-        await innen(5_000, 'vurderingen lukket', async () => (await dialog.count()) === 0)
+        await forklaring(mobil).locator('summary').tap()
+        await innen(5_000, 'forklaringen lukket', async () => !(await forklaringApen(mobil)))
         // Justeringen i dagsvisningen, med berøring.
         velgVakt()
         await tilDagen(D0)

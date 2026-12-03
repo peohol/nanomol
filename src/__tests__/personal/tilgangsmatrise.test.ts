@@ -34,7 +34,7 @@
  * Bare syntetiske kontoer og medarbeidere.
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
-import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { addDays } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { FUNKSJONSKONTROLLER } from '../data/funksjonskontroller'
 import { behandleFordeling, HANDLINGER } from '../../personal/fordeling/endepunkt'
@@ -53,6 +53,7 @@ import {
   TJENESTEROLLEN,
   type Personaldatabase,
 } from './database'
+import { ulikeArbeidsdager } from './arbeidsdager'
 
 type Rolle = 'reader' | 'planner' | 'localAdmin'
 const RANG: Record<Rolle, number> = { reader: 0, planner: 1, localAdmin: 2 }
@@ -282,7 +283,6 @@ const under = (m: Miljo) => Object.entries(m.roller).filter(([, r]) => RANG[r] <
  * endepunktet tar imot, så en ny handling må stå her.
  */
 const ENDEPUNKTET: Record<(typeof HANDLINGER)[number], { kropp: (k: Kontekst) => object; kall: string[]; endrer: string[] }> = {
-  vurdering: { kropp: (k) => ({ handling: 'vurdering', dato: k.dag, status: S_ID.duty1 }), kall: ['personal_fordelingsgrunnlag'], endrer: [] },
   belastning: { kropp: (k) => ({ handling: 'belastning', fra: k.dag, til: addDays(k.dag, 6) }), kall: ['personal_fordelingsgrunnlag'], endrer: [] },
   forslag: {
     kropp: (k) => ({ fra: iDag, til: addDays(k.dag, 4), modus: 'repair', forventetRevisjon: k.kladdrevisjon }),
@@ -305,11 +305,14 @@ interface Miljo {
 }
 const miljo: Record<'Q' | 'S', Miljo> = {} as never
 
-/** Den første arbeidsdagen uten helligdag minst `n` dager frem. */
-function arbeidsdag(n: number): string {
-  let d = addDays(iDag, n)
-  while (weekdayIndex(d) >= 5 || holidaysForYear(Number(d.slice(0, 4))).has(d)) d = addDays(d, 1)
-  return d
+/**
+ * De fire arbeidsdagene testene bruker, alltid ulike (#665): den publiserte
+ * vakten, vakten i kladden, Borte og dagen argumentene prøves på. Hver for
+ * seg ville sju og ti dager frem kunne bli samme dag, som i julen 2026.
+ */
+function dagene() {
+  const [vakt, kladd, borte, prove] = ulikeArbeidsdager(iDag, [7, 10, 14, 21]) as [string, string, string, string]
+  return { vakt, kladd, borte, prove }
 }
 
 type Sporring = Pick<Transaction, 'query'>
@@ -384,8 +387,8 @@ async function kode(person: string | null, sql: string, argumenter: unknown[]): 
 /** Leser det argumentene trenger i fagmiljøet, som den lokale administratoren, planleggeren og kollegaen. */
 async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, kollega: string, annen: string, medlem: string): Promise<Kontekst> {
   const g = await grunnlag(p, admin, fagmiljo)
-  const dag = arbeidsdag(21)
-  const borteDag = arbeidsdag(14)
+  const dag = dagene().prove
+  const borteDag = dagene().borte
   const borte = (await kalender(p, admin, borteDag, borteDag, fagmiljo)).oppforinger.find((o) => o.medarbeider === annen && o.status === S_ID.away)!
   const k = await p.kall<{ kladd: { revisjon: number } | null; sistePublisering: { id: number } | null }>(planlegger, 'select public.personal_kladd($1)', [fagmiljo])
   const krav = await p.feil(planlegger, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, k.kladd!.revisjon, -1])
@@ -413,11 +416,11 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
 /** En publisering i dag og en ny kladd etterpå, så tilbaketrekking, Avbryt og publisering har gyldige revisjoner. */
 async function publiseringOgKladd(fagmiljo: string, planlegger: string, medarbeider: string, annenMedarbeider: string) {
   const vakt = (m: string, dato: string) => ({ medarbeider: m, dato, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1 })
-  const k1 = await p.kall<{ kladd: { revisjon: number } }>(planlegger, 'select public.personal_endre_kladd($1, $2)', [fagmiljo, JSON.stringify([vakt(medarbeider, arbeidsdag(7))])])
+  const k1 = await p.kall<{ kladd: { revisjon: number } }>(planlegger, 'select public.personal_endre_kladd($1, $2)', [fagmiljo, JSON.stringify([vakt(medarbeider, dagene().vakt)])])
   const krav = await p.feil(planlegger, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, k1.kladd.revisjon, -1])
   expect(krav?.code).toBe('PT428')
   await p.kall(planlegger, 'select public.personal_publiser_kladd($1, $2, $3)', [fagmiljo, k1.kladd.revisjon, JSON.parse(krav!.detail!).udekket])
-  await p.kall(planlegger, 'select public.personal_endre_kladd($1, $2)', [fagmiljo, JSON.stringify([vakt(annenMedarbeider, arbeidsdag(10))])])
+  await p.kall(planlegger, 'select public.personal_endre_kladd($1, $2)', [fagmiljo, JSON.stringify([vakt(annenMedarbeider, dagene().kladd)])])
 }
 
 beforeAll(async () => {
@@ -445,7 +448,7 @@ beforeAll(async () => {
   const medarbeider = (fornavn: string) => gQ.medarbeidere.find((m) => m.navn.startsWith(fornavn))!.id
   await p.kall(q.konto.adminQ, 'select public.personal_endre_kalender($1, $2)', [
     q.id,
-    JSON.stringify([{ medarbeider: medarbeider('Eli'), dato: arbeidsdag(14), revisjon: null, status: S_ID.away }]),
+    JSON.stringify([{ medarbeider: medarbeider('Eli'), dato: dagene().borte, revisjon: null, status: S_ID.away }]),
   ])
   await p.kall(q.konto.adminQ, 'select public.personal_sett_kvalifikasjoner($1, $2, $3, $4)', [
     q.id,
@@ -491,7 +494,7 @@ beforeAll(async () => {
   const syntetisk = (navn: string) => gS.medarbeidere.find((m) => m.navn === navn)!.id
   await p.kall('arkitektB', 'select public.personal_endre_kalender($1, $2)', [
     p.S,
-    JSON.stringify([{ medarbeider: syntetisk('Maja Holte'), dato: arbeidsdag(14), revisjon: null, status: S_ID.away }]),
+    JSON.stringify([{ medarbeider: syntetisk('Maja Holte'), dato: dagene().borte, revisjon: null, status: S_ID.away }]),
   ])
   await publiseringOgKladd(p.S, p.id('adminB'), syntetisk('Jonas Vik'), syntetisk('Sanna Myhre'))
   miljo.S = {

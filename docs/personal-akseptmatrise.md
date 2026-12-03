@@ -145,7 +145,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 | A-VAN-01 | Vaktandel er **individuell, relativ vaktbelastning, standard 100 %, ikke stillingsprosent**, lagres uten begrunnelse. | §6.2, §3.2 | Vedtatt | Direkte | u: dutyShare |
 | A-VAN-02 | Ordinær vaktandel 0–100 % (hele tall) fra en dato på ubestemt tid, og midlertidige perioder (fra og til, begge med) **uten overlapp**; etter en periode gjelder den ordinære. | §6.2 | Vedtatt | Direkte: + databasebegrensninger (0–100, ingen overlapp) | u: dutyShare · e: vaktandel |
 | A-VAN-03 | Tidligere, gjeldende og fremtidige verdier vises. **Endringer bare fra i dag**; en pågående periode som fjernes, avsluttes i går; en avsluttet periode kan ikke fjernes. | §6.2 | Vedtatt | Direkte: + ingen endring før i dag i databasen | u: dutyShare · e: vaktandel |
-| A-VAN-04 | **0 % utelukker automatisk tildeling**; manuell tildeling er fortsatt mulig. Årsaken vises i «Vis vurdering». | §6.2 | Vedtatt | Direkte | u: allocation |
+| A-VAN-04 | **0 % utelukker automatisk tildeling**; manuell tildeling er fortsatt mulig. Vaktandelen står i fanen Medarbeidere, og regelmotoren gir årsaken («vaktandel 0 % og tildeles ikke vakt automatisk», `allocationBlockers`), som prøves i testene. Fra 3.12.2026 vises den ikke lenger i en vurdering per plass (#672). | §6.2, #672 | Vedtatt; visningen endret av Peder 3.12.2026 | Direkte | u: allocation, dutyShare |
 
 ### FRI – Vaktfritak og skjerming
 
@@ -201,9 +201,9 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 | ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
-| A-FKL-01 | «Vis vurdering» for en plass viser den som har plassen (eller udekket) og hver annen medarbeider som **mulig** (hvor mye de samlede målene ville endret seg med medarbeideren på plassen og resten av planen som nå, per ledd), **opptatt** eller **ikke mulig** (regelmotorens årsak). Fra P7c (#672) står alternativene sammenlagt under den som har plassen, så standardvisningen er kort. | §4, spes. §4 | Vedtatt; sammenleggingen P7c | Direkte: explainSlot; visningen tilpasses | u: allocation «forklaringen viser hvorfor» · e: vaktfordeling |
-| A-FKL-02 | Uten fritaksmyndighet: «Mulig» uten tall og uten rekkefølge etter tall. | §6.2 | Vedtatt | Erstattes: serverstyrt lesemodell | u: exemption · e: roller |
-| A-FKL-03 | Vurderingen skiller hvordan vakten kom dit: **automatisk forslag** (satt eller beholdt av forslaget), **endret for hånd** (kladdcellen er endret etter forslaget, eller kladden har ikke noe forslag for dagen) og **publisert**. De andre vaktene av typen den dagen står uten plass, med årsaken etter de samme reglene som fordelingen: **låst** og **publisert** (uten tillatelse) endres ikke; en åpen vakt som **bryter reglene** nå (for eksempel etter at kvalifikasjonen er trukket tilbake), fjernes eller erstattes av forslaget og vises med regelbruddet; åpne vakter **over behovet** (for eksempel etter at bemanningsbehovet er senket) står, men beskrives ikke som beskyttet. Teksten påstår aldri at et valg er globalt best: forslaget søker en god samlet plan ut fra flere mål, og tallet for et alternativ gjelder bare den ene plassen. | #672 (P7c) | Vedtatt 01.12.2026 (Issue #672) | Nytt: celleklokken på forslaget (`*_personal_forslagets_celleklokke.sql`), `vaktensOpphav` | — |
+| A-FKL-01 | Fanen Vaktfordeling har **ett trekkspill, «Hvordan fordeles vaktene?»**, lukket som standard og tilgjengelig med mus, berøring og tastatur, med en kort forklaring i vanlig språk: dekning innenfor reglene, kvalifikasjonene og tilgjengeligheten først; låste vakter og publiserte vakter uten tillatelse endres ikke; de myke målene fagmiljøets regler gir vekt (historisk utjevning etter rollevekter, vaktandeler og vaktfritak, spredning i tid, avstand mellom vakter, variasjon i ukedager, ulike stillinger samme dag og å beholde gyldige vakter ved oppdatering), avveid mot hverandre og ikke som absolutte krav; og at resultatet er et forslag til en god samlet plan, ikke en garantert beste, som kan justeres før publisering. Det vises **ingen vurdering per vakt eller plass** («Vis vurdering» er tatt bort), ingen tall og ingen tekst i hver celle. | §4, #672 | Vedtatt (Peder 3.12.2026; erstatter «Vis vurdering» fra P4d/P7c) | Nytt: `Fordelingsforklaring.tsx`; motorens `explainSlot`/`assessSlots` beholdes for etterprøvbarheten | u: allocation «forklaringen viser hvorfor» · e: vaktfordeling |
+| A-FKL-02 | Ingen forklaring røper tall som avhenger av vaktfritak: trekkspillet har ingen tall, endepunktet gir ingen vurdering per plass, og motorens vurdering gir uten fritaksmyndighet «Mulig» uten tall og uten rekkefølge etter tall. | §6.2 | Vedtatt | Erstattes: serverstyrt lesemodell | u: exemption · e: roller |
+| A-FKL-03 | Fordelingen er **etterprøvbar** uten en vurdering per vakt: dataene skiller **automatisk forslag** (satt eller beholdt av forslaget), **endret for hånd** og **publisert** (celleklokken, `vaktensOpphav`), og motorens vurdering gir årsaken for vaktene som ikke er plasser etter de samme reglene som fordelingen (**låst**, **publisert** uten tillatelse, **bryter reglene** nå og fjernes, **over behovet** og står), prøvd i testene. Det som krever handling, står i de ordinære flatene: konfliktene og de ugyldige vaktene i kladden med regelbruddet, «Udekket» i endringene, kalenderen og bekreftelsen før publisering, låsen og regelbruddet i statusboblen. Ingen tekst påstår at forslaget er det beste. | #672 (P7c) | Vedtatt 01.12.2026; visningen endret av Peder 3.12.2026 | Nytt: celleklokken på forslaget (`*_personal_forslagets_celleklokke.sql`), `vaktensOpphav`, `assessSlots` | — |
 
 ### BEL – Oversikt over vaktbelastning
 
@@ -353,7 +353,7 @@ Bygd i `src/personal/fordeling/` (serverendepunktet `api/personal-fordeling.js`,
 
 ### P4d – vurderingen av en plass og vaktbelastningen (#633)
 
-Bygd i `src/personal/fordeling/vurdering.ts` (to nye svar fra det samme endepunktet, ingen ny migrasjon), `assessSlots` i domenet og visningene `Vurdering.tsx` og `Belastning.tsx` i fanen Vaktfordeling. Testene står i `fordelingsendepunkt.test.ts` og `kladdlag.test.tsx`, nettleserkontrollen i `personalkalendernettleser.ts` (K17).
+FKL-raden under er historikk: «Vis vurdering» er tatt bort 3.12.2026 (se «P7 – avslutning»). Bygd i `src/personal/fordeling/vurdering.ts` (to nye svar fra det samme endepunktet, ingen ny migrasjon), `assessSlots` i domenet og visningene `Vurdering.tsx` og `Belastning.tsx` i fanen Vaktfordeling. Testene står i `fordelingsendepunkt.test.ts` og `kladdlag.test.tsx`, nettleserkontrollen i `personalkalendernettleser.ts` (K17).
 
 | Gruppe | Bygd i P4d | Prøvd av | Står igjen |
 | --- | --- | --- | --- |
@@ -363,7 +363,7 @@ Bygd i `src/personal/fordeling/vurdering.ts` (to nye svar fra det samme endepunk
 
 ### P7c – vaktbelastningen og «Vis vurdering» (#672)
 
-Endret i `Belastning.tsx`, `Vurdering.tsx`, `src/personal/tidsrom.ts` (felles med Vakttall), `workload.ts` (`change` i stedet for antallet i foreslått plan), `proposal.ts` (`assessSlots` gir også årsaken for vaktene som ikke er plasser), `vurdering.ts` (opphav og de andre vaktene) og migrasjonen `*_personal_forslagets_celleklokke.sql`. Fordelingsalgoritmen er ikke endret.
+FKL-raden under er historikk: «Vis vurdering» (`Vurdering.tsx`, handlingen `vurdering` i endepunktet og `src/personal/fordeling/vurdering.ts`, nå `belastning.ts`) er tatt bort 3.12.2026 (se «P7 – avslutning»). Endret i `Belastning.tsx`, `Vurdering.tsx`, `src/personal/tidsrom.ts` (felles med Vakttall), `workload.ts` (`change` i stedet for antallet i foreslått plan), `proposal.ts` (`assessSlots` gir også årsaken for vaktene som ikke er plasser), `vurdering.ts` (opphav og de andre vaktene) og migrasjonen `*_personal_forslagets_celleklokke.sql`. Fordelingsalgoritmen er ikke endret.
 
 | Gruppe | Endret i P7c | Prøvd av | Står igjen |
 | --- | --- | --- | --- |
@@ -418,6 +418,15 @@ Bygd i `src/personal/kalender/` og `src/personal/forside/Dagenidag.tsx` etter de
 | FLT | Et flervalg uten følger lagres direkte, atomisk og med én angre; forhåndsvisningen står ved erstatning, overhopping, sletting og udekket vakt (A-FLT-01) | `statusredigering.test.tsx`, `kalenderdatakilde.test.tsx`, A1 | Godkjent av Peder ved praktisk produktaksept 2.12.2026 |
 | KAL | Hurtigtastene diskret ved «I dag» og inni visningsvelgeren med «Vis hurtigtaster»; Å bytter til «År», H gjør ingenting (A-KAL-09, #686) | `kalenderdatakilde.test.tsx`, `trinnbryter.test.tsx` | — |
 | FLT | Områdevalg med langt trykk (500 ms) på berøringsskjerm i «Velg flere» med en startcelle: samme rektangel og regler som Shift+klikk, bare egne celler for en kollega, ingen drag eller endring av gesten; kort trykk og løft før tiden er et vanlig klikk, rulling og avbrutt berøring velger ingenting, to fingre (også utenfor rutenettet) avbryter, og bare klikket etter gesten på samme celle svelges, aldri et nytt trykk; uten «Velg flere» er langt trykk fortsatt dra og slipp (A-FLT-01, Peder 2.12.2026) | `kalenderdatakilde.test.tsx`, A15b | Fysisk Android og iPhone (P7 sluttkontroll) |
+
+### P7 – avslutning etter den praktiske produktaksepten (#672)
+
+Peder tok bort vurderingen per vakt 3.12.2026 og erstattet den med ett trekkspill. Fordelingsmotoren, fasitene, vaktbelastningen, konsekvensvurderingen i Regler, serverrettighetene og skjermingen av fritaket er uendret; ingen migrasjon. Resultatene fra den praktiske produktaksepten står i [personal-produktaksept.md](personal-produktaksept.md), «P7 – praktisk produktaksept og avslutning».
+
+| Gruppe | Endret | Prøvd av | Står igjen |
+| --- | --- | --- | --- |
+| FKL | «Hvordan fordeles vaktene?» under «Lag forslag», lukket som standard, med bare hensynene som har vekt i fagmiljøets regler; endringstabellen er tekst; `Vurdering.tsx`, klientkallet og handlingen `vurdering` i endepunktet er tatt bort (avvises nå med `400` før tjenesterollen); forslagets merknad om udekkede plasser viser ikke lenger til en vurdering per plass, og sier bare at de ikke kan dekkes uten å bryte et hardt krav når dekningen er bevist høyest mulig; ellers at de ikke er dekket i dette forslaget (A-FKL-01–03, A-VAN-04) | `allocation.test.ts`, `fordelingsforklaring.test.ts`, `kladdlag.test.tsx`, `fordelingsendepunkt.test.ts`, `tilgangsmatrise.test.ts`, `vurderingsgrunn.test.ts`, `kladd.test.ts`, K17, A4/A11/A16 | — |
+| PAA | De datoavhengige databasetestene bruker ulike arbeidsdager fra én hjelper (`ulikeArbeidsdager`), også der to forskyvninger kunne bli samme dag over en helg, påsken eller julen, for samme eller ulike medarbeidere (#665) | `arbeidsdager.test.ts`, `paaminnelser.test.ts`, `tilgangsmatrise.test.ts` | — |
 
 ## Startverdier som ikke er vedtatt
 

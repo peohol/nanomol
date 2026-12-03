@@ -1,9 +1,12 @@
 # Produktaksept av personalkalenderen (P7)
 
 Den samlede produktaksepten i [personal.md](personal.md) §8.11 (P7) tas i deler:
-P7a (P2–P4c) og P7b, den avsluttende tekniske kontrollen av alt som er slått
-sammen. Resultatet, avvikene og det som gjenstår før ordinær bruk står samlet i
-[P7b](#p7b--avsluttende-teknisk-produktaksept-659). Dette dokumentet er kontrollen av det som er slått sammen, mot
+P7a (P2–P4c), P7b, den avsluttende tekniske kontrollen av alt som er slått
+sammen, P7c (forbedringene etter den første praktiske prøvingen) og den
+praktiske produktaksepten 1.–3. desember 2026. Status ved avslutningen av
+utviklingsfasen, og det som gjenstår før en pilot, står samlet i
+[P7 – praktisk produktaksept og avslutning](#p7--praktisk-produktaksept-og-avslutning-672).
+Dette dokumentet er kontrollen av det som er slått sammen, mot
 [akseptmatrisen](personal-akseptmatrise.md) og de tekniske kriteriene (`K-…`) i
 personal.md §8. Bare syntetiske medarbeidere, i testdatabasen, Sandkasse og det
 lokale testmiljøet ([qa-testmiljo.md](qa-testmiljo.md)).
@@ -406,11 +409,11 @@ står, uten adresser, taster eller programmatiske klikk. Bare «Vis som»
 | Rad | Status | Prøvd av |
 | --- | --- | --- |
 | A-BOB-01, infoboblen på forsiden | Oppfylt i appen; trykk på telefon gjenstår (fysisk enhet) | `forsidepaneler.test.tsx` |
-| A-VAN-04, årsaken ved 0 % i «Vis vurdering» | Oppfylt | `dutyShare.test.ts`, `Vurdering.tsx` |
+| A-VAN-04, årsaken ved 0 % i «Vis vurdering» | Oppfylt (visningen tatt bort i P7, se nederst) | `dutyShare.test.ts` |
 | A-REG-04, A-REG-06 | Oppfylt (P4e) | `reglerfane.test.tsx`, K18 |
 | A-PUB-07 | Oppfylt | `fordelingsfasit.test.ts`, K17, arbeidsforløpet steg 5 |
 | A-PUB-09, også varslene | Oppfylt | `vaktplan.test.ts`, arbeidsforløpet steg 9 |
-| A-FKL-01–02 | Oppfylt | `fordelingsendepunkt.test.ts`, `kladdlag.test.tsx`, K17, A4/A11/A16 |
+| A-FKL-01–02 | Oppfylt; revidert i P7 (se nederst) | `fordelingsendepunkt.test.ts`, `kladdlag.test.tsx`, K17, A4/A11/A16 |
 | A-BEL-01–06 | Oppfylt | `fordelingsendepunkt.test.ts`, `forsidepaneler.test.tsx`, K17, F4, arbeidsforløpet steg 5 |
 | A-NY-05, K-MED-3 | Oppfylt for tilgang, planlegging og varsler. Oppbevaringstiden avklares med virksomheten (B9) | `medarbeidere.test.ts`, `paaminnelser.test.ts`, arbeidsforløpet steg 10 |
 | A-NY-08 | Oppfylt | `paaminnelser.test.ts`, K13, arbeidsforløpet steg 6–7 |
@@ -505,8 +508,9 @@ her påvirker andre fagmiljøer.
 2. **Som kollega** («Vis som» → Kollega og en medarbeider): legg inn Ferie over
    noen dager og Ønske om fri. Prøv å endre en vakt du har: det skal avvises.
 3. **Som vaktplanansvarlig:** fanen Vaktfordeling → Lag forslag for to uker.
-   Se at forslaget står stiplet, flytt eller bytt en vakt, åpne «Vis vurdering»
-   og vaktbelastningen, og trykk Publiser forslag.
+   Se at forslaget står stiplet, flytt eller bytt en vakt, åpne «Hvordan
+   fordeles vaktene?» og vaktbelastningen, og trykk Publiser forslag. («Vis
+   vurdering» er tatt bort 3.12.2026.)
 4. **Som kollega igjen:** se vaktene i kalenderen, i «Mine vakter» og i «Dagen
    i dag» på forsiden. Kollegaen ser de publiserte vaktene med navn, men
    ingen «Udekket» og ingen «Ikke publisert» (P7c). Som vaktplanansvarlig står
@@ -655,3 +659,118 @@ publiserte vakter og historikken er uendret.
   regner som om alle er like tilgjengelige; den er ingen vaktplan.
 - Med svært skjeve desimalvekter eller vaktandeler (forholdstall over 100)
   vises omtrentlige tall for hver 100 vakter.
+
+## P7 – praktisk produktaksept og avslutning (#672)
+
+Peder prøvde personalfunksjonene i Sandkasse 1.–3. desember 2026, med bare
+syntetiske medarbeidere. Resultatet avslutter utviklingsfasen: de siste
+kjente manglene er rettet, «Vis vurdering» er tatt bort, og det som står
+igjen, er praktisk prøving i piloten og avklaringer, ikke nye funksjoner.
+
+### Godkjent ved praktisk produktaksept
+
+Peder har godkjent eller vurdert som tilfredsstillende:
+
+| Område | Det som er prøvd |
+| --- | --- |
+| Kalenderens sentrale funksjoner og statusregistrering | Prøvd i Sandkasse, også statusregistrering og dra og slipp på Android-telefon |
+| Automatisk vaktfordeling, manuelle justeringer, vaktbytte (med Ctrl+Z) og publisering | Prøvd i Sandkasse |
+| Visningen av udekkede vakter, plussknappen i måneden og direkte statusregistrering ved ordinært flervalg | Godkjent 2.12.2026 |
+| Områdevalg med langt trykk | Prøvd på fysisk Android-telefon |
+| Den dynamiske konsekvensvurderingen ved regelendringer | Godkjent |
+| Vaktbelastningstabellen | Godkjent |
+| Hurtigtastene inni visningsvelgeren og «År» i stedet for «Helår» | Prøvd på PC og mobil |
+| Den forenklede «Mine vakter» og varselinnstillingene | Godkjent |
+| Installasjon som app | Prøvd på Android-telefon (nettleserlinjen skyldtes en reklameblokker, #673/#683) |
+| Levering av påminnelser | Prøvd på PC og Android |
+| Varsel ved endring | Vurdert som tilfredsstillende etter prøving med én konto (under) |
+
+**Varsel ved endring, nærmere:** prøvd med én brukerkonto som en syntetisk
+medarbeider i Sandkasse («Vis som»). Peder fikk varselet på mobilen, og det
+kom ikke under varselbjella på hans egen brukerkonto, som er ønsket
+oppførsel. En fullstendig realistisk prøve, der en annen person endrer en
+vakt og varselet kommer på riktig persons enhet og ingen andres, er ikke
+gjort med flere separate kontoer.
+
+### Endret ved avslutningen (denne PR-en)
+
+- **«Vis vurdering» er tatt bort** (Peder 3.12.2026): vinduet som åpnet seg
+  ved trykk på en vakt i endringstabellen, ga ikke nok praktisk nytte.
+  Cellene er nå tekst. I stedet står ett trekkspill, **«Hvordan fordeles
+  vaktene?»**, under «Lag forslag» i fanen Vaktfordeling, lukket som
+  standard, med en kort forklaring i vanlig språk (personal-design.md §5,
+  A-FKL-01). Teksten nevner bare hensynene som har vekt i fagmiljøets regler,
+  og sier at resultatet er et forslag som kan justeres, ikke en garantert
+  beste plan.
+- Klientkallet, vinduet (`Vurdering.tsx`) og handlingen `vurdering` i
+  `api/personal-fordeling` er fjernet; endepunktet avviser den nå som ukjent
+  før tjenesterollen brukes. Motorens vurdering per plass (`assessSlots`,
+  `explainSlot`) og skillet mellom forslagets og manuelle vakter
+  (celleklokken, `vaktensOpphav`) står igjen i koden og testene for
+  etterprøvbarheten (A-FKL-03). Forslagets merknad om udekkede plasser viser
+  ikke lenger til en vurdering per plass.
+- Konflikter, ugyldige vakter med regelbruddet, «Udekket», låsen og
+  bekreftelsen før publisering står uendret i de ordinære flatene.
+- **Uendret:** fordelingsmotoren, fasitene, vaktbelastningstabellen,
+  konsekvensvurderingen i Regler, publiseringen, låsingen, historikken,
+  serverrettighetene og skjermingen av vaktfritaket. Ingen migrasjon.
+  Fortolkningen og de kliniske funksjonene er ikke berørt.
+
+### Teknisk opprydding
+
+- **#665 (datoavhengige tester):** feilen som ble meldt, ble rettet i P7b.
+  En helg eller helligdag skyver en dag frem til neste arbeidsdag, så to
+  ulike forskyvninger kan gi samme dag, for eksempel over påsken eller i
+  julen. Det gjelder også når dagene gjelder ulike medarbeidere, fordi en
+  status som Referent eller Vakt 1 er unik per dag, og fordi en vakt ikke kan
+  legges oppå en annen status uten å erstatte den. Ved gjennomgangen etter
+  ChatGPTs kontroll ble alle databasetestene som regner dager fra «i dag»,
+  gått gjennom. Påminnelsestestene (fire tilfeller) og tilgangsmatrisen (den
+  publiserte vakten og kladdvakten kunne bli samme mandag 28.12.2026) henter
+  nå dagene fra én felles hjelper som alltid gir ulike arbeidsdager
+  (`src/__tests__/personal/arbeidsdager.ts`). Hjelperen prøves for hver dag i
+  tre år, og eksplisitt over påsken 2027 og julen 2026. De andre testfilene
+  bygger dagene etter hverandre, bruker én dag per test, eller prøver bare
+  endringer som skal avvises.
+- **Merknaden om udekkede plasser** sier at plassene ikke kan dekkes uten å
+  bryte et hardt krav bare når dekningen er bevist høyest mulig. Hadde en dag
+  for mange kombinasjoner til å prøve alle, står det at plassene ikke er
+  dekket i dette forslaget. Begge prøves i motortestene.
+- **Funnet fra P7b** om «Publiser forslag» rett etter en endring: meldingen
+  er nå «Kladden er endret siden du så den …», uten å nevne en bekreftelse;
+  avvisningen står, fordi den hindrer publisering av en annen kladd enn den
+  som ble vist.
+- Foreldede tekster om «Vis vurdering» og vakttallene i «Mine vakter» er
+  rettet i koden, testene og dokumentene (`personal.md` §4 og §8.8,
+  `personal-design.md` §5, `personal-database.md`, akseptmatrisen).
+  Nettleserkontrollene K17, A4, A11 og A16 prøver nå trekkspillet med mus,
+  tastatur og berøring, og at ingen celle åpner en vurdering.
+
+### Status ved avslutningen
+
+**Ferdig implementert og teknisk kontrollert:** P2–P6 og P7c, med
+akseptmatrisen rad for rad (P7a, P7b og P7c over) og denne avslutningen.
+
+**Godkjent ved praktisk produktaksept:** tabellen over.
+
+**Gjenstående praktisk prøving** (ingen påvist feil), i piloten, #690:
+
+- **iPhone** (Peder har ingen; prøves sammen med en kollega i piloten):
+  Hjem-skjermen, statusregistrering, langt trykk, påminnelser og varsel ved
+  endring med appen lukket.
+- **Varsel ved endring med flere separate brukerkontoer.**
+- Ikke særskilt prøvd på fysisk enhet, og heller ikke meldt som problem:
+  skjermleser (VoiceOver, TalkBack), info-ikonene ved trykk og helåret med
+  et helt år på en vanlig telefon (P7b, «Ytelse»).
+
+**Avklaringer og beslutninger før pilot**, #690:
+
+1. Avklaringen med ansvarlig virksomhet etter personal.md §3.4 og §8.13.
+2. Peders uttrykkelige ja til aktivering for OUS Klinisk farmakologi.
+3. Aktiveringen som migrasjon (K-SKJ-6), med kalenderen fra blanke ark og
+   én føring i endringsloggen for alle.
+
+Personal skal **ikke aktiveres med reelle personalopplysninger** før punkt 1
+og 2 er gjort. Ønsket om påminnelser med egen oppgave og dag på
+låseskjermen («Vakt 1 i morgen») er en betinget oppgave (#691) som venter
+på avklaringen; til da står den nøytrale teksten.

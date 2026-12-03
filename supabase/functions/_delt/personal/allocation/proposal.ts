@@ -387,7 +387,16 @@ export function proposeAllocation(state: PlannerState, role: Role, request: Allo
       `Disse vaktene bryter reglene, men er låste eller publiserte og er ikke endret: ${pr.untouchedInvalid.map((e) => `${statusName(e.statusId)} ${formatDateNo(e.date)} (${name(state, e.personId)})`).join(', ')}.`,
     );
   }
-  if (uncovered.length) notes.push(`${uncovered.length} plasser kan ikke dekkes uten å bryte et hardt krav. Årsakene står ved hver plass.`);
+  // Årsaken per plass står i `uncovered` (svaret på forslaget); appen viser ingen vurdering per plass (#672).
+  // At plassene ikke kan dekkes, sies bare når dekningen er bevist høyest mulig (ingen avkortede dager).
+  if (uncovered.length) {
+    const plasser = uncovered.length === 1 ? '1 plass' : `${uncovered.length} plasser`;
+    notes.push(
+      cutDays
+        ? `${plasser} er ikke dekket i dette forslaget.`
+        : `${plasser} kan ikke dekkes uten å bryte et hardt krav, for eksempel tilgjengelighet eller kvalifikasjoner.`,
+    );
+  }
   notes.push(
     cutDays
       ? `Dekningen er kontrollert dag for dag, men ${cutDays} ${cutDays === 1 ? 'dag' : 'dager'} hadde for mange kombinasjoner til å prøve alle. Der er dekningen den beste søket fant, ikke bevist høyest mulig.`

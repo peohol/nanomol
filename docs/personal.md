@@ -138,9 +138,19 @@ med syntetiske data.
 ## 4. Produktprinsipper
 
 - **Automatisk vaktfordeling er et forslag.** Den skal være forståelig og
-  etterprøvbar (det skal gå an å se hvorfor en vakt havnet der den gjorde),
-  støtte manuelle justeringer og vaktbytter, og et beregnet forslag skal være
-  tydelig skilt fra den operative, publiserte planen. Godkjenning og publisering er én handling (B19).
+  etterprøvbar, støtte manuelle justeringer og vaktbytter, og et
+  beregnet forslag skal være tydelig skilt fra den operative, publiserte planen.
+  Godkjenning og publisering er én handling (B19). Forståelig betyr en kort
+  forklaring i vanlig språk av hvordan vaktene fordeles («Hvordan fordeles
+  vaktene?» i fanen Vaktfordeling), sammen med de konkrete opplysningene som
+  krever handling (konflikter, regelbrudd, udekkede plasser) og
+  vaktbelastningen. Etterprøvbar betyr at fordelingen er deterministisk og
+  prøves mot uavhengige fasiter (§6), at belastningen kan kontrolleres, og at
+  motorens vurdering av hver plass og skillet mellom forslagets og manuelle
+  vakter står i koden og testene. Det vises ingen vurdering av hver enkelt
+  vakt: Peder tok bort «Vis vurdering» 3.12.2026 (#672) fordi den ikke ga nok
+  praktisk nytte. Dette erstatter den tidligere beslutningen om å beholde
+  den.
 - **Reglene vedtas før de bygges.** Konkrete fordelings- og arbeidstidsregler
   forankres i §6 før implementering, med eksempler som gir en uavhengig fasit.
 - **Enkelt først.** Kalender med dag, uke og måned, enkle statuser og manuelle
@@ -1281,6 +1291,14 @@ bindende detaljspesifikasjon.
   (det som erstattes under vakttypen det hadde), konfliktene og de udekkede
   plassene, og har Publiser forslag (med bekreftelse av de udekkede
   plassene), Avbryt (med bekreftelse) og Trekk tilbake siste publisering.
+  Endringstabellen er tekst; ingen celle åpner en vurdering. Under «Lag
+  forslag» står trekkspillet «Hvordan fordeles vaktene?», lukket til det
+  åpnes (mus, berøring og tastatur): dekning innenfor reglene,
+  kvalifikasjonene og tilgjengeligheten først, låste og publiserte vakter
+  (uten tillatelse) står, og de myke målene fagmiljøets regler gir vekt
+  (bare de med vekt over 0 nevnes), avveid mot hverandre, med et forslag
+  som kan justeres før publisering og ikke er en garantert beste plan
+  (`Fordelingsforklaring.tsx`, #672).
   Bekreftelsene gjelder nøyaktig kladden og planen, eller publiseringen, som
   ble vist; er de endret imens, må det nye grunnlaget ses før det kan
   bekreftes. Publisering, Avbryt, tilbaketrekking og «Fjern konfliktene» er
@@ -1436,6 +1454,15 @@ går parallelt.
 | **P7** | Samlet produktaksept med syntetiske data i Sandkasse og det lokale testmiljøet, negativ tilgangskontroll, ytelse og mobil. Deretter avklaringen i §3.4 og, etter Peders ja, `på` for OUS Klinisk farmakologi. Første plan starter fra blanke ark | P1–P6 | Hele akseptmatrisen; §3.4 ført inn; Peders ja |
 | **P8** | Avvikling av prototypen, etter verifisert pilot og særskilt beslutning, med kontroll av gamle utrullinger og historikk uten å gjengi innhold | P7 | Peders beslutning |
 
+**Status 3.12.2026:** P2–P6 er bygd og teknisk kontrollert, og den praktiske
+produktaksepten i Sandkasse 1.–3.12.2026 er gjennomført
+([personal-produktaksept.md](personal-produktaksept.md), «P7 – praktisk
+produktaksept og avslutning»). Utviklingsfasen er avsluttet. Det som står
+igjen i P7, er avklaringen i §3.4 og §8.13, Peders ja, aktiveringen og
+praktisk prøving i piloten (iPhone og varsel ved endring med flere kontoer),
+samlet i #690. Personal aktiveres ikke med reelle opplysninger før det er
+gjort.
+
 Teknisk sammenslåing, produktaksept og godkjenning for reell bruk er
 separate beslutninger (§5). Hvert trinn etter P2b kan slås sammen og
 publiseres uten at noen andre enn systemarkitektene merker det.
@@ -1478,6 +1505,12 @@ fortsatt avklaringen med ansvarlig virksomhet (§3.4, §8.13).
 | B17 | Ferie/Fri og tilstedeværelse? | Slå sammen Ferie og Fri til Ferie med solikon. Ferie gir fritak, ordinær deltidsfri registreres som Borte uten fritak; historikk beholder betydning. Tre konfigurerbare visningsgrupper, jf. §6.2 og §7.2. |
 | B18 | Flytting og navigasjon? | Virtuell Til stede-draggable; månedsdrag flytter person med status mellom datoer, med eksplisitt bytte/overtakelse. Alle fire visninger og detaljene i personal-design.md §4. |
 | B19 | Fra forslag til publisering? | Ett aktivt, delt redigerbart forslag per fagmiljø; Lag forslag → Publiser forslag eller Avbryt. Tidligere publisert plan uendret til atomisk publisering. Sikker, validert tilbaketrekking av siste publisering i 24 timer, jf. §8.7 og personal-design.md §5. |
+
+**Avgjort av Peder 3.12.2026** etter den praktiske produktaksepten:
+
+| Nr. | Spørsmål | Avgjørelse |
+| --- | --- | --- |
+| B20 | Skal hver vakt kunne vurderes for seg («Vis vurdering»)? | Nei. Vinduet tas bort fra brukerflaten og erstattes av én kort, sammenfoldet forklaring, «Hvordan fordeles vaktene?», i fanen Vaktfordeling (§4, §8.8). Etterprøvbarheten ivaretas av fasitene, vaktbelastningen og motorens vurdering i testene |
 
 Avgjørelsene føres inn i §6 (regler) eller her, med dato.
 

@@ -8,7 +8,6 @@ import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
 import { UVENTET_FEIL } from '../../auth/databasefeil'
 import type { Forslagsvisning } from '../fordeling/forslag'
-import type { Vurdering } from '../fordeling/vurdering'
 import { FinnesIkke } from '../grunnlag'
 import { kall, Kalenderfeil, lesEndredeCeller, type Endretcelle } from './api'
 import { objekt, tekst, type Endring } from './data'
@@ -95,10 +94,6 @@ export async function lagForslag(
   })
   return { svar: lesKladdsvar(svar.kladd), forslag: svar.forslag as Forslagsvisning }
 }
-
-/** «Vis vurdering»: hver plass av vakttypen den dagen, vurdert på serveren i planen slik den står (P4d). */
-export const vurderPlass = async (fagmiljo: string, dato: IsoDate, status: string): Promise<Vurdering> =>
-  (await tilFordelingen({ fagmiljo, handling: 'vurdering', dato, status })).vurdering as Vurdering
 
 /** Vaktbelastningen `fra`–`til`, regnet på serveren (P4d). */
 export const hentBelastning = async (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Workload> =>
