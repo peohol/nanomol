@@ -23,6 +23,7 @@ import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
 import { kalenderadresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Kalendergrunnlag } from '../kalender/data'
+import { Profilbilder } from '../profilbilder'
 import { Avatar, Hint, KIkon, KIkonknapp, Knapp, StatusIkon } from '../kalender/deler'
 import { dagsplan, dato, detaljtekst, etterStilling, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass } from '../kalender/visning'
 import { Foreldet } from './Foreldet'
@@ -67,7 +68,13 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
         </Knappelenke>
       </div>
       {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}
-      {tilstand.status === 'klar' ? <Dagen state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { planlegger: can(tilstand.plan.grunnlag.rolle, 'editCalendar') })} /> : <Panelstatus innhold={tilstand} />}
+      {tilstand.status === 'klar' ? (
+        <Profilbilder medarbeidere={tilstand.plan.grunnlag.medarbeidere}>
+          <Dagen state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { planlegger: can(tilstand.plan.grunnlag.rolle, 'editCalendar') })} />
+        </Profilbilder>
+      ) : (
+        <Panelstatus innhold={tilstand} />
+      )}
       <Hint />
     </div>
   )
@@ -138,7 +145,7 @@ function Plasskort({ p }: { p: Plass }) {
       </span>
       {p.person ? (
         <Merknad className="dagen__hvem" forklaring={info ? `${p.status.name}: ${info}` : undefined}>
-          <Avatar navn={p.person.name} />
+          <Avatar navn={p.person.name} id={p.person.id} />
           <span className="dagen__navn">{p.person.name}</span>
         </Merknad>
       ) : (
@@ -160,7 +167,7 @@ function Personkort({ rader }: { rader: Personrad[] }) {
         return (
           <li key={r.person.id} className={r.status ? toneKlasse(r.status) : undefined}>
             <Merknad className="dagen__person" forklaring={info && r.status ? `${r.status.name}: ${info}` : undefined}>
-              <Avatar navn={r.person.name} />
+              <Avatar navn={r.person.name} id={r.person.id} />
               <span className="dagen__persontekst">
                 <span className="dagen__personnavn">{r.person.name}</span>
                 {r.status ? (

@@ -8,6 +8,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { erNy, iFanen, kanEndreMedarbeidere, kvalifisertI, lesMedarbeidergrunnlag, serKvalifikasjoner, vaktandelI } from './modell'
 import { Personredigering } from './Personredigering'
+import { useProfilbildelenker } from '../profilbilder'
 import { Vaktplanansvarlige } from './Vaktplanansvarlige'
 
 /**
@@ -30,6 +31,7 @@ function navneprofil(navn: string) {
 
 export function Medarbeidere({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
   const g = useMemo(() => lesMedarbeidergrunnlag(grunnlag), [grunnlag])
+  const bilder = useProfilbildelenker(g.medarbeidere)
   const folk = iFanen(g)
   // Den som redigeres, overlever en oppdatering av appen.
   const [redigerer, setRedigerer] = useBevart<string | null>(`personal-medarbeider-${fagmiljo.id}`, null)
@@ -79,7 +81,7 @@ export function Medarbeidere({ fagmiljo, grunnlag, hentPaNytt }: Faneinnhold) {
                   <tr key={m.id} className={ny ? 'personaltabell__ny' : undefined}>
                     <th scope="row">
                       <span className="personaltabell__person">
-                        <Avatar profil={navneprofil(m.navn)} storrelse="liten" />
+                        <Avatar profil={navneprofil(m.navn)} lenke={bilder.get(m.id)} storrelse="liten" />
                         {m.navn}
                         {ny && <Merke>Ny</Merke>}
                       </span>

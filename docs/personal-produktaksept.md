@@ -212,9 +212,6 @@ mangler.
 
 ### Kartlagt, ikke aktivert
 
-- **Profilbilder (§3.4, B1, A-UX-05):** kalenderen viser bare initialer
-  (`Avatar` i `deler.tsx`). Ingen profilbilder hentes eller vises i
-  personalfunksjonene. Det avgjøres i avklaringen med virksomheten (§8.13).
 - **Låseskjermen (§3.4, B7):** P2–P4 sender ingen varsler.
 - **#601, føringer bare for systemarkitekter:**
   - alle føringer for kalenderen fra P3 av har `bareSystemarkitekter`;
@@ -420,7 +417,7 @@ står, uten adresser, taster eller programmatiske klikk. Bare «Vis som»
 | A-NY-09, A-NY-10 | Oppfylt, med rettingen over | `forsidepaneler.test.tsx`, F1–F5, A6 |
 | A-NY-11 | Oppfylt i databasen og appen; leveringen krever fysiske enheter, og låseskjermen avklaringen (B7) | `paaminnelser.test.ts`, `paaminnelsesvalg.test.tsx`, kalendervarsler K1–K15 |
 | A-NY-15 | Oppfylt, med rettingen over | Gjennomgang av `src/personal/`; de avanserte valgene er skjult (K18) |
-| A-UX-05, profilbilder | Avklares med virksomheten (§8.13); initialer til da | — |
+| A-UX-05, profilbilder | Bygd 3.12.2026 (personal-pilot.md §1.6): bildet for de aktive medlemmene, initialene ellers | `profilbilder.test.ts`, `profilbildevisning.test.tsx` |
 | A-NY-02, K-SKJ-6 | Avvik som i P7a (merknad 1) | — |
 | K-KON-3 | Oppfylt (P4e) | `reglerfane.test.tsx` |
 | K-KLA-1 | Oppfylt | `forsidepaneler.test.tsx`, `paaminnelser.test.ts`, F1, arbeidsforløpet |

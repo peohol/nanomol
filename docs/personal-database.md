@@ -317,7 +317,9 @@ oppføringene: rollen, dagens dato i fagmiljøet, enheten, alle versjonene av
 oppsettet, stillingene, medarbeiderne og de vaktplanansvarlige. Fra P2c også
 om fagmiljøet er testmiljø, hvem den innloggede er i kalenderen (`meg`),
 simuleringen (`simulering`), og per medarbeider periodene, revisjonen og
-vaktandelen.
+vaktandelen. Fra 3.12.2026 også profilbildet (`bilde`: stien i bøtta
+`avatarer` og når profilen sist ble endret) for de aktive medlemmene som har
+et; nettleseren får lenken som ellers i appen (personal-pilot.md §1.6).
 
 ## Kalenderen (K-DAT-1–3, K-TIL-4)
 
@@ -714,7 +716,8 @@ funksjonsbryteren kontrolleres på nytt som ellers.
 - **Grunnlaget** (`personal.forslagsgrunnlag(fagmiljø, fra, til)`, høyst
   1500 dager): alt forslaget bygger på, som deterministisk JSON. Grunnlaget
   for kalenderen uten det som avhenger av hvem som spør (dagen i dag,
-  oppsettet, medarbeiderne med kvalifikasjoner, perioder og vaktandel,
+  oppsettet, medarbeiderne med kvalifikasjoner, perioder og vaktandel, uten
+  profilbildet,
   publisert omfang), stillingen per dag for medarbeiderne med konto
   (`intern.stillingsperioder`, #602; en stilling som er fjernet fra lista
   siden, står med navnet, så tidligere dager vektes som før) og

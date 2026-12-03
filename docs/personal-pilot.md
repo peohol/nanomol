@@ -155,13 +155,18 @@ trenger ingen visning nå.
 
 ### 1.6 Visning av eksisterende profilbilder
 
-Kalenderen viser i dag **ingen profilbilder**, bare initialer. Kollegene ser
-allerede hverandres bilder andre steder i appen (chat, grupper,
-brukerlisten), med de samme reglene for hvem som ser hvem.
+Kollegene ser allerede hverandres bilder andre steder i appen (chat,
+grupper, brukerlisten), med de samme reglene for hvem som ser hvem. Å vise de
+samme bildene i kalenderen gir derfor ingen ny eksponering og trenger ingen
+egen avklaring.
 
-**Anbefaling:** behold initialene i piloten. Å vise de samme bildene i
-kalenderen gir ingen ny eksponering og trenger ingen egen avklaring, men det
-bygges bare hvis piloten viser et behov.
+**Bygd 3.12.2026**, etter Peders ønske i trinn A: kalenderen, «Dagen i dag»
+og Medarbeidere viser profilbildet til de aktive medlemmene som har et, og
+initialene ellers (tidligere og syntetiske medarbeidere). Grunnlaget gir
+bare stien til bildet; nettleseren får en lenke bare til bildene i profilene
+den selv ser. Bildet er ikke med i grunnlaget for forslagene, så et nytt
+bilde gjør ikke et forslag foreldet
+(`20261203130000_personal_profilbilder.sql`).
 
 ### 1.7 Innholdet i varsler på låseskjermen
 
