@@ -35,6 +35,8 @@ export interface Medarbeider {
   kvalifikasjoner: Kvalifikasjonsperiode[]
   /** Vaktene er ikke valgt i den gjeldende perioden (`personal.er_ny`); bare for planleggerne. */
   ny: boolean
+  /** Profilbildet: stien i bøtta og når profilen sist ble endret. Mangler uten bilde. */
+  bilde?: { sti: string; endret: string }
 }
 
 /** Innstillingene slik kommandoene gir dem tilbake. */
@@ -90,7 +92,15 @@ function lesMedarbeider(v: unknown): Medarbeider | null {
     vaktandel: lesVaktandel(o.vaktandel),
     kvalifikasjoner: lesKvalifikasjoner(o.kvalifikasjoner),
     ny: o.ny === true,
+    ...lesBilde(o.bilde),
   }
+}
+
+function lesBilde(v: unknown): Pick<Medarbeider, 'bilde'> {
+  const o = objekt(v)
+  const sti = tekst(o.sti)
+  const endret = tekst(o.endret)
+  return sti && endret ? { bilde: { sti, endret } } : {}
 }
 
 export function lesInnstillinger(v: unknown): Innstillinger {

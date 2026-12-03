@@ -101,7 +101,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
                 return (
                   <li key={r.person.id} className={info.type === 'utenfor' ? 'utenfor' : undefined}>
                     <button className="dag__rad" {...cellemal(r.person, dag, info, ctx, { rad, kol: 0 })}>
-                      <Avatar navn={r.person.name} />
+                      <Avatar navn={r.person.name} id={r.person.id} />
                       <span className="dag__navn">
                         {r.person.name}
                         <small>{stilling.get(r.person.categoryId)}</small>

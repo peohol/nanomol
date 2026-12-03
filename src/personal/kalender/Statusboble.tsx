@@ -95,7 +95,7 @@ function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg:
             return (
               <li key={p.id}>
                 <button type="button" className="personvelger__rad" onClick={() => velg(p.id)} data-autofocus={i === 0 ? '' : undefined}>
-                  <Avatar navn={p.name} />
+                  <Avatar navn={p.name} id={p.id} />
                   <span className="personvelger__navn">{p.name}</span>
                   {def ? (
                     <span className={`personvelger__status ${toneKlasse(def)}`}>
@@ -127,7 +127,7 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
 
   const hode = (
     <div className="statusboble__hode">
-      <Avatar navn={r.person?.name ?? ''} />
+      <Avatar navn={r.person?.name ?? ''} id={r.person?.id} />
       <div>
         <p className="statusboble__tittel">{r.person?.name}</p>
         <p className="dempet">{dato.lang(dag)}</p>

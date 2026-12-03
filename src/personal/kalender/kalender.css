@@ -246,6 +246,13 @@
   font-size: var(--tekst-etikett);
 }
 
+.kavatar__bilde {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 /* --- Forklaringene (`data-hint`) ------------------------------------------------------ */
 .khint {
   position: fixed;
