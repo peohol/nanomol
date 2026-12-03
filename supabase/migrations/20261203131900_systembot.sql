@@ -30,7 +30,9 @@
 --   tidligere medarbeider). Det gjøres bare når kontoen ikke har noe annet i
 --   kalenderen (registreringer, vakter, kvalifikasjoner, stillinger, kladder,
 --   publiseringer, vaktandeler, «vis som» eller loggføringer av andre enn
---   medlemskapet); ellers stopper fila uten å endre noe. Vernet mot å endre
+--   medlemskapet, eller et lagret forslag som nevner den); ellers stopper fila
+--   uten å endre noe. Kontrollen og slettingen skjer under tilgangslåsen og
+--   den eksklusive låsen for kalenderens oppsett, i den faste rekkefølgen. Vernet mot å endre
 --   loggen og fjerne perioder slås av bare for disse radene, i samme
 --   transaksjon, slik 20261106190000_slett_cpic_og_gamle_forhandsvisninger.sql
 --   gjør. Ingen andre medarbeidere eller deres historikk røres.
@@ -54,8 +56,12 @@ declare
   adresse constant text := nytt || '@' || public.intern_auth_domene();
   bot public.profiles;
   sandkasse public.fagmiljoer;
+  kalender uuid;
 begin
-  perform set_config('ousfar.tilgangsgrunn', grunn, true);
+  -- Tilgangslåsen eksklusivt først, slik tilgangsendringene tar den: ingen
+  -- medlemskap, roller eller kalenderkommandoer endres mens fila kontrollerer
+  -- og endrer (docs/fagmiljoer.md, «Samtidige tilgangsendringer»).
+  perform intern.las_tilgang(null, grunn);
 
   -- Kontoen, med det gamle eller (ved en ny kjøring) det nye brukernavnet.
   if (select count(*) from public.profiles where username in (gammelt, nytt)) <> 1 then
@@ -79,19 +85,19 @@ begin
     raise exception 'System Bot: Sandkasse må være et aktivt, åpent testmiljø.';
   end if;
 
-  -- Navnet og innloggingen. Passordet (`encrypted_password`) røres ikke.
-  update public.profiles
-  set username = nytt, first_name = 'System', last_name = 'Bot'
-  where id = bot.id
-    and (username, first_name, last_name) is distinct from (nytt, 'System', 'Bot');
-  update auth.users
-  set email = adresse, updated_at = now()
-  where id = bot.id and email is distinct from adresse;
-  update auth.identities
-  set identity_data = jsonb_set(identity_data, '{email}', to_jsonb(adresse)), updated_at = now()
-  where user_id = bot.id and provider = 'email' and identity_data ->> 'email' is distinct from adresse;
-
-  -- Den feilaktige medarbeiderregistreringen i personalkalenderen (over).
+  -- Den feilaktige medarbeiderregistreringen i personalkalenderen (over):
+  -- oppsettet i hvert fagmiljø den står i, låses eksklusivt etter
+  -- tilgangslåsen og i fast rekkefølge (K-DAT-3, docs/personal-database.md),
+  -- så ingen registrering, kvalifikasjon eller innstilling kan lagres mellom
+  -- kontrollen og slettingen under.
+  for kalender in
+    select distinct m.fagmiljo_id from personal.medarbeidere m
+    join public.fagmiljoer f on f.id = m.fagmiljo_id
+    where m.bruker_id = bot.id and not f.testmiljo
+    order by 1
+  loop
+    perform personal.las_oppsett(kalender, true);
+  end loop;
   if exists (
     select 1 from personal.medarbeidere m
     join public.fagmiljoer f on f.id = m.fagmiljo_id
@@ -109,10 +115,32 @@ begin
           select 1 from personal.innstillingslogg x
           where x.medarbeider_id = m.id and (x.aktor is not null or x.hva <> 'medlemskap')
         )
+        -- Et lagret forslag kan nevne medarbeideren i teksten ({{person:<id>}})
+        -- uten en kladdcelle; da stoppes det heller enn å etterlate «Ukjent».
+        or exists (
+          select 1 from personal.kladder k
+          where k.fagmiljo_id = m.fagmiljo_id and position(m.id::text in coalesce(k.forslag::text, '')) > 0
+        )
+        -- Bare den automatiske registreringen: ingen valg gjort for den.
+        or m.syntetisk_navn is not null or m.syntetisk_stilling_id is not null or m.vakter_valgt is not null
       )
   ) then
     raise exception 'System Bot: kontoen har mer enn medlemskapet i en personalkalender. Ingenting er endret.';
   end if;
+
+  -- Navnet og innloggingen. Passordet (`encrypted_password`) røres ikke.
+  update public.profiles
+  set username = nytt, first_name = 'System', last_name = 'Bot'
+  where id = bot.id
+    and (username, first_name, last_name) is distinct from (nytt, 'System', 'Bot');
+  update auth.users
+  set email = adresse, updated_at = now()
+  where id = bot.id and email is distinct from adresse;
+  update auth.identities
+  set identity_data = jsonb_set(identity_data, '{email}', to_jsonb(adresse)), updated_at = now()
+  where user_id = bot.id and provider = 'email' and identity_data ->> 'email' is distinct from adresse;
+
+  -- Fjernes mens låsene over holdes.
   alter table personal.innstillingslogg disable trigger innstillingslogg_uendret;
   alter table personal.medarbeiderperioder disable trigger medarbeiderperioder_kontroll;
   delete from personal.innstillingslogg x

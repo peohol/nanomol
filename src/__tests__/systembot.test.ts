@@ -270,9 +270,37 @@ describe('personalkalenderen: piloten i OUS Klinisk farmakologi hadde alt knytte
         [bot, p.id('systemarkitekt')],
       ),
     )
+    await stopperUtenEndring()
+  })
+
+  it('stopper uten å endre noe når et lagret forslag nevner kontoen, også uten en kladdcelle', async () => {
+    // Forslagsteksten viser til medarbeideren som {{person:<id>}}; uten
+    // medarbeideren ville kalenderen vist «Ukjent» der.
+    await p.somServer((tx) =>
+      tx.query(
+        `insert into personal.kladder (fagmiljo_id, fra, til, forslag, forslag_avtrykk)
+         select m.fagmiljo_id, current_date, current_date + 6,
+           jsonb_build_object('request', '{}'::jsonb, 'grunnlagFra', current_date::text, 'grunnlagTil', (current_date + 6)::text,
+             'notater', jsonb_build_array('Ledig vakt: {{person:' || m.id || '}} kan ta den.')),
+           md5('forslag')
+         from personal.medarbeidere m where m.bruker_id = $1
+         on conflict (fagmiljo_id) do update set forslag = excluded.forslag, forslag_avtrykk = excluded.forslag_avtrykk`,
+        [bot],
+      ),
+    )
+    const { rows: celler } = await p.db.query(
+      `select 1 from personal.kladdceller x join personal.medarbeidere m on m.id = x.medarbeider_id where m.bruker_id = $1`,
+      [bot],
+    )
+    expect(celler).toEqual([])
+    await stopperUtenEndring()
+  })
+
+  /** Migrasjonen stopper, og kontoen er fortsatt `kuratortest` og medarbeider i A. */
+  const stopperUtenEndring = async () => {
     expect((await feilFra(() => p.somServer((tx) => tx.exec(migrasjonen))))?.message).toMatch(/mer enn medlemskapet i en personalkalender/)
     expect((await medarbeidere(A)).some((m) => m.bruker_id === bot && m.aktiv_til === null)).toBe(true)
     const { rows } = await p.db.query<{ username: string }>(`select username from public.profiles where id = $1`, [bot])
     expect(rows[0]!.username).toBe('kuratortest')
-  })
+  }
 })
