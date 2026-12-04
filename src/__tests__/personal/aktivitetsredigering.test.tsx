@@ -190,7 +190,7 @@ describe('aktivitetseditoren', () => {
     expect(d.queryByLabelText('Fra')).toBeNull()
     expect(d.getByRole('group', { name: 'Tidspunkt' })).toBeTruthy()
     expect(d.getByLabelText('Gjenta')).toBeTruthy()
-    expect(d.getByRole('group', { name: 'Hvem gjelder den?' })).toBeTruthy()
+    expect(d.getByRole('radiogroup', { name: 'Hvem gjelder den?' })).toBeTruthy()
     // Beskrivelsen står rett under tittelen.
     const felt = d.getAllByRole('textbox').map((f) => f.id)
     expect(felt.indexOf(d.getByLabelText('Tittel').id) + 1).toBe(felt.indexOf(d.getByLabelText(/Beskrivelse/).id))
@@ -235,7 +235,7 @@ describe('den felles gjentakelsesdialogen', () => {
     await userEvent.type(intervall, '123')
     expect(intervall.value).toBe('12')
     // Enheten står i samme rad som «Gjentas hver».
-    expect(intervall.parentElement!.contains(d.getByRole('group', { name: 'Enhet' }))).toBe(true)
+    expect(intervall.parentElement!.contains(d.getByRole('radiogroup', { name: 'Enhet' }))).toBe(true)
     await userEvent.click(d.getByRole('radio', { name: 'Etter et antall ganger' }))
     const antall = d.getByLabelText('Antall ganger') as HTMLInputElement
     await userEvent.clear(antall)
@@ -244,6 +244,17 @@ describe('den felles gjentakelsesdialogen', () => {
     await userEvent.clear(intervall)
     await userEvent.type(intervall, '2')
     expect(d.getByText(/uke på tirsdag, 730 ganger$/, { selector: 'p' })).toBeTruthy()
+  })
+
+  it('kan velge «Tilpasset …» igjen etter at dialogen er avbrutt', async () => {
+    render(<Gjentavelger navn="prove" start="2026-12-08" regel={null} onEndre={() => {}} />)
+    const gjenta = screen.getByLabelText('Gjenta') as HTMLSelectElement
+    await userEvent.selectOptions(gjenta, 'Tilpasset …')
+    expect(gjenta.value).toBe('ingen')
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Avbryt' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.selectOptions(gjenta, 'Tilpasset …')
+    expect(screen.getByRole('dialog', { name: /Tilpasset gjentakelse/ })).toBeTruthy()
   })
 })
 

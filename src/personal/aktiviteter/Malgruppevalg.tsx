@@ -103,7 +103,13 @@ export function Malgruppevalg({ navn, malgruppe, grunnlag, disabled, onEndre }: 
   }
   return (
     <div className="malgruppe">
-      <Segmentvalg etikett="Hvem gjelder den?" valg={TYPER} verdi={malgruppe.type} onVelg={velgType} disabled={disabled} />
+      <div className="felt">
+        {/* Gruppen har navnet selv (`aria-label`); etiketten er for øyet. */}
+        <span className="felt__merkelapp" aria-hidden="true">
+          Hvem gjelder den?
+        </span>
+        <Segmentvalg etikett="Hvem gjelder den?" valg={TYPER} verdi={malgruppe.type} onVelg={velgType} disabled={disabled} />
+      </div>
       {malgruppe.type === 'stillinger' && (
         <Stillingsvalg valgte={malgruppe.stillinger} grunnlag={grunnlag} disabled={disabled} onEndre={(stillinger) => onEndre({ type: 'stillinger', stillinger })} />
       )}

@@ -224,7 +224,13 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
                   Skriv ikke personopplysninger, helseopplysninger eller fraværsgrunner.
                 </p>
               </div>
-              <Kategorivalg kategorier={valgbare} verdi={utkast.kategori} onVelg={(kategori) => endre({ kategori })} disabled={lesbar || arbeider} />
+              <div className="felt">
+                {/* Gruppen har navnet selv (`aria-label`); etiketten er for øyet. */}
+                <span className="felt__merkelapp" aria-hidden="true">
+                  Kategori
+                </span>
+                <Kategorivalg kategorier={valgbare} verdi={utkast.kategori} onVelg={(kategori) => endre({ kategori })} disabled={lesbar || arbeider} />
+              </div>
             </div>
 
             <fieldset className="aktred__bolk aktred__tid">

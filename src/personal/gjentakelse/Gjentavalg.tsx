@@ -261,8 +261,10 @@ export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, 
         disabled={disabled}
         value={treff?.id ?? 'egen'}
         onChange={(e) => {
-          if (e.target.value === 'tilpasset') settTilpasset(true)
-          else onEndre(valg.find((v) => v.id === e.target.value)?.regel ?? null)
+          if (e.target.value !== 'tilpasset') return onEndre(valg.find((v) => v.id === e.target.value)?.regel ?? null)
+          // Listen står på regelen, ikke på «Tilpasset …», så den kan velges igjen etter at dialogen er avbrutt.
+          e.target.value = treff?.id ?? 'egen'
+          settTilpasset(true)
         }}
       >
         {valg.map((v) => (
