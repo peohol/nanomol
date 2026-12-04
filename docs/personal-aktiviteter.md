@@ -1,0 +1,431 @@
+# Personal: gjentakelser, felles aktiviteter og bredere årsvisning
+
+**Plan 4.12.2026**, etter Peders bestilling og tilslutning til den samlede planen.
+Arbeidsoppgave [#701](https://github.com/peohol/ousfar/issues/701).
+Eies av OUSFAR Personal. Dette er produkt- og implementeringsplan, ikke
+godkjenning av faktisk implementasjon eller utvidet behandling av reelle
+personopplysninger. [personal.md](personal.md) er overordnet fasit; denne
+planen utfyller §6–8 og [personal-design.md](personal-design.md).
+Eksisterende regler som ikke uttrykkelig endres, gjelder uendret.
+
+## 1. Mål og avgrensning
+
+Før den videre praktiske pilotgjennomgangen:
+- Gjentakende medarbeiderstatuser og felles aktiviteter, med én gjenbrukbar
+  gjentakelsesmekanisme og samme dialogmønster (Google Calendar er UX-referanse).
+- Felles aktiviteter for hele fagmiljøet eller en valgt målgruppe, med
+  kategorier, eierskap, administrasjon, kalenderindikatorer og dashboardmoduler.
+- Bredere årsvisning, uten å endre standardbredden ellers i appen.
+
+Senere: aktiviteter i appens grupper (lokale og tverrfaglige), med samme
+aktivitetsmodell og samme gjentakelsessystem, og samlet personlig oversikt.
+Forbered dette fra starten, men ikke bygg eller aktiver gruppeintegrasjonen
+nå. Ingen synkronisering med eksterne kalendere, møteinnkallinger,
+deltakerbekreftelser, oppmøtekontroll eller nye pushvarsler er bestilt.
+
+Skill mellom **medarbeiderstatus** (én person per dato, betydning for
+tilgjengelighet/vaktfordeling) og **felles aktivitet** (ett organisatorisk
+fellesskap og en målgruppe, ingen automatisk endring av medarbeiderstatus,
+bemanning eller vaktbelastning). Flere aktiviteter kan finnes samme dag,
+og en medarbeider kan ha både status og aktiviteter.
+
+## 2. Gjentakelser
+
+### 2.1 Brukerflate
+
+Legg til «Gjenta» i status- og aktivitetseditoren. Bruk et felles
+dialogmønster:
+- Hver N. dag, uke, måned eller år, N som positivt heltall.
+- Ukentlig: én eller flere valgbare ukedager (mandag–søndag).
+- Månedlig: samme dato eller samme ukedag i måneden (f.eks. andre tirsdag
+  eller siste fredag).
+- Slutter: aldri, til og med valgt dato, eller etter N forekomster.
+- Vis en kort, dynamisk oppsummering på norsk, og gjerne de første datoene
+  før lagring, særlig når regelen ikke følger den valgte startdatoen.
+  Ugyldig/tom regel skal ikke kunne lagres.
+
+Ved endring og sletting av en forekomst i en serie: «Bare denne»,
+«Denne og alle fremtidige» eller «Hele serien». Bruk samme dialog i dag-,
+uke-, måneds- og årsvisning og i administrasjonen. Valgene er begrenset
+av eksisterende rettigheter og historikkregler. Ved valg av hele serien
+må det fremgå hvilket omfang brukeren faktisk kan endre; ikke endre
+tidligere datoer ved å omgå sperren i §8.4 i personal.md. Angre/gjør om
+skal være nye validerte kommandoer, ikke gjenoppretting av gammel tilstand.
+
+### 2.2 Lagring, datoer og unntak
+
+Lagre en avgrenset regel med start, intervall, mønster, sluttvilkår og
+stabil serieidentitet, og bare nødvendige forekomstunntak og
+historikk. En serie uten sluttdato skal ikke generere ubegrenset mange
+databaseoppføringer. Én forekomst kan slettes eller overstyres uten at
+resten endres; «denne og alle fremtidige» deler serien ved forekomsten,
+med bevaring av relevante unntak og tidligere innhold. Endringer
+bevarer stabil identitet der det er nødvendig for samtidighet og
+revisjon; ikke dupliser en forekomst ved serieoppdeling.
+
+Anbefalt teknisk standard: dato- og gjentakelsessemantikk kompatibel
+med vanlige kalenderregler (RFC 5545 der egnet), ikke krav om full
+RRULE-støtte/import. Kalenderen bruker lokal dato, mandagsstart og lokal
+klokketid også ved sommertid. En måned uten valgt dato (f.eks. 31.)
+eller et år uten 29. februar hoppes over; ingen lydløs flytting.
+Sluttdato er inklusiv, antall teller genererte forekomster før enkeltunntak.
+Angi om en flerdagersaktivitet gjentas med samme varighet. Avklar
+grenseverdier og visning før implementeringen av motoren; bruk én
+uavhengig datofasit for server og klient.
+
+Effektive forekomster hentes bare for nødvendig, avgrenset tidsrom
+(visningen, fordelingsperioden og nødvendig historikk). Velg virtuell
+ekspansjon eller begrenset materialisering slik at én autoritativ
+serverberegning alltid gir samme resultat i kalenderen, statistikken,
+vaktfordelingen og andre leseflater. Dagens enkeltoppføringer skal
+fortsette å fungere uten endret betydning. Historikk skal ikke
+rekonstrueres fra dagens endrede regel eller eier.
+
+### 2.3 Medarbeiderstatuser
+
+I første omgang kan ordinære, ikke-bemannede statuser gjentas, innenfor
+rettighetene for hver status. Ikke tilby gjentakelse av Vakt 1, Vakt 2,
+Referent eller andre bemannede oppgaver; disse håndteres i den eksisterende
+vaktplanen. Gjentakelser må følge de samme arbeidsdags-, medlemskaps-,
+kvalifikasjons-, status- og fritaksreglene som enkeltoppføringer. Helg/
+helligdag behandles etter fagmiljøets arbeidskalender og statusens
+gyldighetsregler, ikke etter en universell antakelse om arbeidsdager.
+
+- Høyst én effektiv status per medarbeider og dag, uansett klokkeslett
+  og om registreringen er enkeltstående, gjentakende eller et unntak.
+- En ny serie eller serieendring overskriver aldri eksisterende
+  oppføringer eller publisert vakt lydløst. Vis samlede konflikter
+  med datoer brukeren har lov til å se, og tilby eksplisitt å utelate
+  disse datoene (varige unntak); ellers avvis. Valider på serveren
+  atomisk mot gjeldende tilstand. For ubegrensede serier: kontroller
+  den relevante avgrensede horisonten og ha en eksplisitt, sikker
+  mekanisme for nye konflikter når senere datoer eller regler blir
+  aktuelle. En forekomst som ikke kan registreres, kan ikke skjule
+  en publisert vakt eller annen eksisterende status. Synliggjør
+  relevante konflikter før bruk i planleggingen; ikke skap tvetydige
+  eller doble effektive statuser.
+- Status på en dag med kladdevakt følger §8.7 i personal.md:
+  medarbeiderstatus går foran kladd, konflikt/foreldelse håndteres
+  uten å røpe kladden for medarbeideren. Publisering og tilbaketrekking
+  må validere mot oppdatert grunnlag, også gjentakelser.
+- Administrativt vaktfritak kan ikke kopieres eller spres via serier.
+  Gjentakelse av «Borte» gir ikke administrativt fritak; eksisterende
+  fritak, historikk, og begrensede lesemodeller vernes også ved sletting,
+  flytting, angre og serieunntak. Ferie og Opplæring har den vedtatte
+  betydningen i §6.2, når statusen ellers er gyldig.
+- En medarbeider kan bare endre egne tillatte statuser fra i dag;
+  planleggernes og administratorenes eksisterende myndighet står.
+  En tidligere forekomst skal ikke endres utilsiktet når en fremtidig
+  serie redigeres. Samtidige endringer av celle, regel eller unntak
+  avvises ved versjonskonflikt. Sanntid bruker eksisterende mekanisme
+  uten person- eller aktivitetsinnhold.
+
+**Uavhengig fasit:** to like kvalifiserte, like vektede medarbeidere A
+og B, begge aktive, med én Vakt 1 per arbeidsdag. I en uke med fem
+arbeidsdager registrerer A Forskning hver onsdag; begge har forventet
+2,5 vakter, A kan ikke tildeles onsdag. Hvis A i stedet har Ferie
+onsdag, forventes A 2 og B 3. Publiserte vakter består uansett ny
+serie; ingen skjult endring av §6.1–6.2.
+
+## 3. Felles aktivitetsmodell
+
+### 3.1 Innhold og tilhørighet
+
+En aktivitet hører til nøyaktig ett organisatorisk fellesskap: et
+fagmiljø nå, et fagmiljø **eller en gruppe** senere. Bruk et entydig,
+typet omfang med gyldig referanse; ingen uavgrenset global aktivitet.
+Modellen skal ikke forutsette at gruppen har et fagmiljø. Aktiviteter
+kan ikke flyttes på tvers av tilgangsomfang ved vanlig redigering.
+
+Felt: kort tittel, kategori, dato (eventuelt start-/sluttdato), valgfritt
+klokkeslett/heldag, valgfri beskrivelse, gjentakelsesregel og unntak,
+målgruppe, opprettet av, gjeldende eier og nødvendig endringshistorikk.
+Gjenbruk gjentakelsesmotoren og felles aktivitetseditor. Klokkeslett
+og varighet valideres; en felles aktivitet er ikke en medarbeiderstatus.
+
+Standardkategorier:
+| Kategori | Ikonets betydning | Dashboard |
+| --- | --- | --- |
+| Møter | Personer/møte | Dagens møter |
+| Sosialt | Kaffe/sosialt samvær | Dagens sosiale aktiviteter |
+| Påminnelser | Bjelle | Dagens påminnelser |
+| Informasjon | Info | Dagens informasjon |
+
+Bruk appens eksisterende ikonbibliotek. Kategorier er data og kan
+konfigureres per fagmiljø (senere også gruppe), med stabile
+identiteter; ikke en hardkodet ny komponent for hver kategori.
+Det er ikke nødvendig å bygge et omfattende kategoriredigeringssystem
+før piloten. Eksisterende aktiviteter må fortsatt vises dersom
+en kategori går ut av bruk.
+
+### 3.2 Målgrupper
+
+I editoren velges ett av tre alternativer:
+- Alle aktive medlemmer i aktivitetens fellesskap (standard).
+- Én eller flere valgte stillinger i fagmiljøet.
+- Én eller flere konkrete medarbeidere som tilhører fellesskapet.
+
+Stillingsbasert målgruppe er dynamisk og bruker stillingens gyldighet
+på forekomstdatoen i det aktuelle fagmiljøet; en LIS som blir overlege
+får fremtidige overlegemøter fra stillingsendringens gyldighetsdato,
+ikke med tilbakevirkende kraft. Personvalg er faste identiteter, ikke
+en kopi av navn eller stilling. Tom målgruppe avvises; ingen
+brukere utenfor aktivitetens omfang kan velges. Aktivt medlemskap
+kreves alltid ved lesing, også historisk. Tidligere medlemmer
+mister straks tilgang; målgruppen gir aldri tilgang alene.
+Nye medlemmer omfattes av «alle» og relevante stillinger når de er
+berettiget. Ikke bygg et eget deltakerregister eller avled oppmøte.
+
+Målgruppeendring kan gjelde én forekomst, fremtiden eller hele serien
+innenfor lovlig historikkomfang. Den endrer ikke eierskap.
+Kalender og dashboard viser kun aktiviteter som angår innlogget
+bruker. Dette gjelder også eier og admin hvis de ikke tilhører
+målgruppen. Serveren returnerer bare autoriserte forekomster, også
+til direkte lenker og API-er, inkludert antall, indikatorer,
+beskrivelser og annen metadata; klientfiltrering alene er ikke nok.
+Eier/admin har særskilt adgang til administrasjonsflaten, se §3.3–4.
+
+### 3.3 Eierskap og rettigheter
+
+Alle aktive medlemmer med tilgang til funksjonen kan opprette felles
+aktiviteter, også for en målgruppe de selv ikke er med i. Eier og
+opprinnelig oppretter er forskjellige begreper. Eier kan redigere
+og slette det hen eier; andre kan ikke redigere eller slette, med
+unntak av administrator i aktivitetens fellesskap.
+
+| Handling | Medlem | Eier | Lokal fagmiljøadmin |
+| --- | --- | --- | --- |
+| Opprette aktivitet | Ja | Ja | Ja |
+| Personlig kalender/dashboard | Bare egen målgruppe | Bare egen målgruppe | Bare egen målgruppe |
+| Administrere aktivitet | Nei | Egne | Alle i eget fagmiljø |
+| Overføre eierskap | Nei | Nei | Ja |
+
+Vaktplanansvarlig uten lokal adminmyndighet får ingen særrettigheter.
+Global systemarkitektrolle gir ikke i seg selv innsyn. Bruk
+eksisterende lokal myndighet og aktivt medlemskap uten globalt unntak.
+Eieren må være aktivt medlem for å redigere; ny eier må være gyldig
+aktivt medlem i samme fellesskap. Ikke krev at eieren tilhører målgruppen.
+
+Admin kan overføre ansvar fra valgt dato/forekomst, normalt i dag
+eller fremover. For en serie deles eierskapet ved datoen slik at
+tidligere hendelser beholder tidligere eier, mens ny eier overtar
+fremtidige forekomster og relevante fremtidige unntak. Opprinnelig
+oppretter og tidligere eiere står i historikken så lenge
+oppbevarings-/slettereglene tillater det. Ingen eierskapsoverføring
+gjennom ordinær redigering eller endring av målgruppe. Overføringen
+er atomisk og logget, og må ikke gi ny eier redigeringsrett til
+tidligere eiersegmenter. For en enkeltaktivitet kan eieren overføres
+innenfor tilsvarende regler. Når en eier slutter, består aktiviteten;
+admin kan overta/tildele fremtidig ansvar. Ved kontosletting fjernes
+identifiserende opplysninger etter godkjent sletteregime, og
+aktiviteten kan administreres av lokal admin uten å ha en aktiv
+person som eier. Avklar detaljene i §6 før reell bruk.
+
+## 4. Brukerflater
+
+### 4.1 Kalender
+
+Aktiviteter har en separat visning, ikke en medarbeiderrad.
+- Dag: egen seksjon for aktivitetene, med ikon, tittel, klokkeslett/
+  heldag, og åpning av hele beskrivelsen.
+- Uke og måned: egen aktivitetsrad/-flate; titler/ikoner når plassen
+  tillater det, ellers kompakt antall/indikator.
+- År: en egen indikatorrad ved datoene, med antall synlige
+  aktiviteter. Hover, tastaturfokus eller trykk viser listen
+  med ikon, tittel, klokkeslett og kort beskrivelse; åpne full
+  aktivitet ved behov. Indikatoren skal ikke påvirke medarbeiderradenes
+  statuslogikk eller skape ekstra rulletrinn.
+
+Opprett aktivitet direkte fra valgt dato, og fra aktivitetsoversikten.
+Rediger i samme dialog. Gjentakelsessymbolet kan vise at en
+status/aktivitet inngår i en serie. Følg appens tilgjengelighets-,
+tastatur-, mobil-, tema- og useBevart-regler. Ingen ny funksjon
+skal avhenge av hover alene. Bevar enkel direkte statusredigering.
+
+### 4.2 Mine aktiviteter og Administrer aktiviteter
+
+En egen fane «Aktiviteter» under Kalender kan inneholde to
+adskilte visninger:
+- **Mine aktiviteter:** kommende og valgbare tidligere aktiviteter
+  som angår meg, uavhengig av hvem som opprettet dem. Sorter etter
+  dato/klokkeslett, vis kategori og tilhørighet, og tilby passende
+  kategori-/datofilter.
+- **Administrer aktiviteter:** egne aktiviteter og serier, også
+  utenfor egen målgruppe; lokal admin kan administrere alle i eget
+  fagmiljø og overføre eierskap. Vis serie, målgruppe og eier tydelig,
+  og bruk avgrenset henting fremfor uendelig forekomstliste.
+
+Personlig visning er ikke en administrativ liste. Ikke slå på
+utvidet administrasjonsinnsyn i kalender eller dashboard bare fordi
+brukeren er admin. I senere gruppeetappe samles Mine aktiviteter
+på tvers av fagmiljøene og gruppene brukeren har tilgang til; den
+enkelte gruppes administrasjon skjer i gruppens UI.
+
+### 4.3 Dashboard
+
+Bruk det eksisterende modulrammeverket. Tilby «Dagens aktiviteter»
+og valgfrie kategorimoduler («Dagens møter» osv.), basert på én
+felles komponent og de samme serverfiltrerte dataene. Vis kategoriikon,
+tittel, klokkeslett/heldag og åpning av detaljer. Håndter tom liste
+etter appens etablerte dashboardmønster. Ingen telling eller modul
+for uautoriserte aktiviteter.
+
+Forbered markering og gruppering etter **tilhørighet** (fagmiljø eller
+gruppe), kategori eller ingen gruppering (kronologisk). Når grupper
+og flere fagmiljøer kobles til, skal bruker kunne se opprinnelsen
+til hver aktivitet; en tverrfaglig gruppe har ikke nødvendigvis
+ett fagmiljø. Ikke dupliser aktiviteter som kommer fra samme
+omfang via flere tilgangsveier. Dashboardets moduler kan konfigureres
+uavhengig av personalkalenderens valgte dato.
+
+### 4.4 Bredere årsvisning
+
+Bare selve helårskalenderen skal som standard bruke mesteparten av
+tilgjengelig visningsbredde, med liten sidemarg innenfor appens
+innholdsareal. Verktøylinjer og øvrig innhold beholder standard
+maksbredde; dag/uke/måned og andre sider beholder dagens layout.
+Ingen egen fullskjermmodus eller ny global standardbredde. Bevar
+horisontal rulling inne i kalenderen, fastlåste medarbeidernavn,
+navigasjon, mobiltilpasning og eksisterende kalenderfunksjoner.
+Ingen utilsiktet horisontal rulling av hele siden. Tilpass
+årsvisningens aktivitetsrad til samme dato-/kolonnestruktur.
+
+## 5. Senere gruppeintegrasjon (ikke før pilot)
+
+Gjenbruk aktivitetsmodell, editor, seriehåndtering, målgrupper,
+eierskap, kategorier, lesemodell og revisjon. Bare omfang, medlemskap
+og myndighet varierer. [fagmiljoer.md](fagmiljoer.md) definerer lokale
+og tverrfaglige grupper og aktivt gruppemedlemskap. Rollen
+`ansvarlig` er gruppeadmin; `moderator` får ikke redigeringsrett over
+andres aktiviteter bare av den rollen. Et aktivt gruppemedlem kan
+opprette og redigere egne aktiviteter, gruppeansvarlig kan i tillegg
+redigere/slette andres og overføre eierskap innenfor samme gruppe.
+Administrasjon skjer via gruppens UI; gruppemedlemskap gir aldri
+innsyn i fagmiljøets personaldata. Lokal fagmiljøadmin uten
+gruppemyndighet får ikke administrere gruppens aktiviteter.
+Gjenbruk medlemskapskontrollene, men ikke arve globale
+systemarkitektunntak fra gruppechatten; aktivitetsinnsyn krever
+aktivt gruppemedlemskap. Ingen tilgang for inviterte, avsluttede
+medlemmer eller arkiverte grupper i personlig aktivitetsvisning.
+
+Målgrupper avgrenses til gruppen. Alle og konkrete gruppemedlemmer
+kan gjenbruke reglene i §3.2. For stillingsbaserte målgrupper i
+tverrfaglige grupper må den entydige betydningen av stilling
+(fagmiljøkontekst ved flere medlemskap) avklares i gruppeetappen
+uten å eksponere andre fagmiljøers stillingsdata; ikke anta ett
+felles fagmiljø. Dette er et åpent detaljvalg, ikke et krav om
+å bygge ekstra stillingsinfrastruktur nå.
+
+Gruppeaktiviteter skal kunne leses i Mine aktiviteter, kalenderens
+personlige aktivitetsflate og dashboard med kildeetikett, uansett
+hvilket fagmiljø brukeren arbeider i. Dette skal aldri gi innsyn i
+andre fagmiljøers medarbeiderstatus. Fagmiljøets kalender og
+vaktfordeling beholder lokal avgrensning. Forbered en felles
+aggregert, serverfiltrert lesemodell med stabil forekomstidentitet.
+Avklar særskilt aktivering, personvern og administrativ overlevering
+før gruppeetappen. Ikke utvid gjeldende Personal-bryter slik at
+gruppefunksjonen omgår skjermingen i piloten.
+
+## 6. Personvern, pilot og tekniske grenser
+
+- Gjeldende §3 og §8.4 i personal.md, pasientopplysningsforbud,
+  rolleavgrensning og syntetiske testdata gjelder fullt ut. Ingen
+  pasientopplysninger, fraværsgrunn, helseopplysninger eller sensitiv
+  fritekst i titler, beskrivelser, merknader, logger eller eksport.
+  Bruk eksisterende stille avvisning av fødselsnummerlignende
+  innhold og relevante tekstkontroller på serveren; fastsett
+  hensiktsmessige lengdegrenser. Frie tekstfelt må ikke presenteres
+  som en kanal for kliniske opplysninger.
+- Nytt behandlingsomfang (aktivitetsinnhold, målgrupper, eier,
+  serie/unntak og endringshistorikk) beskrives i personal-pilot.md
+  og avklares med ansvarlig virksomhet før reell bruk; eksisterende
+  ja til trinn A omfatter ikke automatisk dette. Avklar retention,
+  sletting, kontosletting, historiske eiere, formål og innsyn.
+  Ta utgangspunkt i eksisterende 24 måneder for registreringer og
+  12 måneder for logger, men ikke behandle dette som et nytt vedtak
+  for aktiviteter. Unntak og serieoppdeling må følge godkjent
+  oppbevaring også ved uendelige serier, uten å gjenskape slettede
+  historiske forekomster. Ingen nye pushvarsler er bestilt.
+- #690: trinn A er allerede aktivert (PR #693); trinn B er ikke
+  godkjent. Videre praktisk pilotgjennomgang utsettes til
+  leveransen er ferdig og akseptert i Sandkasse. Bevar eksisterende
+  skjerming og data; denne planen endrer ikke brytere eller
+  godkjenninger. Nye funksjoner må være skjermet i produksjon
+  inntil relevant godkjenning foreligger, også serverfunksjoner,
+  dashboardmoduler, sanntid, direkte lenker og endringslogg.
+  Bruk eksisterende funksjonsbrytere/godkjenninger der de dekker
+  dette; avgrens ny funksjonalitet separat om nødvendig.
+  Trinn A- og B-reglene, inkludert forbud mot å registrere kollegers
+  fravær eller administrative fritak i trinn A, står.
+- Bruk eksisterende servergrense for Personal, aktive medlemskap,
+  katalogvakter, transaksjoner, revisjonskontroll, tilgangstester og
+  avgrenset henting. Ny aktivitetstabell kan ikke bli direkte
+  tilgjengelig for nettleseren uten tilsvarende myndighetskontroll.
+  Ingen endring av fortolkningens atferd eller tilgjengelighet.
+- Bevar K-DAT-6 (helårsvisning for 30 medarbeidere på under ett
+  sekund i produksjonslik database). Mål med representative
+  gjentakende statuser, aktivitetsserier og unntak; ikke skann
+  ubundet historikk eller gjør ett databasekall per forekomst.
+- Selvstendige endringer i appens felles layout, dashboardrammeverk
+  eller gruppeinfrastruktur hører til Dev. Opprett Issue med
+  eksplisitte avhengigheter dersom behovet faktisk oppstår;
+  aktivitetsfunksjonen og dens egne flater eies av Personal.
+
+## 7. Leveranser og parallelle arbeidstråder
+
+Før parallelle løp: avtal domenekontrakt for datoer, regel/unntak,
+serieidentitet, omfang, eier og målgruppe, API-form, konflikter og
+historikk. Før vedtatte regler og avklarte detaljvalg inn i
+styrings-/designdokumenter når løsningen bygges. Avklar nye valg
+som kan få vesentlig personvernkonsekvens med Peder, ikke på
+grunnlag av teknisk gjennomførbarhet alene.
+
+| Tråd | Leveranse | Avhengighet |
+| --- | --- | --- |
+| A1 | Ren felles gjentakelsesmotor, datofasit, gjenbrukbar dialog | Felles kontrakt |
+| A2 | Medarbeiderstatuser, serieunntak, konflikt/angre, server- og vaktfordelingsintegrasjon | A1 |
+| B1 | Generell aktivitetsmodell, kategorier, eier, målgrupper, servertilgang | Felles kontrakt; koordinert med A1 |
+| B2 | Aktivitetseditor og seriesemantikk, overføring av eierskap | A1, B1 |
+| B3 | Administrasjonsflate og rolle-/eierskapsforløp | B1, B2 |
+| B4 | Personlig aktivitetsliste, kalenderens fire visninger, dashboard | B1, A1, koordiner med B2 |
+| C | Lokal breddeendring i årsvisningen | Ingen; koordiner med B4 i felles kalenderfiler |
+| D | Samlet regresjon, uavhengig kontroll, produktaksept i Sandkasse og oppdatert pilotavklaring | A1–C |
+
+A1, B1 og C kan utvikles parallelt; B2–B4 kan deles ytterligere
+så snart kontraktene står. Én eier per fil/overlappende
+endringsområde, koordiner migrasjoner, oppdater mot gjeldende main
+før kontroll. Bruk Issues med ansvar:personal og riktig assignee,
+og PR-er etter prosjektansvar.md. #701 lukkes først når denne
+leveransen er fullført. Eventuelle senere gruppeleveranser får egne
+Issues når de bestilles: F (gruppens UI og tilgang), G (samlet
+oversikt og dashboard på tvers); F/G er ikke pilotavhengigheter.
+
+## 8. Akseptkriterier (tillegg til eksisterende akseptmatrise)
+
+Disse stabile ID-ene skal inngå i implementeringens testmatrise;
+de står her samlet med planen. Ingen tidligere akseptkriterier
+svekkes. Alle forløp prøves med syntetiske ansatte og grupper.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-GJT-01 | Opprett ukentlig serie onsdag og fredag; hver annen uke; én regel per dag/uke/måned/år; inklusiv sluttdato, antallsgrense og ingen sluttdato. Kontroller konkrete datoer mot uavhengig fasit. |
+| A-GJT-02 | Månedlig 31., andre tirsdag, siste fredag, skuddår, sommertid, årsskifte, tomme/ugyldige regler. Samme datoresultat overalt, begrenset ekspansjon. |
+| A-GJT-03 | Endre/slett én forekomst, denne og fremtidige, hele serien; unntak, historikk, oppdeling, samtidighet, angre/gjør om. Ingen dobbel forekomst eller utilsiktet historikkendring. |
+| A-GJT-04 | Gjenta Forskning; publisert vakt består og konflikt kan utelates. Konflikt med enkeltstatus, annen serie, endrede arbeidsdager eller fremtidig medlemskap gir ikke dobbeltregistrering eller overskriving. |
+| A-GJT-05 | Vaktfordelingsfasiten i §2.3, ferie/fritak, kladdkonflikt, foreldet forslag, publisering og tilbaketrekking; gjentakelse kan ikke gi eller avsløre administrativt fritak. |
+| A-GJT-06 | Kollegers egne fremtidige statuser, negative tester på andres, historikk, bemannede statuser, skjermet fritak og fremtidig serieoperasjon. |
+| A-AKT-01 | Opprett heldagsaktivitet, aktivitet med tid og gjentakende aktivitet; flere samme dag; kategori, beskrivelse, visning og redigering. Ingen virkning på status/vaktfordeling. |
+| A-AKT-02 | Alle, utvalgte stillinger, utvalgte personer; daterte stillingsendringer; ny/avsluttet medlemskap, ugyldig/ tom målgruppe. Negative tester for direkte API, detalj, telling, sanntid og dashboard på tvers av målgrupper og fagmiljø. |
+| A-AKT-03 | Eier utenfor målgruppen kan administrere egne aktiviteter, men ser dem ikke i personlig kalender. Annen medarbeider og ren vaktplanansvarlig kan ikke redigere; lokal admin kan. Ingen globalt systemarkitektunntak. |
+| A-AKT-04 | Admin overfører fremtidig serie fra A til B; tidligere forekomster har A som eier, B kan bare redigere det B nå eier, unntak bevares, oppretter og revisjon bevares innenfor slettereglene. Avvis ugyldig eier, ikke-admin, annet fagmiljø og samtidig endring. Avsluttet eier hindrer ikke lokal admin i å overføre. |
+| A-AKT-05 | Fire kalendervisninger, aktivitetsrad/antall, hover/trykk/tastatur, full beskrivelse, Mine aktiviteter og Administrer aktiviteter; bare autoriserte forekomster og ingen dubletter. |
+| A-AKT-06 | Samle- og kategorimoduler viser riktige dagsaktiviteter og tilhørighet; tom liste, skjerming, fagmiljøbytte og medlemskapstap. Ingen nye varsler eller eksponering utenfor målgruppe. |
+| A-AKT-07 | Forbudt fritekst, kontosletting og utløpt oppbevaring; historisk serieutvidelse gjenskaper ikke slettede data. Vis kun myndighetsriktig revisjonsinformasjon. |
+| A-AKT-08 | Senere F/G: gruppeansvarlig kan administrere, moderator kan ikke uten eierskap; tverrfaglig medlemskap gir bare gruppedata; utmeldt/invitert/arkivert uten tilgang; ingen globalt innsyn. Aggregert oversikt korrekt og uten dubletter. Ikke pilotkrav, men modellens omfang må kunne støtte det. |
+| A-UX-ÅR-01 | Årskalenderen utnytter visningsbredden, øvrige verktøylinjer og sider beholder standardbredden; fastlåste navn, aktivitetsrad og horisontal rulling virker på mobil og bred desktop. |
+| A-AKT-09 | K-DAT-6 med realistiske gjentakelser og 30 syntetiske medarbeidere; regresjon på øvrige personalflater, tilgangsskjerming og fortolkningen. |
+
+D inkluderer positive og negative serietester, server/klient-fasit,
+samtidighet mot ekte testdatabase, nettleserforløp i lokalt testmiljø
+og praktisk produktaksept i Sandkasse. Teknisk PR-godkjenning,
+produktaksept og godkjenning for reelle opplysninger er separate.
