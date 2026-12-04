@@ -162,6 +162,26 @@ trinn A. Lagt til grunn er anbefalingene i
   medlemmene (bygd 3.12.2026 etter Peders ønske i piloten,
   personal-pilot.md §1.6).
 
+**OUS Klinisk farmakologi, 4.12.2026: gjentakelser og felles aktiviteter.**
+Ledelsen har gitt grønt lys også for det utvidede behandlingsomfanget
+(formidlet av Peder), og Peder har vedtatt å ta `personal-gjentakelser` og
+`personal-aktiviteter` i bruk i trinn A, på `utprøving` som kalenderen. Lagt
+til grunn er beslutningsgrunnlaget i [personal-pilot.md](personal-pilot.md)
+§1.11:
+
+- de samme oppbevaringsprinsippene som for kalenderen: registreringene,
+  gjentakelsene og aktivitetsforekomstene 24 måneder, loggene og
+  revisjonssporene 12 måneder;
+- aktive serier, historiske eiere, avsluttede medlemskap og slettede kontoer
+  håndteres som i §1.11: seriene slutter med medlemskapet, eierskapet går
+  til den lokale administratoren, og ingenting peker på en slettet konto;
+- ingen sensitive personopplysninger eller pasientopplysninger i tekstene;
+- de lokale tilgangsbegrensningene og rollene i §8.4 videreført, håndhevet på
+  serveren; gruppenes aktiviteter er ikke med.
+
+Trinn B er ikke godkjent og krever Peders nye, uttrykkelige ja etter den
+praktiske pilotgjennomgangen, også for de nye funksjonene.
+
 Står igjen før trinn B: orienteringen av OUS' personvernombud (anbefalt),
 informasjonen til kollegene, føringen i behandlingsoversikten og Peders nye
 ja (personal-pilot.md §2.4).

@@ -1099,9 +1099,9 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 - **Medlemskapet og oppbevaringen.** `personal.avslutt_medarbeider` avslutter
   seriene samme dag (`personal.avslutt_statusserier`: delene etter fjernes,
   `siste` settes, ny revisjon), og en ny innmelding gjenopptar dem ikke.
-  `personal.rydd_statusserier(grense)` låser seriene etter id, fjerner
-  deler, unntak og revisjonsspor som sluttet før grensen (også i bildene
-  som står igjen), teller de ryddede revisjonene i `ryddet` så revisjonen
+  `personal.rydd_statusserier(grense, logg_grense)` låser seriene etter id,
+  fjerner deler og unntak som sluttet før grensen (også i bildene som står
+  igjen) og revisjonssporet før logggrensen (uten den: grensen), teller de ryddede revisjonene i `ryddet` så revisjonen
   er uendret, og fjerner serier uten noe igjen.
 - **Hva som kan gjentas** (`personal.kan_gjentas`, som `kanGjentas`):
   aktive statuser uten bemanning i oppsettet, ikke «én per dag» og ikke

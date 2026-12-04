@@ -29,6 +29,13 @@ Kort sagt:
   (§1.3, §1.10). Før trinn B trengs i tillegg informasjonen til kollegene og
   Peders nye ja.
 
+**Status 4.12.2026:** gjentakende statuser og felles aktiviteter er tatt med
+i trinn A. Ledelsen har gitt grønt lys også for det utvidede
+behandlingsomfanget, og Peder har vedtatt å ta begge funksjonene i bruk i
+den skjermede piloten (§1.11, ført inn i [personal.md](personal.md) §3.4).
+Migrasjonen setter dem på `utprøving` i OUS Klinisk farmakologi når PR-en er
+slått sammen. Trinn B er fortsatt ikke godkjent.
+
 **Oppfølging 4.12.2026 (#701):** Trinn A ble aktivert gjennom #693 3.12.2026 (se #690). Før videre praktisk pilotgjennomgang skal gjentakende statuser, felles aktiviteter og bredere årsvisning ferdigstilles og produktaksepteres i Sandkasse etter [personal-aktiviteter.md](personal-aktiviteter.md). Den nye funksjonaliteten er ikke omfattet automatisk av tidligere personvernavklaring: oppdatert beslutningsgrunnlag for aktivitetsinnhold, målgrupper, eierskap, historikk, oppbevaring, sletting og tilgang kreves før reell bruk. Eksisterende skjerming, godkjenning av trinn A og kravet om nytt uttrykkelig ja til trinn B står uendret. Gruppeaktiviteter er en senere utvidelse, ikke en pilotforutsetning.
 
 ## 1. Beslutningsgrunnlag
@@ -116,7 +123,10 @@ lite fagmiljø kan kollegene likevel skjønne hvem «Tidligere medarbeider» var
 det er de samme dagene de så før, og de slettes med oppbevaringstiden.
 
 Sletting etter oppbevaringstiden trenger ikke bygges før de første dataene
-nærmer seg grensen (12 måneder etter trinn A). Ordningen for slettet konto
+nærmer seg grensen (12 måneder etter trinn A). For gjentakelsene og
+aktivitetene finnes ryddefunksjonene alt, med en grense for dataene og en for
+loggene (§1.11); jobben som kaller dem, bygges sammen med den for
+kalenderen. Ordningen for slettet konto
 (B9) er bygd før trinn A, fordi alle medlemmene knyttes til kalenderen da,
 og en av dem kan be om å få kontoen slettet.
 
@@ -246,6 +256,111 @@ Hvis lederen i stedet ønsker kalenderen som virksomhetens styrte
 planleggingsverktøy, er det arbeidsgiverstyrt bruk: da må behandlingsansvaret
 og en avtale avklares med OUS før trinn A.
 
+### 1.11 Utvidet behandlingsomfang: gjentakelser og felles aktiviteter (vedtatt 4.12.2026)
+
+To nye funksjoner, hver med sin bryter og godkjenning
+([personal-aktiviteter.md](personal-aktiviteter.md) §9.1):
+`personal-gjentakelser` (gjentakende statuser) og `personal-aktiviteter`
+(felles aktiviteter med målgrupper og eierskap, i kalenderens fire
+visninger, «Aktiviteter» og modulene på forsiden). Begge krever `personal` i
+fagmiljøet, og serveren kontrollerer begge i hver funksjon. Gruppenes
+aktiviteter er ikke med; kommandoene godtar bare fagmiljøet.
+
+**Vedtaket (4.12.2026):** ledelsen har gitt grønt lys også for det utvidede
+behandlingsomfanget (formidlet av Peder), og Peder har godkjent at begge
+funksjonene tas i bruk i OUS Klinisk farmakologi i trinn A, med ChatGPTs
+anbefalinger lagt til grunn: de samme oppbevaringsprinsippene som for
+kalenderen, hensiktsmessig håndtering av aktive serier, historiske eiere,
+avsluttede medlemskap og slettede kontoer, ingen sensitive personopplysninger
+eller pasientopplysninger, og de lokale tilgangsbegrensningene og rollene
+videreført. Trinn B er ikke godkjent.
+
+**Formål:** gjentakelsene sparer de samme registreringene uke etter uke
+(for eksempel fast hjemmekontor), og aktivitetene viser fagmiljøets felles
+møter og avtaler sammen med kalenderen. Ingen av dem endrer bemanningen,
+vaktfordelingen eller vaktbelastningen ut over statusene de skriver.
+
+**Det som lagres i tillegg**, kontrollert i koden 4.12.2026:
+
+| Hva | Om hvem | Merknad |
+| --- | --- | --- |
+| Gjentakende statuser | Medarbeideren serien gjelder: status, eventuelt klokkeslett og merknad, regelen, unntakene (datoer valgt bort, endret eller hoppet over) | Bare statuser uten bemanning (ikke vakter), aldri lås eller fritak. Forekomstene skrives som vanlige registreringer høyst et år frem og følger reglene for dem (§1.2) |
+| Revisjonsspor for seriene | Hvem som endret, når, og bildet av delene og unntakene | |
+| Felles aktiviteter | Tittel (høyst 80 tegn), beskrivelse (høyst 2000), kategori, datoer, tidsrom, regel og unntak | Om organisatoriske aktiviteter, ikke om personer |
+| Målgruppen | Alle, utvalgte stillinger eller utvalgte medarbeidere | En henvisning til medarbeideren, uten navn |
+| Eieren og den som opprettet | Kontoen | Nulles når kontoen slettes |
+| Aktivitetsloggen | Hvem, når, handling, før og etter | Uforanderlig, unntatt at en slettet konto fjernes |
+
+Det lagres ikke deltakelse, oppmøte, svar på invitasjoner eller noe annet om
+hvem som faktisk deltok, og ingen nye varsler sendes.
+
+**Ingen sensitive opplysninger:** merknadene i de gjentakende statusene
+kontrolleres som før (høyst 120 tegn, ikke noe som ligner et fødselsnummer
+eller beskriver fraværsgrunn eller helse). Aktivitetenes tittel og
+beskrivelse avviser alt som ligner et fødselsnummer, og editoren sier «Skriv
+ikke personopplysninger, helseopplysninger eller fraværsgrunner».
+Ordkontrollen for helse brukes ikke på aktivitetene, fordi faglige møter i
+klinisk farmakologi naturlig bruker ord som *terapi* og *behandling*;
+tekstene gjelder aktiviteten, ikke en person. **Anbefaling:** godta, med
+pasientopplysningsforbudet som gjelder hele OUSFAR.
+
+**Roller og innsyn** (de lokale rollene videreført, §1.4):
+
+- Kollegaen lager og endrer gjentakelser bare for seg selv og ser bare
+  sine egne; vaktplanansvarlige og lokale administratorer ser og endrer
+  alles, fra i dag.
+- Alle kan opprette en aktivitet og administrere sine egne så lenge de er
+  aktive medlemmer. Bare den lokale administratoren administrerer alle og
+  overfører eierskap. Vaktplanansvarlige har ingen særrett, og
+  systemarkitektrollen gir ingenting uten eget medlemskap.
+- En aktivitet ses bare av målgruppen, vurdert per dato (stillingen den
+  dagen, aktivt medlemskap). Lesingen gir tittel, beskrivelse, tid,
+  kategori og om den gjentas, ikke målgruppen eller eieren. Eieren og den
+  lokale administratoren ser målgruppen og loggen.
+- Under `utprøving` har bare systemarkitekter med eget aktivt medlemskap
+  funksjonene, med sin lokale rolle. De andre får «Finnes ikke» fra hver
+  funksjon på serveren og ser ingen spor (ingen fane, modul, dørklokke
+  eller føring i endringsloggen).
+
+**Oppbevaring og sletting**, som for kalenderen (§1.3):
+
+| Hva | Oppbevares | Bygd |
+| --- | --- | --- |
+| Gjentakelsenes deler og unntak, aktivitetene og forekomstene | 24 måneder etter datoen de gjelder | `personal.rydd_statusserier` og `personal.rydd_aktiviteter`, etter datoene forekomstene faktisk har |
+| Revisjonssporet for seriene og aktivitetsloggen | 12 måneder | De samme funksjonene, med en egen logggrense |
+
+En serie uten slutt som fortsetter, begynner ved grensen, så de slettede
+forekomstene aldri regnes ut på nytt (A-AKT-07). Som for kalenderen
+kalles ryddingen av en jobb som bygges før de første dataene når grensen.
+
+**Aktive serier, historiske eiere, medlemskap og kontoer:**
+
+- **Avsluttet medlemskap:** gjentakelsene slutter samme dag, og de
+  fremtidige forekomstene fjernes; en ny innmelding gjenopptar dem ikke.
+  Medarbeideren ser ikke lenger aktivitetene. Aktivitetene hen eier, står
+  for målgruppen, og den lokale administratoren forvalter og kan overføre
+  dem.
+- **Slettet konto (B9):** som ved avsluttet medlemskap, og i tillegg
+  nulles eieren, den som opprettet og den som handlet, også i bildene i
+  aktivitetsloggen og revisjonssporet. Ingen rad i personaltabellene
+  peker på kontoen eller har navnet etterpå (prøvd i
+  `personalpilotaktiviteter.test.ts`). Aktivitetene står for målgruppen,
+  forvaltet av den lokale administratoren.
+- **Overført eierskap:** tidligere forekomster beholder den gamle eieren,
+  fremtidige får den nye, innenfor oppbevaringstiden.
+- **Funksjonene slått av:** ingenting slettes. Gjentakelsene utvides ikke
+  mens funksjonen er av, og forekomstene som står, er vanlige
+  registreringer. Alt er tilbake når funksjonene slås på igjen.
+
+**Restrisiko:** målgruppen «utvalgte medarbeidere» viser eieren og den
+lokale administratoren hvem som er valgt, og en aktivitet i en lukket
+målgruppe kan avsløre at det finnes en slik aktivitet for dem som ser den.
+**Anbefaling:** godta; det er fagmiljøets egne, organisatoriske aktiviteter.
+
+**Før trinn B** gjelder §2.4 også for de nye funksjonene: informasjonen til
+kollegene nevner gjentakelsene og aktivitetene, og behandlingsoversikten
+føres med det utvidede omfanget.
+
 ## 2. Trinnvis aktivering
 
 ### 2.1 Trinnene (B21)
@@ -324,6 +439,19 @@ Tre forhold er funnet og håndtert:
    kjører migrasjonen mot et syntetisk fagmiljø med samme nøkkel.
 2. Sjekklisten i §3.2.
 
+**Utvidelsen 4.12.2026: gjentakelser og felles aktiviteter** (§1.11). Én PR
+med migrasjonen `*_personal_pilot_aktiviteter.sql`, som fører inn
+godkjenningen for `personal-gjentakelser` og `personal-aktiviteter` i akkurat
+dette fagmiljøet, med grunnlaget «Trinn A, skjermet pilot: Peders vedtak
+4.12.2026 etter ledelsens grønne lys», og setter begge til `utprøving` hvis
+de står av og `personal` står på eller til utprøving. Ingenting kopieres fra
+Sandkasse; kategoriene legges inn første gang noen oppretter en aktivitet.
+Kalenderens oppsett, medarbeidere, registreringer, bryter og godkjenning
+endres ikke. Testen `personalpilotaktiviteter.test.ts` kjører den mot et
+syntetisk fagmiljø med samme nøkkel og prøver skjermingen på serveren, de
+andre fagmiljøene, en slettet konto og at funksjonene kan slås av og på
+igjen, hver for seg, uten at noe går tapt.
+
 ### 2.4 Trinn B: ordinær tilgjengelighet
 
 **Forutsetninger:**
@@ -373,6 +501,10 @@ kalenderen er åpnet for fagmiljøet (trinn B).
 
 ### 3.2 I trinn A, i OUS Klinisk farmakologi (etter avklaringen og godkjenningen)
 
+Punkt 9–11 gjelder gjentakelsene og aktivitetene, når migrasjonen for dem er
+rullet ut (§1.11).
+
+
 1. **Rollen din:** kontroller at du er lokal administrator i fagmiljøet;
    ellers ser du kalenderen bare som kollega.
 2. **Blanke ark:** Kalender er tom, og medarbeiderne er nøyaktig fagmiljøets
@@ -392,9 +524,25 @@ kalenderen er åpnet for fagmiljøet (trinn B).
    gir «Siden finnes ikke», og at hen kan endre sin egen stilling.
 8. **Ikke i trinn A:** registrer ikke kollegers fravær eller ønsker, og ikke
    administrative fritak. Kollegene registrerer selv i trinn B.
-9. **Før trinn B:** gå gjennom det som står i kalenderen. Alt blir synlig
-   for kollegene i trinn B, og det som fjernes, står i historikken for
-   planleggerne.
+9. **Gjentakelser** (fra 4.12.2026): lag en gjentakende status for deg
+   selv (for eksempel hjemmekontor hver fredag), endre «Bare denne» og
+   «Denne og alle fremtidige», og stopp den. Se at den står i
+   «Gjentakelser» i kalenderens filterlinje, og at vaktene ikke kan
+   gjentas.
+10. **Felles aktiviteter** (fra 4.12.2026): opprett en aktivitet for hele
+    fagmiljøet, en for en stilling og en gjentakende, se dem i dag-, uke-,
+    måneds- og årsvisningen, under «Aktiviteter» og i modulene på
+    forsiden, og slett dem du ikke vil beholde. Er du lokal administrator,
+    prøv «Administrer aktiviteter» og en overføring av eierskap til en annen
+    systemarkitekt i fagmiljøet. Skriv ingen personopplysninger i tittel
+    eller beskrivelse.
+11. **Skjermingen av de nye funksjonene:** be lederen se etter at det ikke
+    finnes noen aktivitetsmoduler i «Tilpass forsiden», og at
+    `#/kalender/aktiviteter` gir «Siden finnes ikke».
+12. **Før trinn B:** gå gjennom det som står i kalenderen og blant
+    aktivitetene og gjentakelsene. Alt blir synlig for kollegene i trinn B,
+    og det som fjernes, står i historikken for planleggerne og i
+    aktivitetsloggen.
 
 Utsatt til trinn B, eller til en særskilt godkjent avgrensning: prøving
 som krever at ordinære ansatte har kalenderen, som varsel ved endring på en
