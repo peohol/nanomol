@@ -11,6 +11,7 @@
  * avgjør alt på nytt.
  */
 import { useEffect, useId, useState } from 'react'
+import { useBevart } from '../../oppdatering/Bevaring'
 import { addMonths, endOfMonth, formatDateNo } from '@delt/personal/dates'
 import { beskrivGjentakelse, type Gjentakelse } from '@delt/personal/gjentakelse'
 import { rulesForDate } from '@delt/personal/rules'
@@ -36,12 +37,22 @@ export function useHarGjentakelser(): boolean {
   return harFunksjon(useRettigheter(), GJENTAKELSESFUNKSJON, fagmiljo)
 }
 
+/** Et kall som kan gjentas med datoene valgt bort: en ny serie, eller en endring (`regel` null: stopp) fra en dato. */
+type Operasjon = { t: 'ny'; regel: Gjentakelse } | { t: 'endre'; fra: IsoDate; regel: Gjentakelse | null }
+
+/** Hvor brukeren er; bare data, så det tas vare på ved en oppdatering av appen (`useBevart`). */
 type Steg =
   | { t: 'hvile' }
   | { t: 'ny' }
   | { t: 'omfang'; handling: 'endre' | 'slette' }
   | { t: 'regel'; fra: IsoDate }
-  | { t: 'konflikter'; konflikter: readonly Seriekonflikt[]; lagre: (utelat: IsoDate[]) => Promise<unknown> }
+  | { t: 'konflikter'; konflikter: readonly Seriekonflikt[]; op: Operasjon }
+
+const FERDIG: Record<'ny' | 'endre' | 'stopp', string> = {
+  ny: 'Gjentakelsen er lagret.',
+  endre: 'Gjentakelsen er endret.',
+  stopp: 'Gjentakelsen er stoppet.',
+}
 
 export interface StatusgjentakelseProps {
   entry: CalendarEntry
@@ -53,10 +64,10 @@ export interface StatusgjentakelseProps {
 export function Statusgjentakelse({ entry, fjernDenne, onLukk }: StatusgjentakelseProps) {
   const k = useKalender()
   const { fagmiljo, today, state } = k
-  const [steg, settSteg] = useState<Steg>({ t: 'hvile' })
+  const navn = `${fagmiljo}/${entry.personId}/${entry.date}`
+  const [steg, settSteg] = useBevart<Steg>(`statusgjentakelse/${navn}`, { t: 'hvile' })
   const [serie, settSerie] = useState<Statusserie | null>(null)
   const [opptatt, settOpptatt] = useState(false)
-  const navn = `${fagmiljo}/${entry.personId}/${entry.date}`
 
   // Serien forekomsten hører til, med regelen og revisjonen.
   useEffect(() => {
@@ -74,26 +85,6 @@ export function Statusgjentakelse({ entry, fjernDenne, onLukk }: Statusgjentakel
   const kan = kanGjentas(rulesForDate(state, entry.date, today), entry.statusId)
   if (!entry.series && !kan) return null
 
-  /** Kjører kallet; konfliktene vises før noe lagres, og kallet gjentas uten dem. */
-  async function utfor(lagre: (utelat: IsoDate[]) => Promise<unknown>, ferdig: string) {
-    settOpptatt(true)
-    try {
-      await lagre([])
-      settSteg({ t: 'hvile' })
-      k.notify(ferdig, 'success')
-      void k.hentPaNytt(entry.date, endOfMonth(addMonths(entry.date, 2)))
-      onLukk()
-    } catch (e) {
-      if (e instanceof Seriekonflikter) settSteg({ t: 'konflikter', konflikter: e.konflikter, lagre })
-      else {
-        settSteg({ t: 'hvile' })
-        k.notify(e instanceof Error ? e.message : String(e), 'error')
-      }
-    } finally {
-      settOpptatt(false)
-    }
-  }
-
   const innhold = (s: Statusserie, regel: Gjentakelse): Serieinnhold => ({
     status: s.status,
     regel,
@@ -102,6 +93,36 @@ export function Statusgjentakelse({ entry, fjernDenne, onLukk }: Statusgjentakel
   })
   /** Den første datoen «Hele serien» kan gjelde fra: starten, eller i dag. */
   const heleFra = (s: Statusserie) => (s.start > today ? s.start : today)
+
+  function kall(op: Operasjon, utelat: IsoDate[]): Promise<unknown> {
+    if (op.t === 'ny') {
+      const ny = { status: entry.statusId, regel: op.regel, ...(entry.time ? { tid: entry.time } : {}), ...(entry.note ? { merknad: entry.note } : {}) }
+      return lagreStatusserie(fagmiljo, entry.personId, entry.date, ny, utelat)
+    }
+    if (!serie) return Promise.reject(new Error('Gjentakelsen er ikke hentet ennå. Prøv igjen.'))
+    return endreStatusserie(fagmiljo, serie, op.fra, op.regel ? innhold(serie, op.regel) : null, utelat)
+  }
+
+  /** Kjører kallet; konfliktene vises før noe lagres, og kallet gjentas uten dem når brukeren sier ja. */
+  async function utfor(op: Operasjon, utelat: IsoDate[] = []) {
+    settOpptatt(true)
+    try {
+      await kall(op, utelat)
+      settSteg({ t: 'hvile' })
+      const ferdig = FERDIG[op.t === 'ny' ? 'ny' : op.regel ? 'endre' : 'stopp']
+      k.notify(utelat.length ? `${ferdig} De opptatte datoene er hoppet over.` : ferdig, 'success')
+      void k.hentPaNytt(entry.date, endOfMonth(addMonths(entry.date, 2)))
+      onLukk()
+    } catch (e) {
+      if (e instanceof Seriekonflikter) settSteg({ t: 'konflikter', konflikter: e.konflikter, op })
+      else {
+        settSteg({ t: 'hvile' })
+        k.notify(e instanceof Error ? e.message : String(e), 'error')
+      }
+    } finally {
+      settOpptatt(false)
+    }
+  }
 
   function velgOmfang(handling: 'endre' | 'slette', omfang: Serieomfang) {
     if (!serie) return
@@ -112,7 +133,7 @@ export function Statusgjentakelse({ entry, fjernDenne, onLukk }: Statusgjentakel
     }
     const fra = omfang === 'hele' ? heleFra(serie) : entry.date
     if (handling === 'endre') settSteg({ t: 'regel', fra })
-    else void utfor((utelat) => endreStatusserie(fagmiljo, serie, fra, null, utelat), 'Gjentakelsen er stoppet.')
+    else void utfor({ t: 'endre', fra, regel: null })
   }
 
   return (
@@ -144,19 +165,7 @@ export function Statusgjentakelse({ entry, fjernDenne, onLukk }: Statusgjentakel
         start={entry.date}
         regel={null}
         onLukk={() => settSteg({ t: 'hvile' })}
-        onLagre={(regel) =>
-          void utfor(
-            (utelat) =>
-              lagreStatusserie(
-                fagmiljo,
-                entry.personId,
-                entry.date,
-                { status: entry.statusId, regel, ...(entry.time ? { tid: entry.time } : {}), ...(entry.note ? { merknad: entry.note } : {}) },
-                utelat,
-              ),
-            'Gjentakelsen er lagret.',
-          )
-        }
+        onLagre={(regel) => void utfor({ t: 'ny', regel })}
       />
       {serie ? (
         <>
@@ -182,10 +191,7 @@ export function Statusgjentakelse({ entry, fjernDenne, onLukk }: Statusgjentakel
             start={steg.t === 'regel' ? steg.fra : entry.date}
             regel={serie.regel}
             onLukk={() => settSteg({ t: 'hvile' })}
-            onLagre={(regel) =>
-              steg.t === 'regel' &&
-              void utfor((utelat) => endreStatusserie(fagmiljo, serie, steg.fra, innhold(serie, regel), utelat), 'Gjentakelsen er endret.')
-            }
+            onLagre={(regel) => steg.t === 'regel' && void utfor({ t: 'endre', fra: steg.fra, regel })}
           />
         </>
       ) : null}
@@ -194,10 +200,7 @@ export function Statusgjentakelse({ entry, fjernDenne, onLukk }: Statusgjentakel
           konflikter={steg.konflikter}
           opptatt={opptatt}
           onLukk={() => settSteg({ t: 'hvile' })}
-          onLagre={() => {
-            const { lagre, konflikter } = steg
-            void utfor(() => lagre(konflikter.map((x) => x.dato)), 'Gjentakelsen er lagret uten de opptatte datoene.')
-          }}
+          onLagre={() => void utfor(steg.op, steg.konflikter.map((x) => x.dato))}
         />
       ) : null}
     </div>

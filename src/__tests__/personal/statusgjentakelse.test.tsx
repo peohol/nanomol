@@ -15,7 +15,7 @@ import { addDays } from '@delt/personal/dates'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
 import { INGEN_RETTIGHETER, RettigheterKilde, type Rettigheter } from '../../auth/rettigheter'
-import { glemBildet } from '../../oppdatering/bevaring'
+import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { makeState } from './fixtures'
 import { TEST_TODAY } from './hjelp'
 
@@ -159,10 +159,12 @@ describe('«Gjenta …» i statusboblen', () => {
     expect(k.getByText(/Disse 2 datoene får ikke statusen/)).toBeTruthy()
     expect(k.getAllByRole('listitem').map((li) => li.textContent)).toEqual(konflikter.map((x) => `${x.dato.split('-').reverse().join('.')}: ${x.grunn}`))
     expect(api.meldinger).toEqual([])
+    // Konfliktene og kallet de gjelder, tas vare på ved en oppdatering av appen.
+    expect(Object.values(taBilde().verdier)).toContainEqual(expect.objectContaining({ t: 'konflikter', konflikter, op: expect.objectContaining({ t: 'ny' }) }))
     await userEvent.click(k.getByRole('button', { name: 'Lagre uten disse datoene' }))
     expect(api.lagre).toHaveBeenCalledTimes(2)
     expect(api.lagre.mock.calls[1]![4]).toEqual(konflikter.map((x) => x.dato))
-    expect(api.meldinger).toEqual([{ tekst: 'Gjentakelsen er lagret uten de opptatte datoene.', tone: 'success' }])
+    expect(api.meldinger).toEqual([{ tekst: 'Gjentakelsen er lagret. De opptatte datoene er hoppet over.', tone: 'success' }])
   })
 })
 

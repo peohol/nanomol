@@ -10,7 +10,7 @@
  *
  * Utkastet tas vare på ved en oppdatering av appen (`useBevart`).
  */
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
 import { bareSiste, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, type Gjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
@@ -210,7 +210,8 @@ export interface GjentavelgerProps {
  */
 export function Gjentavelger({ navn, start, regel, onEndre, disabled }: GjentavelgerProps) {
   const id = useId()
-  const [tilpasset, settTilpasset] = useState(false)
+  // Åpen dialog tas vare på ved en oppdatering av appen, som utkastet i den.
+  const [tilpasset, settTilpasset] = useBevart(`gjenta/${navn}/tilpasset`, false)
   const valg = useMemo(() => forhandsvalg(start), [start])
   const treff = valg.find((v) => sammeRegel(v.regel, regel))
   const egen = !treff && regel ? vurder(start, utkastFra(start, regel)) : null
