@@ -19,6 +19,8 @@ Integrasjonsplanen, akseptkriteriene og rekkefølgen står i §8, og
 sjekklisten over prototypens funksjonalitet i
 [personal-akseptmatrise.md](personal-akseptmatrise.md).
 
+**Videre arbeid bestilt 4.12.2026:** [personal-aktiviteter.md](personal-aktiviteter.md) (#701) beskriver gjentakende medarbeiderstatuser, målgruppestyrte felles aktiviteter og bredere årsvisning før videre pilotgjennomgang, samt senere gjenbruk i grupper. Planen utfyller §6–8; gjeldende vakt-, personvern- og tilgangsregler står. Den nye funksjonaliteten krever egen produktaksept og utvidet personvernavklaring før reell bruk. Trinn A er allerede aktivert; trinn B er ikke godkjent.
+
 ## 1. Formål
 
 Laboratoriene skal kunne planlegge arbeidet og organisere seg internt i OUSFAR:

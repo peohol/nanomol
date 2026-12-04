@@ -13,6 +13,8 @@ Sjekkliste for implementering (P2–P7) og produktaksept av personalkalenderen o
 Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B17–B19; [personal-design.md](personal-design.md) er bindende detaljspesifikasjon. Nyere vedtak erstatter prototypens gamle valg. ID-er er bevart.
 
 
+**Tillegg 4.12.2026 (#701):** [personal-aktiviteter.md](personal-aktiviteter.md) §8 inneholder nye stabile aksept-ID-er for gjentakelser (`A-GJT-…`), aktiviteter (`A-AKT-…`) og utvidet årsvisning (`A-UX-ÅR-01`). Disse er i tillegg til, ikke erstatning for, matrisen nedenfor. Gruppeintegrasjon er en senere etappe.
+
 ### STA – Grunnmodell og statuser
 
 | ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
