@@ -1,0 +1,18 @@
+{
+  "id": "20261204-125936-02dd1f",
+  "semver": "patch",
+  "opprettet": "2026-12-04T12:59:36Z",
+  "sammendrag": "Ryddigere aktiviteter i alle kalendervisningene",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Dagsvisningen har en egen seksjon «Aktiviteter» under medarbeiderne, med beskrivelsene og «Ny aktivitet».",
+    "I uke- og månedsvisningen står én eller to aktiviteter som piller; fra tre vises ikon og antall per kategori, og et trykk åpner en liste over dagen med beskrivelsene.",
+    "Pekeren eller tastaturfokus over aktivitetene viser en boble med ikon, tittel og tid for hver aktivitet den dagen, også i årsvisningen.",
+    "«+» for en ny aktivitet står også på dager som har aktiviteter, og i månedsvisningen har den aktivitetsikonet, så den skilles fra «+» for en status."
+  ],
+  "bareSystemarkitekter": true
+}

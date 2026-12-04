@@ -5,7 +5,7 @@
  * gjør om. Knappene, ikonknappene, trinnbryteren og bryteren er OUSFARs egne.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal, flushSync } from 'react-dom'
+import { createPortal } from 'react-dom'
 import { Button, type Knappevariant } from '../../components/Button'
 import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
 import type { Ikonnavn } from '../../components/ikon/register'
@@ -251,6 +251,20 @@ export function Boble({
 
 // --- Forklaringene ------------------------------------------------------------------------
 
+/** Forklaringsboblen `b` over (eller under) elementet `el`, innenfor vinduet, med pilen mot midten av det. */
+function plasserForklaring(b: HTMLElement, el: HTMLElement) {
+  const r = el.getBoundingClientRect()
+  const { width: w, height: h } = b.getBoundingClientRect()
+  const kant = 8
+  const avstand = 8
+  const midt = r.left + r.width / 2
+  const left = Math.min(Math.max(kant, midt - w / 2), innerWidth - kant - w)
+  const over = r.top - h - avstand >= kant
+  b.dataset.side = over ? 'over' : 'under'
+  b.style.transform = `translate(${Math.round(left)}px, ${Math.round(over ? r.top - h - avstand : r.bottom + avstand)}px)`
+  b.style.setProperty('--pil', `${Math.min(Math.max(10, midt - left), w - 10)}px`)
+}
+
 /** De rike forklaringene etter navnet i `data-hint-rik`. */
 const RIKE = new Map<string, (el: HTMLElement) => ReactNode>()
 
@@ -282,9 +296,14 @@ export function useRikForklaring(navn: string, lag: (el: HTMLElement) => ReactNo
 export function Hint() {
   const boble = useRef<HTMLDivElement>(null)
   const tekst = useRef<HTMLSpanElement>(null)
-  const [rik, settRik] = useState<ReactNode>(null)
+  // Det rike innholdet og elementet det gjelder; boblen plasseres når innholdet er tegnet.
+  const [rik, settRik] = useState<{ innhold: ReactNode; el: HTMLElement } | null>(null)
+  useLayoutEffect(() => {
+    if (rik && boble.current && !boble.current.hidden) plasserForklaring(boble.current, rik.el)
+  }, [rik])
   useEffect(() => {
     let aktiv: HTMLElement | null = null
+    let harRik = false
     const skjul = () => {
       aktiv = null
       if (boble.current) boble.current.hidden = true
@@ -296,22 +315,21 @@ export function Hint() {
       aktiv = el
       const lag = el.dataset.hintRik ? RIKE.get(el.dataset.hintRik) : undefined
       const innhold = lag?.(el) ?? null
-      // Det rike innholdet tegnes før boblen måles og plasseres.
-      flushSync(() => settRik(innhold))
-      tekst.current!.textContent = innhold ? '' : t
-      if (innhold) b.dataset.rik = ''
-      else delete b.dataset.rik
       b.hidden = false
-      const r = el.getBoundingClientRect()
-      const { width: w, height: h } = b.getBoundingClientRect()
-      const kant = 8
-      const avstand = 8
-      const midt = r.left + r.width / 2
-      const left = Math.min(Math.max(kant, midt - w / 2), innerWidth - kant - w)
-      const over = r.top - h - avstand >= kant
-      b.dataset.side = over ? 'over' : 'under'
-      b.style.transform = `translate(${Math.round(left)}px, ${Math.round(over ? r.top - h - avstand : r.bottom + avstand)}px)`
-      b.style.setProperty('--pil', `${Math.min(Math.max(10, midt - left), w - 10)}px`)
+      if (innhold) {
+        harRik = true
+        tekst.current!.textContent = ''
+        b.dataset.rik = ''
+        settRik({ innhold, el })
+        return
+      }
+      if (harRik) {
+        harRik = false
+        settRik(null)
+      }
+      delete b.dataset.rik
+      tekst.current!.textContent = t
+      plasserForklaring(b, el)
     }
     const finn = (e: Event) => (e.target as Element | null)?.closest?.<HTMLElement>('[data-hint]') ?? null
     const inn = (e: Event) => {
@@ -358,7 +376,7 @@ export function Hint() {
   return createPortal(
     <div className="khint" ref={boble} role="tooltip" hidden>
       <span ref={tekst} />
-      {rik}
+      {rik?.innhold}
       <span className="khint__pil" aria-hidden="true" />
     </div>,
     document.body,

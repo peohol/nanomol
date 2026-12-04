@@ -36,7 +36,7 @@ const forekomst = (dato: IsoDate, a: Partial<Aktivitetsforekomst> = {}): Aktivit
   kategori: MOTE,
   gjentas: false,
   endret: false,
-  omfang: { type: 'fagmiljo', id: 'syntetisk' },
+  omfang: { type: 'fagmiljo', id: 'syntetisk', navn: 'Syntetisk fagmiljø' },
   kan_endre: false,
   ...a,
 })
