@@ -197,6 +197,14 @@ kjøringen uten at passordet skrives inn.
   «Vis som» Alma som over; aktivitetene («QA …») lages gjennom det samme
   kallet som appen bruker og fjernes før og etter.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalaktivitettilgang.ts` er
+  nettleserkontrollen av hvem som kan endre en aktivitet under «Vis som»
+  (#701, AT1–AT5, `docs/personal-aktiviteter.md` §10.1): en aktivitet laget
+  «som» Alma åpnes som ren lesevisning «som» Jonas, også på smal skjerm med
+  berøring i mørkt tema, mangler i «Administrer», og direkte kall til
+  serveren med nettleserens økt (endre, slette, angre) avvises uten at noe
+  endres; «som» Alma igjen kan den endres. Samme Sandkasse og opprydding
+  som over.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen

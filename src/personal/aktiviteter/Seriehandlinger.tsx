@@ -31,6 +31,14 @@ const OMFANG: Record<NonNullable<Loggrad['omfang']>, string> = { bare_denne: 'ba
 
 const tidspunkt = new Intl.DateTimeFormat('nb-NO', { dateStyle: 'medium', timeStyle: 'short', timeZone: STANDARD_TIDSSONE })
 
+/**
+ * Hvem eierskapet kan overføres til: medlemmene uten den som eier serien nå. En rad laget «som» en syntetisk
+ * medarbeider i et testmiljø (`eier.som`) eies av kontoen bare som den medarbeideren, så kontoen selv kan overta
+ * den (§10.1).
+ */
+export const overforingskandidater = <M extends { bruker: string }>(medlemmer: readonly M[], eier: Aktivitetsserie['eier']): M[] =>
+  medlemmer.filter((m) => !(m.bruker === eier?.id && !eier?.som))
+
 /** Historikken for serien (roten), nyeste først. */
 export function Aktivitetslogg({ fagmiljo, serie, onLukk }: { fagmiljo: string; serie: Aktivitetsserie; onLukk: () => void }) {
   const hent = useCallback(() => hentLogg(fagmiljo, serie.rot), [fagmiljo, serie.rot])
@@ -87,7 +95,7 @@ export function Overforing({
   const fra = valgtFra < iDag ? iDag : valgtFra
   const [feil, settFeil] = useState<string | null>(null)
   const [arbeider, settArbeider] = useState(false)
-  const kandidater = tilstand.status === 'klar' ? tilstand.data.filter((m) => m.bruker !== serie.eier?.id) : []
+  const kandidater = tilstand.status === 'klar' ? overforingskandidater(tilstand.data, serie.eier) : []
   const overfor = async () => {
     if (!eier) return settFeil('Velg den nye eieren.')
     settArbeider(true)
