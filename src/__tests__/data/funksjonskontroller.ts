@@ -281,6 +281,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_aktivitetsserier(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)': 'personal',
   'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)': 'personal',
+  'personal_angre_aktivitet(fagmiljo uuid, logg bigint)': 'personal',
   'personal_opprett_aktivitet(fagmiljo uuid, aktivitet jsonb)': 'personal',
   'personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)': 'personal',
   'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)': 'personal',

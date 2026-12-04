@@ -8,15 +8,16 @@
  * - **Ny aktivitet:** en kollega lager en aktivitet, og den står i lista
  *   (A-AKT-01).
  * - **Administrer:** administratoren ser alle seriene med eier, endrer hele
- *   serien gjennom serievalget og ser historikken; en kollega ser bare sine
- *   egne (A-AKT-02, A-AKT-03, A-AKT-07).
+ *   serien gjennom serievalget, angrer og gjør om i meldingen, og ser
+ *   historikken; en slettet forekomst gjenopprettes; tidsrommet avgrenser;
+ *   en kollega ser bare sine egne (A-AKT-02, A-AKT-03, A-AKT-07, §9.3).
  * - **Kalenderen:** titlene står i dagen og i raden i rutenettet, også hver
- *   dag en aktivitet over flere dager pågår, og et trykk åpner aktiviteten
- *   (A-AKT-05).
+ *   dag en aktivitet over flere dager pågår, og et trykk åpner aktiviteten;
+ *   en tom dag fra i dag har «+» for en ny (A-AKT-05, §4.1).
  *
  * Bare syntetiske kontoer i et syntetisk fagmiljø.
  */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -122,7 +123,7 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
   it('Administrer: administratoren endrer hele serien og ser historikken; en kollega ser bare sine egne', async () => {
     await visFane(k.Ada)
     await userEvent.click(await screen.findByRole('tab', { name: 'Administrer' }))
-    expect(await screen.findByText('Alle aktivitetene i fagmiljøet fra i dag.')).toBeTruthy()
+    expect(await screen.findByText(/^Alle aktivitetene i fagmiljøet fra/)).toBeTruthy()
     const serie = (await screen.findByText('Fagmøte')).closest('li')!
     expect(within(serie).getByText(/Eier: Ada/)).toBeTruthy()
     await userEvent.click(within(serie).getByRole('button', { name: 'Endre' }))
@@ -134,18 +135,45 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     const valg = await screen.findByRole('dialog', { name: 'Endre gjentakende oppføring' })
     await userEvent.click(within(valg).getByRole('radio', { name: /Hele serien/ }))
     await userEvent.click(within(valg).getByRole('button', { name: 'OK' }))
+    await screen.findByText('Fagmøte med lunsj')
+    // Endringen kan angres i meldingen, og så gjøres om.
+    await userEvent.click(await screen.findByRole('button', { name: 'Angre' }))
+    expect(await screen.findByText('Fagmøte')).toBeTruthy()
+    expect(await screen.findByText(/^Angret: Endret «Fagmøte med lunsj»/)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Gjør om' }))
     const ny = (await screen.findByText('Fagmøte med lunsj')).closest('li')!
     await userEvent.click(within(ny).getByRole('button', { name: 'Historikk' }))
     const logg = await screen.findByRole('dialog', { name: /Historikk/ })
-    await waitFor(() => expect(within(logg).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2))
+    await waitFor(() => expect(within(logg).getAllByText('Angret eller gjort om').length).toBe(2))
+    await userEvent.click(within(logg).getByRole('button', { name: /Lukk/ }))
+    // Tidsrommet avgrenser lista: bare i dag har ikke fagmøtet.
+    fireEvent.change(screen.getByLabelText('Til og med'), { target: { value: iDag } })
+    await waitFor(() => expect(screen.queryByText('Fagmøte med lunsj')).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: 'Fra i dag' }))
+    expect(await screen.findByText('Fagmøte med lunsj')).toBeTruthy()
     cleanup()
 
     await visFane(k.Kari)
     await userEvent.click(await screen.findByRole('tab', { name: 'Administrer' }))
-    expect(await screen.findByText('Aktivitetene du eier, fra i dag.')).toBeTruthy()
+    expect(await screen.findByText(/^Aktivitetene du eier fra/)).toBeTruthy()
     expect(await screen.findByText('Lunsjmøte')).toBeTruthy()
     expect(screen.queryByText('Fagmøte med lunsj')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Overfør eierskap' })).toBeNull()
+  })
+
+  it('Administrer: en slettet forekomst kan gjenopprettes', async () => {
+    const svar = await p.kall<{ serier: { id: string; revisjon: number }[] }>(k.Kari, 'select public.personal_opprett_aktivitet($1, $2)', [
+      Q.id,
+      JSON.stringify(aktivitet({ tittel: 'Ukemøte', start: addDays(iDag, 3), regel: { frekvens: 'dag', intervall: 7, slutt: { type: 'antall', antall: 3 } } as never })),
+    ])
+    const s = svar.serier[0]!
+    await p.kall(k.Kari, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q.id, s.id, s.revisjon, 'bare_denne', addDays(iDag, 10)])
+    await visFane(k.Kari)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Administrer' }))
+    const serie = (await screen.findByText('Ukemøte')).closest('li')!
+    await userEvent.click(within(serie).getByRole('button', { name: /^Gjenopprett Ukemøte/ }))
+    await waitFor(() => expect(within(serie).queryByRole('button', { name: /^Gjenopprett/ })).toBeNull())
+    expect(await screen.findByText(/er gjenopprettet/)).toBeTruthy()
   })
 })
 
@@ -188,5 +216,12 @@ describe('aktivitetene i kalenderen (#701, B4)', () => {
     expect(within(screen.getByTestId(dager[1]!)).getByText('Fagmøte med lunsj')).toBeTruthy()
     await userEvent.click(within(screen.getByTestId(dager[1]!)).getByRole('button'))
     expect(await screen.findByRole('dialog', { name: /Fagmøte med lunsj/ })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Lukk' }))
+    // En tom dag fra i dag har «+» for en ny aktivitet den dagen, i raden og i dagen.
+    const tom = within(screen.getByTestId(dager[4]!)).getByRole('button', { name: /^Ny aktivitet/ })
+    expect(within(rad).getAllByRole('button', { name: /^Ny aktivitet/ }).length).toBe(1)
+    await userEvent.click(tom)
+    const vindu = await screen.findByRole('dialog', { name: 'Ny aktivitet' })
+    expect((within(vindu).getByLabelText('Dato') as HTMLInputElement).value).toBe(dager[4])
   })
 })

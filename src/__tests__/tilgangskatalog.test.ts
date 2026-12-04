@@ -74,6 +74,7 @@ describe('katalogvaktene', () => {
       'personal_aktiviteter(fagmiljo uuid, fra date, til date)',
       'personal_aktivitetslogg(fagmiljo uuid, rot uuid)',
       'personal_aktivitetsserier(fagmiljo uuid, fra date, til date)',
+      'personal_angre_aktivitet(fagmiljo uuid, logg bigint)',
       'personal_avbryt_kladd(fagmiljo uuid, forventet_revisjon bigint)',
       'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)',
       'personal_endre_kalender(fagmiljo uuid, endringer jsonb)',

@@ -86,7 +86,7 @@ interface Kontekst {
    * En ukentlig aktivitet kollegaen (den laveste rollen) eier (#701, B1): serien, revisjonen, roten, en kommende
    * forekomst og en forekomst som er slettet for seg (et unntak), og en annen eier å overføre til.
    */
-  aktivitet: { serie: string; revisjon: number; rot: string; dato: string; unntak: string; nyEier: string }
+  aktivitet: { serie: string; revisjon: number; rot: string; dato: string; unntak: string; nyEier: string; logg: number }
   /** En gjentakende status for `annen` (#701, A2); utenfor testmiljøet en id som ikke finnes. */
   serie: { id: string; revisjon: number }
 }
@@ -264,6 +264,12 @@ const INNGANGER: Record<string, Inngang> = {
   'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.unntak],
+    endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+  },
+  // Angre er en ny kommando: eieren (her kollegaen) og den lokale administratoren angrer den siste slettingen.
+  'personal_angre_aktivitet(fagmiljo uuid, logg bigint)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.logg],
     endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
   },
   'personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)': {
@@ -488,13 +494,16 @@ async function kode(person: string | null, sql: string, argumenter: unknown[]): 
 async function kollegaensAktivitet(fagmiljo: string, kollega: string, nyEier: string): Promise<Kontekst['aktivitet']> {
   const dag = dagene().prove
   const ukedag = ((new Date(`${dag}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
-  const s = await p.kall<{ id: string; rot: string; revisjon: number }>(kollega, 'select public.personal_opprett_aktivitet($1, $2)', [
-    fagmiljo,
-    JSON.stringify({ ...aktivitet(dag, 'Kollegaens møte'), regel: { frekvens: 'uke', intervall: 1, ukedager: [ukedag], slutt: { type: 'antall', antall: 5 } } }),
-  ])
+  type Svar = { serier: { id: string; rot: string; revisjon: number }[]; logg: number }
+  const s = (
+    await p.kall<Svar>(kollega, 'select public.personal_opprett_aktivitet($1, $2)', [
+      fagmiljo,
+      JSON.stringify({ ...aktivitet(dag, 'Kollegaens møte'), regel: { frekvens: 'uke', intervall: 1, ukedager: [ukedag], slutt: { type: 'antall', antall: 5 } } }),
+    ])
+  ).serier[0]!
   const unntak = addDays(dag, 7)
-  const [etter] = await p.kall<{ revisjon: number }[]>(kollega, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [fagmiljo, s.id, s.revisjon, 'bare_denne', unntak])
-  return { serie: s.id, revisjon: etter!.revisjon, rot: s.rot, dato: addDays(dag, 14), unntak, nyEier }
+  const etter = await p.kall<Svar>(kollega, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [fagmiljo, s.id, s.revisjon, 'bare_denne', unntak])
+  return { serie: s.id, revisjon: etter.serier[0]!.revisjon, rot: s.rot, dato: addDays(dag, 14), unntak, nyEier, logg: etter.logg }
 }
 
 /** Leser det argumentene trenger i fagmiljøet, som den lokale administratoren, planleggeren og kollegaen. */

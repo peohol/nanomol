@@ -26,6 +26,12 @@ export interface SerievalgProps {
   iDag: IsoDate
   /** Valgene rettighetene og historikkreglene gir; de andre vises ikke. */
   tillatt: readonly Serieomfang[]
+  /**
+   * Den siste dagen «Denne og alle fremtidige» og «Hele serien» faktisk
+   * gjelder, når en senere del av serien har en eier den innloggede ikke kan
+   * endre for (§2.1); ellers tom.
+   */
+  grense?: IsoDate | null
   onVelg: (omfang: Serieomfang) => void
   onLukk: () => void
 }
@@ -36,22 +42,23 @@ const TEKST: Record<Serieomfang, (dato: IsoDate, iDag: IsoDate) => string> = {
   hele: () => 'Hele serien',
 }
 
-/** Hva valget betyr for datoene før i dag. */
-export function serieforklaring(omfang: Serieomfang, dato: IsoDate, iDag: IsoDate): string | null {
-  if (omfang === 'hele') return `Fra og med ${formatDateNo(dato > iDag ? iDag : iDag)}. Tidligere datoer står som før.`
-  if (omfang === 'fremtidige' && dato < iDag) return `Fra og med ${formatDateNo(iDag)}. Tidligere datoer står som før.`
-  return null
+/** Hva valget betyr for datoene før i dag, og hvor langt det gjelder når en senere del har en annen eier. */
+export function serieforklaring(omfang: Serieomfang, dato: IsoDate, iDag: IsoDate, grense?: IsoDate | null): string | null {
+  const til = grense && omfang !== 'bare_denne' ? ` Gjelder til og med ${formatDateNo(grense)}: senere datoer har en annen eier.` : ''
+  if (omfang === 'hele') return `Fra og med ${formatDateNo(iDag)}. Tidligere datoer står som før.${til}`
+  if (omfang === 'fremtidige' && dato < iDag) return `Fra og med ${formatDateNo(iDag)}. Tidligere datoer står som før.${til}`
+  return til ? til.trim() : null
 }
 
 export function Serievalg(props: SerievalgProps) {
   return props.apen ? <Innhold {...props} /> : null
 }
 
-function Innhold({ navn, handling, dato, iDag, tillatt, onVelg, onLukk }: SerievalgProps) {
+function Innhold({ navn, handling, dato, iDag, tillatt, grense, onVelg, onLukk }: SerievalgProps) {
   const id = useId()
   const [valgt, settValgt] = useBevart<Serieomfang>(`serievalg/${navn}`, tillatt[0] ?? 'bare_denne')
   const gjeldende = tillatt.includes(valgt) ? valgt : tillatt[0]
-  const forklaring = gjeldende ? serieforklaring(gjeldende, dato, iDag) : null
+  const forklaring = gjeldende ? serieforklaring(gjeldende, dato, iDag, grense) : null
   return (
     <Modallag
       apen

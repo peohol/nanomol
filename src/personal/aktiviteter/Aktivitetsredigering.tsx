@@ -7,9 +7,13 @@
  * «Bare denne / Denne og alle fremtidige / Hele serien» (`Serievalg`), med
  * bare valgene som gjelder; ingen dato før i dag endres.
  *
- * Utkastet tas vare på over en oppdatering av appen (`useBevart`). Hver
- * kommando sender revisjonen som ble vist; har noen andre endret serien
- * imens, avviser serveren den med meldingen, og serien hentes på nytt.
+ * Utkastet tas vare på over en oppdatering av appen (`useBevart`), under et
+ * navn med fagmiljøet. Hver kommando sender revisjonen som ble vist; har noen
+ * andre endret serien imens, avviser serveren den med meldingen, og serien
+ * hentes på nytt. En utført kommando meldes til `onUtfort`, som tilbyr Angre
+ * (`angring.tsx`). Serievalget sier hvor langt valget faktisk gjelder når en
+ * senere del har en annen eier, og en forekomst som er endret for seg, kan
+ * følge serien igjen.
  */
 import { useId, useMemo, useState } from 'react'
 import { aktivitetsfeil, AKTIVITET, type Aktivitetsinndata, type Aktivitetskategori, type Aktivitetsserie, type Endringsomfang } from '@delt/personal/aktiviteter'
@@ -19,9 +23,23 @@ import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Gjentavelger } from '../gjentakelse/Gjentavalg'
 import { Serievalg } from '../gjentakelse/Serievalg'
-import { endreAktivitet, opprettAktivitet, slettAktivitet } from './api'
+import { endreAktivitet, gjenopprettAktivitet, opprettAktivitet, slettAktivitet, type Kommandosvar } from './api'
+import { aktivitetslabel, type Utfort } from './angring'
 import { Malgruppevalg, type Malgruppeperson } from './Malgruppevalg'
-import { dagerMellom, klokkeslett, minutter, nyttUtkast, omfangForEndring, omfangForSletting, sluttdato, STANDARDTID, tilLagring, utkastFraSerie } from './modell'
+import {
+  dagerMellom,
+  kanFolgeSerien,
+  klokkeslett,
+  minutter,
+  nyttUtkast,
+  omfangForEndring,
+  omfangForSletting,
+  omfangsgrense,
+  sluttdato,
+  STANDARDTID,
+  tilLagring,
+  utkastFraSerie,
+} from './modell'
 
 /** Hva som redigeres: en ny aktivitet fra en dato, eller forekomsten med den opprinnelige datoen i en serie. */
 export type Redigeringsmaal = { slag: 'ny'; dato: IsoDate } | { slag: 'forekomst'; serie: Aktivitetsserie; opprinnelig: IsoDate }
@@ -35,14 +53,16 @@ export interface AktivitetsredigeringProps {
   personer: readonly Malgruppeperson[]
   /** Etter en lagring, en sletting eller en avvisning: det som vises, hentes på nytt. */
   onEndret: () => void
+  /** En utført kommando, så den kan angres. */
+  onUtfort?: Utfort
   onLukk: () => void
 }
 
-const navnFor = (m: Redigeringsmaal) => (m.slag === 'ny' ? 'aktivitet/ny' : `aktivitet/${m.serie.rot}/${m.opprinnelig}`)
+const navnFor = (fagmiljo: string, m: Redigeringsmaal) => `aktivitet/${fagmiljo}/${m.slag === 'ny' ? 'ny' : `${m.serie.rot}/${m.opprinnelig}`}`
 
-export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillinger, personer, onEndret, onLukk }: AktivitetsredigeringProps) {
+export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillinger, personer, onEndret, onUtfort, onLukk }: AktivitetsredigeringProps) {
   const id = useId()
-  const navn = navnFor(maal)
+  const navn = navnFor(fagmiljo, maal)
   const serie = maal.slag === 'forekomst' ? maal.serie : null
   const opprinnelig = maal.slag === 'forekomst' ? maal.opprinnelig : maal.dato
   const vist = useMemo(() => (serie ? utkastFraSerie(serie, opprinnelig) : nyttUtkast(opprinnelig, kategorier)), [serie, opprinnelig, kategorier])
@@ -57,14 +77,15 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
   const lesbar = serie !== null && slettevalg.length === 0
   const heldag = utkast.fra === null || utkast.til === null
 
-  /** Kjører kommandoen; svarer om den gikk. Ved en feil vises meldingen, og serien hentes på nytt. */
-  const utfor = async (kommando: () => Promise<unknown>) => {
+  /** Kjører kommandoen og melder den (`label`, `ferdig`). Ved en feil vises meldingen, og serien hentes på nytt. */
+  const utfor = async (kommando: () => Promise<Kommandosvar>, handling: string, ferdig: string) => {
     settArbeider(true)
     settFeil([])
     try {
-      await kommando()
+      const svar = await kommando()
       settUtkast(vist)
       onEndret()
+      onUtfort?.(svar, aktivitetslabel(handling, utkast.tittel || vist.tittel), ferdig)
       onLukk()
     } catch (e) {
       settFeil([e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.'])
@@ -76,16 +97,34 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
 
   const lagre = (omfang: Endringsomfang | null) => {
     settSerievalg(null)
-    if (!serie) return void utfor(() => opprettAktivitet(fagmiljo, utkast))
+    if (!serie) return void utfor(() => opprettAktivitet(fagmiljo, utkast), 'Ny aktivitet', 'Aktiviteten er lagret.')
     if (!omfang) return
-    void utfor(() =>
-      endreAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, omfang, omfang === 'hele' ? null : opprinnelig, tilLagring(serie, vist, utkast, omfang, iDag)),
+    void utfor(
+      () =>
+        endreAktivitet(
+          fagmiljo,
+          { serie: serie.id, revisjon: serie.revisjon },
+          omfang,
+          omfang === 'hele' ? null : opprinnelig,
+          tilLagring(serie, vist, utkast, omfang, iDag, opprinnelig),
+        ),
+      'Endret',
+      'Endringen er lagret.',
     )
   }
   const slett = (omfang: Endringsomfang) => {
     settSerievalg(null)
-    if (serie) void utfor(() => slettAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, omfang, omfang === 'hele' ? null : opprinnelig))
+    if (serie)
+      void utfor(
+        () => slettAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, omfang, omfang === 'hele' ? null : opprinnelig),
+        'Slettet',
+        'Aktiviteten er slettet.',
+      )
   }
+  const folgSerien = () => {
+    if (serie) void utfor(() => gjenopprettAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, opprinnelig), 'Følger serien igjen', 'Forekomsten følger serien igjen.')
+  }
+  const folger = serie !== null && kanFolgeSerien(serie, opprinnelig, iDag)
 
   const provLagre = () => {
     const brudd = aktivitetsfeil(utkast, kategorier, serie?.kategori.nokkel ?? null)
@@ -114,6 +153,11 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
             {serie && !lesbar && (
               <Button variant="subtle" className="aktivitet__slett" disabled={arbeider} onClick={provSlett}>
                 Slett
+              </Button>
+            )}
+            {folger && (
+              <Button variant="subtle" disabled={arbeider} onClick={folgSerien}>
+                Følg serien igjen
               </Button>
             )}
             <Button variant="subtle" onClick={onLukk}>
@@ -251,6 +295,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
         dato={opprinnelig}
         iDag={iDag}
         tillatt={serievalg?.tillatt ?? []}
+        grense={serie ? omfangsgrense(serie) : null}
         onVelg={(omfang) => (serievalg?.handling === 'slette' ? slett(omfang) : lagre(omfang))}
         onLukk={() => settSerievalg(null)}
       />

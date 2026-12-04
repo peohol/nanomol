@@ -1,13 +1,19 @@
 /**
  * Vinduet for en aktivitet, fra fanen, kalenderen og forsiden (#701): en ny
  * aktivitet, en forekomst den innloggede kan endre (redigeringen), eller en
- * forekomst hen bare ser (detaljene). Serien og kategoriene hentes fra
- * administrasjonen (`personal_aktivitetsserier`) for dagen, så redigeringen
- * alltid bygger på seriens siste revisjon; etter en avvisning hentes den på
- * nytt.
+ * forekomst hen bare ser (detaljene).
+ *
+ * Valget holder bare identiteten (`<rot>:<opprinnelig>` og datoen den har),
+ * så det som tas vare på over en oppdatering av appen, aldri er en gammel
+ * kopi: forekomsten slås opp på nytt hver gang, i lesingen for den
+ * innloggede (`personal_aktiviteter`) og i administrasjonen
+ * (`personal_aktivitetsserier`), så redigeringen alltid bygger på seriens
+ * siste revisjon og myndigheten nå. Finnes den ikke lenger for den
+ * innloggede (slettet, utenfor målgruppen, medlemskapet avsluttet,
+ * aktivitetene slått av), lukkes vinduet.
  */
-import { useCallback, useMemo } from 'react'
-import { aktivitetstid, type Aktivitetsforekomst } from '@delt/personal/aktiviteter'
+import { useCallback, useEffect, useMemo } from 'react'
+import { aktivitetstid, segmentdatoer, type Aktivitetsadministrasjon, type Aktivitetsforekomst, type Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { beskrivGjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
@@ -17,12 +23,31 @@ import type { Personalgrunnlag } from '../grunnlag'
 import { KIkon } from '../kalender/deler'
 import { dato } from '../kalender/visning'
 import { erMedFremover, lesMedarbeidergrunnlag } from '../medarbeidere/modell'
-import { hentAdministrasjon } from './api'
+import { AktivitetFinnesIkke, hentAdministrasjon, hentAktiviteter } from './api'
+import type { Utfort } from './angring'
 import { Aktivitetsredigering } from './Aktivitetsredigering'
 import type { Malgruppeperson } from './Malgruppevalg'
 import { kategoriikon } from './visning'
 
-export type Aktivitetsvalg = { slag: 'ny'; dato: IsoDate } | { slag: 'forekomst'; forekomst: Aktivitetsforekomst }
+/** En ny aktivitet fra en dato, eller forekomsten med identiteten `id` (`<rot>:<opprinnelig>`) som har datoen `dato`. */
+export type Aktivitetsvalg = { slag: 'ny'; dato: IsoDate } | { slag: 'forekomst'; id: string; dato: IsoDate }
+
+/** Valget for en forekomst: bare identiteten og datoen. */
+export const forekomstvalg = (f: Pick<Aktivitetsforekomst, 'id' | 'dato'>): Aktivitetsvalg => ({ slag: 'forekomst', id: f.id, dato: f.dato })
+
+/** Roten og den opprinnelige datoen i en forekomst-ID. */
+export function delerAv(id: string): { rot: string; opprinnelig: IsoDate } {
+  const i = id.lastIndexOf(':')
+  return { rot: id.slice(0, i), opprinnelig: id.slice(i + 1) }
+}
+
+/** Raden i roten forekomsten hører til: den som står for seg selv, eller segmentet med den opprinnelige datoen. */
+export function raden(serier: readonly Aktivitetsserie[], rot: string, opprinnelig: IsoDate): Aktivitetsserie | undefined {
+  return (
+    serier.find((s) => s.rot === rot && s.opprinnelig === opprinnelig) ??
+    serier.find((s) => s.rot === rot && !s.opprinnelig && (s.unntak.some((u) => u.dato === opprinnelig) || segmentdatoer(s, opprinnelig, opprinnelig).length > 0))
+  )
+}
 
 /** Stillingene og personene målgruppen kan velges blant: medarbeiderne som er med fremover. */
 export function malgruppegrunnlag(grunnlag: Personalgrunnlag) {
@@ -31,46 +56,49 @@ export function malgruppegrunnlag(grunnlag: Personalgrunnlag) {
   return { iDag: g.iDag, stillinger: g.stillinger, personer }
 }
 
-export function Aktivitetsvindu({
-  fagmiljo,
-  grunnlag,
-  valg,
-  onEndret,
-  onLukk,
-}: {
+interface Vinduprops {
   fagmiljo: string
   grunnlag: Personalgrunnlag
   valg: Aktivitetsvalg
   onEndret: () => void
+  onUtfort?: Utfort
   onLukk: () => void
-}) {
-  const f = valg.slag === 'forekomst' ? valg.forekomst : null
-  if (f && !f.kan_endre) return <Aktivitetsdetalj forekomst={f} onLukk={onLukk} />
-  return <Redigering fagmiljo={fagmiljo} grunnlag={grunnlag} valg={valg} onEndret={onEndret} onLukk={onLukk} />
 }
 
-function Redigering({
-  fagmiljo,
-  grunnlag,
-  valg,
-  onEndret,
-  onLukk,
-}: {
-  fagmiljo: string
-  grunnlag: Personalgrunnlag
-  valg: Aktivitetsvalg
-  onEndret: () => void
-  onLukk: () => void
-}) {
-  const fra = valg.slag === 'ny' ? valg.dato : valg.forekomst.opprinnelig! < valg.forekomst.dato ? valg.forekomst.opprinnelig! : valg.forekomst.dato
-  const til = valg.slag === 'ny' ? valg.dato : valg.forekomst.opprinnelig! > valg.forekomst.dato ? valg.forekomst.opprinnelig! : valg.forekomst.dato
-  const hent = useCallback(() => hentAdministrasjon(fagmiljo, fra, til), [fagmiljo, fra, til])
+/** Det vinduet bygger på: forekomsten slik den innloggede ser den (om noen), og administrasjonen for datoene. */
+interface Oppslag {
+  forekomst: Aktivitetsforekomst | null
+  adm: Aktivitetsadministrasjon
+}
+
+const FINNES_IKKE = Symbol('finnes ikke')
+
+export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, onLukk }: Vinduprops) {
+  const id = valg.slag === 'forekomst' ? valg.id : null
+  const { rot, opprinnelig } = id ? delerAv(id) : { rot: null, opprinnelig: valg.dato }
+  const fra = opprinnelig < valg.dato ? opprinnelig : valg.dato
+  const til = opprinnelig > valg.dato ? opprinnelig : valg.dato
+  const hent = useCallback(
+    (): Promise<Oppslag | typeof FINNES_IKKE> =>
+      Promise.all([id ? hentAktiviteter(fagmiljo, valg.dato, valg.dato) : Promise.resolve([]), hentAdministrasjon(fagmiljo, fra, til)]).then(
+        ([liste, adm]) => ({ forekomst: liste.find((f) => f.id === id) ?? null, adm }),
+        (feil: unknown) => (feil instanceof AktivitetFinnesIkke ? FINNES_IKKE : Promise.reject(feil)),
+      ),
+    [fagmiljo, id, valg.dato, fra, til],
+  )
   const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo)
   const mal = useMemo(() => malgruppegrunnlag(grunnlag), [grunnlag])
   const endret = useCallback(() => {
     onEndret()
     void hentPaNytt()
   }, [onEndret, hentPaNytt])
+  const oppslag = tilstand.status === 'klar' ? tilstand.data : null
+  const serie = oppslag && oppslag !== FINNES_IKKE && rot ? raden(oppslag.adm.serier, rot, opprinnelig) : undefined
+  const borte = oppslag === FINNES_IKKE || (oppslag !== null && rot !== null && !serie && !oppslag.forekomst)
+  useEffect(() => {
+    if (borte) onLukk()
+  }, [borte, onLukk])
+
   if (tilstand.status !== 'klar') {
     return (
       <Modallag apen tittel="Aktivitet" ikon="kalender" onLukk={onLukk}>
@@ -84,25 +112,20 @@ function Redigering({
       </Modallag>
     )
   }
-  const adm = tilstand.data
-  const serie = valg.slag === 'forekomst' ? adm.serier.find((s) => s.id === valg.forekomst.serie) : undefined
-  if (valg.slag === 'forekomst' && !serie) {
-    return (
-      <Modallag apen tittel="Aktivitet" ikon="kalender" onLukk={onLukk}>
-        <p className="notis">Aktiviteten er endret eller slettet siden den ble vist.</p>
-      </Modallag>
-    )
-  }
+  if (borte || !oppslag) return null
+  if (rot && !serie) return <Aktivitetsdetalj forekomst={oppslag.forekomst!} onLukk={onLukk} />
+  const adm = oppslag.adm
   return (
     <Aktivitetsredigering
       key={serie ? `${serie.id}:${serie.revisjon}` : 'ny'}
       fagmiljo={fagmiljo}
-      maal={serie && valg.slag === 'forekomst' ? { slag: 'forekomst', serie, opprinnelig: valg.forekomst.opprinnelig! } : { slag: 'ny', dato: fra < adm.i_dag ? adm.i_dag : fra }}
+      maal={serie ? { slag: 'forekomst', serie, opprinnelig } : { slag: 'ny', dato: valg.dato < adm.i_dag ? adm.i_dag : valg.dato }}
       iDag={adm.i_dag}
       kategorier={adm.kategorier}
       stillinger={mal.stillinger}
       personer={mal.personer}
       onEndret={endret}
+      onUtfort={onUtfort}
       onLukk={onLukk}
     />
   )

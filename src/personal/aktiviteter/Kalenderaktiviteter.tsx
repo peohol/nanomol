@@ -5,9 +5,16 @@
  *
  * - **Dag:** en egen seksjon med ikon, tittel og tid, «Ny aktivitet» for
  *   dagen, og vinduet med hele beskrivelsen.
- * - **Uke og helår:** en egen rad øverst i rutenettet, med titlene i uka og
- *   antallet i helåret; forklaringen (`data-hint`) og et trykk viser lista.
- * - **Måned:** titlene under datolinjen i hver dag.
+ * - **Uke og helår:** en egen rad øverst i rutenettet, alltid, med titlene i
+ *   uka og antallet i helåret; forklaringen (`data-hint`) og et trykk viser
+ *   lista. En tom dag fra i dag har «+» for en ny aktivitet den dagen.
+ * - **Måned:** titlene under datolinjen i hver dag, og «+» i en tom dag fra
+ *   i dag.
+ *
+ * Vinduet og dagslista tas vare på over en oppdatering av appen med
+ * fagmiljøet i navnet, og vinduet holder bare identiteten
+ * (`Aktivitetsvindu`). En utført kommando står i kalenderens angreliste
+ * (`useAktivitetsangring`).
  *
  * `Aktivitetskilde` henter forekomstene som angår den innloggede for
  * tidsrommet kalenderen viser, bare med funksjonen `personal-aktiviteter`,
@@ -23,20 +30,23 @@ import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Personalgrunnlag } from '../grunnlag'
+import { tidssoneFor } from '../kalender/data'
 import { KIkon, Knapp } from '../kalender/deler'
+import { useDagensDato } from '../kalender/klokke'
 import { dato } from '../kalender/visning'
+import { useAktivitetsangring } from './angring'
 import { AKTIVITETSFUNKSJON } from './api'
 import { Aktivitetsrad } from './Aktivitetsrad'
-import { Aktivitetsvindu, type Aktivitetsvalg } from './Aktivitetsvindu'
+import { Aktivitetsvindu, forekomstvalg, type Aktivitetsvalg } from './Aktivitetsvindu'
 import { useAktiviteter } from './hent'
 import { kategoriikon } from './visning'
 import './aktiviteter.css'
 
 interface Aktivitetsflate {
+  /** I dag i fagmiljøets tidssone: en ny aktivitet kan legges inn fra da. */
+  iDag: IsoDate
   /** Forekomstene som pågår på datoen, i fast rekkefølge. */
   paDag: (dag: IsoDate) => readonly Aktivitetsforekomst[]
-  /** Om noen forekomst pågår i dagene. */
-  noenI: (dager: readonly IsoDate[]) => boolean
   apne: (v: Aktivitetsvalg) => void
   /** Lista for en dag (uke og helår), med åpning av hver. */
   visDag: (dag: IsoDate) => void
@@ -74,23 +84,26 @@ export function Aktivitetskilde(props: Kildeprops) {
 function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
   const [tidsrom, settTidsrom] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const tilstand = useAktiviteter(fagmiljo, tidsrom?.fra ?? null, tidsrom?.til ?? null)
-  const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>('kalenderaktiviteter/vindu', null)
-  const [dagliste, settDagliste] = useBevart<IsoDate | null>('kalenderaktiviteter/dagliste', null)
+  const iDag = useDagensDato(useMemo(() => tidssoneFor(grunnlag, fagmiljo), [grunnlag, fagmiljo]))
+  const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`kalenderaktiviteter/${fagmiljo}/vindu`, null)
+  const [dagliste, settDagliste] = useBevart<IsoDate | null>(`kalenderaktiviteter/${fagmiljo}/dagliste`, null)
   const forekomster = tilstand.status === 'klar' ? tilstand.forekomster : TOM
   const indeks = useMemo(() => perDato(forekomster), [forekomster])
   const vis = useCallback((fra: IsoDate, til: IsoDate) => settTidsrom((t) => (t?.fra === fra && t.til === til ? t : { fra, til })), [])
   const hentPaNytt = tilstand.hentPaNytt
   const verdi = useMemo<Aktivitetsflate>(
     () => ({
+      iDag,
       paDag: (dag) => indeks.get(dag) ?? TOM,
-      noenI: (dager) => dager.some((d) => indeks.has(d)),
       apne: settVindu,
       visDag: settDagliste,
       vis,
     }),
-    [indeks, vis],
+    [iDag, indeks, vis, settVindu, settDagliste],
   )
   const endret = useCallback(() => void hentPaNytt(), [hentPaNytt])
+  const { utfort, melding } = useAktivitetsangring(fagmiljo, endret)
+  const lukk = useCallback(() => settVindu(null), [settVindu])
   if (tilstand.status === 'skjult') return <>{children}</>
   return (
     <Kontekst.Provider value={verdi}>
@@ -98,13 +111,15 @@ function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
       {dagliste && !vindu && (
         <Dagliste
           dag={dagliste}
+          iDag={iDag}
           forekomster={verdi.paDag(dagliste)}
-          onApne={(f) => settVindu({ slag: 'forekomst', forekomst: f })}
+          onApne={(f) => settVindu(forekomstvalg(f))}
           onNy={() => settVindu({ slag: 'ny', dato: dagliste })}
           onLukk={() => settDagliste(null)}
         />
       )}
-      {vindu && <Aktivitetsvindu fagmiljo={fagmiljo} grunnlag={grunnlag} valg={vindu} onEndret={endret} onLukk={() => settVindu(null)} />}
+      {vindu && <Aktivitetsvindu fagmiljo={fagmiljo} grunnlag={grunnlag} valg={vindu} onEndret={endret} onUtfort={utfort} onLukk={lukk} />}
+      {melding}
     </Kontekst.Provider>
   )
 }
@@ -112,12 +127,14 @@ function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
 /** Lista for en dag fra uka eller helåret: hver aktivitet åpnes, og en ny kan lages for dagen. */
 function Dagliste({
   dag,
+  iDag,
   forekomster,
   onApne,
   onNy,
   onLukk,
 }: {
   dag: IsoDate
+  iDag: IsoDate
   forekomster: readonly Aktivitetsforekomst[]
   onApne: (f: Aktivitetsforekomst) => void
   onNy: () => void
@@ -134,11 +151,13 @@ function Dagliste({
       ) : (
         <p className="oppsummering__tom">Ingen aktiviteter denne dagen.</p>
       )}
-      <div className="aktiviteter__ny">
-        <Knapp ikon="aktiviteter" onClick={onNy}>
-          Ny aktivitet
-        </Knapp>
-      </div>
+      {dag >= iDag ? (
+        <div className="aktiviteter__ny">
+          <Knapp ikon="aktiviteter" onClick={onNy}>
+            Ny aktivitet
+          </Knapp>
+        </div>
+      ) : null}
     </Modallag>
   )
 }
@@ -153,7 +172,7 @@ export function AktiviteterForDag({ dag, iDag }: { dag: IsoDate; iDag: IsoDate }
       {liste.length ? (
         <ul className="aktiviteter__liste">
           {liste.map((f) => (
-            <Aktivitetsrad key={f.id} forekomst={f} onApne={(x) => flate.apne({ slag: 'forekomst', forekomst: x })} />
+            <Aktivitetsrad key={f.id} forekomst={f} onApne={(x) => flate.apne(forekomstvalg(x))} />
           ))}
         </ul>
       ) : null}
@@ -171,12 +190,37 @@ const forklaring = (dag: IsoDate, liste: readonly Aktivitetsforekomst[]) =>
   [dato.langAar(dag), ...liste.map((f) => `${f.tittel} (${aktivitetstid(f, dag).toLowerCase()})`)].join('\n')
 
 /**
- * Raden øverst i rutenettet for uka (titlene) og helåret (antallet, `kompakt`).
- * Vises bare når noe pågår i dagene, så den ikke tar plass ellers.
+ * «+» for en ny aktivitet i en tom dag fra i dag. I helåret og måneden kan
+ * den ikke tas med Tab (der er det mange; dagsvisningen og dagslista har
+ * knappen), men pekeren og et trykk når den.
+ */
+function NyIDag({ dag, mange }: { dag: IsoDate; mange?: boolean }) {
+  const flate = useAktivitetsflate()
+  if (!flate || dag < flate.iDag) return null
+  return (
+    <button
+      type="button"
+      className="kalakt__ny"
+      tabIndex={mange ? -1 : undefined}
+      data-hint={`Ny aktivitet ${dato.langAar(dag)}`}
+      aria-label={`Ny aktivitet, ${dato.langAar(dag)}`}
+      onClick={(e) => {
+        e.stopPropagation()
+        flate.apne({ slag: 'ny', dato: dag })
+      }}
+    >
+      <span aria-hidden="true">+</span>
+    </button>
+  )
+}
+
+/**
+ * Raden øverst i rutenettet for uka (titlene) og helåret (antallet, `kompakt`),
+ * alltid, så en ny aktivitet kan legges inn fra en tom dag.
  */
 export function AktivitetsradRutenett({ dager, kompakt, klasse }: { dager: readonly IsoDate[]; kompakt?: boolean; klasse?: (dag: IsoDate) => string }) {
   const flate = useAktivitetsflate()
-  if (!flate || !flate.noenI(dager)) return null
+  if (!flate) return null
   return (
     <tr className={`kalakt kalakt--rad${kompakt ? ' kalakt--kompakt' : ''}`}>
       <th scope="row" className="radhode kalakt__hode">
@@ -193,7 +237,7 @@ export function AktivitetsradRutenett({ dager, kompakt, klasse }: { dager: reado
                 className="kalakt__dag"
                 data-hint={forklaring(d, liste)}
                 aria-label={`${liste.length} ${liste.length === 1 ? 'aktivitet' : 'aktiviteter'}, ${dato.langAar(d)}`}
-                onClick={() => (liste.length === 1 && !kompakt ? flate.apne({ slag: 'forekomst', forekomst: liste[0]! }) : flate.visDag(d))}
+                onClick={() => (liste.length === 1 && !kompakt ? flate.apne(forekomstvalg(liste[0]!)) : flate.visDag(d))}
               >
                 {kompakt ? (
                   <span className="kalakt__antall">{liste.length}</span>
@@ -207,7 +251,9 @@ export function AktivitetsradRutenett({ dager, kompakt, klasse }: { dager: reado
                 )}
                 {!kompakt && liste.length > 2 ? <span className="kalakt__mer">+{liste.length - 2}</span> : null}
               </button>
-            ) : null}
+            ) : (
+              <NyIDag dag={d} mange={kompakt} />
+            )}
           </td>
         )
       })}
@@ -220,14 +266,14 @@ export function AktiviteterIManed({ dag }: { dag: IsoDate }) {
   const flate = useAktivitetsflate()
   if (!flate) return null
   const liste = flate.paDag(dag)
-  if (!liste.length) return null
+  if (!liste.length) return <NyIDag dag={dag} mange />
   return (
     <button
       type="button"
       className="kalakt kalakt--maned"
       data-hint={forklaring(dag, liste)}
       aria-label={`${liste.length} ${liste.length === 1 ? 'aktivitet' : 'aktiviteter'}, ${dato.langAar(dag)}`}
-      onClick={() => (liste.length === 1 ? flate.apne({ slag: 'forekomst', forekomst: liste[0]! }) : flate.visDag(dag))}
+      onClick={() => (liste.length === 1 ? flate.apne(forekomstvalg(liste[0]!)) : flate.visDag(dag))}
     >
       {liste.slice(0, 2).map((f) => (
         <span key={f.id} className="kalakt__brikke">

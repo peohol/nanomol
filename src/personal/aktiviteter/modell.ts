@@ -37,17 +37,27 @@ export function nyttUtkast(dato: IsoDate, kategorier: readonly Aktivitetskategor
   }
 }
 
+/** Unntaket `endret` for forekomsten med den opprinnelige datoen, om den er endret for seg. */
+export const endring = (s: Aktivitetsserie, opprinnelig: IsoDate) => s.unntak.find((x) => x.dato === opprinnelig && x.art === 'endret')
+
+/**
+ * Datoen forekomsten faktisk har: den nye datoen når den er endret for seg,
+ * datoen raden har når den står for seg selv (`opprinnelig` på raden), og
+ * ellers den opprinnelige.
+ */
+export const effektivDato = (s: Aktivitetsserie, opprinnelig: IsoDate): IsoDate => endring(s, opprinnelig)?.ny_dato ?? (s.regel ? opprinnelig : s.start)
+
 /**
  * Utkastet for forekomsten med den opprinnelige datoen i segmentet: seriens
  * felt, med det et `endret`-unntak overstyrer.
  */
 export function utkastFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivitetsinndata {
-  const u = s.unntak.find((x) => x.dato === opprinnelig && x.art === 'endret')
+  const u = endring(s, opprinnelig)
   return {
     kategori: (u?.kategori ?? s.kategori).nokkel,
     tittel: u?.tittel ?? s.tittel,
     beskrivelse: u ? u.beskrivelse : s.beskrivelse,
-    start: u?.ny_dato ?? opprinnelig,
+    start: effektivDato(s, opprinnelig),
     dager: u?.dager ?? s.dager,
     fra: u ? u.fra : s.fra,
     til: u ? u.til : s.til,
@@ -68,24 +78,30 @@ export function forsteFraIDag(s: Aktivitetsserie, iDag: IsoDate): IsoDate | null
 }
 
 /**
- * Valgene for en endring av forekomsten: ingen før i dag, bare «Hele» for en
- * enkelt aktivitet, og uten «Bare denne» når gjentakelsen er endret (en
- * forekomst har ingen egen gjentakelse).
+ * Valgene for en endring av forekomsten: ingen når den faktiske datoen er før
+ * i dag, bare «Hele» for en enkelt aktivitet, og uten «Bare denne» når
+ * gjentakelsen er endret (en forekomst har ingen egen gjentakelse).
  */
 export function omfangForEndring(s: Aktivitetsserie, opprinnelig: IsoDate, utkast: Aktivitetsinndata, iDag: IsoDate): Endringsomfang[] {
-  const valg = tillatteOmfang(s.regel !== null, opprinnelig, opprinnelig, iDag)
+  const valg = omfangForSletting(s, opprinnelig, iDag)
   return sammeRegel(s.regel, utkast.regel) ? valg : valg.filter((o) => o !== 'bare_denne')
 }
 
-/** Valgene for en sletting av forekomsten. */
+/** Valgene for en sletting av forekomsten, etter datoen den faktisk har. */
 export const omfangForSletting = (s: Aktivitetsserie, opprinnelig: IsoDate, iDag: IsoDate): Endringsomfang[] =>
-  tillatteOmfang(s.regel !== null, opprinnelig, opprinnelig, iDag)
+  tillatteOmfang(s.regel !== null, opprinnelig, effektivDato(s, opprinnelig), iDag)
+
+/** Kan forekomsten følge serien igjen (unntaket fjernes)? Bare fra i dag, som `personal_gjenopprett_aktivitet`. */
+export const kanFolgeSerien = (s: Aktivitetsserie, opprinnelig: IsoDate, iDag: IsoDate): boolean =>
+  s.regel !== null && opprinnelig >= iDag && effektivDato(s, opprinnelig) >= iDag && s.unntak.some((u) => u.dato === opprinnelig)
 
 /**
  * Det som sendes for valget. «Bare denne» er forekomsten uten gjentakelse.
- * «Hele serien» begynner ved den første forekomsten fra i dag så lenge
- * datoen ikke er endret, så serien står der den sto; en ny dato gir et nytt
- * anker. «Denne og alle fremtidige» begynner på datoen i utkastet.
+ * Så lenge datoen ikke er endret, står serien der den sto: «Hele serien»
+ * sender den første forekomsten fra i dag i delen som ble åpnet, og «Denne
+ * og alle fremtidige» den opprinnelige datoen (også for en forekomst som er
+ * flyttet for seg), så databasen ser at bare innholdet er endret og hver del
+ * beholder takten sin. En ny dato gir et nytt anker.
  */
 export function tilLagring(
   s: Aktivitetsserie,
@@ -93,10 +109,38 @@ export function tilLagring(
   utkast: Aktivitetsinndata,
   omfang: Endringsomfang,
   iDag: IsoDate,
+  opprinnelig: IsoDate,
 ): Aktivitetsinndata {
   if (omfang === 'bare_denne') return { ...utkast, regel: null }
-  if (omfang === 'hele' && s.regel && utkast.start === vist.start) return { ...utkast, start: forsteFraIDag(s, iDag) ?? utkast.start }
-  return utkast
+  if (!s.regel || utkast.start !== vist.start) return utkast
+  if (omfang === 'hele') return { ...utkast, start: forsteFraIDag(s, iDag) ?? utkast.start }
+  return { ...utkast, start: opprinnelig }
+}
+
+/**
+ * Hvor langt «Denne og alle fremtidige» og «Hele serien» faktisk gjelder for
+ * den innloggede (§2.1): til dagen før et senere segment med en eier hen ikke
+ * kan administrere, eller ingenting når hele resten av serien er med.
+ */
+export const omfangsgrense = (s: Aktivitetsserie): IsoDate | null => (s.grense ? addDays(s.grense, -1) : null)
+
+/**
+ * Forekomstene raden har med en dato i tidsrommet, etter datoen de faktisk
+ * har: en slettet er borte, en flyttet står på den nye datoen (også inn i
+ * tidsrommet fra en dato utenfor), og en rad som står for seg selv, på sin.
+ * Stigende etter datoen.
+ */
+export function forekomsterI(s: Aktivitetsserie, fra: IsoDate, til: IsoDate): { opprinnelig: IsoDate; dato: IsoDate }[] {
+  if (!s.regel) return s.start >= fra && s.start <= til ? [{ opprinnelig: s.opprinnelig ?? s.start, dato: s.start }] : []
+  const kandidater = new Set([...segmentdatoer(s, fra, til), ...s.unntak.filter((u) => u.art === 'endret' && u.ny_dato! >= fra && u.ny_dato! <= til).map((u) => u.dato)])
+  return [...kandidater]
+    .flatMap((o) => {
+      const u = s.unntak.find((x) => x.dato === o)
+      if (u?.art === 'slettet') return []
+      const dato = u?.ny_dato ?? o
+      return dato >= fra && dato <= til ? [{ opprinnelig: o, dato }] : []
+    })
+    .sort((a, b) => (a.dato < b.dato ? -1 : a.dato > b.dato ? 1 : 0))
 }
 
 /** Sluttdatoen for et utkast over flere dager. */

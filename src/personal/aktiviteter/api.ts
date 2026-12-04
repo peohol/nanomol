@@ -53,7 +53,7 @@ export const hentAdministrasjon = (fagmiljo: string, fra: IsoDate, til: IsoDate)
 export interface Loggrad {
   id: number
   tid: string
-  handling: 'opprettet' | 'endret' | 'slettet' | 'gjenopprettet' | 'overfort'
+  handling: 'opprettet' | 'endret' | 'slettet' | 'gjenopprettet' | 'overfort' | 'angret'
   omfang: Endringsomfang | null
   dato: IsoDate | null
   aktor: { id: string; navn?: string } | null
@@ -62,11 +62,19 @@ export interface Loggrad {
 export const hentLogg = (fagmiljo: string, rot: string): Promise<Loggrad[]> =>
   kall<unknown>('personal_aktivitetslogg', { fagmiljo, rot }).then(liste<Loggrad>)
 
-/** Svaret på en kommando: segmentene i roten slik de står etter den. */
-type Segmenter = Aktivitetsserie[]
+/**
+ * Svaret på en kommando: radene i roten den innloggede kan administrere
+ * etter den, og loggføringen, som angre og gjør om viser til.
+ */
+export interface Kommandosvar {
+  serier: Aktivitetsserie[]
+  logg: number
+}
 
-export const opprettAktivitet = (fagmiljo: string, aktivitet: Aktivitetsinndata): Promise<Aktivitetsserie> =>
-  kall('personal_opprett_aktivitet', { fagmiljo, aktivitet })
+const kommando = (funksjon: string, argumenter: Record<string, unknown>): Promise<Kommandosvar> =>
+  kall<Partial<Kommandosvar> | null>(funksjon, argumenter).then((s) => ({ serier: liste<Aktivitetsserie>(s?.serier), logg: Number(s?.logg) }))
+
+export const opprettAktivitet = (fagmiljo: string, aktivitet: Aktivitetsinndata): Promise<Kommandosvar> => kommando('personal_opprett_aktivitet', { fagmiljo, aktivitet })
 
 /** Hvilken serie og revisjon en kommando gjelder, og datoen (forekomsten) for et omfang. */
 export interface Aktivitetsmaal {
@@ -74,15 +82,23 @@ export interface Aktivitetsmaal {
   revisjon: number
 }
 
-export const endreAktivitet = (fagmiljo: string, m: Aktivitetsmaal, omfang: Endringsomfang, dato: IsoDate | null, aktivitet: Aktivitetsinndata): Promise<Segmenter> =>
-  kall<unknown>('personal_endre_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, omfang, dato, aktivitet }).then(liste<Aktivitetsserie>)
+export const endreAktivitet = (fagmiljo: string, m: Aktivitetsmaal, omfang: Endringsomfang, dato: IsoDate | null, aktivitet: Aktivitetsinndata): Promise<Kommandosvar> =>
+  kommando('personal_endre_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, omfang, dato, aktivitet })
 
-export const slettAktivitet = (fagmiljo: string, m: Aktivitetsmaal, omfang: Endringsomfang, dato: IsoDate | null): Promise<Segmenter> =>
-  kall<unknown>('personal_slett_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, omfang, dato }).then(liste<Aktivitetsserie>)
+export const slettAktivitet = (fagmiljo: string, m: Aktivitetsmaal, omfang: Endringsomfang, dato: IsoDate | null): Promise<Kommandosvar> =>
+  kommando('personal_slett_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, omfang, dato })
 
-/** Fjerner unntaket for forekomsten, så den følger serien igjen (angring av «Bare denne»). */
-export const gjenopprettAktivitet = (fagmiljo: string, m: Aktivitetsmaal, dato: IsoDate): Promise<Segmenter> =>
-  kall<unknown>('personal_gjenopprett_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, dato }).then(liste<Aktivitetsserie>)
+/** Fjerner unntaket for forekomsten, så den følger serien igjen. */
+export const gjenopprettAktivitet = (fagmiljo: string, m: Aktivitetsmaal, dato: IsoDate): Promise<Kommandosvar> =>
+  kommando('personal_gjenopprett_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, dato })
 
-export const overforAktivitet = (fagmiljo: string, m: Aktivitetsmaal, fra: IsoDate, nyEier: string): Promise<Segmenter> =>
-  kall<unknown>('personal_overfor_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, fra, ny_eier: nyEier }).then(liste<Aktivitetsserie>)
+export const overforAktivitet = (fagmiljo: string, m: Aktivitetsmaal, fra: IsoDate, nyEier: string): Promise<Kommandosvar> =>
+  kommando('personal_overfor_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, fra, ny_eier: nyEier })
+
+/**
+ * Angrer kommandoen med loggføringen `logg` (eller gjør om en angring) som en
+ * ny kommando. Databasen avviser den når serien er endret siden (`PT409`),
+ * når endringen gjaldt en dato før i dag, eller uten myndighet over alt den
+ * rører.
+ */
+export const angreAktivitet = (fagmiljo: string, logg: number): Promise<Kommandosvar> => kommando('personal_angre_aktivitet', { fagmiljo, logg })

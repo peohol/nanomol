@@ -132,6 +132,20 @@ export interface Aktivitetsserie {
   opprettet_kl: string;
   endret_kl: string;
   unntak: Aktivitetsunntak[];
+  /**
+   * En flyttet forekomst som står for seg selv etter en deling, sletting
+   * eller overføring: den opprinnelige datoen i serien (identiteten er
+   * `<rot>:<opprinnelig>`). Raden har da ingen regel, og `start` er datoen
+   * den faktisk har.
+   */
+  opprinnelig: IsoDate | null;
+  /**
+   * Den første dagen i et senere segment den innloggede ikke kan
+   * administrere: «denne og alle fremtidige» og «hele serien» gjelder bare
+   * fram dit (§2.1). Tom for den lokale administratoren og når ingen slik
+   * finnes; ikke i loggen.
+   */
+  grense?: IsoDate | null;
 }
 
 /** Svaret fra `public.personal_aktivitetsserier`. */
@@ -312,12 +326,16 @@ export function segmentforekomster(s: Aktivitetsserie, fra: IsoDate, til: IsoDat
 
 /**
  * Valgene i «Bare denne / Denne og alle fremtidige / Hele serien» for en
- * forekomst (§9.3): ingen for en forekomst før i dag, bare «Hele» for en
- * enkelt aktivitet, og ellers alle tre.
+ * forekomst (§9.3) med den opprinnelige datoen og datoen den faktisk har:
+ * ingen når den faktiske datoen er før i dag, bare «Hele» for en enkelt
+ * aktivitet, uten «Denne og alle fremtidige» når den opprinnelige datoen
+ * er før i dag (serien deles der), og ellers alle tre.
  */
 export function tillatteOmfang(gjentas: boolean, opprinnelig: IsoDate, dato: IsoDate, iDag: IsoDate): Endringsomfang[] {
-  if (opprinnelig < iDag || dato < iDag) return [];
-  return gjentas ? ['bare_denne', 'fremtidige', 'hele'] : ['hele'];
+  if (dato < iDag) return [];
+  if (!gjentas) return ['hele'];
+  // En forekomst som er flyttet fra en dato før i dag, kan endres for seg, og serien fra i dag.
+  return opprinnelig < iDag ? ['bare_denne', 'hele'] : ['bare_denne', 'fremtidige', 'hele'];
 }
 
 /** Er medarbeideren i målgruppen, med stillingen hen har den dagen (som `personal.angaar`)? */

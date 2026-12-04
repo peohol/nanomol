@@ -385,14 +385,35 @@ describe('seriene (§9.3)', () => {
     expect((await mine(k.Ola, iDag, addDays(iDag, 120))).filter((f) => f.tittel.startsWith('Fase'))).toEqual([])
   })
 
-  it('krever myndighet over senere segmenter og avviser en ny gjentakelse over et bytte av eier', async () => {
+  it('gjelder bare delen den innloggede kan administrere, og sier hvor langt den går', async () => {
+    const start = addDays(iDag, 1)
+    const regel = ukentlig([ukedag(start)])
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Eierdel', start, regel: regel as never }))
+    await overfor(k.Ada, s, addDays(start, 14), k.Ola)
+    const [kari0] = (await serier(k.Kari)).serier.filter((x) => x.rot === s.rot)
+    expect(kari0!.grense).toBe(addDays(start, 14))
+    // Karis nye gjentakelse fra uke to gjelder hennes del, og Olas står.
+    const ny = ukentlig([ukedag(addDays(start, 1))])
+    const kari = await endre(k.Kari, kari0!, 'fremtidige', addDays(start, 7), aktivitet({ tittel: 'Karis takt', start: addDays(start, 8), regel: ny as never }))
+    expect(kari.map((x) => [x.tittel, x.slutt])).toEqual([
+      ['Eierdel', addDays(start, 6)],
+      ['Karis takt', addDays(start, 13)],
+    ])
+    const liste = await mine(k.Kari, iDag, addDays(start, 27))
+    expect(datoer(liste, 'Karis takt')).toEqual([addDays(start, 8)])
+    expect(datoer(liste, 'Eierdel')).toEqual([start, addDays(start, 14), addDays(start, 21)])
+    // «Hele serien» fra den senere delen hennes sletter delene hennes fra i dag, ikke Olas.
+    expect(await slett(k.Kari, kari[1]!, 'hele', null)).toEqual([])
+    expect(datoer(await mine(k.Kari, iDag, addDays(start, 27)), 'Eierdel')).toEqual([addDays(start, 14), addDays(start, 21)])
+    expect((await serier(k.Ola)).serier.filter((x) => x.rot === s.rot).map((x) => [x.tittel, x.grense])).toEqual([['Eierdel', null]])
+  })
+
+  it('avviser en ny gjentakelse over et bytte av eier for administratoren, og tar ellers hele roten', async () => {
     const start = addDays(iDag, 1)
     const regel = ukentlig([ukedag(start)])
     const s = await opprett(k.Kari, aktivitet({ tittel: 'Eierbytte', start, regel: regel as never }))
     const [k0] = await overfor(k.Ada, s, addDays(start, 14), k.Ola)
-    // Kari eier bare det første segmentet, og kan ikke ta med Olas.
-    expect((await endreFeil(k.Kari, k0!, 'fremtidige', addDays(start, 7), aktivitet({ tittel: 'Kari', start: addDays(start, 7), regel: regel as never })))?.code).toBe('42501')
-    expect(await p.feilkode(k.Kari, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q, k0!.id, k0!.revisjon, 'fremtidige', addDays(start, 7)])).toBe('42501')
+    expect(k0!.grense).toBeNull()
     // Den lokale administratoren kan ikke flytte gjentakelsen over byttet, men kan endre teksten.
     const annen = ukentlig([ukedag(addDays(start, 1))])
     expect((await endreFeil(k.Ada, k0!, 'fremtidige', addDays(start, 7), aktivitet({ start: addDays(start, 8), regel: annen as never })))?.code).toBe('22023')
@@ -539,8 +560,8 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
     const start = addDays(iDag, 1)
     const uke = (n: number) => addDays(start, 7 * n)
     let s = await opprett(eier, aktivitet({ tittel, start, regel: ukentlig([ukedag(start)]) as never }))
-    ;[s] = await endre(eier, s, 'bare_denne', uke(0), aktivitet({ tittel: `${tittel} fram`, start: addDays(uke(3), 1) }))
-    ;[s] = await endre(eier, s, 'bare_denne', uke(4), aktivitet({ tittel: `${tittel} tilbake`, start: addDays(uke(1), 1) }))
+    s = (await endre(eier, s, 'bare_denne', uke(0), aktivitet({ tittel: `${tittel} fram`, start: addDays(uke(3), 1) })))[0]!
+    s = (await endre(eier, s, 'bare_denne', uke(4), aktivitet({ tittel: `${tittel} tilbake`, start: addDays(uke(1), 1) })))[0]!
     return { s: s!, uke }
   }
   const omraade = (person: string) => mine(person, iDag, addDays(iDag, 70))
@@ -608,13 +629,13 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
     let s = await tidligereSerie(k.Ola, start, { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }, { tittel: 'Utsatt' })
     await flyttRett(s.id, addDays(iDag, -7), addDays(iDag, 2), 'Utsatt til senere')
     s = (await serier(k.Ola, start, addDays(iDag, 30))).serier.find((x) => x.id === s.id)!
-    ;[s] = await endre(k.Ola, s, 'bare_denne', addDays(iDag, -7), aktivitet({ tittel: 'Utsatt igjen', start: addDays(iDag, 3) }))
+    s = (await endre(k.Ola, s, 'bare_denne', addDays(iDag, -7), aktivitet({ tittel: 'Utsatt igjen', start: addDays(iDag, 3) })))[0]!
     const f = (await mine(k.Ola, start, addDays(iDag, 7))).find((x) => x.tittel === 'Utsatt igjen')!
     expect([f.id, f.dato]).toEqual([`${s!.rot}:${addDays(iDag, -7)}`, addDays(iDag, 3)])
     // Ikke til en dato før i dag, og ikke en forekomst som faktisk er før i dag.
     expect((await endreFeil(k.Ola, s!, 'bare_denne', addDays(iDag, -7), aktivitet({ start: addDays(iDag, -1) })))?.code).toBe('22023')
     expect((await endreFeil(k.Ola, s!, 'bare_denne', start, aktivitet({ start: addDays(iDag, 4) })))?.code).toBe('22023')
-    ;[s] = await slett(k.Ola, s!, 'bare_denne', addDays(iDag, -7))
+    s = (await slett(k.Ola, s!, 'bare_denne', addDays(iDag, -7)))[0]!
     expect(datoer(await mine(k.Ola, start, addDays(iDag, 7)), 'Utsatt igjen')).toEqual([])
     // Den kan ikke følge serien igjen: den opprinnelige datoen er passert.
     expect(await p.feilkode(k.Ola, 'select public.personal_gjenopprett_aktivitet($1, $2, $3, $4)', [Q, s!.id, s!.revisjon, addDays(iDag, -7)])).toBe('22023')
@@ -690,7 +711,7 @@ describe('loggen, kontoslettingen og oppbevaringen (A-AKT-07)', () => {
     const slettes = await opprettBruker(p.db, { brukernavn: 'test.akt.slettes', fornavn: 'Siri', etternavn: 'Testesen', rolle: 'user' })
     await opprettMedlem(p.db, slettes, Q, { primaer: true })
     let s = await opprett(slettes, aktivitet({ tittel: 'Siris møte', start: addDays(iDag, 10), malgruppe: { type: 'personer', personer: [m.Ola!] } }))
-    ;[s] = await endre(slettes, s, 'hele', null, aktivitet({ tittel: 'Siris møte', start: addDays(iDag, 11), malgruppe: { type: 'personer', personer: [m.Ola!] } }))
+    s = (await endre(slettes, s, 'hele', null, aktivitet({ tittel: 'Siris møte', start: addDays(iDag, 11), malgruppe: { type: 'personer', personer: [m.Ola!] } })))[0]!
     const bilder = async () =>
       (await p.db.query<{ t: string }>(`select coalesce(string_agg(coalesce(foer::text, '') || etter::text, ''), '') as t from personal.aktivitetslogg where rot = $1`, [s.rot])).rows[0]!.t
     expect(await bilder()).toContain(slettes)

@@ -2,7 +2,9 @@
  * Det administrasjonen gjør med en serie utover å endre den (#701, B3):
  * historikken (A-AKT-07, bare for eieren og den lokale administratoren) og
  * overføringen av eierskapet fra en dato (A-AKT-04, bare den lokale
- * administratoren). Serveren kontrollerer begge på nytt.
+ * administratoren). Serveren kontrollerer begge på nytt. Valgene i
+ * overføringen tas vare på over en oppdatering av appen, og overføringen kan
+ * angres som de andre kommandoene.
  */
 import { useCallback, useId, useState } from 'react'
 import type { Aktivitetsserie } from '@delt/personal/aktiviteter'
@@ -11,8 +13,10 @@ import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { useHenting } from '../../hooks/useHenting'
+import { useBevart } from '../../oppdatering/Bevaring'
 import { STANDARD_TIDSSONE } from '../kalender/data'
 import { hentMedlemmer } from '../kommandoer'
+import { aktivitetslabel, type Utfort } from './angring'
 import { hentLogg, overforAktivitet, type Loggrad } from './api'
 
 const HANDLING: Record<Loggrad['handling'], string> = {
@@ -21,6 +25,7 @@ const HANDLING: Record<Loggrad['handling'], string> = {
   slettet: 'Slettet',
   gjenopprettet: 'Følger serien igjen',
   overfort: 'Eierskapet overført',
+  angret: 'Angret eller gjort om',
 }
 const OMFANG: Record<NonNullable<Loggrad['omfang']>, string> = { bare_denne: 'bare denne', fremtidige: 'denne og alle fremtidige', hele: 'hele serien' }
 
@@ -45,7 +50,7 @@ export function Aktivitetslogg({ fagmiljo, serie, onLukk }: { fagmiljo: string; 
               <span className="aktivitet__loggtid">{tidspunkt.format(new Date(r.tid))}</span>
               <span>
                 {HANDLING[r.handling]}
-                {r.omfang && r.handling !== 'opprettet' && r.handling !== 'overfort' ? ` (${OMFANG[r.omfang]}${r.dato ? ` fra ${formatDateNo(r.dato)}` : ''})` : ''}
+                {r.omfang && r.handling !== 'opprettet' && r.handling !== 'overfort' && r.handling !== 'angret' ? ` (${OMFANG[r.omfang]}${r.dato ? ` fra ${formatDateNo(r.dato)}` : ''})` : ''}
                 {r.handling === 'overfort' && r.dato ? ` fra ${formatDateNo(r.dato)}` : ''}
               </span>
               <span className="aktivitet__loggaktor">{r.aktor?.navn ?? 'Slettet konto'}</span>
@@ -63,19 +68,23 @@ export function Overforing({
   serie,
   iDag,
   onEndret,
+  onUtfort,
   onLukk,
 }: {
   fagmiljo: string
   serie: Aktivitetsserie
   iDag: IsoDate
   onEndret: () => void
+  onUtfort?: Utfort
   onLukk: () => void
 }) {
   const id = useId()
   const hent = useCallback(() => hentMedlemmer(fagmiljo), [fagmiljo])
   const { tilstand } = useHenting(hent, fagmiljo)
-  const [eier, settEier] = useState('')
-  const [fra, settFra] = useState(iDag)
+  const navn = `aktiviteter/${fagmiljo}/overfor/${serie.id}`
+  const [eier, settEier] = useBevart(`${navn}/eier`, '')
+  const [valgtFra, settFra] = useBevart(`${navn}/fra`, iDag)
+  const fra = valgtFra < iDag ? iDag : valgtFra
   const [feil, settFeil] = useState<string | null>(null)
   const [arbeider, settArbeider] = useState(false)
   const kandidater = tilstand.status === 'klar' ? tilstand.data.filter((m) => m.bruker !== serie.eier?.id) : []
@@ -84,8 +93,11 @@ export function Overforing({
     settArbeider(true)
     settFeil(null)
     try {
-      await overforAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, fra, eier)
+      const svar = await overforAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, fra, eier)
+      settEier('')
+      settFra(iDag)
       onEndret()
+      onUtfort?.(svar, aktivitetslabel('Overført', serie.tittel), 'Eierskapet er overført.')
       onLukk()
     } catch (e) {
       settFeil(e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.')

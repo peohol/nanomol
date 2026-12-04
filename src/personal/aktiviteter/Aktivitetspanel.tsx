@@ -8,8 +8,9 @@
  * - **Dagen:** fagmiljøets «i dag», i tidssonen fra oppsettet, uavhengig av
  *   datoen som er valgt i kalenderen. Skifter ved midnatt.
  * - **Rader:** kategoriens ikon fra appens register, tittelen, kategorien og
- *   tiden. En rad åpner aktiviteten i det samme vinduet som i kalenderen;
- *   «Alle aktiviteter» fører til fanen.
+ *   tiden. En rad åpner aktiviteten i det samme vinduet som i kalenderen
+ *   (bevart med fagmiljøet i navnet, og bare identiteten); en endring der
+ *   kan angres i meldingen nederst. «Alle aktiviteter» fører til fanen.
  * - **Ferskt og skjermet:** som de andre flatene (`useAktiviteter`): dørklokken
  *   henter på nytt, og svarer databasen at aktivitetene eller kalenderen ikke
  *   finnes, vises ikke panelet. Ingen telling eller rad for noe den
@@ -27,7 +28,8 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { FinnesIkke, hentGrunnlag } from '../grunnlag'
 import { tidssoneFor } from '../kalender/data'
 import { useDagensDato } from '../kalender/klokke'
-import { Aktivitetsvindu, type Aktivitetsvalg } from './Aktivitetsvindu'
+import { useAktivitetsangring } from './angring'
+import { Aktivitetsvindu, forekomstvalg, type Aktivitetsvalg } from './Aktivitetsvindu'
 import { useAktiviteter } from './hent'
 import { appikon, iKategori } from './visning'
 import './aktiviteter.css'
@@ -48,7 +50,7 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
   const g = grunnlag.status === 'klar' ? grunnlag.data : null
   const iDag = useDagensDato(useMemo(() => (g ? tidssoneFor(g, fagmiljo.id) : null), [g, fagmiljo.id]))
   const aktiviteter = useAktiviteter(g ? fagmiljo.id : null, iDag, iDag)
-  const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`aktivitetspanel/${kategori ?? 'alle'}/vindu`, null)
+  const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`aktivitetspanel/${fagmiljo.id}/${kategori ?? 'alle'}/vindu`, null)
   const hendelser = useMemo((): Hendelse[] => {
     if (aktiviteter.status !== 'klar' || !iDag) return []
     return iKategori(aktiviteter.forekomster, kategori)
@@ -59,11 +61,13 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
         tittel: f.tittel,
         hvor: f.kategori.navn,
         merknad: aktivitetstid(f, iDag),
-        ved: () => settVindu({ slag: 'forekomst', forekomst: f }),
+        ved: () => settVindu(forekomstvalg(f)),
       }))
   }, [aktiviteter, iDag, kategori])
   const endret = aktiviteter.hentPaNytt
   const onEndret = useCallback(() => void endret(), [endret])
+  const { utfort, melding } = useAktivitetsangring(fagmiljo.id, onEndret)
+  const lukk = useCallback(() => settVindu(null), [settVindu])
 
   if ((grunnlag.status === 'klar' && !g) || aktiviteter.status === 'skjult') return null
   const innhold =
@@ -83,7 +87,8 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
         tomtekst={kategori ? 'Ingenting i denne kategorien i dag.' : 'Ingen aktiviteter i dag.'}
         visAlle={ALLE}
       />
-      {vindu && g ? <Aktivitetsvindu fagmiljo={fagmiljo.id} grunnlag={g} valg={vindu} onEndret={onEndret} onLukk={() => settVindu(null)} /> : null}
+      {vindu && g ? <Aktivitetsvindu fagmiljo={fagmiljo.id} grunnlag={g} valg={vindu} onEndret={onEndret} onUtfort={utfort} onLukk={lukk} /> : null}
+      {melding}
     </>
   )
 }
