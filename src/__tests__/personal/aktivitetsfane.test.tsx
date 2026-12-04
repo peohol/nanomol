@@ -12,24 +12,29 @@
  *   historikken; en slettet forekomst gjenopprettes, også den eneste i en
  *   serie (den står i lista med Gjenopprett); tidsrommet avgrenser;
  *   en kollega ser bare sine egne (A-AKT-02, A-AKT-03, A-AKT-07, §9.3).
+ * - **Nektet tilgang:** når databasen nekter (`42501`, medlemskapet er
+ *   avsluttet), forsvinner det som ble vist i Mine og Administrer.
  * - **Kalenderen:** titlene står i dagen og i raden i rutenettet, også hver
  *   dag en aktivitet over flere dager pågår, og et trykk åpner aktiviteten;
  *   en tom dag fra i dag har «+» for en ny (A-AKT-05, §4.1).
  *
  * Bare syntetiske kontoer i et syntetisk fagmiljø.
  */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Aktivitetsinndata } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
+import { avsluttMedlemskap } from '../hjelp/persongalleri'
 import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from './database'
 
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
   bruker: '' as string,
+  /** Dørklokkene som lytter. */
+  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
 }))
 
 vi.mock('../../auth/klient', () => ({
@@ -37,7 +42,12 @@ vi.mock('../../auth/klient', () => ({
     rpc: async (funksjon: string, argumenter: Record<string, unknown>) => (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter),
   }),
 }))
-vi.mock('../../gruppechat/dorklokke', () => ({ lagAbonner: () => () => () => {} }))
+vi.mock('../../gruppechat/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+    t.klokker.add(valg)
+    return () => t.klokker.delete(valg)
+  },
+}))
 vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: t.bruker }) }))
 // Funksjonen er på i fagmiljøet (databasen avgjør; her bare at kalenderen viser aktivitetene).
 vi.mock('../../auth/rettigheter', async (original) => ({ ...(await original<object>()), harFunksjon: () => true }))
@@ -49,7 +59,7 @@ type Personalgrunnlag = import('../../personal/grunnlag').Personalgrunnlag
 
 let p: Personaldatabase
 let Q: Fagmiljoreferanse
-let k: Record<'Ada' | 'Kari', string>
+let k: Record<'Ada' | 'Kari' | 'Siv' | 'Tor', string>
 let iDag: string
 
 const aktivitet = (a: Partial<Aktivitetsinndata> = {}): Aktivitetsinndata => ({
@@ -65,6 +75,11 @@ const aktivitet = (a: Partial<Aktivitetsinndata> = {}): Aktivitetsinndata => ({
   ...a,
 })
 const opprett = (a: Aktivitetsinndata) => p.kall(k.Ada, 'select public.personal_opprett_aktivitet($1, $2)', [Q.id, JSON.stringify(a)])
+/** Dørklokken ringer for aktivitetene. */
+const ring = () =>
+  act(() => {
+    for (const x of t.klokker) x.vedRinging(null, { slag: 'aktiviteter' })
+  })
 const grunnlag = async (som: string) => lesGrunnlag(await p.kall(som, 'select public.personal_grunnlag($1)', [Q.id]))
 
 async function visFane(som: string) {
@@ -83,7 +98,7 @@ beforeAll(async () => {
   }
   p = await byggPersonaldatabase()
   t.p = p
-  const q = await syntetiskFagmiljo(p, { nokkel: 'akt-fane', navn: 'Fagmiljø Q', administrator: 'Ada', medlemmer: { Ada: 'Ada', Kari: 'Kari' } })
+  const q = await syntetiskFagmiljo(p, { nokkel: 'akt-fane', navn: 'Fagmiljø Q', administrator: 'Ada', medlemmer: { Ada: 'Ada', Kari: 'Kari', Siv: 'Siv', Tor: 'Tor' } })
   k = q.konto
   Q = { id: q.id, nokkel: 'akt-fane', navn: 'Fagmiljø Q' } as Fagmiljoreferanse
   await p.somServer((tx) =>
@@ -175,6 +190,25 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     await userEvent.click(within(serie).getByRole('button', { name: /^Gjenopprett Ukemøte/ }))
     await waitFor(() => expect(within(serie).queryByRole('button', { name: /^Gjenopprett/ })).toBeNull())
     expect(await screen.findByText(/er gjenopprettet/)).toBeTruthy()
+  })
+
+  it('fjerner det som ble vist i Mine og Administrer når databasen nekter tilgangen etter at medlemskapet er avsluttet', async () => {
+    await p.kall(k.Tor, 'select public.personal_opprett_aktivitet($1, $2)', [Q.id, JSON.stringify(aktivitet({ tittel: 'Tors møte', start: addDays(iDag, 8) }))])
+    await visFane(k.Siv)
+    expect((await screen.findAllByText('Fagmøte med lunsj')).length).toBeGreaterThan(0)
+    await avsluttMedlemskap(p.db, k.Siv, Q.id)
+    ring()
+    await waitFor(() => expect(screen.queryByText('Fagmøte med lunsj')).toBeNull())
+    expect(screen.queryByRole('alert')).toBeNull()
+    cleanup()
+
+    await visFane(k.Tor)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Administrer' }))
+    expect(await screen.findByText('Tors møte')).toBeTruthy()
+    await avsluttMedlemskap(p.db, k.Tor, Q.id)
+    ring()
+    await waitFor(() => expect(screen.queryByText('Tors møte')).toBeNull())
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('Administrer: en serie der den eneste forekomsten er slettet, står med Gjenopprett, og uten Endre til den er gjenopprettet', async () => {

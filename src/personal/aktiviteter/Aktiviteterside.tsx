@@ -26,6 +26,7 @@ import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Fanevalg, faneId, fanepanelId } from '../../components/Fanevalg'
 import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
+import { useProfil } from '../../auth/okt'
 import { useHenting } from '../../hooks/useHenting'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
@@ -34,10 +35,10 @@ import { KIkon, Knapp } from '../kalender/deler'
 import { useDagensDato } from '../kalender/klokke'
 import { dato } from '../kalender/visning'
 import { aktivitetslabel, useAktivitetsangring, type Utfort } from './angring'
-import { AktivitetFinnesIkke, gjenopprettAktivitet, hentAdministrasjon } from './api'
+import { erBortfalt, gjenopprettAktivitet, hentAdministrasjon } from './api'
 import { Aktivitetsrad } from './Aktivitetsrad'
 import { Aktivitetsvindu, forekomstvalg, malgruppegrunnlag, serietekst, type Aktivitetsvalg } from './Aktivitetsvindu'
-import { MAKS_DAGER, useAktiviteter, useAktivitetsklokke } from './hent'
+import { MAKS_DAGER, useAktiviteter, useAktivitetsklokke, useBortfalt } from './hent'
 import { forekomsterI, malgruppetekst, segmenttekst } from './modell'
 import { Aktivitetslogg, Overforing } from './Seriehandlinger'
 import { iKategori, kategoriikon, perUke } from './visning'
@@ -172,10 +173,13 @@ function Administrer({
   const fra = periode?.fra ?? iDag
   const til = periode?.til ?? addDays(iDag, AKTIVITETSDAGER - 1)
   const hent = useCallback(
-    () => hentAdministrasjon(fagmiljo, fra, til).catch((feil: unknown) => (feil instanceof AktivitetFinnesIkke ? null : Promise.reject(feil))),
+    () => hentAdministrasjon(fagmiljo, fra, til).catch((feil: unknown) => (erBortfalt(feil) ? null : Promise.reject(feil))),
     [fagmiljo, fra, til],
   )
-  const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo)
+  // Et svar for en annen innlogging vises aldri, og uten tilgang står ingenting av det som ble vist før, igjen.
+  const bruker = useProfil().id
+  const { tilstand, hentPaNytt } = useHenting(hent, bruker ? `${fagmiljo}:${bruker}` : null)
+  useBortfalt(tilstand.status === 'klar' && tilstand.data === null)
   useEtterEndring(endringer, hentPaNytt)
   const igjen = useCallback(() => void hentPaNytt(), [hentPaNytt])
   useAktivitetsklokke(fagmiljo, igjen)

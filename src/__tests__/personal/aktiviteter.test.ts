@@ -720,6 +720,17 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
     }
   })
 
+  it('finner en forekomst flyttet til før seriens første dato i administrasjonen, også for eieren utenfor målgruppen', async () => {
+    const anker = addDays(iDag, 450)
+    const malgruppe = { type: 'personer' as const, personer: [m.Ola!] }
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Ankeret', start: anker, malgruppe, regel: ukentlig([ukedag(anker)], { type: 'antall', antall: 2 }) as never }))
+    const fram = addDays(iDag, 1)
+    await endre(k.Kari, s, 'bare_denne', anker, aktivitet({ tittel: 'Ankeret flyttet', start: fram, malgruppe }))
+    expect((await serier(k.Kari, fram, fram)).serier.filter((x) => x.rot === s.rot).map((x) => x.id)).toEqual([s.id])
+    expect((await mine(k.Kari, fram, fram)).filter((f) => f.id.startsWith(s.rot))).toEqual([])
+    expect((await mine(k.Ola, fram, fram)).filter((f) => f.id.startsWith(s.rot)).map((f) => f.id)).toEqual([`${s.rot}:${anker}`])
+  })
+
   it('finner en forekomst flyttet langt fram for datoen den har, også i administrasjonen', async () => {
     const start = addDays(iDag, 2)
     const s = await opprett(k.Kari, aktivitet({ tittel: 'Langt', start, regel: ukentlig([ukedag(start)], { type: 'antall', antall: 3 }) as never }))

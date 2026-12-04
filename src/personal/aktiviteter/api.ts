@@ -5,9 +5,11 @@
  * tilbake med meldingen derfra, som for kalenderen (`tilKalenderfeil`).
  *
  * «Finnes ikke.» (`P0002`) betyr her at aktivitetene er slått av, eller at
- * aktiviteten er borte. Det gjelder bare aktivitetene: flatene skjuler dem
- * og henter rettighetene på nytt, men kalenderen står (`FinnesIkke` brukes
- * ikke, for den skjuler hele kalenderen).
+ * aktiviteten er borte, og `42501` ved en lesing at databasen nekter den
+ * innloggede (medlemskapet eller rollen er borte). Det gjelder bare
+ * aktivitetene: flatene skjuler dem med en gang (det som ble vist før, står
+ * ikke igjen) og henter rettighetene på nytt, men kalenderen står
+ * (`FinnesIkke` brukes ikke, for den skjuler hele kalenderen).
  */
 import type { Aktivitetsadministrasjon, Aktivitetsforekomst, Aktivitetsinndata, Aktivitetsserie, Endringsomfang } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
@@ -25,6 +27,12 @@ export class AktivitetFinnesIkke extends Error {
     this.name = 'AktivitetFinnesIkke'
   }
 }
+
+/** Databasen nekter den innloggede lesingen (`42501`: medlemskapet eller rollen er borte). */
+export const erNektet = (feil: unknown): feil is Kalenderfeil => feil instanceof Kalenderfeil && feil.kode === '42501'
+
+/** Lesingen er bortfalt for den innloggede: aktivitetene er slått av (`P0002`), eller tilgangen er nektet (`42501`). */
+export const erBortfalt = (feil: unknown): boolean => feil instanceof AktivitetFinnesIkke || erNektet(feil)
 
 /** Meldingen fra databasen når den er skrevet for brukeren (stor forbokstav), ellers den generelle med koden. */
 export function tilAktivitetsfeil(feil: Databasefeil): Error {

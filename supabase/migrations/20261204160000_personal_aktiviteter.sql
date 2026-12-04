@@ -1778,8 +1778,9 @@ begin
       from personal.aktivitetsserier s
       where s.omfang_type = 'fagmiljo' and s.fagmiljo_id = personal_aktivitetsserier.fagmiljo
         and (alle or s.eier = meg)
-        and s.start <= personal_aktivitetsserier.til
-        and (coalesce(s.slutt, case when s.regel is null then s.start + (s.dager - 1) end, date '2099-12-31') >= personal_aktivitetsserier.fra
+        -- Datoene raden regner ut, eller en forekomst flyttet inn i tidsrommet, også til før ankeret.
+        and ((s.start <= personal_aktivitetsserier.til
+            and coalesce(s.slutt, case when s.regel is null then s.start + (s.dager - 1) end, date '2099-12-31') >= personal_aktivitetsserier.fra)
           or exists (
             select 1 from personal.aktivitetsunntak u
             where u.serie_id = s.id and u.art = 'endret' and u.ny_dato <= personal_aktivitetsserier.til

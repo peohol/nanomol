@@ -1168,7 +1168,9 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   `serie`, `opprinnelig` og `revisjon` følger bare med når den innloggede
   kan endre (`kan_endre`). `personal_aktivitetsserier(fagmiljø, fra, til)`
   gir administrasjonen egne segmenter, eller alle for den lokale
-  administratoren, med kategoriene og myndigheten. Høyst 400 dager.
+  administratoren, med kategoriene og myndigheten: radene med datoer i
+  tidsrommet, og radene med en forekomst flyttet inn i det, også til før
+  ankeret. Høyst 400 dager.
 - **Kommandoene** sender revisjonen klienten så: `personal_opprett_aktivitet`,
   `personal_endre_aktivitet` og `personal_slett_aktivitet` med omfanget
   `bare_denne`, `fremtidige` eller `hele`, `personal_gjenopprett_aktivitet`
@@ -1247,9 +1249,11 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
 ### Klienten (#701, B2–B4)
 
 `src/personal/aktiviteter/`. Alt er skjult uten funksjonen
-`personal-aktiviteter` (`harFunksjon`), og svarer databasen `P0002`,
-skjules flaten med en gang og rettighetene hentes på nytt (`useAktiviteter`
-i `hent.ts`, med dørklokken og en ny henting ved ny tilkobling).
+`personal-aktiviteter` (`harFunksjon`), og svarer databasen `P0002` eller
+nekter lesingen (`42501`, `erBortfalt` i `api.ts`), skjules flaten med en
+gang, også det som ble vist før, og rettighetene hentes på nytt
+(`useAktiviteter` og `useBortfalt` i `hent.ts`, også i «Administrer», med
+dørklokken og en ny henting ved ny tilkobling).
 
 - **Fanen «Aktiviteter»** (`#/kalender/aktiviteter`, `Aktiviteterside`) for
   alle rollene med `createActivity`: «Mine» viser forekomstene uke for uke
@@ -1276,8 +1280,11 @@ i `hent.ts`, med dørklokken og en ny henting ved ny tilkobling).
   lesingen og administrasjonen, så et oppslag alltid er én dag, også for en
   forekomst flyttet langt fra den opprinnelige datoen. Det slås opp på nytt
   når dørklokken ringer for aktivitetene og ved ny tilkobling, også mens det
-  står åpent, og bare for den innloggede og fagmiljøet. Finnes forekomsten
-  ikke lenger for den innloggede, lukkes det; nekter databasen tilgangen
+  står åpent, og bare for den innloggede og fagmiljøet. Ser den innloggede
+  forekomsten, avgjør databasen om hen kan endre den og hvilken rad den har
+  (`kan_endre`, `serie`); ellers må administrasjonen ha nøyaktig den
+  forekomsten på datoen, aldri bare en slettet eller brukt identitet. Finnes
+  forekomsten ikke lenger for den innloggede, lukkes det; nekter databasen tilgangen
   (`42501`), vises bare meldingen. Det bevarte vinduet, dagslista og
   handlingene i «Administrer» har fagmiljøet i navnet.
 - **Angre og gjør om** (`angring.tsx`): hver kommando meldes med

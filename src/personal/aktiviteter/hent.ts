@@ -7,8 +7,10 @@
  *   for aktivitetene (`slag` `aktiviteter`, samlet), og når dørklokken er
  *   koblet til (igjen), siden en endring imens ikke har ringt.
  * - **Fail-closed:** svarer databasen at aktivitetene ikke finnes (`P0002`:
- *   funksjonen er slått av, eller medlemskapet er avsluttet), skjules de med
- *   en gang, og rettighetene hentes på nytt, så fanen og panelene forsvinner.
+ *   funksjonen er slått av, eller medlemskapet er avsluttet) eller nekter
+ *   tilgangen (`42501`), skjules de med en gang, også det som ble vist før,
+ *   og rettighetene hentes på nytt, så fanen og panelene forsvinner. Andre
+ *   feil (nettet) vises som feil med «Prøv igjen».
  *   Kalenderen og planen berøres ikke.
  * - Et svar for et annet fagmiljø eller en annen innlogging vises aldri
  *   (`useHenting` med konteksten).
@@ -21,7 +23,7 @@ import { useProfil } from '../../auth/okt'
 import { useOppdaterRettigheter } from '../../auth/rettigheter'
 import { useHenting } from '../../hooks/useHenting'
 import { abonnerKalender, ringingen } from '../kalender/klokke'
-import { AktivitetFinnesIkke, hentAktiviteter } from './api'
+import { erBortfalt, hentAktiviteter } from './api'
 
 /** Hvor lenge ringingene samles før en ny henting, så mange endringer på rad gir én. */
 export const RINGEPAUSE_MS = 250
@@ -80,22 +82,26 @@ export function useAktivitetsklokke(fagmiljo: string | null, hent: () => void): 
   }, [fagmiljo, hent])
 }
 
+/** Henter rettighetene på nytt når lesingen er bortfalt (`erBortfalt`), så fanen og panelene forsvinner. */
+export function useBortfalt(bortfalt: boolean): void {
+  const oppdaterRettigheter = useOppdaterRettigheter()
+  useEffect(() => {
+    if (bortfalt) oppdaterRettigheter()
+  }, [bortfalt, oppdaterRettigheter])
+}
+
 /** Forekomstene som angår den innloggede fra og med `fra` til og med `til`, eller `null` for ingen henting. */
 export function useAktiviteter(fagmiljo: string | null, fra: IsoDate | null, til: IsoDate | null): Aktivitetstilstand & { hentPaNytt: () => Promise<boolean> } {
   const bruker = useProfil().id
-  const oppdaterRettigheter = useOppdaterRettigheter()
   const hent = useCallback(
     (): Promise<Aktivitetsforekomst[] | typeof SKJULT> =>
       !fagmiljo || !fra || !til
         ? Promise.resolve([])
-        : hentTidsrom(fagmiljo, fra, til).catch((feil: unknown) => (feil instanceof AktivitetFinnesIkke ? SKJULT : Promise.reject(feil))),
+        : hentTidsrom(fagmiljo, fra, til).catch((feil: unknown) => (erBortfalt(feil) ? SKJULT : Promise.reject(feil))),
     [fagmiljo, fra, til],
   )
   const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo && bruker ? `${fagmiljo}:${bruker}` : null)
-  const skjult = tilstand.status === 'klar' && tilstand.data === SKJULT
-  useEffect(() => {
-    if (skjult) oppdaterRettigheter()
-  }, [skjult, oppdaterRettigheter])
+  useBortfalt(tilstand.status === 'klar' && tilstand.data === SKJULT)
   const igjen = useCallback(() => void hentPaNytt(), [hentPaNytt])
   useAktivitetsklokke(fagmiljo, igjen)
   return useMemo((): Aktivitetstilstand & { hentPaNytt: () => Promise<boolean> } => {

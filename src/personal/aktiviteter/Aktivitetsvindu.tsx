@@ -13,28 +13,32 @@
  * aktivitetene eller kobles til igjen, også mens vinduet står åpent, og for
  * den innloggede og fagmiljøet (et svar for en annen vises aldri).
  *
+ * - Ser den innloggede forekomsten, avgjør databasen om hen kan endre den
+ *   (`kan_endre`) og hvilken rad den har (`serie`). Ellers (eieren utenfor
+ *   målgruppen) må administrasjonen ha nøyaktig den forekomsten på datoen,
+ *   aldri bare en slettet eller brukt identitet i en annen eiers rot.
  * - Finnes den ikke lenger for den innloggede (slettet, utenfor målgruppen,
  *   aktivitetene slått av), lukkes vinduet.
  * - Nekter databasen tilgangen (medlemskapet avsluttet), vises bare meldingen,
- *   og ingenting av det som ble vist før.
+ *   og ingenting av det som ble vist før, og rettighetene hentes på nytt.
  */
 import { useCallback, useEffect, useMemo } from 'react'
-import { aktivitetstid, segmentdatoer, type Aktivitetsadministrasjon, type Aktivitetsforekomst, type Aktivitetsserie } from '@delt/personal/aktiviteter'
+import { aktivitetstid, type Aktivitetsadministrasjon, type Aktivitetsforekomst, type Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { beskrivGjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { useProfil } from '../../auth/okt'
 import { Modallag } from '../../components/Modallag'
 import { useHenting } from '../../hooks/useHenting'
-import { Kalenderfeil } from '../kalender/api'
 import type { Personalgrunnlag } from '../grunnlag'
 import { KIkon } from '../kalender/deler'
 import { dato } from '../kalender/visning'
 import { erMedFremover, lesMedarbeidergrunnlag } from '../medarbeidere/modell'
-import { AktivitetFinnesIkke, hentAdministrasjon, hentAktiviteter } from './api'
+import { AktivitetFinnesIkke, erNektet, hentAdministrasjon, hentAktiviteter } from './api'
 import type { Utfort } from './angring'
 import { Aktivitetsredigering } from './Aktivitetsredigering'
-import { useAktivitetsklokke } from './hent'
+import { forekomsterI } from './modell'
+import { useAktivitetsklokke, useBortfalt } from './hent'
 import type { Malgruppeperson } from './Malgruppevalg'
 import { kategoriikon } from './visning'
 
@@ -50,13 +54,14 @@ export function delerAv(id: string): { rot: string; opprinnelig: IsoDate } {
   return { rot: id.slice(0, i), opprinnelig: id.slice(i + 1) }
 }
 
-/** Raden i roten forekomsten hører til: den som står for seg selv, eller segmentet med den opprinnelige datoen. */
-export function raden(serier: readonly Aktivitetsserie[], rot: string, opprinnelig: IsoDate): Aktivitetsserie | undefined {
-  return (
-    serier.find((s) => s.rot === rot && s.opprinnelig === opprinnelig) ??
-    serier.find((s) => s.rot === rot && !s.opprinnelig && (s.unntak.some((u) => u.dato === opprinnelig) || segmentdatoer(s, opprinnelig, opprinnelig).length > 0))
-  )
-}
+/**
+ * Raden i roten som har forekomsten med den opprinnelige datoen på datoen den
+ * faktisk har: den som står for seg selv, eller segmentet som regner den ut
+ * (ikke et segment der den er slettet eller identiteten er brukt, `utlost`).
+ * Identiteten er entydig i roten (databasens invariant), så det er høyst én.
+ */
+export const raden = (serier: readonly Aktivitetsserie[], rot: string, opprinnelig: IsoDate, dato: IsoDate): Aktivitetsserie | undefined =>
+  serier.find((s) => s.rot === rot && forekomsterI(s, dato, dato).some((f) => f.opprinnelig === opprinnelig))
 
 /** Stillingene og personene målgruppen kan velges blant: medarbeiderne som er med fremover. */
 export function malgruppegrunnlag(grunnlag: Personalgrunnlag) {
@@ -99,7 +104,7 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
         (feil: unknown) =>
           feil instanceof AktivitetFinnesIkke
             ? FINNES_IKKE
-            : feil instanceof Kalenderfeil && feil.kode === '42501'
+            : erNektet(feil)
               ? { nektet: feil.message }
               : Promise.reject(feil),
       ),
@@ -116,7 +121,8 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
   const svar = tilstand.status === 'klar' ? tilstand.data : null
   const nektet = svar !== null && svar !== FINNES_IKKE && 'nektet' in svar ? svar.nektet : null
   const oppslag = svar !== null && svar !== FINNES_IKKE && !('nektet' in svar) ? svar : null
-  const serie = oppslag && rot ? raden(oppslag.adm.serier, rot, opprinnelig) : undefined
+  const serie = oppslag && rot ? radenFor(oppslag, rot, opprinnelig, valg.dato) : undefined
+  useBortfalt(nektet !== null)
   const borte = svar === FINNES_IKKE || (oppslag !== null && rot !== null && !serie && !oppslag.forekomst)
   useEffect(() => {
     if (borte) onLukk()
@@ -152,6 +158,17 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
       onLukk={onLukk}
     />
   )
+}
+
+/**
+ * Raden vinduet redigerer: ser den innloggede forekomsten, avgjør databasen
+ * (`kan_endre` og `serie`, den faktiske raden), ellers (eieren utenfor
+ * målgruppen) den entydige raden i administrasjonen med forekomsten på
+ * datoen. Uten myndighet vises bare det den innloggede ser.
+ */
+function radenFor({ forekomst: f, adm }: Oppslag, rot: string, opprinnelig: IsoDate, dato: IsoDate): Aktivitetsserie | undefined {
+  if (!f) return raden(adm.serier, rot, opprinnelig, dato)
+  return f.kan_endre ? adm.serier.find((s) => s.id === f.serie && raden([s], rot, opprinnelig, dato)) : undefined
 }
 
 /** En forekomst den innloggede ser, men ikke kan endre. */

@@ -10,7 +10,11 @@
  * - etter en endring av målgruppen som tar den innloggede ut, lukkes vinduet,
  *   også det som står åpent når dørklokken ringer, og det åpne vinduet følger
  *   en ny tittel og et nytt eierskap;
- * - en forekomst flyttet mer enn 400 dager fram, åpnes for datoen den har;
+ * - en forekomst flyttet mer enn 400 dager fram, eller til før seriens første
+ *   dato (eieren utenfor målgruppen), åpnes for datoen den har;
+ * - etter en overføring ser den tidligere eieren den faktiske forekomstens
+ *   detaljer når hen er i målgruppen, og ellers ingenting, aldri redigeringen
+ *   av en brukt identitet;
  * - etter at medlemskapet er avsluttet, vises ingenting av aktiviteten, bare
  *   meldingen fra databasen;
  * - et valg fra et annet fagmiljø finner ingenting der og lukkes.
@@ -19,7 +23,7 @@
  */
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Aktivitetsinndata, Aktivitetsserie } from '@delt/personal/aktiviteter'
+import type { Aktivitetsinndata, Aktivitetsserie, Malgruppe } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
 import { avsluttMedlemskap } from '../hjelp/persongalleri'
 import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from './database'
@@ -73,6 +77,8 @@ const endre = (som: string, s: Pick<Aktivitetsserie, 'id' | 'revisjon'>, omfang:
   p
     .kall<{ serier: Aktivitetsserie[] }>(som, 'select public.personal_endre_aktivitet($1, $2, $3, $4, $5, $6)', [Q, s.id, s.revisjon, omfang, dato, JSON.stringify(a)])
     .then((x) => x.serier)
+/** Ukedagen (1 er mandag). */
+const ukedag = (d: string) => ((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
 /** Dørklokken ringer for aktivitetene. */
 const ring = () =>
   act(() => {
@@ -185,6 +191,43 @@ describe('vinduet for en aktivitet (#701)', () => {
     expect(await screen.findByRole('dialog', { name: 'Endre aktivitet' })).toBeTruthy()
     expect(screen.getByDisplayValue('Langt fram')).toBeTruthy()
     expect(lukk).not.toHaveBeenCalled()
+  })
+
+  it('redigerer en forekomst flyttet til før seriens første dato, for eieren utenfor målgruppen', async () => {
+    const anker = addDays(iDag, 450)
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Tidlig', start: anker, malgruppe: { type: 'personer', personer: [ola] }, regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], slutt: { type: 'antall', antall: 2 } } as never }))
+    const fram = addDays(iDag, 1)
+    await endre(k.Kari, s, 'bare_denne', anker, aktivitet({ tittel: 'Tidlig flyttet', start: fram, malgruppe: { type: 'personer', personer: [ola] } }))
+    const lukk = await vis(k.Kari, forekomstvalg({ id: `${s.rot}:${anker}`, dato: fram }))
+    expect(await screen.findByRole('dialog', { name: 'Endre aktivitet' })).toBeTruthy()
+    expect(screen.getByDisplayValue('Tidlig flyttet')).toBeTruthy()
+    expect(lukk).not.toHaveBeenCalled()
+  })
+
+  it('viser den tidligere eieren den faktiske forekomsten etter at den er overført, aldri en brukt identitet som sin', async () => {
+    const tilfeller: [string, Malgruppe][] = [
+      ['Overført synlig', { type: 'alle' }],
+      ['Overført skjult', { type: 'personer', personer: [ola] }],
+    ]
+    for (const [tittel, malgruppe] of tilfeller) {
+      const start = addDays(iDag, 1)
+      const uke = (n: number) => addDays(start, 7 * n)
+      const s = await opprett(k.Kari, aktivitet({ tittel, start, regel: { frekvens: 'uke', intervall: 1, ukedager: [ukedag(start)], slutt: { type: 'aldri' } } as never }))
+      const flyttet = addDays(uke(3), 1)
+      const [e] = await endre(k.Kari, s, 'bare_denne', uke(0), aktivitet({ tittel: `${tittel} flyttet`, start: flyttet, malgruppe }))
+      // Overføringen fra uke 2: den flyttede forekomsten står for seg selv hos Ola, og Karis del har bare den brukte identiteten.
+      await p.kall(k.Ada, 'select public.personal_overfor_aktivitet($1, $2, $3, $4, $5)', [Q, e!.id, e!.revisjon, uke(2), k.Ola])
+      const lukk = await vis(k.Kari, forekomstvalg({ id: `${s.rot}:${uke(0)}`, dato: flyttet }))
+      if (malgruppe.type === 'alle') {
+        expect(await screen.findByRole('dialog', { name: new RegExp(`${tittel} flyttet`) }), tittel).toBeTruthy()
+        expect(lukk, tittel).not.toHaveBeenCalled()
+      } else {
+        await waitFor(() => expect(lukk, tittel).toHaveBeenCalled())
+        expect(screen.queryByText(new RegExp(`${tittel} flyttet`)), tittel).toBeNull()
+      }
+      expect(screen.queryByRole('dialog', { name: 'Endre aktivitet' }), tittel).toBeNull()
+      cleanup()
+    }
   })
 
   it('viser ingenting av aktiviteten når medlemskapet er avsluttet', async () => {
