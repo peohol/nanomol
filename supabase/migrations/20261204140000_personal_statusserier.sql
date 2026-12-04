@@ -776,7 +776,8 @@ $$;
 -- serien får datoen igjen (og raden den selv løsrev, `egne`), og et som er
 -- med, men mangler, gis tilbake med arten, og med grunnen og den løsrevne
 -- raden fra den siste revisjonen som hadde det (`personal.tidligere_unntak`);
--- grunnen kommer aldri fra klienten. Datoene i `utelat` er konfliktene
+-- grunnen kommer aldri fra klienten. Raden løsrives igjen og står, og et
+-- `hoppet_over` står som det var, uten ny vurdering. Datoene i `utelat` er konfliktene
 -- brukeren har valgt bort.
 create function personal.sett_seriedeler(
   s personal.statusserier, nye personal.statusseriedeler[], forventet bigint, unntak jsonb, utelat date[], kilde jsonb, meg uuid
@@ -824,12 +825,21 @@ begin
     join jsonb_array_elements(unntak) x on (x ->> 'dato')::date = t.dato
     left join lateral personal.tidligere_unntak(s.id, t.dato, x ->> 'art') f on true
     on conflict (serie_id, dato) do nothing;
-    -- En rad serien gir tilbake et unntak for, er ikke dens egen lenger.
+    -- En rad serien gir tilbake et unntak for, er ikke dens egen lenger: den
+    -- står for seg selv med det den har nå (også etter en ny lås eller et
+    -- fritak, som ikke gir serien ny revisjon), og avstemmingen rører den ikke.
     egne := array(select e from unnest(egne) e
       where not exists (select 1 from personal.statusserieunntak u where u.serie_id = s.id and u.oppforing = e));
+    update personal.oppforinger o set serie = null
+    from personal.statusserieunntak u
+    where u.serie_id = s.id and u.dato >= i_dag and u.oppforing = o.id and o.serie = s.id;
   end if;
-  -- Det som ble hoppet over, vurderes på nytt (og vises som konflikt); det brukeren valgte bort, står.
-  delete from personal.statusserieunntak u where u.serie_id = s.id and u.dato >= i_dag and u.art = 'hoppet_over';
+  -- Ved en vanlig endring vurderes det som ble hoppet over, på nytt (og vises
+  -- som konflikt); det brukeren valgte bort, står. Angre og gjør om gir
+  -- unntakene slik de var, også det som var hoppet over.
+  delete from personal.statusserieunntak u
+  where u.serie_id = s.id and u.dato >= i_dag and u.art = 'hoppet_over'
+    and not exists (select 1 from jsonb_array_elements(coalesce(unntak, '[]')) x where (x ->> 'dato')::date = u.dato and x ->> 'art' = 'hoppet_over');
   update personal.statusserier x
   set siste = personal.seriens_siste(s.id), materialisert_til = horisont, endret_av = (select auth.uid()), endret_kl = now()
   where x.id = s.id
@@ -1349,8 +1359,10 @@ $$;
 -- dato, aldri venter på utvidelsen i ring. Uten fagmiljø (pg_cron) går hvert
 -- fagmiljø i sin egen deltransaksjon med en kort ventetid på låsene: et
 -- fagmiljø som er opptatt, hoppes over til neste gang (eller til fordelingen
--- utvider det selv), så jobben aldri holder ett fagmiljø mens den venter på
--- et annet.
+-- utvider det selv). Låsene fra et fagmiljø som er utvidet, holdes til jobben
+-- er ferdig (en deltransaksjon frigir dem ikke), men jobben venter aldri mer
+-- enn den korte ventetiden på noen lås, så ingen venter på den i ring, og
+-- ingen venter lenger enn jobben varer.
 create function personal.utvid_statusserier(fagmiljo uuid default null)
 returns integer
 language plpgsql
