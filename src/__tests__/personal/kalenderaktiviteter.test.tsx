@@ -228,6 +228,22 @@ describe('den felles boblen følger dataene (§10.2: bare autoriserte forekomste
     expect(within(boble()).getAllByRole('listitem').map((li) => li.textContent?.replace(/\d\d:.*$/, ''))).toEqual(['Beholdt 1', 'Beholdt 2'])
   })
 
+  it('tegner ikonene i fargene fra det motsatte temaet, siden boblen har motsatt lyshet', () => {
+    for (const [tema, motsatt] of [
+      ['lyst', 'moerkt'],
+      ['moerkt', 'lyst'],
+    ] as const) {
+      document.documentElement.dataset.tema = tema
+      render(rad(flate(tre)))
+      act(() => within(celle(5)).getByRole('button', { name: /^3 aktiviteter/ }).focus())
+      const ikoner = [...boble().querySelectorAll('svg.ikon')]
+      expect(ikoner).toHaveLength(3)
+      for (const i of ikoner) expect(i.getAttribute('data-tema')).toBe(motsatt)
+      cleanup()
+    }
+    delete document.documentElement.dataset.tema
+  })
+
   it('uten funksjonen (kilden borte) skjules en åpen boble', () => {
     const { rerender } = render(rad(flate(tre)))
     act(() => within(celle(5)).getByRole('button', { name: /^3 aktiviteter/ }).focus())
