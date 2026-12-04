@@ -266,7 +266,7 @@ describe('en forekomst', () => {
     expect(r.melding).toBe('Én dato var opptatt og er hoppet over.')
   })
 
-  it('angre og gjør om setter unntakene tilbake slik de var før og etter kommandoen', async () => {
+  it('angre og gjør om setter unntakene tilbake slik de var før og etter kommandoen, med arten', async () => {
     const medUnntak: Statusserie = { ...serie, unntak: [{ dato: addDays(TUE, 7), art: 'utelatt' }] }
     api.serier = [medUnntak]
     // Serveren svarer med unntaket på en ny dato etter kommandoen.
@@ -280,9 +280,9 @@ describe('en forekomst', () => {
     await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
     await userEvent.click(d.getByRole('button', { name: 'OK' }))
     const angret = await api.steg[0]!.angre()
-    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 101 }), [del], null, [], [addDays(TUE, 7)])
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 101 }), [del], null, [], [{ dato: addDays(TUE, 7), art: 'utelatt' }])
     await (angret.motsteg as () => Promise<unknown>)()
-    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 102 }), [{ ...del, til: addDays(TUE, -1) }], null, [], [addDays(TUE, 21)])
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 102 }), [{ ...del, til: addDays(TUE, -1) }], null, [], [{ dato: addDays(TUE, 21), art: 'hoppet_over' }])
   })
 })
 

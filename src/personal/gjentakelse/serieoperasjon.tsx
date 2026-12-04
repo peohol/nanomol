@@ -16,7 +16,7 @@ import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Knapp } from '../kalender/deler'
 import { useKalender, type Motsteg } from '../kalender/Kalenderdata'
-import { endreStatusserie, lagreStatusserie, Seriekonflikter, settDelerUtenKonflikter, type Seriekilde } from './statusserieapi'
+import { endreStatusserie, lagreStatusserie, Seriekonflikter, settDelerUtenKonflikter, unntaksvalg, type Seriekilde, type Unntaksvalg } from './statusserieapi'
 
 export interface Seriekommando {
   /** Navnet på endringen i angrelisten. */
@@ -32,12 +32,11 @@ export interface Seriekommando {
 }
 
 const antallDatoer = (n: number) => (n === 1 ? 'Én dato' : `${n} datoer`)
-const datoene = (s: Pick<Statusserie, 'unntak'> | null) => (s?.unntak ?? []).map((u) => u.dato)
 
 /** Tilstanden en kommando gir serien, og som angre eller gjør om setter tilbake: delene og unntakene fra i dag. */
 interface Serietilstand {
   deler: Seriedel[]
-  unntak: IsoDate[]
+  unntak: Unntaksvalg[]
 }
 
 /**
@@ -49,7 +48,7 @@ function motsteg(fagmiljo: string, iDag: IsoDate, s: Pick<Statusserie, 'id' | 'r
   return async () => {
     const r = await settDelerUtenKonflikter(fagmiljo, s, mal.deler, mal.unntak)
     return {
-      motsteg: motsteg(fagmiljo, iDag, r.serie, motsatt, { deler: r.serie.deler, unntak: datoene(r.serie) }),
+      motsteg: motsteg(fagmiljo, iDag, r.serie, motsatt, { deler: r.serie.deler, unntak: unntaksvalg(r.serie) }),
       fra: iDag,
       til: addDays(iDag, SERIEHORISONT_DAGER),
       ...(r.utelatt.length ? { melding: `${antallDatoer(r.utelatt.length)} var opptatt og er hoppet over.` } : {}),
@@ -87,7 +86,7 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
       settVentende(null)
       const nr = k.leggTilSteg(
         c.label,
-        motsteg(k.fagmiljo, k.today, ny, { deler: c.serie?.deler ?? [], unntak: datoene(c.serie) }, { deler: ny.deler, unntak: datoene(ny) }),
+        motsteg(k.fagmiljo, k.today, ny, { deler: c.serie?.deler ?? [], unntak: unntaksvalg(c.serie) }, { deler: ny.deler, unntak: unntaksvalg(ny) }),
       )
       k.notify(utelat.length ? `${c.ferdig} ${antallDatoer(utelat.length)} er hoppet over.` : c.ferdig, 'success', nr)
       void k.hentPaNytt(k.today, addDays(k.today, SERIEHORISONT_DAGER))

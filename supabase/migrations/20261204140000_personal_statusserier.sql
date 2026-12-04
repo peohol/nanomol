@@ -47,17 +47,26 @@
 --   `personal-gjentakelser` i tillegg til `personal`. En del som bare
 --   fortsetter det serien har, prøves ikke på nytt mot dagens oppsett.
 -- - Hver kommando tar revisjonen klienten så (`PT409` ellers). Seriens
---   revisjon er den høyeste i revisjonssporet (`personal.statusseriehistorikk`),
---   og hver ny revisjon er en rad der med hendelsen og hele listen: en
+--   revisjon er antallet revisjoner den har fått (radene i revisjonssporet,
+--   `personal.statusseriehistorikk`, pluss dem som er ryddet bort), så den
+--   øker med hver lagret endring uansett rekkefølgen transaksjonene lagres i,
+--   og hver ny revisjon er en rad der med hendelsen, hele listen og
+--   unntakene: en
 --   kommando, en enkelt forekomst endret i kalenderen, en forekomst knyttet til
 --   serien igjen, en dato hoppet over, et avsluttet medlemskap. Dørklokken
 --   ringer for hver (`serier`), også uten endrede celler.
 -- - Angre og gjør om er nye kommandoer med den forrige eller neste listen og
---   det forrige eller neste settet av unntak. En ny registrering knyttes aldri
+--   det forrige eller neste settet av unntak (dato og art; grunnen og raden
+--   fra revisjonssporet). En ny registrering knyttes aldri
 --   til en serie av seg selv; angre av «Bare denne» gjør det uttrykkelig
 --   (`public.personal_gjenopprett_serieforekomst`).
--- - Låserekkefølgen er oppsettet, serieraden, datoene, og så radene
---   (`personal.las_seriedager`); kalenderkommandoene låser aldri serieraden.
+-- - Låserekkefølgen er oppsettet, seriene (etter id, alle før noen dato),
+--   datoene i stigende rekkefølge, og så radene (`personal.las_seriedager`),
+--   også i utvidelsen og avslutningen; kalenderkommandoene låser aldri
+--   serieraden.
+-- - En eksisterende forekomst endres eller fjernes bare der en vanlig
+--   kalenderkommando kunne gjort det etter dagens oppsett
+--   (`personal.serie_kan_ikke_endre`); ellers løsrives den og står.
 -- - Horisonten flyttes bare der funksjonen ikke er av, og bare for aktive
 --   medarbeidere. Grunnlaget for et forslag har dekningen
 --   (`personal.seriegrunnlag`, i avtrykket), og fordelingen avviser en
@@ -87,9 +96,11 @@ create table personal.statusserier (
   -- Den siste datoen delene kan gi; tom når serien ikke slutter.
   siste date,
   -- Registreringen serien ble laget fra (`kilde`), så den aldri slettes av
-  -- serien, og kan knyttes til den igjen ved angre og gjør om. Revisjonen er
-  -- den høyeste i revisjonssporet (`personal.serierevisjon`).
+  -- serien, og kan knyttes til den igjen ved angre og gjør om.
   kilde uuid,
+  -- Revisjonene som er ryddet bort fra revisjonssporet; seriens revisjon er
+  -- dette pluss radene som står (`personal.serierevisjon`).
+  ryddet bigint not null default 0,
   laget_av uuid references public.profiles (id) on delete set null,
   laget_kl timestamptz not null default now(),
   endret_av uuid references public.profiles (id) on delete set null,
@@ -154,6 +165,9 @@ create table personal.statusseriehistorikk (
   hendelse text not null,
   dato date,
   deler jsonb not null,
+  -- Unntakene etter revisjonen, med art og grunn og raden som ble løsrevet,
+  -- så angre og gjør om kan gi et unntak tilbake slik det var.
+  unntak jsonb not null default '[]',
   av uuid references public.profiles (id) on delete set null,
   kl timestamptz not null default now(),
   primary key (serie_id, revisjon),
@@ -161,7 +175,7 @@ create table personal.statusseriehistorikk (
 );
 
 comment on table personal.statusseriehistorikk is
-  'Revisjonssporet for statusseriene: hver revisjon serien får, med hendelsen, hele listen av deler, hvem og når; den høyeste er seriens revisjon (docs/personal-aktiviteter.md §9.3).';
+  'Revisjonssporet for statusseriene: hver revisjon serien får, med hendelsen, hele listen av deler og unntakene, hvem og når; antallet er seriens revisjon (docs/personal-aktiviteter.md §9.3).';
 
 alter table personal.oppforinger add column serie uuid references personal.statusserier (id) on delete set null;
 create index oppforinger_serie_idx on personal.oppforinger (serie) where serie is not null;
@@ -225,10 +239,15 @@ as $$
   where d.serie_id = seriedeler_json.serie
 $$;
 
--- Seriens revisjon: den høyeste i revisjonssporet. Hver ny revisjon er en rad
--- der (`personal.ny_serierevisjon`), så sporet er fullstendig, og en enkelt
--- forekomst endret i kalenderen gir serien en ny revisjon uten å låse
--- serieraden (låserekkefølgen i `personal.las_seriedager`).
+-- Seriens revisjon: antallet revisjoner den har fått, det vil si radene i
+-- revisjonssporet pluss dem som er ryddet bort. Hver ny revisjon er en rad der
+-- (`personal.ny_serierevisjon`), så tallet øker med hver lagret endring
+-- uansett i hvilken rekkefølge transaksjonene lagres: to enkelte forekomster
+-- endret i kalenderen på hver sin dag, uten å låse serieraden
+-- (låserekkefølgen i `personal.las_seriedager`), gir to nye revisjoner, og en
+-- klient som har sett bare den ene, har en annen revisjon enn serien når
+-- begge er lagret. Rekkefølgenummeret på raden (`revisjon` i sporet) er bare
+-- rekkefølgen, ikke seriens revisjon.
 create function personal.serierevisjon(serie uuid)
 returns bigint
 language sql
@@ -236,7 +255,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select max(h.revisjon) from personal.statusseriehistorikk h where h.serie_id = serierevisjon.serie
+  select s.ryddet + (select count(*) from personal.statusseriehistorikk h where h.serie_id = s.id)
+  from personal.statusserier s where s.id = serierevisjon.serie
 $$;
 
 -- Seriene som er endret i transaksjonen, per fagmiljø: dørklokken ringer for
@@ -254,7 +274,8 @@ comment on table personal.serieringer is
   'Seriene som venter på dørklokken til transaksjonen avsluttes (docs/personal-database.md). Tom utenfor en transaksjon.';
 
 -- Gir serien en ny revisjon: en rad i revisjonssporet med hendelsen og listen
--- av deler, og en ringing når transaksjonen avsluttes. Gir revisjonen.
+-- av deler og unntakene, og en ringing når transaksjonen avsluttes. Gir
+-- radens rekkefølgenummer.
 create function personal.ny_serierevisjon(serie uuid, hendelse text, dato date default null)
 returns bigint
 language plpgsql
@@ -265,9 +286,14 @@ as $$
 declare
   nr bigint;
 begin
-  insert into personal.statusseriehistorikk (serie_id, revisjon, hendelse, dato, deler, av)
+  insert into personal.statusseriehistorikk (serie_id, revisjon, hendelse, dato, deler, unntak, av)
   values (ny_serierevisjon.serie, nextval('personal.revisjoner'), ny_serierevisjon.hendelse, ny_serierevisjon.dato,
-    personal.seriedeler_json(ny_serierevisjon.serie), (select auth.uid()))
+    personal.seriedeler_json(ny_serierevisjon.serie),
+    coalesce((
+      select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('dato', u.dato, 'art', u.art, 'grunn', u.grunn, 'oppforing', u.oppforing)) order by u.dato)
+      from personal.statusserieunntak u where u.serie_id = ny_serierevisjon.serie
+    ), '[]'::jsonb),
+    (select auth.uid()))
   returning revisjon into nr;
   insert into personal.serieringer (fagmiljo_id)
   select s.fagmiljo_id from personal.statusserier s where s.id = ny_serierevisjon.serie
@@ -506,6 +532,24 @@ begin
 end;
 $$;
 
+-- Grunnen og den løsrevne raden et unntak hadde i den siste revisjonen som
+-- hadde det med den samme datoen og arten (revisjonssporet), så angre og gjør
+-- om kan gi det tilbake slik det var.
+create function personal.tidligere_unntak(serie uuid, dato date, art text)
+returns table (grunn text, oppforing uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select x ->> 'grunn', (x ->> 'oppforing')::uuid
+  from personal.statusseriehistorikk h
+  cross join lateral jsonb_array_elements(h.unntak) x
+  where h.serie_id = tidligere_unntak.serie and x ->> 'dato' = tidligere_unntak.dato::text and x ->> 'art' = tidligere_unntak.art
+  order by h.revisjon desc
+  limit 1
+$$;
+
 -- --- 3. Forekomstene stemmes av ----------------------------------------------------
 
 -- Låserekkefølgen for alt som rører en serie: oppsettet (delt), serieraden
@@ -519,6 +563,20 @@ $$;
 -- Låser datoene serien har eller kan få fra og med `fra` til og med `til`:
 -- datoene delene gir, forekomstene og unntakene. Kalleren har låst oppsettet
 -- og serieraden, og revisjonen leses først etter dette.
+create function personal.las_seriedager_datoer(s personal.statusserier, fra date, til date)
+returns table (dato date)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select t.dato from personal.seriedatoer(s.id, las_seriedager_datoer.fra, las_seriedager_datoer.til) t
+  union
+  select o.dato from personal.oppforinger o where o.serie = s.id and o.dato between las_seriedager_datoer.fra and las_seriedager_datoer.til
+  union
+  select u.dato from personal.statusserieunntak u where u.serie_id = s.id and u.dato between las_seriedager_datoer.fra and las_seriedager_datoer.til
+$$;
+
 create function personal.las_seriedager(s personal.statusserier, fra date, til date)
 returns void
 language sql
@@ -527,14 +585,46 @@ security definer
 set search_path = ''
 as $$
   select personal.las_dag(s.fagmiljo_id, x.dato)
-  from (
-    select t.dato from personal.seriedatoer(s.id, las_seriedager.fra, las_seriedager.til) t
-    union
-    select o.dato from personal.oppforinger o where o.serie = s.id and o.dato between las_seriedager.fra and las_seriedager.til
-    union
-    select u.dato from personal.statusserieunntak u where u.serie_id = s.id and u.dato between las_seriedager.fra and las_seriedager.til
-    order by 1
-  ) x
+  from (select d.dato from personal.las_seriedager_datoer(s, las_seriedager.fra, las_seriedager.til) d order by 1) x
+$$;
+
+-- Hvorfor serien ikke kan endre eller fjerne forekomsten `o`, slik en vanlig
+-- kalenderkommando ikke kunne det heller, eller null. `samme`: forekomsten får
+-- ny tid eller merknad med den samme statusen; ellers fjernes den. Etter oppsettet som gjelder datoen nå, ikke da serien
+-- ble laget: en status som nå fordeles (en vakt), endres aldri av en serie;
+-- kollegaen følger sine egne sperrer; ny tid eller merknad følger reglene for
+-- statusen. Avgjøres aldri av fritaket.
+create function personal.serie_kan_ikke_endre(
+  m personal.medarbeidere, o personal.oppforinger, samme boolean, fra_min smallint, til_min smallint, merknad text, meg uuid, i_dag date
+)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  brudd text[];
+begin
+  if personal.fordeles(personal.regler_for(m.fagmiljo_id, o.dato), o.status_id) then
+    return 'Datoen har en vakt, som gjentakelsen ikke endrer.';
+  end if;
+  if meg is not null then
+    return personal.egen_sperre(m, o.dato, o,
+      case when not samme then jsonb_build_object('status', null)
+      else jsonb_strip_nulls(jsonb_build_object('status', o.status_id, 'merknad', serie_kan_ikke_endre.merknad,
+        'tid', case when serie_kan_ikke_endre.fra_min is not null
+          then jsonb_build_object('start', serie_kan_ikke_endre.fra_min, 'end', serie_kan_ikke_endre.til_min) end)) end,
+      meg, i_dag);
+  end if;
+  if samme then
+    brudd := personal.statusbrudd(m, o.dato, o.status_id, true, serie_kan_ikke_endre.merknad, true);
+    if cardinality(brudd) > 0 then
+      return array_to_string(brudd, ' ');
+    end if;
+  end if;
+  return null;
+end;
 $$;
 
 -- Stemmer forekomstene fra og med `fra` til og med `til` av mot delene, som
@@ -545,9 +635,14 @@ $$;
 --    Med den samme statusen og ny tid eller merknad endres raden der den står
 --    og beholder sitt fritak. En annen status, eller en dato serien ikke
 --    lenger har, fjerner forekomsten; den nye statusen skrives som en ny
---    registrering (et fritak følger aldri en ny status). En låst forekomst og
---    kilden (`kilde` på serien) slettes eller endres aldri av serien, men
---    løsrives og står (`endret`, med raden, når serien fortsatt har datoen).
+--    registrering (et fritak følger aldri en ny status). En forekomst serien
+--    ikke kan endre slik en vanlig kalenderkommando heller ikke kunne, slettes
+--    eller endres aldri, men løsrives og står (`endret`, med raden og grunnen,
+--    når serien fortsatt har datoen): en låst forekomst, kilden (`kilde` på
+--    serien), en status som etter dagens oppsett fordeles (en vakt, som
+--    publisert står), kollegaens egne sperrer (`personal.egen_sperre`), og ny
+--    tid eller merknad som bryter reglene (`personal.statusbrudd`). Alt dette
+--    avgjøres av det alle med kalenderen ser, aldri av et skjult fritak.
 -- 2. En ny dato skrives når cellen er tom og reglene tillater det. En
 --    registrering som står der, blir bare en forekomst med det samme
 --    innholdet og når den er seriens egen: kilden, en rad serien selv har
@@ -598,11 +693,12 @@ begin
     har := found;
     continue when har
       and (t.status_id, t.fra_min, t.til_min, t.merknad) is not distinct from (o.status_id, o.fra_min, o.til_min, o.merknad);
-    if o.laast or o.id = kilderad then
+    grunn := personal.serie_kan_ikke_endre(m, o, har and t.status_id = o.status_id, t.fra_min, t.til_min, t.merknad, meg, i_dag);
+    if o.laast or o.id = kilderad or grunn is not null then
       update personal.oppforinger x set serie = null where x.id = o.id;
       if har then
-        insert into personal.statusserieunntak (serie_id, dato, art, oppforing) values (s.id, o.dato, 'endret', o.id)
-        on conflict (serie_id, dato) do update set art = 'endret', grunn = null, oppforing = excluded.oppforing, kl = now();
+        insert into personal.statusserieunntak (serie_id, dato, art, grunn, oppforing) values (s.id, o.dato, 'endret', left(grunn, 500), o.id)
+        on conflict (serie_id, dato) do update set art = 'endret', grunn = excluded.grunn, oppforing = excluded.oppforing, kl = now();
         nye := nye + 1;
       end if;
     elsif har and t.status_id = o.status_id then
@@ -674,13 +770,16 @@ $$;
 -- etter det (`forventet`, null for en ny serie), så en enkelt forekomst endret
 -- i kalenderen like før alltid er med (`PT409`).
 --
--- `unntak` er datoene fra i dag serien ikke skal ha (null: som de er). Angre
--- og gjør om sender settet slik det var før og etter kommandoen: et unntak
--- som ikke er med, fjernes, så serien får datoen igjen (og raden den selv
--- løsrev, `egne`), og en dato som er med, blir `utelatt`. Datoene i `utelat`
--- er konfliktene brukeren har valgt bort.
+-- `unntak` er unntakene fra i dag serien skal ha, som `[{dato, art}]` (null:
+-- som de er). Angre og gjør om sender settet slik det var før og etter
+-- kommandoen: et unntak som ikke er med med den samme arten, fjernes, så
+-- serien får datoen igjen (og raden den selv løsrev, `egne`), og et som er
+-- med, men mangler, gis tilbake med arten, og med grunnen og den løsrevne
+-- raden fra den siste revisjonen som hadde det (`personal.tidligere_unntak`);
+-- grunnen kommer aldri fra klienten. Datoene i `utelat` er konfliktene
+-- brukeren har valgt bort.
 create function personal.sett_seriedeler(
-  s personal.statusserier, nye personal.statusseriedeler[], forventet bigint, unntak date[], utelat date[], kilde jsonb, meg uuid
+  s personal.statusserier, nye personal.statusseriedeler[], forventet bigint, unntak jsonb, utelat date[], kilde jsonb, meg uuid
 )
 returns personal.statusserier
 language plpgsql
@@ -712,14 +811,22 @@ begin
   if unntak is not null then
     with borte as (
       delete from personal.statusserieunntak u
-      where u.serie_id = s.id and u.dato >= i_dag and not (u.dato = any (unntak))
+      where u.serie_id = s.id and u.dato >= i_dag
+        and not exists (select 1 from jsonb_array_elements(unntak) x where (x ->> 'dato')::date = u.dato and x ->> 'art' = u.art)
       returning u.oppforing
     )
     select coalesce(array_agg(b.oppforing) filter (where b.oppforing is not null), '{}') into egne from borte b;
-    insert into personal.statusserieunntak (serie_id, dato, art)
-    select s.id, t.dato, 'utelatt' from personal.seriedatoer(s.id, i_dag, horisont) t
-    where t.dato = any (unntak)
+    insert into personal.statusserieunntak (serie_id, dato, art, grunn, oppforing)
+    select s.id, t.dato, x ->> 'art', f.grunn,
+      (select o.id from personal.oppforinger o
+       where o.id = f.oppforing and o.medarbeider_id = s.medarbeider_id and o.dato = t.dato and (o.serie is null or o.serie = s.id))
+    from personal.seriedatoer(s.id, i_dag, horisont) t
+    join jsonb_array_elements(unntak) x on (x ->> 'dato')::date = t.dato
+    left join lateral personal.tidligere_unntak(s.id, t.dato, x ->> 'art') f on true
     on conflict (serie_id, dato) do nothing;
+    -- En rad serien gir tilbake et unntak for, er ikke dens egen lenger.
+    egne := array(select e from unnest(egne) e
+      where not exists (select 1 from personal.statusserieunntak u where u.serie_id = s.id and u.oppforing = e));
   end if;
   -- Det som ble hoppet over, vurderes på nytt (og vises som konflikt); det brukeren valgte bort, står.
   delete from personal.statusserieunntak u where u.serie_id = s.id and u.dato >= i_dag and u.art = 'hoppet_over';
@@ -941,6 +1048,33 @@ for each row execute function personal.ring_fritak_ved_slutt();
 
 -- --- 5. Kommandoene ---------------------------------------------------------------
 
+-- Unntakene angre og gjør om sender, `[{dato, art}]`, kontrollert; null når
+-- de ikke er med. Bare datoen og arten brukes.
+create function personal.les_serieunntak(unntak jsonb)
+returns jsonb
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  e jsonb;
+begin
+  if unntak is null or jsonb_typeof(unntak) = 'null' then
+    return null;
+  end if;
+  if jsonb_typeof(unntak) <> 'array' then
+    raise exception 'Gjentakelsen har feil form.' using errcode = '22023';
+  end if;
+  for e in select * from jsonb_array_elements(unntak) loop
+    if jsonb_typeof(e) <> 'object' or personal.som_dato(e ->> 'dato') is null
+       or coalesce(e ->> 'art', '') not in ('utelatt', 'slettet', 'endret', 'hoppet_over') then
+      raise exception 'Gjentakelsen har feil form.' using errcode = '22023';
+    end if;
+  end loop;
+  return (select coalesce(jsonb_agg(jsonb_build_object('dato', x ->> 'dato', 'art', x ->> 'art')), '[]') from jsonb_array_elements(unntak) x);
+end;
+$$;
+
 -- Utelatte datoer og kilden fra klienten, kontrollert.
 create function personal.les_utelat(utelat jsonb)
 returns date[]
@@ -1054,7 +1188,7 @@ declare
   bruker constant uuid := intern.krev_funksjon('personal-gjentakelser', personal_endre_statusserie.fagmiljo);
   meg constant uuid := case when not personal.kan(r, 'editCalendar') then personal.meg(personal_endre_statusserie.fagmiljo, bruker) end;
   bort constant date[] := personal.les_utelat(utelat);
-  onsket constant date[] := case when unntak is null or jsonb_typeof(unntak) = 'null' then null else personal.les_utelat(unntak) end;
+  onsket constant jsonb := personal.les_serieunntak(unntak);
   k constant jsonb := personal.les_kilde(kilde);
   gamle personal.statusseriedeler[];
   nye personal.statusseriedeler[];
@@ -1207,6 +1341,16 @@ $$;
 -- ugyldig dato skrives aldri over, men blir `hoppet_over` (ny revisjon for
 -- serien). Bare der funksjonen ikke er av, og bare på dager medarbeideren er
 -- aktiv. Gir antallet serier som ble utvidet.
+--
+-- Ett fagmiljø om gangen, med den samme låserekkefølgen som kommandoene:
+-- oppsettet, så alle seriene som skal utvides (etter id), så alle datoene i
+-- stigende rekkefølge, og først deretter forekomstene. Ingen dato låses før
+-- alle seriene er låst, så en kommando som har låst én serie og venter på en
+-- dato, aldri venter på utvidelsen i ring. Uten fagmiljø (pg_cron) går hvert
+-- fagmiljø i sin egen deltransaksjon med en kort ventetid på låsene: et
+-- fagmiljø som er opptatt, hoppes over til neste gang (eller til fordelingen
+-- utvider det selv), så jobben aldri holder ett fagmiljø mens den venter på
+-- et annet.
 create function personal.utvid_statusserier(fagmiljo uuid default null)
 returns integer
 language plpgsql
@@ -1215,25 +1359,70 @@ security definer
 set search_path = ''
 as $$
 declare
-  kandidat personal.statusserier;
+  f uuid;
+  ventetid constant text := current_setting('lock_timeout');
+  antall integer := 0;
+begin
+  if utvid_statusserier.fagmiljo is not null then
+    return personal.utvid_fagmiljoets_serier(utvid_statusserier.fagmiljo);
+  end if;
+  for f in
+    select distinct x.fagmiljo_id from personal.statusserier x
+    where x.materialisert_til < personal.seriehorisont(x.fagmiljo_id)
+    order by 1
+  loop
+    begin
+      perform set_config('lock_timeout', '500ms', true);
+      antall := antall + personal.utvid_fagmiljoets_serier(f);
+    exception when lock_not_available or deadlock_detected then
+      null;
+    end;
+    perform set_config('lock_timeout', ventetid, true);
+  end loop;
+  return antall;
+end;
+$$;
+
+create function personal.utvid_fagmiljoets_serier(fagmiljo uuid)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
   s personal.statusserier;
+  serier personal.statusserier[];
+  i_dag date;
   horisont date;
   antall integer := 0;
 begin
-  for kandidat in
+  if not personal.serier_i_drift(utvid_fagmiljoets_serier.fagmiljo) then
+    return 0;
+  end if;
+  perform personal.las_oppsett(utvid_fagmiljoets_serier.fagmiljo);
+  i_dag := personal.i_dag(utvid_fagmiljoets_serier.fagmiljo);
+  horisont := personal.seriehorisont(utvid_fagmiljoets_serier.fagmiljo);
+  -- 1. Seriene, etter id.
+  select coalesce(array_agg(x order by x.id), '{}') into serier from (
     select * from personal.statusserier x
-    where (utvid_statusserier.fagmiljo is null or x.fagmiljo_id = utvid_statusserier.fagmiljo)
-      and x.materialisert_til < personal.seriehorisont(x.fagmiljo_id)
-      and (x.siste is null or x.siste > greatest(x.materialisert_til, personal.i_dag(x.fagmiljo_id) - 1))
-      and personal.serier_i_drift(x.fagmiljo_id)
-    order by x.fagmiljo_id, x.id
-  loop
-    perform personal.las_oppsett(kandidat.fagmiljo_id);
-    select * into s from personal.statusserier x where x.id = kandidat.id for no key update;
-    horisont := personal.seriehorisont(s.fagmiljo_id);
-    continue when s.materialisert_til >= horisont;
-    perform personal.las_seriedager(s, greatest(s.materialisert_til + 1, personal.i_dag(s.fagmiljo_id)), horisont);
-    if personal.skriv_statusserie(s, greatest(s.materialisert_til + 1, personal.i_dag(s.fagmiljo_id)), horisont, '{}', true, null, null, '{}') > 0 then
+    where x.fagmiljo_id = utvid_fagmiljoets_serier.fagmiljo
+      and x.materialisert_til < horisont
+      and (x.siste is null or x.siste > greatest(x.materialisert_til, i_dag - 1))
+    order by x.id
+    for no key update
+  ) x;
+  -- 2. Alle datoene, i stigende rekkefølge.
+  perform personal.las_dag(utvid_fagmiljoets_serier.fagmiljo, d.dato)
+  from (
+    select distinct t.dato
+    from unnest(serier) x
+    cross join lateral personal.las_seriedager_datoer(x, greatest(x.materialisert_til + 1, i_dag), horisont) t
+    order by 1
+  ) d;
+  -- 3. Forekomstene.
+  foreach s in array serier loop
+    if personal.skriv_statusserie(s, greatest(s.materialisert_til + 1, i_dag), horisont, '{}', true, null, null, '{}') > 0 then
       perform personal.ny_serierevisjon(s.id, 'utvidelse');
     end if;
     update personal.statusserier x set materialisert_til = horisont where x.id = s.id;
@@ -1464,10 +1653,12 @@ end;
 $$;
 
 -- For oppbevaringstiden (docs/personal.md §1.3): fjerner deler, unntak og
--- revisjonsspor som sluttet før `grense` (unntatt seriens siste revisjon),
--- og serier uten noe igjen. Kjøres av
--- den samme oppryddingen som sletter de gamle registreringene, når den er
--- vedtatt. Gir antallet serier som ble fjernet.
+-- revisjoner som sluttet før `grense`, også fra listene i revisjonene som
+-- står, og serier uten noe igjen. Seriens revisjon er et tall uten innhold
+-- (`ryddet` pluss radene som står), så en serie som fortsetter, har den samme
+-- revisjonen og kan endres som før. Kjøres av den samme oppryddingen som
+-- sletter de gamle registreringene, når den er vedtatt. Seriene låses først
+-- (etter id), som i kommandoene. Gir antallet serier som ble fjernet.
 create function personal.rydd_statusserier(grense date)
 returns integer
 language plpgsql
@@ -1478,11 +1669,22 @@ as $$
 declare
   antall integer;
 begin
+  perform 1 from personal.statusserier s order by s.id for no key update;
   delete from personal.statusseriedeler d where d.til is not null and d.til < grense;
   delete from personal.statusserieunntak u where u.dato < grense;
-  -- Den siste revisjonen står så lenge serien gjør det: den er seriens revisjon.
-  delete from personal.statusseriehistorikk h
-  where h.kl < grense and h.revisjon < (select max(x.revisjon) from personal.statusseriehistorikk x where x.serie_id = h.serie_id);
+  with borte as (
+    delete from personal.statusseriehistorikk h where h.kl < grense returning h.serie_id
+  )
+  update personal.statusserier s set ryddet = s.ryddet + b.n
+  from (select b.serie_id, count(*) as n from borte b group by b.serie_id) b
+  where s.id = b.serie_id;
+  update personal.statusseriehistorikk h
+  set deler = coalesce((select jsonb_agg(d) from jsonb_array_elements(h.deler) d
+                        where d ->> 'til' is null or (d ->> 'til')::date >= grense), '[]'),
+      unntak = coalesce((select jsonb_agg(u) from jsonb_array_elements(h.unntak) u
+                         where (u ->> 'dato')::date >= grense), '[]')
+  where exists (select 1 from jsonb_array_elements(h.deler) d where (d ->> 'til')::date < grense)
+     or exists (select 1 from jsonb_array_elements(h.unntak) u where (u ->> 'dato')::date < grense);
   with borte as (
     delete from personal.statusserier s
     where not exists (select 1 from personal.statusseriedeler d where d.serie_id = s.id)
