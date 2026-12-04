@@ -1,0 +1,287 @@
+/* De felles aktivitetene (#701): fanen, radene og redigeringen. */
+
+.aktiviteter {
+  max-width: 44rem;
+}
+
+.aktiviteter__topp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-3);
+  margin-bottom: var(--rom-4);
+}
+
+.aktiviteter__filtre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+  margin-bottom: var(--rom-4);
+}
+
+.aktiviteter__filtre .felt__inndata {
+  width: auto;
+}
+
+.aktiviteter__deler {
+  display: flex;
+  gap: var(--rom-1);
+}
+
+.aktiviteter__delvalg {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hoyde-liten);
+  padding: 0 var(--rom-4);
+  border: 0;
+  border-radius: var(--runding-pille);
+  background: transparent;
+  color: var(--blekk-dempet);
+  font: inherit;
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-medium);
+  cursor: pointer;
+}
+
+.aktiviteter__delvalg:hover {
+  color: var(--blekk);
+}
+
+.aktiviteter__delvalg[aria-selected='true'] {
+  color: var(--aksent);
+  background: var(--aksent-flate);
+}
+
+.aktiviteter__liste,
+.aktiviteter__serier,
+.aktivitet__logg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aktivitetsrad {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--rom-2);
+  width: 100%;
+  padding: var(--rom-2) var(--rom-3);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+  background: var(--flate-hevet);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aktivitetsrad:hover {
+  border-color: var(--linje-sterk);
+}
+
+.aktivitetsrad__tittel {
+  overflow: hidden;
+  font-weight: var(--vekt-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aktivitetsrad__tid {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  white-space: nowrap;
+}
+
+.aktiviteter__serier {
+  gap: var(--rom-3);
+  margin-top: var(--rom-3);
+}
+
+.aktivitetsserie {
+  padding: var(--rom-3);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+  background: var(--flate-hevet);
+}
+
+.aktivitetsserie__hode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.aktivitetsserie__tittel {
+  font-weight: var(--vekt-medium);
+}
+
+.aktivitetsserie__kategori,
+.aktivitetsserie__detaljer {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.aktivitetsserie__detaljer {
+  margin: var(--rom-1) 0 var(--rom-2);
+}
+
+.aktivitetsserie__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+.aktivitet__skjema .aktivitet__felt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.aktivitet__datoer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--rom-3);
+}
+
+.aktivitet__malgruppevalg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1) var(--rom-4);
+}
+
+.aktivitet__malgruppeliste {
+  max-height: 14rem;
+  margin-top: var(--rom-2);
+  overflow-y: auto;
+}
+
+.aktivitet__feil {
+  margin: 0 0 var(--rom-3);
+  padding-left: var(--rom-4);
+}
+
+.aktivitet__slett {
+  margin-right: auto;
+  color: var(--alvorlig-blekk);
+}
+
+.aktivitet__detalj {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--rom-1) var(--rom-2);
+  margin: 0;
+}
+
+.aktivitet__detalj dd {
+  margin: 0;
+}
+
+.aktivitet__beskrivelse {
+  white-space: pre-line;
+}
+
+.aktivitet__logg li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--rom-2);
+  padding: var(--rom-1) 0;
+  border-bottom: var(--kant) solid var(--linje);
+}
+
+.aktivitet__loggtid,
+.aktivitet__loggaktor {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+@media (max-width: 40rem) {
+  .aktivitet__logg li {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- I kalenderen (B4) ------------------------------------------------------------- */
+
+.kalakt--dag {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  margin-bottom: var(--rom-4);
+}
+
+.kalakt--dag .aktiviteter__liste {
+  align-self: stretch;
+  max-width: 44rem;
+}
+
+.kalakt__hode {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.kalakt--rad td {
+  vertical-align: top;
+}
+
+.kalakt__dag,
+.kalakt--maned {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--runding-felt);
+  background: var(--aksent-flate);
+  color: inherit;
+  font: inherit;
+  font-size: var(--tekst-liten);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kalakt--maned {
+  margin: 2px 0;
+}
+
+.kalakt--kompakt .kalakt__dag {
+  align-items: center;
+  justify-content: center;
+  min-height: 1.4rem;
+  padding: 0;
+}
+
+.kalakt__brikke {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kalakt__tittel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kalakt__antall,
+.kalakt__mer {
+  color: var(--aksent);
+  font-weight: var(--vekt-medium);
+}
+
+.aktiviteter__ny {
+  margin-top: var(--rom-3);
+}

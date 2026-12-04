@@ -16,15 +16,32 @@
  * eksempel «Dagen i dag» med funksjonen `personal` i feltet øverst. Feltene
  * står i docs/forside.md, «Paneler fra et eierprosjekt».
  */
-import { Dagenidag, Minevakterpanel } from '../sidekode'
-import type { Moduldefinisjon } from './moduler'
+import { createElement, type ComponentType } from 'react'
+import type { Ikonnavn } from '../components/ikon/register'
+import { Aktivitetspanel, Dagenidag, Minevakterpanel } from '../sidekode'
+import type { Moduldefinisjon, Modulinnholdprops } from './moduler'
 
 /** Et registrert panel har alltid innholdet sitt med. */
 export type Registrertmodul = Moduldefinisjon & Required<Pick<Moduldefinisjon, 'innhold'>>
+
+/**
+ * OUSFAR Personal: et panel for de felles aktivitetene i dag (#701, §4.3),
+ * alle eller én kategori (den stabile nøkkelen). Valgfritt for en kategori.
+ */
+function aktivitetspanel(tittel: string, ikon: Ikonnavn, kategori?: string): Registrertmodul {
+  const innhold: ComponentType<Modulinnholdprops> = (p) => createElement(Aktivitetspanel, { ...p, kategori })
+  return { tittel, ikon, standard: !kategori, funksjon: 'personal-aktiviteter', innhold }
+}
 
 export const REGISTRERTE_MODULER = {
   /** OUSFAR Personal: dagen i den publiserte planen, øverst (docs/personal.md §8.8, P5). */
   personal_dagen: { tittel: 'Dagen i dag', ikon: 'kalender', standard: true, funksjon: 'personal', plass: 'topp', innhold: Dagenidag },
   /** OUSFAR Personal: egne kommende vakter og oppgaver (A-NY-10, P5). */
   personal_mine_vakter: { tittel: 'Mine vakter', ikon: 'kalender', standard: true, funksjon: 'personal', innhold: Minevakterpanel },
+  /** OUSFAR Personal: de felles aktivitetene i dag, og ett valgfritt panel per standardkategori (#701, A-AKT-06). */
+  personal_aktiviteter: aktivitetspanel('Dagens aktiviteter', 'kalender'),
+  personal_aktiviteter_mote: aktivitetspanel('Dagens møter', 'grupper', 'mote'),
+  personal_aktiviteter_sosialt: aktivitetspanel('Dagens sosiale aktiviteter', 'cup', 'sosialt'),
+  personal_aktiviteter_paaminnelse: aktivitetspanel('Dagens påminnelser', 'bell', 'paaminnelse'),
+  personal_aktiviteter_informasjon: aktivitetspanel('Dagens informasjon', 'info2', 'informasjon'),
 } as const satisfies Record<string, Registrertmodul>

@@ -146,6 +146,12 @@ export const KALENDERIKONER = {
     P('M7 9.5h10M7 14.5h10', 'l', 'i-ink'),
     G([C(10, 9.5, 1.9, 'f1', 'accent'), C(14.5, 14.5, 1.9, 'f1', 'accent')], 'pop'),
   ]),
+  /** Aktiviteter (#701): et kalenderblad med en stjerne for det som skjer i fagmiljøet. */
+  aktiviteter: I([
+    R(3.5, 5, 17, 15.5, 2.5, 'f1', 'glass'),
+    P('M3.5 9.5h17M8 3v4M16 3v4', 'l', 'i-ink'),
+    G([P('M12 11.2l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z', 'f1', 'accent')], 'pop'),
+  ]),
   /** Sorter etter (⇅): en pil opp og en pil ned. */
   sorter: I([P('M8.5 19.5V4.5M4.5 8.5l4-4 4 4', 'l', 'i-ink'), G([P('M15.5 4.5v15M11.5 15.5l4 4 4-4', 'l', 'accent')], 'bumpR')]),
 } satisfies Record<string, Ikondefinisjon>

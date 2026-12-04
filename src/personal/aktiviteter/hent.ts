@@ -1,0 +1,107 @@
+/**
+ * Lesingen av de felles aktivitetene for en flate (fanen, kalenderens
+ * aktivitetsrad og panelene på forsiden, #701): forekomstene som angår den
+ * innloggede i et tidsrom, ferske med dørklokken.
+ *
+ * - **Ferskt:** hentes på nytt når tidsrommet endres, når dørklokken ringer
+ *   for aktivitetene (`slag` `aktiviteter`, samlet), og når dørklokken er
+ *   koblet til (igjen), siden en endring imens ikke har ringt.
+ * - **Fail-closed:** svarer databasen at aktivitetene ikke finnes (`P0002`:
+ *   funksjonen er slått av, eller medlemskapet er avsluttet), skjules de med
+ *   en gang, og rettighetene hentes på nytt, så fanen og panelene forsvinner.
+ *   Kalenderen og planen berøres ikke.
+ * - Et svar for et annet fagmiljø eller en annen innlogging vises aldri
+ *   (`useHenting` med konteksten).
+ */
+import { useCallback, useEffect, useMemo } from 'react'
+import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
+import { addDays } from '@delt/personal/dates'
+import type { IsoDate } from '@delt/personal/types'
+import { useOkt } from '../../auth/okt'
+import { useOppdaterRettigheter } from '../../auth/rettigheter'
+import { useHenting } from '../../hooks/useHenting'
+import { abonnerKalender, ringingen } from '../kalender/klokke'
+import { AktivitetFinnesIkke, hentAktiviteter } from './api'
+
+/** Hvor lenge ringingene samles før en ny henting, så mange endringer på rad gir én. */
+export const RINGEPAUSE_MS = 250
+
+export type Aktivitetstilstand =
+  | { status: 'laster' }
+  | { status: 'feil'; melding: string; provIgjen: () => void }
+  /** Aktivitetene finnes ikke for den innloggede: flaten viser ingenting. */
+  | { status: 'skjult' }
+  | { status: 'klar'; forekomster: Aktivitetsforekomst[] }
+
+const SKJULT = Symbol('skjult')
+
+/** Det lengste tidsrommet ett kall gir (`personal_aktiviteter`). */
+export const MAKS_DAGER = 400
+
+/**
+ * Forekomstene fra og med `fra` til og med `til`, i kall på høyst
+ * {@link MAKS_DAGER} dager. En forekomst over flere dager som går over en
+ * grense, kommer med én gang.
+ */
+export async function hentTidsrom(fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Aktivitetsforekomst[]> {
+  const biter: [IsoDate, IsoDate][] = []
+  for (let a = fra; a <= til; a = addDays(a, MAKS_DAGER)) biter.push([a, addDays(a, MAKS_DAGER - 1) < til ? addDays(a, MAKS_DAGER - 1) : til])
+  const svar = await Promise.all(biter.map(([a, b]) => hentAktiviteter(fagmiljo, a, b)))
+  const sett = new Set<string>()
+  return svar.flat().filter((f) => !sett.has(f.id) && !!sett.add(f.id))
+}
+
+/**
+ * Kaller `hent` på nytt når dørklokken ringer for aktivitetene i fagmiljøet,
+ * eller når den er koblet til (igjen). Samler ringingene.
+ */
+export function useAktivitetsklokke(fagmiljo: string | null, hent: () => void): void {
+  useEffect(() => {
+    if (!fagmiljo) return
+    let tidtaker: ReturnType<typeof setTimeout> | null = null
+    const senere = () => {
+      tidtaker ??= setTimeout(() => {
+        tidtaker = null
+        hent()
+      }, RINGEPAUSE_MS)
+    }
+    const stopp = abonnerKalender(fagmiljo, {
+      vedRinging: (_n, rad) => {
+        if (ringingen(rad).slag === 'aktiviteter') senere()
+      },
+      vedStatus: (status) => {
+        if (status === 'tilkoblet') senere()
+      },
+    })
+    return () => {
+      if (tidtaker) clearTimeout(tidtaker)
+      stopp()
+    }
+  }, [fagmiljo, hent])
+}
+
+/** Forekomstene som angår den innloggede fra og med `fra` til og med `til`, eller `null` for ingen henting. */
+export function useAktiviteter(fagmiljo: string | null, fra: IsoDate | null, til: IsoDate | null): Aktivitetstilstand & { hentPaNytt: () => Promise<boolean> } {
+  const bruker = useOkt().profil?.id ?? null
+  const oppdaterRettigheter = useOppdaterRettigheter()
+  const hent = useCallback(
+    (): Promise<Aktivitetsforekomst[] | typeof SKJULT> =>
+      !fagmiljo || !fra || !til
+        ? Promise.resolve([])
+        : hentTidsrom(fagmiljo, fra, til).catch((feil: unknown) => (feil instanceof AktivitetFinnesIkke ? SKJULT : Promise.reject(feil))),
+    [fagmiljo, fra, til],
+  )
+  const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo && bruker ? `${fagmiljo}:${bruker}` : null)
+  const skjult = tilstand.status === 'klar' && tilstand.data === SKJULT
+  useEffect(() => {
+    if (skjult) oppdaterRettigheter()
+  }, [skjult, oppdaterRettigheter])
+  const igjen = useCallback(() => void hentPaNytt(), [hentPaNytt])
+  useAktivitetsklokke(fagmiljo, igjen)
+  return useMemo((): Aktivitetstilstand & { hentPaNytt: () => Promise<boolean> } => {
+    if (tilstand.status === 'laster') return { status: 'laster', hentPaNytt }
+    if (tilstand.status === 'feil') return { status: 'feil', melding: tilstand.melding, provIgjen: igjen, hentPaNytt }
+    if (tilstand.data === SKJULT) return { status: 'skjult', hentPaNytt }
+    return { status: 'klar', forekomster: tilstand.data, hentPaNytt }
+  }, [tilstand, hentPaNytt, igjen])
+}

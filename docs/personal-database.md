@@ -1102,6 +1102,39 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   regelvirkningen (P4e) ser bort fra det, siden aktivitetene ikke påvirker
   vaktene.
 
+### Klienten (#701, B2–B4)
+
+`src/personal/aktiviteter/`. Alt er skjult uten funksjonen
+`personal-aktiviteter` (`harFunksjon`), og svarer databasen `P0002`,
+skjules flaten med en gang og rettighetene hentes på nytt (`useAktiviteter`
+i `hent.ts`, med dørklokken og en ny henting ved ny tilkobling).
+
+- **Fanen «Aktiviteter»** (`#/kalender/aktiviteter`, `Aktiviteterside`) for
+  alle rollene med `createActivity`: «Mine» viser forekomstene uke for uke
+  et år fram, med kategorifilter, «Vis tidligere» og «Vis et år til».
+  «Administrer» viser segmentene den innloggede kan administrere fra i dag,
+  med «Endre», «Historikk» og, for den lokale administratoren, «Overfør
+  eierskap». «Ny aktivitet» gir den samme redigeringen som overalt.
+- **Redigeringen** (`Aktivitetsredigering`, `modell.ts`) bruker
+  gjentakelsesvelgeren og serievalget fra A: «Bare denne» finnes ikke når
+  gjentakelsen er endret, «Hele serien» beholder ankeret når datoen ikke er
+  endret, og en passert forekomst vises bare. Utkastet tas vare på ved en
+  oppdatering av appen. Beskrivelsen har den samme personvernteksten som
+  merknadene.
+- **Kalenderen** (`Kalenderaktiviteter.tsx`): `Aktivitetskilde` henter
+  forekomstene for tidsrommet kalenderen viser og indekserer dem per dato.
+  Dagsvisningen har en egen seksjon med «Ny aktivitet», uka og helåret en
+  egen rad øverst i rutenettet (titlene, eller antallet i helåret), og
+  måneden titlene under datolinjen. Ingenting av dette er en medarbeiderrad
+  eller rører statusene, dekningen eller flyttingen.
+- **Forsiden** (`Aktivitetspanel`, `src/forside/registrerte.ts`): «Dagens
+  aktiviteter» (standard på) og ett valgfritt panel per standardkategori,
+  alle med den ene komponenten og kategorien som egenskap. Dagen er
+  fagmiljøets i dag, uavhengig av kalenderen, og en rad åpner aktiviteten.
+- **Ikonene** er navn i appens ikonregister (§3.1): `grupper`, `cup`,
+  `bell` og `info2`. Kalenderens rad har i tillegg sitt eget
+  `aktiviteter`-ikon.
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,
@@ -1228,6 +1261,13 @@ loggen, kontoslettingen og oppbevaringen, dørklokken, at stempelet for
 regelvirkningen står, og at aktivitetene er skjult når funksjonen er av og
 under utprøving. Tilgangsmatrisen (`tilgangsmatrise.test.ts`) prøver de åtte
 funksjonene for hver rolle og fagmiljø.
+`src/__tests__/personal/aktivitetsmodell.test.ts` (B2): utkastene,
+valgene i serievalget og det som sendes for hvert. Mot databasen med alle
+migrasjonene: `aktivitetsfane.test.tsx` (fanen med Mine, ny aktivitet,
+Administrer med «Hele serien» og historikken, og aktivitetene i kalenderens
+rad og dager, også over flere dager) og `aktivitetspanel.test.tsx`
+(panelene: målgruppen, kategorien, tom dag, åpning, dørklokken, `P0002`
+uten funksjonen eller medlemskapet, og et panel per standardkategori).
 
 `src/__tests__/personal.samtidighet.test.ts` kjører de samtidige endringene
 med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
@@ -1277,6 +1317,12 @@ med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
 - (P3, K-DAT-6) 30 medarbeidere med statuser hele arbeidsåret:
   `personal_kalender` for året svarer på under ett sekund for den lokale
   administratoren og planleggeren.
+- (#701, A-AKT-09) det samme fagmiljøet med 29 aktiviteter (ukemøter,
+  morgenmøte hver hverdag, annenhver og hver fjerde uke, en prosjektgruppe
+  for ti og tjue enkeltaktiviteter, noen over flere dager) og ti unntak:
+  `personal_aktiviteter` for 400 dager gir alle forekomstene uten dubletter
+  og `personal_aktivitetsserier` alle seriene, begge på under ett sekund
+  (målt 0,15 s og 0,02 s).
 
 `src/__tests__/personal/medarbeidere.test.ts` (P2c), med et syntetisk
 fagmiljø R som ikke er testmiljø og har en syntetisk godkjenning i

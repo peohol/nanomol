@@ -62,13 +62,19 @@ export interface Stillingsperiode {
   fjernet?: string
 }
 
+/** Tidssonen når oppsettet ikke har noen. */
+export const STANDARD_TIDSSONE = 'Europe/Oslo'
+
+/** Fagmiljøets tidssone, også før kalenderen har et oppsett, så «i dag» skifter ved midnatt der. */
+export const tidssoneFor = (g: Personalgrunnlag, fagmiljo: string): string => lesEnhet(g.svar.enhet, fagmiljo).timeZone
+
 function lesEnhet(v: unknown, fagmiljo: string): Unit {
   const o = objekt(v)
   return {
     id: tekst(o.id) ?? fagmiljo,
     name: tekst(o.name) ?? '',
     workYearStartMonth: tall(o.workYearStartMonth) ?? 1,
-    timeZone: tekst(o.timeZone) ?? 'Europe/Oslo',
+    timeZone: tekst(o.timeZone) ?? STANDARD_TIDSSONE,
     hideWeekendsByDefault: o.hideWeekendsByDefault === true,
   }
 }

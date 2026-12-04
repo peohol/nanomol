@@ -1551,13 +1551,13 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
          select count(*) from personal.medarbeidere where fagmiljo_id = ${S};`,
       )
 
-    /** Kjøretiden til ett kall av `personal_kalender` for hele året, som den innloggede, målt av psql. */
-    const kjoretid = (db: string, bruker: string) => {
+    /** Kjøretiden til ett kall som den innloggede, målt av psql, og tallet kallet gir. */
+    const tidFor = (db: string, bruker: string, sporring: string) => {
       const ut = psql(
         db,
         `begin; ${som(bruker)}
          \\timing on
-         select jsonb_array_length(public.personal_kalender(${S}, '${fra}', '${til}') -> 'oppforinger');
+         ${sporring};
          \\timing off
          commit;`,
       )
@@ -1565,6 +1565,9 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       const antall = /^(\d+)$/m.exec(ut)
       return { ms: Number(tid![1]), antall: Number(antall![1]) }
     }
+    /** Kjøretiden til ett kall av `personal_kalender` for hele året. */
+    const kjoretid = (db: string, bruker: string) =>
+      tidFor(db, bruker, `select jsonb_array_length(public.personal_kalender(${S}, '${fra}', '${til}') -> 'oppforinger')`)
 
     it('svarer på under ett sekund for hele året, for administratoren, planleggeren og en kollega (K-DAT-6)', () => {
       const db = nyDatabase()
@@ -1583,6 +1586,69 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
         expect(antall, hvem).toBe(lagret)
         expect(ms, `K-DAT-6: personal_kalender for ${ar} som ${hvem} tok ${ms} ms med ${antall} oppføringer, over ${FRIST_MS} ms`).toBeLessThan(FRIST_MS)
       }
+    }, 120_000)
+
+    it('gir de felles aktivitetene for det lengste tidsrommet på under ett sekund, med realistiske gjentakelser og unntak (#701, A-AKT-09)', () => {
+      const db = nyDatabase()
+      expect(fyll(db).split('\n').at(-1)).toBe('30')
+      const fagmiljo = psql(db, `select ${S}`)
+      const iDag = psql(db, `select personal.i_dag(${S})`)
+      const slutt = addDays(iDag, 399)
+      const personer = JSON.parse(psql(db, `select json_agg(id) from (select id from personal.medarbeidere where fagmiljo_id = ${S} order by id limit 10) m`)) as string[]
+      const uke = (ukedager: number[], intervall = 1) => ({ frekvens: 'uke', intervall, ukedager, slutt: { type: 'aldri' } })
+      const grunn = { kategori: 'mote', beskrivelse: null, start: iDag, dager: 1, fra: 9 * 60, til: 10 * 60, regel: null, malgruppe: { type: 'alle' } }
+      // Ukemøter hver hverdag, et morgenmøte, noe sosialt annenhver uke, informasjon hver fjerde uke, en
+      // prosjektgruppe for ti, og tjue enkeltaktiviteter (noen over flere dager) gjennom året.
+      const aktiviteter = [
+        ...[1, 2, 3, 4, 5].map((d) => ({ tittel: `Ukemøte ${d}`, regel: uke([d]) })),
+        { tittel: 'Morgenmøte', regel: uke([1, 2, 3, 4, 5]), fra: 8 * 60, til: 8 * 60 + 15 },
+        { tittel: 'Fredagskaffe', kategori: 'sosialt', regel: uke([5], 2), fra: null, til: null },
+        { tittel: 'Informasjon fra ledelsen', kategori: 'informasjon', regel: uke([3], 4) },
+        { tittel: 'Prosjektgruppe', regel: uke([2]), malgruppe: { type: 'personer', personer } },
+        ...Array.from({ length: 20 }, (_, i) => ({ tittel: `Enkeltaktivitet ${i + 1}`, kategori: 'paaminnelse', start: addDays(iDag, i * 17), dager: 1 + (i % 3) })),
+      ]
+      psql(
+        db,
+        `begin;
+         select set_config('ousfar.tilgangsgrunn', 'Aktivitetene på i testmiljøet for ytelsestesten', true);
+         insert into public.funksjonsbrytere (funksjon, fagmiljo_id, tilstand) values ('personal-aktiviteter', ${S}, 'på')
+           on conflict on constraint funksjonsbrytere_pkey do update set tilstand = excluded.tilstand;
+         commit;
+         begin; ${som(KONTO.planlegger1)}
+         ${aktiviteter.map((a) => `select public.personal_opprett_aktivitet(${S}, '${JSON.stringify({ ...grunn, ...a })}');`).join('\n')}
+         commit;`,
+      )
+      // Et slettet unntak i hver serie, og en flyttet forekomst i morgenmøtet.
+      const unntak = psql(
+        db,
+        `select string_agg(format('select public.personal_slett_aktivitet(%L, %L, 1, %L, %L);', '${fagmiljo}', serie_id, 'bare_denne', dato), ' ')
+         from (select distinct on (serie_id) serie_id, dato from personal.aktivitetsforekomster(${S}, '${addDays(iDag, 10)}', '${addDays(iDag, 40)}') where gjentas order by serie_id, dato) x`,
+      )
+      psql(db, `begin; ${som(KONTO.planlegger1)} ${unntak} commit;`)
+      const morgen = psql(db, `select id from personal.aktivitetsserier where fagmiljo_id = ${S} and tittel = 'Morgenmøte'`)
+      const flyttes = psql(db, `select min(dato) from personal.aktivitetsforekomster(${S}, '${addDays(iDag, 50)}', '${addDays(iDag, 80)}') where serie_id = '${morgen}'`)
+      const flyttet = { ...grunn, ...aktiviteter[5], start: flyttes, fra: 8 * 60 + 30, til: 8 * 60 + 45, regel: null, tittel: 'Morgenmøte (flyttet)' }
+      psql(db, `begin; ${som(KONTO.planlegger1)} select public.personal_endre_aktivitet(${S}, '${morgen}', 2, 'bare_denne', '${flyttes}', '${JSON.stringify(flyttet)}'); commit;`)
+      expect(Number(psql(db, `select count(*) from personal.aktivitetsunntak u join personal.aktivitetsserier s on s.id = u.serie_id where s.fagmiljo_id = ${S}`))).toBe(10)
+
+      // Kollegaen ser som en av de ti i prosjektgruppen («Vis som» i testmiljøet).
+      psql(db, `insert into public.medlemskap (bruker_id, fagmiljo_id) values ('${KONTO.kollega}', ${S});`)
+      psql(db, `begin; ${som(KONTO.kollega)} select public.personal_vis_som(${S}, null, '${personer[0]}'); commit;`)
+      const forventet = Number(psql(db, `select count(*) from personal.aktivitetsforekomster(${S}, '${iDag}', '${slutt}')`))
+      expect(forventet).toBeGreaterThan(600)
+      const kollega = tidFor(db, KONTO.kollega, `select jsonb_array_length(public.personal_aktiviteter(${S}, '${iDag}', '${slutt}'))`)
+      // Alle forekomstene angår henne, uten dubletter.
+      expect(kollega.antall).toBe(forventet)
+      expect(
+        Number(
+          psql(db, `begin; ${som(KONTO.kollega)} select count(distinct f ->> 'id') from jsonb_array_elements(public.personal_aktiviteter(${S}, '${iDag}', '${slutt}')) f; commit;`).split('\n').find((l) => /^\d+$/.test(l)),
+        ),
+      ).toBe(forventet)
+      expect(kollega.ms, `A-AKT-09: personal_aktiviteter for 400 dager tok ${kollega.ms} ms med ${kollega.antall} forekomster, over ${FRIST_MS} ms`).toBeLessThan(FRIST_MS)
+      const admin = tidFor(db, KONTO.admin, `select jsonb_array_length(public.personal_aktivitetsserier(${S}, '${iDag}', '${slutt}') -> 'serier')`)
+      expect(admin.antall).toBe(aktiviteter.length)
+      console.log(`[ytelse] A-AKT-09: ${kollega.antall} forekomster på ${kollega.ms} ms, ${admin.antall} serier på ${admin.ms} ms`)
+      expect(admin.ms, `A-AKT-09: personal_aktivitetsserier for 400 dager tok ${admin.ms} ms, over ${FRIST_MS} ms`).toBeLessThan(FRIST_MS)
     }, 120_000)
   })
 })

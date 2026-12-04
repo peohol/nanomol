@@ -18,6 +18,7 @@ import type { IsoDate } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
+import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, piltaster, useCeller, useNavnekolonne } from './celler'
 import { useSikte } from './sikte'
 
@@ -152,6 +153,11 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
             </tr>
           </thead>
           <tbody>
+            <AktivitetsradRutenett
+              dager={dager}
+              kompakt
+              klasse={(x) => [x === today ? 'idag' : '', startOfWeek(x) === denneUka ? 'denne-uka' : '', ukestart.has(x) ? 'ukestart' : ''].filter(Boolean).join(' ')}
+            />
             {ctx.folk.map((p, r) => (
               <tr key={p.id}>
                 <th scope="row" className="radhode" data-hint={p.name}>
