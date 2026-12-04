@@ -713,8 +713,10 @@ begin
   if r is null or not intern.funksjon_tilgjengelig('personal-aktiviteter', aktivitetsmyndighet.fagmiljo, aktivitetsmyndighet.bruker) then
     return;
   end if;
-  administrere := personal.kan(r, 'manageActivities') or aktivitetsmyndighet.eier = aktivitetsmyndighet.bruker;
-  overfore := personal.kan(r, 'transferActivity');
+  -- Alltid sann eller usann: en aktivitet uten eier (kontoen er slettet) forvaltes
+  -- bare av den lokale administratoren.
+  administrere := coalesce(personal.kan(r, 'manageActivities'), false) or coalesce(aktivitetsmyndighet.eier = aktivitetsmyndighet.bruker, false);
+  overfore := coalesce(personal.kan(r, 'transferActivity'), false);
 end;
 $$;
 
@@ -944,7 +946,7 @@ begin
   if s.id is null then
     raise exception 'Aktiviteten finnes ikke.' using errcode = 'P0002';
   end if;
-  if not (personal.aktivitetsmyndighet(s.omfang_type, s.fagmiljo_id, s.gruppe_id, s.eier, (select auth.uid()))).administrere then
+  if (personal.aktivitetsmyndighet(s.omfang_type, s.fagmiljo_id, s.gruppe_id, s.eier, (select auth.uid()))).administrere is not true then
     raise exception 'Du kan bare endre aktiviteter du eier.' using errcode = '42501';
   end if;
   if s.revisjon is distinct from las_aktivitet.revisjon then
@@ -1101,6 +1103,36 @@ $$;
 
 revoke all on function personal.effektiv_dato(personal.aktivitetsserier, date) from public, anon, authenticated, service_role;
 
+-- En forekomst som er flyttet fra en dato fra `fra` til en dato før i dag, er
+-- avholdt. Når serien avkortes, slettes eller får en ny gjentakelse fra `fra`,
+-- blir den stående som en egen aktivitet med en egen rot (tidligere datoer står,
+-- §9.3), og unntaket fjernes fra serien.
+create function personal.bevar_avholdte(s personal.aktivitetsserier, fra date, i_dag date)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  u personal.aktivitetsunntak;
+  ny uuid;
+begin
+  for u in
+    select * from personal.aktivitetsunntak x
+    where x.serie_id = s.id and x.dato >= bevar_avholdte.fra and x.art = 'endret' and x.ny_dato < bevar_avholdte.i_dag
+  loop
+    ny := gen_random_uuid();
+    insert into personal.aktivitetsserier (id, rot, omfang_type, fagmiljo_id, gruppe_id, kategori_id, tittel, beskrivelse, start,
+      dager, fra_min, til_min, regel, malgruppe, eier, opprettet_av, opprettet_kl, endret_av, endret_kl)
+    values (ny, ny, s.omfang_type, s.fagmiljo_id, s.gruppe_id, u.kategori_id, u.tittel, u.beskrivelse, u.ny_dato,
+      u.dager, u.fra_min, u.til_min, null, u.malgruppe, s.eier, s.opprettet_av, s.opprettet_kl, (select auth.uid()), now());
+    delete from personal.aktivitetsunntak x where x.serie_id = s.id and x.dato = u.dato;
+  end loop;
+end;
+$$;
+
+revoke all on function personal.bevar_avholdte(personal.aktivitetsserier, date, date) from public, anon, authenticated, service_role;
+
 create function personal.krev_endringsomfang(omfang text)
 returns void
 language plpgsql
@@ -1125,7 +1157,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not (personal.aktivitetsmyndighet(x.omfang_type, x.fagmiljo_id, x.gruppe_id, x.eier, (select auth.uid()))).administrere then
+  if (personal.aktivitetsmyndighet(x.omfang_type, x.fagmiljo_id, x.gruppe_id, x.eier, (select auth.uid()))).administrere is not true then
     raise exception 'En annen del av serien har en annen eier. Velg en senere dato, eller be den lokale administratoren om å endre den.' using errcode = '42501';
   end if;
 end;
@@ -1489,7 +1521,12 @@ begin
       end loop;
     else
       -- En ny regel eller dato: de senere segmentene går inn i det nye (samme
-      -- eier), og unntakene som fortsatt er forekomster, står.
+      -- eier), og unntakene som fortsatt er forekomster, står. De avholdte
+      -- forekomstene står som egne aktiviteter.
+      perform personal.bevar_avholdte(n, d, i_dag);
+      foreach seg in array senere loop
+        perform personal.bevar_avholdte(seg, d, i_dag);
+      end loop;
       -- Slutten roten har fått (en sletting fra en dato), står.
       slutt := coalesce((select z.slutt from unnest(senere) z order by coalesce(z.gyldig_fra, z.start) desc limit 1), case when cardinality(senere) = 0 then n.slutt end);
       n := personal.med_aktivitet(n, personal_endre_aktivitet.fagmiljo, personal_endre_aktivitet.aktivitet);
@@ -1576,7 +1613,9 @@ begin
         raise exception 'Serien har ingen forekomster fra i dag.' using errcode = '22023';
       end if;
     end if;
-    delete from personal.aktivitetsserier x where x.id = any (array(select y.id from personal.senere_segmenter(m) y));
+    perform personal.bevar_avholdte(y, d, i_dag) from personal.senere_segmenter(m) y;
+    delete from personal.aktivitetsserier x where x.rot = m.rot and coalesce(x.gyldig_fra, x.start) > coalesce(m.gyldig_fra, m.start);
+    perform personal.bevar_avholdte(m, d, i_dag);
     delete from personal.aktivitetsunntak u where u.serie_id = m.id and u.dato >= d;
     if personal.forste_aktivitetsdato(m, personal.aktivitetens_fra(m)) >= d then
       delete from personal.aktivitetsserier x where x.id = m.id;

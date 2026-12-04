@@ -50,7 +50,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
   const endre = (del: Partial<Aktivitetsinndata>) => settUtkast((u) => ({ ...u, ...del }))
   const [feil, settFeil] = useState<string[]>([])
   const [arbeider, settArbeider] = useState(false)
-  const [serievalg, settSerievalg] = useState<{ handling: 'endre' | 'slette'; tillatt: Endringsomfang[] } | null>(null)
+  const [serievalg, settSerievalg] = useBevart<{ handling: 'endre' | 'slette'; tillatt: Endringsomfang[] } | null>(`${navn}/serievalg`, null)
 
   const endringsvalg = serie ? omfangForEndring(serie, opprinnelig, utkast, iDag) : []
   const slettevalg = serie ? omfangForSletting(serie, opprinnelig, iDag) : []

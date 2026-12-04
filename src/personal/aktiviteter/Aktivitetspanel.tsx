@@ -15,7 +15,7 @@
  *   finnes, vises ikke panelet. Ingen telling eller rad for noe den
  *   innloggede ikke får se: serveren filtrerer.
  */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { aktivitetstid, sammenlignForekomster } from '@delt/personal/aktiviteter'
 import { useProfil } from '../../auth/okt'
 import { Oppsummeringskort } from '../../components/oppsummering/Oppsummeringskort'
@@ -23,6 +23,7 @@ import type { Hendelse } from '../../components/oppsummering/hendelse'
 import { kalenderadresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import { useHenting } from '../../hooks/useHenting'
+import { useBevart } from '../../oppdatering/Bevaring'
 import { FinnesIkke, hentGrunnlag } from '../grunnlag'
 import { tidssoneFor } from '../kalender/data'
 import { useDagensDato } from '../kalender/klokke'
@@ -47,7 +48,7 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
   const g = grunnlag.status === 'klar' ? grunnlag.data : null
   const iDag = useDagensDato(useMemo(() => (g ? tidssoneFor(g, fagmiljo.id) : null), [g, fagmiljo.id]))
   const aktiviteter = useAktiviteter(g ? fagmiljo.id : null, iDag, iDag)
-  const [vindu, settVindu] = useState<Aktivitetsvalg | null>(null)
+  const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`aktivitetspanel/${kategori ?? 'alle'}/vindu`, null)
   const hendelser = useMemo((): Hendelse[] => {
     if (aktiviteter.status !== 'klar' || !iDag) return []
     return iKategori(aktiviteter.forekomster, kategori)

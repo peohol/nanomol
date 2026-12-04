@@ -411,6 +411,37 @@ describe('seriene (§9.3)', () => {
   })
 })
 
+describe('avholdte forekomster (§9.3)', () => {
+  /** En forekomst fra `dato` som er flyttet til en dato før i dag (ingen kommando gjør det; den ble flyttet før datoen passerte). */
+  const avholdt = (serie: string, dato: string, ny: string, tittel: string) =>
+    p.somServer(async (tx) => {
+      const kat = (await tx.query<{ id: string }>(`select personal.kategori_id($1, 'mote') as id`, [Q])).rows[0]!.id
+      await tx.query(
+        `insert into personal.aktivitetsunntak (serie_id, dato, art, ny_dato, dager, kategori_id, tittel, malgruppe) values ($1, $2, 'endret', $3, 1, $4, $5, '{"type":"alle"}')`,
+        [serie, dato, ny, kat, tittel],
+      )
+    })
+
+  it('står når serien slettes fra en dato etter den opprinnelige datoen, eller får en ny gjentakelse', async () => {
+    const start = addDays(iDag, -14)
+    const regel = { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }
+    let s = await tidligereSerie(k.Ola, start, regel, { tittel: 'Avholdtserie' })
+    await avholdt(s.id, addDays(iDag, 7), addDays(iDag, -3), 'Flyttet og avholdt')
+    s = (await serier(k.Ola, start, addDays(iDag, 30))).serier.find((x) => x.id === s.id)!
+    const [igjen] = await slett(k.Ola, s, 'fremtidige', iDag)
+    expect(igjen).toMatchObject({ slutt: addDays(iDag, -1) })
+    const liste = await mine(k.Ola, start, addDays(iDag, 30))
+    expect(datoer(liste, 'Flyttet og avholdt')).toEqual([addDays(iDag, -3)])
+    expect(datoer(liste, 'Avholdtserie')).toEqual([start, addDays(start, 7)])
+
+    let t = await tidligereSerie(k.Ola, start, regel, { tittel: 'Ny regel' })
+    await avholdt(t.id, addDays(iDag, 14), addDays(iDag, -2), 'Også avholdt')
+    t = (await serier(k.Ola, start, addDays(iDag, 30))).serier.find((x) => x.id === t.id)!
+    await endre(k.Ola, t, 'fremtidige', iDag, aktivitet({ tittel: 'Ny regel', start: iDag, regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'antall', antall: 2 } } as never }))
+    expect(datoer(await mine(k.Ola, start, addDays(iDag, 30)), 'Også avholdt')).toEqual([addDays(iDag, -2)])
+  })
+})
+
 describe('overføring av eierskap (A-AKT-04)', () => {
   it('deler serien ved datoen: tidligere forekomster beholder eieren, den nye eier bare det nye', async () => {
     const start = addDays(iDag, -7)
@@ -472,6 +503,11 @@ describe('loggen, kontoslettingen og oppbevaringen (A-AKT-07)', () => {
     expect(etter.opprettet_av).toBeNull()
     expect((await logg(k.Ada, s.rot))[0]!.aktor).toBeNull()
     expect((await mine(k.Ola)).some((f) => f.tittel === 'Siris møte')).toBe(true)
+    // Uten eier kan bare den lokale administratoren forvalte den, ikke en kollega med ID-en og revisjonen.
+    for (const person of [k.Ola, k.Kari, k.Per]) {
+      expect((await endreFeil(person, etter, 'hele', null, aktivitet({ tittel: 'Overtatt', start: etter.start })))?.code, person).toBe('42501')
+      expect(await p.feilkode(person, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q, etter.id, etter.revisjon, 'hele', null]), person).toBe('42501')
+    }
     await overfor(k.Ada, etter, iDag, k.Ola)
   })
 

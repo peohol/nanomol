@@ -21,6 +21,7 @@ import { addDays } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { Modallag } from '../../components/Modallag'
+import { useBevart } from '../../oppdatering/Bevaring'
 import type { Personalgrunnlag } from '../grunnlag'
 import { KIkon, Knapp } from '../kalender/deler'
 import { dato } from '../kalender/visning'
@@ -73,8 +74,8 @@ export function Aktivitetskilde(props: Kildeprops) {
 function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
   const [tidsrom, settTidsrom] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const tilstand = useAktiviteter(fagmiljo, tidsrom?.fra ?? null, tidsrom?.til ?? null)
-  const [vindu, settVindu] = useState<Aktivitetsvalg | null>(null)
-  const [dagliste, settDagliste] = useState<IsoDate | null>(null)
+  const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>('kalenderaktiviteter/vindu', null)
+  const [dagliste, settDagliste] = useBevart<IsoDate | null>('kalenderaktiviteter/dagliste', null)
   const forekomster = tilstand.status === 'klar' ? tilstand.forekomster : TOM
   const indeks = useMemo(() => perDato(forekomster), [forekomster])
   const vis = useCallback((fra: IsoDate, til: IsoDate) => settTidsrom((t) => (t?.fra === fra && t.til === til ? t : { fra, til })), [])

@@ -48,7 +48,7 @@ const DELER = [
 export function Aktiviteterside({ fagmiljo, grunnlag }: Faneinnhold) {
   const felles = useId()
   const [del, settDel] = useBevart<Del>('aktiviteter/del', 'mine')
-  const [vindu, settVindu] = useState<Aktivitetsvalg | null>(null)
+  const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>('aktiviteter/vindu', null)
   const iDag = useDagensDato(useMemo(() => tidssoneFor(grunnlag, fagmiljo.id), [grunnlag, fagmiljo.id]))
   const [endringer, settEndringer] = useState(0)
   const endret = useCallback(() => settEndringer((n) => n + 1), [])
@@ -164,7 +164,7 @@ function Administrer({
   useEtterEndring(endringer, hentPaNytt)
   const igjen = useCallback(() => void hentPaNytt(), [hentPaNytt])
   useAktivitetsklokke(fagmiljo, igjen)
-  const [handling, settHandling] = useState<{ slag: 'logg' | 'overfor'; serie: Aktivitetsserie } | null>(null)
+  const [handling, settHandling] = useBevart<{ slag: 'logg' | 'overfor'; serie: Aktivitetsserie } | null>('aktiviteter/handling', null)
   const stillinger = useMemo(() => malgruppegrunnlag(grunnlag).stillinger, [grunnlag])
   if (tilstand.status !== 'klar') return <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: igjen } : { status: 'laster' }} />
   const adm = tilstand.data

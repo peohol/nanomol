@@ -1100,7 +1100,11 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   beholder sin regel og eier; en ny gjentakelse eller dato slår de senere
   segmentene sammen med det nye, og avvises (`22023`) over et bytte av
   eier. Et senere segment med en annen eier krever myndighet over det
-  (`42501`).
+  (`42501`). En forekomst som er flyttet til en dato som er passert, er
+  avholdt: avkortes eller slettes serien fra en senere opprinnelig dato,
+  eller får den en ny gjentakelse, står den som en egen aktivitet
+  (`personal.bevar_avholdte`). En aktivitet uten eier (kontoen er slettet)
+  forvaltes bare av den lokale administratoren.
 - **Loggen** (`personal.aktivitetslogg`) er uforanderlig, lagrer kontoene
   uten navn, og leses av eierne av et segment i roten og den lokale
   administratoren (`personal_aktivitetslogg`). Ved kontosletting nulles
