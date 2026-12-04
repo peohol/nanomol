@@ -7,6 +7,7 @@
  */
 import {
   segmentdatoer,
+  type Aktivitetsforekomst,
   tillatteOmfang,
   type Aktivitetsinndata,
   type Aktivitetskategori,
@@ -62,6 +63,31 @@ export function utkastFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivi
     til: u ? u.til : s.til,
     regel: s.regel,
     malgruppe: u?.malgruppe ?? s.malgruppe,
+  }
+}
+
+/** Det lesevisningen viser av en forekomst (`Aktivitetsdetalj`). */
+export type Aktivitetsvisning = Pick<Aktivitetsforekomst, 'tittel' | 'beskrivelse' | 'kategori' | 'dato' | 'sluttdato' | 'fra' | 'til' | 'gjentas' | 'endret' | 'omfang'>
+
+/**
+ * Forekomsten med den opprinnelige datoen i segmentet slik lesevisningen
+ * viser den, fra administrasjonens rad (en eier eller lokal administrator som
+ * åpner en historisk forekomst, også utenfor egen målgruppe): bare feltene
+ * raden alt har.
+ */
+export function visningFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivitetsvisning {
+  const u = utkastFraSerie(s, opprinnelig)
+  return {
+    tittel: u.tittel,
+    beskrivelse: u.beskrivelse,
+    kategori: endring(s, opprinnelig)?.kategori ?? s.kategori,
+    dato: u.start,
+    sluttdato: sluttdato(u),
+    fra: u.fra,
+    til: u.til,
+    gjentas: s.regel !== null,
+    endret: endring(s, opprinnelig) !== undefined,
+    omfang: s.omfang,
   }
 }
 

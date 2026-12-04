@@ -1,13 +1,15 @@
 /**
- * Lesevisningen av en aktivitet (#701, §10.1 og §10.3 i
+ * Lesevisningen av en aktivitet (#701, §10.1–10.3 i
  * docs/personal-aktiviteter.md): for den som ser forekomsten, men ikke kan
- * endre den. Samme oppbygging som redigeringen, uten kontroller: tittel,
+ * endre den, og for en passert forekomst, også når eieren eller den lokale
+ * administratoren åpner den (historikken kan ikke endres, §9.3). Samme oppbygging som redigeringen, uten kontroller: tittel,
  * beskrivelse og kategori; tidspunktet; gjentakelsen; og hvem den gjelder.
  * Ingen lagre-, slette- eller overføringsknapper, og bare det lesesvaret
  * (`personal_aktiviteter`) gir den innloggede.
  */
 import type { ReactNode } from 'react'
 import { aktivitetstid, type Aktivitetsforekomst } from '@delt/personal/aktiviteter'
+import type { Aktivitetsvisning } from './modell'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { KIkon, type Kikonnavn } from '../kalender/deler'
@@ -31,7 +33,14 @@ function Linje({ ikon, navn, children }: { ikon: Kikonnavn; navn: string; childr
   )
 }
 
-export function Aktivitetsdetalj({ forekomst: f, onLukk }: { forekomst: Aktivitetsforekomst; onLukk: () => void }) {
+export interface AktivitetsdetaljProps {
+  forekomst: Aktivitetsvisning
+  /** En kort merknad øverst, som at aktiviteten er passert. */
+  merknad?: string
+  onLukk: () => void
+}
+
+export function Aktivitetsdetalj({ forekomst: f, merknad, onLukk }: AktivitetsdetaljProps) {
   return (
     <Modallag
       apen
@@ -46,6 +55,7 @@ export function Aktivitetsdetalj({ forekomst: f, onLukk }: { forekomst: Aktivite
         </div>
       }
     >
+      {merknad && <p className="notis aktred__merknad">{merknad}</p>}
       <dl className="aktred__detalj">
         <div className="aktred__bolk">
           {f.beskrivelse && (

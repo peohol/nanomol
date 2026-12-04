@@ -20,7 +20,11 @@
  * - E5 statusenes «Gjenta …»: den samme dialogen, med de samme kontrollene;
  * - E6 større skrift: datoene og klokkeslettene vises hele;
  * - E7 smal skjerm med berøring og mørkt tema: ingen sidelengs rulling,
- *   pillene minst 44 px, og dialogen.
+ *   pillene minst 44 px, og dialogen;
+ * - E8 en passert aktivitet med lang beskrivelse, for Jonas alene: eieren
+ *   («som» Alma, utenfor målgruppen) åpner den fra «Administrer» og Jonas fra
+ *   kalenderen, og begge får den rene lesevisningen med hele teksten, uten
+ *   felt, Lagre, Slett eller overføring.
  *
  * Aktivitetene kontrollen lager (titler som begynner med «QA »), og loggen
  * for dem, fjernes før og etter. Statusen i E5 lagres ikke.
@@ -44,6 +48,7 @@ const I_DAG = todayIn('Europe/Oslo')
 const MAN = startOfWeek(addDays(I_DAG, 7))
 const ONS = addDays(MAN, 2)
 const ALMA = 'Alma Berg'
+const JONAS = 'Jonas Vik'
 const QA = 'QA Editor'
 
 function rydd() {
@@ -276,6 +281,64 @@ try {
     } finally {
       await mobil.context().close()
     }
+  })
+
+  await gpunkt('E8 passert aktivitet med lang beskrivelse: lesevisningen for eieren fra «Administrer» og for leseren i kalenderen', async () => {
+    const TITTEL = 'QA Historisk'
+    const FOR = addDays(I_DAG, -3)
+    const tekst = Array.from({ length: 14 }, (_, i) => `Linje ${i + 1}: syntetisk tekst for en passert aktivitet som skal stå i sin helhet i lesevisningen.`).join('\n')
+    await visSomKollega(admin, ALMA)
+    const d = await nyEditor(admin)
+    await d.getByLabel('Tittel').fill(TITTEL)
+    await d.getByLabel(/Beskrivelse/).fill(tekst)
+    await d.getByLabel('Dato', { exact: true }).fill(ONS)
+    await d.getByRole('radio', { name: 'Utvalgte personer' }).check()
+    await d.getByRole('checkbox', { name: JONAS }).click({ position: { x: 12, y: 12 } })
+    await d.getByRole('button', { name: 'Lagre' }).click()
+    await innen(10_000, 'lagret', async () => (await d.count()) === 0)
+    // Aktiviteten flyttes til forrige uke i databasen: den er da historikk.
+    sql(`update personal.aktivitetsserier set start = '${FOR}' where fagmiljo_id = '${sandkasse}' and tittel = '${TITTEL}'`)
+
+    /** Krever den rene lesevisningen med hele teksten. */
+    const krevLesevisning = async (side: Side, hvem: string) => {
+      const v = dialog(side, TITTEL)
+      await innen(10_000, `vinduet for ${hvem}`, () => v.isVisible())
+      krev((await v.getByRole('textbox').count()) === 0, `${hvem}: vinduet har tekstfelt`)
+      krev((await v.getByRole('checkbox').count()) + (await v.getByRole('radio').count()) === 0, `${hvem}: vinduet har valg`)
+      for (const knapp of [/Lagre/, /Slett/, /Overfør/, /Avbryt/]) krev((await v.getByRole('button', { name: knapp }).count()) === 0, `${hvem}: vinduet har ${knapp}`)
+      const vist = await v.locator('.aktred__tekst').innerText()
+      krev(vist.trim() === tekst, `${hvem}: teksten er ikke hel (${vist.length} av ${tekst.length} tegn)`)
+      const klippet = await v.locator('.aktred__tekst').evaluate((e: HTMLElement) => e.scrollHeight > e.clientHeight + 1)
+      krev(!klippet, `${hvem}: teksten er klippet`)
+      return v
+    }
+
+    // Eieren, utenfor målgruppen: fra «Administrer», med tidsrommet bakover.
+    await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
+    const fane = admin.getByRole('tab', { name: 'Administrer' })
+    await innen(15_000, 'fanen Administrer', () => fane.isVisible())
+    await fane.click()
+    await innen(10_000, 'tidsrommet', () => admin.getByLabel('Fra', { exact: true }).isVisible())
+    await admin.getByLabel('Fra', { exact: true }).fill(FOR)
+    const rad = admin.locator('.aktivitetsserie', { hasText: TITTEL })
+    await innen(10_000, 'raden', () => rad.isVisible())
+    await rad.getByRole('button', { name: 'Vis', exact: true }).click()
+    const eier = await krevLesevisning(admin, 'eieren')
+    krev((await eier.getByText(/står som historikk/).count()) === 1, 'eieren: merknaden om historikk mangler')
+    await bilde(admin, 'e8-eier-historikk-pc')
+    await eier.getByRole('button', { name: 'Lukk', exact: true }).click()
+
+    // Leseren i målgruppen: fra dagen i kalenderen.
+    await visSomKollega(admin, JONAS)
+    await tilKalenderen(admin, `#/kalender/dag/${FOR}`)
+    const brikke = admin.locator('.kalakt--dag .aktivitetsrad', { hasText: TITTEL })
+    await innen(15_000, 'aktiviteten i dagen', () => brikke.isVisible())
+    await brikke.click()
+    await krevLesevisning(admin, 'leseren')
+    await bilde(admin, 'e8-leser-historikk-pc')
+    await admin.keyboard.press('Escape')
+    await visSomKollega(admin, ALMA)
+    return `${tekst.length} tegn hele for eieren og leseren`
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

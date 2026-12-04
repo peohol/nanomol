@@ -30,6 +30,7 @@ import { Gjentavelger } from '../gjentakelse/Gjentavalg'
 import { Serievalg } from '../gjentakelse/Serievalg'
 import { endreAktivitet, gjenopprettAktivitet, opprettAktivitet, slettAktivitet, type Kommandosvar } from './api'
 import { aktivitetslabel, type Utfort } from './angring'
+import { Aktivitetsdetalj } from './Aktivitetsdetalj'
 import './aktivitetsredigering.css'
 import { Kategorivalg } from './Kategorivalg'
 import { Malgruppevalg, type Malgruppegrunnlag } from './Malgruppevalg'
@@ -46,6 +47,7 @@ import {
   STANDARDTID,
   tilLagring,
   utkastFraSerie,
+  visningFraSerie,
 } from './modell'
 
 /** Hva som redigeres: en ny aktivitet fra en dato, eller forekomsten med den opprinnelige datoen i en serie. */
@@ -64,6 +66,8 @@ export interface AktivitetsredigeringProps {
   onUtfort?: Utfort
   onLukk: () => void
 }
+
+const HISTORIKK = 'Aktiviteten er passert og står som historikk. Den kan ikke endres.'
 
 const navnFor = (fagmiljo: string, m: Redigeringsmaal) => `aktivitet/${fagmiljo}/${m.slag === 'ny' ? 'ny' : `${m.serie.rot}/${m.opprinnelig}`}`
 
@@ -85,7 +89,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
 
   const endringsvalg = serie ? omfangForEndring(serie, opprinnelig, utkast, iDag) : []
   const slettevalg = serie ? omfangForSletting(serie, opprinnelig, iDag) : []
-  const lesbar = serie !== null && slettevalg.length === 0
+  const passert = serie !== null && slettevalg.length === 0
   const heldag = utkast.fra === null || utkast.til === null
 
   /** Kjører kommandoen og melder den (`label`, `ferdig`). Ved en feil vises meldingen, og serien hentes på nytt. */
@@ -145,18 +149,20 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
   }
 
   const valgbare = kategorier.filter((k) => k.aktiv || k.nokkel === utkast.kategori)
+  // En passert forekomst kan ikke endres (§9.3): den rene lesevisningen, ikke et deaktivert skjema (§10.1–10.2).
+  if (serie && passert) return <Aktivitetsdetalj forekomst={visningFraSerie(serie, opprinnelig)} merknad={HISTORIKK} onLukk={onLukk} />
   return (
     <>
       {/* Står åpent under serievalget: å lukke det ville lukke hele redigeringen (`close` gir `onLukk`). */}
       <Modallag
         apen
-        tittel={serie ? (lesbar ? utkast.tittel : 'Endre aktivitet') : 'Ny aktivitet'}
+        tittel={serie ? 'Endre aktivitet' : 'Ny aktivitet'}
         ikon="kalender"
         onLukk={onLukk}
-        autofokus={lesbar ? undefined : 'input'}
+        autofokus="input"
         fot={
           <div className="aktred__knapper">
-            {serie && !lesbar && (
+            {serie && (
               <Button variant="subtle" className="aktivitet__slett" disabled={arbeider} onClick={provSlett}>
                 Slett
               </Button>
@@ -167,13 +173,11 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
               </Button>
             )}
             <Button variant="subtle" onClick={onLukk}>
-              {lesbar ? 'Lukk' : 'Avbryt'}
+              Avbryt
             </Button>
-            {!lesbar && (
-              <Button disabled={arbeider} onClick={provLagre}>
-                Lagre
-              </Button>
-            )}
+            <Button disabled={arbeider} onClick={provLagre}>
+              Lagre
+            </Button>
           </div>
         }
       >
@@ -184,15 +188,14 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
             ))}
           </ul>
         )}
-        {lesbar && <p className="notis">Aktiviteten er passert og står som historikk. Den kan ikke endres.</p>}
         <form
           className="aktivitet__skjema"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!lesbar) provLagre()
+            provLagre()
           }}
         >
-          <fieldset className="aktivitet__felt" disabled={lesbar || arbeider}>
+          <fieldset className="aktivitet__felt" disabled={arbeider}>
             <div className="aktred__bolk">
               <div className="felt">
                 <label className="felt__merkelapp" htmlFor={`${id}-tittel`}>
@@ -229,7 +232,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
                 <span className="felt__merkelapp" aria-hidden="true">
                   Kategori
                 </span>
-                <Kategorivalg kategorier={valgbare} verdi={utkast.kategori} onVelg={(kategori) => endre({ kategori })} disabled={lesbar || arbeider} />
+                <Kategorivalg kategorier={valgbare} verdi={utkast.kategori} onVelg={(kategori) => endre({ kategori })} disabled={arbeider} />
               </div>
             </div>
 
@@ -301,11 +304,11 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
             </fieldset>
 
             <div className="aktred__bolk">
-              <Gjentavelger navn={`${navn}/gjenta`} start={utkast.start} regel={utkast.regel} onEndre={(regel) => endre({ regel })} disabled={lesbar || arbeider} />
+              <Gjentavelger navn={`${navn}/gjenta`} start={utkast.start} regel={utkast.regel} onEndre={(regel) => endre({ regel })} disabled={arbeider} />
             </div>
 
             <div className="aktred__bolk">
-              <Malgruppevalg navn={navn} malgruppe={utkast.malgruppe} grunnlag={malgrupper} disabled={lesbar || arbeider} onEndre={(malgruppe) => endre({ malgruppe })} />
+              <Malgruppevalg navn={navn} malgruppe={utkast.malgruppe} grunnlag={malgrupper} disabled={arbeider} onEndre={(malgruppe) => endre({ malgruppe })} />
             </div>
           </fieldset>
         </form>

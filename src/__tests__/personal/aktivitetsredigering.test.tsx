@@ -284,3 +284,51 @@ describe('lesevisningen', () => {
     expect(d.getByText('Del av en serie')).toBeTruthy()
   })
 })
+
+describe('en passert forekomst', () => {
+  it('åpnes i den rene lesevisningen med hele beskrivelsen, også for eieren, og uten Lagre, Slett eller felt', () => {
+    const lang = Array.from({ length: 12 }, (_, i) => `Linje ${i + 1} av en lang beskrivelse som skal stå i sin helhet.`).join('\n')
+    const serie: import('@delt/personal/aktiviteter').Aktivitetsserie = {
+      id: 'c0000000-0000-4000-8000-000000000001',
+      rot: 'c0000000-0000-4000-8000-000000000001',
+      revisjon: 1,
+      omfang: { type: 'fagmiljo', id: 'f', navn: 'Sandkasse' },
+      kategori: KATEGORIER[0]!,
+      tittel: 'Fagmøte i fjor',
+      beskrivelse: lang,
+      start: '2026-12-01',
+      gyldig_fra: null,
+      slutt: null,
+      dager: 1,
+      fra: null,
+      til: null,
+      regel: null,
+      malgruppe: { type: 'alle' },
+      eier: { id: 'konto' },
+      opprettet_av: { id: 'konto' },
+      opprettet_kl: '2026-11-01T10:00:00Z',
+      endret_kl: '2026-11-01T10:00:00Z',
+      unntak: [],
+      opprinnelig: null,
+    }
+    render(
+      <Aktivitetsredigering
+        fagmiljo="f0000000-0000-4000-8000-000000000001"
+        maal={{ slag: 'forekomst', serie, opprinnelig: '2026-12-01' }}
+        iDag={I_DAG}
+        kategorier={KATEGORIER}
+        malgrupper={grunnlag()}
+        onEndret={() => {}}
+        onLukk={() => {}}
+      />,
+    )
+    const d = within(screen.getByRole('dialog', { name: /Fagmøte i fjor/ }))
+    expect(d.queryByRole('textbox')).toBeNull()
+    expect(d.queryByRole('radio')).toBeNull()
+    expect(d.queryByRole('checkbox')).toBeNull()
+    for (const knapp of [/Lagre/, /Slett/, /Overfør/, /Avbryt/]) expect(d.queryByRole('button', { name: knapp })).toBeNull()
+    expect(d.getByRole('button', { name: 'Lukk' })).toBeTruthy()
+    expect(d.getByText(/Linje 1 av/).textContent).toBe(lang)
+    expect(d.getByText(/står som historikk/)).toBeTruthy()
+  })
+})

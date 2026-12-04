@@ -328,3 +328,7 @@
   font-size: var(--tekst-ui);
   font-weight: var(--vekt-medium);
 }
+
+.aktred__merknad {
+  margin: 0 0 var(--rom-6);
+}
