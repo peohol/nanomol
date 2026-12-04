@@ -146,8 +146,8 @@ og varighet valideres; en felles aktivitet er ikke en medarbeiderstatus.
 Standardkategorier:
 | Kategori | Ikonets betydning | Dashboard |
 | --- | --- | --- |
-| Møter | Personer/møte | Dagens møter |
-| Sosialt | Kaffe/sosialt samvær | Dagens sosiale aktiviteter |
+| Møter | Kaffekopp | Dagens møter |
+| Sosialt | Hjerte | Dagens sosiale aktiviteter |
 | Påminnelser | Bjelle | Dagens påminnelser |
 | Informasjon | Info | Dagens informasjon |
 
@@ -771,3 +771,348 @@ omfanget, kategorier per omfang, kildeetikett og stabil forekomst-ID i
 lesingen, og rettigheter avledet fra omfanget i én funksjon. Ikke bygd:
 ingen gruppeomfang i kommandoene, ingen gruppebryter, ingen lesing på
 tvers av fagmiljøer eller grupper og ingen endring i gruppenes UI.
+
+
+## 10. Oppfølging etter første praktiske utprøving i Sandkasse
+
+**Bestilt og godkjent 4.12.2026**, etter implementeringen i #703
+(gjentakelser), #704 (årsvisning) og #705 (aktiviteter). Dette er en
+videreføring av #701 før neste produktakseptrunde og før videre
+pilotgjennomgang (#690). Tilgangs-, dato-, eierskaps- og
+gjentakelsesreglene i §2–3 og §9 står. Der brukerflatekravene her
+presiserer §4, gjelder denne presiseringen. Ingen endret
+funksjonsaktivering, ingen godkjenning av behandling av reelle
+aktivitetsopplysninger og ingen gruppeintegrasjon nå.
+
+### 10.1 Eierskap, redigering og lesing (første prioritet)
+
+Ved praktisk prøving opplevde Peder at kolleger i Sandkasse kunne
+redigere andres aktiviteter. Dette er en observasjon, ikke en
+bekreftet serverfeil. Gjeldende kildekode har et skille mellom
+redigering og detaljvisning; finn årsaken ved å reprodusere
+observasjonen, også ved «Vis som». Ikke anta at en vist editor
+beviser at en endring kan lagres, eller at en grønn test beviser at
+opplevelsen er riktig. Kontroller både effektiv bruker, lokal rolle,
+serverens lesesvar og faktisk skriveadgang.
+
+- Alle aktive medlemmer med funksjonstilgang kan opprette.
+  Bare gjeldende eier og lokal admin kan endre eller slette innenfor
+  sitt lovlige omfang; bare lokal admin kan overføre eierskap.
+  Opprinnelig oppretter har ikke særrett etter overføring.
+  Ren vaktplanansvarlig og global systemarkitekt uten lokal
+  myndighet får ingen særrett. «Vis som» må ikke arve
+  systemarkitektens redigeringsrettigheter i den viste konteksten.
+- Klikk/trykk på en enkeltaktivitet åpner samme aktivitetsvindu
+  fra alle flater: editor for den som kan redigere den konkrete
+  forekomsten, ellers en ren lesevisning uten lagre-, slette- eller
+  overføringskontroller. Ingen redigeringsinntrykk for en ren leser.
+  Historiske forekomster er skrivebeskyttet etter §9.3.
+  «Vis mer» i en liste utvider teksten direkte uten å åpne editoren.
+- Bevar skillet mellom personlig, målgruppefiltrert visning og
+  administrasjon av egne/alle aktiviteter også utenfor egen
+  målgruppe. Ingen utvidelse av kalenderens eller dashboardets
+  personlige innsyn for admin. Ingen rettigheter avgjøres bare av UI.
+- Prøv med separate syntetiske brukere (og «Vis som» som eget
+  tilfelle): oppretter/eier A, vanlig kollega B i målgruppen,
+  kollega utenfor målgruppen, ren vaktplanansvarlig, lokal admin,
+  bruker fra annet fagmiljø og systemarkitekt uten lokal myndighet.
+  Bekreft faktiske lagrings-/sletteforsøk på serveren, både enkelt
+  og serie, overføring A til B og tidligere/fremtidige segmenter,
+  samt direkte API/detalj/administrasjonslenke og angre/gjør om.
+  Bevar negative tester for skjerming, endret medlemskap og
+  samtidighet. Dersom det ikke er en serverfeil, dokumenter den
+  faktiske forklaringen og rett misvisende UI dersom nødvendig.
+
+### 10.2 Felles kategori-, liste- og detaljkomponenter
+
+- Standardikonene er kaffekopp for Møter, hjerte for Sosialt,
+  bjelle for Påminnelser og infoikon for Informasjon (i appens
+  ikonregister `cup`, `heart`, `bell` og `info2`). Bruk appens
+  ikonregister og de eksisterende kategorienes stabile identiteter.
+  Oppdater kategoridefinisjonene også der de allerede er lagret;
+  ikke nullstill aktivitetenes kategorier eller overskriv
+  uvedkommende egendefinerte kategorier. Samme ikoner i editor,
+  aktivitetsfanen, alle kalendervisninger, aktivitetsboblen og
+  dashboardets aktivitets- og kategorimoduler.
+- Bruk en felles aktivitetsrad/visningskomponent med passende
+  komprimeringsnivå. Vis kategoriikon, tittel, tidspunkt/heldag,
+  eventuell gjentakelsesindikator og beskrivelse der plassen
+  tillater det. Bevar dato og kildeetikett der det er relevant.
+  Ren tekst med naturlige linjeskift, ingen HTML fra beskrivelsen.
+- I Aktiviteter-fanen (Mine aktiviteter og relevante
+  administrasjonsoppføringer), dagsvisningen og dagslisten:
+  beskrivelsen synlig som standard, normalt inntil fem synlige
+  linjer; «Vis mer»/«Vis mindre» bare når teksten faktisk er
+  avkortet. I dashboardets kompakte moduler: normalt to–tre
+  linjer, med tilgang til hele beskrivelsen. En tom beskrivelse
+  tar ikke plass. I tette uke-, måneds- og årsceller er ikon,
+  tittel/antall og felles aktivitetsboble tilstrekkelig; hele
+  beskrivelsen skal være lett tilgjengelig via dagslisten/detaljen.
+- Aktiviteter-fanen: erstatt kategoriens nedtrekksmeny med
+  enkeltvalgs-toggle (segmentert kontroll) med «Alle» og
+  tilgjengelige kategorier med ikon og navn. Bruk samme
+  kategorivelger som i editoren, som ikke har «Alle»-alternativet.
+  Bevar eksisterende filter-, dato- og administrasjonsfunksjoner.
+- Ikke gi beskrivelsen, tittelen, tellingen eller boblen innhold fra
+  forekomster som ikke er autorisert for den aktuelle visningen.
+  Vis ikke sensitiv fritekst; gjeldende serverkontroller står.
+
+### 10.3 Aktivitetseditor og felles gjentakelsesdialog
+
+Bruk Claudes `/frontend-design:frontend-design` for utformingen
+av editoren og Aktiviteter-fanen. Hold deg til OUSFARs eksisterende
+komponenter, farge-, typografi-, fokus- og avstandsregler; ikke
+skap et parallelt designsystem. Bruk fire oversiktlige bolker med
+vertikal luft og diskrete skillelinjer, ikke fire store kort:
+
+1. **Tittel, beskrivelse, kategori:** beskrivelse (valgfritt) rett
+   under tittel. Kategori som enkeltvalgs-toggle med ikon og navn
+   fra katalogen; ikke nedtrekksmeny.
+2. **Tidspunkt:** kompakte dato- og klokkeslettfelt med kalender-
+   og klokkeikon, brede nok til hele verdien, også med nettleserens
+   egne kontroller og større skrift. «Hele dagen» til høyre for
+   datofeltene der plassen tillater det, avkrysset ved ny aktivitet.
+   Klokkeslettfeltene skjules ved heldag. Eksisterende aktiviteter
+   beholder lagret heldags-/tidsvalg ved redigering. Sluttdato
+   følger startdato for en enkeltdagsaktivitet; et uttrykkelig
+   valgt flerdagersintervall skal ikke utilsiktet nullstilles.
+   Bevar dato-/tidsvalidering og riktig startdato fra kalenderen.
+3. **Gjenta:** samme eksisterende gjentakelsesmekanisme og
+   dialog for aktiviteter og medarbeiderstatuser. I «Tilpasset
+   gjentakelse» skal skriftstørrelse, skrifttype, farge og
+   kontroller samsvare med modalen den åpnes fra. Vis «Gjentas
+   hver [N]» med toggle for dag/uke/måned/år umiddelbart til
+   høyre (responsivt linjeskift ved behov). Kompakt sluttdatofelt
+   som rommer datoen. Antallsfeltet etter «Etter» skal romme
+   tre sifre (1–730, §9.2); intervallfeltet 1–99. Bevar valg av
+   ukedager, månedsmønster, sluttvilkår og dynamisk norsk
+   oppsummering, f.eks. «Gjentas annenhver tirsdag til og med
+   30. juni 2027». Bevar relevante valg når dialogen åpnes på
+   nytt; ikke endre regler ved rent visuelle endringer.
+   Serieendringsomfang og historikkbegrensning skal være tydelig.
+4. **Hvem gjelder den?:** segmentert enkeltvalg mellom «Alle»,
+   «Utvalgte stillinger» og «Utvalgte personer». Vis bare
+   stillinger definert i det aktuelle fagmiljøet; en gyldig
+   stilling kan velges selv om den ikke har innehavere akkurat
+   nå, for fremtidige/dynamiske stillingsmålgrupper.
+   Personvalg grupperes etter stilling, med alfabetisk orden
+   innad i gruppen og en tydelig gruppe for eventuelle personer
+   uten stilling. Bruk bare gyldige personer i dette fagmiljøet
+   etter gjeldende regler. Vis personpiller med navn og
+   eksisterende profilbilde (initialer som reserve). Hele pillen
+   er klikkbar; når valgt erstattes bildet av appens avmerkingsikon,
+   og valget fremgår også for tastatur/skjermleser. Gjerne
+   nøktern antallsindikator for valgte personer. Bevar krav om
+   ikke-tom målgruppe og riktig identitet ved redigering. Ikke
+   fjern allerede valgte gyldige identiteter lydløst ved endret
+   stilling eller bytte av visningsmodus. Ikke innfør tilgang til
+   andre fagmiljøers personer/stillinger; tverrfaglige gruppers
+   stillingssemantikk er fortsatt utsatt (§5).
+
+På smale skjermer kan toggle og tidsfelt brytes over flere linjer
+uten avkortet tekst. Bevar semantiske radiovalg/avkryssinger,
+tilgjengelige feltnavn, fokus, berøringsflater, brukbar scrolling,
+lyst/mørkt tema og `useBevart`. Test også at underdialogen gir
+fokus tilbake og at ulagrede data ikke går tapt.
+
+### 10.4 Kalenderens fire visninger
+
+**Felles:** aktivitetspiller bruker statuspillsenes høyde,
+typografi, indre luft og avrunding, men beholder egen
+aktivitetsbetydning. Piller er innholdsbrede opp til cellens
+tilgjengelige bredde; ingen overheng, tvungen kolonneutvidelse
+eller uleselige lange titler. Begrens ved behov med ellips og
+full tittel i boblen/detaljen.
+
+- Én felles aktivitetsboble på tvers av visningene: dato og
+  ryddig liste med kategoriikon, tittel og tidspunkt/heldag
+  for hver synlig aktivitet; eventuelt en kort beskrivelse der
+  det er hensiktsmessig. Stabil, kronologisk rekkefølge etter
+  eksisterende sorteringsregler. Ingen avhengighet av hover:
+  tastaturfokus og berøring skal også gi tilgang til innholdet.
+  Trykk/klikk på en komprimert indikator åpner full dagsliste
+  med alle beskrivelser etter §10.2. Derfra kan hver aktivitet
+  åpnes etter §10.1 og ny aktivitet opprettes på datoen.
+- **Dag:** egen tydelig seksjon med synlig overskrift
+  «Aktiviteter» under medarbeiderlisten, adskilt med luft eller
+  skillelinje. Ny aktivitet i seksjonens overskrift/flate,
+  men aldri for fortid etter gjeldende regler. Statusfiltre
+  påvirker ikke aktivitetene. Beskrivelser som i §10.2.
+- **Uke:** ikon og «Aktiviteter» på samme linje i radoverskriften.
+  Ved én eller to aktiviteter, vis individuelle ikon-/tittelpiller
+  når plassen tillater det. Ved tre eller flere, vis én kompakt
+  indikator med kategoriikon og antall for hver forekommende
+  kategori, uten titler i cellen. Komprimer tidligere ved
+  plassmangel. Om selv kategoriindikatoren ikke får plass,
+  bruk totalantall som siste reserve, med samme fullstendige
+  boble og dagsliste. Sørg for egen + for ny aktivitet også
+  på dager med eksisterende aktiviteter, på lovlige datoer,
+  uten krav om å åpne dagslisten. Enkeltpiller åpner den
+  konkrete aktiviteten; samlet indikator åpner dagslisten.
+- **Uke, feilretting:** dagens tykke turkise kontur skal være
+  sammenhengende også når i dag er siste viste ukedag (fredag
+  eller søndag), inkludert avrundet hjørne. Teksten på dagens
+  datopille skal være lesbar også ved hover, fokus og i begge
+  temaer. Rett årsaken i kalenderens eksisterende formatering.
+- **Måned:** gjenbruk ukevisningens komprimeringsregel,
+  boble og dagsliste med tilpasning til smalere celler.
+  Opprettelse er tilgjengelig også på opptatte dager, med
+  tydelig skille mellom + for aktivitet og + for status.
+  Vis medarbeiderens profilbilde i statuspillen i tillegg
+  til eksisterende statusikon; gjenbruk appens profilbilde
+  og initialer, uten vesentlig økt pillhøyde.
+- **År:** behold en særlig kompakt indikator med totalt
+  aktivitetsantall (eventuelt et aktivitetsikon dersom det
+  får plass); full kategoriinformasjon i samme boble og
+  dagsliste. Samme pillformat og ingen overheng.
+  Vis profilbilde ved siden av medarbeidernavnet i den
+  fastlåste navnekolonnen, med initialer som reserve.
+  Gjør sidemargene like små til venstre og høyre som dagens
+  høyremarg, innenfor tilgjengelig appinnholdsareal.
+  Bare årskalenderen skal bruke denne bredden; ikke endre
+  verktøylinjer, andre visninger, navigasjonen eller global
+  sidebredde. Bevar intern horisontal rulling og fastlåste
+  navn/datoer; ingen horisontal rulling av hele siden.
+
+Profilbilder skal bruke eksisterende, autorisert profilbildegrunnlag
+og ingen nye personopplysninger, globale oppslag eller ubundne
+forespørsler per celle. Ikke utvid tilgang til tidligere medlemmer
+eller andre fagmiljøer. Test med syntetiske bilder/initialer.
+
+### 10.5 Parallelle arbeidstråder
+
+Prosjektkoordinatoren organiserer følgende fem løp under #701.
+Tråd A prioriteres først og kan leveres uavhengig av visuelle løp.
+De andre kan startes parallelt der kontraktene og filansvaret
+er avklart. Del PR-er etter reelle avhengigheter; ingen
+konkurrerende implementasjon i felles filer.
+
+| Tråd | Arbeid | Avhengighet/koordinering |
+| --- | --- | --- |
+| A | Reproduser og rett tilgangs-/redigeringsproblemet i §10.1 | Første prioritet; avtaler rettighetsgrensesnitt med B–D |
+| B | Aktivitetseditor, felles gjentakelsesdialog, målgruppevelger | C leverer eller avtaler kategorivelger; felles kontrakt med A |
+| C | Kategoriikoner, gjenbrukbar kategorivelger og aktivitetsrad, aktivitetsfane og dashboard | Avtal komponentgrensesnitt med B og D før implementasjon |
+| D | Kalenderens aktivitetsflater, felles boble, piller, komprimering, +, dagseksjon | Gjenbruk C; koordiner berørte kalenderfiler med E |
+| E | Profilbilder i måned/år, årsbredde, ukekontur og hover | Koordiner fil-/CSS-ansvar med D; ingen global layoutendring |
+
+A–E har eksplisitt én eier per overlappende fil/komponent.
+Endringer i serverkontrakt, migrasjoner og kategori-/ikondata
+koordineres før andre tråder tar dem i bruk. Ved selvstendige
+behov i felles design-/tilgangs-/dashboardinfrastruktur,
+overlever eget Issue til Dev etter prosjektansvar.md; ikke
+start en parallell generell redesign. Alle implementerings-PR-er
+viser til #701, `ansvar:personal` og assignee `peohol`, med
+avhengigheter og oppdatert main. En eventuell dokumentasjons-PR
+ferdigstilles av Claude før den er klar for uavhengig kontroll.
+Claude slår ikke sammen. Før #701 lukkes må leveransen og
+akseptkravene være fullført; #690 venter på produktaksept og
+relevant avklaring.
+
+### 10.6 Supplerende akseptkriterier
+
+De tidligere A-GJT-, A-AKT- og A-UX-ÅR-kravene i §8 gjelder.
+Legg disse til i test-/produktakseptmatrisen med konkrete
+positive og negative forløp og uavhengige forventninger.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-AKT-UX-01 | Effektiv bruker og servermyndighet etter §10.1: egen/andres, eieroverføring, admin, ren planlegger, annet fagmiljø, systemarkitekt og Vis som. Ikke-eier får lesevisning og avvises ved faktisk skriving; ingen innsyn uten målgruppe/administrasjonsmyndighet. |
+| A-AKT-UX-02 | Beskrivelser synlige som standard på relevante flater, korrekt avkorting/utvidelse ved 0, 1, 5 og flere linjer; hele teksten kan leses uten editor. Samme kategoriikoner og valg i alle flater, uten endrede kategori-ID-er. |
+| A-AKT-UX-03 | Ny editor med fire bolker, ikon-toggle, heldag som standard, kompakte komplette dato-/tidsverdier, riktig start-/sluttdato; redigering bevarer lagret tid, målgruppe og serie. |
+| A-GJT-UX-01 | Felles visuelt konsistent gjentakelsesdialog i begge editorer; intervall 1–99, antall 1–730, dato, frekvens, oppsummering, valg og serieomfang. Eksisterende datofasit og konflikt-/historikkregler uendret. |
+| A-AKT-UX-04 | Gyldige lokale stillinger (også tomme, definerte), personer gruppert etter stilling, profilbilde/initialer og avmerkingsikon, valgt tilstand, tastatur og berøring. Ingen tom eller ugyldig målgruppe; ingen data utenfor omfanget. |
+| A-AKT-UX-05 | Dagseksjon under medarbeiderlisten, uavhengig av statusfilter; uke/måned med 0, 1, 2, 3 og mange aktiviteter, flere kategorier og lange titler. + virker også på opptatt dato; alle autoriserte titler i felles boble, trykk åpner komplett dagsliste, ingen overheng. |
+| A-AKT-UX-06 | År med kompakt indikator og felles boble/dagsliste; symmetrisk lokal bredde, intern rulling og fastlåste navn/datoer; profilbilder ved navn og i månedsstatus med reserveinitialer. Ingen ny innsynsvei eller merkbar ytelsesregresjon. |
+| A-AKT-UX-07 | Dagens kontur komplett ved siste viste dag (fredag/søndag), også avrundet hjørne; kontrast ved hover/fokus i lyst/mørkt tema. |
+| A-AKT-UX-08 | Representative forløp i lokalt nettlesertestmiljø for bred desktop og smal berøringsflate, også lange navn/tekster, større skrift, tastatur, fokus, lukking/oppdatering, feiltilstander og skjermingsbrytere. Ingen tap av eksisterende status-, serie-, admin- eller dashboardfunksjoner; fortolkning uendret. |
+
+Claude dokumenterer faktisk gjennomførte tester, inkludert
+serverkontrollene for A og skjermbilder/visuelle kontroller med
+utelukkende syntetisk innhold. Bruk lokalt testmiljø, ikke
+omfattende automatiserte kjøringer mot produksjon. Bevar
+`personal-gjentakelser` og `personal-aktiviteter` skjermet i
+Sandkasse; ingen aktivering i OUS Klinisk farmakologi i disse
+PR-ene. Følg endringsloggreglene, med skjermet føring for
+funksjonsendringer under utprøving. Teknisk PR-godkjenning,
+produktaksept og godkjenning for reelle personalopplysninger
+er fortsatt tre forskjellige beslutninger.
+
+### 10.7 Kontrakt for løpene: filer, grensesnitt og rekkefølge
+
+Avtalt før implementeringen av §10 (4.12.2026). Den erstatter §9.6
+for filene denne runden berører; migrasjonsregelen i §9.6 står.
+Hver fil eller komponent har én eier. De andre bruker den gjennom
+grensesnittet her og endrer den ikke; trengs en endring, gjør eieren
+den, eller gir fra seg en avgrenset endring, og begge PR-ene sier
+det. Uten funksjonen `personal-aktiviteter` er kalenderen, forsiden
+og fanene uendret; E gjelder alle, som den bredere årsvisningen (#704).
+
+**Rekkefølge.** A og C0 leveres først og uavhengig av hverandre.
+C0 er en liten grunnmur med de felles komponentene og
+kategoriikonene, levert av den koordinerende tråden i egen PR. B, C
+og D bygger på C0: til C0 er slått sammen, fletter de inn C0-grenen
+og sier avhengigheten i PR-en, og de slås sammen etter C0. B fletter
+inn A før kontroll, siden begge berører aktivitetsvinduet. E er
+uavhengig av A–D. Den som slås sammen sist, oppdaterer mot main.
+Migrasjoner: A `20261204170000_personal_aktivitetseier_vis_som`, C0
+`20261204180000_personal_aktivitetskategoriikoner`; en leveranse som slås sammen etter
+en annen, flytter sin migrasjon etter den andres (§9.6). B, C, D og E
+trenger ingen migrasjon; trengs en likevel, avtales tidsstempelet
+med koordinerende tråd først.
+
+| Løp | Eier |
+| --- | --- |
+| A | Eierskapet ved «Vis som» (`20261204170000_personal_aktivitetseier_vis_som`, eiertypen i `_delt/personal/aktiviteter.ts`), en regel i §9, `aktivitetstilgang.test.ts`, og ellers rettighetene på serveren (`personal.kan`, aktivitetsfunksjonene), «Vis som» (`VisSom.tsx`, `roller.ts`) og valget mellom redigering og lesevisning i `Aktivitetsvindu.tsx` om det trengs. Grensesnittet for B–D står: `kan_endre` og serielisten avgjør redigering eller lesevisning |
+| C0 | `src/personal/Segmentvalg.tsx`, `aktiviteter/Kategorivalg.tsx`, `aktiviteter/Aktivitetsbeskrivelse.tsx`, `aktiviteter/Aktivitetsrad.tsx`, `aktiviteter/visning.ts`, `STANDARDKATEGORIER`, kategoriikonmigrasjonen og ikonene til aktivitetsmodulene i `src/forside/registrerte.ts`. Etter sammenslåingen eies de av C |
+| B | `Aktivitetsredigering.tsx`, `Malgruppevalg.tsx` (også `malgruppegrunnlag`, som flyttes dit fra `Aktivitetsvindu.tsx`), lesevisningens innhold (`Aktivitetsdetalj`, flyttes til egen fil), `modell.ts`, gjentakelsesdialogen (`gjentakelse/Gjentavalg.tsx`, `.gjenta*` i `gjentakelse.css`, `utkast.ts`) og ny `aktivitetsredigering.css` med editorens regler fra `aktiviteter.css` |
+| C | `Aktiviteterside.tsx`, `Seriehandlinger.tsx`, `Aktivitetspanel.tsx` og resten av `aktiviteter.css` |
+| D | `Kalenderaktiviteter.tsx` og nye filer i `aktiviteter/kalender/` (pille, boble, dagliste, komprimering), ny `kalenderaktiviteter.css` med `.kalakt*` fra `aktiviteter.css`, aktivitetsseksjonen i `Dagvisning.tsx`, aktivitetsraden i `Ukevisning.tsx` og `Helarsvisning.tsx`, aktivitetene og datolinjens «+» i `Manedsvisning.tsx`, og `Hint` i `kalender/deler.tsx` om boblen trenger det |
+| E | `Manedskort` i `Manedsvisning.tsx` og `.mkort*`, navnecellen i årsvisningen, bredden og margene (`Kalenderramme.tsx` og årsvisningens CSS), dagens kontur og datopille i `visninger/visninger.css`, `Avatar` i `kalender/deler.tsx` og `profilbilder.tsx` |
+
+Ingen løp endrer `Kalender.tsx`, `faner.tsx`, `Personalside.tsx`,
+katalogvaktene eller fellesdelene i `src/components/` (blant annet
+`Trinnbryter`, `Modallag`, `Oppsummeringskort` og ikonregisteret)
+uten avtale med koordinerende tråd; en selvstendig endring i felles
+design- eller dashboardinfrastruktur blir et Issue til Dev. D legger
+ingen regler i `visninger.css`, og E ingen i aktivitetsfilene.
+
+**Grensesnitt fra C0** (alle i `src/personal/`):
+
+- `Segmentvalg<T>({ etikett, valg: { verdi, navn, ikon? }[], verdi,
+  onVelg, disabled? })`: enkeltvalg som segmenterte knapper over
+  vanlige radioknapper (piltaster, skjermleser, hake i tillegg til
+  farge), brytes over flere linjer når plassen ikke strekker til, og
+  har berøringsflater på minst 44 px på berøringsskjerm. Brukes for
+  kategorien (C0), målgruppen og frekvensen i gjentakelsesdialogen (B).
+- `Kategorivalg({ kategorier, verdi, onVelg, medAlle?, etikett?,
+  disabled? })`: `Segmentvalg` med ikon og navn per kategori, i
+  katalogens rekkefølge. `verdi` er nøkkelen, `''` er «Alle» (bare med
+  `medAlle`, i fanen). Editoren gir de aktive kategoriene og den som
+  er lagret.
+- `Aktivitetsbeskrivelse({ tekst, linjer = 5 })`: ren tekst med
+  linjeskiftene, aldri HTML. Ingenting for en tom beskrivelse; «Vis mer»
+  og «Vis mindre» bare når teksten faktisk er avkortet, og utvidelsen
+  åpner aldri vinduet.
+- `Aktivitetsrad({ forekomst, onApne, visDato?, kompakt? })`: ikon,
+  tittel, tid eller heldag, gjentakelsesmerket og beskrivelsen
+  (fem linjer, kompakt tre). Bare tittelområdet åpner vinduet.
+  Brukes i fanen og på forsiden (C) og i dagseksjonen og dagslista (D).
+- `kategoriikon` og `appikon` i `visning.ts` som før.
+
+**Grensesnitt mellom D og E.** Aktivitetsraden i uke- og årsvisningen
+er første rad i `tbody` og får dagens klasser gjennom `klasse`
+(`idag`, `denne-uka`, `ukestart`), så konturen og datopillen E retter,
+også gjelder den raden; E prøver konturen med og uten raden. I
+måneden eier D datolinjen og flaten mellom den og statuskortene, og E
+statuskortene. I året legger E profilbildet i medarbeidernes
+navneceller uten å endre aktivitetsradens hode. D gjenbruker
+statuspillenes høyde, typografi og avrunding gjennom de eksisterende
+reglene, uten å endre dem.
+
+**Felles for alle løpene.** Én PR per løp (C0 egen), merket
+`ansvar:personal`, assignee `peohol`, «Refs #701», oppdatert mot main.
+Én endringsloggføring per PR; `bareSystemarkitekter` for det som bare
+vises med funksjonene under utprøving. Nettleserforløpene ligger i
+hvert sitt skript i `src/__tests__/qa/` og bruker bare syntetiske
+medarbeidere i det lokale testmiljøet. Ingen PR endrer
+funksjonsaktiveringen, fortolkningen eller gruppeintegrasjonen.
