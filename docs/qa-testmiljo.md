@@ -176,6 +176,17 @@ kjøringen uten at passordet skrives inn.
   med funksjonen `personal-gjentakelser` på utprøving; seriene og
   registreringene fra neste uke fjernes før og etter.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalaktivitetnettleser.ts` er
+  nettleserkontrollen av de felles aktivitetene (#701, AK1–AK6,
+  `docs/personal-aktiviteter.md` §4): «Ny aktivitet» hver uke i fanen
+  «Aktiviteter», raden i uka og helåret med forklaringen, titlene i
+  måneden og seksjonen i dagen, «Bare denne» fra kalenderen, «Dagens
+  aktiviteter» på forsiden, at alt er borte når funksjonen slås av, og smal
+  skjerm med berøring i mørkt tema. Samme syntetiske Sandkasse som over,
+  med funksjonen `personal-aktiviteter` på utprøving og «Vis som» Alma
+  (i et testmiljø angår aktivitetene den «Vis som» viser); aktivitetene
+  kontrollen lager («QA …») og loggen for dem fjernes før og etter.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen

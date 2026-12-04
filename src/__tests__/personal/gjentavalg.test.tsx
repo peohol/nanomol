@@ -167,5 +167,11 @@ describe('«Bare denne», «Denne og alle fremtidige» eller «Hele serien»', (
     expect(serieforklaring('fremtidige', '2026-11-30', '2026-12-04')).toBe('Fra og med 04.12.2026. Tidligere datoer står som før.')
     expect(serieforklaring('fremtidige', '2026-12-09', '2026-12-04')).toBeNull()
     expect(serieforklaring('bare_denne', '2026-11-30', '2026-12-04')).toBeNull()
+    // Når en senere del har en annen eier, sier dialogen hvor langt valget gjelder (§2.1).
+    expect(serieforklaring('fremtidige', '2026-12-09', '2026-12-04', '2026-12-20')).toBe('Gjelder til og med 20.12.2026: senere datoer har en annen eier.')
+    expect(serieforklaring('hele', '2026-12-09', '2026-12-04', '2026-12-20')).toBe(
+      'Fra og med 04.12.2026. Tidligere datoer står som før. Gjelder til og med 20.12.2026: senere datoer har en annen eier.',
+    )
+    expect(serieforklaring('bare_denne', '2026-12-09', '2026-12-04', '2026-12-20')).toBeNull()
   })
 })

@@ -12,6 +12,7 @@ import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dato, helligdag, ukedagDato } from '../visning'
+import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, piltaster, Udekket, useCeller, useNavnekolonne } from './celler'
 
 export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger }) {
@@ -61,6 +62,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
           </tr>
         </thead>
         <tbody>
+          <AktivitetsradRutenett dager={dager} klasse={(x) => (x === today ? 'idag' : '')} />
           {ctx.folk.map((p, r) => (
             <tr key={p.id}>
               <th scope="row" className="radhode">

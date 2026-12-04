@@ -1126,6 +1126,185 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   ny serie mot celle, revisjonen når to endringer committes i omvendt
   rekkefølge, og utvidelsen før et forslag mot en annen serie), fasitene i `fordelingsfasit.test.ts` og
   tilgangsmatrisen.
+## Felles aktiviteter (#701, B1)
+
+`*_personal_aktiviteter.sql` (docs/personal-aktiviteter.md §3–4 og §9.5).
+Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
+
+- **Porten:** hver funksjon krever selv tilgangen til kalenderen
+  (`personal.krev_tilgang`, eller `personal.krev_skrivetilgang` med
+  tilgangslåsen og `read committed` for kommandoene) og så funksjonen
+  `personal-aktiviteter` (`intern.krev_funksjon`), ellers `P0002`.
+  `personal.kan` har tre nye handlinger, som `MATRIX` i permissions.ts:
+  `createActivity` for alle rollene, `manageActivities` og
+  `transferActivity` for den lokale administratoren. Eieren administrerer
+  egne serier så lenge hen har tilgangen. Myndigheten utledes i én funksjon,
+  `personal.aktivitetsmyndighet(omfangstype, fagmiljø, gruppe, eier,
+  bruker)`, så gruppeomfanget (§9.7) bare skal inn der.
+- **Kategoriene** (`personal.aktivitetskategorier`) er rader per omfang med
+  stabile nøkler. Uten rader gir `personal.kategorier_json` standarden
+  (`mote`, `sosialt`, `paaminnelse`, `informasjon`, som `STANDARDKATEGORIER`
+  i `_delt/personal/aktiviteter.ts`), og den første kommandoen i omfanget
+  fører dem inn.
+- **Seriene** (`personal.aktivitetsserier`) er én rad per segment: `start`
+  er ankeret regelen regnes fra, `gyldig_fra` og `slutt` klipper segmentet,
+  og `rot` er den samme gjennom delingene. En forekomst er
+  `<rot>:<opprinnelig dato>`. Unntakene (`personal.aktivitetsunntak`) er
+  `slettet`, `endret` med alle feltene for forekomsten, eller `utlost`: en
+  brukt identitet (forekomsten står for seg selv, eller er fjernet etter
+  oppbevaringstiden), som aldri regnes ut igjen, følger med gjennom delinger
+  og nye gjentakelser og ikke kan gjenopprettes. Hver rot har én rad i
+  `personal.aktivitetsrotter` med revisjonen. En utløser
+  kontrollerer hver rad med de samme meldingene som `aktivitetsfeil` i
+  domenet (tekstene som merknadene: lengde og fødselsnummer), og
+  målgruppen bare når den lagres eller endres, så en kontosletting aldri
+  stoppes.
+- **Forekomstene** regnes ut virtuelt (`personal.aktivitetsforekomster`,
+  med `personal.gjentakelse_datoer` i biter på høyst 300 dager), også
+  `endret`-unntak som er flyttet inn i tidsrommet.
+- **Lesingen:** `personal_aktiviteter(fagmiljø, fra, til)` gir
+  forekomstene som angår «meg» (`personal.meg`, så «Vis som» virker),
+  med stillingen vurdert per dato og bare mens personen er medarbeider.
+  `serie`, `opprinnelig` og `revisjon` følger bare med når den innloggede
+  kan endre (`kan_endre`). `personal_aktivitetsserier(fagmiljø, fra, til)`
+  gir administrasjonen egne segmenter, eller alle for den lokale
+  administratoren, med kategoriene og myndigheten: radene med datoer i
+  tidsrommet, og radene med en forekomst flyttet inn i det, også til før
+  ankeret. Høyst 400 dager.
+- **Kommandoene** sender revisjonen klienten så: `personal_opprett_aktivitet`,
+  `personal_endre_aktivitet` og `personal_slett_aktivitet` med omfanget
+  `bare_denne`, `fremtidige` eller `hele`, `personal_gjenopprett_aktivitet`
+  (fjerner unntaket, så forekomsten følger serien igjen),
+  `personal_overfor_aktivitet` (bare lokal administrator) og
+  `personal_angre_aktivitet` (under). Hver kommando låser roten i
+  `personal.aktivitetsrotter` og så radene i fast rekkefølge
+  (`personal.las_rot`), og revisjonen der stiger ved hver kommando og står
+  også når alle radene er borte (etter en angret ny aktivitet), så en eldre
+  kommando alltid gir `PT409`, også en endring et annet sted i serien, og to
+  samtidige kommandoer på forskjellige deler venter på hverandre. Før
+  loggføringen kontrollerer `personal.krev_rotinvariant` hele roten: ingen
+  segmenter overlapper, og en identitet som står for seg selv, regnes ikke
+  også ut i et segment (`23514`).
+  Svaret er `{serier, logg}`: radene i roten den innloggede kan administrere
+  (med `grense`, under) og loggføringen. En ny aktivitet begynner tidligst i
+  dag; ingen kommando endrer en dato før i dag, og en enkelt aktivitet som er
+  passert, står.
+- **Omfanget:** «Denne og alle fremtidige» gjelder roten fra datoen
+  forekomsten som ble åpnet, faktisk har (`personal.forekomst`), også når den
+  er flyttet; «Hele serien» fra i dag, og overføringen fra datoen den får.
+  Klienten sender den opprinnelige datoen for begge valgene, og omfanget
+  gjelder også når den eneste fremtidige forekomsten er flyttet fra før i
+  dag. De senere segmentene følger med, og en serie deles bare når den har
+  forekomster før delingsdatoen. Med samme gjentakelse og dato endres bare
+  feltene som er endret (`personal.endrede_felt`), i segmentene, i de
+  endrede forekomstene og i radene som står for seg selv i omfanget:
+  forankringen, fasen, antallet, datoene og eierne står. En ny gjentakelse
+  eller dato erstatter den åpnede forekomsten, slår de senere segmentene
+  sammen med det nye, og avvises (`22023`) over et bytte av eier, eller når
+  delen ikke har noen forekomst fra datoen. Omfanget stopper ved det første
+  senere segmentet den innloggede ikke kan administrere
+  (`personal.myndighetsgrense`): en eier endrer eller sletter da sin del, og
+  den andres står. Svarene gir grensen som `grense`, så serievalget sier hvor
+  langt valget gjelder (§2.1).
+- **Flyttede forekomster** følger datoen de faktisk har. «Bare denne»
+  krever bare at den faktiske datoen er fra i dag. En forekomst som ligger på
+  den andre siden av en deling, sletting eller overføring enn datoen den
+  faktisk har, løses ut som en egen rad uten regel i roten, med den samme
+  identiteten (`opprinnelig`, `personal.los_forekomst`), og får eieren for
+  den faktiske datoen; en flyttet fra før datoen til etter den slettes med
+  resten. Raden kan ikke «følge serien igjen». En aktivitet uten eier
+  (kontoen er slettet) forvaltes bare av den lokale administratoren.
+- **Angre og gjør om** (`personal_angre_aktivitet(fagmiljø, logg)`) er en ny,
+  validert kommando som gir radene loggføringen rørte, bildet fra før den
+  (`personal.radinnhold` sammenligner radene uten revisjon og tidspunkt):
+  bare når hver av dem står som loggføringen etterlot den (`PT409`), bare når
+  endringen gjaldt en dato fra i dag (`22023`), og med myndighet over hver
+  av dem nå og i bildet (`42501`). De andre radene i roten røres ikke, så
+  flere steg kan angres etter hverandre, og en annen eiers endring av sin
+  del stopper ikke angringen. Bryter resultatet invarianten for roten, gir
+  den `PT409`. Den logges som `angret`; gjør om er det samme mot den.
+- **Loggen** (`personal.aktivitetslogg`) er uforanderlig, lagrer kontoene
+  uten navn, og leses av eierne av et segment i roten og den lokale
+  administratoren (`personal_aktivitetslogg`). Andre enn den lokale
+  administratoren ser bare loggføringene som endret delene de eier, og
+  bildene bare med dem. Ved kontosletting nulles eieren, den som opprettet og
+  den som handlet, også i bildene (`personal.aktivitetslogg_uten_konto`, den
+  eneste endringen loggen tillater).
+- **Oppbevaringen:** `personal.rydd_aktiviteter(grense, logg_grense)` fjerner
+  aktivitetene og loggen før en grense etter datoene forekomstene faktisk
+  har: en forekomst flyttet fra før grensen til en dato som fortsatt er med,
+  står for seg selv, og en flyttet fra grensen til en dato før den, slettes
+  uten å komme tilbake (identiteten blir `utlost`, også for en som stod for
+  seg selv); en forekomst over flere dager som når grensen, står,
+  og en serie uten forekomster som når grensen (også en som er ferdig etter
+  antallet), slettes. En serie som fortsetter, begynner ved grensen, så
+  tidligere forekomster aldri regnes ut på nytt. Røttene uten rader og
+  logg fjernes til slutt. Den er ikke planlagt før oppbevaringstiden er
+  avgjort (§6).
+- **Dørklokken** får slaget `aktiviteter` for fagmiljøet, uten måned og
+  innhold, lest bare av dem som har funksjonen. Stempelet for
+  regelvirkningen (P4e) ser bort fra det, siden aktivitetene ikke påvirker
+  vaktene.
+
+### Klienten (#701, B2–B4)
+
+`src/personal/aktiviteter/`. Alt er skjult uten funksjonen
+`personal-aktiviteter` (`harFunksjon`), og svarer databasen `P0002` eller
+nekter lesingen (`42501`, `erBortfalt` i `api.ts`), skjules flaten med en
+gang, også det som ble vist før, og rettighetene hentes på nytt
+(`useAktiviteter` og `useBortfalt` i `hent.ts`, også i «Administrer», med
+dørklokken og en ny henting ved ny tilkobling).
+
+- **Fanen «Aktiviteter»** (`#/kalender/aktiviteter`, `Aktiviteterside`) for
+  alle rollene med `createActivity`: «Mine» viser forekomstene uke for uke
+  et år fram, med kategorifilter, «Vis tidligere» og «Vis et år til».
+  «Administrer» viser radene den innloggede kan administrere i et valgt
+  tidsrom (fra i dag og et år fram først, høyst 400 dager; også sjeldne
+  serier og forekomster som er flyttet inn i det, og serier der alle
+  forekomstene i tidsrommet er slettet), med «Endre» (når det er en
+  forekomst å endre), «Historikk», de slettede forekomstene med
+  «Gjenopprett» og, for den lokale
+  administratoren, «Overfør eierskap». «Ny aktivitet» gir den samme
+  redigeringen som overalt.
+- **Redigeringen** (`Aktivitetsredigering`, `modell.ts`) bruker
+  gjentakelsesvelgeren og serievalget fra A: «Bare denne» finnes ikke når
+  gjentakelsen er endret, «Hele serien» beholder ankeret når datoen ikke er
+  endret, valgene regnes etter datoen forekomsten faktisk har, serievalget
+  sier hvor langt valget gjelder når en senere del har en annen eier
+  (`grense`), en forekomst som er endret for seg, kan «Følg serien igjen»,
+  og en passert forekomst vises bare. Utkastet tas vare på ved en
+  oppdatering av appen, under et navn med fagmiljøet. Beskrivelsen har den
+  samme personvernteksten som merknadene.
+- **Vinduet** (`Aktivitetsvindu`) holder bare identiteten
+  (`<rot>:<opprinnelig>` og datoen) og slår forekomsten opp for den datoen i
+  lesingen og administrasjonen, så et oppslag alltid er én dag, også for en
+  forekomst flyttet langt fra den opprinnelige datoen. Det slås opp på nytt
+  når dørklokken ringer for aktivitetene og ved ny tilkobling, også mens det
+  står åpent, og bare for den innloggede og fagmiljøet. Ser den innloggede
+  forekomsten, avgjør databasen om hen kan endre den og hvilken rad den har
+  (`kan_endre`, `serie`); ellers må administrasjonen ha nøyaktig den
+  forekomsten på datoen, aldri bare en slettet eller brukt identitet. Finnes
+  forekomsten ikke lenger for den innloggede, lukkes det; nekter databasen tilgangen
+  (`42501`), vises bare meldingen. Det bevarte vinduet, dagslista og
+  handlingene i «Administrer» har fagmiljøet i navnet.
+- **Angre og gjør om** (`angring.tsx`): hver kommando meldes med
+  loggføringen. I kalenderen står den i angrelisten og i meldingen med
+  «Angre» (`leggTilSteg`); i fanen og på forsiden i en melding nederst med
+  «Angre» og så «Gjør om» (`Angretoast`). Databasen avgjør om den kan.
+- **Kalenderen** (`Kalenderaktiviteter.tsx`): `Aktivitetskilde` henter
+  forekomstene for tidsrommet kalenderen viser og indekserer dem per dato.
+  Dagsvisningen har en egen seksjon med «Ny aktivitet», uka og helåret en
+  egen rad øverst i rutenettet, alltid (titlene, eller antallet i
+  helåret), og måneden titlene under datolinjen. En tom dag fra i dag har
+  «+» for en ny aktivitet den dagen (i helåret og måneden med pekeren). Ingenting av dette er en medarbeiderrad
+  eller rører statusene, dekningen eller flyttingen.
+- **Forsiden** (`Aktivitetspanel`, `src/forside/registrerte.ts`): «Dagens
+  aktiviteter» (standard på) og ett valgfritt panel per standardkategori,
+  alle med den ene komponenten og kategorien som egenskap. Dagen er
+  fagmiljøets i dag, uavhengig av kalenderen, og en rad åpner aktiviteten.
+- **Ikonene** er navn i appens ikonregister (§3.1): `grupper`, `cup`,
+  `bell` og `info2`. Kalenderens rad har i tillegg sitt eget
+  `aktiviteter`-ikon.
 
 ## Sandkasse
 
@@ -1244,6 +1423,23 @@ innholdet på låseskjermen og et nytt oppsett.
 `src/__tests__/personal/paaminnelsesvalg.test.tsx`: valgene i appen og
 formålene i varselinnstillingene og «Mine vakter».
 
+`src/__tests__/personal/aktiviteter.test.ts` (#701, B1), med to syntetiske
+fagmiljøer: kategoriene og meldingene like i databasen og domenet,
+målgruppene (alle, stillinger per dato, personer, nye og avsluttede
+medlemmer, ingen utenfor fagmiljøet), eierskapet og rettighetene, seriene
+(bare denne, fremtidige og hele uten å røre tidligere datoer), overføringen,
+loggen, kontoslettingen og oppbevaringen, dørklokken, at stempelet for
+regelvirkningen står, og at aktivitetene er skjult når funksjonen er av og
+under utprøving. Tilgangsmatrisen (`tilgangsmatrise.test.ts`) prøver de åtte
+funksjonene for hver rolle og fagmiljø.
+`src/__tests__/personal/aktivitetsmodell.test.ts` (B2): utkastene,
+valgene i serievalget og det som sendes for hvert. Mot databasen med alle
+migrasjonene: `aktivitetsfane.test.tsx` (fanen med Mine, ny aktivitet,
+Administrer med «Hele serien» og historikken, og aktivitetene i kalenderens
+rad og dager, også over flere dager) og `aktivitetspanel.test.tsx`
+(panelene: målgruppen, kategorien, tom dag, åpning, dørklokken, `P0002`
+uten funksjonen eller medlemskapet, og et panel per standardkategori).
+
 `src/__tests__/personal.samtidighet.test.ts` kjører de samtidige endringene
 med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
 `OUSFAR_POSTGRES_URL` er satt, og i CI med Postgres 17):
@@ -1283,9 +1479,21 @@ med to forbindelser mot ekte Postgres med hele databasestrukturen (kjøres når
   planleggers endring og en publisering samme uke uten vranglås; den som
   kommer sist, venter og avvises, og ingenting går tapt. I `repeatable read`
   stoppes kladden og publiseringen (`25001`);
+- (#701) felles aktiviteter: eieren og den lokale administratoren som endrer
+  hele serien, en deling mot én forekomst og en overføring mot eierens
+  endring i begge rekkefølger fra den samme revisjonen gir `PT409` uten tap
+  eller dubletter; en endring eller ny aktivitet som venter på et avsluttet
+  medlemskap, en fjernet administratorrolle eller at aktivitetene slås av,
+  avvises; `repeatable read` stopper endringen (`25001`);
 - (P3, K-DAT-6) 30 medarbeidere med statuser hele arbeidsåret:
   `personal_kalender` for året svarer på under ett sekund for den lokale
   administratoren og planleggeren.
+- (#701, A-AKT-09) det samme fagmiljøet med 29 aktiviteter (ukemøter,
+  morgenmøte hver hverdag, annenhver og hver fjerde uke, en prosjektgruppe
+  for ti og tjue enkeltaktiviteter, noen over flere dager) og ti unntak:
+  `personal_aktiviteter` for 400 dager gir alle forekomstene uten dubletter
+  og `personal_aktivitetsserier` alle seriene, begge på under ett sekund
+  (målt 0,15 s og 0,02 s).
 
 `src/__tests__/personal/medarbeidere.test.ts` (P2c), med et syntetisk
 fagmiljø R som ikke er testmiljø og har en syntetisk godkjenning i

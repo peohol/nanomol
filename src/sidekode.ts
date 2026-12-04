@@ -35,6 +35,8 @@ export const Personalside = senere(() => import('./personal/Personalside'), 'Per
  */
 export const Dagenidag = senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')
 export const Minevakterpanel = senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')
+/** «Dagens aktiviteter» og kategoripanelene (#701): én komponent, med kategorien som egenskap. */
+export const Aktivitetspanel = senere(() => import('./personal/aktiviteter/Aktivitetspanel'), 'Aktivitetspanel')
 
 /**
  * Påminnelsene i personalkalenderen (P6), under valget i varselinnstillingene

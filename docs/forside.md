@@ -120,7 +120,8 @@ samme som forsidens egne:
 
 Er eierprosjektets kode skjermet, som personalkoden (K-SKJ-8 i
 `docs/personal.md`), må importgrensetesten deres godta denne ene lastingen.
-Personals paneler («Dagen i dag» øverst og «Mine vakter») er derfor ført opp
+Personals paneler («Dagen i dag» øverst, «Mine vakter» og panelene for de
+felles aktivitetene, #701) er derfor ført opp
 med `senere` i `src/sidekode.ts`, sammen med personalsiden, og
 `registrerte.ts` tar dem derfra.
 

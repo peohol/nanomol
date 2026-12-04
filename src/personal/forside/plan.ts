@@ -271,8 +271,8 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
     const stopp = abonnerKalender(fagmiljo, {
       vedRinging: (_n, rad) => {
         const r = ringingen(rad)
-        // Kladden og seriene endrer ingen celle forsiden viser (cellene ringer sin måned).
-        if (r.slag === 'kladd' || r.slag === 'serier') return
+        // Kladden, seriene og aktivitetene endrer ingen celle forsiden viser (cellene ringer sin måned).
+        if (r.slag === 'kladd' || r.slag === 'serier' || r.slag === 'aktiviteter') return
         const t = vist.current?.tidsrom
         if (r.slag === 'maned' && t && !iTidsrommet(r.maned, t)) return
         if (r.slag === 'grunnlag') {

@@ -15,6 +15,7 @@ import { entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { Aktivitetskilde, useAktivitetsflate } from '../aktiviteter/Kalenderaktiviteter'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
 import { Angreknapper, Hentestatus, KIkon, KIkonknapp, TilIDag, useAngreTaster, useSmal } from './deler'
@@ -41,9 +42,11 @@ import './kalender.css'
 export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
   return (
     <Kalenderramme {...innhold}>
-      <FlyttProvider>
-        <Kalender apneDag={dag} dagApnet={dagApnet} />
-      </FlyttProvider>
+      <Aktivitetskilde fagmiljo={innhold.fagmiljo.id} grunnlag={innhold.grunnlag}>
+        <FlyttProvider>
+          <Kalender apneDag={dag} dagApnet={dagApnet} />
+        </FlyttProvider>
+      </Aktivitetskilde>
     </Kalenderramme>
   )
 }
@@ -110,6 +113,9 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const p = periode(visning, valgtDato, state.unit.workYearStartMonth)
   const rom = hentetidsrom(visning, p)
   useEffect(() => data.vis(rom.fra, rom.til), [data.vis, rom.fra, rom.til]) // eslint-disable-line react-hooks/exhaustive-deps
+  // De felles aktivitetene for det samme tidsrommet, når de finnes (#701).
+  const visAktiviteter = useAktivitetsflate()?.vis
+  useEffect(() => visAktiviteter?.(rom.fra, rom.til), [visAktiviteter, rom.fra, rom.til])
   const klar = data.hentet(rom.fra, rom.til)
 
   const folk = useMemo(() => periodefolk(state, rom.fra, rom.til, today, aktivPaa), [state, rom.fra, rom.til, today, aktivPaa])

@@ -18,6 +18,14 @@ const FNR_LIKE = /(?<!\d)\d{6}[\s.-]?\d{5}(?!\d)/;
 /** Ordstammer som typisk avslører fraværsgrunn eller helse (hele ord, ikke deler av ord). */
 const SENSITIVE = /(?<![\p{L}])(syk\p{L}*|\p{L}+syk(?:e|dom)\p{L}*|influensa|forkjøl\p{L}*|feber|korona|covid\p{L}*|diagnos\p{L}*|lege(time|besøk)?|operasjon\p{L}*|gravid\p{L}*|svangerskap\p{L}*|begravelse\p{L}*|psyk\p{L}*|innlagt|kreft\p{L}*|depresj\p{L}*|behandling\p{L}*|terapi\p{L}*)(?![\p{L}])/iu;
 
+/**
+ * Ligner teksten et fødselsnummer? OUSFARs felles gjenkjenning og alle elleve
+ * sammenhengende sifre, som `personal.ligner_fodselsnummer` i databasen.
+ */
+export function lignerFodselsnummer(value: string): boolean {
+  return lignerPersonnummer(value) || FNR_LIKE.test(value);
+}
+
 export interface NoteCheck {
   ok: boolean;
   error?: string;
@@ -30,7 +38,7 @@ export function checkNote(raw: string | undefined): NoteCheck {
   if (value.length > NOTE_MAX_LENGTH) {
     return { ok: false, value, error: `Merknaden kan være høyst ${NOTE_MAX_LENGTH} tegn.` };
   }
-  if (lignerPersonnummer(value) || FNR_LIKE.test(value)) {
+  if (lignerFodselsnummer(value)) {
     return { ok: false, value, error: 'Merknaden ligner et fødselsnummer og kan ikke lagres.' };
   }
   if (SENSITIVE.test(value)) {

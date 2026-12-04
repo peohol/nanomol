@@ -13,6 +13,8 @@ export interface Angring {
   nokkel: number
   melding: string
   angre: () => Promise<void>
+  /** Knappen, når den snur noe annet enn «Angre» (som «Gjør om» etter en angring). */
+  knapp?: string
 }
 
 /**
@@ -54,10 +56,10 @@ export function Angretoast({ angring, onFerdig }: { angring: Angring; onFerdig: 
 
   return (
     <div className="angretoast" role="status" style={{ '--angrefrist': `${ANGREFRIST}ms` } as CSSProperties}>
-      <span className="angretoast__melding">{feil > 0 ? 'Fikk ikke angret. Prøv igjen.' : angring.melding}</span>
+      <span className="angretoast__melding">{feil > 0 ? (angring.knapp ? 'Det gikk ikke. Prøv igjen.' : 'Fikk ikke angret. Prøv igjen.') : angring.melding}</span>
       <button type="button" className="angretoast__knapp" disabled={angrer} onClick={() => void angre()}>
         <Ikon navn="reset" storrelse="ui" />
-        {angrer ? 'Angrer …' : 'Angre'}
+        {angring.knapp ? (angrer ? `${angring.knapp} …` : angring.knapp) : angrer ? 'Angrer …' : 'Angre'}
       </button>
       <span key={feil} className="angretoast__tid" data-venter={angrer || undefined} aria-hidden="true" />
     </div>
