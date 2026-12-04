@@ -510,8 +510,10 @@ aktiviteter.
 
 ### 9.3 Serier, unntak og omfang av en endring
 
-- En serie har én stabil identitet og én revisjon (den høyeste i
-  revisjonssporet), og innholdet som en
+- En serie har én stabil identitet og én revisjon som øker med hver
+  committet endring, uansett hvilken rekkefølge samtidige transaksjoner
+  committes i (for statusseriene antallet revisjoner, §9.4), og innholdet
+  som en
   ordnet liste av **deler** uten overlapp: fra og med, eventuelt til og
   med, ankeret regelen telles fra (takten og antallet) og regelen, med
   innholdet. En forekomst identifiseres av `(serie, dato)`, også etter
@@ -535,7 +537,8 @@ aktiviteter.
   rad i revisjonssporet med hendelsen, listen og hvem som endret, og
   ringer dørklokken. Angre og gjør om er nye kommandoer med den forrige
   eller neste listen og det forrige eller neste settet av unntak fra i
-  dag, mot revisjonen kommandoen ga; de står i kalenderens angreliste og
+  dag (dato og art; serveren tar grunnen og raden fra revisjonssporet,
+  aldri fra klienten), mot revisjonen kommandoen ga; de står i kalenderens angreliste og
   i meldingen med «Angre». En dato som er blitt opptatt i mellomtiden,
   velges bort, og brukeren får beskjed. En del som bare fortsetter det
   serien har, prøves ikke på nytt mot dagens oppsett; bare nye deler gjør
@@ -564,17 +567,23 @@ aktiviteter.
   `personal.statusserieunntak` (dato og art: `utelatt` valgt bort ved
   lagring, `slettet`, `endret` løsrevet fra serien med raden, `hoppet_over`
   opptatt eller ugyldig da datoen kom innenfor horisonten) og
-  `personal.statusseriehistorikk` (revisjonssporet, med hendelsen). Ingen
+  `personal.statusseriehistorikk` (revisjonssporet, med hendelsen og et
+  bilde av unntakene etter revisjonen). Seriens revisjon er antallet
+  revisjoner den har hatt: radene i sporet pluss dem ryddingen har fjernet
+  (`statusserier.ryddet`). Ingen
   rettigheter for nettleseren; kommandoene er
   `personal_lagre_statusserie(fagmiljo, medarbeider, deler, kilde,
   utelat)`, `personal_endre_statusserie(fagmiljo, serie,
   forventet_revisjon, deler, kilde, utelat, unntak)`,
   `personal_gjenopprett_serieforekomst(fagmiljo, serie, dato, revisjon)`
   og `personal_statusserier(fagmiljo)`.
-- **Låserekkefølgen:** oppsettet, serieraden, datoene stigende og så
-  radene. Kalenderkommandoene låser aldri serieraden, så en celleendring
-  og en serieendring kan ikke vente på hverandre i ring; revisjonen
-  kontrolleres når datoene er låst.
+- **Låserekkefølgen:** oppsettet, alle seriene som berøres (etter id),
+  datoene stigende og så radene, også ved utvidelsen, dekningen og et
+  avsluttet medlemskap. Kalenderkommandoene låser aldri serieraden, så en
+  celleendring og en serieendring kan ikke vente på hverandre i ring;
+  revisjonen kontrolleres når datoene er låst. Den timevise utvidelsen tar
+  ett fagmiljø om gangen med kort ventetid på låsene og hopper over et
+  fagmiljø som er opptatt, til neste gang.
 - **Ingen opptak av det som står der:** en serie overtar aldri en
   eksisterende registrering, heller ikke med samme status, med mindre den
   er seriens egen: **kilden**, cellen brukeren startet fra, med revisjonen
@@ -586,9 +595,12 @@ aktiviteter.
   vaktfritak: den som stemmer, står (raden, revisjonen og fritaket); den
   samme statusen med ny tid eller merknad endres der den står og beholder
   fritaket; en annen status eller en dato serien ikke lenger har, fjerner
-  forekomsten, også med fritak. Bare en låst forekomst og kilden løsrives
-  og står (`endret`). Serien gir aldri lås eller fritak, og ingen svar
-  nevner fritaket.
+  forekomsten, også med fritak. En låst forekomst og kilden løsrives og
+  står (`endret`), og det gjør også en forekomst serien ikke lenger kan
+  endre etter dagens oppsett: en status som nå fordeles (en vakt),
+  kollegaens egne sperrer, eller en ny tid eller merknad som bryter
+  reglene. Grunnen står i unntaket. Serien gir aldri lås eller fritak, og
+  ingen svar nevner fritaket.
 - **«Bare denne» i kalenderen:** en forekomst som slettes eller endres i
   en celle, utenfor en seriekommando, blir et unntak og gir serien ny
   revisjon; den kommer ikke tilbake ved senere kommandoer eller
@@ -636,8 +648,10 @@ aktiviteter.
   medlemskap avslutter seriene samme dag (delene etter fjernes, `siste`
   settes), og en ny innmelding gjenopptar dem ikke. En serie som er ferdig, står ikke i
   listen og utvides ikke. `personal.rydd_statusserier(grense)` fjerner
-  deler, unntak og revisjonsspor som sluttet før grensen, for den
-  samme oppbevaringstiden som registreringene når den er vedtatt.
+  deler, unntak og revisjonsspor som sluttet før grensen, også i bildene
+  av unntakene som står igjen, for den samme oppbevaringstiden som
+  registreringene når den er vedtatt; seriens revisjon endres ikke av
+  ryddingen.
 - **Brukerflaten:** «Gjenta …», «Endre gjentakelsen» (status, klokkeslett,
   merknad og regel) og «Stopp» i statusboblen, og listen «Gjentakelser» i
   kalenderens filterlinje med regelen, den neste datoen og unntakene, og
