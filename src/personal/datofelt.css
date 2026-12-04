@@ -1,0 +1,77 @@
+/* Det kompakte dato- og klokkeslettfeltet (Datofelt.tsx). */
+
+.datofelt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  --datofelt-ikon: 1.125rem;
+  --datofelt-luft: var(--rom-4);
+}
+
+.datofelt__ikon {
+  position: absolute;
+  inset-inline-start: var(--datofelt-luft);
+  inline-size: var(--datofelt-ikon);
+  block-size: var(--datofelt-ikon);
+  color: var(--blekk-dempet);
+  pointer-events: none;
+}
+
+/*
+ * Bredden følger verdien: «30.12.2026» er ti tegn, «09:00» fem, pluss ikonet
+ * og luften. `ch` og `em` følger skriftstørrelsen, så feltet vokser med
+ * større skrift i stedet for å kutte verdien.
+ */
+.datofelt__inndata.felt__inndata {
+  inline-size: calc(var(--datofelt-tegn) + var(--datofelt-ikon) + var(--rom-3) + 2 * var(--datofelt-luft) + 2 * var(--kant));
+  max-inline-size: 100%;
+  min-block-size: var(--hoyde-kontroll);
+  padding-block: var(--rom-2);
+  padding-inline: calc(var(--datofelt-luft) + var(--datofelt-ikon) + var(--rom-3)) var(--datofelt-luft);
+  font-variant-numeric: tabular-nums;
+}
+
+.datofelt[data-art='dato'] {
+  --datofelt-tegn: 11ch;
+}
+
+.datofelt[data-art='klokke'] {
+  --datofelt-tegn: 6ch;
+}
+
+/* Nettleserens velgerknapp ligger usynlig over ikonet (Chromium, Safari). */
+.datofelt__inndata::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--datofelt-luft) + var(--datofelt-ikon) + var(--rom-2));
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.datofelt:hover .datofelt__ikon,
+.datofelt:focus-within .datofelt__ikon {
+  color: var(--aksent);
+}
+
+.datofelt__inndata:disabled {
+  opacity: 0.6;
+}
+
+/*
+ * Firefox viser sin egen kalenderknapp i datofeltet: da står ikonet ikke i
+ * tillegg, og venstremargen blir vanlig.
+ */
+@supports not selector(::-webkit-calendar-picker-indicator) {
+  .datofelt[data-art='dato'] .datofelt__ikon {
+    display: none;
+  }
+
+  .datofelt[data-art='dato'] .datofelt__inndata.felt__inndata {
+    padding-inline-start: var(--datofelt-luft);
+  }
+}

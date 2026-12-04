@@ -1,8 +1,15 @@
 /* Den felles dialogen for gjentakelser (src/personal/gjentakelse/). */
 
+/*
+ * Typografien og kontrollene er editorens (§10.3): etikettene som
+ * `felt__merkelapp`, valgene i UI-størrelsen og feltene som `felt__inndata`,
+ * bare smalere. Dialogen ser lik ut fra aktivitetene og statusene.
+ */
 .gjenta {
   display: grid;
-  gap: var(--rom-4);
+  gap: var(--rom-6);
+  font-size: var(--tekst-ui);
+  color: var(--blekk);
 }
 
 .gjenta__rad {
@@ -13,13 +20,43 @@
 }
 
 .gjenta__merke {
-  font-weight: 600;
   padding: 0;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  line-height: var(--linjehoyde-tett);
+  color: var(--blekk-dempet);
 }
 
-.gjenta__tall {
-  inline-size: 4.5ch;
+/* «Gjentas hver [N]» med enheten rett til høyre; brytes på smal skjerm uten å kutte noe. */
+.gjenta__hver .gjenta__merke {
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-medium);
+  color: var(--blekk);
+}
+
+.gjenta__hver > :last-child {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+/* Tallfeltene rommer to (intervall, 1–99) eller tre (antall, 1–730) sifre, også med større skrift. */
+.felt__inndata.gjenta__tall {
+  inline-size: calc(var(--gjenta-sifre, 2) * 1ch + 2 * var(--rom-4) + 2 * var(--kant) + 0.5ch);
+  min-block-size: var(--hoyde-kontroll);
+  padding: var(--rom-2) var(--rom-4);
   text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.gjenta__tall[data-sifre='3'] {
+  --gjenta-sifre: 3;
+}
+
+.gjenta__rad > select.felt__inndata {
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-block-size: var(--hoyde-kontroll);
+  padding-block: var(--rom-2);
 }
 
 .gjenta__ukedager,
@@ -31,7 +68,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--rom-3);
+  gap: var(--rom-2);
+  min-inline-size: 0;
+}
+
+.gjenta__ukedager > legend,
+.gjenta__slutt > legend {
+  inline-size: 100%;
+  margin-block-end: var(--rom-2);
 }
 
 .gjenta__slutt,
@@ -48,8 +92,12 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--vekt-halvfet);
   cursor: pointer;
+}
+
+.gjenta__ukedag:hover {
+  border-color: var(--aksent);
 }
 
 .gjenta__ukedag[aria-pressed='true'] {
@@ -68,7 +116,25 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--rom-3);
-  min-block-size: 2.5rem;
+  min-block-size: var(--hoyde-trykk);
+}
+
+.gjenta__valg input[type='radio'] {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  margin: 0;
+  accent-color: var(--aksent);
+}
+
+.gjenta__valg > label {
+  cursor: pointer;
+}
+
+.gjenta__vurdering {
+  display: grid;
+  gap: var(--rom-1);
+  padding-block-start: var(--rom-4);
+  border-block-start: var(--kant) solid var(--linje);
 }
 
 .gjenta__vurdering p {
@@ -76,11 +142,12 @@
 }
 
 .gjenta__oppsummering {
-  font-weight: 600;
+  font-weight: var(--vekt-halvfet);
 }
 
 .gjenta__datoer,
 .gjenta__merknad {
+  font-size: var(--tekst-liten);
   color: var(--blekk-dempet);
 }
 
@@ -92,6 +159,13 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--rom-3);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .gjenta__ukedag {
+    inline-size: var(--hoyde-trykk);
+    block-size: var(--hoyde-trykk);
+  }
 }
 
 /* Gjentakelsen i statusboblen (Statusgjentakelse.tsx, #701 A2). */

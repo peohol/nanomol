@@ -143,58 +143,6 @@
   font-size: var(--tekst-liten);
 }
 
-.aktivitet__skjema .aktivitet__felt {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rom-3);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.aktivitet__datoer {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: var(--rom-3);
-}
-
-.aktivitet__malgruppevalg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--rom-1) var(--rom-4);
-}
-
-.aktivitet__malgruppeliste {
-  max-height: 14rem;
-  margin-top: var(--rom-2);
-  overflow-y: auto;
-}
-
-.aktivitet__feil {
-  margin: 0 0 var(--rom-3);
-  padding-left: var(--rom-4);
-}
-
-.aktivitet__slett {
-  margin-right: auto;
-  color: var(--alvorlig-blekk);
-}
-
-.aktivitet__detalj {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--rom-1) var(--rom-2);
-  margin: 0;
-}
-
-.aktivitet__detalj dd {
-  margin: 0;
-}
-
-.aktivitet__beskrivelse {
-  white-space: pre-line;
-}
-
 .aktivitet__logg li {
   display: grid;
   grid-template-columns: auto 1fr auto;

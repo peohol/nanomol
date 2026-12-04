@@ -18,10 +18,10 @@ import { addDays, formatDateNo } from '@delt/personal/dates'
 import type { IsoDate, StaffCategory } from '@delt/personal/types'
 import { sammeRegel } from '../gjentakelse/utkast'
 
-/** Standardtiden for en ny aktivitet med klokkeslett: 09:00–10:00. */
+/** Klokkeslettet når «Hele dagen» tas bort på en ny aktivitet: 09:00–10:00. */
 export const STANDARDTID = { fra: 9 * 60, til: 10 * 60 } as const
 
-/** Et tomt utkast for en ny aktivitet på datoen, i den første aktive kategorien. */
+/** Et tomt utkast for en ny aktivitet på datoen, hele dagen, i den første aktive kategorien (§10.3). */
 export function nyttUtkast(dato: IsoDate, kategorier: readonly Aktivitetskategori[]): Aktivitetsinndata {
   return {
     kategori: kategorier.find((k) => k.aktiv)?.nokkel ?? '',
@@ -29,8 +29,8 @@ export function nyttUtkast(dato: IsoDate, kategorier: readonly Aktivitetskategor
     beskrivelse: null,
     start: dato,
     dager: 1,
-    fra: STANDARDTID.fra,
-    til: STANDARDTID.til,
+    fra: null,
+    til: null,
     regel: null,
     malgruppe: { type: 'alle' },
   }
