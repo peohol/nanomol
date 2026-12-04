@@ -74,6 +74,8 @@ const aktivitet = (a: Partial<Aktivitetsinndata> = {}): Aktivitetsinndata => ({
   malgruppe: { type: 'alle' },
   ...a,
 })
+/** Beskrivelsen av sommerfesten, med et linjeskift: ren tekst, aldri HTML. */
+const BESKRIVELSE = 'Grilling i bakgården.\n<b>Ta med</b> drikke.'
 const opprett = (a: Aktivitetsinndata) => p.kall(k.Ada, 'select public.personal_opprett_aktivitet($1, $2)', [Q.id, JSON.stringify(a)])
 /** Dørklokken ringer for aktivitetene. */
 const ring = () =>
@@ -107,7 +109,7 @@ beforeAll(async () => {
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'Test av fanen')`, [q.id])
   iDag = (await p.db.query<{ d: string }>('select personal.i_dag($1)::text as d', [q.id])).rows[0]!.d
   await opprett(aktivitet({ regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], slutt: { type: 'antall', antall: 3 } } }))
-  await opprett(aktivitet({ kategori: 'sosialt', tittel: 'Sommerfest', start: addDays(iDag, 2), dager: 2, fra: null, til: null }))
+  await opprett(aktivitet({ kategori: 'sosialt', tittel: 'Sommerfest', beskrivelse: BESKRIVELSE, start: addDays(iDag, 2), dager: 2, fra: null, til: null }))
 }, 120_000)
 
 afterEach(() => cleanup())
@@ -120,10 +122,39 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     await visFane(k.Kari)
     expect((await screen.findAllByText('Fagmøte')).length).toBe(3)
     expect(screen.getByText('Sommerfest')).toBeTruthy()
-    await userEvent.selectOptions(screen.getByLabelText('Kategori'), 'sosialt')
+    // Kategoriene er segmenter med «Alle» først og standardkategoriene i fast rekkefølge, også uten aktiviteter (§10.2).
+    const kategorier = screen.getByRole('radiogroup', { name: 'Vis kategori' })
+    expect(within(kategorier).getAllByRole('radio').map((r) => r.closest('label')!.textContent)).toEqual(['Alle', 'Møter', 'Sosialt', 'Påminnelser', 'Informasjon'])
+    expect(within(kategorier).getByRole('radio', { name: 'Alle' })).toHaveProperty('checked', true)
+    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Sosialt' }))
     expect(screen.queryByText('Fagmøte')).toBeNull()
     expect(screen.getByText('Sommerfest')).toBeTruthy()
-    await userEvent.selectOptions(screen.getByLabelText('Kategori'), '')
+    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Informasjon' }))
+    expect(screen.getByText(/^Ingenting i kategorien Informasjon til og med/)).toBeTruthy()
+    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Alle' }))
+    expect((await screen.findAllByText('Fagmøte')).length).toBe(3)
+  })
+
+  it('beskrivelsen står synlig i Mine og i Administrer, som ren tekst, og et trykk på den åpner ikke aktiviteten (§10.2)', async () => {
+    await visFane(k.Kari)
+    const tekst = await screen.findByText(/^Grilling i bakgården/)
+    expect(tekst.textContent).toBe(BESKRIVELSE)
+    expect(tekst.querySelector('b')).toBeNull()
+    expect(tekst.closest('li')!.querySelector('.aktivitetsrad__tittel')!.textContent).toBe('Sommerfest')
+    // Uten avkorting (jsdom måler ingen høyde) står ingen «Vis mer».
+    expect(screen.queryByRole('button', { name: 'Vis mer' })).toBeNull()
+    await userEvent.click(tekst)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // Uten beskrivelse står ingen tom linje under raden.
+    expect(screen.getAllByText('Fagmøte')[0]!.closest('li')!.querySelector('.aktivitetsbeskrivelse')).toBeNull()
+    cleanup()
+
+    await visFane(k.Ada)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Administrer' }))
+    const serie = (await screen.findByText('Sommerfest')).closest('li')!
+    expect(within(serie).getByText(/^Grilling i bakgården/).textContent).toBe(BESKRIVELSE)
+    await userEvent.click(within(serie).getByText(/^Grilling i bakgården/))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('en kollega lager en ny aktivitet, og den står i lista', async () => {

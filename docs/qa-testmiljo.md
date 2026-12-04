@@ -187,6 +187,17 @@ kjøringen uten at passordet skrives inn.
   (i et testmiljø angår aktivitetene den «Vis som» viser); aktivitetene
   kontrollen lager («QA …») og loggen for dem fjernes før og etter.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalaktivitetoversiktnettleser.ts` er
+  nettleserkontrollen av fanen «Aktiviteter» og forsidepanelene etter
+  forbedringsrunden (#701, AO1–AO6, `docs/personal-aktiviteter.md` §10.2):
+  kategoriene som segmenter med piltastene, beskrivelsene med «Vis mer»
+  som ikke åpner vinduet, «Administrer» (uten «Vis som», som ikke arver
+  administratorens myndighet), «Dagens aktiviteter» med høyst tre
+  rader og antallet som ikke vises, større skrift og mørkt tema, og smal
+  berøringsskjerm uten sidelengs rulling. Samme syntetiske Sandkasse og
+  «Vis som» Alma som over; aktivitetene («QA …») lages gjennom det samme
+  kallet som appen bruker og fjernes før og etter.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalaktivitettilgang.ts` er
   nettleserkontrollen av hvem som kan endre en aktivitet under «Vis som»
   (#701, AT1–AT5, `docs/personal-aktiviteter.md` §10.1): en aktivitet laget
@@ -195,6 +206,19 @@ kjøringen uten at passordet skrives inn.
   serveren med nettleserens økt (endre, slette, angre) avvises uten at noe
   endres; «som» Alma igjen kan den endres. Samme Sandkasse og opprydding
   som over.
+- `npx vite-node src/__tests__/qa/personalaktivitetseditornettleser.ts` er
+  nettleserkontrollen av aktivitetseditoren og den felles
+  gjentakelsesdialogen (#701, E1–E8, `docs/personal-aktiviteter.md` §10.3):
+  fire bolker med «Hele dagen» valgt og hele datoen synlig, personpillene
+  gruppert etter stilling med avmerking, med pekeren og tastaturet, lagret
+  heldag med personene, redigering med tallfeltene i «Tilpasset …» og
+  fokuset tilbake, at underdialogen lukkes for seg uten å miste det
+  ulagrede, den samme dialogen fra statusenes «Gjenta …», større skrift, og
+  smal skjerm med berøring i mørkt og lyst tema, og en passert aktivitet
+  med lang beskrivelse som eieren (fra «Administrer», utenfor målgruppen) og
+  leseren (fra kalenderen) bare får lese, med hele teksten. Samme Sandkasse, «Vis som»
+  Alma og opprydding som over; statusen prøven setter, fjernes igjen.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalvisningsdetaljer.ts` er
   nettleserkontrollen av de øvrige kalenderforbedringene i forbedringsrunden
   (#701, E1–E7, `docs/personal-aktiviteter.md` §10.4): profilbildet i

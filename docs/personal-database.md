@@ -1257,8 +1257,12 @@ dørklokken og en ny henting ved ny tilkobling).
 
 - **Fanen «Aktiviteter»** (`#/kalender/aktiviteter`, `Aktiviteterside`) for
   alle rollene med `createActivity`: «Mine» viser forekomstene uke for uke
-  et år fram, med kategorifilter, «Vis tidligere» og «Vis et år til».
-  «Administrer» viser radene den innloggede kan administrere i et valgt
+  et år fram, med kategorifilteret som segmenter (`Kategorivalg` med
+  «Alle», standardkategoriene i fast rekkefølge og så de andre
+  kategoriene aktivitetene har), «Vis tidligere» og «Vis et år til».
+  Radene (`Aktivitetsrad`) har beskrivelsen synlig, fem linjer og «Vis
+  mer» på stedet når den er lengre (§10.2), og det samme har seriene i
+  «Administrer». «Administrer» viser radene den innloggede kan administrere i et valgt
   tidsrom (fra i dag og et år fram først, høyst 400 dager; også sjeldne
   serier og forekomster som er flyttet inn i det, og serier der alle
   forekomstene i tidsrommet er slettet), med «Endre» (når det er en
@@ -1310,7 +1314,12 @@ dørklokken og en ny henting ved ny tilkobling).
 - **Forsiden** (`Aktivitetspanel`, `src/forside/registrerte.ts`): «Dagens
   aktiviteter» (standard på) og ett valgfritt panel per standardkategori,
   alle med den ene komponenten og kategorien som egenskap. Dagen er
-  fagmiljøets i dag, uavhengig av kalenderen, og en rad åpner aktiviteten.
+  fagmiljøets i dag, uavhengig av kalenderen. Panelet er satt sammen av
+  panelets egne deler (`Panelhode`, `Panelstatus`, `Maallenke`) rundt
+  kompakte `Aktivitetsrad`-rader med tiden den dagen og tre linjer av
+  beskrivelsen, fordi en `Hendelse` ikke rommer beskrivelsen; høyst tre
+  rader, og «Alle aktiviteter» sier hvor mange flere det er i dag.
+  Tittellinjen åpner aktiviteten, «Vis mer» gjør det ikke.
 - **Ikonene** er navn i appens ikonregister (§3.1): `grupper`, `cup`,
   `bell` og `info2`. Kalenderens rad har i tillegg sitt eget
   `aktiviteter`-ikon.

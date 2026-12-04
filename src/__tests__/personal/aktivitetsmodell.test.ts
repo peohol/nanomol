@@ -68,15 +68,15 @@ const flyttet = (dato: string, ny: string) => ({
 })
 
 describe('utkastene', () => {
-  it('lager en ny aktivitet i den første aktive kategorien, 09:00–10:00, for alle og uten gjentakelse', () => {
+  it('lager en ny aktivitet i den første aktive kategorien, hele dagen (§10.3), for alle og uten gjentakelse', () => {
     expect(nyttUtkast(I_DAG, [{ ...mote, aktiv: false }, sosialt])).toEqual({
       kategori: 'sosialt',
       tittel: '',
       beskrivelse: null,
       start: I_DAG,
       dager: 1,
-      fra: 540,
-      til: 600,
+      fra: null,
+      til: null,
       regel: null,
       malgruppe: { type: 'alle' },
     })
