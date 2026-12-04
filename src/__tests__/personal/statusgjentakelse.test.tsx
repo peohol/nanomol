@@ -45,13 +45,13 @@ vi.mock('../../personal/gjentakelse/statusserieapi', async (original) => {
     lagreStatusserie: (...a: unknown[]) => api.lagre(...a),
     endreStatusserie: (...a: unknown[]) => api.endre(...a),
     // Angre og gjør om går gjennom de byttede kallene over.
-    settDelerUtenKonflikter: async (f: string, s: unknown, deler: unknown, kilde: unknown) => {
+    settDelerUtenKonflikter: async (f: string, s: unknown, deler: unknown, unntak: unknown) => {
       try {
-        return { serie: await api.endre(f, s, deler, kilde), utelatt: [] }
+        return { serie: await api.endre(f, s, deler, null, [], unntak), utelatt: [] }
       } catch (e) {
         if (!(e instanceof ekte.Seriekonflikter)) throw e
         const utelatt = e.konflikter.map((x) => x.dato)
-        return { serie: await api.endre(f, s, deler, kilde, utelatt), utelatt }
+        return { serie: await api.endre(f, s, deler, null, utelatt, unntak), utelatt }
       }
     },
   }
@@ -167,13 +167,13 @@ describe('«Gjenta …» i statusboblen', () => {
     expect(api.meldinger).toEqual([{ tekst: 'Gjentakelsen er lagret.', tone: 'success', steg: 1 }])
     expect(onLukk).toHaveBeenCalled()
 
-    // Angre: serien får ingen deler, og cellen den startet fra, står (kilden, uten revisjon).
+    // Angre: serien får ingen deler og ingen unntak; cellen den startet fra, kjenner
+    // serien selv (kilden), så den står uten å nevnes.
     const angret = await api.steg[0]!.angre()
-    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ id: 's1', revisjon: 101 }), [], { dato: TUE })
-    // Gjør om: delene igjen mot revisjonen angre ga; kilden er ikke en opptatt dato.
-    api.endre.mockRejectedValueOnce(new Seriekonflikter('Opptatt.', [{ dato: TUE, grunn: 'Dagen har alt en registrering (Hjemmekontor).' }]))
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ id: 's1', revisjon: 101 }), [], null, [], [])
+    // Gjør om: delene igjen mot revisjonen angre ga, uten kilde.
     const gjort = await (angret.motsteg as () => Promise<{ melding?: string }>)()
-    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 102 }), [del], { dato: TUE }, [TUE])
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 102 }), [del], null, [], [])
     expect(gjort.melding).toBeUndefined()
   })
 
@@ -262,8 +262,27 @@ describe('en forekomst', () => {
     expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, serie, stoppet, undefined, [])
     api.endre.mockRejectedValueOnce(new Seriekonflikter('Opptatt.', [{ dato: addDays(TUE, 14), grunn: 'Dagen har alt en registrering (Ferie).' }]))
     const r = await api.steg[0]!.angre()
-    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 101 }), [del], null, [addDays(TUE, 14)])
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 101 }), [del], null, [addDays(TUE, 14)], [])
     expect(r.melding).toBe('Én dato var opptatt og er hoppet over.')
+  })
+
+  it('angre og gjør om setter unntakene tilbake slik de var før og etter kommandoen', async () => {
+    const medUnntak: Statusserie = { ...serie, unntak: [{ dato: addDays(TUE, 7), art: 'utelatt' }] }
+    api.serier = [medUnntak]
+    // Serveren svarer med unntaket på en ny dato etter kommandoen.
+    api.endre.mockImplementationOnce((f: string, s: unknown, deler: Seriedel[]) =>
+      Promise.resolve({ ...svar(f, s, deler), unntak: [{ dato: addDays(TUE, 21), art: 'hoppet_over' as const }] }),
+    )
+    vis(med({ personId: 'f1', date: TUE, statusId: S.homeOffice, series: 's1' }))
+    await screen.findByText('Hver uke på tirsdag')
+    await userEvent.click(screen.getByRole('button', { name: 'Stopp' }))
+    const d = within(screen.getByRole('dialog', { name: /Slette gjentakende oppføring/ }))
+    await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
+    await userEvent.click(d.getByRole('button', { name: 'OK' }))
+    const angret = await api.steg[0]!.angre()
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 101 }), [del], null, [], [addDays(TUE, 7)])
+    await (angret.motsteg as () => Promise<unknown>)()
+    expect(api.endre).toHaveBeenLastCalledWith(FAGMILJO, expect.objectContaining({ revisjon: 102 }), [{ ...del, til: addDays(TUE, -1) }], null, [], [addDays(TUE, 21)])
   })
 })
 

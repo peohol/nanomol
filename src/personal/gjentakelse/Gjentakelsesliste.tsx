@@ -142,6 +142,7 @@ export function Gjentakelsesliste({ onLukk }: { onLukk: () => void }) {
           fra={endresFra}
           innhold={grunn}
           regel={grunn.regel}
+          anker={grunn.anker}
           statuser={gjentakbareStatuser(rulesForDate(state, endresFra, today))}
           opptatt={op.opptatt}
           onLukk={() => settArbeid(null)}

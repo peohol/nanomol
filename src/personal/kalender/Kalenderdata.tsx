@@ -41,7 +41,8 @@ import { can } from '@delt/personal/permissions'
 import { cellKey, entryIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, PlannerState, Role } from '@delt/personal/types'
 import { serKvalifikasjoner } from '../medarbeidere/modell'
-import { endreKalender, hentKalendersvar, Kalenderfeil } from './api'
+import { endreKalender, hentKalendersvar, Kalenderfeil, type Endretcelle } from './api'
+import { gjenopprettForekomst } from '../gjentakelse/statusserieapi'
 import { endreKalenderMedKladd } from './kladd'
 import { kladdInn, kladdUt, type Kladdsvar } from './kladdmodell'
 import { abonnerKalender, ENDRET_UNDERVEIS, FORSOK, ringingen, useDagensDato } from './klokke'
@@ -874,6 +875,13 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           setKladdklokke((n) => n + 1)
           return
         }
+        // En gjentakende status er endret (bare med funksjonen), også uten endrede celler: listen over
+        // gjentakelser hentes på nytt (`endringsklokke`), og kladden, så et foreldet forslag vises som det.
+        if (r.slag === 'serier') {
+          setEndringsklokke((n) => n + 1)
+          setKladdklokke((n) => n + 1)
+          return
+        }
         if (r.slag === 'maned') ringt.add(r.maned)
         else {
           grunnlagRingt = true
@@ -939,12 +947,32 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       const { endringer, celler } = endringerMellom(sett, [...v.mal.values()].filter((e) => !!e), settVersjoner)
       const endret = new Set(celler.map(nokkelFor))
       const berort = new Set([...endret, ...v.mal.keys()])
+      let lagrede: readonly Endretcelle[] = []
       if (endringer.length && v.kladd) {
         const startet = tikk()
         const r = await endreKalenderMedKladd(fagmiljo, endringer, kladdUt(v.kladd.ut), kladdInn(v.kladd.inn))
+        lagrede = r.celler
         leggCeller(r.celler)
         v.kladdsvar = { svar: r.kladd, startet }
-      } else if (endringer.length) leggCeller(await endreKalender(fagmiljo, endringer))
+      } else if (endringer.length) {
+        lagrede = await endreKalender(fagmiljo, endringer)
+        leggCeller(lagrede)
+      }
+      // Angre og gjør om gir en forekomst av en gjentakelse («Bare denne») tilbake til serien, uttrykkelig og
+      // med revisjonen cellen nettopp fikk; en vanlig endring gjør det aldri. Lykkes det ikke (serien er
+      // endret imens), står cellen som vanlig registrering.
+      if (v.slag.type !== 'ny') {
+        const serieFor = new Map([...v.mal].flatMap(([k, e]) => (e?.series ? [[k, e.series] as const] : [])))
+        for (const c of lagrede) {
+          const serie = serieFor.get(cellKey(c.personId, c.date))
+          if (!serie || !c.oppforing || c.oppforing.entry.series) continue
+          try {
+            leggCeller(await gjenopprettForekomst(fagmiljo, serie, c.date, c.oppforing.versjon.revisjon))
+          } catch {
+            // Står som vanlig registrering.
+          }
+        }
+      }
       const b1 = bekreftetFra(ref.current.maneder)
       // En celle endringen ikke rørte, står slik brukeren så den.
       v.resultat = new Map([...v.mal.keys()].map((k) => [k, (endret.has(k) ? b1.versjoner.get(k) : settVersjoner.get(k)) ?? null]))

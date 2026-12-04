@@ -1,5 +1,5 @@
 import { addDays, formatDateNo } from './dates.ts';
-import { beskrivGjentakelse, forekomster, GJENTAKELSE, type Gjentakelse } from './gjentakelse.ts';
+import { beskrivGjentakelse, nesteForekomst, type Gjentakelse } from './gjentakelse.ts';
 import type { IsoDate, RuleSet, TimeRange } from './types.ts';
 
 /**
@@ -103,8 +103,7 @@ export const delerFra = (deler: readonly Seriedel[], fra: IsoDate): Seriedel[] =
  */
 export const heleFra = (s: Pick<Statusserie, 'deler'>, iDag: IsoDate): IsoDate => {
   for (const d of delerFra(s.deler, iDag)) {
-    const grense = addDays(d.fra, GJENTAKELSE.vindu - 1);
-    const forste = forekomster(d.anker, d.regel, d.fra, d.til && d.til < grense ? d.til : grense)[0];
+    const forste = nesteForekomst(d.anker, d.regel, d.fra, d.til);
     if (forste) return forste;
   }
   return iDag;

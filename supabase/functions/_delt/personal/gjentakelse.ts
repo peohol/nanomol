@@ -234,6 +234,18 @@ export function forsteForekomster(start: IsoDate, regel: Gjentakelse, n: number)
   return ut;
 }
 
+/**
+ * Den første forekomsten fra og med `fra`, eller `null` når regelen ikke har
+ * flere. Avgrenset av regelens egen slutt og den siste datoen
+ * (`GJENTAKELSE.siste`), så den er riktig for alle lovlige intervaller, også
+ * hvert 99. år.
+ */
+export function nesteForekomst(start: IsoDate, regel: Gjentakelse, fra: IsoDate, til: IsoDate = GJENTAKELSE.siste): IsoDate | null {
+  krevGyldig(start, regel);
+  for (const d of alle(start, regel, til)) if (d >= fra) return d;
+  return null;
+}
+
 /** Den siste forekomsten, eller `null` når regelen aldri slutter. */
 export function sisteForekomst(start: IsoDate, regel: Gjentakelse): IsoDate | null {
   krevGyldig(start, regel);

@@ -169,7 +169,8 @@ export async function behandleFordeling(foresporsel: Request, miljo: Miljo, opps
     const kg = lesKalendergrunnlag({ rolle: g.rolle, svar: g }, fagmiljo)
     const tom = byggTilstand(kg, [])
     // De gjentakende statusene skrives frem til horisonten nå, ikke først når pg_cron kommer til
-    // det, og et forslag forbi det som faktisk står, avvises (docs/personal-aktiviteter.md §9.4).
+    // det, og et forslag forbi det som faktisk står, avvises (docs/personal-aktiviteter.md §9.4):
+    // her først, før grunnlaget leses, og så mot dekningen i grunnlaget.
     const dekning = f.handling === 'forslag' ? objekt(await kall(somBruker, 'personal_seriedekning', { fagmiljo })).dekning : null
     const seriedekning = typeof dekning === 'string' && isIsoDate(dekning) ? dekning : null
 
@@ -194,6 +195,10 @@ export async function behandleFordeling(foresporsel: Request, miljo: Miljo, opps
     const grunnlag = lesFordelingsgrunnlag(await kall(tjeneste, 'personal_fordelingsgrunnlag', { fagmiljo, bruker, ...tidsromFor(request) }), fagmiljo)
     if (f.handling === 'belastning') return svar(200, { belastning: lagBelastning(grunnlag, f.fra, f.til) })
 
+    // Dekningen i grunnlaget selv (i avtrykket, så lagringen og publiseringen avviser forslaget om den
+    // endres): en serie laget etter spørringen over, er med her.
+    const seriefeil = allocationPeriodError(f.request.from, f.request.to, kg.iDag, grunnlag.seriedekning)
+    if (seriefeil) throw new Avvist(422, seriefeil)
     // Kladden brukeren så, før beregningen; lagringen kontrollerer det samme igjen, under låsen.
     if ((grunnlag.kladd.kladd?.revisjon ?? null) !== f.forventetRevisjon) throw new Avvist(409, KLADD_ANNEN, true)
     const { lagring, visning } = lagForslag(grunnlag, f.request)

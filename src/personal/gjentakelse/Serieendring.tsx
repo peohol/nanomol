@@ -7,9 +7,9 @@
  */
 import { useId } from 'react'
 import { formatDateNo, formatTime, isValidRange, parseTime } from '@delt/personal/dates'
-import type { Gjentakelse } from '@delt/personal/gjentakelse'
+import { nesteForekomst, type Gjentakelse } from '@delt/personal/gjentakelse'
 import { checkNote, NOTE_MAX_LENGTH } from '@delt/personal/privacy'
-import type { Serieinnhold } from '@delt/personal/statusserier'
+import { sammeRegel, type Serieinnhold } from '@delt/personal/statusserier'
 import type { IsoDate } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
 import { Modallag } from '../../components/Modallag'
@@ -32,6 +32,8 @@ export interface SerieendringProps {
   fra: IsoDate
   innhold: Serieinnhold
   regel: Gjentakelse
+  /** Datoen `regel` telles fra (delens anker): med den samme regelen står takten og antallet. */
+  anker: IsoDate
   /** Statusene som kan gjentas; den serien har, står med selv om den ikke kan det lenger. */
   statuser: readonly Serieendringsvalg[]
   opptatt?: boolean
@@ -55,7 +57,7 @@ interface Utkast {
 
 const tilFelt = (m: number | undefined) => (m === undefined ? '' : formatTime(m))
 
-function Innhold({ navn, fra, innhold, regel, statuser, opptatt, onLagre, onLukk }: Omit<SerieendringProps, 'apen'>) {
+function Innhold({ navn, fra, innhold, regel, anker, statuser, opptatt, onLagre, onLukk }: Omit<SerieendringProps, 'apen'>) {
   const id = useId()
   const [u, settU] = useBevart<Utkast>(`serieendring/${navn}`, () => ({
     status: innhold.status,
@@ -71,7 +73,10 @@ function Innhold({ navn, fra, innhold, regel, statuser, opptatt, onLagre, onLukk
   const slutt = parseTime(u.til)
   const tid = !u.heleDagen && start !== null && slutt !== null ? { start, end: slutt } : null
   const tidFeil = !u.heleDagen && !(tid && isValidRange(tid)) ? 'Til må være senere enn Fra.' : null
-  const vurdering = u.regel ? vurder(fra, utkastFra(fra, u.regel)) : null
+  // Den samme regelen telles fortsatt fra ankeret; en ny fra datoen.
+  const uendret = !!u.regel && sammeRegel(u.regel, regel)
+  const vurdering = u.regel && !uendret ? vurder(fra, utkastFra(fra, u.regel)) : null
+  const neste = u.regel ? (uendret ? nesteForekomst(anker, regel, fra) : (vurdering?.forste[0] ?? null)) : null
   const feil = (merknad.ok ? null : merknad.error) ?? tidFeil ?? vurdering?.feil ?? null
   const valg = statuser.some((s) => s.id === u.status) ? statuser : [{ id: u.status, navn: u.status }, ...statuser]
 
@@ -148,16 +153,16 @@ function Innhold({ navn, fra, innhold, regel, statuser, opptatt, onLagre, onLukk
             aria-invalid={merknad.ok ? undefined : true}
           />
         </div>
-        <Gjentavelger navn={`serieendring/${navn}`} start={fra} regel={u.regel} onEndre={(r) => endre({ regel: r })} />
+        <Gjentavelger navn={`serieendring/${navn}`} start={fra} regel={u.regel} regelStart={uendret ? anker : fra} onEndre={(r) => endre({ regel: r })} />
         <div className="gjenta__vurdering" aria-live="polite">
           {feil ? (
             <p className="gjenta__feil" role="alert">
               {feil}
             </p>
-          ) : vurdering ? (
-            vurdering.startenErIkkeMed ? (
-              <p className="gjenta__merknad">Den første datoen er {vurdering.forste[0] ? formatDateNo(vurdering.forste[0]) : 'ingen'}.</p>
-            ) : null
+          ) : u.regel ? (
+            neste === fra ? null : (
+              <p className="gjenta__merknad">{neste ? `Den første datoen er ${formatDateNo(neste)}.` : `Gjentakelsen har ingen datoer fra ${formatDateNo(fra)}.`}</p>
+            )
           ) : (
             <p className="gjenta__merknad">Gjentakelsen stoppes fra og med {formatDateNo(fra)}. Datoene før står som før.</p>
           )}
