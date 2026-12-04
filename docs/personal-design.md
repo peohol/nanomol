@@ -8,7 +8,7 @@ prototypens v0.11 og de tre designforslagene. Øvrige regler, personvern,
 rollegrenser, fasiter og akseptkrav står. Akseptmatrisen er
 [personal-akseptmatrise.md](personal-akseptmatrise.md).
 
-**Utvidelse bestilt 4.12.2026:** Se [personal-aktiviteter.md](personal-aktiviteter.md) §2–4 for nye gjentakelsesdialoger, aktivitetsflater og lokal utvidelse av årsvisningens bredde. Denne utvidelsen skal bevare de eksisterende arbeidsflytene og øvrige designvedtakene.
+**Utvidelse bestilt 4.12.2026:** Se [personal-aktiviteter.md](personal-aktiviteter.md) §2–4 for nye gjentakelsesdialoger, aktivitetsflater og lokal utvidelse av årsvisningens bredde. Denne utvidelsen skal bevare de eksisterende arbeidsflytene og øvrige designvedtakene. §10 presiserer aktivitetseditoren, gjentakelsesdialogen, aktivitetsflatene i de fire visningene og profilbildene etter utprøvingen i Sandkasse.
 
 ## 1. Retning og leveranser
 

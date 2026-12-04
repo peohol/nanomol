@@ -826,7 +826,8 @@ serverens lesesvar og faktisk skriveadgang.
 ### 10.2 Felles kategori-, liste- og detaljkomponenter
 
 - Standardikonene er kaffekopp for Møter, hjerte for Sosialt,
-  bjelle for Påminnelser og infoikon for Informasjon. Bruk appens
+  bjelle for Påminnelser og infoikon for Informasjon (i appens
+  ikonregister `cup`, `heart`, `bell` og `info2`). Bruk appens
   ikonregister og de eksisterende kategorienes stabile identiteter.
   Oppdater kategoridefinisjonene også der de allerede er lagret;
   ikke nullstill aktivitetenes kategorier eller overskriv
@@ -1035,3 +1036,83 @@ PR-ene. Følg endringsloggreglene, med skjermet føring for
 funksjonsendringer under utprøving. Teknisk PR-godkjenning,
 produktaksept og godkjenning for reelle personalopplysninger
 er fortsatt tre forskjellige beslutninger.
+
+### 10.7 Kontrakt for løpene: filer, grensesnitt og rekkefølge
+
+Avtalt før implementeringen av §10 (4.12.2026). Den erstatter §9.6
+for filene denne runden berører; migrasjonsregelen i §9.6 står.
+Hver fil eller komponent har én eier. De andre bruker den gjennom
+grensesnittet her og endrer den ikke; trengs en endring, gjør eieren
+den, eller gir fra seg en avgrenset endring, og begge PR-ene sier
+det. Uten funksjonen `personal-aktiviteter` er kalenderen, forsiden
+og fanene uendret; E gjelder alle, som den bredere årsvisningen (#704).
+
+**Rekkefølge.** A og C0 leveres først og uavhengig av hverandre.
+C0 er en liten grunnmur med de felles komponentene og
+kategoriikonene, levert av den koordinerende tråden i egen PR. B, C
+og D bygger på C0: til C0 er slått sammen, fletter de inn C0-grenen
+og sier avhengigheten i PR-en, og de slås sammen etter C0. B fletter
+inn A før kontroll, siden begge berører aktivitetsvinduet. E er
+uavhengig av A–D. Den som slås sammen sist, oppdaterer mot main.
+Migrasjoner: A `20261204170000_personal_aktivitetseier_vis_som`, C0
+`20261204180000_personal_aktivitetskategoriikoner`; en leveranse som slås sammen etter
+en annen, flytter sin migrasjon etter den andres (§9.6). B, C, D og E
+trenger ingen migrasjon; trengs en likevel, avtales tidsstempelet
+med koordinerende tråd først.
+
+| Løp | Eier |
+| --- | --- |
+| A | Eierskapet ved «Vis som» (`20261204170000_personal_aktivitetseier_vis_som`, eiertypen i `_delt/personal/aktiviteter.ts`), en regel i §9, `aktivitetstilgang.test.ts`, og ellers rettighetene på serveren (`personal.kan`, aktivitetsfunksjonene), «Vis som» (`VisSom.tsx`, `roller.ts`) og valget mellom redigering og lesevisning i `Aktivitetsvindu.tsx` om det trengs. Grensesnittet for B–D står: `kan_endre` og serielisten avgjør redigering eller lesevisning |
+| C0 | `src/personal/Segmentvalg.tsx`, `aktiviteter/Kategorivalg.tsx`, `aktiviteter/Aktivitetsbeskrivelse.tsx`, `aktiviteter/Aktivitetsrad.tsx`, `aktiviteter/visning.ts`, `STANDARDKATEGORIER`, kategoriikonmigrasjonen og ikonene til aktivitetsmodulene i `src/forside/registrerte.ts`. Etter sammenslåingen eies de av C |
+| B | `Aktivitetsredigering.tsx`, `Malgruppevalg.tsx` (også `malgruppegrunnlag`, som flyttes dit fra `Aktivitetsvindu.tsx`), lesevisningens innhold (`Aktivitetsdetalj`, flyttes til egen fil), `modell.ts`, gjentakelsesdialogen (`gjentakelse/Gjentavalg.tsx`, `.gjenta*` i `gjentakelse.css`, `utkast.ts`) og ny `aktivitetsredigering.css` med editorens regler fra `aktiviteter.css` |
+| C | `Aktiviteterside.tsx`, `Seriehandlinger.tsx`, `Aktivitetspanel.tsx` og resten av `aktiviteter.css` |
+| D | `Kalenderaktiviteter.tsx` og nye filer i `aktiviteter/kalender/` (pille, boble, dagliste, komprimering), ny `kalenderaktiviteter.css` med `.kalakt*` fra `aktiviteter.css`, aktivitetsseksjonen i `Dagvisning.tsx`, aktivitetsraden i `Ukevisning.tsx` og `Helarsvisning.tsx`, aktivitetene og datolinjens «+» i `Manedsvisning.tsx`, og `Hint` i `kalender/deler.tsx` om boblen trenger det |
+| E | `Manedskort` i `Manedsvisning.tsx` og `.mkort*`, navnecellen i årsvisningen, bredden og margene (`Kalenderramme.tsx` og årsvisningens CSS), dagens kontur og datopille i `visninger/visninger.css`, `Avatar` i `kalender/deler.tsx` og `profilbilder.tsx` |
+
+Ingen løp endrer `Kalender.tsx`, `faner.tsx`, `Personalside.tsx`,
+katalogvaktene eller fellesdelene i `src/components/` (blant annet
+`Trinnbryter`, `Modallag`, `Oppsummeringskort` og ikonregisteret)
+uten avtale med koordinerende tråd; en selvstendig endring i felles
+design- eller dashboardinfrastruktur blir et Issue til Dev. D legger
+ingen regler i `visninger.css`, og E ingen i aktivitetsfilene.
+
+**Grensesnitt fra C0** (alle i `src/personal/`):
+
+- `Segmentvalg<T>({ etikett, valg: { verdi, navn, ikon? }[], verdi,
+  onVelg, disabled? })`: enkeltvalg som segmenterte knapper over
+  vanlige radioknapper (piltaster, skjermleser, hake i tillegg til
+  farge), brytes over flere linjer når plassen ikke strekker til, og
+  har berøringsflater på minst 44 px på berøringsskjerm. Brukes for
+  kategorien (C0), målgruppen og frekvensen i gjentakelsesdialogen (B).
+- `Kategorivalg({ kategorier, verdi, onVelg, medAlle?, etikett?,
+  disabled? })`: `Segmentvalg` med ikon og navn per kategori, i
+  katalogens rekkefølge. `verdi` er nøkkelen, `''` er «Alle» (bare med
+  `medAlle`, i fanen). Editoren gir de aktive kategoriene og den som
+  er lagret.
+- `Aktivitetsbeskrivelse({ tekst, linjer = 5 })`: ren tekst med
+  linjeskiftene, aldri HTML. Ingenting for en tom beskrivelse; «Vis mer»
+  og «Vis mindre» bare når teksten faktisk er avkortet, og utvidelsen
+  åpner aldri vinduet.
+- `Aktivitetsrad({ forekomst, onApne, visDato?, kompakt? })`: ikon,
+  tittel, tid eller heldag, gjentakelsesmerket og beskrivelsen
+  (fem linjer, kompakt tre). Bare tittelområdet åpner vinduet.
+  Brukes i fanen og på forsiden (C) og i dagseksjonen og dagslista (D).
+- `kategoriikon` og `appikon` i `visning.ts` som før.
+
+**Grensesnitt mellom D og E.** Aktivitetsraden i uke- og årsvisningen
+er første rad i `tbody` og får dagens klasser gjennom `klasse`
+(`idag`, `denne-uka`, `ukestart`), så konturen og datopillen E retter,
+også gjelder den raden; E prøver konturen med og uten raden. I
+måneden eier D datolinjen og flaten mellom den og statuskortene, og E
+statuskortene. I året legger E profilbildet i medarbeidernes
+navneceller uten å endre aktivitetsradens hode. D gjenbruker
+statuspillenes høyde, typografi og avrunding gjennom de eksisterende
+reglene, uten å endre dem.
+
+**Felles for alle løpene.** Én PR per løp (C0 egen), merket
+`ansvar:personal`, assignee `peohol`, «Refs #701», oppdatert mot main.
+Én endringsloggføring per PR; `bareSystemarkitekter` for det som bare
+vises med funksjonene under utprøving. Nettleserforløpene ligger i
+hvert sitt skript i `src/__tests__/qa/` og bruker bare syntetiske
+medarbeidere i det lokale testmiljøet. Ingen PR endrer
+funksjonsaktiveringen, fortolkningen eller gruppeintegrasjonen.
