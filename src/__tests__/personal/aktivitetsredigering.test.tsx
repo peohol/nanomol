@@ -48,7 +48,7 @@ afterEach(() => {
 
 const I_DAG = '2026-12-07'
 const KATEGORIER: Aktivitetskategori[] = [
-  { nokkel: 'mote', navn: 'Møter', ikon: 'cup', aktiv: true },
+  { nokkel: 'mote', navn: 'Møter', ikon: 'kaffe', aktiv: true },
   { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'heart', aktiv: true },
   { nokkel: 'informasjon', navn: 'Informasjon', ikon: 'info2', aktiv: true },
 ]

@@ -64,13 +64,14 @@
 
 /* --- Cellen ------------------------------------------------------------------------- */
 
+/* Samme luft rundt pillene som statuscellene (`.celle` i uka, `.celle--helar` i helåret, visninger.css). */
 .kalakt__celle {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  padding: 3px;
+  padding: var(--rom-2);
 }
 
 /* Aktivitetene; pillene er innholdsbrede og høyst så brede som cellen (`usePlass` måler cellen). */
@@ -84,7 +85,8 @@
 }
 
 .kalakt__celle--ar {
-  padding: 1px;
+  min-height: var(--kal-helar-celle);
+  padding: 2px;
 }
 
 .kalakt__celle--ar .kalakt__innhold {

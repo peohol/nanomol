@@ -1,8 +1,9 @@
 /**
  * Pillene og indikatorene for aktivitetene i en celle (§10.4). De bruker
- * statuspillenes egne regler for høyde, typografi, luft og avrunding
- * (`statusmerke` i uka, `mkort` i måneden, `statusmerke--kompakt` i
- * helåret), med aktivitetens egen farge (`kalakt__pille`), og er
+ * statuspillenes egne regler for høyde, typografi, luft, avrunding og
+ * ikonstørrelse (`statusmerke` i uka, `mkort` i måneden,
+ * `statusmerke--kompakt` i helåret, `statusikon`), med aktivitetens egen
+ * farge (`kalakt__pille`), og er
  * innholdsbrede opp til cellens bredde, med ellips for en lang tittel.
  *
  * - `Aktivitetspille`: ikon og tittel; et trykk åpner aktiviteten.
@@ -11,7 +12,7 @@
  */
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
-import { KIkon } from '../../kalender/deler'
+import { KIkon, type Kikonnavn } from '../../kalender/deler'
 import { dato } from '../../kalender/visning'
 import { kategoriikon } from '../visning'
 import { tidPaDag } from './Aktivitetsboble'
@@ -29,6 +30,13 @@ const PILLEKLASSE: Record<Celleform, string> = {
 
 const klasse = (form: Celleform, ekstra: string) => `${PILLEKLASSE[form]} kalakt__pille ${ekstra}`
 
+/** Ikonet i statuspillenes størrelse (`statusikon`, 1,25 em av pillens skrift). */
+const Pilleikon = ({ navn }: { navn: Kikonnavn }) => (
+  <span className="statusikon">
+    <KIkon navn={navn} />
+  </span>
+)
+
 const aktiviteter = (n: number) => `${n} ${n === 1 ? 'aktivitet' : 'aktiviteter'}`
 
 export function Aktivitetspille({ forekomst: f, dag, form, onApne }: { forekomst: Aktivitetsforekomst; dag: IsoDate; form: Celleform; onApne: (f: Aktivitetsforekomst) => void }) {
@@ -42,7 +50,7 @@ export function Aktivitetspille({ forekomst: f, dag, form, onApne }: { forekomst
         onApne(f)
       }}
     >
-      <KIkon navn={kategoriikon(f.kategori)} storrelse="ui" />
+      <Pilleikon navn={kategoriikon(f.kategori)} />
       <span className="kalakt__tittel">{f.tittel}</span>
     </button>
   )
@@ -57,7 +65,7 @@ export function Kategoriindikator({ dag, kategorier, antall, form, onApne }: { d
     <button type="button" className={klasse(form, 'kalakt__kategorier')} aria-label={`${telling(dag, antall, kategorier)}. Vis dagen`} onClick={stopp(onApne)}>
       {kategorier.map((k) => (
         <span key={k.kategori.nokkel} className="kalakt__kategori">
-          <KIkon navn={kategoriikon(k.kategori)} storrelse="ui" />
+          <Pilleikon navn={kategoriikon(k.kategori)} />
           <span>{k.antall}</span>
         </span>
       ))}
@@ -68,7 +76,7 @@ export function Kategoriindikator({ dag, kategorier, antall, form, onApne }: { d
 export function Totalindikator({ dag, antall, form, onApne }: { dag: IsoDate; antall: number; form: Celleform; onApne: () => void }) {
   return (
     <button type="button" className={klasse(form, 'kalakt__total')} aria-label={`${telling(dag, antall)}. Vis dagen`} onClick={stopp(onApne)}>
-      {form === 'ar' ? null : <KIkon navn="aktiviteter" storrelse="ui" />}
+      {form === 'ar' ? null : <Pilleikon navn="aktiviteter" />}
       <span className="kalakt__antall">{antall}</span>
     </button>
   )

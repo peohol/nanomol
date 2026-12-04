@@ -1,0 +1,17 @@
+{
+  "id": "20261204-181102-169fd7",
+  "semver": "patch",
+  "opprettet": "2026-12-04T18:11:02Z",
+  "sammendrag": "Kaffekopp for møter og aktiviteter som ser ut som statusene",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Kategorien Møter har fått en kaffekopp med hank og damp som ikon, i stedet for prøvebegeret den viste ved en feil.",
+    "Et valgt ikon i knapperadene for kategori og målgruppe vises i sine farger fra mørkt tema i stedet for helt hvitt.",
+    "I Aktiviteter er det mer luft mellom aktivitetene i listene, og mellom den siste aktiviteten og «Vis et år til».",
+    "Aktivitetene i uke- og årsvisningen har like store ikoner og like mye luft i cellen som statusene."
+  ],
+  "bareSystemarkitekter": true
+}

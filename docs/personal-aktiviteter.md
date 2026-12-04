@@ -862,7 +862,9 @@ serverens lesesvar og faktisk skriveadgang.
 
 - Standardikonene er kaffekopp for Møter, hjerte for Sosialt,
   bjelle for Påminnelser og infoikon for Informasjon (i appens
-  ikonregister `cup`, `heart`, `bell` og `info2`). Bruk appens
+  ikonregister `kaffe`, `heart`, `bell` og `info2`; `cup` er
+  prøvebegeret i THC-modulen og brukes ikke her). Ingen kategorier
+  deler ikon. Bruk appens
   ikonregister og de eksisterende kategorienes stabile identiteter.
   Oppdater kategoridefinisjonene også der de allerede er lagret;
   ikke nullstill aktivitetenes kategorier eller overskriv
