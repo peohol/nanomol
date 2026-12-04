@@ -65,24 +65,41 @@
   list-style: none;
 }
 
-.aktivitetsrad {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--rom-2);
-  width: 100%;
-  padding: var(--rom-2) var(--rom-3);
+/* Én aktivitet i en liste (`Aktivitetsrad`): linjen øverst åpner den,
+   beskrivelsen under står innrykket til tittelen og kan utvides på stedet. */
+.aktivitetsoppforing {
+  --aktivitetsrad-innrykk: calc(var(--rom-3) + var(--ikon-ui) + var(--rom-2));
+
   border: var(--kant) solid var(--linje);
   border-radius: var(--runding-kort);
   background: var(--flate-hevet);
+  transition: border-color var(--fart-rask) var(--kurve);
+}
+
+.aktivitetsoppforing:hover {
+  border-color: var(--linje-sterk);
+}
+
+.aktivitetsrad {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--rom-2);
+  width: 100%;
+  min-height: var(--hoyde-kontroll);
+  padding: var(--rom-2) var(--rom-3);
+  border: 0;
+  border-radius: inherit;
+  background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.aktivitetsrad:hover {
-  border-color: var(--linje-sterk);
+.aktivitetsrad:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 1px;
 }
 
 .aktivitetsrad__tittel {
@@ -92,10 +109,79 @@
   white-space: nowrap;
 }
 
+/* Uten gjentakelsesmerket står tiden rett etter tittelen i rutenettet. */
+.aktivitetsrad:not(:has(.aktivitetsrad__gjentas)) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.aktivitetsrad__gjentas {
+  color: var(--blekk-dempet);
+}
+
 .aktivitetsrad__tid {
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
   white-space: nowrap;
+}
+
+.aktivitetsoppforing__beskrivelse {
+  padding: 0 var(--rom-3) var(--rom-3) var(--aktivitetsrad-innrykk);
+  margin-top: calc(-1 * var(--rom-1));
+}
+
+.aktivitetsoppforing[data-kompakt] .aktivitetsrad {
+  min-height: 0;
+}
+
+.aktivitetsoppforing[data-kompakt] .aktivitetsoppforing__beskrivelse {
+  padding-bottom: var(--rom-2);
+}
+
+/* Beskrivelsen (`Aktivitetsbeskrivelse`): ren tekst med linjeskiftene,
+   avkortet etter `--linjer` linjer til den utvides. */
+.aktivitetsbeskrivelse__tekst {
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  line-height: var(--linjehoyde-lesing);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.aktivitetsbeskrivelse__tekst[style*='--linjer'] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--linjer);
+  line-clamp: var(--linjer);
+}
+
+.aktivitetsbeskrivelse__mer {
+  margin-top: var(--rom-1);
+  padding: var(--rom-1) 0;
+  border: 0;
+  background: none;
+  color: var(--aksent);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  cursor: pointer;
+}
+
+.aktivitetsbeskrivelse__mer:hover {
+  text-decoration: underline;
+}
+
+.aktivitetsbeskrivelse__mer:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+  border-radius: var(--runding-merke);
+}
+
+@media (pointer: coarse) {
+  .aktivitetsbeskrivelse__mer {
+    min-height: var(--hoyde-trykk);
+  }
 }
 
 .aktiviteter__serier {

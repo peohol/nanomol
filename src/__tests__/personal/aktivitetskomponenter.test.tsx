@@ -1,0 +1,202 @@
+// @vitest-environment jsdom
+/**
+ * De felles komponentene for aktivitetene (C0, #701, docs/personal-aktiviteter.md
+ * §10.2 og §10.7): segmentvalget, kategorivalget, beskrivelsen og raden.
+ * Bare syntetisk innhold; ingen database.
+ */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { STANDARDKATEGORIER, type Aktivitetsforekomst } from '@delt/personal/aktiviteter'
+import { Segmentvalg } from '../../personal/Segmentvalg'
+import { ALLE_KATEGORIER, Kategorivalg } from '../../personal/aktiviteter/Kategorivalg'
+import { Aktivitetsbeskrivelse, erAvkortet } from '../../personal/aktiviteter/Aktivitetsbeskrivelse'
+import { Aktivitetsrad, BESKRIVELSESLINJER } from '../../personal/aktiviteter/Aktivitetsrad'
+import { kategoriikon } from '../../personal/aktiviteter/visning'
+import { IKONNAVN } from '../../components/ikon/register'
+
+afterEach(cleanup)
+
+/** jsdom lager ingen layout: en tekst over `linjer` linjer later som den er høyere enn plassen. */
+function lagLayout(linjerITeksten: (el: HTMLElement) => number) {
+  const linje = 20
+  const h = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return linjerITeksten(this) * linje
+  })
+  const c = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    const grense = Number(this.style.getPropertyValue('--linjer')) || Infinity
+    return Math.min(linjerITeksten(this), grense) * linje
+  })
+  return () => {
+    h.mockRestore()
+    c.mockRestore()
+  }
+}
+const linjerI = (el: HTMLElement) => (el.textContent ?? '').split('\n').length
+
+const forekomst = (f: Partial<Aktivitetsforekomst> = {}): Aktivitetsforekomst => ({
+  id: 'rot:2026-12-10',
+  dato: '2026-12-10',
+  sluttdato: '2026-12-10',
+  fra: 9 * 60,
+  til: 10 * 60,
+  tittel: 'Fagmøte',
+  beskrivelse: null,
+  kategori: STANDARDKATEGORIER[0]!,
+  gjentas: false,
+  endret: false,
+  omfang: { type: 'fagmiljo', id: 'q', navn: 'Syntetisk fagmiljø' },
+  kan_endre: false,
+  ...f,
+})
+
+describe('Segmentvalg', () => {
+  function Prove() {
+    const [v, settV] = useState<'dag' | 'uke' | 'maned'>('uke')
+    return (
+      <Segmentvalg
+        etikett="Frekvens"
+        valg={[
+          { verdi: 'dag', navn: 'Dag' },
+          { verdi: 'uke', navn: 'Uke' },
+          { verdi: 'maned', navn: 'Måned' },
+        ]}
+        verdi={v}
+        onVelg={settV}
+      />
+    )
+  }
+
+  it('er en radiogruppe med navnet, ett valgt og trykk som velger', async () => {
+    render(<Prove />)
+    const gruppe = screen.getByRole('radiogroup', { name: 'Frekvens' })
+    expect(gruppe).toBeTruthy()
+    expect((screen.getByRole('radio', { name: 'Uke' }) as HTMLInputElement).checked).toBe(true)
+    await userEvent.click(screen.getByText('Måned'))
+    expect((screen.getByRole('radio', { name: 'Måned' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('radio', { name: 'Uke' }) as HTMLInputElement).checked).toBe(false)
+    // Radioknappene deler ett navn, så nettleseren flytter valget med piltastene.
+    const navn = new Set(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).name))
+    expect(navn.size).toBe(1)
+  })
+
+  it('velger ingenting når den er slått av', async () => {
+    const onVelg = vi.fn()
+    render(<Segmentvalg etikett="X" valg={[{ verdi: 'a', navn: 'A' }, { verdi: 'b', navn: 'B' }]} verdi="a" onVelg={onVelg} disabled />)
+    await userEvent.click(screen.getByText('B'))
+    expect(onVelg).not.toHaveBeenCalled()
+  })
+})
+
+describe('Kategorivalg', () => {
+  it('har standardikonene i registeret: kaffekopp, hjerte, bjelle og info', () => {
+    expect(STANDARDKATEGORIER.map((k) => [k.nokkel, k.ikon])).toEqual([
+      ['mote', 'cup'],
+      ['sosialt', 'heart'],
+      ['paaminnelse', 'bell'],
+      ['informasjon', 'info2'],
+    ])
+    for (const k of STANDARDKATEGORIER) expect(IKONNAVN, k.ikon).toContain(kategoriikon(k))
+  })
+
+  it('viser kategoriene med ikon og navn, og «Alle» bare i et filter', async () => {
+    const onVelg = vi.fn()
+    const { rerender, container } = render(<Kategorivalg kategorier={STANDARDKATEGORIER} verdi="mote" onVelg={onVelg} />)
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual(['mote', 'sosialt', 'paaminnelse', 'informasjon'])
+    expect(container.querySelectorAll('.segmentvalg__ikon')).toHaveLength(4)
+    expect(screen.queryByRole('radio', { name: 'Alle' })).toBeNull()
+    await userEvent.click(screen.getByText('Sosialt'))
+    expect(onVelg).toHaveBeenCalledWith('sosialt')
+    rerender(<Kategorivalg kategorier={STANDARDKATEGORIER} verdi={ALLE_KATEGORIER} onVelg={onVelg} medAlle />)
+    expect((screen.getByRole('radio', { name: 'Alle' }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByRole('radiogroup', { name: 'Kategori' })).toBeTruthy()
+  })
+})
+
+describe('Aktivitetsbeskrivelse', () => {
+  it('tar ingen plass uten tekst', () => {
+    for (const tekst of [null, '', '  \n ']) {
+      const { container } = render(<Aktivitetsbeskrivelse tekst={tekst} />)
+      expect(container.innerHTML).toBe('')
+      cleanup()
+    }
+  })
+
+  it.each([
+    [1, false],
+    [5, false],
+    [6, true],
+    [12, true],
+  ])('med %i linjer er «Vis mer» der: %s', async (antall, avkortet) => {
+    const slipp = lagLayout(linjerI)
+    try {
+      const tekst = Array.from({ length: antall }, (_, i) => `Linje ${i + 1}`).join('\n')
+      render(<Aktivitetsbeskrivelse tekst={tekst} />)
+      expect(screen.getByText(/Linje 1/).textContent).toBe(tekst)
+      const mer = screen.queryByRole('button', { name: 'Vis mer' })
+      expect(!!mer).toBe(avkortet)
+      if (mer) {
+        await userEvent.click(mer)
+        expect(screen.getByRole('button', { name: 'Vis mindre' }).getAttribute('aria-expanded')).toBe('true')
+        await userEvent.click(screen.getByRole('button', { name: 'Vis mindre' }))
+        expect(screen.getByRole('button', { name: 'Vis mer' })).toBeTruthy()
+      }
+    } finally {
+      slipp()
+    }
+  })
+
+  it('viser teksten som tekst, aldri som HTML', () => {
+    const { container } = render(<Aktivitetsbeskrivelse tekst={'<b>fet</b>\n<img src=x onerror=alert(1)>'} />)
+    expect(container.querySelector('b, img')).toBeNull()
+    expect(container.textContent).toContain('<b>fet</b>')
+  })
+
+  it('måler avkortingen med én piksels slakk', () => {
+    expect(erAvkortet({ scrollHeight: 101, clientHeight: 100 })).toBe(false)
+    expect(erAvkortet({ scrollHeight: 102, clientHeight: 100 })).toBe(true)
+  })
+})
+
+describe('Aktivitetsrad', () => {
+  it('åpner aktiviteten fra linjen, men ikke fra «Vis mer»', async () => {
+    const slipp = lagLayout(linjerI)
+    try {
+      const onApne = vi.fn()
+      const f = forekomst({ beskrivelse: Array.from({ length: 8 }, (_, i) => `Punkt ${i}`).join('\n'), gjentas: true })
+      render(
+        <ul>
+          <Aktivitetsrad forekomst={f} onApne={onApne} />
+        </ul>,
+      )
+      await userEvent.click(screen.getByRole('button', { name: 'Vis mer' }))
+      expect(onApne).not.toHaveBeenCalled()
+      const linje = screen.getByRole('button', { name: /Fagmøte/ })
+      expect(linje.textContent).toContain('09:00–10:00')
+      expect(linje.textContent).toContain('Møter')
+      expect(screen.getByLabelText('Gjentas')).toBeTruthy()
+      fireEvent.click(linje)
+      expect(onApne).toHaveBeenCalledWith(f)
+    } finally {
+      slipp()
+    }
+  })
+
+  it('viser tre linjer i et kompakt panel og fem ellers, og intet gjentakelsesmerke for en enkelt', () => {
+    expect(BESKRIVELSESLINJER).toEqual({ liste: 5, kompakt: 3 })
+    const { container, rerender } = render(
+      <ul>
+        <Aktivitetsrad forekomst={forekomst({ beskrivelse: 'Kort' })} onApne={() => {}} kompakt />
+      </ul>,
+    )
+    expect((container.querySelector('.aktivitetsbeskrivelse__tekst') as HTMLElement).style.getPropertyValue('--linjer')).toBe('3')
+    expect(screen.queryByLabelText('Gjentas')).toBeNull()
+    rerender(
+      <ul>
+        <Aktivitetsrad forekomst={forekomst({ beskrivelse: 'Kort' })} onApne={() => {}} />
+      </ul>,
+    )
+    expect((container.querySelector('.aktivitetsbeskrivelse__tekst') as HTMLElement).style.getPropertyValue('--linjer')).toBe('5')
+  })
+})

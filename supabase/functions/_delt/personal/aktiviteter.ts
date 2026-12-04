@@ -40,10 +40,10 @@ export interface Aktivitetskategori {
   aktiv: boolean;
 }
 
-/** Standardkategoriene, som `personal.standardkategorier()` (§3.1). */
+/** Standardkategoriene, som `personal.standardkategorier()` (§3.1, ikonene etter §10.2). */
 export const STANDARDKATEGORIER: readonly Aktivitetskategori[] = [
-  { nokkel: 'mote', navn: 'Møter', ikon: 'grupper', aktiv: true },
-  { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'cup', aktiv: true },
+  { nokkel: 'mote', navn: 'Møter', ikon: 'cup', aktiv: true },
+  { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'heart', aktiv: true },
   { nokkel: 'paaminnelse', navn: 'Påminnelser', ikon: 'bell', aktiv: true },
   { nokkel: 'informasjon', navn: 'Informasjon', ikon: 'info2', aktiv: true },
 ];
