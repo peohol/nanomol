@@ -1007,7 +1007,11 @@ kalenderen: kollegaen lager og endrer bare egne serier, planleggerne alle.
   Kalenderen, invariantene, kladden, fordelingen, vaktbelastningen,
   påminnelsene, endringsloggen og dørklokken virker dermed uendret.
   `personal.utvid_statusserier()` skriver det som kommer innenfor
-  horisonten, hver time med pg_cron (`personal-statusserier`).
+  horisonten, hver time med pg_cron (`personal-statusserier`). Fordelingen
+  godtar bare perioder som slutter innenfor horisonten
+  (`SERIEHORISONT_DAGER` i `statusserier.ts`, brukt av
+  `allocationPeriodError`), så en serie aldri er usynlig for den; en prøve
+  holder SQL og TypeScript like.
 - **Tabellene** `personal.statusserier` (regelen, innholdet, `til` etter en
   oppdeling eller sletting, `materialisert_til` og revisjonen, med `rot`
   stabil gjennom oppdelinger) og `personal.statusserieunntak` (datoene som er

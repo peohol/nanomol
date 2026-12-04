@@ -14,7 +14,7 @@
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { kanGjentas } from '@delt/personal/statusserier'
+import { kanGjentas, SERIEHORISONT_DAGER } from '@delt/personal/statusserier'
 import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Person } from '../hjelp/persongalleri'
@@ -85,7 +85,7 @@ beforeAll(async () => {
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   const g = await grunnlag(p, 'arkitektB')
   iDag = g.i_dag
-  horisont = addDays(iDag, 366)
+  horisont = (await p.somServer((tx) => tx.query<{ h: string }>('select personal.seriehorisont($1)::text as h', [p.S]))).rows[0]!.h
   for (const m of g.medarbeidere) ider.set(m.navn, m.id)
   await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, id('Alma Berg')])
 }, 120_000)
@@ -234,6 +234,10 @@ describe('endringer i serien', () => {
 })
 
 describe('horisonten', () => {
+  it('er den samme i TypeScript og på serveren, så fordelingen aldri planlegger forbi den', () => {
+    expect(horisont).toBe(addDays(iDag, SERIEHORISONT_DAGER))
+  })
+
   it('skriver forekomstene som kommer innenfor, og hopper over en opptatt dato uten å skrive over den', async () => {
     const sanna = id('Sanna Myhre')
     const { serie } = await lagre('adminB', { medarbeider: sanna, status: S_ID.homeOffice, start: addDays(iDag, 1), regel: ukentlig([3]) })

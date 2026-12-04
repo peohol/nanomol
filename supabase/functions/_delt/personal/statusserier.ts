@@ -9,6 +9,13 @@ import type { IsoDate, RuleSet, TimeRange } from './types.ts';
  * `personal_endre_statusserie`) avgjør alt på nytt.
  */
 
+/**
+ * Hvor langt frem forekomstene skrives: til og med i dag + så mange dager
+ * (`personal.seriehorisont` i SQL, holdt lik av en prøve). Fordelingen
+ * planlegger aldri lenger frem, så en serie aldri er usynlig for den (§9.4).
+ */
+export const SERIEHORISONT_DAGER = 366;
+
 export type Serieunntaksart = 'utelatt' | 'slettet' | 'endret' | 'hoppet_over';
 
 export interface Serieunntak {
