@@ -99,14 +99,20 @@
   border-color: var(--linje-sterk);
 }
 
+/* Første linje er et bånd på `--aktivitetsrad-linje`: ikonene, tittelens første linje og tiden
+   står midt i det. Med én linje står alt dermed midt i pillen; med flere står den første på samme
+   sted, og resten følger under. Kompakt er båndet så høyt som det høyeste av ikonet og tittellinjen. */
 .aktivitetsrad {
+  --aktivitetsrad-polstring: var(--rom-2);
+  --aktivitetsrad-linje: calc(var(--hoyde-kontroll) - 2 * var(--aktivitetsrad-polstring));
+
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: start;
   gap: var(--rom-2);
   width: 100%;
   min-height: var(--hoyde-kontroll);
-  padding: var(--rom-2) var(--rom-3);
+  padding: var(--aktivitetsrad-polstring) var(--rom-3);
   border: 0;
   border-radius: inherit;
   background: none;
@@ -114,6 +120,25 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.aktivitetsrad > .ikon {
+  margin-top: calc((var(--aktivitetsrad-linje) - var(--ikon-ui)) / 2);
+}
+
+.aktivitetsrad__tittel,
+.aktivitetsrad__tid {
+  margin-top: calc((var(--aktivitetsrad-linje) - 1lh) / 2);
+}
+
+/* Der nettleseren kan skjære linjen ned til versalhøyden, midtstilles selve skriften (versalene
+   og tallene), ikke linjeboksen med plassen til undertrekk; ellers står tallene i tiden for høyt. */
+@supports (text-box: trim-start cap alphabetic) {
+  .aktivitetsrad__tittel,
+  .aktivitetsrad__tid {
+    text-box: trim-start cap alphabetic;
+    margin-top: calc((var(--aktivitetsrad-linje) - 1cap) / 2);
+  }
 }
 
 .aktivitetsrad:focus-visible {
@@ -139,7 +164,6 @@
 }
 
 .aktivitetsrad__tid {
-  padding-top: 0.1em;
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
   white-space: nowrap;
@@ -151,6 +175,7 @@
 }
 
 .aktivitetsoppforing[data-kompakt] .aktivitetsrad {
+  --aktivitetsrad-linje: max(var(--ikon-ui), var(--linjehoyde-ui) * 1em);
   min-height: 0;
 }
 

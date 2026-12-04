@@ -12,6 +12,7 @@
 import { useCallback } from 'react'
 import { aktivitetstid, type Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
+import { motsattTema } from '../../../domain/systemvalg'
 import { KIkon, useRikForklaring } from '../../kalender/deler'
 import { dato } from '../../kalender/visning'
 import { kategoriikon } from '../visning'
@@ -33,13 +34,15 @@ export const bobleattributter = (dag: IsoDate, liste: readonly Aktivitetsforekom
 })
 
 export function Aktivitetsboble({ dag, liste }: { dag: IsoDate; liste: readonly Aktivitetsforekomst[] }) {
+  // Boblen er mørk i lyst tema og lys i mørkt: ikonene tegnes i fargene fra det motsatte temaet.
+  const tema = motsattTema()
   return (
     <div className="kalakt-boble">
       <span className="kalakt-boble__dato">{dato.langAar(dag)}</span>
       <ul className="kalakt-boble__liste">
         {liste.map((f) => (
           <li key={f.id}>
-            <KIkon navn={kategoriikon(f.kategori)} storrelse="ui" />
+            <KIkon navn={kategoriikon(f.kategori)} storrelse="ui" data-tema={tema} />
             <span className="kalakt-boble__tittel">{f.tittel}</span>
             <span className="kalakt-boble__tid">{tidPaDag(f, dag)}</span>
           </li>

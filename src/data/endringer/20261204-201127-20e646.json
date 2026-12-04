@@ -1,0 +1,15 @@
+{
+  "id": "20261204-201127-20e646",
+  "semver": "patch",
+  "opprettet": "2026-12-04T20:11:27Z",
+  "sammendrag": "Synlige ikoner i aktivitetsboblen og midtstilte aktiviteter",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Kategoriikonene i forklaringsboblen ved aktivitetene i kalenderen er tydelige i både lyst og mørkt modus.",
+    "Ikon, tittel og tid står midt i aktivitetene i listene; med en lang tittel står første linje på samme sted."
+  ],
+  "bareSystemarkitekter": true
+}
