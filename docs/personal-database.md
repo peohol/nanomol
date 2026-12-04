@@ -1092,8 +1092,15 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   serien ved den første forekomsten fra datoen, med ny eier på det nye
   segmentet). En ny aktivitet begynner tidligst i dag; ingen kommando
   endrer en dato før i dag, og en enkelt aktivitet som er passert, står.
-  «Hele serien» gjelder segmentet fra i dag, og en serie deles bare når
-  den har forekomster før delingsdatoen.
+  «Denne og alle fremtidige», «Hele serien» og overføringen gjelder hele
+  roten fra datoen (for «Hele serien» fra i dag, uansett hvilket segment
+  som ble åpnet): de senere segmentene følger med, og en serie deles bare
+  når den har forekomster før delingsdatoen. Med samme gjentakelse og dato
+  står forankringen, fasen, antallet og unntakene, og hvert senere segment
+  beholder sin regel og eier; en ny gjentakelse eller dato slår de senere
+  segmentene sammen med det nye, og avvises (`22023`) over et bytte av
+  eier. Et senere segment med en annen eier krever myndighet over det
+  (`42501`).
 - **Loggen** (`personal.aktivitetslogg`) er uforanderlig, lagrer kontoene
   uten navn, og leses av eierne av et segment i roten og den lokale
   administratoren (`personal_aktivitetslogg`). Ved kontosletting nulles

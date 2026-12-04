@@ -26,7 +26,10 @@
 --    systemarkitektvei og ingen særrett for vaktplanansvarlige.
 -- 5. **Ingen dato før i dag** endres av en kommando: tidligere forekomster står
 --    som historikk; «hele serien» og overføringen deler serien ved den første
---    forekomsten fra i dag eller fra datoen.
+--    forekomsten fra i dag eller fra datoen. «Denne og alle fremtidige», «hele
+--    serien» og overføringen gjelder hele roten fra datoen: de senere
+--    segmentene følger med, med fasen, antallet og unntakene. En ny
+--    gjentakelse eller dato over et bytte av eier avvises (22023).
 -- 6. **Dørklokken** får slaget `aktiviteter` (tom måned, uten innhold), som
 --    bare de med funksjonen `personal-aktiviteter` leser. Stempelet for
 --    regelvirkningen (`personal.virkningsstempel`) ser bort fra det.
@@ -1113,6 +1116,77 @@ $$;
 
 revoke all on function personal.krev_endringsomfang(text) from public, anon, authenticated, service_role;
 
+-- Myndigheten over et segment, ellers 42501 med en melding som sier hvorfor.
+create function personal.krev_segmentmyndighet(x personal.aktivitetsserier)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (personal.aktivitetsmyndighet(x.omfang_type, x.fagmiljo_id, x.gruppe_id, x.eier, (select auth.uid()))).administrere then
+    raise exception 'En annen del av serien har en annen eier. Velg en senere dato, eller be den lokale administratoren om å endre den.' using errcode = '42501';
+  end if;
+end;
+$$;
+
+revoke all on function personal.krev_segmentmyndighet(personal.aktivitetsserier) from public, anon, authenticated, service_role;
+
+-- Segmentene i roten som begynner etter segmentet `s`, stigende og låst, med
+-- myndighet over hvert: «denne og alle fremtidige» og «hele serien» gjelder
+-- hele roten fra datoen, ikke bare segmentet (§9.3).
+create function personal.senere_segmenter(s personal.aktivitetsserier)
+returns setof personal.aktivitetsserier
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  x personal.aktivitetsserier;
+begin
+  for x in
+    select * from personal.aktivitetsserier y
+    where y.rot = s.rot and y.id <> s.id and coalesce(y.gyldig_fra, y.start) > coalesce(s.gyldig_fra, s.start)
+    order by coalesce(y.gyldig_fra, y.start)
+    for update
+  loop
+    perform personal.krev_segmentmyndighet(x);
+    return next x;
+  end loop;
+end;
+$$;
+
+revoke all on function personal.senere_segmenter(personal.aktivitetsserier) from public, anon, authenticated, service_role;
+
+-- Segmentet i roten med den første forekomsten fra og med `fra` («hele
+-- serien»), låst og med myndighet, eller null når roten ikke har flere.
+create function personal.segment_fra(rot uuid, fra date)
+returns personal.aktivitetsserier
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  x personal.aktivitetsserier;
+begin
+  for x in
+    select * from personal.aktivitetsserier y
+    where y.rot = segment_fra.rot and coalesce(y.slutt, date '2099-12-31') >= segment_fra.fra
+    order by coalesce(y.gyldig_fra, y.start)
+    for update
+  loop
+    if personal.forste_aktivitetsdato(x, segment_fra.fra) is not null then
+      perform personal.krev_segmentmyndighet(x);
+      return x;
+    end if;
+  end loop;
+  return null;
+end;
+$$;
+
+revoke all on function personal.segment_fra(uuid, date) from public, anon, authenticated, service_role;
+
 -- --- Lesingen -------------------------------------------------------------------------
 
 -- Forekomstene i tidsrommet som angår den innloggede (kalenderen, Mine
@@ -1320,7 +1394,13 @@ as $$
 declare
   i_dag date;
   s personal.aktivitetsserier;
+  m personal.aktivitetsserier;
   n personal.aktivitetsserier;
+  seg personal.aktivitetsserier;
+  ny personal.aktivitetsserier;
+  senere personal.aktivitetsserier[];
+  uendret boolean;
+  slutt date;
   foer jsonb;
   d date;
   gammel text;
@@ -1364,7 +1444,10 @@ begin
     d := personal_endre_aktivitet.dato;
 
   else
+    -- Fra datoen gjelder endringen hele roten: segmentet `m` med datoen deles,
+    -- og de senere segmentene følger med.
     if personal_endre_aktivitet.omfang = 'fremtidige' then
+      m := s;
       d := personal_endre_aktivitet.dato;
       if d is null or not personal.er_aktivitetsdato(s, d) then
         raise exception 'Forekomsten finnes ikke i serien.' using errcode = '22023';
@@ -1373,32 +1456,53 @@ begin
         raise exception 'En forekomst før i dag kan ikke endres.' using errcode = '22023';
       end if;
     else
-      d := personal.forste_aktivitetsdato(s, i_dag);
+      m := personal.segment_fra(s.rot, i_dag);
+      d := case when m.id is not null then personal.forste_aktivitetsdato(m, i_dag) end;
       if d is null then
         raise exception 'Serien har ingen forekomster fra i dag.' using errcode = '22023';
       end if;
     end if;
     perform personal.krev_gyldig_aktivitet(personal_endre_aktivitet.fagmiljo, personal_endre_aktivitet.aktivitet, i_dag, gammel);
-    n := personal.del_aktivitet(s, d);
-    -- Den nye raden holder seg innenfor segmentet: ikke før delingen (eller
-    -- en tidligere grense), og ikke etter et senere segment i samme rot.
-    if (personal_endre_aktivitet.aktivitet ->> 'start')::date < coalesce(n.gyldig_fra, i_dag)
-       or (n.slutt is not null and (personal_endre_aktivitet.aktivitet ->> 'start')::date > n.slutt) then
-      raise exception 'Datoen må være fra og med % og til og med %.', to_char(greatest(coalesce(n.gyldig_fra, i_dag), i_dag), 'DD.MM.YYYY'),
-        coalesce(to_char(n.slutt, 'DD.MM.YYYY'), 'seriens slutt') using errcode = '22023';
+    senere := array(select personal.senere_segmenter(m));
+    -- Samme regel og samme dato (for «hele serien» også den første datoen fra i
+    -- dag i segmentet som ble åpnet): forankringen, fasen, antallet, grensene og
+    -- unntakene står, og hvert senere segment beholder sin egen regel og eier.
+    uendret := (personal_endre_aktivitet.aktivitet -> 'regel') = m.regel
+      and ((personal_endre_aktivitet.aktivitet ->> 'start')::date = d
+        or (personal_endre_aktivitet.omfang = 'hele' and (personal_endre_aktivitet.aktivitet ->> 'start')::date = personal.forste_aktivitetsdato(s, i_dag)));
+    if not uendret and exists (select 1 from unnest(senere) z where z.eier is distinct from m.eier) then
+      raise exception 'Gjentakelsen og datoen kan ikke endres over et bytte av eier. Endre teksten og tiden, eller endre fra datoen den nye eieren begynner.' using errcode = '22023';
     end if;
-    -- Samme regel og samme dato: forankringen og grensene står, så antallet regnes som før.
-    if (personal_endre_aktivitet.aktivitet -> 'regel') = n.regel and (personal_endre_aktivitet.aktivitet ->> 'start')::date = d then
+    n := personal.del_aktivitet(m, d);
+    if (personal_endre_aktivitet.aktivitet ->> 'start')::date < greatest(coalesce(n.gyldig_fra, i_dag), i_dag) then
+      raise exception 'Datoen må være fra og med %.', to_char(greatest(coalesce(n.gyldig_fra, i_dag), i_dag), 'DD.MM.YYYY') using errcode = '22023';
+    end if;
+    if uendret then
       n := personal.med_aktivitet(n, personal_endre_aktivitet.fagmiljo, personal_endre_aktivitet.aktivitet);
-      n.start := s.start;
+      n.start := m.start;
+      n := personal.lagre_aktivitet(n);
+      foreach seg in array senere loop
+        ny := personal.med_aktivitet(seg, personal_endre_aktivitet.fagmiljo, personal_endre_aktivitet.aktivitet);
+        ny.start := seg.start;
+        ny.regel := seg.regel;
+        perform personal.lagre_aktivitet(ny);
+      end loop;
     else
+      -- En ny regel eller dato: de senere segmentene går inn i det nye (samme
+      -- eier), og unntakene som fortsatt er forekomster, står.
+      -- Slutten roten har fått (en sletting fra en dato), står.
+      slutt := coalesce((select z.slutt from unnest(senere) z order by coalesce(z.gyldig_fra, z.start) desc limit 1), case when cardinality(senere) = 0 then n.slutt end);
       n := personal.med_aktivitet(n, personal_endre_aktivitet.fagmiljo, personal_endre_aktivitet.aktivitet);
       n.gyldig_fra := null;
-      if n.regel is null then
-        n.slutt := null;
+      n.slutt := case when n.regel is not null then slutt end;
+      if n.slutt < n.start then
+        raise exception 'Datoen er etter seriens slutt (%).', to_char(n.slutt, 'DD.MM.YYYY') using errcode = '22023';
       end if;
+      n := personal.lagre_aktivitet(n);
+      update personal.aktivitetsunntak u set serie_id = n.id
+      where u.serie_id = any (array(select z.id from unnest(senere) z)) and personal.er_aktivitetsdato(n, u.dato);
+      delete from personal.aktivitetsserier z where z.id = any (array(select w.id from unnest(senere) w));
     end if;
-    n := personal.lagre_aktivitet(n);
   end if;
 
   perform personal.logg_aktivitet(personal_endre_aktivitet.fagmiljo, s.rot, 'endret', personal_endre_aktivitet.omfang, d, foer, personal.rot_json(s.rot, false));
@@ -1410,8 +1514,8 @@ comment on function public.personal_endre_aktivitet(uuid, uuid, integer, text, d
   'Endrer én forekomst, denne og alle fremtidige, eller hele serien fra i dag (docs/personal-aktiviteter.md §9.3).';
 
 -- Sletter en aktivitet (§9.3): `bare_denne` (et unntak), `fremtidige` (serien
--- slutter dagen før forekomsten) eller `hele` (alt fra i dag; tidligere
--- forekomster står som historikk). En enkelt aktivitet slettes med `hele`, bare
+-- slutter dagen før forekomsten, og de senere segmentene i roten slettes) eller
+-- `hele` (alt i roten fra i dag; tidligere forekomster står som historikk). En enkelt aktivitet slettes med `hele`, bare
 -- fra i dag. Gir radene etterpå.
 create function public.personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)
 returns jsonb
@@ -1423,6 +1527,7 @@ as $$
 declare
   i_dag date;
   s personal.aktivitetsserier;
+  m personal.aktivitetsserier;
   foer jsonb;
   d date;
 begin
@@ -1453,7 +1558,10 @@ begin
     update personal.aktivitetsserier x set revisjon = x.revisjon + 1, endret_av = (select auth.uid()), endret_kl = now() where x.id = s.id;
     d := personal_slett_aktivitet.dato;
   else
+    -- Fra datoen gjelder slettingen hele roten: segmentet `m` med datoen
+    -- slutter dagen før, og de senere segmentene slettes.
     if personal_slett_aktivitet.omfang = 'fremtidige' then
+      m := s;
       d := personal_slett_aktivitet.dato;
       if d is null or not personal.er_aktivitetsdato(s, d) then
         raise exception 'Forekomsten finnes ikke i serien.' using errcode = '22023';
@@ -1462,18 +1570,20 @@ begin
         raise exception 'En forekomst før i dag kan ikke slettes.' using errcode = '22023';
       end if;
     else
-      d := personal.forste_aktivitetsdato(s, i_dag);
+      m := personal.segment_fra(s.rot, i_dag);
+      d := case when m.id is not null then personal.forste_aktivitetsdato(m, i_dag) end;
       if d is null then
         raise exception 'Serien har ingen forekomster fra i dag.' using errcode = '22023';
       end if;
     end if;
-    delete from personal.aktivitetsunntak u where u.serie_id = s.id and u.dato >= d;
-    if personal.forste_aktivitetsdato(s, personal.aktivitetens_fra(s)) >= d then
-      delete from personal.aktivitetsserier x where x.id = s.id;
+    delete from personal.aktivitetsserier x where x.id = any (array(select y.id from personal.senere_segmenter(m) y));
+    delete from personal.aktivitetsunntak u where u.serie_id = m.id and u.dato >= d;
+    if personal.forste_aktivitetsdato(m, personal.aktivitetens_fra(m)) >= d then
+      delete from personal.aktivitetsserier x where x.id = m.id;
     else
       update personal.aktivitetsserier x
       set slutt = d - 1, revisjon = x.revisjon + 1, endret_av = (select auth.uid()), endret_kl = now()
-      where x.id = s.id;
+      where x.id = m.id;
     end if;
   end if;
 
@@ -1536,7 +1646,9 @@ as $$
 declare
   i_dag date;
   s personal.aktivitetsserier;
+  m personal.aktivitetsserier;
   n personal.aktivitetsserier;
+  seg personal.aktivitetsserier;
   foer jsonb;
   d date;
 begin
@@ -1553,9 +1665,6 @@ begin
      or not intern.funksjon_tilgjengelig('personal-aktiviteter', personal_overfor_aktivitet.fagmiljo, personal_overfor_aktivitet.ny_eier) then
     raise exception 'Den nye eieren må være et aktivt medlem med aktivitetene i fagmiljøet.' using errcode = '22023';
   end if;
-  if personal_overfor_aktivitet.ny_eier is not distinct from s.eier then
-    raise exception 'Aktiviteten har alt den eieren.' using errcode = '22023';
-  end if;
   foer := personal.rot_json(s.rot, false);
   if s.regel is null then
     if s.start < personal_overfor_aktivitet.fra then
@@ -1563,12 +1672,28 @@ begin
     end if;
     n := s;
     d := s.start;
+    if personal_overfor_aktivitet.ny_eier is not distinct from s.eier then
+      raise exception 'Aktiviteten har alt den eieren.' using errcode = '22023';
+    end if;
   else
-    d := personal.forste_aktivitetsdato(s, personal_overfor_aktivitet.fra);
+    -- Fra datoen gjelder overføringen hele roten: segmentet med den første
+    -- forekomsten fra datoen deles, og de senere segmentene følger med.
+    m := personal.segment_fra(s.rot, personal_overfor_aktivitet.fra);
+    d := case when m.id is not null then personal.forste_aktivitetsdato(m, personal_overfor_aktivitet.fra) end;
     if d is null then
       raise exception 'Serien har ingen forekomster fra datoen.' using errcode = '22023';
     end if;
-    n := personal.del_aktivitet(s, d);
+    if m.eier is not distinct from personal_overfor_aktivitet.ny_eier
+       and not exists (select 1 from personal.aktivitetsserier y where y.rot = m.rot and coalesce(y.gyldig_fra, y.start) > coalesce(m.gyldig_fra, m.start) and y.eier is distinct from m.eier) then
+      raise exception 'Aktiviteten har alt den eieren.' using errcode = '22023';
+    end if;
+    for seg in select * from personal.senere_segmenter(m) loop
+      seg.eier := personal_overfor_aktivitet.ny_eier;
+      seg.endret_av := (select auth.uid());
+      seg.endret_kl := now();
+      perform personal.lagre_aktivitet(seg);
+    end loop;
+    n := personal.del_aktivitet(m, d);
   end if;
   n.eier := personal_overfor_aktivitet.ny_eier;
   n.endret_av := (select auth.uid());

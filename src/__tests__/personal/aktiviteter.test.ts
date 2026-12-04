@@ -327,8 +327,67 @@ describe('seriene (§9.3)', () => {
       [addDays(start, 28), 'Kurs (nytt rom)'],
     ])
     expect(new Set(liste.map((f) => f.id)).size).toBe(5)
-    // En dato utenfor segmentet avvises.
-    expect((await endreFeil(k.Ola, etter[1]!, 'hele', null, aktivitet({ start: addDays(tredje, -1), regel: s.regel })))?.code).toBe('22023')
+    // En dato før i dag avvises.
+    expect((await endreFeil(k.Ola, etter[1]!, 'hele', null, aktivitet({ start: addDays(iDag, -1), regel: s.regel })))?.code).toBe('22023')
+  })
+
+  it('lar «denne og alle fremtidige» fra et eldre segment gjelde de senere, med fasen, antallet og unntakene', async () => {
+    const start = addDays(iDag, 1)
+    const regel = { frekvens: 'uke', intervall: 2, ukedager: [ukedag(start)], slutt: { type: 'antall', antall: 6 } }
+    const uker = (n: number) => addDays(start, 14 * n)
+    const s = await opprett(k.Ola, aktivitet({ tittel: 'Fase A', start, regel: regel as never }))
+    let [s0, s1] = await endre(k.Ola, s, 'fremtidige', uker(3), aktivitet({ tittel: 'Fase B', start: uker(3), regel: regel as never }))
+    ;[, s1] = await slett(k.Ola, s1!, 'bare_denne', uker(4))
+    // Samme gjentakelse fra det eldre segmentet: tittelen følger med, unntaket og antallet står.
+    ;[s0, s1] = await endre(k.Ola, s0!, 'fremtidige', uker(1), aktivitet({ tittel: 'Fase C', start: uker(1), regel: regel as never }))
+    const liste = (await mine(k.Ola, iDag, addDays(iDag, 120))).filter((f) => f.tittel.startsWith('Fase'))
+    expect(liste.map((f) => [f.dato, f.tittel])).toEqual([
+      [start, 'Fase A'],
+      [uker(1), 'Fase C'],
+      [uker(2), 'Fase C'],
+      [uker(3), 'Fase C'],
+      [uker(5), 'Fase C'],
+    ])
+    expect(new Set(liste.map((f) => f.id)).size).toBe(5)
+    const segmenter = (await serier(k.Ola, iDag, addDays(iDag, 120))).serier.filter((x) => x.rot === s.rot)
+    expect(segmenter).toHaveLength(3)
+    expect(segmenter.every((x) => x.start === start)).toBe(true)
+    // En ny gjentakelse fra det eldre segmentet slår de senere sammen med det nye.
+    const ny = { frekvens: 'uke', intervall: 1, ukedager: [ukedag(start)], slutt: { type: 'antall', antall: 3 } }
+    const [, ...resten] = await endre(k.Ola, s1!, 'fremtidige', uker(1), aktivitet({ tittel: 'Fase D', start: uker(1), regel: ny as never }))
+    expect(resten).toHaveLength(1)
+    expect(datoer(await mine(k.Ola, iDag, addDays(iDag, 120)), 'Fase D')).toEqual([uker(1), addDays(uker(1), 7), addDays(uker(1), 14)])
+    // Slettingen fra det eldste segmentet tar også de senere.
+    const forste = (await serier(k.Ola, iDag, addDays(iDag, 120))).serier.find((x) => x.rot === s.rot && x.gyldig_fra === null)!
+    const igjen = await slett(k.Ola, forste, 'fremtidige', start)
+    expect(igjen).toEqual([])
+    expect((await mine(k.Ola, iDag, addDays(iDag, 120))).filter((f) => f.tittel.startsWith('Fase'))).toEqual([])
+  })
+
+  it('krever myndighet over senere segmenter og avviser en ny gjentakelse over et bytte av eier', async () => {
+    const start = addDays(iDag, 1)
+    const regel = ukentlig([ukedag(start)])
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Eierbytte', start, regel: regel as never }))
+    const [k0] = await overfor(k.Ada, s, addDays(start, 14), k.Ola)
+    // Kari eier bare det første segmentet, og kan ikke ta med Olas.
+    expect((await endreFeil(k.Kari, k0!, 'fremtidige', addDays(start, 7), aktivitet({ tittel: 'Kari', start: addDays(start, 7), regel: regel as never })))?.code).toBe('42501')
+    expect(await p.feilkode(k.Kari, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q, k0!.id, k0!.revisjon, 'fremtidige', addDays(start, 7)])).toBe('42501')
+    // Den lokale administratoren kan ikke flytte gjentakelsen over byttet, men kan endre teksten.
+    const annen = ukentlig([ukedag(addDays(start, 1))])
+    expect((await endreFeil(k.Ada, k0!, 'fremtidige', addDays(start, 7), aktivitet({ start: addDays(start, 8), regel: annen as never })))?.code).toBe('22023')
+    let etter = await endre(k.Ada, k0!, 'fremtidige', addDays(start, 7), aktivitet({ tittel: 'Felles tekst', start: addDays(start, 7), regel: regel as never }))
+    expect(etter.map((x) => [x.eier?.id, x.tittel])).toEqual([
+      [k.Kari, 'Eierbytte'],
+      [k.Kari, 'Felles tekst'],
+      [k.Ola, 'Felles tekst'],
+    ])
+    // «Hele serien» fra det siste segmentet gjelder hele roten fra i dag.
+    etter = await endre(k.Ada, etter[2]!, 'hele', null, aktivitet({ tittel: 'Hele', start: addDays(start, 14), regel: regel as never }))
+    expect(etter.map((x) => x.tittel)).toEqual(['Hele', 'Hele', 'Hele'])
+    expect(datoer(await mine(k.Kari, iDag, addDays(iDag, 30)), 'Hele')).toEqual([start, addDays(start, 7), addDays(start, 14), addDays(start, 21), addDays(start, 28)].filter((d) => d <= addDays(iDag, 30)))
+    // Overføringen fra et eldre segment tar med de senere.
+    etter = await overfor(k.Ada, etter[0]!, addDays(start, 7), k.Lis)
+    expect(etter.map((x) => x.eier?.id)).toEqual([k.Kari, k.Lis, k.Lis])
   })
 
   it('endrer «hele serien» bare fra i dag: tidligere forekomster står (§9.3)', async () => {
@@ -344,11 +403,10 @@ describe('seriene (§9.3)', () => {
     const liste = await mine(k.Ola, start, addDays(iDag, 7))
     expect(liste.filter((f) => f.tittel === 'Gammel serie').map((f) => f.dato)).toEqual([start, addDays(start, 7)])
     expect(liste.filter((f) => f.tittel === 'Ny serie').map((f) => f.dato)).toEqual([iDag, addDays(iDag, 7)])
-    // Den tidligere delen kan ikke endres eller slettes.
+    // Den tidligere delen kan ikke endres.
     expect((await endreFeil(k.Ola, etter[0]!, 'bare_denne', start, aktivitet({ start })))?.code).toBe('22023')
-    expect(await p.feilkode(k.Ola, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q, etter[0]!.id, etter[0]!.revisjon, 'hele', null])).toBe('22023')
-    // «Hele serien» på den nye delen sletter fra i dag, og den gamle står.
-    await slett(k.Ola, etter[1]!, 'hele', null)
+    // «Hele serien» fra den tidligere delen sletter hele roten fra i dag, og den gamle står.
+    expect(await slett(k.Ola, etter[0]!, 'hele', null)).toHaveLength(1)
     expect((await mine(k.Ola, start, addDays(iDag, 30))).filter((f) => f.tittel.endsWith('serie')).map((f) => f.dato)).toEqual([start, addDays(start, 7)])
   })
 })
