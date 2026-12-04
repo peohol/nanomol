@@ -74,9 +74,9 @@ set search_path = ''
 as $$
   select '[
     {"nokkel": "mote", "navn": "Møter", "ikon": "grupper"},
-    {"nokkel": "sosialt", "navn": "Sosialt", "ikon": "kaffe"},
+    {"nokkel": "sosialt", "navn": "Sosialt", "ikon": "cup"},
     {"nokkel": "paaminnelse", "navn": "Påminnelser", "ikon": "bell"},
-    {"nokkel": "informasjon", "navn": "Informasjon", "ikon": "info"}
+    {"nokkel": "informasjon", "navn": "Informasjon", "ikon": "info2"}
   ]'::jsonb
 $$;
 

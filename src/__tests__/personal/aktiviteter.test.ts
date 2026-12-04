@@ -193,7 +193,7 @@ describe('aktivitetene og målgruppene (A-AKT-01, A-AKT-02)', () => {
     const liste = await mine(k.Kari)
     const paDagen = liste.filter((f) => f.dato === dag)
     expect(paDagen.map((f) => f.tittel)).toEqual(['Julelunsj', 'Avdelingsmøte', 'Ukesmøte'])
-    expect(paDagen[0]).toMatchObject({ fra: null, til: null, beskrivelse: 'I kantina', kategori: { nokkel: 'sosialt', ikon: 'kaffe' }, gjentas: false })
+    expect(paDagen[0]).toMatchObject({ fra: null, til: null, beskrivelse: 'I kantina', kategori: { nokkel: 'sosialt', ikon: 'cup' }, gjentas: false })
     expect(paDagen[0]!.omfang).toEqual({ type: 'fagmiljo', id: Q, navn: 'Fagmiljø Q' })
     expect(datoer(liste, 'Ukesmøte')).toEqual([dag, addDays(dag, 7), addDays(dag, 14)])
     // Kari eier ingen av dem, og får ingen serie-ID eller revisjon.

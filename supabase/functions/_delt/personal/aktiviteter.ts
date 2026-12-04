@@ -43,9 +43,9 @@ export interface Aktivitetskategori {
 /** Standardkategoriene, som `personal.standardkategorier()` (§3.1). */
 export const STANDARDKATEGORIER: readonly Aktivitetskategori[] = [
   { nokkel: 'mote', navn: 'Møter', ikon: 'grupper', aktiv: true },
-  { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'kaffe', aktiv: true },
+  { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'cup', aktiv: true },
   { nokkel: 'paaminnelse', navn: 'Påminnelser', ikon: 'bell', aktiv: true },
-  { nokkel: 'informasjon', navn: 'Informasjon', ikon: 'info', aktiv: true },
+  { nokkel: 'informasjon', navn: 'Informasjon', ikon: 'info2', aktiv: true },
 ];
 
 /** Grensene, som tabellene og kontrollene i databasen. */
