@@ -1,0 +1,14 @@
+{
+  "id": "20261204-041648-c04383",
+  "semver": "minor",
+  "opprettet": "2026-12-04T04:16:48Z",
+  "sammendrag": "Gjentakende statuser i personalkalenderen",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "To nye funksjoner under Administrasjon → Funksjoner, «Gjentakende statuser i personalkalenderen» og «Felles aktiviteter i personalkalenderen», på utprøving bare i Sandkasse.",
+    "En status uten bemanning, som hjemmekontor eller ferie, kan gjentas fra statusboblen med «Gjenta …»: hver dag, uke, måned eller år, med slutt på en dato eller etter et antall, og en kort oppsummering med de første datoene.",
+    "Datoer som alt er opptatt, vises før noe lagres, og ingenting skrives over. En gjentakelse kan endres eller stoppes for denne og alle fremtidige eller hele serien, og tidligere datoer står."
+  ],
+  "bareSystemarkitekter": true
+}

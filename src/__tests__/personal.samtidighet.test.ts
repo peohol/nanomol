@@ -155,10 +155,10 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
 
   const endre = (
     bruker: string,
-    endringer: { navn: string; revisjon?: number | null; status: string | null; merknad?: string; fritak?: boolean; fritak_revisjon?: number }[],
+    endringer: { navn: string; dato?: string; revisjon?: number | null; status: string | null; merknad?: string; fritak?: boolean; fritak_revisjon?: number }[],
   ) =>
     `${som(bruker)} select public.personal_endre_kalender(${S}, '${JSON.stringify(
-      endringer.map(({ navn, revisjon, ...rest }) => ({ medarbeider: ider[navn], dato, revisjon: revisjon ?? null, ...rest })),
+      endringer.map(({ navn, dato: d, revisjon, ...rest }) => ({ medarbeider: ider[navn], dato: d ?? dato, revisjon: revisjon ?? null, ...rest })),
     )}');`
   const celler = (db: string) =>
     JSON.parse(
@@ -1380,6 +1380,182 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       const revisjon = Number(psql(db, `select revisjon from personal.oppforinger where medarbeider_id = '${kollega()}' and dato = '${dato}'`))
       await samtidigLagring(db, 'lagringen', DAGEN_FOER, null, revisjon)
       expect(planlagt(db)).toBe('')
+    }, 30_000)
+  })
+
+  describe('når en gjentakende status endres samtidig med serien eller cellene (#701, A2)', () => {
+    /** Funksjonen `personal-gjentakelser` på i Sandkasse i denne databasen. */
+    const medGjentakelser = (db: string) =>
+      psql(
+        db,
+        `begin; select set_config('ousfar.tilgangsgrunn', 'Gjentakelser på i testmiljøet for samtidighetstesten', true);
+         insert into public.funksjonsbrytere (funksjon, fagmiljo_id, tilstand) values ('personal-gjentakelser', ${S}, 'på')
+         on conflict on constraint funksjonsbrytere_pkey do update set tilstand = 'på'; commit;`,
+      )
+    /** Tre tirsdager fra `dato`, som én del. */
+    const deler = (status: string, antall = 3) =>
+      JSON.stringify([{ fra: dato, anker: dato, status, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall } } }])
+    const lagreSerie = (bruker: string, status = 'hjemmekontor', navn = 'Alma Berg', antall = 3) =>
+      `${som(bruker)} select public.personal_lagre_statusserie(${S}, '${ider[navn]}', '${deler(status, antall)}', null, null);`
+    const endreSerie = (bruker: string, serie: { id: string; revisjon: string }, status: string) =>
+      `${som(bruker)} select public.personal_endre_statusserie(${S}, '${serie.id}', ${serie.revisjon}, '${deler(status)}', null, null, null);`
+    const serien = (db: string, navn = 'Alma Berg') => {
+      const [id, revisjon] = psql(db, `select id || ',' || personal.serierevisjon(id) from personal.statusserier where medarbeider_id = '${ider[navn]}'`).split(',')
+      return { id: id!, revisjon: revisjon! }
+    }
+    const revisjonPaa = (db: string, d: string) =>
+      Number(psql(db, `select revisjon from personal.oppforinger where medarbeider_id = '${ider['Alma Berg']}' and dato = '${d}'`))
+    /** Koden en kommando gir i en egen transaksjon som rulles tilbake. */
+    async function prov(db: string, sql: string) {
+      const okt = new Okt(db)
+      try {
+        expect(await okt.kjor('begin;')).toBe('00000')
+        const kode = await okt.kjor(sql)
+        await okt.kjor('rollback;')
+        return kode
+      } finally {
+        okt.avslutt()
+      }
+    }
+
+    it('revisjonen fanger to endringer på hver sin dag, også når den siste lagres først og serien leses imellom', async () => {
+      const db = nyDatabase()
+      medGjentakelser(db)
+      // Seks tirsdager, så to av dem er i hver sin måned (dørklokken låser én rad per måned).
+      psql(db, `begin; ${lagreSerie(KONTO.planlegger1, 'hjemmekontor', 'Alma Berg', 6)} commit;`)
+      // En tirsdag i en annen måned er endret for seg og gitt seriens innhold igjen: den kan knyttes til serien igjen.
+      const d2 = [7, 14, 21, 28, 35].map((n) => addDays(dato, n)).find((d) => d.slice(0, 7) !== dato.slice(0, 7))!
+      psql(db, `begin; ${endre(KONTO.planlegger1, [{ navn: 'Alma Berg', dato: d2, revisjon: revisjonPaa(db, d2), status: 'ferie' }])} commit;`)
+      psql(db, `begin; ${endre(KONTO.planlegger1, [{ navn: 'Alma Berg', dato: d2, revisjon: revisjonPaa(db, d2), status: 'hjemmekontor' }])} commit;`)
+      const s = serien(db)
+      const en = new Okt(db)
+      const to = new Okt(db)
+      let lest: { id: string; revisjon: string }
+      try {
+        expect(await en.kjor('begin isolation level read committed;')).toBe('00000')
+        expect(await to.kjor('begin isolation level read committed;')).toBe('00000')
+        // Den første endrer den første tirsdagen i kalenderen («Bare denne»), uten å låse serien …
+        expect(await en.kjor(endre(KONTO.planlegger1, [{ navn: 'Alma Berg', revisjon: revisjonPaa(db, dato), status: 'ferie' }]))).toBe('00000')
+        // … den andre knytter den andre tirsdagen til serien igjen og lagres først.
+        expect(
+          await to.kjor(`${som(KONTO.planlegger2)} select public.personal_gjenopprett_serieforekomst(${S}, '${s.id}', '${d2}', ${revisjonPaa(db, d2)});`),
+        ).toBe('00000')
+        expect(await to.kjor('commit;')).toBe('00000')
+        // Klienten leser serien etter den andre og før den første.
+        lest = serien(db)
+        expect(await en.kjor('commit;')).toBe('00000')
+      } finally {
+        en.avslutt()
+        to.avslutt()
+      }
+      expect(serien(db).revisjon).not.toBe(lest.revisjon)
+      expect(await prov(db, endreSerie(KONTO.planlegger1, lest, 'forskning'))).toBe('PT409')
+      expect(await prov(db, endreSerie(KONTO.planlegger1, serien(db), 'forskning'))).toBe('00000')
+    }, 30_000)
+
+    it('ingen vranglås: utvidelsen før et forslag venter på en annen serie som endres i de samme dagene, uten å holde dagene', async () => {
+      const db = nyDatabase()
+      medGjentakelser(db)
+      psql(db, `begin; ${lagreSerie(KONTO.planlegger1)} ${lagreSerie(KONTO.planlegger1, 'hjemmekontor', 'Noor Aasen')} commit;`)
+      // Begge seriene har dagene sine igjen å skrive (som før timejobben).
+      psql(db, `update personal.statusserier set materialisert_til = '${addDays(dato, -1)}';`)
+      const b = serien(db, 'Noor Aasen')
+      const en = new Okt(db)
+      const to = new Okt(db)
+      try {
+        expect(await en.kjor('begin isolation level read committed;')).toBe('00000')
+        expect(await to.kjor('begin isolation level read committed;')).toBe('00000')
+        // Endringen av den andre serien har låst serieraden (kommandoens første lås) …
+        expect(await to.kjor(`select 1 from personal.statusserier where id = '${b.id}' for no key update;`)).toBe('00000')
+        // … utvidelsen før forslaget venter på den, uten å ha låst noen dag …
+        const dekning = en.send(`${som(KONTO.planlegger1)} select public.personal_seriedekning(${S});`)()
+        expect(await en.venterFortsatt(dekning, 500)).toBe(true)
+        // … så endringen får dagene og blir ferdig, og utvidelsen etter den.
+        expect(await to.kjor(endreSerie(KONTO.planlegger2, b, 'forskning'))).toBe('00000')
+        expect(await to.kjor('commit;')).toBe('00000')
+        expect(await dekning).toBe('00000')
+        expect(await en.kjor('commit;')).toBe('00000')
+      } finally {
+        en.avslutt()
+        to.avslutt()
+      }
+      expect(psql(db, `select string_agg(o.status_id, ',' order by o.dato) from personal.oppforinger o where o.medarbeider_id = '${ider['Noor Aasen']}' and o.serie is not null`)).toBe(
+        'forskning,forskning,forskning',
+      )
+    }, 30_000)
+    const statuser = (db: string) =>
+      psql(db, `select string_agg(o.status_id || ':' || (o.serie is not null), ',' order by o.dato) from personal.oppforinger o where o.medarbeider_id = '${ider['Alma Berg']}' and o.dato >= '${dato}'`)
+
+    it('gir konflikt når to endrer serien fra den samme revisjonen, og den første står helt', async () => {
+      const db = nyDatabase()
+      medGjentakelser(db)
+      psql(db, `begin; ${lagreSerie(KONTO.planlegger1)} commit;`)
+      const s = serien(db)
+      const r = await samtidig(db, 'read committed', endreSerie(KONTO.planlegger1, s, 'forskning'), endreSerie(KONTO.planlegger2, s, 'borte'))
+      expect(r.steg).toBe('PT409')
+      expect(statuser(db)).toBe('forskning:true,forskning:true,forskning:true')
+      expect(psql(db, `select count(*) from personal.statusseriehistorikk`)).toBe('2')
+    }, 30_000)
+
+    it('en celle endret i en forekomst gir serien ny revisjon: en serieendring fra revisjonen før avvises', async () => {
+      const db = nyDatabase()
+      medGjentakelser(db)
+      psql(db, `begin; ${lagreSerie(KONTO.planlegger1)} commit;`)
+      const s = serien(db)
+      const revisjon = Number(psql(db, `select revisjon from personal.oppforinger where medarbeider_id = '${ider['Alma Berg']}' and dato = '${dato}'`))
+      const r = await samtidig(db, 'read committed', endre(KONTO.planlegger1, [{ navn: 'Alma Berg', revisjon, status: 'ferie' }]), endreSerie(KONTO.planlegger2, s, 'borte'))
+      expect(r.steg).toBe('PT409')
+      expect(statuser(db)).toBe('ferie:false,hjemmekontor:true,hjemmekontor:true')
+      expect(psql(db, `select dato || ':' || art from personal.statusserieunntak`)).toBe(`${dato}:endret`)
+    }, 30_000)
+
+    it('ingen vranglås: en celleendring som har låst dagen, blir ferdig mens serieendringen venter, og serieendringen avvises', async () => {
+      const db = nyDatabase()
+      medGjentakelser(db)
+      psql(db, `begin; ${lagreSerie(KONTO.planlegger1)} commit;`)
+      const s = serien(db)
+      const revisjon = Number(psql(db, `select revisjon from personal.oppforinger where medarbeider_id = '${ider['Alma Berg']}' and dato = '${dato}'`))
+      const en = new Okt(db)
+      const to = new Okt(db)
+      try {
+        expect(await en.kjor('begin isolation level read committed;')).toBe('00000')
+        expect(await to.kjor('begin isolation level read committed;')).toBe('00000')
+        // Den første har låst dagen (som kalenderkommandoen gjør først) …
+        expect(await en.kjor(`select personal.las_oppsett(${S}); select personal.las_dag(${S}, '${dato}');`)).toBe('00000')
+        // … den andre låser serien og venter på dagen …
+        const svar = to.send(endreSerie(KONTO.planlegger2, s, 'borte'))()
+        expect(await to.venterFortsatt(svar, 500)).toBe(true)
+        // … og den første endrer forekomsten: unntaket og den nye revisjonen uten å vente på serien.
+        expect(await en.kjor(endre(KONTO.planlegger1, [{ navn: 'Alma Berg', revisjon, status: 'ferie' }]))).toBe('00000')
+        expect(await en.kjor('commit;')).toBe('00000')
+        expect(await svar).toBe('PT409')
+        expect(await to.kjor('rollback;')).toBe('00000')
+      } finally {
+        en.avslutt()
+        to.avslutt()
+      }
+      expect(statuser(db)).toBe('ferie:false,hjemmekontor:true,hjemmekontor:true')
+      expect(psql(db, `select string_agg(hendelse, ',' order by revisjon) from personal.statusseriehistorikk`)).toBe('endring,unntak')
+    }, 30_000)
+
+    it('ingen vranglås: en celleendring venter på en serieendring i den samme dagen, og avvises når forekomsten er byttet', async () => {
+      const db = nyDatabase()
+      medGjentakelser(db)
+      psql(db, `begin; ${lagreSerie(KONTO.planlegger1)} commit;`)
+      const s = serien(db)
+      const revisjon = Number(psql(db, `select revisjon from personal.oppforinger where medarbeider_id = '${ider['Alma Berg']}' and dato = '${dato}'`))
+      const r = await samtidig(db, 'read committed', endreSerie(KONTO.planlegger2, s, 'borte'), endre(KONTO.planlegger1, [{ navn: 'Alma Berg', revisjon, status: 'ferie' }]))
+      expect(r.steg).toBe('PT409')
+      expect(statuser(db)).toBe('borte:true,borte:true,borte:true')
+    }, 30_000)
+
+    it('en ny serie venter på en celle som lagres i den samme dagen, og ser den som opptatt', async () => {
+      const db = nyDatabase()
+      medGjentakelser(db)
+      const r = await samtidig(db, 'read committed', endre(KONTO.planlegger1, [{ navn: 'Alma Berg', status: 'ferie' }]), lagreSerie(KONTO.planlegger2))
+      expect(r.steg).toBe('22023')
+      expect(statuser(db)).toBe('ferie:false')
+      expect(psql(db, `select count(*) from personal.statusserier`)).toBe('0')
     }, 30_000)
   })
 

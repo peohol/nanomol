@@ -1,0 +1,167 @@
+/* Den felles dialogen for gjentakelser (src/personal/gjentakelse/). */
+
+.gjenta {
+  display: grid;
+  gap: var(--rom-4);
+}
+
+.gjenta__rad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3);
+}
+
+.gjenta__merke {
+  font-weight: 600;
+  padding: 0;
+}
+
+.gjenta__tall {
+  inline-size: 4.5ch;
+  text-align: center;
+}
+
+.gjenta__ukedager,
+.gjenta__slutt,
+.gjenta__serie {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3);
+}
+
+.gjenta__slutt,
+.gjenta__serie {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.gjenta__ukedag {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  border: var(--kant) solid var(--linje-kontroll);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gjenta__ukedag[aria-pressed='true'] {
+  background: var(--aksent);
+  border-color: var(--aksent);
+  color: var(--paa-aksent);
+}
+
+.gjenta__ukedag:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.gjenta__valg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3);
+  min-block-size: 2.5rem;
+}
+
+.gjenta__vurdering p {
+  margin: 0;
+}
+
+.gjenta__oppsummering {
+  font-weight: 600;
+}
+
+.gjenta__datoer,
+.gjenta__merknad {
+  color: var(--blekk-dempet);
+}
+
+.gjenta__feil {
+  color: var(--alvorlig-blekk);
+}
+
+.gjenta__knapper {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--rom-3);
+}
+
+/* Gjentakelsen i statusboblen (Statusgjentakelse.tsx, #701 A2). */
+.statusboble__gjentakelse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-2) var(--rom-3);
+}
+
+.statusboble__gjentas {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0;
+}
+
+.gjenta__konflikter {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  display: grid;
+  gap: var(--rom-1);
+}
+
+/* Alle konfliktene står i listen; en lang liste ruller i dialogen. */
+.gjenta__konflikter {
+  max-block-size: min(50vh, 24rem);
+  overflow-y: auto;
+}
+
+/* Listen over gjentakelsene (Gjentakelsesliste.tsx). */
+.gjentakelser {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--rom-3);
+}
+
+.gjentakelser__rad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--rom-2) var(--rom-3);
+  padding-block-end: var(--rom-3);
+  border-block-end: var(--kant) solid var(--linje);
+}
+
+.gjentakelser__hva {
+  display: grid;
+  gap: var(--rom-1);
+  min-inline-size: 0;
+}
+
+.gjentakelser__hva p {
+  margin: 0;
+}
+
+.gjentakelser__navn {
+  font-weight: 600;
+}
+
+.gjentakelser__unntak ul {
+  margin: var(--rom-1) 0 0;
+  padding-inline-start: 1.2em;
+}
+
+.gjentakelser__knapper {
+  display: flex;
+  gap: var(--rom-2);
+}
