@@ -61,11 +61,14 @@ export function Knapp({
   )
 }
 
-/** Profilbildet til medarbeideren `id` i en sirkel, eller initialene uten bilde (`Profilbilder`). */
-export function Avatar({ navn, id, stor, title }: { navn: string; id?: string; stor?: boolean; title?: string }) {
+/**
+ * Profilbildet til medarbeideren `id` i en sirkel, eller initialene uten bilde (`Profilbilder`).
+ * `liten` passer i en statuspille eller en kompakt navnecelle uten å gjøre den høyere (#701, §10.4).
+ */
+export function Avatar({ navn, id, stor, liten, title }: { navn: string; id?: string; stor?: boolean; liten?: boolean; title?: string }) {
   const lenke = useProfilbilde(id)
   return (
-    <span className="kavatar" data-stor={stor ? '' : undefined} aria-hidden="true" data-hint={title}>
+    <span className="kavatar" data-stor={stor ? '' : undefined} data-liten={liten && !stor ? '' : undefined} aria-hidden="true" data-hint={title}>
       {lenke ? <img className="kavatar__bilde" src={lenke} alt="" /> : initialer(navn)}
     </span>
   )

@@ -1,0 +1,16 @@
+{
+  "id": "20261204-131323-7582aa",
+  "semver": "patch",
+  "opprettet": "2026-12-04T13:13:23Z",
+  "sammendrag": "Profilbilder i måneden og året, like sidemarger i året og tydeligere markering av i dag i uka",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Måneden viser profilbildet til medarbeideren i hvert statuskort, ved siden av statusikonet, og året viser det ved navnet. Uten bilde vises forbokstavene.",
+    "Årsvisningen har like smal marg til venstre og til høyre for rutenettet.",
+    "Kanten rundt i dag i uka er sammenhengende helt rundt kolonnen, også når i dag er siste dag i uka, og datoen er lesbar når pekeren står på den."
+  ],
+  "bareSystemarkitekter": true
+}

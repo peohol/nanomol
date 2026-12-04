@@ -16,8 +16,9 @@
  * - K2b siktet i helåret: pekeren og tastaturfokuset på en celle markerer
  *   raden til venstre med navnet og kolonnen over med datoen, og den siste
  *   aktive interaksjonen styrer (#646);
- * - K2d bredere årsvisning: bare årsrutenettet bruker innholdsarealet, like
- *   mye luft på begge sider og høyst sidemargen, mens fanene, verktøylinjen og
+ * - K2d bredere årsvisning: bare årsrutenettet bruker vinduets bredde, like
+ *   mye luft til vinduets kanter på begge sider (også ved chatboblen) og høyst
+ *   sidemargen (#701, §10.4), mens fanene, verktøylinjen og
  *   uka har standardbredden; navnene står fast og siden ruller ikke sidelengs,
  *   på PC (1100–1920 px) og mobil, i lyst og mørkt tema (#701, A-UX-ÅR-01);
  * - K3–K4 statusboblen med mus: sett, ny innlasting, angre og gjør om med
@@ -384,18 +385,15 @@ try {
     return `${peker.antall} celler merket`
   })
 
-  await kpunkt('K2d bredere årsvisning: bare årsrutenettet bruker innholdsarealet, verktøylinjene og uka beholder bredden, ingen sidelengs rulling av siden (#701, A-UX-ÅR-01)', async () => {
+  await kpunkt('K2d bredere årsvisning: bare årsrutenettet bruker vinduets bredde med like sidemarger, verktøylinjene og uka beholder bredden, ingen sidelengs rulling av siden (#701, A-UX-ÅR-01, §10.4)', async () => {
     type Mal = { v: number; h: number; b: number }
-    /** Målene i vinduet: innholdsarealet (`.app` uten chat- og diskusjonsmenyen), fanene, verktøylinjen og rammen rundt rutenettet. */
+    /** Målene i vinduet: fanene, verktøylinjen og rammen rundt rutenettet. */
     const mal = (side: Side) =>
       side.evaluate(() => {
         const r = (el: Element | null) => {
           const b = el!.getBoundingClientRect()
           return { v: Math.round(b.left), h: Math.round(b.right), b: Math.round(b.width) }
         }
-        const app = document.querySelector<HTMLElement>('.app')!
-        const st = getComputedStyle(app)
-        const a = app.getBoundingClientRect()
         const ramme = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')
         // Sidemargen slik CSS regner den ut (`--kal-helar-sidemarg` er en clamp()).
         const prove = document.createElement('div')
@@ -404,7 +402,6 @@ try {
         const sidemarg = prove.getBoundingClientRect().width
         prove.remove()
         return {
-          innhold: { v: Math.round(a.left + parseFloat(st.paddingLeft)), h: Math.round(a.right - parseFloat(st.paddingRight)) },
           faner: r(document.querySelector('.kalenderfaner')),
           verktoy: r(document.querySelector('.kal__verktoy')),
           ramme: ramme ? r(ramme) : null,
@@ -439,7 +436,7 @@ try {
           const uke = await mal(side)
           await visning(side, 'å')
           const ar = await mal(side)
-          const { verktoy, innhold } = ar
+          const { verktoy } = ar
           const hva = `${hvem} ${bredde} px`
           krev(ar.ramme, `${hva}: fant ikke årsrutenettet`)
           const ramme = ar.ramme!
@@ -447,11 +444,12 @@ try {
           krev(lik(ar.faner, uke.faner), `${hva}: fanene ${JSON.stringify(ar.faner)}, i uka ${JSON.stringify(uke.faner)}`)
           krev(lik(verktoy, uke.verktoy), `${hva}: verktøylinjen ${JSON.stringify(verktoy)}, i uka ${JSON.stringify(uke.verktoy)}`)
           if (uke.ramme) krev(uke.ramme.b <= uke.verktoy.b + 1, `${hva}: uka ${uke.ramme.b} px, verktøylinjen ${uke.verktoy.b} px`)
-          // Året: aldri smalere enn standardbredden, innenfor innholdsarealet, like mye luft på begge sider og ikke mer enn sidemargen.
-          const venstre = ramme.v - innhold.v
-          const hoyre = innhold.h - ramme.h
+          // Året: aldri smalere enn standardbredden, innenfor vinduet, like mye luft til vinduets kanter på begge sider
+          // (chatboblen står øverst og får ingen egen marg) og ikke mer enn sidemargen.
+          const venstre = ramme.v
+          const hoyre = ar.vindu - ramme.h
           krev(ramme.b >= verktoy.b - 1, `${hva}: året ${ramme.b} px er smalere enn verktøylinjen ${verktoy.b} px`)
-          krev(venstre >= 0 && hoyre >= 0, `${hva}: året går utenfor innholdsarealet (${venstre}, ${hoyre})`)
+          krev(venstre >= 0 && hoyre >= 0, `${hva}: året går utenfor vinduet (${venstre}, ${hoyre})`)
           krev(Math.abs(venstre - hoyre) <= 1, `${hva}: ulik luft på sidene (${venstre}, ${hoyre})`)
           if (hvem === 'pc') {
             krev(venstre <= ar.sidemarg + 1, `${hva}: ${venstre} px luft, sidemargen er ${ar.sidemarg} px`)
