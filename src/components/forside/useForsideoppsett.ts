@@ -1,35 +1,68 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useProfil } from '../../auth/okt'
+import { oktvakt } from '../../auth/oktskifte'
 import { harFunksjon, useRettigheter, type Rettigheter } from '../../auth/rettigheter'
 import { hentOppsett, lagreOppsett } from '../../forside/api'
 import { erForsidemodul, STANDARDOPPSETT, tilgangFor, type Forsideoppsett, type Tilgang } from '../../forside/moduler'
+import { naarIkkeDrar } from '../../hooks/useSortering'
 import { glemPanelerUtenTilgang, type Paneltilgang } from './usePanelhenting'
 
 /** Det siste oppsettet appen kjenner for brukeren, så forsiden står som sist når brukeren kommer tilbake. */
 let sistKjent: { bruker: string; oppsett: Forsideoppsett } | null = null
 
+/** Et nytt oppsett, eller hvordan det lages av det som gjelder når endringen tas i bruk. */
+export type Oppsettendring = Forsideoppsett | ((naa: Forsideoppsett) => Forsideoppsett)
+
+/**
+ * Endrer oppsettet. Med `etterDrag` venter endringen mens noe dras
+ * (`naarIkkeDrar`) — som et trykk på en knapp mens slippet gjøres ferdig —
+ * men den teller som brukerens endring med en gang.
+ */
+export type Endreoppsett = (endring: Oppsettendring, valg?: { etterDrag?: boolean }) => void
+
 /**
  * Brukerens oppsett av forsiden. Standarden (eller det siste kjente) tegnes
  * med en gang, så forsiden aldri venter på valget; når det lagrede er hentet,
  * byttes oppsettet uten at fokus flyttes. En endring brukeren gjør før det er
- * hentet, vinner. Svarer ikke tjenesten, står det som var.
+ * hentet, vinner, også når den venter på et drag. Svarer ikke tjenesten, står
+ * det som var. Det hentede venter mens noe dras (`naarIkkeDrar`), så lista i
+ * «Tilpass forsiden» ikke tegnes om under draget; slippet er da brukerens
+ * endring og vinner.
+ *
+ * En endring kan være en funksjon av oppsettet slik det er når den tas i bruk,
+ * så en endring som venter på et drag, bygger på slippet og ikke overskriver det.
+ * Det som venter, gjøres bare så lenge forsiden står og kontoen i fanen er den
+ * samme (`oktvakt`): ingenting fra en avsluttet økt tegnes eller lagres.
  */
 export function useForsideoppsett(
   hent: () => Promise<Forsideoppsett> = hentOppsett,
   lagre: (oppsett: Forsideoppsett) => Promise<void> = lagreOppsett,
-): [Forsideoppsett, (oppsett: Forsideoppsett) => void] {
+): [Forsideoppsett, Endreoppsett] {
   const bruker = useProfil().id
   const [oppsett, setOppsett] = useState<Forsideoppsett>(() => (sistKjent && sistKjent.bruker === bruker ? sistKjent.oppsett : STANDARDOPPSETT))
   const endret = useRef(false)
+  /** Oppsettet som gjelder nå, også før React har tegnet det. */
+  const naa = useRef(oppsett)
+  /** Forsiden står; det som venter på et drag, gjøres bare da. */
+  const montert = useRef(false)
+  useEffect(() => {
+    montert.current = true
+    return () => {
+      montert.current = false
+    }
+  }, [])
 
   useEffect(() => {
     let gjelder = true
+    const sammeKonto = oktvakt()
     hent().then(
-      (lagret) => {
-        if (!gjelder || endret.current) return
-        sistKjent = { bruker, oppsett: lagret }
-        setOppsett(lagret)
-      },
+      (lagret) =>
+        naarIkkeDrar(() => {
+          if (!gjelder || !sammeKonto() || endret.current) return
+          sistKjent = { bruker, oppsett: lagret }
+          naa.current = lagret
+          setOppsett(lagret)
+        }),
       () => undefined,
     )
     return () => {
@@ -37,12 +70,20 @@ export function useForsideoppsett(
     }
   }, [hent, bruker])
 
-  const endre = useCallback(
-    (nytt: Forsideoppsett) => {
+  const endre = useCallback<Endreoppsett>(
+    (endring, { etterDrag = false } = {}) => {
       endret.current = true
-      sistKjent = { bruker, oppsett: nytt }
-      setOppsett(nytt)
-      void lagre(nytt).catch(() => undefined)
+      const sammeKonto = oktvakt()
+      const bruk = () => {
+        if (!montert.current || !sammeKonto()) return
+        const nytt = typeof endring === 'function' ? endring(naa.current) : endring
+        naa.current = nytt
+        sistKjent = { bruker, oppsett: nytt }
+        setOppsett(nytt)
+        void lagre(nytt).catch(() => undefined)
+      }
+      if (etterDrag) naarIkkeDrar(bruk)
+      else bruk()
     },
     [lagre, bruker],
   )

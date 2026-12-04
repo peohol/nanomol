@@ -4,6 +4,7 @@
  * gjør at hver bruker bare ser og skriver sine egne.
  */
 import { klient } from './klient'
+import { oktvakt } from './oktskifte'
 
 const FEIL = 'Kunne ikke nå brukerinnstillingene.'
 
@@ -54,6 +55,8 @@ export async function lagreInnstilling(nokkel: string, verdi: unknown): Promise<
  * Lagrer `nokkel` én gang av gangen, så et eldre valg aldri når fram etter et
  * nyere. Venter flere, sendes bare det siste. Brukes der et valg kan endres
  * flere ganger raskt etter hverandre, som bredden på en meny som dras.
+ * Skifter kontoen i fanen mens et valg venter i køen, sendes det ikke: det
+ * hørte til den forrige (`oktvakt`).
  */
 export function lagreSisteValg<T>(nokkel: string): (verdi: T) => Promise<void> {
   let ko: Promise<void> = Promise.resolve()
@@ -61,7 +64,8 @@ export function lagreSisteValg<T>(nokkel: string): (verdi: T) => Promise<void> {
   return (verdi) => {
     const valg = { verdi }
     siste = valg
-    const lagring = ko.then(() => (siste === valg ? lagreInnstilling(nokkel, verdi) : undefined))
+    const sammeKonto = oktvakt()
+    const lagring = ko.then(() => (siste === valg && sammeKonto() ? lagreInnstilling(nokkel, verdi) : undefined))
     ko = lagring.catch(() => undefined)
     return lagring
   }

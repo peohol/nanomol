@@ -163,20 +163,37 @@ export function settSynlig(oppsett: Forsideoppsett, modul: Forsidemodul, synlig:
 }
 
 /**
+ * Oppsettet med `modul` på plass `indeks` blant panelene brukeren har på samme
+ * plass, slik de står i «Tilpass forsiden» (`tilgjengeligeValg`). De andre
+ * panelene der flytter seg ett steg for å gi plass; panelene hen ikke har, og
+ * dem på en annen plass, står der de sto. En plass utenfor lista gir den
+ * ytterste. Er plassen den samme som før, er oppsettet uendret.
+ */
+export function flyttTil(oppsett: Forsideoppsett, modul: Forsidemodul, indeks: number, tilgang: Tilgang = ALLE): Forsideoppsett {
+  const plass = plassFor(modul)
+  const plasser = oppsett.flatMap((v, i) => (tilgang(v.modul) && plassFor(v.modul) === plass ? [i] : []))
+  const fra = plasser.findIndex((i) => oppsett[i]!.modul === modul)
+  const til = Math.max(0, Math.min(plasser.length - 1, Math.trunc(indeks)))
+  if (fra < 0 || fra === til) return oppsett
+  const rekke = plasser.map((i) => oppsett[i]!)
+  rekke.splice(til, 0, ...rekke.splice(fra, 1))
+  const nytt = [...oppsett]
+  plasser.forEach((i, n) => {
+    nytt[i] = rekke[n]!
+  })
+  return nytt
+}
+
+/**
  * Oppsettet med `modul` ett steg opp (`-1`) eller ned (`1`) blant panelene
  * brukeren har på samme plass. Panelene hen ikke har, står der de sto. Står
  * den alt ytterst, er det uendret.
  */
 export function flytt(oppsett: Forsideoppsett, modul: Forsidemodul, retning: -1 | 1, tilgang: Tilgang = ALLE): Forsideoppsett {
-  const fra = oppsett.findIndex((v) => v.modul === modul)
-  if (fra < 0) return oppsett
-  const plass = plassFor(modul)
-  let til = fra + retning
-  while (til >= 0 && til < oppsett.length && !(tilgang(oppsett[til]!.modul) && plassFor(oppsett[til]!.modul) === plass)) til += retning
-  if (til < 0 || til >= oppsett.length) return oppsett
-  const nytt = [...oppsett]
-  ;[nytt[fra], nytt[til]] = [nytt[til]!, nytt[fra]!]
-  return nytt
+  const fra = tilgjengeligeValg(oppsett, tilgang)
+    .filter((v) => plassFor(v.modul) === plassFor(modul))
+    .findIndex((v) => v.modul === modul)
+  return fra < 0 ? oppsett : flyttTil(oppsett, modul, fra + retning, tilgang)
 }
 
 /**

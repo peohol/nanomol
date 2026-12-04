@@ -86,7 +86,7 @@ kontrollerer tilgangen på nytt på serveren.
 
 **Valget står.** Oppsettet har med panelene brukeren ikke har nå, med valget
 hen hadde, så det tåler at funksjonen forsvinner og kommer tilbake:
-opp/ned flytter bare blant panelene brukeren har, og «Gjenopprett standard»
+opp/ned og dra og slipp flytter bare blant panelene brukeren har, og «Gjenopprett standard»
 gjelder bare dem. Et panel med funksjon som mangler i det lagrede, får
 standardvalget sitt, for det er nytt fordi funksjonen er det; et vanlig nytt
 panel legges skjult nederst som før.
@@ -160,8 +160,29 @@ samme på alle maskiner og i alle fagmiljøer; innholdet følger fagmiljøet.
   brukeren lagret, legges nederst og skjult (`lesOppsett`).
 
 «Tilpass forsiden» (`Modallag`) har én bryter og opp/ned per panel, og
-«Gjenopprett standard». Ingen dra-og-slipp, så alt går like godt med tastatur
-og skjermleser. Hver endring gjelder og lagres med en gang.
+«Gjenopprett standard». Panelene kan også dras i ⋮-håndtaket til venstre
+(#706), med det felles dra-og-slippet (`useSortering`, Smett over dnd-kit):
+bare loddrett, inne i vinduets ramme (`innenfor`), og med en plassholder der
+panelet havner. Fortolkningen og feltet øverst står fast. Slippet gir plassen
+blant panelene brukeren har (`flyttTil`), så panelene hen ikke har, står der
+de sto, som med opp/ned (`flytt`, som er det samme ett steg om gangen).
+Opp/ned er det samme med ett trykk, og tastaturet løfter en rad med mellomrom.
+Hver endring gjelder og lagres med en gang.
+
+Mens Smett drar, eier den rekkefølgen i DOM-en, så React tegner ikke en ny
+rekkefølge før draget er over: det hentede oppsettet (`useForsideoppsett`),
+opp/ned, bryterne og «Gjenopprett standard» (`endre(…, { etterDrag: true })`)
+og ny tilgang (`useEtterDrag`) venter på `naarIkkeDrar`, og bygger på det
+slippet ga. Brukerens egen endring vinner fortsatt over et oppsett som kommer
+sent. Et slipp som er gjort, gjelder og lagres også om vinduet lukkes med en
+gang (`useSortering` lar transaksjonen gjøre seg ferdig før brettet rives, og
+et nytt brett på samme liste venter på den); et avbrutt drag lagrer ingenting.
+Det som venter (slippet, trykkene og det hentede), gjøres bare så lenge
+komponenten står og kontoen i fanen er den samme som da det begynte
+(`oktvakt` i `auth/oktskifte.ts`): går brukeren fra forsiden midt i et slipp,
+legges lista bare tilbake, og en ny forside viser det lagrede; logger en annen
+inn i fanen, skrives ingenting gammelt på den nye kontoen. Lagringskøen
+(`lagreSisteValg`) sender heller ikke et valg som ventet da kontoen skiftet.
 
 ## Fagmiljøbytte
 
