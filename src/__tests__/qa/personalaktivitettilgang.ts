@@ -4,7 +4,7 @@
  * lokale testmiljøet (docs/qa-testmiljo.md), med bare syntetiske kontoer og
  * de syntetiske medarbeiderne i Sandkasse. Peder så at en kollega kunne
  * endre andres aktiviteter: i Sandkasse var det den samme kontoen «som» en
- * annen medarbeider (rettet i 20261204170000_personal_aktivitetseier_vis_som.sql).
+ * annen medarbeider (rettet i 20261204190000_personal_aktivitetseier_vis_som.sql).
  *
  * - AT1 «som» Alma (kollega): en ny aktivitet, med Alma som eier i databasen;
  * - AT2 «som» Jonas (kollega): kalenderen åpner en ren lesevisning, uten

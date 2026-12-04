@@ -714,8 +714,13 @@ aktiviteter.
   medarbeider, uten medarbeider eller med en annen konto, er altså ikke
   eieren; rollen fra «Vis som» gjelder som før, så en lokal administrator
   med rollen kollega får ingen særrett. Utenfor et testmiljø er
-  identiteten kontoen. Eierskapet overføres til en konto, og medarbeideren
-  glemmes når kontoen bytter (`personal.glem_eier_som`). Svarene gir
+  identiteten kontoen. Eierskapet overføres til en konto (identiteten
+  kontoen alene), også fra den samme kontoen «som» en medarbeider, og
+  medarbeideren glemmes i alt som overføres og når kontoen slettes
+  (`personal.glem_eier_som`). En ny gjentakelse over en grense mellom to
+  identiteter avvises (`22023`). Aktiviteter laget før rettingen har ingen
+  medarbeider: kontoen som laget dem eier dem uten «Vis som»-medarbeider,
+  og den lokale administratoren forvalter og kan overføre dem. Svarene gir
   `eier` `{ id, som?, navn }`, med medarbeiderens navn. Prøvd i
   `src/__tests__/personal/aktivitetstilgang.test.ts` og
   `src/__tests__/qa/personalaktivitettilgang.ts`.
@@ -1084,7 +1089,7 @@ og D bygger på C0: til C0 er slått sammen, fletter de inn C0-grenen
 og sier avhengigheten i PR-en, og de slås sammen etter C0. B fletter
 inn A før kontroll, siden begge berører aktivitetsvinduet. E er
 uavhengig av A–D. Den som slås sammen sist, oppdaterer mot main.
-Migrasjoner: A `20261204170000_personal_aktivitetseier_vis_som`, C0
+Migrasjoner: A `20261204190000_personal_aktivitetseier_vis_som`, C0
 `20261204180000_personal_aktivitetskategoriikoner`; en leveranse som slås sammen etter
 en annen, flytter sin migrasjon etter den andres (§9.6). B, C, D og E
 trenger ingen migrasjon; trengs en likevel, avtales tidsstempelet
@@ -1092,7 +1097,7 @@ med koordinerende tråd først.
 
 | Løp | Eier |
 | --- | --- |
-| A | Eierskapet ved «Vis som» (`20261204170000_personal_aktivitetseier_vis_som`, eiertypen i `_delt/personal/aktiviteter.ts`), en regel i §9, `aktivitetstilgang.test.ts`, og ellers rettighetene på serveren (`personal.kan`, aktivitetsfunksjonene), «Vis som» (`VisSom.tsx`, `roller.ts`) og valget mellom redigering og lesevisning i `Aktivitetsvindu.tsx` om det trengs. Grensesnittet for B–D står: `kan_endre` og serielisten avgjør redigering eller lesevisning |
+| A | Eierskapet ved «Vis som» (`20261204190000_personal_aktivitetseier_vis_som`, eiertypen i `_delt/personal/aktiviteter.ts`), en regel i §9, `aktivitetstilgang.test.ts`, og ellers rettighetene på serveren (`personal.kan`, aktivitetsfunksjonene), «Vis som» (`VisSom.tsx`, `roller.ts`) og valget mellom redigering og lesevisning i `Aktivitetsvindu.tsx` om det trengs. Grensesnittet for B–D står: `kan_endre` og serielisten avgjør redigering eller lesevisning |
 | C0 | `src/personal/Segmentvalg.tsx`, `aktiviteter/Kategorivalg.tsx`, `aktiviteter/Aktivitetsbeskrivelse.tsx`, `aktiviteter/Aktivitetsrad.tsx`, `aktiviteter/visning.ts`, `STANDARDKATEGORIER`, kategoriikonmigrasjonen og ikonene til aktivitetsmodulene i `src/forside/registrerte.ts`. Etter sammenslåingen eies de av C |
 | B | `Aktivitetsredigering.tsx`, `Malgruppevalg.tsx` (også `malgruppegrunnlag`, som flyttes dit fra `Aktivitetsvindu.tsx`), lesevisningens innhold (`Aktivitetsdetalj`, flyttes til egen fil), `modell.ts`, gjentakelsesdialogen (`gjentakelse/Gjentavalg.tsx`, `.gjenta*` i `gjentakelse.css`, `utkast.ts`) og ny `aktivitetsredigering.css` med editorens regler fra `aktiviteter.css` |
 | C | `Aktiviteterside.tsx`, `Seriehandlinger.tsx`, `Aktivitetspanel.tsx` og resten av `aktiviteter.css` |

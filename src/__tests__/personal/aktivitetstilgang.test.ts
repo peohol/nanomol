@@ -13,12 +13,13 @@
  * Sandkasse (S, testmiljø): «Vis som» med syntetiske medarbeidere. Feilen
  * Peder så i Sandkasse var at en aktivitet laget «som» én medarbeider var
  * kontoens, så den samme kontoen kunne endre den «som» en annen medarbeider,
- * også med rollen kollega (rettet i 20261204170000_personal_aktivitetseier_vis_som.sql).
+ * også med rollen kollega (rettet i 20261204190000_personal_aktivitetseier_vis_som.sql).
  */
 import type { Aktivitetsforekomst, Aktivitetsinndata, Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { gjorTilSystemarkitekt } from '../hjelp/persongalleri'
+import { gjorTilSystemarkitekt, opprettMedlem } from '../hjelp/persongalleri'
+import { opprettBruker } from '../hjelp/testdatabase'
 import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -242,6 +243,42 @@ describe('roller og fagmiljøer (A-AKT-UX-01)', () => {
   })
 })
 
+describe('aktiviteter uten eier (kontoen er slettet)', () => {
+  it('lar den lokale administratoren endre, slette, angre, gjøre om og overføre, og loggen forblir anonym', async () => {
+    const slettes = await opprettBruker(p.db, { brukernavn: 'test.tilg.slettes', fornavn: 'Siri', etternavn: 'Testesen', rolle: 'user' })
+    await opprettMedlem(p.db, slettes, Q, { primaer: true })
+    const start = addDays(iDag, 1)
+    await q.opprett(slettes, aktivitet({ tittel: 'Siris enkle', start: addDays(iDag, 6) }))
+    await q.opprett(slettes, aktivitet({ tittel: 'Siris serie', start, regel: ukentlig(ukedag(start)) as never }))
+    await p.somServer((tx) => tx.query('delete from auth.users where id = $1', [slettes]))
+    const hent = async (tittel: string) => (await q.serier(k.Ada)).serier.find((y) => y.tittel === tittel)!
+    const enkel = await hent('Siris enkle')
+    expect(enkel.eier).toBeNull()
+
+    // Endre, angre og gjøre om en eierløs aktivitet.
+    const endret = await q.endre(k.Ada, enkel, 'hele', null, aktivitet({ tittel: 'Siris enkle 2', start: addDays(iDag, 6) }))
+    const angret = await q.angre(k.Ada, endret.logg)
+    expect(angret.serier[0]).toMatchObject({ tittel: 'Siris enkle', eier: null })
+    expect((await q.angre(k.Ada, angret.logg)).serier[0]!.tittel).toBe('Siris enkle 2')
+    // Slette og angre slettingen.
+    const slettet = await p.kall<Svar>(k.Ada, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q, enkel.id, (await hent('Siris enkle 2')).revisjon, 'hele', null])
+    expect((await q.angre(k.Ada, slettet.logg)).serier[0]).toMatchObject({ tittel: 'Siris enkle 2', eier: null })
+
+    // Overføre en eierløs serie fra en dato, og angre og gjøre om overføringen.
+    const serie = await hent('Siris serie')
+    const d = addDays(start, 14)
+    const overfort = await q.overfor(k.Ada, serie, d, k.Ola)
+    expect(overfort.serier.find((y) => y.start === start)!.eier).toBeNull()
+    expect(overfort.serier.find((y) => y.gyldig_fra === d)!.eier).toEqual({ id: k.Ola, navn: expect.any(String) })
+    const tilbake = await q.angre(k.Ada, overfort.logg)
+    expect(tilbake.serier.every((y) => y.eier === null)).toBe(true)
+    await q.angre(k.Ada, tilbake.logg)
+    // Kontoen finnes ikke i loggen.
+    const bilder = (await p.db.query<{ t: string }>(`select string_agg(coalesce(foer::text, '') || etter::text, '') as t from personal.aktivitetslogg where fagmiljo_id = $1`, [Q])).rows[0]!.t
+    expect(bilder).not.toContain(slettes)
+  })
+})
+
 describe('«Vis som» i Sandkasse (§10.1)', () => {
   const visSom = (person: string, rolle: string | null, medarbeider: string | null) =>
     p.kall(person, 'select public.personal_vis_som($1, $2, $3)', [p.S, rolle, medarbeider])
@@ -307,6 +344,47 @@ describe('«Vis som» i Sandkasse (§10.1)', () => {
     await visSom('systemarkitekt', null, syn['Alma Berg']!)
     expect((await s.serier('systemarkitekt')).serier.map((y) => y.id)).toContain(tidlig.id)
     expect((await s.serier('systemarkitekt')).serier.map((y) => y.id)).not.toContain(senere.id)
+  })
+
+  it('overfører til den samme kontoen uten medarbeider etter eieridentiteten, og glemmer medarbeideren i alt som overføres', async () => {
+    const start = addDays(iDag, 1)
+    const uke = (n: number) => addDays(start, 7 * n)
+    const d = uke(2)
+    // En enkelt aktivitet laget «som» Alma kan overføres til den samme kontoen uten medarbeider.
+    await visSom('systemarkitekt', null, syn['Alma Berg']!)
+    const enkel = (await s.opprett('systemarkitekt', aktivitet({ tittel: 'Almas enkle', start: uke(1) }))).serier[0]!
+    await visSom('arkitektB', null, null)
+    const enkelSvar = await s.overfor('arkitektB', enkel, iDag, p.id('systemarkitekt'))
+    expect(enkelSvar.serier[0]!.eier).toEqual({ id: p.id('systemarkitekt'), navn: expect.any(String) })
+    expect(await s.overforKode('arkitektB', enkelSvar.serier[0]!, iDag, p.id('systemarkitekt'))).toBe('22023')
+
+    // En blandet serie: tidlig «som» Alma, senere arkitektB, med en forekomst flyttet fra før d til etter.
+    await visSom('systemarkitekt', null, syn['Alma Berg']!)
+    let x = (await s.opprett('systemarkitekt', aktivitet({ tittel: 'Blandet', start, regel: ukentlig(ukedag(start)) as never }))).serier[0]!
+    x = (await s.endre('systemarkitekt', x, 'bare_denne', uke(1), aktivitet({ tittel: 'Blandet flyttet', start: addDays(uke(3), 1) }))).serier[0]!
+    await visSom('arkitektB', null, null)
+    const blandet = (await s.overfor('arkitektB', x, uke(4), p.id('arkitektB'))).serier
+    const tidlig = blandet.find((y) => y.start === start && !y.opprinnelig)!
+    expect(tidlig.eier?.som).toBe(syn['Alma Berg'])
+
+    // Alt fra d overføres til kontoen uten medarbeider: Almas del fra d, den flyttede forekomsten og arkitektBs del.
+    const etter = await s.overfor('arkitektB', tidlig, d, p.id('systemarkitekt'))
+    const fra = (y: Aktivitetsserie) => y.gyldig_fra ?? y.start
+    for (const y of etter.serier.filter((y) => fra(y) >= d)) expect(y.eier, `${y.tittel} ${fra(y)}`).toEqual({ id: p.id('systemarkitekt'), navn: expect.any(String) })
+    // Den tidligere eierens del før datoen står.
+    expect(etter.serier.filter((y) => fra(y) < d).every((y) => y.eier?.som === syn['Alma Berg'])).toBe(true)
+    expect(etter.serier.some((y) => y.opprinnelig === uke(1) && y.eier?.som === undefined)).toBe(true)
+    // Kontoen uten medarbeider kan endre det overførte, «som» Alma ikke.
+    await visSom('systemarkitekt', null, null)
+    const egne = (await s.serier('systemarkitekt')).serier.filter((y) => y.rot === x.rot)
+    expect(egne.length).toBeGreaterThan(0)
+    expect(egne.every((y) => fra(y) >= d)).toBe(true)
+    // Historikken har overføringen, og angre gir alt tilbake slik det var, også medarbeideren.
+    expect(await s.loggKode('systemarkitekt', x.rot)).toBeNull()
+    const angret = await s.angre('arkitektB', etter.logg)
+    expect(angret.serier.find((y) => y.id === tidlig.id)).toMatchObject({ eier: { som: syn['Alma Berg'] }, slutt: tidlig.slutt })
+    expect(angret.serier.some((y) => y.opprinnelig === uke(1))).toBe(false)
+    expect(angret.serier.some((y) => y.eier?.id === p.id('arkitektB'))).toBe(true)
   })
 
   it('gir den lokale administratoren rollens myndighet, også «som» en medarbeider, men ikke med rollen kollega', async () => {
