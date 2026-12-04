@@ -52,8 +52,8 @@ const json = (v: unknown) => (v === null || v === undefined ? null : JSON.string
 interface Valg {
   kilde?: { dato: string; revisjon?: number } | null
   utelat?: string[] | null
-  /** Datoene fra i dag serien ikke skal ha (angre og gjør om). */
-  unntak?: string[] | null
+  /** Unntakene fra i dag serien skal ha, med dato og art (angre og gjør om). */
+  unntak?: { dato: string; art: string }[] | null
 }
 const lagreArgs = (medarbeider: string, deler: Seriedel[], v: Valg = {}) => [p.S, medarbeider, JSON.stringify(deler), json(v.kilde), json(v.utelat)]
 const endreArgs = (s: Pick<Serie, 'id' | 'revisjon'>, deler: Seriedel[], v: Valg = {}) => [p.S, s.id, s.revisjon, JSON.stringify(deler), json(v.kilde), json(v.utelat), json(v.unntak)]
@@ -105,6 +105,8 @@ function neste(dato: string, ukedag: number): string {
 const sett = (person: Person | string, medarbeider: string, dato: string, status: string | null, revisjon: number | null = null, ekstra: object = {}) =>
   p.kall(person, 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify([{ medarbeider, dato, revisjon, status, ...ekstra }])])
 const unntak = (s: Serie | undefined) => (s?.unntak ?? []).map((u) => [u.dato, u.art])
+/** Unntakene slik angre og gjør om sender dem. */
+const valgte = (s: Serie) => s.unntak.map(({ dato, art }) => ({ dato, art }))
 const historikk = async (sid: string) =>
   (await p.somServer((tx) => tx.query<{ n: number }>('select count(*)::int as n from personal.statusseriehistorikk where serie_id = $1', [sid]))).rows[0]!.n
 /** Hendelsene i revisjonssporet, eldst først. */
@@ -393,10 +395,15 @@ describe('angre og gjør om', () => {
     await endre('adminB', gjort, [])
   })
 
-  it('en endring med konflikter → angre → gjør om: unntakene blir som før og etter, uten nye konflikter', async () => {
+  it('en endring med konflikter → angre → gjør om: unntakene blir som før og etter, med art og grunn, uten nye konflikter', async () => {
     const tobias = id('Tobias Lunde')
     const start = neste(addDays(iDag, 200), 1)
-    const s = await lagre('adminB', tobias, [del(start, ukentlig([1], { type: 'antall', antall: 4 }))])
+    const lagret = await lagre('adminB', tobias, [del(start, ukentlig([1], { type: 'antall', antall: 4 }))])
+    const alle = await forekomster(tobias, lagret.id)
+    // Den siste mandagen er slettet i kalenderen («Bare denne»): et unntak som står gjennom alt.
+    const slettet = alle[3]!
+    await sett('adminB', tobias, slettet, null, (await rader(tobias, slettet, slettet)).get(slettet)!.revisjon)
+    const s = (await serien(lagret.id))!
     const mandager = await forekomster(tobias, s.id)
     // En ny regel (mandag og onsdag) møter en opptatt onsdag.
     const onsdag = addDays(mandager[1]!, 2)
@@ -405,18 +412,22 @@ describe('angre og gjør om', () => {
     const f = await p.feil('adminB', ENDRE, endreArgs(s, ny))
     expect(konflikterFra(f?.detail).map((k) => k.dato)).toEqual([onsdag])
     const etter = await endre('adminB', s, ny, { utelat: [onsdag] })
-    expect(unntak(etter)).toEqual([[onsdag, 'utelatt']])
+    expect(unntak(etter)).toEqual([[onsdag, 'utelatt'], [slettet, 'slettet']].sort())
+    const grunn = etter.unntak.find((u) => u.dato === onsdag)?.grunn
+    expect(grunn).toMatch(/Ferie/)
     // Angre med den forrige listen og de forrige unntakene: som før, og ingen utelatt onsdag står igjen.
-    const angret = await endre('adminB', etter, s.deler, { unntak: s.unntak.map((u) => u.dato) })
-    expect(unntak(angret)).toEqual([])
+    const angret = await endre('adminB', etter, s.deler, { unntak: valgte(s) })
+    expect(unntak(angret)).toEqual([[slettet, 'slettet']])
     expect(await forekomster(tobias, s.id)).toEqual(mandager)
-    // Gjør om med listen og unntakene etter: onsdagen er valgt bort igjen, uten konflikt.
-    const gjort = await endre('adminB', angret, ny, { unntak: etter.unntak.map((u) => u.dato) })
-    expect(unntak(gjort)).toEqual([[onsdag, 'utelatt']])
+    // Gjør om med listen og unntakene etter: onsdagen er valgt bort igjen, med den samme grunnen, uten konflikt.
+    const gjort = await endre('adminB', angret, ny, { unntak: valgte(etter) })
+    expect(gjort.unntak).toEqual(etter.unntak)
     expect((await rader(tobias, onsdag, onsdag)).get(onsdag)).toMatchObject({ status: S_ID.vacation })
-    expect(await hendelser(s.id)).toEqual(['endring', 'endring', 'endring', 'endring'])
+    expect((await rader(tobias, slettet, slettet)).get(slettet)).toBeUndefined()
+    expect(await hendelser(s.id)).toEqual(['endring', `unntak ${slettet}`, 'endring', 'endring', 'endring'])
     await endre('adminB', gjort, [])
   })
+
 
   it('en låst forekomst serien løsrev, knyttes til igjen når endringen angres', async () => {
     const henrik = id('Henrik Dahl')
@@ -428,9 +439,18 @@ describe('angre og gjør om', () => {
     expect(unntak(etter)).toEqual([[d1, 'endret']])
     const angret = await endre('adminB', etter, s.deler, { unntak: [] })
     expect(unntak(angret)).toEqual([])
-    expect((await rader(henrik, d1!, d1!)).get(d1!)).toMatchObject({ serie: s.id, laast: true })
+    const r = (await rader(henrik, d1!, d1!)).get(d1!)!
+    expect(r).toMatchObject({ serie: s.id, laast: true })
+    // Gjør om: den samme raden løsrives igjen, med arten og uten ny merknad.
+    const gjort = await endre('adminB', angret, etter.deler, { unntak: valgte(etter) })
+    expect(gjort.unntak).toEqual(etter.unntak)
+    const loesrevet = (await rader(henrik, d1!, d1!)).get(d1!)!
+    expect(loesrevet).toMatchObject({ id: r.id, laast: true })
+    expect([loesrevet.serie, loesrevet.merknad]).toEqual([undefined, undefined])
+    const igjen = await endre('adminB', gjort, s.deler, { unntak: [] })
+    expect((await rader(henrik, d1!, d1!)).get(d1!)).toMatchObject({ id: r.id, serie: s.id })
     await p.somServer((tx) => tx.query('update personal.oppforinger set laast = false where medarbeider_id = $1 and dato = $2', [henrik, d1]))
-    await endre('adminB', angret, [])
+    await endre('adminB', igjen, [])
   })
 })
 
@@ -462,6 +482,37 @@ describe('historikken og medarbeideren', () => {
     // En ny del med den gamle statusen avvises.
     expect(await svar('adminB', ENDRE, endreArgs(ny, [...ny.deler, del(addDays(stopp, 7), ukentlig([5]), { status: 'utgatt-status' })]))).toBe('22023 Ukjent status.')
     await endre('adminB', ny, [])
+  })
+
+  it('ryddingen fjerner utløpte deler og revisjoner, også fra listene som står, og serien har den samme revisjonen', async () => {
+    const maja = id('Maja Holte')
+    const start = addDays(horisont, 30)
+    const s = await lagre('adminB', maja, [del(start, ukentlig([4]))])
+    // En del som sluttet for 40 dager siden, med en merknad, og to revisjoner fra før.
+    await p.somServer((tx) =>
+      tx.query(`insert into personal.statusseriedeler (serie_id, fra, til, anker, status_id, merknad, regel) values ($1, $2::date, $3::date, $2::date, $4, 'Gammel', $5::jsonb)`, [
+        s.id,
+        addDays(iDag, -60),
+        addDays(iDag, -40),
+        S_ID.homeOffice,
+        JSON.stringify(ukentlig([4])),
+      ]),
+    )
+    const midt = await endre('adminB', (await serien(s.id))!, [...(await serien(s.id))!.deler.slice(0, 1), del(start, ukentlig([4]), { merknad: 'Ny' })])
+    await p.somServer((tx) => tx.query(`update personal.statusseriehistorikk set kl = now() - interval '50 days' where serie_id = $1`, [s.id]))
+    const siste = await endre('adminB', midt, [midt.deler[0]!, del(start, ukentlig([4]), { merknad: 'Nyere' })])
+    expect(await historikk(s.id)).toBe(3)
+    await p.somServer((tx) => tx.query('select personal.rydd_statusserier($1::date)', [addDays(iDag, -30)]))
+    const etter = (await serien(s.id))!
+    expect(etter.revisjon).toBe(siste.revisjon)
+    expect(etter.deler.map((d) => d.merknad)).toEqual(['Nyere'])
+    expect(await historikk(s.id)).toBe(1)
+    const spor = (await p.somServer((tx) => tx.query<{ deler: Seriedel[] }>('select deler from personal.statusseriehistorikk where serie_id = $1', [s.id]))).rows
+    expect(JSON.stringify(spor)).not.toMatch(/Gammel/)
+    // Serien kan endres som før, mot den samme revisjonen.
+    const videre = await endre('adminB', etter, [del(start, ukentlig([4]))])
+    expect(videre.revisjon).toBe(etter.revisjon + 1)
+    await endre('adminB', videre, [])
   })
 
   it('den neste datoen, også for en serie hvert tredje år, og «Hele serien» begynner der', async () => {
@@ -684,6 +735,68 @@ describe('kollegaen', () => {
     expect((await serier('vanligB')).every((x) => x.medarbeider === alma)).toBe(true)
     await endre('vanligB', s, [])
     expect(await forekomster(alma, s.id)).toEqual([])
+  })
+})
+
+describe('et oppsett som er endret siden serien ble laget', () => {
+  /** En ny versjon av oppsettet (fra den samme datoen) med reglene endret av `endre`, som i et syntetisk oppsett. */
+  const nyVersjon = (endre: string, args: unknown[] = []) =>
+    p.somServer((tx) =>
+      tx.query(
+        `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+         select o.fagmiljo_id, o.versjon + 1, o.gjelder_fra, o.tidssone, o.arbeidsaar_start, o.skjul_helg, ${endre}
+         from personal.oppsett o where o.fagmiljo_id = $1 order by o.versjon desc limit 1`,
+        [p.S, ...args],
+      ),
+    )
+  /** Statusen blir en bemannet oppgave (fordeles); den returnerte funksjonen gir reglene tilbake i en ny versjon. */
+  async function blirVakt(status: string) {
+    const [{ regler }] = (
+      await p.somServer((tx) => tx.query<{ regler: unknown }>('select regler from personal.oppsett where fagmiljo_id = $1 order by versjon desc limit 1', [p.S]))
+    ).rows as [{ regler: unknown }]
+    await nyVersjon(
+      `jsonb_set(
+         jsonb_set(o.regler, '{staffing}', (o.regler -> 'staffing') || jsonb_build_array(jsonb_set(o.regler #> '{staffing,0}', '{statusId}', to_jsonb($2::text)))),
+         '{statuses}',
+         (select jsonb_agg(case when x ->> 'id' = $2 then x || '{"present": true}' else x end) from jsonb_array_elements(o.regler -> 'statuses') x))`,
+      [status],
+    )
+    return () => nyVersjon('$2::jsonb', [JSON.stringify(regler)])
+  }
+
+  it('en forekomst med en status som nå fordeles (en vakt), endres eller fjernes aldri av serien, for kollegaen eller planleggeren', async () => {
+    const alma = id('Alma Berg')
+    const noor = id('Noor Aasen')
+    const start = neste(addDays(iDag, 60), 3)
+    const regel = ukentlig([3], { type: 'antall', antall: 3 })
+    const egen = await lagre('vanligB', alma, [del(start, regel, { status: S_ID.research })])
+    // Noor har alt en ukentlig onsdagsserie (over): torsdager her.
+    const annen = await lagre('adminB', noor, [del(neste(start, 4), ukentlig([4], { type: 'antall', antall: 3 }), { status: S_ID.research })])
+    const almasDatoer = await forekomster(alma, egen.id)
+    const noorsDatoer = await forekomster(noor, annen.id)
+    const tilbake = await blirVakt(S_ID.research)
+    try {
+      // En del som fortsetter med statusen, er en ny del og avvises: den kan ikke lenger gjentas.
+      expect(await svar('vanligB', ENDRE, endreArgs((await serien(egen.id))!, [del(start, regel, { status: S_ID.research, merknad: 'Ny' })]))).toBe(
+        '22023 Vakter og andre bemannede oppgaver kan ikke gjentas.',
+      )
+      // Kollegaen gir hele serien en annen status: forekomstene er nå vakter og står som de var, løsrevet.
+      const ny = await endre('vanligB', (await serien(egen.id))!, [del(start, regel)])
+      expect(unntak(ny)).toEqual(almasDatoer.map((d) => [d, 'endret']))
+      expect(ny.unntak.every((u) => /vakt/.test(u.grunn ?? ''))).toBe(true)
+      const almas = await rader(alma, almasDatoer[0]!, almasDatoer.at(-1)!)
+      expect([...almas.values()].map((r) => [r.status, r.merknad, r.serie])).toEqual(almasDatoer.map(() => [S_ID.research, undefined, undefined]))
+      // Planleggeren stopper en annens serie: vaktene står.
+      await endre('adminB', (await serien(annen.id))!, [])
+      const noors = await rader(noor, noorsDatoer[0]!, noorsDatoer.at(-1)!)
+      expect(noorsDatoer.map((d) => [noors.get(d)?.status, noors.get(d)?.serie])).toEqual(noorsDatoer.map(() => [S_ID.research, undefined]))
+    } finally {
+      await tilbake()
+    }
+    // Ryddet: vaktene er vanlige registreringer nå.
+    for (const [m, datoer] of [[alma, almasDatoer], [noor, noorsDatoer]] as const)
+      for (const d of datoer) await sett('adminB', m, d, null, (await rader(m, d, d)).get(d)!.revisjon)
+    await endre('vanligB', (await serien(egen.id))!, [])
   })
 })
 

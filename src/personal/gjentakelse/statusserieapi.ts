@@ -39,6 +39,12 @@ export interface Seriekilde {
 
 const ART = new Set<string>(['utelatt', 'slettet', 'endret', 'hoppet_over'])
 
+/** Et unntak slik angre og gjør om sender det: datoen og arten. */
+export type Unntaksvalg = Pick<Serieunntak, 'dato' | 'art'>
+
+/** Unntakene fra i dag slik angre og gjør om sender dem. */
+export const unntaksvalg = (s: Pick<Statusserie, 'unntak'> | null): Unntaksvalg[] => (s?.unntak ?? []).map(({ dato, art }) => ({ dato, art }))
+
 function lesDel(v: unknown): Seriedel | null {
   const o = objekt(v)
   const fra = tekst(o.fra)
@@ -117,8 +123,9 @@ export const lagreStatusserie = (fagmiljo: string, medarbeider: string, deler: r
 /**
  * Gir serien hele den nye listen av deler (fra `endreFra`). Med en annen
  * revisjon enn databasen har, avvises kallet (PT409) og ingenting endres.
- * `unntak` er datoene fra i dag serien ikke skal ha (angre og gjør om: settet
- * før eller etter kommandoen), ellers står de som de er.
+ * `unntak` er unntakene fra i dag serien skal ha, med dato og art (angre og
+ * gjør om: settet før eller etter kommandoen; grunnen gir serveren tilbake
+ * fra revisjonssporet), ellers står de som de er.
  */
 export const endreStatusserie = (
   fagmiljo: string,
@@ -126,7 +133,7 @@ export const endreStatusserie = (
   deler: readonly Seriedel[],
   kilde?: Seriekilde | null,
   utelat: readonly IsoDate[] = [],
-  unntak: readonly IsoDate[] | null = null,
+  unntak: readonly Unntaksvalg[] | null = null,
 ) =>
   kall('personal_endre_statusserie', { fagmiljo, serie: s.id, forventet_revisjon: s.revisjon, deler, ...valg(kilde, utelat), unntak }, serien)
 
@@ -153,7 +160,7 @@ export async function settDelerUtenKonflikter(
   fagmiljo: string,
   s: Pick<Statusserie, 'id' | 'revisjon'>,
   deler: readonly Seriedel[],
-  unntak: readonly IsoDate[],
+  unntak: readonly Unntaksvalg[],
 ): Promise<Serieresultat> {
   try {
     const serie = await endreStatusserie(fagmiljo, s, deler, null, [], unntak)

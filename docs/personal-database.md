@@ -1018,17 +1018,24 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   som ble løsrevet, `oppforing`), eller `hoppet_over` ved utvidelsen, med
   grunnen. `personal.statusseriehistorikk` er revisjonssporet: én rad for
   hver revisjon med hendelsen (`endring`, `unntak`, `gjenopprettet`,
-  `utvidelse`, `avsluttet`), datoen, listen og hvem som endret. Seriens
-  revisjon er den høyeste der (`personal.serierevisjon`), og hver ny
-  revisjon går gjennom `personal.ny_serierevisjon`, som også ringer
+  `utvidelse`, `avsluttet`), datoen, listen, hvem som endret og et bilde av
+  unntakene etter revisjonen (`unntak`: dato, art, grunn og rad). Seriens
+  revisjon er antallet revisjoner den har hatt (`personal.serierevisjon`:
+  radene i sporet pluss `statusserier.ryddet`, de som er ryddet bort), så
+  den øker for hver transaksjon som er committet, uansett rekkefølgen
+  transaksjonene ble committet i. Hver ny revisjon går gjennom
+  `personal.ny_serierevisjon`, som også ringer
   dørklokken med slaget `serier` ved slutten av transaksjonen
   (`personal.serieringer`), også når ingen celle er endret.
 - **Kommandoene** sender hele den ønskede listen av deler:
   `public.personal_lagre_statusserie(fagmiljo, medarbeider, deler, kilde,
   utelat)` og `public.personal_endre_statusserie(fagmiljo, serie,
   forventet_revisjon, deler, kilde, utelat, unntak)` (`PT409` for en eldre
-  revisjon; en tom liste stopper serien; `unntak` er datoene fra i dag
-  serien ikke skal ha, ved angre og gjør om). `personal.sett_sammen_deler`
+  revisjon; en tom liste stopper serien; `unntak` er unntakene fra i dag
+  som `[{dato, art}]`, ved angre og gjør om: de som mangler, fjernes, og de
+  som kommer tilbake, får grunnen og raden fra det siste bildet i sporet som
+  hadde dem (`personal.tidligere_unntak`); grunnen kommer aldri fra
+  klienten). `personal.sett_sammen_deler`
   beholder delene før i dag uansett hva som sendes, og bare nye deler
   prøves mot dagens oppsett (`personal.les_seriedeler`); en del som
   fortsetter det serien har, prøves ikke på nytt.
@@ -1036,12 +1043,18 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   vanlige celler: den som stemmer, står (samme rad, revisjon og fritak);
   den samme statusen med ny tid eller merknad endres der den står og
   beholder fritaket; en annen status eller en dato serien ikke lenger har,
-  fjerner forekomsten, også med fritak. Bare en låst forekomst og kilden
-  løsrives (`endret`). Nye datoer skrives der cellen er tom og reglene
-  tillater det. Låserekkefølgen er oppsettet, serieraden (`for no key
-  update`), datoene stigende (`personal.las_seriedager`) og så radene;
-  kalenderkommandoene låser aldri serieraden, så de to aldri venter på
-  hverandre i ring. Revisjonen kontrolleres igjen når datoene er låst.
+  fjerner forekomsten, også med fritak. En låst forekomst og kilden
+  løsrives (`endret`), og det gjør også en forekomst serien ikke lenger
+  kan endre etter dagens oppsett (`personal.serie_kan_ikke_endre`): en
+  status som nå fordeles (en vakt), kollegaens egne sperrer, eller en ny
+  tid eller merknad som bryter reglene. Den står da som den var, med
+  grunnen i unntaket. Nye datoer skrives der cellen er tom og reglene
+  tillater det. Låserekkefølgen er oppsettet, alle seriene som berøres
+  (`for no key update`, etter id), datoene stigende
+  (`personal.las_seriedager`) og så radene, også ved utvidelsen og
+  avslutningen; kalenderkommandoene låser aldri serieraden, så de aldri
+  venter på hverandre i ring. Revisjonen kontrolleres igjen når datoene er
+  låst.
   Nye serier og nye datoer krever at medarbeideren er med i planleggingen
   fremover (`personal.aktiv_fremover`).
   `public.personal_statusserier(fagmiljo)` gir seriene som
@@ -1069,7 +1082,10 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 - **Dekningen.** `personal.utvid_statusserier()` skriver det som kommer
   innenfor horisonten, hver time med pg_cron (`personal-statusserier`),
   bare der `personal.serier_i_drift` (funksjonene ikke `av`) og for aktive
-  medlemskap. `public.personal_seriedekning(fagmiljo)` (vaktplanleggerne)
+  medlemskap. Hvert fagmiljø går i sin egen deltransaksjon med kort
+  ventetid på låsene (500 ms), og et opptatt fagmiljø hoppes over til neste
+  gang. `personal.utvid_fagmiljoets_serier` låser først alle seriene, så
+  alle datoene, og skriver til slutt. `public.personal_seriedekning(fagmiljo)` (vaktplanleggerne)
   utvider først og svarer `{dekning}`: den laveste `materialisert_til`
   blant seriene som pågår, eller `null`. Grunnlaget for forslaget har den
   samme dekningen (`personal.seriegrunnlag`, i `personal.forslagsgrunnlag`
@@ -1079,8 +1095,10 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 - **Medlemskapet og oppbevaringen.** `personal.avslutt_medarbeider` avslutter
   seriene samme dag (`personal.avslutt_statusserier`: delene etter fjernes,
   `siste` settes, ny revisjon), og en ny innmelding gjenopptar dem ikke.
-  `personal.rydd_statusserier(grense)` fjerner deler, unntak og
-  revisjonsspor som sluttet før grensen, og serier uten noe igjen.
+  `personal.rydd_statusserier(grense)` låser seriene etter id, fjerner
+  deler, unntak og revisjonsspor som sluttet før grensen (også i bildene
+  som står igjen), teller de ryddede revisjonene i `ryddet` så revisjonen
+  er uendret, og fjerner serier uten noe igjen.
 - **Hva som kan gjentas** (`personal.kan_gjentas`, som `kanGjentas`):
   aktive statuser uten bemanning i oppsettet, ikke «én per dag» og ikke
   fremhevet. Aldri vakter, lås eller administrativt fritak.
@@ -1093,12 +1111,14 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   «Bare denne» og gjenopprettingen, angre og gjør om med unntakene, deler
   med takt og antall, historiske deler, fritak og lås, utvidelse og
   dekning i grunnlaget og avtrykket, revisjonssporet og dørklokken,
-  kladden, kollegaen, medlemskapet, skjermingen og pariteten),
+  ryddingen, et oppsett der statusen nå fordeles, kladden, kollegaen,
+  medlemskapet, skjermingen og pariteten),
   `statusserier.test.ts` (listen), `statusgjentakelse.test.tsx` (boblen,
   listen og angre), `kalenderdatakilde.test.tsx` (gjenopprettingen etter
   angre), samtidigheten mot ekte Postgres i `personal.samtidighet.test.ts`
   (to serieendringer, celle mot serie i begge rekkefølger uten vranglås,
-  ny serie mot celle), fasitene i `fordelingsfasit.test.ts` og
+  ny serie mot celle, revisjonen når to endringer committes i omvendt
+  rekkefølge, og utvidelsen før et forslag mot en annen serie), fasitene i `fordelingsfasit.test.ts` og
   tilgangsmatrisen.
 
 ## Sandkasse
