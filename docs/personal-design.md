@@ -321,6 +321,14 @@ Ingen aktivering med reelle data før §3.4 og P7.
   slippmål; cellen kan fortsatt dras fra (Peder 27.11.2026).
 - Den nederste raden har kant også nederst, siden rullefeltet står under
   den (Peder 30.11.2026, #646).
+- Bredde (Peder 4.12.2026, #701, A-UX-ÅR-01): bare selve årsrutenettet
+  bruker innholdsarealet (vinduet uten chat- og diskusjonsmenyen), med
+  appens sidemarg (`--rom-side`) på hver side og midt over scenen.
+  Visningsvelgeren, filtrene, månedsknappene og resten av siden beholder
+  scenens standardbredde, og dag, uke og måned er uendret. Rutenettet
+  ruller sidelengs inni rammen med navnene fast; siden ruller aldri
+  sidelengs. Det blir aldri smalere enn scenen, så smale flater er som før.
+  Ingen egen fullskjermmodus.
 - Siktet (Peder 30.11.2026, #646): når pekeren står på en celle, eller
   cellen har synlig tastaturfokus, får raden til venstre for cellen med
   navnet og kolonnen over den med datoen en subtil farge (`--kal-sikte`, en

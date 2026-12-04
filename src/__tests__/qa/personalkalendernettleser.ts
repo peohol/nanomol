@@ -16,6 +16,10 @@
  * - K2b siktet i helåret: pekeren og tastaturfokuset på en celle markerer
  *   raden til venstre med navnet og kolonnen over med datoen, og den siste
  *   aktive interaksjonen styrer (#646);
+ * - K2d bredere årsvisning: bare årsrutenettet bruker innholdsarealet, like
+ *   mye luft på begge sider og høyst sidemargen, mens fanene, verktøylinjen og
+ *   uka har standardbredden; navnene står fast og siden ruller ikke sidelengs,
+ *   på PC (1100–1920 px) og mobil, i lyst og mørkt tema (#701, A-UX-ÅR-01);
  * - K3–K4 statusboblen med mus: sett, ny innlasting, angre og gjør om med
  *   tastaturet (A-BOB-03, A-ANG-01);
  * - K5 overtakelse av vakt med fasiten (A-OVT-01–03);
@@ -378,6 +382,111 @@ try {
     await admin.locator('body').click({ position: { x: 5, y: 5 } })
     await innen(3_000, 'siktet borte når fokuset går ut', async () => (await admin.locator('[data-sikte]').count()) === 0)
     return `${peker.antall} celler merket`
+  })
+
+  await kpunkt('K2d bredere årsvisning: bare årsrutenettet bruker innholdsarealet, verktøylinjene og uka beholder bredden, ingen sidelengs rulling av siden (#701, A-UX-ÅR-01)', async () => {
+    type Mal = { v: number; h: number; b: number }
+    /** Målene i vinduet: innholdsarealet (`.app` uten chat- og diskusjonsmenyen), fanene, verktøylinjen og rammen rundt rutenettet. */
+    const mal = (side: Side) =>
+      side.evaluate(() => {
+        const r = (el: Element | null) => {
+          const b = el!.getBoundingClientRect()
+          return { v: Math.round(b.left), h: Math.round(b.right), b: Math.round(b.width) }
+        }
+        const app = document.querySelector<HTMLElement>('.app')!
+        const st = getComputedStyle(app)
+        const a = app.getBoundingClientRect()
+        const ramme = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')
+        // Sidemargen slik CSS regner den ut (`--kal-helar-sidemarg` er en clamp()).
+        const prove = document.createElement('div')
+        prove.style.width = 'var(--kal-helar-sidemarg)'
+        document.querySelector('.kalender')!.append(prove)
+        const sidemarg = prove.getBoundingClientRect().width
+        prove.remove()
+        return {
+          innhold: { v: Math.round(a.left + parseFloat(st.paddingLeft)), h: Math.round(a.right - parseFloat(st.paddingRight)) },
+          faner: r(document.querySelector('.kalenderfaner')),
+          verktoy: r(document.querySelector('.kal__verktoy')),
+          ramme: ramme ? r(ramme) : null,
+          rullerInni: !!ramme && ramme.scrollWidth > ramme.clientWidth,
+          side: document.documentElement.scrollWidth,
+          vindu: document.documentElement.clientWidth,
+          sidemarg,
+        }
+      })
+    /** Bytter visning med hurtigtasten (også på mobil, der visningsvelgeren bare viser bokstavene). */
+    const visning = async (side: Side, tast: string) => {
+      await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+      await trykkTast(side, tast)
+      const ar = tast === 'å'
+      await innen(10_000, ar ? 'året' : `visningen ${tast}`, async () => (await side.locator('.rutenett--helar').count()) > 0 === ar)
+      await vent(400)
+    }
+    const lik = (x: Mal, y: Mal) => Math.abs(x.v - y.v) <= 1 && Math.abs(x.b - y.b) <= 1
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const sjekket: string[] = []
+    try {
+      // Sammenlignet med uka på PC; på mobil er uka en dagsliste, så der sammenlignes det med dagen.
+      for (const [side, hvem, bredder, forst] of [
+        [admin, 'pc', [1440, 1920, 1100], 'u'],
+        [mobil, 'mobil', [390], 'd'],
+      ] as const) {
+        gjeldende = side
+        await tilKalenderen(side)
+        for (const bredde of bredder) {
+          await side.setViewportSize({ width: bredde, height: side === admin ? 900 : 844 })
+          await visning(side, forst)
+          const uke = await mal(side)
+          await visning(side, 'å')
+          const ar = await mal(side)
+          const { verktoy, innhold } = ar
+          const hva = `${hvem} ${bredde} px`
+          krev(ar.ramme, `${hva}: fant ikke årsrutenettet`)
+          const ramme = ar.ramme!
+          // Fanene og verktøylinjen har samme bredde og plass som i uka/dagen (standardbredden), og uka er ikke bredere enn dem.
+          krev(lik(ar.faner, uke.faner), `${hva}: fanene ${JSON.stringify(ar.faner)}, i uka ${JSON.stringify(uke.faner)}`)
+          krev(lik(verktoy, uke.verktoy), `${hva}: verktøylinjen ${JSON.stringify(verktoy)}, i uka ${JSON.stringify(uke.verktoy)}`)
+          if (uke.ramme) krev(uke.ramme.b <= uke.verktoy.b + 1, `${hva}: uka ${uke.ramme.b} px, verktøylinjen ${uke.verktoy.b} px`)
+          // Året: aldri smalere enn standardbredden, innenfor innholdsarealet, like mye luft på begge sider og ikke mer enn sidemargen.
+          const venstre = ramme.v - innhold.v
+          const hoyre = innhold.h - ramme.h
+          krev(ramme.b >= verktoy.b - 1, `${hva}: året ${ramme.b} px er smalere enn verktøylinjen ${verktoy.b} px`)
+          krev(venstre >= 0 && hoyre >= 0, `${hva}: året går utenfor innholdsarealet (${venstre}, ${hoyre})`)
+          krev(Math.abs(venstre - hoyre) <= 1, `${hva}: ulik luft på sidene (${venstre}, ${hoyre})`)
+          if (hvem === 'pc') {
+            krev(venstre <= ar.sidemarg + 1, `${hva}: ${venstre} px luft, sidemargen er ${ar.sidemarg} px`)
+            krev(ramme.b > verktoy.b, `${hva}: året ${ramme.b} px er ikke bredere enn verktøylinjen ${verktoy.b} px`)
+          }
+          krev(ar.rullerInni, `${hva}: året ruller ikke sidelengs inni rammen`)
+          krev(ar.side <= ar.vindu && uke.side <= uke.vindu, `${hva}: siden er ${ar.side} px bred i et vindu på ${ar.vindu} px`)
+          // Navnene står fast når rutenettet rulles langt til høyre.
+          const fast = await side.evaluate(() => {
+            const r = document.querySelector<HTMLElement>('.helar__ramme')!
+            r.scrollLeft = 4000
+            return { navn: Math.round(r.querySelector('tbody .radhode')!.getBoundingClientRect().left - r.getBoundingClientRect().left), rullet: r.scrollLeft }
+          })
+          krev(fast.rullet > 0 && fast.navn >= 0 && fast.navn <= 2, `${hva}: navnekolonnen står ${fast.navn} px inn etter ${fast.rullet} px rulling`)
+          if (bredde !== 1100) {
+            // Tilbake til i dag før skjermbildene.
+            await trykkTast(side, 't')
+            await vent(400)
+            await bilde(side, `k02d-${hvem}-${bredde}-lyst`)
+            await side.emulateMedia({ colorScheme: 'dark' })
+            // Temaet glir over; vent til fargene står.
+            await vent(700)
+            await bilde(side, `k02d-${hvem}-${bredde}-moerkt`)
+            await side.emulateMedia({ colorScheme: 'light' })
+          }
+          sjekket.push(`${hva}: år ${ramme.b} px (luft ${venstre}/${hoyre}), verktøylinjen ${verktoy.b} px`)
+        }
+      }
+    } finally {
+      gjeldende = admin
+      await admin.setViewportSize({ width: 1440, height: 900 })
+      await mobil.context().close()
+      await tilKalenderen(admin)
+    }
+    return sjekket.join('; ')
   })
 
   await nesteUke(admin)

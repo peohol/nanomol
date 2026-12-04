@@ -1,6 +1,5 @@
 import { allocationSettings } from '../catalog.ts';
-import { addDays, diffDays, formatDateNo, isIsoDate, todayIn, weekdayIndex } from '../dates.ts';
-import { SERIEHORISONT_DAGER } from '../statusserier.ts';
+import { diffDays, formatDateNo, isIsoDate, todayIn, weekdayIndex } from '../dates.ts';
 import { DomainError } from '../commands.ts';
 import { dutyShareAt } from '../dutyShare.ts';
 import { entryProblems, freeForNew, personById, requiredCount, rulesForDate, staffingCap, statusIndex, type EntryDraft, type Violation } from '../rules.ts';
@@ -151,14 +150,20 @@ export function allocationBlockers(state: PlannerState, draft: EntryDraft, today
   return v;
 }
 
-/** Hvorfor perioden ikke kan fordeles, eller null. Brukes både her og i skjemaet. */
-export function allocationPeriodError(from: IsoDate, to: IsoDate, today: IsoDate): string | null {
+/**
+ * Hvorfor perioden ikke kan fordeles, eller null. Brukes både her, i skjemaet
+ * og i serverendepunktet. `seriedekning` er datoen de gjentakende statusene står
+ * i kalenderen til og med (`personal_seriedekning`, null uten serier i drift):
+ * en periode forbi den avvises, så et gjentakende fravær aldri er usynlig for
+ * fordelingen (docs/personal-aktiviteter.md §9.4).
+ */
+export function allocationPeriodError(from: IsoDate, to: IsoDate, today: IsoDate, seriedekning: IsoDate | null = null): string | null {
   if (!isIsoDate(from) || !isIsoDate(to)) return 'Velg både fra- og tildato.';
   if (from > to) return 'Perioden må slutte på eller etter startdatoen.';
   if (diffDays(from, to) + 1 > MAX_PERIOD_DAYS) return `Perioden kan være høyst ${MAX_PERIOD_DAYS} dager.`;
   if (to < today) return `Hele perioden er før i dag (${formatDateNo(today)}), og tidligere dager endres aldri. Velg en periode som slutter i dag eller senere.`;
-  const siste = addDays(today, SERIEHORISONT_DAGER);
-  if (to > siste) return `Vakter kan fordeles til og med ${formatDateNo(siste)}, ett år frem, så gjentakende fravær er med. Velg en periode som slutter senest da.`;
+  if (seriedekning && to > seriedekning)
+    return `Gjentakende statuser står i kalenderen til og med ${formatDateNo(seriedekning)}, så vakter kan fordeles til og med den datoen. Velg en periode som slutter senest da.`;
   return null;
 }
 

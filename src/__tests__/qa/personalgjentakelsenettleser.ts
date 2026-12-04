@@ -15,7 +15,11 @@
  * - G5 «Vis som» kollega: egne serier med «Endre gjentakelsen» og «Stopp»,
  *   en annens celle bare til lesing uten «Gjenta …»;
  * - G6 smal skjerm med berøring og mørkt tema: boblen som ark med
- *   gjentakelsen, uten sidelengs rulling.
+ *   gjentakelsen, uten sidelengs rulling;
+ * - G7 «Endre gjentakelsen» for denne og alle fremtidige: ny status og
+ *   merknad fra datoen, de tidligere står;
+ * - G8 «Angre» i meldingen gir serien den forrige listen igjen;
+ * - G9 listen «Gjentakelser» med regelen og den bortvalgte datoen.
  *
  * Seriene og registreringene i Sandkasse fra neste uke fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgjentakelsenettleser.ts
@@ -215,6 +219,54 @@ try {
     } finally {
       await mobil.context().close()
     }
+  })
+
+  const innholdFra = (navn: string, fra: string) =>
+    lokalSql(s, `select string_agg(o.status_id || '/' || coalesce(o.merknad, ''), ',' order by o.dato) from personal.oppforinger o where o.medarbeider_id = '${id(navn)}' and o.serie is not null and o.dato >= '${fra}' and o.dato < '${addDays(fra, 21)}'`)
+
+  await gpunkt('G7 «Endre gjentakelsen» fra en dato: ny status og merknad derfra, de tidligere står', async () => {
+    const fra = addDays(TOR, 7)
+    await tilUke(admin, addDays(MAN, 7))
+    await apneBoble(admin, NAVN.sanna, fra)
+    await innen(10_000, 'regelen', () => boble(admin).getByText('Hver uke på torsdag').isVisible())
+    await boble(admin).getByRole('button', { name: 'Endre gjentakelsen' }).click()
+    const valg = dialog(admin, /Endre gjentakende oppføring/)
+    await valg.getByLabel('Denne og alle fremtidige').check()
+    await valg.getByRole('button', { name: 'OK' }).click()
+    const d = dialog(admin, /^Endre gjentakelsen$/)
+    await innen(5_000, 'dialogen', () => d.isVisible())
+    await d.getByLabel('Status').selectOption({ label: 'Forskning' })
+    await d.getByLabel('Merknad').fill('Prosjekt')
+    await bilde(admin, 'g7-endre')
+    await d.getByRole('button', { name: 'Lagre' }).click()
+    await innen(15_000, 'endret', async () => statusI(NAVN.sanna, fra) === 'forskning')
+    krev(statusI(NAVN.sanna, TOR) === 'hjemmekontor', 'den tidligere forekomsten er endret')
+    const etter = innholdFra(NAVN.sanna, fra).split(',')
+    krev(etter.length >= 2 && etter.every((x) => x === 'forskning/Prosjekt'), `fra datoen: ${etter.join(',')}`)
+  })
+
+  await gpunkt('G8 «Angre» i meldingen gir serien den forrige listen igjen', async () => {
+    const fra = addDays(TOR, 7)
+    const angre = admin.getByRole('button', { name: 'Angre' }).last()
+    await innen(5_000, '«Angre» i meldingen', () => angre.isVisible())
+    await angre.click()
+    await innen(15_000, 'angret', async () => statusI(NAVN.sanna, fra) === 'hjemmekontor')
+    const etter = innholdFra(NAVN.sanna, fra).split(',')
+    krev(etter.length >= 2 && etter.every((x) => x === 'hjemmekontor/'), `etter angre: ${etter.join(',')}`)
+    krev(unntak(NAVN.sanna).includes(':utelatt'), `den bortvalgte datoen: ${unntak(NAVN.sanna)}`)
+  })
+
+  await gpunkt('G9 listen «Gjentakelser»: regelen og den bortvalgte datoen', async () => {
+    await tilUke(admin, MAN)
+    await admin.getByRole('button', { name: 'Gjentakelser' }).click()
+    const d = dialog(admin, /^Gjentakelser$/)
+    await innen(10_000, 'listen', () => d.getByText(`${NAVN.sanna}: Hjemmekontor`).isVisible())
+    for (const x of await d.locator('details summary').all()) await x.click()
+    const tekst = await d.innerText()
+    krev(tekst.includes('Hver uke på torsdag'), `regelen: ${tekst}`)
+    krev(tekst.includes('valgt bort'), `den bortvalgte: ${tekst}`)
+    await bilde(admin, 'g9-liste')
+    await d.getByRole('button', { name: /^Lukk/ }).first().click()
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
