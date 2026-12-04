@@ -1295,13 +1295,22 @@ dørklokken og en ny henting ved ny tilkobling).
   loggføringen. I kalenderen står den i angrelisten og i meldingen med
   «Angre» (`leggTilSteg`); i fanen og på forsiden i en melding nederst med
   «Angre» og så «Gjør om» (`Angretoast`). Databasen avgjør om den kan.
-- **Kalenderen** (`Kalenderaktiviteter.tsx`): `Aktivitetskilde` henter
-  forekomstene for tidsrommet kalenderen viser og indekserer dem per dato.
-  Dagsvisningen har en egen seksjon med «Ny aktivitet», uka og helåret en
-  egen rad øverst i rutenettet, alltid (titlene, eller antallet i
-  helåret), og måneden titlene under datolinjen. En tom dag fra i dag har
-  «+» for en ny aktivitet den dagen (i helåret og måneden med pekeren). Ingenting av dette er en medarbeiderrad
-  eller rører statusene, dekningen eller flyttingen.
+- **Kalenderen** (`Kalenderaktiviteter.tsx` og `aktiviteter/kalender/`,
+  §10.4): `Aktivitetskilde` henter forekomstene for tidsrommet kalenderen
+  viser og indekserer dem per dato. Dagsvisningen har en egen seksjon med
+  overskrift under medarbeiderne, med beskrivelsene og «Ny aktivitet»; uka
+  og helåret en egen rad øverst i rutenettet, alltid; måneden en flate
+  under datolinjen. I en celle står én eller to aktiviteter som piller
+  (statuspillenes form), fra tre ikon og antall per kategori, og
+  totalantallet når heller ikke det får plass og alltid i helåret
+  (`komprimering.ts`, etter cellens bredde i rem). En pille åpner
+  aktiviteten, en samlet indikator dagslista (`Dagliste.tsx`). Den felles
+  boblen (`Aktivitetsboble.tsx`) står i kalenderens forklaringsboble
+  (`Hint` med `data-hint-rik`) ved peker og fokus. Hver dag fra i dag har
+  «+» for en ny aktivitet, også med aktiviteter (i helåret bare en tom dag,
+  med pekeren); i måneden med aktivitetsikonet, skilt fra «+» for en
+  status. Ingenting av dette er en medarbeiderrad eller rører statusene,
+  dekningen eller flyttingen.
 - **Forsiden** (`Aktivitetspanel`, `src/forside/registrerte.ts`): «Dagens
   aktiviteter» (standard på) og ett valgfritt panel per standardkategori,
   alle med den ene komponenten og kategorien som egenskap. Dagen er

@@ -290,17 +290,19 @@ describe('aktivitetene i kalenderen (#701, B4)', () => {
     )
     const rad = await screen.findByRole('row', { name: /Aktiviteter/ })
     await waitFor(() => expect(within(screen.getByTestId(dager[2]!)).getByText('Sommerfest')).toBeTruthy())
-    expect(within(screen.getByTestId(dager[3]!)).getByText('Sommerfest')).toBeTruthy()
+    // Dag 3 har tre aktiviteter (med Ukemøtet): ikon og antall per kategori i stedet for titlene (§10.4).
+    expect(within(screen.getByTestId(dager[3]!)).getByRole('button', { name: /^3 aktiviteter, .*: 2 Møter, 1 Sosialt\. Vis dagen$/ })).toBeTruthy()
+    expect(within(screen.getByTestId(dager[3]!)).queryByText('Sommerfest')).toBeNull()
     expect(within(screen.getByTestId(dager[4]!)).queryByText('Sommerfest')).toBeNull()
-    expect(within(rad).getAllByText('Sommerfest').length).toBe(2)
+    expect(within(rad).getAllByText('Sommerfest').length).toBe(1)
     // Fagmøtet (endret til «med lunsj») de neste dagene, og ingenting i dag uten Karis eget.
     expect(within(screen.getByTestId(dager[1]!)).getByText('Fagmøte med lunsj')).toBeTruthy()
-    await userEvent.click(within(screen.getByTestId(dager[1]!)).getByRole('button'))
+    await userEvent.click(within(screen.getByTestId(dager[1]!)).getByRole('button', { name: /^Fagmøte med lunsj/ }))
     expect(await screen.findByRole('dialog', { name: /Fagmøte med lunsj/ })).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Lukk' }))
-    // En tom dag fra i dag har «+» for en ny aktivitet den dagen, i raden og i dagen.
+    // Hver dag fra i dag har «+» for en ny aktivitet den dagen, også med aktiviteter, i raden og i dagen.
     const tom = within(screen.getByTestId(dager[4]!)).getByRole('button', { name: /^Ny aktivitet/ })
-    expect(within(rad).getAllByRole('button', { name: /^Ny aktivitet/ }).length).toBe(1)
+    expect(within(rad).getAllByRole('button', { name: /^Ny aktivitet/ }).length).toBe(dager.length)
     await userEvent.click(tom)
     const vindu = await screen.findByRole('dialog', { name: 'Ny aktivitet' })
     expect((within(vindu).getByLabelText('Dato') as HTMLInputElement).value).toBe(dager[4])

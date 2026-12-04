@@ -1,0 +1,292 @@
+/*
+ * Aktivitetene i kalenderen (#701, §10.4): seksjonen i dagen, raden i uka og
+ * helåret, flaten under datolinjen i måneden, pillene, indikatorene, «+» og
+ * den felles boblen. Pillene låner høyde, typografi, luft og avrunding fra
+ * statuspillenes egne regler (`statusmerke`, `mkort`), som ikke endres her;
+ * her står bare aktivitetens farge og det en knapp trenger.
+ */
+
+/* --- Dagen ------------------------------------------------------------------------ */
+
+.kalakt--dag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-3);
+  padding-top: var(--rom-4);
+  border-top: var(--kant) solid var(--linje);
+}
+
+.kalakt__topp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-2) var(--rom-4);
+}
+
+.kalakt__overskrift {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.kalakt__dagliste {
+  max-width: 44rem;
+}
+
+.kalakt__ingen {
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.kalakt__dagny {
+  margin-top: var(--rom-3);
+}
+
+/* --- Raden i uka og helåret ---------------------------------------------------------- */
+
+/* Ikonet og «Aktiviteter» på én linje i radhodet (sterkere enn radhodets navn og stilling over hverandre). */
+.rutenett th.radhode.kalakt__hode > .kalakt__hodenavn {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--rom-2);
+  margin-left: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  white-space: nowrap;
+}
+
+.kalakt--rad td {
+  vertical-align: top;
+}
+
+/* --- Cellen ------------------------------------------------------------------------- */
+
+.kalakt__celle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+}
+
+/* Aktivitetene; pillene er innholdsbrede og høyst så brede som cellen (`usePlass` måler cellen). */
+.kalakt__innhold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.kalakt__celle--ar {
+  padding: 1px;
+}
+
+.kalakt__celle--ar .kalakt__innhold {
+  flex: 1;
+  flex-wrap: nowrap;
+}
+
+/* «+» ved siden av aktivitetene står ytterst til høyre på linjen. */
+.kalakt__celle > .kalakt__ny--liten {
+  margin-left: auto;
+}
+
+.kalakt--maned {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  font-size: var(--tekst-meta);
+}
+
+.kalakt--maned .kalakt__celle {
+  flex: 1;
+  padding: 0;
+}
+
+/* --- Pillene og indikatorene ------------------------------------------------------------ */
+
+.kalakt__pille {
+  --status-flate: var(--aksent-flate);
+  --status-blekk: var(--blekk-sterk);
+  border: 0;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Måneden: innholdsbred, ikke hele cellen som statuskortene. */
+.kalakt__pille.mkort {
+  width: auto;
+  max-width: 100%;
+}
+
+.kalakt__pille:hover {
+  box-shadow: inset 0 0 0 var(--kant) var(--aksent);
+}
+
+.kalakt__pille:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: 1px;
+}
+
+.kalakt__brikke {
+  min-width: 0;
+}
+
+.kalakt__tittel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kalakt__kategorier {
+  gap: var(--rom-2);
+}
+
+.kalakt__kategori,
+.kalakt__total {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kalakt__total.statusmerke--kompakt {
+  justify-content: center;
+}
+
+/* --- «+» for en ny aktivitet ------------------------------------------------------------ */
+
+/* Dempet, tydelig med pekeren eller fokus; aktivitetsikonet skiller den fra «+» for en status. */
+.kalakt__ny {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-height: 1.4rem;
+  padding: 0 var(--rom-1);
+  border: 1px dashed transparent;
+  border-radius: var(--runding-felt);
+  background: none;
+  color: var(--blekk-dempet);
+  font: inherit;
+  font-size: var(--tekst-liten);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--fart-rask) var(--kurve);
+}
+
+.kalakt__ny .ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.kalakt__pluss {
+  font-weight: var(--vekt-halvfet);
+  line-height: 1;
+}
+
+/* Ved siden av dagens aktiviteter, og alltid i måneden. */
+.kalakt__ny--liten {
+  flex: none;
+  width: auto;
+  min-height: 2rem;
+}
+
+.kalakt--maned .kalakt__ny--liten {
+  min-height: 1.5rem;
+}
+
+.kalakt--rad td:hover .kalakt__ny,
+.maned__dag:hover .kalakt__ny,
+.maned__dag:focus-within .kalakt__ny,
+.kalakt__ny:hover,
+.kalakt__ny:focus-visible {
+  border-color: currentColor;
+  opacity: 1;
+}
+
+.kalakt__ny:hover {
+  color: var(--aksent);
+}
+
+.kalakt__ny:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: -2px;
+}
+
+[data-drar] .kalakt__ny {
+  opacity: 0 !important;
+}
+
+/* Uten peker står den synlig, unntatt i helåret, der den ville fylle alle dagene (dagslista har knappen). */
+@media (hover: none) {
+  .kalakt__ny {
+    opacity: 0.7;
+  }
+
+  .kalakt--kompakt .kalakt__ny {
+    display: none;
+  }
+}
+
+/* Smal flate: måneden er en liste, med berøringsflater som statuskortene. */
+@media (max-width: 47.5em) {
+  .kalakt--maned .kalakt__ny--liten {
+    min-width: 2.75rem;
+    min-height: 2.25rem;
+  }
+}
+
+/* --- Den felles boblen (`Hint` med `data-hint-rik`) -------------------------------------- */
+
+.khint[data-rik] {
+  max-width: min(20rem, calc(100vw - 16px));
+  white-space: normal;
+}
+
+.kalakt-boble__dato {
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+.kalakt-boble__liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: var(--vekt-normal);
+}
+
+.kalakt-boble__liste li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 0.35rem;
+}
+
+.kalakt-boble__liste .ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.05rem;
+}
+
+.kalakt-boble__tittel {
+  overflow-wrap: anywhere;
+}
+
+.kalakt-boble__tid {
+  opacity: 0.8;
+  white-space: nowrap;
+}
