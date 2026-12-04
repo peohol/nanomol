@@ -238,12 +238,22 @@
   color: var(--aksent);
   font: var(--vekt-halvfet) var(--tekst-meta) / 1 var(--skrift-ui);
   flex: none;
+  /* Midt på linjen ved navnet, også med bilde (et bilde har en annen grunnlinje enn initialene). */
+  vertical-align: middle;
 }
 
 .kavatar[data-stor] {
   width: 2.75rem;
   height: 2.75rem;
   font-size: var(--tekst-etikett);
+}
+
+/* I statuspillen i måneden og navnekolonnen i året: innenfor pillens høyde (#701, §10.4). */
+.kavatar[data-liten] {
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: 0.5625rem;
+  letter-spacing: -0.02em;
 }
 
 .kavatar__bilde {

@@ -1,0 +1,568 @@
+/**
+ * Nettleserkontrollen av de øvrige kalenderforbedringene i forbedringsrunden
+ * (#701, docs/personal-aktiviteter.md §10.4, delløp E: A-AKT-UX-06 profil- og
+ * breddedelen, A-AKT-UX-07 og del av A-AKT-UX-08) i det lokale testmiljøet
+ * (docs/qa-testmiljo.md), med bare syntetiske kontoer og medarbeidere i
+ * Sandkasse:
+ *
+ * - E1 profilbildet i månedens statuspille, ved siden av statusikonet, og
+ *   initialene som reserve, uten høyere pille og uten et oppslag per kort;
+ * - E2 profilbildet ved navnet i årsvisningens fastlåste navnekolonne, med
+ *   initialene som reserve og like lave rader;
+ * - E3 årsvisningens sidemarger like store på begge sider av vinduet med
+ *   chatboblen lukket, regnet fra chatpanelet når det er åpent, og chatboblen
+ *   aldri over rutenettet når siden rulles, også med større skrift;
+ * - E4 dagens kontur i uka sammenhengende rundt hele kolonnen og rundt rammens
+ *   runding når i dag er siste viste dag (fredag med helgen skjult, søndag med
+ *   helgen vist), med og uten aktivitetsraden (`personal-aktiviteter`);
+ * - E5 dagens datopille lesbar ved pekeren og tastaturfokus i lyst og mørkt
+ *   tema;
+ * - E6 smal berøringsskjerm i mørkt tema med større skrift: profilbildene i
+ *   månedslisten og navnekolonnen, uten sidelengs rulling av siden.
+ *
+ * Et testmiljø har bare syntetiske medarbeidere uten konto, og dermed uten
+ * profilbilde (personal_grunnlag gir bildet bare for aktive medlemmer, #700,
+ * med egne databasetester). Profilbildet er derfor et tegnet, syntetisk bilde
+ * lastet opp til den syntetiske kontoen `qa-bilde-vera`, og svaret fra
+ * `personal_grunnlag` får stien til det for Alma Berg i nettleseren
+ * (avskjæring); lenken hentes og bildet lastes som ellers i appen. Dagens dato
+ * settes i nettleseren (fredag og søndag i inneværende uke), ikke i databasen.
+ * Statusene og bildet fjernes før og etter.
+ *   QA_SKJERMBILDER=<mappe> [QA_PUNKT=E4] npx vite-node src/__tests__/qa/personalvisningsdetaljer.ts
+ */
+import { createClient } from '@supabase/supabase-js'
+import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
+import { AVATAR_BOTTE, avatarSti } from '@delt/profil'
+import { lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase } from './lokalmiljo'
+import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
+import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
+
+const s = await startLokalDatabase()
+const adminpassord = await sikreAdministrator(s)
+const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
+const sandkasse = sikreSandkasse(s, adminId)
+// Funksjonene under utprøving i Sandkasse, som aktivitetsraden hører til.
+kjorMigrasjon(s, 'personal_gjentakelse_utproving')
+const { sql, id, tilKalenderen, visSomKollega } = kalenderhjelp(s, sandkasse, () => miljo.url)
+
+const I_DAG = todayIn('Europe/Oslo')
+const MAN = startOfWeek(I_DAG)
+const FRE = addDays(MAN, 4)
+const SON = addDays(MAN, 6)
+const ALMA = 'Alma Berg'
+const SANNA = 'Sanna Myhre'
+
+// Den syntetiske kontoen som eier profilbildet.
+const veraKonto = await sikreTestkonto(s, 'qa-bilde-vera', `qa-${Math.random().toString(36).slice(2)}-Aa1!`, ['Vera', 'Testbilde'])
+const lager = createClient(s.API_URL, s.SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } }).storage.from(AVATAR_BOTTE)
+
+const bryter = () => lokalSql(s, `select tilstand from public.funksjonsbrytere where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${sandkasse}'`)
+const FOR = bryter()
+const settBryter = (tilstand: string) => sql(`update public.funksjonsbrytere set tilstand = '${tilstand}' where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${sandkasse}'`)
+/** Statusene kontrollen la inn, så bare de fjernes igjen. */
+const lagtInn: string[] = []
+
+async function rydd() {
+  if (lagtInn.length) sql(`delete from personal.oppforinger where id in (${lagtInn.map((x) => `'${x}'`).join(',')})`)
+  sql(`update public.profiles set avatar_path = null where id = '${veraKonto}'`)
+  lagtInn.length = 0
+  await lager.remove([avatarSti(veraKonto)])
+  if (FOR && bryter() !== FOR) settBryter(FOR)
+  glemVisSom(s, adminId)
+}
+await rydd()
+logg(`Sandkasse ${sandkasse}, uka fra ${MAN}`)
+
+/** Kontoen får et tegnet profilbilde (WebP, som appen laster opp). */
+async function lagBilde(side: Side) {
+  const data: string = await side.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 128
+    const g = c.getContext('2d')!
+    g.fillStyle = '#d9822b'
+    g.fillRect(0, 0, 128, 128)
+    g.fillStyle = '#2b4fd9'
+    g.beginPath()
+    g.arc(64, 52, 30, 0, 2 * Math.PI)
+    g.fill()
+    g.fillRect(24, 92, 80, 36)
+    return c.toDataURL('image/webp')
+  })
+  krev(data.startsWith('data:image/webp'), 'nettleseren laget ikke WebP')
+  const { error } = await lager.upload(avatarSti(veraKonto), Buffer.from(data.split(',')[1]!, 'base64'), { upsert: true, contentType: 'image/webp' })
+  krev(!error, `opplastingen: ${error?.message}`)
+  sql(`update public.profiles set avatar_path = '${avatarSti(veraKonto)}' where id = '${veraKonto}'`)
+}
+
+/** Svaret fra `personal_grunnlag` får profilbildet for Alma Berg (se over). */
+async function medBilde(side: Side) {
+  const endret = new Date().toISOString()
+  await side.route('**/rest/v1/rpc/personal_grunnlag*', async (rute: Side) => {
+    // Siden kan ha gått videre (ny innlasting) før svaret kom; da er det ingenting å svare.
+    try {
+      const svar = await rute.fetch()
+      const g = await svar.json()
+      for (const m of g?.medarbeidere ?? []) if (m.navn === ALMA) m.bilde = { sti: avatarSti(veraKonto), endret }
+      await rute.fulfill({ response: svar, json: g })
+    } catch {
+      await rute.abort().catch(() => undefined)
+    }
+  })
+}
+
+/** En status for medarbeideren (ID) på datoen, om dagen er ledig. */
+function status(medarbeider: string, dato: string, statusId: string) {
+  const ny = lokalSql(
+    s,
+    `begin; select set_config('ousfar.tilgangsgrunn', 'QA: personalkalenderen i det lokale testmiljøet (syntetisk)', true);
+     insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon)
+     select '${sandkasse}', '${medarbeider}', '${dato}', '${statusId}', (personal.oppsett_for('${sandkasse}', '${dato}')).versjon
+     where not exists (select 1 from personal.oppforinger where medarbeider_id = '${medarbeider}' and dato = '${dato}')
+     returning id; commit;`,
+  )
+    .split('\n')
+    .find((l) => /^[0-9a-f-]{36}$/.test(l))
+  if (ny) lagtInn.push(ny)
+}
+
+let gjeldende: Side = null
+/** `QA_PUNKT=E4` kjører bare punktene som begynner slik (under arbeidet). */
+const bare = process.env.QA_PUNKT
+const epunkt = async (kode: string, arbeid: () => Promise<string | void>) =>
+  bare && !kode.startsWith(bare)
+    ? undefined
+    : punkt(kode, async () => {
+    try {
+      return await arbeid()
+    } catch (e) {
+      if (gjeldende) await bilde(gjeldende, `feil-${kode.split(' ')[0]}`)
+      throw e
+    }
+  })
+
+/** Bytter visning med hurtigtasten og venter til den står. */
+async function visning(side: Side, tast: 'd' | 'u' | 'm' | 'å') {
+  await side.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await trykkTast(side, tast)
+  const sel = { d: '.dag', u: '.rutenett--uke', m: '.maned', å: '.rutenett--helar' }[tast]
+  await innen(10_000, `visningen ${tast}`, async () => (await side.locator(`.kalender ${sel}`).count()) > 0)
+  await vent(400)
+}
+
+/** Ny side for qa-admin i Sandkasse, eventuelt med dagens dato satt i nettleseren (kl. 12 i Oslo). */
+async function nySide(valg: Record<string, unknown>, dag?: string): Promise<Side> {
+  const side: Side = await miljo.brukerside('qa-admin', adminpassord, valg)
+  if (dag) await side.clock.setFixedTime(new Date(`${dag}T12:00:00+01:00`))
+  await medBilde(side)
+  await side.goto(`${miljo.url}/#/`)
+  await side.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+  if ((await arbeidsfagmiljoet(side)) !== SANDKASSE) await byttFagmiljo(side, SANDKASSE)
+  return side
+}
+
+/** Fargen til en CSS-verdi (f.eks. `var(--kal-idag)`) som `[r, g, b]`. */
+const farge = (side: Side, verdi: string): Promise<number[]> =>
+  side.evaluate((v: string) => {
+    const el = document.createElement('i')
+    el.style.color = v
+    document.querySelector('.kalender')!.append(el)
+    const c = getComputedStyle(el).color
+    el.remove()
+    return c.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+  }, verdi)
+
+/** Pikslene i punktene (CSS-piksler, skalering 1) i et skjermbilde av vinduet. */
+async function piksler(side: Side, punkter: readonly { x: number; y: number }[]): Promise<number[][]> {
+  const png: Buffer = await side.screenshot()
+  return side.evaluate(
+    async ({ b64, punkter }: { b64: string; punkter: { x: number; y: number }[] }) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const g = c.getContext('2d')!
+      g.drawImage(img, 0, 0)
+      return punkter.map((p) => Array.from(g.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data.slice(0, 3)))
+    },
+    { b64: png.toString('base64'), punkter },
+  )
+}
+const avstand = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
+
+/** Kontrastforholdet (WCAG) mellom to farger. */
+function kontrast(a: number[], b: number[]) {
+  const lum = (c: number[]) => {
+    const [r, g, bl] = c.map((x) => {
+      const v = x / 255
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!
+  }
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p)
+  return (x! + 0.05) / (y! + 0.05)
+}
+
+/**
+ * Dagens kontur i uka når i dag er siste viste kolonne: tykk strek øverst,
+ * kant på begge sider fra overskriften gjennom alle rader, rundt rammens
+ * runding øverst og nederst, og strek nederst. Gir antallet punkter som ble
+ * kontrollert.
+ */
+async function konturen(side: Side, hva: string): Promise<number> {
+  const idag = await farge(side, 'var(--kal-idag)')
+  await side.mouse.move(2, 2)
+  const sjekk = async (punkter: { x: number; y: number; hvor: string }[]) => {
+    const p = await piksler(side, punkter)
+    const feil = punkter.flatMap((x, i) => (avstand(p[i]!, idag) > 80 ? [`${x.hvor} (${Math.round(x.x)},${Math.round(x.y)}) ${p[i]!.join('/')}`] : []))
+    krev(!feil.length, `${hva}: konturen mangler ${feil.length} av ${punkter.length} steder (i dag ${idag.join('/')}): ${feil.slice(0, 4).join('; ')}`)
+    return punkter.length
+  }
+  const geometri = () =>
+    side.evaluate(() => {
+      const ramme = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+      const th = ramme.querySelector('th.idag')!
+      const celler = [...ramme.querySelectorAll('tbody td.idag')].map((td) => td.getBoundingClientRect())
+      const r = (b: DOMRect) => ({ v: b.left, h: b.right, o: b.top, u: b.bottom })
+      return {
+        sist: th === th.parentElement!.lastElementChild,
+        // Rammens runding på innsiden, som konturen skal følge.
+        runding: parseFloat(getComputedStyle(ramme).borderTopRightRadius) - parseFloat(getComputedStyle(ramme).borderTopWidth),
+        th: r(th.getBoundingClientRect()),
+        celler: celler.map(r),
+        ramme: r(ramme.getBoundingClientRect()),
+        vindu: innerHeight,
+      }
+    })
+  let g = await geometri()
+  krev(g.sist, `${hva}: i dag er ikke siste viste kolonne`)
+  const r = g.runding
+  // Punkter inni streken: 1 px innenfor kanten; i rundingen 1,5 px innenfor buen.
+  const bue = (cx: number, cy: number, vinkel: number) => ({ x: cx + (r - 1.5) * Math.cos(vinkel), y: cy + (r - 1.5) * Math.sin(vinkel), hvor: 'rundingen' })
+  const synlige = (g.celler as Boks[]).filter((c) => c.u <= g.vindu && c.o >= g.th.u - 1)
+  let n = await sjekk([
+    { x: (g.th.v + g.th.h - r) / 2, y: g.th.o + 1, hvor: 'øverst' },
+    { x: g.th.v + 1, y: (g.th.o + g.th.u) / 2, hvor: 'venstre i overskriften' },
+    { x: g.th.h - 1, y: (g.th.o + r + g.th.u) / 2, hvor: 'høyre i overskriften' },
+    bue(g.th.h - r, g.th.o + r, -Math.PI / 4),
+    bue(g.th.h - r, g.th.o + r, -Math.PI / 8),
+    ...synlige.flatMap((c: Boks) => [
+      { x: c.v + 1, y: (c.o + c.u) / 2, hvor: 'venstre i raden' },
+      { x: c.h - 1, y: (c.o + c.u) / 2, hvor: 'høyre i raden' },
+    ]),
+  ])
+  // Nederst: rammen rullet til bunnen og siden til rammens bunn.
+  await side.evaluate(() => {
+    const ramme = document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!
+    ramme.scrollTop = ramme.scrollHeight
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  })
+  await vent(300)
+  g = await geometri()
+  const sist = g.celler.at(-1)!
+  krev(sist.u <= g.vindu, `${hva}: nederste rad er utenfor vinduet`)
+  n += await sjekk([
+    { x: sist.h - 1, y: (sist.o + sist.u - r) / 2, hvor: 'høyre i nederste rad' },
+    { x: (sist.v + sist.h - r) / 2, y: sist.u - 1, hvor: 'nederst' },
+    bue(sist.h - r, sist.u - r, Math.PI / 4),
+  ])
+  await side.evaluate(() => {
+    document.querySelector<HTMLElement>('.kalender .rutenett-ramme')!.scrollTop = 0
+    window.scrollTo(0, 0)
+  })
+  return n
+}
+
+type Boks = { v: number; h: number; o: number; u: number }
+
+/** Datopillens tekst mot pillen, ved pekeren og ved tastaturfokus. */
+async function datopillen(side: Side, hva: string): Promise<string> {
+  const knapp = side.locator('.rutenett--uke th.idag .kolhode')
+  const lesbar = async (tilstand: string) => {
+    const [tekst, flate] = await knapp.locator('.kolhode__dato').evaluate((el: HTMLElement) => {
+      const tall = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+      return [tall(getComputedStyle(el).color), tall(getComputedStyle(el).backgroundColor)]
+    })
+    const k = kontrast(tekst, flate)
+    krev(k >= 4.5, `${hva} ${tilstand}: kontrasten er ${k.toFixed(2)} (tekst ${tekst.join('/')}, pille ${flate.join('/')})`)
+    return `${tilstand} ${k.toFixed(1)}`
+  }
+  const ut = [await lesbar('uten peker')]
+  await knapp.hover()
+  await vent(200)
+  ut.push(await lesbar('peker'))
+  await bilde(side, `e5-datopille-peker-${hva}`)
+  await side.mouse.move(2, 2)
+  await knapp.evaluate((el: HTMLElement) => el.focus())
+  await side.keyboard.press('Shift')
+  krev(await knapp.evaluate((el: HTMLElement) => el.matches(':focus-visible')), `${hva}: datooverskriften har ikke synlig fokus`)
+  ut.push(await lesbar('fokus'))
+  return ut.join(', ')
+}
+
+const miljo = await apneTestmiljo()
+try {
+  const admin: Side = await nySide({ viewport: { width: 1440, height: 900 } })
+  gjeldende = admin
+  const konsoll: string[] = []
+  admin.on('pageerror', (e: Error) => konsoll.push(e.message))
+  await lagBilde(admin)
+  for (const d of [1, 2, 3]) {
+    status(id(ALMA), addDays(MAN, d), d === 2 ? 'ferie' : 'hjemmekontor')
+    status(id(SANNA), addDays(MAN, d), 'hjemmekontor')
+  }
+  /** Lenkene til profilbildene nettleseren ber om og bildene den henter, i kontrollen. */
+  const signeringer: string[] = []
+  const bildehentinger = new Set<string>()
+  admin.on('request', (r: Side) => {
+    const u = r.url()
+    if (/\/storage\/v1\/object\/sign\/avatarer$/.test(u.split('?')[0]!)) signeringer.push(u)
+    else if (u.includes(`/storage/v1/object/sign/avatarer/${veraKonto}`)) bildehentinger.add(u.split('?')[0]!)
+  })
+
+  await epunkt('E1 profilbildet i månedens statuspille, initialene som reserve, ikke høyere pille og ett oppslag', async () => {
+    await tilKalenderen(admin)
+    await visning(admin, 'm')
+    const alma = admin.locator(`.mkort[data-mal-person="${id(ALMA)}"]`).first()
+    const sanna = admin.locator(`.mkort[data-mal-person="${id(SANNA)}"]`).first()
+    await innen(10_000, 'bildet i Almas pille', () => alma.locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0))
+    krev((await alma.locator('.statusikon').count()) === 1, 'statusikonet mangler i pillen')
+    const reserve = sanna.locator('.kavatar')
+    krev((await reserve.locator('img').count()) === 0 && (await reserve.innerText()) === 'SM', `Sannas avatar: ${await reserve.innerText()}`)
+    // Rekkefølgen: statusikon, profilbilde, navn.
+    const rekke = await alma.evaluate((el: HTMLElement) => [...el.children].map((c) => c.className.split(' ')[0]))
+    krev(rekke[0] === 'statusikon' && rekke[1] === 'kavatar' && rekke[2] === 'mkort__navn', `rekkefølgen: ${rekke.join(', ')}`)
+    // Pillens høyde er den samme som før: høyst 1,5rem (pillens minstehøyde), og avataren går ikke ut av den.
+    const mal = await admin.evaluate(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const kort = [...document.querySelectorAll<HTMLElement>('.maned .mkort')]
+      return {
+        rem,
+        hoyest: Math.max(...kort.map((k) => k.getBoundingClientRect().height)),
+        utenfor: kort.filter((k) => {
+          const a = k.querySelector('.kavatar')?.getBoundingClientRect()
+          const b = k.getBoundingClientRect()
+          return a && (a.top < b.top - 0.5 || a.bottom > b.bottom + 0.5)
+        }).length,
+        antall: kort.length,
+      }
+    })
+    krev(mal.hoyest <= 1.5 * mal.rem + 0.5, `pillen er ${mal.hoyest} px høy (1,5rem = ${1.5 * mal.rem} px)`)
+    krev(mal.utenfor === 0, `${mal.utenfor} avatarer går ut av pillen`)
+    krev(signeringer.length >= 1 && signeringer.length <= 3, `${signeringer.length} oppslag etter lenker til profilbildene`)
+    krev(bildehentinger.size === 1, `${bildehentinger.size} ulike hentinger av bildet`)
+    await bilde(admin, 'e1-maned-lyst')
+    await admin.emulateMedia({ colorScheme: 'dark' })
+    await vent(700)
+    await bilde(admin, 'e1-maned-moerkt')
+    await admin.emulateMedia({ colorScheme: 'light' })
+    return `${mal.antall} piller, høyest ${mal.hoyest} px, ${signeringer.length} lenkeoppslag`
+  })
+
+  await epunkt('E2 profilbildet ved navnet i årsvisningens fastlåste navnekolonne, initialene som reserve og like lave rader', async () => {
+    await visning(admin, 'å')
+    const rad = (navn: string) => admin.locator('.rutenett--helar tbody th.radhode', { hasText: navn })
+    await innen(10_000, 'bildet ved Almas navn', () => rad(ALMA).locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0))
+    krev((await rad(SANNA).locator('.kavatar').innerText()) === 'SM', 'Sanna har ikke initialene')
+    const mal = await admin.evaluate(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const rader = [...document.querySelectorAll<HTMLElement>('.rutenett--helar tbody tr:not(.kalakt)')].map((r) => r.getBoundingClientRect().height)
+      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+      ramme.scrollLeft = 4000
+      const navn = ramme.querySelector('tbody .radhode')!.getBoundingClientRect().left - ramme.getBoundingClientRect().left
+      return { rem, hoyest: Math.max(...rader), lavest: Math.min(...rader), navn, rullet: ramme.scrollLeft }
+    })
+    krev(mal.hoyest - mal.lavest <= 0.5, `radene er ulikt høye (${mal.lavest}–${mal.hoyest} px)`)
+    krev(mal.hoyest <= 1.75 * mal.rem + 1.5, `radene er ${mal.hoyest} px høye (cellen er 1,75rem = ${1.75 * mal.rem} px)`)
+    krev(mal.rullet > 0 && mal.navn >= 0 && mal.navn <= 2, `navnekolonnen står ${mal.navn} px inn etter ${mal.rullet} px rulling`)
+    await trykkTast(admin, 't')
+    await vent(400)
+    await bilde(admin, 'e2-ar-lyst')
+    return `rader ${mal.hoyest} px`
+  })
+
+  await epunkt('E3 årsvisningens sidemarger like store på begge sider, regnet fra et åpent chatpanel, og chatboblen aldri over rutenettet', async () => {
+    const mal = () =>
+      admin.evaluate(() => {
+        const ramme = document.querySelector<HTMLElement>('.helar__ramme')!.getBoundingClientRect()
+        const prove = document.createElement('div')
+        prove.style.width = 'var(--kal-helar-sidemarg)'
+        document.querySelector('.kalender')!.append(prove)
+        const sidemarg = prove.getBoundingClientRect().width
+        prove.remove()
+        const panel = document.querySelector('.chatmeny[data-apen]')?.getBoundingClientRect()
+        const boble = document.querySelector('.chatboble:not([hidden])')?.getBoundingClientRect()
+        return {
+          v: ramme.left,
+          h: document.documentElement.clientWidth - ramme.right,
+          o: ramme.top,
+          u: ramme.bottom,
+          sidemarg,
+          rullefelt: innerWidth - document.documentElement.clientWidth,
+          panel: panel ? panel.right : null,
+          boble: boble ? { v: boble.left, h: boble.right, o: boble.top, u: boble.bottom } : null,
+          side: document.documentElement.scrollWidth,
+          vindu: document.documentElement.clientWidth,
+        }
+      })
+    const ut: string[] = []
+    for (const [bredde, hoyde] of [
+      [1100, 800],
+      [1440, 900],
+      [1920, 1080],
+    ] as const) {
+      await admin.setViewportSize({ width: bredde, height: hoyde })
+      await vent(400)
+      const m = await mal()
+      const hva = `${bredde} px`
+      krev(m.boble, `${hva}: chatboblen vises ikke (chatten er av?)`)
+      krev(Math.abs(m.v - m.h) <= 1, `${hva}: ulik sidemarg (${m.v} til venstre, ${m.h} til høyre)`)
+      krev(m.v <= m.sidemarg + 1 && m.v >= m.sidemarg - m.rullefelt / 2 - 1, `${hva}: ${m.v} px marg, sidemargen er ${m.sidemarg} px`)
+      krev(m.side <= m.vindu, `${hva}: siden ruller sidelengs (${m.side} px i ${m.vindu} px)`)
+      ut.push(`${hva}: ${Math.round(m.v)}/${Math.round(m.h)}`)
+      if (bredde === 1440) await bilde(admin, 'e3-ar-1440')
+    }
+    // Chatboblen står øverst og aldri over rutenettet, heller ikke når siden er rullet helt ned, i lave vinduer og med større skrift.
+    for (const [hoyde, skrift] of [
+      [900, '100%'],
+      [640, '100%'],
+      [900, '125%'],
+    ] as const) {
+      await admin.setViewportSize({ width: 1440, height: hoyde })
+      await admin.evaluate((f: string) => {
+        document.documentElement.style.fontSize = f
+        window.scrollTo(0, document.documentElement.scrollHeight)
+      }, skrift)
+      await vent(400)
+      const m = await mal()
+      const over = m.boble && m.boble.u > m.o && m.boble.h > m.v && m.boble.o < m.u
+      krev(!over, `${hoyde} px høyt, skrift ${skrift}: chatboblen (${JSON.stringify(m.boble)}) står over rutenettet (${Math.round(m.v)}, ${Math.round(m.o)})`)
+      ut.push(`boblen fri ved ${hoyde} px/${skrift}`)
+    }
+    await admin.evaluate(() => {
+      document.documentElement.style.fontSize = ''
+      window.scrollTo(0, 0)
+    })
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    // Åpent chatpanel: margen regnes fra panelet, høyre marg uendret.
+    await admin.locator('button.chatboble').click()
+    await innen(5_000, 'chatpanelet', async () => (await admin.locator('.chatmeny[data-apen]').count()) > 0)
+    await vent(500)
+    const m = await mal()
+    krev(m.panel !== null, 'chatpanelet står ikke åpent')
+    const chatplass = await admin.evaluate(() => {
+      const prove = document.createElement('div')
+      prove.style.width = 'var(--chatplass)'
+      document.body.append(prove)
+      const b = prove.getBoundingClientRect().width
+      prove.remove()
+      return b
+    })
+    krev(Math.abs(m.v - chatplass - m.h) <= 1, `med chatpanelet: ${m.v - chatplass} px fra panelet, ${m.h} px til høyre`)
+    krev(m.v > m.panel!, `rutenettet (${m.v}) står under chatpanelet (${m.panel})`)
+    krev(m.side <= m.vindu, 'siden ruller sidelengs med chatpanelet åpent')
+    await bilde(admin, 'e3-ar-chatpanel')
+    await admin.locator('button.chatpanel__lukk').click()
+    await innen(5_000, 'chatpanelet lukket', async () => (await admin.locator('.chatmeny[data-apen]').count()) === 0)
+    ut.push(`chatpanel ${Math.round(m.v - chatplass)}/${Math.round(m.h)}`)
+    return ut.join('; ')
+  })
+
+  await epunkt('E7 ingen feil i konsollen', async () => {
+    krev(!konsoll.length, `feil i konsollen: ${konsoll.join(' / ')}`)
+  })
+  await admin.context().close()
+
+  for (const [dag, helg, navn] of [
+    [FRE, false, 'fredag'],
+    [SON, true, 'søndag'],
+  ] as const) {
+    await epunkt(`E4 dagens kontur sammenhengende når i dag er siste viste dag (${navn}), med og uten aktivitetsraden`, async () => {
+      const side: Side = await nySide({ viewport: { width: 1440, height: 900 } }, dag)
+      gjeldende = side
+      const ut: string[] = []
+      try {
+        await tilKalenderen(side)
+        await visning(side, 'u')
+        const helgVises = async () => (await side.locator('.rutenett--uke thead th', { hasText: /^Lør/ }).count()) > 0
+        if ((await helgVises()) !== helg) {
+          await side.getByRole('button', { name: 'Helg', exact: true }).click()
+          await innen(5_000, 'helgen', async () => (await helgVises()) === helg)
+        }
+        for (const medRad of [false, true]) {
+          settBryter(medRad ? 'utprøving' : 'av')
+          await tilKalenderen(side)
+          if (medRad) await visSomKollega(side, ALMA)
+          await visning(side, 'u')
+          // Bryteren leses på nytt når appen henter den; vent til raden er der (eller borte).
+          await innen(20_000, `aktivitetsraden ${medRad ? 'vises' : 'er borte'}`, async () => (await side.locator('.rutenett--uke tbody tr.kalakt').count()) > 0 === medRad)
+          if (medRad) krev(await side.locator('.rutenett--uke tbody tr.kalakt td.idag').count(), 'aktivitetsradens celle i dag har ikke markeringen')
+          for (const tema of ['light', 'dark'] as const) {
+            await side.emulateMedia({ colorScheme: tema })
+            await vent(700)
+            const n = await konturen(side, `${navn}, ${medRad ? 'med' : 'uten'} aktivitetsraden, ${tema === 'dark' ? 'mørkt' : 'lyst'}`)
+            ut.push(`${medRad ? 'med' : 'uten'} rad ${tema === 'dark' ? 'mørkt' : 'lyst'}: ${n} punkter`)
+            await bilde(side, `e4-kontur-${navn}-${medRad ? 'med' : 'uten'}-rad-${tema === 'dark' ? 'moerkt' : 'lyst'}`)
+          }
+          await side.emulateMedia({ colorScheme: 'light' })
+          if (medRad) glemVisSom(s, adminId)
+        }
+        if (navn === 'fredag') {
+          settBryter(FOR)
+          await tilKalenderen(side)
+          await visning(side, 'u')
+          for (const tema of ['light', 'dark'] as const) {
+            await side.emulateMedia({ colorScheme: tema })
+            await vent(700)
+            ut.push(await datopillen(side, tema === 'dark' ? 'moerkt' : 'lyst'))
+          }
+        }
+      } catch (e) {
+        await bilde(side, `feil-E4-${navn}`)
+        throw e
+      } finally {
+        settBryter(FOR)
+        glemVisSom(s, adminId)
+        await side.context().close()
+      }
+      return ut.join('; ')
+    })
+  }
+
+  await epunkt('E6 smal berøringsskjerm, mørkt tema og større skrift: profilbildene i månedslisten og navnekolonnen, uten sidelengs rulling', async () => {
+    const mobil: Side = await nySide({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark' })
+    gjeldende = mobil
+    try {
+      await tilKalenderen(mobil)
+      await mobil.evaluate(() => (document.documentElement.style.fontSize = '118.75%'))
+      await visning(mobil, 'm')
+      const alma = mobil.locator(`.mkort[data-mal-person="${id(ALMA)}"]`).first()
+      await alma.scrollIntoViewIfNeeded()
+      await innen(10_000, 'bildet i Almas pille', () => alma.locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0))
+      const m = await mobil.evaluate(() => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+        const kort = [...document.querySelectorAll<HTMLElement>('.maned .mkort')].filter((k) => k.offsetParent)
+        return { rem, hoyest: Math.max(...kort.map((k) => k.getBoundingClientRect().height)), side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }
+      })
+      krev(m.hoyest <= 2.25 * m.rem + 0.5, `pillen er ${m.hoyest} px høy (2,25rem = ${2.25 * m.rem} px)`)
+      krev(m.side <= m.vindu, `måneden ruller sidelengs (${m.side} px i ${m.vindu} px)`)
+      await bilde(mobil, 'e6-mobil-maned-moerkt')
+      await visning(mobil, 'å')
+      await innen(10_000, 'bildet ved Almas navn', () =>
+        mobil.locator('.rutenett--helar tbody th.radhode', { hasText: 'Alma' }).locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0),
+      )
+      const a = await mobil.evaluate(() => ({ side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }))
+      krev(a.side <= a.vindu, `året ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)
+      await bilde(mobil, 'e6-mobil-ar-moerkt')
+      return `pille ${m.hoyest} px med ${m.rem} px rem`
+    } finally {
+      await mobil.context().close()
+    }
+  })
+} finally {
+  await miljo.avslutt()
+  await rydd()
+}
+rapport()

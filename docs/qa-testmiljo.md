@@ -206,6 +206,21 @@ kjøringen uten at passordet skrives inn.
   serveren med nettleserens økt (endre, slette, angre) avvises uten at noe
   endres; «som» Alma igjen kan den endres. Samme Sandkasse og opprydding
   som over.
+- `npx vite-node src/__tests__/qa/personalvisningsdetaljer.ts` er
+  nettleserkontrollen av de øvrige kalenderforbedringene i forbedringsrunden
+  (#701, E1–E7, `docs/personal-aktiviteter.md` §10.4): profilbildet i
+  månedens statuskort og ved navnet i året med initialene som reserve, like
+  sidemarger i året (også med chatpanelet åpent, og chatboblen aldri over
+  rutenettet), dagens kontur i uka når i dag er siste viste dag (med og uten
+  aktivitetsraden, kontrollert i pikslene) og datopillen ved peker og fokus
+  i lyst og mørkt tema, og smal skjerm med berøring og større skrift. Samme
+  syntetiske Sandkasse som over. Dagens dato settes i nettleseren (fredag og
+  søndag i inneværende uke). Et testmiljø har bare syntetiske medarbeidere
+  uten konto, så profilbildet er et tegnet bilde lastet opp til den
+  syntetiske kontoen `qa-bilde-vera`, og nettleseren får stien til det for
+  Alma Berg i svaret fra `personal_grunnlag`. Statusene den legger inn og
+  bildet fjernes før og etter. `QA_SKJERMBILDER=<mappe>` lagrer
+  skjermbildene, `QA_PUNKT=E4` kjører bare punktene som begynner slik.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen
