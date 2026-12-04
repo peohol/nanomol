@@ -1035,7 +1035,10 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   som `[{dato, art}]`, ved angre og gjør om: de som mangler, fjernes, og de
   som kommer tilbake, får grunnen og raden fra det siste bildet i sporet som
   hadde dem (`personal.tidligere_unntak`); grunnen kommer aldri fra
-  klienten). `personal.sett_sammen_deler`
+  klienten. En rad et gjenopprettet `endret` peker på, løsrives igjen og
+  står, også om den har fått lås eller fritak i mellomtiden, og et
+  `hoppet_over` står som det var; bare en vanlig endring vurderer det
+  på nytt). `personal.sett_sammen_deler`
   beholder delene før i dag uansett hva som sendes, og bare nye deler
   prøves mot dagens oppsett (`personal.les_seriedeler`); en del som
   fortsetter det serien har, prøves ikke på nytt.
@@ -1084,7 +1087,8 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   bare der `personal.serier_i_drift` (funksjonene ikke `av`) og for aktive
   medlemskap. Hvert fagmiljø går i sin egen deltransaksjon med kort
   ventetid på låsene (500 ms), og et opptatt fagmiljø hoppes over til neste
-  gang. `personal.utvid_fagmiljoets_serier` låser først alle seriene, så
+  gang. Låsene fra et fagmiljø som er utvidet, holdes til jobben er ferdig,
+  men jobben venter aldri lenger enn den korte ventetiden på en lås. `personal.utvid_fagmiljoets_serier` låser først alle seriene, så
   alle datoene, og skriver til slutt. `public.personal_seriedekning(fagmiljo)` (vaktplanleggerne)
   utvider først og svarer `{dekning}`: den laveste `materialisert_til`
   blant seriene som pågår, eller `null`. Grunnlaget for forslaget har den
@@ -1111,7 +1115,9 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   «Bare denne» og gjenopprettingen, angre og gjør om med unntakene, deler
   med takt og antall, historiske deler, fritak og lås, utvidelse og
   dekning i grunnlaget og avtrykket, revisjonssporet og dørklokken,
-  ryddingen, et oppsett der statusen nå fordeles, kladden, kollegaen,
+  ryddingen, et oppsett der statusen nå fordeles, angre og gjør om av
+  `hoppet_over` og av en løsrevet rad som har fått ny lås eller nytt
+  fritak, kladden, kollegaen,
   medlemskapet, skjermingen og pariteten),
   `statusserier.test.ts` (listen), `statusgjentakelse.test.tsx` (boblen,
   listen og angre), `kalenderdatakilde.test.tsx` (gjenopprettingen etter

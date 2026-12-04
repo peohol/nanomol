@@ -432,10 +432,10 @@ describe('angre og gjør om', () => {
   it('en låst forekomst serien løsrev, knyttes til igjen når endringen angres', async () => {
     const henrik = id('Henrik Dahl')
     const start = neste(addDays(iDag, 250), 4)
-    const s = await lagre('adminB', henrik, [del(start, ukentlig([4], { type: 'antall', antall: 3 }))])
+    const s = await lagre('adminB', henrik, [del(start, ukentlig([4], { type: 'antall', antall: 3 }), { status: S_ID.away })])
     const [, d1] = await forekomster(henrik, s.id)
     await p.somServer((tx) => tx.query('update personal.oppforinger set laast = true where medarbeider_id = $1 and dato = $2', [henrik, d1]))
-    const etter = await endre('adminB', (await serien(s.id))!, [del(start, ukentlig([4], { type: 'antall', antall: 3 }), { merknad: 'Ny' })])
+    const etter = await endre('adminB', (await serien(s.id))!, [del(start, ukentlig([4], { type: 'antall', antall: 3 }), { status: S_ID.away, merknad: 'Ny' })])
     expect(unntak(etter)).toEqual([[d1, 'endret']])
     const angret = await endre('adminB', etter, s.deler, { unntak: [] })
     expect(unntak(angret)).toEqual([])
@@ -448,9 +448,66 @@ describe('angre og gjør om', () => {
     expect(loesrevet).toMatchObject({ id: r.id, laast: true })
     expect([loesrevet.serie, loesrevet.merknad]).toEqual([undefined, undefined])
     const igjen = await endre('adminB', gjort, s.deler, { unntak: [] })
-    expect((await rader(henrik, d1!, d1!)).get(d1!)).toMatchObject({ id: r.id, serie: s.id })
+    const knyttet = (await rader(henrik, d1!, d1!)).get(d1!)!
+    expect(knyttet).toMatchObject({ id: r.id, serie: s.id })
+    // Planleggeren tar av låsen og gir et fritak uten å endre innholdet: serien får ingen ny revisjon.
     await p.somServer((tx) => tx.query('update personal.oppforinger set laast = false where medarbeider_id = $1 and dato = $2', [henrik, d1]))
-    await endre('adminB', igjen, [])
+    const ulaast = (await rader(henrik, d1!, d1!, 'arkitektB')).get(d1!)!
+    await p.kall('arkitektB', 'select public.personal_sett_fritak($1, $2, $3, true, $4, $5)', [p.S, henrik, d1, ulaast.revisjon, ulaast.fritak_revisjon])
+    expect((await serien(s.id))!.revisjon).toBe(igjen.revisjon)
+    // Gjør om igjen: den ulåste raden med fritaket løsrives og står, og unntaket peker på den.
+    const gjortIgjen = await endre('adminB', igjen, etter.deler, { unntak: valgte(etter) })
+    expect(gjortIgjen.unntak).toEqual(etter.unntak)
+    const staar = (await rader(henrik, d1!, d1!, 'arkitektB')).get(d1!)!
+    expect(staar).toMatchObject({ id: r.id, fritak: true })
+    expect([staar.laast, staar.serie, staar.merknad]).toEqual([undefined, undefined, undefined])
+    const pekerPaa = await p.somServer((tx) => tx.query<{ oppforing: string }>('select oppforing from personal.statusserieunntak where serie_id = $1 and dato = $2', [s.id, d1]))
+    expect(pekerPaa.rows.map((x) => x.oppforing)).toEqual([r.id])
+    // Angre knytter den til igjen; en endring av cellen før neste gjør om gir serien ny revisjon, så gjør om avvises og cellen står.
+    const tredje = await endre('adminB', gjortIgjen, s.deler, { unntak: [] })
+    const igjenKnyttet = (await rader(henrik, d1!, d1!)).get(d1!)!
+    expect(igjenKnyttet).toMatchObject({ id: r.id, serie: s.id })
+    await sett('adminB', henrik, d1!, S_ID.away, igjenKnyttet.revisjon, { merknad: 'Senere' })
+    expect(await svar('adminB', ENDRE, endreArgs(tredje, etter.deler, { unntak: valgte(etter) }))).toMatch(/^PT409 /)
+    expect((await rader(henrik, d1!, d1!)).get(d1!)).toMatchObject({ id: r.id, merknad: 'Senere' })
+    await endre('adminB', (await serien(s.id))!, [])
+    await sett('adminB', henrik, d1!, null, (await rader(henrik, d1!, d1!)).get(d1!)!.revisjon)
+  })
+
+  it('angre og gjør om gir et hoppet over-unntak tilbake som det var, både ved fortsatt konflikt og når cellen er blitt ledig', async () => {
+    const live = id('Live Rønning')
+    const regel = ukentlig([5])
+    const start = neste(addDays(horisont, -60), 5)
+    const lagret = await lagre('adminB', live, [del(start, regel)])
+    // Utvidelsen møter en opptatt fredag og hopper over den.
+    const grense = await tilbake(lagret.id, 20)
+    const d = (await datoer(start, regel, addDays(grense, 1), horisont))[0]!
+    await sett('adminB', live, d, S_ID.vacation)
+    await utvid()
+    const s = (await serien(lagret.id))!
+    expect(unntak(s)).toEqual([[d, 'hoppet_over']])
+    const grunn = s.unntak[0]!.grunn
+    expect(grunn).toMatch(/Ferie/)
+    // En vanlig endring vurderer datoen på nytt: konflikt, og brukeren velger den bort.
+    const ny = [del(start, regel, { merknad: 'Ny' })]
+    expect(konflikterFra((await p.feil('adminB', ENDRE, endreArgs(s, ny)))?.detail).map((k) => k.dato)).toEqual([d])
+    const etter = await endre('adminB', s, ny, { utelat: [d] })
+    expect(unntak(etter)).toEqual([[d, 'utelatt']])
+    // Angre: hoppet over igjen, med den samme grunnen; gjør om: utelatt igjen.
+    const angret = await endre('adminB', etter, s.deler, { unntak: valgte(s) })
+    expect(angret.unntak).toEqual(s.unntak)
+    const gjort = await endre('adminB', angret, ny, { unntak: valgte(etter) })
+    expect(gjort.unntak).toEqual(etter.unntak)
+    // Cellen blir ledig; angre gir fortsatt unntaket tilbake, og ingen forekomst skrives der.
+    await sett('adminB', live, d, null, (await rader(live, d, d)).get(d)!.revisjon)
+    const angretIgjen = await endre('adminB', gjort, s.deler, { unntak: valgte(s) })
+    expect(angretIgjen.unntak).toEqual(s.unntak)
+    expect((await rader(live, d, d)).get(d)).toBeUndefined()
+    // En vanlig endring etterpå vurderer datoen på nytt og skriver forekomsten.
+    const vanlig = await endre('adminB', angretIgjen, ny)
+    expect(unntak(vanlig)).toEqual([])
+    expect((await rader(live, d, d)).get(d)).toMatchObject({ serie: s.id, merknad: 'Ny' })
+    await endre('adminB', vanlig, [])
   })
 })
 
