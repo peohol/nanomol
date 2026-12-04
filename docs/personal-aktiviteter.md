@@ -673,7 +673,8 @@ aktiviteter.
   medlem. Ingen systemarkitektvei.
 - **Eierskap:** en overføring fra en dato deler serien der (som «Denne og
   alle fremtidige») med ny eier på den nye raden, i én logget
-  transaksjon. Ved kontosletting nulles eieren, og lokal administrator
+  transaksjon. Ved kontosletting nulles eieren, kontoen anonymiseres også
+  i loggen (aktøren og før- og etterbildene), og lokal administrator
   forvalter serien.
 - **Lesing:** `public.personal_aktiviteter(fagmiljø, fra, til)` gir bare
   forekomstene som angår «meg» (kalender, Mine aktiviteter, dashboard);
@@ -692,9 +693,10 @@ aktiviteter.
   administrator, og en som ikke administrerer hele roten, ser bare
   føringene der egne segmenter endret seg. Angre og gjør om er
   `public.personal_angre_aktivitet(fagmiljo, logg)`: den setter roten
-  tilbake til tilstanden før eller etter føringen, og avvises (`PT409`)
-  når roten er endret siden, når endringen gjaldt en dato før i dag, eller
-  når den innloggede mangler myndigheten.
+  tilbake til tilstanden før eller etter føringen, og avvises med `PT409`
+  når roten er endret siden, `22023` når endringen gjaldt en dato før i
+  dag, `42501` når den innloggede mangler myndigheten, og `P0002` for en
+  ukjent føring.
 - **Kategorier** er rader per omfang med stabile nøkler (`mote`,
   `sosialt`, `paaminnelse`, `informasjon`), navn, ikon fra appens
   ikonregister, rekkefølge og `aktiv`.
