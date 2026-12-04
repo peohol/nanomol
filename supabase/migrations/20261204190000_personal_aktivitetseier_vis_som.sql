@@ -16,9 +16,17 @@
 -- viser (`personal.aktivitetsident`). Utenfor et testmiljø, og uten «Vis som»,
 -- er identiteten kontoen, som før. Rollen fra «Vis som» gjaldt alt.
 --
--- Eierskapet overføres fortsatt til en konto: når kontoen endres, glemmes
--- medarbeideren (utløseren under). Funksjonene som avgjør myndigheten eller
--- skriver eieren, erstattes med den samme koden, bortsett fra eierskapet.
+-- Eierskapet overføres til en konto (identiteten kontoen alene), også fra den
+-- samme kontoen «som» en medarbeider: overføringen sammenligner identiteter og
+-- glemmer medarbeideren i alt den overfører. Endres kontoen ellers (kontoen
+-- slettes), glemmes medarbeideren av utløseren under. Funksjonene som avgjør
+-- myndigheten eller skriver eieren, erstattes med den samme koden, bortsett
+-- fra eierskapet.
+--
+-- Aktivitetene som finnes fra før, gjettes ikke om: de har ingen medarbeider,
+-- så kontoen som laget dem eier dem uten «Vis som»-medarbeider (rollen kan
+-- fortsatt senkes), og den lokale administratoren forvalter dem og kan
+-- overføre dem.
 
 -- --- Kolonnen ------------------------------------------------------------------------
 
@@ -704,6 +712,115 @@ begin
 end;
 $$;
 
+create or replace function personal.lagre_aktivitet(n personal.aktivitetsserier)
+returns personal.aktivitetsserier
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  ut personal.aktivitetsserier;
+begin
+  delete from personal.aktivitetsunntak u
+  where u.serie_id = n.id and u.art <> 'utlost' and (n.regel is null or not personal.er_aktivitetsdato(n, u.dato));
+  update personal.aktivitetsserier x
+  set kategori_id = n.kategori_id, tittel = n.tittel, beskrivelse = n.beskrivelse, start = n.start,
+    gyldig_fra = n.gyldig_fra, slutt = n.slutt, dager = n.dager, fra_min = n.fra_min, til_min = n.til_min,
+    regel = n.regel, malgruppe = n.malgruppe, eier = n.eier, eier_som = n.eier_som, endret_av = n.endret_av, endret_kl = n.endret_kl
+  where x.id = n.id
+  returning * into ut;
+  return ut;
+end;
+$$;
+
+create or replace function public.personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  i_dag date;
+  s personal.aktivitetsserier;
+  m personal.aktivitetsserier;
+  n personal.aktivitetsserier;
+  seg personal.aktivitetsserier;
+  f record;
+  foer jsonb;
+  d date;
+begin
+  perform personal.krev_skrivetilgang(personal_overfor_aktivitet.fagmiljo, 'transferActivity');
+  perform intern.krev_funksjon('personal-aktiviteter', personal_overfor_aktivitet.fagmiljo);
+  s := personal.las_aktivitet(personal_overfor_aktivitet.fagmiljo, personal_overfor_aktivitet.serie, personal_overfor_aktivitet.revisjon);
+  i_dag := personal.i_dag(personal_overfor_aktivitet.fagmiljo);
+  if personal_overfor_aktivitet.fra is null or personal_overfor_aktivitet.fra < i_dag then
+    raise exception 'Eierskapet kan overføres fra i dag eller senere.' using errcode = '22023';
+  end if;
+  if personal_overfor_aktivitet.ny_eier is null
+     or not intern.er_eget_medlem_i(personal_overfor_aktivitet.fagmiljo, personal_overfor_aktivitet.ny_eier)
+     or personal.rolle(personal_overfor_aktivitet.fagmiljo, personal_overfor_aktivitet.ny_eier) is null
+     or not intern.funksjon_tilgjengelig('personal-aktiviteter', personal_overfor_aktivitet.fagmiljo, personal_overfor_aktivitet.ny_eier) then
+    raise exception 'Den nye eieren må være et aktivt medlem med aktivitetene i fagmiljøet.' using errcode = '22023';
+  end if;
+  foer := personal.rot_json(s.rot, false);
+  if s.regel is null then
+    if s.start < personal_overfor_aktivitet.fra then
+      raise exception 'Aktiviteten er før datoen og kan ikke overføres.' using errcode = '22023';
+    end if;
+    -- Etter eieridentiteten: kontoen «som» en medarbeider er en annen eier enn kontoen alene.
+    if personal_overfor_aktivitet.ny_eier is not distinct from personal.eierident(s.eier, s.eier_som) then
+      raise exception 'Aktiviteten har alt den eieren.' using errcode = '22023';
+    end if;
+    n := s;
+    d := s.start;
+  else
+    d := personal_overfor_aktivitet.fra;
+    m := personal.segment_fra(s, d);
+    -- Forekomstene fra datoen som ikke alt har den nye eieren: delene fra
+    -- delen med datoen, radene som står for seg selv, og de som er flyttet
+    -- fra før datoen.
+    if not exists (
+      select 1 from personal.aktivitetsserier y
+      where y.rot = s.rot and personal.eierident(y.eier, y.eier_som) is distinct from personal_overfor_aktivitet.ny_eier
+        and ((y.opprinnelig is null and m.id is not null and coalesce(y.gyldig_fra, y.start) >= coalesce(m.gyldig_fra, m.start))
+          or (y.opprinnelig is not null and y.start >= d))
+    ) and not exists (
+      select 1 from personal.flyttet_over(s, d) fo where fo.etter and personal.eierident((fo.serie).eier, (fo.serie).eier_som) is distinct from personal_overfor_aktivitet.ny_eier
+    ) then
+      raise exception '%', case when m.id is null and not exists (select 1 from personal.flyttet_over(s, d) fo where fo.etter)
+          and not exists (select 1 from personal.aktivitetsserier y where y.rot = s.rot and y.opprinnelig is not null and y.start >= d)
+        then 'Serien har ingen forekomster fra datoen.' else 'Aktiviteten har alt den eieren.' end using errcode = '22023';
+    end if;
+    -- Den faktiske datoen avgjør eieren til en flyttet forekomst.
+    for f in select * from personal.flyttet_over(s, d) loop
+      perform personal.los_forekomst(f.serie, f.dato, case when f.etter then personal_overfor_aktivitet.ny_eier else (f.serie).eier end);
+    end loop;
+    update personal.aktivitetsserier x
+    set eier = personal_overfor_aktivitet.ny_eier, eier_som = null, endret_av = (select auth.uid()), endret_kl = now()
+    where x.rot = s.rot and x.opprinnelig is not null and x.start >= d;
+    if m.id is not null then
+      for seg in select * from personal.senere_segmenter(m) loop
+        seg.eier := personal_overfor_aktivitet.ny_eier;
+        seg.eier_som := null;
+        seg.endret_av := (select auth.uid());
+        seg.endret_kl := now();
+        perform personal.lagre_aktivitet(seg);
+      end loop;
+      n := personal.del_aktivitet((select x from personal.aktivitetsserier x where x.id = m.id), d);
+    end if;
+  end if;
+  if n.id is not null then
+    n.eier := personal_overfor_aktivitet.ny_eier;
+    n.eier_som := null;
+    n.endret_av := (select auth.uid());
+    n.endret_kl := now();
+    n := personal.lagre_aktivitet(n);
+  end if;
+  return personal.logg_aktivitet(personal_overfor_aktivitet.fagmiljo, s.rot, 'overfort', case when s.regel is null then null else 'fremtidige' end, d, foer);
+end;
+$$;
+
 create or replace function personal.radinnhold(e jsonb)
 returns jsonb
 language sql
@@ -713,7 +830,8 @@ as $$
   select case when e is null then null else
     (e - array['revisjon', 'endret_kl', 'grense']) || jsonb_build_object(
       'kategori', e -> 'kategori' ->> 'nokkel',
-      'eier', (e -> 'eier') - 'navn',
+      -- Et objekt `{id, som?}`, eller JSON null (ingen eier, kontoen er slettet).
+      'eier', case when jsonb_typeof(e -> 'eier') = 'object' then (e -> 'eier') - 'navn' end,
       'opprettet_av', e -> 'opprettet_av' ->> 'id',
       'unntak', coalesce((
         select jsonb_agg(u || jsonb_build_object('kategori', u -> 'kategori' ->> 'nokkel') order by u ->> 'dato')
