@@ -1,0 +1,14 @@
+{
+  "id": "20261204-035509-7b93e1",
+  "semver": "patch",
+  "opprettet": "2026-12-04T03:55:09Z",
+  "sammendrag": "Plan for videre utvikling av personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Planlagt gjentakende statuser, felles aktiviteter og bredere årsvisning før videre pilot. Ingen endring i appens funksjoner ennå."
+  ],
+  "bareSystemarkitekter": true
+}
