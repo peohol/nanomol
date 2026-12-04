@@ -551,7 +551,16 @@ aktiviteter.
   segmentene frem til den grensen, og overføring fra en dato gir dem den
   nye eieren. Omfang, eierskap, sletting og rydding regnes
   etter den faktiske datoen til en flyttet forekomst; en avholdt flyttet
-  forekomst blir hos den gamle eieren.
+  forekomst blir hos den gamle eieren. «Denne og alle fremtidige» gjelder
+  fra datoen den åpnede forekomsten faktisk har, også når den er flyttet,
+  og «Hele serien» fra i dag; klienten sender den opprinnelige datoen også
+  for «Hele serien». Med samme gjentakelse og dato endres bare feltene
+  brukeren endret, også i flyttede forekomster og i rader som står for seg
+  selv i omfanget; har delen ingen forekomst fra datoen, avvises en ny
+  gjentakelse (`22023`). Domenet gir de lovlige omfangene
+  (`tillatteOmfang(gjentas, dato, iDag)` i `_delt/personal/aktiviteter.ts`):
+  ingen før i dag, alle tre for en serie og bare «Hele» for en enkelt
+  aktivitet.
 
 ### 9.4 Gjentakende statuser (A2)
 
@@ -669,11 +678,19 @@ aktiviteter.
 - **Serie** (`personal.aktivitetsserier`): omfang, kategori, tittel
   (1–80 tegn), beskrivelse (høyst 2000), startdato, antall dager (1–31),
   tidsrom eller heldag, regel (tom for en enkelt aktivitet), målgruppe,
-  `eier` og `opprettet_av` (kontoer) og `rot`. Roten har én revisjon for
-  alle segmentene (1 etter opprettelsen); hver kommando låser hele roten,
-  og `PT409` gjelder enhver endring i den siden klienten så. Unntak per
-  `(serie, opprinnelig dato)`: `slettet` eller `endret` med overstyrte
-  felt. Tekstene kontrolleres som merknadene (fødselsnummerlignende
+  `eier` og `opprettet_av` (kontoer) og `rot`. Roten har én varig
+  revisjon for alle segmentene i `personal.aktivitetsrotter(rot,
+  revisjon)` (1 etter opprettelsen): hver kommando låser rotraden først
+  og så radene, revisjonen stiger ved hver kommando og står også når alle
+  radene er borte (opprett, angre og gjør om gir 3, og et kall med 1 gir
+  `PT409`), og `PT409` gjelder enhver endring i roten siden klienten så.
+  Seriene har ingen egen revisjon. Unntak per `(serie, opprinnelig dato)`:
+  `slettet`, `endret` med overstyrte felt, eller `utlost`, en brukt
+  identitet (forekomsten står for seg selv eller er ryddet bort) som aldri
+  regnes ut igjen, følger med gjennom delinger og nye gjentakelser og ikke
+  kan gjenopprettes (`22023`). `personal.krev_rotinvariant` kjører før
+  hver loggføring: ingen segmenter overlapper, og en identitet som står
+  for seg selv, regnes ikke også ut (`23514`). Tekstene kontrolleres som merknadene (fødselsnummerlignende
   innhold avvises).
 - **Målgruppe** (JSON): `{ "type": "alle" }`,
   `{ "type": "stillinger", "stillinger": [<stilling-ID>] }` eller
@@ -706,11 +723,13 @@ aktiviteter.
   hvem, når, handling, før og etter; leses av eieren og lokal
   administrator, og en som ikke administrerer hele roten, ser bare
   føringene der egne segmenter endret seg. Angre og gjør om er
-  `public.personal_angre_aktivitet(fagmiljo, logg)`: den setter roten
-  tilbake til tilstanden før eller etter føringen, og avvises med `PT409`
-  når roten er endret siden, `22023` når endringen gjaldt en dato før i
-  dag, `42501` når den innloggede mangler myndigheten, og `P0002` for en
-  ukjent føring.
+  `public.personal_angre_aktivitet(fagmiljo, logg)`: den setter tilbake
+  bare radene føringen rørte, til tilstanden før eller etter den. Hver
+  rad må stå som føringen etterlot den (`PT409` ellers), og den innloggede
+  må ha myndighet over hver (`42501`). Flere steg kan angres etter
+  hverandre. Bryter resultatet invarianten for roten, gir det `PT409`;
+  `22023` når endringen gjaldt en dato før i dag, og `P0002` for en ukjent
+  føring.
 - **Kategorier** er rader per omfang med stabile nøkler (`mote`,
   `sosialt`, `paaminnelse`, `informasjon`), navn, ikon fra appens
   ikonregister, rekkefølge og `aktiv`.
