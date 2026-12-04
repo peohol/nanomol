@@ -82,6 +82,11 @@ interface Kontekst {
   paaminnelsesversjon: string
   /** Stempelet for grunnlaget virkningen regnes ut fra (`personal_virkningsgrunnlag`, P4e). */
   stempel: string
+  /**
+   * En ukentlig aktivitet kollegaen (den laveste rollen) eier (#701, B1): serien, revisjonen, roten, en kommende
+   * forekomst og en forekomst som er slettet for seg (et unntak), og en annen eier å overføre til.
+   */
+  aktivitet: { serie: string; revisjon: number; rot: string; dato: string; unntak: string; nyEier: string }
 }
 
 interface Inngang {
@@ -218,13 +223,74 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, k.publisering],
     endrer: ['publiseringer', 'vaktplaner'],
   },
+  // #701 (B1): de felles aktivitetene. Alle rollene oppretter og administrerer egne; eierskapet avgjør resten.
+  'personal_aktiviteter(fagmiljo uuid, fra date, til date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 30)],
+    svar: (a: unknown[]) => Array.isArray(a),
+  },
+  'personal_aktivitetsserier(fagmiljo uuid, fra date, til date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 30)],
+    svar: (a: { serier: { id: string }[]; kan: { administrere_alle: boolean } }, k) =>
+      a.serier.some((x) => x.id === k.aktivitet.serie) && a.kan.administrere_alle === false,
+  },
+  'personal_aktivitetslogg(fagmiljo uuid, rot uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.rot],
+    svar: (l: { handling: string }[]) => l.map((x) => x.handling).join() === 'opprettet,slettet',
+  },
+  'personal_opprett_aktivitet(fagmiljo uuid, aktivitet jsonb)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify(aktivitet(k.dag, 'Opprettet i prøven'))],
+    endrer: ['aktivitetsserier', 'aktivitetslogg'],
+  },
+  'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, 'bare_denne', k.aktivitet.dato, JSON.stringify(aktivitet(k.aktivitet.dato, 'Endret'))],
+    endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+  },
+  'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, 'bare_denne', k.aktivitet.dato],
+    endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+  },
+  'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.unntak],
+    endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+  },
+  'personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.dato, k.aktivitet.nyEier],
+    endrer: ['aktivitetsserier', 'aktivitetslogg'],
+  },
 }
+
+/** En aktivitet for alle i fagmiljøet, som kommandoene tar imot den. */
+const aktivitet = (dato: string, tittel: string) => ({
+  kategori: 'mote',
+  tittel,
+  beskrivelse: null,
+  start: dato,
+  dager: 1,
+  fra: 540,
+  til: 600,
+  regel: null,
+  malgruppe: { type: 'alle' },
+})
 
 /**
  * Bevisste forretningsfeil: den laveste rollen kommer gjennom tilgangen og får akkurat denne feilen, ikke en
  * tilgangsfeil, og ingenting endres.
  */
 const FORRETNINGSFEIL: { signatur: string; hva: string; argumenter: (k: Kontekst) => unknown[]; kode: string }[] = [
+  {
+    signatur: 'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)',
+    hva: 'en eldre revisjon av aktiviteten',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon - 1, 'bare_denne', k.aktivitet.dato, JSON.stringify(aktivitet(k.aktivitet.dato, 'Endret'))],
+    kode: 'PT409',
+  },
   {
     signatur: 'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)',
     hva: 'feil antall udekkede bekreftet',
@@ -384,6 +450,22 @@ async function kode(person: string | null, sql: string, argumenter: unknown[]): 
   return (await feilFra(() => som(p.db, person, (tx) => tx.query(sql, argumenter))))?.code ?? null
 }
 
+/**
+ * En ukentlig aktivitet kollegaen eier (fem uker fra prøvedagen), med den andre forekomsten slettet for seg, så
+ * kommandoene har en serie, en kommende forekomst og et unntak (#701).
+ */
+async function kollegaensAktivitet(fagmiljo: string, kollega: string, nyEier: string): Promise<Kontekst['aktivitet']> {
+  const dag = dagene().prove
+  const ukedag = ((new Date(`${dag}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
+  const s = await p.kall<{ id: string; rot: string; revisjon: number }>(kollega, 'select public.personal_opprett_aktivitet($1, $2)', [
+    fagmiljo,
+    JSON.stringify({ ...aktivitet(dag, 'Kollegaens møte'), regel: { frekvens: 'uke', intervall: 1, ukedager: [ukedag], slutt: { type: 'antall', antall: 5 } } }),
+  ])
+  const unntak = addDays(dag, 7)
+  const [etter] = await p.kall<{ revisjon: number }[]>(kollega, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [fagmiljo, s.id, s.revisjon, 'bare_denne', unntak])
+  return { serie: s.id, revisjon: etter!.revisjon, rot: s.rot, dato: addDays(dag, 14), unntak, nyEier }
+}
+
 /** Leser det argumentene trenger i fagmiljøet, som den lokale administratoren, planleggeren og kollegaen. */
 async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, kollega: string, annen: string, medlem: string): Promise<Kontekst> {
   const g = await grunnlag(p, admin, fagmiljo)
@@ -410,6 +492,7 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
     oppsett: { enhet: { timeZone: g.enhet!.timeZone, workYearStartMonth: g.enhet!.workYearStartMonth, hideWeekendsByDefault: g.enhet!.hideWeekendsByDefault }, regler: gjeldende },
     paaminnelsesversjon: (await p.kall<{ versjon: string }>(kollega, 'select public.personal_paaminnelser($1)', [fagmiljo])).versjon,
     stempel: (await p.kall<{ stempel: string }>(admin, 'select public.personal_virkningsgrunnlag($1)', [fagmiljo])).stempel,
+    aktivitet: await kollegaensAktivitet(fagmiljo, kollega, planlegger),
   }
 }
 
@@ -444,6 +527,11 @@ beforeAll(async () => {
     planleggere: ['planR'],
   })
   await settPublisertTil(p, null, q.id)
+  // #701: aktivitetene på i Q, med en syntetisk godkjenning.
+  await p.somServer((tx) =>
+    tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal-aktiviteter', $1, 'Syntetisk godkjenning i testen')`, [q.id]),
+  )
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'Syntetisk fagmiljø i testen')`, [q.id])
   const gQ = await grunnlag(p, q.konto.adminQ, q.id)
   const medarbeider = (fornavn: string) => gQ.medarbeidere.find((m) => m.navn.startsWith(fornavn))!.id
   await p.kall(q.konto.adminQ, 'select public.personal_endre_kalender($1, $2)', [
@@ -488,6 +576,7 @@ beforeAll(async () => {
 
   // Sandkasse: testmiljøet, med de syntetiske medarbeiderne og «Vis som».
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   await settPublisertTil(p, null)
   const gS = await grunnlag(p, 'arkitektB')

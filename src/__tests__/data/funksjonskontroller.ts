@@ -275,6 +275,15 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // #643 (P4e): grunnlaget for virkningen av et nytt oppsett, og lagringen når grunnlaget er det samme.
   'personal_virkningsgrunnlag(fagmiljo uuid)': 'personal',
   'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)': 'personal',
+  // #701 (B1): de felles aktivitetene, med funksjonen `personal-aktiviteter` i tillegg (`personal.krev_aktivitetstilgang`).
+  'personal_aktiviteter(fagmiljo uuid, fra date, til date)': 'personal',
+  'personal_aktivitetslogg(fagmiljo uuid, rot uuid)': 'personal',
+  'personal_aktivitetsserier(fagmiljo uuid, fra date, til date)': 'personal',
+  'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)': 'personal',
+  'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)': 'personal',
+  'personal_opprett_aktivitet(fagmiljo uuid, aktivitet jsonb)': 'personal',
+  'personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)': 'personal',
+  'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)': 'personal',
   'mine_grupper()': 'gruppemyndighet',
   'mine_lesbare_fagmiljoer()': 'eier',
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).

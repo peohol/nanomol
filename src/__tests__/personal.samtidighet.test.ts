@@ -42,6 +42,11 @@
  * gjør at lagringen venter og avvises (`PT412`); en endring som kommer etter,
  * venter på lagringen og kontrolleres mot de nye reglene.
  *
+ * #701: to endringer av den samme felles aktiviteten fra den samme revisjonen
+ * (hele serien, en deling mot én forekomst, en overføring mot eierens endring)
+ * gir konflikt (`PT409`) uten tap eller dubletter, og en endring som venter på
+ * at medlemskapet, administratorrollen eller aktivitetene fjernes, avvises.
+ *
  * Bare syntetiske kontoer og medarbeidere, i syntetiske fagmiljøer.
  */
 import { INTERN_AUTH_DOMENE } from '@delt/brukernavn'
@@ -1380,6 +1385,136 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       const revisjon = Number(psql(db, `select revisjon from personal.oppforinger where medarbeider_id = '${kollega()}' and dato = '${dato}'`))
       await samtidigLagring(db, 'lagringen', DAGEN_FOER, null, revisjon)
       expect(planlagt(db)).toBe('')
+    }, 30_000)
+  })
+
+  // Felles aktiviteter (#701, docs/personal-aktiviteter.md §9.5): en kommando låser serieraden den gjelder
+  // (`personal.las_aktivitet`), så to endringer av den samme serien fra den samme revisjonen gir konflikt, og en
+  // endring som venter på en tilgangsendring eller på at aktivitetene slås av, kontrolleres etter den.
+  describe('når to endrer den samme aktiviteten, eller tilgangen endres, samtidig (#701)', () => {
+    /** En ny database med aktivitetene på i Sandkasse og en ukentlig aktivitet planlegger 1 eier, fire tirsdager fra `dato`. */
+    function aktivitetsdatabase(): { db: string; serie: string } {
+      const db = nyDatabase()
+      psql(
+        db,
+        `begin;
+         select set_config('ousfar.tilgangsgrunn', 'Aktivitetene på i testmiljøet for samtidighetstesten', true);
+         insert into public.funksjonsbrytere (funksjon, fagmiljo_id, tilstand) values ('personal-aktiviteter', ${S}, 'på')
+           on conflict on constraint funksjonsbrytere_pkey do update set tilstand = excluded.tilstand;
+         commit;
+         begin; ${som(KONTO.planlegger1)} select public.personal_opprett_aktivitet(${S}, '${JSON.stringify(aktiviteten('Fagmøte'))}'); commit;`,
+      )
+      return { db, serie: psql(db, `select id from personal.aktivitetsserier where fagmiljo_id = ${S}`) }
+    }
+    const aktiviteten = (tittel: string, start = dato) => ({
+      kategori: 'mote',
+      tittel,
+      beskrivelse: null,
+      start,
+      dager: 1,
+      fra: 9 * 60,
+      til: 10 * 60,
+      regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall: 4 } },
+      malgruppe: { type: 'alle' },
+    })
+    const endreAktivitet = (bruker: string, serie: string, omfang: string, fra: string | null, tittel: string) =>
+      `${som(bruker)} select public.personal_endre_aktivitet(${S}, '${serie}', 1, '${omfang}', ${fra ? `'${fra}'` : 'null'}, '${JSON.stringify(aktiviteten(tittel, fra ?? dato))}');`
+    const overforAktivitet = (bruker: string, serie: string, fra: string) =>
+      `${som(bruker)} select public.personal_overfor_aktivitet(${S}, '${serie}', 1, '${fra}', '${KONTO.planlegger2}');`
+    /** Segmentene: tittel, eier og revisjon, i rekkefølge. */
+    const segmenter = (db: string) =>
+      JSON.parse(
+        psql(
+          db,
+          `select coalesce(json_agg(json_build_object('tittel', tittel, 'eier', eier, 'gyldig_fra', gyldig_fra) order by coalesce(gyldig_fra, start)), '[]')
+           from personal.aktivitetsserier where fagmiljo_id = ${S}`,
+        ),
+      ) as { tittel: string; eier: string | null; gyldig_fra: string | null }[]
+    /** Forekomstene de fire ukene, med unntakene (`personal.aktivitetsforekomster`). */
+    const forekomster = (db: string) =>
+      psql(db, `select string_agg(dato || ' ' || tittel, ',' order by dato) from personal.aktivitetsforekomster(${S}, '${dato}', '${addDays(dato, 27)}')`)
+    const uker = [0, 7, 14, 21].map((d) => addDays(dato, d))
+
+    it('gir konflikt, ikke tap, når eieren og den lokale administratoren endrer hele serien fra den samme revisjonen', async () => {
+      const { db, serie } = aktivitetsdatabase()
+      const r = await samtidig(db, 'read committed', endreAktivitet(KONTO.planlegger1, serie, 'hele', null, 'Eierens'), endreAktivitet(KONTO.admin, serie, 'hele', null, 'Administratorens'))
+      expect(r.steg).toBe('PT409')
+      expect(segmenter(db).map((x) => x.tittel)).toEqual(['Eierens'])
+      expect(forekomster(db)).toBe(uker.map((d) => `${d} Eierens`).join(','))
+    }, 30_000)
+
+    it('gir konflikt, uten dubletter, når eieren deler serien og den lokale administratoren endrer bare én forekomst', async () => {
+      const { db, serie } = aktivitetsdatabase()
+      const r = await samtidig(
+        db,
+        'read committed',
+        endreAktivitet(KONTO.planlegger1, serie, 'fremtidige', uker[2]!, 'Fra uke tre'),
+        endreAktivitet(KONTO.admin, serie, 'bare_denne', uker[3]!, 'Bare uke fire'),
+      )
+      expect(r.steg).toBe('PT409')
+      expect(segmenter(db).map((x) => x.tittel)).toEqual(['Fagmøte', 'Fra uke tre'])
+      expect(psql(db, `select count(*) from personal.aktivitetsunntak`)).toBe('0')
+      expect(forekomster(db)).toBe([`${uker[0]} Fagmøte`, `${uker[1]} Fagmøte`, `${uker[2]} Fra uke tre`, `${uker[3]} Fra uke tre`].join(','))
+    }, 30_000)
+
+    it('gir konflikt når eieren endrer serien mens den lokale administratoren overfører den, i begge rekkefølger', async () => {
+      for (const forst of ['overføringen', 'endringen'] as const) {
+        const { db, serie } = aktivitetsdatabase()
+        const overforing = overforAktivitet(KONTO.admin, serie, uker[1]!)
+        const endring = endreAktivitet(KONTO.planlegger1, serie, 'hele', null, 'Eierens')
+        const r = await samtidig(db, 'read committed', forst === 'overføringen' ? overforing : endring, forst === 'overføringen' ? endring : overforing)
+        expect(r.steg, forst).toBe('PT409')
+        if (forst === 'overføringen') {
+          expect(segmenter(db).map((x) => [x.tittel, x.eier]), forst).toEqual([
+            ['Fagmøte', KONTO.planlegger1],
+            ['Fagmøte', KONTO.planlegger2],
+          ])
+        } else {
+          expect(segmenter(db).map((x) => [x.tittel, x.eier]), forst).toEqual([['Eierens', KONTO.planlegger1]])
+        }
+        expect(psql(db, `select count(*) from personal.aktivitetslogg`), forst).toBe('2')
+      }
+    }, 60_000)
+
+    it('venter med eierens endring, og skjuler funksjonen når medlemskapet er avsluttet', async () => {
+      const { db, serie } = aktivitetsdatabase()
+      const r = await samtidig(db, 'read committed', avsluttMedlemskap(KONTO.planlegger1), endreAktivitet(KONTO.planlegger1, serie, 'hele', null, 'Etter avsluttet medlemskap'))
+      expect(r.steg).toBe('P0002')
+      expect(segmenter(db).map((x) => x.tittel)).toEqual(['Fagmøte'])
+    }, 30_000)
+
+    it('venter med overføringen, og avviser den når administratorrollen er fjernet', async () => {
+      const { db, serie } = aktivitetsdatabase()
+      giAdmin(db, KONTO.planlegger2)
+      const r = await samtidig(db, 'read committed', fjernAdmin(KONTO.admin), overforAktivitet(KONTO.admin, serie, uker[1]!))
+      expect(r.steg).toBe('42501')
+      expect(segmenter(db).map((x) => x.eier)).toEqual([KONTO.planlegger1])
+    }, 30_000)
+
+    it('venter med en ny aktivitet, og skjuler funksjonen når aktivitetene slås av', async () => {
+      const { db } = aktivitetsdatabase()
+      const r = await samtidig(
+        db,
+        'read committed',
+        `select intern.las_tilgang(null, 'Syntetisk test: aktivitetene slått av');
+         update public.funksjonsbrytere set tilstand = 'av' where funksjon = 'personal-aktiviteter' and fagmiljo_id = ${S};`,
+        `${som(KONTO.planlegger2)} select public.personal_opprett_aktivitet(${S}, '${JSON.stringify(aktiviteten('For sent'))}');`,
+      )
+      expect(r.steg).toBe('P0002')
+      expect(segmenter(db).map((x) => x.tittel)).toEqual(['Fagmøte'])
+    }, 30_000)
+
+    it('stopper endringen i repeatable read (25001)', async () => {
+      const { db, serie } = aktivitetsdatabase()
+      const en = new Okt(db)
+      try {
+        expect(await en.kjor('begin isolation level repeatable read;')).toBe('00000')
+        expect(await en.kjor(endreAktivitet(KONTO.planlegger1, serie, 'hele', null, 'Uten lås'))).toBe('25001')
+        await en.kjor('rollback;')
+      } finally {
+        en.avslutt()
+      }
+      expect(segmenter(db).map((x) => x.tittel)).toEqual(['Fagmøte'])
     }, 30_000)
   })
 

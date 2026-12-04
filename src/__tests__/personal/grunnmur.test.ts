@@ -42,7 +42,20 @@ describe('funksjonen og rollene', () => {
 
   it('har den samme policytabellen i databasen som i domenet', async () => {
     // Alle handlingene unntatt demooperasjonen, som bare finnes i prototypen. P3: `editOwnStatus` (K-TIL-6).
-    const handlinger: Action[] = ['view', 'editOwnStatus', 'editCalendar', 'editPeople', 'editDutyShare', 'editRules', 'manageExemption', 'managePlanners']
+    // #701 (B1): aktivitetene.
+    const handlinger: Action[] = [
+      'view',
+      'editOwnStatus',
+      'editCalendar',
+      'editPeople',
+      'editDutyShare',
+      'editRules',
+      'manageExemption',
+      'managePlanners',
+      'createActivity',
+      'manageActivities',
+      'transferActivity',
+    ]
     for (const rolle of ROLES) {
       for (const h of handlinger) {
         const iDb = (await p.db.query<{ k: boolean }>('select personal.kan($1, $2) as k', [rolle === 'outsideArchitect' ? null : rolle, h])).rows[0]!.k

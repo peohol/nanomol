@@ -38,13 +38,35 @@ export type Action =
   | 'manageExemption'
   /** Utpeke og fjerne vaktplanansvarlige (B3, docs/personal.md §8.4). */
   | 'managePlanners'
+  /**
+   * Opprette felles aktiviteter, og administrere dem en selv eier
+   * (docs/personal-aktiviteter.md §3.3). Eierens rett følger av eierskapet.
+   */
+  | 'createActivity'
+  /** Administrere alle felles aktiviteter i fagmiljøet. */
+  | 'manageActivities'
+  /** Overføre eierskapet til en felles aktivitet. */
+  | 'transferActivity'
   /** Tilbakestille hele prototypen til eksempeldata. Demooperasjon som bare finnes i prototypen. */
   | 'resetDemo';
 
 const MATRIX: Record<Role, ReadonlySet<Action>> = {
-  reader: new Set(['view', 'editOwnStatus']),
-  planner: new Set(['view', 'editOwnStatus', 'editCalendar', 'editPeople', 'editDutyShare', 'resetDemo']),
-  localAdmin: new Set(['view', 'editOwnStatus', 'editCalendar', 'editPeople', 'editDutyShare', 'editRules', 'manageExemption', 'managePlanners', 'resetDemo']),
+  reader: new Set(['view', 'editOwnStatus', 'createActivity']),
+  planner: new Set(['view', 'editOwnStatus', 'editCalendar', 'editPeople', 'editDutyShare', 'createActivity', 'resetDemo']),
+  localAdmin: new Set([
+    'view',
+    'editOwnStatus',
+    'editCalendar',
+    'editPeople',
+    'editDutyShare',
+    'editRules',
+    'manageExemption',
+    'managePlanners',
+    'createActivity',
+    'manageActivities',
+    'transferActivity',
+    'resetDemo',
+  ]),
   outsideArchitect: new Set([]),
 };
 
@@ -93,6 +115,9 @@ const ACTION_TEXT: Record<Action, string> = {
   editRules: 'endre statuser og regler',
   manageExemption: 'innvilge eller trekke tilbake administrativt vaktfritak',
   managePlanners: 'utpeke vaktplanansvarlige',
+  createActivity: 'opprette felles aktiviteter',
+  manageActivities: 'administrere alle felles aktiviteter',
+  transferActivity: 'overføre eierskap til felles aktiviteter',
   resetDemo: 'tilbakestille prototypen',
 };
 
