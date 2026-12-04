@@ -541,8 +541,15 @@ aktiviteter.
   ved lagring), `slettet`, `endret` (raden er løsrevet fra serien) og
   `hoppet_over` (datoen var opptatt eller ugyldig da den kom innenfor
   horisonten).
-- Horisonten flyttes frem daglig av `personal.utvid_statusserier()`
+- Horisonten flyttes frem hver time av `personal.utvid_statusserier()`
   (pg_cron i Supabase, kalt direkte i testene) og ved hver seriekommando.
+- **Planlegging innenfor horisonten:** fordelingen (forslag og kladd)
+  godtar bare perioder som slutter senest i dag + 366 dager, så en serie
+  aldri er usynlig for den. Lengden står én gang i domenet
+  (`SERIEHORISONT_DAGER` i `_delt/personal/statusserier.ts`), brukes av
+  `allocationPeriodError` både i skjemaet og på serveren, og en prøve
+  holder SQL-horisonten lik. En manuell vakt lenger frem er lov; når en
+  serie senere når den datoen, blir den `hoppet_over` og vises ved serien.
   En ny dato som er opptatt eller bryter reglene, skrives aldri over:
   den blir `hoppet_over`, og planleggerne og medarbeideren ser den ved
   serien.
