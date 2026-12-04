@@ -40,10 +40,10 @@ export interface Aktivitetskategori {
   aktiv: boolean;
 }
 
-/** Standardkategoriene, som `personal.standardkategorier()` (§3.1). */
+/** Standardkategoriene, som `personal.standardkategorier()` (§3.1, ikonene etter §10.2). */
 export const STANDARDKATEGORIER: readonly Aktivitetskategori[] = [
-  { nokkel: 'mote', navn: 'Møter', ikon: 'grupper', aktiv: true },
-  { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'cup', aktiv: true },
+  { nokkel: 'mote', navn: 'Møter', ikon: 'cup', aktiv: true },
+  { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'heart', aktiv: true },
   { nokkel: 'paaminnelse', navn: 'Påminnelser', ikon: 'bell', aktiv: true },
   { nokkel: 'informasjon', navn: 'Informasjon', ikon: 'info2', aktiv: true },
 ];
@@ -132,7 +132,13 @@ export interface Aktivitetsserie {
   til: number | null;
   regel: Gjentakelse | null;
   malgruppe: Malgruppe;
-  eier: { id: string; navn?: string } | null;
+  /**
+   * Kontoen som eier raden. I et testmiljø også den syntetiske medarbeideren
+   * (`som`) eieren så kalenderen «som» da den ble laget; da er `navn`
+   * medarbeiderens, og bare den samme kontoen «som» den samme medarbeideren
+   * eier den (§10.1).
+   */
+  eier: { id: string; som?: string; navn?: string } | null;
   opprettet_av: { id: string; navn?: string } | null;
   opprettet_kl: string;
   endret_kl: string;

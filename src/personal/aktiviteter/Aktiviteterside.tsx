@@ -20,7 +20,7 @@
  * aktivitetene ikke finnes, skjules fanen (rettighetene hentes på nytt).
  */
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
-import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
+import { STANDARDKATEGORIER, type Aktivitetsforekomst, type Aktivitetskategori } from '@delt/personal/aktiviteter'
 import { addDays, formatDateNo, isoWeek } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
@@ -34,8 +34,10 @@ import { tidssoneFor } from '../kalender/data'
 import { KIkon, Knapp } from '../kalender/deler'
 import { useDagensDato } from '../kalender/klokke'
 import { dato } from '../kalender/visning'
+import { ALLE_KATEGORIER, Kategorivalg } from './Kategorivalg'
 import { aktivitetslabel, useAktivitetsangring, type Utfort } from './angring'
 import { erBortfalt, gjenopprettAktivitet, hentAdministrasjon } from './api'
+import { Aktivitetsbeskrivelse } from './Aktivitetsbeskrivelse'
 import { Aktivitetsrad } from './Aktivitetsrad'
 import { Aktivitetsvindu, forekomstvalg, malgruppegrunnlag, serietekst, type Aktivitetsvalg } from './Aktivitetsvindu'
 import { MAKS_DAGER, useAktiviteter, useAktivitetsklokke, useBortfalt } from './hent'
@@ -46,6 +48,17 @@ import './aktiviteter.css'
 
 /** Så mange dager fram vises først, og så mange til for hvert «Vis et år til» (høyst 400 per kall). */
 export const AKTIVITETSDAGER = 366
+
+/**
+ * Kategoriene i filteret i Mine: standardkategoriene i fast rekkefølge, så valgene ikke flytter seg når lista
+ * endres, med navnet og ikonet slik de står i aktivitetene, og etter dem de andre kategoriene aktivitetene har
+ * (i den rekkefølgen de kommer). En valgt kategori som ikke er blant dem (bevart over en oppdatering), står ikke.
+ */
+export function fanekategorier(forekomster: readonly Aktivitetsforekomst[]): Aktivitetskategori[] {
+  const m = new Map<string, Aktivitetskategori>(STANDARDKATEGORIER.map((k) => [k.nokkel, k]))
+  for (const f of forekomster) m.set(f.kategori.nokkel, f.kategori)
+  return [...m.values()]
+}
 
 type Del = 'mine' | 'administrer'
 const DELER = [
@@ -100,25 +113,17 @@ function Mine({ fagmiljo, iDag, endringer, onApne }: { fagmiljo: string; iDag: I
   const tilstand = useAktiviteter(fagmiljo, fra, til)
   useEtterEndring(endringer, tilstand.hentPaNytt)
   const alle = tilstand.status === 'klar' ? tilstand.forekomster : []
-  const kategorier = useMemo(() => [...new Map(alle.map((f) => [f.kategori.nokkel, f.kategori])).values()], [alle])
-  const uker = useMemo(() => perUke(iKategori(alle, kategori || undefined)), [alle, kategori])
+  const kategorier = useMemo(() => fanekategorier(alle), [alle])
+  // En bevart kategori som ikke lenger finnes, gir alle, ikke en tom liste uten noe valgt.
+  const valgt = kategori ? kategorier.find((k) => k.nokkel === kategori) : undefined
+  const uker = useMemo(() => perUke(iKategori(alle, valgt?.nokkel)), [alle, valgt])
   if (tilstand.status === 'skjult') return null
   if (tilstand.status !== 'klar') return <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: tilstand.provIgjen } : { status: 'laster' }} />
   return (
     <div className="aktiviteter__mine">
-      <div className="aktiviteter__filtre">
-        <label className="felt__merkelapp" htmlFor={`${id}-kategori`}>
-          Kategori
-        </label>
-        <select id={`${id}-kategori`} className="felt__inndata" value={kategori} onChange={(e) => settKategori(e.target.value)}>
-          <option value="">Alle kategorier</option>
-          {kategorier.map((k) => (
-            <option key={k.nokkel} value={k.nokkel}>
-              {k.navn}
-            </option>
-          ))}
-        </select>
-        <Button variant="subtle" onClick={() => settTilbake((n) => n + 1)}>
+      <div className="aktiviteter__filtre aktiviteter__filtre--mine">
+        <Kategorivalg kategorier={kategorier} verdi={valgt?.nokkel ?? ALLE_KATEGORIER} onVelg={settKategori} medAlle etikett="Vis kategori" />
+        <Button variant="subtle" className="aktiviteter__tidligere" onClick={() => settTilbake((n) => n + 1)}>
           Vis tidligere
         </Button>
       </div>
@@ -137,7 +142,9 @@ function Mine({ fagmiljo, iDag, endringer, onApne }: { fagmiljo: string; iDag: I
           </section>
         ))
       ) : (
-        <p className="oppsummering__tom">Ingen aktiviteter til og med {dato.dagMnd(til)} {til.slice(0, 4)}.</p>
+        <p className="oppsummering__tom">
+          {valgt ? `Ingenting i kategorien ${valgt.navn}` : 'Ingen aktiviteter'} til og med {dato.dagMnd(til)} {til.slice(0, 4)}.
+        </p>
       )}
       <div className="minevakter__videre">
         <p className="minevakter__dempet">
@@ -262,6 +269,7 @@ function Administrer({
                   <span className="aktivitetsserie__tittel">{s.tittel}</span>
                   <span className="aktivitetsserie__kategori">{s.kategori.navn}</span>
                 </div>
+                <Aktivitetsbeskrivelse tekst={s.beskrivelse} className="aktivitetsserie__beskrivelse" />
                 <p className="aktivitetsserie__detaljer">
                   {[
                     s.regel
@@ -287,7 +295,8 @@ function Administrer({
                 <div className="aktivitetsserie__knapper">
                   {neste && (
                     <Button variant="kant" onClick={() => onApne({ slag: 'forekomst', id: `${s.rot}:${neste.opprinnelig}`, dato: neste.dato })}>
-                      Endre
+                      {/* En passert forekomst er historikk og åpnes bare til lesing (§9.3). */}
+                      {neste.dato >= iDag ? 'Endre' : 'Vis'}
                     </Button>
                   )}
                   <Button variant="subtle" onClick={() => settHandling({ slag: 'logg', serie: s.id })}>

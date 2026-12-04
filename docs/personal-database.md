@@ -1257,8 +1257,12 @@ dørklokken og en ny henting ved ny tilkobling).
 
 - **Fanen «Aktiviteter»** (`#/kalender/aktiviteter`, `Aktiviteterside`) for
   alle rollene med `createActivity`: «Mine» viser forekomstene uke for uke
-  et år fram, med kategorifilter, «Vis tidligere» og «Vis et år til».
-  «Administrer» viser radene den innloggede kan administrere i et valgt
+  et år fram, med kategorifilteret som segmenter (`Kategorivalg` med
+  «Alle», standardkategoriene i fast rekkefølge og så de andre
+  kategoriene aktivitetene har), «Vis tidligere» og «Vis et år til».
+  Radene (`Aktivitetsrad`) har beskrivelsen synlig, fem linjer og «Vis
+  mer» på stedet når den er lengre (§10.2), og det samme har seriene i
+  «Administrer». «Administrer» viser radene den innloggede kan administrere i et valgt
   tidsrom (fra i dag og et år fram først, høyst 400 dager; også sjeldne
   serier og forekomster som er flyttet inn i det, og serier der alle
   forekomstene i tidsrommet er slettet), med «Endre» (når det er en
@@ -1291,17 +1295,31 @@ dørklokken og en ny henting ved ny tilkobling).
   loggføringen. I kalenderen står den i angrelisten og i meldingen med
   «Angre» (`leggTilSteg`); i fanen og på forsiden i en melding nederst med
   «Angre» og så «Gjør om» (`Angretoast`). Databasen avgjør om den kan.
-- **Kalenderen** (`Kalenderaktiviteter.tsx`): `Aktivitetskilde` henter
-  forekomstene for tidsrommet kalenderen viser og indekserer dem per dato.
-  Dagsvisningen har en egen seksjon med «Ny aktivitet», uka og helåret en
-  egen rad øverst i rutenettet, alltid (titlene, eller antallet i
-  helåret), og måneden titlene under datolinjen. En tom dag fra i dag har
-  «+» for en ny aktivitet den dagen (i helåret og måneden med pekeren). Ingenting av dette er en medarbeiderrad
-  eller rører statusene, dekningen eller flyttingen.
+- **Kalenderen** (`Kalenderaktiviteter.tsx` og `aktiviteter/kalender/`,
+  §10.4): `Aktivitetskilde` henter forekomstene for tidsrommet kalenderen
+  viser og indekserer dem per dato. Dagsvisningen har en egen seksjon med
+  overskrift under medarbeiderne, med beskrivelsene og «Ny aktivitet»; uka
+  og helåret en egen rad øverst i rutenettet, alltid; måneden en flate
+  under datolinjen. I en celle står én eller to aktiviteter som piller
+  (statuspillenes form), fra tre ikon og antall per kategori, og
+  totalantallet når heller ikke det får plass og alltid i helåret
+  (`komprimering.ts`, etter cellens bredde i rem). En pille åpner
+  aktiviteten, en samlet indikator dagslista (`Dagliste.tsx`). Den felles
+  boblen (`Aktivitetsboble.tsx`) står i kalenderens forklaringsboble
+  (`Hint` med `data-hint-rik`) ved peker og fokus. Hver dag fra i dag har
+  «+» for en ny aktivitet, også med aktiviteter (i helåret bare en tom dag,
+  med pekeren); i måneden med aktivitetsikonet, skilt fra «+» for en
+  status. Ingenting av dette er en medarbeiderrad eller rører statusene,
+  dekningen eller flyttingen.
 - **Forsiden** (`Aktivitetspanel`, `src/forside/registrerte.ts`): «Dagens
   aktiviteter» (standard på) og ett valgfritt panel per standardkategori,
   alle med den ene komponenten og kategorien som egenskap. Dagen er
-  fagmiljøets i dag, uavhengig av kalenderen, og en rad åpner aktiviteten.
+  fagmiljøets i dag, uavhengig av kalenderen. Panelet er satt sammen av
+  panelets egne deler (`Panelhode`, `Panelstatus`, `Maallenke`) rundt
+  kompakte `Aktivitetsrad`-rader med tiden den dagen og tre linjer av
+  beskrivelsen, fordi en `Hendelse` ikke rommer beskrivelsen; høyst tre
+  rader, og «Alle aktiviteter» sier hvor mange flere det er i dag.
+  Tittellinjen åpner aktiviteten, «Vis mer» gjør det ikke.
 - **Ikonene** er navn i appens ikonregister (§3.1): `grupper`, `cup`,
   `bell` og `info2`. Kalenderens rad har i tillegg sitt eget
   `aktiviteter`-ikon.

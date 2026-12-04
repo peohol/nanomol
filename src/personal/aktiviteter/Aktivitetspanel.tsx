@@ -7,20 +7,30 @@
  *
  * - **Dagen:** fagmiljøets «i dag», i tidssonen fra oppsettet, uavhengig av
  *   datoen som er valgt i kalenderen. Skifter ved midnatt.
- * - **Rader:** kategoriens ikon fra appens register, tittelen, kategorien og
- *   tiden. En rad åpner aktiviteten i det samme vinduet som i kalenderen
- *   (bevart med fagmiljøet i navnet, og bare identiteten); en endring der
- *   kan angres i meldingen nederst. «Alle aktiviteter» fører til fanen.
+ * - **Rader:** de samme radene som i fanen (`Aktivitetsrad`), kompakte:
+ *   kategoriens ikon, tittelen, gjentakelsesmerket, tiden den dagen og
+ *   inntil tre linjer av beskrivelsen, med «Vis mer» på stedet (§10.2).
+ *   Høyst tre rader, som de andre panelene; «Alle aktiviteter» fører til
+ *   fanen og sier hvor mange flere det er i dag. Tittellinjen åpner
+ *   aktiviteten i det samme vinduet som i kalenderen (bevart med fagmiljøet
+ *   i navnet, og bare identiteten); en endring der kan angres i meldingen
+ *   nederst.
+ * - **Rammen:** panelets egne deler (`Panelhode`, `Panelstatus`,
+ *   `Maallenke`), fordi radene har mer enn en hendelse (`Hendelse`) rommer.
  * - **Ferskt og skjermet:** som de andre flatene (`useAktiviteter`): dørklokken
  *   henter på nytt, og svarer databasen at aktivitetene eller kalenderen ikke
  *   finnes, vises ikke panelet. Ingen telling eller rad for noe den
  *   innloggede ikke får se: serveren filtrerer.
  */
-import { useCallback, useMemo } from 'react'
-import { aktivitetstid, sammenlignForekomster } from '@delt/personal/aktiviteter'
+import { useCallback, useId, useMemo } from 'react'
+import { sammenlignForekomster, type Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import { useProfil } from '../../auth/okt'
-import { Oppsummeringskort } from '../../components/oppsummering/Oppsummeringskort'
-import type { Hendelse } from '../../components/oppsummering/hendelse'
+import { Knappeinnhold, knappeklasse } from '../../components/Button'
+import { Ikon } from '../../components/ikon/Ikon'
+import { MAKS_HENDELSER } from '../../components/oppsummering/hendelse'
+import { Maallenke } from '../../components/oppsummering/Maallenke'
+import { Panelstatus, type Panelinnhold } from '../../components/oppsummering/Oppsummeringskort'
+import { Panelhode } from '../../components/Panelhode'
 import { kalenderadresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import { useHenting } from '../../hooks/useHenting'
@@ -29,13 +39,14 @@ import { FinnesIkke, hentGrunnlag } from '../grunnlag'
 import { tidssoneFor } from '../kalender/data'
 import { useDagensDato } from '../kalender/klokke'
 import { useAktivitetsangring } from './angring'
+import { Aktivitetsrad } from './Aktivitetsrad'
 import { Aktivitetsvindu, forekomstvalg, type Aktivitetsvalg } from './Aktivitetsvindu'
 import { useAktiviteter } from './hent'
-import { appikon, iKategori } from './visning'
+import { iKategori } from './visning'
 import './aktiviteter.css'
 
 /** Lenken til fanen med alle aktivitetene. */
-const ALLE = { tekst: 'Alle aktiviteter', til: kalenderadresse('aktiviteter') }
+const ALLE = kalenderadresse('aktiviteter')
 
 export interface Aktivitetspanelprops extends Modulinnholdprops {
   /** Kategoriens nøkkel for et kategoripanel; uten den alle. */
@@ -43,6 +54,7 @@ export interface Aktivitetspanelprops extends Modulinnholdprops {
 }
 
 export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitetspanelprops) {
+  const tittelId = useId()
   const bruker = useProfil().id
   // Uten kalenderen i fagmiljøet (`FinnesIkke`) er grunnlaget `null`, og panelet vises ikke.
   const hent = useCallback(() => hentGrunnlag(fagmiljo.id).catch((feil: unknown) => (feil instanceof FinnesIkke ? null : Promise.reject(feil))), [fagmiljo.id])
@@ -51,42 +63,50 @@ export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitets
   const iDag = useDagensDato(useMemo(() => (g ? tidssoneFor(g, fagmiljo.id) : null), [g, fagmiljo.id]))
   const aktiviteter = useAktiviteter(g ? fagmiljo.id : null, iDag, iDag)
   const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`aktivitetspanel/${fagmiljo.id}/${kategori ?? 'alle'}/vindu`, null)
-  const hendelser = useMemo((): Hendelse[] => {
-    if (aktiviteter.status !== 'klar' || !iDag) return []
-    return iKategori(aktiviteter.forekomster, kategori)
-      .sort(sammenlignForekomster)
-      .map((f) => ({
-        id: f.id,
-        ikon: appikon(f.kategori) ?? 'kalender',
-        tittel: f.tittel,
-        hvor: f.kategori.navn,
-        merknad: aktivitetstid(f, iDag),
-        ved: () => settVindu(forekomstvalg(f)),
-      }))
-  }, [aktiviteter, iDag, kategori])
+  const rader = useMemo(
+    (): Aktivitetsforekomst[] => (aktiviteter.status === 'klar' && iDag ? iKategori(aktiviteter.forekomster, kategori).sort(sammenlignForekomster) : []),
+    [aktiviteter, iDag, kategori],
+  )
   const endret = aktiviteter.hentPaNytt
   const onEndret = useCallback(() => void endret(), [endret])
   const { utfort, melding } = useAktivitetsangring(fagmiljo.id, onEndret)
   const lukk = useCallback(() => settVindu(null), [settVindu])
+  const apne = useCallback((f: Aktivitetsforekomst) => settVindu(forekomstvalg(f)), [settVindu])
 
   if ((grunnlag.status === 'klar' && !g) || aktiviteter.status === 'skjult') return null
-  const innhold =
+  // Hvor langt panelet er kommet, eller `null` når radene er klare.
+  const venter: Exclude<Panelinnhold, { status: 'klar' }> | null =
     grunnlag.status === 'feil'
-      ? { status: 'feil' as const, provIgjen: () => void hentGrunnlagPaNytt() }
-      : aktiviteter.status === 'klar'
-        ? { status: 'klar' as const, hendelser }
+      ? { status: 'feil', provIgjen: () => void hentGrunnlagPaNytt() }
+      : aktiviteter.status === 'klar' && iDag
+        ? null
         : aktiviteter.status === 'feil'
-          ? { status: 'feil' as const, provIgjen: aktiviteter.provIgjen }
-          : { status: 'laster' as const }
+          ? { status: 'feil', provIgjen: aktiviteter.provIgjen }
+          : { status: 'laster' }
+  const flere = rader.length - MAKS_HENDELSER
   return (
     <>
-      <Oppsummeringskort
-        tittel={tittel}
-        ikon={ikon}
-        innhold={innhold}
-        tomtekst={kategori ? 'Ingenting i denne kategorien i dag.' : 'Ingen aktiviteter i dag.'}
-        visAlle={ALLE}
-      />
+      <section className="oppsummering aktivitetspanel" aria-labelledby={tittelId} aria-busy={venter?.status === 'laster'}>
+        <Panelhode ikon={ikon} id={tittelId}>
+          {tittel}
+        </Panelhode>
+        {venter ? (
+          <Panelstatus innhold={venter} />
+        ) : rader.length ? (
+          <ul className="aktiviteter__liste aktivitetspanel__liste">
+            {rader.slice(0, MAKS_HENDELSER).map((f) => (
+              <Aktivitetsrad key={f.id} forekomst={f} dag={iDag ?? undefined} kompakt onApne={apne} />
+            ))}
+          </ul>
+        ) : (
+          <p className="oppsummering__tom">{kategori ? 'Ingenting i denne kategorien i dag.' : 'Ingen aktiviteter i dag.'}</p>
+        )}
+        {!venter && rader.length > 0 && (
+          <Maallenke maal={{ til: ALLE }} className={knappeklasse('sekundar', 'oppsummering__alle')}>
+            <Knappeinnhold icon={<Ikon navn="chev" />}>{flere > 0 ? `Alle aktiviteter (${flere} til i dag)` : 'Alle aktiviteter'}</Knappeinnhold>
+          </Maallenke>
+        )}
+      </section>
       {vindu && g ? <Aktivitetsvindu fagmiljo={fagmiljo.id} grunnlag={g} valg={vindu} onEndret={onEndret} onUtfort={utfort} onLukk={lukk} /> : null}
       {melding}
     </>

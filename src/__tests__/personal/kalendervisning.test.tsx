@@ -369,6 +369,10 @@ describe('månedsvisningen', () => {
     expect(kort.getAttribute('data-flytt')).toBe('e1')
     expect(kort.getAttribute('data-mal-person')).toBe('f1')
     expect(kort.querySelector('[data-hint]')).toBeNull()
+    // Statusikonet, så profilbildet (initialene uten bilde, skjult for skjermlesere) og navnet (#701, §10.4).
+    expect([...kort.children].slice(0, 3).map((c) => c.className.split(' ')[0])).toEqual(['statusikon', 'kavatar', 'mkort__navn'])
+    const avatar = kort.querySelector('.kavatar')!
+    expect([avatar.textContent, avatar.getAttribute('aria-hidden'), avatar.hasAttribute('data-liten')]).toEqual(['KP', 'true', true])
     await userEvent.click(kort)
     expect(ctx.aapne).toHaveBeenCalledWith('f1', I_DAG, kort)
     // Hele dagen er slippmål for en datoflytting (uten person).
@@ -477,7 +481,9 @@ describe('helårsvisningen', () => {
     render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
     const rad = screen.getByRole('rowheader', { name: /Kari Prøvesen/ })
     expect(rad.getAttribute('data-hint')).toBe('Kari Prøvesen')
-    expect(rad.querySelector('[aria-hidden="true"]')?.textContent).toBe('Kari')
+    expect(rad.querySelector('span[aria-hidden="true"]:not(.kavatar)')?.textContent).toBe('Kari')
+    // Profilbildet ved navnet, initialene uten bilde (#701, §10.4).
+    expect(rad.querySelector('.kavatar[data-liten]')?.textContent).toBe('KP')
   })
 
   it('A-KAL-08, A-MRK-03: kompakte celler med forklaring, og dager utenfor periodene', () => {

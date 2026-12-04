@@ -89,7 +89,6 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
           <KIkon navn="udekket" /> {udekketTekst(dk)}
         </p>
       ) : null}
-      <AktiviteterForDag dag={dag} iDag={today} />
       <div className="dag__grupper" onKeyDown={piltaster}>
         {grupper.map((g) => (
           <section key={g.id} className="dag__gruppe" aria-labelledby={`dag-gruppe-${g.id}`}>
@@ -121,6 +120,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
         ))}
         {!grupper.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
       </div>
+      <AktiviteterForDag dag={dag} iDag={today} />
     </div>
   )
 }
