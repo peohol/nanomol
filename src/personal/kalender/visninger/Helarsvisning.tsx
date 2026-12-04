@@ -5,20 +5,22 @@
  * i uka, nummeret venstrejustert, tydelig ukegrense også med helgen skjult)
  * og dager; et klikk på dem åpner måneden, uka eller dagen. Hurtigvalg av
  * måned ruller dit. Månedsnavnet står fast til høyre for
- * navnekolonnen, som bare er så bred som de korte, entydige navnene trenger;
- * hele navnet står i forklaringen og for skjermlesere. Statusene er avrundede
+ * navnekolonnen, som bare er så bred som profilbildene (initialene uten
+ * bilde) og de korte, entydige navnene trenger (#701, §10.4); hele navnet står
+ * i forklaringen og for skjermlesere. Statusene er avrundede
  * kort inni cellen; Til stede ser tom ut til den får pekeren eller fokus.
  * Pekeren eller tastaturfokuset på en celle markerer raden til venstre og
  * kolonnen over den, med navnet og datoen (`sikte.ts`, #646). Rammen rundt
  * rutenettet (`helar__ramme`) er bredere enn resten av siden og bruker
- * innholdsarealet (#701, A-UX-ÅR-01, `visninger.css`); månedsknappene over
- * den beholder standardbredden.
+ * vinduet med like stor sidemarg på begge sider (#701, A-UX-ÅR-01, §10.4,
+ * `visninger.css`); månedsknappene over den beholder standardbredden.
  */
 import { useEffect, useMemo, useRef } from 'react'
 import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
+import { Avatar } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
@@ -164,6 +166,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
             {ctx.folk.map((p, r) => (
               <tr key={p.id}>
                 <th scope="row" className="radhode" data-hint={p.name}>
+                  <Avatar navn={p.name} id={p.id} liten />
                   <span aria-hidden="true">{navn.get(p.id) ?? p.name}</span>
                   <span className="kun-skjermleser">{p.name}</span>
                 </th>

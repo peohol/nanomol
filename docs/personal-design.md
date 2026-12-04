@@ -249,6 +249,13 @@ Ingen aktivering med reelle data før §3.4 og P7.
   inneværende uke fremheves.
 - Navnene litt mindre enn brødteksten, med den samme luften rundt navn og
   stilling som i dagsvisningen (Peder 1.12.2026, #668).
+- I dag har en sammenhengende kontur rundt hele kolonnen: tykk strek
+  øverst, kant på begge sider fra datooverskriften gjennom alle rader (også
+  aktivitetsraden) og strek nederst. Er i dag siste viste dag (fredag med
+  helgen skjult, søndag med den vist), følger konturen rammens runding i
+  hjørnene. Datopillen beholder fargene sine ved pekeren og fokus (bare
+  understreking), så teksten er lesbar i begge temaer (Peder 4.12.2026, #701
+  §10.4, A-AKT-UX-07). Den samme konturen gjelder datokolonnen i året.
 
 ### Måned
 
@@ -266,7 +273,9 @@ Ingen aktivering med reelle data før §3.4 og P7.
   står som en liste, gjelder det den første og den siste dagen i listen
   (Peder 1.12.2026, #668).
 - Hver status/person er ett kompakt kort som akkurat omslutter ikon og
-  navn. Også ved flere med samme status har hver sitt ikon og navn som
+  navn. Kortet har profilbildet (initialene uten bilde) mellom statusikonet
+  og navnet, så statusikonene står på linje med de udekkede plassene, uten at
+  kortet blir høyere (Peder 4.12.2026, #701 §10.4). Også ved flere med samme status har hver sitt ikon og navn som
   samlet draggable og egen informasjonsboble. Prøv responsivt to indre
   kolonner når plassen tillater det; ikke press navn/treffflater for små.
 - Slipp på en annen dato betyr å **flytte personen med statusen til ny
@@ -323,9 +332,12 @@ Ingen aktivering med reelle data før §3.4 og P7.
   slippmål; cellen kan fortsatt dras fra (Peder 27.11.2026).
 - Den nederste raden har kant også nederst, siden rullefeltet står under
   den (Peder 30.11.2026, #646).
-- Bredde (Peder 4.12.2026, #701, A-UX-ÅR-01): bare selve årsrutenettet
-  bruker innholdsarealet (vinduet uten chat- og diskusjonsmenyen), med
-  appens sidemarg (`--rom-side`) på hver side og midt over scenen.
+- Bredde (Peder 4.12.2026, #701, A-UX-ÅR-01, §10.4): bare selve
+  årsrutenettet bruker vinduets bredde, med appens sidemarg (`--rom-side`)
+  like stor til venstre og høyre. Den lukkede chatboblen og diskusjonsboblen
+  står øverst og får ingen egen marg (rutenettet begynner under dem); et
+  åpent chatpanel eller en åpen diskusjonsmeny tar plassen sin, og margen
+  regnes fra dem.
   Visningsvelgeren, filtrene, månedsknappene og resten av siden beholder
   scenens standardbredde, og dag, uke og måned er uendret. Rutenettet
   ruller sidelengs inni rammen med navnene fast; siden ruller aldri
@@ -339,7 +351,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
   kolonnen, og ikke cellen selv. Tonen ligger over i dag, uka, helgen,
   skraveringen og utvalget, så de fortsatt synes.
 - Fast navnekolonne har jevn liten padding og er bare så bred som
-  nødvendig. Vis fornavn; ved like fornavn etternavnsinitial, og
+  nødvendig, med et lite profilbilde (initialene uten bilde) ved navnet
+  (Peder 4.12.2026, #701 §10.4). Vis fornavn; ved like fornavn etternavnsinitial, og
   tilstrekkelig videre disambiguering hvis også initial er lik. Fullt
   navn tilgjengelig ved fokus/berøring/hovering. Bevar historiske rader,
   effektiv tegning og presist slipp ved vannrett rulling.
