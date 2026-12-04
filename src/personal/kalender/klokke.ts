@@ -20,11 +20,11 @@ import { manedFor, type Maned } from './data'
 
 export const abonnerKalender = lagAbonner(klient, { tabell: 'personal_klokker', nokkel: 'fagmiljo_id', hendelser: '*' })
 
-/** Hva en ringing gjelder: kladden, de felles aktivitetene, grunnlaget eller en måned. */
-export type Ringing = { slag: 'kladd' } | { slag: 'aktiviteter' } | { slag: 'grunnlag' } | { slag: 'maned'; maned: Maned }
+/** Hva en ringing gjelder: kladden, de gjentakende statusene, de felles aktivitetene, grunnlaget eller en måned. */
+export type Ringing = { slag: 'kladd' } | { slag: 'serier' } | { slag: 'aktiviteter' } | { slag: 'grunnlag' } | { slag: 'maned'; maned: Maned }
 
 export function ringingen(rad: Record<string, unknown> | null | undefined): Ringing {
-  if (rad?.slag === 'kladd' || rad?.slag === 'aktiviteter') return { slag: rad.slag }
+  if (rad?.slag === 'kladd' || rad?.slag === 'serier' || rad?.slag === 'aktiviteter') return { slag: rad.slag }
   return rad && typeof rad.maned === 'string' ? { slag: 'maned', maned: manedFor(rad.maned) } : { slag: 'grunnlag' }
 }
 

@@ -87,8 +87,11 @@ interface Kontekst {
    * forekomst og en forekomst som er slettet for seg (et unntak), og en annen eier å overføre til.
    */
   aktivitet: { serie: string; revisjon: number; rot: string; dato: string; unntak: string; nyEier: string; logg: number }
-  /** En gjentakende status for `annen` (#701, A2); utenfor testmiljøet en id som ikke finnes. */
-  serie: { id: string; revisjon: number }
+  /**
+   * En gjentakende status for `annen` (#701, A2); utenfor testmiljøet en id som ikke finnes. Forekomsten er slettet
+   * («Bare denne») og lagt inn igjen med det samme innholdet, så angringen kan knytte den til (`gjenoppretting`).
+   */
+  serie: { id: string; revisjon: number; gjenoppretting: { dato: string; revisjon: number } }
 }
 
 interface Inngang {
@@ -290,10 +293,17 @@ const INNGANGER: Record<string, Inngang> = {
     endrer: ['statusserier', 'oppforinger', 'endringer'],
     bareTestmiljo: true,
   },
-  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb)': {
+  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb, unntak jsonb)': {
     minste: 'planner',
-    argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.revisjon, '[]', null, null],
-    endrer: ['statusserier', 'oppforinger', 'endringer'],
+    // Stoppet: forekomsten er alt løsrevet («Bare denne»), så bare serien endres.
+    argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.revisjon, '[]', null, null, null],
+    endrer: ['statusserier', 'statusseriedeler', 'statusseriehistorikk'],
+    bareTestmiljo: true,
+  },
+  'personal_gjenopprett_serieforekomst(fagmiljo uuid, serie uuid, dato date, revisjon bigint)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.gjenoppretting.dato, k.serie.gjenoppretting.revisjon],
+    endrer: ['oppforinger', 'statusserieunntak', 'statusseriehistorikk'],
     bareTestmiljo: true,
   },
   // Uten funksjonen (Q) er svaret null og fordelingen virker som før; ingen serie er bak horisonten her.
@@ -544,10 +554,30 @@ async function lagSerie(fagmiljo: string, admin: string, medarbeider: string): P
   const sql = 'select public.personal_lagre_statusserie($1, $2, $3, null, null)'
   const args = [fagmiljo, medarbeider, enGjentakelse(addDays(iDag, 60))]
   const feil = await p.feil(admin, sql, args)
-  if (feil?.code === 'P0002') return { id: crypto.randomUUID(), revisjon: 0 }
+  if (feil?.code === 'P0002') return { id: crypto.randomUUID(), revisjon: 0, gjenoppretting: { dato: addDays(iDag, 60), revisjon: 0 } }
   expect(feil).toBeNull()
-  const s = await p.kall<{ id: string; revisjon: number }[]>(admin, 'select public.personal_statusserier($1)', [fagmiljo])
-  return s.find((x) => (x as unknown as { medarbeider: string }).medarbeider === medarbeider)!
+  const finn = async () =>
+    (await p.kall<{ id: string; revisjon: number; medarbeider: string }[]>(admin, 'select public.personal_statusserier($1)', [fagmiljo])).find(
+      (x) => x.medarbeider === medarbeider,
+    )!
+  const { id } = await finn()
+  // «Bare denne» slettet, og det samme innholdet lagt inn igjen som en vanlig registrering.
+  const rad = async () =>
+    (
+      await p.somServer((tx) =>
+        tx.query<{ dato: string; revisjon: number }>(
+          `select to_char(dato, 'YYYY-MM-DD') as dato, revisjon::int as revisjon from personal.oppforinger where medarbeider_id = $1 and dato >= $2::date order by dato limit 1`,
+          [medarbeider, addDays(iDag, 60)],
+        ),
+      )
+    ).rows[0]!
+  const forekomst = await rad()
+  const endre = (revisjon: number | null, status: string | null) =>
+    p.kall(admin, 'select public.personal_endre_kalender($1, $2)', [fagmiljo, JSON.stringify([{ medarbeider, dato: forekomst.dato, revisjon, status }])])
+  await endre(forekomst.revisjon, null)
+  await endre(null, S_ID.homeOffice)
+  const s = await finn()
+  return { id, revisjon: s.revisjon, gjenoppretting: { dato: forekomst.dato, revisjon: (await rad()).revisjon } }
 }
 
 /** En publisering i dag og en ny kladd etterpå, så tilbaketrekking, Avbryt og publisering har gyldige revisjoner. */

@@ -200,6 +200,8 @@ export interface GjentavelgerProps {
   navn: string
   start: IsoDate
   regel: Gjentakelse | null
+  /** Datoen `regel` telles fra, når det ikke er `start` (en serie som endres med den samme regelen). */
+  regelStart?: IsoDate
   onEndre: (regel: Gjentakelse | null) => void
   disabled?: boolean
 }
@@ -208,13 +210,13 @@ export interface GjentavelgerProps {
  * Nedtrekkslisten «Gjenta» med hurtigvalgene for startdatoen og «Tilpasset …».
  * En regel som ikke er et hurtigvalg, står som eget valg med oppsummeringen.
  */
-export function Gjentavelger({ navn, start, regel, onEndre, disabled }: GjentavelgerProps) {
+export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled }: GjentavelgerProps) {
   const id = useId()
   // Åpen dialog tas vare på ved en oppdatering av appen, som utkastet i den.
   const [tilpasset, settTilpasset] = useBevart(`gjenta/${navn}/tilpasset`, false)
   const valg = useMemo(() => forhandsvalg(start), [start])
   const treff = valg.find((v) => sammeRegel(v.regel, regel))
-  const egen = !treff && regel ? vurder(start, utkastFra(start, regel)) : null
+  const egen = !treff && regel ? vurder(regelStart, utkastFra(regelStart, regel)) : null
   return (
     <div className="felt gjenta__velger">
       <label className="felt__merkelapp" htmlFor={`${id}-gjenta`}>

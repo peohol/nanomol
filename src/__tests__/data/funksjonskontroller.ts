@@ -287,7 +287,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)': 'personal',
   // #701 (A2): gjentakende statuser; i tillegg funksjonen `personal-gjentakelser`.
   'personal_lagre_statusserie(fagmiljo uuid, medarbeider uuid, deler jsonb, kilde jsonb, utelat jsonb)': 'personal',
-  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb)': 'personal',
+  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb, unntak jsonb)': 'personal',
+  'personal_gjenopprett_serieforekomst(fagmiljo uuid, serie uuid, dato date, revisjon bigint)': 'personal',
   'personal_statusserier(fagmiljo uuid)': 'personal',
   // #701 (A2): hvor langt de gjentakende statusene står, før fordelingen regner (uten funksjonen: null).
   'personal_seriedekning(fagmiljo uuid)': 'personal',

@@ -1009,47 +1009,73 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   fordelingen, vaktbelastningen, påminnelsene, endringsloggen og dørklokken
   virker dermed uendret; `serie` er med i revisjonen og dørklokken.
 - **Tabellene.** `personal.statusserier` er én rad per serie (medarbeider,
-  `revisjon`, `materialisert_til`, `siste` dato serien kan gi), med
+  `materialisert_til`, `siste` dato serien kan gi, og `kilde`, raden
+  serien ble laget fra), med
   innholdet i `personal.statusseriedeler`: deler uten overlapp med fra og
   med, eventuelt til og med, `anker` (der regelen telles fra) og regelen,
   status, tidsrom og merknad. `personal.statusserieunntak` har datoene som
-  er `utelatt` ved lagringen, `slettet` eller `endret` for seg, eller
-  `hoppet_over` ved utvidelsen, med grunnen, og
-  `personal.statusseriehistorikk` listen for hver revisjon med hvem som
-  endret (revisjonssporet).
+  er `utelatt` ved lagringen, `slettet` eller `endret` for seg (med raden
+  som ble løsrevet, `oppforing`), eller `hoppet_over` ved utvidelsen, med
+  grunnen. `personal.statusseriehistorikk` er revisjonssporet: én rad for
+  hver revisjon med hendelsen (`endring`, `unntak`, `gjenopprettet`,
+  `utvidelse`, `avsluttet`), datoen, listen og hvem som endret. Seriens
+  revisjon er den høyeste der (`personal.serierevisjon`), og hver ny
+  revisjon går gjennom `personal.ny_serierevisjon`, som også ringer
+  dørklokken med slaget `serier` ved slutten av transaksjonen
+  (`personal.serieringer`), også når ingen celle er endret.
 - **Kommandoene** sender hele den ønskede listen av deler:
   `public.personal_lagre_statusserie(fagmiljo, medarbeider, deler, kilde,
   utelat)` og `public.personal_endre_statusserie(fagmiljo, serie,
-  forventet_revisjon, deler, kilde, utelat)` (`PT409` for en eldre
-  revisjon; en tom liste stopper serien). `personal.sett_sammen_deler`
-  beholder delene før i dag uansett hva som sendes, og
-  `personal.skriv_statusserie` stemmer forekomstene av fra i dag:
-  uendrede står (samme rad, revisjon og fritak), de som ikke lenger skal
-  være der, slettes, eller løsrives (`endret`) når de er låst, har fritak
-  eller er kilden, og nye datoer skrives der cellen er tom og reglene
-  tillater det. `public.personal_statusserier(fagmiljo)` gir seriene som
+  forventet_revisjon, deler, kilde, utelat, unntak)` (`PT409` for en eldre
+  revisjon; en tom liste stopper serien; `unntak` er datoene fra i dag
+  serien ikke skal ha, ved angre og gjør om). `personal.sett_sammen_deler`
+  beholder delene før i dag uansett hva som sendes, og bare nye deler
+  prøves mot dagens oppsett (`personal.les_seriedeler`); en del som
+  fortsetter det serien har, prøves ikke på nytt.
+  `personal.skriv_statusserie` stemmer forekomstene av fra i dag som
+  vanlige celler: den som stemmer, står (samme rad, revisjon og fritak);
+  den samme statusen med ny tid eller merknad endres der den står og
+  beholder fritaket; en annen status eller en dato serien ikke lenger har,
+  fjerner forekomsten, også med fritak. Bare en låst forekomst og kilden
+  løsrives (`endret`). Nye datoer skrives der cellen er tom og reglene
+  tillater det. Låserekkefølgen er oppsettet, serieraden (`for no key
+  update`), datoene stigende (`personal.las_seriedager`) og så radene;
+  kalenderkommandoene låser aldri serieraden, så de to aldri venter på
+  hverandre i ring. Revisjonen kontrolleres igjen når datoene er låst.
+  Nye serier og nye datoer krever at medarbeideren er med i planleggingen
+  fremover (`personal.aktiv_fremover`).
+  `public.personal_statusserier(fagmiljo)` gir seriene som
   har datoer fra i dag. Klienten regner listen med `endreFra` i
   `_delt/personal/statusserier.ts` (takten og antallet bevart med samme
   regel) og legger kommandoen i kalenderens angreliste.
 - **Ingen opptak og ingenting skrives over.** En eksisterende registrering
-  blir aldri en forekomst, med ett unntak: `kilde` `{dato, revisjon}`,
-  cellen brukeren startet fra, med det samme innholdet og revisjonen
-  brukeren så (`PT409` ellers). En dato som er opptatt eller bryter
+  blir bare en forekomst når den er seriens egen: `kilde` `{dato,
+  revisjon}`, cellen brukeren startet fra, med det samme innholdet og
+  revisjonen brukeren så (`PT409` ellers), som serien husker
+  (`statusserier.kilde`), eller en rad serien selv løsrev og får tilbake
+  ved angre og gjør om. En dato som er opptatt eller bryter
   reglene, gir `22023` med alle `konflikter` i detaljen, og ingenting
   lagres før brukeren har valgt dem bort (`utelat`). Ved utvidelsen blir
   en slik dato `hoppet_over`, og serien får ny revisjon.
 - **«Bare denne».** En forekomst som endres eller slettes i kalenderen
   (utenfor en seriekommando), løsrives av utløseren
   `oppforinger_serieunntak`, blir et unntak og gir serien ny revisjon, så
-  den ikke kommer tilbake. Settes seriens innhold tilbake (angre), knyttes
-  den til serien igjen. Låsen og fritaket alene endrer ikke forekomsten.
+  den ikke kommer tilbake. En registrering knyttes aldri til en serie av
+  seg selv: angre av «Bare denne» gir først cellen innholdet tilbake og
+  kaller så `public.personal_gjenopprett_serieforekomst(fagmiljo, serie,
+  dato, revisjon)` med revisjonen cellen fikk (`Kalenderdata.tsx`), og bare
+  når datoen er et `endret` eller `slettet` unntak og innholdet stemmer
+  med delen. Låsen og fritaket alene endrer ikke forekomsten.
 - **Dekningen.** `personal.utvid_statusserier()` skriver det som kommer
   innenfor horisonten, hver time med pg_cron (`personal-statusserier`),
   bare der `personal.serier_i_drift` (funksjonene ikke `av`) og for aktive
   medlemskap. `public.personal_seriedekning(fagmiljo)` (vaktplanleggerne)
   utvider først og svarer `{dekning}`: den laveste `materialisert_til`
-  blant seriene som pågår, eller `null`. Fordelingsendepunktet sender den
-  til `allocationPeriodError`, som avviser et forslag forbi den.
+  blant seriene som pågår, eller `null`. Grunnlaget for forslaget har den
+  samme dekningen (`personal.seriegrunnlag`, i `personal.forslagsgrunnlag`
+  og dermed i avtrykket), og fordelingsendepunktet avviser et forslag
+  forbi den (`allocationPeriodError`, 422); endres dekningen før lagringen,
+  er forslaget foreldet (409).
 - **Medlemskapet og oppbevaringen.** `personal.avslutt_medarbeider` avslutter
   seriene samme dag (`personal.avslutt_statusserier`: delene etter fjernes,
   `siste` settes, ny revisjon), og en ny innmelding gjenopptar dem ikke.
@@ -1064,10 +1090,15 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   (`Gjentakelsesliste.tsx`), og `useSerieoperasjon` med alle konfliktene
   og angre og gjør om (`leggTilSteg` i `Kalenderdata.tsx`).
 - **Prøvene**: `statusserier.db.test.ts` (opptak og kilde, konflikter,
-  «Bare denne» og angringen av den, deler med takt og antall, fritak og
-  lås, utvidelse og dekning, kladden, kollegaen, medlemskapet, skjermingen
-  og pariteten), `statusserier.test.ts` (listen), `statusgjentakelse.test.tsx`
-  (boblen, listen og angre), fasitene i `fordelingsfasit.test.ts` og
+  «Bare denne» og gjenopprettingen, angre og gjør om med unntakene, deler
+  med takt og antall, historiske deler, fritak og lås, utvidelse og
+  dekning i grunnlaget og avtrykket, revisjonssporet og dørklokken,
+  kladden, kollegaen, medlemskapet, skjermingen og pariteten),
+  `statusserier.test.ts` (listen), `statusgjentakelse.test.tsx` (boblen,
+  listen og angre), `kalenderdatakilde.test.tsx` (gjenopprettingen etter
+  angre), samtidigheten mot ekte Postgres i `personal.samtidighet.test.ts`
+  (to serieendringer, celle mot serie i begge rekkefølger uten vranglås,
+  ny serie mot celle), fasitene i `fordelingsfasit.test.ts` og
   tilgangsmatrisen.
 ## Felles aktiviteter (#701, B1)
 

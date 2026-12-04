@@ -165,6 +165,7 @@ export function Statusgjentakelse({ entry, fjernDenne, onLukk }: Statusgjentakel
           fra={steg.fra}
           innhold={grunn}
           regel={grunn.regel}
+          anker={grunn.anker}
           statuser={gjentakbareStatuser(rulesForDate(state, steg.fra, today))}
           opptatt={op.opptatt}
           onLukk={() => settSteg({ t: 'hvile' })}

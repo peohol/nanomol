@@ -991,12 +991,12 @@ create trigger personal_aktivitetslogg_uten_konto
 before delete on public.profiles
 for each row execute function personal.aktivitetslogg_uten_konto();
 
--- Dørklokkens fjerde slag: aktivitetene, for fagmiljøet (`maned` tom).
+-- Dørklokkens slag for aktivitetene, for fagmiljøet (`maned` tom), ved siden av seriene fra A2.
 alter table public.personal_klokker drop constraint personal_klokker_slag;
 alter table public.personal_klokker add constraint personal_klokker_slag check (
-  slag in ('kalender', 'fritak', 'kladd', 'aktiviteter')
+  slag in ('kalender', 'fritak', 'kladd', 'serier', 'aktiviteter')
   and (maned is not null or slag <> 'fritak')
-  and (maned is null or slag not in ('kladd', 'aktiviteter'))
+  and (maned is null or slag not in ('kladd', 'serier', 'aktiviteter'))
 );
 
 drop policy "Den som har kalenderen, ser dørklokken" on public.personal_klokker;
@@ -1009,6 +1009,7 @@ using (
     slag = 'kalender'
     or (slag = 'fritak' and fagmiljo_id = any ((select public.mine_personalfagmiljoer('manageExemption'))::uuid[]))
     or (slag = 'kladd' and fagmiljo_id = any ((select public.mine_personalfagmiljoer('editCalendar'))::uuid[]))
+    or (slag = 'serier' and fagmiljo_id = any ((select public.mine_fagmiljoer_med_funksjon('personal-gjentakelser'))::uuid[]))
     or (slag = 'aktiviteter' and fagmiljo_id = any ((select public.mine_fagmiljoer_med_funksjon('personal-aktiviteter'))::uuid[]))
   )
 );

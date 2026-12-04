@@ -54,6 +54,10 @@ describe('hvor serien står fra i dag', () => {
     expect(heleFra({ deler }, addDays(TIRSDAG, 1))).toBe(addDays(TIRSDAG, 7))
     expect(heleFra({ deler }, addDays(TIRSDAG, 7))).toBe(addDays(TIRSDAG, 7))
     expect(heleFra({ deler: [del(addDays(TIRSDAG, 30), ukentlig)] }, TIRSDAG)).toBe(addDays(TIRSDAG, 35))
+    // Hvert tredje år: den neste datoen er nesten tre år frem, og ankeret står.
+    const tredje: Gjentakelse = { frekvens: 'ar', intervall: 3, slutt: { type: 'aldri' } }
+    expect(heleFra({ deler: [del(TIRSDAG, tredje)] }, addDays(TIRSDAG, 1))).toBe('2029-12-01')
+    expect(heleFra({ deler: [del('2000-02-29', { frekvens: 'ar', intervall: 4, slutt: { type: 'aldri' } })] }, TIRSDAG)).toBe('2028-02-29')
     // Uten flere datoer: i dag.
     expect(heleFra({ deler: [{ ...del(TIRSDAG, ukentlig), til: addDays(TIRSDAG, 3) }] }, addDays(TIRSDAG, 2))).toBe(addDays(TIRSDAG, 2))
   })

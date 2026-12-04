@@ -5,8 +5,8 @@
  * dem (alle som er valgt bort så langt) når brukeren sier ja. En lagret
  * kommando står i kalenderens angreliste (`leggTilSteg`), med meldingen og
  * «Angre»; angre og gjør om sender den forrige eller den neste listen av
- * deler mot revisjonen serien fikk, og velger bort datoene som er blitt
- * opptatt, med beskjed.
+ * deler og unntak mot revisjonen serien fikk, og velger bort datoene som er
+ * blitt opptatt, med beskjed.
  */
 import { useId, useState, type ReactNode } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
@@ -23,8 +23,8 @@ export interface Seriekommando {
   label: string
   /** Meldingen når den er lagret. */
   ferdig: string
-  /** Serien som endres (med revisjonen brukeren så), eller `null` for en ny. */
-  serie: Pick<Statusserie, 'id' | 'revisjon' | 'deler'> | null
+  /** Serien som endres (med revisjonen og unntakene brukeren så), eller `null` for en ny. */
+  serie: Pick<Statusserie, 'id' | 'revisjon' | 'deler' | 'unntak'> | null
   medarbeider: string
   /** Hele den nye listen av deler. */
   deler: Seriedel[]
@@ -32,21 +32,27 @@ export interface Seriekommando {
 }
 
 const antallDatoer = (n: number) => (n === 1 ? 'Én dato' : `${n} datoer`)
+const datoene = (s: Pick<Statusserie, 'unntak'> | null) => (s?.unntak ?? []).map((u) => u.dato)
+
+/** Tilstanden en kommando gir serien, og som angre eller gjør om setter tilbake: delene og unntakene fra i dag. */
+interface Serietilstand {
+  deler: Seriedel[]
+  unntak: IsoDate[]
+}
 
 /**
- * Steget som gir serien `mal` og så kan snus: angre og gjør om. Kilden
- * (cellen en ny serie startet fra) står da som vanlig registrering og
- * nevnes ikke som opptatt.
+ * Steget som gir serien tilstanden `mal` og så kan snus: angre og gjør om.
+ * Kilden og radene serien selv løsrev, kjenner serien, så de knyttes til
+ * igjen uten å nevnes; en dato som er blitt opptatt, velges bort med beskjed.
  */
-function motsteg(fagmiljo: string, iDag: IsoDate, s: Pick<Statusserie, 'id' | 'revisjon'>, mal: Seriedel[], motsatt: Seriedel[], kildedato?: IsoDate): Motsteg {
+function motsteg(fagmiljo: string, iDag: IsoDate, s: Pick<Statusserie, 'id' | 'revisjon'>, mal: Serietilstand, motsatt: Serietilstand): Motsteg {
   return async () => {
-    const r = await settDelerUtenKonflikter(fagmiljo, s, mal, kildedato ? { dato: kildedato } : null)
-    const hoppet = r.utelatt.filter((d) => d !== kildedato).length
+    const r = await settDelerUtenKonflikter(fagmiljo, s, mal.deler, mal.unntak)
     return {
-      motsteg: motsteg(fagmiljo, iDag, r.serie, motsatt, mal, kildedato),
+      motsteg: motsteg(fagmiljo, iDag, r.serie, motsatt, { deler: r.serie.deler, unntak: datoene(r.serie) }),
       fra: iDag,
       til: addDays(iDag, SERIEHORISONT_DAGER),
-      ...(hoppet ? { melding: `${antallDatoer(hoppet)} var opptatt og er hoppet over.` } : {}),
+      ...(r.utelatt.length ? { melding: `${antallDatoer(r.utelatt.length)} var opptatt og er hoppet over.` } : {}),
     }
   }
 }
@@ -79,7 +85,10 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
         : await lagreStatusserie(k.fagmiljo, c.medarbeider, c.deler, c.kilde, utelat)
       if (!ny) throw new Error('Gjentakelsen kunne ikke leses. Last siden på nytt.')
       settVentende(null)
-      const nr = k.leggTilSteg(c.label, motsteg(k.fagmiljo, k.today, ny, c.serie?.deler ?? [], c.deler, c.serie ? undefined : c.kilde?.dato))
+      const nr = k.leggTilSteg(
+        c.label,
+        motsteg(k.fagmiljo, k.today, ny, { deler: c.serie?.deler ?? [], unntak: datoene(c.serie) }, { deler: ny.deler, unntak: datoene(ny) }),
+      )
       k.notify(utelat.length ? `${c.ferdig} ${antallDatoer(utelat.length)} er hoppet over.` : c.ferdig, 'success', nr)
       void k.hentPaNytt(k.today, addDays(k.today, SERIEHORISONT_DAGER))
       onFerdig?.(ny)

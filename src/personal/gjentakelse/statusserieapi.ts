@@ -11,7 +11,7 @@ import type { Seriedel, Seriekonflikt, Serieunntak, Statusserie } from '@delt/pe
 import type { IsoDate } from '@delt/personal/types'
 import { klient } from '../../auth/klient'
 import { liste, objekt, tall, tekst } from '../kalender/data'
-import { tilKalenderfeil } from '../kalender/api'
+import { lesEndredeCeller, tilKalenderfeil, type Endretcelle } from '../kalender/api'
 
 /**
  * Datoene serien ikke kan få (opptatt eller mot reglene). Ingenting er lagret;
@@ -117,6 +117,8 @@ export const lagreStatusserie = (fagmiljo: string, medarbeider: string, deler: r
 /**
  * Gir serien hele den nye listen av deler (fra `endreFra`). Med en annen
  * revisjon enn databasen har, avvises kallet (PT409) og ingenting endres.
+ * `unntak` er datoene fra i dag serien ikke skal ha (angre og gjør om: settet
+ * før eller etter kommandoen), ellers står de som de er.
  */
 export const endreStatusserie = (
   fagmiljo: string,
@@ -124,7 +126,16 @@ export const endreStatusserie = (
   deler: readonly Seriedel[],
   kilde?: Seriekilde | null,
   utelat: readonly IsoDate[] = [],
-) => kall('personal_endre_statusserie', { fagmiljo, serie: s.id, forventet_revisjon: s.revisjon, deler, ...valg(kilde, utelat) }, serien)
+  unntak: readonly IsoDate[] | null = null,
+) =>
+  kall('personal_endre_statusserie', { fagmiljo, serie: s.id, forventet_revisjon: s.revisjon, deler, ...valg(kilde, utelat), unntak }, serien)
+
+/**
+ * Angre av «Bare denne»: knytter registreringen på datoen til serien igjen,
+ * med revisjonen cellen fikk da den ble gitt tilbake. Gir cellen.
+ */
+export const gjenopprettForekomst = (fagmiljo: string, serie: string, dato: IsoDate, revisjon: number): Promise<Endretcelle[]> =>
+  kall('personal_gjenopprett_serieforekomst', { fagmiljo, serie, dato, revisjon }, lesEndredeCeller)
 
 /** Et steg kalenderens Angre og Gjør om kan ta (`Motsteg` i `Kalenderdata`). */
 export interface Serieresultat {
@@ -134,23 +145,24 @@ export interface Serieresultat {
 }
 
 /**
- * Gir serien `deler` og velger bort datoene som er opptatt, med beskjed om
- * dem: det angre og gjør om gjør, der brukeren ikke kan velge først.
+ * Gir serien `deler` og unntakene `unntak`, og velger bort datoene som er
+ * opptatt, med beskjed om dem: det angre og gjør om gjør, der brukeren ikke
+ * kan velge først.
  */
 export async function settDelerUtenKonflikter(
   fagmiljo: string,
   s: Pick<Statusserie, 'id' | 'revisjon'>,
   deler: readonly Seriedel[],
-  kilde?: Seriekilde | null,
+  unntak: readonly IsoDate[],
 ): Promise<Serieresultat> {
   try {
-    const serie = await endreStatusserie(fagmiljo, s, deler, kilde)
+    const serie = await endreStatusserie(fagmiljo, s, deler, null, [], unntak)
     if (!serie) throw new Error('Gjentakelsen kunne ikke leses.')
     return { serie, utelatt: [] }
   } catch (e) {
     if (!(e instanceof Seriekonflikter)) throw e
     const utelatt = e.konflikter.map((x) => x.dato)
-    const serie = await endreStatusserie(fagmiljo, s, deler, kilde, utelatt)
+    const serie = await endreStatusserie(fagmiljo, s, deler, null, utelatt, unntak)
     if (!serie) throw new Error('Gjentakelsen kunne ikke leses.')
     return { serie, utelatt }
   }
