@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useProfil } from '../../auth/okt'
+import { oktvakt } from '../../auth/oktskifte'
 import { harFunksjon, useRettigheter, type Rettigheter } from '../../auth/rettigheter'
 import { hentOppsett, lagreOppsett } from '../../forside/api'
 import { erForsidemodul, STANDARDOPPSETT, tilgangFor, type Forsideoppsett, type Tilgang } from '../../forside/moduler'
@@ -30,6 +31,8 @@ export type Endreoppsett = (endring: Oppsettendring, valg?: { etterDrag?: boolea
  *
  * En endring kan være en funksjon av oppsettet slik det er når den tas i bruk,
  * så en endring som venter på et drag, bygger på slippet og ikke overskriver det.
+ * Det som venter, gjøres bare så lenge forsiden står og kontoen i fanen er den
+ * samme (`oktvakt`): ingenting fra en avsluttet økt tegnes eller lagres.
  */
 export function useForsideoppsett(
   hent: () => Promise<Forsideoppsett> = hentOppsett,
@@ -40,13 +43,22 @@ export function useForsideoppsett(
   const endret = useRef(false)
   /** Oppsettet som gjelder nå, også før React har tegnet det. */
   const naa = useRef(oppsett)
+  /** Forsiden står; det som venter på et drag, gjøres bare da. */
+  const montert = useRef(false)
+  useEffect(() => {
+    montert.current = true
+    return () => {
+      montert.current = false
+    }
+  }, [])
 
   useEffect(() => {
     let gjelder = true
+    const sammeKonto = oktvakt()
     hent().then(
       (lagret) =>
         naarIkkeDrar(() => {
-          if (!gjelder || endret.current) return
+          if (!gjelder || !sammeKonto() || endret.current) return
           sistKjent = { bruker, oppsett: lagret }
           naa.current = lagret
           setOppsett(lagret)
@@ -61,7 +73,9 @@ export function useForsideoppsett(
   const endre = useCallback<Endreoppsett>(
     (endring, { etterDrag = false } = {}) => {
       endret.current = true
+      const sammeKonto = oktvakt()
       const bruk = () => {
+        if (!montert.current || !sammeKonto()) return
         const nytt = typeof endring === 'function' ? endring(naa.current) : endring
         naa.current = nytt
         sistKjent = { bruker, oppsett: nytt }

@@ -177,6 +177,12 @@ slippet ga. Brukerens egen endring vinner fortsatt over et oppsett som kommer
 sent. Et slipp som er gjort, gjelder og lagres også om vinduet lukkes med en
 gang (`useSortering` lar transaksjonen gjøre seg ferdig før brettet rives, og
 et nytt brett på samme liste venter på den); et avbrutt drag lagrer ingenting.
+Det som venter (slippet, trykkene og det hentede), gjøres bare så lenge
+komponenten står og kontoen i fanen er den samme som da det begynte
+(`oktvakt` i `auth/oktskifte.ts`): går brukeren fra forsiden midt i et slipp,
+legges lista bare tilbake, og en ny forside viser det lagrede; logger en annen
+inn i fanen, skrives ingenting gammelt på den nye kontoen. Lagringskøen
+(`lagreSisteValg`) sender heller ikke et valg som ventet da kontoen skiftet.
 
 ## Fagmiljøbytte
 

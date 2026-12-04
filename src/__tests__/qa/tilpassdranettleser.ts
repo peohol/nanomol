@@ -5,7 +5,10 @@
  * viser hvor panelet havner. Et slipp tas i bruk og lagres også når vinduet
  * lukkes, en knapp trykkes eller det lagrede oppsettet kommer midt i draget
  * eller slippet (T7–T10), og på mobil også i den lange, rullbare lista med
- * personalpanelene i Sandkasse (T11). I det lokale testmiljøet (docs/qa-testmiljo.md):
+ * personalpanelene i Sandkasse (T11). Går brukeren fra forsiden rett etter
+ * slippet (T12), eller logger en annen inn i en annen fane mens draget og et
+ * trykk venter (T13), skrives ingenting gammelt, og det som vises, er det som
+ * er lagret. I det lokale testmiljøet (docs/qa-testmiljo.md):
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/tilpassdranettleser.ts
  */
 import { randomBytes } from 'node:crypto'
@@ -147,6 +150,7 @@ const s = await startLokalDatabase()
 const adminpassord = await sikreAdministrator(s)
 const passord = randomBytes(18).toString('base64url')
 await sikreTestkonto(s, 'qa-chat-ada', passord, ['Ada', 'Testesen'])
+await sikreTestkonto(s, 'qa-chat-bo', passord, ['Bo', 'Testesen'])
 const miljo = await apneTestmiljo()
 try {
   const ada = await klient(s, 'qa-chat-ada', passord)
@@ -417,6 +421,92 @@ try {
       if (for_lagret) await admin.from('brukerinnstillinger').upsert({ nokkel: 'forside.moduler', verdi: for_lagret.verdi }, { onConflict: 'bruker_id,nokkel' })
       else await admin.from('brukerinnstillinger').delete().eq('nokkel', 'forside.moduler')
     }
+  })
+
+  await punkt('T12 PC: slipp og gå fra forsiden med en gang, og tilbake: det som vises, er det som er lagret', async () => {
+    paa(pc)
+    await settOppsett()
+    await pc.reload()
+    await pc.getByRole('button', { name: 'Tilpass forsiden' }).waitFor({ timeout: 30_000 })
+    await apne(pc)
+    const for_ = await rekkefolge(pc)
+    const boks = (await handtak(pc, for_[0]!).boundingBox())!
+    const [x, y] = [boks.x + boks.width / 2, boks.y + boks.height / 2]
+    await pc.mouse.move(x, y)
+    await pc.mouse.down()
+    await pc.mouse.move(x, y + 8, { steps: 2 })
+    await pc.mouse.move(x, y + (await radhoyde(pc, for_[0]!)) * 2.1, { steps: 25 })
+    await vent(300)
+    await pc.mouse.up()
+    // Fra forsiden før slippet er gjort ferdig, og rett tilbake.
+    const underveis = await pc.evaluate(() => {
+      const ventet = document.querySelector('[data-dnd-dragging], [data-dnd-placeholder]') !== null
+      location.hash = '#/grupper'
+      return ventet
+    })
+    krev(underveis, 'slippet var alt gjort ferdig da forsiden ble forlatt')
+    await vent(100)
+    await pc.evaluate(() => (location.hash = '#/'))
+    await pc.getByRole('button', { name: 'Tilpass forsiden' }).waitFor({ timeout: 30_000 })
+    await vent(2_500)
+    await apne(pc)
+    const vist = await rekkefolge(pc)
+    const iBasen = (await lagret(ada)).filter((m) => vist.includes(m))
+    krev(lik(vist, iBasen), `vist ${vist.join(' | ')}, lagret ${iBasen.join(' | ')}`)
+    await vent(1_000)
+    krev(lik(await rekkefolge(pc), vist), 'rekkefølgen endret seg etterpå')
+    krev((await pc.locator('[data-dnd-placeholder], [data-dnd-dragging]').count()) === 0, 'en plassholder ble liggende igjen')
+    return `${lik(vist, for_) ? 'slippet gjaldt ikke' : 'slippet gjaldt'}: ${vist.join(' | ')}`
+  })
+
+  await punkt('T13 PC: Bo logger inn i en annen fane mens Adas drag og trykk venter: ingenting skrives på noen av kontoene', async () => {
+    paa(pc)
+    const bo = await klient(s, 'qa-chat-bo', passord)
+    const boOppsett = [...SYNLIGE].reverse().map((modul) => ({ modul, synlig: true }))
+    const { error } = await bo.from('brukerinnstillinger').upsert({ nokkel: 'forside.moduler', verdi: boOppsett }, { onConflict: 'bruker_id,nokkel' })
+    krev(!error, `Bos oppsett ble ikke lagret: ${error?.message}`)
+    await settOppsett()
+    await pc.reload()
+    await pc.getByRole('button', { name: 'Tilpass forsiden' }).waitFor({ timeout: 30_000 })
+    await apne(pc)
+    const [adaFor, boFor] = [await lagret(ada), await lagret(bo)]
+    const for_ = await rekkefolge(pc)
+    const boks = (await handtak(pc, for_[0]!).boundingBox())!
+    const [x, y] = [boks.x + boks.width / 2, boks.y + boks.height / 2]
+    await pc.mouse.move(x, y)
+    await pc.mouse.down()
+    await pc.mouse.move(x, y + 8, { steps: 2 })
+    await pc.mouse.move(x, y + (await radhoyde(pc, for_[0]!)) * 2.1, { steps: 25 })
+    await vent(300)
+    // Et trykk som venter på draget.
+    const trykk = await trykkStraks(pc, `Flytt ${await navnPaa(pc, for_[3]!)} opp`)
+    krev(trykk.fant && trykk.underveis, `knappen ble ikke trykket under draget: ${JSON.stringify(trykk)}`)
+    // I en annen fane: Ada logger ut, og Bo logger inn.
+    const fane: Side = await pc.context().newPage()
+    try {
+      await fane.goto(`${miljo.url}/#/`)
+      await fane.getByRole('button', { name: /^Kontoen din/ }).click({ timeout: 30_000 })
+      await fane.getByRole('button', { name: /Logg ut/ }).click()
+      await fane.locator('input[name=username]').waitFor({ timeout: 30_000 })
+      await fane.fill('input[name=username]', 'qa-chat-bo')
+      await fane.fill('input[name=password]', passord)
+      await fane.click('button:has-text("Logg inn")')
+      await fane.waitForSelector('input[name=username]', { state: 'detached', timeout: 30_000 })
+    } finally {
+      await fane.close()
+    }
+    await pc.mouse.up()
+    // Fanen med draget er nå Bos.
+    await pc.getByRole('button', { name: /^Kontoen din – Bo/ }).waitFor({ timeout: 30_000 })
+    await vent(2_500)
+    const [adaEtter, boEtter] = [await lagret(ada), await lagret(bo)]
+    krev(lik(adaEtter, adaFor), `Adas oppsett ble endret: ${adaEtter.join(' | ')}`)
+    krev(lik(boEtter, boFor), `Bos oppsett ble endret: ${boEtter.join(' | ')}`)
+    await apne(pc)
+    const vist = await rekkefolge(pc)
+    // Panelene Bo ikke har lagret noe om, står skjult nederst.
+    krev(lik(vist.filter((m) => boEtter.includes(m)), boEtter.filter((m) => vist.includes(m))), `vist ${vist.join(' | ')}, Bos lagrede ${boEtter.join(' | ')}`)
+    return `Ada ${adaEtter.join(' | ')}; Bo ${boEtter.join(' | ')}, og Bos vises`
   })
 } catch (e) {
   oppsettFeilet(e)

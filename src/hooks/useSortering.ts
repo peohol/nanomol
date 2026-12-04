@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import type { DropResult, SortableBoard } from '@peohol/smett'
+import { oktvakt } from '../auth/oktskifte'
 import '../styles/sortering.css'
 
 /** En flytting brukeren har gjort ved å dra, med mus, finger eller tastatur. */
@@ -135,6 +136,11 @@ export function useEtterDrag<T>(verdi: T): T {
  * ingenting i lista. Rullingen når man drar mot kanten, holdes derfor inne i
  * den (`rullInne`). En liste på selve siden lar siden rulle.
  *
+ * Et slipp som er gjort, tas i bruk også når lista tas ut av bruk mens
+ * dnd-kit gjør det ferdig (som når et vindu lukkes rett etter slippet), men
+ * bare så lenge komponenten med lista står, og kontoen i fanen er den samme
+ * som da draget begynte (`oktvakt`). Ellers legges lista bare tilbake.
+ *
  * Biblioteket hentes først når lista vises, så det ikke tynger appen ellers.
  * Kan det ikke tas i bruk (en nettleser uten det dnd-kit trenger), står lista
  * uten dra-og-slipp; knappene for å flytte virker uansett.
@@ -148,6 +154,14 @@ export function useSortering(
 ): void {
   const siste = useRef({ onFlytt, navnPaaListe, veileder })
   siste.current = { onFlytt, navnPaaListe, veileder }
+  /** Komponenten med lista står (ikke bare brettet). */
+  const montert = useRef(false)
+  useEffect(() => {
+    montert.current = true
+    return () => {
+      montert.current = false
+    }
+  }, [])
 
   useEffect(() => {
     const element = rot.current
@@ -160,6 +174,8 @@ export function useSortering(
     const drag = {}
     /** Slippet som gjøres ferdig nå: fra Smett kaller `onCommit`, til `onFlytt` er kalt. */
     let slipp: Promise<void> | null = null
+    /** Kontoen er den samme som da draget begynte. */
+    let sammeKonto = oktvakt()
 
     // Gjør et tidligere brett på samme liste fortsatt ferdig et slipp, venter dette til det er over.
     void (avsluttes.get(element) ?? Promise.resolve())
@@ -203,6 +219,7 @@ export function useSortering(
           },
           // Et slipp tas i bruk også når lista tas ut av bruk imens (som når
           // vinduet lukkes rett etter slippet): brettet står til det er gjort.
+          // Er komponenten borte eller kontoen en annen, legges lista bare tilbake.
           onCommit: (resultat) => (slipp = taIBruk(resultat)),
           onCancel: () => {
             rekkefolge = null
@@ -215,6 +232,7 @@ export function useSortering(
           // tilstanden i samme slag, så lista ikke blinker mellom dem.
           if (rekkefolge) restoreOrder(rekkefolge)
           rekkefolge = null
+          if (!montert.current || !sammeKonto()) return
           if (resultat.from.containerId === resultat.to.containerId && resultat.from.index === resultat.to.index) return
           const flytting = { id: resultat.itemId, slag: flyttet?.dataset.slag ?? '', til: resultat.to.containerId, indeks: resultat.to.index }
           flushSync(() => siste.current.onFlytt(flytting))
@@ -245,6 +263,7 @@ export function useSortering(
           }),
           monitor.addEventListener('dragstart', () => {
             rekkefolge = snapshotOrder(lister())
+            sammeKonto = oktvakt()
             dragBegynner(drag)
           }),
           monitor.addEventListener('dragmove', underveis),
@@ -278,7 +297,9 @@ export function useSortering(
       const avslutt = () => {
         stopp?.()
         brett?.destroy()
-        dragOver(drag)
+        // Det som venter på draget, kjøres først når React har tatt bort alt som skal bort
+        // (også komponenten over lista), så det ser at det ikke lenger står.
+        queueMicrotask(() => dragOver(drag))
       }
       if (!slipp) return avslutt()
       const ferdigSluppet = slipp.then(avslutt, avslutt)
