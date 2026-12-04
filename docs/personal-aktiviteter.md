@@ -510,7 +510,8 @@ aktiviteter.
 
 ### 9.3 Serier, unntak og omfang av en endring
 
-- En serie har én stabil identitet og én `revisjon`, og innholdet som en
+- En serie har én stabil identitet og én revisjon (den høyeste i
+  revisjonssporet), og innholdet som en
   ordnet liste av **deler** uten overlapp: fra og med, eventuelt til og
   med, ankeret regelen telles fra (takten og antallet) og regelen, med
   innholdet. En forekomst identifiseres av `(serie, dato)`, også etter
@@ -529,12 +530,16 @@ aktiviteter.
 - Hver kommando sender hele den ønskede listen og serierevisjonen
   klienten så (`PT409` ellers); serveren beholder delene før i dag
   uansett hva som sendes, avgjør resten på nytt og svarer med serien og
-  den nye revisjonen. Hver ny revisjon får en rad i revisjonssporet med
-  listen og hvem som endret. Angre og gjør om er nye kommandoer med den
-  forrige eller neste listen mot revisjonen kommandoen ga, aldri
-  gjenoppretting; de står i kalenderens angreliste og i meldingen med
-  «Angre». En dato som er blitt opptatt i mellomtiden, velges bort, og
-  brukeren får beskjed.
+  den nye revisjonen. Hver ny revisjon, også fra en enkelt forekomst
+  endret i kalenderen, en utvidelse eller et avsluttet medlemskap, får en
+  rad i revisjonssporet med hendelsen, listen og hvem som endret, og
+  ringer dørklokken. Angre og gjør om er nye kommandoer med den forrige
+  eller neste listen og det forrige eller neste settet av unntak fra i
+  dag, mot revisjonen kommandoen ga; de står i kalenderens angreliste og
+  i meldingen med «Angre». En dato som er blitt opptatt i mellomtiden,
+  velges bort, og brukeren får beskjed. En del som bare fortsetter det
+  serien har, prøves ikke på nytt mot dagens oppsett; bare nye deler gjør
+  det.
 - Aktivitetene (B) følger det samme for omfanget; i tillegg gjelder
   eieren per del: et senere segment med en annen eier krever myndighet
   over det (`42501`), en ny regel avvises over et bytte av eier
@@ -549,43 +554,64 @@ aktiviteter.
   Alle eksisterende leseflater, invarianter, kladdregler, fordelingen,
   vaktbelastningen, påminnelsene og dørklokken virker dermed uendret
   (§2.2: én autoritativ beregning).
-- **Tabellene:** `personal.statusserier` (medarbeider, `revisjon`,
-  `materialisert_til`, `siste` dato serien kan gi, hvem som laget og
-  endret), `personal.statusseriedeler` (delene i §9.3),
+- **Tabellene:** `personal.statusserier` (medarbeider,
+  `materialisert_til`, `siste` dato serien kan gi, `kilde`, hvem som laget
+  og endret), `personal.statusseriedeler` (delene i §9.3),
   `personal.statusserieunntak` (dato og art: `utelatt` valgt bort ved
-  lagring, `slettet`, `endret` løsrevet fra serien, `hoppet_over` opptatt
-  eller ugyldig da datoen kom innenfor horisonten) og
-  `personal.statusseriehistorikk` (revisjonssporet). Ingen rettigheter for
-  nettleseren; kommandoene er `personal_lagre_statusserie(fagmiljo,
-  medarbeider, deler, kilde, utelat)`, `personal_endre_statusserie(fagmiljo,
-  serie, forventet_revisjon, deler, kilde, utelat)` og
-  `personal_statusserier(fagmiljo)`.
+  lagring, `slettet`, `endret` løsrevet fra serien med raden, `hoppet_over`
+  opptatt eller ugyldig da datoen kom innenfor horisonten) og
+  `personal.statusseriehistorikk` (revisjonssporet, med hendelsen). Ingen
+  rettigheter for nettleseren; kommandoene er
+  `personal_lagre_statusserie(fagmiljo, medarbeider, deler, kilde,
+  utelat)`, `personal_endre_statusserie(fagmiljo, serie,
+  forventet_revisjon, deler, kilde, utelat, unntak)`,
+  `personal_gjenopprett_serieforekomst(fagmiljo, serie, dato, revisjon)`
+  og `personal_statusserier(fagmiljo)`.
+- **Låserekkefølgen:** oppsettet, serieraden, datoene stigende og så
+  radene. Kalenderkommandoene låser aldri serieraden, så en celleendring
+  og en serieendring kan ikke vente på hverandre i ring; revisjonen
+  kontrolleres når datoene er låst.
 - **Ingen opptak av det som står der:** en serie overtar aldri en
-  eksisterende registrering, heller ikke med samme status. Det eneste
-  unntaket er **kilden**: cellen brukeren startet fra, med revisjonen
-  brukeren så (`PT409` ellers), og bare når innholdet er det samme. En
-  forekomst serien ikke lenger skal ha, slettes; er den låst, har den
-  administrativt fritak, eller er den kilden, løsrives den i stedet og
-  står (`endret`). En uendret forekomst beholder raden, revisjonen og
-  fritaket. Serien gir aldri lås eller fritak.
+  eksisterende registrering, heller ikke med samme status, med mindre den
+  er seriens egen: **kilden**, cellen brukeren startet fra, med revisjonen
+  brukeren så (`PT409` ellers) og det samme innholdet, som serien husker
+  så angre og gjør om ikke trenger å nevne den, eller en rad serien selv
+  løsrev og får tilbake ved angre og gjør om.
+- **Hver forekomst endres som en vanlig celle** (§6.2 og §8.4 i
+  personal.md), så det synlige resultatet aldri avhenger av et skjult
+  vaktfritak: den som stemmer, står (raden, revisjonen og fritaket); den
+  samme statusen med ny tid eller merknad endres der den står og beholder
+  fritaket; en annen status eller en dato serien ikke lenger har, fjerner
+  forekomsten, også med fritak. Bare en låst forekomst og kilden løsrives
+  og står (`endret`). Serien gir aldri lås eller fritak, og ingen svar
+  nevner fritaket.
 - **«Bare denne» i kalenderen:** en forekomst som slettes eller endres i
   en celle, utenfor en seriekommando, blir et unntak og gir serien ny
   revisjon; den kommer ikke tilbake ved senere kommandoer eller
-  utvidelser. Angres cellen med seriens innhold, knyttes den til serien
-  igjen.
+  utvidelser. En registrering knyttes aldri til en serie av seg selv:
+  angre av «Bare denne» gir cellen innholdet tilbake og knytter den så
+  uttrykkelig til serien igjen (`personal_gjenopprett_serieforekomst`,
+  med revisjonen cellen fikk); lykkes det ikke, står den som vanlig
+  registrering.
 - **Dekningen:** `personal.utvid_statusserier()` flytter horisonten frem
   hver time (pg_cron i Supabase, kalt direkte i testene) og ved hver
   seriekommando, bare der `personal` og `personal-gjentakelser` ikke er
   `av`, og bare for aktive medlemskap. Fordelingen spør
   `personal_seriedekning(fagmiljo)` (vaktplanleggerne), som utvider først
   og svarer med den laveste datoen seriene faktisk står til
-  (`null` uten serier som pågår, eller når funksjonen er av); et forslag
-  som går forbi den, avvises med en forklaring. Dagens dato + 366 er altså
+  (`null` uten serier som pågår, eller når funksjonen er av). Grunnlaget
+  for forslaget har den samme dekningen og tar den med i avtrykket; et
+  forslag som går forbi den, avvises med en forklaring, og en endring av
+  dekningen før lagringen gjør forslaget foreldet. Dagens dato + 366 er altså
   bare den planlagte horisonten; serverberegningen bygger på den faktiske
   dekningen. Der gjentakelser ikke er aktivert (piloten), er kalenderen
   og fordelingen som før, uten noen ny begrensning. En manuell vakt lenger
   frem er lov; når en serie senere når den datoen, blir den
   `hoppet_over` og vises ved serien.
+- **Sanntid:** hver ny serierevisjon ringer dørklokken med slaget
+  `serier` (uten måned og uten innhold, bare for dem som har
+  `personal-gjentakelser`), også når ingen celle er endret, så listen og
+  kalenderen hentes på nytt.
 - **Ingenting nullstilles uten at brukeren ber om det:** en serieendring
   med den samme regelen beholder fasen, det gjenstående antallet og
   unntakene (§9.3). Eksisterende rettigheter, vaktfritak (§6.2 i
@@ -601,9 +627,10 @@ aktiviteter.
   seg selv og etter `personal.egen_sperre`, og ser bare sine egne;
   planleggerne alle, fra i dag. Uten funksjonen ser ingen `serie` på
   registreringene.
-- **Medlemskapet og oppbevaringen:** et avsluttet medlemskap avslutter
-  seriene samme dag (delene etter fjernes, `siste` settes), og en ny
-  innmelding gjenopptar dem ikke. En serie som er ferdig, står ikke i
+- **Medlemskapet og oppbevaringen:** en ny serie eller nye datoer krever
+  at medarbeideren er med i planleggingen fremover. Et avsluttet
+  medlemskap avslutter seriene samme dag (delene etter fjernes, `siste`
+  settes), og en ny innmelding gjenopptar dem ikke. En serie som er ferdig, står ikke i
   listen og utvides ikke. `personal.rydd_statusserier(grense)` fjerner
   deler, unntak og revisjonsspor som sluttet før grensen, for den
   samme oppbevaringstiden som registreringene når den er vedtatt.
@@ -677,8 +704,12 @@ er rullet ut: #703 leverer A1 (`20261204100000_personal_gjentakelse` og
 tidsstempel senere enn A2 (`20261204160000_personal_aktiviteter`). En
 leveranse som slås sammen etter en annen, flytter sine migrasjoner etter
 den andres før sammenslåingen. A2 erstatter `for_oppforing`,
-`klokke_oppforinger`, `oppforing_json` og `avslutt_medarbeider`; en senere
-migrasjon som endrer en av dem, bygger på A2s utgave.
+`klokke_oppforinger`, `oppforing_json`, `avslutt_medarbeider`,
+`ring_fritak_ved_slutt` og `forslagsgrunnlag`, og legger slaget `serier`
+(uten måned, bare for dem som har `personal-gjentakelser`) til i
+`public.personal_klokker`; en senere migrasjon som endrer en av dem, eller
+slagene og lesereglene for dørklokken, bygger på A2s utgave og tar med
+`serier`.
 
 ### 9.7 Forberedt for grupper, ikke bygd
 
