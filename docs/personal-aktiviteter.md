@@ -538,7 +538,9 @@ aktiviteter.
   ringer dørklokken. Angre og gjør om er nye kommandoer med den forrige
   eller neste listen og det forrige eller neste settet av unntak fra i
   dag (dato og art; serveren tar grunnen og raden fra revisjonssporet,
-  aldri fra klienten), mot revisjonen kommandoen ga; de står i kalenderens angreliste og
+  aldri fra klienten, og gir unntaket tilbake slik det var: en rad det
+  peker på, løsrives igjen og står, og en dato som var hoppet over,
+  vurderes ikke på nytt), mot revisjonen kommandoen ga; de står i kalenderens angreliste og
   i meldingen med «Angre». En dato som er blitt opptatt i mellomtiden,
   velges bort, og brukeren får beskjed. En del som bare fortsetter det
   serien har, prøves ikke på nytt mot dagens oppsett; bare nye deler gjør
@@ -592,7 +594,8 @@ aktiviteter.
   celleendring og en serieendring kan ikke vente på hverandre i ring;
   revisjonen kontrolleres når datoene er låst. Den timevise utvidelsen tar
   ett fagmiljø om gangen med kort ventetid på låsene og hopper over et
-  fagmiljø som er opptatt, til neste gang.
+  fagmiljø som er opptatt, til neste gang; låsene den har fått, holdes til
+  jobben er ferdig, men den venter aldri lenger enn den korte ventetiden.
 - **Ingen opptak av det som står der:** en serie overtar aldri en
   eksisterende registrering, heller ikke med samme status, med mindre den
   er seriens egen: **kilden**, cellen brukeren startet fra, med revisjonen
