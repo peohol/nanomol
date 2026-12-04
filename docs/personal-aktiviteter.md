@@ -705,6 +705,20 @@ aktiviteter.
   `manageActivities` (alle i fagmiljøet) og `transferActivity` for
   `localAdmin`. Eieren administrerer egne serier så lenge hen er aktivt
   medlem. Ingen systemarkitektvei.
+- **Eierskap under «Vis som»** (§10.1): i et testmiljø husker en rad som
+  lages «som» en syntetisk medarbeider, den medarbeideren (`eier_som`),
+  og eierskapet sammenlignes som en eieridentitet (`personal.eierident`):
+  kontoen alene, eller kontoen sammen med medarbeideren. Den innloggede
+  har kontoens identitet, eller kontoens «som» medarbeideren «Vis som»
+  viser (`personal.aktivitetsident`). Den samme kontoen «som» en annen
+  medarbeider, uten medarbeider eller med en annen konto, er altså ikke
+  eieren; rollen fra «Vis som» gjelder som før, så en lokal administrator
+  med rollen kollega får ingen særrett. Utenfor et testmiljø er
+  identiteten kontoen. Eierskapet overføres til en konto, og medarbeideren
+  glemmes når kontoen bytter (`personal.glem_eier_som`). Svarene gir
+  `eier` `{ id, som?, navn }`, med medarbeiderens navn. Prøvd i
+  `src/__tests__/personal/aktivitetstilgang.test.ts` og
+  `src/__tests__/qa/personalaktivitettilgang.ts`.
 - **Eierskap:** en overføring fra en dato deler serien der (som «Denne og
   alle fremtidige») med ny eier på den nye raden, i én logget
   transaksjon. Ved kontosletting nulles eieren, kontoen anonymiseres også
