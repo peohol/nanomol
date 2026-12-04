@@ -440,8 +440,8 @@ dette dokumentet i samme PR som endrer grensesnittet.
 ### 9.1 Skjerming
 
 - To nye funksjoner i `public.funksjoner`, uten godkjenning:
-  `personal_gjentakelser` (gjentakende medarbeiderstatuser) og
-  `personal_aktiviteter` (felles aktiviteter, deres kalenderflater og
+  `personal-gjentakelser` (gjentakende medarbeiderstatuser) og
+  `personal-aktiviteter` (felles aktiviteter, deres kalenderflater og
   dashboardmoduler). Hver av dem forutsetter funksjonen `personal` i
   samme fagmiljø. Serveren krever begge (`personal.krev_tilgang` og
   `intern.krev_funksjon('<funksjon>', fagmiljø)`, ellers `P0002`), og
@@ -500,7 +500,7 @@ Implementert to steder med én fasit:
 | Hvor | Grensesnitt |
 | --- | --- |
 | `supabase/functions/_delt/personal/gjentakelse.ts` | `gjentakelsesfeil(start, regel)` (norsk melding eller `null`), `forekomster(start, regel, fra, til)`, `forsteForekomster(start, regel, n)`, `beskrivGjentakelse(start, regel)` (kort norsk oppsummering) |
-| `personal.gjentakelsesfeil(start date, regel jsonb)` og `personal.gjentakelse_datoer(start date, regel jsonb, fra date, til date)` | Serverens autoritative beregning; `fra`–`til` høyst 400 dager |
+| `personal.gjentakelsesfeil(start date, regel jsonb)` (tekst eller `null`) og `personal.gjentakelse_datoer(start date, regel jsonb, fra date, til date)` (`setof date`, stigende) | Serverens autoritative beregning; `fra`–`til` høyst 400 dager; ugyldig regel eller tidsrom gir `22023` med meldingen |
 
 Fasiten (`src/__tests__/personal/gjentakelsesfasit.ts`) har konkrete
 datoer og kjøres mot begge (A-GJT-01/02). Dialogen «Gjenta» og valget
@@ -598,7 +598,7 @@ aktiviteter.
   `sosialt`, `paaminnelse`, `informasjon`), navn, ikon fra appens
   ikonregister, rekkefølge og `aktiv`.
 - **Sanntid:** en ny `slag` i `public.personal_klokker` uten måned og uten
-  innhold, bare for dem som har `personal_aktiviteter`.
+  innhold, bare for dem som har `personal-aktiviteter`.
 
 ### 9.6 Eierskap til filene
 
