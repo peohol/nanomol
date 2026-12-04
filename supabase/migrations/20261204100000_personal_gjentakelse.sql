@@ -298,3 +298,7 @@ $$;
 
 comment on function personal.gjentakelse_datoer(date, jsonb, date, date) is
   'Forekomstene av en gjentakelse i et tidsrom på høyst 400 dager; 22023 for en ugyldig regel (docs/personal-aktiviteter.md §9.2).';
+
+-- Ingenting i `personal` kan kalles eller leses av API-rollene.
+revoke all on all functions in schema personal from public, anon, authenticated, service_role;
+revoke all on all tables in schema personal from public, anon, authenticated, service_role;
