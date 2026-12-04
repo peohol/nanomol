@@ -83,7 +83,7 @@
 .aktivitetsrad {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
+  align-items: start;
   gap: var(--rom-2);
   width: 100%;
   min-height: var(--hoyde-kontroll);
@@ -102,11 +102,12 @@
   outline-offset: 1px;
 }
 
+/* Hele tittelen står, over flere linjer om den er lang; ikonet, merket og
+   tiden står ved første linje. */
 .aktivitetsrad__tittel {
-  overflow: hidden;
   font-weight: var(--vekt-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: var(--linjehoyde-ui);
+  overflow-wrap: anywhere;
 }
 
 /* Uten gjentakelsesmerket står tiden rett etter tittelen i rutenettet. */
@@ -119,6 +120,7 @@
 }
 
 .aktivitetsrad__tid {
+  padding-top: 0.1em;
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
   white-space: nowrap;
