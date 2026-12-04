@@ -580,9 +580,17 @@ aktiviteter.
   `personal_seriedekning(fagmiljo)` (vaktplanleggerne), som utvider først
   og svarer med den laveste datoen seriene faktisk står til
   (`null` uten serier som pågår, eller når funksjonen er av); et forslag
-  som går forbi den, avvises med en forklaring. En manuell vakt lenger
+  som går forbi den, avvises med en forklaring. Dagens dato + 366 er altså
+  bare den planlagte horisonten; serverberegningen bygger på den faktiske
+  dekningen. Der gjentakelser ikke er aktivert (piloten), er kalenderen
+  og fordelingen som før, uten noen ny begrensning. En manuell vakt lenger
   frem er lov; når en serie senere når den datoen, blir den
   `hoppet_over` og vises ved serien.
+- **Ingenting nullstilles uten at brukeren ber om det:** en serieendring
+  med den samme regelen beholder fasen, det gjenstående antallet og
+  unntakene (§9.3). Eksisterende rettigheter, vaktfritak (§6.2 i
+  personal.md) og revisjonskontroll gjelder uendret for serieoperasjoner,
+  angre og gjør om.
 - **Konflikter:** lagringen svarer `22023` med alle datoene brukeren kan
   se og årsaken, til de er valgt bort (`utelat`); klienten viser hele
   listen og sender alle som er valgt bort så langt. Alt lagres i én
@@ -661,10 +669,14 @@ aktiviteter.
 
 Felles filer (`Kalender.tsx`, visningene, `faner.tsx`, katalogvaktene)
 endres med minst mulig inngrep, og den som kommer sist, oppdaterer mot
-main. Migrasjonene får tidsstempel i rekkefølgen de bygger på hverandre:
-A1 (`20261204100000_personal_gjentakelse` og `…100500_…_utproving`) før
-B1 (`20261204120000_personal_aktiviteter`) før A2
-(`20261204140000_personal_statusserier`). A2 erstatter `for_oppforing`,
+main. Migrasjonene får stigende tidsstempel i den rekkefølgen de leveres,
+så en senere leveranse aldri får en migrasjon som sorteres før en som alt
+er rullet ut: #703 leverer A1 (`20261204100000_personal_gjentakelse` og
+`20261204100500_personal_gjentakelse_utproving`) og A2
+(`20261204140000_personal_statusserier`) samlet, og B1 kommer etter med et
+tidsstempel senere enn A2 (`20261204160000_personal_aktiviteter`). En
+leveranse som slås sammen etter en annen, flytter sine migrasjoner etter
+den andres før sammenslåingen. A2 erstatter `for_oppforing`,
 `klokke_oppforinger`, `oppforing_json` og `avslutt_medarbeider`; en senere
 migrasjon som endrer en av dem, bygger på A2s utgave.
 
