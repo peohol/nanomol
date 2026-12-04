@@ -1,0 +1,16 @@
+{
+  "id": "20261204-125010-16653a",
+  "semver": "patch",
+  "opprettet": "2026-12-04T12:50:10Z",
+  "sammendrag": "Nye kategoriikoner og synlige beskrivelser for aktivitetene",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Aktivitetskategoriene har nye ikoner: kaffekopp for møter, hjerte for sosialt, bjelle for påminnelser og info for informasjon.",
+    "Beskrivelsen av en aktivitet står under tittelen i listene, med «Vis mer» når den er lang."
+  ],
+  "bareSystemarkitekter": true
+}
