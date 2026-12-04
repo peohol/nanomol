@@ -96,7 +96,12 @@ export interface Aktivitetsforekomst {
 
 export interface Aktivitetsunntak {
   dato: IsoDate;
-  art: 'slettet' | 'endret';
+  /**
+   * `utlost`: identiteten er brukt av en forekomst som står for seg selv
+   * (eller er fjernet etter oppbevaringstiden), og datoen regnes aldri ut i
+   * serien igjen. Kan ikke gjenopprettes.
+   */
+  art: 'slettet' | 'endret' | 'utlost';
   ny_dato: IsoDate | null;
   dager: number | null;
   fra: number | null;
@@ -326,16 +331,13 @@ export function segmentforekomster(s: Aktivitetsserie, fra: IsoDate, til: IsoDat
 
 /**
  * Valgene i «Bare denne / Denne og alle fremtidige / Hele serien» for en
- * forekomst (§9.3) med den opprinnelige datoen og datoen den faktisk har:
- * ingen når den faktiske datoen er før i dag, bare «Hele» for en enkelt
- * aktivitet, uten «Denne og alle fremtidige» når den opprinnelige datoen
- * er før i dag (serien deles der), og ellers alle tre.
+ * forekomst (§9.3) etter datoen den faktisk har (omfanget regnes etter den):
+ * ingen når den er før i dag, bare «Hele» for en enkelt aktivitet, og ellers
+ * alle tre, også for en forekomst som er flyttet fra en dato før i dag.
  */
-export function tillatteOmfang(gjentas: boolean, opprinnelig: IsoDate, dato: IsoDate, iDag: IsoDate): Endringsomfang[] {
+export function tillatteOmfang(gjentas: boolean, dato: IsoDate, iDag: IsoDate): Endringsomfang[] {
   if (dato < iDag) return [];
-  if (!gjentas) return ['hele'];
-  // En forekomst som er flyttet fra en dato før i dag, kan endres for seg, og serien fra i dag.
-  return opprinnelig < iDag ? ['bare_denne', 'hele'] : ['bare_denne', 'fremtidige', 'hele'];
+  return gjentas ? ['bare_denne', 'fremtidige', 'hele'] : ['hele'];
 }
 
 /** Er medarbeideren i målgruppen, med stillingen hen har den dagen (som `personal.angaar`)? */

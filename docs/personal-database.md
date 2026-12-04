@@ -1124,7 +1124,11 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   er ankeret regelen regnes fra, `gyldig_fra` og `slutt` klipper segmentet,
   og `rot` er den samme gjennom delingene. En forekomst er
   `<rot>:<opprinnelig dato>`. Unntakene (`personal.aktivitetsunntak`) er
-  `slettet` eller `endret` med alle feltene for forekomsten. En utløser
+  `slettet`, `endret` med alle feltene for forekomsten, eller `utlost`: en
+  brukt identitet (forekomsten står for seg selv, eller er fjernet etter
+  oppbevaringstiden), som aldri regnes ut igjen, følger med gjennom delinger
+  og nye gjentakelser og ikke kan gjenopprettes. Hver rot har én rad i
+  `personal.aktivitetsrotter` med revisjonen. En utløser
   kontrollerer hver rad med de samme meldingene som `aktivitetsfeil` i
   domenet (tekstene som merknadene: lengde og fødselsnummer), og
   målgruppen bare når den lagres eller endres, så en kontosletting aldri
@@ -1144,23 +1148,32 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   `bare_denne`, `fremtidige` eller `hele`, `personal_gjenopprett_aktivitet`
   (fjerner unntaket, så forekomsten følger serien igjen),
   `personal_overfor_aktivitet` (bare lokal administrator) og
-  `personal_angre_aktivitet` (under). Hver kommando låser hele roten i fast
-  rekkefølge (`personal.las_rot`), og roten har én revisjon som alle radene
-  får ny ved hver kommando, så en endring et annet sted i serien gir `PT409`
-  og to samtidige kommandoer på forskjellige deler venter på hverandre.
+  `personal_angre_aktivitet` (under). Hver kommando låser roten i
+  `personal.aktivitetsrotter` og så radene i fast rekkefølge
+  (`personal.las_rot`), og revisjonen der stiger ved hver kommando og står
+  også når alle radene er borte (etter en angret ny aktivitet), så en eldre
+  kommando alltid gir `PT409`, også en endring et annet sted i serien, og to
+  samtidige kommandoer på forskjellige deler venter på hverandre. Før
+  loggføringen kontrollerer `personal.krev_rotinvariant` hele roten: ingen
+  segmenter overlapper, og en identitet som står for seg selv, regnes ikke
+  også ut i et segment (`23514`).
   Svaret er `{serier, logg}`: radene i roten den innloggede kan administrere
   (med `grense`, under) og loggføringen. En ny aktivitet begynner tidligst i
   dag; ingen kommando endrer en dato før i dag, og en enkelt aktivitet som er
   passert, står.
-- **Omfanget:** «Denne og alle fremtidige», «Hele serien» og overføringen
-  gjelder roten fra datoen (for «Hele serien» fra i dag, fra den delen som ble
-  åpnet): de senere segmentene følger med, og en serie deles bare når den har
-  forekomster før delingsdatoen. Med samme gjentakelse og dato står
-  forankringen, fasen, antallet og unntakene, og hvert senere segment
-  beholder sin regel og eier (klienten sender da den opprinnelige datoen for
-  «Denne og alle fremtidige», også for en flyttet forekomst); en ny
-  gjentakelse eller dato slår de senere segmentene sammen med det nye, og
-  avvises (`22023`) over et bytte av eier. Omfanget stopper ved det første
+- **Omfanget:** «Denne og alle fremtidige» gjelder roten fra datoen
+  forekomsten som ble åpnet, faktisk har (`personal.forekomst`), også når den
+  er flyttet; «Hele serien» fra i dag, og overføringen fra datoen den får.
+  Klienten sender den opprinnelige datoen for begge valgene, og omfanget
+  gjelder også når den eneste fremtidige forekomsten er flyttet fra før i
+  dag. De senere segmentene følger med, og en serie deles bare når den har
+  forekomster før delingsdatoen. Med samme gjentakelse og dato endres bare
+  feltene som er endret (`personal.endrede_felt`), i segmentene, i de
+  endrede forekomstene og i radene som står for seg selv i omfanget:
+  forankringen, fasen, antallet, datoene og eierne står. En ny gjentakelse
+  eller dato erstatter den åpnede forekomsten, slår de senere segmentene
+  sammen med det nye, og avvises (`22023`) over et bytte av eier, eller når
+  delen ikke har noen forekomst fra datoen. Omfanget stopper ved det første
   senere segmentet den innloggede ikke kan administrere
   (`personal.myndighetsgrense`): en eier endrer eller sletter da sin del, og
   den andres står. Svarene gir grensen som `grense`, så serievalget sier hvor
@@ -1174,11 +1187,14 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   resten. Raden kan ikke «følge serien igjen». En aktivitet uten eier
   (kontoen er slettet) forvaltes bare av den lokale administratoren.
 - **Angre og gjør om** (`personal_angre_aktivitet(fagmiljø, logg)`) er en ny,
-  validert kommando som gir roten bildet fra før loggføringen: bare den siste
-  for roten og bare når roten står som den etterlot den (`PT409`), bare når
-  endringen gjaldt en dato fra i dag (`22023`), og med myndighet over alle
-  radene nå og i bildet (`42501`). Den logges som `angret`; gjør om er det
-  samme mot den.
+  validert kommando som gir radene loggføringen rørte, bildet fra før den
+  (`personal.radinnhold` sammenligner radene uten revisjon og tidspunkt):
+  bare når hver av dem står som loggføringen etterlot den (`PT409`), bare når
+  endringen gjaldt en dato fra i dag (`22023`), og med myndighet over hver
+  av dem nå og i bildet (`42501`). De andre radene i roten røres ikke, så
+  flere steg kan angres etter hverandre, og en annen eiers endring av sin
+  del stopper ikke angringen. Bryter resultatet invarianten for roten, gir
+  den `PT409`. Den logges som `angret`; gjør om er det samme mot den.
 - **Loggen** (`personal.aktivitetslogg`) er uforanderlig, lagrer kontoene
   uten navn, og leses av eierne av et segment i roten og den lokale
   administratoren (`personal_aktivitetslogg`). Andre enn den lokale
@@ -1190,11 +1206,13 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   aktivitetene og loggen før en grense etter datoene forekomstene faktisk
   har: en forekomst flyttet fra før grensen til en dato som fortsatt er med,
   står for seg selv, og en flyttet fra grensen til en dato før den, slettes
-  uten å komme tilbake; en forekomst over flere dager som når grensen, står,
+  uten å komme tilbake (identiteten blir `utlost`, også for en som stod for
+  seg selv); en forekomst over flere dager som når grensen, står,
   og en serie uten forekomster som når grensen (også en som er ferdig etter
   antallet), slettes. En serie som fortsetter, begynner ved grensen, så
-  tidligere forekomster aldri regnes ut på nytt. Den er ikke planlagt før
-  oppbevaringstiden er avgjort (§6).
+  tidligere forekomster aldri regnes ut på nytt. Røttene uten rader og
+  logg fjernes til slutt. Den er ikke planlagt før oppbevaringstiden er
+  avgjort (§6).
 - **Dørklokken** får slaget `aktiviteter` for fagmiljøet, uten måned og
   innhold, lest bare av dem som har funksjonen. Stempelet for
   regelvirkningen (P4e) ser bort fra det, siden aktivitetene ikke påvirker
@@ -1212,8 +1230,10 @@ i `hent.ts`, med dørklokken og en ny henting ved ny tilkobling).
   et år fram, med kategorifilter, «Vis tidligere» og «Vis et år til».
   «Administrer» viser radene den innloggede kan administrere i et valgt
   tidsrom (fra i dag og et år fram først, høyst 400 dager; også sjeldne
-  serier og forekomster som er flyttet inn i det), med «Endre», «Historikk»,
-  de slettede forekomstene med «Gjenopprett» og, for den lokale
+  serier og forekomster som er flyttet inn i det, og serier der alle
+  forekomstene i tidsrommet er slettet), med «Endre» (når det er en
+  forekomst å endre), «Historikk», de slettede forekomstene med
+  «Gjenopprett» og, for den lokale
   administratoren, «Overfør eierskap». «Ny aktivitet» gir den samme
   redigeringen som overalt.
 - **Redigeringen** (`Aktivitetsredigering`, `modell.ts`) bruker
@@ -1226,10 +1246,14 @@ i `hent.ts`, med dørklokken og en ny henting ved ny tilkobling).
   oppdatering av appen, under et navn med fagmiljøet. Beskrivelsen har den
   samme personvernteksten som merknadene.
 - **Vinduet** (`Aktivitetsvindu`) holder bare identiteten
-  (`<rot>:<opprinnelig>` og datoen) og slår forekomsten opp på nytt i
-  lesingen og administrasjonen hver gang; finnes den ikke lenger for den
-  innloggede, lukkes det. Det bevarte vinduet, dagslista og handlingene i
-  «Administrer» har fagmiljøet i navnet.
+  (`<rot>:<opprinnelig>` og datoen) og slår forekomsten opp for den datoen i
+  lesingen og administrasjonen, så et oppslag alltid er én dag, også for en
+  forekomst flyttet langt fra den opprinnelige datoen. Det slås opp på nytt
+  når dørklokken ringer for aktivitetene og ved ny tilkobling, også mens det
+  står åpent, og bare for den innloggede og fagmiljøet. Finnes forekomsten
+  ikke lenger for den innloggede, lukkes det; nekter databasen tilgangen
+  (`42501`), vises bare meldingen. Det bevarte vinduet, dagslista og
+  handlingene i «Administrer» har fagmiljøet i navnet.
 - **Angre og gjør om** (`angring.tsx`): hver kommando meldes med
   loggføringen. I kalenderen står den i angrelisten og i meldingen med
   «Angre» (`leggTilSteg`); i fanen og på forsiden i en melding nederst med

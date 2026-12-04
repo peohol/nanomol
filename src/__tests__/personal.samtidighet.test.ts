@@ -1479,7 +1479,7 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
     it('gir konflikt når to eiere endrer hver sin del av den samme serien fra den samme revisjonen (roten er låst)', async () => {
       const { db, serie } = aktivitetsdatabase()
       psql(db, `begin; ${overforAktivitet(KONTO.admin, serie, uker[2]!)} commit;`)
-      const revisjon = psql(db, `select max(revisjon) from personal.aktivitetsserier where fagmiljo_id = ${S}`)
+      const revisjon = psql(db, `select r.revisjon from personal.aktivitetsrotter r join personal.aktivitetsserier s on s.rot = r.rot where s.id = '${serie}'`)
       const andre = psql(db, `select id from personal.aktivitetsserier where fagmiljo_id = ${S} and gyldig_fra is not null`)
       const r = await samtidig(
         db,
@@ -1491,6 +1491,21 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect(psql(db, `select count(*) from personal.aktivitetsunntak`)).toBe('1')
       expect(forekomster(db)).toBe([`${uker[0]} Første`, `${uker[1]} Fagmøte`, `${uker[2]} Fagmøte`, `${uker[3]} Fagmøte`].join(','))
     }, 30_000)
+
+    it('gir konflikt når eieren angrer mens den lokale administratoren endrer den samme serien, i begge rekkefølger', async () => {
+      for (const forst of ['angringen', 'endringen'] as const) {
+        const { db, serie } = aktivitetsdatabase()
+        psql(db, `begin; ${endreAktivitet(KONTO.planlegger1, serie, 'hele', null, 'Eierens')} commit;`)
+        const logg = psql(db, `select max(id) from personal.aktivitetslogg`)
+        const angring = `${som(KONTO.planlegger1)} select public.personal_angre_aktivitet(${S}, ${logg});`
+        const endring = endreAktivitet(KONTO.admin, serie, 'hele', null, 'Administratorens', 2)
+        const r = await samtidig(db, 'read committed', forst === 'angringen' ? angring : endring, forst === 'angringen' ? endring : angring)
+        expect(r.steg, forst).toBe('PT409')
+        expect(segmenter(db).map((x) => x.tittel), forst).toEqual([forst === 'angringen' ? 'Fagmøte' : 'Administratorens'])
+        expect(psql(db, `select count(*) from personal.aktivitetslogg`), forst).toBe('3')
+        expect(psql(db, `select revisjon from personal.aktivitetsrotter`), forst).toBe('3')
+      }
+    }, 60_000)
 
     it('venter med eierens endring, og skjuler funksjonen når medlemskapet er avsluttet', async () => {
       const { db, serie } = aktivitetsdatabase()

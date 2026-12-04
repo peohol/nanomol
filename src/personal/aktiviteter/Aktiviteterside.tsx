@@ -184,13 +184,20 @@ function Administrer({
   const [feil, settFeil] = useState<string | null>(null)
   const stillinger = useMemo(() => malgruppegrunnlag(grunnlag).stillinger, [grunnlag])
   const adm = tilstand.status === 'klar' ? tilstand.data : null
+  // Radene med forekomster i tidsrommet, og de med forekomster som er slettet der fra i dag (de kan gjenopprettes,
+  // også når ingen annen forekomst er igjen).
   const serier = useMemo(
     () =>
       (adm?.serier ?? [])
-        .map((s) => ({ s, forekomster: forekomsterI(s, fra, til) }))
-        .filter((x) => x.forekomster.length > 0)
-        .sort((a, b) => (a.forekomster[0]!.dato < b.forekomster[0]!.dato ? -1 : a.forekomster[0]!.dato > b.forekomster[0]!.dato ? 1 : a.s.tittel.localeCompare(b.s.tittel, 'nb'))),
-    [adm, fra, til],
+        .map((s) => ({
+          s,
+          forekomster: forekomsterI(s, fra, til),
+          slettede: s.unntak.filter((u) => u.art === 'slettet' && u.dato >= iDag && u.dato >= fra && u.dato <= til),
+        }))
+        .filter((x) => x.forekomster.length > 0 || x.slettede.length > 0)
+        .map((x) => ({ ...x, forste: x.forekomster[0]?.dato ?? x.slettede[0]!.dato }))
+        .sort((a, b) => (a.forste < b.forste ? -1 : a.forste > b.forste ? 1 : a.s.tittel.localeCompare(b.s.tittel, 'nb'))),
+    [adm, fra, til, iDag],
   )
   const valgt = handling ? adm?.serier.find((s) => s.id === handling.serie) : undefined
   const borte = handling !== null && adm !== null && !valgt
@@ -242,9 +249,8 @@ function Administrer({
         <p className="oppsummering__tom">Ingen aktiviteter å administrere i tidsrommet.</p>
       ) : (
         <ul className="aktiviteter__serier">
-          {serier.map(({ s, forekomster }) => {
-            const neste = forekomster.find((f) => f.dato >= iDag) ?? forekomster[0]!
-            const slettede = s.unntak.filter((u) => u.art === 'slettet' && u.dato >= iDag && u.dato >= fra && u.dato <= til && !adm.serier.some((x) => x.rot === s.rot && x.opprinnelig === u.dato))
+          {serier.map(({ s, forekomster, slettede }) => {
+            const neste = forekomster.find((f) => f.dato >= iDag) ?? forekomster[0]
             return (
               <li key={s.id} className="aktivitetsserie">
                 <div className="aktivitetsserie__hode">
@@ -254,7 +260,9 @@ function Administrer({
                 </div>
                 <p className="aktivitetsserie__detaljer">
                   {[
-                    s.regel ? `${serietekst(s.start, s.regel)}, ${neste.dato >= iDag ? 'neste' : 'første'} ${dato.relativ(neste.dato, iDag).toLowerCase()}` : dato.langAar(s.start),
+                    s.regel
+                      ? [serietekst(s.start, s.regel), neste ? `${neste.dato >= iDag ? 'neste' : 'første'} ${dato.relativ(neste.dato, iDag).toLowerCase()}` : null].filter(Boolean).join(', ')
+                      : dato.langAar(s.start),
                     s.opprinnelig ? `Flyttet fra ${formatDateNo(s.opprinnelig)}, står for seg selv` : segmenttekst(s),
                     malgruppetekst(s.malgruppe, stillinger),
                     adm.kan.administrere_alle ? `Eier: ${s.eier?.navn ?? 'ingen (kontoen er slettet)'}` : null,
@@ -273,9 +281,11 @@ function Administrer({
                   </div>
                 ) : null}
                 <div className="aktivitetsserie__knapper">
-                  <Button variant="kant" onClick={() => onApne({ slag: 'forekomst', id: `${s.rot}:${neste.opprinnelig}`, dato: neste.dato })}>
-                    Endre
-                  </Button>
+                  {neste && (
+                    <Button variant="kant" onClick={() => onApne({ slag: 'forekomst', id: `${s.rot}:${neste.opprinnelig}`, dato: neste.dato })}>
+                      Endre
+                    </Button>
+                  )}
                   <Button variant="subtle" onClick={() => settHandling({ slag: 'logg', serie: s.id })}>
                     Historikk
                   </Button>

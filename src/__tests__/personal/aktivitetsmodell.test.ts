@@ -9,7 +9,7 @@ import { STANDARDKATEGORIER, type Aktivitetsserie } from '@delt/personal/aktivit
 import {
   dagerMellom,
   effektivDato,
-  forsteFraIDag,
+  forekomsterI,
   kanFolgeSerien,
   klokkeslett,
   malgruppetekst,
@@ -125,7 +125,7 @@ describe('valgene for en serie (§9.3)', () => {
   it('regner etter datoen forekomsten faktisk har, også en som er flyttet fra før i dag eller står for seg selv', () => {
     const s = serie({ unntak: [flyttet('2026-12-02', '2026-12-10'), flyttet('2026-12-16', '2026-12-08')] })
     expect(effektivDato(s, '2026-12-02')).toBe('2026-12-10')
-    expect(omfangForSletting(s, '2026-12-02', I_DAG)).toEqual(['bare_denne', 'hele'])
+    expect(omfangForSletting(s, '2026-12-02', I_DAG)).toEqual(['bare_denne', 'fremtidige', 'hele'])
     expect(omfangForSletting(s, '2026-12-16', I_DAG)).toEqual([])
     const utlost = serie({ regel: null, start: '2026-12-11', opprinnelig: '2026-12-02' })
     expect(effektivDato(utlost, '2026-12-02')).toBe('2026-12-11')
@@ -135,6 +135,10 @@ describe('valgene for en serie (§9.3)', () => {
     expect(kanFolgeSerien(s, '2026-12-02', I_DAG)).toBe(false)
     expect(kanFolgeSerien(serie({ unntak: [flyttet('2026-12-16', '2026-12-17')] }), '2026-12-16', I_DAG)).toBe(true)
     expect(kanFolgeSerien(s, '2026-12-23', I_DAG)).toBe(false)
+    // En brukt identitet (`utlost`) regnes ikke ut og kan ikke følge serien igjen.
+    const brukt = serie({ unntak: [{ ...flyttet('2026-12-16', '2026-12-16'), art: 'utlost', ny_dato: null, dager: null, fra: null, til: null, kategori: null, tittel: null, malgruppe: null }] })
+    expect(kanFolgeSerien(brukt, '2026-12-16', I_DAG)).toBe(false)
+    expect(forekomsterI(brukt, '2026-12-09', '2026-12-23').map((f) => f.opprinnelig)).toEqual(['2026-12-09', '2026-12-23'])
   })
 
   it('sier hvor langt valgene gjelder når en senere del har en annen eier', () => {
@@ -148,14 +152,6 @@ describe('valgene for en serie (§9.3)', () => {
     expect(omfangForEndring(s, '2026-12-16', u, I_DAG)).toEqual(['bare_denne', 'fremtidige', 'hele'])
     expect(omfangForEndring(s, '2026-12-16', { ...u, regel: { ...s.regel!, slutt: { type: 'antall', antall: 6 } } }, I_DAG)).toEqual(['fremtidige', 'hele'])
   })
-
-  it('finner den første forekomsten fra i dag i segmentet, også etter en deling', () => {
-    expect(forsteFraIDag(serie(), I_DAG)).toBe('2026-12-09')
-    expect(forsteFraIDag(serie(), '2026-12-10')).toBe('2026-12-16')
-    expect(forsteFraIDag(serie({ gyldig_fra: '2026-12-20' }), I_DAG)).toBe('2026-12-23')
-    expect(forsteFraIDag(serie(), '2026-12-24')).toBeNull()
-    expect(forsteFraIDag(serie({ regel: null, start: '2026-12-08' }), I_DAG)).toBeNull()
-  })
 })
 
 describe('det som sendes for valget', () => {
@@ -163,21 +159,15 @@ describe('det som sendes for valget', () => {
   const vist = utkastFraSerie(s, '2026-12-16')
 
   it('sender forekomsten uten gjentakelse for «Bare denne»', () => {
-    expect(tilLagring(s, vist, { ...vist, tittel: 'Endret' }, 'bare_denne', I_DAG, '2026-12-16')).toMatchObject({ start: '2026-12-16', regel: null, tittel: 'Endret' })
+    expect(tilLagring({ ...vist, tittel: 'Endret' }, 'bare_denne')).toMatchObject({ start: '2026-12-16', regel: null, tittel: 'Endret' })
   })
 
-  it('beholder ankeret for «Hele serien» når datoen står, og bruker en ny dato som nytt anker', () => {
-    expect(tilLagring(s, vist, { ...vist, tittel: 'Endret' }, 'hele', I_DAG, '2026-12-16').start).toBe('2026-12-09')
-    expect(tilLagring(s, vist, { ...vist, start: '2026-12-17' }, 'hele', I_DAG, '2026-12-16').start).toBe('2026-12-17')
-  })
-
-  it('sender den opprinnelige datoen for «Denne og alle fremtidige» når datoen står, også for en flyttet forekomst', () => {
-    expect(tilLagring(s, vist, vist, 'fremtidige', I_DAG, '2026-12-16').start).toBe('2026-12-16')
+  it('sender skjemaet som det står for de andre valgene, med datoen forekomsten faktisk har (databasen sammenligner med den)', () => {
+    expect(tilLagring({ ...vist, tittel: 'Endret' }, 'hele')).toEqual({ ...vist, tittel: 'Endret' })
     const f = serie({ unntak: [flyttet('2026-12-16', '2026-12-18')] })
     const v = utkastFraSerie(f, '2026-12-16')
     expect(v.start).toBe('2026-12-18')
-    expect(tilLagring(f, v, { ...v, tittel: 'Ny' }, 'fremtidige', I_DAG, '2026-12-16').start).toBe('2026-12-16')
-    expect(tilLagring(f, v, { ...v, start: '2026-12-19' }, 'fremtidige', I_DAG, '2026-12-16').start).toBe('2026-12-19')
+    expect(tilLagring({ ...v, tittel: 'Ny' }, 'fremtidige')).toMatchObject({ start: '2026-12-18', regel: f.regel, tittel: 'Ny' })
   })
 })
 

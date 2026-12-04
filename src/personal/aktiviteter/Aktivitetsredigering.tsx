@@ -101,13 +101,8 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
     if (!omfang) return
     void utfor(
       () =>
-        endreAktivitet(
-          fagmiljo,
-          { serie: serie.id, revisjon: serie.revisjon },
-          omfang,
-          omfang === 'hele' ? null : opprinnelig,
-          tilLagring(serie, vist, utkast, omfang, iDag, opprinnelig),
-        ),
+        // Forekomsten som ble åpnet, også for «Hele serien»: databasen sammenligner med den.
+        endreAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, omfang, opprinnelig, tilLagring(utkast, omfang)),
       'Endret',
       'Endringen er lagret.',
     )
@@ -292,7 +287,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
         apen={serievalg !== null}
         navn={navn}
         handling={serievalg?.handling ?? 'endre'}
-        dato={opprinnelig}
+        dato={vist.start}
         iDag={iDag}
         tillatt={serievalg?.tillatt ?? []}
         grense={serie ? omfangsgrense(serie) : null}

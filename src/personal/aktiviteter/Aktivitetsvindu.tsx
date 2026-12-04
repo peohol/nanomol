@@ -5,20 +5,28 @@
  *
  * Valget holder bare identiteten (`<rot>:<opprinnelig>` og datoen den har),
  * så det som tas vare på over en oppdatering av appen, aldri er en gammel
- * kopi: forekomsten slås opp på nytt hver gang, i lesingen for den
- * innloggede (`personal_aktiviteter`) og i administrasjonen
- * (`personal_aktivitetsserier`), så redigeringen alltid bygger på seriens
- * siste revisjon og myndigheten nå. Finnes den ikke lenger for den
- * innloggede (slettet, utenfor målgruppen, medlemskapet avsluttet,
- * aktivitetene slått av), lukkes vinduet.
+ * kopi: forekomsten slås opp for den datoen, i lesingen for den innloggede
+ * (`personal_aktiviteter`) og i administrasjonen (`personal_aktivitetsserier`,
+ * som også finner en forekomst som er flyttet langt fra den opprinnelige
+ * datoen), så redigeringen alltid bygger på seriens siste revisjon og
+ * myndigheten nå. Den slås opp på nytt når dørklokken ringer for
+ * aktivitetene eller kobles til igjen, også mens vinduet står åpent, og for
+ * den innloggede og fagmiljøet (et svar for en annen vises aldri).
+ *
+ * - Finnes den ikke lenger for den innloggede (slettet, utenfor målgruppen,
+ *   aktivitetene slått av), lukkes vinduet.
+ * - Nekter databasen tilgangen (medlemskapet avsluttet), vises bare meldingen,
+ *   og ingenting av det som ble vist før.
  */
 import { useCallback, useEffect, useMemo } from 'react'
 import { aktivitetstid, segmentdatoer, type Aktivitetsadministrasjon, type Aktivitetsforekomst, type Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { beskrivGjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
+import { useProfil } from '../../auth/okt'
 import { Modallag } from '../../components/Modallag'
 import { useHenting } from '../../hooks/useHenting'
+import { Kalenderfeil } from '../kalender/api'
 import type { Personalgrunnlag } from '../grunnlag'
 import { KIkon } from '../kalender/deler'
 import { dato } from '../kalender/visning'
@@ -26,6 +34,7 @@ import { erMedFremover, lesMedarbeidergrunnlag } from '../medarbeidere/modell'
 import { AktivitetFinnesIkke, hentAdministrasjon, hentAktiviteter } from './api'
 import type { Utfort } from './angring'
 import { Aktivitetsredigering } from './Aktivitetsredigering'
+import { useAktivitetsklokke } from './hent'
 import type { Malgruppeperson } from './Malgruppevalg'
 import { kategoriikon } from './visning'
 
@@ -73,38 +82,52 @@ interface Oppslag {
 
 const FINNES_IKKE = Symbol('finnes ikke')
 
+/** Databasen nekter den innloggede (medlemskapet er avsluttet): bare meldingen vises. */
+interface Nektet {
+  nektet: string
+}
+
 export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, onLukk }: Vinduprops) {
+  const bruker = useProfil().id
   const id = valg.slag === 'forekomst' ? valg.id : null
   const { rot, opprinnelig } = id ? delerAv(id) : { rot: null, opprinnelig: valg.dato }
-  const fra = opprinnelig < valg.dato ? opprinnelig : valg.dato
-  const til = opprinnelig > valg.dato ? opprinnelig : valg.dato
+  // Ett oppslag for datoen forekomsten har: administrasjonen tar med en serie som har en forekomst flyttet dit.
   const hent = useCallback(
-    (): Promise<Oppslag | typeof FINNES_IKKE> =>
-      Promise.all([id ? hentAktiviteter(fagmiljo, valg.dato, valg.dato) : Promise.resolve([]), hentAdministrasjon(fagmiljo, fra, til)]).then(
+    (): Promise<Oppslag | Nektet | typeof FINNES_IKKE> =>
+      Promise.all([id ? hentAktiviteter(fagmiljo, valg.dato, valg.dato) : Promise.resolve([]), hentAdministrasjon(fagmiljo, valg.dato, valg.dato)]).then(
         ([liste, adm]) => ({ forekomst: liste.find((f) => f.id === id) ?? null, adm }),
-        (feil: unknown) => (feil instanceof AktivitetFinnesIkke ? FINNES_IKKE : Promise.reject(feil)),
+        (feil: unknown) =>
+          feil instanceof AktivitetFinnesIkke
+            ? FINNES_IKKE
+            : feil instanceof Kalenderfeil && feil.kode === '42501'
+              ? { nektet: feil.message }
+              : Promise.reject(feil),
       ),
-    [fagmiljo, id, valg.dato, fra, til],
+    [fagmiljo, id, valg.dato],
   )
-  const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo)
+  const { tilstand, hentPaNytt } = useHenting(hent, bruker ? `${fagmiljo}:${bruker}` : null)
+  const igjen = useCallback(() => void hentPaNytt(), [hentPaNytt])
+  useAktivitetsklokke(fagmiljo, igjen)
   const mal = useMemo(() => malgruppegrunnlag(grunnlag), [grunnlag])
   const endret = useCallback(() => {
     onEndret()
     void hentPaNytt()
   }, [onEndret, hentPaNytt])
-  const oppslag = tilstand.status === 'klar' ? tilstand.data : null
-  const serie = oppslag && oppslag !== FINNES_IKKE && rot ? raden(oppslag.adm.serier, rot, opprinnelig) : undefined
-  const borte = oppslag === FINNES_IKKE || (oppslag !== null && rot !== null && !serie && !oppslag.forekomst)
+  const svar = tilstand.status === 'klar' ? tilstand.data : null
+  const nektet = svar !== null && svar !== FINNES_IKKE && 'nektet' in svar ? svar.nektet : null
+  const oppslag = svar !== null && svar !== FINNES_IKKE && !('nektet' in svar) ? svar : null
+  const serie = oppslag && rot ? raden(oppslag.adm.serier, rot, opprinnelig) : undefined
+  const borte = svar === FINNES_IKKE || (oppslag !== null && rot !== null && !serie && !oppslag.forekomst)
   useEffect(() => {
     if (borte) onLukk()
   }, [borte, onLukk])
 
-  if (tilstand.status !== 'klar') {
+  if (tilstand.status !== 'klar' || nektet !== null) {
     return (
       <Modallag apen tittel="Aktivitet" ikon="kalender" onLukk={onLukk}>
-        {tilstand.status === 'feil' ? (
+        {nektet !== null || tilstand.status === 'feil' ? (
           <p className="skjemafeil" role="alert">
-            {tilstand.melding}
+            {nektet ?? (tilstand.status === 'feil' ? tilstand.melding : null)}
           </p>
         ) : (
           <p role="status">Henter aktiviteten …</p>

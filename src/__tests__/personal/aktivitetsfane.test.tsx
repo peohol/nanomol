@@ -9,7 +9,8 @@
  *   (A-AKT-01).
  * - **Administrer:** administratoren ser alle seriene med eier, endrer hele
  *   serien gjennom serievalget, angrer og gjør om i meldingen, og ser
- *   historikken; en slettet forekomst gjenopprettes; tidsrommet avgrenser;
+ *   historikken; en slettet forekomst gjenopprettes, også den eneste i en
+ *   serie (den står i lista med Gjenopprett); tidsrommet avgrenser;
  *   en kollega ser bare sine egne (A-AKT-02, A-AKT-03, A-AKT-07, §9.3).
  * - **Kalenderen:** titlene står i dagen og i raden i rutenettet, også hver
  *   dag en aktivitet over flere dager pågår, og et trykk åpner aktiviteten;
@@ -174,6 +175,21 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     await userEvent.click(within(serie).getByRole('button', { name: /^Gjenopprett Ukemøte/ }))
     await waitFor(() => expect(within(serie).queryByRole('button', { name: /^Gjenopprett/ })).toBeNull())
     expect(await screen.findByText(/er gjenopprettet/)).toBeTruthy()
+  })
+
+  it('Administrer: en serie der den eneste forekomsten er slettet, står med Gjenopprett, og uten Endre til den er gjenopprettet', async () => {
+    const svar = await p.kall<{ serier: { id: string; revisjon: number }[] }>(k.Kari, 'select public.personal_opprett_aktivitet($1, $2)', [
+      Q.id,
+      JSON.stringify(aktivitet({ tittel: 'Eneste', start: addDays(iDag, 6), regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'antall', antall: 1 } } as never })),
+    ])
+    const s = svar.serier[0]!
+    await p.kall(k.Kari, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q.id, s.id, s.revisjon, 'bare_denne', addDays(iDag, 6)])
+    await visFane(k.Kari)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Administrer' }))
+    const serie = (await screen.findByText('Eneste')).closest('li')!
+    expect(within(serie).queryByRole('button', { name: 'Endre' })).toBeNull()
+    await userEvent.click(within(serie).getByRole('button', { name: /^Gjenopprett Eneste/ }))
+    await waitFor(() => expect(within((screen.getByText('Eneste')).closest('li')!).getByRole('button', { name: 'Endre' })).toBeTruthy())
   })
 })
 

@@ -252,33 +252,33 @@ const INNGANGER: Record<string, Inngang> = {
   'personal_opprett_aktivitet(fagmiljo uuid, aktivitet jsonb)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, JSON.stringify(aktivitet(k.dag, 'Opprettet i prøven'))],
-    endrer: ['aktivitetsserier', 'aktivitetslogg'],
+    endrer: ['aktivitetsrotter', 'aktivitetsserier', 'aktivitetslogg'],
   },
   'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, 'bare_denne', k.aktivitet.dato, JSON.stringify(aktivitet(k.aktivitet.dato, 'Endret'))],
-    endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+    endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg'],
   },
   'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, 'bare_denne', k.aktivitet.dato],
-    endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+    endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg'],
   },
   'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.unntak],
-    endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+    endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg'],
   },
   // Angre er en ny kommando: eieren (her kollegaen) og den lokale administratoren angrer den siste slettingen.
   'personal_angre_aktivitet(fagmiljo uuid, logg bigint)': {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, k.aktivitet.logg],
-    endrer: ['aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+    endrer: ['aktivitetsrotter', 'aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
   },
   'personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.dato, k.aktivitet.nyEier],
-    endrer: ['aktivitetsserier', 'aktivitetslogg'],
+    endrer: ['aktivitetsrotter', 'aktivitetsserier', 'aktivitetslogg'],
   },
   // #701 (A2): gjentakende statuser, på utprøving bare i testmiljøet. En kollega lager og endrer bare egne.
   'personal_statusserier(fagmiljo uuid)': {

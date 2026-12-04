@@ -7,7 +7,6 @@
  */
 import {
   segmentdatoer,
-  segmentetsFra,
   tillatteOmfang,
   type Aktivitetsinndata,
   type Aktivitetskategori,
@@ -66,17 +65,6 @@ export function utkastFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivi
   }
 }
 
-/** Den første opprinnelige forekomsten i segmentet fra og med i dag, som `personal.forste_aktivitetsdato`. */
-export function forsteFraIDag(s: Aktivitetsserie, iDag: IsoDate): IsoDate | null {
-  const fra = segmentetsFra(s) > iDag ? segmentetsFra(s) : iDag
-  if (!s.regel) return s.start >= iDag ? s.start : null
-  for (let a = fra; a <= (s.slutt ?? '2099-12-31'); a = addDays(a, 400)) {
-    const d = segmentdatoer(s, a, addDays(a, 399))[0]
-    if (d) return d
-  }
-  return null
-}
-
 /**
  * Valgene for en endring av forekomsten: ingen når den faktiske datoen er før
  * i dag, bare «Hele» for en enkelt aktivitet, og uten «Bare denne» når
@@ -89,33 +77,21 @@ export function omfangForEndring(s: Aktivitetsserie, opprinnelig: IsoDate, utkas
 
 /** Valgene for en sletting av forekomsten, etter datoen den faktisk har. */
 export const omfangForSletting = (s: Aktivitetsserie, opprinnelig: IsoDate, iDag: IsoDate): Endringsomfang[] =>
-  tillatteOmfang(s.regel !== null, opprinnelig, effektivDato(s, opprinnelig), iDag)
+  tillatteOmfang(s.regel !== null, effektivDato(s, opprinnelig), iDag)
 
 /** Kan forekomsten følge serien igjen (unntaket fjernes)? Bare fra i dag, som `personal_gjenopprett_aktivitet`. */
 export const kanFolgeSerien = (s: Aktivitetsserie, opprinnelig: IsoDate, iDag: IsoDate): boolean =>
-  s.regel !== null && opprinnelig >= iDag && effektivDato(s, opprinnelig) >= iDag && s.unntak.some((u) => u.dato === opprinnelig)
+  s.regel !== null && opprinnelig >= iDag && effektivDato(s, opprinnelig) >= iDag && s.unntak.some((u) => u.dato === opprinnelig && u.art !== 'utlost')
 
 /**
- * Det som sendes for valget. «Bare denne» er forekomsten uten gjentakelse.
- * Så lenge datoen ikke er endret, står serien der den sto: «Hele serien»
- * sender den første forekomsten fra i dag i delen som ble åpnet, og «Denne
- * og alle fremtidige» den opprinnelige datoen (også for en forekomst som er
- * flyttet for seg), så databasen ser at bare innholdet er endret og hver del
- * beholder takten sin. En ny dato gir et nytt anker.
+ * Det som sendes for valget: skjemaet som det står, og for «Bare denne» uten
+ * gjentakelse. Databasen sammenligner med forekomsten slik den ble vist
+ * (`personal.forekomst`): er gjentakelsen og datoen de samme, får
+ * forekomstene i omfanget bare feltene som er endret, og hver del beholder
+ * takten sin; en ny gjentakelse eller dato gir et nytt anker.
  */
-export function tilLagring(
-  s: Aktivitetsserie,
-  vist: Aktivitetsinndata,
-  utkast: Aktivitetsinndata,
-  omfang: Endringsomfang,
-  iDag: IsoDate,
-  opprinnelig: IsoDate,
-): Aktivitetsinndata {
-  if (omfang === 'bare_denne') return { ...utkast, regel: null }
-  if (!s.regel || utkast.start !== vist.start) return utkast
-  if (omfang === 'hele') return { ...utkast, start: forsteFraIDag(s, iDag) ?? utkast.start }
-  return { ...utkast, start: opprinnelig }
-}
+export const tilLagring = (utkast: Aktivitetsinndata, omfang: Endringsomfang): Aktivitetsinndata =>
+  omfang === 'bare_denne' ? { ...utkast, regel: null } : utkast
 
 /**
  * Hvor langt «Denne og alle fremtidige» og «Hele serien» faktisk gjelder for
@@ -136,7 +112,7 @@ export function forekomsterI(s: Aktivitetsserie, fra: IsoDate, til: IsoDate): { 
   return [...kandidater]
     .flatMap((o) => {
       const u = s.unntak.find((x) => x.dato === o)
-      if (u?.art === 'slettet') return []
+      if (u && u.art !== 'endret') return []
       const dato = u?.ny_dato ?? o
       return dato >= fra && dato <= til ? [{ opprinnelig: o, dato }] : []
     })

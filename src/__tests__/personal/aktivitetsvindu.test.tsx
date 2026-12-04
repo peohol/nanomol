@@ -7,14 +7,17 @@
  *
  * - en forekomst den innloggede bare ser, vises; den den innloggede eier,
  *   redigeres, også når hen ikke er i målgruppen;
- * - etter en endring av målgruppen som tar den innloggede ut, lukkes vinduet;
+ * - etter en endring av målgruppen som tar den innloggede ut, lukkes vinduet,
+ *   også det som står åpent når dørklokken ringer, og det åpne vinduet følger
+ *   en ny tittel og et nytt eierskap;
+ * - en forekomst flyttet mer enn 400 dager fram, åpnes for datoen den har;
  * - etter at medlemskapet er avsluttet, vises ingenting av aktiviteten, bare
  *   meldingen fra databasen;
  * - et valg fra et annet fagmiljø finner ingenting der og lukkes.
  *
  * Bare syntetiske kontoer i syntetiske fagmiljøer.
  */
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Aktivitetsinndata, Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
@@ -24,6 +27,8 @@ import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from '
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
   bruker: '' as string,
+  /** Dørklokkene som lytter. */
+  klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
 }))
 
 vi.mock('../../auth/klient', () => ({
@@ -31,7 +36,12 @@ vi.mock('../../auth/klient', () => ({
     rpc: async (funksjon: string, argumenter: Record<string, unknown>) => (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter),
   }),
 }))
-vi.mock('../../gruppechat/dorklokke', () => ({ lagAbonner: () => () => () => {} }))
+vi.mock('../../gruppechat/dorklokke', () => ({
+  lagAbonner: () => (_gruppe: string | null, valg: import('../../gruppechat/dorklokke').Dorklokkevalg) => {
+    t.klokker.add(valg)
+    return () => t.klokker.delete(valg)
+  },
+}))
 vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: t.bruker }) }))
 
 const { Aktivitetsvindu, forekomstvalg } = await import('../../personal/aktiviteter/Aktivitetsvindu')
@@ -59,6 +69,15 @@ const aktivitet = (a: Partial<Aktivitetsinndata> = {}): Aktivitetsinndata => ({
 })
 const opprett = (som: string, a: Aktivitetsinndata) =>
   p.kall<{ serier: Aktivitetsserie[] }>(som, 'select public.personal_opprett_aktivitet($1, $2)', [Q, JSON.stringify(a)]).then((s) => s.serier[0]!)
+const endre = (som: string, s: Pick<Aktivitetsserie, 'id' | 'revisjon'>, omfang: string, dato: string | null, a: Aktivitetsinndata) =>
+  p
+    .kall<{ serier: Aktivitetsserie[] }>(som, 'select public.personal_endre_aktivitet($1, $2, $3, $4, $5, $6)', [Q, s.id, s.revisjon, omfang, dato, JSON.stringify(a)])
+    .then((x) => x.serier)
+/** Dørklokken ringer for aktivitetene. */
+const ring = () =>
+  act(() => {
+    for (const k of t.klokker) k.vedRinging(null, { slag: 'aktiviteter' })
+  })
 
 /** Setter opp vinduet som `som`, som etter en oppdatering av appen med det bevarte valget. */
 async function vis(som: string, valg: Aktivitetsvalg, fagmiljo = Q) {
@@ -133,6 +152,39 @@ describe('vinduet for en aktivitet (#701)', () => {
     cleanup()
     const annet = await vis(k.Kari, valg, R)
     await waitFor(() => expect(annet).toHaveBeenCalled())
+  })
+
+  it('følger endringer mens vinduet står åpent: en ny tittel, og lukkes når målgruppen ikke lenger tar den innloggede med', async () => {
+    let s = await opprett(k.Ada, aktivitet({ tittel: 'Åpent' }))
+    const lukk = await vis(k.Kari, forekomstvalg({ id: `${s.rot}:${s.start}`, dato: s.start }))
+    expect(await screen.findByRole('dialog', { name: /Åpent/ })).toBeTruthy()
+    s = (await endre(k.Ada, s, 'hele', null, aktivitet({ tittel: 'Åpent endret' })))[0]!
+    ring()
+    expect(await screen.findByRole('dialog', { name: /Åpent endret/ })).toBeTruthy()
+    await endre(k.Ada, s, 'hele', null, aktivitet({ tittel: 'Åpent endret', malgruppe: { type: 'personer', personer: [ola] } }))
+    ring()
+    await waitFor(() => expect(lukk).toHaveBeenCalled())
+  })
+
+  it('går fra redigeringen til detaljene i det samme vinduet når eierskapet overføres', async () => {
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Karis serie', regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], slutt: { type: 'antall', antall: 2 } } as never }))
+    const lukk = await vis(k.Kari, forekomstvalg({ id: `${s.rot}:${s.start}`, dato: s.start }))
+    expect(await screen.findByRole('dialog', { name: 'Endre aktivitet' })).toBeTruthy()
+    await p.kall(k.Ada, 'select public.personal_overfor_aktivitet($1, $2, $3, $4, $5)', [Q, s.id, s.revisjon, iDag, k.Ola])
+    ring()
+    expect(await screen.findByRole('dialog', { name: /Karis serie/ })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Endre aktivitet' })).toBeNull()
+    expect(lukk).not.toHaveBeenCalled()
+  })
+
+  it('åpner en forekomst flyttet mer enn 400 dager fram, for datoen den har', async () => {
+    const s = await opprett(k.Kari, aktivitet({ tittel: 'Langt', regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5, 6, 7], slutt: { type: 'antall', antall: 2 } } as never }))
+    const langt = addDays(iDag, 450)
+    await endre(k.Kari, s, 'bare_denne', s.start, aktivitet({ tittel: 'Langt fram', start: langt }))
+    const lukk = await vis(k.Kari, forekomstvalg({ id: `${s.rot}:${s.start}`, dato: langt }))
+    expect(await screen.findByRole('dialog', { name: 'Endre aktivitet' })).toBeTruthy()
+    expect(screen.getByDisplayValue('Langt fram')).toBeTruthy()
+    expect(lukk).not.toHaveBeenCalled()
   })
 
   it('viser ingenting av aktiviteten når medlemskapet er avsluttet', async () => {
