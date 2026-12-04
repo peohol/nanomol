@@ -78,6 +78,12 @@
   list-style: none;
 }
 
+/* Kortene i listene har luft mellom seg; loggens linjer står tettere. */
+.aktiviteter__liste,
+.aktiviteter__serier {
+  gap: var(--rom-3);
+}
+
 /* Én aktivitet i en liste (`Aktivitetsrad`): linjen øverst åpner den,
    beskrivelsen under står innrykket til tittelen og kan utvides på stedet. */
 .aktivitetsoppforing {
