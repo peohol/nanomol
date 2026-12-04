@@ -82,6 +82,16 @@ interface Kontekst {
   paaminnelsesversjon: string
   /** Stempelet for grunnlaget virkningen regnes ut fra (`personal_virkningsgrunnlag`, P4e). */
   stempel: string
+  /**
+   * En ukentlig aktivitet kollegaen (den laveste rollen) eier (#701, B1): serien, revisjonen, roten, en kommende
+   * forekomst og en forekomst som er slettet for seg (et unntak), og en annen eier å overføre til.
+   */
+  aktivitet: { serie: string; revisjon: number; rot: string; dato: string; unntak: string; nyEier: string; logg: number }
+  /**
+   * En gjentakende status for `annen` (#701, A2); utenfor testmiljøet en id som ikke finnes. Forekomsten er slettet
+   * («Bare denne») og lagt inn igjen med det samme innholdet, så angringen kan knytte den til (`gjenoppretting`).
+   */
+  serie: { id: string; revisjon: number; gjenoppretting: { dato: string; revisjon: number } }
 }
 
 interface Inngang {
@@ -99,6 +109,10 @@ interface Inngang {
   /** Bare i et testmiljø; utenfor avvises den for alle med P0002 («Finnes ikke»). */
   bareTestmiljo?: true
 }
+
+/** Én forekomst, langt frem: rører ingen av dagene de andre prøvene bruker. */
+const enGjentakelse = (start: string) =>
+  JSON.stringify([{ fra: start, anker: start, status: S_ID.homeOffice, regel: { frekvens: 'uke', intervall: 1, ukedager: [3], slutt: { type: 'antall', antall: 1 } } }])
 
 const ny = (k: Kontekst, medarbeider: string, status: string | null) => ({ medarbeider, dato: k.dag, revisjon: null, status })
 const nyIKladden = (k: Kontekst) => ({ medarbeider: k.annen, dato: k.dag, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1 })
@@ -218,13 +232,112 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, k.publisering],
     endrer: ['publiseringer', 'vaktplaner'],
   },
+  // #701 (B1): de felles aktivitetene. Alle rollene oppretter og administrerer egne; eierskapet avgjør resten.
+  'personal_aktiviteter(fagmiljo uuid, fra date, til date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 30)],
+    svar: (a: unknown[]) => Array.isArray(a),
+  },
+  'personal_aktivitetsserier(fagmiljo uuid, fra date, til date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 30)],
+    svar: (a: { serier: { id: string }[]; kan: { administrere_alle: boolean } }, k) =>
+      a.serier.some((x) => x.id === k.aktivitet.serie) && a.kan.administrere_alle === false,
+  },
+  'personal_aktivitetslogg(fagmiljo uuid, rot uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.rot],
+    svar: (l: { handling: string }[]) => l.map((x) => x.handling).join() === 'opprettet,slettet',
+  },
+  'personal_opprett_aktivitet(fagmiljo uuid, aktivitet jsonb)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify(aktivitet(k.dag, 'Opprettet i prøven'))],
+    endrer: ['aktivitetsrotter', 'aktivitetsserier', 'aktivitetslogg'],
+  },
+  'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, 'bare_denne', k.aktivitet.dato, JSON.stringify(aktivitet(k.aktivitet.dato, 'Endret'))],
+    endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg'],
+  },
+  'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, 'bare_denne', k.aktivitet.dato],
+    endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg'],
+  },
+  'personal_gjenopprett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, dato date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.unntak],
+    endrer: ['aktivitetsrotter', 'aktivitetsunntak', 'aktivitetslogg'],
+  },
+  // Angre er en ny kommando: eieren (her kollegaen) og den lokale administratoren angrer den siste slettingen.
+  'personal_angre_aktivitet(fagmiljo uuid, logg bigint)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.logg],
+    endrer: ['aktivitetsrotter', 'aktivitetsserier', 'aktivitetsunntak', 'aktivitetslogg'],
+  },
+  'personal_overfor_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, fra date, ny_eier uuid)': {
+    minste: 'localAdmin',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.dato, k.aktivitet.nyEier],
+    endrer: ['aktivitetsrotter', 'aktivitetsserier', 'aktivitetslogg'],
+  },
+  // #701 (A2): gjentakende statuser, på utprøving bare i testmiljøet. En kollega lager og endrer bare egne.
+  'personal_statusserier(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (s: unknown[]) => Array.isArray(s),
+    bareTestmiljo: true,
+  },
+  'personal_lagre_statusserie(fagmiljo uuid, medarbeider uuid, deler jsonb, kilde jsonb, utelat jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.annen, enGjentakelse(addDays(iDag, 90)), null, null],
+    endrer: ['statusserier', 'oppforinger', 'endringer'],
+    bareTestmiljo: true,
+  },
+  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb, unntak jsonb)': {
+    minste: 'planner',
+    // Stoppet: forekomsten er alt løsrevet («Bare denne»), så bare serien endres.
+    argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.revisjon, '[]', null, null, null],
+    endrer: ['statusserier', 'statusseriedeler', 'statusseriehistorikk'],
+    bareTestmiljo: true,
+  },
+  'personal_gjenopprett_serieforekomst(fagmiljo uuid, serie uuid, dato date, revisjon bigint)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.gjenoppretting.dato, k.serie.gjenoppretting.revisjon],
+    endrer: ['oppforinger', 'statusserieunntak', 'statusseriehistorikk'],
+    bareTestmiljo: true,
+  },
+  // Uten funksjonen (Q) er svaret null og fordelingen virker som før; ingen serie er bak horisonten her.
+  'personal_seriedekning(fagmiljo uuid)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (d: { dekning: string | null }) => d.dekning === null || /^\d{4}-\d{2}-\d{2}$/.test(d.dekning),
+  },
 }
+
+/** En aktivitet for alle i fagmiljøet, som kommandoene tar imot den. */
+const aktivitet = (dato: string, tittel: string) => ({
+  kategori: 'mote',
+  tittel,
+  beskrivelse: null,
+  start: dato,
+  dager: 1,
+  fra: 540,
+  til: 600,
+  regel: null,
+  malgruppe: { type: 'alle' },
+})
 
 /**
  * Bevisste forretningsfeil: den laveste rollen kommer gjennom tilgangen og får akkurat denne feilen, ikke en
  * tilgangsfeil, og ingenting endres.
  */
 const FORRETNINGSFEIL: { signatur: string; hva: string; argumenter: (k: Kontekst) => unknown[]; kode: string }[] = [
+  {
+    signatur: 'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)',
+    hva: 'en eldre revisjon av aktiviteten',
+    argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon - 1, 'bare_denne', k.aktivitet.dato, JSON.stringify(aktivitet(k.aktivitet.dato, 'Endret'))],
+    kode: 'PT409',
+  },
   {
     signatur: 'personal_publiser_kladd(fagmiljo uuid, forventet_revisjon bigint, bekreftet_udekket integer)',
     hva: 'feil antall udekkede bekreftet',
@@ -384,8 +497,29 @@ async function kode(person: string | null, sql: string, argumenter: unknown[]): 
   return (await feilFra(() => som(p.db, person, (tx) => tx.query(sql, argumenter))))?.code ?? null
 }
 
+/**
+ * En ukentlig aktivitet kollegaen eier (fem uker fra prøvedagen), med den andre forekomsten slettet for seg, så
+ * kommandoene har en serie, en kommende forekomst og et unntak (#701).
+ */
+async function kollegaensAktivitet(fagmiljo: string, kollega: string, nyEier: string): Promise<Kontekst['aktivitet']> {
+  const dag = dagene().prove
+  const ukedag = ((new Date(`${dag}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
+  type Svar = { serier: { id: string; rot: string; revisjon: number }[]; logg: number }
+  const s = (
+    await p.kall<Svar>(kollega, 'select public.personal_opprett_aktivitet($1, $2)', [
+      fagmiljo,
+      JSON.stringify({ ...aktivitet(dag, 'Kollegaens møte'), regel: { frekvens: 'uke', intervall: 1, ukedager: [ukedag], slutt: { type: 'antall', antall: 5 } } }),
+    ])
+  ).serier[0]!
+  const unntak = addDays(dag, 7)
+  const etter = await p.kall<Svar>(kollega, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [fagmiljo, s.id, s.revisjon, 'bare_denne', unntak])
+  return { serie: s.id, revisjon: etter.serier[0]!.revisjon, rot: s.rot, dato: addDays(dag, 14), unntak, nyEier, logg: etter.logg }
+}
+
 /** Leser det argumentene trenger i fagmiljøet, som den lokale administratoren, planleggeren og kollegaen. */
 async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, kollega: string, annen: string, medlem: string): Promise<Kontekst> {
+  // Først: serien endrer kalenderen, og dermed stempelet og revisjonene under.
+  const serie = await lagSerie(fagmiljo, admin, annen)
   const g = await grunnlag(p, admin, fagmiljo)
   const dag = dagene().prove
   const borteDag = dagene().borte
@@ -410,7 +544,40 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
     oppsett: { enhet: { timeZone: g.enhet!.timeZone, workYearStartMonth: g.enhet!.workYearStartMonth, hideWeekendsByDefault: g.enhet!.hideWeekendsByDefault }, regler: gjeldende },
     paaminnelsesversjon: (await p.kall<{ versjon: string }>(kollega, 'select public.personal_paaminnelser($1)', [fagmiljo])).versjon,
     stempel: (await p.kall<{ stempel: string }>(admin, 'select public.personal_virkningsgrunnlag($1)', [fagmiljo])).stempel,
+    aktivitet: await kollegaensAktivitet(fagmiljo, kollega, planlegger),
+    serie,
   }
+}
+
+/** En gjentakende status for medarbeideren der funksjonen er på (testmiljøet); ellers en id som ikke finnes. */
+async function lagSerie(fagmiljo: string, admin: string, medarbeider: string): Promise<Kontekst['serie']> {
+  const sql = 'select public.personal_lagre_statusserie($1, $2, $3, null, null)'
+  const args = [fagmiljo, medarbeider, enGjentakelse(addDays(iDag, 60))]
+  const feil = await p.feil(admin, sql, args)
+  if (feil?.code === 'P0002') return { id: crypto.randomUUID(), revisjon: 0, gjenoppretting: { dato: addDays(iDag, 60), revisjon: 0 } }
+  expect(feil).toBeNull()
+  const finn = async () =>
+    (await p.kall<{ id: string; revisjon: number; medarbeider: string }[]>(admin, 'select public.personal_statusserier($1)', [fagmiljo])).find(
+      (x) => x.medarbeider === medarbeider,
+    )!
+  const { id } = await finn()
+  // «Bare denne» slettet, og det samme innholdet lagt inn igjen som en vanlig registrering.
+  const rad = async () =>
+    (
+      await p.somServer((tx) =>
+        tx.query<{ dato: string; revisjon: number }>(
+          `select to_char(dato, 'YYYY-MM-DD') as dato, revisjon::int as revisjon from personal.oppforinger where medarbeider_id = $1 and dato >= $2::date order by dato limit 1`,
+          [medarbeider, addDays(iDag, 60)],
+        ),
+      )
+    ).rows[0]!
+  const forekomst = await rad()
+  const endre = (revisjon: number | null, status: string | null) =>
+    p.kall(admin, 'select public.personal_endre_kalender($1, $2)', [fagmiljo, JSON.stringify([{ medarbeider, dato: forekomst.dato, revisjon, status }])])
+  await endre(forekomst.revisjon, null)
+  await endre(null, S_ID.homeOffice)
+  const s = await finn()
+  return { id, revisjon: s.revisjon, gjenoppretting: { dato: forekomst.dato, revisjon: (await rad()).revisjon } }
 }
 
 /** En publisering i dag og en ny kladd etterpå, så tilbaketrekking, Avbryt og publisering har gyldige revisjoner. */
@@ -444,6 +611,11 @@ beforeAll(async () => {
     planleggere: ['planR'],
   })
   await settPublisertTil(p, null, q.id)
+  // #701: aktivitetene på i Q, med en syntetisk godkjenning.
+  await p.somServer((tx) =>
+    tx.query(`insert into public.funksjonsgodkjenninger (funksjon, fagmiljo_id, grunnlag) values ('personal-aktiviteter', $1, 'Syntetisk godkjenning i testen')`, [q.id]),
+  )
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'Syntetisk fagmiljø i testen')`, [q.id])
   const gQ = await grunnlag(p, q.konto.adminQ, q.id)
   const medarbeider = (fornavn: string) => gQ.medarbeidere.find((m) => m.navn.startsWith(fornavn))!.id
   await p.kall(q.konto.adminQ, 'select public.personal_endre_kalender($1, $2)', [
@@ -488,6 +660,9 @@ beforeAll(async () => {
 
   // Sandkasse: testmiljøet, med de syntetiske medarbeiderne og «Vis som».
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  // #701: på for alle rollene her, ikke bare systemarkitektene (utprøvingen), så rollene prøves.
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-gjentakelser', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   await settPublisertTil(p, null)
   const gS = await grunnlag(p, 'arkitektB')
@@ -539,7 +714,8 @@ describe('funksjonene i kalenderen', () => {
         // Ingen fikk gjøre noe.
         expect(await avtrykk()).toEqual(for_)
         for (const [hvem, k] of Object.entries(svar)) {
-          if (hvem in m.roller) expect(k, `${hvem}: ${signatur}`).toBe('42501')
+          // Utenfor testmiljøet finnes en funksjon på utprøving ikke for noen.
+          if (hvem in m.roller) expect(k, `${hvem}: ${signatur}`).toBe(inngang.bareTestmiljo && navn === 'Q' ? 'P0002' : '42501')
           else expect(TILGANGSFEIL, `${hvem}: ${signatur} ga ${k}`).toContain(k)
         }
         // Den laveste rollen som skal ha den, kommer gjennom tilgangskontrollen (rullet tilbake).

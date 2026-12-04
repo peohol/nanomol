@@ -17,6 +17,7 @@ import { Avatar, KIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { daggrupper, helligdag, personrader, sorter, udekketTekst, type Sortering } from '../visning'
 import type { Dagkategori, Visningsvalg } from '../visningsvalg'
+import { AktiviteterForDag } from '../../aktiviteter/Kalenderaktiviteter'
 import { Celleinnhold, cellemal, piltaster, useCeller } from './celler'
 
 export interface DagvisningProps {
@@ -88,6 +89,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
           <KIkon navn="udekket" /> {udekketTekst(dk)}
         </p>
       ) : null}
+      <AktiviteterForDag dag={dag} iDag={today} />
       <div className="dag__grupper" onKeyDown={piltaster}>
         {grupper.map((g) => (
           <section key={g.id} className="dag__gruppe" aria-labelledby={`dag-gruppe-${g.id}`}>

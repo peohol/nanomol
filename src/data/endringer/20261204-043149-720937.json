@@ -1,0 +1,14 @@
+{
+  "id": "20261204-043149-720937",
+  "semver": "minor",
+  "opprettet": "2026-12-04T04:31:49Z",
+  "sammendrag": "Felles aktiviteter i personalkalenderen",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Felles aktiviteter (møter, sosialt, påminnelser og informasjon) for alle, utvalgte stillinger eller utvalgte personer i fagmiljøet, også som gjentakende serier. Bare funksjonen «Felles aktiviteter i personalkalenderen» gir tilgang, og den er på utprøving bare i Sandkasse.",
+    "Den nye fanen «Aktiviteter» viser dine aktiviteter uke for uke, med «Ny aktivitet» og «Administrer». Alle kan lage aktiviteter og administrere sine egne; den lokale administratoren administrerer alle i fagmiljøet og kan overføre eierskapet. En serie kan endres for bare denne, denne og alle fremtidige eller hele serien, det som endres, gjelder fra datoen aktiviteten faktisk har, også når den er flyttet, endringene kan angres og gjøres om i flere steg, de logges, og tidligere datoer står uendret.",
+    "Aktivitetene vises i kalenderen, i en egen seksjon i dagen, en egen rad i uka og året og under datoen i måneden, uten å påvirke vaktene, og en ny aktivitet kan legges inn fra en tom dag. På forsiden kan du vise «Dagens aktiviteter» og egne paneler for møter, sosialt, påminnelser og informasjon."
+  ],
+  "bareSystemarkitekter": true
+}

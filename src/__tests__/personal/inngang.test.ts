@@ -153,6 +153,15 @@ describe('fanene i kalenderen', () => {
     expect(fanerFor('localAdmin').map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Vaktfordeling', 'Medarbeidere', 'Regler'])
     expect(fanerFor('outsideArchitect')).toEqual([])
   })
+
+  it('viser Aktiviteter for alle rollene bare når de har funksjonen personal-aktiviteter i fagmiljøet (#701)', () => {
+    const har = (funksjon: string) => funksjon === 'personal-aktiviteter'
+    expect(fanerFor('reader', har).map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Aktiviteter'])
+    expect(fanerFor('planner', har).map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Aktiviteter', 'Vaktfordeling', 'Medarbeidere'])
+    expect(fanerFor('localAdmin', har).map((f) => f.navn)).toEqual(['Kalender', 'Mine vakter', 'Aktiviteter', 'Vaktfordeling', 'Medarbeidere', 'Regler'])
+    expect(fanerFor('localAdmin', () => false).map((f) => f.navn)).not.toContain('Aktiviteter')
+    expect(fanerFor('outsideArchitect', har)).toEqual([])
+  })
 })
 
 // --- Importgrensen (K-SKJ-8) --------------------------------------------------
@@ -247,6 +256,7 @@ describe('koden til personalfunksjonene', () => {
       "senere(() => import('./personal/Personalside'), 'Personalside')",
       "senere(() => import('./personal/forside/Dagenidag'), 'Dagenidag')",
       "senere(() => import('./personal/mine/Minevakter'), 'Minevakterpanel')",
+      "senere(() => import('./personal/aktiviteter/Aktivitetspanel'), 'Aktivitetspanel')",
       "senere(() => import('./personal/paaminnelser/Paaminnelsesvalg'), 'Paaminnelsesvalg')",
       "senere(() => import('./personal/Kalenderbytte'), 'Kalenderbytte')",
     ])

@@ -79,6 +79,8 @@ const db = vi.hoisted(() => ({
   grunnlagsfeil: 0,
   /** Siste publiserte dag slik kladden svarer med den (`personal_kladd`). */
   publisertTil: '2099-12-31',
+  /** Forekomstene som er knyttet til serien sin igjen (`personal_gjenopprett_serieforekomst`). */
+  gjenopprettet: [] as { serie: string; dato: string; revisjon: number }[],
 }))
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
@@ -165,6 +167,19 @@ vi.mock('../../personal/kalender/api', async (original) => {
     },
   }
 })
+
+// Som `personal_gjenopprett_serieforekomst`: knytter registreringen til serien igjen, med en ny revisjon.
+vi.mock('../../personal/gjentakelse/statusserieapi', async (original) => ({
+  ...(await original<typeof import('../../personal/gjentakelse/statusserieapi')>()),
+  gjenopprettForekomst: async (_fm: string, serie: string, dato: string, revisjon: number) => {
+    db.gjenopprettet.push({ serie, dato, revisjon })
+    const [k, c] = [...db.celler.entries()].find(([, x]) => x.entry.date === dato)!
+    if (c.revisjon !== revisjon) throw new Error('Kalenderen er endret av en annen.')
+    const ny = { ...c, entry: { ...c.entry, series: serie }, revisjon: ++db.sisteRevisjon }
+    db.celler.set(k, ny)
+    return [{ personId: ny.entry.personId, date: dato, oppforing: { entry: structuredClone(ny.entry), versjon: { revisjon: ny.revisjon } } }]
+  },
+}))
 
 // Kladden: ingen, og alt er publisert. Kladdlaget prøves for seg (`kladdlag.test.tsx`).
 // En vaktplanansvarligs endring går gjennom `personal_endre_kalender_med_kladd`; uten kladd er den
@@ -349,6 +364,7 @@ beforeEach(() => {
   db.medFritak = false
   db.ventEndring = null
   db.vent = null
+  db.gjenopprettet = []
   db.feil.clear()
   db.rolle = 'localAdmin'
   db.grunnlagskall = 0
@@ -397,6 +413,24 @@ describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
     expect(db.endringer.at(-1)![0]).toMatchObject({ revisjon: 7, status: S.vacation })
     // Ingen melding for vellykkede endringer (personal-design.md §2).
     expect(r.result.current.toasts).toEqual([])
+  })
+
+  it('angre av en endring i en forekomst gir cellen innholdet tilbake og knytter den til serien igjen (#701, A2)', async () => {
+    lagret('a', '2026-12-03', S.away, 5)
+    db.celler.get('2026-12-03|a')!.entry.series = 's1'
+    const r = await vis('planner')
+    await act(async () => expect(await r.result.current.commit('Ferie', satt(r.result.current.state, 'a', '2026-12-03', S.vacation))).toBe(true))
+    // Serveren løsriver cellen fra serien («Bare denne»).
+    expect(db.celler.get('2026-12-03|a')?.entry.series).toBeUndefined()
+    await act(async () => r.result.current.undo())
+    await waitFor(() => expect(db.gjenopprettet).toEqual([{ serie: 's1', dato: '2026-12-03', revisjon: 7 }]))
+    expect(db.celler.get('2026-12-03|a')?.entry).toMatchObject({ statusId: S.away, series: 's1' })
+    await waitFor(() => expect(celle(r.result.current.state, 'a', '2026-12-03')?.series).toBe('s1'))
+    // Gjør om løsriver den igjen, uten noe nytt kall til serien.
+    await waitFor(() => expect(r.result.current.redoLabel).toBe('Ferie'))
+    await act(async () => r.result.current.redo())
+    await waitFor(() => expect(db.celler.get('2026-12-03|a')?.entry.statusId).toBe(S.vacation))
+    expect(db.gjenopprettet).toHaveLength(1)
   })
 
   it('sender ingenting når ingenting er endret', async () => {

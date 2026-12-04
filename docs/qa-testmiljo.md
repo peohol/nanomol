@@ -166,6 +166,27 @@ kjøringen uten at passordet skrives inn.
   gang blir bredere enn vinduet. Samme syntetiske Sandkasse som over (felles
   hjelpere i `personalhjelp.ts`); registreringene fra neste uke fjernes før
   og etter. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalgjentakelsenettleser.ts` er
+  nettleserkontrollen av de gjentakende statusene (#701, G1–G9,
+  `docs/personal-aktiviteter.md` §2.3 og §9.3–9.4): «Gjenta …» i
+  statusboblen hver uke til horisonten, de opptatte datoene før noe lagres,
+  «Bare denne», «Stopp» for denne og alle fremtidige, «Vis som» kollega,
+  smal skjerm med berøring i mørkt tema, «Endre gjentakelsen» med ny status
+  og merknad, «Angre» i meldingen og listen «Gjentakelser». Samme syntetiske Sandkasse som over,
+  med funksjonen `personal-gjentakelser` på utprøving; seriene og
+  registreringene fra neste uke fjernes før og etter.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalaktivitetnettleser.ts` er
+  nettleserkontrollen av de felles aktivitetene (#701, AK1–AK6,
+  `docs/personal-aktiviteter.md` §4): «Ny aktivitet» hver uke i fanen
+  «Aktiviteter», raden i uka og helåret med forklaringen, titlene i
+  måneden og seksjonen i dagen, «Bare denne» fra kalenderen, «Dagens
+  aktiviteter» på forsiden, at alt er borte når funksjonen slås av, og smal
+  skjerm med berøring i mørkt tema. Samme syntetiske Sandkasse som over,
+  med funksjonen `personal-aktiviteter` på utprøving og «Vis som» Alma
+  (i et testmiljø angår aktivitetene den «Vis som» viser); aktivitetene
+  kontrollen lager («QA …») og loggen for dem fjernes før og etter.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen

@@ -38,6 +38,12 @@ export interface Fordelingsgrunnlag {
   fra: IsoDate
   til: IsoDate
   avtrykk: string
+  /**
+   * Til og med hvilken dato de gjentakende statusene står i kalenderen, avkortet
+   * til `til` (`personal.seriegrunnlag`, i avtrykket); `null` når seriene ikke
+   * er i drift. Et forslag forbi den avvises.
+   */
+  seriedekning: IsoDate | null
 }
 
 function lesStillinger(v: unknown): Map<string, Stillingsperiode[]> {
@@ -79,6 +85,7 @@ export function lesFordelingsgrunnlag(svar: unknown, fagmiljo: string): Fordelin
     fra,
     til,
     avtrykk,
+    seriedekning: tekst(fg.seriedekning),
   }
 }
 

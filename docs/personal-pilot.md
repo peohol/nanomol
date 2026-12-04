@@ -29,6 +29,8 @@ Kort sagt:
   (§1.3, §1.10). Før trinn B trengs i tillegg informasjonen til kollegene og
   Peders nye ja.
 
+**Oppfølging 4.12.2026 (#701):** Trinn A ble aktivert gjennom #693 3.12.2026 (se #690). Før videre praktisk pilotgjennomgang skal gjentakende statuser, felles aktiviteter og bredere årsvisning ferdigstilles og produktaksepteres i Sandkasse etter [personal-aktiviteter.md](personal-aktiviteter.md). Den nye funksjonaliteten er ikke omfattet automatisk av tidligere personvernavklaring: oppdatert beslutningsgrunnlag for aktivitetsinnhold, målgrupper, eierskap, historikk, oppbevaring, sletting og tilgang kreves før reell bruk. Eksisterende skjerming, godkjenning av trinn A og kravet om nytt uttrykkelig ja til trinn B står uendret. Gruppeaktiviteter er en senere utvidelse, ikke en pilotforutsetning.
+
 ## 1. Beslutningsgrunnlag
 
 ### 1.1 Utgangspunktet (vedtatt)

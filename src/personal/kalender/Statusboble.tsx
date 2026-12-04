@@ -6,13 +6,16 @@
  * Et valg lagres med en gang; et nytt klikk på valgt status fjerner den. Uten
  * medarbeider (plussknappen i måneden for vaktplanansvarlige) velges først
  * hvem, og så står statusvalgene. En kollega ser en annens registrering bare
- * til lesing, uten sperretekst (P7c). På smale flater er boblen et ark
- * nedenfra (`Boble`). Oppførselen står i `redigering.ts`.
+ * til lesing, uten sperretekst (P7c). Med funksjonen `personal-gjentakelser`
+ * kan en status uten bemanning gjentas, og en forekomst viser regelen
+ * (`Statusgjentakelse`, #701). På smale flater er boblen et ark nedenfra
+ * (`Boble`). Oppførselen står i `redigering.ts`.
  */
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
+import { Statusgjentakelse, useHarGjentakelser } from '../gjentakelse/Statusgjentakelse'
 import { Avatar, Boble, KIkon, Knapp, StatusIkon, type Kikonnavn } from './deler'
 import { useFlytting } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
@@ -120,6 +123,7 @@ function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg:
 function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; dag: IsoDate; onLukk: () => void; onAapneDag?: () => void }) {
   const r = useStatusredigering(personId, dag)
   const flytting = useFlytting()
+  const gjentakelser = useHarGjentakelser()
   const [merknadApen, settMerknadApen] = useState(!!(r.entry?.note || r.entry?.time))
   // Åpnet med knappen: merknadsfeltet får fokus.
   const [aapnetNaa, settAapnetNaa] = useState(false)
@@ -182,6 +186,7 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
           </Bryter>
         </div>
       ) : null}
+      {gjentakelser && r.kanRedigere && r.entry ? <Statusgjentakelse entry={r.entry} fjernDenne={r.fjern} onLukk={onLukk} /> : null}
       {/* Merknaden står øverst, rett under verktøylinjen, så den er synlig når den åpnes. */}
       {r.kanRedigere && r.entry && merknadApen ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} fokus={aapnetNaa} /> : null}
       {r.melding ? (

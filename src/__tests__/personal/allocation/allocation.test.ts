@@ -790,5 +790,10 @@ describe('forslag, godkjenning og forklaring', () => {
     // En periode som er helt før i dag, gir en tydelig feil i stedet for et tomt forslag (Peder 26.11.2026).
     expect(() => propose(twoAndTwo(), { from: '2026-01-05', to: '2026-08-02' })).toThrow('Hele perioden er før i dag');
     expect(allocationPeriodError('2026-01-05', TODAY, TODAY)).toBeNull();
+    // Ikke forbi datoen de gjentakende statusene står til, så et gjentakende fravær alltid er med (#701, §9.4).
+    // Uten serier i drift (null) gjelder ingen slik grense.
+    expect(allocationPeriodError(addDays(TODAY, 300), addDays(TODAY, 600), TODAY)).toBeNull();
+    expect(allocationPeriodError(addDays(TODAY, 300), addDays(TODAY, 350), TODAY, addDays(TODAY, 350))).toBeNull();
+    expect(allocationPeriodError(addDays(TODAY, 300), addDays(TODAY, 351), TODAY, addDays(TODAY, 350))).toMatch('Gjentakende statuser står i kalenderen til og med');
   });
 });

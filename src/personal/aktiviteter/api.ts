@@ -1,0 +1,112 @@
+/**
+ * Kallene for de felles aktivitetene (#701, docs/personal-aktiviteter.md §9.5,
+ * docs/personal-database.md, «Felles aktiviteter»). Databasen kontrollerer
+ * porten, eierskapet, revisjonen og reglene på hvert kall, og feilene kommer
+ * tilbake med meldingen derfra, som for kalenderen (`tilKalenderfeil`).
+ *
+ * «Finnes ikke.» (`P0002`) betyr her at aktivitetene er slått av, eller at
+ * aktiviteten er borte, og `42501` ved en lesing at databasen nekter den
+ * innloggede (medlemskapet eller rollen er borte). Det gjelder bare
+ * aktivitetene: flatene skjuler dem med en gang (det som ble vist før, står
+ * ikke igjen) og henter rettighetene på nytt, men kalenderen står
+ * (`FinnesIkke` brukes ikke, for den skjuler hele kalenderen).
+ */
+import type { Aktivitetsadministrasjon, Aktivitetsforekomst, Aktivitetsinndata, Aktivitetsserie, Endringsomfang } from '@delt/personal/aktiviteter'
+import type { IsoDate } from '@delt/personal/types'
+import { klient } from '../../auth/klient'
+import { uventetFeil, type Databasefeil } from '../../auth/databasefeil'
+import { Kalenderfeil } from '../kalender/api'
+
+/** Nøkkelen til funksjonen i katalogen over funksjoner (`public.funksjoner`). */
+export const AKTIVITETSFUNKSJON = 'personal-aktiviteter'
+
+/** Aktivitetene er slått av for den innloggede, eller aktiviteten finnes ikke lenger (`P0002`). */
+export class AktivitetFinnesIkke extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'AktivitetFinnesIkke'
+  }
+}
+
+/** Databasen nekter den innloggede lesingen (`42501`: medlemskapet eller rollen er borte). */
+export const erNektet = (feil: unknown): feil is Kalenderfeil => feil instanceof Kalenderfeil && feil.kode === '42501'
+
+/** Lesingen er bortfalt for den innloggede: aktivitetene er slått av (`P0002`), eller tilgangen er nektet (`42501`). */
+export const erBortfalt = (feil: unknown): boolean => feil instanceof AktivitetFinnesIkke || erNektet(feil)
+
+/** Meldingen fra databasen når den er skrevet for brukeren (stor forbokstav), ellers den generelle med koden. */
+export function tilAktivitetsfeil(feil: Databasefeil): Error {
+  const melding = feil.message?.trim() ?? ''
+  const lesbar = /^\p{Lu}/u.test(melding) ? melding : uventetFeil(feil)
+  if (feil.code === 'P0002') return new AktivitetFinnesIkke(lesbar === 'Finnes ikke.' ? 'Aktivitetene er ikke lenger tilgjengelige.' : lesbar)
+  return new Kalenderfeil(lesbar, feil.code === 'PT409', undefined, feil.code)
+}
+
+async function kall<T>(funksjon: string, argumenter: Record<string, unknown>): Promise<T> {
+  const { data, error } = await klient().rpc(funksjon, argumenter)
+  if (error) throw tilAktivitetsfeil(error)
+  return data as T
+}
+
+const liste = <T>(svar: unknown): T[] => (Array.isArray(svar) ? (svar as T[]) : [])
+
+/** Forekomstene som angår den innloggede i tidsrommet (høyst 400 dager). */
+export const hentAktiviteter = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Aktivitetsforekomst[]> =>
+  kall<unknown>('personal_aktiviteter', { fagmiljo, fra, til }).then(liste<Aktivitetsforekomst>)
+
+/** Seriene den innloggede kan administrere i tidsrommet, med kategoriene og myndigheten. */
+export const hentAdministrasjon = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Aktivitetsadministrasjon> =>
+  kall('personal_aktivitetsserier', { fagmiljo, fra, til })
+
+export interface Loggrad {
+  id: number
+  tid: string
+  handling: 'opprettet' | 'endret' | 'slettet' | 'gjenopprettet' | 'overfort' | 'angret'
+  omfang: Endringsomfang | null
+  dato: IsoDate | null
+  aktor: { id: string; navn?: string } | null
+}
+
+export const hentLogg = (fagmiljo: string, rot: string): Promise<Loggrad[]> =>
+  kall<unknown>('personal_aktivitetslogg', { fagmiljo, rot }).then(liste<Loggrad>)
+
+/**
+ * Svaret på en kommando: radene i roten den innloggede kan administrere
+ * etter den, og loggføringen, som angre og gjør om viser til.
+ */
+export interface Kommandosvar {
+  serier: Aktivitetsserie[]
+  logg: number
+}
+
+const kommando = (funksjon: string, argumenter: Record<string, unknown>): Promise<Kommandosvar> =>
+  kall<Partial<Kommandosvar> | null>(funksjon, argumenter).then((s) => ({ serier: liste<Aktivitetsserie>(s?.serier), logg: Number(s?.logg) }))
+
+export const opprettAktivitet = (fagmiljo: string, aktivitet: Aktivitetsinndata): Promise<Kommandosvar> => kommando('personal_opprett_aktivitet', { fagmiljo, aktivitet })
+
+/** Hvilken serie og revisjon en kommando gjelder, og datoen (forekomsten) for et omfang. */
+export interface Aktivitetsmaal {
+  serie: string
+  revisjon: number
+}
+
+export const endreAktivitet = (fagmiljo: string, m: Aktivitetsmaal, omfang: Endringsomfang, dato: IsoDate | null, aktivitet: Aktivitetsinndata): Promise<Kommandosvar> =>
+  kommando('personal_endre_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, omfang, dato, aktivitet })
+
+export const slettAktivitet = (fagmiljo: string, m: Aktivitetsmaal, omfang: Endringsomfang, dato: IsoDate | null): Promise<Kommandosvar> =>
+  kommando('personal_slett_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, omfang, dato })
+
+/** Fjerner unntaket for forekomsten, så den følger serien igjen. */
+export const gjenopprettAktivitet = (fagmiljo: string, m: Aktivitetsmaal, dato: IsoDate): Promise<Kommandosvar> =>
+  kommando('personal_gjenopprett_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, dato })
+
+export const overforAktivitet = (fagmiljo: string, m: Aktivitetsmaal, fra: IsoDate, nyEier: string): Promise<Kommandosvar> =>
+  kommando('personal_overfor_aktivitet', { fagmiljo, serie: m.serie, revisjon: m.revisjon, fra, ny_eier: nyEier })
+
+/**
+ * Angrer kommandoen med loggføringen `logg` (eller gjør om en angring) som en
+ * ny kommando. Databasen avviser den når serien er endret siden (`PT409`),
+ * når endringen gjaldt en dato før i dag, eller uten myndighet over alt den
+ * rører.
+ */
+export const angreAktivitet = (fagmiljo: string, logg: number): Promise<Kommandosvar> => kommando('personal_angre_aktivitet', { fagmiljo, logg })

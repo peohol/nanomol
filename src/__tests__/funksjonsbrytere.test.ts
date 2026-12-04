@@ -181,8 +181,11 @@ describe('administrasjonen', () => {
       'arkitektB',
       'select public.funksjonsoversikt()',
     )
-    // Katalogen har også personalkalenderen (#616), uten godkjenning og uten bryter i en ny database.
+    // Katalogen har også personalkalenderen (#616) og gjentakelsene og aktivitetene i den (#701), uten godkjenning
+    // og uten bryter i en ny database.
     expect(oversikt.funksjoner).toEqual([
+      expect.objectContaining({ nokkel: 'personal-aktiviteter', godkjente_fagmiljoer: [], brytere: [] }),
+      expect.objectContaining({ nokkel: 'personal-gjentakelser', godkjente_fagmiljoer: [], brytere: [] }),
       expect.objectContaining({ nokkel: 'personal', godkjente_fagmiljoer: [], brytere: [] }),
       expect.objectContaining({ nokkel: FUNKSJON, navn: 'Testfunksjon', godkjente_fagmiljoer: [], brytere: [] }),
     ])

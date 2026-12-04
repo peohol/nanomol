@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+/**
+ * Den felles dialogen for gjentakelser (#701, A1, docs/personal-aktiviteter.md
+ * §2.1 og §9.2): hurtigvalgene i «Gjenta», «Tilpasset gjentakelse» med
+ * oppsummering og første datoer, at en ugyldig regel ikke kan lagres, og
+ * valget mellom «Bare denne», «Denne og alle fremtidige» og «Hele serien».
+ */
+import type { Gjentakelse } from '@delt/personal/gjentakelse'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { glemBildet, taBilde } from '../../oppdatering/bevaring'
+import { Gjentavelger } from '../../personal/gjentakelse/Gjentavalg'
+import { Serievalg, serieforklaring } from '../../personal/gjentakelse/Serievalg'
+import { forhandsvalg, regelFra, utkastFra, vurder } from '../../personal/gjentakelse/utkast'
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+})
+
+afterEach(() => {
+  cleanup()
+  glemBildet()
+  sessionStorage.clear()
+})
+
+describe('utkastet', () => {
+  it('gir standardregelen og regelen tilbake uendret', () => {
+    const regel: Gjentakelse = { frekvens: 'maned', intervall: 2, manedsvalg: 'ukedag', siste: true, slutt: { type: 'antall', antall: 4 } }
+    expect(regelFra('2026-01-30', utkastFra('2026-01-30', regel))).toEqual(regel)
+    expect(regelFra('2026-12-04', utkastFra('2026-12-04'))).toEqual({ frekvens: 'uke', intervall: 1, ukedager: [5], slutt: { type: 'aldri' } })
+  })
+
+  it('gir en feil for tomme og ugyldige felt, og ingen oppsummering', () => {
+    const u = utkastFra('2026-12-04')
+    expect(vurder('2026-12-04', { ...u, intervall: '' }).feil).toBe('Intervallet må være et helt tall fra 1 til 99.')
+    expect(vurder('2026-12-04', { ...u, ukedager: [] }).feil).toBe('Velg minst én ukedag.')
+    expect(vurder('2026-12-04', { ...u, slutt: 'antall', antall: '' }).feil).toBe('Antallet må være et helt tall fra 1 til 730.')
+    expect(vurder('2026-12-04', { ...u, slutt: 'dato', sluttdato: '2026-12-01' }).feil).toBe('Sluttdatoen kan ikke være før startdatoen.')
+    expect(vurder('2026-12-04', { ...u, intervall: '' }).oppsummering).toBeNull()
+  })
+
+  it('sier fra når starten ikke er en forekomst', () => {
+    const v = vurder('2026-12-07', { ...utkastFra('2026-12-07'), ukedager: [3, 5] })
+    expect(v.startenErIkkeMed).toBe(true)
+    expect(v.forste).toEqual(['2026-12-09', '2026-12-11', '2026-12-16', '2026-12-18', '2026-12-23'])
+  })
+
+  it('har hurtigvalg som følger startdatoen', () => {
+    expect(forhandsvalg('2026-01-29').map((v) => v.tekst)).toEqual([
+      'Gjentas ikke',
+      'Hver dag',
+      'Hver uke på torsdag',
+      'Hver måned den siste torsdagen',
+      'Hvert år 29. januar',
+      'Hver uke på mandag–fredag',
+    ])
+  })
+})
+
+function Prove({ start = '2026-12-07', fra = null as Gjentakelse | null, onEndre = (_: Gjentakelse | null) => {} }) {
+  const [regel, settRegel] = useState<Gjentakelse | null>(fra)
+  return (
+    <Gjentavelger
+      navn="prove"
+      start={start}
+      regel={regel}
+      onEndre={(r) => {
+        settRegel(r)
+        onEndre(r)
+      }}
+    />
+  )
+}
+
+describe('«Gjenta» og den tilpassede dialogen', () => {
+  it('velger et hurtigvalg med tastaturet', async () => {
+    const onEndre = vi.fn()
+    render(<Prove onEndre={onEndre} />)
+    const valg = screen.getByLabelText('Gjenta')
+    expect((valg as HTMLSelectElement).value).toBe('ingen')
+    await userEvent.selectOptions(valg, 'Hver uke på mandag')
+    expect(onEndre).toHaveBeenLastCalledWith({ frekvens: 'uke', intervall: 1, ukedager: [1], slutt: { type: 'aldri' } })
+  })
+
+  it('lager en tilpasset regel med oppsummering og første datoer, og viser den som eget valg', async () => {
+    const onEndre = vi.fn()
+    render(<Prove onEndre={onEndre} />)
+    await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
+    const dialog = screen.getByRole('dialog', { name: /Tilpasset gjentakelse/ })
+    const d = within(dialog)
+    await userEvent.click(d.getByRole('button', { name: 'onsdag' }))
+    await userEvent.click(d.getByRole('button', { name: 'fredag' }))
+    await userEvent.click(d.getByRole('button', { name: 'mandag' }))
+    expect(d.getByText('Hver uke på onsdag og fredag')).toBeTruthy()
+    // Både at dialogen er åpen og utkastet i den tas vare på ved en oppdatering av appen.
+    const bevart = Object.entries(taBilde().verdier)
+    expect(bevart.find(([n]) => n.endsWith('/tilpasset'))?.[1]).toBe(true)
+    expect(bevart.some(([n, v]) => !n.endsWith('/tilpasset') && JSON.stringify(v).includes('"ukedager":[3,5]'))).toBe(true)
+    expect(d.getByText('Første datoer: 9.12., 11.12., 16.12., 18.12., 23.12. …')).toBeTruthy()
+    expect(d.getByText('07.12.2026 er ikke med, fordi den ikke følger regelen.')).toBeTruthy()
+    await userEvent.click(d.getByRole('radio', { name: 'Etter et antall ganger' }))
+    await userEvent.clear(d.getByLabelText('Antall ganger'))
+    await userEvent.type(d.getByLabelText('Antall ganger'), '4')
+    expect(d.getByText('Hver uke på onsdag og fredag, 4 ganger')).toBeTruthy()
+    await userEvent.click(d.getByRole('button', { name: 'Ferdig' }))
+    expect(onEndre).toHaveBeenLastCalledWith({ frekvens: 'uke', intervall: 1, ukedager: [3, 5], slutt: { type: 'antall', antall: 4 } })
+    const valg = screen.getByLabelText('Gjenta') as HTMLSelectElement
+    expect(valg.selectedOptions[0]!.textContent).toBe('Hver uke på onsdag og fredag, 4 ganger')
+  })
+
+  it('kan ikke lagre en ugyldig regel', async () => {
+    const onEndre = vi.fn()
+    render(<Prove onEndre={onEndre} />)
+    await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
+    const d = within(screen.getByRole('dialog'))
+    await userEvent.click(d.getByRole('button', { name: 'mandag' }))
+    expect(d.getByRole('alert').textContent).toBe('Velg minst én ukedag.')
+    expect((d.getByRole('button', { name: 'Ferdig' }) as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.clear(d.getByLabelText('Intervall'))
+    expect((d.getByRole('button', { name: 'Ferdig' }) as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.click(d.getByRole('button', { name: 'Avbryt' }))
+    expect(onEndre).not.toHaveBeenCalled()
+  })
+
+  it('tilbyr bare «siste» for den femte ukedagen i måneden', async () => {
+    render(<Prove start="2026-01-29" />)
+    await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
+    const d = within(screen.getByRole('dialog'))
+    await userEvent.selectOptions(d.getByLabelText('Enhet'), 'måned')
+    const valg = d.getByLabelText('Hvilken dag i måneden') as HTMLSelectElement
+    expect([...valg.options].map((o) => o.textContent)).toEqual(['Hver måned den 29.', 'Hver måned den siste torsdagen'])
+    await userEvent.selectOptions(valg, 'Hver måned den siste torsdagen')
+    expect(d.getByText('Hver måned den siste torsdagen', { selector: 'p' })).toBeTruthy()
+  })
+})
+
+describe('«Bare denne», «Denne og alle fremtidige» eller «Hele serien»', () => {
+  it('viser bare valgene som er tillatt, og sier at tidligere datoer står', async () => {
+    const onVelg = vi.fn()
+    render(<Serievalg apen navn="prove" handling="endre" dato="2026-12-09" iDag="2026-12-04" tillatt={['bare_denne', 'fremtidige', 'hele']} onVelg={onVelg} onLukk={() => {}} />)
+    const d = within(screen.getByRole('dialog', { name: /Endre gjentakende oppføring/ }))
+    expect(d.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual(['Bare denne (09.12.2026)', 'Denne og alle fremtidige', 'Hele serien'])
+    await userEvent.click(d.getByLabelText('Hele serien'))
+    expect(d.getByText('Fra og med 04.12.2026. Tidligere datoer står som før.')).toBeTruthy()
+    await userEvent.click(d.getByRole('button', { name: 'OK' }))
+    expect(onVelg).toHaveBeenCalledWith('hele')
+  })
+
+  it('har bare «Bare denne» når rettighetene ikke gir mer', async () => {
+    const onVelg = vi.fn()
+    render(<Serievalg apen navn="prove2" handling="slette" dato="2026-11-30" iDag="2026-12-04" tillatt={['bare_denne']} onVelg={onVelg} onLukk={() => {}} />)
+    const d = within(screen.getByRole('dialog', { name: /Slette gjentakende oppføring/ }))
+    expect(d.getAllByRole('radio')).toHaveLength(1)
+    await userEvent.click(d.getByRole('button', { name: 'OK' }))
+    expect(onVelg).toHaveBeenCalledWith('bare_denne')
+  })
+
+  it('forklarer omfanget for en forekomst før i dag', () => {
+    expect(serieforklaring('fremtidige', '2026-11-30', '2026-12-04')).toBe('Fra og med 04.12.2026. Tidligere datoer står som før.')
+    expect(serieforklaring('fremtidige', '2026-12-09', '2026-12-04')).toBeNull()
+    expect(serieforklaring('bare_denne', '2026-11-30', '2026-12-04')).toBeNull()
+    // Når en senere del har en annen eier, sier dialogen hvor langt valget gjelder (§2.1).
+    expect(serieforklaring('fremtidige', '2026-12-09', '2026-12-04', '2026-12-20')).toBe('Gjelder til og med 20.12.2026: senere datoer har en annen eier.')
+    expect(serieforklaring('hele', '2026-12-09', '2026-12-04', '2026-12-20')).toBe(
+      'Fra og med 04.12.2026. Tidligere datoer står som før. Gjelder til og med 20.12.2026: senere datoer har en annen eier.',
+    )
+    expect(serieforklaring('bare_denne', '2026-12-09', '2026-12-04', '2026-12-20')).toBeNull()
+  })
+})

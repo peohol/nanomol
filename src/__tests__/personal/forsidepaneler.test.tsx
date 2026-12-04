@@ -466,8 +466,11 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     ])
     const kall = t.kall.length
     ring({ maned: addDays(dag[0]!, 400) })
+    // De felles aktivitetene ringer uten måned, men er ingen endring i grunnlaget (#701).
+    ring({ slag: 'aktiviteter' })
     await new Promise((r) => setTimeout(r, 400))
     expect(kallTil('personal_kalender', kall)).toBe(0)
+    expect(kallTil('personal_grunnlag', kall)).toBe(0)
     ring({ maned: dag[0] })
     await waitFor(() => expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Maja Holte']))
     expect(t.kall).not.toContain('personal_kladd')

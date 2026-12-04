@@ -18,6 +18,7 @@ import { KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
+import { AktiviteterIManed } from '../../aktiviteter/Kalenderaktiviteter'
 import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, useKanEndre, useKladdcelle } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
@@ -156,6 +157,7 @@ function Dagen({
         ) : null}
       </div>
       {fri ? <span className="maned__fri">{fri}</span> : null}
+      {x.vises ? <AktiviteterIManed dag={d} /> : null}
       {dk.udekket.length ? <span className="kun-skjermleser">{udekketTekst(dk)}</span> : null}
       {x.vises ? (
         <ul className="maned__kortene">

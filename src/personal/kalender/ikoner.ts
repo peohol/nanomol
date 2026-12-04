@@ -96,6 +96,11 @@ export const KALENDERIKONER = {
   ]),
   fritak: I([P(skjold, 'f1', 'accent2'), P('M8.5 15.5l7-7', 'l', 'i-ink', 'pop')]),
   angre: I([P('M9 5 4.5 9.5 9 14', 'l', 'i-ink', 'bumpL'), P('M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3', 'l', 'accent')]),
+  gjenta: I([
+    P('M18.5 9A7.5 7.5 0 0 0 5 9.5', 'l', 'i-ink'),
+    P('M5.5 15a7.5 7.5 0 0 0 13.5-.5', 'l', 'accent'),
+    G([P('M18.5 4.5V9H14', 'l', 'i-ink'), P('M5.5 19.5V15H10', 'l', 'accent')], 'pop'),
+  ]),
   gjorom: I([P('M15 5l4.5 4.5L15 14', 'l', 'i-ink', 'bumpR'), P('M19.5 9.5H10a5.5 5.5 0 0 0 0 11h3', 'l', 'accent')]),
   filter: I([P('M3.5 5h17l-6.5 8v6l-4 2v-8z', 'f1', 'accent'), P('M3.5 5h17', 'l', 'i-ink')]),
   utvalg: I([
@@ -140,6 +145,12 @@ export const KALENDERIKONER = {
     R(3.5, 4, 17, 16, 2.5, 'f1', 'glass'),
     P('M7 9.5h10M7 14.5h10', 'l', 'i-ink'),
     G([C(10, 9.5, 1.9, 'f1', 'accent'), C(14.5, 14.5, 1.9, 'f1', 'accent')], 'pop'),
+  ]),
+  /** Aktiviteter (#701): et kalenderblad med en stjerne for det som skjer i fagmiljøet. */
+  aktiviteter: I([
+    R(3.5, 5, 17, 15.5, 2.5, 'f1', 'glass'),
+    P('M3.5 9.5h17M8 3v4M16 3v4', 'l', 'i-ink'),
+    G([P('M12 11.2l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z', 'f1', 'accent')], 'pop'),
   ]),
   /** Sorter etter (⇅): en pil opp og en pil ned. */
   sorter: I([P('M8.5 19.5V4.5M4.5 8.5l4-4 4 4', 'l', 'i-ink'), G([P('M15.5 4.5v15M11.5 15.5l4 4 4-4', 'l', 'accent')], 'bumpR')]),

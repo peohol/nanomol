@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { Fagmiljoreferanse } from '../auth/rettigheter'
+import { harFunksjon, useRettigheter, type Fagmiljoreferanse } from '../auth/rettigheter'
 import { Button } from '../components/Button'
 import { useFanetittel } from '../components/grupper/gruppedeler'
 import { Lukkeknapp } from '../components/Lukkeknapp'
@@ -174,7 +174,9 @@ function Kalenderflate({
     document.getElementById(overskrift)?.focus({ preventScroll: true })
   }, [overskrift])
 
-  const faner = grunnlag && !laas ? fanerFor(grunnlag.rolle) : []
+  const rettigheter = useRettigheter()
+  const har = useCallback((funksjon: string) => harFunksjon(rettigheter, funksjon, fagmiljo.id), [rettigheter, fagmiljo.id])
+  const faner = grunnlag && !laas ? fanerFor(grunnlag.rolle, har) : []
   const valgt = faner.find((f) => f.id === fane)
   // En fane rollen ikke ser, er selve kalenderen, og adressen skrives om til den.
   const ikkeForRollen = grunnlag !== null && !laas && fane !== undefined && !valgt
