@@ -46,8 +46,8 @@
 
 /* --- Raden i uka og helåret ---------------------------------------------------------- */
 
-/* Ikonet og «Aktiviteter» på én linje i radhodet. */
-.radhode > .kalakt__hodenavn {
+/* Ikonet og «Aktiviteter» på én linje i radhodet (sterkere enn radhodets navn og stilling over hverandre). */
+.rutenett th.radhode.kalakt__hode > .kalakt__hodenavn {
   display: inline-flex;
   flex-direction: row;
   align-items: center;
@@ -66,19 +66,20 @@
 
 .kalakt__celle {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 2px;
   min-width: 0;
   padding: 3px;
 }
 
-/* Det som måles (`usePlass`): fyller cellen uansett innhold, så formen ikke vipper. */
+/* Aktivitetene; pillene er innholdsbrede og høyst så brede som cellen (`usePlass` måler cellen). */
 .kalakt__innhold {
   display: flex;
-  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -87,13 +88,20 @@
 }
 
 .kalakt__celle--ar .kalakt__innhold {
+  flex: 1;
   flex-wrap: nowrap;
+}
+
+/* «+» ved siden av aktivitetene står ytterst til høyre på linjen. */
+.kalakt__celle > .kalakt__ny--liten {
+  margin-left: auto;
 }
 
 .kalakt--maned {
   display: flex;
   justify-content: flex-end;
   min-width: 0;
+  font-size: var(--tekst-meta);
 }
 
 .kalakt--maned .kalakt__celle {

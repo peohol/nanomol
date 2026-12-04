@@ -136,7 +136,7 @@ export function AktiviteterForDag({ dag, iDag }: { dag: IsoDate; iDag: IsoDate }
       {liste.length ? (
         <ul className="aktiviteter__liste kalakt__dagliste">
           {liste.map((f) => (
-            <Aktivitetsrad key={f.id} forekomst={f} onApne={(x) => flate.apne(forekomstvalg(x))} />
+            <Aktivitetsrad key={f.id} forekomst={f} dag={dag} onApne={(x) => flate.apne(forekomstvalg(x))} />
           ))}
         </ul>
       ) : (

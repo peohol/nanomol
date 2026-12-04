@@ -99,9 +99,10 @@ export function Aktivitetsdag({ dag, form }: { dag: IsoDate; form: Celleform }) 
   const vis = aktivitetsform(liste, plass, ar)
   if (vis.slag === 'tom') return <NyAktivitet dag={dag} tabbar={!ar} liten={form === 'maned'} />
   const visDag = () => flate.visDag(dag)
+  // «+» står i samme flyt som aktivitetene: ved siden av når det er plass, ellers på linjen under.
   return (
-    <div className={`kalakt__celle kalakt__celle--${form}`}>
-      <div className="kalakt__innhold" ref={ar ? undefined : ref} {...bobleattributter(dag, liste)}>
+    <div className={`kalakt__celle kalakt__celle--${form}`} ref={ar ? undefined : ref}>
+      <div className="kalakt__innhold" {...bobleattributter(dag, liste)}>
         {vis.slag === 'piller' ? (
           vis.forekomster.map((f) => <Aktivitetspille key={f.id} forekomst={f} dag={dag} form={form} onApne={(x) => flate.apne(forekomstvalg(x))} />)
         ) : vis.slag === 'kategorier' ? (

@@ -217,8 +217,12 @@ try {
     krev(await liste.getByRole('button', { name: 'Ny aktivitet' }).isVisible(), '«Ny aktivitet» mangler i dagslista')
     await bilde(admin, 'ka2-dagliste')
     await liste.locator('.aktivitetsrad', { hasText: 'QA Lunsj' }).click()
-    await innen(10_000, 'aktiviteten fra lista', () => admin.getByRole('dialog', { name: /QA Lunsj/ }).isVisible())
+    await innen(10_000, 'aktiviteten fra lista', () => admin.getByRole('dialog', { name: /QA Lunsj|Endre aktivitet/ }).isVisible())
+    // Lukkes aktiviteten, står dagslista igjen; Escape lukker den også.
     await admin.keyboard.press('Escape')
+    await innen(5_000, 'tilbake til dagslista', () => liste.isVisible())
+    await admin.keyboard.press('Escape')
+    await innen(5_000, 'lukket', async () => (await admin.getByRole('dialog').count()) === 0)
     await bilde(admin, 'ka2-uke')
   })
 

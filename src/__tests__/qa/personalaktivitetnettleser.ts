@@ -131,7 +131,7 @@ try {
     await admin.keyboard.press('u')
     const rad = admin.locator('tr.kalakt--rad')
     await innen(10_000, 'raden i uka', () => rad.getByText(QA).first().isVisible())
-    const hint = await rad.locator('.kalakt__dag').first().getAttribute('data-hint')
+    const hint = await rad.locator('.kalakt__innhold').first().getAttribute('data-hint')
     krev(hint?.includes(QA) && hint.includes('09:00–10:00'), `forklaringen: ${hint}`)
     await bilde(admin, 'ak2-uke')
     await admin.keyboard.press('m')

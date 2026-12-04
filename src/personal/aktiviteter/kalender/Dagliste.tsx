@@ -32,7 +32,7 @@ export function Dagliste({
       {forekomster.length ? (
         <ul className="aktiviteter__liste kalakt__dagliste">
           {forekomster.map((f) => (
-            <Aktivitetsrad key={f.id} forekomst={f} onApne={onApne} />
+            <Aktivitetsrad key={f.id} forekomst={f} dag={dag} onApne={onApne} />
           ))}
         </ul>
       ) : (
