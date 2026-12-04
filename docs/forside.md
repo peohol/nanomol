@@ -169,6 +169,15 @@ de sto, som med opp/ned (`flytt`, som er det samme ett steg om gangen).
 Opp/ned er det samme med ett trykk, og tastaturet løfter en rad med mellomrom.
 Hver endring gjelder og lagres med en gang.
 
+Mens Smett drar, eier den rekkefølgen i DOM-en, så React tegner ikke en ny
+rekkefølge før draget er over: det hentede oppsettet (`useForsideoppsett`),
+opp/ned, bryterne og «Gjenopprett standard» (`endre(…, { etterDrag: true })`)
+og ny tilgang (`useEtterDrag`) venter på `naarIkkeDrar`, og bygger på det
+slippet ga. Brukerens egen endring vinner fortsatt over et oppsett som kommer
+sent. Et slipp som er gjort, gjelder og lagres også om vinduet lukkes med en
+gang (`useSortering` lar transaksjonen gjøre seg ferdig før brettet rives, og
+et nytt brett på samme liste venter på den); et avbrutt drag lagrer ingenting.
+
 ## Fagmiljøbytte
 
 Det som er hentet, holdes per bruker, fagmiljø og panel mens appen står åpen,

@@ -14,13 +14,14 @@ import {
   type Forsideoppsett,
   type Tilgang,
 } from '../../forside/moduler'
-import { useSortering, type Flytting } from '../../hooks/useSortering'
+import { useEtterDrag, useSortering, type Flytting } from '../../hooks/useSortering'
 import { Bryter } from '../Bryter'
 import { Button } from '../Button'
 import { Draghandtak } from '../Draghandtak'
 import { Ikonknapp } from '../Ikonknapp'
 import { Merke } from '../Merke'
 import { Modallag } from '../Modallag'
+import type { Endreoppsett } from './useForsideoppsett'
 
 export interface TilpassforsidenProps {
   apen: boolean
@@ -28,8 +29,11 @@ export interface TilpassforsidenProps {
   oppsett: Forsideoppsett
   /** Panelene brukeren har; de andre finnes ikke her, og valget for dem står. */
   tilgang?: Tilgang
-  /** Tar det nye oppsettet i bruk med en gang og lagrer det. */
-  onEndre: (oppsett: Forsideoppsett) => void
+  /**
+   * Tar det nye oppsettet i bruk med en gang og lagrer det. Endringen er en
+   * funksjon av oppsettet som gjelder når den tas i bruk (`useForsideoppsett`).
+   */
+  onEndre: Endreoppsett
 }
 
 /** `data-dnd-container` på lista panelene dras i, og `data-slag` på dem. */
@@ -46,7 +50,9 @@ const PANEL = 'panel'
  * Paneler brukeren ikke har, står ikke her. Hver endring gjelder med en gang;
  * «Ferdig» lukker bare.
  */
-export function Tilpassforsiden({ apen, onLukk, oppsett, tilgang = ALLE, onEndre }: TilpassforsidenProps) {
+export function Tilpassforsiden({ apen, onLukk, oppsett, tilgang: tilgangNaa = ALLE, onEndre }: TilpassforsidenProps) {
+  // Endres tilgangen midt i et drag, tegnes lista om først når draget er over.
+  const tilgang = useEtterDrag(tilgangNaa)
   /** Opp- og ned-knappene, så fokus kan gå til den andre når et panel er flyttet helt ut. */
   const knapper = useRef(new Map<string, HTMLButtonElement>())
   const knapp = (modul: Forsidemodul, retning: 'opp' | 'ned') => (element: HTMLButtonElement | null) => {
@@ -59,27 +65,35 @@ export function Tilpassforsiden({ apen, onLukk, oppsett, tilgang = ALLE, onEndre
   const paneler = valg.filter((v) => plassFor(v.modul) === 'paneler')
   const kanFlytte = (modul: Forsidemodul, retning: -1 | 1) => flytt(oppsett, modul, retning, tilgang) !== oppsett
 
-  const flyttModul = (modul: Forsidemodul, retning: -1 | 1) => {
-    const nytt = flytt(oppsett, modul, retning, tilgang)
-    onEndre(nytt)
-    // Står panelet nå ytterst, kan knappen ikke trykkes igjen; fokus går til den andre.
-    if (flytt(nytt, modul, retning, tilgang) === nytt) {
-      const annen = retning === -1 ? 'ned' : 'opp'
-      requestAnimationFrame(() => knapper.current.get(`${modul}:${annen}`)?.focus())
-    }
-  }
+  /**
+   * En endring fra knappene og bryterne. Mens et drag og slippet etter det
+   * gjøres ferdig, venter den (`naarIkkeDrar`), så React ikke tegner om lista
+   * dnd-kit holder i; den bygger da på slippet, ikke på det som var.
+   */
+  const endre = (endring: (naa: Forsideoppsett) => Forsideoppsett) => onEndre(endring, { etterDrag: true })
 
-  // Dra og slipp i ⋮-håndtaket. `indeks` er plassen blant panelene i lista, som `flyttTil` regner med.
+  const flyttModul = (modul: Forsidemodul, retning: -1 | 1) =>
+    endre((naa) => {
+      const nytt = flytt(naa, modul, retning, tilgang)
+      // Står panelet nå ytterst, kan knappen ikke trykkes igjen; fokus går til den andre.
+      if (flytt(nytt, modul, retning, tilgang) === nytt) {
+        const annen = retning === -1 ? 'ned' : 'opp'
+        requestAnimationFrame(() => knapper.current.get(`${modul}:${annen}`)?.focus())
+      }
+      return nytt
+    })
+
+  // Dra og slipp i ⋮-håndtaket. `indeks` er plassen blant panelene i lista brukeren så; ingenting
+  // annet har endret den under draget, så slippet tas i bruk med en gang, før det som venter.
   const brett = useRef<HTMLDivElement>(null)
   const dratt = ({ id, indeks }: Flytting) => {
-    const nytt = erForsidemodul(id) ? flyttTil(oppsett, id, indeks, tilgang) : oppsett
-    if (nytt !== oppsett) onEndre(nytt)
+    if (erForsidemodul(id)) onEndre((naa) => flyttTil(naa, id, indeks, tilgang))
   }
   useSortering(brett, dratt, () => 'panelene', apen, { rullInne: false, innenfor: '.modallag__panel' })
 
   const bryter = (modul: Forsidemodul, synlig: boolean) => (
     <>
-      <Bryter pa={synlig} onEndre={(pa) => onEndre(settSynlig(oppsett, modul, pa))} className="tilpass__bryter">
+      <Bryter pa={synlig} onEndre={(pa) => endre((naa) => settSynlig(naa, modul, pa))} className="tilpass__bryter">
         {FORSIDEMODULER[modul].tittel}
       </Bryter>
       <span className="tilpass__status" aria-hidden="true">
@@ -97,7 +111,7 @@ export function Tilpassforsiden({ apen, onLukk, oppsett, tilgang = ALLE, onEndre
       onLukk={onLukk}
       fot={
         <div className="tilpass__fot">
-          <Button variant="subtle" disabled={erStandard(oppsett, tilgang)} onClick={() => onEndre(gjenopprettStandard(oppsett, tilgang))}>
+          <Button variant="subtle" disabled={erStandard(oppsett, tilgang)} onClick={() => endre((naa) => gjenopprettStandard(naa, tilgang))}>
             Gjenopprett standard
           </Button>
           <Button onClick={onLukk}>Ferdig</Button>
