@@ -36,7 +36,7 @@ vi.mock('../../auth/klient', () => ({
   }),
 }))
 vi.mock('../../gruppechat/dorklokke', () => ({ lagAbonner: () => () => () => {} }))
-vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useOkt: () => ({ profil: { id: t.bruker } }) }))
+vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: t.bruker }) }))
 // Funksjonen er på i fagmiljøet (databasen avgjør; her bare at kalenderen viser aktivitetene).
 vi.mock('../../auth/rettigheter', async (original) => ({ ...(await original<object>()), harFunksjon: () => true }))
 

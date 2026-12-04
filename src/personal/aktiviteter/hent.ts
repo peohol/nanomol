@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
-import { useOkt } from '../../auth/okt'
+import { useProfil } from '../../auth/okt'
 import { useOppdaterRettigheter } from '../../auth/rettigheter'
 import { useHenting } from '../../hooks/useHenting'
 import { abonnerKalender, ringingen } from '../kalender/klokke'
@@ -82,7 +82,7 @@ export function useAktivitetsklokke(fagmiljo: string | null, hent: () => void): 
 
 /** Forekomstene som angår den innloggede fra og med `fra` til og med `til`, eller `null` for ingen henting. */
 export function useAktiviteter(fagmiljo: string | null, fra: IsoDate | null, til: IsoDate | null): Aktivitetstilstand & { hentPaNytt: () => Promise<boolean> } {
-  const bruker = useOkt().profil?.id ?? null
+  const bruker = useProfil().id
   const oppdaterRettigheter = useOppdaterRettigheter()
   const hent = useCallback(
     (): Promise<Aktivitetsforekomst[] | typeof SKJULT> =>

@@ -43,7 +43,7 @@ vi.mock('../../gruppechat/dorklokke', () => ({
     return () => t.klokker.delete(valg)
   },
 }))
-vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useOkt: () => ({ profil: { id: t.bruker } }) }))
+vi.mock('../../auth/okt', async (original) => ({ ...(await original<object>()), useProfil: () => ({ id: t.bruker }) }))
 
 const { Aktivitetspanel } = await import('../../personal/aktiviteter/Aktivitetspanel')
 const { REGISTRERTE_MODULER } = await import('../../forside/registrerte')

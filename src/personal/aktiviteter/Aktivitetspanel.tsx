@@ -17,7 +17,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { aktivitetstid, sammenlignForekomster } from '@delt/personal/aktiviteter'
-import { useOkt } from '../../auth/okt'
+import { useProfil } from '../../auth/okt'
 import { Oppsummeringskort } from '../../components/oppsummering/Oppsummeringskort'
 import type { Hendelse } from '../../components/oppsummering/hendelse'
 import { kalenderadresse } from '../../domain/rute'
@@ -40,7 +40,7 @@ export interface Aktivitetspanelprops extends Modulinnholdprops {
 }
 
 export function Aktivitetspanel({ fagmiljo, tittel, ikon, kategori }: Aktivitetspanelprops) {
-  const bruker = useOkt().profil?.id ?? null
+  const bruker = useProfil().id
   // Uten kalenderen i fagmiljøet (`FinnesIkke`) er grunnlaget `null`, og panelet vises ikke.
   const hent = useCallback(() => hentGrunnlag(fagmiljo.id).catch((feil: unknown) => (feil instanceof FinnesIkke ? null : Promise.reject(feil))), [fagmiljo.id])
   const { tilstand: grunnlag, hentPaNytt: hentGrunnlagPaNytt } = useHenting(hent, bruker ? `${fagmiljo.id}:${bruker}` : null)

@@ -62,11 +62,17 @@ export function perDato(forekomster: readonly Aktivitetsforekomst[]): Map<IsoDat
   return m
 }
 
-export function Aktivitetskilde({ fagmiljo, grunnlag, children }: { fagmiljo: string; grunnlag: Personalgrunnlag; children: ReactNode }) {
-  const r = useRettigheter()
-  const har = harFunksjon(r, AKTIVITETSFUNKSJON, fagmiljo)
+type Kildeprops = { fagmiljo: string; grunnlag: Personalgrunnlag; children: ReactNode }
+
+/** Aktivitetene for kalenderen, bare med funksjonen; uten den hentes og lyttes det ikke på noe. */
+export function Aktivitetskilde(props: Kildeprops) {
+  const har = harFunksjon(useRettigheter(), AKTIVITETSFUNKSJON, props.fagmiljo)
+  return har ? <Kilde {...props} /> : <>{props.children}</>
+}
+
+function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
   const [tidsrom, settTidsrom] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
-  const tilstand = useAktiviteter(har ? fagmiljo : null, tidsrom?.fra ?? null, tidsrom?.til ?? null)
+  const tilstand = useAktiviteter(fagmiljo, tidsrom?.fra ?? null, tidsrom?.til ?? null)
   const [vindu, settVindu] = useState<Aktivitetsvalg | null>(null)
   const [dagliste, settDagliste] = useState<IsoDate | null>(null)
   const forekomster = tilstand.status === 'klar' ? tilstand.forekomster : TOM
@@ -84,7 +90,7 @@ export function Aktivitetskilde({ fagmiljo, grunnlag, children }: { fagmiljo: st
     [indeks, vis],
   )
   const endret = useCallback(() => void hentPaNytt(), [hentPaNytt])
-  if (!har || tilstand.status === 'skjult') return <>{children}</>
+  if (tilstand.status === 'skjult') return <>{children}</>
   return (
     <Kontekst.Provider value={verdi}>
       {children}
