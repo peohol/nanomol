@@ -155,7 +155,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
         onLukk={onLukk}
         autofokus={lesbar ? undefined : 'input'}
         fot={
-          <>
+          <div className="aktred__knapper">
             {serie && !lesbar && (
               <Button variant="subtle" className="aktivitet__slett" disabled={arbeider} onClick={provSlett}>
                 Slett
@@ -174,7 +174,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
                 Lagre
               </Button>
             )}
-          </>
+          </div>
         }
       >
         {feil.length > 0 && (

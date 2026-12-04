@@ -19,9 +19,10 @@
 }
 
 /*
- * Bredden følger verdien: «30.12.2026» er ti tegn, «09:00» fem, pluss ikonet
- * og luften. `ch` og `em` følger skriftstørrelsen, så feltet vokser med
- * større skrift i stedet for å kutte verdien.
+ * Bredden følger verdien: «30.12.2026» er ti tegn, et klokkeslett fem, eller
+ * åtte med AM/PM der nettleseren er på engelsk, pluss ikonet og luften. `ch`
+ * og `em` følger skriftstørrelsen, så feltet vokser med større skrift i
+ * stedet for å kutte verdien.
  */
 .datofelt__inndata.felt__inndata {
   inline-size: calc(var(--datofelt-tegn) + var(--datofelt-ikon) + var(--rom-3) + 2 * var(--datofelt-luft) + 2 * var(--kant));
@@ -37,7 +38,7 @@
 }
 
 .datofelt[data-art='klokke'] {
-  --datofelt-tegn: 6ch;
+  --datofelt-tegn: 9ch;
 }
 
 /* Nettleserens velgerknapp ligger usynlig over ikonet (Chromium, Safari). */

@@ -10,7 +10,7 @@
  *
  * Utkastet tas vare på ved en oppdatering av appen (`useBevart`).
  */
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
 import { bareSiste, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, type Gjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
@@ -180,6 +180,23 @@ export interface GjentadialogProps {
   onLukk: () => void
 }
 
+/**
+ * Fokuset tilbake dit det sto da dialogen åpnet («Gjenta» i editoren eller
+ * «Gjenta …» i statusboblen). Dialogen fjernes i stedet for å lukkes, og da
+ * gir ikke nettleseren fokuset tilbake selv.
+ */
+function useFokusTilbake() {
+  // Tas ved første tegning, før laget selv flytter fokuset inn i dialogen.
+  const [fra] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
+  useEffect(() => {
+    return () => {
+      requestAnimationFrame(() => {
+        if (fra?.isConnected && !fra.closest('[inert]')) fra.focus()
+      })
+    }
+  }, [fra])
+}
+
 /** «Tilpasset gjentakelse»: regelen i detalj, lagres bare når den er gyldig. */
 export function Gjentadialog({ apen, navn, start, regel, onLagre, onLukk }: GjentadialogProps) {
   return apen ? <Dialoginnhold navn={navn} start={start} regel={regel} onLagre={onLagre} onLukk={onLukk} /> : null
@@ -187,6 +204,7 @@ export function Gjentadialog({ apen, navn, start, regel, onLagre, onLukk }: Gjen
 
 function Dialoginnhold({ navn, start, regel, onLagre, onLukk }: Omit<GjentadialogProps, 'apen'>) {
   const [utkast, settUtkast] = useBevart<Gjentautkast>(`gjenta/${navn}`, () => utkastFra(start, regel))
+  useFokusTilbake()
   const v = vurder(start, utkast)
   return (
     <Modallag

@@ -163,8 +163,10 @@
     background-color var(--fart-rask) var(--kurve);
 }
 
-.malgruppe__pille:hover {
-  border-color: var(--aksent);
+@media (hover: hover) {
+  .malgruppe__pille:hover {
+    border-color: var(--aksent);
+  }
 }
 
 .malgruppe__pille[data-valgt] {
@@ -264,7 +266,16 @@
   }
 }
 
-/* --- Feil, sletting og lesevisningen -------------------------------------------------- */
+/* --- Knappene, feil, sletting og lesevisningen ------------------------------------------ */
+
+/* Knappene på én rad til høyre, med «Slett» alene til venstre. */
+.aktred__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--rom-3);
+}
 
 .aktivitet__feil {
   margin: 0 0 var(--rom-3);

@@ -39,9 +39,11 @@ export function Aktivitetsdetalj({ forekomst: f, onLukk }: { forekomst: Aktivite
       ikon="kalender"
       onLukk={onLukk}
       fot={
-        <Button variant="subtle" onClick={onLukk}>
-          Lukk
-        </Button>
+        <div className="aktred__knapper">
+          <Button variant="subtle" onClick={onLukk}>
+            Lukk
+          </Button>
+        </div>
       }
     >
       <dl className="aktred__detalj">

@@ -96,8 +96,10 @@
   cursor: pointer;
 }
 
-.gjenta__ukedag:hover {
-  border-color: var(--aksent);
+@media (hover: hover) {
+  .gjenta__ukedag:hover {
+    border-color: var(--aksent);
+  }
 }
 
 .gjenta__ukedag[aria-pressed='true'] {
@@ -161,7 +163,12 @@
   gap: var(--rom-3);
 }
 
+/* Berøringsskjerm: 44 px, og alle sju ukedagene på én linje også på en smal telefon. */
 @media (hover: none) and (pointer: coarse) {
+  .gjenta__ukedager {
+    column-gap: var(--rom-1);
+  }
+
   .gjenta__ukedag {
     inline-size: var(--hoyde-trykk);
     block-size: var(--hoyde-trykk);
