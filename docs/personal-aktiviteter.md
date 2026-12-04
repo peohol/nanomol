@@ -346,6 +346,9 @@ gruppefunksjonen omgår skjermingen i piloten.
   for aktiviteter. Unntak og serieoppdeling må følge godkjent
   oppbevaring også ved uendelige serier, uten å gjenskape slettede
   historiske forekomster. Ingen nye pushvarsler er bestilt.
+  **Avklart 4.12.2026:** ledelsens grønne lys og Peders vedtak for trinn A,
+  med 24 og 12 måneder vedtatt også for gjentakelsene og aktivitetene
+  ([personal-pilot.md](personal-pilot.md) §1.11).
 - #690: trinn A er allerede aktivert (PR #693); trinn B er ikke
   godkjent. Videre praktisk pilotgjennomgang utsettes til
   leveransen er ferdig og akseptert i Sandkasse. Bevar eksisterende
@@ -451,7 +454,10 @@ dette dokumentet i samme PR som endrer grensesnittet.
   `utprøving` og `på` i OUS Klinisk farmakologi (#598, K-SKJ-10), så
   pilotens trinn A får ingen av de nye funksjonene før en egen
   godkjenningsmigrasjon etter avklaringen i §6 og Peders ja. Brytere og
-  godkjenningen for `personal` endres ikke.
+  godkjenningen for `personal` endres ikke. **4.12.2026:** avklaringen er
+  gjort og Peders vedtak gitt; `*_personal_pilot_aktiviteter.sql` fører inn
+  godkjenningene for OUS Klinisk farmakologi og setter begge på `utprøving`
+  ([personal-pilot.md](personal-pilot.md) §1.11).
 - To funksjoner, så gjentakelsene, som ikke utvider hvilke opplysninger
   som behandles, kan tas i bruk uten aktivitetene.
 - Endringsloggføringene har `bareSystemarkitekter: true`.
@@ -659,11 +665,11 @@ aktiviteter.
   at medarbeideren er med i planleggingen fremover. Et avsluttet
   medlemskap avslutter seriene samme dag (delene etter fjernes, `siste`
   settes), og en ny innmelding gjenopptar dem ikke. En serie som er ferdig, står ikke i
-  listen og utvides ikke. `personal.rydd_statusserier(grense)` fjerner
-  deler, unntak og revisjonsspor som sluttet før grensen, også i bildene
-  av unntakene som står igjen, for den samme oppbevaringstiden som
-  registreringene når den er vedtatt; seriens revisjon endres ikke av
-  ryddingen.
+  listen og utvides ikke. `personal.rydd_statusserier(grense,
+  logg_grense)` fjerner deler og unntak som sluttet før grensen (24
+  måneder), også i bildene av unntakene som står igjen, og revisjonssporet
+  før logggrensen (12 måneder, personal-pilot.md §1.11); seriens revisjon
+  endres ikke av ryddingen.
 - **Brukerflaten:** «Gjenta …», «Endre gjentakelsen» (status, klokkeslett,
   merknad og regel) og «Stopp» i statusboblen, og listen «Gjentakelser» i
   kalenderens filterlinje med regelen, den neste datoen og unntakene, og

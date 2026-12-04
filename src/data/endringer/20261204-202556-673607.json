@@ -1,0 +1,15 @@
+{
+  "id": "20261204-202556-673607",
+  "semver": "patch",
+  "opprettet": "2026-12-04T20:25:56Z",
+  "sammendrag": "Personalkalenderen: gjentakelser og felles aktiviteter i den skjermede piloten i OUS Klinisk farmakologi",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Gjentakende statuser og felles aktiviteter er slått på som skjermet pilot (utprøving) i OUS Klinisk farmakologi. Bare systemarkitekter som selv er medlemmer der, har dem, med sin rolle i fagmiljøet; de andre ansatte ser ingenting ennå. Ingenting er kopiert fra Sandkasse, og kalenderen står som før.",
+    "Beslutningsgrunnlaget for det utvidede behandlingsomfanget og sjekklisten for piloten står i planene. Revisjonssporet for de gjentakende statusene kan nå ryddes etter loggenes oppbevaringstid."
+  ],
+  "bareSystemarkitekter": true
+}
