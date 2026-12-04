@@ -25,11 +25,13 @@
   width: auto;
 }
 
-/* Mine: kategoriene som segmenter, og «Vis tidligere» til høyre så langt plassen rekker. */
+/* Mine: kategoriene som segmenter, og «Vis tidligere» til høyre så langt plassen rekker.
+   Fanen er en spalte som «Mine vakter» (`gruppeside__del`), så ukene og «Vis et år til»
+   får samme luft som der; margen under filtrene kommer i tillegg til mellomrommet. */
 .aktiviteter__filtre--mine {
   justify-content: space-between;
   gap: var(--rom-3);
-  margin-bottom: var(--rom-6);
+  margin-bottom: var(--rom-2);
 }
 
 .aktiviteter__tidligere {

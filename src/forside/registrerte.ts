@@ -40,7 +40,7 @@ export const REGISTRERTE_MODULER = {
   personal_mine_vakter: { tittel: 'Mine vakter', ikon: 'kalender', standard: true, funksjon: 'personal', innhold: Minevakterpanel },
   /** OUSFAR Personal: de felles aktivitetene i dag, og ett valgfritt panel per standardkategori (#701, A-AKT-06). */
   personal_aktiviteter: aktivitetspanel('Dagens aktiviteter', 'kalender'),
-  personal_aktiviteter_mote: aktivitetspanel('Dagens møter', 'cup', 'mote'),
+  personal_aktiviteter_mote: aktivitetspanel('Dagens møter', 'kaffe', 'mote'),
   personal_aktiviteter_sosialt: aktivitetspanel('Dagens sosiale aktiviteter', 'heart', 'sosialt'),
   personal_aktiviteter_paaminnelse: aktivitetspanel('Dagens påminnelser', 'bell', 'paaminnelse'),
   personal_aktiviteter_informasjon: aktivitetspanel('Dagens informasjon', 'info2', 'informasjon'),

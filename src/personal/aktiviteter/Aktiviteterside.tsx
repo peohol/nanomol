@@ -120,7 +120,7 @@ function Mine({ fagmiljo, iDag, endringer, onApne }: { fagmiljo: string; iDag: I
   if (tilstand.status === 'skjult') return null
   if (tilstand.status !== 'klar') return <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: tilstand.provIgjen } : { status: 'laster' }} />
   return (
-    <div className="aktiviteter__mine">
+    <div className="gruppeside__del aktiviteter__mine">
       <div className="aktiviteter__filtre aktiviteter__filtre--mine">
         <Kategorivalg kategorier={kategorier} verdi={valgt?.nokkel ?? ALLE_KATEGORIER} onVelg={settKategori} medAlle etikett="Vis kategori" />
         <Button variant="subtle" className="aktiviteter__tidligere" onClick={() => settTilbake((n) => n + 1)}>

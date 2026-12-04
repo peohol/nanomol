@@ -1028,7 +1028,7 @@ describe('kategoriikonene (§10.2, C0)', () => {
 
   it('gir nye fagmiljøer kaffekopp, hjerte, bjelle og infoikon', async () => {
     await p.somServer((tx) => tx.query('select personal.sikre_kategorier($1)', [Q]))
-    expect(await ikoner(Q)).toEqual({ mote: 'cup', sosialt: 'heart', paaminnelse: 'bell', informasjon: 'info2' })
+    expect(await ikoner(Q)).toEqual({ mote: 'kaffe', sosialt: 'heart', paaminnelse: 'bell', informasjon: 'info2' })
   })
 
   it('oppdaterer lagrede standardikoner, men ikke egendefinerte, nøklene eller aktivitetenes kategorier', async () => {
@@ -1042,12 +1042,15 @@ describe('kategoriikonene (§10.2, C0)', () => {
       ),
     )
     const for_ = (await p.somServer((tx) => tx.query<{ id: string; nokkel: string }>('select id, nokkel from personal.aktivitetskategorier where fagmiljo_id = $1 order by nokkel', [Q]))).rows
+    // Migrasjonene i rekkefølge: først prøvebegeret (`cup`) for Møter, så kaffekoppen.
     await p.somServer((tx) => tx.exec(migrasjon('personal_aktivitetskategoriikoner')))
     expect(await ikoner(Q)).toEqual({ mote: 'cup', sosialt: 'star', paaminnelse: 'bell', informasjon: 'info2' })
+    await p.somServer((tx) => tx.exec(migrasjon('personal_kaffeikon_moter')))
+    expect(await ikoner(Q)).toEqual({ mote: 'kaffe', sosialt: 'star', paaminnelse: 'bell', informasjon: 'info2' })
     const etter = (await p.somServer((tx) => tx.query<{ id: string; nokkel: string }>('select id, nokkel from personal.aktivitetskategorier where fagmiljo_id = $1 order by nokkel', [Q]))).rows
     expect(etter).toEqual(for_)
     const lest = (await serier(k.Ada)).serier.find((x) => x.id === s.id)!
-    expect(lest.kategori).toMatchObject({ nokkel: 'mote', ikon: 'cup' })
+    expect(lest.kategori).toMatchObject({ nokkel: 'mote', ikon: 'kaffe' })
     await p.kall(k.Ada, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q, lest.id, lest.revisjon, 'hele', null])
   })
 })

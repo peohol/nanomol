@@ -76,8 +76,12 @@
   flex: none;
 }
 
-.segmentvalg__valg:has(input:checked) .segmentvalg__ikon,
-.segmentvalg__valg:has(input:checked) .segmentvalg__ikon [data-farge] {
+/* Det valgte ikonet har `data-tema="moerkt"` (Segmentvalg.tsx) og tegnes i
+   lyst tema i fargene fra mørkt tema, som står seg mot den mørke aksenten, i
+   stedet for helt hvitt. I mørkt tema er aksenten lys, og ikonet står i én
+   mørk farge som før. */
+:root[data-tema='moerkt'] .segmentvalg__valg:has(input:checked) .segmentvalg__ikon,
+:root[data-tema='moerkt'] .segmentvalg__valg:has(input:checked) .segmentvalg__ikon [data-farge] {
   --ikon-farge: var(--paa-aksent);
   --ikon-linje: var(--paa-aksent);
   --ikon-blekk: var(--paa-aksent);

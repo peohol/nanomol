@@ -92,12 +92,17 @@ describe('Segmentvalg', () => {
 describe('Kategorivalg', () => {
   it('har standardikonene i registeret: kaffekopp, hjerte, bjelle og info', () => {
     expect(STANDARDKATEGORIER.map((k) => [k.nokkel, k.ikon])).toEqual([
-      ['mote', 'cup'],
+      ['mote', 'kaffe'],
       ['sosialt', 'heart'],
       ['paaminnelse', 'bell'],
       ['informasjon', 'info2'],
     ])
     for (const k of STANDARDKATEGORIER) expect(IKONNAVN, k.ikon).toContain(kategoriikon(k))
+  })
+
+  it('gir hver standardkategori sitt eget ikon', () => {
+    const ikoner = STANDARDKATEGORIER.map((k) => kategoriikon(k))
+    expect(new Set(ikoner).size).toBe(ikoner.length)
   })
 
   it('viser kategoriene med ikon og navn, og «Alle» bare i et filter', async () => {

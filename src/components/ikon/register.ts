@@ -1264,6 +1264,18 @@ const REGISTER = {
       P('M14.36 19.38h4.97', 'l', 'i-ink'),
     ],
   },
+  // Tegnet i OUSFAR for møtene i Personal: kaffekopp med hank, skål og damp.
+  // Ikke det samme som `cup`, som er prøvebegeret i THC-modulen.
+  kaffe: {
+    vb: 24,
+    parts: [
+      P('M4.5 10h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z', 'f1', 'warn'),
+      P('M16.5 11.5h1.3a2.6 2.6 0 0 1 0 5.2h-1.9', 'l', 'i-ink'),
+      P('M4.5 10h12', 'l', 'i-ink'),
+      P('M3 21.2h15', 'l', 'i-ink'),
+      P('M8.3 7.6c-1-1-1-2 0-3s1-2 0-3M12.7 7.6c-1-1-1-2 0-3s1-2 0-3', 'l', 'i-line', 'draw'),
+    ],
+  },
   // Tegnet i OUSFAR for varslene, i samme stil som resten av registeret.
   bell: {
     vb: 24,
