@@ -49,6 +49,20 @@ describe('avatarene i kalenderen', () => {
     expect(hentet.at(-1)).toEqual([{ avatar_path: 'a/avatar.webp', updated_at: '2026-12-03T10:00:00Z' }])
   })
 
+  it('den lille varianten til statuspillen og navnekolonnen, og den store vinner over den (#701, §10.4)', () => {
+    const { container } = render(
+      <>
+        <Avatar navn="Ada Testesen" liten />
+        <Avatar navn="Bo Prøvesen" stor liten />
+        <Avatar navn="Cato Uten" />
+      </>,
+    )
+    const [liten, stor, vanlig] = [...container.querySelectorAll('.kavatar')]
+    expect([liten!.hasAttribute('data-liten'), liten!.hasAttribute('data-stor')]).toEqual([true, false])
+    expect([stor!.hasAttribute('data-liten'), stor!.hasAttribute('data-stor')]).toEqual([false, true])
+    expect([vanlig!.hasAttribute('data-liten'), vanlig!.hasAttribute('data-stor')]).toEqual([false, false])
+  })
+
   it('viser initialene utenfor en kalender med bilder', () => {
     const { container } = render(<Avatar navn="Ada Testesen" id="a" />)
     expect(container.querySelector('img')).toBeNull()
