@@ -13,7 +13,7 @@
     "En ny aktivitet gjelder hele dagen. Dato- og klokkeslettfeltene er kompakte, med kalender- og klokkeikon, og viser hele verdien også med større skrift. Tas «Hele dagen» bort igjen, kommer klokkeslettet som sto, tilbake.",
     "«Hvem gjelder den?» velges med knapper. Stillingene er fagmiljøets, også en stilling ingen har akkurat nå. Personene står gruppert etter stilling med profilbilde eller initialer, og et avmerkingsikon når de er valgt, med antallet valgte. Valg som ikke lenger kan gjøres, fjernes ikke uten at du ser det.",
     "«Tilpasset gjentakelse» ser lik ut fra aktivitetene og statusene: «Gjentas hver» med dag, uke, måned eller år rett til høyre, plass til tre sifre i antallet, og et kompakt sluttdatofelt. Fokuset går tilbake når dialogen lukkes, og «Tilpasset …» kan velges igjen etter at dialogen er avbrutt.",
-    "Den som bare kan lese en aktivitet, ser den med samme oppbygging, uten knapper for å endre."
+    "Den som bare kan lese en aktivitet, ser den med samme oppbygging, uten knapper for å endre. En aktivitet som er passert, vises på samme måte for alle, også for eieren, med hele beskrivelsen og en merknad om at den står som historikk."
   ],
   "bareSystemarkitekter": true
 }

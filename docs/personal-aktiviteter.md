@@ -735,7 +735,10 @@ aktiviteter.
   kan velges, står med merknad til den velges bort, og et bytte mellom
   «Alle», stillinger og personer husker valgene i hver. Lesevisningen
   (`Aktivitetsdetalj.tsx`) har samme bolker uten kontroller, og bare det
-  lesesvaret gir. Prøvd i `src/__tests__/personal/aktivitetsredigering.test.tsx`
+  lesesvaret gir. En passert forekomst (§9.3) åpnes i den samme
+  lesevisningen med en merknad om historikk, også for eieren og den lokale
+  administratoren (fra kalenderen og fra «Administrer», der knappen da heter
+  «Vis»), aldri som et deaktivert skjema. Prøvd i `src/__tests__/personal/aktivitetsredigering.test.tsx`
   og `src/__tests__/qa/personalaktivitetseditornettleser.ts`.
 - **Lesing:** `public.personal_aktiviteter(fagmiljø, fra, til)` gir bare
   forekomstene som angår «meg» (kalender, Mine aktiviteter, dashboard);
