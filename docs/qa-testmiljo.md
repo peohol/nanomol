@@ -187,6 +187,16 @@ kjøringen uten at passordet skrives inn.
   (i et testmiljø angår aktivitetene den «Vis som» viser); aktivitetene
   kontrollen lager («QA …») og loggen for dem fjernes før og etter.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalaktivitetoversiktnettleser.ts` er
+  nettleserkontrollen av fanen «Aktiviteter» og forsidepanelene etter
+  forbedringsrunden (#701, AO1–AO6, `docs/personal-aktiviteter.md` §10.2):
+  kategoriene som segmenter med piltastene, beskrivelsene med «Vis mer»
+  som ikke åpner vinduet, «Administrer», «Dagens aktiviteter» med høyst tre
+  rader og antallet som ikke vises, større skrift og mørkt tema, og smal
+  berøringsskjerm uten sidelengs rulling. Samme syntetiske Sandkasse og
+  «Vis som» Alma som over; aktivitetene («QA …») lages gjennom det samme
+  kallet som appen bruker og fjernes før og etter.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen

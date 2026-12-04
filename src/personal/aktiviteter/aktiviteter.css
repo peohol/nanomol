@@ -25,6 +25,17 @@
   width: auto;
 }
 
+/* Mine: kategoriene som segmenter, og «Vis tidligere» til høyre så langt plassen rekker. */
+.aktiviteter__filtre--mine {
+  justify-content: space-between;
+  gap: var(--rom-3);
+  margin-bottom: var(--rom-6);
+}
+
+.aktiviteter__tidligere {
+  margin-left: auto;
+}
+
 .aktiviteter__deler {
   display: flex;
   gap: var(--rom-1);
@@ -217,6 +228,16 @@
 
 .aktivitetsserie__detaljer {
   margin: var(--rom-1) 0 var(--rom-2);
+}
+
+/* Beskrivelsen i administrasjonen står under tittelen, innrykket som i radene. */
+.aktivitetsserie__beskrivelse {
+  margin-top: var(--rom-1);
+  padding-left: calc(var(--ikon-ui) + var(--rom-2));
+}
+
+.aktivitetsserie__beskrivelse + .aktivitetsserie__detaljer {
+  margin-top: var(--rom-2);
 }
 
 .aktivitetsserie__knapper,
@@ -450,4 +471,36 @@ td:hover > .kalakt__ny,
 
 .aktivitet__angrefeil > span {
   flex: 1;
+}
+
+/* --- På forsiden (`Aktivitetspanel`) ------------------------------------------------------
+   Radene står som hendelsene i de andre panelene: uten egen ramme, skilt med hårlinje,
+   og tittellinjen lyser opp under pekeren. Beskrivelsen er kortere (`kompakt`). */
+
+.aktivitetspanel__liste {
+  gap: 0;
+}
+
+.aktivitetspanel__liste > .aktivitetsoppforing {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.aktivitetspanel__liste > .aktivitetsoppforing + .aktivitetsoppforing {
+  border-top: var(--kant) solid var(--linje);
+}
+
+.aktivitetspanel__liste .aktivitetsrad {
+  margin-block: var(--rom-1);
+  padding-block: var(--rom-3);
+  border-radius: var(--runding-felt);
+}
+
+.aktivitetspanel__liste .aktivitetsrad:hover {
+  background: var(--flate-hevet);
+}
+
+.aktivitetspanel__liste .aktivitetsoppforing__beskrivelse {
+  margin-top: calc(-1 * var(--rom-2));
 }

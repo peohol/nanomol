@@ -1,0 +1,17 @@
+{
+  "id": "20261204-130255-448c7c",
+  "semver": "patch",
+  "opprettet": "2026-12-04T13:02:55Z",
+  "sammendrag": "Ryddigere aktivitetsoversikt og forsidepaneler",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "I «Mine aktiviteter» velger du kategori med knapper med ikon og navn i stedet for en nedtrekksliste.",
+    "Beskrivelsene står synlige i «Mine aktiviteter», i «Administrer» og i aktivitetspanelene på forsiden, med «Vis mer» når teksten er lang.",
+    "Aktivitetspanelene på forsiden viser hvor mange flere aktiviteter det er i dag, og tiden for en aktivitet over flere dager gjelder dagen i dag."
+  ],
+  "bareSystemarkitekter": true
+}
