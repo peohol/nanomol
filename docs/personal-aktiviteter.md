@@ -541,10 +541,14 @@ aktiviteter.
   serien har, prøves ikke på nytt mot dagens oppsett; bare nye deler gjør
   det.
 - Aktivitetene (B) følger det samme for omfanget; i tillegg gjelder
-  eieren per del: et senere segment med en annen eier krever myndighet
-  over det (`42501`), en ny regel avvises over et bytte av eier
-  (`22023`), sletting fra en dato sletter de senere segmentene, og
-  overføring fra en dato gir alle senere segmenter den nye eieren.
+  eieren per del: «Denne og alle fremtidige», «Hele serien» og en
+  overføring stopper ved det første senere segmentet den innloggede ikke
+  kan administrere (det og de etter står), en ny regel avvises over et
+  bytte av eier (`22023`), sletting fra en dato sletter de senere
+  segmentene den innloggede kan administrere, og overføring fra en dato
+  gir dem den nye eieren. Omfang, eierskap, sletting og rydding regnes
+  etter den faktiske datoen til en flyttet forekomst; en avholdt flyttet
+  forekomst blir hos den gamle eieren.
 
 ### 9.4 Gjentakende statuser (A2)
 
@@ -651,7 +655,9 @@ aktiviteter.
 - **Serie** (`personal.aktivitetsserier`): omfang, kategori, tittel
   (1–80 tegn), beskrivelse (høyst 2000), startdato, antall dager (1–31),
   tidsrom eller heldag, regel (tom for en enkelt aktivitet), målgruppe,
-  `eier` og `opprettet_av` (kontoer), `rot` og `revisjon`. Unntak per
+  `eier` og `opprettet_av` (kontoer) og `rot`. Roten har én revisjon for
+  alle segmentene (1 etter opprettelsen); hver kommando låser hele roten,
+  og `PT409` gjelder enhver endring i den siden klienten så. Unntak per
   `(serie, opprinnelig dato)`: `slettet` eller `endret` med overstyrte
   felt. Tekstene kontrolleres som merknadene (fødselsnummerlignende
   innhold avvises).
@@ -677,9 +683,18 @@ aktiviteter.
   En forekomst har `id` = `<rot>:<opprinnelig dato>`, dato og sluttdato,
   tidsrom, tittel, beskrivelse, kategori, om den gjentas, og
   `omfang` `{ type, id, navn }` som kildeetikett.
+- **Kommandoene** svarer `{serier, logg}`: seriene i roten filtrert etter
+  myndigheten over hvert segment, der hver toppsegmentrad har `grense`
+  (den første senere datoen den innloggede ikke kan administrere, eller
+  `null`) og `opprinnelig`, og loggføringen kommandoen ga.
 - **Endringslogg** (`personal.aktivitetslogg`): uforanderlige rader med
-  hvem, når, handling, før og etter; leses bare av eieren og lokal
-  administrator.
+  hvem, når, handling, før og etter; leses av eieren og lokal
+  administrator, og en som ikke administrerer hele roten, ser bare
+  føringene der egne segmenter endret seg. Angre og gjør om er
+  `public.personal_angre_aktivitet(fagmiljo, logg)`: den setter roten
+  tilbake til tilstanden før eller etter føringen, og avvises (`PT409`)
+  når roten er endret siden, når endringen gjaldt en dato før i dag, eller
+  når den innloggede mangler myndigheten.
 - **Kategorier** er rader per omfang med stabile nøkler (`mote`,
   `sosialt`, `paaminnelse`, `informasjon`), navn, ikon fra appens
   ikonregister, rekkefølge og `aktiv`.
