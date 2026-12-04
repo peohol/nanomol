@@ -1,0 +1,13 @@
+{
+  "id": "20261204-041648-c04383",
+  "semver": "minor",
+  "opprettet": "2026-12-04T04:16:48Z",
+  "sammendrag": "Grunnlaget for gjentakelser i personalkalenderen",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "To nye funksjoner under Administrasjon → Funksjoner, «Gjentakende statuser i personalkalenderen» og «Felles aktiviteter i personalkalenderen», på utprøving bare i Sandkasse.",
+    "Gjentakelsesregelen (hver dag, uke, måned eller år, med slutt på en dato eller etter et antall) og dialogen for den, med en kort oppsummering og de første datoene. Tas i bruk av statusene og aktivitetene i de neste leveransene."
+  ],
+  "bareSystemarkitekter": true
+}

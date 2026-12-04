@@ -964,6 +964,36 @@ valgt, lagres ferdig også når man går fra siden (en feil ingen så, vises nes
 gang); ved øktskiftet lukkes det med en gang, og hver lagring sendes bare med
 innloggingen til kontoen den hører til (`src/auth/kontobundet.ts`).
 
+## Gjentakelsene (#701, A1)
+
+`*_personal_gjentakelse.sql` (docs/personal-aktiviteter.md §9.1–9.2):
+
+- **Funksjonene** `personal-gjentakelser` (gjentakende medarbeiderstatuser)
+  og `personal-aktiviteter` (felles aktiviteter) står i `public.funksjoner`
+  uten godkjenning, så databasen nekter `utprøving` og `på` utenfor
+  testmiljøene, også i OUS Klinisk farmakologi, der `personal` står på
+  `utprøving` (trinn A). Hver av dem forutsetter `personal`.
+  `*_personal_gjentakelse_utproving.sql` setter begge på `utprøving` i
+  Sandkasse, og slår aldri på igjen det noen har slått av.
+- **Regelen** er JSON med `frekvens`, `intervall`, `ukedager`,
+  `manedsvalg`, `siste` og `slutt`, med startdatoen ved siden av.
+  `personal.gjentakelsesfeil(start, regel)` gir den samme norske meldingen
+  som `gjentakelsesfeil` i `_delt/personal/gjentakelse.ts`, eller `null`.
+  `personal.gjentakelse_datoer(start, regel, fra, til)` gir forekomstene i
+  et tidsrom på høyst 400 dager, stigende, og `22023` med meldingen for en
+  ugyldig regel eller et ugyldig tidsrom. Antallet regnes fra starten, så et
+  senere tidsrom gir de samme datoene som et tidligere. Ingenting av dette
+  kan kalles fra nettleseren.
+- **Fasiten** `src/__tests__/personal/gjentakelsesfasit.ts` (regnet ut
+  uavhengig av motoren) kjøres mot TypeScript (`gjentakelse.test.ts`) og
+  mot SQL (`gjentakelse.db.test.ts`), som også sammenligner de to for
+  mange regler og tidsrom.
+- **Dialogen** i appen (`src/personal/gjentakelse/`): `Gjentavelger`
+  (hurtigvalg og «Tilpasset …»), `Gjentadialog` med oppsummering og de
+  første datoene, og `Serievalg` («Bare denne», «Denne og alle fremtidige»,
+  «Hele serien», med at tidligere datoer står). Statusene og aktivitetene
+  bruker dem i A2 og B2.
+
 ## Sandkasse
 
 Migrasjonen `*_personal_utproving.sql` gjør Sandkasse klar til utprøving,

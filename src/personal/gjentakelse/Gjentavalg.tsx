@@ -1,0 +1,253 @@
+/**
+ * Den felles dialogen for gjentakelser (docs/personal-aktiviteter.md §2.1,
+ * §9.2): brukes av medarbeiderstatusene og de felles aktivitetene.
+ *
+ * - `Gjentavelger`: nedtrekkslisten «Gjenta» i en editor, med hurtigvalgene
+ *   og «Tilpasset …», som åpner `Gjentadialog`.
+ * - `Gjentadialog`: regelen i detalj, med en kort oppsummering og de første
+ *   datoene før lagring. En ugyldig eller tom regel kan ikke lagres.
+ * - `Gjentavalg`: feltene alene, kontrollert av den som bruker dem.
+ *
+ * Utkastet tas vare på ved en oppdatering av appen (`useBevart`).
+ */
+import { useId, useMemo, useState } from 'react'
+import { addDays, formatDateNo } from '@delt/personal/dates'
+import { bareSiste, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, type Gjentakelse } from '@delt/personal/gjentakelse'
+import type { IsoDate } from '@delt/personal/types'
+import { Modallag } from '../../components/Modallag'
+import { useBevart } from '../../oppdatering/Bevaring'
+import { Knapp } from '../kalender/deler'
+import { forhandsvalg, sammeRegel, utkastFra, vurder, type Gjentautkast } from './utkast'
+import './gjentakelse.css'
+
+const FREKVENSER = [
+  { verdi: 'dag', en: 'dag', flere: 'dager' },
+  { verdi: 'uke', en: 'uke', flere: 'uker' },
+  { verdi: 'maned', en: 'måned', flere: 'måneder' },
+  { verdi: 'ar', en: 'år', flere: 'år' },
+] as const
+
+/** «9.12.», med året når det er et annet enn startens («3.1.2027»). */
+const kortDato = (d: IsoDate, start: IsoDate) =>
+  `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.${d.slice(0, 4) === start.slice(0, 4) ? '' : d.slice(0, 4)}`
+
+export function Gjentavalg({ start, utkast, onEndre }: { start: IsoDate; utkast: Gjentautkast; onEndre: (u: Gjentautkast) => void }) {
+  const id = useId()
+  const v = useMemo(() => vurder(start, utkast), [start, utkast])
+  const endre = (endring: Partial<Gjentautkast>) => onEndre({ ...utkast, ...endring })
+  const flertall = utkast.intervall.trim() !== '1'
+  const dag = Number(start.slice(8, 10))
+  return (
+    <div className="gjenta">
+      <div className="gjenta__rad">
+        <label className="gjenta__merke" htmlFor={`${id}-intervall`}>
+          Gjentas hver
+        </label>
+        <input
+          id={`${id}-intervall`}
+          className="felt__inndata gjenta__tall"
+          inputMode="numeric"
+          autoComplete="off"
+          value={utkast.intervall}
+          aria-label="Intervall"
+          onChange={(e) => endre({ intervall: e.target.value.replace(/[^\d]/g, '').slice(0, 2) })}
+        />
+        <select className="felt__inndata" aria-label="Enhet" value={utkast.frekvens} onChange={(e) => endre({ frekvens: e.target.value as Gjentautkast['frekvens'] })}>
+          {FREKVENSER.map((f) => (
+            <option key={f.verdi} value={f.verdi}>
+              {flertall ? f.flere : f.en}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {utkast.frekvens === 'uke' ? (
+        <fieldset className="gjenta__ukedager">
+          <legend className="gjenta__merke">På</legend>
+          {UKEDAGER.map((navn, i) => {
+            const nr = i + 1
+            const valgt = utkast.ukedager.includes(nr)
+            return (
+              <button
+                key={navn}
+                type="button"
+                className="gjenta__ukedag"
+                aria-pressed={valgt}
+                aria-label={navn}
+                title={navn}
+                onClick={() => endre({ ukedager: valgt ? utkast.ukedager.filter((x) => x !== nr) : [...utkast.ukedager, nr].sort((a, b) => a - b) })}
+              >
+                {navn.slice(0, 1).toUpperCase()}
+              </button>
+            )
+          })}
+        </fieldset>
+      ) : null}
+
+      {utkast.frekvens === 'maned' ? (
+        <div className="gjenta__rad">
+          <select
+            className="felt__inndata"
+            aria-label="Hvilken dag i måneden"
+            value={utkast.manedsvalg === 'dato' ? 'dato' : utkast.siste ? 'siste' : 'ukedag'}
+            onChange={(e) => endre({ manedsvalg: e.target.value === 'dato' ? 'dato' : 'ukedag', siste: e.target.value === 'siste' })}
+          >
+            <option value="dato">Hver måned den {dag}.</option>
+            {!bareSiste(start) ? <option value="ukedag">Hver måned {ukedagsnavnIManeden(start, false)}</option> : null}
+            {kanVelgeSiste(start) ? <option value="siste">Hver måned {ukedagsnavnIManeden(start, true)}</option> : null}
+          </select>
+        </div>
+      ) : null}
+
+      <fieldset className="gjenta__slutt">
+        <legend className="gjenta__merke">Slutter</legend>
+        <label className="gjenta__valg">
+          <input type="radio" name={`${id}-slutt`} checked={utkast.slutt === 'aldri'} onChange={() => endre({ slutt: 'aldri' })} />
+          Aldri
+        </label>
+        <label className="gjenta__valg">
+          <input type="radio" name={`${id}-slutt`} aria-label="Til og med en dato" checked={utkast.slutt === 'dato'} onChange={() => endre({ slutt: 'dato', sluttdato: utkast.sluttdato || addDays(start, 30) })} />
+          Til og med
+          <input
+            className="felt__inndata"
+            type="date"
+            aria-label="Sluttdato"
+            min={start}
+            max={GJENTAKELSE.siste}
+            disabled={utkast.slutt !== 'dato'}
+            value={utkast.sluttdato}
+            onChange={(e) => endre({ sluttdato: e.target.value })}
+          />
+        </label>
+        <label className="gjenta__valg">
+          <input type="radio" name={`${id}-slutt`} aria-label="Etter et antall ganger" checked={utkast.slutt === 'antall'} onChange={() => endre({ slutt: 'antall' })} />
+          Etter
+          <input
+            className="felt__inndata gjenta__tall"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label="Antall ganger"
+            disabled={utkast.slutt !== 'antall'}
+            value={utkast.antall}
+            onChange={(e) => endre({ antall: e.target.value.replace(/[^\d]/g, '').slice(0, 3) })}
+          />
+          ganger
+        </label>
+      </fieldset>
+
+      <div className="gjenta__vurdering" aria-live="polite">
+        {v.feil ? (
+          <p className="gjenta__feil" role="alert">
+            {v.feil}
+          </p>
+        ) : (
+          <>
+            <p className="gjenta__oppsummering">{v.oppsummering}</p>
+            <p className="gjenta__datoer">
+              Første datoer: {v.forste.map((d) => kortDato(d, start)).join(', ')}
+              {v.forste.length === 5 ? ' …' : ''}
+            </p>
+            {v.startenErIkkeMed ? <p className="gjenta__merknad">{formatDateNo(start)} er ikke med, fordi den ikke følger regelen.</p> : null}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export interface GjentadialogProps {
+  apen: boolean
+  /** Navnet utkastet tas vare på under ved en oppdatering av appen. */
+  navn: string
+  start: IsoDate
+  regel: Gjentakelse | null
+  onLagre: (regel: Gjentakelse) => void
+  onLukk: () => void
+}
+
+/** «Tilpasset gjentakelse»: regelen i detalj, lagres bare når den er gyldig. */
+export function Gjentadialog({ apen, navn, start, regel, onLagre, onLukk }: GjentadialogProps) {
+  return apen ? <Dialoginnhold navn={navn} start={start} regel={regel} onLagre={onLagre} onLukk={onLukk} /> : null
+}
+
+function Dialoginnhold({ navn, start, regel, onLagre, onLukk }: Omit<GjentadialogProps, 'apen'>) {
+  const [utkast, settUtkast] = useBevart<Gjentautkast>(`gjenta/${navn}`, () => utkastFra(start, regel))
+  const v = vurder(start, utkast)
+  return (
+    <Modallag
+      apen
+      tittel="Tilpasset gjentakelse"
+      ikon="kalender"
+      onLukk={onLukk}
+      fot={
+        <div className="gjenta__knapper">
+          <Knapp variant="subtle" onClick={onLukk}>
+            Avbryt
+          </Knapp>
+          <Knapp variant="primary" disabled={!!v.feil} onClick={() => !v.feil && onLagre(v.regel)}>
+            Ferdig
+          </Knapp>
+        </div>
+      }
+    >
+      <Gjentavalg start={start} utkast={utkast} onEndre={settUtkast} />
+    </Modallag>
+  )
+}
+
+export interface GjentavelgerProps {
+  /** Navnet dialogens utkast tas vare på under. */
+  navn: string
+  start: IsoDate
+  regel: Gjentakelse | null
+  onEndre: (regel: Gjentakelse | null) => void
+  disabled?: boolean
+}
+
+/**
+ * Nedtrekkslisten «Gjenta» med hurtigvalgene for startdatoen og «Tilpasset …».
+ * En regel som ikke er et hurtigvalg, står som eget valg med oppsummeringen.
+ */
+export function Gjentavelger({ navn, start, regel, onEndre, disabled }: GjentavelgerProps) {
+  const id = useId()
+  const [tilpasset, settTilpasset] = useState(false)
+  const valg = useMemo(() => forhandsvalg(start), [start])
+  const treff = valg.find((v) => sammeRegel(v.regel, regel))
+  const egen = !treff && regel ? vurder(start, utkastFra(start, regel)) : null
+  return (
+    <div className="felt gjenta__velger">
+      <label className="felt__merkelapp" htmlFor={`${id}-gjenta`}>
+        Gjenta
+      </label>
+      <select
+        id={`${id}-gjenta`}
+        className="felt__inndata"
+        disabled={disabled}
+        value={treff?.id ?? 'egen'}
+        onChange={(e) => {
+          if (e.target.value === 'tilpasset') settTilpasset(true)
+          else onEndre(valg.find((v) => v.id === e.target.value)?.regel ?? null)
+        }}
+      >
+        {valg.map((v) => (
+          <option key={v.id} value={v.id}>
+            {v.tekst}
+          </option>
+        ))}
+        {egen ? <option value="egen">{egen.oppsummering ?? egen.feil}</option> : null}
+        <option value="tilpasset">Tilpasset …</option>
+      </select>
+      <Gjentadialog
+        apen={tilpasset}
+        navn={navn}
+        start={start}
+        regel={regel}
+        onLukk={() => settTilpasset(false)}
+        onLagre={(r) => {
+          settTilpasset(false)
+          onEndre(r)
+        }}
+      />
+    </div>
+  )
+}
