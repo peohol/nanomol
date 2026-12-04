@@ -134,7 +134,7 @@ describe('«Gjenta» og den tilpassede dialogen', () => {
     render(<Prove start="2026-01-29" />)
     await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
     const d = within(screen.getByRole('dialog'))
-    await userEvent.selectOptions(d.getByLabelText('Enhet'), 'måned')
+    await userEvent.click(within(d.getByRole('radiogroup', { name: 'Enhet' })).getByRole('radio', { name: 'måned' }))
     const valg = d.getByLabelText('Hvilken dag i måneden') as HTMLSelectElement
     expect([...valg.options].map((o) => o.textContent)).toEqual(['Hver måned den 29.', 'Hver måned den siste torsdagen'])
     await userEvent.selectOptions(valg, 'Hver måned den siste torsdagen')

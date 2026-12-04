@@ -7,6 +7,7 @@
  */
 import {
   segmentdatoer,
+  type Aktivitetsforekomst,
   tillatteOmfang,
   type Aktivitetsinndata,
   type Aktivitetskategori,
@@ -18,10 +19,10 @@ import { addDays, formatDateNo } from '@delt/personal/dates'
 import type { IsoDate, StaffCategory } from '@delt/personal/types'
 import { sammeRegel } from '../gjentakelse/utkast'
 
-/** Standardtiden for en ny aktivitet med klokkeslett: 09:00–10:00. */
+/** Klokkeslettet når «Hele dagen» tas bort på en ny aktivitet: 09:00–10:00. */
 export const STANDARDTID = { fra: 9 * 60, til: 10 * 60 } as const
 
-/** Et tomt utkast for en ny aktivitet på datoen, i den første aktive kategorien. */
+/** Et tomt utkast for en ny aktivitet på datoen, hele dagen, i den første aktive kategorien (§10.3). */
 export function nyttUtkast(dato: IsoDate, kategorier: readonly Aktivitetskategori[]): Aktivitetsinndata {
   return {
     kategori: kategorier.find((k) => k.aktiv)?.nokkel ?? '',
@@ -29,8 +30,8 @@ export function nyttUtkast(dato: IsoDate, kategorier: readonly Aktivitetskategor
     beskrivelse: null,
     start: dato,
     dager: 1,
-    fra: STANDARDTID.fra,
-    til: STANDARDTID.til,
+    fra: null,
+    til: null,
     regel: null,
     malgruppe: { type: 'alle' },
   }
@@ -62,6 +63,31 @@ export function utkastFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivi
     til: u ? u.til : s.til,
     regel: s.regel,
     malgruppe: u?.malgruppe ?? s.malgruppe,
+  }
+}
+
+/** Det lesevisningen viser av en forekomst (`Aktivitetsdetalj`). */
+export type Aktivitetsvisning = Pick<Aktivitetsforekomst, 'tittel' | 'beskrivelse' | 'kategori' | 'dato' | 'sluttdato' | 'fra' | 'til' | 'gjentas' | 'endret' | 'omfang'>
+
+/**
+ * Forekomsten med den opprinnelige datoen i segmentet slik lesevisningen
+ * viser den, fra administrasjonens rad (en eier eller lokal administrator som
+ * åpner en historisk forekomst, også utenfor egen målgruppe): bare feltene
+ * raden alt har.
+ */
+export function visningFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivitetsvisning {
+  const u = utkastFraSerie(s, opprinnelig)
+  return {
+    tittel: u.tittel,
+    beskrivelse: u.beskrivelse,
+    kategori: endring(s, opprinnelig)?.kategori ?? s.kategori,
+    dato: u.start,
+    sluttdato: sluttdato(u),
+    fra: u.fra,
+    til: u.til,
+    gjentas: s.regel !== null,
+    endret: endring(s, opprinnelig) !== undefined,
+    omfang: s.omfang,
   }
 }
 

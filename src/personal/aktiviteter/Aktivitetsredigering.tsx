@@ -1,9 +1,13 @@
 /**
- * Redigeringen av en felles aktivitet (#701, B2, §3–4 i
+ * Redigeringen av en felles aktivitet (#701, B2, §3–4 og §10.3 i
  * docs/personal-aktiviteter.md): en ny aktivitet, eller en forekomst den
- * innloggede kan administrere. Tittel, kategori, beskrivelse, dato og
- * eventuelt sluttdato, hele dagen eller klokkeslett, gjentakelse
- * (`Gjentavelger`) og målgruppe. En endring eller sletting i en serie spør
+ * innloggede kan administrere. Fire bolker med luft og en tynn skillelinje
+ * mellom: tittel, beskrivelse og kategori (`Kategorivalg`); tidspunktet med
+ * kompakte dato- og klokkeslettfelt (`Datofelt`) og «Hele dagen», som er
+ * valgt for en ny aktivitet; gjentakelsen (`Gjentavelger`); og hvem den
+ * gjelder (`Malgruppevalg`). Sluttdatoen følger startdatoen (antallet dager
+ * står), og en lagret aktivitet beholder heldag eller klokkeslett; tas
+ * «Hele dagen» bort igjen, kommer klokkeslettet som sto, tilbake. En endring eller sletting i en serie spør
  * «Bare denne / Denne og alle fremtidige / Hele serien» (`Serievalg`), med
  * bare valgene som gjelder; ingen dato før i dag endres.
  *
@@ -17,15 +21,19 @@
  */
 import { useId, useMemo, useState } from 'react'
 import { aktivitetsfeil, AKTIVITET, type Aktivitetsinndata, type Aktivitetskategori, type Aktivitetsserie, type Endringsomfang } from '@delt/personal/aktiviteter'
-import type { IsoDate, StaffCategory } from '@delt/personal/types'
+import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { Datofelt } from '../Datofelt'
 import { Gjentavelger } from '../gjentakelse/Gjentavalg'
 import { Serievalg } from '../gjentakelse/Serievalg'
 import { endreAktivitet, gjenopprettAktivitet, opprettAktivitet, slettAktivitet, type Kommandosvar } from './api'
 import { aktivitetslabel, type Utfort } from './angring'
-import { Malgruppevalg, type Malgruppeperson } from './Malgruppevalg'
+import { Aktivitetsdetalj } from './Aktivitetsdetalj'
+import './aktivitetsredigering.css'
+import { Kategorivalg } from './Kategorivalg'
+import { Malgruppevalg, type Malgruppegrunnlag } from './Malgruppevalg'
 import {
   dagerMellom,
   kanFolgeSerien,
@@ -39,6 +47,7 @@ import {
   STANDARDTID,
   tilLagring,
   utkastFraSerie,
+  visningFraSerie,
 } from './modell'
 
 /** Hva som redigeres: en ny aktivitet fra en dato, eller forekomsten med den opprinnelige datoen i en serie. */
@@ -49,8 +58,8 @@ export interface AktivitetsredigeringProps {
   maal: Redigeringsmaal
   iDag: IsoDate
   kategorier: readonly Aktivitetskategori[]
-  stillinger: readonly StaffCategory[]
-  personer: readonly Malgruppeperson[]
+  /** Stillingene og personene målgruppen kan velges blant (`malgruppegrunnlag`). */
+  malgrupper: Malgruppegrunnlag
   /** Etter en lagring, en sletting eller en avvisning: det som vises, hentes på nytt. */
   onEndret: () => void
   /** En utført kommando, så den kan angres. */
@@ -58,9 +67,11 @@ export interface AktivitetsredigeringProps {
   onLukk: () => void
 }
 
+const HISTORIKK = 'Aktiviteten er passert og står som historikk. Den kan ikke endres.'
+
 const navnFor = (fagmiljo: string, m: Redigeringsmaal) => `aktivitet/${fagmiljo}/${m.slag === 'ny' ? 'ny' : `${m.serie.rot}/${m.opprinnelig}`}`
 
-export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillinger, personer, onEndret, onUtfort, onLukk }: AktivitetsredigeringProps) {
+export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrupper, onEndret, onUtfort, onLukk }: AktivitetsredigeringProps) {
   const id = useId()
   const navn = navnFor(fagmiljo, maal)
   const serie = maal.slag === 'forekomst' ? maal.serie : null
@@ -70,11 +81,15 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
   const endre = (del: Partial<Aktivitetsinndata>) => settUtkast((u) => ({ ...u, ...del }))
   const [feil, settFeil] = useState<string[]>([])
   const [arbeider, settArbeider] = useState(false)
+  // Klokkeslettet som sist sto, så det kommer tilbake når «Hele dagen» tas bort igjen.
+  const [sisteTid, settSisteTid] = useBevart<{ fra: number; til: number }>(`${navn}/tid`, () =>
+    vist.fra !== null && vist.til !== null ? { fra: vist.fra, til: vist.til } : { ...STANDARDTID },
+  )
   const [serievalg, settSerievalg] = useBevart<{ handling: 'endre' | 'slette'; tillatt: Endringsomfang[] } | null>(`${navn}/serievalg`, null)
 
   const endringsvalg = serie ? omfangForEndring(serie, opprinnelig, utkast, iDag) : []
   const slettevalg = serie ? omfangForSletting(serie, opprinnelig, iDag) : []
-  const lesbar = serie !== null && slettevalg.length === 0
+  const passert = serie !== null && slettevalg.length === 0
   const heldag = utkast.fra === null || utkast.til === null
 
   /** Kjører kommandoen og melder den (`label`, `ferdig`). Ved en feil vises meldingen, og serien hentes på nytt. */
@@ -134,18 +149,20 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
   }
 
   const valgbare = kategorier.filter((k) => k.aktiv || k.nokkel === utkast.kategori)
+  // En passert forekomst kan ikke endres (§9.3): den rene lesevisningen, ikke et deaktivert skjema (§10.1–10.2).
+  if (serie && passert) return <Aktivitetsdetalj forekomst={visningFraSerie(serie, opprinnelig)} merknad={HISTORIKK} onLukk={onLukk} />
   return (
     <>
       {/* Står åpent under serievalget: å lukke det ville lukke hele redigeringen (`close` gir `onLukk`). */}
       <Modallag
         apen
-        tittel={serie ? (lesbar ? utkast.tittel : 'Endre aktivitet') : 'Ny aktivitet'}
+        tittel={serie ? 'Endre aktivitet' : 'Ny aktivitet'}
         ikon="kalender"
         onLukk={onLukk}
-        autofokus={lesbar ? undefined : 'input'}
+        autofokus="input"
         fot={
-          <>
-            {serie && !lesbar && (
+          <div className="aktred__knapper">
+            {serie && (
               <Button variant="subtle" className="aktivitet__slett" disabled={arbeider} onClick={provSlett}>
                 Slett
               </Button>
@@ -156,14 +173,12 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
               </Button>
             )}
             <Button variant="subtle" onClick={onLukk}>
-              {lesbar ? 'Lukk' : 'Avbryt'}
+              Avbryt
             </Button>
-            {!lesbar && (
-              <Button disabled={arbeider} onClick={provLagre}>
-                Lagre
-              </Button>
-            )}
-          </>
+            <Button disabled={arbeider} onClick={provLagre}>
+              Lagre
+            </Button>
+          </div>
         }
       >
         {feil.length > 0 && (
@@ -173,112 +188,127 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, stillin
             ))}
           </ul>
         )}
-        {lesbar && <p className="notis">Aktiviteten er passert og står som historikk. Den kan ikke endres.</p>}
         <form
           className="aktivitet__skjema"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!lesbar) provLagre()
+            provLagre()
           }}
         >
-          <fieldset className="aktivitet__felt" disabled={lesbar || arbeider}>
-            <div className="felt">
-              <label className="felt__merkelapp" htmlFor={`${id}-tittel`}>
-                Tittel
-              </label>
-              <input
-                id={`${id}-tittel`}
-                className="felt__inndata"
-                value={utkast.tittel}
-                maxLength={AKTIVITET.tittel}
-                autoComplete="off"
-                onChange={(e) => endre({ tittel: e.target.value })}
-              />
-            </div>
-            <div className="felt">
-              <label className="felt__merkelapp" htmlFor={`${id}-kategori`}>
-                Kategori
-              </label>
-              <select id={`${id}-kategori`} className="felt__inndata" value={utkast.kategori} onChange={(e) => endre({ kategori: e.target.value })}>
-                {valgbare.map((k) => (
-                  <option key={k.nokkel} value={k.nokkel}>
-                    {k.navn}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="aktivitet__datoer">
+          <fieldset className="aktivitet__felt" disabled={arbeider}>
+            <div className="aktred__bolk">
               <div className="felt">
-                <label className="felt__merkelapp" htmlFor={`${id}-start`}>
-                  Dato
+                <label className="felt__merkelapp" htmlFor={`${id}-tittel`}>
+                  Tittel
                 </label>
                 <input
-                  id={`${id}-start`}
-                  type="date"
+                  id={`${id}-tittel`}
                   className="felt__inndata"
-                  min={iDag}
-                  value={utkast.start}
-                  onChange={(e) => e.target.value && endre({ start: e.target.value })}
+                  value={utkast.tittel}
+                  maxLength={AKTIVITET.tittel}
+                  autoComplete="off"
+                  onChange={(e) => endre({ tittel: e.target.value })}
                 />
               </div>
               <div className="felt">
-                <label className="felt__merkelapp" htmlFor={`${id}-slutt`}>
-                  Til og med
+                <label className="felt__merkelapp" htmlFor={`${id}-beskrivelse`}>
+                  Beskrivelse <span className="felt__valgfritt">(valgfritt)</span>
                 </label>
-                <input
-                  id={`${id}-slutt`}
-                  type="date"
-                  className="felt__inndata"
-                  min={utkast.start}
-                  value={sluttdato(utkast)}
-                  onChange={(e) => e.target.value && endre({ dager: Math.min(AKTIVITET.dager, dagerMellom(utkast.start, e.target.value)) })}
+                <textarea
+                  id={`${id}-beskrivelse`}
+                  className="felt__inndata aktred__beskrivelse"
+                  rows={2}
+                  maxLength={AKTIVITET.beskrivelse}
+                  aria-describedby={`${id}-beskrivelse-hjelp`}
+                  value={utkast.beskrivelse ?? ''}
+                  onChange={(e) => endre({ beskrivelse: e.target.value.trim() ? e.target.value : null })}
                 />
+                <p className="felt__hjelp" id={`${id}-beskrivelse-hjelp`}>
+                  Skriv ikke personopplysninger, helseopplysninger eller fraværsgrunner.
+                </p>
+              </div>
+              <div className="felt">
+                {/* Gruppen har navnet selv (`aria-label`); etiketten er for øyet. */}
+                <span className="felt__merkelapp" aria-hidden="true">
+                  Kategori
+                </span>
+                <Kategorivalg kategorier={valgbare} verdi={utkast.kategori} onVelg={(kategori) => endre({ kategori })} disabled={arbeider} />
               </div>
             </div>
-            <label className="avkryssing">
-              <input
-                type="checkbox"
-                checked={heldag}
-                onChange={(e) => endre(e.target.checked ? { fra: null, til: null } : { fra: STANDARDTID.fra, til: STANDARDTID.til })}
-              />
-              Hele dagen
-            </label>
-            {!heldag && (
-              <div className="aktivitet__datoer">
-                {(['fra', 'til'] as const).map((felt) => (
-                  <div className="felt" key={felt}>
-                    <label className="felt__merkelapp" htmlFor={`${id}-${felt}`}>
-                      {felt === 'fra' ? 'Fra' : 'Til'}
-                    </label>
-                    <input
-                      id={`${id}-${felt}`}
-                      type="time"
-                      className="felt__inndata"
-                      value={klokkeslett(utkast[felt] ?? 0)}
-                      onChange={(e) => {
-                        const m = minutter(e.target.value)
-                        if (m !== null) endre({ [felt]: m })
-                      }}
-                    />
-                  </div>
-                ))}
+
+            <fieldset className="aktred__bolk aktred__tid">
+              <legend className="felt__merkelapp">Tidspunkt</legend>
+              <div className="aktred__datoer">
+                <div className="aktred__intervall">
+                  <label className="kun-skjermleser" htmlFor={`${id}-start`}>
+                    Dato
+                  </label>
+                  <Datofelt id={`${id}-start`} min={iDag} value={utkast.start} onChange={(e) => e.target.value && endre({ start: e.target.value })} />
+                  <span className="aktred__strek" aria-hidden="true">
+                    –
+                  </span>
+                  <label className="kun-skjermleser" htmlFor={`${id}-slutt`}>
+                    Til og med
+                  </label>
+                  <Datofelt
+                    id={`${id}-slutt`}
+                    min={utkast.start}
+                    value={sluttdato(utkast)}
+                    onChange={(e) => e.target.value && endre({ dager: Math.min(AKTIVITET.dager, dagerMellom(utkast.start, e.target.value)) })}
+                  />
+                </div>
+                <label className="avkryssing aktred__heldag">
+                  <input
+                    type="checkbox"
+                    checked={heldag}
+                    onChange={(e) => {
+                      if (!e.target.checked) return endre({ ...sisteTid })
+                      if (utkast.fra !== null && utkast.til !== null) settSisteTid({ fra: utkast.fra, til: utkast.til })
+                      endre({ fra: null, til: null })
+                    }}
+                  />
+                  Hele dagen
+                </label>
               </div>
-            )}
-            <Gjentavelger navn={`${navn}/gjenta`} start={utkast.start} regel={utkast.regel} onEndre={(regel) => endre({ regel })} disabled={lesbar || arbeider} />
-            <Malgruppevalg malgruppe={utkast.malgruppe} stillinger={stillinger} personer={personer} disabled={lesbar || arbeider} onEndre={(malgruppe) => endre({ malgruppe })} />
-            <div className="felt">
-              <label className="felt__merkelapp" htmlFor={`${id}-beskrivelse`}>
-                Beskrivelse <span className="felt__valgfritt">(valgfritt)</span>
-              </label>
-              <textarea
-                id={`${id}-beskrivelse`}
-                className="felt__inndata"
-                rows={3}
-                maxLength={AKTIVITET.beskrivelse}
-                value={utkast.beskrivelse ?? ''}
-                onChange={(e) => endre({ beskrivelse: e.target.value.trim() ? e.target.value : null })}
-              />
-              <p className="felt__hjelp">Skriv ikke personopplysninger, helseopplysninger eller fraværsgrunner.</p>
+              {!heldag && (
+                <div className="aktred__intervall">
+                  <label className="kun-skjermleser" htmlFor={`${id}-fra`}>
+                    Fra
+                  </label>
+                  <Datofelt
+                    art="klokke"
+                    id={`${id}-fra`}
+                    value={klokkeslett(utkast.fra ?? 0)}
+                    onChange={(e) => {
+                      const m = minutter(e.target.value)
+                      if (m !== null) endre({ fra: m })
+                    }}
+                  />
+                  <span className="aktred__strek" aria-hidden="true">
+                    –
+                  </span>
+                  <label className="kun-skjermleser" htmlFor={`${id}-til`}>
+                    Til
+                  </label>
+                  <Datofelt
+                    art="klokke"
+                    id={`${id}-til`}
+                    value={klokkeslett(utkast.til ?? 0)}
+                    onChange={(e) => {
+                      const m = minutter(e.target.value)
+                      if (m !== null) endre({ til: m })
+                    }}
+                  />
+                </div>
+              )}
+            </fieldset>
+
+            <div className="aktred__bolk">
+              <Gjentavelger navn={`${navn}/gjenta`} start={utkast.start} regel={utkast.regel} onEndre={(regel) => endre({ regel })} disabled={arbeider} />
+            </div>
+
+            <div className="aktred__bolk">
+              <Malgruppevalg navn={navn} malgruppe={utkast.malgruppe} grunnlag={malgrupper} disabled={arbeider} onEndre={(malgruppe) => endre({ malgruppe })} />
             </div>
           </fieldset>
         </form>

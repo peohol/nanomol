@@ -295,7 +295,8 @@ function Administrer({
                 <div className="aktivitetsserie__knapper">
                   {neste && (
                     <Button variant="kant" onClick={() => onApne({ slag: 'forekomst', id: `${s.rot}:${neste.opprinnelig}`, dato: neste.dato })}>
-                      Endre
+                      {/* En passert forekomst er historikk og åpnes bare til lesing (§9.3). */}
+                      {neste.dato >= iDag ? 'Endre' : 'Vis'}
                     </Button>
                   )}
                   <Button variant="subtle" onClick={() => settHandling({ slag: 'logg', serie: s.id })}>
