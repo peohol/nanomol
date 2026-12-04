@@ -545,8 +545,8 @@ aktiviteter.
   overføring stopper ved det første senere segmentet den innloggede ikke
   kan administrere (det og de etter står), en ny regel avvises over et
   bytte av eier (`22023`), sletting fra en dato sletter de senere
-  segmentene den innloggede kan administrere, og overføring fra en dato
-  gir dem den nye eieren. Omfang, eierskap, sletting og rydding regnes
+  segmentene frem til den grensen, og overføring fra en dato gir dem den
+  nye eieren. Omfang, eierskap, sletting og rydding regnes
   etter den faktiske datoen til en flyttet forekomst; en avholdt flyttet
   forekomst blir hos den gamle eieren.
 
