@@ -132,7 +132,13 @@ export interface Aktivitetsserie {
   til: number | null;
   regel: Gjentakelse | null;
   malgruppe: Malgruppe;
-  eier: { id: string; navn?: string } | null;
+  /**
+   * Kontoen som eier raden. I et testmiljø også den syntetiske medarbeideren
+   * (`som`) eieren så kalenderen «som» da den ble laget; da er `navn`
+   * medarbeiderens, og bare den samme kontoen «som» den samme medarbeideren
+   * eier den (§10.1).
+   */
+  eier: { id: string; som?: string; navn?: string } | null;
   opprettet_av: { id: string; navn?: string } | null;
   opprettet_kl: string;
   endret_kl: string;
