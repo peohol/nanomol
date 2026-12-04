@@ -131,6 +131,16 @@
   margin-top: calc((var(--aktivitetsrad-linje) - 1lh) / 2);
 }
 
+/* Der nettleseren kan skjære linjen ned til versalhøyden, midtstilles selve skriften (versalene
+   og tallene), ikke linjeboksen med plassen til undertrekk; ellers står tallene i tiden for høyt. */
+@supports (text-box: trim-start cap alphabetic) {
+  .aktivitetsrad__tittel,
+  .aktivitetsrad__tid {
+    text-box: trim-start cap alphabetic;
+    margin-top: calc((var(--aktivitetsrad-linje) - 1cap) / 2);
+  }
+}
+
 .aktivitetsrad:focus-visible {
   outline: var(--fokusring) solid var(--fokus);
   outline-offset: 1px;
