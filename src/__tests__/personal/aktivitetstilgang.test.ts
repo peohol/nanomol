@@ -285,6 +285,30 @@ describe('«Vis som» i Sandkasse (§10.1)', () => {
     expect(await s.loggKode('systemarkitekt', x.rot)).toBeNull()
   })
 
+  it('avviser en ny gjentakelse over grensen mellom kontoen «som» Alma og den samme kontoen uten medarbeider', async () => {
+    const start = addDays(iDag, 1)
+    const d = addDays(start, 14)
+    await visSom('systemarkitekt', null, syn['Alma Berg']!)
+    const x = (await s.opprett('systemarkitekt', aktivitet({ tittel: 'Almas serie', start, regel: ukentlig(ukedag(start)) as never }))).serier[0]!
+    // Den lokale administratoren overfører fra d til seg selv og tilbake til kontoen: den samme kontoen, men uten Alma.
+    await visSom('arkitektB', null, null)
+    const tilB = (await s.overfor('arkitektB', x, d, p.id('arkitektB'))).serier.find((y) => y.eier?.id === p.id('arkitektB'))!
+    const tilbake = (await s.overfor('arkitektB', tilB, d, p.id('systemarkitekt'))).serier
+    const tidlig = tilbake.find((y) => y.eier?.som === syn['Alma Berg'])!
+    const senere = tilbake.find((y) => y.eier?.id === p.id('systemarkitekt') && !y.eier?.som)!
+    expect(tidlig.eier?.id).toBe(p.id('systemarkitekt'))
+    expect(senere.gyldig_fra).toBe(d)
+    // En ny gjentakelse fra den tidlige delen ville slått delene sammen og gitt Alma kontoens del: avvist.
+    const ny = aktivitet({ tittel: 'Almas serie', start, regel: ukentlig(ukedag(addDays(start, 1))) as never })
+    expect((await p.feil('arkitektB', 'select public.personal_endre_aktivitet($1, $2, $3, $4, $5, $6)', [p.S, tidlig.id, tidlig.revisjon, 'fremtidige', start, JSON.stringify(ny)]))?.code).toBe('22023')
+    // Kontoen uten medarbeider eier fortsatt sin del, «som» Alma ikke.
+    await visSom('systemarkitekt', null, null)
+    expect((await s.serier('systemarkitekt')).serier.map((y) => y.id)).toEqual([senere.id])
+    await visSom('systemarkitekt', null, syn['Alma Berg']!)
+    expect((await s.serier('systemarkitekt')).serier.map((y) => y.id)).toContain(tidlig.id)
+    expect((await s.serier('systemarkitekt')).serier.map((y) => y.id)).not.toContain(senere.id)
+  })
+
   it('gir den lokale administratoren rollens myndighet, også «som» en medarbeider, men ikke med rollen kollega', async () => {
     const dato = addDays(iDag, 5)
     await visSom('systemarkitekt', null, syn['Alma Berg']!)
