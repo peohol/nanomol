@@ -1,0 +1,12 @@
+{
+  "id": "20261203-133915-6ef9b0",
+  "semver": "patch",
+  "opprettet": "2026-12-03T13:39:15Z",
+  "sammendrag": "Personalkalenderen viser profilbildene",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Kalenderen, «Dagen i dag» og Medarbeidere viser profilbildet til kollegene som har et, med de samme reglene som ellers i appen. Uten bilde vises forbokstavene som før."
+  ],
+  "bareSystemarkitekter": true
+}

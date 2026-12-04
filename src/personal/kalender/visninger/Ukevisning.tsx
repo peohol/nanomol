@@ -64,7 +64,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
           {ctx.folk.map((p, r) => (
             <tr key={p.id}>
               <th scope="row" className="radhode">
-                <Avatar navn={p.name} />
+                <Avatar navn={p.name} id={p.id} />
                 <span>
                   {p.name}
                   <small>{stilling.get(p.categoryId)}</small>

@@ -16,6 +16,7 @@ import { KALENDERIKONER, STATUSTEGNING, type Kalenderikon } from './ikoner'
 import { useKalender } from './Kalenderdata'
 import { useKladd } from './Kladdlag'
 import { initialer, toneKlasse } from './visning'
+import { useProfilbilde } from '../profilbilder'
 
 // --- Ikonene -----------------------------------------------------------------------------
 
@@ -60,11 +61,12 @@ export function Knapp({
   )
 }
 
-/** Initialene i en sirkel. Profilbilder tas i bruk senere (§3.4). */
-export function Avatar({ navn, stor, title }: { navn: string; stor?: boolean; title?: string }) {
+/** Profilbildet til medarbeideren `id` i en sirkel, eller initialene uten bilde (`Profilbilder`). */
+export function Avatar({ navn, id, stor, title }: { navn: string; id?: string; stor?: boolean; title?: string }) {
+  const lenke = useProfilbilde(id)
   return (
     <span className="kavatar" data-stor={stor ? '' : undefined} aria-hidden="true" data-hint={title}>
-      {initialer(navn)}
+      {lenke ? <img className="kavatar__bilde" src={lenke} alt="" /> : initialer(navn)}
     </span>
   )
 }

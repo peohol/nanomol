@@ -21,6 +21,8 @@
   --kal-helar-celle: 1.75rem;
   --kal-helar-mnd: 2rem;
   --kal-helar-uke: 1.375rem;
+  /* Luften på hver side av det brede årsrutenettet: appens sidemarg (#701). */
+  --kal-helar-sidemarg: var(--rom-side);
   --kal-sikte: color-mix(in srgb, var(--aksent) 10%, transparent);
 }
 
@@ -1013,6 +1015,25 @@ td.utenfor,
   border-color: var(--aksent);
   color: var(--aksent);
   box-shadow: inset 0 -2px 0 var(--aksent);
+}
+
+/*
+ * Bare selve årsrutenettet bruker mesteparten av innholdsarealet (#701,
+ * A-UX-ÅR-01): vinduet uten chatmenyen og diskusjonsmenyen, med appens
+ * sidemarg på hver side. Verktøylinjene over og resten av siden beholder
+ * scenens standardbredde. Scenen står midt i innholdsarealet, så rammen
+ * sentreres over den og går like langt ut på begge sider; den blir aldri
+ * smalere enn scenen (smale flater er uendret). Rullefeltet til vinduet
+ * regnes med i `100vw`, så sidemargen blir et halvt rullefelt mindre, men
+ * like stor på begge sider og aldri negativ. Rutenettet ruller fortsatt
+ * sidelengs inni rammen (`contain: inline-size`), aldri siden.
+ */
+.helar__ramme {
+  --helar-bredde: calc(100vw - var(--chatplass, 0px) - var(--diskusjonsplass, 0px) - 2 * var(--kal-helar-sidemarg));
+
+  align-self: center;
+  width: max(100%, var(--helar-bredde));
+  max-width: none;
 }
 
 .rutenett--helar {

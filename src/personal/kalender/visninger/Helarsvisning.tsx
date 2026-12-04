@@ -9,7 +9,10 @@
  * hele navnet står i forklaringen og for skjermlesere. Statusene er avrundede
  * kort inni cellen; Til stede ser tom ut til den får pekeren eller fokus.
  * Pekeren eller tastaturfokuset på en celle markerer raden til venstre og
- * kolonnen over den, med navnet og datoen (`sikte.ts`, #646).
+ * kolonnen over den, med navnet og datoen (`sikte.ts`, #646). Rammen rundt
+ * rutenettet (`helar__ramme`) er bredere enn resten av siden og bruker
+ * innholdsarealet (#701, A-UX-ÅR-01, `visninger.css`); månedsknappene over
+ * den beholder standardbredden.
  */
 import { useEffect, useMemo, useRef } from 'react'
 import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'

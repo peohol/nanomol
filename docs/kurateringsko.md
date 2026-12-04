@@ -309,8 +309,8 @@ de to, skriver neste kjøring det samme svaret.
 
 ## Sikkerheten
 
-- Køen kjører bare fra `main`, i miljøet `kuratortest`, med den vanlige
-  testbrukeren. Den endrer ingenting i databasen. Grenene leser den uten
+- Køen kjører bare fra `main`, i miljøet `kuratortest`, som System Bot, den
+  tekniske kontoen i Sandkasse (`docs/kuratorjobber.md`, «Sikkerheten»). Den endrer ingenting i databasen. Grenene leser den uten
   fagtekst, gjennom `/api/kuratering-ko`, med et OIDC-token GitHub bare gir
   arbeidsflyten på `main`.
 - Arbeidsflyten skriver bare køgrenen og `kurateringsko/svar.json` på

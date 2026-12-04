@@ -19,6 +19,7 @@ import { byggBivirkningsvisning } from '../bivirkninger/stoffside'
 import { lagCypinfoleserOmIBruk, type Cypinfoutvalg } from '../cypinfo/lesing'
 import { byggCypinfovisning, cypinfoForesporsel } from '../cypinfo/stoffside'
 import { STANSEDE_KILDER, stansFor, stansmelding, type Stans } from '../datakilder/stans'
+import { lagEndringsloggleser } from '../endringslogg/api'
 import type { Datakilde } from '../datakilder/status'
 import { VISNINGSENHETER } from '../enheter/konsentrasjon'
 import { lagFaginnholdsleser, type Stoffsidedata } from '../faginnhold/lesing'
@@ -191,6 +192,20 @@ export async function funksjonstest(
       ? { status: 'ok', melding: 'Siden står i lista over fagsider.', antall: { sider: liste.length } }
       : { status: 'feil', melding: 'Siden står ikke i lista over fagsider.', antall: { sider: liste.length } },
   )
+
+  /* --- Endringsloggen ----------------------------------------------------- */
+
+  // Den samme lesingen som «Endringslogg» på siden: de publiserte endringene, med hvem som gjorde dem.
+  await kall('endringslogg', 'les_endringslogg', () => lagEndringsloggleser(klient).les({ stoff }), (logg) => {
+    const antall = {
+      endringer: logg.endringer.length,
+      personer: logg.endringer.filter((e) => e.aktor === 'bruker').length,
+      agenter: logg.endringer.filter((e) => e.aktor === 'agent').length,
+    }
+    return logg.endringer.length === 0
+      ? { status: 'ikke_aktuelt', melding: 'Siden har ingen publiserte endringer i endringsloggen.', antall }
+      : { status: 'ok', melding: 'Endringsloggen for siden ble lest.', antall }
+  })
 
   /* --- Legemiddeldataene fra FEST ----------------------------------------- */
 

@@ -155,7 +155,10 @@ trinn A. Lagt til grunn er anbefalingene i
   (B9, bygd 3.12.2026);
 - restrisikoen ved det skjermede vaktfritaket godtas med tiltakene i §1.8;
   ingen administrative fritak i trinn A;
-- nøytral tekst på låseskjermen og initialer i stedet for profilbilder.
+- nøytral tekst på låseskjermen;
+- profilbildene vises i kalenderen som ellers i appen, for de aktive
+  medlemmene (bygd 3.12.2026 etter Peders ønske i piloten,
+  personal-pilot.md §1.6).
 
 Står igjen før trinn B: orienteringen av OUS' personvernombud (anbefalt),
 informasjonen til kollegene, føringen i behandlingsoversikten og Peders nye
@@ -1196,8 +1199,8 @@ bindende detaljspesifikasjon.
   `design/app/Medarbeidere.tsx`): én tabell over dem som er med i
   kalenderen fremover, med navnet og stillingen fra profilen («Mangler
   stilling» uten, B14), vaktene de kan ta og vaktandelen i dag, med
-  forbokstavene ved navnet (profilbilder venter på §8.13). Nye står øverst,
-  merket «Ny», til vaktene er valgt i perioden; «Lagre» kvitterer også uten
+  profilbildet ved navnet, eller forbokstavene uten bilde
+  (personal-pilot.md §1.6). Nye står øverst, merket «Ny», til vaktene er valgt i perioden; «Lagre» kvitterer også uten
   vakter. Et utkast til vakter som noen andre har endret imens, eller laget
   før en ny periode, forkastes for godt med en melding, så det aldri lagres
   over endringen, heller ikke om vaktene blir som før. «Endre» åpner medarbeideren:
@@ -1562,9 +1565,8 @@ Avgjørelsene føres inn i §6 (regler) eller her, med dato.
 I tillegg til punktene i §3.4 avklares med ansvarlig virksomhet før `på` i et
 virkelig fagmiljø: formålet og dataminimeringen, rollene i §8.4,
 oppbevaringstid og sletting (også B9), revisjonssporet og hvem som ser det,
-innholdet i varslene (B7), visning av eksisterende profilbilde innenfor
-fagmiljøet, revisjonsspor for tilbaketrekking og hvem i virksomheten som er ansvarlig. Ingen
-import av regneark eller syntetisk historikk; første plan starter fra blanke
+innholdet i varslene (B7), revisjonsspor for tilbaketrekking og hvem i
+virksomheten som er ansvarlig. Ingen import av regneark eller syntetisk historikk; første plan starter fra blanke
 ark. Prototypen arkiveres eller slettes først etter P8.
 
 Beslutningsgrunnlaget med anbefalinger, og hvilke avklaringer som trengs før
