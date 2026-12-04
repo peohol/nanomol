@@ -14,7 +14,7 @@ import { addDays } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettMedlem } from '../hjelp/persongalleri'
 import { opprettBruker } from '../hjelp/testdatabase'
-import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from './database'
+import { byggPersonaldatabase, migrasjon, syntetiskFagmiljo, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let Q: string
@@ -225,7 +225,7 @@ describe('aktivitetene og målgruppene (A-AKT-01, A-AKT-02)', () => {
     const liste = await mine(k.Kari)
     const paDagen = liste.filter((f) => f.dato === dag)
     expect(paDagen.map((f) => f.tittel)).toEqual(['Julelunsj', 'Avdelingsmøte', 'Ukesmøte'])
-    expect(paDagen[0]).toMatchObject({ fra: null, til: null, beskrivelse: 'I kantina', kategori: { nokkel: 'sosialt', ikon: 'cup' }, gjentas: false })
+    expect(paDagen[0]).toMatchObject({ fra: null, til: null, beskrivelse: 'I kantina', kategori: { nokkel: 'sosialt', ikon: 'heart' }, gjentas: false })
     expect(paDagen[0]!.omfang).toEqual({ type: 'fagmiljo', id: Q, navn: 'Fagmiljø Q' })
     expect(datoer(liste, 'Ukesmøte')).toEqual([dag, addDays(dag, 7), addDays(dag, 14)])
     // Kari eier ingen av dem, og får ingen serie-ID eller revisjon.
@@ -1013,5 +1013,41 @@ describe('dørklokken og skjermingen', () => {
   it('gir under utprøving i Sandkasse bare systemarkitekter med medlemskap aktivitetene', async () => {
     expect(await p.feilkode('arkitektB', 'select public.personal_aktiviteter($1, $2, $3)', [p.S, iDag, iDag])).toBeNull()
     for (const person of ['vanligB', 'adminB'] as const) expect(await p.feilkode(person, 'select public.personal_aktiviteter($1, $2, $3)', [p.S, iDag, iDag]), person).toBe('P0002')
+  })
+})
+
+describe('kategoriikonene (§10.2, C0)', () => {
+  const ikoner = async (fagmiljo: string) =>
+    Object.fromEntries(
+      (
+        await p.somServer((tx) =>
+          tx.query<{ nokkel: string; ikon: string }>(`select nokkel, ikon from personal.aktivitetskategorier where fagmiljo_id = $1`, [fagmiljo]),
+        )
+      ).rows.map((r) => [r.nokkel, r.ikon]),
+    )
+
+  it('gir nye fagmiljøer kaffekopp, hjerte, bjelle og infoikon', async () => {
+    await p.somServer((tx) => tx.query('select personal.sikre_kategorier($1)', [Q]))
+    expect(await ikoner(Q)).toEqual({ mote: 'cup', sosialt: 'heart', paaminnelse: 'bell', informasjon: 'info2' })
+  })
+
+  it('oppdaterer lagrede standardikoner, men ikke egendefinerte, nøklene eller aktivitetenes kategorier', async () => {
+    await p.somServer((tx) => tx.query('select personal.sikre_kategorier($1)', [Q]))
+    const s = await opprett(k.Ada, aktivitet({ kategori: 'mote', tittel: 'Kategoritest' }))
+    // Slik de ble lagt inn før migrasjonen, og én kategori med et eget ikon.
+    await p.somServer((tx) =>
+      tx.query(
+        `update personal.aktivitetskategorier set ikon = case nokkel when 'mote' then 'grupper' when 'sosialt' then 'star' else ikon end where fagmiljo_id = $1`,
+        [Q],
+      ),
+    )
+    const for_ = (await p.somServer((tx) => tx.query<{ id: string; nokkel: string }>('select id, nokkel from personal.aktivitetskategorier where fagmiljo_id = $1 order by nokkel', [Q]))).rows
+    await p.somServer((tx) => tx.exec(migrasjon('personal_aktivitetskategoriikoner')))
+    expect(await ikoner(Q)).toEqual({ mote: 'cup', sosialt: 'star', paaminnelse: 'bell', informasjon: 'info2' })
+    const etter = (await p.somServer((tx) => tx.query<{ id: string; nokkel: string }>('select id, nokkel from personal.aktivitetskategorier where fagmiljo_id = $1 order by nokkel', [Q]))).rows
+    expect(etter).toEqual(for_)
+    const lest = (await serier(k.Ada)).serier.find((x) => x.id === s.id)!
+    expect(lest.kategori).toMatchObject({ nokkel: 'mote', ikon: 'cup' })
+    await p.kall(k.Ada, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q, lest.id, lest.revisjon, 'hele', null])
   })
 })
