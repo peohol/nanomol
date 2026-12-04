@@ -191,7 +191,8 @@ kjøringen uten at passordet skrives inn.
   nettleserkontrollen av fanen «Aktiviteter» og forsidepanelene etter
   forbedringsrunden (#701, AO1–AO6, `docs/personal-aktiviteter.md` §10.2):
   kategoriene som segmenter med piltastene, beskrivelsene med «Vis mer»
-  som ikke åpner vinduet, «Administrer», «Dagens aktiviteter» med høyst tre
+  som ikke åpner vinduet, «Administrer» (uten «Vis som», som ikke arver
+  administratorens myndighet), «Dagens aktiviteter» med høyst tre
   rader og antallet som ikke vises, større skrift og mørkt tema, og smal
   berøringsskjerm uten sidelengs rulling. Samme syntetiske Sandkasse og
   «Vis som» Alma som over; aktivitetene («QA …») lages gjennom det samme

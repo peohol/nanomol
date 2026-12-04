@@ -12,7 +12,8 @@
  * - AO2 beskrivelsene: synlige som standard, «Vis mer» bare for den lange,
  *   utvidelsen åpner ikke vinduet, «Vis mindre» kortet av igjen; tittelen
  *   åpner vinduet, Escape lukker;
- * - AO3 Administrer: beskrivelsen under tittelen i serien, med «Vis mer»;
+ * - AO3 Administrer (uten «Vis som», som ikke arver administratorens
+ *   myndighet): beskrivelsen under tittelen i serien, med «Vis mer»;
  * - AO4 forsiden: «Dagens aktiviteter» med høyst tre kompakte rader,
  *   beskrivelsen i tre linjer og lenken med antallet som ikke vises;
  * - AO5 større skrift og mørkt tema på bred skjerm: segmentene brytes uten
@@ -37,7 +38,7 @@ const adminId = lokalSql(s, `select id from public.profiles where username = 'qa
 const sandkasse = sikreSandkasse(s, adminId)
 kjorMigrasjon(s, 'personal_gjentakelse_utproving')
 
-const { sql, tilKalenderen, visSomKollega } = kalenderhjelp(s, sandkasse, () => miljo.url)
+const { sql, tilKalenderen, visSomKollega, avsluttVisSom } = kalenderhjelp(s, sandkasse, () => miljo.url)
 
 const I_DAG = todayIn('Europe/Oslo')
 const TIR = addDays(startOfWeek(addDays(I_DAG, 7)), 1)
@@ -87,10 +88,11 @@ const kategorivalg = (side: Side) => side.getByRole('radiogroup', { name: 'Vis k
 const oppforing = (side: Side, tittel: string, i: Side = side) =>
   i.locator('.aktivitetsoppforing', { has: side.locator('.aktivitetsrad__tittel', { hasText: tittel }) }).first()
 
-async function tilFanen(side: Side) {
+/** Til fanen; med `vent` til Mine viser aktivitetene (som Alma). */
+async function tilFanen(side: Side, vent = true) {
   await side.goto(`${miljo.url}/#/kalender/aktiviteter`)
   await innen(15_000, 'fanen', () => side.getByRole('tab', { name: 'Mine' }).isVisible())
-  await innen(15_000, 'Mine', () => oppforing(side, 'QA Fagmøte').isVisible())
+  if (vent) await innen(15_000, 'Mine', () => oppforing(side, 'QA Fagmøte').isVisible())
 }
 
 const miljo = await apneTestmiljo()
@@ -152,6 +154,11 @@ try {
   })
 
   await punkt('AO3 Administrer: beskrivelsen står under tittelen i serien', async () => {
+    // Aktivitetene er laget av qa-admin selv, ikke «som» Alma, og «Vis som» arver ikke administratorens
+    // myndighet (§10.1): «Administrer» ses derfor uten «Vis som», og «Vis som» Alma igjen etterpå.
+    await tilKalenderen(admin)
+    await avsluttVisSom(admin)
+    await tilFanen(admin, false)
     await admin.getByRole('tab', { name: 'Administrer' }).click()
     const serie = admin.locator('.aktivitetsserie', { hasText: 'QA Fagmøte' })
     await innen(15_000, 'serien', () => serie.isVisible())
@@ -159,6 +166,8 @@ try {
     krev(await serie.getByRole('button', { name: 'Vis mer' }).isVisible(), '«Vis mer» i serien')
     await bilde(admin, 'ao3-administrer')
     await admin.getByRole('tab', { name: 'Mine' }).click()
+    await tilKalenderen(admin)
+    await visSomKollega(admin, ALMA)
   })
 
   await punkt('AO4 forsiden: høyst tre kompakte rader, beskrivelsen i tre linjer og lenken med antallet', async () => {
