@@ -5,7 +5,7 @@ import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { FinnesIkke } from '../grunnlag'
 import { Kalenderfeil } from '../kalender/api'
-import { abonnerKalender, useDagensDato } from '../kalender/klokke'
+import { abonnerKalender, ringingen, useDagensDato } from '../kalender/klokke'
 import { GRUNNLAG_ENDRET, hentVirkningsgrunnlag, lagreRegler, type Virkningsgrunnlag } from './api'
 import { Konsekvenser } from './Konsekvenser'
 
@@ -168,8 +168,9 @@ export function Virkning({
       tidtaker = null
     }
     const stopp = abonnerKalender(fagmiljo, {
-      vedRinging: () => {
-        if (foreldet.current || kobling.current === 'nede') return
+      vedRinging: (_n, rad) => {
+        // Aktivitetene påvirker ikke vaktene, og heller ikke stempelet virkningen regnes ut fra (#701).
+        if (foreldet.current || kobling.current === 'nede' || ringingen(rad).slag === 'aktiviteter') return
         // Den gamle virkningen gjelder ikke lenger. Ringingene samles, men den nye hentingen
         // utsettes ikke av at det fortsetter å ringe.
         sett({ status: 'laster', grunn: 'endret' })

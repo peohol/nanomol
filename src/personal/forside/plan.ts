@@ -271,7 +271,7 @@ export function useLesbarplan(fagmiljo: string, nokkel: string, tidsrom: ((g: Ka
     const stopp = abonnerKalender(fagmiljo, {
       vedRinging: (_n, rad) => {
         const r = ringingen(rad)
-        if (r.slag === 'kladd') return
+        if (r.slag === 'kladd' || r.slag === 'aktiviteter') return
         const t = vist.current?.tidsrom
         if (r.slag === 'maned' && t && !iTidsrommet(r.maned, t)) return
         if (r.slag === 'grunnlag') {

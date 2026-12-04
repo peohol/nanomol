@@ -858,6 +858,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           setKladdklokke((n) => n + 1)
           return
         }
+        // Aktivitetene hentes for seg og påvirker ikke planen (#701).
+        if (r.slag === 'aktiviteter') return
         if (r.slag === 'maned') ringt.add(r.maned)
         else {
           grunnlagRingt = true
