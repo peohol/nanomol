@@ -200,6 +200,65 @@ describe('raden i uka (A-AKT-UX-05)', () => {
   })
 })
 
+describe('den felles boblen følger dataene (§10.2: bare autoriserte forekomster)', () => {
+  const dager = uke('2027-03-08')
+  const tre = [forekomst(dager[5]!, { tittel: 'Beholdt 1' }), forekomst(dager[5]!, { tittel: 'Fjernet', kategori: SOSIALT }), forekomst(dager[5]!, { tittel: 'Beholdt 2' })]
+  const rad = (f: Aktivitetsflate | null) => (
+    <Aktivitetskontekst.Provider value={f}>
+      {f ? <Boble f={f} /> : <Hint />}
+      <table>
+        <tbody>
+          <AktivitetsradRutenett dager={dager} />
+        </tbody>
+      </table>
+    </Aktivitetskontekst.Provider>
+  )
+  const boble = () => screen.getByRole('tooltip', { hidden: true })
+
+  it('en åpen boble tegnes på nytt når lesesvaret endres, også når elementet gjenbrukes', () => {
+    const { rerender } = render(rad(flate(tre)))
+    const innhold = celle(5).querySelector<HTMLElement>('.kalakt__innhold')!
+    act(() => within(celle(5)).getByRole('button', { name: /^3 aktiviteter/ }).focus())
+    expect(within(boble()).getByText('Fjernet')).toBeTruthy()
+    // En annen endrer målgruppen, og den innloggede ser ikke lenger «Fjernet» (dørklokken gir et nytt svar).
+    act(() => rerender(rad(flate([tre[0]!, tre[2]!]))))
+    expect(celle(5).querySelector('.kalakt__innhold')).toBe(innhold)
+    expect(boble().hidden).toBe(false)
+    expect(within(boble()).queryByText('Fjernet')).toBeNull()
+    expect(within(boble()).getAllByRole('listitem').map((li) => li.textContent?.replace(/\d\d:.*$/, ''))).toEqual(['Beholdt 1', 'Beholdt 2'])
+  })
+
+  it('uten funksjonen (kilden borte) skjules en åpen boble', () => {
+    const { rerender } = render(rad(flate(tre)))
+    act(() => within(celle(5)).getByRole('button', { name: /^3 aktiviteter/ }).focus())
+    expect(boble().hidden).toBe(false)
+    act(() => rerender(rad(null)))
+    expect(boble().hidden).toBe(true)
+    expect(boble().textContent).toBe('')
+  })
+
+  it('fra rik til vanlig forklaring: det rike innholdet er borte, og boblen plasseres etter den nye størrelsen', () => {
+    const ekte = HTMLElement.prototype.getBoundingClientRect
+    // Boblen er 300 px bred med lista og 100 px med en tekst; alt annet står på x = 500–540.
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.classList.contains('khint')) return new DOMRect(0, 0, this.querySelector('ul') ? 300 : 100, 40)
+      return new DOMRect(500, 400, 40, 20)
+    }
+    try {
+      render(rad(flate(tre)))
+      act(() => within(celle(5)).getByRole('button', { name: /^3 aktiviteter/ }).focus())
+      expect(boble().style.transform).toBe('translate(370px, 352px)')
+      act(() => within(celle(5)).getByRole('button', { name: /^Ny aktivitet/ }).focus())
+      expect(boble().dataset.rik).toBeUndefined()
+      expect(boble().querySelector('ul')).toBeNull()
+      expect(boble().textContent).toMatch(/^Ny aktivitet/)
+      expect(boble().style.transform).toBe('translate(470px, 352px)')
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = ekte
+    }
+  })
+})
+
 describe('helåret og måneden (A-AKT-UX-05/06)', () => {
   const dager = uke('2027-03-08')
   const f = flate([forekomst(dager[3]!), forekomst(dager[3]!, { kategori: SOSIALT }), forekomst(dager[5]!)])

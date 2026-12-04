@@ -4,7 +4,7 @@
  * forklaringene (`data-hint`), meldingene med «Angre» og tastene for angre og
  * gjør om. Knappene, ikonknappene, trinnbryteren og bryteren er OUSFARs egne.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, type Knappevariant } from '../../components/Button'
 import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
@@ -265,19 +265,34 @@ function plasserForklaring(b: HTMLElement, el: HTMLElement) {
   b.style.setProperty('--pil', `${Math.min(Math.max(10, midt - left), w - 10)}px`)
 }
 
-/** De rike forklaringene etter navnet i `data-hint-rik`. */
+/** De rike forklaringene etter navnet i `data-hint-rik`, og hvem som skal vite når de endres. */
 const RIKE = new Map<string, (el: HTMLElement) => ReactNode>()
+const rikeLyttere = new Set<() => void>()
+let rikeVersjon = 0
+const rikeEndret = () => {
+  rikeVersjon++
+  for (const f of rikeLyttere) f()
+}
+const abonnerRike = (f: () => void) => {
+  rikeLyttere.add(f)
+  return () => void rikeLyttere.delete(f)
+}
 
 /**
  * Registrer en rik forklaring: elementer med `data-hint-rik={navn}` får
- * innholdet `lag` gir for dem i den felles forklaringsboblen (`Hint`).
- * Gir `lag` `null`, vises teksten i `data-hint`.
+ * innholdet `lag` gir for dem i den felles forklaringsboblen (`Hint`). En ny
+ * `lag` (nye data) tegner en åpen boble på nytt; gir den `null`, eller er den
+ * ikke registrert (lenger), skjules boblen for elementet, så den aldri viser
+ * noe som ikke lenger gjelder.
  */
 export function useRikForklaring(navn: string, lag: (el: HTMLElement) => ReactNode) {
   useEffect(() => {
     RIKE.set(navn, lag)
+    rikeEndret()
     return () => {
-      if (RIKE.get(navn) === lag) RIKE.delete(navn)
+      if (RIKE.get(navn) !== lag) return
+      RIKE.delete(navn)
+      rikeEndret()
     }
   }, [navn, lag])
 }
@@ -291,45 +306,33 @@ export function useRikForklaring(navn: string, lag: (el: HTMLElement) => ReactNo
  *
  * Et element med `data-hint-rik` får i stedet innholdet en registrert
  * forklaring lager (`useRikForklaring`), f.eks. aktivitetsboblen med ikoner
- * (#701); `data-hint` er da teksten uten en slik.
+ * (#701). Boblen tegnes fra elementet og de registrerte forklaringene hver
+ * gang de endres (også når elementet gjenbrukes med nye attributter), og
+ * plasseres etter at innholdet er tegnet.
  */
 export function Hint() {
   const boble = useRef<HTMLDivElement>(null)
-  const tekst = useRef<HTMLSpanElement>(null)
-  // Det rike innholdet og elementet det gjelder; boblen plasseres når innholdet er tegnet.
-  const [rik, settRik] = useState<{ innhold: ReactNode; el: HTMLElement } | null>(null)
+  const [vist, settVist] = useState<HTMLElement | null>(null)
+  // Attributtene på elementet som vises, er endret: tegn på nytt.
+  const [, settRunde] = useState(0)
+  useSyncExternalStore(abonnerRike, () => rikeVersjon)
+  const rik = vist?.dataset.hintRik
+  const innhold = rik ? (RIKE.get(rik)?.(vist!) ?? null) : null
+  const tekst = vist?.dataset.hint
+  const synlig = !!vist && !!tekst && (!rik || innhold !== null)
   useLayoutEffect(() => {
-    if (rik && boble.current && !boble.current.hidden) plasserForklaring(boble.current, rik.el)
-  }, [rik])
+    if (synlig && boble.current) plasserForklaring(boble.current, vist!)
+  })
   useEffect(() => {
     let aktiv: HTMLElement | null = null
-    let harRik = false
     const skjul = () => {
       aktiv = null
-      if (boble.current) boble.current.hidden = true
+      settVist(null)
     }
     const vis = (el: HTMLElement) => {
-      const b = boble.current
-      const t = el.dataset.hint
-      if (!b || !t || document.documentElement.hasAttribute('data-drar')) return skjul()
+      if (!el.dataset.hint || document.documentElement.hasAttribute('data-drar')) return skjul()
       aktiv = el
-      const lag = el.dataset.hintRik ? RIKE.get(el.dataset.hintRik) : undefined
-      const innhold = lag?.(el) ?? null
-      b.hidden = false
-      if (innhold) {
-        harRik = true
-        tekst.current!.textContent = ''
-        b.dataset.rik = ''
-        settRik({ innhold, el })
-        return
-      }
-      if (harRik) {
-        harRik = false
-        settRik(null)
-      }
-      delete b.dataset.rik
-      tekst.current!.textContent = t
-      plasserForklaring(b, el)
+      settVist(el)
     }
     const finn = (e: Event) => (e.target as Element | null)?.closest?.<HTMLElement>('[data-hint]') ?? null
     const inn = (e: Event) => {
@@ -348,11 +351,14 @@ export function Hint() {
       if (!lagErApne()) e.preventDefault()
       skjul()
     }
-    // Forklaringen følger det den forklarer: er det tatt bort (ny henting, feil, tapt tilgang), skjules den.
-    const borte = new MutationObserver(() => {
-      if (aktiv && !aktiv.isConnected) skjul()
+    // Forklaringen følger det den forklarer: er det tatt bort (ny henting, feil, tapt tilgang), skjules den;
+    // får det nye attributter (gjenbrukt for andre data), tegnes den på nytt.
+    const borte = new MutationObserver((endringer) => {
+      if (!aktiv) return
+      if (!aktiv.isConnected) return skjul()
+      if (endringer.some((m) => m.type === 'attributes' && m.target === aktiv)) settRunde((n) => n + 1)
     })
-    borte.observe(document.body, { childList: true, subtree: true })
+    borte.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-hint', 'data-hint-rik', 'data-dato'] })
     document.addEventListener('pointerover', inn)
     document.addEventListener('pointerout', ut)
     document.addEventListener('focusin', inn)
@@ -374,9 +380,8 @@ export function Hint() {
     }
   }, [])
   return createPortal(
-    <div className="khint" ref={boble} role="tooltip" hidden>
-      <span ref={tekst} />
-      {rik?.innhold}
+    <div className="khint" ref={boble} role="tooltip" hidden={!synlig} data-rik={innhold !== null ? '' : undefined}>
+      {synlig ? (innhold ?? <span>{tekst}</span>) : null}
       <span className="khint__pil" aria-hidden="true" />
     </div>,
     document.body,
