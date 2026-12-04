@@ -1,0 +1,248 @@
+/**
+ * Nettleserkontrollen av dra og slipp i «Tilpass forsiden» (issue #706,
+ * docs/forside.md): ⋮-håndtaket til venstre for hvert panel, draget låst til
+ * loddrett, det som dras, holdes inne i vinduets ramme, og en plassholder
+ * viser hvor panelet havner. I det lokale testmiljøet (docs/qa-testmiljo.md):
+ *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/tilpassdranettleser.ts
+ */
+import { randomBytes } from 'node:crypto'
+import { innen, klient, krev, lagKontroll, vent, type Side } from './kontroll'
+import { sikreAdministrator, sikreTestkonto, startLokalDatabase } from './lokalmiljo'
+import { apneTestmiljo } from './testmiljo'
+
+const { punkt, bilde, paa, oppsettFeilet, rapport } = lagKontroll('tilpassdra')
+const PC = { viewport: { width: 1440, height: 1000 } }
+const MOBIL = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true }
+
+const SYNLIGE = ['viktig_nytt', 'aktuelt', 'grupper', 'oppgaver', 'favoritter'] as const
+const SKJULTE = ['fagsider', 'ideer', 'diskusjoner'] as const
+
+type Rute = { x: number; y: number; width: number; height: number }
+
+const vindu = (side: Side) => side.getByRole('dialog', { name: 'Tilpass forsiden' })
+/** Panelene i vinduet, slik de står nå. */
+const rekkefolge = (side: Side): Promise<string[]> =>
+  vindu(side)
+    .locator('.tilpass > [data-dnd-id]')
+    .evaluateAll((e: HTMLElement[]) => e.map((r) => r.dataset.dndId!))
+const handtak = (side: Side, modul: string) => vindu(side).locator(`[data-dnd-id="${modul}"] .draghandtak`)
+
+async function apne(side: Side): Promise<void> {
+  if (await vindu(side).isVisible()) return
+  await side.getByRole('button', { name: 'Tilpass forsiden' }).click()
+  await vindu(side).waitFor()
+  // Dra-og-slippet hentes først når vinduet åpnes.
+  await innen(10_000, 'dra og slipp klart', async () => (await vindu(side).locator('.tilpass > [data-dnd-id][tabindex]').count()) > 0)
+}
+
+/** Det som dras nå, og plassholderen, med rammen rundt. */
+async function underveis(side: Side) {
+  return side.evaluate(() => {
+    const rute = (e: Element | null) => {
+      if (!e) return null
+      const r = e.getBoundingClientRect()
+      return { x: r.x, y: r.y, width: r.width, height: r.height }
+    }
+    const holdere = [...document.querySelectorAll('.tilpass > [data-dnd-placeholder]')]
+    return {
+      dras: rute(document.querySelector('[data-dnd-dragging]')),
+      plassholdere: holdere.length,
+      plassholder: rute(holdere[0] ?? null),
+      kant: holdere[0] ? getComputedStyle(holdere[0]).borderTopStyle : '',
+      synlig: holdere[0] ? getComputedStyle(holdere[0]).visibility : '',
+      ramme: rute(document.querySelector('dialog[open] .modallag__panel')),
+    }
+  })
+}
+
+const inni = (r: Rute, ramme: Rute) =>
+  r.x >= ramme.x - 1 && r.y >= ramme.y - 1 && r.x + r.width <= ramme.x + ramme.width + 1 && r.y + r.height <= ramme.y + ramme.height + 1
+
+/** Drar med musa fra håndtaket til `dy`/`dx` fra der det begynte, og gir det som ses underveis. */
+async function draMedMus(side: Side, modul: string, dy: number, dx: number, slutt: 'slipp' | 'avbryt', bildenavn?: string) {
+  const boks = await handtak(side, modul).boundingBox()
+  krev(boks, `fant ikke håndtaket til ${modul}`)
+  const [x, y] = [boks.x + boks.width / 2, boks.y + boks.height / 2]
+  const for_ = await vindu(side).locator(`[data-dnd-id="${modul}"]`).boundingBox()
+  await side.mouse.move(x, y)
+  await side.mouse.down()
+  await side.mouse.move(x, y + 8, { steps: 2 })
+  await side.mouse.move(x + dx, y + dy, { steps: 25 })
+  await vent(400)
+  const sett = await underveis(side)
+  if (bildenavn) await bilde(side, bildenavn)
+  if (slutt === 'slipp') await side.mouse.up()
+  else {
+    await side.keyboard.press('Escape')
+    await side.mouse.up()
+  }
+  await innen(5_000, 'draget er ferdig', async () => (await side.locator('[data-dnd-dragging], [data-dnd-placeholder]').count()) === 0)
+  await vent(300)
+  return { ...sett, startX: for_!.x }
+}
+
+async function lagret(ada: Awaited<ReturnType<typeof klient>>): Promise<string[]> {
+  const { data } = await ada.from('brukerinnstillinger').select('verdi').eq('nokkel', 'forside.moduler').maybeSingle()
+  return ((data?.verdi ?? []) as { modul: string }[]).map((v) => v.modul)
+}
+
+const s = await startLokalDatabase()
+await sikreAdministrator(s)
+const passord = randomBytes(18).toString('base64url')
+await sikreTestkonto(s, 'qa-chat-ada', passord, ['Ada', 'Testesen'])
+const miljo = await apneTestmiljo()
+try {
+  const ada = await klient(s, 'qa-chat-ada', passord)
+  const oppsett = [...SYNLIGE.map((modul) => ({ modul, synlig: true })), ...SKJULTE.map((modul) => ({ modul, synlig: false }))]
+  const settOppsett = async () => {
+    const { error } = await ada.from('brukerinnstillinger').upsert({ nokkel: 'forside.moduler', verdi: oppsett }, { onConflict: 'bruker_id,nokkel' })
+    if (error) throw new Error(`oppsettet ble ikke lagret: ${error.message}`)
+  }
+  await settOppsett()
+
+  const pc: Side = paa(await miljo.brukerside('qa-chat-ada', passord, PC))
+  await pc.goto(`${miljo.url}/#/`)
+  await pc.getByRole('button', { name: 'Tilpass forsiden' }).waitFor({ timeout: 30_000 })
+
+  await punkt('T1 PC: ⋮-håndtak til venstre for hvert panel, ikke for det som står fast', async () => {
+    paa(pc)
+    await apne(pc)
+    type Rad = { dras: boolean; handtak: boolean; venstre: boolean; synlig: number }
+    const rader: Rad[] = await vindu(pc)
+      .locator('.tilpass > li')
+      .evaluateAll((e: HTMLElement[]) =>
+        e.map((r) => {
+          const h = r.querySelector('.draghandtak')
+          const bryter = r.querySelector('[role="switch"], .tilpass__fast')
+          return {
+            dras: r.hasAttribute('data-dnd-id'),
+            handtak: !!h,
+            venstre: h && bryter ? h.getBoundingClientRect().right <= bryter.getBoundingClientRect().left : false,
+            synlig: h ? Number(getComputedStyle(h).opacity) : 0,
+          }
+        }),
+      )
+    const dras = rader.filter((r) => r.dras)
+    krev(dras.length >= 5, `${dras.length} paneler kan dras`)
+    krev(
+      dras.every((r) => r.handtak && r.venstre && r.synlig >= 0.5),
+      'et panel mangler håndtaket til venstre, eller det er nesten usynlig',
+    )
+    krev(
+      rader.filter((r) => !r.dras).every((r) => !r.handtak),
+      'en rad som står fast, har håndtak',
+    )
+    await bilde(pc, '01-tilpass-pc')
+    return `${dras.length} paneler med håndtak, ${rader.length - dras.length} faste uten`
+  })
+
+  await punkt('T2 PC: dra ned med musa, også på skrå: bare loddrett, med plassholder, og lagres', async () => {
+    paa(pc)
+    await apne(pc)
+    const for_ = await rekkefolge(pc)
+    const radhoyde = (await vindu(pc).locator(`[data-dnd-id="${for_[0]}"]`).boundingBox())!.height
+    const sett = await draMedMus(pc, for_[0]!, radhoyde * 2.1, 220, 'slipp', '02-dra-pc')
+    krev(sett.dras, 'ingenting ble dratt')
+    krev(Math.abs(sett.dras.x - sett.startX) <= 1, `det som dras, flyttet seg sidelengs (${Math.round(sett.dras.x - sett.startX)} px)`)
+    krev(sett.plassholdere === 1 && sett.kant === 'dashed' && sett.synlig === 'visible', `plassholder: ${JSON.stringify(sett)}`)
+    const etter = await rekkefolge(pc)
+    const ventet = [for_[1], for_[2], for_[0], ...for_.slice(3)]
+    krev(etter.join('|') === ventet.join('|'), `etter: ${etter.join(' | ')}`)
+    await innen(5_000, 'lagret i databasen', async () => (await lagret(ada)).filter((m) => etter.includes(m)).join('|') === etter.join('|'))
+    // React og siden er enige: knappene flytter videre fra det nye.
+    await vindu(pc).getByRole('button', { name: /^Flytt .* opp$/ }).nth(2).click()
+    const knapp = await rekkefolge(pc)
+    krev(knapp.join('|') === [for_[1], for_[0], for_[2], ...for_.slice(3)].join('|'), `etter opp-knappen: ${knapp.join(' | ')}`)
+    return `${for_.join(' | ')} → ${etter.join(' | ')}`
+  })
+
+  await punkt('T3 PC: langt utenfor vinduet holdes det som dras, inne i rammen; Escape avbryter', async () => {
+    paa(pc)
+    await apne(pc)
+    const for_ = await rekkefolge(pc)
+    const svar: string[] = []
+    for (const [navn, dy, dx] of [
+      ['ned og til venstre', 900, -700],
+      ['opp og til høyre', -900, 700],
+    ] as const) {
+      const sett = await draMedMus(pc, for_[2]!, dy, dx, 'avbryt', navn.startsWith('ned') ? '03-utenfor-pc' : undefined)
+      krev(sett.dras && sett.ramme, `ingenting ble dratt (${navn})`)
+      krev(inni(sett.dras, sett.ramme), `utenfor rammen (${navn}): ${JSON.stringify(sett.dras)} i ${JSON.stringify(sett.ramme)}`)
+      krev((await rekkefolge(pc)).join('|') === for_.join('|'), `Escape la det ikke tilbake (${navn})`)
+      svar.push(`${navn}: inne`)
+    }
+    return svar.join(', ')
+  })
+
+  await punkt('T4 PC: tastaturet løfter raden med mellomrom og flytter med piltastene', async () => {
+    paa(pc)
+    await apne(pc)
+    const for_ = await rekkefolge(pc)
+    await vindu(pc).locator(`[data-dnd-id="${for_[0]}"]`).focus()
+    await pc.keyboard.press('Space')
+    await vent(250)
+    await pc.keyboard.press('ArrowDown')
+    await vent(400)
+    await pc.keyboard.press('Space')
+    const ventet = [for_[1], for_[0], ...for_.slice(2)]
+    await innen(5_000, 'flyttet', async () => (await rekkefolge(pc)).join('|') === ventet.join('|'))
+    // Ferdig først når slippet er over og lagret; dnd-kit flytter raden før det.
+    await innen(5_000, 'slippet er over', async () => (await pc.locator('[data-dnd-dragging], [data-dnd-placeholder]').count()) === 0)
+    await innen(5_000, 'lagret i databasen', async () => (await lagret(ada)).filter((m) => ventet.includes(m)).join('|') === ventet.join('|'))
+    return (await rekkefolge(pc)).join(' | ')
+  })
+
+  await punkt('T5 mørkt tema på PC, mens det dras', async () => {
+    paa(pc)
+    await pc.emulateMedia({ colorScheme: 'dark' })
+    await apne(pc)
+    const for_ = await rekkefolge(pc)
+    const radhoyde = (await vindu(pc).locator(`[data-dnd-id="${for_[0]}"]`).boundingBox())!.height
+    // Midt mellom to plasser, så både det som dras og plassholderen ses.
+    const sett = await draMedMus(pc, for_[0]!, radhoyde * 1.5, 0, 'avbryt', '04-dra-pc-moerkt')
+    await pc.emulateMedia({ colorScheme: 'light' })
+    krev(sett.plassholdere === 1, 'ingen plassholder')
+    return 'plassholder vises'
+  })
+
+  await punkt('T6 mobil: dra med fingeren i håndtaket', async () => {
+    await settOppsett()
+    const side: Side = paa(await miljo.brukerside('qa-chat-ada', passord, MOBIL))
+    try {
+      await side.goto(`${miljo.url}/#/`)
+      await side.getByRole('button', { name: 'Tilpass forsiden' }).waitFor({ timeout: 30_000 })
+      await apne(side)
+      await bilde(side, '05-tilpass-mobil')
+      const for_ = await rekkefolge(side)
+      const boks = (await handtak(side, for_[0]!).boundingBox())!
+      const radhoyde = (await vindu(side).locator(`[data-dnd-id="${for_[0]}"]`).boundingBox())!.height
+      const [x, y] = [boks.x + boks.width / 2, boks.y + boks.height / 2]
+      const cdp = await side.context().newCDPSession(side)
+      const beroring = (type: string, px?: number, py?: number) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: px === undefined ? [] : [{ x: px, y: py, id: 1 }] })
+      await beroring('touchStart', x, y)
+      await vent(350)
+      for (let i = 1; i <= 20; i++) {
+        await beroring('touchMove', x + i * 6, y + (radhoyde * 2.1 * i) / 20)
+        await vent(16)
+      }
+      await vent(400)
+      const sett = await underveis(side)
+      await bilde(side, '06-dra-mobil')
+      await beroring('touchEnd')
+      await innen(5_000, 'draget er ferdig', async () => (await side.locator('[data-dnd-dragging], [data-dnd-placeholder]').count()) === 0)
+      krev(sett.dras && sett.ramme && inni(sett.dras, sett.ramme), `utenfor rammen eller ikke dratt: ${JSON.stringify(sett)}`)
+      krev(sett.plassholdere === 1, 'ingen plassholder')
+      const etter = await rekkefolge(side)
+      krev(etter.join('|') === [for_[1], for_[2], for_[0], ...for_.slice(3)].join('|'), `etter: ${etter.join(' | ')}`)
+      return `${for_[0]} til plass 3`
+    } finally {
+      await side.close()
+    }
+  })
+} catch (e) {
+  oppsettFeilet(e)
+} finally {
+  await miljo.avslutt()
+}
+rapport()

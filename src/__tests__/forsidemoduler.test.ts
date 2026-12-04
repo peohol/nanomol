@@ -4,7 +4,7 @@
  * og endringene i «Tilpass forsiden» er rene funksjoner.
  */
 import { describe, expect, it } from 'vitest'
-import { erStandard, flytt, INNEBYGDE_MODULER, lesOppsett, MODULREKKEFOLGE, settSynlig, STANDARDOPPSETT, synligeModuler } from '../forside/moduler'
+import { erStandard, flytt, flyttTil, INNEBYGDE_MODULER, lesOppsett, MODULREKKEFOLGE, plassFor, settSynlig, STANDARDOPPSETT, synligeModuler } from '../forside/moduler'
 import { REGISTRERTE_MODULER } from '../forside/registrerte'
 
 /**
@@ -68,6 +68,31 @@ describe('Forsideoppsett', () => {
     // Ytterst står panelet stille.
     expect(flytt(STANDARDOPPSETT, 'viktig_nytt', -1)).toBe(STANDARDOPPSETT)
     expect(flytt(STANDARDOPPSETT, SISTE, 1)).toBe(STANDARDOPPSETT)
+  })
+
+  it('flytter et panel til en plass med dra og slipp, og lar de andre gi plass (#706)', () => {
+    const paneler = () => STANDARDOPPSETT.filter((v) => plassFor(v.modul) === 'paneler').map((v) => v.modul)
+    const [forste, andre, tredje] = paneler()
+    const ned = flyttTil(STANDARDOPPSETT, forste!, 2)
+    expect(ned.filter((v) => plassFor(v.modul) === 'paneler').map((v) => v.modul).slice(0, 3)).toEqual([andre, tredje, forste])
+    expect(flyttTil(ned, forste!, 0)).toEqual(STANDARDOPPSETT)
+    // Samme plass, eller et panel som ikke finnes: uendret.
+    expect(flyttTil(STANDARDOPPSETT, andre!, 1)).toBe(STANDARDOPPSETT)
+    // Utenfor lista gir den ytterste plassen.
+    expect(flyttTil(STANDARDOPPSETT, forste!, 99).filter((v) => plassFor(v.modul) === 'paneler').at(-1)!.modul).toBe(forste)
+    expect(flyttTil(STANDARDOPPSETT, forste!, -5)).toBe(STANDARDOPPSETT)
+    // Ett steg med flyttTil er det samme som flytt.
+    expect(flyttTil(STANDARDOPPSETT, forste!, 1)).toEqual(flytt(STANDARDOPPSETT, forste!, 1))
+  })
+
+  it('lar panelene brukeren ikke har, stå der de sto når et panel dras (#706)', () => {
+    const [forste, andre, tredje, fjerde] = STANDARDOPPSETT.filter((v) => plassFor(v.modul) === 'paneler').map((v) => v.modul)
+    const tilgang = (m: string) => m !== andre
+    const nytt = flyttTil(STANDARDOPPSETT, forste!, 2, tilgang)
+    const plass = (o: typeof STANDARDOPPSETT, m: string) => o.findIndex((v) => v.modul === m)
+    // Det skjulte panelet har samme plass i oppsettet; de andre har byttet rundt det.
+    expect(plass(nytt, andre!)).toBe(plass(STANDARDOPPSETT, andre!))
+    expect(nytt.filter((v) => tilgang(v.modul) && plassFor(v.modul) === 'paneler').map((v) => v.modul).slice(0, 3)).toEqual([tredje, fjerde, forste])
   })
 
   it('har registrerte paneler med eget navn og innhold, etter forsidens egne (#599)', () => {

@@ -86,7 +86,7 @@ kontrollerer tilgangen på nytt på serveren.
 
 **Valget står.** Oppsettet har med panelene brukeren ikke har nå, med valget
 hen hadde, så det tåler at funksjonen forsvinner og kommer tilbake:
-opp/ned flytter bare blant panelene brukeren har, og «Gjenopprett standard»
+opp/ned og dra og slipp flytter bare blant panelene brukeren har, og «Gjenopprett standard»
 gjelder bare dem. Et panel med funksjon som mangler i det lagrede, får
 standardvalget sitt, for det er nytt fordi funksjonen er det; et vanlig nytt
 panel legges skjult nederst som før.
@@ -160,8 +160,14 @@ samme på alle maskiner og i alle fagmiljøer; innholdet følger fagmiljøet.
   brukeren lagret, legges nederst og skjult (`lesOppsett`).
 
 «Tilpass forsiden» (`Modallag`) har én bryter og opp/ned per panel, og
-«Gjenopprett standard». Ingen dra-og-slipp, så alt går like godt med tastatur
-og skjermleser. Hver endring gjelder og lagres med en gang.
+«Gjenopprett standard». Panelene kan også dras i ⋮-håndtaket til venstre
+(#706), med det felles dra-og-slippet (`useSortering`, Smett over dnd-kit):
+bare loddrett, inne i vinduets ramme (`innenfor`), og med en plassholder der
+panelet havner. Fortolkningen og feltet øverst står fast. Slippet gir plassen
+blant panelene brukeren har (`flyttTil`), så panelene hen ikke har, står der
+de sto, som med opp/ned (`flytt`, som er det samme ett steg om gangen).
+Opp/ned er det samme med ett trykk, og tastaturet løfter en rad med mellomrom.
+Hver endring gjelder og lagres med en gang.
 
 ## Fagmiljøbytte
 

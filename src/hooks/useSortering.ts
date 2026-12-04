@@ -46,6 +46,13 @@ export interface Sorteringsvalg {
   loddrett?: boolean
   /** Hvor et drag begynner med mus og finger. Standard er håndtaket (`HANDTAK`). */
   handtak?: string
+  /**
+   * Rammen det som dras, holdes inne i: det nærmeste rundt lista som passer
+   * til velgeren, som panelet i et vindu (`.modallag__panel`). Uten den holdes
+   * det bare inne i nettleservinduet. Hvor det havner, avgjøres fortsatt av
+   * pekeren.
+   */
+  innenfor?: string
   veileder?: Dragveileder
 }
 
@@ -79,7 +86,8 @@ export function naarIkkeDrar(f: () => void): void {
 /**
  * Dra-og-slipp i lister, med Smett (`@peohol/smett`) over dnd-kit: loddrett,
  * innenfor en liste og mellom lister. Diskusjonsmenyen sorterer kategoriene og
- * trådene med den, og helsiden for stoffregisteret kategoriene og stoffene.
+ * trådene med den, helsiden for stoffregisteret kategoriene og stoffene, og
+ * «Tilpass forsiden» panelene.
  *
  * Hvilke lister som tar imot hva, står i markeringen: `data-slag` på det som
  * dras og `data-tar` på lista. En liste uten `data-tar` tar ikke imot noe,
@@ -107,7 +115,7 @@ export function useSortering(
   onFlytt: (flytting: Flytting) => void,
   navnPaaListe: (liste: string) => string,
   aktiv = true,
-  { rullInne = true, loddrett = true, handtak = HANDTAK, veileder }: Sorteringsvalg = {},
+  { rullInne = true, loddrett = true, handtak = HANDTAK, innenfor, veileder }: Sorteringsvalg = {},
 ): void {
   const siste = useRef({ onFlytt, navnPaaListe, veileder })
   siste.current = { onFlytt, navnPaaListe, veileder }
@@ -123,7 +131,7 @@ export function useSortering(
     const drag = {}
 
     void import('@peohol/smett')
-      .then(({ SortableBoard, RestrictToVerticalAxis, Scroller, snapshotOrder, restoreOrder }) => {
+      .then(({ SortableBoard, RestrictToVerticalAxis, RestrictToElement, Scroller, snapshotOrder, restoreOrder }) => {
         if (ferdig) return
         let rekkefolge: ReturnType<typeof snapshotOrder> | null = null
         const lister = () => element.querySelectorAll<HTMLElement>(LISTE)
@@ -177,6 +185,10 @@ export function useSortering(
         })
         // Tegnes bare loddrett. Hvor elementet havner, avgjøres fortsatt av pekeren.
         if (loddrett) brett.manager.registry.modifiers.register(RestrictToVerticalAxis.plugin, RestrictToVerticalAxis.options)
+        if (innenfor) {
+          const ramme = RestrictToElement.configure({ element: () => element.closest(innenfor) })
+          brett.manager.registry.modifiers.register(ramme.plugin, ramme.options)
+        }
         if (rullInne) holdRullingenInne(brett.manager.registry.plugins.get(Scroller))
         const { monitor, dragOperation } = brett.manager
         const kilde = () => {
@@ -226,7 +238,7 @@ export function useSortering(
       brett?.destroy()
       dragOver(drag)
     }
-  }, [rot, aktiv, rullInne, loddrett, handtak])
+  }, [rot, aktiv, rullInne, loddrett, handtak, innenfor])
 }
 
 /**
