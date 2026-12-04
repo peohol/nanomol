@@ -756,11 +756,22 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
     }
   }, [operativ, kladd, svar, hentefeil, hent, usikkert, visning, gjeldende, plan, grunnlag, arbeider, avbryt, publiser, trekkTilbake, fjernKonflikter, lagForslag])
 
+  // En endring utenfor cellene (en gjentakelse) er lagret i kalenderen: det kladden kunne gjøre om, glemmes, som ved `commit`.
+  const ekteSteg = ekte.leggTilSteg
+  const leggTilSteg = useCallback<Kalenderdata['leggTilSteg']>(
+    (label, angre) => {
+      settHistorie((h) => (h.future.length ? { ...h, future: [] } : h))
+      return ekteSteg(label, angre)
+    },
+    [ekteSteg],
+  )
+
   const dataVerdi = useMemo(
     (): Kalenderdata => ({
       ...ekte,
       state: visning.state,
       commit,
+      leggTilSteg,
       undo,
       redo,
       undoLabel: angreKladd ? sisteKladd!.label : ekte.undoLabel,
@@ -770,7 +781,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
       toasts,
       angreFra,
     }),
-    [ekte, visning.state, commit, undo, redo, angreKladd, gjorOmKladd, sisteKladd, nesteKladd, undoNr, toasts, angreFra],
+    [ekte, visning.state, commit, leggTilSteg, undo, redo, angreKladd, gjorOmKladd, sisteKladd, nesteKladd, undoNr, toasts, angreFra],
   )
 
   return (

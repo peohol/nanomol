@@ -74,6 +74,14 @@ export interface Melding {
   steg?: number
 }
 
+/**
+ * Et steg utenfor cellene som kalenderens Angre og Gjør om tar (en endring av
+ * en gjentakelse, #701): kjørt gjør det endringen motsatt og gir steget som
+ * gjør den igjen, tidsrommet som er endret, og eventuelt en melding. Kaster
+ * når det ikke kan gjøres (endret av en annen siden).
+ */
+export type Motsteg = () => Promise<{ motsteg: Motsteg; fra: IsoDate; til: IsoDate; melding?: string }>
+
 /** Meldingen en endring får når den er lagret (udekkede vakter); en endring som avvises, får bare feilen. */
 export interface Varsel {
   tekst: string
@@ -124,6 +132,12 @@ export interface Kalenderdata {
    * med «Angre» for nettopp den endringen.
    */
   commit: (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel, kladd?: readonly Kladdcelle[]) => Promise<boolean>
+  /**
+   * Legger en endring som alt er lagret utenfor cellene (en gjentakelse), i
+   * angrelisten, med steget som angrer den. Gir stegnummeret, så meldingen om
+   * endringen kan få «Angre».
+   */
+  leggTilSteg: (label: string, angre: Motsteg) => number
   undo: () => void
   redo: () => void
   undoLabel: string | null
@@ -253,6 +267,8 @@ interface Historie {
    * revisjonene). Angre og gjør om sendes da med dem.
    */
   kladd?: Kladdcelle[]
+  /** En endring utenfor cellene: steget som angrer den (i `past`) eller gjør den igjen (i `future`). */
+  motsteg?: Motsteg
 }
 
 type Slag = { type: 'ny' } | { type: 'angre' | 'gjorom'; historie: Historie }
@@ -1063,14 +1079,51 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     [sperre, legInn],
   )
 
+  const leggTilSteg = useCallback((label: string, angre: Motsteg) => {
+    const nr = nyttSteg()
+    setHistorie((h) => ({ past: [...h.past, { label, celler: [], nr, motsteg: angre }].slice(-MAKS_HISTORIE), future: [] }))
+    return nr
+  }, [])
+
+  const motstegKjorer = useRef(false)
+  /** Angrer eller gjør om en endring utenfor cellene; den flyttes til den andre listen med steget som snur den. */
+  const kjorMotsteg = useCallback(
+    async (item: Historie & { motsteg: Motsteg }, retning: 'angre' | 'gjorom') => {
+      motstegKjorer.current = true
+      const uten = (h: { past: Historie[]; future: Historie[] }) => ({ past: h.past.filter((y) => y !== item), future: h.future.filter((y) => y !== item) })
+      try {
+        const r = await item.motsteg()
+        if (!levende.current) return
+        const neste: Historie = { ...item, motsteg: r.motsteg }
+        setHistorie((h) => {
+          const { past, future } = uten(h)
+          return retning === 'angre' ? { past, future: [neste, ...future] } : { past: [...past, neste], future }
+        })
+        if (r.melding) notify(r.melding, 'info')
+        void hent(manederI(r.fra, r.til).filter((m) => ref.current.maneder.has(m)), true)
+      } catch (e) {
+        if (!levende.current) return
+        notify(`«${item.label}» kan ikke ${retning === 'angre' ? 'angres' : 'gjøres om'}: ${e instanceof Error ? e.message : String(e)}`, 'error')
+        setHistorie(uten)
+      } finally {
+        motstegKjorer.current = false
+      }
+    },
+    [notify, hent],
+  )
+
   const steg = useCallback(
     (retning: 'angre' | 'gjorom') => {
       const { historie: h, state: vist } = ref.current
       const b = bekreftetFra(ref.current.maneder)
       const item = retning === 'angre' ? h.past[h.past.length - 1] : h.future[0]
       if (!item) return
-      if (ref.current.venter.length) {
+      if (ref.current.venter.length || motstegKjorer.current) {
         notify('Vent til den forrige endringen er lagret.', 'info')
+        return
+      }
+      if (item.motsteg) {
+        void kjorMotsteg(item as Historie & { motsteg: Motsteg }, retning)
         return
       }
       const naa = entryIndex(b.entries)
@@ -1104,7 +1157,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       // Som andre vellykkede endringer får angre ingen melding: kalenderen viser den (personal-design.md §2).
       void legInn(item.label, mal, sett, { type: retning, historie: item }, undefined, kladd)
     },
-    [notify, sperre, legInn],
+    [notify, sperre, legInn, kjorMotsteg],
   )
   const undo = useCallback(() => steg('angre'), [steg])
   const sisteEndring = historie.past[historie.past.length - 1]
@@ -1128,7 +1181,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   )
   const revisjon = useCallback((e: CalendarEntry) => versjonAv.current.get(e)?.revisjon, [])
   const hentPaNytt = useCallback((fra: IsoDate, til: IsoDate) => hent(manederI(fra, til).filter((m) => ref.current.maneder.has(m)), true), [hent])
-  const lagrer = useCallback(() => kjorer.current || ref.current.venter.length > 0, [])
+  const lagrer = useCallback(() => kjorer.current || motstegKjorer.current || ref.current.venter.length > 0, [])
 
   // Medarbeiderne fra det samme, samstemte grunnlaget som tilstanden.
   const aktiv = useMemo(() => new Map(vistGrunnlag.medarbeidere.map((m) => [m.id, m])), [vistGrunnlag.medarbeidere])
@@ -1159,6 +1212,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     oppdateres: oppdateres || blandet,
     sanntidNede: kanVaereForeldet(sanntid),
     commit,
+    leggTilSteg,
     undo,
     redo,
     undoLabel: sisteEndring?.label ?? null,

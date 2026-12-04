@@ -520,3 +520,62 @@ describe('vaktbelastningen etter publisering (A-BEL-03, A-PUB-07)', () => {
     expect(b.etter).toEqual({ 'Alma Berg': [15, 15], 'Jonas Vik': [15, 15] })
   })
 })
+
+describe('gjentakende statuser i fordelingen (#701, A2)', () => {
+  const LAGRE = 'select public.personal_lagre_statusserie($1, $2, $3, $4, $5)'
+  const bryter = (tilstand: string) => p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-gjentakelser', $1, $2, 'I testen')`, [p.S, tilstand])
+  /** En uke, mandag–fredag, uten helligdager, fra om en uke. */
+  function uke(): string[] {
+    for (let man = addDays(iDag, 7 + ((7 - weekdayIndex(addDays(iDag, 7))) % 7)); ; man = addDays(man, 7)) {
+      const dager = Array.from({ length: 5 }, (_, i) => addDays(man, i))
+      if (arbeidsdager(man, 5).join() === dager.join()) return dager
+    }
+  }
+  /** Alma får `status` onsdagen i uken som en gjentakelse (én gang), med datoene `utelat` valgt bort. */
+  const onsdag = (dager: string[], status: string, utelat: string[] | null = null) =>
+    p.kall<{ serie: { id: string; unntak: { dato: string; art: string }[] } }>('arkitektB', LAGRE, [
+      p.S,
+      id('Alma Berg'),
+      JSON.stringify([{ fra: dager[0], anker: dager[0], status, regel: { frekvens: 'uke', intervall: 1, ukedager: [3], slutt: { type: 'antall', antall: 1 } } }]),
+      null,
+      utelat && JSON.stringify(utelat),
+    ])
+
+  beforeAll(() => bryter('på'))
+  afterAll(() => bryter('av'))
+  beforeEach(async () => {
+    await bare([
+      ['Alma Berg', [V1]],
+      ['Jonas Vik', [V1]],
+    ])
+  })
+
+  it('Forskning hver onsdag (uten fritak): forventet 2,5 og 2,5, og Jonas tar onsdagen', async () => {
+    const dager = uke()
+    await onsdag(dager, S_ID.research)
+    const s = await forslag('arkitektB', dager[0]!, dager[4]!)
+    expect(s.status).toBe(200)
+    expect(forventet(s, V1)).toMatchObject({ 'Alma Berg': { periode: 2.5 }, 'Jonas Vik': { periode: 2.5 } })
+    const k = lesKladdsvar(s.svar.kladd).kladd!
+    expect(k.celler.filter((c) => c.date === dager[2] && c.ny?.statusId === V1).map((c) => navnPa(c.personId))).toEqual(['Jonas Vik'])
+    expect(Object.values(vakter(s, V1)).reduce((a, b) => a + b, 0)).toBe(5)
+  })
+
+  it('Ferie hver onsdag (alltid fritak): Alma 2 og Jonas 3, forventet og faktisk', async () => {
+    const dager = uke()
+    await onsdag(dager, S_ID.vacation)
+    const s = await forslag('arkitektB', dager[0]!, dager[4]!)
+    expect(forventet(s, V1)).toMatchObject({ 'Alma Berg': { periode: 2 }, 'Jonas Vik': { periode: 3 } })
+    expect(vakter(s, V1)).toEqual({ 'Alma Berg': 2, 'Jonas Vik': 3 })
+  })
+
+  it('en publisert vakt står: datoen må velges bort, og gjentakelsen tar den ikke', async () => {
+    const dager = uke()
+    await settPublisertTil(p, dager[4]!)
+    await p.kall('adminB', ENDRE, [p.S, JSON.stringify([{ medarbeider: id('Alma Berg'), dato: dager[2], revisjon: null, status: V1 }])])
+    expect((await p.feil('arkitektB', LAGRE, [p.S, id('Alma Berg'), JSON.stringify([{ fra: dager[0], anker: dager[0], status: S_ID.vacation, regel: { frekvens: 'uke', intervall: 1, ukedager: [3], slutt: { type: 'antall', antall: 1 } } }]), null, null]))?.code).toBe('22023')
+    const { serie } = await onsdag(dager, S_ID.vacation, [dager[2]!])
+    expect(serie.unntak).toEqual([expect.objectContaining({ dato: dager[2], art: 'utelatt' })])
+    expect((await kalender(p, 'arkitektB', dager[2]!, dager[2]!)).oppforinger).toMatchObject([{ medarbeider: id('Alma Berg'), status: V1 }])
+  })
+})

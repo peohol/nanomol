@@ -34,6 +34,7 @@ import { iDagMaal, radenTil } from './visninger/celler'
 import { Ukevisning } from './visninger/Ukevisning'
 import { dekningFor, erHelg, hentetidsrom, naviger, omrade, periode, periodefolk, VISNINGER, type Rutecelle, type Visning } from './visning'
 import { useVisningsvalg } from './visningsvalg'
+import { Gjentakelsesknapp } from '../gjentakelse/Gjentakelsesliste'
 import './kalender.css'
 
 /** Kalender-fanen: dataene for fagmiljøet rundt selve kalenderen. */
@@ -366,6 +367,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
             <KIkon navn="utvalg" /> Velg flere
           </button>
         ) : null}
+        <Gjentakelsesknapp />
       </div>
       <Hentestatus prefiks="kal" />
       {visningen}

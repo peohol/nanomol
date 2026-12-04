@@ -1,5 +1,5 @@
 import { addDays, formatDateNo } from './dates.ts';
-import { beskrivGjentakelse, type Gjentakelse } from './gjentakelse.ts';
+import { beskrivGjentakelse, forekomster, GJENTAKELSE, type Gjentakelse } from './gjentakelse.ts';
 import type { IsoDate, RuleSet, TimeRange } from './types.ts';
 
 /**
@@ -96,10 +96,18 @@ export const delenFor = (deler: readonly Seriedel[], fra: IsoDate): Seriedel | u
 export const delerFra = (deler: readonly Seriedel[], fra: IsoDate): Seriedel[] =>
   deler.flatMap((d) => (d.til && d.til < fra ? [] : [{ ...d, fra: d.fra < fra ? fra : d.fra }]));
 
-/** Den første datoen serien har fra i dag: der «Hele serien» begynner. */
+/**
+ * Den første forekomsten serien har fra i dag: der «Hele serien» begynner,
+ * så en ny regel telles fra en dato som følger den gamle (eller i dag, når
+ * serien ikke har flere).
+ */
 export const heleFra = (s: Pick<Statusserie, 'deler'>, iDag: IsoDate): IsoDate => {
-  const forste = delerFra(s.deler, iDag)[0]?.fra;
-  return forste && forste > iDag ? forste : iDag;
+  for (const d of delerFra(s.deler, iDag)) {
+    const grense = addDays(d.fra, GJENTAKELSE.vindu - 1);
+    const forste = forekomster(d.anker, d.regel, d.fra, d.til && d.til < grense ? d.til : grense)[0];
+    if (forste) return forste;
+  }
+  return iDag;
 };
 
 /** Om serien har datoer i dag eller senere. */
@@ -110,26 +118,22 @@ export const erAktiv = (s: Pick<Statusserie, 'deler' | 'siste'>, iDag: IsoDate):
  * Listen etter en endring fra og med `fra` («Denne og alle fremtidige», eller
  * «Hele serien» med `fra` fra `heleFra`). Delene før står. Fra `fra` gjelder
  * det nye innholdet for resten av serien, også der en senere del hadde et
- * annet. Uten en ny regel (eller med den samme) beholdes regelen og ankeret
- * til delen endringen bygger på, så takten (annenhver uke, den 15. hver måned)
- * og antallet som er igjen, står; en ny regel telles fra `fra`. Var serien
- * stoppet ved en dato, stopper den der fortsatt. `null` stopper serien fra
- * `fra`.
+ * annet. Uten en ny regel (eller med den samme som delen endringen bygger
+ * på) beholder hver del fra datoen sin regel og sitt anker, så takten
+ * (annenhver uke, den 15. hver måned) og antallet som er igjen, står; en ny
+ * regel telles fra `fra` og gjelder resten av serien. Var serien stoppet ved
+ * en dato, stopper den der fortsatt. `null` stopper serien fra `fra`.
  */
 export function endreFra(deler: readonly Seriedel[], fra: IsoDate, ny: { innhold: Serieinnhold; regel?: Gjentakelse } | null): Seriedel[] {
   const foer = deler.flatMap((d) => (d.fra >= fra ? [] : [{ ...d, til: d.til && d.til < fra ? d.til : addDays(fra, -1) }]));
   const grunn = delenFor(deler, fra);
   if (!ny || !grunn) return foer;
-  const beholdRegel = !ny.regel || sammeRegel(ny.regel, grunn.regel);
+  const innhold = seriensInnhold(ny.innhold);
+  if (!ny.regel || sammeRegel(ny.regel, grunn.regel)) {
+    return [...foer, ...delerFra(deler, fra).map((d): Seriedel => ({ fra: d.fra, anker: d.anker, regel: d.regel, ...innhold, ...(d.til ? { til: d.til } : {}) }))];
+  }
   const slutt = deler[deler.length - 1]?.til;
-  const del: Seriedel = {
-    fra,
-    anker: beholdRegel ? grunn.anker : fra,
-    regel: beholdRegel ? grunn.regel : ny.regel!,
-    ...seriensInnhold(ny.innhold),
-    ...(slutt && slutt >= fra ? { til: slutt } : {}),
-  };
-  return [...foer, del];
+  return [...foer, { fra, anker: fra, regel: ny.regel, ...innhold, ...(slutt && slutt >= fra ? { til: slutt } : {}) }];
 }
 
 /** En ny serie fra `start` (den første delen). */

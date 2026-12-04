@@ -999,51 +999,75 @@ innloggingen til kontoen den hører til (`src/auth/kontobundet.ts`).
 `*_personal_statusserier.sql` (docs/personal-aktiviteter.md §2.3 og
 §9.3–9.4). Alt krever funksjonen `personal-gjentakelser` i tillegg til
 `personal` (`intern.krev_funksjon`, «Finnes ikke» ellers), og rollen som for
-kalenderen: kollegaen lager og endrer bare egne serier, planleggerne alle.
+kalenderen: kollegaen lager, ser og endrer bare egne serier, planleggerne
+alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 
 - **Begrenset materialisering.** Forekomstene er vanlige registreringer i
-  `personal.oppforinger` med `serie`, fra starten (i dag eller senere) til og
-  med i dag + 366 dager i fagmiljøets tidssone (`personal.seriehorisont`).
-  Kalenderen, invariantene, kladden, fordelingen, vaktbelastningen,
-  påminnelsene, endringsloggen og dørklokken virker dermed uendret.
-  `personal.utvid_statusserier()` skriver det som kommer innenfor
-  horisonten, hver time med pg_cron (`personal-statusserier`). Fordelingen
-  godtar bare perioder som slutter innenfor horisonten
-  (`SERIEHORISONT_DAGER` i `statusserier.ts`, brukt av
-  `allocationPeriodError`), så en serie aldri er usynlig for den; en prøve
-  holder SQL og TypeScript like.
-- **Tabellene** `personal.statusserier` (regelen, innholdet, `til` etter en
-  oppdeling eller sletting, `materialisert_til` og revisjonen, med `rot`
-  stabil gjennom oppdelinger) og `personal.statusserieunntak` (datoene som er
-  `utelatt` ved lagringen, `slettet` eller `endret` for seg, eller
-  `hoppet_over` ved utvidelsen, med grunnen).
-- **Hva som kan gjentas** (`personal.kan_gjentas`, som `kanGjentas` i
-  `_delt/personal/statusserier.ts`): aktive statuser uten bemanning i
-  oppsettet, ikke «én per dag» og ikke fremhevet. Aldri vakter, lås eller
-  administrativt fritak.
-- **Ingenting skrives over.** En dato som er opptatt eller bryter reglene
-  (`personal.seriekonflikt`), gir `22023` med `konflikter` i detaljen, og
-  ingenting lagres før brukeren har valgt dem bort (`utelat`). En lik,
-  ulåst registrering uten serie blir forekomsten. Ved utvidelsen blir en
-  slik dato `hoppet_over`.
+  `personal.oppforinger` med `serie`, fra i dag til og med i dag + 366
+  dager i fagmiljøets tidssone (`personal.seriehorisont`, holdt lik
+  `SERIEHORISONT_DAGER` av en prøve). Kalenderen, invariantene, kladden,
+  fordelingen, vaktbelastningen, påminnelsene, endringsloggen og dørklokken
+  virker dermed uendret; `serie` er med i revisjonen og dørklokken.
+- **Tabellene.** `personal.statusserier` er én rad per serie (medarbeider,
+  `revisjon`, `materialisert_til`, `siste` dato serien kan gi), med
+  innholdet i `personal.statusseriedeler`: deler uten overlapp med fra og
+  med, eventuelt til og med, `anker` (der regelen telles fra) og regelen,
+  status, tidsrom og merknad. `personal.statusserieunntak` har datoene som
+  er `utelatt` ved lagringen, `slettet` eller `endret` for seg, eller
+  `hoppet_over` ved utvidelsen, med grunnen, og
+  `personal.statusseriehistorikk` listen for hver revisjon med hvem som
+  endret (revisjonssporet).
+- **Kommandoene** sender hele den ønskede listen av deler:
+  `public.personal_lagre_statusserie(fagmiljo, medarbeider, deler, kilde,
+  utelat)` og `public.personal_endre_statusserie(fagmiljo, serie,
+  forventet_revisjon, deler, kilde, utelat)` (`PT409` for en eldre
+  revisjon; en tom liste stopper serien). `personal.sett_sammen_deler`
+  beholder delene før i dag uansett hva som sendes, og
+  `personal.skriv_statusserie` stemmer forekomstene av fra i dag:
+  uendrede står (samme rad, revisjon og fritak), de som ikke lenger skal
+  være der, slettes, eller løsrives (`endret`) når de er låst, har fritak
+  eller er kilden, og nye datoer skrives der cellen er tom og reglene
+  tillater det. `public.personal_statusserier(fagmiljo)` gir seriene som
+  har datoer fra i dag. Klienten regner listen med `endreFra` i
+  `_delt/personal/statusserier.ts` (takten og antallet bevart med samme
+  regel) og legger kommandoen i kalenderens angreliste.
+- **Ingen opptak og ingenting skrives over.** En eksisterende registrering
+  blir aldri en forekomst, med ett unntak: `kilde` `{dato, revisjon}`,
+  cellen brukeren startet fra, med det samme innholdet og revisjonen
+  brukeren så (`PT409` ellers). En dato som er opptatt eller bryter
+  reglene, gir `22023` med alle `konflikter` i detaljen, og ingenting
+  lagres før brukeren har valgt dem bort (`utelat`). Ved utvidelsen blir
+  en slik dato `hoppet_over`, og serien får ny revisjon.
 - **«Bare denne».** En forekomst som endres eller slettes i kalenderen
   (utenfor en seriekommando), løsrives av utløseren
-  `oppforinger_serieunntak` og blir et unntak, så den ikke kommer tilbake.
-  Låsen og fritaket alene endrer ikke forekomsten.
-- **Kommandoene** `public.personal_lagre_statusserie(fagmiljo, serie,
-  utelat)`, `public.personal_endre_statusserie(fagmiljo, serie,
-  forventet_revisjon, fra, ny, utelat)` («Denne og alle fremtidige» deler
-  serien med den samme roten, «Hele serien» fra starten eller i dag endrer
-  den, `ny` = null stopper den fra datoen; `PT409` for en eldre revisjon)
-  og `public.personal_statusserier(fagmiljo)` (egne for kollegaen, alle for
-  planleggerne). Ingen serieendring rører en dato før i dag, og en låst
-  forekomst slettes aldri, men løsrives og står.
-- **Appen** (`src/personal/gjentakelse/Statusgjentakelse.tsx`):
-  «Gjenta …» i statusboblen, og for en forekomst regelen med «Endre
-  gjentakelsen» og «Stopp», konfliktene vist før lagring.
-- **Prøvene**: `statusserier.db.test.ts` (forekomstene, konfliktene, «Bare
-  denne», oppdelingen, slettingen med lås, utvidelsen, skjermingen og
-  pariteten for `kan_gjentas`), `statusgjentakelse.test.tsx` (boblen) og
+  `oppforinger_serieunntak`, blir et unntak og gir serien ny revisjon, så
+  den ikke kommer tilbake. Settes seriens innhold tilbake (angre), knyttes
+  den til serien igjen. Låsen og fritaket alene endrer ikke forekomsten.
+- **Dekningen.** `personal.utvid_statusserier()` skriver det som kommer
+  innenfor horisonten, hver time med pg_cron (`personal-statusserier`),
+  bare der `personal.serier_i_drift` (funksjonene ikke `av`) og for aktive
+  medlemskap. `public.personal_seriedekning(fagmiljo)` (vaktplanleggerne)
+  utvider først og svarer `{dekning}`: den laveste `materialisert_til`
+  blant seriene som pågår, eller `null`. Fordelingsendepunktet sender den
+  til `allocationPeriodError`, som avviser et forslag forbi den.
+- **Medlemskapet og oppbevaringen.** `personal.avslutt_medarbeider` avslutter
+  seriene samme dag (`personal.avslutt_statusserier`: delene etter fjernes,
+  `siste` settes, ny revisjon), og en ny innmelding gjenopptar dem ikke.
+  `personal.rydd_statusserier(grense)` fjerner deler, unntak og
+  revisjonsspor som sluttet før grensen, og serier uten noe igjen.
+- **Hva som kan gjentas** (`personal.kan_gjentas`, som `kanGjentas`):
+  aktive statuser uten bemanning i oppsettet, ikke «én per dag» og ikke
+  fremhevet. Aldri vakter, lås eller administrativt fritak.
+- **Appen** (`src/personal/gjentakelse/`): «Gjenta …», «Endre
+  gjentakelsen» (`Serieendring.tsx`: status, klokkeslett, merknad og regel)
+  og «Stopp» i statusboblen, listen «Gjentakelser» i filterlinjen
+  (`Gjentakelsesliste.tsx`), og `useSerieoperasjon` med alle konfliktene
+  og angre og gjør om (`leggTilSteg` i `Kalenderdata.tsx`).
+- **Prøvene**: `statusserier.db.test.ts` (opptak og kilde, konflikter,
+  «Bare denne» og angringen av den, deler med takt og antall, fritak og
+  lås, utvidelse og dekning, kladden, kollegaen, medlemskapet, skjermingen
+  og pariteten), `statusserier.test.ts` (listen), `statusgjentakelse.test.tsx`
+  (boblen, listen og angre), fasitene i `fordelingsfasit.test.ts` og
   tilgangsmatrisen.
 
 ## Sandkasse

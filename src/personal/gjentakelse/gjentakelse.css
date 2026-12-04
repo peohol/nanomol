@@ -116,3 +116,52 @@
   display: grid;
   gap: var(--rom-1);
 }
+
+/* Alle konfliktene står i listen; en lang liste ruller i dialogen. */
+.gjenta__konflikter {
+  max-block-size: min(50vh, 24rem);
+  overflow-y: auto;
+}
+
+/* Listen over gjentakelsene (Gjentakelsesliste.tsx). */
+.gjentakelser {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--rom-3);
+}
+
+.gjentakelser__rad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--rom-2) var(--rom-3);
+  padding-block-end: var(--rom-3);
+  border-block-end: var(--kant) solid var(--linje);
+}
+
+.gjentakelser__hva {
+  display: grid;
+  gap: var(--rom-1);
+  min-inline-size: 0;
+}
+
+.gjentakelser__hva p {
+  margin: 0;
+}
+
+.gjentakelser__navn {
+  font-weight: 600;
+}
+
+.gjentakelser__unntak ul {
+  margin: var(--rom-1) 0 0;
+  padding-inline-start: 1.2em;
+}
+
+.gjentakelser__knapper {
+  display: flex;
+  gap: var(--rom-2);
+}
