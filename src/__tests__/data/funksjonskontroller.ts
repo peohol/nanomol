@@ -275,6 +275,10 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // #643 (P4e): grunnlaget for virkningen av et nytt oppsett, og lagringen når grunnlaget er det samme.
   'personal_virkningsgrunnlag(fagmiljo uuid)': 'personal',
   'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)': 'personal',
+  // #701 (A2): gjentakende statuser; i tillegg funksjonen `personal-gjentakelser`.
+  'personal_lagre_statusserie(fagmiljo uuid, serie jsonb, utelat jsonb)': 'personal',
+  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, fra date, ny jsonb, utelat jsonb)': 'personal',
+  'personal_statusserier(fagmiljo uuid)': 'personal',
   'mine_grupper()': 'gruppemyndighet',
   'mine_lesbare_fagmiljoer()': 'eier',
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).

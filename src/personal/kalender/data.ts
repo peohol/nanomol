@@ -269,6 +269,7 @@ export function lesOppforing(v: unknown): Lestoppforing | null {
       ...(o.laast === true ? { locked: true } : {}),
       ...(o.fritak === true ? { exempt: true } : {}),
       ...(o.ukvalifisert === true ? { unqualified: true } : {}),
+      ...(tekst(o.serie) ? { series: o.serie as string } : {}),
     },
     versjon: { revisjon, ...(fritakRevisjon !== null ? { fritakRevisjon } : {}) },
   }
