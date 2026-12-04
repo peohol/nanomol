@@ -195,6 +195,17 @@ kjøringen uten at passordet skrives inn.
   serveren med nettleserens økt (endre, slette, angre) avvises uten at noe
   endres; «som» Alma igjen kan den endres. Samme Sandkasse og opprydding
   som over.
+- `npx vite-node src/__tests__/qa/personalaktivitetseditornettleser.ts` er
+  nettleserkontrollen av aktivitetseditoren og den felles
+  gjentakelsesdialogen (#701, E1–E7, `docs/personal-aktiviteter.md` §10.3):
+  fire bolker med «Hele dagen» valgt og hele datoen synlig, personpillene
+  gruppert etter stilling med avmerking, med pekeren og tastaturet, lagret
+  heldag med personene, redigering med tallfeltene i «Tilpasset …» og
+  fokuset tilbake, at underdialogen lukkes for seg uten å miste det
+  ulagrede, den samme dialogen fra statusenes «Gjenta …», større skrift, og
+  smal skjerm med berøring i mørkt og lyst tema. Samme Sandkasse, «Vis som»
+  Alma og opprydding som over; statusen prøven setter, fjernes igjen.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen

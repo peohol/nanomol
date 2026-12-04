@@ -724,6 +724,19 @@ aktiviteter.
   transaksjon. Ved kontosletting nulles eieren, kontoen anonymiseres også
   i loggen (aktøren og før- og etterbildene), og lokal administrator
   forvalter serien.
+- **Editoren og målgruppevalget** (§10.3): en ny aktivitet er heldag;
+  sluttdatoen lagres som antall dager, så den følger startdatoen og et
+  valgt tidsrom over flere dager står. Stillingene som kan velges, er
+  fagmiljøets: dem medarbeiderne som er med fremover har, og dem det
+  gjeldende regelsettet har en rollevekt for, også uten innehavere nå
+  (`malgruppegrunnlag` i `Malgruppevalg.tsx`, bare fra
+  `personal_grunnlag`). Personene er medarbeiderne som er med fremover,
+  gruppert etter stillingen. En valgt stilling eller person som ikke lenger
+  kan velges, står med merknad til den velges bort, og et bytte mellom
+  «Alle», stillinger og personer husker valgene i hver. Lesevisningen
+  (`Aktivitetsdetalj.tsx`) har samme bolker uten kontroller, og bare det
+  lesesvaret gir. Prøvd i `src/__tests__/personal/aktivitetsredigering.test.tsx`
+  og `src/__tests__/qa/personalaktivitetseditornettleser.ts`.
 - **Lesing:** `public.personal_aktiviteter(fagmiljø, fra, til)` gir bare
   forekomstene som angår «meg» (kalender, Mine aktiviteter, dashboard);
   `public.personal_aktivitetsserier(fagmiljø, fra, til)` gir
