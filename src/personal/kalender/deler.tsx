@@ -5,7 +5,7 @@
  * gjør om. Knappene, ikonknappene, trinnbryteren og bryteren er OUSFARs egne.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { Button, type Knappevariant } from '../../components/Button'
 import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
 import type { Ikonnavn } from '../../components/ikon/register'
@@ -251,16 +251,38 @@ export function Boble({
 
 // --- Forklaringene ------------------------------------------------------------------------
 
+/** De rike forklaringene etter navnet i `data-hint-rik`. */
+const RIKE = new Map<string, (el: HTMLElement) => ReactNode>()
+
+/**
+ * Registrer en rik forklaring: elementer med `data-hint-rik={navn}` får
+ * innholdet `lag` gir for dem i den felles forklaringsboblen (`Hint`).
+ * Gir `lag` `null`, vises teksten i `data-hint`.
+ */
+export function useRikForklaring(navn: string, lag: (el: HTMLElement) => ReactNode) {
+  useEffect(() => {
+    RIKE.set(navn, lag)
+    return () => {
+      if (RIKE.get(navn) === lag) RIKE.delete(navn)
+    }
+  }, [navn, lag])
+}
+
 /**
  * Korte forklaringer (`data-hint`) i en liten boble over elementet, med en
  * gang ved peker og tastaturfokus. Én felles boble for hele kalenderen, så et
  * rutenett med tusenvis av celler ikke trenger ett tips per celle. Den vises
  * ikke mens noe dras (`data-drar` på dokumentet), og forsvinner ved trykk,
  * rulling og Escape. Teksten står også i elementets eget navn for skjermlesere.
+ *
+ * Et element med `data-hint-rik` får i stedet innholdet en registrert
+ * forklaring lager (`useRikForklaring`), f.eks. aktivitetsboblen med ikoner
+ * (#701); `data-hint` er da teksten uten en slik.
  */
 export function Hint() {
   const boble = useRef<HTMLDivElement>(null)
   const tekst = useRef<HTMLSpanElement>(null)
+  const [rik, settRik] = useState<ReactNode>(null)
   useEffect(() => {
     let aktiv: HTMLElement | null = null
     const skjul = () => {
@@ -272,7 +294,13 @@ export function Hint() {
       const t = el.dataset.hint
       if (!b || !t || document.documentElement.hasAttribute('data-drar')) return skjul()
       aktiv = el
-      tekst.current!.textContent = t
+      const lag = el.dataset.hintRik ? RIKE.get(el.dataset.hintRik) : undefined
+      const innhold = lag?.(el) ?? null
+      // Det rike innholdet tegnes før boblen måles og plasseres.
+      flushSync(() => settRik(innhold))
+      tekst.current!.textContent = innhold ? '' : t
+      if (innhold) b.dataset.rik = ''
+      else delete b.dataset.rik
       b.hidden = false
       const r = el.getBoundingClientRect()
       const { width: w, height: h } = b.getBoundingClientRect()
@@ -330,6 +358,7 @@ export function Hint() {
   return createPortal(
     <div className="khint" ref={boble} role="tooltip" hidden>
       <span ref={tekst} />
+      {rik}
       <span className="khint__pil" aria-hidden="true" />
     </div>,
     document.body,
