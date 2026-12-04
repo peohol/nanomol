@@ -241,6 +241,11 @@ export interface CalendarEntry {
    * Ellers utelatt; rollene som ser kvalifikasjonene, vurderer det selv.
    */
   unqualified?: true;
+  /**
+   * Forekomst av en gjentakende status (`personal.statusserier`, #701): serien
+   * den hører til. En forekomst som endres for seg, løsrives og står uten.
+   */
+  series?: string;
 }
 
 // ---------------------------------------------------------------------------

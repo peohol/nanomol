@@ -10,7 +10,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { glemBildet } from '../../oppdatering/bevaring'
+import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { Gjentavelger } from '../../personal/gjentakelse/Gjentavalg'
 import { Serievalg, serieforklaring } from '../../personal/gjentakelse/Serievalg'
 import { forhandsvalg, regelFra, utkastFra, vurder } from '../../personal/gjentakelse/utkast'
@@ -100,6 +100,10 @@ describe('«Gjenta» og den tilpassede dialogen', () => {
     await userEvent.click(d.getByRole('button', { name: 'fredag' }))
     await userEvent.click(d.getByRole('button', { name: 'mandag' }))
     expect(d.getByText('Hver uke på onsdag og fredag')).toBeTruthy()
+    // Både at dialogen er åpen og utkastet i den tas vare på ved en oppdatering av appen.
+    const bevart = Object.entries(taBilde().verdier)
+    expect(bevart.find(([n]) => n.endsWith('/tilpasset'))?.[1]).toBe(true)
+    expect(bevart.some(([n, v]) => !n.endsWith('/tilpasset') && JSON.stringify(v).includes('"ukedager":[3,5]'))).toBe(true)
     expect(d.getByText('Første datoer: 9.12., 11.12., 16.12., 18.12., 23.12. …')).toBeTruthy()
     expect(d.getByText('07.12.2026 er ikke med, fordi den ikke følger regelen.')).toBeTruthy()
     await userEvent.click(d.getByRole('radio', { name: 'Etter et antall ganger' }))
