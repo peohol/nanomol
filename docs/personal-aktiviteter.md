@@ -375,7 +375,7 @@ gruppefunksjonen omgår skjermingen i piloten.
 
 Før parallelle løp: avtal domenekontrakt for datoer, regel/unntak,
 serieidentitet, omfang, eier og målgruppe, API-form, konflikter og
-historikk. Før vedtatte regler og avklarte detaljvalg inn i
+historikk (avtalt i §9). Før vedtatte regler og avklarte detaljvalg inn i
 styrings-/designdokumenter når løsningen bygges. Avklar nye valg
 som kan få vesentlig personvernkonsekvens med Peder, ikke på
 grunnlag av teknisk gjennomførbarhet alene.
@@ -422,10 +422,201 @@ svekkes. Alle forløp prøves med syntetiske ansatte og grupper.
 | A-AKT-06 | Samle- og kategorimoduler viser riktige dagsaktiviteter og tilhørighet; tom liste, skjerming, fagmiljøbytte og medlemskapstap. Ingen nye varsler eller eksponering utenfor målgruppe. |
 | A-AKT-07 | Forbudt fritekst, kontosletting og utløpt oppbevaring; historisk serieutvidelse gjenskaper ikke slettede data. Vis kun myndighetsriktig revisjonsinformasjon. |
 | A-AKT-08 | Senere F/G: gruppeansvarlig kan administrere, moderator kan ikke uten eierskap; tverrfaglig medlemskap gir bare gruppedata; utmeldt/invitert/arkivert uten tilgang; ingen globalt innsyn. Aggregert oversikt korrekt og uten dubletter. Ikke pilotkrav, men modellens omfang må kunne støtte det. |
-| A-UX-ÅR-01 | Årskalenderen utnytter visningsbredden, øvrige verktøylinjer og sider beholder standardbredden; fastlåste navn, aktivitetsrad og horisontal rulling virker på mobil og bred desktop. |
 | A-AKT-09 | K-DAT-6 med realistiske gjentakelser og 30 syntetiske medarbeidere; regresjon på øvrige personalflater, tilgangsskjerming og fortolkningen. |
+| A-UX-ÅR-01 | Årskalenderen utnytter visningsbredden, øvrige verktøylinjer og sider beholder standardbredden; fastlåste navn, aktivitetsrad og horisontal rulling virker på mobil og bred desktop. |
 
 D inkluderer positive og negative serietester, server/klient-fasit,
 samtidighet mot ekte testdatabase, nettleserforløp i lokalt testmiljø
 og praktisk produktaksept i Sandkasse. Teknisk PR-godkjenning,
 produktaksept og godkjenning for reelle opplysninger er separate.
+
+## 9. Felles kontrakt for implementeringen
+
+Avtalt 4.12.2026 før de parallelle løpene i §7, innenfor §1–6. Den binder
+grensesnittene mellom løpene; detaljer innenfor ett løp avgjøres der og
+føres inn her når de påvirker et annet løp. En endring i kontrakten gjøres i
+dette dokumentet i samme PR som endrer grensesnittet.
+
+### 9.1 Skjerming
+
+- To nye funksjoner i `public.funksjoner`, uten godkjenning:
+  `personal_gjentakelser` (gjentakende medarbeiderstatuser) og
+  `personal_aktiviteter` (felles aktiviteter, deres kalenderflater og
+  dashboardmoduler). Hver av dem forutsetter funksjonen `personal` i
+  samme fagmiljø. Serveren krever begge (`personal.krev_tilgang` og
+  `intern.krev_funksjon('<funksjon>', fagmiljø)`, ellers `P0002`), og
+  appen viser dem bare med `harFunksjon` for begge.
+- Migrasjonen i A1 fører inn funksjonene og setter dem på `utprøving` i
+  Sandkasse. Uten en godkjenning for fagmiljøet nekter databasen
+  `utprøving` og `på` i OUS Klinisk farmakologi (#598, K-SKJ-10), så
+  pilotens trinn A får ingen av de nye funksjonene før en egen
+  godkjenningsmigrasjon etter avklaringen i §6 og Peders ja. Brytere og
+  godkjenningen for `personal` endres ikke.
+- To funksjoner, så gjentakelsene, som ikke utvider hvilke opplysninger
+  som behandles, kan tas i bruk uten aktivitetene.
+- Endringsloggføringene har `bareSystemarkitekter: true`.
+
+### 9.2 Gjentakelsesregelen (A1)
+
+Én regel for statuser og aktiviteter, lagret som JSON sammen med
+startdatoen (egen kolonne, ikke i regelen):
+
+```ts
+type Gjentakelse = {
+  frekvens: 'dag' | 'uke' | 'maned' | 'ar'
+  intervall: number                  // 1–99
+  ukedager?: number[]                // uke: 1 = mandag … 7 = søndag, minst én, stigende uten dubletter
+  manedsvalg?: 'dato' | 'ukedag'     // maned: samme dato som starten, eller samme ukedag i måneden
+  siste?: boolean                    // maned + ukedag: den siste slike ukedagen i måneden
+  slutt:
+    | { type: 'aldri' }
+    | { type: 'dato'; dato: string } // inklusiv, ikke før starten
+    | { type: 'antall'; antall: number } // 1–730 genererte forekomster
+}
+```
+
+- Forekomstene er datoene fra og med startdatoen som følger regelen.
+  Startdatoen er bare en forekomst når den følger regelen (ukentlig onsdag
+  og fredag med start mandag gir første forekomst onsdag).
+- `uke`: uker regnes fra mandagen i startens uke (mandagstart);
+  intervall 2 er annenhver uke fra den uken.
+- `maned` med `dato`: startens dag i måneden; måneder uten den dagen
+  hoppes over. Med `ukedag`: startens ukedag og nummer i måneden (1.–4.),
+  eller med `siste: true` den siste slike ukedagen, som kan velges når
+  starten er den siste i måneden. En start på den femte ukedagen i
+  måneden gir bare `siste`.
+- `ar`: samme dato; 29. februar hoppes over i år som ikke er skuddår.
+- `dag`: hver N. dag fra starten.
+- `antall` teller genererte forekomster før unntak. Alle datoer ligger i
+  2000–2099, og en regel uten forekomster er ugyldig.
+- Datoene er rene kalenderdatoer i fagmiljøets tidssone; klokkeslett
+  (minutter fra midnatt, som i kalenderen) gjentas uendret, også over
+  sommertid.
+- En flerdagersaktivitet gjentas med samme antall dager; starten følger
+  regelen.
+
+Implementert to steder med én fasit:
+
+| Hvor | Grensesnitt |
+| --- | --- |
+| `supabase/functions/_delt/personal/gjentakelse.ts` | `gjentakelsesfeil(start, regel)` (norsk melding eller `null`), `forekomster(start, regel, fra, til)`, `forsteForekomster(start, regel, n)`, `beskrivGjentakelse(start, regel)` (kort norsk oppsummering) |
+| `personal.gjentakelsesfeil(start date, regel jsonb)` og `personal.gjentakelse_datoer(start date, regel jsonb, fra date, til date)` | Serverens autoritative beregning; `fra`–`til` høyst 400 dager |
+
+Fasiten (`src/__tests__/personal/gjentakelsesfasit.ts`) har konkrete
+datoer og kjøres mot begge (A-GJT-01/02). Dialogen «Gjenta» og valget
+«Bare denne / Denne og alle fremtidige / Hele serien» er felles
+komponenter i `src/personal/gjentakelse/`, brukt av både statuser og
+aktiviteter.
+
+### 9.3 Serier, unntak og omfang av en endring
+
+- En serie er én rad med `id`, `rot` (stabil gjennom oppdelinger),
+  startdato, regel og `revisjon`. En forekomst identifiseres av
+  `(rot, opprinnelig dato)`, også etter at den er endret eller serien er
+  delt.
+- **Bare denne:** et unntak for forekomsten (`slettet` eller `endret`).
+  **Denne og alle fremtidige:** serien deles ved forekomsten: den gamle
+  raden slutter dagen før, en ny rad med samme `rot` begynner der, og
+  unntakene fra den datoen følger den nye. **Hele serien:** forekomstene
+  fra og med i dag (eller starten, om den er senere).
+- **Ingen serieendring rører en dato før i dag** i fagmiljøets tidssone:
+  tidligere forekomster står som historikk, også ved «Hele serien», og
+  dialogen sier det. En enkelt tidligere forekomst endres bare etter
+  reglene som gjelder for en enkeltoppføring.
+- Hver kommando sender serierevisjonen klienten så (`PT409` ellers) og
+  svarer med de nye revisjonene. Angre og gjør om er nye kommandoer med
+  de revisjonene, aldri gjenoppretting.
+
+### 9.4 Gjentakende statuser (A2)
+
+- **Begrenset materialisering:** forekomstene skrives som vanlige rader i
+  `personal.oppforinger` med `serie` (ny kolonne, tom for
+  enkeltoppføringer), fra og med i dag til og med i dag + 366 dager.
+  Alle eksisterende leseflater, invarianter, kladdregler, fordelingen,
+  vaktbelastningen, påminnelsene og dørklokken virker dermed uendret
+  (§2.2: én autoritativ beregning).
+- Serien (`personal.statusserier`) har medarbeider, status, tidsrom,
+  merknad, startdato, regel, revisjon og hvem som laget den. Unntakene
+  (`personal.statusserieunntak`) har dato og art: `utelatt` (valgt bort
+  ved lagring), `slettet`, `endret` (raden er løsrevet fra serien) og
+  `hoppet_over` (datoen var opptatt eller ugyldig da den kom innenfor
+  horisonten).
+- Horisonten flyttes frem daglig av `personal.utvid_statusserier()`
+  (pg_cron i Supabase, kalt direkte i testene) og ved hver seriekommando.
+  En ny dato som er opptatt eller bryter reglene, skrives aldri over:
+  den blir `hoppet_over`, og planleggerne og medarbeideren ser den ved
+  serien.
+- Bare statuser uten bemanningsbehov (`personal.fordeles` usann), aldri
+  lås eller administrativt fritak. Kollegaen lager serier bare for seg
+  selv og etter `personal.egen_sperre`; planleggerne for alle, fra i dag.
+- Konflikter: lagringen svarer `22023` med datoene brukeren kan se, til
+  de er valgt bort (`utelat`), og lagrer da alt i én transaksjon.
+  Kladden røpes ikke: en status på en dag med kladdevakt følger §8.7.
+
+### 9.5 Aktivitetsmodellen (B1)
+
+- Tabellene ligger i skjemaet `personal` uten rettigheter for nettleseren;
+  alt går gjennom `public.personal_*`-funksjoner med porten i §9.1 og
+  katalogvaktene (`funksjonskontroller.ts`, tilgangskatalogen,
+  ressurskatalogen, tilgangsmatrisen).
+- **Omfang:** `omfang_type` (`fagmiljo` nå, `gruppe` senere) med
+  `fagmiljo_id` eller `gruppe_id`, nøyaktig én satt. Kommandoene godtar
+  bare `fagmiljo` til gruppeetappen. Omfanget kan ikke endres.
+- **Serie** (`personal.aktivitetsserier`): omfang, kategori, tittel
+  (1–80 tegn), beskrivelse (høyst 2000), startdato, antall dager (1–31),
+  tidsrom eller heldag, regel (tom for en enkelt aktivitet), målgruppe,
+  `eier` og `opprettet_av` (kontoer), `rot` og `revisjon`. Unntak per
+  `(serie, opprinnelig dato)`: `slettet` eller `endret` med overstyrte
+  felt. Tekstene kontrolleres som merknadene (fødselsnummerlignende
+  innhold avvises).
+- **Målgruppe** (JSON): `{ "type": "alle" }`,
+  `{ "type": "stillinger", "stillinger": [<stilling-ID>] }` eller
+  `{ "type": "personer", "personer": [<medarbeider-ID>] }`. Stillingen
+  vurderes per forekomstdato med stillingshistorikken som fordelingen
+  bruker. «Meg» er `personal.meg`, så «Vis som» virker. Tom målgruppe og
+  personer utenfor omfanget avvises.
+- **Rettigheter** (`personal.kan`): `createActivity` for alle rollene,
+  `manageActivities` (alle i fagmiljøet) og `transferActivity` for
+  `localAdmin`. Eieren administrerer egne serier så lenge hen er aktivt
+  medlem. Ingen systemarkitektvei.
+- **Eierskap:** en overføring fra en dato deler serien der (som «Denne og
+  alle fremtidige») med ny eier på den nye raden, i én logget
+  transaksjon. Ved kontosletting nulles eieren, og lokal administrator
+  forvalter serien.
+- **Lesing:** `public.personal_aktiviteter(fagmiljø, fra, til)` gir bare
+  forekomstene som angår «meg» (kalender, Mine aktiviteter, dashboard);
+  `public.personal_aktivitetsserier(fagmiljø, fra, til)` gir
+  administrasjonen egne serier, eller alle for `localAdmin`, med
+  målgruppe og eier. Høyst 400 dager per kall, ett kall per tidsrom.
+  En forekomst har `id` = `<rot>:<opprinnelig dato>`, dato og sluttdato,
+  tidsrom, tittel, beskrivelse, kategori, om den gjentas, og
+  `omfang` `{ type, id, navn }` som kildeetikett.
+- **Endringslogg** (`personal.aktivitetslogg`): uforanderlige rader med
+  hvem, når, handling, før og etter; leses bare av eieren og lokal
+  administrator.
+- **Kategorier** er rader per omfang med stabile nøkler (`mote`,
+  `sosialt`, `paaminnelse`, `informasjon`), navn, ikon fra appens
+  ikonregister, rekkefølge og `aktiv`.
+- **Sanntid:** en ny `slag` i `public.personal_klokker` uten måned og uten
+  innhold, bare for dem som har `personal_aktiviteter`.
+
+### 9.6 Eierskap til filene
+
+| Løp | Eier |
+| --- | --- |
+| A (A1, A2) | `_delt/personal/gjentakelse.ts`, `src/personal/gjentakelse/`, statusboblens «Gjenta», migrasjonene for gjentakelse og statusserier |
+| B (B1–B4) | `_delt/personal/aktiviteter.ts`, `src/personal/aktiviteter/`, fanen `aktiviteter` (`KALENDERFANER` og `faner.tsx`), dashboardmodulene, aktivitetsraden som egen komponent satt inn i de fire visningene, aktivitetsmigrasjonene |
+| C | Bredden i `Helarsvisning.tsx`, `Kalenderramme.tsx` og CSS-en for årsvisningen |
+
+Felles filer (`Kalender.tsx`, visningene, `faner.tsx`, katalogvaktene)
+endres med minst mulig inngrep, og den som kommer sist, oppdaterer mot
+main. Migrasjonene får tidsstempel i rekkefølgen de bygger på hverandre:
+A1 før B1 før A2.
+
+### 9.7 Forberedt for grupper, ikke bygd
+
+Forberedt: typet omfang, målgruppe og eierskap som identiteter i
+omfanget, kategorier per omfang, kildeetikett og stabil forekomst-ID i
+lesingen, og rettigheter avledet fra omfanget i én funksjon. Ikke bygd:
+ingen gruppeomfang i kommandoene, ingen gruppebryter, ingen lesing på
+tvers av fagmiljøer eller grupper og ingen endring i gruppenes UI.
