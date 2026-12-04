@@ -82,6 +82,8 @@ interface Kontekst {
   paaminnelsesversjon: string
   /** Stempelet for grunnlaget virkningen regnes ut fra (`personal_virkningsgrunnlag`, P4e). */
   stempel: string
+  /** En gjentakende status for `annen` (#701, A2); utenfor testmiljøet en id som ikke finnes. */
+  serie: { id: string; revisjon: number }
 }
 
 interface Inngang {
@@ -99,6 +101,10 @@ interface Inngang {
   /** Bare i et testmiljø; utenfor avvises den for alle med P0002 («Finnes ikke»). */
   bareTestmiljo?: true
 }
+
+/** Én forekomst, langt frem: rører ingen av dagene de andre prøvene bruker. */
+const enGjentakelse = (medarbeider: string, start: string) =>
+  JSON.stringify({ medarbeider, status: S_ID.homeOffice, start, regel: { frekvens: 'uke', intervall: 1, ukedager: [3], slutt: { type: 'antall', antall: 1 } } })
 
 const ny = (k: Kontekst, medarbeider: string, status: string | null) => ({ medarbeider, dato: k.dag, revisjon: null, status })
 const nyIKladden = (k: Kontekst) => ({ medarbeider: k.annen, dato: k.dag, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1 })
@@ -217,6 +223,25 @@ const INNGANGER: Record<string, Inngang> = {
     minste: 'planner',
     argumenter: (k) => [k.fagmiljo, k.publisering],
     endrer: ['publiseringer', 'vaktplaner'],
+  },
+  // #701 (A2): gjentakende statuser, på utprøving bare i testmiljøet. En kollega lager og endrer bare egne.
+  'personal_statusserier(fagmiljo uuid)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (s: unknown[]) => Array.isArray(s),
+    bareTestmiljo: true,
+  },
+  'personal_lagre_statusserie(fagmiljo uuid, serie jsonb, utelat jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, enGjentakelse(k.annen, addDays(iDag, 90)), null],
+    endrer: ['statusserier', 'oppforinger', 'endringer'],
+    bareTestmiljo: true,
+  },
+  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, fra date, ny jsonb, utelat jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.revisjon, addDays(iDag, 60), null, null],
+    endrer: ['statusserier', 'oppforinger', 'endringer'],
+    bareTestmiljo: true,
   },
 }
 
@@ -386,6 +411,8 @@ async function kode(person: string | null, sql: string, argumenter: unknown[]): 
 
 /** Leser det argumentene trenger i fagmiljøet, som den lokale administratoren, planleggeren og kollegaen. */
 async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, kollega: string, annen: string, medlem: string): Promise<Kontekst> {
+  // Først: serien endrer kalenderen, og dermed stempelet og revisjonene under.
+  const serie = await lagSerie(fagmiljo, admin, annen)
   const g = await grunnlag(p, admin, fagmiljo)
   const dag = dagene().prove
   const borteDag = dagene().borte
@@ -410,7 +437,19 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
     oppsett: { enhet: { timeZone: g.enhet!.timeZone, workYearStartMonth: g.enhet!.workYearStartMonth, hideWeekendsByDefault: g.enhet!.hideWeekendsByDefault }, regler: gjeldende },
     paaminnelsesversjon: (await p.kall<{ versjon: string }>(kollega, 'select public.personal_paaminnelser($1)', [fagmiljo])).versjon,
     stempel: (await p.kall<{ stempel: string }>(admin, 'select public.personal_virkningsgrunnlag($1)', [fagmiljo])).stempel,
+    serie,
   }
+}
+
+/** En gjentakende status for medarbeideren der funksjonen er på (testmiljøet); ellers en id som ikke finnes. */
+async function lagSerie(fagmiljo: string, admin: string, medarbeider: string): Promise<Kontekst['serie']> {
+  const sql = 'select public.personal_lagre_statusserie($1, $2, null)'
+  const args = [fagmiljo, enGjentakelse(medarbeider, addDays(iDag, 60))]
+  const feil = await p.feil(admin, sql, args)
+  if (feil?.code === 'P0002') return { id: crypto.randomUUID(), revisjon: 0 }
+  expect(feil).toBeNull()
+  const s = await p.kall<{ id: string; revisjon: number }[]>(admin, 'select public.personal_statusserier($1)', [fagmiljo])
+  return s.find((x) => (x as unknown as { medarbeider: string }).medarbeider === medarbeider)!
 }
 
 /** En publisering i dag og en ny kladd etterpå, så tilbaketrekking, Avbryt og publisering har gyldige revisjoner. */
@@ -488,6 +527,8 @@ beforeAll(async () => {
 
   // Sandkasse: testmiljøet, med de syntetiske medarbeiderne og «Vis som».
   await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal', $1, 'på', 'Testmiljø i testen')`, [p.S])
+  // #701: på for alle rollene her, ikke bare systemarkitektene (utprøvingen), så rollene prøves.
+  await p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-gjentakelser', $1, 'på', 'Testmiljø i testen')`, [p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
   await settPublisertTil(p, null)
   const gS = await grunnlag(p, 'arkitektB')
@@ -539,7 +580,8 @@ describe('funksjonene i kalenderen', () => {
         // Ingen fikk gjøre noe.
         expect(await avtrykk()).toEqual(for_)
         for (const [hvem, k] of Object.entries(svar)) {
-          if (hvem in m.roller) expect(k, `${hvem}: ${signatur}`).toBe('42501')
+          // Utenfor testmiljøet finnes en funksjon på utprøving ikke for noen.
+          if (hvem in m.roller) expect(k, `${hvem}: ${signatur}`).toBe(inngang.bareTestmiljo && navn === 'Q' ? 'P0002' : '42501')
           else expect(TILGANGSFEIL, `${hvem}: ${signatur} ga ${k}`).toContain(k)
         }
         // Den laveste rollen som skal ha den, kommer gjennom tilgangskontrollen (rullet tilbake).
