@@ -12,7 +12,7 @@ import { STANDARDKATEGORIER, type Aktivitetsforekomst } from '@delt/personal/akt
 import { Segmentvalg } from '../../personal/Segmentvalg'
 import { ALLE_KATEGORIER, Kategorivalg } from '../../personal/aktiviteter/Kategorivalg'
 import { Aktivitetsbeskrivelse, erAvkortet } from '../../personal/aktiviteter/Aktivitetsbeskrivelse'
-import { Aktivitetsrad, BESKRIVELSESLINJER } from '../../personal/aktiviteter/Aktivitetsrad'
+import { Aktivitetsrad, BESKRIVELSESLINJER, tidstekst } from '../../personal/aktiviteter/Aktivitetsrad'
 import { kategoriikon } from '../../personal/aktiviteter/visning'
 import { IKONNAVN } from '../../components/ikon/register'
 
@@ -214,10 +214,16 @@ describe('Aktivitetsrad over flere dager', () => {
       cleanup()
       return t
     }
-    expect(tid('2026-12-10')).toBe('fra 09:00')
-    expect(tid('2026-12-11')).toBe('hele dagen')
-    expect(tid('2026-12-12')).toBe('til 15:00')
-    // Uten dag: som før, tiden for den første dagen.
-    expect(tid()).toBe('fra 09:00')
+    expect(tid('2026-12-10')).toBe('Fra 09:00')
+    expect(tid('2026-12-11')).toBe('Hele dagen')
+    expect(tid('2026-12-12')).toBe('Til 15:00')
+    // Uten dag: tiden for den første dagen.
+    expect(tid()).toBe('Fra 09:00')
+  })
+
+  it('skriver tiden med liten forbokstav bare etter datoen', () => {
+    const f = forekomst({ fra: null, til: null })
+    expect(tidstekst(f)).toBe('Hele dagen')
+    expect(tidstekst(f, '2026-12-10')).toMatch(/, hele dagen$/)
   })
 })

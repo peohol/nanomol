@@ -2,8 +2,8 @@
  * Én forekomst i en liste (docs/personal-aktiviteter.md §10.2): fanen,
  * dagsvisningen, lista for en dag og panelene på forsiden (#701).
  *
- * Øverst kategoriens ikon, tittelen, et merke når den gjentas, og tiden (med
- * datoen når `visDato` er gitt); under beskrivelsen, fem linjer i en liste og
+ * Øverst kategoriens ikon, tittelen (over flere linjer når den er lang), et
+ * merke når den gjentas, og tiden (med datoen når `visDato` er gitt); under beskrivelsen, fem linjer i en liste og
  * tre i et kompakt panel (`kompakt`), med «Vis mer» når den er lengre. Bare
  * den øverste linjen åpner aktiviteten, så beskrivelsen kan utvides uten å
  * åpne den.
@@ -17,6 +17,12 @@ import { kategoriikon } from './visning'
 
 /** Så mange linjer av beskrivelsen vises før «Vis mer», i en liste og i et kompakt panel. */
 export const BESKRIVELSESLINJER = { liste: 5, kompakt: 3 } as const
+
+/** «I morgen, fra 09:00» med datoen foran, ellers «Fra 09:00» eller «Hele dagen». */
+export function tidstekst(f: Aktivitetsforekomst, visDato?: IsoDate, dag?: IsoDate): string {
+  const tid = aktivitetstid(f, dag ?? (visDato ? undefined : f.dato))
+  return visDato ? `${dato.relativ(f.dato, visDato)}, ${tid.toLowerCase()}` : tid
+}
 
 export interface AktivitetsradProps {
   forekomst: Aktivitetsforekomst
@@ -40,10 +46,7 @@ export function Aktivitetsrad({ forekomst: f, visDato, dag, onApne, kompakt }: A
         <KIkon navn={kategoriikon(f.kategori)} storrelse="ui" />
         <span className="aktivitetsrad__tittel">{f.tittel}</span>
         {f.gjentas ? <KIkon navn="gjenta" storrelse="ui" className="aktivitetsrad__gjentas" etikett="Gjentas" /> : null}
-        <span className="aktivitetsrad__tid">
-          {visDato ? `${dato.relativ(f.dato, visDato)}, ` : ''}
-          {aktivitetstid(f, dag ?? (visDato ? undefined : f.dato)).toLowerCase()}
-        </span>
+        <span className="aktivitetsrad__tid">{tidstekst(f, visDato, dag)}</span>
         <span className="kun-skjermleser">{f.kategori.navn}</span>
       </button>
       <Aktivitetsbeskrivelse tekst={f.beskrivelse} linjer={kompakt ? BESKRIVELSESLINJER.kompakt : BESKRIVELSESLINJER.liste} className="aktivitetsoppforing__beskrivelse" />
