@@ -1388,7 +1388,7 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
     }, 30_000)
   })
 
-  // Felles aktiviteter (#701, docs/personal-aktiviteter.md §9.5): en kommando låser serieraden den gjelder
+  // Felles aktiviteter (#701, docs/personal-aktiviteter.md §9.5): en kommando låser hele roten til serien den gjelder
   // (`personal.las_aktivitet`), så to endringer av den samme serien fra den samme revisjonen gir konflikt, og en
   // endring som venter på en tilgangsendring eller på at aktivitetene slås av, kontrolleres etter den.
   describe('når to endrer den samme aktiviteten, eller tilgangen endres, samtidig (#701)', () => {
@@ -1417,8 +1417,8 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall: 4 } },
       malgruppe: { type: 'alle' },
     })
-    const endreAktivitet = (bruker: string, serie: string, omfang: string, fra: string | null, tittel: string) =>
-      `${som(bruker)} select public.personal_endre_aktivitet(${S}, '${serie}', 1, '${omfang}', ${fra ? `'${fra}'` : 'null'}, '${JSON.stringify(aktiviteten(tittel, fra ?? dato))}');`
+    const endreAktivitet = (bruker: string, serie: string, omfang: string, fra: string | null, tittel: string, revisjon: number | string = 1) =>
+      `${som(bruker)} select public.personal_endre_aktivitet(${S}, '${serie}', ${revisjon}, '${omfang}', ${fra ? `'${fra}'` : 'null'}, '${JSON.stringify(aktiviteten(tittel, fra ?? dato))}');`
     const overforAktivitet = (bruker: string, serie: string, fra: string) =>
       `${som(bruker)} select public.personal_overfor_aktivitet(${S}, '${serie}', 1, '${fra}', '${KONTO.planlegger2}');`
     /** Segmentene: tittel, eier og revisjon, i rekkefølge. */
@@ -1475,6 +1475,22 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
         expect(psql(db, `select count(*) from personal.aktivitetslogg`), forst).toBe('2')
       }
     }, 60_000)
+
+    it('gir konflikt når to eiere endrer hver sin del av den samme serien fra den samme revisjonen (roten er låst)', async () => {
+      const { db, serie } = aktivitetsdatabase()
+      psql(db, `begin; ${overforAktivitet(KONTO.admin, serie, uker[2]!)} commit;`)
+      const revisjon = psql(db, `select max(revisjon) from personal.aktivitetsserier where fagmiljo_id = ${S}`)
+      const andre = psql(db, `select id from personal.aktivitetsserier where fagmiljo_id = ${S} and gyldig_fra is not null`)
+      const r = await samtidig(
+        db,
+        'read committed',
+        endreAktivitet(KONTO.planlegger1, serie, 'bare_denne', uker[0]!, 'Første', revisjon),
+        endreAktivitet(KONTO.planlegger2, andre, 'bare_denne', uker[3]!, 'Fjerde', revisjon),
+      )
+      expect(r.steg).toBe('PT409')
+      expect(psql(db, `select count(*) from personal.aktivitetsunntak`)).toBe('1')
+      expect(forekomster(db)).toBe([`${uker[0]} Første`, `${uker[1]} Fagmøte`, `${uker[2]} Fagmøte`, `${uker[3]} Fagmøte`].join(','))
+    }, 30_000)
 
     it('venter med eierens endring, og skjuler funksjonen når medlemskapet er avsluttet', async () => {
       const { db, serie } = aktivitetsdatabase()
