@@ -168,6 +168,10 @@ export async function behandleFordeling(foresporsel: Request, miljo: Miljo, opps
     if (!isRole(g.rolle) || !can(g.rolle, 'editCalendar')) throw new Avvist(403, 'Rollen din i kalenderen gir ikke tilgang til dette.')
     const kg = lesKalendergrunnlag({ rolle: g.rolle, svar: g }, fagmiljo)
     const tom = byggTilstand(kg, [])
+    // De gjentakende statusene skrives frem til horisonten nå, ikke først når pg_cron kommer til
+    // det, og et forslag forbi det som faktisk står, avvises (docs/personal-aktiviteter.md §9.4).
+    const dekning = f.handling === 'forslag' ? objekt(await kall(somBruker, 'personal_seriedekning', { fagmiljo })).dekning : null
+    const seriedekning = typeof dekning === 'string' && isIsoDate(dekning) ? dekning : null
 
     // Tidsrommet grunnlaget leses for, kontrollert før tjenesterollen brukes.
     const belastningsrom = f.handling === 'belastning' ? { fra: f.fra, til: f.til } : null
@@ -178,7 +182,7 @@ export async function behandleFordeling(foresporsel: Request, miljo: Miljo, opps
         if (feil) throw new Avvist(422, feil)
         return belastningsrom
       }
-      const periodefeil = allocationPeriodError(request.from, request.to, kg.iDag)
+      const periodefeil = allocationPeriodError(request.from, request.to, kg.iDag, seriedekning)
       if (periodefeil) throw new Avvist(422, periodefeil)
       return grunnlagstidsrom(tom, request, kg.iDag)
     }

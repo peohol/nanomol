@@ -276,9 +276,11 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_virkningsgrunnlag(fagmiljo uuid)': 'personal',
   'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)': 'personal',
   // #701 (A2): gjentakende statuser; i tillegg funksjonen `personal-gjentakelser`.
-  'personal_lagre_statusserie(fagmiljo uuid, serie jsonb, utelat jsonb)': 'personal',
-  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, fra date, ny jsonb, utelat jsonb)': 'personal',
+  'personal_lagre_statusserie(fagmiljo uuid, medarbeider uuid, deler jsonb, kilde jsonb, utelat jsonb)': 'personal',
+  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb)': 'personal',
   'personal_statusserier(fagmiljo uuid)': 'personal',
+  // #701 (A2): hvor langt de gjentakende statusene står, før fordelingen regner (uten funksjonen: null).
+  'personal_seriedekning(fagmiljo uuid)': 'personal',
   'mine_grupper()': 'gruppemyndighet',
   'mine_lesbare_fagmiljoer()': 'eier',
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).

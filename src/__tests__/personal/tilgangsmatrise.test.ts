@@ -103,8 +103,8 @@ interface Inngang {
 }
 
 /** Én forekomst, langt frem: rører ingen av dagene de andre prøvene bruker. */
-const enGjentakelse = (medarbeider: string, start: string) =>
-  JSON.stringify({ medarbeider, status: S_ID.homeOffice, start, regel: { frekvens: 'uke', intervall: 1, ukedager: [3], slutt: { type: 'antall', antall: 1 } } })
+const enGjentakelse = (start: string) =>
+  JSON.stringify([{ fra: start, anker: start, status: S_ID.homeOffice, regel: { frekvens: 'uke', intervall: 1, ukedager: [3], slutt: { type: 'antall', antall: 1 } } }])
 
 const ny = (k: Kontekst, medarbeider: string, status: string | null) => ({ medarbeider, dato: k.dag, revisjon: null, status })
 const nyIKladden = (k: Kontekst) => ({ medarbeider: k.annen, dato: k.dag, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1 })
@@ -231,17 +231,23 @@ const INNGANGER: Record<string, Inngang> = {
     svar: (s: unknown[]) => Array.isArray(s),
     bareTestmiljo: true,
   },
-  'personal_lagre_statusserie(fagmiljo uuid, serie jsonb, utelat jsonb)': {
+  'personal_lagre_statusserie(fagmiljo uuid, medarbeider uuid, deler jsonb, kilde jsonb, utelat jsonb)': {
     minste: 'planner',
-    argumenter: (k) => [k.fagmiljo, enGjentakelse(k.annen, addDays(iDag, 90)), null],
+    argumenter: (k) => [k.fagmiljo, k.annen, enGjentakelse(addDays(iDag, 90)), null, null],
     endrer: ['statusserier', 'oppforinger', 'endringer'],
     bareTestmiljo: true,
   },
-  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, fra date, ny jsonb, utelat jsonb)': {
+  'personal_endre_statusserie(fagmiljo uuid, serie uuid, forventet_revisjon bigint, deler jsonb, kilde jsonb, utelat jsonb)': {
     minste: 'planner',
-    argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.revisjon, addDays(iDag, 60), null, null],
+    argumenter: (k) => [k.fagmiljo, k.serie.id, k.serie.revisjon, '[]', null, null],
     endrer: ['statusserier', 'oppforinger', 'endringer'],
     bareTestmiljo: true,
+  },
+  // Uten funksjonen (Q) er svaret null og fordelingen virker som før; ingen serie er bak horisonten her.
+  'personal_seriedekning(fagmiljo uuid)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo],
+    svar: (d: { dekning: string | null }) => d.dekning === null || /^\d{4}-\d{2}-\d{2}$/.test(d.dekning),
   },
 }
 
@@ -443,8 +449,8 @@ async function lesKontekst(fagmiljo: string, admin: string, planlegger: string, 
 
 /** En gjentakende status for medarbeideren der funksjonen er på (testmiljøet); ellers en id som ikke finnes. */
 async function lagSerie(fagmiljo: string, admin: string, medarbeider: string): Promise<Kontekst['serie']> {
-  const sql = 'select public.personal_lagre_statusserie($1, $2, null)'
-  const args = [fagmiljo, enGjentakelse(medarbeider, addDays(iDag, 60))]
+  const sql = 'select public.personal_lagre_statusserie($1, $2, $3, null, null)'
+  const args = [fagmiljo, medarbeider, enGjentakelse(addDays(iDag, 60))]
   const feil = await p.feil(admin, sql, args)
   if (feil?.code === 'P0002') return { id: crypto.randomUUID(), revisjon: 0 }
   expect(feil).toBeNull()
