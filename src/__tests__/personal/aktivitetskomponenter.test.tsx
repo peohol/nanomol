@@ -200,3 +200,24 @@ describe('Aktivitetsrad', () => {
     expect((container.querySelector('.aktivitetsbeskrivelse__tekst') as HTMLElement).style.getPropertyValue('--linjer')).toBe('5')
   })
 })
+
+describe('Aktivitetsrad over flere dager', () => {
+  it('viser tiden for dagen raden står på', () => {
+    const f = forekomst({ dato: '2026-12-10', sluttdato: '2026-12-12', fra: 9 * 60, til: 15 * 60 })
+    const tid = (dag?: string) => {
+      const { container } = render(
+        <ul>
+          <Aktivitetsrad forekomst={f} onApne={() => {}} dag={dag} />
+        </ul>,
+      )
+      const t = container.querySelector('.aktivitetsrad__tid')!.textContent
+      cleanup()
+      return t
+    }
+    expect(tid('2026-12-10')).toBe('fra 09:00')
+    expect(tid('2026-12-11')).toBe('hele dagen')
+    expect(tid('2026-12-12')).toBe('til 15:00')
+    // Uten dag: som før, tiden for den første dagen.
+    expect(tid()).toBe('fra 09:00')
+  })
+})

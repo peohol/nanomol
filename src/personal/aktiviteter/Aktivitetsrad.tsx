@@ -23,11 +23,17 @@ export interface AktivitetsradProps {
   onApne: (f: Aktivitetsforekomst) => void
   /** Dagen lista gjelder: da står datoen relativt til den foran tiden. */
   visDato?: IsoDate
+  /**
+   * Dagen raden vises for (forsiden, dagsvisningen, lista for en dag): tiden
+   * gjelder den dagen, så en aktivitet over flere dager står med «Fra 09:00»
+   * den første, «Hele dagen» dagene imellom og «Til 15:00» den siste.
+   */
+  dag?: IsoDate
   /** I et kompakt panel (forsiden): tettere, og færre linjer av beskrivelsen. */
   kompakt?: boolean
 }
 
-export function Aktivitetsrad({ forekomst: f, visDato, onApne, kompakt }: AktivitetsradProps) {
+export function Aktivitetsrad({ forekomst: f, visDato, dag, onApne, kompakt }: AktivitetsradProps) {
   return (
     <li className="aktivitetsoppforing" data-kompakt={kompakt ? '' : undefined}>
       <button type="button" className="aktivitetsrad" onClick={() => onApne(f)}>
@@ -36,7 +42,7 @@ export function Aktivitetsrad({ forekomst: f, visDato, onApne, kompakt }: Aktivi
         {f.gjentas ? <KIkon navn="gjenta" storrelse="ui" className="aktivitetsrad__gjentas" etikett="Gjentas" /> : null}
         <span className="aktivitetsrad__tid">
           {visDato ? `${dato.relativ(f.dato, visDato)}, ` : ''}
-          {aktivitetstid(f, visDato ? undefined : f.dato).toLowerCase()}
+          {aktivitetstid(f, dag ?? (visDato ? undefined : f.dato)).toLowerCase()}
         </span>
         <span className="kun-skjermleser">{f.kategori.navn}</span>
       </button>
