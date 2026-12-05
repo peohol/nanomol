@@ -1,0 +1,801 @@
+# Nanomol: navnebytte og overgang til nanomol.no
+
+**Status:** N0, kartlegging og detaljert gjennomføringsplan, 05.12.2026,
+avgrenset samme dag til et raskt bytte i løpet av helgen (§5). Bare
+dokumentasjon: ingen kode, ingen migrasjon, og ingen endring i drift, DNS,
+autentisering eller eksterne prosjektnavn.
+**Grunnlag:** samleoppgaven [#720](https://github.com/peohol/ousfar/issues/720),
+som har de vedtatte rammene. **Eier:** OUSFAR Dev (`ansvar:dev`), ansvarlig
+systemarkitekt `peohol`. Delleveransene viser til #720 med `Refs`; den siste
+lukker den.
+
+Påstandene er merket:
+
+- **(V)** verifisert: lest i koden på `main` (`89f0021`) eller hentet
+  skrivebeskyttet fra tjenesten 05.12.2026, med sti, tjeneste eller kommando;
+- **(I)** ikke verifisert: kunne ikke undersøkes med tilgangen agentene har,
+  eller avhenger av en tjenestes oppførsel som først kan prøves i selve
+  steget. Hvert (I)-punkt har et akseptkriterium i planen som avgjør det.
+
+---
+
+## 0. Sammendrag
+
+**Navnebyttet er gjennomførbart på eksisterende infrastruktur, uten nye
+løpende kostnader og uten å flytte data.** Det er ingen teknisk sperre i
+koden eller tjenestene; det som krever omtanke, er rekkefølgen.
+
+De viktigste funnene, som justerer planen i #720:
+
+1. **Den gamle adressen må fortsette å svare på maskinkall.** Fem
+   arbeidsflyter, kurateringsagentene og eventuelle MCP-koblinger kaller
+   `https://ousfar.vercel.app/api/…` med `Authorization`. En omdirigering
+   ville fjerne den (nettlesere og `fetch` stripper hodet ved omdirigering til
+   en annen vert), og kallene ville feile. Gammel adresse skal derfor aldri
+   omdirigere `/api/*`; bare sidevisninger sendes videre, og først når den
+   nye adressen er verifisert (N3) (V, §4.1).
+2. **Installerte apper kan ikke flyttes automatisk.** Chromes
+   PWA-opprinnelsesflytting krever at gammel og ny adresse har samme
+   registrerbare domene; `ousfar.vercel.app` og `nanomol.no` har det ikke.
+   Bare Peder har installert appen; han installerer på nytt, logger inn og
+   slår på varsler selv. Alle andre sendes videre fra den gamle adressen
+   (V, §8).
+3. **Appnavnet er en del av to tekstprotokoller.** Appen gjenkjenner at et
+   medlemskap er avsluttet ved å lete etter setningen «Du har ikke lenger et
+   aktivt medlemskap i OUSFAR.» i svaret fra databasen og Edge-funksjonene
+   (`src/auth/tilgangsstans.ts`). Faner som fortsatt kjører en eldre versjon,
+   leter etter den gamle setningen, og det finnes ingen påvist øvre grense
+   for hvor lenge en slik fane lever. Derfor er setningen en **varig, intern
+   protokolltekst** som serveren alltid sender uendret, mens appen viser sin
+   egen tekst med Nanomol og aldri viser serverteksten rått (N1). Ellers
+   mister brukere med åpne faner den forståelige stengingen (V, §3.4).
+4. **Verktøyenes kliniske regler inneholder «OUSFAR» i tekst som er klinisk
+   godkjent med fingeravtrykk** (`src/verktoy/regler/godkjenning.ts`). En
+   tekstendring der ville oppheve godkjenningen. Den hører til OUSFAR Verktøy
+   og gjøres bare ved en ordinær regelrevisjon (V, §3.5).
+5. **Faginnholdet bruker «OUSFAR» i to betydninger:** dels om plattformen,
+   dels om laboratoriet (OUS Klinisk farmakologi). Det kan ikke erstattes
+   mekanisk; OUSFAR Fag avgjør ordlyden (V, §3.5). Fagteksten står bak
+   innloggingen og gjengis ikke her (`docs/kontrollorinstruks.md`).
+6. **Domenet ligger hos Gigahost og er parkert.** Det er ikke lagt til i
+   Vercel, har ingen e-postoppføringer og peker til Gigahosts parkeringsside.
+   Én operasjon fra Peder (bytte navnetjenere til Vercel, slik som for de
+   andre domenene hans) lar agentene gjøre resten av DNS-arbeidet (V, §4.3).
+7. **`nanomol.vercel.app` er tatt av et urelatert prosjekt.** Vercel-prosjektet
+   bør beholde det interne navnet `ousfar`; det vises ikke for brukerne, og en
+   omdøping gir ingen gevinst, men en risiko for den gamle adressen (V, §4.2).
+8. **Engangskode på e-post har ventet på avsenderdomenet**, og det er nå
+   `nanomol.no`. Alle 15 kontoene har i dag en intern, syntetisk e-postadresse
+   (`<brukernavn>@auth.ousfar.invalid`) og ingen ekte; Supabase har ingen
+   egen e-postleverandør satt opp. Innlogging med kode er en egen oppgave som
+   fortsatt er satt på vent, og den er ingen forutsetning for navnebyttet
+   (§7).
+
+**Byttet kan gjøres i løpet av en helg** (avgrensningen i §5): kode og navn
+(N1) og domenet (N2) parallelt, deretter selve byttet (N3) på under en time.
+Interne navn som repoet og prosjektene følger etter (N4) og forsinker ikke
+byttet.
+
+Peder trenger bare å gjøre noen få ting selv (§10): bytte navnetjenere hos
+Gigahost, slå av varsler i den gamle appen og installere den nye, og senere
+gi nytt navn til prosjektene i Claude og ChatGPT. Ingen avgjørelser trengs
+(§11).
+
+---
+
+## 1. Rammer og prinsipper
+
+Fra #720, gjentatt her fordi de styrer klassifiseringen:
+
+- **Samme plattform, nytt navn.** Repo-historikk, Issues, PR-er, permanente
+  ID-er, database, Supabase-prosjektreferanse, konti, data, fagmiljøer,
+  medlemskap, tilgangsregler, kliniske regler og godkjenninger beholdes.
+- **«Nanomol» i løpende tekst, `nanomol` i ordmerket**, ingen undertittel.
+- **Bare appnavnet byttes.** Fagmiljøet *OUS Klinisk farmakologi*,
+  analyttnavn og enheten nmol/nanomol endres ikke. Ingen global
+  søk-og-erstatt.
+- **Ingen nye kostnader, repoer, databaser eller prosjekter**, ingen
+  unødvendig flytting av data.
+- **Gammel adresse beholdes under vår kontroll**, for alltid.
+- **Pausede oppgaver** (#615, #656, PR #654, og innloggingsarbeidet som ble
+  satt på vent 15.11.2026) gjenopptas ikke av navnebyttet.
+
+Hver forekomst er klassifisert som:
+
+| Klasse | Betyr |
+| --- | --- |
+| **E** – endres | Brukerrettet navn, aktiv dokumentasjon eller adresse som skal peke til Nanomol |
+| **B** – beholdes | Stabil teknisk identifikator, protokoll, lagringsnøkkel, historisk referanse eller faglig/klinisk tekst som ikke skal endres av navnehensyn |
+| **O** – overgang | Begge navn eller adresser må virke en periode; den gamle fjernes senere eller aldri |
+
+---
+
+## 2. Metode: reproduserbare søk
+
+Kjørt på `main` `89f0021` (2508 filer i Git). Hvert søk kan kjøres på nytt
+for å kontrollere at kartleggingen fortsatt stemmer:
+
+```
+git grep -I -c -P 'OUSFAR'                   # 2220 linjer i 419 filer
+git grep -I -c -P 'ousfar'                   # 826 linjer i 281 filer
+git grep -I -n -P 'ousfar\.vercel\.app'      # 33 linjer i 23 filer
+git grep -I -n -P 'peohol/ousfar'            # 229 linjer i 51 filer
+git grep -I -n -P 'peohol/far\b'             # 10 linjer i 6 filer
+git grep -I -n -P '\bFAR\b'                  # 73 linjer i 24 filer
+git grep -I -n -i 'nanomol'                  # 1 linje: «nanomol/L» i testdata
+git grep -I -h -o -P "['\"\`](far|ousfar)[.:_-][A-Za-z0-9_.:-]*['\"\`]" -- src public api
+```
+
+Brukerrettet tekst er skilt fra kommentarer med
+`grep -v -P '^[^:]+:\d+:\s*(//|\*|/\*|#|--|<!--)'` over
+`src`, `public`, `api`, `middleware.ts`, `index.html` og `supabase/functions`
+uten testene: **172 kodelinjer**, hvorav 112 i verktøyene (72 i de kliniske
+reglene), 20 i kurateringsverktøyene og 40 i resten av appen (§3.1).
+
+Produksjonsdatabasen er søkt skrivebeskyttet (Management API,
+`database/query/read-only`) etter `ousfar`, `ousfar.vercel.app` og
+`peohol/far` i alle tekstkolonner i skjemaene `public`, `personal`, `intern`,
+`cypinfo`, `pubchem` og `bivirkninger`, og i kroppen til alle
+databasefunksjonene (`pg_proc.prosrc`). Skjemaet `kuratering` (213 MB) og de
+store datakildeskjemaene er ikke søkt, av hensyn til diskbelastningen
+(gratisplanen); de inneholder fagtekst i arbeid og importerte kildedata (I).
+
+---
+
+## 3. Kartlegging: repoet og databasen
+
+### 3.1 Appnavnet i brukerflaten (E)
+
+Disse bytter navn i N1. Gjennomgående: navnet står i dag i hver fil for seg;
+N1 samler det i én felles kilde (§6, N1 punkt 1).
+
+| Sted | Hva | Merknad |
+| --- | --- | --- |
+| `public/manifest.webmanifest` | `name`, `short_name` «OUSFAR»; `description` | Navnet under ikonet på Hjem-skjermen. `id` («./») endres ikke (§8) |
+| `index.html` | `<title>` «Kommentarverktøy for farmakologiske analyser», `description` | Utdatert beskrivelse; settes til Nanomol |
+| `src/components/konto/Port.tsx` | Ordmerket «OUSFAR», «OUSFAR er lukket …», «… etter at OUSFAR er oppdatert» | Ordmerket blir `nanomol`. Logomerket og ikonene har ingen tekst (V, `public/favicon.svg`, `Logomerke.tsx`) |
+| `document.title` i 7 komponenter | «… – OUSFAR» (`Stoffside`, `Sokeside`, `Stoffregisterside`, `Ukjentside`, `gruppedeler`, `Fortolkningsredigering`, og `Verktoyside`, som er Verktøys) | Én felles hjelper i stedet for 7 kopier |
+| `src/components/Oppdateringsmelding.tsx` | «En ny versjon av OUSFAR er klar» | |
+| `src/components/varsler/Enhetsvarsler.tsx`, `Uavklartevarsler.tsx` | Tre tekster om varsler i nettleseren | |
+| `src/components/chat/Chatvalg.tsx`, `konto/brukerroller.ts`, `konto/Redaktorer.tsx` | Forklaringstekster | `Redaktorer.tsx` nevner prosjektet «OUSFAR Fag» og følger prosjektnavnet (N4) |
+| `public/chatvarsler.js` | Varseltittelen `TITTEL = 'OUSFAR'` | Teksten «Du har et nytt varsel» står. `MERKE = 'ousfar'` er en intern tag og beholdes (B) |
+| `supabase/functions/_delt/enhetsvarsel.ts` | `FAST_VARSEL.tittel` | Samme som over, på serveren. `merke: 'ousfar'` beholdes |
+| `middleware.ts` | «Logg inn i OUSFAR for å bruke appen.» (401-svar) | |
+| `src/auth/klient.ts`, `src/faginnhold/lagring.ts` | «Si fra til den som drifter OUSFAR.» | |
+| `src/datakilder/status.ts` | Tre tekster i «Datakilder» | |
+| `supabase/functions/_delt/pasientopplysninger.ts` og `intern.krev_uten_personnummer` | «Pasientopplysninger er ikke tillatt i OUSFAR.» | Endres i appen og databasen samtidig; ingen kode leser teksten (V) |
+| `supabase/functions/_delt/profil.ts` og databasefunksjonene `intern.krev_aktivt_medlemskap`, `intern.medlemskapsavslag`, `intern.opprettelsesavslag`, `public.tildel_redaktoransvar` | «… aktivt medlemskap i OUSFAR.» | **Tekstprotokoll (O), §3.4** |
+| `public.handter_ny_auth_bruker` | «OUSFAR er lukket. Kontoer opprettes bare av en administrator.» | Bare ved forsøk på egenregistrering |
+| `intern.kontroller_redaktoransvar`, `public.tildel_redaktoransvar` | «… når OUSFAR Fag har avklart …» | Følger prosjektnavnet (N4) |
+| `src/faginnhold/cypinfokoblinger.ts` | «OUSFAR har ingen fagside for …» (2) | Teknisk forklaringstekst i Dev-kode |
+| `src/cypinfo/api.ts`, `src/farmakologiportalen/api.ts`, `src/kjemi/pubchem.ts` | `User-Agent: OUSFAR-datasynk/1.0 (+https://github.com/peohol/ousfar)` | Ingen kilde har tilgang knyttet til navnet (V, `docs/cypinfo-integrasjon.md`, `docs/farmakologiportalen.md`); kan endres i N4 |
+| `src/kuratering/*`, `src/kurateringsko/*`, `src/kuratorjobb/*`, `src/kuratorprotokoll/agentklient.ts` | 20 meldinger til agentene («… i OUSFAR», «OUSFAR svarte …») | Agentrettet; endres i N4 sammen med agentinstruksene |
+| `README.md` | Overskriften «# far» | |
+| `public.funksjoner.beskrivelse` (3 rader i produksjonen) | «(OUSFAR Personal)» | Prosjektnavn; følger N4 (migrasjon) |
+| GitHub-repoets `homepage` | `https://ousfar.vercel.app` | N4 |
+
+Fortolkningskommentarene som kopieres ut av appen, inneholder ikke appnavnet
+(V: ingen treff i kommentartabellene i `public`). Det finnes ingen e-postmaler
+i bruk (§4.4) og ingen eksport med appnavnet; utskrift bruker sidetittelen.
+
+### 3.2 Nettadresser (E/O)
+
+| Sted | Adresse | Klasse | Når |
+| --- | --- | --- | --- |
+| `.github/workflows/cypinfo-synk.yml`, `farmakologiportalen-synk.yml`, `verktoy-overvaking.yml` (`ADRESSE`) | `https://ousfar.vercel.app/api/…` | O | Til `nanomol.no` i N3, når den nye adressen er verifisert |
+| `.github/workflows/kurateringsko.yml`, `rydd-kuratorjobbgrener.yml` (`OUSFAR_KO_ADRESSE`) | `…/api/kuratering-ko` | O | N3; variabelnavnet beholdes |
+| `src/kuratorprotokoll/agentklient.ts` (`STANDARDADRESSE`), `scripts/kurateringsagent.ts` | `https://ousfar.vercel.app` | O | N3; `OUSFAR_ADRESSE` overstyrer fortsatt |
+| `src/__tests__/qa/trafikkvakt.ts` (`PRODUKSJONSVERTER`) | `['ousfar.vercel.app']` | O | N1 gjør koden klar; `nanomol.no` legges til i N3, etter verifiseringen i N2. Vernet er en hviteliste og avviser ukjente verter (V), så det er trygt i mellomtiden |
+| `src/direktelenker/mal.ts` (`malFraLenke`) | Godtar bare innlimte lenker fra **samme** opprinnelse | O | N1: godta begge produksjonsadressene, så gamle direktelenker i chat og diskusjoner fortsatt gjenkjennes |
+| `src/kuratering/modell.ts` (`agentadresser`), `direktelenker/mal.ts` (`fullLenke`) | `window.location.origin` | E | N3: bruk den kanoniske adressen på de to produksjonsadressene; lokalt og i forhåndsvisninger som i dag |
+| `supabase/config.toml` (`site_url`) | `https://ousfar.vercel.app` | E | Med engangskoden (§7); gjelder bare det lokale miljøet (V: fila rulles ikke ut til produksjonen) |
+| `.claude/skills/monografikurator`, `monografikontrollor` | `https://ousfar.vercel.app/#/kuratering/<gren>` | E | OUSFAR Fag (§3.5), etter N3 |
+| `docs/installasjon.md`, `docs/qa-testmiljo.md`, `docs/cypinfo-integrasjon.md` | Aktiv dokumentasjon | E | N1/N4 |
+| Rapporter i `docs/verktøy-*-rapport-*.md`, `docs/s4-pilotplan.md` | Hva som ble testet hvor og når | B | Historikk |
+| `src/__tests__/*` (8 filer) | Testdata og forventninger | E/B | Følger koden de tester |
+| `peohol/far` i tester og én migrasjon | Lenker i historiske endringsloggrader | B | GitHub omdirigerer (V for far → ousfar) |
+| `peohol/ousfar` i kode (`src/endringslogg/modell.ts` `REPO`, `scripts/nokkelside.ts`, `src/kuratering/endepunkt.ts`) og 34 dokumenter | Lenker til repoet | E | N4, samme dag som repoet får nytt navn; GitHub omdirigerer i mellomtiden |
+
+### 3.3 Stabile tekniske identifikatorer (B)
+
+Beholdes permanent. Å endre dem gir ingen synlig gevinst, men risiko for
+tap av data, brutte låser eller ugyldige godkjenninger.
+
+| Identifikator | Hvor | Hvorfor den står |
+| --- | --- | --- |
+| `auth.ousfar.invalid` | `supabase/functions/_delt/brukernavn.ts`, `public.intern_auth_domene()`; alle 15 kontoene (V) | Kobler brukernavn til Auth. Endring krever å skrive om e-posten til hver konto. Forsvinner naturlig med engangskode (§7) |
+| `ousfar.tilgangsgrunn`, `ousfar.tilgangsaktor`, `ousfar.startport`, `ousfar.regler` | Innstillinger i transaksjoner (V: 20+ databasefunksjoner) | Delt kontrakt mellom funksjonene og tilgangsloggen |
+| `hashtextextended('ousfar.tilgang' / 'ousfar.stillinger' / 'ousfar.direktemeldinger:…')` | Låser (V: 7 funksjoner) | En ny nøkkel i bare én funksjon ville gitt to låser og brutt serialiseringen |
+| `far.revisjonskilde`, `far.endre_thc_laste_deler` | Eldre innstillinger | Samme |
+| `ousfar-bivirkninger/1` | Importformatet (`bivirkninger.importfeil`, `supabase/maler/`) | Versjonert format |
+| `ousfar-verktoy-*` (regel-ID-er), `ousfar_vurdering` (grunnlagstype) | `src/verktoy/regler/*` | Del av fingeravtrykket og godkjenningene |
+| `ousfar/chatvarsel/topic/v1`, `ousfar/chatvarsler/enhet`, `…/eier` | `src/chatvarsler`, `_edge` | Domeneskiller i HMAC og lagringsnøkler for varslene |
+| `ousfar-chatvarsel-apne`, `ousfar:vis`, `ousfarFra`, `ousfarNr` | Meldinger og `history.state` | Interne protokoller mellom appens deler; en gammel fane og en ny tjenestearbeider må forstå hverandre |
+| `ousfar-mellomlager` (IndexedDB), `far:*`, `ousfar.oppdatering`, `ousfar.nylasting` (lokal lagring) | `src/auth/mellomlager.ts`, `src/domain/systemvalg.ts` m.fl. | Bundet til opprinnelsen uansett (§8); navnet betyr ingenting for brukeren |
+| `virtual:ousfar-endringer`, `virtual:ousfar-bygg` | Byggeverktøyet | Interne modulnavn |
+| `ousfar-kuratering` (MCP `serverInfo.name`) | `src/kuratering/endepunkt.ts` | En tilkoblet klient kan kjenne serveren på navnet |
+| OIDC-publikummet `ousfar` | `src/server/tilgang.ts` `GITHUB_OIDC.publikum`, `src/kurateringsko/grener.ts` `OIDC_PUBLIKUM`, `audience=ousfar` i to arbeidsflyter | Egen kontrakt mellom arbeidsflytene og serveren; repoet kjennes på `repository_id` 1325012593 (V) |
+| `ousfar-backup`, `ousfar-kopi-*` og de andre prefiksene i `src/drift/sikkerhetskopi/` | Backblaze-lageret og kopiene | Pauset (#615); navnebyttet rører det ikke |
+| `OUSFAR_TESTBRUKER`, `OUSFAR_TESTPASSORD`, `OUSFAR_KO_ADRESSE`, `OUSFAR_ADRESSE`, `OUSFAR_POSTGRES_URL` | Hemmeligheter og miljøvariabler | Å gi nytt navn krever å legge verdiene inn på nytt; navnene er usynlige |
+| Protokollteksten for avsluttet medlemskap («Du har ikke lenger et aktivt medlemskap i OUSFAR.») | Fire databasefunksjoner og `_edge/kontekst.ts`; gjenkjennes av `src/auth/tilgangsstans.ts` | Gamle faner kjenner bare denne setningen og har ingen øvre levetid; appen viser den aldri rått (§3.4) |
+| `project_id = "ousfar"` | `supabase/config.toml` | Bare navnet på det lokale miljøet |
+| `"name": "far"` | `package.json`, `package-lock.json` | Usynlig; endres ikke (versjonslogikken bruker fila) |
+| Etikettene `ansvar:*`, `status:pauset`, kontrollen «Prosjektansvar», regelsettet | GitHub | Uendret etter #720; bare visningsnavnene i `.github/prosjektansvar.json` endres |
+| Vercel-prosjektet `ousfar`, Supabase-referansen `jfzqowsmjtthpbipnxnf` | Tjenestene | §4.2 og §4.4 |
+
+### 3.4 Tekstprotokoller som krever overgang (O)
+
+1. **Avsluttet medlemskap.** `src/auth/tilgangsstans.ts` lytter på svar med
+   401/403 og stenger appen forståelig når teksten inneholder
+   `AVSLUTTET_MEDLEMSKAP` («Du har ikke lenger et aktivt medlemskap i
+   OUSFAR.»). Den samme teksten sendes fra fire databasefunksjoner og fra
+   `_edge/kontekst.ts`. Databasen avviser fortsatt, så tilgangen er sikker;
+   det som står på spill, er at brukeren ellers ser tomme sider og feil.
+   Migrasjonen og den nye appen rulles ikke ut atomisk, og en fane som var
+   åpen før N1, kjører den gamle koden til den lastes på nytt: at N1 er i
+   produksjon, oppdaterer ikke åpne faner (`Oppdateringsmelding.tsx` lar
+   gammel kode stå til brukeren oppdaterer eller et rolig øyeblikk
+   oppstår). **Krav:**
+   - N1 gjør gjenkjenningen uavhengig av appnavnet (gjenkjenner både den
+     gamle og den nye ordlyden, eller en navnefri kjerne), og skiller
+     *protokollteksten* serveren sender fra *visningsteksten* appen selv
+     viser (innloggingssiden).
+   - **Serveren beholder den gamle protokollteksten varig og uendret** i
+     databasefunksjonene og `_edge/kontekst.ts`, også etter N5. Den samme
+     databasen betjener gamle og nye klienter, og ingen målbar hendelse
+     garanterer at den siste gamle fanen er lukket; å bytte teksten gir
+     ingen synlig gevinst, men risiko for regresjon. Den står derfor i §3.3
+     sammen med de andre stabile identifikatorene.
+   - Appen viser sin egen tekst med Nanomol. Der appen viser en
+     feilmelding fra serveren, oversettes protokollteksten til
+     visningsteksten, så «OUSFAR» aldri vises til brukeren (N1, test).
+2. **Agentmeldinger** fra kurateringsendepunktene leses av agenter, ikke av
+   kode (V: ingen kode matcher dem), og kan endres fritt i N4.
+
+### 3.5 Faglig og klinisk innhold i andre prosjekters områder
+
+Disse endres **ikke** av Dev. De overleveres som egne Issues når N1 starter
+(§6), med avhengigheten til #720 skrevet ned.
+
+| Område | Omfang | Hvorfor ikke mekanisk | Mottaker |
+| --- | --- | --- | --- |
+| Verktøyenes kliniske regler (`src/verktoy/regler/*`, `k2kontroll.ts`, `kontrollgrunnlag.ts`, `tilleggsgrunnlag.ts`) | 72 kodelinjer («OUSFARs valg», «OUSFAR halverer …», «Ingen OUSFAR-regel») | Teksten inngår i regelens **fingeravtrykk** (`fingeravtrykk()` i `godkjenning.ts`); en endring gjør en klinisk godkjent regel ugodkjent til den er kontrollert og godkjent på nytt (V) | OUSFAR Verktøy (`ansvar:verktoy`): bare ved neste ordinære regelrevisjon, aldri som egen navneendring |
+| Verktøyenes UI-tekster (`src/components/verktoy/*`, `src/verktoy/sperrer.ts`, `tilgjengelighet.ts`, `dekning.ts`, `flyt/*`) | Om lag 40 linjer, f.eks. «OUSFAR Verktøy», «OUSFAR beregner bare etter regler …» | Verktøyenes UI eies av Verktøy (`docs/prosjektansvar.md` §1); noen tekster står i godkjente regelmerknader | OUSFAR Verktøy |
+| Faginnhold på fagsidene (`public.innholdselementer`: 12 elementer på 10 fagsider i produksjonen, hvert som publisert og utkast) Omtaler av laboratoriets egne målinger og vurderinger, og omtaler av funksjoner i plattformen (antall treff per kategori i søket, ingen gjengivelse av fagteksten) | Ordet betyr dels laboratoriet (OUS Klinisk farmakologi), dels plattformen. Faglig innhold endres bare gjennom kuratering (V) | OUSFAR Fag (`ansvar:fag`) |
+| Skillene og protokollene til Kurator, Kontrollør og Vaktmester (`.claude/skills/*`, `docs/kuratorprotokoll.md`, `docs/kontrollorinstruks.md`, `docs/kuratering-prosjekt.md`) | Navn og adresser | Eies av Fag (§1 i prosjektansvaret) | OUSFAR Fag, etter at N3 har flyttet adressen |
+| Personalfunksjonene | Bare kommentarer i koden (V: ingen brukerrettet forekomst i `src/personal` eller `_delt/personal`) | – | Ingen overlevering; Dev oppdaterer prosjektnavnet i felles dokumenter (N4) |
+
+### 3.6 Historikk (B)
+
+Beholdes slik den er, fordi den beskriver forholdene da den ble skrevet:
+
+- endringsloggen (`src/data/endringshistorikk.ts`, `src/data/endringer/*.json`,
+  47 linjer);
+- migrasjonene (78 filer), inkludert kildeangivelser som «via de statiske
+  fortolkningsreglene i OUSFAR» og «fortolkningskommentarene i FAR»;
+- revisjonskildene i databasen (`public.objektrevisjoner.kilde`, 342 rader;
+  `bivirkninger.kilder.importen`, 226 rader), innholdsendringer, tilgangslogg
+  og lenker til tidligere Actions-kjøringer;
+- rapporter, kontrollgrunnlag, kurateringsjournaler og planer for avsluttede
+  etapper i `docs/`, også `docs/ousfar-nasjonal-p0-kartlegging.md` (filnavnet
+  står, fordi andre dokumenter og Issues lenker til det);
+- tabellkommentarer i databasen («Idéer til OUSFAR …»), som oppdateres bare
+  når tabellen endres av andre grunner.
+
+### 3.7 Styringsdokumenter og agentinstrukser (E, N4)
+
+`AGENTS.md` (4), `docs/prosjektansvar.md` (23), `docs/prosjektinstrukser.md`
+(50), `docs/chatgpt-pr-kontrollstandard.md` (4), `.github/prosjektansvar.json`
+(prosjektnavn og beskrivelser, 8), `.claude/skills/utfor-oppgaver` («FAR»),
+`scripts/legemiddeldata-vakt-oppgave.md` og den aktive planlagte oppgaven
+«FEST-vakt: daglig kontroll» (§4.6). Etikettene og kontrollnavnene står;
+`prosjektetiketter.yml` oppdaterer beskrivelsene i GitHub når fila endres (V).
+Skjæringstidspunktet for kontrollen (`docs/prosjektansvar.md` §6, punkt 6) flyttes ikke av en endring i fila (V).
+
+### 3.8 Tester
+
+140 testfiler nevner `ousfar`/`OUSFAR`. De fleste er stabile identifikatorer
+eller historikk og står. Tester som kontrollerer brukerrettet tekst,
+adresser eller agentmeldinger (bl.a. `trafikkvakt.test.ts`,
+`kurateringsko.test.ts`, `kuratorjobbrydding.test.ts`,
+`cypinfo.test.ts`, `farmakologiportalen.test.ts`, `installasjon.test.ts` og
+komponenttestene for sidene i §3.1) endres i samme PR som koden. N1 får én
+ny test som holder brukerflaten fri for det gamle appnavnet (§6, N1).
+
+---
+
+## 4. Kartlegging: eksterne tjenester
+
+### 4.1 Hvem kaller den gamle adressen (V)
+
+| Kaller | Adresse | Autentisering | Følger omdirigering? |
+| --- | --- | --- | --- |
+| `cypinfo-synk.yml`, `farmakologiportalen-synk.yml` (Actions) | `POST /api/cypinfo`, `/api/farmakologiportalen-synk` | OIDC-token i `Authorization` | `curl` uten `-L` følger ikke; med `-L` faller hodet bort på ny vert |
+| `verktoy-overvaking.yml` | `/api/kildeovervaking` | System Bot-innlogging | Samme |
+| `kurateringsko.yml`, `rydd-kuratorjobbgrener.yml` | `/api/kuratering-ko` | OIDC | Samme |
+| Kurateringsagentene (`npm run kurator`/`kontrollor`) | `/api/kuratering` | Agentnøkkel i `Authorization` | `fetch` stripper `Authorization` ved omdirigering til ny opprinnelse |
+| MCP-koblinger (ChatGPT o.l.) | `/api/kuratering-mcp?nokkel=…` | Nøkkel i adressen | (I) Hvilke koblinger som fortsatt er satt opp, kan ikke ses fra repoet; ChatGPT-kontrolløren ble faset ut 19.10.2026 |
+| Vercels egne cron-jobber (`legemiddeldata-synk`, `pubchem-synk`) | Prosjektets produksjon | `CRON_SECRET` | Uavhengig av domenet (V, `vercel.json`) |
+| Supabase (Vault `chatvarsel_adresse`) | Edge-funksjonen i Supabase | Hemmelig utløser | Uavhengig av appens domene (V) |
+| Claude-miljøet «🧑🏻‍🔬 FAR» | `APP_URL=https://ousfar.vercel.app` | – | Brukes av QA-vernet og agenter; oppdateres i N3 |
+
+**Konsekvens:** `ousfar.vercel.app` beholdes som fullverdig produksjonsadresse
+for `/api/*` permanent. Vercel-domenet er knyttet til prosjektet så lenge det
+finnes og ikke fjernes (V: `ousfar.vercel.app` er prosjektets eneste domene
+i dag, uten omdirigering).
+
+### 4.2 Vercel (V)
+
+- Prosjekt `ousfar` i teamet «peohol's projects», region `arn1`,
+  sikkerhetshoder i `vercel.json`, innloggingsveggen i `middleware.ts`.
+  Domener: `ousfar.vercel.app` (produksjon) og de automatiske
+  `ousfar-peohols-projects.vercel.app` og `ousfar-git-main-…`.
+- Forhåndsvisningene er beskyttet med Vercel-innlogging for alt unntatt
+  egne domener (`ssoProtection: all_except_custom_domains`); `nanomol.no` blir
+  da offentlig tilgjengelig som produksjonsdomene, med den samme
+  innloggingsveggen i appen.
+- Miljøvariablene er Supabase-adressen og -nøklene og `CRON_SECRET`; ingen
+  av dem inneholder appens egen adresse.
+- `nanomol.no` er **ikke** lagt til teamet eller prosjektet. Teamets andre
+  domener bruker Vercels navnetjenere.
+- `nanomol.vercel.app` svarer med et annet, urelatert prosjekt
+  («Project & Formulation Manager»). **Beslutning (teknisk): Vercel-prosjektet
+  beholder navnet `ousfar`.** Navnet er usynlig for brukerne, `nanomol.vercel.app`
+  er uansett ikke ledig, og en omdøping kunne bare gitt risiko for den gamle
+  adressen (I: Vercels dokumentasjon sier ikke uttrykkelig hva som skjer med
+  `<gammelt navn>.vercel.app` ved omdøping).
+- Egne domener og Vercel DNS koster ingenting ekstra (V for de fire andre
+  domenene i teamet).
+
+### 4.3 Domenet og DNS (V)
+
+- `nanomol.no` har navnetjenerne `ns1–3.gigahost.no`, A-oppføringer for
+  `nanomol.no` og `www` til Gigahosts parkeringsside, og **ingen** MX-, TXT-,
+  AAAA- eller CAA-oppføringer. Det er altså ingen e-post eller annen bruk som
+  må tas vare på.
+- (I) Agentene har ingen tilgang til Gigahost. Registraren og innehaveren
+  kan ikke leses ut av DNS.
+- **Anbefalt:** Peder bytter navnetjenerne til `ns1.vercel-dns.com` og
+  `ns2.vercel-dns.com`, som for de andre domenene sine. Da kan agentene legge
+  inn og kontrollere alle oppføringer (nettstedet, `www`, og senere e-post)
+  gjennom Vercel, og alt er dokumentert ett sted. Alternativet er at Peder
+  legger inn oppføringene Vercel oppgir, hos Gigahost, og gjør det på nytt for
+  e-posten; det gir flere manuelle operasjoner.
+
+### 4.4 Supabase (V)
+
+- Prosjekt `jfzqowsmjtthpbipnxnf`, **visningsnavn `far`**, `eu-north-1`,
+  gratisplan. Egendefinert domene for Supabase krever Pro og brukes ikke;
+  `…supabase.co` beholdes.
+- **Auth i produksjonen:** `site_url = http://localhost:3000` (standardverdien)
+  og tom liste over tillatte omdirigeringsadresser; registrering av, passord
+  med minstelengde 6, TOTP på men ingen faktorer, **ingen egen
+  e-postleverandør** (SMTP er ikke satt), e-postgrense 2 i timen, kode på 8
+  tegn med 1 times levetid, standardmalene på engelsk. Passordinnloggingen
+  bruker ingen av adressene, så de spiller ingen rolle i dag.
+- 15 kontoer, alle med `@auth.ousfar.invalid` (V, telling uten personopplysninger).
+- Edge-funksjoner: `chatvarsel`, `chatvarsel-utsending`, `nytt-passord`,
+  `sett-rolle`, `opprett-bruker`, `fullfor-oppsett`. Ingen av dem har en
+  liste over tillatte opprinnelser (CORS styres av `withSupabase`).
+- Hemmeligheter (bare navn): `CHATVARSEL_VAPID_OFFENTLIG`, `…_PRIVAT`,
+  `CHATVARSEL_KONTAKT` (kontaktadressen push-tjenestene ser, i dag appens
+  adresse etter `docs/chatvarsler.md`), `CHATVARSEL_UTLOSER`,
+  `CHATVARSEL_EMNENOKKEL` og Supabases egne. Vault: `chatvarsel_adresse`,
+  `chatvarsel_utloser`.
+- Cron i databasen: `enhetsvarsler` (hvert minutt) og
+  `personal-statusserier` (hver time). Ingen av dem bruker appens adresse.
+- `public.pushabonnementer` har ingen kolonne for hvilken adresse
+  abonnementet ble laget fra. 05.12 er det 2 abonnementer, begge på Peders
+  konto, fra to push-tjenester (V, aggregert telling uten
+  personopplysninger). Det trengs derfor ingen slik kolonne (§5, N3).
+
+### 4.5 GitHub (V der ikke annet står)
+
+- Repo `peohol/ousfar`, `repository_id` 1325012593, offentlig, `homepage`
+  `https://ousfar.vercel.app`, ingen GitHub Pages.
+- Regelsettet «Prosjektansvar» krever statusen «Prosjektansvar» på
+  standardgrenen; det refererer ikke repoets navn.
+- Arbeidsflytene refererer hemmelighetene `SUPABASE_ACCESS_TOKEN`,
+  `SUPABASE_DB_PASSWORD`, `OUSFAR_TESTBRUKER`, `OUSFAR_TESTPASSORD`, `B2_*`,
+  `KOPI_*` og miljøene `produksjon`, `kuratortest` og `backup`. Ingen av dem
+  inneholder repoets navn. (I) Hemmeligheter, miljøer, webhooks og
+  GitHub-apper kan ikke listes gjennom agentenes tilgang.
+- `githubkrav` (`src/server/tilgang.ts`) bygger den forventede
+  `workflow_ref` av repoet tokenet selv oppgir, og kjenner repoet på ID-en.
+  Et nytt reponavn bryter derfor ikke OIDC-kontrollen. Lærdom fra
+  omdøpingen far → ousfar 19.10.2026: den gang sjekket koden navnet, og alle
+  OIDC-jobbene fikk 401 til PR #254 var ute.
+- (I) Vercels Git-kobling og Claude-/ChatGPT-koblingene: Claude-tråder som
+  bare hadde det gamle reponavnet, fikk 403 etter forrige omdøping og måtte
+  legge til det nye. Det må prøves igjen etter omdøpingen (N4).
+
+### 4.6 Agentprosjekter og planlagte jobber
+
+- Claude-prosjektene OUSFAR Dev, Fag, Verktøy og Personal (for Peder og Max)
+  og ChatGPT-prosjektene med de samme navnene. Instruksene står i
+  `docs/prosjektinstrukser.md` og limes inn av systemarkitektene. (I) Agentene
+  kan ikke gi nytt navn til prosjektene eller endre prosjektinnstillingene.
+- Aktiv planlagt oppgave i dette prosjektet: «FEST-vakt: daglig kontroll»
+  (07.07 norsk tid), med repoet og navnet i teksten. To eldre er avslått.
+  Agentene kan oppdatere teksten.
+- Claude-miljøet «🧑🏻‍🔬 FAR» har `APP_URL=https://ousfar.vercel.app`.
+
+### 4.7 E-post og push
+
+- **E-post:** Supabase sender ingen e-post i dag. Peders eksisterende
+  Resend-konto (brukt for fire andre domener) har ledig kapasitet for flere
+  domener og sendinger innenfor planen den alt har (V); `nanomol.no` er ikke
+  lagt til der. Supabases innebygde e-post sender bare til medlemmer av
+  Supabase-organisasjonen og høyst noen få i timen, og er ikke ment for
+  drift ([Supabase: Auth SMTP](https://supabase.com/docs/guides/auth/auth-smtp)).
+- **Push:** abonnementene er knyttet til nettleserens push-tjeneste og
+  tjenestearbeideren på opprinnelsen, ikke til appens domene. VAPID-nøklene
+  kan beholdes; bare kontaktadressen (`CHATVARSEL_KONTAKT`) bør vise til den
+  nye adressen (N3).
+- **Backblaze:** ikke undersøkt videre; pauset og urørt (#615).
+
+---
+
+## 5. Det som endrer rekkefølgen i #720
+
+**Avgrensning 05.12.2026 (systemarkitekten, gjennom kontrollen av denne
+PR-en):** bare Peder har installert appen, og ingen brukere har arbeid i
+gang i helgen. Målet er et raskt, samlet navne- og domenebytte i løpet av
+helgen, ikke en lang overgang for en stor brukergruppe. Planen er derfor den
+minste forsvarlige: ingen ventetid på 30 dager, ingen lang parallell drift
+for nettleserbrukere, ingen omfattende flytteside, ingen overføring av
+lokal nettlesertilstand eller av bevarte utkast, og ingen egen modell for
+hvilken adresse push-abonnementene kommer fra. Sikkerhetskontroller,
+kliniske godkjenninger, personvern, data og drift svekkes ikke.
+
+| Funn | Følge for planen |
+| --- | --- |
+| Gammel adresse må tjene `/api/*` for alltid (§4.1) | Den gamle adressen sender bare sidevisninger videre (307, med stien; fragmentet etter `#` følger med i nettleseren), aldri `/api/*`, og først når den nye er verifisert (N3) |
+| Domenet må verifiseres før det betros (funn 5 i kontrollen) | Domenet (N2) går parallelt med koden (N1), men ingen innlogging, QA-innlogging eller flytting av maskinkall før N2 er verifisert uten innloggingsdata |
+| Tekstprotokollen for avsluttet medlemskap (§3.4) | Serveren beholder den gamle teksten varig som intern kontrakt; N1 gjør gjenkjenningen navneuavhengig og viser den aldri rått. Ingen venting |
+| Kliniske regeltekster med fingeravtrykk og tvetydig fagtekst (§3.5) | Overlevering til Verktøy og Fag; navnebyttet venter ikke på dem |
+| Vercel-prosjektet omdøpes ikke (§4.2) | Utgår |
+| To push-abonnementer i produksjonen, begge Peders (V, aggregat 05.12) | Engangsovergang i N3: Peder slår av varsler i den gamle appen før byttet; eventuelle gjenværende gamle rader fjernes før nye opprettes. Uendret RPC-kontrakt og kontobinding |
+| Ingen PWA-flytting mellom ulike domener (§8) | Peder avinstallerer den gamle og installerer den nye selv; omdirigeringen tar alle andre |
+| Interne navn (repo, Supabase, prosjekter) er kosmetiske | Egen oppfølging etter helgen (N4); byttet venter ikke på dem |
+| Engangskode venter på avsenderdomenet (§7) | Ingen forutsetning for byttet; egen oppgave |
+
+---
+
+## 6. Gjennomføringsplan
+
+Hvert steg er én PR (eller en avgrenset driftsoperasjon) til ordinær
+ChatGPT-kontroll med `Refs #720`, bortsett fra det siste, som har
+`Closes #720`. Kodeendringer følger AGENTS.md (`npm test`, `npm run build`,
+én føring i endringsloggen). Ordinære migrasjoner rulles ut av Actions.
+Produksjonsprøving er avgrenset etter `docs/qa-testmiljo.md`.
+
+```
+N1 (kode og nytt navn) ─────────────┐
+                                    ├──► N3 (byttet, helgen) ──► N4 (interne navn, etter helgen) ──► N5
+N2 (domenet, Peder + agent) ────────┘
+Overleveringer til Verktøy og Fag: uavhengige, blokkerer ikke
+```
+
+N1 og N2 kan forberedes i hver sin tråd samtidig. N3 er det eneste steget
+som må skje i en bestemt rekkefølge, og det tar under en time.
+
+### N1 – Kode og nytt navn (én PR, ingen ny adresse ennå)
+
+**Avhengighet:** ingen. Virker på `ousfar.vercel.app` alene.
+
+1. Én felles kilde for identiteten, f.eks. `src/identitet.ts` (og en speilet
+   konstant i `supabase/functions/_delt/` der serveren trenger den):
+   appnavnet, ordmerket, den kanoniske adressen og de to kjente
+   produksjonsadressene. Den kanoniske adressen er fortsatt
+   `https://ousfar.vercel.app` til N3.
+2. Alle brukerrettede forekomster i §3.1 som eies av Dev, gjennom den felles
+   kilden: manifest (`name`, `short_name` «Nanomol», beskrivelse),
+   `index.html`, sidetitler (én hjelper), ordmerket `nanomol` på
+   innloggingssiden, varseltittelen i `chatvarsler.js` og
+   `_delt/enhetsvarsel.ts`, meldinger, `middleware.ts`, `README.md` og aktiv
+   brukerdokumentasjon. Eksisterende stil beholdes; ingen ny designoppgave.
+3. Migrasjon som erstatter meldingene i databasefunksjonene i §3.1
+   (`create or replace` med uendret logikk), **unntatt protokollteksten for
+   avsluttet medlemskap**, som står varig (§3.4); test som sammenligner med
+   `_delt/profil.ts`. Edge-funksjonene rulles ut automatisk.
+4. `tilgangsstans.ts` gjenkjenner avsluttet medlemskap uavhengig av
+   appnavnet; protokollteksten skilles fra visningsteksten, og der appen
+   viser en feilmelding fra serveren, vises visningsteksten (test).
+5. `malFraLenke` godtar lenker fra de to kjente produksjonsadressene og den
+   aktuelle opprinnelsen, så gamle direktelenker i chat og diskusjoner
+   gjenkjennes etter byttet.
+6. **QA-vernet: støtte, ikke aktivering.** `PRODUKSJONSVERTER` forblir
+   `['ousfar.vercel.app']`; koden og avvisningstestene (port, brukerinfo,
+   falske suffikser, `www`) prøves også for `nanomol.no`. Den eksakte
+   opprinnelseskontrollen ved innloggingen og `PRODUKSJONSGRENSER` er
+   uendret.
+7. En test som holder brukerflaten fri for «OUSFAR», med de bevisste
+   unntakene listet (protokollteksten, verktøyenes tekster, historikk).
+8. Én føring i endringsloggen (MINOR, «OUSFAR heter nå Nanomol»).
+9. **Overleveringer**, opprettet samtidig: **OUSFAR Verktøy**
+   (`ansvar:verktoy`): UI-tekstene i §3.5, regeltekstene bare ved neste
+   ordinære regelrevisjon; **OUSFAR Fag** (`ansvar:fag`): de 12 fagelementene
+   og navn og adresse i skillene og protokollene etter N3.
+
+**Akseptkriterier:** alle tester grønne; appen heter Nanomol på den gamle
+adressen; brukere med avsluttet medlemskap får fortsatt den forståelige
+stengingen, også fra en eldre fane (test med den gamle teksten).
+**Risiko:** lav. **Tilbakerulling:** revert-PR; migrasjonen kan følges av en
+ny som setter tekstene tilbake.
+
+### N2 – Domenet (drift, parallelt med N1)
+
+1. **Peder** bytter navnetjenere hos Gigahost (§10, punkt 1). Før det legger
+   agenten `nanomol.no` til teamet i Vercel og henter de nøyaktige kravene
+   til verifisering.
+2. Agenten legger `nanomol.no` til prosjektet `ousfar` som
+   produksjonsdomene uten omdirigering, og `www.nanomol.no` med omdirigering
+   (308) til `nanomol.no`. Vercel utsteder sertifikatene.
+3. **Verifisering uten innloggingsdata:** domenet er verifisert og knyttet
+   til prosjektet `ousfar` (Vercel API); sertifikatet gjelder `nanomol.no`;
+   verten tjener den samme produksjonsutrullingen som `ousfar.vercel.app`
+   (samme utrullings-ID og byggemerke); de samme sikkerhetshodene; veggen
+   gir 401 på `/assets/*` uten økt; `/api/*` avviser kall uten gyldig token.
+
+Supabase Auths adressefelt (`site_url`, tillatte omdirigeringer) brukes ikke
+av passordinnloggingen og endres først med engangskoden (§7).
+
+**Akseptkriterier:** alle punktene i 3 bestått og skrevet i #720.
+**Risiko:** feil i DNS gir bare at den nye adressen ikke svarer; den gamle
+berøres ikke. **Tilbakerulling:** fjern domenet fra prosjektet, eller sett
+navnetjenerne tilbake hos Gigahost.
+
+### N3 – Byttet (én PR og en kort rekkefølge, i helgen)
+
+**Avhengighet:** N1 i produksjon og N2 verifisert.
+
+1. **Peder, før PR-en slås sammen:** slår av varsler i den gamle appen på
+   PC og telefon (bryteren i ⚙-panelet). Det fjerner abonnementet både i
+   nettleseren og på serveren, med dagens kontrakt.
+2. **PR-en:**
+   - `nanomol.no` i `PRODUKSJONSVERTER` (QA-vernet), med resultatene fra N2;
+   - den kanoniske adressen blir `https://nanomol.no`: lenker som kopieres
+     (direktelenker, agentadressene) peker dit når appen kjører på en av de
+     to produksjonsadressene; lokalt og i forhåndsvisninger brukes den
+     aktuelle opprinnelsen som i dag;
+   - **videresending** i `vercel.json`: forespørsler til verten
+     `ousfar.vercel.app` som ikke begynner med `/api/`, sendes midlertidig
+     (307) til `https://nanomol.no` med stien og spørringen; fragmentet
+     etter `#` følger med i nettleseren. Test som leser regelen og
+     bekrefter unntaket for `/api/`. Tjenestearbeideren (`chatvarsler.js`)
+     har ingen `fetch`-behandling (V), så den hindrer ikke videresendingen;
+   - maskinkallene til den nye adressen: `ADRESSE` i `cypinfo-synk.yml`,
+     `farmakologiportalen-synk.yml` og `verktoy-overvaking.yml`,
+     `OUSFAR_KO_ADRESSE` i `kurateringsko.yml` og
+     `rydd-kuratorjobbgrener.yml`, og `STANDARDADRESSE` i agentklienten.
+     Variabelnavn og OIDC-publikum står. Den gamle adressen svarer
+     fortsatt på `/api/*`, så et kall som ikke er flyttet, virker;
+   - én føring i endringsloggen med varsel: «Nanomol har ny adresse:
+     nanomol.no. Logg inn der; installer appen på nytt og slå på varsler
+     igjen.» Dette er beskjeden til brukerne.
+3. **Etter utrullingen (agenten):** kontroll uten innloggingsdata: en side
+   på den gamle adressen gir 307 til samme sti på `nanomol.no`;
+   `/api/*` på den gamle adressen gir fortsatt 401/405 og ingen
+   videresending. Deretter én avgrenset QA-innlogging på `nanomol.no` med
+   System Bot i Sandkasse og én direktelenke med `#/…`. Én manuell kjøring
+   av hver synkronisering og av kurateringskøen. `CHATVARSEL_KONTAKT` og
+   `APP_URL` i Claude-miljøet settes til `https://nanomol.no`.
+4. **Push før nye abonnementer (agenten):** en skrivebeskyttet telling
+   (aggregat) av abonnementene som er opprettet før byttet. Står det igjen
+   noen (en enhet som ikke ble slått av), fjernes nøyaktig de radene med en
+   migrasjon som sletter rader med `opprettet_kl` før et fast tidspunkt
+   skrevet inn i migrasjonen, så et nytt abonnement aldri kan rammes, uansett
+   når migrasjonen kjører. Ingen utlogging; ingen endring i
+   `lagre_pushabonnement` eller kontobindingen.
+5. **Peder:** lukker den gamle appen, avinstallerer den, installerer
+   Nanomol fra `nanomol.no` på PC og telefon, logger inn og slår på
+   varsler. Agenten bekrefter med en ny telling at bare de nye
+   abonnementene står, og Peder bekrefter at et varsel kommer én gang.
+
+**Akseptkriterier:** `nanomol.no` viser appen med samme data og
+tilgangsregler; sidevisninger på den gamle adressen kommer fram på riktig
+side på den nye; alle maskinkall og planlagte jobber er grønne; Peder har
+appen og varsler fra `nanomol.no`, uten dobbeltvarsler.
+**Risiko:** en gammel fane som står åpen, kan synkronisere et gammelt
+abonnement på nytt; derfor lukker Peder den først, og tellingen i punkt 5
+avslører det. **Tilbakerulling:** revert-PR (videresendingen og
+adressene forsvinner, den gamle adressen er appen igjen); slettede
+push-abonnementer opprettes på nytt ved å slå på varsler.
+
+### N4 – Interne navn og agentprosjekter (etter helgen, blokkerer ikke)
+
+1. **Repoet:** `peohol/ousfar` får navnet `peohol/nanomol` (agenten prøver
+   gjennom GitHubs API; ellers Peder, §10). Samme dag: PR med lenkene i
+   §3.2 og §3.7, `homepage` til `https://nanomol.no`, `User-Agent` i
+   synkroniseringene, og teksten i den planlagte oppgaven «FEST-vakt».
+   Kontroller: et push gir en Vercel-utrulling; en PR får «Prosjektansvar»;
+   en manuell OIDC-kjøring (Farmakologiportalen) lykkes; en Claude-tråd når
+   repoet; den gamle repoadressen omdirigerer. Ingen nytt repo får hete
+   `peohol/ousfar`, så omdirigeringen står.
+2. **Supabase:** visningsnavnet `far` blir `nanomol` (agenten gjennom
+   Management API om det tillates, ellers Peder). Referansen, databasen,
+   nøklene og adressen er uendret.
+3. **Prosjektnavnene:** «Nanomol Dev/Fag/Verktøy/Personal» i
+   `.github/prosjektansvar.json`, `docs/prosjektansvar.md`,
+   `docs/prosjektinstrukser.md`, `AGENTS.md`, `funksjoner.beskrivelse`
+   (migrasjon), `Redaktorer.tsx`, agentmeldingene og databasetekstene som
+   nevner «OUSFAR Fag». Etikettene, kontrollnavnet og assignees står.
+   **Peder og Max** gir nytt navn til prosjektene i Claude og ChatGPT og
+   limer inn instruksene (§10).
+4. Øvrig aktiv dokumentasjon (`docs/qa-testmiljo.md`,
+   `docs/cypinfo-integrasjon.md` m.fl.).
+
+**Akseptkriterier:** GitHub-koblingene virker under det nye navnet; alle
+planlagte jobber grønne. **Risiko:** en kobling som følger reponavnet, som
+brøt ved forrige omdøping. **Tilbakerulling:** repoet kan få det gamle
+navnet igjen; Supabase-navnet er bare et visningsnavn.
+
+### N5 – Sluttkontroll (`Closes #720`)
+
+**Avhengighet:** N3 og N4. Protokollteksten for avsluttet medlemskap endres
+ikke (§3.4). En rapport i dette dokumentet (nytt avsnitt) med:
+
+- innlogging og veggen, brukere og fagmiljøer, installasjon og oppdatering,
+  lokal lagring, push, direktelenker, kliniske verktøy med uendret output
+  (de eksisterende kliniske testene), kurator og kontrollør, alle
+  synkroniseringer, Actions og PR-kontrollen, de planlagte jobbene og at
+  sikkerhetskopiens kode og formater er uendret (uten å aktivere den);
+- at ingen aktiv Dev-flate viser det gamle navnet, og status for
+  overleveringene til Verktøy og Fag;
+- listen over bevisst beholdte navn (§3.3, §3.6);
+- at det ikke er kommet nye løpende kostnader.
+
+---
+
+## 7. Samordning med innlogging med engangskode på e-post
+
+Innlogging med en kode på e-post for alle (tiltak 7e i
+`docs/s4-pilotplan.md`) ble valgt 15.11.2026 og venter på at avsenderdomenet
+er avklart. Det er satt på vent og gjenopptas ikke av navnebyttet. Det
+navnebyttet avgjør, er rekkefølgen:
+
+- **Ingen forutsetning:** byttet (N3) går med passordinnloggingen som i
+  dag. Brukerne logger inn på nytt på `nanomol.no` uansett (§8); med så få
+  brukere er en ny innlogging senere, når engangskoden kommer, ingen
+  vesentlig ulempe.
+- **Det engangskoden trenger, og som ikke er en del av navnebyttet:**
+  1. en ekte e-postadresse per konto (i dag har alle 15 bare den interne
+     adressen), lagt inn og bekreftet uten å endre bruker-ID-en eller
+     medlemskapene;
+  2. avsender på `nanomol.no` gjennom en eksisterende e-posttjeneste
+     (Peders Resend-konto har plass, uten nye kostnader), med SPF, DKIM og
+     DMARC i DNS (enkelt når navnetjenerne er hos Vercel, N2);
+  3. egendefinert SMTP i Supabase Auth, norske maler med **bare koden**
+     (ingen lenke, så Supabase-adressen og omdirigeringene ikke spiller
+     inn), og en avveining av databehandleren under oppfølgingsplanen for
+     personvern (#671);
+  4. at koblingen brukernavn ↔ Auth (`auth.ousfar.invalid`) fases ut, og
+     tester for hver privilegert inngang.
+- **Skillet:** navne-PR-ene endrer ikke innloggingen, og
+  engangskode-PR-ene endrer ikke navnet. De testes hver for seg. Samme
+  bruker-ID og medlemskap bevares i begge.
+
+**Anbefaling:** navnebyttet gjennomføres i helgen uten engangskoden.
+Engangskoden gjenopptas bare etter en uttrykkelig bestilling; Supabase
+Auths adressefelt (`site_url`, tillatte omdirigeringer) settes til
+`nanomol.no` i den oppgaven.
+
+---
+
+## 8. Installerte apper, økter, lokal lagring og push
+
+- **Installerte apper (PWA):** identiteten (`id`, `start_url`, `scope`) er
+  knyttet til opprinnelsen. Chromes flytting av installerte apper krever at
+  begge adressene har samme registrerbare domene
+  ([Chrome: Migrating the origin of an installed web app](https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/migrate-web-app-origin));
+  `vercel.app` står på listen over offentlige suffikser, så
+  `ousfar.vercel.app` og `nanomol.no` er ulike nettsteder (V). Bare Peder har
+  installert appen (05.12); han installerer på nytt selv (N3 punkt 5).
+- **Økten** ligger i en informasjonskapsel for verten
+  (`sb-<ref>-auth-token`, lest av `middleware.ts`) og i nettleserens lager.
+  Den følger ikke med til en ny vert og overføres ikke; brukerne logger inn
+  på nytt på `nanomol.no`. Ingen automatisk utlogging, verken lokalt eller
+  globalt.
+- **Lokal lagring:** tema, «Reduser bevegelse», måleenhet og THC-visning
+  lagres også på kontoen og følger med (V, `konto:` i
+  `src/domain/systemvalg.ts`, `src/enheter/Maleenhet.tsx`,
+  `src/domain/thcPlot.ts`). Visningen av hurtigtaster (`far:hurtigtaster`) og
+  de sist brukte spesialtegnene (`far:spesialtegn.*`) settes på nytt; de
+  overføres ikke. Mellomlageret (`ousfar-mellomlager`) bygges opp igjen.
+  Bevarte utkast fra en oppdatering (`useBevart`) overføres ikke; byttet
+  gjøres når ingen har arbeid i gang.
+- **Push** slås på igjen på den nye adressen. Dobbeltvarsler unngås ved at
+  de gamle abonnementene fjernes før de nye opprettes (N3 punkt 1 og 4).
+
+---
+
+## 9. Den gamle adressen
+
+`ousfar.vercel.app` er en del av prosjektet så lenge prosjektet og domenet
+står, og ingen andre kan ta den da. Planen:
+
+| Periode | `ousfar.vercel.app` sider | `ousfar.vercel.app/api/*` |
+| --- | --- | --- |
+| Til N3 | Appen (med navnet Nanomol etter N1) | Som før |
+| Fra N3 | Midlertidig videresending (307) til samme side på `nanomol.no` | Som før, permanent, uten videresending |
+
+Videresendingen er reversibel (fjernes med en PR). En permanent
+videresending (308) gir ingen gevinst for en så liten brukergruppe og
+innføres ikke uten en ny avgjørelse. Prosjektet, domenet og `/api/*`
+fjernes aldri. Det dokumenteres i `docs/installasjon.md` og her.
+
+---
+
+## 10. Det Peder må gjøre selv
+
+Alt annet gjør agentene. Peder får en kort oppskrift i tråden når det er
+hans tur.
+
+| Nr. | Hva | Når | Omtrent |
+| --- | --- | --- | --- |
+| 1 | Logge inn hos Gigahost og bytte navnetjenerne for `nanomol.no` til `ns1.vercel-dns.com` og `ns2.vercel-dns.com` | N2 | 5 min |
+| 2 | Slå av varsler i den gamle appen på PC og telefon | N3, før byttet | 2 min |
+| 3 | Avinstallere den gamle appen, installere Nanomol fra `nanomol.no`, logge inn og slå på varsler, på PC og telefon | N3, etter byttet | 10 min |
+| 4 | Bare hvis agentene ikke har tilgang: gi repoet nytt navn i GitHub (Settings → Repository name) og Supabase-prosjektet nytt navn (Project Settings → General) | N4 | 5 min |
+| 5 | Gi nytt navn til de fire Claude-prosjektene og de fire ChatGPT-prosjektene og lime inn instruksene fra `docs/prosjektinstrukser.md`; sjekke at repoet er valgt i prosjektinnstillingene. Max gjør det samme for sine | N4 | 20 min |
+
+## 11. Avgjørelser for Peder
+
+Ingen avgjørelse trengs for å gjennomføre byttet. Engangskoden er en egen
+oppgave som fortsatt er satt på vent (§7), og en permanent videresending
+(§9) er ikke planlagt. Tekniske valg tar agentene.
+
+---
+
+## 12. Verifisert og ikke verifisert
+
+**Verifisert (V):** alle forekomster i repoet (§2–3); databasens
+tekstkolonner og funksjoner i skjemaene som er søkt; Vercel-prosjektet,
+domenene og miljøvariablenes navn; at `nanomol.vercel.app` er tatt; DNS for
+`nanomol.no`; Supabase-prosjektet, Auth-innstillingene, Edge-funksjonene,
+hemmelighetenes navn, cron og antall kontoer og abonnementer; GitHub-repoets
+ID, regelsett og arbeidsflyter; Resend-kontoens domener og kapasitet; de
+planlagte oppgavene og Claude-miljøet; Chromes krav for PWA-flytting.
+
+**Ikke verifisert (I), avgjøres i steget:**
+
+| Forhold | Hvorfor ikke | Avgjøres i |
+| --- | --- | --- |
+| Registrar og innehaver hos Gigahost | Ingen tilgang | N2 (Peder) |
+| GitHub-hemmeligheter, -miljøer, webhooks, apper | Ikke tillatt gjennom agentenes tilgang | N4, punkt 1 |
+| Om Vercels Git-kobling, Claude-prosjektenes repo-innstilling og ChatGPTs GitHub-kobling følger et nytt reponavn | Kan bare prøves ved omdøpingen | N4, punkt 1 |
+| Om agentene kan gi nytt navn til repoet og Supabase-prosjektet, og endre Claude-miljøet | Krever skrivende kall | N3 (miljøet), N4 (navnene) |
+| Hvilke MCP-koblinger som peker til `…/api/kuratering-mcp` | Konfigurert utenfor repoet | Ufarlig: `/api/*` på den gamle adressen står |
+| Innholdet i skjemaet `kuratering` og datakildeskjemaene | Ikke søkt (diskbelastning) | Fag/kilde: importerte kildedata og fagtekst i arbeid, ikke appnavn i flaten |
+| Hva Vercel gjør med `<navn>.vercel.app` ved omdøping | Ikke dokumentert | Unngås: prosjektet omdøpes ikke |
+| Installasjon og push på iOS | Ingen enhet i skyen | Ingen iOS-bruker i dag; prøves når en trenger det |
+
+---
+
+## 13. Risiko og tilbakerulling samlet
+
+| Endring | Kan rulles tilbake med PR? | Tilbakerulling | Krever Peders ja |
+| --- | --- | --- | --- |
+| Kode (N1, N3, N4) | Ja | Revert-PR | Nei (ordinær kontroll) |
+| Migrasjoner (tekster, prosjektnavn) | Ja, med ny migrasjon | `create or replace` med uendret logikk | Nei (ordinær kontroll) |
+| Sletting av gjenværende gamle push-abonnementer (N3 punkt 4, bare om nødvendig) | Nei, men brukeren slår på varsler igjen | Bare enhetsadresser, ikke innhold; tidsgrensen er fast, så nye rader rammes aldri | Ja (destruktiv migrasjon), med mindre Peder har slått av varslene selv og ingen rader står igjen |
+| Navnetjenere og DNS | Nei | Sette tilbake hos Gigahost; den gamle adressen berøres aldri | Peder gjør det selv |
+| Domenet i Vercel | Nei | Fjerne domenet fra prosjektet | – |
+| Supabase Auth-adresser | Nei | Sette tilbake de leste verdiene | – (påvirker ikke passordinnlogging) |
+| Reponavn | Nei | Gi det gamle navnet igjen | Nei, vedtatt i #720; tidspunktet avtales (N4) |
+| Prosjektnavn i Claude/ChatGPT | Nei | Gi det gamle navnet igjen | Peder gjør det selv |
+| Videresending av sidevisninger (N3) | Ja | Revert-PR fjerner regelen i `vercel.json` | Nei; `/api/*` berøres aldri |
+| Engangskode | – | Egen plan | Ja (egen bestilling) |
+
+Ingen av stegene sletter data, svekker tilgangskontroller eller gir nedetid
+på den gamle adressen. Skulle et steg vise noe annet enn planen sier, stopper
+det og meldes i #720 før det fortsetter.
+
+## 14. Kostnader
+
+Ingen nye løpende kostnader (V): domenet er kjøpt; egne domener og DNS i
+Vercel er inkludert; Supabase-prosjektet, -planen og adressen er uendret; en
+eventuell e-postavsender bruker Peders eksisterende Resend-konto innenfor
+planen den har; GitHub-omdøping er gratis. Ingen nye repoer, databaser,
+prosjekter eller koordinatorer.
