@@ -293,7 +293,7 @@ describe('søkesiden', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('«sertralin»')
     const antall = sokGlobalt(KLAR.indeks, 'sertralin', Infinity).length
     expect(screen.getByText(`${antall} treff i 2 monografier`)).toBeTruthy()
-    expect(document.title).toBe('«sertralin» – Søk i fagstoff – OUSFAR')
+    expect(document.title).toBe('«sertralin» – Søk i fagstoff – Nanomol')
 
     // Referansen står på siden selv, og siden er alt med som stoffet.
     const grupper = screen.getAllByRole('heading', { level: 2 }).map((h) => h.firstChild?.textContent)

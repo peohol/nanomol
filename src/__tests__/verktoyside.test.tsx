@@ -117,7 +117,7 @@ describe('oversikten', () => {
     vis()
     expect(screen.getByRole('heading', { level: 1, name: 'Verktøy' })).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }))
-    expect(document.title).toBe('Verktøy – OUSFAR')
+    expect(document.title).toBe('Verktøy – Nanomol')
     const kort = screen.getAllByRole('link').filter((a) => a.classList.contains('verktoykort__lenke'))
     expect(kort.map((a) => a.getAttribute('href'))).toEqual([
       '#/verktoy/trappe-ned-antidepressiv',

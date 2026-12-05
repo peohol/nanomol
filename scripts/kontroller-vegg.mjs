@@ -109,6 +109,7 @@ export const APNE_MODULER = new Map(
       'supabase/functions/_delt/passord.ts',
       'supabase/functions/_delt/profil.ts',
     ],
+    'appens navn og adresser, som innloggingssiden viser (docs/nanomol-navnebytte.md)': ['supabase/functions/_delt/identitet.ts'],
   }).flatMap(([grunn, stier]) => stier.map((sti) => [sti, grunn])),
 )
 

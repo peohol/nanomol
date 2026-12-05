@@ -1,9 +1,10 @@
 /**
- * Profilen en OUSFAR-bruker har, og reglene for feltene i den.
+ * Profilen en bruker har, og reglene for feltene i den.
  *
  * Delt mellom appen og Edge-funksjonene. Feltnavnene er de samme som i
  * `public.profiles`, slik at en rad kan leses rett inn uten oversettelseslag.
  */
+import { APPNAVN } from './identitet.ts'
 
 /** Rollene systemet har. Flere trengs ikke: enten er du admin, eller ikke. */
 export const ROLLER = ['user', 'admin'] as const
@@ -14,11 +15,34 @@ export type Rolle = (typeof ROLLER)[number]
 export const NAVN_MEST = 60
 
 /**
- * Beskjeden en innlogget får når kontoen ikke har et aktivt medlemskap i et
- * aktivt fagmiljø (P2.0). Den samme teksten står i databasen
- * (`intern.krev_aktivt_medlemskap`), og en test holder dem like.
+ * Avslaget når kontoen ikke har et aktivt medlemskap i et aktivt fagmiljø
+ * (P2.0): en **intern protokolltekst**, ikke tekst for brukeren. Databasen
+ * (`intern.krev_aktivt_medlemskap` m.fl.) og Edge-funksjonene sender den, og en
+ * test holder dem like. Den har det gamle appnavnet og står uendret for alltid:
+ * faner som kjører en eldre versjon av appen, kjenner bare denne setningen
+ * (docs/nanomol-navnebytte.md §3.4). Appen viser den aldri rått, men
+ * {@link AVSLUTTET_MEDLEMSKAP_VISNING} ({@link visningstekst}).
  */
 export const AVSLUTTET_MEDLEMSKAP = 'Du har ikke lenger et aktivt medlemskap i OUSFAR.'
+
+/** Det brukeren ser når medlemskapet er avsluttet. */
+export const AVSLUTTET_MEDLEMSKAP_VISNING = `Du har ikke lenger et aktivt medlemskap i ${APPNAVN}.`
+
+/**
+ * Kjenner igjen avslaget uansett hvilket appnavn som står i det, så appen
+ * forstår både protokollteksten og en eventuell senere ordlyd.
+ */
+const AVSLUTTET = /Du har ikke lenger et aktivt medlemskap i [^\s."]+\./
+
+/** Sant når teksten (et svar fra serveren) sier at medlemskapet er avsluttet. */
+export function erAvsluttetMedlemskap(tekst: string): boolean {
+  return AVSLUTTET.test(tekst)
+}
+
+/** Teksten med avslaget gjort om til det brukeren skal se; ellers uendret. */
+export function visningstekst(tekst: string): string {
+  return tekst.replace(new RegExp(AVSLUTTET.source, 'g'), AVSLUTTET_MEDLEMSKAP_VISNING)
+}
 
 /** Bøtta profilbildene ligger i. Privat — se migrasjonen for policyene. */
 export const AVATAR_BOTTE = 'avatarer'

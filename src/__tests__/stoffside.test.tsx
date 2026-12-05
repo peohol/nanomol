@@ -582,7 +582,7 @@ describe('stoffet er sidens identitet', () => {
     expect(stoffside.getAttribute('data-modus')).toBe('lese')
     expect(stoffside.querySelector('.stoffside__paneler')).not.toBeNull()
     expect(document.querySelector('[class*="analyttside"]')).toBeNull()
-    expect(document.title).toBe('Amitriptylin – OUSFAR')
+    expect(document.title).toBe('Amitriptylin – Nanomol')
   })
 
   it('viser et stoff i databasen som registeret ikke kjenner, uten kode og uten veien til fortolkningen', async () => {
@@ -601,7 +601,7 @@ describe('stoffet er sidens identitet', () => {
     expect(identiteten().querySelector('.identitet__analyse')).toBeNull()
     expect(screen.queryByRole('button', { name: /åpne fortolkning/i })).toBeNull()
     expect(document.querySelector('.regler')).toBeNull()
-    expect(document.title).toBe('Teststoff – OUSFAR')
+    expect(document.title).toBe('Teststoff – Nanomol')
   })
 
   it('sier fra når nøkkelen ikke er et stoff, også når den er en analyttkode', async () => {
@@ -665,7 +665,7 @@ describe('Bupropion: metabolitten er sekundær informasjon', () => {
     expect(leser.lesStoffside).toHaveBeenCalledWith('bupropion', 'publisert')
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bupropion')
     expect(screen.queryByRole('heading', { name: /Hydroksybupropion/i })).toBeNull()
-    expect(document.title).toBe('Bupropion – OUSFAR')
+    expect(document.title).toBe('Bupropion – Nanomol')
     expect(identiteten().querySelector('.metalinje')!.textContent).toBe('Antidepressiver › NDRI')
     utenFortolkningen('HBUP')
     expect(leser.finnIntervallregelsett).not.toHaveBeenCalled()
@@ -675,7 +675,7 @@ describe('Bupropion: metabolitten er sekundær informasjon', () => {
     vis('bupropion', kilde({ data: () => TOM_STOFFSIDE, regler: hbupregler }))
     expect(await screen.findByText('Denne siden har ikke fått faginnhold ennå.')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bupropion')
-    expect(document.title).toBe('Bupropion – OUSFAR')
+    expect(document.title).toBe('Bupropion – Nanomol')
   })
 
   it('gir ikke en gammel side for metabolitten en egen stoffside', () => {
@@ -717,7 +717,7 @@ describe('THC: fagsiden viser ingenting om analysene fortolkningen har', () => {
     const { leser } = vis('thc', kilde({ data: () => TOM_STOFFSIDE, regler: () => null, thc: () => thcRegelsettutgave() }))
     expect(await screen.findByText('Denne siden har ikke fått faginnhold ennå.')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('THC')
-    expect(document.title).toBe('THC – OUSFAR')
+    expect(document.title).toBe('THC – Nanomol')
     expect(identiteten().querySelector('.metalinje')!.textContent).toBe('Cannabinoider')
     utenFortolkningen('IRCAK', 'SRUS', 'UCAK')
     expect(identiteten().textContent).not.toContain('THC-syre')

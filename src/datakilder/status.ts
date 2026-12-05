@@ -15,6 +15,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import vercel from '../../vercel.json'
 import { STANSEDE_KILDER, stansmelding, type Stans } from './stans'
+import { APPNAVN } from '@delt/identitet'
 
 export const DATAKILDER = ['fest', 'pubchem', 'farmakologiportalen', 'cypinfo'] as const
 export type Datakilde = (typeof DATAKILDER)[number]
@@ -58,7 +59,7 @@ export const KILDEOPPSETT: Record<Datakilde, Kildeoppsett> = {
     synk: '/api/legemiddeldata-synk',
     versjonsnavn: 'Uttrekk fra DMP',
     visVersjon: dato,
-    beholdt: 'OUSFAR bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.',
+    beholdt: `${APPNAVN} bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.`,
     endringslogg: false,
   },
   // Alt som består kontrollen, byttes inn i én transaksjon (docs/kjemi.md).
@@ -78,7 +79,7 @@ export const KILDEOPPSETT: Record<Datakilde, Kildeoppsett> = {
     navn: 'CYPinfo',
     synk: '/api/cypinfo',
     versjonsnavn: 'Parserversjon',
-    beholdt: 'OUSFAR bruker fortsatt katalogen fra siste vellykkede henting; ingenting fra den feilede hentingen er tatt i bruk.',
+    beholdt: `${APPNAVN} bruker fortsatt katalogen fra siste vellykkede henting; ingenting fra den feilede hentingen er tatt i bruk.`,
     endringslogg: true,
     intervall: 7,
   },
@@ -456,13 +457,13 @@ export function feltnavn(felt: string): string {
   return felt.startsWith('raa.') ? `rådata: ${felt.slice(4)}` : felt.replace(/_/g, ' ')
 }
 
-/** Én linje om hvor endringen kom fra: objektet den hører til, antallet rader og OUSFARs lesing. */
+/** Én linje om hvor endringen kom fra: objektet den hører til, antallet rader og appens lesing. */
 export function sporlinje(e: Endring): string {
   const deler: string[] = []
   if (e.kontekst) deler.push(`for ${e.kontekst}`)
   if (typeof e.spor.antall === 'number') deler.push(`${e.spor.antall} rader`)
   const parser = e.spor.parserversjon
-  if (erObjekt(parser)) deler.push(`OUSFARs lesing endret (parserversjon ${String(parser.foer ?? '–')} → ${String(parser.etter ?? '–')})`)
+  if (erObjekt(parser)) deler.push(`${APPNAVN}s lesing endret (parserversjon ${String(parser.foer ?? '–')} → ${String(parser.etter ?? '–')})`)
   return deler.join(' · ')
 }
 

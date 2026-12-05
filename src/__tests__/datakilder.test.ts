@@ -168,7 +168,7 @@ describe('FEST i lesefunksjonen', () => {
     expect(fest.sisteVellykkede).toBeNull()
     expect(fest.sistVellykketKl).toMatch(/^2026-09-10T04:16:00/)
     expect(fest).toMatchObject({ tilstand: 'feil', versjon: '2026-09-08T03:09:06' })
-    expect(fest.melding).toContain('OUSFAR bruker fortsatt siste gyldige FEST-data')
+    expect(fest.melding).toContain('Nanomol bruker fortsatt siste gyldige FEST-data')
     expect(fest.melding).not.toContain('Ingen henting har lyktes ennå')
   }, 60_000)
 })
@@ -275,7 +275,7 @@ describe('vurderingen', () => {
       versjon: '2026-09-08T03:09:06',
       melding:
         'Siste henting feilet: Uttrekket ser ufullstendig ut: 0 rader av typen merkevare, mot 8962 i dag. ' +
-        'OUSFAR bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.',
+        'Nanomol bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.',
     })
     expect(feilet.sisteVellykkede!.id).toBe(1)
     expect(feilet.sistVellykketKl).toBe('2026-09-25T04:15:00Z')
@@ -356,7 +356,7 @@ describe('tekstene for en endring', () => {
       { felt: 'anbefaling', foer: 'Gammel tekst', etter: 'Ny tekst' },
       { felt: 'rådata: version', foer: '1', etter: '2' },
     ])
-    expect(sporlinje(e)).toBe('OUSFARs lesing endret (parserversjon 1 → 2)')
+    expect(sporlinje(e)).toBe('Nanomols lesing endret (parserversjon 1 → 2)')
     expect(feltendringer(endring({ art: 'ny', felt: [] }))).toEqual([])
 
     const analyse = endring({ kilde: 'farmakologiportalen', type: 'analyse', art: 'fjernet', kontekst: 'OUS', spor: { antall: 3 } })

@@ -98,8 +98,12 @@ export type Mal = { modus: 'lokal' } | { modus: 'produksjon'; url: string }
  */
 export const PRODUKSJONSVERTER: readonly string[] = ['ousfar.vercel.app']
 
-/** Opphavet (`https://vert`) til en betrodd produksjonsadresse; ellers en feil med grunnen. */
-export function betroddProduksjonsadresse(adresse: string): string {
+/**
+ * Opphavet (`https://vert`) til en betrodd produksjonsadresse; ellers en feil
+ * med grunnen. `verter` er bare for testene, som prøver de samme avvisningene
+ * for en adresse før den betros (docs/nanomol-navnebytte.md, N1 og N3).
+ */
+export function betroddProduksjonsadresse(adresse: string, verter: readonly string[] = PRODUKSJONSVERTER): string {
   let u: URL
   try {
     u = new URL(adresse)
@@ -108,8 +112,8 @@ export function betroddProduksjonsadresse(adresse: string): string {
   }
   if (erLokal(u.href)) throw new Error(`QA_PRODUKSJON=ja gjelder den publiserte appen, ikke ${u.origin}. Uten QA_PRODUKSJON startes det lokale testmiljøet.`)
   if (u.protocol !== 'https:') throw new Error(`QA_PRODUKSJON=ja krever HTTPS (fikk ${u.protocol}//${u.host}). Administratorpassordet sendes ikke ukryptert.`)
-  if (u.username || u.password || u.port || !PRODUKSJONSVERTER.includes(u.hostname))
-    throw new Error(`QA_PRODUKSJON=ja godtar bare ${PRODUKSJONSVERTER.map((v) => `https://${v}`).join(', ')} (fikk ${u.host}). Administratorpassordet brukes ikke mot andre adresser.`)
+  if (u.username || u.password || u.port || !verter.includes(u.hostname))
+    throw new Error(`QA_PRODUKSJON=ja godtar bare ${verter.map((v) => `https://${v}`).join(', ')} (fikk ${u.host}). Administratorpassordet brukes ikke mot andre adresser.`)
   return u.origin
 }
 

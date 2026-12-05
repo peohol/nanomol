@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "OUSFAR",
-  "short_name": "OUSFAR",
-  "description": "Verktøy for å kommentere farmakologiske analyser.",
+  "name": "Nanomol",
+  "short_name": "Nanomol",
+  "description": "Felles plattform for kliniske fagmiljøer.",
   "lang": "nb",
   "start_url": "./",
   "scope": "./",

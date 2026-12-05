@@ -7,6 +7,7 @@
  * (`public/chatvarsler.js`) viser i tillegg selv alltid den faste teksten, og
  * åpner bare delen av appen.
  */
+import { APPNAVN } from './identitet.ts'
 
 /** Innholdet i et varsel, slik tjenestearbeideren viser det. */
 export interface Enhetsvarselinnhold {
@@ -33,9 +34,10 @@ export const erVarselsti = (sti: string): boolean => sti.length <= MAKS_STI && V
 /**
  * Det enheten alltid viser, uansett formål og innhold (docs/chatvarsler.md,
  * «Hva varselet viser»): den samme teksten, og ett merke, så et nytt varsel
- * erstatter det forrige.
+ * erstatter det forrige. Tittelen er appnavnet; merket er en intern nøkkel
+ * og beholder det gamle navnet (docs/nanomol-navnebytte.md §3.3).
  */
-export const FAST_VARSEL = { tittel: 'OUSFAR', tekst: 'Du har et nytt varsel', merke: 'ousfar' } as const
+export const FAST_VARSEL = { tittel: APPNAVN, tekst: 'Du har et nytt varsel', merke: 'ousfar' } as const
 
 /** Delen av appen en adresse hører til (`#/chat/gruppe/…` gir `#/chat`), eller forsiden. */
 export function delAvAppen(sti: string): string {

@@ -51,6 +51,25 @@ describe('hvor kontrollen kjører', () => {
     expect(betroddProduksjonsadresse(`${PROD}/`)).toBe(PROD)
   })
 
+  it('avviser det samme for nanomol.no, som ennå ikke er betrodd (N3 legger den til)', () => {
+    expect(() => betroddProduksjonsadresse('https://nanomol.no')).toThrow(/godtar bare https:\/\/ousfar\.vercel\.app/)
+    const NY = 'https://nanomol.no'
+    const betrodd = (adresse: string) => betroddProduksjonsadresse(adresse, ['nanomol.no'])
+    expect(betrodd(`${NY}/#/diskusjon`)).toBe(NY)
+    expect(betrodd('https://NANOMOL.no')).toBe(NY)
+    expect(() => betrodd('http://nanomol.no')).toThrow(/krever HTTPS/)
+    for (const fremmed of [
+      'https://www.nanomol.no',
+      'https://nanomol.no.evil.example.com',
+      'https://evilnanomol.no',
+      'https://nanomol.no@evil.example.com',
+      'https://bruker:passord@nanomol.no',
+      'https://nanomol.no:8443',
+      PROD,
+    ])
+      expect(() => betrodd(fremmed), fremmed).toThrow(/godtar bare https:\/\/nanomol\.no /)
+  })
+
   it('regner bare maskinen selv som lokal, og bare Supabase i skyen som produksjonsdatabasen', () => {
     expect(['http://localhost:4173', 'http://127.0.0.1:54321', 'http://[::1]:4173'].every(erLokal)).toBe(true)
     // En forhåndsvisning på Vercel bruker den samme databasen som produksjonen.

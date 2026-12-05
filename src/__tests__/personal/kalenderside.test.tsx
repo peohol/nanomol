@@ -135,7 +135,7 @@ async function somUkjentAdresse(adresse: string) {
   expect(await screen.findByRole('heading', { level: 1, name: 'Siden finnes ikke' })).toBeTruthy()
   expect(window.location.hash).toBe(adresse)
   // Tittelen settes når siden er vist, og kan komme litt etter overskriften.
-  await waitFor(() => expect(document.title).toBe('Siden finnes ikke – OUSFAR'))
+  await waitFor(() => expect(document.title).toBe('Siden finnes ikke – Nanomol'))
   expect(document.querySelector('.app')?.getAttribute('data-side')).toBe('ukjent')
 }
 
@@ -202,7 +202,7 @@ describe('med personalfunksjonen i fagmiljøet', () => {
     const overskrift = await screen.findByRole('heading', { level: 1, name: 'Kalender' }, { timeout: 10_000 })
     expect(db.personalkodeHentet).toBe(true)
     // Tittelen settes i en effekt etter overskriften; på en travel CI-maskin kan den komme et øyeblikk senere.
-    await waitFor(() => expect(document.title).toBe('Kalender – OUSFAR'))
+    await waitFor(() => expect(document.title).toBe('Kalender – Nanomol'))
     // Fagmiljøet står i toppmenyen, ikke over kalenderen (#667).
     expect(screen.getByRole('button', { name: 'Fagmiljø: Sandkasse' })).toBeTruthy()
     expect(document.querySelector('.personalside .gruppeside__hode')!.textContent).not.toContain('Sandkasse')

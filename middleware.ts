@@ -2,7 +2,7 @@
  * Innloggingsveggen, på Vercels kant.
  *
  * Den kliniske delen av appen utleveres bare til forespørsler som bærer en
- * gyldig OUSFAR-økt. Innloggingssiden og det den trenger for å logge inn står
+ * gyldig økt i appen. Innloggingssiden og det den trenger for å logge inn står
  * åpent; alt annet er innenfor.
  *
  * Økten leses av informasjonskapselen Supabase setter, og kontrolleres her på
@@ -15,6 +15,7 @@
  */
 import { next } from '@vercel/functions'
 import { jwtVerify } from 'jose'
+import { APPNAVN } from './supabase/functions/_delt/identitet'
 import { beskyttetSti, oktKakenavn, tilgangstokenFra } from './src/auth/vegg'
 import { veggnokler } from './src/auth/veggnokler'
 
@@ -64,7 +65,7 @@ export default async function middleware(request: Request): Promise<Response> {
 
   const token = tilgangstokenFra(request.headers.get('cookie'), oktKakenavn(supabaseUrl))
   if (!token || !(await erGyldigOkt(token))) {
-    return svarStengt('Logg inn i OUSFAR for å bruke appen.')
+    return svarStengt(`Logg inn i ${APPNAVN} for å bruke appen.`)
   }
 
   return next()

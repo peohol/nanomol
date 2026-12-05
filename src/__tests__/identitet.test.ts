@@ -1,0 +1,218 @@
+/**
+ * Navnebyttet til Nanomol, N1 (docs/nanomol-navnebytte.md §6, #720).
+ *
+ * - De statiske filene som ikke kan lese `_delt/identitet.ts`, har de samme
+ *   verdiene som den.
+ * - Brukerflaten (koden appen, kanten og Edge-funksjonene viser) har ikke det
+ *   gamle appnavnet, med de bevisste unntakene listet under.
+ * - Databasefunksjonene har det nye navnet i meldingene, men beholder
+ *   protokollteksten for avsluttet medlemskap.
+ * - Gjenkjenningen av avsluttet medlemskap er uavhengig av appnavnet, også for
+ *   svar fra en server som sender den gamle teksten, og appen viser den aldri
+ *   rått.
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import type { PGlite } from '@electric-sql/pglite'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { FAST_VARSEL } from '@delt/enhetsvarsel'
+import { APPNAVN, BESKRIVELSE, fanetittel, KANONISK_ADRESSE, ORDMERKE, PRODUKSJONSADRESSER } from '@delt/identitet'
+import { PASIENTREGEL } from '@delt/pasientopplysninger'
+import {
+  AVSLUTTET_MEDLEMSKAP,
+  AVSLUTTET_MEDLEMSKAP_VISNING,
+  erAvsluttetMedlemskap,
+  visningstekst,
+} from '@delt/profil'
+import { lesTilgangFra, vedAvsluttetTilgang } from '../auth/tilgangsstans'
+import { nyDatabase } from './hjelp/testdatabase'
+
+const ROT = resolve(__dirname, '../..')
+const les = (sti: string) => readFileSync(resolve(ROT, sti), 'utf8')
+const GAMMELT = 'OUSFAR'
+
+describe('identiteten', () => {
+  it('er Nanomol, med ordmerket i små bokstaver og den gamle adressen som kanonisk til byttet (N3)', () => {
+    expect(APPNAVN).toBe('Nanomol')
+    expect(ORDMERKE).toBe(APPNAVN.toLowerCase())
+    expect(PRODUKSJONSADRESSER).toContain(KANONISK_ADRESSE)
+    expect(KANONISK_ADRESSE).toBe('https://ousfar.vercel.app')
+    for (const a of PRODUKSJONSADRESSER) expect(new URL(a).origin).toBe(a)
+    expect(fanetittel('Stoffregister')).toBe('Stoffregister – Nanomol')
+  })
+
+  it('står likt i filene som ikke kan lese den', () => {
+    const manifest = JSON.parse(les('public/manifest.webmanifest')) as Record<string, unknown>
+    expect(manifest).toMatchObject({ name: APPNAVN, short_name: APPNAVN, description: BESKRIVELSE })
+    // Identiteten til den installerte appen er opprinnelsen og `id`; den endres ikke (§8).
+    expect(manifest).toMatchObject({ id: './', start_url: './', scope: './' })
+
+    const index = les('index.html')
+    expect(index).toContain(`<title>${APPNAVN}</title>`)
+    expect(index).toContain(`<meta name="description" content="${BESKRIVELSE}" />`)
+
+    // Tjenestearbeideren viser det samme som serveren sender (`FAST_VARSEL`).
+    const arbeider = les('public/chatvarsler.js')
+    expect(arbeider).toContain(`const TITTEL = '${APPNAVN}'`)
+    expect(arbeider).toContain(`const TEKST = '${FAST_VARSEL.tekst}'`)
+    expect(arbeider).toContain(`const MERKE = '${FAST_VARSEL.merke}'`)
+    expect(FAST_VARSEL.tittel).toBe(APPNAVN)
+  })
+})
+
+/**
+ * Filer og mapper der det gamle navnet fortsatt står i kode, med grunnen.
+ * Alt annet i brukerflaten skal være fritt for det. Kommentarer telles ikke.
+ */
+const UNNTAK: Readonly<Record<string, string>> = {
+  'src/verktoy/': 'OUSFAR Verktøy eier tekstene; regeltekstene inngår i fingeravtrykket (§3.5)',
+  'src/components/verktoy/': 'OUSFAR Verktøy eier tekstene (§3.5)',
+  'src/data/verktoy/': 'OUSFAR Verktøy (§3.5)',
+  'src/kuratering/': 'agentmeldinger, endres med agentinstruksene i N4',
+  'src/kurateringsko/': 'agentmeldinger, N4',
+  'src/kuratorjobb/': 'agentmeldinger og hemmelighetsnavn, N4',
+  'src/kuratorprotokoll/': 'agentmeldinger, N4',
+  'src/drift/sikkerhetskopi/': 'sikkerhetskopien er pauset og endres ikke (#615)',
+  'src/components/konto/Redaktorer.tsx': 'prosjektnavnet «OUSFAR Fag», N4',
+  'src/cypinfo/api.ts': 'User-Agent til kildene, N4',
+  'src/farmakologiportalen/api.ts': 'User-Agent til kildene, N4',
+  'src/kjemi/pubchem.ts': 'User-Agent til kildene, N4',
+  'supabase/functions/_delt/profil.ts': 'protokollteksten for avsluttet medlemskap, varig (§3.4)',
+}
+
+/** Det appen, kanten og Edge-funksjonene viser fram, uten tester og historikk. */
+const BRUKERFLATE = ['src', 'public', 'api', 'supabase/functions', 'middleware.ts', 'index.html']
+const UTENFOR = ['src/__tests__/', 'src/data/endringer/', 'src/data/endringshistorikk.ts']
+const KODEFIL = /\.(ts|tsx|js|mjs|json|css|html|webmanifest)$/
+
+function filer(sti: string): string[] {
+  const full = resolve(ROT, sti)
+  if (!statSync(full).isDirectory()) return [sti]
+  return readdirSync(full).flatMap((navn) => filer(relative(ROT, join(full, navn))))
+}
+
+/** Koden uten kommentarer: blokkommentarer, og `//` der en linjekommentar kan begynne. */
+function utenKommentarer(kode: string): string {
+  return kode.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+}
+
+describe('brukerflaten', () => {
+  it('har ikke det gamle appnavnet, utenom de listede unntakene', () => {
+    const treff = BRUKERFLATE.flatMap(filer)
+      .filter((f) => KODEFIL.test(f) && !UTENFOR.some((u) => f.startsWith(u)))
+      .filter((f) => !Object.keys(UNNTAK).some((u) => f.startsWith(u)))
+      .flatMap((f) =>
+        utenKommentarer(les(f))
+          .split('\n')
+          .filter((linje) => linje.includes(GAMMELT))
+          .map((linje) => `${f}: ${linje.trim()}`),
+      )
+    expect(treff).toEqual([])
+  })
+
+  it('har protokollteksten bare der den hører hjemme', () => {
+    expect(utenKommentarer(les('supabase/functions/_delt/profil.ts')).match(new RegExp(GAMMELT, 'g'))).toHaveLength(1)
+  })
+})
+
+describe('databasen', () => {
+  let db: PGlite
+  beforeAll(async () => {
+    db = await nyDatabase()
+  })
+
+  /** Linjene med det gamle navnet i funksjonene i appens skjemaer. */
+  async function gamleLinjer(): Promise<string[]> {
+    const { rows } = await db.query<{ funksjon: string; linje: string }>(
+      `select n.nspname || '.' || p.proname as funksjon, l.linje
+       from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace
+       cross join lateral regexp_split_to_table(p.prosrc, E'\\n') as l (linje)
+       where n.nspname in ('public', 'intern', 'personal') and l.linje like '%' || $1 || '%'
+       order by 1, 2`,
+      [GAMMELT],
+    )
+    return rows.map((r) => `${r.funksjon}: ${r.linje.trim()}`)
+  }
+
+  it('har det nye navnet i meldingene, og beholder protokollteksten og prosjektnavnet', async () => {
+    const igjen = await gamleLinjer()
+    const protokoll = igjen.filter((l) => l.includes(AVSLUTTET_MEDLEMSKAP))
+    const prosjekt = igjen.filter((l) => l.includes('OUSFAR Fag'))
+    expect(igjen.filter((l) => !protokoll.includes(l) && !prosjekt.includes(l))).toEqual([])
+    expect(protokoll.map((l) => l.split(':')[0]).sort()).toEqual([
+      'intern.krev_aktivt_medlemskap',
+      'intern.medlemskapsavslag',
+      'intern.opprettelsesavslag',
+    ])
+    expect(prosjekt.length).toBeGreaterThan(0)
+  })
+
+  it('avviser fødselsnumre med teksten appen har', async () => {
+    // Selve avslaget med syntetiske numre prøves i `p7grunnmur.test.ts`.
+    const { rows } = await db.query<{ src: string }>(`select prosrc as src from pg_proc where proname = 'krev_uten_personnummer'`)
+    expect(rows[0]?.src).toContain(`'${PASIENTREGEL.avvist}'`)
+    expect(PASIENTREGEL.avvist).toContain(APPNAVN)
+  })
+
+  it('stenger egenregistrering med det nye navnet', async () => {
+    const { rows } = await db.query<{ src: string }>(`select prosrc as src from pg_proc where proname = 'handter_ny_auth_bruker'`)
+    expect(rows[0]?.src).toContain(`'${APPNAVN} er lukket. Kontoer opprettes bare av en administrator.'`)
+  })
+})
+
+describe('avsluttet medlemskap uavhengig av appnavnet', () => {
+  it('kjenner igjen både protokollteksten og visningsteksten, men ikke andre avslag', () => {
+    expect(AVSLUTTET_MEDLEMSKAP).toBe('Du har ikke lenger et aktivt medlemskap i OUSFAR.')
+    expect(AVSLUTTET_MEDLEMSKAP_VISNING).toBe('Du har ikke lenger et aktivt medlemskap i Nanomol.')
+    for (const tekst of [AVSLUTTET_MEDLEMSKAP, AVSLUTTET_MEDLEMSKAP_VISNING, JSON.stringify({ code: '42501', message: AVSLUTTET_MEDLEMSKAP })])
+      expect(erAvsluttetMedlemskap(tekst), tekst).toBe(true)
+    for (const tekst of ['Du administrerer ikke dette fagmiljøet.', 'Brukeren har ikke et aktivt medlemskap i Nanomol.', 'Du har ikke lenger et aktivt medlemskap i fagmiljøet'])
+      expect(erAvsluttetMedlemskap(tekst), tekst).toBe(false)
+  })
+
+  it('gjør protokollteksten om til visningsteksten og lar resten stå', () => {
+    expect(visningstekst(`{"message":"${AVSLUTTET_MEDLEMSKAP}"}`)).toBe(`{"message":"${AVSLUTTET_MEDLEMSKAP_VISNING}"}`)
+    expect(visningstekst('Noe annet.')).toBe('Noe annet.')
+    expect(visningstekst(AVSLUTTET_MEDLEMSKAP_VISNING)).toBe(AVSLUTTET_MEDLEMSKAP_VISNING)
+  })
+
+  describe('svarene appen henter', () => {
+    let meldt = 0
+    let av: () => void = () => undefined
+    beforeAll(() => {
+      av = vedAvsluttetTilgang(() => meldt++)
+    })
+    afterEach(() => {
+      meldt = 0
+    })
+
+    it('gir avslaget videre med visningsteksten, og samme status og hoder', async () => {
+      for (const [status, kropp] of [
+        [403, JSON.stringify({ code: '42501', message: AVSLUTTET_MEDLEMSKAP })],
+        [403, JSON.stringify({ feil: AVSLUTTET_MEDLEMSKAP })],
+        [401, AVSLUTTET_MEDLEMSKAP],
+      ] as const) {
+        const inn = new Response(kropp, { status, headers: { 'content-type': 'application/json', 'x-merke': 'ja' } })
+        const ut = await lesTilgangFra(inn)
+        expect(ut.status).toBe(status)
+        expect(ut.headers.get('x-merke')).toBe('ja')
+        const tekst = await ut.text()
+        expect(tekst).not.toContain(GAMMELT)
+        expect(tekst).toContain(AVSLUTTET_MEDLEMSKAP_VISNING)
+      }
+      expect(meldt).toBe(3)
+    })
+
+    it('lar alle andre svar være, uten å lese dem', async () => {
+      for (const inn of [
+        new Response(AVSLUTTET_MEDLEMSKAP, { status: 200 }),
+        new Response(JSON.stringify({ message: 'Du administrerer ikke dette fagmiljøet.' }), { status: 403 }),
+        new Response('{}', { status: 500 }),
+      ])
+        expect(await lesTilgangFra(inn)).toBe(inn)
+      expect(meldt).toBe(0)
+      av()
+    })
+  })
+})

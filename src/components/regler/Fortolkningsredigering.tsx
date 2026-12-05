@@ -14,6 +14,7 @@ import { Redaktorlinje } from './Redaktorlinje'
 import { Scenarioregler, useScenarioreglerFor } from './Scenarioregler'
 import { Thcregler } from './Thcregler'
 import { harRegler, useFortolkningsredigering, type Fortolkningsredigering as Redigering } from './useFortolkningsredigering'
+import { useFanetittel } from '../../hooks/useFanetittel'
 
 export interface FortolkningsredigeringProps {
   /** Fortolkningsmodulen som redigeres: oppføringen søket i fortolkningen gir. */
@@ -77,13 +78,7 @@ function Innhold({ fortolkning, sted, katalog, kanPublisere = true, regelsett = 
   const modul = rusModulFor(fortolkning)
   const navn = fortolkningssidenavn(fortolkning)
 
-  useEffect(() => {
-    const forrige = document.title
-    document.title = `Rediger: ${navn} – OUSFAR`
-    return () => {
-      document.title = forrige
-    }
-  }, [navn])
+  useFanetittel(`Rediger: ${navn}`)
 
   // Siden begynner øverst, med fokus på overskriften — eller på stedet adressen peker på.
   useEffect(() => {

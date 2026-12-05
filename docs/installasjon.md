@@ -1,6 +1,6 @@
 # Installasjon som app
 
-OUSFAR kan legges på Hjem-skjermen og åpnes som en egen app, uten
+Nanomol kan legges på Hjem-skjermen og åpnes som en egen app, uten
 nettleserens adresselinje. På iPhone og iPad er det også det som gir varsler
 (`docs/chatvarsler.md`). Testene for reglene under står i
 `src/__tests__/installasjon.test.ts`.
@@ -74,11 +74,11 @@ manifestlenken i siden ved oppstart og i siden hentet på nytt fra serveren.
 
 1. Slå av reklameblokkere og andre apper som filtrerer nettsider (som
    AdGuard), eller unnta `ousfar.vercel.app` i dem.
-2. Avinstaller OUSFAR: hold fingeren på ikonet og velg «Avinstaller».
+2. Avinstaller appen: hold fingeren på ikonet og velg «Avinstaller».
 3. I Chrome: ⋮ → «Logg» → «Slett nettlesingsdata», tidsrom «Hele tiden»,
    bare «Bufrede bilder og filer» (da blir man ikke logget ut).
 4. Åpne `ousfar.vercel.app` i Chrome og installer fra Chromes meny
    («Legg til på startsiden» → «Installer»).
-5. Åpne OUSFAR fra Hjem-skjermen. I `chrome://webapks` skal «Manifest URL»
+5. Åpne Nanomol fra Hjem-skjermen. I `chrome://webapks` skal «Manifest URL»
    være satt og «Display Mode» være `standalone`. Reklameblokkeren kan slås
    på igjen.

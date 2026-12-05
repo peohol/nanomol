@@ -21,7 +21,7 @@
  * - K9 navnene på forsiden med mange personer: hvor mange profiler som hentes.
  */
 import { randomBytes } from 'node:crypto'
-import { AVSLUTTET_MEDLEMSKAP } from '@delt/profil'
+import { AVSLUTTET_MEDLEMSKAP_VISNING } from '@delt/profil'
 import { innen, klient, krev, lagKontroll, rpc, vent, type Side } from './kontroll'
 import { lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase } from './lokalmiljo'
 import { apneTestmiljo } from './testmiljo'
@@ -117,7 +117,7 @@ try {
         window.dispatchEvent(new Event('focus'))
       })
       await side.evaluate(() => (location.hash = '#/grupper'))
-      const ms = await innen(20_000, 'beskjeden om avsluttet medlemskap', () => side.getByText(AVSLUTTET_MEDLEMSKAP).isVisible())
+      const ms = await innen(20_000, 'beskjeden om avsluttet medlemskap', () => side.getByText(AVSLUTTET_MEDLEMSKAP_VISNING).isVisible())
       await vent(SEN)
       krev(!(await finnes(side, '.stoffside')) && !(await finnes(side, '.forside')), 'ingen fagside eller forside bak beskjeden')
       await bilde(side, 'k2-avsluttet')

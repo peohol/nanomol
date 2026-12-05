@@ -1,6 +1,7 @@
 import { visningsnavn } from '@delt/profil'
 import type { Medlem } from '../../auth/api'
 import type { Ikonnavn } from '../ikon/register'
+import { APPNAVN } from '@delt/identitet'
 
 /** Hva et medlem er i et fagmiljø, fra mest til minst myndighet. */
 export type Brukerrolle = 'systemarkitekt' | 'administrator' | 'bruker'
@@ -24,7 +25,7 @@ export const BRUKERROLLER: readonly Rolledefinisjon[] = [
     rolle: 'systemarkitekt',
     tittel: 'Systemarkitekter',
     ikon: 'rolleSystemarkitekt',
-    forklaring: () => 'Har ansvaret for hele OUSFAR, på tvers av fagmiljøene.',
+    forklaring: () => `Har ansvaret for hele ${APPNAVN}, på tvers av fagmiljøene.`,
   },
   {
     rolle: 'administrator',
