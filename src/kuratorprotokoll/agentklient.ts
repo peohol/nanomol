@@ -55,7 +55,7 @@ export function lagAgentklient({ adresse = STANDARDADRESSE, nokkel, hent = fetch
         body: JSON.stringify({ handling, data }),
       })
       const kropp = (await svar.json().catch(() => null)) as { feil?: string; kode?: string } | null
-      if (!svar.ok) throw new Agentfeil(kropp?.feil ?? `OUSFAR svarte ${svar.status}.`, svar.status, kropp?.kode ?? null)
+      if (!svar.ok) throw new Agentfeil(kropp?.feil ?? `Nanomol svarte ${svar.status}.`, svar.status, kropp?.kode ?? null)
       return kropp as T
     },
   }

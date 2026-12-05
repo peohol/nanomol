@@ -92,9 +92,9 @@ function kontrollerKo(ko: unknown, na: number) {
  * en pågående kuratering trenger, se ubrukt ut; da slettes ingenting.
  */
 export function kontrollerGrener(grener: readonly Greninfo[]) {
-  if (grener.length === 0) throw new Error('Fikk ingen kurateringsgrener fra OUSFAR. Ingen grener slettes.')
+  if (grener.length === 0) throw new Error('Fikk ingen kurateringsgrener fra Nanomol. Ingen grener slettes.')
   const uten = grener.filter((g) => !Array.isArray(g.kuratorjobber)).length
-  if (uten > 0) throw new Error(`${uten} av ${grener.length} kurateringsgrener fra OUSFAR mangler koblingene til jobbgrenene. Ingen grener slettes.`)
+  if (uten > 0) throw new Error(`${uten} av ${grener.length} kurateringsgrener fra Nanomol mangler koblingene til jobbgrenene. Ingen grener slettes.`)
 }
 
 export async function kjorRydding({ github, grener: lesGrener, kunVis, na, logg = console.log }: Ryddevalg): Promise<Ryddeutfall> {

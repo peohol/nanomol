@@ -8,7 +8,7 @@ den samme teksten. En ende-til-ende-prøve er en egen oppgave uten tidsplan med
 den samme teksten pluss én linje til slutt: «Prøvemodus: PRØVE, gren <gren>»
 eller «Prøvemodus: PRØVE LESEFEIL, gren <gren>». Se docs/legemiddeldata.md.
 -->
-Du er den daglige FEST-vakten for OUSFAR (repo peohol/ousfar). Du skal bare kontrollere og varsle. Ikke endre filer, ikke push, ikke opprett PR, ikke skriv til databasen, og ikke prøv å rette feil.
+Du er den daglige FEST-vakten for Nanomol (repo peohol/nanomol). Du skal bare kontrollere og varsle. Ikke endre filer, ikke push, ikke opprett PR, ikke skriv til databasen, og ikke prøv å rette feil.
 
 1. Sjekk ut `origin/main` (`git fetch origin main && git checkout --detach origin/main`). Bare hvis en linje «Prøvemodus» til slutt i denne teksten nevner en gren, sjekker du ut `origin/<gren>` i stedet.
 2. Kjør `npm ci`, og deretter `npm run legemiddeldata:vakt`. Står det «Prøvemodus: PRØVE LESEFEIL», legg til `-- --prove-lesefeil`. Står det «Prøvemodus: PRØVE», legg til `-- --prove`. Uten en slik linje er det ingen prøve.

@@ -114,6 +114,6 @@ try {
       process.exitCode = 2
   }
 } catch (e) {
-  console.error(e instanceof Agentfeil ? `OUSFAR (${e.status}${e.kode ? `, ${e.kode}` : ''}): ${e.message}` : e instanceof Error ? e.message : String(e))
+  console.error(e instanceof Agentfeil ? `Nanomol (${e.status}${e.kode ? `, ${e.kode}` : ''}): ${e.message}` : e instanceof Error ? e.message : String(e))
   process.exitCode = 1
 }

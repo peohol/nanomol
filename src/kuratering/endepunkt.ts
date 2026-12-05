@@ -25,6 +25,7 @@ import type { Greninfo } from '../kurateringsko/modell.js'
 import { bearer, erSystemarkitekt, hvem, serverklient, svar, type Arkitektsjekk, type Githubsjekk, type Miljo } from '../server/tilgang.js'
 import { harFigurer, rensFigurer } from '../faginnhold/svg.js'
 import { AGENTHANDLINGER, AGENTHANDLINGSNAVN, KLIENT_ID } from './handlinger.js'
+import { REPO } from '../../supabase/functions/_delt/identitet.js'
 
 export const MCP_PROTOKOLL = '2025-06-18'
 const MCP_PROTOKOLLER = new Set(['2024-11-05', '2025-03-26', MCP_PROTOKOLL])
@@ -123,7 +124,7 @@ const lesFil = (fil: string) => readFile(join(process.cwd(), fil), 'utf8').catch
 export async function lesKontrollorinstruks(): Promise<string | null> {
   const [instruks, protokoll] = await Promise.all(INSTRUKSFILER.map(lesFil))
   if (instruks === null) return null
-  return `${instruks}\n\n---\n\n${protokoll ?? `${PROTOKOLLFIL} kunne ikke leses i OUSFAR nå. Les den på main i repoet peohol/ousfar, og si fra om feilen.`}`
+  return `${instruks}\n\n---\n\n${protokoll ?? `${PROTOKOLLFIL} kunne ikke leses i Nanomol nå. Les den på main i repoet ${REPO}, og si fra om feilen.`}`
 }
 
 // Bare den offentlige instruksteksten: verktøyet spør ikke databasen og tar
@@ -147,7 +148,7 @@ export const MCP_VERKTOY = [
 ]
 
 const INSTRUKSER =
-  'OUSFARs kurateringsgrener: isolerte arbeidsversjoner av fagsidene. Kontrolløren kaller verktøyet instruks før noe annet i hver kjøring, og følger instruksen det gir; en kort beskjed som «Kjør en kontrollrunde i OUSFAR» er nok. Grunnreglene: kontrolløren skriver aldri i grenen, men leser (oversikt, les, les_dokument, kommentarer), kommenterer med ankre (kommenter), lukker sine egne løste tråder (lukk_kommentar) og vurderer nøyaktig den siste revisjonen (vurder). Fagteksten er bak innloggingen: gjengi den aldri utenfor OUSFAR. Kjøringen avsluttes med en kort oversikt per gren til den som startet den, med ethvert kall som ble stoppet og feilmeldingen.'
+  'Nanomols kurateringsgrener: isolerte arbeidsversjoner av fagsidene. Kontrolløren kaller verktøyet instruks før noe annet i hver kjøring, og følger instruksen det gir; en kort beskjed som «Kjør en kontrollrunde i Nanomol» er nok. Grunnreglene: kontrolløren skriver aldri i grenen, men leser (oversikt, les, les_dokument, kommentarer), kommenterer med ankre (kommenter), lukker sine egne løste tråder (lukk_kommentar) og vurderer nøyaktig den siste revisjonen (vurder). Fagteksten er bak innloggingen: gjengi den aldri utenfor Nanomol. Kjøringen avsluttes med en kort oversikt per gren til den som startet den, med ethvert kall som ble stoppet og feilmeldingen.'
 
 // ChatGPT husker verktøylisten og `instructions` fra da koblingen ble lagt
 // til, men henter hvert svar på nytt. Svaret på `oversikt`, som kontrolløren
@@ -215,7 +216,7 @@ async function behandleRpc(melding: Rpc, db: SupabaseClient | null, nokkel: stri
         return svar
       } catch {
         logg({ ok: false, kode: 'unntak' })
-        return rpcFeil(id, -32603, 'OUSFAR fikk en feil før svaret var klart. Kallet kan likevel være utført: les grenen eller trådene før du prøver igjen.')
+        return rpcFeil(id, -32603, 'Nanomol fikk en feil før svaret var klart. Kallet kan likevel være utført: les grenen eller trådene før du prøver igjen.')
       }
     }
     default:
@@ -236,7 +237,7 @@ async function kallVerktoy(
   if (navn === INSTRUKSVERKTOY.name) {
     const instruks = await lesInstruks()
     if (instruks === null) {
-      const feil = 'Instruksen kunne ikke leses i OUSFAR nå. Les docs/kontrollorinstruks.md og docs/kuratorprotokoll.md på main i repoet peohol/ousfar, og si fra om feilen.'
+      const feil = `Instruksen kunne ikke leses i Nanomol nå. Les docs/kontrollorinstruks.md og docs/kuratorprotokoll.md på main i repoet ${REPO}, og si fra om feilen.`
       return { utfall: { ok: false, kode: 'uten_instruks' }, svar: tekstsvar(id, { feil }, true) }
     }
     return { utfall: { ok: true }, svar: rpcSvar(id, { content: [{ type: 'text', text: instruks }], isError: false }) }

@@ -16,7 +16,7 @@ import { join, relative, resolve } from 'node:path'
 import type { PGlite } from '@electric-sql/pglite'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { FAST_VARSEL } from '@delt/enhetsvarsel'
-import { APPNAVN, BESKRIVELSE, fanetittel, KANONISK_ADRESSE, ORDMERKE, PRODUKSJONSADRESSER } from '@delt/identitet'
+import { APPNAVN, BESKRIVELSE, DATASYNK_BRUKERAGENT, fanetittel, KANONISK_ADRESSE, ORDMERKE, PRODUKSJONSADRESSER, REPO, REPO_ADRESSE } from '@delt/identitet'
 import { PASIENTREGEL } from '@delt/pasientopplysninger'
 import {
   AVSLUTTET_MEDLEMSKAP,
@@ -25,11 +25,18 @@ import {
   visningstekst,
 } from '@delt/profil'
 import { lesTilgangFra, vedAvsluttetTilgang } from '../auth/tilgangsstans'
+import { NASJONALT_AV } from '../components/konto/Redaktorer'
+import { BRUKERAGENT as CYPINFO_BRUKERAGENT } from '../cypinfo/api'
+import { REPO as ENDRINGSLOGG_REPO } from '../endringslogg/modell'
+import { BRUKERAGENT as FP_BRUKERAGENT } from '../farmakologiportalen/api'
+import { BRUKERAGENT as PUBCHEM_BRUKERAGENT } from '../kjemi/pubchem'
 import { nyDatabase } from './hjelp/testdatabase'
 
 const ROT = resolve(__dirname, '../..')
 const les = (sti: string) => readFileSync(resolve(ROT, sti), 'utf8')
 const GAMMELT = 'OUSFAR'
+/** Det gamle navnet som ord, ikke i navn på hemmeligheter og miljøvariabler (`OUSFAR_TESTPASSORD` o.l., §3.3). */
+const GAMMELT_ORD = new RegExp(`\\b${GAMMELT}(?!_)`)
 
 describe('identiteten', () => {
   it('er Nanomol, med ordmerket i små bokstaver, to fulle innganger og nanomol.no som kanonisk', () => {
@@ -39,6 +46,14 @@ describe('identiteten', () => {
     expect(KANONISK_ADRESSE).toBe('https://nanomol.no')
     for (const a of PRODUKSJONSADRESSER) expect(new URL(a).origin).toBe(a)
     expect(fanetittel('Stoffregister')).toBe('Stoffregister – Nanomol')
+  })
+
+  it('har repoet peohol/nanomol, som synkroniseringene og endringsloggen viser til (N4)', () => {
+    expect(REPO).toBe('peohol/nanomol')
+    expect(REPO_ADRESSE).toBe('https://github.com/peohol/nanomol')
+    expect(DATASYNK_BRUKERAGENT).toBe('Nanomol-datasynk/1.0 (+https://github.com/peohol/nanomol)')
+    for (const agent of [CYPINFO_BRUKERAGENT, FP_BRUKERAGENT, PUBCHEM_BRUKERAGENT]) expect(agent).toBe(DATASYNK_BRUKERAGENT)
+    expect(ENDRINGSLOGG_REPO).toBe(REPO_ADRESSE)
   })
 
   it('står likt i filene som ikke kan lese den', () => {
@@ -68,15 +83,7 @@ const UNNTAK: Readonly<Record<string, string>> = {
   'src/verktoy/': 'OUSFAR Verktøy eier tekstene; regeltekstene inngår i fingeravtrykket (§3.5)',
   'src/components/verktoy/': 'OUSFAR Verktøy eier tekstene (§3.5)',
   'src/data/verktoy/': 'OUSFAR Verktøy (§3.5)',
-  'src/kuratering/': 'agentmeldinger, endres med agentinstruksene i N4',
-  'src/kurateringsko/': 'agentmeldinger, N4',
-  'src/kuratorjobb/': 'agentmeldinger og hemmelighetsnavn, N4',
-  'src/kuratorprotokoll/': 'agentmeldinger, N4',
   'src/drift/sikkerhetskopi/': 'sikkerhetskopien er pauset og endres ikke (#615)',
-  'src/components/konto/Redaktorer.tsx': 'prosjektnavnet «OUSFAR Fag», N4',
-  'src/cypinfo/api.ts': 'User-Agent til kildene, N4',
-  'src/farmakologiportalen/api.ts': 'User-Agent til kildene, N4',
-  'src/kjemi/pubchem.ts': 'User-Agent til kildene, N4',
   'supabase/functions/_delt/profil.ts': 'protokollteksten for avsluttet medlemskap, varig (§3.4)',
 }
 
@@ -132,7 +139,7 @@ describe('brukerflaten', () => {
       .flatMap((f) =>
         utenKommentarer(les(f))
           .split('\n')
-          .filter((linje) => linje.includes(GAMMELT))
+          .filter((linje) => GAMMELT_ORD.test(linje))
           .map((linje) => `${f}: ${linje.trim()}`),
       )
     expect(treff).toEqual([])
@@ -163,17 +170,29 @@ describe('databasen', () => {
     return rows.map((r) => `${r.funksjon}: ${r.linje.trim()}`)
   }
 
-  it('har det nye navnet i meldingene, og beholder protokollteksten og prosjektnavnet', async () => {
+  it('har det nye navnet i meldingene og prosjektnavnene, og beholder bare protokollteksten', async () => {
     const igjen = await gamleLinjer()
     const protokoll = igjen.filter((l) => l.includes(AVSLUTTET_MEDLEMSKAP))
-    const prosjekt = igjen.filter((l) => l.includes('OUSFAR Fag'))
-    expect(igjen.filter((l) => !protokoll.includes(l) && !prosjekt.includes(l))).toEqual([])
+    expect(igjen.filter((l) => !protokoll.includes(l))).toEqual([])
     expect(protokoll.map((l) => l.split(':')[0]).sort()).toEqual([
       'intern.krev_aktivt_medlemskap',
       'intern.medlemskapsavslag',
       'intern.opprettelsesavslag',
     ])
-    expect(prosjekt.length).toBeGreaterThan(0)
+  })
+
+  it('har prosjektnavnene med Nanomol (N4)', async () => {
+    const { rows } = await db.query<{ funksjon: string }>(
+      `select n.nspname || '.' || p.proname as funksjon
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where p.prosrc like '%' || $1 || ' Fag har avklart%' order by 1`,
+      [APPNAVN],
+    )
+    expect(rows.map((r) => r.funksjon)).toEqual(['intern.kontroller_redaktoransvar', 'public.tildel_redaktoransvar'])
+    expect(NASJONALT_AV).toContain(`${APPNAVN} Fag`)
+    const { rows: funksjoner } = await db.query<{ beskrivelse: string }>(`select beskrivelse from public.funksjoner where nokkel like 'personal%'`)
+    expect(funksjoner.length).toBeGreaterThan(0)
+    for (const f of funksjoner) expect(f.beskrivelse).not.toMatch(GAMMELT_ORD)
   })
 
   it('avviser fødselsnumre med teksten appen har', async () => {

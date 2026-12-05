@@ -1,7 +1,8 @@
 # Nanomol: navnebytte og overgang til nanomol.no
 
-**Status:** N0 (kartlegging og plan), N1 (kode og navn) og N2 (domenet) er
-gjennomført 05.12.2026; N3 gjennomføres samme dag. **Bindende presisering
+**Status:** N0 (kartlegging og plan), N1 (kode og navn), N2 (domenet) og N3
+(begge adressene) er gjennomført 05.12.2026; N4 (interne navn) gjennomføres
+samme kveld (§6 N4). Gjenstår: N5 (sluttkontroll). **Bindende presisering
 05.12.2026 (#720):** begge adressene, `https://nanomol.no` og
 `https://ousfar.vercel.app`, er inntil videre fullverdige innganger til appen,
 uten videresending mellom dem, fordi Helse Sør-Østs sikkerhetssystemer
@@ -369,7 +370,7 @@ i dag, uten omdirigering).
 
 ### 4.4 Supabase (V)
 
-- Prosjekt `jfzqowsmjtthpbipnxnf`, **visningsnavn `far`**, `eu-north-1`,
+- Prosjekt `jfzqowsmjtthpbipnxnf`, **visningsnavn `far`** (`nanomol` fra N4), `eu-north-1`,
   gratisplan. Egendefinert domene for Supabase krever Pro og brukes ikke;
   `…supabase.co` beholdes.
 - **Auth i produksjonen:** `site_url = http://localhost:3000` (standardverdien)
@@ -667,6 +668,54 @@ planlagte jobber grønne. **Risiko:** en kobling som følger reponavnet, som
 brøt ved forrige omdøping. **Tilbakerulling:** repoet kan få det gamle
 navnet igjen; Supabase-navnet er bare et visningsnavn.
 
+**Gjennomført 05.12.2026** (PR til kontroll, `Refs #720`), i denne
+rekkefølgen, så omdøpingen ikke avbryter arbeid eller tilgang:
+
+1. **Før omdøpingen:** ingen andre agenter arbeidet i repoet (bare
+   navnebyttets egne grener var aktive siste døgn; de to åpne PR-ene, #697 og
+   den pausede #654, berøres ikke av et nytt navn). N3 var etterkontrollert
+   (alle fem arbeidsflytene og agentkallene mot `nanomol.no`, rapport i #720).
+2. **Supabase:** visningsnavnet `far` er byttet til `nanomol` gjennom
+   Management API (`PATCH /v1/projects/{ref}`). Referansen
+   `jfzqowsmjtthpbipnxnf`, databasen, nøklene og adressen er uendret, og
+   prosjektet svarer som før.
+3. **Kode og tekst (denne PR-en):**
+   - repoet og synkroniseringenes `User-Agent` står ett sted,
+     `REPO`, `REPO_ADRESSE` og `DATASYNK_BRUKERAGENT` i
+     `supabase/functions/_delt/identitet.ts`; CYPinfo, Farmakologiportalen,
+     PubChem, endringsloggens lenker og kurateringsendepunktets henvisning
+     til protokollen bruker dem;
+   - agentmeldingene i kurateringsverktøyene (`src/kuratering`,
+     `src/kurateringsko`, `src/kuratorjobb`, `src/kuratorprotokoll`) og
+     stegnavn og feilmeldinger i to arbeidsflyter sier Nanomol;
+   - prosjektnavnene Nanomol Dev, Fag, Verktøy og Personal i
+     `.github/prosjektansvar.json` (etikettbeskrivelsene oppdateres av
+     `prosjektetiketter.yml` etter sammenslåingen), `AGENTS.md`,
+     `docs/prosjektansvar.md`, `docs/prosjektinstrukser.md`,
+     `docs/chatgpt-pr-kontrollstandard.md`, `docs/personal.md` (bare
+     prosjektnavnene, som kontrollen krever), de aktive Dev-dokumentene,
+     «Redaktører» (`${APPNAVN} Fag`) og databasen (migrasjonen
+     `…_nanomol_prosjektnavn.sql`: meldingen om nasjonalt redaktøransvar og
+     beskrivelsen av personalfunksjonene);
+   - `src/__tests__/identitet.test.ts` har ikke lenger unntak for
+     kurateringsverktøyene, «Redaktører» og synkroniseringene, og krever
+     at databasen bare har det gamle navnet i protokollteksten (§3.4).
+4. **Repoet:** `peohol/ousfar` får navnet `peohol/nanomol`, med `homepage`
+   `https://nanomol.no`, rett etter at PR-en er åpnet; resultatet av
+   kontrollene står i #720.
+5. **Den planlagte oppgaven** «FEST-vakt: daglig kontroll» og
+   `scripts/legemiddeldata-vakt-oppgave.md` nevner Nanomol og det nye repoet.
+
+**Bevisst uendret:** etikettene, kontrollnavnet «Prosjektansvar»,
+assignees, OIDC-publikummet `ousfar`, hemmelighets- og variabelnavnene
+(`OUSFAR_*`), Vercel-prosjektet `ousfar` og `ousfar.vercel.app`, lenker til
+Issues, PR-er og Actions-kjøringer i eldre dokumenter og migrasjoner (GitHub
+sender dem videre), sikkerhetskopiens nøkkelside (`scripts/nokkelside.ts`,
+pauset, #615) og kommentarer i koden. Dokumentene og skillene til Fag og
+Verktøy (bl.a. `docs/verktøy-*.md`, `docs/kuratering-prosjekt.md`,
+`docs/kurateringsko-instruks.md`, `.claude/skills/*`) endres av eierne
+(#722, #723); gamle repolenker der virker fordi GitHub sender dem videre.
+
 ### N5 – Sluttkontroll (`Closes #720`)
 
 **Avhengighet:** N3 og N4. Protokollteksten for avsluttet medlemskap endres
@@ -784,7 +833,7 @@ hans tur.
 | --- | --- | --- | --- |
 | 1 | Logge inn hos Gigahost og bytte navnetjenerne for `nanomol.no` til `ns1.vercel-dns.com` og `ns2.vercel-dns.com` | N2 | 5 min |
 | 2 | Valgfritt, når han selv vil flytte en enhet til `nanomol.no`: slå av varsler i den gamle appen på enheten, installere fra `nanomol.no`, logge inn og slå på varsler der | Når han vil | 5 min per enhet |
-| 3 | Bare hvis agentene ikke har tilgang: gi repoet nytt navn i GitHub (Settings → Repository name) og Supabase-prosjektet nytt navn (Project Settings → General) | N4 | 5 min |
+| 3 | Bare hvis agentene ikke har tilgang: gi repoet nytt navn i GitHub (Settings → Repository name) og Supabase-prosjektet nytt navn (Project Settings → General) | N4 | 5 min (ikke nødvendig: agentene gjorde begge 05.12) |
 | 4 | Gi nytt navn til de fire Claude-prosjektene og de fire ChatGPT-prosjektene og lime inn instruksene fra `docs/prosjektinstrukser.md`; sjekke at repoet er valgt i prosjektinnstillingene. Max gjør det samme for sine | N4 | 20 min |
 
 ## 11. Avgjørelser for Peder

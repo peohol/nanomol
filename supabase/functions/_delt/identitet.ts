@@ -7,7 +7,8 @@
  * har verdiene skrevet inn, og `src/__tests__/identitet.test.ts` holder dem
  * like.
  *
- * Bare det brukeren ser, står her. Interne navn med det gamle appnavnet
+ * Her står det brukerne ser, og det plattformen presenterer seg med utad
+ * (repoet og synkroniseringenes `User-Agent`). Interne navn med det gamle appnavnet
  * (lagringsnøkler, låser, protokoller, OIDC-publikummet m.fl.) er stabile
  * identifikatorer og står der de er (§3.3 i planen).
  */
@@ -37,6 +38,19 @@ export const PRODUKSJONSADRESSER = ['https://ousfar.vercel.app', 'https://nanomo
  * en adresse som kan være sperret der de er. `/api/*` svarer på begge.
  */
 export const KANONISK_ADRESSE: (typeof PRODUKSJONSADRESSER)[number] = 'https://nanomol.no'
+
+/**
+ * Repoet på GitHub (offentlig). Het `peohol/ousfar` til 05.12.2026 og
+ * `peohol/far` før det; GitHub sender de gamle adressene videre, og
+ * arbeidsflytene kjennes på repo-ID-en, ikke navnet (`src/server/tilgang.ts`).
+ */
+export const REPO = 'peohol/nanomol'
+
+/** Repoets adresse på GitHub. */
+export const REPO_ADRESSE = `https://github.com/${REPO}`
+
+/** Hvordan synkroniseringene presenterer seg for kildene de henter fra. */
+export const DATASYNK_BRUKERAGENT = `${APPNAVN}-datasynk/1.0 (+${REPO_ADRESSE})`
 
 /** Tittelen i nettleserfanen for en side i appen. */
 export function fanetittel(side: string): string {

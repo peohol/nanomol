@@ -17,6 +17,7 @@ import { Button } from '../Button'
 import { Modallag } from '../Modallag'
 import { Bekreftelseskort } from './Bekreftelseskort'
 import { Felt } from './Felt'
+import { APPNAVN } from '@delt/identitet'
 
 /** Tildelingen som fylles ut. */
 interface Utkast {
@@ -29,8 +30,7 @@ interface Utkast {
 const TOMT: Utkast = { bruker: '', omrade: 'fortolkning', ressurs: '', merknad: '' }
 
 /** Teksten ved det nasjonale valget mens det er slått av (B2, #417). */
-export const NASJONALT_AV =
-  'Kommer når OUSFAR Fag har avklart hvordan nasjonale redaktører passer med kurateringen. Til da har systemarkitektene ansvaret for fagsidene.'
+export const NASJONALT_AV = `Kommer når ${APPNAVN} Fag har avklart hvordan nasjonale redaktører passer med kurateringen. Til da har systemarkitektene ansvaret for fagsidene.`
 
 /**
  * «Redaktører» i administrasjonen (P5 tråd A, docs/redaktorer-og-forslag.md):

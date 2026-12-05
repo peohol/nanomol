@@ -147,7 +147,7 @@ deler dem ikke.** Kartlagt i `App.tsx`, `ThcStep.tsx`, `ThcSkjema.tsx`,
   laboratoriesystemet. Det er standardteksten for valget, ikke det brukeren
   skrev inn.
 
-Verktøyene i verktøymenyen (eid av OUSFAR Verktøy) er lagt opp på samme måte:
+Verktøyene i verktøymenyen (eid av Nanomol Verktøy) er lagt opp på samme måte:
 dosene og svarene står i nettleseren og sendes ikke til databasen.
 
 **Konflikt med forbudet:** ingen. Verdiene er ikke identifiserbare alene,
@@ -190,7 +190,7 @@ over):
 | Idéene og kommentarene | Forfatteren eller en systemarkitekt; i en gruppe også moderatorene og de ansvarlige | Slett. En kommentar med svar mister teksten og står som «Slettet» |
 | Gruppens beskrivelse | De ansvarlige | Endre beskrivelsen; kopien i tilgangsloggen fjernes som under (K3) |
 | Fagsidene og fortolkningen | Redaktøren eller en systemarkitekt | Publiser en rettet versjon med en gang; den gamle revisjonen fjernes som under (K5) |
-| Alt i tabellen [Konflikter](#konflikter-med-dagens-funksjonalitet) | En systemarkitekt ber Claude (OUSFAR Dev) | En målrettet datamigrasjon som fjerner bare den aktuelle teksten, uten å gjenta den i repoet (migrasjonen finner raden etter ID og setter teksten tom) |
+| Alt i tabellen [Konflikter](#konflikter-med-dagens-funksjonalitet) | En systemarkitekt ber Claude (Nanomol Dev) | En målrettet datamigrasjon som fjerner bare den aktuelle teksten, uten å gjenta den i repoet (migrasjonen finner raden etter ID og setter teksten tom) |
 
 En datamigrasjon som fjerner noe fra en låst historikk, krever Peders ja,
 som andre migrasjoner med risiko for tap av data (`AGENTS.md`).

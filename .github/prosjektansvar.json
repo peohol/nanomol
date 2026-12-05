@@ -1,24 +1,24 @@
 {
   "prosjekter": {
     "ansvar:dev": {
-      "navn": "OUSFAR Dev",
+      "navn": "Nanomol Dev",
       "farge": "1d76db",
-      "beskrivelse": "OUSFAR Dev eier PR-en: appens generelle UI, UX og infrastruktur (docs/prosjektansvar.md)"
+      "beskrivelse": "Nanomol Dev eier PR-en: appens generelle UI, UX og infrastruktur (docs/prosjektansvar.md)"
     },
     "ansvar:fag": {
-      "navn": "OUSFAR Fag",
+      "navn": "Nanomol Fag",
       "farge": "0e8a16",
-      "beskrivelse": "OUSFAR Fag eier PR-en: kuratering og faglig kontroll av fagsidene (docs/prosjektansvar.md)"
+      "beskrivelse": "Nanomol Fag eier PR-en: kuratering og faglig kontroll av fagsidene (docs/prosjektansvar.md)"
     },
     "ansvar:verktoy": {
-      "navn": "OUSFAR Verktøy",
+      "navn": "Nanomol Verktøy",
       "farge": "d93f0b",
-      "beskrivelse": "OUSFAR Verktøy eier PR-en: verktøyene i verktøymenyen, faglig og teknisk (docs/prosjektansvar.md)"
+      "beskrivelse": "Nanomol Verktøy eier PR-en: verktøyene i verktøymenyen, faglig og teknisk (docs/prosjektansvar.md)"
     },
     "ansvar:personal": {
-      "navn": "OUSFAR Personal",
+      "navn": "Nanomol Personal",
       "farge": "5319e7",
-      "beskrivelse": "OUSFAR Personal eier PR-en: vaktplaner, fravær og intern arbeidsorganisering (docs/personal.md)"
+      "beskrivelse": "Nanomol Personal eier PR-en: vaktplaner, fravær og intern arbeidsorganisering (docs/personal.md)"
     }
   },
   "statusetiketter": {

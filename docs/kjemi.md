@@ -81,7 +81,7 @@ fra koblingene som står: også de 21 som bare hadde ClinPGx som uavhengig
 kilde, bekreftes av GSRS.
 
 Kontrollert 8. oktober 2026: 135 av 136 forbindelser er koblet; psilocybin og
-psilocin ble koblet 21. oktober 2026. De 16 fagsidene for OUSFAR Verktøy fikk
+psilocin ble koblet 21. oktober 2026. De 16 fagsidene for Nanomol Verktøy fikk
 hver sin forbindelse 27. oktober 2026; 14 ble koblet. De tre som sto uavklart
 fordi verken ClinPGx eller ChEBI hadde dem (desmetylklomipramin, dosulepin og
 penfluridol), ble koblet 23. november 2026: GSRS har samme InChIKey som
