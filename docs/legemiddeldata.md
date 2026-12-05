@@ -85,7 +85,11 @@ DMP tar ikke ansvar for integrasjoner av FEST. Brukeren av dataene skal:
   kjøringene.
 - Et uttrekk lastes først inn i et mellomlager og byttes så inn i én
   transaksjon. Nye rader legges til, endrede oppdateres, og rader som er borte,
-  merkes som utgått, men slettes ikke. Et uttrekk som har under 80 % av radene
+  merkes som utgått, men slettes ikke. Rader som er like som før, skrives ikke
+  på nytt (`20261204160100_fest_bytter_bare_endrede_rader`): før ble alle de om
+  lag 49 000 radene skrevet ved hver ny fil, med indeksene og WAL-en det
+  fører med seg. `sist_sett_synk` er derfor den siste kjøringen som skrev
+  raden; hva som er borte, avgjøres av mellomlageret. Et uttrekk som har under 80 % av radene
   for en type, avvises, og da endres ingenting. Det samme gjelder en avkuttet
   nedlasting, en fil som ikke kan leses, og en fil som ikke består
   [strukturkontrollen](#strukturkontrollen). Da viser sidene det som var der

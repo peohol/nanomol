@@ -1,0 +1,12 @@
+{
+  "id": "20261203-124802-0dcd3b",
+  "semver": "patch",
+  "opprettet": "2026-12-03T12:48:02Z",
+  "sammendrag": "Mindre belastning på databasen når nye legemiddeldata fra FEST hentes inn",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i det appen viser. Når en ny FEST-fil hentes inn, skriver databasen nå bare preparatene, pakningene og interaksjonene som er nye, endret eller borte, i stedet for alle på nytt."
+  ]
+}
