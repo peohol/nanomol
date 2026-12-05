@@ -700,9 +700,14 @@ rekkefølgen, så omdøpingen ikke avbryter arbeid eller tilgang:
    - `src/__tests__/identitet.test.ts` har ikke lenger unntak for
      kurateringsverktøyene, «Redaktører» og synkroniseringene, og krever
      at databasen bare har det gamle navnet i protokollteksten (§3.4).
-4. **Repoet:** `peohol/ousfar` får navnet `peohol/nanomol`, med `homepage`
-   `https://nanomol.no`, rett etter at PR-en er åpnet; resultatet av
-   kontrollene står i #720.
+4. **Repoet:** `peohol/ousfar` får navnet `peohol/nanomol`, med nettstedet
+   (`homepage`) `https://nanomol.no`, etter at PR-en er åpnet. Agentenes
+   GitHub-tilgang tillater ikke å endre repoinnstillinger (V: `PATCH
+   /repos/peohol/ousfar` avvist 05.12), så Peder gjør det i GitHub (§10,
+   punkt 3). Innholdet i PR-en virker både før og etter omdøpingen, siden
+   GitHub sender det gamle navnet videre. Kontrollene etterpå (push gir
+   Vercel-utrulling, «Prosjektansvar» på en PR, en manuell OIDC-kjøring,
+   omdirigering fra det gamle navnet, agentenes tilgang) føres i #720.
 5. **Den planlagte oppgaven** «FEST-vakt: daglig kontroll» og
    `scripts/legemiddeldata-vakt-oppgave.md` nevner Nanomol og det nye repoet.
 
@@ -833,7 +838,7 @@ hans tur.
 | --- | --- | --- | --- |
 | 1 | Logge inn hos Gigahost og bytte navnetjenerne for `nanomol.no` til `ns1.vercel-dns.com` og `ns2.vercel-dns.com` | N2 | 5 min |
 | 2 | Valgfritt, når han selv vil flytte en enhet til `nanomol.no`: slå av varsler i den gamle appen på enheten, installere fra `nanomol.no`, logge inn og slå på varsler der | Når han vil | 5 min per enhet |
-| 3 | Bare hvis agentene ikke har tilgang: gi repoet nytt navn i GitHub (Settings → Repository name) og Supabase-prosjektet nytt navn (Project Settings → General) | N4 | 5 min (ikke nødvendig: agentene gjorde begge 05.12) |
+| 3 | Gi repoet nytt navn i GitHub (Settings → General → Repository name: `nanomol`) og sette nettstedet til `https://nanomol.no` (tannhjulet ved «About»). Agentene har ikke lov til å endre repoinnstillinger. Supabase-navnet gjorde agentene selv 05.12 | N4 | 5 min |
 | 4 | Gi nytt navn til de fire Claude-prosjektene og de fire ChatGPT-prosjektene og lime inn instruksene fra `docs/prosjektinstrukser.md`; sjekke at repoet er valgt i prosjektinnstillingene. Max gjør det samme for sine | N4 | 20 min |
 
 ## 11. Avgjørelser for Peder
