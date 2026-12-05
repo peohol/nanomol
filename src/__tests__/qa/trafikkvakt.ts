@@ -22,6 +22,8 @@
  * Koblingen til Playwright står i `testmiljo.ts`.
  */
 
+import { PRODUKSJONSADRESSER } from '@delt/identitet'
+
 export type Modus = 'lokal' | 'produksjon'
 
 /** Vertene som regnes som lokale. Alt annet er produksjon. */
@@ -91,19 +93,19 @@ type Miljo = Readonly<Record<string, string | undefined>>
 export type Mal = { modus: 'lokal' } | { modus: 'produksjon'; url: string }
 
 /**
- * De eneste adressene produksjonsmodus godtar: den publiserte appen, over
- * HTTPS og uten port. Kontrollen logger inn med administratorkontoen, så en
- * ukjent adresse må avvises før passordet brukes. Forhåndsvisninger er ikke med:
+ * De eneste adressene produksjonsmodus godtar: de to publiserte adressene til
+ * appen (`PRODUKSJONSADRESSER`, begge fullverdige innganger), over HTTPS og
+ * uten port. Kontrollen logger inn med administratorkontoen, så en ukjent
+ * adresse må avvises før passordet brukes. Forhåndsvisninger er ikke med:
  * mønsteret i adressene deres kan andre Vercel-kontoer etterligne.
  */
-export const PRODUKSJONSVERTER: readonly string[] = ['ousfar.vercel.app']
+export const PRODUKSJONSVERTER: readonly string[] = PRODUKSJONSADRESSER.map((a) => new URL(a).hostname)
 
 /**
  * Opphavet (`https://vert`) til en betrodd produksjonsadresse; ellers en feil
- * med grunnen. `verter` er bare for testene, som prøver de samme avvisningene
- * for en adresse før den betros (docs/nanomol-navnebytte.md, N1 og N3).
+ * med grunnen.
  */
-export function betroddProduksjonsadresse(adresse: string, verter: readonly string[] = PRODUKSJONSVERTER): string {
+export function betroddProduksjonsadresse(adresse: string): string {
   let u: URL
   try {
     u = new URL(adresse)
@@ -112,8 +114,8 @@ export function betroddProduksjonsadresse(adresse: string, verter: readonly stri
   }
   if (erLokal(u.href)) throw new Error(`QA_PRODUKSJON=ja gjelder den publiserte appen, ikke ${u.origin}. Uten QA_PRODUKSJON startes det lokale testmiljøet.`)
   if (u.protocol !== 'https:') throw new Error(`QA_PRODUKSJON=ja krever HTTPS (fikk ${u.protocol}//${u.host}). Administratorpassordet sendes ikke ukryptert.`)
-  if (u.username || u.password || u.port || !verter.includes(u.hostname))
-    throw new Error(`QA_PRODUKSJON=ja godtar bare ${verter.map((v) => `https://${v}`).join(', ')} (fikk ${u.host}). Administratorpassordet brukes ikke mot andre adresser.`)
+  if (u.username || u.password || u.port || !PRODUKSJONSVERTER.includes(u.hostname))
+    throw new Error(`QA_PRODUKSJON=ja godtar bare ${PRODUKSJONSVERTER.map((v) => `https://${v}`).join(' eller ')} (fikk ${u.host}). Administratorpassordet brukes ikke mot andre adresser.`)
   return u.origin
 }
 

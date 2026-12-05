@@ -32,11 +32,11 @@ const les = (sti: string) => readFileSync(resolve(ROT, sti), 'utf8')
 const GAMMELT = 'OUSFAR'
 
 describe('identiteten', () => {
-  it('er Nanomol, med ordmerket i små bokstaver og den gamle adressen som kanonisk til byttet (N3)', () => {
+  it('er Nanomol, med ordmerket i små bokstaver, to fulle innganger og nanomol.no som kanonisk', () => {
     expect(APPNAVN).toBe('Nanomol')
     expect(ORDMERKE).toBe(APPNAVN.toLowerCase())
-    expect(PRODUKSJONSADRESSER).toContain(KANONISK_ADRESSE)
-    expect(KANONISK_ADRESSE).toBe('https://ousfar.vercel.app')
+    expect(PRODUKSJONSADRESSER).toEqual(['https://ousfar.vercel.app', 'https://nanomol.no'])
+    expect(KANONISK_ADRESSE).toBe('https://nanomol.no')
     for (const a of PRODUKSJONSADRESSER) expect(new URL(a).origin).toBe(a)
     expect(fanetittel('Stoffregister')).toBe('Stoffregister – Nanomol')
   })
@@ -95,6 +95,34 @@ function filer(sti: string): string[] {
 function utenKommentarer(kode: string): string {
   return kode.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
 }
+
+/**
+ * Begge adressene er fulle innganger til den samme appen (N3, §9 i planen):
+ * ingen sender videre til den andre, lenker til brukerne følger adressen de er
+ * på, og bare maskinkallene bruker den kanoniske.
+ */
+describe('begge adressene', () => {
+  it('sender aldri videre fra den ene til den andre', () => {
+    const vercel = JSON.parse(les('vercel.json')) as Record<string, unknown>
+    for (const felt of ['redirects', 'rewrites', 'routes']) expect(vercel, felt).not.toHaveProperty(felt)
+    const kant = utenKommentarer(les('middleware.ts'))
+    expect(kant).not.toMatch(/redirect|Location|30[1278]/i)
+  })
+
+  it('lar bare maskinkallene bruke den kanoniske adressen, ikke lenker til brukerne', () => {
+    const brukere = filer('src')
+      .filter((f) => KODEFIL.test(f) && !f.startsWith('src/__tests__/'))
+      .filter((f) => utenKommentarer(les(f)).includes('KANONISK_ADRESSE'))
+    expect(brukere).toEqual(['src/kuratorprotokoll/agentklient.ts'])
+  })
+
+  it('har maskinkallene i arbeidsflytene på den kanoniske adressen', () => {
+    const adresser = filer('.github/workflows')
+      .flatMap((f) => [...les(f).matchAll(/^\s*(?:OUSFAR_KO_)?ADRESSE: (\S+)$/gm)].map((m) => `${f}: ${m[1]}`))
+    expect(adresser).toHaveLength(5)
+    for (const a of adresser) expect(a.split(': ')[1]!.startsWith(`${KANONISK_ADRESSE}/api/`), a).toBe(true)
+  })
+})
 
 describe('brukerflaten', () => {
   it('har ikke det gamle appnavnet, utenom de listede unntakene', () => {

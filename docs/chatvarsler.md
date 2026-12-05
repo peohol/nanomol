@@ -335,7 +335,8 @@ VAPID-nøklene ligger som hemmeligheter i miljøet til Edge-funksjonene i
 Supabase, ikke i repoet: `CHATVARSEL_VAPID_OFFENTLIG` (den offentlige nøkkelen,
 65 byte, base64url) og `CHATVARSEL_VAPID_PRIVAT` (skalaren `d`, 32 byte,
 base64url). `CHATVARSEL_KONTAKT` er adressen push-tjenestene kan kontakte
-(`mailto:` eller `https:`; i dag appens adresse); uten den brukes prosjektets
+(`mailto:` eller `https:`; i dag `https://ousfar.vercel.app`, som er vår for
+alltid); uten den brukes prosjektets
 Supabase-adresse. De tre ble satt i produksjonen 19.11.2026, med nøkler laget
 for formålet. Mangler nøklene, svarer funksjonen 503, og bryteren sier at
 varsler ikke kan slås på akkurat nå.

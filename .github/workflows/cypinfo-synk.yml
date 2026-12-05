@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      ADRESSE: https://ousfar.vercel.app/api/cypinfo
+      ADRESSE: https://nanomol.no/api/cypinfo
     steps:
       - name: Be OUSFAR hente fra CYPinfo
         run: |

@@ -67,7 +67,7 @@ jobs:
       SUPABASE_URL: https://jfzqowsmjtthpbipnxnf.supabase.co
       SUPABASE_PUBLISHABLE_KEY: sb_publishable_-xx8oSXHh9dBqs3EnxyprA_vijEb2AU
       # Kurateringsgrenene, uten fagtekst; serveren slipper bare inn denne arbeidsflyten på main.
-      OUSFAR_KO_ADRESSE: https://ousfar.vercel.app/api/kuratering-ko
+      OUSFAR_KO_ADRESSE: https://nanomol.no/api/kuratering-ko
       KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       MAAL: ${{ inputs.maal }}
     defaults:

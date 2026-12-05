@@ -45,7 +45,7 @@ on:
 permissions: {}
 
 env:
-  ADRESSE: https://ousfar.vercel.app/api/kildeovervaking
+  ADRESSE: https://nanomol.no/api/kildeovervaking
 
 concurrency:
   group: verktoy-overvaking

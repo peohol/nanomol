@@ -12,7 +12,7 @@
  *   npm run kurator -- konsentrasjoner <gren> [<revisjon>] de merkede og umerkede konsentrasjonene i forhåndsvisningen
  *   npm run kurator -- nye-nokler                          lager nøklene som mangler, og migrasjonen med kontrollsummene
  *
- * Miljøet: `OUSFAR_ADRESSE` (standard ousfar.vercel.app). Nøkkelen står i fila
+ * Miljøet: `OUSFAR_ADRESSE` (standard `KANONISK_ADRESSE`, nanomol.no; ousfar.vercel.app virker også). Nøkkelen står i fila
  * rollen har i prosjektets delte mappe (`ROLLER`). Svarene kan ha fagtekst fra
  * bak innloggingen: de skrives bare til terminalen, og hører aldri hjemme i
  * repoet.

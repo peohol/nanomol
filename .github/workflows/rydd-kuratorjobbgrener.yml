@@ -49,7 +49,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       # Kurateringsgrenene, uten fagtekst; serveren slipper bare inn denne arbeidsflyten og køen på main.
-      OUSFAR_KO_ADRESSE: https://ousfar.vercel.app/api/kuratering-ko
+      OUSFAR_KO_ADRESSE: https://nanomol.no/api/kuratering-ko
     defaults:
       run:
         working-directory: kode
