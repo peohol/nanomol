@@ -1,5 +1,6 @@
 import { Component, Suspense, useEffect, useId, type ReactNode } from 'react'
-import { AVSLUTTET_MEDLEMSKAP } from '@delt/profil'
+import { APPNAVN, ORDMERKE } from '@delt/identitet'
+import { AVSLUTTET_MEDLEMSKAP_VISNING } from '@delt/profil'
 import { useOkt } from '../../auth/okt'
 import type { Tilgang } from '../../domain/tilgang'
 import { BEVEGELSE, TEMA } from '../../domain/systemvalg'
@@ -83,7 +84,7 @@ function Portskall({ viser }: { viser: Portvisning }) {
     <Portramme
       tittel={TITTEL[viser]}
       bred={viser === 'oppsett'}
-      notis={viser === 'innlogging' ? 'OUSFAR er lukket. Kontoer opprettes av en administrator.' : undefined}
+      notis={viser === 'innlogging' ? `${APPNAVN} er lukket. Kontoer opprettes av en administrator.` : undefined}
     >
       {viser === 'oppsett' && <Forstegangsoppsett />}
       {viser === 'innlogging' && <Innlogging />}
@@ -124,7 +125,7 @@ function Portramme({
       <main className={['port__innhold', bred && 'port__innhold--bred'].filter(Boolean).join(' ')}>
         <p className="port__merke">
           <Logomerke />
-          <span className="port__ordmerke">OUSFAR</span>
+          <span className="port__ordmerke">{ORDMERKE}</span>
         </p>
 
         <section className="portkort" aria-labelledby={tittelId}>
@@ -177,7 +178,7 @@ function AvsluttetMedlemskap() {
   return (
     <div className="skjema">
       <p className="skjemafeil" role="alert">
-        {AVSLUTTET_MEDLEMSKAP} Ta kontakt med administratoren i fagmiljøet ditt hvis du mener dette er feil.
+        {AVSLUTTET_MEDLEMSKAP_VISNING} Ta kontakt med administratoren i fagmiljøet ditt hvis du mener dette er feil.
       </p>
       <div className="skjema__knapper">
         <Button onClick={() => void loggUt()}>Logg ut</Button>
@@ -222,7 +223,7 @@ export class Hentefeil extends Component<
       <Portramme tittel="Fikk ikke hentet appen">
         <div className="skjema">
           <p className="skjemafeil" role="alert">
-            Det skjer gjerne rett etter at OUSFAR er oppdatert. Last siden på nytt.
+            Det skjer gjerne rett etter at {APPNAVN} er oppdatert. Last siden på nytt.
           </p>
           <Button onClick={() => window.location.reload()}>Last siden på nytt</Button>
         </div>

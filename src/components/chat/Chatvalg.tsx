@@ -8,6 +8,7 @@ import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Avatar } from '../konto/Avatar'
 import { Profilutlos } from '../profilkort/Profilkort'
+import { APPNAVN } from '@delt/identitet'
 
 const UVENTET = 'Noe gikk galt. Prøv igjen.'
 const feiltekst = (aarsak: unknown) => (aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET)
@@ -17,7 +18,7 @@ const BRYTERE: readonly { nokkel: keyof Valgene; navn: string; pa: string; av: s
   {
     nokkel: 'tillat_direktemeldinger',
     navn: 'Tillat direktemeldinger',
-    pa: 'Andre i OUSFAR kan finne deg og sende deg meldinger.',
+    pa: `Andre i ${APPNAVN} kan finne deg og sende deg meldinger.`,
     av: 'Ingen kan finne deg eller sende nye meldinger.',
   },
   {

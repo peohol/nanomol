@@ -1,5 +1,5 @@
 /**
- * Pasientopplysninger er ikke tillatt noe sted i OUSFAR (Peder 17.11.2026,
+ * Pasientopplysninger er ikke tillatt noe sted i appen (Peder 17.11.2026,
  * docs/pasientopplysninger.md): verken identifiserbare eller pseudonymiserte
  * opplysninger, og heller ikke kasuistikker som kan knyttes til enkeltpersoner.
  *
@@ -13,11 +13,12 @@
  * navn, diagnoser eller kasuistikker, og ingen tekst sendes til eksterne
  * tjenester for kontroll.
  */
+import { APPNAVN } from './identitet.ts'
 
 /** Teksten om regelen som appen viser, når databasen avviser en sending. */
 export const PASIENTREGEL = {
   /** Avslaget fra databasen, ordrett som i `intern.krev_uten_personnummer`. */
-  avvist: 'Teksten ser ut til å inneholde et fødselsnummer. Pasientopplysninger er ikke tillatt i OUSFAR.',
+  avvist: `Teksten ser ut til å inneholde et fødselsnummer. Pasientopplysninger er ikke tillatt i ${APPNAVN}.`,
 } as const
 
 /** 11 sifre som ikke står inntil andre sifre, eventuelt delt etter de seks første. */

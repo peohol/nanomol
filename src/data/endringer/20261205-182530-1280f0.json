@@ -1,0 +1,13 @@
+{
+  "id": "20261205-182530-1280f0",
+  "semver": "minor",
+  "opprettet": "2026-12-05T18:25:30Z",
+  "sammendrag": "OUSFAR heter nå Nanomol",
+  "typer": ["Design / layout"],
+  "omfang": "Moderat omfang",
+  "gjelder": ["hele appen"],
+  "punkter": [
+    "Appen heter Nanomol: på innloggingssiden, i fanetitlene, i varslene og når appen installeres på Hjem-skjermen.",
+    "Meldinger og forklaringer i appen bruker det nye navnet. Adressen, innloggingen, dataene og tilgangene er de samme som før."
+  ]
+}

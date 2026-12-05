@@ -13,12 +13,13 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sporetFetch } from './aktivitet'
+import { APPNAVN } from '@delt/identitet'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const publiserbarNokkel = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
 export const KONFIGURASJON_MANGLER =
-  'Appen mangler oppkoblingen mot brukerdatabasen. Si fra til den som drifter OUSFAR.'
+  `Appen mangler oppkoblingen mot brukerdatabasen. Si fra til den som drifter ${APPNAVN}.`
 
 const klienten: SupabaseClient | null =
   url && publiserbarNokkel

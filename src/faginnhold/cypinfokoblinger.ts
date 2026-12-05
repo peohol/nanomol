@@ -81,9 +81,9 @@ export const CYPINFOKOBLINGER: readonly Cypinfokobling[] = [
     'Bare Paliperidon. Hydroksyrisperidon er også risperidons metabolitt, og en metabolitt kobles ikke til moderstoffets oppføring.',
   ),
   kobling('Ziprasidon', '4558e01a-5540-4b40-b732-0f07806ef4cb', 'ziprasidon', 'N05AE04', ['atc']),
-  // Uten fagside i OUSFAR. Om de skal få en, er et faglig valg.
-  kobling(null, 'ae11ae08-b771-47ad-a523-b958982a6363', 'proklorperazin', 'N05AB04', [], 'OUSFAR har ingen fagside for proklorperazin.'),
-  kobling(null, '9f2ac98b-3436-4514-9f57-edf68bfbba08', 'reboksetin', 'N06AX18', [], 'OUSFAR har ingen fagside for reboksetin.'),
+  // Uten fagside i appen. Om de skal få en, er et faglig valg.
+  kobling(null, 'ae11ae08-b771-47ad-a523-b958982a6363', 'proklorperazin', 'N05AB04', [], 'Ingen fagside for proklorperazin.'),
+  kobling(null, '9f2ac98b-3436-4514-9f57-edf68bfbba08', 'reboksetin', 'N06AX18', [], 'Ingen fagside for reboksetin.'),
 ]
 
 /** CYPinfo-ID-ene som er koblet til en side, per side. */

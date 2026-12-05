@@ -4,6 +4,7 @@
  * peker på.
  */
 import { describe, expect, it } from 'vitest'
+import { PRODUKSJONSADRESSER } from '@delt/identitet'
 import { navnPaaSide, type Diskusjonssider } from '../diskusjoner/modell'
 import { fullLenke, lagLenkemal, lenkeadresse, malFraAdresse, malFraLenke } from '../direktelenker/mal'
 import { lenkedeler, lenkeetikett, lesLenkemaal, utdrag } from '../direktelenker/modell'
@@ -37,6 +38,18 @@ describe('lenkene', () => {
     expect(malFraLenke(`https://annet.no/#/diskusjon/${TRAAD}`, APP)).toBeNull()
     expect(malFraLenke(`${APP}/#/stoff/bupropion`, APP)).toBeNull()
     expect(malFraLenke('ikke en lenke', APP)).toBeNull()
+  })
+
+  it('godtar lenker fra begge de publiserte adressene, så lenker fra før navnebyttet fortsatt virker', () => {
+    expect(PRODUKSJONSADRESSER).toEqual(['https://ousfar.vercel.app', 'https://nanomol.no'])
+    for (const her of [APP, ...PRODUKSJONSADRESSER])
+      for (const fra of PRODUKSJONSADRESSER) {
+        expect(malFraLenke(`${fra}/#/diskusjon/${TRAAD}/${KOMMENTAR}`, her), `${fra} i ${her}`).toEqual({ slag: 'diskusjon', id: TRAAD, kommentar: KOMMENTAR })
+        expect(malFraLenke(`${fra}/#/stoff/bupropion`, her)).toBeNull()
+      }
+    // Bare de eksakte opprinnelsene: ikke en annen vert, port, protokoll eller forhåndsvisning.
+    for (const fremmed of ['https://www.nanomol.no', 'http://nanomol.no', 'https://nanomol.no:8443', 'https://nanomol.no.evil.example', 'https://ousfar-git-gren-peohol.vercel.app'])
+      expect(malFraLenke(`${fremmed}/#/diskusjon/${TRAAD}`, APP), fremmed).toBeNull()
   })
 })
 

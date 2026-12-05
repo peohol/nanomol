@@ -591,7 +591,7 @@ describe('strukturkontrollen av uttrekket', () => {
       const fest = vurderKilder(lesDatakildestatus(data), Date.now(), { fest: 1 }).find((v) => v.kilde === 'fest')!
       expect(fest).toMatchObject({ tilstand: 'feil', versjon: '2026-09-08T03:09:06' })
       expect(fest.melding).toBe(
-        `Siste henting feilet: ${feil.replace(/\.$/, '')}. OUSFAR bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.`,
+        `Siste henting feilet: ${feil.replace(/\.$/, '')}. Nanomol bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.`,
       )
       expect(fest.sisteVellykkede).toMatchObject({ status: 'fullfort', rader: { nye: 45, endrede: 0, utgatte: 0 } })
     })

@@ -17,6 +17,7 @@ import type { Scenarioregelsett } from '../domain/scenario'
 import type { ThcRegelsettinnhold } from '../domain/thcTekster'
 import { iEndring, type Endringskontekst } from '../endringslogg/operasjon'
 import { uventetFeil } from '../auth/databasefeil'
+import { APPNAVN } from '@delt/identitet'
 
 const UVENTET_FEIL = 'Noe gikk galt. Prøv igjen.'
 const IKKE_GODTATT = 'Innholdet ble ikke godtatt. Kontroller feltene og prøv igjen.'
@@ -60,7 +61,7 @@ function tallEllerNull(verdi: unknown): number | null {
  * prosjektet appen er koblet til. Sies rett ut i stedet for å skjules.
  */
 const MANGLER_I_DATABASEN = 'PGRST202'
-const IKKE_SATT_OPP = 'Faginnholdet er ikke satt opp i databasen ennå. Si fra til den som drifter OUSFAR.'
+const IKKE_SATT_OPP = `Faginnholdet er ikke satt opp i databasen ennå. Si fra til den som drifter ${APPNAVN}.`
 
 /** Feilen fra data-API-et gjort om til noe appen kan handle på og vise. */
 export function tilFeil(feil: Databasefeil): Error {

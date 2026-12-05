@@ -140,7 +140,7 @@ export function lagRapport(
   const viste = analyser.filter((a) => koblede.has(a.komponent_id))
   const ukjenteMaterialer = viste.filter((a) => a.provemateriale.original && !a.provemateriale.matrise).map((a) => a.provemateriale.original!)
   if (ukjenteMaterialer.length > 0) {
-    merknader.push(`Prøvematerialer OUSFAR ikke kjenner, vist med navnet portalen bruker: ${opptelt(ukjenteMaterialer)}.`)
+    merknader.push(`Prøvematerialer appen ikke kjenner, vist med navnet portalen bruker: ${opptelt(ukjenteMaterialer)}.`)
   }
   const ukjenteEnheter = viste
     .map((a) => a.maleomrade.enhet.original)

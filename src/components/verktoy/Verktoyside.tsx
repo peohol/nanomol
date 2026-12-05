@@ -40,6 +40,7 @@ import type { Regelvarsellager } from '../../verktoy/overvaking/regelvarsler'
 import { Regelvarsler, useRegelvarsler, type Varseltilstand } from './Regelvarsler'
 import { lesVirkestoffvalg, Virkestoffelt } from './Virkestoffelt'
 import '../../styles/verktoy.css'
+import { useFanetittel } from '../../hooks/useFanetittel'
 
 export { FEST_NYTT_FORSOK_MS } from './Arbeidsflyt'
 
@@ -175,13 +176,7 @@ export function Verktoyside({ verktoy: id, legemidler, sperrer: sperreleser, onL
   const varsler = useRegelvarsler(regelvarsler)
   useLukkMedEscape(onLukk)
 
-  useEffect(() => {
-    const forrige = document.title
-    document.title = `${verktoy?.navn ?? 'Verktøy'} – OUSFAR`
-    return () => {
-      document.title = forrige
-    }
-  }, [verktoy])
+  useFanetittel(verktoy?.navn ?? 'Verktøy')
 
   // En ny side begynner øverst, med fokus på overskriften.
   useEffect(() => {

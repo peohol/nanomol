@@ -240,9 +240,9 @@ describe('porten', () => {
     expect(within(kort).getByLabelText('Brukernavn')).toBeTruthy()
     expect(within(kort).getByLabelText('Passord')).toBeTruthy()
     expect(within(kort).getByRole('button', { name: 'Logg inn' })).toBeTruthy()
-    expect(screen.getByText('OUSFAR')).toBeTruthy()
+    expect(screen.getByText('nanomol')).toBeTruthy()
     expect(document.querySelector('.logomerke')?.getAttribute('aria-hidden')).toBe('true')
-    expect(screen.getByText('OUSFAR er lukket. Kontoer opprettes av en administrator.')).toBeTruthy()
+    expect(screen.getByText('Nanomol er lukket. Kontoer opprettes av en administrator.')).toBeTruthy()
     // Temaknappen står alene, uten toppmeny.
     expect(screen.getByRole('button', { name: /Bytt til (lyst|mørkt) tema/ })).toBeTruthy()
   })
@@ -262,7 +262,7 @@ describe('porten', () => {
     okt.profil = null
     render(<Port />)
     const kort = screen.getByRole('region', { name: 'Ingen tilgang' })
-    expect(within(kort).getByRole('alert').textContent).toMatch(/^Du har ikke lenger et aktivt medlemskap i OUSFAR\. Ta kontakt med administratoren/)
+    expect(within(kort).getByRole('alert').textContent).toMatch(/^Du har ikke lenger et aktivt medlemskap i Nanomol\. Ta kontakt med administratoren/)
     expect(within(kort).getByRole('button', { name: 'Logg ut' })).toBeTruthy()
     expect(within(kort).queryByLabelText('Brukernavn')).toBeNull()
     expect(screen.queryByText(/Kontoer opprettes av en administrator/)).toBeNull()

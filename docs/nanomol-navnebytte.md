@@ -484,6 +484,18 @@ som må skje i en bestemt rekkefølge, og det tar under en time.
 
 **Avhengighet:** ingen. Virker på `ousfar.vercel.app` alene.
 
+**Gjennomført 05.12.2026** (PR til kontroll, `Refs #720`): identiteten står i
+`supabase/functions/_delt/identitet.ts` (`APPNAVN`, `ORDMERKE`, `BESKRIVELSE`,
+`PRODUKSJONSADRESSER`, `KANONISK_ADRESSE`, `fanetittel`), lest som
+`@delt/identitet`; fanetitlene går gjennom `useFanetittel`. Avslaget om
+avsluttet medlemskap kjennes igjen uavhengig av navnet
+(`erAvsluttetMedlemskap`), og hvert slikt avslag klienten henter, gis videre
+med visningsteksten (`lesTilgangFra` i `src/auth/tilgangsstans.ts`).
+Migrasjonen `20261205182346_nanomol_meldinger.sql` bytter tekstene i tre
+databasefunksjoner fra deres egen definisjon. `src/__tests__/identitet.test.ts`
+holder de statiske filene, brukerflaten og databasen i takt, med unntakene
+listet. Overleveringene er #722 (Verktøy) og #723 (Fag).
+
 1. Én felles kilde for identiteten, f.eks. `src/identitet.ts` (og en speilet
    konstant i `supabase/functions/_delt/` der serveren trenger den):
    appnavnet, ordmerket, den kanoniske adressen og de to kjente

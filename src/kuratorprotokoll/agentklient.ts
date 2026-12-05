@@ -5,9 +5,12 @@
  * `npm run kontrollor`. Nøkkelen sendes bare i overskriften og skrives aldri ut.
  */
 
+import { KANONISK_ADRESSE } from '@delt/identitet'
+
 type Hent = (adresse: string, valg?: RequestInit) => Promise<Response>
 
-export const STANDARDADRESSE = 'https://ousfar.vercel.app'
+/** Appens kanoniske adresse; `OUSFAR_ADRESSE` overstyrer den (`scripts/kurateringsagent.ts`). */
+export const STANDARDADRESSE: string = KANONISK_ADRESSE
 
 /**
  * Rollene en Claude-økt i kurateringsprosjektet har (`docs/kuratering-prosjekt.md`):

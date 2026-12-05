@@ -19,15 +19,7 @@ export const UVENTET = 'Noe gikk galt. Prøv igjen.'
 export const melding = (aarsak: unknown) => (aarsak instanceof Error ? aarsak.message : UVENTET)
 
 /** Sidens tittel i fanen mens siden står åpen. */
-export function useFanetittel(tittel: string) {
-  useEffect(() => {
-    const forrige = document.title
-    document.title = `${tittel} – OUSFAR`
-    return () => {
-      document.title = forrige
-    }
-  }, [tittel])
-}
+export { useFanetittel } from '../../hooks/useFanetittel'
 
 /**
  * Én handling om gangen, med kvitteringen eller feilen etter. `utfor` gir

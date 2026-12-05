@@ -10,6 +10,7 @@ import { Bryter } from '../Bryter'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Uavklartevarsler } from './Uavklartevarsler'
+import { APPNAVN } from '@delt/identitet'
 
 export type { Formaltjeneste } from '../../enhetsvarsler/lager'
 
@@ -17,10 +18,10 @@ export type { Formaltjeneste } from '../../enhetsvarsler/lager'
 export const VARSELTEKST: Record<Varseltilstand, string> = {
   pa: 'Du får varsler her om det du har valgt under. Varslene viser aldri innholdet i meldinger.',
   av: 'Ingen varsler på denne enheten.',
-  blokkert: 'Varsler er blokkert for OUSFAR i nettleseren. Tillat varsler for siden i nettleserens innstillinger, og prøv igjen.',
+  blokkert: `Varsler er blokkert for ${APPNAVN} i nettleseren. Tillat varsler for siden i nettleserens innstillinger, og prøv igjen.`,
   hjemskjerm:
-    'På iPhone og iPad: legg OUSFAR til på Hjem-skjermen (Del → Legg til på Hjem-skjerm), åpne appen derfra og slå på varsler her.',
-  ustottet: 'Denne nettleseren kan ikke vise varsler fra OUSFAR.',
+    `På iPhone og iPad: legg ${APPNAVN} til på Hjem-skjermen (Del → Legg til på Hjem-skjerm), åpne appen derfra og slå på varsler her.`,
+  ustottet: `Denne nettleseren kan ikke vise varsler fra ${APPNAVN}.`,
 }
 
 /**

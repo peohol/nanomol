@@ -542,7 +542,7 @@ describe('forsiden og veien tilbake', { timeout: 20_000 }, () => {
     await visApp()
     expect(await screen.findByRole('heading', { level: 1, name: 'Siden finnes ikke' })).toBeTruthy()
     expect(window.location.hash).toBe('#/finnes-ikke')
-    expect(document.title).toBe('Siden finnes ikke – OUSFAR')
+    expect(document.title).toBe('Siden finnes ikke – Nanomol')
     expect(fortolkningen().hidden).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Til forsiden' }))
     await waitFor(() => expect(window.location.hash).toBe('#/'))
@@ -601,7 +601,7 @@ describe('adressene', () => {
     window.location.hash = '#/stoff/nortriptylin'
     await visApp()
     await stoffsideFor('Nortriptylin')
-    expect(document.title).toBe('Nortriptylin – OUSFAR')
+    expect(document.title).toBe('Nortriptylin – Nanomol')
   })
 
   it('følger tilbakeknappen', async () => {
@@ -627,7 +627,7 @@ describe('adressene', () => {
     await visApp()
     const overskrift = await stoffsideFor(navn)
     expect(overskrift.textContent).toBe(navn)
-    expect(document.title).toBe(`${navn} – OUSFAR`)
+    expect(document.title).toBe(`${navn} – Nanomol`)
     expect(window.location.hash).toBe(`#/stoff/${slug}`)
     // Ingen kode, og ingen sammenslått tittel fra før («THC og THC-syre»).
     expect(within(stoffsiden()!).queryByText(/THC og THC-syre/)).toBeNull()
