@@ -708,6 +708,14 @@ rekkefølgen, så omdøpingen ikke avbryter arbeid eller tilgang:
    GitHub sender det gamle navnet videre. Kontrollene etterpå (push gir
    Vercel-utrulling, «Prosjektansvar» på en PR, en manuell OIDC-kjøring,
    omdirigering fra det gamle navnet, agentenes tilgang) føres i #720.
+   Peder ga repoet navnet `peohol/nanomol` og nettstedet `https://nanomol.no`
+   05.12.2026 kl. 22.29 (norsk tid). Kontrollert etterpå: repo-ID-en er
+   uendret (1325012593); `github.com/peohol/ousfar` sender videre med 301, og
+   Git virker på det gamle navnet; en manuell kjøring av Farmakologiportalen
+   (OIDC, `uendret`) og Kurateringskøen (OIDC, «køen er uendret») er grønne
+   under det nye navnet; agentene når repoet under det nye navnet, og det er
+   lagt til i prosjektet Nanomol Dev. Push og «Prosjektansvar» på PR-en
+   under det nye navnet: se #720.
 5. **Den planlagte oppgaven** «FEST-vakt: daglig kontroll» og
    `scripts/legemiddeldata-vakt-oppgave.md` nevner Nanomol og det nye repoet.
 
