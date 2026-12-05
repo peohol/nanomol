@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      ADRESSE: https://ousfar.vercel.app/api/farmakologiportalen-synk
+      ADRESSE: https://nanomol.no/api/farmakologiportalen-synk
     steps:
       - name: Be OUSFAR hente fra portalen
         run: |

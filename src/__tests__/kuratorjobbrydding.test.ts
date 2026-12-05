@@ -414,6 +414,6 @@ describe('arbeidsflyten', () => {
   it('får lese kurateringsgrenene i OUSFAR, som køen', () => {
     expect(RYDDE_ARBEIDSFLYT).toBe('.github/workflows/rydd-kuratorjobbgrener.yml')
     expect(KO_ARBEIDSFLYT).toBe('.github/workflows/kurateringsko.yml')
-    expect(flyt).toContain('OUSFAR_KO_ADRESSE: https://ousfar.vercel.app/api/kuratering-ko')
+    expect(flyt).toContain('OUSFAR_KO_ADRESSE: https://nanomol.no/api/kuratering-ko')
   })
 })

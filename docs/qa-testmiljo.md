@@ -37,9 +37,17 @@ npm run qa:lokal -- stopp                                     # stopper den loka
 `APP_URL` alene velger ikke produksjonen: skymiljøet har den satt til den
 publiserte appen for andre formål.
 
+`src/__tests__/qa/adressekontroll.ts` er den korte kontrollen av én publisert
+adresse (innlogging, direktelenke, manifest og tjenestearbeider, og et
+API-kall), kjørt én gang per adresse med `QA_PRODUKSJON=ja` og `APP_URL`
+satt til adressen (docs/nanomol-navnebytte.md §6, N3). Lokalt hoppes
+API-kallet over.
+
 Med `QA_PRODUKSJON=ja` godtas bare adressene i `PRODUKSJONSVERTER`
-(`trafikkvakt.ts`), i dag `https://ousfar.vercel.app`: HTTPS, uten port eller
-brukernavn i adressen. Alt annet, også `http://`, fremmede domener og
+(`trafikkvakt.ts`), som er de to publiserte adressene i `PRODUKSJONSADRESSER`
+(`supabase/functions/_delt/identitet.ts`): `https://nanomol.no` og
+`https://ousfar.vercel.app`, over HTTPS, uten port eller brukernavn i
+adressen. Alt annet, også `http://`, fremmede domener og
 forhåndsvisninger på Vercel (mønsteret i adressene deres kan etterlignes),
 avvises før nettleseren åpnes og før administratorpassordet brukes. Sender
 siden nettleseren videre til en annen adresse før innloggingen, stopper

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PRODUKSJONSADRESSER } from '@delt/identitet'
 import { lagFestsvar, lokaltOppsett } from './lokalmiljo'
 import {
   betroddProduksjonsadresse,
@@ -16,6 +17,7 @@ import {
 } from './trafikkvakt'
 
 const PROD = 'https://ousfar.vercel.app'
+const NY = 'https://nanomol.no'
 
 describe('hvor kontrollen kjører', () => {
   it('er lokal som standard, også når APP_URL peker på den publiserte appen', () => {
@@ -32,12 +34,19 @@ describe('hvor kontrollen kjører', () => {
     expect(() => malFor({ APP_URL: 'http://127.0.0.1:4173', QA_PRODUKSJON: 'ja' })).toThrow(/gjelder den publiserte appen/)
   })
 
-  it('godtar i produksjon bare den publiserte appen over HTTPS, før passordet kan brukes', () => {
+  it('godtar i produksjon bare de to publiserte adressene over HTTPS, før passordet kan brukes', () => {
     const mal = (APP_URL: string) => malFor({ APP_URL, QA_PRODUKSJON: 'ja' })
-    expect(PRODUKSJONSVERTER).toEqual(['ousfar.vercel.app'])
-    expect(mal('https://ousfar.vercel.app/verktoy?x=1')).toEqual({ modus: 'produksjon', url: PROD })
-    expect(mal('https://OUSFAR.vercel.app')).toEqual({ modus: 'produksjon', url: PROD })
+    expect(PRODUKSJONSVERTER).toEqual(['ousfar.vercel.app', 'nanomol.no'])
+    expect(PRODUKSJONSVERTER).toEqual(PRODUKSJONSADRESSER.map((a) => new URL(a).hostname))
+    for (const [adresse, opphav] of [
+      ['https://ousfar.vercel.app/verktoy?x=1', PROD],
+      ['https://OUSFAR.vercel.app', PROD],
+      [`${NY}/#/diskusjon`, NY],
+      ['https://NANOMOL.no', NY],
+    ] as const)
+      expect(mal(adresse), adresse).toEqual({ modus: 'produksjon', url: opphav })
     expect(() => mal('http://ousfar.vercel.app')).toThrow(/krever HTTPS/)
+    expect(() => mal('http://nanomol.no')).toThrow(/krever HTTPS/)
     for (const fremmed of [
       'https://evil.example.com',
       'https://ousfar.vercel.app.evil.example.com',
@@ -45,29 +54,17 @@ describe('hvor kontrollen kjører', () => {
       'https://ousfar.vercel.app@evil.example.com',
       'https://bruker:passord@ousfar.vercel.app',
       'https://ousfar.vercel.app:8443',
-    ])
-      expect(() => mal(fremmed), fremmed).toThrow(/godtar bare https:\/\/ousfar\.vercel\.app/)
-    expect(() => mal('ousfar.vercel.app')).toThrow(/ikke en gyldig adresse/)
-    expect(betroddProduksjonsadresse(`${PROD}/`)).toBe(PROD)
-  })
-
-  it('avviser det samme for nanomol.no, som ennå ikke er betrodd (N3 legger den til)', () => {
-    expect(() => betroddProduksjonsadresse('https://nanomol.no')).toThrow(/godtar bare https:\/\/ousfar\.vercel\.app/)
-    const NY = 'https://nanomol.no'
-    const betrodd = (adresse: string) => betroddProduksjonsadresse(adresse, ['nanomol.no'])
-    expect(betrodd(`${NY}/#/diskusjon`)).toBe(NY)
-    expect(betrodd('https://NANOMOL.no')).toBe(NY)
-    expect(() => betrodd('http://nanomol.no')).toThrow(/krever HTTPS/)
-    for (const fremmed of [
       'https://www.nanomol.no',
       'https://nanomol.no.evil.example.com',
       'https://evilnanomol.no',
       'https://nanomol.no@evil.example.com',
       'https://bruker:passord@nanomol.no',
       'https://nanomol.no:8443',
-      PROD,
     ])
-      expect(() => betrodd(fremmed), fremmed).toThrow(/godtar bare https:\/\/nanomol\.no /)
+      expect(() => mal(fremmed), fremmed).toThrow(/godtar bare https:\/\/ousfar\.vercel\.app eller https:\/\/nanomol\.no /)
+    expect(() => mal('ousfar.vercel.app')).toThrow(/ikke en gyldig adresse/)
+    expect(betroddProduksjonsadresse(`${PROD}/`)).toBe(PROD)
+    expect(betroddProduksjonsadresse(`${NY}/`)).toBe(NY)
   })
 
   it('regner bare maskinen selv som lokal, og bare Supabase i skyen som produksjonsdatabasen', () => {

@@ -1087,7 +1087,7 @@ describe('arbeidsflyten', () => {
   it('leser kurateringsgrenene med OIDC-tokenet, bare fra jobben på main', () => {
     const ko = flyt.slice(flyt.indexOf('\n  ko:'))
     expect(ko).toContain('id-token: write')
-    expect(ko).toContain('OUSFAR_KO_ADRESSE: https://ousfar.vercel.app/api/kuratering-ko')
+    expect(ko).toContain('OUSFAR_KO_ADRESSE: https://nanomol.no/api/kuratering-ko')
     expect(flyt.slice(0, flyt.indexOf('\n  ko:'))).not.toContain('id-token')
   })
 

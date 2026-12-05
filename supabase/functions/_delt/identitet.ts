@@ -22,17 +22,21 @@ export const ORDMERKE = 'nanomol'
 export const BESKRIVELSE = 'Felles plattform for kliniske fagmiljøer.'
 
 /**
- * De publiserte adressene appen svarer på. Begge er produksjonen, med samme
- * utrulling og database; `nanomol.no` er lagt til i Vercel (N2 i planen).
+ * De publiserte adressene appen svarer på. Begge er fullverdige innganger til
+ * den samme produksjonen, med samme utrulling, database og tilgangsregler, og
+ * ingen av dem sender videre til den andre (docs/nanomol-navnebytte.md §9).
+ * Den gamle står fordi nye domener kan være sperret en tid i Helse Sør-Østs
+ * nett.
  */
 export const PRODUKSJONSADRESSER = ['https://ousfar.vercel.app', 'https://nanomol.no'] as const
 
 /**
- * Adressen lenker ut av appen og maskinkallene bruker. Fortsatt den gamle til
- * selve byttet (N3), da den blir `https://nanomol.no`. Den gamle svarer på
- * `/api/*` for alltid (§4.1 i planen).
+ * Adressen maskinkallene (arbeidsflytene og agentene) og den generelle
+ * omtalen bruker. Lenker appen lager til brukerne, bruker alltid adressen
+ * brukeren er på (`window.location.origin`), aldri denne, så ingen sendes til
+ * en adresse som kan være sperret der de er. `/api/*` svarer på begge.
  */
-export const KANONISK_ADRESSE: (typeof PRODUKSJONSADRESSER)[number] = 'https://ousfar.vercel.app'
+export const KANONISK_ADRESSE: (typeof PRODUKSJONSADRESSER)[number] = 'https://nanomol.no'
 
 /** Tittelen i nettleserfanen for en side i appen. */
 export function fanetittel(side: string): string {
