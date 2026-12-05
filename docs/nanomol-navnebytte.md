@@ -40,9 +40,11 @@ De viktigste funnene, som justerer planen i #720:
 3. **Appnavnet er en del av to tekstprotokoller.** Appen gjenkjenner at et
    medlemskap er avsluttet ved å lete etter setningen «Du har ikke lenger et
    aktivt medlemskap i OUSFAR.» i svaret fra databasen og Edge-funksjonene
-   (`src/auth/tilgangsstans.ts`). Den må gjøres navneuavhengig før teksten
-   endres, ellers mister brukere med åpne faner den forståelige stengingen
-   i overgangen (V, §3.4).
+   (`src/auth/tilgangsstans.ts`). Faner som fortsatt kjører en eldre versjon,
+   leter etter den gamle setningen. Derfor gjøres gjenkjenningen
+   navneuavhengig (N1a), mens serveren sender den gamle setningen uendret
+   til eldre klienter er faset ut (N5). Ellers mister brukere med åpne faner
+   den forståelige stengingen i overgangen (V, §3.4).
 4. **Verktøyenes kliniske regler inneholder «OUSFAR» i tekst som er klinisk
    godkjent med fingeravtrykk** (`src/verktoy/regler/godkjenning.ts`). En
    tekstendring der ville oppheve godkjenningen. Den hører til OUSFAR Verktøy
@@ -219,10 +221,22 @@ tap av data, brutte låser eller ugyldige godkjenninger.
    OUSFAR.»). Den samme teksten sendes fra fire databasefunksjoner og fra
    `_edge/kontekst.ts`. Databasen avviser fortsatt, så tilgangen er sikker;
    det som står på spill, er at brukeren ellers ser tomme sider og feil.
-   Migrasjonen og den nye appen rulles ikke ut atomisk, og åpne faner har den
-   gamle koden. **Krav:** N1a gjør gjenkjenningen uavhengig av appnavnet
-   (gjenkjenner både den gamle og den nye ordlyden, eller en navnefri
-   kjerne). N2 endrer teksten først når det er i produksjon.
+   Migrasjonen og den nye appen rulles ikke ut atomisk, og en fane som var
+   åpen før N1a, kjører den gamle koden til den lastes på nytt: at N1a er i
+   produksjon, oppdaterer ikke åpne faner (`Oppdateringsmelding.tsx` lar
+   gammel kode stå til brukeren oppdaterer eller et rolig øyeblikk
+   oppstår). **Krav:**
+   - N1a gjør gjenkjenningen uavhengig av appnavnet (gjenkjenner både den
+     gamle og den nye ordlyden, eller en navnefri kjerne), og skiller
+     *protokollteksten* serveren sender fra *visningsteksten* appen selv
+     viser (innloggingssiden).
+   - **Serveren beholder den gamle protokollteksten uendret** i
+     databasefunksjonene og `_edge/kontekst.ts` gjennom N2–N4. Appen viser
+     i mellomtiden sin egen tekst med Nanomol.
+   - Protokollteksten byttes først i N5, når eldre klienter er faset ut:
+     N1a har vært i produksjon i minst 30 dager, og N4 er gjennomført (alle
+     aktive brukere har logget inn på `nanomol.no`, og den gamle adressen
+     viser flyttesiden). Også da gjenkjenner klienten begge ordlydene.
 2. **Agentmeldinger** fra kurateringsendepunktene leses av agenter, ikke av
    kode (V: ingen kode matcher dem), og kan endres fritt i N3.
 
@@ -414,7 +428,7 @@ i dag, uten omdirigering).
 | --- | --- |
 | Gammel adresse må tjene `/api/*` for alltid (§4.1) | Ingen domeneomdirigering i Vercel for `ousfar.vercel.app`. Sidevisninger flyttes i appen (N4), en eventuell omdirigering på serveren unntar `/api/` |
 | Kompatibilitet må ligge i koden før domenet tas i bruk | N1 deles: **N1a** kode for to adresser (ingen synlig endring), **N1b** domenet i drift |
-| Tekstprotokollen for avsluttet medlemskap (§3.4) | N1a gjør den navneuavhengig; N2 endrer teksten etterpå |
+| Tekstprotokollen for avsluttet medlemskap (§3.4) | N1a gjør gjenkjenningen navneuavhengig; serveren beholder den gamle teksten til eldre klienter er faset ut, og den byttes først i N5 |
 | Kliniske regeltekster med fingeravtrykk og tvetydig fagtekst (§3.5) | Overlevering til Verktøy og Fag; N2 i Dev venter ikke på dem |
 | Vercel-prosjektet omdøpes ikke (§4.2) | Utgår fra N3 |
 | Push-abonnementer vet ikke hvilken adresse de hører til (§4.4) | N1a merker nye abonnementer med opprinnelsen, så N4 kan rydde de gamle uten å røre de nye |
@@ -455,7 +469,8 @@ trafikk.
    aktuelle opprinnelsen.
 4. `tilgangsstans.ts` gjenkjenner avsluttet medlemskap uavhengig av
    appnavnet (både «… i OUSFAR.» og «… i Nanomol.», eller en navnefri kjerne);
-   test for begge ordlydene.
+   test for begge ordlydene. Protokollteksten serveren sender, skilles fra
+   visningsteksten på innloggingssiden (§3.4); serverteksten endres ikke her.
 5. Push: kolonnen `opprinnelse` (tekst, nullbar) i `public.pushabonnementer`,
    satt av `lagre_pushabonnement` fra appens opprinnelse, med en kontroll mot
    de kjente adressene. Tomme rader er de eksisterende, fra den gamle
@@ -507,12 +522,13 @@ navnetjenerne tilbake hos Gigahost; Auth-feltene tilbake til lest verdi.
    `_delt/enhetsvarsel.ts`, meldinger, `middleware.ts`, `README.md`.
    Eksisterende stil beholdes; ingen ny designoppgave.
 2. Migrasjon som erstatter meldingene i databasefunksjonene i §3.1
-   (`create or replace` med uendret logikk); test som sammenligner med
-   `_delt/profil.ts`. Edge-funksjonene rulles ut automatisk.
+   (`create or replace` med uendret logikk), **unntatt protokollteksten for
+   avsluttet medlemskap**, som står til N5 (§3.4); test som sammenligner
+   med `_delt/profil.ts`. Edge-funksjonene rulles ut automatisk.
 3. Aktiv brukerdokumentasjon (`docs/installasjon.md` og lignende).
 4. En test som holder brukerflaten fri for «OUSFAR»: manifest, `index.html`,
    `chatvarsler.js` og de gjengitte tekstene i komponentene, med de
-   bevisste unntakene (verktøyenes tekster til Verktøy har gjort sitt,
+   bevisste unntakene (protokollteksten til N5, verktøyenes tekster til Verktøy har gjort sitt,
    historikk) listet eksplisitt.
 5. Én føring i endringsloggen (MINOR, «OUSFAR heter nå Nanomol»).
 6. **Overleveringer, opprettet når N2 starter:**
@@ -621,7 +637,11 @@ gjenopprettes ved at brukeren slår på varsler igjen.
 
 ### N5 – Sluttkontroll (`Closes #720`)
 
-Rapport i dette dokumentet (nytt avsnitt) med:
+Først byttes protokollteksten for avsluttet medlemskap til Nanomol i
+databasefunksjonene og `_edge/kontekst.ts`, når kriteriet i §3.4 er oppfylt;
+klienten gjenkjenner fortsatt begge ordlydene.
+
+Deretter en rapport i dette dokumentet (nytt avsnitt) med:
 
 - innlogging og veggen, brukere og fagmiljøer, installasjon og oppdatering,
   lokal lagring, push, direktelenker, kliniske verktøy med uendret output
