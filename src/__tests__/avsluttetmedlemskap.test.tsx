@@ -27,6 +27,8 @@ const api = vi.hoisted(() => ({
   }),
   loggUt: vi.fn(async () => {}),
   loggInn: vi.fn(async () => null),
+  sendEngangskode: vi.fn(async () => null),
+  loggInnMedKode: vi.fn(async () => null),
 }))
 const tom = vi.hoisted(() => vi.fn(async () => {}))
 
@@ -34,6 +36,7 @@ vi.mock('../auth/api', () => api)
 vi.mock('../auth/mellomlager', () => ({ tomMellomlageret: tom }))
 vi.mock('../auth/klient', () => ({
   erKonfigurert: () => true,
+  oktenErUtlopt: () => false,
   klient: () => ({
     auth: {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
