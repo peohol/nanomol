@@ -11,6 +11,8 @@ import { INGEN_GRUPPER, type MineGrupper } from './modell'
 
 export interface Gruppekilde extends MineGrupper {
   oppdater: () => void
+  /** Den siste hentingen feilet: gruppene og invitasjonene er de forrige, og kan være utdatert. */
+  feilet?: boolean
 }
 
 const INGEN: Gruppekilde = { ...INGEN_GRUPPER, oppdater: () => undefined }
@@ -28,6 +30,6 @@ export function useGrupper(): Gruppekilde {
 
 /** Henter gruppene til kontoen og holder dem oppdatert. */
 export function useMineGrupper(bruker: string, hent: () => Promise<MineGrupper> = hentMineGrupper): Gruppekilde {
-  const { verdi, sjekk } = useKontoensSvarMedSjekk(bruker, hent, INGEN_GRUPPER)
-  return useMemo(() => ({ ...verdi, oppdater: sjekk }), [verdi, sjekk])
+  const { verdi, feilet, sjekk } = useKontoensSvarMedSjekk(bruker, hent, INGEN_GRUPPER)
+  return useMemo(() => ({ ...verdi, feilet, oppdater: sjekk }), [verdi, feilet, sjekk])
 }

@@ -308,6 +308,12 @@
   --varsel: #c42b2b;
   --paa-varsel: #ffffff;
 
+  /* Markøren for det som krever oppfølging (`markorer.css`): en dempet
+     okerfarge, utenfor de kliniske nivåfargene. `-blekk` er teksten ved den. */
+  --oppfolging: #a8660f;
+  --paa-oppfolging: #fffdf8;
+  --oppfolging-blekk: #8a5208;
+
   /* Tooltip. Snudd i forhold til resten av appen, så boblen leses som noe
      som ligger over siden og ikke som enda et kort i den. */
   --tips-flate: #1f1b15;
@@ -405,6 +411,10 @@
 
   --varsel: #ff7b72;
   --paa-varsel: #0e1217;
+
+  --oppfolging: #e3a64f;
+  --paa-oppfolging: #0e1217;
+  --oppfolging-blekk: #efbf72;
 
   --tips-flate: #e6ecf2;
   --tips-blekk: #0e1217;

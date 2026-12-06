@@ -75,6 +75,17 @@ const KRAV: [string, string, number, string][] = [
   ['--fritak-blekk', '--fritak-flate', 4.5, 'merket for godkjenningsfritak i Preparater'],
   ['--paa-varsel', '--varsel', 4.5, 'tallet for uleste varsler på bjella'],
   ['--varsel', '--flate-bunn', 3, 'merket for uleste varsler mot sidebakgrunnen'],
+  // Oppmerksomhetsmarkørene (`markorer.css`): symbolene mot flatene de står
+  // på (menyen, toppmenyen og knappene), utropstegnet i sirkelen, og linjene
+  // under menyvalgene, også når valget er markert.
+  ['--oppfolging', '--flate', 3, 'markøren for det som krever oppfølging, i menyen'],
+  ['--oppfolging', '--flate-bunn', 3, 'markøren for det som krever oppfølging, på menyknappen'],
+  ['--oppfolging', '--flate-hevet', 3, 'markøren for det som krever oppfølging, på en hevet knapp'],
+  ['--paa-oppfolging', '--oppfolging', 4.5, 'utropstegnet i markøren for oppfølging'],
+  ['--oppfolging-blekk', '--flate', 4.5, 'teksten om det som krever oppfølging, under et menyvalg'],
+  ['--oppfolging-blekk', '--flate-hevet', 4.5, 'teksten om det som krever oppfølging, under et markert menyvalg'],
+  ['--aksent', '--flate-hevet', 3, 'markøren for det som er usett, på en hevet knapp'],
+  ['--aksent', '--flate-hevet', 4.5, 'teksten om det som er usett, under et markert menyvalg'],
   // Et ulest varsel står på aksentflaten, med dempet tekst og lenker.
   ['--blekk-dempet', '--aksent-flate', 4.5, 'dempet tekst i et ulest varsel'],
   ['--blekk', '--aksent-flate', 4.5, 'tekst i et ulest varsel'],

@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('../forslag/api', () => api)
 
-const { ADMINVALG, adminvalg, adminvarsel } = await import('../components/konto/adminvisning')
+const { ADMINVALG, adminvalg, datakildemarkeringer, kildemarkeringer } = await import('../components/konto/adminvisning')
 const { hentForslagTilMeg } = await import('../forslag/behandling')
 const { forst } = await import('../forslag/modell')
 const { innstillingsforklaring } = await import('../components/konto/Innstillinger')
@@ -36,9 +36,18 @@ describe('valgene i administrasjonen', () => {
     expect(panelene({ ...INGEN_RETTIGHETER, systemarkitekt: true })).toEqual(ADMINVALG.map((v) => v.panel))
   })
 
-  it('samler det som bør ses over i én tekst, i valgenes rekkefølge', () => {
-    expect(adminvarsel({})).toBeUndefined()
-    expect(adminvarsel({ kildeovervaking: 'B', datakilder: 'A' })).toBe('A; B')
+  it('gjør det som bør ses over til markeringer for oppfølging, med navnene ved valget og tallet over det', () => {
+    expect(datakildemarkeringer([], false)).toEqual([])
+    expect(datakildemarkeringer(['FEST'], false)).toEqual([{ art: 'oppfolging', tekst: 'FEST bør ses over', over: 'FEST bør ses over' }])
+    expect(datakildemarkeringer(['FEST', 'PubChem', 'CYPinfo'], false)).toEqual([
+      { art: 'oppfolging', tekst: 'FEST, PubChem og CYPinfo bør ses over', over: '3 datakilder bør ses over' },
+    ])
+    expect(kildemarkeringer(['Én faglig sak venter på beslutning'], false)).toEqual([{ art: 'oppfolging', tekst: 'Én faglig sak venter på beslutning' }])
+  })
+
+  it('sier at en sjekk som feilet ikke kunne sjekkes, i tillegg til det som var kjent', () => {
+    expect(datakildemarkeringer(['FEST'], true).map((m) => m.tekst)).toEqual(['FEST bør ses over', 'Datakildene kunne ikke sjekkes'])
+    expect(kildemarkeringer([], true)).toEqual([{ art: 'oppfolging', tekst: 'Kildeovervåkingen kunne ikke sjekkes' }])
   })
 })
 

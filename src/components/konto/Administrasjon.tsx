@@ -3,11 +3,12 @@ import { klient } from '../../auth/klient'
 import { kanGiRedaktoransvar, useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { kilderSomBorSesOver, lagDatakildeleser, type Datakildeleser } from '../../datakilder/status'
+import { useBareNyeste } from '../../hooks/useBareNyeste'
 import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
 import { useErLedig, useNaarLedig } from '../../hooks/useNaarLedig'
 import { senere } from '../../oppdatering/senere'
 import { NarApnet } from '../Senere'
-import { adminstatus, adminvalg, lyttEtterAdminpanel, ADMINVALG, type Adminpanel } from './adminvisning'
+import { adminstatus, adminvalg, datakildemarkeringer, kildemarkeringer, lyttEtterAdminpanel, ADMINVALG, type Adminpanel } from './adminvisning'
 import type { Kurateringsklient } from '../../kuratering/klient'
 import { redaktorvarsel, type Fagsaklager } from '../../verktoy/overvaking/fagsak'
 import type { Kildeovervakingslager } from '../../verktoy/overvaking/varsling'
@@ -25,30 +26,44 @@ const Kurateringsoversikt = senere(() => import('../kuratering/Utgavelister'), '
 const Kildeovervaking = senere(() => import('./Kildeovervaking'), 'Kildeovervaking')
 const Verktoysperrer = senere(() => import('./Verktoysperrer'), 'Verktoysperrer')
 
-/** Teksten ved prikken når kildeovervåkingen ikke kunne leses. */
-const KILDEOVERVAKING_ULEST = 'kildeovervåkingen kunne ikke leses'
+interface Tilsyn {
+  meldinger: string[]
+  feilet: boolean
+}
+const INTET_TILSYN: Tilsyn = { meldinger: [], feilet: false }
 
 /**
  * Det som bør ses over, sjekket som idéene ser etter nye kommentarer: når
- * appen er åpnet og ledig, når fanen åpnes, jevnlig og når et vindu lukkes. `hent` gir det i korte
- * tekster (tomt når ingenting venter), og bør ha fast identitet. En sjekk som
- * feiler, endrer ingenting, med mindre `vedFeil` er gitt: da står den teksten,
- * så «kunne ikke leses» aldri ser ut som «ingenting venter». Neste sjekk
- * prøver igjen.
+ * appen er åpnet og ledig, når fanen åpnes, jevnlig og når et vindu lukkes.
+ * `hent` gir det i korte tekster (tomt når ingenting venter), og bør ha fast
+ * identitet. En sjekk som feiler, lar de forrige meldingene stå og setter
+ * `feilet`, så «kunne ikke sjekkes» aldri ser ut som «ingenting venter».
+ * Neste sjekk prøver igjen.
  */
-function useTilsyn(admin: boolean, hent: () => Promise<string[]>, vedFeil?: string) {
-  const [meldinger, setMeldinger] = useState<string[]>([])
-  // Første sjekk venter til appen er vist og ledig: prikken er ingen grunn
+function useTilsyn(admin: boolean, hent: () => Promise<string[]>) {
+  const [svar, setSvar] = useState<Tilsyn>(INTET_TILSYN)
+  // Første sjekk venter til appen er vist og ledig: markøren er ingen grunn
   // til å konkurrere med det brukeren skal se først.
   const ledig = useErLedig()
+  // Bare den nyeste sjekken teller: en eldre som kommer sist, skal verken
+  // bringe tilbake en sak som er håndtert eller gjøre en vellykket sjekk til en feil.
+  const { start, forkast } = useBareNyeste()
   const sjekk = useCallback(() => {
     if (!admin || !ledig) return
-    hent().then(setMeldinger, () => {
-      if (vedFeil) setMeldinger([vedFeil])
-    })
-  }, [admin, ledig, hent, vedFeil])
+    const gjelder = start()
+    hent().then(
+      (meldinger) => gjelder() && setSvar({ meldinger, feilet: false }),
+      () => gjelder() && setSvar((forrige) => ({ ...forrige, feilet: true })),
+    )
+  }, [admin, ledig, hent, start])
+  // Uten rettighetene (også etter at de er tatt fra en) gjelder ingenting som var sjekket eller er i gang.
+  useEffect(() => {
+    if (admin) return
+    forkast()
+    setSvar(INTET_TILSYN)
+  }, [admin, forkast])
   useJevnligSjekk(sjekk)
-  return { meldinger, sjekk }
+  return { ...svar, sjekk }
 }
 
 /**
@@ -64,9 +79,10 @@ function useTilsyn(admin: boolean, hent: () => Promise<string[]>, vedFeil?: stri
  * databasen og Edge-funksjonene kontrollerer selv.
  *
  * Bør en datakilde ses over, eller venter en faglig kildesak på beslutning
- * (eller et mulig sikkerhetsproblem vurderes), meldes det i `adminstatus`, og
- * hovedmenyen viser en prikk på knappen, på «Administrasjon» og på valget.
- * Tekniske avvik i kildeovervåkingen gir ingen prikk; de følges opp i det
+ * (eller et mulig sikkerhetsproblem vurderes), meldes det i `adminstatus` som
+ * noe som krever oppfølging, og hovedmenyen viser det ved valget, på
+ * «Administrasjon» og på menyknappen. Det samme gjør en sjekk som feilet.
+ * Tekniske avvik i kildeovervåkingen gir ingen markør; de følges opp i det
  * tekniske sporet.
  */
 export function Administrasjon({
@@ -96,16 +112,15 @@ export function Administrasjon({
   const kilder = useTilsyn(
     admin,
     useCallback(async () => redaktorvarsel(await (fagsaker ?? fagsaklager()).les()), [fagsaker]),
-    KILDEOVERVAKING_ULEST,
   )
   const { sjekk: sjekkDatakilder } = datakilder
   const { sjekk: sjekkKilder } = kilder
 
-  const sesOver = datakilder.meldinger.length ? `${datakilder.meldinger.join(', ')} bør ses over` : undefined
-  const kildevarsel = kilder.meldinger.length ? kilder.meldinger.join('; ') : undefined
+  const datakildestatus = useMemo(() => datakildemarkeringer(datakilder.meldinger, datakilder.feilet), [datakilder.meldinger, datakilder.feilet])
+  const kildestatus = useMemo(() => kildemarkeringer(kilder.meldinger, kilder.feilet), [kilder.meldinger, kilder.feilet])
   useEffect(() => {
-    adminstatus.sett({ ...(admin && sesOver && { datakilder: sesOver }), ...(admin && kildevarsel && { kildeovervaking: kildevarsel }) })
-  }, [admin, sesOver, kildevarsel])
+    adminstatus.sett(admin ? { datakilder: datakildestatus, kildeovervaking: kildestatus } : {})
+  }, [admin, datakildestatus, kildestatus])
   // Ingen gammel status henger igjen etter utlogging.
   useEffect(() => () => adminstatus.sett({}), [])
 
