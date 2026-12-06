@@ -18,6 +18,7 @@ import { AVATAR_BOTTE, avatarSti, PROFILKORT, type Profil, type Profilkort, type
 import { erHelKode, renKode } from '@delt/engangskode'
 import { erGyldigEpost, normaliserEpost, ousAdresse } from '@delt/epost'
 import { glemOktenPaEnheten, huskOkten, klient } from './klient'
+import { KODEMELDING } from './meldinger'
 
 /**
  * Den ene meldingen som gis ved mislykket innlogging.
@@ -102,14 +103,8 @@ async function loggInnPaAdresse(adresse: string, passord: string, husk?: boolean
   return error ? INNLOGGING_FEILET : null
 }
 
-/** Meldingene innloggingen med kode gir. Hver av dem sier det samme for alle adresser. */
-export const KODEMELDING = {
-  ugyldigAdresse: 'Skriv inn en gyldig e-postadresse.',
-  ikkeSendt: 'Vi fikk ikke sendt koden nå. Prøv igjen om litt.',
-  forMange: 'For mange forsøk. Vent litt og prøv igjen.',
-  ugyldigKode: 'Koden er feil eller utløpt. Prøv igjen, eller be om en ny kode.',
-  ufullstendig: 'Skriv inn hele koden fra e-posten.',
-} as const
+/** Meldingene innloggingen med kode gir (`meldinger.ts`). */
+export { KODEMELDING }
 
 /** Det appen trenger å vite om et avslag fra Supabase Auth. */
 interface Authavslag {

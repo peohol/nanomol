@@ -49,6 +49,9 @@ const klienten: SupabaseClient | null =
           // Ingenting i innloggingen går gjennom adressefeltet, så
           // URL-gjenkjenning er slått av.
           detectSessionInUrl: false,
+          // Tilgangsnøklene (#736, `tilgangsnokler.ts`). Supabase merker
+          // dem som eksperimentelle; databasen avgjør hvem som får bruke dem.
+          experimental: { passkey: true },
         },
       })
     : null

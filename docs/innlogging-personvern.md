@@ -16,6 +16,7 @@ behandlingsansvarlig for plattformens egen behandling (vedtatt 01.12.2026).
 | Koden | Bare en hash i Supabase Auth; selve koden i e-posten | Ti minutter, til den er brukt |
 | Adressen, emnet og innholdet i e-posten (med koden) | Resend, som sender den | 30 dager (Resends lagringstid for utsendelser på Peders konto, lest av 06.12.2026); koden i den virker bare i ti minutter |
 | IP-adresse og nettleser ved innlogging | Supabase Auth, som før | Som før |
+| Tilgangsnøkler (bare piloten for systemarkitektene, #736): den offentlige delen av nøkkelen, typen enhet (AAGUID), navnet brukeren gir den, når den ble lagt til og sist brukt, og signaturtelleren. Ingen biometri; fingeravtrykk, ansikt og PIN blir på enheten | Supabase Auth (`auth.webauthn_credentials`), EU (Stockholm); ny og fjernet nøkkel i tilgangsloggen (uten selve nøkkelen) | Til brukeren fjerner nøkkelen, kontoen får ny adresse eller slettes ([tilgangsnokler.md](tilgangsnokler.md)) |
 
 Ingen pasientopplysninger, og ingen andre opplysninger enn adressen og koden
 går til Resend. Sporing av åpning og klikk er slått av for domenet.

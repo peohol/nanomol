@@ -124,6 +124,33 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     updated_at timestamptz not null,
     authentication_method text not null
   );
+  -- Tilgangsnøklene (passkeys) og utfordringene til dem, som i Supabase Auth
+  -- (20260302000000_add_passkeys): vaktene og loggen i
+  -- 20261206190000_tilgangsnokler.sql står på dem.
+  create table auth.webauthn_challenges (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid references auth.users (id) on delete cascade,
+    challenge_type text not null,
+    session_data jsonb not null default '{}',
+    created_at timestamptz not null default now(),
+    expires_at timestamptz not null default now() + interval '5 minutes'
+  );
+  create table auth.webauthn_credentials (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    credential_id bytea not null unique default decode(md5(random()::text), 'hex'),
+    public_key bytea not null default '\\x00',
+    attestation_type text not null default 'none',
+    aaguid uuid,
+    sign_count bigint not null default 0,
+    transports jsonb not null default '[]',
+    backup_eligible boolean not null default false,
+    backed_up boolean not null default false,
+    friendly_name text not null default '',
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    last_used_at timestamptz
+  );
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid
   $$;

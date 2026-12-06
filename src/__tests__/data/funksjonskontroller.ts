@@ -89,9 +89,11 @@ export const KONTROLLER = [
    */
   'personal',
   /**
-   * `security definer` som kan kalles uten innlogging, og bare gir den ene
-   * innstillingen innloggingssiden trenger: innloggingsmodusen
-   * (`intern.innloggingsmodus()`, docs/innlogging.md). Ingen data om noen.
+   * `security definer` som kan kalles uten innlogging, og bare gir én av
+   * innstillingene innloggingssiden trenger: innloggingsmodusen
+   * (`intern.innloggingsmodus()`, docs/innlogging.md) eller om piloten med
+   * tilgangsnøkler står på (`intern.tilgangsnokkel_pilot()`,
+   * docs/tilgangsnokler.md). Ingen data om noen.
    */
   'innloggingsside',
 ] as const
@@ -175,6 +177,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'epost_er_gyldig(epost text)': 'offentlig',
   // #731: om innloggingssiden skal be om kode, passord eller begge.
   'innloggingsmodus()': 'innloggingsside',
+  // #736: om piloten med tilgangsnøkler står på, for innloggingssiden.
+  'tilgangsnokkel_pilot()': 'innloggingsside',
   // P2a: om appen skal vise redigeringen av fortolkningen; svarer bare om den innloggede.
   'kan_endre_lokalt_innhold()': 'rekkevidde',
   'kan_moderere_ide(ide uuid)': 'rekkevidde',
@@ -405,6 +409,9 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'direktesamtale_endringer(samtale uuid, etter bigint, antall integer)': 'direktemelding',
   'endre_direktemelding(melding uuid, tekst text)': 'direktemelding',
   'kan_bruke_direktemeldinger()': 'eier',
+  // #736: om den innloggede kan ha tilgangsnøkler, og åpningen for en ny nøkkel etter en fersk innlogging.
+  'kan_bruke_tilgangsnokler()': 'eier',
+  'apne_nokkelregistrering()': 'eier',
   'les_direktesamtale(samtale uuid, for_nr bigint, antall integer)': 'direktemelding',
   'marker_chataktivitet()': 'direktemelding',
   'merk_direktesamtale_lest(samtale uuid, til_nr bigint)': 'direktemelding',

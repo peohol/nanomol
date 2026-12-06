@@ -37,6 +37,7 @@ bruker-ID, profil, medlemskap, roller og historikk.
 | `src/components/konto/Brukerliste.tsx` | Opprettelse med e-postadresse, «Endre e-postadresse» |
 | `supabase/migrations/20261206090000_innlogging_brukerliste.sql` | Adressen og bekreftelsen i medlemslista, og fjerningen av et midlertidig passord i oppsettet etter kode |
 | `supabase/migrations/20261206100000_epostoverforing.sql` | Overføringen til OUS-adresser og tilbakeføringen |
+| `supabase/migrations/20261206190000_tilgangsnokler.sql` | Tilgangsnøklene (piloten for systemarkitektene), se [tilgangsnokler.md](tilgangsnokler.md) |
 
 `src/__tests__/authinnstillinger.test.ts` holder Auth-innstillingene, malen
 og de faste verdiene i takt, `src/__tests__/engangskode.test.ts` prøver
@@ -94,7 +95,9 @@ startet på. En engangskode gir alltid `otp`, passord gir `password`.
 - I modus `kode` avviser kroken et token når økten er startet med passord,
   for alle utenom de tekniske kontoene. Det gjelder også en gammel økt som
   fornyes, så ingen passordøkt overlever overgangen mer enn en time.
-- Bare passord (`password`), engangskode (`otp`) og fornyelse
+- Bare passord (`password`), engangskode (`otp`), tilgangsnøkkel
+  (`passkey`, bare for dem piloten gjelder, også ved fornyelse; se
+  [tilgangsnokler.md](tilgangsnokler.md)) og fornyelse
   (`token_refresh`) gir et token. Lenker og PKCE-innløsning (`magiclink`,
   `recovery`, `invite`, `email_change` og andre) avvises, også som direkte
   kall mot Auth-API-et. Appen bruker ingen av dem.
@@ -413,7 +416,8 @@ avvikle passordet. Trinn 5 og 6 venter til da. Svaret som skal prøves først,
 er tilgangsnøkler (passkeys): en avgrenset pilot for systemarkitektene, med
 jobbpostkassen som reserve og administrativ kontaktadresse, i en egen
 plan og PR etter overgangen; ingen generell aktivering før Peder har godkjent
-resultatet. Privat e-post, SMS og andre ekstra innloggingsveier innføres ikke
+resultatet. Piloten er bygget og står av til Peders ja
+([tilgangsnokler.md](tilgangsnokler.md)). Privat e-post, SMS og andre ekstra innloggingsveier innføres ikke
 nå, og vurderes først etter piloten. Sikkerhetsportene over (kroken, vakten,
 mottakstesten og Peders ja) gjelder uendret.
 

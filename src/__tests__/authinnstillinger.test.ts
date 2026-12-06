@@ -9,7 +9,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { AVSENDER, EMNE, KODELENGDE, KODELEVETID_SEKUNDER, KROK, NY_KODE_ETTER_SEKUNDER, erHelKode, renKode } from '@delt/engangskode'
 import { KANONISK_ADRESSE, PRODUKSJONSADRESSER } from '@delt/identitet'
-import { EPOSTTYPER, KROKINNSTILLINGER, MALFIL, avvik, lesMal, onskedeInnstillinger } from '../drift/authInnstillinger'
+import { NOKKELDOMENE, NOKKELOPPRINNELSER, LOKALT_NOKKELDOMENE } from '@delt/tilgangsnokkel'
+import { EPOSTTYPER, KROKINNSTILLINGER, MALFIL, NOKKELINNSTILLINGER, avvik, lesMal, onskedeInnstillinger } from '../drift/authInnstillinger'
 
 const ROT = join(__dirname, '../..')
 const oppsett = readFileSync(join(ROT, 'supabase/config.toml'), 'utf8')
@@ -59,6 +60,23 @@ describe('det lokale oppsettet og produksjonen', () => {
     expect(String(onsket.uri_allow_list).split(',')).toEqual([...PRODUKSJONSADRESSER])
     expect(onsket).toMatchObject({ disable_signup: true, external_anonymous_users_enabled: false })
     expect(verdi('auth', 'enable_signup')).toBe('false')
+  })
+
+  it('binder tilgangsnøklene til nanomol.no i produksjonen og til localhost lokalt', () => {
+    expect(NOKKELDOMENE).toBe('nanomol.no')
+    expect(NOKKELOPPRINNELSER).toEqual(['https://nanomol.no'])
+    expect(NOKKELINNSTILLINGER).toEqual({
+      passkey_enabled: true,
+      webauthn_rp_display_name: 'Nanomol',
+      webauthn_rp_id: 'nanomol.no',
+      webauthn_rp_origins: 'https://nanomol.no',
+    })
+    // Ingen forhåndsvisninger, ingen gamle adresser og ingen lokale adresser i produksjonen.
+    expect(String(NOKKELINNSTILLINGER.webauthn_rp_origins)).not.toMatch(/vercel|localhost|127\.0\.0\.1|http:/)
+    expect(Object.keys(onsket).some((k) => k.startsWith('passkey') || k.startsWith('webauthn'))).toBe(false)
+    expect(verdi('auth.passkey', 'enabled')).toBe('true')
+    expect(verdi('auth.webauthn', 'rp_id')).toBe(LOKALT_NOKKELDOMENE)
+    expect(verdi('auth.webauthn', 'rp_display_name')).toBe(NOKKELINNSTILLINGER.webauthn_rp_display_name)
   })
 
   it('sender fra Nanomol gjennom Resend, uten nøkkelen', () => {

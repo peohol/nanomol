@@ -94,6 +94,20 @@ token_verifications = 30
 enabled = true
 uri = "pg-functions://postgres/public/tilgangstoken_hook"
 
+# Tilgangsnøkler (passkeys), piloten for systemarkitektene (#736,
+# docs/tilgangsnokler.md). Lokalt er domenet `localhost`, så det lokale
+# testmiljøet kan prøve dem på http://localhost:4173 med en virtuell nøkkel i
+# nettleseren. Produksjonens domene (`nanomol.no`) står i
+# src/drift/authInnstillinger.ts. Databasen avgjør hvem som får bruke dem
+# (kroken og vaktene på auth.webauthn_*).
+[auth.passkey]
+enabled = true
+
+[auth.webauthn]
+rp_display_name = "Nanomol"
+rp_id = "localhost"
+rp_origins = ["http://localhost:4173"]
+
 [auth.sms]
 enable_signup = false
 

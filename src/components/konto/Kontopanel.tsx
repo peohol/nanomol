@@ -13,6 +13,7 @@ import { Avatar } from './Avatar'
 import { Stillingsvelger } from '../stillinger/Stillingsvelger'
 import { Bildevelgerlast } from './Bildevelgerlast'
 import { Felt, Lastfelt } from './Felt'
+import { Tilgangsnokler } from './Tilgangsnokler'
 
 /**
  * Kontoen din: navn, stilling, profilbilde, passord og veien ut.
@@ -21,7 +22,8 @@ import { Felt, Lastfelt } from './Felt'
  * Passordbyttet går på den økten som allerede er autentisert, og trenger
  * hverken e-post eller ny innlogging. Det finnes bare så lenge Nanomol
  * bruker passord; med engangskode vises adressen koden går til, som bare en
- * administrator kan endre (docs/innlogging.md).
+ * administrator kan endre (docs/innlogging.md). Systemarkitektene i piloten
+ * med tilgangsnøkler ser nøklene sine her (docs/tilgangsnokler.md).
  */
 export function Kontopanel({ apen, onLukk }: { apen: boolean; onLukk: () => void }) {
   const profil = useProfil()
@@ -203,6 +205,8 @@ export function Kontopanel({ apen, onLukk }: { apen: boolean; onLukk: () => void
           {lagrer ? 'Lagrer …' : 'Lagre'}
         </Button>
       </form>
+
+      <Tilgangsnokler apen={apen} />
 
       {medPassord && (
         <>

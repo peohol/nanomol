@@ -6,20 +6,31 @@
  *   npm run auth:innstillinger -- --bruk       legger inn innstillingene
  *   npm run auth:innstillinger -- --bruk --krok          også kroken
  *   npm run auth:innstillinger -- --bruk --smtp-nokkel   også SMTP-nøkkelen fra RESEND_SMTP_NOKKEL
+ *   npm run auth:innstillinger -- --bruk --tilgangsnokler   også tilgangsnøklene (docs/tilgangsnokler.md)
  *
  * Trenger `SUPABASE_ACCESS_TOKEN`. Nøkkelen skrives aldri ut og leses aldri
  * tilbake; sammenligningen sier bare om det finnes en. Se docs/innlogging.md.
  */
-import { KROKINNSTILLINGER, avvik, onskedeInnstillinger, type Innstillinger } from '../src/drift/authInnstillinger'
+import { KROKINNSTILLINGER, NOKKELINNSTILLINGER, avvik, onskedeInnstillinger, type Innstillinger } from '../src/drift/authInnstillinger'
 import { management, sql } from '../src/drift/managementApi'
 
 const argumenter = new Set(process.argv.slice(2))
 const bruk = argumenter.has('--bruk')
 const medKrok = argumenter.has('--krok')
 const medNokkel = argumenter.has('--smtp-nokkel')
+const medTilgangsnokler = argumenter.has('--tilgangsnokler')
 
 async function krokFinnes(): Promise<boolean> {
   const rader = await sql<{ finnes: boolean }>(`select to_regprocedure('public.tilgangstoken_hook(jsonb)') is not null as finnes`)
+  return rader[0]?.finnes === true
+}
+
+/** Vaktene som avgjør hvem som får bruke tilgangsnøklene (20261206190000_tilgangsnokler.sql). */
+async function nokkelvakteneFinnes(): Promise<boolean> {
+  const rader = await sql<{ finnes: boolean }>(
+    `select to_regprocedure('intern.vokt_ny_tilgangsnokkel()') is not null
+        and to_regprocedure('intern.kan_bruke_tilgangsnokler(uuid)') is not null as finnes`,
+  )
   return rader[0]?.finnes === true
 }
 
@@ -28,6 +39,10 @@ async function main(): Promise<void> {
   if (medKrok) {
     if (!(await krokFinnes())) throw new Error('Kroken finnes ikke i databasen ennå. Slå den på etter at migrasjonen er rullet ut.')
     Object.assign(onsket, KROKINNSTILLINGER)
+  }
+  if (medTilgangsnokler) {
+    if (!(await nokkelvakteneFinnes())) throw new Error('Vaktene for tilgangsnøklene finnes ikke i databasen ennå. Slå dem på etter at migrasjonen er rullet ut.')
+    Object.assign(onsket, NOKKELINNSTILLINGER)
   }
 
   const faktisk = await management<Record<string, unknown>>('/config/auth')
@@ -39,7 +54,9 @@ async function main(): Promise<void> {
     }
     console.log(`avvik ${nokkel}: ${kort(f)} → ${kort(o)}`)
   }
-  console.log(`SMTP-nøkkel: ${faktisk.smtp_pass ? 'satt' : 'mangler'}; kroken: ${faktisk.hook_custom_access_token_enabled ? 'på' : 'av'}`)
+  console.log(
+    `SMTP-nøkkel: ${faktisk.smtp_pass ? 'satt' : 'mangler'}; kroken: ${faktisk.hook_custom_access_token_enabled ? 'på' : 'av'}; tilgangsnøkler: ${faktisk.passkey_enabled ? 'på' : 'av'}`,
+  )
 
   if (!bruk) {
     if (forskjell.length > 0) process.exitCode = 1

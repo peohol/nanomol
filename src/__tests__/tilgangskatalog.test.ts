@@ -49,6 +49,8 @@ describe('katalogvaktene', () => {
       'avslutt_medlemskap(bruker uuid, fagmiljo uuid)',
       'gi_medlemskap(bruker uuid, fagmiljo uuid)',
       'har_aktivt_medlemskap()',
+      // #736: tilgangsnøklene, bare om den innloggede selv og om piloten står på (ingen fagmiljøer).
+      'kan_bruke_tilgangsnokler()',
       'legg_til_medlem(brukernavn text, fagmiljo uuid)',
       // P5: redaktøransvaret, som kontrollerer myndigheten i fagmiljøet selv (`redaktormyndighet`).
       'les_redaktoransvar(fagmiljo uuid)',
@@ -113,6 +115,7 @@ describe('katalogvaktene', () => {
       // Personsøket: hvem administratoren kan legge til (`medlemskapsmyndighet`).
       'sok_medlemskandidater(fagmiljo uuid, sok text)',
       'tildel_redaktoransvar(bruker uuid, omrade text, ressurs uuid, fagmiljo uuid, merknad text)',
+      'tilgangsnokkel_pilot()',
       // Den innloggede velger selv arbeidsfagmiljøet blant egne aktive medlemskap.
       'velg_arbeidsfagmiljo(fagmiljo uuid)',
     ])

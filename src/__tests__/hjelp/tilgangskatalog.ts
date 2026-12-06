@@ -136,16 +136,20 @@ const KALLER_REKKEVIDDEKONTROLL = new RegExp(
   `\\bintern\\s*\\.\\s*(${REKKEVIDDEHJELPERE.join('|')})\\s*\\(|\\bmine_(lesbare|egne)_fagmiljoer\\s*\\(`,
 )
 
+/**
+ * Det innloggingssiden får lese uten innlogging: innloggingsmodusen og om
+ * piloten med tilgangsnøkler står på. Ingenting om noen konto.
+ */
+const INNLOGGINGSSIDENS_OPPSLAG = /^\s*select\s+intern\s*\.\s*(innloggingsmodus|tilgangsnokkel_pilot)\s*\(\s*\)\s*;?\s*$/i
+
 /** Det som må stemme med funksjonen for at kontrollen den er erklært med, kan være riktig. */
 function kontrollFeil(f: KallbarFunksjon, kontroll: Kontroll): string | null {
   if (f.anon && kontroll !== 'offentlig' && kontroll !== 'utloser' && kontroll !== 'innloggingsside') return 'kan kalles uten innlogging'
   switch (kontroll) {
     case 'innloggingsside':
       if (!f.definer) return 'er ikke security definer'
-      // Hele funksjonen er oppslaget i modusen; noe mer, og den må erklæres annerledes.
-      return /^\s*select\s+intern\s*\.\s*innloggingsmodus\s*\(\s*\)\s*;?\s*$/i.test(f.kilde)
-        ? null
-        : 'gir noe annet enn innloggingsmodusen'
+      // Hele funksjonen er oppslaget i én av innstillingene; noe mer, og den må erklæres annerledes.
+      return INNLOGGINGSSIDENS_OPPSLAG.test(f.kilde) ? null : 'gir noe annet enn en innstilling for innloggingssiden'
     case 'utloser':
       return f.utloser ? null : 'er ingen utløserfunksjon'
     case 'offentlig':

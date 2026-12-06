@@ -1,0 +1,14 @@
+{
+  "id": "20261206-191235-a6390a",
+  "semver": "minor",
+  "opprettet": "2026-12-06T19:12:35Z",
+  "sammendrag": "Tilgangsnøkler: logg inn med fingeren, ansiktet eller PIN-koden (pilot for systemarkitektene)",
+  "typer": ["Funksjonalitet", "Design / layout"],
+  "omfang": "Moderat omfang",
+  "punkter": [
+    "Når piloten slås på, kan systemarkitektene logge inn på nanomol.no med en tilgangsnøkkel på mobilen eller PC-en, uten kode på e-post.",
+    "Under «Kontoen din» kan du legge til nøkler for flere enheter, gi dem navn og fjerne dem. En ny nøkkel krever at du nettopp har logget inn med en engangskode.",
+    "Engangskoden, passordet og «Hold meg innlogget» virker som før, og ny e-postadresse fjerner nøklene."
+  ],
+  "bareSystemarkitekter": true
+}
