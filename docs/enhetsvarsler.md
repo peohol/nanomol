@@ -4,7 +4,7 @@ Leses når et prosjekt vil sende varsler til mobilen eller PC-en (push) om noe
 annet enn chatten, og når den felles infrastrukturen endres. Bestilt i
 [#600](https://github.com/peohol/ousfar/issues/600) for påminnelsene i
 personalkalenderen ([personal.md](personal.md) §8.9), men felles for alle
-prosjektene. Eies av OUSFAR Dev; reglene, tekstene og innstillingene for hvert
+prosjektene. Eies av Nanomol Dev; reglene, tekstene og innstillingene for hvert
 formål eies av prosjektet som eier formålet.
 
 Varslene om nye chatmeldinger var først, og står i
@@ -244,7 +244,7 @@ det av, ikke får flere chatvarsler, heller ikke dem som venter.
 Personalkalenderen har formålene `kalender` (påminnelser om egne vakter og
 oppgaver) og `kalenderendring` (varsel ved endring i egen publisert plan),
 begge av som standard og bundet til funksjonen `personal`. Reglene, tekstene
-og kontrollen eies av OUSFAR Personal og står i
+og kontrollen eies av Nanomol Personal og står i
 [personal-database.md](personal-database.md), «Påminnelser og endringsvarsel».
 Fanen «Mine vakter» viser kalenderens to formål som egne brytere uten en
 bryter for enheten (`Kalendervarsler`, #687): å slå en på slår først på

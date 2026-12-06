@@ -1,0 +1,13 @@
+{
+  "id": "20261205-211145-d678dc",
+  "semver": "patch",
+  "opprettet": "2026-12-05T21:11:45Z",
+  "sammendrag": "De interne navnene følger Nanomol",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i hvordan appen virker. Arbeidsområdene bak appen heter nå Nanomol Dev, Fag, Verktøy og Personal, og koden ligger på github.com/peohol/nanomol.",
+    "Under «Redaktører» i administrasjonen står det nye navnet på fagprosjektet."
+  ]
+}

@@ -12,6 +12,7 @@
  */
 import { lagHofligHenting, type Hoflighetsvalg } from '../server/hofligHenting.js'
 import { INCHIKEY } from './forbindelser.js'
+import { DATASYNK_BRUKERAGENT } from '../../supabase/functions/_delt/identitet.js'
 
 export const PUBCHEM_API = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug'
 
@@ -38,7 +39,7 @@ export const EGENSKAPER = [
 export const MAKS_PER_KALL = 100
 
 /** Hvem som spør, så PubChem kan si fra. */
-export const BRUKERAGENT = 'OUSFAR-datasynk/1.0 (+https://github.com/peohol/ousfar)'
+export const BRUKERAGENT = DATASYNK_BRUKERAGENT
 
 export class PubchemFeil extends Error {
   constructor(

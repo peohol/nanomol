@@ -137,7 +137,7 @@ Meny
 │  │  └─ <kategori>: stoffene, med underkategoriene som mellomoverskrifter
 │  ├─ Verktøy: «Verktøyoversikten» og verktøyene (for dem som ser verktøyene)
 │  └─ Favoritter
-├─ Personal (når det har et valg; OUSFAR Personal)
+├─ Personal (når det har et valg; Nanomol Personal)
 ├─ Grupper · Chat (når chatten er på) · Endringsforslag
 ├─ Apputvikling: Idéer for appen, Planlagte oppgaver (systemarkitektene)
 └─ Administrasjon: valgene etter rollen (`ADMINVALG`)
@@ -173,7 +173,7 @@ Meny
   har funksjonen `personal` i fagmiljøet hen arbeider i, etter
   funksjonsbryterne per fagmiljø (#598). Under utprøvingen er det
   systemarkitekter som selv er medlemmer av Sandkasse. Valgene og hvem som
-  ser dem står i `src/personaltilgang.ts` (OUSFAR Personal). For alle andre
+  ser dem står i `src/personaltilgang.ts` (Nanomol Personal). For alle andre
   vises ikke grenen, og adressen er nøyaktig som en ukjent adresse; koden i
   `src/personal/` hentes først når siden vises for noen med tilgang
   (`docs/personal.md` §8.3, K-SKJ-2 og K-SKJ-8).

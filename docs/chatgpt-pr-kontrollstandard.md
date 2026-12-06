@@ -1,8 +1,8 @@
-# ChatGPT – fast standard for PR-kontroll i peohol/ousfar
+# ChatGPT – fast standard for PR-kontroll i peohol/nanomol
 
 **Gjelder:** Hver gang ChatGPT vurderer kode, design, kliniske regler, planer eller pull requests fra Claude Code i dette repoet. Skal også brukes når samtalen er ny og ingen tidligere chatthistorikk er tilgjengelig.  
 **Eier:** ChatGPT som uavhengig kontrollør på oppdrag fra systemarkitekten prosjektet tilhører.  
-**Oppdatert:** 01.12.2026 (pauseordningen `status:pauset`; før det 24.11.2026: OUSFAR Personal som fjerde prosjekt og ikke-kliniske personalfunksjoner i 3.5).  
+**Oppdatert:** 01.12.2026 (pauseordningen `status:pauset`; før det 24.11.2026: Nanomol Personal som fjerde prosjekt og ikke-kliniske personalfunksjoner i 3.5).  
 **Hvilke PR-er:** bare PR-ene som har **både** etiketten til ChatGPT-prosjektet samtalen ligger i (`ansvar:dev`, `ansvar:fag`, `ansvar:verktoy` eller `ansvar:personal`) **og** prosjektets egen systemarkitekt som eneste assignee, etter [prosjektansvar.md](prosjektansvar.md) §3 og §6. Hvem det er, står i prosjektinstruksens linje «GitHub-ansvarlig: <GitHub-bruker>». Mangler linjen, gjør prosjektet ingen ordinær kontroll eller sammenslåing før den er lagt inn, og sier det i én linje.  
 **Viktig:** Dette er en arbeidsstandard i repoet, ikke en klinisk godkjenning, erstatning for de installerte PR-review-skill-instruksene eller et mandat til å begynne nye oppgaver.
 
@@ -30,7 +30,7 @@ Spør og dokumenter eksplisitt:
 
 **D. Hva får klinikeren faktisk ut?** Kontrollér **strategi, tidslinje, sluttmål og totalforløp**, ikke bare at dosene følger en intern formel. Ligner det forventede behandlingsregimet? Er det riktig kombinasjon/overlapp, start/slutt, opptrapping, oppfølging, reell norsk administrasjon og kopi? Se etter at skjerm og kopi er klinisk konsistente, men husk at begge kan gjenta den **samme feilaktige regelen**.
 
-For personalfunksjonene (OUSFAR Personal) gjelder de samme fire spørsmålene, med ansatte, vaktplanleggere og ledere som brukerne, **syntetiske ansatte** i stedet for syntetiske pasienter og planen, fordelingen eller oversikten de får ut i stedet for behandlingsforløpet; se 3.5.
+For personalfunksjonene (Nanomol Personal) gjelder de samme fire spørsmålene, med ansatte, vaktplanleggere og ledere som brukerne, **syntetiske ansatte** i stedet for syntetiske pasienter og planen, fordelingen eller oversikten de får ut i stedet for behandlingsforløpet; se 3.5.
 
 Disse fire spørsmålene må inngå i **alle relevante PR-beslutninger**, også når Claude sier at PR-en bare endrer brukerflate eller bare motor. Ved en ren dokumentasjons-PR skal man ikke kreve at senere planlagt kode allerede fungerer; bedøm om dokumentasjonen sannferdig identifiserer mangelen og gir realistiske tiltak.
 
@@ -68,7 +68,7 @@ Disse fire spørsmålene må inngå i **alle relevante PR-beslutninger**, også 
 
 ### 3.5 Ikke-kliniske personalfunksjoner
 
-Gjelder PR-er fra OUSFAR Personal (vaktplaner, vaktfordeling og vaktbytter, tilstedeværelse og fravær, personalkalender, intern arbeidsfordeling og arbeidsbelastning). Krav og avgrensning står i [personal.md](personal.md). Kliniske krav gjelder fortsatt fullt ut der en endring berører klinisk innhold.
+Gjelder PR-er fra Nanomol Personal (vaktplaner, vaktfordeling og vaktbytter, tilstedeværelse og fravær, personalkalender, intern arbeidsfordeling og arbeidsbelastning). Krav og avgrensning står i [personal.md](personal.md). Kliniske krav gjelder fortsatt fullt ut der en endring berører klinisk innhold.
 
 - **Produktformål:** svarer leveransen på det som er vedtatt i `docs/personal.md`, uten at det har glidd over i generell HR-funksjonalitet som ikke er bestilt?
 - **Representative arbeidsforløp med syntetiske ansatte:** gjennomfør minst ett realistisk forløp av det PR-en endrer, som å lage en plan, fordele vakter, bytte en vakt, justere manuelt, registrere fravær og publisere. Ta med negative tilfeller: konflikter, manglende bemanning, ugyldige bytter, deltid og lange fravær.

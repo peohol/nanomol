@@ -299,7 +299,7 @@ rollefjerninger mot ekte Postgres.
 Hvert objekt i `redigerbare_objekter` har nøyaktig én rad i `ressursomfang`:
 `felles`, eller `fagmiljo` med fagmiljøet det hører til. (`gruppe` er
 forberedt for P6, men avvist til gruppene finnes.) Klassifiseringen følger
-P0-rapporten §3 og beslutningen D4 fra OUSFAR Fag
+P0-rapporten §3 og beslutningen D4 fra Nanomol Fag
 ([#374](https://github.com/peohol/ousfar/issues/374)), etter objekttypen, og
 står i én regel, `intern.ressursomfang_for(objekt)`, som både
 tilbakefyllingen og nye objekter bruker. Regelen har typens navn.

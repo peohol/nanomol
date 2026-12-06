@@ -322,7 +322,7 @@ koblet til natriumoksybat, og ketaminsiden til ketamin og esketamin
 (`*_ghb_ketamin_fest_kobling.sql`). THC-siden er koblet til dronabinol, som er
 FESTs navn på THC, og ikke til cannabidiol, så Sativex vises uten preparatene
 med bare CBD (`*_thc_fest_kobling.sql`). CBD-siden (først «Cannabidiol») er koblet til
-cannabidiol (`*_cbd_fest_kobling.sql`). De 16 fagsidene OUSFAR Verktøy
+cannabidiol (`*_cbd_fest_kobling.sql`). De 16 fagsidene Nanomol Verktøy
 manglet (P2), er koblet til moderstoffene i kartleggingen
 (`*_verktoy_fest_kobling.sql`, koblingene lages av
 `src/verktoy/fagsider.ts`), så saltene og esterne følger med, også
@@ -498,9 +498,9 @@ og logikken står i `src/legemiddeldata/interaksjoner.ts`.
 Eksempler fra filen 08.09.2026: amitriptylin 21 bør unngås og 36 forholdsregler,
 kvetiapin 38 og 12, karbamazepin 180 og 169.
 
-## Bruk i OUSFAR Verktøy
+## Bruk i Nanomol Verktøy
 
-Doseplanmotoren i OUSFAR Verktøy (P5) bruker de samme dataene som
+Doseplanmotoren i Nanomol Verktøy (P5) bruker de samme dataene som
 `les_legemidler` gir, uten egen import. Den leser styrken, delingen,
 preparattypen og markedsstatusen per merkevare og regner bare med det FEST
 sier uttrykkelig: uklar deling er ikke deling, og en styrke oppgitt for et salt

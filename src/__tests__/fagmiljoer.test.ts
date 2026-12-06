@@ -175,6 +175,8 @@ describe.each<Rolle>(['admin', 'user'])('tilbakefyllingen med maxhag som %s fra 
       // #616: funksjonen `personal` i katalogen, uten noen godkjenning; #701:
       // `personal-gjentakelser` og `personal-aktiviteter`, heller ikke godkjent.
       { handling: 'funksjoner.insert', n: 3, uten_grunn: 0, med_aktor: 0 },
+      // #720 (N4): beskrivelsen av de tre funksjonene får prosjektnavnet Nanomol Personal.
+      { handling: 'funksjoner.update', n: 3, uten_grunn: 0, med_aktor: 0 },
       // Her kjøres tilbakefyllingen etter de senere migrasjonene, så kontoene
       // står uten medlemskap til den kommer: P3 sperrer dem, og
       // tilbakefyllingen opphever sperren (i produksjonen kom den først).

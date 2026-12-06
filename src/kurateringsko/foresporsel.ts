@@ -90,11 +90,11 @@ export function lesForesporsel(tekst: string): Lest {
     else ut.pr = data.pr
   }
   if (data.gren !== undefined) {
-    if (typeof data.gren !== 'string' || !UUID.test(data.gren)) feil.push('gren må være ID-en til kurateringsgrenen i OUSFAR.')
+    if (typeof data.gren !== 'string' || !UUID.test(data.gren)) feil.push('gren må være ID-en til kurateringsgrenen i Nanomol.')
     else ut.gren = data.gren
   }
   if (handling === 'fullfort' && (data.pr === undefined) === (data.gren === undefined)) {
-    feil.push('fullfort krever enten pr (en PR med kurateringen) eller gren (kurateringsgrenen i OUSFAR), ikke begge.')
+    feil.push('fullfort krever enten pr (en PR med kurateringen) eller gren (kurateringsgrenen i Nanomol), ikke begge.')
   }
   if (data.kunnskapsgrense !== undefined) {
     if (typeof data.kunnskapsgrense !== 'string' || !gyldigDato(data.kunnskapsgrense)) feil.push('kunnskapsgrense må være en dato, ÅÅÅÅ-MM-DD.')

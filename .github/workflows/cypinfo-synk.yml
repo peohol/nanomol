@@ -28,7 +28,7 @@ jobs:
     env:
       ADRESSE: https://nanomol.no/api/cypinfo
     steps:
-      - name: Be OUSFAR hente fra CYPinfo
+      - name: Be Nanomol hente fra CYPinfo
         run: |
           set -euo pipefail
           token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
@@ -38,6 +38,6 @@ jobs:
             -H "Authorization: Bearer $token" "$ADRESSE")
           jq '{status, synk, feil, antall: (.antall // {} | with_entries(select(.key != "merknader" and .key != "uavklarte")))}' svar.json || cat svar.json
           if [ "$kode" != "200" ]; then
-            echo "::error::Synkroniseringen svarte $kode; katalogen fra siste vellykkede henting står. Se «Datakilder» i OUSFAR."
+            echo "::error::Synkroniseringen svarte $kode; katalogen fra siste vellykkede henting står. Se «Datakilder» i Nanomol."
             exit 1
           fi

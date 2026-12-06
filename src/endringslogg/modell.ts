@@ -9,9 +9,10 @@
  * endringslogg over versjonene (`src/data/endringslogg.ts`).
  */
 import type { Profilkort } from '@delt/profil'
+import { REPO_ADRESSE } from '@delt/identitet'
 
 /** Repoet migrasjonene og agentenes endringer ligger i. */
-export const REPO = 'https://github.com/peohol/ousfar'
+export const REPO = REPO_ADRESSE
 
 /** Hvilken side loggen gjelder. */
 export type Endringsside =

@@ -42,7 +42,7 @@ automatisk kontrolljobb.
 | Varsler | `intern.varsle`, `varselkategori`, `src/varsler/modell.ts` | To nye kategorier for forslag (tråd C) |
 | Diskusjoner | Tråder per side (`docs/diskusjoner.md`) | Ikke brukt for forslag: et forslag er privat for forslagsstilleren og behandlerne, mens trådene er åpne for alle som leser siden. Samtalen om et forslag står i forslagets egen tidslinje |
 | Rettigheter i appen | `public.mine_rettigheter()`, `useRettigheter()` | Tråd A legger til `redaktor` og `behandlerForslag` |
-| Fagsidenes kuratering | Kurateringsgrener og -kø, Kurator og Kontrollør (OUSFAR Fag) | Uendret. Forslag til felles fagsider kobles til kurateringen først når Fag har avklart det (P5d) |
+| Fagsidenes kuratering | Kurateringsgrener og -kø, Kurator og Kontrollør (Nanomol Fag) | Uendret. Forslag til felles fagsider kobles til kurateringen først når Fag har avklart det (P5d) |
 
 ## Begreper
 
@@ -64,7 +64,7 @@ automatisk kontrolljobb.
   systemarkitekt (felles og alt), lokal administrator (lokalt i fagmiljøet).
   `intern.har_ressursmyndighet`.
 - **Nasjonalt redaktøransvar** — ansvar for felles innhold (fagsidene).
-  Bare systemarkitektene kan gi det, og det er **avslått** til OUSFAR Fag har
+  Bare systemarkitektene kan gi det, og det er **avslått** til Nanomol Fag har
   avklart #417; Peder har sagt ja til det på det vilkåret (planens B2; se
   [Nasjonale redaktører](#nasjonale-redaktører-b2)).
 - **Lokalt redaktøransvar** — ansvar for lokalt innhold i ett fagmiljø
@@ -564,7 +564,7 @@ Tildeling av nasjonalt redaktøransvar bygges ferdig, men er avslått i
 databasen (`intern.nasjonale_redaktorer_aktivert()` svarer nei).
 
 **Peder sa ja 16.11.2026** (beslutningskort i P5-tråden): systemarkitektene
-skal kunne utnevne nasjonale redaktører for fagsidene, **når OUSFAR Fag har
+skal kunne utnevne nasjonale redaktører for fagsidene, **når Nanomol Fag har
 avklart** koblingen til kurateringen i
 [#417](https://github.com/peohol/ousfar/issues/417). Aktiveringen er en egen,
 liten migrasjon som henviser til ja-et og til svaret i #417, og lages først
@@ -572,7 +572,7 @@ når Fag har svart. Til
 da behandler systemarkitektene forslagene til fagsidene, som er ansvarskøen
 for felles innhold. Lokale redaktører krever ikke B2.
 
-## Grensen mot OUSFAR Fag (P5d)
+## Grensen mot Nanomol Fag (P5d)
 
 Dev eier funksjonen, tilgangene og brukerflaten. Fag eier de faglige
 godkjenningsreglene, kurateringen og blindkontrollen. Forslag til felles

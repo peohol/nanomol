@@ -8,11 +8,12 @@
 import { lagHofligHenting, type Hoflighetsvalg } from '../server/hofligHenting.js'
 import { erObjekt } from '../datakilder/struktur.js'
 import { CYPINFO_API, CypinfoFeil } from './modell.js'
+import { DATASYNK_BRUKERAGENT } from '../../supabase/functions/_delt/identitet.js'
 
 /** Minste tid mellom to kall. CYPinfo oppgir ingen grense; dette er god margin. */
 export const MINSTE_AVSTAND_MS = 1000
 
-export const BRUKERAGENT = 'OUSFAR-datasynk/1.0 (+https://github.com/peohol/ousfar)'
+export const BRUKERAGENT = DATASYNK_BRUKERAGENT
 
 export interface CypinfoApi {
   /** Legemiddelkatalogen (`GET /api/legemiddel`), radene slik CYPinfo ga dem. */

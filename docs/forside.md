@@ -60,7 +60,7 @@ meldinger står i bjella uansett om «Viktig nytt» er skrudd av.
 
 ## Paneler fra et eierprosjekt
 
-Et annet prosjekt (som OUSFAR Personal) kan registrere et panel på forsiden
+Et annet prosjekt (som Nanomol Personal) kan registrere et panel på forsiden
 uten å endre rammeverket: én oppføring i `REGISTRERTE_MODULER`
 (`src/forside/registrerte.ts`) med tittel, ikon, standard, eventuelt funksjon
 og plass, og innholdet. Eierprosjektet eier innholdet, dataene og reglene for

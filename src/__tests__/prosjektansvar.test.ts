@@ -42,7 +42,7 @@ type Statusetikett = { navn: string; farge: string; beskrivelse: string; sperrer
 const STATUS = STATUSETIKETTER as Map<string, Statusetikett>
 /** Pauseetiketten (docs/prosjektansvar.md §5): den eneste sperrende statusetiketten i dag. */
 const PAUSET = 'status:pauset'
-const REPO = 'peohol/ousfar'
+const REPO = 'peohol/nanomol'
 const les = (sti: string) => readFileSync(new URL(`../../${sti}`, import.meta.url), 'utf8')
 const oppramsing = (liste: string[]) => `${liste.slice(0, -1).join(', ')} eller ${liste.at(-1)}`
 const vurder = (etiketter: string[]) => vurderEtiketter(etiketter) as { ok: boolean; melding: string; etikett?: string; prosjekt?: string }
@@ -73,10 +73,10 @@ const REGELFIL = lesRegler(les(REGLER_STI)) as Regler
 describe('reglene i .github/prosjektansvar.json', () => {
   it('kjenner nøyaktig de fire prosjektene', () => {
     expect(Object.fromEntries(PROSJEKTER)).toEqual({
-      'ansvar:dev': 'OUSFAR Dev',
-      'ansvar:fag': 'OUSFAR Fag',
-      'ansvar:verktoy': 'OUSFAR Verktøy',
-      'ansvar:personal': 'OUSFAR Personal',
+      'ansvar:dev': 'Nanomol Dev',
+      'ansvar:fag': 'Nanomol Fag',
+      'ansvar:verktoy': 'Nanomol Verktøy',
+      'ansvar:personal': 'Nanomol Personal',
     })
   })
 
@@ -84,7 +84,7 @@ describe('reglene i .github/prosjektansvar.json', () => {
     expect(PROSJEKTER).toEqual(REGELFIL.prosjekter)
     expect(ARKITEKTER).toEqual(REGELFIL.systemarkitekter)
     // Uten egne regler i kallet brukes fila, også for den nye etiketten.
-    expect(vurder(['ansvar:personal'])).toMatchObject({ ok: true, etikett: 'ansvar:personal', prosjekt: 'OUSFAR Personal' })
+    expect(vurder(['ansvar:personal'])).toMatchObject({ ok: true, etikett: 'ansvar:personal', prosjekt: 'Nanomol Personal' })
   })
 
   it('har farge og beskrivelse for hver etikett, som GitHub godtar, og ulike farger', () => {
@@ -96,7 +96,7 @@ describe('reglene i .github/prosjektansvar.json', () => {
     }
     expect(new Set([...REGELFIL.etiketter.values()].map((e) => e.farge)).size).toBe(REGELFIL.etiketter.size)
     // De eksisterende etikettene beholder fargen og beskrivelsen de har i GitHub i dag.
-    expect(REGELFIL.etiketter.get('ansvar:dev')).toMatchObject({ farge: '1d76db', beskrivelse: 'OUSFAR Dev eier PR-en: appens generelle UI, UX og infrastruktur (docs/prosjektansvar.md)' })
+    expect(REGELFIL.etiketter.get('ansvar:dev')).toMatchObject({ farge: '1d76db', beskrivelse: 'Nanomol Dev eier PR-en: appens generelle UI, UX og infrastruktur (docs/prosjektansvar.md)' })
     expect(REGELFIL.etiketter.get('ansvar:fag')).toMatchObject({ farge: '0e8a16' })
     expect(REGELFIL.etiketter.get('ansvar:verktoy')).toMatchObject({ farge: 'd93f0b' })
   })
@@ -106,28 +106,28 @@ describe('reglene i .github/prosjektansvar.json', () => {
   })
 
   it('avviser en ufullstendig eller feil regelfil', () => {
-    const dev = { 'ansvar:dev': oppforing('OUSFAR Dev') }
-    expect(lesRegler(regelfil(dev)).prosjekter.get('ansvar:dev')).toBe('OUSFAR Dev')
+    const dev = { 'ansvar:dev': oppforing('Nanomol Dev') }
+    expect(lesRegler(regelfil(dev)).prosjekter.get('ansvar:dev')).toBe('Nanomol Dev')
     expect(() => lesRegler(JSON.stringify({ prosjekter: dev }))).toThrow(/systemarkitekter/)
     expect(() => lesRegler(regelfil({}))).toThrow(/prosjekter/)
-    expect(() => lesRegler(regelfil({ dev: oppforing('OUSFAR Dev') }))).toThrow(/ansvar:/)
+    expect(() => lesRegler(regelfil({ dev: oppforing('Nanomol Dev') }))).toThrow(/ansvar:/)
     // Navn GitHub ikke kan opprette som etikett, godtas ikke heller.
-    expect(() => lesRegler(regelfil({ [`ansvar:${'x'.repeat(44)}`]: oppforing('OUSFAR X') }))).toThrow(/høyst 50 tegn/)
-    expect(lesRegler(regelfil({ [`ansvar:${'x'.repeat(43)}`]: oppforing('OUSFAR X') })).prosjekter.size).toBe(1)
-    expect(() => lesRegler(regelfil({ 'ansvar:dev ': oppforing('OUSFAR Dev') }))).toThrow(/uten mellomrom/)
+    expect(() => lesRegler(regelfil({ [`ansvar:${'x'.repeat(44)}`]: oppforing('Nanomol X') }))).toThrow(/høyst 50 tegn/)
+    expect(lesRegler(regelfil({ [`ansvar:${'x'.repeat(43)}`]: oppforing('Nanomol X') })).prosjekter.size).toBe(1)
+    expect(() => lesRegler(regelfil({ 'ansvar:dev ': oppforing('Nanomol Dev') }))).toThrow(/uten mellomrom/)
     expect(() => lesRegler(regelfil(dev, ['peohol']))).toThrow(/systemarkitekter/)
     // Den gamle formen uten farge og beskrivelse, og feil i feltene, godtas ikke.
-    expect(() => lesRegler(regelfil({ 'ansvar:dev': 'OUSFAR Dev' }))).toThrow(/ugyldig «prosjekter»: ansvar:dev/)
+    expect(() => lesRegler(regelfil({ 'ansvar:dev': 'Nanomol Dev' }))).toThrow(/ugyldig «prosjekter»: ansvar:dev/)
     expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing(' ') }))).toThrow(/ugyldig «prosjekter»/)
-    expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing('OUSFAR Dev', { farge: '#1d76db' }) }))).toThrow(/ugyldig «prosjekter»/)
-    expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing('OUSFAR Dev', { farge: '1D76DB' }) }))).toThrow(/ugyldig «prosjekter»/)
-    expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing('OUSFAR Dev', { beskrivelse: 'x'.repeat(101) }) }))).toThrow(/ugyldig «prosjekter»/)
-    expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing('OUSFAR Dev', { beskrivelse: undefined }) }))).toThrow(/ugyldig «prosjekter»/)
+    expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing('Nanomol Dev', { farge: '#1d76db' }) }))).toThrow(/ugyldig «prosjekter»/)
+    expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing('Nanomol Dev', { farge: '1D76DB' }) }))).toThrow(/ugyldig «prosjekter»/)
+    expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing('Nanomol Dev', { beskrivelse: 'x'.repeat(101) }) }))).toThrow(/ugyldig «prosjekter»/)
+    expect(() => lesRegler(regelfil({ 'ansvar:dev': oppforing('Nanomol Dev', { beskrivelse: undefined }) }))).toThrow(/ugyldig «prosjekter»/)
   })
 })
 
 describe('statusetikettene i .github/prosjektansvar.json', () => {
-  const dev = { 'ansvar:dev': oppforing('OUSFAR Dev') }
+  const dev = { 'ansvar:dev': oppforing('Nanomol Dev') }
   const statusfil = (statusetiketter: unknown) => JSON.stringify({ prosjekter: dev, statusetiketter, systemarkitekter: { peohol: 'Peder' } })
   const pause = (felt: Record<string, unknown> = {}) => ({ navn: 'Pauset', farge: 'ededed', beskrivelse: 'På vent (docs/prosjektansvar.md)', sperrer: true, ...felt })
 
@@ -228,8 +228,8 @@ describe('arbeidsoppgaven i PR-beskrivelsen', () => {
     const tekst = [
       '## Arbeidsoppgave',
       '- Refs #477',
-      '- Closes #12, fixes peohol/ousfar#13',
-      '- https://github.com/peohol/ousfar/issues/14 og #477 igjen',
+      '- Closes #12, fixes peohol/nanomol#13',
+      '- https://github.com/peohol/nanomol/issues/14 og #477 igjen',
     ].join('\n')
     expect(arbeidsoppgaver(tekst, REPO)).toEqual([477, 12, 13, 14])
   })
@@ -241,7 +241,7 @@ describe('arbeidsoppgaven i PR-beskrivelsen', () => {
       '## Arbeidsoppgave',
       '<!-- for eksempel «Refs #123» -->',
       '- Refs #',
-      '- Se annen/repo#5, https://github.com/annen/repo/issues/6 og peohol/ousfar/pull/7',
+      '- Se annen/repo#5, https://github.com/annen/repo/issues/6 og peohol/nanomol/pull/7',
       '## Ansvarlig prosjekt',
       '- Closes #401',
     ].join('\n')
@@ -255,7 +255,7 @@ describe('vurderingen av en PR (etter overgangen)', () => {
   it('Peder i Dev: grønn, og sier hvilket ChatGPT-prosjekt og hvilken systemarkitekt som kontrollerer', () => {
     const v = vurderHele()
     expect(v).toMatchObject({ ok: true, overgang: false, feil: [], advarsler: [] })
-    expect(v.melding).toContain('OUSFAR Dev eier PR-en (ansvar:dev), og Peder (peohol) er ansvarlig etter Issue #477')
+    expect(v.melding).toContain('Nanomol Dev eier PR-en (ansvar:dev), og Peder (peohol) er ansvarlig etter Issue #477')
     expect(v.melding).toContain('«GitHub-ansvarlig: peohol»')
   })
 
@@ -301,7 +301,7 @@ describe('vurderingen av en PR (etter overgangen)', () => {
 
   it('avviser en PR uten arbeidsoppgave, og en som viser til noe som ikke er et Issue', () => {
     expect(vurderHele(pr({ tekst: '## Sammendrag\nRefs #477' }), saker({})).feil).toEqual([expect.stringMatching(/^PR-en viser ikke til en arbeidsoppgave\. Skriv «Refs #N»/)])
-    expect(vurderHele(pr(), saker({ 477: null })).feil).toEqual([expect.stringContaining('#477 under «Arbeidsoppgave» er ikke et Issue i peohol/ousfar')])
+    expect(vurderHele(pr(), saker({ 477: null })).feil).toEqual([expect.stringContaining('#477 under «Arbeidsoppgave» er ikke et Issue i peohol/nanomol')])
     expect(vurderHele(pr(), saker({ 477: sak({ erPr: true }) })).feil).toEqual([expect.stringContaining('er en PR, ikke et Issue')])
   })
 
@@ -421,23 +421,23 @@ describe('pauseordningen (status:pauset)', () => {
       if (før(nøkkel, n, t) === 'feil') return { ok: false, status: 502, text: async () => 'Bad Gateway' }
       if (init.method !== 'GET') {
         meldt.push({ sti, data: JSON.parse(init.body!) })
-        return svar(sti.endsWith('check-runs') ? { id: 9, html_url: 'https://github.com/peohol/ousfar/runs/9' } : {})
+        return svar(sti.endsWith('check-runs') ? { id: 9, html_url: 'https://github.com/peohol/nanomol/runs/9' } : {})
       }
       const etiketter = (e: string[]) => e.map((name) => ({ name }))
-      if (nøkkel === 'repos/peohol/ousfar/issues/477') return svar(ghSak({ labels: etiketter(t.sakEtiketter) }))
-      if (nøkkel === 'repos/peohol/ousfar/pulls/500/files') return svar([{ filename: 'docs/x.md', status: 'modified' }])
-      if (nøkkel === 'repos/peohol/ousfar/pulls/500') return svar({ ...ghPr({ labels: etiketter(t.prEtiketter), head: { sha: t.sha } }), state: t.åpen ? 'open' : 'closed' })
-      if (nøkkel === 'repos/peohol/ousfar/commits') return svar([commit(AKTIVERT)])
+      if (nøkkel === 'repos/peohol/nanomol/issues/477') return svar(ghSak({ labels: etiketter(t.sakEtiketter) }))
+      if (nøkkel === 'repos/peohol/nanomol/pulls/500/files') return svar([{ filename: 'docs/x.md', status: 'modified' }])
+      if (nøkkel === 'repos/peohol/nanomol/pulls/500') return svar({ ...ghPr({ labels: etiketter(t.prEtiketter), head: { sha: t.sha } }), state: t.åpen ? 'open' : 'closed' })
+      if (nøkkel === 'repos/peohol/nanomol/commits') return svar([commit(AKTIVERT)])
       return { ok: false, status: 404, text: async () => '{}' }
     }
     const github = lagGithub({ token: 'x', fetch })
-    const statuser = () => meldt.filter((m) => m.sti.startsWith('repos/peohol/ousfar/statuses/')).map((m) => `${m.data.state}: ${m.data.description}`)
+    const statuser = () => meldt.filter((m) => m.sti.startsWith('repos/peohol/nanomol/statuses/')).map((m) => `${m.data.state}: ${m.data.description}`)
     const kjør = () => vurderOgMeld(github, REPO, { ...ghPr({ labels: t.prEtiketter.map((name) => ({ name })) }), state: 'open' }, 'main') as Promise<Vurdering>
     return { t, n, meldt, statuser, kjør }
   }
   type Tilstand = { prEtiketter: string[]; sakEtiketter: string[]; sha: string; åpen: boolean }
-  const SAK = 'repos/peohol/ousfar/issues/477'
-  const PRSTI = 'repos/peohol/ousfar/pulls/500'
+  const SAK = 'repos/peohol/nanomol/issues/477'
+  const PRSTI = 'repos/peohol/nanomol/pulls/500'
 
   it('merking og fjerning på Issue-et og PR-en gjør en grønn PR rød og grønn igjen, med «Pauset» som tittel', async () => {
     const g = simulertGithub()
@@ -464,7 +464,7 @@ describe('pauseordningen (status:pauset)', () => {
 
   it('en gammel grønn som skrives etter en nyere rød, blir ikke stående', async () => {
     // Pausen settes (og en annen kjøring skriver rødt) etter at denne kjøringen har bekreftet grunnlaget og før den skriver grønt.
-    const g = simulertGithub((k, n, t) => { if (k === `POST ${'repos/peohol/ousfar/statuses'}` && n[k] === 2) t.sakEtiketter = ['ansvar:dev', PAUSET] })
+    const g = simulertGithub((k, n, t) => { if (k === `POST ${'repos/peohol/nanomol/statuses'}` && n[k] === 2) t.sakEtiketter = ['ansvar:dev', PAUSET] })
     expect(await g.kjør()).toMatchObject({ ok: false, sperret: [PAUSET] })
     expect(g.statuser()).toEqual(['pending: Vurderes', 'success: Godkjent', 'pending: Vurderes på nytt', 'failure: Pauset: se detaljer'])
   })
@@ -499,7 +499,7 @@ describe('pauseordningen (status:pauset)', () => {
     expect(v.feil[0]).toContain('endret under hver vurdering')
     expect(g.statuser().at(-1)).toMatch(/^failure: /)
     expect(g.statuser()).not.toContain('success: Godkjent')
-    expect(g.n['repos/peohol/ousfar/pulls/500/files']).toBe(MAKS_RUNDER)
+    expect(g.n['repos/peohol/nanomol/pulls/500/files']).toBe(MAKS_RUNDER)
     // Også når endringen kommer først i etterkontrollen av siste runde: grønt erstattes av rødt.
     const sen = simulertGithub((k, n, t) => { if (k === SAK && [3, 6, 9].includes(n[k]!)) t.sakEtiketter = n[k] === 9 ? ['ansvar:dev', 'merknad', 'x'] : n[k] === 6 ? ['ansvar:dev'] : ['ansvar:dev', 'merknad'] })
     expect(await sen.kjør()).toMatchObject({ ok: false })
@@ -525,7 +525,7 @@ describe('pauseordningen (status:pauset)', () => {
   })
 })
 
-describe('OUSFAR Personal, for begge systemarkitektene', () => {
+describe('Nanomol Personal, for begge systemarkitektene', () => {
   const PERSONAL = 'ansvar:personal'
   const personalPr = (login: string, felt: Parameters<typeof pr>[0] = {}) => pr({ etiketter: [PERSONAL, 'Til ChatGPT-kontroll – ikke merge'], ansvarlige: [login], ...felt })
   const personalSak = (login: string, felt: Partial<Sak> = {}) => sak({ etiketter: [PERSONAL], ansvarlige: [login], ...felt })
@@ -569,7 +569,7 @@ describe('OUSFAR Personal, for begge systemarkitektene', () => {
   it('en grønn Personal-PR blir rød når Issue-ets etikett eller ansvarlig endres etterpå', async () => {
     let etiketter = [{ name: PERSONAL }]
     let ansvarlige = [{ login: 'hagelien' }]
-    const { github } = falskGithub(vanlig({ 'GET repos/peohol/ousfar/issues/477': () => ghSak({ labels: etiketter, assignees: ansvarlige }) }))
+    const { github } = falskGithub(vanlig({ 'GET repos/peohol/nanomol/issues/477': () => ghSak({ labels: etiketter, assignees: ansvarlige }) }))
     const rå = ghPr({ labels: [{ name: PERSONAL }], assignees: [{ login: 'hagelien' }] })
     expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).ok).toBe(true)
     etiketter = [{ name: 'ansvar:dev' }]
@@ -585,8 +585,8 @@ describe('OUSFAR Personal, for begge systemarkitektene', () => {
   it('gir en ny Personal-PR uten Issue og ansvarlig ingen overgang: skjæringstidspunktet står fast når regelfila endres', async () => {
     // Fila er endret senere (som når Personal legges til), men den eldste commiten avgjør.
     const { github } = falskGithub({
-      'GET repos/peohol/ousfar/commits?sha=main&path=.github%2Fprosjektansvar.json': [commit('2026-11-24T12:00:00Z'), commit('2026-11-21T00:00:00Z'), commit(AKTIVERT)],
-      'GET repos/peohol/ousfar/pulls/500/files': [{ filename: 'docs/personal.md', status: 'modified' }],
+      'GET repos/peohol/nanomol/commits?sha=main&path=.github%2Fprosjektansvar.json': [commit('2026-11-24T12:00:00Z'), commit('2026-11-21T00:00:00Z'), commit(AKTIVERT)],
+      'GET repos/peohol/nanomol/pulls/500/files': [{ filename: 'docs/personal.md', status: 'modified' }],
     })
     expect(await hentAktivering(github, REPO, 'main')).toBe(AKTIVERT)
     const ny = ghPr({ created_at: '2026-11-25T08:00:00Z', body: '## Sammendrag\nUten arbeidsoppgave.', labels: [{ name: PERSONAL }], assignees: [] })
@@ -606,7 +606,7 @@ describe('overgangen for PR-er som fantes før kravet', () => {
     expect(v).toMatchObject({ ok: true, overgang: true, feil: [] })
     expect(v.advarsler).toHaveLength(2)
     for (const a of v.advarsler) expect(a).toMatch(/^PR-en ble opprettet før kravet om ansvarlig og arbeidsoppgave gjaldt, og kan fullføres uten\./)
-    expect(v.melding).toContain('OUSFAR Dev eier PR-en (ansvar:dev)')
+    expect(v.melding).toContain('Nanomol Dev eier PR-en (ansvar:dev)')
   })
 
   it('krever fortsatt prosjektetiketten', () => {
@@ -650,7 +650,7 @@ const ghPr = (felt: Record<string, unknown> = {}) => ({
 })
 const ghSak = (felt: Record<string, unknown> = {}) => ({
   number: 477,
-  repository_url: 'https://api.github.com/repos/peohol/ousfar',
+  repository_url: 'https://api.github.com/repos/peohol/nanomol',
   labels: [{ name: 'ansvar:dev' }],
   assignees: [{ login: 'peohol' }],
   user: { login: 'peohol' },
@@ -661,10 +661,10 @@ const commit = (dato: string) => ({ commit: { committer: { date: dato } } })
 
 /** GitHub-svarene for en vanlig PR #500 som bare endrer docs/. */
 const vanlig = (felt: Record<string, unknown> = {}) => ({
-  'GET repos/peohol/ousfar/pulls/500/files': [{ filename: 'docs/x.md', status: 'modified' }],
-  'GET repos/peohol/ousfar/issues/477': ghSak(),
-  'GET repos/peohol/ousfar/commits': [commit(AKTIVERT)],
-  'GET repos/peohol/ousfar/pulls/500': { ...ghPr(), state: 'open' },
+  'GET repos/peohol/nanomol/pulls/500/files': [{ filename: 'docs/x.md', status: 'modified' }],
+  'GET repos/peohol/nanomol/issues/477': ghSak(),
+  'GET repos/peohol/nanomol/commits': [commit(AKTIVERT)],
+  'GET repos/peohol/nanomol/pulls/500': { ...ghPr(), state: 'open' },
   ...felt,
 })
 const base64 = (s: string) => ({ content: Buffer.from(s, 'utf8').toString('base64') })
@@ -672,29 +672,29 @@ const base64 = (s: string) => ({ content: Buffer.from(s, 'utf8').toString('base6
 describe('kontrollen mot GitHub', () => {
   it('henter Issue-et og aktiveringen på nytt hver gang, så en ny kjøring ser endringer', async () => {
     let ansvarlig = 'peohol'
-    const { github, kall } = falskGithub(vanlig({ 'GET repos/peohol/ousfar/issues/477': () => ghSak({ assignees: [{ login: ansvarlig }] }) }))
+    const { github, kall } = falskGithub(vanlig({ 'GET repos/peohol/nanomol/issues/477': () => ghSak({ assignees: [{ login: ansvarlig }] }) }))
     expect(((await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering).ok).toBe(true)
     ansvarlig = 'hagelien'
     const v = (await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering
     expect(v.ok).toBe(false)
     expect(v.feil[0]).toContain('Issue #477 er tildelt hagelien, men PR-en peohol')
-    expect(kall.filter((k) => k.startsWith('GET repos/peohol/ousfar/issues/477'))).toHaveLength(2)
+    expect(kall.filter((k) => k.startsWith('GET repos/peohol/nanomol/issues/477'))).toHaveLength(2)
   })
 
   it('regner aktiveringen fra den eldste commiten som endret regelfila, over flere sider', async () => {
     const side1 = Array.from({ length: 100 }, (_, i) => commit(`2026-12-${String(30 - (i % 28)).padStart(2, '0')}T00:00:00Z`))
     const { github, kall } = falskGithub({
-      'GET repos/peohol/ousfar/commits?sha=main&path=.github%2Fprosjektansvar.json&per_page=100&page=1': side1,
-      'GET repos/peohol/ousfar/commits?sha=main&path=.github%2Fprosjektansvar.json&per_page=100&page=2': [commit('2026-11-21T00:00:00Z'), commit(AKTIVERT)],
+      'GET repos/peohol/nanomol/commits?sha=main&path=.github%2Fprosjektansvar.json&per_page=100&page=1': side1,
+      'GET repos/peohol/nanomol/commits?sha=main&path=.github%2Fprosjektansvar.json&per_page=100&page=2': [commit('2026-11-21T00:00:00Z'), commit(AKTIVERT)],
     })
     expect(await hentAktivering(github, REPO, 'main')).toBe(AKTIVERT)
     expect(kall).toHaveLength(2)
-    const { github: tom } = falskGithub({ 'GET repos/peohol/ousfar/commits': [] })
+    const { github: tom } = falskGithub({ 'GET repos/peohol/nanomol/commits': [] })
     expect(await hentAktivering(tom, REPO, 'main')).toBeNull()
   })
 
   it('regner et slettet eller flyttet Issue som manglende', async () => {
-    const { github } = falskGithub(vanlig({ 'GET repos/peohol/ousfar/issues/477': ghSak({ repository_url: 'https://api.github.com/repos/peohol/annet' }) }))
+    const { github } = falskGithub(vanlig({ 'GET repos/peohol/nanomol/issues/477': ghSak({ repository_url: 'https://api.github.com/repos/peohol/annet' }) }))
     const v = (await kontrollerPr(github, REPO, ghPr({ body: '## Arbeidsoppgave\nRefs #477, Refs #479' }), 'main')) as Vurdering
     expect(v.feil).toEqual([expect.stringContaining('#477 under «Arbeidsoppgave» er ikke et Issue'), expect.stringContaining('#479 under «Arbeidsoppgave» er ikke et Issue')])
     expect(somSak(null, REPO)).toBeNull()
@@ -702,7 +702,7 @@ describe('kontrollen mot GitHub', () => {
   })
 
   it('sier fra når PR-en endrer kontrollen selv, men vurderer den som vanlig', async () => {
-    const { github } = falskGithub(vanlig({ 'GET repos/peohol/ousfar/pulls/500/files': [{ filename: 'scripts/prosjektansvar.mjs', status: 'modified' }, { filename: REGLER_STI, status: 'modified' }] }))
+    const { github } = falskGithub(vanlig({ 'GET repos/peohol/nanomol/pulls/500/files': [{ filename: 'scripts/prosjektansvar.mjs', status: 'modified' }, { filename: REGLER_STI, status: 'modified' }] }))
     const v = (await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering
     expect(v.ok).toBe(true)
     expect(v.advarsler).toEqual([expect.stringContaining('PR-en endrer kontrollen selv (scripts/prosjektansvar.mjs, .github/prosjektansvar.json). Den er vurdert med versjonen på main')])
@@ -711,23 +711,23 @@ describe('kontrollen mot GitHub', () => {
   it('leser endrede arbeidsflyter på PR-ens commit som data og stopper en som kunne etterligne kontrollen', async () => {
     const falsk = 'name: X\non:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  a:\n    name: Prosjektansvar\n    runs-on: ubuntu-latest\n    steps:\n      - run: exit 0\n'
     const { github, kall } = falskGithub(vanlig({
-      'GET repos/peohol/ousfar/pulls/500/files': [{ filename: '.github/workflows/falsk.yml', status: 'added' }, { filename: '.github/workflows/gammel.yml', status: 'removed' }],
-      'GET repos/peohol/ousfar/contents/.github/workflows/falsk.yml?ref=abc1234def': base64(falsk),
+      'GET repos/peohol/nanomol/pulls/500/files': [{ filename: '.github/workflows/falsk.yml', status: 'added' }, { filename: '.github/workflows/gammel.yml', status: 'removed' }],
+      'GET repos/peohol/nanomol/contents/.github/workflows/falsk.yml?ref=abc1234def': base64(falsk),
     }))
     const v = (await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering
     expect(v.ok).toBe(false)
     expect(v.feil).toEqual([expect.stringContaining('.github/workflows/falsk.yml kan kjøre kode fra en gren eller PR og har en jobb som heter «Prosjektansvar»')])
-    expect(kall.filter((k) => k.includes('/contents/'))).toEqual(['GET repos/peohol/ousfar/contents/.github/workflows/falsk.yml?ref=abc1234def'])
+    expect(kall.filter((k) => k.includes('/contents/'))).toEqual(['GET repos/peohol/nanomol/contents/.github/workflows/falsk.yml?ref=abc1234def'])
   })
 
   it('avviser en PR som legger tilbake en kontroll som kjører fra PR-en selv, og varsler om endringer i kontrollen', async () => {
     const gammel = 'name: Prosjektansvar – overgang\non:\n  pull_request:\npermissions:\n  contents: read\n  pull-requests: read\njobs:\n  etikett:\n    name: Prosjektansvar\n    runs-on: ubuntu-latest\n    steps:\n      - run: node scripts/prosjektansvar.mjs\n'
     const { github } = falskGithub(vanlig({
-      'GET repos/peohol/ousfar/pulls/500/files': [
+      'GET repos/peohol/nanomol/pulls/500/files': [
         { filename: '.github/workflows/prosjektansvar-overgang.yml', status: 'added' },
         { filename: 'scripts/prosjektansvar.mjs', status: 'modified' },
       ],
-      'GET repos/peohol/ousfar/contents/': base64(gammel),
+      'GET repos/peohol/nanomol/contents/': base64(gammel),
     }))
     const v = (await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering
     expect(v.ok).toBe(false)
@@ -738,8 +738,8 @@ describe('kontrollen mot GitHub', () => {
   it('stopper etterligning også for PR-er fra før overgangen', async () => {
     const falsk = 'on: [push, pull_request]\njobs:\n  a:\n    runs-on: ubuntu-latest\n'
     const { github } = falskGithub(vanlig({
-      'GET repos/peohol/ousfar/pulls/500/files': [{ filename: '.github/workflows/falsk.yml', status: 'modified' }],
-      'GET repos/peohol/ousfar/contents/': base64(falsk),
+      'GET repos/peohol/nanomol/pulls/500/files': [{ filename: '.github/workflows/falsk.yml', status: 'modified' }],
+      'GET repos/peohol/nanomol/contents/': base64(falsk),
     }))
     const v = (await kontrollerPr(github, REPO, ghPr({ created_at: FOR, body: '' }), 'main')) as Vurdering
     expect(v).toMatchObject({ ok: false, overgang: true })
@@ -787,14 +787,14 @@ describe('etterligning av kontrollen', () => {
 
 describe('den betrodde kjøringen', () => {
   it('starter commit-statusen og check run-en som «pågår» på PR-ens commit og fullfører begge med resultatet', async () => {
-    const { github, kall } = falskGithub(vanlig({ 'POST repos/peohol/ousfar/check-runs': { id: 77 }, 'PATCH repos/peohol/ousfar/check-runs/77': {}, 'POST repos/peohol/ousfar/statuses/abc1234def': {} }))
-    const v = await vurderOgMeld(github, REPO, ghPr(), 'main', 'https://github.com/peohol/ousfar/actions/runs/1')
+    const { github, kall } = falskGithub(vanlig({ 'POST repos/peohol/nanomol/check-runs': { id: 77 }, 'PATCH repos/peohol/nanomol/check-runs/77': {}, 'POST repos/peohol/nanomol/statuses/abc1234def': {} }))
+    const v = await vurderOgMeld(github, REPO, ghPr(), 'main', 'https://github.com/peohol/nanomol/actions/runs/1')
     expect(v).toMatchObject({ nummer: 500, ok: true })
     expect(kall.filter((k) => !k.startsWith('GET'))).toEqual([
-      'POST repos/peohol/ousfar/check-runs',
-      'POST repos/peohol/ousfar/statuses/abc1234def',
-      'PATCH repos/peohol/ousfar/check-runs/77',
-      'POST repos/peohol/ousfar/statuses/abc1234def',
+      'POST repos/peohol/nanomol/check-runs',
+      'POST repos/peohol/nanomol/statuses/abc1234def',
+      'PATCH repos/peohol/nanomol/check-runs/77',
+      'POST repos/peohol/nanomol/statuses/abc1234def',
     ])
   })
 
@@ -803,25 +803,25 @@ describe('den betrodde kjøringen', () => {
     const fetch = async (url: string, init: { method: string; body?: string }) => {
       const sti = url.replace('https://api.github.com/', '')
       if (init.method !== 'GET') sendt.push({ sti, data: JSON.parse(init.body!) })
-      if (sti === 'repos/peohol/ousfar/check-runs') return { ok: true, status: 201, text: async () => '{"id":5,"html_url":"https://github.com/peohol/ousfar/runs/5"}' }
-      if (sti.startsWith('repos/peohol/ousfar/check-runs/5') || sti.startsWith('repos/peohol/ousfar/statuses/')) return { ok: true, status: 200, text: async () => '{}' }
+      if (sti === 'repos/peohol/nanomol/check-runs') return { ok: true, status: 201, text: async () => '{"id":5,"html_url":"https://github.com/peohol/nanomol/runs/5"}' }
+      if (sti.startsWith('repos/peohol/nanomol/check-runs/5') || sti.startsWith('repos/peohol/nanomol/statuses/')) return { ok: true, status: 200, text: async () => '{}' }
       return { ok: false, status: 502, text: async () => 'Bad Gateway' }
     }
     const v = await vurderOgMeld(lagGithub({ token: 'x', fetch }), REPO, ghPr(), 'main')
     expect(v.ok).toBe(false)
-    expect(sendt[0]).toEqual({ sti: 'repos/peohol/ousfar/check-runs', data: { name: KONTROLLNAVN, head_sha: 'abc1234def', status: 'in_progress' } })
+    expect(sendt[0]).toEqual({ sti: 'repos/peohol/nanomol/check-runs', data: { name: KONTROLLNAVN, head_sha: 'abc1234def', status: 'in_progress' } })
     expect(KONTROLLNAVN).toBe('Prosjektansvar')
     // Statusen er den regelsettet krever: samme navn, PR-ens commit, og lenke til forklaringen i check run-en.
-    const status = { context: KONTROLLNAVN, target_url: 'https://github.com/peohol/ousfar/runs/5' }
-    expect(sendt[1]).toEqual({ sti: 'repos/peohol/ousfar/statuses/abc1234def', data: { ...status, state: 'pending', description: 'Vurderes' } })
-    expect(sendt[2]).toMatchObject({ sti: 'repos/peohol/ousfar/check-runs/5', data: { status: 'completed', conclusion: 'failure', output: { title: '1 feil må rettes', summary: expect.stringContaining('Kontrollen kunne ikke fullføres: GitHub svarte 502') } } })
-    expect(sendt[3]).toEqual({ sti: 'repos/peohol/ousfar/statuses/abc1234def', data: { ...status, state: 'failure', description: '1 feil må rettes: se detaljer' } })
+    const status = { context: KONTROLLNAVN, target_url: 'https://github.com/peohol/nanomol/runs/5' }
+    expect(sendt[1]).toEqual({ sti: 'repos/peohol/nanomol/statuses/abc1234def', data: { ...status, state: 'pending', description: 'Vurderes' } })
+    expect(sendt[2]).toMatchObject({ sti: 'repos/peohol/nanomol/check-runs/5', data: { status: 'completed', conclusion: 'failure', output: { title: '1 feil må rettes', summary: expect.stringContaining('Kontrollen kunne ikke fullføres: GitHub svarte 502') } } })
+    expect(sendt[3]).toEqual({ sti: 'repos/peohol/nanomol/statuses/abc1234def', data: { ...status, state: 'failure', description: '1 feil må rettes: se detaljer' } })
     expect(sendt).toHaveLength(4)
   })
 
   it('finner PR-ene for en commit og for et Issue, og ingen for et ufordelt backlog-Issue', async () => {
     const { github } = falskGithub({
-      'GET repos/peohol/ousfar/pulls?state=open': [
+      'GET repos/peohol/nanomol/pulls?state=open': [
         ghPr({ number: 500, head: { sha: 'aaa' } }),
         ghPr({ number: 501, head: { sha: 'bbb' }, body: '## Arbeidsoppgave\nCloses #477' }),
         ghPr({ number: 502, head: { sha: 'aaa' }, body: '## Sammendrag\nBygger på #477.\n\n## Arbeidsoppgave\nRefs #478' }),
@@ -834,16 +834,16 @@ describe('den betrodde kjøringen', () => {
 })
 
 describe('etikettene i GitHub', () => {
-  const regler = lesRegler(regelfil({ 'ansvar:dev': oppforing('OUSFAR Dev'), 'ansvar:personal': oppforing('OUSFAR Personal', { farge: '5319e7' }) })) as Regler
+  const regler = lesRegler(regelfil({ 'ansvar:dev': oppforing('Nanomol Dev'), 'ansvar:personal': oppforing('Nanomol Personal', { farge: '5319e7' }) })) as Regler
   const sendt = (kall: string[]) => kall.filter((k) => !k.startsWith('GET'))
 
   it('oppretter en etikett som mangler, med farge og beskrivelse fra regelfila', async () => {
     const data: unknown[] = []
-    const { github, kall } = falskGithub({ 'GET repos/peohol/ousfar/labels/ansvar%3Adev': { name: 'ansvar:dev', color: '1d76db', description: 'OUSFAR Dev eier PR-en (docs/prosjektansvar.md)' }, 'POST repos/peohol/ousfar/labels': (n: number) => data.push(n) })
+    const { github, kall } = falskGithub({ 'GET repos/peohol/nanomol/labels/ansvar%3Adev': { name: 'ansvar:dev', color: '1d76db', description: 'Nanomol Dev eier PR-en (docs/prosjektansvar.md)' }, 'POST repos/peohol/nanomol/labels': (n: number) => data.push(n) })
     const logg = await synkEtiketter(github, REPO, regler)
     expect(logg).toEqual(['ansvar:dev: uendret.', 'ansvar:personal: opprettet.'])
-    expect(sendt(kall)).toEqual(['POST repos/peohol/ousfar/labels'])
-    expect(kall).toContain('GET repos/peohol/ousfar/labels/ansvar%3Apersonal')
+    expect(sendt(kall)).toEqual(['POST repos/peohol/nanomol/labels'])
+    expect(kall).toContain('GET repos/peohol/nanomol/labels/ansvar%3Apersonal')
   })
 
   it('sender navn, farge og beskrivelse slik GitHub vil ha dem', async () => {
@@ -857,37 +857,37 @@ describe('etikettene i GitHub', () => {
     }
     expect(await synkEtiketter(lagGithub({ token: 'x', fetch }), REPO, regler)).toEqual([`ansvar:dev: rettet etter ${REGLER_STI}.`, 'ansvar:personal: opprettet.'])
     expect(sendtData).toEqual([
-      { sti: 'repos/peohol/ousfar/labels/ansvar%3Adev', data: { new_name: 'ansvar:dev', color: '1d76db', description: 'OUSFAR Dev eier PR-en (docs/prosjektansvar.md)' } },
-      { sti: 'repos/peohol/ousfar/labels', data: { name: 'ansvar:personal', color: '5319e7', description: 'OUSFAR Personal eier PR-en (docs/prosjektansvar.md)' } },
+      { sti: 'repos/peohol/nanomol/labels/ansvar%3Adev', data: { new_name: 'ansvar:dev', color: '1d76db', description: 'Nanomol Dev eier PR-en (docs/prosjektansvar.md)' } },
+      { sti: 'repos/peohol/nanomol/labels', data: { name: 'ansvar:personal', color: '5319e7', description: 'Nanomol Personal eier PR-en (docs/prosjektansvar.md)' } },
     ])
   })
 
   it('lar etiketter som ikke står i fila, være, og sletter aldri noe', async () => {
-    const { github, kall } = falskGithub({ 'GET repos/peohol/ousfar/labels/': (n: number) => ({ name: n === 1 ? 'ansvar:dev' : 'ansvar:personal', color: n === 1 ? '1d76db' : '5319e7', description: n === 1 ? 'OUSFAR Dev eier PR-en (docs/prosjektansvar.md)' : 'OUSFAR Personal eier PR-en (docs/prosjektansvar.md)' }) })
+    const { github, kall } = falskGithub({ 'GET repos/peohol/nanomol/labels/': (n: number) => ({ name: n === 1 ? 'ansvar:dev' : 'ansvar:personal', color: n === 1 ? '1d76db' : '5319e7', description: n === 1 ? 'Nanomol Dev eier PR-en (docs/prosjektansvar.md)' : 'Nanomol Personal eier PR-en (docs/prosjektansvar.md)' }) })
     expect(await synkEtiketter(github, REPO, regler)).toEqual(['ansvar:dev: uendret.', 'ansvar:personal: uendret.'])
     expect(sendt(kall)).toEqual([])
     expect(kall.some((k) => k.startsWith('DELETE') || k.includes('/labels?'))).toBe(false)
   })
 
   it('bruker regelfila når ingen regler er gitt, så den nye etiketten kommer med', async () => {
-    const { github, kall } = falskGithub({ 'POST repos/peohol/ousfar/labels': {} })
+    const { github, kall } = falskGithub({ 'POST repos/peohol/nanomol/labels': {} })
     const alle = [...ETIKETTER, ...STATUS.keys()]
     expect(await synkEtiketter(github, REPO)).toEqual(alle.map((e) => `${e}: opprettet.`))
     expect(kall.filter((k) => k.startsWith('GET')).map((k) => decodeURIComponent(k.split('/labels/')[1]!))).toEqual(alle)
   })
 
   it('holder også statusetikettene like regelfila, uten å slette eller omdøpe noe', async () => {
-    const regler = lesRegler(JSON.stringify({ prosjekter: { 'ansvar:dev': oppforing('OUSFAR Dev') }, statusetiketter: { 'status:pauset': { navn: 'Pauset', farge: 'ededed', beskrivelse: 'På vent (docs/prosjektansvar.md)', sperrer: true } }, systemarkitekter: { peohol: 'Peder' } })) as Regler
+    const regler = lesRegler(JSON.stringify({ prosjekter: { 'ansvar:dev': oppforing('Nanomol Dev') }, statusetiketter: { 'status:pauset': { navn: 'Pauset', farge: 'ededed', beskrivelse: 'På vent (docs/prosjektansvar.md)', sperrer: true } }, systemarkitekter: { peohol: 'Peder' } })) as Regler
     const sendtData: { sti: string; data: unknown }[] = []
     const fetch = async (url: string, init: { method: string; body?: string }) => {
       const sti = url.replace('https://api.github.com/', '')
       if (init.method !== 'GET') sendtData.push({ sti, data: JSON.parse(init.body!) })
-      if (sti.endsWith('ansvar%3Adev')) return { ok: true, status: 200, text: async () => JSON.stringify({ name: 'ansvar:dev', color: '1d76db', description: 'OUSFAR Dev eier PR-en (docs/prosjektansvar.md)' }) }
+      if (sti.endsWith('ansvar%3Adev')) return { ok: true, status: 200, text: async () => JSON.stringify({ name: 'ansvar:dev', color: '1d76db', description: 'Nanomol Dev eier PR-en (docs/prosjektansvar.md)' }) }
       if (sti.endsWith('status%3Apauset')) return { ok: true, status: 200, text: async () => JSON.stringify({ name: 'status:pauset', color: 'ededed', description: '' }) }
       return { ok: true, status: 200, text: async () => '{}' }
     }
     expect(await synkEtiketter(lagGithub({ token: 'x', fetch }), REPO, regler)).toEqual(['ansvar:dev: uendret.', `status:pauset: rettet etter ${REGLER_STI}.`])
-    expect(sendtData).toEqual([{ sti: 'repos/peohol/ousfar/labels/status%3Apauset', data: { new_name: 'status:pauset', color: 'ededed', description: 'På vent (docs/prosjektansvar.md)' } }])
+    expect(sendtData).toEqual([{ sti: 'repos/peohol/nanomol/labels/status%3Apauset', data: { new_name: 'status:pauset', color: 'ededed', description: 'På vent (docs/prosjektansvar.md)' } }])
   })
 })
 
@@ -944,7 +944,7 @@ describe('dokumentene sier det samme', () => {
   const instrukser = les('docs/prosjektinstrukser.md')
   const standard = les('docs/chatgpt-pr-kontrollstandard.md')
   const agents = les('AGENTS.md')
-  const blokker = [...instrukser.matchAll(/^## (Claude|ChatGPT) – (OUSFAR \S+)\n[\s\S]*?```text\n([\s\S]*?)```/gm)]
+  const blokker = [...instrukser.matchAll(/^## (Claude|ChatGPT) – (Nanomol \S+)\n[\s\S]*?```text\n([\s\S]*?)```/gm)]
 
   it('styringsdokumentet og malene nevner alle etikettene', () => {
     for (const e of ETIKETTER) {
@@ -971,7 +971,7 @@ describe('dokumentene sier det samme', () => {
 
   it('gir Personal et eget styringsdokument med ansvarsgrenser, personvern og overleveringen av vaktplanen', () => {
     const personal = les('docs/personal.md')
-    expect(personal).toMatch(/Eies av OUSFAR Personal \(`ansvar:personal`\)/)
+    expect(personal).toMatch(/Eies av Nanomol Personal \(`ansvar:personal`\)/)
     for (const del of ['## 2. Ansvarsområdet', '## 3. Personvern', '## 4. Produktprinsipper', '## 5. Produktaksept og kontroll', '## 6. Vedtatte regler', '## 7. Første arbeidsløp: vaktplanen']) expect(personal).toContain(del)
     for (const krav of [/syntetiske ansatte/, /ikke\*\* fraværsgrunn, diagnoser, helseopplysninger/i, /systemarkitektrolle gir \*\*ikke i seg selv\*\* innsyn/, /håndhevet på serversiden/, /ingen personvern- eller arbeidstidsrettslig\s+godkjenning/i, /Ingen generell HR-plattform/, /beregnet forslag skal være\s+tydelig skilt fra den operative, publiserte planen/]) expect(personal).toMatch(krav)
     for (const premiss of [/Motsatte stillingsvekter for vakt 1 og vakt 2/, /prosent tilstedeværelse/, /avstand mellom\s+vakter/, /Overleger skal ha færre vakt 1\*\*, men ikke nødvendigvis færre vakter totalt/, /ikke et krav om eksakt algoritme/]) expect(personal).toMatch(premiss)
@@ -979,7 +979,7 @@ describe('dokumentene sier det samme', () => {
     expect(personal).toMatch(/arkiveres ikke nå/)
     expect(personal).toMatch(/Ingen vaktplankode eller produksjonsmigrasjoner/)
     // Lenket fra begge Personal-instruksene og fra fellesdokumentene.
-    for (const b of blokker.filter((b) => b[2] === 'OUSFAR Personal')) expect(b[3], b[1]).toContain('docs/personal.md')
+    for (const b of blokker.filter((b) => b[2] === 'Nanomol Personal')) expect(b[3], b[1]).toContain('docs/personal.md')
     expect(ansvar).toContain('(personal.md)')
     expect(standard).toMatch(/### 3\.5 Ikke-kliniske personalfunksjoner/)
   })
@@ -1005,7 +1005,7 @@ describe('dokumentene sier det samme', () => {
     expect(ansvar).toContain(REGLER_STI)
     for (const del of ['Ansvarlig systemarkitekt', 'assignee', 'Overgang', 'Overføring', 'Ufordelt backlog er lov', 'Betrodd kjøring', 'prosjektansvar-utloser.yml', 'GitHub-ansvarlig']) expect(ansvar).toContain(del)
     expect(ansvar).toMatch(/tar bare han, uansett hvem som har oppgaven/)
-    expect(ansvar).toMatch(/uavhengige fagkontrollen i OUSFAR Fag/)
+    expect(ansvar).toMatch(/uavhengige fagkontrollen i Nanomol Fag/)
     for (const login of ARKITEKTER.keys()) expect(ansvar).toContain(`\`${login}\``)
   })
 
@@ -1054,7 +1054,7 @@ describe('dokumentene sier det samme', () => {
           expect(tekst, `${agent} ${prosjekt}: ${del}`).toMatch(new RegExp(`^## ${del}$`, 'm'))
         }
       }
-      // Ingen GitHub-bruker som identitet i selve instruksen (repoet peohol/ousfar er greit).
+      // Ingen GitHub-bruker som identitet i selve instruksen (repoet peohol/nanomol er greit).
       for (const login of ARKITEKTER.keys()) expect(tekst, `${agent} ${prosjekt}`).not.toMatch(new RegExp(`${login}(?!/)`))
     }
   })
@@ -1095,39 +1095,39 @@ describe('dokumentene sier det samme', () => {
     for (const login of ARKITEKTER.keys()) expect(instrukser).toContain(`\`\`\`\nGitHub-ansvarlig: ${login}\n\`\`\``)
   })
 
-  it('bevarer den uavhengige kontrollen av fagsidene i OUSFAR Fag og Peders myndighet', () => {
-    const fag = instrukser.match(/^## Claude – OUSFAR Fag\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
+  it('bevarer den uavhengige kontrollen av fagsidene i Nanomol Fag og Peders myndighet', () => {
+    const fag = instrukser.match(/^## Claude – Nanomol Fag\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
     expect(fag).toMatch(/Kurator og Kontrollør har aldri direkte kontakt/)
     expect(fag).toMatch(/Kontrolløren sjekker de sentrale påstandene mot kildene selv/)
     expect(fag).toMatch(/Hver tråd bruker bare sin egen nøkkel/)
     expect(fag).toMatch(/Peder er fagansvarlig, uansett hvem som har oppgaven/)
-    const chatgptFag = instrukser.match(/^## ChatGPT – OUSFAR Fag\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
+    const chatgptFag = instrukser.match(/^## ChatGPT – Nanomol Fag\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
     expect(chatgptFag).toMatch(/erstatter ikke/)
     expect(chatgptFag).toMatch(/samtalen med systemarkitekten i dette prosjektet, som er en ikke-offentlig kanal, aldri i GitHub og uten å påvirke den pågående blindkontrollen/)
     expect(chatgptFag).toMatch(/Er systemarkitekten en annen enn Peder, be om at bekymringen bringes videre til fagansvarlig Peder utenom GitHub/)
     expect(ansvar).toMatch(/\*\*Alvorlige faglige bekymringer\.\*\*[\s\S]*aldri i GitHub[\s\S]*videre til Peder/)
-    const chatgptVerktoy = instrukser.match(/^## ChatGPT – OUSFAR Verktøy\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
+    const chatgptVerktoy = instrukser.match(/^## ChatGPT – Nanomol Verktøy\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
     expect(chatgptVerktoy).toMatch(/teknisk PR-godkjenning, uavhengig klinisk vurdering, formell klinisk godkjenning og aktivering i appen/)
     expect(ansvar).toMatch(/\*\*Fire separate beslutninger\.\*\*/)
     expect(standard).toMatch(/formell klinisk godkjenning, aktivering i appen/)
-    const verktoy = instrukser.match(/^## Claude – OUSFAR Verktøy\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
+    const verktoy = instrukser.match(/^## Claude – Nanomol Verktøy\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
     expect(verktoy).toMatch(/Nye kliniske regler krever eksakt godkjenning/)
   })
 
   it('gir Personal personvernreglene i begge instruksene, og lar de andre prosjektene vise dit', () => {
     const blokk = (agent: string, prosjekt: string) => blokker.find((b) => b[1] === agent && b[2] === prosjekt)?.[3] ?? ''
-    const claude = blokk('Claude', 'OUSFAR Personal')
+    const claude = blokk('Claude', 'Nanomol Personal')
     expect(claude).toMatch(/^PERSONVERN \(viktigst\)$/m)
     expect(claude).toMatch(/Aldri reelle ansattlister, vaktplaner, fraværsopplysninger/)
     expect(claude).toMatch(/appens systemarkitektrolle gir ikke i seg selv innsyn/)
     expect(claude).toMatch(/blir ikke Verktøys fordi den har en beregningsmotor/)
     expect(claude).toMatch(/skill den ut som et GitHub Issue med etiketten ansvar:dev/)
-    const chatgpt = blokk('ChatGPT', 'OUSFAR Personal')
+    const chatgpt = blokk('ChatGPT', 'Nanomol Personal')
     expect(chatgpt).toMatch(/^## PERSONVERN OG PRODUKTKONTROLL$/m)
     expect(chatgpt).toMatch(/Skill alltid mellom teknisk PR-godkjenning, produktaksept og godkjenning for bruk med reelle personalopplysninger/)
     expect(chatgpt).toMatch(/uavhengig fasit/)
     // De andre instruksene sier at personalfunksjonene hører til Personal.
-    for (const [, agent, prosjekt, tekst] of blokker.filter((b) => b[2] !== 'OUSFAR Personal')) expect(tekst, `${agent} ${prosjekt}`).toContain('OUSFAR Personal')
-    expect(blokk('Claude', 'OUSFAR Dev')).toContain('ansvar:fag, ansvar:verktoy eller ansvar:personal')
+    for (const [, agent, prosjekt, tekst] of blokker.filter((b) => b[2] !== 'Nanomol Personal')) expect(tekst, `${agent} ${prosjekt}`).toContain('Nanomol Personal')
+    expect(blokk('Claude', 'Nanomol Dev')).toContain('ansvar:fag, ansvar:verktoy eller ansvar:personal')
   })
 })

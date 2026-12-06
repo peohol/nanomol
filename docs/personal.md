@@ -1,9 +1,9 @@
-# OUSFAR Personal
+# Nanomol Personal
 
-**Styringsdokumentet for prosjektområdet OUSFAR Personal**: formålet,
+**Styringsdokumentet for prosjektområdet Nanomol Personal**: formålet,
 avgrensningen, personvernet, produktaksepten og det første arbeidsløpet for
-personalfunksjonene i OUSFAR. Eies av OUSFAR Personal (`ansvar:personal`);
-endringer gjøres i PR-er derfra. Opprettet av OUSFAR Dev 24.11.2026 i
+personalfunksjonene i OUSFAR. Eies av Nanomol Personal (`ansvar:personal`);
+endringer gjøres i PR-er derfra. Opprettet av Nanomol Dev 24.11.2026 i
 etableringen av prosjektet ([#558](https://github.com/peohol/ousfar/issues/558)).
 
 Hvem som eier hva, hvem som er ansvarlig, overlevering og PR-kontroll står i
@@ -47,11 +47,11 @@ funksjonalitet, regler, kode, UI og UX, tester og de styrende planene:
 
 | Hva | Eier |
 | --- | --- |
-| Appens felles UI, designsystemet, navigasjonen og det felles modulrammeverket for dashboardet | OUSFAR Dev |
-| Brukerkontoene, innloggingen og de generelle mekanismene for tilgang og roller | OUSFAR Dev |
-| Felles teknisk infrastruktur, CI og de felles styringsdokumentene | OUSFAR Dev |
-| Faginnholdet på fagsidene og kurateringen | OUSFAR Fag |
-| Verktøyene i verktøymenyen | OUSFAR Verktøy |
+| Appens felles UI, designsystemet, navigasjonen og det felles modulrammeverket for dashboardet | Nanomol Dev |
+| Brukerkontoene, innloggingen og de generelle mekanismene for tilgang og roller | Nanomol Dev |
+| Felles teknisk infrastruktur, CI og de felles styringsdokumentene | Nanomol Dev |
+| Faginnholdet på fagsidene og kurateringen | Nanomol Fag |
+| Verktøyene i verktøymenyen | Nanomol Verktøy |
 
 Eierskapet følger formålet, ikke filene ([prosjektansvar.md](prosjektansvar.md)
 §2). En personalfunksjon blir ikke Verktøys fordi den har en beregningsmotor
@@ -211,7 +211,7 @@ ja (personal-pilot.md §2.4).
 
 ## 5. Produktaksept og kontroll
 
-PR-er fra Personal kontrolleres av ChatGPT-prosjektet OUSFAR Personal etter
+PR-er fra Personal kontrolleres av ChatGPT-prosjektet Nanomol Personal etter
 [PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md), særlig avsnitt 3.5.
 Hver PR som endrer en personalfunksjon, viser i beskrivelsen:
 
@@ -1478,7 +1478,7 @@ K-VAR-4 følger av de felles varslene (#600) og prøves på enhetene i P7.
 | K-VAR-3 | Varslene stopper ved utlogging, avsluttet medlemskap og når valget slås av; chatvarslene virker som før |
 | K-VAR-4 | Virker med appen lukket på PC/Mac og Android, og på iPhone/iPad fra Hjem-skjermen |
 
-### 8.10 Avhengigheter til OUSFAR Dev
+### 8.10 Avhengigheter til Nanomol Dev
 
 | Issue | Hva | Trengs før |
 | --- | --- | --- |
