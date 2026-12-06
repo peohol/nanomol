@@ -3,6 +3,7 @@
  * flere endepunkter bruker de samme stegene.
  */
 import type { SupabaseContext } from 'npm:@supabase/server@1'
+import { erInnloggingsmodus, type Innloggingsmodus } from '../_delt/engangskode.ts'
 import { genererMidlertidigPassord } from '../_delt/passord.ts'
 import { Avvist } from './kontekst.ts'
 
@@ -38,11 +39,15 @@ export async function reserverBrukernavn(
   aktor: string,
   brukernavn: string,
   fagmiljo: string | null,
+  epost?: string,
 ): Promise<Kontoklarering> {
+  // Med en ekte adresse reserveres den sammen med brukernavnet, og
+  // databasen avviser en adresse som alt er i bruk.
   const svar = await kontofunksjon<Opprettelsesfagmiljo & { reservasjon: string }>(admin, 'kontooperasjon_klarer_konto', {
     aktor,
     brukernavn,
     fagmiljo,
+    ...(epost === undefined ? {} : { epost }),
   })
   return { fagmiljo: { id: svar.id, navn: svar.navn }, reservasjon: svar.reservasjon }
 }
@@ -56,6 +61,17 @@ export async function frigiBrukernavn(admin: Adminklient, brukernavn: string, re
   await admin.from('kontoreservasjoner').delete().eq('username', brukernavn).eq('nokkel', reservasjon)
 }
 
+/** Hvordan mennesker logger inn nå (`intern.innloggingsmodus`, docs/innlogging.md). */
+export async function innloggingsmodus(admin: Adminklient): Promise<Innloggingsmodus> {
+  const { data, error } = await admin.rpc('innloggingsmodus')
+  if (error) throw error
+  if (!erInnloggingsmodus(data)) throw new Error(`Ukjent innloggingsmodus: ${String(data)}`)
+  return data
+}
+
+/** Avslaget når noe bare gjelder så lenge Nanomol bruker passord. */
+export const UTEN_PASSORD = 'Nanomol bruker ikke passord lenger. Brukerne logger inn med en engangskode på e-post.'
+
 /**
  * Svarene fra kontooperasjonene i databasen som er ment for den som kalte,
  * med HTTP-statusen de skal gi. Meldingen skrives i databasen; alt annet blir
@@ -65,6 +81,7 @@ const AVSLAG: Readonly<Record<string, number>> = {
   '42501': 403, // nektet: mangler myndighet
   P0002: 404, // ukjent bruker
   '22023': 400, // ugyldig forespørsel
+  '23505': 409, // e-postadressen er allerede i bruk
   '23514': 409, // ville brutt en regel, som å fjerne den siste administratoren
   '40001': 409, // tilgangene ble endret underveis
   '55000': 409, // kontoen er ikke klar, som før førstegangsoppsettet

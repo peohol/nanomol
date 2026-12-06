@@ -117,6 +117,13 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     user_id varchar(255),
     session_id uuid references auth.sessions (id) on delete cascade
   );
+  create table auth.mfa_amr_claims (
+    id uuid primary key,
+    session_id uuid not null references auth.sessions (id) on delete cascade,
+    created_at timestamptz not null,
+    updated_at timestamptz not null,
+    authentication_method text not null
+  );
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid
   $$;

@@ -48,7 +48,7 @@ const PORT = Number(process.env.QA_LOKAL_PORT ?? 4173)
 const MELLOMPORT = PORT + 1
 
 /** Den syntetiske administratoren. Passordet lages første gang og står bare i mappen over. */
-const BRUKERNAVN = 'qa-admin'
+export const BRUKERNAVN = 'qa-admin'
 
 export interface LokaltMiljo {
   url: string
@@ -315,6 +315,49 @@ export async function startLokalDatabase(): Promise<Status> {
   mkdirSync(MAPPE, { recursive: true })
   await sikreDocker()
   return sikreDatabase()
+}
+
+/** Porten Edge-funksjonene svarer på i det lokale testmiljøet. */
+const FUNKSJONSPORT = Number(process.env.QA_FUNKSJONSPORT ?? 54399)
+
+/**
+ * Edge-funksjonene fra repoet, mot den lokale Supabase, for kontrollene som
+ * må gjennom de ekte funksjonene (`scripts/lokale-edgefunksjoner.ts`, i en
+ * vanlig Deno: edge-runtime i Docker når ikke npm bak en mellomtjener med eget
+ * sertifikat). Gir adressen funksjonene svarer på (`…/functions/v1`), og
+ * stopperen.
+ */
+export async function startFunksjoner(s: Status): Promise<{ adresse: string; stopp: () => void }> {
+  logg('starter Edge-funksjonene')
+  const prosess = spawn('npx', ['-y', 'deno@2', 'run', '-A', '--no-config', '--node-modules-dir=none', 'scripts/lokale-edgefunksjoner.ts'], {
+    cwd: REPO,
+    // En egen prosessgruppe, så stopperen tar med seg Deno under npx.
+    detached: true,
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env: {
+      ...process.env,
+      PORT: String(FUNKSJONSPORT),
+      SUPABASE_URL: s.API_URL,
+      SUPABASE_PUBLISHABLE_KEY: s.PUBLISHABLE_KEY,
+      SUPABASE_SECRET_KEY: s.SECRET_KEY,
+    },
+  })
+  const stopp = () => {
+    try {
+      process.kill(-prosess.pid!)
+    } catch {
+      // Allerede stoppet.
+    }
+  }
+  const adresse = `http://127.0.0.1:${FUNKSJONSPORT}/functions/v1`
+  for (let i = 0; i < 180; i++) {
+    const svar = await fetch(`${adresse}/fullfor-oppsett`, { method: 'POST' }).catch(() => null)
+    // Uten innlogging svarer funksjonen 401 når den kjører.
+    if (svar && svar.status !== 404) return { adresse, stopp }
+    await vent(1000)
+  }
+  stopp()
+  throw new Error('Edge-funksjonene startet ikke innen tre minutter.')
 }
 
 export async function startLokaltMiljo(): Promise<LokaltMiljo> {

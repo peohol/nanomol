@@ -10,7 +10,7 @@ import { lastPaNytt, reserverNylasting } from '../../oppdatering/nylasting'
 import { senere } from '../../oppdatering/senere'
 import { Button } from '../Button'
 import { Temaknapp } from '../toppmeny/Temaknapp'
-import { Forstegangsoppsett } from './Forstegangsoppsett'
+import { Forstegangsoppsett, useOppsettMedPassord } from './Forstegangsoppsett'
 import { Innlogging } from './Innlogging'
 import { Logomerke } from './Logomerke'
 
@@ -67,22 +67,26 @@ type Portvisning = Exclude<Tilgang, 'app' | 'venter'>
 /** Overskriften på kortet for hver av skjermene porten kan vise. */
 const TITTEL: Record<Portvisning, string> = {
   innlogging: 'Logg inn',
-  oppsett: 'Velg ditt eget passord',
+  oppsett: `Velkommen til ${APPNAVN}`,
   feil: 'Ingen kontakt',
   avsluttet: 'Ingen tilgang',
+  avslutter: 'Logger ut',
 }
 
 /**
- * Innlogging, førstegangsoppsett, kontaktfeil og avsluttet medlemskap.
+ * Innlogging, førstegangsoppsett, kontaktfeil, avsluttet medlemskap og
+ * utloggingen mens den gjør seg ferdig.
  *
  * Her står bare det som må stå utenfor innloggingsveggen. Endringsloggen er
  * ikke blant det: den hører til inne i appen, og skal ikke kunne leses av noen
  * som ikke er logget inn.
  */
 function Portskall({ viser }: { viser: Portvisning }) {
+  // Oppsettet etter et midlertidig passord handler først og fremst om passordet.
+  const medPassord = useOppsettMedPassord()
   return (
     <Portramme
-      tittel={TITTEL[viser]}
+      tittel={viser === 'oppsett' && medPassord === true ? 'Velg ditt eget passord' : TITTEL[viser]}
       bred={viser === 'oppsett'}
       notis={viser === 'innlogging' ? `${APPNAVN} er lukket. Kontoer opprettes av en administrator.` : undefined}
     >
@@ -90,6 +94,11 @@ function Portskall({ viser }: { viser: Portvisning }) {
       {viser === 'innlogging' && <Innlogging />}
       {viser === 'feil' && <Kontaktfeil />}
       {viser === 'avsluttet' && <AvsluttetMedlemskap />}
+      {viser === 'avslutter' && (
+        <p className="skjema__ingress" role="status" aria-busy="true">
+          Logger ut på denne enheten …
+        </p>
+      )}
     </Portramme>
   )
 }

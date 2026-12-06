@@ -12,18 +12,24 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Profil } from '@delt/profil'
+import { brukernavnFraAuthAdresse } from '@delt/brukernavn'
+import { innloggingsmetode } from '@delt/engangskode'
 import { avsluttVarslerVedUtlogging } from '../chatvarsler/api'
 import { tilgangFor, type Tilgang } from '../domain/tilgang'
 import * as api from './api'
-import { erKonfigurert, klient } from './klient'
+import { erKonfigurert, glemOktenPaEnheten, klient, lagretBruker, oktenErUtlopt, tidTilGrensen } from './klient'
+import { innenfor, UTLOGGING_MAKS_MS } from './oktlagring'
+import { tokenpastander } from './kontobundet'
 import { tomMellomlageret } from './mellomlager'
 import { meldOktskifte } from './oktskifte'
 import { vedAvsluttetTilgang } from './tilgangsstans'
+import { useJevnligSjekk } from '../hooks/useJevnligSjekk'
 
 interface Oktverdi {
   /** Hva som skal vises nå. Se `domain/tilgang.ts`. */
@@ -31,11 +37,17 @@ interface Oktverdi {
   /** Sant når det finnes en økt, også før profilen er hentet. */
   harOkt: boolean
   profil: Profil | null
+  /** Adressen engangskoden sendes til; `null` når kontoen bare har den interne. */
+  epost: string | null
+  /** Hvordan økten ble startet (`password`, `otp`), fra tilgangstokenet; `null` uten økt. */
+  metode: string | null
   /** Sant når appen ikke er koblet mot brukerdatabasen i det hele tatt. */
   mangler: boolean
   /** Henter profilen på nytt etter at oppslaget gikk galt. */
   forsokPaaNytt: () => void
-  loggInn: (brukernavn: string, passord: string) => Promise<string | null>
+  loggInn: (brukernavnEllerEpost: string, passord: string, husk: boolean) => Promise<string | null>
+  sendEngangskode: (epost: string) => Promise<string | null>
+  loggInnMedKode: (epost: string, kode: string, husk: boolean) => Promise<string | null>
   loggUt: () => Promise<void>
   /** Legger en nyskrevet profil til grunn uten å hente den på nytt. */
   settProfil: (profil: Profil) => void
@@ -58,12 +70,77 @@ export function OktProvider({ children }: { children: ReactNode }) {
   const [forsok, setForsok] = useState(0)
 
   const brukerId = okt?.user.id ?? null
+  const adresse = okt?.user.email ?? null
+  const epost = adresse !== null && brukernavnFraAuthAdresse(adresse) === null ? adresse : null
+  const tilgangstoken = okt?.access_token ?? null
+  const metode = useMemo(() => (tilgangstoken ? innloggingsmetode(tokenpastander(tilgangstoken)) : null), [tilgangstoken])
+
+  /** Sant mens en utlogging gjør seg ferdig: appen er låst, og innloggingen venter (`avslutter`). */
+  const [utlogging, setUtlogging] = useState(false)
+
+  /**
+   * Logger ut på enheten: varslene først, mens kontoen fortsatt er logget inn
+   * (`avsluttVarslerVedUtlogging`), så økten, som slettes fra enheten også
+   * når nettet ikke svarer. Appen låses med én gang og viser «Logger ut»;
+   * innloggingen kommer først når alt er ryddet, så en ny innlogging ikke kan
+   * slettes av den gamle utloggingen. Ventingen på nettet har en grense
+   * (`UTLOGGING_MAKS_MS`); deretter glemmes økten på enheten uansett.
+   */
+  const avslutter = useRef(false)
+  const loggUtKonto = useCallback(async (bruker: string | null) => {
+    if (avslutter.current) return
+    avslutter.current = true
+    setUtlogging(true)
+    try {
+      await innenfor(
+        2 * UTLOGGING_MAKS_MS,
+        (async () => {
+          await avsluttVarslerVedUtlogging(bruker).catch(() => undefined)
+          await api.loggUt()
+        })(),
+      )
+    } finally {
+      glemOktenPaEnheten()
+      // Som ved `SIGNED_OUT`, som ikke kommer når Auth ikke kunne nås.
+      await innenfor(UTLOGGING_MAKS_MS, tomMellomlageret())
+      meldOktskifte()
+      setOkt(null)
+      avslutter.current = false
+      setUtlogging(false)
+    }
+  }, [])
+
+  /**
+   * En økt uten «Hold meg innlogget» som har nådd grensen (`oktlagring.ts`):
+   * appen låses før noe annet, og utloggingen går som en vanlig. Kontoen
+   * leses fra kapslene når økten ikke er lastet ennå, så varslene på enheten
+   * avsluttes også da.
+   */
+  const avsluttUtlopt = useCallback(
+    async (bruker: string | null) => {
+      // Låst med én gang, også mens kontoen leses fra kapslene.
+      setUtlogging(true)
+      setOkt(null)
+      try {
+        await loggUtKonto(bruker ?? (await lagretBruker().catch(() => null)))
+      } finally {
+        if (!avslutter.current) setUtlogging(false)
+      }
+    },
+    [loggUtKonto],
+  )
 
   useEffect(() => {
     if (mangler) return
     /** Kontoen som sist var logget inn i fanen. */
     let forrige: string | null = null
     const { data } = klient().auth.onAuthStateChange((hendelse, ny) => {
+      // En økt forbi grensen slippes ikke inn igjen, heller ikke av en
+      // hendelse som kommer sent (en fornyelse som var på vei).
+      if (ny && oktenErUtlopt()) {
+        void avsluttUtlopt(ny.user.id)
+        return
+      }
       // Det som er lagret i nettleseren, hører til den som var logget inn.
       if (hendelse === 'SIGNED_OUT') void tomMellomlageret()
       // Det som er husket i minnet, også, når en annen konto tar over.
@@ -73,14 +150,36 @@ export function OktProvider({ children }: { children: ReactNode }) {
       setOkt(ny)
     })
 
-    void klient()
-      .auth.getSession()
-      .then(({ data: { session } }) => setOkt(session))
+    // En økt som ikke skulle huskes, og som har nådd grensen sin, avsluttes
+    // før appen vises.
+    void (async () => {
+      if (oktenErUtlopt()) await avsluttUtlopt(null)
+      const {
+        data: { session },
+      } = await klient().auth.getSession()
+      setOkt(session && !oktenErUtlopt() ? session : null)
+    })()
       .catch(() => setOkt(null))
       .finally(() => setOktAvklart(true))
 
     return () => data.subscription.unsubscribe()
-  }, [mangler])
+  }, [mangler, avsluttUtlopt])
+
+  // Og mens appen står åpen: akkurat ved grensen, og når fanen kommer fram
+  // igjen og jevnlig, siden nettleseren kan utsette tidtakeren i en fane som
+  // ligger i bakgrunnen.
+  const sjekkGrensen = useCallback(() => {
+    if (brukerId !== null && oktenErUtlopt()) void avsluttUtlopt(brukerId)
+  }, [brukerId, avsluttUtlopt])
+  useJevnligSjekk(sjekkGrensen)
+  useEffect(() => {
+    if (brukerId === null) return
+    const igjen = tidTilGrensen()
+    if (igjen === null) return
+    // setTimeout tåler høyst 2^31 − 1 ms; grensen er tolv timer.
+    const tidtaker = window.setTimeout(sjekkGrensen, Math.min(igjen + 1000, 2 ** 31 - 1))
+    return () => window.clearTimeout(tidtaker)
+  }, [brukerId, sjekkGrensen])
 
   /**
    * Kontoen står uten aktivt medlemskap: appen viser hvorfor (porten), og det
@@ -147,7 +246,7 @@ export function OktProvider({ children }: { children: ReactNode }) {
             if (gjelder) await stengUte(brukerId)
             return
           }
-          await api.loggUt()
+          await loggUtKonto(brukerId)
           return
         }
         setProfil(hentet)
@@ -168,7 +267,7 @@ export function OktProvider({ children }: { children: ReactNode }) {
     return () => {
       gjelder = false
     }
-  }, [brukerId, forsok, stengUte])
+  }, [brukerId, forsok, stengUte, loggUtKonto])
 
   const forsokPaaNytt = useCallback(() => {
     setProfilfeil(false)
@@ -185,20 +284,21 @@ export function OktProvider({ children }: { children: ReactNode }) {
     setProfilFor(brukerId)
   }, [brukerId])
 
-  const loggUt = useCallback(async () => {
-    await avsluttVarslerVedUtlogging(brukerId)
-    await api.loggUt()
-  }, [brukerId])
+  const loggUt = useCallback(() => loggUtKonto(brukerId), [brukerId, loggUtKonto])
 
   const verdi = useMemo<Oktverdi>(() => {
     const klar = oktAvklart && (brukerId === null || profilFor === brukerId)
     return {
-      tilgang: tilgangFor({ klar, harOkt: brukerId !== null, profil, profilfeil, avsluttet }),
+      tilgang: tilgangFor({ klar, harOkt: brukerId !== null, profil, profilfeil, avsluttet, avslutter: utlogging }),
       harOkt: oktAvklart && brukerId !== null,
       profil,
+      epost,
+      metode,
       mangler,
       forsokPaaNytt,
       loggInn: api.loggInn,
+      sendEngangskode: api.sendEngangskode,
+      loggInnMedKode: api.loggInnMedKode,
       loggUt,
       settProfil: (ny) => {
         setProfil(ny)
@@ -208,11 +308,14 @@ export function OktProvider({ children }: { children: ReactNode }) {
     }
   }, [
     oktAvklart,
+    epost,
+    metode,
     brukerId,
     profilFor,
     profil,
     profilfeil,
     avsluttet,
+    utlogging,
     mangler,
     loggUt,
     forsokPaaNytt,

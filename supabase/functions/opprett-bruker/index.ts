@@ -11,6 +11,13 @@
  * og som brukeren må bytte ved første innlogging. Det sendes ingen e-post;
  * den interne Auth-adressen er en teknisk nøkkel utledet av brukernavnet.
  *
+ * Med innlogging med engangskode (docs/innlogging.md; modus `overgang` og
+ * `kode`) oppgis i stedet e-postadressen brukeren logger inn med, også fra
+ * andre arbeidsgivere enn OUS. Kontoen får da ikke noe passord. Adressen
+ * reserveres sammen med brukernavnet; en adresse i bruk avvises. Adressen
+ * gir aldri i seg selv tilgang til noe fagmiljø: medlemskapet er det
+ * administratoren valgte.
+ *
  * Feiler noe før Auth-brukeren finnes, trekkes denne klareringen tilbake
  * (med nøkkelen sin, så et nyere forsøk står). Auth-
  * brukeren, profilen og medlemskapet blir til i én transaksjon i databasen;
@@ -18,9 +25,10 @@
  * blir liggende halvferdig.
  */
 import { brukernavnFeil, internAuthAdresse, normaliserBrukernavn } from '../_delt/brukernavn.ts'
+import { epostFeil, normaliserEpost } from '../_delt/epost.ts'
 import { genererMidlertidigPassord } from '../_delt/passord.ts'
 import { Avvist, endepunkt, tekstfelt, valgfriIdFelt } from '../_edge/kontekst.ts'
-import { frigiBrukernavn, reserverBrukernavn } from '../_edge/kontooperasjoner.ts'
+import { frigiBrukernavn, innloggingsmodus, reserverBrukernavn } from '../_edge/kontooperasjoner.ts'
 
 Deno.serve(
   endepunkt(async ({ kropp, innlogget, admin }) => {
@@ -28,12 +36,17 @@ Deno.serve(
     const feil = brukernavnFeil(brukernavn)
     if (feil) throw new Avvist(feil)
     const onsket = valgfriIdFelt(kropp, 'fagmiljo', 'Ukjent fagmiljø.')
+    // Med passord som før, ellers med e-postadressen. Modusen avgjør; kroppen kan ikke velge.
+    const medPassord = (await innloggingsmodus(admin)) === 'passord'
+    const epost = medPassord ? undefined : normaliserEpost(tekstfelt(kropp, 'epost'))
+    const adressefeil = epost === undefined ? null : epostFeil(epost)
+    if (adressefeil) throw new Avvist(adressefeil)
 
     // Klareringen triggeren i databasen krever, som også avgjør om den
     // innloggede har myndighet til å opprette brukere i fagmiljøet. Den legges
     // inn først, slik at ingen uten myndighet får vite noe om brukernavnene,
     // og trekkes tilbake igjen dersom kontoen ikke blir noe av.
-    const { fagmiljo, reservasjon } = await reserverBrukernavn(admin, innlogget.id, brukernavn, onsket)
+    const { fagmiljo, reservasjon } = await reserverBrukernavn(admin, innlogget.id, brukernavn, onsket, epost)
     const frigi = () => frigiBrukernavn(admin, brukernavn, reservasjon)
 
     // Den unike indeksen i databasen er den endelige sperren; dette oppslaget
@@ -47,12 +60,13 @@ Deno.serve(
     if (oppslagsfeil) throw oppslagsfeil
     if (finnes) throw new Avvist('Brukernavnet er allerede i bruk.', 409)
 
-    const midlertidigPassord = genererMidlertidigPassord()
+    const midlertidigPassord = medPassord ? genererMidlertidigPassord() : undefined
 
     const { data: opprettet, error: opprettelsesfeil } = await admin.auth.admin.createUser({
-      email: internAuthAdresse(brukernavn),
-      password: midlertidigPassord,
-      // Ingen bekreftelse skal sendes eller ventes på — adressen er intern.
+      email: epost ?? internAuthAdresse(brukernavn),
+      ...(midlertidigPassord === undefined ? {} : { password: midlertidigPassord }),
+      // Ingen bekreftelse sendes. Den interne adressen er bare en nøkkel, og
+      // en ekte adresse bekreftes av den første koden som virker.
       email_confirm: true,
     })
 
@@ -60,7 +74,7 @@ Deno.serve(
       await frigi()
       const melding = opprettelsesfeil.message.toLowerCase()
       if (melding.includes('already') || melding.includes('registered')) {
-        throw new Avvist('Brukernavnet er allerede i bruk.', 409)
+        throw new Avvist(epost ? 'E-postadressen er allerede i bruk.' : 'Brukernavnet er allerede i bruk.', 409)
       }
       throw opprettelsesfeil
     }
@@ -86,6 +100,6 @@ Deno.serve(
       throw new Error('Profilen og medlemskapet ble ikke opprettet sammen med kontoen')
     }
 
-    return { brukernavn, midlertidigPassord, fagmiljo }
+    return midlertidigPassord === undefined ? { brukernavn, epost, fagmiljo } : { brukernavn, midlertidigPassord, fagmiljo }
   }),
 )
