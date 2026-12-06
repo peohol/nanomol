@@ -23,7 +23,8 @@ import { innloggingsmetode } from '@delt/engangskode'
 import { avsluttVarslerVedUtlogging } from '../chatvarsler/api'
 import { tilgangFor, type Tilgang } from '../domain/tilgang'
 import * as api from './api'
-import { erKonfigurert, klient, lagretBruker, oktenErUtlopt, tidTilGrensen } from './klient'
+import { erKonfigurert, glemOktenPaEnheten, klient, lagretBruker, oktenErUtlopt, tidTilGrensen } from './klient'
+import { innenfor, UTLOGGING_MAKS_MS } from './oktlagring'
 import { tokenpastander } from './kontobundet'
 import { tomMellomlageret } from './mellomlager'
 import { meldOktskifte } from './oktskifte'
@@ -74,24 +75,38 @@ export function OktProvider({ children }: { children: ReactNode }) {
   const tilgangstoken = okt?.access_token ?? null
   const metode = useMemo(() => (tilgangstoken ? innloggingsmetode(tokenpastander(tilgangstoken)) : null), [tilgangstoken])
 
+  /** Sant mens en utlogging gjør seg ferdig: appen er låst, og innloggingen venter (`avslutter`). */
+  const [utlogging, setUtlogging] = useState(false)
+
   /**
    * Logger ut på enheten: varslene først, mens kontoen fortsatt er logget inn
    * (`avsluttVarslerVedUtlogging`), så økten, som slettes fra enheten også
-   * når nettet ikke svarer. Appen låses med én gang.
+   * når nettet ikke svarer. Appen låses med én gang og viser «Logger ut»;
+   * innloggingen kommer først når alt er ryddet, så en ny innlogging ikke kan
+   * slettes av den gamle utloggingen. Ventingen på nettet har en grense
+   * (`UTLOGGING_MAKS_MS`); deretter glemmes økten på enheten uansett.
    */
   const avslutter = useRef(false)
   const loggUtKonto = useCallback(async (bruker: string | null) => {
     if (avslutter.current) return
     avslutter.current = true
+    setUtlogging(true)
     try {
-      await avsluttVarslerVedUtlogging(bruker)
-      await api.loggUt().catch(() => undefined)
+      await innenfor(
+        2 * UTLOGGING_MAKS_MS,
+        (async () => {
+          await avsluttVarslerVedUtlogging(bruker).catch(() => undefined)
+          await api.loggUt()
+        })(),
+      )
     } finally {
-      avslutter.current = false
+      glemOktenPaEnheten()
       // Som ved `SIGNED_OUT`, som ikke kommer når Auth ikke kunne nås.
-      void tomMellomlageret()
+      await innenfor(UTLOGGING_MAKS_MS, tomMellomlageret())
       meldOktskifte()
       setOkt(null)
+      avslutter.current = false
+      setUtlogging(false)
     }
   }, [])
 
@@ -103,8 +118,14 @@ export function OktProvider({ children }: { children: ReactNode }) {
    */
   const avsluttUtlopt = useCallback(
     async (bruker: string | null) => {
+      // Låst med én gang, også mens kontoen leses fra kapslene.
+      setUtlogging(true)
       setOkt(null)
-      await loggUtKonto(bruker ?? (await lagretBruker()))
+      try {
+        await loggUtKonto(bruker ?? (await lagretBruker().catch(() => null)))
+      } finally {
+        if (!avslutter.current) setUtlogging(false)
+      }
     },
     [loggUtKonto],
   )
@@ -268,7 +289,7 @@ export function OktProvider({ children }: { children: ReactNode }) {
   const verdi = useMemo<Oktverdi>(() => {
     const klar = oktAvklart && (brukerId === null || profilFor === brukerId)
     return {
-      tilgang: tilgangFor({ klar, harOkt: brukerId !== null, profil, profilfeil, avsluttet }),
+      tilgang: tilgangFor({ klar, harOkt: brukerId !== null, profil, profilfeil, avsluttet, avslutter: utlogging }),
       harOkt: oktAvklart && brukerId !== null,
       profil,
       epost,
@@ -294,6 +315,7 @@ export function OktProvider({ children }: { children: ReactNode }) {
     profil,
     profilfeil,
     avsluttet,
+    utlogging,
     mangler,
     loggUt,
     forsokPaaNytt,

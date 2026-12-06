@@ -12,7 +12,9 @@
  *     velger sitt eget i oppsettet; da avsluttes øktene, det midlertidige
  *     slutter å virke, og det nye virker med adressen kontoen har;
  *  C. overgang: et midlertidig passord, men innlogging med kode: det
- *     midlertidige fjernes, og økten står;
+ *     midlertidige fjernes, og økten med kode står og kan fornyes, mens en
+ *     økt noen startet med det midlertidige passordet før oppsettet, ikke
+ *     kan fornyes;
  *  D. passord: en konto med ekte adresse velger passord i oppsettet, og
  *     appen kan logge inn igjen med adressen serveren gir;
  *  E. kode: ingen midlertidige passord.
@@ -130,15 +132,22 @@ async function main(): Promise<void> {
     krev(!(await medPassord(s, internAuthAdresse(`qa-oppsett-${merke}`), egetB)), 'men ikke med adressen brukernavnet gir')
     krev(await medKode(s, epostA), 'og koden virker fortsatt')
 
-    // C. Midlertidig passord, men innlogging med kode: det midlertidige fjernes, økten står.
+    // C. Midlertidig passord, men innlogging med kode: det midlertidige fjernes,
+    // økten med kode står, og en økt startet med det midlertidige avsluttes.
     const nyttC = await funksjon(s, administrator, 'nytt-passord', { brukerId: idA })
     const midlertidigC = nyttC.data?.midlertidigPassord as string
+    // Noen andre fikk tak i det midlertidige passordet og logget inn først.
+    const uvedkommende = await medPassord(s, epostA, midlertidigC)
+    krev(uvedkommende && (await metode(uvedkommende)) === 'password', 'en annen klient logger inn med det midlertidige passordet før oppsettet')
     const brukerC = await medKode(s, epostA)
+    krev((await metode(brukerC)) === 'otp', 'brukeren logger inn med kode')
     const oppsettC = await funksjon(s, brukerC, 'fullfor-oppsett', { fornavn: 'Ada', etternavn: 'Test' })
     krev(oppsettC.status === 200, `oppsettet etter kode går uten passord (${oppsettC.status})`)
     krev(passordhash(s, idA) === '', 'det midlertidige passordet er fjernet')
     krev(!(await medPassord(s, epostA, midlertidigC)), 'og virker ikke')
-    krev(okter(s, idA) >= 1 && !(await brukerC.auth.refreshSession()).error, 'økten står og kan fornyes')
+    const fornyetUvedkommende = await uvedkommende.auth.refreshSession()
+    krev(fornyetUvedkommende.error && !fornyetUvedkommende.data.session, 'økten startet med det midlertidige passordet kan ikke fornyes')
+    krev(okter(s, idA) >= 1 && !(await brukerC.auth.refreshSession()).error, 'økten med kode står og kan fornyes')
 
     // D. Modus passord, konto med ekte adresse: eget passord, ny innlogging med adressen.
     settModus(s, 'passord')

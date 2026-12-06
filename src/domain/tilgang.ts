@@ -22,6 +22,12 @@ export type Tilgang =
    * fagmiljø (P2.0). Databasen gir da ingenting; brukeren får en beskjed.
    */
   | 'avsluttet'
+  /**
+   * Utloggingen pågår (varslene, økten og det som er lagret på enheten).
+   * Appen er låst, men innloggingen vises først når den er ferdig, så en ny
+   * innlogging ikke kan bli slettet av den gamle utloggingen.
+   */
+  | 'avslutter'
 
 export interface Oktstatus {
   /** Sant når økten og profilen er ferdig hentet. */
@@ -32,6 +38,8 @@ export interface Oktstatus {
   profilfeil: boolean
   /** Sant når databasen har svart at kontoen ikke har et aktivt medlemskap. */
   avsluttet?: boolean
+  /** Sant mens en utlogging gjør seg ferdig. */
+  avslutter?: boolean
 }
 
 /**
@@ -46,6 +54,7 @@ export function maaGjennomOppsett(profil: Pick<Profil, 'must_change_password' | 
 }
 
 export function tilgangFor(status: Oktstatus): Tilgang {
+  if (status.avslutter) return 'avslutter'
   if (!status.klar) return 'venter'
   if (!status.harOkt) return 'innlogging'
   // Gikk oppslaget galt, skal brukeren få vite det og kunne prøve igjen. Uten

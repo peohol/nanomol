@@ -10,6 +10,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '@supabase/supabase-js'
 import type { Profil } from '@delt/profil'
+import { begrensUtlogging, UTLOGGING_MAKS_MS } from '../auth/oktlagring'
 
 const PROFIL: Profil = {
   id: 'bruker-1',
@@ -43,6 +44,7 @@ const api = vi.hoisted(() => ({
 }))
 const varsler = vi.hoisted(() => vi.fn(async (_bruker: string | null) => {}))
 const tom = vi.hoisted(() => vi.fn(async () => {}))
+const glem = vi.hoisted(() => vi.fn(() => {}))
 
 vi.mock('../auth/api', () => api)
 vi.mock('../auth/mellomlager', () => ({ tomMellomlageret: tom }))
@@ -53,6 +55,7 @@ vi.mock('../auth/klient', () => ({
   oktenErUtlopt: () => tilstand.utlopt,
   tidTilGrensen: () => tilstand.tidTilGrensen,
   lagretBruker: async () => 'bruker-1',
+  glemOktenPaEnheten: glem,
   klient: () => ({
     auth: {
       onAuthStateChange: (lytter: (hendelse: string, okt: Session | null) => void) => {
@@ -135,11 +138,56 @@ describe('grensen for en økt uten «Hold meg innlogget»', () => {
     expect(vist()).toBe('innlogging')
   })
 
+  it('viser «Logger ut», ikke innloggingen, til en treg utlogging er ferdig', async () => {
+    let ferdig: () => void = () => {}
+    api.loggUt.mockImplementationOnce(() => new Promise<void>((ok) => (ferdig = ok)))
+    await apne()
+    tilstand.utlopt = true
+    act(() => tilstand.lytter?.('TOKEN_REFRESHED', OKT))
+    await waitFor(() => expect(api.loggUt).toHaveBeenCalled())
+    expect(vist()).toBe('avslutter')
+    expect(glem).not.toHaveBeenCalled()
+    await act(async () => ferdig())
+    await waitFor(() => expect(vist()).toBe('innlogging'))
+    expect(glem).toHaveBeenCalled()
+    expect(tom).toHaveBeenCalled()
+  })
+
+  it('venter ikke ubegrenset: økten glemmes på enheten når utloggingen henger', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    api.loggUt.mockImplementationOnce(() => new Promise<void>(() => {}))
+    await apne()
+    await act(async () => screen.getByRole('button', { name: 'Logg ut' }).click())
+    expect(vist()).toBe('avslutter')
+    await act(async () => {
+      vi.advanceTimersByTime(2 * UTLOGGING_MAKS_MS + 100)
+    })
+    await waitFor(() => expect(vist()).toBe('innlogging'))
+    expect(glem).toHaveBeenCalled()
+  })
+
   it('låser appen også når utloggingen ikke når Auth', async () => {
     api.loggUt.mockRejectedValueOnce(new Error('nettet er nede'))
     await apne()
     await act(async () => screen.getByRole('button', { name: 'Logg ut' }).click())
     await waitFor(() => expect(vist()).toBe('innlogging'))
     expect(tom).toHaveBeenCalled()
+  })
+})
+
+describe('utloggingskallet', () => {
+  it('avbrytes etter grensen, og andre kall røres ikke', async () => {
+    const signaler: (AbortSignal | null | undefined)[] = []
+    const hent = vi.fn(async (_inndata: RequestInfo | URL, valg?: RequestInit) => {
+      signaler.push(valg?.signal)
+      return new Response(null, { status: 204 })
+    }) as unknown as typeof fetch
+    const begrenset = begrensUtlogging(hent, 20)
+    await begrenset('https://x.supabase.co/auth/v1/logout?scope=local', { method: 'POST' })
+    await begrenset('https://x.supabase.co/rest/v1/profiles', { method: 'GET' })
+    expect(signaler[0]).toBeInstanceOf(AbortSignal)
+    expect(signaler[1]).toBeUndefined()
+    await new Promise((ok) => setTimeout(ok, 40))
+    expect(signaler[0]!.aborted).toBe(true)
   })
 })

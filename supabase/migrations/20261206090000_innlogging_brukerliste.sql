@@ -115,10 +115,14 @@ grant execute on function public.medlemsoversikt(uuid) to authenticated;
 
 -- En bruker som har fått et midlertidig passord, men logger inn med kode og
 -- fullfører oppsettet (`fullfor-oppsett`): passordet administratoren ga,
--- slettes, så det slutter å virke. Direkte i tabellen, ikke gjennom
--- Admin-API-et, som ville avsluttet alle øktene, også den brukeren står i
--- (docs/innlogging.md, «Førstegangsoppsettet»). Bare for en konto som venter
--- på oppsettet; tekniske kontoer røres ikke. Bare serveren kan kalle den.
+-- slettes, så det slutter å virke, og øktene som ble startet med det
+-- (metoden `password` i `auth.mfa_amr_claims`), avsluttes: en som fikk tak i
+-- passordet og logget inn først, får ikke fornye økten sin. Økter startet
+-- med kode står, også den brukeren står i; Admin-API-et ville avsluttet alle
+-- (docs/innlogging.md, «Førstegangsoppsettet»). Et tilgangstoken som alt er
+-- utstedt, gjelder til det går ut (høyst `jwt_exp`, én time). Bare for en
+-- konto som venter på oppsettet; tekniske kontoer røres ikke. Bare serveren
+-- kan kalle den.
 create function public.kontooperasjon_fjern_midlertidig_passord(bruker uuid)
 returns void
 language plpgsql
@@ -134,6 +138,13 @@ begin
   end if;
   update auth.users u set encrypted_password = ''
   where u.id = kontooperasjon_fjern_midlertidig_passord.bruker;
+  -- Fornyelsesnøklene og metodene følger øktene (on delete cascade).
+  delete from auth.sessions s
+  where s.user_id = kontooperasjon_fjern_midlertidig_passord.bruker
+    and exists (
+      select 1 from auth.mfa_amr_claims c
+      where c.session_id = s.id and c.authentication_method = 'password'
+    );
 end;
 $$;
 

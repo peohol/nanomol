@@ -411,18 +411,39 @@ describe('førstegangsoppsettet etter en innlogging med kode', () => {
   const fjern = (tx: Transaction, bruker: string) =>
     tx.query('select public.kontooperasjon_fjern_midlertidig_passord($1)', [bruker])
 
-  it('fjerner det midlertidige passordet uten å røre øktene, i alle modusene', async () => {
+  /** En økt for kontoen, startet med `metode`, med en fornyelsesnøkkel. */
+  const nyOkt = async (tx: Transaction, bruker: string, metode: string) => {
+    const { rows } = await tx.query<{ id: string }>(`insert into auth.sessions (id, user_id) values (gen_random_uuid(), $1) returning id`, [bruker])
+    const okt = rows[0]!.id
+    await tx.query(
+      `insert into auth.mfa_amr_claims (id, session_id, created_at, updated_at, authentication_method) values (gen_random_uuid(), $1, now(), now(), $2)`,
+      [okt, metode],
+    )
+    await tx.query(`insert into auth.refresh_tokens (token, user_id, session_id) values ($1, $2, $3)`, [`qa-${okt}`, bruker, okt])
+    return okt
+  }
+
+  it('fjerner det midlertidige passordet og passordøktene, men ikke øktene med kode, i alle modusene', async () => {
     for (const modus of ['passord', 'overgang', 'kode'] as const) {
       await ok(async (tx) => {
         // Gitt før modusen ble `kode`, eller i de andre modusene.
         await tx.query(`update auth.users set encrypted_password = 'midlertidig' where id = $1`, [id.bruker])
         await tx.query(`update public.profiles set must_change_password = true where id = $1`, [id.bruker])
+        // Noen logget inn med det midlertidige passordet før brukeren fullførte med kode.
+        const medPassord = await nyOkt(tx, id.bruker, 'password')
+        const medKode = await nyOkt(tx, id.bruker, 'otp')
+        // En annen kontos passordøkt røres ikke.
+        const annen = await nyOkt(tx, id.bot, 'password')
         await settModus(tx, modus)
         await somRolle(tx, 'service_role')
         await fjern(tx, id.bruker)
         await tx.query(`select set_config('role', 'postgres', true)`)
         const { rows } = await tx.query<{ p: string }>('select encrypted_password as p from auth.users where id = $1', [id.bruker])
         expect(rows[0]!.p).toBe('')
+        const igjen = await tx.query<{ id: string }>('select id from auth.sessions where id = any($1)', [[medPassord, medKode, annen]])
+        expect(igjen.rows.map((r) => r.id).sort()).toEqual([medKode, annen].sort())
+        const nokler = await tx.query<{ s: string }>('select session_id::text as s from auth.refresh_tokens where session_id = any($1)', [[medPassord, medKode]])
+        expect(nokler.rows.map((r) => r.s)).toEqual([medKode])
       })
     }
   })

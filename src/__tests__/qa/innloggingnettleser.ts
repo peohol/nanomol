@@ -12,7 +12,9 @@
  *     gjenoppretter kapslene og også uten nett;
  *  3. med «Hold meg innlogget»: varige kapsler, og økten overlever at
  *     nettleseren lukkes og åpnes igjen;
- *  4. «Logg ut» avslutter økten, også etter at nettleseren er åpnet igjen.
+ *  4. «Logg ut» avslutter økten, også etter at nettleseren er åpnet igjen;
+ *     på et tregt nett vises «Logger ut» til utloggingen er ferdig, og
+ *     først da innloggingen.
  *
  * Modusen settes til `overgang` mens kontrollen kjører, og tilbake etterpå.
  * Kjøres med
@@ -158,9 +160,15 @@ async function main(): Promise<void> {
         await igjen.side.waitForTimeout(1500)
         krev(await innlogget(igjen.side), `${enhet}: med «husk» står økten etter at nettleseren er lukket og åpnet`)
 
-        // Logg ut fra kontomenyen.
+        // Logg ut fra kontomenyen, på et tregt nett: innloggingen vises først når utloggingen er ferdig.
+        await igjen.k.route(/\/auth\/v1\/logout/, async (r: Pw) => {
+          await new Promise((ok) => setTimeout(ok, 2500))
+          await r.fallback()
+        })
         await igjen.side.getByRole('button', { name: /^Kontoen din/ }).click()
         await igjen.side.getByRole('button', { name: 'Logg ut' }).click()
+        await igjen.side.getByRole('heading', { name: 'Logger ut' }).waitFor({ timeout: 5_000 })
+        krev((await igjen.side.getByLabel('E-postadresse').count()) === 0, `${enhet}: mens en treg utlogging pågår, vises «Logger ut» og ikke innloggingen`)
         await igjen.side.getByLabel('E-postadresse').waitFor({ timeout: 30_000 })
         krev(((await igjen.k.cookies()) as { name: string }[]).filter(erOktkapsel).length === 0, `${enhet}: «Logg ut» fjerner økten`)
         const etterUtlogging = await igjen.k.storageState()

@@ -70,10 +70,12 @@ const TITTEL: Record<Portvisning, string> = {
   oppsett: `Velkommen til ${APPNAVN}`,
   feil: 'Ingen kontakt',
   avsluttet: 'Ingen tilgang',
+  avslutter: 'Logger ut',
 }
 
 /**
- * Innlogging, førstegangsoppsett, kontaktfeil og avsluttet medlemskap.
+ * Innlogging, førstegangsoppsett, kontaktfeil, avsluttet medlemskap og
+ * utloggingen mens den gjør seg ferdig.
  *
  * Her står bare det som må stå utenfor innloggingsveggen. Endringsloggen er
  * ikke blant det: den hører til inne i appen, og skal ikke kunne leses av noen
@@ -92,6 +94,11 @@ function Portskall({ viser }: { viser: Portvisning }) {
       {viser === 'innlogging' && <Innlogging />}
       {viser === 'feil' && <Kontaktfeil />}
       {viser === 'avsluttet' && <AvsluttetMedlemskap />}
+      {viser === 'avslutter' && (
+        <p className="skjema__ingress" role="status" aria-busy="true">
+          Logger ut på denne enheten …
+        </p>
+      )}
     </Portramme>
   )
 }

@@ -40,6 +40,7 @@ vi.mock('../auth/klient', () => ({
   oktenErUtlopt: () => false,
   tidTilGrensen: () => null,
   lagretBruker: async () => null,
+  glemOktenPaEnheten: () => {},
   klient: () => ({
     auth: {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),

@@ -100,9 +100,42 @@ export function erUtlopt(boks: Kakeboks, naa = Date.now()): boolean {
 }
 
 /** Sant når forespørselen fornyer en økt (`/auth/v1/token?grant_type=refresh_token`). */
+const adresseFor = (inndata: RequestInfo | URL): string =>
+  typeof inndata === 'string' ? inndata : inndata instanceof URL ? inndata.href : inndata.url
+
 export function erFornyelse(inndata: RequestInfo | URL): boolean {
-  const adresse = typeof inndata === 'string' ? inndata : inndata instanceof URL ? inndata.href : inndata.url
+  const adresse = adresseFor(inndata)
   return adresse.includes('/auth/v1/token') && adresse.includes('grant_type=refresh_token')
+}
+
+/** Utloggingen i Supabase (`signOut`). */
+export const erUtlogging = (inndata: RequestInfo | URL): boolean => adresseFor(inndata).includes('/auth/v1/logout')
+
+/**
+ * Hvor lenge utloggingen venter på nettet før økten glemmes på enheten
+ * likevel: appen viser «Logger ut» så lenge, og først deretter innloggingen.
+ */
+export const UTLOGGING_MAKS_MS = 5000
+
+/**
+ * Utloggingskallet avbrytes etter {@link UTLOGGING_MAKS_MS}. Supabase-klienten
+ * sletter da økten selv (også når kallet feiler), så en utlogging som henger
+ * på et tregt nett, ikke kan slette en ny innlogging senere.
+ */
+export function begrensUtlogging(hent: typeof fetch, ms = UTLOGGING_MAKS_MS): typeof fetch {
+  return (inndata, valg) => {
+    if (!erUtlogging(inndata)) return hent(inndata, valg)
+    const frist = AbortSignal.timeout(ms)
+    const signal = valg?.signal && typeof AbortSignal.any === 'function' ? AbortSignal.any([valg.signal, frist]) : frist
+    return hent(inndata, { ...valg, signal })
+  }
+}
+
+/** Venter på `arbeid`, men høyst `ms`; feil svelges. */
+export async function innenfor(ms: number, arbeid: Promise<unknown>): Promise<void> {
+  let tidtaker: ReturnType<typeof setTimeout> | undefined
+  await Promise.race([arbeid.catch(() => undefined), new Promise((ferdig) => (tidtaker = setTimeout(ferdig, ms)))])
+  clearTimeout(tidtaker)
 }
 
 /**

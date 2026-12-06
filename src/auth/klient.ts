@@ -16,7 +16,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sporetFetch } from './aktivitet'
 import { APPNAVN } from '@delt/identitet'
-import { erUtlopt, glemOkten, kakelager, kakevalg, laasFornyelse, lagretKonto, tidTilUtlop, velgHusk } from './oktlagring'
+import { begrensUtlogging, erUtlopt, glemOkten, kakelager, kakevalg, laasFornyelse, lagretKonto, tidTilUtlop, velgHusk } from './oktlagring'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const publiserbarNokkel = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -44,7 +44,7 @@ const klienten: SupabaseClient | null =
         cookies: kakelager(document),
         // Lasteindikatoren viser når appen henter noe (`aktivitet.ts`).
         // Og den lokale låsen ved grensen for en økt uten «husk».
-        global: { fetch: laasFornyelse(sporetFetch, () => oktenErUtlopt()) },
+        global: { fetch: begrensUtlogging(laasFornyelse(sporetFetch, () => oktenErUtlopt())) },
         auth: {
           // Ingenting i innloggingen går gjennom adressefeltet, så
           // URL-gjenkjenning er slått av.

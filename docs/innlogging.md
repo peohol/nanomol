@@ -288,7 +288,7 @@ både siden og `fullfor-oppsett`):
 | Innlogget med | Modus | Oppsettet |
 | --- | --- | --- |
 | Midlertidig passord | `passord`, `overgang` | Velger eget passord, som er reserveveien inn så lenge passordet virker. Auth avslutter da alle øktene; serveren sier hvilken adresse kontoen har nå, og appen logger inn på nytt med den (ikke med adressen brukernavnet gir) |
-| Engangskode | alle | Bare navn og bilde. Passordet byttes ikke, så øktene står. Et midlertidig passord fra en administrator fjernes rett i databasen (`public.kontooperasjon_fjern_midlertidig_passord`, bare for Edge-funksjonene), uten Admin-API-et, som ville avsluttet økten brukeren står i |
+| Engangskode | alle | Bare navn og bilde. Passordet byttes ikke, så øktene som ble startet med kode, står. Et midlertidig passord fra en administrator fjernes rett i databasen (`public.kontooperasjon_fjern_midlertidig_passord`, bare for Edge-funksjonene), og øktene som ble startet med det (metoden `password` i `auth.mfa_amr_claims`), slettes, så ingen som logget inn med passordet først, kan fornye sin; Admin-API-et ville også avsluttet økten brukeren står i. Et tilgangstoken som alt er utstedt til en slik økt, gjelder til det går ut (høyst en time, `jwt_exp`) |
 
 Overskriften følger det samme: «Velg ditt eget passord» bare når passordet
 velges. Til databasen har bekreftet modusen, vises ingen passordfelt og
@@ -314,7 +314,12 @@ skrevet (eller fylt inn fra e-posten), så valget må være tatt før.
   nettleseren (eller den installerte appen) lukkes, og den avsluttes på
   enheten senest når tolv timer er gått.
 - **Logg ut** avslutter økten på denne enheten, også i Supabase når nettet
-  svarer.
+  svarer. Appen låses med én gang og viser «Logger ut» til alt er ryddet
+  (tilgangen `avslutter` i `src/domain/tilgang.ts`); først da kommer
+  innloggingen, så en ny innlogging ikke kan slettes av den gamle
+  utloggingen. Ventingen har en grense: utloggingskallet avbrytes etter
+  `UTLOGGING_MAKS_MS` (`begrensUtlogging`), og etter høyst det dobbelte
+  glemmes økten på enheten uansett.
 
 Slik er det gjort (`src/auth/oktlagring.ts`): økten ligger i kapsler, fordi
 innloggingsveggen må se den. Supabase gir dem alltid 400 dagers levetid, så
@@ -335,8 +340,9 @@ Låsen på enheten:
 - **Utlogging som en vanlig**, med varslene på enheten først
   (`avsluttVarslerVedUtlogging`, også på en delt PC), så `signOut`, og til
   slutt slettes øktkapslene direkte (`glemOktenPaEnheten`), fordi `signOut`
-  lar økten stå når Auth ikke kan nås. Appen låses med én gang, før noe av
-  dette er ferdig. Kontoen til varslene leses fra kapslene når økten ikke er
+  lar økten stå når Auth ikke kan nås. Appen låses med én gang og viser
+  «Logger ut» til dette er ferdig, med den samme grensen for ventingen som
+  ved «Logg ut». Kontoen til varslene leses fra kapslene når økten ikke er
   lastet (`lagretBruker`), uten nett.
 - **Når:** ved oppstart, før appen vises; i en åpen app med en tidtaker satt
   til grensen; og når fanen kommer fram igjen og hvert femte minutt, fordi
