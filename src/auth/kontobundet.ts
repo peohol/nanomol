@@ -32,15 +32,21 @@ export async function innlogging(): Promise<string | null> {
   return `${session.user.id}:${oktensId(session.access_token) ?? session.access_token}`
 }
 
-/** `session_id` i et tilgangstoken (JWT), eller `null` når det ikke kan leses. */
-function oktensId(token: string): string | null {
+/** Påstandene i et tilgangstoken (JWT), uten å kontrollere signaturen, eller `null` når de ikke kan leses. */
+export function tokenpastander(token: string): Record<string, unknown> | null {
   try {
     const del = token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')
-    const id = (JSON.parse(atob(del + '='.repeat((4 - (del.length % 4)) % 4))) as { session_id?: unknown }).session_id
-    return typeof id === 'string' && id !== '' ? id : null
+    const pastander: unknown = JSON.parse(atob(del + '='.repeat((4 - (del.length % 4)) % 4)))
+    return pastander !== null && typeof pastander === 'object' ? (pastander as Record<string, unknown>) : null
   } catch {
     return null
   }
+}
+
+/** `session_id` i et tilgangstoken (JWT), eller `null` når det ikke kan leses. */
+function oktensId(token: string): string | null {
+  const id = tokenpastander(token)?.session_id
+  return typeof id === 'string' && id !== '' ? id : null
 }
 
 /** `klient().rpc(funksjon, argumenter)` med innloggingen til `bruker`, eller {@link AnnenKonto} uten å sende noe. */

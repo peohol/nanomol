@@ -14,7 +14,7 @@
  * Valget ligger i en egen kapsel. Mangler den, ble økten startet før valget
  * fantes, og den behandles som husket: ingen logges ut av denne endringen.
  */
-import { parseCookieHeader, serializeCookieHeader, type CookieOptions } from '@supabase/ssr'
+import { combineChunks, parseCookieHeader, serializeCookieHeader, stringFromBase64URL, type CookieOptions } from '@supabase/ssr'
 
 /** Valget fra innloggingen: '1' husk, '0' ikke. */
 export const HUSK_KAKE = 'nanomol-husk'
@@ -84,9 +84,66 @@ export function velgHusk(boks: Kakeboks, husk: boolean, sikker: boolean, naa = D
   }
 }
 
+/** Millisekunder til en økt uten «husk» når grensen (0 når den er nådd), eller `null` når økten huskes. */
+export function tidTilUtlop(boks: Kakeboks, naa = Date.now()): number | null {
+  if (husker(boks)) return null
+  const start = Number(les(boks, START_KAKE))
+  if (!Number.isFinite(start) || start <= 0) return 0
+  return Math.max(0, start + MAKS_UTEN_HUSK_MS - naa)
+}
+
 /** Sant når en økt uten «husk» har passert grensen, eller starttiden er borte. */
 export function erUtlopt(boks: Kakeboks, naa = Date.now()): boolean {
   if (husker(boks)) return false
   const start = Number(les(boks, START_KAKE))
   return !Number.isFinite(start) || start <= 0 || naa - start > MAKS_UTEN_HUSK_MS
+}
+
+/** Sant når forespørselen fornyer en økt (`/auth/v1/token?grant_type=refresh_token`). */
+export function erFornyelse(inndata: RequestInfo | URL): boolean {
+  const adresse = typeof inndata === 'string' ? inndata : inndata instanceof URL ? inndata.href : inndata.url
+  return adresse.includes('/auth/v1/token') && adresse.includes('grant_type=refresh_token')
+}
+
+/**
+ * Den lokale låsen ved grensen for en økt uten «husk»: forbi grensen fornyes
+ * ikke økten, uansett hvem som spør og om nettet svarer. Supabase-klienten
+ * får det svaret Auth gir for en ukjent økt, og sletter den selv
+ * (`SIGNED_OUT`). Alt annet går som før.
+ */
+export function laasFornyelse(hent: typeof fetch, utlopt: () => boolean): typeof fetch {
+  return (inndata, valg) =>
+    utlopt() && erFornyelse(inndata)
+      ? Promise.resolve(
+          Response.json(
+            { code: 400, error_code: 'refresh_token_not_found', msg: 'Økten har nådd grensen.' },
+            { status: 400 },
+          ),
+        )
+      : hent(inndata, valg)
+}
+
+/**
+ * Kontoen i økten Supabase har lagret under `nokkel` (delt i `.0`, `.1` …
+ * når den er lang), lest rett fra kapslene, eller `null`.
+ */
+export async function lagretKonto(boks: Kakeboks, nokkel: string): Promise<string | null> {
+  try {
+    const kaker = kakelager(boks).getAll()
+    const verdi = await combineChunks(nokkel, (navn) => kaker.find((k) => k.name === navn)?.value)
+    if (!verdi) return null
+    const tekst = verdi.startsWith('base64-') ? stringFromBase64URL(verdi.slice('base64-'.length)) : verdi
+    const id = (JSON.parse(tekst) as { user?: { id?: unknown } }).user?.id
+    return typeof id === 'string' && id !== '' ? id : null
+  } catch {
+    return null
+  }
+}
+
+/** Sletter alle kapslene til økten Supabase har lagret under `nokkel`. */
+export function glemOkten(boks: Kakeboks, nokkel: string, sikker: boolean): void {
+  const valg = { ...kakevalg(sikker), maxAge: 0 }
+  for (const { name } of parseCookieHeader(boks.cookie)) {
+    if (name.startsWith(nokkel)) boks.cookie = serializeCookieHeader(name, '', valg)
+  }
 }

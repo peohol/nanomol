@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { oppsettMedPassord } from '@delt/engangskode'
 import { PASSORDHJELP, passordFeil } from '@delt/passord'
 import { navnFeil, normaliserNavn } from '@delt/profil'
 import { fullforOppsett, lastOppAvatar } from '../../auth/api'
-import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
+import { useBekreftetInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useOkt, useProfil } from '../../auth/okt'
 import { Button } from '../Button'
 import { Avatar } from './Avatar'
@@ -17,14 +18,15 @@ import { Felt, Lastfelt } from './Felt'
  * den eneste som kan åpne kontoen: nettleseren har ikke rettigheter til å
  * sette `must_change_password` eller `onboarding_completed` selv.
  *
- * Med innlogging med engangskode (docs/innlogging.md) velges det ikke noe
- * passord; bare navnet og bildet.
+ * Om brukeren velger et passord, avgjør innloggingen (docs/innlogging.md,
+ * «Førstegangsoppsettet»): bare den som er logget inn med et midlertidig
+ * passord mens Nanomol fortsatt bruker passord. Med engangskode fylles bare
+ * navnet og bildet ut. Edge-funksjonen avgjør det samme selv.
  */
 export function Forstegangsoppsett() {
   const profil = useProfil()
   const { settProfil, loggUt } = useOkt()
-  const modus = useInnloggingsmodus()
-  const medPassord = modus === 'passord'
+  const medPassord = useOppsettMedPassord()
   const [fornavn, setFornavn] = useState(profil.first_name)
   const [etternavn, setEtternavn] = useState(profil.last_name)
   const [passord, setPassord] = useState('')
@@ -49,7 +51,7 @@ export function Forstegangsoppsett() {
     const lokalFeil =
       navnFeil(rentFornavn, 'Fornavn') ??
       navnFeil(rentEtternavn, 'Etternavn') ??
-      (medPassord
+      (medPassord === true
         ? (passordFeil(passord, profil.username) ?? (passord === gjentatt ? null : 'De to passordene er ikke like.'))
         : null)
     if (lokalFeil) {
@@ -63,8 +65,7 @@ export function Forstegangsoppsett() {
       const sti = bilde ? await lastOppAvatar(profil.id, bilde) : null
       settProfil(
         await fullforOppsett({
-          brukernavn: profil.username,
-          passord: medPassord ? passord : null,
+          passord: medPassord === true ? passord : null,
           fornavn: rentFornavn,
           etternavn: rentEtternavn,
           avatarSti: sti,
@@ -79,7 +80,9 @@ export function Forstegangsoppsett() {
   return (
     <form className="skjema" onSubmit={(hendelse) => void send(hendelse)}>
       <p className="skjema__ingress">
-        {medPassord
+        {medPassord === null
+          ? 'Fyll ut navnet ditt før du går videre.'
+          : medPassord
           ? 'Du er logget inn med et midlertidig passord. Velg ditt eget og fyll ut navnet ditt før du går videre. Det midlertidige passordet slutter å virke med det samme.'
           : 'Velkommen! Fyll ut navnet ditt før du går videre. Neste gang logger du inn med en ny kode på e-post.'}
       </p>
@@ -107,7 +110,7 @@ export function Forstegangsoppsett() {
         />
       </div>
 
-      {medPassord && (
+      {medPassord === true && (
         <div className="skjema__rad">
           <Felt
             merkelapp="Nytt passord"
@@ -142,7 +145,7 @@ export function Forstegangsoppsett() {
       )}
 
       <div className="skjema__knapper">
-        <Button type="submit" disabled={arbeider || modus === null}>
+        <Button type="submit" disabled={arbeider || medPassord === null}>
           {arbeider ? 'Lagrer …' : 'Lagre og gå videre'}
         </Button>
         <Button variant="subtle" onClick={() => void loggUt()}>
@@ -151,4 +154,14 @@ export function Forstegangsoppsett() {
       </div>
     </form>
   )
+}
+
+/**
+ * Om førstegangsoppsettet ber om et eget passord, eller `null` til
+ * innloggingsmåten er bekreftet av databasen.
+ */
+export function useOppsettMedPassord(): boolean | null {
+  const modus = useBekreftetInnloggingsmodus()
+  const { metode } = useOkt()
+  return modus === null ? null : oppsettMedPassord(modus, metode)
 }

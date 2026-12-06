@@ -110,3 +110,32 @@ $$;
 
 revoke all on function public.medlemsoversikt(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.medlemsoversikt(uuid) to authenticated;
+
+-- --- Førstegangsoppsettet etter en innlogging med kode -----------------------------
+
+-- En bruker som har fått et midlertidig passord, men logger inn med kode og
+-- fullfører oppsettet (`fullfor-oppsett`): passordet administratoren ga,
+-- slettes, så det slutter å virke. Direkte i tabellen, ikke gjennom
+-- Admin-API-et, som ville avsluttet alle øktene, også den brukeren står i
+-- (docs/innlogging.md, «Førstegangsoppsettet»). Bare for en konto som venter
+-- på oppsettet; tekniske kontoer røres ikke. Bare serveren kan kalle den.
+create function public.kontooperasjon_fjern_midlertidig_passord(bruker uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = kontooperasjon_fjern_midlertidig_passord.bruker and p.must_change_password
+  ) or intern.er_teknisk_konto(bruker) then
+    raise exception 'Kontoen har ikke noe midlertidig passord.' using errcode = '42501';
+  end if;
+  update auth.users u set encrypted_password = ''
+  where u.id = kontooperasjon_fjern_midlertidig_passord.bruker;
+end;
+$$;
+
+revoke all on function public.kontooperasjon_fjern_midlertidig_passord(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.kontooperasjon_fjern_midlertidig_passord(uuid) to service_role;

@@ -17,7 +17,7 @@ import {
 import { AVATAR_BOTTE, avatarSti, PROFILKORT, type Profil, type Profilkort, type Rolle } from '@delt/profil'
 import { erHelKode, renKode } from '@delt/engangskode'
 import { erGyldigEpost, normaliserEpost } from '@delt/epost'
-import { huskOkten, klient } from './klient'
+import { glemOktenPaEnheten, huskOkten, klient } from './klient'
 
 /**
  * Den ene meldingen som gis ved mislykket innlogging.
@@ -81,6 +81,11 @@ export async function loggInn(innlogging: string, passord: string, husk?: boolea
   // passordet var feil, i stedet for å røpe formkravene.
   if (adresse === null || passord === '') return INNLOGGING_FEILET
 
+  return loggInnPaAdresse(adresse, passord, husk)
+}
+
+/** Passordinnloggingen mot en Auth-adresse slik den står i Auth. */
+async function loggInnPaAdresse(adresse: string, passord: string, husk?: boolean): Promise<string | null> {
   // Uten valg (ny innlogging etter førstegangsoppsettet) står det forrige.
   if (husk !== undefined) huskOkten(husk)
   const { error } = await klient().auth.signInWithPassword({ email: adresse, password: passord })
@@ -143,10 +148,16 @@ export async function loggInnMedKode(epost: string, raakode: string, husk: boole
 
 /**
  * Logger ut på denne enheten. Økter på andre enheter står (brukeren kan være
- * innlogget på jobb-PC-en og mobilen samtidig).
+ * innlogget på jobb-PC-en og mobilen samtidig). Økten slettes fra enheten
+ * også når Auth ikke svarer; da står den hos Auth til den utløper eller
+ * brukeren logger ut der (docs/innlogging.md, «Hold meg innlogget»).
  */
 export async function loggUt(): Promise<void> {
-  await klient().auth.signOut({ scope: 'local' })
+  try {
+    await klient().auth.signOut({ scope: 'local' })
+  } finally {
+    glemOktenPaEnheten()
+  }
 }
 
 /**
@@ -294,26 +305,30 @@ export async function settRolle(brukerId: string, rolle: Rolle): Promise<Profil>
 }
 
 /**
- * Fullfører førstegangsoppsettet: passord (bare så lenge Nanomol bruker
- * passord), navn og eventuelt profilbilde.
+ * Fullfører førstegangsoppsettet: passord (bare etter innlogging med et
+ * midlertidig passord), navn og eventuelt profilbilde.
  *
  * Passordet settes server-side, og Supabase kaster da den gjeldende økten.
  * Uten en ny innlogging ville brukeren falt ut av appen i det
  * tilgangstokenet gikk ut — en time senere, midt i arbeidet. Derfor logges
- * det inn på nytt med det passordet brukeren nettopp valgte.
+ * det inn på nytt med det passordet brukeren nettopp valgte, på adressen
+ * kontoen har nå (serveren sier hvilken).
  */
 export async function fullforOppsett(oppsett: {
-  brukernavn: string
-  /** `null` når Nanomol ikke bruker passord (docs/innlogging.md). */
+  /** `null` når brukeren ikke velger passord (logget inn med kode; docs/innlogging.md). */
   passord: string | null
   fornavn: string
   etternavn: string
   avatarSti?: string | null
 }): Promise<Profil> {
-  const { brukernavn, passord, ...kropp } = oppsett
-  const svar = await kall<{ profil: Profil }>('fullfor-oppsett', passord === null ? kropp : { ...kropp, passord })
+  const { passord, ...kropp } = oppsett
+  const svar = await kall<{ profil: Profil; epost?: string }>(
+    'fullfor-oppsett',
+    passord === null ? kropp : { ...kropp, passord },
+  )
 
-  if (passord !== null && (await loggInn(brukernavn, passord))) {
+  // Passordbyttet avsluttet øktene. Inn igjen med adressen kontoen har nå.
+  if (passord !== null && (!svar.epost || (await loggInnPaAdresse(svar.epost, passord)))) {
     throw new Error('Passordet er byttet. Logg inn på nytt med det nye passordet.')
   }
   return svar.profil

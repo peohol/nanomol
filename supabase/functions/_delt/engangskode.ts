@@ -43,3 +43,32 @@ export type Innloggingsmodus = (typeof INNLOGGINGSMODUSER)[number]
 export function erInnloggingsmodus(verdi: unknown): verdi is Innloggingsmodus {
   return (INNLOGGINGSMODUSER as readonly unknown[]).includes(verdi)
 }
+
+/**
+ * Hvordan økten ble startet: den siste metoden i `amr` i tilgangstokenet
+ * (`password`, `otp`, …), eller `null` når den ikke kan leses. Fornyelse
+ * beholder metoden økten ble startet med.
+ */
+export function innloggingsmetode(pastander: unknown): string | null {
+  const amr = (pastander as { amr?: unknown } | null | undefined)?.amr
+  if (!Array.isArray(amr) || amr.length === 0) return null
+  const metode = (amr[0] as { method?: unknown } | null)?.method
+  return typeof metode === 'string' && metode !== '' ? metode : null
+}
+
+/**
+ * Om førstegangsoppsettet skal la brukeren velge sitt eget passord: når hen
+ * er logget inn med et passord (det midlertidige administratoren ga) og
+ * Nanomol fortsatt bruker passord. Da er passordet reserveveien inn, og det
+ * midlertidige byttes ut. Er hen logget inn med kode, røres passordet ikke,
+ * bortsett fra at et midlertidig fjernes (docs/innlogging.md,
+ * «Førstegangsoppsettet»).
+ */
+export function oppsettMedPassord(modus: Innloggingsmodus, metode: string | null): boolean {
+  return modus !== 'kode' && metode === 'password'
+}
+
+/** Om administratorer kan gi et midlertidig passord: så lenge passordet virker. */
+export function midlertidigPassordVirker(modus: Innloggingsmodus): boolean {
+  return modus !== 'kode'
+}

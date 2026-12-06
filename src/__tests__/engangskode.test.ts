@@ -407,6 +407,51 @@ describe('vakten på auth.users', () => {
   })
 })
 
+describe('førstegangsoppsettet etter en innlogging med kode', () => {
+  const fjern = (tx: Transaction, bruker: string) =>
+    tx.query('select public.kontooperasjon_fjern_midlertidig_passord($1)', [bruker])
+
+  it('fjerner det midlertidige passordet uten å røre øktene, i alle modusene', async () => {
+    for (const modus of ['passord', 'overgang', 'kode'] as const) {
+      await ok(async (tx) => {
+        // Gitt før modusen ble `kode`, eller i de andre modusene.
+        await tx.query(`update auth.users set encrypted_password = 'midlertidig' where id = $1`, [id.bruker])
+        await tx.query(`update public.profiles set must_change_password = true where id = $1`, [id.bruker])
+        await settModus(tx, modus)
+        await somRolle(tx, 'service_role')
+        await fjern(tx, id.bruker)
+        await tx.query(`select set_config('role', 'postgres', true)`)
+        const { rows } = await tx.query<{ p: string }>('select encrypted_password as p from auth.users where id = $1', [id.bruker])
+        expect(rows[0]!.p).toBe('')
+      })
+    }
+  })
+
+  it('gjelder bare en konto som venter på oppsettet, aldri en teknisk konto', async () => {
+    const uten = await isolert(async (tx) => {
+      await tx.query(`update public.profiles set must_change_password = false where id = $1`, [id.bruker])
+      await fjern(tx, id.bruker)
+    })
+    expect(uten?.code).toBe('42501')
+    const teknisk = await isolert(async (tx) => {
+      await tx.query(`update public.profiles set must_change_password = true where id = $1`, [id.bot])
+      await fjern(tx, id.bot)
+    })
+    expect(teknisk?.code).toBe('42501')
+  })
+
+  it('kan bare kalles av Edge-funksjonene', async () => {
+    for (const rolle of ['anon', 'authenticated']) {
+      const feil = await isolert(async (tx) => {
+        await tx.query(`update public.profiles set must_change_password = true where id = $1`, [id.bruker])
+        await somRolle(tx, rolle, id.bruker)
+        await fjern(tx, id.bruker)
+      })
+      expect(feil?.code, rolle).toBe('42501')
+    }
+  })
+})
+
 describe('ny e-postadresse', () => {
   async function endre(aktor: string, mal: string, epost: string, tx: Transaction) {
     await somRolle(tx, 'authenticated', aktor)

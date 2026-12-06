@@ -17,7 +17,9 @@ import type { Tilgang } from '../domain/tilgang'
 const okt = vi.hoisted(() => ({
   tilgang: 'innlogging' as Tilgang,
   /** Innloggingsmodusen (docs/innlogging.md); `passord` til en test sier noe annet. */
-  modus: 'passord' as 'passord' | 'overgang' | 'kode',
+  modus: 'passord' as 'passord' | 'overgang' | 'kode' | null,
+  /** Hvordan økten ble startet (`amr`); `password` til en test sier noe annet. */
+  metode: 'password' as string | null,
   profil: null as Profil | null,
   // Det databasen svarer på `medlemsoversikt`, per fagmiljø.
   medlemmer: {} as Record<string, unknown[]>,
@@ -26,6 +28,7 @@ const okt = vi.hoisted(() => ({
 vi.mock('../auth/okt', () => ({
   useOkt: () => ({
     tilgang: okt.tilgang,
+    metode: okt.metode,
     mangler: false,
     loggInn: vi.fn(async () => null),
     loggUt: vi.fn(async () => {}),
@@ -35,7 +38,7 @@ vi.mock('../auth/okt', () => ({
   useProfil: () => okt.profil,
 }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
-vi.mock('../auth/innloggingsmodus', () => ({ useInnloggingsmodus: () => okt.modus }))
+vi.mock('../auth/innloggingsmodus', () => ({ useInnloggingsmodus: () => okt.modus, useBekreftetInnloggingsmodus: () => okt.modus }))
 // Versjonspillen spør om den innloggede er systemarkitekt (føringene under
 // utprøving); her er ingen det.
 vi.mock('../auth/systemrolle', async (importOriginal) => ({
@@ -263,6 +266,32 @@ describe('porten', () => {
     expect(within(kort).getByText(/logget inn med et midlertidig passord/)).toBeTruthy()
     expect(within(kort).getByRole('button', { name: 'Lagre og gå videre' })).toBeTruthy()
     expect(screen.queryByText(/Kontoer opprettes av en administrator/)).toBeNull()
+  })
+
+  it('ber ikke om passord i oppsettet etter en innlogging med kode, og venter på innloggingsmåten', () => {
+    okt.tilgang = 'oppsett'
+    okt.modus = 'overgang'
+    okt.metode = 'otp'
+    okt.profil = profil('3', 'Ola', 'Svendsen', { must_change_password: true })
+    const { unmount } = render(<Port />)
+    const kort = screen.getByRole('region', { name: 'Velkommen til Nanomol' })
+    expect(within(kort).queryByLabelText('Nytt passord')).toBeNull()
+    expect(within(kort).getByText(/Neste gang logger du inn med en ny kode på e-post/)).toBeTruthy()
+    unmount()
+
+    // Logget inn med det midlertidige passordet i overgangen: eget passord, som blir reserveveien.
+    okt.metode = 'password'
+    const { unmount: lukk } = render(<Port />)
+    expect(within(screen.getByRole('region', { name: 'Velg ditt eget passord' })).getByLabelText('Nytt passord')).toBeTruthy()
+    lukk()
+
+    // Uten svar fra databasen gjettes det ikke.
+    okt.modus = null
+    render(<Port />)
+    const venter = screen.getByRole('region', { name: 'Velkommen til Nanomol' })
+    expect(within(venter).queryByLabelText('Nytt passord')).toBeNull()
+    expect((within(venter).getByRole('button', { name: 'Lagre og gå videre' }) as HTMLButtonElement).disabled).toBe(true)
+    okt.metode = 'password'
   })
 
   it('gir en bruker uten aktivt medlemskap en beskjed og en vei ut, uten noe av appen', () => {
@@ -719,6 +748,48 @@ describe('brukerlista', () => {
     await brukerlista(MEG, { kf: [kari] })
     const skjema = await screen.findByRole('form', { name: 'E-postadressen til Kari Nordmann' })
     expect((within(skjema).getByLabelText('E-postadresse') as HTMLInputElement).value).toBe('kari.nordmann@ous-hf.no')
+  })
+
+  it('tar vare på et halvferdig opprettelsesskjema, med fagmiljøet, gjennom en oppdatering', async () => {
+    okt.modus = 'overgang'
+    const { lag } = await brukerlista(MEG, { kf: [medlem(KARI)] })
+    await userEvent.click(within(lag).getByRole('button', { name: 'Opprett bruker' }))
+    const skjema = lag.querySelector<HTMLElement>('form.skjema')!
+    await userEvent.type(within(skjema).getByLabelText('E-postadresse'), 'ola.nordmann@hel')
+    await userEvent.clear(within(skjema).getByLabelText('Brukernavn'))
+    await userEvent.type(within(skjema).getByLabelText('Brukernavn'), 'olan')
+
+    const lastInn = vi.fn()
+    oppdaterOgTaVare(lastInn)
+    expect(lastInn).toHaveBeenCalledOnce()
+    cleanup()
+    glemBildet()
+
+    const { lag: igjen } = await brukerlista(MEG, { kf: [medlem(KARI)] })
+    const gjenopprettet = igjen.querySelector<HTMLElement>('form.skjema')!
+    expect((within(gjenopprettet).getByLabelText('E-postadresse') as HTMLInputElement).value).toBe('ola.nordmann@hel')
+    expect((within(gjenopprettet).getByLabelText('Brukernavn') as HTMLInputElement).value).toBe('olan')
+    expect(gjenopprettet.textContent).toMatch(/Brukeren blir medlem av OUS Klinisk farmakologi/)
+  })
+
+  it('gir både e-postadresse og nytt midlertidig passord i overgangen, og ingenting før innloggingsmåten er kjent', async () => {
+    okt.modus = 'overgang'
+    const kari = medlem(KARI, { ...INGEN, nytt_passord: true, endre_epost: true, epost: 'kari@helse.no', epost_bekreftet: true })
+    const { rader } = await brukerlista(MEG, { kf: [kari] })
+    const meny = await apneMeny(rader.find((r) => r.textContent?.includes('Kari Nordmann'))!, 'Kari Nordmann')
+    expect(within(meny).getByRole('button', { name: /Endre e-postadresse/ })).toBeTruthy()
+    expect(within(meny).getByRole('button', { name: /Lag nytt midlertidig passord/ })).toBeTruthy()
+    cleanup()
+
+    okt.modus = null
+    const { rader: uten, lag } = await brukerlista(MEG, { kf: [kari] })
+    // Kari har ingen andre handlinger enn de to.
+    const rad = uten.find((r) => r.textContent?.includes('Kari Nordmann'))!
+    expect(within(rad).queryByRole('button', { name: 'Handlinger for Kari Nordmann' })).toBeNull()
+    expect(rad.textContent).not.toContain('kari@helse.no')
+    await userEvent.click(within(lag).getByRole('button', { name: 'Opprett bruker' }))
+    expect(within(lag).queryByLabelText('E-postadresse')).toBeNull()
+    expect((within(lag).getByRole('button', { name: 'Opprett' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('gir nytt midlertidig passord og ingen e-posthandling så lenge Nanomol bruker passord', async () => {

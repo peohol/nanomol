@@ -17,7 +17,8 @@ import {
   type Midlertidig,
 } from '../../auth/api'
 import { useAvatarlenker } from '../../auth/avatarer'
-import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
+import { midlertidigPassordVirker } from '@delt/engangskode'
+import { useBekreftetInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useProfil } from '../../auth/okt'
 import { medlemskandidater } from '../../personsok/api'
 import { lesFagmiljo, useRettigheter, type Fagmiljoreferanse } from '../../auth/rettigheter'
@@ -144,12 +145,25 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
   const [feil, setFeil] = useState<string | null>(null)
   const [kvittering, setKvittering] = useState<string | null>(null)
   const [laster, setLaster] = useState(false)
-  const [skjema, setSkjema] = useState<Skjema>(null)
+  // Skjemaet som står åpent, og fagmiljøet det ble åpnet for, tas vare på
+  // gjennom en oppdatering sammen med det som er skrevet i det.
+  const [apent, setApent] = useBevart<{ skjema: Exclude<Skjema, null>; fagmiljo: string | null } | null>(
+    'brukerliste.apent_skjema',
+    null,
+  )
+  const skjema: Skjema =
+    apent && (apent.skjema === 'nytt_fagmiljo' || apent.fagmiljo === (valgt?.id ?? null)) ? apent.skjema : null
   const [tekst, setTekst] = useBevart('brukerliste.skjema', '')
   const [nyEpost, setNyEpost] = useBevart('brukerliste.epost', '')
   /** Sant når brukernavnet er skrevet inn selv, og ikke lenger skal følge adressen. */
   const [egetBrukernavn, setEgetBrukernavn] = useBevart('brukerliste.eget_brukernavn', false)
-  const medPassord = useInnloggingsmodus() === 'passord'
+  // Det som avhenger av innloggingsmåten, vises først når databasen har sagt
+  // hvilken den er: brukere opprettes med passord bare i modus `passord`, med
+  // e-post ellers; et midlertidig passord kan gis så lenge passordet virker.
+  const modus = useBekreftetInnloggingsmodus()
+  const medPassord = modus === 'passord'
+  const medEpost = modus === 'overgang' || modus === 'kode'
+  const kanGiPassord = modus !== null && midlertidigPassordVirker(modus)
   const [arbeider, setArbeider] = useState<string | null>(null)
   const [midlertidig, setMidlertidig] = useState<Midlertidig | null>(null)
   const [bekreft, setBekreft] = useState<Bekreftelse | null>(null)
@@ -230,7 +244,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
   }
 
   const apneSkjema = (nytt: Skjema) => {
-    setSkjema(nytt)
+    setApent(nytt === null ? null : { skjema: nytt, fagmiljo: valgt?.id ?? null })
     setTekst('')
     setNyEpost('')
     setEgetBrukernavn(false)
@@ -252,7 +266,8 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
       return
     }
     const brukernavn = normaliserBrukernavn(tekst)
-    const epost = medPassord ? undefined : normaliserEpost(nyEpost)
+    if (!medPassord && !medEpost) return
+    const epost = medEpost ? normaliserEpost(nyEpost) : undefined
     const lokalFeil = (epost === undefined ? null : epostFeil(epost)) ?? brukernavnFeil(brukernavn)
     if (lokalFeil) {
       setFeil(lokalFeil)
@@ -365,7 +380,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
         gjor: () => setStillingsendring({ medlem, fagmiljo: f, stilling: medlem.stilling_id ?? null }),
       })
     }
-    if (!medPassord && medlem.endre_epost) {
+    if (medEpost && medlem.endre_epost) {
       vanlige.push({
         ikon: 'edit',
         tekst: medlem.epost ? 'Endre e-postadresse' : 'Legg inn e-postadresse',
@@ -373,7 +388,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
         gjor: () => setEpostendring({ medlem, fagmiljo: f, epost: medlem.epost ?? '' }),
       })
     }
-    if (medPassord && medlem.nytt_passord) {
+    if (kanGiPassord && medlem.nytt_passord) {
       vanlige.push({
         ikon: 'key',
         tekst: 'Lag nytt midlertidig passord',
@@ -455,7 +470,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
           </span>
           <span className="brukerrad__brukernavn">
             {medlem.username}
-            {!medPassord && medlem.epost && ` · ${medlem.epost}`}
+            {medEpost && medlem.epost && ` · ${medlem.epost}`}
             {stilling && ` · ${stilling}`}
           </span>
         </span>
@@ -464,11 +479,11 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
           {medlem.rolle === 'admin' && <Merke ikon={<Ikon navn="verktoy" />}>Verktøy</Merke>}
           {medlem.status === 'invitert' && <Merke>Invitert</Merke>}
           {medlem.sperret && <Merke tone="toksisk">Sperret</Merke>}
-          {medPassord && medlem.status !== 'avsluttet' && medlem.maa_bytte_passord && (
+          {kanGiPassord && medlem.status !== 'avsluttet' && medlem.maa_bytte_passord && (
             <Merke tone="toksisk">Må bytte passord</Merke>
           )}
-          {!medPassord && medlem.status !== 'avsluttet' && !medlem.epost && <Merke tone="toksisk">Mangler e-post</Merke>}
-          {!medPassord && medlem.status !== 'avsluttet' && medlem.epost && !medlem.epost_bekreftet && (
+          {medEpost && medlem.status !== 'avsluttet' && !medlem.epost && <Merke tone="toksisk">Mangler e-post</Merke>}
+          {medEpost && medlem.status !== 'avsluttet' && medlem.epost && !medlem.epost_bekreftet && (
             <Merke>Ikke logget inn med kode ennå</Merke>
           )}
         </span>
@@ -604,7 +619,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
 
       {skjema && skjema !== 'legg_til' && (
         <form className="skjema" noValidate onSubmit={sendSkjema}>
-          {skjema === 'opprett' && !medPassord && (
+          {skjema === 'opprett' && medEpost && (
             <Felt
               merkelapp="E-postadresse"
               type="email"
@@ -644,7 +659,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
             }}
           />
           <div className="skjema__knapper">
-            <Button type="submit" disabled={arbeider !== null}>
+            <Button type="submit" disabled={arbeider !== null || (skjema === 'opprett' && modus === null)}>
               {arbeider === 'skjema' ? 'Lagrer …' : skjema === 'opprett' ? 'Opprett' : 'Opprett fagmiljø'}
             </Button>
             <Button variant="subtle" onClick={() => apneSkjema(null)}>

@@ -3,6 +3,7 @@ import { KODELENGDE, KODELEVETID_SEKUNDER, NY_KODE_ETTER_SEKUNDER } from '@delt/
 import { KONFIGURASJON_MANGLER } from '../../auth/klient'
 import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useOkt } from '../../auth/okt'
+import { MAKS_UTEN_HUSK_MS } from '../../auth/oktlagring'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Uavklartevarsler } from '../varsler/Uavklartevarsler'
@@ -74,6 +75,8 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
   const [epost, setEpost] = useBevart('innlogging/epost', '')
   const [steg, setSteg] = useBevart<'epost' | 'kode'>('innlogging/steg', 'epost')
   const [husk, setHusk] = useBevart('innlogging/husk', false)
+  /** Adressen koden faktisk ble sendt til. Koden sjekkes mot den, ikke mot feltet. */
+  const [sendtTil, setSendtTil] = useBevart('innlogging/sendt_til', '')
   const [kode, setKode] = useState('')
   const [sendtKl, setSendtKl] = useState<number | null>(null)
   const [feil, setFeil] = useState<string | null>(null)
@@ -99,9 +102,14 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
     }
   }
 
+  const mottaker = sendtTil || epost
+
+  /** Sender koden: fra steg 1 til adressen i feltet, ellers på nytt til den samme. */
   const send = async (hendelse?: FormEvent) => {
     hendelse?.preventDefault()
-    if (await utfor(() => sendEngangskode(epost))) {
+    const til = hendelse ? epost : mottaker
+    if (await utfor(() => sendEngangskode(til))) {
+      setSendtTil(til)
       setSteg('kode')
       setKode('')
       setSendtKl(Date.now())
@@ -110,7 +118,7 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
   }
 
   const loggInn = async (verdi = kode) => {
-    if (await utfor(() => loggInnMedKode(epost, verdi, husk))) setSteg('epost')
+    if (await utfor(() => loggInnMedKode(mottaker, verdi, husk))) setSteg('epost')
   }
 
   const skrivKode = (raatekst: string) => {
@@ -135,9 +143,13 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
           spellCheck={false}
           // Markøren skal stå i feltet med én gang; siden har ingenting annet.
           autoFocus
+          // Adressen står fast mens koden sendes til den.
+          readOnly={arbeider}
           value={epost}
           onChange={(hendelse) => setEpost(hendelse.target.value)}
         />
+        {/* Valget tas før koden: den sendes inn av seg selv når den er skrevet. */}
+        <HuskMeg husk={husk} onEndre={setHusk} />
 
         {feil && (
           <p className="skjemafeil" role="alert">
@@ -149,7 +161,7 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
           {arbeider ? 'Sender …' : 'Send engangskode'}
         </Button>
         {tilPassord && (
-          <Button variant="subtle" onClick={tilPassord}>
+          <Button variant="subtle" disabled={arbeider} onClick={tilPassord}>
             Logg inn med passord i stedet
           </Button>
         )}
@@ -168,8 +180,9 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
     >
       <Uavklartevarsler konto={null} />
       <p className="skjema__ingress">
-        Er <strong>{epost.trim()}</strong> registrert hos oss, får du en kode på e-post nå. Den virker én gang og i{' '}
-        {KODELEVETID_SEKUNDER / 60} minutter.
+        Er <strong>{mottaker.trim()}</strong> registrert hos oss, får du en kode på e-post nå. Den virker én gang og i{' '}
+        {KODELEVETID_SEKUNDER / 60} minutter.{' '}
+        {husk ? 'Du holdes innlogget på denne enheten.' : `Du logges ut når nettleseren lukkes, og senest etter ${MAKS_UTEN_HUSK_MS / 3_600_000} timer.`}
       </p>
       <Felt
         merkelapp="Engangskode"
@@ -180,7 +193,6 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
         value={kode}
         onChange={(hendelse) => skrivKode(hendelse.target.value)}
       />
-      <HuskMeg husk={husk} onEndre={setHusk} />
 
       {feil && (
         <p className="skjemafeil" role="alert">
@@ -200,8 +212,10 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
         </Button>
         <Button
           variant="subtle"
+          disabled={arbeider}
           onClick={() => {
             setSteg('epost')
+            setSendtTil('')
             setKode('')
             setFeil(null)
             setKvittering(null)
@@ -277,7 +291,7 @@ function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
         {arbeider ? 'Logger inn …' : 'Logg inn'}
       </Button>
       {tilKode && (
-        <Button variant="subtle" onClick={tilKode}>
+        <Button variant="subtle" disabled={arbeider} onClick={tilKode}>
           Logg inn med kode i stedet
         </Button>
       )}

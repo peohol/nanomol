@@ -269,11 +269,14 @@ describe('Edge-funksjonene', () => {
     expect(endepunkter['fullfor-oppsett']).toContain('kropp.avatarSti !== egetBilde')
   })
 
-  it('åpner kontoen først når passordet faktisk er byttet', () => {
+  it('åpner kontoen først når passordet faktisk er byttet eller det midlertidige fjernet', () => {
     const oppsettkode = endepunkter['fullfor-oppsett']
-    expect(oppsettkode.indexOf('updateUserById')).toBeLessThan(
-      oppsettkode.indexOf('must_change_password: false'),
-    )
+    for (const steg of ['updateUserById', "admin.rpc('kontooperasjon_fjern_midlertidig_passord'"]) {
+      expect(oppsettkode.indexOf(steg), steg).toBeGreaterThan(-1)
+      expect(oppsettkode.indexOf(steg), steg).toBeLessThan(oppsettkode.indexOf('must_change_password: false'))
+    }
+    // Om brukeren velger passord, avgjøres av hvordan økten ble startet, ikke av modusen alene.
+    expect(oppsettkode).toContain('oppsettMedPassord(await innloggingsmodus(admin), metode)')
     expect(oppsettkode).toContain('onboarding_completed: true')
   })
 

@@ -21,6 +21,7 @@
  * appen kan kalle funksjonene rett fra nettleseren.
  */
 import { withSupabase, type SupabaseContext } from 'npm:@supabase/server@1'
+import { innloggingsmetode } from '../_delt/engangskode.ts'
 import { AVSLUTTET_MEDLEMSKAP, type Profil } from '../_delt/profil.ts'
 
 /**
@@ -44,6 +45,8 @@ export interface Endepunktinput {
   innlogget: Profil
   /** Klienten som går utenom radsikkerheten. Brukes bare etter kontrollene. */
   admin: SupabaseContext['supabaseAdmin']
+  /** Hvordan økten ble startet (`amr` i det kontrollerte tokenet): `password`, `otp`, eller `null`. */
+  metode: string | null
 }
 
 /** Bygger et endepunkt. Profilen slås opp i profiltabellen — aldri i `user_metadata`, som brukeren selv kan skrive til. */
@@ -60,6 +63,7 @@ export function endepunkt(handling: (input: Endepunktinput) => Promise<unknown>)
         kropp: await lesKropp(request),
         innlogget,
         admin: ctx.supabaseAdmin,
+        metode: innloggingsmetode(ctx.jwtClaims),
       })
       return Response.json(resultat ?? { ok: true })
     } catch (feil) {

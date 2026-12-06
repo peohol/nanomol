@@ -35,13 +35,18 @@ bruker-ID, profil, medlemskap, roller og historikk.
 | `src/auth/innloggingsmodus.ts` | Modusen for appen (`useInnloggingsmodus`) |
 | `src/auth/oktlagring.ts` | «Hold meg innlogget»: hvordan øktkapslene skrives, og tolvtimersgrensen |
 | `src/components/konto/Brukerliste.tsx` | Opprettelse med e-postadresse, «Endre e-postadresse» |
-| `supabase/migrations/20261206090000_innlogging_brukerliste.sql` | Adressen og bekreftelsen i medlemslista |
+| `supabase/migrations/20261206090000_innlogging_brukerliste.sql` | Adressen og bekreftelsen i medlemslista, og fjerningen av et midlertidig passord i oppsettet etter kode |
 
 `src/__tests__/authinnstillinger.test.ts` holder Auth-innstillingene, malen
 og de faste verdiene i takt, `src/__tests__/engangskode.test.ts` prøver
-databasedelen, og `src/__tests__/innlogging.test.tsx` innloggingssiden og
-øktlagringen. `src/__tests__/qa/engangskodeflyt.ts` prøver hele flyten mot
-ekte Auth og Mailpit i det lokale testmiljøet.
+databasedelen, `src/__tests__/innlogging.test.tsx` innloggingssiden og
+øktlagringen, og `src/__tests__/oktgrense.test.tsx` utloggingen ved grensen.
+I det lokale testmiljøet prøver `src/__tests__/qa/engangskodeflyt.ts` hele
+flyten mot ekte Auth og Mailpit, `src/__tests__/qa/oppsettflyt.ts`
+førstegangsoppsettet gjennom de ekte Edge-funksjonene (i en lokal Deno,
+`scripts/lokale-edgefunksjoner.ts`), og
+`src/__tests__/qa/innloggingnettleser.ts` siden, «Hold meg innlogget» og
+grensen i en ekte nettleser på PC og mobil.
 
 ## Modusene
 
@@ -196,7 +201,7 @@ myndighet.
 | Synkroniseringene og driftsjobbene | Hemmelig nøkkel eller Management API | Som før |
 | Det lokale testmiljøet | Syntetiske kontoer med passord | Tilpasses i aktiveringen (trinn 5): koden hentes fra Mailpit |
 | `npm run bootstrap:admin` | Oppretter den første administratoren | Med `BOOTSTRAP_ADMIN_EMAIL`, uten passord |
-| Edge-funksjonene | `opprett-bruker`, `fullfor-oppsett` og `nytt-passord` følger modusen | Ingen passord i modus `overgang` og `kode`; `nytt-passord` avviser |
+| Edge-funksjonene | `opprett-bruker`, `fullfor-oppsett` og `nytt-passord` følger modusen og innloggingen | Nye kontoer uten passord i `overgang` og `kode`; midlertidig passord og eget passord i oppsettet så lenge passordet virker (se «Førstegangsoppsettet»); `nytt-passord` avviser i `kode` |
 | Testene (`npm test`) | Postgres i minnet | Som før |
 
 Syntetiske testkontoer i produksjonen (i dag én, i Sandkasse) får ingen
@@ -273,33 +278,84 @@ lag en ny i Resend med de samme begrensningene, legg den inn med
 
 Lagt inn i produksjonen 06.12.2026: alt unntatt kroken.
 
+## Førstegangsoppsettet
+
+Om brukeren velger et passord i førstegangsoppsettet, avgjøres av hvordan
+hen logget inn (`amr` i tilgangstokenet), ikke bare av modusen
+(`oppsettMedPassord` i `supabase/functions/_delt/engangskode.ts`, brukt av
+både siden og `fullfor-oppsett`):
+
+| Innlogget med | Modus | Oppsettet |
+| --- | --- | --- |
+| Midlertidig passord | `passord`, `overgang` | Velger eget passord, som er reserveveien inn så lenge passordet virker. Auth avslutter da alle øktene; serveren sier hvilken adresse kontoen har nå, og appen logger inn på nytt med den (ikke med adressen brukernavnet gir) |
+| Engangskode | alle | Bare navn og bilde. Passordet byttes ikke, så øktene står. Et midlertidig passord fra en administrator fjernes rett i databasen (`public.kontooperasjon_fjern_midlertidig_passord`, bare for Edge-funksjonene), uten Admin-API-et, som ville avsluttet økten brukeren står i |
+
+Overskriften følger det samme: «Velg ditt eget passord» bare når passordet
+velges. Til databasen har bekreftet modusen, vises ingen passordfelt og
+ingenting kan lagres.
+
+**Reserveveien i overgangen.** Så lenge passordet virker (`passord` og
+`overgang`), kan en administrator gi et midlertidig passord som før
+(`nytt-passord`): det er veien inn for den som ikke når jobbpostkassen.
+Brukeren logger inn med e-postadressen (eller brukernavnet, for en konto som
+ennå ikke har fått adresse) og passordet, og velger sitt eget i oppsettet.
+Nye kontoer i `overgang` får ikke passord; de kan få et midlertidig ved
+behov. I `kode` finnes ingen av delene.
+
 ## Hold meg innlogget
 
-Avkrysningsboksen «Hold meg innlogget på denne enheten» står ikke avkrysset.
+Avkrysningsboksen «Hold meg innlogget på denne enheten» står ikke avkrysset,
+og står i første steg, før koden: koden sendes inn av seg selv når den er
+skrevet (eller fylt inn fra e-posten), så valget må være tatt før.
 
 - **Avkrysset:** økten lagres i en varig informasjonskapsel og fornyes så
   lenge appen brukes, også i installert app.
 - **Ikke avkrysset:** økten lagres i en kapsel som forsvinner når
-  nettleseren (eller den installerte appen) lukkes, og den avsluttes uansett
-  etter tolv timer.
-- **Logg ut** avslutter økten på denne enheten, også i Supabase.
+  nettleseren (eller den installerte appen) lukkes, og den avsluttes på
+  enheten senest når tolv timer er gått.
+- **Logg ut** avslutter økten på denne enheten, også i Supabase når nettet
+  svarer.
 
 Slik er det gjort (`src/auth/oktlagring.ts`): økten ligger i kapsler, fordi
 innloggingsveggen må se den. Supabase gir dem alltid 400 dagers levetid, så
 klienten skriver dem selv (`cookies.setAll`). Valget lagres i kapselen
 `nanomol-husk` før koden eller passordet sendes: `1` gir varige kapsler, `0`
-kapsler uten utløpstid og starttiden i `nanomol-innlogget`. Grensen
-kontrolleres når appen starter, når den kommer fram igjen, og hvert femte
-minutt; da logges økten ut på denne enheten. En økt fra før valget fantes
-(ingen `nanomol-husk`) regnes som husket, så ingen logges ut av endringen.
-Utlogging gjelder bare denne enheten (`signOut({ scope: 'local' })`).
+kapsler uten utløpstid og starttiden i `nanomol-innlogget`. En økt fra før
+valget fantes (ingen `nanomol-husk`) regnes som husket, så ingen logges ut av
+endringen. Utlogging gjelder bare denne enheten (`signOut({ scope: 'local' })`).
 
-Begrensning: noen nettlesere gjenoppretter øktkapsler når de startes igjen
-(«Fortsett der du slapp» i Chrome og Edge, Firefox' øktgjenoppretting), og
-mobilnettlesere og installerte apper lukkes sjelden helt (Android deler
-kapslene med Chrome, iOS holder appen i minnet). Kapselen uten utløpstid
-overlever da, men tolvtimersgrensen gjelder likevel, fordi starttiden
-overlever med den.
+**Tolvtimersgrensen er en lås på enheten, ikke en grense i Supabase.** Free
+har ingen tidsgrense for økter; en økt står hos Auth til den logges ut.
+Låsen på enheten:
+
+- **Ingen fornyelse forbi grensen.** Klientens `fetch` svarer selv på en
+  fornyelse etter grensen, med det Auth svarer for en ukjent økt
+  (`laasFornyelse`), så Supabase-klienten sletter økten. Det gjelder uansett
+  hvem som ber om fornyelsen, og om nettet svarer.
+- **Utlogging som en vanlig**, med varslene på enheten først
+  (`avsluttVarslerVedUtlogging`, også på en delt PC), så `signOut`, og til
+  slutt slettes øktkapslene direkte (`glemOktenPaEnheten`), fordi `signOut`
+  lar økten stå når Auth ikke kan nås. Appen låses med én gang, før noe av
+  dette er ferdig. Kontoen til varslene leses fra kapslene når økten ikke er
+  lastet (`lagretBruker`), uten nett.
+- **Når:** ved oppstart, før appen vises; i en åpen app med en tidtaker satt
+  til grensen; og når fanen kommer fram igjen og hvert femte minutt, fordi
+  nettleseren kan utsette tidtakeren i en fane som ligger i bakgrunnen. Har
+  tidtakeren blitt utsatt, er appen likevel låst for ny fornyelse, og den
+  logges ut i det fanen vises.
+- **Sene hendelser:** en hendelse fra Auth med en økt forbi grensen (en
+  fornyelse som var på vei) slippes ikke inn; den logger ut igjen.
+
+Det som står igjen hos Auth: når `signOut` ikke nådde fram (nettfeil), står
+økten der til en administrator avslutter øktene (ny adresse, nytt passord
+eller avsluttet medlemskap), men den finnes ikke lenger på enheten, og ingen
+kan bruke den derfra.
+Er nettleseren lukket uten at appen var åpen, skjer ingenting før neste
+gang appen startes: da avsluttes økten før noe vises. Noen nettlesere
+gjenoppretter øktkapsler når de startes igjen («Fortsett der du slapp» i
+Chrome og Edge, Firefox' øktgjenoppretting), og mobilnettlesere og
+installerte apper lukkes sjelden helt; kapselen uten utløpstid overlever da,
+men grensen gjelder likevel, fordi starttiden overlever med den.
 
 ## Overgangen
 
@@ -313,8 +369,8 @@ Hvert trinn er en egen PR til uavhengig kontroll.
    innlogget», opprettelse med e-postadresse, endring av adresse og
    oppstartsskriptet. Alt følger modusen: i modus `passord` er det som før,
    bortsett fra «Hold meg innlogget». I `overgang` kommer koden først, med
-   passordet som en knapp ved siden av; passordbyttet, midlertidige passord
-   og passordsteget i førstegangsoppsettet forsvinner.
+   passordet som en knapp ved siden av; midlertidige passord og passordsteget
+   i førstegangsoppsettet står som reservevei (se «Førstegangsoppsettet»).
 3. **Overføringen:** hver reelle konto får `brukernavn@ous-hf.no`, i
    samme ID, og modusen settes til `overgang`. Forhåndskontrollen (unike
    adresser, gyldig form, ingen kollisjoner, tekniske og syntetiske kontoer
@@ -326,6 +382,18 @@ Hvert trinn er en egen PR til uavhengig kontroll.
    avvises ved neste fornyelse, og alle logger inn med kode.
 6. **Etter en stabiliseringsperiode:** passordene til menneskelige kontoer
    slettes, og passordveiene fjernes fra koden.
+
+**Vedtak 06.12.2026 ([#736](https://github.com/peohol/nanomol/issues/736)):**
+`overgang` består, med passordet som reservevei, til Peder har avklart
+hvordan ansatte logger inn uten tilgang til jobbpostkassen (utenfor OUS,
+eller uten ekstern arbeidsflate), og han har sagt uttrykkelig ja til å
+avvikle passordet. Trinn 5 og 6 venter til da. Svaret som skal prøves først,
+er tilgangsnøkler (passkeys): en avgrenset pilot for systemarkitektene, med
+jobbpostkassen som reserve og administrativ kontaktadresse, i en egen
+plan og PR etter overgangen; ingen generell aktivering før Peder har godkjent
+resultatet. Privat e-post, SMS og andre ekstra innloggingsveier innføres ikke
+nå, og vurderes først etter piloten. Sikkerhetsportene over (kroken, vakten,
+mottakstesten og Peders ja) gjelder uendret.
 
 **Tilbakeføring:** modusen settes tilbake til `overgang` eller `passord` med
 en migrasjon, og passordene virker igjen frem til trinn 6. Haster det, slås

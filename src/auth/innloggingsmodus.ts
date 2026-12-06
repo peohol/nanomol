@@ -3,10 +3,12 @@
  * docs/innlogging.md), for innloggingssiden, førstegangsoppsettet,
  * kontopanelet og brukerlista.
  *
- * Modusen hentes én gang per sidevisning. Svarer ikke databasen, gjelder
- * `overgang`: da virker både kode og passord, så ingen stenges ute av en
- * nettfeil. Serveren avgjør uansett selv (kroken og Edge-funksjonene). Uten
- * oppkobling (som i komponenttestene) står den på `passord`.
+ * Modusen hentes én gang per sidevisning. Svarer ikke databasen, viser
+ * innloggingssiden `overgang`: da virker både kode og passord, så ingen
+ * stenges ute av en nettfeil. Det som endrer noe etter modusen, venter på
+ * svaret (`useBekreftetInnloggingsmodus`). Serveren avgjør uansett selv
+ * (kroken og Edge-funksjonene). Uten oppkobling (som i komponenttestene)
+ * står den på `passord`.
  */
 import { useEffect, useState } from 'react'
 import { erInnloggingsmodus, type Innloggingsmodus } from '@delt/engangskode'
@@ -26,32 +28,50 @@ export async function hentInnloggingsmodus(): Promise<Innloggingsmodus> {
   return data
 }
 
-let hentet: Promise<Innloggingsmodus> | null = null
-/** Svaret, når det er kommet: da tegnes det med én gang, uten et tomt øyeblikk. */
+let hentet: Promise<Innloggingsmodus | null> | null = null
+/** Svaret fra databasen, når det er kommet: da tegnes det med én gang, uten et tomt øyeblikk. */
 let kjent: Innloggingsmodus | null = null
 
-function modus(): Promise<Innloggingsmodus> {
+/** Modusen databasen ga, eller `null` når den ikke svarte (da spørres den på nytt neste gang). */
+function modus(): Promise<Innloggingsmodus | null> {
   hentet ??= hentInnloggingsmodus().then(
     (m) => (kjent = m),
     () => {
       hentet = null
-      return MODUS_VED_FEIL
+      return null
     },
   )
   return hentet
 }
 
-/** Modusen, eller `null` til den er hentet. */
-export function useInnloggingsmodus(): Innloggingsmodus | null {
+function useModus(vedFeil: Innloggingsmodus | null): Innloggingsmodus | null {
   const [verdi, setVerdi] = useState<Innloggingsmodus | null>(() => (erKonfigurert() ? kjent : 'passord'))
   useEffect(() => {
     let gjelder = true
     void modus().then((m) => {
-      if (gjelder) setVerdi(m)
+      if (gjelder) setVerdi(m ?? vedFeil)
     })
     return () => {
       gjelder = false
     }
-  }, [])
+  }, [vedFeil])
   return verdi
+}
+
+/**
+ * Modusen for innloggingssiden, eller `null` til den er hentet. Svarer ikke
+ * databasen, gjelder `overgang` (`MODUS_VED_FEIL`), så ingen stenges ute.
+ */
+export function useInnloggingsmodus(): Innloggingsmodus | null {
+  return useModus(MODUS_VED_FEIL)
+}
+
+/**
+ * Modusen slik databasen har bekreftet den, eller `null` til den er det.
+ * For det som endrer noe etter modusen (førstegangsoppsettet,
+ * brukeradministrasjonen og kontopanelet): de gjetter ikke når databasen
+ * ikke svarer.
+ */
+export function useBekreftetInnloggingsmodus(): Innloggingsmodus | null {
+  return useModus(null)
 }

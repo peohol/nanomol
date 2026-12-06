@@ -3,7 +3,7 @@ import { PASSORDHJELP, passordFeil } from '@delt/passord'
 import { navnFeil, normaliserNavn } from '@delt/profil'
 import { byttPassord, lagreEgenProfil, lastOppAvatar } from '../../auth/api'
 import { useAvatarlenker } from '../../auth/avatarer'
-import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
+import { useBekreftetInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useOkt, useProfil } from '../../auth/okt'
 import { settStilling, useStillinger } from '../../stillinger/katalog'
 import { Button } from '../Button'
@@ -26,7 +26,7 @@ import { Felt, Lastfelt } from './Felt'
 export function Kontopanel({ apen, onLukk }: { apen: boolean; onLukk: () => void }) {
   const profil = useProfil()
   const { settProfil, loggUt, epost } = useOkt()
-  const medPassord = useInnloggingsmodus() === 'passord'
+  const medPassord = useBekreftetInnloggingsmodus() === 'passord'
   const lenker = useAvatarlenker([profil])
 
   const [fornavn, setFornavn] = useState(profil.first_name)

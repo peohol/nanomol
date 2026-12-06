@@ -34,9 +34,12 @@ const tom = vi.hoisted(() => vi.fn(async () => {}))
 
 vi.mock('../auth/api', () => api)
 vi.mock('../auth/mellomlager', () => ({ tomMellomlageret: tom }))
+vi.mock('../chatvarsler/api', () => ({ avsluttVarslerVedUtlogging: async () => {} }))
 vi.mock('../auth/klient', () => ({
   erKonfigurert: () => true,
   oktenErUtlopt: () => false,
+  tidTilGrensen: () => null,
+  lagretBruker: async () => null,
   klient: () => ({
     auth: {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
@@ -96,7 +99,7 @@ describe('økten uten aktivt medlemskap', () => {
   })
 
   it.each(['ingen_konto', 'aktiv'] as const)(
-    'logger ut som før, uten beskjeden og uten å tømme noe selv, når statusen er %s',
+    'logger ut som før, uten beskjeden, når statusen er %s',
     async (status) => {
       // `ingen_konto`: kontoen er slettet mens tokenet fortsatt gjelder.
       db.status = status
@@ -107,7 +110,8 @@ describe('økten uten aktivt medlemskap', () => {
       )
       await waitFor(() => expect(api.loggUt).toHaveBeenCalled())
       expect(screen.getByTestId('tilgang').textContent).not.toBe('avsluttet')
-      expect(tom).not.toHaveBeenCalled()
+      // Mellomlageret tømmes av utloggingen, som ved enhver utlogging.
+      await waitFor(() => expect(tom).toHaveBeenCalled())
     },
   )
 

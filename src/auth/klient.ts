@@ -16,7 +16,7 @@ import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sporetFetch } from './aktivitet'
 import { APPNAVN } from '@delt/identitet'
-import { erUtlopt, kakelager, kakevalg, velgHusk } from './oktlagring'
+import { erUtlopt, glemOkten, kakelager, kakevalg, laasFornyelse, lagretKonto, tidTilUtlop, velgHusk } from './oktlagring'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const publiserbarNokkel = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -28,6 +28,13 @@ function sikker(): boolean {
   return window.location.protocol === 'https:'
 }
 
+/**
+ * Navnet Supabase lagrer økten under i kapslene (delt i `.0`, `.1` … når den
+ * er lang): det samme som supabase-js utleder av adressen. Endres det, blir
+ * alle logget ut.
+ */
+const OKTNOKKEL = url ? `sb-${new URL(url).hostname.split('.')[0]}-auth-token` : ''
+
 const klienten: SupabaseClient | null =
   url && publiserbarNokkel
     ? createBrowserClient(url, publiserbarNokkel, {
@@ -36,7 +43,8 @@ const klienten: SupabaseClient | null =
         cookieOptions: kakevalg(sikker()),
         cookies: kakelager(document),
         // Lasteindikatoren viser når appen henter noe (`aktivitet.ts`).
-        global: { fetch: sporetFetch },
+        // Og den lokale låsen ved grensen for en økt uten «husk».
+        global: { fetch: laasFornyelse(sporetFetch, () => oktenErUtlopt()) },
         auth: {
           // Ingenting i innloggingen går gjennom adressefeltet, så
           // URL-gjenkjenning er slått av.
@@ -64,4 +72,25 @@ export function huskOkten(husk: boolean): void {
 /** Sant når en økt som ikke skulle huskes, har nådd grensen sin. */
 export function oktenErUtlopt(): boolean {
   return erUtlopt(document)
+}
+
+/** Millisekunder til en økt som ikke skulle huskes, når grensen, eller `null`. */
+export function tidTilGrensen(): number | null {
+  return tidTilUtlop(document)
+}
+
+/**
+ * Kontoen økten på enheten hører til, lest rett fra kapslene: uten nett, og
+ * uten at noe fornyes. `null` når det ikke finnes noen.
+ */
+export function lagretBruker(): Promise<string | null> {
+  return OKTNOKKEL ? lagretKonto(document, OKTNOKKEL) : Promise.resolve(null)
+}
+
+/**
+ * Sletter økten fra kapslene på enheten. Etter `signOut`, som lar økten stå
+ * når Auth ikke kan nås eller fornyelsen feiler.
+ */
+export function glemOktenPaEnheten(): void {
+  if (OKTNOKKEL) glemOkten(document, OKTNOKKEL, sikker())
 }
