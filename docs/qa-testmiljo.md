@@ -108,7 +108,7 @@ kjøringen uten at passordet skrives inn.
   nettleserkontrollen av direktemeldingene
   (`docs/direktemeldinger-personvern.md`): bryterne av fra starten, «Ny chat»
   og søket, sanntid begge veier, låst linje når mottakeren slår av,
-  blokkering i en åpen fane, aktivitetsprikken, tap av tilgangen til OUSFAR,
+  blokkering i en åpen fane, aktivitetsprikken, tap av tilgangen til Nanomol,
   mobil og mørk modus, og fanen Chat i Innstillinger. Samme kontoer; bryterne for chatten og
   direktemeldingene står på i den lokale databasen mens den går, og valgene,
   blokkeringene og samtalen mellom de to fra før slettes først.

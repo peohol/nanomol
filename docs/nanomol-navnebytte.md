@@ -1,8 +1,9 @@
 # Nanomol: navnebytte og overgang til nanomol.no
 
-**Status:** N0 (kartlegging og plan), N1 (kode og navn), N2 (domenet) og N3
-(begge adressene) er gjennomført 05.12.2026; N4 (interne navn) gjennomføres
-samme kveld (§6 N4). Gjenstår: N5 (sluttkontroll). **Bindende presisering
+**Status:** gjennomført. N0 (kartlegging og plan), N1 (kode og navn), N2
+(domenet) og N3 (begge adressene) 05.12.2026, N4 (interne navn) 05.–06.12 og
+N5 (sluttkontroll, §15) 06.12.2026. Gjenstår bare overleveringene til
+Verktøy (#722) og Fag (#723), som eierne tar i sitt eget tempo. **Bindende presisering
 05.12.2026 (#720):** begge adressene, `https://nanomol.no` og
 `https://ousfar.vercel.app`, er inntil videre fullverdige innganger til appen,
 uten videresending mellom dem, fordi Helse Sør-Østs sikkerhetssystemer
@@ -735,8 +736,13 @@ rekkefølgen, så omdøpingen ikke avbryter arbeid eller tilgang:
    under det nye navnet; agentene når repoet under det nye navnet, og det er
    lagt til i prosjektet Nanomol Dev. Push og «Prosjektansvar» på PR-en
    under det nye navnet: se #720.
-5. **Den planlagte oppgaven** «FEST-vakt: daglig kontroll» og
+5. **Den planlagte oppgaven** «FEST-vakt: daglig kontroll»:
    `scripts/legemiddeldata-vakt-oppgave.md` nevner Nanomol og det nye repoet.
+   Den lagrede oppgaven har fortsatt den gamle teksten («OUSFAR (repo
+   peohol/ousfar)»): en oppgave som starter en ny tråd ved hver kjøring, kan
+   ikke endres, bare slettes og lages på nytt (V, forsøkt 06.12). Det er
+   ufarlig, fordi GitHub sender det gamle reponavnet videre, og teksten
+   byttes neste gang oppgaven lages på nytt av andre grunner (§15).
 6. **Vercel-prosjektet** fikk navnet `nanomol` 06.12.2026 etter Peders ønske
    (agenten gjennom Vercels API). Prosjekt-ID, domener, Git-koblingen og
    miljøvariablene er uendret; `ousfar.vercel.app` og `nanomol.no` er begge
@@ -772,6 +778,8 @@ ikke (§3.4). En rapport i dette dokumentet (nytt avsnitt) med:
   har innloggingsveggen (utrullingen som var i produksjon ved omdøpingen
   06.12, `44aa3b2`, ble laget før den). Dette er etterkontroll; ingen
   ukontrollert PR rulles ut for å få det prøvd.
+
+**Gjennomført 06.12.2026:** rapporten står i §15.
 
 ---
 
@@ -908,7 +916,7 @@ planlagte oppgavene og Claude-miljøet; Chromes krav for PWA-flytting.
 | Om agentene kan gi nytt navn til repoet og Supabase-prosjektet, og endre Claude-miljøet | Krever skrivende kall | N4 (navnene); miljøet trenger ingen endring (§6 N3) |
 | Hvilke MCP-koblinger som peker til `…/api/kuratering-mcp` | Konfigurert utenfor repoet | Ufarlig: `/api/*` på den gamle adressen står |
 | Innholdet i skjemaet `kuratering` og datakildeskjemaene | Ikke søkt (diskbelastning) | Fag/kilde: importerte kildedata og fagtekst i arbeid, ikke appnavn i flaten |
-| Hva Vercel gjør med `<navn>.vercel.app` ved omdøping | Ikke dokumentert | Prøvd 06.12 (§4.2): domenet sto rett etter omdøpingen. At det står også etter den første nye produksjonsutrullingen under navnet `nanomol`, kontrolleres i N5 |
+| Hva Vercel gjør med `<navn>.vercel.app` ved omdøping | Ikke dokumentert | Prøvd 06.12 (§4.2): domenet sto rett etter omdøpingen, og også etter den første nye produksjonsutrullingen under navnet `nanomol` (V, §15) |
 | Installasjon og push på iOS | Ingen enhet i skyen | Ingen iOS-bruker i dag; prøves når en trenger det |
 
 ---
@@ -940,3 +948,103 @@ Vercel er inkludert; Supabase-prosjektet, -planen og adressen er uendret; en
 eventuell e-postavsender bruker Peders eksisterende Resend-konto innenfor
 planen den har; GitHub-omdøping er gratis. Ingen nye repoer, databaser,
 prosjekter eller koordinatorer.
+
+---
+
+## 15. Sluttkontroll (N5), 06.12.2026
+
+Kontrollert 06.12.2026 kl. 06.30–06.45 (norsk tid) på `main` `d41396b`, uten
+å endre noe i produksjonen. Siden kartleggingen (`89f0021`) er bare de fem
+PR-ene i navnebyttet slått sammen (#721, #724, #725, #726, #727). Alt under er
+(V) med mindre annet står.
+
+**Resultat: navnebyttet er fullført.** Appen heter Nanomol overalt der Dev
+eier teksten, begge adressene er fulle innganger, og ingen data, tilganger,
+kliniske regler eller jobber er endret av byttet. Det som gjenstår, eies av
+Verktøy og Fag og er overlevert (#722, #723). Én gammel feil uten sammenheng
+med byttet ble funnet underveis og er meldt som #730.
+
+### 15.1 Kontrollpunktene
+
+| Punkt | Hva som er kontrollert | Resultat |
+| --- | --- | --- |
+| Begge adressene | `nanomol.no` og `ousfar.vercel.app`: `/` 200 uten videresending, samme side og tjenestearbeider (byte for byte), `www.nanomol.no` 308 til `nanomol.no`. Alle tre er prosjektdomener og peker til den samme produksjonsutrullingen, også den første som ble laget under prosjektnavnet `nanomol` (#727, kommentar i #720) | OK |
+| Innloggingsveggen | Den kliniske pakken (`/assets/klinisk-*.js`) 401 uten økt, den åpne pakken 200, på begge adressene | OK |
+| Innlogging | Supabase Auth er uendret (egenregistrering stengt, ingen e-postleverandør, adressefeltene venter på engangskoden, §7). Innlogging med passord er prøvd på begge adressene i N3 (A1). To kontoer har logget inn etter N1, sist 06.12 kl. 01.16. A1 er ikke kjørt på nytt nå: testkontoens innloggingsdata finnes ikke i dette miljøet, og ingen innloggingskode er endret etter N3 | OK |
+| Brukere og fagmiljøer | 15 kontoer (alle med den interne adressen, ingen utestengt), 15 profiler, 3 fagmiljøer, 18 medlemskap, 5 gruppemedlemskap. Ingen av de to migrasjonene i byttet rører disse tabellene; de endrer bare tekst i databasefunksjoner og `public.funksjoner.beskrivelse` | Uendret |
+| Installasjon og oppdatering | Manifestet sier Nanomol, med `id` og `start_url` `./` på begge adressene, så installasjoner hører til adressen de ble laget på (§8). Fanetittelen er «Nanomol» | OK |
+| Lokal lagring | Ingen lagringsnøkkel (`localStorage`, IndexedDB, `ousfar-mellomlager`, `far:*`) er endret i `89f0021..d41396b` | Uendret |
+| Push | 1 abonnement i produksjonen, det samme som i N3, urørt. Varseltittelen er Nanomol; den interne taggen `ousfar` står | OK |
+| Direktelenker | Gjenkjennes fra begge produksjonsadressene; lenker til brukerne følger adressen de er på. Testene for direktelenker er grønne, og A2 er prøvd på begge adressene i N3 | OK |
+| Kliniske verktøy | Ingen endring i `src/verktoy/` eller `src/data/verktoy/`; i `src/components/verktoy/` bare fanetittelen (felles hjelper). Fingeravtrykkene og godkjenningene er dermed uendret. Alle 44 testfilene for verktøyene er grønne | Uendret output |
+| Kurator og kontrollør | Kurateringskøen (OIDC) kjørt planlagt 06.12 kl. 01.16, grønn. Agentendepunktene og MCP-endepunktet avviser uten nøkkel likt på begge adressene (N3-etterkontrollen) | OK |
+| Synkroniseringene | FEST (Vercels egen tidsplan) 06.12 kl. 05.15 «uendret», den første under prosjektnavnet `nanomol`. CYPinfo og Farmakologiportalen kjørt mot `nanomol.no` 05.12, «uendret». PubChem sist 02.12 «fullført»; neste ukentlige kjøring er 09.12, og endepunktet avviser uten hemmelighet på begge adressene | OK |
+| Databasens egne jobber | `enhetsvarsler` (hvert minutt) og `personal-statusserier` (hver time): 0 feil siste døgn | OK |
+| Edge-funksjonene | Alle seks rullet ut på nytt 06.12 kl. 05.23 fra `44aa3b2`, alle aktive | OK |
+| Actions og PR-kontrollen | Under det nye reponavnet: Produksjonsmigrering, Edge-funksjoner, Prosjektetiketter og «Prosjektansvar» grønne. Planlagte arbeidsflyter etter omdøpingen (Kurateringskø, Rydd gamle grener, Rydd ferdige kuratorjobbgrener, Databasemåling) grønne. GitHub kjører de planlagte jobbene i dette repoet med flere timers mellomrom, likt før og etter omdøpingen | OK, med unntaket under |
+| Unntak: «Gruppechat – lagringstid» | Rød hver natt siden første kjøring 18.11.2026, altså før byttet. Slettingen kjører; kontrollen etterpå mangler rettighet til fire fristfunksjoner. Meldt som #730 med årsak og forslag | Ikke byttet |
+| De planlagte oppgavene i Claude | «FEST-vakt: daglig kontroll» kjørte 05.12 og lyktes. Teksten den har lagret, nevner fortsatt det gamle navnet og repoet (N4 punkt 5); ufarlig | OK |
+| Sikkerhetskopien | Ingen endring i koden, formatene eller arbeidsflytene (`src/drift/sikkerhetskopi/`, `scripts/nokkelside.ts`, `sikkerhetskopi.yml`, `lagernokkel.yml`) siden `89f0021`; testene er grønne. Fortsatt pauset (#615, PR #654 `status:pauset`); ikke aktivert | Uendret |
+
+### 15.2 Det gamle navnet
+
+- **Brukerflaten Dev eier:** fri for «OUSFAR» utenom de listede unntakene
+  (`src/__tests__/identitet.test.ts`, grønn). `ousfar.vercel.app` står i
+  koden bare i `PRODUKSJONSADRESSER`; `\bFAR\b` står ikke i brukerflaten.
+- **Databasen i produksjonen:** det gamle navnet står bare i
+  protokollteksten for avsluttet medlemskap, i de tre funksjonene testen
+  krever (`intern.krev_aktivt_medlemskap`, `intern.medlemskapsavslag`,
+  `intern.opprettelsesavslag`). `public.funksjoner` nevner Nanomol (3) og
+  ikke OUSFAR (0).
+- **Aktiv dokumentasjon:** `README.md` heter Nanomol og nevner det gamle navnet
+  bare som «tidligere kalt OUSFAR»; `docs/qa-testmiljo.md` er rettet i denne
+  rapporten. Det som står igjen i `docs/installasjon.md`, er historikk
+  (produktaksepten 01.12).
+- **Søkene i §2 på `d41396b`:** `OUSFAR` 2040 linjer i 383 filer (før 2220 i
+  419), `peohol/ousfar` 157 i 43 (før 229 i 51), `nanomol` 445 linjer (før
+  1). Resten er historikk, stabile identifikatorer og Verktøys og Fags
+  områder (§3.3, §3.5, §3.6).
+
+### 15.3 Overleveringene
+
+| Issue | Eier | Status 06.12 |
+| --- | --- | --- |
+| #722 Appnavnet i verktøyenes tekster | Nanomol Verktøy | Åpen. Ingen endring i verktøyene ennå; regeltekstene byttes bare ved en ordinær regelrevisjon (§3.5) |
+| #723 Appnavnet i faginnholdet og kurateringsinstruksene | Nanomol Fag | Åpen. 12 innholdselementer (24 rader, publisert og utkast) nevner fortsatt «OUSFAR»; skillene viser til `ousfar.vercel.app`, som virker |
+
+Begge står videre som egne oppgaver hos eierne. Ingen av dem hindrer at #720
+lukkes, og ingen av dem haster: den gamle adressen og det gamle reponavnet
+virker.
+
+### 15.4 Bevisst beholdt
+
+Alt i §3.3 og §3.6 står, og i tillegg:
+
+- protokollteksten «Du har ikke lenger et aktivt medlemskap i OUSFAR.» på
+  serveren, varig (§3.4);
+- Vercel-domenet `ousfar.vercel.app` og `/api/*` der, for alltid, som full
+  inngang til appen (§9);
+- OIDC-publikummet `ousfar`, hemmelighets- og variabelnavnene `OUSFAR_*`,
+  etikettene og kontrollnavnet «Prosjektansvar»;
+- Supabase Auths adressefelt og den interne e-postadressen
+  `auth.ousfar.invalid`, til engangskoden eventuelt kommer (§7);
+- teksten i den lagrede planlagte oppgaven «FEST-vakt: daglig kontroll»
+  (15.1).
+
+### 15.5 Kostnader
+
+Ingen nye løpende kostnader. Vercels belastning for døgnet med byttet (05.12
+kl. 09–06.12 kl. 09) har de samme postene som døgnet før (planen, plassene,
+byggetid og forbruk), uten noen post for domenet eller nye tjenester.
+Supabase-prosjektet, referansen og planen er uendret; ingen oppgradering er
+gjort. Domenet `nanomol.no` var kjøpt før planen ble laget.
+
+### 15.6 Kjørte kontroller
+
+- `npx vitest run` på `identitet`, `installasjon`, `trafikkvakt`,
+  `direktelenker`, `direktelenkemodell`, `chatvarsler`, alle `verktoy*` og
+  `sikkerhetskopi*`: 49 testfiler, 1667 tester grønne.
+- Skrivebeskyttede spørringer mot produksjonsdatabasen (Management API,
+  `read-only`), Supabase- og Vercel-API-et, GitHub Actions-historikken og
+  HTTP-kall uten innloggingsdata mot begge adressene.
+- Hele testsamlingen og bygget kjøres av CI på PR-en.
