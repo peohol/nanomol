@@ -14,8 +14,8 @@
  *     nøkkel mens en fersk økt holder på, rett mot Auth og API-et;
  *  4. en fjernet nøkkel kan ikke lenger logge inn, og mobilen som fortsatt
  *     var innlogget med en tilgangsnøkkel, blir logget ut (økten slettes, og
- *     den kan verken fornyes eller godkjenne en ny nøkkel); PC-en som fjernet
- *     den, er fortsatt innlogget;
+ *     den kan verken fornyes, godkjenne en ny nøkkel eller fjerne de andre);
+ *     PC-en som fjernet den, er fortsatt innlogget;
  *  5. serveren håndhever avgrensningen: andre brukere får ingen nøkler
  *     (verken i appen eller rett mot Auth), piloten av og en tilbaketrukket
  *     systemarkitektrolle stenger nøkkelinnloggingen, og engangskoden
@@ -330,6 +330,11 @@ async function main(): Promise<void> {
       krev(svar.status >= 400, `mobil: økten kan ikke fornyes (HTTP ${svar.status})`)
     }
     krev((await kall('/rest/v1/rpc/apne_nokkelregistrering', mobilokt.access_token)).data?.code === '28000', 'mobil: et token fra den avsluttede økten kan ikke åpne for en ny nøkkel')
+    {
+      const gjenvaerende = lokalSql(s, `select id from auth.webauthn_credentials where user_id = '${sa}'`)
+      const svar = await kall('/rest/v1/rpc/fjern_tilgangsnokkel', mobilokt.access_token, { nokkel: gjenvaerende })
+      krev(svar.data?.code === '28000' && antallNokler(s, sa) === 1 && nokkeloekter().join() === pcokt.join(), 'mobil: et token fra den avsluttede økten kan ikke fjerne de andre nøklene eller logge ut PC-en')
+    }
     await lukkPanel(pc.side)
     krev((await pc.side.getByRole('button', { name: /^Kontoen din/ }).count()) === 1, 'PC: fortsatt innlogget')
     await loggUt(mobil.side)

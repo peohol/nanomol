@@ -120,7 +120,10 @@ brukes overalt:
   holder som ferske), unntatt økten som fjerner nøkkelen i appen
   (`public.fjern_tilgangsnokkel`). Auth knytter ikke en økt til nøkkelen den
   ble startet med, så de andre nøkkeløktene går med. Kode- og passordøktene
-  står.
+  står. Fjerningen i appen krever at økten som fjerner, fortsatt gjelder
+  (`intern.okt_gjelder`, den samme kontrollen som i ferskheten, men uten krav
+  om at innloggingen er ny): et token fra en avsluttet økt kan ikke fjerne
+  eierens nøkler eller logge ut de andre enhetene.
 
 ## Serverkontrollene
 
@@ -147,7 +150,7 @@ går rett mot API-et.
 | Ny enhet | Logg inn med kode på enheten (eller logg inn med passord og bekreft med en kode), og legg til en nøkkel i kontopanelet |
 | Mistet eller byttet enhet | Logg inn med kode et annet sted, og fjern nøkkelen i listen. Den virker ikke lenger, med en gang, og innloggingene med tilgangsnøkkel på de andre enhetene avsluttes (de logger inn på nytt) |
 | Ny e-postadresse | Alle nøklene og en åpen registrering fjernes i samme transaksjon som adressen endres, og hver fjerning føres i loggen. Kodene trekkes tilbake og øktene slettes som før ([innlogging.md](innlogging.md#koder-og-adresseendring)). En systemarkitekt får ikke ny adresse av en annen (systemarkitektvernet) |
-| Kompromittert konto | Tilgangsnøklene av i Auth stopper nye nøkkelinnlogginger med en gang. Så fjernes alle kontoens nøkler med `select intern.fjern_tilgangsnokler('<konto-id>', '<grunn>')` (drift, i en migrasjon eller som eier av databasen): det avslutter alle nøkkeløktene og føres i loggen med grunnen. Piloten av alene fjerner ingen nøkler; de ville virket igjen når den slås på. Systemarkitektrollen trekkes tilbake etter de vanlige reglene. Se også nødprosedyren i [innlogging.md](innlogging.md#når-ingen-kan-logge-inn-nødprosedyren) |
+| Kompromittert konto | Tilgangsnøklene av i Auth stopper nye nøkkelinnlogginger med en gang. Så fjernes alle kontoens nøkler med `select intern.fjern_tilgangsnokler('<konto-id>', '<grunn>')` (drift, i en migrasjon eller som eier av databasen): det avslutter alle nøkkeløktene, også når ingen nøkler er igjen (eieren kan ha fjernet den siste selv), og føres i loggen med grunnen. Kode- og passordøktene står; trengs det, avsluttes de med nødprosedyren under. Piloten av alene fjerner ingen nøkler; de ville virket igjen når den slås på. Systemarkitektrollen trekkes tilbake etter de vanlige reglene. Se også nødprosedyren i [innlogging.md](innlogging.md#når-ingen-kan-logge-inn-nødprosedyren) |
 | Sperring og avsluttet medlemskap | Nøkkelen virker bare så lenge kontoen er systemarkitekt; en tilbakekalt rolle stenger innlogging og fornyelse |
 | Sletting av kontoen | Nøklene slettes med kontoen (Auths fremmednøkkel), og fjerningen føres i loggen |
 | Gjenoppretting | Engangskoden til jobbadressen, som før. Nøkkelen er aldri eneste vei inn |

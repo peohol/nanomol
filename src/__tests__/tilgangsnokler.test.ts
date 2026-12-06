@@ -848,6 +848,69 @@ describe('en fjernet nøkkel', () => {
     })
   })
 
+  it('krever at økten som fjerner, fortsatt gjelder (ikke at den er fersk)', async () => {
+    const forsok = (endre: (tx: Transaction, hvem: Innlogget) => Promise<Innlogget>) =>
+      medPilot(async (tx) => {
+        const pc = await fersk(tx, id.peohol)
+        const nokkel = await nyNokkel(tx, pc)
+        const mobil = await nyOkt(tx, id.peohol, 'passkey')
+        const hvem = await endre(tx, { bruker: id.peohol, okt: await nyOkt(tx, id.peohol, 'passkey'), amr: [['passkey', naa() - 86_400]] })
+        await fjern(tx, hvem, nokkel)
+        expect(await antallNokler(tx, id.peohol)).toBe(0)
+        expect(await okter(tx, id.peohol)).not.toContain(mobil)
+      })
+    // En gammel nøkkeløkt holder: fjerning skal være enkelt.
+    expect(await forsok(async (_tx, hvem) => hvem)).toBeNull()
+    // En avsluttet økt (tilbakekalt, men med et token som ennå ikke er utløpt) kan ikke fjerne nøkler eller logge ut andre.
+    const tilbakekalt = await forsok(async (tx, hvem) => {
+      await tx.query('delete from auth.sessions where id = $1', [hvem.okt])
+      return hvem
+    })
+    expect(tilbakekalt?.code).toBe('28000')
+    expect(
+      (
+        await forsok(async (tx, hvem) => {
+          await tx.query(`update auth.sessions set not_after = now() - interval '1 second' where id = $1`, [hvem.okt])
+          return hvem
+        })
+      )?.code,
+    ).toBe('28000')
+    expect((await forsok(async (tx, hvem) => ({ ...hvem, okt: await nyOkt(tx, id.maxhag) })))?.code).toBe('28000')
+    expect((await forsok(async (_tx, hvem) => ({ ...hvem, okt: 'ikke-en-okt' })))?.code).toBe('28000')
+    // Ingenting er fjernet eller logget ut av forsøket.
+    await ok(async (tx) => {
+      await settPilot(tx, true)
+      const nokkel = await nyNokkel(tx, await fersk(tx, id.peohol))
+      const mobil = await nyOkt(tx, id.peohol, 'passkey')
+      const hvem: Innlogget = { bruker: id.peohol, okt: await nyOkt(tx, id.peohol, 'passkey') }
+      await tx.query('delete from auth.sessions where id = $1', [hvem.okt])
+      expect((await iLagringspunkt(tx, () => fjern(tx, hvem, nokkel)))?.code).toBe('28000')
+      expect(await antallNokler(tx, id.peohol)).toBe(1)
+      expect(await okter(tx, id.peohol)).toContain(mobil)
+    })
+  })
+
+  it('for en kompromittert konto: avslutter alle nøkkeløktene også når ingen nøkler er igjen', async () => {
+    await ok(async (tx) => {
+      await settPilot(tx, true)
+      const pc = await fersk(tx, id.peohol)
+      const nokkel = await nyNokkel(tx, pc)
+      const passord = await nyOkt(tx, id.peohol, 'password')
+      // Eieren fjerner den siste nøkkelen fra en nøkkeløkt, som står.
+      const her: Innlogget = { bruker: id.peohol, okt: await nyOkt(tx, id.peohol, 'passkey') }
+      await fjern(tx, her, nokkel)
+      expect(await antallNokler(tx, id.peohol)).toBe(0)
+      expect(await okter(tx, id.peohol)).toContain(her.okt)
+      const { rows } = await tx.query<{ n: number }>(`select intern.fjern_tilgangsnokler($1, 'Test: kompromittert') as n`, [id.peohol])
+      expect(rows[0]!.n).toBe(0)
+      const igjen = await okter(tx, id.peohol)
+      expect(igjen).not.toContain(her.okt)
+      // Kode- og passordøktene står.
+      expect(igjen).toContain(pc.okt)
+      expect(igjen).toContain(passord)
+    })
+  })
+
   it('for en kompromittert konto: fjerner alle nøklene og nøkkeløktene, med grunnen i loggen', async () => {
     expect((await isolert((tx) => tx.query(`select intern.fjern_tilgangsnokler($1, ' ')`, [id.peohol])))?.code).toBe('22023')
     await ok(async (tx) => {
@@ -861,6 +924,7 @@ describe('en fjernet nøkkel', () => {
       expect(rows[0]!.n).toBe(2)
       expect(await antallNokler(tx, id.peohol)).toBe(0)
       expect(await okter(tx, id.peohol)).not.toContain(mobil)
+      expect(await okter(tx, id.peohol)).toContain(hvem.okt)
       const { rows: apninger } = await tx.query('select 1 from intern.nokkelregistreringer where bruker_id = $1', [id.peohol])
       expect(apninger).toEqual([])
       const { rows: logg } = await tx.query<{ grunn: string }>(

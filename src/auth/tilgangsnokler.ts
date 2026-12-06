@@ -148,11 +148,14 @@ export async function giNokkelNavn(id: string, raatekst: string): Promise<string
 /**
  * Fjerner en nøkkel. Den kan ikke lenger brukes til å logge inn, og de andre
  * innloggingene som ble gjort med tilgangsnøkkel på kontoen, avsluttes;
- * denne står (`public.fjern_tilgangsnokkel`).
+ * denne står (`public.fjern_tilgangsnokkel`, som krever at økten fortsatt
+ * gjelder).
  */
 export async function fjernTilgangsnokkel(id: string): Promise<string | null> {
   const { error } = await klient().rpc('fjern_tilgangsnokkel', { nokkel: id })
-  return error ? 'Nøkkelen ble ikke fjernet. Prøv igjen.' : null
+  if (!error) return null
+  // Økten er avsluttet (logget ut et annet sted, eller en adresseendring).
+  return error.code === '28000' ? 'Innloggingen gjelder ikke lenger. Logg inn på nytt.' : 'Nøkkelen ble ikke fjernet. Prøv igjen.'
 }
 
 /**

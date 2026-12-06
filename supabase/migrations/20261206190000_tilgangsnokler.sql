@@ -152,6 +152,28 @@ as $$ select interval '10 minutes', interval '1 minute' $$;
 
 revoke all on function intern.nokkelregistrering_frister() from public, anon, authenticated, service_role;
 
+-- Om økten i tokenet (`session_id`) fortsatt finnes for kontoen og ikke er
+-- utløpt: ikke logget ut, ikke avsluttet av en adresseendring eller en
+-- fjernet nøkkel. Et utstedt token gjelder ellers til det går ut.
+create function intern.okt_gjelder(bruker uuid, krav jsonb)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select okt_gjelder.bruker is not null
+    and coalesce((krav ->> 'session_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', false)
+    and exists (
+      select 1 from auth.sessions s
+      where s.id = (krav ->> 'session_id')::uuid
+        and s.user_id = okt_gjelder.bruker
+        and (s.not_after is null or s.not_after > now())
+    )
+$$;
+
+revoke all on function intern.okt_gjelder(uuid, jsonb) from public, anon, authenticated, service_role;
+
 -- Om tokenet i kallet kommer fra en fersk innlogging på kontoen slik den er
 -- nå: en innlogging med engangskode (`otp`) eller tilgangsnøkkel (`passkey`)
 -- de siste ti minuttene (`amr`), en økt som fortsatt finnes og ikke er
@@ -172,13 +194,7 @@ as $$
       where u.id = fersk_innlogging.bruker
         and lower(u.email) = lower(krav ->> 'email')
     )
-    and (krav ->> 'session_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    and exists (
-      select 1 from auth.sessions s
-      where s.id = (krav ->> 'session_id')::uuid
-        and s.user_id = fersk_innlogging.bruker
-        and (s.not_after is null or s.not_after > now())
-    )
+    and intern.okt_gjelder(fersk_innlogging.bruker, krav)
     and exists (
       select 1
       from jsonb_array_elements(
@@ -488,22 +504,33 @@ execute function intern.fjern_tilgangsnokler_ved_ny_adresse();
 --    (`nanomol.behold_okt`, `public.fjern_tilgangsnokkel`). Engangskoden og
 --    passordøktene står. Et tilgangstoken som alt er utstedt, gjelder til det
 --    går ut (høyst en time).
+-- Sletter kontoens økter som er startet med en tilgangsnøkkel, unntatt `behold`.
+create function intern.slett_nokkeloekter(bruker uuid, behold uuid)
+returns void
+language sql
+volatile
+security definer
+set search_path = ''
+as $$
+  delete from auth.sessions s
+  where s.user_id = slett_nokkeloekter.bruker
+    and (slett_nokkeloekter.behold is null or s.id <> slett_nokkeloekter.behold)
+    and exists (
+      select 1 from auth.mfa_amr_claims c
+      where c.session_id = s.id and c.authentication_method = 'passkey'
+    )
+$$;
+
+revoke all on function intern.slett_nokkeloekter(uuid, uuid) from public, anon, authenticated, service_role;
+
 create function intern.avslutt_nokkeloekter()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  behold text := nullif(current_setting('nanomol.behold_okt', true), '');
 begin
-  delete from auth.sessions s
-  where s.user_id = old.user_id
-    and (behold is null or s.id::text <> behold)
-    and exists (
-      select 1 from auth.mfa_amr_claims c
-      where c.session_id = s.id and c.authentication_method = 'passkey'
-    );
+  perform intern.slett_nokkeloekter(old.user_id, nullif(current_setting('nanomol.behold_okt', true), '')::uuid);
   return null;
 end;
 $$;
@@ -514,9 +541,11 @@ create trigger nanomol_fjernet_nokkel
 after delete on auth.webauthn_credentials
 for each row execute function intern.avslutt_nokkeloekter();
 
--- Brukeren fjerner en av sine egne nøkler fra appen. Økten som gjør det, står;
--- de andre nøkkeløktene avsluttes (vakt 5). Fjernes nøkkelen direkte gjennom
--- Auth, avsluttes alle nøkkeløktene.
+-- Brukeren fjerner en av sine egne nøkler fra appen. Økten som gjør det, må
+-- fortsatt gjelde (ikke logget ut eller avsluttet; et token fra en avsluttet
+-- økt gjelder ellers til det går ut), men trenger ikke være fersk, og
+-- piloten trenger ikke stå på. Økten står; de andre nøkkeløktene avsluttes
+-- (vakt 5). Fjernes nøkkelen direkte gjennom Auth, avsluttes alle.
 create function public.fjern_tilgangsnokkel(nokkel uuid)
 returns void
 language plpgsql
@@ -526,10 +555,13 @@ set search_path = ''
 as $$
 declare
   bruker uuid := (select auth.uid());
-  okt text := nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'session_id';
+  krav jsonb := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
 begin
   perform intern.krev_aktivt_medlemskap();
-  perform set_config('nanomol.behold_okt', coalesce(okt, ''), true);
+  if not intern.okt_gjelder(bruker, krav) then
+    raise exception 'Innloggingen gjelder ikke lenger. Logg inn på nytt.' using errcode = '28000';
+  end if;
+  perform set_config('nanomol.behold_okt', krav ->> 'session_id', true);
   perform set_config('ousfar.tilgangsgrunn', 'Fjernet av brukeren', true);
   delete from auth.webauthn_credentials c where c.id = fjern_tilgangsnokkel.nokkel and c.user_id = bruker;
   if not found then
@@ -564,10 +596,14 @@ begin
     raise exception 'Oppgi en grunn.' using errcode = '22023';
   end if;
   perform set_config('ousfar.tilgangsgrunn', grunn, true);
+  perform set_config('nanomol.behold_okt', '', true);
   delete from intern.nokkelgodkjenninger g where g.bruker_id = fjern_tilgangsnokler.bruker;
   delete from intern.nokkelregistreringer r where r.bruker_id = fjern_tilgangsnokler.bruker;
   delete from auth.webauthn_credentials c where c.user_id = fjern_tilgangsnokler.bruker;
   get diagnostics antall = row_count;
+  -- Alle nøkkeløktene, også når ingen nøkler er igjen (eieren kan ha fjernet
+  -- den siste selv, og økten som gjorde det, står ellers).
+  perform intern.slett_nokkeloekter(fjern_tilgangsnokler.bruker, null);
   perform set_config('ousfar.tilgangsgrunn', '', true);
   return antall;
 end;
