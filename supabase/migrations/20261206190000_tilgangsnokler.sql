@@ -18,7 +18,10 @@
 --    kode: appen åpner registreringen (`public.apne_nokkelregistrering`), og
 --    vaktene på `auth.webauthn_challenges` og `auth.webauthn_credentials`
 --    avviser en registrering uten den, også direkte mot Auth-API-et. Åpningen
---    brukes opp av nøkkelen den gjaldt.
+--    gir nøyaktig én registreringsutfordring, innen ett minutt, og nøkkelen
+--    lagres bare når nettopp den utfordringen er brukt opp. Auth sier ikke
+--    til databasen hvilken økt som ber om utfordringen, så åpningen kan ikke
+--    bindes til økten selv; se docs/tilgangsnokler.md (Restrisiko).
 --  * Ny og fjernet nøkkel føres i tilgangsloggen.
 --  * Ny e-postadresse fjerner alle nøklene til kontoen, som den trekker
 --    tilbake kodene og sletter øktene (docs/innlogging.md).
@@ -136,13 +139,19 @@ comment on function public.kan_bruke_tilgangsnokler() is
 
 -- --- Åpningen for en ny nøkkel ------------------------------------------------------
 
--- En åpning per konto: gjelder i fem minutter, for den adressen kontoen hadde
--- da den ble gitt, og brukes opp av den første nøkkelen som legges til.
+-- En åpning per konto, for den adressen kontoen hadde da den ble gitt. Den
+-- gir én registreringsutfordring før `utloper_kl` (ett minutt; appen ber om
+-- den med en gang), og utfordringen bindes til den (`utfordring_id`).
+-- Nøkkelen lagres bare når den utfordringen er brukt opp, og åpningen
+-- forsvinner med den. `okt_id` er økten som bestod ferskhetskravet, og føres
+-- i loggen med nøkkelen.
 create table intern.nokkelregistreringer (
   bruker_id uuid primary key references auth.users (id) on delete cascade,
   epost text not null,
+  okt_id uuid,
   apnet_kl timestamptz not null default now(),
-  utloper_kl timestamptz not null
+  utloper_kl timestamptz not null,
+  utfordring_id uuid
 );
 
 comment on table intern.nokkelregistreringer is
@@ -157,7 +166,7 @@ returns table (fersk interval, apen interval)
 language sql
 immutable
 set search_path = ''
-as $$ select interval '10 minutes', interval '5 minutes' $$;
+as $$ select interval '10 minutes', interval '1 minute' $$;
 
 revoke all on function intern.nokkelregistrering_frister() from public, anon, authenticated, service_role;
 
@@ -207,10 +216,12 @@ begin
 
   select lower(u.email) into adresse from auth.users u where u.id = bruker for key share;
   utloper := now() + frister.apen;
-  insert into intern.nokkelregistreringer as r (bruker_id, epost, utloper_kl)
-  values (bruker, adresse, utloper)
+  -- En ny åpning erstatter den forrige, også en utfordring den har gitt.
+  insert into intern.nokkelregistreringer as r (bruker_id, epost, okt_id, utloper_kl)
+  values (bruker, adresse, case when (krav ->> 'session_id') ~* '^[0-9a-f-]{36}$' then (krav ->> 'session_id')::uuid end, utloper)
   on conflict (bruker_id) do update
-    set epost = excluded.epost, apnet_kl = now(), utloper_kl = excluded.utloper_kl;
+    set epost = excluded.epost, okt_id = excluded.okt_id, apnet_kl = now(),
+        utloper_kl = excluded.utloper_kl, utfordring_id = null;
   return utloper;
 end;
 $$;
@@ -219,47 +230,38 @@ revoke all on function public.apne_nokkelregistrering() from public, anon, authe
 grant execute on function public.apne_nokkelregistrering() to authenticated;
 
 comment on function public.apne_nokkelregistrering() is
-  '#736: åpner registreringen av en ny tilgangsnøkkel for den innloggede i fem minutter, etter en fersk innlogging.';
-
--- Den gjeldende åpningen for kontoen, når den finnes: for den adressen kontoen
--- har nå, og ikke utløpt.
-create function intern.gjeldende_nokkelregistrering(bruker uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1 from intern.nokkelregistreringer r
-    join auth.users u on u.id = r.bruker_id
-    where r.bruker_id = gjeldende_nokkelregistrering.bruker
-      and r.epost = lower(u.email)
-      and r.utloper_kl > now()
-  )
-$$;
-
-revoke all on function intern.gjeldende_nokkelregistrering(uuid) from public, anon, authenticated, service_role;
+  '#736: åpner registreringen av en ny tilgangsnøkkel for den innloggede (én utfordring innen ett minutt), etter en fersk innlogging.';
 
 -- --- Vaktene på Auths egne tabeller -------------------------------------------------
 
 -- 1. Utfordringen til en ny nøkkel: Auth lager den før nettleseren spør etter
---    nøkkelen. Uten en åpning stopper det her, før brukeren blir bedt om
---    fingeren eller PIN-koden.
+--    nøkkelen. Den tar åpningen i bruk (én utfordring per åpning, innen
+--    fristen, for adressen kontoen har nå). Uten en ledig åpning stopper det
+--    her, før brukeren blir bedt om fingeren eller PIN-koden.
 create function intern.vokt_nokkelutfordring()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  bundet boolean;
 begin
-  if new.challenge_type is distinct from 'authentication'
-    and not (
-      new.challenge_type = 'registration'
-      and intern.kan_bruke_tilgangsnokler(new.user_id)
-      and intern.gjeldende_nokkelregistrering(new.user_id)
-    )
-  then
+  if new.challenge_type = 'authentication' then
+    return new;
+  end if;
+  if new.challenge_type = 'registration' and intern.kan_bruke_tilgangsnokler(new.user_id) then
+    update intern.nokkelregistreringer r
+    set utfordring_id = new.id
+    from auth.users u
+    where r.bruker_id = new.user_id
+      and u.id = r.bruker_id
+      and r.epost = lower(u.email)
+      and r.utfordring_id is null
+      and r.utloper_kl > now()
+    returning true into bundet;
+  end if;
+  if bundet is null then
     raise exception 'En ny tilgangsnøkkel krever en fersk innlogging i Nanomol.' using errcode = '42501';
   end if;
   return new;
@@ -272,8 +274,11 @@ create trigger nanomol_ny_utfordring
 before insert on auth.webauthn_challenges
 for each row execute function intern.vokt_nokkelutfordring();
 
--- 2. Selve nøkkelen: lagres bare når kontoen kan bruke tilgangsnøkler og har
---    en åpning for den adressen den har nå. Åpningen brukes opp. Låsen på
+-- 2. Selve nøkkelen: lagres bare når kontoen kan bruke tilgangsnøkler, og
+--    åpningen for den adressen den har nå har gitt en utfordring som Auth
+--    nettopp har brukt opp (Auth sletter utfordringen før den lagrer
+--    nøkkelen). En annen eller eldre utfordring gir ingenting. Åpningen
+--    brukes opp, og økten den ble gitt i, følger med til loggen. Låsen på
 --    kontoen venter på en adresseendring som er i gang; den fjerner åpningen.
 create function intern.vokt_ny_tilgangsnokkel()
 returns trigger
@@ -283,15 +288,20 @@ set search_path = ''
 as $$
 declare
   adresse text;
-  brukt boolean;
+  apning record;
 begin
   select lower(u.email) into adresse from auth.users u where u.id = new.user_id for key share;
   delete from intern.nokkelregistreringer r
-  where r.bruker_id = new.user_id and r.epost = adresse and r.utloper_kl > now()
-  returning true into brukt;
-  if brukt is null or not intern.kan_bruke_tilgangsnokler(new.user_id) then
+  where r.bruker_id = new.user_id
+    and r.epost = adresse
+    and r.utfordring_id is not null
+    and r.apnet_kl > now() - (select f.fersk from intern.nokkelregistrering_frister() f)
+    and not exists (select 1 from auth.webauthn_challenges c where c.id = r.utfordring_id)
+  returning r.okt_id into apning;
+  if not found or not intern.kan_bruke_tilgangsnokler(new.user_id) then
     raise exception 'En ny tilgangsnøkkel krever en fersk innlogging i Nanomol.' using errcode = '42501';
   end if;
+  perform set_config('nanomol.nokkelokt', coalesce(apning.okt_id::text, ''), true);
   return new;
 end;
 $$;
@@ -313,10 +323,13 @@ as $$
 declare
   ny boolean := tg_op = 'INSERT';
   bruker uuid := case when ny then new.user_id else old.user_id end;
+  okt text := case when ny then nullif(current_setting('nanomol.nokkelokt', true), '') end;
   beskrivelse jsonb := case
     when ny then jsonb_build_object('id', new.id, 'navn', new.friendly_name, 'aaguid', new.aaguid)
     else jsonb_build_object('id', old.id, 'navn', old.friendly_name, 'aaguid', old.aaguid)
-  end;
+  end
+  -- Ved en ny nøkkel også økten som bestod ferskhetskravet (vakten over).
+  || case when okt is not null then jsonb_build_object('okt', okt) else '{}'::jsonb end;
 begin
   insert into public.tilgangslogg (aktor, handling, bruker_id, grunn, foer, etter)
   values (

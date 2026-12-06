@@ -162,6 +162,14 @@ async function main(): Promise<void> {
       lokalSql(s, `select count(*) from public.tilgangslogg where bruker_id = '${sa}' and handling = 'tilgangsnokkel.insert' and grunn = 'Ny tilgangsnøkkel'`) === '1',
       'den nye nøkkelen er ført i tilgangsloggen',
     )
+    krev(
+      lokalSql(
+        s,
+        `select (etter ->> 'okt') in (select id::text from auth.sessions where user_id = '${sa}')
+         from public.tilgangslogg where bruker_id = '${sa}' and handling = 'tilgangsnokkel.insert'`,
+      ) === 't',
+      'loggen viser økten som bestod ferskhetskravet',
+    )
     await panel.getByRole('button', { name: 'Legg til tilgangsnøkkel' }).click()
     await varsel(panel, NOKKELMELDING.finnesAllerede)
     krev(antallNokler(s, sa) === 1, 'PC: samme enhet får ikke to nøkler for kontoen')

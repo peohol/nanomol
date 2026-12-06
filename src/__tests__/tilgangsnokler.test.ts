@@ -71,10 +71,13 @@ const naa = () => Math.floor(Date.now() / 1000)
 /** Måtene økten er startet på, med tidspunktet i sekunder siden 1970. */
 type Amr = [metode: string, tidspunkt: number][]
 
-async function som(tx: Transaction, rolle: string, sub?: string, amr: Amr = []): Promise<void> {
+/** Økten i kravene når ingen annen er oppgitt. */
+const OKT = '00000000-0000-4000-8000-0000000000a1'
+
+async function som(tx: Transaction, rolle: string, sub?: string, amr: Amr = [], okt = OKT): Promise<void> {
   await tx.query(`select set_config('role', $1, true)`, [rolle])
   await tx.query(`select set_config('request.jwt.claims', $1, true)`, [
-    JSON.stringify(sub ? { sub, role: rolle, amr: amr.map(([method, timestamp]) => ({ method, timestamp })) } : { role: rolle }),
+    JSON.stringify(sub ? { sub, role: rolle, session_id: okt, amr: amr.map(([method, timestamp]) => ({ method, timestamp })) } : { role: rolle }),
   ])
 }
 
@@ -122,18 +125,31 @@ async function apne(tx: Transaction, bruker: string, amr: Amr = [['otp', naa()]]
  * skriver som eieren av tabellene, uten krav fra noen innlogget; vaktene
  * gjelder uansett hvem som skriver.
  */
-async function nyUtfordring(tx: Transaction, bruker: string | null, type = 'registration'): Promise<void> {
+async function nyUtfordring(tx: Transaction, bruker: string | null, type = 'registration'): Promise<string> {
   await somPostgres(tx)
-  await tx.query('insert into auth.webauthn_challenges (user_id, challenge_type) values ($1, $2)', [bruker, type])
+  const { rows } = await tx.query<{ id: string }>('insert into auth.webauthn_challenges (user_id, challenge_type) values ($1, $2) returning id', [bruker, type])
+  return rows[0]!.id
 }
 
-async function nyNokkel(tx: Transaction, bruker: string, navn = 'iCloud Keychain'): Promise<string> {
+/** Auth bruker opp utfordringen når svaret fra enheten kommer, før nøkkelen lagres. */
+async function brukOpp(tx: Transaction, utfordring: string): Promise<void> {
+  await tx.query('delete from auth.webauthn_challenges where id = $1', [utfordring])
+}
+
+/** Bare lagringen av nøkkelen, uten utfordringen foran (som et kall utenom Auths flyt). */
+async function lagreNokkel(tx: Transaction, bruker: string, navn = 'iCloud Keychain'): Promise<string> {
   await somPostgres(tx)
   const { rows } = await tx.query<{ id: string }>(
     'insert into auth.webauthn_credentials (user_id, friendly_name) values ($1, $2) returning id',
     [bruker, navn],
   )
   return rows[0]!.id
+}
+
+/** Hele registreringen slik Auth gjør den: utfordringen, svaret som bruker den opp, og nøkkelen. */
+async function nyNokkel(tx: Transaction, bruker: string, navn = 'iCloud Keychain'): Promise<string> {
+  await brukOpp(tx, await nyUtfordring(tx, bruker))
+  return lagreNokkel(tx, bruker, navn)
 }
 
 async function antallNokler(tx: Transaction, bruker: string): Promise<number> {
@@ -371,6 +387,63 @@ describe('vaktene på Auths tabeller', () => {
     })
   })
 
+  it('gir én utfordring per åpning, så en annen økt ikke kan hente sin egen', async () => {
+    const andre = await isolert(async (tx) => {
+      await settPilot(tx, true)
+      await apne(tx, id.peohol)
+      await nyUtfordring(tx, id.peohol)
+      await nyUtfordring(tx, id.peohol)
+    })
+    expect(andre?.message).toBe(VAKTAVSLAG)
+    // En ny åpning erstatter den forrige.
+    await ok(async (tx) => {
+      await settPilot(tx, true)
+      await apne(tx, id.peohol)
+      await nyUtfordring(tx, id.peohol)
+      await apne(tx, id.peohol)
+      await nyUtfordring(tx, id.peohol)
+    })
+  })
+
+  it('lagrer nøkkelen bare når nettopp den bundne utfordringen er brukt opp', async () => {
+    // Utfordringen står fortsatt: svaret er ikke kontrollert av Auth.
+    const ubrukt = await isolert(async (tx) => {
+      await settPilot(tx, true)
+      await apne(tx, id.peohol)
+      await nyUtfordring(tx, id.peohol)
+      await lagreNokkel(tx, id.peohol)
+    })
+    expect(ubrukt?.message).toBe(VAKTAVSLAG)
+    // En eldre utfordring (fra en åpning som er erstattet) gir ingenting.
+    const eldre = await isolert(async (tx) => {
+      await settPilot(tx, true)
+      await apne(tx, id.peohol)
+      const gammel = await nyUtfordring(tx, id.peohol)
+      await apne(tx, id.peohol)
+      await nyUtfordring(tx, id.peohol)
+      await brukOpp(tx, gammel)
+      await lagreNokkel(tx, id.peohol)
+    })
+    expect(eldre?.message).toBe(VAKTAVSLAG)
+    // Åpningen uten utfordring gir ingen nøkkel.
+    const utenUtfordring = await isolert(async (tx) => {
+      await settPilot(tx, true)
+      await apne(tx, id.peohol)
+      await lagreNokkel(tx, id.peohol)
+    })
+    expect(utenUtfordring?.message).toBe(VAKTAVSLAG)
+  })
+
+  it('lar ikke en utfordring hentes etter fristen', async () => {
+    const feil = await isolert(async (tx) => {
+      await settPilot(tx, true)
+      await apne(tx, id.peohol)
+      await tx.query(`update intern.nokkelregistreringer set utloper_kl = now() - interval '1 second'`)
+      await nyUtfordring(tx, id.peohol)
+    })
+    expect(feil?.message).toBe(VAKTAVSLAG)
+  })
+
   it('godtar ikke en utløpt åpning, en åpning for en annen konto eller en konto utenfor piloten', async () => {
     const utlopt = await isolert(async (tx) => {
       await settPilot(tx, true)
@@ -423,7 +496,8 @@ describe('vaktene på Auths tabeller', () => {
       )
       const beskrivelse = { id: nokkel, navn: 'Google Password Manager', aaguid: null }
       expect(rows).toEqual([
-        { aktor: id.peohol, handling: 'tilgangsnokkel.insert', bruker_id: id.peohol, grunn: 'Ny tilgangsnøkkel', foer: null, etter: beskrivelse },
+        // Med økten som bestod ferskhetskravet.
+        { aktor: id.peohol, handling: 'tilgangsnokkel.insert', bruker_id: id.peohol, grunn: 'Ny tilgangsnøkkel', foer: null, etter: { ...beskrivelse, okt: OKT } },
         { aktor: null, handling: 'tilgangsnokkel.delete', bruker_id: id.peohol, grunn: 'Fjernet gjennom Supabase Auth', foer: beskrivelse, etter: null },
       ])
       expect(JSON.stringify(rows)).not.toMatch(/public_key|credential_id/)

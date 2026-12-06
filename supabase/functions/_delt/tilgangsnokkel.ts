@@ -43,10 +43,12 @@ export function erNokkeladresse(vert: string): boolean {
 
 /**
  * Hvor fersk innloggingen må være for å legge til en nøkkel, og hvor lenge
- * åpningen den gir, står. Det samme som `intern.nokkelregistrering_frister()`.
+ * åpningen den gir, står før den har gitt sin ene registreringsutfordring
+ * (appen ber om den med en gang). Det samme som
+ * `intern.nokkelregistrering_frister()`.
  */
 export const FERSK_INNLOGGING_MINUTTER = 10
-export const NOKKELAPNING_MINUTTER = 5
+export const NOKKELAPNING_MINUTTER = 1
 
 /** Lengste navn en nøkkel kan få (det samme som Supabase Auth godtar). */
 export const NOKKELNAVN_MAKS = 120

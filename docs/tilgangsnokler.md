@@ -80,13 +80,17 @@ brukes overalt:
   kontoen kan bruke nøkler, postkassen er bekreftet med en kode, og økten
   har en innlogging med kode eller nøkkel de siste ti minuttene (lest av
   `amr` i tokenet). En gammel økt eller en passordøkt holder ikke; da ber
-  appen om en ny kode først. Åpningen står i fem minutter, gjelder
-  adressen kontoen hadde, og brukes opp av nøkkelen.
+  appen om en ny kode først. Åpningen gjelder adressen kontoen hadde, og
+  gir nøyaktig én registreringsutfordring innen ett minutt (appen ber om den
+  med en gang). Nøkkelen lagres bare når nettopp den utfordringen er brukt
+  opp av Auth, og åpningen forsvinner med den. Økten som bestod
+  ferskhetskravet, føres i loggen sammen med nøkkelen.
 - **Vaktene** på Auths tabeller håndhever det også mot direkte kall:
-  `auth.webauthn_challenges` tar imot en registreringsutfordring bare med
-  en åpning (innloggingens utfordring slipper alltid, den gir ingenting
-  alene), og `auth.webauthn_credentials` lagrer en nøkkel bare når den
-  bruker opp en gyldig åpning. Registrering av nye kontoer med nøkkel
+  `auth.webauthn_challenges` tar imot en registreringsutfordring bare når
+  den kan binde den til en ledig åpning (innloggingens utfordring slipper
+  alltid, den gir ingenting alene), og `auth.webauthn_credentials` lagrer
+  en nøkkel bare når den bundne utfordringen er brukt opp. En eldre eller
+  annen utfordring gir ingenting. Registrering av nye kontoer med nøkkel
   (`signup`) avvises alltid.
 
 ## Serverkontrollene
@@ -199,6 +203,13 @@ installeres fra `nanomol.no`.
   bruke nøkkelen; det er brukerens ansvar å sikre den, som for e-posten.
 - **Restlevetid:** høyst en time etter at piloten slås av eller rollen
   trekkes tilbake (se over).
+- **Åpningen er ikke bundet til økten:** Auth sier ikke til databasen
+  hvilken økt som ber om registreringsutfordringen, så vaktene kan ikke
+  kreve at det er den ferske økten. Den som har stjålet en eldre økt på
+  kontoen, må derfor rekke å hente den ene utfordringen i sekundet mellom
+  åpningen og appens eget kall; da får eieren feilmeldingen «Nøkkelen ble
+  ikke lagt til», og den fremmede nøkkelen står i nøkkellisten og loggen og
+  kan fjernes. Uten en slik stjålet økt finnes ingen vei inn.
 - **Ingen administratorflate:** en administrator kan ikke fjerne andres
   nøkler i appen. Nødstoppen er piloten eller Auth-bryteren; en enkelt nøkkel
   kan fjernes med Auths administrator-API (det føres i loggen uten aktør).
