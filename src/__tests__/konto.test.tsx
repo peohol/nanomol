@@ -695,7 +695,7 @@ describe('brukerlista', () => {
     await userEvent.click(within(skjema).getByRole('button', { name: 'Lagre' }))
     expect(api.endreEpost).toHaveBeenCalledWith('2', 'kari.nordmann@ous-hf.no')
     expect((await screen.findByRole('status')).textContent).toBe(
-      'Kari Nordmann logger nå inn med en kode sendt til kari.nordmann@ous-hf.no, og er logget ut på alle enheter.',
+      'Kari Nordmann logger nå inn med en kode sendt til kari.nordmann@ous-hf.no, og blir logget ut på alle enheter innen en time.',
     )
   })
 

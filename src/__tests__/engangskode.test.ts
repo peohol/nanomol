@@ -552,7 +552,7 @@ describe('medlemslista', () => {
       expect((await oversikt(tx, id.peohol)).get('bruker')).toMatchObject({ epost: null, epost_bekreftet: false })
       await tx.query(`select intern.sett_epost($1, 'ola@helse.no', false)`, [id.bruker])
       expect((await oversikt(tx, id.peohol)).get('bruker')).toMatchObject({ epost: 'ola@helse.no', epost_bekreftet: false })
-      await krok(tx, hendelse(id.bruker, 'otp', ['otp']))
+      await krok(tx, hendelse(id.bruker, 'otp', ['otp'], 'ola@helse.no'))
       expect((await oversikt(tx, id.peohol)).get('bruker')).toMatchObject({ epost: 'ola@helse.no', epost_bekreftet: true })
     })
   })

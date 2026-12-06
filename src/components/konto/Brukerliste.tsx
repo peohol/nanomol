@@ -305,7 +305,9 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
     void utfor(medlem.id, f.id, async () => {
       const svar = await endreEpost(medlem.id, epost)
       setEpostendring(null)
-      return `${navn} logger nå inn med en kode sendt til ${svar.epost}, og er logget ut på alle enheter.`
+      return svar.bekreftet
+        ? `Adressen til ${navn} er uendret.`
+        : `${navn} logger nå inn med en kode sendt til ${svar.epost}, og blir logget ut på alle enheter innen en time.`
     })
   }
 
@@ -361,7 +363,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
       vanlige.push({
         ikon: 'edit',
         tekst: medlem.epost ? 'Endre e-postadresse' : 'Legg inn e-postadresse',
-        forklaring: 'Innloggingskoden sendes dit. Brukeren logges ut.',
+        forklaring: 'Innloggingskoden sendes dit. Brukeren logges ut innen en time.',
         gjor: () => setEpostendring({ medlem, fagmiljo: f, epost: medlem.epost ?? '' }),
       })
     }
@@ -784,7 +786,8 @@ function Tilgangsbekreftelse({
 
 /**
  * Ny e-postadresse til et medlem. Den gamle slutter å virke med det samme,
- * og brukeren logges ut; den nye bekreftes av den første koden som virker.
+ * og brukeren logges ut: øktene fornyes ikke, så de stopper innen en time
+ * (docs/innlogging.md). Den nye bekreftes av den første koden som virker.
  */
 function Epostskjema({
   endring: { medlem, epost },
@@ -821,7 +824,7 @@ function Epostskjema({
         spellCheck={false}
         autoFocus
         value={epost}
-        hjelp={`Innloggingskoden sendes hit. ${navn} logges ut på alle enheter og logger inn på nytt med en kode til den nye adressen.`}
+        hjelp={`Innloggingskoden sendes hit. ${navn} logges ut på alle enheter innen en time og logger inn på nytt med en kode til den nye adressen.`}
         onChange={(hendelse) => onEndre(hendelse.target.value)}
       />
       <div className="skjema__knapper">
