@@ -202,7 +202,11 @@ Det som ikke står i kontrakten over:
   (`npm run gruppechat:lagringstid`, `src/drift/gruppechatLagringstid.ts`), så
   de utgåtte meldingene slettes også i grupper ingen åpner. Jobben
   kontrollerer etterpå at ingen utgått melding står igjen, og kjøringen blir
-  rød (GitHub varsler eieren av repoet) når ryddingen ikke gikk. Rapporten har
+  rød (GitHub varsler eieren av repoet) når ryddingen ikke gikk. Kontrollen
+  kjøres skrivebeskyttet (`supabase_read_only_user`), som bare får kalle
+  funksjonene i `intern` den har fått `EXECUTE` på: en ny frist i en kontroll
+  trenger den rettigheten (`src/__tests__/lagringstidjobben.test.ts`
+  kontrollerer det). Rapporten har
   bare antall og alder, aldri tekst, avsendere eller grupper. Ryddingen ved
   sending og lesing og sperren mot å lese ut en utgått melding står i
   tillegg.
