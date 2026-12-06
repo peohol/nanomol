@@ -39,7 +39,7 @@ interface Oktverdi {
   mangler: boolean
   /** Henter profilen på nytt etter at oppslaget gikk galt. */
   forsokPaaNytt: () => void
-  loggInn: (brukernavn: string, passord: string, husk: boolean) => Promise<string | null>
+  loggInn: (brukernavnEllerEpost: string, passord: string, husk: boolean) => Promise<string | null>
   sendEngangskode: (epost: string) => Promise<string | null>
   loggInnMedKode: (epost: string, kode: string, husk: boolean) => Promise<string | null>
   loggUt: () => Promise<void>

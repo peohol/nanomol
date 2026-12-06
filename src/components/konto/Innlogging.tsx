@@ -215,12 +215,14 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
 }
 
 /**
- * Brukernavn og passord, så lenge Nanomol bruker passord. Feilmeldingen er
- * den samme uansett hva som var galt — se `INNLOGGING_FEILET`.
+ * Brukernavn eller e-postadresse og passord, så lenge Nanomol bruker passord.
+ * En konto som har fått en ekte adresse, har ikke lenger den interne
+ * adressen brukernavnet gir, og logger inn med adressen (`passordadresse`).
+ * Feilmeldingen er den samme uansett hva som var galt — se `INNLOGGING_FEILET`.
  */
 function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
   const { loggInn } = useOkt()
-  const [brukernavn, setBrukernavn] = useState('')
+  const [innlogging, setInnlogging] = useState('')
   const [passord, setPassord] = useState('')
   const [husk, setHusk] = useBevart('innlogging/husk', false)
   const [feil, setFeil] = useState<string | null>(null)
@@ -232,7 +234,7 @@ function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
     setArbeider(true)
     setFeil(null)
     try {
-      setFeil(await loggInn(brukernavn, passord, husk))
+      setFeil(await loggInn(innlogging, passord, husk))
     } catch {
       setFeil(KONTAKTFEIL)
     } finally {
@@ -244,7 +246,7 @@ function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
     <form className="skjema" onSubmit={(hendelse) => void send(hendelse)}>
       <Uavklartevarsler konto={null} />
       <Felt
-        merkelapp="Brukernavn"
+        merkelapp="Brukernavn eller e-postadresse"
         name="username"
         autoComplete="username"
         autoCapitalize="none"
@@ -252,8 +254,8 @@ function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
         spellCheck={false}
         // Markøren skal stå i feltet med én gang; siden har ingenting annet.
         autoFocus
-        value={brukernavn}
-        onChange={(hendelse) => setBrukernavn(hendelse.target.value)}
+        value={innlogging}
+        onChange={(hendelse) => setInnlogging(hendelse.target.value)}
       />
       <Felt
         merkelapp="Passord"

@@ -9,6 +9,7 @@
  */
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { internAuthAdresse } from '@delt/brukernavn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const tilstand = vi.hoisted(() => ({
@@ -29,7 +30,7 @@ vi.mock('../auth/okt', () => ({
 vi.mock('../auth/innloggingsmodus', () => ({ useInnloggingsmodus: () => tilstand.modus }))
 
 const { Innlogging } = await import('../components/konto/Innlogging')
-const { KODEMELDING, kodefeil, sendefeil } = await import('../auth/api')
+const { KODEMELDING, kodefeil, passordadresse, sendefeil } = await import('../auth/api')
 const { HUSK_KAKE, MAKS_UTEN_HUSK_MS, START_KAKE, erUtlopt, husker, kakelager, velgHusk } = await import('../auth/oktlagring')
 
 beforeEach(() => {
@@ -124,7 +125,7 @@ describe('innloggingssiden i de andre modusene', () => {
     tilstand.modus = 'passord'
     render(<Innlogging />)
     expect(screen.queryByLabelText('E-postadresse')).toBeNull()
-    await userEvent.type(screen.getByLabelText('Brukernavn'), 'kari')
+    await userEvent.type(screen.getByLabelText('Brukernavn eller e-postadresse'), 'kari')
     await userEvent.type(screen.getByLabelText('Passord'), 'hemmelig-passord')
     await userEvent.click(screen.getByRole('button', { name: 'Logg inn' }))
     expect(tilstand.loggInn).toHaveBeenCalledWith('kari', 'hemmelig-passord', false)
@@ -136,9 +137,24 @@ describe('innloggingssiden i de andre modusene', () => {
     render(<Innlogging />)
     expect(screen.getByLabelText('E-postadresse')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Logg inn med passord i stedet' }))
-    expect(screen.getByLabelText('Passord')).toBeTruthy()
+    // En konto som har fått sin ekte adresse, logger inn med den (#735).
+    await userEvent.type(screen.getByLabelText('Brukernavn eller e-postadresse'), 'kari@helse.no')
+    await userEvent.type(screen.getByLabelText('Passord'), 'hemmelig-passord')
+    await userEvent.click(screen.getByRole('button', { name: 'Logg inn' }))
+    expect(tilstand.loggInn).toHaveBeenCalledWith('kari@helse.no', 'hemmelig-passord', false)
     await userEvent.click(screen.getByRole('button', { name: 'Logg inn med kode i stedet' }))
     expect(screen.getByLabelText('E-postadresse')).toBeTruthy()
+  })
+})
+
+describe('adressen passordet prøves mot', () => {
+  it('er den interne av et brukernavn, og adressen selv når kontoen har fått en ekte', () => {
+    expect(passordadresse(' Kari ')).toBe(internAuthAdresse('kari'))
+    expect(passordadresse(' Kari@Helse.no ')).toBe('kari@helse.no')
+    // Det som verken er en adresse eller et brukernavn, prøves ikke.
+    expect(passordadresse('kari@')).toBeNull()
+    expect(passordadresse('k')).toBeNull()
+    expect(passordadresse(internAuthAdresse('kari'))).toBeNull()
   })
 })
 

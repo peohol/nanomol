@@ -51,8 +51,8 @@ den med `public.innloggingsmodus()`.
 
 | Modus | Innloggingssiden | Passord i Supabase |
 | --- | --- | --- |
-| `passord` | Brukernavn og passord, som før | Virker |
-| `overgang` | Engangskode først, med en vei til passordet | Virker |
+| `passord` | Brukernavn og passord, som før (eller e-postadressen, når kontoen har fått en) | Virker |
+| `overgang` | Engangskode først, med en vei til passordet: med e-postadressen når kontoen har fått en, ellers brukernavnet | Virker |
 | `kode` | Bare engangskode | Avvist for mennesker, også for økter som alt finnes |
 
 ## Koden

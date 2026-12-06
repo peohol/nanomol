@@ -7,6 +7,7 @@
  * Økten og brukerdatabasen er erstattet; det er skjermbildene som prøves.
  */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { glemBildet, oppdaterOgTaVare } from '../oppdatering/bevaring'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Profil } from '@delt/profil'
@@ -244,7 +245,7 @@ describe('porten', () => {
     okt.tilgang = 'innlogging'
     render(<Port />)
     const kort = screen.getByRole('region', { name: 'Logg inn' })
-    expect(within(kort).getByLabelText('Brukernavn')).toBeTruthy()
+    expect(within(kort).getByLabelText('Brukernavn eller e-postadresse')).toBeTruthy()
     expect(within(kort).getByLabelText('Passord')).toBeTruthy()
     expect(within(kort).getByRole('button', { name: 'Logg inn' })).toBeTruthy()
     expect(screen.getByText('nanomol')).toBeTruthy()
@@ -697,6 +698,27 @@ describe('brukerlista', () => {
     expect((await screen.findByRole('status')).textContent).toBe(
       'Kari Nordmann logger nå inn med en kode sendt til kari.nordmann@ous-hf.no, og blir logget ut på alle enheter innen en time.',
     )
+  })
+
+  it('tar vare på en adresse som er skrevet, men ikke lagret, gjennom en oppdatering', async () => {
+    okt.modus = 'kode'
+    const kari = medlem(KARI, { ...INGEN, nytt_passord: true, endre_epost: true, epost: 'kari@helse.no', epost_bekreftet: false })
+    const { rader } = await brukerlista(MEG, { kf: [kari] })
+    const rad = rader.find((r) => r.textContent?.includes('Kari Nordmann'))!
+    await userEvent.click(within(await apneMeny(rad, 'Kari Nordmann')).getByRole('button', { name: /Endre e-postadresse/ }))
+    const felt = within(screen.getByRole('form', { name: 'E-postadressen til Kari Nordmann' })).getByLabelText('E-postadresse')
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'kari.nordmann@ous-hf.no')
+
+    const lastInn = vi.fn()
+    oppdaterOgTaVare(lastInn)
+    expect(lastInn).toHaveBeenCalledOnce()
+    cleanup()
+    glemBildet()
+
+    await brukerlista(MEG, { kf: [kari] })
+    const skjema = await screen.findByRole('form', { name: 'E-postadressen til Kari Nordmann' })
+    expect((within(skjema).getByLabelText('E-postadresse') as HTMLInputElement).value).toBe('kari.nordmann@ous-hf.no')
   })
 
   it('gir nytt midlertidig passord og ingen e-posthandling så lenge Nanomol bruker passord', async () => {

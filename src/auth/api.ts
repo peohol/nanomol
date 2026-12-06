@@ -25,7 +25,7 @@ import { huskOkten, klient } from './klient'
  * Den sier med vilje ikke om det var brukernavnet eller passordet som var
  * feil, slik at siden ikke kan brukes til å finne ut hvem som har konto.
  */
-export const INNLOGGING_FEILET = 'Feil brukernavn eller passord.'
+export const INNLOGGING_FEILET = 'Feil brukernavn, e-postadresse eller passord.'
 
 const UVENTET_FEIL = 'Noe gikk galt. Prøv igjen.'
 
@@ -53,23 +53,37 @@ async function kall<T>(navn: string, kropp: Record<string, unknown>): Promise<T>
 }
 
 /**
- * Logger inn med brukernavn og passord.
+ * Auth-adressen passordinnloggingen bruker: e-postadressen slik den er
+ * skrevet, ellers den interne adressen til brukernavnet. En konto som har
+ * fått en ekte adresse (ved overgangen eller av en administrator), har ikke
+ * lenger den interne, og logger derfor inn med adressen sin. `null` når
+ * teksten verken kan være en adresse eller et brukernavn.
+ */
+export function passordadresse(innlogging: string): string | null {
+  if (innlogging.includes('@')) {
+    const epost = normaliserEpost(innlogging)
+    return erGyldigEpost(epost) ? epost : null
+  }
+  const brukernavn = normaliserBrukernavn(innlogging)
+  return erGyldigBrukernavn(brukernavn) ? internAuthAdresse(brukernavn) : null
+}
+
+/**
+ * Logger inn med brukernavn eller e-postadresse og passord.
  *
  * Den interne Auth-adressen utledes her, av brukernavnet alene. Brukeren ser
- * aldri noe annet enn brukernavnet sitt. `husk` er «Hold meg innlogget».
+ * aldri noe annet enn brukernavnet eller adressen sin. `husk` er «Hold meg
+ * innlogget».
  */
-export async function loggInn(brukernavn: string, passord: string, husk?: boolean): Promise<string | null> {
-  const normalisert = normaliserBrukernavn(brukernavn)
-  // Et brukernavn som ikke kan være gyldig, finnes heller ikke. Vi svarer
-  // som om passordet var feil, i stedet for å røpe formkravene.
-  if (!erGyldigBrukernavn(normalisert) || passord === '') return INNLOGGING_FEILET
+export async function loggInn(innlogging: string, passord: string, husk?: boolean): Promise<string | null> {
+  const adresse = passordadresse(innlogging)
+  // Det som ikke kan være gyldig, finnes heller ikke. Vi svarer som om
+  // passordet var feil, i stedet for å røpe formkravene.
+  if (adresse === null || passord === '') return INNLOGGING_FEILET
 
   // Uten valg (ny innlogging etter førstegangsoppsettet) står det forrige.
   if (husk !== undefined) huskOkten(husk)
-  const { error } = await klient().auth.signInWithPassword({
-    email: internAuthAdresse(normalisert),
-    password: passord,
-  })
+  const { error } = await klient().auth.signInWithPassword({ email: adresse, password: passord })
   return error ? INNLOGGING_FEILET : null
 }
 

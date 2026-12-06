@@ -154,7 +154,9 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
   const [midlertidig, setMidlertidig] = useState<Midlertidig | null>(null)
   const [bekreft, setBekreft] = useState<Bekreftelse | null>(null)
   const [stillingsendring, setStillingsendring] = useState<Stillingsendring | null>(null)
-  const [epostendring, setEpostendring] = useState<Epostendring | null>(null)
+  const [epostendring, setEpostendring, epostGjenopprettet] = useBevart<Epostendring | null>('brukerliste.epostendring', null)
+  // En adresseendring som er tatt vare på over en oppdatering, står når vinduet åpnes igjen.
+  const beholdEpostendring = useRef(epostGjenopprettet)
   const stillinger = useStillinger()
   // Hvem som kan legges til i fagmiljøet som vises (personsøket).
   const vistId = valgt?.id ?? null
@@ -193,12 +195,16 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
     if (!apen) {
       // En henting som er på vei når vinduet lukkes, brukes ikke.
       sisteHenting.current++
+      beholdEpostendring.current = false
       return
     }
     setMidlertidig(null)
     setBekreft(null)
     setStillingsendring(null)
-    setEpostendring(null)
+    // Rettighetene kan komme etter vinduet; til da er ingen fagmiljø valgt.
+    setEpostendring((endring) =>
+      beholdEpostendring.current && (valgt?.id === undefined || endring?.fagmiljo.id === valgt?.id) ? endring : null,
+    )
     setKvittering(null)
     void hent(valgt?.id)
   }, [apen, valgt?.id, hent])
