@@ -70,13 +70,18 @@ async function somRolle(tx: Transaction, rolle: string, sub?: string): Promise<v
   await tx.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(sub ? { sub, role: rolle } : { role: rolle })])
 }
 
-/** Hendelsen Supabase Auth sender kroken. */
-function hendelse(bruker: string, metode: string, amr: string[]) {
+/** Adressen kontoen fikk i testen, slik Auth har den i tokenet. */
+const adresseTil = (bruker: string) =>
+  `${(Object.keys(id) as Navn[]).find((navn) => id[navn] === bruker)}@${INTERN_AUTH_DOMENE}`
+
+/** Hendelsen Supabase Auth sender kroken, med adressen Auth leste kontoen med. */
+function hendelse(bruker: string, metode: string, amr: string[], epost = adresseTil(bruker)) {
   return {
     user_id: bruker,
     authentication_method: metode,
     claims: {
       sub: bruker,
+      email: epost,
       role: 'authenticated',
       aal: 'aal1',
       amr: amr.map((method) => ({ method, timestamp: 1765000000 })),
@@ -240,6 +245,24 @@ describe('kroken før hvert tilgangstoken', () => {
     })
   })
 
+  it('avviser et token laget med en adresse kontoen ikke lenger har, og bekrefter ikke den nye postkassen', async () => {
+    await ok(async (tx) => {
+      await tx.query(`select set_config('ousfar.tilgangsgrunn', 'Test: ny adresse', true)`)
+      await tx.query(`select intern.sett_epost($1, 'ny.adresse@ous-hf.no', true)`, [id.bruker2])
+      for (const metode of ['otp', 'token_refresh', 'password']) {
+        const svar = await krok(tx, hendelse(id.bruker2, metode, [metode === 'password' ? 'password' : 'otp']))
+        expect(svar).toEqual({ error: { http_code: 401, message: 'Kontoen har fått en ny e-postadresse. Logg inn med en ny kode.' } })
+      }
+      const bekreftet = await tx.query('select 1 from intern.epostbekreftelser where bruker_id = $1', [id.bruker2])
+      expect(bekreftet.rows).toHaveLength(0)
+      // Med den nye adressen (en ny kode til den nye postkassen) går det, og postkassen er bekreftet.
+      const h = hendelse(id.bruker2, 'otp', ['otp'], 'Ny.Adresse@ous-hf.no')
+      expect(await krok(tx, h)).toEqual(h)
+      const { rows } = await tx.query<{ b: boolean }>('select intern.epost_bekreftet($1) as b', [id.bruker2])
+      expect(rows[0]!.b).toBe(true)
+    })
+  })
+
   it('kan bare kalles av Auth', async () => {
     for (const rolle of ['anon', 'authenticated', 'service_role']) {
       const feil = await isolert(async (tx) => {
@@ -277,7 +300,7 @@ describe('vakten på auth.users', () => {
     ).toBeNull()
   })
 
-  it('stopper passord for mennesker i modus kode, men ikke for tekniske kontoer', async () => {
+  it('stopper passord for mennesker i modus kode, også for nye kontoer, men ikke for tekniske kontoer', async () => {
     for (const modus of ['passord', 'overgang'] as const) {
       expect(
         await ok(async (tx) => {
@@ -299,14 +322,16 @@ describe('vakten på auth.users', () => {
         await tx.query(`update auth.users set encrypted_password = '' where id = $1`, [id.bruker])
       }),
     ).toBeNull()
-    const ny = await isolert(async (tx) => {
+    // En ny konto blir til uten passordet Auth gir den (`createUser` uten passord gir et tilfeldig).
+    await ok(async (tx) => {
       await settModus(tx, 'kode')
       await tx.query(`insert into public.kontoreservasjoner (username) values ('nypassord')`)
-      await tx.query(`insert into auth.users (email, encrypted_password) values ($1, 'hash')`, [
-        `nypassord@${INTERN_AUTH_DOMENE}`,
-      ])
+      const { rows } = await tx.query<{ p: string }>(
+        `insert into auth.users (email, encrypted_password) values ($1, 'hash') returning encrypted_password as p`,
+        [`nypassord@${INTERN_AUTH_DOMENE}`],
+      )
+      expect(rows[0]!.p).toBe('')
     })
-    expect(ny?.code).toBe('42501')
   })
 })
 
@@ -347,6 +372,54 @@ describe('ny e-postadresse', () => {
       await endre(id.peohol, id.bruker, 'ola.nordmann@ous-hf.no', tx)
       const igjen = await tx.query(`select 1 from public.tilgangslogg where handling = 'epost.update' and bruker_id = $1`, [id.bruker])
       expect(igjen.rows).toHaveLength(1)
+    })
+  })
+
+  it('trekker tilbake alle kodene og lenkene som er sendt til den gamle adressen, og bare for den kontoen', async () => {
+    await ok(async (tx) => {
+      const UBRUKT = `
+        update auth.users set confirmation_token = 'k', confirmation_sent_at = now(), recovery_token = 'g',
+          recovery_sent_at = now(), email_change_token_current = 'n1', email_change_token_new = 'n2',
+          email_change_sent_at = now(), email_change_confirm_status = 1, reauthentication_token = 'r',
+          reauthentication_sent_at = now(), phone_change_token = 't', phone_change_sent_at = now()
+        where id = any($1::uuid[])`
+      await tx.query(UBRUKT, [[id.bruker, id.bruker2]])
+      for (const bruker of [id.bruker, id.bruker2]) {
+        await tx.query(
+          `insert into auth.one_time_tokens (user_id, token_type, token_hash, relates_to)
+           select $1, t, md5(random()::text), 'x' from unnest(array['confirmation_token', 'recovery_token', 'email_change_token_new']) t`,
+          [bruker],
+        )
+      }
+      await endre(id.peohol, id.bruker, 'ola.nordmann@ous-hf.no', tx)
+      const ventende = `
+        select (select count(*)::int from auth.one_time_tokens t where t.user_id = u.id) as koder,
+               concat(u.confirmation_token, u.recovery_token, u.email_change_token_current, u.email_change_token_new,
+                      u.reauthentication_token, u.phone_change_token, u.email_change) as tokener,
+               num_nonnulls(u.confirmation_sent_at, u.recovery_sent_at, u.email_change_sent_at,
+                            u.reauthentication_sent_at, u.phone_change_sent_at) as tidspunkter,
+               u.email_change_confirm_status as status
+        from auth.users u where u.id = $1`
+      expect((await tx.query(ventende, [id.bruker])).rows[0]).toEqual({ koder: 0, tokener: '', tidspunkter: 0, status: 0 })
+      expect((await tx.query(ventende, [id.bruker2])).rows[0]).toEqual({ koder: 3, tokener: 'kgn1n2rt', tidspunkter: 5, status: 1 })
+    })
+  })
+
+  it('samme adresse lagret på nytt beholder bekreftelsen, øktene og kodene', async () => {
+    await ok(async (tx) => {
+      await endre(id.peohol, id.bruker, 'ola.nordmann@ous-hf.no', tx)
+      await tx.query(`insert into auth.sessions (user_id) values ($1)`, [id.bruker])
+      await tx.query(`insert into intern.epostbekreftelser (bruker_id, epost) values ($1, 'ola.nordmann@ous-hf.no')`, [id.bruker])
+      await tx.query(`update auth.users set recovery_token = 'g' where id = $1`, [id.bruker])
+      const svar = await endre(id.peohol, id.bruker, ' Ola.Nordmann@OUS-HF.no ', tx)
+      expect(svar).toEqual({ bruker: id.bruker, epost: 'ola.nordmann@ous-hf.no', bekreftet: true })
+      const { rows } = await tx.query<{ okter: number; token: string; logg: number }>(
+        `select (select count(*)::int from auth.sessions where user_id = $1) as okter,
+                (select recovery_token from auth.users where id = $1) as token,
+                (select count(*)::int from public.tilgangslogg where handling = 'epost.update' and bruker_id = $1) as logg`,
+        [id.bruker],
+      )
+      expect(rows[0]).toEqual({ okter: 1, token: 'g', logg: 1 })
     })
   })
 

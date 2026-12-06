@@ -79,9 +79,21 @@ startet på. En engangskode gir alltid `otp`, passord gir `password`.
 - I modus `kode` avviser kroken et token når økten er startet med passord,
   for alle utenom de tekniske kontoene. Det gjelder også en gammel økt som
   fornyes, så ingen passordøkt overlever overgangen mer enn en time.
+- Tokenet lages fra kontoen slik Auth leste den da innloggingen eller
+  fornyelsen begynte. Er adressen i tokenet ikke lenger kontoens adresse,
+  avviser kroken det. Den venter først på en adresseendring som er i gang
+  (en lås på kontoens rad), så en kode til den gamle adressen som sjekkes
+  samtidig med endringen, gir heller ikke noe token
+  (`src/__tests__/engangskode.samtidighet.test.ts`).
 - Første gang en kode virker, føres det inn at postkassen er bekreftet
   (`intern.epostbekreftelser`). Bekreftelsen gjelder bare den adressen.
 - Ellers endrer den ingenting.
+
+Kroken slås på etter at grunnlaget er rullet ut
+(`npm run auth:innstillinger -- --bruk --krok`). I modus `passord` slipper
+den alle gjennom så lenge adressen stemmer, også passordøktene som finnes og
+System Bot; det kontrolleres rett etter at den er slått på. Adresser endres
+ikke i produksjonen før kroken er på.
 
 «Password Verification Attempt»-kroken, som kunne stoppet passordet før det
 kontrolleres, finnes bare på Team-abonnementet, og trengs ikke.
@@ -95,7 +107,8 @@ kontrolleres, finnes bare på Team-abonnementet, og trengs ikke.
   dermed ikke bytte adresse mot Auth-API-et (`PUT /auth/v1/user`), og en
   administrator ikke med den hemmelige nøkkelen eller fra Supabase-dashbordet.
 - **Passord** kan i modus `kode` ikke settes for en menneskelig konto: ikke av
-  brukeren selv, ikke av en administrator og ikke når kontoen opprettes.
+  brukeren selv, ikke av en administrator og ikke når kontoen opprettes (en ny konto
+  blir til uten passordet Auth ellers gir den).
 
 Den kjøres bare når en av de voktede kolonnene endres, ikke ved hver
 innlogging.
@@ -151,9 +164,38 @@ OUS-adresse. De står uten innlogging til en systemarkitekt gir dem en adresse.
 konto nytt passord i dag, kan gi den ny adresse, og ingen andre
 (`intern.kontoavslag`, handlingen `epost`): systemarkitektene for alle utenom
 systemarkitekter, en lokal administrator bare for vanlige brukere i egne
-fagmiljøer, ingen for seg selv. Endringen tar den felles låsen, føres i
-tilgangsloggen med gammel og ny adresse og hvem som gjorde det, logger kontoen
-ut overalt, og den nye postkassen bekreftes først ved neste kode.
+fagmiljøer, ingen for seg selv. Endringen tar den felles låsen og føres i
+tilgangsloggen med gammel og ny adresse og hvem som gjorde det. I samme
+transaksjon:
+
+- **trekkes alle kodene tilbake** som er sendt til kontoen og ikke brukt
+  (`intern.trekk_tilbake_koder`, som `ClearAllPendingTokens` i Supabase
+  Auth): kolonnene i `auth.users` og radene i `auth.one_time_tokens`. Auth
+  kan slå opp en kode uten å se på adressen, så dette er det som hindrer at
+  en kode til den gamle postkassen virker etterpå;
+- **slettes øktene** til kontoen, så ingen av dem kan fornyes;
+- **fjernes bekreftelsen**: den nye postkassen bekreftes først når en kode
+  til den virker.
+
+Lagres den samme adressen på nytt, skjer ingenting av dette, og svaret sier
+at adressen fortsatt er bekreftet.
+
+**Hva utloggingen ikke gjør.** Et tilgangstoken som alt er utstedt, gjelder
+til det utløper: inntil én time (`jwt_exp` = 3600 sekunder i Auth). Verken
+databasen eller veggen foran klinisk-pakken (`middleware.ts`, som bare
+kontrollerer signaturen og utløpstiden) sjekker at økten fortsatt finnes.
+En enhet som var logget inn, kan altså lese og skrive som før i inntil en
+time etter adresseendringen, men får ikke et nytt token
+(`src/__tests__/qa/engangskodeflyt.ts`, punkt 7).
+
+**Ved en kompromittert postkasse eller konto** er adresseendringen ikke nok
+alene. Det som stopper tilgangen med en gang, er å avslutte kontoens
+medlemskap («Brukere», eller sperren i P3, docs/fagmiljoer.md): databasen
+krever et aktivt medlemskap ved hvert kall, også med et gyldig token. Gi
+deretter kontoen ny adresse, og gjenopprett medlemskapet når saken er
+avklart. Om resttiden på inntil en time skal kortes ned (et kortere
+`jwt_exp`, eller en kontroll av økten i databasen), avgjøres sammen med
+aktiveringen.
 
 ### Når ingen kan logge inn (nødprosedyren)
 

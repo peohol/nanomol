@@ -59,7 +59,8 @@ const SUPABASE_GRUNNLAG = /* sql */ `
   -- Bare kolonnene og tabellene migrasjonene bruker: sperren (P3) og øktene
   -- den sletter, og adressen og identiteten et nytt brukernavn gir
   -- (20261203131900_systembot.sql), og adressen som venter på bekreftelse
-  -- (20261206063000_innlogging_med_kode.sql), med de samme typene som i
+  -- (20261206063000_innlogging_med_kode.sql) med kodene som trekkes tilbake
+  -- når den endres, med de samme typene som i
   -- Supabase Auth.
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
@@ -68,7 +69,30 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     email_confirmed_at timestamptz,
     banned_until timestamptz,
     encrypted_password varchar(255),
-    updated_at timestamptz
+    updated_at timestamptz,
+    confirmation_token varchar(255) default '',
+    confirmation_sent_at timestamptz,
+    recovery_token varchar(255) default '',
+    recovery_sent_at timestamptz,
+    email_change_token_current varchar(255) default '',
+    email_change_token_new varchar(255) default '',
+    email_change_sent_at timestamptz,
+    email_change_confirm_status smallint default 0,
+    phone_change text default '',
+    phone_change_token varchar(255) default '',
+    phone_change_sent_at timestamptz,
+    reauthentication_token varchar(255) default '',
+    reauthentication_sent_at timestamptz
+  );
+  -- Kodene som venter (\`ClearAllOneTimeTokensForUser\` i Supabase Auth).
+  create table auth.one_time_tokens (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    token_type text not null,
+    token_hash text not null,
+    relates_to text not null,
+    created_at timestamp not null default now(),
+    updated_at timestamp not null default now()
   );
   create table auth.identities (
     id uuid primary key default gen_random_uuid(),

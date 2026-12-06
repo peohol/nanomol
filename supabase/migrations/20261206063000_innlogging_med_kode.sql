@@ -218,8 +218,25 @@ as $$
 declare
   bruker uuid := nullif(event ->> 'user_id', '')::uuid;
   metode text := event ->> 'authentication_method';
+  adresse text := lower(nullif(event -> 'claims' ->> 'email', ''));
+  gjeldende text;
   med_passord boolean;
 begin
+  -- Tokenet lages fra brukeren slik Auth leste den da innloggingen begynte.
+  -- Har adressen blitt endret siden (`intern.sett_epost`), er koden som ble
+  -- brukt, sendt til den gamle postkassen: ingen token. Låsen venter til en
+  -- endring som er i gang, er ferdig, så også en kode som sjekkes samtidig
+  -- med endringen, avvises.
+  if bruker is not null and adresse is not null then
+    select lower(u.email) into gjeldende from auth.users u where u.id = bruker for key share;
+    if gjeldende is distinct from adresse then
+      return jsonb_build_object('error', jsonb_build_object(
+        'http_code', 401,
+        'message', 'Kontoen har fått en ny e-postadresse. Logg inn med en ny kode.'
+      ));
+    end if;
+  end if;
+
   if metode = 'otp' and bruker is not null then
     -- En registrering som går galt, skal aldri stoppe en innlogging.
     begin
@@ -273,7 +290,7 @@ end $$;
 --    godtas bare når databasen selv har slått på `nanomol.epostendring` for
 --    akkurat den kontoen i transaksjonen (`intern.sett_epost`).
 --  * I modus `kode` kan en menneskelig konto ikke få et passord, verken fra
---    brukeren selv, fra en administrator eller ved opprettelse.
+--    brukeren selv eller fra en administrator, og en ny konto blir til uten.
 create function intern.vokt_auth_bruker()
 returns trigger
 language plpgsql
@@ -297,7 +314,13 @@ begin
     and intern.innloggingsmodus() = 'kode'
     and not intern.er_teknisk_konto(new.id)
   then
-    raise exception 'Nanomol bruker ikke passord. Logg inn med en engangskode på e-post.' using errcode = '42501';
+    -- Auth gir en ny konto et tilfeldig passord ingen kjenner når den
+    -- opprettes uten (Admin-API-et, `createUser`); kontoen blir til uten.
+    if tg_op = 'INSERT' then
+      new.encrypted_password := '';
+    else
+      raise exception 'Nanomol bruker ikke passord. Logg inn med en engangskode på e-post.' using errcode = '42501';
+    end if;
   end if;
 
   return new;
@@ -326,12 +349,49 @@ execute function intern.vokt_auth_bruker();
 
 -- --- Endring av e-postadressen ----------------------------------------------------------
 
+-- Trekker tilbake alle kodene og lenkene Auth har sendt kontoen og som ikke
+-- er brukt, som `ClearAllPendingTokens` i Supabase Auth: kolonnene i
+-- auth.users og radene i auth.one_time_tokens. Bekreftelsesendepunktet kan
+-- slå opp en kode uten å se på adressen, så en ny adresse krever at alle de
+-- gamle kodene er borte i samme transaksjon.
+create function intern.trekk_tilbake_koder(bruker uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update auth.users u
+  set confirmation_token = '',
+      confirmation_sent_at = null,
+      recovery_token = '',
+      recovery_sent_at = null,
+      email_change = '',
+      email_change_token_current = '',
+      email_change_token_new = '',
+      email_change_sent_at = null,
+      email_change_confirm_status = 0,
+      phone_change = '',
+      phone_change_token = '',
+      phone_change_sent_at = null,
+      reauthentication_token = '',
+      reauthentication_sent_at = null
+  where u.id = bruker;
+  delete from auth.one_time_tokens t where t.user_id = bruker;
+end;
+$$;
+
+revoke all on function intern.trekk_tilbake_koder(uuid) from public, anon, authenticated, service_role;
+
 -- Gir kontoen en ny adresse, i auth.users og i e-postidentiteten. Den eneste
 -- veien til en ny adresse, og den forutsetter at myndigheten alt er
 -- kontrollert med den felles låsen holdt (`public.endre_epost`,
 -- `intern.nodendre_epost`) eller at det er en migrasjon. Bekreftelsen av den
--- gamle postkassen gjelder ikke den nye. `logg_ut` avslutter alle øktene til
--- kontoen.
+-- gamle postkassen gjelder ikke den nye, og kodene som er sendt til den gamle,
+-- trekkes tilbake. `logg_ut` sletter alle øktene til kontoen, så ingen av dem
+-- kan fornyes; et tilgangstoken som alt er utstedt, gjelder til det utløper
+-- (docs/innlogging.md, «Endring av e-postadressen»). Samme adresse som før
+-- endrer ingenting.
 create function intern.sett_epost(bruker uuid, epost text, logg_ut boolean)
 returns text
 language plpgsql
@@ -369,6 +429,7 @@ begin
   set identity_data = jsonb_set(i.identity_data, '{email}', to_jsonb(ny)), updated_at = now()
   where i.user_id = bruker and i.provider = 'email';
   perform set_config('nanomol.epostendring', '', true);
+  perform intern.trekk_tilbake_koder(bruker);
 
   delete from intern.epostbekreftelser b where b.bruker_id = bruker;
   if logg_ut then
@@ -472,8 +533,10 @@ end;
 $$;
 
 -- Administratorens operasjon: gir en annen konto ny e-postadresse, med den
--- felles låsen holdt og myndigheten kontrollert som for nytt passord. Kontoen
--- logges ut overalt, og den nye postkassen bekreftes ved første engangskode.
+-- felles låsen holdt og myndigheten kontrollert som for nytt passord. Øktene
+-- slettes og kodene trekkes tilbake, og den nye postkassen bekreftes ved
+-- første engangskode. Svaret sier om adressen er bekreftet: en adresse som
+-- lagres på nytt uendret, beholder bekreftelsen og øktene.
 create function public.endre_epost(bruker uuid, epost text)
 returns jsonb
 language plpgsql
@@ -488,7 +551,7 @@ begin
   perform intern.las_tilgang(aktor, 'Ny e-postadresse til kontoen');
   perform intern.krev_myndighet_over(aktor, endre_epost.bruker, 'epost');
   ny := intern.sett_epost(endre_epost.bruker, endre_epost.epost, true);
-  return jsonb_build_object('bruker', endre_epost.bruker, 'epost', ny, 'bekreftet', false);
+  return jsonb_build_object('bruker', endre_epost.bruker, 'epost', ny, 'bekreftet', intern.epost_bekreftet(endre_epost.bruker));
 end;
 $$;
 

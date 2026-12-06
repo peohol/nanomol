@@ -15,14 +15,21 @@
  *  5. i modus `kode`: passord avvises for mennesker, også en gammel økt som
  *     fornyes, men ikke for en teknisk konto; ingen kan sette passord eller ny
  *     adresse mot Auth-API-et; en kodeøkt fornyes som før;
- *  6. «glemt passord» gir bare en kode, ingen vei til et passord.
+ *  6. «glemt passord» gir bare en kode, ingen vei til et passord;
+ *  7. ny adresse fra en administrator (`public.endre_epost`): en kode som er
+ *     sendt til den gamle adressen og ikke brukt, virker ikke lenger, verken
+ *     med den gamle eller den nye adressen eller som tokenhash; øktene kan
+ *     ikke fornyes, men tilgangstokenet som alt er utstedt, gjelder til det
+ *     utløper (docs/innlogging.md, «Endring av e-postadressen»); en ny kode
+ *     til den nye adressen gir en økt for den samme kontoen og bekrefter den
+ *     nye postkassen.
  *
  * Modusen settes tilbake til det den var. Kjøres med
  *
  *   npx vite-node src/__tests__/qa/engangskodeflyt.ts
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { EMNE, KODELENGDE } from '@delt/engangskode'
 import { lokalSql, sikreAdministrator, startLokalDatabase, type Status } from './lokalmiljo'
 
@@ -64,9 +71,9 @@ async function ventPaaKode(s: Status, adresse: string, etter: number) {
 }
 
 /** En syntetisk konto med ekte adresse, opprettet slik `opprett-bruker` gjør det. */
-async function nyKonto(s: Status, aktor: string, brukernavn: string, epost: string): Promise<string> {
+async function nyKonto(s: Status, aktor: string, brukernavn: string, epost: string, fagmiljo: string | null = null): Promise<string> {
   const a = admin(s)
-  const { error: klarering } = await a.rpc('kontooperasjon_klarer_konto', { aktor, brukernavn, fagmiljo: null, epost })
+  const { error: klarering } = await a.rpc('kontooperasjon_klarer_konto', { aktor, brukernavn, fagmiljo, epost })
   if (klarering) throw klarering
   const { data, error } = await a.auth.admin.createUser({ email: epost, email_confirm: true })
   if (error) throw error
@@ -202,6 +209,52 @@ async function main(): Promise<void> {
     krev(!go.error, 'koden gir en vanlig kodeøkt')
     const gp = await gjen.auth.updateUser({ password: randomBytes(18).toString('base64url') })
     krev(gp.error, `men ikke et passord (${gp.error?.message})`)
+
+    // 7. Ny adresse fra en administrator.
+    const fagmiljo = lokalSql(s, `select fagmiljo_id from public.medlemskap where bruker_id = '${aktor}' and status <> 'deaktivert' order by fagmiljo_id limit 1`)
+    const forAdresse = `qa.flytt.${merke}@nanomol-test.no`
+    const etterAdresse = `qa.flyttet.${merke}@nanomol-test.no`
+    const flyttId = await nyKonto(s, aktor, `qa-flytt-${merke}`, forAdresse, fagmiljo)
+    const okt = await loggInnMedKode(s, forAdresse)
+    const eget = () => okt.klient.from('profiles').select('id').eq('id', flyttId)
+    krev((await eget()).data?.length === 1, 'kontoen er logget inn og leser sin egen profil')
+    await vent(61_000)
+    const t7 = Date.now()
+    await anonym(s).auth.signInWithOtp({ email: forAdresse, options: { shouldCreateUser: false } })
+    const ubrukt = await ventPaaKode(s, forAdresse, t7)
+    const svar7 = lokalSql(
+      s,
+      `begin;
+       select set_config('role', 'authenticated', true);
+       select set_config('request.jwt.claims', '{"sub":"${aktor}","role":"authenticated"}', true);
+       select public.endre_epost('${flyttId}', '${etterAdresse}');
+       commit;`,
+    )
+    krev(svar7.includes(`"epost": "${etterAdresse}"`) && svar7.includes('"bekreftet": false'), 'administratoren gir kontoen ny adresse')
+    for (const adresse of [forAdresse, etterAdresse]) {
+      const v = await anonym(s).auth.verifyOtp({ email: adresse, token: ubrukt.kode, type: 'email' })
+      krev(v.error, `koden til den gamle adressen virker ikke med ${adresse === forAdresse ? 'den gamle' : 'den nye'} adressen (${v.error?.message})`)
+      for (const type of ['email', 'magiclink', 'recovery'] as const) {
+        const token_hash = createHash('sha224').update(adresse + ubrukt.kode).digest('hex')
+        const h = await anonym(s).auth.verifyOtp({ token_hash, type })
+        krev(h.error, `heller ikke som tokenhash (${type}, ${adresse === forAdresse ? 'gammel' : 'ny'} adresse)`)
+      }
+    }
+    krev(lokalSql(s, `select count(*) from auth.one_time_tokens where user_id = '${flyttId}'`) === '0', 'ingen ubrukte koder står igjen')
+    const restToken = await eget()
+    krev(!restToken.error && restToken.data?.length === 1, 'tilgangstokenet som alt var utstedt, virker til det utløper (inntil én time)')
+    const fornyelse = await okt.klient.auth.refreshSession()
+    krev(fornyelse.error, `men økten kan ikke fornyes (${fornyelse.error?.message})`)
+    const t7b = Date.now()
+    const nyKode = await anonym(s).auth.signInWithOtp({ email: etterAdresse, options: { shouldCreateUser: false } })
+    krev(!nyKode.error, 'en ny kode kan sendes til den nye adressen med en gang')
+    const nk = await ventPaaKode(s, etterAdresse, t7b)
+    const nyOkt = await anonym(s).auth.verifyOtp({ email: etterAdresse, token: nk.kode, type: 'email' })
+    krev(!nyOkt.error && nyOkt.data.user?.id === flyttId, 'og gir en økt for den samme kontoen')
+    krev(lokalSql(s, `select intern.epost_bekreftet('${flyttId}')`) === 't', 'den nye postkassen er bekreftet')
+    lokalSql(s, `select set_config('ousfar.tilgangsgrunn', 'QA: avsluttet medlemskap', false); update public.medlemskap set status = 'deaktivert', til = now() where bruker_id = '${flyttId}';`)
+    const etterStans = await eget()
+    krev(etterStans.error || etterStans.data?.length === 0, `et avsluttet medlemskap stopper tilgangen med en gang, også for et gyldig token (${etterStans.error?.message ?? 'ingen rader'})`)
 
     logg('alt i orden')
   } finally {
