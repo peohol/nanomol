@@ -98,6 +98,11 @@ kjøringen uten at passordet skrives inn.
   bryteren på mens den går. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
   Flere brukere samtidig går gjennom `brukerside()` i `testmiljo.ts`, som bare
   finnes lokalt.
+- `npx vite-node src/__tests__/qa/innloggingnettleser.ts` er
+  nettleserkontrollen av innloggingen med engangskode, «Hold meg innlogget»
+  og grensen på tolv timer (`docs/innlogging.md`), på PC og som mobil. Sider
+  som ikke er logget inn, eventuelt med det en lukket nettleser hadde lagret,
+  går gjennom `tomside()` i `testmiljo.ts`, som bare finnes lokalt.
 - `npx vite-node src/__tests__/qa/chatmenynettleser.ts` er nettleserkontrollen
   av chatmenyen (`docs/gruppechat.md`, «Chatmenyen»): boblen og de uleste,
   at det å åpne menyen ikke merker noe som lest, utkast som følger med til

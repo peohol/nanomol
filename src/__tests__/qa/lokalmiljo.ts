@@ -48,7 +48,7 @@ const PORT = Number(process.env.QA_LOKAL_PORT ?? 4173)
 const MELLOMPORT = PORT + 1
 
 /** Den syntetiske administratoren. Passordet lages første gang og står bare i mappen over. */
-const BRUKERNAVN = 'qa-admin'
+export const BRUKERNAVN = 'qa-admin'
 
 export interface LokaltMiljo {
   url: string

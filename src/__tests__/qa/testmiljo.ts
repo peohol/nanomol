@@ -63,6 +63,14 @@ export interface Testmiljo {
    */
   brukerside(brukernavn: string, passord: string, valg?: Record<string, unknown>): Promise<Pw>
   /**
+   * Bare lokalt: en side i en egen kontekst som ikke er logget inn, med
+   * vakten som de andre, og eventuelt med det en tidligere kontekst hadde
+   * lagret (`storageState`), slik en nettleser som lukkes og åpnes igjen
+   * (innloggingssiden, `innloggingnettleser.ts`). Kalleren lukker konteksten
+   * (`side.context().close()`); ellers lukkes den av {@link avslutt}.
+   */
+  tomside(valg?: Record<string, unknown>, lagret?: unknown): Promise<Pw>
+  /**
    * Bare lokalt, for ytelsesmålingen (`ytelse.ts`): en side i en egen kontekst
    * med nettleserens hurtigbuffer (HTTP-cache) slik en vanlig nettleser har den.
    * Avskjæringen av kallene (`route`) slår av hurtigbufferen i Chromium, så her
@@ -217,6 +225,13 @@ export async function apneTestmiljo(valg: Testmiljovalg = {}): Promise<Testmiljo
       const side = await k.newPage()
       await loggInn(side, url, navn, passordet)
       return side
+    },
+    async tomside(valg = {}, lagret = null) {
+      if (modus !== 'lokal') throw new Teststopp('Sider uten innlogging bare i det lokale testmiljøet.')
+      if (vakt.stoppet) throw new Teststopp(`Kjøringen er stoppet: ${vakt.stoppet}.`)
+      const k = await nyKontekst(valg, lagret)
+      brukerkontekster.push(k)
+      return k.newPage()
     },
     async maleside(valg = {}) {
       if (modus !== 'lokal') throw new Teststopp('Ytelsesmålingen bare i det lokale testmiljøet.')

@@ -19,11 +19,11 @@
  *
  *   npx vite-node src/__tests__/qa/innloggingnettleser.ts
  */
-import { createRequire } from 'node:module'
 import { randomBytes } from 'node:crypto'
 import { HUSK_KAKE, MAKS_UTEN_HUSK_MS, START_KAKE } from '../../auth/oktlagring'
 import { lesModus, nyKonto, settModus, ventPaaKode } from './engangskodehjelp'
-import { lokalSql, startLokalDatabase, startLokaltMiljo } from './lokalmiljo'
+import { BRUKERNAVN, lokalSql, startLokalDatabase } from './lokalmiljo'
+import { apneTestmiljo } from './testmiljo'
 
 type Pw = any
 
@@ -33,11 +33,9 @@ function krev(betingelse: unknown, hva: string): asserts betingelse {
   logg(`ok: ${hva}`)
 }
 
-const { chromium, devices } = createRequire(import.meta.url)('playwright') as { chromium: Pw; devices: Record<string, unknown> }
-
 const ENHETER: [string, Record<string, unknown>][] = [
   ['PC', { viewport: { width: 1300, height: 1000 } }],
-  ['mobil', devices['Pixel 7'] as Record<string, unknown>],
+  ['mobil', { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.6 }],
 ]
 
 /** Kapslene som bærer økten. */
@@ -59,10 +57,10 @@ function etterOmstart(lagret: { cookies: { expires: number }[]; origins: unknown
 
 async function main(): Promise<void> {
   const s = await startLokalDatabase()
-  const miljo = await startLokaltMiljo()
+  const miljo = await apneTestmiljo()
   const modusFor = lesModus(s)
-  const aktor = lokalSql(s, `select id from public.profiles where username = '${miljo.brukernavn}'`)
-  const nettleser = await chromium.launch()
+  // Administratoren i det lokale testmiljøet oppretter kontoene.
+  const aktor = lokalSql(s, `select id from public.profiles where username = '${BRUKERNAVN}'`)
   try {
     settModus(s, 'overgang')
 
@@ -72,12 +70,11 @@ async function main(): Promise<void> {
       await nyKonto(s, aktor, `qa-nettleser-${merke}`, epost)
 
       const apne = async (lagret?: unknown, utenNett = false) => {
-        const k = await nettleser.newContext({ ...valg, ...(lagret ? { storageState: lagret } : {}) })
-        // Det lokale miljøet skal aldri nå skyen.
-        await k.route(/supabase\.co/, (r: Pw) => r.abort('blockedbyclient'))
-        // Uten nett: ingenting når Supabase, bare appen selv lastes.
-        if (utenNett) await k.route((url: URL) => url.href.startsWith(miljo.supabaseUrl), (r: Pw) => r.abort('internetdisconnected'))
-        const side = await k.newPage()
+        // Testmiljøet holder kjøringen unna produksjonen.
+        const side = await miljo.tomside(valg, lagret)
+        const k = side.context()
+        // Uten nett: bare appen selv lastes, ingenting annet nås.
+        if (utenNett) await k.route((url: URL) => url.origin !== new URL(miljo.url).origin, (r: Pw) => r.abort('internetdisconnected'))
         await side.goto(miljo.url, { waitUntil: 'networkidle' })
         return { k, side }
       }
@@ -176,7 +173,6 @@ async function main(): Promise<void> {
     logg('alt i orden')
   } finally {
     settModus(s, modusFor)
-    await nettleser.close()
     await miljo.avslutt()
   }
 }
