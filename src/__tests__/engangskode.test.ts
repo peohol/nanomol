@@ -89,7 +89,19 @@ function hendelse(bruker: string, metode: string, amr: string[], epost = adresse
   }
 }
 
-async function krok(tx: Transaction, h: unknown): Promise<Record<string, unknown>> {
+/**
+ * Det Auth gjør når en kode brukes: tømmer kolonnen med koden, som ble sendt
+ * for et minutt siden. Den samme transaksjonen lager så tokenet.
+ */
+async function brukOppKode(tx: Transaction, bruker: string): Promise<void> {
+  await tx.query(`update auth.users set recovery_token = 'hash', recovery_sent_at = now() - interval '1 minute' where id = $1`, [bruker])
+  await tx.query(`update auth.users set recovery_token = '' where id = $1`, [bruker])
+}
+
+/** Kroken som Auth kaller den. En innlogging med kode har brukt opp en kode først, om ikke `brukOpp` er usann. */
+async function krok(tx: Transaction, h: unknown, brukOpp = true): Promise<Record<string, unknown>> {
+  const { user_id, authentication_method } = h as { user_id: string; authentication_method: string }
+  if (brukOpp && authentication_method === 'otp') await brukOppKode(tx, user_id)
   await somRolle(tx, 'supabase_auth_admin')
   const { rows } = await tx.query<{ svar: Record<string, unknown> }>('select public.tilgangstoken_hook($1) as svar', [
     JSON.stringify(h),
@@ -263,6 +275,66 @@ describe('kroken før hvert tilgangstoken', () => {
     })
   })
 
+  it('gir ikke noe token for en kode uten at en kode som fortsatt fantes, ble brukt opp i samme transaksjon', async () => {
+    const UTEN = { error: { http_code: 401, message: 'Koden virker ikke lenger. Be om en ny kode.' } }
+    await ok(async (tx) => {
+      expect(await krok(tx, hendelse(id.bruker, 'otp', ['otp']), false)).toEqual(UTEN)
+      // En kode som allerede var tømt (trukket tilbake av en adresseendring), gir ingen merke.
+      await tx.query(`update auth.users set recovery_token = '', recovery_sent_at = null where id = $1`, [id.bruker])
+      expect(await krok(tx, hendelse(id.bruker, 'otp', ['otp']), false)).toEqual(UTEN)
+      // Heller ikke en kode sendt etter at transaksjonen begynte (til en ny adresse mens Auth ventet).
+      await tx.query(`update auth.users set recovery_token = 'hash', recovery_sent_at = clock_timestamp() + interval '1 second' where id = $1`, [id.bruker])
+      await tx.query(`update auth.users set recovery_token = '' where id = $1`, [id.bruker])
+      expect(await krok(tx, hendelse(id.bruker, 'otp', ['otp']), false)).toEqual(UTEN)
+      // Merket gjelder bare kontoen koden hørte til.
+      await brukOppKode(tx, id.bruker2)
+      expect(await krok(tx, hendelse(id.bruker, 'otp', ['otp']), false)).toEqual(UTEN)
+    })
+    await ok(async (tx) => {
+      // Det samme gjennom kodetabellen: bare en kode til kontoens gjeldende adresse.
+      const kode = (adresse: string) =>
+        tx.query(
+          `insert into auth.one_time_tokens (user_id, token_type, token_hash, relates_to, created_at)
+           values ($1, 'recovery_token', md5(random()::text), $2, now() at time zone 'utc' - interval '1 minute')`,
+          [id.bruker, adresse],
+        )
+      await tx.query(`select set_config('nanomol.brukt_kode', '', true)`)
+      await kode(adresseTil(id.bruker).toUpperCase())
+      await tx.query(`delete from auth.one_time_tokens where user_id = $1`, [id.bruker])
+      const h = hendelse(id.bruker, 'otp', ['otp'])
+      expect(await krok(tx, h, false)).toEqual(h)
+    })
+  })
+
+  it('gir ikke noe token for lenker, PKCE-innløsning eller andre veier enn passord, kode og fornyelse', async () => {
+    await ok(async (tx) => {
+      for (const metode of ['magiclink', 'recovery', 'invite', 'email_change', 'email/signup', 'oauth']) {
+        await brukOppKode(tx, id.bruker)
+        expect(await krok(tx, hendelse(id.bruker, metode, [metode]))).toEqual({
+          error: { http_code: 403, message: 'Denne innloggingsmåten brukes ikke i Nanomol.' },
+        })
+      }
+    })
+  })
+
+  it('lagrer en ny kode bare for kontoens gjeldende adresse', async () => {
+    const lagre = (adresse: string, type = 'recovery_token') =>
+      isolert(async (tx) => {
+        await somRolle(tx, 'supabase_auth_admin')
+        await tx.query(`select set_config('role', 'postgres', true)`)
+        await tx.query(
+          `insert into auth.one_time_tokens (user_id, token_type, token_hash, relates_to) values ($1, $2, md5(random()::text), $3)`,
+          [id.bruker, type, adresse],
+        )
+      })
+    expect(await lagre(adresseTil(id.bruker))).toBeNull()
+    expect(await lagre(adresseTil(id.bruker).toUpperCase())).toBeNull()
+    expect((await lagre('gammel@ous-hf.no'))?.code).toBe('42501')
+    expect((await lagre('gammel@ous-hf.no', 'confirmation_token'))?.code).toBe('42501')
+    // Koden til en ny adresse Auth selv vil bekrefte (som vakten uansett stopper), gjelder den nye.
+    expect(await lagre('ny@ous-hf.no', 'email_change_token_new')).toBeNull()
+  })
+
   it('kan bare kalles av Auth', async () => {
     for (const rolle of ['anon', 'authenticated', 'service_role']) {
       const feil = await isolert(async (tx) => {
@@ -387,11 +459,15 @@ describe('ny e-postadresse', () => {
       for (const bruker of [id.bruker, id.bruker2]) {
         await tx.query(
           `insert into auth.one_time_tokens (user_id, token_type, token_hash, relates_to)
-           select $1, t, md5(random()::text), 'x' from unnest(array['confirmation_token', 'recovery_token', 'email_change_token_new']) t`,
+           select $1, t, md5(random()::text), (select email from auth.users where id = $1)
+           from unnest(array['confirmation_token', 'recovery_token', 'email_change_token_new']) t`,
           [bruker],
         )
       }
+      await tx.query(`insert into auth.flow_state (user_id) values ($1), ($2)`, [id.bruker, id.bruker2])
       await endre(id.peohol, id.bruker, 'ola.nordmann@ous-hf.no', tx)
+      const flyt = await tx.query<{ user_id: string }>('select user_id from auth.flow_state')
+      expect(flyt.rows).toEqual([{ user_id: id.bruker2 }])
       const ventende = `
         select (select count(*)::int from auth.one_time_tokens t where t.user_id = u.id) as koder,
                concat(u.confirmation_token, u.recovery_token, u.email_change_token_current, u.email_change_token_new,

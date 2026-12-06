@@ -202,6 +202,89 @@ $$;
 
 revoke all on function intern.epost_bekreftet(uuid) from public, anon, authenticated, service_role;
 
+-- --- Kodene og den gjeldende adressen -----------------------------------------------
+
+-- Supabase Auth (v2.197 lokalt, v2.199 i produksjonen) lagrer en kode som en
+-- hash av adressen og koden, både i `auth.users` (`recovery_token`,
+-- `confirmation_token`) og i `auth.one_time_tokens` (med adressen i
+-- `relates_to`). En kode som brukes, slettes i den samme transaksjonen som
+-- lager økten. Auth leser kontoen uten lås før den sjekker koden, så en kode
+-- og en adresseendring kan krysse hverandre. To vakter holder kontrakten:
+-- ingen ny økt og ingen bekreftelse av en postkasse på grunnlag av en kode
+-- til en adresse kontoen ikke lenger har (docs/innlogging.md, «Koder og
+-- adresseendring»).
+
+-- 1. Når en kode brukes opp: merker transaksjonen, for kroken, bare når koden
+--    fortsatt fantes da den ble slettet, og var sendt før transaksjonen
+--    begynte. En kode som allerede er trukket tilbake av en adresseendring,
+--    gir ingen merke. Tidspunktet hindrer at en kode sendt til den nye
+--    adressen etter at Auth leste kontoen, regnes med.
+create function intern.merk_brukt_kode()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_table_name = 'users' then
+    if (coalesce(old.recovery_token, '') <> '' and coalesce(new.recovery_token, '') = '' and old.recovery_sent_at <= now())
+      or (coalesce(old.confirmation_token, '') <> '' and coalesce(new.confirmation_token, '') = '' and old.confirmation_sent_at <= now())
+    then
+      perform set_config('nanomol.brukt_kode', new.id::text, true);
+    end if;
+    return new;
+  end if;
+
+  if old.token_type::text in ('confirmation_token', 'recovery_token')
+    and old.created_at <= (now() at time zone 'utc')
+    and lower(old.relates_to) = (select lower(u.email) from auth.users u where u.id = old.user_id)
+  then
+    perform set_config('nanomol.brukt_kode', old.user_id::text, true);
+  end if;
+  return old;
+end;
+$$;
+
+revoke all on function intern.merk_brukt_kode() from public, anon, authenticated, service_role;
+
+create trigger auth_brukt_kode
+before update of recovery_token, confirmation_token on auth.users
+for each row execute function intern.merk_brukt_kode();
+
+create trigger auth_brukt_kode
+after delete on auth.one_time_tokens
+for each row execute function intern.merk_brukt_kode();
+
+-- 2. Når en kode lagres: bare for kontoens gjeldende adresse. Auth sender
+--    e-posten før den lagrer koden, fra kontoen slik den leste den. En
+--    utsendelse som har lest den gamle adressen og venter på at en
+--    adresseendring blir ferdig, stopper her, og koden i e-posten finnes ikke.
+create function intern.vokt_ny_kode()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  gjeldende text;
+begin
+  if new.token_type::text = 'email_change_token_new' then
+    return new;
+  end if;
+  select lower(u.email) into gjeldende from auth.users u where u.id = new.user_id for key share;
+  if gjeldende is distinct from lower(new.relates_to) then
+    raise exception 'Kontoen har fått en ny e-postadresse.' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function intern.vokt_ny_kode() from public, anon, authenticated, service_role;
+
+create trigger auth_ny_kode
+before insert on auth.one_time_tokens
+for each row execute function intern.vokt_ny_kode();
+
 -- --- Kroken før hvert tilgangstoken -------------------------------------------------
 
 -- Supabase Auth kaller kroken hver gang det lages et tilgangstoken: ved
@@ -222,11 +305,32 @@ declare
   gjeldende text;
   med_passord boolean;
 begin
-  -- Tokenet lages fra brukeren slik Auth leste den da innloggingen begynte.
-  -- Har adressen blitt endret siden (`intern.sett_epost`), er koden som ble
-  -- brukt, sendt til den gamle postkassen: ingen token. Låsen venter til en
-  -- endring som er i gang, er ferdig, så også en kode som sjekkes samtidig
-  -- med endringen, avvises.
+  -- Nanomol logger inn med passord, med en engangskode (`verifyOtp`, som gir
+  -- `otp`) og ved fornyelse. Alle andre veier Auth har, blant dem lenker og
+  -- PKCE-innløsning av en kode senere (`magiclink`, `recovery`, `invite` og
+  -- `email_change`), gir ikke noe token.
+  if metode is distinct from 'password' and metode is distinct from 'otp' and metode is distinct from 'token_refresh' then
+    return jsonb_build_object('error', jsonb_build_object(
+      'http_code', 403,
+      'message', 'Denne innloggingsmåten brukes ikke i Nanomol.'
+    ));
+  end if;
+
+  -- En engangskode gir et token bare når den samme transaksjonen har brukt
+  -- opp en kode som fortsatt fantes (`intern.merk_brukt_kode`). En kode som
+  -- ble lest før adressen ble endret, er allerede trukket tilbake når Auth
+  -- bruker den opp, så den gir ingenting, selv om Auth har lest kontoen på
+  -- nytt med den nye adressen.
+  if metode = 'otp' and current_setting('nanomol.brukt_kode', true) is distinct from bruker::text then
+    return jsonb_build_object('error', jsonb_build_object(
+      'http_code', 401,
+      'message', 'Koden virker ikke lenger. Be om en ny kode.'
+    ));
+  end if;
+
+  -- Tokenet bærer adressen Auth leste kontoen med. Er den ikke lenger
+  -- kontoens, gir det ikke noe token. Låsen venter til en adresseendring som
+  -- er i gang, er ferdig.
   if bruker is not null and adresse is not null then
     select lower(u.email) into gjeldende from auth.users u where u.id = bruker for key share;
     if gjeldende is distinct from adresse then
@@ -351,7 +455,8 @@ execute function intern.vokt_auth_bruker();
 
 -- Trekker tilbake alle kodene og lenkene Auth har sendt kontoen og som ikke
 -- er brukt, som `ClearAllPendingTokens` i Supabase Auth: kolonnene i
--- auth.users og radene i auth.one_time_tokens. Bekreftelsesendepunktet kan
+-- auth.users og radene i auth.one_time_tokens, og påbegynte innlogginger i
+-- auth.flow_state. Bekreftelsesendepunktet kan
 -- slå opp en kode uten å se på adressen, så en ny adresse krever at alle de
 -- gamle kodene er borte i samme transaksjon.
 create function intern.trekk_tilbake_koder(bruker uuid)
@@ -378,6 +483,8 @@ begin
       reauthentication_sent_at = null
   where u.id = bruker;
   delete from auth.one_time_tokens t where t.user_id = bruker;
+  -- Påbegynte PKCE-innlogginger (kroken avviser dem uansett).
+  delete from auth.flow_state f where f.user_id = bruker;
 end;
 $$;
 

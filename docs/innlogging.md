@@ -79,24 +79,59 @@ startet på. En engangskode gir alltid `otp`, passord gir `password`.
 - I modus `kode` avviser kroken et token når økten er startet med passord,
   for alle utenom de tekniske kontoene. Det gjelder også en gammel økt som
   fornyes, så ingen passordøkt overlever overgangen mer enn en time.
-- Tokenet lages fra kontoen slik Auth leste den da innloggingen eller
-  fornyelsen begynte. Er adressen i tokenet ikke lenger kontoens adresse,
-  avviser kroken det. Den venter først på en adresseendring som er i gang
-  (en lås på kontoens rad), så en kode til den gamle adressen som sjekkes
-  samtidig med endringen, gir heller ikke noe token
-  (`src/__tests__/engangskode.samtidighet.test.ts`).
+- Bare passord (`password`), engangskode (`otp`) og fornyelse
+  (`token_refresh`) gir et token. Lenker og PKCE-innløsning (`magiclink`,
+  `recovery`, `invite`, `email_change` og andre) avvises, også som direkte
+  kall mot Auth-API-et. Appen bruker ingen av dem.
+- En engangskode gir et token bare når den samme transaksjonen har brukt
+  opp en kode som fortsatt fantes (se [Koder og
+  adresseendring](#koder-og-adresseendring)).
+- Er adressen i tokenet ikke lenger kontoens, avviser kroken det, etter å
+  ha ventet på en adresseendring som er i gang.
 - Første gang en kode virker, føres det inn at postkassen er bekreftet
   (`intern.epostbekreftelser`). Bekreftelsen gjelder bare den adressen.
 - Ellers endrer den ingenting.
 
 Kroken slås på etter at grunnlaget er rullet ut
 (`npm run auth:innstillinger -- --bruk --krok`). I modus `passord` slipper
-den alle gjennom så lenge adressen stemmer, også passordøktene som finnes og
-System Bot; det kontrolleres rett etter at den er slått på. Adresser endres
+passord, kode og fornyelse gjennom så lenge adressen stemmer, også
+passordøktene som finnes og System Bot; det kontrolleres rett etter at den
+er slått på. Adresser endres
 ikke i produksjonen før kroken er på.
 
 «Password Verification Attempt»-kroken, som kunne stoppet passordet før det
 kontrolleres, finnes bare på Team-abonnementet, og trengs ikke.
+
+## Koder og adresseendring
+
+Kontrakten: **ingen ny økt og ingen bekreftelse av en postkasse på grunnlag
+av en kode til en adresse kontoen ikke lenger har.** Supabase Auth (v2.197
+lokalt, v2.199 i produksjonen, `internal/api/verify.go` og `mail.go`) leser
+kontoen uten lås før den sjekker eller sender en kode, og en kode lagres som
+en hash av adressen og koden i `auth.users` og i `auth.one_time_tokens`
+(med adressen i `relates_to`). Derfor holdes kontrakten i databasen, under
+den samme låsen som adresseendringen (`intern.sett_epost` låser kontoens rad
+til transaksjonen er ferdig):
+
+| Tilfelle | Hva som stopper det |
+|---|---|
+| En kode sendt før endringen, brukt etterpå | Endringen trekker tilbake alle ubrukte koder (`intern.trekk_tilbake_koder`) |
+| En kode som sjekkes mens adressen endres: Auth har lest den gamle koden, venter på låsen og leser så kontoen på nytt med den nye adressen | Når Auth bruker opp koden, er den allerede tømt. Bare en kode som fortsatt fantes og var sendt før transaksjonen begynte, merker transaksjonen (`intern.merk_brukt_kode`), og kroken krever merket for `otp` |
+| En kode som sendes mens adressen endres: Auth har sendt e-posten og venter med å lagre koden | Koden lagres bare for kontoens gjeldende adresse (`intern.vokt_ny_kode` på `auth.one_time_tokens`); ellers feiler utsendelsen, og koden i e-posten finnes ikke |
+| En påbegynt PKCE-innlogging (lenken som direkte kall, innløst senere) | Kroken avviser PKCE-innløsning (`magiclink` og de andre), og endringen sletter `auth.flow_state` for kontoen |
+
+Prøvd med Auths egne steg i samme rekkefølge på ekte Postgres
+(`src/__tests__/engangskode.samtidighet.test.ts`) og mot ekte lokal Auth
+med en adresseendring som holdes åpen (`src/__tests__/qa/engangskodeflyt.ts`,
+punkt 8).
+
+**Avhengighet av Auth-versjonen.** Merket for en brukt kode bygger på at
+Auth tømmer kolonnen med koden eller sletter raden i `one_time_tokens` i
+den samme transaksjonen som lager økten. Supabase oppgraderer Auth selv.
+Endres dette, avviser kroken innlogging med kode (den låser ikke opp noe),
+og det merkes med en gang. Da slås kroken av (se «Tilbakeføring» under), og
+den lokale ende-til-ende-kontrollen kjøres mot den nye versjonen før kroken
+tilpasses.
 
 ## Vakten
 
@@ -192,8 +227,9 @@ time etter adresseendringen, men får ikke et nytt token
 alene. Det som stopper tilgangen med en gang, er å avslutte kontoens
 medlemskap («Brukere», eller sperren i P3, docs/fagmiljoer.md): databasen
 krever et aktivt medlemskap ved hvert kall, også med et gyldig token. Gi
-deretter kontoen ny adresse, og gjenopprett medlemskapet når saken er
-avklart. Om resttiden på inntil en time skal kortes ned (et kortere
+deretter kontoen ny adresse. Gjenopprett medlemskapet tidligst **en time
+etter adresseendringen**: et tilgangstoken som var utstedt før, gjelder i
+inntil en time, og ville ellers fått tilgangen tilbake med medlemskapet. Om resttiden på inntil en time skal kortes ned (et kortere
 `jwt_exp`, eller en kontroll av økten i databasen), avgjøres sammen med
 aktiveringen.
 

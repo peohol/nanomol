@@ -22,7 +22,11 @@
  *     ikke fornyes, men tilgangstokenet som alt er utstedt, gjelder til det
  *     utløper (docs/innlogging.md, «Endring av e-postadressen»); en ny kode
  *     til den nye adressen gir en økt for den samme kontoen og bekrefter den
- *     nye postkassen.
+ *     nye postkassen;
+ *  8. samtidig med en adresseendring som holdes åpen i databasen: en kode
+ *     til den gamle adressen som sjekkes, gir ingen økt; en kode som sendes,
+ *     blir ikke lagret og virker ikke; og en PKCE-innlogging (lenken som
+ *     direkte API-kall) gir ingen økt, og påbegynte fjernes ved endringen.
  *
  * Modusen settes tilbake til det den var. Kjøres med
  *
@@ -31,6 +35,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createHash, randomBytes } from 'node:crypto'
 import { EMNE, KODELENGDE } from '@delt/engangskode'
+import { Okt } from '../hjelp/ektepostgres'
 import { lokalSql, sikreAdministrator, startLokalDatabase, type Status } from './lokalmiljo'
 
 const logg = (tekst: string) => console.log(`[engangskode] ${tekst}`)
@@ -255,6 +260,107 @@ async function main(): Promise<void> {
     lokalSql(s, `select set_config('ousfar.tilgangsgrunn', 'QA: avsluttet medlemskap', false); update public.medlemskap set status = 'deaktivert', til = now() where bruker_id = '${flyttId}';`)
     const etterStans = await eget()
     krev(etterStans.error || etterStans.data?.length === 0, `et avsluttet medlemskap stopper tilgangen med en gang, også for et gyldig token (${etterStans.error?.message ?? 'ingen rader'})`)
+
+    // 8. Samtidig med en adresseendring som holdes åpen.
+    const hash = (adresse: string, kode: string) => createHash('sha224').update(adresse + kode).digest('hex')
+    const okter = (bruker: string) => lokalSql(s, `select count(*) from auth.sessions where user_id = '${bruker}'`)
+    /** Endrer adressen i en transaksjon som står åpen til `ferdig` kalles. */
+    async function holdtEndring(bruker: string, ny: string) {
+      const okt = new Okt(s.DB_URL!)
+      const kjor = async (sql: string) => {
+        const svar = await okt.kjor(sql)
+        if (svar !== '00000') throw new Error(`Endringen feilet (${svar})`)
+      }
+      await kjor('begin;')
+      await kjor(`select set_config('ousfar.tilgangsgrunn', 'QA: samtidig adresseendring', true); select intern.sett_epost('${bruker}', '${ny}', true);`)
+      return {
+        ferdig: async () => {
+          await kjor('commit;')
+          okt.avslutt()
+        },
+      }
+    }
+    const venter = (p: Promise<unknown>, ms: number) =>
+      Promise.race([p.then(() => false), new Promise<boolean>((ok) => setTimeout(() => ok(true), ms))])
+
+    // a. En kode som sjekkes mens adressen endres.
+    const a1 = `qa.samtidig.a.${merke}@nanomol-test.no`
+    const aId = await nyKonto(s, aktor, `qa-samtidig-a-${merke}`, a1)
+    const ta = Date.now()
+    await anonym(s).auth.signInWithOtp({ email: a1, options: { shouldCreateUser: false } })
+    const ka = await ventPaaKode(s, a1, ta)
+    const ea = await holdtEndring(aId, `qa.samtidig.a2.${merke}@nanomol-test.no`)
+    const sjekk = anonym(s).auth.verifyOtp({ email: a1, token: ka.kode, type: 'email' })
+    krev(await venter(sjekk, 1000), 'Auth har lest kontoen og venter på adresseendringen før den bruker opp koden')
+    await ea.ferdig()
+    const va = await sjekk
+    krev(va.error, `koden som ble sjekket samtidig, gir ingen økt (${va.error?.message})`)
+    krev(okter(aId) === '0' && lokalSql(s, `select intern.epost_bekreftet('${aId}')`) === 'f', 'ingen økt og ingen bekreftet postkasse')
+
+    // b. En kode som sendes mens adressen endres.
+    const b1 = `qa.samtidig.b.${merke}@nanomol-test.no`
+    const b2 = `qa.samtidig.b2.${merke}@nanomol-test.no`
+    const bId = await nyKonto(s, aktor, `qa-samtidig-b-${merke}`, b1)
+    const eb = await holdtEndring(bId, b2)
+    const tb = Date.now()
+    const sending = anonym(s).auth.signInWithOtp({ email: b1, options: { shouldCreateUser: false } })
+    await vent(1500)
+    await eb.ferdig()
+    const sb = await sending
+    krev(sb.error, `utsendelsen som krysset endringen, feiler (${sb.error?.message})`)
+    krev(
+      lokalSql(s, `select count(*) from auth.one_time_tokens where user_id = '${bId}'`) === '0' &&
+        lokalSql(s, `select recovery_token from auth.users where id = '${bId}'`) === '',
+      'og koden er ikke lagret',
+    )
+    const kb = await postkasse(s).siste(b1, tb)
+    if (kb?.kode) {
+      for (const adresse of [b1, b2]) {
+        const v = await anonym(s).auth.verifyOtp({ email: adresse, token: kb.kode, type: 'email' })
+        const h = await anonym(s).auth.verifyOtp({ token_hash: hash(adresse, kb.kode), type: 'email' })
+        krev(v.error && h.error, `koden i e-posten som gikk ut likevel, virker ikke (${adresse === b1 ? 'gammel' : 'ny'} adresse, også som tokenhash)`)
+      }
+    } else {
+      logg('(utsendelsen nådde ikke å sende e-posten før den stoppet)')
+    }
+    krev(okter(bId) === '0', 'ingen økt for kontoen')
+
+    // c. PKCE: lenken som direkte API-kall, og en påbegynt innlogging ved en adresseendring.
+    const c1 = `qa.pkce.${merke}@nanomol-test.no`
+    const cId = await nyKonto(s, aktor, `qa-pkce-${merke}`, c1)
+    const verifier = randomBytes(32).toString('base64url')
+    const challenge = createHash('sha256').update(verifier).digest('base64url')
+    const auth = (sti: string, init?: RequestInit) =>
+      fetch(`${s.API_URL}/auth/v1/${sti}`, {
+        ...init,
+        redirect: 'manual',
+        headers: { apikey: s.PUBLISHABLE_KEY, 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+      })
+    const tc = Date.now()
+    const otp = await auth('otp', {
+      method: 'POST',
+      body: JSON.stringify({ email: c1, create_user: false, code_challenge: challenge, code_challenge_method: 's256' }),
+    })
+    krev(otp.ok, 'en kode med PKCE kan bes om direkte')
+    const kc = await ventPaaKode(s, c1, tc)
+    const lenke = await auth(`verify?token=pkce_${hash(c1, kc.kode)}&type=magiclink`)
+    const sted = lenke.headers.get('location') ?? ''
+    const kode = new URL(sted, 'http://x').searchParams.get('code')
+    if (kode) {
+      const innlosning = await auth('token?grant_type=pkce', { method: 'POST', body: JSON.stringify({ auth_code: kode, code_verifier: verifier }) })
+      krev(!innlosning.ok, `PKCE-innløsningen gir ingen økt (${innlosning.status})`)
+    } else {
+      krev(true, `lenken gir ingen PKCE-kode (${lenke.status})`)
+    }
+    krev(okter(cId) === '0', 'ingen økt for kontoen')
+    await vent(61_000)
+    await auth('otp', {
+      method: 'POST',
+      body: JSON.stringify({ email: c1, create_user: false, code_challenge: challenge, code_challenge_method: 's256' }),
+    })
+    krev(lokalSql(s, `select count(*) from auth.flow_state where user_id = '${cId}'`) !== '0', 'en påbegynt PKCE-innlogging står i auth.flow_state')
+    lokalSql(s, `select set_config('ousfar.tilgangsgrunn', 'QA: PKCE', false); select intern.sett_epost('${cId}', 'qa.pkce2.${merke}@nanomol-test.no', true);`)
+    krev(lokalSql(s, `select count(*) from auth.flow_state where user_id = '${cId}'`) === '0', 'og fjernes når adressen endres')
 
     logg('alt i orden')
   } finally {

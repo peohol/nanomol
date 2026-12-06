@@ -94,6 +94,13 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     created_at timestamp not null default now(),
     updated_at timestamp not null default now()
   );
+  -- Påbegynte PKCE-innlogginger.
+  create table auth.flow_state (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid,
+    authentication_method text not null default 'magiclink',
+    created_at timestamptz default now()
+  );
   create table auth.identities (
     id uuid primary key default gen_random_uuid(),
     user_id uuid not null references auth.users (id) on delete cascade,

@@ -67,8 +67,9 @@ export class Okt {
   private utdata = ''
   private teller = 0
 
+  /** `database` er et navn på testserveren eller en hel adresse (det lokale testmiljøet). */
   constructor(database: string) {
-    this.prosess = spawn('psql', ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=0', url(database)])
+    this.prosess = spawn('psql', ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=0', database.includes('://') ? database : url(database)])
     this.prosess.stdout.on('data', (d: Buffer) => (this.utdata += d.toString()))
     this.prosess.stderr.on('data', () => undefined)
   }
