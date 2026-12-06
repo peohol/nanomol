@@ -89,11 +89,12 @@ async function krevTegnet(side: Side, rot: Side, arter: string[]): Promise<strin
 }
 
 const knappen = (side: Side) => side.locator('button.menyknapp')
-const meny = (side: Side) => side.getByRole('navigation', { name: 'Meny', exact: true })
+// Panelet er skjult for tilgjengelighetstreet mens menyen er lukket, så det finnes med klassen.
+const meny = (side: Side) => side.locator('nav.sidemeny')
 const apenMeny = async (side: Side) => (await meny(side).getAttribute('data-apen')) === 'ja'
 const nivaet = (side: Side): Promise<string> => side.locator('nav.sidemeny .sidemeny__tittel').innerText()
-/** Linjene under et menyvalg, som de står i siden. */
-const linjene = (valg: Side): Promise<string[]> => valg.locator('.markorlinje').allInnerTexts()
+/** Linjene under et menyvalg, slik de står synlig i siden (uten skjermlesertekstene). */
+const linjene = (valg: Side): Promise<string[]> => valg.locator('.markorlinje__tekst > [aria-hidden="true"]').allInnerTexts()
 
 async function apne(side: Side) {
   for (let forsok = 0; forsok < 3 && !(await apenMeny(side)); forsok++) {
@@ -128,7 +129,11 @@ async function lastPaNytt(side: Side, etikett: RegExp | string) {
     return typeof etikett === 'string' ? naa === etikett : etikett.test(naa)
   })
 }
-const tema = (side: Side, t: 'lyst' | 'moerkt') => side.evaluate((v: string) => document.documentElement.setAttribute('data-tema', v), t)
+/** Temaet etter systemet, som nye brukere følger; overgangene i fargene er over før neste bilde. */
+async function tema(side: Side, t: 'lyst' | 'moerkt') {
+  await side.emulateMedia({ colorScheme: t === 'moerkt' ? 'dark' : 'light' })
+  await vent(450)
+}
 
 let ide = ''
 let gruppe = ''
@@ -166,8 +171,17 @@ try {
     ).data!.id
     await admin.from('idekommentarer').insert({ ide_id: ide, forelder_id: null, tekst: avsnitt('Syntetisk kommentar.') }).throwOnError()
     await lastPaNytt(pc, 'Vis menyen. Nytt: Nye kommentarer på én idé.')
-    // Idéene er ikke åpnet i denne økten: stilarket deres er ikke lastet.
-    const ideerLastet: boolean = await pc.evaluate(() => [...document.styleSheets].some((ss) => [...ss.cssRules].some((r) => r.cssText.includes('.idekort'))))
+    // Idéene er ikke åpnet i denne økten, og markørenes stiler står i stilarket
+    // siden lastet ved oppstart (ikke i et som hentes med en funksjon senere).
+    const stilark: { forst: string[]; markorer: string[] } = await pc.evaluate(async () => {
+      const html = await (await fetch(location.pathname)).text()
+      const forst = [...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)].map((m) => new URL(m[1]!, location.href).href)
+      const markorer = [...document.styleSheets]
+        .filter((ss) => [...ss.cssRules].some((r) => r.cssText.includes('.hjornemarkorer')))
+        .map((ss) => ss.href ?? 'innebygd')
+      return { forst, markorer }
+    })
+    krev(stilark.markorer.length > 0 && stilark.markorer.every((h) => stilark.forst.includes(h)), `markørenes stilark: ${stilark.markorer.join(', ')}; ved oppstart: ${stilark.forst.join(', ')}`)
     const tegning = await krevTegnet(pc, knappen(pc), ['usett'])
     await bilde(pc, '03-usett-knapp-pc')
     await apne(pc)
@@ -181,7 +195,7 @@ try {
     await bilde(pc, '05-usett-apputvikling-pc')
     await gaaTil(pc)
     await lukk(pc)
-    return `knappen: ${tegning}; idéenes stilark lastet: ${ideerLastet ? 'ja' : 'nei'}`
+    return `knappen: ${tegning}; stilene fra oppstartens stilark (${stilark.markorer.map((h) => h.split('/').pop()).join(', ')})`
   })
 
   await punkt('M3 begge samtidig: en invitasjon som venter på svar, i en annen gren, også i mørkt tema og på mobil', async () => {
