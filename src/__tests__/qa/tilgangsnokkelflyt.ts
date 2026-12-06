@@ -29,7 +29,7 @@
  *
  *   npx vite-node src/__tests__/qa/tilgangsnokkelflyt.ts
  */
-import { execFileSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { combineChunks, stringFromBase64URL } from '@supabase/ssr'
@@ -57,7 +57,9 @@ const GRUNN = 'QA: tilgangsnøkler'
 /** Det Auth har logget de siste minuttene (beholderen i det lokale oppsettet, `supabase/config.toml`). */
 function authlogg(): string {
   const prosjekt = /^project_id = "(.+)"$/m.exec(readFileSync('supabase/config.toml', 'utf8'))?.[1]
-  return execFileSync('docker', ['logs', '--since', '3m', `supabase_auth_${prosjekt}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  // Auth skriver loggen til stderr.
+  const { stdout, stderr } = spawnSync('docker', ['logs', '--since', '3m', `supabase_auth_${prosjekt}`], { encoding: 'utf8' })
+  return `${stdout}${stderr}`
 }
 /** Avslaget fra vakten på Auths nøkkeltabell (20261206190000_tilgangsnokler.sql). */
 const VAKTAVSLAG = 'En ny tilgangsnøkkel krever en fersk innlogging i Nanomol.'
