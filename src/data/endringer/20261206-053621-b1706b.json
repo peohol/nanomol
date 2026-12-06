@@ -1,0 +1,14 @@
+{
+  "id": "20261206-053621-b1706b",
+  "semver": "patch",
+  "opprettet": "2026-12-06T05:36:21Z",
+  "sammendrag": "Den nattlige chatryddingen kan igjen vise at ingen gamle meldinger står igjen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Den nattlige slettingen av chatmeldinger eldre enn 12 måneder har gått hele tiden, men kontrollen etterpå fikk ikke lese lagringstiden og meldte feil hver natt siden 18.11.2026. Nå får den det, og jobben kan vise at ingen utgåtte meldinger, chatvarsler eller planlagte varsler står igjen."
+  ],
+  "utenVarsel": true
+}
