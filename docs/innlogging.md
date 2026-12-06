@@ -1,0 +1,311 @@
+# Innlogging med engangskode på e-post
+
+Leses når noe ved innloggingen, kontoenes e-postadresser eller
+Auth-innstillingene skal endres. Bestilt av Peder 06.12.2026
+([#731](https://github.com/peohol/nanomol/issues/731)); gjennomfører tiltak 7e
+i [s4-pilotplan.md](s4-pilotplan.md) og §7 i
+[nanomol-navnebytte.md](nanomol-navnebytte.md). Personvernet står i
+[innlogging-personvern.md](innlogging-personvern.md), brukersystemet ellers i
+[brukere.md](brukere.md).
+
+## Kort fortalt
+
+Mennesker logger inn med e-postadressen sin og en kode på åtte sifre som
+sendes dit. Koden virker én gang og i ti minutter. Det finnes ingen passord,
+ingen registrering og ingen lenker i e-posten. «Hold meg innlogget på denne
+enheten» avgjør om innloggingen overlever at nettleseren eller appen lukkes.
+
+Rammene Peder satte: Supabases egne engangskoder, Resend som e-postleverandør,
+ingen nye løpende kostnader, ingen ny tofaktor nå (heller ikke for
+systemarkitektene), ingen åpen selvregistrering. Eksisterende kontoer beholder
+bruker-ID, profil, medlemskap, roller og historikk.
+
+## Delene
+
+| Hvor | Hva |
+| --- | --- |
+| `supabase/migrations/20261206063000_innlogging_med_kode.sql` | Modusen, kroken, vakten, de tekniske kontoene, e-postendringen og nødprosedyren |
+| `supabase/functions/_delt/epost.ts` | Hva en gyldig adresse er (speilet i `public.epost_er_gyldig`) |
+| `supabase/functions/_delt/engangskode.ts` | Kodelengden, levetiden, ventetiden, avsenderen og emnet |
+| `supabase/templates/engangskode.html` | E-postmalen, for alle e-postene Auth kan sende |
+| `src/drift/authInnstillinger.ts` | Auth-innstillingene i produksjonen, som kode |
+| `scripts/auth-innstillinger.ts` | `npm run auth:innstillinger`: sammenligner og legger dem inn |
+| `supabase/config.toml` | De samme innstillingene for det lokale testmiljøet |
+
+`src/__tests__/authinnstillinger.test.ts` holder de fire siste i takt, og
+`src/__tests__/engangskode.test.ts` prøver databasedelen.
+
+## Modusene
+
+Innloggingsmodusen er én rad i `intern.innloggingsmodus`. Den endres bare med
+en migrasjon, og hver endring føres i tilgangsloggen. Innloggingssiden leser
+den med `public.innloggingsmodus()`.
+
+| Modus | Innloggingssiden | Passord i Supabase |
+| --- | --- | --- |
+| `passord` | Brukernavn og passord, som før | Virker |
+| `overgang` | Engangskode først, med en vei til passordet | Virker |
+| `kode` | Bare engangskode | Avvist for mennesker, også for økter som alt finnes |
+
+## Koden
+
+Supabases innebygde engangskoder: `signInWithOtp({ email, options: {
+shouldCreateUser: false } })` sender koden, `verifyOtp({ email, token, type:
+'email' })` bytter den mot en økt. Nanomol lager eller lagrer ingen koder selv.
+
+- **Åtte sifre, ti minutter, én gang.** Supabase lagrer bare en hash av koden,
+  og den er brukt opp når den har virket. En ny kode gjør den forrige ugyldig.
+- **Ny kode etter 60 sekunder** til samme adresse (`smtp_max_frequency`).
+- **Begrensninger per IP-adresse:** 30 forespørsler om kode og 30
+  kodeforsøk per fem minutter. OUS-brukerne deler én utgående adresse, så
+  grensene gjelder hele sykehuset samlet; de er satt med god margin for
+  fagmiljøets størrelse. Hele prosjektet kan sende 30 e-poster i timen.
+  Med åtte sifre og 30 forsøk per fem minutter per adresse er sjansen for å
+  gjette en kode i løpet av levetiden under 1 av 1 000 000 per IP-adresse.
+- **E-posten** sendes fra `Nanomol <noreply@nanomol.no>` gjennom Resend
+  (SMTP, domenet verifisert med SPF og DKIM, sporing av åpning og klikk av).
+  Malen viser bare koden, med levetiden, og ingen lenke. Den brukes for alle
+  e-posttypene Auth kan sende, også dem appen aldri ber om, så ingen e-post
+  fra Nanomol noen gang har en lenke.
+
+## Kroken
+
+`public.tilgangstoken_hook` er Supabases «Custom Access Token»-krok, som
+finnes på gratisabonnementet. Auth kaller den hver gang et tilgangstoken
+lages: ved innlogging og ved hver fornyelse (omtrent hver time). Den får
+`authentication_method` og kravene i tokenet, med `amr`: måtene økten ble
+startet på. En engangskode gir alltid `otp`, passord gir `password`.
+
+- I modus `kode` avviser kroken et token når økten er startet med passord,
+  for alle utenom de tekniske kontoene. Det gjelder også en gammel økt som
+  fornyes, så ingen passordøkt overlever overgangen mer enn en time.
+- Bare passord (`password`), engangskode (`otp`) og fornyelse
+  (`token_refresh`) gir et token. Lenker og PKCE-innløsning (`magiclink`,
+  `recovery`, `invite`, `email_change` og andre) avvises, også som direkte
+  kall mot Auth-API-et. Appen bruker ingen av dem.
+- En engangskode gir et token bare når den samme transaksjonen har brukt
+  opp en kode som fortsatt fantes (se [Koder og
+  adresseendring](#koder-og-adresseendring)).
+- Er adressen i tokenet ikke lenger kontoens, avviser kroken det, etter å
+  ha ventet på en adresseendring som er i gang.
+- Første gang en kode virker, føres det inn at postkassen er bekreftet
+  (`intern.epostbekreftelser`). Bekreftelsen gjelder bare den adressen.
+- Ellers endrer den ingenting.
+
+Kroken slås på etter at grunnlaget er rullet ut
+(`npm run auth:innstillinger -- --bruk --krok`). I modus `passord` slipper
+passord, kode og fornyelse gjennom så lenge adressen stemmer, også
+passordøktene som finnes og System Bot; det kontrolleres rett etter at den
+er slått på. Adresser endres
+ikke i produksjonen før kroken er på.
+
+«Password Verification Attempt»-kroken, som kunne stoppet passordet før det
+kontrolleres, finnes bare på Team-abonnementet, og trengs ikke.
+
+## Koder og adresseendring
+
+Kontrakten: **ingen ny økt og ingen bekreftelse av en postkasse på grunnlag
+av en kode til en adresse kontoen ikke lenger har.** Supabase Auth (v2.197
+lokalt, v2.199 i produksjonen, `internal/api/verify.go` og `mail.go`) leser
+kontoen uten lås før den sjekker eller sender en kode, og en kode lagres som
+en hash av adressen og koden i `auth.users` og i `auth.one_time_tokens`
+(med adressen i `relates_to`). Derfor holdes kontrakten i databasen, under
+den samme låsen som adresseendringen (`intern.sett_epost` låser kontoens rad
+til transaksjonen er ferdig):
+
+| Tilfelle | Hva som stopper det |
+|---|---|
+| En kode sendt før endringen, brukt etterpå | Endringen trekker tilbake alle ubrukte koder (`intern.trekk_tilbake_koder`) |
+| En kode som sjekkes mens adressen endres: Auth har lest den gamle koden, venter på låsen og leser så kontoen på nytt med den nye adressen | Når Auth bruker opp koden, er den allerede tømt. Bare en kode som fortsatt fantes og var sendt før transaksjonen begynte, merker transaksjonen (`intern.merk_brukt_kode`), og kroken krever merket for `otp` |
+| En kode som sendes mens adressen endres: Auth har sendt e-posten og venter med å lagre koden | Koden lagres bare for kontoens gjeldende adresse (`intern.vokt_ny_kode` på `auth.one_time_tokens`); ellers feiler utsendelsen, og koden i e-posten finnes ikke |
+| En påbegynt PKCE-innlogging (lenken som direkte kall, innløst senere) | Kroken avviser PKCE-innløsning (`magiclink` og de andre), og endringen sletter `auth.flow_state` for kontoen |
+
+Prøvd med Auths egne steg i samme rekkefølge på ekte Postgres
+(`src/__tests__/engangskode.samtidighet.test.ts`) og mot ekte lokal Auth
+med en adresseendring som holdes åpen (`src/__tests__/qa/engangskodeflyt.ts`,
+punkt 8).
+
+**Avhengighet av Auth-versjonen.** Merket for en brukt kode bygger på at
+Auth tømmer kolonnen med koden eller sletter raden i `one_time_tokens` i
+den samme transaksjonen som lager økten. Supabase oppgraderer Auth selv.
+Endres dette, avviser kroken innlogging med kode (den låser ikke opp noe),
+og det merkes med en gang. Da slås kroken av (se «Tilbakeføring» under), og
+den lokale ende-til-ende-kontrollen kjøres mot den nye versjonen før kroken
+tilpasses.
+
+## Vakten
+
+`intern.vokt_auth_bruker` på `auth.users`:
+
+- **Ny e-postadresse** godtas bare når databasen selv har slått den på for
+  akkurat den kontoen i transaksjonen (`intern.sett_epost`). En bruker kan
+  dermed ikke bytte adresse mot Auth-API-et (`PUT /auth/v1/user`), og en
+  administrator ikke med den hemmelige nøkkelen eller fra Supabase-dashbordet.
+- **Passord** kan i modus `kode` ikke settes for en menneskelig konto: ikke av
+  brukeren selv, ikke av en administrator og ikke når kontoen opprettes (en ny konto
+  blir til uten passordet Auth ellers gir den).
+
+Den kjøres bare når en av de voktede kolonnene endres, ikke ved hver
+innlogging.
+
+## Passordet avvikles i Supabase, ikke bare i appen
+
+Det som er undersøkt (Supabase Auth-koden og innstillingene, 06.12.2026):
+
+| Vei | Hva som stopper den |
+| --- | --- |
+| Innlogging med passord direkte mot Auth-API-et | Kroken avviser tokenet |
+| Et gammelt passord, eller en økt fra før overgangen | Kroken, også ved fornyelse; passordene slettes etter stabiliseringen |
+| Nytt passord utenom appen (`PUT /auth/v1/user`, Admin-API, dashbordet) | Vakten |
+| «Glemt passord» (`/auth/v1/recover`) | Gir bare en kode til postkassen, og en økt av typen `otp`: det samme som innloggingen. Passord kan fortsatt ikke settes |
+| Ny e-postadresse utenom appen | Vakten |
+| Registrering | Stengt i Auth, og triggeren på nye kontoer krever en reservasjon fra adminveien |
+
+## Kartlegging av registrerte adresser
+
+Appen svarer det samme enten adressen har en konto eller ikke. Supabase gjør
+det ikke: `signInWithOtp` med `shouldCreateUser: false` gir en feil for en
+ukjent adresse, og det kan leses av den som kaller Auth-API-et direkte. Det
+er en kjent egenskap ved Supabase og kan ikke stenges på gratisabonnementet
+uten en captcha. Begrensningen per IP-adresse holder det til 30 adresser per
+fem minutter. Kontoene er ingen hemmelighet blant kollegene, og ingen
+adresse gir tilgang uten koden. Står som rest-risiko; en captcha
+(Cloudflare Turnstile, gratis) kan legges til senere om det trengs.
+
+## Tekniske kontoer og automatikken
+
+`intern.tekniske_kontoer` er kontoene som ikke er mennesker og fortsatt
+logger inn med passord. Hver rad har formålet skrevet ned, og nye føres inn
+med en migrasjon. I dag bare System Bot (`systembot`), som GitHub Actions
+bruker for kurateringskøen, kuratorjobbenes funksjonstest og verktøyenes
+kildeovervåking (`src/kuratorjobb/testbruker.ts`). Å stå der gir ingen
+myndighet.
+
+| Hva | Hvordan det logger inn | Etter overgangen |
+| --- | --- | --- |
+| GitHub Actions (systembot) | Passord | Som før |
+| Kurateringsagentene | Agentnøkler mot `/api`, ikke Auth | Som før |
+| Synkroniseringene og driftsjobbene | Hemmelig nøkkel eller Management API | Som før |
+| Det lokale testmiljøet | Syntetiske kontoer | Logger inn med koden fra Admin-API-et (`generateLink`), uten passord |
+| `npm run bootstrap:admin` | Oppretter den første administratoren | Med e-postadresse, uten passord |
+| Testene (`npm test`) | Postgres i minnet | Som før |
+
+Syntetiske testkontoer i produksjonen (i dag én, i Sandkasse) får ingen
+OUS-adresse. De står uten innlogging til en systemarkitekt gir dem en adresse.
+
+## Endring av e-postadressen
+
+`public.endre_epost(bruker, epost)`, fra «Brukere» i appen. Den som kan gi en
+konto nytt passord i dag, kan gi den ny adresse, og ingen andre
+(`intern.kontoavslag`, handlingen `epost`): systemarkitektene for alle utenom
+systemarkitekter, en lokal administrator bare for vanlige brukere i egne
+fagmiljøer, ingen for seg selv. Endringen tar den felles låsen og føres i
+tilgangsloggen med gammel og ny adresse og hvem som gjorde det. I samme
+transaksjon:
+
+- **trekkes alle kodene tilbake** som er sendt til kontoen og ikke brukt
+  (`intern.trekk_tilbake_koder`, som `ClearAllPendingTokens` i Supabase
+  Auth): kolonnene i `auth.users` og radene i `auth.one_time_tokens`. Auth
+  kan slå opp en kode uten å se på adressen, så dette er det som hindrer at
+  en kode til den gamle postkassen virker etterpå;
+- **slettes øktene** til kontoen, så ingen av dem kan fornyes;
+- **fjernes bekreftelsen**: den nye postkassen bekreftes først når en kode
+  til den virker.
+
+Lagres den samme adressen på nytt, skjer ingenting av dette, og svaret sier
+at adressen fortsatt er bekreftet.
+
+**Hva utloggingen ikke gjør.** Et tilgangstoken som alt er utstedt, gjelder
+til det utløper: inntil én time (`jwt_exp` = 3600 sekunder i Auth). Verken
+databasen eller veggen foran klinisk-pakken (`middleware.ts`, som bare
+kontrollerer signaturen og utløpstiden) sjekker at økten fortsatt finnes.
+En enhet som var logget inn, kan altså lese og skrive som før i inntil en
+time etter adresseendringen, men får ikke et nytt token
+(`src/__tests__/qa/engangskodeflyt.ts`, punkt 7).
+
+**Ved en kompromittert postkasse eller konto** er adresseendringen ikke nok
+alene. Det som stopper tilgangen med en gang, er å avslutte kontoens
+medlemskap («Brukere», eller sperren i P3, docs/fagmiljoer.md): databasen
+krever et aktivt medlemskap ved hvert kall, også med et gyldig token. Gi
+deretter kontoen ny adresse. Gjenopprett medlemskapet tidligst **en time
+etter adresseendringen**: et tilgangstoken som var utstedt før, gjelder i
+inntil en time, og ville ellers fått tilgangen tilbake med medlemskapet. Om resttiden på inntil en time skal kortes ned (et kortere
+`jwt_exp`, eller en kontroll av økten i databasen), avgjøres sammen med
+aktiveringen.
+
+### Når ingen kan logge inn (nødprosedyren)
+
+Når en systemarkitekt har mistet postkassen sin, eller ingen med myndighet
+kan logge inn: i Supabase-dashbordet, SQL-editoren (prosjektet `nanomol`),
+kjøres
+
+```sql
+select intern.nodendre_epost('<brukernavn>', '<ny adresse>', '<grunn>');
+```
+
+Funksjonen kan bare kjøres av databasens eier, ikke fra appen eller
+Edge-funksjonene. Den gjør det samme som over, med grunnen i tilgangsloggen.
+Mister alle systemarkitektene tilgangen, gjelder i tillegg «Om alle
+administratorene blir borte» i [brukere.md](brukere.md).
+
+## Auth-innstillingene
+
+`npm run auth:innstillinger` sammenligner produksjonen med
+`src/drift/authInnstillinger.ts` og sier hva som avviker. `-- --bruk` legger
+dem inn, `-- --bruk --krok` også kroken (bare når funksjonen finnes i
+databasen), og `-- --bruk --smtp-nokkel` SMTP-nøkkelen fra miljøvariabelen
+`RESEND_SMTP_NOKKEL`. Trenger `SUPABASE_ACCESS_TOKEN`.
+
+**Hemmeligheter:** Resend-nøkkelen («Nanomol Supabase SMTP 2026-12») kan bare
+sende, og bare fra `nanomol.no`. Den står bare i Supabase og hos Resend, aldri
+i repoet, loggene eller samtalene, og leses aldri tilbake. Skal den byttes:
+lag en ny i Resend med de samme begrensningene, legg den inn med
+`--smtp-nokkel`, og slett den gamle.
+
+Lagt inn i produksjonen 06.12.2026: alt unntatt kroken.
+
+## Hold meg innlogget
+
+Avkrysningsboksen «Hold meg innlogget på denne enheten» står ikke avkrysset.
+
+- **Avkrysset:** økten lagres i en varig informasjonskapsel og fornyes så
+  lenge appen brukes, også i installert app.
+- **Ikke avkrysset:** økten lagres i en kapsel som forsvinner når
+  nettleseren (eller den installerte appen) lukkes, og den avsluttes uansett
+  etter tolv timer.
+- **Logg ut** avslutter økten på denne enheten, også i Supabase.
+
+Begrensning: noen nettlesere gjenoppretter øktkapsler når de startes igjen
+(«Fortsett der du slapp» i Chrome og Edge, Firefox' øktgjenoppretting), og
+mobilnettlesere og installerte apper lukkes sjelden helt. Tolvtimersgrensen
+gjelder da likevel. Utformingen og prøvingen står med innloggingssiden.
+
+## Overgangen
+
+Hvert trinn er en egen PR til uavhengig kontroll.
+
+1. **Grunnlaget** (denne): databasen, Auth-innstillingene, malen og
+   avsenderen. Ingenting endres for brukerne. Etter utrullingen slås kroken på
+   (`npm run auth:innstillinger -- --bruk --krok`); i modus `passord` fører
+   den bare inn bekreftelser.
+2. **Innloggingssiden og brukeradministrasjonen:** e-post og kode, «Hold meg
+   innlogget», opprettelse med e-postadresse, endring av adresse, det lokale
+   testmiljøet og oppstartsskriptet. Siden følger modusen, så den viser
+   brukernavn og passord til modusen endres.
+3. **Overføringen:** hver reelle konto får `brukernavn@ous-hf.no`, i
+   samme ID, og modusen settes til `overgang`. Forhåndskontrollen (unike
+   adresser, gyldig form, ingen kollisjoner, tekniske og syntetiske kontoer
+   holdt utenfor) kjøres først, og migrasjonen stopper ved avvik. Den
+   gamle adressen tas vare på, så overføringen kan føres tilbake.
+4. **Mottakstesten:** Peder logger inn med kode fra sin OUS-postkasse, på
+   PC og mobil, før noe stenges.
+5. **Aktiveringen** (Peders ja): modusen settes til `kode`. Passordøktene
+   avvises ved neste fornyelse, og alle logger inn med kode.
+6. **Etter en stabiliseringsperiode:** passordene til menneskelige kontoer
+   slettes, og passordveiene fjernes fra koden.
+
+**Tilbakeføring:** modusen settes tilbake til `overgang` eller `passord` med
+en migrasjon, og passordene virker igjen frem til trinn 6. Haster det, slås
+kroken av i Auth (`hook_custom_access_token_enabled = false`), som virker med
+en gang. Overføringen av adressene kan føres tilbake fra den lagrede gamle
+adressen.

@@ -138,8 +138,14 @@ const KALLER_REKKEVIDDEKONTROLL = new RegExp(
 
 /** Det som må stemme med funksjonen for at kontrollen den er erklært med, kan være riktig. */
 function kontrollFeil(f: KallbarFunksjon, kontroll: Kontroll): string | null {
-  if (f.anon && kontroll !== 'offentlig' && kontroll !== 'utloser') return 'kan kalles uten innlogging'
+  if (f.anon && kontroll !== 'offentlig' && kontroll !== 'utloser' && kontroll !== 'innloggingsside') return 'kan kalles uten innlogging'
   switch (kontroll) {
+    case 'innloggingsside':
+      if (!f.definer) return 'er ikke security definer'
+      // Hele funksjonen er oppslaget i modusen; noe mer, og den må erklæres annerledes.
+      return /^\s*select\s+intern\s*\.\s*innloggingsmodus\s*\(\s*\)\s*;?\s*$/i.test(f.kilde)
+        ? null
+        : 'gir noe annet enn innloggingsmodusen'
     case 'utloser':
       return f.utloser ? null : 'er ingen utløserfunksjon'
     case 'offentlig':
@@ -158,7 +164,8 @@ function kontrollFeil(f: KallbarFunksjon, kontroll: Kontroll): string | null {
     case 'kontomyndighet':
       if (!f.definer) return 'er ikke security definer'
       if (!BRUKER_INNLOGGET.test(f.kilde)) return 'ser ikke på den innloggede'
-      return /\bintern\s*\.\s*kontoavslag\s*\(/.test(f.kilde) ? null : 'bruker ikke intern.kontoavslag'
+      // Direkte, eller gjennom kravet som kaster avslaget (`intern.krev_myndighet_over`).
+      return /\bintern\s*\.\s*(kontoavslag|krev_myndighet_over)\s*\(/.test(f.kilde) ? null : 'bruker ikke intern.kontoavslag'
     case 'medlemskapsmyndighet':
       if (!f.definer) return 'er ikke security definer'
       if (!BRUKER_INNLOGGET.test(f.kilde)) return 'ser ikke på den innloggede'

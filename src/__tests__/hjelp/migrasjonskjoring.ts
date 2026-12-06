@@ -33,6 +33,9 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     if not exists (select from pg_roles where rolname = 'anon') then create role anon nologin noinherit; end if;
     if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated nologin noinherit; end if;
     if not exists (select from pg_roles where rolname = 'service_role') then create role service_role nologin noinherit bypassrls; end if;
+    -- Rollen Supabase Auth kjører som, også når den kaller kroken før hvert
+    -- tilgangstoken (20261206063000_innlogging_med_kode.sql).
+    if not exists (select from pg_roles where rolname = 'supabase_auth_admin') then create role supabase_auth_admin nologin noinherit; end if;
     -- Den skrivebeskyttede spørringen i Management API (\`read_only: true\`,
     -- MCP-ens execute_sql): leser alle tabeller, men kjører ikke funksjoner
     -- den ikke har fått \`EXECUTE\` på.
@@ -55,13 +58,48 @@ const SUPABASE_GRUNNLAG = /* sql */ `
   grant usage on schema auth to anon, authenticated, service_role;
   -- Bare kolonnene og tabellene migrasjonene bruker: sperren (P3) og øktene
   -- den sletter, og adressen og identiteten et nytt brukernavn gir
-  -- (20261203131900_systembot.sql), med de samme typene som i Supabase Auth.
+  -- (20261203131900_systembot.sql), og adressen som venter på bekreftelse
+  -- (20261206063000_innlogging_med_kode.sql) med kodene som trekkes tilbake
+  -- når den endres, med de samme typene som i
+  -- Supabase Auth.
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
-    email text,
+    email varchar(255),
+    email_change varchar(255) default '',
+    email_confirmed_at timestamptz,
     banned_until timestamptz,
-    encrypted_password text,
-    updated_at timestamptz
+    encrypted_password varchar(255),
+    updated_at timestamptz,
+    confirmation_token varchar(255) default '',
+    confirmation_sent_at timestamptz,
+    recovery_token varchar(255) default '',
+    recovery_sent_at timestamptz,
+    email_change_token_current varchar(255) default '',
+    email_change_token_new varchar(255) default '',
+    email_change_sent_at timestamptz,
+    email_change_confirm_status smallint default 0,
+    phone_change text default '',
+    phone_change_token varchar(255) default '',
+    phone_change_sent_at timestamptz,
+    reauthentication_token varchar(255) default '',
+    reauthentication_sent_at timestamptz
+  );
+  -- Kodene som venter (\`ClearAllOneTimeTokensForUser\` i Supabase Auth).
+  create table auth.one_time_tokens (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    token_type text not null,
+    token_hash text not null,
+    relates_to text not null,
+    created_at timestamp not null default now(),
+    updated_at timestamp not null default now()
+  );
+  -- Påbegynte PKCE-innlogginger.
+  create table auth.flow_state (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid,
+    authentication_method text not null default 'magiclink',
+    created_at timestamptz default now()
   );
   create table auth.identities (
     id uuid primary key default gen_random_uuid(),

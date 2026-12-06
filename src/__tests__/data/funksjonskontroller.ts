@@ -88,6 +88,12 @@ export const KONTROLLER = [
    * ekstra (K-TIL-2).
    */
   'personal',
+  /**
+   * `security definer` som kan kalles uten innlogging, og bare gir den ene
+   * innstillingen innloggingssiden trenger: innloggingsmodusen
+   * (`intern.innloggingsmodus()`, docs/innlogging.md). Ingen data om noen.
+   */
+  'innloggingsside',
 ] as const
 
 export type Kontroll = (typeof KONTROLLER)[number]
@@ -165,6 +171,10 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'ideoversikt()': 'innlogget',
   'idetraad(ide uuid)': 'innlogget',
   'intern_auth_domene()': 'offentlig',
+  // #731: hva en gyldig e-postadresse er (kontrollen på kontoreservasjoner.epost).
+  'epost_er_gyldig(epost text)': 'offentlig',
+  // #731: om innloggingssiden skal be om kode, passord eller begge.
+  'innloggingsmodus()': 'innloggingsside',
   // P2a: om appen skal vise redigeringen av fortolkningen; svarer bare om den innloggede.
   'kan_endre_lokalt_innhold()': 'rekkevidde',
   'kan_moderere_ide(ide uuid)': 'rekkevidde',
@@ -297,6 +307,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // P2c: den innloggedes egen, hele profil (docs/fagmiljoer.md, «Profiler og profilbilder»).
   'min_profil()': 'eier',
   'mine_kontohandlinger()': 'kontomyndighet',
+  // #731: ny e-postadresse til en annen, etter samme myndighet som passordet.
+  'endre_epost(bruker uuid, epost text)': 'kontomyndighet',
   'mine_lesbare_grupper()': 'eier',
   // Gruppesymbolene: gruppene den innloggede styrer, til radsikkerheten på bøtta (som mine_lesbare_grupper).
   'mine_styrte_grupper()': 'eier',

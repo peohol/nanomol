@@ -22,7 +22,7 @@ import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_pr
 import { createServer, request, type Server } from 'node:http'
 import { connect } from 'node:net'
 import { createHash, randomBytes } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,7 +37,8 @@ import { SUPABASE_CLI } from '../../drift/supabaseCli'
  * Tjenestene kontrollene ikke bruker, og som derfor ikke startes. Realtime står
  * på: gruppechatten bruker den (docs/gruppechat.md, «Sanntiden»).
  */
-export const UTELATT = 'studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit'
+/** Tjenestene det lokale miljøet ikke trenger. Mailpit står igjen: den tar imot engangskodene (docs/innlogging.md). */
+export const UTELATT = 'studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta'
 
 const DENNE = fileURLToPath(import.meta.url)
 const REPO = resolve(dirname(DENNE), '../../..')
@@ -92,6 +93,7 @@ export async function valgteMigrasjoner(): Promise<string[]> {
 const fingeravtrykk = (filer: readonly string[]) => {
   const h = createHash('sha256').update(SUPABASE_CLI.join(' ')).update(lokaltOppsett(readFileSync(join(REPO, 'supabase/config.toml'), 'utf8')))
   for (const f of filer) h.update(f).update(readFileSync(join(REPO, 'supabase/migrations', f)))
+  for (const f of readdirSync(join(REPO, 'supabase/templates')).sort()) h.update(f).update(readFileSync(join(REPO, 'supabase/templates', f)))
   return h.digest('hex').slice(0, 16)
 }
 
@@ -151,6 +153,8 @@ async function sikreDatabase(): Promise<Status> {
   rmSync(join(MAPPE, 'supabase'), { recursive: true, force: true })
   mkdirSync(join(MAPPE, 'supabase/migrations'), { recursive: true })
   writeFileSync(join(MAPPE, 'supabase/config.toml'), lokaltOppsett(readFileSync(join(REPO, 'supabase/config.toml'), 'utf8')))
+  // E-postmalen config.toml peker på (docs/innlogging.md).
+  cpSync(join(REPO, 'supabase/templates'), join(MAPPE, 'supabase/templates'), { recursive: true })
   for (const f of valgte) cpSync(join(REPO, 'supabase/migrations', f), join(MAPPE, 'supabase/migrations', f))
   logg(`starter Supabase med ${valgte.length} av ${filer.length} migrasjoner (første gang lastes bildene ned)`)
   supabase('start', '-x', UTELATT)

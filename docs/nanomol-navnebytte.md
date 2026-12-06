@@ -791,8 +791,9 @@ ikke (§3.4). En rapport i dette dokumentet (nytt avsnitt) med:
 Innlogging med en kode på e-post for alle (tiltak 7e i
 `docs/s4-pilotplan.md`) ble valgt 15.11.2026 og ventet på at avsenderdomenet
 var avklart. **Status 06.12.2026:** Peder har bestilt den som en egen
-oppgave (#731). Den er ikke en del av navnebyttet og gjennomføres ikke her.
-Det navnebyttet avgjør, er rekkefølgen:
+oppgave ([#731](https://github.com/peohol/nanomol/issues/731)); gjennomføringen
+står i [innlogging.md](innlogging.md). Den er ikke en del av navnebyttet og
+gjennomføres ikke her. Det navnebyttet avgjør, er rekkefølgen:
 
 - **Ingen forutsetning:** byttet (N3) går med passordinnloggingen som i
   dag, på begge adressene (§9). Med så få brukere er en ny innlogging
