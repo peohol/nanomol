@@ -1,0 +1,14 @@
+{
+  "id": "20261206-063228-037a62",
+  "semver": "patch",
+  "opprettet": "2026-12-06T06:32:28Z",
+  "sammendrag": "Kontoene får e-postadressen sin på OUS",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Hver konto får adressen brukernavn@ous-hf.no, så du kan logge inn med en kode på e-post til jobbadressen din. Brukernavnet og passordet virker fortsatt inntil videre."
+  ],
+  "utenVarsel": true
+}

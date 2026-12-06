@@ -16,7 +16,7 @@ import {
 } from '@delt/brukernavn'
 import { AVATAR_BOTTE, avatarSti, PROFILKORT, type Profil, type Profilkort, type Rolle } from '@delt/profil'
 import { erHelKode, renKode } from '@delt/engangskode'
-import { erGyldigEpost, normaliserEpost } from '@delt/epost'
+import { erGyldigEpost, normaliserEpost, ousAdresse } from '@delt/epost'
 import { glemOktenPaEnheten, huskOkten, klient } from './klient'
 
 /**
@@ -53,36 +53,46 @@ async function kall<T>(navn: string, kropp: Record<string, unknown>): Promise<T>
 }
 
 /**
- * Auth-adressen passordinnloggingen bruker: e-postadressen slik den er
- * skrevet, ellers den interne adressen til brukernavnet. En konto som har
- * fått en ekte adresse (ved overgangen eller av en administrator), har ikke
- * lenger den interne, og logger derfor inn med adressen sin. `null` når
- * teksten verken kan være en adresse eller et brukernavn.
+ * Auth-adressene passordinnloggingen prøves mot, i rekkefølge: e-postadressen
+ * slik den er skrevet, ellers den interne adressen til brukernavnet og så
+ * OUS-adressen det gir. En konto som har fått sin OUS-adresse ved
+ * overgangen, har ikke lenger den interne, men kan fortsatt logge inn med
+ * brukernavnet og passordet sitt. Tom når teksten verken kan være en adresse
+ * eller et brukernavn.
  */
-export function passordadresse(innlogging: string): string | null {
+export function passordadresser(innlogging: string): string[] {
   if (innlogging.includes('@')) {
     const epost = normaliserEpost(innlogging)
-    return erGyldigEpost(epost) ? epost : null
+    return erGyldigEpost(epost) ? [epost] : []
   }
   const brukernavn = normaliserBrukernavn(innlogging)
-  return erGyldigBrukernavn(brukernavn) ? internAuthAdresse(brukernavn) : null
+  return erGyldigBrukernavn(brukernavn) ? [internAuthAdresse(brukernavn), ousAdresse(brukernavn)] : []
 }
 
 /**
  * Logger inn med brukernavn eller e-postadresse og passord.
  *
- * Den interne Auth-adressen utledes her, av brukernavnet alene. Brukeren ser
- * aldri noe annet enn brukernavnet eller adressen sin. `husk` er «Hold meg
- * innlogget».
+ * Auth-adressen utledes her (`passordadresser`). Brukeren ser aldri noe
+ * annet enn brukernavnet eller adressen sin. Neste adresse prøves bare når
+ * Auth svarer at adressen og passordet ikke stemmer; for mange forsøk og
+ * andre feil stopper. `husk` er «Hold meg innlogget».
  */
 export async function loggInn(innlogging: string, passord: string, husk?: boolean): Promise<string | null> {
-  const adresse = passordadresse(innlogging)
+  const adresser = passordadresser(innlogging)
   // Det som ikke kan være gyldig, finnes heller ikke. Vi svarer som om
   // passordet var feil, i stedet for å røpe formkravene.
-  if (adresse === null || passord === '') return INNLOGGING_FEILET
-
-  return loggInnPaAdresse(adresse, passord, husk)
+  if (adresser.length === 0 || passord === '') return INNLOGGING_FEILET
+  if (husk !== undefined) huskOkten(husk)
+  for (const adresse of adresser) {
+    const { error } = await klient().auth.signInWithPassword({ email: adresse, password: passord })
+    if (!error) return null
+    if (!feilAdresseEllerPassord(error)) break
+  }
+  return INNLOGGING_FEILET
 }
+
+/** Auth sier at adressen og passordet ikke stemmer (og ikke noe annet, som for mange forsøk). */
+export const feilAdresseEllerPassord = (feil: Authavslag): boolean => feil.status === 400 && (feil.code === undefined || feil.code === 'invalid_credentials')
 
 /** Passordinnloggingen mot en Auth-adresse slik den står i Auth. */
 async function loggInnPaAdresse(adresse: string, passord: string, husk?: boolean): Promise<string | null> {

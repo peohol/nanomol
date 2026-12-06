@@ -10,6 +10,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { internAuthAdresse } from '@delt/brukernavn'
+import { ousAdresse } from '@delt/epost'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const tilstand = vi.hoisted(() => ({
@@ -30,7 +31,7 @@ vi.mock('../auth/okt', () => ({
 vi.mock('../auth/innloggingsmodus', () => ({ useInnloggingsmodus: () => tilstand.modus }))
 
 const { Innlogging } = await import('../components/konto/Innlogging')
-const { KODEMELDING, kodefeil, passordadresse, sendefeil } = await import('../auth/api')
+const { KODEMELDING, feilAdresseEllerPassord, kodefeil, passordadresser, sendefeil } = await import('../auth/api')
 const { HUSK_KAKE, MAKS_UTEN_HUSK_MS, START_KAKE, erUtlopt, glemOkten, husker, kakelager, laasFornyelse, lagretKonto, tidTilUtlop, velgHusk } =
   await import('../auth/oktlagring')
 
@@ -171,14 +172,20 @@ describe('innloggingssiden i de andre modusene', () => {
   })
 })
 
-describe('adressen passordet prøves mot', () => {
-  it('er den interne av et brukernavn, og adressen selv når kontoen har fått en ekte', () => {
-    expect(passordadresse(' Kari ')).toBe(internAuthAdresse('kari'))
-    expect(passordadresse(' Kari@Helse.no ')).toBe('kari@helse.no')
+describe('adressene passordet prøves mot', () => {
+  it('er den interne og OUS-adressen til et brukernavn, og adressen selv når den er skrevet', () => {
+    expect(passordadresser(' Kari ')).toEqual([internAuthAdresse('kari'), ousAdresse('kari')])
+    expect(passordadresser(' Kari@Helse.no ')).toEqual(['kari@helse.no'])
     // Det som verken er en adresse eller et brukernavn, prøves ikke.
-    expect(passordadresse('kari@')).toBeNull()
-    expect(passordadresse('k')).toBeNull()
-    expect(passordadresse(internAuthAdresse('kari'))).toBeNull()
+    expect(passordadresser('kari@')).toEqual([])
+    expect(passordadresser('k')).toEqual([])
+    expect(passordadresser(internAuthAdresse('kari'))).toEqual([])
+  })
+
+  it('går videre til neste bare når adressen og passordet ikke stemmer', () => {
+    expect(feilAdresseEllerPassord({ status: 400, code: 'invalid_credentials' })).toBe(true)
+    expect(feilAdresseEllerPassord({ status: 429, code: 'over_request_rate_limit' })).toBe(false)
+    expect(feilAdresseEllerPassord({ status: 500 })).toBe(false)
   })
 })
 

@@ -37,6 +37,13 @@ npm run qa:lokal -- stopp                                     # stopper den loka
 `APP_URL` alene velger ikke produksjonen: skymiljøet har den satt til den
 publiserte appen for andre formål.
 
+Innloggingen i produksjonen bruker `BOOTSTRAP_ADMIN_EMAIL` når den er satt,
+ellers `BOOTSTRAP_ADMIN_USERNAME`, med `BOOTSTRAP_ADMIN_PASSWORD`. Passordfeltet
+tar begge, også etter at kontoen har fått OUS-adressen sin. I modus
+`overgang` velger kontrollen passordet med knappen på innloggingssiden; i
+modus `kode` finnes ingen passordvei, og kontrollen stopper
+(`docs/innlogging.md`).
+
 `src/__tests__/qa/adressekontroll.ts` er den korte kontrollen av én publisert
 adresse (innlogging, direktelenke, manifest og tjenestearbeider, og et
 API-kall), kjørt én gang per adresse med `QA_PRODUKSJON=ja` og `APP_URL`
@@ -98,6 +105,10 @@ kjøringen uten at passordet skrives inn.
   bryteren på mens den går. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
   Flere brukere samtidig går gjennom `brukerside()` i `testmiljo.ts`, som bare
   finnes lokalt.
+- `npx vite-node src/__tests__/qa/overforingflyt.ts` er kontrollen av
+  overgangen til OUS-adresser og tilbakeføringen mot ekte Auth og Mailpit
+  (`docs/innlogging.md`, «Overgangen»); den overfører alle kontoene i planen
+  i det lokale miljøet og fører dem tilbake etterpå.
 - `npx vite-node src/__tests__/qa/innloggingnettleser.ts` er
   nettleserkontrollen av innloggingen med engangskode, «Hold meg innlogget»
   og grensen på tolv timer (`docs/innlogging.md`), på PC og som mobil. Sider
