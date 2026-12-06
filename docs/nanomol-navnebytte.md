@@ -67,8 +67,9 @@ De viktigste funnene, som justerer planen i #720:
    Én operasjon fra Peder (bytte navnetjenere til Vercel, slik som for de
    andre domenene hans) lar agentene gjøre resten av DNS-arbeidet (V, §4.3).
 7. **`nanomol.vercel.app` er tatt av et urelatert prosjekt.** Vercel-prosjektet
-   bør beholde det interne navnet `ousfar`; det vises ikke for brukerne, og en
-   omdøping gir ingen gevinst, men en risiko for den gamle adressen (V, §4.2).
+   kan derfor ikke få den adressen. Planen var å beholde det interne navnet
+   `ousfar`; etter Peders ønske 06.12 heter prosjektet nå `nanomol`, og
+   `ousfar.vercel.app` står som før (V, §4.2).
 8. **Engangskode på e-post har ventet på avsenderdomenet**, og det er nå
    `nanomol.no`. Alle 15 kontoene har i dag en intern, syntetisk e-postadresse
    (`<brukernavn>@auth.ousfar.invalid`) og ingen ekte; Supabase har ingen
@@ -227,7 +228,7 @@ tap av data, brutte låser eller ugyldige godkjenninger.
 | `project_id = "ousfar"` | `supabase/config.toml` | Bare navnet på det lokale miljøet |
 | `"name": "far"` | `package.json`, `package-lock.json` | Usynlig; endres ikke (versjonslogikken bruker fila) |
 | Etikettene `ansvar:*`, `status:pauset`, kontrollen «Prosjektansvar», regelsettet | GitHub | Uendret etter #720; bare visningsnavnene i `.github/prosjektansvar.json` endres |
-| Vercel-prosjektet `ousfar`, Supabase-referansen `jfzqowsmjtthpbipnxnf` | Tjenestene | §4.2 og §4.4 |
+| Vercel-domenet `ousfar.vercel.app`, Supabase-referansen `jfzqowsmjtthpbipnxnf` | Tjenestene | §4.2 og §4.4 (prosjektet selv heter `nanomol` fra 06.12) |
 
 ### 3.4 Tekstprotokoller som krever overgang (O)
 
@@ -332,7 +333,8 @@ i dag, uten omdirigering).
 
 ### 4.2 Vercel (V)
 
-- Prosjekt `ousfar` i teamet «peohol's projects», region `arn1`,
+- Prosjekt `nanomol` (til 06.12.2026 `ousfar`, samme prosjekt-ID
+  `prj_p60ZCJzHCdomxuOxtn5b16swup07`) i teamet «peohol's projects», region `arn1`,
   sikkerhetshoder i `vercel.json`, innloggingsveggen i `middleware.ts`.
   Domener: `ousfar.vercel.app` (produksjon) og de automatiske
   `ousfar-peohols-projects.vercel.app` og `ousfar-git-main-…`.
@@ -345,11 +347,17 @@ i dag, uten omdirigering).
 - `nanomol.no` er **ikke** lagt til teamet eller prosjektet. Teamets andre
   domener bruker Vercels navnetjenere.
 - `nanomol.vercel.app` svarer med et annet, urelatert prosjekt
-  («Project & Formulation Manager»). **Beslutning (teknisk): Vercel-prosjektet
-  beholder navnet `ousfar`.** Navnet er usynlig for brukerne, `nanomol.vercel.app`
-  er uansett ikke ledig, og en omdøping kunne bare gitt risiko for den gamle
-  adressen (I: Vercels dokumentasjon sier ikke uttrykkelig hva som skjer med
-  `<gammelt navn>.vercel.app` ved omdøping).
+  («Project & Formulation Manager»). Den opprinnelige tekniske beslutningen
+  var å beholde prosjektnavnet `ousfar`, fordi Vercels dokumentasjon ikke sier
+  uttrykkelig hva som skjer med `<gammelt navn>.vercel.app` ved omdøping.
+  **Peder ba 06.12.2026 om å prøve omdøpingen. Prosjektet heter nå
+  `nanomol`** (V, 06.12 05.24 norsk tid): `ousfar.vercel.app` står fortsatt
+  som prosjektdomene uten videresending sammen med `nanomol.no` og
+  `www.nanomol.no`; begge adressene svarer 200 med appen, og `/api/*` svarer
+  som før (401/405 uten nøkkel) på begge. Bare de automatiske
+  forhåndsvisningsadressene får nytt prefiks (`nanomol-git-…`). Skulle
+  `ousfar.vercel.app` likevel forsvinne, legges den til igjen som
+  prosjektdomene, eller prosjektet får det gamle navnet tilbake.
 - Egne domener og Vercel DNS koster ingenting ekstra (V for de fire andre
   domenene i teamet).
 
@@ -464,7 +472,7 @@ uten opprydding i varslingsabonnementer (§6 N3, §8, §9).
 | Domenet må verifiseres før det betros (funn 5 i kontrollen) | Domenet (N2) går parallelt med koden (N1), men ingen innlogging, QA-innlogging eller flytting av maskinkall før N2 er verifisert uten innloggingsdata |
 | Tekstprotokollen for avsluttet medlemskap (§3.4) | Serveren beholder den gamle teksten varig som intern kontrakt; N1 gjør gjenkjenningen navneuavhengig og viser den aldri rått. Ingen venting |
 | Kliniske regeltekster med fingeravtrykk og tvetydig fagtekst (§3.5) | Overlevering til Verktøy og Fag; navnebyttet venter ikke på dem |
-| Vercel-prosjektet omdøpes ikke (§4.2) | Utgår |
+| Vercel-prosjektet omdøpes ikke (§4.2) | Utgår; omdøpt likevel 06.12 etter Peders ønske, gammel adresse står |
 | To push-abonnementer i produksjonen, begge Peders (V, aggregat 05.12) | Ingen opprydding: abonnementene virker videre på adressen de ble laget fra. Flytter Peder en enhet, slår han av varsler i den gamle appen på den enheten først, så han ikke får dobbeltvarsler |
 | Ingen PWA-flytting mellom ulike domener (§8) | Installerte apper på den gamle adressen står urørt; ingen tvungen ny installasjon |
 | Interne navn (repo, Supabase, prosjekter) er kosmetiske | Egen oppfølging etter helgen (N4); byttet venter ikke på dem |
@@ -612,7 +620,8 @@ sperret i Helse Sør-Østs nett i flere uker, og N3 venter ikke på at
    VAPID-nøklene og `CHATVARSEL_KONTAKT` står (begge adressene er våre).
 7. **Uendret:** Supabase Auths adressefelt (brukes ikke av
    passordinnloggingen, §7), `APP_URL` i Claude-miljøet (QA velger adressen
-   uttrykkelig), Vercel-prosjektnavnet og alle tekniske identifikatorer.
+   uttrykkelig), Vercel-prosjektnavnet (omdøpt først 06.12, under N4) og alle
+   tekniske identifikatorer.
 8. Én føring i endringsloggen som forteller brukerne om begge adressene og
    hvorfor den gamle står.
 
@@ -718,10 +727,14 @@ rekkefølgen, så omdøpingen ikke avbryter arbeid eller tilgang:
    under det nye navnet: se #720.
 5. **Den planlagte oppgaven** «FEST-vakt: daglig kontroll» og
    `scripts/legemiddeldata-vakt-oppgave.md` nevner Nanomol og det nye repoet.
+6. **Vercel-prosjektet** fikk navnet `nanomol` 06.12.2026 etter Peders ønske
+   (agenten gjennom Vercels API). Prosjekt-ID, domener, Git-koblingen og
+   miljøvariablene er uendret; `ousfar.vercel.app` og `nanomol.no` er begge
+   kontrollert etterpå (§4.2). Ingenting i repoet avhenger av prosjektnavnet.
 
 **Bevisst uendret:** etikettene, kontrollnavnet «Prosjektansvar»,
 assignees, OIDC-publikummet `ousfar`, hemmelighets- og variabelnavnene
-(`OUSFAR_*`), Vercel-prosjektet `ousfar` og `ousfar.vercel.app`, lenker til
+(`OUSFAR_*`), Vercel-domenet `ousfar.vercel.app`, lenker til
 Issues, PR-er og Actions-kjøringer i eldre dokumenter og migrasjoner (GitHub
 sender dem videre), sikkerhetskopiens nøkkelside (`scripts/nokkelside.ts`,
 pauset, #615) og kommentarer i koden. Dokumentene og skillene til Fag og
