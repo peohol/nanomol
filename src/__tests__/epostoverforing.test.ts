@@ -51,6 +51,8 @@ beforeAll(async () => {
      select u.id, 'email', u.id::text, jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', false)
      from auth.users u`,
   )
+  // Alle har et passord, som i produksjonen før overgangen.
+  await basis.exec(`update auth.users set encrypted_password = 'hash'`)
 }, 120_000)
 
 afterAll(async () => {
@@ -165,7 +167,7 @@ describe('tilbakeføringen', () => {
     await db.exec(`select set_config('ousfar.tilgangsgrunn', 'Test: ny adresse', false)`)
     await db.query(`select intern.sett_epost($1, 'vanlig@helse.no', false)`, [id.vanlig])
     const { rows } = await db.query<{ svar: unknown }>(`select intern.tilbakefor_ous_adresser('Test') as svar`)
-    expect(rows[0]!.svar).toEqual({ tilbakefort: 3, endret_siden: 1, modus: 'passord' })
+    expect(rows[0]!.svar).toEqual({ tilbakefort: 3, endret_siden: 1, uten_passord: 0, bare_kode: 0, modus: 'passord' })
     expect(await adresser()).toEqual({
       maxhag: intern('maxhag'),
       peohol: intern('peohol'),
@@ -178,6 +180,63 @@ describe('tilbakeføringen', () => {
     await db.query(`select intern.sett_epost($1, $2, false)`, [id.vanlig, 'vanlig2@helse.no'])
     await db.exec(migrasjonen)
     expect((await adresser()).peohol).toBe(ous('peohol'))
+  })
+
+  /** En økt for kontoen, startet med `metode`, med en fornyelsesnøkkel. */
+  const nyOkt = async (bruker: string, metode: string) => {
+    const okt = (await db.query<{ id: string }>(`insert into auth.sessions (user_id) values ($1) returning id`, [bruker])).rows[0]!.id
+    await db.query(
+      `insert into auth.mfa_amr_claims (id, session_id, created_at, updated_at, authentication_method) values (gen_random_uuid(), $1, now(), now(), $2)`,
+      [okt, metode],
+    )
+    await db.query(`insert into auth.refresh_tokens (token, user_id, session_id) values ($1, $2, $3)`, [`t-${okt}`, bruker, okt])
+    return okt
+  }
+
+  it('avslutter øktene som ble startet med kode på OUS-adressen, men ikke passordøktene', async () => {
+    const forPassord = await nyOkt(id.peohol, 'password')
+    await db.exec(migrasjonen)
+    const medKode = await nyOkt(id.peohol, 'otp')
+    const etterPassord = await nyOkt(id.peohol, 'password')
+    const annen = await nyOkt(id.maxhag, 'otp')
+    await db.query(`select intern.tilbakefor_ous_adresser('Test')`)
+    const { rows } = await db.query<{ id: string }>('select id from auth.sessions where id = any($1)', [[forPassord, medKode, etterPassord, annen]])
+    // maxhag er også tilbakeført: koden hans gjaldt OUS-adressen.
+    expect(rows.map((r) => r.id).sort()).toEqual([forPassord, etterPassord].sort())
+    const nokler = await db.query<{ s: string }>('select session_id::text as s from auth.refresh_tokens where session_id = any($1)', [[medKode, annen]])
+    expect(nokler.rows).toEqual([])
+  })
+
+  it('stenger ingen ute: en konto uten passord beholder OUS-adressen, og modusen står i overgang', async () => {
+    await db.exec(migrasjonen)
+    // Passordet ble fjernet i oppsettet etter kode (`kontooperasjon_fjern_midlertidig_passord`).
+    await db.query(`update auth.users set encrypted_password = '' where id = $1`, [id.vanlig])
+    const medKode = await nyOkt(id.vanlig, 'otp')
+    const forste = await db.query<{ svar: unknown }>(`select intern.tilbakefor_ous_adresser('Test') as svar`)
+    expect(forste.rows[0]!.svar).toEqual({ tilbakefort: 3, endret_siden: 0, uten_passord: 1, bare_kode: 1, modus: 'overgang' })
+    expect((await adresser())['vanlig.bruker']).toBe(ous('vanlig.bruker'))
+    expect((await db.query('select 1 from auth.sessions where id = $1', [medKode])).rows).toHaveLength(1)
+    // Nødprosedyren: kontoen får et passord, og tilbakeføringen kjøres igjen.
+    await db.query(`update auth.users set encrypted_password = 'midlertidig' where id = $1`, [id.vanlig])
+    const andre = await db.query<{ svar: unknown }>(`select intern.tilbakefor_ous_adresser('Test igjen') as svar`)
+    expect(andre.rows[0]!.svar).toEqual({ tilbakefort: 1, endret_siden: 0, uten_passord: 0, bare_kode: 0, modus: 'passord' })
+    expect((await adresser())['vanlig.bruker']).toBe(intern('vanlig.bruker'))
+  })
+
+  it('setter ikke modusen til passord når en ny konto bare har kode', async () => {
+    await db.exec(migrasjonen)
+    // En konto opprettet i overgangen, med ekte adresse og uten passord.
+    await db.exec(`select set_config('ousfar.tilgangsgrunn', 'Test: ny konto', false)`)
+    await db.query(`select intern.sett_epost($1, 'ny@helse.no', false)`, [id.syntetisk])
+    await db.query(`update auth.users set encrypted_password = '' where id = $1`, [id.syntetisk])
+    const { rows } = await db.query<{ svar: { modus: string; bare_kode: number } }>(`select intern.tilbakefor_ous_adresser('Test') as svar`)
+    expect(rows[0]!.svar).toMatchObject({ bare_kode: 1, modus: 'overgang' })
+    // En teknisk konto teller ikke.
+    await db.query(`update auth.users set encrypted_password = 'hash' where id = $1`, [id.syntetisk])
+    await db.query(`select intern.sett_epost($1, 'bot@helse.no', false)`, [id.bot])
+    await db.query(`update auth.users set encrypted_password = '' where id = $1`, [id.bot])
+    const igjen = await db.query<{ svar: { modus: string } }>(`select intern.tilbakefor_ous_adresser('Test') as svar`)
+    expect(igjen.rows[0]!.svar.modus).toBe('passord')
   })
 
   it('krever en grunn, og kan ikke kalles fra appen eller Edge-funksjonene', async () => {

@@ -195,9 +195,21 @@ $$;
 revoke all on function intern.overfor_til_ous_adresser(text) from public, anon, authenticated, service_role;
 
 -- Tilbakeføringen: hver overført konto som fortsatt har adressen den fikk,
--- får den interne tilbake, og modusen settes til `passord`. En konto som
--- har fått en annen adresse siden (av en administrator), står. Kan bare
--- kjøres av databasens eier (SQL-editoren), med en grunn i tilgangsloggen.
+-- og som har et passord, får den interne adressen tilbake, og øktene som
+-- ikke ble startet med passord (kode, metoden i `auth.mfa_amr_claims`),
+-- avsluttes: den som logget inn med OUS-adressen, kan ikke fornye økten
+-- etterpå. Passordøktene står. Et tilgangstoken som alt er utstedt, gjelder
+-- til det går ut (høyst `jwt_exp`, én time).
+--
+-- Ingen stenges ute: en overført konto uten passord (fjernet i oppsettet
+-- etter kode) beholder OUS-adressen, og modusen settes bare til `passord`
+-- når ingen menneskelig konto med ekte adresse mangler passord; ellers står
+-- den i `overgang`, så koden fortsatt virker. En konto som har fått en annen
+-- adresse siden (av en administrator), står. Svaret sier hva som ble gjort.
+-- Nødprosedyren for en konto som ble stående: gi den et midlertidig passord
+-- i brukerlista og kjør tilbakeføringen igjen (docs/innlogging.md).
+-- Kan bare kjøres av databasens eier (en migrasjon eller SQL-editoren), med
+-- en grunn i tilgangsloggen.
 create function intern.tilbakefor_ous_adresser(grunn text)
 returns jsonb
 language plpgsql
@@ -208,6 +220,8 @@ declare
   rad record;
   antall int := 0;
   sto int := 0;
+  uten_passord int := 0;
+  stenges_ute int;
 begin
   if nullif(btrim(coalesce(grunn, '')), '') is null then
     raise exception 'Skriv en grunn.' using errcode = '22023';
@@ -215,22 +229,44 @@ begin
   perform intern.las_tilgang(null, 'Tilbakeføring av OUS-adressene: ' || btrim(grunn));
 
   for rad in
-    select e.*, lower(u.email) as naa
+    select e.*, lower(u.email) as naa, coalesce(u.encrypted_password, '') <> '' as har_passord
     from intern.epostoverforinger e
     join auth.users u on u.id = e.bruker_id
     for update of u
   loop
-    if rad.naa = rad.ny_epost then
+    if rad.naa <> rad.ny_epost then
+      sto := sto + 1;
+    elsif not rad.har_passord then
+      uten_passord := uten_passord + 1;
+    else
       perform intern.skriv_epost(rad.bruker_id, rad.gammel_epost, rad.ny_epost, false);
+      delete from auth.sessions s
+      where s.user_id = rad.bruker_id
+        and not exists (
+          select 1 from auth.mfa_amr_claims c
+          where c.session_id = s.id and c.authentication_method = 'password'
+        );
       delete from intern.epostoverforinger e where e.bruker_id = rad.bruker_id;
       antall := antall + 1;
-    else
-      sto := sto + 1;
     end if;
   end loop;
 
-  update intern.innloggingsmodus set modus = 'passord', endret_kl = now() where modus <> 'passord';
-  return jsonb_build_object('tilbakefort', antall, 'endret_siden', sto, 'modus', intern.innloggingsmodus());
+  -- Menneskelige kontoer som bare kan logge inn med kode.
+  select count(*) into stenges_ute
+  from auth.users u
+  where lower(split_part(u.email, '@', 2)) <> public.intern_auth_domene()
+    and coalesce(u.encrypted_password, '') = ''
+    and not intern.er_teknisk_konto(u.id);
+  if stenges_ute = 0 then
+    update intern.innloggingsmodus set modus = 'passord', endret_kl = now() where modus <> 'passord';
+  end if;
+  return jsonb_build_object(
+    'tilbakefort', antall,
+    'endret_siden', sto,
+    'uten_passord', uten_passord,
+    'bare_kode', stenges_ute,
+    'modus', intern.innloggingsmodus()
+  );
 end;
 $$;
 

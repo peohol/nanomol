@@ -45,7 +45,8 @@ databasedelen, `src/__tests__/innlogging.test.tsx` innloggingssiden og
 I det lokale testmiljøet prøver `src/__tests__/qa/engangskodeflyt.ts` hele
 flyten mot ekte Auth og Mailpit, `src/__tests__/qa/oppsettflyt.ts`
 førstegangsoppsettet gjennom de ekte Edge-funksjonene (i en lokal Deno,
-`scripts/lokale-edgefunksjoner.ts`), og
+`scripts/lokale-edgefunksjoner.ts`), `src/__tests__/qa/overforingflyt.ts`
+overgangen til OUS-adresser og tilbakeføringen, og
 `src/__tests__/qa/innloggingnettleser.ts` siden, «Hold meg innlogget» og
 grensen i en ekte nettleser på PC og mobil.
 
@@ -58,7 +59,7 @@ den med `public.innloggingsmodus()`.
 | Modus | Innloggingssiden | Passord i Supabase |
 | --- | --- | --- |
 | `passord` | Brukernavn og passord, som før (eller e-postadressen, når kontoen har fått en) | Virker |
-| `overgang` | Engangskode først, med en vei til passordet: med e-postadressen når kontoen har fått en, ellers brukernavnet | Virker |
+| `overgang` | Engangskode først, med en vei til passordet: med brukernavnet eller e-postadressen | Virker |
 | `kode` | Bare engangskode | Avvist for mennesker, også for økter som alt finnes |
 
 ## Koden
@@ -388,8 +389,15 @@ Hvert trinn er en egen PR til uavhengig kontroll.
    overføringen stopper uten å endre noe ved ett avvik: en intern adresse
    som ikke svarer til brukernavnet, en ugyldig adresse, en adresseendring
    som venter, en adresse i bruk eller reservert. Ingen logges ut. Den gamle
-   adressen står i `intern.epostoverforinger`. Prøvd i
-   `src/__tests__/epostoverforing.test.ts`.
+   adressen står i `intern.epostoverforinger`. Brukernavnet og passordet
+   virker som før: passordinnloggingen prøver den interne adressen til
+   brukernavnet og deretter OUS-adressen det gir (`passordadresser` i
+   `src/auth/api.ts`), og går bare videre når Auth svarer at adressen og
+   passordet ikke stemmer. Prøvd i `src/__tests__/epostoverforing.test.ts`
+   (databasen) og `src/__tests__/qa/overforingflyt.ts` (ekte Auth og
+   Mailpit lokalt: en passordøkt fra før fornyes på den samme kontoen,
+   passordet virker med brukernavnet og den nye adressen, koden virker, og
+   tilbakeføringen avslutter kodeøkten).
 4. **Mottakstesten:** Peder logger inn med kode fra sin OUS-postkasse, på
    PC og mobil, før noe stenges.
 5. **Aktiveringen** (Peders ja): modusen settes til `kode`. Passordøktene
@@ -412,12 +420,28 @@ mottakstesten og Peders ja) gjelder uendret.
 **Tilbakeføring:** modusen settes tilbake til `overgang` eller `passord` med
 en migrasjon, og passordene virker igjen frem til trinn 6. Haster det, slås
 kroken av i Auth (`hook_custom_access_token_enabled = false`), som virker med
-en gang. Adressene føres tilbake i SQL-editoren med
+en gang. Adressene føres tilbake med en migrasjon (eller i SQL-editoren):
 
 ```sql
 select intern.tilbakefor_ous_adresser('<grunn>');
 ```
 
-som gir hver overført konto den interne adressen igjen (bortsett fra en som
-en administrator har gitt en annen adresse siden) og setter modusen til
-`passord`.
+Den gir hver overført konto som har et passord, den interne adressen igjen,
+og avslutter øktene som ble startet med kode (den som logget inn med
+OUS-adressen, kan ikke fornye økten etterpå; passordøktene står). Et
+tilgangstoken som alt er utstedt, gjelder til det går ut, høyst en time
+(`jwt_exp`). Den stenger ingen ute:
+
+- En overført konto **uten passord** (fjernet i førstegangsoppsettet etter
+  kode) beholder OUS-adressen og kan fortsatt logge inn med kode.
+- Modusen settes bare til `passord` når ingen menneskelig konto med ekte
+  adresse mangler passord (også nye kontoer opprettet i `overgang`); ellers
+  står den i `overgang`.
+- En konto som en administrator har gitt en annen adresse siden, står.
+
+Svaret sier hvor mange som ble ført tilbake (`tilbakefort`), sto
+(`endret_siden`, `uten_passord`) og hvor mange som bare har kode
+(`bare_kode`), og hvilken modus som gjelder. **Nødprosedyren** for en konto
+som ble stående: en administrator gir den et midlertidig passord i
+brukerlista, og tilbakeføringen kjøres igjen. Et passord som er fjernet, kan
+ikke gjenopprettes; bare erstattes.

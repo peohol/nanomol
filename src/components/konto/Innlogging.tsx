@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { KODELENGDE, KODELEVETID_SEKUNDER, NY_KODE_ETTER_SEKUNDER } from '@delt/engangskode'
+import { OUS_DOMENE } from '@delt/epost'
 import { KONFIGURASJON_MANGLER } from '../../auth/klient'
 import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useOkt } from '../../auth/okt'
@@ -134,6 +135,7 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
         <Uavklartevarsler konto={null} />
         <Felt
           merkelapp="E-postadresse"
+          hjelp={`Adressen kontoen din har, vanligvis jobbadressen (brukernavn@${OUS_DOMENE}).`}
           type="email"
           name="email"
           autoComplete="email"
@@ -230,8 +232,8 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
 
 /**
  * Brukernavn eller e-postadresse og passord, så lenge Nanomol bruker passord.
- * En konto som har fått en ekte adresse, har ikke lenger den interne
- * adressen brukernavnet gir, og logger inn med adressen (`passordadresse`).
+ * Brukernavnet virker også etter at kontoen har fått OUS-adressen sin
+ * (`passordadresser`).
  * Feilmeldingen er den samme uansett hva som var galt — se `INNLOGGING_FEILET`.
  */
 function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
