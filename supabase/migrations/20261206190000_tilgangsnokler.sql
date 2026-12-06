@@ -124,7 +124,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select intern.kan_bruke_tilgangsnokler((select auth.uid()))
+  select intern.har_aktivt_medlemskap((select auth.uid()))
+    and intern.kan_bruke_tilgangsnokler((select auth.uid()))
 $$;
 
 revoke all on function public.kan_bruke_tilgangsnokler() from public, anon, authenticated, service_role;
