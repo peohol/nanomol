@@ -216,10 +216,11 @@ describe('Edge-funksjonene', () => {
     // Systemarkitekt eller lokal administrator i fagmiljøet kontoen skal høre
     // til (opprettelse.test.ts); den gamle rollen gir ingenting (P2d).
     const kode = utenKommentarer(endepunkter['opprett-bruker'])
-    expect(kode).toContain('reserverBrukernavn(admin, innlogget.id, brukernavn, onsket)')
+    // Innloggingsmodusen (offentlig, #731) avgjør bare om e-postadressen trengs.
+    expect(kode).toContain('reserverBrukernavn(admin, innlogget.id, brukernavn, onsket, epost)')
     expect(kode.indexOf('reserverBrukernavn(')).toBeLessThan(kode.indexOf(".from('profiles')"))
     const operasjoner = utenKommentarer(les('supabase/functions/_edge/kontooperasjoner.ts'))
-    expect(operasjoner).toMatch(/kontofunksjon<[^>]+>\(admin, 'kontooperasjon_klarer_konto', \{\s*aktor,\s*brukernavn,\s*fagmiljo,?\s*\}\)/)
+    expect(operasjoner).toMatch(/kontofunksjon<[^>]+>\(admin, 'kontooperasjon_klarer_konto', \{\s*aktor,\s*brukernavn,\s*fagmiljo,\s*\.\.\.\(epost === undefined \? \{\} : \{ epost \}\),?\s*\}\)/)
     // Bare denne klareringen tas tilbake (nøkkelen), så en annens eller et nyere forsøk står.
     expect(operasjoner).toContain(".delete().eq('username', brukernavn).eq('nokkel', reservasjon)")
     expect(kode).toContain('frigiBrukernavn(admin, brukernavn, reservasjon)')
