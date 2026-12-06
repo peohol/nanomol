@@ -187,9 +187,9 @@ describe('Auth-oppsettet', () => {
     expect(oppsett).toContain(`minimum_password_length = ${PASSORD_MINST}`)
   })
 
-  it('har ingen e-postflyt', () => {
+  it('sender bare engangskoder, uten bekreftelseslenker, og ingen SMTP-nøkkel i repoet (#731)', () => {
     expect(oppsett).toMatch(/^enable_confirmations = false$/m)
-    expect(oppsett).toMatch(/^double_confirm_changes = false$/m)
+    expect(oppsett).toMatch(/^double_confirm_changes = true$/m)
     expect(oppsett).not.toMatch(/^\[auth\.email\.smtp\]/m)
   })
 

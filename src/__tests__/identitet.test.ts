@@ -120,7 +120,9 @@ describe('begge adressene', () => {
     const brukere = filer('src')
       .filter((f) => KODEFIL.test(f) && !f.startsWith('src/__tests__/'))
       .filter((f) => utenKommentarer(les(f)).includes('KANONISK_ADRESSE'))
-    expect(brukere).toEqual(['src/kuratorprotokoll/agentklient.ts'])
+    // Auth-innstillingene (site_url) er en serverinnstilling: e-postene har bare
+    // koden og ingen lenke (docs/innlogging.md).
+    expect(brukere).toEqual(['src/drift/authInnstillinger.ts', 'src/kuratorprotokoll/agentklient.ts'])
   })
 
   it('har maskinkallene i arbeidsflytene på den kanoniske adressen', () => {

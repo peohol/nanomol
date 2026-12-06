@@ -1,0 +1,14 @@
+{
+  "id": "20261206-055126-f468fa",
+  "semver": "patch",
+  "opprettet": "2026-12-06T05:51:26Z",
+  "sammendrag": "Grunnlaget for innlogging med engangskode på e-post",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i hvordan du logger inn ennå. Innloggingen med en kode på e-post er gjort klar i bakgrunnen, og tas i bruk i senere trinn."
+  ],
+  "utenVarsel": true
+}

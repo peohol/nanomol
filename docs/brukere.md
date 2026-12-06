@@ -5,6 +5,11 @@ gjøre skal endres. Den kliniske delen av appen berøres ikke av noe her.
 
 ## Kort fortalt
 
+> **Innlogging med engangskode på e-post er under innføring**
+> ([#731](https://github.com/peohol/nanomol/issues/731)). Utformingen,
+> modusene og overgangen står i [innlogging.md](innlogging.md). Teksten under
+> beskriver innloggingen med passord, som gjelder til modusen er `kode`.
+
 OUSFAR er lukket. Det finnes ingen registrering, ingen «glemt passord»-lenke
 og ingen e-post i det hele tatt. En systemarkitekt eller en lokal
 administrator oppretter kontoen direkte i fagmiljøet hen administrerer, og gir

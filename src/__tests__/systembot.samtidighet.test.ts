@@ -22,7 +22,6 @@ import { lagStrukturdatabase, Okt, psql, SERVER, slettDatabaser } from './hjelp/
 
 const MAPPE = resolve(__dirname, '../../supabase/migrations')
 const fil = (navn: string) => readFileSync(resolve(MAPPE, readdirSync(MAPPE).find((f) => f.endsWith(`_${navn}.sql`))!), 'utf8')
-const MIGRASJONEN = fil('systembot')
 
 const KONTO = {
   bot: '00000000-0000-4000-8000-0000000000b1',
@@ -65,6 +64,13 @@ const OPPSETT = /* sql */ `
   ;
   commit;
 `
+
+/**
+ * Migrasjonen kjørte i produksjonen før vakten på auth.users (#731) kom. Vakten
+ * slipper bare gjennom en ny adresse databasen selv har slått på for kontoen,
+ * så det gjøres her, i migrasjonens transaksjon.
+ */
+const MIGRASJONEN = `select set_config('nanomol.epostendring', '${KONTO.bot}', true);\n${fil('systembot')}`
 
 /** En innstilling for kontoens medarbeider, slik kalenderkommandoene lagrer den: tilgangslåsen og oppsettet delt først. */
 const KALENDERENDRING = /* sql */ `

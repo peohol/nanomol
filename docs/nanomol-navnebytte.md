@@ -778,9 +778,10 @@ ikke (§3.4). En rapport i dette dokumentet (nytt avsnitt) med:
 ## 7. Samordning med innlogging med engangskode på e-post
 
 Innlogging med en kode på e-post for alle (tiltak 7e i
-`docs/s4-pilotplan.md`) ble valgt 15.11.2026 og venter på at avsenderdomenet
-er avklart. Det er satt på vent og gjenopptas ikke av navnebyttet. Det
-navnebyttet avgjør, er rekkefølgen:
+`docs/s4-pilotplan.md`) ble valgt 15.11.2026. **Peder bestilte den
+06.12.2026** ([#731](https://github.com/peohol/nanomol/issues/731)), etter
+navnebyttet; gjennomføringen står i [innlogging.md](innlogging.md). Det
+navnebyttet avgjorde, var rekkefølgen:
 
 - **Ingen forutsetning:** byttet (N3) går med passordinnloggingen som i
   dag, på begge adressene (§9). Med så få brukere er en ny innlogging
