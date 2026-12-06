@@ -30,9 +30,11 @@ vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
 // Planlagte oppgaver er bare for systemarkitektene (D8); databasen svarer i appen.
 const systemarkitekt = vi.hoisted(() => ({ verdi: true }))
 vi.mock('../auth/systemrolle', () => ({ useSystemarkitekt: () => systemarkitekt.verdi }))
-const ideerMedNytt = vi.hoisted(() => ({ antall: 0, feiler: false }))
+// `hent` overstyrer svaret, for tester som styrer når hver sjekk svarer.
+const ideerMedNytt = vi.hoisted(() => ({ antall: 0, feiler: false, hent: null as null | (() => Promise<number>) }))
 vi.mock('../ideer/api', () => ({
   hentIdeerMedNytt: async () => {
+    if (ideerMedNytt.hent) return ideerMedNytt.hent()
     if (ideerMedNytt.feiler) throw new Error('Nettverket svarte ikke.')
     return ideerMedNytt.antall
   },
@@ -794,6 +796,17 @@ const DATAKILDER_I_ORDEN: Datakildeleser = {
   hentNa: vi.fn(),
 }
 
+/** Et svar testen selv bestemmer når kommer, og om det lykkes. */
+function utsatt<T>() {
+  let lykkes!: (verdi: T) => void
+  let feiler!: (feil: Error) => void
+  const svar = new Promise<T>((ja, nei) => {
+    lykkes = ja
+    feiler = nei
+  })
+  return { svar, lykkes, feiler }
+}
+
 /** Hovedmenyen slik appen setter den sammen: menyen, og vinduene den åpner under Apputvikling og Administrasjon. */
 function Hovedmeny({ admin, grupper = {} }: { admin?: Parameters<typeof Administrasjon>[0]; grupper?: Partial<Gruppekilde> }) {
   return (
@@ -1034,6 +1047,58 @@ describe('hovedmenyen', () => {
     }
   })
 
+  it('lar ikke en eldre idésjekk som svarer sist, overskrive den nyere: verken med et gammelt tall eller med en feil', async () => {
+    ideerMedNytt.antall = 2
+    try {
+      render(<Hovedmeny />)
+      await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Nytt: Nye kommentarer på 2 idéer.'))
+      // To sjekker er i gang; idéen leses, og den nyere svarer først.
+      const eldre = utsatt<number>()
+      const feilende = utsatt<number>()
+      const svar = [eldre.svar, feilende.svar, Promise.resolve(0)]
+      ideerMedNytt.hent = () => svar.shift() ?? Promise.resolve(0)
+      const { meldIdeSett } = await import('../components/ideer/idevisning')
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'))
+        meldIdeSett()
+        meldIdeSett()
+      })
+      await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
+      await act(async () => {
+        eldre.lykkes(2)
+        feilende.feiler(new Error('Nettverket svarte ikke.'))
+        await Promise.allSettled([eldre.svar, feilende.svar])
+      })
+      expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen')
+      expect(hjornet(menyknapp())).toEqual([])
+    } finally {
+      ideerMedNytt.antall = 0
+      ideerMedNytt.hent = null
+    }
+  })
+
+  it('lar ikke en idésjekk som svarer etter utloggingen, sette tallet for neste bruker', async () => {
+    const { idestatus, INGEN_IDESTATUS } = await import('../components/ideer/idevisning')
+    for (const utfall of ['lykkes', 'feiler'] as const) {
+      const sjekken = utsatt<number>()
+      ideerMedNytt.hent = () => sjekken.svar
+      try {
+        const { unmount } = render(<Hovedmeny />)
+        await act(async () => undefined)
+        // Logget ut mens sjekken er i gang: laget forsvinner.
+        unmount()
+        await act(async () => {
+          if (utfall === 'lykkes') sjekken.lykkes(3)
+          else sjekken.feiler(new Error('Nettverket svarte ikke.'))
+          await Promise.allSettled([sjekken.svar])
+        })
+        expect(idestatus.les()).toEqual(INGEN_IDESTATUS)
+      } finally {
+        ideerMedNytt.hent = null
+      }
+    }
+  })
+
   it('viser begge artene samtidig, i flere grener, og det som venter andre steder på «Tilbake» når menyen åpnes på et undernivå', async () => {
     const gruppe = { id: 'g', navn: 'G', beskrivelse: '', art: 'tverrfaglig' as const, status: 'aktiv' as const, fagmiljo: null }
     const invitasjon = { gruppe, invitert_kl: '2026-11-14T00:00:00Z', invitert_av: null }
@@ -1257,5 +1322,35 @@ describe('hovedmenyen', () => {
     await userEvent.click(within(liste).getByRole('button', { name: /^Datakilder/ }))
     act(() => datakildepanel.lukk?.())
     await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
+  })
+
+  it('lar ikke en eldre administrasjonssjekk som svarer sist, bringe tilbake en håndtert sak eller gjøre den nyere til en feil', async () => {
+    const naa = new Date().toISOString()
+    // Bare det redaktørvarselet ser på: en faglig sak med anbefaling, som venter på beslutning.
+    const sak = { id: '5', fase: 'beslutning', alvor: 'faglig', prove: false, anbefaling: { valg: 'behold', begrunnelse: 'Syntetisk.', av: 'Claude' }, valg: [] } as unknown as Fagsak
+    const forste = utsatt<Redaktoroversikt>()
+    const eldre = utsatt<Redaktoroversikt>()
+    const feilende = utsatt<Redaktoroversikt>()
+    const svar = [forste.svar, eldre.svar, feilende.svar]
+    const les = vi.fn(() => svar.shift() ?? Promise.resolve<Redaktoroversikt>({ saker: [], teknisk: 'normal', sist_kontrollert_kl: naa }))
+    render(<Hovedmeny admin={{ fagsaker: { les, beslutt: vi.fn() } }} />)
+    await waitFor(() => expect(les).toHaveBeenCalledOnce(), { timeout: 3000 })
+    await act(async () => forste.lykkes({ saker: [sak], teknisk: 'normal', sist_kontrollert_kl: naa }))
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Én faglig sak venter på beslutning.'))
+
+    // Saken besluttes. To sjekker er i gang, og den nyeste svarer først: ingenting venter.
+    const liste = await administrasjonen(await apneMenyen())
+    await userEvent.click(within(liste).getByRole('button', { name: /^Datakilder/ }))
+    act(() => datakildepanel.lukk?.())
+    act(() => datakildepanel.lukk?.())
+    act(() => datakildepanel.lukk?.())
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
+    await act(async () => {
+      eldre.lykkes({ saker: [sak], teknisk: 'normal', sist_kontrollert_kl: naa })
+      feilende.feiler(new Error('Nettverket svarte ikke.'))
+      await Promise.allSettled([eldre.svar, feilende.svar])
+    })
+    expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen')
+    expect(hjornet(menyknapp())).toEqual([])
   })
 })

@@ -3,6 +3,7 @@ import { klient } from '../../auth/klient'
 import { kanGiRedaktoransvar, useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { kilderSomBorSesOver, lagDatakildeleser, type Datakildeleser } from '../../datakilder/status'
+import { useBareNyeste } from '../../hooks/useBareNyeste'
 import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
 import { useErLedig, useNaarLedig } from '../../hooks/useNaarLedig'
 import { senere } from '../../oppdatering/senere'
@@ -25,6 +26,12 @@ const Kurateringsoversikt = senere(() => import('../kuratering/Utgavelister'), '
 const Kildeovervaking = senere(() => import('./Kildeovervaking'), 'Kildeovervaking')
 const Verktoysperrer = senere(() => import('./Verktoysperrer'), 'Verktoysperrer')
 
+interface Tilsyn {
+  meldinger: string[]
+  feilet: boolean
+}
+const INTET_TILSYN: Tilsyn = { meldinger: [], feilet: false }
+
 /**
  * Det som bør ses over, sjekket som idéene ser etter nye kommentarer: når
  * appen er åpnet og ledig, når fanen åpnes, jevnlig og når et vindu lukkes.
@@ -34,17 +41,27 @@ const Verktoysperrer = senere(() => import('./Verktoysperrer'), 'Verktoysperrer'
  * Neste sjekk prøver igjen.
  */
 function useTilsyn(admin: boolean, hent: () => Promise<string[]>) {
-  const [svar, setSvar] = useState<{ meldinger: string[]; feilet: boolean }>({ meldinger: [], feilet: false })
+  const [svar, setSvar] = useState<Tilsyn>(INTET_TILSYN)
   // Første sjekk venter til appen er vist og ledig: markøren er ingen grunn
   // til å konkurrere med det brukeren skal se først.
   const ledig = useErLedig()
+  // Bare den nyeste sjekken teller: en eldre som kommer sist, skal verken
+  // bringe tilbake en sak som er håndtert eller gjøre en vellykket sjekk til en feil.
+  const { start, forkast } = useBareNyeste()
   const sjekk = useCallback(() => {
     if (!admin || !ledig) return
+    const gjelder = start()
     hent().then(
-      (meldinger) => setSvar({ meldinger, feilet: false }),
-      () => setSvar((forrige) => ({ ...forrige, feilet: true })),
+      (meldinger) => gjelder() && setSvar({ meldinger, feilet: false }),
+      () => gjelder() && setSvar((forrige) => ({ ...forrige, feilet: true })),
     )
-  }, [admin, ledig, hent])
+  }, [admin, ledig, hent, start])
+  // Uten rettighetene (også etter at de er tatt fra en) gjelder ingenting som var sjekket eller er i gang.
+  useEffect(() => {
+    if (admin) return
+    forkast()
+    setSvar(INTET_TILSYN)
+  }, [admin, forkast])
   useJevnligSjekk(sjekk)
   return { ...svar, sjekk }
 }

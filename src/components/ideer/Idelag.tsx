@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useSystemarkitekt } from '../../auth/systemrolle'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { useBareNyeste } from '../../hooks/useBareNyeste'
 import { useJevnligSjekk } from '../../hooks/useJevnligSjekk'
 import { hentIdeerMedNytt } from '../../ideer/api'
 import { oppfriskVarsler } from '../../varsler/api'
@@ -37,12 +38,16 @@ export function Idelag() {
   // Nøkkelen er den gamle fra idéknappen i toppmenyen, så et åpent vindu overlever oppdateringen.
   const [vindu, setVindu] = useBevart<Vindu>('ideknapp', null)
   const systemarkitekt = useSystemarkitekt()
+  // Bare den nyeste sjekken teller, og ingen etter at laget er borte (utlogging):
+  // en eldre sjekk som kommer sist, skal ikke bringe tilbake et tall som er sett.
+  const { start } = useBareNyeste()
   const sjekkNytt = useCallback(() => {
+    const gjelder = start()
     hentIdeerMedNytt().then(
-      (antall) => idestatus.sett({ antall, feilet: false }),
-      () => idestatus.sett({ ...idestatus.les(), feilet: true }),
+      (antall) => gjelder() && idestatus.sett({ antall, feilet: false }),
+      () => gjelder() && idestatus.sett({ ...idestatus.les(), feilet: true }),
     )
-  }, [])
+  }, [start])
   useJevnligSjekk(sjekkNytt)
   // Å se en idé fjerner markøren med en gang, også fra en annen enhet ved neste sjekk.
   useEffect(() => lyttEtterIdeSett(sjekkNytt), [sjekkNytt])

@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useBareNyeste } from './useBareNyeste'
 import { useJevnligSjekk } from './useJevnligSjekk'
 
 /**
@@ -30,8 +31,7 @@ export function useKontoensSvarMedSjekk<T>(
   const [svar, setSvar] = useState<{ bruker: string; verdi: T } | null>(null)
   // Kontoen den siste hentingen feilet for, så en feil for én konto ikke henger ved den neste.
   const [feiletFor, setFeiletFor] = useState<string | null>(null)
-  // Nummeret på det siste som ble bedt om; eldre svar forkastes.
-  const siste = useRef(0)
+  const { start, forkast } = useBareNyeste()
   const ta = useCallback(
     (verdi: T) =>
       setSvar((forrige) =>
@@ -43,25 +43,25 @@ export function useKontoensSvarMedSjekk<T>(
   )
   const sett = useCallback(
     (verdi: T) => {
-      siste.current += 1
+      forkast()
       setFeiletFor(null)
       ta(verdi)
     },
-    [ta],
+    [ta, forkast],
   )
   const sjekk = useCallback(() => {
-    const denne = (siste.current += 1)
+    const gjelder = start()
     hent().then(
       (verdi) => {
-        if (denne !== siste.current) return
+        if (!gjelder()) return
         setFeiletFor(null)
         ta(verdi)
       },
       () => {
-        if (denne === siste.current) setFeiletFor(bruker)
+        if (gjelder()) setFeiletFor(bruker)
       },
     )
-  }, [hent, ta, bruker])
+  }, [hent, ta, bruker, start])
   useJevnligSjekk(sjekk)
   const kjent = svar !== null && svar.bruker === bruker
   return { verdi: kjent ? svar.verdi : ingen, kjent, feilet: feiletFor === bruker, sjekk, sett }
