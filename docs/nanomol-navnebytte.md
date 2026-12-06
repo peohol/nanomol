@@ -2,8 +2,10 @@
 
 **Status:** gjennomført. N0 (kartlegging og plan), N1 (kode og navn), N2
 (domenet) og N3 (begge adressene) 05.12.2026, N4 (interne navn) 05.–06.12 og
-N5 (sluttkontroll, §15) 06.12.2026. Gjenstår bare overleveringene til
-Verktøy (#722) og Fag (#723), som eierne tar i sitt eget tempo. **Bindende presisering
+N5 (sluttkontroll, §15) 06.12.2026. Gjenstår: overleveringene til
+Verktøy (#722) og Fag (#723), som eierne tar i sitt eget tempo, og
+systemarkitektenes eget etterarbeid med prosjektene i Claude og ChatGPT
+(§10 punkt 4, status i §15.3). Ingen av dem hindrer at byttet er gjennomført. **Bindende presisering
 05.12.2026 (#720):** begge adressene, `https://nanomol.no` og
 `https://ousfar.vercel.app`, er inntil videre fullverdige innganger til appen,
 uten videresending mellom dem, fordi Helse Sør-Østs sikkerhetssystemer
@@ -74,8 +76,8 @@ De viktigste funnene, som justerer planen i #720:
 8. **Engangskode på e-post har ventet på avsenderdomenet**, og det er nå
    `nanomol.no`. Alle 15 kontoene har i dag en intern, syntetisk e-postadresse
    (`<brukernavn>@auth.ousfar.invalid`) og ingen ekte; Supabase har ingen
-   egen e-postleverandør satt opp. Innlogging med kode er en egen oppgave som
-   fortsatt er satt på vent, og den er ingen forutsetning for navnebyttet
+   egen e-postleverandør satt opp. Innlogging med kode er en egen oppgave, bestilt
+   av Peder 06.12.2026 (#731), og den er ingen forutsetning for navnebyttet
    (§7).
 
 **Byttet kan gjøres i løpet av en helg** (avgrensningen i §5): kode og navn
@@ -106,7 +108,8 @@ Fra #720, gjentatt her fordi de styrer klassifiseringen:
 - **Gammel adresse beholdes under vår kontroll**, for alltid, og er inntil
   videre en fullverdig inngang til appen (§9).
 - **Pausede oppgaver** (#615, #656, PR #654, og innloggingsarbeidet som ble
-  satt på vent 15.11.2026) gjenopptas ikke av navnebyttet.
+  satt på vent 15.11.2026) gjenopptas ikke av navnebyttet. Engangskoden er
+  siden bestilt som egen oppgave 06.12.2026 (#731).
 
 Hver forekomst er klassifisert som:
 
@@ -786,9 +789,10 @@ ikke (§3.4). En rapport i dette dokumentet (nytt avsnitt) med:
 ## 7. Samordning med innlogging med engangskode på e-post
 
 Innlogging med en kode på e-post for alle (tiltak 7e i
-`docs/s4-pilotplan.md`) ble valgt 15.11.2026 og venter på at avsenderdomenet
-er avklart. Det er satt på vent og gjenopptas ikke av navnebyttet. Det
-navnebyttet avgjør, er rekkefølgen:
+`docs/s4-pilotplan.md`) ble valgt 15.11.2026 og ventet på at avsenderdomenet
+var avklart. **Status 06.12.2026:** Peder har bestilt den som en egen
+oppgave (#731). Den er ikke en del av navnebyttet og gjennomføres ikke her.
+Det navnebyttet avgjør, er rekkefølgen:
 
 - **Ingen forutsetning:** byttet (N3) går med passordinnloggingen som i
   dag, på begge adressene (§9). Med så få brukere er en ny innlogging
@@ -811,9 +815,9 @@ navnebyttet avgjør, er rekkefølgen:
   bruker-ID og medlemskap bevares i begge.
 
 **Anbefaling:** navnebyttet gjennomføres i helgen uten engangskoden.
-Engangskoden gjenopptas bare etter en uttrykkelig bestilling; Supabase
-Auths adressefelt (`site_url`, tillatte omdirigeringer) settes til
-`nanomol.no` i den oppgaven.
+Engangskoden gjenopptas bare etter en uttrykkelig bestilling (gitt 06.12.2026,
+#731); Supabase Auths adressefelt (`site_url`, tillatte omdirigeringer)
+settes til `nanomol.no` i den oppgaven.
 
 ---
 
@@ -889,7 +893,7 @@ hans tur.
 ## 11. Avgjørelser for Peder
 
 Ingen avgjørelse trengs for å gjennomføre byttet. Engangskoden er en egen
-oppgave som fortsatt er satt på vent (§7). En eventuell senere
+oppgave, bestilt av Peder 06.12.2026 (#731, §7). En eventuell senere
 videresending fra den gamle adressen er Peders egen beslutning, først når
 `nanomol.no` er bekreftet tilgjengelig fra OUS-PC-ene (§9). Tekniske valg tar
 agentene.
@@ -960,9 +964,12 @@ PR-ene i navnebyttet slått sammen (#721, #724, #725, #726, #727). Alt under er
 
 **Resultat: navnebyttet er fullført.** Appen heter Nanomol overalt der Dev
 eier teksten, begge adressene er fulle innganger, og ingen data, tilganger,
-kliniske regler eller jobber er endret av byttet. Det som gjenstår, eies av
-Verktøy og Fag og er overlevert (#722, #723). Én gammel feil uten sammenheng
-med byttet ble funnet underveis og er meldt som #730.
+kliniske regler eller jobber er endret av byttet. Det som gjenstår, er
+tekstene Verktøy og Fag eier (overlevert i #722 og #723) og systemarkitektenes
+eget etterarbeid med prosjektene i Claude og ChatGPT (15.3); ingen av delene
+hindrer byttet. Ikke prøvd etter byttet: innlogging på nytt (A1) og en faktisk
+levering av et push-varsel (15.1). Én gammel feil uten sammenheng med byttet
+ble funnet underveis og er meldt som #730.
 
 ### 15.1 Kontrollpunktene
 
@@ -974,7 +981,7 @@ med byttet ble funnet underveis og er meldt som #730.
 | Brukere og fagmiljøer | 15 kontoer (alle med den interne adressen, ingen utestengt), 15 profiler, 3 fagmiljøer, 18 medlemskap, 5 gruppemedlemskap. Ingen av de to migrasjonene i byttet rører disse tabellene; de endrer bare tekst i databasefunksjoner og `public.funksjoner.beskrivelse` | Uendret |
 | Installasjon og oppdatering | Manifestet sier Nanomol, med `id` og `start_url` `./` på begge adressene, så installasjoner hører til adressen de ble laget på (§8). Fanetittelen er «Nanomol» | OK |
 | Lokal lagring | Ingen lagringsnøkkel (`localStorage`, IndexedDB, `ousfar-mellomlager`, `far:*`) er endret i `89f0021..d41396b` | Uendret |
-| Push | 1 abonnement i produksjonen, det samme som i N3, urørt. Varseltittelen er Nanomol; den interne taggen `ousfar` står | OK |
+| Push | 1 abonnement i produksjonen, det samme som i N3, urørt. Varseltittelen er Nanomol; den interne taggen `ousfar` står; tjenestearbeideren for varslene er lik på begge adressene, og A3 (manifest og tjenestearbeider) er prøvd i N3. En faktisk levering av et push-varsel ende til ende er **ikke** prøvd etter byttet | OK, med begrensningen |
 | Direktelenker | Gjenkjennes fra begge produksjonsadressene; lenker til brukerne følger adressen de er på. Testene for direktelenker er grønne, og A2 er prøvd på begge adressene i N3 | OK |
 | Kliniske verktøy | Ingen endring i `src/verktoy/` eller `src/data/verktoy/`; i `src/components/verktoy/` bare fanetittelen (felles hjelper). Fingeravtrykkene og godkjenningene er dermed uendret. Alle 44 testfilene for verktøyene er grønne | Uendret output |
 | Kurator og kontrollør | Kurateringskøen (OIDC) kjørt planlagt 06.12 kl. 01.16, grønn. Agentendepunktene og MCP-endepunktet avviser uten nøkkel likt på begge adressene (N3-etterkontrollen) | OK |
@@ -1005,7 +1012,7 @@ med byttet ble funnet underveis og er meldt som #730.
   1). Resten er historikk, stabile identifikatorer og Verktøys og Fags
   områder (§3.3, §3.5, §3.6).
 
-### 15.3 Overleveringene
+### 15.3 Overleveringene og etterarbeidet
 
 | Issue | Eier | Status 06.12 |
 | --- | --- | --- |
@@ -1016,14 +1023,32 @@ Begge står videre som egne oppgaver hos eierne. Ingen av dem hindrer at #720
 lukkes, og ingen av dem haster: den gamle adressen og det gamle reponavnet
 virker.
 
+**Systemarkitektenes etterarbeid** (§6 N4 punkt 3, §10 punkt 4): gi de fire
+Claude-prosjektene og de fire ChatGPT-prosjektene nytt navn, lime inn
+instruksene fra `docs/prosjektinstrukser.md` og velge repoet
+`peohol/nanomol`, både Peder og Max for sine.
+
+| Del | Status 06.12 |
+| --- | --- |
+| Peders Claude-prosjekt Nanomol Dev | Verifisert: prosjektet heter Nanomol Dev, instruksene som lastes i tråden er de nye (prosjektnavn og repo), og repoet `peohol/nanomol` er valgt |
+| Peders Claude-prosjekter Fag, Verktøy og Personal | Ikke verifisert: utenfor det agenten i Dev kan se |
+| Peders fire ChatGPT-prosjekter | Ikke verifisert: utenfor agentenes innsyn |
+| Max' prosjekter i Claude og ChatGPT | Ikke verifisert: utenfor agentenes innsyn |
+
+Dette er menneskelig etterarbeid som hver systemarkitekt gjør selv. Det
+hindrer ikke at navnebyttet er gjennomført: et prosjekt med det gamle navnet
+virker, fordi GitHub sender det gamle reponavnet videre.
+
 ### 15.4 Bevisst beholdt
 
 Alt i §3.3 og §3.6 står, og i tillegg:
 
 - protokollteksten «Du har ikke lenger et aktivt medlemskap i OUSFAR.» på
   serveren, varig (§3.4);
-- Vercel-domenet `ousfar.vercel.app` og `/api/*` der, for alltid, som full
-  inngang til appen (§9);
+- Vercel-domenet `ousfar.vercel.app` og `/api/*` der, permanent. Adressen er
+  full inngang til appen inntil Peder uttrykkelig beslutter noe annet etter
+  bekreftet tilgang fra OUS-PC-ene; en senere videresending av brukertrafikken
+  er ikke utelukket, men `/api/*` sendes aldri videre (§9);
 - OIDC-publikummet `ousfar`, hemmelighets- og variabelnavnene `OUSFAR_*`,
   etikettene og kontrollnavnet «Prosjektansvar»;
 - Supabase Auths adressefelt og den interne e-postadressen
