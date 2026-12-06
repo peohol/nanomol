@@ -190,6 +190,45 @@ describe('senere', () => {
     vi.restoreAllMocks()
   })
 
+  it('gir også en kastet null eller undefined videre til feilgrensen, i stedet for en tom visning', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    for (const verdi of [null, undefined]) {
+      const Side = senere(
+        async () => ({
+          Side: () => {
+            throw verdi
+          },
+        }),
+        'Side',
+      )
+      // En grense som også fanger verdier som ikke er sanne.
+      const fanget: unknown[] = []
+      class Fanger extends Component<{ children: ReactNode }, { feilet: boolean }> {
+        override state = { feilet: false }
+        static getDerivedStateFromError() {
+          return { feilet: true }
+        }
+        override componentDidCatch(feil: unknown) {
+          fanget.push(feil)
+        }
+        override render() {
+          return this.state.feilet ? <p>fanget</p> : this.props.children
+        }
+      }
+      render(
+        <Fanger>
+          <Suspense fallback={<p>laster</p>}>
+            <Side />
+          </Suspense>
+        </Fanger>,
+      )
+      expect(await screen.findByText('fanget')).toBeTruthy()
+      expect(fanget).toEqual([verdi])
+      cleanup()
+    }
+    vi.restoreAllMocks()
+  })
+
   it('husker ikke en forhåndslasting som feilet: neste forsøk henter på nytt', async () => {
     const hent = vi.fn().mockRejectedValueOnce(new Error('nett nede')).mockResolvedValue(modul())
     const Side = senere(hent as () => Promise<ReturnType<typeof modul>>, 'Side')

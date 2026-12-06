@@ -39,9 +39,12 @@ export type Senerekomponent<C extends Komponent> = ComponentType<ComponentProps<
   forhandslast: () => Promise<void>
 }
 
-/** Feilen en visning ventet på, til den er vist; én for hver komponent fra {@link senere}. */
+/**
+ * Lastefeilen en visning ventet på, til den er vist; én for hver komponent fra
+ * {@link senere}. `null` er ingen husket feil (en kastet `null` er aldri husket).
+ */
 interface Husket {
-  feil: unknown
+  feil: Lastefeil | null
 }
 
 /**
@@ -59,7 +62,7 @@ class Feilvakt extends Component<{ husket: Husket; children: ReactNode }, { fang
 
   override componentDidCatch(feil: unknown) {
     const { husket } = this.props
-    if (husket.feil === feil) husket.feil = null
+    if (erHusket(husket, feil)) husket.feil = null
     this.forceUpdate()
   }
 
@@ -68,10 +71,13 @@ class Feilvakt extends Component<{ husket: Husket; children: ReactNode }, { fang
     if (!fanget) return this.props.children
     // Feilen er ennå ikke vist: vakten vises tom (ingen ser det, React gir den
     // videre før skjermen tegnes), og glemmer den da.
-    if (fanget.feil === this.props.husket.feil) return null
+    if (erHusket(this.props.husket, fanget.feil)) return null
     throw fanget.feil
   }
 }
+
+/** Sant bare når `feil` er lastefeilen som er husket, aldri for en kastet `null` eller `undefined`. */
+const erHusket = (husket: Husket, feil: unknown) => husket.feil !== null && feil === husket.feil
 
 /**
  * Komponenten `navn` fra modulen `hent` gir, hentet første gang den vises.
@@ -100,7 +106,7 @@ export function senere<M extends Record<K, Komponent>, K extends keyof M & strin
     // Suspense viser ventefeltet til koden er hentet, og prøver så igjen.
     throw last().then(
       () => undefined,
-      (grunn: unknown) => {
+      (grunn: Lastefeil) => {
         husket.feil = grunn
       },
     )
