@@ -406,16 +406,6 @@
   margin-left: var(--rom-1);
 }
 
-/* Prikken for det brukeren ikke har sett: på kortet og på
-   idéknappen (plassert i `toppmeny.css`). */
-.nyprikk {
-  flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
-  background: var(--aksent);
-  border-radius: 50%;
-}
-
 .idekort__tal[data-nytt] {
   color: var(--aksent);
 }

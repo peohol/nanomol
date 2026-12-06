@@ -412,17 +412,6 @@
   padding: 0 var(--rom-6);
 }
 
-/* Noe nytt bak knappen (som i hovedmenyen): prikken fra `ideer.css`, i hjørnet av knappen. */
-.toppmeny__prikk {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 0.75rem;
-  height: 0.75rem;
-  border: var(--kant-tykk) solid var(--flate-bunn);
-  pointer-events: none;
-}
-
 /* --- Bjella ---------------------------------------------------------------------
    Tallet for uleste varsler (`Varselknapp`) i hjørnet av knappen, med en ring
    i bakgrunnsfargen så det skiller seg fra ikonet. */

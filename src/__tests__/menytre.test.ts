@@ -12,7 +12,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { fagmeny, stoffsok, type Fagkilder } from '../components/meny/fagmeny'
-import { folgSti, gjeldendeUnder, nyttINiva, nyttUnder, punktene, rensNiva, type Menyniva, type Menypunkt } from '../components/meny/menytre'
+import { oppfolging, usett } from '../components/markor/markering'
+import { folgSti, gjeldendeUnder, markeringerINiva, markeringerUtenfor, markeringerVed, punktene, rensNiva, type Menyniva, type Menypunkt } from '../components/meny/menytre'
 import { STOFFREGISTERDATA, byggStoffregister } from '../domain/stoffregister'
 import type { Rute } from '../domain/rute'
 import { VERKTOY } from '../verktoy/register'
@@ -59,16 +60,45 @@ describe('menytreet', () => {
     expect(folgSti(rot, []).map((n) => n.punkt?.id)).toEqual([undefined])
   })
 
-  it('samler det nye under et valg, og merker veien ned til siden brukeren står på', () => {
+  it('samler markeringene under et valg, med den korte teksten over der de ble utløst, og merker veien ned til siden brukeren står på', () => {
     const rot = niva(
-      lenke('egen', { nytt: 'én ny invitasjon' }),
-      under('app', [lenke('ideer', { nytt: 'nye kommentarer' }), under('dypt', [lenke('x', { nytt: 'en sak', gjeldende: true })])]),
+      lenke('egen', { markeringer: [oppfolging('1 invitasjon venter på svar')] }),
+      under('app', [
+        lenke('ideer', { markeringer: [usett('Nye kommentarer på 2 idéer')] }),
+        under('dypt', [lenke('x', { markeringer: [oppfolging('FEST og PubChem bør ses over', '2 datakilder bør ses over')], gjeldende: true })]),
+      ]),
     )
     const app = punktene(rot)[1]!
-    expect(nyttUnder(app)).toEqual(['nye kommentarer', 'en sak'])
-    expect(nyttINiva(rot)).toEqual(['én ny invitasjon', 'nye kommentarer', 'en sak'])
+    const dypt = punktene(app.undermeny!)[1]!
+    // Ved valget selv står den spesifikke teksten.
+    expect(markeringerVed(punktene(dypt.undermeny!)[0]!).map((m) => m.tekst)).toEqual(['FEST og PubChem bør ses over'])
+    // Over det står den korte.
+    expect(markeringerVed(dypt).map((m) => m.tekst)).toEqual(['2 datakilder bør ses over'])
+    expect(markeringerVed(app)).toEqual([usett('Nye kommentarer på 2 idéer'), oppfolging('2 datakilder bør ses over')])
+    expect(markeringerINiva(rot).map((m) => m.tekst)).toEqual(['1 invitasjon venter på svar', 'Nye kommentarer på 2 idéer', '2 datakilder bør ses over'])
     expect(gjeldendeUnder(app)).toBe(true)
     expect(gjeldendeUnder(punktene(rot)[0]!)).toBe(false)
+  })
+
+  it('finner det som venter andre steder enn på nivået brukeren står på, uansett dybde', () => {
+    const rot = niva(
+      lenke('grupper', { markeringer: [oppfolging('1 invitasjon venter på svar')] }),
+      under('fag', [under('register', [lenke('stoff')]), lenke('verktoy', { markeringer: [usett('Nytt verktøy')] })]),
+      under('admin', [lenke('datakilder', { markeringer: [oppfolging('FEST bør ses over')] })]),
+    )
+    expect(markeringerUtenfor(rot, [])).toEqual([])
+    // I Administrasjon: invitasjonen og verktøyet, ikke datakilden som står på nivået.
+    expect(markeringerUtenfor(rot, ['admin']).map((m) => m.tekst)).toEqual(['1 invitasjon venter på svar', 'Nytt verktøy'])
+    // To nivåer ned i Fag: også søsknene på nivåene imellom.
+    expect(markeringerUtenfor(rot, ['fag', 'register']).map((m) => m.tekst)).toEqual(['1 invitasjon venter på svar', 'FEST bør ses over', 'Nytt verktøy'])
+    // Et nivå uten noe andre steder.
+    const alene = niva(under('a', [lenke('b', { markeringer: [usett('her')] })]))
+    expect(markeringerUtenfor(alene, ['a'])).toEqual([])
+  })
+
+  it('skjuler markeringene sammen med valget, så bare det brukeren har tilgang til gir markører', () => {
+    const rot = rensNiva(niva(lenke('synlig'), lenke('skjult', { vis: false, markeringer: [oppfolging('hemmelig')] }), under('tom', [lenke('borte', { vis: false, markeringer: [usett('borte')] })])))
+    expect(markeringerINiva(rot)).toEqual([])
   })
 })
 

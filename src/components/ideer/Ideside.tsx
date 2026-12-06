@@ -20,6 +20,7 @@ import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Forfatterbilde, Forfatternavn, useForfatterkontekst } from '../traad/Forfatterkontekst'
 import { Gruppeoppgavestatusmerke, Kategorimerke } from './Merker'
+import { meldIdeSett } from './idevisning'
 import { Kommentartraad, type Fremheving, type Kommentarkanal } from '../traad/Kommentartraad'
 import { Kopilenkeknapp } from '../direktelenker/Kopilenkeknapp'
 import { Hjerteknapp, Idehandling, Slettknapp, Tidspunkt } from '../traad/Smadeler'
@@ -113,7 +114,10 @@ export function Ideside({
     void hent().then((hentet) => {
       if (!hentet) return
       setSistSett((forrige) => (forrige === undefined ? hentet.sist_sett : forrige))
-      void merkIdeSett(hentet).then(() => onSett?.(), () => undefined)
+      void merkIdeSett(hentet).then(() => {
+        meldIdeSett()
+        onSett?.()
+      }, () => undefined)
     })
     // `onSett` følger ikke med: idéen merkes sett én gang per henting.
     // eslint-disable-next-line react-hooks/exhaustive-deps
