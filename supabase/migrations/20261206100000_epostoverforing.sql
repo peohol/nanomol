@@ -63,7 +63,7 @@ declare
   ny text := intern.epost_normalisert(epost);
   gammel text;
 begin
-  if not intern.epost_er_gyldig(ny) then
+  if not public.epost_er_gyldig(ny) then
     raise exception 'Skriv inn en gyldig e-postadresse.' using errcode = '22023';
   end if;
 
@@ -138,7 +138,7 @@ as $$
   select k.id, k.username, k.gammel, k.ny,
     case
       when k.gammel <> k.username || '@' || public.intern_auth_domene() then 'den interne adressen svarer ikke til brukernavnet'
-      when not intern.epost_er_gyldig(k.ny) then 'adressen er ikke gyldig'
+      when not public.epost_er_gyldig(k.ny) then 'adressen er ikke gyldig'
       when coalesce(k.email_change, '') <> '' then 'kontoen har en adresseendring som venter'
       when exists (select 1 from auth.users o where lower(o.email) = k.ny and o.id <> k.id) then 'adressen er i bruk av en annen konto'
       when exists (select 1 from public.kontoreservasjoner r where r.epost = k.ny) then 'adressen er reservert for en ny konto'
