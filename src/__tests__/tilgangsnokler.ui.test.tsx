@@ -19,7 +19,7 @@ const tilstand = vi.hoisted(() => ({
   kan: true,
   stotte: 'ja' as 'ja' | 'nettleser' | 'adresse',
   nokler: [] as Tilgangsnokkel[],
-  loggInnMedTilgangsnokkel: vi.fn(async (_husk: boolean): Promise<string | null> => null),
+  loggInnMedTilgangsnokkel: vi.fn(async (_husk: boolean, _signal?: AbortSignal): Promise<string | null> => null),
   leggTil: vi.fn(async (): Promise<unknown> => 'fersk'),
   giNavn: vi.fn(async (_id: string, _navn: string): Promise<string | null> => null),
   fjern: vi.fn(async (_id: string): Promise<string | null> => null),
@@ -80,7 +80,38 @@ describe('innloggingssiden', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('E-postadresse'))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Hold meg innlogget på denne enheten' }))
     await userEvent.click(screen.getByRole('button', { name: 'Logg inn med tilgangsnøkkel' }))
-    expect(tilstand.loggInnMedTilgangsnokkel).toHaveBeenCalledWith(true)
+    expect(tilstand.loggInnMedTilgangsnokkel).toHaveBeenCalledWith(true, expect.any(AbortSignal))
+  })
+
+  it('holder koden, passordet og «Hold meg innlogget» stille mens enheten spør, og avbryter forsøket når siden forsvinner', async () => {
+    tilstand.modus = 'overgang'
+    let svar: (melding: string | null) => void = () => undefined
+    tilstand.loggInnMedTilgangsnokkel.mockImplementationOnce(() => new Promise((ok) => (svar = ok)))
+    const { unmount } = render(<Innlogging />)
+    await userEvent.click(screen.getByRole('button', { name: 'Logg inn med tilgangsnøkkel' }))
+    const venter = screen.getByRole('button', { name: 'Venter på enheten …' }) as HTMLButtonElement
+    expect(venter.disabled).toBe(true)
+    for (const navn of ['Send engangskode', 'Logg inn med passord i stedet']) {
+      expect((screen.getByRole('button', { name: navn }) as HTMLButtonElement).disabled, navn).toBe(true)
+    }
+    expect((screen.getByRole('checkbox', { name: 'Hold meg innlogget på denne enheten' }) as HTMLInputElement).disabled).toBe(true)
+    expect((screen.getByLabelText('E-postadresse') as HTMLInputElement).readOnly).toBe(true)
+    // Et forsinket svar etter at siden er borte, endrer ingenting.
+    const signal = tilstand.loggInnMedTilgangsnokkel.mock.calls[0]![1]!
+    unmount()
+    expect(signal.aborted).toBe(true)
+    svar(NOKKELMELDING.avbrutt)
+  })
+
+  it('slipper skjemaet igjen når enheten har svart', async () => {
+    let svar: (melding: string | null) => void = () => undefined
+    tilstand.loggInnMedTilgangsnokkel.mockImplementationOnce(() => new Promise((ok) => (svar = ok)))
+    render(<Innlogging />)
+    await userEvent.click(screen.getByRole('button', { name: 'Logg inn med tilgangsnøkkel' }))
+    svar(NOKKELMELDING.avbrutt)
+    await screen.findByRole('alert')
+    expect((screen.getByRole('button', { name: 'Send engangskode' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: 'Logg inn med tilgangsnøkkel' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('viser meldingen når nøkkelen ikke virket, og lar engangskoden stå', async () => {

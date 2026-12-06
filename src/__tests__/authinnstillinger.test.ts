@@ -10,7 +10,17 @@ import { describe, expect, it } from 'vitest'
 import { AVSENDER, EMNE, KODELENGDE, KODELEVETID_SEKUNDER, KROK, NY_KODE_ETTER_SEKUNDER, erHelKode, renKode } from '@delt/engangskode'
 import { KANONISK_ADRESSE, PRODUKSJONSADRESSER } from '@delt/identitet'
 import { NOKKELDOMENE, NOKKELOPPRINNELSER, LOKALT_NOKKELDOMENE } from '@delt/tilgangsnokkel'
-import { EPOSTTYPER, KROKINNSTILLINGER, MALFIL, NOKKELINNSTILLINGER, avvik, lesMal, onskedeInnstillinger } from '../drift/authInnstillinger'
+import {
+  EPOSTTYPER,
+  KROKINNSTILLINGER,
+  MALFIL,
+  NOKKELINNSTILLINGER,
+  avvik,
+  lesMal,
+  nokkelhindring,
+  onskedeInnstillinger,
+  valgteInnstillinger,
+} from '../drift/authInnstillinger'
 
 const ROT = join(__dirname, '../..')
 const oppsett = readFileSync(join(ROT, 'supabase/config.toml'), 'utf8')
@@ -77,6 +87,20 @@ describe('det lokale oppsettet og produksjonen', () => {
     expect(verdi('auth.passkey', 'enabled')).toBe('true')
     expect(verdi('auth.webauthn', 'rp_id')).toBe(LOKALT_NOKKELDOMENE)
     expect(verdi('auth.webauthn', 'rp_display_name')).toBe(NOKKELINNSTILLINGER.webauthn_rp_display_name)
+  })
+
+  it('slår bare på tilgangsnøklene sammen med kroken, og krever at den er på i Auth', () => {
+    expect(valgteInnstillinger({}, mal)).toEqual(onsket)
+    expect(valgteInnstillinger({ krok: true }, mal)).toEqual({ ...onsket, ...KROKINNSTILLINGER })
+    // Kontrollen etter endringen krever da også kroken.
+    expect(valgteInnstillinger({ tilgangsnokler: true }, mal)).toEqual({ ...onsket, ...KROKINNSTILLINGER, ...NOKKELINNSTILLINGER })
+    const krokPaa = { ...KROKINNSTILLINGER }
+    expect(nokkelhindring(krokPaa, false)).toBeNull()
+    expect(nokkelhindring({ ...krokPaa, hook_custom_access_token_enabled: false }, false)).toMatch(/kroken er ikke på/i)
+    expect(nokkelhindring({ ...krokPaa, hook_custom_access_token_uri: 'pg-functions://postgres/public/annen_krok' }, false)).toMatch(/kroken er ikke på/i)
+    expect(nokkelhindring({}, false)).toMatch(/kroken er ikke på/i)
+    // Slås kroken på i samme kjøring, er det i orden.
+    expect(nokkelhindring({}, true)).toBeNull()
   })
 
   it('sender fra Nanomol gjennom Resend, uten nøkkelen', () => {

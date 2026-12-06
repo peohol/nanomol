@@ -15,6 +15,7 @@
 import { createBrowserClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { sporetFetch } from './aktivitet'
+import { medNokkelgodkjenning } from './nokkelgodkjenning'
 import { APPNAVN } from '@delt/identitet'
 import { begrensUtlogging, erUtlopt, glemOkten, kakelager, kakevalg, laasFornyelse, lagretKonto, tidTilUtlop, velgHusk } from './oktlagring'
 
@@ -43,8 +44,9 @@ const klienten: SupabaseClient | null =
         cookieOptions: kakevalg(sikker()),
         cookies: kakelager(document),
         // Lasteindikatoren viser når appen henter noe (`aktivitet.ts`).
-        // Og den lokale låsen ved grensen for en økt uten «husk».
-        global: { fetch: begrensUtlogging(laasFornyelse(sporetFetch, () => oktenErUtlopt())) },
+        // Og den lokale låsen ved grensen for en økt uten «husk», og
+        // godkjenningen av en ny tilgangsnøkkel (`nokkelgodkjenning.ts`).
+        global: { fetch: begrensUtlogging(laasFornyelse(medNokkelgodkjenning(sporetFetch), () => oktenErUtlopt())) },
         auth: {
           // Ingenting i innloggingen går gjennom adressefeltet, så
           // URL-gjenkjenning er slått av.

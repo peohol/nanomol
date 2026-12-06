@@ -14,6 +14,7 @@ import { normaliserEpost } from '@delt/epost'
 import { kodefeil } from './api'
 import { KODEMELDING, NOKKELMELDING } from './meldinger'
 import { erKonfigurert, huskOkten, klient } from './klient'
+import { GODKJENNINGSFEIL } from './nokkelgodkjenning'
 import { sidevisningsoppslag } from './sidevisningsoppslag'
 
 export { NOKKELMELDING }
@@ -77,10 +78,14 @@ export function useTilbyrTilgangsnokkel(): boolean {
   return pilot.useVerdi(false) === true && nokkelstotte() === 'ja'
 }
 
-/** Logger inn med en tilgangsnøkkel på enheten. Gir en melding til brukeren når det ikke gikk. */
-export async function loggInnMedTilgangsnokkel(husk: boolean): Promise<string | null> {
+/**
+ * Logger inn med en tilgangsnøkkel på enheten. Gir en melding til brukeren
+ * når det ikke gikk, og ingenting når forsøket ble avbrutt (`signal`).
+ */
+export async function loggInnMedTilgangsnokkel(husk: boolean, signal?: AbortSignal): Promise<string | null> {
   huskOkten(husk)
-  const { error } = await klient().auth.signInWithPasskey()
+  const { error } = await klient().auth.signInWithPasskey({ options: { signal } })
+  if (signal?.aborted) return null
   return error ? nokkelfeil(error) : null
 }
 
@@ -116,8 +121,9 @@ export function rensNokkelnavn(raatekst: string): string | null {
 /**
  * Legger til en ny tilgangsnøkkel for den innloggede. Databasen åpner
  * registreringen bare etter en fersk innlogging med kode eller nøkkel
- * (`apne_nokkelregistrering`); ellers er svaret `'fersk'`, og appen ber om en
- * ny kode først.
+ * (`apne_nokkelregistrering`), og den ferske økten godkjenner nøkkelen
+ * enheten lager før Auth lagrer den (`nokkelgodkjenning.ts`). Er innloggingen
+ * ikke fersk, er svaret `'fersk'`, og appen ber om en ny kode først.
  */
 export async function leggTilTilgangsnokkel(): Promise<{ nokkel: Tilgangsnokkel } | { feil: string } | 'fersk'> {
   const apning = await klient().rpc('apne_nokkelregistrering')
@@ -126,6 +132,7 @@ export async function leggTilTilgangsnokkel(): Promise<{ nokkel: Tilgangsnokkel 
     return { feil: apning.error.code === '42501' ? NOKKELMELDING.ikkeForKontoen : NOKKELMELDING.ikkeLagtTil }
   }
   const { data, error } = await klient().auth.registerPasskey()
+  if (error?.code === GODKJENNINGSFEIL.fersk) return 'fersk'
   if (error || !data) return { feil: nokkelfeil(error ?? {}, 'registrering') }
   return { nokkel: { id: data.id, friendly_name: data.friendly_name, created_at: data.created_at } }
 }
@@ -138,9 +145,13 @@ export async function giNokkelNavn(id: string, raatekst: string): Promise<string
   return error ? 'Navnet ble ikke lagret. Prøv igjen.' : null
 }
 
-/** Fjerner en nøkkel. Den kan ikke lenger brukes til å logge inn. */
+/**
+ * Fjerner en nøkkel. Den kan ikke lenger brukes til å logge inn, og de andre
+ * innloggingene som ble gjort med tilgangsnøkkel på kontoen, avsluttes;
+ * denne står (`public.fjern_tilgangsnokkel`).
+ */
 export async function fjernTilgangsnokkel(id: string): Promise<string | null> {
-  const { error } = await klient().auth.passkey.delete({ passkeyId: id })
+  const { error } = await klient().rpc('fjern_tilgangsnokkel', { nokkel: id })
   return error ? 'Nøkkelen ble ikke fjernet. Prøv igjen.' : null
 }
 

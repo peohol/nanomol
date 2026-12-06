@@ -10,7 +10,12 @@
  *  2. på mobilen, innlogget med passord (ikke fersk nok), kreves en ny
  *     engangskode før nøkkel nummer to legges til;
  *  3. innlogging med nøkkel, med og uten «Hold meg innlogget»; «Logg ut»;
- *  4. en fjernet nøkkel kan ikke lenger logge inn, men den andre kan;
+ *  3b. en eldre økt (passord) på samme konto får ikke lagt til sin egen
+ *     nøkkel mens en fersk økt holder på, rett mot Auth og API-et;
+ *  4. en fjernet nøkkel kan ikke lenger logge inn, og mobilen som fortsatt
+ *     var innlogget med en tilgangsnøkkel, blir logget ut (økten slettes, og
+ *     den kan verken fornyes eller godkjenne en ny nøkkel); PC-en som fjernet
+ *     den, er fortsatt innlogget;
  *  5. serveren håndhever avgrensningen: andre brukere får ingen nøkler
  *     (verken i appen eller rett mot Auth), piloten av og en tilbaketrukket
  *     systemarkitektrolle stenger nøkkelinnloggingen, og engangskoden
@@ -24,8 +29,10 @@
  *
  *   npx vite-node src/__tests__/qa/tilgangsnokkelflyt.ts
  */
+import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { combineChunks, stringFromBase64URL } from '@supabase/ssr'
 import { join } from 'node:path'
 import { HUSK_KAKE } from '../../auth/oktlagring'
 import { NOKKELMELDING } from '../../auth/meldinger'
@@ -47,6 +54,14 @@ const MOBIL = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch:
 const KODEPAUSE_MS = 61_000
 const GRUNN = 'QA: tilgangsnøkler'
 
+/** Det Auth har logget de siste minuttene (beholderen i det lokale oppsettet, `supabase/config.toml`). */
+function authlogg(): string {
+  const prosjekt = /^project_id = "(.+)"$/m.exec(readFileSync('supabase/config.toml', 'utf8'))?.[1]
+  return execFileSync('docker', ['logs', '--since', '3m', `supabase_auth_${prosjekt}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+}
+/** Avslaget fra vakten på Auths nøkkeltabell (20261206190000_tilgangsnokler.sql). */
+const VAKTAVSLAG = 'En ny tilgangsnøkkel krever en fersk innlogging i Nanomol.'
+
 const BILDER = process.env.QA_BILDER
 async function bilde(side: Pw, navn: string) {
   if (!BILDER) return
@@ -58,6 +73,21 @@ function settPilot(s: Status, paa: boolean) {
   lokalSql(s, `select set_config('ousfar.tilgangsgrunn', '${GRUNN}', false); update intern.tilgangsnokkel_pilot set paa = ${paa};`)
 }
 const antallNokler = (s: Status, bruker: string) => Number(lokalSql(s, `select count(*) from auth.webauthn_credentials where user_id = '${bruker}'`))
+
+interface Okt {
+  access_token: string
+  refresh_token: string
+}
+
+/** Økten appen har lagret i informasjonskapslene (delt i `.0`, `.1` … når den er lang). */
+async function lagretOkt(k: Pw): Promise<Okt> {
+  const kaker = (await k.cookies()) as { name: string; value: string }[]
+  const navn = kaker.find((c) => /^sb-.+-auth-token(\.0)?$/.test(c.name))?.name.replace(/\.0$/, '')
+  if (!navn) throw new Error('Fant ingen lagret økt.')
+  const verdi = await combineChunks(navn, (n) => kaker.find((c) => c.name === n)?.value)
+  if (!verdi) throw new Error('Fant ingen lagret økt.')
+  return JSON.parse(verdi.startsWith('base64-') ? stringFromBase64URL(verdi.slice('base64-'.length)) : verdi) as Okt
+}
 
 /** En virtuell nøkkelring på siden, med brukerbekreftelse (fingeravtrykk/PIN) og som svarer av seg selv. */
 async function nokkelring(side: Pw) {
@@ -106,6 +136,24 @@ async function main(): Promise<void> {
     const nokkelknapp = (side: Pw) => side.getByRole('button', { name: 'Logg inn med tilgangsnøkkel' })
     const synlig = (l: Pw): Promise<boolean> => l.waitFor({ timeout: 15_000 }).then(() => true, () => false)
     const varsel = (side: Pw, tekst: string) => side.getByText(tekst).waitFor({ timeout: 20_000 })
+    /** Et kall rett mot Auth eller API-et med et tilgangstoken, uten appen (og uten å fornye økten). */
+    const kall = async (sti: string, token: string, kropp: unknown = {}) => {
+      const svar = await fetch(`${s.API_URL}${sti}`, {
+        method: 'POST',
+        headers: { apikey: s.PUBLISHABLE_KEY, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(kropp),
+      })
+      const tekst = await svar.text()
+      return { status: svar.status, data: (tekst ? JSON.parse(tekst) : null) as Record<string, any> | null }
+    }
+    const nokkeloekter = () =>
+      lokalSql(
+        s,
+        `select coalesce(string_agg(s.id::text, ',' order by s.id), '') from auth.sessions s
+         where s.user_id = '${sa}' and exists (select 1 from auth.mfa_amr_claims c where c.session_id = s.id and c.authentication_method = 'passkey')`,
+      )
+        .split(',')
+        .filter(Boolean)
 
     let sisteKode = 0
     const medKode = async (side: Pw, adresse: string) => {
@@ -202,6 +250,12 @@ async function main(): Promise<void> {
     await bilde(mobil.side, 'nokler-mobil')
     await lukkPanel(mobil.side)
     await loggUt(mobil.side)
+    // Mobilen logger inn med sin nøkkel og blir værende innlogget.
+    await nokkelknapp(mobil.side).click()
+    await ventInnlogget(mobil.side)
+    const mobiloekter = nokkeloekter()
+    krev(mobiloekter.length === 1, 'mobil: innlogget med sin egen nøkkel')
+    const mobilokt = await lagretOkt(mobil.k)
 
     // 3. Innlogging med nøkkel på PC-en, uten og med «Hold meg innlogget».
     await loggUt(pc.side)
@@ -219,28 +273,64 @@ async function main(): Promise<void> {
     await ventInnlogget(pc.side)
     kaker = (await pc.k.cookies()) as { name: string; value: string; expires: number }[]
     krev(kaker.find((c) => c.name === HUSK_KAKE)?.value === '1', 'PC: «Hold meg innlogget» gjelder også nøkkelinnlogging')
-    // En nøkkelinnlogging er fersk nok til en ny nøkkel uten kode (her: samme enhet, avvist av enheten).
+
+    // 3b. En eldre økt på samme konto (passord) mens den ferske (PC-en) holder på.
     {
-      const { data } = await anonym(s).auth.signInWithPassword({ email: epost, password: passord })
-      const brukerklient = anonym(s)
-      await brukerklient.auth.setSession(data.session!)
-      const { error } = await brukerklient.rpc('apne_nokkelregistrering')
-      krev(error?.code === '28000', 'en passordøkt er ikke fersk nok til å åpne for en ny nøkkel (serveren)')
+      const { data, error } = await anonym(s).auth.signInWithPassword({ email: epost, password: passord })
+      if (error) throw error
+      const eldre = data.session!.access_token
+      const fersk = (await lagretOkt(pc.k)).access_token
+      krev((await kall('/rest/v1/rpc/apne_nokkelregistrering', eldre)).data?.code === '28000', 'eldre økt: ikke fersk nok til å åpne for en ny nøkkel')
+      krev((await kall('/rest/v1/rpc/apne_nokkelregistrering', fersk)).status === 200, 'fersk økt (nøkkelinnlogging på PC-en): åpner for en ny nøkkel')
+      // Åpningen gjelder kontoen, så Auth gir også den eldre økten en utfordring …
+      const valg = await kall('/auth/v1/passkeys/registration/options', eldre)
+      krev(valg.status === 200 && typeof valg.data?.challenge_id === 'string', 'eldre økt: Auth gir en utfordring mens åpningen står')
+      // … og en enhet lager nøkkelen (en ny, virtuell nøkkelring).
+      const angriper = await apne(PC)
+      const nokkel = (await angriper.side.evaluate(async (alternativer: any) => {
+        const publicKey = (PublicKeyCredential as any).parseCreationOptionsFromJSON(alternativer.publicKey ?? alternativer)
+        const ny = (await navigator.credentials.create({ publicKey })) as any
+        return ny.toJSON()
+      }, valg.data!.options)) as { id: string }
+      krev((await angriper.ring.antall()) === 1, 'eldre økt: enheten har laget en nøkkel')
+      const godkjent = await kall('/rest/v1/rpc/godkjenn_tilgangsnokkel', eldre, { utfordring: valg.data!.challenge_id, nokkel: nokkel.id })
+      krev(godkjent.data?.code === '28000', 'eldre økt: får ikke godkjent sin egen nøkkel')
+      const lagret = await kall('/auth/v1/passkeys/registration/verify', eldre, { challenge_id: valg.data!.challenge_id, credential: nokkel })
+      krev(lagret.status >= 400 && antallNokler(s, sa) === 2, `eldre økt: Auth lagrer ikke nøkkelen rett mot API-et (HTTP ${lagret.status})`)
+      krev(authlogg().includes(VAKTAVSLAG), 'eldre økt: det er vakten i databasen som stopper nøkkelen (Auths logg)')
+      await angriper.k.close()
+      lokalSql(s, `delete from intern.nokkelregistreringer where bruker_id = '${sa}'`)
     }
 
-    // 4. PC-en fjerner mobilnøkkelen; den kan ikke lenger logge inn.
+    // 4. PC-en fjerner mobilnøkkelen; mobilen, som er innlogget med den, logges ut.
+    const pcokt = nokkeloekter().filter((id) => !mobiloekter.includes(id))
+    krev(pcokt.length === 1, 'PC: innlogget med tilgangsnøkkel, i en egen økt')
+    krev((await kall('/rest/v1/rpc/apne_nokkelregistrering', mobilokt.access_token)).status === 200, 'mobil: nøkkeløkten er fersk nok til en ny nøkkel før fjerningen')
+    lokalSql(s, `delete from intern.nokkelregistreringer where bruker_id = '${sa}'`)
     panel = await apnePanel(pc.side)
     await panel.getByText('Mobilen', { exact: true }).waitFor()
     const mobilrad = panel.locator('.nokler__rad', { hasText: 'Mobilen' })
     await mobilrad.getByRole('button', { name: 'Fjern' }).click()
     await panel.getByRole('button', { name: 'Fjern nøkkelen' }).click()
-    await panel.getByText('Nøkkelen er fjernet.', { exact: false }).waitFor()
+    await panel.getByText('Nøkkelen er fjernet, og innlogginger med tilgangsnøkkel på andre enheter er avsluttet.').waitFor()
     krev(antallNokler(s, sa) === 1, 'PC: nøkkelen er fjernet i Auth')
     krev(
-      lokalSql(s, `select count(*) from public.tilgangslogg where bruker_id = '${sa}' and handling = 'tilgangsnokkel.delete'`) === '1',
-      'fjerningen er ført i tilgangsloggen',
+      lokalSql(s, `select count(*) from public.tilgangslogg where bruker_id = '${sa}' and handling = 'tilgangsnokkel.delete' and grunn = 'Fjernet av brukeren' and aktor = '${sa}'`) === '1',
+      'fjerningen er ført i tilgangsloggen, med brukeren og grunnen',
     )
+    krev(nokkeloekter().join() === pcokt.join(), 'mobil: nøkkeløkten er avsluttet; PC-ens egen nøkkeløkt står')
+    {
+      const svar = await fetch(`${s.API_URL}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: { apikey: s.PUBLISHABLE_KEY, 'content-type': 'application/json' },
+        body: JSON.stringify({ refresh_token: mobilokt.refresh_token }),
+      })
+      krev(svar.status >= 400, `mobil: økten kan ikke fornyes (HTTP ${svar.status})`)
+    }
+    krev((await kall('/rest/v1/rpc/apne_nokkelregistrering', mobilokt.access_token)).data?.code === '28000', 'mobil: et token fra den avsluttede økten kan ikke åpne for en ny nøkkel')
     await lukkPanel(pc.side)
+    krev((await pc.side.getByRole('button', { name: /^Kontoen din/ }).count()) === 1, 'PC: fortsatt innlogget')
+    await loggUt(mobil.side)
     await nokkelknapp(mobil.side).click()
     await varsel(mobil.side, NOKKELMELDING.ukjentNokkel)
     krev((await mobil.side.getByLabel('E-postadresse').count()) === 1, 'mobil: en fjernet nøkkel gir ikke innlogging, og meldingen viser veien videre')

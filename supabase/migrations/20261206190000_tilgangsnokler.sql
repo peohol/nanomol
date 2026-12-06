@@ -13,16 +13,17 @@
 --  * Kroken før hvert tilgangstoken slipper en innlogging med tilgangsnøkkel
 --    (`passkey`) gjennom bare for dem, og bare så lenge piloten står på; det
 --    gjelder også når en slik økt fornyes. Alt annet i kroken er som før.
---  * En ny nøkkel krever en fersk innlogging med engangskode (eller med en
---    nøkkel) de siste ti minuttene, og en postkasse som er bekreftet med en
---    kode: appen åpner registreringen (`public.apne_nokkelregistrering`), og
---    vaktene på `auth.webauthn_challenges` og `auth.webauthn_credentials`
---    avviser en registrering uten den, også direkte mot Auth-API-et. Åpningen
---    gir nøyaktig én registreringsutfordring, innen ett minutt, og nøkkelen
---    lagres bare når nettopp den utfordringen er brukt opp. Auth sier ikke
---    til databasen hvilken økt som ber om utfordringen, så åpningen kan ikke
---    bindes til økten selv; se docs/tilgangsnokler.md (Restrisiko).
---  * Ny og fjernet nøkkel føres i tilgangsloggen.
+--  * En ny nøkkel krever en fersk innlogging (`intern.fersk_innlogging`:
+--    engangskode eller nøkkel de siste ti minuttene, en økt som fortsatt
+--    finnes, adressen kontoen har nå og en postkasse bekreftet med en kode).
+--    Appen åpner registreringen (`public.apne_nokkelregistrering`), og den
+--    ferske økten godkjenner nøyaktig den nøkkelen enheten lagde
+--    (`public.godkjenn_tilgangsnokkel`) før Auth lagrer den. Vaktene på
+--    `auth.webauthn_challenges` og `auth.webauthn_credentials` avviser en
+--    registrering uten åpning og godkjenning, også direkte mot Auth-API-et.
+--    Auth gjør selve WebAuthn-kontrollen som før.
+--  * Ny og fjernet nøkkel føres i tilgangsloggen. En fjernet nøkkel avslutter
+--    kontoens andre innlogginger med tilgangsnøkkel.
 --  * Ny e-postadresse fjerner alle nøklene til kontoen, som den trekker
 --    tilbake kodene og sletter øktene (docs/innlogging.md).
 --
@@ -137,30 +138,11 @@ grant execute on function public.kan_bruke_tilgangsnokler() to authenticated;
 comment on function public.kan_bruke_tilgangsnokler() is
   '#736: om den innloggede kan legge til og bruke tilgangsnøkler nå (piloten på, systemarkitekt).';
 
--- --- Åpningen for en ny nøkkel ------------------------------------------------------
+-- --- Fersk innlogging, åpningen og godkjenningen ------------------------------------
 
--- En åpning per konto, for den adressen kontoen hadde da den ble gitt. Den
--- gir én registreringsutfordring før `utloper_kl` (ett minutt; appen ber om
--- den med en gang), og utfordringen bindes til den (`utfordring_id`).
--- Nøkkelen lagres bare når den utfordringen er brukt opp, og åpningen
--- forsvinner med den. `okt_id` er økten som bestod ferskhetskravet, og føres
--- i loggen med nøkkelen.
-create table intern.nokkelregistreringer (
-  bruker_id uuid primary key references auth.users (id) on delete cascade,
-  epost text not null,
-  okt_id uuid,
-  apnet_kl timestamptz not null default now(),
-  utloper_kl timestamptz not null,
-  utfordring_id uuid
-);
-
-comment on table intern.nokkelregistreringer is
-  'Åpne registreringer av en ny tilgangsnøkkel etter en fersk innlogging (#736). Ingen nøkler eller koder lagres her.';
-
-revoke all on intern.nokkelregistreringer from public, anon, authenticated, service_role;
-
--- Hvor fersk innloggingen må være, og hvor lenge åpningen står. Det samme som
--- i supabase/functions/_delt/tilgangsnokkel.ts (src/__tests__/tilgangsnokler.test.ts).
+-- Hvor fersk innloggingen må være, og hvor lenge åpningen og godkjenningen
+-- står (appen bruker dem med en gang). Det samme som i
+-- supabase/functions/_delt/tilgangsnokkel.ts (src/__tests__/tilgangsnokler.test.ts).
 create function intern.nokkelregistrering_frister()
 returns table (fersk interval, apen interval)
 language sql
@@ -170,13 +152,85 @@ as $$ select interval '10 minutes', interval '1 minute' $$;
 
 revoke all on function intern.nokkelregistrering_frister() from public, anon, authenticated, service_role;
 
--- Åpner registreringen av en ny tilgangsnøkkel for den innloggede. Krever:
---  * at kontoen kan bruke tilgangsnøkler (piloten, systemarkitekt);
---  * at postkassen er bekreftet med en kode (`intern.epost_bekreftet`);
---  * en innlogging med engangskode (`otp`) eller tilgangsnøkkel (`passkey`)
---    de siste ti minuttene, lest av `amr` i tokenet for denne økten. En gammel
---    økt som bare er fornyet, er ikke nok: da sier svaret 28000, og appen ber
---    om en ny kode.
+-- Om tokenet i kallet kommer fra en fersk innlogging på kontoen slik den er
+-- nå: en innlogging med engangskode (`otp`) eller tilgangsnøkkel (`passkey`)
+-- de siste ti minuttene (`amr`), en økt som fortsatt finnes og ikke er
+-- utløpt, adressen i tokenet er kontoens adresse nå, og postkassen er
+-- bekreftet med en kode. En gammel økt som bare er fornyet, en passordøkt, en
+-- avsluttet økt eller et token fra før en adresseendring holder ikke.
+create function intern.fersk_innlogging(bruker uuid, krav jsonb)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select fersk_innlogging.bruker is not null
+    and intern.epost_bekreftet(fersk_innlogging.bruker)
+    and exists (
+      select 1 from auth.users u
+      where u.id = fersk_innlogging.bruker
+        and lower(u.email) = lower(krav ->> 'email')
+    )
+    and (krav ->> 'session_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and exists (
+      select 1 from auth.sessions s
+      where s.id = (krav ->> 'session_id')::uuid
+        and s.user_id = fersk_innlogging.bruker
+        and (s.not_after is null or s.not_after > now())
+    )
+    and exists (
+      select 1
+      from jsonb_array_elements(
+        case when jsonb_typeof(krav -> 'amr') = 'array' then krav -> 'amr' else '[]'::jsonb end
+      ) a
+      where a ->> 'method' in ('otp', 'passkey')
+        and jsonb_typeof(a -> 'timestamp') = 'number'
+        and to_timestamp((a ->> 'timestamp')::double precision)
+          >= now() - (select f.fersk from intern.nokkelregistrering_frister() f)
+    )
+$$;
+
+revoke all on function intern.fersk_innlogging(uuid, jsonb) from public, anon, authenticated, service_role;
+
+-- Åpningen: én per konto, i ett minutt, for adressen kontoen har. Den slipper
+-- Auths registreringsutfordring gjennom (vakt 1), så enheten først spør etter
+-- fingeren eller PIN-koden når innloggingen er fersk. Den gir ingen nøkkel
+-- alene: det krever godkjenningen under.
+create table intern.nokkelregistreringer (
+  bruker_id uuid primary key references auth.users (id) on delete cascade,
+  epost text not null,
+  apnet_kl timestamptz not null default now(),
+  utloper_kl timestamptz not null
+);
+
+comment on table intern.nokkelregistreringer is
+  'Åpne registreringer av en ny tilgangsnøkkel etter en fersk innlogging (#736). Ingen nøkler eller koder lagres her.';
+
+revoke all on intern.nokkelregistreringer from public, anon, authenticated, service_role;
+
+-- Godkjenningen: den ferske økten godkjenner nøyaktig den nøkkelen (ID-en)
+-- enheten nettopp lagde, for den utfordringen Auth ga. Nøkkelen lagres bare
+-- med en slik godkjenning (vakt 2). En annen økt på kontoen kan ikke godkjenne
+-- noe uten selv å være fersk, og kjenner ikke ID-en.
+create table intern.nokkelgodkjenninger (
+  bruker_id uuid primary key references auth.users (id) on delete cascade,
+  epost text not null,
+  okt_id uuid not null,
+  utfordring_id uuid not null,
+  nokkel_id bytea not null,
+  godkjent_kl timestamptz not null default now(),
+  utloper_kl timestamptz not null
+);
+
+comment on table intern.nokkelgodkjenninger is
+  'Nøkkelen (bare ID-en) en fersk økt har godkjent for registrering (#736). Ingen hemmeligheter lagres her.';
+
+revoke all on intern.nokkelgodkjenninger from public, anon, authenticated, service_role;
+
+-- Åpner registreringen av en ny tilgangsnøkkel for den innloggede. Svarer
+-- 42501 når kontoen ikke kan bruke nøkler, og 28000 når innloggingen ikke er
+-- fersk; da ber appen om en ny kode.
 create function public.apne_nokkelregistrering()
 returns timestamptz
 language plpgsql
@@ -187,8 +241,6 @@ as $$
 declare
   bruker uuid := (select auth.uid());
   krav jsonb := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
-  frister record;
-  fersk boolean;
   adresse text;
   utloper timestamptz;
 begin
@@ -196,32 +248,16 @@ begin
   if bruker is null or not intern.kan_bruke_tilgangsnokler(bruker) then
     raise exception 'Tilgangsnøkler er ikke slått på for kontoen din.' using errcode = '42501';
   end if;
-  if not intern.epost_bekreftet(bruker) then
-    raise exception 'Logg inn med en engangskode på e-post først.' using errcode = '28000';
-  end if;
-
-  select * into frister from intern.nokkelregistrering_frister();
-  select exists (
-    select 1
-    from jsonb_array_elements(
-      case when jsonb_typeof(krav -> 'amr') = 'array' then krav -> 'amr' else '[]'::jsonb end
-    ) a
-    where a ->> 'method' in ('otp', 'passkey')
-      and jsonb_typeof(a -> 'timestamp') = 'number'
-      and to_timestamp((a ->> 'timestamp')::double precision) >= now() - frister.fersk
-  ) into fersk;
-  if not fersk then
+  select lower(u.email) into adresse from auth.users u where u.id = bruker for key share;
+  if not intern.fersk_innlogging(bruker, krav) then
     raise exception 'Bekreft at det er deg med en ny engangskode.' using errcode = '28000';
   end if;
 
-  select lower(u.email) into adresse from auth.users u where u.id = bruker for key share;
-  utloper := now() + frister.apen;
-  -- En ny åpning erstatter den forrige, også en utfordring den har gitt.
-  insert into intern.nokkelregistreringer as r (bruker_id, epost, okt_id, utloper_kl)
-  values (bruker, adresse, case when (krav ->> 'session_id') ~* '^[0-9a-f-]{36}$' then (krav ->> 'session_id')::uuid end, utloper)
+  utloper := now() + (select f.apen from intern.nokkelregistrering_frister() f);
+  insert into intern.nokkelregistreringer as r (bruker_id, epost, utloper_kl)
+  values (bruker, adresse, utloper)
   on conflict (bruker_id) do update
-    set epost = excluded.epost, okt_id = excluded.okt_id, apnet_kl = now(),
-        utloper_kl = excluded.utloper_kl, utfordring_id = null;
+    set epost = excluded.epost, apnet_kl = now(), utloper_kl = excluded.utloper_kl;
   return utloper;
 end;
 $$;
@@ -230,38 +266,94 @@ revoke all on function public.apne_nokkelregistrering() from public, anon, authe
 grant execute on function public.apne_nokkelregistrering() to authenticated;
 
 comment on function public.apne_nokkelregistrering() is
-  '#736: åpner registreringen av en ny tilgangsnøkkel for den innloggede (én utfordring innen ett minutt), etter en fersk innlogging.';
+  '#736: åpner registreringen av en ny tilgangsnøkkel for den innloggede i ett minutt, etter en fersk innlogging.';
+
+-- Godkjenner nøkkelen enheten nettopp lagde (`nokkel`: ID-en, base64url, slik
+-- nettleseren gir den), for registreringsutfordringen Auth ga (`utfordring`).
+-- Kalles av appen rett før svaret sendes til Auth (`src/auth/nokkelgodkjenning.ts`).
+-- Samme krav som åpningen, og utfordringen må være kontoens, gjelde en ny
+-- nøkkel og ikke være utløpt.
+create function public.godkjenn_tilgangsnokkel(utfordring uuid, nokkel text)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  bruker uuid := (select auth.uid());
+  krav jsonb := nullif(current_setting('request.jwt.claims', true), '')::jsonb;
+  adresse text;
+  id bytea;
+begin
+  perform intern.krev_aktivt_medlemskap();
+  if bruker is null or not intern.kan_bruke_tilgangsnokler(bruker) then
+    raise exception 'Tilgangsnøkler er ikke slått på for kontoen din.' using errcode = '42501';
+  end if;
+  select lower(u.email) into adresse from auth.users u where u.id = bruker for key share;
+  if not intern.fersk_innlogging(bruker, krav) then
+    raise exception 'Bekreft at det er deg med en ny engangskode.' using errcode = '28000';
+  end if;
+  if not exists (
+    select 1 from auth.webauthn_challenges c
+    where c.id = godkjenn_tilgangsnokkel.utfordring
+      and c.user_id = bruker
+      and c.challenge_type = 'registration'
+      and c.expires_at > now()
+  ) then
+    raise exception 'Utfordringen gjelder ikke lenger. Prøv igjen.' using errcode = '42501';
+  end if;
+  if nokkel is null or length(nokkel) not between 16 and 1366 or nokkel !~ '^[A-Za-z0-9_-]+$' then
+    raise exception 'Ugyldig nøkkel.' using errcode = '22023';
+  end if;
+  id := decode(
+    rpad(translate(nokkel, '-_', '+/'), (length(nokkel) + 3) / 4 * 4, '='),
+    'base64'
+  );
+
+  insert into intern.nokkelgodkjenninger as g (bruker_id, epost, okt_id, utfordring_id, nokkel_id, utloper_kl)
+  values (
+    bruker, adresse, (krav ->> 'session_id')::uuid, godkjenn_tilgangsnokkel.utfordring, id,
+    now() + (select f.apen from intern.nokkelregistrering_frister() f)
+  )
+  on conflict (bruker_id) do update
+    set epost = excluded.epost, okt_id = excluded.okt_id, utfordring_id = excluded.utfordring_id,
+        nokkel_id = excluded.nokkel_id, godkjent_kl = now(), utloper_kl = excluded.utloper_kl;
+end;
+$$;
+
+revoke all on function public.godkjenn_tilgangsnokkel(uuid, text) from public, anon, authenticated, service_role;
+grant execute on function public.godkjenn_tilgangsnokkel(uuid, text) to authenticated;
+
+comment on function public.godkjenn_tilgangsnokkel(uuid, text) is
+  '#736: den ferske økten godkjenner nøkkelen enheten nettopp lagde, før Auth lagrer den.';
 
 -- --- Vaktene på Auths egne tabeller -------------------------------------------------
 
 -- 1. Utfordringen til en ny nøkkel: Auth lager den før nettleseren spør etter
---    nøkkelen. Den tar åpningen i bruk (én utfordring per åpning, innen
---    fristen, for adressen kontoen har nå). Uten en ledig åpning stopper det
---    her, før brukeren blir bedt om fingeren eller PIN-koden.
+--    nøkkelen. Uten en åpen åpning stopper det her, før brukeren blir bedt om
+--    fingeren eller PIN-koden. Innloggingens utfordring slipper alltid; den
+--    gir ingenting alene. Nye kontoer med nøkkel (`signup`) finnes ikke.
 create function intern.vokt_nokkelutfordring()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  bundet boolean;
 begin
   if new.challenge_type = 'authentication' then
     return new;
   end if;
-  if new.challenge_type = 'registration' and intern.kan_bruke_tilgangsnokler(new.user_id) then
-    update intern.nokkelregistreringer r
-    set utfordring_id = new.id
-    from auth.users u
-    where r.bruker_id = new.user_id
-      and u.id = r.bruker_id
-      and r.epost = lower(u.email)
-      and r.utfordring_id is null
-      and r.utloper_kl > now()
-    returning true into bundet;
-  end if;
-  if bundet is null then
+  if new.challenge_type is distinct from 'registration'
+    or not intern.kan_bruke_tilgangsnokler(new.user_id)
+    or not exists (
+      select 1 from intern.nokkelregistreringer r
+      join auth.users u on u.id = r.bruker_id
+      where r.bruker_id = new.user_id
+        and r.epost = lower(u.email)
+        and r.utloper_kl > now()
+    )
+  then
     raise exception 'En ny tilgangsnøkkel krever en fersk innlogging i Nanomol.' using errcode = '42501';
   end if;
   return new;
@@ -274,12 +366,12 @@ create trigger nanomol_ny_utfordring
 before insert on auth.webauthn_challenges
 for each row execute function intern.vokt_nokkelutfordring();
 
--- 2. Selve nøkkelen: lagres bare når kontoen kan bruke tilgangsnøkler, og
---    åpningen for den adressen den har nå har gitt en utfordring som Auth
---    nettopp har brukt opp (Auth sletter utfordringen før den lagrer
---    nøkkelen). En annen eller eldre utfordring gir ingenting. Åpningen
---    brukes opp, og økten den ble gitt i, følger med til loggen. Låsen på
---    kontoen venter på en adresseendring som er i gang; den fjerner åpningen.
+-- 2. Selve nøkkelen: lagres bare når kontoen kan bruke tilgangsnøkler og en
+--    fersk økt som fortsatt finnes, har godkjent nettopp denne nøkkelen (ID-en)
+--    for den adressen kontoen har nå, og Auth har brukt opp utfordringen den
+--    gjaldt (Auth sletter utfordringen før den lagrer nøkkelen). Godkjenningen
+--    og åpningen brukes opp, og økten følger med til loggen. Låsen på kontoen
+--    venter på en adresseendring som er i gang; den fjerner godkjenningen.
 create function intern.vokt_ny_tilgangsnokkel()
 returns trigger
 language plpgsql
@@ -288,20 +380,25 @@ set search_path = ''
 as $$
 declare
   adresse text;
-  apning record;
+  okt uuid;
 begin
   select lower(u.email) into adresse from auth.users u where u.id = new.user_id for key share;
-  delete from intern.nokkelregistreringer r
-  where r.bruker_id = new.user_id
-    and r.epost = adresse
-    and r.utfordring_id is not null
-    and r.apnet_kl > now() - (select f.fersk from intern.nokkelregistrering_frister() f)
-    and not exists (select 1 from auth.webauthn_challenges c where c.id = r.utfordring_id)
-  returning r.okt_id into apning;
-  if not found or not intern.kan_bruke_tilgangsnokler(new.user_id) then
+  delete from intern.nokkelgodkjenninger g
+  where g.bruker_id = new.user_id
+    and g.epost = adresse
+    and g.nokkel_id = new.credential_id
+    and g.utloper_kl > now()
+    and not exists (select 1 from auth.webauthn_challenges c where c.id = g.utfordring_id)
+    and exists (
+      select 1 from auth.sessions s
+      where s.id = g.okt_id and s.user_id = new.user_id and (s.not_after is null or s.not_after > now())
+    )
+  returning g.okt_id into okt;
+  if okt is null or not intern.kan_bruke_tilgangsnokler(new.user_id) then
     raise exception 'En ny tilgangsnøkkel krever en fersk innlogging i Nanomol.' using errcode = '42501';
   end if;
-  perform set_config('nanomol.nokkelokt', coalesce(apning.okt_id::text, ''), true);
+  delete from intern.nokkelregistreringer r where r.bruker_id = new.user_id;
+  perform set_config('nanomol.nokkelokt', okt::text, true);
   return new;
 end;
 $$;
@@ -367,6 +464,7 @@ declare
   grunn text := intern.tilgangsgrunn();
 begin
   delete from intern.nokkelregistreringer r where r.bruker_id = new.id;
+  delete from intern.nokkelgodkjenninger g where g.bruker_id = new.id;
   -- Grunnen i loggen for nøklene, og bare for dem.
   perform set_config('ousfar.tilgangsgrunn', coalesce(grunn, 'Ny e-postadresse'), true);
   delete from auth.webauthn_credentials c where c.user_id = new.id;
@@ -382,6 +480,100 @@ after update of email on auth.users
 for each row
 when (lower(old.email) is distinct from lower(new.email))
 execute function intern.fjern_tilgangsnokler_ved_ny_adresse();
+
+-- 5. En fjernet nøkkel: innloggingene som ble gjort med en tilgangsnøkkel på
+--    kontoen, avsluttes (øktene slettes, så de ikke kan fornyes). Auth knytter
+--    ikke en økt til nøkkelen den ble startet med, så alle kontoens
+--    nøkkeløkter avsluttes, unntatt økten som fjerner nøkkelen gjennom appen
+--    (`nanomol.behold_okt`, `public.fjern_tilgangsnokkel`). Engangskoden og
+--    passordøktene står. Et tilgangstoken som alt er utstedt, gjelder til det
+--    går ut (høyst en time).
+create function intern.avslutt_nokkeloekter()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  behold text := nullif(current_setting('nanomol.behold_okt', true), '');
+begin
+  delete from auth.sessions s
+  where s.user_id = old.user_id
+    and (behold is null or s.id::text <> behold)
+    and exists (
+      select 1 from auth.mfa_amr_claims c
+      where c.session_id = s.id and c.authentication_method = 'passkey'
+    );
+  return null;
+end;
+$$;
+
+revoke all on function intern.avslutt_nokkeloekter() from public, anon, authenticated, service_role;
+
+create trigger nanomol_fjernet_nokkel
+after delete on auth.webauthn_credentials
+for each row execute function intern.avslutt_nokkeloekter();
+
+-- Brukeren fjerner en av sine egne nøkler fra appen. Økten som gjør det, står;
+-- de andre nøkkeløktene avsluttes (vakt 5). Fjernes nøkkelen direkte gjennom
+-- Auth, avsluttes alle nøkkeløktene.
+create function public.fjern_tilgangsnokkel(nokkel uuid)
+returns void
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  bruker uuid := (select auth.uid());
+  okt text := nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'session_id';
+begin
+  perform intern.krev_aktivt_medlemskap();
+  perform set_config('nanomol.behold_okt', coalesce(okt, ''), true);
+  perform set_config('ousfar.tilgangsgrunn', 'Fjernet av brukeren', true);
+  delete from auth.webauthn_credentials c where c.id = fjern_tilgangsnokkel.nokkel and c.user_id = bruker;
+  if not found then
+    raise exception 'Fant ikke nøkkelen.' using errcode = 'P0002';
+  end if;
+  perform set_config('nanomol.behold_okt', '', true);
+  perform set_config('ousfar.tilgangsgrunn', '', true);
+end;
+$$;
+
+revoke all on function public.fjern_tilgangsnokkel(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.fjern_tilgangsnokkel(uuid) to authenticated;
+
+comment on function public.fjern_tilgangsnokkel(uuid) is
+  '#736: fjerner en av den innloggedes tilgangsnøkler og avslutter de andre innloggingene som ble gjort med tilgangsnøkkel.';
+
+-- For en kompromittert eller mistet konto (drift, aldri fra appen): fjerner
+-- alle kontoens nøkler og avslutter alle nøkkeløktene, med grunnen i loggen.
+-- Nøklene kommer ikke tilbake når piloten slås på igjen; eieren legger til
+-- nye etter en fersk innlogging med kode.
+create function intern.fjern_tilgangsnokler(bruker uuid, grunn text)
+returns integer
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  antall integer;
+begin
+  if nullif(btrim(grunn), '') is null then
+    raise exception 'Oppgi en grunn.' using errcode = '22023';
+  end if;
+  perform set_config('ousfar.tilgangsgrunn', grunn, true);
+  delete from intern.nokkelgodkjenninger g where g.bruker_id = fjern_tilgangsnokler.bruker;
+  delete from intern.nokkelregistreringer r where r.bruker_id = fjern_tilgangsnokler.bruker;
+  delete from auth.webauthn_credentials c where c.user_id = fjern_tilgangsnokler.bruker;
+  get diagnostics antall = row_count;
+  perform set_config('ousfar.tilgangsgrunn', '', true);
+  return antall;
+end;
+$$;
+
+revoke all on function intern.fjern_tilgangsnokler(uuid, text) from public, anon, authenticated, service_role;
 
 -- --- Kroken før hvert tilgangstoken -------------------------------------------------
 

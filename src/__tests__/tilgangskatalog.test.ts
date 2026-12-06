@@ -47,7 +47,11 @@ describe('katalogvaktene', () => {
     expect(signaturer.filter((s) => /fagmilj|medlemskap|systemrolle|tilgang/.test(s)).sort()).toEqual([
       'avslutt_gruppemedlemskap(gruppe uuid, bruker uuid)',
       'avslutt_medlemskap(bruker uuid, fagmiljo uuid)',
+      // #736: den innloggede fjerner en av sine egne tilgangsnøkler (ingen fagmiljøer).
+      'fjern_tilgangsnokkel(nokkel uuid)',
       'gi_medlemskap(bruker uuid, fagmiljo uuid)',
+      // #736: den ferske økten godkjenner sin egen nye tilgangsnøkkel (ingen fagmiljøer).
+      'godkjenn_tilgangsnokkel(utfordring uuid, nokkel text)',
       'har_aktivt_medlemskap()',
       // #736: tilgangsnøklene, bare om den innloggede selv og om piloten står på (ingen fagmiljøer).
       'kan_bruke_tilgangsnokler()',

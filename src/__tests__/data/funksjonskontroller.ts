@@ -412,6 +412,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   // #736: om den innloggede kan ha tilgangsnøkler, og åpningen for en ny nøkkel etter en fersk innlogging.
   'kan_bruke_tilgangsnokler()': 'eier',
   'apne_nokkelregistrering()': 'eier',
+  'godkjenn_tilgangsnokkel(utfordring uuid, nokkel text)': 'eier',
+  'fjern_tilgangsnokkel(nokkel uuid)': 'eier',
   'les_direktesamtale(samtale uuid, for_nr bigint, antall integer)': 'direktemelding',
   'marker_chataktivitet()': 'direktemelding',
   'merk_direktesamtale_lest(samtale uuid, til_nr bigint)': 'direktemelding',

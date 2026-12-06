@@ -170,7 +170,7 @@ function Nokkelliste() {
       const melding = await fjernTilgangsnokkel(id)
       if (melding) return melding
       setFjerner(null)
-      setKvittering('Nøkkelen er fjernet. Den kan ikke lenger brukes til å logge inn.')
+      setKvittering('Nøkkelen er fjernet, og innlogginger med tilgangsnøkkel på andre enheter er avsluttet.')
       await last()
       return null
     })
@@ -230,8 +230,8 @@ function Nokkelliste() {
                     onBekreft={() => void fjern(nokkel.id)}
                     onAvbryt={() => setFjerner(null)}
                   >
-                    Du kan ikke lenger logge inn med denne nøkkelen. Har du mistet enheten, fjerner du den her. Engangskoden på e-post
-                    virker som før.
+                    Du kan ikke lenger logge inn med denne nøkkelen, og innlogginger gjort med tilgangsnøkkel på andre enheter blir
+                    avsluttet. Har du mistet enheten, fjerner du den her. Engangskoden på e-post virker som før.
                   </Bekreftelseskort>
                 </div>
               )}

@@ -93,6 +93,29 @@ export const NOKKELINNSTILLINGER: Innstillinger = {
   webauthn_rp_origins: NOKKELOPPRINNELSER.join(','),
 }
 
+/**
+ * Innstillingene for valgene. Tilgangsnøklene tar alltid med kroken: det er
+ * kroken som avviser nøkkelinnlogging for alle andre enn systemarkitektene,
+ * og som slutter å fornye nøkkeløktene når piloten slås av.
+ */
+export function valgteInnstillinger(valg: { krok?: boolean; tilgangsnokler?: boolean }, mal = lesMal()): Innstillinger {
+  return {
+    ...onskedeInnstillinger(mal),
+    ...(valg.krok || valg.tilgangsnokler ? KROKINNSTILLINGER : {}),
+    ...(valg.tilgangsnokler ? NOKKELINNSTILLINGER : {}),
+  }
+}
+
+/**
+ * Hvorfor tilgangsnøklene ikke kan slås på i Auth nå, eller `null`: kroken
+ * må alt være på (eller slås på i samme kjøring, `--krok`), ellers ville
+ * hvem som helst med en nøkkel kunne logge inn.
+ */
+export function nokkelhindring(faktisk: Record<string, unknown>, medKrok: boolean): string | null {
+  if (medKrok || avvik(KROKINNSTILLINGER, faktisk).length === 0) return null
+  return 'Innloggingskroken er ikke på i Auth. Tilgangsnøklene slås bare på sammen med den (--krok).'
+}
+
 /** Nøklene med en annen verdi i produksjonen enn ønsket, med begge verdiene. */
 export function avvik(onsket: Innstillinger, faktisk: Record<string, unknown>): { nokkel: string; onsket: unknown; faktisk: unknown }[] {
   const ut: { nokkel: string; onsket: unknown; faktisk: unknown }[] = []

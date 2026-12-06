@@ -6,12 +6,12 @@
  *   npm run auth:innstillinger -- --bruk       legger inn innstillingene
  *   npm run auth:innstillinger -- --bruk --krok          også kroken
  *   npm run auth:innstillinger -- --bruk --smtp-nokkel   også SMTP-nøkkelen fra RESEND_SMTP_NOKKEL
- *   npm run auth:innstillinger -- --bruk --tilgangsnokler   også tilgangsnøklene (docs/tilgangsnokler.md)
+ *   npm run auth:innstillinger -- --bruk --tilgangsnokler   også tilgangsnøklene, bare når kroken er på (docs/tilgangsnokler.md)
  *
  * Trenger `SUPABASE_ACCESS_TOKEN`. Nøkkelen skrives aldri ut og leses aldri
  * tilbake; sammenligningen sier bare om det finnes en. Se docs/innlogging.md.
  */
-import { KROKINNSTILLINGER, NOKKELINNSTILLINGER, avvik, onskedeInnstillinger, type Innstillinger } from '../src/drift/authInnstillinger'
+import { avvik, nokkelhindring, valgteInnstillinger } from '../src/drift/authInnstillinger'
 import { management, sql } from '../src/drift/managementApi'
 
 const argumenter = new Set(process.argv.slice(2))
@@ -35,17 +35,18 @@ async function nokkelvakteneFinnes(): Promise<boolean> {
 }
 
 async function main(): Promise<void> {
-  const onsket: Innstillinger = { ...onskedeInnstillinger() }
-  if (medKrok) {
-    if (!(await krokFinnes())) throw new Error('Kroken finnes ikke i databasen ennå. Slå den på etter at migrasjonen er rullet ut.')
-    Object.assign(onsket, KROKINNSTILLINGER)
+  if ((medKrok || medTilgangsnokler) && !(await krokFinnes())) {
+    throw new Error('Kroken finnes ikke i databasen ennå. Slå den på etter at migrasjonen er rullet ut.')
   }
-  if (medTilgangsnokler) {
-    if (!(await nokkelvakteneFinnes())) throw new Error('Vaktene for tilgangsnøklene finnes ikke i databasen ennå. Slå dem på etter at migrasjonen er rullet ut.')
-    Object.assign(onsket, NOKKELINNSTILLINGER)
+  if (medTilgangsnokler && !(await nokkelvakteneFinnes())) {
+    throw new Error('Vaktene for tilgangsnøklene finnes ikke i databasen ennå. Slå dem på etter at migrasjonen er rullet ut.')
   }
+  // Tilgangsnøklene tar med kroken, så kontrollen etter endringen også krever den.
+  const onsket = valgteInnstillinger({ krok: medKrok, tilgangsnokler: medTilgangsnokler })
 
   const faktisk = await management<Record<string, unknown>>('/config/auth')
+  const hindring = medTilgangsnokler && bruk ? nokkelhindring(faktisk, medKrok) : null
+  if (hindring) throw new Error(hindring)
   const forskjell = avvik(onsket, faktisk)
   for (const { nokkel, onsket: o, faktisk: f } of forskjell) {
     const kort = (v: unknown) => {

@@ -45,14 +45,17 @@ for alle. Ingen innloggingsvei er tatt bort.
 | `src/drift/authInnstillinger.ts` (`NOKKELINNSTILLINGER`) | Auth-innstillingene for nøklene i produksjonen |
 | `supabase/config.toml` (`[auth.passkey]`, `[auth.webauthn]`) | De samme lokalt, med `localhost` som domene |
 | `src/auth/tilgangsnokler.ts` | Det appen sier til Auth og databasen, og meldingene ved feil |
+| `src/auth/nokkelgodkjenning.ts` | Godkjenningen av en ny nøkkel med den ferske økten, rett før svaret går til Auth |
 | `src/auth/meldinger.ts` | Meldingene til brukeren (også for engangskoden) |
 | `src/components/konto/Innlogging.tsx` | Knappen «Logg inn med tilgangsnøkkel» |
 | `src/components/konto/Tilgangsnokler.tsx` | Listen, «Legg til», «Gi nytt navn», «Fjern» og bekreftelsen med kode |
 
 Prøves av `src/__tests__/tilgangsnokler.test.ts` (databasen: kroken,
-vaktene, loggen, fristene), `src/__tests__/tilgangsnokler.ui.test.tsx`
-(siden og panelet), `src/__tests__/authinnstillinger.test.ts` (domenet og
-adressene) og, mot ekte Auth i en ekte nettleser med virtuelle nøkler på PC
+ferskheten, godkjenningen, vaktene, fjerningen, loggen, fristene),
+`src/__tests__/nokkelgodkjenning.test.ts` (godkjenningen i appens nettkall),
+`src/__tests__/tilgangsnokler.ui.test.tsx` (siden og panelet),
+`src/__tests__/authinnstillinger.test.ts` (domenet, adressene og kravet om
+kroken) og, mot ekte Auth i en ekte nettleser med virtuelle nøkler på PC
 og mobil, `src/__tests__/qa/tilgangsnokkelflyt.ts`.
 
 ## Hvem og når: serveren avgjør
@@ -61,9 +64,18 @@ To brytere, begge på serversiden, må stå på:
 
 1. **Auth** (`passkey_enabled` og domenet), lagt inn med
    `npm run auth:innstillinger -- --bruk --tilgangsnokler`. Skriptet nekter
-   før vaktene finnes i databasen.
+   før vaktene finnes i databasen, og når innloggingskroken ikke er på i
+   Auth (eller slås på i samme kjøring med `--krok`); kontrollen etter
+   endringen krever begge.
 2. **Piloten** (`intern.tilgangsnokkel_pilot`), én rad som bare endres med
    en migrasjon og føres i tilgangsloggen.
+
+De virker ulikt når de slås av:
+
+| Slått av | Ny nøkkel | Ny innlogging med nøkkel | Økter som alt er startet med nøkkel |
+| --- | --- | --- | --- |
+| `passkey_enabled` (Auth) | Nei | Nei, med en gang | Fornyes som før til de avsluttes |
+| Piloten (databasen) | Nei | Nei (kroken) | Fornyes ikke; stenges innen en time |
 
 `intern.kan_bruke_tilgangsnokler(bruker)` er sann når piloten står på,
 kontoen er systemarkitekt (ikke tilbakekalt), ikke er en teknisk konto og
@@ -76,22 +88,39 @@ brukes overalt:
   stenger økten ved neste fornyelse. Alt annet i kroken er uendret: lenker
   og PKCE avvises, koden må være brukt opp i samme transaksjon, adressen må
   stemme, og passordet avvises i modus `kode`.
-- **Ny nøkkel** krever en åpning fra `public.apne_nokkelregistrering()`:
-  kontoen kan bruke nøkler, postkassen er bekreftet med en kode, og økten
-  har en innlogging med kode eller nøkkel de siste ti minuttene (lest av
-  `amr` i tokenet). En gammel økt eller en passordøkt holder ikke; da ber
-  appen om en ny kode først. Åpningen gjelder adressen kontoen hadde, og
-  gir nøyaktig én registreringsutfordring innen ett minutt (appen ber om den
-  med en gang). Nøkkelen lagres bare når nettopp den utfordringen er brukt
-  opp av Auth, og åpningen forsvinner med den. Økten som bestod
-  ferskhetskravet, føres i loggen sammen med nøkkelen.
+- **Fersk innlogging** (`intern.fersk_innlogging`): tokenet kommer fra en
+  innlogging med kode eller nøkkel de siste ti minuttene (`amr`), økten i
+  tokenet (`session_id`) finnes fortsatt for kontoen og er ikke utløpt,
+  adressen i tokenet er kontoens adresse nå, og postkassen er bekreftet med
+  en kode. En gammel økt, en passordøkt, en avsluttet økt eller et token fra
+  før en adresseendring holder ikke; da ber appen om en ny kode først.
+- **Ny nøkkel**, i fire steg:
+  1. Den ferske økten åpner registreringen (`public.apne_nokkelregistrering()`,
+     ett minutt, for adressen kontoen har).
+  2. Auth gir en registreringsutfordring, og enheten lager nøkkelen.
+  3. Rett før svaret går til Auth, godkjenner den samme økten nøyaktig
+     denne nøkkelen (ID-en enheten ga) for denne utfordringen
+     (`public.godkjenn_tilgangsnokkel`). Appen gjør det i sitt eget nettkall
+     til Auth (`src/auth/nokkelgodkjenning.ts`), med det samme tokenet, og
+     sender ikke svaret når databasen sier nei.
+  4. Auth kontrollerer svaret, bruker opp utfordringen og lagrer nøkkelen.
+     Vakten lagrer den bare når ID-en er den godkjente, utfordringen den
+     gjaldt er brukt opp, den godkjennende økten fortsatt finnes, adressen er
+     den samme og kontoen fortsatt kan bruke nøkler. Godkjenningen og
+     åpningen brukes opp, og økten som godkjente, føres i loggen.
 - **Vaktene** på Auths tabeller håndhever det også mot direkte kall:
-  `auth.webauthn_challenges` tar imot en registreringsutfordring bare når
-  den kan binde den til en ledig åpning (innloggingens utfordring slipper
-  alltid, den gir ingenting alene), og `auth.webauthn_credentials` lagrer
-  en nøkkel bare når den bundne utfordringen er brukt opp. En eldre eller
-  annen utfordring gir ingenting. Registrering av nye kontoer med nøkkel
-  (`signup`) avvises alltid.
+  `auth.webauthn_challenges` tar imot en registreringsutfordring bare mens
+  en åpning står (innloggingens utfordring slipper alltid, den gir ingenting
+  alene), og `auth.webauthn_credentials` lagrer en nøkkel bare med en
+  godkjenning som over. En eldre økt på kontoen kan få en utfordring mens
+  åpningen står, men ikke godkjenne noe, så Auth lagrer ingen nøkkel for den.
+  Registrering av nye kontoer med nøkkel (`signup`) avvises alltid.
+- **Fjernet nøkkel:** alle kontoens innlogginger som er gjort med en
+  tilgangsnøkkel, avsluttes (øktene slettes, så de verken fornyes eller
+  holder som ferske), unntatt økten som fjerner nøkkelen i appen
+  (`public.fjern_tilgangsnokkel`). Auth knytter ikke en økt til nøkkelen den
+  ble startet med, så de andre nøkkeløktene går med. Kode- og passordøktene
+  står.
 
 ## Serverkontrollene
 
@@ -116,20 +145,19 @@ går rett mot API-et.
 | Hendelse | Hva skjer |
 | --- | --- |
 | Ny enhet | Logg inn med kode på enheten (eller logg inn med passord og bekreft med en kode), og legg til en nøkkel i kontopanelet |
-| Mistet eller byttet enhet | Logg inn med kode et annet sted, og fjern nøkkelen i listen. Den virker ikke lenger, med en gang |
+| Mistet eller byttet enhet | Logg inn med kode et annet sted, og fjern nøkkelen i listen. Den virker ikke lenger, med en gang, og innloggingene med tilgangsnøkkel på de andre enhetene avsluttes (de logger inn på nytt) |
 | Ny e-postadresse | Alle nøklene og en åpen registrering fjernes i samme transaksjon som adressen endres, og hver fjerning føres i loggen. Kodene trekkes tilbake og øktene slettes som før ([innlogging.md](innlogging.md#koder-og-adresseendring)). En systemarkitekt får ikke ny adresse av en annen (systemarkitektvernet) |
-| Kompromittert konto | Eieren fjerner nøklene; ellers settes piloten av (migrasjon), eller tilgangsnøklene slås av i Auth (virker med en gang). Systemarkitektrollen trekkes tilbake etter de vanlige reglene. Se også nødprosedyren i [innlogging.md](innlogging.md#når-ingen-kan-logge-inn-nødprosedyren) |
+| Kompromittert konto | Tilgangsnøklene av i Auth stopper nye nøkkelinnlogginger med en gang. Så fjernes alle kontoens nøkler med `select intern.fjern_tilgangsnokler('<konto-id>', '<grunn>')` (drift, i en migrasjon eller som eier av databasen): det avslutter alle nøkkeløktene og føres i loggen med grunnen. Piloten av alene fjerner ingen nøkler; de ville virket igjen når den slås på. Systemarkitektrollen trekkes tilbake etter de vanlige reglene. Se også nødprosedyren i [innlogging.md](innlogging.md#når-ingen-kan-logge-inn-nødprosedyren) |
 | Sperring og avsluttet medlemskap | Nøkkelen virker bare så lenge kontoen er systemarkitekt; en tilbakekalt rolle stenger innlogging og fornyelse |
 | Sletting av kontoen | Nøklene slettes med kontoen (Auths fremmednøkkel), og fjerningen føres i loggen |
 | Gjenoppretting | Engangskoden til jobbadressen, som før. Nøkkelen er aldri eneste vei inn |
-| Piloten av | Nøklene står, men kan ikke brukes. Slås den på igjen, virker de |
+| Piloten av | Nøklene står, men kan ikke brukes. Slås den på igjen, virker de; derfor fjernes nøklene til en kompromittert konto først (over) |
 
 **Restlevetid:** et tilgangstoken som alt er utstedt, gjelder til det går
-ut, høyst en time (`jwt_exp`). Kroken stopper neste fornyelse. Det gjelder
-også når en nøkkel fjernes: økten den startet, står til neste fornyelse og
-fortsetter så, fordi rollen fortsatt gjelder. Skal økten stenges med en gang,
-er det kontoens økter som må avsluttes, som ved en kompromittert konto
-ellers.
+ut, høyst en time (`jwt_exp`), også når økten er avsluttet. Det kan da lese
+som før, men ikke åpne for eller godkjenne en ny nøkkel (økten må finnes).
+Kroken stopper neste fornyelse når piloten slås av eller rollen trekkes
+tilbake, og en avsluttet økt kan ikke fornyes.
 
 ## Brukergrensesnittet
 
@@ -150,11 +178,21 @@ ellers.
 ## Aktiveringen (Peders ja)
 
 Forutsetninger: uavhengig kontroll av PR-en, Peders mottakstest av
-engangskoden (reserven) og hans uttrykkelige ja.
+engangskoden (reserven) og hans uttrykkelige ja, og hans beslutning om
+brukerverifiseringen (under). Full CI grønn på den endelige versjonen.
+
+**Beslutningspunkt for Peder, brukerverifisering:** Supabase ber enheten om
+fingeren, ansiktet eller PIN-koden som «foretrukket», ikke «påkrevd», og
+lagrer ikke om den ble gjort. Nanomol kan derfor ikke kreve den på
+serveren. I praksis spør mobiler og PC-er med lås alltid, men en
+sikkerhetsnøkkel uten PIN (for eksempel en enkel USB-nøkkel) kan logge inn
+med bare et trykk. Valget er å godta det for piloten (anbefalt: piloten
+gjelder bare systemarkitektene, og nøkkelen må uansett være i hånden), eller
+å vente til Supabase kan kreve det.
 
 1. **Auth:** `npm run auth:innstillinger -- --bruk --tilgangsnokler` (etter
-   at migrasjonen er rullet ut). Ufarlig alene: piloten står av, så ingen
-   kan legge til eller bruke en nøkkel.
+   at migrasjonen er rullet ut, og bare med innloggingskroken på). Ufarlig
+   alene: piloten står av, så ingen kan legge til eller bruke en nøkkel.
 2. **Piloten:** en migrasjon, for eksempel
    `supabase/migrations/<tid>_tilgangsnokkel_pilot_pa.sql`:
 
@@ -167,9 +205,11 @@ engangskoden (reserven) og hans uttrykkelige ja.
    Auth-innstillingene (`npm run auth:innstillinger`), at innloggingssiden på
    `nanomol.no` viser knappen og at `ousfar.vercel.app` ikke gjør det.
 
-**Tilbakeføring:** piloten av med en ny migrasjon (`paa = false`), eller
-tilgangsnøklene av i Auth (`passkey_enabled = false`, virker med en gang).
-Nøkkeløktene fornyes ikke etter det. Ingen data må ryddes.
+**Tilbakeføring:** tilgangsnøklene av i Auth (`passkey_enabled = false`)
+stopper nye nøkkelinnlogginger med en gang; piloten av med en ny migrasjon
+(`paa = false`) stopper i tillegg fornyelsen av nøkkeløktene (se tabellen
+under «Hvem og når»). Ingen data må ryddes, unntatt ved en kompromittert
+konto (nøklene fjernes, se livssyklusen).
 
 ## Praktisk aksept (piloten)
 
@@ -197,19 +237,24 @@ installeres fra `nanomol.no`.
   fanger en endring før den når produksjonen.
 - **Brukerverifisering:** Auth ber om den som «preferred» og lagrer ikke om
   den ble gjort, så serveren kan ikke kreve den. Mobiler og PC-er med
-  fingeravtrykk, ansikt eller PIN gjør den i praksis alltid.
+  fingeravtrykk, ansikt eller PIN gjør den i praksis alltid. Peder avgjør
+  før aktiveringen om det er godt nok for piloten (se Aktiveringen).
 - **Synkroniserte nøkler:** nøkler i iCloud-nøkkelringen eller Googles
   passordlager følger med kontoen der. Den som tar over en slik konto, kan
   bruke nøkkelen; det er brukerens ansvar å sikre den, som for e-posten.
-- **Restlevetid:** høyst en time etter at piloten slås av eller rollen
-  trekkes tilbake (se over).
-- **Åpningen er ikke bundet til økten:** Auth sier ikke til databasen
-  hvilken økt som ber om registreringsutfordringen, så vaktene kan ikke
-  kreve at det er den ferske økten. Den som har stjålet en eldre økt på
-  kontoen, må derfor rekke å hente den ene utfordringen i sekundet mellom
-  åpningen og appens eget kall; da får eieren feilmeldingen «Nøkkelen ble
-  ikke lagt til», og den fremmede nøkkelen står i nøkkellisten og loggen og
-  kan fjernes. Uten en slik stjålet økt finnes ingen vei inn.
+- **Restlevetid:** høyst en time etter at piloten slås av, rollen trekkes
+  tilbake eller en nøkkel fjernes (se over).
+- **Utfordringen er ikke bundet til økten:** Auth sier ikke til databasen
+  hvilken økt som ber om registreringsutfordringen, så en eldre økt på
+  kontoen kan få en mens åpningen står (ett minutt). Den kan ikke godkjenne
+  noen nøkkel, så Auth lagrer ingen for den (prøvd mot ekte Auth). Det eneste
+  som gjenstår, er en angriper som har en slik økt, kjenner ID-en til
+  nøkkelen eierens enhet lager, og har en programvarenøkkel som lager en
+  nøkkel med nøyaktig den ID-en, i sekundene før eierens egen blir lagret.
+  Da får eieren «Nøkkelen ble ikke lagt til», og den fremmede nøkkelen står i
+  listen og loggen og kan fjernes.
 - **Ingen administratorflate:** en administrator kan ikke fjerne andres
-  nøkler i appen. Nødstoppen er piloten eller Auth-bryteren; en enkelt nøkkel
-  kan fjernes med Auths administrator-API (det føres i loggen uten aktør).
+  nøkler i appen. Nødstoppen er Auth-bryteren eller piloten, og
+  `intern.fjern_tilgangsnokler` for en konto; en enkelt nøkkel kan fjernes
+  med Auths administrator-API (det føres i loggen uten aktør, og avslutter
+  kontoens nøkkeløkter).
