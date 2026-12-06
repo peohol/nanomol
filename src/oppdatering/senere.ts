@@ -13,6 +13,10 @@
  * holdt på med i behold, i stedet for å vise en tom side. Et nytt forsøk
  * henter koden på nytt; et mislykket svar huskes ikke.
  *
+ * Feilen glemmes først når den er vist, ikke etter en tid: React prøver en
+ * feilet visning på nytt, og kan vente med det når maskinen er travel. Fant
+ * det nye forsøket ingen feil, ville det hente koden igjen, og igjen.
+ *
  * Er koden alt hentet (forhåndslastet, eller vist før), vises komponenten med
  * en gang. `React.lazy` venter alltid én runde og viser ventefeltet først,
  * og React holder da ventefeltet en stund før siden kommer.
@@ -20,7 +24,7 @@
  * Modulen har ikke noe faglig innhold og ligger utenfor veggen, fordi porten
  * bruker den.
  */
-import { createElement, type ComponentProps, type ComponentType } from 'react'
+import { Component, createElement, type ComponentProps, type ComponentType, type ReactNode } from 'react'
 import { Lastefeil } from './nylasting'
 
 // Komponentene har ulike egenskaper; typen til hver følger med fra modulen.
@@ -35,6 +39,40 @@ export type Senerekomponent<C extends Komponent> = ComponentType<ComponentProps<
   forhandslast: () => Promise<void>
 }
 
+/** Feilen en visning ventet på, til den er vist; én for hver komponent fra {@link senere}. */
+interface Husket {
+  feil: unknown
+}
+
+/**
+ * Holder en lastefeil til React har vist den, og gir den så videre til
+ * feilgrensen utenfor. Så lenge feilen er husket, får hvert nytt forsøk React
+ * gjør på visningen den samme feilen; den glemmes når vakten er vist
+ * (`componentDidCatch`), og ikke før. Andre feil gis videre med en gang.
+ */
+class Feilvakt extends Component<{ husket: Husket; children: ReactNode }, { fanget: { feil: unknown } | null }> {
+  override state = { fanget: null as { feil: unknown } | null }
+
+  static getDerivedStateFromError(feil: unknown) {
+    return { fanget: { feil } }
+  }
+
+  override componentDidCatch(feil: unknown) {
+    const { husket } = this.props
+    if (husket.feil === feil) husket.feil = null
+    this.forceUpdate()
+  }
+
+  override render() {
+    const { fanget } = this.state
+    if (!fanget) return this.props.children
+    // Feilen er ennå ikke vist: vakten vises tom (ingen ser det, React gir den
+    // videre før skjermen tegnes), og glemmer den da.
+    if (fanget.feil === this.props.husket.feil) return null
+    throw fanget.feil
+  }
+}
+
 /**
  * Komponenten `navn` fra modulen `hent` gir, hentet første gang den vises.
  * Vis den inne i en `Suspense`, ellers venter hele appen på den.
@@ -45,8 +83,8 @@ export function senere<M extends Record<K, Komponent>, K extends keyof M & strin
 ): Senerekomponent<M[K]> {
   let lastet: M[K] | null = null
   let lasting: Promise<M[K]> | null = null
-  // Feilen en visning ventet på, til den er vist; en feilet forhåndslasting gir ingen.
-  let feil: unknown = null
+  // En feilet forhåndslasting gir ingen husket feil.
+  const husket: Husket = { feil: null }
   const last = () =>
     (lasting ??= hent().then(
       (modul) => (lastet = modul[navn]),
@@ -55,26 +93,21 @@ export function senere<M extends Record<K, Komponent>, K extends keyof M & strin
         throw new Lastefeil(feil)
       },
     ))
-  function Senerekomponent(egenskaper: ComponentProps<M[K]>) {
+  function Innhold(egenskaper: ComponentProps<M[K]>) {
     if (lastet) return createElement(lastet, egenskaper)
-    if (feil) {
-      // Feilen står til React har gitt den til feilgrensen: React prøver en
-      // feilet visning på nytt med en gang, og fant den da ingen feil, ville
-      // den hente koden på nytt i det uendelige. Neste forsøk etter det henter
-      // koden på nytt.
-      const grunn = feil
-      setTimeout(() => {
-        if (feil === grunn) feil = null
-      }, 0)
-      throw grunn
-    }
+    // Til feilen er vist (`Feilvakt`); neste visning etter det henter koden på nytt.
+    if (husket.feil) throw husket.feil
     // Suspense viser ventefeltet til koden er hentet, og prøver så igjen.
     throw last().then(
       () => undefined,
       (grunn: unknown) => {
-        feil = grunn
+        husket.feil = grunn
       },
     )
+  }
+  Innhold.displayName = `senere(${navn}).innhold`
+  function Senerekomponent(egenskaper: ComponentProps<M[K]>) {
+    return createElement(Feilvakt, { husket, children: createElement(Innhold, egenskaper) })
   }
   Senerekomponent.displayName = `senere(${navn})`
   return Object.assign(Senerekomponent, {
