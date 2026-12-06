@@ -32,62 +32,18 @@
  *
  *   npx vite-node src/__tests__/qa/engangskodeflyt.ts
  */
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { createHash, randomBytes } from 'node:crypto'
 import { EMNE, KODELENGDE } from '@delt/engangskode'
 import { Okt } from '../hjelp/ektepostgres'
+import { admin, anonym, lesModus, nyKonto, postkasse, settModus, vent, ventPaaKode } from './engangskodehjelp'
 import { lokalSql, sikreAdministrator, startLokalDatabase, type Status } from './lokalmiljo'
 
 const logg = (tekst: string) => console.log(`[engangskode] ${tekst}`)
-const vent = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
 
 function krev(betingelse: unknown, hva: string): asserts betingelse {
   if (!betingelse) throw new Error(`Feilet: ${hva}`)
   logg(`ok: ${hva}`)
-}
-
-const anonym = (s: Status) => createClient(s.API_URL, s.PUBLISHABLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
-const admin = (s: Status) => createClient(s.API_URL, s.SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
-
-/** Mailpit, som tar imot e-posten fra Auth lokalt. */
-function postkasse(s: Status) {
-  const base = ((s as unknown as Record<string, string>).MAILPIT_URL ?? (s as unknown as Record<string, string>).INBUCKET_URL ?? 'http://127.0.0.1:54324').replace(/\/$/, '')
-  type Melding = { ID: string; Subject: string; From: { Name: string; Address: string } }
-  return {
-    async siste(adresse: string, etter: number): Promise<{ emne: string; fra: Melding['From']; html: string; kode: string } | null> {
-      const svar = await fetch(`${base}/api/v1/search?query=${encodeURIComponent(`to:${adresse}`)}`)
-      const { messages = [] } = (await svar.json()) as { messages?: (Melding & { Created: string })[] }
-      const ny = messages.find((m) => Date.parse(m.Created) >= etter - 1000)
-      if (!ny) return null
-      const hel = (await (await fetch(`${base}/api/v1/message/${ny.ID}`)).json()) as { HTML: string }
-      const kode = new RegExp(`>(\\d{${KODELENGDE}})<`).exec(hel.HTML)?.[1] ?? ''
-      return { emne: ny.Subject, fra: ny.From, html: hel.HTML, kode }
-    },
-  }
-}
-
-async function ventPaaKode(s: Status, adresse: string, etter: number) {
-  for (let i = 0; i < 50; i++) {
-    const e = await postkasse(s).siste(adresse, etter)
-    if (e?.kode) return e
-    await vent(200)
-  }
-  throw new Error(`Ingen kode kom til ${adresse}`)
-}
-
-/** En syntetisk konto med ekte adresse, opprettet slik `opprett-bruker` gjør det. */
-async function nyKonto(s: Status, aktor: string, brukernavn: string, epost: string, fagmiljo: string | null = null): Promise<string> {
-  const a = admin(s)
-  const { error: klarering } = await a.rpc('kontooperasjon_klarer_konto', { aktor, brukernavn, fagmiljo, epost })
-  if (klarering) throw klarering
-  const { data, error } = await a.auth.admin.createUser({ email: epost, email_confirm: true })
-  if (error) throw error
-  await a.from('profiles').update({ first_name: 'QA', last_name: brukernavn, must_change_password: false, onboarding_completed: true }).eq('id', data.user.id)
-  return data.user.id
-}
-
-function settModus(s: Status, modus: string): void {
-  lokalSql(s, `select set_config('ousfar.tilgangsgrunn', 'QA: engangskodeflyt', false); update intern.innloggingsmodus set modus = '${modus}';`)
 }
 
 async function loggInnMedKode(s: Status, epost: string): Promise<{ klient: SupabaseClient; id: string }> {
@@ -105,7 +61,7 @@ async function main(): Promise<void> {
   const s = await startLokalDatabase()
   await sikreAdministrator(s)
   const aktor = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
-  const modusFor = lokalSql(s, 'select intern.innloggingsmodus()')
+  const modusFor = lesModus(s)
   const merke = randomBytes(3).toString('hex')
   const epost = `qa.kode.${merke}@nanomol-test.no`
   const id = await nyKonto(s, aktor, `qa-kode-${merke}`, epost)

@@ -12,12 +12,16 @@
  * til vanlige brukere i sine egne fagmiljøer. Passordet byttes i Auth mellom
  * to kontroller, og gis bare ut når tilgangene til kontoen var uendret hele
  * veien og ingen annen tilbakestilling av den samme kontoen kom imellom.
+ *
+ * Bare så lenge Nanomol bruker passord: med engangskode på e-post er veien
+ * tilbake en ny kode, eller en ny adresse (`endre_epost`, docs/innlogging.md).
  */
-import { brukerIdFelt, endepunkt } from '../_edge/kontekst.ts'
-import { kontofunksjon, settMidlertidigPassord } from '../_edge/kontooperasjoner.ts'
+import { Avvist, brukerIdFelt, endepunkt } from '../_edge/kontekst.ts'
+import { innloggingsmodus, kontofunksjon, settMidlertidigPassord, UTEN_PASSORD } from '../_edge/kontooperasjoner.ts'
 
 Deno.serve(
   endepunkt(async ({ kropp, innlogget, admin }) => {
+    if ((await innloggingsmodus(admin)) !== 'passord') throw new Avvist(UTEN_PASSORD, 409)
     const brukerId = brukerIdFelt(kropp)
     const parter = { aktor: innlogget.id, mal: brukerId }
 

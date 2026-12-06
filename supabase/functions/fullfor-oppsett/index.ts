@@ -7,15 +7,22 @@
  * hoppe over passordbyttet ved å skrive rett til profiltabellen: kolonnene
  * `must_change_password` og `onboarding_completed` kan bare settes herfra.
  *
+ * Med innlogging med engangskode (docs/innlogging.md) velger brukeren ikke
+ * passord. I overgangen byttes et midlertidig passord likevel ut med et
+ * tilfeldig ingen kjenner, så det administratoren fikk, slutter å virke. I
+ * modus `kode` har ingen mennesker passord som virker.
+ *
  * Passord logges aldri, verken det gamle eller det nye.
  */
-import { passordFeil } from '../_delt/passord.ts'
+import { genererMidlertidigPassord, passordFeil } from '../_delt/passord.ts'
 import { avatarSti, navnFeil, normaliserNavn } from '../_delt/profil.ts'
 import { Avvist, endepunkt, tekstfelt } from '../_edge/kontekst.ts'
+import { innloggingsmodus } from '../_edge/kontooperasjoner.ts'
 
 Deno.serve(
   endepunkt(async ({ kropp, innlogget, admin }) => {
-    const passord = tekstfelt(kropp, 'passord')
+    const modus = await innloggingsmodus(admin)
+    const passord = modus === 'passord' ? tekstfelt(kropp, 'passord') : null
     const fornavn = normaliserNavn(tekstfelt(kropp, 'fornavn'))
     const etternavn = normaliserNavn(tekstfelt(kropp, 'etternavn'))
 
@@ -23,7 +30,9 @@ Deno.serve(
     const { data: egen, error: oppslagsfeil } = await admin.from('profiles').select('username').eq('id', innlogget.id).single()
     if (oppslagsfeil) throw oppslagsfeil
     const feil =
-      passordFeil(passord, egen.username) ?? navnFeil(fornavn, 'Fornavn') ?? navnFeil(etternavn, 'Etternavn')
+      (passord === null ? null : passordFeil(passord, egen.username)) ??
+      navnFeil(fornavn, 'Fornavn') ??
+      navnFeil(etternavn, 'Etternavn')
     if (feil) throw new Avvist(feil)
 
     // Bildet er valgfritt, men stien må være brukerens egen. Ellers kunne en
@@ -37,9 +46,9 @@ Deno.serve(
     // Passordet først: går det galt, står kontoen igjen som før, og brukeren
     // kan prøve på nytt. Motsatt rekkefølge ville sluppet noen inn i appen
     // med det midlertidige passordet fortsatt i behold.
-    const { error: passordlagringsfeil } = await admin.auth.admin.updateUserById(innlogget.id, {
-      password: passord,
-    })
+    const nytt = passord ?? (modus === 'overgang' ? genererMidlertidigPassord(32) : null)
+    const { error: passordlagringsfeil } =
+      nytt === null ? { error: null } : await admin.auth.admin.updateUserById(innlogget.id, { password: nytt })
     if (passordlagringsfeil) {
       const melding = passordlagringsfeil.message.toLowerCase()
       if (melding.includes('password')) {

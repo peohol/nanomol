@@ -32,3 +32,14 @@ export function renKode(raatekst: string): string {
 export function erHelKode(kode: string): boolean {
   return new RegExp(`^\\d{${KODELENGDE}}$`).test(kode)
 }
+
+/**
+ * Hvordan mennesker logger inn (`intern.innloggingsmodus`): med passord som
+ * før, i overgangen med begge, eller bare med engangskode.
+ */
+export const INNLOGGINGSMODUSER = ['passord', 'overgang', 'kode'] as const
+export type Innloggingsmodus = (typeof INNLOGGINGSMODUSER)[number]
+
+export function erInnloggingsmodus(verdi: unknown): verdi is Innloggingsmodus {
+  return (INNLOGGINGSMODUSER as readonly unknown[]).includes(verdi)
+}

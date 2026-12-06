@@ -537,6 +537,39 @@ describe('ny e-postadresse', () => {
   })
 })
 
+describe('medlemslista', () => {
+  type Rad = { username: string; epost: string | null; epost_bekreftet: boolean; endre_epost: boolean }
+  async function oversikt(tx: Transaction, aktor: string): Promise<Map<string, Rad>> {
+    await somRolle(tx, 'authenticated', aktor)
+    const fagmiljo = (await tx.query<{ id: string }>('select id from public.fagmiljoer where nokkel = $1', [KF])).rows[0]!.id
+    const { rows } = await tx.query<Rad>('select username, epost, epost_bekreftet, endre_epost from public.medlemsoversikt($1)', [fagmiljo])
+    await tx.query(`select set_config('role', 'postgres', true)`)
+    return new Map(rows.map((r) => [r.username, r]))
+  }
+
+  it('viser den ekte adressen, ikke den interne, og om en kode til den har virket', async () => {
+    await ok(async (tx) => {
+      expect((await oversikt(tx, id.peohol)).get('bruker')).toMatchObject({ epost: null, epost_bekreftet: false })
+      await tx.query(`select intern.sett_epost($1, 'ola@helse.no', false)`, [id.bruker])
+      expect((await oversikt(tx, id.peohol)).get('bruker')).toMatchObject({ epost: 'ola@helse.no', epost_bekreftet: false })
+      await krok(tx, hendelse(id.bruker, 'otp', ['otp']))
+      expect((await oversikt(tx, id.peohol)).get('bruker')).toMatchObject({ epost: 'ola@helse.no', epost_bekreftet: true })
+    })
+  })
+
+  it('gir «ny e-postadresse» etter den samme myndigheten som nytt passord', async () => {
+    await ok(async (tx) => {
+      const sa = await oversikt(tx, id.peohol)
+      expect(sa.get('bruker')?.endre_epost).toBe(true)
+      expect(sa.get('maxhag')?.endre_epost).toBe(false)
+      expect(sa.get('peohol')?.endre_epost).toBe(false)
+      const lokal = await oversikt(tx, id.adminkf)
+      expect(lokal.get('bruker')?.endre_epost).toBe(true)
+      expect(lokal.get('peohol')?.endre_epost).toBe(false)
+    })
+  })
+})
+
 describe('nødprosedyren', () => {
   it('gir en systemarkitekt ny adresse fra SQL-editoren, med grunnen i loggen', async () => {
     await ok(async (tx) => {

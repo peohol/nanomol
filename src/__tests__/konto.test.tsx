@@ -15,6 +15,8 @@ import type { Tilgang } from '../domain/tilgang'
 
 const okt = vi.hoisted(() => ({
   tilgang: 'innlogging' as Tilgang,
+  /** Innloggingsmodusen (docs/innlogging.md); `passord` til en test sier noe annet. */
+  modus: 'passord' as 'passord' | 'overgang' | 'kode',
   profil: null as Profil | null,
   // Det databasen svarer på `medlemsoversikt`, per fagmiljø.
   medlemmer: {} as Record<string, unknown[]>,
@@ -32,6 +34,7 @@ vi.mock('../auth/okt', () => ({
   useProfil: () => okt.profil,
 }))
 vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
+vi.mock('../auth/innloggingsmodus', () => ({ useInnloggingsmodus: () => okt.modus }))
 // Versjonspillen spør om den innloggede er systemarkitekt (føringene under
 // utprøving); her er ingen det.
 vi.mock('../auth/systemrolle', async (importOriginal) => ({
@@ -59,6 +62,7 @@ vi.mock('../auth/api', () => ({
   settFagmiljoadministrator: vi.fn(async () => ({ sperret: false })),
   opprettFagmiljo: vi.fn(async (navn: string) => ({ id: 'nytt', nokkel: 'nytt', navn })),
   nyttMidlertidigPassord: vi.fn(async () => ({ brukernavn: 'ola.s', midlertidigPassord: 'kvist-mose-47-lind' })),
+  endreEpost: vi.fn(async (bruker: string, epost: string) => ({ bruker, epost, bekreftet: false })),
   opprettBruker: vi.fn(),
   settRolle: vi.fn(),
   fullforOppsett: vi.fn(),
@@ -115,7 +119,10 @@ beforeAll(() => {
   }
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  okt.modus = 'passord'
+})
 
 describe('det modale laget', () => {
   it('har tittelen som navn, ikonet foran og en lukkeknapp uten tooltip', async () => {
@@ -626,10 +633,79 @@ describe('brukerlista', () => {
     expect(skjema.textContent).toMatch(/Brukeren blir medlem av OUS Rettstoksikologi/)
     await userEvent.type(within(lag).getByLabelText('Brukernavn'), 'Ny.Bruker')
     await userEvent.click(within(lag).getByRole('button', { name: 'Opprett' }))
-    expect(api.opprettBruker).toHaveBeenCalledWith('ny.bruker', 'rt')
+    expect(api.opprettBruker).toHaveBeenCalledWith('ny.bruker', 'rt', undefined)
     const kvittering = await within(lag).findByRole('alert')
     expect(within(kvittering).getByText('eik-sten-12-fjell')).toBeTruthy()
     expect(kvittering.textContent).toMatch(/Kontoen er opprettet som medlem av OUS Rettstoksikologi\./)
+  })
+
+  it('oppretter en bruker med e-postadresse og foreslått brukernavn når Nanomol bruker engangskode', async () => {
+    okt.modus = 'kode'
+    const api = await import('../auth/api')
+    vi.mocked(api.opprettBruker).mockClear()
+    vi.mocked(api.opprettBruker).mockResolvedValueOnce({
+      brukernavn: 'ola.nordmann',
+      epost: 'ola.nordmann@helse.no',
+      fagmiljo: { id: 'kf', navn: 'OUS Klinisk farmakologi' },
+    })
+    const { lag } = await brukerlista(MEG, { kf: [medlem(KARI)] })
+    await userEvent.click(within(lag).getByRole('button', { name: 'Opprett bruker' }))
+    const skjema = lag.querySelector<HTMLElement>('form.skjema')!
+    // Adressen først; brukernavnet følger den til det skrives inn selv.
+    expect(document.activeElement).toBe(within(skjema).getByLabelText('E-postadresse'))
+    await userEvent.type(within(skjema).getByLabelText('E-postadresse'), 'Ola.Nordmann@helse.no')
+    expect((within(skjema).getByLabelText('Brukernavn') as HTMLInputElement).value).toBe('ola.nordmann')
+    // En ugyldig adresse stoppes før noe sendes.
+    await userEvent.clear(within(skjema).getByLabelText('E-postadresse'))
+    await userEvent.type(within(skjema).getByLabelText('E-postadresse'), 'ola')
+    await userEvent.click(within(lag).getByRole('button', { name: 'Opprett' }))
+    expect(api.opprettBruker).not.toHaveBeenCalled()
+    expect(within(lag).getByRole('alert').textContent).toMatch(/e-postadresse/i)
+
+    await userEvent.clear(within(skjema).getByLabelText('E-postadresse'))
+    await userEvent.type(within(skjema).getByLabelText('E-postadresse'), 'Ola.Nordmann@helse.no')
+    await userEvent.click(within(lag).getByRole('button', { name: 'Opprett' }))
+    expect(api.opprettBruker).toHaveBeenCalledWith('ola.nordmann', 'kf', 'ola.nordmann@helse.no')
+    const kvittering = await within(lag).findByRole('status')
+    expect(kvittering.textContent).toBe(
+      'ola.nordmann er opprettet som medlem av OUS Klinisk farmakologi. Brukeren logger inn med en engangskode sendt til ola.nordmann@helse.no.',
+    )
+    // Ikke noe passord å vise.
+    expect(lag.querySelector('.passordkvittering')).toBeNull()
+  })
+
+  it('viser adressen og gir ny e-postadresse i stedet for nytt passord når Nanomol bruker engangskode', async () => {
+    okt.modus = 'kode'
+    const api = await import('../auth/api')
+    vi.mocked(api.endreEpost).mockClear()
+    const kari = medlem(KARI, { ...INGEN, nytt_passord: true, endre_epost: true, epost: 'kari@helse.no', epost_bekreftet: false })
+    const { rader } = await brukerlista(MEG, { kf: [kari] })
+    const rad = rader.find((r) => r.textContent?.includes('Kari Nordmann'))!
+    expect(rad.textContent).toContain('kari@helse.no')
+    expect(rad.textContent).toContain('Ikke logget inn med kode ennå')
+    const meny = await apneMeny(rad, 'Kari Nordmann')
+    expect(within(meny).queryByRole('button', { name: 'Lag nytt midlertidig passord' })).toBeNull()
+    await userEvent.click(within(meny).getByRole('button', { name: /Endre e-postadresse/ }))
+    const skjema = screen.getByRole('form', { name: 'E-postadressen til Kari Nordmann' })
+    const felt = within(skjema).getByLabelText('E-postadresse') as HTMLInputElement
+    expect(felt.value).toBe('kari@helse.no')
+    expect((within(skjema).getByRole('button', { name: 'Lagre' }) as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.clear(felt)
+    await userEvent.type(felt, 'kari.nordmann@ous-hf.no')
+    await userEvent.click(within(skjema).getByRole('button', { name: 'Lagre' }))
+    expect(api.endreEpost).toHaveBeenCalledWith('2', 'kari.nordmann@ous-hf.no')
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Kari Nordmann logger nå inn med en kode sendt til kari.nordmann@ous-hf.no, og er logget ut på alle enheter.',
+    )
+  })
+
+  it('gir nytt midlertidig passord og ingen e-posthandling så lenge Nanomol bruker passord', async () => {
+    const kari = medlem(KARI, { ...INGEN, nytt_passord: true, endre_epost: true, epost: null, epost_bekreftet: false })
+    const { rader } = await brukerlista(MEG, { kf: [kari] })
+    const rad = rader.find((r) => r.textContent?.includes('Kari Nordmann'))!
+    const meny = await apneMeny(rad, 'Kari Nordmann')
+    expect(within(meny).getByRole('button', { name: /Lag nytt midlertidig passord/ })).toBeTruthy()
+    expect(within(meny).queryByRole('button', { name: /e-postadresse/ })).toBeNull()
   })
 
   it('gir ikke «Opprett bruker» uten retten til det i fagmiljøet som vises', async () => {

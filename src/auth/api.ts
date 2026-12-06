@@ -15,7 +15,9 @@ import {
   normaliserBrukernavn,
 } from '@delt/brukernavn'
 import { AVATAR_BOTTE, avatarSti, PROFILKORT, type Profil, type Profilkort, type Rolle } from '@delt/profil'
-import { klient } from './klient'
+import { erHelKode, renKode } from '@delt/engangskode'
+import { erGyldigEpost, normaliserEpost } from '@delt/epost'
+import { huskOkten, klient } from './klient'
 
 /**
  * Den ene meldingen som gis ved mislykket innlogging.
@@ -54,14 +56,16 @@ async function kall<T>(navn: string, kropp: Record<string, unknown>): Promise<T>
  * Logger inn med brukernavn og passord.
  *
  * Den interne Auth-adressen utledes her, av brukernavnet alene. Brukeren ser
- * aldri noe annet enn brukernavnet sitt.
+ * aldri noe annet enn brukernavnet sitt. `husk` er «Hold meg innlogget».
  */
-export async function loggInn(brukernavn: string, passord: string): Promise<string | null> {
+export async function loggInn(brukernavn: string, passord: string, husk?: boolean): Promise<string | null> {
   const normalisert = normaliserBrukernavn(brukernavn)
   // Et brukernavn som ikke kan være gyldig, finnes heller ikke. Vi svarer
   // som om passordet var feil, i stedet for å røpe formkravene.
   if (!erGyldigBrukernavn(normalisert) || passord === '') return INNLOGGING_FEILET
 
+  // Uten valg (ny innlogging etter førstegangsoppsettet) står det forrige.
+  if (husk !== undefined) huskOkten(husk)
   const { error } = await klient().auth.signInWithPassword({
     email: internAuthAdresse(normalisert),
     password: passord,
@@ -69,8 +73,66 @@ export async function loggInn(brukernavn: string, passord: string): Promise<stri
   return error ? INNLOGGING_FEILET : null
 }
 
+/** Meldingene innloggingen med kode gir. Hver av dem sier det samme for alle adresser. */
+export const KODEMELDING = {
+  ugyldigAdresse: 'Skriv inn en gyldig e-postadresse.',
+  ikkeSendt: 'Vi fikk ikke sendt koden nå. Prøv igjen om litt.',
+  forMange: 'For mange forsøk. Vent litt og prøv igjen.',
+  ugyldigKode: 'Koden er feil eller utløpt. Prøv igjen, eller be om en ny kode.',
+  ufullstendig: 'Skriv inn hele koden fra e-posten.',
+} as const
+
+/** Det appen trenger å vite om et avslag fra Supabase Auth. */
+interface Authavslag {
+  status?: number
+  code?: string
+}
+
+/**
+ * Meldingen til brukeren når en kode ikke ble sendt, eller `null` når det
+ * skal se ut som den ble sendt. En adresse uten konto (`otp_disabled`) får
+ * det samme svaret som en med konto, så siden røper ikke hvem som har konto.
+ */
+export function sendefeil(avslag: Authavslag | null): string | null {
+  if (!avslag || avslag.code === 'otp_disabled') return null
+  if (avslag.status === 429) return KODEMELDING.forMange
+  if (avslag.code === 'email_address_invalid' || avslag.code === 'validation_failed') return KODEMELDING.ugyldigAdresse
+  return KODEMELDING.ikkeSendt
+}
+
+/** Meldingen til brukeren når koden ikke ga innlogging. */
+export function kodefeil(avslag: Authavslag): string {
+  if (avslag.status === 429) return KODEMELDING.forMange
+  return KODEMELDING.ugyldigKode
+}
+
+/**
+ * Sender en engangskode til adressen, uten å lage noen konto
+ * (`shouldCreateUser: false`; Nanomol er lukket). Gir `null` både når koden
+ * ble sendt og når adressen ikke har konto.
+ */
+export async function sendEngangskode(epost: string): Promise<string | null> {
+  const adresse = normaliserEpost(epost)
+  if (!erGyldigEpost(adresse)) return KODEMELDING.ugyldigAdresse
+  const { error } = await klient().auth.signInWithOtp({ email: adresse, options: { shouldCreateUser: false } })
+  return sendefeil(error)
+}
+
+/** Logger inn med koden fra e-posten. Gir en melding til brukeren når det ikke gikk. */
+export async function loggInnMedKode(epost: string, raakode: string, husk: boolean): Promise<string | null> {
+  const kode = renKode(raakode)
+  if (!erHelKode(kode)) return KODEMELDING.ufullstendig
+  huskOkten(husk)
+  const { error } = await klient().auth.verifyOtp({ email: normaliserEpost(epost), token: kode, type: 'email' })
+  return error ? kodefeil(error) : null
+}
+
+/**
+ * Logger ut på denne enheten. Økter på andre enheter står (brukeren kan være
+ * innlogget på jobb-PC-en og mobilen samtidig).
+ */
 export async function loggUt(): Promise<void> {
-  await klient().auth.signOut()
+  await klient().auth.signOut({ scope: 'local' })
 }
 
 /**
@@ -182,12 +244,28 @@ export interface Midlertidig {
 }
 
 /**
+ * Svaret når en konto er opprettet: med et midlertidig passord så lenge
+ * Nanomol bruker passord, ellers med adressen brukeren logger inn med.
+ */
+export type NyKonto = Midlertidig | { brukernavn: string; epost: string; fagmiljo?: { id: string; navn: string } }
+
+/**
  * Oppretter en ny bruker som medlem av `fagmiljo`. Krever myndighet til å
  * opprette brukere der (`useRettigheter().opprettBrukerI`) — kontrolleres
- * server-side.
+ * server-side. Med `epost` logger brukeren inn med en engangskode dit, og
+ * får ikke noe passord.
  */
-export function opprettBruker(brukernavn: string, fagmiljo: string): Promise<Midlertidig> {
-  return kall<Midlertidig>('opprett-bruker', { brukernavn, fagmiljo })
+export function opprettBruker(brukernavn: string, fagmiljo: string, epost?: string): Promise<NyKonto> {
+  return kall<NyKonto>('opprett-bruker', epost ? { brukernavn, fagmiljo, epost } : { brukernavn, fagmiljo })
+}
+
+/**
+ * Gir en annen bruker ny e-postadresse. Følger den samme myndigheten som
+ * passordet gjorde (`intern.kontoavslag`), logges, og logger brukeren ut.
+ * Adressen må bekreftes ved neste innlogging med kode.
+ */
+export function endreEpost(bruker: string, epost: string): Promise<{ bruker: string; epost: string; bekreftet: boolean }> {
+  return rpc('endre_epost', { bruker, epost: normaliserEpost(epost) })
 }
 
 /** Gir en bruker et nytt midlertidig passord. Krever myndighet over kontoen — kontrolleres server-side. */
@@ -202,7 +280,8 @@ export async function settRolle(brukerId: string, rolle: Rolle): Promise<Profil>
 }
 
 /**
- * Fullfører førstegangsoppsettet: passord, navn og eventuelt profilbilde.
+ * Fullfører førstegangsoppsettet: passord (bare så lenge Nanomol bruker
+ * passord), navn og eventuelt profilbilde.
  *
  * Passordet settes server-side, og Supabase kaster da den gjeldende økten.
  * Uten en ny innlogging ville brukeren falt ut av appen i det
@@ -211,15 +290,16 @@ export async function settRolle(brukerId: string, rolle: Rolle): Promise<Profil>
  */
 export async function fullforOppsett(oppsett: {
   brukernavn: string
-  passord: string
+  /** `null` når Nanomol ikke bruker passord (docs/innlogging.md). */
+  passord: string | null
   fornavn: string
   etternavn: string
   avatarSti?: string | null
 }): Promise<Profil> {
-  const { brukernavn, ...kropp } = oppsett
-  const svar = await kall<{ profil: Profil }>('fullfor-oppsett', { ...kropp })
+  const { brukernavn, passord, ...kropp } = oppsett
+  const svar = await kall<{ profil: Profil }>('fullfor-oppsett', passord === null ? kropp : { ...kropp, passord })
 
-  if (await loggInn(brukernavn, oppsett.passord)) {
+  if (passord !== null && (await loggInn(brukernavn, passord))) {
     throw new Error('Passordet er byttet. Logg inn på nytt med det nye passordet.')
   }
   return svar.profil
@@ -248,6 +328,10 @@ export interface Medlem extends Profilkort {
   /** Den gamle adminrollen (`profiles.role`). */
   rolle: Rolle
   maa_bytte_passord: boolean
+  /** Adressen kontoen logger inn med; `null` for kontoer som ennå bare har den interne. */
+  epost: string | null
+  /** Sant når en engangskode til adressen har virket minst én gang. */
+  epost_bekreftet: boolean
   /** Står uten aktivt medlemskap noe sted, og er sperret i Auth. */
   sperret: boolean
   /** Det aktive medlemskapet her er kontoens eneste. */
@@ -257,6 +341,8 @@ export interface Medlem extends Profilkort {
   kan_gjore_til_administrator: boolean
   kan_fjerne_som_administrator: boolean
   nytt_passord: boolean
+  /** Kan gi kontoen ny e-postadresse (samme myndighet som `nytt_passord`). */
+  endre_epost: boolean
   endre_rolle: boolean
   /** Kan sette stillingen (`intern.stillingsavslag`, docs/stillinger.md). */
   endre_stilling: boolean

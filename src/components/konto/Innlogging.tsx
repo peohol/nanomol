@@ -1,21 +1,228 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { KODELENGDE, KODELEVETID_SEKUNDER, NY_KODE_ETTER_SEKUNDER } from '@delt/engangskode'
 import { KONFIGURASJON_MANGLER } from '../../auth/klient'
+import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useOkt } from '../../auth/okt'
+import { useBevart } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Uavklartevarsler } from '../varsler/Uavklartevarsler'
 import { Felt } from './Felt'
 
+const KONTAKTFEIL = 'Fikk ikke kontakt med brukerdatabasen. Prøv igjen.'
+
 /**
- * Innloggingssiden.
+ * Innloggingssiden (docs/innlogging.md).
  *
- * Bare brukernavn og passord. Det finnes ingen registrering og ingen
- * e-postflyt, så siden har heller ingen veier ut til slikt. Feilmeldingen er
- * den samme uansett hva som var galt — se `INNLOGGING_FEILET`.
+ * Med engangskode på e-post: adressen, så koden. Så lenge Nanomol bruker
+ * passord, brukernavn og passord som før; i overgangen begge, med koden
+ * først. Det finnes ingen registrering. Svarene sier det samme om alle
+ * adresser og brukernavn, så siden kan ikke brukes til å finne ut hvem som
+ * har konto.
  */
 export function Innlogging() {
-  const { loggInn, mangler } = useOkt()
+  const { mangler } = useOkt()
+  const modus = useInnloggingsmodus()
+  const [medPassord, setMedPassord] = useBevart('innlogging/passord', false)
+
+  if (mangler) {
+    return (
+      <p className="skjemafeil" role="alert">
+        {KONFIGURASJON_MANGLER}
+      </p>
+    )
+  }
+  if (modus === null) return null
+  if (modus === 'passord') return <Passordinnlogging />
+  if (modus === 'overgang' && medPassord) return <Passordinnlogging tilKode={() => setMedPassord(false)} />
+  return <Kodeinnlogging tilPassord={modus === 'overgang' ? () => setMedPassord(true) : undefined} />
+}
+
+/** «Hold meg innlogget på denne enheten», av som standard (`src/auth/oktlagring.ts`). */
+function HuskMeg({ husk, onEndre }: { husk: boolean; onEndre: (husk: boolean) => void }) {
+  return (
+    <label className="avkryssing">
+      <input type="checkbox" name="remember" checked={husk} onChange={(e) => onEndre(e.target.checked)} />
+      Hold meg innlogget på denne enheten
+    </label>
+  )
+}
+
+/** Sekunder igjen til en ny kode kan sendes etter `sendtKl`. */
+function sekunderIgjen(sendtKl: number | null): number {
+  if (sendtKl === null) return 0
+  return Math.max(0, Math.ceil((sendtKl + NY_KODE_ETTER_SEKUNDER * 1000 - Date.now()) / 1000))
+}
+
+/** Sekundene igjen, talt ned hvert sekund. */
+function useNedtelling(sendtKl: number | null): number {
+  const [sekunder, setSekunder] = useState(() => sekunderIgjen(sendtKl))
+  useEffect(() => {
+    setSekunder(sekunderIgjen(sendtKl))
+    if (sendtKl === null) return
+    const tikk = window.setInterval(() => {
+      const igjen = sekunderIgjen(sendtKl)
+      setSekunder(igjen)
+      if (igjen === 0) window.clearInterval(tikk)
+    }, 1000)
+    return () => window.clearInterval(tikk)
+  }, [sendtKl])
+  return sekunder
+}
+
+function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
+  const { sendEngangskode, loggInnMedKode } = useOkt()
+  const [epost, setEpost] = useBevart('innlogging/epost', '')
+  const [steg, setSteg] = useBevart<'epost' | 'kode'>('innlogging/steg', 'epost')
+  const [husk, setHusk] = useBevart('innlogging/husk', false)
+  const [kode, setKode] = useState('')
+  const [sendtKl, setSendtKl] = useState<number | null>(null)
+  const [feil, setFeil] = useState<string | null>(null)
+  const [kvittering, setKvittering] = useState<string | null>(null)
+  const [arbeider, setArbeider] = useState(false)
+  const vent = useNedtelling(sendtKl)
+
+  /** Kjører et kall mot Auth med én melding om noe gikk galt. */
+  const utfor = async (kall: () => Promise<string | null>): Promise<boolean> => {
+    if (arbeider) return false
+    setArbeider(true)
+    setFeil(null)
+    setKvittering(null)
+    try {
+      const melding = await kall()
+      setFeil(melding)
+      return melding === null
+    } catch {
+      setFeil(KONTAKTFEIL)
+      return false
+    } finally {
+      setArbeider(false)
+    }
+  }
+
+  const send = async (hendelse?: FormEvent) => {
+    hendelse?.preventDefault()
+    if (await utfor(() => sendEngangskode(epost))) {
+      setSteg('kode')
+      setKode('')
+      setSendtKl(Date.now())
+      if (!hendelse) setKvittering('En ny kode er sendt. Bruk den nyeste.')
+    }
+  }
+
+  const loggInn = async (verdi = kode) => {
+    if (await utfor(() => loggInnMedKode(epost, verdi, husk))) setSteg('epost')
+  }
+
+  const skrivKode = (raatekst: string) => {
+    // Bare sifrene, også når koden limes inn med mellomrom.
+    const ny = raatekst.replace(/\D/g, '').slice(0, KODELENGDE)
+    setKode(ny)
+    if (ny.length === KODELENGDE && ny !== kode) void loggInn(ny)
+  }
+
+  if (steg === 'epost') {
+    return (
+      <form className="skjema" noValidate onSubmit={(hendelse) => void send(hendelse)}>
+        <Uavklartevarsler konto={null} />
+        <Felt
+          merkelapp="E-postadresse"
+          type="email"
+          name="email"
+          autoComplete="email"
+          inputMode="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          // Markøren skal stå i feltet med én gang; siden har ingenting annet.
+          autoFocus
+          value={epost}
+          onChange={(hendelse) => setEpost(hendelse.target.value)}
+        />
+
+        {feil && (
+          <p className="skjemafeil" role="alert">
+            {feil}
+          </p>
+        )}
+
+        <Button type="submit" disabled={arbeider}>
+          {arbeider ? 'Sender …' : 'Send engangskode'}
+        </Button>
+        {tilPassord && (
+          <Button variant="subtle" onClick={tilPassord}>
+            Logg inn med passord i stedet
+          </Button>
+        )}
+      </form>
+    )
+  }
+
+  return (
+    <form
+      className="skjema"
+      noValidate
+      onSubmit={(hendelse) => {
+        hendelse.preventDefault()
+        void loggInn()
+      }}
+    >
+      <Uavklartevarsler konto={null} />
+      <p className="skjema__ingress">
+        Er <strong>{epost.trim()}</strong> registrert hos oss, får du en kode på e-post nå. Den virker én gang og i{' '}
+        {KODELEVETID_SEKUNDER / 60} minutter.
+      </p>
+      <Felt
+        merkelapp="Engangskode"
+        name="one-time-code"
+        autoComplete="one-time-code"
+        inputMode="numeric"
+        autoFocus
+        value={kode}
+        onChange={(hendelse) => skrivKode(hendelse.target.value)}
+      />
+      <HuskMeg husk={husk} onEndre={setHusk} />
+
+      {feil && (
+        <p className="skjemafeil" role="alert">
+          {feil}
+        </p>
+      )}
+      <p className="skjemakvittering" role="status">
+        {kvittering}
+      </p>
+
+      <Button type="submit" disabled={arbeider}>
+        {arbeider ? 'Logger inn …' : 'Logg inn'}
+      </Button>
+      <div className="skjema__knapper">
+        <Button variant="subtle" disabled={arbeider || vent > 0} onClick={() => void send()}>
+          {vent > 0 ? `Send ny kode (${vent} s)` : 'Send ny kode'}
+        </Button>
+        <Button
+          variant="subtle"
+          onClick={() => {
+            setSteg('epost')
+            setKode('')
+            setFeil(null)
+            setKvittering(null)
+          }}
+        >
+          Bruk en annen e-postadresse
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+/**
+ * Brukernavn og passord, så lenge Nanomol bruker passord. Feilmeldingen er
+ * den samme uansett hva som var galt — se `INNLOGGING_FEILET`.
+ */
+function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
+  const { loggInn } = useOkt()
   const [brukernavn, setBrukernavn] = useState('')
   const [passord, setPassord] = useState('')
+  const [husk, setHusk] = useBevart('innlogging/husk', false)
   const [feil, setFeil] = useState<string | null>(null)
   const [arbeider, setArbeider] = useState(false)
 
@@ -25,20 +232,12 @@ export function Innlogging() {
     setArbeider(true)
     setFeil(null)
     try {
-      setFeil(await loggInn(brukernavn, passord))
+      setFeil(await loggInn(brukernavn, passord, husk))
     } catch {
-      setFeil('Fikk ikke kontakt med brukerdatabasen. Prøv igjen.')
+      setFeil(KONTAKTFEIL)
     } finally {
       setArbeider(false)
     }
-  }
-
-  if (mangler) {
-    return (
-      <p className="skjemafeil" role="alert">
-        {KONFIGURASJON_MANGLER}
-      </p>
-    )
   }
 
   return (
@@ -64,6 +263,7 @@ export function Innlogging() {
         value={passord}
         onChange={(hendelse) => setPassord(hendelse.target.value)}
       />
+      <HuskMeg husk={husk} onEndre={setHusk} />
 
       {feil && (
         <p className="skjemafeil" role="alert">
@@ -74,6 +274,11 @@ export function Innlogging() {
       <Button type="submit" disabled={arbeider}>
         {arbeider ? 'Logger inn …' : 'Logg inn'}
       </Button>
+      {tilKode && (
+        <Button variant="subtle" onClick={tilKode}>
+          Logg inn med kode i stedet
+        </Button>
+      )}
     </form>
   )
 }

@@ -31,9 +31,17 @@ bruker-ID, profil, medlemskap, roller og historikk.
 | `src/drift/authInnstillinger.ts` | Auth-innstillingene i produksjonen, som kode |
 | `scripts/auth-innstillinger.ts` | `npm run auth:innstillinger`: sammenligner og legger dem inn |
 | `supabase/config.toml` | De samme innstillingene for det lokale testmiljøet |
+| `src/components/konto/Innlogging.tsx` | Innloggingssiden: e-post og kode, eller brukernavn og passord, etter modusen |
+| `src/auth/innloggingsmodus.ts` | Modusen for appen (`useInnloggingsmodus`) |
+| `src/auth/oktlagring.ts` | «Hold meg innlogget»: hvordan øktkapslene skrives, og tolvtimersgrensen |
+| `src/components/konto/Brukerliste.tsx` | Opprettelse med e-postadresse, «Endre e-postadresse» |
+| `supabase/migrations/20261206090000_innlogging_brukerliste.sql` | Adressen og bekreftelsen i medlemslista |
 
-`src/__tests__/authinnstillinger.test.ts` holder de fire siste i takt, og
-`src/__tests__/engangskode.test.ts` prøver databasedelen.
+`src/__tests__/authinnstillinger.test.ts` holder Auth-innstillingene, malen
+og de faste verdiene i takt, `src/__tests__/engangskode.test.ts` prøver
+databasedelen, og `src/__tests__/innlogging.test.tsx` innloggingssiden og
+øktlagringen. `src/__tests__/qa/engangskodeflyt.ts` prøver hele flyten mot
+ekte Auth og Mailpit i det lokale testmiljøet.
 
 ## Modusene
 
@@ -186,8 +194,9 @@ myndighet.
 | GitHub Actions (systembot) | Passord | Som før |
 | Kurateringsagentene | Agentnøkler mot `/api`, ikke Auth | Som før |
 | Synkroniseringene og driftsjobbene | Hemmelig nøkkel eller Management API | Som før |
-| Det lokale testmiljøet | Syntetiske kontoer | Logger inn med koden fra Admin-API-et (`generateLink`), uten passord |
-| `npm run bootstrap:admin` | Oppretter den første administratoren | Med e-postadresse, uten passord |
+| Det lokale testmiljøet | Syntetiske kontoer med passord | Tilpasses i aktiveringen (trinn 5): koden hentes fra Mailpit |
+| `npm run bootstrap:admin` | Oppretter den første administratoren | Med `BOOTSTRAP_ADMIN_EMAIL`, uten passord |
+| Edge-funksjonene | `opprett-bruker`, `fullfor-oppsett` og `nytt-passord` følger modusen | Ingen passord i modus `overgang` og `kode`; `nytt-passord` avviser |
 | Testene (`npm test`) | Postgres i minnet | Som før |
 
 Syntetiske testkontoer i produksjonen (i dag én, i Sandkasse) får ingen
@@ -275,10 +284,22 @@ Avkrysningsboksen «Hold meg innlogget på denne enheten» står ikke avkrysset.
   etter tolv timer.
 - **Logg ut** avslutter økten på denne enheten, også i Supabase.
 
+Slik er det gjort (`src/auth/oktlagring.ts`): økten ligger i kapsler, fordi
+innloggingsveggen må se den. Supabase gir dem alltid 400 dagers levetid, så
+klienten skriver dem selv (`cookies.setAll`). Valget lagres i kapselen
+`nanomol-husk` før koden eller passordet sendes: `1` gir varige kapsler, `0`
+kapsler uten utløpstid og starttiden i `nanomol-innlogget`. Grensen
+kontrolleres når appen starter, når den kommer fram igjen, og hvert femte
+minutt; da logges økten ut på denne enheten. En økt fra før valget fantes
+(ingen `nanomol-husk`) regnes som husket, så ingen logges ut av endringen.
+Utlogging gjelder bare denne enheten (`signOut({ scope: 'local' })`).
+
 Begrensning: noen nettlesere gjenoppretter øktkapsler når de startes igjen
 («Fortsett der du slapp» i Chrome og Edge, Firefox' øktgjenoppretting), og
-mobilnettlesere og installerte apper lukkes sjelden helt. Tolvtimersgrensen
-gjelder da likevel. Utformingen og prøvingen står med innloggingssiden.
+mobilnettlesere og installerte apper lukkes sjelden helt (Android deler
+kapslene med Chrome, iOS holder appen i minnet). Kapselen uten utløpstid
+overlever da, men tolvtimersgrensen gjelder likevel, fordi starttiden
+overlever med den.
 
 ## Overgangen
 
@@ -289,9 +310,11 @@ Hvert trinn er en egen PR til uavhengig kontroll.
    (`npm run auth:innstillinger -- --bruk --krok`); i modus `passord` fører
    den bare inn bekreftelser.
 2. **Innloggingssiden og brukeradministrasjonen:** e-post og kode, «Hold meg
-   innlogget», opprettelse med e-postadresse, endring av adresse, det lokale
-   testmiljøet og oppstartsskriptet. Siden følger modusen, så den viser
-   brukernavn og passord til modusen endres.
+   innlogget», opprettelse med e-postadresse, endring av adresse og
+   oppstartsskriptet. Alt følger modusen: i modus `passord` er det som før,
+   bortsett fra «Hold meg innlogget». I `overgang` kommer koden først, med
+   passordet som en knapp ved siden av; passordbyttet, midlertidige passord
+   og passordsteget i førstegangsoppsettet forsvinner.
 3. **Overføringen:** hver reelle konto får `brukernavn@ous-hf.no`, i
    samme ID, og modusen settes til `overgang`. Forhåndskontrollen (unike
    adresser, gyldig form, ingen kollisjoner, tekniske og syntetiske kontoer

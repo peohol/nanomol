@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { brukernavnFeil, normaliserBrukernavn } from '@delt/brukernavn'
+import { brukernavnForslag, epostFeil, normaliserEpost } from '@delt/epost'
 import { visningsnavn } from '@delt/profil'
 import {
   avsluttMedlemskap,
+  endreEpost,
   giMedlemskap,
   hentMedlemsoversikt,
   leggTilMedlem,
@@ -15,6 +17,7 @@ import {
   type Midlertidig,
 } from '../../auth/api'
 import { useAvatarlenker } from '../../auth/avatarer'
+import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useProfil } from '../../auth/okt'
 import { medlemskandidater } from '../../personsok/api'
 import { lesFagmiljo, useRettigheter, type Fagmiljoreferanse } from '../../auth/rettigheter'
@@ -43,6 +46,13 @@ interface Bekreftelse {
   /** Fagmiljøet raden ble hentet fra; handlingen gjelder alltid det. */
   fagmiljo: Fagmiljoreferanse
   handling: 'avslutt' | 'fjern_admin'
+}
+
+/** Den nye e-postadressen til et medlem (docs/innlogging.md). */
+interface Epostendring {
+  medlem: Medlem
+  fagmiljo: Fagmiljoreferanse
+  epost: string
 }
 
 /** Stillingen som settes for et medlem (docs/stillinger.md). */
@@ -82,7 +92,9 @@ const melding = (aarsak: unknown) => (aarsak instanceof Error ? aarsak.message :
  * brukere, se `brukerroller.ts`) og alfabetisk i hver gruppe, og de tidligere
  * medlemmene for seg. Hver rad viser hvem det er og stillingen, med statusene
  * ved siden av. Handlingene står i en meny på raden, og bare de databasen
- * tillater (`hentMedlemsoversikt`): endre stillingen, nytt midlertidig passord, gjøre
+ * tillater (`hentMedlemsoversikt`): endre stillingen, ny e-postadresse (med
+ * engangskode) eller nytt midlertidig passord (så lenge Nanomol bruker
+ * passord), gjøre
  * til eller fjerne som administrator i fagmiljøet, for systemarkitektene
  * tilgangen til verktøyene (den gamle adminrollen, som er uavhengig av
  * administrasjonen), avslutte medlemskapet og gi et tidligere medlem tilgang
@@ -92,8 +104,10 @@ const melding = (aarsak: unknown) => (aarsak instanceof Error ? aarsak.message :
  * Eksisterende kontoer legges til med personsøket (`Personsok`), eller med
  * det nøyaktige brukernavnet for en den innloggede ikke ser. Nye brukere opprettes
  * direkte i fagmiljøet som vises, der den innloggede har lov
- * (`useRettigheter().opprettBrukerI`); brukernavnet er det eneste som må
- * oppgis. Systemarkitektene
+ * (`useRettigheter().opprettBrukerI`): med e-postadressen brukeren logger inn
+ * med (også fra andre arbeidsgivere enn OUS) og et brukernavn foreslått av
+ * den, eller med bare brukernavnet så lenge Nanomol bruker passord.
+ * Systemarkitektene
  * kan opprette nye fagmiljøer, som er lukket for andre enn dem til
  * startporten er godkjent. Knappene er et grensesnitt, ikke en
  * tilgangskontroll: databasen og Edge-funksjonene kontrollerer hver handling
@@ -132,10 +146,15 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
   const [laster, setLaster] = useState(false)
   const [skjema, setSkjema] = useState<Skjema>(null)
   const [tekst, setTekst] = useBevart('brukerliste.skjema', '')
+  const [nyEpost, setNyEpost] = useBevart('brukerliste.epost', '')
+  /** Sant når brukernavnet er skrevet inn selv, og ikke lenger skal følge adressen. */
+  const [egetBrukernavn, setEgetBrukernavn] = useBevart('brukerliste.eget_brukernavn', false)
+  const medPassord = useInnloggingsmodus() === 'passord'
   const [arbeider, setArbeider] = useState<string | null>(null)
   const [midlertidig, setMidlertidig] = useState<Midlertidig | null>(null)
   const [bekreft, setBekreft] = useState<Bekreftelse | null>(null)
   const [stillingsendring, setStillingsendring] = useState<Stillingsendring | null>(null)
+  const [epostendring, setEpostendring] = useState<Epostendring | null>(null)
   const stillinger = useStillinger()
   // Hvem som kan legges til i fagmiljøet som vises (personsøket).
   const vistId = valgt?.id ?? null
@@ -179,6 +198,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
     setMidlertidig(null)
     setBekreft(null)
     setStillingsendring(null)
+    setEpostendring(null)
     setKvittering(null)
     void hent(valgt?.id)
   }, [apen, valgt?.id, hent])
@@ -206,6 +226,8 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
   const apneSkjema = (nytt: Skjema) => {
     setSkjema(nytt)
     setTekst('')
+    setNyEpost('')
+    setEgetBrukernavn(false)
     setFeil(null)
   }
 
@@ -224,7 +246,8 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
       return
     }
     const brukernavn = normaliserBrukernavn(tekst)
-    const lokalFeil = brukernavnFeil(brukernavn)
+    const epost = medPassord ? undefined : normaliserEpost(nyEpost)
+    const lokalFeil = (epost === undefined ? null : epostFeil(epost)) ?? brukernavnFeil(brukernavn)
     if (lokalFeil) {
       setFeil(lokalFeil)
       return
@@ -233,9 +256,13 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
     const her = valgt
     if (!her) return
     void utfor('skjema', her.id, async () => {
-      setMidlertidig(await opprettBruker(brukernavn, her.id))
+      const ny = await opprettBruker(brukernavn, her.id, epost)
       apneSkjema(null)
-      return null
+      if ('midlertidigPassord' in ny) {
+        setMidlertidig(ny)
+        return null
+      }
+      return `${ny.brukernavn} er opprettet som medlem av ${ny.fagmiljo?.navn ?? her.navn}. Brukeren logger inn med en engangskode sendt til ${ny.epost}.`
     })
   }
 
@@ -265,6 +292,20 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
       return svar.sperret
         ? `${navn} er ikke lenger medlem av ${f.navn}. Kontoen er sperret og logget ut.`
         : `${navn} er ikke lenger medlem av ${f.navn}.`
+    })
+  }
+
+  const lagreEpost = ({ medlem, fagmiljo: f, epost }: Epostendring) => {
+    const navn = visningsnavn(medlem)
+    const lokalFeil = epostFeil(normaliserEpost(epost))
+    if (lokalFeil) {
+      setFeil(lokalFeil)
+      return
+    }
+    void utfor(medlem.id, f.id, async () => {
+      const svar = await endreEpost(medlem.id, epost)
+      setEpostendring(null)
+      return `${navn} logger nå inn med en kode sendt til ${svar.epost}, og er logget ut på alle enheter.`
     })
   }
 
@@ -316,7 +357,15 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
         gjor: () => setStillingsendring({ medlem, fagmiljo: f, stilling: medlem.stilling_id ?? null }),
       })
     }
-    if (medlem.nytt_passord) {
+    if (!medPassord && medlem.endre_epost) {
+      vanlige.push({
+        ikon: 'edit',
+        tekst: medlem.epost ? 'Endre e-postadresse' : 'Legg inn e-postadresse',
+        forklaring: 'Innloggingskoden sendes dit. Brukeren logges ut.',
+        gjor: () => setEpostendring({ medlem, fagmiljo: f, epost: medlem.epost ?? '' }),
+      })
+    }
+    if (medPassord && medlem.nytt_passord) {
       vanlige.push({
         ikon: 'key',
         tekst: 'Lag nytt midlertidig passord',
@@ -398,6 +447,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
           </span>
           <span className="brukerrad__brukernavn">
             {medlem.username}
+            {!medPassord && medlem.epost && ` · ${medlem.epost}`}
             {stilling && ` · ${stilling}`}
           </span>
         </span>
@@ -406,7 +456,13 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
           {medlem.rolle === 'admin' && <Merke ikon={<Ikon navn="verktoy" />}>Verktøy</Merke>}
           {medlem.status === 'invitert' && <Merke>Invitert</Merke>}
           {medlem.sperret && <Merke tone="toksisk">Sperret</Merke>}
-          {medlem.status !== 'avsluttet' && medlem.maa_bytte_passord && <Merke tone="toksisk">Må bytte passord</Merke>}
+          {medPassord && medlem.status !== 'avsluttet' && medlem.maa_bytte_passord && (
+            <Merke tone="toksisk">Må bytte passord</Merke>
+          )}
+          {!medPassord && medlem.status !== 'avsluttet' && !medlem.epost && <Merke tone="toksisk">Mangler e-post</Merke>}
+          {!medPassord && medlem.status !== 'avsluttet' && medlem.epost && !medlem.epost_bekreftet && (
+            <Merke>Ikke logget inn med kode ennå</Merke>
+          )}
         </span>
 
         <span className="brukerrad__meny">
@@ -539,22 +595,45 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
       )}
 
       {skjema && skjema !== 'legg_til' && (
-        <form className="skjema" onSubmit={sendSkjema}>
+        <form className="skjema" noValidate onSubmit={sendSkjema}>
+          {skjema === 'opprett' && !medPassord && (
+            <Felt
+              merkelapp="E-postadresse"
+              type="email"
+              autoComplete="off"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoFocus
+              value={nyEpost}
+              hjelp="Jobbadressen brukeren logger inn med. Den kan være fra en annen arbeidsgiver enn OUS."
+              onChange={(hendelse) => {
+                setNyEpost(hendelse.target.value)
+                if (!egetBrukernavn) setTekst(brukernavnForslag(hendelse.target.value) ?? '')
+              }}
+            />
+          )}
           <Felt
             merkelapp={skjema === 'nytt_fagmiljo' ? 'Navn på fagmiljøet' : 'Brukernavn'}
             autoComplete="off"
             autoCapitalize={skjema === 'nytt_fagmiljo' ? undefined : 'none'}
             autoCorrect="off"
             spellCheck={false}
-            // Feltet er det eneste i skjemaet, og skjemaet åpnet nettopp.
-            autoFocus
+            // Skjemaet åpnet nettopp; med e-post er det adressen som fylles ut først.
+            autoFocus={skjema !== 'opprett' || medPassord}
             value={tekst}
             hjelp={
               skjema === 'opprett'
-                ? `Brukeren blir medlem av ${valgt?.navn} og får et midlertidig passord som vises én gang.`
+                ? medPassord
+                  ? `Brukeren blir medlem av ${valgt?.navn} og får et midlertidig passord som vises én gang.`
+                  : `Foreslått av adressen, og kan endres. Brukeren blir medlem av ${valgt?.navn}. Adressen gir ikke i seg selv tilgang til noe.`
                 : 'Fagmiljøet opprettes lukket, med deg som administrator. Andre enn systemarkitektene kan bli medlemmer først når det er godkjent åpnet.'
             }
-            onChange={(hendelse) => setTekst(hendelse.target.value)}
+            onChange={(hendelse) => {
+              setTekst(hendelse.target.value)
+              setEgetBrukernavn(true)
+            }}
           />
           <div className="skjema__knapper">
             <Button type="submit" disabled={arbeider !== null}>
@@ -584,6 +663,16 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
           onEndre={(stilling) => setStillingsendring({ ...stillingsendring, stilling })}
           onLagre={() => lagreStilling(stillingsendring)}
           onAvbryt={() => setStillingsendring(null)}
+        />
+      )}
+
+      {epostendring && epostendring.fagmiljo.id === valgt?.id && (
+        <Epostskjema
+          endring={epostendring}
+          opptatt={arbeider !== null}
+          onEndre={(epost) => setEpostendring({ ...epostendring, epost })}
+          onLagre={() => lagreEpost(epostendring)}
+          onAvbryt={() => setEpostendring(null)}
         />
       )}
 
@@ -690,6 +779,60 @@ function Tilgangsbekreftelse({
         `${navn} er fortsatt medlem, men kan ikke lenger administrere medlemmene her.`
       )}
     </Bekreftelseskort>
+  )
+}
+
+/**
+ * Ny e-postadresse til et medlem. Den gamle slutter å virke med det samme,
+ * og brukeren logges ut; den nye bekreftes av den første koden som virker.
+ */
+function Epostskjema({
+  endring: { medlem, epost },
+  opptatt,
+  onEndre,
+  onLagre,
+  onAvbryt,
+}: {
+  endring: Epostendring
+  opptatt: boolean
+  onEndre: (epost: string) => void
+  onLagre: () => void
+  onAvbryt: () => void
+}) {
+  const navn = visningsnavn(medlem)
+  return (
+    <form
+      className="tilgangsbekreftelse stillingsskjema"
+      aria-label={`E-postadressen til ${navn}`}
+      noValidate
+      onSubmit={(hendelse) => {
+        hendelse.preventDefault()
+        onLagre()
+      }}
+    >
+      <p className="tilgangsbekreftelse__tittel stillingsskjema__tittel">E-postadressen til {navn}</p>
+      <Felt
+        merkelapp="E-postadresse"
+        type="email"
+        autoComplete="off"
+        inputMode="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        autoFocus
+        value={epost}
+        hjelp={`Innloggingskoden sendes hit. ${navn} logges ut på alle enheter og logger inn på nytt med en kode til den nye adressen.`}
+        onChange={(hendelse) => onEndre(hendelse.target.value)}
+      />
+      <div className="skjema__knapper">
+        <Button type="submit" disabled={opptatt || normaliserEpost(epost) === (medlem.epost ?? '')}>
+          Lagre
+        </Button>
+        <Button variant="subtle" onClick={onAvbryt}>
+          Avbryt
+        </Button>
+      </div>
+    </form>
   )
 }
 

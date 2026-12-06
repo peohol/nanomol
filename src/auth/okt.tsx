@@ -17,13 +17,15 @@ import {
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Profil } from '@delt/profil'
+import { brukernavnFraAuthAdresse } from '@delt/brukernavn'
 import { avsluttVarslerVedUtlogging } from '../chatvarsler/api'
 import { tilgangFor, type Tilgang } from '../domain/tilgang'
 import * as api from './api'
-import { erKonfigurert, klient } from './klient'
+import { erKonfigurert, klient, oktenErUtlopt } from './klient'
 import { tomMellomlageret } from './mellomlager'
 import { meldOktskifte } from './oktskifte'
 import { vedAvsluttetTilgang } from './tilgangsstans'
+import { useJevnligSjekk } from '../hooks/useJevnligSjekk'
 
 interface Oktverdi {
   /** Hva som skal vises nå. Se `domain/tilgang.ts`. */
@@ -31,11 +33,15 @@ interface Oktverdi {
   /** Sant når det finnes en økt, også før profilen er hentet. */
   harOkt: boolean
   profil: Profil | null
+  /** Adressen engangskoden sendes til; `null` når kontoen bare har den interne. */
+  epost: string | null
   /** Sant når appen ikke er koblet mot brukerdatabasen i det hele tatt. */
   mangler: boolean
   /** Henter profilen på nytt etter at oppslaget gikk galt. */
   forsokPaaNytt: () => void
-  loggInn: (brukernavn: string, passord: string) => Promise<string | null>
+  loggInn: (brukernavn: string, passord: string, husk: boolean) => Promise<string | null>
+  sendEngangskode: (epost: string) => Promise<string | null>
+  loggInnMedKode: (epost: string, kode: string, husk: boolean) => Promise<string | null>
   loggUt: () => Promise<void>
   /** Legger en nyskrevet profil til grunn uten å hente den på nytt. */
   settProfil: (profil: Profil) => void
@@ -58,6 +64,8 @@ export function OktProvider({ children }: { children: ReactNode }) {
   const [forsok, setForsok] = useState(0)
 
   const brukerId = okt?.user.id ?? null
+  const adresse = okt?.user.email ?? null
+  const epost = adresse !== null && brukernavnFraAuthAdresse(adresse) === null ? adresse : null
 
   useEffect(() => {
     if (mangler) return
@@ -73,14 +81,22 @@ export function OktProvider({ children }: { children: ReactNode }) {
       setOkt(ny)
     })
 
-    void klient()
-      .auth.getSession()
+    // En økt som ikke skulle huskes, og som har nådd grensen sin, avsluttes
+    // før appen vises (`oktlagring.ts`).
+    void (oktenErUtlopt() ? api.loggUt().catch(() => undefined) : Promise.resolve())
+      .then(() => klient().auth.getSession())
       .then(({ data: { session } }) => setOkt(session))
       .catch(() => setOkt(null))
       .finally(() => setOktAvklart(true))
 
     return () => data.subscription.unsubscribe()
   }, [mangler])
+
+  // Og mens appen står åpen: når fanen kommer fram igjen, og jevnlig.
+  const sjekkGrensen = useCallback(() => {
+    if (brukerId !== null && oktenErUtlopt()) void api.loggUt().catch(() => undefined)
+  }, [brukerId])
+  useJevnligSjekk(sjekkGrensen)
 
   /**
    * Kontoen står uten aktivt medlemskap: appen viser hvorfor (porten), og det
@@ -196,9 +212,12 @@ export function OktProvider({ children }: { children: ReactNode }) {
       tilgang: tilgangFor({ klar, harOkt: brukerId !== null, profil, profilfeil, avsluttet }),
       harOkt: oktAvklart && brukerId !== null,
       profil,
+      epost,
       mangler,
       forsokPaaNytt,
       loggInn: api.loggInn,
+      sendEngangskode: api.sendEngangskode,
+      loggInnMedKode: api.loggInnMedKode,
       loggUt,
       settProfil: (ny) => {
         setProfil(ny)
@@ -208,6 +227,7 @@ export function OktProvider({ children }: { children: ReactNode }) {
     }
   }, [
     oktAvklart,
+    epost,
     brukerId,
     profilFor,
     profil,
