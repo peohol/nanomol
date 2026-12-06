@@ -313,6 +313,9 @@ ny test som holder brukerflaten fri for det gamle appnavnet (§6, N1).
 
 ## 4. Kartlegging: eksterne tjenester
 
+Kartleggingen er gjort 05.12.2026 før N2 og beskriver tilstanden da. Det som er
+endret siden, står i hvert avsnitt under «Nå».
+
 ### 4.1 Hvem kaller den gamle adressen (V)
 
 | Kaller | Adresse | Autentisering | Følger omdirigering? |
@@ -328,24 +331,29 @@ ny test som holder brukerflaten fri for det gamle appnavnet (§6, N1).
 
 **Konsekvens:** `ousfar.vercel.app` beholdes som fullverdig produksjonsadresse
 for `/api/*` permanent. Vercel-domenet er knyttet til prosjektet så lenge det
-finnes og ikke fjernes (V: `ousfar.vercel.app` er prosjektets eneste domene
-i dag, uten omdirigering).
+finnes og ikke fjernes (V 05.12 før N2: `ousfar.vercel.app` var prosjektets
+eneste domene, uten omdirigering). **Nå** (V 06.12): prosjektdomenene er
+`nanomol.no`, `www.nanomol.no` (308 til `nanomol.no`) og `ousfar.vercel.app`,
+de to produksjonsadressene uten videresending (§9).
 
 ### 4.2 Vercel (V)
 
 - Prosjekt `nanomol` (til 06.12.2026 `ousfar`, samme prosjekt-ID
   `prj_p60ZCJzHCdomxuOxtn5b16swup07`) i teamet «peohol's projects», region `arn1`,
   sikkerhetshoder i `vercel.json`, innloggingsveggen i `middleware.ts`.
-  Domener: `ousfar.vercel.app` (produksjon) og de automatiske
-  `ousfar-peohols-projects.vercel.app` og `ousfar-git-main-…`.
+  Domener 05.12 før N2: `ousfar.vercel.app` (produksjon) og de automatiske
+  `ousfar-peohols-projects.vercel.app` og `ousfar-git-main-…`. **Nå:**
+  `nanomol.no`, `www.nanomol.no` og `ousfar.vercel.app` (§4.1); de automatiske
+  adressene for nye utrullinger begynner med `nanomol-`.
 - Forhåndsvisningene er beskyttet med Vercel-innlogging for alt unntatt
   egne domener (`ssoProtection: all_except_custom_domains`); `nanomol.no` blir
   da offentlig tilgjengelig som produksjonsdomene, med den samme
   innloggingsveggen i appen.
 - Miljøvariablene er Supabase-adressen og -nøklene og `CRON_SECRET`; ingen
   av dem inneholder appens egen adresse.
-- `nanomol.no` er **ikke** lagt til teamet eller prosjektet. Teamets andre
-  domener bruker Vercels navnetjenere.
+- 05.12 før N2 var `nanomol.no` ikke lagt til teamet eller prosjektet. Teamets
+  andre domener bruker Vercels navnetjenere. **Nå:** lagt til og verifisert i
+  N2, med Vercels navnetjenere (§4.3, §6 N2).
 - `nanomol.vercel.app` svarer med et annet, urelatert prosjekt
   («Project & Formulation Manager»). Den opprinnelige tekniske beslutningen
   var å beholde prosjektnavnet `ousfar`, fordi Vercels dokumentasjon ikke sier
@@ -375,6 +383,8 @@ i dag, uten omdirigering).
   gjennom Vercel, og alt er dokumentert ett sted. Alternativet er at Peder
   legger inn oppføringene Vercel oppgir, hos Gigahost, og gjør det på nytt for
   e-posten; det gir flere manuelle operasjoner.
+- **Nå** (V 06.12): Peder byttet navnetjenerne til Vercel i N2; `nanomol.no`
+  og `www.nanomol.no` er lagt til prosjektet og verifisert (§6 N2).
 
 ### 4.4 Supabase (V)
 
@@ -755,7 +765,13 @@ ikke (§3.4). En rapport i dette dokumentet (nytt avsnitt) med:
 - at ingen aktiv Dev-flate viser det gamle navnet, og status for
   overleveringene til Verktøy og Fag;
 - listen over bevisst beholdte navn (§3.3, §3.6);
-- at det ikke er kommet nye løpende kostnader.
+- at det ikke er kommet nye løpende kostnader;
+- at begge produksjonsadressene, `nanomol.no` og `ousfar.vercel.app`, etter
+  den første nye produksjonsutrullingen under prosjektnavnet `nanomol` fortsatt
+  er prosjektdomener uten videresending, peker til den samme utrullingen og
+  har innloggingsveggen (utrullingen som var i produksjon ved omdøpingen
+  06.12, `44aa3b2`, ble laget før den). Dette er etterkontroll; ingen
+  ukontrollert PR rulles ut for å få det prøvd.
 
 ---
 
@@ -892,7 +908,7 @@ planlagte oppgavene og Claude-miljøet; Chromes krav for PWA-flytting.
 | Om agentene kan gi nytt navn til repoet og Supabase-prosjektet, og endre Claude-miljøet | Krever skrivende kall | N4 (navnene); miljøet trenger ingen endring (§6 N3) |
 | Hvilke MCP-koblinger som peker til `…/api/kuratering-mcp` | Konfigurert utenfor repoet | Ufarlig: `/api/*` på den gamle adressen står |
 | Innholdet i skjemaet `kuratering` og datakildeskjemaene | Ikke søkt (diskbelastning) | Fag/kilde: importerte kildedata og fagtekst i arbeid, ikke appnavn i flaten |
-| Hva Vercel gjør med `<navn>.vercel.app` ved omdøping | Ikke dokumentert | Unngås: prosjektet omdøpes ikke |
+| Hva Vercel gjør med `<navn>.vercel.app` ved omdøping | Ikke dokumentert | Prøvd 06.12 (§4.2): domenet sto rett etter omdøpingen. At det står også etter den første nye produksjonsutrullingen under navnet `nanomol`, kontrolleres i N5 |
 | Installasjon og push på iOS | Ingen enhet i skyen | Ingen iOS-bruker i dag; prøves når en trenger det |
 
 ---
@@ -907,6 +923,7 @@ planlagte oppgavene og Claude-miljøet; Chromes krav for PWA-flytting.
 | Domenet i Vercel | Nei | Fjerne domenet fra prosjektet | – |
 | Supabase Auth-adresser | Nei | Sette tilbake de leste verdiene | – (påvirker ikke passordinnlogging) |
 | Reponavn | Nei | Gi det gamle navnet igjen | Nei, vedtatt i #720; tidspunktet avtales (N4) |
+| Vercel-prosjektnavnet (`ousfar` → `nanomol`, 06.12) | Nei | Gi prosjektet navnet `ousfar` igjen, eller legge `ousfar.vercel.app` til igjen som prosjektdomene om den skulle forsvinne | Nei, Peder ba om det 06.12 |
 | Prosjektnavn i Claude/ChatGPT | Nei | Gi det gamle navnet igjen | Peder gjør det selv |
 | Maskinkallene til `nanomol.no` (N3) | Ja | Revert-PR; den gamle adressen svarer på `/api/*` hele tiden | Nei |
 | En eventuell senere videresending fra den gamle adressen | Ja | Revert-PR | Ja, egen beslutning (§9) |
