@@ -43,7 +43,7 @@ immutable
 set search_path = ''
 as $$ select lower(btrim(coalesce(raatekst, ''))) $$;
 
-create function intern.epost_er_gyldig(epost text)
+create function public.epost_er_gyldig(epost text)
 returns boolean
 language sql
 immutable
@@ -57,11 +57,10 @@ as $$
 $$;
 
 revoke all on function intern.epost_normalisert(text) from public, anon, authenticated, service_role;
-revoke all on function intern.epost_er_gyldig(text) from public, anon, authenticated, service_role;
 -- Kontrollen på `kontoreservasjoner.epost` kjøres med rettighetene til den som
--- skriver raden, og Edge-funksjonene og oppstartsskriptet skriver den direkte.
--- Funksjonen er ren og avslører ingenting.
-grant execute on function intern.epost_er_gyldig(text) to service_role;
+-- skriver raden (Edge-funksjonene og oppstartsskriptet), så funksjonen står i
+-- `public` som `brukernavn_er_gyldig`: ren, uten data, ikke security definer.
+grant execute on function public.epost_er_gyldig(text) to anon, authenticated, service_role;
 
 -- --- Innloggingsmodusen -----------------------------------------------------------
 
@@ -343,7 +342,7 @@ declare
   ny text := intern.epost_normalisert(epost);
   gammel text;
 begin
-  if not intern.epost_er_gyldig(ny) then
+  if not public.epost_er_gyldig(ny) then
     raise exception 'Skriv inn en gyldig e-postadresse.' using errcode = '22023';
   end if;
 
@@ -531,7 +530,7 @@ revoke all on function intern.nodendre_epost(text, text, text) from public, anon
 alter table public.kontoreservasjoner add column epost text;
 alter table public.kontoreservasjoner add constraint kontoreservasjoner_epost_unik unique (epost);
 alter table public.kontoreservasjoner add constraint kontoreservasjoner_epost_form
-  check (epost is null or intern.epost_er_gyldig(epost));
+  check (epost is null or public.epost_er_gyldig(epost));
 
 create or replace function public.handter_ny_auth_bruker()
 returns trigger
@@ -606,7 +605,7 @@ declare
   adresse text := intern.epost_normalisert(epost);
   svar jsonb;
 begin
-  if not intern.epost_er_gyldig(adresse) then
+  if not public.epost_er_gyldig(adresse) then
     raise exception 'Skriv inn en gyldig e-postadresse.' using errcode = '22023';
   end if;
   svar := public.kontooperasjon_klarer_konto(aktor, brukernavn, fagmiljo);

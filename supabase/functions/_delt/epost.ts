@@ -3,7 +3,7 @@
  *
  * Modulen leses både av appen i nettleseren og av Edge-funksjonene, slik at
  * klient og server aldri kan mene ulike ting om hva en gyldig adresse er.
- * Databasen håndhever de samme reglene i `intern.epost_er_gyldig()`; endres
+ * Databasen håndhever de samme reglene i `public.epost_er_gyldig()`; endres
  * de her, må de endres der også (src/__tests__/engangskode.test.ts).
  *
  * Bevisst strengere enn standarden: små bokstaver, tall og de vanligste

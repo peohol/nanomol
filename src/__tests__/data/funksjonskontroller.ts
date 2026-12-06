@@ -171,6 +171,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'ideoversikt()': 'innlogget',
   'idetraad(ide uuid)': 'innlogget',
   'intern_auth_domene()': 'offentlig',
+  // #731: hva en gyldig e-postadresse er (kontrollen på kontoreservasjoner.epost).
+  'epost_er_gyldig(epost text)': 'offentlig',
   // #731: om innloggingssiden skal be om kode, passord eller begge.
   'innloggingsmodus()': 'innloggingsside',
   // P2a: om appen skal vise redigeringen av fortolkningen; svarer bare om den innloggede.

@@ -117,7 +117,7 @@ describe('e-postadressene', () => {
 
   it('appen, Edge-funksjonene og databasen er enige om hva en gyldig adresse er', async () => {
     for (const adresse of ADRESSER) {
-      const { rows } = await db.query<{ gyldig: boolean }>('select intern.epost_er_gyldig($1) as gyldig', [adresse])
+      const { rows } = await db.query<{ gyldig: boolean }>('select public.epost_er_gyldig($1) as gyldig', [adresse])
       expect([adresse, rows[0]!.gyldig]).toEqual([adresse, erGyldigEpost(adresse)])
     }
     expect(erGyldigEpost('peohol@ous-hf.no')).toBe(true)

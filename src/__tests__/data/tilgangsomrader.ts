@@ -30,7 +30,7 @@ export const OMRADEREGLER: readonly (readonly [Omrade, RegExp])[] = [
   ['b', /diskusjon|(^|[_.])ide(er|kommentarer|hjerter|besok|oversikt|traad|arkiv|_|\()|oppgave|varsl|direktelenke|grupp|^forsideoppsummering\(|direkte|chatvalg|chataktivitet|blokker|aktive_motparter|pushabonnement|enhetsvarsel/],
   ['d', /stoffkategori|stoffplassering|stoffstatus|stoffregister|stoffpapirkurv|plasser_stoff|(arkiver|slett|gjenopprett)_stoff/],
   ['d', /fagmiljo|personal_|medlemskap|systemrolle|systemarkitekt|tilgang|administrator|passord|konto|(sett|endre)_rolle|endre_epost|innloggingsmodus|redaktoransvar|funksjon|testmiljo/],
-  ['d', /datakilder|_status\(|fagsak|kildeovervak|verktoysperre|kuratering|autoerstatt|endringsagent|brukernavn|intern_auth_domene|er_admin|rettigheter/],
+  ['d', /datakilder|_status\(|fagsak|kildeovervak|verktoysperre|kuratering|autoerstatt|endringsagent|brukernavn|epost_er_gyldig|intern_auth_domene|er_admin|rettigheter/],
   [
     'a',
     /ressursomfang|utkast|revisjon|objekt|regelsett|regler|kommentar|referans|infosider|innhold|scenari|thc_|be_urin_|laborator|analytt|stoff|sideversjon|bivirkning|kjemi|cpic|cypinfo|farmakogenetikk|legemid|interaksjon|preparat|virkestoff|sokedata|endringslogg|maleenhet|historikk|forslag|presisering/,

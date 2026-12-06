@@ -25,7 +25,7 @@ bruker-ID, profil, medlemskap, roller og historikk.
 | Hvor | Hva |
 | --- | --- |
 | `supabase/migrations/20261206063000_innlogging_med_kode.sql` | Modusen, kroken, vakten, de tekniske kontoene, e-postendringen og nødprosedyren |
-| `supabase/functions/_delt/epost.ts` | Hva en gyldig adresse er (speilet i `intern.epost_er_gyldig`) |
+| `supabase/functions/_delt/epost.ts` | Hva en gyldig adresse er (speilet i `public.epost_er_gyldig`) |
 | `supabase/functions/_delt/engangskode.ts` | Kodelengden, levetiden, ventetiden, avsenderen og emnet |
 | `supabase/templates/engangskode.html` | E-postmalen, for alle e-postene Auth kan sende |
 | `src/drift/authInnstillinger.ts` | Auth-innstillingene i produksjonen, som kode |
