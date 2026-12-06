@@ -132,7 +132,8 @@ set search_path = ''
 as $$ select intern.innloggingsmodus() $$;
 
 revoke all on function public.innloggingsmodus() from public;
-grant execute on function public.innloggingsmodus() to anon, authenticated;
+-- Edge-funksjonene leser den også (opprett-bruker, fullfor-oppsett).
+grant execute on function public.innloggingsmodus() to anon, authenticated, service_role;
 
 -- --- De tekniske kontoene ---------------------------------------------------------
 

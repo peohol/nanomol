@@ -138,7 +138,7 @@ export async function funksjonsinnganger(db: Db): Promise<Funksjonsinngang[]> {
 const NETTLESERROLLER_OG_PUBLIC = new Set<string>([...NETTLESERROLLER, 'public'])
 
 /** Kontrollene som ikke gir data, og som P2.0 derfor ikke gjelder. */
-const UTEN_DATA = new Set(['offentlig', 'utloser'])
+const UTEN_DATA = new Set(['offentlig', 'utloser', 'innloggingsside'])
 
 export interface Medlemskapsdekning {
   /** Tabeller nettleseren når uten en begrensende regel med kontrollen. */
