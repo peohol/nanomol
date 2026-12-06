@@ -1,12 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { KODELENGDE, KODELEVETID_SEKUNDER, NY_KODE_ETTER_SEKUNDER } from '@delt/engangskode'
 import { OUS_DOMENE } from '@delt/epost'
 import { KONFIGURASJON_MANGLER } from '../../auth/klient'
 import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useOkt } from '../../auth/okt'
 import { MAKS_UTEN_HUSK_MS } from '../../auth/oktlagring'
+import { loggInnMedTilgangsnokkel, useTilbyrTilgangsnokkel } from '../../auth/tilgangsnokler'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
+import { Ikon } from '../ikon/Ikon'
 import { Uavklartevarsler } from '../varsler/Uavklartevarsler'
 import { Felt } from './Felt'
 
@@ -17,9 +19,10 @@ const KONTAKTFEIL = 'Fikk ikke kontakt med brukerdatabasen. Prøv igjen.'
  *
  * Med engangskode på e-post: adressen, så koden. Så lenge Nanomol bruker
  * passord, brukernavn og passord som før; i overgangen begge, med koden
- * først. Det finnes ingen registrering. Svarene sier det samme om alle
- * adresser og brukernavn, så siden kan ikke brukes til å finne ut hvem som
- * har konto.
+ * først. Når piloten med tilgangsnøkler står på (docs/tilgangsnokler.md),
+ * tilbyr siden også «Logg inn med tilgangsnøkkel». Det finnes ingen
+ * registrering. Svarene sier det samme om alle adresser og brukernavn, så
+ * siden kan ikke brukes til å finne ut hvem som har konto.
  */
 export function Innlogging() {
   const { mangler } = useOkt()
@@ -40,12 +43,67 @@ export function Innlogging() {
 }
 
 /** «Hold meg innlogget på denne enheten», av som standard (`src/auth/oktlagring.ts`). */
-function HuskMeg({ husk, onEndre }: { husk: boolean; onEndre: (husk: boolean) => void }) {
+function HuskMeg({ husk, onEndre, opptatt = false }: { husk: boolean; onEndre: (husk: boolean) => void; opptatt?: boolean }) {
   return (
     <label className="avkryssing">
-      <input type="checkbox" name="remember" checked={husk} onChange={(e) => onEndre(e.target.checked)} />
+      <input type="checkbox" name="remember" checked={husk} disabled={opptatt} onChange={(e) => onEndre(e.target.checked)} />
       Hold meg innlogget på denne enheten
     </label>
+  )
+}
+
+/**
+ * Innloggingen med tilgangsnøkkel, for piloten med systemarkitektene
+ * (docs/tilgangsnokler.md): bare når piloten står på og nettleseren og
+ * adressen kan bruke nøkler. Skjemaet rundt bruker `arbeider` i sin egen
+ * opptatt-tilstand, så kode, passord, «Hold meg innlogget» og byttet mellom
+ * dem står stille mens enheten spør (også en treg innlogging med mobilen ved
+ * siden av PC-en). Forsøket avbrytes når skjemaet forsvinner, og et avbrutt
+ * forsøk gir ingenting.
+ */
+function useNokkelinnlogging(husk: boolean) {
+  const tilbys = useTilbyrTilgangsnokkel()
+  const [feil, setFeil] = useState<string | null>(null)
+  const [arbeider, setArbeider] = useState(false)
+  const forsok = useRef<AbortController | null>(null)
+
+  useEffect(() => () => forsok.current?.abort(), [])
+
+  const start = async () => {
+    if (forsok.current) return
+    const kontroll = new AbortController()
+    forsok.current = kontroll
+    setArbeider(true)
+    setFeil(null)
+    try {
+      const melding = await loggInnMedTilgangsnokkel(husk, kontroll.signal)
+      if (!kontroll.signal.aborted) setFeil(melding)
+    } catch {
+      if (!kontroll.signal.aborted) setFeil(KONTAKTFEIL)
+    } finally {
+      forsok.current = null
+      if (!kontroll.signal.aborted) setArbeider(false)
+    }
+  }
+
+  return { tilbys, feil, arbeider, start }
+}
+
+/** Knappen «Logg inn med tilgangsnøkkel», under det andre skjemaet. */
+function Nokkelinnlogging({ nokkel, opptatt }: { nokkel: ReturnType<typeof useNokkelinnlogging>; opptatt: boolean }) {
+  if (!nokkel.tilbys) return null
+  return (
+    <div className="nokkelinnlogging">
+      <p className="nokkelinnlogging__skille">eller</p>
+      <Button variant="kant" icon={<Ikon navn="key" />} disabled={opptatt} onClick={() => void nokkel.start()}>
+        {nokkel.arbeider ? 'Venter på enheten …' : 'Logg inn med tilgangsnøkkel'}
+      </Button>
+      {nokkel.feil && (
+        <p className="skjemafeil" role="alert">
+          {nokkel.feil}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -83,11 +141,14 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
   const [feil, setFeil] = useState<string | null>(null)
   const [kvittering, setKvittering] = useState<string | null>(null)
   const [arbeider, setArbeider] = useState(false)
+  const nokkel = useNokkelinnlogging(husk)
+  /** Ett skjema om gangen: koden eller nøkkelen. */
+  const opptatt = arbeider || nokkel.arbeider
   const vent = useNedtelling(sendtKl)
 
   /** Kjører et kall mot Auth med én melding om noe gikk galt. */
   const utfor = async (kall: () => Promise<string | null>): Promise<boolean> => {
-    if (arbeider) return false
+    if (opptatt) return false
     setArbeider(true)
     setFeil(null)
     setKvittering(null)
@@ -146,12 +207,12 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
           // Markøren skal stå i feltet med én gang; siden har ingenting annet.
           autoFocus
           // Adressen står fast mens koden sendes til den.
-          readOnly={arbeider}
+          readOnly={opptatt}
           value={epost}
           onChange={(hendelse) => setEpost(hendelse.target.value)}
         />
         {/* Valget tas før koden: den sendes inn av seg selv når den er skrevet. */}
-        <HuskMeg husk={husk} onEndre={setHusk} />
+        <HuskMeg husk={husk} onEndre={setHusk} opptatt={opptatt} />
 
         {feil && (
           <p className="skjemafeil" role="alert">
@@ -159,11 +220,12 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
           </p>
         )}
 
-        <Button type="submit" disabled={arbeider}>
+        <Button type="submit" disabled={opptatt}>
           {arbeider ? 'Sender …' : 'Send engangskode'}
         </Button>
+        <Nokkelinnlogging nokkel={nokkel} opptatt={opptatt} />
         {tilPassord && (
-          <Button variant="subtle" disabled={arbeider} onClick={tilPassord}>
+          <Button variant="subtle" disabled={opptatt} onClick={tilPassord}>
             Logg inn med passord i stedet
           </Button>
         )}
@@ -243,10 +305,13 @@ function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
   const [husk, setHusk] = useBevart('innlogging/husk', false)
   const [feil, setFeil] = useState<string | null>(null)
   const [arbeider, setArbeider] = useState(false)
+  const nokkel = useNokkelinnlogging(husk)
+  /** Ett skjema om gangen: passordet eller nøkkelen. */
+  const opptatt = arbeider || nokkel.arbeider
 
   const send = async (hendelse: FormEvent) => {
     hendelse.preventDefault()
-    if (arbeider) return
+    if (opptatt) return
     setArbeider(true)
     setFeil(null)
     try {
@@ -281,7 +346,7 @@ function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
         value={passord}
         onChange={(hendelse) => setPassord(hendelse.target.value)}
       />
-      <HuskMeg husk={husk} onEndre={setHusk} />
+      <HuskMeg husk={husk} onEndre={setHusk} opptatt={opptatt} />
 
       {feil && (
         <p className="skjemafeil" role="alert">
@@ -289,11 +354,12 @@ function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
         </p>
       )}
 
-      <Button type="submit" disabled={arbeider}>
+      <Button type="submit" disabled={opptatt}>
         {arbeider ? 'Logger inn …' : 'Logg inn'}
       </Button>
+      <Nokkelinnlogging nokkel={nokkel} opptatt={opptatt} />
       {tilKode && (
-        <Button variant="subtle" disabled={arbeider} onClick={tilKode}>
+        <Button variant="subtle" disabled={opptatt} onClick={tilKode}>
           Logg inn med kode i stedet
         </Button>
       )}

@@ -10,9 +10,9 @@
  * (kroken og Edge-funksjonene). Uten oppkobling (som i komponenttestene)
  * står den på `passord`.
  */
-import { useEffect, useState } from 'react'
 import { erInnloggingsmodus, type Innloggingsmodus } from '@delt/engangskode'
 import { erKonfigurert, klient } from './klient'
+import { sidevisningsoppslag } from './sidevisningsoppslag'
 
 export const MODUS_VED_FEIL: Innloggingsmodus = 'overgang'
 
@@ -28,42 +28,14 @@ export async function hentInnloggingsmodus(): Promise<Innloggingsmodus> {
   return data
 }
 
-let hentet: Promise<Innloggingsmodus | null> | null = null
-/** Svaret fra databasen, når det er kommet: da tegnes det med én gang, uten et tomt øyeblikk. */
-let kjent: Innloggingsmodus | null = null
-
-/** Modusen databasen ga, eller `null` når den ikke svarte (da spørres den på nytt neste gang). */
-function modus(): Promise<Innloggingsmodus | null> {
-  hentet ??= hentInnloggingsmodus().then(
-    (m) => (kjent = m),
-    () => {
-      hentet = null
-      return null
-    },
-  )
-  return hentet
-}
-
-function useModus(vedFeil: Innloggingsmodus | null): Innloggingsmodus | null {
-  const [verdi, setVerdi] = useState<Innloggingsmodus | null>(() => (erKonfigurert() ? kjent : 'passord'))
-  useEffect(() => {
-    let gjelder = true
-    void modus().then((m) => {
-      if (gjelder) setVerdi(m ?? vedFeil)
-    })
-    return () => {
-      gjelder = false
-    }
-  }, [vedFeil])
-  return verdi
-}
+const oppslag = sidevisningsoppslag(hentInnloggingsmodus, 'passord')
 
 /**
  * Modusen for innloggingssiden, eller `null` til den er hentet. Svarer ikke
  * databasen, gjelder `overgang` (`MODUS_VED_FEIL`), så ingen stenges ute.
  */
 export function useInnloggingsmodus(): Innloggingsmodus | null {
-  return useModus(MODUS_VED_FEIL)
+  return oppslag.useVerdi(MODUS_VED_FEIL)
 }
 
 /**
@@ -73,5 +45,5 @@ export function useInnloggingsmodus(): Innloggingsmodus | null {
  * ikke svarer.
  */
 export function useBekreftetInnloggingsmodus(): Innloggingsmodus | null {
-  return useModus(null)
+  return oppslag.useVerdi(null)
 }

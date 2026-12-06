@@ -1344,3 +1344,164 @@
 .uavklartevarsler > p {
   margin: 0;
 }
+
+/* --- Tilgangsnøkler (#736, docs/tilgangsnokler.md) ---------------------------- */
+
+/* Innloggingssiden: koden står først; nøkkelen er det andre valget, skilt
+   med en hårlinje, og fyller kortet som hovedknappen. */
+.nokkelinnlogging {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.nokkelinnlogging__skille {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--rom-4);
+  margin: 0;
+  font-size: var(--tekst-meta);
+  color: var(--blekk-dempet);
+}
+
+.nokkelinnlogging__skille::before,
+.nokkelinnlogging__skille::after {
+  content: '';
+  border-top: var(--kant) solid var(--linje);
+}
+
+.nokkelinnlogging > .knapp {
+  justify-content: center;
+  min-height: 3.125rem;
+}
+
+/* Kontopanelet: nøklene som rader i ett kort, som brukerlista. */
+.nokler,
+.nokler__innhold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.nokler .skjema__bolktittel {
+  margin: 0;
+}
+
+.nokler__tom {
+  margin: 0;
+  font-size: var(--tekst-ui);
+  color: var(--blekk-dempet);
+}
+
+.nokler__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+  overflow: hidden;
+}
+
+.nokler__rad {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--rom-3) var(--rom-5);
+  padding: var(--rom-4) var(--rom-5);
+  background: var(--flate);
+}
+
+.nokler__rad + .nokler__rad {
+  border-top: var(--kant) solid var(--linje);
+}
+
+/* Den nye nøkkelen: aksentstripen viser hvilken rad som kom, mens navnet gis. */
+.nokler__rad--ny {
+  box-shadow: inset 0.1875rem 0 0 var(--aksent);
+  animation: nokler-ny var(--fart-flyt) var(--kurve) both;
+}
+
+@keyframes nokler-ny {
+  from {
+    background: var(--aksent-flate);
+  }
+}
+
+.nokler__merke {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--aksent);
+  background: var(--aksent-flate);
+  border-radius: var(--runding-pille);
+}
+
+.nokler__tekst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-1);
+  min-width: 0;
+}
+
+.nokler__navn {
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk);
+  overflow-wrap: anywhere;
+}
+
+.nokler__historikk {
+  font-size: var(--tekst-meta);
+  color: var(--blekk-dempet);
+}
+
+.nokler__handlinger {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--rom-2);
+}
+
+.nokler__navneskjema {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+  grid-column: 2 / -1;
+}
+
+.nokler__bekreftelse {
+  grid-column: 1 / -1;
+}
+
+/* Bekreftelsen før en ny nøkkel: et stille underkort, ikke et nytt vindu. */
+.nokler__fersk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+  padding: var(--rom-5) var(--rom-6);
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+}
+
+.nokler__fersktittel {
+  margin: 0;
+  font-family: var(--skrift-display);
+  font-size: var(--tekst-lesing);
+  font-weight: var(--vekt-medium);
+  color: var(--blekk);
+}
+
+/* Smalt: knappene under teksten, ikke klemt ved siden av. */
+@media (max-width: 30rem) {
+  .nokler__rad {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .nokler__handlinger {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}

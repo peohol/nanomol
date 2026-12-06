@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { AVSENDER, EMNE, KODELENGDE, KODELEVETID_SEKUNDER, KROK, NY_KODE_ETTER_SEKUNDER } from '@delt/engangskode'
 import { KANONISK_ADRESSE, PRODUKSJONSADRESSER } from '@delt/identitet'
+import { NOKKELDOMENE, NOKKELNAVN, NOKKELOPPRINNELSER } from '@delt/tilgangsnokkel'
 
 const ROT = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -77,6 +78,42 @@ export function onskedeInnstillinger(mal = lesMal()): Innstillinger {
 export const KROKINNSTILLINGER: Innstillinger = {
   hook_custom_access_token_enabled: true,
   hook_custom_access_token_uri: KROK,
+}
+
+/**
+ * Tilgangsnøklene (passkeys) i Auth, for piloten med systemarkitektene (#736,
+ * docs/tilgangsnokler.md). Legges inn bare med `--tilgangsnokler`, når vaktene
+ * finnes i databasen; databasen avgjør fortsatt hvem som får bruke dem.
+ * Domenet står fast: byttes det, slutter alle nøklene å virke.
+ */
+export const NOKKELINNSTILLINGER: Innstillinger = {
+  passkey_enabled: true,
+  webauthn_rp_display_name: NOKKELNAVN,
+  webauthn_rp_id: NOKKELDOMENE,
+  webauthn_rp_origins: NOKKELOPPRINNELSER.join(','),
+}
+
+/**
+ * Innstillingene for valgene. Tilgangsnøklene tar alltid med kroken: det er
+ * kroken som avviser nøkkelinnlogging for alle andre enn systemarkitektene,
+ * og som slutter å fornye nøkkeløktene når piloten slås av.
+ */
+export function valgteInnstillinger(valg: { krok?: boolean; tilgangsnokler?: boolean }, mal = lesMal()): Innstillinger {
+  return {
+    ...onskedeInnstillinger(mal),
+    ...(valg.krok || valg.tilgangsnokler ? KROKINNSTILLINGER : {}),
+    ...(valg.tilgangsnokler ? NOKKELINNSTILLINGER : {}),
+  }
+}
+
+/**
+ * Hvorfor tilgangsnøklene ikke kan slås på i Auth nå, eller `null`: kroken
+ * må alt være på (eller slås på i samme kjøring, `--krok`), ellers ville
+ * hvem som helst med en nøkkel kunne logge inn.
+ */
+export function nokkelhindring(faktisk: Record<string, unknown>, medKrok: boolean): string | null {
+  if (medKrok || avvik(KROKINNSTILLINGER, faktisk).length === 0) return null
+  return 'Innloggingskroken er ikke på i Auth. Tilgangsnøklene slås bare på sammen med den (--krok).'
 }
 
 /** Nøklene med en annen verdi i produksjonen enn ønsket, med begge verdiene. */

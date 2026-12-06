@@ -75,6 +75,14 @@ export const APNE_MODULER = new Map(
       'src/auth/innloggingsmodus.ts',
       'supabase/functions/_delt/engangskode.ts',
       'supabase/functions/_delt/epost.ts',
+      // Meldingene innloggingen gir, og oppslaget én gang per sidevisning (modusen, piloten).
+      'src/auth/meldinger.ts',
+      'src/auth/sidevisningsoppslag.ts',
+      // Innloggingen med tilgangsnøkkel (#736, docs/tilgangsnokler.md): piloten, domenet og kallet til Auth.
+      'src/auth/tilgangsnokler.ts',
+      'supabase/functions/_delt/tilgangsnokkel.ts',
+      // Godkjenningen av en ny nøkkel i klientens nettkall (bare ved registrering, etter innlogging).
+      'src/auth/nokkelgodkjenning.ts',
       'src/components/konto/Forstegangsoppsett.tsx',
       'src/components/konto/Felt.tsx',
       'src/components/konto/Avatar.tsx',
