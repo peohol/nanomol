@@ -189,6 +189,7 @@ export const TABELLER: Readonly<Record<string, Klassifisering>> = {
   'intern.innloggingsmodus': k('tilgang', '#731: hvordan mennesker logger inn (passord, overgang, kode); endres bare med migrasjon'),
   'intern.tekniske_kontoer': k('tilgang', '#731: kontoene automatikken logger inn med passord; endres bare med migrasjon'),
   'intern.epostbekreftelser': k('tilgang', '#731: når postkassen til kontoen sist ble bekreftet med en engangskode; bare for kroken'),
+  'intern.epostoverforinger': k('tilgang', '#731: kontoene som fikk en OUS-adresse i overgangen, med den interne adressen, så overføringen kan føres tilbake'),
   'public.funksjoner': k('tilgang', '#598: funksjonene som kan slås av og på per fagmiljø; leses bare gjennom funksjonene'),
   'public.funksjonsbrytere': k('tilgang', '#598: tilstanden til hver funksjon per fagmiljø; leses bare gjennom funksjonene'),
   'public.funksjonsgodkjenninger': k('tilgang', '#598: fagmiljøene en funksjon er godkjent for ordinær bruk i; endres bare med migrasjon fra eierprosjektet'),

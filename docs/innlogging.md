@@ -36,6 +36,7 @@ bruker-ID, profil, medlemskap, roller og historikk.
 | `src/auth/oktlagring.ts` | «Hold meg innlogget»: hvordan øktkapslene skrives, og tolvtimersgrensen |
 | `src/components/konto/Brukerliste.tsx` | Opprettelse med e-postadresse, «Endre e-postadresse» |
 | `supabase/migrations/20261206090000_innlogging_brukerliste.sql` | Adressen og bekreftelsen i medlemslista, og fjerningen av et midlertidig passord i oppsettet etter kode |
+| `supabase/migrations/20261206100000_epostoverforing.sql` | Overføringen til OUS-adresser og tilbakeføringen |
 
 `src/__tests__/authinnstillinger.test.ts` holder Auth-innstillingene, malen
 og de faste verdiene i takt, `src/__tests__/engangskode.test.ts` prøver
@@ -44,7 +45,8 @@ databasedelen, `src/__tests__/innlogging.test.tsx` innloggingssiden og
 I det lokale testmiljøet prøver `src/__tests__/qa/engangskodeflyt.ts` hele
 flyten mot ekte Auth og Mailpit, `src/__tests__/qa/oppsettflyt.ts`
 førstegangsoppsettet gjennom de ekte Edge-funksjonene (i en lokal Deno,
-`scripts/lokale-edgefunksjoner.ts`), og
+`scripts/lokale-edgefunksjoner.ts`), `src/__tests__/qa/overforingflyt.ts`
+overgangen til OUS-adresser og tilbakeføringen, og
 `src/__tests__/qa/innloggingnettleser.ts` siden, «Hold meg innlogget» og
 grensen i en ekte nettleser på PC og mobil.
 
@@ -57,7 +59,7 @@ den med `public.innloggingsmodus()`.
 | Modus | Innloggingssiden | Passord i Supabase |
 | --- | --- | --- |
 | `passord` | Brukernavn og passord, som før (eller e-postadressen, når kontoen har fått en) | Virker |
-| `overgang` | Engangskode først, med en vei til passordet: med e-postadressen når kontoen har fått en, ellers brukernavnet | Virker |
+| `overgang` | Engangskode først, med en vei til passordet: med brukernavnet eller e-postadressen | Virker |
 | `kode` | Bare engangskode | Avvist for mennesker, også for økter som alt finnes |
 
 ## Koden
@@ -377,11 +379,25 @@ Hvert trinn er en egen PR til uavhengig kontroll.
    bortsett fra «Hold meg innlogget». I `overgang` kommer koden først, med
    passordet som en knapp ved siden av; midlertidige passord og passordsteget
    i førstegangsoppsettet står som reservevei (se «Førstegangsoppsettet»).
-3. **Overføringen:** hver reelle konto får `brukernavn@ous-hf.no`, i
-   samme ID, og modusen settes til `overgang`. Forhåndskontrollen (unike
-   adresser, gyldig form, ingen kollisjoner, tekniske og syntetiske kontoer
-   holdt utenfor) kjøres først, og migrasjonen stopper ved avvik. Den
-   gamle adressen tas vare på, så overføringen kan føres tilbake.
+3. **Overføringen** (`20261206100000_epostoverforing.sql`, kjørt bare i
+   produksjonen av `20261206100100_ous_adresser.sql`): hver reelle konto får
+   `brukernavn@ous-hf.no` på den samme kontoen, og modusen settes til
+   `overgang`. Reelle medlemmer er kontoer med den interne adressen og minst
+   ett medlemskap (også avsluttet) i et fagmiljø som ikke er testmiljø;
+   tekniske kontoer og syntetiske kontoer som bare er med i testmiljøer,
+   holdes utenfor. `intern.epostoverforing_plan()` viser hvem og hva, og
+   overføringen stopper uten å endre noe ved ett avvik: en intern adresse
+   som ikke svarer til brukernavnet, en ugyldig adresse, en adresseendring
+   som venter, en adresse i bruk eller reservert. Ingen logges ut. Den gamle
+   adressen står i `intern.epostoverforinger`. Brukernavnet og passordet
+   virker som før: passordinnloggingen prøver den interne adressen til
+   brukernavnet og deretter OUS-adressen det gir (`passordadresser` i
+   `src/auth/api.ts`), og går bare videre når Auth svarer at adressen og
+   passordet ikke stemmer. Prøvd i `src/__tests__/epostoverforing.test.ts`
+   (databasen) og `src/__tests__/qa/overforingflyt.ts` (ekte Auth og
+   Mailpit lokalt: en passordøkt fra før fornyes på den samme kontoen,
+   passordet virker med brukernavnet og den nye adressen, koden virker, og
+   tilbakeføringen avslutter kodeøkten).
 4. **Mottakstesten:** Peder logger inn med kode fra sin OUS-postkasse, på
    PC og mobil, før noe stenges.
 5. **Aktiveringen** (Peders ja): modusen settes til `kode`. Passordøktene
@@ -404,5 +420,28 @@ mottakstesten og Peders ja) gjelder uendret.
 **Tilbakeføring:** modusen settes tilbake til `overgang` eller `passord` med
 en migrasjon, og passordene virker igjen frem til trinn 6. Haster det, slås
 kroken av i Auth (`hook_custom_access_token_enabled = false`), som virker med
-en gang. Overføringen av adressene kan føres tilbake fra den lagrede gamle
-adressen.
+en gang. Adressene føres tilbake med en migrasjon (eller i SQL-editoren):
+
+```sql
+select intern.tilbakefor_ous_adresser('<grunn>');
+```
+
+Den gir hver overført konto som har et passord, den interne adressen igjen,
+og avslutter øktene som ble startet med kode (den som logget inn med
+OUS-adressen, kan ikke fornye økten etterpå; passordøktene står). Et
+tilgangstoken som alt er utstedt, gjelder til det går ut, høyst en time
+(`jwt_exp`). Den stenger ingen ute:
+
+- En overført konto **uten passord** (fjernet i førstegangsoppsettet etter
+  kode) beholder OUS-adressen og kan fortsatt logge inn med kode.
+- Modusen settes bare til `passord` når ingen menneskelig konto med ekte
+  adresse mangler passord (også nye kontoer opprettet i `overgang`); ellers
+  står den i `overgang`.
+- En konto som en administrator har gitt en annen adresse siden, står.
+
+Svaret sier hvor mange som ble ført tilbake (`tilbakefort`), sto
+(`endret_siden`, `uten_passord`) og hvor mange som bare har kode
+(`bare_kode`), og hvilken modus som gjelder. **Nødprosedyren** for en konto
+som ble stående: en administrator gir den et midlertidig passord i
+brukerlista, og tilbakeføringen kjøres igjen. Et passord som er fjernet, kan
+ikke gjenopprettes; bare erstattes.
