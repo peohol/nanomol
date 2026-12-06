@@ -36,6 +36,7 @@ bruker-ID, profil, medlemskap, roller og historikk.
 | `src/auth/oktlagring.ts` | «Hold meg innlogget»: hvordan øktkapslene skrives, og tolvtimersgrensen |
 | `src/components/konto/Brukerliste.tsx` | Opprettelse med e-postadresse, «Endre e-postadresse» |
 | `supabase/migrations/20261206090000_innlogging_brukerliste.sql` | Adressen og bekreftelsen i medlemslista, og fjerningen av et midlertidig passord i oppsettet etter kode |
+| `supabase/migrations/20261206100000_epostoverforing.sql` | Overføringen til OUS-adresser og tilbakeføringen |
 
 `src/__tests__/authinnstillinger.test.ts` holder Auth-innstillingene, malen
 og de faste verdiene i takt, `src/__tests__/engangskode.test.ts` prøver
@@ -377,11 +378,18 @@ Hvert trinn er en egen PR til uavhengig kontroll.
    bortsett fra «Hold meg innlogget». I `overgang` kommer koden først, med
    passordet som en knapp ved siden av; midlertidige passord og passordsteget
    i førstegangsoppsettet står som reservevei (se «Førstegangsoppsettet»).
-3. **Overføringen:** hver reelle konto får `brukernavn@ous-hf.no`, i
-   samme ID, og modusen settes til `overgang`. Forhåndskontrollen (unike
-   adresser, gyldig form, ingen kollisjoner, tekniske og syntetiske kontoer
-   holdt utenfor) kjøres først, og migrasjonen stopper ved avvik. Den
-   gamle adressen tas vare på, så overføringen kan føres tilbake.
+3. **Overføringen** (`20261206100000_epostoverforing.sql`, kjørt bare i
+   produksjonen av `20261206100100_ous_adresser.sql`): hver reelle konto får
+   `brukernavn@ous-hf.no` på den samme kontoen, og modusen settes til
+   `overgang`. Reelle medlemmer er kontoer med den interne adressen og minst
+   ett medlemskap (også avsluttet) i et fagmiljø som ikke er testmiljø;
+   tekniske kontoer og syntetiske kontoer som bare er med i testmiljøer,
+   holdes utenfor. `intern.epostoverforing_plan()` viser hvem og hva, og
+   overføringen stopper uten å endre noe ved ett avvik: en intern adresse
+   som ikke svarer til brukernavnet, en ugyldig adresse, en adresseendring
+   som venter, en adresse i bruk eller reservert. Ingen logges ut. Den gamle
+   adressen står i `intern.epostoverforinger`. Prøvd i
+   `src/__tests__/epostoverforing.test.ts`.
 4. **Mottakstesten:** Peder logger inn med kode fra sin OUS-postkasse, på
    PC og mobil, før noe stenges.
 5. **Aktiveringen** (Peders ja): modusen settes til `kode`. Passordøktene
@@ -404,5 +412,12 @@ mottakstesten og Peders ja) gjelder uendret.
 **Tilbakeføring:** modusen settes tilbake til `overgang` eller `passord` med
 en migrasjon, og passordene virker igjen frem til trinn 6. Haster det, slås
 kroken av i Auth (`hook_custom_access_token_enabled = false`), som virker med
-en gang. Overføringen av adressene kan føres tilbake fra den lagrede gamle
-adressen.
+en gang. Adressene føres tilbake i SQL-editoren med
+
+```sql
+select intern.tilbakefor_ous_adresser('<grunn>');
+```
+
+som gir hver overført konto den interne adressen igjen (bortsett fra en som
+en administrator har gitt en annen adresse siden) og setter modusen til
+`passord`.

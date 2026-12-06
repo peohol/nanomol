@@ -175,7 +175,7 @@ const SUPABASE_GRUNNLAG = /* sql */ `
  * kjører den selv (`fagmiljoer.test.ts`). Det samme gjelder fagmiljøet
  * Sandkasse, med de to som administratorer (`sandkasse.test.ts`).
  */
-const BARE_I_PRODUKSJON = /_(oppgaver_utfort_1_56_0|koble_infosider_til_fest_virkestoff|fagmiljoer_tilbakefylling|sandkasse|personal_pilot_klinisk_farmakologi|personal_pilot_aktiviteter|systembot)\.sql$/
+const BARE_I_PRODUKSJON = /_(oppgaver_utfort_1_56_0|koble_infosider_til_fest_virkestoff|fagmiljoer_tilbakefylling|sandkasse|personal_pilot_klinisk_farmakologi|personal_pilot_aktiviteter|systembot|ous_adresser)\.sql$/
 
 /**
  * Det testdatabasen får i stedet for en migrasjon som bare kjøres i
