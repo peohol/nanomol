@@ -13,7 +13,8 @@
 
 -- Det `intern.sett_epost` gjør etter kontrollene, skilt ut så tilbakeføringen
 -- kan legge den interne adressen tilbake (den er ikke en gyldig adresse å gi
--- noen). Forutsetter låsen og kontrollene hos den som kaller.
+-- noen). Forutsetter kontrollene hos den som kaller, og tar selv låsen på
+-- kontoens rad.
 create function intern.skriv_epost(bruker uuid, ny text, gammel text, logg_ut boolean)
 returns void
 language plpgsql
@@ -21,6 +22,9 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Låsen kroken venter på (20261206063000): en kode som sjekkes samtidig,
+  -- gir ikke noe token.
+  perform 1 from auth.users u where u.id = bruker for update;
   perform set_config('nanomol.epostendring', bruker::text, true);
   update auth.users u
   set email = ny,
@@ -32,6 +36,7 @@ begin
   set identity_data = jsonb_set(i.identity_data, '{email}', to_jsonb(ny)), updated_at = now()
   where i.user_id = bruker and i.provider = 'email';
   perform set_config('nanomol.epostendring', '', true);
+  perform intern.trekk_tilbake_koder(bruker);
 
   delete from intern.epostbekreftelser b where b.bruker_id = bruker;
   if logg_ut then
