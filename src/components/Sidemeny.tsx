@@ -8,7 +8,9 @@ import { useTrykkUtenfor } from '../hooks/useTrykkUtenfor'
 import { Ikonknapp } from './Ikonknapp'
 import { HOVEDMENYEN, useHovedmenyen } from './Menynavigasjon'
 import { MENYVALG, Menyniva } from './meny/Menyniva'
-import { folgSti, type Menypunkt } from './meny/menytre'
+import { folgSti, markeringerUtenfor, type Menypunkt } from './meny/menytre'
+import { Hjornemarkorer } from './markor/Markor'
+import { beskrivelse, type Markering } from './markor/markering'
 import { Shortcut } from './Shortcut'
 import { Ikon } from './ikon/Ikon'
 import { useTips } from './Tips'
@@ -97,6 +99,8 @@ export function Sidemeny({ register, rute }: SidemenyProps) {
   const { niva } = nivaene[nivaene.length - 1]!
   const forelder = nivaene[nivaene.length - 2]?.niva
   const nokkel = gyldig.join('/')
+  // Det som venter andre steder i menyen enn på nivået brukeren står på, står på «Tilbake».
+  const utenfor = markeringerUtenfor(meny.rot, gyldig)
 
   /** Bytter nivå: rulleplassen der brukeren står, tas vare på, og søket tømmes. */
   const bytt = (ny: string[], vei: Retning, mal: Fokusmal) => {
@@ -232,7 +236,7 @@ export function Sidemeny({ register, rute }: SidemenyProps) {
         ref={settKnapp}
         type="button"
         className="menyknapp"
-        aria-label={meny.varsel ? `${knappenavn} (${meny.varsel})` : knappenavn}
+        aria-label={meny.markeringer.length ? `${knappenavn}. ${beskrivelse(meny.markeringer)}` : knappenavn}
         aria-expanded={apen}
         aria-controls={panelId}
         aria-keyshortcuts="Control+M"
@@ -241,7 +245,7 @@ export function Sidemeny({ register, rute }: SidemenyProps) {
       >
         <Ikon navn="menu" storrelse="ui" />
         <Shortcut>{MENY_SNARVEI}</Shortcut>
-        {meny.varsel && <span className="nyprikk toppmeny__prikk" aria-hidden="true" />}
+        <Hjornemarkorer markeringer={meny.markeringer} />
       </button>
 
       {/* Mørklegger og slører hovedinnholdet, og lukker menyen ved trykk. Den
@@ -265,13 +269,7 @@ export function Sidemeny({ register, rute }: SidemenyProps) {
       >
         <div className="sidemeny__topp" data-dybde={Math.min(gyldig.length, 2)}>
           {forelder && (
-            <Ikonknapp
-              ikon="back"
-              etikett={`Tilbake til ${forelder.navn === HOVEDMENYEN ? 'hovedmenyen' : forelder.navn}`}
-              variant="stille"
-              className="sidemeny__tilbake"
-              onClick={tilbake}
-            />
+            <Tilbakeknapp til={forelder.navn === HOVEDMENYEN ? 'hovedmenyen' : forelder.navn} utenfor={utenfor} onClick={tilbake} />
           )}
           {gyldig.length > 1 && (
             <Ikonknapp ikon="menu" etikett="Til hovedmenyen" variant="stille" className="sidemeny__rot" onClick={tilRoten} />
@@ -290,5 +288,30 @@ export function Sidemeny({ register, rute }: SidemenyProps) {
         </div>
       </nav>
     </>
+  )
+}
+
+/**
+ * «Tilbake til …», med symbolene for det som venter andre steder i menyen i
+ * hjørnet og teksten deres i navnet, så det synes også når menyen åpnes på et
+ * undernivå. Tipset er bare hvor knappen fører.
+ */
+function Tilbakeknapp({ til, utenfor, onClick }: { til: string; utenfor: readonly Markering[]; onClick: () => void }) {
+  const etikett = `Tilbake til ${til}`
+  return (
+    <Ikonknapp
+      ikon="back"
+      etikett={etikett}
+      variant="stille"
+      className="sidemeny__tilbake"
+      onClick={onClick}
+      {...(utenfor.length > 0 && { 'aria-label': `${etikett}. Andre steder i menyen: ${beskrivelse(utenfor)}` })}
+      innhold={
+        <>
+          <Ikon navn="back" storrelse="ui" />
+          <Hjornemarkorer markeringer={utenfor} />
+        </>
+      }
+    />
   )
 }

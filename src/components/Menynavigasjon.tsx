@@ -12,13 +12,11 @@ import { VERKTOY } from '../verktoy/register'
 import { useVerktoyeneVises } from '../verktoy/synlighet'
 import { CHATIKON } from './chat/chatvisning'
 import { useChatstatus, visGruppesamtale } from './chat/chatstyring'
-import { nyeIdekommentarer } from './ideer/Idelag'
-import { apneIdelag, idestatus } from './ideer/idevisning'
+import { apneIdelag, idemarkeringer, idestatus } from './ideer/idevisning'
 import { adminstatus, adminvalg, apneAdminpanel } from './konto/adminvisning'
 import { fagmeny } from './meny/fagmeny'
-import { nyttINiva, rensNiva, type Menypunkt, type Menyniva } from './meny/menytre'
-
-const flertall = (antall: number, en: string, flere: string) => `${antall} ${antall === 1 ? en : flere}`
+import { antall, kunneIkkeSjekkes, oppfolging } from './markor/markering'
+import { markeringerINiva, rensNiva, type Menypunkt, type Menyniva } from './meny/menytre'
 
 /** Navnet på hovedmenyens øverste nivå, i toppfeltet og for skjermlesere. */
 export const HOVEDMENYEN = 'Meny'
@@ -39,15 +37,17 @@ export interface Hovedmenyvalg {
  * Apputvikling og Administrasjon, med det brukeren har tilgang til. Visningen
  * står i `Sidemeny`, modellen i `meny/menytre.ts`.
  *
- * `varsel` er det som bør få en prikk på menyknappen mens menyen er lukket:
- * alt nytt i treet (en invitasjon til en gruppe, nye kommentarer på idéene og
- * det som bør ses over i administrasjonen). Chatten har sin egen boble, og
- * forslagene sitt tall i kontomenyen, så de står bare som tall i menyen.
+ * `markeringer` er alt som venter i treet (`markor/markering.ts`), og står
+ * på menyknappen mens menyen er lukket: det som krever oppfølging (en
+ * invitasjon som venter på svar, det som bør ses over i administrasjonen, en
+ * sjekk som feilet) og det som er usett (nye kommentarer på idéene). Chatten
+ * har sin egen boble, og forslagene sitt tall i kontomenyen, så de står bare
+ * som tall i menyen.
  */
 export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
   const rettigheter = useRettigheter()
   const systemarkitekt = useSystemarkitekt()
-  const { invitasjoner } = useGrupper()
+  const { invitasjoner, feilet: grupperFeilet } = useGrupper()
   const chat = useChatstatus()
   const ideer = idestatus.bruk()
   const admin = adminstatus.bruk()
@@ -89,8 +89,11 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
     handling()
   }
 
-  const nyInvitasjon =
-    invitasjoner.length === 0 ? undefined : invitasjoner.length === 1 ? 'én ny invitasjon' : `${invitasjoner.length} nye invitasjoner`
+  // En invitasjon venter på svar til den er tatt imot eller avslått: den krever oppfølging.
+  const gruppemarkeringer = [
+    ...(invitasjoner.length > 0 ? [oppfolging(`${antall(invitasjoner.length, 'invitasjon venter', 'invitasjoner venter')} på svar`)] : []),
+    ...(grupperFeilet ? [kunneIkkeSjekkes('Invitasjonene')] : []),
+  ]
 
   const hoved: Menypunkt[] = [
     { id: 'forside', navn: 'Forsiden', ikon: 'hjem', adresse: FORSIDEADRESSE, gjeldende: rute.side === 'forside' },
@@ -111,8 +114,7 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
       ikon: 'grupper',
       adresse: gruppeadresse(),
       gjeldende: rute.side === 'grupper',
-      merke: invitasjoner.length > 0 ? flertall(invitasjoner.length, 'invitasjon', 'invitasjoner') : undefined,
-      nytt: nyInvitasjon,
+      markeringer: gruppemarkeringer,
     },
     {
       id: 'chat',
@@ -143,7 +145,7 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
         {
           id: 'apputvikling',
           punkter: [
-            { id: 'ideer', navn: 'Idéer for appen', ikon: 'idea', handling: etter(() => apneIdelag('ideer')), nytt: nyeIdekommentarer(ideer) },
+            { id: 'ideer', navn: 'Idéer for appen', ikon: 'idea', handling: etter(() => apneIdelag('ideer')), markeringer: idemarkeringer(ideer) },
             {
               id: 'oppgaver',
               navn: 'Planlagte oppgaver',
@@ -172,7 +174,7 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
             navn: v.tekst,
             ikon: v.ikon,
             handling: etter(() => apneAdminpanel(v.panel)),
-            nytt: admin[v.panel],
+            markeringer: admin[v.panel],
           })),
         },
       ],
@@ -187,8 +189,7 @@ export function useHovedmenyen({ apen, lukk, rute, register }: Hovedmenyvalg) {
     ],
   })
 
-  const varsel = nyttINiva(rot).join(', ') || undefined
-  return { rot, varsel }
+  return { rot, markeringer: markeringerINiva(rot) }
 }
 
 export type Hovedmenyen = ReturnType<typeof useHovedmenyen>

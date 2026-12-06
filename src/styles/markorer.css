@@ -1,0 +1,119 @@
+/**
+ * Oppmerksomhetsmarkørene (`components/markor/`, Issue #738;
+ * `docs/designsystem.md`, «Oppmerksomhetsmarkører»). Stilarket hentes alltid
+ * i `main.tsx`, så markørene er synlige fra første bilde, før noen av
+ * funksjonene som lastes ved behov (som Idéer) er åpnet.
+ *
+ * To former, så fargen aldri er alene om betydningen:
+ * - usett: en liten, fylt prikk i aksentfargen;
+ * - oppfølging: et utropstegn i en sirkel i den dempede okerfargen.
+ */
+
+.markor {
+  --markor: 0.5rem;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--markor);
+  height: var(--markor);
+  border-radius: 50%;
+}
+
+.markor[data-art='usett'] {
+  background: var(--aksent);
+}
+
+.markor[data-art='oppfolging'] {
+  --markor: 0.875rem;
+  color: var(--paa-oppfolging);
+  background: var(--oppfolging);
+}
+
+.markor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.markor path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+
+.markor circle {
+  fill: currentColor;
+}
+
+/* --- På en knapp ----------------------------------------------------------------
+   I hjørnet av menyknappen og «Tilbake», med en ring i flaten bak så de
+   løsner fra knappen. Begge artene kan stå samtidig, side om side. */
+.hjornemarkorer {
+  position: absolute;
+  top: -0.1875rem;
+  right: -0.1875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  pointer-events: none;
+}
+
+.hjornemarkorer .markor {
+  box-shadow: 0 0 0 var(--kant-tykk) var(--markorring, var(--flate-bunn));
+  animation: markor-inn var(--fart-glid) var(--kurve-ikon) both;
+}
+
+.hjornemarkorer .markor[data-art='usett'] {
+  --markor: 0.625rem;
+}
+
+.hjornemarkorer .markor[data-art='oppfolging'] {
+  --markor: 0.9375rem;
+}
+
+/* --- Under et menyvalg -----------------------------------------------------------
+   Én linje per art: symbolet foran en kort tekst i artens farge. Symbolene
+   står i samme kolonne, og lange tekster kortes av etter to linjer. */
+.markorlinje {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-normal);
+  line-height: var(--linjehoyde-ui);
+}
+
+.markorlinje[data-art='oppfolging'] {
+  color: var(--oppfolging-blekk);
+}
+
+.markorlinje[data-art='usett'] {
+  color: var(--aksent);
+}
+
+.markorlinje .markor {
+  /* Midt på første linje. */
+  margin-top: calc((1lh - var(--markor)) / 2);
+}
+
+.markorlinje .markor[data-art='usett'] {
+  /* I samme kolonne som utropstegnet. */
+  margin-inline: calc((0.875rem - var(--markor)) / 2);
+}
+
+.markorlinje__tekst {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+@keyframes markor-inn {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}

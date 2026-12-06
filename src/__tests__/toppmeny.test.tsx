@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Datakildestatus, Kjoring } from '../datakilder/status'
+import type { Datakildeleser, Datakildestatus, Kjoring } from '../datakilder/status'
 import type { Fagsak, Redaktoroversikt } from '../verktoy/overvaking/fagsak'
 import type { Bevegelse, Tema, Valg } from '../domain/systemvalg'
 import type { Trinn } from '../components/toppmeny/Toppmeny'
@@ -30,8 +30,13 @@ vi.mock('../auth/avatarer', () => ({ useAvatarlenker: () => new Map() }))
 // Planlagte oppgaver er bare for systemarkitektene (D8); databasen svarer i appen.
 const systemarkitekt = vi.hoisted(() => ({ verdi: true }))
 vi.mock('../auth/systemrolle', () => ({ useSystemarkitekt: () => systemarkitekt.verdi }))
-const ideerMedNytt = vi.hoisted(() => ({ antall: 0 }))
-vi.mock('../ideer/api', () => ({ hentIdeerMedNytt: async () => ideerMedNytt.antall }))
+const ideerMedNytt = vi.hoisted(() => ({ antall: 0, feiler: false }))
+vi.mock('../ideer/api', () => ({
+  hentIdeerMedNytt: async () => {
+    if (ideerMedNytt.feiler) throw new Error('Nettverket svarte ikke.')
+    return ideerMedNytt.antall
+  },
+}))
 // Tallet på endringsforslag som venter på den som behandler dem (P5 tråd C).
 const forslagsantall = vi.hoisted(() => ({ nye: 2, pagaende: 4, uten_redaktor: 0, mine: 1 }))
 // Egne forslag som venter på svar fra den innloggede.
@@ -604,7 +609,7 @@ describe('kontomenyen', () => {
     ])
     expect(within(panel(knapp)).queryByRole('button', { name: 'Grupper' })).toBeNull()
     expect(within(panel(knapp)).queryByRole('button', { name: 'Preferanser' })).toBeNull()
-    expect(document.querySelector('.kontomeny .toppmeny__prikk')).toBeNull()
+    expect(document.querySelector('.kontomeny .hjornemarkorer')).toBeNull()
   })
 
   it('henter tallet som venter, på nytt hver gang menyen åpnes', async () => {
@@ -641,11 +646,11 @@ describe('kontomenyen', () => {
     expect(window.location.hash).toBe('#/forslag')
   })
 
-  it('har ingen prikk for invitasjoner lenger: de står i hovedmenyen', async () => {
+  it('har ingen markør for invitasjoner: de står i hovedmenyen', async () => {
     const gruppe = { id: 'g', navn: 'G', beskrivelse: '', art: 'tverrfaglig' as const, status: 'aktiv' as const, fagmiljo: null }
     const knapp = vis({ invitasjoner: [{ gruppe, invitert_kl: '2026-11-14T00:00:00Z', invitert_av: null }] })
     expect(knapp.getAttribute('aria-label')).toBe('Kontoen din – Anne Admin')
-    expect(document.querySelector('.kontomeny .toppmeny__prikk')).toBeNull()
+    expect(document.querySelector('.kontomeny .hjornemarkorer')).toBeNull()
   })
 
   it('åpner Innstillinger med fanen Visning: hurtigtastene, temaet, bevegelsen og måleenheten, som virker derfra', async () => {
@@ -774,6 +779,21 @@ describe('kontomenyen', () => {
   })
 })
 
+/** Datakildene i orden, så bare testene som vil ha noe å se over, får det. */
+const DATAKILDER_I_ORDEN: Datakildeleser = {
+  status: async (): Promise<Datakildestatus> => {
+    const na = new Date().toISOString()
+    return {
+      kjoringer: DATAKILDER.map((kilde) => ({
+        kilde, id: 1, status: 'uendret' as const, utlost_av: 'cron', startet_kl: na, avsluttet_kl: na, versjon: null, feil: null,
+        endringer: { klinisk: 0, metadata: 0, grunnlag: 0 },
+      })),
+      endringer: [],
+    }
+  },
+  hentNa: vi.fn(),
+}
+
 /** Hovedmenyen slik appen setter den sammen: menyen, og vinduene den åpner under Apputvikling og Administrasjon. */
 function Hovedmeny({ admin, grupper = {} }: { admin?: Parameters<typeof Administrasjon>[0]; grupper?: Partial<Gruppekilde> }) {
   return (
@@ -781,7 +801,7 @@ function Hovedmeny({ admin, grupper = {} }: { admin?: Parameters<typeof Administ
       <GruppekildeProvider verdi={{ ...INGEN_GRUPPER, oppdater: () => undefined, ...grupper }}>
         <Sidemeny register={STOFFREGISTER} />
         <Idelag />
-        <Administrasjon {...admin} />
+        <Administrasjon leser={DATAKILDER_I_ORDEN} {...admin} />
       </GruppekildeProvider>
     </Ramme>
   )
@@ -792,6 +812,13 @@ const hovedmenyen = () => screen.getByRole('navigation', { name: 'Meny' })
 
 /** Navnene på valgene i en liste, uten tallene og merknadene. */
 const navnene = (liste: Element) => [...liste.querySelectorAll(':scope > li > .menyvalg .menyvalg__navn')].map((n) => n.textContent)
+
+/** Linjene under et menyvalg (`Markorlinjer`): arten og den synlige teksten. */
+const linjene = (valg: Element) =>
+  [...valg.querySelectorAll<HTMLElement>('.markorlinje')].map((l) => [l.dataset.art, l.querySelector('.markorlinje__tekst > [aria-hidden="true"]')?.textContent])
+
+/** Symbolene i hjørnet av en knapp, som menyknappen og «Tilbake». */
+const hjornet = (knapp: Element) => [...knapp.querySelectorAll<HTMLElement>('.hjornemarkorer .markor')].map((m) => m.dataset.art)
 
 /** Listene i nivået menyen står på, ett per avsnitt. */
 const listene = (meny: HTMLElement) => [...meny.querySelectorAll<HTMLElement>('.menyavsnitt__liste')]
@@ -896,13 +923,16 @@ describe('hovedmenyen', () => {
     }
   })
 
-  it('viser hvor mange forslag som venter på deg, og invitasjonene til grupper, med en prikk på knappen for invitasjonen', async () => {
+  it('viser hvor mange forslag som venter på deg, og invitasjonene til grupper som noe som krever oppfølging, også på menyknappen', async () => {
     const gruppe = { id: 'g', navn: 'G', beskrivelse: '', art: 'tverrfaglig' as const, status: 'aktiv' as const, fagmiljo: null }
     render(<Hovedmeny grupper={{ invitasjoner: [{ gruppe, invitert_kl: '2026-11-14T00:00:00Z', invitert_av: null }] }} />)
-    expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen (én ny invitasjon)')
-    expect(menyknapp().querySelector('.toppmeny__prikk')).not.toBeNull()
+    expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: 1 invitasjon venter på svar.')
+    expect(hjornet(menyknapp())).toEqual(['oppfolging'])
     const meny = await apneMenyen()
-    expect(within(meny).getByRole('link', { name: /^Grupper/ }).textContent).toBe('Grupper1 invitasjon')
+    const grupper = within(meny).getByRole('link', { name: 'Grupper Krever oppfølging: 1 invitasjon venter på svar' })
+    expect(linjene(grupper)).toEqual([['oppfolging', '1 invitasjon venter på svar']])
+    // Ingen prikk eller tall i tillegg: linja sier det.
+    expect(grupper.querySelector('.menyvalg__merke')).toBeNull()
     // Ett eget forslag venter på svar, og tre i arbeidskøen (to nye, ett hos meg).
     await waitFor(() => expect(within(meny).getByRole('link', { name: /^Endringsforslag/ }).textContent).toBe('Endringsforslag4 til deg'))
   })
@@ -952,25 +982,103 @@ describe('hovedmenyen', () => {
     expect(screen.getByText('Idéene')).toBeTruthy()
   })
 
-  it('har en prikk på knappen og på «Idéer for appen» når noen har kommentert noe nytt, og ser etter igjen når fanen får fokus', async () => {
+  it('har ingen markører og et rent menyikon når ingenting venter', async () => {
+    render(<Hovedmeny />)
+    await act(async () => undefined)
+    expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen')
+    expect(hjornet(menyknapp())).toEqual([])
+    const meny = await apneMenyen()
+    expect(meny.querySelectorAll('.markor, .markorlinje')).toHaveLength(0)
+  })
+
+  it('markerer nye kommentarer på idéene som usett, på knappen, på Apputvikling og på «Idéer for appen», og ser etter igjen når fanen får fokus', async () => {
     ideerMedNytt.antall = 2
     try {
       render(<Hovedmeny />)
-      await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen (nye kommentarer på 2 idéer)'))
-      expect(menyknapp().querySelector('.toppmeny__prikk')).not.toBeNull()
+      await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Nytt: Nye kommentarer på 2 idéer.'))
+      expect(hjornet(menyknapp())).toEqual(['usett'])
       const meny = await apneMenyen()
-      // Prikken står også på Apputvikling, som idéene ligger under.
-      expect(within(meny).getByRole('button', { name: /^Apputvikling/ }).querySelector('.nyprikk')?.getAttribute('aria-label')).toBe('nye kommentarer på 2 idéer')
+      // Linja står også på Apputvikling, som idéene ligger under.
+      expect(linjene(within(meny).getByRole('button', { name: /^Apputvikling/ }))).toEqual([['usett', 'Nye kommentarer på 2 idéer']])
       await gaaTil(meny, 'Apputvikling')
-      expect(within(meny).getByRole('button', { name: /^Idéer for appen/ }).querySelector('.nyprikk')?.getAttribute('aria-label')).toBe('nye kommentarer på 2 idéer')
+      expect(linjene(within(meny).getByRole('button', { name: /^Idéer for appen/ }))).toEqual([['usett', 'Nye kommentarer på 2 idéer']])
       ideerMedNytt.antall = 1
       await act(async () => {
         window.dispatchEvent(new Event('focus'))
       })
-      expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen (nye kommentarer på én idé)')
+      expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Nytt: Nye kommentarer på én idé.')
+      // Idéen er sett (`merkIdeSett`): tallet sjekkes med en gang, og markøren forsvinner.
+      ideerMedNytt.antall = 0
+      const { meldIdeSett } = await import('../components/ideer/idevisning')
+      await act(async () => meldIdeSett())
+      await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
+      expect(hjornet(menyknapp())).toEqual([])
     } finally {
       ideerMedNytt.antall = 0
     }
+  })
+
+  it('sier at nye idékommentarer ikke kunne sjekkes når sjekken feiler, i stedet for at ingenting venter', async () => {
+    ideerMedNytt.feiler = true
+    try {
+      render(<Hovedmeny />)
+      await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Nye kommentarer på idéene kunne ikke sjekkes.'))
+      expect(hjornet(menyknapp())).toEqual(['oppfolging'])
+      ideerMedNytt.feiler = false
+      await act(async () => {
+        window.dispatchEvent(new Event('focus'))
+      })
+      await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
+    } finally {
+      ideerMedNytt.feiler = false
+    }
+  })
+
+  it('viser begge artene samtidig, i flere grener, og det som venter andre steder på «Tilbake» når menyen åpnes på et undernivå', async () => {
+    const gruppe = { id: 'g', navn: 'G', beskrivelse: '', art: 'tverrfaglig' as const, status: 'aktiv' as const, fagmiljo: null }
+    const invitasjon = { gruppe, invitert_kl: '2026-11-14T00:00:00Z', invitert_av: null }
+    ideerMedNytt.antall = 1
+    try {
+      render(<Hovedmeny grupper={{ invitasjoner: [invitasjon, { ...invitasjon, gruppe: { ...gruppe, id: 'h' } }] }} />)
+      await waitFor(() =>
+        expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: 2 invitasjoner venter på svar. Nytt: Nye kommentarer på én idé.'),
+      )
+      // Det som krever oppfølging, står først.
+      expect(hjornet(menyknapp())).toEqual(['oppfolging', 'usett'])
+      const meny = await apneMenyen()
+      expect(linjene(within(meny).getByRole('link', { name: /^Grupper/ }))).toEqual([['oppfolging', '2 invitasjoner venter på svar']])
+      expect(linjene(within(meny).getByRole('button', { name: /^Apputvikling/ }))).toEqual([['usett', 'Nye kommentarer på én idé']])
+      // Fag har ingenting: ingen linjer.
+      expect(linjene(within(meny).getByRole('button', { name: /^Fag/ }))).toEqual([])
+
+      // Inne i Apputvikling står invitasjonene på «Tilbake», ikke idéene som står på nivået.
+      await gaaTil(meny, 'Apputvikling')
+      const tilbake = within(meny).getByRole('button', { name: /^Tilbake til hovedmenyen/ })
+      expect(tilbake.getAttribute('aria-label')).toBe('Tilbake til hovedmenyen. Andre steder i menyen: Krever oppfølging: 2 invitasjoner venter på svar.')
+      expect(hjornet(tilbake)).toEqual(['oppfolging'])
+
+      // Menyen lukkes og åpnes igjen på det samme undernivået: det står der fortsatt.
+      await userEvent.keyboard('{Escape}')
+      const igjen = await apneMenyen()
+      expect(nivaet(igjen)).toBe('Apputvikling')
+      expect(hjornet(within(igjen).getByRole('button', { name: /^Tilbake til hovedmenyen/ }))).toEqual(['oppfolging'])
+
+      // Å åpne en undermeny merker ingenting som sett.
+      expect(menyknapp().getAttribute('aria-label')).toContain('Nytt: Nye kommentarer på én idé.')
+
+      // To nivåer ned i Fag, der ingenting venter: begge artene står på «Tilbake».
+      await gaaTil(igjen, 'Fag', 'Stoffregister')
+      expect(hjornet(within(igjen).getByRole('button', { name: /^Tilbake til Fag/ }))).toEqual(['oppfolging', 'usett'])
+    } finally {
+      ideerMedNytt.antall = 0
+    }
+  })
+
+  it('sier at invitasjonene ikke kunne sjekkes når gruppene ikke kunne hentes', async () => {
+    render(<Hovedmeny grupper={{ feilet: true }} />)
+    expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Invitasjonene kunne ikke sjekkes.')
+    const meny = await apneMenyen()
+    expect(linjene(within(meny).getByRole('link', { name: /^Grupper/ }))).toEqual([['oppfolging', 'Invitasjonene kunne ikke sjekkes']])
   })
 
   it('glemmer tallet på nye idékommentarer når laget forsvinner, som ved utlogging', async () => {
@@ -978,9 +1086,9 @@ describe('hovedmenyen', () => {
     ideerMedNytt.antall = 2
     try {
       const { unmount } = render(<Hovedmeny />)
-      await waitFor(() => expect(idestatus.les()).toBe(2))
+      await waitFor(() => expect(idestatus.les().antall).toBe(2))
       unmount()
-      expect(idestatus.les()).toBe(0)
+      expect(idestatus.les()).toEqual({ antall: 0, feilet: false })
     } finally {
       ideerMedNytt.antall = 0
     }
@@ -1052,7 +1160,7 @@ describe('hovedmenyen', () => {
     expect(screen.getByText('Autoerstatt-reglene')).toBeTruthy()
   })
 
-  it('har en prikk når en datakilde bør ses over, og ser etter på nytt når «Datakilder» lukkes', async () => {
+  it('har en markør for oppfølging når en datakilde bør ses over, og ser etter på nytt når «Datakilder» lukkes', async () => {
     const na = new Date().toISOString()
     const kjoring = (kilde: Kjoring['kilde'], status: Kjoring['status']): Kjoring => ({
       kilde, id: 1, status, utlost_av: 'cron', startet_kl: na, avsluttet_kl: na, versjon: null,
@@ -1065,40 +1173,61 @@ describe('hovedmenyen', () => {
     }))
     render(<Hovedmeny admin={{ leser: { status, hentNa: vi.fn() } }} />)
     // Første sjekk venter til appen er ledig (jsdom har ikke `requestIdleCallback`: et sekund).
-    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen (Farmakologiportalen bør ses over)'), { timeout: 3000 })
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Farmakologiportalen bør ses over.'), { timeout: 3000 })
     expect(status).toHaveBeenCalledWith(1)
-    expect(menyknapp().querySelector('.toppmeny__prikk')).toBeTruthy()
+    expect(hjornet(menyknapp())).toEqual(['oppfolging'])
     const meny = await apneMenyen()
-    expect(within(meny).getByRole('button', { name: /^Administrasjon/ }).querySelector('.nyprikk')).toBeTruthy()
+    expect(linjene(within(meny).getByRole('button', { name: /^Administrasjon/ }))).toEqual([['oppfolging', 'Farmakologiportalen bør ses over']])
     const liste = await administrasjonen(meny)
-    expect(within(liste).getByRole('img', { name: 'Farmakologiportalen bør ses over' })).toBeTruthy()
+    expect(linjene(within(liste).getByRole('button', { name: /^Datakilder/ }))).toEqual([['oppfolging', 'Farmakologiportalen bør ses over']])
 
-    // Hentet på nytt og i orden: prikken forsvinner når panelet lukkes.
+    // Hentet på nytt og i orden: markøren forsvinner når panelet lukkes.
     status.mockResolvedValue({ kjoringer: iOrden, endringer: [] })
     await userEvent.click(within(liste).getByRole('button', { name: /^Datakilder/ }))
     expect(screen.getByText('Datakildene')).toBeTruthy()
     act(() => datakildepanel.lukk?.())
     await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
-    expect(menyknapp().querySelector('.toppmeny__prikk')).toBeNull()
+    expect(hjornet(menyknapp())).toEqual([])
   })
 
-  it('viser en prikk når kildesakene ikke kan leses, så det aldri ser ut som at ingenting venter, og prøver igjen', async () => {
+  it('har den korte teksten over valget og navnene ved det når flere datakilder bør ses over', async () => {
+    const na = new Date().toISOString()
+    const kjoring = (kilde: Kjoring['kilde'], status: Kjoring['status']): Kjoring => ({
+      kilde, id: 1, status, utlost_av: 'cron', startet_kl: na, avsluttet_kl: na, versjon: null,
+      feil: status === 'feilet' ? 'Portalen svarte 503' : null, endringer: { klinisk: 0, metadata: 0, grunnlag: 0 },
+    })
+    const [a, b] = DATAKILDER
+    const status = vi.fn(async (): Promise<Datakildestatus> => ({
+      kjoringer: DATAKILDER.map((k) => kjoring(k, k === a || k === b ? 'feilet' : 'uendret')),
+      endringer: [],
+    }))
+    render(<Hovedmeny admin={{ leser: { status, hentNa: vi.fn() } }} />)
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: 2 datakilder bør ses over.'), { timeout: 3000 })
+    const meny = await apneMenyen()
+    expect(linjene(within(meny).getByRole('button', { name: /^Administrasjon/ }))).toEqual([['oppfolging', '2 datakilder bør ses over']])
+    const liste = await administrasjonen(meny)
+    const [linja] = linjene(within(liste).getByRole('button', { name: /^Datakilder/ }))
+    expect(linja?.[0]).toBe('oppfolging')
+    expect(linja?.[1]).toMatch(/^.+ og .+ bør ses over$/)
+  })
+
+  it('viser en markør for oppfølging når kildesakene ikke kan leses, så det aldri ser ut som at ingenting venter, og prøver igjen', async () => {
     const les = vi.fn(async (): Promise<Redaktoroversikt> => {
       throw new Error('Nettverket svarte ikke.')
     })
     render(<Hovedmeny admin={{ fagsaker: { les, beslutt: vi.fn() } }} />)
-    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen (kildeovervåkingen kunne ikke leses)'))
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Kildeovervåkingen kunne ikke sjekkes.'))
     const liste = await administrasjonen(await apneMenyen())
-    expect(within(liste).getByRole('img', { name: 'kildeovervåkingen kunne ikke leses' })).toBeTruthy()
+    expect(linjene(within(liste).getByRole('button', { name: /^Kildeovervåking/ }))).toEqual([['oppfolging', 'Kildeovervåkingen kunne ikke sjekkes']])
 
-    // Neste sjekk lykkes: prikken forsvinner.
+    // Neste sjekk lykkes: markøren forsvinner.
     les.mockResolvedValue({ saker: [], teknisk: 'normal', sist_kontrollert_kl: null })
     await userEvent.click(within(liste).getByRole('button', { name: /^Datakilder/ }))
     act(() => datakildepanel.lukk?.())
     await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen'))
   })
 
-  it('har en prikk bare når en faglig sak venter på beslutning, ikke for tekniske avvik, og ser etter på nytt når et panel lukkes', async () => {
+  it('har en markør bare når en faglig sak venter på beslutning, ikke for tekniske avvik, og ser etter på nytt når et panel lukkes', async () => {
     const naa = new Date().toISOString()
     const sak: Fagsak = {
       id: '5', versjon: 3, fase: 'beslutning', alvor: 'faglig', prove: false, tittel: 'Kilden er revidert', endring: 'Ny takt.',
@@ -1107,23 +1236,23 @@ describe('hovedmenyen', () => {
       valg: [{ valg: 'behold', na: [], deretter: ['Nytt grunnlag.'], verktoyet: 'Som før.' }, { valg: 'utsett', na: [], deretter: ['Venter.'], verktoyet: 'Som før.' }],
       status_na: 'Som før.', opprettet_kl: naa, nytt_innhold_kl: null, beslutning: null, tidligere: [], tiltak: [], avsluttet: null,
     }
-    // Tekniske avvik alene (teknisk: oppfolging) gir ingen prikk.
+    // Tekniske avvik alene (teknisk: oppfolging) gir ingen markør.
     const les = vi.fn(async (): Promise<Redaktoroversikt> => ({ saker: [], teknisk: 'oppfolging', sist_kontrollert_kl: naa }))
     const fagsaker = { les, beslutt: vi.fn() }
     const { unmount } = render(<Hovedmeny admin={{ fagsaker }} />)
     // Første sjekk venter til appen er ledig (jsdom har ikke `requestIdleCallback`: et sekund).
     await waitFor(() => expect(les).toHaveBeenCalled(), { timeout: 3000 })
     expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen')
-    expect(menyknapp().querySelector('.toppmeny__prikk')).toBeNull()
+    expect(hjornet(menyknapp())).toEqual([])
     unmount()
 
     les.mockResolvedValue({ saker: [sak], teknisk: 'normal', sist_kontrollert_kl: naa })
     render(<Hovedmeny admin={{ fagsaker }} />)
-    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen (Én faglig sak venter på beslutning)'), { timeout: 3000 })
+    await waitFor(() => expect(menyknapp().getAttribute('aria-label')).toBe('Vis menyen. Krever oppfølging: Én faglig sak venter på beslutning.'), { timeout: 3000 })
     const liste = await administrasjonen(await apneMenyen())
-    expect(within(liste).getByRole('img', { name: 'Én faglig sak venter på beslutning' })).toBeTruthy()
+    expect(linjene(within(liste).getByRole('button', { name: /^Kildeovervåking/ }))).toEqual([['oppfolging', 'Én faglig sak venter på beslutning']])
 
-    // Besluttet: prikken forsvinner når et panel lukkes og det sjekkes på nytt.
+    // Besluttet: markøren forsvinner når et panel lukkes og det sjekkes på nytt.
     les.mockResolvedValue({ saker: [{ ...sak, fase: 'oppfolging' }], teknisk: 'normal', sist_kontrollert_kl: naa })
     await userEvent.click(within(liste).getByRole('button', { name: /^Datakilder/ }))
     act(() => datakildepanel.lukk?.())

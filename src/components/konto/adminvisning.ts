@@ -8,6 +8,7 @@ import { harAdministrasjon, kanGiRedaktoransvar, type Rettigheter } from '../../
 import { lagSignal } from '../../domain/signal'
 import { lagDeltTilstand } from '../../hooks/deltTilstand'
 import type { Ikonnavn } from '../ikon/register'
+import { antall, kunneIkkeSjekkes, oppfolging, opplisting, type Markering } from '../markor/markering'
 
 /** Hvem et valg er for. */
 const SYSTEMARKITEKT = (r: Rettigheter) => r.systemarkitekt
@@ -37,21 +38,27 @@ export function adminvalg(r: Rettigheter) {
   return harAdministrasjon(r) ? ADMINVALG.filter((v) => v.for(r)) : []
 }
 
-/** Det som bør ses over, som tekst per valg (`Administrasjon` henter det). */
-export type Adminstatus = Partial<Record<Adminpanel, string>>
+/** Det som krever oppfølging, som markeringer per valg (`Administrasjon` henter det). */
+export type Adminstatus = Partial<Record<Adminpanel, readonly Markering[]>>
 
-const likStatus = (a: Adminstatus, b: Adminstatus) => {
-  const ka = Object.keys(a) as Adminpanel[]
-  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k])
-}
+const likStatus = (a: Adminstatus, b: Adminstatus) => JSON.stringify(a) === JSON.stringify(b)
 
 export const adminstatus = lagDeltTilstand<Adminstatus>({}, likStatus)
 
-/** Alt som bør ses over, i én tekst, eller ingenting. */
-export const adminvarsel = (status: Adminstatus): string | undefined =>
-  ADMINVALG.map((v) => status[v.panel])
-    .filter(Boolean)
-    .join('; ') || undefined
+/** Markeringen for datakildene som bør ses over: navnene ved valget, tallet over det. */
+export function datakildemarkeringer(navn: readonly string[], feilet: boolean): Markering[] {
+  return [
+    ...(navn.length > 0
+      ? [oppfolging(`${opplisting(navn)} bør ses over`, navn.length === 1 ? `${navn[0]} bør ses over` : `${antall(navn.length, 'datakilde', 'datakilder')} bør ses over`)]
+      : []),
+    ...(feilet ? [kunneIkkeSjekkes('Datakildene')] : []),
+  ]
+}
+
+/** Markeringene for de faglige kildesakene, hver for seg, og for en sjekk som feilet. */
+export function kildemarkeringer(meldinger: readonly string[], feilet: boolean): Markering[] {
+  return [...meldinger.map((m) => oppfolging(m)), ...(feilet ? [kunneIkkeSjekkes('Kildeovervåkingen')] : [])]
+}
 
 const panel = lagSignal<Adminpanel>()
 

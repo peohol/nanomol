@@ -149,7 +149,8 @@ Meny
   (`Menyniva`) har avsnitt med valg (`Menypunkt`), og et valg er en lenke
   (`adresse`), en handling (`handling`, som åpner et vindu) eller en
   undermeny (`undermeny`). Et valg kan ha ikon, en linje under navnet, et
-  tall eller en merknad til høyre (`merke`, `hint`), noe nytt (`nytt`), en
+  tall eller en merknad til høyre (`merke`, `hint`), markeringer for det
+  som venter (`markeringer`, se «Markørene»), en
   knapp ved siden av (`tillegg`) og om det er siden brukeren står på
   (`gjeldende`). Et nivå kan ha et søkefelt (`sok`), en bryter (`bryter`) og
   en tekst når det er tomt (`tomt`).
@@ -177,12 +178,63 @@ Meny
   vises ikke grenen, og adressen er nøyaktig som en ukjent adresse; koden i
   `src/personal/` hentes først når siden vises for noen med tilgang
   (`docs/personal.md` §8.3, K-SKJ-2 og K-SKJ-8).
-- Det som venter (`nytt`), gir en prikk ved valget, ved alle valgene som
-  fører ned til det, og på menyknappen, med teksten i navnet. Et valg med
-  et tall (`merke`, som «2 invitasjoner») får ikke prikk i tillegg. Chatten
-  og forslagene står med tallet sitt, men gir ingen prikk på menyknappen.
+- Bare valg brukeren har, kan gi markører: et skjult valg tar markeringene
+  sine med seg (`rensNiva`), og statusen hentes bare for den som har tilgang.
 - Siden brukeren står på, merkes med `aria-current="page"`; valgene som
   fører ned til den, får et svakere merke (`data-gjeldende="under"`).
+
+### Markørene
+
+Hovedmenyen har to slags oppmerksomhetsmarkører (Issue #738), og en
+menyknapp uten markører betyr at ingenting i menyen krever oppmerksomhet,
+etter den siste statusen appen har fått:
+
+- **Usett** (en fylt prikk i aksentfargen): noe nytt brukeren ikke har sett,
+  i dag nye kommentarer på idéene. Borte når innholdet er sett (idéen er
+  åpnet, også på en annen enhet; lesingen ligger i databasen).
+- **Krever oppfølging** (et utropstegn i en sirkel i en dempet okerfarge):
+  et forhold som venter på at noen gjør noe: en gruppeinvitasjon som venter
+  på svar, en datakilde som bør ses over, en faglig kildesak som venter på
+  beslutning. Borte først når forholdet er håndtert. En statussjekk som
+  feilet, er også oppfølging («… kunne ikke sjekkes»), så en feil aldri ser
+  ut som at alt er i orden; det forrige svaret står ved siden av til neste
+  sjekk lykkes.
+
+Formen skiller dem, ikke fargen alene, og begge kan stå samtidig.
+
+- **Modellen** står i `src/components/markor/markering.ts`: en `Markering`
+  har arten (`usett` eller `oppfolging`), teksten ved det som utløste den
+  (`tekst`, som «FEST og PubChem bør ses over») og eventuelt en kortere
+  tekst for nivåene over (`over`, som «2 datakilder bør ses over»). Et
+  menyvalg bærer sine i `markeringer`; den som eier statusen, lager dem
+  (`idemarkeringer` i `ideer/idevisning.ts`, `datakildemarkeringer` og
+  `kildemarkeringer` i `konto/adminvisning.ts`, invitasjonene i
+  `useHovedmenyen`).
+- **Forplantningen** gjøres av menytreet (`meny/menytre.ts`):
+  `markeringerVed` gir valgets egne og alt i undermenyene,
+  `markeringerINiva` alt på et nivå og under det (menyknappen), og
+  `markeringerUtenfor` det som venter et annet sted enn nivået brukeren står
+  på (`Tilbake`). En ny funksjon eller undermeny trenger bare å sette
+  `markeringer` på valget sitt; visning, forplantning og skjermlesertekst
+  kommer av seg selv.
+- **Visningen** (`markor/Markor.tsx`): under hvert valg med noe som venter,
+  står én kort linje per art med symbolet foran (`Markorlinjer`), med den
+  spesifikke teksten ved valget og den korte over det; lange tekster kortes
+  av («A · B · 2 til»), og hele teksten står for skjermlesere. Menyknappen
+  og «Tilbake» har symbolene i hjørnet (`Hjornemarkorer`), og teksten i
+  navnet. Valg uten noe som venter, ser ut som før.
+- **Når menyen åpnes på et undernivå**, viser «Tilbake» det som venter
+  andre steder i menyen, så brukeren kan følge markørene dit.
+- **Oppdatering:** statusen sjekkes når appen og fanen åpnes, jevnlig og
+  når et vindu fra menyen lukkes (`useJevnligSjekk`). Å se en idé sjekker
+  idéene på nytt med en gang (`meldIdeSett`), og å svare på en invitasjon
+  henter gruppene på nytt. Å åpne en meny eller undermeny merker ingenting
+  som sett.
+- **Utenfor markørene:** chatten har sin egen boble og forslagene sitt tall
+  i kontomenyen, og bjella sine varsler; i menyen står chatten og
+  forslagene bare med tallet sitt (`merke`), uten markører på menyknappen.
+- Stilene står i `src/styles/markorer.css`, som `main.tsx` alltid laster,
+  så markørene er synlige før funksjonene som lastes ved behov, er åpnet.
 
 ### Navigasjonen i menyen
 

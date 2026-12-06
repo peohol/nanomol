@@ -1,7 +1,8 @@
 import { useId, type MouseEvent } from 'react'
 import { Bryter } from '../Bryter'
 import { Ikon } from '../ikon/Ikon'
-import { gjeldendeUnder, nyttUnder, type Menyavsnitt, type Menypunkt, type Menyniva as Niva } from './menytre'
+import { Markorlinjer } from '../markor/Markor'
+import { gjeldendeUnder, markeringerVed, type Menyavsnitt, type Menypunkt, type Menyniva as Niva } from './menytre'
 
 /**
  * Innholdet i ett menynivå (`meny/menytre.ts`): søkefeltet og bryteren når
@@ -102,7 +103,7 @@ function Avsnitt({ avsnitt: a, onInn, onLenke }: { avsnitt: Menyavsnitt } & Pick
 const iSammeFane = (e: MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
 
 function Menyvalg({ punkt: p, onInn, onLenke }: { punkt: Menypunkt } & Pick<MenynivaProps, 'onInn' | 'onLenke'>) {
-  const nytt = nyttUnder(p)
+  const markeringer = markeringerVed(p)
   const felles = {
     className: MENYVALG,
     'data-menyvalg': p.id,
@@ -117,9 +118,8 @@ function Menyvalg({ punkt: p, onInn, onLenke }: { punkt: Menypunkt } & Pick<Meny
       <span className="menyvalg__tekst">
         <span className="menyvalg__navn">{p.navn}</span>
         {p.beskrivelse && <span className="menyvalg__beskrivelse">{p.beskrivelse}</span>}
+        <Markorlinjer markeringer={markeringer} />
       </span>
-      {/* Et tall sier fra selv; prikken står bare der det ikke er noe tall. */}
-      {nytt.length > 0 && !p.merke && <span className="nyprikk" role="img" aria-label={nytt.join(', ')} />}
       {p.merke &&
         (p.merkeetikett ? (
           <>

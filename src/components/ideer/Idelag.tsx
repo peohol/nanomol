@@ -6,7 +6,7 @@ import { hentIdeerMedNytt } from '../../ideer/api'
 import { oppfriskVarsler } from '../../varsler/api'
 import { senere } from '../../oppdatering/senere'
 import { NarApnet } from '../Senere'
-import { idestatus, lyttEtterIde, lyttEtterIdelag, meldIdelagene, type Idelagnavn } from './idevisning'
+import { idestatus, INGEN_IDESTATUS, lyttEtterIde, lyttEtterIdelag, lyttEtterIdeSett, meldIdelagene, type Idelagnavn } from './idevisning'
 import type { Forlat } from './useForlatvakt'
 
 // Vinduene hentes første gang de åpnes; tallet på nye kommentarer sjekkes her uansett.
@@ -38,11 +38,16 @@ export function Idelag() {
   const [vindu, setVindu] = useBevart<Vindu>('ideknapp', null)
   const systemarkitekt = useSystemarkitekt()
   const sjekkNytt = useCallback(() => {
-    hentIdeerMedNytt().then(idestatus.sett, () => undefined)
+    hentIdeerMedNytt().then(
+      (antall) => idestatus.sett({ antall, feilet: false }),
+      () => idestatus.sett({ ...idestatus.les(), feilet: true }),
+    )
   }, [])
   useJevnligSjekk(sjekkNytt)
+  // Å se en idé fjerner markøren med en gang, også fra en annen enhet ved neste sjekk.
+  useEffect(() => lyttEtterIdeSett(sjekkNytt), [sjekkNytt])
   // Tallet gjelder den som er logget inn: det forsvinner med laget (ved utlogging), så neste bruker ikke ser det.
-  useEffect(() => () => idestatus.sett(0), [])
+  useEffect(() => () => idestatus.sett(INGEN_IDESTATUS), [])
   /** Vakten for skjemaet i laget som står åpent (`useMeldVakt`). */
   const vakt = useRef<Forlat | null>(null)
   const forlat = useCallback<Forlat>((handling) => (vakt.current ? vakt.current(handling) : handling()), [])
@@ -107,10 +112,4 @@ export function Idelag() {
       </NarApnet>
     </>
   )
-}
-
-/** Teksten om idéer med nye kommentarer, til prikkene, eller ingenting når det ikke er noen. */
-export function nyeIdekommentarer(antall: number): string | undefined {
-  if (antall <= 0) return undefined
-  return `nye kommentarer på ${antall === 1 ? 'én idé' : `${antall} idéer`}`
 }
