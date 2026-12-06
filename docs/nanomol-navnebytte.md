@@ -970,7 +970,7 @@ med byttet ble funnet underveis og er meldt som #730.
 | --- | --- | --- |
 | Begge adressene | `nanomol.no` og `ousfar.vercel.app`: `/` 200 uten videresending, samme side og tjenestearbeider (byte for byte), `www.nanomol.no` 308 til `nanomol.no`. Alle tre er prosjektdomener og peker til den samme produksjonsutrullingen, også den første som ble laget under prosjektnavnet `nanomol` (#727, kommentar i #720) | OK |
 | Innloggingsveggen | Den kliniske pakken (`/assets/klinisk-*.js`) 401 uten økt, den åpne pakken 200, på begge adressene | OK |
-| Innlogging | Supabase Auth er uendret (egenregistrering stengt, ingen e-postleverandør, adressefeltene venter på engangskoden, §7). Innlogging med passord er prøvd på begge adressene i N3 (A1). To kontoer har logget inn etter N1, sist 06.12 kl. 01.16. A1 er ikke kjørt på nytt nå: testkontoens innloggingsdata finnes ikke i dette miljøet, og ingen innloggingskode er endret etter N3 | OK |
+| Innlogging | Supabase Auth er uendret (egenregistrering stengt, ingen e-postleverandør, adressefeltene settes i oppgaven om engangskode, som Peder bestilte 06.12, #731). Innlogging med passord er prøvd på begge adressene i N3 (A1). To kontoer har logget inn etter N1, sist 06.12 kl. 01.16. A1 er ikke kjørt på nytt nå: testkontoens innloggingsdata finnes ikke i dette miljøet, og ingen innloggingskode er endret etter N3 | OK |
 | Brukere og fagmiljøer | 15 kontoer (alle med den interne adressen, ingen utestengt), 15 profiler, 3 fagmiljøer, 18 medlemskap, 5 gruppemedlemskap. Ingen av de to migrasjonene i byttet rører disse tabellene; de endrer bare tekst i databasefunksjoner og `public.funksjoner.beskrivelse` | Uendret |
 | Installasjon og oppdatering | Manifestet sier Nanomol, med `id` og `start_url` `./` på begge adressene, så installasjoner hører til adressen de ble laget på (§8). Fanetittelen er «Nanomol» | OK |
 | Lokal lagring | Ingen lagringsnøkkel (`localStorage`, IndexedDB, `ousfar-mellomlager`, `far:*`) er endret i `89f0021..d41396b` | Uendret |
@@ -1027,7 +1027,7 @@ Alt i §3.3 og §3.6 står, og i tillegg:
 - OIDC-publikummet `ousfar`, hemmelighets- og variabelnavnene `OUSFAR_*`,
   etikettene og kontrollnavnet «Prosjektansvar»;
 - Supabase Auths adressefelt og den interne e-postadressen
-  `auth.ousfar.invalid`, til engangskoden eventuelt kommer (§7);
+  `auth.ousfar.invalid`, til engangskoden kommer (bestilt 06.12, #731; §7);
 - teksten i den lagrede planlagte oppgaven «FEST-vakt: daglig kontroll»
   (15.1).
 
