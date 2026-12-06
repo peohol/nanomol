@@ -1,0 +1,12 @@
+{
+  "id": "20261206-050619-db5294",
+  "semver": "patch",
+  "opprettet": "2026-12-06T05:06:19Z",
+  "sammendrag": "Sikrere henting av appen etter en feil",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Lar en del av appen seg ikke hente, hentes den ikke igjen og igjen når maskinen er travel. Appen laster da siden på nytt, eller viser «Prøv igjen», som før."
+  ]
+}

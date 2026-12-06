@@ -36,6 +36,13 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     -- Rollen Supabase Auth kjører som, også når den kaller kroken før hvert
     -- tilgangstoken (20261206063000_innlogging_med_kode.sql).
     if not exists (select from pg_roles where rolname = 'supabase_auth_admin') then create role supabase_auth_admin nologin noinherit; end if;
+    -- Den skrivebeskyttede spørringen i Management API (\`read_only: true\`,
+    -- MCP-ens execute_sql): leser alle tabeller, men kjører ikke funksjoner
+    -- den ikke har fått \`EXECUTE\` på.
+    if not exists (select from pg_roles where rolname = 'supabase_read_only_user') then
+      create role supabase_read_only_user nologin bypassrls;
+      grant pg_read_all_data to supabase_read_only_user;
+    end if;
   end $$;
 
   grant usage on schema public to anon, authenticated, service_role;

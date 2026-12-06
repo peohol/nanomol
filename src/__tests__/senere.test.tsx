@@ -23,13 +23,21 @@ vi.mock('../App', () => {
 
 afterEach(cleanup)
 
-/** Fanger feilen, som feilgrensen foran appen. */
-class Grense extends Component<{ children: ReactNode }, { feil: unknown }> {
+/**
+ * Fanger feilen, som feilgrensen foran appen. En `treg` grense bruker tid på
+ * å vise feilen, som på en travel maskin: React tar da en pause i visningen
+ * før den prøver på nytt.
+ */
+class Grense extends Component<{ children: ReactNode; treg?: boolean }, { feil: unknown }> {
   override state = { feil: null as unknown }
   static getDerivedStateFromError(feil: unknown) {
     return { feil }
   }
   override render() {
+    if (this.state.feil && this.props.treg) {
+      const ferdig = performance.now() + 20
+      while (performance.now() < ferdig);
+    }
     return this.state.feil ? <p>{this.state.feil instanceof Lastefeil ? 'lastefeil' : 'annen feil'}</p> : this.props.children
   }
 }
@@ -90,6 +98,28 @@ describe('senere', () => {
     vi.restoreAllMocks()
   })
 
+  it('henter ikke koden igjen og igjen når React venter med å prøve en feilet visning på nytt', async () => {
+    const hent = vi.fn(async () => Promise.reject<ReturnType<typeof modul>>(new Error('404')))
+    const Side = senere(hent, 'Side')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    for (let gang = 0; gang < 3; gang++) {
+      hent.mockClear()
+      render(
+        <Grense treg>
+          <Suspense fallback={<p>laster</p>}>
+            <Side tekst="Siden" />
+          </Suspense>
+        </Grense>,
+      )
+      expect(await screen.findByText('lastefeil')).toBeTruthy()
+      // Feilen glemmes når den er vist, ikke etter en tid: tidtakere som går i pausen, henter ikke koden igjen.
+      await act(() => new Promise((ferdig) => setTimeout(ferdig, 50)))
+      expect(hent.mock.calls.length).toBeLessThanOrEqual(2)
+      cleanup()
+    }
+    vi.restoreAllMocks()
+  })
+
   it('henter koden på nytt ved neste visning etter en lastefeil', async () => {
     const hent = vi.fn().mockRejectedValueOnce(new Error('404')).mockResolvedValue(modul())
     const Side = senere(hent as () => Promise<ReturnType<typeof modul>>, 'Side')
@@ -104,12 +134,98 @@ describe('senere', () => {
       )
     vis()
     expect(await screen.findByText('lastefeil')).toBeTruthy()
-    // Feilen glemmes når React har gitt den videre: neste visning henter koden på nytt.
-    await act(() => new Promise((ferdig) => setTimeout(ferdig, 0)))
+    // Feilen glemmes når den er vist: neste visning henter koden på nytt.
     cleanup()
     vis()
     expect(await screen.findByText('Andre forsøk')).toBeTruthy()
     expect(hent).toHaveBeenCalledTimes(2)
+    vi.restoreAllMocks()
+  })
+
+  it('henter koden på nytt når feilgrensen prøver igjen med den samme visningen («Prøv igjen» på forsiden)', async () => {
+    const hent = vi.fn().mockRejectedValueOnce(new Error('404')).mockResolvedValue(modul())
+    const Side = senere(hent as () => Promise<ReturnType<typeof modul>>, 'Side')
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    let grense: Grense | null = null
+    render(
+      <Grense ref={(g) => void (grense = g)}>
+        <Suspense fallback={<p>laster</p>}>
+          <Side tekst="Prøvd igjen" />
+        </Suspense>
+      </Grense>,
+    )
+    expect(await screen.findByText('lastefeil')).toBeTruthy()
+    act(() => grense!.setState({ feil: null }))
+    expect(await screen.findByText('Prøvd igjen')).toBeTruthy()
+    expect(hent).toHaveBeenCalledTimes(2)
+    vi.restoreAllMocks()
+  })
+
+  it('gir en feil i den hentede komponenten uendret videre til feilgrensen', async () => {
+    const tegnefeil = new Error('tegnefeil')
+    const Side = senere(
+      async () => ({
+        Side: () => {
+          throw tegnefeil
+        },
+      }),
+      'Side',
+    )
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    let fanget: unknown = null
+    class Fanger extends Grense {
+      override componentDidCatch(feil: unknown) {
+        fanget = feil
+      }
+    }
+    render(
+      <Fanger>
+        <Suspense fallback={<p>laster</p>}>
+          <Side />
+        </Suspense>
+      </Fanger>,
+    )
+    expect(await screen.findByText('annen feil')).toBeTruthy()
+    expect(fanget).toBe(tegnefeil)
+    vi.restoreAllMocks()
+  })
+
+  it('gir også en kastet null eller undefined videre til feilgrensen, i stedet for en tom visning', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    for (const verdi of [null, undefined]) {
+      const Side = senere(
+        async () => ({
+          Side: () => {
+            throw verdi
+          },
+        }),
+        'Side',
+      )
+      // En grense som også fanger verdier som ikke er sanne.
+      const fanget: unknown[] = []
+      class Fanger extends Component<{ children: ReactNode }, { feilet: boolean }> {
+        override state = { feilet: false }
+        static getDerivedStateFromError() {
+          return { feilet: true }
+        }
+        override componentDidCatch(feil: unknown) {
+          fanget.push(feil)
+        }
+        override render() {
+          return this.state.feilet ? <p>fanget</p> : this.props.children
+        }
+      }
+      render(
+        <Fanger>
+          <Suspense fallback={<p>laster</p>}>
+            <Side />
+          </Suspense>
+        </Fanger>,
+      )
+      expect(await screen.findByText('fanget')).toBeTruthy()
+      expect(fanget).toEqual([verdi])
+      cleanup()
+    }
     vi.restoreAllMocks()
   })
 
