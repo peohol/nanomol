@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-07T13:04:40.814Z",
+  "oppdatert_kl": "2026-12-07T13:47:15.064Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 92,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 23,
     "blokkert": 2,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "enalapril",
-      "oppgave": "enalapril-0092",
-      "okt": "kurateringsko/okt/20261207-130238",
-      "frist_kl": "2026-12-07T16:04:40.814Z",
-      "fase": "Gren åpnet, blindfasen startet"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -153,7 +145,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "enalapril",
+      "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "metamfetamin",

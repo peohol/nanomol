@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T13:04:40.814Z",
+  "oppdatert_kl": "2026-12-07T13:47:15.064Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 92,
   "stoffer": {
@@ -1780,7 +1780,7 @@
     "enalapril": {
       "stoff": "enalapril",
       "navn": "Enalapril",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -1795,20 +1795,7 @@
         "referanser": 5,
         "elementer_uten_kilde": 4
       },
-      "reservasjon": {
-        "oppgave": "enalapril-0092",
-        "okt": "kurateringsko/okt/20261207-130238",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-07T13:03:08.618Z",
-        "fornyet_kl": "2026-12-07T13:04:40.814Z",
-        "frist_kl": "2026-12-07T16:04:40.814Z",
-        "fase": "Gren åpnet, blindfasen startet",
-        "jobbgren": "kuratorjobb/enalapril-0092",
-        "kurateringsgren": "kuratering/enalapril-0092",
-        "pr": null,
-        "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -1819,8 +1806,8 @@
         "oppgave": "enalapril-0092",
         "okt": "kurateringsko/okt/20261207-130238",
         "startet_kl": "2026-12-07T13:03:08.618Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-07T13:47:15.064Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -1848,9 +1835,33 @@
           "oppgave": "enalapril-0092",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Gren åpnet, blindfasen startet"
+        },
+        {
+          "kl": "2026-12-07T13:47:15.064Z",
+          "hendelse": "fullfort",
+          "oppgave": "enalapril-0092",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Kurateringsgrenen 65c96bc5-f355-47d2-97cb-e382d0699498, kunnskapsgrense 2026-12-07."
+        },
+        {
+          "kl": "2026-12-07T13:47:15.064Z",
+          "hendelse": "gren_klar",
+          "oppgave": "enalapril-0092",
+          "melding": "Grenen: klar, revisjon 9, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "65c96bc5-f355-47d2-97cb-e382d0699498",
+        "oppgave": "enalapril-0092",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-07",
+        "jobbgren": "kuratorjobb/enalapril-0092",
+        "registrert_kl": "2026-12-07T13:47:15.064Z",
+        "status": "klar",
+        "revisjon": 9,
+        "kontrollrunde": 1
+      }
     },
     "eplerenon": {
       "stoff": "eplerenon",
@@ -8372,52 +8383,26 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "fullfort-1",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-1",
-        "sha256": "403a00179ed02465a85e5617d61b6f0bdcaf14bdd5722195c3259ad7480f9936",
+        "id": "fullfort-1",
+        "sha256": "bb711d619141c3233e2a89f7f29f9389a54668cd1374b908bed51ff4da873543",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-1",
-          "foresporsel_sha256": "403a00179ed02465a85e5617d61b6f0bdcaf14bdd5722195c3259ad7480f9936",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-1",
+          "foresporsel_sha256": "bb711d619141c3233e2a89f7f29f9389a54668cd1374b908bed51ff4da873543",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av enalapril varer til 2026-12-07T16:04:40.814Z.",
-          "behandlet_kl": "2026-12-07T13:04:40.814Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47826560429",
-          "oppgave": {
-            "oppgave": "enalapril-0092",
-            "stoff": "enalapril",
-            "navn": "Enalapril",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-07T16:04:40.814Z",
-            "jobbgren": "kuratorjobb/enalapril-0092",
-            "kurateringsgren": "kuratering/enalapril-0092",
-            "pr": null,
-            "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 22,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 4
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "enalapril er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-07T13:47:15.064Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47834315399"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T13:04:40.814Z"
+      "sist_brukt_kl": "2026-12-07T13:47:15.064Z"
     }
   }
 }

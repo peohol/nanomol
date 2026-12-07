@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T13:04:40.814Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T13:47:15.064Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 92 · Reservert: 1 · Publisert: 23 · Blokkert: 2 · Utenfor køen: 1
+Klar: 92 · Venter på godkjenning: 1 · Publisert: 23 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **enalapril** (enalapril-0092), frist 2026-12-07T16:04:40.814Z: Gren åpnet, blindfasen startet
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **enalapril**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
