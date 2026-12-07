@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T21:30:29.552Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T21:51:12.924Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 87 · Reservert: 1 · Publisert: 27 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **amlodipin** (amlodipin-0102), frist 2026-12-07T23:55:00.573Z: Grenen apnet
+- **amlodipin** (amlodipin-0102), frist 2026-12-08T00:51:12.924Z: Blindfasen
 
 ## Til gjennomgang
 
