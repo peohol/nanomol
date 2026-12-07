@@ -18,7 +18,10 @@
  * - E5 dagens datopille lesbar ved pekeren og tastaturfokus i lyst og mørkt
  *   tema;
  * - E6 smal berøringsskjerm i mørkt tema med større skrift: profilbildene i
- *   månedslisten og navnekolonnen, uten sidelengs rulling av siden.
+ *   månedslisten og navnekolonnen, uten sidelengs rulling av siden;
+ * - E8 årsvisningens nederste rad med rette hjørner, også i den fastlåste
+ *   navnekolonnen, så rutenettet bak ikke synes i hjørnet når året rulles
+ *   sidelengs (lyst og mørkt tema).
  *
  * Et testmiljø har bare syntetiske medarbeidere uten konto, og dermed uten
  * profilbilde (personal_grunnlag gir bildet bare for aktive medlemmer, #700,
@@ -470,6 +473,39 @@ try {
     return ut.join('; ')
   })
 
+  await epunkt('E8 årsvisningens nederste rad med rette hjørner, også i den fastlåste navnekolonnen, uten hull i hjørnet når året rulles', async () => {
+    gjeldende = admin
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    await tilKalenderen(admin)
+    await visning(admin, 'å')
+    // Playwright skjuler rullefeltene. Plassen det vannrette rullefeltet tar under den nederste raden i en vanlig nettleser,
+    // lages her med luft nederst i rammen, så den nederste raden ikke ligger inntil rammen og hjørnet ses i skjermbildet.
+    await admin.addStyleTag({ content: '.helar__ramme { padding-bottom: var(--rullefelt-bredde) }' })
+    const ut: string[] = []
+    for (const tema of ['light', 'dark'] as const) {
+      await admin.emulateMedia({ colorScheme: tema })
+      const m = await admin.evaluate(() => {
+        const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+        ramme.scrollLeft = ramme.scrollWidth
+        ramme.scrollTop = ramme.scrollHeight
+        ramme.scrollIntoView({ block: 'end' })
+        const rader = ramme.querySelectorAll<HTMLElement>('.rutenett--helar tbody tr')
+        const celler = [...rader[rader.length - 1]!.children] as HTMLElement[]
+        const runde = celler.filter((c) => {
+          const st = getComputedStyle(c)
+          return [st.borderBottomLeftRadius, st.borderBottomRightRadius].some((r) => parseFloat(r) > 0)
+        })
+        return { celler: celler.length, runde: runde.map((c) => c.className || c.tagName), rullet: ramme.scrollLeft }
+      })
+      krev(m.celler > 1 && m.rullet > 0, `${tema}: ${m.celler} celler i nederste rad, rullet ${m.rullet} px`)
+      krev(m.runde.length === 0, `${tema}: avrundede hjørner i nederste rad (${m.runde.join(', ')})`)
+      await bilde(admin, `e8-ar-nederste-rad-${tema === 'light' ? 'lyst' : 'moerkt'}`)
+      ut.push(`${tema}: ${m.celler} celler, rette hjørner`)
+    }
+    await admin.emulateMedia({ colorScheme: 'light' })
+    return ut.join('; ')
+  })
+
   await epunkt('E7 ingen feil i konsollen', async () => {
     krev(!konsoll.length, `feil i konsollen: ${konsoll.join(' / ')}`)
   })
@@ -561,6 +597,7 @@ try {
       await mobil.context().close()
     }
   })
+
 } finally {
   await miljo.avslutt()
   await rydd()

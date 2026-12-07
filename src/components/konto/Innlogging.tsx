@@ -5,12 +5,14 @@ import { KONFIGURASJON_MANGLER } from '../../auth/klient'
 import { useInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useOkt } from '../../auth/okt'
 import { MAKS_UTEN_HUSK_MS } from '../../auth/oktlagring'
+import { useTilbyrMobilinnlogging } from '../../auth/mobilinnlogging'
 import { loggInnMedTilgangsnokkel, useTilbyrTilgangsnokkel } from '../../auth/tilgangsnokler'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Uavklartevarsler } from '../varsler/Uavklartevarsler'
 import { Felt } from './Felt'
+import { Mobilinnlogging } from './Mobilinnlogging'
 
 const KONTAKTFEIL = 'Fikk ikke kontakt med brukerdatabasen. Prøv igjen.'
 
@@ -20,7 +22,8 @@ const KONTAKTFEIL = 'Fikk ikke kontakt med brukerdatabasen. Prøv igjen.'
  * Med engangskode på e-post: adressen, så koden. Så lenge Nanomol bruker
  * passord, brukernavn og passord som før; i overgangen begge, med koden
  * først. Når piloten med tilgangsnøkler står på (docs/tilgangsnokler.md),
- * tilbyr siden også «Logg inn med tilgangsnøkkel». Det finnes ingen
+ * tilbyr siden også «Logg inn med tilgangsnøkkel», og når innloggingen med
+ * mobilen gjør det (docs/mobilinnlogging.md), «Logg inn med mobilen». Det finnes ingen
  * registrering. Svarene sier det samme om alle adresser og brukernavn, så
  * siden kan ikke brukes til å finne ut hvem som har konto.
  */
@@ -28,6 +31,8 @@ export function Innlogging() {
   const { mangler } = useOkt()
   const modus = useInnloggingsmodus()
   const [medPassord, setMedPassord] = useBevart('innlogging/passord', false)
+  const [medMobil, setMedMobil] = useBevart('innlogging/mobil', false)
+  const tilbyrMobil = useTilbyrMobilinnlogging()
 
   if (mangler) {
     return (
@@ -37,9 +42,17 @@ export function Innlogging() {
     )
   }
   if (modus === null) return null
-  if (modus === 'passord') return <Passordinnlogging />
-  if (modus === 'overgang' && medPassord) return <Passordinnlogging tilKode={() => setMedPassord(false)} />
-  return <Kodeinnlogging tilPassord={modus === 'overgang' ? () => setMedPassord(true) : undefined} />
+  if (medMobil && tilbyrMobil) return <MedMobilen onAvbryt={() => setMedMobil(false)} />
+  const tilMobil = tilbyrMobil ? () => setMedMobil(true) : undefined
+  if (modus === 'passord') return <Passordinnlogging tilMobil={tilMobil} />
+  if (modus === 'overgang' && medPassord) return <Passordinnlogging tilKode={() => setMedPassord(false)} tilMobil={tilMobil} />
+  return <Kodeinnlogging tilPassord={modus === 'overgang' ? () => setMedPassord(true) : undefined} tilMobil={tilMobil} />
+}
+
+/** «Logg inn med mobilen» (#757), med det samme «Hold meg innlogget»-valget som de andre skjemaene. */
+function MedMobilen({ onAvbryt }: { onAvbryt: () => void }) {
+  const [husk, setHusk] = useBevart('innlogging/husk', false)
+  return <Mobilinnlogging husk={husk} huskMeg={<HuskMeg husk={husk} onEndre={setHusk} />} onAvbryt={onAvbryt} />
 }
 
 /** «Hold meg innlogget på denne enheten», av som standard (`src/auth/oktlagring.ts`). */
@@ -89,15 +102,25 @@ function useNokkelinnlogging(husk: boolean) {
   return { tilbys, feil, arbeider, start }
 }
 
-/** Knappen «Logg inn med tilgangsnøkkel», under det andre skjemaet. */
-function Nokkelinnlogging({ nokkel, opptatt }: { nokkel: ReturnType<typeof useNokkelinnlogging>; opptatt: boolean }) {
-  if (!nokkel.tilbys) return null
+/**
+ * De andre måtene å logge inn på, under skjemaet: med tilgangsnøkkel på
+ * enheten, og med mobilen (når de står på).
+ */
+function Andrevalg({ nokkel, opptatt, tilMobil }: { nokkel: ReturnType<typeof useNokkelinnlogging>; opptatt: boolean; tilMobil?: () => void }) {
+  if (!nokkel.tilbys && !tilMobil) return null
   return (
     <div className="nokkelinnlogging">
       <p className="nokkelinnlogging__skille">eller</p>
-      <Button variant="kant" icon={<Ikon navn="key" />} disabled={opptatt} onClick={() => void nokkel.start()}>
-        {nokkel.arbeider ? 'Venter på enheten …' : 'Logg inn med tilgangsnøkkel'}
-      </Button>
+      {nokkel.tilbys && (
+        <Button variant="kant" icon={<Ikon navn="key" />} disabled={opptatt} onClick={() => void nokkel.start()}>
+          {nokkel.arbeider ? 'Venter på enheten …' : 'Logg inn med tilgangsnøkkel'}
+        </Button>
+      )}
+      {tilMobil && (
+        <Button variant="kant" icon={<Ikon navn="phone" />} disabled={opptatt} onClick={tilMobil}>
+          Logg inn med mobilen
+        </Button>
+      )}
       {nokkel.feil && (
         <p className="skjemafeil" role="alert">
           {nokkel.feil}
@@ -129,7 +152,7 @@ function useNedtelling(sendtKl: number | null): number {
   return sekunder
 }
 
-function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
+function Kodeinnlogging({ tilPassord, tilMobil }: { tilPassord?: () => void; tilMobil?: () => void }) {
   const { sendEngangskode, loggInnMedKode } = useOkt()
   const [epost, setEpost] = useBevart('innlogging/epost', '')
   const [steg, setSteg] = useBevart<'epost' | 'kode'>('innlogging/steg', 'epost')
@@ -223,7 +246,7 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
         <Button type="submit" disabled={opptatt}>
           {arbeider ? 'Sender …' : 'Send engangskode'}
         </Button>
-        <Nokkelinnlogging nokkel={nokkel} opptatt={opptatt} />
+        <Andrevalg nokkel={nokkel} opptatt={opptatt} tilMobil={tilMobil} />
         {tilPassord && (
           <Button variant="subtle" disabled={opptatt} onClick={tilPassord}>
             Logg inn med passord i stedet
@@ -298,7 +321,7 @@ function Kodeinnlogging({ tilPassord }: { tilPassord?: () => void }) {
  * (`passordadresser`).
  * Feilmeldingen er den samme uansett hva som var galt — se `INNLOGGING_FEILET`.
  */
-function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
+function Passordinnlogging({ tilKode, tilMobil }: { tilKode?: () => void; tilMobil?: () => void }) {
   const { loggInn } = useOkt()
   const [innlogging, setInnlogging] = useState('')
   const [passord, setPassord] = useState('')
@@ -357,7 +380,7 @@ function Passordinnlogging({ tilKode }: { tilKode?: () => void }) {
       <Button type="submit" disabled={opptatt}>
         {arbeider ? 'Logger inn …' : 'Logg inn'}
       </Button>
-      <Nokkelinnlogging nokkel={nokkel} opptatt={opptatt} />
+      <Andrevalg nokkel={nokkel} opptatt={opptatt} tilMobil={tilMobil} />
       {tilKode && (
         <Button variant="subtle" disabled={opptatt} onClick={tilKode}>
           Logg inn med kode i stedet

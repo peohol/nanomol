@@ -685,6 +685,9 @@ describe('Edge-funksjonene', () => {
         'kontooperasjon_frigi_passord',
         'kontooperasjon_sett_rolle',
         'kontooperasjon_fjern_midlertidig_passord',
+        'kontooperasjon_mobilinnlogging_forbered',
+        'kontooperasjon_mobilinnlogging_godkjenn',
+        'kontooperasjon_mobilinnlogging_slipp',
       ]),
     )
     for (const navn of kalt) {

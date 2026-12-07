@@ -47,6 +47,11 @@ export interface Endepunktinput {
   admin: SupabaseContext['supabaseAdmin']
   /** Hvordan økten ble startet (`amr` i det kontrollerte tokenet): `password`, `otp`, eller `null`. */
   metode: string | null
+  /**
+   * Påstandene i det kontrollerte tokenet (økten, adressen, `amr`), for
+   * databasefunksjoner som selv avgjør om innloggingen er fersk nok.
+   */
+  krav: Record<string, unknown>
 }
 
 /** Bygger et endepunkt. Profilen slås opp i profiltabellen — aldri i `user_metadata`, som brukeren selv kan skrive til. */
@@ -64,6 +69,7 @@ export function endepunkt(handling: (input: Endepunktinput) => Promise<unknown>)
         innlogget,
         admin: ctx.supabaseAdmin,
         metode: innloggingsmetode(ctx.jwtClaims),
+        krav: { ...(ctx.jwtClaims ?? {}) },
       })
       return Response.json(resultat ?? { ok: true })
     } catch (feil) {

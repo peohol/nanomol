@@ -1234,8 +1234,12 @@ td.utenfor,
   background: color-mix(in srgb, var(--aksent) 6%, var(--flate));
 }
 
-/* Den nederste raden får kant også nederst: rullefeltet står under den, så rammen ligger ikke inntil cellene, og hjørnene er rette. */
-.rutenett--helar tbody tr:last-child > * {
+/*
+ * Den nederste raden får kant også nederst: rullefeltet står under den, så rammen ligger ikke inntil cellene, og hjørnene er rette.
+ * `.rutenett.rutenett--helar` er like spesifikk som hjørnereglene øverst (`… > :first-child`/`:last-child`) og står etter dem;
+ * ellers beholdt den fastlåste navnecellen rundingen, og rutenettet bak syntes i hjørnet når året ble rullet sidelengs.
+ */
+.rutenett.rutenett--helar tbody tr:last-child > * {
   border-bottom: var(--kant) solid var(--linje);
   border-radius: 0;
 }

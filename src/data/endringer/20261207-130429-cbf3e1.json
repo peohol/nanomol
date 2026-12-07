@@ -1,0 +1,14 @@
+{
+  "id": "20261207-130429-cbf3e1",
+  "semver": "minor",
+  "opprettet": "2026-12-07T13:04:29Z",
+  "sammendrag": "Logg inn på PC-en med mobilen (klar, men ikke slått på ennå)",
+  "typer": ["Funksjonalitet", "Design / layout"],
+  "omfang": "Moderat omfang",
+  "punkter": [
+    "Systemarkitektene kan logge inn på en PC uten fingeravtrykk ved å skanne en QR-kode med mobilen og bekrefte med tilgangsnøkkelen der.",
+    "Virker også på den gamle adressen. PC-en får sin egen innlogging, og «Hold meg innlogget» velges på PC-en.",
+    "Funksjonen slås på senere, etter Peders ja. Engangskoden virker som før."
+  ],
+  "bareSystemarkitekter": true
+}

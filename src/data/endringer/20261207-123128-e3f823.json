@@ -1,0 +1,14 @@
+{
+  "id": "20261207-123128-e3f823",
+  "semver": "patch",
+  "opprettet": "2026-12-07T12:31:28Z",
+  "sammendrag": "Plan for automatisk sletting i personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Planlagt hvordan og når gamle registreringer og logger skal slettes etter oppbevaringstiden. Ingen endring i appens funksjoner ennå."
+  ],
+  "bareSystemarkitekter": true
+}

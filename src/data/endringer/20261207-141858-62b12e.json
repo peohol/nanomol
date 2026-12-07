@@ -1,0 +1,15 @@
+{
+  "id": "20261207-141858-62b12e",
+  "semver": "patch",
+  "opprettet": "2026-12-07T14:18:58Z",
+  "sammendrag": "Logg inn på PC-en med mobilen er slått på for systemarkitektene",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "På innloggingssiden på PC-en (også den gamle adressen) står nå «Logg inn med mobilen». Skann QR-koden med mobilen og bekreft med tilgangsnøkkelen der.",
+    "Engangskoden virker som før, også som reserve."
+  ],
+  "bareSystemarkitekter": true
+}

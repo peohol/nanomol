@@ -13,6 +13,7 @@
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { FERSK_INNLOGGING_MINUTTER, NOKKELAPNING_MINUTTER } from '@delt/tilgangsnokkel'
+import { adresse, isolering, naa, nyOkt, som, somInnlogget, somPostgres, type Amr, type Innlogget } from './hjelp/okter'
 import { feilFra, nyDatabase, opprettBruker } from './hjelp/testdatabase'
 
 type Navn = 'peohol' | 'maxhag' | 'adminkf' | 'bruker' | 'bot' | 'utestengt'
@@ -25,13 +26,13 @@ let etterMigrasjonene: { paa: boolean; grunn: string | null }
 beforeAll(async () => {
   db = await nyDatabase()
   const { rows } = await db.query<{ paa: boolean; grunn: string | null }>(
-    `select p.paa, (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' order by id desc limit 1) as grunn
+    `select p.paa, (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' and (etter ->> 'paa') is distinct from (foer ->> 'paa') order by id desc limit 1) as grunn
      from intern.tilgangsnokkel_pilot p`,
   )
   etterMigrasjonene = rows[0]!
   // Testene slår piloten på der de trenger den.
   await db.query(`select set_config('ousfar.tilgangsgrunn', 'Test: piloten av', false)`)
-  await db.query('update intern.tilgangsnokkel_pilot set paa = false')
+  await db.query('update intern.tilgangsnokkel_pilot set paa = false, mobilinnlogging = false')
   await db.query(`select set_config('ousfar.tilgangsgrunn', '', false)`)
   const konto = (brukernavn: Navn, rolle: 'user' | 'admin' = 'user', systemarkitekt = false, lokalAdmin = false) =>
     opprettBruker(db, { brukernavn, fornavn: 'Test', etternavn: brukernavn, rolle, systemarkitekt, lokalAdmin })
@@ -53,20 +54,8 @@ afterAll(async () => {
   await db.close()
 })
 
-/** Kjører arbeidet og ruller alltid tilbake. Gir feilen, eller `null`. */
-function isolert(arbeid: (tx: Transaction) => Promise<unknown>) {
-  return feilFra(() =>
-    db.transaction(async (tx) => {
-      await arbeid(tx)
-      await tx.rollback()
-    }),
-  )
-}
+const { isolert, ok } = isolering(() => db)
 
-/** Som `isolert`, men arbeidet skal gå uten feil, også forventningene i det. */
-async function ok(arbeid: (tx: Transaction) => Promise<unknown>): Promise<void> {
-  expect(await isolert(arbeid)).toBeNull()
-}
 
 /** Prøver arbeidet i et lagringspunkt i transaksjonen, så den fortsetter etter en feil. Gir feilen, eller `null`. */
 async function iLagringspunkt(tx: Transaction, arbeid: () => Promise<unknown>) {
@@ -86,57 +75,7 @@ async function settPilot(tx: Transaction, paa: boolean): Promise<void> {
 /** Meldingen fra vaktene, så testene ser at det er dem som stopper (ikke en manglende rettighet). */
 const VAKTAVSLAG = 'En ny tilgangsnøkkel krever en fersk innlogging i Nanomol.'
 
-const naa = () => Math.floor(Date.now() / 1000)
 
-/** Måtene økten er startet på, med tidspunktet i sekunder siden 1970. */
-type Amr = [metode: string, tidspunkt: number][]
-
-/** Krav i tokenet: rollen, og for en innlogget også adressen, økten og `amr`. */
-interface Krav {
-  sub?: string
-  epost?: string
-  okt?: string
-  amr?: Amr
-}
-
-async function som(tx: Transaction, rolle: string, krav: Krav = {}): Promise<void> {
-  await tx.query(`select set_config('role', $1, true)`, [rolle])
-  await tx.query(`select set_config('request.jwt.claims', $1, true)`, [
-    JSON.stringify(
-      krav.sub
-        ? {
-            sub: krav.sub,
-            role: rolle,
-            email: krav.epost,
-            session_id: krav.okt,
-            amr: (krav.amr ?? []).map(([method, timestamp]) => ({ method, timestamp })),
-          }
-        : { role: rolle },
-    ),
-  ])
-}
-
-async function somPostgres(tx: Transaction): Promise<void> {
-  await tx.query(`select set_config('role', 'postgres', true)`)
-  await tx.query(`select set_config('request.jwt.claims', '', true)`)
-}
-
-async function adresse(tx: Transaction, bruker: string): Promise<string> {
-  const { rows } = await tx.query<{ epost: string }>('select lower(email) as epost from auth.users where id = $1', [bruker])
-  return rows[0]!.epost
-}
-
-/** En økt i Auth, startet med `metode` (som `auth.mfa_amr_claims` fører den). */
-async function nyOkt(tx: Transaction, bruker: string, metode = 'otp'): Promise<string> {
-  await somPostgres(tx)
-  const { rows } = await tx.query<{ id: string }>('insert into auth.sessions (user_id) values ($1) returning id', [bruker])
-  const okt = rows[0]!.id
-  await tx.query(
-    `insert into auth.mfa_amr_claims (id, session_id, created_at, updated_at, authentication_method) values (gen_random_uuid(), $1, now(), now(), $2)`,
-    [okt, metode],
-  )
-  return okt
-}
 
 async function okter(tx: Transaction, bruker: string): Promise<string[]> {
   const { rows } = await tx.query<{ id: string }>('select id from auth.sessions where user_id = $1 order by id', [bruker])
@@ -164,24 +103,12 @@ async function krok(tx: Transaction, bruker: string, metode: string, amr: string
 
 const avvist = (svar: Record<string, unknown>) => (svar.error as { http_code?: number } | undefined)?.http_code ?? null
 
-/** Den innloggede i en økt: kontoen, økten og hvordan og når den logget inn. */
-interface Innlogget {
-  bruker: string
-  okt: string
-  amr?: Amr
-  /** Adressen i tokenet; ellers kontoens adresse nå. */
-  epost?: string
-}
 
 /** En fersk innlogging med engangskode, i en ny økt. */
 async function fersk(tx: Transaction, bruker: string): Promise<Innlogget> {
   return { bruker, okt: await nyOkt(tx, bruker), amr: [['otp', naa()]] }
 }
 
-async function somInnlogget(tx: Transaction, hvem: Innlogget): Promise<void> {
-  const epost = hvem.epost ?? (await adresse(tx, hvem.bruker))
-  await som(tx, 'authenticated', { sub: hvem.bruker, epost, okt: hvem.okt, amr: hvem.amr })
-}
 
 /** Åpner registreringen som den innloggede, gjennom API-et. Gir når åpningen utløper. */
 async function apne(tx: Transaction, hvem: Innlogget): Promise<string> {
@@ -267,7 +194,7 @@ describe('piloten', () => {
       const { rows } = await tx.query<{ foer: unknown; etter: unknown; grunn: string }>(
         `select foer, etter, grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' order by id desc limit 1`,
       )
-      expect(rows[0]).toEqual({ foer: { paa: false }, etter: { paa: true }, grunn: 'Test: piloten' })
+      expect(rows[0]).toEqual({ foer: { paa: false, mobilinnlogging: false }, etter: { paa: true, mobilinnlogging: false }, grunn: 'Test: piloten' })
     })
     expect((await isolert((tx) => tx.query('delete from intern.tilgangsnokkel_pilot')))?.code).toBe('42501')
     expect(await isolert((tx) => tx.query('insert into intern.tilgangsnokkel_pilot (id, paa) values (true, true)'))).not.toBeNull()

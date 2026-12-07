@@ -96,6 +96,16 @@ export const KONTROLLER = [
    * docs/tilgangsnokler.md). Ingen data om noen.
    */
   'innloggingsside',
+  /**
+   * `security definer` som bare sender kallet videre til innloggingen med
+   * mobilen (docs/mobilinnlogging.md): PC-ens del uten innlogging
+   * (`intern.mobilinnlogging_start`, `intern.mobilinnlogging_status`: en ny
+   * forespørsel, og svaret på den for den som har hemmeligheten), og
+   * mobilens oppslag av koden for den innloggede
+   * (`intern.mobilinnlogging_foresporsel`). Bryteren og alle kravene står i
+   * `intern`.
+   */
+  'mobilinnlogging',
 ] as const
 
 export type Kontroll = (typeof KONTROLLER)[number]
@@ -179,6 +189,11 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'innloggingsmodus()': 'innloggingsside',
   // #736: om piloten med tilgangsnøkler står på, for innloggingssiden.
   'tilgangsnokkel_pilot()': 'innloggingsside',
+  // #757: innlogging på en PC med mobilen: om den står på, PC-ens forespørsel og svaret den venter på.
+  'mobilinnlogging_pa()': 'innloggingsside',
+  'mobilinnlogging_start(hemmelighet text, nokkel text)': 'mobilinnlogging',
+  'mobilinnlogging_status(id uuid, hemmelighet text)': 'mobilinnlogging',
+  'mobilinnlogging_foresporsel(kode text)': 'mobilinnlogging',
   // P2a: om appen skal vise redigeringen av fortolkningen; svarer bare om den innloggede.
   'kan_endre_lokalt_innhold()': 'rekkevidde',
   'kan_moderere_ide(ide uuid)': 'rekkevidde',

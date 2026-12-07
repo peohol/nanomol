@@ -193,6 +193,7 @@ export const TABELLER: Readonly<Record<string, Klassifisering>> = {
   'intern.tilgangsnokkel_pilot': k('tilgang', '#736: om piloten med tilgangsnøkler for systemarkitektene står på; endres bare med migrasjon'),
   'intern.nokkelregistreringer': k('tilgang', '#736: åpne registreringer av en ny tilgangsnøkkel etter en fersk innlogging, i ett minutt'),
   'intern.nokkelgodkjenninger': k('tilgang', '#736: nøkkel-ID-en en fersk økt har godkjent for registrering; brukes opp av nøkkelen'),
+  'intern.mobilinnlogginger': k('tilgang', '#757: forespørsler om innlogging på en PC med mobilen; hashen av PC-ens hemmelighet og innloggingen kryptert til PC-en, slettes etter ti minutter'),
   'public.funksjoner': k('tilgang', '#598: funksjonene som kan slås av og på per fagmiljø; leses bare gjennom funksjonene'),
   'public.funksjonsbrytere': k('tilgang', '#598: tilstanden til hver funksjon per fagmiljø; leses bare gjennom funksjonene'),
   'public.funksjonsgodkjenninger': k('tilgang', '#598: fagmiljøene en funksjon er godkjent for ordinær bruk i; endres bare med migrasjon fra eierprosjektet'),
