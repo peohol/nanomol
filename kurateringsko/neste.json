@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-07T08:36:40.979Z",
+  "oppdatert_kl": "2026-12-07T13:03:08.618Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
-    "klar": 93,
-    "reservert": 0,
+    "klar": 92,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
@@ -11,22 +11,17 @@
     "blokkert": 2,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "enalapril",
-      "modus": "de_novo",
-      "poeng": 397.6,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "4 av 22 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "enalapril-0092",
+      "okt": "kurateringsko/okt/20261207-130238",
+      "frist_kl": "2026-12-07T16:03:08.618Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "ramipril",
       "modus": "de_novo",
@@ -133,6 +128,19 @@
     },
     {
       "stoff": "furosemid",
+      "modus": "de_novo",
+      "poeng": 395.6,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "irbesartan",
       "modus": "de_novo",
       "poeng": 395.6,
       "grunner": [
