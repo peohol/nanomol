@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T18:36:33.205Z",
+  "oppdatert_kl": "2026-12-07T19:01:58.316Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 100,
   "stoffer": {
@@ -5098,6 +5098,12 @@
           "hendelse": "gren_klar",
           "oppgave": "lisinopril-0100",
           "melding": "Grenen: klar, revisjon 15, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-07T19:01:58.316Z",
+          "hendelse": "gren_klar",
+          "oppgave": "lisinopril-0100",
+          "melding": "Grenen: klar, revisjon 15, kontrollrunde 3."
         }
       ],
       "appgren": {
@@ -5110,7 +5116,7 @@
         "registrert_kl": "2026-12-07T18:36:33.205Z",
         "status": "klar",
         "revisjon": 15,
-        "kontrollrunde": 2
+        "kontrollrunde": 3
       }
     },
     "litium": {
@@ -8775,6 +8781,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "fullfort-23",
         "fullfort-22",
         "reserver-21",
         "reserver-18",
@@ -8805,21 +8812,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-22",
-        "sha256": "36b01dba766f9e10b4ee1d6c0fab77fa99d1261a678af50b3c76762258f96e39",
+        "id": "fullfort-23",
+        "sha256": "cd9f4ea4238a259c0f60dcec07ea7fa8e7a223c4257592b6b545ac35f5f64ebb",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-22",
-          "foresporsel_sha256": "36b01dba766f9e10b4ee1d6c0fab77fa99d1261a678af50b3c76762258f96e39",
+          "foresporsel_id": "fullfort-23",
+          "foresporsel_sha256": "cd9f4ea4238a259c0f60dcec07ea7fa8e7a223c4257592b6b545ac35f5f64ebb",
           "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "lisinopril er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-07T18:36:33.205Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47892555475"
+          "utfall": "avvist",
+          "melding": "Oppgaven lisinopril-0100 er ikke reservert lenger (fullfort). Reserver på nytt for å fortsette.",
+          "behandlet_kl": "2026-12-07T19:01:58.316Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47897512293"
         }
       },
       "besvart_commit": "74d740b62a58ab0edd2ccc37152fe716bf83dd0f",
-      "sist_brukt_kl": "2026-12-07T18:36:33.205Z"
+      "sist_brukt_kl": "2026-12-07T19:01:58.316Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [
