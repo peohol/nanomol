@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T16:58:02.510Z",
+  "oppdatert_kl": "2026-12-07T17:00:31.436Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 100,
   "stoffer": {
@@ -1874,8 +1874,8 @@
     "enalapril": {
       "stoff": "enalapril",
       "navn": "Enalapril",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -1890,12 +1890,22 @@
         "elementer_uten_kilde": 4
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-07T16:58:57.72643+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-07",
+        "runde": 2,
+        "pr": null,
+        "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "enalapril-0097",
         "okt": "kurateringsko/okt/20261207-130238",
@@ -2024,20 +2034,21 @@
           "hendelse": "gren_klar",
           "oppgave": "enalapril-0097",
           "melding": "Grenen: klar, revisjon 22, kontrollrunde 6."
+        },
+        {
+          "kl": "2026-12-07T17:00:31.436Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "enalapril-0097",
+          "melding": "Grenen: publisert, revisjon 22, kontrollrunde 6."
+        },
+        {
+          "kl": "2026-12-07T17:00:31.436Z",
+          "hendelse": "publisert",
+          "oppgave": "enalapril-0097",
+          "melding": "Kurateringsgrenen er publisert (revisjon 22)."
         }
       ],
-      "appgren": {
-        "id": "65c96bc5-f355-47d2-97cb-e382d0699498",
-        "oppgave": "enalapril-0097",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-07",
-        "jobbgren": "kuratorjobb/enalapril-0092",
-        "registrert_kl": "2026-12-07T15:57:41.134Z",
-        "status": "klar",
-        "revisjon": 22,
-        "kontrollrunde": 6
-      }
+      "appgren": null
     },
     "eplerenon": {
       "stoff": "eplerenon",
@@ -5028,13 +5039,13 @@
         "okt": "kurateringsko/okt/20261207-130238",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T16:58:02.510Z",
-        "fornyet_kl": "2026-12-07T16:58:02.510Z",
-        "frist_kl": "2026-12-07T19:58:02.510Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-07T17:00:31.436Z",
+        "frist_kl": "2026-12-07T20:00:31.436Z",
+        "fase": "Grenen åpnet",
         "jobbgren": "kuratorjobb/lisinopril-0100",
         "kurateringsgren": "kuratering/lisinopril-0100",
         "pr": null,
-        "gren": null,
+        "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -5063,6 +5074,19 @@
           "oppgave": "lisinopril-0100",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-07T17:00:31.436Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "lisinopril-0100",
+          "melding": "Fant kurateringsgrenen a6a44703-228c-432d-ab38-90f36b109fc5."
+        },
+        {
+          "kl": "2026-12-07T17:00:31.436Z",
+          "hendelse": "fornyet",
+          "oppgave": "lisinopril-0100",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Grenen åpnet"
         }
       ],
       "appgren": null
@@ -8729,6 +8753,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "forny-17",
         "reserver-16",
         "fullfort-15",
         "forny-14",
@@ -8755,28 +8780,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-16",
-        "sha256": "68c9bac8cc08ea4aa191bc16da097bd2b0a899b9bec4d2661fd8c9a547121b99",
+        "id": "forny-17",
+        "sha256": "2738f61732835e174cfb83b49e3bfb5c1e46fe18f6748fccf181842c1516253c",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-16",
-          "foresporsel_sha256": "68c9bac8cc08ea4aa191bc16da097bd2b0a899b9bec4d2661fd8c9a547121b99",
-          "handling": "reserver",
+          "foresporsel_id": "forny-17",
+          "foresporsel_sha256": "2738f61732835e174cfb83b49e3bfb5c1e46fe18f6748fccf181842c1516253c",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "lisinopril er reservert til 2026-12-07T19:58:02.510Z.",
-          "behandlet_kl": "2026-12-07T16:58:02.510Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47872850066",
+          "melding": "Reservasjonen av lisinopril varer til 2026-12-07T20:00:31.436Z.",
+          "behandlet_kl": "2026-12-07T17:00:31.436Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47873347120",
           "oppgave": {
             "oppgave": "lisinopril-0100",
             "stoff": "lisinopril",
             "navn": "Lisinopril",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T19:58:02.510Z",
+            "frist_kl": "2026-12-07T20:00:31.436Z",
             "jobbgren": "kuratorjobb/lisinopril-0100",
             "kurateringsgren": "kuratering/lisinopril-0100",
             "pr": null,
-            "gren": null,
+            "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -8789,20 +8814,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 396,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 20 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T16:58:02.510Z"
+      "sist_brukt_kl": "2026-12-07T17:00:31.436Z"
     }
   }
 }
