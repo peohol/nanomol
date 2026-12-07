@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T13:53:08.086Z",
+  "oppdatert_kl": "2026-12-07T13:54:14.040Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 93,
   "stoffer": {
@@ -6080,7 +6080,7 @@
         "jobbgren": "kuratorjobb/ramipril-0093",
         "kurateringsgren": "kuratering/ramipril-0093",
         "pr": null,
-        "gren": null,
+        "gren": "6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -6109,6 +6109,12 @@
           "oppgave": "ramipril-0093",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-07T13:54:14.040Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "ramipril-0093",
+          "melding": "Fant kurateringsgrenen 6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc."
         }
       ],
       "appgren": null
@@ -8456,7 +8462,7 @@
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T13:53:08.086Z"
+      "sist_brukt_kl": "2026-12-07T13:54:14.040Z"
     }
   }
 }
