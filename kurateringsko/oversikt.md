@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T20:52:22.344Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T20:55:00.573Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 86 · Reservert: 2 · Venter på godkjenning: 1 · Publisert: 27 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **amlodipin** (amlodipin-0102), frist 2026-12-07T23:52:22.344Z
+- **amlodipin** (amlodipin-0102), frist 2026-12-07T23:55:00.573Z: Grenen apnet
 - **telmisartan** (telmisartan-0101), frist 2026-12-07T23:45:14.446Z: Grenen apnet
 
 ## Til gjennomgang

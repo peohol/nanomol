@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T20:52:22.344Z",
+  "oppdatert_kl": "2026-12-07T20:55:00.573Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 102,
   "stoffer": {
@@ -193,13 +193,13 @@
         "okt": "kurateringsko/okt/20261207-205300",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T20:52:22.344Z",
-        "fornyet_kl": "2026-12-07T20:52:22.344Z",
-        "frist_kl": "2026-12-07T23:52:22.344Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-07T20:55:00.573Z",
+        "frist_kl": "2026-12-07T23:55:00.573Z",
+        "fase": "Grenen apnet",
         "jobbgren": "kuratorjobb/amlodipin-0102",
         "kurateringsgren": "kuratering/amlodipin-0102",
         "pr": null,
-        "gren": null,
+        "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -228,6 +228,19 @@
           "oppgave": "amlodipin-0102",
           "okt": "kurateringsko/okt/20261207-205300",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-07T20:55:00.573Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "amlodipin-0102",
+          "melding": "Fant kurateringsgrenen 0425318a-7f10-4f66-9ad9-3b72212e5649."
+        },
+        {
+          "kl": "2026-12-07T20:55:00.573Z",
+          "hendelse": "fornyet",
+          "oppgave": "amlodipin-0102",
+          "okt": "kurateringsko/okt/20261207-205300",
+          "melding": "Grenen apnet"
         }
       ],
       "appgren": null
@@ -9123,31 +9136,32 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "forny-2",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1",
-        "sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
+        "id": "forny-2",
+        "sha256": "3656c8eff7d763ad405c6f9493a790e1a5ac9eab1ba90065edab67cef34dcff4",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
-          "handling": "reserver",
+          "foresporsel_id": "forny-2",
+          "foresporsel_sha256": "3656c8eff7d763ad405c6f9493a790e1a5ac9eab1ba90065edab67cef34dcff4",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "amlodipin er reservert til 2026-12-07T23:52:22.344Z.",
-          "behandlet_kl": "2026-12-07T20:52:22.344Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47916311930",
+          "melding": "Reservasjonen av amlodipin varer til 2026-12-07T23:55:00.573Z.",
+          "behandlet_kl": "2026-12-07T20:55:00.573Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47916811239",
           "oppgave": {
             "oppgave": "amlodipin-0102",
             "stoff": "amlodipin",
             "navn": "Amlodipin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T23:52:22.344Z",
+            "frist_kl": "2026-12-07T23:55:00.573Z",
             "jobbgren": "kuratorjobb/amlodipin-0102",
             "kurateringsgren": "kuratering/amlodipin-0102",
             "pr": null,
-            "gren": null,
+            "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -9160,20 +9174,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 395.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T20:52:22.344Z"
+      "sist_brukt_kl": "2026-12-07T20:55:00.573Z"
     }
   }
 }
