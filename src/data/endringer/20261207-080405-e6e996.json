@@ -1,0 +1,14 @@
+{
+  "id": "20261207-080405-e6e996",
+  "semver": "patch",
+  "opprettet": "2026-12-07T08:04:05Z",
+  "sammendrag": "E-posten med engangskoden kommer fra en annen adresse inntil videre",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "E-posten med koden kommer nå fra noreply@slaids.no, fortsatt med avsendernavnet Nanomol. OUS stoppet e-post fra den nye adressen nanomol.no. Vi bytter tilbake når OUS slipper den gjennom."
+  ],
+  "utenVarsel": true
+}

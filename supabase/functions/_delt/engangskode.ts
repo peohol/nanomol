@@ -14,8 +14,17 @@ export const KODELEVETID_SEKUNDER = 10 * 60
 /** Hvor lenge brukeren må vente før en ny kode kan sendes til samme adresse, i sekunder. */
 export const NY_KODE_ETTER_SEKUNDER = 60
 
-/** Avsenderen e-posten kommer fra. */
-export const AVSENDER = { navn: 'Nanomol', adresse: 'noreply@nanomol.no' } as const
+/**
+ * Domenet kodene sendes fra. Midlertidig `slaids.no` (Peder 07.12.2026, #731):
+ * e-posttjeneren til OUS avviser e-post fra helt nye domener, og `nanomol.no`
+ * ble registrert 05.12.2026. Settes tilbake til `nanomol.no` når OUS slipper
+ * det gjennom (docs/innlogging.md, «Avsenderen»). Domenet må være verifisert
+ * i Resend, og SMTP-nøkkelen i Auth må gjelde det.
+ */
+export const AVSENDERDOMENE = 'slaids.no'
+
+/** Avsenderen e-posten kommer fra. Navnet er alltid Nanomol. */
+export const AVSENDER = { navn: 'Nanomol', adresse: `noreply@${AVSENDERDOMENE}` } as const
 
 /** Emnet i e-posten. Koden står bare i selve e-posten, ikke i emnet. */
 export const EMNE = 'Engangskode til Nanomol'
