@@ -1,13 +1,13 @@
 {
-  "oppdatert_kl": "2026-12-07T17:03:59.911Z",
+  "oppdatert_kl": "2026-12-07T17:38:19.215Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 88,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 1,
+    "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 26,
+    "publisert": 27,
     "blokkert": 2,
     "utenfor": 1
   },
@@ -153,14 +153,7 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [
-    {
-      "stoff": "hydroklortiazid",
-      "gren": "142f0483-c4ca-4e90-99f7-acc018ba4886",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    }
-  ],
+  "til_gjennomgang": [],
   "blokkert": [
     {
       "stoff": "metamfetamin",

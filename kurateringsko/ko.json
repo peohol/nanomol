@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T17:03:59.911Z",
+  "oppdatert_kl": "2026-12-07T17:38:19.215Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 100,
   "stoffer": {
@@ -3304,8 +3304,8 @@
     "hydroklortiazid": {
       "stoff": "hydroklortiazid",
       "navn": "Hydroklortiazid",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -3320,12 +3320,22 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-07T17:36:27.901896+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-07",
+        "runde": 2,
+        "pr": null,
+        "gren": "142f0483-c4ca-4e90-99f7-acc018ba4886",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "hydroklortiazid-0099",
         "okt": "kurateringsko/okt/20261207-130238",
@@ -3379,20 +3389,21 @@
           "hendelse": "gren_klar",
           "oppgave": "hydroklortiazid-0099",
           "melding": "Grenen: klar, revisjon 6, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-07T17:38:19.215Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "hydroklortiazid-0099",
+          "melding": "Grenen: publisert, revisjon 7, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-07T17:38:19.215Z",
+          "hendelse": "publisert",
+          "oppgave": "hydroklortiazid-0099",
+          "melding": "Kurateringsgrenen er publisert (revisjon 7)."
         }
       ],
-      "appgren": {
-        "id": "142f0483-c4ca-4e90-99f7-acc018ba4886",
-        "oppgave": "hydroklortiazid-0099",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-07",
-        "jobbgren": "kuratorjobb/hydroklortiazid-0099",
-        "registrert_kl": "2026-12-07T16:56:53.855Z",
-        "status": "klar",
-        "revisjon": 6,
-        "kontrollrunde": 1
-      }
+      "appgren": null
     },
     "irbesartan": {
       "stoff": "irbesartan",
@@ -8781,48 +8792,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-18",
-        "sha256": "ba5bdd844cc126d255b079e059f73739211e5c6c7bebc86b17fa3ca572ae638b",
+        "id": "",
+        "sha256": "0ee788345d1dbad40f94d81271c91bd8ed75a7bf0817f5a6d437786612978516",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-18",
-          "foresporsel_sha256": "ba5bdd844cc126d255b079e059f73739211e5c6c7bebc86b17fa3ca572ae638b",
-          "handling": "reserver",
-          "utfall": "ok",
-          "melding": "Økten har allerede reservert lisinopril; fortsett med den.",
-          "behandlet_kl": "2026-12-07T17:02:38.984Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47873799722",
-          "oppgave": {
-            "oppgave": "lisinopril-0100",
-            "stoff": "lisinopril",
-            "navn": "Lisinopril",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-07T20:00:31.436Z",
-            "jobbgren": "kuratorjobb/lisinopril-0100",
-            "kurateringsgren": "kuratering/lisinopril-0100",
-            "pr": null,
-            "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 20,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": null,
+          "foresporsel_sha256": "0ee788345d1dbad40f94d81271c91bd8ed75a7bf0817f5a6d437786612978516",
+          "handling": null,
+          "utfall": "avvist",
+          "melding": "Forespørselen kan ikke brukes: Feltet stoff hører ikke til handlingen fullfort. fullfort krever feltet oppgave.",
+          "behandlet_kl": "2026-12-07T17:38:19.215Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47881100752"
         }
       },
       "besvart_commit": "50c2b25c89779222b483ae347e6ee2d053e96295",
-      "sist_brukt_kl": "2026-12-07T17:02:38.984Z"
+      "sist_brukt_kl": "2026-12-07T17:38:19.215Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [
@@ -9030,7 +9014,7 @@
           }
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "2646793104b0518d265deef1d3d44b63b57cbe8d",
       "sist_brukt_kl": "2026-12-07T17:03:59.911Z"
     }
   }

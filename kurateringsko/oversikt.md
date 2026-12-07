@@ -1,8 +1,8 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T17:03:59.911Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T17:38:19.215Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 88 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 26 · Blokkert: 2 · Utenfor køen: 1
+Klar: 88 · Reservert: 1 · Publisert: 27 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
@@ -10,7 +10,7 @@ Klar: 88 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 26 · Blokke
 
 ## Til gjennomgang
 
-- **hydroklortiazid**: kurateringsgren i Nanomol (klar), venter på godkjenning
+Ingen kurateringer venter.
 
 ## Blokkert
 
