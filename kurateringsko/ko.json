@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T13:54:14.040Z",
+  "oppdatert_kl": "2026-12-07T14:11:29.067Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 93,
   "stoffer": {
@@ -6074,9 +6074,9 @@
         "okt": "kurateringsko/okt/20261207-130238",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T13:53:08.086Z",
-        "fornyet_kl": "2026-12-07T13:53:08.086Z",
-        "frist_kl": "2026-12-07T16:53:08.086Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-07T14:11:29.067Z",
+        "frist_kl": "2026-12-07T17:11:29.067Z",
+        "fase": "Seksjonene skrevet mot preparatomtalene",
         "jobbgren": "kuratorjobb/ramipril-0093",
         "kurateringsgren": "kuratering/ramipril-0093",
         "pr": null,
@@ -6115,6 +6115,13 @@
           "hendelse": "gren_funnet",
           "oppgave": "ramipril-0093",
           "melding": "Fant kurateringsgrenen 6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc."
+        },
+        {
+          "kl": "2026-12-07T14:11:29.067Z",
+          "hendelse": "fornyet",
+          "oppgave": "ramipril-0093",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Seksjonene skrevet mot preparatomtalene"
         }
       ],
       "appgren": null
@@ -8409,34 +8416,35 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "forny-2",
         "reserver-2",
         "fullfort-1",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-2",
-        "sha256": "952782b2625483159ec942458e682f0dbb76dfbf8d4e7d66a5689cd51d7234f1",
+        "id": "forny-2",
+        "sha256": "1fa4e60dc7a4a3578221c083e9491702c9258fddd0dabe69ae45388631baf9a3",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-2",
-          "foresporsel_sha256": "952782b2625483159ec942458e682f0dbb76dfbf8d4e7d66a5689cd51d7234f1",
-          "handling": "reserver",
+          "foresporsel_id": "forny-2",
+          "foresporsel_sha256": "1fa4e60dc7a4a3578221c083e9491702c9258fddd0dabe69ae45388631baf9a3",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "ramipril er reservert til 2026-12-07T16:53:08.086Z.",
-          "behandlet_kl": "2026-12-07T13:53:08.086Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47835399892",
+          "melding": "Reservasjonen av ramipril varer til 2026-12-07T17:11:29.067Z.",
+          "behandlet_kl": "2026-12-07T14:11:29.067Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47838849902",
           "oppgave": {
             "oppgave": "ramipril-0093",
             "stoff": "ramipril",
             "navn": "Ramipril",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T16:53:08.086Z",
+            "frist_kl": "2026-12-07T17:11:29.067Z",
             "jobbgren": "kuratorjobb/ramipril-0093",
             "kurateringsgren": "kuratering/ramipril-0093",
             "pr": null,
-            "gren": null,
+            "gren": "6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -8449,20 +8457,14 @@
               "elementer_uten_kilde": 4
             },
             "prioritet": {
-              "poeng": 397.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "4 av 22 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T13:54:14.040Z"
+      "sist_brukt_kl": "2026-12-07T14:11:29.067Z"
     }
   }
 }
