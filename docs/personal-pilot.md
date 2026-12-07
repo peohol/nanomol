@@ -14,8 +14,8 @@ personalopplysninger.
 kalenderen fra 3.12.2026 og for gjentakende statuser og felles aktiviteter
 fra 4.12.2026, alle på `utprøving` (§2.3). Den praktiske
 pilotgjennomgangen er gjennomført med tilfredsstillende resultat (§3.3):
-punkt 9 får forbedringer før trinn B, og punkt 8 står åpent til pilotens
-avgrensning er avklart med ansvarlig virksomhet. **Trinn B er ikke
+punkt 9 får forbedringer før trinn B, og pilotens avgrensning (punkt 8)
+er avklart med ansvarlig virksomhet. **Trinn B er ikke
 godkjent.** Det som står igjen, og i hvilken rekkefølge, står i §2.4.
 
 Kort sagt:
@@ -27,7 +27,7 @@ Kort sagt:
   (3.12.2026) og for gjentakelsene og aktivitetene (4.12.2026), og Peder har
   sagt ja til begge (ført inn i [personal.md](personal.md) §3.4).
 - Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept,
-  avklaringen av punkt 8, planen for automatisk sletting, informasjonen til
+  planen for automatisk sletting, informasjonen til
   kollegene (§4), føringen i behandlingsoversikten (§5) og Peders nye ja
   (§2.4).
 
@@ -458,8 +458,8 @@ forberedelsen.
 | Nr. | Forutsetning | Status | Hvem |
 | --- | --- | --- | --- |
 | 1 | Funnene fra pilotgjennomgangen er rettet: enklere redigering av gjentakelser, og første forekomst behandles som de andre ([#752](https://github.com/peohol/nanomol/issues/752)), med en ny, målrettet produktaksept av punkt 9 i §3.2 | Bestilt 7.12.2026 | Claude bygger, Peder aksepterer |
-| 2 | Punkt 8 i §3.2: pilotens avgrensning er avklart med ansvarlig virksomhet og ført inn i [personal.md](personal.md) §3.4, uten personopplysninger og uten detaljer om faktiske registreringer | Åpen | Peder, med lederen |
-| 3 | Avklaringene fra trinn A står fortsatt ([personal.md](personal.md) §3.4); endres noe, føres det inn der før trinn B | Bekreftes sammen med nr. 2 | Peder, med lederen |
+| 2 | Punkt 8 i §3.2: pilotens avgrensning er avklart med ansvarlig virksomhet og ført inn i [personal.md](personal.md) §3.4, uten personopplysninger og uten detaljer om faktiske registreringer | Avklart (Peder 7.12.2026): ansvarlig virksomhet har godtatt det som er registrert i trinn A | Peder, med lederen |
+| 3 | Avklaringene fra trinn A står fortsatt ([personal.md](personal.md) §3.4); endres noe, føres det inn der før trinn B | Bekreftes av Peder rett før trinn B | Peder, med lederen |
 | 4 | Automatisk sletting etter oppbevaringstiden (§1.3, §1.11) er planlagt, med en frist for å bygge den godt før de første opplysningene når grensen | Plan i [#754](https://github.com/peohol/nanomol/issues/754) (PR #756): foreslått bygd og i tørrkjøring senest 1.6.2027 og aktivert etter Peders ja senest 1.10.2027, før de første loggene når grensen. Slettingen aktiveres ikke i produksjonen før den er vedtatt | Claude planlegger, Peder vedtar |
 | 5 | En kort informasjon til kollegene er godkjent (§4) | Utkast i §4 | Peder, gjerne med lederen |
 | 6 | Behandlingen er ført i behandlingsoversikten og godkjent av den behandlingsansvarlige | Underlaget står i §5; den samlede oversikten hører til [#671](https://github.com/peohol/nanomol/issues/671) | Peder |
@@ -581,7 +581,7 @@ trinn A og bekreftet 7.12.2026 et tilfredsstillende resultat (#690):
 | Punkt | Resultat |
 | --- | --- |
 | 1–7 | Godkjent |
-| 8 | **Åpent.** Holdes åpent til pilotens avgrensning er avklart med ansvarlig virksomhet (§2.4, nr. 2). Ingen detaljer om faktiske registreringer føres i repoet eller på GitHub |
+| 8 | **Avklart.** Holdt åpent i gjennomgangen til pilotens avgrensning var avklart med ansvarlig virksomhet. Peder bekreftet 7.12.2026 at det er gjort, og at det som er registrert i trinn A, er godtatt (§2.4, nr. 2; [personal.md](personal.md) §3.4). Ingen detaljer om faktiske registreringer føres i repoet eller på GitHub |
 | 9 | **Funksjonelt godkjent.** Redigeringen av gjentakelser skal bli enklere, med vanlig redigering og sletting og samme valg av omfang, og første forekomst skal behandles som de andre ([#752](https://github.com/peohol/nanomol/issues/752)). Ny, målrettet produktaksept etter rettingen (§2.4, nr. 1) |
 | 10–12 | Godkjent |
 

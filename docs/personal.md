@@ -183,12 +183,13 @@ Trinn B er ikke godkjent og krever Peders nye, uttrykkelige ja etter den
 praktiske pilotgjennomgangen, også for de nye funksjonene.
 
 **Pilotgjennomgangen 7.12.2026:** tilfredsstillende resultat
-([personal-pilot.md](personal-pilot.md) §3.3). Punkt 8 i sjekklisten står
-åpent til pilotens avgrensning er avklart med ansvarlig virksomhet; resultatet
-føres inn her, uten personopplysninger.
+([personal-pilot.md](personal-pilot.md) §3.3). Pilotens avgrensning
+(sjekklistens punkt 8 og blanke ark i §8.13) er avklart med ansvarlig
+virksomhet: det som er registrert i trinn A, er godtatt (formidlet av Peder
+7.12.2026).
 
 Står igjen før trinn B, med status og ansvar: [personal-pilot.md](personal-pilot.md)
-§2.4 (blant annet rettingen i #752, avklaringen av punkt 8, planen for
+§2.4 (blant annet rettingen i #752, planen for
 automatisk sletting, informasjonen til kollegene, føringen i
 behandlingsoversikten, orienteringen av OUS' personvernombud (anbefalt) og
 Peders nye ja).
