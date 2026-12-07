@@ -21,6 +21,9 @@
  * - AO6 smal berøringsskjerm i mørkt tema: segmentene brytes, trykkflatene
  *   er minst 44 px, «Vis mer» med trykk, ingen sidelengs rulling i fanen
  *   eller på forsiden.
+ * - AO7 gjentakende og enkeltstående (#750): de to valgene slås av og på hver
+ *   for seg med mus og tastatur, i Mine og Administrer, og tomlisten sier
+ *   hva som er skjult.
  *
  * Aktivitetene kontrollen lager (titler som begynner med «QA »), og loggen
  * for dem, fjernes før og etter.
@@ -84,6 +87,7 @@ async function utenSidelengs(side: Side, hvor: string) {
   krev(m.side <= m.bredde, `${hvor}: siden ruller sidelengs (${m.side} > ${m.bredde})`)
 }
 const kategorivalg = (side: Side) => side.getByRole('radiogroup', { name: 'Vis kategori' })
+const slagvalg = (side: Side) => side.getByRole('group', { name: 'Vis gjentakende og enkeltstående' })
 /** Raden med tittelen, i hele siden eller innenfor et panel (`i`). */
 const oppforing = (side: Side, tittel: string, i: Side = side) =>
   i.locator('.aktivitetsoppforing', { has: side.locator('.aktivitetsrad__tittel', { hasText: tittel }) }).first()
@@ -217,7 +221,7 @@ try {
       await mobil.emulateMedia({ colorScheme: 'dark' })
       await tilKalenderen(mobil)
       await tilFanen(mobil)
-      const hoyder: number[] = await kategorivalg(mobil).locator('.segmentvalg__valg').evaluateAll((l: HTMLElement[]) => l.map((el) => el.getBoundingClientRect().height))
+      const hoyder: number[] = await mobil.locator('.aktiviteter__filtre .segmentvalg__valg').evaluateAll((l: HTMLElement[]) => l.map((el) => el.getBoundingClientRect().height))
       krev(Math.min(...hoyder) >= 44, `trykkflatene: ${hoyder.join(', ')}`)
       await utenSidelengs(mobil, 'fanen på mobil')
       await bilde(mobil, 'ao6-mine-mobil-morkt')
@@ -233,6 +237,47 @@ try {
     } finally {
       await mobil.context().close()
     }
+  })
+
+  await punkt('AO7 gjentakende og enkeltstående vises og skjules hver for seg, i Mine og Administrer (#750)', async () => {
+    await tilFanen(admin)
+    const boks = (navn: string) => slagvalg(admin).getByRole('checkbox', { name: navn })
+    krev((await boks('Gjentakende').isChecked()) && (await boks('Enkeltstående').isChecked()), 'begge står på først')
+    await bilde(admin, 'ao7-mine-begge')
+    await boks('Gjentakende').uncheck()
+    await innen(5_000, 'uten fagmøtet', async () => (await oppforing(admin, 'QA Fagmøte').count()) === 0)
+    krev(await oppforing(admin, 'QA Sommerfest').isVisible(), 'sommerfesten står')
+    await bilde(admin, 'ao7-mine-enkeltstaende')
+    // Med tastaturet: mellomrom slår av og på.
+    await boks('Enkeltstående').focus()
+    await admin.keyboard.press('Space')
+    await innen(5_000, 'begge skjult', () => admin.getByText(/^Både gjentakende og enkeltstående aktiviteter er skjult/).isVisible())
+    await bilde(admin, 'ao7-mine-alt-skjult')
+    await boks('Gjentakende').focus()
+    await admin.keyboard.press('Space')
+    await innen(5_000, 'bare fagmøtet', () => oppforing(admin, 'QA Fagmøte').isVisible())
+    krev((await oppforing(admin, 'QA Sommerfest').count()) === 0, 'sommerfesten er skjult')
+    await bilde(admin, 'ao7-mine-gjentakende')
+    // Administrer uten «Vis som» (se AO3). Fanen lastes på nytt der, så valget står på begge igjen
+    // (som kategorien); mellom Mine og Administrer i samme fane følger det med (aktivitetsfane.test.tsx).
+    await tilKalenderen(admin)
+    await avsluttVisSom(admin)
+    await tilFanen(admin, false)
+    await admin.getByRole('tab', { name: 'Administrer' }).click()
+    const serie = (tittel: string) => admin.locator('.aktivitetsserie', { hasText: tittel })
+    await innen(15_000, 'begge seriene', async () => (await serie('QA Fagmøte').isVisible()) && (await serie('QA Sommerfest').isVisible()))
+    await boks('Enkeltstående').uncheck()
+    await innen(5_000, 'bare de gjentakende', async () => (await serie('QA Sommerfest').count()) === 0 && (await serie('QA Fagmøte').isVisible()))
+    await bilde(admin, 'ao7-administrer-gjentakende')
+    await boks('Enkeltstående').check()
+    await boks('Gjentakende').uncheck()
+    await innen(5_000, 'bare de enkeltstående', async () => (await serie('QA Fagmøte').count()) === 0 && (await serie('QA Sommerfest').isVisible()))
+    await bilde(admin, 'ao7-administrer-enkeltstaende')
+    await utenSidelengs(admin, 'Administrer med filteret')
+    await boks('Enkeltstående').uncheck()
+    await innen(5_000, 'begge skjult i Administrer', () => admin.getByText(/^Både gjentakende og enkeltstående aktiviteter er skjult/).isVisible())
+    await boks('Gjentakende').check()
+    await boks('Enkeltstående').check()
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
