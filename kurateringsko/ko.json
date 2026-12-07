@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T14:56:18.308Z",
+  "oppdatert_kl": "2026-12-07T15:29:57.262Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 95,
   "stoffer": {
@@ -450,9 +450,9 @@
         "okt": "kurateringsko/okt/20261207-130238",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T14:54:35.924Z",
-        "fornyet_kl": "2026-12-07T14:56:18.308Z",
-        "frist_kl": "2026-12-07T17:56:18.308Z",
-        "fase": "Grenen aapnet, blindfasen",
+        "fornyet_kl": "2026-12-07T15:29:57.262Z",
+        "frist_kl": "2026-12-07T18:29:57.262Z",
+        "fase": "Seksjonene skrevet, bivirkningene i grenen",
         "jobbgren": "kuratorjobb/bendroflumetiazid-0095",
         "kurateringsgren": "kuratering/bendroflumetiazid-0095",
         "pr": null,
@@ -498,6 +498,13 @@
           "oppgave": "bendroflumetiazid-0095",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Grenen aapnet, blindfasen"
+        },
+        {
+          "kl": "2026-12-07T15:29:57.262Z",
+          "hendelse": "fornyet",
+          "oppgave": "bendroflumetiazid-0095",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Seksjonene skrevet, bivirkningene i grenen"
         }
       ],
       "appgren": null
@@ -1913,6 +1920,12 @@
           "hendelse": "gren_klar",
           "oppgave": "enalapril-0094",
           "melding": "Grenen: klar, revisjon 17, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-07T15:29:57.262Z",
+          "hendelse": "gren_klar",
+          "oppgave": "enalapril-0094",
+          "melding": "Grenen: klar, revisjon 20, kontrollrunde 3."
         }
       ],
       "appgren": {
@@ -1924,8 +1937,8 @@
         "jobbgren": "kuratorjobb/enalapril-0092",
         "registrert_kl": "2026-12-07T14:53:34.940Z",
         "status": "klar",
-        "revisjon": 17,
-        "kontrollrunde": 2
+        "revisjon": 20,
+        "kontrollrunde": 3
       }
     },
     "eplerenon": {
@@ -6193,6 +6206,12 @@
           "hendelse": "gren_klar",
           "oppgave": "ramipril-0093",
           "melding": "Grenen: klar, revisjon 15, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-07T15:29:57.262Z",
+          "hendelse": "gren_klar",
+          "oppgave": "ramipril-0093",
+          "melding": "Grenen: klar, revisjon 17, kontrollrunde 2."
         }
       ],
       "appgren": {
@@ -6204,8 +6223,8 @@
         "jobbgren": "kuratorjobb/ramipril-0093",
         "registrert_kl": "2026-12-07T14:41:53.742Z",
         "status": "klar",
-        "revisjon": 15,
-        "kontrollrunde": 1
+        "revisjon": 17,
+        "kontrollrunde": 2
       }
     },
     "risperidon": {
@@ -8498,6 +8517,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "forny-4",
         "forny-3",
         "reserver-4",
         "fullfort-3",
@@ -8510,24 +8530,24 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-3",
-        "sha256": "55df3c4286a3c9888b0fbf2ced6b0ea75541477df150efb19cab8a8fcf8fc39e",
+        "id": "forny-4",
+        "sha256": "4015604d4babf5c3d9de0dbc61166c2eccb973f04d3686a27723d35acc353b68",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-3",
-          "foresporsel_sha256": "55df3c4286a3c9888b0fbf2ced6b0ea75541477df150efb19cab8a8fcf8fc39e",
+          "foresporsel_id": "forny-4",
+          "foresporsel_sha256": "4015604d4babf5c3d9de0dbc61166c2eccb973f04d3686a27723d35acc353b68",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av bendroflumetiazid varer til 2026-12-07T17:56:18.308Z.",
-          "behandlet_kl": "2026-12-07T14:56:18.308Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47847779066",
+          "melding": "Reservasjonen av bendroflumetiazid varer til 2026-12-07T18:29:57.262Z.",
+          "behandlet_kl": "2026-12-07T15:29:57.262Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47854709271",
           "oppgave": {
             "oppgave": "bendroflumetiazid-0095",
             "stoff": "bendroflumetiazid",
             "navn": "Bendroflumetiazid",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T17:56:18.308Z",
+            "frist_kl": "2026-12-07T18:29:57.262Z",
             "jobbgren": "kuratorjobb/bendroflumetiazid-0095",
             "kurateringsgren": "kuratering/bendroflumetiazid-0095",
             "pr": null,
@@ -8551,7 +8571,7 @@
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T14:56:18.308Z"
+      "sist_brukt_kl": "2026-12-07T15:29:57.262Z"
     }
   }
 }

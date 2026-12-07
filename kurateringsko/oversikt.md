@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T14:56:18.308Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T15:29:57.262Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 90 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 23 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **bendroflumetiazid** (bendroflumetiazid-0095), frist 2026-12-07T17:56:18.308Z: Grenen aapnet, blindfasen
+- **bendroflumetiazid** (bendroflumetiazid-0095), frist 2026-12-07T18:29:57.262Z: Seksjonene skrevet, bivirkningene i grenen
 
 ## Til gjennomgang
 
