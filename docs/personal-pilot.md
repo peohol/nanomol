@@ -16,7 +16,9 @@ fra 4.12.2026, alle på `utprøving` (§2.3). Den praktiske
 pilotgjennomgangen er gjennomført med tilfredsstillende resultat (§3.3):
 punkt 9 får forbedringer før trinn B, og pilotens avgrensning (punkt 8)
 er avklart med ansvarlig virksomhet. **Trinn B er ikke
-godkjent.** Det som står igjen, og i hvilken rekkefølge, står i §2.4.
+godkjent ennå**, men Peder har 7.12.2026 forhåndsgodkjent det fra den
+dagen #752 er produktgodkjent og planen for automatisk sletting er slått
+sammen. Det som står igjen, og i hvilken rekkefølge, står i §2.4.
 
 Kort sagt:
 
@@ -29,7 +31,8 @@ Kort sagt:
 - Peder godkjente 7.12.2026 informasjonen til kollegene (§4) og føringen i
   behandlingsoversikten (§5).
 - Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept,
-  planen for automatisk sletting og Peders nye ja (§2.4).
+  og planen for automatisk sletting; Peders ja til trinn B er gitt på
+  forhånd for den dagen begge er på plass (§2.4).
 
 ## 1. Beslutningsgrunnlag
 
@@ -466,13 +469,14 @@ forberedelsen.
 | 6 | Behandlingen er ført i behandlingsoversikten og godkjent av den behandlingsansvarlige | Godkjent av Peder 7.12.2026 (§5); den føres over i den samlede oversikten i [#671](https://github.com/peohol/nanomol/issues/671) | Peder |
 | 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
 | 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
-| 9 | Peders nye, uttrykkelige ja til trinn B | Ikke gitt | Peder |
+| 9 | Peders nye, uttrykkelige ja til trinn B | Forhåndsgodkjent av Peder 7.12.2026, gjeldende fra den dagen nr. 1 er produktgodkjent og planen i nr. 4 er slått sammen | Peder |
 
 Nr. 1 og 4 er teknisk arbeid som Claude gjør. De andre er avklaringer og
 beslutninger som bare Peder kan gjøre; en teknisk sammenslåing erstatter
 ingen av dem ([personal.md](personal.md) §3.4).
 
-**Gjennomføringen,** når forutsetningene er oppfylt:
+**Gjennomføringen,** samme dag som forutsetningene er oppfylt (Peders
+forhåndsgodkjenning, nr. 9):
 
 1. Én PR med én føring i endringsloggen for alle, som sier at kalenderen,
    gjentakelsene og de felles aktivitetene er tatt i bruk i fagmiljøet. De

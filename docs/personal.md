@@ -195,7 +195,9 @@ over står fortsatt, og OUS' personvernombud orienteres ikke.
 
 Står igjen før trinn B, med status og ansvar: [personal-pilot.md](personal-pilot.md)
 §2.4 (rettingen i #752 med ny produktaksept, planen for automatisk sletting
-og Peders nye ja).
+og Peders nye ja). Peder forhåndsgodkjente 7.12.2026 trinn B fra den dagen
+#752 er produktgodkjent og planen for automatisk sletting (#754) er slått
+sammen.
 
 ## 4. Produktprinsipper
 
