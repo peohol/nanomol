@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T22:28:54.287Z",
+  "oppdatert_kl": "2026-12-07T22:35:59.337Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 102,
   "stoffer": {
@@ -173,7 +173,7 @@
     "amlodipin": {
       "stoff": "amlodipin",
       "navn": "Amlodipin",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -188,20 +188,7 @@
         "referanser": 8,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "amlodipin-0102",
-        "okt": "kurateringsko/okt/20261207-205300",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-07T20:52:22.344Z",
-        "fornyet_kl": "2026-12-07T22:28:54.287Z",
-        "frist_kl": "2026-12-08T01:28:54.287Z",
-        "fase": "skriving",
-        "jobbgren": "kuratorjobb/amlodipin-0102",
-        "kurateringsgren": "kuratering/amlodipin-0102",
-        "pr": null,
-        "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -212,8 +199,8 @@
         "oppgave": "amlodipin-0102",
         "okt": "kurateringsko/okt/20261207-205300",
         "startet_kl": "2026-12-07T20:52:22.344Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-07T22:35:59.337Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -262,9 +249,33 @@
           "oppgave": "amlodipin-0102",
           "okt": "kurateringsko/okt/20261207-205300",
           "melding": "skriving"
+        },
+        {
+          "kl": "2026-12-07T22:35:59.337Z",
+          "hendelse": "fullfort",
+          "oppgave": "amlodipin-0102",
+          "okt": "kurateringsko/okt/20261207-205300",
+          "melding": "Kurateringsgrenen 0425318a-7f10-4f66-9ad9-3b72212e5649, kunnskapsgrense 2026-12-07."
+        },
+        {
+          "kl": "2026-12-07T22:35:59.337Z",
+          "hendelse": "gren_klar",
+          "oppgave": "amlodipin-0102",
+          "melding": "Grenen: klar, revisjon 11, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "0425318a-7f10-4f66-9ad9-3b72212e5649",
+        "oppgave": "amlodipin-0102",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-07",
+        "jobbgren": "kuratorjobb/amlodipin-0102",
+        "registrert_kl": "2026-12-07T22:35:59.337Z",
+        "status": "klar",
+        "revisjon": 11,
+        "kontrollrunde": 1
+      }
     },
     "aripiprazol": {
       "stoff": "aripiprazol",
@@ -7079,7 +7090,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-07T22:28:54.287Z",
+          "kl": "2026-12-07T22:35:59.337Z",
           "kilde": "system"
         }
       ],
@@ -9165,6 +9176,7 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "fullfort-6",
         "forny-5",
         "forny-4",
         "forny-3",
@@ -9172,48 +9184,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-5",
-        "sha256": "384e5155961d1e6ae80ae2a5ad94bc2c31c415173b25f23c3c7951c19e6469fe",
+        "id": "fullfort-6",
+        "sha256": "f7a760e9849ba868636e91dbac96f26f92ce392e6d1a26dd2eb4167011a25b1c",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-5",
-          "foresporsel_sha256": "384e5155961d1e6ae80ae2a5ad94bc2c31c415173b25f23c3c7951c19e6469fe",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-6",
+          "foresporsel_sha256": "f7a760e9849ba868636e91dbac96f26f92ce392e6d1a26dd2eb4167011a25b1c",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av amlodipin varer til 2026-12-08T01:28:54.287Z.",
-          "behandlet_kl": "2026-12-07T22:28:54.287Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47934442081",
-          "oppgave": {
-            "oppgave": "amlodipin-0102",
-            "stoff": "amlodipin",
-            "navn": "Amlodipin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T01:28:54.287Z",
-            "jobbgren": "kuratorjobb/amlodipin-0102",
-            "kurateringsgren": "kuratering/amlodipin-0102",
-            "pr": null,
-            "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 8,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "amlodipin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-07T22:35:59.337Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47935725616"
         }
       },
       "besvart_commit": "1420f51b83ce4703f5b53e9baa911b422253e2f1",
-      "sist_brukt_kl": "2026-12-07T22:28:54.287Z"
+      "sist_brukt_kl": "2026-12-07T22:35:59.337Z"
     }
   }
 }

@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T22:28:54.287Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T22:35:59.337Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 87 · Reservert: 1 · Publisert: 27 · Blokkert: 3 · Utenfor køen: 1
+Klar: 87 · Venter på godkjenning: 1 · Publisert: 27 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **amlodipin** (amlodipin-0102), frist 2026-12-08T01:28:54.287Z: skriving
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **amlodipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
