@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-07T15:58:54.506Z",
+  "oppdatert_kl": "2026-12-07T16:06:23.474Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 90,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 2,
     "sammenslatt": 0,
-    "publisert": 23,
+    "publisert": 24,
     "blokkert": 2,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "bendroflumetiazid",
-      "oppgave": "bendroflumetiazid-0098",
-      "okt": "kurateringsko/okt/20261207-130238",
-      "frist_kl": "2026-12-07T18:58:54.506Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -155,14 +147,14 @@
   ],
   "til_gjennomgang": [
     {
-      "stoff": "enalapril",
-      "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
+      "stoff": "bendroflumetiazid",
+      "gren": "1e8be654-255b-4dc9-9eb1-3ecddc6d7099",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
     },
     {
-      "stoff": "ramipril",
-      "gren": "6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc",
+      "stoff": "enalapril",
+      "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
     }
