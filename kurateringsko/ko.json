@@ -1,8 +1,8 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T22:35:59.337Z",
+  "oppdatert_kl": "2026-12-07T22:38:23.906Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
-  "teller": 102,
+  "teller": 103,
   "stoffer": {
     "alprazolam": {
       "stoff": "alprazolam",
@@ -411,17 +411,11 @@
     "atenolol": {
       "stoff": "atenolol",
       "navn": "Atenolol",
-      "status": "klar",
+      "status": "reservert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 395.6,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "5 av 13 redaksjonelle seksjoner er tomme.",
-          "3 av 21 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-07T08:36:41.868Z",
@@ -432,20 +426,46 @@
         "referanser": 5,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": null,
-      "forsok": 0,
+      "reservasjon": {
+        "oppgave": "atenolol-0103",
+        "okt": "kurateringsko/okt/20261207-205300",
+        "modus": "de_novo",
+        "reservert_kl": "2026-12-07T22:38:23.906Z",
+        "fornyet_kl": "2026-12-07T22:38:23.906Z",
+        "frist_kl": "2026-12-08T01:38:23.906Z",
+        "fase": null,
+        "jobbgren": "kuratorjobb/atenolol-0103",
+        "kurateringsgren": "kuratering/atenolol-0103",
+        "pr": null,
+        "gren": null,
+        "kunnskapsgrense": null
+      },
+      "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
-      "siste_kjoring": null,
+      "siste_kjoring": {
+        "oppgave": "atenolol-0103",
+        "okt": "kurateringsko/okt/20261207-205300",
+        "startet_kl": "2026-12-07T22:38:23.906Z",
+        "avsluttet_kl": null,
+        "utfall": "reservert"
+      },
       "aktiv": true,
       "historikk": [
         {
           "kl": "2026-10-14T04:50:43.758Z",
           "hendelse": "oppdaget",
           "melding": "Nytt stoff i stoffregisteret."
+        },
+        {
+          "kl": "2026-12-07T22:38:23.906Z",
+          "hendelse": "reservert",
+          "oppgave": "atenolol-0103",
+          "okt": "kurateringsko/okt/20261207-205300",
+          "melding": "Forsøk 1, de_novo."
         }
       ],
       "appgren": null
@@ -5095,18 +5115,11 @@
     "lisinopril": {
       "stoff": "lisinopril",
       "navn": "Lisinopril",
-      "status": "klar",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
-        "poeng": 1396,
-        "grunner": [
-          "Fortsetter den avbrutte kurateringen lisinopril-0100.",
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "5 av 13 redaksjonelle seksjoner er tomme.",
-          "3 av 20 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-07T08:36:41.868Z",
@@ -5120,21 +5133,20 @@
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "lisinopril-0100",
-        "okt": "kurateringsko/okt/20261207-130238",
-        "avbrutt_kl": "2026-12-07T21:12:44.512Z",
-        "grunn": "Revisjon 15 er godkjent av kontrolløren; grenen kan publiseres.",
-        "fase": null,
-        "jobbgren": "kuratorjobb/lisinopril-0100",
-        "kurateringsgren": null,
-        "pr": null,
-        "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
-        "kunnskapsgrense": "2026-12-07"
-      },
+      "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-07T22:37:30.083962+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-07",
+        "runde": 2,
+        "pr": null,
+        "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "lisinopril-0100",
         "okt": "kurateringsko/okt/20261207-130238",
@@ -5199,6 +5211,12 @@
           "hendelse": "retting",
           "oppgave": "lisinopril-0100",
           "melding": "Revisjon 15 er godkjent av kontrolløren; grenen kan publiseres."
+        },
+        {
+          "kl": "2026-12-07T22:38:23.906Z",
+          "hendelse": "publisert",
+          "oppgave": "lisinopril-0100",
+          "melding": "Kurateringsgrenen er publisert (revisjon 15)."
         }
       ],
       "appgren": null
@@ -7090,7 +7108,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-07T22:35:59.337Z",
+          "kl": "2026-12-07T22:38:23.906Z",
           "kilde": "system"
         }
       ],
@@ -9176,6 +9194,7 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "reserver-7",
         "fullfort-6",
         "forny-5",
         "forny-4",
@@ -9184,21 +9203,54 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-6",
-        "sha256": "f7a760e9849ba868636e91dbac96f26f92ce392e6d1a26dd2eb4167011a25b1c",
+        "id": "reserver-7",
+        "sha256": "86bb4a9ea307f965730cc5f6062d845112303b9f3694c18ad7501f3bdcfeb470",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-6",
-          "foresporsel_sha256": "f7a760e9849ba868636e91dbac96f26f92ce392e6d1a26dd2eb4167011a25b1c",
-          "handling": "fullfort",
+          "foresporsel_id": "reserver-7",
+          "foresporsel_sha256": "86bb4a9ea307f965730cc5f6062d845112303b9f3694c18ad7501f3bdcfeb470",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "amlodipin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-07T22:35:59.337Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47935725616"
+          "melding": "atenolol er reservert til 2026-12-08T01:38:23.906Z.",
+          "behandlet_kl": "2026-12-07T22:38:23.906Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47936137137",
+          "oppgave": {
+            "oppgave": "atenolol-0103",
+            "stoff": "atenolol",
+            "navn": "Atenolol",
+            "modus": "de_novo",
+            "forsok": 1,
+            "frist_kl": "2026-12-08T01:38:23.906Z",
+            "jobbgren": "kuratorjobb/atenolol-0103",
+            "kurateringsgren": "kuratering/atenolol-0103",
+            "pr": null,
+            "gren": null,
+            "gjenoppta": null,
+            "sist_kuratert": null,
+            "maal": {
+              "kl": "2026-12-07T08:36:41.868Z",
+              "side": true,
+              "elementer": 21,
+              "redaksjonelle_paneler": 13,
+              "paneler_med_innhold": 8,
+              "referanser": 5,
+              "elementer_uten_kilde": 3
+            },
+            "prioritet": {
+              "poeng": 395.6,
+              "grunner": [
+                "De novo-kuratering i runden som gjelder.",
+                "Aldri kuratert.",
+                "Ingen kuratering å regne alderen fra.",
+                "5 av 13 redaksjonelle seksjoner er tomme.",
+                "3 av 21 elementer har ingen kilde."
+              ]
+            }
+          }
         }
       },
       "besvart_commit": "1420f51b83ce4703f5b53e9baa911b422253e2f1",
-      "sist_brukt_kl": "2026-12-07T22:35:59.337Z"
+      "sist_brukt_kl": "2026-12-07T22:38:23.906Z"
     }
   }
 }
