@@ -475,7 +475,7 @@ forberedelsen.
 | 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
 | 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
 | 9 | Peders nye, uttrykkelige ja til trinn B | Forhåndsgodkjent av Peder 7.12.2026, gjeldende fra den dagen nr. 1 er produktgodkjent og planen i nr. 4 er slått sammen | Peder |
-| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt og vurdert 7.12.2026 ([databehandlere.md](databehandlere.md)): avtalene med Supabase, Vercel og Resend gjelder alt, ingen nye trengs, og agentene henter ikke kalenderdata. Bekreftet av Peder 7.12.2026 | Claude kartlegger, Peder bekrefter |
+| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt og vurdert 7.12.2026 ([databehandlere.md](databehandlere.md)): avtalene med Supabase, Vercel og Resend gjelder alt, ingen nye trengs, og agentene henter ikke kalenderdata. Oversikten og agentregelen bekreftet av Peder 7.12.2026; den utvidede overføringsvurderingen og varslene i Firefox venter på ham ([databehandlere.md](databehandlere.md) §5) | Claude kartlegger, Peder bekrefter |
 
 Nr. 1 og 4 er teknisk arbeid som Claude gjør, og nr. 10 kartlegger Claude. De andre er avklaringer og
 beslutninger som bare Peder kan gjøre; en teknisk sammenslåing erstatter
@@ -676,7 +676,7 @@ behandlingsgrunnlaget og vurderingen av personvernkonsekvenser under.
 | Kilde | Profilen og medlemskapet i appen; den registrerte selv; de vaktplanansvarlige og den lokale administratoren |
 | Mottakere | Bare medlemmene i fagmiljøet, etter rollene i §1.4 og §1.11. Systemarkitektrollen gir ikke innsyn. Teknisk tilgang til databasen har Peder og agenter med tilgang til produksjonen (§1.4) |
 | Databehandlere | Supabase (database, innlogging, profilbildene og serverfunksjonene, i EU, Stockholm); Vercel (leverer appen og regner ut vaktforslagene i en serverfunksjon i Stockholm, `arn1`, uten å lagre dem); nettleserens push-tjeneste (Google, Apple, Mozilla eller Microsoft) bringer fram varsler som er krypterte og har nøytral tekst ([chatvarsler.md](chatvarsler.md), «Personvernet»). KI-agentene henter ikke kalenderdata ([databehandlere.md](databehandlere.md) §3). Se «Avtalene» under |
-| Overføring utenfor EU/EØS | Lagringen skjer i EU. Drift, logger og støtte hos Supabase og Vercel kan skje fra USA, på grunnlag av EUs standardavtaler og, for Vercel, også EU–US Data Privacy Framework ([databehandlere.md](databehandlere.md) §4) |
+| Overføring utenfor EU/EØS | Lagringen skjer i EU. Drift, logger og støtte kan skje utenfor EØS: hos Supabase fra Singapore og USA (EUs standardavtaler), hos Vercel fra USA (DPF og standardavtalene); push-tjenestene får metadata om varslene ([databehandlere.md](databehandlere.md) §2.4 og §4) |
 | Lagringstid | Registreringene, gjentakelsene, aktivitetene og forekomstene 24 måneder etter dagen de gjelder; loggene og revisjonssporene 12 måneder. Ved avsluttet medlemskap og slettet konto som i §1.3 og §1.11. Den automatiske slettingen planlegges i [#754](https://github.com/peohol/nanomol/issues/754) (§2.4, nr. 4); til den er i drift, slettes ingenting automatisk |
 | Sikkerhetstiltak | Tilgangen håndheves på serveren for hvert kall, per fagmiljø og rolle, med negative tilgangstester; funksjonsbrytere per fagmiljø; logger som ikke kan endres i appen; nøytrale varsler; ingen reelle personalopplysninger i repoet, testene eller GitHub |
 | Behandlingsgrunnlag | Berettiget interesse (personvernforordningen art. 6 nr. 1 bokstav f), med dataminimeringen, frivilligheten og de lokale tilgangsgrensene i interesseavveiningen (Peder 7.12.2026). Frivillighet er ikke grunnlaget |
@@ -686,10 +686,11 @@ behandlingsgrunnlaget og vurderingen av personvernkonsekvenser under.
 **Avtalene** er kartlagt og vurdert for hele plattformen i
 [databehandlere.md](databehandlere.md) (7.12.2026). For kalenderen: Supabases
 og Vercels databehandleravtaler gjelder alt (Vercel fordi kontoen har
-Pro-planen), push-tjenestene får bare krypterte, nøytrale varsler, og
+Pro-planen), push-tjenestene er mottakere av krypterte, nøytrale varsler
+(Firefox er uavklart), og
 KI-agentene henter ikke kalenderdata, så det trengs ingen avtale med
-leverandørene av dem. Ingen nye avtaler må inngås. Oversikten og regelen for
-agentene er bekreftet av Peder 7.12.2026 (§2.4, nr. 10). Ingen avtaledokumenter legges
+leverandørene av dem. Ingen nye avtaler må inngås. Status for bekreftelsen:
+[databehandlere.md](databehandlere.md) §5 (§2.4, nr. 10). Ingen avtaledokumenter legges
 i repoet.
 
 **Følges ellers opp i #671:** å føre denne delen over i den samlede

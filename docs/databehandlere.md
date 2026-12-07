@@ -6,8 +6,9 @@ Den gjelder hele plattformen, og den er også bekreftelsen som
 personalkalenderen venter på før trinn B
 ([personal-pilot.md](personal-pilot.md) §2.4, nr. 10).
 
-**Status 7.12.2026:** kartlagt og vurdert av Claude, og **bekreftet av Peder
-som behandlingsansvarlig 7.12.2026** (§5). Ingen avtaler er inngått, ingen
+**Status 7.12.2026:** kartlagt og vurdert av Claude. Oversikten og regelen
+for agentene er **bekreftet av Peder** som behandlingsansvarlig; den utvidede
+overføringsvurderingen og varslene i Firefox venter på hans bekreftelse (§5). Ingen avtaler er inngått, ingen
 abonnementer er endret, og ingen kostnader er påløpt.
 
 Kontoene er kontrollert med de tilgangene agentene har (Supabase, Vercel og
@@ -21,16 +22,17 @@ Ingen avtaledokumenter eller reelle personopplysninger ligger i repoet.
 | Supabase | Ja: database, innlogging, filer, serverfunksjoner | **Gjelder** | Ingenting |
 | Vercel | Ja: leverer appen, regner ut vaktforslagene | **Gjelder** (Pro-planen) | Ingenting, men ikke gå ned til Hobby (§6) |
 | Resend | Ja: sender engangskodene | **Gjelder** | Ingenting |
-| Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Ingen avtale er mulig | Restrisikoen godtatt (§2.4) |
+| Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Mottakere, ikke databehandlere; ingen avtale trengs | Firefox er uavklart (§2.4, §5) |
 | Anthropic (Claude, KI-agentene) | **Nei**, når regelen i §3 følges | Trengs ikke | Regelen i §3 vedtatt |
 | OpenAI (ChatGPT, Codex) | Nei: ser bare det offentlige repoet | Trengs ikke | Ingenting |
 | GitHub | Nei: kode og nattjobber som bare teller | Trengs ikke | Ingenting |
 | Backblaze | Nei: kopiene er aldri slått på (pauset) | Ikke aktuelt nå | Ingenting |
 
-**Peder har sagt ja til begge delene 7.12.2026** (§5): oversikten og
-overføringsvurderingen, og at KI-agentene ikke skal behandle reelle
-personopplysninger fra produksjonen. Ingenting skal signeres og ingenting
-koster noe.
+**Peder sa ja 7.12.2026** (§5) til oversikten og til at KI-agentene ikke
+skal behandle reelle personopplysninger fra produksjonen. Etter kontrollen er
+overføringsvurderingen utvidet (Supabase i Singapore og push-tjenestene);
+den og varslene i Firefox venter på Peders bekreftelse. Ingenting skal
+signeres og ingenting koster noe.
 
 ## 2. Leverandørene
 
@@ -45,10 +47,22 @@ koster noe.
   gjelder bare gratisnivået til Turso, som Nanomol ikke bruker. At vilkårene
   er godtatt, har samme virkning som å signere EUs standardavtaler
   (DPA §12.2). Det trengs ingen egen signatur, og planen spiller ingen rolle.
-- **Overføring:** databasen og Supabases sikkerhetskopier av den lagres i
-  regionen (Stockholm). Metadata, systemlogger og støttesaker kan behandles
-  andre steder (DPA §6.1), også i USA. Grunnlaget er EUs standardavtaler,
-  modul 2 (DPA §12 og vedlegg 2).
+- **Avtaleparten:** Supabase Pte. Ltd. i **Singapore** er avtalepart og
+  databehandler; Supabase, Inc. i USA bistår med drift og støtte
+  ([Data Residency and Transfers FAQ](https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq),
+  6.10.2026).
+- **Dataflyten:** databasen, innloggingen, filene (profilbildene) og
+  Supabases sikkerhetskopier lagres i regionen (Stockholm). Utenfor regionen
+  kan det skje: støtte fra et globalt team når det bes om hjelp eller ved
+  sikkerhetshendelser (logget og begrenset), metadata og telemetri (loggene
+  lagres i EU), mellomlagring av filer i et globalt CDN, og serverfunksjoner
+  som ikke er låst til regionen (DPA §6.1 og FAQ-en).
+- **Overføringsgrunnlaget:** EUs standardavtaler, modul 2, for overføring til
+  både Singapore og USA (DPA §12 og vedlegg 2). Supabase har en egen
+  vurdering av overføringene (TIA) for begge land, med kryptering under
+  overføring (TLS 1.2) og lagring (AES-256, nøkler per prosjekt i HSM),
+  tilgangsstyring og logging, og en rutine for å bestride myndighetskrav.
+  Supabase er ikke DPF-sertifisert. Se §4.
 - **Vurdering:** gjelder og dekker behandlingen.
 
 ### 2.2 Vercel
@@ -87,21 +101,44 @@ koster noe.
   push-tjeneste dem fram: Google (Chrome, Edge, Android), Apple (Safari),
   Mozilla (Firefox) eller Microsoft. Kalenderen bruker de samme varslene som
   chatten ([enhetsvarsler.md](enhetsvarsler.md)).
-- **Hva de ser:** varselet er kryptert for den ene nettleseren og har alltid
-  den samme nøytrale teksten; tjenesten ser bare at en enhet får et varsel,
-  når og hvor stort ([chatvarsler.md](chatvarsler.md), «Personvernet»).
-- **Avtalen:** tjenesten følger med nettleseren den enkelte har valgt. Det
-  finnes ingen avtale Nanomol kan inngå med dem for nettleservarsler.
-- **Vurdering:** restrisikoen er liten og godtas: varslene er frivillige per
-  enhet, innholdet er kryptert og nøytralt, og emnet er ugjennomsiktig. Varsler
-  med innhold (for eksempel «Vakt 1 i morgen», #691) krever en ny vurdering.
+- **Hva de får:** innholdet er kryptert for den ene nettleseren og har
+  alltid den samme nøytrale teksten. Tjenesten ser endepunktet (adressen den
+  selv har gitt nettleseren), tidspunktet, størrelsen, levetiden, hastegraden
+  og et ugjennomsiktig emne ([chatvarsler.md](chatvarsler.md),
+  «Personvernet»). Det er personopplysninger for leverandøren, som kan knytte
+  endepunktet til enheten og eventuelt til en konto (Apple sier det om sine
+  [push-token](https://www.apple.com/legal/transparency/push-token.html)).
+- **Rollen:** push-tjenesten er en del av nettleseren den enkelte har valgt,
+  og leverandøren driver den som behandlingsansvarlig for sin egen tjeneste
+  overfor brukeren, etter nettleserens vilkår. Nanomol bestemmer ikke hvordan
+  den virker, kan ikke gi den instrukser og har ingen avtale med den; den
+  behandler ikke på Nanomols vegne. Den er derfor mottaker, ikke
+  databehandler, og det kreves ingen databehandleravtale. Det er som når
+  e-post leveres til mottakerens egen e-postleverandør.
+- **Overføringsgrunnlaget for metadataene:**
+
+  | Tjeneste | Mottaker | Grunnlag |
+  | --- | --- | --- |
+  | Chrome, Edge og Android (`fcm.googleapis.com`) | Google LLC, USA | DPF (art. 45); Google er sertifisert ([Google](https://policies.google.com/privacy/frameworks)) |
+  | Eldre Edge (WNS) | Microsoft, USA | DPF (art. 45) |
+  | Safari, iPhone og iPad | Apple Distribution International, Irland, er behandlingsansvarlig for brukere i EØS ([Apple](https://www.apple.com/legal/privacy/en-ww/)) | Ingen overføring fra Nanomol; Apples egne overføringer skjer etter EUs standardavtaler |
+  | Firefox | Mozilla Corporation, USA | **Uavklart:** Mozilla bruker standardavtaler for egne overføringer, men er ikke funnet DPF-sertifisert, og Nanomol har ingen avtale med Mozilla |
+
+  Per 7.12.2026 finnes det ett abonnement på varsler i produksjonen, og det
+  går gjennom Google (samletall per tjeneste, uten personer).
+- **Vurdering:** varslene er frivillige per enhet, innholdet er kryptert og
+  nøytralt, og emnet er ugjennomsiktig. For Google, Microsoft og Apple er
+  grunnlaget på plass. For Firefox er det uavklart (§5). Varsler med innhold
+  (for eksempel «Vakt 1 i morgen», #691) krever en ny vurdering.
 
 ### 2.5 Anthropic (Claude) og OpenAI (ChatGPT og Codex)
 
 - **Hva:** Claude Code-agentene arbeider på Peders claude.ai-konto og har
   teknisk tilgang til produksjonen ([s4-pilotplan.md](s4-pilotplan.md) §2.4,
   «Hemmeligheter»). ChatGPT og Codex kontrollerer PR-er i det offentlige
-  repoet og har ingen tilgang til produksjonen.
+  repoet. ChatGPT kan også ha tilkoblede verktøy med teknisk tilgang til
+  tjenestene (for eksempel GitHub eller Supabase), og regelen i §3 gjelder
+  all faktisk bruk av slike verktøy.
 - **Vilkårene:** Anthropics kommersielle vilkår (Team, Enterprise og API) har
   en DPA som en del av avtalen. Forbrukerabonnementene (Free, Pro og Max)
   har det ikke; der er Anthropic selv behandlingsansvarlig for innholdet i
@@ -109,7 +146,10 @@ koster noe.
   har, kan ikke leses fra agentenes miljø, og det trenger ikke avklares når
   regelen i §3 følges.
 - **Vurdering:** med regelen i §3 behandler ingen av dem personopplysninger
-  fra appen for Nanomol, og det trengs ingen avtale. Uten regelen måtte
+  fra appen for Nanomol, og det trengs ingen avtale. Regelen er et
+  organisatorisk tiltak, ikke en teknisk avskjæring: den tekniske tilgangen
+  består (§3), og den gir ingen garanti, men den gjør at opplysningene ikke
+  sendes til KI-leverandørene når den følges. Uten regelen måtte
   agentene kjøre på et kommersielt abonnement med DPA, med en fast månedlig
   kostnad.
 
@@ -175,27 +215,57 @@ virkningen. Brytes den, vurderes teknisk avskjæring på nytt.
 
 - **Lagring:** kalenderdata, kontoer og innhold lagres i Stockholm (Supabase).
   Vercel regner i Stockholm. Resend sender fra Irland.
-- **Overføringer til USA:** de tre er amerikanske selskaper, og drift, logger
-  og støtte kan skje fra USA. Grunnlaget er EUs standardavtaler hos alle tre
-  (personvernforordningen art. 46), og i tillegg EUs beslutning om
-  tilstrekkelig beskyttelsesnivå for DPF-sertifiserte selskaper (art. 45) for
-  Vercel og Resend. Begge deler gjelder i Norge gjennom EØS-avtalen.
-- **Vurdering av overføringene:** opplysningene er få og vanlige (navn,
-  stilling, planleggingsstatuser, e-postadresse og innloggingsdata), uten
-  særlige kategorier og uten pasientopplysninger. De er kryptert under
-  overføring og lagring, og tilgangen styres per fagmiljø og rolle. De
-  amerikanske garantiene som ligger til grunn for DPF, gjelder også for
-  overføringer etter standardavtalene. Det trengs derfor ingen
-  tilleggstiltak. Faller DPF, gjelder standardavtalene fortsatt hos alle tre.
+- **Mottakerne utenfor EØS:**
 
-## 5. Peders bekreftelse (7.12.2026)
+  | Leverandør | Land | Grunnlag |
+  | --- | --- | --- |
+  | Supabase Pte. Ltd. og Supabase, Inc. | Singapore og USA | EUs standardavtaler (art. 46), med Supabases egen overføringsvurdering |
+  | Vercel Inc. | USA | DPF (art. 45), og standardavtalene i tillegg |
+  | Resend | USA | DPF (art. 45), og standardavtalene i tillegg |
+  | Push-tjenestene | USA (Google, Microsoft, Mozilla) | Se §2.4 |
 
-Peder bekreftet som behandlingsansvarlig 7.12.2026:
+  Både adekvansbeslutningen for DPF og standardavtalene gjelder i Norge
+  gjennom EØS-avtalen.
+- **Det som overføres:** få og vanlige opplysninger (navn, stilling,
+  planleggingsstatuser, e-postadresse og innloggingsdata), uten særlige
+  kategorier og uten pasientopplysninger. Hoveddataene ligger i Stockholm;
+  utenfor regionen dreier det seg om drift, støtte, logger og metadata.
+- **USA (Supabase etter standardavtalene):** de amerikanske garantiene som
+  ligger til grunn for DPF (presidentordre 14086 med klageordningen), gjelder
+  også for overføringer etter standardavtalene, og Supabases vurdering
+  regner tilgangskrav for vanlige forretningsdata som lite sannsynlige.
+- **Singapore (Supabase):** Singapore har ingen adekvansbeslutning. Supabases
+  vurdering dekker singaporske myndigheters tilgang. Med kryptering under
+  overføring og lagring, nøkler per prosjekt, logget og begrenset tilgang,
+  bestridelse av myndighetskrav, og vanlige forretningsdata uten særlige
+  kategorier, vurderes risikoen som lav og tiltakene som tilstrekkelige for
+  denne behandlingen. Det trengs ingen ny avtale.
+- **Konklusjon:** ingen tilleggstiltak ut over det leverandørene har. Faller
+  DPF, må overføringene til Vercel, Resend og push-tjenestene vurderes på
+  nytt ut fra grunnen til at den falt, før de fortsetter på standardavtalene
+  alene ([Datatilsynet](https://www.datatilsynet.no/rettigheter-og-plikter/virksomhetenes-plikter/overforing-av-personopplysninger-ut-av-eos/tilleggskrav-til-overforingsgrunnlag-schrems-ii/)).
+  Det samme gjelder Supabase hvis forholdene i USA eller Singapore endres
+  vesentlig.
 
-1. **Oversikten og overføringsvurderingen** (§1, §2 og §4). Det oppfyller
-   forutsetningen i [personal-pilot.md](personal-pilot.md) §2.4, nr. 10.
+## 5. Peders bekreftelse
+
+Bekreftet av Peder som behandlingsansvarlig 7.12.2026:
+
+1. **Oversikten over avtalene** (§1 og §2).
 2. **Regelen for KI-agentene** (§3). Den står i [AGENTS.md](../AGENTS.md),
    så den gjelder alle agenter.
+
+Venter på Peders bekreftelse (lagt til etter kontrollen 7.12.2026):
+
+3. **Den utvidede overføringsvurderingen** (§2.1, §2.4 og §4): Supabase i
+   Singapore og USA, og push-tjenestene som mottakere.
+4. **Varslene i Firefox** (§2.4): overføringen til Mozilla har ikke noe
+   dokumentert grunnlag. Anbefalingen er at appen ikke tilbyr varsler i
+   Firefox før det er avklart; det koster ingenting, og de andre nettleserne
+   er uberørt.
+
+Når 3 og 4 er avgjort, er forutsetningen i
+[personal-pilot.md](personal-pilot.md) §2.4, nr. 10 oppfylt.
 
 Ingenting skal signeres, ingen abonnement endres og ingenting koster noe.
 
