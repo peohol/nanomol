@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T13:03:08.618Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T13:04:40.814Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 92 · Reservert: 1 · Publisert: 23 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **enalapril** (enalapril-0092), frist 2026-12-07T16:03:08.618Z
+- **enalapril** (enalapril-0092), frist 2026-12-07T16:04:40.814Z: Gren åpnet, blindfasen startet
 
 ## Til gjennomgang
 

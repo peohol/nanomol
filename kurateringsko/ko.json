@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T13:03:08.618Z",
+  "oppdatert_kl": "2026-12-07T13:04:40.814Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 92,
   "stoffer": {
@@ -1800,13 +1800,13 @@
         "okt": "kurateringsko/okt/20261207-130238",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T13:03:08.618Z",
-        "fornyet_kl": "2026-12-07T13:03:08.618Z",
-        "frist_kl": "2026-12-07T16:03:08.618Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-07T13:04:40.814Z",
+        "frist_kl": "2026-12-07T16:04:40.814Z",
+        "fase": "Gren åpnet, blindfasen startet",
         "jobbgren": "kuratorjobb/enalapril-0092",
         "kurateringsgren": "kuratering/enalapril-0092",
         "pr": null,
-        "gren": null,
+        "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -1835,6 +1835,19 @@
           "oppgave": "enalapril-0092",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-07T13:04:40.814Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "enalapril-0092",
+          "melding": "Fant kurateringsgrenen 65c96bc5-f355-47d2-97cb-e382d0699498."
+        },
+        {
+          "kl": "2026-12-07T13:04:40.814Z",
+          "hendelse": "fornyet",
+          "oppgave": "enalapril-0092",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Gren åpnet, blindfasen startet"
         }
       ],
       "appgren": null
@@ -8359,31 +8372,32 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1",
-        "sha256": "563e58dfca001eb89912f7c67ef555b0d81cf9bdbbc99378bab2dc39c9f2da1e",
+        "id": "forny-1",
+        "sha256": "403a00179ed02465a85e5617d61b6f0bdcaf14bdd5722195c3259ad7480f9936",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "563e58dfca001eb89912f7c67ef555b0d81cf9bdbbc99378bab2dc39c9f2da1e",
-          "handling": "reserver",
+          "foresporsel_id": "forny-1",
+          "foresporsel_sha256": "403a00179ed02465a85e5617d61b6f0bdcaf14bdd5722195c3259ad7480f9936",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "enalapril er reservert til 2026-12-07T16:03:08.618Z.",
-          "behandlet_kl": "2026-12-07T13:03:08.618Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47826292293",
+          "melding": "Reservasjonen av enalapril varer til 2026-12-07T16:04:40.814Z.",
+          "behandlet_kl": "2026-12-07T13:04:40.814Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47826560429",
           "oppgave": {
             "oppgave": "enalapril-0092",
             "stoff": "enalapril",
             "navn": "Enalapril",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T16:03:08.618Z",
+            "frist_kl": "2026-12-07T16:04:40.814Z",
             "jobbgren": "kuratorjobb/enalapril-0092",
             "kurateringsgren": "kuratering/enalapril-0092",
             "pr": null,
-            "gren": null,
+            "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -8396,20 +8410,14 @@
               "elementer_uten_kilde": 4
             },
             "prioritet": {
-              "poeng": 397.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "4 av 22 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T13:03:08.618Z"
+      "sist_brukt_kl": "2026-12-07T13:04:40.814Z"
     }
   }
 }
