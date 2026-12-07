@@ -19,9 +19,20 @@ type Navn = 'peohol' | 'maxhag' | 'adminkf' | 'bruker' | 'bot' | 'utestengt'
 
 let db: PGlite
 const id = {} as Record<Navn, string>
+/** Piloten og loggføringen slik migrasjonene etterlater dem, før testene styrer den selv. */
+let etterMigrasjonene: { paa: boolean; grunn: string | null }
 
 beforeAll(async () => {
   db = await nyDatabase()
+  const { rows } = await db.query<{ paa: boolean; grunn: string | null }>(
+    `select p.paa, (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' order by id desc limit 1) as grunn
+     from intern.tilgangsnokkel_pilot p`,
+  )
+  etterMigrasjonene = rows[0]!
+  // Testene slår piloten på der de trenger den.
+  await db.query(`select set_config('ousfar.tilgangsgrunn', 'Test: piloten av', false)`)
+  await db.query('update intern.tilgangsnokkel_pilot set paa = false')
+  await db.query(`select set_config('ousfar.tilgangsgrunn', '', false)`)
   const konto = (brukernavn: Navn, rolle: 'user' | 'admin' = 'user', systemarkitekt = false, lokalAdmin = false) =>
     opprettBruker(db, { brukernavn, fornavn: 'Test', etternavn: brukernavn, rolle, systemarkitekt, lokalAdmin })
   id.peohol = await konto('peohol', 'admin', true, true)
@@ -235,12 +246,19 @@ async function antallNokler(tx: Transaction, bruker: string): Promise<number> {
 }
 
 describe('piloten', () => {
-  it('står av, og innloggingssiden kan lese det uten innlogging', async () => {
-    await ok(async (tx) => {
-      await som(tx, 'anon')
-      const { rows } = await tx.query<{ paa: boolean }>('select public.tilgangsnokkel_pilot() as paa')
-      expect(rows[0]!.paa).toBe(false)
-    })
+  it('står på etter Peders ja (#736), med grunnen i tilgangsloggen', () => {
+    expect(etterMigrasjonene).toEqual({ paa: true, grunn: 'Piloten med tilgangsnøkler slås på (#736, Peders ja 07.12.2026)' })
+  })
+
+  it('kan leses av innloggingssiden uten innlogging', async () => {
+    for (const paa of [false, true]) {
+      await ok(async (tx) => {
+        await settPilot(tx, paa)
+        await som(tx, 'anon')
+        const { rows } = await tx.query<{ paa: boolean }>('select public.tilgangsnokkel_pilot() as paa')
+        expect(rows[0]!.paa).toBe(paa)
+      })
+    }
   })
 
   it('føres i tilgangsloggen når den endres, og kan ikke slettes', async () => {

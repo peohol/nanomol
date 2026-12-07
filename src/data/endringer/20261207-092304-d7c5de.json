@@ -1,0 +1,13 @@
+{
+  "id": "20261207-092304-d7c5de",
+  "semver": "patch",
+  "opprettet": "2026-12-07T09:23:04Z",
+  "sammendrag": "Tilgangsnøklene er slått på for systemarkitektene",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "På nanomol.no kan systemarkitektene nå legge til en tilgangsnøkkel under «Kontoen din» → «Endre navn, stilling og profilbilde», og logge inn med den.",
+    "Engangskoden virker som før, også som reserve."
+  ],
+  "bareSystemarkitekter": true
+}
