@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T21:51:12.924Z",
+  "oppdatert_kl": "2026-12-07T21:51:49.075Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 102,
   "stoffer": {
@@ -7065,7 +7065,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-07T21:51:12.924Z",
+          "kl": "2026-12-07T21:51:49.075Z",
           "kilde": "system"
         }
       ],
@@ -8936,7 +8936,7 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/47927479530"
         }
       },
-      "besvart_commit": "a39c225af16b49868129cab92b56f87a14d1afeb",
+      "besvart_commit": "8e32d6d7d676b00749799d7918059d613e2c6f22",
       "sist_brukt_kl": "2026-12-07T21:51:12.924Z"
     },
     "kurateringsko/okt/20261207-170600": {
@@ -9195,7 +9195,7 @@
           }
         }
       },
-      "besvart_commit": "e080a5e76e898fa4e34a86c45cdd8d5d5a53a012",
+      "besvart_commit": "1420f51b83ce4703f5b53e9baa911b422253e2f1",
       "sist_brukt_kl": "2026-12-07T21:51:12.924Z"
     }
   }
