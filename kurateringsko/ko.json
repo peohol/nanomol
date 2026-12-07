@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T15:46:38.551Z",
+  "oppdatert_kl": "2026-12-07T15:55:14.154Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 96,
   "stoffer": {
@@ -8579,6 +8579,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "fullfort-7",
         "fullfort-6",
         "reserver-5",
         "fullfort-5",
@@ -8595,21 +8596,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-6",
-        "sha256": "4b550f841187f25eb1a44d44ebad896aa8c670f6bbc38229e41a369bd9034366",
+        "id": "fullfort-7",
+        "sha256": "a6fb60122ea5639f2752adeae8f8328461d183f92f4a916b02b94100ea820640",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-6",
-          "foresporsel_sha256": "4b550f841187f25eb1a44d44ebad896aa8c670f6bbc38229e41a369bd9034366",
+          "foresporsel_id": "fullfort-7",
+          "foresporsel_sha256": "a6fb60122ea5639f2752adeae8f8328461d183f92f4a916b02b94100ea820640",
           "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "ramipril er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-07T15:46:38.551Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47858134274"
+          "utfall": "avvist",
+          "melding": "Oppgaven enalapril-0094 er ikke reservert lenger (fullfort). Reserver på nytt for å fortsette.",
+          "behandlet_kl": "2026-12-07T15:55:14.154Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47859861557"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T15:46:38.551Z"
+      "sist_brukt_kl": "2026-12-07T15:55:14.154Z"
     }
   }
 }
