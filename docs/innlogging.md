@@ -78,11 +78,29 @@ shouldCreateUser: false } })` sender koden, `verifyOtp({ email, token, type:
   fagmiljøets størrelse. Hele prosjektet kan sende 30 e-poster i timen.
   Med åtte sifre og 30 forsøk per fem minutter per adresse er sjansen for å
   gjette en kode i løpet av levetiden under 1 av 1 000 000 per IP-adresse.
-- **E-posten** sendes fra `Nanomol <noreply@nanomol.no>` gjennom Resend
+- **E-posten** sendes fra `Nanomol <noreply@AVSENDERDOMENE>` gjennom Resend
   (SMTP, domenet verifisert med SPF og DKIM, sporing av åpning og klikk av).
+  Se «Avsenderen» under for hvilket domene som brukes nå.
   Malen viser bare koden, med levetiden, og ingen lenke. Den brukes for alle
   e-posttypene Auth kan sende, også dem appen aldri ber om, så ingen e-post
   fra Nanomol noen gang har en lenke.
+
+## Avsenderen
+
+Navnet er alltid «Nanomol». Domenet står i `AVSENDERDOMENE`
+(`supabase/functions/_delt/engangskode.ts`).
+
+- **Fra 07.12.2026: `slaids.no`, midlertidig** (Peder). Den første koden til
+  en OUS-adresse kom aldri fram: e-posttjeneren til OUS (Sykehuspartner)
+  avviste den som midlertidig feil, fordi `nanomol.no` ble registrert
+  05.12.2026 og helt nye domener stoppes. `slaids.no` er Peders eldre domene,
+  verifisert i Resend og i bruk fra før.
+- **Tilbake til `nanomol.no`** når OUS slipper det gjennom: sett
+  `AVSENDERDOMENE`, lag en Resend-nøkkel med bare sendetilgang for det
+  domenet og legg den inn med
+  `RESEND_SMTP_NOKKEL=… npm run auth:innstillinger -- --bruk --smtp-nokkel`.
+  Hver nøkkel gjelder bare ett domene, så nøkkel og domene byttes sammen.
+  Send en prøvekode til en OUS-adresse først, gjerne med Resend direkte.
 
 ## Kroken
 

@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { AVSENDER, EMNE, KODELENGDE, KODELEVETID_SEKUNDER, KROK, NY_KODE_ETTER_SEKUNDER, erHelKode, renKode } from '@delt/engangskode'
+import { AVSENDER, AVSENDERDOMENE, EMNE, KODELENGDE, KODELEVETID_SEKUNDER, KROK, NY_KODE_ETTER_SEKUNDER, erHelKode, renKode } from '@delt/engangskode'
 import { KANONISK_ADRESSE, PRODUKSJONSADRESSER } from '@delt/identitet'
 import { NOKKELDOMENE, NOKKELOPPRINNELSER, LOKALT_NOKKELDOMENE } from '@delt/tilgangsnokkel'
 import {
@@ -111,7 +111,7 @@ describe('det lokale oppsettet og produksjonen', () => {
       smtp_sender_name: AVSENDER.navn,
     })
     expect(Object.keys(onsket)).not.toContain('smtp_pass')
-    expect(AVSENDER).toEqual({ navn: 'Nanomol', adresse: 'noreply@nanomol.no' })
+    expect(AVSENDER).toEqual({ navn: 'Nanomol', adresse: `noreply@${AVSENDERDOMENE}` })
   })
 })
 
