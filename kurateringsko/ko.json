@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T17:02:38.984Z",
+  "oppdatert_kl": "2026-12-07T17:03:59.911Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 100,
   "stoffer": {
@@ -8821,8 +8821,217 @@
           }
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "50c2b25c89779222b483ae347e6ee2d053e96295",
       "sist_brukt_kl": "2026-12-07T17:02:38.984Z"
+    },
+    "kurateringsko/okt/20261207-170600": {
+      "ider": [
+        "reserver-1"
+      ],
+      "siste": {
+        "id": "reserver-1",
+        "sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
+        "svar": {
+          "versjon": 1,
+          "foresporsel_id": "reserver-1",
+          "foresporsel_sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
+          "handling": "reserver",
+          "utfall": "ingen_oppgave",
+          "melding": "1 kuratering pågår allerede (lisinopril til 2026-12-07T20:00:31.436Z); høyst 1 om gangen.",
+          "behandlet_kl": "2026-12-07T17:03:59.911Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47874077616",
+          "ko": {
+            "oppdatert_kl": "2026-12-07T17:03:59.911Z",
+            "malt_kl": "2026-12-07T08:36:40.979Z",
+            "antall": {
+              "klar": 88,
+              "reservert": 1,
+              "fagarbeid_ferdig": 0,
+              "venter_godkjenning": 1,
+              "sammenslatt": 0,
+              "publisert": 26,
+              "blokkert": 2,
+              "utenfor": 1
+            },
+            "aktive": [
+              {
+                "stoff": "lisinopril",
+                "oppgave": "lisinopril-0100",
+                "okt": "kurateringsko/okt/20261207-130238",
+                "frist_kl": "2026-12-07T20:00:31.436Z",
+                "fase": "Grenen åpnet"
+              }
+            ],
+            "holdes_tilbake": null,
+            "neste": [
+              {
+                "stoff": "telmisartan",
+                "modus": "de_novo",
+                "poeng": 396,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 20 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "amlodipin",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "atenolol",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "diltiazem",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "furosemid",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "irbesartan",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "kandesartan",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "lerkanidipin",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "losartan",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              },
+              {
+                "stoff": "metoprolol",
+                "modus": "de_novo",
+                "poeng": 395.6,
+                "grunner": [
+                  "De novo-kuratering i runden som gjelder.",
+                  "Aldri kuratert.",
+                  "Ingen kuratering å regne alderen fra.",
+                  "5 av 13 redaksjonelle seksjoner er tomme.",
+                  "3 av 21 elementer har ingen kilde."
+                ],
+                "tidligst_kl": null
+              }
+            ],
+            "til_gjennomgang": [
+              {
+                "stoff": "hydroklortiazid",
+                "gren": "142f0483-c4ca-4e90-99f7-acc018ba4886",
+                "grenstatus": "klar",
+                "status": "venter_godkjenning"
+              }
+            ],
+            "blokkert": [
+              {
+                "stoff": "metamfetamin",
+                "blokkeringer": [
+                  {
+                    "kode": "uten_fagside",
+                    "grunn": "Stoffet har ingen publisert fagside å kuratere.",
+                    "kl": "2026-10-14T04:50:43.758Z",
+                    "kilde": "system"
+                  }
+                ]
+              },
+              {
+                "stoff": "okskarbazepin",
+                "blokkeringer": [
+                  {
+                    "kode": "agent",
+                    "grunn": "Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.",
+                    "kl": "2026-10-17T14:52:49.441Z",
+                    "kilde": "agent"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "besvart_commit": null,
+      "sist_brukt_kl": "2026-12-07T17:03:59.911Z"
     }
   }
 }
