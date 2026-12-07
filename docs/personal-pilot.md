@@ -624,8 +624,9 @@ gjenbrukes i personvernerklæringen (#671).
 >   statusene dine, hvilke vakter du kan ta og din relative vaktbelastning
 >   (ikke stillingsprosent), og en logg over endringer. Statusene og
 >   aktivitetene oppbevares i 24 måneder, loggene i 12. Slutter du i
->   fagmiljøet eller sletter kontoen, fjernes alt fremover, og navnet ditt
->   fjernes fra det som står igjen.
+>   fagmiljøet, fjernes det som gjelder fremover, og det som gjaldt frem til
+>   da, står til oppbevaringstiden er ute. Sletter du kontoen, fjernes i
+>   tillegg navnet ditt fra det som står igjen.
 > - **Varsler** på telefonen viser bare «Du har et nytt varsel», og du
 >   velger selv om du vil ha dem.
 > - **Spørsmål, innsyn eller retting:** ta kontakt med [Peder, som er
