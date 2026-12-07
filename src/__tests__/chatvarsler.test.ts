@@ -12,7 +12,7 @@ import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createHmac } from 'node:crypto'
 import { CHATADRESSE, chatvarselinnhold, erPushtjeneste } from '@delt/chatvarsel'
-import { FAST_VARSEL } from '@delt/enhetsvarsel'
+import { FAST_VARSEL, NETTLESERE_UTEN_GRUNNLAG, utenGrunnlag } from '@delt/enhetsvarsel'
 import {
   chatvarselemne,
   EMNENOKKEL_MIN_BYTE,
@@ -695,7 +695,7 @@ describe('innholdet i varselet', () => {
 
   it.each([
     ['https://fcm.googleapis.com/fcm/send/abc', true],
-    ['https://updates.push.services.mozilla.com/wpush/v2/abc', true],
+    ['https://updates.push.services.mozilla.com/wpush/v2/abc', false],
     ['https://web.push.apple.com/abc', true],
     ['https://wns2-par02p.notify.windows.com/w/?token=abc', true],
     ['http://fcm.googleapis.com/fcm/send/abc', false],
@@ -707,5 +707,19 @@ describe('innholdet i varselet', () => {
     ['ikke en adresse', false],
   ])('%s er en push-tjeneste: %s', (endepunkt, svar) => {
     expect(erPushtjeneste(endepunkt)).toBe(svar)
+  })
+
+  it.each([
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0', true],
+    ['Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0', true],
+    ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36', false],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 Edg/140.0', false],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', false],
+  ])('%s bruker en push-tjeneste uten grunnlag: %s', (brukeragent, svar) => {
+    expect(utenGrunnlag(brukeragent)).toBe(svar)
+  })
+
+  it('sender ikke til en push-tjeneste uten grunnlag', () => {
+    for (const n of NETTLESERE_UTEN_GRUNNLAG) expect(erPushtjeneste(`https://updates.${n.tjeneste}/wpush/v2/abc`)).toBe(false)
   })
 })

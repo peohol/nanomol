@@ -22,7 +22,7 @@ Ingen avtaledokumenter eller reelle personopplysninger ligger i repoet.
 | Supabase | Ja: database, innlogging, filer, serverfunksjoner | **Gjelder** | Ingenting |
 | Vercel | Ja: leverer appen, regner ut vaktforslagene | **Gjelder** (Pro-planen) | Ingenting, men ikke gå ned til Hobby (§6) |
 | Resend | Ja: sender engangskodene | **Gjelder** | Ingenting |
-| Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Mottakere, ikke databehandlere; ingen avtale trengs | Firefox er uavklart (§2.4, §5) |
+| Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Mottakere, ikke databehandlere; ingen avtale trengs | Varsler i Firefox er slått av (§2.4, §5) |
 | Anthropic (Claude, KI-agentene) | **Nei**, når regelen i §3 følges | Trengs ikke | Regelen i §3 vedtatt |
 | OpenAI (ChatGPT, Codex) | Nei: ser bare det offentlige repoet | Trengs ikke | Ingenting |
 | GitHub | Nei: kode og nattjobber som bare teller | Trengs ikke | Ingenting |
@@ -122,13 +122,14 @@ signeres og ingenting koster noe.
   | Chrome, Edge og Android (`fcm.googleapis.com`) | Google LLC, USA | DPF (art. 45); Google er sertifisert ([Google](https://policies.google.com/privacy/frameworks)) |
   | Eldre Edge (WNS) | Microsoft, USA | DPF (art. 45) |
   | Safari, iPhone og iPad | Apple Distribution International, Irland, er behandlingsansvarlig for brukere i EØS ([Apple](https://www.apple.com/legal/privacy/en-ww/)) | Ingen overføring fra Nanomol; Apples egne overføringer skjer etter EUs standardavtaler |
-  | Firefox | Mozilla Corporation, USA | **Uavklart:** Mozilla bruker standardavtaler for egne overføringer, men er ikke funnet DPF-sertifisert, og Nanomol har ingen avtale med Mozilla |
+  | Firefox | Mozilla Corporation, USA | **Ikke noe dokumentert grunnlag:** Mozilla bruker standardavtaler for egne overføringer, men er ikke funnet DPF-sertifisert, og Nanomol har ingen avtale med Mozilla. Derfor tilbyr appen ikke varsler i Firefox, og serveren sender ikke dit ([chatvarsler.md](chatvarsler.md)) |
 
   Per 7.12.2026 finnes det ett abonnement på varsler i produksjonen, og det
   går gjennom Google (samletall per tjeneste, uten personer).
 - **Vurdering:** varslene er frivillige per enhet, innholdet er kryptert og
   nøytralt, og emnet er ugjennomsiktig. For Google, Microsoft og Apple er
-  grunnlaget på plass. For Firefox er det uavklart (§5). Varsler med innhold
+  grunnlaget på plass. Firefox får ingen varsler før Mozilla er avklart
+  (§5); ingen bruker varsler i Firefox i dag. Varsler med innhold
   (for eksempel «Vakt 1 i morgen», #691) krever en ny vurdering.
 
 ### 2.5 Anthropic (Claude) og OpenAI (ChatGPT og Codex)
@@ -260,9 +261,9 @@ Venter på Peders bekreftelse (lagt til etter kontrollen 7.12.2026):
 3. **Den utvidede overføringsvurderingen** (§2.1, §2.4 og §4): Supabase i
    Singapore og USA, og push-tjenestene som mottakere.
 4. **Varslene i Firefox** (§2.4): overføringen til Mozilla har ikke noe
-   dokumentert grunnlag. Anbefalingen er at appen ikke tilbyr varsler i
-   Firefox før det er avklart; det koster ingenting, og de andre nettleserne
-   er uberørt.
+   dokumentert grunnlag. Anbefalt og bygd i denne PR-en: appen tilbyr ikke
+   varsler i Firefox før det er avklart; det koster ingenting, og de andre
+   nettleserne er uberørt.
 
 Når 3 og 4 er avgjort, er forutsetningen i
 [personal-pilot.md](personal-pilot.md) §2.4, nr. 10 oppfylt.

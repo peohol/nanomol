@@ -23,6 +23,7 @@
  * Nettleseren nås bare gjennom `Enhetsavhengigheter`, så logikken kan prøves
  * uten en ekte nettleser.
  */
+import { utenGrunnlag } from '@delt/enhetsvarsel'
 import { AnnenKonto } from '../auth/annenkonto'
 
 /** Hvordan det står til med varslene på enheten. */
@@ -308,9 +309,11 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
    * Lås og lager: uten dem kan ikke fanene vite hvem abonnementet hører til,
    * eller holde seg unna hverandre. Da kan varsler ikke slås på, og et
    * abonnement som står, hører ikke til noen: det avsluttes, og
-   * innloggingssiden og varselinnstillingene sier fra om det til da.
+   * innloggingssiden og varselinnstillingene sier fra om det til da. Det
+   * samme gjelder en nettleser hvis push-tjeneste ikke har et dokumentert
+   * grunnlag for overføringen (`utenGrunnlag`, docs/databehandlere.md §2.4).
    */
-  const kanStyres = () => avh.laas !== null && avh.lager !== null
+  const kanStyres = () => avh.laas !== null && avh.lager !== null && !utenGrunnlag(navigator.userAgent)
   const stottes = () => harPush() && kanStyres()
 
   const FORSENT = Symbol('forsent')

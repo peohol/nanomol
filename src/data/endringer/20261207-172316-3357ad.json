@@ -2,11 +2,14 @@
   "id": "20261207-172316-3357ad",
   "semver": "patch",
   "opprettet": "2026-12-07T17:23:16Z",
-  "sammendrag": "Leverandøravtalene og overføringene for plattformen kartlagt",
-  "typer": ["Funksjonalitet"],
+  "sammendrag": "Leverandøravtalene og overføringene kartlagt, og varsler tilbys ikke i Firefox",
+  "typer": [
+    "Funksjonalitet"
+  ],
   "omfang": "Minimalt omfang",
   "utenVarsel": true,
   "punkter": [
-    "Ingen endring i appen. Styringsdokumentene sier nå hvilke databehandleravtaler som gjelder hos leverandørene, på hvilket grunnlag opplysninger kan behandles utenfor EU/EØS, og at KI-agentene ikke henter reelle personopplysninger fra produksjonen."
+    "Styringsdokumentene sier nå hvilke databehandleravtaler som gjelder hos leverandørene, på hvilket grunnlag opplysninger kan behandles utenfor EU/EØS, og at KI-agentene ikke henter reelle personopplysninger fra produksjonen.",
+    "Varsler på enheten tilbys ikke lenger i Firefox, fordi overføringen til Firefox' varseltjeneste mangler et dokumentert grunnlag. Andre nettlesere er uberørt."
   ]
 }

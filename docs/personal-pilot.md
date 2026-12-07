@@ -687,7 +687,7 @@ behandlingsgrunnlaget og vurderingen av personvernkonsekvenser under.
 [databehandlere.md](databehandlere.md) (7.12.2026). For kalenderen: Supabases
 og Vercels databehandleravtaler gjelder alt (Vercel fordi kontoen har
 Pro-planen), push-tjenestene er mottakere av krypterte, nøytrale varsler
-(Firefox er uavklart), og
+(ikke i Firefox), og
 KI-agentene henter ikke kalenderdata, så det trengs ingen avtale med
 leverandørene av dem. Ingen nye avtaler må inngås. Status for bekreftelsen:
 [databehandlere.md](databehandlere.md) §5 (§2.4, nr. 10). Ingen avtaledokumenter legges
