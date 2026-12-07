@@ -250,7 +250,7 @@ describe('arbeidsoppgaven i PR-beskrivelsen', () => {
   })
 })
 
-describe('vurderingen av en PR (etter overgangen)', () => {
+describe('vurderingen av en PR (ny ordning)', () => {
   it('Peder i Dev: grønn uten assignee på PR-en; ansvarlig og kontrollør utledes fra Issue-et', () => {
     const v = vurderHele()
     expect(v).toMatchObject({ ok: true, overgang: false, feil: [], advarsler: [] })
@@ -348,6 +348,52 @@ describe('vurderingen av en PR (etter overgangen)', () => {
     expect(v.ok).toBe(false)
     expect(v.feil).toHaveLength(2)
     expect(v.melding.split('\n')).toHaveLength(2)
+  })
+})
+
+describe('den gamle ordningen i overgangen (etiketten «Til ChatGPT-kontroll – ikke merge»)', () => {
+  const GAMMEL = 'Til ChatGPT-kontroll – ikke merge'
+  const gammel = (felt: Parameters<typeof pr>[0] = {}) => pr({ etiketter: ['ansvar:dev', GAMMEL], ansvarlige: ['peohol'], ...felt })
+
+  it('står i regelfila, så avviklingen bare er å fjerne den derfra', () => {
+    expect((REGELFIL as unknown as { ansvarligPaPr: string[] }).ansvarligPaPr).toEqual([GAMMEL])
+    expect(() => lesRegler(JSON.stringify({ prosjekter: { 'ansvar:dev': oppforing('Nanomol Dev') }, systemarkitekter: { peohol: 'Peder' }, ansvarligPaPr: 'feil' }))).toThrow(/ansvarligPaPr/)
+  })
+
+  it('en ordinær ny PR uten etiketten trenger ingen assignee', () => {
+    expect(vurderHele(pr({ ansvarlige: [] })).ok).toBe(true)
+  })
+
+  it('grønn med den samme ene ansvarlige på PR-en og Issue-et, og sier at ChatGPT kontrollerer', () => {
+    const v = vurderHele(gammel())
+    expect(v).toMatchObject({ ok: true, feil: [] })
+    expect(v.melding).toContain('etter den gamle ordningen av ChatGPT-prosjektet Nanomol Dev hos Peder')
+    expect(vurderHele(gammel({ ansvarlige: ['hagelien'] }), saker({ 477: sak({ ansvarlige: ['hagelien'] }) })).ok).toBe(true)
+  })
+
+  it('rød når assignee mangler på PR-en, også i en reserveoverlevering', () => {
+    const v = vurderHele(gammel({ ansvarlige: [] }))
+    expect(v.ok).toBe(false)
+    expect(v.feil).toEqual([expect.stringMatching(new RegExp(`^PR-en har etiketten «${GAMMEL}» og kontrolleres etter den gamle ordningen[\\s\\S]*PR-en har ingen ansvarlig`))])
+  })
+
+  it('rød ved flere, ukjente eller motstridende assignees på PR-en', () => {
+    expect(vurderHele(gammel({ ansvarlige: ['peohol', 'hagelien'] })).feil).toEqual([expect.stringContaining('PR-en har 2 ansvarlige')])
+    expect(vurderHele(gammel({ ansvarlige: ['maxhag'] })).feil).toEqual([expect.stringContaining('maxhag er ikke en av systemarkitektene')])
+    const motstrid = vurderHele(gammel({ ansvarlige: ['hagelien'] }))
+    expect(motstrid.ok).toBe(false)
+    expect(motstrid.feil).toEqual([expect.stringContaining('PR-en er tildelt hagelien, men Issue-et peohol')])
+  })
+
+  it('en overføring i den gamle ordningen krever at begge endres', () => {
+    const bareIssue = vurderHele(gammel(), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
+    expect(bareIssue.ok).toBe(false)
+    expect(bareIssue.feil[0]).toContain('ved en overføring endres begge')
+    expect(vurderHele(gammel({ ansvarlige: ['hagelien'] }), saker({ 477: sak({ ansvarlige: ['hagelien'] }) })).ok).toBe(true)
+  })
+
+  it('etiketten gjenkjennes uavhengig av store og små bokstaver, som i GitHub', () => {
+    expect(vurderHele(gammel({ etiketter: ['ansvar:dev', GAMMEL.toUpperCase()], ansvarlige: [] })).ok).toBe(false)
   })
 })
 
@@ -1072,14 +1118,22 @@ describe('dokumentene sier det samme', () => {
 
   it('kontrollstandarden er modellnøytral og har slaids-mandatets beslutninger, terskel og sammenslåingsvilkår', () => {
     expect(standard).toMatch(/^# PR-kontrollstandard$/m)
-    expect(standard).not.toMatch(/ChatGPT/)
+    // Bare den gamle ordningens etikett nevnes, for å holde PR-ene med den utenfor.
+    expect(standard.replaceAll('Til ChatGPT-kontroll – ikke merge', '')).not.toMatch(/ChatGPT/)
     for (const del of ['**Retting nødvendig:**', '**Avventer:**', '**Godkjent og klar til sammenslåing:**', '**Avklaring nødvendig:**', '## 5. Terskel for funn', '## 7. Vilkår for sammenslåing']) expect(standard).toContain(del)
     const flat = standard.replace(/\s+/g, ' ')
     for (const del of ['bundet til den kontrollerte SHA-en', 'med squash', '«Prosjektansvar»', '«Migrasjoner, tester og bygg»', 'Bruk ikke forhåndsaktivert automatisk sammenslåing', 'to rettingsrunder', 'Lavt brukertall er ikke et argument', 'destruktiv-godkjent', 'utrullingen på `main` ble grønn']) expect(flat).toContain(del)
-    // Den gamle fila er bare en peker i overgangen.
-    const gammel = les('docs/chatgpt-pr-kontrollstandard.md')
-    expect(gammel).toContain('(pr-kontrollstandard.md)')
-    expect(gammel.length).toBeLessThan(600)
+  })
+
+  it('overgangen: ChatGPT beholder sitt gamle mandat bare for PR-er med etiketten, og regelsettet er en sperre', () => {
+    const gammel = les('docs/chatgpt-pr-kontrollstandard.md').replace(/^> /gm, '').replace(/\s+/g, ' ')
+    expect(gammel).toMatch(/^# ChatGPT – fast standard for PR-kontroll/)
+    for (const del of ['bare for PR-er som har etiketten **«Til ChatGPT-kontroll – ikke merge»**', 'En PR uten den etiketten kontrolleres av PR-kontrolløren', '«Tilbakemelding fra ChatGPT»', '(pr-kontrollstandard.md)', 'Fila fjernes når overgangen er avsluttet']) expect(gammel).toContain(del)
+    const overgang = ansvar.split('## 10. Overgang fra ChatGPT-kontroll')[1]!.split(/^## 11\./m)[0]!.replace(/\s+/g, ' ')
+    for (const del of ['**Sperre: regelsettet først.**', 'krever både «Prosjektansvar» og «Migrasjoner, tester og bygg»', 'den samme ene ansvarlige som assignee på både Issue-et og PR-en', 'sin gamle identifikasjon («Tilbakemelding fra ChatGPT»)', 'gjelder bare PR-kontrolløren i Claude', '**Reserve: fra PR-kontrolløren til ChatGPT.**', 'setter etiketten og Issue-ets ansvarlige som assignee på PR-en', 'slår ikke sammen', '**Overføring under den gamle ordningen:** assignee endres på Issue-et og PR-en', '`ansvarligPaPr`']) expect(overgang).toContain(del)
+    const ibruk = les('docs/prosjektinstrukser.md').split('## Ibruktaking')[1]!.replace(/\s+/g, ' ')
+    expect(ibruk).toMatch(/2\. Bekreft fra GitHub at regelsettet «Påkrevde kontroller på main» er aktivt[^.]*«Prosjektansvar» og «Migrasjoner, tester og bygg»/)
+    expect(standard.replace(/\s+/g, ' ')).toContain('Bekreft fra GitHub at regelsettet «Påkrevde kontroller på main» er aktivt')
   })
 
   it('bevarer blindkontrollen i Nanomol Fag, skiller PR-kontrolløren fra Kontrolløren og bevarer Peders myndighet', () => {
@@ -1108,7 +1162,7 @@ describe('dokumentene sier det samme', () => {
   it('beholder overgangen til ChatGPT-kontrollen er avviklet, uten dobbel kontroll', () => {
     const flat = ansvar.replace(/\s+/g, ' ')
     expect(ansvar).toMatch(/^## 10\. Overgang fra ChatGPT-kontroll$/m)
-    for (const del of ['ChatGPT kontrollerer i overgangen bare PR-er med etiketten «Til ChatGPT-kontroll – ikke merge»', 'Ingen PR gir seg selv nye fullmakter', 'hos hver systemarkitekt']) expect(flat).toContain(del)
+    for (const del of ['ChatGPT kontrollerer bare PR-er med etiketten, og PR-kontrolløren i Claude bare PR-er uten den', 'Ingen PR gir seg selv nye fullmakter', 'hos hver systemarkitekt']) expect(flat).toContain(del)
   })
 
   it('beskriver hvordan et nytt prosjekt legges til, og at skjæringstidspunktet står fast', () => {

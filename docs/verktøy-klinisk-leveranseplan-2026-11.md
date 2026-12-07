@@ -95,7 +95,7 @@ Start én **koordinatortråd** som oppretter/delegerer **reelle parallelle prosj
 - [ ] PR-kontrolløren har kontrollert siste head ([prosjektansvar.md](prosjektansvar.md) §6). **Arbeidstråden slår aldri sammen PR-er, og ingen PR slås sammen uten denne kontrollen.**
 - [ ] Koordinator oppdaterer denne ene statusoversikten ved godkjent merge og viser faktisk klinisk gevinst, ikke bare antall PR-er.
 
-For rene tekniske endringer er klinisk substanskontroll ikke nødvendig, men ChatGPT skal fortsatt kontrollere PR-ene før merge slik prosjektet tidligere har bestemt.
+For rene tekniske endringer er klinisk substanskontroll ikke nødvendig, men hver PR skal fortsatt ha uavhengig PR-kontroll før merge: av PR-kontrolløren i Claude-prosjektet etter [pr-kontrollstandard.md](pr-kontrollstandard.md), eller av ChatGPT så lenge overgangsregelen i [prosjektansvar.md](prosjektansvar.md) §10 sier det.
 
 ## 8. Måling, prioritering og ferdigmelding
 
@@ -113,7 +113,7 @@ Bruk både full dekningsnevner (inkludert dagens 23/506/1 122) **og** en separat
 
 **Ferdigmelding av første nyttige leveranse:** K1–K4 har oppfylt målbare, klinisk vurderte eksempler, og de er prøvd gjennom appen. **Ferdigmelding av prosjektets opprinnelige brede ambisjon:** vesentlig bredere dokumentert dekning, beslutning om rettigheter og eksplisitt oversikt over legitimt ikke-støttede kombinasjoner. Ingen av disse ferdigmeldingene kan gjøres på grunnlag av CI, kildearkiv eller PR-antall alene.
 
-**Hvem gjør hva:** Claude Code utfører undersøkelser, kode, tester, integrasjon, kjøringer og PR-er. ChatGPT gjennomfører uavhengige kliniske kontroller og PR-kontroller **når brukeren ber om det**; den kjører ikke fortløpende i bakgrunnen. Peder trenger bare å ta stilling til reelle prinsipielle kliniske valg, rettighets-/avtalespørsmål og beslutning om åpning for ordinære brukere. Ingen nye betalte tjenester forutsettes.
+**Hvem gjør hva:** Claude Code utfører undersøkelser, kode, tester, integrasjon, kjøringer og PR-er. ChatGPT gjennomfører uavhengige kliniske kontroller **når brukeren ber om det**; den kjører ikke fortløpende i bakgrunnen. PR-kontrollen følger [prosjektansvar.md](prosjektansvar.md) §6 og overgangsregelen i §10. Peder trenger bare å ta stilling til reelle prinsipielle kliniske valg, rettighets-/avtalespørsmål og beslutning om åpning for ordinære brukere. Ingen nye betalte tjenester forutsettes.
 
 ## 9. Startordre
 

@@ -101,7 +101,9 @@ ansvarlig; selvstendige deler med ulike ansvarlige deles i egne Issues.
 assignee på Issue-et og skriver en kort kommentar der om hvem som overtok og
 hvorfor. De åpne PR-ene følger med og kontrolleres i sin helhet på nytt av den
 nye ansvarliges PR-kontrollør på gjeldende HEAD; vurderinger fra den andres
-prosjekt gjelder ikke.
+prosjekt gjelder ikke. Den forrige ansvarliges PR-kontrollør avslutter med en
+kort kommentar om at kontrollen er overtatt, og slår ikke sammen. I overgangen
+endres også assignee på PR-er med den gamle ordningens etikett (§10).
 
 **Myndighet.** Å være ansvarlig for et Issue er en arbeidsrolle i
 utviklingen, ikke appens systemarkitektrolle og ingen overføring av
@@ -230,7 +232,9 @@ informasjonsutveksling.
    Arbeidstråden setter den når PR-en opprettes. En statusetikett som
    `status:pauset` (§5) kommer i tillegg og teller ikke som prosjektetikett.
 2. **Ingen krav om assignee på PR-en.** Den ansvarlige er assignee på Issue-et
-   (§3). En assignee på PR-en er tillatt, men teller ikke.
+   (§3). En assignee på PR-en er tillatt, men teller ikke. Unntak i overgangen:
+   en PR med etiketten «Til ChatGPT-kontroll – ikke merge» skal ha den samme
+   ene ansvarlige som assignee også på PR-en (§10).
 3. **PR-beskrivelsen** følger malen (`.github/pull_request_template.md`): øverst
    et kort sammendrag i enkelt språk for mennesker (hva som er gjort, hvorfor, og
    om en menneskelig systemarkitekt må ta stilling til noe), deretter
@@ -243,7 +247,8 @@ informasjonsutveksling.
    består bare når PR-en har nøyaktig én gyldig prosjektetikett og viser til
    minst ett Issue under «Arbeidsoppgave», og hvert av dem har den samme
    etiketten og nøyaktig én assignee blant systemarkitektene, den samme for
-   alle. Den feiler også så lenge PR-en eller et av disse Issue-ene har en
+   alle (i overgangen også på PR-en, punkt 2). Den feiler også så lenge PR-en
+   eller et av disse Issue-ene har en
    sperrende statusetikett (i dag `status:pauset`, §5), uansett når PR-en ble
    opprettet. Ellers feiler den med en kort forklaring av hva som må rettes.
    Den kontrollerer bare merkingen, ikke om den er riktig, og ikke hvem som
@@ -415,23 +420,47 @@ Et nytt prosjekt er en oppgave til Nanomol Dev, i én PR:
 
 Midlertidig, til den nye ordningen er verifisert hos begge systemarkitektene
 (Issue #766). Avsnittet fjernes da sammen med etiketten «Til ChatGPT-kontroll –
-ikke merge».
+ikke merge», `ansvarligPaPr` i `.github/prosjektansvar.json` og
+[chatgpt-pr-kontrollstandard.md](chatgpt-pr-kontrollstandard.md).
 
+- **Sperre: regelsettet først.** Ingen tar den nye ordningen i bruk, og ingen
+  PR-kontrollør slår sammen, før det er bekreftet at regelsettet
+  «Påkrevde kontroller på main» er aktivt for `main`, krever både
+  «Prosjektansvar» og «Migrasjoner, tester og bygg», og ikke har unntak
+  (§6, punkt 8). Koordinatoren bekrefter det ved «Ibruktaking», og
+  PR-kontrolløren før hver sammenslåing
+  ([pr-kontrollstandard.md](pr-kontrollstandard.md) §7). Er det svekket, brukes
+  den gamle ordningen, og systemarkitekten får beskjed i én setning.
 - **Når den nye ordningen gjelder.** I et Claude-prosjekt gjelder
   PR-kontrolløren (§4, §6) fra prosjektinstruksen er den ene setningen i
   [prosjektinstrukser.md](prosjektinstrukser.md) og koordinatoren har gjort
-  «Ibruktaking» der. Før det følger prosjektets PR-er den gamle ordningen:
-  etiketten «Til ChatGPT-kontroll – ikke merge», den ansvarlige også som
-  assignee på PR-en, og ChatGPT-prosjektet til den ansvarlige kontrollerer og
-  slår sammen etter [pr-kontrollstandard.md](pr-kontrollstandard.md).
-- **Ingen dobbel kontroll.** ChatGPT kontrollerer i overgangen bare PR-er med
-  etiketten «Til ChatGPT-kontroll – ikke merge». En PR uten den kontrolleres av
-  PR-kontrolløren i Claude, og ChatGPT gjør ingenting med den med mindre
-  systemarkitekten ber om en stikkprøve etter sammenslåing.
-- **Reserve.** Svikter den nye flyten for en PR, kan koordinatoren gi den
-  etiketten og si til systemarkitekten i én setning at ChatGPT må ta den. Bare
-  én av dem kontrollerer en PR om gangen, og ingen PR blir ukontrollert på
-  grunn av overgangen.
+  «Ibruktaking» der, med sperren over oppfylt.
+- **Den gamle ordningen.** Før det, og for PR-er som flyttes tilbake (under),
+  har PR-en etiketten «Til ChatGPT-kontroll – ikke merge» og den samme ene
+  ansvarlige som assignee på både Issue-et og PR-en. «Prosjektansvar» krever
+  det (§6, punkt 2 og 4). ChatGPT-prosjektet til den ansvarlige kontrollerer og
+  slår sammen etter [chatgpt-pr-kontrollstandard.md](chatgpt-pr-kontrollstandard.md),
+  med sitt gamle mandat, sin gamle identifikasjon («Tilbakemelding fra
+  ChatGPT») og den systemarkitekten ChatGPT-prosjektets instruks oppgir. Den nye
+  standardens regler om roller og kommentarer gjelder bare PR-kontrolløren i
+  Claude.
+- **Ingen dobbel kontroll.** ChatGPT kontrollerer bare PR-er med etiketten, og
+  PR-kontrolløren i Claude bare PR-er uten den. Bare én av dem har en PR om
+  gangen, og ingen PR blir ukontrollert på grunn av overgangen.
+- **Fra ChatGPT til PR-kontrolløren** («Ibruktaking», steg 5): koordinatoren
+  fjerner etiketten, skriver en kort kommentar i PR-en om at kontrollen er
+  flyttet, og starter en PR-kontrollør, som kontrollerer i sin helhet på
+  gjeldende HEAD. Er systemarkitekten midt i en ChatGPT-runde, fullføres den
+  der i stedet, og etiketten blir stående.
+- **Reserve: fra PR-kontrolløren til ChatGPT.** Svikter den nye flyten for en
+  PR, ber koordinatoren PR-kontrolløren avslutte; den skriver en kort kommentar
+  om at kontrollen er overlatt til ChatGPT, og slår ikke sammen. Koordinatoren
+  setter etiketten og Issue-ets ansvarlige som assignee på PR-en, ser at
+  «Prosjektansvar» blir grønn, og sier til systemarkitekten i én setning at
+  ChatGPT må ta PR-en.
+- **Overføring under den gamle ordningen:** assignee endres på Issue-et og
+  PR-en, med kommentar (§3). Den forrige ansvarliges kontroll er da avsluttet,
+  og den nye ansvarliges ChatGPT-prosjekt kontrollerer i sin helhet på nytt.
 - **Ingen PR gir seg selv nye fullmakter.** PR-en som innfører ordningen,
   kontrolleres og slås sammen i den gamle.
 - **Avvikling** skjer når minst én ordinær PR hos hver systemarkitekt har gått

@@ -68,25 +68,32 @@ Steg for koordinatoren, én gang per prosjekt:
 1. Kontroller at prosjektinstruksen er setningen for dette prosjektet over. Er
    den ikke det, si til systemarkitekten hvilken setning som skal limes inn (i
    en egen kodeblokk), og stopp her.
-2. Les `AGENTS.md`, prosjektfila, [prosjektansvar.md](prosjektansvar.md) og
+2. Bekreft fra GitHub at regelsettet «Påkrevde kontroller på main» er aktivt
+   for `main`, krever både «Prosjektansvar» og «Migrasjoner, tester og bygg»,
+   og ikke har unntak ([prosjektansvar.md](prosjektansvar.md) §10). Er det
+   ikke slik, fortsetter den gamle ordningen: si det til systemarkitekten i én
+   setning, og stopp her.
+3. Les `AGENTS.md`, prosjektfila, [prosjektansvar.md](prosjektansvar.md) og
    [pr-kontrollstandard.md](pr-kontrollstandard.md) fra `main`.
-3. Rydd prosjektminnet: fjern eller rett notater som sier at ChatGPT
+4. Rydd prosjektminnet: fjern eller rett notater som sier at ChatGPT
    kontrollerer eller slår sammen, at Claude aldri slår sammen, at PR-er merkes
    «Til ChatGPT-kontroll – ikke merge», at PR-en må ha assignee, eller som
    gjentar regler som nå står i repoet. Lagre at prosjektet bruker
    PR-kontrollør fra i dag, og at instruksene står i `docs/prosjekter/`.
    Fagvurderinger og andre opplysninger som ikke gjelder arbeidsflyten, røres
    ikke.
-4. Gå gjennom prosjektets åpne PR-er (prosjektets etikett, Issue tildelt
+5. Gå gjennom prosjektets åpne PR-er (prosjektets etikett, Issue tildelt
    prosjektets systemarkitekt). Pausede PR-er står urørt. For hver av de andre:
-   fjern etiketten «Til ChatGPT-kontroll – ikke merge» hvis den har den, og
-   start en PR-kontrollør etter [prosjektansvar.md](prosjektansvar.md) §6, punkt
-   7, når PR-en er klar til kontroll. Er en PR midt i en ChatGPT-runde der
+   fjern etiketten «Til ChatGPT-kontroll – ikke merge» hvis den har den, skriv
+   en kort kommentar i PR-en om at kontrollen er flyttet, og start en
+   PR-kontrollør etter [prosjektansvar.md](prosjektansvar.md) §6, punkt 7, når
+   PR-en er klar til kontroll. Er en PR midt i en ChatGPT-runde der
    systemarkitekten selv venter på ChatGPT, kan den fullføres der i stedet; da
-   beholder den etiketten.
-5. Gi arbeidstrådene som er i gang, beskjed om at instruksene er nye, og at de
+   beholder den etiketten og assignee-en ([prosjektansvar.md](prosjektansvar.md)
+   §10).
+6. Gi arbeidstrådene som er i gang, beskjed om at instruksene er nye, og at de
    skal lese dem fra `main` før neste steg.
-6. Svar systemarkitekten kort: at ordningen er tatt i bruk, og hvilke PR-er som
+7. Svar systemarkitekten kort: at ordningen er tatt i bruk, og hvilke PR-er som
    er flyttet til PR-kontrolløren.
 
 Så lenge overgangen varer, gjelder også [prosjektansvar.md](prosjektansvar.md)
