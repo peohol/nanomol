@@ -33,6 +33,10 @@
  * `<kopi>.sig`, og `gjenopprett` kontrollerer den mot `--avsender` før noe i
  * kopien åpnes. `signeringsnokler` lager et nytt par.
  *
+ * `natt` tar kopien av produksjonen bare på den midlertidige maskinen hos
+ * Vercel i Stockholm (`src/drift/sikkerhetskopi/stockholm.ts`); i GitHub ber
+ * den appens endepunkt lage maskinen og viser loggen derfra.
+ *
  * `--db-url` for `ta` må være en direkte tilkobling eller en tilkobling i
  * sesjonsmodus, fordi kopipunktet holdes i én åpen transaksjon. `pg_dump` må
  * ha minst serverens hovedversjon; ellers settes `KOPI_PG_BILDE` til et
@@ -48,7 +52,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Stopp, gjenopprett, lagReferanse, lesReferanse, summerAv, taKopi } from '../src/drift/sikkerhetskopi/kopi'
-import { LAGER, NOKKELBYTTE, PRODUKSJONSKOPI_PA } from '../src/drift/sikkerhetskopi/drift'
+import { I_STOCKHOLM, LAGER, NOKKELBYTTE, PRODUKSJONSKOPI_PA } from '../src/drift/sikkerhetskopi/drift'
+import { kjorIStockholm, lastHemmeligheter } from '../src/drift/sikkerhetskopi/stockholmJobb'
 import { byttNokkel, bytterapport } from '../src/drift/sikkerhetskopi/nokkelbytte'
 import { forbruk, hentKopi, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
 import { kjorNatt, lesMottakere, rapporttekst } from '../src/drift/sikkerhetskopi/natt'
@@ -126,6 +131,8 @@ const DRIFTSKOMMANDOER = new Set(['kontroll', 'natt', 'tilsyn', 'nokkelbytte'])
 async function main(argv: string[]): Promise<void> {
   const [kommando, ...resten] = argv
   if (DRIFTSKOMMANDOER.has(kommando ?? '')) aktiverTryggLogg()
+  // På maskinen i Stockholm: hemmelighetene fra fila endepunktet la der (`stockholm.ts`).
+  if (process.env[I_STOCKHOLM] === 'stockholm') lastHemmeligheter()
   if (kommando === 'signeringsnokler') {
     const ut = ett('ut', resten)
     const privat = join(ut, 'signering.privat.pem')
@@ -179,14 +186,32 @@ async function main(argv: string[]): Promise<void> {
       skriv('Kopiering av produksjonen er ikke slått på (PRODUKSJONSKOPI_PA i src/drift/sikkerhetskopi/drift.ts). Bare lageret kontrolleres.')
       return kontroll()
     }
+    if (process.env[I_STOCKHOLM] !== 'stockholm') {
+      // Kopien av produksjonen lages aldri på GitHubs maskiner, bare på maskinen i Stockholm
+      // (docs/sikkerhetskopi-personvern.md). Her bygges bare referansen, en ren Supabase uten data, som trenger Docker.
+      settTrinn('prosjektet')
+      const { versjoner } = await apneProsjekt()
+      settTrinn('referansen')
+      const referanse = lagReferanseMedVersjoner(versjoner)
+      settTrinn('maskinen i Stockholm')
+      skriv('Kopien lages på en midlertidig maskin hos Vercel i Stockholm. Loggen derfra:')
+      const logg: string[] = []
+      const utgang = await kjorIStockholm({ referanse, linje: (l) => (logg.push(l), skriv(`  ${l}`)) })
+      const rapport = logg.findIndex((l) => l.startsWith('## '))
+      if (rapport !== -1) oppsummer(logg.slice(rapport).join('\n'))
+      if (utgang !== 0) throw new OffentligStopp(`Kopien i Stockholm feilet (utgangskode ${utgang}); se loggen over.`)
+      return
+    }
     const mottakere = lesMottakere(fraMiljo('KOPI_MOTTAKERE', 'de offentlige age-nøklene'))
     const privat = signeringsnokkel()
     const { s3 } = await apneLager()
     settTrinn('prosjektet')
     const prosjekt = await apneProsjekt()
     settTrinn('referansen')
-    // Referansen bygges før databaserollen lages: den bygges synkront og kan vare lenger enn passordet.
-    const referanse = lagReferanseMedVersjoner(prosjekt.versjoner)
+    // Bygget av GitHub-jobben og sendt hit; uten fila (lokalt, med Docker) bygges den her.
+    // Den bygges før databaserollen lages: den bygges synkront og kan vare lenger enn passordet.
+    const fil = process.env.KOPI_REFERANSE_FIL
+    const referanse = fil ? lesReferanse(fil) : lagReferanseMedVersjoner(prosjekt.versjoner)
     settTrinn('databasen')
     const db = await prosjekt.apneDatabase()
     let rapport

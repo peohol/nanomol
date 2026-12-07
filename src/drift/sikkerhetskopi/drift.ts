@@ -85,3 +85,48 @@ export const NOKKELBYTTE = {
   hemmeligheter: { par: 'B2_LAGERNOKKEL', gamle: { id: 'B2_KEY_ID', nokkel: 'B2_APPLICATION_KEY' } },
   midlertidige: { id: 'B2_OPPSETT_ID', nokkel: 'B2_OPPSETT_NOKKEL', github: 'KOPI_GITHUB_TOKEN' },
 } as const
+
+/**
+ * Hvor kopien av produksjonen lages før den krypteres: en egen, midlertidig
+ * maskin hos Vercel i Stockholm (Vercel Sandbox), samme region som databasen
+ * og innenfor databehandleravtalen med Vercel (`docs/databehandlere.md`).
+ * GitHub-jobben ber bare appens endepunkt starte maskinen og leser den trygge
+ * loggen; ingen data passerer GitHub (`docs/sikkerhetskopi-personvern.md`).
+ *
+ * Maskinen henter koden fra den samme commiten på `main` som jobben kjører,
+ * og slettes når kopien er ferdig, senest etter `maksMinutter`.
+ */
+export const KJOREMILJO = {
+  adresse: 'https://nanomol.no/api/sikkerhetskopi',
+  arbeidsflyt: '.github/workflows/sikkerhetskopi.yml',
+  /** GitHub-miljøet hemmelighetene ligger i; tokenet må være utstedt for en jobb i det. */
+  miljo: 'backup',
+  region: 'arn1',
+  /** Vercels Ubuntu-bilde med Node 22 (samme hovedversjon som jobbene i GitHub), oppdatert hver natt. */
+  bilde: 'vcr.vercel.com/vercel/sandbox/node:22',
+  repo: 'https://github.com/peohol/nanomol.git',
+  /** Hovedversjonen til Postgres i produksjonen; `pg_dump` må være den samme (eller nyere). */
+  postgres: 17,
+  /** 2 vCPU og 4 GB minne. */
+  vcpuer: 2,
+  maksMinutter: 85,
+  /** Hvor ofte GitHub-jobben spør etter loggen og resultatet, i sekunder. */
+  sporIntervallSekunder: 20,
+  /** Prefikset maskinene får i navnet, etterfulgt av GitHub-kjøringen. */
+  navnPrefiks: 'sikkerhetskopi-',
+  /** Skriptet som gjør oppsettet og kopien på maskinen. */
+  skript: 'scripts/sikkerhetskopi-stockholm.sh',
+  /**
+   * Filene på maskinen: hemmelighetene (leses og slettes av kopijobben), loggen,
+   * og referansen. Referansen (en ren Supabase, uten data) bygges i GitHub-jobben,
+   * som har Docker, og sendes med (`referanse.ts`).
+   */
+  filer: { hemmeligheter: '/tmp/kopi-hemmeligheter.json', logg: '/tmp/kopi.logg', referanse: '/tmp/kopi-referanse.json' },
+  /** Største forespørsel Vercel tar imot er 4,5 MB; referansen må få plass. */
+  maksForesporselBytes: 4 * 1024 * 1024,
+  /** Det eneste jobben sender med til maskinen; alt annet i forespørselen avvises. */
+  hemmeligheter: ['B2_LAGERNOKKEL', 'B2_KEY_ID', 'B2_APPLICATION_KEY', 'KOPI_SIGNERINGSNOKKEL', 'KOPI_MOTTAKERE', 'SUPABASE_ACCESS_TOKEN'],
+} as const
+
+/** Miljøvariabelen kopijobben på maskinen i Stockholm får; uten den tar `natt` aldri en kopi av produksjonen selv. */
+export const I_STOCKHOLM = 'KOPI_KJOREMILJO'

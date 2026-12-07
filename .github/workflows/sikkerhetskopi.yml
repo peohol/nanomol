@@ -11,6 +11,13 @@
 #   kontrollen av nøkkelen og lageret med en syntetisk fil, og ingenting med
 #   produksjonsdataene.
 #
+# Selve kopien lages ikke her, men på en midlertidig maskin hos Vercel i
+# Stockholm, innenfor databehandleravtalen med Vercel
+# (docs/sikkerhetskopi-personvern.md). Jobben her ber appens endepunkt
+# (/api/sikkerhetskopi) lage maskinen, med et OIDC-token for denne
+# arbeidsflyten på main i miljøet `backup`, sender hemmelighetene med og viser
+# den trygge loggen derfra. Ingen data passerer GitHub.
+#
 # Bare koden på main kjører med hemmelighetene (miljøet `backup` er begrenset
 # til main), aldri kode fra en PR. Actions og bildet er låst til faste
 # versjoner. Ingen nøkler eller data skrives ut, og ingenting lastes opp som
@@ -46,10 +53,10 @@ jobs:
     environment: backup
     permissions:
       contents: read
+      # Bare for OIDC-tokenet maskinen i Stockholm startes med.
+      id-token: write
     env:
       MODUS: ${{ github.event.inputs.modus || (github.event.schedule == '45 6 * * *' && 'tilsyn') || 'kopi' }}
-      # pg_dump må ha minst produksjonens hovedversjon (17); bildet er låst til en fast versjon.
-      KOPI_PG_BILDE: postgres:17.7@sha256:2006493727bd5277eece187319af1ef82b4cf82cf4fc1ed00da0775b646ac2a4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,14 +69,6 @@ jobs:
 
       # Uten installasjonsskript, og før hemmelighetene er i miljøet.
       - run: npm ci --ignore-scripts
-
-      # age fra Ubuntus signerte pakkearkiv; psql for spørringene.
-      - name: Verktøyene
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq age postgresql-client
-          age --version
-          psql --version
 
       - name: Kopien
         env:
