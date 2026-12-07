@@ -1,16 +1,15 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T16:09:06.885Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T16:24:18.601Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 89 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 24 · Blokkert: 2 · Utenfor køen: 1
+Klar: 89 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 25 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **hydroklortiazid** (hydroklortiazid-0099), frist 2026-12-07T19:09:06.885Z: Grenen åpnet
+- **hydroklortiazid** (hydroklortiazid-0099), frist 2026-12-07T19:24:18.601Z: Blindfasen avsluttet, kildene lest
 
 ## Til gjennomgang
 
-- **bendroflumetiazid**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **enalapril**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert

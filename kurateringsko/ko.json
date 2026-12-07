@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T16:09:06.885Z",
+  "oppdatert_kl": "2026-12-07T16:24:18.601Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 99,
   "stoffer": {
@@ -430,8 +430,8 @@
     "bendroflumetiazid": {
       "stoff": "bendroflumetiazid",
       "navn": "Bendroflumetiazid",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -446,12 +446,22 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-07T16:21:34.847617+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-07",
+        "runde": 2,
+        "pr": null,
+        "gren": "1e8be654-255b-4dc9-9eb1-3ecddc6d7099",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "bendroflumetiazid-0098",
         "okt": "kurateringsko/okt/20261207-130238",
@@ -537,20 +547,21 @@
           "hendelse": "gren_klar",
           "oppgave": "bendroflumetiazid-0098",
           "melding": "Grenen: klar, revisjon 12, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-07T16:24:18.601Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "bendroflumetiazid-0098",
+          "melding": "Grenen: publisert, revisjon 12, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-07T16:24:18.601Z",
+          "hendelse": "publisert",
+          "oppgave": "bendroflumetiazid-0098",
+          "melding": "Kurateringsgrenen er publisert (revisjon 12)."
         }
       ],
-      "appgren": {
-        "id": "1e8be654-255b-4dc9-9eb1-3ecddc6d7099",
-        "oppgave": "bendroflumetiazid-0098",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-07",
-        "jobbgren": "kuratorjobb/bendroflumetiazid-0095",
-        "registrert_kl": "2026-12-07T16:06:23.474Z",
-        "status": "klar",
-        "revisjon": 12,
-        "kontrollrunde": 2
-      }
+      "appgren": null
     },
     "bisoprolol": {
       "stoff": "bisoprolol",
@@ -2001,6 +2012,12 @@
           "hendelse": "gren_klar",
           "oppgave": "enalapril-0097",
           "melding": "Grenen: klar, revisjon 22, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-07T16:24:18.601Z",
+          "hendelse": "gren_klar",
+          "oppgave": "enalapril-0097",
+          "melding": "Grenen: klar, revisjon 22, kontrollrunde 5."
         }
       ],
       "appgren": {
@@ -2013,7 +2030,7 @@
         "registrert_kl": "2026-12-07T15:57:41.134Z",
         "status": "klar",
         "revisjon": 22,
-        "kontrollrunde": 4
+        "kontrollrunde": 5
       }
     },
     "eplerenon": {
@@ -3290,9 +3307,9 @@
         "okt": "kurateringsko/okt/20261207-130238",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T16:07:30.984Z",
-        "fornyet_kl": "2026-12-07T16:09:06.885Z",
-        "frist_kl": "2026-12-07T19:09:06.885Z",
-        "fase": "Grenen åpnet",
+        "fornyet_kl": "2026-12-07T16:24:18.601Z",
+        "frist_kl": "2026-12-07T19:24:18.601Z",
+        "fase": "Blindfasen avsluttet, kildene lest",
         "jobbgren": "kuratorjobb/hydroklortiazid-0099",
         "kurateringsgren": "kuratering/hydroklortiazid-0099",
         "pr": null,
@@ -3338,6 +3355,13 @@
           "oppgave": "hydroklortiazid-0099",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Grenen åpnet"
+        },
+        {
+          "kl": "2026-12-07T16:24:18.601Z",
+          "hendelse": "fornyet",
+          "oppgave": "hydroklortiazid-0099",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Blindfasen avsluttet, kildene lest"
         }
       ],
       "appgren": null
@@ -8668,6 +8692,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "forny-14",
         "forny-13",
         "reserver-12",
         "fullfort-11",
@@ -8691,24 +8716,24 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-13",
-        "sha256": "3fd7ad7200c20d41cbadb3f4a39f7926970f7e29c9faeb981374098b07b76e0f",
+        "id": "forny-14",
+        "sha256": "4d3856c6a4758b862d45bd269f3480f42813dc1e13b9470f59d4740bef3a8961",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-13",
-          "foresporsel_sha256": "3fd7ad7200c20d41cbadb3f4a39f7926970f7e29c9faeb981374098b07b76e0f",
+          "foresporsel_id": "forny-14",
+          "foresporsel_sha256": "4d3856c6a4758b862d45bd269f3480f42813dc1e13b9470f59d4740bef3a8961",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av hydroklortiazid varer til 2026-12-07T19:09:06.885Z.",
-          "behandlet_kl": "2026-12-07T16:09:06.885Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47862722564",
+          "melding": "Reservasjonen av hydroklortiazid varer til 2026-12-07T19:24:18.601Z.",
+          "behandlet_kl": "2026-12-07T16:24:18.601Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47865939710",
           "oppgave": {
             "oppgave": "hydroklortiazid-0099",
             "stoff": "hydroklortiazid",
             "navn": "Hydroklortiazid",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T19:09:06.885Z",
+            "frist_kl": "2026-12-07T19:24:18.601Z",
             "jobbgren": "kuratorjobb/hydroklortiazid-0099",
             "kurateringsgren": "kuratering/hydroklortiazid-0099",
             "pr": null,
@@ -8732,7 +8757,7 @@
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T16:09:06.885Z"
+      "sist_brukt_kl": "2026-12-07T16:24:18.601Z"
     }
   }
 }
