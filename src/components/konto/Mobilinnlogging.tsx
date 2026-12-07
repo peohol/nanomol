@@ -77,6 +77,8 @@ export function Mobilinnlogging({ husk, huskMeg, onAvbryt }: { husk: boolean; hu
   const [foresporsel, setForesporsel] = useState<Pcforesporsel | null>(null)
   const [feil, setFeil] = useState<string | null>(null)
   const [arbeider, setArbeider] = useState(true)
+  // Innloggingen med svaret fra mobilen er i gang: da tilbys ingenting annet.
+  const [innloser, setInnloser] = useState(false)
   const huskNa = useRef(husk)
   huskNa.current = husk
   const sekunder = useSekunderIgjen(foresporsel?.utloper ?? null)
@@ -106,8 +108,9 @@ export function Mobilinnlogging({ husk, huskMeg, onAvbryt }: { husk: boolean; hu
     const avbrudd = new AbortController()
     let tidtaker = 0
     const spor = async () => {
-      const svar = await sporMobilinnlogging(foresporsel, huskNa.current, avbrudd.signal)
+      const svar = await sporMobilinnlogging(foresporsel, huskNa.current, { signal: avbrudd.signal, vedInnlosning: () => setInnloser(true) })
       if (avbrudd.signal.aborted) return
+      setInnloser(false)
       if (svar === 'venter') {
         tidtaker = window.setTimeout(() => void spor(), SPORREINTERVALL_MS)
         return
@@ -126,7 +129,7 @@ export function Mobilinnlogging({ husk, huskMeg, onAvbryt }: { husk: boolean; hu
 
   return (
     <div className="skjema mobilinnlogging">
-      {foresporsel ? (
+      {foresporsel && !innloser ? (
         <>
           <p className="skjema__ingress">
             Skann QR-koden med kameraet på mobilen, og bekreft med fingeren eller ansiktet. Eller åpne {NOKKELDOMENE} på mobilen og
@@ -165,7 +168,7 @@ export function Mobilinnlogging({ husk, huskMeg, onAvbryt }: { husk: boolean; hu
           )}
         </>
       )}
-      <Button variant="subtle" onClick={onAvbryt}>
+      <Button variant="subtle" disabled={innloser} onClick={onAvbryt}>
         Logg inn på en annen måte
       </Button>
     </div>

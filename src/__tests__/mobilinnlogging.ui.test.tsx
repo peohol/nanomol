@@ -13,13 +13,16 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FORESPORSEL_SEKUNDER, SPORREINTERVALL_MS } from '@delt/mobilinnlogging'
 import type { Pcforesporsel } from '../auth/mobilinnlogging'
+import { MOBILSVAR } from '@delt/mobilinnlogging'
 import { MOBILMELDING } from '../auth/meldinger'
+import { klokkeslett } from '../components/grupper/gruppechatvisning'
 
 const tilstand = vi.hoisted(() => ({
   tilbys: true,
   start: vi.fn(async (): Promise<unknown> => ({ feil: 'ikke satt' })),
-  spor: vi.fn(async (_f: unknown, _husk: boolean, _signal?: AbortSignal): Promise<string | null> => 'venter'),
+  spor: vi.fn(async (_f: unknown, _husk: boolean, _valg?: { signal?: AbortSignal; vedInnlosning?: () => void }): Promise<string | null> => 'venter'),
   godkjenn: vi.fn(async (_kode: string, _signal?: AbortSignal): Promise<string | null> => null),
+  oppslag: vi.fn(async (_kode: string): Promise<unknown> => 'utlopt'),
 }))
 
 vi.mock('../auth/okt', () => ({
@@ -36,6 +39,7 @@ vi.mock('../auth/mobilinnlogging', async (original) => ({
   startMobilinnlogging: tilstand.start,
   sporMobilinnlogging: tilstand.spor,
   godkjennMobilinnlogging: tilstand.godkjenn,
+  slaOppMobilkode: tilstand.oppslag,
 }))
 
 const { Innlogging } = await import('../components/konto/Innlogging')
@@ -50,6 +54,9 @@ function foresporsel(kode = 'ABCDE2'): Pcforesporsel {
     mottaker: { privat: {} as CryptoKey, offentlig: 'o' },
   }
 }
+
+/** Når PC-en laget koden i mobiltestene. */
+const LAGET = Date.parse('2026-12-07T13:05:00Z')
 
 const bruker = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
@@ -70,6 +77,7 @@ beforeEach(() => {
   tilstand.start.mockReset().mockImplementation(async () => foresporsel())
   tilstand.spor.mockReset().mockImplementation(async () => 'venter')
   tilstand.godkjenn.mockReset().mockImplementation(async () => null)
+  tilstand.oppslag.mockReset().mockImplementation(async () => ({ opprettet: LAGET, utloper: LAGET + FORESPORSEL_SEKUNDER * 1000 }))
   window.sessionStorage.clear()
 })
 afterEach(() => {
@@ -97,13 +105,13 @@ describe('på PC-en', () => {
     expect(screen.getByText('Gjelder i 2 min 00 s')).toBeTruthy()
 
     await act(() => vi.advanceTimersByTimeAsync(SPORREINTERVALL_MS))
-    expect(tilstand.spor).toHaveBeenLastCalledWith(expect.objectContaining({ kode: 'ABCDE2' }), false, expect.any(AbortSignal))
+    expect(tilstand.spor).toHaveBeenLastCalledWith(expect.objectContaining({ kode: 'ABCDE2' }), false, expect.objectContaining({ signal: expect.any(AbortSignal) }))
     expect(screen.getByText('Gjelder i 1 min 58 s')).toBeTruthy()
 
     await u.click(screen.getByRole('checkbox', { name: 'Hold meg innlogget på denne enheten' }))
     tilstand.spor.mockImplementation(async () => null)
     await act(() => vi.advanceTimersByTimeAsync(SPORREINTERVALL_MS))
-    expect(tilstand.spor).toHaveBeenLastCalledWith(expect.anything(), true, expect.any(AbortSignal))
+    expect(tilstand.spor).toHaveBeenLastCalledWith(expect.anything(), true, expect.objectContaining({ signal: expect.any(AbortSignal) }))
     expect(screen.getByText('Logger inn …')).toBeTruthy()
     // Ferdig: ingen flere spørsmål.
     const antall = tilstand.spor.mock.calls.length
@@ -146,8 +154,8 @@ describe('på PC-en', () => {
   it('avbryter et svar på vei når brukeren går til en annen måte', async () => {
     const u = bruker()
     let signal: AbortSignal | undefined
-    tilstand.spor.mockImplementation(async (_f, _husk, s) => {
-      signal = s
+    tilstand.spor.mockImplementation(async (_f, _husk, valg) => {
+      signal = valg?.signal
       return new Promise<string | null>(() => {})
     })
     render(<Innlogging />)
@@ -160,6 +168,23 @@ describe('på PC-en', () => {
   })
 })
 
+describe('på PC-en, mens innloggingen pågår', () => {
+  it('tilbyr ingen annen måte før innloggingen med svaret fra mobilen er ferdig', async () => {
+    const u = bruker()
+    tilstand.spor.mockImplementation(async (_f, _husk, valg) => {
+      valg?.vedInnlosning?.()
+      return new Promise<string | null>(() => {})
+    })
+    render(<Innlogging />)
+    await u.click(screen.getByRole('button', { name: 'Logg inn med mobilen' }))
+    await screen.findByText('ABC DE2')
+    await act(() => vi.advanceTimersByTimeAsync(SPORREINTERVALL_MS))
+    expect(screen.getByText('Logger inn …')).toBeTruthy()
+    expect(screen.queryByText('ABC DE2')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Logg inn på en annen måte' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
 describe('på mobilen', () => {
   it('åpner godkjenningen fra lenken i QR-koden, tar koden ut av adressen og godkjenner med tilgangsnøkkelen', async () => {
     const u = bruker()
@@ -167,11 +192,34 @@ describe('på mobilen', () => {
     render(<Mobilgodkjenningsvakt />)
     expect(window.location.search).toBe('')
     expect(window.location.hash).toBe('#/forside')
-    expect(screen.getByText('Står denne koden på PC-skjermen foran deg?')).toBeTruthy()
+    expect(await screen.findByText('Står denne koden på PC-skjermen foran deg?')).toBeTruthy()
+    expect(tilstand.oppslag).toHaveBeenCalledWith('ABCDE2')
     expect(screen.getByText('ABC DE2')).toBeTruthy()
+    expect(screen.getByText(`Laget kl. ${klokkeslett(new Date(LAGET).toISOString())}`)).toBeTruthy()
     await u.click(screen.getByRole('button', { name: 'Godkjenn med tilgangsnøkkel' }))
     expect(tilstand.godkjenn).toHaveBeenCalledWith('ABCDE2', expect.any(AbortSignal))
     expect((await screen.findByRole('status')).textContent).toContain('Godkjent. PC-en logger inn nå.')
+  })
+
+  it('viser ingenting fra lenken når kontoen ikke kan godkjenne (bryteren av, ikke i piloten)', async () => {
+    tilstand.oppslag.mockImplementation(async () => 'nei')
+    window.history.replaceState(null, '', '/?mobilinnlogging=abcde2')
+    const { container } = render(<Mobilgodkjenningsvakt />)
+    expect(window.location.search).toBe('')
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(tilstand.oppslag).toHaveBeenCalled()
+    expect(container.innerHTML).toBe('')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(tilstand.godkjenn).not.toHaveBeenCalled()
+  })
+
+  it('ber ikke om nøkkelen for en kode som er ukjent eller utløpt', async () => {
+    tilstand.oppslag.mockImplementation(async () => 'utlopt')
+    window.history.replaceState(null, '', '/?mobilinnlogging=abcde2')
+    render(<Mobilgodkjenningsvakt />)
+    expect((await screen.findByRole('alert')).textContent).toBe(MOBILSVAR.ukjentKode)
+    expect(screen.queryByRole('button', { name: 'Godkjenn med tilgangsnøkkel' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Lukk' })).toBeTruthy()
   })
 
   it('tar imot koden skrevet for hånd, og viser meldingen når den ikke gikk', async () => {

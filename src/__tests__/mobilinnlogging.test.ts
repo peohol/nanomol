@@ -26,7 +26,7 @@ import {
   renMobilkode,
   visMobilkode,
 } from '@delt/mobilinnlogging'
-import { isolering, naa, nyOkt, som, somPostgres, type Amr, type Innlogget } from './hjelp/okter'
+import { isolering, naa, nyOkt, som, somInnlogget, somPostgres, type Amr, type Innlogget } from './hjelp/okter'
 import { feilFra, nyDatabase, opprettBruker } from './hjelp/testdatabase'
 
 type Navn = 'peohol' | 'bruker' | 'bot'
@@ -126,6 +126,14 @@ async function godkjenn(tx: Transaction, hvem: Innlogget, foresporsel: string, c
   await som(tx, 'service_role')
   await tx.query('select public.kontooperasjon_mobilinnlogging_godkjenn($1, $2, $3, $4)', [hvem.bruker, JSON.stringify(k), foresporsel, chiffer])
   await somPostgres(tx)
+}
+
+/** Mobilen slår opp koden før godkjenningen, innlogget som `hvem`. */
+async function slaOpp(tx: Transaction, hvem: Innlogget, kode: string): Promise<{ opprettet_kl: string; utloper_kl: string }[]> {
+  await somInnlogget(tx, hvem)
+  const { rows } = await tx.query<{ opprettet_kl: string; utloper_kl: string }>('select * from public.mobilinnlogging_foresporsel($1)', [kode])
+  await somPostgres(tx)
+  return rows
 }
 
 /** Prøver arbeidet i et lagringspunkt, så transaksjonen fortsetter. Gir feilkoden, eller `null`. */
@@ -241,6 +249,22 @@ describe('PC-ens forespørsel', () => {
     })
   })
 
+  it('ryddes av seg selv 10–15 minutter etter at de gikk ut, også uten nye forespørsler', async () => {
+    const enhet = await pc()
+    await ok(async (tx) => {
+      await paa(tx)
+      const gammel = await start(tx, enhet)
+      const fersk = await start(tx, enhet)
+      await tx.query(`update intern.mobilinnlogginger set opprettet_kl = now() - interval '1 hour', utloper_kl = now() - interval '11 minutes' where id = $1`, [gammel.id])
+      await tx.query(`update intern.mobilinnlogginger set opprettet_kl = now() - interval '1 hour', utloper_kl = now() - interval '9 minutes' where id = $1`, [fersk.id])
+      await tx.query('select intern.mobilinnlogging_rydd()')
+      const { rows } = await tx.query<{ id: string }>('select id from intern.mobilinnlogginger')
+      expect(rows.map((r) => r.id)).toEqual([fersk.id])
+    })
+    // pg_cron kjører ryddingen hvert femte minutt der den finnes (i produksjon).
+    expect(MIGRASJON).toMatch(/cron\.schedule\('mobilinnlogging-rydd', '\*\/5 \* \* \* \*', 'select intern\.mobilinnlogging_rydd\(\)'\)/)
+  })
+
   it('svarer «utlopt» på feil hemmelighet, en ukjent forespørsel og en som har gått ut', async () => {
     const enhet = await pc()
     await ok(async (tx) => {
@@ -250,6 +274,43 @@ describe('PC-ens forespørsel', () => {
       expect(await status(tx, '00000000-0000-4000-8000-000000000000', enhet.hemmelighet)).toEqual({ status: 'utlopt', chiffer: null })
       await tx.query(`update intern.mobilinnlogginger set utloper_kl = now() - interval '1 second' where id = $1`, [foresporsel.id])
       expect(await status(tx, foresporsel.id, enhet.hemmelighet)).toEqual({ status: 'utlopt', chiffer: null })
+    })
+  })
+})
+
+describe('oppslaget på mobilen før godkjenningen', () => {
+  it('viser når koden ble laget og går ut, bare for en konto som kan godkjenne', async () => {
+    const enhet = await pc()
+    await ok(async (tx) => {
+      await paa(tx)
+      const foresporsel = await start(tx, enhet)
+      const peder = await mobil(tx, id.peohol, [['otp', naa()]])
+      const [rad] = await slaOpp(tx, peder, foresporsel.kode.toLowerCase())
+      expect(new Date(rad!.utloper_kl).getTime()).toBe(new Date(foresporsel.utloper_kl).getTime())
+      expect(Math.abs(new Date(rad!.opprettet_kl).getTime() - Date.now())).toBeLessThan(60_000)
+      expect(await slaOpp(tx, peder, 'ZZZZZZ')).toEqual([])
+
+      // En vanlig bruker, en teknisk konto og alle når bryteren står av: avslag, ingenting om koden.
+      expect(await feilkode(tx, async () => slaOpp(tx, await mobil(tx, id.bruker), foresporsel.kode))).toBe('42501')
+      expect(await feilkode(tx, async () => slaOpp(tx, await mobil(tx, id.bot), foresporsel.kode))).toBe('42501')
+      await settBrytere(tx, { paa: true, mobilinnlogging: false })
+      expect(await feilkode(tx, () => slaOpp(tx, peder, foresporsel.kode))).toBe('42501')
+    })
+  })
+
+  it('gir ingen rad for en kode som er godkjent eller har gått ut, og kan ikke kalles uten innlogging', async () => {
+    const enhet = await pc()
+    await ok(async (tx) => {
+      await paa(tx)
+      const foresporsel = await start(tx, enhet)
+      const peder = await mobil(tx, id.peohol)
+      await godkjennHelt(tx, peder, foresporsel.kode)
+      expect(await slaOpp(tx, peder, foresporsel.kode)).toEqual([])
+      const ny = await start(tx, enhet)
+      await tx.query(`update intern.mobilinnlogginger set utloper_kl = now() - interval '1 second' where id = $1`, [ny.id])
+      expect(await slaOpp(tx, peder, ny.kode)).toEqual([])
+      await som(tx, 'anon')
+      expect(await feilkode(tx, () => tx.query('select * from public.mobilinnlogging_foresporsel($1)', [ny.kode]))).toBe('42501')
     })
   })
 })

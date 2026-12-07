@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { MOBILKODE_LENGDE, renMobilkode } from '@delt/mobilinnlogging'
-import { godkjennMobilinnlogging, kodeFraAdressen, MOBILMELDING, useTilbyrMobilinnlogging } from '../../auth/mobilinnlogging'
+import { MOBILKODE_LENGDE, MOBILSVAR, renMobilkode } from '@delt/mobilinnlogging'
+import {
+  glemKodeFraAdressen,
+  godkjennMobilinnlogging,
+  kodeFraAdressen,
+  MOBILMELDING,
+  slaOppMobilkode,
+  useTilbyrMobilinnlogging,
+  type Mobilforesporsel,
+} from '../../auth/mobilinnlogging'
+import { klokkeslett } from '../grupper/gruppechatvisning'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Modallag } from '../Modallag'
@@ -59,29 +68,61 @@ function Kvittering() {
   )
 }
 
+/** Det mobilen vet om koden fra QR-lenken: forespørselen, eller hvorfor den ikke kan godkjennes. */
+type Oppslag = Mobilforesporsel | { melding: string }
+
 /**
  * Lenken fra QR-koden på PC-en (`?mobilinnlogging=KODE`, #757,
- * docs/mobilinnlogging.md): et vindu med koden og «Godkjenn med
- * tilgangsnøkkel». Koden tas ut av adressen med en gang. Står i appen, så
- * en mobil som ikke er logget inn, viser vinduet etter innloggingen.
+ * docs/mobilinnlogging.md): et vindu med koden, når den ble laget, og
+ * «Godkjenn med tilgangsnøkkel». Koden tas ut av adressen med en gang. Står
+ * i appen, så en mobil som ikke er logget inn, viser vinduet etter
+ * innloggingen.
+ *
+ * Vinduet vises bare når serveren har sagt at kontoen kan godkjenne
+ * (bryteren og piloten): for alle andre skjer ingenting.
  */
 export function Mobilgodkjenningsvakt() {
   const [kode, setKode] = useState(kodeFraAdressen)
-  if (!kode) return null
-  return <Mobilgodkjenningsvindu kode={kode} onLukk={() => setKode(null)} />
+  const [oppslag, setOppslag] = useState<Oppslag | null>(null)
+  const lukk = () => {
+    glemKodeFraAdressen()
+    setKode(null)
+  }
+
+  useEffect(() => {
+    if (!kode) return
+    let gjelder = true
+    slaOppMobilkode(kode).then(
+      (svar) => {
+        if (!gjelder) return
+        if (svar === 'nei') lukk()
+        else setOppslag(svar === 'utlopt' ? { melding: MOBILSVAR.ukjentKode } : svar)
+      },
+      () => gjelder && setOppslag({ melding: MOBILMELDING.ikkeSjekket }),
+    )
+    return () => {
+      gjelder = false
+    }
+  }, [kode])
+
+  if (!kode || !oppslag) return null
+  return <Mobilgodkjenningsvindu kode={kode} oppslag={oppslag} onLukk={lukk} />
 }
 
-function Mobilgodkjenningsvindu({ kode, onLukk }: { kode: string; onLukk: () => void }) {
+function Mobilgodkjenningsvindu({ kode, oppslag, onLukk }: { kode: string; oppslag: Oppslag; onLukk: () => void }) {
   const { feil, arbeider, ferdig, godkjenn } = useGodkjenning()
+  const hindring = 'melding' in oppslag ? oppslag.melding : null
+  const melding = feil ?? hindring
   return (
     <Modallag apen tittel="Logge inn på PC-en?" ikon="phone" onLukk={onLukk} ark autofokus=".mobilgodkjenning .knapp">
       <div className="skjema mobilgodkjenning">
         <p className="skjema__ingress">Står denne koden på PC-skjermen foran deg?</p>
         <Mobilkode kode={kode} />
-        <p className="mobilgodkjenning__advarsel">{ADVARSEL}</p>
-        {feil && (
+        {'opprettet' in oppslag && <p className="mobilgodkjenning__laget">Laget kl. {klokkeslett(new Date(oppslag.opprettet).toISOString())}</p>}
+        {!hindring && <p className="mobilgodkjenning__advarsel">{ADVARSEL}</p>}
+        {melding && (
           <p className="skjemafeil" role="alert">
-            {feil}
+            {melding}
           </p>
         )}
         {ferdig ? (
@@ -89,6 +130,8 @@ function Mobilgodkjenningsvindu({ kode, onLukk }: { kode: string; onLukk: () => 
             <Kvittering />
             <Button onClick={onLukk}>Lukk</Button>
           </>
+        ) : hindring ? (
+          <Button onClick={onLukk}>Lukk</Button>
         ) : (
           <div className="skjema__knapper">
             <Button icon={<Ikon navn="key" />} disabled={arbeider} onClick={() => void godkjenn(kode)}>

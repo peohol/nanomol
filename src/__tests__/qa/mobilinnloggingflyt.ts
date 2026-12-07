@@ -24,6 +24,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import { HUSK_KAKE } from '../../auth/oktlagring'
+import { MOBILSVAR } from '@delt/mobilinnlogging'
 import { MOBILMELDING } from '../../auth/meldinger'
 import { lesModus, nyKonto, settModus, vent, ventPaaKode } from './engangskodehjelp'
 import { BRUKERNAVN, lokalSql, startFunksjoner, startLokalDatabase, type Status } from './lokalmiljo'
@@ -50,9 +51,12 @@ function settBrytere(s: Status, paa: boolean, mobil: boolean) {
 }
 
 /** `amr` i tilgangstokenet. */
+function paastander(token: string): { sub?: string; amr?: { method: string }[] } {
+  return JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString('utf8')) as { sub?: string; amr?: { method: string }[] }
+}
+
 function metoder(token: string): string[] {
-  const krav = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString('utf8')) as { amr?: { method: string }[] }
-  return (krav.amr ?? []).map((a) => a.method)
+  return (paastander(token).amr ?? []).map((a) => a.method)
 }
 
 async function main(): Promise<void> {
@@ -121,11 +125,11 @@ async function main(): Promise<void> {
       return /Koden er ([A-Z0-9]{3}) ([A-Z0-9]{3})/.exec(etikett)!.slice(1).join('')
     }
     /** Et kall rett mot Edge-funksjonen med et tilgangstoken, uten appen. */
-    const godkjennDirekte = async (token: string, kode: string) => {
+    const godkjennDirekte = async (token: string, kode: string, konto = paastander(token).sub) => {
       const svar = await fetch(`${funksjoner.adresse}/mobilinnlogging`, {
         method: 'POST',
         headers: { apikey: s.PUBLISHABLE_KEY, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ kode }),
+        body: JSON.stringify({ kode, konto }),
       })
       return { status: svar.status, feil: ((await svar.json()) as { feil?: string }).feil }
     }
@@ -160,6 +164,7 @@ async function main(): Promise<void> {
     krev(await synlig(vindu), 'mobil: lenken åpner godkjenningen')
     krev(!(await mobil.side.evaluate(() => window.location.search)).includes('mobilinnlogging'), 'mobil: koden er tatt ut av adressen')
     krev(await synlig(vindu.getByText(`${kode.slice(0, 3)} ${kode.slice(3)}`)), 'mobil: koden står i vinduet, til å sammenligne')
+    krev(await synlig(vindu.getByText(/^Laget kl\. \d{2}:\d{2}$/)), 'mobil: vinduet viser når koden ble laget')
     await bilde(mobil.side, 'mobilinnlogging-mobil-godkjenn')
     await vindu.getByRole('button', { name: 'Godkjenn med tilgangsnøkkel' }).click()
     krev(await synlig(vindu.getByText('Godkjent. PC-en logger inn nå.'), 30_000), 'mobil: godkjent etter tilgangsnøkkelen')
@@ -222,6 +227,11 @@ async function main(): Promise<void> {
       await vanligPc.k.close()
     }
     {
+      // En nøkkel for en annen konto enn den mobilen var logget inn med.
+      const svar = await godkjennDirekte((await lagretOkt(mobil.k)).access_token, kode3, '00000000-0000-4000-8000-000000000000')
+      krev(svar.status === 409 && svar.feil === MOBILSVAR.annenKonto, 'en nøkkel for en annen konto godkjenner ingenting')
+    }
+    {
       // Bryteren av: også mobilen med fersk nøkkel avvises.
       settBrytere(s, true, false)
       const svar = await godkjennDirekte((await lagretOkt(mobil.k)).access_token, kode3)
@@ -240,6 +250,8 @@ async function main(): Promise<void> {
     krev((await mobilknapp(pc4.side).count()) === 0, 'bryteren av: PC-en tilbyr ikke innlogging med mobilen')
     await medKode(pc4.side, epost)
     krev(true, 'bryteren av: engangskoden virker')
+    await mobil.side.goto(`${nokkelurl}/?mobilinnlogging=${kode3}`, { waitUntil: 'networkidle' })
+    krev(!(await synlig(mobil.side.getByRole('dialog', { name: 'Logge inn på PC-en?' }), 3_000)), 'bryteren av: QR-lenken åpner ingenting på mobilen')
   } finally {
     settModus(s, modusFor)
     settBrytere(s, paaFor!, mobilFor!)

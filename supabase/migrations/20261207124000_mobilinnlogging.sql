@@ -171,7 +171,7 @@ create table intern.mobilinnlogginger (
 );
 
 comment on table intern.mobilinnlogginger is
-  'Forespørsler om innlogging på en PC med mobilen (#757). Bare hashen av PC-ens hemmelighet og innloggingen kryptert til PC-en lagres; slettes ti minutter etter at de gikk ut.';
+  'Forespørsler om innlogging på en PC med mobilen (#757). Bare hashen av PC-ens hemmelighet og innloggingen kryptert til PC-en lagres; slettes 10–15 minutter etter at de gikk ut (intern.mobilinnlogging_rydd, pg_cron).';
 
 create index mobilinnlogginger_utloper_idx on intern.mobilinnlogginger (utloper_kl);
 
@@ -186,8 +186,24 @@ as $$ select sha256(convert_to(hemmelighet, 'UTF8')) $$;
 
 revoke all on function intern.hemmelighetshash(text) from public, anon, authenticated, service_role;
 
+-- Sletter forespørslene som gikk ut for mer enn `slettes` siden. Kjøres ved
+-- hver ny forespørsel og av pg_cron hvert femte minutt (nederst), så ingen
+-- står mer enn et kvarter etter at de gikk ut.
+create function intern.mobilinnlogging_rydd()
+returns void
+language sql
+volatile
+security definer
+set search_path = ''
+as $$
+  delete from intern.mobilinnlogginger m
+  where m.utloper_kl < now() - (select f.slettes from intern.mobilinnlogging_frister() f)
+$$;
+
+revoke all on function intern.mobilinnlogging_rydd() from public, anon, authenticated, service_role;
+
 -- En ny forespørsel fra PC-en. Ingen innlogging trengs, så antallet åpne er
--- begrenset, og gamle slettes her.
+-- begrenset.
 create function intern.mobilinnlogging_start(hemmelighet text, nokkel text)
 returns table (id uuid, kode text, utloper_kl timestamptz)
 language plpgsql
@@ -210,7 +226,7 @@ begin
   end if;
   select * into frister from intern.mobilinnlogging_frister();
 
-  delete from intern.mobilinnlogginger m where m.utloper_kl < now() - frister.slettes;
+  perform intern.mobilinnlogging_rydd();
   if (select count(*) from intern.mobilinnlogginger m where m.utloper_kl > now() and m.hentet_kl is null) >= frister.maks_apne then
     raise exception 'For mange venter på innlogging med mobilen nå. Prøv igjen om litt.' using errcode = '53400';
   end if;
@@ -311,6 +327,47 @@ grant execute on function public.mobilinnlogging_status(uuid, text) to anon, aut
 
 comment on function public.mobilinnlogging_status(uuid, text) is
   '#757: PC-en spør om mobilen har godkjent. Gir den krypterte innloggingen én gang, til den som har hemmeligheten.';
+
+-- --- Oppslaget på mobilen før godkjenningen --------------------------------------
+
+-- Når den åpne forespørselen med koden ble laget og går ut, for en innlogget
+-- konto som kan godkjenne (bryteren, piloten, systemarkitekt). Appen viser
+-- vinduet fra QR-lenken og ber om tilgangsnøkkelen bare når dette svarer.
+-- En ukjent, utløpt eller godkjent kode gir ingen rad.
+create function intern.mobilinnlogging_foresporsel(bruker uuid, kode text)
+returns table (opprettet_kl timestamptz, utloper_kl timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not intern.mobilinnlogging_pa() or bruker is null or not intern.kan_bruke_tilgangsnokler(bruker) then
+    raise exception 'Innlogging med mobilen er ikke slått på for kontoen din.' using errcode = '42501';
+  end if;
+  return query
+    select f.opprettet_kl, f.utloper_kl from intern.mobilinnlogginger f
+    where f.kode = upper(mobilinnlogging_foresporsel.kode)
+      and f.utloper_kl > now()
+      and f.godkjent_kl is null;
+end;
+$$;
+
+revoke all on function intern.mobilinnlogging_foresporsel(uuid, text) from public, anon, authenticated, service_role;
+
+create function public.mobilinnlogging_foresporsel(kode text)
+returns table (opprettet_kl timestamptz, utloper_kl timestamptz)
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select * from intern.mobilinnlogging_foresporsel((select auth.uid()), kode) $$;
+
+revoke all on function public.mobilinnlogging_foresporsel(text) from public, anon, authenticated, service_role;
+grant execute on function public.mobilinnlogging_foresporsel(text) to authenticated;
+
+comment on function public.mobilinnlogging_foresporsel(text) is
+  '#757: mobilen slår opp koden fra PC-en før godkjenningen: når den ble laget og går ut. Bare for kontoer som kan godkjenne.';
 
 -- --- Godkjenningen fra mobilen (Edge-funksjonen `mobilinnlogging`) ------------------
 
@@ -449,3 +506,12 @@ $$;
 
 revoke all on function public.kontooperasjon_mobilinnlogging_slipp(uuid, jsonb, uuid) from public, anon, authenticated;
 grant execute on function public.kontooperasjon_mobilinnlogging_slipp(uuid, jsonb, uuid) to service_role;
+
+-- Ryddingen hvert femte minutt, der pg_cron finnes (i produksjon).
+do $$
+begin
+  if to_regnamespace('cron') is not null then
+    execute $sql$ select cron.schedule('mobilinnlogging-rydd', '*/5 * * * *', 'select intern.mobilinnlogging_rydd()') $sql$;
+  end if;
+end
+$$;

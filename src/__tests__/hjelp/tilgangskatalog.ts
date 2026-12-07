@@ -145,6 +145,8 @@ const INNLOGGINGSSIDENS_OPPSLAG = /^\s*select\s+intern\s*\.\s*(innloggingsmodus|
 
 /** PC-ens del av innloggingen med mobilen: hele funksjonen er kallet videre til `intern`. */
 const MOBILINNLOGGINGEN = /^\s*select\s+\*\s+from\s+intern\s*\.\s*mobilinnlogging_(start|status)\s*\(\s*\w+\s*,\s*\w+\s*\)\s*;?\s*$/i
+/** Mobilens oppslag av koden: det samme kallet videre, for den innloggede. */
+const MOBILENS_OPPSLAG = /^\s*select\s+\*\s+from\s+intern\s*\.\s*mobilinnlogging_foresporsel\s*\(\s*\(\s*select\s+auth\s*\.\s*uid\s*\(\s*\)\s*\)\s*,\s*\w+\s*\)\s*;?\s*$/i
 
 /** Det som må stemme med funksjonen for at kontrollen den er erklært med, kan være riktig. */
 function kontrollFeil(f: KallbarFunksjon, kontroll: Kontroll): string | null {
@@ -152,7 +154,7 @@ function kontrollFeil(f: KallbarFunksjon, kontroll: Kontroll): string | null {
   switch (kontroll) {
     case 'mobilinnlogging':
       if (!f.definer) return 'er ikke security definer'
-      return MOBILINNLOGGINGEN.test(f.kilde) ? null : 'gjør noe annet enn å sende kallet videre til intern.mobilinnlogging_*'
+      return MOBILINNLOGGINGEN.test(f.kilde) || (!f.anon && MOBILENS_OPPSLAG.test(f.kilde)) ? null : 'gjør noe annet enn å sende kallet videre til intern.mobilinnlogging_*'
     case 'innloggingsside':
       if (!f.definer) return 'er ikke security definer'
       // Hele funksjonen er oppslaget i én av innstillingene; noe mer, og den må erklæres annerledes.

@@ -2,7 +2,8 @@
  * Mobilen godkjenner innloggingen på en PC (#757, docs/mobilinnlogging.md).
  *
  * Kalles av appen på mobilen rett etter en innlogging med tilgangsnøkkel,
- * med koden PC-en viser. Databasen avgjør om kontoen og innloggingen holder
+ * med koden PC-en viser og kontoen mobilen var logget inn med før nøkkelen
+ * (en nøkkel for en annen konto godkjenner ingenting). Databasen avgjør om kontoen og innloggingen holder
  * (`kontooperasjon_mobilinnlogging_forbered`: bryteren, en konto som kan
  * bruke tilgangsnøkler, en fersk innlogging med nøkkel i en økt som fortsatt
  * gjelder, og en åpen kode), og holder forespørselen for denne økten.
@@ -13,7 +14,7 @@
  * det med hemmeligheten sin og logger inn i en egen økt. Innloggingen selv
  * logges aldri og forlater ikke funksjonen ukryptert.
  */
-import { erMobilkode, krypterTil, renMobilkode } from '../_delt/mobilinnlogging.ts'
+import { MOBILSVAR, erMobilkode, krypterTil, renMobilkode } from '../_delt/mobilinnlogging.ts'
 import { Avvist, endepunkt, tekstfelt } from '../_edge/kontekst.ts'
 import { kontofunksjon } from '../_edge/kontooperasjoner.ts'
 
@@ -26,7 +27,12 @@ interface Reservert {
 Deno.serve(
   endepunkt(async ({ kropp, innlogget, admin, krav }) => {
     const kode = renMobilkode(tekstfelt(kropp, 'kode'))
-    if (!erMobilkode(kode)) throw new Avvist('Koden er ukjent eller utløpt. Be om en ny kode på PC-en.', 404)
+    if (!erMobilkode(kode)) throw new Avvist(MOBILSVAR.ukjentKode, 404)
+
+    // Kontoen mobilen var logget inn med før nøkkelen: en nøkkel for en annen konto godkjenner ingenting.
+    if (tekstfelt(kropp, 'konto') !== innlogget.id) {
+      throw new Avvist(MOBILSVAR.annenKonto, 409)
+    }
 
     const kontroll = { bruker: innlogget.id, krav }
     const [reservert] = await kontofunksjon<Reservert[]>(admin, 'kontooperasjon_mobilinnlogging_forbered', { ...kontroll, kode })

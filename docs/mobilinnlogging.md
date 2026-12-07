@@ -27,8 +27,8 @@ overgangen virker som før.
 | Hvem | Hva de ser |
 | --- | --- |
 | Alle på innloggingssiden, bryteren på | «Logg inn med mobilen» under de andre valgene. En QR-kode kan lages av hvem som helst, men bare en systemarkitekt kan godkjenne den |
-| Systemarkitekt på mobilen, på `nanomol.no` | Vinduet «Logge inn på PC-en?» fra QR-koden; «Logg inn på en PC» under Tilgangsnøkler |
-| Bryteren av | Ingenting nytt |
+| Systemarkitekt på mobilen, på `nanomol.no` | Vinduet «Logge inn på PC-en?» fra QR-koden, med koden og når den ble laget; «Logg inn på en PC» under Tilgangsnøkler |
+| Andre på mobilen, eller bryteren av | Ingenting nytt, heller ikke fra en QR-lenke: vinduet vises bare når serveren har sagt at kontoen kan godkjenne |
 
 Den innebygde QR-løsningen i nettleserne («bruk en telefon») passer ikke
 her: den krever at PC-en når `nanomol.no` og har Bluetooth.
@@ -52,9 +52,15 @@ her: den krever at PC-en når `nanomol.no` og har Bluetooth.
    offentlige nøkkelen og hemmeligheten; databasen lagrer bare hashen av
    hemmeligheten (SHA-256) og gir en kode på seks tegn uten tegn som er lette
    å forveksle. Koden gjelder i to minutter.
-2. **Mobilen godkjenner.** Appen ber først om tilgangsnøkkelen (en ny
-   innlogging på samme konto, hver gang), og kaller så Edge-funksjonen med
-   koden. Databasen (`kontooperasjon_mobilinnlogging_forbered`) krever
+2. **Mobilen godkjenner.** Appen slår først opp koden
+   (`public.mobilinnlogging_foresporsel`, innlogget): den svarer bare for en
+   konto som kan godkjenne (bryteren, piloten), og gir når koden ble laget
+   og går ut. En ukjent eller utløpt kode gir ingen forespørsel om nøkkel.
+   Så ber appen om tilgangsnøkkelen (en ny innlogging, hver gang), og kaller
+   Edge-funksjonen med koden og kontoen mobilen var logget inn med før
+   nøkkelen. Tilbyr nettleseren en nøkkel for en annen konto, godkjennes
+   ingenting (appen og Edge-funksjonen sjekker begge at kontoen er den
+   samme). Databasen (`kontooperasjon_mobilinnlogging_forbered`) krever
    bryteren, en konto som kan bruke tilgangsnøkler, og en innlogging med
    tilgangsnøkkel de siste to minuttene i en økt som fortsatt gjelder, med
    kontoens adresse og bekreftet postkasse (`intern.fersk_innlogging_med`).
@@ -80,9 +86,12 @@ her: den krever at PC-en når `nanomol.no` og har Bluetooth.
    for et svar i siste sekund), også når nettet svikter, og straks serveren
    avviser varig (bryteren slått av). Går brukeren til en annen måte å logge
    inn på, eller ber om en ny kode, logger PC-en aldri inn med et svar som
-   var på vei.
+   var på vei. Er innloggingen med svaret først begynt, tilbyr PC-en ingen
+   annen måte før den er ferdig.
 
-Forespørslene slettes ti minutter etter at de gikk ut. Høyst 100 kan stå
+Forespørslene slettes 10–15 minutter etter at de gikk ut
+(`intern.mobilinnlogging_rydd`, ved hver ny forespørsel og av pg_cron hvert
+femte minutt), også når ingen nye kommer. Høyst 100 kan stå
 åpne samtidig, så en som lager forespørsler uten innlogging, ikke kan fylle
 tabellen.
 
@@ -136,5 +145,5 @@ false`), eller sammen med hele piloten (`paa = false`).
   innlogging om gangen). Be om en ny kode.
 - Innloggingen Auth laget, gjelder i ti minutter (`otp_exp`) selv om PC-en
   aldri henter den. Den finnes bare kryptert til PC-en, og slettes med
-  forespørselen (ti minutter etter at den gikk ut, ved neste forespørsel).
+  forespørselen (10–15 minutter etter at den gikk ut).
 - Forespørsler uten innlogging er begrenset i antall, ikke per avsender.

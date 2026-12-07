@@ -31,6 +31,12 @@ export const SPORREINTERVALL_MS = 2000
 /** Navnet på parameteren i lenken QR-koden gir: `https://nanomol.no/?mobilinnlogging=KODE`. */
 export const MOBILPARAMETER = 'mobilinnlogging'
 
+/** Meldingene mobilen får både fra appen og fra Edge-funksjonen, ordrett like. */
+export const MOBILSVAR = {
+  ukjentKode: 'Koden er ukjent eller utløpt. Be om en ny kode på PC-en.',
+  annenKonto: 'Tilgangsnøkkelen hørte til en annen konto enn den du var logget inn med. Ingenting er godkjent.',
+} as const
+
 const KODEMONSTER = new RegExp(`^[${MOBILKODE_TEGN}]{${MOBILKODE_LENGDE}}$`)
 
 /** Koden slik brukeren skrev den: store bokstaver, uten mellomrom og bindestrek. */

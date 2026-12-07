@@ -97,11 +97,13 @@ export const KONTROLLER = [
    */
   'innloggingsside',
   /**
-   * `security definer` som kan kalles uten innlogging, og bare sender kallet
-   * videre til PC-ens del av innloggingen med mobilen
-   * (`intern.mobilinnlogging_start`, `intern.mobilinnlogging_status`,
-   * docs/mobilinnlogging.md): en ny forespørsel, og svaret på den for den som
-   * har hemmeligheten. Bryteren og alle kravene står i `intern`.
+   * `security definer` som bare sender kallet videre til innloggingen med
+   * mobilen (docs/mobilinnlogging.md): PC-ens del uten innlogging
+   * (`intern.mobilinnlogging_start`, `intern.mobilinnlogging_status`: en ny
+   * forespørsel, og svaret på den for den som har hemmeligheten), og
+   * mobilens oppslag av koden for den innloggede
+   * (`intern.mobilinnlogging_foresporsel`). Bryteren og alle kravene står i
+   * `intern`.
    */
   'mobilinnlogging',
 ] as const
@@ -191,6 +193,7 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'mobilinnlogging_pa()': 'innloggingsside',
   'mobilinnlogging_start(hemmelighet text, nokkel text)': 'mobilinnlogging',
   'mobilinnlogging_status(id uuid, hemmelighet text)': 'mobilinnlogging',
+  'mobilinnlogging_foresporsel(kode text)': 'mobilinnlogging',
   // P2a: om appen skal vise redigeringen av fortolkningen; svarer bare om den innloggede.
   'kan_endre_lokalt_innhold()': 'rekkevidde',
   'kan_moderere_ide(ide uuid)': 'rekkevidde',

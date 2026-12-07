@@ -59,7 +59,9 @@ describe('statusspørringen på PC-en', () => {
   it('logger inn med det mobilen sendte, med «Hold meg innlogget» slik valget står', async () => {
     const f = await foresporsel()
     tilstand.rpc.mockImplementation(async () => ({ data: [{ status: 'godkjent', chiffer: await krypterTil(f.mottaker.offentlig, 'tokenhash') }], error: null }))
-    expect(await sporMobilinnlogging(f, true)).toBeNull()
+    const vedInnlosning = vi.fn()
+    expect(await sporMobilinnlogging(f, true, { vedInnlosning })).toBeNull()
+    expect(vedInnlosning).toHaveBeenCalledOnce()
     expect(tilstand.huskOkten).toHaveBeenCalledWith(true)
     expect(tilstand.verifyOtp).toHaveBeenCalledWith({ token_hash: 'tokenhash', type: 'magiclink' })
   })
@@ -71,7 +73,7 @@ describe('statusspørringen på PC-en', () => {
       avbrudd.abort()
       return { data: [{ status: 'godkjent', chiffer: await krypterTil(f.mottaker.offentlig, 'tokenhash') }], error: null }
     })
-    expect(await sporMobilinnlogging(f, true, avbrudd.signal)).not.toBeNull()
+    expect(await sporMobilinnlogging(f, true, { signal: avbrudd.signal })).not.toBeNull()
     expect(tilstand.huskOkten).not.toHaveBeenCalled()
     expect(tilstand.verifyOtp).not.toHaveBeenCalled()
   })

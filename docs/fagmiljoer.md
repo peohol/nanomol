@@ -1678,7 +1678,7 @@ Kategoriene beskriver kontrollen funksjonen har i dag:
 | `offentlig` | Ren hjelper uten data; også uten innlogging |
 | `utloser` | Utløserfunksjon; kan ikke kalles gjennom API-et |
 | `innloggingsside` | `security definer` som også kan kalles uten innlogging, men bare gir én innstilling for innloggingssiden: innloggingsmodusen (`intern.innloggingsmodus()`, `docs/innlogging.md`), piloten med tilgangsnøkler (`intern.tilgangsnokkel_pilot()`) eller innloggingen med mobilen (`intern.mobilinnlogging_pa()`) |
-| `mobilinnlogging` | `security definer` som også kan kalles uten innlogging, men bare sender kallet videre til PC-ens del av innloggingen med mobilen (`intern.mobilinnlogging_start`, `intern.mobilinnlogging_status`, `docs/mobilinnlogging.md`); bryteren og kravene står der |
+| `mobilinnlogging` | `security definer` som bare sender kallet videre til innloggingen med mobilen: PC-ens del, også uten innlogging (`intern.mobilinnlogging_start`, `intern.mobilinnlogging_status`), og mobilens oppslag av koden for den innloggede (`intern.mobilinnlogging_foresporsel`) (`docs/mobilinnlogging.md`); bryteren og kravene står der |
 | `radsikkerhet` | Kjøres som den innloggede; radsikkerheten avgjør |
 | `felles-lesing` | `security definer` som leser felles data uten egen kontroll |
 | `innlogget` | `security definer` som bare krever innlogging, også for skriving |
