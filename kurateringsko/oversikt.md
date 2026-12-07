@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T20:44:23.499Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T20:45:14.446Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 87 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 27 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **telmisartan** (telmisartan-0101), frist 2026-12-07T23:43:11.638Z
+- **telmisartan** (telmisartan-0101), frist 2026-12-07T23:45:14.446Z: Grenen apnet
 
 ## Til gjennomgang
 

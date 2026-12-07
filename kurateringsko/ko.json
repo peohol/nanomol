@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T20:44:23.499Z",
+  "oppdatert_kl": "2026-12-07T20:45:14.446Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 101,
   "stoffer": {
@@ -6996,13 +6996,13 @@
         "okt": "kurateringsko/okt/20261207-130238",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T20:43:11.638Z",
-        "fornyet_kl": "2026-12-07T20:43:11.638Z",
-        "frist_kl": "2026-12-07T23:43:11.638Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-07T20:45:14.446Z",
+        "frist_kl": "2026-12-07T23:45:14.446Z",
+        "fase": "Grenen apnet",
         "jobbgren": "kuratorjobb/telmisartan-0101",
         "kurateringsgren": "kuratering/telmisartan-0101",
         "pr": null,
-        "gren": null,
+        "gren": "b843ac3a-08d3-469c-9a55-922e63a4ccf9",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -7031,6 +7031,19 @@
           "oppgave": "telmisartan-0101",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-07T20:45:14.446Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "telmisartan-0101",
+          "melding": "Fant kurateringsgrenen b843ac3a-08d3-469c-9a55-922e63a4ccf9."
+        },
+        {
+          "kl": "2026-12-07T20:45:14.446Z",
+          "hendelse": "fornyet",
+          "oppgave": "telmisartan-0101",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Grenen apnet"
         }
       ],
       "appgren": null
@@ -8801,6 +8814,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "forny-26",
         "reserver-25",
         "reserver-24",
         "fullfort-23",
@@ -8834,28 +8848,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-25",
-        "sha256": "df3c797da43f1e1aff91d376cbc2993bec2f6b5814a225180d2a8aac0bcd35b7",
+        "id": "forny-26",
+        "sha256": "b07491c9c950de9397a2639aa8fe72cc3924ee8713ab3c1b3e811735df6a70f6",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-25",
-          "foresporsel_sha256": "df3c797da43f1e1aff91d376cbc2993bec2f6b5814a225180d2a8aac0bcd35b7",
-          "handling": "reserver",
+          "foresporsel_id": "forny-26",
+          "foresporsel_sha256": "b07491c9c950de9397a2639aa8fe72cc3924ee8713ab3c1b3e811735df6a70f6",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "Økten har allerede reservert telmisartan; fortsett med den.",
-          "behandlet_kl": "2026-12-07T20:44:23.499Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47914794185",
+          "melding": "Reservasjonen av telmisartan varer til 2026-12-07T23:45:14.446Z.",
+          "behandlet_kl": "2026-12-07T20:45:14.446Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47914936287",
           "oppgave": {
             "oppgave": "telmisartan-0101",
             "stoff": "telmisartan",
             "navn": "Telmisartan",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T23:43:11.638Z",
+            "frist_kl": "2026-12-07T23:45:14.446Z",
             "jobbgren": "kuratorjobb/telmisartan-0101",
             "kurateringsgren": "kuratering/telmisartan-0101",
             "pr": null,
-            "gren": null,
+            "gren": "b843ac3a-08d3-469c-9a55-922e63a4ccf9",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -8875,7 +8889,7 @@
         }
       },
       "besvart_commit": "74d740b62a58ab0edd2ccc37152fe716bf83dd0f",
-      "sist_brukt_kl": "2026-12-07T20:44:23.499Z"
+      "sist_brukt_kl": "2026-12-07T20:45:14.446Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [
