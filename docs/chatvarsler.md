@@ -40,12 +40,19 @@ abonnementene, krypteringen, tjenestearbeideren og nøklene, gjelder dem alle.
 
 | Enhet | Hva som trengs |
 | --- | --- |
-| PC og Mac (Chrome, Edge, Firefox, Safari) | Slå på i Innstillinger og si ja når nettleseren spør |
-| Android (Chrome, Firefox, Samsung Internet) | Det samme |
+| PC og Mac (Chrome, Edge, Safari) | Slå på i Innstillinger og si ja når nettleseren spør |
+| Android (Chrome, Samsung Internet) | Det samme |
 | iPhone og iPad (iOS 16.4 eller nyere) | Legg Nanomol til på Hjem-skjermen (Del → Legg til på Hjem-skjerm), åpne appen derfra, og slå på der. I Safari-fanen kan iOS ikke vise varsler; bryteren forklarer det |
 
 Har man sagt nei i nettleseren, sier bryteren at varsler er blokkert, og at
 det må tillates i nettleserens innstillinger.
+
+**Firefox** tilbys ikke varsler: overføringen til Mozillas push-tjeneste har
+ikke noe dokumentert grunnlag ([databehandlere.md](databehandlere.md) §2.4).
+Bryteren sier at nettleseren ikke kan vise varsler, et abonnement som står
+fra før, avsluttes og slettes, og serveren sender ikke til Mozilla
+(`NETTLESERE_UTEN_GRUNNLAG` og `PUSHTJENESTER` i
+`supabase/functions/_delt/enhetsvarsel.ts`).
 
 ## Personvernet
 
@@ -53,7 +60,7 @@ det må tillates i nettleserens innstillinger.
 | --- | --- |
 | Innholdet i varselet (den krypterte nyttelasten) | Enheten viser alltid den faste teksten «Nanomol: Du har et nytt varsel», og et trykk åpner Chat (ikke samtalen). Serveren sender bare den samme faste teksten og delen av appen (`#/chat`), kryptert for nettleseren; gruppens navn, antallet uleste og adressen til samtalen går ikke ut (se «Hva varselet viser»). Ingen meldingstekst, ingen avsender, ingen ID-er |
 | Hvem ser det | Den som har enheten, også en annen som er logget inn der. Det kan stå på låseskjermen; derfor står det bare den faste teksten |
-| Push-tjenestene | Nettleserens egen tjeneste bringer varselet fram: Google (Chrome, Edge og Android), Mozilla (Firefox), Apple (Safari) eller Microsoft (eldre Edge). Varselet er kryptert for den ene nettleseren (RFC 8291), så tjenesten kan ikke lese det. Den ser at enheten får et varsel, når, og hvor stort det er |
+| Push-tjenestene | Nettleserens egen tjeneste bringer varselet fram: Google (Chrome, Edge og Android), Apple (Safari) eller Microsoft (eldre Edge); ikke Mozilla (Firefox), se over. Rollen og grunnlaget for overføringen: [databehandlere.md](databehandlere.md) §2.4. Varselet er kryptert for den ene nettleseren (RFC 8291), så tjenesten kan ikke lese det. Den ser at enheten får et varsel, når, og hvor stort det er |
 | Hodene i klartekst | Utenfor den krypterte nyttelasten sender serveren HTTP-hodene push-tjenesten trenger, og dem kan tjenesten lese: endepunktet (enhetens adresse hos tjenesten), VAPID-signaturen med appens offentlige nøkkel og kontaktadresse, krypteringsformatet, levetiden (`TTL`), hastegraden (`Urgency`) og emnet (`Topic`). Emnet er det eneste av dem som skiller samtalene, og det er ugjennomsiktig: en avkortet HMAC-SHA-256 med en hemmelig nøkkel bare serveren har (`CHATVARSEL_EMNENOKKEL`), over samtalen og abonnementets endepunkt (se «Emnet»). Tjenesten kan ikke se hvilken samtale det gjelder, og heller ikke at to enheter eller to brukere følger den samme. Den kan se at to varsler til den samme enheten gjelder den samme samtalen, siden det er det emnet er til for |
 | Hva databasen lagrer | Per enhet: push-tjenestens adresse for nettleseren og nøklene varselet krypteres med (`public.pushabonnementer`), og hvem det hører til. Ingenting om hvilke varsler som er sendt |
 | Køen | En ny melding legger bare ID-ene sine i `intern.chatvarselko`, og bare når noen som kan få varsel om den, har varsler på. Varslene som venter på push-tjenesten (`intern.chatvarselutsendinger`), har bare endepunktet, samtalen og antallet forsøk, og slettes når de er sendt. Ingen rad brukes etter ti minutter; det som er eldre, slettes ved neste henting eller melding i køen, og senest av nattjobben for lagringstiden (`intern.rydd_chatvarselko()`) |

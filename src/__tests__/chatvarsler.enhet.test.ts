@@ -29,6 +29,20 @@ describe('tilstanden', () => {
     expect(await oppsett({ stotte: false, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1' }).varsler.tilstand('bruker-1')).toBe('hjemskjerm')
   })
 
+  it('er «ustottet» i Firefox, som ikke har grunnlag for overføringen, og et abonnement som står der, avsluttes og slettes', async () => {
+    const firefox = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0'
+    const o = oppsett({ tillatelse: 'granted', ua: firefox })
+    expect(await o.varsler.tilstand('bruker-1')).toBe('ustottet')
+    expect(await o.varsler.slaPa('bruker-1')).toBe('ustottet')
+    expect(o.register).not.toHaveBeenCalled()
+    expect(o.pushManager.subscribe).not.toHaveBeenCalled()
+
+    const m = falskNettleser({ tillatelse: 'granted', abonnement: A, tidligereEier: 'bruker-1', konto: 'bruker-1', rader: { [A]: 'bruker-1' }, ua: firefox })
+    await m.fane().synk('bruker-1')
+    expect(m.levert(A)).toBe(false)
+    await vi.waitFor(() => expect(m.hosServeren.has(A)).toBe(false))
+  })
+
   it('er «ustottet» uten lås mellom fanene, og da gjør ingen operasjon noe', async () => {
     const o = oppsett({ utenLaas: true, tillatelse: 'granted' })
     expect(await o.varsler.tilstand('bruker-1')).toBe('ustottet')

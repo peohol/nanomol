@@ -136,7 +136,7 @@ fra de offentlige kildene. Radtall er Postgres' estimater.
 | Del | Status |
 | --- | --- |
 | Eierskap | Supabase-organisasjonen og Vercel-teamet («peohol's projects») og repoet `peohol/ousfar` står på Peders personlige kontoer (F). Om Max eller andre er medeiere, er ikke kontrollert (tokenet i miljøet kan ikke lese organisasjonen) (U) |
-| Vercel-plan | Ikke kontrollert. Er det Hobby-planen, er den etter Vercels vilkår for personlig, ikke-kommersiell bruk (U) |
+| Vercel-plan | Ikke kontrollert 15.11. Kontrollert 7.12.2026: Pro-planen, som Vercels databehandleravtale gjelder for ([databehandlere.md](databehandlere.md) §2.2) (F) |
 | Overvåking | Databasemålingen hver tredje time (`docs/db-maling.md`) og varsler fra GitHub Actions ved feil. Ingen oppetidsvarsling, ingen vaktordning |
 | Tilbakeføring | Appen: tidligere Vercel-utrulling kan settes tilbake. Database: ny migrasjon (hver etappe har beskrevet tilbakeføring). Uten sikkerhetskopi finnes ingen vei tilbake etter tap eller ødeleggelse av data |
 | Avhengigheter | Ingen kjente sårbarheter i pakkene som sendes til nettleseren; 12 i utviklingsverktøyene (`npm audit`, bl.a. vitest og vite) |
@@ -427,11 +427,14 @@ avtaler alt oppfyller personvernregelverket. Det som gjenstår, står under
 **Det som er kjent i dag:**
 
 - **Leverandører som behandler personopplysninger:** Supabase (database,
-  innlogging; EU-region), Vercel (appen og kanten), GitHub (kode og
-  hemmeligheter, ingen persondata etter regelen i `AGENTS.md`) og
-  KI-tjenestene som agentene kjører på, i den grad de leser produksjonsdata.
-  Hvilke databehandleravtaler som alt gjelder, er ikke bekreftet (punkt 2).
-- **Dataminimering:** ingen e-post; profilene vises bare for dem man
+  innlogging; EU-region), Vercel (appen og kanten), Resend (engangskodene) og
+  nettlesernes push-tjenester (krypterte, nøytrale varsler). GitHub og
+  KI-tjenestene behandler ingen personopplysninger fra appen, så lenge
+  regelen for agentene følges. Avtalene og overføringene er kartlagt i
+  [databehandlere.md](databehandlere.md) (punkt 2); oversikten og
+  overføringsvurderingen er bekreftet av Peder 7.12.2026.
+- **Dataminimering:** e-post bare som jobbadressen innloggingskoden sendes
+  til ([innlogging-personvern.md](innlogging-personvern.md)); profilene vises bare for dem man
   samhandler med (P2c); diskusjonene og idéene er fritekst.
 - **Lagringstid (A):** medlemskap avsluttes og kontoer sperres, men slettes
   ikke (B7). Det trengs en regel for endelig sletting, for eksempel
@@ -472,7 +475,9 @@ produksjonen.
    Vercel og de andre leverandørene, for riktig part og den faktiske
    behandlingen, med overføring utenfor EU/EØS. En standardavtale kan være nok
    når den faktisk gjelder, men det antas ikke. Mangler noe, legges det fram
-   for Peder.
+   for Peder. Kartlagt og vurdert 7.12.2026 i
+   [databehandlere.md](databehandlere.md): avtalene som trengs, gjelder alt,
+   og ingen nye må inngås; status i databehandlere.md §5.
 3. **Enkle dokumenter og rutiner:** personvernerklæring, behandlingsprotokoll,
    rutiner for innsyn, retting, sletting og avvik, og en dokumentert
    risikovurdering som også sier om en DPIA er påkrevd. Risikoen ved at det
