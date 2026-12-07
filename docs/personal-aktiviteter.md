@@ -635,7 +635,7 @@ aktiviteter.
   igjen. Serier som fantes før, får den samme behandlingen så lenge den
   første forekomsten fortsatt er knyttet til serien; en registrering som
   alt er løsrevet, tas ikke inn igjen, og migrasjonen
-  (`20261207130000_personal_forste_forekomst.sql`) endrer bare funksjonene,
+  (`20261207160000_personal_forste_forekomst.sql`) endrer bare funksjonene,
   ingen registreringer.
 - **Hver forekomst endres som en vanlig celle** (§6.2 og §8.4 i
   personal.md), så det synlige resultatet aldri avhenger av et skjult

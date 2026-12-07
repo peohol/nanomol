@@ -1048,7 +1048,7 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   beholder fritaket; en annen status eller en dato serien ikke lenger har,
   fjerner forekomsten, også med fritak. Den første forekomsten (kilden) er
   en forekomst som de andre (#752,
-  `20261207130000_personal_forste_forekomst.sql`); bare angre av
+  `20261207160000_personal_forste_forekomst.sql`); bare angre av
   opprettelsen (`kilde` `{dato, frigi: true}`) gir den tilbake som vanlig
   registrering. En ny serie som ikke tar med kildedatoen, avvises (22023
   «Gjentakelsen må ta med datoen den lages fra.»). En låst forekomst
