@@ -475,7 +475,7 @@ forberedelsen.
 | 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
 | 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
 | 9 | Peders nye, uttrykkelige ja til trinn B | Forhåndsgodkjent av Peder 7.12.2026, gjeldende fra den dagen nr. 1 er produktgodkjent og planen i nr. 4 er slått sammen | Peder |
-| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt og vurdert 7.12.2026 ([databehandlere.md](databehandlere.md)): avtalene med Supabase, Vercel og Resend gjelder alt, ingen nye trengs, og agentene henter ikke kalenderdata. Peders bekreftelse gjenstår | Claude kartlegger, Peder bekrefter |
+| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt og vurdert 7.12.2026 ([databehandlere.md](databehandlere.md)): avtalene med Supabase, Vercel og Resend gjelder alt, ingen nye trengs, og agentene henter ikke kalenderdata. Bekreftet av Peder 7.12.2026 | Claude kartlegger, Peder bekrefter |
 
 Nr. 1 og 4 er teknisk arbeid som Claude gjør, og nr. 10 kartlegger Claude. De andre er avklaringer og
 beslutninger som bare Peder kan gjøre; en teknisk sammenslåing erstatter
@@ -688,8 +688,8 @@ behandlingsgrunnlaget og vurderingen av personvernkonsekvenser under.
 og Vercels databehandleravtaler gjelder alt (Vercel fordi kontoen har
 Pro-planen), push-tjenestene får bare krypterte, nøytrale varsler, og
 KI-agentene henter ikke kalenderdata, så det trengs ingen avtale med
-leverandørene av dem. Ingen nye avtaler må inngås. Peders bekreftelse av
-oversikten er det som gjenstår (§2.4, nr. 10). Ingen avtaledokumenter legges
+leverandørene av dem. Ingen nye avtaler må inngås. Oversikten og regelen for
+agentene er bekreftet av Peder 7.12.2026 (§2.4, nr. 10). Ingen avtaledokumenter legges
 i repoet.
 
 **Følges ellers opp i #671:** å føre denne delen over i den samlede

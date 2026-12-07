@@ -6,8 +6,8 @@ Den gjelder hele plattformen, og den er også bekreftelsen som
 personalkalenderen venter på før trinn B
 ([personal-pilot.md](personal-pilot.md) §2.4, nr. 10).
 
-**Status 7.12.2026:** kartlagt og vurdert av Claude. **Venter på Peders
-bekreftelse** som behandlingsansvarlig (§5). Ingen avtaler er inngått, ingen
+**Status 7.12.2026:** kartlagt og vurdert av Claude, og **bekreftet av Peder
+som behandlingsansvarlig 7.12.2026** (§5). Ingen avtaler er inngått, ingen
 abonnementer er endret, og ingen kostnader er påløpt.
 
 Kontoene er kontrollert med de tilgangene agentene har (Supabase, Vercel og
@@ -16,19 +16,19 @@ Ingen avtaledokumenter eller reelle personopplysninger ligger i repoet.
 
 ## 1. Kort sagt
 
-| Leverandør | Behandler personopplysninger for Nanomol? | Avtalen | Peder må |
+| Leverandør | Behandler personopplysninger for Nanomol? | Avtalen | Peders del |
 | --- | --- | --- | --- |
 | Supabase | Ja: database, innlogging, filer, serverfunksjoner | **Gjelder** | Ingenting |
 | Vercel | Ja: leverer appen, regner ut vaktforslagene | **Gjelder** (Pro-planen) | Ingenting, men ikke gå ned til Hobby (§6) |
 | Resend | Ja: sender engangskodene | **Gjelder** | Ingenting |
-| Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Ingen avtale er mulig | Godta restrisikoen (§2.4) |
-| Anthropic (Claude, KI-agentene) | **Nei**, når regelen i §3 følges | Trengs ikke | Vedta regelen i §3 |
+| Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Ingen avtale er mulig | Restrisikoen godtatt (§2.4) |
+| Anthropic (Claude, KI-agentene) | **Nei**, når regelen i §3 følges | Trengs ikke | Regelen i §3 vedtatt |
 | OpenAI (ChatGPT, Codex) | Nei: ser bare det offentlige repoet | Trengs ikke | Ingenting |
 | GitHub | Nei: kode og nattjobber som bare teller | Trengs ikke | Ingenting |
 | Backblaze | Nei: kopiene er aldri slått på (pauset) | Ikke aktuelt nå | Ingenting |
 
-**Det som gjenstår, er to ja fra Peder** (§5): at oversikten og
-overføringsvurderingen godtas, og at KI-agentene ikke skal behandle reelle
+**Peder har sagt ja til begge delene 7.12.2026** (§5): oversikten og
+overføringsvurderingen, og at KI-agentene ikke skal behandle reelle
 personopplysninger fra produksjonen. Ingenting skal signeres og ingenting
 koster noe.
 
@@ -145,7 +145,7 @@ Når agentene aldri henter slike opplysninger, behandler Anthropic og OpenAI
 dem ikke, og spørsmålet om
 abonnement, DPA og overføring til dem faller bort uten kostnad.
 
-**Regelen (til Peders vedtak):**
+**Regelen (vedtatt av Peder 7.12.2026):**
 
 1. **Personalfunksjonene:** agentene henter aldri innhold fra
    personalfunksjonenes tabeller i produksjonen (kalenderen, gjentakelsene,
@@ -188,11 +188,13 @@ virkningen. Brytes den, vurderes teknisk avskjæring på nytt.
   overføringer etter standardavtalene. Det trengs derfor ingen
   tilleggstiltak. Faller DPF, gjelder standardavtalene fortsatt hos alle tre.
 
-## 5. Det Peder må bekrefte
+## 5. Peders bekreftelse (7.12.2026)
 
-1. **Oversikten og overføringsvurderingen** (§1, §2 og §4). Det bekrefter
+Peder bekreftet som behandlingsansvarlig 7.12.2026:
+
+1. **Oversikten og overføringsvurderingen** (§1, §2 og §4). Det oppfyller
    forutsetningen i [personal-pilot.md](personal-pilot.md) §2.4, nr. 10.
-2. **Regelen for KI-agentene** (§3). Den føres inn i [AGENTS.md](../AGENTS.md),
+2. **Regelen for KI-agentene** (§3). Den står i [AGENTS.md](../AGENTS.md),
    så den gjelder alle agenter.
 
 Ingenting skal signeres, ingen abonnement endres og ingenting koster noe.

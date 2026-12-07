@@ -431,8 +431,8 @@ avtaler alt oppfyller personvernregelverket. Det som gjenstår, står under
   nettlesernes push-tjenester (krypterte, nøytrale varsler). GitHub og
   KI-tjenestene behandler ingen personopplysninger fra appen, så lenge
   regelen for agentene følges. Avtalene og overføringene er kartlagt i
-  [databehandlere.md](databehandlere.md) (punkt 2), og venter på Peders
-  bekreftelse.
+  [databehandlere.md](databehandlere.md) (punkt 2), bekreftet av Peder
+  7.12.2026.
 - **Dataminimering:** ingen e-post; profilene vises bare for dem man
   samhandler med (P2c); diskusjonene og idéene er fritekst.
 - **Lagringstid (A):** medlemskap avsluttes og kontoer sperres, men slettes
@@ -476,7 +476,7 @@ produksjonen.
    når den faktisk gjelder, men det antas ikke. Mangler noe, legges det fram
    for Peder. Kartlagt og vurdert 7.12.2026 i
    [databehandlere.md](databehandlere.md): avtalene som trengs, gjelder alt,
-   og ingen nye må inngås; Peders bekreftelse gjenstår.
+   og ingen nye må inngås; bekreftet av Peder 7.12.2026.
 3. **Enkle dokumenter og rutiner:** personvernerklæring, behandlingsprotokoll,
    rutiner for innsyn, retting, sletting og avvik, og en dokumentert
    risikovurdering som også sier om en DPIA er påkrevd. Risikoen ved at det
