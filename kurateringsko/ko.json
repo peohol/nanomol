@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T17:00:31.436Z",
+  "oppdatert_kl": "2026-12-07T17:02:38.984Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 100,
   "stoffer": {
@@ -8753,6 +8753,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "reserver-18",
         "forny-17",
         "reserver-16",
         "fullfort-15",
@@ -8780,17 +8781,17 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-17",
-        "sha256": "2738f61732835e174cfb83b49e3bfb5c1e46fe18f6748fccf181842c1516253c",
+        "id": "reserver-18",
+        "sha256": "ba5bdd844cc126d255b079e059f73739211e5c6c7bebc86b17fa3ca572ae638b",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-17",
-          "foresporsel_sha256": "2738f61732835e174cfb83b49e3bfb5c1e46fe18f6748fccf181842c1516253c",
-          "handling": "forny",
+          "foresporsel_id": "reserver-18",
+          "foresporsel_sha256": "ba5bdd844cc126d255b079e059f73739211e5c6c7bebc86b17fa3ca572ae638b",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "Reservasjonen av lisinopril varer til 2026-12-07T20:00:31.436Z.",
-          "behandlet_kl": "2026-12-07T17:00:31.436Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47873347120",
+          "melding": "Økten har allerede reservert lisinopril; fortsett med den.",
+          "behandlet_kl": "2026-12-07T17:02:38.984Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47873799722",
           "oppgave": {
             "oppgave": "lisinopril-0100",
             "stoff": "lisinopril",
@@ -8821,7 +8822,7 @@
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T17:00:31.436Z"
+      "sist_brukt_kl": "2026-12-07T17:02:38.984Z"
     }
   }
 }
