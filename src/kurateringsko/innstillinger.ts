@@ -60,7 +60,10 @@ export interface Koinnstillinger {
 }
 
 export const INNSTILLINGER: Koinnstillinger = {
-  maks_aktive: 1,
+  // Kuratortråden arbeider gjennom flere stoffer i samme økt (avgjort av
+  // fagansvarlig 07.12.2026). Bremsen som verner flyten mot kontrolløren, er
+  // `maks_til_kontroll`, ikke denne.
+  maks_aktive: 3,
   // Nok til at kontrolløren alltid har noe, få nok til at en feil som går igjen
   // oppdages før den spres (docs/kurateringsgrener-fremdrift.md, fase F3).
   maks_til_kontroll: 5,

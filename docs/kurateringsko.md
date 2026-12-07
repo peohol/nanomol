@@ -28,7 +28,7 @@ aldri innhold fra fagsidene eller annet som står bak innloggingen der.
   og skriver svaret i `kurateringsko/svar.json` på samme gren, som regel innen
   1–5 minutter.
 - En reservasjon gir kuratoren et stoff, en oppgave-ID, en jobbgren og en
-  kurateringsgren. Høyst én kuratering er reservert om gangen
+  kurateringsgren. Høyst tre kurateringer er reservert om gangen
   (`maks_aktive`). Grener og PR-er som venter på faglig kontroll, teller ikke.
 - **Rettinger først, og en buffer hos kontrolløren.** En kuratering som skal
   fortsettes (en retting etter kontrollen, en godkjent gren som skal
@@ -276,7 +276,7 @@ committes oppå den, på samme gren.
 
 | Innstilling | Nå | Hva |
 | --- | --- | --- |
-| `maks_aktive` | 1 | Flest reserverte kurateringer samtidig |
+| `maks_aktive` | 3 | Flest reserverte kurateringer samtidig |
 | `maks_til_kontroll` | 5 | Et nytt stoff gis ut bare når færre grener enn dette venter på kontrolløren. Rettinger gis ut uansett |
 | `reservasjon_minutter`, `maks_reservasjon_timer` | 180, 24 | Fristene |
 | `maks_forsok`, `ventetid_etter_feil_minutter` | 3, 360 | Nye forsøk |
