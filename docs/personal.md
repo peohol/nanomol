@@ -179,6 +179,14 @@ til grunn er beslutningsgrunnlaget i [personal-pilot.md](personal-pilot.md)
 - de lokale tilgangsbegrensningene og rollene i §8.4 videreført, håndhevet på
   serveren; gruppenes aktiviteter er ikke med.
 
+**Oppbevaringen, 7.12.2026.** Peder har vedtatt planen for automatisk sletting
+i [personal-oppbevaring.md](personal-oppbevaring.md) med anbefalingene i §6:
+utpekingene som vaktplanansvarlig slettes 24 måneder etter at de sluttet, hvem
+som lagret regeloppsettet og kladden nulles etter 12 måneder, og en tidligere
+medarbeider som er eneste i målgruppen til en aktivitet, fjernes etter 24
+måneder, så målgruppen blir tom. Slettingen aktiveres først etter Peders eget
+ja (frist 1.10.2027).
+
 Trinn B er ikke godkjent og krever Peders nye, uttrykkelige ja etter den
 praktiske pilotgjennomgangen, også for de nye funksjonene.
 
