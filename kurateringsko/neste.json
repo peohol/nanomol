@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-07T20:46:46.977Z",
+  "oppdatert_kl": "2026-12-07T20:52:22.344Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
-    "klar": 87,
-    "reservert": 1,
+    "klar": 86,
+    "reservert": 2,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
@@ -12,6 +12,13 @@
     "utenfor": 1
   },
   "aktive": [
+    {
+      "stoff": "amlodipin",
+      "oppgave": "amlodipin-0102",
+      "okt": "kurateringsko/okt/20261207-205300",
+      "frist_kl": "2026-12-07T23:52:22.344Z",
+      "fase": null
+    },
     {
       "stoff": "telmisartan",
       "oppgave": "telmisartan-0101",
@@ -22,19 +29,6 @@
   ],
   "holdes_tilbake": null,
   "neste": [
-    {
-      "stoff": "amlodipin",
-      "modus": "de_novo",
-      "poeng": 395.6,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
     {
       "stoff": "atenolol",
       "modus": "de_novo",
@@ -141,6 +135,19 @@
     },
     {
       "stoff": "nifedipin",
+      "modus": "de_novo",
+      "poeng": 395.6,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "valsartan",
       "modus": "de_novo",
       "poeng": 395.6,
       "grunner": [
