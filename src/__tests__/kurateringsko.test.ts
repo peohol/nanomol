@@ -59,7 +59,9 @@ import { faginnholdskall, nyDatabase, opprettBruker } from './hjelp/testdatabase
 import { SYSTEMBOT } from '../kuratorjobb/testbruker'
 
 // Innstillingene uten en pilot og i runde 1, så testene ikke avhenger av hva køen gjør nå.
-const INNST: Koinnstillinger = { ...INNSTILLINGER, forrang: [], bare_forrang: false, de_novo_runde: 1 }
+// `maks_aktive` er bundet til 1 her, slik at testene av grensen prøver mekanismen og ikke
+// tallet køen bruker nå; tallet i produksjon kontrolleres for seg nedenfor.
+const INNST: Koinnstillinger = { ...INNSTILLINGER, forrang: [], bare_forrang: false, de_novo_runde: 1, maks_aktive: 1 }
 const ROT = fileURLToPath(new URL('../../', import.meta.url))
 const T0 = '2026-11-02T08:00:00.000Z'
 const om = (kl: string, timer: number) => new Date(Date.parse(kl) + timer * 3_600_000).toISOString()
@@ -741,7 +743,7 @@ describe('prioriteringen og stoffene', () => {
   })
 
   it('går gjennom hele registeret i de novo-runde 2 etter piloten, uten å gi ut pilotstoffene igjen', () => {
-    expect(INNSTILLINGER).toMatchObject({ forrang: [], bare_forrang: false, aktive_modi: ['de_novo'], de_novo_runde: 2 })
+    expect(INNSTILLINGER).toMatchObject({ forrang: [], bare_forrang: false, aktive_modi: ['de_novo'], de_novo_runde: 2, maks_aktive: 3 })
     const t = ny()
     const s = t.stoffer.alfa!
     // Kuratert i den første piloten (runde 1): forfalt i runden i grenene.

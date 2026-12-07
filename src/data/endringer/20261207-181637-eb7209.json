@@ -1,0 +1,14 @@
+{
+  "id": "20261207-181637-eb7209",
+  "semver": "patch",
+  "opprettet": "2026-12-07T18:16:37Z",
+  "sammendrag": "Kuratoren kan ha tre kurateringer reservert om gangen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Kurateringskøen gir kuratoren inntil tre stoffer samtidig i stedet for ett, slik at flere fagsider kan være under arbeid på en gang. Grensen for hvor mange kurateringer som kan vente på kontrolløren, er uendret."
+  ],
+  "utenVarsel": true
+}
