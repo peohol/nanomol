@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T17:59:24.808Z",
+  "oppdatert_kl": "2026-12-07T18:00:04.573Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 100,
   "stoffer": {
@@ -8833,7 +8833,7 @@
           }
         }
       },
-      "besvart_commit": "50c2b25c89779222b483ae347e6ee2d053e96295",
+      "besvart_commit": "74d740b62a58ab0edd2ccc37152fe716bf83dd0f",
       "sist_brukt_kl": "2026-12-07T17:59:24.808Z"
     },
     "kurateringsko/okt/20261207-170600": {
