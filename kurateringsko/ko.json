@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T20:45:14.446Z",
+  "oppdatert_kl": "2026-12-07T20:46:46.977Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 101,
   "stoffer": {
@@ -8814,6 +8814,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "reserver-27",
         "forny-26",
         "reserver-25",
         "reserver-24",
@@ -8848,17 +8849,17 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-26",
-        "sha256": "b07491c9c950de9397a2639aa8fe72cc3924ee8713ab3c1b3e811735df6a70f6",
+        "id": "reserver-27",
+        "sha256": "668d9f983207653d6d9e9a7a6f4c5776ca001906bf983328d7b70606762beff2",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-26",
-          "foresporsel_sha256": "b07491c9c950de9397a2639aa8fe72cc3924ee8713ab3c1b3e811735df6a70f6",
-          "handling": "forny",
+          "foresporsel_id": "reserver-27",
+          "foresporsel_sha256": "668d9f983207653d6d9e9a7a6f4c5776ca001906bf983328d7b70606762beff2",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "Reservasjonen av telmisartan varer til 2026-12-07T23:45:14.446Z.",
-          "behandlet_kl": "2026-12-07T20:45:14.446Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47914936287",
+          "melding": "Økten har allerede reservert telmisartan; fortsett med den.",
+          "behandlet_kl": "2026-12-07T20:46:46.977Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47915201158",
           "oppgave": {
             "oppgave": "telmisartan-0101",
             "stoff": "telmisartan",
@@ -8889,7 +8890,7 @@
         }
       },
       "besvart_commit": "74d740b62a58ab0edd2ccc37152fe716bf83dd0f",
-      "sist_brukt_kl": "2026-12-07T20:45:14.446Z"
+      "sist_brukt_kl": "2026-12-07T20:46:46.977Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [
