@@ -1,14 +1,14 @@
 {
-  "oppdatert_kl": "2026-12-07T21:12:44.512Z",
+  "oppdatert_kl": "2026-12-07T21:30:29.552Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 87,
-    "reservert": 2,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
     "publisert": 27,
-    "blokkert": 2,
+    "blokkert": 3,
     "utenfor": 1
   },
   "aktive": [
@@ -18,13 +18,6 @@
       "okt": "kurateringsko/okt/20261207-205300",
       "frist_kl": "2026-12-07T23:55:00.573Z",
       "fase": "Grenen apnet"
-    },
-    {
-      "stoff": "telmisartan",
-      "oppgave": "telmisartan-0101",
-      "okt": "kurateringsko/okt/20261207-130238",
-      "frist_kl": "2026-12-08T00:12:44.512Z",
-      "fase": "Blindfasen avsluttet"
     }
   ],
   "holdes_tilbake": null,
@@ -182,6 +175,23 @@
           "grunn": "Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.",
           "kl": "2026-10-17T14:52:49.441Z",
           "kilde": "agent"
+        }
+      ]
+    },
+    {
+      "stoff": "telmisartan",
+      "blokkeringer": [
+        {
+          "kode": "gren_forkastet",
+          "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
+          "kl": "2026-12-07T21:30:29.552Z",
+          "kilde": "ko"
+        },
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
+          "kl": "2026-12-07T21:30:29.552Z",
+          "kilde": "system"
         }
       ]
     }

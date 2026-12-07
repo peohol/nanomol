@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T21:12:44.512Z",
+  "oppdatert_kl": "2026-12-07T21:30:29.552Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 102,
   "stoffer": {
@@ -7028,7 +7028,7 @@
     "telmisartan": {
       "stoff": "telmisartan",
       "navn": "Telmisartan",
-      "status": "reservert",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -7043,32 +7043,32 @@
         "referanser": 5,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "telmisartan-0101",
-        "okt": "kurateringsko/okt/20261207-130238",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-07T20:43:11.638Z",
-        "fornyet_kl": "2026-12-07T21:12:44.512Z",
-        "frist_kl": "2026-12-08T00:12:44.512Z",
-        "fase": "Blindfasen avsluttet",
-        "jobbgren": "kuratorjobb/telmisartan-0101",
-        "kurateringsgren": "kuratering/telmisartan-0101",
-        "pr": null,
-        "gren": "b843ac3a-08d3-469c-9a55-922e63a4ccf9",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "gren_forkastet",
+          "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
+          "kl": "2026-12-07T21:30:29.552Z",
+          "kilde": "ko"
+        },
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
+          "kl": "2026-12-07T21:30:29.552Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "telmisartan-0101",
         "okt": "kurateringsko/okt/20261207-130238",
         "startet_kl": "2026-12-07T20:43:11.638Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-07T21:30:29.552Z",
+        "utfall": "feilet"
       },
       "aktiv": true,
       "historikk": [
@@ -7103,6 +7103,12 @@
           "oppgave": "telmisartan-0101",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Blindfasen avsluttet"
+        },
+        {
+          "kl": "2026-12-07T21:30:29.552Z",
+          "hendelse": "gren_forkastet",
+          "oppgave": "telmisartan-0101",
+          "melding": "Kurateringsgrenen ble forkastet."
         }
       ],
       "appgren": null
@@ -8909,48 +8915,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-28",
-        "sha256": "af73f7143157729308759daf040eda847f5076f04c40fcabe6399a4872091810",
+        "id": "",
+        "sha256": "95c1547c5ff65cec8e8fff385ff9d400d0f459b7e86babf8d53f90f48fadfe9c",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-28",
-          "foresporsel_sha256": "af73f7143157729308759daf040eda847f5076f04c40fcabe6399a4872091810",
-          "handling": "forny",
-          "utfall": "ok",
-          "melding": "Reservasjonen av telmisartan varer til 2026-12-08T00:12:44.512Z.",
-          "behandlet_kl": "2026-12-07T21:12:44.512Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47920189065",
-          "oppgave": {
-            "oppgave": "telmisartan-0101",
-            "stoff": "telmisartan",
-            "navn": "Telmisartan",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T00:12:44.512Z",
-            "jobbgren": "kuratorjobb/telmisartan-0101",
-            "kurateringsgren": "kuratering/telmisartan-0101",
-            "pr": null,
-            "gren": "b843ac3a-08d3-469c-9a55-922e63a4ccf9",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 20,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": null,
+          "foresporsel_sha256": "95c1547c5ff65cec8e8fff385ff9d400d0f459b7e86babf8d53f90f48fadfe9c",
+          "handling": null,
+          "utfall": "avvist",
+          "melding": "Forespørselen kan ikke brukes: Feltet stoff hører ikke til handlingen forny. forny krever feltet oppgave.",
+          "behandlet_kl": "2026-12-07T21:30:29.552Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47923595720"
         }
       },
       "besvart_commit": "a39c225af16b49868129cab92b56f87a14d1afeb",
-      "sist_brukt_kl": "2026-12-07T21:12:44.512Z"
+      "sist_brukt_kl": "2026-12-07T21:30:29.552Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [
