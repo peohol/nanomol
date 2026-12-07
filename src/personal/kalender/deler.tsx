@@ -216,7 +216,8 @@ export function Boble({
     const ned = (e: PointerEvent) => {
       const t = e.target as Node
       if (ref.current?.contains(t) || anker?.contains(t)) return
-      if ((t as HTMLElement).closest?.('.kmeldinger, .boble, .ark-slor')) return
+      // Et modalt lag over boblen (valget av omfang for en gjentakende status) lukker den ikke.
+      if ((t as HTMLElement).closest?.('.kmeldinger, .boble, .ark-slor, dialog.modallag')) return
       lukk.current()
     }
     document.addEventListener('pointerdown', ned)

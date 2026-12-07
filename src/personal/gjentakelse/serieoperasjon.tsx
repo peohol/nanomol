@@ -8,7 +8,7 @@
  * deler og unntak mot revisjonen serien fikk, og velger bort datoene som er
  * blitt opptatt, med beskjed.
  */
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
 import { SERIEHORISONT_DAGER, type Seriedel, type Seriekonflikt, type Statusserie } from '@delt/personal/statusserier'
 import type { IsoDate } from '@delt/personal/types'
@@ -29,14 +29,25 @@ export interface Seriekommando {
   /** Hele den nye listen av deler. */
   deler: Seriedel[]
   kilde?: Seriekilde | null
+  /** Unntakene serien skal ha fra i dag (`serieendringFra`); uten: som de er. */
+  unntak?: readonly Unntaksvalg[]
 }
+
+/** Hvordan en kommando endte: lagret (og kalenderen hentet), avbrutt i konfliktdialogen, eller feilet. */
+export type Serieutfall = 'lagret' | 'avbrutt' | 'feilet'
 
 const antallDatoer = (n: number) => (n === 1 ? 'Én dato' : `${n} datoer`)
 
-/** Tilstanden en kommando gir serien, og som angre eller gjør om setter tilbake: delene og unntakene fra i dag. */
+/**
+ * Tilstanden en kommando gir serien, og som angre eller gjør om setter
+ * tilbake: delene og unntakene fra i dag, og for tilstanden før en ny serie
+ * kilden som gis tilbake (`frigi`), så angre av opprettelsen gir
+ * enkeltstatusen tilbake i stedet for å slette den (#752).
+ */
 interface Serietilstand {
   deler: Seriedel[]
   unntak: Unntaksvalg[]
+  kilde?: Seriekilde
 }
 
 /**
@@ -46,9 +57,9 @@ interface Serietilstand {
  */
 function motsteg(fagmiljo: string, iDag: IsoDate, s: Pick<Statusserie, 'id' | 'revisjon'>, mal: Serietilstand, motsatt: Serietilstand): Motsteg {
   return async () => {
-    const r = await settDelerUtenKonflikter(fagmiljo, s, mal.deler, mal.unntak)
+    const r = await settDelerUtenKonflikter(fagmiljo, s, mal.deler, mal.unntak, mal.kilde)
     return {
-      motsteg: motsteg(fagmiljo, iDag, r.serie, motsatt, { deler: r.serie.deler, unntak: unntaksvalg(r.serie) }),
+      motsteg: motsteg(fagmiljo, iDag, r.serie, motsatt, { deler: r.serie.deler, unntak: unntaksvalg(r.serie), ...(mal.kilde ? { kilde: mal.kilde } : {}) }),
       fra: iDag,
       til: addDays(iDag, SERIEHORISONT_DAGER),
       ...(r.utelatt.length ? { melding: `${antallDatoer(r.utelatt.length)} var opptatt og er hoppet over.` } : {}),
@@ -65,59 +76,91 @@ interface Ventende {
 
 /**
  * Kjører kommandoene; `vindu` er konfliktdialogen, som må tegnes. `navn`
- * holder en ventende konfliktdialog over en oppdatering av appen.
+ * holder en ventende konfliktdialog over en oppdatering av appen. `utfor`
+ * gir utfallet først når kommandoen er avgjort: lagret og kalenderen hentet
+ * på nytt, eller avbrutt eller feilet, også etter konfliktdialogen.
  */
 export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => void): {
-  utfor: (c: Seriekommando) => Promise<void>
+  utfor: (c: Seriekommando) => Promise<Serieutfall>
   opptatt: boolean
   vindu: ReactNode
 } {
   const k = useKalender()
   const [ventende, settVentende] = useBevart<Ventende | null>(`serieoperasjon/${navn}`, null)
   const [opptatt, settOpptatt] = useState(false)
+  // Den som venter på utfallet av kommandoen i konfliktdialogen (ikke tatt vare på ved en oppdatering av appen).
+  const utfall = useRef<((u: Serieutfall) => void) | null>(null)
+  // Et kall som går: da kan konfliktdialogen verken lukkes eller sende på nytt, så utfallet er det kallet gir.
+  const lagrer = useRef(false)
+  const avgjort = (u: Serieutfall) => {
+    const f = utfall.current
+    utfall.current = null
+    f?.(u)
+  }
 
   async function kjor(c: Seriekommando, utelat: IsoDate[]) {
+    lagrer.current = true
     settOpptatt(true)
     try {
       const ny = c.serie
-        ? await endreStatusserie(k.fagmiljo, c.serie, c.deler, c.kilde, utelat)
+        ? await endreStatusserie(k.fagmiljo, c.serie, c.deler, c.kilde, utelat, c.unntak ?? null)
         : await lagreStatusserie(k.fagmiljo, c.medarbeider, c.deler, c.kilde, utelat)
       if (!ny) throw new Error('Gjentakelsen kunne ikke leses. Last siden på nytt.')
       settVentende(null)
-      const nr = k.leggTilSteg(
-        c.label,
-        motsteg(k.fagmiljo, k.today, ny, { deler: c.serie?.deler ?? [], unntak: unntaksvalg(c.serie) }, { deler: ny.deler, unntak: unntaksvalg(ny) }),
-      )
+      // Før en ny serie var det ingenting, bortsett fra registreringen den ble laget fra: den gis tilbake.
+      const for_: Serietilstand = c.serie
+        ? { deler: c.serie.deler, unntak: unntaksvalg(c.serie) }
+        : { deler: [], unntak: [], ...(c.kilde ? { kilde: { dato: c.kilde.dato, frigi: true } } : {}) }
+      const nr = k.leggTilSteg(c.label, motsteg(k.fagmiljo, k.today, ny, for_, { deler: ny.deler, unntak: unntaksvalg(ny) }))
       k.notify(utelat.length ? `${c.ferdig} ${antallDatoer(utelat.length)} er hoppet over.` : c.ferdig, 'success', nr)
-      void k.hentPaNytt(k.today, addDays(k.today, SERIEHORISONT_DAGER))
       onFerdig?.(ny)
+      // Det neste som venter, skal se cellene slik de ble.
+      await k.hentPaNytt(k.today, addDays(k.today, SERIEHORISONT_DAGER)).catch(() => {})
+      avgjort('lagret')
     } catch (e) {
       if (e instanceof Seriekonflikter) {
         settVentende({ kommando: c, konflikter: e.konflikter, utelat: [...new Set([...utelat, ...e.konflikter.map((x) => x.dato)])].sort() })
       } else {
         settVentende(null)
         k.notify(e instanceof Error ? e.message : String(e), 'error')
+        avgjort('feilet')
       }
     } finally {
+      lagrer.current = false
       settOpptatt(false)
     }
   }
 
   return {
-    utfor: (c) => kjor(c, []),
+    utfor: (c) =>
+      new Promise<Serieutfall>((svar) => {
+        // En ny kommando før den forrige er avgjort (bør ikke skje), avbryter ikke den forrige stille.
+        if (utfall.current) avgjort('avbrutt')
+        utfall.current = svar
+        void kjor(c, [])
+      }),
     opptatt,
     vindu: ventende ? (
       <Konflikter
         konflikter={ventende.konflikter}
         opptatt={opptatt}
-        onLukk={() => settVentende(null)}
-        onLagre={() => void kjor(ventende.kommando, ventende.utelat)}
+        onLukk={() => {
+          if (lagrer.current) return
+          settVentende(null)
+          avgjort('avbrutt')
+        }}
+        onLagre={() => {
+          if (!lagrer.current) void kjor(ventende.kommando, ventende.utelat)
+        }}
       />
     ) : null,
   }
 }
 
-/** Datoene serien ikke kan få, alle, og valget om å lagre uten dem. Ingenting skrives over. */
+/**
+ * Datoene serien ikke kan få, alle, og valget om å lagre uten dem. Ingenting skrives over.
+ * Mens lagringen går (`opptatt`), står dialogen: den kan ikke avbrytes eller lukkes før kallet er avgjort.
+ */
 export function Konflikter({
   konflikter,
   opptatt,
@@ -136,9 +179,10 @@ export function Konflikter({
       tittel="Noen datoer er opptatt"
       ikon="kalender"
       onLukk={onLukk}
+      vedLukking={() => !opptatt}
       fot={
         <div className="gjenta__knapper">
-          <Knapp variant="subtle" onClick={onLukk}>
+          <Knapp variant="subtle" disabled={opptatt} onClick={onLukk}>
             Avbryt
           </Knapp>
           <Knapp variant="primary" disabled={opptatt} onClick={onLagre}>

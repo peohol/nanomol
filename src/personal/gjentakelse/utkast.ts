@@ -14,7 +14,7 @@ import {
   type Gjentakelse,
   type Gjentakelsesfrekvens,
 } from '@delt/personal/gjentakelse'
-import { weekdayIndex } from '@delt/personal/dates'
+import { formatDateNo, weekdayIndex } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 
 export interface Gjentautkast {
@@ -72,13 +72,23 @@ export interface Gjentavurdering {
 }
 
 /** Regelen, feilen, oppsummeringen og de første datoene for utkastet. */
-export function vurder(start: IsoDate, u: Gjentautkast, antallForste = 5): Gjentavurdering {
+export function vurder(start: IsoDate, u: Gjentautkast, antallForste = 5, kreverStart = false): Gjentavurdering {
   const regel = regelFra(start, u)
   const feil = gjentakelsesfeil(start, regel)
   if (feil) return { regel, feil, oppsummering: null, forste: [], startenErIkkeMed: false }
   const forste = forsteForekomster(start, regel, antallForste)
-  return { regel, feil: null, oppsummering: beskrivGjentakelse(start, regel), forste, startenErIkkeMed: forste[0] !== start }
+  const startenErIkkeMed = forste[0] !== start
+  return { regel, feil: kreverStart && startenErIkkeMed ? startenMaVaereMed(start) : null, oppsummering: beskrivGjentakelse(start, regel), forste, startenErIkkeMed }
 }
+
+/**
+ * En gjentakende status begynner på datoen den står på (#752): den blir seriens første forekomst, så en regel
+ * som hopper over den (hver ukedag fra en lørdag), kan ikke velges der. Felles aktiviteter kan begynne senere.
+ */
+export const startenMaVaereMed = (start: IsoDate): string => `Regelen må ta med ${formatDateNo(start)}, datoen den gjentas fra.`
+
+/** Om regelen har `start` som første dato. */
+export const tarMedStart = (start: IsoDate, regel: Gjentakelse): boolean => forsteForekomster(start, regel, 1)[0] === start
 
 /** Om to regler er like (samme felt og verdier). */
 export function sammeRegel(a: Gjentakelse | null, b: Gjentakelse | null): boolean {
@@ -104,7 +114,7 @@ export interface Forhandsvalg {
  * gjentatt, hver dag, hver uke på dagen, hver måned på ukedagen, hvert år og
  * hver ukedag. Uten slutt; «Tilpasset …» gir resten.
  */
-export function forhandsvalg(start: IsoDate): Forhandsvalg[] {
+export function forhandsvalg(start: IsoDate, kreverStart = false): Forhandsvalg[] {
   const aldri = { type: 'aldri' } as const
   const valg: Gjentakelse[] = [
     { frekvens: 'dag', intervall: 1, slutt: aldri },
@@ -115,6 +125,6 @@ export function forhandsvalg(start: IsoDate): Forhandsvalg[] {
   ]
   return [
     { id: 'ingen', tekst: 'Gjentas ikke', regel: null },
-    ...valg.map((regel, i) => ({ id: `valg-${i}`, tekst: beskrivGjentakelse(start, regel), regel })),
+    ...valg.flatMap((regel, i) => (kreverStart && !tarMedStart(start, regel) ? [] : [{ id: `valg-${i}`, tekst: beskrivGjentakelse(start, regel), regel }])),
   ]
 }
