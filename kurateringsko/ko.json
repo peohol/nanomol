@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T20:55:00.573Z",
+  "oppdatert_kl": "2026-12-07T21:12:44.512Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 102,
   "stoffer": {
@@ -5063,11 +5063,18 @@
     "lisinopril": {
       "stoff": "lisinopril",
       "navn": "Lisinopril",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1396,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen lisinopril-0100.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 20 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-07T08:36:41.868Z",
@@ -5079,9 +5086,20 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "lisinopril-0100",
+        "okt": "kurateringsko/okt/20261207-130238",
+        "avbrutt_kl": "2026-12-07T21:12:44.512Z",
+        "grunn": "Revisjon 15 er godkjent av kontrolløren; grenen kan publiseres.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/lisinopril-0100",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
+        "kunnskapsgrense": "2026-12-07"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -5137,20 +5155,21 @@
           "hendelse": "gren_klar",
           "oppgave": "lisinopril-0100",
           "melding": "Grenen: klar, revisjon 15, kontrollrunde 3."
+        },
+        {
+          "kl": "2026-12-07T21:12:44.512Z",
+          "hendelse": "gren_godkjent",
+          "oppgave": "lisinopril-0100",
+          "melding": "Grenen: godkjent, revisjon 15, kontrollrunde 3."
+        },
+        {
+          "kl": "2026-12-07T21:12:44.512Z",
+          "hendelse": "retting",
+          "oppgave": "lisinopril-0100",
+          "melding": "Revisjon 15 er godkjent av kontrolløren; grenen kan publiseres."
         }
       ],
-      "appgren": {
-        "id": "a6a44703-228c-432d-ab38-90f36b109fc5",
-        "oppgave": "lisinopril-0100",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-07",
-        "jobbgren": "kuratorjobb/lisinopril-0100",
-        "registrert_kl": "2026-12-07T18:36:33.205Z",
-        "status": "klar",
-        "revisjon": 15,
-        "kontrollrunde": 3
-      }
+      "appgren": null
     },
     "litium": {
       "stoff": "litium",
@@ -7029,9 +7048,9 @@
         "okt": "kurateringsko/okt/20261207-130238",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T20:43:11.638Z",
-        "fornyet_kl": "2026-12-07T20:45:14.446Z",
-        "frist_kl": "2026-12-07T23:45:14.446Z",
-        "fase": "Grenen apnet",
+        "fornyet_kl": "2026-12-07T21:12:44.512Z",
+        "frist_kl": "2026-12-08T00:12:44.512Z",
+        "fase": "Blindfasen avsluttet",
         "jobbgren": "kuratorjobb/telmisartan-0101",
         "kurateringsgren": "kuratering/telmisartan-0101",
         "pr": null,
@@ -7077,6 +7096,13 @@
           "oppgave": "telmisartan-0101",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Grenen apnet"
+        },
+        {
+          "kl": "2026-12-07T21:12:44.512Z",
+          "hendelse": "fornyet",
+          "oppgave": "telmisartan-0101",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Blindfasen avsluttet"
         }
       ],
       "appgren": null
@@ -8847,6 +8873,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "forny-28",
         "reserver-27",
         "forny-26",
         "reserver-25",
@@ -8882,24 +8909,24 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-27",
-        "sha256": "668d9f983207653d6d9e9a7a6f4c5776ca001906bf983328d7b70606762beff2",
+        "id": "forny-28",
+        "sha256": "af73f7143157729308759daf040eda847f5076f04c40fcabe6399a4872091810",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-27",
-          "foresporsel_sha256": "668d9f983207653d6d9e9a7a6f4c5776ca001906bf983328d7b70606762beff2",
-          "handling": "reserver",
+          "foresporsel_id": "forny-28",
+          "foresporsel_sha256": "af73f7143157729308759daf040eda847f5076f04c40fcabe6399a4872091810",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "Økten har allerede reservert telmisartan; fortsett med den.",
-          "behandlet_kl": "2026-12-07T20:46:46.977Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47915201158",
+          "melding": "Reservasjonen av telmisartan varer til 2026-12-08T00:12:44.512Z.",
+          "behandlet_kl": "2026-12-07T21:12:44.512Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47920189065",
           "oppgave": {
             "oppgave": "telmisartan-0101",
             "stoff": "telmisartan",
             "navn": "Telmisartan",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T23:45:14.446Z",
+            "frist_kl": "2026-12-08T00:12:44.512Z",
             "jobbgren": "kuratorjobb/telmisartan-0101",
             "kurateringsgren": "kuratering/telmisartan-0101",
             "pr": null,
@@ -8923,7 +8950,7 @@
         }
       },
       "besvart_commit": "a39c225af16b49868129cab92b56f87a14d1afeb",
-      "sist_brukt_kl": "2026-12-07T20:46:46.977Z"
+      "sist_brukt_kl": "2026-12-07T21:12:44.512Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [
@@ -9180,7 +9207,7 @@
           }
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "e080a5e76e898fa4e34a86c45cdd8d5d5a53a012",
       "sist_brukt_kl": "2026-12-07T20:55:00.573Z"
     }
   }
