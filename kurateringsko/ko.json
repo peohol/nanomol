@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T21:59:12.034Z",
+  "oppdatert_kl": "2026-12-07T22:06:33.340Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 102,
   "stoffer": {
@@ -193,9 +193,9 @@
         "okt": "kurateringsko/okt/20261207-205300",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T20:52:22.344Z",
-        "fornyet_kl": "2026-12-07T21:51:12.924Z",
-        "frist_kl": "2026-12-08T00:51:12.924Z",
-        "fase": "Blindfasen",
+        "fornyet_kl": "2026-12-07T22:06:33.340Z",
+        "frist_kl": "2026-12-08T01:06:33.340Z",
+        "fase": "blindfase",
         "jobbgren": "kuratorjobb/amlodipin-0102",
         "kurateringsgren": "kuratering/amlodipin-0102",
         "pr": null,
@@ -248,6 +248,13 @@
           "oppgave": "amlodipin-0102",
           "okt": "kurateringsko/okt/20261207-205300",
           "melding": "Blindfasen"
+        },
+        {
+          "kl": "2026-12-07T22:06:33.340Z",
+          "hendelse": "fornyet",
+          "oppgave": "amlodipin-0102",
+          "okt": "kurateringsko/okt/20261207-205300",
+          "melding": "blindfase"
         }
       ],
       "appgren": null
@@ -7065,7 +7072,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-07T21:59:12.034Z",
+          "kl": "2026-12-07T22:06:33.340Z",
           "kilde": "system"
         }
       ],
@@ -8937,7 +8944,7 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/47928947940"
         }
       },
-      "besvart_commit": "8e32d6d7d676b00749799d7918059d613e2c6f22",
+      "besvart_commit": "41826eed35cbe2998a96cdca0ab70b3ae9e1797d",
       "sist_brukt_kl": "2026-12-07T21:59:12.034Z"
     },
     "kurateringsko/okt/20261207-170600": {
@@ -9151,29 +9158,30 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "forny-4",
         "forny-3",
         "forny-2",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-3",
-        "sha256": "b694a6053465cad2f317bddeb4312675cd5e2e9376ab2a9c8186fdb06c06ee66",
+        "id": "forny-4",
+        "sha256": "a53b72b82d452b78ee81c351ee87c7e7f161eb5d9825f7e160abc46e26efbdf1",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-3",
-          "foresporsel_sha256": "b694a6053465cad2f317bddeb4312675cd5e2e9376ab2a9c8186fdb06c06ee66",
+          "foresporsel_id": "forny-4",
+          "foresporsel_sha256": "a53b72b82d452b78ee81c351ee87c7e7f161eb5d9825f7e160abc46e26efbdf1",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av amlodipin varer til 2026-12-08T00:51:12.924Z.",
-          "behandlet_kl": "2026-12-07T21:51:12.924Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47927479530",
+          "melding": "Reservasjonen av amlodipin varer til 2026-12-08T01:06:33.340Z.",
+          "behandlet_kl": "2026-12-07T22:06:33.340Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47930344579",
           "oppgave": {
             "oppgave": "amlodipin-0102",
             "stoff": "amlodipin",
             "navn": "Amlodipin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T00:51:12.924Z",
+            "frist_kl": "2026-12-08T01:06:33.340Z",
             "jobbgren": "kuratorjobb/amlodipin-0102",
             "kurateringsgren": "kuratering/amlodipin-0102",
             "pr": null,
@@ -9197,7 +9205,7 @@
         }
       },
       "besvart_commit": "1420f51b83ce4703f5b53e9baa911b422253e2f1",
-      "sist_brukt_kl": "2026-12-07T21:51:12.924Z"
+      "sist_brukt_kl": "2026-12-07T22:06:33.340Z"
     }
   }
 }
