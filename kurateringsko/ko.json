@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T21:51:49.075Z",
+  "oppdatert_kl": "2026-12-07T21:59:12.034Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 102,
   "stoffer": {
@@ -7064,8 +7064,8 @@
         },
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-07T21:51:49.075Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
+          "kl": "2026-12-07T21:59:12.034Z",
           "kilde": "system"
         }
       ],
@@ -8886,6 +8886,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "fullfort-31",
         "forny-30",
         "forny-28",
         "reserver-27",
@@ -8923,21 +8924,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-30",
-        "sha256": "e93a448bc256052117763f503ace829a4be1d2a17445612a82af642cde2ff9ea",
+        "id": "fullfort-31",
+        "sha256": "36c889b46ecb6ee566e1613dc980a9c7d05595251e1c470fae9e05b18d2c628b",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-30",
-          "foresporsel_sha256": "e93a448bc256052117763f503ace829a4be1d2a17445612a82af642cde2ff9ea",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-31",
+          "foresporsel_sha256": "36c889b46ecb6ee566e1613dc980a9c7d05595251e1c470fae9e05b18d2c628b",
+          "handling": "fullfort",
           "utfall": "avvist",
           "melding": "Oppgaven telmisartan-0101 er ikke reservert lenger (feilet). Reserver på nytt for å fortsette.",
-          "behandlet_kl": "2026-12-07T21:51:12.924Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47927479530"
+          "behandlet_kl": "2026-12-07T21:59:12.034Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47928947940"
         }
       },
       "besvart_commit": "8e32d6d7d676b00749799d7918059d613e2c6f22",
-      "sist_brukt_kl": "2026-12-07T21:51:12.924Z"
+      "sist_brukt_kl": "2026-12-07T21:59:12.034Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [
