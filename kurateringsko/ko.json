@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T14:11:29.067Z",
+  "oppdatert_kl": "2026-12-07T14:41:53.742Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 93,
   "stoffer": {
@@ -1780,11 +1780,18 @@
     "enalapril": {
       "stoff": "enalapril",
       "navn": "Enalapril",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1397.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen enalapril-0092.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "4 av 22 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-07T08:36:41.868Z",
@@ -1796,9 +1803,20 @@
         "elementer_uten_kilde": 4
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "enalapril-0092",
+        "okt": "kurateringsko/okt/20261207-130238",
+        "avbrutt_kl": "2026-12-07T14:41:53.742Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 1.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/enalapril-0092",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",
+        "kunnskapsgrense": "2026-12-07"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -1848,20 +1866,21 @@
           "hendelse": "gren_klar",
           "oppgave": "enalapril-0092",
           "melding": "Grenen: klar, revisjon 9, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-07T14:41:53.742Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "enalapril-0092",
+          "melding": "Grenen: tilbakemelding, revisjon 12, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-07T14:41:53.742Z",
+          "hendelse": "retting",
+          "oppgave": "enalapril-0092",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 1."
         }
       ],
-      "appgren": {
-        "id": "65c96bc5-f355-47d2-97cb-e382d0699498",
-        "oppgave": "enalapril-0092",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-07",
-        "jobbgren": "kuratorjobb/enalapril-0092",
-        "registrert_kl": "2026-12-07T13:47:15.064Z",
-        "status": "klar",
-        "revisjon": 9,
-        "kontrollrunde": 1
-      }
+      "appgren": null
     },
     "eplerenon": {
       "stoff": "eplerenon",
@@ -6054,7 +6073,7 @@
     "ramipril": {
       "stoff": "ramipril",
       "navn": "Ramipril",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -6069,20 +6088,7 @@
         "referanser": 5,
         "elementer_uten_kilde": 4
       },
-      "reservasjon": {
-        "oppgave": "ramipril-0093",
-        "okt": "kurateringsko/okt/20261207-130238",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-07T13:53:08.086Z",
-        "fornyet_kl": "2026-12-07T14:11:29.067Z",
-        "frist_kl": "2026-12-07T17:11:29.067Z",
-        "fase": "Seksjonene skrevet mot preparatomtalene",
-        "jobbgren": "kuratorjobb/ramipril-0093",
-        "kurateringsgren": "kuratering/ramipril-0093",
-        "pr": null,
-        "gren": "6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -6093,8 +6099,8 @@
         "oppgave": "ramipril-0093",
         "okt": "kurateringsko/okt/20261207-130238",
         "startet_kl": "2026-12-07T13:53:08.086Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-07T14:41:53.742Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -6122,9 +6128,33 @@
           "oppgave": "ramipril-0093",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Seksjonene skrevet mot preparatomtalene"
+        },
+        {
+          "kl": "2026-12-07T14:41:53.742Z",
+          "hendelse": "fullfort",
+          "oppgave": "ramipril-0093",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Kurateringsgrenen 6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc, kunnskapsgrense 2026-12-07."
+        },
+        {
+          "kl": "2026-12-07T14:41:53.742Z",
+          "hendelse": "gren_klar",
+          "oppgave": "ramipril-0093",
+          "melding": "Grenen: klar, revisjon 12, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc",
+        "oppgave": "ramipril-0093",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-07",
+        "jobbgren": "kuratorjobb/ramipril-0093",
+        "registrert_kl": "2026-12-07T14:41:53.742Z",
+        "status": "klar",
+        "revisjon": 12,
+        "kontrollrunde": 1
+      }
     },
     "risperidon": {
       "stoff": "risperidon",
@@ -8416,6 +8446,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "fullfort-2",
         "forny-2",
         "reserver-2",
         "fullfort-1",
@@ -8423,48 +8454,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-2",
-        "sha256": "1fa4e60dc7a4a3578221c083e9491702c9258fddd0dabe69ae45388631baf9a3",
+        "id": "fullfort-2",
+        "sha256": "e72ed0726be8b88083c83763ba20ce9609f92dbb9ea49bba9cd046efc62b01fd",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-2",
-          "foresporsel_sha256": "1fa4e60dc7a4a3578221c083e9491702c9258fddd0dabe69ae45388631baf9a3",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-2",
+          "foresporsel_sha256": "e72ed0726be8b88083c83763ba20ce9609f92dbb9ea49bba9cd046efc62b01fd",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av ramipril varer til 2026-12-07T17:11:29.067Z.",
-          "behandlet_kl": "2026-12-07T14:11:29.067Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47838849902",
-          "oppgave": {
-            "oppgave": "ramipril-0093",
-            "stoff": "ramipril",
-            "navn": "Ramipril",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-07T17:11:29.067Z",
-            "jobbgren": "kuratorjobb/ramipril-0093",
-            "kurateringsgren": "kuratering/ramipril-0093",
-            "pr": null,
-            "gren": "6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 22,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 4
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "ramipril er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-07T14:41:53.742Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47844924009"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T14:11:29.067Z"
+      "sist_brukt_kl": "2026-12-07T14:41:53.742Z"
     }
   }
 }
