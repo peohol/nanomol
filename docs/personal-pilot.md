@@ -564,8 +564,9 @@ rullet ut (§1.11).
     finnes noen aktivitetsmoduler i «Tilpass forsiden», og at
     `#/kalender/aktiviteter` gir «Siden finnes ikke».
 12. **Før trinn B:** gå gjennom det som står i kalenderen og blant
-    aktivitetene og gjentakelsene. Alt blir synlig for kollegene i trinn B,
-    og det som fjernes, står i historikken for planleggerne og i
+    aktivitetene og gjentakelsene. I trinn B blir det synlig for kollegene
+    etter rollen deres og målgruppen til hver aktivitet (§1.4, §1.11), og
+    det som fjernes, står i historikken for planleggerne og i
     aktivitetsloggen.
 
 Utsatt til trinn B, eller til en særskilt godkjent avgrensning: prøving
@@ -619,14 +620,22 @@ gjenbrukes i personvernerklæringen (#671).
 > - **Hvem ser hva:** bare medlemmene i fagmiljøet. Kollegene ser den
 >   publiserte planen og statusene. De vaktplanansvarlige og den lokale
 >   administratoren ser også planen før den publiseres og historikken over
->   endringer. En felles aktivitet ses av dem den gjelder.
+>   endringer. Et eventuelt vaktfritak ser bare den lokale administratoren;
+>   de andre ser verken fritaket eller endringer som bare gjelder det. En
+>   felles aktivitet ses av dem den gjelder. Den som eier aktiviteten, og
+>   den lokale administratoren kan i tillegg endre den og se hvem den
+>   gjelder og loggen over endringer.
 > - **Hva som lagres:** navnet, stillingen og profilbildet fra profilen din,
 >   statusene dine, hvilke vakter du kan ta og din relative vaktbelastning
->   (ikke stillingsprosent), og en logg over endringer. Statusene og
->   aktivitetene oppbevares i 24 måneder, loggene i 12. Slutter du i
->   fagmiljøet, fjernes det som gjelder fremover, og det som gjaldt frem til
->   da, står til oppbevaringstiden er ute. Sletter du kontoen, fjernes i
->   tillegg navnet ditt fra det som står igjen.
+>   (ikke stillingsprosent), og en logg over endringer. Får du fritak fra
+>   vakter, lagres bare ja eller nei, aldri grunnen. Statusene og
+>   aktivitetene oppbevares i 24 måneder, loggene i 12.
+> - **Når du slutter eller sletter kontoen:** slutter du i fagmiljøet,
+>   fjernes dine egne statuser og gjentakelser fremover, og det som gjaldt
+>   frem til da, står til oppbevaringstiden er ute. Felles aktiviteter du
+>   har opprettet, blir stående for dem de gjelder, og den lokale
+>   administratoren forvalter dem. Sletter du kontoen, fjernes i tillegg
+>   navnet ditt fra det som står igjen, også som eier av aktivitetene.
 > - **Varsler** på telefonen viser bare «Du har et nytt varsel», og du
 >   velger selv om du vil ha dem.
 > - **Spørsmål, innsyn eller retting:** ta kontakt med [Peder, som er
@@ -651,8 +660,8 @@ Den er ikke godkjent av den behandlingsansvarlige ennå.
 | Behandlingsansvarlig | Peder (`peohol`), personlig, så lenge bruken er frivillig og virksomheten ikke pålegger den (§1.1, §1.10, #671). Arbeidsgiverstyrt bruk krever en særskilt avklaring med virksomheten |
 | Formål | At fagmiljøet ser hvem som er til stede og har hvilke interne oppgaver, at de interne vaktene fordeles rettferdig over tid, og at fagmiljøets felles aktiviteter vises sammen med kalenderen (§1.2, §1.11). Ikke arbeidstid, fravær, lønn eller kontroll av ansatte |
 | Registrerte | Aktive og tidligere medlemmer av fagmiljøer som har kalenderen; i dag bare OUS Klinisk farmakologi |
-| Opplysninger | Henvisning til kontoen og medlemsperiodene (navn, stilling og profilbilde hentes fra profilen); én status per person og dag med eventuelt klokkeslett, kort merknad, lås og administrativt vaktfritak (ja/nei, uten grunn); kvalifikasjoner og vaktandel; kladd, forslag og publiseringer; gjentakende statuser med regel og unntak; felles aktiviteter med målgruppe og eier; endringslogg, innstillingslogg, aktivitetslogg og revisjonsspor; egne påminnelser og visningsvalg (§1.2, §1.11) |
-| Ikke behandlet | Fraværsgrunn, helseopplysninger eller andre særlige kategorier, arbeidstid, overtid, lønn, kontaktopplysninger, deltakelse eller oppmøte. Merknadene avviser tekst som ligner et fødselsnummer og ord om sykdom og helse; aktivitetene avviser fødselsnummer |
+| Opplysninger | Henvisning til kontoen og medlemsperiodene (navn, stilling og profilbilde hentes fra profilen); én planleggingsrelevant status per person og dag (for eksempel Til stede, Hjemmekontor, Borte eller Ferie) med eventuelt klokkeslett, kort merknad, lås og administrativt vaktfritak (ja/nei, uten grunn); kvalifikasjoner og vaktandel; kladd, forslag og publiseringer; gjentakende statuser med regel og unntak; felles aktiviteter med målgruppe og eier; endringslogg, innstillingslogg, aktivitetslogg og revisjonsspor; egne påminnelser og visningsvalg (§1.2, §1.11) |
+| Ikke behandlet | Offisiell fraværsregistrering og fraværsgrunn (kalenderen har bare planleggingsrelevante statuser som Borte eller Ferie, uten grunn), helseopplysninger eller andre særlige kategorier, arbeidstid, overtid, lønn, kontaktopplysninger, deltakelse eller oppmøte. Merknadene avviser tekst som ligner et fødselsnummer og ord om sykdom og helse; aktivitetene avviser fødselsnummer |
 | Kilde | Profilen og medlemskapet i appen; den registrerte selv; de vaktplanansvarlige og den lokale administratoren |
 | Mottakere | Bare medlemmene i fagmiljøet, etter rollene i §1.4 og §1.11. Systemarkitektrollen gir ikke innsyn. Teknisk tilgang til databasen har Peder og agenter med tilgang til produksjonen (§1.4) |
 | Databehandlere | Supabase (database, innlogging, profilbildene og serverfunksjonene, i EU, Stockholm); Vercel (leverer appen og regner ut vaktforslagene i en serverfunksjon i Stockholm, `arn1`, uten å lagre dem); nettleserens push-tjeneste (Google, Apple, Mozilla eller Microsoft) bringer fram varsler som er krypterte og har nøytral tekst ([chatvarsler.md](chatvarsler.md), «Personvernet»); leverandøren av KI-agentene når de gjør bestilte tekniske oppgaver i produksjonen. Avtalene bekreftes i #671, punkt 2 |
