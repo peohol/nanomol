@@ -53,6 +53,16 @@ describe('utkastet', () => {
     expect(v.forste).toEqual(['2026-12-09', '2026-12-11', '2026-12-16', '2026-12-18', '2026-12-23'])
   })
 
+  it('for en gjentakende status bare regler som tar med startdatoen (#752); en felles aktivitet kan begynne senere', () => {
+    const lordag = '2026-12-05'
+    expect(forhandsvalg(lordag).map((v) => v.tekst)).toContain('Hver uke på mandag–fredag')
+    expect(forhandsvalg(lordag, true).map((v) => v.tekst)).toEqual(['Gjentas ikke', 'Hver dag', 'Hver uke på lørdag', 'Hver måned den første lørdagen', 'Hvert år 5. desember'])
+    expect(forhandsvalg('2026-12-07', true).map((v) => v.tekst)).toContain('Hver uke på mandag–fredag')
+    const u = { ...utkastFra('2026-12-07'), ukedager: [3, 5] }
+    expect(vurder('2026-12-07', u).feil).toBeNull()
+    expect(vurder('2026-12-07', u, 5, true).feil).toBe('Regelen må ta med 07.12.2026, datoen den gjentas fra.')
+  })
+
   it('har hurtigvalg som følger startdatoen', () => {
     expect(forhandsvalg('2026-01-29').map((v) => v.tekst)).toEqual([
       'Gjentas ikke',
@@ -65,12 +75,13 @@ describe('utkastet', () => {
   })
 })
 
-function Prove({ start = '2026-12-07', fra = null as Gjentakelse | null, onEndre = (_: Gjentakelse | null) => {} }) {
+function Prove({ start = '2026-12-07', fra = null as Gjentakelse | null, onEndre = (_: Gjentakelse | null) => {}, kreverStart = false }) {
   const [regel, settRegel] = useState<Gjentakelse | null>(fra)
   return (
     <Gjentavelger
       navn="prove"
       start={start}
+      kreverStart={kreverStart}
       regel={regel}
       onEndre={(r) => {
         settRegel(r)
@@ -114,6 +125,20 @@ describe('«Gjenta» og den tilpassede dialogen', () => {
     expect(onEndre).toHaveBeenLastCalledWith({ frekvens: 'uke', intervall: 1, ukedager: [3, 5], slutt: { type: 'antall', antall: 4 } })
     const valg = screen.getByLabelText('Gjenta') as HTMLSelectElement
     expect(valg.selectedOptions[0]!.textContent).toBe('Hver uke på onsdag og fredag, 4 ganger')
+  })
+
+  it('for en gjentakende status kan en tilpasset regel uten startdatoen ikke lagres (#752)', async () => {
+    const onEndre = vi.fn()
+    render(<Prove onEndre={onEndre} kreverStart />)
+    await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
+    const d = within(screen.getByRole('dialog', { name: /Tilpasset gjentakelse/ }))
+    await userEvent.click(d.getByRole('button', { name: 'onsdag' }))
+    await userEvent.click(d.getByRole('button', { name: 'mandag' }))
+    expect(d.getByRole('alert').textContent).toBe('Regelen må ta med 07.12.2026, datoen den gjentas fra.')
+    expect((d.getByRole('button', { name: 'Ferdig' }) as HTMLButtonElement).disabled).toBe(true)
+    await userEvent.click(d.getByRole('button', { name: 'mandag' }))
+    await userEvent.click(d.getByRole('button', { name: 'Ferdig' }))
+    expect(onEndre).toHaveBeenLastCalledWith({ frekvens: 'uke', intervall: 1, ukedager: [1, 3], slutt: { type: 'aldri' } })
   })
 
   it('kan ikke lagre en ugyldig regel', async () => {

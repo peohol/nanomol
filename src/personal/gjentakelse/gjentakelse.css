@@ -178,17 +178,25 @@
 /* Gjentakelsen i statusboblen (Statusgjentakelse.tsx, #701 A2). */
 .statusboble__gjentakelse {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--rom-2) var(--rom-3);
 }
 
-.statusboble__gjentas {
+/* «Gjenta» i statusboblen (#752): ikonet og listen på én linje, som de andre feltene i boblen. */
+.gjenta__velger--kompakt {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--rom-2);
-  margin: 0;
+  min-width: 0;
+}
+
+.gjenta__velger--kompakt > .ikon {
+  flex: none;
+  color: var(--blekk-dempet);
+}
+
+.gjenta__velger--kompakt .felt__inndata {
+  flex: 1;
+  min-width: 0;
 }
 
 .gjenta__konflikter {

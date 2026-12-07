@@ -1,0 +1,15 @@
+{
+  "id": "20261207-125223-a7e6aa",
+  "semver": "minor",
+  "opprettet": "2026-12-07T12:52:23Z",
+  "sammendrag": "Enklere redigering av gjentakende statuser",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "En gjentakende status endres og slettes i statusboblen som andre statuser. Du velger så om endringen gjelder «Bare denne», «Denne og alle fremtidige» eller «Hele serien», og «Bare denne» er forvalgt.",
+    "Gjentakelsen står i ett kort felt i boblen. Der velger du også en ny regel, en sluttdato eller «Gjentas ikke», som lar datoen stå og fjerner de senere.",
+    "Den første datoen hører nå til serien, så «Hele serien» gjelder den også. Angrer du gjentakelsen, står statusen igjen som før.",
+    "«Åpne» i lista «Gjentakelser» viser datoen i dagsvisningen med boblen åpen."
+  ],
+  "bareSystemarkitekter": true
+}

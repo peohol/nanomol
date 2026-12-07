@@ -36,6 +36,8 @@ import { Ukevisning } from './visninger/Ukevisning'
 import { dekningFor, erHelg, hentetidsrom, naviger, omrade, periode, periodefolk, VISNINGER, type Rutecelle, type Visning } from './visning'
 import { useVisningsvalg } from './visningsvalg'
 import { Gjentakelsesknapp } from '../gjentakelse/Gjentakelsesliste'
+import { SerieredigeringProvider } from '../gjentakelse/Serieredigering'
+import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import './kalender.css'
 
 /** Kalender-fanen: dataene for fagmiljøet rundt selve kalenderen. */
@@ -44,7 +46,9 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
     <Kalenderramme {...innhold}>
       <Aktivitetskilde fagmiljo={innhold.fagmiljo.id} grunnlag={innhold.grunnlag}>
         <FlyttProvider>
-          <Kalender apneDag={dag} dagApnet={dagApnet} />
+          <SerieredigeringProvider>
+            <Kalender apneDag={dag} dagApnet={dagApnet} />
+          </SerieredigeringProvider>
         </FlyttProvider>
       </Aktivitetskilde>
     </Kalenderramme>
@@ -88,6 +92,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const planlegger = can(role, 'editCalendar')
   const rett = useRett()
   const { fjern } = useLagring()
+  const serie = useSerieredigering()
   const smal = useSmal()
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
   const [valgtDato, settDato] = useBevart<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
@@ -271,13 +276,36 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   useLayoutEffect(() => {
     sisteFjern.current = fjern
   })
+  // En gjentakende status spør først om omfanget, som Slett i boblen (#752).
   const slett = useCallback(
     (entry: CalendarEntry) => {
+      if (serie.gjelder(entry) && !rett.sperre(entry.personId, entry.date)) return serie.spor({ entry, handling: 'slette' })
       const feil = sisteFjern.current(entry)
       if (feil) notify(feil, 'error')
     },
-    [notify],
+    [notify, serie, rett],
   )
+  // «Åpne» i listen over gjentakelser: forekomsten i dagsvisningen (uten å endre den valgte visningen), med boblen
+  // ved cellen når den er tegnet, så den endres og slettes her som ellers (#752).
+  const [aapnes, settAapnes] = useState<{ personId: string; dato: IsoDate } | null>(null)
+  const apneForekomst = useCallback(
+    (personId: string, dato: IsoDate) => {
+      settApen(null)
+      settDato(dato)
+      settLenkedag(true)
+      settAapnes({ personId, dato })
+    },
+    [settDato, settLenkedag],
+  )
+  useEffect(() => {
+    if (!aapnes || !klar || visning !== 'dag' || valgtDato !== aapnes.dato) return
+    const celle =
+      [...(rot.current?.querySelectorAll<HTMLElement>(`[data-mal-person][data-mal-dato="${aapnes.dato}"]`) ?? [])].find((el) => el.dataset.malPerson === aapnes.personId) ??
+      null
+    settAapnes(null)
+    celle?.scrollIntoView({ block: 'nearest' })
+    settApen({ personId: aapnes.personId, dato: aapnes.dato, anker: celle })
+  }, [aapnes, klar, visning, valgtDato])
   const fremhevet = useCallback((e?: CalendarEntry) => !filter.fremhev.length || (!!e && filter.fremhev.includes(e.statusId)), [filter.fremhev])
   // Udekket bare for vaktplanansvarlige og lokale administratorer, fra i dag til og med siste publiserte dag (P7c).
   const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, planlegger), [state, today, planlegger])
@@ -373,7 +401,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
             <KIkon navn="utvalg" /> Velg flere
           </button>
         ) : null}
-        <Gjentakelsesknapp />
+        <Gjentakelsesknapp onApne={apneForekomst} />
       </div>
       <Hentestatus prefiks="kal" />
       {visningen}

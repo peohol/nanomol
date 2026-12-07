@@ -7,15 +7,17 @@
  * medarbeider (plussknappen i måneden for vaktplanansvarlige) velges først
  * hvem, og så står statusvalgene. En kollega ser en annens registrering bare
  * til lesing, uten sperretekst (P7c). Med funksjonen `personal-gjentakelser`
- * kan en status uten bemanning gjentas, og en forekomst viser regelen
- * (`Statusgjentakelse`, #701). På smale flater er boblen et ark nedenfra
+ * kan en status uten bemanning gjentas med «Gjenta»-feltet, og en forekomst
+ * endres og slettes her som andre statuser, med valget av omfang først
+ * (`Statusgjentakelse` og `Serieredigering`, #701, #752). På smale flater er boblen et ark nedenfra
  * (`Boble`). Oppførselen står i `redigering.ts`.
  */
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
-import { Statusgjentakelse, useHarGjentakelser } from '../gjentakelse/Statusgjentakelse'
+import { Statusgjentakelse } from '../gjentakelse/Statusgjentakelse'
+import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
 import { Avatar, Boble, KIkon, Knapp, StatusIkon, type Kikonnavn } from './deler'
 import { useFlytting } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
@@ -186,7 +188,7 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
           </Bryter>
         </div>
       ) : null}
-      {gjentakelser && r.kanRedigere && r.entry ? <Statusgjentakelse entry={r.entry} fjernDenne={r.fjern} onLukk={onLukk} /> : null}
+      {gjentakelser && r.kanRedigere && r.entry ? <Statusgjentakelse entry={r.entry} /> : null}
       {/* Merknaden står øverst, rett under verktøylinjen, så den er synlig når den åpnes. */}
       {r.kanRedigere && r.entry && merknadApen ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} fokus={aapnetNaa} /> : null}
       {r.melding ? (
