@@ -90,7 +90,7 @@ Personal (`personal.rydder`), og det gamle navnet brukes ikke lenger.
 | `publiseringer` og `publiseringsceller` | Publisert før logggrensen | 12 mnd |
 | `kvalifikasjoner` | Sluttet før grensen | 24 mnd |
 | `medarbeiderperioder` og `tidligere_stillinger` | Sluttet før grensen | 24 mnd |
-| `vaktandeler` | Delene av planen som var avløst eller sluttet før grensen (den som gjaldt ved grensen, står) | 24 mnd |
+| `vaktandeler` | Hele raden når medarbeiderens siste medlemsperiode sluttet før grensen; ellers delene av planen som var avløst eller sluttet før grensen (den som gjaldt ved grensen, står bare så lenge medarbeideren har en medlemsperiode innenfor oppbevaringstiden) | 24 mnd |
 | `medarbeidere` | En medarbeider som sluttet før grensen og som ingenting lenger peker på («Tidligere medarbeider» etter B9 og gamle avsluttede medlemskap) | 24 mnd |
 
 Rekkefølgen følger fremmednøklene: loggene først, så registreringene,
@@ -155,7 +155,7 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
 | OPP-03 | En ny kjøring samme natt sletter ingenting (idempotent) |
 | OPP-04 | Gjentakelser og aktiviteter: en serie som fortsetter, beholder revisjonen og regnes ikke ut på nytt bakover (A-AKT-07); de to funksjonene som finnes, er uendret |
 | OPP-05 | Fordelingen, vaktbelastningen og «År»-visningen er de samme før og etter for dagene innenfor grensen |
-| OPP-06 | En «Tidligere medarbeider» (B9) forsvinner når ingenting peker på den, og en aktiv medarbeider aldri |
+| OPP-06 | En «Tidligere medarbeider» (B9) og en som sluttet før grensen med ordinær vaktandel, forsvinner med vaktandelen når ingenting annet peker på dem; en aktiv medarbeider aldri |
 | OPP-07 | Loggene kan fortsatt ikke slettes utenom ryddingen; flagget gjelder bare transaksjonen |
 | OPP-08 | Ingen rettigheter for `anon`, `authenticated` eller `service_role`; svaret har bare antall |
 | OPP-09 | Kontrollen og vaktposten: grønn før de 30 dagene, rød innenfor dem når aktiveringen er av, grønn når den er på og ingenting står igjen |
