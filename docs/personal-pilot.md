@@ -10,17 +10,15 @@ utviklingsfasen var avsluttet (P7,
 vurderes ikke på nytt her. Dokumentet inneholder ingen reelle
 personalopplysninger.
 
-**Status 7.12.2026:** trinn A er aktiv i OUS Klinisk farmakologi, for
-kalenderen fra 3.12.2026 og for gjentakende statuser og felles aktiviteter
-fra 4.12.2026, alle på `utprøving` (§2.3). Den praktiske
-pilotgjennomgangen er gjennomført med tilfredsstillende resultat (§3.3):
-punkt 9 får forbedringer før trinn B, og pilotens avgrensning (punkt 8)
-er avklart med ansvarlig virksomhet. **Trinn B er ikke
-godkjent ennå**, men Peder har 7.12.2026 forhåndsgodkjent det fra den
-dagen #752 er produktgodkjent og planen for automatisk sletting er slått
-sammen (det siste ble gjort 7.12.2026). Avtalene med leverandørene er
-bekreftet av Peder 7.12.2026 (§2.4, nr. 10). Det
-som står igjen, og i hvilken rekkefølge, står i §2.4.
+**Status 7.12.2026:** alle forutsetningene for trinn B er oppfylt (§2.4),
+og Peders ja til trinn B gjelder. Trinn B gjennomføres med
+lanserings-PR-en: migrasjonen `*_personal_pilot_trinn_b.sql` setter
+kalenderen, gjentakende statuser og felles aktiviteter i OUS Klinisk
+farmakologi fra `utprøving` til `på` når PR-en er slått sammen og rullet
+ut, og føringen i endringsloggen for alle kommer samtidig. Fra da har alle
+aktive medlemmer i fagmiljøet funksjonene. Dataene fra piloten (trinn A,
+fra 3.12.2026 og 4.12.2026) står som de er, og andre fagmiljøer berøres
+ikke.
 
 Kort sagt:
 
@@ -32,10 +30,9 @@ Kort sagt:
   sagt ja til begge (ført inn i [personal.md](personal.md) §3.4).
 - Peder godkjente 7.12.2026 informasjonen til kollegene (§4) og føringen i
   behandlingsoversikten (§5).
-- Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept.
-  Avtalene med leverandørene er bekreftet (§2.4, nr. 10). Planen for
-  automatisk sletting er slått sammen. Peders ja til trinn B er gitt på
-  forhånd, på vilkårene i §2.4, nr. 9.
+- Forutsetningene for trinn B er oppfylt 7.12.2026: rettingen i #752 er
+  produktgodkjent, planen for automatisk sletting og avtalene med
+  leverandørene er på plass, og Peders ja gjelder (§2.4).
 
 ## 1. Beslutningsgrunnlag
 
@@ -390,8 +387,10 @@ begge trinnene. Ingen ny mekanisme trengs.
   nekter databasen både `utprøving` og `på`.
 - **Bryteren** settes i appen av en systemarkitekt (Administrasjon →
   Funksjoner, B8), med en begrunnelse som føres i tilgangsloggen. Unntaket er
-  trinn A, der migrasjonen setter `utprøving` etter Peders ja, slik
-  Sandkasse ble satt opp (§2.3). Ingen kode går videre til `på`.
+  de to trinnene i OUS Klinisk farmakologi: trinn A, der migrasjonen satte
+  `utprøving` etter Peders ja, slik Sandkasse ble satt opp (§2.3), og
+  trinn B, der lanserings-PR-ens migrasjon setter `på` etter Peders ja
+  (§2.4). Ingen annen kode setter `på`.
 - **Tilgangen** avgjøres på serveren for hvert kall, også varslene rett før
   utsending.
 - **Ingenting overføres fra Sandkasse.** Syntetiske medarbeidere kan bare
@@ -458,15 +457,17 @@ igjen, hver for seg, uten at noe går tapt.
 
 Trinn B gjelder alle tre funksjonene i fagmiljøet: kalenderen (`personal`),
 gjentakende statuser (`personal-gjentakelser`) og felles aktiviteter
-(`personal-aktiviteter`). Ingenting av det under er gjort før Peder ber om
-det, og ingen produksjonsdata, brytere eller godkjenninger endres som ledd i
-forberedelsen.
+(`personal-aktiviteter`). Peder ba 7.12.2026 om at forberedelsene
+gjennomføres og at aktiveringen skjer når lanserings-PR-en er slått sammen
+(#690). Ingen produksjonsdata eller godkjenninger endres som ledd i
+forberedelsen, og ingen reelle personalopplysninger hentes fra produksjonen
+([databehandlere.md](databehandlere.md) §3).
 
-**Forutsetninger, med status 7.12.2026:**
+**Forutsetninger, med status 7.12.2026:** alle er oppfylt.
 
 | Nr. | Forutsetning | Status | Hvem |
 | --- | --- | --- | --- |
-| 1 | Funnene fra pilotgjennomgangen er rettet: enklere redigering av gjentakelser, og første forekomst behandles som de andre ([#752](https://github.com/peohol/nanomol/issues/752)), med en ny, målrettet produktaksept av punkt 9 i §3.2 | Bestilt 7.12.2026 | Claude bygger, Peder aksepterer |
+| 1 | Funnene fra pilotgjennomgangen er rettet: enklere redigering av gjentakelser, og første forekomst behandles som de andre ([#752](https://github.com/peohol/nanomol/issues/752)), med en ny, målrettet produktaksept av punkt 9 i §3.2 | Rettet (PR #759) og produktgodkjent av Peder 7.12.2026 | Claude bygger, Peder aksepterer |
 | 2 | Punkt 8 i §3.2: pilotens avgrensning er avklart med ansvarlig virksomhet og ført inn i [personal.md](personal.md) §3.4, uten personopplysninger og uten detaljer om faktiske registreringer | Avklart (Peder 7.12.2026): ansvarlig virksomhet har godtatt det som er registrert i trinn A | Peder, med lederen |
 | 3 | Avklaringene fra trinn A står fortsatt ([personal.md](personal.md) §3.4); endres noe, føres det inn der før trinn B | Bekreftet av Peder 7.12.2026; bekreftes på nytt hvis noe endres før trinn B | Peder, med lederen |
 | 4 | Automatisk sletting etter oppbevaringstiden (§1.3, §1.11) er planlagt, med en frist for å bygge den godt før de første opplysningene når grensen | Vedtatt av Peder og slått sammen 7.12.2026 ([personal-oppbevaring.md](personal-oppbevaring.md), #754): bygd og i tørrkjøring senest 1.6.2027, aktivert etter Peders eget ja senest 1.10.2027 | Claude planlegger, Peder vedtar |
@@ -474,7 +475,7 @@ forberedelsen.
 | 6 | Behandlingen er ført i behandlingsoversikten og godkjent av den behandlingsansvarlige | Godkjent av Peder 7.12.2026 (§5); den føres over i den samlede oversikten i [#671](https://github.com/peohol/nanomol/issues/671) | Peder |
 | 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
 | 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
-| 9 | Peders nye, uttrykkelige ja til trinn B | Forhåndsgodkjent av Peder 7.12.2026, gjeldende fra den dagen nr. 1 er produktgodkjent og planen i nr. 4 er slått sammen | Peder |
+| 9 | Peders nye, uttrykkelige ja til trinn B | Forhåndsgodkjent av Peder 7.12.2026, gjeldende fra den dagen nr. 1 er produktgodkjent og planen i nr. 4 er slått sammen. **Gjelder** fra 7.12.2026 (bekreftet av Peder samme dag) | Peder |
 | 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt og vurdert 7.12.2026 ([databehandlere.md](databehandlere.md)): avtalene med Supabase, Vercel og Resend gjelder alt, ingen nye trengs, og agentene henter ikke kalenderdata. **Oppfylt:** oversikten, agentregelen, den utvidede overføringsvurderingen og at varsler ikke tilbys i Firefox er bekreftet av Peder 7.12.2026 ([databehandlere.md](databehandlere.md) §5) | Claude kartlegger, Peder bekrefter |
 
 Nr. 1 og 4 er teknisk arbeid som Claude gjør, og nr. 10 kartlegger Claude. De andre er avklaringer og
@@ -486,17 +487,30 @@ forhåndsgodkjenning, nr. 9):
 
 1. Én PR med én føring i endringsloggen for alle, som sier at kalenderen,
    gjentakelsene og de felles aktivitetene er tatt i bruk i fagmiljøet. De
-   gamle føringene under utprøving står urørt.
-2. Samme dag som PR-en er slått sammen, setter en systemarkitekt bryterne
-   for OUS Klinisk farmakologi til `på` i appen (Administrasjon →
-   Funksjoner), først `personal` og så de to andre, hver med begrunnelsen
-   «Trinn B, Peders ja <dato>».
+   gamle føringene under utprøving står urørt. Føringen har ikke varsel i
+   bjella og ber ingen oppdatere appen, fordi koden alt er rullet ut og bare
+   bryterne endres.
+2. Samme PR har migrasjonen `*_personal_pilot_trinn_b.sql`, som setter
+   bryterne for OUS Klinisk farmakologi til `på` når PR-en er slått sammen,
+   først `personal` og så de to andre, hver med begrunnelsen «Trinn B,
+   Peders ja 7.12.2026» i tilgangsloggen. Den endrer bare en bryter som står
+   på `utprøving`, aldri en som er slått av, og de to andre bare når
+   kalenderen står på; andre fagmiljøer, godkjenningene og dataene endres
+   ikke (testen `personalpilottrinnb.test.ts`). Det gjøres med en migrasjon
+   og ikke i appen fordi agentene ikke har en konto i appen, og data i
+   produksjonen bare endres med en migrasjon ([supabase/AGENTS.md](../supabase/AGENTS.md)).
+   Endringen blir da kontrollert sammen med føringen og kommer samtidig med
+   den.
 3. Samme dag sendes informasjonen i §4 til kollegene, av Peder eller
    lederen.
 4. Kalenderdataene fra piloten bevares som de er.
-5. Rett etterpå: en kollega uten systemarkitektrolle ser Kalender i menyen,
-   kan registrere en egen status fra i dag og ser de aktivitetene hen er
-   målgruppe for. De andre fagmiljøene er uberørt.
+5. Rett etterpå kontrolleres det at bryterne står på i fagmiljøet og ikke er
+   endret i de andre, og at alle aktive medlemmer i fagmiljøet har
+   funksjonene, bare med anonyme samletall
+   ([databehandlere.md](databehandlere.md) §3). At en kollega uten
+   systemarkitektrolle ser Kalender i menyen, kan registrere en egen status
+   fra i dag og ser de aktivitetene hen er målgruppe for, er prøvd med
+   syntetiske medarbeidere i testen.
 
 **Det som endres for kollegene ved `på`:** de får Kalender i menyen,
 modulene på forsiden, varselvalgene og føringen i endringsloggen. Låsen på

@@ -13,13 +13,13 @@ dokumentet der de overlapper. Prosjektinstruksene står i
 [PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md) med avsnitt 3.5 om
 ikke-kliniske personalfunksjoner.
 
-**Status 3.12.2026:** utviklingsfasen er avsluttet (P2–P7, §8.11), og den praktiske produktaksepten i Sandkasse er gjennomført. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Innføringen i OUS Klinisk farmakologi skjer i to trinn (B21) etter [personal-pilot.md](personal-pilot.md): trinn A, den skjermede piloten for systemarkitektene i fagmiljøet, er godkjent 3.12.2026 (§3.4); trinn B er ikke godkjent. Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
+**Status 3.12.2026:** utviklingsfasen er avsluttet (P2–P7, §8.11), og den praktiske produktaksepten i Sandkasse er gjennomført. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Innføringen i OUS Klinisk farmakologi skjer i to trinn (B21) etter [personal-pilot.md](personal-pilot.md): trinn A, den skjermede piloten for systemarkitektene i fagmiljøet, er godkjent 3.12.2026 (§3.4), og trinn B, ordinær tilgjengelighet for alle medlemmene, gjennomføres 7.12.2026 etter Peders ja ([personal-pilot.md](personal-pilot.md) §2.4). Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
 den bygges innenfor; konkrete regler legges til her når de er vedtatt (§6).
 Integrasjonsplanen, akseptkriteriene og rekkefølgen står i §8, og
 sjekklisten over prototypens funksjonalitet i
 [personal-akseptmatrise.md](personal-akseptmatrise.md).
 
-**Videre arbeid bestilt 4.12.2026:** [personal-aktiviteter.md](personal-aktiviteter.md) (#701) beskriver gjentakende medarbeiderstatuser, målgruppestyrte felles aktiviteter og bredere årsvisning før videre pilotgjennomgang, samt senere gjenbruk i grupper. Planen utfyller §6–8; gjeldende vakt-, personvern- og tilgangsregler står. Den nye funksjonaliteten krever egen produktaksept og utvidet personvernavklaring før reell bruk. Trinn A er allerede aktivert; trinn B er ikke godkjent.
+**Videre arbeid bestilt 4.12.2026:** [personal-aktiviteter.md](personal-aktiviteter.md) (#701) beskriver gjentakende medarbeiderstatuser, målgruppestyrte felles aktiviteter og bredere årsvisning før videre pilotgjennomgang, samt senere gjenbruk i grupper. Planen utfyller §6–8; gjeldende vakt-, personvern- og tilgangsregler står. Den nye funksjonaliteten krever egen produktaksept og utvidet personvernavklaring før reell bruk. Trinn A er allerede aktivert; trinn B gjennomføres 7.12.2026, også for de nye funksjonene.
 
 ## 1. Formål
 
@@ -187,9 +187,9 @@ medarbeider som er eneste i målgruppen til en aktivitet, fjernes etter 24
 måneder, så målgruppen blir tom. Slettingen aktiveres først etter Peders eget
 ja (frist 1.10.2027).
 
-Trinn B er ikke godkjent og krever Peders nye, uttrykkelige ja etter den
-praktiske pilotgjennomgangen, også for de nye funksjonene. Peder ga dette jaet
-på forhånd 7.12.2026, på vilkår (under).
+Trinn B krever Peders nye, uttrykkelige ja etter den praktiske
+pilotgjennomgangen, også for de nye funksjonene. Peder ga dette jaet på
+forhånd 7.12.2026, på vilkår (under), og vilkårene ble oppfylt samme dag.
 
 **Pilotgjennomgangen 7.12.2026:** tilfredsstillende resultat
 ([personal-pilot.md](personal-pilot.md) §3.3). Pilotens avgrensning
@@ -208,6 +208,14 @@ siste er gjort, se over). Før trinn B gjennomføres, må det i tillegg være
 bekreftet hvilke avtaler med leverandørene og hvilket overføringsgrunnlag som
 gjelder for behandlingen; det som mangler, legges fram for Peder. Status og
 ansvar: [personal-pilot.md](personal-pilot.md) §2.4.
+
+**Trinn B gjennomføres, 7.12.2026:** produktaksepten av #752 er gjennomført,
+planen for automatisk sletting er slått sammen, avtalene med leverandørene er
+bekreftet (#763), og Peder har bekreftet at jaet til trinn B gjelder. Trinn B
+settes med lanserings-PR-ens migrasjon, med én føring i endringsloggen for
+alle ([personal-pilot.md](personal-pilot.md) §2.4). Avklaringene over står
+uendret, og KI-agentene henter ingen reelle personalopplysninger fra
+produksjonen ([databehandlere.md](databehandlere.md) §3).
 
 ## 4. Produktprinsipper
 
@@ -835,8 +843,9 @@ bruker derfor en ny, felles mekanisme fra Dev:
   aktivt medlemskap har kalenderen, og først etter Peders nye ja **trinn
   B**, `på` for alle medlemmene. Trinn A settes av én migrasjon, med
   oppsettet, godkjenningen og bryteren `utprøving` (etter Peders ja
-  3.12.2026, [personal-pilot.md](personal-pilot.md) §2.3); trinn B settes i
-  appen (B8). Ingenting går automatisk fra A
+  3.12.2026, [personal-pilot.md](personal-pilot.md) §2.3); trinn B settes av
+  lanserings-PR-ens migrasjon etter Peders ja 7.12.2026
+  ([personal-pilot.md](personal-pilot.md) §2.4). Ingenting går automatisk fra A
   til B, og begge reverseres med bryteren uten at noe slettes. Andre
   fagmiljøer står av.
 - **Uten spor i endringsloggen** ([#601](https://github.com/peohol/ousfar/issues/601)):
@@ -1543,8 +1552,8 @@ produktaksepten i Sandkasse 1.–3.12.2026 er gjennomført
 produktaksept og avslutning»). Utviklingsfasen er avsluttet. Det som står
 igjen i P7, er de to trinnene (B21), samlet i #690 og
 [personal-pilot.md](personal-pilot.md). Trinn A er avklart og godkjent
-3.12.2026 (§3.4) og aktiveres med en migrasjon. Trinn B krever det som står
-igjen i §3.4 og Peders nye ja. Prøvingen på iPhone og varsel ved endring
+3.12.2026 (§3.4) og aktiveres med en migrasjon. Trinn B gjennomføres
+7.12.2026 etter Peders nye ja, også med en migrasjon. Prøvingen på iPhone og varsel ved endring
 med flere kontoer er utsatt og kan tas etter trinn B (Peder 3.12.2026).
 
 Teknisk sammenslåing, produktaksept og godkjenning for reell bruk er

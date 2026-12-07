@@ -769,8 +769,8 @@ praktiske pilotgjennomgangen 7.12.2026 og det som står igjen før trinn B
 (ordinær tilgjengelighet), står i [personal-pilot.md](personal-pilot.md)
 §3.3 og §2.4.
 
-Personal skal **ikke tas i bruk for alle** (trinn B) før forutsetningene i
-personal-pilot.md §2.4 er oppfylt og Peder har gitt et nytt, uttrykkelig ja.
+Personal tas i bruk for alle (trinn B) 7.12.2026, etter at forutsetningene i
+personal-pilot.md §2.4 er oppfylt og Peders nye, uttrykkelige ja gjelder.
 Ønsket om påminnelser med egen oppgave og dag på
 låseskjermen («Vakt 1 i morgen») er en betinget oppgave (#691) som venter
 på avklaringen; til da står den nøytrale teksten.

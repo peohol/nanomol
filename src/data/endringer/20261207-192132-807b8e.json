@@ -1,0 +1,18 @@
+{
+  "id": "20261207-192132-807b8e",
+  "semver": "minor",
+  "opprettet": "2026-12-07T19:21:32Z",
+  "sammendrag": "Personalkalenderen er tatt i bruk i OUS Klinisk farmakologi",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Betydelig omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Medlemmene av OUS Klinisk farmakologi finner nå Kalender under Personal i menyen. Den viser hvem som er til stede og hvem som har Vakt 1, Vakt 2 og Referent, og brukes til å fordele de interne vaktene rettferdig over tid.",
+    "Du registrerer selv dine egne statuser fra i dag og fremover, som hjemmekontor, ferie eller borte, også som gjentakelse. Vaktene fordeles og publiseres av de vaktplanansvarlige.",
+    "Fagmiljøets felles aktiviteter, som møter, står i kalenderen og på forsiden for dem de gjelder, og du kan selv opprette nye.",
+    "Kalenderen er et frivillig hjelpeverktøy og erstatter ikke de offisielle systemene for ferie, fravær og arbeidstid. Skriv aldri grunnen til fravær eller helseopplysninger i merknader eller aktiviteter.",
+    "Andre fagmiljøer får ingen endring."
+  ]
+}
