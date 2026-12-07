@@ -1,4 +1,4 @@
-/* Enkeltvalg som segmenterte knapper (`Segmentvalg.tsx`): samme spor og
+/* Enkelt- og flervalg som segmenterte knapper (`Segmentvalg.tsx`): samme spor og
    aksent som trinnbryteren og svarvalgene, men hvert valg har sin egen
    bredde og raden brytes når plassen ikke strekker til. */
 
@@ -38,7 +38,7 @@
     color var(--fart-rask) var(--kurve);
 }
 
-/* Radioknappen dekker hele valget, så hele flaten tar trykket. */
+/* Radioknappen eller avkrysningsboksen dekker hele valget, så hele flaten tar trykket. */
 .segmentvalg__valg input {
   position: absolute;
   inset: 0;

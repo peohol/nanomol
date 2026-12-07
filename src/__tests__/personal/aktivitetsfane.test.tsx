@@ -55,6 +55,7 @@ vi.mock('../../auth/rettigheter', async (original) => ({ ...(await original<obje
 const { Aktiviteterside } = await import('../../personal/aktiviteter/Aktiviteterside')
 const { Aktivitetskilde, AktiviteterIManed, AktivitetsradRutenett, useAktivitetsflate } = await import('../../personal/aktiviteter/Kalenderaktiviteter')
 const { lesGrunnlag } = await import('../../personal/grunnlag')
+const { ALT_SKJULT } = await import('../../personal/aktiviteter/visning')
 type Personalgrunnlag = import('../../personal/grunnlag').Personalgrunnlag
 
 let p: Personaldatabase
@@ -130,9 +131,48 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     expect(screen.queryByText('Fagmøte')).toBeNull()
     expect(screen.getByText('Sommerfest')).toBeTruthy()
     await userEvent.click(within(kategorier).getByRole('radio', { name: 'Informasjon' }))
-    expect(screen.getByText(/^Ingenting i kategorien Informasjon til og med/)).toBeTruthy()
+    expect(screen.getByText(/^Ingen aktiviteter i kategorien Informasjon til og med/)).toBeTruthy()
     await userEvent.click(within(kategorier).getByRole('radio', { name: 'Alle' }))
     expect((await screen.findAllByText('Fagmøte')).length).toBe(3)
+  })
+
+  it('Mine og Administrer viser og skjuler gjentakende og enkeltstående aktiviteter hver for seg (#750)', async () => {
+    await visFane(k.Ada)
+    expect((await screen.findAllByText('Fagmøte')).length).toBe(3)
+    const avkrysning = (navn: string) =>
+      within(screen.getByRole('group', { name: 'Vis gjentakende og enkeltstående' })).getByRole<HTMLInputElement>('checkbox', { name: navn })
+    // Begge er på til de slås av.
+    expect(avkrysning('Gjentakende').checked).toBe(true)
+    expect(avkrysning('Enkeltstående').checked).toBe(true)
+    await userEvent.click(avkrysning('Gjentakende'))
+    expect(avkrysning('Gjentakende').checked).toBe(false)
+    expect(screen.queryByText('Fagmøte')).toBeNull()
+    expect(screen.getByText('Sommerfest')).toBeTruthy()
+    // Begge skjult: tomlisten sier hva som er skjult og hvordan man ser dem igjen.
+    await userEvent.click(avkrysning('Enkeltstående'))
+    expect(screen.queryByText('Sommerfest')).toBeNull()
+    expect(screen.getByText(ALT_SKJULT)).toBeTruthy()
+    // Bare de gjentakende; sammen med kategorien sier tomlisten begge deler.
+    await userEvent.click(avkrysning('Gjentakende'))
+    expect(screen.getAllByText('Fagmøte').length).toBe(3)
+    expect(screen.queryByText('Sommerfest')).toBeNull()
+    const kategorier = screen.getByRole('radiogroup', { name: 'Vis kategori' })
+    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Sosialt' }))
+    expect(screen.getByText(/^Ingen gjentakende aktiviteter i kategorien Sosialt til og med/)).toBeTruthy()
+    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Alle' }))
+
+    // Valget gjelder hele fanen: Administrer viser fortsatt bare seriene som gjentas.
+    await userEvent.click(screen.getByRole('tab', { name: 'Administrer' }))
+    expect(await screen.findByText('Fagmøte')).toBeTruthy()
+    expect(screen.queryByText('Sommerfest')).toBeNull()
+    expect(avkrysning('Enkeltstående').checked).toBe(false)
+    await userEvent.click(avkrysning('Enkeltstående'))
+    expect(screen.getByText('Sommerfest')).toBeTruthy()
+    await userEvent.click(avkrysning('Gjentakende'))
+    expect(screen.queryByText('Fagmøte')).toBeNull()
+    expect(screen.getByText('Sommerfest')).toBeTruthy()
+    await userEvent.click(avkrysning('Enkeltstående'))
+    expect(screen.getByText(ALT_SKJULT)).toBeTruthy()
   })
 
   it('beskrivelsen står synlig i Mine og i Administrer, som ren tekst, og et trykk på den åpner ikke aktiviteten (§10.2)', async () => {

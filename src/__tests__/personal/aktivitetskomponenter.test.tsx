@@ -9,11 +9,11 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { STANDARDKATEGORIER, type Aktivitetsforekomst } from '@delt/personal/aktiviteter'
-import { Segmentvalg } from '../../personal/Segmentvalg'
+import { Segmentflervalg, Segmentvalg } from '../../personal/Segmentvalg'
 import { ALLE_KATEGORIER, Kategorivalg } from '../../personal/aktiviteter/Kategorivalg'
 import { Aktivitetsbeskrivelse, erAvkortet } from '../../personal/aktiviteter/Aktivitetsbeskrivelse'
 import { Aktivitetsrad, BESKRIVELSESLINJER, tidstekst } from '../../personal/aktiviteter/Aktivitetsrad'
-import { kategoriikon } from '../../personal/aktiviteter/visning'
+import { AKTIVITETSSLAG, ALLE_SLAG, iSlag, kategoriikon, slagtekst, type Aktivitetsslag } from '../../personal/aktiviteter/visning'
 import { IKONNAVN } from '../../components/ikon/register'
 
 afterEach(cleanup)
@@ -86,6 +86,64 @@ describe('Segmentvalg', () => {
     render(<Segmentvalg etikett="X" valg={[{ verdi: 'a', navn: 'A' }, { verdi: 'b', navn: 'B' }]} verdi="a" onVelg={onVelg} disabled />)
     await userEvent.click(screen.getByText('B'))
     expect(onVelg).not.toHaveBeenCalled()
+  })
+})
+
+describe('Segmentflervalg', () => {
+  function Prove({ start = ALLE_SLAG }: { start?: readonly Aktivitetsslag[] }) {
+    const [v, settV] = useState<Aktivitetsslag[]>([...start])
+    return <Segmentflervalg etikett="Vis" valg={AKTIVITETSSLAG} verdier={v} onEndre={settV} />
+  }
+  const boks = (navn: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: navn })
+
+  it('er en gruppe avkrysningsbokser som slås av og på hver for seg, med ikon', async () => {
+    render(<Prove />)
+    expect(screen.getByRole('group', { name: 'Vis' })).toBeTruthy()
+    expect(boks('Gjentakende').checked).toBe(true)
+    await userEvent.click(screen.getByText('Gjentakende'))
+    expect(boks('Gjentakende').checked).toBe(false)
+    expect(boks('Enkeltstående').checked).toBe(true)
+    // Med mellomrom fra tastaturet, som en vanlig avkrysningsboks.
+    boks('Enkeltstående').focus()
+    await userEvent.keyboard(' ')
+    expect(boks('Enkeltstående').checked).toBe(false)
+    await userEvent.click(screen.getByText('Gjentakende'))
+    expect(boks('Gjentakende').checked).toBe(true)
+    // Hvert valg har ikonet sitt, så valget ikke bare vises med farge og navn.
+    expect(document.querySelectorAll('.segmentvalg__ikon').length).toBe(2)
+  })
+
+  it('gir verdiene i rekkefølgen valgene står, uansett rekkefølgen de ble slått på i', async () => {
+    const onEndre = vi.fn()
+    render(<Segmentflervalg etikett="Vis" valg={AKTIVITETSSLAG} verdier={['enkeltstaende']} onEndre={onEndre} />)
+    await userEvent.click(screen.getByText('Gjentakende'))
+    expect(onEndre).toHaveBeenCalledWith(['gjentakende', 'enkeltstaende'])
+  })
+
+  it('endrer ingenting når den er slått av', async () => {
+    const onEndre = vi.fn()
+    render(<Segmentflervalg etikett="Vis" valg={AKTIVITETSSLAG} verdier={ALLE_SLAG} onEndre={onEndre} disabled />)
+    await userEvent.click(screen.getByText('Gjentakende'))
+    expect(onEndre).not.toHaveBeenCalled()
+  })
+})
+
+describe('gjentakende og enkeltstående (#750)', () => {
+  const liste = [forekomst({ id: 'a', gjentas: true }), forekomst({ id: 'b', gjentas: false })]
+  const ider = (vis: readonly Aktivitetsslag[]) => iSlag(liste, vis, (f) => f.gjentas).map((f) => f.id)
+
+  it('avgrenser til slagene som vises', () => {
+    expect(ider(ALLE_SLAG)).toEqual(['a', 'b'])
+    expect(ider(['gjentakende'])).toEqual(['a'])
+    expect(ider(['enkeltstaende'])).toEqual(['b'])
+    expect(ider([])).toEqual([])
+  })
+
+  it('sier hva lista har, til teksten for en tom liste', () => {
+    expect(slagtekst(ALLE_SLAG)).toBe('aktiviteter')
+    expect(slagtekst(['gjentakende'])).toBe('gjentakende aktiviteter')
+    expect(slagtekst(['enkeltstaende'])).toBe('enkeltstående aktiviteter')
+    expect(slagtekst([])).toBeNull()
   })
 })
 

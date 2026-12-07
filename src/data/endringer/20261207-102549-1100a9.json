@@ -1,0 +1,12 @@
+{
+  "id": "20261207-102549-1100a9",
+  "semver": "minor",
+  "opprettet": "2026-12-07T10:25:49Z",
+  "sammendrag": "Vis eller skjul gjentakende og enkeltstående aktiviteter",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "I fanen «Aktiviteter» kan du slå «Gjentakende» og «Enkeltstående» av og på hver for seg, både i «Mine» og i «Administrer». Valget gjelder hele fanen, og sammen med kategorien sier lista hva som er skjult når den er tom."
+  ],
+  "bareSystemarkitekter": true
+}

@@ -12,6 +12,9 @@
  *   inn i det), med målgruppe, eier, historikk, overføring av eierskapet og
  *   de slettede forekomstene, som kan gjenopprettes.
  *
+ * Begge har filteret «Gjentakende»/«Enkeltstående», som viser og skjuler
+ * aktivitetene som gjentas og dem som står for seg selv, hver for seg (#750).
+ *
  * En utført kommando kan angres i meldingen nederst (`angring.tsx`). Det som
  * tas vare på over en oppdatering av appen, har fagmiljøet i navnet, og
  * vinduene holder bare identiteten og slår raden opp på nytt.
@@ -19,16 +22,17 @@
  * Begge er ferske med dørklokken for aktivitetene. Svarer databasen at
  * aktivitetene ikke finnes, skjules fanen (rettighetene hentes på nytt).
  */
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { STANDARDKATEGORIER, type Aktivitetsforekomst, type Aktivitetskategori } from '@delt/personal/aktiviteter'
 import { addDays, formatDateNo, isoWeek } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
+import { Segmentflervalg } from '../Segmentvalg'
 import { Fanevalg, faneId, fanepanelId } from '../../components/Fanevalg'
 import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
 import { useProfil } from '../../auth/okt'
 import { useHenting } from '../../hooks/useHenting'
-import { useBevart } from '../../oppdatering/Bevaring'
+import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { tidssoneFor } from '../kalender/data'
 import { KIkon, Knapp } from '../kalender/deler'
@@ -43,7 +47,7 @@ import { Aktivitetsvindu, forekomstvalg, malgruppegrunnlag, serietekst, type Akt
 import { MAKS_DAGER, useAktiviteter, useAktivitetsklokke, useBortfalt } from './hent'
 import { forekomsterI, malgruppetekst, segmenttekst } from './modell'
 import { Aktivitetslogg, Overforing } from './Seriehandlinger'
-import { iKategori, kategoriikon, perUke } from './visning'
+import { ALLE_SLAG, ALT_SKJULT, AKTIVITETSSLAG, iKategori, iSlag, kategoriikon, perUke, slagtekst, type Aktivitetsslag } from './visning'
 import './aktiviteter.css'
 
 /** Så mange dager fram vises først, og så mange til for hvert «Vis et år til» (høyst 400 per kall). */
@@ -58,6 +62,17 @@ export function fanekategorier(forekomster: readonly Aktivitetsforekomst[]): Akt
   const m = new Map<string, Aktivitetskategori>(STANDARDKATEGORIER.map((k) => [k.nokkel, k]))
   for (const f of forekomster) m.set(f.kategori.nokkel, f.kategori)
   return [...m.values()]
+}
+
+/** Slagene som vises; en bevart verdi fra en eldre versjon gir bare de slagene som fortsatt finnes. */
+const SLAGFORM: Bevaringsform<Aktivitetsslag[]> = {
+  lagre: (v) => v,
+  les: (v) => (Array.isArray(v) ? ALLE_SLAG.filter((s) => v.includes(s)) : undefined),
+}
+
+/** Filteret som viser og skjuler gjentakende og enkeltstående aktiviteter hver for seg. */
+function Slagvalg({ vis, onEndre }: { vis: readonly Aktivitetsslag[]; onEndre: (vis: Aktivitetsslag[]) => void }) {
+  return <Segmentflervalg etikett="Vis gjentakende og enkeltstående" valg={AKTIVITETSSLAG} verdier={vis} onEndre={onEndre} />
 }
 
 type Del = 'mine' | 'administrer'
@@ -75,6 +90,8 @@ export function Aktiviteterside({ fagmiljo, grunnlag }: Faneinnhold) {
   const endret = useCallback(() => settEndringer((n) => n + 1), [])
   const { utfort, melding } = useAktivitetsangring(fagmiljo.id, endret)
   const lukk = useCallback(() => settVindu(null), [settVindu])
+  const [slag, settSlag] = useBevart<Aktivitetsslag[]>(`aktiviteter/${fagmiljo.id}/slag`, () => [...ALLE_SLAG], SLAGFORM)
+  const slagvalg = <Slagvalg vis={slag} onEndre={settSlag} />
   return (
     <div className="gruppeside__del aktiviteter">
       <div className="aktiviteter__topp">
@@ -85,9 +102,9 @@ export function Aktiviteterside({ fagmiljo, grunnlag }: Faneinnhold) {
       </div>
       <div role="tabpanel" id={fanepanelId(felles, del)} aria-labelledby={faneId(felles, del)}>
         {del === 'mine' ? (
-          <Mine fagmiljo={fagmiljo.id} iDag={iDag} endringer={endringer} onApne={(f) => settVindu(forekomstvalg(f))} />
+          <Mine fagmiljo={fagmiljo.id} iDag={iDag} endringer={endringer} slag={slag} slagvalg={slagvalg} onApne={(f) => settVindu(forekomstvalg(f))} />
         ) : (
-          <Administrer fagmiljo={fagmiljo.id} iDag={iDag} grunnlag={grunnlag} endringer={endringer} onEndret={endret} onUtfort={utfort} onApne={settVindu} />
+          <Administrer fagmiljo={fagmiljo.id} iDag={iDag} grunnlag={grunnlag} endringer={endringer} slag={slag} slagvalg={slagvalg} onEndret={endret} onUtfort={utfort} onApne={settVindu} />
         )}
       </div>
       {vindu && <Aktivitetsvindu fagmiljo={fagmiljo.id} grunnlag={grunnlag} valg={vindu} onEndret={endret} onUtfort={utfort} onLukk={lukk} />}
@@ -103,7 +120,20 @@ function useEtterEndring(endringer: number, hentPaNytt: () => Promise<boolean>) 
   }, [endringer, hentPaNytt])
 }
 
-function Mine({ fagmiljo, iDag, endringer, onApne }: { fagmiljo: string; iDag: IsoDate; endringer: number; onApne: (f: Aktivitetsforekomst) => void }) {
+/** Slagene som vises, og filteret for dem, delt av Mine og Administrer. */
+interface Slagfilter {
+  slag: readonly Aktivitetsslag[]
+  slagvalg: ReactNode
+}
+
+function Mine({
+  fagmiljo,
+  iDag,
+  endringer,
+  slag,
+  slagvalg,
+  onApne,
+}: { fagmiljo: string; iDag: IsoDate; endringer: number; onApne: (f: Aktivitetsforekomst) => void } & Slagfilter) {
   const id = useId()
   const [steg, settSteg] = useState(1)
   const [tilbake, settTilbake] = useState(0)
@@ -116,13 +146,15 @@ function Mine({ fagmiljo, iDag, endringer, onApne }: { fagmiljo: string; iDag: I
   const kategorier = useMemo(() => fanekategorier(alle), [alle])
   // En bevart kategori som ikke lenger finnes, gir alle, ikke en tom liste uten noe valgt.
   const valgt = kategori ? kategorier.find((k) => k.nokkel === kategori) : undefined
-  const uker = useMemo(() => perUke(iKategori(alle, valgt?.nokkel)), [alle, valgt])
+  const uker = useMemo(() => perUke(iSlag(iKategori(alle, valgt?.nokkel), slag, (f) => f.gjentas)), [alle, valgt, slag])
+  const hva = slagtekst(slag)
   if (tilstand.status === 'skjult') return null
   if (tilstand.status !== 'klar') return <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: tilstand.provIgjen } : { status: 'laster' }} />
   return (
     <div className="gruppeside__del aktiviteter__mine">
       <div className="aktiviteter__filtre aktiviteter__filtre--mine">
         <Kategorivalg kategorier={kategorier} verdi={valgt?.nokkel ?? ALLE_KATEGORIER} onVelg={settKategori} medAlle etikett="Vis kategori" />
+        {slagvalg}
         <Button variant="subtle" className="aktiviteter__tidligere" onClick={() => settTilbake((n) => n + 1)}>
           Vis tidligere
         </Button>
@@ -143,7 +175,7 @@ function Mine({ fagmiljo, iDag, endringer, onApne }: { fagmiljo: string; iDag: I
         ))
       ) : (
         <p className="oppsummering__tom">
-          {valgt ? `Ingenting i kategorien ${valgt.navn}` : 'Ingen aktiviteter'} til og med {dato.dagMnd(til)} {til.slice(0, 4)}.
+          {hva === null ? ALT_SKJULT : `Ingen ${hva}${valgt ? ` i kategorien ${valgt.navn}` : ''} til og med ${dato.dagMnd(til)} ${til.slice(0, 4)}.`}
         </p>
       )}
       <div className="minevakter__videre">
@@ -163,10 +195,12 @@ function Administrer({
   iDag,
   grunnlag,
   endringer,
+  slag,
+  slagvalg,
   onEndret,
   onUtfort,
   onApne,
-}: {
+}: Slagfilter & {
   fagmiljo: string
   iDag: IsoDate
   grunnlag: Faneinnhold['grunnlag']
@@ -199,7 +233,7 @@ function Administrer({
   // også når ingen annen forekomst er igjen).
   const serier = useMemo(
     () =>
-      (adm?.serier ?? [])
+      iSlag(adm?.serier ?? [], slag, (s) => s.regel !== null)
         .map((s) => ({
           s,
           forekomster: forekomsterI(s, fra, til),
@@ -208,8 +242,9 @@ function Administrer({
         .filter((x) => x.forekomster.length > 0 || x.slettede.length > 0)
         .map((x) => ({ ...x, forste: x.forekomster[0]?.dato ?? x.slettede[0]!.dato }))
         .sort((a, b) => (a.forste < b.forste ? -1 : a.forste > b.forste ? 1 : a.s.tittel.localeCompare(b.s.tittel, 'nb'))),
-    [adm, fra, til, iDag],
+    [adm, fra, til, iDag, slag],
   )
+  const hva = slagtekst(slag)
   const valgt = handling ? adm?.serier.find((s) => s.id === handling.serie) : undefined
   const borte = handling !== null && adm !== null && !valgt
   useEffect(() => {
@@ -246,6 +281,7 @@ function Administrer({
             Fra i dag
           </Button>
         ) : null}
+        {slagvalg}
       </div>
       <p className="minevakter__dempet">
         {adm.kan.administrere_alle ? 'Alle aktivitetene i fagmiljøet' : 'Aktivitetene du eier'} fra {dato.dagMnd(fra)} {fra.slice(0, 4)} til og med {dato.dagMnd(til)}{' '}
@@ -257,7 +293,7 @@ function Administrer({
         </p>
       )}
       {serier.length === 0 ? (
-        <p className="oppsummering__tom">Ingen aktiviteter å administrere i tidsrommet.</p>
+        <p className="oppsummering__tom">{hva === null ? ALT_SKJULT : `Ingen ${hva} å administrere i tidsrommet.`}</p>
       ) : (
         <ul className="aktiviteter__serier">
           {serier.map(({ s, forekomster, slettede }) => {

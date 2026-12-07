@@ -254,6 +254,12 @@ adskilte visninger:
   utenfor egen målgruppe; lokal admin kan administrere alle i eget
   fagmiljø og overføre eierskap. Vis serie, målgruppe og eier tydelig,
   og bruk avgrenset henting fremfor uendelig forekomstliste.
+- **Gjentakende og enkeltstående** (#750): begge visningene har to
+  av/på-valg, «Gjentakende» og «Enkeltstående», som viser og skjuler
+  de to slagene hver for seg (segmentspor med avkrysningsbokser,
+  `Segmentflervalg`). Begge er på som standard, valget gjelder hele
+  fanen og bevares over en oppdatering. Bare visning i klienten:
+  serveren returnerer det samme.
 
 Personlig visning er ikke en administrativ liste. Ikke slå på
 utvidet administrasjonsinnsyn i kalender eller dashboard bare fordi
