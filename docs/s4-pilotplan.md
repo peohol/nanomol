@@ -431,8 +431,8 @@ avtaler alt oppfyller personvernregelverket. Det som gjenstår, står under
   nettlesernes push-tjenester (krypterte, nøytrale varsler). GitHub og
   KI-tjenestene behandler ingen personopplysninger fra appen, så lenge
   regelen for agentene følges. Avtalene og overføringene er kartlagt i
-  [databehandlere.md](databehandlere.md) (punkt 2); oversikten er bekreftet
-  av Peder 7.12.2026, den utvidede overføringsvurderingen venter på ham.
+  [databehandlere.md](databehandlere.md) (punkt 2); oversikten og
+  overføringsvurderingen er bekreftet av Peder 7.12.2026.
 - **Dataminimering:** e-post bare som jobbadressen innloggingskoden sendes
   til ([innlogging-personvern.md](innlogging-personvern.md)); profilene vises bare for dem man
   samhandler med (P2c); diskusjonene og idéene er fritekst.

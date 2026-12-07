@@ -18,8 +18,8 @@ punkt 9 får forbedringer før trinn B, og pilotens avgrensning (punkt 8)
 er avklart med ansvarlig virksomhet. **Trinn B er ikke
 godkjent ennå**, men Peder har 7.12.2026 forhåndsgodkjent det fra den
 dagen #752 er produktgodkjent og planen for automatisk sletting er slått
-sammen (det siste ble gjort 7.12.2026). I tillegg må det bekreftes hvilke
-avtaler med leverandørene som gjelder for behandlingen (§2.4, nr. 10). Det
+sammen (det siste ble gjort 7.12.2026). Avtalene med leverandørene er
+bekreftet av Peder 7.12.2026 (§2.4, nr. 10). Det
 som står igjen, og i hvilken rekkefølge, står i §2.4.
 
 Kort sagt:
@@ -32,8 +32,8 @@ Kort sagt:
   sagt ja til begge (ført inn i [personal.md](personal.md) §3.4).
 - Peder godkjente 7.12.2026 informasjonen til kollegene (§4) og føringen i
   behandlingsoversikten (§5).
-- Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept,
-  og bekreftelsen av avtalene med leverandørene (§2.4, nr. 10). Planen for
+- Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept.
+  Avtalene med leverandørene er bekreftet (§2.4, nr. 10). Planen for
   automatisk sletting er slått sammen. Peders ja til trinn B er gitt på
   forhånd, på vilkårene i §2.4, nr. 9.
 
@@ -475,7 +475,7 @@ forberedelsen.
 | 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
 | 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
 | 9 | Peders nye, uttrykkelige ja til trinn B | Forhåndsgodkjent av Peder 7.12.2026, gjeldende fra den dagen nr. 1 er produktgodkjent og planen i nr. 4 er slått sammen | Peder |
-| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt og vurdert 7.12.2026 ([databehandlere.md](databehandlere.md)): avtalene med Supabase, Vercel og Resend gjelder alt, ingen nye trengs, og agentene henter ikke kalenderdata. Oversikten og agentregelen bekreftet av Peder 7.12.2026; den utvidede overføringsvurderingen og varslene i Firefox venter på ham ([databehandlere.md](databehandlere.md) §5) | Claude kartlegger, Peder bekrefter |
+| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt og vurdert 7.12.2026 ([databehandlere.md](databehandlere.md)): avtalene med Supabase, Vercel og Resend gjelder alt, ingen nye trengs, og agentene henter ikke kalenderdata. **Oppfylt:** oversikten, agentregelen, den utvidede overføringsvurderingen og at varsler ikke tilbys i Firefox er bekreftet av Peder 7.12.2026 ([databehandlere.md](databehandlere.md) §5) | Claude kartlegger, Peder bekrefter |
 
 Nr. 1 og 4 er teknisk arbeid som Claude gjør, og nr. 10 kartlegger Claude. De andre er avklaringer og
 beslutninger som bare Peder kan gjøre; en teknisk sammenslåing erstatter
@@ -689,8 +689,8 @@ og Vercels databehandleravtaler gjelder alt (Vercel fordi kontoen har
 Pro-planen), push-tjenestene er mottakere av krypterte, nøytrale varsler
 (ikke i Firefox), og
 KI-agentene henter ikke kalenderdata, så det trengs ingen avtale med
-leverandørene av dem. Ingen nye avtaler må inngås. Status for bekreftelsen:
-[databehandlere.md](databehandlere.md) §5 (§2.4, nr. 10). Ingen avtaledokumenter legges
+leverandørene av dem. Ingen nye avtaler må inngås. Peder bekreftet dette 7.12.2026
+([databehandlere.md](databehandlere.md) §5, §2.4 nr. 10). Ingen avtaledokumenter legges
 i repoet.
 
 **Følges ellers opp i #671:** å føre denne delen over i den samlede

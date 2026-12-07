@@ -6,9 +6,9 @@ Den gjelder hele plattformen, og den er også bekreftelsen som
 personalkalenderen venter på før trinn B
 ([personal-pilot.md](personal-pilot.md) §2.4, nr. 10).
 
-**Status 7.12.2026:** kartlagt og vurdert av Claude. Oversikten og regelen
-for agentene er **bekreftet av Peder** som behandlingsansvarlig; den utvidede
-overføringsvurderingen og varslene i Firefox venter på hans bekreftelse (§5). Ingen avtaler er inngått, ingen
+**Status 7.12.2026:** kartlagt og vurdert av Claude. Oversikten, regelen
+for agentene, den utvidede overføringsvurderingen og varslene i Firefox er
+**bekreftet av Peder** som behandlingsansvarlig (§5). Ingen avtaler er inngått, ingen
 abonnementer er endret, og ingen kostnader er påløpt.
 
 Kontoene er kontrollert med de tilgangene agentene har (Supabase, Vercel og
@@ -28,11 +28,10 @@ Ingen avtaledokumenter eller reelle personopplysninger ligger i repoet.
 | GitHub | Nei: kode og nattjobber som bare teller | Trengs ikke | Ingenting |
 | Backblaze | Nei: kopiene er aldri slått på (pauset) | Ikke aktuelt nå | Ingenting |
 
-**Peder sa ja 7.12.2026** (§5) til oversikten og til at KI-agentene ikke
-skal behandle reelle personopplysninger fra produksjonen. Etter kontrollen er
-overføringsvurderingen utvidet (Supabase i Singapore og push-tjenestene);
-den og varslene i Firefox venter på Peders bekreftelse. Ingenting skal
-signeres og ingenting koster noe.
+**Peder sa ja 7.12.2026** (§5) til oversikten, til at KI-agentene ikke
+skal behandle reelle personopplysninger fra produksjonen, til den utvidede
+overføringsvurderingen (Supabase i Singapore og push-tjenestene) og til at
+varsler ikke tilbys i Firefox. Ingenting skal signeres og ingenting koster noe.
 
 ## 2. Leverandørene
 
@@ -255,18 +254,14 @@ Bekreftet av Peder som behandlingsansvarlig 7.12.2026:
 1. **Oversikten over avtalene** (§1 og §2).
 2. **Regelen for KI-agentene** (§3). Den står i [AGENTS.md](../AGENTS.md),
    så den gjelder alle agenter.
-
-Venter på Peders bekreftelse (lagt til etter kontrollen 7.12.2026):
-
 3. **Den utvidede overføringsvurderingen** (§2.1, §2.4 og §4): Supabase i
    Singapore og USA, og push-tjenestene som mottakere.
 4. **Varslene i Firefox** (§2.4): overføringen til Mozilla har ikke noe
-   dokumentert grunnlag. Anbefalt og bygd i denne PR-en: appen tilbyr ikke
-   varsler i Firefox før det er avklart; det koster ingenting, og de andre
-   nettleserne er uberørt.
+   dokumentert grunnlag, så appen tilbyr ikke varsler i Firefox inntil
+   videre. Det koster ingenting, og de andre nettleserne er uberørt.
 
-Når 3 og 4 er avgjort, er forutsetningen i
-[personal-pilot.md](personal-pilot.md) §2.4, nr. 10 oppfylt.
+Med dette er forutsetningen i [personal-pilot.md](personal-pilot.md) §2.4,
+nr. 10 oppfylt.
 
 Ingenting skal signeres, ingen abonnement endres og ingenting koster noe.
 
