@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { beskrivSerie, delenFor, delerFra, endreFra, erAktiv, forsteForekomst, gjeldendeRegel, heleFra, nySerie, statusomfang, type Seriedel } from '@delt/personal/statusserier'
+import { beskrivSerie, delenFor, delerFra, endreFra, erAktiv, forsteForekomst, gjeldendeRegel, heleFra, serieendringFra, nySerie, statusomfang, type Seriedel } from '@delt/personal/statusserier'
 
 const TIRSDAG = '2026-12-01'
 const annenhver: Gjentakelse = { frekvens: 'uke', intervall: 2, ukedager: [2], slutt: { type: 'antall', antall: 6 } }
@@ -106,6 +106,39 @@ describe('regelen i feltet og omfangene (#752)', () => {
     expect(statusomfang({ dato: addDays(forste, 7), iDag, forste, kanGjentas: false })).toEqual(['bare_denne'])
     expect(statusomfang({ dato: addDays(iDag, -1), iDag, forste })).toEqual(['bare_denne'])
     expect(statusomfang({ dato: addDays(iDag, -1), iDag, forste, regel: true })).toEqual([])
+  })
+})
+
+describe('serieendringFra: avgrensningen og unntakene en kommando sender (#752)', () => {
+  // Hver tirsdag; den første datoen fra i dag ble hoppet over, den neste er slettet for seg.
+  const iDag = addDays(TIRSDAG, 1)
+  const d0 = addDays(TIRSDAG, 7)
+  const d1 = addDays(TIRSDAG, 14)
+  const d2 = addDays(TIRSDAG, 21)
+  const s = { deler: [del(TIRSDAG, ukentlig)], unntak: [{ dato: d0, art: 'hoppet_over' as const }, { dato: d2, art: 'slettet' as const }] }
+
+  it('«Hele serien» slettes fra den første planlagte datoen, så ingen dato som ble hoppet over, kommer tilbake', () => {
+    expect(serieendringFra(s, { omfang: 'hele', dato: addDays(TIRSDAG, 28), iDag, handling: 'slette' })).toEqual({
+      deler: [{ ...del(TIRSDAG, ukentlig), til: addDays(d0, -1) }],
+      unntak: [],
+      fra: d1,
+    })
+  })
+
+  it('«Gjentas ikke» for hele serien lar bare den første faktiske forekomsten stå, uten datoen før som ble hoppet over', () => {
+    expect(serieendringFra(s, { omfang: 'hele', dato: addDays(TIRSDAG, 28), iDag, handling: 'endre', regel: null })).toEqual({
+      deler: [{ ...del(TIRSDAG, ukentlig), til: addDays(d0, -1) }, { ...del(TIRSDAG, ukentlig), fra: d1, til: d1 }],
+      unntak: [],
+      fra: d1,
+    })
+  })
+
+  it('«Denne og alle fremtidige» lar unntakene før datoen stå, også det som ble hoppet over; en endring vurderer det som ble hoppet over etter datoen på nytt', () => {
+    const fra = addDays(TIRSDAG, 28)
+    expect(serieendringFra(s, { omfang: 'fremtidige', dato: fra, iDag, handling: 'slette' }).unntak).toEqual(s.unntak)
+    expect(serieendringFra(s, { omfang: 'fremtidige', dato: fra, iDag, handling: 'endre', regel: null }).deler).toEqual([{ ...del(TIRSDAG, ukentlig), til: fra }])
+    expect(serieendringFra(s, { omfang: 'fremtidige', dato: d1, iDag, handling: 'endre', endring: { merknad: 'X' } }).unntak).toEqual(s.unntak)
+    expect(serieendringFra(s, { omfang: 'hele', dato: d1, iDag, handling: 'endre', endring: { merknad: 'X' } }).unntak).toEqual([{ dato: d2, art: 'slettet' }])
   })
 })
 

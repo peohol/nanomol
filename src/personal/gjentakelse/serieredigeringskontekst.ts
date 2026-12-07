@@ -42,6 +42,8 @@ export interface Serieredigering {
   gjelder: (entry: CalendarEntry) => boolean
   /** Ber om omfanget for endringen; den gjøres når brukeren har valgt. */
   spor: (f: Serieforesporsel, h?: Seriehendelser) => void
+  /** Venter en endring av cellen på omfanget eller på tur (så en ny endring av den må vente bak)? */
+  venter: (entry: CalendarEntry) => boolean
   /** Gjør en enkelt registrering gjentakende med regelen (den blir seriens første forekomst). */
   gjenta: (entry: CalendarEntry, regel: Gjentakelse) => void
   opptatt: boolean
@@ -49,7 +51,7 @@ export interface Serieredigering {
 
 export const Serieredigeringskontekst = createContext<Serieredigering | null>(null)
 
-const INGEN: Serieredigering = { gjelder: () => false, spor: () => {}, gjenta: () => {}, opptatt: false }
+const INGEN: Serieredigering = { gjelder: () => false, spor: () => {}, gjenta: () => {}, venter: () => false, opptatt: false }
 
 /** Serieredigeringen i kalenderen, eller en som aldri gjelder utenfor den. */
 export const useSerieredigering = (): Serieredigering => useContext(Serieredigeringskontekst) ?? INGEN

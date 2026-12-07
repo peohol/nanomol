@@ -17,7 +17,7 @@
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { endreFra, forsteForekomst, heleFra, kanGjentas, SERIEHORISONT_DAGER, type Seriedel } from '@delt/personal/statusserier'
+import { endreFra, forsteForekomst, heleFra, kanGjentas, serieendringFra, SERIEHORISONT_DAGER, type Seriedel, type Serieunntak } from '@delt/personal/statusserier'
 import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
@@ -576,6 +576,45 @@ describe('den første forekomsten (#752)', () => {
     expect(await forekomster(ingrid, s.id)).toEqual([alle[1]])
     expect(unntak(stoppet)).toEqual([[start, 'slettet']])
     await slettFra('adminB', stoppet, forste)
+  })
+
+  it('en første dato som ble hoppet over og siden er blitt ledig, kommer ikke tilbake ved sletting eller stopp av hele serien, eller ved stopp fra en senere dato', async () => {
+    const ingrid = id('Ingrid Falk')
+    /** En serie der den første datoen ble hoppet over (som ved utvidelsen), og så er blitt ledig. */
+    async function medHoppetOver(start: string) {
+      const s = await lagre('adminB', ingrid, [del(start, ukentlig([2], { type: 'antall', antall: 4 }))])
+      await p.somServer(async (tx) => {
+        await tx.query(`select set_config('personal.serieoperasjon', 'ja', true)`)
+        await tx.query('delete from personal.oppforinger where serie = $1 and dato = $2::date', [s.id, start])
+        await tx.query(`insert into personal.statusserieunntak (serie_id, dato, art, grunn) values ($1, $2::date, 'hoppet_over', 'Opptatt da')`, [s.id, start])
+      })
+      const serie = (await serien(s.id))!
+      expect(unntak(serie)).toEqual([[start, 'hoppet_over']])
+      return { serie, alle: await forekomster(ingrid, s.id) }
+    }
+    const kommando = (serie: Serie, a: Omit<Parameters<typeof serieendringFra>[1], 'iDag'>) => {
+      const e = serieendringFra({ deler: serie.deler, unntak: serie.unntak as Serieunntak[] }, { ...a, iDag })
+      return endre('adminB', serie, e.deler, { unntak: e.unntak })
+    }
+    // Sletting av hele serien: ingenting står igjen, og ingen ny status på den ledige datoen.
+    const a = neste(addDays(iDag, 285), 2)
+    const en = await medHoppetOver(a)
+    expect(en.alle[0]).toBe(addDays(a, 7))
+    const slettet = await kommando(en.serie, { omfang: 'hele', dato: en.alle[1]!, handling: 'slette' })
+    expect(await rader(ingrid, a, addDays(a, 35))).toEqual(new Map())
+    expect(unntak(slettet)).toEqual([])
+    // «Gjentas ikke» for hele serien: bare den første faktiske forekomsten står.
+    const b = neste(addDays(iDag, 310), 2)
+    const to = await medHoppetOver(b)
+    await kommando(to.serie, { omfang: 'hele', dato: to.alle[1]!, handling: 'endre', regel: null })
+    expect([...(await rader(ingrid, b, addDays(b, 35))).keys()]).toEqual([addDays(b, 7)])
+    // Stopp fra en senere dato: den som ble hoppet over, står som hoppet over.
+    const c = neste(addDays(iDag, 335), 2)
+    const tre = await medHoppetOver(c)
+    const stoppet = await kommando(tre.serie, { omfang: 'fremtidige', dato: tre.alle[1]!, handling: 'endre', regel: null })
+    expect([...(await rader(ingrid, c, addDays(c, 35))).keys()]).toEqual(tre.alle.slice(0, 2))
+    expect(unntak(stoppet)).toEqual([[c, 'hoppet_over']])
+    for (const x of [to.serie, stoppet]) await slettHele('adminB', (await serien(x.id))!)
   })
 
   it('en endring av hele serien endrer den første forekomsten der den står; merknaden alene lar status, takten og antallet stå', async () => {

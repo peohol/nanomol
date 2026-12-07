@@ -27,7 +27,10 @@
  *   senere fjernes;
  * - G12 merknaden og så en annen status uten Enter (feltet forlates med
  *   klikket): ett valg med begge, Avbryt endrer ingenting; og «Tilpasset …»
- *   uten datoen statusen står på, kan ikke lagres.
+ *   uten datoen statusen står på, kan ikke lagres;
+ * - G13 merknaden og så Slett med en ekte konflikt: slettingen vises først
+ *   når konflikten er avgjort, både etter Avbryt og etter «Lagre uten disse
+ *   datoene», og Avbryt i konflikten lagrer ikke merknaden.
  *
  * Seriene og registreringene i Sandkasse fra neste uke fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgjentakelsenettleser.ts
@@ -160,6 +163,8 @@ try {
     await innen(15_000, 'forekomstene', async () => forekomster(NAVN.sanna).length > 40)
     krev(statusI(NAVN.sanna, opptatt) === 'ferie', 'den opptatte datoen er endret')
     krev(unntak(NAVN.sanna) === `${opptatt}:utelatt`, `unntakene: ${unntak(NAVN.sanna)}`)
+    await innen(5_000, 'konfliktene lukket', async () => (await k.count()) === 0)
+    await vent(300)
     await lukkBoble(admin)
     return `${forekomster(NAVN.sanna).length} forekomster, ${opptatt} utelatt`
   })
@@ -395,6 +400,55 @@ try {
     krev(await t.getByRole('button', { name: 'Ferdig' }).isDisabled(), '«Ferdig» kan trykkes')
     await bilde(admin, 'g12-regel-uten-datoen')
     await t.getByRole('button', { name: 'Avbryt' }).click()
+    await lukkBoble(admin).catch(() => {})
+  })
+
+  await gpunkt('G13 merknad og så Slett med en ekte konflikt: slettingen venter til konflikten er avgjort (Avbryt og «Lagre uten disse datoene»)', async () => {
+    const dag = addDays(TOR, 7)
+    const opptatt = addDays(TOR, 14)
+    // Den opptatte datoen ble hoppet over: en vanlig endring vurderer den på nytt, og den er fortsatt opptatt.
+    sql(`update personal.statusserieunntak u set art = 'hoppet_over' from personal.statusserier x where x.id = u.serie_id and x.medarbeider_id = '${id(NAVN.sanna)}' and u.dato = '${opptatt}'`)
+    const merknadI = () => lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${dag}'`)
+    const antall = (navn: RegExp) => admin.getByRole('dialog', { name: navn }).count()
+    async function merknadOgSlett(tekst: string) {
+      await apneBoble(admin, NAVN.sanna, dag)
+      await innen(10_000, 'regelen', async () => (await valgtRegel(admin)).startsWith('Hver uke på torsdag'))
+      const felt = boble(admin).getByRole('textbox', { name: 'Merknad' })
+      if (!(await felt.isVisible())) await boble(admin).getByRole('button', { name: 'Merknad' }).click()
+      await felt.fill(tekst)
+      await boble(admin).getByRole('button', { name: 'Slett' }).click()
+      const d = dialog(admin, /Endre gjentakende oppføring/)
+      await innen(10_000, 'valget for merknaden', () => d.isVisible())
+      krev((await antall(/Slette gjentakende/)) === 0, 'slettingen vises før merknaden er avgjort')
+      await d.getByLabel('Denne og alle fremtidige').check()
+      await d.getByRole('button', { name: 'Lagre', exact: true }).click()
+      const k = dialog(admin, /Noen datoer er opptatt/)
+      await innen(10_000, 'konflikten', () => k.isVisible())
+      await vent(500)
+      krev((await antall(/Slette gjentakende/)) === 0, 'slettingen vises over konflikten')
+      return k
+    }
+    await tilUke(admin, addDays(MAN, 7))
+    let k = await merknadOgSlett('Konflikt')
+    await bilde(admin, 'g13-konflikt')
+    await k.getByRole('button', { name: 'Avbryt' }).click()
+    let sl = dialog(admin, /Slette gjentakende oppføring/)
+    await innen(10_000, 'slettingen etter Avbryt', () => sl.isVisible())
+    krev(merknadI() === '', `merknaden ble lagret: ${merknadI()}`)
+    await sl.getByRole('button', { name: 'Avbryt' }).click()
+    await innen(5_000, 'lukket', async () => (await antall(/gjentakende oppføring/)) === 0)
+    krev(statusI(NAVN.sanna, dag) === 'hjemmekontor', 'Avbryt slettet datoen')
+    await lukkBoble(admin).catch(() => {})
+    k = await merknadOgSlett('Konflikt')
+    await k.getByRole('button', { name: 'Lagre uten disse datoene' }).click()
+    sl = dialog(admin, /Slette gjentakende oppføring/)
+    await innen(15_000, 'slettingen etter lagringen', () => sl.isVisible())
+    krev(merknadI() === 'Konflikt', `merknaden: ${merknadI()}`)
+    krev(statusI(NAVN.sanna, opptatt) === 'ferie', 'den opptatte datoen er endret')
+    await bilde(admin, 'g13-sletting-etterpa')
+    await sl.getByRole('button', { name: 'Avbryt' }).click()
+    await innen(5_000, 'lukket', async () => (await antall(/gjentakende oppføring/)) === 0)
+    krev(statusI(NAVN.sanna, dag) === 'hjemmekontor', 'Avbryt slettet datoen')
     await lukkBoble(admin).catch(() => {})
   })
 

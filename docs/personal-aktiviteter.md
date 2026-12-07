@@ -1210,18 +1210,28 @@ serieredigering ved siden av den vanlige.
   serien», der det er lov (`statusomfang` i `_delt/personal/statusserier.ts`):
   «Bare denne» står først og er valgt; ingenting lagres før omfanget er
   valgt, og Avbryt endrer ingenting (feltene viser igjen det som står).
-  Hvert valg sier hvilke datoer det gjelder, og kommandoen bruker de samme:
-  «Hele serien» begynner ved den første datoen fra i dag som faktisk har en
-  forekomst (`forsteForekomst`; en slettet, løsrevet eller bortvalgt første
-  dato teller ikke). På den første datoen fra i dag står bare «Hele serien»,
-  som er det samme.
+  Hvert valg sier hvilke datoer det gjelder: «Hele serien» nevner den første
+  datoen fra i dag som faktisk har en forekomst (`forsteForekomst`; en
+  slettet, løsrevet, bortvalgt eller hoppet over første dato teller ikke).
+  Kommandoen (`serieendringFra`) avgrenser «Hele serien» fra den første
+  planlagte datoen (`heleFra`), så en sletting tar alt som kommer, og en dato
+  som ble hoppet over og siden er blitt ledig, kommer ikke tilbake; «Gjentas
+  ikke» lar bare den første faktiske forekomsten stå. Unntakene sendes
+  uttrykkelig: der delene fortsatt gjelder, står de som de er (også det som
+  ble hoppet over); bare der innholdet endres, vurderes det som ble hoppet
+  over, på nytt. På den første datoen fra i dag står bare «Hele serien», som
+  er det samme.
 - **Én forespørsel om gangen.** Flere endringer av den samme forekomsten før
   omfanget er valgt (en merknad lagres når feltet forlates, og så klikkes en
   status eller «Gjenta»), blir ett valg med alle feltene, og «Bare denne» er
   da ett steg i angrelisten. En sletting, eller en endring av en annen celle,
-  venter på tur og gjelder cellen slik den står etter den forrige: er den
-  fortsatt en forekomst, spørres det igjen; er den løsrevet, er den en vanlig
-  status. Ingen endring erstatter eller mister en annen.
+  venter på tur til den forrige er avgjort: lagret og kalenderen hentet på
+  nytt, eller avbrutt eller feilet, også i konfliktdialogen (`utfor` gir
+  utfallet først da). Den gjelder så cellen slik den står: er den fortsatt en
+  forekomst, spørres det igjen; er den løsrevet, er den en vanlig status. En
+  status som ikke kan gjentas (en vakt), går også i køen når en endring av
+  cellen venter. Ble den forrige ikke lagret, viser feltene igjen det som
+  står. Ingen endring erstatter eller mister en annen.
 - **Bare denne datoen, uten spørsmål:** en ny status som ikke kan gjentas
   (en vakt), og en dato før i dag; ellers som en enkeltstatus.
 - **«Gjenta»-feltet** er én nedtrekksliste med regelen forekomsten har
@@ -1255,4 +1265,5 @@ serieredigering ved siden av den vanlige.
 | A-GJT-UX-03 | Første forekomst: «Hele serien» sletter og endrer den, også fra en senere forekomst; «Denne og alle fremtidige» lar den stå; løsrevet, låst og tidligere første forekomst står; angre av opprettelsen gir enkeltstatusen tilbake, også etter angret sletting, og gjør om tar den igjen. Negative prøver for kollega og annet fagmiljø. |
 | A-GJT-UX-04 | Samme boble og omfangsvalg i dag, uke, måned, år og på mobil; listen «Gjentakelser» åpner den samme redigeringen og har ingen egen. |
 | A-GJT-UX-05 | «Hele serien» med en slettet eller løsrevet første dato: teksten og kommandoen bruker den første faktiske forekomsten, også for «Gjentas ikke». Merknad og så status eller Slett uten Enter: ett valg, eller to etter hverandre; ingen endring går tapt, og Avbryt endrer ingenting. En regel uten startdatoen kan ikke velges for en status (hurtigvalg, «Tilpasset …», serveren). En stoppet serie med fast antall viser den faktiske siste datoen og kan forlenges. |
+| A-GJT-UX-06 | Merknad og så Slett med en ekte konflikt: slettingen vises først når konflikten er avgjort, etter både Avbryt og «Lagre uten disse datoene»; Avbryt lagrer ikke merknaden. Merknad og så en vakt: ett valg med bare denne datoen. «Hele serien» (sletting og «Gjentas ikke») og stopp fra en senere dato gir aldri tilbake en dato som ble hoppet over. |
 

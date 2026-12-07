@@ -177,6 +177,40 @@ export function endreFra(deler: readonly Seriedel[], fra: IsoDate, ny: { endring
 }
 
 /**
+ * «Denne og alle fremtidige» eller «Hele serien» fra forekomsten `dato`, slik
+ * kommandoen sendes (#752): delene, unntakene og datoen valget nevner.
+ *
+ * - «Hele serien» avgrenses fra den første planlagte datoen fra i dag
+ *   (`heleFra`), så en sletting tar alt som kommer, også en dato som ble
+ *   hoppet over og siden er blitt ledig; valget nevner den første datoen som
+ *   faktisk har en forekomst (`forsteForekomst`).
+ * - «Gjentas ikke» (`regel: null`) lar bare forekomsten stå: datoen, eller den
+ *   første faktiske forekomsten for «Hele serien», uten datoene før den som
+ *   ble hoppet over.
+ * - Unntakene sendes uttrykkelig: de som står der delene fortsatt gjelder,
+ *   står som de er (også det som ble hoppet over, så en sletting eller stopp
+ *   ikke gir det tilbake). Bare der innholdet endres, vurderes det som ble
+ *   hoppet over, på nytt, som ved enhver vanlig endring.
+ */
+export function serieendringFra(
+  s: Pick<Statusserie, 'deler'> & { unntak: readonly Pick<Serieunntak, 'dato' | 'art'>[] },
+  a: { omfang: 'fremtidige' | 'hele'; dato: IsoDate; iDag: IsoDate; handling: 'endre' | 'slette'; endring?: Serieendring; regel?: Gjentakelse | null },
+): { deler: Seriedel[]; unntak: Pick<Serieunntak, 'dato' | 'art'>[]; fra: IsoDate } {
+  const start = a.omfang === 'hele' ? heleFra(s, a.iDag) : a.dato;
+  const fra = a.omfang === 'hele' ? (forsteForekomst(s, a.iDag) ?? start) : a.dato;
+  const stopp = a.handling === 'endre' && a.regel === null;
+  let deler: Seriedel[];
+  if (a.handling === 'slette') deler = endreFra(s.deler, start, null);
+  else if (stopp) {
+    const d = delPaa(s.deler, fra);
+    deler = fra === start || !d ? endreFra(s.deler, addDays(fra, 1), null) : [...endreFra(s.deler, start, null), { ...d, fra, til: fra }];
+  } else deler = endreFra(s.deler, start, { ...(a.endring ? { endring: a.endring } : {}), ...(a.regel ? { regel: a.regel } : {}) });
+  const vurderesIgjen = (u: Pick<Serieunntak, 'dato' | 'art'>) => a.handling === 'endre' && !stopp && u.art === 'hoppet_over' && u.dato >= start;
+  const unntak = s.unntak.filter((u) => delPaa(deler, u.dato) && !vurderesIgjen(u)).map(({ dato, art }) => ({ dato, art }));
+  return { deler, unntak, fra };
+}
+
+/**
  * Regelen «Gjenta»-feltet viser for forekomsten `dato`: delens regel, telt
  * fra ankeret, med seriens stoppdato som slutt når serien stopper før regelen
  * selv gjør det (`stopperFor`), også for en regel med fast antall.

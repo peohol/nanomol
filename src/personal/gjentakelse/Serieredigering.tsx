@@ -16,8 +16,11 @@
  * Én forespørsel behandles om gangen. Flere endringer av den samme
  * forekomsten før omfanget er valgt (en merknad lagres når feltet forlates, og
  * så klikkes en status eller «Gjenta»), blir ett valg med alle feltene
- * (`slaSammen`); en sletting eller en annen celle venter på tur, og gjelder
- * forekomsten slik den står når den forrige er lagret.
+ * (`slaSammen`); en sletting eller en annen celle venter på tur til den
+ * forrige er avgjort (lagret og hentet, avbrutt eller feilet, også i
+ * konfliktdialogen), og gjelder forekomsten slik den står da. Med bare «Bare
+ * denne» mulig (en vakt) spørres det ikke. Seriekommandoen bygges av
+ * `serieendringFra`, med unntakene uttrykkelig.
  *
  * Valget står over kalenderen, ikke i boblen, så det blir stående når boblen
  * lukkes (en merknad lagres når boblen lukkes). Forespørselen er bare data og
@@ -27,10 +30,10 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Endringsomfang } from '@delt/personal/aktiviteter'
-import { addDays, formatDateNo, formatTime } from '@delt/personal/dates'
+import { formatDateNo, formatTime } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { entryAt, rulesForDate } from '@delt/personal/rules'
-import { endreFra, forsteForekomst, heleFra, kanGjentas, nySerie, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
+import { forsteForekomst, heleFra, kanGjentas, nySerie, serieendringFra, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useKalender } from '../kalender/Kalenderdata'
@@ -142,7 +145,10 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
           // `j.f` kan ha fått flere felt mens serien ble hentet.
           const tillatt = omfang(j.f, serie)
           if (!tillatt.length) throw new Error('Gjentakelsen kan bare endres fra i dag.')
-          settVentende({ ...j.f, serie, tillatt, nr: Date.now() })
+          const v: Ventende = { ...j.f, serie, tillatt, nr: Date.now() }
+          // Bare én dato er mulig (en ny status som ikke kan gjentas): ingen spørsmål, som for en enkeltstatus.
+          if (tillatt.length === 1 && tillatt[0] === 'bare_denne') return sisteVelg.current(v, 'bare_denne')
+          settVentende(v)
         })
         .catch((e: unknown) => {
           for (const a of j.avbrutt) a()
@@ -221,32 +227,44 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
 
   function velg(v: Ventende, valgt: Endringsomfang) {
     settVentende(null)
-    if (aktiv.current) aktiv.current.valgt = true
-    const avbrutt = aktiv.current?.avbrutt ?? []
+    const j = aktiv.current
+    if (j) j.valgt = true
+    const avbrutt = () => {
+      for (const a of j?.avbrutt ?? []) a()
+    }
     if (valgt === 'bare_denne') {
       const feil = bareDenne(v)
       if (feil) {
-        for (const a of avbrutt) a()
+        avbrutt()
         k.notify(feil, 'error')
       }
       return ferdig()
     }
-    // Den samme datoen som teksten i valget viste: den første faktiske forekomsten for «Hele serien».
-    const fra = valgt === 'hele' ? forsteDato(v.serie, today) : v.entry.date
-    const fraTekst = formatDateNo(fra)
-    const kommando =
+    const e = serieendringFra(v.serie, { omfang: valgt, dato: v.entry.date, iDag: today, handling: v.handling, ...(v.endring ? { endring: v.endring } : {}), ...(v.regel !== undefined ? { regel: v.regel } : {}) })
+    const fraTekst = formatDateNo(e.fra)
+    const [label, melding] =
       v.handling === 'slette'
-        ? { label: 'Gjentakelse slettet', ferdig: `Gjentakelsen er slettet fra og med ${fraTekst}.`, deler: endreFra(v.serie.deler, fra, null) }
+        ? ['Gjentakelse slettet', `Gjentakelsen er slettet fra og med ${fraTekst}.`]
         : v.regel === null
-          ? { label: 'Gjentakelse avsluttet', ferdig: `Gjentakelsen slutter etter ${fraTekst}.`, deler: endreFra(v.serie.deler, addDays(fra, 1), null) }
-          : {
-              label: 'Gjentakelse endret',
-              ferdig: `Gjentakelsen er endret fra og med ${fraTekst}.`,
-              deler: endreFra(v.serie.deler, fra, { ...(v.endring ? { endring: v.endring } : {}), ...(v.regel ? { regel: v.regel } : {}) }),
-            }
-    // Den neste som venter, tas først når serien er lagret og kalenderen har den.
-    void op.utfor({ ...kommando, serie: v.serie, medarbeider: v.serie.medarbeider }).finally(ferdig)
+          ? ['Gjentakelse avsluttet', `Gjentakelsen slutter etter ${fraTekst}.`]
+          : ['Gjentakelse endret', `Gjentakelsen er endret fra og med ${fraTekst}.`]
+    // Den neste som venter, tas først når denne er avgjort: lagret og hentet, eller avbrutt eller feilet
+    // (også i konfliktdialogen). Ble den ikke lagret, viser feltene igjen det som står.
+    void op.utfor({ label, ferdig: melding, serie: v.serie, medarbeider: v.serie.medarbeider, deler: e.deler, unntak: e.unntak }).then((utfall) => {
+      if (utfall !== 'lagret') avbrutt()
+      ferdig()
+    })
   }
+
+  // Det siste valget, med kalenderen slik den står nå (brukt etter at serien er hentet).
+  const sisteVelg = useRef(velg)
+  sisteVelg.current = velg
+
+  /** Venter en endring av cellen på omfanget eller på tur? Da går også en status som ikke kan gjentas, i køen. */
+  const venter = useCallback(
+    (e: CalendarEntry) => [aktiv.current, ...ko.current].some((j) => j && j.f.entry.personId === e.personId && j.f.entry.date === e.date),
+    [],
+  )
 
   const gjenta = useCallback(
     (entry: CalendarEntry, regel: Gjentakelse) => {
@@ -263,7 +281,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
     [k, op],
   )
 
-  const verdi = useMemo<Serieredigering>(() => ({ gjelder, spor, gjenta, opptatt: op.opptatt || henter }), [gjelder, spor, gjenta, op.opptatt, henter])
+  const verdi = useMemo<Serieredigering>(() => ({ gjelder, spor, gjenta, venter, opptatt: op.opptatt || henter }), [gjelder, spor, gjenta, venter, op.opptatt, henter])
 
   return (
     <Serieredigeringskontekst.Provider value={verdi}>
