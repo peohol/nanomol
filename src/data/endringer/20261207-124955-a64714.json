@@ -1,0 +1,14 @@
+{
+  "id": "20261207-124955-a64714",
+  "semver": "patch",
+  "opprettet": "2026-12-07T12:49:55Z",
+  "sammendrag": "Tett hjørne nederst i årsvisningen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Den nederste raden i årsvisningen har rett hjørne ved navnet, så kalenderen bak ikke lenger synes gjennom hjørnet når året rulles sidelengs."
+  ],
+  "bareSystemarkitekter": true
+}
