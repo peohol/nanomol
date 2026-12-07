@@ -76,6 +76,12 @@ her: den krever at PC-en når `nanomol.no` og har Bluetooth.
    en ny økt med `amr` `otp`, og kroken slipper den gjennom som en innlogging
    med kode.
 
+   PC-en slutter å spørre når koden er gått ut (med fem sekunders slingring
+   for et svar i siste sekund), også når nettet svikter, og straks serveren
+   avviser varig (bryteren slått av). Går brukeren til en annen måte å logge
+   inn på, eller ber om en ny kode, logger PC-en aldri inn med et svar som
+   var på vei.
+
 Forespørslene slettes ti minutter etter at de gikk ut. Høyst 100 kan stå
 åpne samtidig, så en som lager forespørsler uten innlogging, ikke kan fylle
 tabellen.

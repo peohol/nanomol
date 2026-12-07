@@ -18,7 +18,7 @@ import { MOBILMELDING } from '../auth/meldinger'
 const tilstand = vi.hoisted(() => ({
   tilbys: true,
   start: vi.fn(async (): Promise<unknown> => ({ feil: 'ikke satt' })),
-  spor: vi.fn(async (_f: unknown, _husk: boolean): Promise<string | null> => 'venter'),
+  spor: vi.fn(async (_f: unknown, _husk: boolean, _signal?: AbortSignal): Promise<string | null> => 'venter'),
   godkjenn: vi.fn(async (_kode: string, _signal?: AbortSignal): Promise<string | null> => null),
 }))
 
@@ -97,13 +97,13 @@ describe('på PC-en', () => {
     expect(screen.getByText('Gjelder i 2 min 00 s')).toBeTruthy()
 
     await act(() => vi.advanceTimersByTimeAsync(SPORREINTERVALL_MS))
-    expect(tilstand.spor).toHaveBeenLastCalledWith(expect.objectContaining({ kode: 'ABCDE2' }), false)
+    expect(tilstand.spor).toHaveBeenLastCalledWith(expect.objectContaining({ kode: 'ABCDE2' }), false, expect.any(AbortSignal))
     expect(screen.getByText('Gjelder i 1 min 58 s')).toBeTruthy()
 
     await u.click(screen.getByRole('checkbox', { name: 'Hold meg innlogget på denne enheten' }))
     tilstand.spor.mockImplementation(async () => null)
     await act(() => vi.advanceTimersByTimeAsync(SPORREINTERVALL_MS))
-    expect(tilstand.spor).toHaveBeenLastCalledWith(expect.anything(), true)
+    expect(tilstand.spor).toHaveBeenLastCalledWith(expect.anything(), true, expect.any(AbortSignal))
     expect(screen.getByText('Logger inn …')).toBeTruthy()
     // Ferdig: ingen flere spørsmål.
     const antall = tilstand.spor.mock.calls.length
@@ -141,6 +141,22 @@ describe('på PC-en', () => {
     unmount()
     await act(() => vi.advanceTimersByTimeAsync(SPORREINTERVALL_MS * 3))
     expect(tilstand.spor).not.toHaveBeenCalled()
+  })
+
+  it('avbryter et svar på vei når brukeren går til en annen måte', async () => {
+    const u = bruker()
+    let signal: AbortSignal | undefined
+    tilstand.spor.mockImplementation(async (_f, _husk, s) => {
+      signal = s
+      return new Promise<string | null>(() => {})
+    })
+    render(<Innlogging />)
+    await u.click(screen.getByRole('button', { name: 'Logg inn med mobilen' }))
+    await screen.findByText('ABC DE2')
+    await act(() => vi.advanceTimersByTimeAsync(SPORREINTERVALL_MS))
+    expect(signal?.aborted).toBe(false)
+    await u.click(screen.getByRole('button', { name: 'Logg inn på en annen måte' }))
+    expect(signal?.aborted).toBe(true)
   })
 })
 

@@ -65,17 +65,41 @@ export async function startMobilinnlogging(): Promise<Pcforesporsel | { feil: st
   return { id: rad.id, kode: rad.kode, utloper: new Date(rad.utloper_kl).getTime(), hemmelighet, mottaker }
 }
 
+/** Hvor lenge PC-en venter på et svar etter at koden har gått ut (mobilen kan ha godkjent i siste sekund). */
+const ETTERSLEP_MS = 5_000
+
+/** Avslag fra statusspørringen som ikke går over av å prøve igjen. */
+const VARIGE_AVSLAG: Record<string, string> = {
+  '42501': MOBILMELDING.ikkePa,
+  '22023': MOBILMELDING.virketIkke,
+}
+
 /**
  * Spør om mobilen har godkjent. Er den det, logger PC-en inn med det
  * mobilen sendte, i en egen økt med «Hold meg innlogget» slik `husk` sier.
  * Gir `'venter'` mens den venter, `null` når innloggingen er gjort, og
  * ellers meldingen til brukeren.
+ *
+ * Et varig avslag (bryteren slått av) avslutter forsøket straks; en
+ * midlertidig feil (nettet) gir `'venter'` bare så lenge koden gjelder.
+ * Er `signal` avbrutt (brukeren forlot mobilflyten eller ba om en ny kode),
+ * logger den aldri inn, selv om svaret kom.
  */
-export async function sporMobilinnlogging(foresporsel: Pcforesporsel, husk: boolean): Promise<'venter' | string | null> {
-  const { data, error } = await klient().rpc('mobilinnlogging_status', { id: foresporsel.id, hemmelighet: foresporsel.hemmelighet })
-  if (error) throw error
-  const svar = (data as { status: string; chiffer: string | null }[] | null)?.[0]
-  if (svar?.status === 'venter') return Date.now() < foresporsel.utloper + 5_000 ? 'venter' : MOBILMELDING.utlopt
+export async function sporMobilinnlogging(
+  foresporsel: Pcforesporsel,
+  husk: boolean,
+  signal?: AbortSignal,
+): Promise<'venter' | string | null> {
+  const venter = () => (Date.now() < foresporsel.utloper + ETTERSLEP_MS ? 'venter' : MOBILMELDING.utlopt)
+  let svar: { status: string; chiffer: string | null } | undefined
+  try {
+    const { data, error } = await klient().rpc('mobilinnlogging_status', { id: foresporsel.id, hemmelighet: foresporsel.hemmelighet })
+    if (error) return VARIGE_AVSLAG[error.code] ?? venter()
+    svar = (data as { status: string; chiffer: string | null }[] | null)?.[0]
+  } catch {
+    return venter()
+  }
+  if (svar?.status === 'venter') return venter()
   if (svar?.status !== 'godkjent' || !svar.chiffer) return MOBILMELDING.utlopt
 
   let innlogging: string
@@ -84,6 +108,7 @@ export async function sporMobilinnlogging(foresporsel: Pcforesporsel, husk: bool
   } catch {
     return MOBILMELDING.virketIkke
   }
+  if (signal?.aborted) return MOBILMELDING.utlopt
   huskOkten(husk)
   const { error: avslag } = await klient().auth.verifyOtp({ token_hash: innlogging, type: 'magiclink' })
   return avslag ? MOBILMELDING.virketIkke : null

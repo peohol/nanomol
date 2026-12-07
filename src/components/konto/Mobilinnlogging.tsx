@@ -103,17 +103,11 @@ export function Mobilinnlogging({ husk, huskMeg, onAvbryt }: { husk: boolean; hu
   // Spør om mobilen har godkjent, til den har det, koden går ut, eller siden forsvinner.
   useEffect(() => {
     if (!foresporsel) return
-    let gjelder = true
+    const avbrudd = new AbortController()
     let tidtaker = 0
     const spor = async () => {
-      let svar: string | null
-      try {
-        svar = await sporMobilinnlogging(foresporsel, huskNa.current)
-      } catch {
-        // Nettet hikket: prøv igjen litt senere, så lenge koden gjelder.
-        svar = 'venter'
-      }
-      if (!gjelder) return
+      const svar = await sporMobilinnlogging(foresporsel, huskNa.current, avbrudd.signal)
+      if (avbrudd.signal.aborted) return
       if (svar === 'venter') {
         tidtaker = window.setTimeout(() => void spor(), SPORREINTERVALL_MS)
         return
@@ -123,7 +117,7 @@ export function Mobilinnlogging({ husk, huskMeg, onAvbryt }: { husk: boolean; hu
     }
     tidtaker = window.setTimeout(() => void spor(), SPORREINTERVALL_MS)
     return () => {
-      gjelder = false
+      avbrudd.abort()
       window.clearTimeout(tidtaker)
     }
   }, [foresporsel])
