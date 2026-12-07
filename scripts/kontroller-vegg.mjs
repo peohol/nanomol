@@ -68,6 +68,8 @@ export const APNE_MODULER = new Map(
       // Innloggingssiden sier fra om varsler som står igjen i nettleseren.
       'src/components/varsler/Uavklartevarsler.tsx',
       'src/enhetsvarsler/feiltekst.ts',
+      // Hvilke nettlesere som ikke tilbys varsler (docs/databehandlere.md §2.4).
+      'supabase/functions/_delt/pushtjenester.ts',
     ],
     'skjermbildene en bruker møter før innlogging er fullført': [
       'src/components/konto/Innlogging.tsx',

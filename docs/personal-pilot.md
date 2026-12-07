@@ -18,8 +18,8 @@ punkt 9 får forbedringer før trinn B, og pilotens avgrensning (punkt 8)
 er avklart med ansvarlig virksomhet. **Trinn B er ikke
 godkjent ennå**, men Peder har 7.12.2026 forhåndsgodkjent det fra den
 dagen #752 er produktgodkjent og planen for automatisk sletting er slått
-sammen (det siste ble gjort 7.12.2026). I tillegg må det bekreftes hvilke
-avtaler med leverandørene som gjelder for behandlingen (§2.4, nr. 10). Det
+sammen (det siste ble gjort 7.12.2026). Avtalene med leverandørene er
+bekreftet av Peder 7.12.2026 (§2.4, nr. 10). Det
 som står igjen, og i hvilken rekkefølge, står i §2.4.
 
 Kort sagt:
@@ -32,8 +32,8 @@ Kort sagt:
   sagt ja til begge (ført inn i [personal.md](personal.md) §3.4).
 - Peder godkjente 7.12.2026 informasjonen til kollegene (§4) og føringen i
   behandlingsoversikten (§5).
-- Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept,
-  og bekreftelsen av avtalene med leverandørene (§2.4, nr. 10). Planen for
+- Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept.
+  Avtalene med leverandørene er bekreftet (§2.4, nr. 10). Planen for
   automatisk sletting er slått sammen. Peders ja til trinn B er gitt på
   forhånd, på vilkårene i §2.4, nr. 9.
 
@@ -147,9 +147,9 @@ Rollene er vedtatt (§8.4). Kontrollert i koden:
   Supabase-kontoen, og agenter med tilgang til produksjonen, B9d i
   s4-pilotplan), kan teknisk lese alt.
 
-**Anbefaling:** godta. I tillegg: agentene leser aldri personaltabellene i
-produksjonen uten en uttrykkelig bestilling for et bestemt formål
-(§3.1 gjelder fortsatt).
+**Anbefaling:** godta. I tillegg: agentene henter aldri innhold fra
+personaltabellene i produksjonen, heller ikke på bestilling (skjerpet
+7.12.2026, [databehandlere.md](databehandlere.md) §3; §3.1 gjelder fortsatt).
 
 ### 1.5 Revisjonssporet og hvem som ser det
 
@@ -475,7 +475,7 @@ forberedelsen.
 | 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
 | 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
 | 9 | Peders nye, uttrykkelige ja til trinn B | Forhåndsgodkjent av Peder 7.12.2026, gjeldende fra den dagen nr. 1 er produktgodkjent og planen i nr. 4 er slått sammen | Peder |
-| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt 7.12.2026 (§5, «Avtalene»); bekreftelsen for kontoene gjenstår | Claude kartlegger, Peder bekrefter |
+| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt og vurdert 7.12.2026 ([databehandlere.md](databehandlere.md)): avtalene med Supabase, Vercel og Resend gjelder alt, ingen nye trengs, og agentene henter ikke kalenderdata. **Oppfylt:** oversikten, agentregelen, den utvidede overføringsvurderingen og at varsler ikke tilbys i Firefox er bekreftet av Peder 7.12.2026 ([databehandlere.md](databehandlere.md) §5) | Claude kartlegger, Peder bekrefter |
 
 Nr. 1 og 4 er teknisk arbeid som Claude gjør, og nr. 10 kartlegger Claude. De andre er avklaringer og
 beslutninger som bare Peder kan gjøre; en teknisk sammenslåing erstatter
@@ -675,26 +675,23 @@ behandlingsgrunnlaget og vurderingen av personvernkonsekvenser under.
 | Ikke behandlet | Offisiell fraværsregistrering og fraværsgrunn (kalenderen har bare planleggingsrelevante statuser som Borte eller Ferie, uten grunn), helseopplysninger eller andre særlige kategorier, arbeidstid, overtid, lønn, kontaktopplysninger, deltakelse eller oppmøte. Merknadene avviser tekst som ligner et fødselsnummer og ord om sykdom og helse; aktivitetene avviser fødselsnummer |
 | Kilde | Profilen og medlemskapet i appen; den registrerte selv; de vaktplanansvarlige og den lokale administratoren |
 | Mottakere | Bare medlemmene i fagmiljøet, etter rollene i §1.4 og §1.11. Systemarkitektrollen gir ikke innsyn. Teknisk tilgang til databasen har Peder og agenter med tilgang til produksjonen (§1.4) |
-| Databehandlere | Supabase (database, innlogging, profilbildene og serverfunksjonene, i EU, Stockholm); Vercel (leverer appen og regner ut vaktforslagene i en serverfunksjon i Stockholm, `arn1`, uten å lagre dem); nettleserens push-tjeneste (Google, Apple, Mozilla eller Microsoft) bringer fram varsler som er krypterte og har nøytral tekst ([chatvarsler.md](chatvarsler.md), «Personvernet»); leverandøren av KI-agentene når de gjør bestilte tekniske oppgaver i produksjonen. Se «Avtalene» under |
-| Overføring utenfor EU/EØS | Lagringen skjer i EU. Om leverandørene overfører opplysninger ut av EU/EØS, og på hvilket grunnlag, avklares i #671, punkt 2 |
+| Databehandlere | Supabase (database, innlogging, profilbildene og serverfunksjonene, i EU, Stockholm); Vercel (leverer appen og regner ut vaktforslagene i en serverfunksjon i Stockholm, `arn1`, uten å lagre dem); nettleserens push-tjeneste (Google, Apple, Mozilla eller Microsoft) bringer fram varsler som er krypterte og har nøytral tekst ([chatvarsler.md](chatvarsler.md), «Personvernet»). KI-agentene henter ikke kalenderdata ([databehandlere.md](databehandlere.md) §3). Se «Avtalene» under |
+| Overføring utenfor EU/EØS | Lagringen skjer i EU. Drift, logger og støtte kan skje utenfor EØS: hos Supabase fra Singapore og USA (EUs standardavtaler), hos Vercel fra USA (DPF og standardavtalene); push-tjenestene får metadata om varslene ([databehandlere.md](databehandlere.md) §2.4 og §4) |
 | Lagringstid | Registreringene, gjentakelsene, aktivitetene og forekomstene 24 måneder etter dagen de gjelder; loggene og revisjonssporene 12 måneder. Ved avsluttet medlemskap og slettet konto som i §1.3 og §1.11. Den automatiske slettingen planlegges i [#754](https://github.com/peohol/nanomol/issues/754) (§2.4, nr. 4); til den er i drift, slettes ingenting automatisk |
 | Sikkerhetstiltak | Tilgangen håndheves på serveren for hvert kall, per fagmiljø og rolle, med negative tilgangstester; funksjonsbrytere per fagmiljø; logger som ikke kan endres i appen; nøytrale varsler; ingen reelle personalopplysninger i repoet, testene eller GitHub |
 | Behandlingsgrunnlag | Berettiget interesse (personvernforordningen art. 6 nr. 1 bokstav f), med dataminimeringen, frivilligheten og de lokale tilgangsgrensene i interesseavveiningen (Peder 7.12.2026). Frivillighet er ikke grunnlaget |
 | Rettigheter | Innsyn, retting og sletting ved henvendelse til den behandlingsansvarlige. Den registrerte retter selv egne statuser fra i dag og fremover. Rutinene lages i #671, punkt 3 |
 | Vurdering av personvernkonsekvenser (DPIA) | Ikke påkrevd (Peder 7.12.2026). Ingen særlige kategorier, ingen overvåking eller profilering, ingen automatiserte avgjørelser (et vaktforslag publiseres bare av en planlegger), og liten skala (ett fagmiljø). Ansatte regnes som sårbare registrerte, men det er ett kriterium, og ett alene utløser normalt ikke plikten |
 
-**Avtalene**, kartlagt 7.12.2026 fra leverandørenes offentlige vilkår. At
-behandlingsoversikten er godkjent, betyr ikke at avtalene er på plass: hvilke
-avtaler og hvilket overføringsgrunnlag som faktisk gjelder for kontoene,
-bekreftes før trinn B (§2.4, nr. 10), og det som mangler, legges fram for
-Peder. Ingen avtaledokumenter legges i repoet.
-
-| Leverandør | Hva de offentlige vilkårene sier | Må bekreftes |
-| --- | --- | --- |
-| Supabase | En databehandleravtale (DPA) supplerer vilkårene, og alle organisasjoner kan signere den i Supabase-kontoen ([DPA](https://supabase.com/legal/dpa)) | At den er signert eller gjelder for organisasjonen som eier produksjonen, og hvilket overføringsgrunnlag den bruker |
-| Vercel | Den offentlige DPA-en hører til Vercels avtaler for betalte planer; Hobby-planen er for personlig, ikke-kommersiell bruk ([DPA](https://vercel.com/legal/dpa), [s4-pilotplan.md](s4-pilotplan.md) §2.4). Vercel behandler kalenderdata når vaktforslagene regnes ut | Hvilken plan kontoen har, og om en DPA gjelder. Gjør den ikke det, legges valgene fram for Peder: en plan med DPA, eller å flytte utregningen til Supabase |
-| KI-agentene (Anthropic) | En DPA med EUs standardavtaler er en del av de kommersielle vilkårene (Claude for Work og API); forbrukerabonnementene følger forbrukervilkårene uten DPA ([Anthropic](https://privacy.claude.com/en/articles/9267385-does-anthropic-act-as-a-data-processor-or-controller)) | Hvilke vilkår agentene som får tilgang til produksjonen, bruker. Til det er bekreftet, leser og endrer agentene personaltabellene i produksjonen bare på Peders uttrykkelige bestilling (§1.4) |
-| Push-tjenestene | Får bare krypterte varsler med nøytral tekst, som for chatvarslene ([chatvarsler.md](chatvarsler.md)) | Vurderes samlet med chatvarslene i #671 |
+**Avtalene** er kartlagt og vurdert for hele plattformen i
+[databehandlere.md](databehandlere.md) (7.12.2026). For kalenderen: Supabases
+og Vercels databehandleravtaler gjelder alt (Vercel fordi kontoen har
+Pro-planen), push-tjenestene er mottakere av krypterte, nøytrale varsler
+(ikke i Firefox), og
+KI-agentene henter ikke kalenderdata, så det trengs ingen avtale med
+leverandørene av dem. Ingen nye avtaler må inngås. Peder bekreftet dette 7.12.2026
+([databehandlere.md](databehandlere.md) §5, §2.4 nr. 10). Ingen avtaledokumenter legges
+i repoet.
 
 **Følges ellers opp i #671:** å føre denne delen over i den samlede
 oversikten, og rutinene for innsyn, retting, sletting og avvik. OUS'
