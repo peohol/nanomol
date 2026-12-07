@@ -13,7 +13,8 @@ e-post. Nøkkelen er knyttet til `nanomol.no` og kan ikke lures fram av en
 falsk side. Den hemmelige delen blir på enheten; Nanomol får bare den
 offentlige delen og lagrer ingen biometri.
 
-Piloten gjelder bare systemarkitektene, og er **av** til Peder sier ja.
+Piloten gjelder bare systemarkitektene. Den ble slått på 07.12.2026 etter
+Peders ja (brukerverifiseringen godtatt som «foretrukket», se under).
 Engangskoden, passordet i overgangen og «Hold meg innlogget» virker som før,
 for alle. Ingen innloggingsvei er tatt bort.
 
@@ -184,7 +185,8 @@ Forutsetninger: uavhengig kontroll av PR-en, Peders mottakstest av
 engangskoden (reserven) og hans uttrykkelige ja, og hans beslutning om
 brukerverifiseringen (under). Full CI grønn på den endelige versjonen.
 
-**Beslutningspunkt for Peder, brukerverifisering:** Supabase ber enheten om
+**Beslutningspunkt for Peder, brukerverifisering** (avgjort 07.12.2026:
+godtatt for piloten): Supabase ber enheten om
 fingeren, ansiktet eller PIN-koden som «foretrukket», ikke «påkrevd», og
 lagrer ikke om den ble gjort. Nanomol kan derfor ikke kreve den på
 serveren. I praksis spør mobiler og PC-er med lås alltid, men en
