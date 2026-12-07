@@ -188,7 +188,8 @@ måneder, så målgruppen blir tom. Slettingen aktiveres først etter Peders ege
 ja (frist 1.10.2027).
 
 Trinn B er ikke godkjent og krever Peders nye, uttrykkelige ja etter den
-praktiske pilotgjennomgangen, også for de nye funksjonene.
+praktiske pilotgjennomgangen, også for de nye funksjonene. Peder ga dette jaet
+på forhånd 7.12.2026, på vilkår (under).
 
 **Pilotgjennomgangen 7.12.2026:** tilfredsstillende resultat
 ([personal-pilot.md](personal-pilot.md) §3.3). Pilotens avgrensning
@@ -201,11 +202,12 @@ behandlingsoversikten er godkjent (berettiget interesse som grunnlag, ingen
 DPIA påkrevd; [personal-pilot.md](personal-pilot.md) §4 og §5), avklaringene
 over står fortsatt, og OUS' personvernombud orienteres ikke.
 
-Står igjen før trinn B, med status og ansvar: [personal-pilot.md](personal-pilot.md)
-§2.4 (rettingen i #752 med ny produktaksept, planen for automatisk sletting
-og Peders nye ja). Peder forhåndsgodkjente 7.12.2026 trinn B fra den dagen
-#752 er produktgodkjent og planen for automatisk sletting (#754) er slått
-sammen.
+**Trinn B, 7.12.2026:** Peder har forhåndsgodkjent trinn B fra den dagen
+#752 er produktgodkjent og planen for automatisk sletting er slått sammen (det
+siste er gjort, se over). Før trinn B gjennomføres, må det i tillegg være
+bekreftet hvilke avtaler med leverandørene og hvilket overføringsgrunnlag som
+gjelder for behandlingen; det som mangler, legges fram for Peder. Status og
+ansvar: [personal-pilot.md](personal-pilot.md) §2.4.
 
 ## 4. Produktprinsipper
 
