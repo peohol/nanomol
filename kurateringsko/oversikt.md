@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T18:00:04.573Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T18:36:33.205Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 88 · Reservert: 1 · Publisert: 27 · Blokkert: 2 · Utenfor køen: 1
+Klar: 88 · Venter på godkjenning: 1 · Publisert: 27 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **lisinopril** (lisinopril-0100), frist 2026-12-07T20:00:31.436Z: Grenen åpnet
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **lisinopril**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 

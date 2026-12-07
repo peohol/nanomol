@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T18:00:04.573Z",
+  "oppdatert_kl": "2026-12-07T18:36:33.205Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 100,
   "stoffer": {
@@ -5030,7 +5030,7 @@
     "lisinopril": {
       "stoff": "lisinopril",
       "navn": "Lisinopril",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -5045,20 +5045,7 @@
         "referanser": 5,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "lisinopril-0100",
-        "okt": "kurateringsko/okt/20261207-130238",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-07T16:58:02.510Z",
-        "fornyet_kl": "2026-12-07T17:00:31.436Z",
-        "frist_kl": "2026-12-07T20:00:31.436Z",
-        "fase": "Grenen åpnet",
-        "jobbgren": "kuratorjobb/lisinopril-0100",
-        "kurateringsgren": "kuratering/lisinopril-0100",
-        "pr": null,
-        "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -5069,8 +5056,8 @@
         "oppgave": "lisinopril-0100",
         "okt": "kurateringsko/okt/20261207-130238",
         "startet_kl": "2026-12-07T16:58:02.510Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-07T18:36:33.205Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -5098,9 +5085,33 @@
           "oppgave": "lisinopril-0100",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Grenen åpnet"
+        },
+        {
+          "kl": "2026-12-07T18:36:33.205Z",
+          "hendelse": "fullfort",
+          "oppgave": "lisinopril-0100",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Kurateringsgrenen a6a44703-228c-432d-ab38-90f36b109fc5, kunnskapsgrense 2026-12-07."
+        },
+        {
+          "kl": "2026-12-07T18:36:33.205Z",
+          "hendelse": "gren_klar",
+          "oppgave": "lisinopril-0100",
+          "melding": "Grenen: klar, revisjon 15, kontrollrunde 2."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "a6a44703-228c-432d-ab38-90f36b109fc5",
+        "oppgave": "lisinopril-0100",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-07",
+        "jobbgren": "kuratorjobb/lisinopril-0100",
+        "registrert_kl": "2026-12-07T18:36:33.205Z",
+        "status": "klar",
+        "revisjon": 15,
+        "kontrollrunde": 2
+      }
     },
     "litium": {
       "stoff": "litium",
@@ -8764,6 +8775,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "fullfort-22",
         "reserver-21",
         "reserver-18",
         "forny-17",
@@ -8793,48 +8805,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-21",
-        "sha256": "bf5698bdad86d519a55e04427ca920c2fc16fd9ba344113a2293505f83155628",
+        "id": "fullfort-22",
+        "sha256": "36b01dba766f9e10b4ee1d6c0fab77fa99d1261a678af50b3c76762258f96e39",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-21",
-          "foresporsel_sha256": "bf5698bdad86d519a55e04427ca920c2fc16fd9ba344113a2293505f83155628",
-          "handling": "reserver",
+          "foresporsel_id": "fullfort-22",
+          "foresporsel_sha256": "36b01dba766f9e10b4ee1d6c0fab77fa99d1261a678af50b3c76762258f96e39",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Økten har allerede reservert lisinopril; fortsett med den.",
-          "behandlet_kl": "2026-12-07T17:59:24.808Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47885236349",
-          "oppgave": {
-            "oppgave": "lisinopril-0100",
-            "stoff": "lisinopril",
-            "navn": "Lisinopril",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-07T20:00:31.436Z",
-            "jobbgren": "kuratorjobb/lisinopril-0100",
-            "kurateringsgren": "kuratering/lisinopril-0100",
-            "pr": null,
-            "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 20,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "lisinopril er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-07T18:36:33.205Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47892555475"
         }
       },
       "besvart_commit": "74d740b62a58ab0edd2ccc37152fe716bf83dd0f",
-      "sist_brukt_kl": "2026-12-07T17:59:24.808Z"
+      "sist_brukt_kl": "2026-12-07T18:36:33.205Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [

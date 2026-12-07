@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-07T18:00:04.573Z",
+  "oppdatert_kl": "2026-12-07T18:36:33.205Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 88,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 27,
     "blokkert": 2,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "lisinopril",
-      "oppgave": "lisinopril-0100",
-      "okt": "kurateringsko/okt/20261207-130238",
-      "frist_kl": "2026-12-07T20:00:31.436Z",
-      "fase": "Grenen åpnet"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -153,7 +145,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "lisinopril",
+      "gren": "a6a44703-228c-432d-ab38-90f36b109fc5",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "metamfetamin",
