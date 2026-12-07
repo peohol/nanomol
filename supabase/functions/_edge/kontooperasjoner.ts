@@ -79,13 +79,14 @@ export const UTEN_PASSORD = 'Nanomol bruker ikke passord lenger. Brukerne logger
  */
 const AVSLAG: Readonly<Record<string, number>> = {
   '42501': 403, // nektet: mangler myndighet
-  P0002: 404, // ukjent bruker
+  P0002: 404, // ukjent bruker eller kode
   '22023': 400, // ugyldig forespørsel
   '23505': 409, // e-postadressen er allerede i bruk
+  '28000': 401, // innloggingen er ikke fersk nok
   '23514': 409, // ville brutt en regel, som å fjerne den siste administratoren
   '40001': 409, // tilgangene ble endret underveis
   '55000': 409, // kontoen er ikke klar, som før førstegangsoppsettet
-  '55P03': 409, // en annen tilbakestilling av samme konto er i gang
+  '55P03': 409, // en annen tilbakestilling av samme konto, eller godkjenning av samme kode, er i gang
 }
 
 /**

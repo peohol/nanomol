@@ -1505,3 +1505,90 @@
     justify-content: flex-start;
   }
 }
+
+/* --- Innlogging med mobilen (#757, docs/mobilinnlogging.md) ------------------- */
+
+/* PC-en: QR-koden på en hvit flis (kameraet trenger lys bakgrunn, også i
+   mørkt tema), og koden under, stor nok til å sammenligne med mobilen. */
+.mobilinnlogging__kort {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--rom-5);
+  margin: 0;
+}
+
+.qrkode {
+  display: block;
+  width: clamp(10rem, 52vw, 13rem);
+  height: auto;
+  padding: var(--rom-2);
+  background: #fff;
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+}
+
+.mobilinnlogging__kort figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--rom-3);
+  width: min(100%, 13rem);
+}
+
+.mobilkode {
+  margin: 0;
+  text-align: center;
+}
+
+.mobilkode__tegn {
+  font-family: var(--skrift-display);
+  font-size: var(--tekst-tall);
+  font-weight: var(--vekt-medium);
+  line-height: var(--linjehoyde-tett);
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--blekk);
+  white-space: nowrap;
+  /* Sperringen står også etter det siste tegnet; trekk den inn igjen så koden står midt i. */
+  margin-right: -0.14em;
+}
+
+/* Tiden som er igjen: en hårlinje som krymper mot venstre. */
+.mobilinnlogging__tid {
+  display: block;
+  width: 100%;
+  height: var(--kant-tykk);
+  background: var(--linje);
+  border-radius: var(--runding-pille);
+  overflow: hidden;
+}
+
+.mobilinnlogging__tidslinje {
+  display: block;
+  height: 100%;
+  background: var(--aksent);
+  transform-origin: left center;
+  transition: transform 1s linear;
+}
+
+.mobilinnlogging__igjen,
+.mobilgodkjenning__advarsel {
+  margin: 0;
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+/* Mobilen: koden står alene, som det brukeren skal sammenligne. */
+.mobilgodkjenning .mobilkode {
+  padding: var(--rom-6) 0;
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-kort);
+}
+
+.mobilgodkjenning__ferdig {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+}

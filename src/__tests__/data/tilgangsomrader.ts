@@ -29,7 +29,7 @@ export const OMRADEREGLER: readonly (readonly [Omrade, RegExp])[] = [
   ['c', /^(public\.profiles|public\.brukerinnstillinger)\b|^storage\.|^profiles_|^(min_profil|mine_synlige_profiler|brukeroversikt|profilkortdetaljer)\(|stoffavoritt|stilling/],
   ['b', /diskusjon|(^|[_.])ide(er|kommentarer|hjerter|besok|oversikt|traad|arkiv|_|\()|oppgave|varsl|direktelenke|grupp|^forsideoppsummering\(|direkte|chatvalg|chataktivitet|blokker|aktive_motparter|pushabonnement|enhetsvarsel/],
   ['d', /stoffkategori|stoffplassering|stoffstatus|stoffregister|stoffpapirkurv|plasser_stoff|(arkiver|slett|gjenopprett)_stoff/],
-  ['d', /fagmiljo|personal_|medlemskap|systemrolle|systemarkitekt|tilgang|administrator|passord|konto|(sett|endre)_rolle|endre_epost|innloggingsmodus|nokkelregistrering|redaktoransvar|funksjon|testmiljo/],
+  ['d', /fagmiljo|personal_|medlemskap|systemrolle|systemarkitekt|tilgang|administrator|passord|konto|(sett|endre)_rolle|endre_epost|innloggingsmodus|nokkelregistrering|mobilinnlogging|redaktoransvar|funksjon|testmiljo/],
   ['d', /datakilder|_status\(|fagsak|kildeovervak|verktoysperre|kuratering|autoerstatt|endringsagent|brukernavn|epost_er_gyldig|intern_auth_domene|er_admin|rettigheter/],
   [
     'a',
