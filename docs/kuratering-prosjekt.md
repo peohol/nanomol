@@ -5,9 +5,10 @@ som endrer hvordan kurateringen er organisert. Fra 2026-10-19 kurateres og
 kontrolleres fagsidene der, ikke i «OUSFAR Dev»: fagansvarlig fant ChatGPT
 for upålitelig som kontrollør av faginnholdet. Hva «OUSFAR Fag», «OUSFAR Dev»
 og «OUSFAR Verktøy» eier, og hvordan PR-er merkes og kontrolleres, står i
-`docs/prosjektansvar.md`. ChatGPT-prosjektet «OUSFAR Fag» kontrollerer og slår
-sammen PR-ene med etiketten `ansvar:fag`; det erstatter ikke den uavhengige
-kontrollen av faginnholdet under.
+`docs/prosjektansvar.md`, og prosjektets instruks er `docs/prosjekter/fag.md`.
+PR-kontrolløren i prosjektet kontrollerer og slår sammen PR-ene med etiketten
+`ansvar:fag`; den er en annen tråd enn Kontrolløren og erstatter ikke den
+uavhengige kontrollen av faginnholdet under.
 
 Det faglige står i `docs/kuratorprotokoll.md` (hva som kreves) og
 `docs/kontrollorinstruks.md` (hvordan det kontrolleres), vaktmesterens arbeid
@@ -70,11 +71,11 @@ så ingenting står stille om et signal uteblir.
 
 ## Prosjektinstruksene
 
-Teksten fagansvarlig limer inn som prosjektinstrukser for koordinatoren, står
-under «Claude – OUSFAR Fag» i `docs/prosjektinstrukser.md`, sammen med
-instruksene til de fem andre prosjektene. Den gjentar rollene,
-uavhengighetsreglene og gangen over, så de alltid er i koordinatorens kontekst.
-Endres reglene her, endres den teksten i samme PR.
+Prosjektinstruksen i Claude er bare én setning som viser til
+`docs/prosjekter/fag.md` (`docs/prosjektinstrukser.md`). Den fila gjentar
+rollene, uavhengighetsreglene og gangen over i kort form og leses ved hver
+oppgave, så de alltid er i koordinatorens kontekst. Endres reglene her, endres
+den fila i samme PR.
 
 ## Oppsettet
 
@@ -91,7 +92,7 @@ Sett opp nøklene til Kurator og Kontrollør i kurateringsprosjektet etter «Opp
    kontrollsummene. Nøklene skrives aldri ut.
 2. Commit bare migrasjonen, med føringen i endringsloggen
    (`docs/endringslogg.md`), og åpne en PR med etiketten `ansvar:fag`. Be
-   fagansvarlig om ja med et valgkort. ChatGPT-prosjektet «OUSFAR Fag» slår den
+   fagansvarlig om ja med et valgkort. PR-kontrolløren i prosjektet slår den
    sammen først etter dette ja-et.
 3. Når produksjonsmigreringen har kjørt, skal både
    `npm run kurator -- kall oversikt '{}'` og

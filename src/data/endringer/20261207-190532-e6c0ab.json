@@ -1,0 +1,14 @@
+{
+  "id": "20261207-190532-e6c0ab",
+  "semver": "patch",
+  "opprettet": "2026-12-07T19:05:32Z",
+  "sammendrag": "Ny arbeidsflyt: en egen PR-kontrollør i hvert Claude-prosjekt, og instruksene ligger i repoet",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Ingen endring i appen. Når ordningen er tatt i bruk, kontrolleres og slås hver endring sammen av en egen PR-kontrollør i det samme Claude-prosjektet, i stedet for i ChatGPT. Den ansvarlige systemarkitekten står bare på oppgaven, og instruksen i hvert Claude-prosjekt blir én setning som viser til instruksene i repoet."
+  ],
+  "bareSystemarkitekter": true
+}

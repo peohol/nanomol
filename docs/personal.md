@@ -8,9 +8,9 @@ etableringen av prosjektet ([#558](https://github.com/peohol/ousfar/issues/558))
 
 Hvem som eier hva, hvem som er ansvarlig, overlevering og PR-kontroll står i
 [prosjektansvar.md](prosjektansvar.md), som er felles fasit og går foran dette
-dokumentet der de overlapper. Prosjektinstruksene står i
-[prosjektinstrukser.md](prosjektinstrukser.md), og ChatGPTs kontroll følger
-[PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md) med avsnitt 3.5 om
+dokumentet der de overlapper. Prosjektets instrukser står i
+[prosjekter/personal.md](prosjekter/personal.md), og PR-kontrollen følger
+[PR-kontrollstandarden](pr-kontrollstandard.md) med avsnitt 4.5 om
 ikke-kliniske personalfunksjoner.
 
 **Status 3.12.2026:** utviklingsfasen er avsluttet (P2–P7, §8.11), og den praktiske produktaksepten i Sandkasse er gjennomført. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Innføringen i OUS Klinisk farmakologi skjer i to trinn (B21) etter [personal-pilot.md](personal-pilot.md): trinn A, den skjermede piloten for systemarkitektene i fagmiljøet, er godkjent 3.12.2026 (§3.4); trinn B er ikke godkjent. Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
@@ -234,8 +234,8 @@ ansvar: [personal-pilot.md](personal-pilot.md) §2.4.
 
 ## 5. Produktaksept og kontroll
 
-PR-er fra Personal kontrolleres av ChatGPT-prosjektet Nanomol Personal etter
-[PR-kontrollstandarden](chatgpt-pr-kontrollstandard.md), særlig avsnitt 3.5.
+PR-er fra Personal kontrolleres av PR-kontrolløren i Nanomol Personal etter
+[PR-kontrollstandarden](pr-kontrollstandard.md), særlig avsnitt 4.5.
 Hver PR som endrer en personalfunksjon, viser i beskrivelsen:
 
 1. **Formålet:** hvilket vedtak i dette dokumentet den oppfyller.
@@ -1518,8 +1518,8 @@ eksisterende mønsteret med dørklokke og trenger ingen ny felles mekanisme.
 
 ### 8.11 Rekkefølge
 
-Hvert trinn er én avgrenset PR med `ansvar:personal` (P2 kan deles), merket
-«Til ChatGPT-kontroll – ikke merge», med A- og K-ID-ene den dekker, og med
+Hvert trinn er én avgrenset PR med `ansvar:personal` (P2 kan deles), til
+uavhengig PR-kontroll ([prosjektansvar.md](prosjektansvar.md) §6), med A- og K-ID-ene den dekker, og med
 arbeidsforløp og negative tilfeller med syntetiske ansatte (§5). Dev-trinnene
 går parallelt.
 

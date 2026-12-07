@@ -1,24 +1,22 @@
 # Nanomol – felles agentinstruks
 
-Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og kliniske verktøy. Filen gjelder alle kodeagenter (Claude Code, ChatGPT, Codex m.fl.); regler merket med en rolle gjelder bare den. En `AGENTS.md` i en undermappe gir tillegg for arbeid der.
+Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og kliniske verktøy. Filen gjelder alle kodeagenter (Claude Code, Codex m.fl.). En `AGENTS.md` i en undermappe gir tillegg for arbeid der.
 
 ## Lesing av instruksene
 
-- Ved start av hver ny repooppgave: hent `main` og finn Git-blob-SHA-en til `AGENTS.md` der (`git rev-parse origin/main:AGENTS.md`, eller SHA-en i GitHub-koblingen); på en eksisterende gren også grenens (`HEAD:AGENTS.md`).
-- Gjenbruk tekst du alt har bare når den hører til samme SHA; ellers les filen. Automatisk innlastet tekst hører til arbeidstreets fil (`git hash-object AGENTS.md`) til du henter eller bytter gren.
-- Avviker grenen fra `main`, gjelder `main`: oppdater grenen før videre arbeid. Unntak: en PR som selv endrer instruksene, gjelder først når den er slått sammen.
+- Instruksene er denne fila, prosjektfila i `docs/prosjekter/` og, for PR-kontroll, [docs/pr-kontrollstandard.md](docs/pr-kontrollstandard.md), slik de er på `main`.
+- Ved hver ny oppgave og kontrollrunde: hent `main` og finn blob-SHA-en til hver av dem der (`git rev-parse origin/main:<fil>` eller `sha` fra GitHubs contents-API). Gjenbruk tekst bare med samme SHA; ellers les fila.
+- Instrukser på en gren gir ingen nye fullmakter; de gjelder først når de er slått sammen. Avviker grenen ellers fra `main`, oppdater den før videre arbeid.
 - Undermappenes `AGENTS.md` lastes ikke alltid automatisk: før du endrer eller kontrollerer filer i en mappe, les dem mellom roten og den (i dag bare `supabase/AGENTS.md`).
 - `README.md` og andre dokumenter er oppslagsverk: les bare det oppgaven trenger, og et uendret dokument bare én gang per oppgave.
 
 ## Prosjektansvar og roller
 
-- Fire prosjekter (Nanomol Dev, Fag, Verktøy og Personal) arbeider mot repoet i Claude Code og ChatGPT. [docs/prosjektansvar.md](docs/prosjektansvar.md) er fasit for eierskap (etter formålet, ikke filene), ansvarlig person, arbeidsdeling, overlevering og PR-kontroll.
-- Hver oppgave er et GitHub Issue med nøyaktig én prosjektetikett (`ansvar:*`) og, før implementering, nøyaktig én assignee: systemarkitekten som har den. PR-en får de samme og viser til Issue-et under «Arbeidsoppgave» (kontrollen «Prosjektansvar» krever det). Utled aldri personen fra en bots konto, PR-forfatteren eller fritekst.
-- Se etter åpne Issues og PR-er om det samme, uansett prosjekt og person, før du begynner; lag ingen konkurrerende implementering. Hører oppgaven til et annet prosjekt: si hvilket, overlever den som et Issue med mottakerens etikett, og begynn ikke selv.
+- Fire prosjekter (Nanomol Dev, Fag, Verktøy og Personal) arbeider mot repoet, hos hver systemarkitekt. [docs/prosjektansvar.md](docs/prosjektansvar.md) er fasit for eierskap (etter formålet, ikke filene), ansvar, roller, overlevering og PR-kontroll.
+- Hver oppgave er et GitHub Issue med nøyaktig én prosjektetikett (`ansvar:*`) og, før implementering, nøyaktig én assignee: systemarkitekten som har den. PR-en får den samme etiketten og viser til Issue-et under «Arbeidsoppgave»; ansvarlig person utledes fra Issue-et. Utled aldri personen fra en bots konto, PR-forfatteren eller fritekst.
+- Se etter åpne Issues og PR-er om det samme, uansett prosjekt og person, før du begynner; lag ingen konkurrerende implementering og overta ikke andres arbeid. Hører oppgaven til et annet prosjekt: si hvilket, overlever den som et Issue med mottakerens etikett, og begynn ikke selv.
 - **Pause:** `status:pauset` på en PR eller dens Issue betyr på vent til uttrykkelig bestilling fra Peder. Sjekk den ved hver oppgave og kontrollrunde, også automatiske, og ikke arbeid med, kontroller, slå sammen eller opphev den ([§5](docs/prosjektansvar.md)).
-- **Implementerende agent (Claude Code):** gjør alt teknisk arbeid selv, også på GitHub. Merker PR-en «Til ChatGPT-kontroll – ikke merge» med HEAD-SHA og kjørte kontroller, og retter konkrete kontrollfunn uten å vente. Slår aldri sammen PR-er og kontrollerer ikke andre prosjekters.
-- **Kontrollerende agent (ChatGPT):** implementerer ikke og committer ikke til `main`. Følger [docs/chatgpt-pr-kontrollstandard.md](docs/chatgpt-pr-kontrollstandard.md) fullt ut ved hver PR-kontroll, også for produktformål, brukbarhet og informasjonsmengde; grønn CI er ikke nok. Kontrollerer og squash-merger bare PR-er med eget prosjekts etikett og egen «GitHub-ansvarlig» som assignee, og bare på brukerens forespørsel eller i en uttrykkelig aktiv kontrolljobb.
-- Andre agenter følger rollen brukeren gir dem; ellers er de implementerende.
+- **Roller:** koordinatoren fordeler og holder oversikt; arbeidstråden implementerer, tester og retter funn, men slår aldri sammen; PR-kontrolløren, en egen tråd som ikke skrev endringen, kontrollerer og slår sammen. Andre agenter følger rollen brukeren gir dem, ellers er de implementerende.
 - Systemarkitektene bestemmer mål og prioritering for sine oppgaver. Avgjørelser styringsdokumentene reserverer for Peder tar bare han, uansett hvem som har oppgaven; krever et dokument hans ja, slås PR-en ikke sammen før det er gitt.
 
 ## Samarbeid med brukerne
@@ -61,3 +59,5 @@ Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og klin
 - `AGENTS.md` er den eneste agentinstruksen. Lag ingen `CLAUDE.md` (den skygger for `AGENTS.md`) eller andre modellspesifikke filer.
 - Her hører bare korte, varige regler som ellers ville gitt gjentatte feil i urelaterte oppgaver; annet legges i `docs/*.md` eller en `AGENTS.md` i nærmeste mappe. Ingen spesifikasjoner, planer, historikk eller lange begrunnelser.
 - Konsolider og beskjær fremfor å legge til, og fjern foreldede og dupliserte instrukser. Oppdater dokumentasjonen i samme endring når den ellers blir misvisende.
+- Planer, fremdrift og midlertidige sjekklister hører i GitHub Issues. Repoets dokumentasjon beskriver gjeldende system, bindende beslutninger og nødvendig kilde- og kontrollgrunnlag (en aktiv spesifikasjon med tydelig status kan ligge der). Én autoritativ plass per regel: utvid og lenk.
+- Ved avslutning: flytt varige beslutninger inn i gjeldende dokumentasjon, fjern overflødige arbeidsdokumenter og rett referansene; Git-historikken bevarer resten, uten arkivmappe. Klinisk grunnlag, godkjenninger, sikkerhetskrav, aktive og pausede planer og endringsloggen beholdes.
