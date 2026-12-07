@@ -124,6 +124,11 @@ export const KJOREMILJO = {
   filer: { hemmeligheter: '/tmp/kopi-hemmeligheter.json', logg: '/tmp/kopi.logg', referanse: '/tmp/kopi-referanse.json' },
   /** Største forespørsel Vercel tar imot er 4,5 MB; referansen må få plass. */
   maksForesporselBytes: 4 * 1024 * 1024,
+  /**
+   * Jobbene maskinen kan kjøre: nattens kopi, eller kontrollen av lageret
+   * (ingen produksjonsdata), som prøver maskinen før kopieringen slås på.
+   */
+  jobber: ['natt', 'kontroll'],
   /** Det eneste jobben sender med til maskinen; alt annet i forespørselen avvises. */
   hemmeligheter: ['B2_LAGERNOKKEL', 'B2_KEY_ID', 'B2_APPLICATION_KEY', 'KOPI_SIGNERINGSNOKKEL', 'KOPI_MOTTAKERE', 'SUPABASE_ACCESS_TOKEN'],
 } as const

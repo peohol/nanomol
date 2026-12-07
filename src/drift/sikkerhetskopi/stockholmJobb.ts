@@ -39,8 +39,10 @@ export function lastHemmeligheter(miljo: Miljo = process.env): void {
 }
 
 export interface Stockholmvalg {
-  /** Referansen GitHub-jobben har bygget (`referanse.ts`); ingen data. */
-  referanse: unknown
+  /** `natt` (kopien) eller `kontroll` (prøven av maskinen og lageret, uten produksjonsdata). */
+  jobb: (typeof KJOREMILJO.jobber)[number]
+  /** Referansen GitHub-jobben har bygget for `natt` (`referanse.ts`); ingen data. */
+  referanse?: unknown
   miljo?: Miljo
   hent?: Hent
   vent?: (ms: number) => Promise<void>
@@ -68,7 +70,7 @@ function feilFra(data: unknown): string {
  * på maskinen; stopper maskinen og feiler hvis den ikke er ferdig innen
  * `maksMinutter`.
  */
-export async function kjorIStockholm({ referanse, miljo = process.env, hent = fetch, vent = (ms) => new Promise((r) => setTimeout(r, ms)), linje, feiltoleranse = 3 }: Stockholmvalg): Promise<number> {
+export async function kjorIStockholm({ jobb, referanse, miljo = process.env, hent = fetch, vent = (ms) => new Promise((r) => setTimeout(r, ms)), linje, feiltoleranse = 3 }: Stockholmvalg): Promise<number> {
   const hemmeligheter = lesHemmeligheter(Object.fromEntries(KJOREMILJO.hemmeligheter.map((n) => [n, miljo[n] ?? ''])))!
 
   async function kall(innhold: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -84,7 +86,7 @@ export async function kjorIStockholm({ referanse, miljo = process.env, hent = fe
     return data
   }
 
-  const start = { handling: 'start', hemmeligheter, referanse }
+  const start = { handling: 'start', jobb, hemmeligheter, referanse }
   if (Buffer.byteLength(JSON.stringify(start)) > KJOREMILJO.maksForesporselBytes) throw new OffentligStopp('Referansen er for stor til å sendes til maskinen i Stockholm.')
   const { kommando } = await kall(start)
   if (typeof kommando !== 'string') throw new OffentligStopp('Endepunktet for kopien ga ingen kommando.')

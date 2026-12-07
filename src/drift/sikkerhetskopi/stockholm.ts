@@ -14,7 +14,8 @@
  *
  * Handlingene, alle med `POST`:
  *
- *   { handling: 'start', hemmeligheter, referanse }  lager maskinen og starter kopien
+ *   { handling: 'start', jobb, hemmeligheter, referanse }  lager maskinen og starter jobben
+ *                                         (`natt`, med referansen, eller `kontroll`)
  *   { handling: 'status', kommando, fra } loggen fra byte `fra`, og om kopien er ferdig
  *   { handling: 'stopp' }                 stopper maskinen (når GitHub-jobben gir opp)
  *
@@ -101,7 +102,7 @@ export function erReferanse(v: unknown): boolean {
 /** Skallkommandoen på maskinen: skriptet, med all utskrift i loggfila. */
 export const KOMMANDOLINJE = `bash ${KJOREMILJO.skript} > ${KJOREMILJO.filer.logg} 2>&1`
 
-/** Miljøet kopijobben på maskinen får (ingen hemmeligheter; de ligger i fila). */
+/** Miljøet kopijobben på maskinen får (ingen hemmeligheter; de ligger i fila), i tillegg til `KOPI_JOBB`. */
 export const MASKINMILJO = {
   [I_STOCKHOLM]: 'stockholm',
   KOPI_HEMMELIGHETER_FIL: KJOREMILJO.filer.hemmeligheter,
@@ -135,12 +136,14 @@ export async function behandleKopijobb(
     if (handling === 'start') {
       const hemmeligheter = lesHemmeligheter(innhold?.hemmeligheter)
       if (!hemmeligheter) return svar(400, { feil: 'Ukjente eller ugyldige hemmeligheter.' })
-      if (!erReferanse(innhold?.referanse)) return svar(400, { feil: 'Mangler referansen.' })
+      const jobb = innhold?.jobb
+      if (!KJOREMILJO.jobber.includes(jobb as never)) return svar(400, { feil: 'Ukjent jobb.' })
+      if (jobb === 'natt' && !erReferanse(innhold?.referanse)) return svar(400, { feil: 'Mangler referansen.' })
       const maskin = await maskiner.lag(kjoring)
       try {
         await maskin.skrivFil(KJOREMILJO.filer.hemmeligheter, JSON.stringify(hemmeligheter), 0o600)
-        await maskin.skrivFil(KJOREMILJO.filer.referanse, JSON.stringify(innhold!.referanse), 0o644)
-        const kommando = await maskin.start(KOMMANDOLINJE, MASKINMILJO)
+        if (jobb === 'natt') await maskin.skrivFil(KJOREMILJO.filer.referanse, JSON.stringify(innhold!.referanse), 0o644)
+        const kommando = await maskin.start(KOMMANDOLINJE, { ...MASKINMILJO, KOPI_JOBB: jobb as string })
         return svar(200, { kommando })
       } catch (e) {
         await maskin.stopp().catch(() => undefined)

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Kjøres på den midlertidige maskinen hos Vercel i Stockholm
 # (src/drift/sikkerhetskopi/stockholm.ts): verktøyene, avhengighetene og så
-# nattens kopi av produksjonen. Hemmelighetene ligger i KOPI_HEMMELIGHETER_FIL
+# jobben i KOPI_JOBB: nattens kopi av produksjonen (natt), eller kontrollen av
+# lageret uten produksjonsdata (kontroll), som prøver maskinen. Hemmelighetene ligger i KOPI_HEMMELIGHETER_FIL
 # og leses først av kopijobben, etter oppsettet, som sletter fila.
 #
 # Oppsettet skriver bare til sin egen logg, som vises (de siste linjene) bare
@@ -12,6 +13,7 @@ cd "$(dirname "$0")/.."
 
 : "${KOPI_PG_HOVEDVERSJON:?mangler}"
 : "${KOPI_HEMMELIGHETER_FIL:?mangler}"
+case "${KOPI_JOBB:-}" in natt | kontroll) ;; *) echo "Ukjent jobb." && exit 1 ;; esac
 OPPSETT=/tmp/kopi-oppsett.logg
 # Nøkkelen PostgreSQL signerer pakkearkivet sitt med (apt.postgresql.org).
 PGDG_FINGERAVTRYKK=B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
@@ -44,4 +46,4 @@ oppsett() {
 echo "Maskinen i Stockholm gjør klar verktøyene."
 oppsett > "$OPPSETT" 2>&1 || feilet
 echo "Verktøyene er klare: $(age --version | head -n1) og $(pg_dump --version), Node $(node --version)."
-exec npm run -s sikkerhetskopi -- natt
+exec npm run -s sikkerhetskopi -- "$KOPI_JOBB"

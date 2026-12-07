@@ -133,23 +133,33 @@ describe('endepunktet', () => {
   it('lager maskinen fra commiten, legger hemmelighetene i en fil bare eieren kan lese, og starter kopien uten dem i miljøet', async () => {
     const { m, maskin } = falskMaskin()
     const lag = vi.fn(async () => maskin)
-    const r = await behandleKopijobb(kall({ handling: 'start', hemmeligheter: { B2_LAGERNOKKEL: 'id:s3kr3t', KOPI_MOTTAKERE: 'age1x' }, referanse: REFERANSE }), { maskiner: { lag, hent: vi.fn() }, sjekk })
+    const r = await behandleKopijobb(kall({ handling: 'start', jobb: 'natt', hemmeligheter: { B2_LAGERNOKKEL: 'id:s3kr3t', KOPI_MOTTAKERE: 'age1x' }, referanse: REFERANSE }), { maskiner: { lag, hent: vi.fn() }, sjekk })
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual({ kommando: 'kmd_1' })
     expect(lag).toHaveBeenCalledWith({ navn: NAVN, sha: SHA })
     expect(m.filer.get(KJOREMILJO.filer.hemmeligheter)).toEqual({ innhold: JSON.stringify({ B2_LAGERNOKKEL: 'id:s3kr3t', KOPI_MOTTAKERE: 'age1x' }), modus: 0o600 })
     expect(m.filer.get(KJOREMILJO.filer.referanse)).toEqual({ innhold: JSON.stringify(REFERANSE), modus: 0o644 })
-    expect(m.startet).toEqual([{ kommando: KOMMANDOLINJE, miljo: MASKINMILJO }])
+    expect(m.startet).toEqual([{ kommando: KOMMANDOLINJE, miljo: { ...MASKINMILJO, KOPI_JOBB: 'natt' } }])
     expect(JSON.stringify(m.startet)).not.toMatch(/s3kr3t|age1x/)
   })
 
   it('avviser ukjente hemmeligheter og en manglende referanse før noen maskin lages', async () => {
     const lag = vi.fn()
     const maskiner = { lag, hent: vi.fn() }
-    expect((await behandleKopijobb(kall({ handling: 'start', hemmeligheter: { NODE_OPTIONS: '--require /x' }, referanse: REFERANSE }), { maskiner, sjekk })).status).toBe(400)
-    expect((await behandleKopijobb(kall({ handling: 'start', hemmeligheter: {} }), { maskiner, sjekk })).status).toBe(400)
-    expect((await behandleKopijobb(kall({ handling: 'start', hemmeligheter: {}, referanse: { versjoner: {} } }), { maskiner, sjekk })).status).toBe(400)
+    expect((await behandleKopijobb(kall({ handling: 'start', jobb: 'natt', hemmeligheter: { NODE_OPTIONS: '--require /x' }, referanse: REFERANSE }), { maskiner, sjekk })).status).toBe(400)
+    expect((await behandleKopijobb(kall({ handling: 'start', jobb: 'natt', hemmeligheter: {} }), { maskiner, sjekk })).status).toBe(400)
+    expect((await behandleKopijobb(kall({ handling: 'start', jobb: 'natt', hemmeligheter: {}, referanse: { versjoner: {} } }), { maskiner, sjekk })).status).toBe(400)
+    expect((await behandleKopijobb(kall({ handling: 'start', jobb: 'rm -rf /', hemmeligheter: {}, referanse: REFERANSE }), { maskiner, sjekk })).status).toBe(400)
+    expect((await behandleKopijobb(kall({ handling: 'start', hemmeligheter: {}, referanse: REFERANSE }), { maskiner, sjekk })).status).toBe(400)
     expect(lag).not.toHaveBeenCalled()
+  })
+
+  it('prøver maskinen med kontrollen, uten referanse og uten produksjonsdata', async () => {
+    const { m, maskin } = falskMaskin()
+    const r = await behandleKopijobb(kall({ handling: 'start', jobb: 'kontroll', hemmeligheter: { B2_LAGERNOKKEL: 'id:n' } }), { maskiner: { lag: async () => maskin, hent: vi.fn() }, sjekk })
+    expect(r.status).toBe(200)
+    expect(m.filer.has(KJOREMILJO.filer.referanse)).toBe(false)
+    expect(m.startet[0]!.miljo.KOPI_JOBB).toBe('kontroll')
   })
 
   it('stopper maskinen hvis kopien ikke kan startes', async () => {
@@ -157,7 +167,7 @@ describe('endepunktet', () => {
     maskin.start = async () => {
       throw new Error('nei')
     }
-    const r = await behandleKopijobb(kall({ handling: 'start', hemmeligheter: {}, referanse: REFERANSE }), { maskiner: { lag: async () => maskin, hent: vi.fn() }, sjekk })
+    const r = await behandleKopijobb(kall({ handling: 'start', jobb: 'natt', hemmeligheter: {}, referanse: REFERANSE }), { maskiner: { lag: async () => maskin, hent: vi.fn() }, sjekk })
     expect(r.status).toBe(502)
     expect(m.stoppet).toBe(1)
   })
@@ -224,10 +234,10 @@ describe('GitHub-jobbens del', () => {
       { ferdig: true, utgang: 0, logg: 'to\n', neste: 6 },
     ])
     const linjer: string[] = []
-    const utgang = await kjorIStockholm({ referanse: REFERANSE, miljo, hent, vent: async () => undefined, linje: (l) => linjer.push(l) })
+    const utgang = await kjorIStockholm({ jobb: 'natt', referanse: REFERANSE, miljo, hent, vent: async () => undefined, linje: (l) => linjer.push(l) })
     expect(utgang).toBe(0)
     expect(linjer).toEqual(['en', 'to'])
-    expect(kroppene[0]).toEqual({ handling: 'start', hemmeligheter: { B2_LAGERNOKKEL: 'id:n', KOPI_MOTTAKERE: 'age1x' }, referanse: REFERANSE })
+    expect(kroppene[0]).toEqual({ handling: 'start', jobb: 'natt', hemmeligheter: { B2_LAGERNOKKEL: 'id:n', KOPI_MOTTAKERE: 'age1x' }, referanse: REFERANSE })
     expect(kroppene.slice(1)).toEqual([
       { handling: 'status', kommando: 'kmd_1', fra: 0 },
       { handling: 'status', kommando: 'kmd_1', fra: 3 },
@@ -237,14 +247,14 @@ describe('GitHub-jobbens del', () => {
 
   it('gir opp etter for mange feil på rad', async () => {
     const { hent } = falskHent([500, 500, 500])
-    await expect(kjorIStockholm({ referanse: REFERANSE, miljo, hent, vent: async () => undefined, linje: () => undefined, feiltoleranse: 2 })).rejects.toThrow(/svarte 500: Vercel Sandbox: APIError 500/)
+    await expect(kjorIStockholm({ jobb: 'natt', referanse: REFERANSE, miljo, hent, vent: async () => undefined, linje: () => undefined, feiltoleranse: 2 })).rejects.toThrow(/svarte 500: Vercel Sandbox: APIError 500/)
   })
 
   it('stopper maskinen og feiler når kopien ikke blir ferdig i tide', async () => {
     const { hent, kroppene } = falskHent([{ ferdig: false, utgang: null, logg: '', neste: 0 }])
     const na = vi.spyOn(Date, 'now')
     na.mockReturnValueOnce(0).mockReturnValue(KJOREMILJO.maksMinutter * 60_000 + 1)
-    await expect(kjorIStockholm({ referanse: REFERANSE, miljo, hent, vent: async () => undefined, linje: () => undefined })).rejects.toThrow(/ble ikke ferdig/)
+    await expect(kjorIStockholm({ jobb: 'natt', referanse: REFERANSE, miljo, hent, vent: async () => undefined, linje: () => undefined })).rejects.toThrow(/ble ikke ferdig/)
     na.mockRestore()
     expect(kroppene.at(-1)).toEqual({ handling: 'stopp' })
   })
@@ -252,11 +262,11 @@ describe('GitHub-jobbens del', () => {
   it('sender ingenting når referansen er for stor for Vercel', async () => {
     const hent = vi.fn()
     const stor = { versjoner: {}, objekter: ['x'.repeat(KJOREMILJO.maksForesporselBytes)] }
-    await expect(kjorIStockholm({ referanse: stor, miljo, hent, linje: () => undefined })).rejects.toThrow(/for stor/)
+    await expect(kjorIStockholm({ jobb: 'natt', referanse: stor, miljo, hent, linje: () => undefined })).rejects.toThrow(/for stor/)
     expect(hent).not.toHaveBeenCalled()
   })
 
   it('stopper uten OIDC-token', async () => {
-    await expect(kjorIStockholm({ referanse: REFERANSE, miljo: {}, hent: vi.fn(), linje: () => undefined })).rejects.toThrow(/OIDC-token/)
+    await expect(kjorIStockholm({ jobb: 'natt', referanse: REFERANSE, miljo: {}, hent: vi.fn(), linje: () => undefined })).rejects.toThrow(/OIDC-token/)
   })
 })

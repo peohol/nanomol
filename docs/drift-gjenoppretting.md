@@ -208,7 +208,9 @@ lest). GitHub-jobben viser den trygge loggen derfra og blir rød hvis kopien
 feiler. Endepunktet slipper bare inn nattjobben på `main` i miljøet `backup`
 (OIDC-token for kjøringen), og en kjøring ser og stopper bare sin egen
 maskin. Maskinen stoppes når kopien er ferdig, senest etter 85 minutter.
-`natt` tar aldri en kopi av produksjonen utenfor maskinen.
+`natt` tar aldri en kopi av produksjonen utenfor maskinen. Modus `stockholm`
+(for hånd i Actions) prøver maskinen uten produksjonsdata: oppsettet og
+kontrollen av lageret derfra.
 
 **Av.** `PRODUKSJONSKOPI_PA` i `drift.ts` står av. Da gjør nattjobben bare
 kontrollen av nøkkelen og lageret (`kontroll`, under) og rører ikke

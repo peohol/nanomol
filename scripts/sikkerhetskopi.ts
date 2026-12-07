@@ -15,6 +15,7 @@
  *   npm run sikkerhetskopi -- kontroll     nøkkelen og lageret, uten produksjonsdata
  *   npm run sikkerhetskopi -- natt         nattens kopi av produksjonen til lageret
  *   npm run sikkerhetskopi -- tilsyn       om det finnes en hel kopi fra det siste døgnet
+ *   npm run sikkerhetskopi -- stockholmprove  maskinen i Stockholm prøvd med kontrollen, uten produksjonsdata
  *   npm run sikkerhetskopi -- nokkelbytte  ny nøkkel til lageret (`.github/workflows/lagernokkel.yml`)
  *   npm run sikkerhetskopi -- hent --avsender <nøkkelfila eller den offentlige signeringsnøkkelen> --ut <mappe> [--kopi <fil.tar.age>]
  *
@@ -126,7 +127,7 @@ async function kontroll(): Promise<void> {
 }
 
 /** Kommandoene GitHub-jobben kjører; loggen deres er offentlig og får bare det jobben selv setter sammen (`logg.ts`). */
-const DRIFTSKOMMANDOER = new Set(['kontroll', 'natt', 'tilsyn', 'nokkelbytte'])
+const DRIFTSKOMMANDOER = new Set(['kontroll', 'natt', 'tilsyn', 'nokkelbytte', 'stockholmprove'])
 
 async function main(argv: string[]): Promise<void> {
   const [kommando, ...resten] = argv
@@ -196,7 +197,7 @@ async function main(argv: string[]): Promise<void> {
       settTrinn('maskinen i Stockholm')
       skriv('Kopien lages på en midlertidig maskin hos Vercel i Stockholm. Loggen derfra:')
       const logg: string[] = []
-      const utgang = await kjorIStockholm({ referanse, linje: (l) => (logg.push(l), skriv(`  ${l}`)) })
+      const utgang = await kjorIStockholm({ jobb: 'natt', referanse, linje: (l) => (logg.push(l), skriv(`  ${l}`)) })
       const rapport = logg.findIndex((l) => l.startsWith('## '))
       if (rapport !== -1) oppsummer(logg.slice(rapport).join('\n'))
       if (utgang !== 0) throw new OffentligStopp(`Kopien i Stockholm feilet (utgangskode ${utgang}); se loggen over.`)
@@ -233,6 +234,13 @@ async function main(argv: string[]): Promise<void> {
     }
     oppsummer(rapporttekst(rapport))
     if (rapport.forbruk.varsler.length) throw new OffentligStopp(`Kopien er tatt, men med varsler:\n- ${rapport.forbruk.varsler.join('\n- ')}`)
+  } else if (kommando === 'stockholmprove') {
+    // Maskinen i Stockholm prøvd uten produksjonsdata: oppsettet og kontrollen av lageret derfra.
+    settTrinn('maskinen i Stockholm')
+    skriv('Prøven av maskinen i Stockholm, uten produksjonsdata. Loggen derfra:')
+    const utgang = await kjorIStockholm({ jobb: 'kontroll', linje: (l) => skriv(`  ${l}`) })
+    if (utgang !== 0) throw new OffentligStopp(`Prøven i Stockholm feilet (utgangskode ${utgang}); se loggen over.`)
+    oppsummer('## Prøven av maskinen i Stockholm\n\n- Maskinen ble laget i Stockholm, verktøyene installert, og kontrollen av lageret derfra er grønn.')
   } else if (kommando === 'tilsyn') {
     if (!PRODUKSJONSKOPI_PA) return oppsummer('Kopiering av produksjonen er ikke slått på ennå; det er ingen kopier å holde tilsyn med.')
     const { s3 } = await apneLager()
@@ -262,7 +270,7 @@ async function main(argv: string[]): Promise<void> {
     const r = await hentKopi(s3, offentligFraNokkelfil(readFileSync(ett('avsender', resten), 'utf8')), ut, summerAv, valg('kopi', resten)[0])
     console.log(`Kopien fra ${r.laget} er hentet og kontrollert: ${r.kopi}. Gjenopprett med «gjenopprett --kopi ${r.kopi}».`)
   } else {
-    throw new Stopp('Bruk: signeringsnokler | referanse | ta | gjenopprett | kontroll | natt | tilsyn | nokkelbytte | hent (se docs/drift-gjenoppretting.md).')
+    throw new Stopp('Bruk: signeringsnokler | referanse | ta | gjenopprett | kontroll | natt | tilsyn | stockholmprove | nokkelbytte | hent (se docs/drift-gjenoppretting.md).')
   }
 }
 

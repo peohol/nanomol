@@ -33,9 +33,9 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: 'kontroll: nøkkelen og lageret, uten produksjonsdata. kopi: en kopi av produksjonen nå (bare når den er slått på). tilsyn: om det finnes en ny, hel kopi.'
+        description: 'kontroll: nøkkelen og lageret, uten produksjonsdata. stockholm: den samme kontrollen fra maskinen i Stockholm. kopi: en kopi av produksjonen nå (bare når den er slått på). tilsyn: om det finnes en ny, hel kopi.'
         type: choice
-        options: [kontroll, kopi, tilsyn]
+        options: [kontroll, stockholm, kopi, tilsyn]
         default: kontroll
 
 permissions: {}
@@ -83,6 +83,7 @@ jobs:
         run: |
           case "$MODUS" in
             kontroll) npm run -s sikkerhetskopi -- kontroll ;;
+            stockholm) npm run -s sikkerhetskopi -- stockholmprove ;;
             kopi) npm run -s sikkerhetskopi -- natt ;;
             tilsyn) npm run -s sikkerhetskopi -- tilsyn ;;
             *) echo "Ukjent modus" >&2; exit 1 ;;
