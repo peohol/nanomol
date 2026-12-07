@@ -1,16 +1,15 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T15:57:41.134Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T15:58:54.506Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 90 · Venter på godkjenning: 3 · Publisert: 23 · Blokkert: 2 · Utenfor køen: 1
+Klar: 90 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 23 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-Ingen kurateringer er reservert nå.
+- **bendroflumetiazid** (bendroflumetiazid-0098), frist 2026-12-07T18:58:54.506Z
 
 ## Til gjennomgang
 
-- **bendroflumetiazid**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **enalapril**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **ramipril**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
