@@ -37,6 +37,7 @@ import { Ikon } from './components/ikon/Ikon'
 import { Versjonspille } from './components/Versjonspille'
 import { Chatmeny } from './components/chat/Chatmeny'
 import { Chatvarselvakt } from './components/chat/Chatvarselvakt'
+import { Mobilgodkjenningsvakt } from './components/konto/Mobilgodkjenning'
 import { Chatknapp } from './components/chat/Chatknapp'
 import { Direktelenkekilde } from './components/direktelenker/Direktelenkekilde'
 import { Lenkemelding } from './components/direktelenker/Lenkemelding'
@@ -1275,6 +1276,8 @@ function Arbeidsflate({
             )}
             <Chatmeny rute={rute} gaaTil={gaaTil} tilbake={tilbake} />
             <Chatvarselvakt brukerId={profil.id} />
+            {/* Lenken fra QR-koden når en PC skal logges inn med mobilen (#757). */}
+            <Mobilgodkjenningsvakt />
             {/* Vinduene hovedmenyen åpner under Apputvikling og Administrasjon. */}
             <Idelag />
             <Administrasjon />

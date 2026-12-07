@@ -46,7 +46,7 @@ async function feilmeldingFra(feil: unknown): Promise<string> {
 }
 
 /** Kaller en Edge-funksjon og gjør et avslag om til en lesbar feil. */
-async function kall<T>(navn: string, kropp: Record<string, unknown>): Promise<T> {
+export async function kall<T>(navn: string, kropp: Record<string, unknown>): Promise<T> {
   const { data, error } = await klient().functions.invoke<T>(navn, { body: kropp })
   if (error) throw new Error(await feilmeldingFra(error))
   if (data === null) throw new Error(UVENTET_FEIL)

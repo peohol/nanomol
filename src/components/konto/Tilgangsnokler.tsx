@@ -19,6 +19,7 @@ import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Bekreftelseskort } from './Bekreftelseskort'
 import { Felt } from './Felt'
+import { Mobilgodkjenningsskjema } from './Mobilgodkjenning'
 
 const DATO = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -40,7 +41,9 @@ export function nokkelhistorikk(nokkel: Tilgangsnokkel, naa = new Date()): strin
 /**
  * «Tilgangsnøkler» i kontopanelet, for dem piloten gjelder (#736,
  * docs/tilgangsnokler.md): nøklene til kontoen, med navn, når de ble lagt
- * til og sist brukt; legg til, gi nytt navn og fjern.
+ * til og sist brukt; legg til, gi nytt navn og fjern. Og, når innloggingen
+ * med mobilen står på, godkjenning av en innlogging på en PC med koden PC-en
+ * viser (#757, `Mobilgodkjenning.tsx`).
  *
  * En ny nøkkel krever en fersk innlogging. Er innloggingen eldre enn ti
  * minutter, ber panelet om en engangskode til kontoens adresse først, og
@@ -88,7 +91,12 @@ function Nokkelinnhold() {
     )
   }
   if (stotte === 'nettleser') return <p className="skjema__ingress">{NOKKELMELDING.stottesIkke}</p>
-  return <Nokkelliste />
+  return (
+    <>
+      <Nokkelliste />
+      <Mobilgodkjenningsskjema />
+    </>
+  )
 }
 
 type Steg = 'liste' | 'bekreft' | 'kode'

@@ -31,13 +31,12 @@
  */
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, readFileSync } from 'node:fs'
-import { combineChunks, stringFromBase64URL } from '@supabase/ssr'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { HUSK_KAKE } from '../../auth/oktlagring'
 import { NOKKELMELDING } from '../../auth/meldinger'
 import { admin, anonym, lesModus, nyKonto, settModus, vent, ventPaaKode } from './engangskodehjelp'
 import { BRUKERNAVN, lokalSql, startLokalDatabase, type Status } from './lokalmiljo'
+import { bilde, lagretOkt, MOBIL, nokkelring, PC } from './nokkelhjelp'
 import { apneTestmiljo } from './testmiljo'
 
 type Pw = any
@@ -48,8 +47,6 @@ function krev(betingelse: unknown, hva: string): asserts betingelse {
   logg(`ok: ${hva}`)
 }
 
-const PC = { viewport: { width: 1300, height: 1000 } }
-const MOBIL = { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.6 }
 /** Ventetiden før en ny kode til samme adresse. */
 const KODEPAUSE_MS = 61_000
 const GRUNN = 'QA: tilgangsnøkler'
@@ -64,46 +61,11 @@ function authlogg(): string {
 /** Avslaget fra vakten på Auths nøkkeltabell (20261206190000_tilgangsnokler.sql). */
 const VAKTAVSLAG = 'En ny tilgangsnøkkel krever en fersk innlogging i Nanomol.'
 
-const BILDER = process.env.QA_BILDER
-async function bilde(side: Pw, navn: string) {
-  if (!BILDER) return
-  mkdirSync(BILDER, { recursive: true })
-  await side.screenshot({ path: join(BILDER, `${navn}.png`) })
-}
-
 function settPilot(s: Status, paa: boolean) {
   lokalSql(s, `select set_config('ousfar.tilgangsgrunn', '${GRUNN}', false); update intern.tilgangsnokkel_pilot set paa = ${paa};`)
 }
 const antallNokler = (s: Status, bruker: string) => Number(lokalSql(s, `select count(*) from auth.webauthn_credentials where user_id = '${bruker}'`))
 
-interface Okt {
-  access_token: string
-  refresh_token: string
-}
-
-/** Økten appen har lagret i informasjonskapslene (delt i `.0`, `.1` … når den er lang). */
-async function lagretOkt(k: Pw): Promise<Okt> {
-  const kaker = (await k.cookies()) as { name: string; value: string }[]
-  const navn = kaker.find((c) => /^sb-.+-auth-token(\.0)?$/.test(c.name))?.name.replace(/\.0$/, '')
-  if (!navn) throw new Error('Fant ingen lagret økt.')
-  const verdi = await combineChunks(navn, (n) => kaker.find((c) => c.name === n)?.value)
-  if (!verdi) throw new Error('Fant ingen lagret økt.')
-  return JSON.parse(verdi.startsWith('base64-') ? stringFromBase64URL(verdi.slice('base64-'.length)) : verdi) as Okt
-}
-
-/** En virtuell nøkkelring på siden, med brukerbekreftelse (fingeravtrykk/PIN) og som svarer av seg selv. */
-async function nokkelring(side: Pw) {
-  const cdp = await side.context().newCDPSession(side)
-  await cdp.send('WebAuthn.enable', { enableUI: false })
-  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
-  })
-  return {
-    async antall(): Promise<number> {
-      return ((await cdp.send('WebAuthn.getCredentials', { authenticatorId })) as { credentials: unknown[] }).credentials.length
-    },
-  }
-}
 
 async function main(): Promise<void> {
   const s = await startLokalDatabase()

@@ -10,6 +10,10 @@
  *   ingen andre kan sende varsler til det.
  */
 
+import { fraBase64url, tilBase64url, type Bytes } from '../_delt/base64url.ts'
+
+export { fraBase64url, tilBase64url, type Bytes }
+
 /** Det nettleseren gir når den abonnerer (`PushSubscription.toJSON()`). */
 export interface Pushabonnement {
   endepunkt: string
@@ -36,25 +40,8 @@ export interface Pushvalg {
   haster?: boolean
 }
 
-/** Bytene WebCrypto og `fetch` tar imot. */
-export type Bytes = Uint8Array<ArrayBuffer>
-
 const tekst = new TextEncoder()
 const POSTSTORRELSE = 4096
-
-// --- base64url ---------------------------------------------------------------
-
-export function tilBase64url(bytes: Bytes): string {
-  let binar = ''
-  for (const b of bytes) binar += String.fromCharCode(b)
-  return btoa(binar).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-export function fraBase64url(kodet: string): Bytes {
-  const vanlig = kodet.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '')
-  const binar = atob(vanlig + '='.repeat((4 - (vanlig.length % 4)) % 4))
-  return Uint8Array.from(binar, (c) => c.charCodeAt(0))
-}
 
 function sammen(...deler: Bytes[]): Bytes {
   const ut = new Uint8Array(deler.reduce((n, d) => n + d.length, 0))

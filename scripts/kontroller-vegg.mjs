@@ -83,6 +83,11 @@ export const APNE_MODULER = new Map(
       'supabase/functions/_delt/tilgangsnokkel.ts',
       // Godkjenningen av en ny nøkkel i klientens nettkall (bare ved registrering, etter innlogging).
       'src/auth/nokkelgodkjenning.ts',
+      // Innloggingen med mobilen (#757, docs/mobilinnlogging.md): PC-ens forespørsel, QR-koden og krypteringen.
+      'src/auth/mobilinnlogging.ts',
+      'src/components/konto/Mobilinnlogging.tsx',
+      'supabase/functions/_delt/mobilinnlogging.ts',
+      'supabase/functions/_delt/base64url.ts',
       'src/components/konto/Forstegangsoppsett.tsx',
       'src/components/konto/Felt.tsx',
       'src/components/konto/Avatar.tsx',
