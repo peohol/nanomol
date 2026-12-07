@@ -191,8 +191,8 @@ virksomhet: det som er registrert i trinn A, er godtatt (formidlet av Peder
 Står igjen før trinn B, med status og ansvar: [personal-pilot.md](personal-pilot.md)
 §2.4 (blant annet rettingen i #752, planen for
 automatisk sletting, informasjonen til kollegene, føringen i
-behandlingsoversikten, orienteringen av OUS' personvernombud (anbefalt) og
-Peders nye ja).
+behandlingsoversikten og Peders nye ja). OUS' personvernombud orienteres
+ikke; Peder avgjorde 7.12.2026 at det ikke er nødvendig.
 
 ## 4. Produktprinsipper
 

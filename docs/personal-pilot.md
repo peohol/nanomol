@@ -238,6 +238,7 @@ gjelder. Det står også i informasjonen til kollegene ved trinn B.
    - om OUS' personvernombud skal orienteres. **Anbefalt: ja**, med en kort
      orientering, fordi det gjelder opplysninger om ansatte på en plattform
      utenfor sykehusets systemer. Det er lite arbeid og gir trygghet.
+     **Avgjort av Peder 7.12.2026: ikke nødvendig** (§2.4, nr. 7).
 3. Avklaringen føres inn i [personal.md](personal.md) §3.4, uten
    personopplysninger, med de punktene der som ennå ikke er besvart.
 4. Behandlingen føres i behandlingsoversikten (s4-pilotplan tiltak 13). En
@@ -463,7 +464,7 @@ forberedelsen.
 | 4 | Automatisk sletting etter oppbevaringstiden (§1.3, §1.11) er planlagt, med en frist for å bygge den godt før de første opplysningene når grensen | Plan i [#754](https://github.com/peohol/nanomol/issues/754) (PR #756): foreslått bygd og i tørrkjøring senest 1.6.2027 og aktivert etter Peders ja senest 1.10.2027, før de første loggene når grensen. Slettingen aktiveres ikke i produksjonen før den er vedtatt | Claude planlegger, Peder vedtar |
 | 5 | En kort informasjon til kollegene er godkjent (§4) | Utkast i §4 | Peder, gjerne med lederen |
 | 6 | Behandlingen er ført i behandlingsoversikten og godkjent av den behandlingsansvarlige | Underlaget står i §5; den samlede oversikten hører til [#671](https://github.com/peohol/nanomol/issues/671) | Peder |
-| 7 | OUS' personvernombud er orientert (anbefalt i §1.10) | Ikke gjort | Peder avgjør om og når |
+| 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
 | 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
 | 9 | Peders nye, uttrykkelige ja til trinn B | Ikke gitt | Peder |
 
@@ -674,5 +675,6 @@ Den er ikke godkjent av den behandlingsansvarlige ennå.
 
 **Åpent i underlaget** (alt hører til #671 eller Peder, ingenting til
 koden): behandlingsgrunnlaget, avtalene med leverandørene og eventuell
-overføring ut av EU/EØS, om leverandøren av KI-agentene er databehandler,
-DPIA-vurderingen og orienteringen av personvernombudet (§2.4, nr. 7).
+overføring ut av EU/EØS, om leverandøren av KI-agentene er databehandler
+og DPIA-vurderingen. OUS' personvernombud orienteres ikke (Peder
+7.12.2026, §2.4, nr. 7).
