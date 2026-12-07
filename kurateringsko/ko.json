@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T16:07:30.984Z",
+  "oppdatert_kl": "2026-12-07T16:09:06.885Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 99,
   "stoffer": {
@@ -3290,13 +3290,13 @@
         "okt": "kurateringsko/okt/20261207-130238",
         "modus": "de_novo",
         "reservert_kl": "2026-12-07T16:07:30.984Z",
-        "fornyet_kl": "2026-12-07T16:07:30.984Z",
-        "frist_kl": "2026-12-07T19:07:30.984Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-07T16:09:06.885Z",
+        "frist_kl": "2026-12-07T19:09:06.885Z",
+        "fase": "Grenen åpnet",
         "jobbgren": "kuratorjobb/hydroklortiazid-0099",
         "kurateringsgren": "kuratering/hydroklortiazid-0099",
         "pr": null,
-        "gren": null,
+        "gren": "142f0483-c4ca-4e90-99f7-acc018ba4886",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -3325,6 +3325,19 @@
           "oppgave": "hydroklortiazid-0099",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-07T16:09:06.885Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "hydroklortiazid-0099",
+          "melding": "Fant kurateringsgrenen 142f0483-c4ca-4e90-99f7-acc018ba4886."
+        },
+        {
+          "kl": "2026-12-07T16:09:06.885Z",
+          "hendelse": "fornyet",
+          "oppgave": "hydroklortiazid-0099",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Grenen åpnet"
         }
       ],
       "appgren": null
@@ -8655,6 +8668,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "forny-13",
         "reserver-12",
         "fullfort-11",
         "reserver-10",
@@ -8677,28 +8691,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-12",
-        "sha256": "a336f565fa9b47da00437815b316a3ba71f5feaee390755d9f0e583aa08fdb94",
+        "id": "forny-13",
+        "sha256": "3fd7ad7200c20d41cbadb3f4a39f7926970f7e29c9faeb981374098b07b76e0f",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-12",
-          "foresporsel_sha256": "a336f565fa9b47da00437815b316a3ba71f5feaee390755d9f0e583aa08fdb94",
-          "handling": "reserver",
+          "foresporsel_id": "forny-13",
+          "foresporsel_sha256": "3fd7ad7200c20d41cbadb3f4a39f7926970f7e29c9faeb981374098b07b76e0f",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "hydroklortiazid er reservert til 2026-12-07T19:07:30.984Z.",
-          "behandlet_kl": "2026-12-07T16:07:30.984Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47862422380",
+          "melding": "Reservasjonen av hydroklortiazid varer til 2026-12-07T19:09:06.885Z.",
+          "behandlet_kl": "2026-12-07T16:09:06.885Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47862722564",
           "oppgave": {
             "oppgave": "hydroklortiazid-0099",
             "stoff": "hydroklortiazid",
             "navn": "Hydroklortiazid",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-07T19:07:30.984Z",
+            "frist_kl": "2026-12-07T19:09:06.885Z",
             "jobbgren": "kuratorjobb/hydroklortiazid-0099",
             "kurateringsgren": "kuratering/hydroklortiazid-0099",
             "pr": null,
-            "gren": null,
+            "gren": "142f0483-c4ca-4e90-99f7-acc018ba4886",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -8711,20 +8725,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 396,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 20 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T16:07:30.984Z"
+      "sist_brukt_kl": "2026-12-07T16:09:06.885Z"
     }
   }
 }

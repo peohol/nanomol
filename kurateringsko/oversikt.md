@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T16:07:30.984Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T16:09:06.885Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 89 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 24 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **hydroklortiazid** (hydroklortiazid-0099), frist 2026-12-07T19:07:30.984Z
+- **hydroklortiazid** (hydroklortiazid-0099), frist 2026-12-07T19:09:06.885Z: Grenen åpnet
 
 ## Til gjennomgang
 
