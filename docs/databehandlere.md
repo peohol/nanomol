@@ -139,9 +139,10 @@ koster noe.
 
 **Anbefaling: ja, avskjær dem.** Agentene trenger ikke reelle
 personopplysninger for å gjøre jobben: de arbeider med kode, skjema,
-migrasjoner, tellinger og syntetiske data, og den som trenger å se reelle
-opplysninger, gjør det i appen eller i Supabase. Når agentene aldri henter
-slike opplysninger, behandler Anthropic og OpenAI dem ikke, og spørsmålet om
+migrasjoner, samletall og syntetiske data, og den som trenger å se reelle
+opplysninger om en bestemt person, gjør det selv i appen eller i Supabase.
+Når agentene aldri henter slike opplysninger, behandler Anthropic og OpenAI
+dem ikke, og spørsmålet om
 abonnement, DPA og overføring til dem faller bort uten kostnad.
 
 **Regelen (til Peders vedtak):**
@@ -150,13 +151,16 @@ abonnement, DPA og overføring til dem faller bort uten kostnad.
    personalfunksjonenes tabeller i produksjonen (kalenderen, gjentakelsene,
    aktivitetene, kvalifikasjonene, loggene og revisjonssporene), heller ikke
    på bestilling. Feil undersøkes med syntetiske data i testmiljøet eller i
-   Sandkasse, og i produksjonen bare med antall og alder, som kontrollen i
+   Sandkasse, og i produksjonen bare med anonyme samletall, som kontrollen i
    [personal-oppbevaring.md](personal-oppbevaring.md) §3.4.
-2. **Resten av appen:** i produksjonen bare det en bestilt oppgave trenger,
-   og bare antall, interne ID-er og tidspunkter, ikke navn, brukernavn,
-   e-postadresser, profilbilder eller fritekst fra brukerne (diskusjoner, chat,
-   idéer). Unntatt er systemarkitektenes egne kontoer og de tekniske og
-   syntetiske kontoene.
+2. **Resten av appen:** fra produksjonen henter agentene bare det en bestilt
+   oppgave trenger, og bare anonyme samletall (antall, alder, status og
+   feiltyper for mange rader samlet), skjema og oppsett. Aldri rader eller
+   logglinjer om enkeltpersoner, heller ikke med bare interne ID-er og
+   tidspunkter: ID-ene peker på kontoene, og agentene har tilgangen som skal
+   til for å finne personen, så de er ikke anonyme. Unntatt er bare de
+   tekniske og syntetiske kontoene (som `systembot` og testkontoene i
+   Sandkasse).
 3. Kommer slike opplysninger likevel inn i en agent, et prosjektminne eller en
    prosjektfil, fjernes de uten å gjentas, som i [personal.md](personal.md)
    §3.1.
