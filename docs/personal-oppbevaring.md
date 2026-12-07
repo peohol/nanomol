@@ -61,11 +61,13 @@ for `anon`, `authenticated` og `service_role` (som de to som finnes). Den
    og `logg_grense = now() - personal.oppbevaring_logger()`. Lagringstidene står
    bare i de to funksjonene (`interval '24 months'` og `interval '12 months'`), som
    `intern.gruppechat_lagringstid()` for chatten;
-2. kaller de ryddefunksjonene som finnes, med de samme grensene:
-   `personal.rydd_statusserier(grense, logg_grense)` og
+2. rydder registreringene i kalenderen (`oppforinger`, `dager`, `kladdceller`);
+3. kaller de ryddefunksjonene som finnes, med de samme grensene og de
+   tilpasningene under: `personal.rydd_statusserier(grense, logg_grense)` og
    `personal.rydd_aktiviteter(grense, logg_grense)`;
-3. rydder kalenderen (det nye, tabellen under);
-4. gir antallet slettede rader per tabell som `jsonb`, og ingenting annet: ingen
+4. rydder periodene, kvalifikasjonene, vaktandelene, loggene og til slutt
+   medarbeiderne (tabellen og rekkefølgen under);
+5. gir antallet slettede rader per tabell som `jsonb`, og ingenting annet: ingen
    navn, datoer for enkeltpersoner, merknader eller statuser.
 
 Med `utfor = false` (tørrkjøring) gjør den nøyaktig det samme inne i en
@@ -88,6 +90,17 @@ slettingen.
 | `vaktandeler` | Hele raden når medarbeiderens siste medlemsperiode sluttet før grensen; ellers delene av planen som var avløst eller sluttet før grensen (den som gjaldt ved grensen, står bare så lenge medarbeideren har en medlemsperiode innenfor oppbevaringstiden) | 24 mnd |
 | `medarbeidere` | En medarbeider som sluttet før grensen og som ingenting lenger peker på («Tidligere medarbeider» etter B9 og gamle avsluttede medlemskap), med pekeren i `vis_som` | 24 mnd |
 | Hvem som lagret eller endret (`oppsett.lagret_av`, `kladder.opprettet_av` og `endret_av`) | Nulles når tidspunktet er før logggrensen; selve regelversjonen og kladden står | 12 mnd (avklaring 3, §6) |
+
+**Tilpasning av `rydd_statusserier`:** den fjerner i dag bare deler der
+`til` er satt og før grensen. En ny serie med sluttdato eller fast antall
+forekomster lagres uten `til` (sluttet står i regelen, `nySerie` i
+`_delt/personal/statusserier.ts`), så en avsluttet serie på for eksempel fem
+ukentlige forekomster ville stått med status, merknad og medarbeider for
+alltid. Funksjonen endres til å rydde etter den faktiske siste forekomsten
+(`til`, ellers siste dato etter regelen, regnet som i
+`personal.seriens_siste()`), mens deler som fortsatt har forekomster fra
+grensen og fremover står, og revisjonssporet fortsatt følger logggrensen. Det
+prøves i OPP-04.
 
 **Rekkefølgen:** registreringene (`oppforinger`, `dager`, `kladdceller`)
 først, så gjentakelsene og aktivitetene (de to funksjonene som finnes),
@@ -140,9 +153,15 @@ aktiviteten umulig. Derfor:
   lista samtidig med raden; vedkommende har ikke sett aktiviteten siden
   medlemskapet sluttet, så ingen ser noen forskjell;
 - er hen den eneste i målgruppen til en aktivitet med forekomster fra grensen
-  og fremover, står medarbeiderraden (uten navn, med kontoen bare for en som
-  ikke har slettet den) til aktiviteten ikke har flere, fordi målgruppen ellers
-  blir ugyldig. Antallet slike står i sammendraget hver natt.
+  og fremover, er det ikke avgjort hva som skjer (avklaring 4, §6).
+  **Anbefaling:** medarbeiderraden slettes som ellers, og målgruppen blir tom.
+  En tom målgruppe gjør aktiviteten usynlig for alle unntatt eieren og den
+  lokale administratoren, som kan velge en ny målgruppe eller slette den;
+  `malgruppefeil` godtar en tom liste bare når den er ryddet slik, aldri ved
+  en vanlig endring. Målgruppen utvides aldri, og ingen kobling til en person
+  står ut over oppbevaringstiden. Til avklaringen er gjort, står slike rader,
+  og kontrollen (§3.4) teller dem for seg, så de verken skjules eller gjør
+  kjøringen rød.
 
 Eieren og den som opprettet en aktivitet viser til kontoen, ikke til
 medarbeideren, og blokkerer ingenting; de trengs for å forvalte aktiviteter
@@ -180,9 +199,15 @@ måte. Det som alt er slettet, kommer ikke tilbake.
 Kontrollen leser bare antall og alder per kategori (registreringer, logger,
 perioder):
 
-- hvor mange rader som er eldre enn grensen (etter en aktivert kjøring skal
-  det være 0, ellers rød kjøring, som for chatten);
+- hvor mange rader som er utløpt etter reglene i §3.1 (etter en aktivert
+  kjøring skal det være 0, ellers rød kjøring, som for chatten);
+- for seg: hvor mange rader som står etter grensen med en dokumentert grunn
+  (i dag bare medarbeidere som eneste i en målgruppe, til avklaring 4 er
+  gjort). De gir ikke rød kjøring, men står i sammendraget hver natt;
 - alderen til den eldste raden, og dagene til den når grensen.
+
+Regler som venter på en avklaring (§6), håndheves ikke og telles ikke som
+utløpt før de er vedtatt og bygd.
 
 **Vaktposten:** står aktiveringen av, skriver sammendraget hvor mange dager det
 er igjen. Fra 30 dager før de første radene når grensen blir kjøringen rød
@@ -205,12 +230,12 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
 | OPP-01 | Tørrkjøringen gir de riktige antallene og endrer ingenting |
 | OPP-02 | Aktivert kjøring gir sluttresultatet i §3.1, tabell for tabell: radene før grensene er borte, alt på eller etter grensen står uendret (datoen før, på og etter grensen, også midnatt i Oslo og 29. februar), og alle fremmednøkler holder |
 | OPP-03 | Ryddingen skriver ingen ny rad i `endringer`, `innstillingslogg`, aktivitetsloggen eller revisjonssporet for seriene, legger ingenting i varselkøen og ringer ingen dørklokke; den eneste nye raden er den i `ryddelogg`, uten personopplysninger. En ny kjøring samme natt sletter ingenting |
-| OPP-04 | Gjentakelser og aktiviteter: en serie som fortsetter, beholder revisjonen og regnes ikke ut på nytt bakover (A-AKT-07); de to funksjonene som finnes, er uendret |
+| OPP-04 | Gjentakelser: en serie med fast antall og en med sluttdato, begge slutt før grensen, forsvinner med deler, unntak og medarbeiderkobling; en pågående serie og en med siste forekomst etter grensen står, og revisjonssporet følger logggrensen. Aktiviteter: en serie som fortsetter, beholder revisjonen og regnes ikke ut på nytt bakover (A-AKT-07) |
 | OPP-05 | Fordelingen, vaktbelastningen og «År»-visningen er de samme før og etter for dagene innenfor grensen |
-| OPP-06 | En «Tidligere medarbeider» (B9) og en som sluttet før grensen med ordinær vaktandel, forsvinner med vaktandelen når ingenting annet peker på dem; en aktiv medarbeider aldri. En utløpt medarbeider tas ut av en målgruppe med andre igjen, og aktiviteten kan endres etterpå; som eneste i en målgruppe med fremtidige forekomster står hen, og telles |
+| OPP-06 | En «Tidligere medarbeider» (B9) og en som sluttet før grensen med ordinær vaktandel, forsvinner med vaktandelen når ingenting annet peker på dem; en aktiv medarbeider aldri. En utløpt medarbeider tas ut av en målgruppe med andre igjen, og aktiviteten kan endres etterpå. Som eneste i en målgruppe med fremtidige forekomster: etter avklaring 4 (anbefalt: tom målgruppe, synlig bare for eier og lokal administrator, og en vanlig endring godtar fortsatt ikke en tom liste) |
 | OPP-07 | Utenfor ryddingen gjelder vernene som før: loggene, tidligere dager, periodene og vaktandelen kan ikke endres, også når en klient setter en hvilken som helst innstilling; i ryddingen slipper de bare gjennom rader før grensen. Registreringer, endringer og varsler fra grensen og fremover i samme transaksjon loggføres og varsles som før |
 | OPP-08 | Ingen rettigheter for `anon`, `authenticated` eller `service_role`; svaret har bare antall |
-| OPP-09 | Kontrollen og vaktposten: grønn før de 30 dagene, rød innenfor dem når aktiveringen er av, grønn når den er på og ingenting står igjen |
+| OPP-09 | Kontrollen og vaktposten: grønn før de 30 dagene, rød innenfor dem når aktiveringen er av, grønn når den er på og ingenting utløpt står igjen; rader som står med en dokumentert grunn, telles for seg og gjør den ikke rød |
 | OPP-10 | Publisering og tilbaketrekking virker etter en rydding |
 | OPP-11 | Ingen andre fagmiljøer påvirkes av grenser regnet for ett (grensene er felles, men testen har fagmiljøer på begge sider) |
 | OPP-12 | Det som skal stå, står: regelversjonene registreringene viser til, med `lagret_av` nullet etter logggrensen; aktive aktiviteter med eier og målgruppe; en serie som fortsetter. Ingen utløpt personkobling står uten en av grunnene i §3.1 |
@@ -244,5 +269,13 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
    uttrykkelig. **Anbefaling:** som loggene, nullet etter 12 måneder, mens
    regelinnholdet og kladden står. Tas med bare etter Peders ja; ellers står
    de som i dag.
-4. **Trinn B** krever bare at slettingen er planlagt (personal-pilot.md §2.4,
+4. **En tidligere medarbeider som eneste i målgruppen** til en aktivitet med
+   forekomster fra grensen og fremover (for eksempel en serie uten slutt).
+   Å la medarbeiderraden og kontokoblingen stå ville vært en ny
+   oppbevaringsregel. **Anbefaling:** koblingen slettes etter 24 måneder som
+   ellers, og målgruppen blir tom, så aktiviteten bare ses av eieren og den
+   lokale administratoren (§3.1). Vil virksomheten heller beholde koblingen,
+   må det begrunnes og godkjennes særskilt. Til avklaringen er gjort, står
+   slike rader og telles for seg (§3.4).
+5. **Trinn B** krever bare at slettingen er planlagt (personal-pilot.md §2.4,
    punkt 3). Denne planen oppfyller det når den er slått sammen.
