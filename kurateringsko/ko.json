@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T22:40:10.728Z",
+  "oppdatert_kl": "2026-12-07T23:02:09.536Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 103,
   "stoffer": {
@@ -7121,7 +7121,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-07T22:40:10.728Z",
+          "kl": "2026-12-07T23:02:09.536Z",
           "kilde": "system"
         }
       ],
@@ -9257,7 +9257,7 @@
           }
         }
       },
-      "besvart_commit": "1420f51b83ce4703f5b53e9baa911b422253e2f1",
+      "besvart_commit": "faca1788508a3c2fade69f1116b2e0e77f01de39",
       "sist_brukt_kl": "2026-12-07T22:40:10.728Z"
     }
   }
