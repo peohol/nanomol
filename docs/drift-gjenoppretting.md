@@ -207,7 +207,8 @@ og hemmelighetene fra jobben i filer (hemmelighetsfila slettes når den er
 lest). GitHub-jobben viser den trygge loggen derfra og blir rød hvis kopien
 feiler. Endepunktet slipper bare inn nattjobben på `main` i miljøet `backup`
 (OIDC-token for kjøringen), og en kjøring ser og stopper bare sin egen
-maskin. Maskinen stoppes når kopien er ferdig, senest etter 85 minutter.
+maskin. Maskinen har ingen varig lagring og slettes når kopien er ferdig;
+stoppes den av tidsfristen på 85 minutter, forsvinner disken med den.
 `natt` tar aldri en kopi av produksjonen utenfor maskinen. Modus `stockholm`
 (for hånd i Actions) prøver maskinen uten produksjonsdata: oppsettet og
 kontrollen av lageret derfra.

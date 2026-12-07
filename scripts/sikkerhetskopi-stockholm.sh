@@ -43,7 +43,15 @@ oppsett() {
   npm ci --ignore-scripts --no-audit --no-fund
 }
 
+# Oppsettet kjøres i en egen prosess, så `set -e` gjelder der: kalt direkte
+# til venstre for `||` ville Bash sett bort fra `-e` i hele funksjonen, også i
+# kontrollen av fingeravtrykket.
+if [ "${1:-}" = "--oppsett" ]; then
+  oppsett
+  exit 0
+fi
+
 echo "Maskinen i Stockholm gjør klar verktøyene."
-oppsett > "$OPPSETT" 2>&1 || feilet
+if ! bash "$0" --oppsett > "$OPPSETT" 2>&1; then feilet; fi
 echo "Verktøyene er klare: $(age --version | head -n1) og $(pg_dump --version), Node $(node --version)."
 exec npm run -s sikkerhetskopi -- "$KOPI_JOBB"

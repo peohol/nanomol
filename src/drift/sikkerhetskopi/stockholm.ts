@@ -17,10 +17,11 @@
  *   { handling: 'start', jobb, hemmeligheter, referanse }  lager maskinen og starter jobben
  *                                         (`natt`, med referansen, eller `kontroll`)
  *   { handling: 'status', kommando, fra } loggen fra byte `fra`, og om kopien er ferdig
- *   { handling: 'stopp' }                 stopper maskinen (når GitHub-jobben gir opp)
+ *   { handling: 'stopp' }                 sletter maskinen (når GitHub-jobben gir opp)
  *
- * Når kopien er ferdig, stoppes maskinen i det samme statuskallet; ellers
- * stopper Vercel den etter `maksMinutter`.
+ * Maskinen har ingen varig lagring. Når kopien er ferdig, slettes den i det
+ * samme statuskallet; ellers stopper Vercel den etter `maksMinutter`, og
+ * disken forsvinner med den.
  */
 import { APIError, Sandbox } from '@vercel/sandbox'
 import { bearer, githubkrav, githubtoken, svar } from '../../server/tilgang.js'
@@ -35,7 +36,8 @@ export interface Maskin {
   /** Utgangskoden, eller `null` mens kommandoen kjører. */
   utgang(kommando: string): Promise<number | null>
   lesFil(sti: string): Promise<Uint8Array | null>
-  stopp(): Promise<void>
+  /** Sletter maskinen med disken; ingenting av den tas vare på. */
+  slett(): Promise<void>
 }
 
 export interface Maskiner {
@@ -56,7 +58,7 @@ function vercelMaskin(s: Sandbox): Maskin {
     start: async (kommando, miljo) => (await s.runCommand({ cmd: 'bash', args: ['-c', kommando], env: miljo, detached: true })).cmdId,
     utgang: async (kommando) => (await s.getCommand(kommando)).exitCode,
     lesFil: (sti) => s.readFileToBuffer({ path: sti }),
-    stopp: async () => void (await s.stop()),
+    slett: () => s.delete({ deleteOrphanSnapshots: true }),
   }
 }
 
@@ -71,6 +73,9 @@ export const vercelMaskiner: Maskiner = {
       resources: { vcpus: KJOREMILJO.vcpuer },
       timeout: KJOREMILJO.maksMinutter * 60_000,
       tags: { formal: 'sikkerhetskopi' },
+      // Uten varig lagring: disken, med den ukrypterte kopien under arbeid, tas aldri vare på,
+      // heller ikke når maskinen når tidsfristen eller stoppes.
+      persistent: false,
     })
     return vercelMaskin(s)
   },
@@ -146,7 +151,7 @@ export async function behandleKopijobb(
         const kommando = await maskin.start(KOMMANDOLINJE, { ...MASKINMILJO, KOPI_JOBB: jobb as string })
         return svar(200, { kommando })
       } catch (e) {
-        await maskin.stopp().catch(() => undefined)
+        await maskin.slett().catch(() => undefined)
         throw e
       }
     }
@@ -163,11 +168,11 @@ export async function behandleKopijobb(
       const logg = (await maskin.lesFil(KJOREMILJO.filer.logg)) ?? new Uint8Array()
       const del = loggdel(logg, fra, utgang !== null)
       const ferdig = utgang !== null && del.neste >= logg.length
-      if (ferdig) await maskin.stopp()
+      if (ferdig) await maskin.slett()
       return svar(200, { ferdig, utgang, logg: del.tekst, neste: del.neste })
     }
     if (handling === 'stopp') {
-      await (await maskiner.hent(kjoring.navn))?.stopp()
+      await (await maskiner.hent(kjoring.navn))?.slett()
       return svar(200, { stoppet: true })
     }
     return svar(400, { feil: 'Ukjent handling.' })

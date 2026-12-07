@@ -34,7 +34,8 @@ Nattjobben i GitHub ber appens endepunkt `/api/sikkerhetskopi` lage maskinen
 nattjobben på `main` i miljøet `backup`, med et OIDC-token GitHub utsteder
 for kjøringen; ingen ny nøkkel lagres. Maskinen henter koden fra den samme
 commiten, får nøklene i en fil bare kopijobben kan lese (og som den sletter),
-og stoppes når kopien er ferdig, senest etter 85 minutter.
+og slettes når kopien er ferdig. Den har ingen varig lagring, så disken
+forsvinner også om den stoppes av tidsfristen på 85 minutter.
 
 - **Avtalen:** Vercels databehandleravtale gjelder alle Vercels tjenester på
   Pro-planen, også maskinene (Vercel Sandbox har vært ordinært tilgjengelig

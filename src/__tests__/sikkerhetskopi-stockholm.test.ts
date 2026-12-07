@@ -92,7 +92,7 @@ function falskMaskin(logg = '', utgang: number | null = null) {
   const m = {
     filer: new Map<string, { innhold: string; modus: number }>(),
     startet: [] as { kommando: string; miljo: Record<string, string> }[],
-    stoppet: 0,
+    slettet: 0,
     logg,
     utgang,
   }
@@ -101,7 +101,7 @@ function falskMaskin(logg = '', utgang: number | null = null) {
     start: async (kommando, miljo) => (m.startet.push({ kommando, miljo }), 'kmd_1'),
     utgang: async () => m.utgang,
     lesFil: async (sti) => (sti === KJOREMILJO.filer.logg ? new TextEncoder().encode(m.logg) : null),
-    stopp: async () => void m.stoppet++,
+    slett: async () => void m.slettet++,
   }
   return { m, maskin }
 }
@@ -162,27 +162,27 @@ describe('endepunktet', () => {
     expect(m.startet[0]!.miljo.KOPI_JOBB).toBe('kontroll')
   })
 
-  it('stopper maskinen hvis kopien ikke kan startes', async () => {
+  it('sletter maskinen hvis kopien ikke kan startes', async () => {
     const { m, maskin } = falskMaskin()
     maskin.start = async () => {
       throw new Error('nei')
     }
     const r = await behandleKopijobb(kall({ handling: 'start', jobb: 'natt', hemmeligheter: {}, referanse: REFERANSE }), { maskiner: { lag: async () => maskin, hent: vi.fn() }, sjekk })
     expect(r.status).toBe(502)
-    expect(m.stoppet).toBe(1)
+    expect(m.slettet).toBe(1)
   })
 
-  it('gir loggen og stopper maskinen når kopien er ferdig, bare for kjøringens egen maskin', async () => {
+  it('gir loggen og sletter maskinen når kopien er ferdig, bare for kjøringens egen maskin', async () => {
     const { m, maskin } = falskMaskin('Verktøyene er klare.\nhal')
     const hent = vi.fn(async () => maskin)
     const status = async (fra: number) => (await behandleKopijobb(kall({ handling: 'status', kommando: 'kmd_1', fra }), { maskiner: { lag: vi.fn(), hent }, sjekk })).json()
 
     expect(await status(0)).toEqual({ ferdig: false, utgang: null, logg: 'Verktøyene er klare.\n', neste: 22 })
-    expect(m.stoppet).toBe(0)
+    expect(m.slettet).toBe(0)
     m.logg += 'v\n## Kopien\n'
     m.utgang = 0
     expect(await status(22)).toEqual({ ferdig: true, utgang: 0, logg: 'halv\n## Kopien\n', neste: 37 })
-    expect(m.stoppet).toBe(1)
+    expect(m.slettet).toBe(1)
     expect(hent).toHaveBeenCalledWith(NAVN)
   })
 
@@ -194,11 +194,11 @@ describe('endepunktet', () => {
     expect((await behandleKopijobb(kall({ handling: 'noe' }), { maskiner, sjekk })).status).toBe(400)
   })
 
-  it('stopper kjøringens maskin på forespørsel', async () => {
+  it('sletter kjøringens maskin på forespørsel', async () => {
     const { m, maskin } = falskMaskin()
     const r = await behandleKopijobb(kall({ handling: 'stopp' }), { maskiner: { lag: vi.fn(), hent: async () => maskin }, sjekk })
     expect(r.status).toBe(200)
-    expect(m.stoppet).toBe(1)
+    expect(m.slettet).toBe(1)
   })
 })
 
