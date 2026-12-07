@@ -23,7 +23,7 @@
  * Nettleseren nås bare gjennom `Enhetsavhengigheter`, så logikken kan prøves
  * uten en ekte nettleser.
  */
-import { utenGrunnlag } from '@delt/enhetsvarsel'
+import { utenGrunnlag } from '@delt/pushtjenester'
 import { AnnenKonto } from '../auth/annenkonto'
 
 /** Hvordan det står til med varslene på enheten. */
