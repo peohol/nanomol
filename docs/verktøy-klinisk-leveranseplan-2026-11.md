@@ -89,13 +89,13 @@ Start én **koordinatortråd** som oppretter/delegerer **reelle parallelle prosj
 - [ ] PR-en viser **hvilket konkret brukerforløp som nå fungerer** og hva som fremdeles er delvis/ikke støttet – før og etter.
 - [ ] Kilde, versjon/dato, avsnitt, norsk preparat/formulering og hver klinisk parameter er eksplisitt dokumentert. Ingen proprietær kildetekst.
 - [ ] Minst ett positivt syntetisk ende-til-ende-eksempel fra start til sluttmål, og relevante negative/grenseeksempler (feil dose, form, manglende bekreftelse, interaksjon, tilgjengelighet, utgått FEST og nødstopper).
-- [ ] Uavhengig **faglig kontroll fra ChatGPT** er innhentet for nøyaktig regelinnhold, avgrensning og klinisk resultat; eventuelle prinsipielle medisinske beslutninger løftes til Peder med én tydelig anbefaling og konsekvens.
+- [ ] Uavhengig **faglig kontroll fra PR-kontrolløren** (en tråd som ikke skrev regelen) er innhentet for nøyaktig regelinnhold, avgrensning og klinisk resultat; eventuelle prinsipielle medisinske beslutninger løftes til Peder med én tydelig anbefaling og konsekvens.
 - [ ] CI, bygg og relevante automatiske tester er grønne, og det er utført en reell gjennomgang av skjermbildet/planen for en vanlig norsk situasjon.
 - [ ] Ingen tidligere godkjent regel faller bort ved utilsiktet nytt fingeravtrykk eller endret register.
-- [ ] PR-en er merket **«Til ChatGPT-kontroll – ikke merge»** inntil ChatGPT har kontrollert siste head. **Claude skal ikke slå sammen PR-er uten denne kontrollen.**
+- [ ] PR-kontrolløren har kontrollert siste head ([prosjektansvar.md](prosjektansvar.md) §6). **Arbeidstråden slår aldri sammen PR-er, og ingen PR slås sammen uten denne kontrollen.**
 - [ ] Koordinator oppdaterer denne ene statusoversikten ved godkjent merge og viser faktisk klinisk gevinst, ikke bare antall PR-er.
 
-For rene tekniske endringer er klinisk substanskontroll ikke nødvendig, men ChatGPT skal fortsatt kontrollere PR-ene før merge slik prosjektet tidligere har bestemt.
+For rene tekniske endringer er klinisk substanskontroll ikke nødvendig, men hver PR skal fortsatt ha uavhengig PR-kontroll før merge: av PR-kontrolløren i Claude-prosjektet etter [pr-kontrollstandard.md](pr-kontrollstandard.md), eller av ChatGPT så lenge overgangsregelen i [prosjektansvar.md](prosjektansvar.md) §10 sier det.
 
 ## 8. Måling, prioritering og ferdigmelding
 
@@ -113,14 +113,14 @@ Bruk både full dekningsnevner (inkludert dagens 23/506/1 122) **og** en separat
 
 **Ferdigmelding av første nyttige leveranse:** K1–K4 har oppfylt målbare, klinisk vurderte eksempler, og de er prøvd gjennom appen. **Ferdigmelding av prosjektets opprinnelige brede ambisjon:** vesentlig bredere dokumentert dekning, beslutning om rettigheter og eksplisitt oversikt over legitimt ikke-støttede kombinasjoner. Ingen av disse ferdigmeldingene kan gjøres på grunnlag av CI, kildearkiv eller PR-antall alene.
 
-**Hvem gjør hva:** Claude Code utfører undersøkelser, kode, tester, integrasjon, kjøringer og PR-er. ChatGPT gjennomfører uavhengige kliniske kontroller og PR-kontroller **når brukeren ber om det**; den kjører ikke fortløpende i bakgrunnen. Peder trenger bare å ta stilling til reelle prinsipielle kliniske valg, rettighets-/avtalespørsmål og beslutning om åpning for ordinære brukere. Ingen nye betalte tjenester forutsettes.
+**Hvem gjør hva:** Claude Code utfører undersøkelser, kode, tester, integrasjon, kjøringer og PR-er. ChatGPT gjennomfører uavhengige kliniske kontroller **når brukeren ber om det**; den kjører ikke fortløpende i bakgrunnen. PR-kontrollen følger [prosjektansvar.md](prosjektansvar.md) §6 og overgangsregelen i §10. Peder trenger bare å ta stilling til reelle prinsipielle kliniske valg, rettighets-/avtalespørsmål og beslutning om åpning for ordinære brukere. Ingen nye betalte tjenester forutsettes.
 
 ## 9. Startordre
 
 1. Koordinator: les eksisterende dokumenter og regelfiler; etabler ett kort K0-nullpunkt med konkrete normale kasus; marker utviklingsplanens foreldede «neste oppdrag» som erstattet. Ikke bruk første leveranse på en ny overvåkings-/administrasjonsløsning.
 2. Start samtidig rettighets-/kildespor, K1, K2, K3, K4 og felles motor/visning/QA som uavhengige arbeidstråder, med eksplisitt fileierskap.
 3. Velg den **første brukbare vertikale leveransen** for hvert verktøy og produser en klinisk sammenhengende PR så snart kilder og norske styrker er kontrollert. **Ikke vent** på at hele kildetabellen er behandlet.
-4. Be om ChatGPT-kontroll på hver PR før merge. Når én leveranse er godkjent, fortsett med neste avgrensede kliniske område og oppdater dekningsmålingen.
+4. Uavhengig PR-kontroll på hver PR før sammenslåing. Når én leveranse er godkjent, fortsett med neste avgrensede kliniske område og oppdater dekningsmålingen.
 
 ## 10. K0-nullpunkt 03.11.2026
 
@@ -181,7 +181,7 @@ Kolonnene «I dag» og «Kjent hindring» viser status ved nullpunktet og, der e
 
 **Versjon og rekkefølge:** hver PR får versjonsnummeret sitt fra koordinatoren når den er klar til kontroll, og koordinatoren nummererer om når merge-rekkefølgen endres. Rekkefølgen er avhengighetsstyrt: G sine motorendringer før reglene som bruker dem (K4 etter tillegg i motoren), ellers den PR-en ChatGPT godkjenner først. Hver PR skriver sin egen føring i endringsloggen med det tildelte nummeret. Bare koordinatoren redigerer denne planen og utviklingsplanen, og fører faktiske leveranser her etter godkjent merge.
 
-**Leveranse-PR-er og planlagt rekkefølge** (oppdateres av koordinatoren; alle merket «Til ChatGPT-kontroll – ikke merge»):
+**Leveranse-PR-er og planlagt rekkefølge** (oppdateres av koordinatoren; alle til uavhengig PR-kontroll):
 
 | Rekkefølge | PR | Spor | Versjon | Avhenger av | Status |
 | --- | --- | --- | --- | --- | --- |

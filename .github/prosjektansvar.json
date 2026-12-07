@@ -29,6 +29,9 @@
       "sperrer": true
     }
   },
+  "ansvarligPaPr": [
+    "Til ChatGPT-kontroll – ikke merge"
+  ],
   "systemarkitekter": {
     "peohol": "Peder",
     "hagelien": "Max"

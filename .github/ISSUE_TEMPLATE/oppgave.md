@@ -17,6 +17,6 @@ about: En arbeidsoppgave med ett prosjekt og én ansvarlig systemarkitekt (docs/
 
 <!--
 Prosjekt: sett nøyaktig én prosjektetikett, ansvar:dev, ansvar:fag, ansvar:verktoy eller ansvar:personal, etter formålet.
-Ansvarlig: sett nøyaktig én assignee når en systemarkitekt tar oppgaven. Uten assignee er oppgaven ledig, og ingen begynner på den. Bare assignee-feltet teller, ikke navn i teksten.
+Ansvarlig: sett nøyaktig én assignee når en systemarkitekt tar oppgaven. Uten assignee er oppgaven ledig, og ingen begynner på den. Bare assignee-feltet teller, ikke navn i teksten, og PR-ene arver den ansvarlige herfra.
 Pause: etiketten status:pauset setter oppgaven på vent til Peder uttrykkelig ber om å gjenoppta den (docs/prosjektansvar.md §5).
 -->
