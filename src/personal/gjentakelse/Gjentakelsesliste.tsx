@@ -1,13 +1,15 @@
 /**
- * «Gjentakelser» i kalenderen (#701, A2, docs/personal-aktiviteter.md §9.3):
- * de gjentakende statusene som har datoer fra i dag, med regelen, innholdet
- * og datoene som er hoppet over, valgt bort eller endret for seg, og «Endre»
- * og «Stopp» for hele serien fra den neste datoen. Kollegaen ser sine egne,
- * planleggerne alle i fagmiljøet (avgjort på serveren). Vises bare med
- * funksjonen `personal-gjentakelser`.
+ * «Gjentakelser» i kalenderen (#701, #752, docs/personal-aktiviteter.md
+ * §9.3–9.4): en oversikt over de gjentakende statusene som har datoer fra i
+ * dag, med regelen, innholdet og datoene som er hoppet over, valgt bort eller
+ * endret for seg. «Åpne» viser den neste datoen i kalenderen med statusboblen,
+ * der serien endres og slettes som ellers; listen har ingen egen redigering.
+ * Kollegaen ser sine egne, planleggerne alle i fagmiljøet (avgjort på
+ * serveren). Vises bare med funksjonen `personal-gjentakelser`.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { formatDateNo, formatTime } from '@delt/personal/dates'
+import type { IsoDate } from '@delt/personal/types'
 import { rulesForDate } from '@delt/personal/rules'
 import { beskrivSerie, delenFor, erAktiv, heleFra, type Serieunntaksart, type Statusserie } from '@delt/personal/statusserier'
 import { Modallag } from '../../components/Modallag'
@@ -15,9 +17,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp } from '../kalender/deler'
 import { useKalender } from '../kalender/Kalenderdata'
 import { statusdef } from '../kalender/visning'
-import { Serieendring } from './Serieendring'
-import { useSerieoperasjon } from './serieoperasjon'
-import { gjentakbareStatuser, serieendring, useHarGjentakelser } from './Statusgjentakelse'
+import { useHarGjentakelser } from './serieredigeringskontekst'
 import { hentStatusserier } from './statusserieapi'
 import './gjentakelse.css'
 
@@ -28,8 +28,8 @@ const ART: Record<Serieunntaksart, string> = {
   endret: 'endret for seg',
 }
 
-/** Knappen i kalenderens filterlinje, og listen den åpner. */
-export function Gjentakelsesknapp() {
+/** Knappen i kalenderens filterlinje, og listen den åpner. `onApne` viser en forekomst i kalenderen med boblen. */
+export function Gjentakelsesknapp({ onApne }: { onApne: (medarbeider: string, dato: IsoDate) => void }) {
   const har = useHarGjentakelser()
   const { fagmiljo } = useKalender()
   const [apen, settApen] = useBevart(`gjentakelser/${fagmiljo}`, false)
@@ -39,19 +39,24 @@ export function Gjentakelsesknapp() {
       <button type="button" className="filterpille" aria-haspopup="dialog" onClick={() => settApen(true)}>
         <KIkon navn="gjenta" /> Gjentakelser
       </button>
-      {apen ? <Gjentakelsesliste onLukk={() => settApen(false)} /> : null}
+      {apen ? (
+        <Gjentakelsesliste
+          onLukk={() => settApen(false)}
+          onApne={(medarbeider, dato) => {
+            settApen(false)
+            onApne(medarbeider, dato)
+          }}
+        />
+      ) : null}
     </>
   )
 }
 
-type Arbeid = { t: 'endre'; id: string } | null
-
-export function Gjentakelsesliste({ onLukk }: { onLukk: () => void }) {
+export function Gjentakelsesliste({ onLukk, onApne }: { onLukk: () => void; onApne: (medarbeider: string, dato: IsoDate) => void }) {
   const k = useKalender()
   const { fagmiljo, today, state } = k
   const [serier, settSerier] = useState<Statusserie[] | null>(null)
   const [feil, settFeil] = useState<string | null>(null)
-  const [arbeid, settArbeid] = useBevart<Arbeid>(`gjentakelser/${fagmiljo}/arbeid`, null)
 
   const hent = useCallback(() => {
     let aktiv = true
@@ -72,15 +77,8 @@ export function Gjentakelsesliste({ onLukk }: { onLukk: () => void }) {
     if (k.endringsklokke) hent()
   }, [k.endringsklokke]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const op = useSerieoperasjon(`gjentakelser/${fagmiljo}`, () => {
-    settArbeid(null)
-    hent()
-  })
   const navn = (id: string) => state.people.find((p) => p.id === id)?.name ?? 'Tidligere medarbeider'
   const sortert = (serier ?? []).slice().sort((a, b) => navn(a.medarbeider).localeCompare(navn(b.medarbeider), 'nb') || heleFra(a, today).localeCompare(heleFra(b, today)))
-  const endres = arbeid ? sortert.find((s) => s.id === arbeid.id) : undefined
-  const endresFra = endres ? heleFra(endres, today) : undefined
-  const grunn = endres && endresFra ? delenFor(endres.deler, endresFra) : undefined
 
   return (
     <Modallag apen bred tittel="Gjentakelser" ikon="kalender" onLukk={onLukk}>
@@ -123,11 +121,8 @@ export function Gjentakelsesliste({ onLukk }: { onLukk: () => void }) {
                   ) : null}
                 </div>
                 <div className="gjentakelser__knapper">
-                  <Knapp variant="subtle" disabled={op.opptatt} onClick={() => settArbeid({ t: 'endre', id: s.id })}>
-                    Endre
-                  </Knapp>
-                  <Knapp variant="subtle" disabled={op.opptatt} onClick={() => void op.utfor(serieendring(s, fra, null))}>
-                    Stopp
+                  <Knapp variant="subtle" onClick={() => onApne(s.medarbeider, fra)} aria-label={`Åpne ${navn(s.medarbeider)} ${formatDateNo(fra)}`}>
+                    Åpne
                   </Knapp>
                 </div>
               </li>
@@ -135,21 +130,6 @@ export function Gjentakelsesliste({ onLukk }: { onLukk: () => void }) {
           })}
         </ul>
       )}
-      {endres && endresFra && grunn ? (
-        <Serieendring
-          apen
-          navn={`liste/${endres.id}/${endresFra}`}
-          fra={endresFra}
-          innhold={grunn}
-          regel={grunn.regel}
-          anker={grunn.anker}
-          statuser={gjentakbareStatuser(rulesForDate(state, endresFra, today))}
-          opptatt={op.opptatt}
-          onLukk={() => settArbeid(null)}
-          onLagre={(x) => void op.utfor(serieendring(endres, endresFra, x))}
-        />
-      ) : null}
-      {op.vindu}
     </Modallag>
   )
 }

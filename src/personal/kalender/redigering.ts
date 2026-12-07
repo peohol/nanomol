@@ -41,7 +41,9 @@ import {
   type SetPlan,
   type Violation,
 } from '@delt/personal/rules'
+import { kanGjentas } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
+import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from './Kalenderdata'
 import { endringsmelding } from './meldingstekst'
 import { useRett } from './rett'
@@ -97,6 +99,32 @@ export function useLagring() {
   return { rett, lagre, kjor, fjern }
 }
 
+/**
+ * En endring av én celle utenfor boblen, med de samme kontrollene og navnene
+ * i angrelisten: «Bare denne» for en gjentakende status (#752), valgt etter
+ * at endringen ble gjort i boblen. Gir årsaken når den ikke kan lagres.
+ */
+export function useCelleendring() {
+  const { state, today } = useKalender()
+  const { rett, lagre, kjor, fjern } = useLagring()
+  const hvor = (e: CalendarEntry) => hvorFor(personById(state, e.personId)?.name, e.date)
+  const settStatus = (entry: CalendarEntry, statusId: string): string | null =>
+    kjor(() => {
+      const statuser = statusIndex(rulesForDate(state, entry.date, today))
+      const r = setStatus(state, rett.domeneRolle, statusChangeDraft(state, { personId: entry.personId, date: entry.date }, statusId), { today })
+      if (r.plan.violations.length) return brudd(r.plan.violations)
+      if (r.plan.takesOver) return 'Statusen er allerede tildelt en annen.'
+      return lagre(`${statuser.get(entry.statusId)?.name ?? 'Status'} byttet til ${statuser.get(statusId)?.name ?? 'Status'} for ${hvor(entry)}`, r)
+    })
+  const endreDetaljer = (entry: CalendarEntry, d: { note?: string; time?: TimeRange | null }, navn: string): string | null =>
+    kjor(() => {
+      const r = updateDetails(state, rett.domeneRolle, entry.id, d, today)
+      if (!r.applied) return brudd(r.plan.violations)
+      return lagre(`${navn} for ${hvor(entry)}`, r)
+    })
+  return { settStatus, endreDetaljer, fjern }
+}
+
 // --- Statusboblen ----------------------------------------------------------------------------
 
 /** Et statusvalg i boblen: valgt, eller hvorfor det ikke kan velges her. */
@@ -130,6 +158,7 @@ export interface Overtakelse {
 export function useStatusredigering(personId: string, dag: IsoDate) {
   const { state, role, today } = useKalender()
   const { rett, lagre, kjor, fjern: fjernEntry } = useLagring()
+  const serie = useSerieredigering()
   const person: Person | undefined = personAt(state, personId, dag, today) ?? personById(state, personId)
   const rules = rulesForDate(state, dag, today)
   const statuses = statusIndex(rules)
@@ -169,8 +198,16 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     [state, rules, entry, rett, kanRedigere, sperre], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
-  /** Fjerner statusen; gir årsaken når den ikke kan fjernes, og står da i boblen. */
+  /**
+   * Fjerner statusen; gir årsaken når den ikke kan fjernes, og står da i
+   * boblen. En gjentakende status spør først om omfanget (#752).
+   */
   const fjern = (): string | null => {
+    if (entry && serie.gjelder(entry) && !sperre) {
+      settMelding(null)
+      serie.spor({ entry, handling: 'slette' })
+      return null
+    }
     const tekst = entry ? fjernEntry(entry) : null
     settMelding(tekst)
     return tekst
@@ -180,6 +217,13 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     settOvertar(null)
     if (sperre) return settMelding(sperre)
     if (entry?.statusId === s.id) return void fjern()
+    // En gjentakende status til en annen som kan gjentas: omfanget velges først (#752). En vakt gjelder bare denne datoen.
+    if (entry && serie.gjelder(entry) && kanGjentas(rules, s.id)) {
+      const h = hindring(s)
+      if (h) return settMelding(`${s.name} kan ikke velges: ${h}`)
+      settMelding(null)
+      return serie.spor({ entry, handling: 'endre', endring: { status: s.id } })
+    }
     settMelding(
       kjor(() => {
         const draft = statusChangeDraft(state, cell, s.id)
@@ -281,6 +325,7 @@ const tilFelt = (m: number | undefined) => (m === undefined ? '' : formatTime(m)
 export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
   const { state, today } = useKalender()
   const { rett, lagre, kjor } = useLagring()
+  const serie = useSerieredigering()
   const entry = entryAt(state, personId, dag)
   const [merknad, settMerknadRaa] = useState(entry?.note ?? '')
   const [heleDagen, settHeleDagenRaa] = useState(!entry?.time)
@@ -349,18 +394,33 @@ export function useDetaljer(personId: string, dag: IsoDate, hvor: string) {
       naa.statusId !== for_.statusId ||
       (skitten.current.merknad && (naa.note ?? '') !== (for_.note ?? '')) ||
       (skitten.current.tid && (naa.time?.start !== for_.time?.start || naa.time?.end !== for_.time?.end))
+    /** Feltene viser det som står i cellen nå. */
+    const visLagret = () => {
+      const e = entryAt(live.current.state, personId, dag)
+      settMerknadRaa(e?.note ?? '')
+      settHeleDagenRaa(!e?.time)
+      settTidRaa({ fra: tilFelt(e?.time?.start), til: tilFelt(e?.time?.end) })
+    }
     if (endretImens) {
       skitten.current = { merknad: false, tid: false }
       grunnlag.current = null
-      settMerknadRaa(naa.note ?? '')
-      settHeleDagenRaa(!naa.time)
-      settTidRaa({ fra: tilFelt(naa.time?.start), til: tilFelt(naa.time?.end) })
+      visLagret()
       settFeil('Cellen ble endret mens du skrev, så endringen er ikke lagret.')
       return
     }
     const { d, deler } = endret(naa, hel)
     grunnlag.current = null
     if (!deler.length) return
+    // En gjentakende status: omfanget velges én gang for hele endringen, og ingenting lagres før det (#752).
+    // Feltene viser det brukeren skrev til valget er gjort, og det som står, når det avbrytes.
+    if (serie.gjelder(for_)) {
+      settFeil(null)
+      serie.spor(
+        { entry: for_, handling: 'endre', endring: { ...(d.note !== undefined ? { merknad: d.note || null } : {}), ...(d.time !== undefined ? { tid: d.time } : {}) } },
+        { onAvbryt: visLagret },
+      )
+      return
+    }
     // Regnet ut fra det utkastet bygger på, og sendt med revisjonen da.
     const tekst = kjor(() => {
       const r = updateDetails(g.state, rett.domeneRolle, for_.id, d, today)

@@ -16,7 +16,7 @@ import { bareSiste, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, t
 import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
-import { Knapp } from '../kalender/deler'
+import { KIkon, Knapp } from '../kalender/deler'
 import { Datofelt } from '../Datofelt'
 import { Segmentvalg } from '../Segmentvalg'
 import { forhandsvalg, sammeRegel, utkastFra, vurder, type Gjentautkast } from './utkast'
@@ -237,13 +237,15 @@ export interface GjentavelgerProps {
   regelStart?: IsoDate
   onEndre: (regel: Gjentakelse | null) => void
   disabled?: boolean
+  /** Bare ikonet foran listen (navnet for skjermlesere), som i statusboblen (#752). */
+  kompakt?: boolean
 }
 
 /**
  * Nedtrekkslisten «Gjenta» med hurtigvalgene for startdatoen og «Tilpasset …».
  * En regel som ikke er et hurtigvalg, står som eget valg med oppsummeringen.
  */
-export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled }: GjentavelgerProps) {
+export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled, kompakt }: GjentavelgerProps) {
   const id = useId()
   // Åpen dialog tas vare på ved en oppdatering av appen, som utkastet i den.
   const [tilpasset, settTilpasset] = useBevart(`gjenta/${navn}/tilpasset`, false)
@@ -251,10 +253,11 @@ export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, 
   const treff = valg.find((v) => sammeRegel(v.regel, regel))
   const egen = !treff && regel ? vurder(regelStart, utkastFra(regelStart, regel)) : null
   return (
-    <div className="felt gjenta__velger">
-      <label className="felt__merkelapp" htmlFor={`${id}-gjenta`}>
+    <div className={kompakt ? 'gjenta__velger gjenta__velger--kompakt' : 'felt gjenta__velger'}>
+      <label className={kompakt ? 'kun-skjermleser' : 'felt__merkelapp'} htmlFor={`${id}-gjenta`}>
         Gjenta
       </label>
+      {kompakt ? <KIkon navn="gjenta" /> : null}
       <select
         id={`${id}-gjenta`}
         className="felt__inndata"

@@ -534,9 +534,14 @@ aktiviteter.
   **Denne og alle fremtidige:** delen som gjelder datoen, slutter dagen
   før, og serien får det nye innholdet derfra. Med den samme regelen
   beholder hver del fra datoen sin regel og sitt anker, så takten,
-  antallet som er igjen, og unntakene står; en ny regel telles fra
-  datoen og slår de senere delene sammen. **Hele serien:** det samme fra
-  den første forekomsten serien har fra i dag. En stoppdato fra før står.
+  antallet som er igjen, unntakene og en stoppdato står; en ny regel
+  telles fra datoen, slår de senere delene sammen og slutter der regelen
+  selv slutter (#752: den erstatter en stoppdato fra før, så en serie som
+  er avsluttet, kan forlenges). **Hele serien:** det samme fra den første
+  forekomsten serien har fra i dag. Fra en forekomst endres bare feltene
+  brukeren endret (`Serieendring`: status, klokkeslett, merknad), i hver
+  del for seg, så en endret merknad alene ikke rører statusen, klokkeslettet,
+  takten eller antallet.
 - **Ingen serieendring rører en dato før i dag** i fagmiljøets tidssone:
   delene og forekomstene før står som historikk, også ved «Hele serien»,
   og dialogen sier det. En enkelt tidligere forekomst endres bare etter
@@ -614,12 +619,28 @@ aktiviteter.
   brukeren så (`PT409` ellers) og det samme innholdet, som serien husker
   så angre og gjør om ikke trenger å nevne den, eller en rad serien selv
   løsrev og får tilbake ved angre og gjør om.
+- **Den første forekomsten (#752, revidert 7.12.2026):** når en status gjøres
+  gjentakende, blir registreringen en vanlig første forekomst. En
+  uttrykkelig endring eller sletting av «Denne og alle fremtidige» eller
+  «Hele serien» gjelder den på lik linje med de andre, innenfor de samme
+  rettighetene, historikksperrene og låsene (en låst forekomst løsrives og
+  står, og ingenting før i dag endres). «Hele serien» sletter alle
+  forekomstene fra den første datoen fra i dag, også den første når den
+  ligger der; «Denne og alle fremtidige» lar de tidligere stå. Angre av
+  opprettelsen er noe annet: den sender `kilde` `{dato, frigi: true}`, og
+  forekomsten på den datoen gis tilbake som den vanlige enkeltstatusen den
+  var (også etter at en sletting av serien er angret), og gjør om tar den
+  igjen. Serier som fantes før, får den samme behandlingen så lenge den
+  første forekomsten fortsatt er knyttet til serien; en registrering som
+  alt er løsrevet, tas ikke inn igjen, og migrasjonen
+  (`20261207130000_personal_forste_forekomst.sql`) endrer bare funksjonene,
+  ingen registreringer.
 - **Hver forekomst endres som en vanlig celle** (§6.2 og §8.4 i
   personal.md), så det synlige resultatet aldri avhenger av et skjult
   vaktfritak: den som stemmer, står (raden, revisjonen og fritaket); den
   samme statusen med ny tid eller merknad endres der den står og beholder
   fritaket; en annen status eller en dato serien ikke lenger har, fjerner
-  forekomsten, også med fritak. En låst forekomst og kilden løsrives og
+  forekomsten, også med fritak. En låst forekomst løsrives og
   står (`endret`), og det gjør også en forekomst serien ikke lenger kan
   endre etter dagens oppsett: en status som nå fordeles (en vakt),
   kollegaens egne sperrer, eller en ny tid eller merknad som bryter
@@ -676,10 +697,11 @@ aktiviteter.
   måneder), også i bildene av unntakene som står igjen, og revisjonssporet
   før logggrensen (12 måneder, personal-pilot.md §1.11); seriens revisjon
   endres ikke av ryddingen.
-- **Brukerflaten:** «Gjenta …», «Endre gjentakelsen» (status, klokkeslett,
-  merknad og regel) og «Stopp» i statusboblen, og listen «Gjentakelser» i
-  kalenderens filterlinje med regelen, den neste datoen og unntakene, og
-  «Endre» og «Stopp» for hele serien.
+- **Brukerflaten (#752):** en forekomst endres og slettes i statusboblen
+  som andre statuser, med det samme omfangsvalget, se §11. Regelen står i
+  et kompakt «Gjenta»-felt i boblen. Listen «Gjentakelser» i kalenderens
+  filterlinje er en oversikt med regelen, den neste datoen og unntakene, og
+  «Åpne» viser den neste datoen i kalenderen med boblen.
 
 ### 9.5 Aktivitetsmodellen (B1)
 
@@ -1165,3 +1187,51 @@ vises med funksjonene under utprøving. Nettleserforløpene ligger i
 hvert sitt skript i `src/__tests__/qa/` og bruker bare syntetiske
 medarbeidere i det lokale testmiljøet. Ingen PR endrer
 funksjonsaktiveringen, fortolkningen eller gruppeintegrasjonen.
+
+## 11. Vanlig redigering av gjentakende statuser (#752)
+
+Bestilt 7.12.2026 etter den praktiske produktaksepten (#690), med Peders
+tilslutning og tilleggsbestillingen om den første forekomsten (§9.4).
+Mønsteret er vanlige kalendere: færre knapper og ingen egen
+serieredigering ved siden av den vanlige.
+
+- **Statusboblen er den eneste redigeringen.** De egne knappene «Gjenta …»,
+  «Endre gjentakelsen» og «Stopp» og dialogen for serieendring er borte.
+  En forekomst endres med statusvalgene, merknaden og klokkeslettet og
+  slettes med Slett (og dobbeltklikk i visningene), som andre statuser.
+- **Omfanget spørres én gang ved en reell endring**, ikke for hvert
+  tastetrykk: et statusvalg, Slett, merknaden og klokkeslettet når feltet
+  forlates eller med Enter (og når boblen lukkes), og et nytt valg i
+  «Gjenta». Valgene er «Bare denne», «Denne og alle fremtidige» og «Hele
+  serien», der det er lov (`statusomfang` i `_delt/personal/statusserier.ts`):
+  «Bare denne» står først og er valgt; ingenting lagres før omfanget er
+  valgt, og Avbryt endrer ingenting (feltene viser igjen det som står).
+  Hvert valg sier hvilke datoer det gjelder. På den første datoen fra i dag
+  står bare «Hele serien», som er det samme.
+- **Bare denne datoen, uten spørsmål:** en ny status som ikke kan gjentas
+  (en vakt), og en dato før i dag; ellers som en enkeltstatus.
+- **«Gjenta»-feltet** er én nedtrekksliste med regelen forekomsten har
+  (med seriens stoppdato som slutt, `gjeldendeRegel`), hurtigvalgene og
+  «Tilpasset …» med sluttdato eller antall. For en enkelt status gjør et
+  valg den gjentakende (den blir den første forekomsten). For en forekomst
+  er et annet valg en ny regel, som aldri gjelder bare én dato; «Gjentas
+  ikke» lar forekomsten (eller den første datoen ved «Hele serien») stå og
+  fjerner de senere, og er noe annet enn Slett.
+- **Gjennomføringen:** «Bare denne» er en vanlig endring av cellen, lagret
+  bare når cellen fortsatt er slik den var; de andre er en seriekommando med
+  bare de endrede feltene mot revisjonen serien hadde da valget ble vist,
+  med konfliktene før lagring og angre og gjør om (§9.3–9.4). Valget står
+  over kalenderen (`SerieredigeringProvider`), så det blir stående når
+  boblen lukkes, og tas vare på ved en oppdatering av appen.
+- **Listen «Gjentakelser»** er en oversikt; «Åpne» viser den neste datoen i
+  dagsvisningen med boblen, uten å endre den valgte visningen.
+- **Uendret:** flytting og flervalg gjelder bare cellene de rører («Bare
+  denne»), rettighetene, historikken, låsene, unntakene, personvernet og
+  skjermingen (`personal-gjentakelser`) som før. Trinn B aktiveres ikke.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-GJT-UX-02 | Forekomst: status, merknad alene, fjernet merknad, klokkeslett, regel, «Gjentas ikke» og Slett med alle lovlige omfang; Avbryt lagrer ingenting; én spørsmål per reell endring; vakt og tidligere dato bare denne datoen. Merknad alene bevarer status, klokkeslett, takt og antall i hver del. |
+| A-GJT-UX-03 | Første forekomst: «Hele serien» sletter og endrer den, også fra en senere forekomst; «Denne og alle fremtidige» lar den stå; løsrevet, låst og tidligere første forekomst står; angre av opprettelsen gir enkeltstatusen tilbake, også etter angret sletting, og gjør om tar den igjen. Negative prøver for kollega og annet fagmiljø. |
+| A-GJT-UX-04 | Samme boble og omfangsvalg i dag, uke, måned, år og på mobil; listen «Gjentakelser» åpner den samme redigeringen og har ingen egen. |
+

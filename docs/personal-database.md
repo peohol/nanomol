@@ -1046,7 +1046,11 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   vanlige celler: den som stemmer, står (samme rad, revisjon og fritak);
   den samme statusen med ny tid eller merknad endres der den står og
   beholder fritaket; en annen status eller en dato serien ikke lenger har,
-  fjerner forekomsten, også med fritak. En låst forekomst og kilden
+  fjerner forekomsten, også med fritak. Den første forekomsten (kilden) er
+  en forekomst som de andre (#752,
+  `20261207130000_personal_forste_forekomst.sql`); bare angre av
+  opprettelsen (`kilde` `{dato, frigi: true}`) gir den tilbake som vanlig
+  registrering. En låst forekomst
   løsrives (`endret`), og det gjør også en forekomst serien ikke lenger
   kan endre etter dagens oppsett (`personal.serie_kan_ikke_endre`): en
   status som nå fordeles (en vakt), kollegaens egne sperrer, eller en ny
@@ -1106,11 +1110,13 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 - **Hva som kan gjentas** (`personal.kan_gjentas`, som `kanGjentas`):
   aktive statuser uten bemanning i oppsettet, ikke «én per dag» og ikke
   fremhevet. Aldri vakter, lås eller administrativt fritak.
-- **Appen** (`src/personal/gjentakelse/`): «Gjenta …», «Endre
-  gjentakelsen» (`Serieendring.tsx`: status, klokkeslett, merknad og regel)
-  og «Stopp» i statusboblen, listen «Gjentakelser» i filterlinjen
+- **Appen** (`src/personal/gjentakelse/`, #752): «Gjenta»-feltet i
+  statusboblen (`Statusgjentakelse.tsx`), vanlig redigering og sletting av
+  en forekomst med valget av omfang (`Serieredigering.tsx`, med bare de
+  endrede feltene, `endreFra`), oversikten «Gjentakelser» i filterlinjen
   (`Gjentakelsesliste.tsx`), og `useSerieoperasjon` med alle konfliktene
-  og angre og gjør om (`leggTilSteg` i `Kalenderdata.tsx`).
+  og angre og gjør om (`leggTilSteg` i `Kalenderdata.tsx`); se
+  personal-aktiviteter.md §11.
 - **Prøvene**: `statusserier.db.test.ts` (opptak og kilde, konflikter,
   «Bare denne» og gjenopprettingen, angre og gjør om med unntakene, deler
   med takt og antall, historiske deler, fritak og lås, utvidelse og

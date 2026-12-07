@@ -33,10 +33,16 @@ export interface Seriekommando {
 
 const antallDatoer = (n: number) => (n === 1 ? 'Én dato' : `${n} datoer`)
 
-/** Tilstanden en kommando gir serien, og som angre eller gjør om setter tilbake: delene og unntakene fra i dag. */
+/**
+ * Tilstanden en kommando gir serien, og som angre eller gjør om setter
+ * tilbake: delene og unntakene fra i dag, og for tilstanden før en ny serie
+ * kilden som gis tilbake (`frigi`), så angre av opprettelsen gir
+ * enkeltstatusen tilbake i stedet for å slette den (#752).
+ */
 interface Serietilstand {
   deler: Seriedel[]
   unntak: Unntaksvalg[]
+  kilde?: Seriekilde
 }
 
 /**
@@ -46,9 +52,9 @@ interface Serietilstand {
  */
 function motsteg(fagmiljo: string, iDag: IsoDate, s: Pick<Statusserie, 'id' | 'revisjon'>, mal: Serietilstand, motsatt: Serietilstand): Motsteg {
   return async () => {
-    const r = await settDelerUtenKonflikter(fagmiljo, s, mal.deler, mal.unntak)
+    const r = await settDelerUtenKonflikter(fagmiljo, s, mal.deler, mal.unntak, mal.kilde)
     return {
-      motsteg: motsteg(fagmiljo, iDag, r.serie, motsatt, { deler: r.serie.deler, unntak: unntaksvalg(r.serie) }),
+      motsteg: motsteg(fagmiljo, iDag, r.serie, motsatt, { deler: r.serie.deler, unntak: unntaksvalg(r.serie), ...(mal.kilde ? { kilde: mal.kilde } : {}) }),
       fra: iDag,
       til: addDays(iDag, SERIEHORISONT_DAGER),
       ...(r.utelatt.length ? { melding: `${antallDatoer(r.utelatt.length)} var opptatt og er hoppet over.` } : {}),
@@ -84,10 +90,11 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
         : await lagreStatusserie(k.fagmiljo, c.medarbeider, c.deler, c.kilde, utelat)
       if (!ny) throw new Error('Gjentakelsen kunne ikke leses. Last siden på nytt.')
       settVentende(null)
-      const nr = k.leggTilSteg(
-        c.label,
-        motsteg(k.fagmiljo, k.today, ny, { deler: c.serie?.deler ?? [], unntak: unntaksvalg(c.serie) }, { deler: ny.deler, unntak: unntaksvalg(ny) }),
-      )
+      // Før en ny serie var det ingenting, bortsett fra registreringen den ble laget fra: den gis tilbake.
+      const for_: Serietilstand = c.serie
+        ? { deler: c.serie.deler, unntak: unntaksvalg(c.serie) }
+        : { deler: [], unntak: [], ...(c.kilde ? { kilde: { dato: c.kilde.dato, frigi: true } } : {}) }
+      const nr = k.leggTilSteg(c.label, motsteg(k.fagmiljo, k.today, ny, for_, { deler: ny.deler, unntak: unntaksvalg(ny) }))
       k.notify(utelat.length ? `${c.ferdig} ${antallDatoer(utelat.length)} er hoppet over.` : c.ferdig, 'success', nr)
       void k.hentPaNytt(k.today, addDays(k.today, SERIEHORISONT_DAGER))
       onFerdig?.(ny)

@@ -1,5 +1,6 @@
 import { addDays, formatDateNo } from './dates.ts';
 import { beskrivGjentakelse, nesteForekomst, type Gjentakelse } from './gjentakelse.ts';
+import type { Endringsomfang } from './aktiviteter.ts';
 import type { IsoDate, RuleSet, TimeRange } from './types.ts';
 
 /**
@@ -114,25 +115,77 @@ export const erAktiv = (s: Pick<Statusserie, 'deler' | 'siste'>, iDag: IsoDate):
   (!s.siste || s.siste >= iDag) && delerFra(s.deler, iDag).length > 0;
 
 /**
- * Listen etter en endring fra og med `fra` («Denne og alle fremtidige», eller
- * «Hele serien» med `fra` fra `heleFra`). Delene før står. Fra `fra` gjelder
- * det nye innholdet for resten av serien, også der en senere del hadde et
- * annet. Uten en ny regel (eller med den samme som delen endringen bygger
- * på) beholder hver del fra datoen sin regel og sitt anker, så takten
- * (annenhver uke, den 15. hver måned) og antallet som er igjen, står; en ny
- * regel telles fra `fra` og gjelder resten av serien. Var serien stoppet ved
- * en dato, stopper den der fortsatt. `null` stopper serien fra `fra`.
+ * Det en endring fra en forekomst setter (#752): bare feltene brukeren har
+ * endret. Et felt som ikke er med, står som det er i hver del, så en endret
+ * merknad alene ikke rører statusen eller klokkeslettet i en senere del;
+ * `null` fjerner klokkeslettet (hele dagen) eller merknaden.
  */
-export function endreFra(deler: readonly Seriedel[], fra: IsoDate, ny: { innhold: Serieinnhold; regel?: Gjentakelse } | null): Seriedel[] {
+export interface Serieendring {
+  status?: string;
+  tid?: TimeRange | null;
+  merknad?: string | null;
+}
+
+/** Innholdet i en del med endringen. */
+export function medEndring(d: Serieinnhold, e: Serieendring = {}): Serieinnhold {
+  const tid = e.tid === undefined ? d.tid : e.tid;
+  const merknad = e.merknad === undefined ? d.merknad : e.merknad;
+  return seriensInnhold({ status: e.status ?? d.status, ...(tid ? { tid } : {}), ...(merknad ? { merknad } : {}) });
+}
+
+/**
+ * Listen etter en endring fra og med `fra` («Denne og alle fremtidige», eller
+ * «Hele serien» med `fra` fra `heleFra`). Delene før står. Fra `fra` får hver
+ * del endringen, og bare den: feltene som ikke endres, står i hver del. Uten
+ * en ny regel (eller med den samme som delen endringen bygger på) beholder
+ * hver del fra datoen sin regel og sitt anker, så takten (annenhver uke, den
+ * 15. hver måned), antallet som er igjen og en stoppdato står. En ny regel
+ * telles fra `fra`, gjelder resten av serien med innholdet delen hadde der
+ * (og endringen), og slutter der regelen selv slutter: den erstatter også en
+ * tidligere stoppdato. `null` stopper serien fra `fra`.
+ */
+export function endreFra(deler: readonly Seriedel[], fra: IsoDate, ny: { endring?: Serieendring; regel?: Gjentakelse } | null): Seriedel[] {
   const foer = deler.flatMap((d) => (d.fra >= fra ? [] : [{ ...d, til: d.til && d.til < fra ? d.til : addDays(fra, -1) }]));
   const grunn = delenFor(deler, fra);
   if (!ny || !grunn) return foer;
-  const innhold = seriensInnhold(ny.innhold);
   if (!ny.regel || sammeRegel(ny.regel, grunn.regel)) {
-    return [...foer, ...delerFra(deler, fra).map((d): Seriedel => ({ fra: d.fra, anker: d.anker, regel: d.regel, ...innhold, ...(d.til ? { til: d.til } : {}) }))];
+    return [
+      ...foer,
+      ...delerFra(deler, fra).map((d): Seriedel => ({ fra: d.fra, anker: d.anker, regel: d.regel, ...medEndring(d, ny.endring), ...(d.til ? { til: d.til } : {}) })),
+    ];
   }
-  const slutt = deler[deler.length - 1]?.til;
-  return [...foer, { fra, anker: fra, regel: ny.regel, ...innhold, ...(slutt && slutt >= fra ? { til: slutt } : {}) }];
+  return [...foer, { fra, anker: fra, regel: ny.regel, ...medEndring(grunn, ny.endring) }];
+}
+
+/**
+ * Regelen «Gjenta»-feltet viser for forekomsten `dato`: delens regel, telt
+ * fra ankeret, med seriens stoppdato som slutt når serien stopper før regelen
+ * selv gjør det (etter «Gjentas ikke» eller en sletting av de senere datoene).
+ * En annen regel enn denne er en ny regel (`endreFra`).
+ */
+export function gjeldendeRegel(s: Pick<Statusserie, 'deler'>, dato: IsoDate): { regel: Gjentakelse; anker: IsoDate } | undefined {
+  const d = delenFor(s.deler, dato);
+  if (!d) return undefined;
+  const stopp = s.deler[s.deler.length - 1]?.til;
+  const r = d.regel;
+  const stopperFor = !!stopp && (r.slutt.type === 'aldri' || (r.slutt.type === 'dato' && r.slutt.dato > stopp));
+  return { regel: stopperFor ? { ...r, slutt: { type: 'dato', dato: stopp } } : r, anker: d.anker };
+}
+
+/**
+ * Omfangene en endring av forekomsten `dato` kan gjelde (§9.3–9.4, #752), i
+ * den rekkefølgen valget viser dem; «Bare denne» først, som det trygge valget.
+ * Ingen serieendring før i dag, og ingen når den nye statusen ikke kan gjentas
+ * (en vakt): da gjelder endringen bare denne datoen. En ny regel gjelder aldri
+ * bare én dato. På den første forekomsten fra i dag er «Denne og alle
+ * fremtidige» det samme som «Hele serien», så bare det siste står.
+ * `kanGjentas` er usann bare når statusen endres til en som ikke kan gjentas;
+ * en sletting kan alltid gjelde serien.
+ */
+export function statusomfang(a: { dato: IsoDate; iDag: IsoDate; forste: IsoDate; regel?: boolean; kanGjentas?: boolean }): Endringsomfang[] {
+  if (a.dato < a.iDag || a.kanGjentas === false) return a.regel ? [] : ['bare_denne'];
+  const serie: Endringsomfang[] = a.dato <= a.forste ? ['hele'] : ['fremtidige', 'hele'];
+  return a.regel ? serie : ['bare_denne', ...serie];
 }
 
 /** En ny serie fra `start` (den første delen). */

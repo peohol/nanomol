@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { beskrivSerie, delenFor, delerFra, endreFra, erAktiv, heleFra, nySerie, type Seriedel } from '@delt/personal/statusserier'
+import { beskrivSerie, delenFor, delerFra, endreFra, erAktiv, gjeldendeRegel, heleFra, nySerie, statusomfang, type Seriedel } from '@delt/personal/statusserier'
 
 const TIRSDAG = '2026-12-01'
 const annenhver: Gjentakelse = { frekvens: 'uke', intervall: 2, ukedager: [2], slutt: { type: 'antall', antall: 6 } }
@@ -18,33 +18,78 @@ const del = (fra: string, regel: Gjentakelse, x: Partial<Seriedel> = {}): Seried
 describe('endreFra', () => {
   it('«Denne og alle fremtidige» med samme regel beholder ankeret, så takten og antallet står', () => {
     const fra = addDays(TIRSDAG, 28)
-    const ny = endreFra(nySerie(TIRSDAG, { status: 'hjemmekontor' }, annenhver), fra, { innhold: { status: 'forskning', merknad: 'Prosjekt' }, regel: annenhver })
+    const ny = endreFra(nySerie(TIRSDAG, { status: 'hjemmekontor' }, annenhver), fra, { endring: { status: 'forskning', merknad: 'Prosjekt' }, regel: annenhver })
     expect(ny).toEqual([
       { ...del(TIRSDAG, annenhver), til: addDays(fra, -1) },
       { fra, anker: TIRSDAG, regel: annenhver, status: 'forskning', merknad: 'Prosjekt' },
     ])
   })
 
-  it('en ny regel telles fra datoen, og en stoppdato fra før står', () => {
+  it('en ny regel telles fra datoen og slutter der den selv slutter; den samme regelen beholder stoppdatoen', () => {
     const stoppet = [{ ...del(TIRSDAG, ukentlig), til: addDays(TIRSDAG, 60) }]
     const fra = addDays(TIRSDAG, 14)
-    const ny = endreFra(stoppet, fra, { innhold: { status: 'hjemmekontor', tid: { start: 480, end: 720 } }, regel: annenhver })
-    expect(ny[1]).toEqual({ fra, anker: fra, regel: annenhver, status: 'hjemmekontor', tid: { start: 480, end: 720 }, til: addDays(TIRSDAG, 60) })
+    const ny = endreFra(stoppet, fra, { endring: { tid: { start: 480, end: 720 } }, regel: annenhver })
+    expect(ny[1]).toEqual({ fra, anker: fra, regel: annenhver, status: 'hjemmekontor', tid: { start: 480, end: 720 } })
+    expect(endreFra(stoppet, fra, { endring: { merknad: 'Fast' } })[1]).toEqual({ fra, anker: TIRSDAG, regel: ukentlig, status: 'hjemmekontor', merknad: 'Fast', til: addDays(TIRSDAG, 60) })
   })
 
   it('gir de senere delene det nye innholdet med hver sin regel, slår dem sammen med en ny regel, og `null` stopper fra datoen', () => {
     const b = addDays(TIRSDAG, 21)
     const deler = [{ ...del(TIRSDAG, ukentlig), til: addDays(b, -1) }, del(b, annenhver, { status: 'forskning', merknad: 'Prosjekt' })]
     expect(endreFra(deler, addDays(TIRSDAG, 7), null)).toEqual([{ ...deler[0], til: addDays(TIRSDAG, 6) }])
-    expect(endreFra(deler, addDays(TIRSDAG, 7), { innhold: { status: 'kurs' } })).toEqual([
+    expect(endreFra(deler, addDays(TIRSDAG, 7), { endring: { status: 'kurs' } })).toEqual([
       { ...deler[0], til: addDays(TIRSDAG, 6) },
       { fra: addDays(TIRSDAG, 7), anker: TIRSDAG, regel: ukentlig, status: 'kurs', til: addDays(b, -1) },
-      { fra: b, anker: b, regel: annenhver, status: 'kurs' },
+      { fra: b, anker: b, regel: annenhver, status: 'kurs', merknad: 'Prosjekt' },
     ])
-    expect(endreFra(deler, addDays(TIRSDAG, 7), { innhold: { status: 'kurs' }, regel: annenhver })).toEqual([
+    expect(endreFra(deler, addDays(TIRSDAG, 7), { endring: { status: 'kurs' }, regel: annenhver })).toEqual([
       { ...deler[0], til: addDays(TIRSDAG, 6) },
       { fra: addDays(TIRSDAG, 7), anker: addDays(TIRSDAG, 7), regel: annenhver, status: 'kurs' },
     ])
+  })
+})
+
+describe('endring av enkeltfelt (#752)', () => {
+  const b = addDays(TIRSDAG, 21)
+  const deler = [
+    { ...del(TIRSDAG, ukentlig, { tid: { start: 480, end: 600 } }), til: addDays(b, -1) },
+    del(b, annenhver, { status: 'forskning', merknad: 'Prosjekt' }),
+  ]
+  it('merknaden alene: status, klokkeslett, takten og antallet står i hver del', () => {
+    const fra = addDays(TIRSDAG, 7)
+    expect(endreFra(deler, fra, { endring: { merknad: 'Ny' } })).toEqual([
+      { ...deler[0], til: addDays(TIRSDAG, 6) },
+      { fra, anker: TIRSDAG, regel: ukentlig, status: 'hjemmekontor', tid: { start: 480, end: 600 }, merknad: 'Ny', til: addDays(b, -1) },
+      { fra: b, anker: b, regel: annenhver, status: 'forskning', merknad: 'Ny' },
+    ])
+  })
+  it('null fjerner merknaden eller klokkeslettet, og en tom endring endrer ingenting', () => {
+    expect(endreFra(deler, b, { endring: { merknad: null } }).at(-1)).toEqual({ fra: b, anker: b, regel: annenhver, status: 'forskning' })
+    expect(endreFra(deler, TIRSDAG, { endring: { tid: null } })[0]).toEqual({ ...deler[0], tid: undefined, fra: TIRSDAG, til: addDays(b, -1) })
+    expect(endreFra(deler, TIRSDAG, { endring: {} })).toEqual(deler)
+  })
+})
+
+describe('regelen i feltet og omfangene (#752)', () => {
+  it('gjeldendeRegel viser seriens stoppdato som slutt når serien stopper før regelen', () => {
+    expect(gjeldendeRegel({ deler: [del(TIRSDAG, ukentlig)] }, TIRSDAG)).toEqual({ regel: ukentlig, anker: TIRSDAG })
+    const stoppet = { deler: [{ ...del(TIRSDAG, annenhver), til: addDays(TIRSDAG, 28) }] }
+    // Antallet slutter senere enn stoppdatoen, men det er regelen selv; stoppdatoen vises bare for en regel uten slutt eller med senere dato.
+    expect(gjeldendeRegel(stoppet, addDays(TIRSDAG, 14))).toEqual({ regel: annenhver, anker: TIRSDAG })
+    const uten = { deler: [{ ...del(TIRSDAG, ukentlig), til: addDays(TIRSDAG, 28) }] }
+    expect(gjeldendeRegel(uten, TIRSDAG)?.regel.slutt).toEqual({ type: 'dato', dato: addDays(TIRSDAG, 28) })
+    expect(gjeldendeRegel({ deler: [] }, TIRSDAG)).toBeUndefined()
+  })
+  it('statusomfang: «Bare denne» først, ingen serieendring før i dag eller til en status som ikke kan gjentas, ingen ny regel for én dato', () => {
+    const iDag = TIRSDAG
+    const forste = addDays(TIRSDAG, 7)
+    expect(statusomfang({ dato: addDays(forste, 7), iDag, forste })).toEqual(['bare_denne', 'fremtidige', 'hele'])
+    expect(statusomfang({ dato: forste, iDag, forste })).toEqual(['bare_denne', 'hele'])
+    expect(statusomfang({ dato: addDays(forste, 7), iDag, forste, regel: true })).toEqual(['fremtidige', 'hele'])
+    expect(statusomfang({ dato: forste, iDag, forste, regel: true })).toEqual(['hele'])
+    expect(statusomfang({ dato: addDays(forste, 7), iDag, forste, kanGjentas: false })).toEqual(['bare_denne'])
+    expect(statusomfang({ dato: addDays(iDag, -1), iDag, forste })).toEqual(['bare_denne'])
+    expect(statusomfang({ dato: addDays(iDag, -1), iDag, forste, regel: true })).toEqual([])
   })
 })
 

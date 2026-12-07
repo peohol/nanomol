@@ -32,6 +32,10 @@ export interface SerievalgProps {
    * endre for (§2.1); ellers tom.
    */
   grense?: IsoDate | null
+  /** Hva hvert valg gjør, i stedet for `serieforklaring` (statusene, #752). */
+  forklar?: (omfang: Serieomfang) => string | null
+  /** Hovedknappen, etter det som skjer («Lagre», «Slett»); ellers «OK». */
+  knapp?: string
   onVelg: (omfang: Serieomfang) => void
   onLukk: () => void
 }
@@ -54,11 +58,11 @@ export function Serievalg(props: SerievalgProps) {
   return props.apen ? <Innhold {...props} /> : null
 }
 
-function Innhold({ navn, handling, dato, iDag, tillatt, grense, onVelg, onLukk }: SerievalgProps) {
+function Innhold({ navn, handling, dato, iDag, tillatt, grense, forklar, knapp, onVelg, onLukk }: SerievalgProps) {
   const id = useId()
   const [valgt, settValgt] = useBevart<Serieomfang>(`serievalg/${navn}`, tillatt[0] ?? 'bare_denne')
   const gjeldende = tillatt.includes(valgt) ? valgt : tillatt[0]
-  const forklaring = gjeldende ? serieforklaring(gjeldende, dato, iDag, grense) : null
+  const forklaring = gjeldende ? (forklar ? forklar(gjeldende) : serieforklaring(gjeldende, dato, iDag, grense)) : null
   return (
     <Modallag
       apen
@@ -72,7 +76,7 @@ function Innhold({ navn, handling, dato, iDag, tillatt, grense, onVelg, onLukk }
             Avbryt
           </Knapp>
           <Knapp variant="primary" disabled={!gjeldende} onClick={() => gjeldende && onVelg(gjeldende)}>
-            OK
+            {knapp ?? 'OK'}
           </Knapp>
         </div>
       }

@@ -28,13 +28,15 @@ export class Seriekonflikter extends Error {
 }
 
 /**
- * Registreringen en ny serie eller en endring tar med seg (den brukeren
- * åpnet), med revisjonen brukeren så: den eneste registreringen en serie
- * overtar uten å velge den bort.
+ * Registreringen en ny serie tar med seg (den brukeren åpnet), med
+ * revisjonen brukeren så: den eneste registreringen en serie overtar uten å
+ * velge den bort. Med `frigi` (angre av opprettelsen, #752) gis den tilbake
+ * som den vanlige registreringen den var, i stedet for å fjernes.
  */
 export interface Seriekilde {
   dato: IsoDate
   revisjon?: number
+  frigi?: true
 }
 
 const ART = new Set<string>(['utelatt', 'slettet', 'endret', 'hoppet_over'])
@@ -161,15 +163,16 @@ export async function settDelerUtenKonflikter(
   s: Pick<Statusserie, 'id' | 'revisjon'>,
   deler: readonly Seriedel[],
   unntak: readonly Unntaksvalg[],
+  kilde: Seriekilde | null = null,
 ): Promise<Serieresultat> {
   try {
-    const serie = await endreStatusserie(fagmiljo, s, deler, null, [], unntak)
+    const serie = await endreStatusserie(fagmiljo, s, deler, kilde, [], unntak)
     if (!serie) throw new Error('Gjentakelsen kunne ikke leses.')
     return { serie, utelatt: [] }
   } catch (e) {
     if (!(e instanceof Seriekonflikter)) throw e
     const utelatt = e.konflikter.map((x) => x.dato)
-    const serie = await endreStatusserie(fagmiljo, s, deler, null, utelatt, unntak)
+    const serie = await endreStatusserie(fagmiljo, s, deler, kilde, utelatt, unntak)
     if (!serie) throw new Error('Gjentakelsen kunne ikke leses.')
     return { serie, utelatt }
   }
