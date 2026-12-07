@@ -122,11 +122,12 @@ stedet, mens dagene står til den ordinære oppbevaringstiden er ute. I et
 lite fagmiljø kan kollegene likevel skjønne hvem «Tidligere medarbeider» var;
 det er de samme dagene de så før, og de slettes med oppbevaringstiden.
 
-Sletting etter oppbevaringstiden trenger ikke bygges før de første dataene
-nærmer seg grensen (12 måneder etter trinn A). For gjentakelsene og
-aktivitetene finnes ryddefunksjonene alt, med en grense for dataene og en for
-loggene (§1.11); jobben som kaller dem, bygges sammen med den for
-kalenderen. Ordningen for slettet konto
+Sletting etter oppbevaringstiden er planlagt i
+[personal-oppbevaring.md](personal-oppbevaring.md) (#754): bygd og i
+tørrkjøring senest 1.6.2027, aktivert etter Peders ja senest 1.10.2027, før de
+første loggene når grensen i slutten av november 2027. For gjentakelsene og
+aktivitetene finnes ryddefunksjonene alt (§1.11); den nye ryddingen kaller dem
+med de samme grensene. Ordningen for slettet konto
 (B9) er bygd før trinn A, fordi alle medlemmene knyttes til kalenderen da,
 og en av dem kan be om å få kontoen slettet.
 
@@ -331,7 +332,8 @@ pasientopplysningsforbudet som gjelder hele OUSFAR.
 
 En serie uten slutt som fortsetter, begynner ved grensen, så de slettede
 forekomstene aldri regnes ut på nytt (A-AKT-07). Som for kalenderen
-kalles ryddingen av en jobb som bygges før de første dataene når grensen.
+kalles ryddingen av den nattlige jobben i
+[personal-oppbevaring.md](personal-oppbevaring.md).
 
 **Aktive serier, historiske eiere, medlemskap og kontoer:**
 
