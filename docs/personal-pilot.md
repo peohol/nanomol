@@ -1,42 +1,41 @@
 # Personal: pilot i OUS Klinisk farmakologi
 
-**Beslutningsgrunnlaget, den trinnvise aktiveringen og sjekklisten for
-piloten** av personalkalenderen
-([#690](https://github.com/peohol/ousfar/issues/690)). Eies av OUSFAR
+**Beslutningsgrunnlaget, den trinnvise aktiveringen, sjekklisten og
+resultatet av piloten** av personalkalenderen
+([#690](https://github.com/peohol/nanomol/issues/690)). Eies av Nanomol
 Personal. Utarbeidet 3.12.2026 etter Peders bestilling, etter at
-utviklingsfasen er avsluttet (P7,
+utviklingsfasen var avsluttet (P7,
 [personal-produktaksept.md](personal-produktaksept.md)). Rammen er
 [personal.md](personal.md) §3.4 og §8.13; det som er vedtatt der og i §8.12,
-vurderes ikke på nytt her.
+vurderes ikke på nytt her. Dokumentet inneholder ingen reelle
+personalopplysninger.
 
-**Status 3.12.2026:** trinn A er godkjent. Lederen med personalansvar for
-fagmiljøet har gitt grønt lys, og Peder har sagt ja til trinn A (ført inn i
-[personal.md](personal.md) §3.4). Migrasjonen for trinn A og ordningen for
-slettede kontoer (B9) ligger i samme PR; kalenderen blir tilgjengelig for
-systemarkitektene i fagmiljøet når den er slått sammen og rullet ut. Trinn B
-er ikke godkjent. Dokumentet inneholder ingen reelle personalopplysninger.
+**Status 7.12.2026:** trinn A er aktiv i OUS Klinisk farmakologi, for
+kalenderen fra 3.12.2026 og for gjentakende statuser og felles aktiviteter
+fra 4.12.2026, alle på `utprøving` (§2.3). Den praktiske
+pilotgjennomgangen er gjennomført med tilfredsstillende resultat (§3.3):
+punkt 9 får forbedringer før trinn B, og pilotens avgrensning (punkt 8)
+er avklart med ansvarlig virksomhet. **Trinn B er ikke
+godkjent ennå**, men Peder har 7.12.2026 forhåndsgodkjent det fra den
+dagen #752 er produktgodkjent og planen for automatisk sletting er slått
+sammen (det siste ble gjort 7.12.2026). I tillegg må det bekreftes hvilke
+avtaler med leverandørene som gjelder for behandlingen (§2.4, nr. 10). Det
+som står igjen, og i hvilken rekkefølge, står i §2.4.
 
 Kort sagt:
 
 - Kalenderen lagrer lite og ikke noe sensitivt, tilgangen håndheves på
   serveren, og de eksisterende funksjonsbryterne dekker begge trinnene uten
-  nye mekanismer.
-- Undersøkelsen fant **ett hull**, som er rettet: en vanlig ansatt ville
-  merket piloten ved å prøve å endre sin egen stilling (§2.2).
-- Før trinn A måtte avklaringen i §3.4 være gjort, fordi trinn A behandler
-  reelle opplysninger om alle medlemmene: lederens avklaring,
-  oppbevaringstiden og ordningen når en konto slettes (B9), som nå er bygd
-  (§1.3, §1.10). Før trinn B trengs i tillegg informasjonen til kollegene og
-  Peders nye ja.
-
-**Status 4.12.2026:** gjentakende statuser og felles aktiviteter er tatt med
-i trinn A. Ledelsen har gitt grønt lys også for det utvidede
-behandlingsomfanget, og Peder har vedtatt å ta begge funksjonene i bruk i
-den skjermede piloten (§1.11, ført inn i [personal.md](personal.md) §3.4).
-Migrasjonen setter dem på `utprøving` i OUS Klinisk farmakologi når PR-en er
-slått sammen. Trinn B er fortsatt ikke godkjent.
-
-**Oppfølging 4.12.2026 (#701):** Trinn A ble aktivert gjennom #693 3.12.2026 (se #690). Før videre praktisk pilotgjennomgang skal gjentakende statuser, felles aktiviteter og bredere årsvisning ferdigstilles og produktaksepteres i Sandkasse etter [personal-aktiviteter.md](personal-aktiviteter.md). Den nye funksjonaliteten er ikke omfattet automatisk av tidligere personvernavklaring: oppdatert beslutningsgrunnlag for aktivitetsinnhold, målgrupper, eierskap, historikk, oppbevaring, sletting og tilgang kreves før reell bruk. Eksisterende skjerming, godkjenning av trinn A og kravet om nytt uttrykkelig ja til trinn B står uendret. Gruppeaktiviteter er en senere utvidelse, ikke en pilotforutsetning.
+  nye mekanismer (§1, §2.2).
+- Lederen med personalansvar for fagmiljøet har gitt grønt lys for trinn A
+  (3.12.2026) og for gjentakelsene og aktivitetene (4.12.2026), og Peder har
+  sagt ja til begge (ført inn i [personal.md](personal.md) §3.4).
+- Peder godkjente 7.12.2026 informasjonen til kollegene (§4) og føringen i
+  behandlingsoversikten (§5).
+- Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept,
+  og bekreftelsen av avtalene med leverandørene (§2.4, nr. 10). Planen for
+  automatisk sletting er slått sammen. Peders ja til trinn B er gitt på
+  forhånd, på vilkårene i §2.4, nr. 9.
 
 ## 1. Beslutningsgrunnlag
 
@@ -122,11 +121,12 @@ stedet, mens dagene står til den ordinære oppbevaringstiden er ute. I et
 lite fagmiljø kan kollegene likevel skjønne hvem «Tidligere medarbeider» var;
 det er de samme dagene de så før, og de slettes med oppbevaringstiden.
 
-Sletting etter oppbevaringstiden trenger ikke bygges før de første dataene
-nærmer seg grensen (12 måneder etter trinn A). For gjentakelsene og
-aktivitetene finnes ryddefunksjonene alt, med en grense for dataene og en for
-loggene (§1.11); jobben som kaller dem, bygges sammen med den for
-kalenderen. Ordningen for slettet konto
+Sletting etter oppbevaringstiden er planlagt i
+[personal-oppbevaring.md](personal-oppbevaring.md) (#754): bygd og i
+tørrkjøring senest 1.6.2027, aktivert etter Peders ja senest 1.10.2027, før de
+første loggene når grensen i slutten av november 2027. For gjentakelsene og
+aktivitetene finnes ryddefunksjonene alt (§1.11); den nye ryddingen kaller dem
+med de samme grensene. Ordningen for slettet konto
 (B9) er bygd før trinn A, fordi alle medlemmene knyttes til kalenderen da,
 og en av dem kan be om å få kontoen slettet.
 
@@ -245,6 +245,7 @@ gjelder. Det står også i informasjonen til kollegene ved trinn B.
    - om OUS' personvernombud skal orienteres. **Anbefalt: ja**, med en kort
      orientering, fordi det gjelder opplysninger om ansatte på en plattform
      utenfor sykehusets systemer. Det er lite arbeid og gir trygghet.
+     **Avgjort av Peder 7.12.2026: ikke nødvendig** (§2.4, nr. 7).
 3. Avklaringen føres inn i [personal.md](personal.md) §3.4, uten
    personopplysninger, med de punktene der som ennå ikke er besvart.
 4. Behandlingen føres i behandlingsoversikten (s4-pilotplan tiltak 13). En
@@ -331,7 +332,8 @@ pasientopplysningsforbudet som gjelder hele OUSFAR.
 
 En serie uten slutt som fortsetter, begynner ved grensen, så de slettede
 forekomstene aldri regnes ut på nytt (A-AKT-07). Som for kalenderen
-kalles ryddingen av en jobb som bygges før de første dataene når grensen.
+kalles ryddingen av den nattlige jobben i
+[personal-oppbevaring.md](personal-oppbevaring.md).
 
 **Aktive serier, historiske eiere, medlemskap og kontoer:**
 
@@ -399,7 +401,7 @@ begge trinnene. Ingen ny mekanisme trengs.
 
 Tre forhold er funnet og håndtert:
 
-1. **Rettet (denne PR-en):** under `utprøving` kunne en vanlig ansatt ikke
+1. **Rettet 3.12.2026 (PR #693):** under `utprøving` kunne en vanlig ansatt ikke
    lenger endre sin egen stilling, og fikk en melding om planleggingen. Nå
    gjelder den låsen (B14) bare ved `på`.
 2. **Godkjenningen skiller ikke mellom A og B.** Når den finnes, kan en
@@ -454,25 +456,58 @@ igjen, hver for seg, uten at noe går tapt.
 
 ### 2.4 Trinn B: ordinær tilgjengelighet
 
-**Forutsetninger:**
+Trinn B gjelder alle tre funksjonene i fagmiljøet: kalenderen (`personal`),
+gjentakende statuser (`personal-gjentakelser`) og felles aktiviteter
+(`personal-aktiviteter`). Ingenting av det under er gjort før Peder ber om
+det, og ingen produksjonsdata, brytere eller godkjenninger endres som ledd i
+forberedelsen.
 
-1. Erfaringene fra trinn A er gjennomgått, og det som må rettes, er rettet.
-2. Avklaringene fra trinn A står fortsatt; endres noe, føres det inn i §3.4
-   før trinn B.
-3. Sletting etter oppbevaringstiden er planlagt bygd før de første dataene
-   når grensen (§1.3).
-4. En kort informasjon til kollegene er klar (formål, frivillighet, at de
-   offisielle systemene gjelder, hva de kan registrere selv, hvem som ser
-   hva).
-5. Peders nye, uttrykkelige ja til trinn B.
+**Forutsetninger, med status 7.12.2026:**
 
-**Gjennomføringen:**
+| Nr. | Forutsetning | Status | Hvem |
+| --- | --- | --- | --- |
+| 1 | Funnene fra pilotgjennomgangen er rettet: enklere redigering av gjentakelser, og første forekomst behandles som de andre ([#752](https://github.com/peohol/nanomol/issues/752)), med en ny, målrettet produktaksept av punkt 9 i §3.2 | Bestilt 7.12.2026 | Claude bygger, Peder aksepterer |
+| 2 | Punkt 8 i §3.2: pilotens avgrensning er avklart med ansvarlig virksomhet og ført inn i [personal.md](personal.md) §3.4, uten personopplysninger og uten detaljer om faktiske registreringer | Avklart (Peder 7.12.2026): ansvarlig virksomhet har godtatt det som er registrert i trinn A | Peder, med lederen |
+| 3 | Avklaringene fra trinn A står fortsatt ([personal.md](personal.md) §3.4); endres noe, føres det inn der før trinn B | Bekreftet av Peder 7.12.2026; bekreftes på nytt hvis noe endres før trinn B | Peder, med lederen |
+| 4 | Automatisk sletting etter oppbevaringstiden (§1.3, §1.11) er planlagt, med en frist for å bygge den godt før de første opplysningene når grensen | Vedtatt av Peder og slått sammen 7.12.2026 ([personal-oppbevaring.md](personal-oppbevaring.md), #754): bygd og i tørrkjøring senest 1.6.2027, aktivert etter Peders eget ja senest 1.10.2027 | Claude planlegger, Peder vedtar |
+| 5 | En kort informasjon til kollegene er godkjent (§4) | Godkjent av Peder 7.12.2026 | Peder |
+| 6 | Behandlingen er ført i behandlingsoversikten og godkjent av den behandlingsansvarlige | Godkjent av Peder 7.12.2026 (§5); den føres over i den samlede oversikten i [#671](https://github.com/peohol/nanomol/issues/671) | Peder |
+| 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
+| 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
+| 9 | Peders nye, uttrykkelige ja til trinn B | Forhåndsgodkjent av Peder 7.12.2026, gjeldende fra den dagen nr. 1 er produktgodkjent og planen i nr. 4 er slått sammen | Peder |
+| 10 | Det er bekreftet hvilke avtaler med leverandørene og hvilket grunnlag for overføring ut av EU/EØS som gjelder for behandlingen ([s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 2). Avtaler eller grunnlag som trengs, kan ikke unnlates | Kartlagt 7.12.2026 (§5, «Avtalene»); bekreftelsen for kontoene gjenstår | Claude kartlegger, Peder bekrefter |
 
-1. En PR med én føring i endringsloggen for alle, som sier at kalenderen er
-   tatt i bruk. De gamle føringene står urørt.
-2. Samme dag som PR-en slås sammen, setter en systemarkitekt bryteren til
-   `på`, med begrunnelsen «Trinn B, Peders ja <dato>».
-3. Kalenderdataene fra piloten bevares som de er.
+Nr. 1 og 4 er teknisk arbeid som Claude gjør, og nr. 10 kartlegger Claude. De andre er avklaringer og
+beslutninger som bare Peder kan gjøre; en teknisk sammenslåing erstatter
+ingen av dem ([personal.md](personal.md) §3.4).
+
+**Gjennomføringen,** samme dag som forutsetningene er oppfylt (Peders
+forhåndsgodkjenning, nr. 9):
+
+1. Én PR med én føring i endringsloggen for alle, som sier at kalenderen,
+   gjentakelsene og de felles aktivitetene er tatt i bruk i fagmiljøet. De
+   gamle føringene under utprøving står urørt.
+2. Samme dag som PR-en er slått sammen, setter en systemarkitekt bryterne
+   for OUS Klinisk farmakologi til `på` i appen (Administrasjon →
+   Funksjoner), først `personal` og så de to andre, hver med begrunnelsen
+   «Trinn B, Peders ja <dato>».
+3. Samme dag sendes informasjonen i §4 til kollegene, av Peder eller
+   lederen.
+4. Kalenderdataene fra piloten bevares som de er.
+5. Rett etterpå: en kollega uten systemarkitektrolle ser Kalender i menyen,
+   kan registrere en egen status fra i dag og ser de aktivitetene hen er
+   målgruppe for. De andre fagmiljøene er uberørt.
+
+**Det som endres for kollegene ved `på`:** de får Kalender i menyen,
+modulene på forsiden, varselvalgene og føringen i endringsloggen. Låsen på
+stillingen (B14) gjelder fra da: en endring av stillingen som påvirker
+vaktbelastningen, krever lokal administrator i fagmiljøet.
+
+**Etter trinn B:** prøvingen med iPhone og varsel med to kontoer (§3.1), som
+vedtatt 3.12.2026.
+
+**Reversering:** bryterne tilbake til `utprøving` eller `av`. Ingenting
+slettes.
 
 ## 3. Sjekkliste for piloten
 
@@ -540,10 +575,127 @@ rullet ut (§1.11).
     finnes noen aktivitetsmoduler i «Tilpass forsiden», og at
     `#/kalender/aktiviteter` gir «Siden finnes ikke».
 12. **Før trinn B:** gå gjennom det som står i kalenderen og blant
-    aktivitetene og gjentakelsene. Alt blir synlig for kollegene i trinn B,
-    og det som fjernes, står i historikken for planleggerne og i
+    aktivitetene og gjentakelsene. I trinn B blir det synlig for kollegene
+    etter rollen deres og målgruppen til hver aktivitet (§1.4, §1.11), og
+    det som fjernes, står i historikken for planleggerne og i
     aktivitetsloggen.
 
 Utsatt til trinn B, eller til en særskilt godkjent avgrensning: prøving
 som krever at ordinære ansatte har kalenderen, som varsel ved endring på en
 kollegas egen iPhone.
+
+### 3.3 Resultat av den praktiske pilotgjennomgangen (7.12.2026)
+
+Peder gikk gjennom sjekklisten i §3.2 i OUS Klinisk farmakologi under
+trinn A og bekreftet 7.12.2026 et tilfredsstillende resultat (#690):
+
+| Punkt | Resultat |
+| --- | --- |
+| 1–7 | Godkjent |
+| 8 | **Avklart.** Holdt åpent i gjennomgangen til pilotens avgrensning var avklart med ansvarlig virksomhet. Peder bekreftet 7.12.2026 at det er gjort, og at det som er registrert i trinn A, er godtatt (§2.4, nr. 2; [personal.md](personal.md) §3.4). Ingen detaljer om faktiske registreringer føres i repoet eller på GitHub |
+| 9 | **Funksjonelt godkjent.** Redigeringen av gjentakelser skal bli enklere, med vanlig redigering og sletting og samme valg av omfang, og første forekomst skal behandles som de andre ([#752](https://github.com/peohol/nanomol/issues/752)). Ny, målrettet produktaksept etter rettingen (§2.4, nr. 1) |
+| 10–12 | Godkjent |
+
+Ikke prøvd, som vedtatt 3.12.2026: iPhone og varsel ved endring med to
+kontoer (§3.1), etter trinn B.
+
+Pilotgjennomgangen er en produktaksept. Den er ingen personvern- eller
+arbeidstidsrettslig godkjenning, og ingen godkjenning av trinn B.
+
+## 4. Informasjon til kollegene
+
+Den korte informasjonen i §2.4, nr. 5, **godkjent av Peder 7.12.2026**.
+Sendes av Peder eller lederen samme dag som trinn B (e-post er nok). Fyll inn det som står i hakeparentes. Teksten kan også
+gjenbrukes i personvernerklæringen (#671).
+
+> **Ny kalender for fagmiljøet i Nanomol**
+>
+> Fra [dato] kan du bruke Kalender under Personal i Nanomol. Den viser hvem
+> som er til stede og hvem som har Vakt 1, Vakt 2 og Referent, og den brukes
+> til å fordele de interne vaktene rettferdig over tid. Fagmiljøets felles
+> aktiviteter, som møter, står også der.
+>
+> - **Et frivillig hjelpeverktøy.** Kalenderen erstatter ikke
+>   Personalportalen, MinGAT eller andre offisielle systemer. Ferie, fravær
+>   og arbeidstid registreres der som før, og ved uoverensstemmelse gjelder
+>   de offisielle systemene. En status i kalenderen er ingen søknad.
+> - **Dette kan du gjøre selv:** registrere dine egne statuser fra i dag og
+>   fremover, som hjemmekontor, ferie eller borte, også som gjentakelse;
+>   opprette felles aktiviteter; og velge påminnelser om dine egne vakter.
+>   Vaktene fordeles av de vaktplanansvarlige. Har du en publisert vakt den
+>   dagen, tar du endringen med dem.
+> - **Skriv aldri grunnen til fravær,** helseopplysninger eller andre
+>   personopplysninger i merknader eller aktiviteter. Kalenderen trenger bare
+>   status og tid.
+> - **Hvem ser hva:** bare medlemmene i fagmiljøet. Kollegene ser den
+>   publiserte planen og statusene. De vaktplanansvarlige og den lokale
+>   administratoren ser også planen før den publiseres og historikken over
+>   endringer. Et eventuelt vaktfritak ser bare den lokale administratoren;
+>   de andre ser verken fritaket eller endringer som bare gjelder det. En
+>   felles aktivitet ses av dem den gjelder. Den som eier aktiviteten, og
+>   den lokale administratoren kan i tillegg endre den og se hvem den
+>   gjelder og loggen over endringer.
+> - **Hva som lagres:** navnet, stillingen og profilbildet fra profilen din,
+>   statusene dine, hvilke vakter du kan ta og din relative vaktbelastning
+>   (ikke stillingsprosent), og en logg over endringer. Får du fritak fra
+>   vakter, lagres bare ja eller nei, aldri grunnen. Statusene og
+>   aktivitetene oppbevares i 24 måneder, loggene i 12.
+> - **Når du slutter eller sletter kontoen:** slutter du i fagmiljøet,
+>   fjernes dine egne statuser og gjentakelser fremover, og det som gjaldt
+>   frem til da, står til oppbevaringstiden er ute. Felles aktiviteter du
+>   har opprettet, blir stående for dem de gjelder, og den lokale
+>   administratoren forvalter dem. Sletter du kontoen, fjernes i tillegg
+>   navnet ditt fra det som står igjen, også som eier av aktivitetene.
+> - **Varsler** på telefonen viser bare «Du har et nytt varsel», og du
+>   velger selv om du vil ha dem.
+> - **Spørsmål, innsyn eller retting:** ta kontakt med [Peder, som er
+>   behandlingsansvarlig for Nanomol] eller [lederen].
+
+Før teksten sendes, kontrolleres det at den fortsatt stemmer med appen og
+med vedtakene i [personal.md](personal.md) §3.4, særlig oppbevaringstiden
+(§2.4, nr. 4).
+
+## 5. Behandlingsoversikten: personalkalenderen
+
+Føringen for personalkalenderen i behandlingsoversikten (§2.4, nr. 6;
+[s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 1). Den samlede oversikten for
+plattformen hører til [#671](https://github.com/peohol/nanomol/issues/671);
+dette er underlaget for denne delen, som
+[innlogging-personvern.md](innlogging-personvern.md) er det for innloggingen.
+**Godkjent av Peder som behandlingsansvarlig 7.12.2026**, med
+behandlingsgrunnlaget og vurderingen av personvernkonsekvenser under.
+
+| Felt | Innhold |
+| --- | --- |
+| Behandling | Personalkalenderen i Nanomol: tilstedeværelse, interne vakter, gjentakende statuser og felles aktiviteter i et fagmiljø |
+| Behandlingsansvarlig | Peder (`peohol`), personlig, så lenge bruken er frivillig og virksomheten ikke pålegger den (§1.1, §1.10, #671). Arbeidsgiverstyrt bruk krever en særskilt avklaring med virksomheten |
+| Formål | At fagmiljøet ser hvem som er til stede og har hvilke interne oppgaver, at de interne vaktene fordeles rettferdig over tid, og at fagmiljøets felles aktiviteter vises sammen med kalenderen (§1.2, §1.11). Ikke arbeidstid, fravær, lønn eller kontroll av ansatte |
+| Registrerte | Aktive og tidligere medlemmer av fagmiljøer som har kalenderen; i dag bare OUS Klinisk farmakologi |
+| Opplysninger | Henvisning til kontoen og medlemsperiodene (navn, stilling og profilbilde hentes fra profilen); én planleggingsrelevant status per person og dag (for eksempel Til stede, Hjemmekontor, Borte eller Ferie) med eventuelt klokkeslett, kort merknad, lås og administrativt vaktfritak (ja/nei, uten grunn); kvalifikasjoner og vaktandel; kladd, forslag og publiseringer; gjentakende statuser med regel og unntak; felles aktiviteter med målgruppe og eier; endringslogg, innstillingslogg, aktivitetslogg og revisjonsspor; egne påminnelser og visningsvalg (§1.2, §1.11) |
+| Ikke behandlet | Offisiell fraværsregistrering og fraværsgrunn (kalenderen har bare planleggingsrelevante statuser som Borte eller Ferie, uten grunn), helseopplysninger eller andre særlige kategorier, arbeidstid, overtid, lønn, kontaktopplysninger, deltakelse eller oppmøte. Merknadene avviser tekst som ligner et fødselsnummer og ord om sykdom og helse; aktivitetene avviser fødselsnummer |
+| Kilde | Profilen og medlemskapet i appen; den registrerte selv; de vaktplanansvarlige og den lokale administratoren |
+| Mottakere | Bare medlemmene i fagmiljøet, etter rollene i §1.4 og §1.11. Systemarkitektrollen gir ikke innsyn. Teknisk tilgang til databasen har Peder og agenter med tilgang til produksjonen (§1.4) |
+| Databehandlere | Supabase (database, innlogging, profilbildene og serverfunksjonene, i EU, Stockholm); Vercel (leverer appen og regner ut vaktforslagene i en serverfunksjon i Stockholm, `arn1`, uten å lagre dem); nettleserens push-tjeneste (Google, Apple, Mozilla eller Microsoft) bringer fram varsler som er krypterte og har nøytral tekst ([chatvarsler.md](chatvarsler.md), «Personvernet»); leverandøren av KI-agentene når de gjør bestilte tekniske oppgaver i produksjonen. Se «Avtalene» under |
+| Overføring utenfor EU/EØS | Lagringen skjer i EU. Om leverandørene overfører opplysninger ut av EU/EØS, og på hvilket grunnlag, avklares i #671, punkt 2 |
+| Lagringstid | Registreringene, gjentakelsene, aktivitetene og forekomstene 24 måneder etter dagen de gjelder; loggene og revisjonssporene 12 måneder. Ved avsluttet medlemskap og slettet konto som i §1.3 og §1.11. Den automatiske slettingen planlegges i [#754](https://github.com/peohol/nanomol/issues/754) (§2.4, nr. 4); til den er i drift, slettes ingenting automatisk |
+| Sikkerhetstiltak | Tilgangen håndheves på serveren for hvert kall, per fagmiljø og rolle, med negative tilgangstester; funksjonsbrytere per fagmiljø; logger som ikke kan endres i appen; nøytrale varsler; ingen reelle personalopplysninger i repoet, testene eller GitHub |
+| Behandlingsgrunnlag | Berettiget interesse (personvernforordningen art. 6 nr. 1 bokstav f), med dataminimeringen, frivilligheten og de lokale tilgangsgrensene i interesseavveiningen (Peder 7.12.2026). Frivillighet er ikke grunnlaget |
+| Rettigheter | Innsyn, retting og sletting ved henvendelse til den behandlingsansvarlige. Den registrerte retter selv egne statuser fra i dag og fremover. Rutinene lages i #671, punkt 3 |
+| Vurdering av personvernkonsekvenser (DPIA) | Ikke påkrevd (Peder 7.12.2026). Ingen særlige kategorier, ingen overvåking eller profilering, ingen automatiserte avgjørelser (et vaktforslag publiseres bare av en planlegger), og liten skala (ett fagmiljø). Ansatte regnes som sårbare registrerte, men det er ett kriterium, og ett alene utløser normalt ikke plikten |
+
+**Avtalene**, kartlagt 7.12.2026 fra leverandørenes offentlige vilkår. At
+behandlingsoversikten er godkjent, betyr ikke at avtalene er på plass: hvilke
+avtaler og hvilket overføringsgrunnlag som faktisk gjelder for kontoene,
+bekreftes før trinn B (§2.4, nr. 10), og det som mangler, legges fram for
+Peder. Ingen avtaledokumenter legges i repoet.
+
+| Leverandør | Hva de offentlige vilkårene sier | Må bekreftes |
+| --- | --- | --- |
+| Supabase | En databehandleravtale (DPA) supplerer vilkårene, og alle organisasjoner kan signere den i Supabase-kontoen ([DPA](https://supabase.com/legal/dpa)) | At den er signert eller gjelder for organisasjonen som eier produksjonen, og hvilket overføringsgrunnlag den bruker |
+| Vercel | Den offentlige DPA-en hører til Vercels avtaler for betalte planer; Hobby-planen er for personlig, ikke-kommersiell bruk ([DPA](https://vercel.com/legal/dpa), [s4-pilotplan.md](s4-pilotplan.md) §2.4). Vercel behandler kalenderdata når vaktforslagene regnes ut | Hvilken plan kontoen har, og om en DPA gjelder. Gjør den ikke det, legges valgene fram for Peder: en plan med DPA, eller å flytte utregningen til Supabase |
+| KI-agentene (Anthropic) | En DPA med EUs standardavtaler er en del av de kommersielle vilkårene (Claude for Work og API); forbrukerabonnementene følger forbrukervilkårene uten DPA ([Anthropic](https://privacy.claude.com/en/articles/9267385-does-anthropic-act-as-a-data-processor-or-controller)) | Hvilke vilkår agentene som får tilgang til produksjonen, bruker. Til det er bekreftet, leser og endrer agentene personaltabellene i produksjonen bare på Peders uttrykkelige bestilling (§1.4) |
+| Push-tjenestene | Får bare krypterte varsler med nøytral tekst, som for chatvarslene ([chatvarsler.md](chatvarsler.md)) | Vurderes samlet med chatvarslene i #671 |
+
+**Følges ellers opp i #671:** å føre denne delen over i den samlede
+oversikten, og rutinene for innsyn, retting, sletting og avvik. OUS'
+personvernombud orienteres ikke (Peder 7.12.2026, §2.4, nr. 7).

@@ -1677,7 +1677,8 @@ Kategoriene beskriver kontrollen funksjonen har i dag:
 | --- | --- |
 | `offentlig` | Ren hjelper uten data; også uten innlogging |
 | `utloser` | Utløserfunksjon; kan ikke kalles gjennom API-et |
-| `innloggingsside` | `security definer` som også kan kalles uten innlogging, men bare gir innloggingsmodusen (`intern.innloggingsmodus()`, `docs/innlogging.md`) |
+| `innloggingsside` | `security definer` som også kan kalles uten innlogging, men bare gir én innstilling for innloggingssiden: innloggingsmodusen (`intern.innloggingsmodus()`, `docs/innlogging.md`), piloten med tilgangsnøkler (`intern.tilgangsnokkel_pilot()`) eller innloggingen med mobilen (`intern.mobilinnlogging_pa()`) |
+| `mobilinnlogging` | `security definer` som bare sender kallet videre til innloggingen med mobilen: PC-ens del, også uten innlogging (`intern.mobilinnlogging_start`, `intern.mobilinnlogging_status`), og mobilens oppslag av koden for den innloggede (`intern.mobilinnlogging_foresporsel`) (`docs/mobilinnlogging.md`); bryteren og kravene står der |
 | `radsikkerhet` | Kjøres som den innloggede; radsikkerheten avgjør |
 | `felles-lesing` | `security definer` som leser felles data uten egen kontroll |
 | `innlogget` | `security definer` som bare krever innlogging, også for skriving |
@@ -1696,7 +1697,7 @@ Kategoriene beskriver kontrollen funksjonen har i dag:
 | `personal` | `security definer` for personalkalenderen: går gjennom `personal.krev_tilgang(`, eller `personal.krev_skrivetilgang(` for det som endrer noe (aktivt medlemskap, funksjonen `personal` i fagmiljøet og rollen i kalenderen), og har ingen vei for systemarkitekter eller administratorer (`docs/personal-database.md`) |
 
 En ny funksjon nettleseren kan kalle, må føres opp med kontrollen den faktisk
-har. Alle kategoriene unntatt `offentlig`, `utloser` og `innloggingsside` krever i tillegg aktivt
+har. Alle kategoriene unntatt `offentlig`, `utloser`, `innloggingsside` og `mobilinnlogging` krever i tillegg aktivt
 medlemskap (P2.0), og `tilgangsinnganger.test.ts` stopper en tabell eller
 `security definer`-funksjon uten den kontrollen. P2a–d bytter `admin`,
 `innlogget` og `felles-lesing` ut med rettigheter per fagmiljø.

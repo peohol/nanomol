@@ -24,3 +24,15 @@ export const NOKKELMELDING = {
   virketIkke: 'Det virket ikke. Prøv igjen, eller logg inn med engangskode.',
   ikkeLagtTil: 'Nøkkelen ble ikke lagt til. Prøv igjen.',
 } as const
+
+/** Meldingene om innlogging på en PC med mobilen (#757, `mobilinnlogging.ts`). */
+export const MOBILMELDING = {
+  utlopt: 'Koden gikk ut før den ble godkjent. Lag en ny kode, eller logg inn med engangskode.',
+  virketIkke: 'Innloggingen virket ikke. Lag en ny kode, eller logg inn med engangskode.',
+  ikkePa: 'Innlogging med mobilen er ikke slått på nå. Logg inn med engangskode.',
+  forMange: 'For mange venter på innlogging med mobilen nå. Prøv igjen om litt.',
+  ufullstendig: 'Skriv inn hele koden fra PC-skjermen.',
+  feilAdresse: 'Godkjenn på nanomol.no: åpne lenken i QR-koden i mobilens nettleser.',
+  ikkeForKontoen: 'Innlogging med mobilen er ikke slått på for kontoen din.',
+  ikkeSjekket: 'Fikk ikke sjekket koden nå. Skann QR-koden på nytt, eller skriv inn koden under Tilgangsnøkler i kontoen din.',
+} as const

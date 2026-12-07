@@ -83,7 +83,7 @@ beforeAll(async () => {
   db = await nyDatabase()
   galleri = await byggPersongalleri(db)
   await leggInnTestdata(db, galleri)
-  funksjoner = (await funksjonsinnganger(db)).filter((f) => f.kontroll !== 'offentlig' && f.kontroll !== 'utloser' && f.kontroll !== 'innloggingsside')
+  funksjoner = (await funksjonsinnganger(db)).filter((f) => f.kontroll !== 'offentlig' && f.kontroll !== 'utloser' && f.kontroll !== 'innloggingsside' && f.kontroll !== 'mobilinnlogging')
   argumenter = await provargumenter(db)
 }, 120_000)
 

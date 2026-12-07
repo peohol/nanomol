@@ -92,6 +92,7 @@ myndigheten, med den innloggedes ID, i samme transaksjon som endringen
 | `nytt-passord` | Gir en bruker et nytt midlertidig passord: systemarkitekten til alle utenom systemarkitekter, en lokal administrator bare til vanlige brukere i egne fagmiljøer |
 | `sett-rolle` | Gir eller fjerner den gamle adminrollen («tilgang til verktøyene» i brukerlista) hos en annen; bare systemarkitekter |
 | `fullfor-oppsett` | Fullfører førstegangsoppsettet for den innloggede |
+| `mobilinnlogging` | Godkjenner innloggingen på en PC med koden PC-en viser, etter en fersk innlogging med tilgangsnøkkel på mobilen, bare for kontoen mobilen var logget inn med (`docs/mobilinnlogging.md`) |
 
 Det midlertidige passordet vises én gang, til administratoren som ba om det.
 Det lagres ingen steder, logges ikke, og kan ikke hentes fram igjen. Mistes

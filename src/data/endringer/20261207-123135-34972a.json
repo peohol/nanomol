@@ -1,0 +1,14 @@
+{
+  "id": "20261207-123135-34972a",
+  "semver": "patch",
+  "opprettet": "2026-12-07T12:31:35Z",
+  "sammendrag": "Status for piloten av personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Dokumentert resultatet av pilotgjennomgangen, det som står igjen før kalenderen kan tas i bruk for alle, og utkast til informasjon til kollegene. Ingen endring i appens funksjoner."
+  ],
+  "bareSystemarkitekter": true
+}

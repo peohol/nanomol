@@ -763,19 +763,14 @@ akseptmatrisen rad for rad (P7a, P7b og P7c over) og denne avslutningen.
 **Avklaringer og beslutninger før pilot**, #690:
 
 Peder besluttet 3.12.2026 at aktiveringen skjer i to separate trinn (B21).
-Beslutningsgrunnlaget, trinnene og sjekklisten står i
-[personal-pilot.md](personal-pilot.md):
+Trinn A (skjermet pilot) er aktiv i OUS Klinisk farmakologi fra 3.12.2026,
+etter avklaringen i personal.md §3.4 og Peders ja. Resultatet av den
+praktiske pilotgjennomgangen 7.12.2026 og det som står igjen før trinn B
+(ordinær tilgjengelighet), står i [personal-pilot.md](personal-pilot.md)
+§3.3 og §2.4.
 
-1. Avklaringen med ansvarlig virksomhet etter personal.md §3.4 og §8.13,
-   ført inn der.
-2. **Trinn A, skjermet pilot:** Peders uttrykkelige ja; en migrasjon med
-   pilotoppsettet, godkjenningen (K-SKJ-6) og bryteren `utprøving`, og en
-   føring i endringsloggen bare for systemarkitekter. Kalenderen starter fra
-   blanke ark.
-3. **Trinn B, ordinær tilgjengelighet:** Peders nye, uttrykkelige ja; én
-   føring i endringsloggen for alle, og `på` i appen samme dag.
-
-Personal skal **ikke aktiveres med reelle personalopplysninger** før punkt 1
-og Peders ja til trinn A er gjort. Ønsket om påminnelser med egen oppgave og dag på
+Personal skal **ikke tas i bruk for alle** (trinn B) før forutsetningene i
+personal-pilot.md §2.4 er oppfylt og Peder har gitt et nytt, uttrykkelig ja.
+Ønsket om påminnelser med egen oppgave og dag på
 låseskjermen («Vakt 1 i morgen») er en betinget oppgave (#691) som venter
 på avklaringen; til da står den nøytrale teksten.
