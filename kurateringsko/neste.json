@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-07T15:43:36.806Z",
+  "oppdatert_kl": "2026-12-07T15:44:52.481Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 91,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 1,
+    "venter_godkjenning": 2,
     "sammenslatt": 0,
     "publisert": 23,
     "blokkert": 2,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "bendroflumetiazid",
-      "oppgave": "bendroflumetiazid-0095",
-      "okt": "kurateringsko/okt/20261207-130238",
-      "frist_kl": "2026-12-07T18:29:57.262Z",
-      "fase": "Seksjonene skrevet, bivirkningene i grenen"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -155,6 +147,12 @@
     }
   ],
   "til_gjennomgang": [
+    {
+      "stoff": "bendroflumetiazid",
+      "gren": "1e8be654-255b-4dc9-9eb1-3ecddc6d7099",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    },
     {
       "stoff": "enalapril",
       "gren": "65c96bc5-f355-47d2-97cb-e382d0699498",

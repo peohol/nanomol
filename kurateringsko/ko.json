@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T15:43:36.806Z",
+  "oppdatert_kl": "2026-12-07T15:44:52.481Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 95,
   "stoffer": {
@@ -430,7 +430,7 @@
     "bendroflumetiazid": {
       "stoff": "bendroflumetiazid",
       "navn": "Bendroflumetiazid",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -445,20 +445,7 @@
         "referanser": 5,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "bendroflumetiazid-0095",
-        "okt": "kurateringsko/okt/20261207-130238",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-07T14:54:35.924Z",
-        "fornyet_kl": "2026-12-07T15:29:57.262Z",
-        "frist_kl": "2026-12-07T18:29:57.262Z",
-        "fase": "Seksjonene skrevet, bivirkningene i grenen",
-        "jobbgren": "kuratorjobb/bendroflumetiazid-0095",
-        "kurateringsgren": "kuratering/bendroflumetiazid-0095",
-        "pr": null,
-        "gren": "1e8be654-255b-4dc9-9eb1-3ecddc6d7099",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -469,8 +456,8 @@
         "oppgave": "bendroflumetiazid-0095",
         "okt": "kurateringsko/okt/20261207-130238",
         "startet_kl": "2026-12-07T14:54:35.924Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-07T15:44:52.481Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -505,9 +492,33 @@
           "oppgave": "bendroflumetiazid-0095",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Seksjonene skrevet, bivirkningene i grenen"
+        },
+        {
+          "kl": "2026-12-07T15:44:52.481Z",
+          "hendelse": "fullfort",
+          "oppgave": "bendroflumetiazid-0095",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Kurateringsgrenen 1e8be654-255b-4dc9-9eb1-3ecddc6d7099, kunnskapsgrense 2026-12-07."
+        },
+        {
+          "kl": "2026-12-07T15:44:52.481Z",
+          "hendelse": "gren_klar",
+          "oppgave": "bendroflumetiazid-0095",
+          "melding": "Grenen: klar, revisjon 10, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "1e8be654-255b-4dc9-9eb1-3ecddc6d7099",
+        "oppgave": "bendroflumetiazid-0095",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-07",
+        "jobbgren": "kuratorjobb/bendroflumetiazid-0095",
+        "registrert_kl": "2026-12-07T15:44:52.481Z",
+        "status": "klar",
+        "revisjon": 10,
+        "kontrollrunde": 1
+      }
     },
     "bisoprolol": {
       "stoff": "bisoprolol",
@@ -8536,6 +8547,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "fullfort-5",
         "forny-4",
         "forny-3",
         "reserver-4",
@@ -8549,48 +8561,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-4",
-        "sha256": "4015604d4babf5c3d9de0dbc61166c2eccb973f04d3686a27723d35acc353b68",
+        "id": "fullfort-5",
+        "sha256": "a0d7f2bcd026836f97495df195ee59ea47d6722ae37acd99b83d6d7877317d8d",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-4",
-          "foresporsel_sha256": "4015604d4babf5c3d9de0dbc61166c2eccb973f04d3686a27723d35acc353b68",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-5",
+          "foresporsel_sha256": "a0d7f2bcd026836f97495df195ee59ea47d6722ae37acd99b83d6d7877317d8d",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av bendroflumetiazid varer til 2026-12-07T18:29:57.262Z.",
-          "behandlet_kl": "2026-12-07T15:29:57.262Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47854709271",
-          "oppgave": {
-            "oppgave": "bendroflumetiazid-0095",
-            "stoff": "bendroflumetiazid",
-            "navn": "Bendroflumetiazid",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-07T18:29:57.262Z",
-            "jobbgren": "kuratorjobb/bendroflumetiazid-0095",
-            "kurateringsgren": "kuratering/bendroflumetiazid-0095",
-            "pr": null,
-            "gren": "1e8be654-255b-4dc9-9eb1-3ecddc6d7099",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 20,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "bendroflumetiazid er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-07T15:44:52.481Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47857767841"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T15:43:36.806Z"
+      "sist_brukt_kl": "2026-12-07T15:44:52.481Z"
     }
   }
 }
