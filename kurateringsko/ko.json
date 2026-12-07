@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T20:43:11.638Z",
+  "oppdatert_kl": "2026-12-07T20:44:23.499Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 101,
   "stoffer": {
@@ -8801,6 +8801,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "reserver-25",
         "reserver-24",
         "fullfort-23",
         "fullfort-22",
@@ -8833,17 +8834,17 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-24",
-        "sha256": "6fc7405bde76b8c91c545da7135f0a5391b197d8af3aa242a426d5bdb7068451",
+        "id": "reserver-25",
+        "sha256": "df3c797da43f1e1aff91d376cbc2993bec2f6b5814a225180d2a8aac0bcd35b7",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-24",
-          "foresporsel_sha256": "6fc7405bde76b8c91c545da7135f0a5391b197d8af3aa242a426d5bdb7068451",
+          "foresporsel_id": "reserver-25",
+          "foresporsel_sha256": "df3c797da43f1e1aff91d376cbc2993bec2f6b5814a225180d2a8aac0bcd35b7",
           "handling": "reserver",
           "utfall": "ok",
-          "melding": "telmisartan er reservert til 2026-12-07T23:43:11.638Z.",
-          "behandlet_kl": "2026-12-07T20:43:11.638Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47914564598",
+          "melding": "Økten har allerede reservert telmisartan; fortsett med den.",
+          "behandlet_kl": "2026-12-07T20:44:23.499Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47914794185",
           "oppgave": {
             "oppgave": "telmisartan-0101",
             "stoff": "telmisartan",
@@ -8867,20 +8868,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 396,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 20 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "74d740b62a58ab0edd2ccc37152fe716bf83dd0f",
-      "sist_brukt_kl": "2026-12-07T20:43:11.638Z"
+      "sist_brukt_kl": "2026-12-07T20:44:23.499Z"
     },
     "kurateringsko/okt/20261207-170600": {
       "ider": [
