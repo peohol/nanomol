@@ -30,7 +30,10 @@
  *   uten datoen statusen står på, kan ikke lagres;
  * - G13 merknaden og så Slett med en ekte konflikt: slettingen vises først
  *   når konflikten er avgjort, både etter Avbryt og etter «Lagre uten disse
- *   datoene», og Avbryt i konflikten lagrer ikke merknaden.
+ *   datoene», og Avbryt i konflikten lagrer ikke merknaden;
+ * - G14 merknaden og så «Gjentas ikke» (feltet forlates når «Gjenta» får
+ *   fokus): ett valg som nevner datoen som står, Avbryt endrer ingenting, og
+ *   merknaden lagres på datoen som står når serien avsluttes.
  *
  * Seriene og registreringene i Sandkasse fra neste uke fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgjentakelsenettleser.ts
@@ -449,6 +452,47 @@ try {
     await sl.getByRole('button', { name: 'Avbryt' }).click()
     await innen(5_000, 'lukket', async () => (await antall(/gjentakende oppføring/)) === 0)
     krev(statusI(NAVN.sanna, dag) === 'hjemmekontor', 'Avbryt slettet datoen')
+    await lukkBoble(admin).catch(() => {})
+  })
+
+  await gpunkt('G14 merknad og så «Gjentas ikke»: ett valg, Avbryt endrer ingenting, og merknaden står på datoen som står', async () => {
+    const dag = addDays(TOR, 28)
+    const merknadI = () => lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${dag}'`)
+    const for_ = merknadI()
+    const skriv = async (tekst: string) => {
+      await apneBoble(admin, NAVN.sanna, dag)
+      await innen(10_000, 'regelen', async () => (await valgtRegel(admin)).startsWith('Hver uke på torsdag'))
+      const felt = boble(admin).getByRole('textbox', { name: 'Merknad' })
+      if (!(await felt.isVisible())) await boble(admin).getByRole('button', { name: 'Merknad' }).click()
+      await felt.fill(tekst)
+      // Feltet forlates når «Gjenta» får fokus (blur), og så velges «Gjentas ikke».
+      await gjenta(admin).focus()
+      await gjenta(admin).selectOption({ label: 'Gjentas ikke' })
+      const d = dialog(admin, /Endre gjentakende oppføring/)
+      await innen(10_000, 'omfanget', () => d.isVisible())
+      await vent(500)
+      krev((await admin.getByRole('dialog', { name: /gjentakende oppføring/ }).count()) === 1, 'mer enn ett valg')
+      krev((await d.getByLabel(/^Bare denne/).count()) === 0, '«Bare denne» for «Gjentas ikke»')
+      return d
+    }
+    await tilUke(admin, addDays(MAN, 28))
+    let d = await skriv('Siste')
+    await d.getByLabel('Hele serien').check()
+    await innen(5_000, 'teksten for hele serien', async () => (await d.innerText()).includes('med endringen, og alle senere datoer fjernes'))
+    await bilde(admin, 'g14-hele-serien')
+    await d.getByRole('button', { name: 'Avbryt' }).click()
+    await innen(5_000, 'lukket', async () => (await d.count()) === 0)
+    await vent(500)
+    krev(merknadI() === for_ && forekomster(NAVN.sanna, dag).length > 10, `Avbryt lagret: ${merknadI()}/${forekomster(NAVN.sanna, dag).length}`)
+    await lukkBoble(admin).catch(() => {})
+    d = await skriv('Siste')
+    await d.getByLabel('Denne og alle fremtidige').check()
+    krev((await d.innerText()).includes('med endringen'), `teksten: ${await d.innerText()}`)
+    await bilde(admin, 'g14-denne-og-fremtidige')
+    await d.getByRole('button', { name: 'Lagre', exact: true }).click()
+    await innen(15_000, 'avsluttet', async () => forekomster(NAVN.sanna).at(-1) === dag)
+    krev(merknadI() === 'Siste', `merknaden: ${merknadI()}`)
+    krev(lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${addDays(dag, -7)}'`) === for_, 'uka før er endret')
     await lukkBoble(admin).catch(() => {})
   })
 

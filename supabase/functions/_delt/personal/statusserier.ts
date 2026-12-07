@@ -186,7 +186,8 @@ export function endreFra(deler: readonly Seriedel[], fra: IsoDate, ny: { endring
  *   faktisk har en forekomst (`forsteForekomst`).
  * - «Gjentas ikke» (`regel: null`) lar bare forekomsten stå: datoen, eller den
  *   første faktiske forekomsten for «Hele serien», uten datoene før den som
- *   ble hoppet over.
+ *   ble hoppet over. Feltene som ble endret sammen med den (en merknad som
+ *   ble lagret da feltet ble forlatt), gjelder den datoen.
  * - Unntakene sendes uttrykkelig: de som står der delene fortsatt gjelder,
  *   står som de er (også det som ble hoppet over, så en sletting eller stopp
  *   ikke gir det tilbake). Bare der innholdet endres, vurderes det som ble
@@ -202,8 +203,10 @@ export function serieendringFra(
   let deler: Seriedel[];
   if (a.handling === 'slette') deler = endreFra(s.deler, start, null);
   else if (stopp) {
-    const d = delPaa(s.deler, fra);
-    deler = fra === start || !d ? endreFra(s.deler, addDays(fra, 1), null) : [...endreFra(s.deler, start, null), { ...d, fra, til: fra }];
+    // Feltene som ble endret sammen med «Gjentas ikke», gjelder datoen som står.
+    const endret = a.endring ? endreFra(s.deler, fra, { endring: a.endring }) : s.deler;
+    const d = delPaa(endret, fra);
+    deler = fra === start || !d ? endreFra(endret, addDays(fra, 1), null) : [...endreFra(endret, start, null), { ...d, fra, til: fra }];
   } else deler = endreFra(s.deler, start, { ...(a.endring ? { endring: a.endring } : {}), ...(a.regel ? { regel: a.regel } : {}) });
   const vurderesIgjen = (u: Pick<Serieunntak, 'dato' | 'art'>) => a.handling === 'endre' && !stopp && u.art === 'hoppet_over' && u.dato >= start;
   const unntak = s.unntak.filter((u) => delPaa(deler, u.dato) && !vurderesIgjen(u)).map(({ dato, art }) => ({ dato, art }));

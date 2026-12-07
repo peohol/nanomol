@@ -62,7 +62,7 @@ export function endringstekst(e: Serieendring = {}, statusnavn?: string): string
 }
 
 /** Det hvert valg gjør, med datoene, så brukeren ser virkningen før noe lagres. */
-export function omfangstekst(v: Pick<Ventende, 'handling' | 'regel'> & { dato: IsoDate; forste: IsoDate }, omfang: Endringsomfang): string {
+export function omfangstekst(v: Pick<Ventende, 'handling' | 'regel' | 'endring'> & { dato: IsoDate; forste: IsoDate }, omfang: Endringsomfang): string {
   const dato = formatDateNo(v.dato)
   const forste = formatDateNo(v.forste)
   if (omfang === 'bare_denne') {
@@ -71,7 +71,8 @@ export function omfangstekst(v: Pick<Ventende, 'handling' | 'regel'> & { dato: I
   const fra = omfang === 'hele' ? forste : dato
   const tidligere = omfang === 'hele' ? 'Datoer før i dag står som før.' : 'Tidligere datoer står som før.'
   if (v.handling === 'slette') return `${fra} og alle senere datoer slettes. ${tidligere}`
-  if (v.regel === null) return `Statusen står ${fra}, og alle senere datoer fjernes. ${tidligere}`
+  // «Gjentas ikke»: datoen som står, nevnes, og får feltene som ble endret sammen med valget.
+  if (v.regel === null) return `Statusen står ${fra}${v.endring ? ' med endringen' : ''}, og alle senere datoer fjernes. ${tidligere}`
   return `Gjelder ${fra} og alle senere datoer. ${tidligere}`
 }
 

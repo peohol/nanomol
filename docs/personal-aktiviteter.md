@@ -1216,7 +1216,9 @@ serieredigering ved siden av den vanlige.
   Kommandoen (`serieendringFra`) avgrenser «Hele serien» fra den første
   planlagte datoen (`heleFra`), så en sletting tar alt som kommer, og en dato
   som ble hoppet over og siden er blitt ledig, kommer ikke tilbake; «Gjentas
-  ikke» lar bare den første faktiske forekomsten stå. Unntakene sendes
+  ikke» lar bare den første faktiske forekomsten stå, og valget sier hvilken
+  dato det er; feltene som ble endret sammen med «Gjentas ikke» (en merknad
+  som ble lagret da feltet ble forlatt), gjelder den datoen. Unntakene sendes
   uttrykkelig: der delene fortsatt gjelder, står de som de er (også det som
   ble hoppet over); bare der innholdet endres, vurderes det som ble hoppet
   over, på nytt. På den første datoen fra i dag står bare «Hele serien», som
@@ -1227,7 +1229,9 @@ serieredigering ved siden av den vanlige.
   da ett steg i angrelisten. En sletting, eller en endring av en annen celle,
   venter på tur til den forrige er avgjort: lagret og kalenderen hentet på
   nytt, eller avbrutt eller feilet, også i konfliktdialogen (`utfor` gir
-  utfallet først da). Den gjelder så cellen slik den står: er den fortsatt en
+  utfallet først da). Mens «Lagre uten disse datoene» lagres, kan
+  konfliktdialogen verken avbrytes eller lukkes, så utfallet er alltid det
+  kallet gir. Den gjelder så cellen slik den står: er den fortsatt en
   forekomst, spørres det igjen; er den løsrevet, er den en vanlig status. En
   status som ikke kan gjentas (en vakt), går også i køen når en endring av
   cellen venter. Ble den forrige ikke lagret, viser feltene igjen det som
@@ -1266,4 +1270,5 @@ serieredigering ved siden av den vanlige.
 | A-GJT-UX-04 | Samme boble og omfangsvalg i dag, uke, måned, år og på mobil; listen «Gjentakelser» åpner den samme redigeringen og har ingen egen. |
 | A-GJT-UX-05 | «Hele serien» med en slettet eller løsrevet første dato: teksten og kommandoen bruker den første faktiske forekomsten, også for «Gjentas ikke». Merknad og så status eller Slett uten Enter: ett valg, eller to etter hverandre; ingen endring går tapt, og Avbryt endrer ingenting. En regel uten startdatoen kan ikke velges for en status (hurtigvalg, «Tilpasset …», serveren). En stoppet serie med fast antall viser den faktiske siste datoen og kan forlenges. |
 | A-GJT-UX-06 | Merknad og så Slett med en ekte konflikt: slettingen vises først når konflikten er avgjort, etter både Avbryt og «Lagre uten disse datoene»; Avbryt lagrer ikke merknaden. Merknad og så en vakt: ett valg med bare denne datoen. «Hele serien» (sletting og «Gjentas ikke») og stopp fra en senere dato gir aldri tilbake en dato som ble hoppet over. |
+| A-GJT-UX-07 | Merknad og så «Gjentas ikke» (feltet forlates): ett valg som nevner datoen som står, «med endringen»; Avbryt endrer ingenting; lagret står merknaden på den datoen, også for «Hele serien» (den første faktiske forekomsten). Konfliktdialogen kan ikke avbrytes eller lukkes mens «Lagre uten disse datoene» lagres, og det som venter, kommer først når lagringen er avgjort. |
 

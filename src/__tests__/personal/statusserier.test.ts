@@ -140,6 +140,19 @@ describe('serieendringFra: avgrensningen og unntakene en kommando sender (#752)'
     expect(serieendringFra(s, { omfang: 'fremtidige', dato: d1, iDag, handling: 'endre', endring: { merknad: 'X' } }).unntak).toEqual(s.unntak)
     expect(serieendringFra(s, { omfang: 'hele', dato: d1, iDag, handling: 'endre', endring: { merknad: 'X' } }).unntak).toEqual([{ dato: d2, art: 'slettet' }])
   })
+
+  it('en merknad lagret sammen med «Gjentas ikke» gjelder datoen som står, også for hele serien', () => {
+    const fra = addDays(TIRSDAG, 28)
+    expect(serieendringFra(s, { omfang: 'fremtidige', dato: fra, iDag, handling: 'endre', endring: { merknad: 'Siste' }, regel: null }).deler).toEqual([
+      { ...del(TIRSDAG, ukentlig), til: addDays(fra, -1) },
+      { ...del(TIRSDAG, ukentlig), fra, merknad: 'Siste', til: fra },
+    ])
+    expect(serieendringFra(s, { omfang: 'hele', dato: fra, iDag, handling: 'endre', endring: { merknad: 'Siste' }, regel: null })).toEqual({
+      deler: [{ ...del(TIRSDAG, ukentlig), til: addDays(d0, -1) }, { ...del(TIRSDAG, ukentlig), fra: d1, merknad: 'Siste', til: d1 }],
+      unntak: [],
+      fra: d1,
+    })
+  })
 })
 
 describe('hvor serien står fra i dag', () => {

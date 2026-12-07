@@ -90,6 +90,8 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
   const [opptatt, settOpptatt] = useState(false)
   // Den som venter på utfallet av kommandoen i konfliktdialogen (ikke tatt vare på ved en oppdatering av appen).
   const utfall = useRef<((u: Serieutfall) => void) | null>(null)
+  // Et kall som går: da kan konfliktdialogen verken lukkes eller sende på nytt, så utfallet er det kallet gir.
+  const lagrer = useRef(false)
   const avgjort = (u: Serieutfall) => {
     const f = utfall.current
     utfall.current = null
@@ -97,6 +99,7 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
   }
 
   async function kjor(c: Seriekommando, utelat: IsoDate[]) {
+    lagrer.current = true
     settOpptatt(true)
     try {
       const ny = c.serie
@@ -123,6 +126,7 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
         avgjort('feilet')
       }
     } finally {
+      lagrer.current = false
       settOpptatt(false)
     }
   }
@@ -141,16 +145,22 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
         konflikter={ventende.konflikter}
         opptatt={opptatt}
         onLukk={() => {
+          if (lagrer.current) return
           settVentende(null)
           avgjort('avbrutt')
         }}
-        onLagre={() => void kjor(ventende.kommando, ventende.utelat)}
+        onLagre={() => {
+          if (!lagrer.current) void kjor(ventende.kommando, ventende.utelat)
+        }}
       />
     ) : null,
   }
 }
 
-/** Datoene serien ikke kan få, alle, og valget om å lagre uten dem. Ingenting skrives over. */
+/**
+ * Datoene serien ikke kan få, alle, og valget om å lagre uten dem. Ingenting skrives over.
+ * Mens lagringen går (`opptatt`), står dialogen: den kan ikke avbrytes eller lukkes før kallet er avgjort.
+ */
 export function Konflikter({
   konflikter,
   opptatt,
@@ -169,9 +179,10 @@ export function Konflikter({
       tittel="Noen datoer er opptatt"
       ikon="kalender"
       onLukk={onLukk}
+      vedLukking={() => !opptatt}
       fot={
         <div className="gjenta__knapper">
-          <Knapp variant="subtle" onClick={onLukk}>
+          <Knapp variant="subtle" disabled={opptatt} onClick={onLukk}>
             Avbryt
           </Knapp>
           <Knapp variant="primary" disabled={opptatt} onClick={onLagre}>
