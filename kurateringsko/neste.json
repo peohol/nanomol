@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-07T15:44:52.481Z",
+  "oppdatert_kl": "2026-12-07T15:45:43.093Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
-    "klar": 91,
-    "reservert": 0,
+    "klar": 90,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 2,
     "sammenslatt": 0,
@@ -11,23 +11,17 @@
     "blokkert": 2,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "ramipril",
-      "modus": "de_novo",
-      "poeng": 1397.6,
-      "grunner": [
-        "Fortsetter den avbrutte kurateringen ramipril-0093.",
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "4 av 22 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "ramipril-0096",
+      "okt": "kurateringsko/okt/20261207-130238",
+      "frist_kl": "2026-12-07T18:45:43.093Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "hydroklortiazid",
       "modus": "de_novo",
@@ -134,6 +128,19 @@
     },
     {
       "stoff": "kandesartan",
+      "modus": "de_novo",
+      "poeng": 395.6,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "lerkanidipin",
       "modus": "de_novo",
       "poeng": 395.6,
       "grunner": [
