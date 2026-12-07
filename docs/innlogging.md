@@ -293,11 +293,12 @@ dem inn, `-- --bruk --krok` også kroken (bare når funksjonen finnes i
 databasen), og `-- --bruk --smtp-nokkel` SMTP-nøkkelen fra miljøvariabelen
 `RESEND_SMTP_NOKKEL`. Trenger `SUPABASE_ACCESS_TOKEN`.
 
-**Hemmeligheter:** Resend-nøkkelen («Nanomol Supabase SMTP 2026-12») kan bare
-sende, og bare fra `nanomol.no`. Den står bare i Supabase og hos Resend, aldri
-i repoet, loggene eller samtalene, og leses aldri tilbake. Skal den byttes:
-lag en ny i Resend med de samme begrensningene, legg den inn med
-`--smtp-nokkel`, og slett den gamle.
+**Hemmeligheter:** Resend-nøkkelen i Auth kan bare sende, og bare fra
+domenet i `AVSENDERDOMENE` (se «Avsenderen»). Den står bare i Supabase og hos
+Resend, aldri i repoet, loggene eller samtalene, og leses aldri tilbake. Skal
+den byttes: lag en ny i Resend med bare sendetilgang for det domenet, legg den
+inn med `--smtp-nokkel`, og slett den gamle. Byttes domenet, byttes nøkkelen i
+samme kjøring.
 
 Lagt inn i produksjonen 06.12.2026: alt unntatt kroken.
 
