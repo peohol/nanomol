@@ -1,16 +1,17 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T16:24:18.601Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T16:56:53.855Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 89 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 25 · Blokkert: 2 · Utenfor køen: 1
+Klar: 89 · Venter på godkjenning: 2 · Publisert: 25 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **hydroklortiazid** (hydroklortiazid-0099), frist 2026-12-07T19:24:18.601Z: Blindfasen avsluttet, kildene lest
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
 - **enalapril**: kurateringsgren i Nanomol (klar), venter på godkjenning
+- **hydroklortiazid**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
@@ -107,7 +108,7 @@ Klar: 89 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 25 · Blokke
 | 84 | duloksetin | de_novo | 351.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 45 elementer har ingen kilde. |
 | 85 | bupropion | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 52 elementer har ingen kilde. |
 | 86 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
-| 87 | kvetiapin | de_novo | 77.6 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
+| 87 | kvetiapin | de_novo | 77.9 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
 | 88 | ketamin | de_novo | 68.5 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
 | 89 | thc | de_novo | 65.9 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 

@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T16:24:18.601Z",
+  "oppdatert_kl": "2026-12-07T16:56:53.855Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 99,
   "stoffer": {
@@ -2018,6 +2018,12 @@
           "hendelse": "gren_klar",
           "oppgave": "enalapril-0097",
           "melding": "Grenen: klar, revisjon 22, kontrollrunde 5."
+        },
+        {
+          "kl": "2026-12-07T16:56:53.855Z",
+          "hendelse": "gren_klar",
+          "oppgave": "enalapril-0097",
+          "melding": "Grenen: klar, revisjon 22, kontrollrunde 6."
         }
       ],
       "appgren": {
@@ -2030,7 +2036,7 @@
         "registrert_kl": "2026-12-07T15:57:41.134Z",
         "status": "klar",
         "revisjon": 22,
-        "kontrollrunde": 5
+        "kontrollrunde": 6
       }
     },
     "eplerenon": {
@@ -3287,7 +3293,7 @@
     "hydroklortiazid": {
       "stoff": "hydroklortiazid",
       "navn": "Hydroklortiazid",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -3302,20 +3308,7 @@
         "referanser": 6,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "hydroklortiazid-0099",
-        "okt": "kurateringsko/okt/20261207-130238",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-07T16:07:30.984Z",
-        "fornyet_kl": "2026-12-07T16:24:18.601Z",
-        "frist_kl": "2026-12-07T19:24:18.601Z",
-        "fase": "Blindfasen avsluttet, kildene lest",
-        "jobbgren": "kuratorjobb/hydroklortiazid-0099",
-        "kurateringsgren": "kuratering/hydroklortiazid-0099",
-        "pr": null,
-        "gren": "142f0483-c4ca-4e90-99f7-acc018ba4886",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -3326,8 +3319,8 @@
         "oppgave": "hydroklortiazid-0099",
         "okt": "kurateringsko/okt/20261207-130238",
         "startet_kl": "2026-12-07T16:07:30.984Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-07T16:56:53.855Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -3362,9 +3355,33 @@
           "oppgave": "hydroklortiazid-0099",
           "okt": "kurateringsko/okt/20261207-130238",
           "melding": "Blindfasen avsluttet, kildene lest"
+        },
+        {
+          "kl": "2026-12-07T16:56:53.855Z",
+          "hendelse": "fullfort",
+          "oppgave": "hydroklortiazid-0099",
+          "okt": "kurateringsko/okt/20261207-130238",
+          "melding": "Kurateringsgrenen 142f0483-c4ca-4e90-99f7-acc018ba4886, kunnskapsgrense 2026-12-07."
+        },
+        {
+          "kl": "2026-12-07T16:56:53.855Z",
+          "hendelse": "gren_klar",
+          "oppgave": "hydroklortiazid-0099",
+          "melding": "Grenen: klar, revisjon 6, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "142f0483-c4ca-4e90-99f7-acc018ba4886",
+        "oppgave": "hydroklortiazid-0099",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-07",
+        "jobbgren": "kuratorjobb/hydroklortiazid-0099",
+        "registrert_kl": "2026-12-07T16:56:53.855Z",
+        "status": "klar",
+        "revisjon": 6,
+        "kontrollrunde": 1
+      }
     },
     "irbesartan": {
       "stoff": "irbesartan",
@@ -4345,7 +4362,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 77.6,
+        "poeng": 77.9,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-05.",
@@ -8692,6 +8709,7 @@
   "okter": {
     "kurateringsko/okt/20261207-130238": {
       "ider": [
+        "fullfort-15",
         "forny-14",
         "forny-13",
         "reserver-12",
@@ -8716,48 +8734,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-14",
-        "sha256": "4d3856c6a4758b862d45bd269f3480f42813dc1e13b9470f59d4740bef3a8961",
+        "id": "fullfort-15",
+        "sha256": "b9309910193bc886bc98512ef19d7802e9fb89dce25bc7a78e95d4fa28db35bb",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-14",
-          "foresporsel_sha256": "4d3856c6a4758b862d45bd269f3480f42813dc1e13b9470f59d4740bef3a8961",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-15",
+          "foresporsel_sha256": "b9309910193bc886bc98512ef19d7802e9fb89dce25bc7a78e95d4fa28db35bb",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av hydroklortiazid varer til 2026-12-07T19:24:18.601Z.",
-          "behandlet_kl": "2026-12-07T16:24:18.601Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47865939710",
-          "oppgave": {
-            "oppgave": "hydroklortiazid-0099",
-            "stoff": "hydroklortiazid",
-            "navn": "Hydroklortiazid",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-07T19:24:18.601Z",
-            "jobbgren": "kuratorjobb/hydroklortiazid-0099",
-            "kurateringsgren": "kuratering/hydroklortiazid-0099",
-            "pr": null,
-            "gren": "142f0483-c4ca-4e90-99f7-acc018ba4886",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 20,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 6,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "hydroklortiazid er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-07T16:56:53.855Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47872630970"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T16:24:18.601Z"
+      "sist_brukt_kl": "2026-12-07T16:56:53.855Z"
     }
   }
 }
