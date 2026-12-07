@@ -26,10 +26,10 @@ Kort sagt:
 - Lederen med personalansvar for fagmiljøet har gitt grønt lys for trinn A
   (3.12.2026) og for gjentakelsene og aktivitetene (4.12.2026), og Peder har
   sagt ja til begge (ført inn i [personal.md](personal.md) §3.4).
+- Peder godkjente 7.12.2026 informasjonen til kollegene (§4) og føringen i
+  behandlingsoversikten (§5).
 - Før trinn B trengs rettingen i #752 med en ny, målrettet produktaksept,
-  planen for automatisk sletting, informasjonen til
-  kollegene (§4), føringen i behandlingsoversikten (§5) og Peders nye ja
-  (§2.4).
+  planen for automatisk sletting og Peders nye ja (§2.4).
 
 ## 1. Beslutningsgrunnlag
 
@@ -460,10 +460,10 @@ forberedelsen.
 | --- | --- | --- | --- |
 | 1 | Funnene fra pilotgjennomgangen er rettet: enklere redigering av gjentakelser, og første forekomst behandles som de andre ([#752](https://github.com/peohol/nanomol/issues/752)), med en ny, målrettet produktaksept av punkt 9 i §3.2 | Bestilt 7.12.2026 | Claude bygger, Peder aksepterer |
 | 2 | Punkt 8 i §3.2: pilotens avgrensning er avklart med ansvarlig virksomhet og ført inn i [personal.md](personal.md) §3.4, uten personopplysninger og uten detaljer om faktiske registreringer | Avklart (Peder 7.12.2026): ansvarlig virksomhet har godtatt det som er registrert i trinn A | Peder, med lederen |
-| 3 | Avklaringene fra trinn A står fortsatt ([personal.md](personal.md) §3.4); endres noe, føres det inn der før trinn B | Bekreftes av Peder rett før trinn B | Peder, med lederen |
+| 3 | Avklaringene fra trinn A står fortsatt ([personal.md](personal.md) §3.4); endres noe, føres det inn der før trinn B | Bekreftet av Peder 7.12.2026; bekreftes på nytt hvis noe endres før trinn B | Peder, med lederen |
 | 4 | Automatisk sletting etter oppbevaringstiden (§1.3, §1.11) er planlagt, med en frist for å bygge den godt før de første opplysningene når grensen | Plan i [#754](https://github.com/peohol/nanomol/issues/754) (PR #756): foreslått bygd og i tørrkjøring senest 1.6.2027 og aktivert etter Peders ja senest 1.10.2027, før de første loggene når grensen. Slettingen aktiveres ikke i produksjonen før den er vedtatt | Claude planlegger, Peder vedtar |
-| 5 | En kort informasjon til kollegene er godkjent (§4) | Utkast i §4 | Peder, gjerne med lederen |
-| 6 | Behandlingen er ført i behandlingsoversikten og godkjent av den behandlingsansvarlige | Underlaget står i §5; den samlede oversikten hører til [#671](https://github.com/peohol/nanomol/issues/671) | Peder |
+| 5 | En kort informasjon til kollegene er godkjent (§4) | Godkjent av Peder 7.12.2026 | Peder |
+| 6 | Behandlingen er ført i behandlingsoversikten og godkjent av den behandlingsansvarlige | Godkjent av Peder 7.12.2026 (§5); den føres over i den samlede oversikten i [#671](https://github.com/peohol/nanomol/issues/671) | Peder |
 | 7 | Om OUS' personvernombud skal orienteres (anbefalt i §1.10) | Avgjort av Peder 7.12.2026: ikke nødvendig | Peder |
 | 8 | Innholdet i kalenderen, gjentakelsene og aktivitetene er gått gjennom før det blir synlig for kollegene (punkt 12 i §3.2) | Gjort 7.12.2026; gjentas kort hvis innholdet er endret | Peder |
 | 9 | Peders nye, uttrykkelige ja til trinn B | Ikke gitt | Peder |
@@ -592,11 +592,10 @@ kontoer (§3.1), etter trinn B.
 Pilotgjennomgangen er en produktaksept. Den er ingen personvern- eller
 arbeidstidsrettslig godkjenning, og ingen godkjenning av trinn B.
 
-## 4. Informasjon til kollegene (utkast)
+## 4. Informasjon til kollegene
 
-Utkast til den korte informasjonen i §2.4, nr. 5. Godkjennes av Peder,
-gjerne sammen med lederen, og sendes av en av dem samme dag som trinn B
-(e-post er nok). Fyll inn det som står i hakeparentes. Teksten kan også
+Den korte informasjonen i §2.4, nr. 5, **godkjent av Peder 7.12.2026**.
+Sendes av Peder eller lederen samme dag som trinn B (e-post er nok). Fyll inn det som står i hakeparentes. Teksten kan også
 gjenbrukes i personvernerklæringen (#671).
 
 > **Ny kalender for fagmiljøet i Nanomol**
@@ -646,14 +645,15 @@ Før teksten sendes, kontrolleres det at den fortsatt stemmer med appen og
 med vedtakene i [personal.md](personal.md) §3.4, særlig oppbevaringstiden
 (§2.4, nr. 4).
 
-## 5. Underlag for behandlingsoversikten (utkast)
+## 5. Behandlingsoversikten: personalkalenderen
 
 Føringen for personalkalenderen i behandlingsoversikten (§2.4, nr. 6;
 [s4-pilotplan.md](s4-pilotplan.md) §3.4, punkt 1). Den samlede oversikten for
 plattformen hører til [#671](https://github.com/peohol/nanomol/issues/671);
 dette er underlaget for denne delen, som
 [innlogging-personvern.md](innlogging-personvern.md) er det for innloggingen.
-Den er ikke godkjent av den behandlingsansvarlige ennå.
+**Godkjent av Peder som behandlingsansvarlig 7.12.2026**, med
+behandlingsgrunnlaget og vurderingen av personvernkonsekvenser under.
 
 | Felt | Innhold |
 | --- | --- |
@@ -669,12 +669,12 @@ Den er ikke godkjent av den behandlingsansvarlige ennå.
 | Overføring utenfor EU/EØS | Lagringen skjer i EU. Om leverandørene overfører opplysninger ut av EU/EØS, og på hvilket grunnlag, avklares i #671, punkt 2 |
 | Lagringstid | Registreringene, gjentakelsene, aktivitetene og forekomstene 24 måneder etter dagen de gjelder; loggene og revisjonssporene 12 måneder. Ved avsluttet medlemskap og slettet konto som i §1.3 og §1.11. Den automatiske slettingen planlegges i [#754](https://github.com/peohol/nanomol/issues/754) (§2.4, nr. 4); til den er i drift, slettes ingenting automatisk |
 | Sikkerhetstiltak | Tilgangen håndheves på serveren for hvert kall, per fagmiljø og rolle, med negative tilgangstester; funksjonsbrytere per fagmiljø; logger som ikke kan endres i appen; nøytrale varsler; ingen reelle personalopplysninger i repoet, testene eller GitHub |
-| Behandlingsgrunnlag | Fastsettes i den samlede oversikten (#671); frivillighet er ikke grunnlaget. Forslag til vurdering: berettiget interesse (personvernforordningen art. 6 nr. 1 bokstav f), med dataminimeringen, frivilligheten og de lokale tilgangsgrensene i interesseavveiningen |
+| Behandlingsgrunnlag | Berettiget interesse (personvernforordningen art. 6 nr. 1 bokstav f), med dataminimeringen, frivilligheten og de lokale tilgangsgrensene i interesseavveiningen (Peder 7.12.2026). Frivillighet er ikke grunnlaget |
 | Rettigheter | Innsyn, retting og sletting ved henvendelse til den behandlingsansvarlige. Den registrerte retter selv egne statuser fra i dag og fremover. Rutinene lages i #671, punkt 3 |
-| Vurdering av personvernkonsekvenser (DPIA) | Utkast: trolig ikke påkrevd. Ingen særlige kategorier, ingen overvåking eller profilering, ingen automatiserte avgjørelser (et vaktforslag publiseres bare av en planlegger), og liten skala (ett fagmiljø). Ansatte regnes som sårbare registrerte, men det er ett kriterium, og ett alene utløser normalt ikke plikten. Vurderingen bekreftes mot Datatilsynets liste når oversikten godkjennes (#671, punkt 3) |
+| Vurdering av personvernkonsekvenser (DPIA) | Ikke påkrevd (Peder 7.12.2026). Ingen særlige kategorier, ingen overvåking eller profilering, ingen automatiserte avgjørelser (et vaktforslag publiseres bare av en planlegger), og liten skala (ett fagmiljø). Ansatte regnes som sårbare registrerte, men det er ett kriterium, og ett alene utløser normalt ikke plikten |
 
-**Åpent i underlaget** (alt hører til #671 eller Peder, ingenting til
-koden): behandlingsgrunnlaget, avtalene med leverandørene og eventuell
-overføring ut av EU/EØS, om leverandøren av KI-agentene er databehandler
-og DPIA-vurderingen. OUS' personvernombud orienteres ikke (Peder
+**Følges opp i #671** (ingenting i koden, og ingen forutsetning for trinn
+B): avtalene med leverandørene, eventuell overføring ut av EU/EØS, om
+leverandøren av KI-agentene er databehandler, og å føre denne delen over i
+den samlede oversikten. OUS' personvernombud orienteres ikke (Peder
 7.12.2026, §2.4, nr. 7).

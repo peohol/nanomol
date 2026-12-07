@@ -188,11 +188,14 @@ praktiske pilotgjennomgangen, også for de nye funksjonene.
 virksomhet: det som er registrert i trinn A, er godtatt (formidlet av Peder
 7.12.2026).
 
+**Peder 7.12.2026:** informasjonen til kollegene og føringen i
+behandlingsoversikten er godkjent (berettiget interesse som grunnlag, ingen
+DPIA påkrevd; [personal-pilot.md](personal-pilot.md) §4 og §5), avklaringene
+over står fortsatt, og OUS' personvernombud orienteres ikke.
+
 Står igjen før trinn B, med status og ansvar: [personal-pilot.md](personal-pilot.md)
-§2.4 (blant annet rettingen i #752, planen for
-automatisk sletting, informasjonen til kollegene, føringen i
-behandlingsoversikten og Peders nye ja). OUS' personvernombud orienteres
-ikke; Peder avgjorde 7.12.2026 at det ikke er nødvendig.
+§2.4 (rettingen i #752 med ny produktaksept, planen for automatisk sletting
+og Peders nye ja).
 
 ## 4. Produktprinsipper
 
