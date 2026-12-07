@@ -23,7 +23,7 @@ Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og klin
 
 ## Samarbeid med brukerne
 
-- Brukerne er klinikere uten lokalt utviklingsmiljø. Svar på norsk, kort og uten unødvendig sjargong, og uten lokale oppsettsinstruksjoner de ikke ber om.
+- Brukerne er klinikere uten lokalt utviklingsmiljø. Svar på norsk, kort og uten sjargong, og uten lokale oppsettsinstruksjoner de ikke ber om.
 - Les vanlig språk som ønsket atferd, ikke som spesifikasjon: undersøk kode, data, tester og historikk og velg teknisk løsning selv.
 - Løs vanlig tvetydighet med skjønn. Spør bare når repoet ikke avklarer saken og valgene kan gi vesentlig ulik klinisk betydning, sikkerhet/personvern, destruktive eller vanskelig reversible følger. Finnes et trygt, reversibelt standardvalg, bruk det og nevn antakelsen.
 - Be aldri brukeren redigere filer, kjøre kommandoer, installere, hente logger eller gjøre annet teknisk arbeid agenten kan gjøre selv.
@@ -36,9 +36,9 @@ Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og klin
 - Følg eksisterende arkitektur og mønstre. Gjør den minste helhetlige endringen, rett årsaken, og refaktorer ikke uvedkommende kode.
 - Fullfør ende-til-ende: implementer, oppdater tester, kjør kontroller, rett feil og gå gjennom diffen. Før en kodeendring er ferdig: `npm test` og `npm run build`, eller si kort hvorfor ikke.
 - Svekk eller slett ikke tester for å få grønt; endret atferd skal verifiseres eksplisitt.
-- Endre kilden eller byggeprosessen, ikke genererte filer. `npm run data` bare når kildedataene for datasettet endres.
+- Endre kilden eller byggeprosessen, ikke genererte filer. `npm run data` bare når kildedataene endres.
 - Nettleserkontroller (Playwright) kjøres i det lokale testmiljøet med `apneTestmiljo()` ([docs/qa-testmiljo.md](docs/qa-testmiljo.md)), aldri som omfattende kjøringer mot den publiserte appen.
-- Bevar tastaturflyt, tilgjengelighet og peker-/berøringsbruk; appen er laget for rask tastaturbruk.
+- Bevar tastaturflyt, tilgjengelighet og peker-/berøringsbruk.
 - Nye vinduer, skjemaer og valg brukeren ville savnet etter en oppdatering, bruker `useBevart`, ikke `useState` ([docs/oppdatering.md](docs/oppdatering.md)).
 - Database og migrasjoner følger [supabase/AGENTS.md](supabase/AGENTS.md). GitHub Actions ruller migrasjonene ut ved sammenslåing ([docs/migrasjoner.md](docs/migrasjoner.md)). Ordinære, testede migrasjoner trenger ikke eget ja; risiko for vesentlig datatap, svekket sikkerhet/personvern, betydelig nedetid eller vanskelig reversering krever Peders eksplisitte ja.
 
@@ -48,7 +48,7 @@ Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og klin
 - Kan en endring påvirke klinisk output, finn kildegrunnlaget og bevar sporbarheten. Eksplisitte klinikerinstruksjoner og utpekte kildeartefakter er premisser som kode og tester implementerer og kontrollerer.
 - Finn ikke på, normaliser, «forbedre» eller hent eksterne medisinske verdier for å fylle hull. Motstrid som kan endre klinisk betydning, gjøres tydelig i stedet for å avgjøres lydløst.
 - Test kliniske regler ved grenseverdiene og der små endringer kan endre fortolkningen.
-- Ingen pasientopplysninger i Nanomol, heller ikke pseudonymiserte eller kasuistikker (`docs/pasientopplysninger.md`). Repoet og GitHub er offentlige: bare syntetiske data, ingen nøkler, kurateringsvurderinger eller reelle personalopplysninger.
+- Ingen pasientopplysninger i Nanomol, heller ikke pseudonymiserte eller kasuistikker (`docs/pasientopplysninger.md`). Repoet og GitHub er offentlige: bare syntetiske data, ingen nøkler, kurateringsvurderinger eller reelle personopplysninger, og agenter henter ikke slike fra produksjonen (docs/databehandlere.md).
 
 ## PR-beskrivelse, versjon og endringslogg
 
