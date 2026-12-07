@@ -89,7 +89,8 @@ slettingen.
 | `medarbeiderperioder` og `tidligere_stillinger` | Sluttet før grensen | 24 mnd |
 | `vaktandeler` | Hele raden når medarbeiderens siste medlemsperiode sluttet før grensen; ellers delene av planen som var avløst eller sluttet før grensen (den som gjaldt ved grensen, står bare så lenge medarbeideren har en medlemsperiode innenfor oppbevaringstiden) | 24 mnd |
 | `medarbeidere` | En medarbeider som sluttet før grensen og som ingenting lenger peker på («Tidligere medarbeider» etter B9 og gamle avsluttede medlemskap), med pekeren i `vis_som` | 24 mnd |
-| Hvem som lagret eller endret (`oppsett.lagret_av`, `kladder.opprettet_av` og `endret_av`) | Nulles når tidspunktet er før logggrensen; selve regelversjonen og kladden står | 12 mnd (avklaring 3, §6) |
+| Hvem som lagret eller endret (`oppsett.lagret_av`, `kladder.opprettet_av` og `endret_av`) | Nulles når tidspunktet er før logggrensen; selve regelversjonen og kladden står | 12 mnd (Peder 7.12.2026, §6 punkt 3) |
+| `vaktplanansvarlige` | Utpekinger som sluttet før grensen | 24 mnd (Peder 7.12.2026, §6 punkt 1) |
 
 **Tilpasning av `rydd_statusserier`:** den fjerner i dag bare deler der
 `til` er satt og før grensen. En ny serie med sluttdato eller fast antall
@@ -153,15 +154,12 @@ aktiviteten umulig. Derfor:
   lista samtidig med raden; vedkommende har ikke sett aktiviteten siden
   medlemskapet sluttet, så ingen ser noen forskjell;
 - er hen den eneste i målgruppen til en aktivitet med forekomster fra grensen
-  og fremover, er det ikke avgjort hva som skjer (avklaring 4, §6).
-  **Anbefaling:** medarbeiderraden slettes som ellers, og målgruppen blir tom.
-  En tom målgruppe gjør aktiviteten usynlig for alle unntatt eieren og den
+  og fremover, slettes medarbeiderraden som ellers, og målgruppen blir tom
+  (Peder 7.12.2026, §6 punkt 4). En tom målgruppe gjør aktiviteten usynlig for alle unntatt eieren og den
   lokale administratoren, som kan velge en ny målgruppe eller slette den;
   `malgruppefeil` godtar en tom liste bare når den er ryddet slik, aldri ved
   en vanlig endring. Målgruppen utvides aldri, og ingen kobling til en person
-  står ut over oppbevaringstiden. Til avklaringen er gjort, står slike rader,
-  og kontrollen (§3.4) teller dem for seg, så de verken skjules eller gjør
-  kjøringen rød.
+  står ut over oppbevaringstiden.
 
 Eieren og den som opprettet en aktivitet viser til kontoen, ikke til
 medarbeideren, og blokkerer ingenting; de trengs for å forvalte aktiviteter
@@ -201,13 +199,12 @@ perioder):
 
 - hvor mange rader som er utløpt etter reglene i §3.1 (etter en aktivert
   kjøring skal det være 0, ellers rød kjøring, som for chatten);
-- for seg: hvor mange rader som står etter grensen med en dokumentert grunn
-  (i dag bare medarbeidere som eneste i en målgruppe, til avklaring 4 er
-  gjort). De gir ikke rød kjøring, men står i sammendraget hver natt;
+- for seg: hvor mange rader som står etter grensen med en dokumentert grunn,
+  om en slik grunn senere blir vedtatt (i dag ingen). De gir ikke rød
+  kjøring, men står i sammendraget hver natt;
 - alderen til den eldste raden, og dagene til den når grensen.
 
-Regler som venter på en avklaring (§6), håndheves ikke og telles ikke som
-utløpt før de er vedtatt og bygd.
+Kontrollen teller bare etter reglene som er vedtatt (§3.1 og §6) og bygd.
 
 **Vaktposten:** står aktiveringen av, skriver sammendraget hvor mange dager det
 er igjen. Fra 30 dager før de første radene når grensen blir kjøringen rød
@@ -232,7 +229,7 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
 | OPP-03 | Ryddingen skriver ingen ny rad i `endringer`, `innstillingslogg`, aktivitetsloggen eller revisjonssporet for seriene, legger ingenting i varselkøen og ringer ingen dørklokke; den eneste nye raden er den i `ryddelogg`, uten personopplysninger. En ny kjøring samme natt sletter ingenting |
 | OPP-04 | Gjentakelser: en serie med fast antall og en med sluttdato, begge slutt før grensen, forsvinner med deler, unntak og medarbeiderkobling; en pågående serie og en med siste forekomst etter grensen står, og revisjonssporet følger logggrensen. Aktiviteter: en serie som fortsetter, beholder revisjonen og regnes ikke ut på nytt bakover (A-AKT-07) |
 | OPP-05 | Fordelingen, vaktbelastningen og «År»-visningen er de samme før og etter for dagene innenfor grensen |
-| OPP-06 | En «Tidligere medarbeider» (B9) og en som sluttet før grensen med ordinær vaktandel, forsvinner med vaktandelen når ingenting annet peker på dem; en aktiv medarbeider aldri. En utløpt medarbeider tas ut av en målgruppe med andre igjen, og aktiviteten kan endres etterpå. Som eneste i en målgruppe med fremtidige forekomster: etter avklaring 4 (anbefalt: tom målgruppe, synlig bare for eier og lokal administrator, og en vanlig endring godtar fortsatt ikke en tom liste) |
+| OPP-06 | En «Tidligere medarbeider» (B9) og en som sluttet før grensen med ordinær vaktandel, forsvinner med vaktandelen når ingenting annet peker på dem; en aktiv medarbeider aldri. En utløpt medarbeider tas ut av en målgruppe med andre igjen, og aktiviteten kan endres etterpå. Som eneste i en målgruppe med fremtidige forekomster: målgruppen blir tom, aktiviteten ses bare av eieren og den lokale administratoren, og en vanlig endring godtar fortsatt ikke en tom liste. En utpeking som vaktplanansvarlig som sluttet før grensen, er borte; en pågående står |
 | OPP-07 | Utenfor ryddingen gjelder vernene som før: loggene, tidligere dager, periodene og vaktandelen kan ikke endres, også når en klient setter en hvilken som helst innstilling; i ryddingen slipper de bare gjennom rader før grensen. Registreringer, endringer og varsler fra grensen og fremover i samme transaksjon loggføres og varsles som før |
 | OPP-08 | Ingen rettigheter for `anon`, `authenticated` eller `service_role`; svaret har bare antall |
 | OPP-09 | Kontrollen og vaktposten: grønn før de 30 dagene, rød innenfor dem når aktiveringen er av, grønn når den er på og ingenting utløpt står igjen; rader som står med en dokumentert grunn, telles for seg og gjør den ikke rød |
@@ -254,28 +251,26 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
 5. **Første aktiverte kjøring:** Claude kontrollerer sammendraget neste dag
    (bare antall og alder) og fører datoen inn her og i personal-pilot.md §1.3.
 
-## 6. Avklaringer
+## 6. Avgjørelser
 
-1. **Vaktplanansvarlige** (hvem, fra og til, hvem som utpekte) er ikke nevnt
-   i tabellen over oppbevaringstider. **Anbefaling:** som kvalifikasjonene,
-   slettet 24 måneder etter at utpekingen sluttet. Tas med i
-   implementeringen bare etter Peders ja; ellers står de som i dag.
-2. **Tilgangsloggen** er felles (Nanomol Dev) og har ingen sletting. Den har
+Peder fulgte 7.12.2026 anbefalingene i alle punktene:
+
+1. **Vaktplanansvarlige** (hvem, fra og til, hvem som utpekte), som ikke var
+   nevnt i oppbevaringstidene: som kvalifikasjonene, slettet 24 måneder etter
+   at utpekingen sluttet.
+2. **Tilgangsloggen** er felles (Nanomol Dev) og endres ikke her. Den har
    bryterendringene og utpekingene for Personal, men er ikke del av de
-   vedtatte tidene og endres ikke her. Skal den få en oppbevaringstid, er det
-   en sak for Dev.
+   vedtatte tidene. Skal den få en oppbevaringstid, er det en sak for Dev.
 3. **Hvem som lagret regeloppsettet og kladden** (`lagret_av`,
-   `opprettet_av`, `endret_av`) er revisjonsopplysninger som ikke er nevnt
-   uttrykkelig. **Anbefaling:** som loggene, nullet etter 12 måneder, mens
-   regelinnholdet og kladden står. Tas med bare etter Peders ja; ellers står
-   de som i dag.
+   `opprettet_av`, `endret_av`): som loggene, nullet etter 12 måneder, mens
+   regelinnholdet og kladden står.
 4. **En tidligere medarbeider som eneste i målgruppen** til en aktivitet med
-   forekomster fra grensen og fremover (for eksempel en serie uten slutt).
-   Å la medarbeiderraden og kontokoblingen stå ville vært en ny
-   oppbevaringsregel. **Anbefaling:** koblingen slettes etter 24 måneder som
-   ellers, og målgruppen blir tom, så aktiviteten bare ses av eieren og den
-   lokale administratoren (§3.1). Vil virksomheten heller beholde koblingen,
-   må det begrunnes og godkjennes særskilt. Til avklaringen er gjort, står
-   slike rader og telles for seg (§3.4).
+   forekomster fra grensen og fremover (for eksempel en serie uten slutt):
+   koblingen slettes etter 24 måneder som ellers, og målgruppen blir tom, så
+   aktiviteten bare ses av eieren og den lokale administratoren (§3.1).
+   Målgruppen utvides aldri, og ingen kobling til en person står ut over
+   oppbevaringstiden.
 5. **Trinn B** krever bare at slettingen er planlagt (personal-pilot.md §2.4,
    punkt 3). Denne planen oppfyller det når den er slått sammen.
+
+Aktiveringen av slettingen i produksjonen krever fortsatt Peders eget ja (§3.3).
