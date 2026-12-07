@@ -21,7 +21,8 @@ mobilen» bruker man i stedet tilgangsnøkkelen på mobilen:
    ellers. Utlogging på den ene påvirker ikke den andre.
 
 Funksjonen har sin egen bryter, i tillegg til piloten med tilgangsnøkler, og
-gjelder de samme kontoene: systemarkitektene. Engangskoden og passordet i
+gjelder de samme kontoene: systemarkitektene. Den ble slått på 07.12.2026
+etter Peders ja. Engangskoden og passordet i
 overgangen virker som før.
 
 | Hvem | Hva de ser |
@@ -120,11 +121,12 @@ ut, eller når nøkkelen på mobilen fjernes; da logger man ut på PC-en.
 
 ## Aktiveringen (Peders ja)
 
-Bryteren står av når PR-en slås sammen. Den slås på med en egen migrasjon
-etter Peders ja:
+Bryteren sto av da #760 ble slått sammen, og ble slått på med en egen
+migrasjon etter Peders ja 07.12.2026
+(`20261207143000_mobilinnlogging_pa.sql`):
 
 ```sql
-select set_config('ousfar.tilgangsgrunn', 'Innlogging med mobilen slås på (#757, Peders ja <dato>)', true);
+select set_config('ousfar.tilgangsgrunn', 'Innlogging med mobilen slås på (#757, Peders ja 07.12.2026)', true);
 update intern.tilgangsnokkel_pilot set mobilinnlogging = true;
 select set_config('ousfar.tilgangsgrunn', '', true);
 ```
