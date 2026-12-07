@@ -63,6 +63,14 @@ export interface Testmiljo {
    */
   brukerside(brukernavn: string, passord: string, valg?: Record<string, unknown>): Promise<Pw>
   /**
+   * Bare lokalt: en side i en egen kontekst som ikke er logget inn, med
+   * vakten som de andre, og eventuelt med det en tidligere kontekst hadde
+   * lagret (`storageState`), slik en nettleser som lukkes og åpnes igjen
+   * (innloggingssiden, `innloggingnettleser.ts`). Kalleren lukker konteksten
+   * (`side.context().close()`); ellers lukkes den av {@link avslutt}.
+   */
+  tomside(valg?: Record<string, unknown>, lagret?: unknown): Promise<Pw>
+  /**
    * Bare lokalt, for ytelsesmålingen (`ytelse.ts`): en side i en egen kontekst
    * med nettleserens hurtigbuffer (HTTP-cache) slik en vanlig nettleser har den.
    * Avskjæringen av kallene (`route`) slår av hurtigbufferen i Chromium, så her
@@ -104,12 +112,27 @@ function laasProduksjon(): () => void {
   return () => rmSync(LAAS, { force: true })
 }
 
-async function loggInn(p: Pw, url: string, brukernavn: string, passord: string) {
+/** Knappen innloggingssiden har i modus `overgang` (`Innlogging.tsx`). */
+const TIL_PASSORD = 'Logg inn med passord i stedet'
+
+/**
+ * Logger inn med passord. `innlogging` er brukernavnet eller e-postadressen
+ * (passordfeltet tar begge, `passordadresser` i `src/auth/api.ts`). I modus
+ * `overgang` viser siden koden først, og passordet nås med knappen; i modus
+ * `kode` finnes ingen passordvei, og kjøringen stopper.
+ */
+async function loggInn(p: Pw, url: string, innlogging: string, passord: string) {
   await p.goto(url, { waitUntil: 'networkidle' })
   // Passordet skrives bare inn på adressen som ble godkjent, også om siden har sendt nettleseren videre.
   const her = new URL(p.url()).origin
   if (her !== new URL(url).origin) throw new Teststopp(`Innloggingen ble sendt videre til ${her}; passordet brukes bare på ${new URL(url).origin}.`)
-  await p.fill('input[name=username]', brukernavn)
+  if ((await p.locator('input[name=username]').count()) === 0) {
+    const tilPassord = p.getByRole('button', { name: TIL_PASSORD })
+    if ((await tilPassord.count()) === 0) throw new Teststopp('Innloggingssiden har ingen passordvei (modus `kode`).')
+    await tilPassord.click()
+    await p.waitForSelector('input[name=username]')
+  }
+  await p.fill('input[name=username]', innlogging)
   await p.fill('input[name=password]', passord)
   await p.click('button:has-text("Logg inn")')
   await p.waitForSelector('input[name=username]', { state: 'detached', timeout: 30_000 })
@@ -137,7 +160,8 @@ export async function apneTestmiljo(valg: Testmiljovalg = {}): Promise<Testmiljo
   const slippLaas = modus === 'produksjon' ? laasProduksjon() : () => undefined
   const lokalt = mal.modus === 'lokal' ? await startLokaltMiljo() : null
   const url = mal.modus === 'produksjon' ? mal.url : lokalt!.url
-  const brukernavn = lokalt?.brukernavn ?? miljovariabel('BOOTSTRAP_ADMIN_USERNAME')
+  // I produksjonen: adressen kontoen har (`BOOTSTRAP_ADMIN_EMAIL`) når den er satt, ellers brukernavnet.
+  const brukernavn = lokalt?.brukernavn ?? (process.env.BOOTSTRAP_ADMIN_EMAIL || miljovariabel('BOOTSTRAP_ADMIN_USERNAME'))
   const passord = lokalt?.passord ?? miljovariabel('BOOTSTRAP_ADMIN_PASSWORD')
   const lokalDatabase = lokalt ? new URL(lokalt.supabaseUrl).host : null
 
@@ -217,6 +241,13 @@ export async function apneTestmiljo(valg: Testmiljovalg = {}): Promise<Testmiljo
       const side = await k.newPage()
       await loggInn(side, url, navn, passordet)
       return side
+    },
+    async tomside(valg = {}, lagret = null) {
+      if (modus !== 'lokal') throw new Teststopp('Sider uten innlogging bare i det lokale testmiljøet.')
+      if (vakt.stoppet) throw new Teststopp(`Kjøringen er stoppet: ${vakt.stoppet}.`)
+      const k = await nyKontekst(valg, lagret)
+      brukerkontekster.push(k)
+      return k.newPage()
     },
     async maleside(valg = {}) {
       if (modus !== 'lokal') throw new Teststopp('Ytelsesmålingen bare i det lokale testmiljøet.')

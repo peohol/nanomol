@@ -65,7 +65,7 @@ const aktivitet = (a: Partial<Aktivitetsinndata> = {}): Aktivitetsinndata => ({
   malgruppe: { type: 'alle' },
   ...a,
 })
-const opprett = (a: Aktivitetsinndata) => p.kall(k.Ada, 'select public.personal_opprett_aktivitet($1, $2)', [Q.id, JSON.stringify(a)])
+const opprett = (a: Aktivitetsinndata) => p.kall<unknown>(k.Ada, 'select public.personal_opprett_aktivitet($1, $2)', [Q.id, JSON.stringify(a)])
 const settAktiviteter = (tilstand: string) =>
   p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, $2, 'Test av panelene')`, [Q.id, tilstand])
 const ring = (rad: Record<string, unknown>) =>
@@ -124,6 +124,28 @@ describe('panelene for de felles aktivitetene (#701, A-AKT-06)', () => {
     expect(within(kort).queryByText('Bare for Ola')).toBeNull()
     expect(within(kort).queryByText('I morgen')).toBeNull()
     expect(within(kort).getByRole('link', { name: /Alle aktiviteter/ }).getAttribute('href')).toBe('#/kalender/aktiviteter')
+  })
+
+  it('radene har beskrivelsen og tiden i dag; flere enn tre gir lenken med antallet (§10.2)', async () => {
+    const ekstra = [
+      await opprett(aktivitet({ tittel: 'Seminar', beskrivelse: 'Rom 3.\nTa med pc.', dager: 3, fra: 8 * 60, til: 15 * 60 })),
+      await opprett(aktivitet({ tittel: 'Sent møte', fra: 23 * 60 + 30, til: 23 * 60 + 45 })),
+    ]
+    try {
+      vis(k.Kari)
+      const kort = await panel()
+      // Seminaret over tre dager begynner i dag («Fra 08:00»), og beskrivelsen står under (de andre dagene: aktivitetskomponenter).
+      const seminar = (await within(kort).findByText('Seminar')).closest('li')!
+      expect(within(seminar).getByText('Fra 08:00')).toBeTruthy()
+      expect(within(seminar).getByText(/^Rom 3\./).textContent).toBe('Rom 3.\nTa med pc.')
+      // Høyst tre rader; lenken sier hvor mange flere det er i dag.
+      expect(within(kort).getAllByRole('listitem').length).toBe(3)
+      expect(within(kort).queryByText('Sent møte')).toBeNull()
+      expect(within(kort).getByRole('link', { name: 'Alle aktiviteter (1 til i dag)' }).getAttribute('href')).toBe('#/kalender/aktiviteter')
+    } finally {
+      for (const svar of ekstra as { serier: { id: string; revisjon: number }[] }[])
+        await p.kall(k.Ada, 'select public.personal_slett_aktivitet($1, $2, $3, $4, $5)', [Q.id, svar.serier[0]!.id, svar.serier[0]!.revisjon, 'hele', null])
+    }
   })
 
   it('viser aktiviteten for målgruppen', async () => {

@@ -15,8 +15,8 @@ og ClinPGx-importen avvikles. CPIC, ClinPGx og DPWG kan fortsatt siteres som
 vanlige, dokumenterte kilder i redaksjonell fritekst om klinisk vesentlige
 forhold CYPinfo ikke dekker, men aldri som en automatisk, parallell visning.
 Den faglige delen (hvilke mangler som er klinisk vesentlige, de redaksjonelle
-tekstene og den faglige aksepten av CYPinfo-visningen) eies av OUSFAR Fag i
-#533; alt teknisk eies av OUSFAR Dev i #437.
+tekstene og den faglige aksepten av CYPinfo-visningen) eies av Nanomol Fag i
+#533; alt teknisk eies av Nanomol Dev i #437.
 
 **Status 23.11.2026:** CYPinfo-katalogen synkroniseres hver uke og vises på
 fagsidene for alle (Peder 23.11.2026, fase C). CPIC er stanset siden 6.11.2026
@@ -44,7 +44,7 @@ CYPinfo driftes av Peders egen avdeling.
   vises aldri som at farmakogenetikk er uten betydning. Bare CYPinfos egen,
   eksplisitte tekst om at legemiddelet ikke har relevante gener, gjengis slik.
 - **Ingenting klinisk relevant forsvinner i stillhet.** ClinPGx-visningen
-  fjernes først når OUSFAR Fag har vurdert de klinisk vesentlige manglene og
+  fjernes først når Nanomol Fag har vurdert de klinisk vesentlige manglene og
   gitt faglig aksept av CYPinfo-visningen (#533). Til da står ClinPGx som før,
   og en stanset ClinPGx-synk merkes som foreldet på siden (`clinpgxForeldet`,
   etter ti døgn), så foreldede data aldri vises umerket.
@@ -301,7 +301,7 @@ i endringsloggen.
   ATC-kodene har formfeil og én feil kode, og API-et har ingen versjon, dato
   eller lisens.
 - Før visningen slås på for alle, kontrolleres den klinisk og aksepteres
-  faglig av OUSFAR Fag (#533; fase C i planen over).
+  faglig av Nanomol Fag (#533; fase C i planen over).
 
 ## Kilden
 
@@ -663,7 +663,7 @@ dem skal få fagside, er et faglig valg, ikke en del av denne integrasjonen.
   Hydroksybupropion, Norfluoksetin, O-desmetyltramadol, O-desmetylvenlafaksin;
 - legemidler med kjent farmakogenetikk i ClinPGx som CYPinfo ikke har i dag,
   f.eks. Imipramin, Karbamazepin og Okskarbazepin (HLA), Metadon, Oksykodon,
-  Diazepam, Dosulepin. ClinPGx-visningen står for dem til OUSFAR Fag har
+  Diazepam, Dosulepin. ClinPGx-visningen står for dem til Nanomol Fag har
   vurdert om noe er klinisk vesentlig og skal omtales redaksjonelt (#533; se
   «Fagsidene med ClinPGx, og hva CYPinfo dekker» over);
 - resten (rusmidler, benzodiazepiner, antiepileptika, blodtrykksmidler …).
@@ -868,7 +868,7 @@ ATC-feilen) meldes til CYPinfo, ikke rettes i OUSFAR.
 Kartleggingen 16.11.2026 delte arbeidet i etappene A (kartleggingen), B
 (katalogen), C (oppslaget), D (visningen) og E (klinisk kontroll og visning for
 alle). A, B og D er bygd, C bygges ikke, og E er tatt inn i fase C i
-gjennomføringsplanen over. Alt eies av OUSFAR Dev (`ansvar:dev`); ingen
+gjennomføringsplanen over. Alt eies av Nanomol Dev (`ansvar:dev`); ingen
 endrer faginnholdet eller verktøymenyen.
 
 ### B — Katalogen i OUSFAR

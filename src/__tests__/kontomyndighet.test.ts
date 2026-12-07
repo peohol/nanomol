@@ -684,6 +684,7 @@ describe('Edge-funksjonene', () => {
         'kontooperasjon_fullfor_passord',
         'kontooperasjon_frigi_passord',
         'kontooperasjon_sett_rolle',
+        'kontooperasjon_fjern_midlertidig_passord',
       ]),
     )
     for (const navn of kalt) {

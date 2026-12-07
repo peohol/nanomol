@@ -44,6 +44,8 @@
   border-radius: var(--runding-panel);
   background: var(--flate);
   overscroll-behavior-x: contain;
+  /* Rundingen på innsiden av rammen, som cellene i hjørnene følger (som i måneden). */
+  --rutenett-indre-runding: calc(var(--runding-panel) - var(--kant));
 }
 
 .rutenett {
@@ -67,6 +69,23 @@
 
 .rutenett tbody tr:last-child > * {
   border-bottom: 0;
+}
+
+/* Cellene i hjørnene følger rammens runding, så markeringen av i dag går rundt hjørnet i stedet for å kuttes (#701, §10.4). */
+.rutenett thead tr:first-child > :first-child {
+  border-top-left-radius: var(--rutenett-indre-runding);
+}
+
+.rutenett thead tr:first-child > :last-child {
+  border-top-right-radius: var(--rutenett-indre-runding);
+}
+
+.rutenett tbody tr:last-child > :first-child {
+  border-bottom-left-radius: var(--rutenett-indre-runding);
+}
+
+.rutenett tbody tr:last-child > :last-child {
+  border-bottom-right-radius: var(--rutenett-indre-runding);
 }
 
 .rutenett thead th {
@@ -148,8 +167,12 @@
 }
 
 .kolhode:hover .kolhode__dato {
-  color: var(--aksent);
   text-decoration: underline;
+}
+
+/* Fargen skifter bare utenfor i dag: dagens pille har aksentfargen som fyll (#701, §10.4). */
+th:not(.idag) > .kolhode:hover .kolhode__dato {
+  color: var(--aksent);
 }
 
 .kolhode__fri,
@@ -185,17 +208,42 @@ th[data-udekket] .helar__dagknapp span,
   color: var(--alvorlig-blekk);
 }
 
-/* I dag: fyll og kant langs hele kolonnen, og datoen i en fylt pille. */
+/*
+ * I dag: fyll og en sammenhengende kontur rundt hele kolonnen (tykk strek
+ * øverst, kant på begge sider fra overskriften til nederste rad, og strek
+ * nederst), og datoen i en fylt pille. Konturen er ett sett skygger på
+ * overskriften og cellene, så den gjelder også aktivitetsraden, og den følger
+ * rammens runding når i dag er siste viste dag (#701, §10.4, A-AKT-UX-07).
+ */
+.rutenett {
+  --kal-idag-strek: 2px;
+}
+
+th.idag,
+td.idag {
+  --idag-topp: 0px;
+  --idag-bunn: 0px;
+  --idag-bunnfarge: var(--kal-idag);
+  box-shadow:
+    inset var(--kal-idag-strek) 0 0 var(--kal-idag),
+    inset calc(-1 * var(--kal-idag-strek)) 0 0 var(--kal-idag),
+    inset 0 var(--idag-topp) 0 var(--kal-idag),
+    inset 0 calc(-1 * var(--idag-bunn)) 0 var(--idag-bunnfarge);
+}
+
 /* Overskriftene står fast over cellene, så fyllet deres må være heldekkende. */
 th.idag {
+  --idag-topp: 3px;
   background: color-mix(in srgb, var(--kal-idag) 10%, var(--flate));
-  box-shadow: inset 0 3px 0 var(--kal-idag);
 }
 
 th.idag[data-udekket] {
-  box-shadow:
-    inset 0 3px 0 var(--kal-idag),
-    inset 0 -3px 0 var(--kal-udekket);
+  --idag-bunn: 3px;
+  --idag-bunnfarge: var(--kal-udekket);
+}
+
+.rutenett tbody tr:last-child > td.idag {
+  --idag-bunn: var(--kal-idag-strek);
 }
 
 th.idag .kolhode__dato {
@@ -208,9 +256,6 @@ th.idag .kolhode__dato {
 
 td.idag {
   background: var(--kal-idag-flate);
-  box-shadow:
-    inset 2px 0 0 var(--kal-idag),
-    inset -2px 0 0 var(--kal-idag);
 }
 
 td.fridag {
@@ -252,11 +297,8 @@ td.utenfor,
 }
 
 @media (prefers-contrast: more) {
-  th.idag,
-  td.idag {
-    box-shadow:
-      inset 3px 0 0 var(--kal-idag),
-      inset -3px 0 0 var(--kal-idag);
+  .rutenett {
+    --kal-idag-strek: 3px;
   }
 }
 
@@ -1018,22 +1060,38 @@ td.utenfor,
 }
 
 /*
- * Bare selve årsrutenettet bruker mesteparten av innholdsarealet (#701,
- * A-UX-ÅR-01): vinduet uten chatmenyen og diskusjonsmenyen, med appens
- * sidemarg på hver side. Verktøylinjene over og resten av siden beholder
- * scenens standardbredde. Scenen står midt i innholdsarealet, så rammen
- * sentreres over den og går like langt ut på begge sider; den blir aldri
- * smalere enn scenen (smale flater er uendret). Rullefeltet til vinduet
- * regnes med i `100vw`, så sidemargen blir et halvt rullefelt mindre, men
- * like stor på begge sider og aldri negativ. Rutenettet ruller fortsatt
- * sidelengs inni rammen (`contain: inline-size`), aldri siden.
+ * Bare selve årsrutenettet bruker vinduets bredde (#701, A-UX-ÅR-01, §10.4):
+ * like stor sidemarg til venstre og høyre (`--kal-helar-sidemarg`), regnet
+ * fra vinduets kanter. Den lukkede chatboblen og diskusjonsboblen står øverst
+ * og får ikke en egen, ekstra marg; et åpent chatpanel eller en åpen
+ * diskusjonsmeny tar plassen sin, og margen regnes fra dem. Verktøylinjene
+ * over og resten av siden beholder scenens standardbredde. Scenen står midt i
+ * innholdsarealet (`.app` uten `--chatplass` og `--diskusjonsplass`), så
+ * rammen sentreres over den og flyttes med `left` (som ikke endrer
+ * oppsettet) til midten mellom margene; den blir aldri smalere enn scenen
+ * (smale flater er uendret). Rullefeltet til vinduet regnes med i `100vw`, så
+ * sidemargen blir et halvt rullefelt mindre, men like stor på begge sider og
+ * aldri negativ. Rutenettet ruller fortsatt sidelengs inni rammen
+ * (`contain: inline-size`), aldri siden.
  */
 .helar__ramme {
-  --helar-bredde: calc(100vw - var(--chatplass, 0px) - var(--diskusjonsplass, 0px) - 2 * var(--kal-helar-sidemarg));
+  --helar-chatpanel: 0px;
+  --helar-diskusjonspanel: 0px;
+  --helar-venstre: calc(var(--helar-chatpanel) + var(--kal-helar-sidemarg));
+  --helar-hoyre: calc(var(--helar-diskusjonspanel) + var(--kal-helar-sidemarg));
 
   align-self: center;
-  width: max(100%, var(--helar-bredde));
+  left: calc((var(--helar-venstre) - var(--helar-hoyre) - var(--chatplass, 0px) + var(--diskusjonsplass, 0px)) / 2);
+  width: max(100%, 100vw - var(--helar-venstre) - var(--helar-hoyre));
   max-width: none;
+}
+
+:root[data-chatmeny='apen'] .helar__ramme {
+  --helar-chatpanel: var(--chatplass, 0px);
+}
+
+:root[data-diskusjonsmeny='apen'] .helar__ramme {
+  --helar-diskusjonspanel: var(--diskusjonsplass, 0px);
 }
 
 .rutenett--helar {
@@ -1049,6 +1107,11 @@ td.utenfor,
   padding: 0 var(--rom-2);
   font-size: var(--tekst-liten);
   white-space: nowrap;
+}
+
+/* Profilbildet ved navnet, med litt mindre luft enn i uka (#701, §10.4). */
+.rutenett--helar .radhode > span:not(.kavatar) {
+  margin-left: var(--rom-2);
 }
 
 /* De tre overskriftsradene står fast over hverandre. */
@@ -1171,9 +1234,10 @@ td.utenfor,
   background: color-mix(in srgb, var(--aksent) 6%, var(--flate));
 }
 
-/* Den nederste raden får kant også nederst: rullefeltet står under den, så rammen ligger ikke inntil cellene. */
+/* Den nederste raden får kant også nederst: rullefeltet står under den, så rammen ligger ikke inntil cellene, og hjørnene er rette. */
 .rutenett--helar tbody tr:last-child > * {
   border-bottom: var(--kant) solid var(--linje);
+  border-radius: 0;
 }
 
 /* Tydelige ukegrenser, også med helgen skjult. */

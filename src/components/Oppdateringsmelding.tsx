@@ -7,6 +7,7 @@ import { berortAvNyVersjon, gjeldendeSide, lyttEtterSide, vedRoligOyeblikk, vent
 import { hentUtlagtBygg, KJORER, nyVersjon, type Byggopplysninger } from '../oppdatering/versjon'
 import { Ikon } from './ikon/Ikon'
 import '../styles/oppdatering.css'
+import { APPNAVN } from '@delt/identitet'
 
 /** Hvor ofte appen spør om en ny versjon er lagt ut, mens fanen er synlig. */
 export const SJEKK_VERSJON_HVER = 60_000
@@ -202,7 +203,7 @@ export function Oppdateringsmelding({
   return createPortal(
     <div className="oppdateringsmelding" role="alert">
       <p className="oppdateringsmelding__tekst">
-        <strong>En ny versjon av OUSFAR er klar{bygg.versjon ? ` (${bygg.versjon})` : ''}.</strong>{' '}
+        <strong>En ny versjon av {APPNAVN} er klar{bygg.versjon ? ` (${bygg.versjon})` : ''}.</strong>{' '}
         {ikkeHentet
           ? 'Fikk ikke hentet den. Sjekk nettforbindelsen og prøv igjen. Det du holder på med, blir stående.'
           : ikkeBevart

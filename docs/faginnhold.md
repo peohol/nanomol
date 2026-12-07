@@ -966,7 +966,7 @@ underkategori som mangler. Sidene får ikke monografiinnhold og er «Ikke
 kuratert» til en kuratering er publisert. En side uten faginnhold sier det
 også når den viser data OUSFAR henter selv: «… og er ikke faglig kuratert»
 (`harFaginnhold` i `src/faginnhold/stoffside.ts`; koblingene til FEST og
-ClinPGx er ikke faginnhold). Slik ble de 16 fagsidene OUSFAR Verktøy manglet
+ClinPGx er ikke faginnhold). Slik ble de 16 fagsidene Nanomol Verktøy manglet
 laget (`*_verktoy_fagsider.sql`, P2 i `docs/verktøy-utviklingsplan.md`), med
 navnene, nøklene og FEST-ID-ene fra kartleggingen (`src/verktoy/fagsider.ts`).
 Kokain, MDMA og etanol fikk sine på samme måte (`*_kokain_mdma_etanol_fagsider.sql`),

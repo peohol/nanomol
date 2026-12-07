@@ -643,7 +643,7 @@ function holdesTilbake(t: Kotilstand, s: Kostoff, k: Pick<Behandlingskontekst, '
   if (s.gjenoppta) return null
   const fortsett = rekkefolge(t, k.na, k.innst).find((x) => x !== s && x.gjenoppta && !venterEtterFeil(x, k.na))
   if (fortsett) return `${fortsett.stoff} skal rettes eller fortsettes først.`
-  if (k.grener === null) return 'kurateringsgrenene i OUSFAR kunne ikke leses, så køen vet ikke hvor mange som venter på kontroll.'
+  if (k.grener === null) return 'kurateringsgrenene i Nanomol kunne ikke leses, så køen vet ikke hvor mange som venter på kontroll.'
   const antall = antallTilKontroll(t, k.grener)
   if (antall >= k.innst.maks_til_kontroll) {
     return `${antall} ${antall === 1 ? 'kurateringsgren' : 'kurateringsgrener'} venter på kontroll; et nytt stoff gis ut når færre enn ${k.innst.maks_til_kontroll} gjør det.`
@@ -709,7 +709,7 @@ export function oversiktMarkdown(t: Kotilstand, na: string, innst: Koinnstilling
     '',
     ...(o.til_gjennomgang.length === 0
       ? ['Ingen kurateringer venter.']
-      : o.til_gjennomgang.map((g) => `- **${g.stoff}**: ${g.pr ? `PR #${g.pr}` : `kurateringsgren i OUSFAR (${g.grenstatus})`}, ${STATUSNAVN[g.status].toLowerCase()}`)),
+      : o.til_gjennomgang.map((g) => `- **${g.stoff}**: ${g.pr ? `PR #${g.pr}` : `kurateringsgren i Nanomol (${g.grenstatus})`}, ${STATUSNAVN[g.status].toLowerCase()}`)),
     '',
     '## Blokkert',
     '',
@@ -888,15 +888,15 @@ function utfor(t: Kotilstand, f: Foresporsel, k: Behandlingskontekst, svar: (u: 
       if (!s) return svar('avvist', `Køen kjenner ikke stoffet «${f.stoff}».`)
       if (s.reservasjon) return svar('avvist', `${s.stoff} er reservert av ${s.reservasjon.okt}; frigi reservasjonen, eller vent til ${s.reservasjon.frist_kl}.`)
       if (s.pr && s.pr.tilstand !== 'lukket') return svar('avvist', `${s.stoff} har PR #${s.pr.nummer}, som køen følger til den er slått sammen eller lukket.`)
-      if (s.appgren) return svar('avvist', `${s.stoff} har en kurateringsgren i OUSFAR, som køen følger til den er publisert eller forkastet.`)
+      if (s.appgren) return svar('avvist', `${s.stoff} har en kurateringsgren i Nanomol, som køen følger til den er publisert eller forkastet.`)
       // Med `gren`: stoffet gis tilbake til kuratoren med grenen, f.eks. etter en menneskelig avgjørelse.
       const g = f.gren ? k.grener?.find((x) => x.id === f.gren) : undefined
       if (f.gren) {
         const uendret = `${s.stoff} er ikke tilbakestilt.`
-        if (!k.grener) return svar('avvist', `Kurateringsgrenene i OUSFAR kunne ikke leses nå; prøv igjen senere. ${uendret}`)
+        if (!k.grener) return svar('avvist', `Kurateringsgrenene i Nanomol kunne ikke leses nå; prøv igjen senere. ${uendret}`)
         if (!g) return svar('avvist', `Kurateringsgrenen ${f.gren} finnes ikke. ${uendret}`)
         if (!erAktivGren(g.status)) return svar('avvist', `Kurateringsgrenen ${g.id} er ikke aktiv (${g.status}). ${uendret}`)
-        if (g.status === 'stanset') return svar('avvist', `Kurateringsgrenen ${g.id} er stanset av en administrator; den må gjenopptas i OUSFAR først. ${uendret}`)
+        if (g.status === 'stanset') return svar('avvist', `Kurateringsgrenen ${g.id} er stanset av en administrator; den må gjenopptas i Nanomol først. ${uendret}`)
         if (!s.modus) return svar('avvist', `Ingen kuratering av ${s.stoff} er forfalt. ${uendret}`)
         const feil = koblingsfeil(s.stoff, g, s.modus)
         if (feil) return svar('avvist', `${feil} ${uendret}`)

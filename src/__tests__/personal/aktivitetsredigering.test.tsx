@@ -1,0 +1,334 @@
+// @vitest-environment jsdom
+/**
+ * Aktivitetseditoren, målgruppevalget og lesevisningen etter §10.3 i
+ * docs/personal-aktiviteter.md (#701, løp B; A-AKT-UX-03, A-AKT-UX-04 og
+ * A-GJT-UX-01), uten database: det som sendes, kontrolleres i kallet til
+ * `personal_opprett_aktivitet`. Bare syntetiske medarbeidere.
+ */
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Aktivitetsforekomst, Aktivitetskategori, Malgruppe } from '@delt/personal/aktiviteter'
+import type { StaffCategory } from '@delt/personal/types'
+import { glemBildet, taBilde } from '../../oppdatering/bevaring'
+
+const t = vi.hoisted(() => ({ kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[] }))
+
+vi.mock('../../auth/klient', () => ({
+  klient: () => ({
+    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
+      t.kall.push({ funksjon, argumenter })
+      return { data: { serier: [], logg: null }, error: null }
+    },
+  }),
+}))
+
+const { Aktivitetsredigering } = await import('../../personal/aktiviteter/Aktivitetsredigering')
+const { Aktivitetsdetalj } = await import('../../personal/aktiviteter/Aktivitetsdetalj')
+const { Malgruppevalg, malgruppegrunnlag, personergrupper } = await import('../../personal/aktiviteter/Malgruppevalg')
+const { Gjentavelger } = await import('../../personal/gjentakelse/Gjentavalg')
+type Malgruppegrunnlag = import('../../personal/aktiviteter/Malgruppevalg').Malgruppegrunnlag
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+})
+
+afterEach(() => {
+  cleanup()
+  glemBildet()
+  sessionStorage.clear()
+  t.kall = []
+})
+
+const I_DAG = '2026-12-07'
+const KATEGORIER: Aktivitetskategori[] = [
+  { nokkel: 'mote', navn: 'Møter', ikon: 'kaffe', aktiv: true },
+  { nokkel: 'sosialt', navn: 'Sosialt', ikon: 'heart', aktiv: true },
+  { nokkel: 'informasjon', navn: 'Informasjon', ikon: 'info2', aktiv: true },
+]
+const S = { lege: 'a0000000-0000-4000-8000-000000000001', bio: 'a0000000-0000-4000-8000-000000000002', ingen: 'a0000000-0000-4000-8000-000000000003', vektet: 'a0000000-0000-4000-8000-000000000004' }
+const STILLINGER: StaffCategory[] = [
+  { id: S.lege, name: 'Overlege', short: 'Overlege' },
+  { id: S.bio, name: 'Bioingeniør', short: 'Bioingeniør' },
+  { id: S.vektet, name: 'LIS', short: 'LIS' },
+  { id: S.ingen, name: 'Sekretær', short: 'Sekretær' },
+]
+const P = {
+  ada: 'b0000000-0000-4000-8000-000000000001',
+  bo: 'b0000000-0000-4000-8000-000000000002',
+  cy: 'b0000000-0000-4000-8000-000000000003',
+  dag: 'b0000000-0000-4000-8000-000000000004',
+  eva: 'b0000000-0000-4000-8000-000000000005',
+}
+
+/** Et syntetisk grunnlag som `personal_grunnlag` gir det: Eva har sluttet, Dag har ingen stilling, LIS har bare en rollevekt. */
+const grunnlag = () =>
+  malgruppegrunnlag({
+    rolle: 'reader',
+    svar: {
+      i_dag: I_DAG,
+      kategorier: STILLINGER,
+      regelsett: [{ version: 1, effectiveFrom: '2026-01-01', groups: [], statuses: [], staffing: [{ statusId: 'vakt', perWeekday: [1, 1, 1, 1, 1, 0, 0], onHolidays: false, categoryWeights: { [S.vektet]: 2 } }] }],
+      medarbeidere: [
+        { id: P.bo, navn: 'Bo Berg', stilling: S.bio, syntetisk: true, aktiv_fra: '2026-01-01' },
+        { id: P.ada, navn: 'Ada Aas', stilling: S.lege, syntetisk: true, aktiv_fra: '2026-01-01' },
+        { id: P.cy, navn: 'Cy Ask', stilling: S.lege, syntetisk: true, aktiv_fra: '2026-01-01' },
+        { id: P.dag, navn: 'Dag Dal', stilling: null, syntetisk: true, aktiv_fra: '2026-01-01' },
+        { id: P.eva, navn: 'Eva Eng', stilling: S.bio, syntetisk: true, aktiv_fra: '2026-01-01', aktiv_til: '2026-11-30' },
+      ],
+    },
+  })
+
+describe('grunnlaget for målgruppen', () => {
+  it('har stillingene fagmiljøet bruker, også en uten innehavere med rollevekt, men ikke resten av appens', () => {
+    const g = grunnlag()
+    expect(g.lokaleStillinger.map((s) => s.name)).toEqual(['Overlege', 'Bioingeniør', 'LIS'])
+    expect(g.stillinger).toHaveLength(4)
+    expect(g.personer.find((p) => p.id === P.eva)!.fremover).toBe(false)
+    expect(g.personer.find((p) => p.id === P.ada)!.fremover).toBe(true)
+  })
+
+  it('grupperer personene etter stillingen, alfabetisk i gruppen, med «Uten stilling» sist', () => {
+    const g = grunnlag()
+    expect(personergrupper(g.personer.filter((p) => p.fremover), g.stillinger).map((x) => [x.navn, x.personer.map((p) => p.navn)])).toEqual([
+      ['Overlege', ['Ada Aas', 'Cy Ask']],
+      ['Bioingeniør', ['Bo Berg']],
+      ['Uten stilling', ['Dag Dal']],
+    ])
+  })
+})
+
+function Malgruppe({ fra, g = grunnlag(), onEndre = () => {} }: { fra: Malgruppe; g?: Malgruppegrunnlag; onEndre?: (m: Malgruppe) => void }) {
+  return <Malgruppevalg navn="prove" malgruppe={fra} grunnlag={g} onEndre={onEndre} />
+}
+
+describe('«Hvem gjelder den?»', () => {
+  it('velger personer med hele pillen, viser avmerkingen og antallet, og husker valget over et bytte', async () => {
+    const onEndre = vi.fn()
+    const { rerender } = render(<Malgruppe fra={{ type: 'personer', personer: [] }} onEndre={onEndre} />)
+    expect(screen.getByText('Ingen personer valgt')).toBeTruthy()
+    // Gruppene, alfabetisk, uten Eva som har sluttet.
+    const navnI = (gruppe: string) => within(screen.getByRole('group', { name: gruppe })).getAllByRole('checkbox').map((c) => c.getAttribute('aria-label') ?? c.closest('label')!.querySelector('.malgruppe__navn')!.textContent)
+    expect(navnI('Overlege')).toEqual(['Ada Aas', 'Cy Ask'])
+    expect(navnI('Uten stilling')).toEqual(['Dag Dal'])
+    expect(screen.queryByText('Eva Eng')).toBeNull()
+    await userEvent.click(screen.getByText('Cy Ask'))
+    expect(onEndre).toHaveBeenLastCalledWith({ type: 'personer', personer: [P.cy] })
+
+    rerender(<Malgruppe fra={{ type: 'personer', personer: [P.cy] }} onEndre={onEndre} />)
+    const cy = screen.getByRole('checkbox', { name: 'Cy Ask' }) as HTMLInputElement
+    expect(cy.checked).toBe(true)
+    expect(cy.closest('label')!.hasAttribute('data-valgt')).toBe(true)
+    expect(screen.getByText('1 person valgt')).toBeTruthy()
+
+    // Til «Alle» og tilbake: personene står.
+    await userEvent.click(screen.getByRole('radio', { name: 'Alle' }))
+    expect(onEndre).toHaveBeenLastCalledWith({ type: 'alle' })
+    rerender(<Malgruppe fra={{ type: 'alle' }} onEndre={onEndre} />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Utvalgte personer' }))
+    expect(onEndre).toHaveBeenLastCalledWith({ type: 'personer', personer: [P.cy] })
+    expect(Object.keys(taBilde().verdier).some((n) => n.endsWith('/malgruppe'))).toBe(true)
+  })
+
+  it('velger med tastaturet', async () => {
+    const onEndre = vi.fn()
+    render(<Malgruppe fra={{ type: 'personer', personer: [] }} onEndre={onEndre} />)
+    screen.getByRole('checkbox', { name: 'Ada Aas' }).focus()
+    await userEvent.keyboard(' ')
+    expect(onEndre).toHaveBeenLastCalledWith({ type: 'personer', personer: [P.ada] })
+  })
+
+  it('fjerner ikke en valgt person som har sluttet, eller en ukjent, lydløst', async () => {
+    const ukjent = 'b0000000-0000-4000-8000-0000000000ff'
+    const onEndre = vi.fn()
+    render(<Malgruppe fra={{ type: 'personer', personer: [P.eva, ukjent] }} onEndre={onEndre} />)
+    const eva = screen.getByRole('checkbox', { name: /Eva Eng/ }) as HTMLInputElement
+    expect(eva.checked).toBe(true)
+    expect(eva.closest('label')!.textContent).toContain('sluttet')
+    expect((screen.getByRole('checkbox', { name: /Ukjent medarbeider/ }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText('2 personer valgt')).toBeTruthy()
+    await userEvent.click(eva)
+    expect(onEndre).toHaveBeenLastCalledWith({ type: 'personer', personer: [ukjent] })
+  })
+
+  it('har stillingene fagmiljøet bruker, og beholder en valgt som ikke lenger er i bruk', async () => {
+    const onEndre = vi.fn()
+    render(<Malgruppe fra={{ type: 'stillinger', stillinger: [S.ingen] }} onEndre={onEndre} />)
+    const navn = screen.getAllByRole('checkbox').map((c) => c.closest('label')!.textContent)
+    expect(navn).toEqual(['Overlege', 'Bioingeniør', 'LIS', 'Sekretærikke i bruk'])
+    await userEvent.click(screen.getByRole('checkbox', { name: 'LIS' }))
+    expect(onEndre).toHaveBeenLastCalledWith({ type: 'stillinger', stillinger: [S.ingen, S.vektet] })
+  })
+})
+
+function Editor() {
+  return (
+    <Aktivitetsredigering
+      fagmiljo="f0000000-0000-4000-8000-000000000001"
+      maal={{ slag: 'ny', dato: '2026-12-09' }}
+      iDag={I_DAG}
+      kategorier={KATEGORIER}
+      malgrupper={grunnlag()}
+      onEndret={() => {}}
+      onLukk={() => {}}
+    />
+  )
+}
+
+describe('aktivitetseditoren', () => {
+  it('har fire bolker, kategorien som valg med ikon og «Hele dagen» valgt for en ny aktivitet', () => {
+    render(<Editor />)
+    const d = within(screen.getByRole('dialog', { name: /Ny aktivitet/ }))
+    expect(d.getAllByRole('radio').filter((r) => KATEGORIER.some((k) => r.closest('label')!.textContent === k.navn))).toHaveLength(3)
+    expect((d.getByRole('checkbox', { name: 'Hele dagen' }) as HTMLInputElement).checked).toBe(true)
+    expect(d.queryByLabelText('Fra')).toBeNull()
+    expect(d.getByRole('group', { name: 'Tidspunkt' })).toBeTruthy()
+    expect(d.getByLabelText('Gjenta')).toBeTruthy()
+    expect(d.getByRole('radiogroup', { name: 'Hvem gjelder den?' })).toBeTruthy()
+    // Beskrivelsen står rett under tittelen.
+    const felt = d.getAllByRole('textbox').map((f) => f.id)
+    expect(felt.indexOf(d.getByLabelText('Tittel').id) + 1).toBe(felt.indexOf(d.getByLabelText(/Beskrivelse/).id))
+  })
+
+  it('lagrer heldag, og gir klokkeslettet tilbake når «Hele dagen» tas bort igjen', async () => {
+    render(<Editor />)
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Julelunsj')
+    const heldag = screen.getByRole('checkbox', { name: 'Hele dagen' })
+    await userEvent.click(heldag)
+    expect((screen.getByLabelText('Fra') as HTMLInputElement).value).toBe('09:00')
+    fireEvent.change(screen.getByLabelText('Fra'), { target: { value: '11:30' } })
+    await userEvent.click(heldag)
+    expect(screen.queryByLabelText('Fra')).toBeNull()
+    await userEvent.click(heldag)
+    expect((screen.getByLabelText('Fra') as HTMLInputElement).value).toBe('11:30')
+    await userEvent.click(heldag)
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    expect(t.kall.at(-1)!.argumenter).toMatchObject({ aktivitet: expect.objectContaining({ tittel: 'Julelunsj', fra: null, til: null, start: '2026-12-09', dager: 1 }) })
+  })
+
+  it('lar sluttdatoen følge startdatoen, og beholder et valgt tidsrom over flere dager', async () => {
+    render(<Editor />)
+    const start = screen.getByLabelText('Dato') as HTMLInputElement
+    const slutt = screen.getByLabelText('Til og med') as HTMLInputElement
+    expect(slutt.value).toBe('2026-12-09')
+    fireEvent.change(start, { target: { value: '2026-12-10' } })
+    expect(slutt.value).toBe('2026-12-10')
+    fireEvent.change(slutt, { target: { value: '2026-12-12' } })
+    fireEvent.change(start, { target: { value: '2026-12-14' } })
+    expect(slutt.value).toBe('2026-12-16')
+  })
+})
+
+describe('den felles gjentakelsesdialogen', () => {
+  it('rommer to sifre i intervallet og tre i antallet, og har enheten som valg rett til høyre', async () => {
+    render(<Gjentavelger navn="prove" start="2026-12-08" regel={null} onEndre={() => {}} />)
+    await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
+    const d = within(screen.getByRole('dialog', { name: /Tilpasset gjentakelse/ }))
+    const intervall = d.getByLabelText('Intervall') as HTMLInputElement
+    await userEvent.clear(intervall)
+    await userEvent.type(intervall, '123')
+    expect(intervall.value).toBe('12')
+    // Enheten står i samme rad som «Gjentas hver».
+    expect(intervall.parentElement!.contains(d.getByRole('radiogroup', { name: 'Enhet' }))).toBe(true)
+    await userEvent.click(d.getByRole('radio', { name: 'Etter et antall ganger' }))
+    const antall = d.getByLabelText('Antall ganger') as HTMLInputElement
+    await userEvent.clear(antall)
+    await userEvent.type(antall, '7300')
+    expect(antall.value).toBe('730')
+    await userEvent.clear(intervall)
+    await userEvent.type(intervall, '2')
+    expect(d.getByText(/uke på tirsdag, 730 ganger$/, { selector: 'p' })).toBeTruthy()
+  })
+
+  it('kan velge «Tilpasset …» igjen etter at dialogen er avbrutt', async () => {
+    render(<Gjentavelger navn="prove" start="2026-12-08" regel={null} onEndre={() => {}} />)
+    const gjenta = screen.getByLabelText('Gjenta') as HTMLSelectElement
+    await userEvent.selectOptions(gjenta, 'Tilpasset …')
+    expect(gjenta.value).toBe('ingen')
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Avbryt' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.selectOptions(gjenta, 'Tilpasset …')
+    expect(screen.getByRole('dialog', { name: /Tilpasset gjentakelse/ })).toBeTruthy()
+  })
+})
+
+describe('lesevisningen', () => {
+  it('har samme oppbygging uten kontroller, og beskrivelsen som ren tekst', () => {
+    const f: Aktivitetsforekomst = {
+      id: 'r:2026-12-09',
+      dato: '2026-12-09',
+      sluttdato: '2026-12-09',
+      fra: null,
+      til: null,
+      tittel: 'Julelunsj',
+      beskrivelse: 'Kantina\n<b>kl. 12</b>',
+      kategori: KATEGORIER[1]!,
+      gjentas: true,
+      endret: false,
+      omfang: { type: 'fagmiljo', id: 'f', navn: 'Sandkasse' },
+      kan_endre: false,
+    }
+    render(<Aktivitetsdetalj forekomst={f} onLukk={() => {}} />)
+    const d = within(screen.getByRole('dialog', { name: /Julelunsj/ }))
+    expect(d.getAllByRole('button').map((b) => b.textContent)).not.toContain('Lagre')
+    expect(d.queryByRole('textbox')).toBeNull()
+    expect(d.queryByRole('radio')).toBeNull()
+    expect(d.getByText(/Kantina/).textContent).toBe('Kantina\n<b>kl. 12</b>')
+    expect(d.getByText('Sosialt')).toBeTruthy()
+    expect(d.getByText('Del av en serie')).toBeTruthy()
+  })
+})
+
+describe('en passert forekomst', () => {
+  it('åpnes i den rene lesevisningen med hele beskrivelsen, også for eieren, og uten Lagre, Slett eller felt', () => {
+    const lang = Array.from({ length: 12 }, (_, i) => `Linje ${i + 1} av en lang beskrivelse som skal stå i sin helhet.`).join('\n')
+    const serie: import('@delt/personal/aktiviteter').Aktivitetsserie = {
+      id: 'c0000000-0000-4000-8000-000000000001',
+      rot: 'c0000000-0000-4000-8000-000000000001',
+      revisjon: 1,
+      omfang: { type: 'fagmiljo', id: 'f', navn: 'Sandkasse' },
+      kategori: KATEGORIER[0]!,
+      tittel: 'Fagmøte i fjor',
+      beskrivelse: lang,
+      start: '2026-12-01',
+      gyldig_fra: null,
+      slutt: null,
+      dager: 1,
+      fra: null,
+      til: null,
+      regel: null,
+      malgruppe: { type: 'alle' },
+      eier: { id: 'konto' },
+      opprettet_av: { id: 'konto' },
+      opprettet_kl: '2026-11-01T10:00:00Z',
+      endret_kl: '2026-11-01T10:00:00Z',
+      unntak: [],
+      opprinnelig: null,
+    }
+    render(
+      <Aktivitetsredigering
+        fagmiljo="f0000000-0000-4000-8000-000000000001"
+        maal={{ slag: 'forekomst', serie, opprinnelig: '2026-12-01' }}
+        iDag={I_DAG}
+        kategorier={KATEGORIER}
+        malgrupper={grunnlag()}
+        onEndret={() => {}}
+        onLukk={() => {}}
+      />,
+    )
+    const d = within(screen.getByRole('dialog', { name: /Fagmøte i fjor/ }))
+    expect(d.queryByRole('textbox')).toBeNull()
+    expect(d.queryByRole('radio')).toBeNull()
+    expect(d.queryByRole('checkbox')).toBeNull()
+    for (const knapp of [/Lagre/, /Slett/, /Overfør/, /Avbryt/]) expect(d.queryByRole('button', { name: knapp })).toBeNull()
+    expect(d.getByRole('button', { name: 'Lukk' })).toBeTruthy()
+    expect(d.getByText(/Linje 1 av/).textContent).toBe(lang)
+    expect(d.getByText(/står som historikk/)).toBeTruthy()
+  })
+})

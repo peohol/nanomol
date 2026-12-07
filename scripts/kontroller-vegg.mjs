@@ -50,6 +50,8 @@ export const APNE_MODULER = new Map(
       'src/auth/mellomlager.ts',
       'src/auth/oktskifte.ts',
       'src/auth/tilgangsstans.ts',
+      // Hvor lenge økten varer («Hold meg innlogget», #731).
+      'src/auth/oktlagring.ts',
       'src/domain/tilgang.ts',
       'src/components/konto/Port.tsx',
       // Et nytt forsøk når den kliniske delen ikke lot seg hente ved oppstarten.
@@ -69,6 +71,18 @@ export const APNE_MODULER = new Map(
     ],
     'skjermbildene en bruker møter før innlogging er fullført': [
       'src/components/konto/Innlogging.tsx',
+      // Innloggingen med engangskode (#731): modusen siden følger, kodelengden og ventetiden, og hva en gyldig e-postadresse er.
+      'src/auth/innloggingsmodus.ts',
+      'supabase/functions/_delt/engangskode.ts',
+      'supabase/functions/_delt/epost.ts',
+      // Meldingene innloggingen gir, og oppslaget én gang per sidevisning (modusen, piloten).
+      'src/auth/meldinger.ts',
+      'src/auth/sidevisningsoppslag.ts',
+      // Innloggingen med tilgangsnøkkel (#736, docs/tilgangsnokler.md): piloten, domenet og kallet til Auth.
+      'src/auth/tilgangsnokler.ts',
+      'supabase/functions/_delt/tilgangsnokkel.ts',
+      // Godkjenningen av en ny nøkkel i klientens nettkall (bare ved registrering, etter innlogging).
+      'src/auth/nokkelgodkjenning.ts',
       'src/components/konto/Forstegangsoppsett.tsx',
       'src/components/konto/Felt.tsx',
       'src/components/konto/Avatar.tsx',
@@ -109,6 +123,7 @@ export const APNE_MODULER = new Map(
       'supabase/functions/_delt/passord.ts',
       'supabase/functions/_delt/profil.ts',
     ],
+    'appens navn og adresser, som innloggingssiden viser (docs/nanomol-navnebytte.md)': ['supabase/functions/_delt/identitet.ts'],
   }).flatMap(([grunn, stier]) => stier.map((sti) => [sti, grunn])),
 )
 

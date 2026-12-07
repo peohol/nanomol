@@ -1,8 +1,8 @@
-# Prosjektansvar i OUSFAR
+# Prosjektansvar i Nanomol
 
 **Felles fasit for hvem som eier hvilke oppgaver og PR-er** i prosjektene som
-arbeider mot `peohol/ousfar`: de fire prosjektområdene OUSFAR Dev, OUSFAR Fag,
-OUSFAR Verktøy og OUSFAR Personal, hvert av dem i Claude Code Projects og i ChatGPT, for hver
+arbeider mot `peohol/nanomol`: de fire prosjektområdene Nanomol Dev, Nanomol Fag,
+Nanomol Verktøy og Nanomol Personal, hvert av dem i Claude Code Projects og i ChatGPT, for hver
 systemarkitekt som utvikler (i dag Peder og Max, med GitHub-brukerne `peohol` og `hagelien`; brukernavnet i appen kan være et annet, som Max' `maxhag`).
 Prosjektinstruksene som limes inn i prosjektinnstillingene, står i
 [prosjektinstrukser.md](prosjektinstrukser.md) og peker hit; detaljreglene står
@@ -14,7 +14,7 @@ prosedyrer: kurateringen og den uavhengige kontrollen av fagsidene
 [kontrollorinstruks.md](kontrollorinstruks.md)), ChatGPTs
 [PR-kontrollstandard](chatgpt-pr-kontrollstandard.md), verktøyenes kliniske
 planer, personvernkravene til personalfunksjonene ([personal.md](personal.md))
-og reglene i `AGENTS.md` gjelder uendret ved siden av det. Eies av OUSFAR
+og reglene i `AGENTS.md` gjelder uendret ved siden av det. Eies av Nanomol
 Dev (`ansvar:dev`); de andre prosjektene foreslår endringer som en oppgave til Dev
 (§5).
 
@@ -22,10 +22,10 @@ Dev (`ansvar:dev`); de andre prosjektene foreslår endringer som en oppgave til 
 
 | Prosjekt | Eier | Eier ikke | Etikett |
 | --- | --- | --- | --- |
-| **OUSFAR Fag** | Kuratering og faglig kontroll av innholdet på fagsidene (monografiene): Kurator, Kontrollør og Vaktmester, kuratorprotokollen, kontrollørinstruksen, skillene `monografikurator`, `monografikontrollor` og `vaktmester`, avgjørelser om nøkkeltall og beskyttede data, og nøklene til kurateringsagentene | Appens kode og utseende, kurateringsverktøyenes kode (som kurateringskøen og `npm run kurator`), verktøyene i verktøymenyen og personalfunksjonene | `ansvar:fag` |
-| **OUSFAR Verktøy** | Alt faglig og teknisk arbeid med verktøyene i verktøymenyen: kliniske regler, doseplanmotoren, spørsmålene og stoppene, verktøyenes UI og UX, kildeovervåkingen og QA av verktøyene, med planene i `docs/verktøy-*.md` | Fagsidenes innhold, personalfunksjonene, appens felles UI og infrastruktur når endringen har et eget formål utenfor verktøyene (§2) | `ansvar:verktoy` |
-| **OUSFAR Personal** | Arbeidsplanlegging og intern organisering: vaktplaner, vaktfordeling, vaktbytter, tilstedeværelse og fravær, personalkalender, intern fordeling av arbeidsoppgaver, statistikk over arbeidsbelastning og personalspesifikke dashboardmoduler, med funksjonalitet, regler, kode, UI og UX, tester, personalspesifikke migrasjoner og de styrende personalplanene ([personal.md](personal.md)) | Appens felles UI og infrastruktur (også det felles modulrammeverket for dashboardet, brukerkontoene og den generelle tilgangsstyringen), fagsidene, verktøyene i verktøymenyen og en generell HR-plattform | `ansvar:personal` |
-| **OUSFAR Dev** | Alt annet: appens generelle UI, UX og design (også fagsidenes oppsett og visning), designsystemet, navigasjonen, det felles modulrammeverket for dashboardet, søk, stoffregister, varsler, diskusjoner, brukerkontoer og generell tilgangsstyring, datasynkene (FEST, Farmakologiportalen og andre), database, migrasjoner, CI og arbeidsflyter, kurateringsverktøyenes kode, og de felles styringsdokumentene (dette dokumentet, `AGENTS.md`-filene, PR-malen, endringsloggrutinen) | Faginnholdet på fagsidene, verktøyene og personalfunksjonene | `ansvar:dev` |
+| **Nanomol Fag** | Kuratering og faglig kontroll av innholdet på fagsidene (monografiene): Kurator, Kontrollør og Vaktmester, kuratorprotokollen, kontrollørinstruksen, skillene `monografikurator`, `monografikontrollor` og `vaktmester`, avgjørelser om nøkkeltall og beskyttede data, og nøklene til kurateringsagentene | Appens kode og utseende, kurateringsverktøyenes kode (som kurateringskøen og `npm run kurator`), verktøyene i verktøymenyen og personalfunksjonene | `ansvar:fag` |
+| **Nanomol Verktøy** | Alt faglig og teknisk arbeid med verktøyene i verktøymenyen: kliniske regler, doseplanmotoren, spørsmålene og stoppene, verktøyenes UI og UX, kildeovervåkingen og QA av verktøyene, med planene i `docs/verktøy-*.md` | Fagsidenes innhold, personalfunksjonene, appens felles UI og infrastruktur når endringen har et eget formål utenfor verktøyene (§2) | `ansvar:verktoy` |
+| **Nanomol Personal** | Arbeidsplanlegging og intern organisering: vaktplaner, vaktfordeling, vaktbytter, tilstedeværelse og fravær, personalkalender, intern fordeling av arbeidsoppgaver, statistikk over arbeidsbelastning og personalspesifikke dashboardmoduler, med funksjonalitet, regler, kode, UI og UX, tester, personalspesifikke migrasjoner og de styrende personalplanene ([personal.md](personal.md)) | Appens felles UI og infrastruktur (også det felles modulrammeverket for dashboardet, brukerkontoene og den generelle tilgangsstyringen), fagsidene, verktøyene i verktøymenyen og en generell HR-plattform | `ansvar:personal` |
+| **Nanomol Dev** | Alt annet: appens generelle UI, UX og design (også fagsidenes oppsett og visning), designsystemet, navigasjonen, det felles modulrammeverket for dashboardet, søk, stoffregister, varsler, diskusjoner, brukerkontoer og generell tilgangsstyring, datasynkene (FEST, Farmakologiportalen og andre), database, migrasjoner, CI og arbeidsflyter, kurateringsverktøyenes kode, og de felles styringsdokumentene (dette dokumentet, `AGENTS.md`-filene, PR-malen, endringsloggrutinen) | Faginnholdet på fagsidene, verktøyene og personalfunksjonene | `ansvar:dev` |
 
 Prosjektene og etikettene står også maskinlesbart i
 [`.github/prosjektansvar.json`](../.github/prosjektansvar.json), som kontrollen
@@ -104,8 +104,8 @@ beslutningsmyndighet. Avgjørelser styringsdokumentene reserverer for Peder
 (blant annet kliniske regler og godkjenninger, beskyttede data og nøkkeltall,
 nye fagmiljøer, sikkerhetsporter, destruktive migrasjoner og overordnede
 prioriteringer) tar bare han, uansett hvem som har oppgaven, til noe annet er
-vedtatt. Den uavhengige fagkontrollen i OUSFAR Fag og den kliniske kontrollen i
-OUSFAR Verktøy gjelder uendret.
+vedtatt. Den uavhengige fagkontrollen i Nanomol Fag og den kliniske kontrollen i
+Nanomol Verktøy gjelder uendret.
 
 ## 4. Arbeidsdelingen
 
@@ -116,10 +116,10 @@ OUSFAR Verktøy gjelder uendret.
 | **Systemarkitektene** | Bestemmer mål og prioritering for sine oppgaver og gjør korte aksepttester. Peder tar i tillegg de kliniske og faglige avgjørelsene styringsdokumentene reserverer for ham, og gir eksplisitt ja der et styrende dokument krever det (§3) | Gjør ikke tekniske operasjoner, videreformidler ikke tekniske meldinger mellom prosjekter og koordinerer ikke tråder |
 
 Krever et styrende dokument Peders ja før sammenslåing (for eksempel en
-destruktiv migrasjon etter `supabase/AGENTS.md`, nøklene i OUSFAR Fag eller en ny klinisk
+destruktiv migrasjon etter `supabase/AGENTS.md`, nøklene i Nanomol Fag eller en ny klinisk
 regel), slår ChatGPT ikke sammen PR-en før det ja-et er gitt.
 
-I OUSFAR Fag er ChatGPTs PR-kontroll en kontroll av selve PR-en. Den
+I Nanomol Fag er ChatGPTs PR-kontroll en kontroll av selve PR-en. Den
 **erstatter ikke** den uavhengige blindkontrollen av faginnholdet, som Kontrolløren
 gjør etter [kuratering-prosjekt.md](kuratering-prosjekt.md). Faglige vurderinger
 av et stoff hører ikke hjemme i GitHub, som er offentlig.
@@ -150,7 +150,7 @@ oppgave som et GitHub Issue med mottakerens etikett (§1): hva som trengs og
 hvorfor, avhengigheter og lenker.
 Issue-et får samme assignee som oppgaven det kom fra, når den som bestilte,
 skal ha det videre; ellers står det ufordelt (§3). Den som overleverer, gir
-systemarkitekten én setning: «Dette hører til OUSFAR X; jeg har laget issue
+systemarkitekten én setning: «Dette hører til Nanomol X; jeg har laget issue
 #N.» Systemarkitekten åpner da bare det prosjektet og ber det ta issuet. Nye
 Issues får prosjektetikett fra starten, gjerne med malen «Oppgave».
 
@@ -165,10 +165,10 @@ og det trengs ingen egen tavle:
 
 | Status | Betyr | Søk |
 | --- | --- | --- |
-| Ledig | Åpent Issue uten assignee, ikke pauset | [`is:issue is:open no:assignee -label:status:pauset`](https://github.com/peohol/ousfar/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Astatus%3Apauset) |
-| Tildelt / Pågår | Åpent Issue med assignee, med eller uten en åpen PR, ikke pauset | [`is:issue is:open assignee:peohol -label:status:pauset`](https://github.com/peohol/ousfar/issues?q=is%3Aissue+is%3Aopen+assignee%3Apeohol+-label%3Astatus%3Apauset) (bytt bruker) |
-| Til kontroll | Åpen PR med etiketten «Til ChatGPT-kontroll – ikke merge», ikke pauset | [`is:pr is:open assignee:peohol -label:status:pauset`](https://github.com/peohol/ousfar/pulls?q=is%3Apr+is%3Aopen+assignee%3Apeohol+-label%3Astatus%3Apauset) (bytt bruker) |
-| Pauset | Åpent Issue eller åpen PR med `status:pauset`; ingen aktiv kø | [`is:open label:status:pauset`](https://github.com/peohol/ousfar/issues?q=is%3Aopen+label%3Astatus%3Apauset) |
+| Ledig | Åpent Issue uten assignee, ikke pauset | [`is:issue is:open no:assignee -label:status:pauset`](https://github.com/peohol/nanomol/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+-label%3Astatus%3Apauset) |
+| Tildelt / Pågår | Åpent Issue med assignee, med eller uten en åpen PR, ikke pauset | [`is:issue is:open assignee:peohol -label:status:pauset`](https://github.com/peohol/nanomol/issues?q=is%3Aissue+is%3Aopen+assignee%3Apeohol+-label%3Astatus%3Apauset) (bytt bruker) |
+| Til kontroll | Åpen PR med etiketten «Til ChatGPT-kontroll – ikke merge», ikke pauset | [`is:pr is:open assignee:peohol -label:status:pauset`](https://github.com/peohol/nanomol/pulls?q=is%3Apr+is%3Aopen+assignee%3Apeohol+-label%3Astatus%3Apauset) (bytt bruker) |
+| Pauset | Åpent Issue eller åpen PR med `status:pauset`; ingen aktiv kø | [`is:open label:status:pauset`](https://github.com/peohol/nanomol/issues?q=is%3Aopen+label%3Astatus%3Apauset) |
 | Ferdig | Issue-et er lukket, normalt av «Closes #N» når siste PR slås sammen | |
 
 En felles GitHub Projects-tavle kan legges oppå senere, men er ikke nødvendig.
@@ -206,7 +206,7 @@ prosjektetiketten, og står under `statusetiketter` i
   statusetikett), oppfriskes statusen én gang uten å endre PR-en: kjør den
   siste kjøringen av «Prosjektansvar – utløser» for PR-ens siste commit på
   nytt (Actions → kjøringen → Re-run all jobs, eller
-  `POST /repos/peohol/ousfar/actions/runs/{id}/rerun`). Når den er ferdig,
+  `POST /repos/peohol/nanomol/actions/runs/{id}/rerun`). Når den er ferdig,
   vurderer den betrodde kontrollen fra `main` PR-en, og «Prosjektansvar» skal
   da være rød med «Pauset». Det endrer verken etiketter, assignee, Draft eller
   kode og krever ingen nye tilganger.
@@ -339,7 +339,7 @@ informasjonsutveksling.
 - Automatiserte nettleserkontroller kjøres i det lokale testmiljøet, aldri som
   omfattende kjøringer mot den publiserte appen ([qa-testmiljo.md](qa-testmiljo.md)).
 - Produksjonsmigrasjoner rulles ut etter [migrasjoner.md](migrasjoner.md).
-- Pasientopplysninger er ikke tillatt noe sted i OUSFAR, heller ikke
+- Pasientopplysninger er ikke tillatt noe sted i Nanomol, heller ikke
   pseudonymiserte eller som kasuistikk som kan knyttes til en person (Peder
   17.11.2026, [pasientopplysninger.md](pasientopplysninger.md)). Det gjelder
   alle prosjektene og alt de lager: innhold, fritekst, filer, logger,
@@ -351,8 +351,8 @@ informasjonsutveksling.
 - Ingen nye koordinatorer, godkjenningsledd eller automatiske kontrollrunder uten
   at Peder ber om det.
 - **Fire separate beslutninger.** Teknisk PR-godkjenning (ChatGPTs kontroll og
-  sammenslåing), uavhengig klinisk eller faglig vurdering (Kontrolløren i OUSFAR
-  Fag, den kliniske kontrollen i OUSFAR Verktøy), formell klinisk godkjenning
+  sammenslåing), uavhengig klinisk eller faglig vurdering (Kontrolløren i Nanomol
+  Fag, den kliniske kontrollen i Nanomol Verktøy), formell klinisk godkjenning
   (der styringsdokumentene krever Peders ja, for eksakt versjon og avgrensning)
   og aktivering i appen er hver sin beslutning. Den ene gir ikke den andre: en
   teknisk sammenslåing aktiverer aldri en klinisk regel som ikke er formelt
@@ -378,7 +378,7 @@ Det trengs ingen nye etiketter, repoer eller personlige Claude-instrukser:
    Collaborators). Uten den kan GitHub ikke sette personen som assignee.
 2. GitHub-brukeren føres inn under `systemarkitekter` i
    [`.github/prosjektansvar.json`](../.github/prosjektansvar.json) i en PR fra
-   OUSFAR Dev.
+   Nanomol Dev.
 3. Vedkommende lager sine egne prosjekter med de felles instruksene i
    [prosjektinstrukser.md](prosjektinstrukser.md): Claude-instruksene er like
    for alle, og ChatGPT-instruksene får bare sin egen linje
@@ -386,7 +386,7 @@ Det trengs ingen nye etiketter, repoer eller personlige Claude-instrukser:
 
 ## 9. Et nytt prosjektområde
 
-Et nytt prosjekt er en oppgave til OUSFAR Dev, i én PR, og trenger ingen nye
+Et nytt prosjekt er en oppgave til Nanomol Dev, i én PR, og trenger ingen nye
 kontroller eller unntak:
 
 1. Prosjektet føres inn under `prosjekter` i

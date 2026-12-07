@@ -12,12 +12,19 @@
  * til vanlige brukere i sine egne fagmiljøer. Passordet byttes i Auth mellom
  * to kontroller, og gis bare ut når tilgangene til kontoen var uendret hele
  * veien og ingen annen tilbakestilling av den samme kontoen kom imellom.
+ *
+ * Bare så lenge passordet virker (modus `passord` og `overgang`): i
+ * overgangen er det reserveveien inn for den som ikke når jobbpostkassen
+ * (docs/innlogging.md, «Førstegangsoppsettet»). Med bare engangskode er veien
+ * tilbake en ny kode, eller en ny adresse (`endre_epost`).
  */
-import { brukerIdFelt, endepunkt } from '../_edge/kontekst.ts'
-import { kontofunksjon, settMidlertidigPassord } from '../_edge/kontooperasjoner.ts'
+import { midlertidigPassordVirker } from '../_delt/engangskode.ts'
+import { Avvist, brukerIdFelt, endepunkt } from '../_edge/kontekst.ts'
+import { innloggingsmodus, kontofunksjon, settMidlertidigPassord, UTEN_PASSORD } from '../_edge/kontooperasjoner.ts'
 
 Deno.serve(
   endepunkt(async ({ kropp, innlogget, admin }) => {
+    if (!midlertidigPassordVirker(await innloggingsmodus(admin))) throw new Avvist(UTEN_PASSORD, 409)
     const brukerId = brukerIdFelt(kropp)
     const parter = { aktor: innlogget.id, mal: brukerId }
 

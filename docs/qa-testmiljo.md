@@ -37,9 +37,24 @@ npm run qa:lokal -- stopp                                     # stopper den loka
 `APP_URL` alene velger ikke produksjonen: skymiljøet har den satt til den
 publiserte appen for andre formål.
 
+Innloggingen i produksjonen bruker `BOOTSTRAP_ADMIN_EMAIL` når den er satt,
+ellers `BOOTSTRAP_ADMIN_USERNAME`, med `BOOTSTRAP_ADMIN_PASSWORD`. Passordfeltet
+tar begge, også etter at kontoen har fått OUS-adressen sin. I modus
+`overgang` velger kontrollen passordet med knappen på innloggingssiden; i
+modus `kode` finnes ingen passordvei, og kontrollen stopper
+(`docs/innlogging.md`).
+
+`src/__tests__/qa/adressekontroll.ts` er den korte kontrollen av én publisert
+adresse (innlogging, direktelenke, manifest og tjenestearbeider, og et
+API-kall), kjørt én gang per adresse med `QA_PRODUKSJON=ja` og `APP_URL`
+satt til adressen (docs/nanomol-navnebytte.md §6, N3). Lokalt hoppes
+API-kallet over.
+
 Med `QA_PRODUKSJON=ja` godtas bare adressene i `PRODUKSJONSVERTER`
-(`trafikkvakt.ts`), i dag `https://ousfar.vercel.app`: HTTPS, uten port eller
-brukernavn i adressen. Alt annet, også `http://`, fremmede domener og
+(`trafikkvakt.ts`), som er de to publiserte adressene i `PRODUKSJONSADRESSER`
+(`supabase/functions/_delt/identitet.ts`): `https://nanomol.no` og
+`https://ousfar.vercel.app`, over HTTPS, uten port eller brukernavn i
+adressen. Alt annet, også `http://`, fremmede domener og
 forhåndsvisninger på Vercel (mønsteret i adressene deres kan etterlignes),
 avvises før nettleseren åpnes og før administratorpassordet brukes. Sender
 siden nettleseren videre til en annen adresse før innloggingen, stopper
@@ -90,6 +105,15 @@ kjøringen uten at passordet skrives inn.
   bryteren på mens den går. `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
   Flere brukere samtidig går gjennom `brukerside()` i `testmiljo.ts`, som bare
   finnes lokalt.
+- `npx vite-node src/__tests__/qa/overforingflyt.ts` er kontrollen av
+  overgangen til OUS-adresser og tilbakeføringen mot ekte Auth og Mailpit
+  (`docs/innlogging.md`, «Overgangen»); den overfører alle kontoene i planen
+  i det lokale miljøet og fører dem tilbake etterpå.
+- `npx vite-node src/__tests__/qa/innloggingnettleser.ts` er
+  nettleserkontrollen av innloggingen med engangskode, «Hold meg innlogget»
+  og grensen på tolv timer (`docs/innlogging.md`), på PC og som mobil. Sider
+  som ikke er logget inn, eventuelt med det en lukket nettleser hadde lagret,
+  går gjennom `tomside()` i `testmiljo.ts`, som bare finnes lokalt.
 - `npx vite-node src/__tests__/qa/chatmenynettleser.ts` er nettleserkontrollen
   av chatmenyen (`docs/gruppechat.md`, «Chatmenyen»): boblen og de uleste,
   at det å åpne menyen ikke merker noe som lest, utkast som følger med til
@@ -100,7 +124,7 @@ kjøringen uten at passordet skrives inn.
   nettleserkontrollen av direktemeldingene
   (`docs/direktemeldinger-personvern.md`): bryterne av fra starten, «Ny chat»
   og søket, sanntid begge veier, låst linje når mottakeren slår av,
-  blokkering i en åpen fane, aktivitetsprikken, tap av tilgangen til OUSFAR,
+  blokkering i en åpen fane, aktivitetsprikken, tap av tilgangen til Nanomol,
   mobil og mørk modus, og fanen Chat i Innstillinger. Samme kontoer; bryterne for chatten og
   direktemeldingene står på i den lokale databasen mens den går, og valgene,
   blokkeringene og samtalen mellom de to fra før slettes først.
@@ -187,6 +211,53 @@ kjøringen uten at passordet skrives inn.
   (i et testmiljø angår aktivitetene den «Vis som» viser); aktivitetene
   kontrollen lager («QA …») og loggen for dem fjernes før og etter.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalaktivitetoversiktnettleser.ts` er
+  nettleserkontrollen av fanen «Aktiviteter» og forsidepanelene etter
+  forbedringsrunden (#701, AO1–AO6, `docs/personal-aktiviteter.md` §10.2):
+  kategoriene som segmenter med piltastene, beskrivelsene med «Vis mer»
+  som ikke åpner vinduet, «Administrer» (uten «Vis som», som ikke arver
+  administratorens myndighet), «Dagens aktiviteter» med høyst tre
+  rader og antallet som ikke vises, større skrift og mørkt tema, og smal
+  berøringsskjerm uten sidelengs rulling. Samme syntetiske Sandkasse og
+  «Vis som» Alma som over; aktivitetene («QA …») lages gjennom det samme
+  kallet som appen bruker og fjernes før og etter.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalaktivitettilgang.ts` er
+  nettleserkontrollen av hvem som kan endre en aktivitet under «Vis som»
+  (#701, AT1–AT5, `docs/personal-aktiviteter.md` §10.1): en aktivitet laget
+  «som» Alma åpnes som ren lesevisning «som» Jonas, også på smal skjerm med
+  berøring i mørkt tema, mangler i «Administrer», og direkte kall til
+  serveren med nettleserens økt (endre, slette, angre) avvises uten at noe
+  endres; «som» Alma igjen kan den endres. Samme Sandkasse og opprydding
+  som over.
+- `npx vite-node src/__tests__/qa/personalaktivitetseditornettleser.ts` er
+  nettleserkontrollen av aktivitetseditoren og den felles
+  gjentakelsesdialogen (#701, E1–E8, `docs/personal-aktiviteter.md` §10.3):
+  fire bolker med «Hele dagen» valgt og hele datoen synlig, personpillene
+  gruppert etter stilling med avmerking, med pekeren og tastaturet, lagret
+  heldag med personene, redigering med tallfeltene i «Tilpasset …» og
+  fokuset tilbake, at underdialogen lukkes for seg uten å miste det
+  ulagrede, den samme dialogen fra statusenes «Gjenta …», større skrift, og
+  smal skjerm med berøring i mørkt og lyst tema, og en passert aktivitet
+  med lang beskrivelse som eieren (fra «Administrer», utenfor målgruppen) og
+  leseren (fra kalenderen) bare får lese, med hele teksten. Samme Sandkasse, «Vis som»
+  Alma og opprydding som over; statusen prøven setter, fjernes igjen.
+  `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
+- `npx vite-node src/__tests__/qa/personalvisningsdetaljer.ts` er
+  nettleserkontrollen av de øvrige kalenderforbedringene i forbedringsrunden
+  (#701, E1–E7, `docs/personal-aktiviteter.md` §10.4): profilbildet i
+  månedens statuskort og ved navnet i året med initialene som reserve, like
+  sidemarger i året (også med chatpanelet åpent, og chatboblen aldri over
+  rutenettet), dagens kontur i uka når i dag er siste viste dag (med og uten
+  aktivitetsraden, kontrollert i pikslene) og datopillen ved peker og fokus
+  i lyst og mørkt tema, og smal skjerm med berøring og større skrift. Samme
+  syntetiske Sandkasse som over. Dagens dato settes i nettleseren (fredag og
+  søndag i inneværende uke). Et testmiljø har bare syntetiske medarbeidere
+  uten konto, så profilbildet er et tegnet bilde lastet opp til den
+  syntetiske kontoen `qa-bilde-vera`, og nettleseren får stien til det for
+  Alma Berg i svaret fra `personal_grunnlag`. Statusene den legger inn og
+  bildet fjernes før og etter. `QA_SKJERMBILDER=<mappe>` lagrer
+  skjermbildene, `QA_PUNKT=E4` kjører bare punktene som begynner slik.
 - `npx vite-node src/__tests__/qa/personalarbeidsforlop.ts` er det
   sammenhengende arbeidsforløpet (P7b, A1–A18): kollegaen registrerer
   fravær, vaktplanansvarlig lager forslag, justerer kladden, ser vurderingen

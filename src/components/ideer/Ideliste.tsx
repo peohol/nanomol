@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react'
+import { Markor } from '../markor/Markor'
 import {
   ARKIVFRIST_DAGER,
   GRUPPEKRITERIER,
@@ -231,7 +232,7 @@ export function Idekort({
             etikett={`${ide.kommentarer} ${ide.kommentarer === 1 ? 'kommentar' : 'kommentarer'}${nye > 0 ? `, ${nye} ${nye === 1 ? 'ny' : 'nye'}` : ''}`}
           />
           <span aria-hidden="true">{ide.kommentarer}</span>
-          {nye > 0 && <span className="nyprikk" aria-hidden="true" />}
+          {nye > 0 && <Markor art="usett" />}
         </span>
       </span>
       <span className="idekort__pil" aria-hidden="true">

@@ -58,7 +58,9 @@ verdien der likevel (`src/domain/systemvalg.ts`).
 - **Aksent:** `--aksent`, `--aksent-2`, `--aksent-flate`, `--paa-aksent`,
   `--fokus`.
 - **Merker:** `--fritak-blekk` og `--fritak-flate` for godkjenningsfritak,
-  og `--varsel` med `--paa-varsel` for tallet på bjella.
+  og `--varsel` med `--paa-varsel` for tallet på bjella. `--oppfolging`,
+  `--paa-oppfolging` og `--oppfolging-blekk` er for markøren for det som
+  krever oppfølging (se «Oppmerksomhetsmarkører»).
 - **Nivåer:** `--referanse`, `--toksisk`, `--alvorlig`, `--under` og `--blod`,
   hver med `-blekk`, `-flate` og `-kant`. `-kant` er for kanter og streker som
   må holde 3:1. Farge er aldri alene om å bære betydning: nivået står også i
@@ -88,7 +90,7 @@ ikke møtes i én stor fil. De felles står i `main.tsx`, i denne rekkefølgen:
 - `skjema.css`: avkryssing, feltgruppe, feltrad, felt, bryter og trinnbryter.
 - `tips.css`: tooltipen.
 - `fortolkning.css` og `thc.css`: fortolkningsstegene og THC-modulen.
-- `sidemeny.css`, `infoside.css`, `redigering.css`, `ikon.css`,
+- `sidemeny.css`, `markorer.css` (oppmerksomhetsmarkørene), `infoside.css`, `redigering.css`, `ikon.css`,
   `toppmeny.css`, `endringslogg.css`, `konto.css` og `regler.css`.
 - `sok.css`: fagsøkets rullegardin, søkesiden, søket på siden og
   fremhevingen av treff i teksten (`.sidetreff`).
@@ -315,6 +317,24 @@ Ryddet bort i omleggingen:
   Stilen står i `modallag.css`. Endringsloggen og versjonspillen har sin
   egen i `endringslogg.css`.
 
+## Oppmerksomhetsmarkører
+
+`src/components/markor/` (Issue #738), stilene i `markorer.css`, som alltid
+er lastet. To former, som aldri skilles med farge alene:
+
+- **Usett:** en fylt prikk, 8 px, i `--aksent`.
+- **Krever oppfølging:** et utropstegn i en sirkel, 14 px, i `--oppfolging`
+  med `--paa-oppfolging` (en dempet oker utenfor de kliniske nivåfargene),
+  og teksten ved den i `--oppfolging-blekk`.
+
+`Markor` er ett symbol (med `etikett` et bilde for skjermlesere, ellers
+pynt). `Markorlinjer` er linjene under et menyvalg: én per art, symbolet
+foran en kort tekst i artens farge, høyst to linjer. `Hjornemarkorer` står i
+hjørnet av en knapp (`position: relative` på knappen), med en ring i flaten
+bak (`--markorring`, standard `--flate-bunn`), oppfølging før usett; de
+glir kort inn når de kommer, og står stille uten bevegelse. Prikken på
+idékortene er den samme `Markor`.
+
 ## Menyer og bobler over innholdet
 
 Alt som flyter over innholdet fra en knapp eller et ord, vises alltid i sin
@@ -530,8 +550,11 @@ nivået under. Strukturen, arkitekturen og tastaturet står i
   valgene som fører ned til den, aksentfarge alene.
 - **Søket** er en pille som søket i chatmenyen, og blir stående øverst mens
   lista ruller.
-- **Prikken** (`nyprikk`) står ved det som venter og ved valgene over det,
-  og på menyknappen.
+- **Markørene** for det som er usett og det som krever oppfølging, står
+  som linjer under valgene og i hjørnet av menyknappen og «Tilbake» (se
+  «Oppmerksomhetsmarkører» under og `docs/navigasjon.md`, «Markørene»).
+- **Menyikonet** (`menu`) er tre like streker uten pynt, så en markør på
+  menyknappen alltid betyr noe.
 - Ikonene er appens egne: `fag` (en åpen bok) for Fag, `kalender` for
   Personal, `ideoppgaver` for Apputvikling, `shield` for Administrasjon,
   `helside` for «Hele stoffregisteret» og «Verktøyoversikten», og

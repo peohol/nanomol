@@ -14,7 +14,7 @@ import { isoWeek, isWeekend, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, StatusDefinition } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
-import { KIkon, StatusIkon } from '../deler'
+import { Avatar, KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
@@ -212,6 +212,7 @@ function Dagen({
               <li key={`fjernes-${c.personId}`}>
                 <span className={`mkort mkort--fjernes ${toneKlasse(def)}`} data-hint={`${fjernesTekst(def)}: ${hvem}`}>
                   <StatusIkon def={def} />
+                  <Avatar navn={ctx.alle.find((p) => p.id === c.personId)?.name ?? hvem} id={c.personId} liten />
                   <s className="mkort__navn">{hvem}</s>
                   <span className="kun-skjermleser">, {fjernesTekst(def)}</span>
                 </span>
@@ -225,8 +226,10 @@ function Dagen({
 }
 
 /**
- * Ett kompakt kort per medarbeider og status: ikon, kort navn og merknadsikon,
- * med én forklaring (hele navnet, statusen, tid og merknad) over hele kortet.
+ * Ett kompakt kort per medarbeider og status: statusikon, profilbilde (eller
+ * initialene), kort navn og merknadsikon, med én forklaring (hele navnet,
+ * statusen, tid og merknad) over hele kortet. Statusikonet står først, så
+ * ikonene står på linje med de udekkede plassene (#701, §10.4).
  * Kan dras når den innloggede kan endre statusen, og er slippmål for et bytte.
  */
 function Manedskort({
@@ -261,6 +264,7 @@ function Manedskort({
       onDoubleClick={endres ? dobbeltklikk(ctx, entry) : undefined}
     >
       <StatusIkon def={def} />
+      <Avatar navn={person.name} id={person.id} liten />
       <span className="mkort__navn" aria-hidden="true">
         {navn}
       </span>

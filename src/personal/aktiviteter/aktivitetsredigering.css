@@ -1,0 +1,334 @@
+/*
+ * Aktivitetseditoren og lesevisningen (#701, §10.3 i
+ * docs/personal-aktiviteter.md): Aktivitetsredigering.tsx,
+ * Aktivitetsdetalj.tsx og Malgruppevalg.tsx.
+ *
+ * Fire bolker med luft og en tynn linje mellom, ikke fire kort. Felt,
+ * avkryssinger og knapper er appens egne (`felt__inndata`, `avkryssing`,
+ * `Segmentvalg`); her står bare oppbyggingen og personpillene.
+ */
+
+.aktivitet__skjema .aktivitet__felt {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.aktred__bolk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-5);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--rom-7) 0 0;
+  border: 0;
+}
+
+.aktred__bolk + .aktred__bolk {
+  margin-block-start: var(--rom-7);
+  border-block-start: var(--kant) solid var(--linje);
+}
+
+.aktred__bolk:first-child {
+  padding-block-start: 0;
+}
+
+/* En `legend` står ellers i rammen; her er den en vanlig etikett øverst i bolken. */
+.aktred__bolk > legend {
+  float: left;
+  inline-size: 100%;
+  margin-block-end: var(--rom-3);
+  padding: 0;
+}
+
+.aktred__bolk > legend + * {
+  clear: both;
+}
+
+.aktred__beskrivelse {
+  resize: vertical;
+  min-block-size: calc(2lh + 2 * var(--rom-3));
+}
+
+.aktred__bolk .felt__hjelp {
+  margin: 0;
+  font-size: var(--tekst-liten);
+}
+
+/* --- Tidspunktet ------------------------------------------------------------------- */
+
+.aktred__tid {
+  gap: var(--rom-3);
+}
+
+.aktred__datoer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-3) var(--rom-6);
+}
+
+.aktred__intervall {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+  min-inline-size: 0;
+}
+
+.aktred__strek {
+  color: var(--blekk-dempet);
+}
+
+.aktred__heldag {
+  flex: none;
+}
+
+/* --- Målgruppen -------------------------------------------------------------------- */
+
+.malgruppe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+}
+
+.malgruppe__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.malgruppe__teller,
+.malgruppe__tom {
+  margin: 0;
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}
+
+.malgruppe__grupper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-5);
+}
+
+.malgruppe__gruppe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-2);
+}
+
+.malgruppe__gruppenavn {
+  margin: 0;
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk-dempet);
+}
+
+.malgruppe__piller {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+/*
+ * Personpillen: hele pillen er avkryssingen. Bildet eller initialene står
+ * foran navnet; når pillen er valgt, står avmerkingsikonet der i stedet, og
+ * kanten og flaten får aksentfargen (valget vises ikke bare med farge).
+ */
+.malgruppe__pille {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  max-inline-size: 100%;
+  min-block-size: var(--hoyde-liten);
+  padding: 3px var(--rom-4) 3px 3px;
+  border: var(--kant) solid var(--linje-kontroll);
+  border-radius: var(--runding-pille);
+  background: var(--flate-bunn);
+  color: var(--blekk);
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-medium);
+  line-height: var(--linjehoyde-tett);
+  cursor: pointer;
+  transition:
+    border-color var(--fart-rask) var(--kurve),
+    background-color var(--fart-rask) var(--kurve);
+}
+
+@media (hover: hover) {
+  .malgruppe__pille:hover {
+    border-color: var(--aksent);
+  }
+}
+
+.malgruppe__pille[data-valgt] {
+  border-color: var(--aksent);
+  background: var(--aksent-flate);
+}
+
+.malgruppe__pille:has(:focus-visible) {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+}
+
+.malgruppe__pille:has(:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Avkryssingen er usynlig, men er den tastaturet og skjermleseren bruker. */
+.malgruppe__avkryssing {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.malgruppe__merke {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  color: var(--blekk-dempet);
+}
+
+/* Profilbildet (`Avatar`) i pillens størrelse; står også her, fordi editoren åpnes utenfor kalenderen. */
+.malgruppe__merke .kavatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  background: var(--aksent-flate);
+  color: var(--aksent);
+  font: var(--vekt-halvfet) var(--tekst-merke) / 1 var(--skrift-ui);
+}
+
+.malgruppe__merke .kavatar__bilde {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.malgruppe__hake {
+  inline-size: 100%;
+  block-size: 100%;
+  animation: malgruppe-hake var(--fart-rask, 0.16s) var(--kurve, ease-out);
+}
+
+@keyframes malgruppe-hake {
+  from {
+    transform: scale(0.55);
+    opacity: 0.3;
+  }
+}
+
+.malgruppe__navn {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.malgruppe__merknad {
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-normal, 400);
+  color: var(--blekk-dempet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .malgruppe__hake {
+    animation: none;
+  }
+}
+
+/* Berøringsskjerm: pillene er minst 44 px høye. */
+@media (hover: none) and (pointer: coarse) {
+  .malgruppe__pille {
+    min-block-size: var(--hoyde-trykk);
+  }
+
+  .malgruppe__merke {
+    inline-size: 2.125rem;
+    block-size: 2.125rem;
+  }
+}
+
+/* --- Knappene, feil, sletting og lesevisningen ------------------------------------------ */
+
+/* Knappene på én rad til høyre, med «Slett» alene til venstre. */
+.aktred__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--rom-3);
+}
+
+.aktivitet__feil {
+  margin: 0 0 var(--rom-3);
+  padding-left: var(--rom-4);
+}
+
+.aktivitet__slett {
+  margin-right: auto;
+  color: var(--alvorlig-blekk);
+}
+
+.aktred__detalj {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.aktred__detalj dd {
+  margin: 0;
+}
+
+.aktred__detalj .felt__merkelapp {
+  margin-block-end: calc(var(--rom-3) - var(--rom-5));
+}
+
+.aktred__linje dd {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+}
+
+.aktred__linje dd > .ikon {
+  flex: none;
+  margin-block-start: 0.1em;
+}
+
+.aktred__tekst {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.aktred__kategori {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-block-size: var(--hoyde-liten);
+  padding: 0 var(--rom-4);
+  border-radius: var(--runding-pille);
+  background: var(--aksent-flate);
+  font-size: var(--tekst-ui);
+  font-weight: var(--vekt-medium);
+}
+
+.aktred__merknad {
+  margin: 0 0 var(--rom-6);
+}

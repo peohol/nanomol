@@ -54,7 +54,7 @@ const lesGrener = leser
 try {
   if (!repo || !token) throw new Error('Mangler GitHub-repoet eller nøkkelen.')
   if (!klone) throw new Error('Mangler klonen grenene slettes gjennom. Ingen grener slettes.')
-  if (!lesGrener) throw new Error('Mangler adressen til kurateringsgrenene i OUSFAR eller OIDC-tokenet. Ingen grener slettes.')
+  if (!lesGrener) throw new Error('Mangler adressen til kurateringsgrenene i Nanomol eller OIDC-tokenet. Ingen grener slettes.')
   const utfall = await kjorRydding({ github: lagRyddegithub(repo, token, lagGrensletter(klone)), grener: lesGrener, kunVis, na: new Date().toISOString() })
   const tekst = ryddeMarkdown(utfall.oversikt, { kunVis, slettet: utfall.slettet, underveis: utfall.underveis, alleGrener: utfall.alleGrener })
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${tekst}\n`)

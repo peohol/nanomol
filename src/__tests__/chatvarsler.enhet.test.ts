@@ -1302,7 +1302,7 @@ describe('tjenestearbeideren', () => {
       null,
     ]) {
       const v = await t.push(data)
-      expect([v.tittel, v.tekst]).toEqual(['OUSFAR', 'Du har et nytt varsel'])
+      expect([v.tittel, v.tekst]).toEqual([FAST_VARSEL.tittel, FAST_VARSEL.tekst])
     }
   })
 

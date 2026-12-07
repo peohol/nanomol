@@ -175,7 +175,7 @@ export async function somUkjent(side: Side, adresse: string) {
     side: document.querySelector('.app')?.getAttribute('data-side') ?? null,
   }))
   krev(t.hash === adresse, `adressen ${t.hash}`)
-  krev(t.tittel === 'Siden finnes ikke – OUSFAR', `tittelen ${t.tittel}`)
+  krev(t.tittel === 'Siden finnes ikke – Nanomol', `tittelen ${t.tittel}`)
   krev(t.side === 'ukjent', `data-side ${t.side}`)
 }
 

@@ -62,6 +62,15 @@ export const BEVEGELSE: Systemvalg<Bevegelse> = {
 
 export const SYSTEMVALG = [TEMA, BEVEGELSE] as const
 
+/**
+ * Temaet med motsatt lyshet av det som gjelder nå (`<html data-tema>`), til
+ * innhold på en flate som er mørk i lyst tema og lys i mørkt, som
+ * forklaringsboblene: et ikon der tegnes med `data-tema={motsattTema()}`.
+ */
+export function motsattTema(): Tema {
+  return document.documentElement.dataset[TEMA.attributt] === TEMA.naarSann ? TEMA.ellers : TEMA.naarSann
+}
+
 /** Et lagret valg, eller `null` når verdien mangler eller er ugyldig. */
 export function lesValg<V extends string>(def: Systemvalg<V>, verdi: unknown): Valg<V> | null {
   return verdi === def.naarSann || verdi === def.ellers || verdi === SYSTEM ? (verdi as Valg<V>) : null

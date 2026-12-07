@@ -27,9 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      ADRESSE: https://ousfar.vercel.app/api/farmakologiportalen-synk
+      ADRESSE: https://nanomol.no/api/farmakologiportalen-synk
     steps:
-      - name: Be OUSFAR hente fra portalen
+      - name: Be Nanomol hente fra portalen
         run: |
           set -euo pipefail
           token=$(curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
@@ -39,6 +39,6 @@ jobs:
             -H "Authorization: Bearer $token" "$ADRESSE")
           jq '{status, synk, feil, antall: (.antall // {} | with_entries(select(.key != "merknader" and .key != "uavklarte")))}' svar.json || cat svar.json
           if [ "$kode" != "200" ]; then
-            echo "::error::Synkroniseringen svarte $kode; dataene fra siste vellykkede henting står. Se «Datakilder» i OUSFAR."
+            echo "::error::Synkroniseringen svarte $kode; dataene fra siste vellykkede henting står. Se «Datakilder» i Nanomol."
             exit 1
           fi

@@ -3,6 +3,7 @@ import { PASSORDHJELP, passordFeil } from '@delt/passord'
 import { navnFeil, normaliserNavn } from '@delt/profil'
 import { byttPassord, lagreEgenProfil, lastOppAvatar } from '../../auth/api'
 import { useAvatarlenker } from '../../auth/avatarer'
+import { useBekreftetInnloggingsmodus } from '../../auth/innloggingsmodus'
 import { useOkt, useProfil } from '../../auth/okt'
 import { settStilling, useStillinger } from '../../stillinger/katalog'
 import { Button } from '../Button'
@@ -12,17 +13,22 @@ import { Avatar } from './Avatar'
 import { Stillingsvelger } from '../stillinger/Stillingsvelger'
 import { Bildevelgerlast } from './Bildevelgerlast'
 import { Felt, Lastfelt } from './Felt'
+import { Tilgangsnokler } from './Tilgangsnokler'
 
 /**
  * Kontoen din: navn, stilling, profilbilde, passord og veien ut.
  *
  * Brukernavnet vises, men kan ikke endres — verken her eller noe annet sted.
  * Passordbyttet går på den økten som allerede er autentisert, og trenger
- * hverken e-post eller ny innlogging.
+ * hverken e-post eller ny innlogging. Det finnes bare så lenge Nanomol
+ * bruker passord; med engangskode vises adressen koden går til, som bare en
+ * administrator kan endre (docs/innlogging.md). Systemarkitektene i piloten
+ * med tilgangsnøkler ser nøklene sine her (docs/tilgangsnokler.md).
  */
 export function Kontopanel({ apen, onLukk }: { apen: boolean; onLukk: () => void }) {
   const profil = useProfil()
-  const { settProfil, loggUt } = useOkt()
+  const { settProfil, loggUt, epost } = useOkt()
+  const medPassord = useBekreftetInnloggingsmodus() === 'passord'
   const lenker = useAvatarlenker([profil])
 
   const [fornavn, setFornavn] = useState(profil.first_name)
@@ -147,6 +153,13 @@ export function Kontopanel({ apen, onLukk }: { apen: boolean; onLukk: () => void
           verdi={profil.username}
           hjelp="Brukernavnet er fast og kan ikke endres."
         />
+        {epost && (
+          <Lastfelt
+            merkelapp="E-postadresse"
+            verdi={epost}
+            hjelp="Innloggingskoden sendes hit. Be en administrator om å endre den."
+          />
+        )}
 
         <div className="skjema__rad">
           <Felt
@@ -193,41 +206,47 @@ export function Kontopanel({ apen, onLukk }: { apen: boolean; onLukk: () => void
         </Button>
       </form>
 
-      <hr className="skille" />
+      <Tilgangsnokler apen={apen} />
 
-      <form className="skjema" onSubmit={(hendelse) => void byttPassordet(hendelse)}>
-        <span className="skjema__bolktittel">Bytt passord</span>
-        <div className="skjema__rad">
-          <Felt
-            merkelapp="Nytt passord"
-            type="password"
-            autoComplete="new-password"
-            value={passord}
-            hjelp={PASSORDHJELP}
-            onChange={(hendelse) => setPassord(hendelse.target.value)}
-          />
-          <Felt
-            merkelapp="Gjenta passordet"
-            type="password"
-            autoComplete="new-password"
-            value={gjentatt}
-            onChange={(hendelse) => setGjentatt(hendelse.target.value)}
-          />
-        </div>
+      {medPassord && (
+        <>
+          <hr className="skille" />
 
-        {passordfeilmelding && (
-          <p className="skjemafeil" role="alert">
-            {passordfeilmelding}
-          </p>
-        )}
-        <p className="skjemakvittering" role="status">
-          {passordkvittering}
-        </p>
+          <form className="skjema" onSubmit={(hendelse) => void byttPassordet(hendelse)}>
+            <span className="skjema__bolktittel">Bytt passord</span>
+            <div className="skjema__rad">
+              <Felt
+                merkelapp="Nytt passord"
+                type="password"
+                autoComplete="new-password"
+                value={passord}
+                hjelp={PASSORDHJELP}
+                onChange={(hendelse) => setPassord(hendelse.target.value)}
+              />
+              <Felt
+                merkelapp="Gjenta passordet"
+                type="password"
+                autoComplete="new-password"
+                value={gjentatt}
+                onChange={(hendelse) => setGjentatt(hendelse.target.value)}
+              />
+            </div>
 
-        <Button type="submit" disabled={bytter}>
-          {bytter ? 'Bytter …' : 'Bytt passord'}
-        </Button>
-      </form>
+            {passordfeilmelding && (
+              <p className="skjemafeil" role="alert">
+                {passordfeilmelding}
+              </p>
+            )}
+            <p className="skjemakvittering" role="status">
+              {passordkvittering}
+            </p>
+
+            <Button type="submit" disabled={bytter}>
+              {bytter ? 'Bytter …' : 'Bytt passord'}
+            </Button>
+          </form>
+        </>
+      )}
 
       <hr className="skille" />
 

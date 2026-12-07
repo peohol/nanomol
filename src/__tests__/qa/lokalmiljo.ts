@@ -22,7 +22,7 @@ import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_pr
 import { createServer, request, type Server } from 'node:http'
 import { connect } from 'node:net'
 import { createHash, randomBytes } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,7 +37,8 @@ import { SUPABASE_CLI } from '../../drift/supabaseCli'
  * Tjenestene kontrollene ikke bruker, og som derfor ikke startes. Realtime står
  * på: gruppechatten bruker den (docs/gruppechat.md, «Sanntiden»).
  */
-export const UTELATT = 'studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta,mailpit'
+/** Tjenestene det lokale miljøet ikke trenger. Mailpit står igjen: den tar imot engangskodene (docs/innlogging.md). */
+export const UTELATT = 'studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta'
 
 const DENNE = fileURLToPath(import.meta.url)
 const REPO = resolve(dirname(DENNE), '../../..')
@@ -47,7 +48,7 @@ const PORT = Number(process.env.QA_LOKAL_PORT ?? 4173)
 const MELLOMPORT = PORT + 1
 
 /** Den syntetiske administratoren. Passordet lages første gang og står bare i mappen over. */
-const BRUKERNAVN = 'qa-admin'
+export const BRUKERNAVN = 'qa-admin'
 
 export interface LokaltMiljo {
   url: string
@@ -92,6 +93,7 @@ export async function valgteMigrasjoner(): Promise<string[]> {
 const fingeravtrykk = (filer: readonly string[]) => {
   const h = createHash('sha256').update(SUPABASE_CLI.join(' ')).update(lokaltOppsett(readFileSync(join(REPO, 'supabase/config.toml'), 'utf8')))
   for (const f of filer) h.update(f).update(readFileSync(join(REPO, 'supabase/migrations', f)))
+  for (const f of readdirSync(join(REPO, 'supabase/templates')).sort()) h.update(f).update(readFileSync(join(REPO, 'supabase/templates', f)))
   return h.digest('hex').slice(0, 16)
 }
 
@@ -151,6 +153,8 @@ async function sikreDatabase(): Promise<Status> {
   rmSync(join(MAPPE, 'supabase'), { recursive: true, force: true })
   mkdirSync(join(MAPPE, 'supabase/migrations'), { recursive: true })
   writeFileSync(join(MAPPE, 'supabase/config.toml'), lokaltOppsett(readFileSync(join(REPO, 'supabase/config.toml'), 'utf8')))
+  // E-postmalen config.toml peker på (docs/innlogging.md).
+  cpSync(join(REPO, 'supabase/templates'), join(MAPPE, 'supabase/templates'), { recursive: true })
   for (const f of valgte) cpSync(join(REPO, 'supabase/migrations', f), join(MAPPE, 'supabase/migrations', f))
   logg(`starter Supabase med ${valgte.length} av ${filer.length} migrasjoner (første gang lastes bildene ned)`)
   supabase('start', '-x', UTELATT)
@@ -311,6 +315,49 @@ export async function startLokalDatabase(): Promise<Status> {
   mkdirSync(MAPPE, { recursive: true })
   await sikreDocker()
   return sikreDatabase()
+}
+
+/** Porten Edge-funksjonene svarer på i det lokale testmiljøet. */
+const FUNKSJONSPORT = Number(process.env.QA_FUNKSJONSPORT ?? 54399)
+
+/**
+ * Edge-funksjonene fra repoet, mot den lokale Supabase, for kontrollene som
+ * må gjennom de ekte funksjonene (`scripts/lokale-edgefunksjoner.ts`, i en
+ * vanlig Deno: edge-runtime i Docker når ikke npm bak en mellomtjener med eget
+ * sertifikat). Gir adressen funksjonene svarer på (`…/functions/v1`), og
+ * stopperen.
+ */
+export async function startFunksjoner(s: Status): Promise<{ adresse: string; stopp: () => void }> {
+  logg('starter Edge-funksjonene')
+  const prosess = spawn('npx', ['-y', 'deno@2', 'run', '-A', '--no-config', '--node-modules-dir=none', 'scripts/lokale-edgefunksjoner.ts'], {
+    cwd: REPO,
+    // En egen prosessgruppe, så stopperen tar med seg Deno under npx.
+    detached: true,
+    stdio: ['ignore', 'ignore', 'inherit'],
+    env: {
+      ...process.env,
+      PORT: String(FUNKSJONSPORT),
+      SUPABASE_URL: s.API_URL,
+      SUPABASE_PUBLISHABLE_KEY: s.PUBLISHABLE_KEY,
+      SUPABASE_SECRET_KEY: s.SECRET_KEY,
+    },
+  })
+  const stopp = () => {
+    try {
+      process.kill(-prosess.pid!)
+    } catch {
+      // Allerede stoppet.
+    }
+  }
+  const adresse = `http://127.0.0.1:${FUNKSJONSPORT}/functions/v1`
+  for (let i = 0; i < 180; i++) {
+    const svar = await fetch(`${adresse}/fullfor-oppsett`, { method: 'POST' }).catch(() => null)
+    // Uten innlogging svarer funksjonen 401 når den kjører.
+    if (svar && svar.status !== 404) return { adresse, stopp }
+    await vent(1000)
+  }
+  stopp()
+  throw new Error('Edge-funksjonene startet ikke innen tre minutter.')
 }
 
 export async function startLokaltMiljo(): Promise<LokaltMiljo> {

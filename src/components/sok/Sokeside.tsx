@@ -11,6 +11,7 @@ import { Manglende } from './Manglende'
 import { Markert } from './Markert'
 import { GRUPPENAVN, HENTER_MER, type Treffvisning, type Visningsgruppe } from './treffvisning'
 import { useFagsoketreff } from './useFagsoketreff'
+import { useFanetittel } from '../../hooks/useFanetittel'
 
 /** Flest treff som vises i en gruppe før «Vis alle». */
 export const GRUPPEGRENSE = 20
@@ -47,13 +48,7 @@ export function Sokeside({ q, indeks, onKrev, onProvIgjen, beskrivSide, onLukk }
   useEffect(onKrev, [onKrev])
   useLukkMedEscape(onLukk)
 
-  useEffect(() => {
-    const forrige = document.title
-    document.title = sporring ? `«${sporring}» – Søk i fagstoff – OUSFAR` : 'Søk i fagstoff – OUSFAR'
-    return () => {
-      document.title = forrige
-    }
-  }, [sporring])
+  useFanetittel(sporring ? `«${sporring}» – Søk i fagstoff` : 'Søk i fagstoff')
 
   // Et nytt søk begynner med alle treffene, øverst, med fokus på overskriften.
   useEffect(() => {

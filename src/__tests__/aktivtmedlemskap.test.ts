@@ -61,6 +61,8 @@ const SVARER_OM_SEG_SELV: Readonly<Record<string, boolean | string | readonly st
   'mine_lesbare_gruppechatter()': [],
   // D5: om den innloggede kan bruke direktemeldinger.
   'kan_bruke_direktemeldinger()': false,
+  // #736: om den innloggede kan ha tilgangsnøkler.
+  'kan_bruke_tilgangsnokler()': false,
   'mine_synlige_profiler()': [],
   'leser_alt_lokale_innhold()': false,
   'kan_endre_lokalt_innhold()': false,
@@ -81,7 +83,7 @@ beforeAll(async () => {
   db = await nyDatabase()
   galleri = await byggPersongalleri(db)
   await leggInnTestdata(db, galleri)
-  funksjoner = (await funksjonsinnganger(db)).filter((f) => f.kontroll !== 'offentlig' && f.kontroll !== 'utloser')
+  funksjoner = (await funksjonsinnganger(db)).filter((f) => f.kontroll !== 'offentlig' && f.kontroll !== 'utloser' && f.kontroll !== 'innloggingsside')
   argumenter = await provargumenter(db)
 }, 120_000)
 

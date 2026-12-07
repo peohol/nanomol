@@ -1,6 +1,6 @@
-# OUSFAR – felles agentinstruks
+# Nanomol – felles agentinstruks
 
-OUSFAR (FAR) fortolker og kommenterer farmakologiske analyser og har fagsider og kliniske verktøy. Filen gjelder alle kodeagenter (Claude Code, ChatGPT, Codex m.fl.); regler merket med en rolle gjelder bare den. En `AGENTS.md` i en undermappe gir tillegg for arbeid der.
+Nanomol fortolker og kommenterer farmakologiske analyser og har fagsider og kliniske verktøy. Filen gjelder alle kodeagenter (Claude Code, ChatGPT, Codex m.fl.); regler merket med en rolle gjelder bare den. En `AGENTS.md` i en undermappe gir tillegg for arbeid der.
 
 ## Lesing av instruksene
 
@@ -12,7 +12,7 @@ OUSFAR (FAR) fortolker og kommenterer farmakologiske analyser og har fagsider og
 
 ## Prosjektansvar og roller
 
-- Fire prosjekter (OUSFAR Dev, Fag, Verktøy og Personal) arbeider mot repoet i Claude Code og ChatGPT. [docs/prosjektansvar.md](docs/prosjektansvar.md) er fasit for eierskap (etter formålet, ikke filene), ansvarlig person, arbeidsdeling, overlevering og PR-kontroll.
+- Fire prosjekter (Nanomol Dev, Fag, Verktøy og Personal) arbeider mot repoet i Claude Code og ChatGPT. [docs/prosjektansvar.md](docs/prosjektansvar.md) er fasit for eierskap (etter formålet, ikke filene), ansvarlig person, arbeidsdeling, overlevering og PR-kontroll.
 - Hver oppgave er et GitHub Issue med nøyaktig én prosjektetikett (`ansvar:*`) og, før implementering, nøyaktig én assignee: systemarkitekten som har den. PR-en får de samme og viser til Issue-et under «Arbeidsoppgave» (kontrollen «Prosjektansvar» krever det). Utled aldri personen fra en bots konto, PR-forfatteren eller fritekst.
 - Se etter åpne Issues og PR-er om det samme, uansett prosjekt og person, før du begynner; lag ingen konkurrerende implementering. Hører oppgaven til et annet prosjekt: si hvilket, overlever den som et Issue med mottakerens etikett, og begynn ikke selv.
 - **Pause:** `status:pauset` på en PR eller dens Issue betyr på vent til uttrykkelig bestilling fra Peder. Sjekk den ved hver oppgave og kontrollrunde, også automatiske, og ikke arbeid med, kontroller, slå sammen eller opphev den ([§5](docs/prosjektansvar.md)).
@@ -38,7 +38,7 @@ OUSFAR (FAR) fortolker og kommenterer farmakologiske analyser og har fagsider og
 - Svekk eller slett ikke tester for å få grønt; endret atferd skal verifiseres eksplisitt.
 - Endre kilden eller byggeprosessen, ikke genererte filer. `npm run data` bare når kildedataene for datasettet endres.
 - Nettleserkontroller (Playwright) kjøres i det lokale testmiljøet med `apneTestmiljo()` ([docs/qa-testmiljo.md](docs/qa-testmiljo.md)), aldri som omfattende kjøringer mot den publiserte appen.
-- Bevar tastaturflyt, tilgjengelighet og peker-/berøringsbruk; FAR er laget for rask tastaturbruk.
+- Bevar tastaturflyt, tilgjengelighet og peker-/berøringsbruk; appen er laget for rask tastaturbruk.
 - Nye vinduer, skjemaer og valg brukeren ville savnet etter en oppdatering, bruker `useBevart`, ikke `useState` ([docs/oppdatering.md](docs/oppdatering.md)).
 - Database og migrasjoner følger [supabase/AGENTS.md](supabase/AGENTS.md). GitHub Actions ruller migrasjonene ut ved sammenslåing ([docs/migrasjoner.md](docs/migrasjoner.md)). Ordinære, testede migrasjoner trenger ikke eget ja; risiko for vesentlig datatap, svekket sikkerhet/personvern, betydelig nedetid eller vanskelig reversering krever Peders eksplisitte ja.
 
@@ -48,7 +48,7 @@ OUSFAR (FAR) fortolker og kommenterer farmakologiske analyser og har fagsider og
 - Kan en endring påvirke klinisk output, finn kildegrunnlaget og bevar sporbarheten. Eksplisitte klinikerinstruksjoner og utpekte kildeartefakter er premisser som kode og tester implementerer og kontrollerer.
 - Finn ikke på, normaliser, «forbedre» eller hent eksterne medisinske verdier for å fylle hull. Motstrid som kan endre klinisk betydning, gjøres tydelig i stedet for å avgjøres lydløst.
 - Test kliniske regler ved grenseverdiene og der små endringer kan endre fortolkningen.
-- Ingen pasientopplysninger i OUSFAR, heller ikke pseudonymiserte eller kasuistikker (`docs/pasientopplysninger.md`). Repoet og GitHub er offentlige: bare syntetiske data, ingen nøkler, kurateringsvurderinger eller reelle personalopplysninger.
+- Ingen pasientopplysninger i Nanomol, heller ikke pseudonymiserte eller kasuistikker (`docs/pasientopplysninger.md`). Repoet og GitHub er offentlige: bare syntetiske data, ingen nøkler, kurateringsvurderinger eller reelle personalopplysninger.
 
 ## PR-beskrivelse, versjon og endringslogg
 

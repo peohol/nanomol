@@ -1,6 +1,7 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useReducer, useRef, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
-import type { SortableBoard } from '@peohol/smett'
+import type { DropResult, SortableBoard } from '@peohol/smett'
+import { oktvakt } from '../auth/oktskifte'
 import '../styles/sortering.css'
 
 /** En flytting brukeren har gjort ved å dra, med mus, finger eller tastatur. */
@@ -46,6 +47,13 @@ export interface Sorteringsvalg {
   loddrett?: boolean
   /** Hvor et drag begynner med mus og finger. Standard er håndtaket (`HANDTAK`). */
   handtak?: string
+  /**
+   * Rammen det som dras, holdes inne i: det nærmeste rundt lista som passer
+   * til velgeren, som panelet i et vindu (`.modallag__panel`). Uten den holdes
+   * det bare inne i nettleservinduet. Hvor det havner, avgjøres fortsatt av
+   * pekeren.
+   */
+  innenfor?: string
   veileder?: Dragveileder
 }
 
@@ -58,8 +66,16 @@ export const HANDTAK = '.draghandtak'
 /** Dragene som er i gang nå, til dnd-kit har ryddet etter slippet, og det som venter på at de er over. */
 const pagaende = new Set<object>()
 let venter: (() => void)[] = []
+/** Brett som fortsatt gjør ferdig et slipp etter at lista er tatt ut av bruk, per rot. */
+const avsluttes = new WeakMap<HTMLElement, Promise<void>>()
 
-function dragOver(drag: object) {
+/** Et drag har begynt (`drag` er brettets eget merke). Eksportert for testene. */
+export function dragBegynner(drag: object): void {
+  pagaende.add(drag)
+}
+
+/** Draget er helt ferdig, og det som ventet (`naarIkkeDrar`), kjøres. Eksportert for testene. */
+export function dragOver(drag: object): void {
   if (!pagaende.delete(drag) || pagaende.size > 0) return
   const klare = venter
   venter = []
@@ -77,9 +93,31 @@ export function naarIkkeDrar(f: () => void): void {
 }
 
 /**
+ * `verdi` slik den var sist intet drag var i gang. Endres den mens noe dras,
+ * tegnes den nye først når draget er helt ferdig (`naarIkkeDrar`), så React
+ * ikke tegner om lista dnd-kit holder i — som når tilgangen til et panel
+ * endres midt i et drag.
+ */
+export function useEtterDrag<T>(verdi: T): T {
+  const vist = useRef(verdi)
+  if (pagaende.size === 0) vist.current = verdi
+  const [, tegn] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    if (vist.current === verdi) return
+    let gjelder = true
+    naarIkkeDrar(() => gjelder && tegn())
+    return () => {
+      gjelder = false
+    }
+  }, [verdi])
+  return vist.current
+}
+
+/**
  * Dra-og-slipp i lister, med Smett (`@peohol/smett`) over dnd-kit: loddrett,
  * innenfor en liste og mellom lister. Diskusjonsmenyen sorterer kategoriene og
- * trådene med den, og helsiden for stoffregisteret kategoriene og stoffene.
+ * trådene med den, helsiden for stoffregisteret kategoriene og stoffene, og
+ * «Tilpass forsiden» panelene.
  *
  * Hvilke lister som tar imot hva, står i markeringen: `data-slag` på det som
  * dras og `data-tar` på lista. En liste uten `data-tar` tar ikke imot noe,
@@ -98,6 +136,11 @@ export function naarIkkeDrar(f: () => void): void {
  * ingenting i lista. Rullingen når man drar mot kanten, holdes derfor inne i
  * den (`rullInne`). En liste på selve siden lar siden rulle.
  *
+ * Et slipp som er gjort, tas i bruk også når lista tas ut av bruk mens
+ * dnd-kit gjør det ferdig (som når et vindu lukkes rett etter slippet), men
+ * bare så lenge komponenten med lista står, og kontoen i fanen er den samme
+ * som da draget begynte (`oktvakt`). Ellers legges lista bare tilbake.
+ *
  * Biblioteket hentes først når lista vises, så det ikke tynger appen ellers.
  * Kan det ikke tas i bruk (en nettleser uten det dnd-kit trenger), står lista
  * uten dra-og-slipp; knappene for å flytte virker uansett.
@@ -107,10 +150,18 @@ export function useSortering(
   onFlytt: (flytting: Flytting) => void,
   navnPaaListe: (liste: string) => string,
   aktiv = true,
-  { rullInne = true, loddrett = true, handtak = HANDTAK, veileder }: Sorteringsvalg = {},
+  { rullInne = true, loddrett = true, handtak = HANDTAK, innenfor, veileder }: Sorteringsvalg = {},
 ): void {
   const siste = useRef({ onFlytt, navnPaaListe, veileder })
   siste.current = { onFlytt, navnPaaListe, veileder }
+  /** Komponenten med lista står (ikke bare brettet). */
+  const montert = useRef(false)
+  useEffect(() => {
+    montert.current = true
+    return () => {
+      montert.current = false
+    }
+  }, [])
 
   useEffect(() => {
     const element = rot.current
@@ -121,10 +172,17 @@ export function useSortering(
     let stopp: (() => void) | undefined
     /** Dette brettets drag i `pagaende`. */
     const drag = {}
+    /** Slippet som gjøres ferdig nå: fra Smett kaller `onCommit`, til `onFlytt` er kalt. */
+    let slipp: Promise<void> | null = null
+    /** Kontoen er den samme som da draget begynte. */
+    let sammeKonto = oktvakt()
 
-    void import('@peohol/smett')
-      .then(({ SortableBoard, RestrictToVerticalAxis, Scroller, snapshotOrder, restoreOrder }) => {
-        if (ferdig) return
+    // Gjør et tidligere brett på samme liste fortsatt ferdig et slipp, venter dette til det er over.
+    void (avsluttes.get(element) ?? Promise.resolve())
+      .then(() => (ferdig ? null : import('@peohol/smett')))
+      .then((smett) => {
+        if (!smett || ferdig) return
+        const { SortableBoard, RestrictToVerticalAxis, RestrictToElement, Scroller, snapshotOrder, restoreOrder } = smett
         let rekkefolge: ReturnType<typeof snapshotOrder> | null = null
         const lister = () => element.querySelectorAll<HTMLElement>(LISTE)
         // Løses når dnd-kit har ryddet etter slippet, eller etter to sekunder uansett.
@@ -159,24 +217,32 @@ export function useSortering(
             overZone: () => '',
             offBoard: () => 'Utenfor lista',
           },
-          onCommit: async (resultat) => {
-            await sluppet()
-            if (ferdig) return
-            const flyttet = element.querySelector<HTMLElement>(`[data-dnd-id="${CSS.escape(resultat.itemId)}"]`)
-            // Tilbake til rekkefølgen React tegnet, og den nye tegnet fra
-            // tilstanden i samme slag, så lista ikke blinker mellom dem.
-            if (rekkefolge) restoreOrder(rekkefolge)
-            rekkefolge = null
-            if (resultat.from.containerId === resultat.to.containerId && resultat.from.index === resultat.to.index) return
-            const flytting = { id: resultat.itemId, slag: flyttet?.dataset.slag ?? '', til: resultat.to.containerId, indeks: resultat.to.index }
-            flushSync(() => siste.current.onFlytt(flytting))
-          },
+          // Et slipp tas i bruk også når lista tas ut av bruk imens (som når
+          // vinduet lukkes rett etter slippet): brettet står til det er gjort.
+          // Er komponenten borte eller kontoen en annen, legges lista bare tilbake.
+          onCommit: (resultat) => (slipp = taIBruk(resultat)),
           onCancel: () => {
             rekkefolge = null
           },
         })
+        const taIBruk = async (resultat: DropResult) => {
+          await sluppet()
+          const flyttet = element.querySelector<HTMLElement>(`[data-dnd-id="${CSS.escape(resultat.itemId)}"]`)
+          // Tilbake til rekkefølgen React tegnet, og den nye tegnet fra
+          // tilstanden i samme slag, så lista ikke blinker mellom dem.
+          if (rekkefolge) restoreOrder(rekkefolge)
+          rekkefolge = null
+          if (!montert.current || !sammeKonto()) return
+          if (resultat.from.containerId === resultat.to.containerId && resultat.from.index === resultat.to.index) return
+          const flytting = { id: resultat.itemId, slag: flyttet?.dataset.slag ?? '', til: resultat.to.containerId, indeks: resultat.to.index }
+          flushSync(() => siste.current.onFlytt(flytting))
+        }
         // Tegnes bare loddrett. Hvor elementet havner, avgjøres fortsatt av pekeren.
         if (loddrett) brett.manager.registry.modifiers.register(RestrictToVerticalAxis.plugin, RestrictToVerticalAxis.options)
+        if (innenfor) {
+          const ramme = RestrictToElement.configure({ element: () => element.closest(innenfor) })
+          brett.manager.registry.modifiers.register(ramme.plugin, ramme.options)
+        }
         if (rullInne) holdRullingenInne(brett.manager.registry.plugins.get(Scroller))
         const { monitor, dragOperation } = brett.manager
         const kilde = () => {
@@ -197,7 +263,8 @@ export function useSortering(
           }),
           monitor.addEventListener('dragstart', () => {
             rekkefolge = snapshotOrder(lister())
-            pagaende.add(drag)
+            sammeKonto = oktvakt()
+            dragBegynner(drag)
           }),
           monitor.addEventListener('dragmove', underveis),
           monitor.addEventListener('dragover', underveis),
@@ -205,12 +272,17 @@ export function useSortering(
             const el = kilde()
             // Smett har alt lagt det der slippet havnet; React legger det tilbake etterpå.
             const liste = el?.parentElement ?? null
-            void sluppet().then(() => {
-              vakt?.()
-              vakt = null
-              if (brett && el && !ferdig) siste.current.veileder?.slipp?.(el, brett, liste)
-              dragOver(drag)
-            })
+            // Det som venter på draget, kommer etter slippet, så det gjelder den nye rekkefølgen.
+            void sluppet()
+              .then(() => slipp)
+              .catch(() => undefined)
+              .then(() => {
+                slipp = null
+                vakt?.()
+                vakt = null
+                if (brett && el && !ferdig) siste.current.veileder?.slipp?.(el, brett, liste)
+                dragOver(drag)
+              })
           }),
         ]
         stopp = () => {
@@ -222,11 +294,21 @@ export function useSortering(
 
     return () => {
       ferdig = true
-      stopp?.()
-      brett?.destroy()
-      dragOver(drag)
+      const avslutt = () => {
+        stopp?.()
+        brett?.destroy()
+        // Det som venter på draget, kjøres først når React har tatt bort alt som skal bort
+        // (også komponenten over lista), så det ser at det ikke lenger står.
+        queueMicrotask(() => dragOver(drag))
+      }
+      if (!slipp) return avslutt()
+      const ferdigSluppet = slipp.then(avslutt, avslutt)
+      avsluttes.set(element, ferdigSluppet)
+      void ferdigSluppet.then(() => {
+        if (avsluttes.get(element) === ferdigSluppet) avsluttes.delete(element)
+      })
     }
-  }, [rot, aktiv, rullInne, loddrett, handtak])
+  }, [rot, aktiv, rullInne, loddrett, handtak, innenfor])
 }
 
 /**

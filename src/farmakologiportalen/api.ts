@@ -13,6 +13,7 @@
  * 8. oktober 2026.
  */
 import { lagHofligHenting, type Hoflighetsvalg } from '../server/hofligHenting.js'
+import { DATASYNK_BRUKERAGENT } from '../../supabase/functions/_delt/identitet.js'
 
 export const FP_API = 'https://api.farmakologiportalen.no/api'
 export const FP_NETTSTED = 'https://farmakologiportalen.no'
@@ -28,7 +29,7 @@ export const FP_NOKKEL = '7a2211fa-1de4-4bab-abe3-4953be4ac285'
 /** Minste tid mellom to kall: portalen har ingen oppgitt grense, så det er god margin. */
 export const MINSTE_AVSTAND_MS = 2000
 
-export const BRUKERAGENT = 'OUSFAR-datasynk/1.0 (+https://github.com/peohol/ousfar)'
+export const BRUKERAGENT = DATASYNK_BRUKERAGENT
 
 /** Adressen til en analyse, et laboratorium eller en komponent i portalen. */
 export const fpUrl = {

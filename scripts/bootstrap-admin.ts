@@ -10,7 +10,11 @@
  *   SUPABASE_URL            prosjektets URL (VITE_SUPABASE_URL godtas også)
  *   SUPABASE_SECRET_KEY     hemmelig nøkkel — aldri i klientkode eller i repoet
  *   BOOTSTRAP_ADMIN_USERNAME
- *   BOOTSTRAP_ADMIN_PASSWORD  midlertidig passord, bare ved førstegangsopprettelse
+ *   BOOTSTRAP_ADMIN_EMAIL     adressen administratoren logger inn med en
+ *                             engangskode til (docs/innlogging.md); da
+ *                             trengs ikke noe passord
+ *   BOOTSTRAP_ADMIN_PASSWORD  ellers: midlertidig passord, bare ved
+ *                             førstegangsopprettelse
  *
  * Passordet skrives aldri ut og lagres ingen steder.
  */
@@ -20,6 +24,7 @@ import {
   internAuthAdresse,
   normaliserBrukernavn,
 } from '../supabase/functions/_delt/brukernavn.ts'
+import { epostFeil, normaliserEpost } from '../supabase/functions/_delt/epost.ts'
 
 function kreves(...navn: string[]): string {
   for (const n of navn) {
@@ -32,10 +37,13 @@ function kreves(...navn: string[]): string {
 const url = kreves('SUPABASE_URL', 'VITE_SUPABASE_URL')
 const hemmelig = kreves('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY')
 const brukernavn = normaliserBrukernavn(kreves('BOOTSTRAP_ADMIN_USERNAME'))
-const passord = kreves('BOOTSTRAP_ADMIN_PASSWORD')
+const epost = process.env.BOOTSTRAP_ADMIN_EMAIL ? normaliserEpost(process.env.BOOTSTRAP_ADMIN_EMAIL) : null
+const passord = epost === null ? kreves('BOOTSTRAP_ADMIN_PASSWORD') : null
 
 const feil = brukernavnFeil(brukernavn)
 if (feil) throw new Error(`BOOTSTRAP_ADMIN_USERNAME: ${feil}`)
+const adressefeil = epost === null ? null : epostFeil(epost)
+if (adressefeil) throw new Error(`BOOTSTRAP_ADMIN_EMAIL: ${adressefeil}`)
 
 const admin = createClient(url, hemmelig, {
   auth: { autoRefreshToken: false, persistSession: false },
@@ -61,18 +69,18 @@ if (oppslagsfeil) throw oppslagsfeil
 
 if (fra_for) {
   await sikreAdminrolle(fra_for.id)
-  console.log(`«${brukernavn}» finnes fra før. Passordet er urørt; adminrollen er på plass.`)
+  console.log(`«${brukernavn}» finnes fra før. Innloggingen er urørt; adminrollen er på plass.`)
 } else {
   // Klareringen databasetriggeren krever. Den kan bare legges inn med
   // hemmelig nøkkel, og brukes opp i det kontoen opprettes.
   const { error: reservasjonsfeil } = await admin
     .from('kontoreservasjoner')
-    .upsert({ username: brukernavn, reservert_kl: new Date().toISOString() })
+    .upsert({ username: brukernavn, reservert_kl: new Date().toISOString(), epost })
   if (reservasjonsfeil) throw reservasjonsfeil
 
   const { data: opprettet, error: opprettelsesfeil } = await admin.auth.admin.createUser({
-    email: internAuthAdresse(brukernavn),
-    password: passord,
+    email: epost ?? internAuthAdresse(brukernavn),
+    ...(passord === null ? {} : { password: passord }),
     email_confirm: true,
   })
   if (opprettelsesfeil) {
@@ -85,12 +93,14 @@ if (fra_for) {
 
   const { error: profilfeil } = await admin
     .from('profiles')
-    .update({ must_change_password: true, onboarding_completed: false })
+    .update({ must_change_password: passord !== null, onboarding_completed: false })
     .eq('id', id)
   if (profilfeil) throw profilfeil
   await sikreAdminrolle(id)
 
   console.log(
-    `«${brukernavn}» er opprettet som administrator, med det midlertidige passordet fra BOOTSTRAP_ADMIN_PASSWORD. Det må byttes ved første innlogging.`,
+    passord === null
+      ? `«${brukernavn}» er opprettet som administrator, og logger inn med en engangskode sendt til ${epost}.`
+      : `«${brukernavn}» er opprettet som administrator, med det midlertidige passordet fra BOOTSTRAP_ADMIN_PASSWORD. Det må byttes ved første innlogging.`,
   )
 }

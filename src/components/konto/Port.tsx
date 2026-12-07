@@ -1,5 +1,6 @@
 import { Component, Suspense, useEffect, useId, type ReactNode } from 'react'
-import { AVSLUTTET_MEDLEMSKAP } from '@delt/profil'
+import { APPNAVN, ORDMERKE } from '@delt/identitet'
+import { AVSLUTTET_MEDLEMSKAP_VISNING } from '@delt/profil'
 import { useOkt } from '../../auth/okt'
 import type { Tilgang } from '../../domain/tilgang'
 import { BEVEGELSE, TEMA } from '../../domain/systemvalg'
@@ -9,7 +10,7 @@ import { lastPaNytt, reserverNylasting } from '../../oppdatering/nylasting'
 import { senere } from '../../oppdatering/senere'
 import { Button } from '../Button'
 import { Temaknapp } from '../toppmeny/Temaknapp'
-import { Forstegangsoppsett } from './Forstegangsoppsett'
+import { Forstegangsoppsett, useOppsettMedPassord } from './Forstegangsoppsett'
 import { Innlogging } from './Innlogging'
 import { Logomerke } from './Logomerke'
 
@@ -66,29 +67,38 @@ type Portvisning = Exclude<Tilgang, 'app' | 'venter'>
 /** Overskriften på kortet for hver av skjermene porten kan vise. */
 const TITTEL: Record<Portvisning, string> = {
   innlogging: 'Logg inn',
-  oppsett: 'Velg ditt eget passord',
+  oppsett: `Velkommen til ${APPNAVN}`,
   feil: 'Ingen kontakt',
   avsluttet: 'Ingen tilgang',
+  avslutter: 'Logger ut',
 }
 
 /**
- * Innlogging, førstegangsoppsett, kontaktfeil og avsluttet medlemskap.
+ * Innlogging, førstegangsoppsett, kontaktfeil, avsluttet medlemskap og
+ * utloggingen mens den gjør seg ferdig.
  *
  * Her står bare det som må stå utenfor innloggingsveggen. Endringsloggen er
  * ikke blant det: den hører til inne i appen, og skal ikke kunne leses av noen
  * som ikke er logget inn.
  */
 function Portskall({ viser }: { viser: Portvisning }) {
+  // Oppsettet etter et midlertidig passord handler først og fremst om passordet.
+  const medPassord = useOppsettMedPassord()
   return (
     <Portramme
-      tittel={TITTEL[viser]}
+      tittel={viser === 'oppsett' && medPassord === true ? 'Velg ditt eget passord' : TITTEL[viser]}
       bred={viser === 'oppsett'}
-      notis={viser === 'innlogging' ? 'OUSFAR er lukket. Kontoer opprettes av en administrator.' : undefined}
+      notis={viser === 'innlogging' ? `${APPNAVN} er lukket. Kontoer opprettes av en administrator.` : undefined}
     >
       {viser === 'oppsett' && <Forstegangsoppsett />}
       {viser === 'innlogging' && <Innlogging />}
       {viser === 'feil' && <Kontaktfeil />}
       {viser === 'avsluttet' && <AvsluttetMedlemskap />}
+      {viser === 'avslutter' && (
+        <p className="skjema__ingress" role="status" aria-busy="true">
+          Logger ut på denne enheten …
+        </p>
+      )}
     </Portramme>
   )
 }
@@ -124,7 +134,7 @@ function Portramme({
       <main className={['port__innhold', bred && 'port__innhold--bred'].filter(Boolean).join(' ')}>
         <p className="port__merke">
           <Logomerke />
-          <span className="port__ordmerke">OUSFAR</span>
+          <span className="port__ordmerke">{ORDMERKE}</span>
         </p>
 
         <section className="portkort" aria-labelledby={tittelId}>
@@ -177,7 +187,7 @@ function AvsluttetMedlemskap() {
   return (
     <div className="skjema">
       <p className="skjemafeil" role="alert">
-        {AVSLUTTET_MEDLEMSKAP} Ta kontakt med administratoren i fagmiljøet ditt hvis du mener dette er feil.
+        {AVSLUTTET_MEDLEMSKAP_VISNING} Ta kontakt med administratoren i fagmiljøet ditt hvis du mener dette er feil.
       </p>
       <div className="skjema__knapper">
         <Button onClick={() => void loggUt()}>Logg ut</Button>
@@ -222,7 +232,7 @@ export class Hentefeil extends Component<
       <Portramme tittel="Fikk ikke hentet appen">
         <div className="skjema">
           <p className="skjemafeil" role="alert">
-            Det skjer gjerne rett etter at OUSFAR er oppdatert. Last siden på nytt.
+            Det skjer gjerne rett etter at {APPNAVN} er oppdatert. Last siden på nytt.
           </p>
           <Button onClick={() => window.location.reload()}>Last siden på nytt</Button>
         </div>

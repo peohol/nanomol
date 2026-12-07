@@ -228,7 +228,7 @@ describe('siden', () => {
     )
     // Fortolkningen hører ikke til noen fagside.
     expect(leser.lesStoffside).not.toHaveBeenCalled()
-    expect(document.title).toBe('Rediger: Fortolkning av Sum: Amitriptylin + nortriptylin – OUSFAR')
+    expect(document.title).toBe('Rediger: Fortolkning av Sum: Amitriptylin + nortriptylin – Nanomol')
   })
 
   it('har én seksjon per kode med regler når modulen dekker flere koder', async () => {

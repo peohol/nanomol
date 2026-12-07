@@ -241,7 +241,7 @@ describe('meldingen om en ny versjon', () => {
     const oppdater = vi.fn()
     render(<Oppdateringsmelding aktiv hent={async () => ({ bygg: 'nytt', versjon: '9.9.9' })} oppdater={oppdater} />)
     const melding = await screen.findByRole('alert')
-    expect(melding.textContent).toContain('En ny versjon av OUSFAR er klar (9.9.9).')
+    expect(melding.textContent).toContain('En ny versjon av Nanomol er klar (9.9.9).')
     expect(melding.textContent).toContain('Det du holder på med, blir stående.')
     expect(within(melding).getAllByRole('button').map((b) => b.textContent)).toEqual(['Oppdater nå'])
 

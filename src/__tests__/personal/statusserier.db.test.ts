@@ -572,6 +572,36 @@ describe('historikken og medarbeideren', () => {
     await endre('adminB', videre, [])
   })
 
+  it('ryddingen har en egen grense for revisjonssporet: loggene går ut før delene (12 og 24 måneder)', async () => {
+    const maja = id('Maja Holte')
+    const start = addDays(horisont, 40)
+    const s = await lagre('adminB', maja, [del(start, ukentlig([3]))])
+    await p.somServer((tx) =>
+      tx.query(`insert into personal.statusseriedeler (serie_id, fra, til, anker, status_id, merknad, regel) values ($1, $2::date, $3::date, $2::date, $4, 'Står', $5::jsonb)`, [
+        s.id,
+        addDays(iDag, -60),
+        addDays(iDag, -40),
+        S_ID.homeOffice,
+        JSON.stringify(ukentlig([3])),
+      ]),
+    )
+    const midt = await endre('adminB', (await serien(s.id))!, [...(await serien(s.id))!.deler.slice(0, 1), del(start, ukentlig([3]), { merknad: 'Ny' })])
+    await p.somServer((tx) => tx.query(`update personal.statusseriehistorikk set kl = now() - interval '50 days' where serie_id = $1`, [s.id]))
+    const siste = await endre('adminB', midt, [midt.deler[0]!, del(start, ukentlig([3]), { merknad: 'Nyere' })])
+    expect(await historikk(s.id)).toBe(3)
+    // Delene og unntakene fra de siste 90 dagene står; sporet eldre enn 45 dager går.
+    await p.somServer((tx) => tx.query(`select personal.rydd_statusserier($1::date, now() - interval '45 days')`, [addDays(iDag, -90)]))
+    const etter = (await serien(s.id))!
+    expect(etter.revisjon).toBe(siste.revisjon)
+    expect(await historikk(s.id)).toBe(1)
+    const deler = (await p.somServer((tx) => tx.query<{ merknad: string | null }>('select merknad from personal.statusseriedeler where serie_id = $1 order by fra', [s.id]))).rows
+    expect(deler.map((d) => d.merknad)).toEqual(['Står', 'Nyere'])
+    // Uten logggrensen gjelder datogrensen for begge, som før.
+    await p.somServer((tx) => tx.query('select personal.rydd_statusserier($1::date)', [addDays(iDag, -90)]))
+    expect(await historikk(s.id)).toBe(1)
+    await endre('adminB', etter, [])
+  })
+
   it('den neste datoen, også for en serie hvert tredje år, og «Hele serien» begynner der', async () => {
     const emil = id('Emil Østby')
     const start = addDays(iDag, 1)

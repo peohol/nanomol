@@ -5,6 +5,7 @@ import { useMenyplassering } from '../../hooks/useMenyplassering'
 import { useOverlag } from '../../hooks/useOverlag'
 import { useSkjuling } from '../../hooks/useSkjuling'
 import { Ikon } from '../ikon/Ikon'
+import { Markor } from '../markor/Markor'
 import type { Ikonnavn } from '../ikon/register'
 import { Ikonknapp, type IkonknappProps } from '../Ikonknapp'
 
@@ -144,7 +145,7 @@ export interface MenyvalgProps {
   forklaring?: string
   /** En kort merknad til høyre, som «Admin». */
   hint?: string
-  /** Noe nytt venter bak valget, og det får en prikk med denne teksten. */
+  /** Noe usett venter bak valget, og det får markøren for usett (`Markor`) med denne teksten. */
   nytt?: string
   onClick: () => void
   /** Valget folder ut en skuff under seg (se `Menyskuff`). */
@@ -180,7 +181,7 @@ export function Menyvalg({ ikon, tekst, forklaring, hint, nytt, onClick, utvidet
       ) : (
         <span className="nedtrekk__tekst">{tekst}</span>
       )}
-      {nytt && <span className="nyprikk" role="img" aria-label={nytt} />}
+      {nytt && <Markor art="usett" etikett={nytt} />}
       {hint && <span className="nedtrekk__hint">{hint}</span>}
       {skuff && (
         <span className="nedtrekk__pil" aria-hidden="true">

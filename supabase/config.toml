@@ -21,13 +21,13 @@ major_version = 17
 
 [auth]
 enabled = true
-site_url = "https://ousfar.vercel.app"
-additional_redirect_urls = []
+site_url = "https://nanomol.no"
+additional_redirect_urls = ["https://ousfar.vercel.app"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 
-# OUSFAR er lukket: kontoer opprettes bare av en administrator, gjennom
+# Nanomol er lukket: kontoer opprettes bare av en administrator, gjennom
 # Edge-funksjonen «opprett-bruker». Registrering, anonyme økter og manuell
 # kontosammenkobling er slått av.
 enable_signup = false
@@ -40,18 +40,73 @@ minimum_password_length = 12
 password_requirements = ""
 
 [auth.email]
-# Innlogging med passord krever at e-postleverandøren er påslått i Auth, men
-# adressene er interne tekniske nøkler utledet av brukernavnet — se
-# functions/_delt/brukernavn.ts. Registrering via e-post er stengt.
+# Innloggingen med engangskode på e-post (#731, docs/innlogging.md). Verdiene
+# må være de samme som i functions/_delt/engangskode.ts og
+# src/drift/authInnstillinger.ts, som legger dem inn i produksjonen; testen
+# src/__tests__/authinnstillinger.test.ts holder dem i takt. Registrering via
+# e-post er stengt, og kontoer opprettes bare av en administrator.
 enable_signup = false
-# Ingen e-post skal sendes fra systemet: ingen bekreftelse, ingen
-# adresseendring, ingen tilbakestilling. Nye kontoer bekreftes server-side av
-# adminveien med `email_confirm: true`.
+# Ingen bekreftelseslenker: nye kontoer bekreftes server-side av adminveien
+# med `email_confirm: true`, og postkassen bekreftes av den første koden.
 enable_confirmations = false
-double_confirm_changes = false
-# Passordbytte skjer rett etter innlogging, i en økt som nettopp er
-# autentisert. Ingen ny autentisering kreves.
+# En ny adresse må bekreftes fra begge postkassene. Vakten i databasen stopper
+# både det og passord for mennesker uansett (docs/innlogging.md, «Vakten»).
+double_confirm_changes = true
 secure_password_change = false
+otp_length = 8
+otp_expiry = 600
+max_frequency = "60s"
+
+# Alle e-postene fra Auth bruker den samme malen med bare koden, ingen lenke.
+[auth.email.template.magic_link]
+subject = "Engangskode til Nanomol"
+content_path = "./supabase/templates/engangskode.html"
+
+[auth.email.template.confirmation]
+subject = "Engangskode til Nanomol"
+content_path = "./supabase/templates/engangskode.html"
+
+[auth.email.template.recovery]
+subject = "Engangskode til Nanomol"
+content_path = "./supabase/templates/engangskode.html"
+
+[auth.email.template.invite]
+subject = "Engangskode til Nanomol"
+content_path = "./supabase/templates/engangskode.html"
+
+[auth.email.template.email_change]
+subject = "Engangskode til Nanomol"
+content_path = "./supabase/templates/engangskode.html"
+
+[auth.email.template.reauthentication]
+subject = "Engangskode til Nanomol"
+content_path = "./supabase/templates/engangskode.html"
+
+[auth.rate_limit]
+email_sent = 30
+sign_in_sign_ups = 30
+token_verifications = 30
+
+# Kroken før hvert tilgangstoken: avviser passord for mennesker når
+# innloggingsmodusen er `kode`, og fører inn bekreftede postkasser
+# (20261206063000_innlogging_med_kode.sql).
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/tilgangstoken_hook"
+
+# Tilgangsnøkler (passkeys), piloten for systemarkitektene (#736,
+# docs/tilgangsnokler.md). Lokalt er domenet `localhost`, så det lokale
+# testmiljøet kan prøve dem på http://localhost:4173 med en virtuell nøkkel i
+# nettleseren. Produksjonens domene (`nanomol.no`) står i
+# src/drift/authInnstillinger.ts. Databasen avgjør hvem som får bruke dem
+# (kroken og vaktene på auth.webauthn_*).
+[auth.passkey]
+enabled = true
+
+[auth.webauthn]
+rp_display_name = "Nanomol"
+rp_id = "localhost"
+rp_origins = ["http://localhost:4173"]
 
 [auth.sms]
 enable_signup = false

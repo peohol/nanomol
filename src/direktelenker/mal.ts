@@ -13,8 +13,9 @@
  * og om det finnes, avgjør databasen (`direktelenke()`, se `modell.ts`).
  *
  * Denne fila leses også av rikteksten, som renser lenkebrikkene med den; den
- * skal derfor ikke lese noe annet fra appen.
+ * skal derfor ikke lese noe annet fra appen enn de faste adressene.
  */
+import { PRODUKSJONSADRESSER } from '@delt/identitet'
 
 /** Det en direktelenke kan peke på. Samme verdier som `slag` i `direktelenke()`. */
 export const LENKESLAG = ['diskusjon', 'ide'] as const
@@ -70,9 +71,10 @@ export function malFraAdresse(hash: string): Lenkemal | null {
 
 /**
  * Målet en innlimt lenke peker på: hele nettadressen til en direktelenke i
- * denne appen (samme opprinnelse), eller bare adressen etter `#`. Alt annet —
- * en lenke til et annet nettsted, en annen side i appen — er ingen
- * direktelenke.
+ * denne appen, eller bare adressen etter `#`. Appen er den samme opprinnelsen
+ * som nå og begge de publiserte adressene (`PRODUKSJONSADRESSER`), så lenker
+ * kopiert før navnebyttet fortsatt gjenkjennes. Alt annet — en lenke til et
+ * annet nettsted, en annen side i appen — er ingen direktelenke.
  */
 export function malFraLenke(tekst: string, opprinnelse: string = window.location.origin): Lenkemal | null {
   const renset = tekst.trim()
@@ -83,7 +85,11 @@ export function malFraLenke(tekst: string, opprinnelse: string = window.location
   } catch {
     return null
   }
-  return url.origin === opprinnelse ? malFraAdresse(url.hash) : null
+  return erAppensOpprinnelse(url.origin, opprinnelse) ? malFraAdresse(url.hash) : null
+}
+
+function erAppensOpprinnelse(kandidat: string, opprinnelse: string): boolean {
+  return kandidat === opprinnelse || (PRODUKSJONSADRESSER as readonly string[]).includes(kandidat)
 }
 
 /** Hele lenken, slik den kopieres: adressen til appen med målet etter `#`. */

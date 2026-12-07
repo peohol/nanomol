@@ -62,6 +62,7 @@ import { cypinfoSynlig } from '../../cypinfo/stoffside'
 import { INTERAKSJONSPANEL, PREPARATPANEL } from '../../legemiddeldata/stoffside'
 import { useRettigheter } from '../../auth/rettigheter'
 import type { Stoff, Stoffregister } from '../../domain/stoffregister'
+import { useFanetittel } from '../../hooks/useFanetittel'
 
 /**
  * Panelene tegnes bare på nytt når det de viser, endres: ikke hver gang en
@@ -183,14 +184,7 @@ function Innhold({ stoff: slug, sted, register, onLukk, utgave }: StoffsideProps
   // lagres mot det publiserte som sto før redigeringen ble slått på.
   const redigerer = handlinger.kanEndres
 
-  useEffect(() => {
-    if (!navn) return
-    const forrige = document.title
-    document.title = `${navn} – OUSFAR`
-    return () => {
-      document.title = forrige
-    }
-  }, [navn])
+  useFanetittel(navn || null)
 
   const koblet = useMemo(() => finnKobling(modell).kobling.virkestoff.map((v) => v.fest_id), [modell])
   const legemidler = useLegemidler(koblet)

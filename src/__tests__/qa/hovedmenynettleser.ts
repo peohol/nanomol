@@ -136,8 +136,8 @@ try {
     krev((await meny.locator('[aria-expanded]').count()) === 0, 'skuffer')
     krev((await meny.locator('.menyvalg[data-undermeny] .menyvalg__pil').count()) >= 3, 'pilene mot høyre')
     await bilde(pc, '01-hovedmeny-pc')
-    const prikk = await meny.getByRole('button', { name: /^Administrasjon/ }).locator('.nyprikk').count()
-    return `${valg.join(' | ')}; prikk ved Administrasjon: ${prikk > 0 ? 'ja' : 'nei'} (knappen: «${await pc.locator('button.menyknapp').getAttribute('aria-label')}»)`
+    const prikk = await meny.getByRole('button', { name: /^Administrasjon/ }).locator('.markorlinje').count()
+    return `${valg.join(' | ')}; markør ved Administrasjon: ${prikk > 0 ? 'ja' : 'nei'} (knappen: «${await pc.locator('button.menyknapp').getAttribute('aria-label')}»)`
   })
 
   await punkt('H3 Fag › Stoffregister: søk, helsiden og kategoriene; ett rulleområde, ingen vannrett rulling', async () => {

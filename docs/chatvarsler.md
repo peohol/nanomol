@@ -23,17 +23,17 @@ abonnementene, krypteringen, tjenestearbeideren og nøklene, gjelder dem alle.
 - Et varsel kommer når noen andre skriver i en gruppechat man er aktivt
   medlem av, eller sender en direktemelding man kan motta (bryteren på, ikke
   blokkert, samtalen ikke dempet), og «Chatmeldinger» står på.
-- Varselet viser **alltid bare «OUSFAR: Du har et nytt varsel»**: ikke hva
+- Varselet viser **alltid bare «Nanomol: Du har et nytt varsel»**: ikke hva
   som er skrevet, hvem som skrev det, gruppens navn eller antallet uleste.
   Trykk på varselet åpner Chat (`#/chat`), ikke samtalen, i et vindu med
   appen som alt er åpent, ellers i et nytt.
 - Har mottakeren alt lest meldingen (samtalen er åpen), kommer det ikke noe
   varsel. Ellers vises det, også når appen er åpen: nettleserne krever at
   hvert varsel som leveres, vises (`userVisibleOnly`).
-- Alle varslene fra OUSFAR har det samme merket, så et nytt erstatter det
+- Alle varslene fra Nanomol har det samme merket, så et nytt erstatter det
   forrige: det står høyst ett på enheten.
 - Varslene slutter når man slår av, logger ut (på enheten også når serveren
-  ikke svarer), mister tilgangen til gruppen eller OUSFAR, eller en annen
+  ikke svarer), mister tilgangen til gruppen eller Nanomol, eller en annen
   konto logger inn i den samme nettleseren.
 
 ### Nettlesere og enheter
@@ -42,7 +42,7 @@ abonnementene, krypteringen, tjenestearbeideren og nøklene, gjelder dem alle.
 | --- | --- |
 | PC og Mac (Chrome, Edge, Firefox, Safari) | Slå på i Innstillinger og si ja når nettleseren spør |
 | Android (Chrome, Firefox, Samsung Internet) | Det samme |
-| iPhone og iPad (iOS 16.4 eller nyere) | Legg OUSFAR til på Hjem-skjermen (Del → Legg til på Hjem-skjerm), åpne appen derfra, og slå på der. I Safari-fanen kan iOS ikke vise varsler; bryteren forklarer det |
+| iPhone og iPad (iOS 16.4 eller nyere) | Legg Nanomol til på Hjem-skjermen (Del → Legg til på Hjem-skjerm), åpne appen derfra, og slå på der. I Safari-fanen kan iOS ikke vise varsler; bryteren forklarer det |
 
 Har man sagt nei i nettleseren, sier bryteren at varsler er blokkert, og at
 det må tillates i nettleserens innstillinger.
@@ -51,7 +51,7 @@ det må tillates i nettleserens innstillinger.
 
 | Spørsmål | Svar |
 | --- | --- |
-| Innholdet i varselet (den krypterte nyttelasten) | Enheten viser alltid den faste teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner Chat (ikke samtalen). Serveren sender bare den samme faste teksten og delen av appen (`#/chat`), kryptert for nettleseren; gruppens navn, antallet uleste og adressen til samtalen går ikke ut (se «Hva varselet viser»). Ingen meldingstekst, ingen avsender, ingen ID-er |
+| Innholdet i varselet (den krypterte nyttelasten) | Enheten viser alltid den faste teksten «Nanomol: Du har et nytt varsel», og et trykk åpner Chat (ikke samtalen). Serveren sender bare den samme faste teksten og delen av appen (`#/chat`), kryptert for nettleseren; gruppens navn, antallet uleste og adressen til samtalen går ikke ut (se «Hva varselet viser»). Ingen meldingstekst, ingen avsender, ingen ID-er |
 | Hvem ser det | Den som har enheten, også en annen som er logget inn der. Det kan stå på låseskjermen; derfor står det bare den faste teksten |
 | Push-tjenestene | Nettleserens egen tjeneste bringer varselet fram: Google (Chrome, Edge og Android), Mozilla (Firefox), Apple (Safari) eller Microsoft (eldre Edge). Varselet er kryptert for den ene nettleseren (RFC 8291), så tjenesten kan ikke lese det. Den ser at enheten får et varsel, når, og hvor stort det er |
 | Hodene i klartekst | Utenfor den krypterte nyttelasten sender serveren HTTP-hodene push-tjenesten trenger, og dem kan tjenesten lese: endepunktet (enhetens adresse hos tjenesten), VAPID-signaturen med appens offentlige nøkkel og kontaktadresse, krypteringsformatet, levetiden (`TTL`), hastegraden (`Urgency`) og emnet (`Topic`). Emnet er det eneste av dem som skiller samtalene, og det er ugjennomsiktig: en avkortet HMAC-SHA-256 med en hemmelig nøkkel bare serveren har (`CHATVARSEL_EMNENOKKEL`), over samtalen og abonnementets endepunkt (se «Emnet»). Tjenesten kan ikke se hvilken samtale det gjelder, og heller ikke at to enheter eller to brukere følger den samme. Den kan se at to varsler til den samme enheten gjelder den samme samtalen, siden det er det emnet er til for |
@@ -133,7 +133,7 @@ eller avsendernavn krever et nytt ja fra Peder.
    trykk som venter bak påslaget til en ny konto, eller kommer fra en fane
    som ikke har fått med seg innloggingen, rører ikke den nye kontoens
    abonnement.
-   **Hva varselet viser.** Serveren sender bare den faste teksten «OUSFAR: Du
+   **Hva varselet viser.** Serveren sender bare den faste teksten «Nanomol: Du
    har et nytt varsel» og delen av appen varselet gjelder (`tilEnheten` i
    `_delt/enhetsvarsel.ts`, brukt for alle formål i `sendFraKilde`).
    Tjenestearbeideren viser alltid den faste teksten, uansett hva den fikk og
@@ -188,9 +188,9 @@ eller avsendernavn krever et nytt ja fra Peder.
    **Nettlesere uten lås eller lager.** Uten Web Locks eller lokalt lager
    kan ikke fanene vite hvem abonnementet hører til, eller holde seg unna
    hverandre. Da kan varsler ikke slås på (bryteren sier at nettleseren ikke
-   kan vise varsler fra OUSFAR), men et abonnement som står fra før, leses
+   kan vise varsler fra Nanomol), men et abonnement som står fra før, leses
    likevel: innloggingssiden og varselinnstillingene sier fra om det («… lar
-   ikke OUSFAR styre dem lenger»), med knappen som avslutter det og veien til
+   ikke Nanomol styre dem lenger»), med knappen som avslutter det og veien til
    nettleserens innstillinger, og synkroniseringen ved innlogging og
    utloggingen avslutter det og sletter det hos serveren for kontoen. En
    avlesning som ikke svarer, regnes ikke som at det ikke finnes noe.
@@ -335,7 +335,8 @@ VAPID-nøklene ligger som hemmeligheter i miljøet til Edge-funksjonene i
 Supabase, ikke i repoet: `CHATVARSEL_VAPID_OFFENTLIG` (den offentlige nøkkelen,
 65 byte, base64url) og `CHATVARSEL_VAPID_PRIVAT` (skalaren `d`, 32 byte,
 base64url). `CHATVARSEL_KONTAKT` er adressen push-tjenestene kan kontakte
-(`mailto:` eller `https:`; i dag appens adresse); uten den brukes prosjektets
+(`mailto:` eller `https:`; i dag `https://ousfar.vercel.app`, som er vår for
+alltid); uten den brukes prosjektets
 Supabase-adresse. De tre ble satt i produksjonen 19.11.2026, med nøkler laget
 for formålet. Mangler nøklene, svarer funksjonen 503, og bryteren sier at
 varsler ikke kan slås på akkurat nå.

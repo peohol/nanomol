@@ -137,7 +137,7 @@ describe('FEST sammen med de andre kildene', () => {
     expect(within(region).getByText('Feilet', { selector: '.merke' })).toBeTruthy()
     expect(
       within(region).getByText(
-        `Siste henting feilet: ${feil.replace(/\.$/, '')}. OUSFAR bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.`,
+        `Siste henting feilet: ${feil.replace(/\.$/, '')}. Nanomol bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.`,
       ),
     ).toBeTruthy()
     expect(within(region).getByText('Administrator')).toBeTruthy()

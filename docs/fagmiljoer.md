@@ -299,7 +299,7 @@ rollefjerninger mot ekte Postgres.
 Hvert objekt i `redigerbare_objekter` har nøyaktig én rad i `ressursomfang`:
 `felles`, eller `fagmiljo` med fagmiljøet det hører til. (`gruppe` er
 forberedt for P6, men avvist til gruppene finnes.) Klassifiseringen følger
-P0-rapporten §3 og beslutningen D4 fra OUSFAR Fag
+P0-rapporten §3 og beslutningen D4 fra Nanomol Fag
 ([#374](https://github.com/peohol/ousfar/issues/374)), etter objekttypen, og
 står i én regel, `intern.ressursomfang_for(objekt)`, som både
 tilbakefyllingen og nye objekter bruker. Regelen har typens navn.
@@ -1677,6 +1677,7 @@ Kategoriene beskriver kontrollen funksjonen har i dag:
 | --- | --- |
 | `offentlig` | Ren hjelper uten data; også uten innlogging |
 | `utloser` | Utløserfunksjon; kan ikke kalles gjennom API-et |
+| `innloggingsside` | `security definer` som også kan kalles uten innlogging, men bare gir innloggingsmodusen (`intern.innloggingsmodus()`, `docs/innlogging.md`) |
 | `radsikkerhet` | Kjøres som den innloggede; radsikkerheten avgjør |
 | `felles-lesing` | `security definer` som leser felles data uten egen kontroll |
 | `innlogget` | `security definer` som bare krever innlogging, også for skriving |
@@ -1695,7 +1696,7 @@ Kategoriene beskriver kontrollen funksjonen har i dag:
 | `personal` | `security definer` for personalkalenderen: går gjennom `personal.krev_tilgang(`, eller `personal.krev_skrivetilgang(` for det som endrer noe (aktivt medlemskap, funksjonen `personal` i fagmiljøet og rollen i kalenderen), og har ingen vei for systemarkitekter eller administratorer (`docs/personal-database.md`) |
 
 En ny funksjon nettleseren kan kalle, må føres opp med kontrollen den faktisk
-har. Alle kategoriene unntatt `offentlig` og `utloser` krever i tillegg aktivt
+har. Alle kategoriene unntatt `offentlig`, `utloser` og `innloggingsside` krever i tillegg aktivt
 medlemskap (P2.0), og `tilgangsinnganger.test.ts` stopper en tabell eller
 `security definer`-funksjon uten den kontrollen. P2a–d bytter `admin`,
 `innlogget` og `felles-lesing` ut med rettigheter per fagmiljø.

@@ -1,0 +1,14 @@
+{
+  "id": "20261205-193721-cb0b83",
+  "semver": "minor",
+  "opprettet": "2026-12-05T19:37:21Z",
+  "sammendrag": "Nanomol kan åpnes på nanomol.no og på den gamle adressen",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Nanomol har fått adressen nanomol.no. Den gamle adressen, ousfar.vercel.app, virker fortsatt fullt ut, med de samme dataene, den samme innloggingen og de samme tilgangene.",
+    "Den gamle adressen står fordi nye adresser ofte er sperret en tid på sykehus-PC-ene. Bruk den som virker der du er; ingen av dem sender deg videre til den andre.",
+    "Lenker du kopierer i appen, bruker adressen du er på. En installert app og varslene dine virker som før, uten at du må installere på nytt."
+  ]
+}

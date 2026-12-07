@@ -1,0 +1,115 @@
+/* Enkeltvalg som segmenterte knapper (`Segmentvalg.tsx`): samme spor og
+   aksent som trinnbryteren og svarvalgene, men hvert valg har sin egen
+   bredde og raden brytes når plassen ikke strekker til. */
+
+.segmentvalg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  background: var(--flate-hevet);
+  border: var(--kant) solid var(--linje);
+  /* Rund som en pille på én linje, og jevnt avrundet når den brytes. */
+  border-radius: calc(var(--hoyde-kontroll) / 2 + 3px);
+}
+
+.segmentvalg[aria-disabled='true'] {
+  opacity: 0.6;
+}
+
+.segmentvalg__valg {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rom-2);
+  min-height: calc(var(--hoyde-kontroll) - 8px);
+  padding: 0 var(--rom-4);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  line-height: var(--linjehoyde-tett);
+  color: var(--blekk-dempet);
+  border-radius: var(--runding-pille);
+  cursor: pointer;
+  transition:
+    background var(--fart-rask) var(--kurve),
+    color var(--fart-rask) var(--kurve);
+}
+
+/* Radioknappen dekker hele valget, så hele flaten tar trykket. */
+.segmentvalg__valg input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.segmentvalg__valg:hover:not(:has(input:checked, input:disabled)) {
+  color: var(--blekk);
+  background: color-mix(in oklab, var(--flate) 70%, transparent);
+}
+
+.segmentvalg__valg:has(input:disabled) {
+  cursor: default;
+}
+
+.segmentvalg__valg:has(input:checked) {
+  color: var(--paa-aksent);
+  background: var(--aksent);
+}
+
+.segmentvalg__valg:has(input:focus-visible) {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 1px;
+}
+
+.segmentvalg__navn {
+  white-space: nowrap;
+}
+
+.segmentvalg__ikon {
+  flex: none;
+}
+
+/* Det valgte ikonet har `data-tema="moerkt"` (Segmentvalg.tsx) og tegnes i
+   lyst tema i fargene fra mørkt tema, som står seg mot den mørke aksenten, i
+   stedet for helt hvitt. I mørkt tema er aksenten lys, og ikonet står i én
+   mørk farge som før. */
+:root[data-tema='moerkt'] .segmentvalg__valg:has(input:checked) .segmentvalg__ikon,
+:root[data-tema='moerkt'] .segmentvalg__valg:has(input:checked) .segmentvalg__ikon [data-farge] {
+  --ikon-farge: var(--paa-aksent);
+  --ikon-linje: var(--paa-aksent);
+  --ikon-blekk: var(--paa-aksent);
+}
+
+.segmentvalg__hake {
+  display: none;
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.segmentvalg__valg:has(input:checked) .segmentvalg__hake {
+  display: block;
+}
+
+@media (pointer: coarse) {
+  .segmentvalg__valg {
+    min-height: var(--hoyde-trykk);
+  }
+
+  .segmentvalg {
+    border-radius: calc(var(--hoyde-trykk) / 2 + 3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmentvalg__valg {
+    transition: none;
+  }
+}

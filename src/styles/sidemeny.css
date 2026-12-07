@@ -44,6 +44,8 @@
   width: min(25rem, 100vw);
   height: 100vh;
   height: 100dvh;
+  /* Ringen rundt markørene på «Tilbake» (`markorer.css`). */
+  --markorring: var(--flate);
   background: var(--flate);
   border-right: var(--kant) solid var(--linje);
   border-radius: 0 var(--runding-panel) var(--runding-panel) 0;
@@ -90,6 +92,11 @@
   padding: max(var(--rom-5), env(safe-area-inset-top, 0px)) var(--rom-4) var(--rom-4)
     max(var(--rom-4), env(safe-area-inset-left, 0px));
   border-bottom: var(--kant) solid var(--linje);
+}
+
+/* «Tilbake» bærer markørene for det som venter andre steder i menyen i hjørnet. */
+.sidemeny__tilbake {
+  position: relative;
 }
 
 /* Navnet står der knappene ikke er: på hovedmenyen helt til venstre, med

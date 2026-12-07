@@ -13,7 +13,7 @@ de berører ikke den kliniske delen.
 | `src/diskusjoner/klokke.ts`, `sanntid.ts`, `useDiskusjonsklokke.ts` | Sanntiden: dørklokken for siden, og når appen henter på nytt (under, «Sanntiden») |
 | `src/diskusjoner/api.ts` | Kallene mot Supabase, om menyen står åpen og hvor bred den er (`diskusjoner.laast` og `diskusjoner.bredde` i brukerinnstillingene; nøkkelen for åpen har beholdt navnet fra da menyen kunne «holdes åpen») |
 | `src/components/diskusjoner/` | Menyen (`Diskusjonsmeny`), lista (`Diskusjonsoversikt`), én tråd (`Diskusjonsside`) og skjemaene |
-| `src/hooks/useSortering.ts`, `src/styles/sortering.css` | Dra-og-slipp, felles med redigeringen av stoffregisteret |
+| `src/hooks/useSortering.ts`, `src/styles/sortering.css` | Dra-og-slipp, felles med redigeringen av stoffregisteret og «Tilpass forsiden» |
 | `src/traad/modell.ts`, `src/components/traad/` | Kommentartråden, felles med idéene |
 | `src/styles/diskusjoner.css`, `src/styles/traad.css` | Utseendet |
 

@@ -200,7 +200,7 @@ describe('lesevisningen', () => {
   it('viser en seksjon per kategori med underkategoriene som mellomtitler, og «Andre stoffer» sist', async () => {
     await vis()
     expect(screen.getByRole('heading', { level: 1, name: 'Stoffregister' })).toBeTruthy()
-    expect(document.title).toBe('Stoffregister – OUSFAR')
+    expect(document.title).toBe('Stoffregister – Nanomol')
     const titler = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
     expect(titler.slice(-2)).toEqual(['Andre stoffer', 'Arkiv'])
     const antidepressiver = await apne('Antidepressiver')

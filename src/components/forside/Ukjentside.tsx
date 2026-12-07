@@ -1,6 +1,7 @@
 import { useEffect, useId } from 'react'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
+import { useFanetittel } from '../../hooks/useFanetittel'
 
 /**
  * En adresse appen ikke kjenner. Siden sender ikke brukeren videre på egen
@@ -8,13 +9,9 @@ import { Ikon } from '../ikon/Ikon'
  */
 export function Ukjentside({ onTilForsiden }: { onTilForsiden: () => void }) {
   const tittelId = useId()
+  useFanetittel('Siden finnes ikke')
   useEffect(() => {
-    const forrige = document.title
-    document.title = 'Siden finnes ikke – OUSFAR'
     document.getElementById(tittelId)?.focus({ preventScroll: true })
-    return () => {
-      document.title = forrige
-    }
   }, [tittelId])
 
   return (

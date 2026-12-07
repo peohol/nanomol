@@ -7,15 +7,28 @@
  * hoppe over passordbyttet ved å skrive rett til profiltabellen: kolonnene
  * `must_change_password` og `onboarding_completed` kan bare settes herfra.
  *
+ * Med innlogging med engangskode (docs/innlogging.md, «Førstegangsoppsettet»)
+ * avgjør innloggingen om brukeren velger passord, ikke bare modusen:
+ *
+ *  - logget inn med et passord (det midlertidige), og Nanomol bruker
+ *    fortsatt passord: brukeren velger sitt eget, som blir reserveveien inn.
+ *    Auth avslutter da alle øktene; svaret sier hvilken adresse appen logger
+ *    inn på nytt med (den gjeldende, ikke den brukernavnet gir);
+ *  - logget inn med kode: passordet byttes ikke, og øktene står. Et
+ *    midlertidig passord fra en administrator fjernes, så det slutter å virke.
+ *
  * Passord logges aldri, verken det gamle eller det nye.
  */
+import { oppsettMedPassord } from '../_delt/engangskode.ts'
 import { passordFeil } from '../_delt/passord.ts'
 import { avatarSti, navnFeil, normaliserNavn } from '../_delt/profil.ts'
 import { Avvist, endepunkt, tekstfelt } from '../_edge/kontekst.ts'
+import { innloggingsmodus } from '../_edge/kontooperasjoner.ts'
 
 Deno.serve(
-  endepunkt(async ({ kropp, innlogget, admin }) => {
-    const passord = tekstfelt(kropp, 'passord')
+  endepunkt(async ({ kropp, innlogget, admin, metode }) => {
+    const medPassord = oppsettMedPassord(await innloggingsmodus(admin), metode)
+    const passord = medPassord ? tekstfelt(kropp, 'passord') : null
     const fornavn = normaliserNavn(tekstfelt(kropp, 'fornavn'))
     const etternavn = normaliserNavn(tekstfelt(kropp, 'etternavn'))
 
@@ -23,7 +36,9 @@ Deno.serve(
     const { data: egen, error: oppslagsfeil } = await admin.from('profiles').select('username').eq('id', innlogget.id).single()
     if (oppslagsfeil) throw oppslagsfeil
     const feil =
-      passordFeil(passord, egen.username) ?? navnFeil(fornavn, 'Fornavn') ?? navnFeil(etternavn, 'Etternavn')
+      (passord === null ? null : passordFeil(passord, egen.username)) ??
+      navnFeil(fornavn, 'Fornavn') ??
+      navnFeil(etternavn, 'Etternavn')
     if (feil) throw new Avvist(feil)
 
     // Bildet er valgfritt, men stien må være brukerens egen. Ellers kunne en
@@ -37,9 +52,12 @@ Deno.serve(
     // Passordet først: går det galt, står kontoen igjen som før, og brukeren
     // kan prøve på nytt. Motsatt rekkefølge ville sluppet noen inn i appen
     // med det midlertidige passordet fortsatt i behold.
-    const { error: passordlagringsfeil } = await admin.auth.admin.updateUserById(innlogget.id, {
-      password: passord,
-    })
+    const { error: passordlagringsfeil } =
+      passord !== null
+        ? await admin.auth.admin.updateUserById(innlogget.id, { password: passord })
+        : innlogget.must_change_password
+          ? await admin.rpc('kontooperasjon_fjern_midlertidig_passord', { bruker: innlogget.id })
+          : { error: null }
     if (passordlagringsfeil) {
       const melding = passordlagringsfeil.message.toLowerCase()
       if (melding.includes('password')) {
@@ -62,6 +80,12 @@ Deno.serve(
       .single()
 
     if (error) throw error
-    return { profil: data }
+    if (passord === null) return { profil: data }
+
+    // Øktene er avsluttet med passordbyttet. Appen logger inn på nytt med
+    // adressen kontoen har nå.
+    const { data: konto, error: kontofeil } = await admin.auth.admin.getUserById(innlogget.id)
+    if (kontofeil) throw kontofeil
+    return { profil: data, epost: konto.user.email }
   }),
 )

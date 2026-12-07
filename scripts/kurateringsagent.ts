@@ -12,7 +12,7 @@
  *   npm run kurator -- konsentrasjoner <gren> [<revisjon>] de merkede og umerkede konsentrasjonene i forhåndsvisningen
  *   npm run kurator -- nye-nokler                          lager nøklene som mangler, og migrasjonen med kontrollsummene
  *
- * Miljøet: `OUSFAR_ADRESSE` (standard ousfar.vercel.app). Nøkkelen står i fila
+ * Miljøet: `OUSFAR_ADRESSE` (standard `KANONISK_ADRESSE`, nanomol.no; ousfar.vercel.app virker også). Nøkkelen står i fila
  * rollen har i prosjektets delte mappe (`ROLLER`). Svarene kan ha fagtekst fra
  * bak innloggingen: de skrives bare til terminalen, og hører aldri hjemme i
  * repoet.
@@ -114,6 +114,6 @@ try {
       process.exitCode = 2
   }
 } catch (e) {
-  console.error(e instanceof Agentfeil ? `OUSFAR (${e.status}${e.kode ? `, ${e.kode}` : ''}): ${e.message}` : e instanceof Error ? e.message : String(e))
+  console.error(e instanceof Agentfeil ? `Nanomol (${e.status}${e.kode ? `, ${e.kode}` : ''}): ${e.message}` : e instanceof Error ? e.message : String(e))
   process.exitCode = 1
 }

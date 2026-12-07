@@ -10,7 +10,8 @@ import { kortTid } from '../../traad/modell'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Bekreftknapp, Idehandling } from '../traad/Smadeler'
-import { HANDTAK, useSortering, type Flytting } from '../../hooks/useSortering'
+import { useSortering, type Flytting } from '../../hooks/useSortering'
+import { Draghandtak } from '../Draghandtak'
 
 /** `data-dnd-container` på lista over kategoriene. */
 export const KATEGORILISTE = 'kategorier'
@@ -191,9 +192,7 @@ function Kategori({
       aria-labelledby={id}
     >
       <div className="diskusjonskategori__hode">
-        <span className={HANDTAK.slice(1)} aria-hidden="true" title="Dra for å flytte kategorien">
-          <Ikon navn="more" storrelse="ui" />
-        </span>
+        <Draghandtak tittel="Dra for å flytte kategorien" />
         <h3 id={id} className="diskusjonskategori__tittel">
           <span className="diskusjonskategori__emoji" aria-hidden="true">
             {kategori.emoji}
@@ -275,13 +274,7 @@ function Traadliste({
         const styres = kanStyre(d)
         return (
           <li key={d.id} className="traadrad" data-dnd-id={d.id} data-slag={styres ? 'traad' : LAAST_TRAAD} data-navn={d.tittel}>
-            {styres ? (
-              <span className={HANDTAK.slice(1)} aria-hidden="true" title="Dra for å flytte tråden">
-                <Ikon navn="more" storrelse="ui" />
-              </span>
-            ) : (
-              <span className="draghandtak-plass" aria-hidden="true" />
-            )}
+            <Draghandtak tittel={styres ? 'Dra for å flytte tråden' : undefined} />
             <Traadknapp diskusjon={d} onApne={onApne} />
           </li>
         )

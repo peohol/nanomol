@@ -187,9 +187,9 @@ describe('Auth-oppsettet', () => {
     expect(oppsett).toContain(`minimum_password_length = ${PASSORD_MINST}`)
   })
 
-  it('har ingen e-postflyt', () => {
+  it('sender bare engangskoder, uten bekreftelseslenker, og ingen SMTP-nøkkel i repoet (#731)', () => {
     expect(oppsett).toMatch(/^enable_confirmations = false$/m)
-    expect(oppsett).toMatch(/^double_confirm_changes = false$/m)
+    expect(oppsett).toMatch(/^double_confirm_changes = true$/m)
     expect(oppsett).not.toMatch(/^\[auth\.email\.smtp\]/m)
   })
 
@@ -216,10 +216,11 @@ describe('Edge-funksjonene', () => {
     // Systemarkitekt eller lokal administrator i fagmiljøet kontoen skal høre
     // til (opprettelse.test.ts); den gamle rollen gir ingenting (P2d).
     const kode = utenKommentarer(endepunkter['opprett-bruker'])
-    expect(kode).toContain('reserverBrukernavn(admin, innlogget.id, brukernavn, onsket)')
+    // Innloggingsmodusen (offentlig, #731) avgjør bare om e-postadressen trengs.
+    expect(kode).toContain('reserverBrukernavn(admin, innlogget.id, brukernavn, onsket, epost)')
     expect(kode.indexOf('reserverBrukernavn(')).toBeLessThan(kode.indexOf(".from('profiles')"))
     const operasjoner = utenKommentarer(les('supabase/functions/_edge/kontooperasjoner.ts'))
-    expect(operasjoner).toMatch(/kontofunksjon<[^>]+>\(admin, 'kontooperasjon_klarer_konto', \{\s*aktor,\s*brukernavn,\s*fagmiljo,?\s*\}\)/)
+    expect(operasjoner).toMatch(/kontofunksjon<[^>]+>\(admin, 'kontooperasjon_klarer_konto', \{\s*aktor,\s*brukernavn,\s*fagmiljo,\s*\.\.\.\(epost === undefined \? \{\} : \{ epost \}\),?\s*\}\)/)
     // Bare denne klareringen tas tilbake (nøkkelen), så en annens eller et nyere forsøk står.
     expect(operasjoner).toContain(".delete().eq('username', brukernavn).eq('nokkel', reservasjon)")
     expect(kode).toContain('frigiBrukernavn(admin, brukernavn, reservasjon)')
@@ -268,11 +269,14 @@ describe('Edge-funksjonene', () => {
     expect(endepunkter['fullfor-oppsett']).toContain('kropp.avatarSti !== egetBilde')
   })
 
-  it('åpner kontoen først når passordet faktisk er byttet', () => {
+  it('åpner kontoen først når passordet faktisk er byttet eller det midlertidige fjernet', () => {
     const oppsettkode = endepunkter['fullfor-oppsett']
-    expect(oppsettkode.indexOf('updateUserById')).toBeLessThan(
-      oppsettkode.indexOf('must_change_password: false'),
-    )
+    for (const steg of ['updateUserById', "admin.rpc('kontooperasjon_fjern_midlertidig_passord'"]) {
+      expect(oppsettkode.indexOf(steg), steg).toBeGreaterThan(-1)
+      expect(oppsettkode.indexOf(steg), steg).toBeLessThan(oppsettkode.indexOf('must_change_password: false'))
+    }
+    // Om brukeren velger passord, avgjøres av hvordan økten ble startet, ikke av modusen alene.
+    expect(oppsettkode).toContain('oppsettMedPassord(await innloggingsmodus(admin), metode)')
     expect(oppsettkode).toContain('onboarding_completed: true')
   })
 

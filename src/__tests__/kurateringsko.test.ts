@@ -114,7 +114,7 @@ describe('forespørselen', () => {
     expect(feil({ versjon: 1, id: 'a b', handling: 'status' })).toHaveLength(1)
     expect(feil({ versjon: 1, id: 'a', handling: 'fullfort', oppgave: 'x' })).toEqual([
       'fullfort krever feltet kunnskapsgrense.',
-      'fullfort krever enten pr (en PR med kurateringen) eller gren (kurateringsgrenen i OUSFAR), ikke begge.',
+      'fullfort krever enten pr (en PR med kurateringen) eller gren (kurateringsgrenen i Nanomol), ikke begge.',
     ])
     expect(feil({ versjon: 1, id: 'a', handling: 'fullfort', oppgave: 'x', pr: 1, kunnskapsgrense: '2026-02-30' })).toEqual(['kunnskapsgrense må være en dato, ÅÅÅÅ-MM-DD.'])
     expect(feil({ versjon: 1, id: 'a', handling: 'reserver', oppgave: 'x' })).toEqual(['Feltet oppgave hører ikke til handlingen reserver.'])
@@ -396,7 +396,7 @@ describe('kurateringsgrenene i OUSFAR', () => {
     expect(oversikt(t, om(T0, 1), innst, []).holdes_tilbake).toBeNull()
     expect(oversikt(t, om(T0, 1), { ...innst, maks_til_kontroll: 2 }, [gren('klar', { runde: 1 }), annen]).holdes_tilbake).toContain('2 kurateringsgrener')
     expect(oversikt(t, om(T0, 1), INNST, null).holdes_tilbake).toContain('kunne ikke leses')
-    expect(oversiktMarkdown(t, om(T0, 1), INNST, null)).toContain('Neste stoff gis ikke ut nå: kurateringsgrenene i OUSFAR kunne ikke leses')
+    expect(oversiktMarkdown(t, om(T0, 1), INNST, null)).toContain('Neste stoff gis ikke ut nå: kurateringsgrenene i Nanomol kunne ikke leses')
     const status = (grener: Greninfo[] | null) => behandle(t, f('status'), { ...kontekst('kurateringsko/okt/b', om(T0, 1)), grener }).ko!.holdes_tilbake
     expect(status(null)).toContain('kunne ikke leses')
     expect(status([])).toBeNull()
@@ -1087,7 +1087,7 @@ describe('arbeidsflyten', () => {
   it('leser kurateringsgrenene med OIDC-tokenet, bare fra jobben på main', () => {
     const ko = flyt.slice(flyt.indexOf('\n  ko:'))
     expect(ko).toContain('id-token: write')
-    expect(ko).toContain('OUSFAR_KO_ADRESSE: https://ousfar.vercel.app/api/kuratering-ko')
+    expect(ko).toContain('OUSFAR_KO_ADRESSE: https://nanomol.no/api/kuratering-ko')
     expect(flyt.slice(0, flyt.indexOf('\n  ko:'))).not.toContain('id-token')
   })
 

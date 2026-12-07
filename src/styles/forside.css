@@ -152,9 +152,10 @@
   border-top: var(--kant) solid var(--linje);
 }
 
+/* Første kolonne er ⋮-håndtaket (eller plassen til det i en rad som ikke dras). */
 .tilpass__rad {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: var(--rom-3);
   min-height: var(--hoyde-felt);
@@ -163,13 +164,23 @@
 }
 
 .tilpass__rad--fast {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   color: var(--blekk-dempet);
 }
 
 /* Et panel i feltet øverst: bryter, På/Av og «Øverst» i stedet for opp/ned. */
 .tilpass__rad--topp {
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+/* Håndtaket står alltid synlig her, og kommer helt fram over raden. */
+.tilpass .draghandtak {
+  opacity: 0.6;
+}
+
+.tilpass__rad:is(:hover, :focus-within) > .draghandtak,
+.tilpass__rad[data-dnd-dragging] > .draghandtak {
+  opacity: 1;
 }
 
 .tilpass__status {

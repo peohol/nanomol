@@ -1,0 +1,20 @@
+{
+  "id": "20261206-183835-90015f",
+  "semver": "minor",
+  "opprettet": "2026-12-06T18:38:35Z",
+  "sammendrag": "Hovedmenyen skiller mellom det du ikke har sett og det som venter på deg",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Menyknappen har fått tre vanlige streker uten den pyntede prikken. Et merke på knappen betyr nå alltid at noe i menyen venter på deg.",
+    "En prikk betyr noe nytt du ikke har sett, som nye kommentarer på idéene, og blir borte når du har sett det. Et utropstegn i en sirkel betyr noe som venter på at du gjør noe, som en invitasjon til en gruppe eller en datakilde som bør ses over, og blir borte når det er gjort.",
+    "Under valgene i menyen står det kort hva som venter, som «1 invitasjon venter på svar», på hvert nivå ned til det det gjelder. Åpner du menyen på et undernivå, viser «Tilbake» om noe venter andre steder.",
+    "Kunne ikke appen sjekke om noe venter, sier menyen det i stedet for å se tom ut."
+  ]
+}

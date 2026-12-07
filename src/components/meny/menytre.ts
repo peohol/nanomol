@@ -1,4 +1,5 @@
 import type { Ikonnavn } from '../ikon/register'
+import { settOvenfra, type Markering } from '../markor/markering'
 
 /**
  * Den felles modellen for hierarkiske menyer (Issue #604, `docs/navigasjon.md`,
@@ -34,10 +35,13 @@ export interface Menypunkt {
   /** Det skjermlesere får i stedet for merket, som «12 stoffer». */
   merkeetikett?: string
   /**
-   * Noe nytt venter bak valget, med denne teksten: en prikk ved valget, ved
-   * valgene som fører ned til det, og på knappen som åpner menyen.
+   * Det som venter ved valget (`markor/markering.ts`): noe usett eller noe
+   * som krever oppfølging. Markeringene står med teksten sin under valget, med
+   * den kortere teksten (`over`) under valgene som fører ned til det, og som
+   * symboler på knappen som åpner menyen. Skjules valget, gjør markeringene
+   * det også.
    */
-  nytt?: string
+  markeringer?: readonly Markering[]
   /** Kort merknad til høyre om hvem valget er for, som «Systemarkitekt». */
   hint?: string
   /** En knapp ved siden av valget, som den som fjerner en favoritt. */
@@ -120,13 +124,29 @@ export function folgSti(rot: Menyniva, sti: readonly string[]): { niva: Menyniva
   return nivaene
 }
 
-/** Det nye som venter bak valget: dets eget og alt i undermenyene. */
-export function nyttUnder(punkt: Menypunkt): string[] {
-  return [...(punkt.nytt ? [punkt.nytt] : []), ...(punkt.undermeny ? nyttINiva(punkt.undermeny) : [])]
+/**
+ * Det som venter ved valget: dets egne markeringer med sin tekst, og alt i
+ * undermenyene med teksten for nivåene over (`settOvenfra`).
+ */
+export function markeringerVed(punkt: Menypunkt): Markering[] {
+  return [...(punkt.markeringer ?? []), ...(punkt.undermeny ? markeringerINiva(punkt.undermeny) : [])]
 }
 
-/** Alt nytt på nivået og under det, i rekkefølgen det står. */
-export const nyttINiva = (niva: Menyniva): string[] => punktene(niva).flatMap(nyttUnder)
+/** Alt som venter på nivået og under det, slik det står over nivået (på menyknappen og på «Tilbake»). */
+export const markeringerINiva = (niva: Menyniva): Markering[] => punktene(niva).flatMap((p) => markeringerVed(p).map(settOvenfra))
+
+/**
+ * Det som venter et annet sted enn på nivået stien fører til: på nivåene
+ * over, utenom valgene som fører hit, og ved disse valgene selv. Det står på
+ * «Tilbake», så brukeren ser at noe venter når menyen åpnes på et undernivå.
+ */
+export function markeringerUtenfor(rot: Menyniva, sti: readonly string[]): Markering[] {
+  const nivaene = folgSti(rot, sti)
+  return nivaene.slice(0, -1).flatMap(({ niva }, i) => {
+    const neste = nivaene[i + 1]!.punkt!
+    return punktene(niva).flatMap((p) => (p === neste ? (p.markeringer ?? []) : markeringerVed(p)).map(settOvenfra))
+  })
+}
 
 /** Om siden brukeren står på, ligger et sted under valget. */
 export function gjeldendeUnder(punkt: Menypunkt): boolean {

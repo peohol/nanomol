@@ -1,0 +1,12 @@
+{
+  "id": "20261205-165456-2a5f63",
+  "semver": "patch",
+  "opprettet": "2026-12-05T16:54:56Z",
+  "sammendrag": "Plan for navnebyttet til Nanomol skrevet inn i dokumentasjonen",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Dokumentasjonen har nå en kartlegging og en trinnvis plan for at OUSFAR skal hete Nanomol og flytte til nanomol.no."
+  ]
+}

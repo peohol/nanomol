@@ -19,8 +19,10 @@ import { sql } from '../src/drift/managementApi'
 
 let feilet = false
 for (const jobb of LAGRINGSJOBBER) {
+  let steg = 'Ryddingen'
   try {
     const [rydd] = await sql<Ryddesvar>(jobb.rydd, { skriver: true })
+    steg = 'Kontrollen'
     const [kontroll] = await sql<Kontrollsvar>(jobb.kontroll)
     if (!rydd || !kontroll) throw new Error('Databasen svarte uten rader.')
     const { ok, rapport } = vurderLagringstid(rydd, kontroll, jobb.navn, jobb.hva)
@@ -29,7 +31,7 @@ for (const jobb of LAGRINGSJOBBER) {
     if (!ok) feilet = true
   } catch (feil) {
     // Den neste ryddes likevel; kjøringen blir rød til slutt.
-    console.error(`Ryddingen (${jobb.navn}) feilet: ${feil instanceof Error ? feil.message : String(feil)}`)
+    console.error(`${steg} (${jobb.navn}) feilet: ${feil instanceof Error ? feil.message : String(feil)}`)
     feilet = true
   }
 }

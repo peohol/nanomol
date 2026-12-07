@@ -1,0 +1,16 @@
+{
+  "id": "20261206-061958-2cfe31",
+  "semver": "minor",
+  "opprettet": "2026-12-06T06:19:58Z",
+  "sammendrag": "«Hold meg innlogget» og innloggingssiden for engangskode",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Innloggingssiden har fått valget «Hold meg innlogget på denne enheten». Uten det avsluttes innloggingen når nettleseren eller appen lukkes, og senest etter tolv timer.",
+    "«Logg ut» logger bare ut på enheten du bruker.",
+    "Innlogging med en kode på e-post er klar, og tas i bruk når kontoene har fått e-postadresse."
+  ],
+  "utenVarsel": true
+}

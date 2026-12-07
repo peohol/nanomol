@@ -24,6 +24,7 @@ import { Kurateringsfane } from './Kurateringsfane'
 import { Registerhandlingskilde, useRegisterhandling } from './Registerhandling'
 import { Stoffkort } from './Stoffkort'
 import '../../styles/monograf-topp.css'
+import { useFanetittel } from '../../hooks/useFanetittel'
 
 export interface StoffregistersideProps {
   /** Tilbake til fortolkningen slik den sto. */
@@ -74,13 +75,7 @@ function Innhold({ onLukk, kuratering }: StoffregistersideProps) {
   const [fane, setFane] = useBevart<Fane>('fane', 'register')
   const overskrift = useId()
 
-  useEffect(() => {
-    const forrige = document.title
-    document.title = 'Stoffregister – OUSFAR'
-    return () => {
-      document.title = forrige
-    }
-  }, [])
+  useFanetittel('Stoffregister')
   // Siden begynner øverst, med fokus på tittelen, som en fagside.
   useEffect(() => {
     window.scrollTo({ top: 0 })

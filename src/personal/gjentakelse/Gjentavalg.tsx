@@ -10,13 +10,15 @@
  *
  * Utkastet tas vare på ved en oppdatering av appen (`useBevart`).
  */
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { addDays, formatDateNo } from '@delt/personal/dates'
 import { bareSiste, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, type Gjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Knapp } from '../kalender/deler'
+import { Datofelt } from '../Datofelt'
+import { Segmentvalg } from '../Segmentvalg'
 import { forhandsvalg, sammeRegel, utkastFra, vurder, type Gjentautkast } from './utkast'
 import './gjentakelse.css'
 
@@ -39,26 +41,26 @@ export function Gjentavalg({ start, utkast, onEndre }: { start: IsoDate; utkast:
   const dag = Number(start.slice(8, 10))
   return (
     <div className="gjenta">
-      <div className="gjenta__rad">
+      <div className="gjenta__rad gjenta__hver">
         <label className="gjenta__merke" htmlFor={`${id}-intervall`}>
           Gjentas hver
         </label>
         <input
           id={`${id}-intervall`}
           className="felt__inndata gjenta__tall"
+          data-sifre="2"
           inputMode="numeric"
           autoComplete="off"
           value={utkast.intervall}
           aria-label="Intervall"
-          onChange={(e) => endre({ intervall: e.target.value.replace(/[^\d]/g, '').slice(0, 2) })}
+          onChange={(e) => endre({ intervall: e.target.value.replace(/[^\d]/g, '').slice(0, String(GJENTAKELSE.intervall).length) })}
         />
-        <select className="felt__inndata" aria-label="Enhet" value={utkast.frekvens} onChange={(e) => endre({ frekvens: e.target.value as Gjentautkast['frekvens'] })}>
-          {FREKVENSER.map((f) => (
-            <option key={f.verdi} value={f.verdi}>
-              {flertall ? f.flere : f.en}
-            </option>
-          ))}
-        </select>
+        <Segmentvalg
+          etikett="Enhet"
+          valg={FREKVENSER.map((f) => ({ verdi: f.verdi, navn: flertall ? f.flere : f.en }))}
+          verdi={utkast.frekvens}
+          onVelg={(frekvens) => endre({ frekvens })}
+        />
       </div>
 
       {utkast.frekvens === 'uke' ? (
@@ -105,12 +107,17 @@ export function Gjentavalg({ start, utkast, onEndre }: { start: IsoDate; utkast:
           <input type="radio" name={`${id}-slutt`} checked={utkast.slutt === 'aldri'} onChange={() => endre({ slutt: 'aldri' })} />
           Aldri
         </label>
-        <label className="gjenta__valg">
-          <input type="radio" name={`${id}-slutt`} aria-label="Til og med en dato" checked={utkast.slutt === 'dato'} onChange={() => endre({ slutt: 'dato', sluttdato: utkast.sluttdato || addDays(start, 30) })} />
-          Til og med
+        <div className="gjenta__valg">
           <input
-            className="felt__inndata"
-            type="date"
+            id={`${id}-slutt-dato`}
+            type="radio"
+            name={`${id}-slutt`}
+            aria-label="Til og med en dato"
+            checked={utkast.slutt === 'dato'}
+            onChange={() => endre({ slutt: 'dato', sluttdato: utkast.sluttdato || addDays(start, 30) })}
+          />
+          <label htmlFor={`${id}-slutt-dato`}>Til og med</label>
+          <Datofelt
             aria-label="Sluttdato"
             min={start}
             max={GJENTAKELSE.siste}
@@ -118,21 +125,29 @@ export function Gjentavalg({ start, utkast, onEndre }: { start: IsoDate; utkast:
             value={utkast.sluttdato}
             onChange={(e) => endre({ sluttdato: e.target.value })}
           />
-        </label>
-        <label className="gjenta__valg">
-          <input type="radio" name={`${id}-slutt`} aria-label="Etter et antall ganger" checked={utkast.slutt === 'antall'} onChange={() => endre({ slutt: 'antall' })} />
-          Etter
+        </div>
+        <div className="gjenta__valg">
+          <input
+            id={`${id}-slutt-antall`}
+            type="radio"
+            name={`${id}-slutt`}
+            aria-label="Etter et antall ganger"
+            checked={utkast.slutt === 'antall'}
+            onChange={() => endre({ slutt: 'antall' })}
+          />
+          <label htmlFor={`${id}-slutt-antall`}>Etter</label>
           <input
             className="felt__inndata gjenta__tall"
+            data-sifre="3"
             inputMode="numeric"
             autoComplete="off"
             aria-label="Antall ganger"
             disabled={utkast.slutt !== 'antall'}
             value={utkast.antall}
-            onChange={(e) => endre({ antall: e.target.value.replace(/[^\d]/g, '').slice(0, 3) })}
+            onChange={(e) => endre({ antall: e.target.value.replace(/[^\d]/g, '').slice(0, String(GJENTAKELSE.antall).length) })}
           />
-          ganger
-        </label>
+          <span>ganger</span>
+        </div>
       </fieldset>
 
       <div className="gjenta__vurdering" aria-live="polite">
@@ -165,6 +180,23 @@ export interface GjentadialogProps {
   onLukk: () => void
 }
 
+/**
+ * Fokuset tilbake dit det sto da dialogen åpnet («Gjenta» i editoren eller
+ * «Gjenta …» i statusboblen). Dialogen fjernes i stedet for å lukkes, og da
+ * gir ikke nettleseren fokuset tilbake selv.
+ */
+function useFokusTilbake() {
+  // Tas ved første tegning, før laget selv flytter fokuset inn i dialogen.
+  const [fra] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null))
+  useEffect(() => {
+    return () => {
+      requestAnimationFrame(() => {
+        if (fra?.isConnected && !fra.closest('[inert]')) fra.focus()
+      })
+    }
+  }, [fra])
+}
+
 /** «Tilpasset gjentakelse»: regelen i detalj, lagres bare når den er gyldig. */
 export function Gjentadialog({ apen, navn, start, regel, onLagre, onLukk }: GjentadialogProps) {
   return apen ? <Dialoginnhold navn={navn} start={start} regel={regel} onLagre={onLagre} onLukk={onLukk} /> : null
@@ -172,6 +204,7 @@ export function Gjentadialog({ apen, navn, start, regel, onLagre, onLukk }: Gjen
 
 function Dialoginnhold({ navn, start, regel, onLagre, onLukk }: Omit<GjentadialogProps, 'apen'>) {
   const [utkast, settUtkast] = useBevart<Gjentautkast>(`gjenta/${navn}`, () => utkastFra(start, regel))
+  useFokusTilbake()
   const v = vurder(start, utkast)
   return (
     <Modallag
@@ -228,8 +261,10 @@ export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, 
         disabled={disabled}
         value={treff?.id ?? 'egen'}
         onChange={(e) => {
-          if (e.target.value === 'tilpasset') settTilpasset(true)
-          else onEndre(valg.find((v) => v.id === e.target.value)?.regel ?? null)
+          if (e.target.value !== 'tilpasset') return onEndre(valg.find((v) => v.id === e.target.value)?.regel ?? null)
+          // Listen står på regelen, ikke på «Tilpasset …», så den kan velges igjen etter at dialogen er avbrutt.
+          e.target.value = treff?.id ?? 'egen'
+          settTilpasset(true)
         }}
       >
         {valg.map((v) => (

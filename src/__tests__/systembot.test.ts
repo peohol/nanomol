@@ -63,8 +63,18 @@ afterAll(async () => {
   await basis.close()
 })
 
+/**
+ * Migrasjonen kjørte i produksjonen 3.12.2026, før vakten på auth.users (#731)
+ * kom. Vakten slipper bare gjennom en ny adresse databasen selv har slått på
+ * for kontoen; her slås den på for hele økten, slik det var den gang.
+ */
+async function utenEpostvakt(database: PGlite, bruker: string): Promise<void> {
+  await database.query(`select set_config('nanomol.epostendring', $1, false)`, [bruker])
+}
+
 beforeEach(async () => {
   db = (await basis.clone()) as PGlite
+  await utenEpostvakt(db, id.bot)
 })
 
 afterEach(async () => {
@@ -229,6 +239,7 @@ describe('personalkalenderen: piloten i OUS Klinisk farmakologi hadde alt knytte
     p = await byggPersonaldatabase()
     A = p.galleri.fagmiljo.A
     bot = await opprettBruker(p.db, { brukernavn: 'kuratortest', fornavn: 'Kurator', etternavn: 'Bot', rolle: 'user' })
+    await utenEpostvakt(p.db, bot)
     await p.somServer((tx) => tx.exec(migrasjon('personal_pilot_klinisk_farmakologi')))
     expect((await medarbeidere(A)).some((m) => m.bruker_id === bot)).toBe(true)
   }, 120_000)

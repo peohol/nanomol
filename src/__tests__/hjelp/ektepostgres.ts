@@ -31,7 +31,8 @@ export function psql(database: string, sql: string): string {
  * Lager databasen `navn` med hele databasestrukturen (`strukturskript()`).
  * Rollene er felles for hele serveren, så når flere testfiler bygger samtidig,
  * kan to `alter role ... set` i hver sin database støte sammen («tuple
- * concurrently updated»). Da lages databasen på nytt, høyst fem ganger; alle
+ * concurrently updated»), og to kan lage den samme rollen på en ny server
+ * (`pg_authid_rolname_index`). Da lages databasen på nytt, høyst fem ganger; alle
  * andre feil stopper med en gang.
  */
 export function lagStrukturdatabase(navn: string): void {
@@ -42,7 +43,7 @@ export function lagStrukturdatabase(navn: string): void {
       psql(navn, skript)
       return
     } catch (feil) {
-      if (forsok >= 5 || !/tuple concurrently updated/.test(String(feil))) throw feil
+      if (forsok >= 5 || !/tuple concurrently updated|pg_authid_rolname_index/.test(String(feil))) throw feil
       psql('postgres', `drop database if exists ${navn} with (force);`)
     }
   }
@@ -66,8 +67,9 @@ export class Okt {
   private utdata = ''
   private teller = 0
 
+  /** `database` er et navn på testserveren eller en hel adresse (det lokale testmiljøet). */
   constructor(database: string) {
-    this.prosess = spawn('psql', ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=0', url(database)])
+    this.prosess = spawn('psql', ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=0', database.includes('://') ? database : url(database)])
     this.prosess.stdout.on('data', (d: Buffer) => (this.utdata += d.toString()))
     this.prosess.stderr.on('data', () => undefined)
   }

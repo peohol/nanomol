@@ -5,6 +5,11 @@ gjøre skal endres. Den kliniske delen av appen berøres ikke av noe her.
 
 ## Kort fortalt
 
+> **Innlogging med engangskode på e-post er under innføring**
+> ([#731](https://github.com/peohol/nanomol/issues/731)). Utformingen,
+> modusene og overgangen står i [innlogging.md](innlogging.md). Teksten under
+> beskriver innloggingen med passord, som gjelder til modusen er `kode`.
+
 OUSFAR er lukket. Det finnes ingen registrering, ingen «glemt passord»-lenke
 og ingen e-post i det hele tatt. En systemarkitekt eller en lokal
 administrator oppretter kontoen direkte i fagmiljøet hen administrerer, og gir
@@ -222,9 +227,10 @@ innstillinger; se `docs/legemiddeldata.md`.
 ### Den første administratoren
 
 `npm run bootstrap:admin` oppretter den, idempotent. Den leser
-`BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD`, `SUPABASE_URL` og
-`SUPABASE_SECRET_KEY` fra miljøet. Finnes brukeren fra før, blir passordet
-stående urørt og skriptet sørger bare for at adminrollen er på plass. Rollen
+`BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_EMAIL` (eller
+`BOOTSTRAP_ADMIN_PASSWORD` for et prosjekt som fortsatt bruker passord),
+`SUPABASE_URL` og `SUPABASE_SECRET_KEY` fra miljøet. Finnes brukeren fra før,
+blir innloggingen stående urørt og skriptet sørger bare for at adminrollen er på plass. Rollen
 følges av lokal administratortildeling i brukerens primære fagmiljø, og i et
 prosjekt uten systemarkitekt blir kontoen den første
 (`docs/fagmiljoer.md`, «Myndighet over kontoer»).

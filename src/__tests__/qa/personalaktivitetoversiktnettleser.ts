@@ -1,0 +1,243 @@
+/**
+ * Nettleserkontrollen av Aktiviteter-fanen og forsidepanelene etter
+ * forbedringsrunden (#701, docs/personal-aktiviteter.md §10.2, A-AKT-UX-02 og
+ * del av A-AKT-UX-08) i det lokale testmiljøet (docs/qa-testmiljo.md), med
+ * bare syntetiske kontoer og de syntetiske medarbeiderne i Sandkasse, der
+ * funksjonen `personal-aktiviteter` står på `utprøving`. Kontrollen ser som
+ * Alma («Vis som»), siden aktivitetene i et testmiljø angår den som vises:
+ *
+ * - AO1 Mine på bred skjerm: kategoriene som segmenter med ikon, «Alle»
+ *   først og standardkategoriene i fast rekkefølge; et valg avgrenser lista;
+ *   piltastene flytter valget;
+ * - AO2 beskrivelsene: synlige som standard, «Vis mer» bare for den lange,
+ *   utvidelsen åpner ikke vinduet, «Vis mindre» kortet av igjen; tittelen
+ *   åpner vinduet, Escape lukker;
+ * - AO3 Administrer (uten «Vis som», som ikke arver administratorens
+ *   myndighet): beskrivelsen under tittelen i serien, med «Vis mer»;
+ * - AO4 forsiden: «Dagens aktiviteter» med høyst tre kompakte rader,
+ *   beskrivelsen i tre linjer og lenken med antallet som ikke vises;
+ * - AO5 større skrift og mørkt tema på bred skjerm: segmentene brytes uten
+ *   å kortes av, ingen sidelengs rulling;
+ * - AO6 smal berøringsskjerm i mørkt tema: segmentene brytes, trykkflatene
+ *   er minst 44 px, «Vis mer» med trykk, ingen sidelengs rulling i fanen
+ *   eller på forsiden.
+ *
+ * Aktivitetene kontrollen lager (titler som begynner med «QA »), og loggen
+ * for dem, fjernes før og etter.
+ *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalaktivitetoversiktnettleser.ts
+ */
+import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
+import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, type Side } from './personalhjelp'
+import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
+
+const s = await startLokalDatabase()
+const adminpassord = await sikreAdministrator(s)
+const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
+const sandkasse = sikreSandkasse(s, adminId)
+kjorMigrasjon(s, 'personal_gjentakelse_utproving')
+
+const { sql, tilKalenderen, visSomKollega, avsluttVisSom } = kalenderhjelp(s, sandkasse, () => miljo.url)
+
+const I_DAG = todayIn('Europe/Oslo')
+const TIR = addDays(startOfWeek(addDays(I_DAG, 7)), 1)
+const ALMA = 'Alma Berg'
+const LANG = Array.from({ length: 8 }, (_, i) => `Punkt ${i + 1} på dagsordenen for fagmøtet.`).join('\n')
+const LANG_LINJE = 'Informasjon om ventilasjonsarbeidet i laboratoriet. '.repeat(10).trim()
+
+const bryter = () => lokalSql(s, `select tilstand from public.funksjonsbrytere where funksjon = 'personal-aktiviteter' and fagmiljo_id = '${sandkasse}'`)
+
+function rydd() {
+  sql(
+    `set local personal.rydder_aktiviteter = 'ja';
+     delete from personal.aktivitetslogg where fagmiljo_id = '${sandkasse}' and rot in (select rot from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel like 'QA %');
+     delete from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel like 'QA %'`,
+  )
+  glemVisSom(s, adminId)
+}
+
+/** En aktivitet laget av den syntetiske administratoren gjennom det samme kallet som appen bruker. */
+function opprett(a: Record<string, unknown>) {
+  const aktivitet = { kategori: 'mote', beskrivelse: null, start: I_DAG, dager: 1, fra: null, til: null, regel: null, malgruppe: { type: 'alle' }, ...a }
+  lokalSql(
+    s,
+    `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true);
+     select set_config('request.jwt.claims', '{"sub":"${adminId}","role":"authenticated"}', true);
+     select public.personal_opprett_aktivitet('${sandkasse}', $j$${JSON.stringify(aktivitet)}$j$::jsonb); commit;`,
+  )
+}
+
+rydd()
+const FOR = bryter()
+krev(FOR === 'utprøving' || FOR === 'på', `funksjonen står på «${FOR}» i Sandkasse`)
+opprett({ tittel: 'QA Fagmøte', beskrivelse: LANG, start: TIR, fra: 9 * 60, til: 10 * 60, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall: 6 } } })
+opprett({ tittel: 'QA Sommerfest', kategori: 'sosialt', beskrivelse: 'Grilling i bakgården.\nTa med drikke.' })
+opprett({ tittel: 'QA Påminnelse', kategori: 'paaminnelse', fra: 14 * 60, til: 14 * 60 + 15 })
+opprett({ tittel: 'QA Ventilasjon', kategori: 'informasjon', beskrivelse: LANG_LINJE, fra: 7 * 60, til: 8 * 60 })
+opprett({ tittel: 'QA Seminar med en svært lang tittel som må brytes på smale skjermer', beskrivelse: 'Rom 3.', dager: 3, fra: 8 * 60, til: 15 * 60 })
+logg(`Sandkasse ${sandkasse}, i dag ${I_DAG}, fagmøtet fra ${TIR}`)
+
+/** Siden ruller ikke sidelengs. */
+async function utenSidelengs(side: Side, hvor: string) {
+  const m: { side: number; bredde: number } = await side.evaluate(() => ({ side: document.documentElement.scrollWidth, bredde: window.innerWidth }))
+  krev(m.side <= m.bredde, `${hvor}: siden ruller sidelengs (${m.side} > ${m.bredde})`)
+}
+const kategorivalg = (side: Side) => side.getByRole('radiogroup', { name: 'Vis kategori' })
+/** Raden med tittelen, i hele siden eller innenfor et panel (`i`). */
+const oppforing = (side: Side, tittel: string, i: Side = side) =>
+  i.locator('.aktivitetsoppforing', { has: side.locator('.aktivitetsrad__tittel', { hasText: tittel }) }).first()
+
+/** Til fanen; med `vent` til Mine viser aktivitetene (som Alma). */
+async function tilFanen(side: Side, vent = true) {
+  await side.goto(`${miljo.url}/#/kalender/aktiviteter`)
+  await innen(15_000, 'fanen', () => side.getByRole('tab', { name: 'Mine' }).isVisible())
+  if (vent) await innen(15_000, 'Mine', () => oppforing(side, 'QA Fagmøte').isVisible())
+}
+
+const miljo = await apneTestmiljo()
+try {
+  const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 } })
+  const konsoll: string[] = []
+  admin.on('pageerror', (e: Error) => konsoll.push(e.message))
+  admin.on('console', (m: Side) => {
+    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) konsoll.push(m.text().slice(0, 500))
+  })
+  await admin.goto(`${miljo.url}/#/`)
+  await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+  if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
+  await tilKalenderen(admin)
+  await visSomKollega(admin, ALMA)
+
+  await punkt('AO1 Mine: kategoriene som segmenter med ikon, valget avgrenser, piltastene flytter valget', async () => {
+    await tilFanen(admin)
+    const valg = kategorivalg(admin)
+    const navn = (await valg.locator('label').allInnerTexts()).map((t: string) => t.trim())
+    krev(navn.join('|') === 'Alle|Møter|Sosialt|Påminnelser|Informasjon', `segmentene: ${navn.join(', ')}`)
+    krev((await valg.locator('label svg, label .kikon').count()) >= 5, 'ikonene i segmentene')
+    await bilde(admin, 'ao1-mine-lyst')
+    await valg.getByRole('radio', { name: 'Sosialt' }).check()
+    await innen(5_000, 'bare sosialt', async () => (await admin.locator('.aktivitetsoppforing').count()) === 1)
+    krev(await oppforing(admin, 'QA Sommerfest').isVisible(), 'sommerfesten står')
+    await bilde(admin, 'ao1-sosialt')
+    // Fra «Sosialt» flytter pil til høyre til «Påminnelser».
+    await valg.getByRole('radio', { name: 'Sosialt' }).focus()
+    await admin.keyboard.press('ArrowRight')
+    await innen(5_000, 'påminnelsene', () => valg.getByRole('radio', { name: 'Påminnelser' }).isChecked())
+    krev(await oppforing(admin, 'QA Påminnelse').isVisible(), 'påminnelsen står')
+    await valg.getByRole('radio', { name: 'Alle' }).check()
+    await innen(5_000, 'alle igjen', () => oppforing(admin, 'QA Fagmøte').isVisible())
+    return `${await admin.locator('.aktivitetsoppforing').count()} rader med Alle`
+  })
+
+  await punkt('AO2 beskrivelsene: synlige, «Vis mer» bare for den lange, utvidelsen åpner ikke vinduet; tittelen gjør', async () => {
+    const mote = oppforing(admin, 'QA Fagmøte')
+    const kort = oppforing(admin, 'QA Sommerfest')
+    krev(await kort.getByText('Grilling i bakgården.').isVisible(), 'den korte beskrivelsen står')
+    krev((await kort.getByRole('button', { name: 'Vis mer' }).count()) === 0, '«Vis mer» ved den korte')
+    krev((await oppforing(admin, 'QA Påminnelse').locator('.aktivitetsbeskrivelse').count()) === 0, 'tom beskrivelse tar plass')
+    const tekst = mote.locator('.aktivitetsbeskrivelse__tekst')
+    const lav: number = await tekst.evaluate((el: HTMLElement) => el.getBoundingClientRect().height)
+    await mote.getByRole('button', { name: 'Vis mer' }).click()
+    krev((await admin.getByRole('dialog').count()) === 0, '«Vis mer» åpnet vinduet')
+    const hoy: number = await tekst.evaluate((el: HTMLElement) => el.getBoundingClientRect().height)
+    krev(hoy > lav * 1.4, `utvidet: ${lav} → ${hoy}`)
+    krev((await mote.getByRole('button', { name: 'Vis mindre' }).getAttribute('aria-expanded')) === 'true', 'aria-expanded')
+    await bilde(admin, 'ao2-utvidet')
+    await mote.getByRole('button', { name: 'Vis mindre' }).click()
+    await innen(5_000, 'kortet av igjen', async () => (await tekst.evaluate((el: HTMLElement) => el.getBoundingClientRect().height)) < hoy)
+    await mote.locator('.aktivitetsrad').click()
+    await innen(10_000, 'vinduet', () => admin.getByRole('dialog').first().isVisible())
+    await admin.keyboard.press('Escape')
+    await innen(5_000, 'lukket', async () => (await admin.getByRole('dialog').count()) === 0)
+    return `fem linjer ${Math.round(lav)} px, hele ${Math.round(hoy)} px`
+  })
+
+  await punkt('AO3 Administrer: beskrivelsen står under tittelen i serien', async () => {
+    // Aktivitetene er laget av qa-admin selv, ikke «som» Alma, og «Vis som» arver ikke administratorens
+    // myndighet (§10.1): «Administrer» ses derfor uten «Vis som», og «Vis som» Alma igjen etterpå.
+    await tilKalenderen(admin)
+    await avsluttVisSom(admin)
+    await tilFanen(admin, false)
+    await admin.getByRole('tab', { name: 'Administrer' }).click()
+    const serie = admin.locator('.aktivitetsserie', { hasText: 'QA Fagmøte' })
+    await innen(15_000, 'serien', () => serie.isVisible())
+    krev(await serie.locator('.aktivitetsserie__beskrivelse').getByText(/^Punkt 1/).isVisible(), 'beskrivelsen i serien')
+    krev(await serie.getByRole('button', { name: 'Vis mer' }).isVisible(), '«Vis mer» i serien')
+    await bilde(admin, 'ao3-administrer')
+    await admin.getByRole('tab', { name: 'Mine' }).click()
+    await tilKalenderen(admin)
+    await visSomKollega(admin, ALMA)
+  })
+
+  await punkt('AO4 forsiden: høyst tre kompakte rader, beskrivelsen i tre linjer og lenken med antallet', async () => {
+    await admin.goto(`${miljo.url}/#/`)
+    const panel = admin.getByRole('region', { name: 'Dagens aktiviteter' })
+    await innen(20_000, 'panelet', async () => (await panel.locator('.aktivitetsoppforing').count()) > 0)
+    const rader = await panel.locator('.aktivitetsoppforing').count()
+    krev(rader === 3, `${rader} rader`)
+    const lenke = panel.getByRole('link', { name: /^Alle aktiviteter \(1 til i dag\)/ })
+    krev(await lenke.isVisible(), 'lenken med antallet')
+    const info = oppforing(admin, 'QA Ventilasjon', panel)
+    krev((await info.locator('.aktivitetsbeskrivelse__tekst').getAttribute('style'))?.includes('--linjer: 3'), 'tre linjer i panelet')
+    await info.getByRole('button', { name: 'Vis mer' }).click()
+    krev((await admin.getByRole('dialog').count()) === 0, '«Vis mer» åpnet vinduet')
+    await bilde(admin, 'ao4-forsiden-lyst')
+    await info.getByRole('button', { name: 'Vis mindre' }).click()
+    await oppforing(admin, 'QA Sommerfest', panel).locator('.aktivitetsrad').click()
+    await innen(10_000, 'vinduet', () => admin.getByRole('dialog').first().isVisible())
+    await admin.keyboard.press('Escape')
+  })
+
+  await punkt('AO5 større skrift og mørkt tema: segmentene brytes uten å kortes av, ingen sidelengs rulling', async () => {
+    await admin.emulateMedia({ colorScheme: 'dark' })
+    await admin.setViewportSize({ width: 1024, height: 900 })
+    await tilFanen(admin)
+    await admin.evaluate(() => {
+      document.documentElement.style.fontSize = '150%'
+    })
+    const valg = kategorivalg(admin)
+    const avkortet: number = await valg.locator('.segmentvalg__navn').evaluateAll((l: HTMLElement[]) => l.filter((el) => el.scrollWidth > el.clientWidth + 1).length)
+    krev(avkortet === 0, `${avkortet} segmenter kortet av`)
+    await utenSidelengs(admin, 'fanen med større skrift')
+    await bilde(admin, 'ao5-stor-skrift-morkt')
+    await admin.goto(`${miljo.url}/#/`)
+    await innen(20_000, 'panelet', async () => (await admin.getByRole('region', { name: 'Dagens aktiviteter' }).locator('.aktivitetsoppforing').count()) > 0)
+    await admin.evaluate(() => {
+      document.documentElement.style.fontSize = ''
+    })
+    await bilde(admin, 'ao5-forsiden-morkt')
+    await admin.emulateMedia({ colorScheme: 'light' })
+    await admin.setViewportSize({ width: 1440, height: 900 })
+  })
+
+  await punkt('AO6 smal berøringsskjerm i mørkt tema: brutte segmenter, store trykkflater, ingen sidelengs rulling', async () => {
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    try {
+      await mobil.emulateMedia({ colorScheme: 'dark' })
+      await tilKalenderen(mobil)
+      await tilFanen(mobil)
+      const hoyder: number[] = await kategorivalg(mobil).locator('.segmentvalg__valg').evaluateAll((l: HTMLElement[]) => l.map((el) => el.getBoundingClientRect().height))
+      krev(Math.min(...hoyder) >= 44, `trykkflatene: ${hoyder.join(', ')}`)
+      await utenSidelengs(mobil, 'fanen på mobil')
+      await bilde(mobil, 'ao6-mine-mobil-morkt')
+      await oppforing(mobil, 'QA Fagmøte').getByRole('button', { name: 'Vis mer' }).tap()
+      krev((await mobil.getByRole('dialog').count()) === 0, '«Vis mer» åpnet vinduet')
+      await mobil.goto(`${miljo.url}/#/`)
+      const panel = mobil.getByRole('region', { name: 'Dagens aktiviteter' })
+      await innen(20_000, 'panelet', async () => (await panel.locator('.aktivitetsoppforing').count()) > 0)
+      await panel.scrollIntoViewIfNeeded()
+      await utenSidelengs(mobil, 'forsiden på mobil')
+      await bilde(mobil, 'ao6-forsiden-mobil-morkt')
+      return `segmentene ${Math.round(Math.min(...hoyder))}–${Math.round(Math.max(...hoyder))} px høye`
+    } finally {
+      await mobil.context().close()
+    }
+  })
+
+  krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+} finally {
+  rydd()
+  await miljo.avslutt()
+  rapport()
+}

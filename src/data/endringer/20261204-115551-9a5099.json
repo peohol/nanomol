@@ -1,0 +1,14 @@
+{
+  "id": "20261204-115551-9a5099",
+  "semver": "minor",
+  "opprettet": "2026-12-04T11:55:51Z",
+  "sammendrag": "Panelene i «Tilpass forsiden» kan flyttes med dra og slipp",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "gjelder": ["forside"],
+  "punkter": [
+    "Hvert panel i «Tilpass forsiden» har et ⋮-håndtak til venstre. Dra i det for å flytte panelet opp eller ned; en stiplet plass viser hvor det havner når du slipper.",
+    "Panelet følger bare bevegelsen opp og ned, og blir værende inne i vinduet selv om du drar langt utenfor.",
+    "Opp- og ned-knappene virker som før, og med tastaturet kan du løfte en rad med mellomrom, flytte den med piltastene og slippe med mellomrom."
+  ]
+}

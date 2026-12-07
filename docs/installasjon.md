@@ -1,6 +1,6 @@
 # Installasjon som app
 
-OUSFAR kan legges på Hjem-skjermen og åpnes som en egen app, uten
+Nanomol kan legges på Hjem-skjermen og åpnes som en egen app, uten
 nettleserens adresselinje. På iPhone og iPad er det også det som gir varsler
 (`docs/chatvarsler.md`). Testene for reglene under står i
 `src/__tests__/installasjon.test.ts`.
@@ -22,6 +22,25 @@ nettleserens adresselinje. På iPhone og iPad er det også det som gir varsler
 - Tjenestearbeideren (`public/chatvarsler.js`) er bare for varslene. Chrome
   krever ingen tjenestearbeider for å installere, og den registreres bare
   når brukeren slår på varsler.
+
+## To adresser
+
+Nanomol kan åpnes på to adresser, med de samme dataene, den samme
+innloggingen og de samme tilgangene:
+
+- `https://nanomol.no`, som er hovedadressen;
+- `https://ousfar.vercel.app`, den gamle adressen, som fortsatt virker fullt
+  ut. Nye domener blir ofte sperret en tid i sykehusenes nett, så på
+  OUS-PC-ene er det denne som virker til `nanomol.no` er åpnet der.
+
+Ingen av adressene sender deg videre til den andre, og lenker du kopierer i
+appen, bruker adressen du er på. En installert app hører til adressen den ble
+installert fra, og fortsetter å virke der, også med varsler; du trenger ikke
+installere på nytt. Vil du bytte adresse på en enhet: slå av varsler i den
+gamle appen («Varsler på denne enheten», bjella → ⚙), installer fra den nye
+adressen, logg inn og slå på varsler der. Slår du ikke av først, kan
+varslene komme to ganger.
+Bakgrunnen står i `docs/nanomol-navnebytte.md` (§9).
 
 ## Android: nettleserlinjen etter installasjon (Issue #673)
 
@@ -73,12 +92,13 @@ manifestlenken i siden ved oppstart og i siden hentet på nytt fra serveren.
 ### Når appen likevel åpnes med nettleserlinjen
 
 1. Slå av reklameblokkere og andre apper som filtrerer nettsider (som
-   AdGuard), eller unnta `ousfar.vercel.app` i dem.
-2. Avinstaller OUSFAR: hold fingeren på ikonet og velg «Avinstaller».
+   AdGuard), eller unnta adressen du bruker (`nanomol.no` eller
+   `ousfar.vercel.app`) i dem.
+2. Avinstaller appen: hold fingeren på ikonet og velg «Avinstaller».
 3. I Chrome: ⋮ → «Logg» → «Slett nettlesingsdata», tidsrom «Hele tiden»,
    bare «Bufrede bilder og filer» (da blir man ikke logget ut).
-4. Åpne `ousfar.vercel.app` i Chrome og installer fra Chromes meny
+4. Åpne adressen du bruker i Chrome og installer fra Chromes meny
    («Legg til på startsiden» → «Installer»).
-5. Åpne OUSFAR fra Hjem-skjermen. I `chrome://webapks` skal «Manifest URL»
+5. Åpne Nanomol fra Hjem-skjermen. I `chrome://webapks` skal «Manifest URL»
    være satt og «Display Mode» være `standalone`. Reklameblokkeren kan slås
    på igjen.

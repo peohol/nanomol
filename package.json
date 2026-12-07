@@ -20,6 +20,7 @@
     "verktoy:regler": "vite-node scripts/verktoy-regler.ts --",
     "legemiddeldata:vakt": "vite-node scripts/legemiddeldata-vakt.ts --",
     "db:maling": "vite-node scripts/db-maling.ts --",
+    "auth:innstillinger": "vite-node scripts/auth-innstillinger.ts --",
     "gruppechat:lagringstid": "vite-node scripts/gruppechat-lagringstid.ts",
     "sikkerhetskopi": "vite-node scripts/sikkerhetskopi.ts --",
     "sikkerhetskopi:prove": "vite-node scripts/sikkerhetskopi-prove.ts",

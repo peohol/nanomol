@@ -31,8 +31,12 @@ const MELDING = 'ousfar-chatvarsel-apne'
 
 const ikon = new URL('ikon-192.png', self.registration.scope).href
 
-/** Det varselet alltid viser (`FAST_VARSEL` i `_delt/enhetsvarsel.ts`). */
-const TITTEL = 'OUSFAR'
+/**
+ * Det varselet alltid viser (`FAST_VARSEL` i `_delt/enhetsvarsel.ts`). Tittelen
+ * er appnavnet (`_delt/identitet.ts`); en test holder dem like. Merket er en
+ * intern nøkkel og har det gamle navnet.
+ */
+const TITTEL = 'Nanomol'
 const TEKST = 'Du har et nytt varsel'
 const MERKE = 'ousfar'
 

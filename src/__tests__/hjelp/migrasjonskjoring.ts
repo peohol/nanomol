@@ -33,6 +33,16 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     if not exists (select from pg_roles where rolname = 'anon') then create role anon nologin noinherit; end if;
     if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated nologin noinherit; end if;
     if not exists (select from pg_roles where rolname = 'service_role') then create role service_role nologin noinherit bypassrls; end if;
+    -- Rollen Supabase Auth kjører som, også når den kaller kroken før hvert
+    -- tilgangstoken (20261206063000_innlogging_med_kode.sql).
+    if not exists (select from pg_roles where rolname = 'supabase_auth_admin') then create role supabase_auth_admin nologin noinherit; end if;
+    -- Den skrivebeskyttede spørringen i Management API (\`read_only: true\`,
+    -- MCP-ens execute_sql): leser alle tabeller, men kjører ikke funksjoner
+    -- den ikke har fått \`EXECUTE\` på.
+    if not exists (select from pg_roles where rolname = 'supabase_read_only_user') then
+      create role supabase_read_only_user nologin bypassrls;
+      grant pg_read_all_data to supabase_read_only_user;
+    end if;
   end $$;
 
   grant usage on schema public to anon, authenticated, service_role;
@@ -48,13 +58,48 @@ const SUPABASE_GRUNNLAG = /* sql */ `
   grant usage on schema auth to anon, authenticated, service_role;
   -- Bare kolonnene og tabellene migrasjonene bruker: sperren (P3) og øktene
   -- den sletter, og adressen og identiteten et nytt brukernavn gir
-  -- (20261203131900_systembot.sql), med de samme typene som i Supabase Auth.
+  -- (20261203131900_systembot.sql), og adressen som venter på bekreftelse
+  -- (20261206063000_innlogging_med_kode.sql) med kodene som trekkes tilbake
+  -- når den endres, med de samme typene som i
+  -- Supabase Auth.
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
-    email text,
+    email varchar(255),
+    email_change varchar(255) default '',
+    email_confirmed_at timestamptz,
     banned_until timestamptz,
-    encrypted_password text,
-    updated_at timestamptz
+    encrypted_password varchar(255),
+    updated_at timestamptz,
+    confirmation_token varchar(255) default '',
+    confirmation_sent_at timestamptz,
+    recovery_token varchar(255) default '',
+    recovery_sent_at timestamptz,
+    email_change_token_current varchar(255) default '',
+    email_change_token_new varchar(255) default '',
+    email_change_sent_at timestamptz,
+    email_change_confirm_status smallint default 0,
+    phone_change text default '',
+    phone_change_token varchar(255) default '',
+    phone_change_sent_at timestamptz,
+    reauthentication_token varchar(255) default '',
+    reauthentication_sent_at timestamptz
+  );
+  -- Kodene som venter (\`ClearAllOneTimeTokensForUser\` i Supabase Auth).
+  create table auth.one_time_tokens (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    token_type text not null,
+    token_hash text not null,
+    relates_to text not null,
+    created_at timestamp not null default now(),
+    updated_at timestamp not null default now()
+  );
+  -- Påbegynte PKCE-innlogginger.
+  create table auth.flow_state (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid,
+    authentication_method text not null default 'magiclink',
+    created_at timestamptz default now()
   );
   create table auth.identities (
     id uuid primary key default gen_random_uuid(),
@@ -65,12 +110,46 @@ const SUPABASE_GRUNNLAG = /* sql */ `
     email text generated always as (lower(identity_data ->> 'email')) stored,
     updated_at timestamptz
   );
-  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade);
+  create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade, not_after timestamptz);
   create table auth.refresh_tokens (
     id bigserial primary key,
     token varchar(255),
     user_id varchar(255),
     session_id uuid references auth.sessions (id) on delete cascade
+  );
+  create table auth.mfa_amr_claims (
+    id uuid primary key,
+    session_id uuid not null references auth.sessions (id) on delete cascade,
+    created_at timestamptz not null,
+    updated_at timestamptz not null,
+    authentication_method text not null
+  );
+  -- Tilgangsnøklene (passkeys) og utfordringene til dem, som i Supabase Auth
+  -- (20260302000000_add_passkeys): vaktene og loggen i
+  -- 20261206190000_tilgangsnokler.sql står på dem.
+  create table auth.webauthn_challenges (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid references auth.users (id) on delete cascade,
+    challenge_type text not null,
+    session_data jsonb not null default '{}',
+    created_at timestamptz not null default now(),
+    expires_at timestamptz not null default now() + interval '5 minutes'
+  );
+  create table auth.webauthn_credentials (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    credential_id bytea not null unique default decode(md5(random()::text), 'hex'),
+    public_key bytea not null default '\\x00',
+    attestation_type text not null default 'none',
+    aaguid uuid,
+    sign_count bigint not null default 0,
+    transports jsonb not null default '[]',
+    backup_eligible boolean not null default false,
+    backed_up boolean not null default false,
+    friendly_name text not null default '',
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    last_used_at timestamptz
   );
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', '')::uuid
@@ -123,7 +202,7 @@ const SUPABASE_GRUNNLAG = /* sql */ `
  * kjører den selv (`fagmiljoer.test.ts`). Det samme gjelder fagmiljøet
  * Sandkasse, med de to som administratorer (`sandkasse.test.ts`).
  */
-const BARE_I_PRODUKSJON = /_(oppgaver_utfort_1_56_0|koble_infosider_til_fest_virkestoff|fagmiljoer_tilbakefylling|sandkasse|personal_pilot_klinisk_farmakologi|systembot)\.sql$/
+const BARE_I_PRODUKSJON = /_(oppgaver_utfort_1_56_0|koble_infosider_til_fest_virkestoff|fagmiljoer_tilbakefylling|sandkasse|personal_pilot_klinisk_farmakologi|personal_pilot_aktiviteter|systembot|ous_adresser)\.sql$/
 
 /**
  * Det testdatabasen får i stedet for en migrasjon som bare kjøres i

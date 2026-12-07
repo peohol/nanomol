@@ -315,7 +315,7 @@ try {
     await meny.getByRole('link', { name: 'Kalender' }).click()
     await innen(10_000, 'siden Kalender', async () => (await admin.getByRole('heading', { level: 1, name: 'Kalender' }).count()) > 0)
     const t: { hash: string; tittel: string } = await admin.evaluate(() => ({ hash: location.hash, tittel: document.title }))
-    krev(t.hash === '#/kalender' && t.tittel === 'Kalender – OUSFAR', JSON.stringify(t))
+    krev(t.hash === '#/kalender' && t.tittel === 'Kalender – Nanomol', JSON.stringify(t))
     // Fagmiljøet står i toppmenyen, ikke over kalenderen (#667).
     krev((await arbeidsfagmiljoet(admin)) === SANDKASSE, `toppmenyen: ${await arbeidsfagmiljoet(admin)}`)
     krev(!(await admin.locator('.personalside .gruppeside__hode').innerText()).includes(SANDKASSE), 'fagmiljøet står over kalenderen')

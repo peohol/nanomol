@@ -23,24 +23,20 @@
  *   og ingenting av det som ble vist før, og rettighetene hentes på nytt.
  */
 import { useCallback, useEffect, useMemo } from 'react'
-import { aktivitetstid, type Aktivitetsadministrasjon, type Aktivitetsforekomst, type Aktivitetsserie } from '@delt/personal/aktiviteter'
+import { type Aktivitetsadministrasjon, type Aktivitetsforekomst, type Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { beskrivGjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
-import { Button } from '../../components/Button'
 import { useProfil } from '../../auth/okt'
 import { Modallag } from '../../components/Modallag'
 import { useHenting } from '../../hooks/useHenting'
 import type { Personalgrunnlag } from '../grunnlag'
-import { KIkon } from '../kalender/deler'
-import { dato } from '../kalender/visning'
-import { erMedFremover, lesMedarbeidergrunnlag } from '../medarbeidere/modell'
 import { AktivitetFinnesIkke, erNektet, hentAdministrasjon, hentAktiviteter } from './api'
 import type { Utfort } from './angring'
 import { Aktivitetsredigering } from './Aktivitetsredigering'
 import { forekomsterI } from './modell'
 import { useAktivitetsklokke, useBortfalt } from './hent'
-import type { Malgruppeperson } from './Malgruppevalg'
-import { kategoriikon } from './visning'
+import { Aktivitetsdetalj } from './Aktivitetsdetalj'
+import { malgruppegrunnlag } from './Malgruppevalg'
 
 /** En ny aktivitet fra en dato, eller forekomsten med identiteten `id` (`<rot>:<opprinnelig>`) som har datoen `dato`. */
 export type Aktivitetsvalg = { slag: 'ny'; dato: IsoDate } | { slag: 'forekomst'; id: string; dato: IsoDate }
@@ -63,12 +59,8 @@ export function delerAv(id: string): { rot: string; opprinnelig: IsoDate } {
 export const raden = (serier: readonly Aktivitetsserie[], rot: string, opprinnelig: IsoDate, dato: IsoDate): Aktivitetsserie | undefined =>
   serier.find((s) => s.rot === rot && forekomsterI(s, dato, dato).some((f) => f.opprinnelig === opprinnelig))
 
-/** Stillingene og personene målgruppen kan velges blant: medarbeiderne som er med fremover. */
-export function malgruppegrunnlag(grunnlag: Personalgrunnlag) {
-  const g = lesMedarbeidergrunnlag(grunnlag)
-  const personer: Malgruppeperson[] = g.medarbeidere.filter((m) => erMedFremover(m, g.iDag)).map((m) => ({ id: m.id, navn: m.navn }))
-  return { iDag: g.iDag, stillinger: g.stillinger, personer }
-}
+// Grunnlaget for målgruppen hører til målgruppevalget (§10.7); eksportert her også for dem som har hentet det herfra.
+export { malgruppegrunnlag }
 
 interface Vinduprops {
   fagmiljo: string
@@ -151,8 +143,7 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
       maal={serie ? { slag: 'forekomst', serie, opprinnelig } : { slag: 'ny', dato: valg.dato < adm.i_dag ? adm.i_dag : valg.dato }}
       iDag={adm.i_dag}
       kategorier={adm.kategorier}
-      stillinger={mal.stillinger}
-      personer={mal.personer}
+      malgrupper={mal}
       onEndret={endret}
       onUtfort={onUtfort}
       onLukk={onLukk}
@@ -171,42 +162,7 @@ function radenFor({ forekomst: f, adm }: Oppslag, rot: string, opprinnelig: IsoD
   return f.kan_endre ? adm.serier.find((s) => s.id === f.serie && raden([s], rot, opprinnelig, dato)) : undefined
 }
 
-/** En forekomst den innloggede ser, men ikke kan endre. */
-export function Aktivitetsdetalj({ forekomst: f, onLukk }: { forekomst: Aktivitetsforekomst; onLukk: () => void }) {
-  return (
-    <Modallag
-      apen
-      tittel={f.tittel}
-      ikon="kalender"
-      meta={f.kategori.navn}
-      onLukk={onLukk}
-      fot={
-        <Button variant="subtle" onClick={onLukk}>
-          Lukk
-        </Button>
-      }
-    >
-      <dl className="aktivitet__detalj">
-        <dt>
-          <KIkon navn={kategoriikon(f.kategori)} storrelse="ui" />
-          <span className="kun-skjermleser">Når</span>
-        </dt>
-        <dd>
-          {f.dato === f.sluttdato ? dato.langAar(f.dato) : `${dato.langAar(f.dato)} – ${dato.langAar(f.sluttdato)}`}, {aktivitetstid(f).toLowerCase()}
-        </dd>
-        {f.gjentas && (
-          <>
-            <dt className="kun-skjermleser">Gjentas</dt>
-            <dd>{f.endret ? 'Del av en serie, endret for denne datoen' : 'Del av en serie'}</dd>
-          </>
-        )}
-        <dt className="kun-skjermleser">Gjelder</dt>
-        <dd>{f.omfang.navn}</dd>
-      </dl>
-      {f.beskrivelse && <p className="aktivitet__beskrivelse">{f.beskrivelse}</p>}
-    </Modallag>
-  )
-}
+export { Aktivitetsdetalj }
 
 /** «Hver uke på tirsdag» for en serie, eller ingenting for en enkelt aktivitet. */
 export const serietekst = (start: IsoDate, regel: Parameters<typeof beskrivGjentakelse>[1] | null): string | null => (regel ? beskrivGjentakelse(start, regel) : null)
