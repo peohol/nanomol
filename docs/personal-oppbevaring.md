@@ -73,11 +73,6 @@ deltransaksjon som rulles tilbake til slutt (`begin … exception`), og gir
 antallene den ville slettet. Tørrkjøringen bruker altså den samme koden som
 slettingen.
 
-Loggene kan ikke endres eller slettes av andre. Som i `rydd_aktiviteter`
-(`personal.rydder_aktiviteter`) slipper utløserne gjennom en sletting bare når
-ryddefunksjonen har satt et flagg for transaksjonen; flagget gjøres felles for
-Personal (`personal.rydder`), og det gamle navnet brukes ikke lenger.
-
 **Kalenderen, det nye:**
 
 | Tabell | Slettes | Grense |
@@ -91,18 +86,75 @@ Personal (`personal.rydder`), og det gamle navnet brukes ikke lenger.
 | `kvalifikasjoner` | Sluttet før grensen | 24 mnd |
 | `medarbeiderperioder` og `tidligere_stillinger` | Sluttet før grensen | 24 mnd |
 | `vaktandeler` | Hele raden når medarbeiderens siste medlemsperiode sluttet før grensen; ellers delene av planen som var avløst eller sluttet før grensen (den som gjaldt ved grensen, står bare så lenge medarbeideren har en medlemsperiode innenfor oppbevaringstiden) | 24 mnd |
-| `medarbeidere` | En medarbeider som sluttet før grensen og som ingenting lenger peker på («Tidligere medarbeider» etter B9 og gamle avsluttede medlemskap) | 24 mnd |
+| `medarbeidere` | En medarbeider som sluttet før grensen og som ingenting lenger peker på («Tidligere medarbeider» etter B9 og gamle avsluttede medlemskap), med pekeren i `vis_som` | 24 mnd |
+| Hvem som lagret eller endret (`oppsett.lagret_av`, `kladder.opprettet_av` og `endret_av`) | Nulles når tidspunktet er før logggrensen; selve regelversjonen og kladden står | 12 mnd (avklaring 3, §6) |
 
-Rekkefølgen følger fremmednøklene: loggene først, så registreringene,
-periodene og til slutt medarbeiderne. Låsene tas i den rekkefølgen kommandoene
-bruker (personal-database.md), så ryddingen aldri vranglåser med en
-planlegger. Den rører ingenting fra grensen og fremover: fordelingen ser 365
-dager bakover og «År»-visningen ett år, så de regnes som før.
+**Rekkefølgen:** registreringene (`oppforinger`, `dager`, `kladdceller`)
+først, så gjentakelsene og aktivitetene (de to funksjonene som finnes),
+periodene, kvalifikasjonene og vaktandelene, så loggene, og til slutt
+medarbeiderne. Registreringene går før seriene, så slettingen av en serie aldri
+setter `oppforinger.serie` til null på en registrering som står (fremmednøkkelen
+er `on delete set null`, og den oppdateringen ville utløst den ordinære
+loggføringen og varslene). Låsene tas i den rekkefølgen kommandoene bruker
+(personal-database.md), så ryddingen aldri vranglåser med en planlegger. Den
+rører ingenting fra grensen og fremover: fordelingen ser 365 dager bakover og
+«År»-visningen ett år, så de regnes som før.
 
-**Det som ikke ryddes etter alder:** regeloppsettene (`oppsett`, ingen
-personopplysninger), påminnelsene og visningsvalgene (`paaminnelser`,
-`vis_som`, den enkeltes egne valg, slettes med kontoen), og køene som tømmes i
-samme transaksjon (`varselko`, `fritaksringer`, `serieringer`).
+**Vernene i databasen.** Flere utløsere hindrer i dag nettopp det ryddingen
+skal gjøre, eller ville gjort ryddingen til nye opplysninger:
+
+| Utløser | Gjør i dag ved sletting | I ryddingen |
+| --- | --- | --- |
+| `personal.logg_oppforing()` (`oppforinger_logg`) | Skriver en ny rad i `endringer` med hele førbildet | Skriver ingenting: ellers ville ryddingen gjenskapt de utløpte opplysningene i loggen, med en ny henvisning til medarbeideren |
+| `oppforinger_varsler_slettet`, `oppforinger_klokke_slettet`, `oppforinger_serieunntak` | Varsler, dørklokke og unntak for serien | Hoppes over: ingen varsler eller ringer om dager som ryddes |
+| `oppforinger_for` og kontrollene av bemanningen | Avviser endringer av tidligere dager | Slipper gjennom slettingen av dager før grensen |
+| `kontroller_medarbeiderperiode()` | Avviser sletting | Slipper gjennom perioder som sluttet før grensen |
+| `kontroller_vaktandel()` | Avviser endringer bakover | Slipper gjennom delene før grensen og raden etter regelen over |
+| `kontroller_endring()`, `innstillingslogg_uendret` og aktivitetsloggens vern | Loggene kan ikke endres eller slettes | Slipper gjennom rader før logggrensen |
+
+Ryddemodusen er bundet til transaksjonen, ikke til en innstilling klienten
+kan sette: ryddefunksjonen fører `pg_current_xact_id()` inn i en intern tabell
+(`personal.ryddinger`, som `fritaksringer`, uten rettigheter for noen rolle),
+og hver utløser over slipper gjennom bare når transaksjonen står der **og**
+raden er før grensen den gjelder. Alt annet, også i samme transaksjon, går
+som før. Flagget `personal.rydder_aktiviteter` i `rydd_aktiviteter` erstattes
+av den samme mekanismen, så det bare finnes én vei forbi vernene. Ordinære
+brukere og kommandoene kan aldri komme inn i ryddemodus, og det prøves
+(OPP-07).
+
+**Ryddingens eget spor:** hver aktivert kjøring legger én rad i
+`personal.ryddelogg` med tidspunktet, grensene og antallet per tabell, uten
+fagmiljø, medarbeider, dato for enkeltpersoner eller konto. Det viser at og
+når opplysningene ble slettet, uten å gjenskape dem.
+
+**Det som peker på en medarbeider:** en medarbeiderrad kan bare slettes når
+ingen rad i `oppforinger`, `endringer`, `innstillingslogg`,
+`publiseringsceller`, `kladdceller`, `statusserier`, `kvalifikasjoner`,
+`medarbeiderperioder`, `tidligere_stillinger` eller `vaktandeler` viser til
+den. Målgruppene i aktivitetene («utvalgte medarbeidere») er lister i `jsonb`
+uten fremmednøkkel, men `personal.malgruppefeil` krever at hver medarbeider
+finnes, så en slettet medarbeider i en målgruppe ville gjort neste endring av
+aktiviteten umulig. Derfor:
+
+- i en målgruppe som har andre medarbeidere igjen, fjernes medarbeideren fra
+  lista samtidig med raden; vedkommende har ikke sett aktiviteten siden
+  medlemskapet sluttet, så ingen ser noen forskjell;
+- er hen den eneste i målgruppen til en aktivitet med forekomster fra grensen
+  og fremover, står medarbeiderraden (uten navn, med kontoen bare for en som
+  ikke har slettet den) til aktiviteten ikke har flere, fordi målgruppen ellers
+  blir ugyldig. Antallet slike står i sammendraget hver natt.
+
+Eieren og den som opprettet en aktivitet viser til kontoen, ikke til
+medarbeideren, og blokkerer ingenting; de trengs for å forvalte aktiviteter
+som fortsatt har forekomster, og nulles som før når kontoen slettes.
+
+**Det som ikke ryddes etter alder:** regelinnholdet i `oppsett` (statuser,
+bemanning, vekter per stilling; ingen personer, kontrollert mot
+`personal.oppsettfeil`), fordi registreringene viser til versjonen de ble
+lagret under; bare hvem som lagret, nulles (tabellen over). Påminnelsene og
+visningsvalgene (`paaminnelser`, `vis_som`) er den enkeltes egne valg og
+slettes med kontoen. Køene `varselko`, `fritaksringer` og `serieringer`
+tømmes i samme transaksjon. `oppforinger.endret_av` følger registreringen.
 
 ### 3.2 Den nattlige jobben
 
@@ -151,16 +203,17 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
 | ID | Prøver |
 | --- | --- |
 | OPP-01 | Tørrkjøringen gir de riktige antallene og endrer ingenting |
-| OPP-02 | Aktivert kjøring sletter nøyaktig radene før grensene i hver tabell i §3.1, og ingenting på eller etter grensen (datoen før, på og etter grensen, også midnatt i Oslo og 29. februar) |
-| OPP-03 | En ny kjøring samme natt sletter ingenting (idempotent) |
+| OPP-02 | Aktivert kjøring gir sluttresultatet i §3.1, tabell for tabell: radene før grensene er borte, alt på eller etter grensen står uendret (datoen før, på og etter grensen, også midnatt i Oslo og 29. februar), og alle fremmednøkler holder |
+| OPP-03 | Ryddingen skriver ingen ny rad i `endringer`, `innstillingslogg`, aktivitetsloggen eller revisjonssporet for seriene, legger ingenting i varselkøen og ringer ingen dørklokke; den eneste nye raden er den i `ryddelogg`, uten personopplysninger. En ny kjøring samme natt sletter ingenting |
 | OPP-04 | Gjentakelser og aktiviteter: en serie som fortsetter, beholder revisjonen og regnes ikke ut på nytt bakover (A-AKT-07); de to funksjonene som finnes, er uendret |
 | OPP-05 | Fordelingen, vaktbelastningen og «År»-visningen er de samme før og etter for dagene innenfor grensen |
-| OPP-06 | En «Tidligere medarbeider» (B9) og en som sluttet før grensen med ordinær vaktandel, forsvinner med vaktandelen når ingenting annet peker på dem; en aktiv medarbeider aldri |
-| OPP-07 | Loggene kan fortsatt ikke slettes utenom ryddingen; flagget gjelder bare transaksjonen |
+| OPP-06 | En «Tidligere medarbeider» (B9) og en som sluttet før grensen med ordinær vaktandel, forsvinner med vaktandelen når ingenting annet peker på dem; en aktiv medarbeider aldri. En utløpt medarbeider tas ut av en målgruppe med andre igjen, og aktiviteten kan endres etterpå; som eneste i en målgruppe med fremtidige forekomster står hen, og telles |
+| OPP-07 | Utenfor ryddingen gjelder vernene som før: loggene, tidligere dager, periodene og vaktandelen kan ikke endres, også når en klient setter en hvilken som helst innstilling; i ryddingen slipper de bare gjennom rader før grensen. Registreringer, endringer og varsler fra grensen og fremover i samme transaksjon loggføres og varsles som før |
 | OPP-08 | Ingen rettigheter for `anon`, `authenticated` eller `service_role`; svaret har bare antall |
 | OPP-09 | Kontrollen og vaktposten: grønn før de 30 dagene, rød innenfor dem når aktiveringen er av, grønn når den er på og ingenting står igjen |
 | OPP-10 | Publisering og tilbaketrekking virker etter en rydding |
 | OPP-11 | Ingen andre fagmiljøer påvirkes av grenser regnet for ett (grensene er felles, men testen har fagmiljøer på begge sider) |
+| OPP-12 | Det som skal stå, står: regelversjonene registreringene viser til, med `lagret_av` nullet etter logggrensen; aktive aktiviteter med eier og målgruppe; en serie som fortsetter. Ingen utløpt personkobling står uten en av grunnene i §3.1 |
 
 ## 5. Gjennomføringen
 
@@ -186,5 +239,10 @@ Syntetiske fagmiljøer og medarbeidere, i testdatabasen
    bryterendringene og utpekingene for Personal, men er ikke del av de
    vedtatte tidene og endres ikke her. Skal den få en oppbevaringstid, er det
    en sak for Dev.
-3. **Trinn B** krever bare at slettingen er planlagt (personal-pilot.md §2.4,
+3. **Hvem som lagret regeloppsettet og kladden** (`lagret_av`,
+   `opprettet_av`, `endret_av`) er revisjonsopplysninger som ikke er nevnt
+   uttrykkelig. **Anbefaling:** som loggene, nullet etter 12 måneder, mens
+   regelinnholdet og kladden står. Tas med bare etter Peders ja; ellers står
+   de som i dag.
+4. **Trinn B** krever bare at slettingen er planlagt (personal-pilot.md §2.4,
    punkt 3). Denne planen oppfyller det når den er slått sammen.
