@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T23:02:09.536Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-07T23:46:43.388Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 85 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 28 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **atenolol** (atenolol-0103), frist 2026-12-08T01:40:10.728Z: blindfase
+- **atenolol** (atenolol-0103), frist 2026-12-08T02:46:43.388Z: TDM og viktige data skrevet
 
 ## Til gjennomgang
 
@@ -16,7 +16,7 @@ Klar: 85 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 28 · Blokke
 
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
-- **telmisartan**: Kurateringsgrenen ble forkastet uten å bli publisert. Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.
+- **telmisartan**: Kurateringsgrenen ble forkastet uten å bli publisert. Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.
 
 ## Køen
 
