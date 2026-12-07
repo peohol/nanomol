@@ -11,7 +11,7 @@
 
 **Gjelder:** Hver gang ChatGPT vurderer kode, design, kliniske regler, planer eller pull requests fra Claude Code i dette repoet. Skal også brukes når samtalen er ny og ingen tidligere chatthistorikk er tilgjengelig.  
 **Eier:** ChatGPT som uavhengig kontrollør på oppdrag fra systemarkitekten prosjektet tilhører.  
-**Oppdatert:** 07.12.2026 (overgangen til PR-kontrolløren i Claude: gjelder bare PR-er med etiketten «Til ChatGPT-kontroll – ikke merge»; før det 01.12.2026: pauseordningen `status:pauset`; før det 24.11.2026: Nanomol Personal som fjerde prosjekt og ikke-kliniske personalfunksjoner i 3.5).  
+**Oppdatert:** 01.12.2026 (pauseordningen `status:pauset`; før det 24.11.2026: Nanomol Personal som fjerde prosjekt og ikke-kliniske personalfunksjoner i 3.5).  
 **Hvilke PR-er:** bare PR-ene som har etiketten «Til ChatGPT-kontroll – ikke merge» **og** etiketten til ChatGPT-prosjektet samtalen ligger i (`ansvar:dev`, `ansvar:fag`, `ansvar:verktoy` eller `ansvar:personal`) **og** prosjektets egen systemarkitekt som eneste assignee, etter [prosjektansvar.md](prosjektansvar.md) §3 og §6. Hvem det er, står i prosjektinstruksens linje «GitHub-ansvarlig: <GitHub-bruker>». Mangler linjen, gjør prosjektet ingen ordinær kontroll eller sammenslåing før den er lagt inn, og sier det i én linje.  
 **Viktig:** Dette er en arbeidsstandard i repoet, ikke en klinisk godkjenning, erstatning for de installerte PR-review-skill-instruksene eller et mandat til å begynne nye oppgaver.
 
