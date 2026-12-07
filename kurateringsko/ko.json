@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-07T15:29:57.262Z",
+  "oppdatert_kl": "2026-12-07T15:40:42.198Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 95,
   "stoffer": {
@@ -6132,11 +6132,18 @@
     "ramipril": {
       "stoff": "ramipril",
       "navn": "Ramipril",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1397.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen ramipril-0093.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "4 av 22 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-07T08:36:41.868Z",
@@ -6148,9 +6155,20 @@
         "elementer_uten_kilde": 4
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "ramipril-0093",
+        "okt": "kurateringsko/okt/20261207-130238",
+        "avbrutt_kl": "2026-12-07T15:40:42.198Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 2.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/ramipril-0093",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc",
+        "kunnskapsgrense": "2026-12-07"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -6212,20 +6230,21 @@
           "hendelse": "gren_klar",
           "oppgave": "ramipril-0093",
           "melding": "Grenen: klar, revisjon 17, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-07T15:40:42.198Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "ramipril-0093",
+          "melding": "Grenen: tilbakemelding, revisjon 17, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-07T15:40:42.198Z",
+          "hendelse": "retting",
+          "oppgave": "ramipril-0093",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 2."
         }
       ],
-      "appgren": {
-        "id": "6aa63c6a-64dc-4a5c-810b-ec00ca2c7acc",
-        "oppgave": "ramipril-0093",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-07",
-        "jobbgren": "kuratorjobb/ramipril-0093",
-        "registrert_kl": "2026-12-07T14:41:53.742Z",
-        "status": "klar",
-        "revisjon": 17,
-        "kontrollrunde": 2
-      }
+      "appgren": null
     },
     "risperidon": {
       "stoff": "risperidon",
@@ -8571,7 +8590,7 @@
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-07T15:29:57.262Z"
+      "sist_brukt_kl": "2026-12-07T15:40:42.198Z"
     }
   }
 }
