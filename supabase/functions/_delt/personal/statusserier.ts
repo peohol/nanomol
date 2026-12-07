@@ -110,6 +110,23 @@ export const heleFra = (s: Pick<Statusserie, 'deler'>, iDag: IsoDate): IsoDate =
   return iDag;
 };
 
+/**
+ * Den første datoen fra i dag der serien faktisk har en forekomst: som
+ * `heleFra`, men uten datoene i `unntak` (valgt bort, slettet, løsrevet eller
+ * hoppet over), innenfor horisonten. `undefined` når serien ikke har flere.
+ */
+export function forsteForekomst(s: Pick<Statusserie, 'deler' | 'unntak'>, iDag: IsoDate): IsoDate | undefined {
+  const unntatt = new Set(s.unntak.map((u) => u.dato));
+  const horisont = addDays(iDag, SERIEHORISONT_DAGER);
+  for (const d of delerFra(s.deler, iDag)) {
+    const til = d.til && d.til < horisont ? d.til : horisont;
+    for (let x = nesteForekomst(d.anker, d.regel, d.fra, til); x; x = nesteForekomst(d.anker, d.regel, addDays(x, 1), til)) {
+      if (!unntatt.has(x)) return x;
+    }
+  }
+  return undefined;
+}
+
 /** Om serien har datoer i dag eller senere. */
 export const erAktiv = (s: Pick<Statusserie, 'deler' | 'siste'>, iDag: IsoDate): boolean =>
   (!s.siste || s.siste >= iDag) && delerFra(s.deler, iDag).length > 0;
@@ -137,24 +154,26 @@ export function medEndring(d: Serieinnhold, e: Serieendring = {}): Serieinnhold 
  * Listen etter en endring fra og med `fra` («Denne og alle fremtidige», eller
  * «Hele serien» med `fra` fra `heleFra`). Delene før står. Fra `fra` får hver
  * del endringen, og bare den: feltene som ikke endres, står i hver del. Uten
- * en ny regel (eller med den samme som delen endringen bygger på) beholder
- * hver del fra datoen sin regel og sitt anker, så takten (annenhver uke, den
- * 15. hver måned), antallet som er igjen og en stoppdato står. En ny regel
- * telles fra `fra`, gjelder resten av serien med innholdet delen hadde der
+ * en regel beholder hver del fra datoen sin regel og sitt anker, så takten (annenhver uke, den
+ * 15. hver måned), antallet som er igjen og en stoppdato står. En regel som
+ * er valgt i feltet, gjelder resten av serien med innholdet delen hadde der
  * (og endringen), og slutter der regelen selv slutter: den erstatter også en
- * tidligere stoppdato. `null` stopper serien fra `fra`.
+ * tidligere stoppdato, også når det er den samme regelen som før (da med det
+ * samme ankeret, ellers telt fra `fra`). `null` stopper serien fra `fra`.
  */
 export function endreFra(deler: readonly Seriedel[], fra: IsoDate, ny: { endring?: Serieendring; regel?: Gjentakelse } | null): Seriedel[] {
   const foer = deler.flatMap((d) => (d.fra >= fra ? [] : [{ ...d, til: d.til && d.til < fra ? d.til : addDays(fra, -1) }]));
   const grunn = delenFor(deler, fra);
   if (!ny || !grunn) return foer;
-  if (!ny.regel || sammeRegel(ny.regel, grunn.regel)) {
+  if (!ny.regel) {
     return [
       ...foer,
       ...delerFra(deler, fra).map((d): Seriedel => ({ fra: d.fra, anker: d.anker, regel: d.regel, ...medEndring(d, ny.endring), ...(d.til ? { til: d.til } : {}) })),
     ];
   }
-  return [...foer, { fra, anker: fra, regel: ny.regel, ...medEndring(grunn, ny.endring) }];
+  // Et uttrykkelig valg av regelen delen alt har, beholder ankeret (takten og antallet), men ikke en stoppdato.
+  const anker = sammeRegel(ny.regel, grunn.regel) ? grunn.anker : fra;
+  return [...foer, { fra, anker, regel: ny.regel, ...medEndring(grunn, ny.endring) }];
 }
 
 /**

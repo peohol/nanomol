@@ -24,7 +24,7 @@ import type { Endringsomfang } from '@delt/personal/aktiviteter'
 import { addDays, formatDateNo, formatTime } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import { entryAt, rulesForDate } from '@delt/personal/rules'
-import { endreFra, heleFra, kanGjentas, nySerie, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
+import { endreFra, forsteForekomst, heleFra, kanGjentas, nySerie, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useKalender } from '../kalender/Kalenderdata'
@@ -96,7 +96,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
           const tillatt = statusomfang({
             dato: f.entry.date,
             iDag: today,
-            forste: heleFra(serie, today),
+            forste: forsteForekomst(serie, today) ?? heleFra(serie, today),
             regel: f.regel !== undefined,
             kanGjentas: nyStatus === undefined || kanGjentas(rulesForDate(state, f.entry.date, today), nyStatus),
           })
@@ -185,7 +185,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
           iDag={today}
           tillatt={ventende.tillatt}
           knapp={ventende.handling === 'slette' ? 'Slett' : 'Lagre'}
-          forklar={(o) => omfangstekst({ ...ventende, dato: ventende.entry.date, forste: heleFra(ventende.serie, today) }, o)}
+          forklar={(o) => omfangstekst({ ...ventende, dato: ventende.entry.date, forste: forsteForekomst(ventende.serie, today) ?? heleFra(ventende.serie, today) }, o)}
           onLukk={avbryt}
           onVelg={(o) => velg(ventende, o)}
         />

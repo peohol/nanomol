@@ -11,7 +11,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { formatDateNo, formatTime } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { rulesForDate } from '@delt/personal/rules'
-import { beskrivSerie, delenFor, erAktiv, heleFra, type Serieunntaksart, type Statusserie } from '@delt/personal/statusserier'
+import { beskrivSerie, delenFor, erAktiv, forsteForekomst, heleFra, type Serieunntaksart, type Statusserie } from '@delt/personal/statusserier'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp } from '../kalender/deler'
@@ -94,6 +94,8 @@ export function Gjentakelsesliste({ onLukk, onApne }: { onLukk: () => void; onAp
         <ul className="gjentakelser">
           {sortert.map((s) => {
             const fra = heleFra(s, today)
+            // «Åpne» går til den første datoen som faktisk har en forekomst: en unntatt dato har ingen å redigere.
+            const neste = forsteForekomst(s, today)
             const del = delenFor(s.deler, fra)
             const def = del ? statusdef(state, rulesForDate(state, fra, today), del.status) : undefined
             return (
@@ -104,7 +106,8 @@ export function Gjentakelsesliste({ onLukk, onApne }: { onLukk: () => void; onAp
                     {del?.tid ? ` kl. ${formatTime(del.tid.start)}–${formatTime(del.tid.end)}` : ''}
                   </p>
                   <p className="dempet">
-                    {beskrivSerie(s, fra)}. Neste: {formatDateNo(fra)}.{del?.merknad ? ` Merknad: ${del.merknad}` : ''}
+                    {beskrivSerie(s, fra)}. {neste ? `Neste: ${formatDateNo(neste)}.` : 'Ingen flere datoer.'}
+                    {del?.merknad ? ` Merknad: ${del.merknad}` : ''}
                   </p>
                   {s.unntak.length ? (
                     <details className="gjentakelser__unntak">
@@ -120,11 +123,13 @@ export function Gjentakelsesliste({ onLukk, onApne }: { onLukk: () => void; onAp
                     </details>
                   ) : null}
                 </div>
-                <div className="gjentakelser__knapper">
-                  <Knapp variant="subtle" onClick={() => onApne(s.medarbeider, fra)} aria-label={`Åpne ${navn(s.medarbeider)} ${formatDateNo(fra)}`}>
-                    Åpne
-                  </Knapp>
-                </div>
+                {neste ? (
+                  <div className="gjentakelser__knapper">
+                    <Knapp variant="subtle" onClick={() => onApne(s.medarbeider, neste)} aria-label={`Åpne ${navn(s.medarbeider)} ${formatDateNo(neste)}`}>
+                      Åpne
+                    </Knapp>
+                  </div>
+                ) : null}
               </li>
             )
           })}

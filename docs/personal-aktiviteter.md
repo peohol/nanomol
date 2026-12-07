@@ -532,12 +532,14 @@ aktiviteter.
   at serien har fått nye deler.
 - **Bare denne:** et unntak for forekomsten (`slettet` eller `endret`).
   **Denne og alle fremtidige:** delen som gjelder datoen, slutter dagen
-  før, og serien får det nye innholdet derfra. Med den samme regelen
-  beholder hver del fra datoen sin regel og sitt anker, så takten,
-  antallet som er igjen, unntakene og en stoppdato står; en ny regel
-  telles fra datoen, slår de senere delene sammen og slutter der regelen
-  selv slutter (#752: den erstatter en stoppdato fra før, så en serie som
-  er avsluttet, kan forlenges). **Hele serien:** det samme fra den første
+  før, og serien får det nye innholdet derfra. Uten en regel (bare
+  status, klokkeslett eller merknad) beholder hver del fra datoen sin
+  regel og sitt anker, så takten, antallet som er igjen, unntakene og en
+  stoppdato står. En regel valgt i «Gjenta»-feltet slår de senere delene
+  sammen og slutter der regelen selv slutter (#752: den erstatter en
+  stoppdato fra før, så en serie som er avsluttet, kan forlenges, også med
+  den samme regelen som før); den samme regelen beholder ankeret, en ny
+  telles fra datoen. **Hele serien:** det samme fra den første
   forekomsten serien har fra i dag. Fra en forekomst endres bare feltene
   brukeren endret (`Serieendring`: status, klokkeslett, merknad), i hver
   del for seg, så en endret merknad alene ikke rører statusen, klokkeslettet,
@@ -701,7 +703,9 @@ aktiviteter.
   som andre statuser, med det samme omfangsvalget, se §11. Regelen står i
   et kompakt «Gjenta»-felt i boblen. Listen «Gjentakelser» i kalenderens
   filterlinje er en oversikt med regelen, den neste datoen og unntakene, og
-  «Åpne» viser den neste datoen i kalenderen med boblen.
+  «Åpne» viser den neste datoen som faktisk har en forekomst (ikke en
+  unntatt dato) i kalenderen med boblen; uten flere datoer står ingen
+  «Åpne».
 
 ### 9.5 Aktivitetsmodellen (B1)
 
@@ -1223,7 +1227,8 @@ serieredigering ved siden av den vanlige.
   med konfliktene før lagring og angre og gjør om (§9.3–9.4). Valget står
   over kalenderen (`SerieredigeringProvider`), så det blir stående når
   boblen lukkes, og tas vare på ved en oppdatering av appen.
-- **Listen «Gjentakelser»** er en oversikt; «Åpne» viser den neste datoen i
+- **Listen «Gjentakelser»** er en oversikt; «Åpne» viser den neste datoen
+  med en forekomst (`forsteForekomst`, uten de unntatte datoene) i
   dagsvisningen med boblen, uten å endre den valgte visningen.
 - **Uendret:** flytting og flervalg gjelder bare cellene de rører («Bare
   denne»), rettighetene, historikken, låsene, unntakene, personvernet og

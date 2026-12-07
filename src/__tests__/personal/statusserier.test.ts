@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { addDays } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { beskrivSerie, delenFor, delerFra, endreFra, erAktiv, gjeldendeRegel, heleFra, nySerie, statusomfang, type Seriedel } from '@delt/personal/statusserier'
+import { beskrivSerie, delenFor, delerFra, endreFra, erAktiv, forsteForekomst, gjeldendeRegel, heleFra, nySerie, statusomfang, type Seriedel } from '@delt/personal/statusserier'
 
 const TIRSDAG = '2026-12-01'
 const annenhver: Gjentakelse = { frekvens: 'uke', intervall: 2, ukedager: [2], slutt: { type: 'antall', antall: 6 } }
@@ -31,6 +31,15 @@ describe('endreFra', () => {
     const ny = endreFra(stoppet, fra, { endring: { tid: { start: 480, end: 720 } }, regel: annenhver })
     expect(ny[1]).toEqual({ fra, anker: fra, regel: annenhver, status: 'hjemmekontor', tid: { start: 480, end: 720 } })
     expect(endreFra(stoppet, fra, { endring: { merknad: 'Fast' } })[1]).toEqual({ fra, anker: TIRSDAG, regel: ukentlig, status: 'hjemmekontor', merknad: 'Fast', til: addDays(TIRSDAG, 60) })
+  })
+
+  it('den samme regelen valgt i feltet fjerner stoppdatoen og beholder ankeret (gjenvalg etter «Gjentas ikke»)', () => {
+    const stoppet = [{ ...del(TIRSDAG, annenhver), til: addDays(TIRSDAG, 30) }]
+    const fra = addDays(TIRSDAG, 28)
+    expect(endreFra(stoppet, fra, { regel: annenhver })).toEqual([
+      { ...del(TIRSDAG, annenhver), til: addDays(fra, -1) },
+      { fra, anker: TIRSDAG, regel: annenhver, status: 'hjemmekontor' },
+    ])
   })
 
   it('gir de senere delene det nye innholdet med hver sin regel, slår dem sammen med en ny regel, og `null` stopper fra datoen', () => {
@@ -105,6 +114,14 @@ describe('hvor serien står fra i dag', () => {
     expect(heleFra({ deler: [del('2000-02-29', { frekvens: 'ar', intervall: 4, slutt: { type: 'aldri' } })] }, TIRSDAG)).toBe('2028-02-29')
     // Uten flere datoer: i dag.
     expect(heleFra({ deler: [{ ...del(TIRSDAG, ukentlig), til: addDays(TIRSDAG, 3) }] }, addDays(TIRSDAG, 2))).toBe(addDays(TIRSDAG, 2))
+  })
+
+  it('forsteForekomst hopper over de unntatte datoene, og er tom når serien ikke har flere', () => {
+    const deler = [{ ...del(TIRSDAG, ukentlig), til: addDays(TIRSDAG, 21) }]
+    const u = (dato: string, art: 'utelatt' | 'slettet' | 'endret' | 'hoppet_over') => ({ dato, art })
+    expect(forsteForekomst({ deler, unntak: [] }, addDays(TIRSDAG, 1))).toBe(addDays(TIRSDAG, 7))
+    expect(forsteForekomst({ deler, unntak: [u(addDays(TIRSDAG, 7), 'slettet'), u(addDays(TIRSDAG, 14), 'endret')] }, addDays(TIRSDAG, 1))).toBe(addDays(TIRSDAG, 21))
+    expect(forsteForekomst({ deler, unntak: [u(addDays(TIRSDAG, 7), 'utelatt'), u(addDays(TIRSDAG, 14), 'hoppet_over'), u(addDays(TIRSDAG, 21), 'slettet')] }, addDays(TIRSDAG, 1))).toBeUndefined()
   })
 
   it('delerFra klipper den første delen, og erAktiv følger den siste datoen', () => {

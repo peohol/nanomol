@@ -444,6 +444,28 @@ describe('listen over gjentakelsene', () => {
     expect(api.endre).not.toHaveBeenCalled()
   })
 
+  it('«Åpne» går til den første datoen som faktisk har en forekomst, og står ikke når serien ikke har flere', async () => {
+    const del: Seriedel = { fra: addDays(TUE, 1), anker: addDays(TUE, 1), status: S.homeOffice, regel: { ...UKENTLIG, ukedager: [3] } }
+    const unntatt: Statusserie = { id: 's1', medarbeider: 'f1', revisjon: 4, deler: [del], unntak: [{ dato: addDays(TUE, 1), art: 'slettet' }, { dato: addDays(TUE, 8), art: 'endret' }] }
+    const tom: Statusserie = { id: 's2', medarbeider: 'f2', revisjon: 2, deler: [{ ...del, til: addDays(TUE, 1) }], unntak: [{ dato: addDays(TUE, 1), art: 'slettet' }] }
+    api.serier = [unntatt, tom]
+    const onApne = vi.fn()
+    render(
+      <RettigheterKilde verdi={MED}>
+        <Fake start={makeState()}>
+          <Gjentakelsesknapp onApne={onApne} />
+        </Fake>
+      </RettigheterKilde>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Gjentakelser' }))
+    const d = within(screen.getByRole('dialog', { name: 'Gjentakelser' }))
+    const rader = await d.findAllByRole('listitem')
+    expect(rader.map((r) => r.textContent).join(' ')).toContain('Ingen flere datoer.')
+    expect(d.getAllByRole('button', { name: /^Åpne/ })).toHaveLength(1)
+    await userEvent.click(d.getByRole('button', { name: /^Åpne/ }))
+    expect(onApne).toHaveBeenCalledWith('f1', addDays(TUE, 15))
+  })
+
   it('står ikke uten funksjonen', () => {
     render(
       <RettigheterKilde verdi={INGEN_RETTIGHETER}>
