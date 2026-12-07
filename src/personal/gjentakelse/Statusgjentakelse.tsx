@@ -52,6 +52,7 @@ export function Statusgjentakelse({ entry }: { entry: CalendarEntry }) {
     <div className="statusboble__gjentakelse">
       <Gjentavelger
         kompakt
+        kreverStart
         navn={`status/${fagmiljo}/${entry.personId}/${entry.date}`}
         start={entry.date}
         regel={gjeldende?.regel ?? null}

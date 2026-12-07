@@ -17,7 +17,7 @@
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { endreFra, heleFra, kanGjentas, SERIEHORISONT_DAGER, type Seriedel } from '@delt/personal/statusserier'
+import { endreFra, forsteForekomst, heleFra, kanGjentas, SERIEHORISONT_DAGER, type Seriedel } from '@delt/personal/statusserier'
 import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
@@ -546,6 +546,36 @@ describe('den første forekomsten (#752)', () => {
     const andre = await fraCelle(ingrid, neste_, ukentlig([2], { type: 'antall', antall: 2 }))
     await slettHele('adminB', andre.s)
     expect(await rader(ingrid, neste_, addDays(neste_, 14))).toEqual(new Map())
+  })
+
+  it('en ny serie må ta med datoen den lages fra: en regel som hopper over den, avvises, og cellen står', async () => {
+    const ingrid = id('Ingrid Falk')
+    const onsdag = neste(addDays(iDag, 230), 3)
+    await sett('adminB', ingrid, onsdag, S_ID.homeOffice)
+    const celle = (await rader(ingrid, onsdag, onsdag)).get(onsdag)!
+    const for_ = (await serier('arkitektB')).length
+    const args = lagreArgs(ingrid, [del(onsdag, ukentlig([2]))], { kilde: { dato: onsdag, revisjon: celle.revisjon } })
+    expect(await svar('adminB', LAGRE, args)).toBe('22023 Gjentakelsen må ta med datoen den lages fra.')
+    expect((await serier('arkitektB')).length).toBe(for_)
+    expect([...(await rader(ingrid, onsdag, addDays(onsdag, 14))).values()]).toEqual([celle])
+    await sett('adminB', ingrid, onsdag, null, celle.revisjon)
+  })
+
+  it('«Gjentas ikke» for hele serien når den første datoen er slettet: den første faktiske forekomsten står, unntaket også', async () => {
+    const ingrid = id('Ingrid Falk')
+    const start = neste(addDays(iDag, 260), 2)
+    const { s } = await fraCelle(ingrid, start, ukentlig([2], { type: 'antall', antall: 4 }))
+    const alle = await forekomster(ingrid, s.id)
+    await sett('adminB', ingrid, start, null, (await rader(ingrid, start, start)).get(start)!.revisjon)
+    const uten = (await serien(s.id))!
+    expect(unntak(uten)).toEqual([[start, 'slettet']])
+    // Klienten regner fra den første datoen som faktisk har en forekomst, som teksten i valget.
+    const forste = forsteForekomst(uten, iDag)!
+    expect([forste, heleFra(uten, iDag)]).toEqual([alle[1], start])
+    const stoppet = await endre('adminB', uten, endreFra(uten.deler, addDays(forste, 1), null))
+    expect(await forekomster(ingrid, s.id)).toEqual([alle[1]])
+    expect(unntak(stoppet)).toEqual([[start, 'slettet']])
+    await slettFra('adminB', stoppet, forste)
   })
 
   it('en endring av hele serien endrer den første forekomsten der den står; merknaden alene lar status, takten og antallet stå', async () => {

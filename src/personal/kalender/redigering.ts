@@ -41,7 +41,7 @@ import {
   type SetPlan,
   type Violation,
 } from '@delt/personal/rules'
-import { kanGjentas } from '@delt/personal/statusserier'
+import { kanGjentas, type Serieendring } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from './Kalenderdata'
@@ -107,22 +107,24 @@ export function useLagring() {
 export function useCelleendring() {
   const { state, today } = useKalender()
   const { rett, lagre, kjor, fjern } = useLagring()
-  const hvor = (e: CalendarEntry) => hvorFor(personById(state, e.personId)?.name, e.date)
-  const settStatus = (entry: CalendarEntry, statusId: string): string | null =>
+  /**
+   * Statusen, merknaden og klokkeslettet i én endring (det som ikke er med, står; `null` fjerner): ett steg
+   * i angrelisten også når brukeren endret flere felt før omfanget ble valgt.
+   */
+  const endre = (entry: CalendarEntry, e: Serieendring, navn: string): string | null =>
     kjor(() => {
-      const statuser = statusIndex(rulesForDate(state, entry.date, today))
-      const r = setStatus(state, rett.domeneRolle, statusChangeDraft(state, { personId: entry.personId, date: entry.date }, statusId), { today })
+      const statusId = e.status ?? entry.statusId
+      const grunn = statusChangeDraft(state, { personId: entry.personId, date: entry.date }, statusId)
+      const time = e.tid === undefined ? grunn.time : (e.tid ?? undefined)
+      const note = e.merknad === undefined ? grunn.note : (e.merknad ?? undefined)
+      const r = setStatus(state, rett.domeneRolle, { personId: entry.personId, date: entry.date, statusId, ...(time ? { time } : {}), ...(note ? { note } : {}) }, { today })
       if (r.plan.violations.length) return brudd(r.plan.violations)
       if (r.plan.takesOver) return 'Statusen er allerede tildelt en annen.'
-      return lagre(`${statuser.get(entry.statusId)?.name ?? 'Status'} byttet til ${statuser.get(statusId)?.name ?? 'Status'} for ${hvor(entry)}`, r)
+      const statuser = statusIndex(rulesForDate(state, entry.date, today))
+      const hva = statusId !== entry.statusId ? `${statuser.get(entry.statusId)?.name ?? 'Status'} byttet til ${statuser.get(statusId)?.name ?? 'Status'}` : navn
+      return lagre(`${hva} for ${hvorFor(personById(state, entry.personId)?.name, entry.date)}`, r)
     })
-  const endreDetaljer = (entry: CalendarEntry, d: { note?: string; time?: TimeRange | null }, navn: string): string | null =>
-    kjor(() => {
-      const r = updateDetails(state, rett.domeneRolle, entry.id, d, today)
-      if (!r.applied) return brudd(r.plan.violations)
-      return lagre(`${navn} for ${hvor(entry)}`, r)
-    })
-  return { settStatus, endreDetaljer, fjern }
+  return { endre, fjern }
 }
 
 // --- Statusboblen ----------------------------------------------------------------------------

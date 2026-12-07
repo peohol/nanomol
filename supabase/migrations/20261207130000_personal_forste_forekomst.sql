@@ -16,6 +16,9 @@
 -- datoen løsrives og står i stedet for å fjernes; serien husker raden
 -- (`statusserier.kilde`), så gjør om tar den igjen uten å nevne den.
 --
+-- En ny serie må ta med datoen den lages fra (den blir den første
+-- forekomsten); en regel som hopper over den, avvises med 22023.
+--
 -- Serier som finnes, får den samme behandlingen for den første forekomsten så
 -- lenge den fortsatt er knyttet til serien (`oppforinger.serie`). En
 -- registrering som alt er løsrevet, står for seg selv og tas ikke inn igjen.
@@ -109,6 +112,13 @@ begin
   i_dag := personal.i_dag(s.fagmiljo_id);
   perform 1 from personal.vaktplaner v where v.fagmiljo_id = s.fagmiljo_id for share;
   perform set_config('personal.serieoperasjon', 'ja', true);
+  -- En serie laget fra en registrering begynner på den (#752): en regel som
+  -- hopper over datoen (hver ukedag fra en lørdag), ville latt den stå utenfor
+  -- serien, også når hele serien slettes.
+  if kilde ? 'revisjon' and not frigi and kilderad is null
+     and not exists (select 1 from personal.serie_maal(s.id, kildedato, kildedato)) then
+    raise exception 'Gjentakelsen må ta med datoen den lages fra.' using errcode = '22023';
+  end if;
 
   -- 1. Forekomstene serien har.
   for o in

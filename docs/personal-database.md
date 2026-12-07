@@ -1050,7 +1050,8 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   en forekomst som de andre (#752,
   `20261207130000_personal_forste_forekomst.sql`); bare angre av
   opprettelsen (`kilde` `{dato, frigi: true}`) gir den tilbake som vanlig
-  registrering. En låst forekomst
+  registrering. En ny serie som ikke tar med kildedatoen, avvises (22023
+  «Gjentakelsen må ta med datoen den lages fra.»). En låst forekomst
   løsrives (`endret`), og det gjør også en forekomst serien ikke lenger
   kan endre etter dagens oppsett (`personal.serie_kan_ikke_endre`): en
   status som nå fordeles (en vakt), kollegaens egne sperrer, eller en ny

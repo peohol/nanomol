@@ -33,9 +33,9 @@ const FREKVENSER = [
 const kortDato = (d: IsoDate, start: IsoDate) =>
   `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.${d.slice(0, 4) === start.slice(0, 4) ? '' : d.slice(0, 4)}`
 
-export function Gjentavalg({ start, utkast, onEndre }: { start: IsoDate; utkast: Gjentautkast; onEndre: (u: Gjentautkast) => void }) {
+export function Gjentavalg({ start, utkast, onEndre, kreverStart }: { start: IsoDate; utkast: Gjentautkast; onEndre: (u: Gjentautkast) => void; kreverStart?: boolean }) {
   const id = useId()
-  const v = useMemo(() => vurder(start, utkast), [start, utkast])
+  const v = useMemo(() => vurder(start, utkast, 5, kreverStart), [start, utkast, kreverStart])
   const endre = (endring: Partial<Gjentautkast>) => onEndre({ ...utkast, ...endring })
   const flertall = utkast.intervall.trim() !== '1'
   const dag = Number(start.slice(8, 10))
@@ -178,6 +178,8 @@ export interface GjentadialogProps {
   regel: Gjentakelse | null
   onLagre: (regel: Gjentakelse) => void
   onLukk: () => void
+  /** Regelen må ha `start` som første dato (en gjentakende status, #752). */
+  kreverStart?: boolean
 }
 
 /**
@@ -198,14 +200,14 @@ function useFokusTilbake() {
 }
 
 /** «Tilpasset gjentakelse»: regelen i detalj, lagres bare når den er gyldig. */
-export function Gjentadialog({ apen, navn, start, regel, onLagre, onLukk }: GjentadialogProps) {
-  return apen ? <Dialoginnhold navn={navn} start={start} regel={regel} onLagre={onLagre} onLukk={onLukk} /> : null
+export function Gjentadialog({ apen, ...props }: GjentadialogProps) {
+  return apen ? <Dialoginnhold {...props} /> : null
 }
 
-function Dialoginnhold({ navn, start, regel, onLagre, onLukk }: Omit<GjentadialogProps, 'apen'>) {
+function Dialoginnhold({ navn, start, regel, onLagre, onLukk, kreverStart }: Omit<GjentadialogProps, 'apen'>) {
   const [utkast, settUtkast] = useBevart<Gjentautkast>(`gjenta/${navn}`, () => utkastFra(start, regel))
   useFokusTilbake()
-  const v = vurder(start, utkast)
+  const v = vurder(start, utkast, 5, kreverStart)
   return (
     <Modallag
       apen
@@ -223,7 +225,7 @@ function Dialoginnhold({ navn, start, regel, onLagre, onLukk }: Omit<Gjentadialo
         </div>
       }
     >
-      <Gjentavalg start={start} utkast={utkast} onEndre={settUtkast} />
+      <Gjentavalg start={start} utkast={utkast} onEndre={settUtkast} kreverStart={kreverStart} />
     </Modallag>
   )
 }
@@ -239,17 +241,19 @@ export interface GjentavelgerProps {
   disabled?: boolean
   /** Bare ikonet foran listen (navnet for skjermlesere), som i statusboblen (#752). */
   kompakt?: boolean
+  /** Bare regler med `start` som første dato: hurtigvalgene og «Tilpasset …» (en gjentakende status, #752). */
+  kreverStart?: boolean
 }
 
 /**
  * Nedtrekkslisten «Gjenta» med hurtigvalgene for startdatoen og «Tilpasset …».
  * En regel som ikke er et hurtigvalg, står som eget valg med oppsummeringen.
  */
-export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled, kompakt }: GjentavelgerProps) {
+export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, disabled, kompakt, kreverStart }: GjentavelgerProps) {
   const id = useId()
   // Åpen dialog tas vare på ved en oppdatering av appen, som utkastet i den.
   const [tilpasset, settTilpasset] = useBevart(`gjenta/${navn}/tilpasset`, false)
-  const valg = useMemo(() => forhandsvalg(start), [start])
+  const valg = useMemo(() => forhandsvalg(start, kreverStart), [start, kreverStart])
   const treff = valg.find((v) => sammeRegel(v.regel, regel))
   const egen = !treff && regel ? vurder(regelStart, utkastFra(regelStart, regel)) : null
   return (
@@ -283,6 +287,7 @@ export function Gjentavelger({ navn, start, regel, regelStart = start, onEndre, 
         navn={navn}
         start={start}
         regel={regel}
+        kreverStart={kreverStart}
         onLukk={() => settTilpasset(false)}
         onLagre={(r) => {
           settTilpasset(false)

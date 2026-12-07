@@ -24,7 +24,10 @@
  * - G10 i månedsvisningen: «Hele serien» sletter også den første forekomsten
  *   (den opprinnelige registreringen), og «Angre» gir den tilbake;
  * - G11 «Gjentas ikke» for «Denne og alle fremtidige»: datoen står, de
- *   senere fjernes.
+ *   senere fjernes;
+ * - G12 merknaden og så en annen status uten Enter (feltet forlates med
+ *   klikket): ett valg med begge, Avbryt endrer ingenting; og «Tilpasset …»
+ *   uten datoen statusen står på, kan ikke lagres.
  *
  * Seriene og registreringene i Sandkasse fra neste uke fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgjentakelsenettleser.ts
@@ -347,6 +350,52 @@ try {
     krev(statusI(NAVN.jonas, addDays(fra, 7)) === '', 'neste uke står')
     krev(forekomster(NAVN.jonas).join() === [TIR, addDays(TIR, 7), fra].join(), `forekomstene: ${forekomster(NAVN.jonas).join()}`)
     await lukkBoble(admin)
+  })
+
+  await gpunkt('G12 merknad og så en status uten Enter: ett valg, Avbryt endrer ingenting; en regel må ta med datoen', async () => {
+    const dag = addDays(TOR, 21)
+    const merknadI = () => lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${dag}'`)
+    const skriv = async (tekst: string) => {
+      await apneBoble(admin, NAVN.sanna, dag)
+      await innen(10_000, 'regelen', async () => (await valgtRegel(admin)) === 'Hver uke på torsdag')
+      const felt = boble(admin).getByRole('textbox', { name: 'Merknad' })
+      if (!(await felt.isVisible())) await boble(admin).getByRole('button', { name: 'Merknad' }).click()
+      await felt.fill(tekst)
+      // Feltet forlates med et klikk på en annen status, uten Enter.
+      await boble(admin).getByRole('button', { name: 'Forskning', exact: true }).click()
+      const d = dialog(admin, /Endre gjentakende oppføring/)
+      await innen(10_000, 'omfanget', () => d.isVisible())
+      await vent(500)
+      krev((await admin.getByRole('dialog', { name: /gjentakende oppføring/ }).count()) === 1, 'mer enn ett valg')
+      return d
+    }
+    await tilUke(admin, addDays(MAN, 21))
+    let d = await skriv('Blur')
+    await d.getByRole('button', { name: 'Avbryt' }).click()
+    await innen(5_000, 'lukket', async () => (await d.count()) === 0)
+    await vent(500)
+    krev(statusI(NAVN.sanna, dag) === 'hjemmekontor' && merknadI() === '', `Avbryt lagret: ${statusI(NAVN.sanna, dag)}/${merknadI()}`)
+    await lukkBoble(admin).catch(() => {})
+    d = await skriv('Blur')
+    await d.getByLabel('Denne og alle fremtidige').check()
+    await bilde(admin, 'g12-merknad-og-status')
+    await d.getByRole('button', { name: 'Lagre', exact: true }).click()
+    await innen(15_000, 'begge lagret', async () => innholdFra(NAVN.sanna, dag).startsWith('forskning/Blur,forskning/Blur'))
+    krev(innholdFra(NAVN.sanna, addDays(TOR, 7)).startsWith('hjemmekontor/,forskning/Blur'), `før datoen: ${innholdFra(NAVN.sanna, addDays(TOR, 7))}`)
+    await lukkBoble(admin).catch(() => {})
+    // «Tilpasset …» uten torsdagen kan ikke lagres for en status.
+    await apneBoble(admin, NAVN.sanna, dag)
+    await innen(10_000, 'regelen', async () => (await valgtRegel(admin)) === 'Hver uke på torsdag')
+    await gjenta(admin).selectOption({ label: 'Tilpasset …' })
+    const t = dialog(admin, /Tilpasset gjentakelse/)
+    await innen(5_000, 'dialogen', () => t.isVisible())
+    await t.getByRole('button', { name: 'fredag' }).click()
+    await t.getByRole('button', { name: 'torsdag' }).click()
+    await innen(5_000, 'feilen', async () => (await t.getByRole('alert').innerText()).startsWith('Regelen må ta med'))
+    krev(await t.getByRole('button', { name: 'Ferdig' }).isDisabled(), '«Ferdig» kan trykkes')
+    await bilde(admin, 'g12-regel-uten-datoen')
+    await t.getByRole('button', { name: 'Avbryt' }).click()
+    await lukkBoble(admin).catch(() => {})
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

@@ -80,11 +80,18 @@ describe('endring av enkeltfelt (#752)', () => {
 })
 
 describe('regelen i feltet og omfangene (#752)', () => {
-  it('gjeldendeRegel viser seriens stoppdato som slutt når serien stopper før regelen', () => {
+  it('gjeldendeRegel viser seriens stoppdato som slutt når serien stopper før regelen, også med fast antall', () => {
     expect(gjeldendeRegel({ deler: [del(TIRSDAG, ukentlig)] }, TIRSDAG)).toEqual({ regel: ukentlig, anker: TIRSDAG })
+    // Seks datoer annenhver uke (til 2027-02-09), stoppet etter tre: den faktiske slutten vises, med takten.
     const stoppet = { deler: [{ ...del(TIRSDAG, annenhver), til: addDays(TIRSDAG, 28) }] }
-    // Antallet slutter senere enn stoppdatoen, men det er regelen selv; stoppdatoen vises bare for en regel uten slutt eller med senere dato.
-    expect(gjeldendeRegel(stoppet, addDays(TIRSDAG, 14))).toEqual({ regel: annenhver, anker: TIRSDAG })
+    expect(gjeldendeRegel(stoppet, addDays(TIRSDAG, 14))).toEqual({ regel: { ...annenhver, slutt: { type: 'dato', dato: addDays(TIRSDAG, 28) } }, anker: TIRSDAG })
+    expect(beskrivSerie(stoppet, addDays(TIRSDAG, 14))).toBe(`Annenhver uke på tirsdag, til og med ${addDays(TIRSDAG, 28).split('-').reverse().join('.')}`)
+    // Stoppdatoen etter den siste datoen antallet gir: regelen står som den er.
+    const etter = { deler: [{ ...del(TIRSDAG, annenhver), til: addDays(TIRSDAG, 80) }] }
+    expect(gjeldendeRegel(etter, TIRSDAG)).toEqual({ regel: annenhver, anker: TIRSDAG })
+    // Forlenget igjen med antallsregelen: stoppdatoen er borte, og regelen vises med antallet.
+    const forlenget = { deler: endreFra(stoppet.deler, addDays(TIRSDAG, 28), { regel: annenhver }) }
+    expect(gjeldendeRegel(forlenget, addDays(TIRSDAG, 28))).toEqual({ regel: annenhver, anker: TIRSDAG })
     const uten = { deler: [{ ...del(TIRSDAG, ukentlig), til: addDays(TIRSDAG, 28) }] }
     expect(gjeldendeRegel(uten, TIRSDAG)?.regel.slutt).toEqual({ type: 'dato', dato: addDays(TIRSDAG, 28) })
     expect(gjeldendeRegel({ deler: [] }, TIRSDAG)).toBeUndefined()

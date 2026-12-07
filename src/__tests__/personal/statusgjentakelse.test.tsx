@@ -340,6 +340,69 @@ describe('en forekomst: vanlig redigering med valget av omfang (#752)', () => {
     )
   })
 
+  it('en merknad og så en annen status (feltet forlates uten Enter) blir ett valg med begge; Avbryt endrer ingenting', async () => {
+    await aapne()
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
+    await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
+    let d = await valg(/Endre gjentakende oppføring/)
+    expect(screen.getAllByRole('dialog', { name: /gjentakende/ })).toHaveLength(1)
+    await userEvent.click(d.getByRole('button', { name: 'Avbryt' }))
+    expect([api.endre.mock.calls.length, api.lagret.length]).toEqual([0, 0])
+    cleanup()
+    await aapne()
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
+    await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
+    d = await valg(/Endre gjentakende oppføring/)
+    await userEvent.click(d.getByLabelText('Denne og alle fremtidige'))
+    await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
+    expect(api.endre).toHaveBeenCalledTimes(1)
+    expect(api.endre).toHaveBeenCalledWith(
+      FAGMILJO,
+      serie,
+      [{ ...del, til: addDays(NESTE, -1) }, { fra: NESTE, anker: del.anker, regel: UKENTLIG, status: S.research, merknad: 'Prosjekt' }],
+      undefined,
+      [],
+    )
+    expect(screen.queryByRole('dialog', { name: /gjentakende/ })).toBeNull()
+  })
+
+  it('«Bare denne» for merknad og status samlet er ett steg i angrelisten', async () => {
+    await aapne()
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
+    await userEvent.click(screen.getByRole('button', { name: 'Forskning' }))
+    await userEvent.click((await valg(/Endre gjentakende oppføring/)).getByRole('button', { name: 'Lagre' }))
+    expect(api.lagret).toEqual([`Hjemmekontor byttet til Forskning for Kari Prøvesen, ${dagMnd(NESTE)}`])
+    expect(api.endre).not.toHaveBeenCalled()
+  })
+
+  it('en merknad og så Slett: to valg etter hverandre, og slettingen gjelder cellen slik den står etter det første', async () => {
+    await aapne()
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
+    await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
+    let forst = await valg(/Endre gjentakende oppføring/)
+    expect(screen.queryByRole('dialog', { name: /Slette gjentakende/ })).toBeNull()
+    await userEvent.click(forst.getByLabelText('Denne og alle fremtidige'))
+    await userEvent.click(forst.getByRole('button', { name: 'Lagre' }))
+    expect(api.endre).toHaveBeenCalledTimes(1)
+    // Forekomsten er fortsatt i serien: Slett spør om omfanget, og Avbryt lar merknaden stå.
+    const s = await valg(/Slette gjentakende oppføring/)
+    await userEvent.click(s.getByRole('button', { name: 'Avbryt' }))
+    expect([api.endre.mock.calls.length, api.lagret.length]).toEqual([1, 0])
+    cleanup()
+    // «Bare denne» løsriver forekomsten: den er en vanlig status, og Slett fjerner den som ellers.
+    await aapne()
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    await userEvent.type(screen.getByLabelText('Merknad'), 'Prosjekt')
+    await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
+    forst = await valg(/Endre gjentakende oppføring/)
+    await userEvent.click(forst.getByRole('button', { name: 'Lagre' }))
+    await vi.waitFor(() => expect(api.lagret).toEqual([`Merknad for Kari Prøvesen, ${dagMnd(NESTE)}`, `Hjemmekontor fjernet for Kari Prøvesen, ${dagMnd(NESTE)}`]))
+  })
+
   it('klokkeslettet med «Bare denne» er en vanlig endring av cellen', async () => {
     await aapne()
     await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))

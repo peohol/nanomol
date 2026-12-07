@@ -1,5 +1,5 @@
 import { addDays, formatDateNo } from './dates.ts';
-import { beskrivGjentakelse, nesteForekomst, type Gjentakelse } from './gjentakelse.ts';
+import { beskrivGjentakelse, nesteForekomst, sisteForekomst, type Gjentakelse } from './gjentakelse.ts';
 import type { Endringsomfang } from './aktiviteter.ts';
 import type { IsoDate, RuleSet, TimeRange } from './types.ts';
 
@@ -115,7 +115,7 @@ export const heleFra = (s: Pick<Statusserie, 'deler'>, iDag: IsoDate): IsoDate =
  * `heleFra`, men uten datoene i `unntak` (valgt bort, slettet, løsrevet eller
  * hoppet over), innenfor horisonten. `undefined` når serien ikke har flere.
  */
-export function forsteForekomst(s: Pick<Statusserie, 'deler' | 'unntak'>, iDag: IsoDate): IsoDate | undefined {
+export function forsteForekomst(s: Pick<Statusserie, 'deler'> & { unntak: readonly { dato: IsoDate }[] }, iDag: IsoDate): IsoDate | undefined {
   const unntatt = new Set(s.unntak.map((u) => u.dato));
   const horisont = addDays(iDag, SERIEHORISONT_DAGER);
   for (const d of delerFra(s.deler, iDag)) {
@@ -179,7 +179,7 @@ export function endreFra(deler: readonly Seriedel[], fra: IsoDate, ny: { endring
 /**
  * Regelen «Gjenta»-feltet viser for forekomsten `dato`: delens regel, telt
  * fra ankeret, med seriens stoppdato som slutt når serien stopper før regelen
- * selv gjør det (etter «Gjentas ikke» eller en sletting av de senere datoene).
+ * selv gjør det (`stopperFor`), også for en regel med fast antall.
  * En annen regel enn denne er en ny regel (`endreFra`).
  */
 export function gjeldendeRegel(s: Pick<Statusserie, 'deler'>, dato: IsoDate): { regel: Gjentakelse; anker: IsoDate } | undefined {
@@ -187,8 +187,17 @@ export function gjeldendeRegel(s: Pick<Statusserie, 'deler'>, dato: IsoDate): { 
   if (!d) return undefined;
   const stopp = s.deler[s.deler.length - 1]?.til;
   const r = d.regel;
-  const stopperFor = !!stopp && (r.slutt.type === 'aldri' || (r.slutt.type === 'dato' && r.slutt.dato > stopp));
-  return { regel: stopperFor ? { ...r, slutt: { type: 'dato', dato: stopp } } : r, anker: d.anker };
+  return { regel: stopp && stopperFor(d.anker, r, stopp) ? { ...r, slutt: { type: 'dato', dato: stopp } } : r, anker: d.anker };
+}
+
+/**
+ * Om serien stopper ved `til` før regelen selv slutter: etter «Gjentas ikke» eller en sletting av de senere
+ * datoene, også når regelen har et fast antall (seks datoer stoppet etter tre slutter ved den tredje).
+ */
+function stopperFor(anker: IsoDate, regel: Gjentakelse, til: IsoDate): boolean {
+  if (regel.slutt.type === 'aldri') return true;
+  if (regel.slutt.type === 'dato') return regel.slutt.dato > til;
+  return (sisteForekomst(anker, regel) ?? til) > til;
 }
 
 /**
@@ -214,10 +223,10 @@ export const nySerie = (start: IsoDate, innhold: Serieinnhold, regel: Gjentakels
 export function beskrivSerie(s: Pick<Statusserie, 'deler'>, dato: IsoDate): string {
   const d = delenFor(s.deler, dato);
   if (!d) return 'Gjentas ikke lenger';
-  const tekst = beskrivGjentakelse(d.anker, d.regel);
-  return d.til && (d.regel.slutt.type === 'aldri' || (d.regel.slutt.type === 'dato' && d.regel.slutt.dato > d.til))
-    ? `${tekst}, til og med ${formatDateNo(d.til)}`
-    : tekst;
+  // Stoppet før regelen selv slutter: takten og den faktiske siste datoen, ikke antallet eller den opprinnelige slutten.
+  return d.til && stopperFor(d.anker, d.regel, d.til)
+    ? `${beskrivGjentakelse(d.anker, { ...d.regel, slutt: { type: 'aldri' } })}, til og med ${formatDateNo(d.til)}`
+    : beskrivGjentakelse(d.anker, d.regel);
 }
 
 export const SERIEMELDING = {
