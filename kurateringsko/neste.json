@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-07T22:06:33.340Z",
+  "oppdatert_kl": "2026-12-07T22:28:54.287Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 87,
@@ -16,8 +16,8 @@
       "stoff": "amlodipin",
       "oppgave": "amlodipin-0102",
       "okt": "kurateringsko/okt/20261207-205300",
-      "frist_kl": "2026-12-08T01:06:33.340Z",
-      "fase": "blindfase"
+      "frist_kl": "2026-12-08T01:28:54.287Z",
+      "fase": "skriving"
     }
   ],
   "holdes_tilbake": null,
@@ -190,7 +190,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-07T22:06:33.340Z",
+          "kl": "2026-12-07T22:28:54.287Z",
           "kilde": "system"
         }
       ]
