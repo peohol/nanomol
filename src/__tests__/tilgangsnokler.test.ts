@@ -26,13 +26,13 @@ let etterMigrasjonene: { paa: boolean; grunn: string | null }
 beforeAll(async () => {
   db = await nyDatabase()
   const { rows } = await db.query<{ paa: boolean; grunn: string | null }>(
-    `select p.paa, (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' order by id desc limit 1) as grunn
+    `select p.paa, (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' and (etter ->> 'paa') is distinct from (foer ->> 'paa') order by id desc limit 1) as grunn
      from intern.tilgangsnokkel_pilot p`,
   )
   etterMigrasjonene = rows[0]!
   // Testene slår piloten på der de trenger den.
   await db.query(`select set_config('ousfar.tilgangsgrunn', 'Test: piloten av', false)`)
-  await db.query('update intern.tilgangsnokkel_pilot set paa = false')
+  await db.query('update intern.tilgangsnokkel_pilot set paa = false, mobilinnlogging = false')
   await db.query(`select set_config('ousfar.tilgangsgrunn', '', false)`)
   const konto = (brukernavn: Navn, rolle: 'user' | 'admin' = 'user', systemarkitekt = false, lokalAdmin = false) =>
     opprettBruker(db, { brukernavn, fornavn: 'Test', etternavn: brukernavn, rolle, systemarkitekt, lokalAdmin })

@@ -33,13 +33,19 @@ type Navn = 'peohol' | 'bruker' | 'bot'
 
 let db: PGlite
 const id = {} as Record<Navn, string>
-let etterMigrasjonene: { paa: boolean; mobilinnlogging: boolean }
+let etterMigrasjonene: { paa: boolean; mobilinnlogging: boolean; grunn: string | null }
 
 const MIGRASJON = readFileSync(resolve(__dirname, '../../supabase/migrations/20261207124000_mobilinnlogging.sql'), 'utf8')
 
 beforeAll(async () => {
   db = await nyDatabase()
-  etterMigrasjonene = (await db.query<{ paa: boolean; mobilinnlogging: boolean }>('select paa, mobilinnlogging from intern.tilgangsnokkel_pilot')).rows[0]!
+  etterMigrasjonene = (
+    await db.query<{ paa: boolean; mobilinnlogging: boolean; grunn: string | null }>(
+      `select p.paa, p.mobilinnlogging,
+              (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' order by id desc limit 1) as grunn
+       from intern.tilgangsnokkel_pilot p`,
+    )
+  ).rows[0]!
   const konto = (brukernavn: Navn, systemarkitekt = false) =>
     opprettBruker(db, { brukernavn, fornavn: 'Test', etternavn: brukernavn, rolle: systemarkitekt ? 'admin' : 'user', systemarkitekt, lokalAdmin: systemarkitekt })
   id.peohol = await konto('peohol', true)
@@ -153,8 +159,8 @@ async function godkjennHelt(tx: Transaction, hvem: Innlogget, kode: string, innl
 }
 
 describe('bryteren', () => {
-  it('står av etter migrasjonene, og piloten står på', () => {
-    expect(etterMigrasjonene).toEqual({ paa: true, mobilinnlogging: false })
+  it('står på etter Peders ja (#757), med piloten, og grunnen i tilgangsloggen', () => {
+    expect(etterMigrasjonene).toEqual({ paa: true, mobilinnlogging: true, grunn: 'Innlogging med mobilen slås på (#757, Peders ja 07.12.2026)' })
   })
 
   it('står bare på når også piloten gjør det, og kan leses uten innlogging', async () => {
