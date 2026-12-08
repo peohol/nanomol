@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-08T21:58:47.905Z",
+  "oppdatert_kl": "2026-12-08T22:20:13.593Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 76,
-    "reservert": 1,
+    "klar": 77,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
@@ -11,15 +11,7 @@
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "bisoprolol",
-      "oppgave": "bisoprolol-0125",
-      "okt": "kurateringsko/okt/20261208-203319",
-      "frist_kl": "2026-12-09T00:58:47.905Z",
-      "fase": "Grenen åpnet"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -28,6 +20,20 @@
       "poeng": 1395.6,
       "grunner": [
         "Fortsetter den avbrutte kurateringen lerkanidipin-0118.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "verapamil",
+      "modus": "de_novo",
+      "poeng": 1395.6,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen verapamil-0124.",
         "De novo-kuratering i runden som gjelder.",
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
@@ -137,25 +143,12 @@
         "1 av 33 elementer har ingen kilde."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "trifluoperazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 32 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [
     {
-      "stoff": "verapamil",
-      "gren": "98117190-dcd0-47d1-979e-16cc746d7638",
+      "stoff": "bisoprolol",
+      "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
     }
@@ -178,7 +171,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-08T21:58:47.905Z",
+          "kl": "2026-12-08T22:20:13.593Z",
           "kilde": "system"
         }
       ]
