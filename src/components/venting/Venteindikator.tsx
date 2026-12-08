@@ -12,6 +12,18 @@ export const VENT_FORSINKELSE_MS = 300
  */
 export type Ventestorrelse = 'tekst' | 'lokal' | 'stor'
 
+/**
+ * Strekene i figurens egne enheter (48 per side), per størrelse: tynne som i
+ * et ekte plot, men ikke tynnere enn om lag én skjermpiksel i den minste.
+ * Prikkens radius er minst halve kurvens bredde, så den dekker enden av
+ * streken.
+ */
+export const STREKER: Record<Ventestorrelse, { kurve: number; akser: number; prikk: number }> = {
+  tekst: { kurve: 2.4, akser: 2, prikk: 2.8 },
+  lokal: { kurve: 1.6, akser: 1.2, prikk: 2.1 },
+  stor: { kurve: 1.3, akser: 1, prikk: 1.8 },
+}
+
 const BANE_ID = 'venteindikator-bane'
 
 /**
@@ -55,6 +67,7 @@ export function Venteindikator({
   statisk?: boolean
 }) {
   useInsertionEffect(leggInnBanen, [])
+  const strek = STREKER[storrelse]
   const klipp = `vent-klipp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   return (
     <span
@@ -71,14 +84,19 @@ export function Venteindikator({
           <rect x={x0} y={0} width={S - x0} height={S} />
         </clipPath>
         <g clipPath={`url(#${klipp})`}>
-          <path className="vent__kurve" d={KURVE.sti} style={{ strokeDasharray: `${KURVE.strek[0]}px 999px` }} />
+          <path
+            className="vent__kurve"
+            d={KURVE.sti}
+            strokeWidth={strek.kurve}
+            style={{ strokeDasharray: `${KURVE.strek[0]}px 999px` }}
+          />
         </g>
-        <path className="vent__akser" d={AKSER} />
+        <path className="vent__akser" d={AKSER} strokeWidth={strek.akser} />
         <circle
           className="vent__prikk"
           cx={xNa}
           cy={0}
-          r={3}
+          r={strek.prikk}
           style={{ transform: `translateY(${KURVE.prikk[0]}px)` }}
         />
       </svg>

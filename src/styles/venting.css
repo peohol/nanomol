@@ -10,8 +10,11 @@
    hele tiden. */
 
 .vent {
-  /* Ett doseringsintervall passerer per syklus. */
-  --vent-syklus: 2.2s;
+  /* Ett doseringsintervall passerer per syklus: raskt nok til at bevegelsen
+     synes straks figuren kommer fram. «Reduser bevegelse» bruker samme takt,
+     langsommere. */
+  --vent-takt: 0.8s;
+  --vent-syklus: var(--vent-takt);
   --vent-str: 3rem;
   display: inline-block;
   flex: none;
@@ -45,7 +48,6 @@
 .vent__kurve {
   fill: none;
   stroke: var(--vent-kurve);
-  stroke-width: 3.2;
   stroke-linejoin: round;
   animation: vent-glid var(--vent-syklus) linear infinite;
 }
@@ -53,7 +55,6 @@
 .vent__akser {
   fill: none;
   stroke: var(--vent-strek);
-  stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -85,7 +86,7 @@
 }
 
 :root[data-bevegelse='redusert'] .vent {
-  --vent-syklus: calc(2.2s * 2.5);
+  --vent-syklus: calc(var(--vent-takt) * 2.5);
 }
 
 :root[data-bevegelse='redusert'] .vent :is(.vent__kurve, .vent__prikk) {
@@ -100,7 +101,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-bevegelse]) .vent {
-    --vent-syklus: calc(2.2s * 2.5);
+    --vent-syklus: calc(var(--vent-takt) * 2.5);
   }
 
   :root:not([data-bevegelse]) .vent :is(.vent__kurve, .vent__prikk) {

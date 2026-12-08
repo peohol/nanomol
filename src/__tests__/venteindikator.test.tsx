@@ -10,7 +10,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { KURVE, MODELL, RUTENETT, bevegelseCss, disposisjon, lagKurve, steadyState } from '../components/venting/kurve'
 import { Oppstart } from '../components/konto/Oppstart'
 import { Ventefelt } from '../components/venting/Ventefelt'
-import { VENT_FORSINKELSE_MS, Venteindikator } from '../components/venting/Venteindikator'
+import { STREKER, VENT_FORSINKELSE_MS, Venteindikator } from '../components/venting/Venteindikator'
 import { Ventelag, useVentelag } from '../components/venting/Ventelag'
 import { aktiveVentinger, venterPa } from '../components/venting/ventelag'
 
@@ -193,15 +193,28 @@ describe('kurven og prikken', () => {
     prikk.forEach((b, k) => expect(Number(b[2])).toBe(KURVE.prikk[k]))
   })
 
-  it('bruker samme varighet og lineære takt for kurven og prikken, ett intervall per 2,2 s', () => {
+  it('bruker samme varighet og lineære takt for kurven og prikken, ett intervall per 0,8 s', () => {
     const css = readFileSync('src/styles/venting.css', 'utf8')
-    expect(css).toMatch(/--vent-syklus: 2\.2s;/)
+    expect(css).toMatch(/--vent-takt: 0\.8s;\s*--vent-syklus: var\(--vent-takt\);/)
+    // «Reduser bevegelse» bruker den samme takten, langsommere.
+    expect(css.match(/--vent-syklus: calc\(var\(--vent-takt\) \* 2\.5\);/g)).toHaveLength(2)
+    // Strekbreddene står bare i STREKER, så CSS ikke overstyrer dem.
+    expect(css).not.toMatch(/stroke-width/)
     expect(css).toMatch(/\.vent__kurve \{[^}]*animation: vent-glid var\(--vent-syklus\) linear infinite;/)
     expect(css).toMatch(/\.vent__prikk \{[^}]*animation: vent-prikk var\(--vent-syklus\) linear infinite;/)
   })
 })
 
 describe('Venteindikator', () => {
+  it.each(Object.entries(STREKER))('tegner tynne streker i størrelsen %s, og prikken dekker enden av kurven', (storrelse, strek) => {
+    const { container } = render(<Venteindikator storrelse={storrelse as keyof typeof STREKER} />)
+    expect(container.querySelector('.vent__kurve')!.getAttribute('stroke-width')).toBe(String(strek.kurve))
+    expect(container.querySelector('.vent__akser')!.getAttribute('stroke-width')).toBe(String(strek.akser))
+    expect(container.querySelector('.vent__prikk')!.getAttribute('r')).toBe(String(strek.prikk))
+    expect(strek.prikk).toBeGreaterThan(strek.kurve / 2)
+    expect(strek.akser).toBeLessThanOrEqual(strek.kurve)
+  })
+
   it('klipper kurven ved y-aksen, og har prikken ved nåtiden', () => {
     const { container } = render(<Venteindikator />)
     const klipp = container.querySelector('clipPath rect')!

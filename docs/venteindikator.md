@@ -8,7 +8,9 @@ er nåtiden.
 
 Koden står i `src/components/venting/`, stilen i `src/styles/venting.css` og
 fargene i `tokens.css` (`--vent-flate`, `--vent-strek`, `--vent-kurve`, med
-egen flate i mørkt tema). Testene står i `src/__tests__/venteindikator.test.tsx`.
+egen flate i mørkt tema). Strekene er tynne som i et ekte plot, med bredder
+per størrelse i `STREKER` (`Venteindikator.tsx`): kurven litt tykkere enn
+aksene, og prikken akkurat stor nok til å dekke kurvens ende. Testene står i `src/__tests__/venteindikator.test.tsx`.
 
 ## Tre situasjoner
 
@@ -48,7 +50,7 @@ appen som gjøres klar til en ny versjon (`Redigeringslinje`, `Historikkvindu`,
   det ikke, og fokuset går tilbake dit det var. Med tvungne farger brukes
   systemets farger.
 - **Bevegelse**: med «Reduser bevegelse» (`data-bevegelse`, også når valget
-  følger systemet) glir kurven med 40 % fart én runde (5,5 s) og blir så
+  følger systemet) glir kurven med 40 % fart én runde (2 s) og blir så
   stående, og ingenting tones inn. Det er den statiske varianten for den som
   ikke tåler kontinuerlig bevegelse. `statisk` gir den samme stillestående
   figuren der den trengs, og på papir står den alltid stille.
@@ -87,7 +89,8 @@ Alt beregnes én gang når modulen lastes, og bevegelsen er ren CSS, uten
 tidtakere eller oppdateringer i React mens den står:
 
 - 2,5 doseringsintervaller er synlige mellom y-aksen og nåtiden, og ett
-  intervall passerer på 2,2 s (`--vent-syklus`).
+  intervall passerer på 0,8 s (`--vent-takt`), raskt nok til at bevegelsen
+  synes straks figuren kommer fram.
 - Stien går fra y-aksen til ett intervall forbi nåtiden og forskyves ett
   intervall per syklus. Fordi kurven er periodisk, er hoppet tilbake ved ny
   syklus usynlig.
