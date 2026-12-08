@@ -188,6 +188,7 @@ function holdEttOyeblikksbilde(dbUrl: string): Promise<Oyeblikksbilde> {
     p.stdout.on('data', lytt)
     // `close`, ikke `exit`: da er hele stderr lest.
     p.once('close', () => avvis(databasefeil('psql (øyeblikksbildet)', feil)))
+    p.stdin.on('error', () => undefined)
     p.stdin.write('begin isolation level repeatable read read only;\nselect pg_export_snapshot();\n')
   })
 }
@@ -258,11 +259,29 @@ async function kjorDumpskriptEnGang(skript: string, fil: string): Promise<void> 
     const prosess = bilde
       ? spawn('docker', ['run', '--rm', '-i', '--network', 'host', ...miljo, '--entrypoint', 'bash', bilde, '-s'], { stdio: ['pipe', ut, 'pipe'] })
       : spawn('bash', ['-s'], { stdio: ['pipe', ut, 'pipe'] })
-    prosess.stdin!.end(kjores)
+    skrivInn(prosess, kjores)
     await ferdig(prosess, 'pg_dump', { database: true })
   } finally {
     closeSync(ut)
   }
+}
+
+/**
+ * Sender teksten til prosessen. Avslutter den før alt er lest (som psql når
+ * innloggingen avvises), gir skrivingen EPIPE; den feilen svelges her, og
+ * utgangskoden avgjør (`ferdig`), så innloggingen kan prøves igjen.
+ */
+function skrivInn(p: ChildProcess, tekst: string): void {
+  p.stdin!.on('error', () => undefined)
+  p.stdin!.end(tekst)
+}
+
+/** Kjører et psql-skript fra stdin; en feil er en `databasefeil`. */
+export async function kjorPsqlskript(dbUrl: string, skript: string, navn: string): Promise<void> {
+  const p = spawn('psql', [...PSQL, '--dbname', dbUrl], { stdio: ['pipe', 'ignore', 'pipe'] })
+  const venter = ferdig(p, navn, { database: true })
+  skrivInn(p, skript)
+  await venter
 }
 
 /** Venter på prosessen. For psql og pg_dump (`database`) blir feilen en `databasefeil`, som kan stå i den offentlige loggen. */
@@ -582,12 +601,7 @@ async function hentBiter(dbUrl: string, bilde: string, nye: readonly { t: DeltTa
   chmodSync(mappe, 0o700)
   try {
     const filer = nye.map((n, i) => ({ ...n, fil: join(mappe, `${i}.copy`) }))
-    await medInnlogging(async () => {
-      const p = spawn('psql', [...PSQL, '--dbname', dbUrl], { stdio: ['pipe', 'ignore', 'pipe'] })
-      const venter = ferdig(p, 'psql (bitene)', { database: true })
-      p.stdin!.end(henteskript(bilde, filer))
-      await venter
-    })
+    await medInnlogging(() => kjorPsqlskript(dbUrl, henteskript(bilde, filer), 'psql (bitene)'))
     mkdirSync(delmappe(ut), { recursive: true, mode: 0o700 })
     for (const { t, b, fil } of filer) {
       // COPY skriver én linje per rad (linjeskift i verdiene skrives som \n), så linjene skal være radene i planen.
