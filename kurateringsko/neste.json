@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-08T00:33:50.227Z",
+  "oppdatert_kl": "2026-12-08T00:39:31.369Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 84,
@@ -16,8 +16,8 @@
       "stoff": "diltiazem",
       "oppgave": "diltiazem-0105",
       "okt": "kurateringsko/okt/20261207-205300",
-      "frist_kl": "2026-12-08T03:33:50.227Z",
-      "fase": null
+      "frist_kl": "2026-12-08T03:39:31.369Z",
+      "fase": "blindt kildesoek"
     }
   ],
   "holdes_tilbake": null,
@@ -207,7 +207,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-08T00:33:50.227Z",
+          "kl": "2026-12-08T00:39:31.369Z",
           "kilde": "system"
         }
       ]
