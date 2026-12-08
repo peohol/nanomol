@@ -1,13 +1,13 @@
 {
-  "oppdatert_kl": "2026-12-08T05:08:35.217Z",
+  "oppdatert_kl": "2026-12-08T05:34:58.568Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 81,
+    "klar": 83,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 4,
+    "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 29,
+    "publisert": 31,
     "blokkert": 3,
     "utenfor": 1
   },
@@ -22,6 +22,34 @@
   ],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "amlodipin",
+      "modus": "de_novo",
+      "poeng": 1395.6,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen amlodipin-0111.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "irbesartan",
+      "modus": "de_novo",
+      "poeng": 1395.6,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen irbesartan-0108.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "lerkanidipin",
       "modus": "de_novo",
@@ -125,60 +153,9 @@
         "3 av 22 elementer har ingen kilde."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "karvedilol",
-      "modus": "de_novo",
-      "poeng": 395,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 23 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
-    {
-      "stoff": "maprotilin",
-      "modus": "de_novo",
-      "poeng": 374.3,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "3 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 42 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [
-    {
-      "stoff": "amlodipin",
-      "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    },
-    {
-      "stoff": "diltiazem",
-      "gren": "94544cd3-fd83-428b-a092-c2f90ca8e177",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    },
-    {
-      "stoff": "furosemid",
-      "gren": "63ec227a-d9fa-4f26-93e2-45c1ee70488f",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    },
-    {
-      "stoff": "irbesartan",
-      "gren": "6bda5b6f-0950-4fe9-84fa-a1a7efe7ca01",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    }
-  ],
+  "til_gjennomgang": [],
   "blokkert": [
     {
       "stoff": "metamfetamin",
