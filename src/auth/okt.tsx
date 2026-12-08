@@ -20,7 +20,7 @@ import type { Session } from '@supabase/supabase-js'
 import type { Profil } from '@delt/profil'
 import { brukernavnFraAuthAdresse } from '@delt/brukernavn'
 import { innloggingsmetode } from '@delt/engangskode'
-import { avsluttVarslerVedUtlogging } from '../chatvarsler/api'
+import { avsluttVarslerVedUtlogging, bindTilInnlogget } from '../chatvarsler/api'
 import { tilgangFor, type Tilgang } from '../domain/tilgang'
 import * as api from './api'
 import { erKonfigurert, glemOktenPaEnheten, klient, lagretBruker, oktenErUtlopt, tidTilGrensen } from './klient'
@@ -164,6 +164,14 @@ export function OktProvider({ children }: { children: ReactNode }) {
 
     return () => data.subscription.unsubscribe()
   }, [mangler, avsluttUtlopt])
+
+  // Enheten er bundet til kontoen som er logget inn, så varslene til den sier
+  // hva de gjelder (#805, `chatvarsler/binding.ts`); uten innlogget konto
+  // fjernes bindingen.
+  useEffect(() => {
+    if (!oktAvklart) return
+    void bindTilInnlogget(brukerId).catch(() => undefined)
+  }, [oktAvklart, brukerId])
 
   // Og mens appen står åpen: akkurat ved grensen, og når fanen kommer fram
   // igjen og jevnlig, siden nettleseren kan utsette tidtakeren i en fane som

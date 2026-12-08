@@ -62,6 +62,8 @@ export const APNE_MODULER = new Map(
     'varslene om nye chatmeldinger på enheten, som avsluttes ved utlogging (docs/chatvarsler.md); ingen faglig innhold': [
       'src/chatvarsler/api.ts',
       'src/chatvarsler/enhet.ts',
+      // Bindingen til kontoen som er logget inn, fjernet ved utlogging (#805).
+      'src/chatvarsler/binding.ts',
       // Abonnementet lagres bare med innloggingen til kontoen som slo på.
       'src/auth/kontobundet.ts',
       'src/auth/annenkonto.ts',

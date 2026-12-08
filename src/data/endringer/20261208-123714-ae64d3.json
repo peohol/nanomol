@@ -1,0 +1,19 @@
+{
+  "id": "20261208-123714-ae64d3",
+  "semver": "minor",
+  "opprettet": "2026-12-08T12:37:14Z",
+  "sammendrag": "Varslene på mobilen og PC-en sier hva de gjelder",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Varsler om chatmeldinger sier hvem som har skrevet og hvor, for eksempel «Ada har skrevet en melding i Sandkasse.», men aldri hva som står i meldingen.",
+    "Et trykk på varselet åpner samtalen eller dagen i kalenderen direkte.",
+    "Varsler om ulike samtaler og hendelser erstatter ikke lenger hverandre.",
+    "Er du ikke logget inn på enheten, viser varselet bare «Du har et nytt varsel», som før."
+  ]
+}

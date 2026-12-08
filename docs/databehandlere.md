@@ -26,7 +26,7 @@ Ingen avtaledokumenter eller reelle personopplysninger ligger i repoet.
 | Supabase | Ja: database, innlogging, filer, serverfunksjoner | **Gjelder** | Ingenting |
 | Vercel | Ja: leverer appen, regner ut vaktforslagene, og lager sikkerhetskopien | **Gjelder** (Pro-planen) | Ingenting, men ikke gå ned til Hobby (§6) |
 | Resend | Ja: sender engangskodene | **Gjelder** | Ingenting |
-| Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Mottakere, ikke databehandlere; ingen avtale trengs | Varsler i Firefox er slått av (§2.4, §5) |
+| Push-tjenestene i nettleserne | Bare krypterte varsler de ikke kan lese | Mottakere, ikke databehandlere; ingen avtale trengs | Varsler i Firefox er slått av (§2.4, §5) |
 | Anthropic (Claude, KI-agentene) | **Nei**, når regelen i §3 følges | Trengs ikke | Regelen i §3 vedtatt |
 | OpenAI (ChatGPT, Codex) | Nei: ser bare det offentlige repoet | Trengs ikke | Ingenting |
 | GitHub | Nei: kode og nattjobber som bare teller; sikkerhetskopien lages ikke der | Trengs ikke | Ingenting |
@@ -111,8 +111,10 @@ varsler ikke tilbys i Firefox. Ingenting skal signeres og ingenting koster noe.
   push-tjeneste dem fram: Google (Chrome, Edge, Android), Apple (Safari),
   Mozilla (Firefox) eller Microsoft. Kalenderen bruker de samme varslene som
   chatten ([enhetsvarsler.md](enhetsvarsler.md)).
-- **Hva de får:** innholdet er kryptert for den ene nettleseren og har
-  alltid den samme nøytrale teksten. Tjenesten ser endepunktet (adressen den
+- **Hva de får:** innholdet er kryptert for den ene nettleseren, så
+  tjenesten kan ikke lese det. Fra 8.12.2026 har det hva varselet gjelder,
+  med navn (Peders beslutning, #805, [chatvarsler.md](chatvarsler.md), «Hva
+  varselet viser»), men det endrer ikke hva tjenesten får. Tjenesten ser endepunktet (adressen den
   selv har gitt nettleseren), tidspunktet, størrelsen, levetiden, hastegraden
   og et ugjennomsiktig emne ([chatvarsler.md](chatvarsler.md),
   «Personvernet»). Det er personopplysninger for leverandøren, som kan knytte

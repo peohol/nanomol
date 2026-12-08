@@ -7,8 +7,9 @@
  * (`chatvarsel_kvitter`).
  */
 import { chatvarselinnhold, SAMTALETYPER, type Chatvarselgrunnlag } from '../_delt/chatvarsel.ts'
-import { sendFraKilde, type Utsending, type Utsendingsvalg, type Varselkilde } from './enhetsvarsler.ts'
-import { fraBase64url, tilBase64url, type Bytes, type Pushabonnement, type Vapidnokler } from './webpush.ts'
+import { sendFraKilde, type Tilmottaker, type Utsending, type Utsendingsvalg, type Varselkilde } from './enhetsvarsler.ts'
+import type { Navnekort } from '../_delt/profil.ts'
+import { fraBase64url, tilBase64url, type Bytes, type Vapidnokler } from './webpush.ts'
 
 export { LEVETID_SEKUNDER, MAKS_RUNDER, type Utsending, type Varseldatabase } from './enhetsvarsler.ts'
 
@@ -40,21 +41,38 @@ export function erUtloser(gitt: string | null, forventet: string | undefined): b
   return ulik === 0
 }
 
-/** Ett varsel fra databasen: abonnementet, grunnlaget og meldingstidspunktet det gjelder. */
-type Varsel = Pushabonnement & Chatvarselgrunnlag & { kl: string }
+/** Ett varsel fra databasen: abonnementet, mottakeren, grunnlaget og meldingstidspunktet det gjelder. */
+type Varsel = Tilmottaker & Chatvarselgrunnlag & { kl: string }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Avsenderne fra `chatvarsel_hent`: navnene i profilen, eller `null` for en
+ * konto som er slettet. Det som ikke har formen, regnes som en ukjent avsender.
+ */
+function lesAvsendere(data: unknown): (Navnekort | null)[] {
+  if (!Array.isArray(data)) return []
+  return data.map((a): Navnekort | null => {
+    if (a === null || typeof a !== 'object') return null
+    const { id, first_name, last_name, username } = a as Record<string, unknown>
+    return typeof id === 'string' && typeof first_name === 'string' && typeof last_name === 'string' && typeof username === 'string'
+      ? { id, first_name, last_name, username }
+      : null
+  })
+}
 
 /** Svaret fra `chatvarsel_hent`, kontrollert felt for felt. Det som ikke stemmer, sendes ikke. */
 export function lesVarsler(data: unknown): Varsel[] {
   if (!Array.isArray(data)) return []
   return data.flatMap((r): Varsel[] => {
     if (r === null || typeof r !== 'object') return []
-    const { endepunkt, p256dh, auth, slag, samtale, gruppenavn, uleste, kl } = r as Record<string, unknown>
+    const { endepunkt, p256dh, auth, mottaker, slag, samtale, gruppenavn, uleste, avsendere, kl } = r as Record<string, unknown>
     if (
       typeof endepunkt !== 'string' ||
       typeof p256dh !== 'string' ||
       typeof auth !== 'string' ||
+      typeof mottaker !== 'string' ||
+      !UUID.test(mottaker) ||
       !SAMTALETYPER.includes(slag as never) ||
       typeof samtale !== 'string' ||
       !UUID.test(samtale) ||
@@ -68,10 +86,12 @@ export function lesVarsler(data: unknown): Varsel[] {
         endepunkt,
         p256dh,
         auth,
+        mottaker,
         slag: slag as Varsel['slag'],
         samtale,
         gruppenavn: typeof gruppenavn === 'string' ? gruppenavn : null,
         uleste,
+        avsendere: lesAvsendere(avsendere),
         kl,
       },
     ]

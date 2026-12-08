@@ -1494,13 +1494,14 @@ Bygd i P6 ([#640](https://github.com/peohol/ousfar/issues/640),
 endringsvarsel»): oppgavetypene er statusene som er fremhevet i oppsettet
 (vaktene og Referent i piloten); høyst tre påminnelser per oppgavetype, fra
 samme dag til sju dager før. Til avklaringen i §3.4 viser påminnelsen verken
-oppgaven eller dagen, og endringsvarselet er alltid nøytralt. Enheten viser
-alltid den faste teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner
-bare Kalender i fagmiljøet brukeren arbeider i (runde 8, docs/chatvarsler.md,
-«Hva varselet viser»): adressen serveren lager, med dagen og fagmiljøet
-(`#/kalender/dag/<dato>/<fagmiljø-ID>`, med tilbud om bytte), åpnes bare fra
-appen, aldri fra varselet, så en tidligere kontos lenke aldri følger med til
-en annen konto på enheten. Valgene står i varselinnstillingene og nederst i «Mine vakter».
+oppgaven eller dagen, og endringsvarselet er alltid nøytralt. Fra #805
+(8.12.2026) viser enheten Personals egen tittel og tekst, og et trykk åpner
+adressen serveren lager, med dagen og fagmiljøet
+(`#/kalender/dag/<dato>/<fagmiljø-ID>`, med tilbud om bytte), men bare når
+enheten er bundet til mottakeren; ellers den faste teksten «Nanomol: Du har
+et nytt varsel» og bare Kalender (docs/chatvarsler.md, «Hva varselet
+viser»). Oppgave og dag kommer fortsatt bare med `personal.varselinnhold`
+(#691). Valgene står i varselinnstillingene og nederst i «Mine vakter».
 K-VAR-4 følger av de felles varslene (#600) og prøves på enhetene i P7.
 
 | ID | Krav |

@@ -179,8 +179,10 @@ bilde gjør ikke et forslag foreldet
 
 ### 1.7 Innholdet i varsler på låseskjermen
 
-Enheten viser i dag **alltid** «OUSFAR: Du har et nytt varsel», og et trykk
-åpner Kalender. Varslene sendes bare til den det gjelder, og tilgangen
+Enheten viser i dag Personals nøytrale tekst («Påminnelse fra kalenderen»,
+«Planen din er endret»), og et trykk åpner dagen eller «Mine vakter», når den
+er bundet til mottakeren; ellers «Nanomol: Du har et nytt varsel» og bare
+Kalender (#805, 8.12.2026). Varslene sendes bare til den det gjelder, og tilgangen
 kontrolleres på nytt rett før hver utsending.
 
 **Anbefaling:** behold den nøytrale teksten i begge trinn. Egen oppgave og
@@ -660,7 +662,8 @@ gjenbrukes i personvernerklæringen (#671).
 >   har opprettet, blir stående for dem de gjelder, og den lokale
 >   administratoren forvalter dem. Sletter du kontoen, fjernes i tillegg
 >   navnet ditt fra det som står igjen, også som eier av aktivitetene.
-> - **Varsler** på telefonen viser bare «Du har et nytt varsel», og du
+> - **Varsler** på telefonen sier bare at det gjelder kalenderen
+>   («Påminnelse fra kalenderen»), aldri vakten, dagen eller kolleger, og du
 >   velger selv om du vil ha dem.
 > - **Spørsmål, innsyn eller retting:** ta kontakt med [Peder, som er
 >   behandlingsansvarlig for Nanomol] eller [lederen].

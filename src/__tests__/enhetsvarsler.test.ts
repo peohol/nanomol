@@ -464,7 +464,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
   }
   const vent = async () => void (await db.exec(`update intern.enhetsvarsler set neste_kl = now() where neste_kl > now()`))
 
-  it('krypterer varselet til hver av mottakerens enheter, med innholdet fra databasen', async () => {
+  it('krypterer varselet til hver av mottakerens enheter: nøytralt, og med innholdet fra eierprosjektet for mottakeren', async () => {
     await lagre('arkitektB', enheter.arkitektB)
     await lagre('arkitektB', enheter.arkitektB2)
     await planlegg([varsel('arkitektB', 'a', await om(-5), { sti: '#/prove/dag-1' })])
@@ -489,8 +489,13 @@ describe('utsendingen fra Edge-funksjonen', () => {
     for (const e of [enheter.arkitektB, enheter.arkitektB2]) {
       const m = push.mottatt.find((x) => x.url === e.abonnement.endepunkt)!
       expect(m.hoder.Topic).toBe(pushemne(rad!.id))
-      // Til enheten går bare den faste teksten og delen av appen.
-      expect(JSON.parse(await dekrypter(m.kropp, e))).toEqual({ ...FAST_VARSEL, sti: '#/prove' })
+      // Feltene enhver tjenestearbeider leser, har bare den faste teksten og delen av appen;
+      // tittelen, teksten, adressen og merket fra databasen står for seg, med mottakeren.
+      expect(JSON.parse(await dekrypter(m.kropp, e))).toEqual({
+        ...FAST_VARSEL,
+        sti: '#/prove',
+        informativt: { mottaker: id('arkitektB'), tittel: 'Prøve', tekst: 'Syntetisk påminnelse', sti: '#/prove/dag-1', merke: `${FORMAL}:a` },
+      })
     }
     expect(await rader()).toMatchObject([{ nokkel: 'a', ferdig: true }])
   })
@@ -749,6 +754,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
       endepunkt: 'https://fcm.googleapis.com/x',
       p256dh: 'p',
       auth: 'a',
+      mottaker: '0f8e3c1a-2222-4222-8333-944445555666',
       tittel: 't',
       tekst: 'x',
       sti: '#/prove',
@@ -760,6 +766,8 @@ describe('utsendingen fra Edge-funksjonen', () => {
       { sti: `#/${'a'.repeat(300)}` },
       { sti: 'https://evil.example/#/x' },
       { id: 'x' },
+      { mottaker: undefined },
+      { mottaker: 'ikke-en-id' },
       { versjon: '1' },
       { merke: 'med mellomrom' },
     ]) {
