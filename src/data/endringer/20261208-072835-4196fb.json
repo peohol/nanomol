@@ -1,0 +1,16 @@
+{
+  "id": "20261208-072835-4196fb",
+  "semver": "minor",
+  "opprettet": "2026-12-08T07:28:35Z",
+  "sammendrag": "Alle kan logge inn med tilgangsnøkkel og med mobilen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Alle medarbeidere kan nå legge til en tilgangsnøkkel under «Kontoen din» → «Endre navn, stilling og profilbilde» på nanomol.no, og logge inn med fingeren, ansiktet eller PIN-koden i stedet for kode på e-post.",
+    "På en PC uten fingeravtrykk kan alle velge «Logg inn med mobilen», skanne QR-koden og bekrefte med tilgangsnøkkelen på mobilen.",
+    "Engangskoden på e-post virker som før, også som reserve."
+  ]
+}

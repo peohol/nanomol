@@ -1,6 +1,7 @@
 /**
- * Tilgangsnøklene (passkeys), piloten for systemarkitektene (#736,
- * docs/tilgangsnokler.md): databasedelen.
+ * Tilgangsnøklene (passkeys) for systemarkitektene (#736) og, når de er
+ * åpnet for alle, for alle aktive medlemmer (#779; docs/tilgangsnokler.md):
+ * databasedelen.
  *
  * Piloten, kroken før hvert tilgangstoken, åpningen for en ny nøkkel og
  * vaktene på Auths egne tabeller (`auth.webauthn_challenges` og
@@ -20,19 +21,21 @@ type Navn = 'peohol' | 'maxhag' | 'adminkf' | 'bruker' | 'bot' | 'utestengt'
 
 let db: PGlite
 const id = {} as Record<Navn, string>
-/** Piloten og loggføringen slik migrasjonene etterlater dem, før testene styrer den selv. */
-let etterMigrasjonene: { paa: boolean; grunn: string | null }
+/** Bryterne og loggføringen slik migrasjonene etterlater dem, før testene styrer dem selv. */
+let etterMigrasjonene: { paa: boolean; grunn: string | null; alle_medlemmer: boolean; alle_grunn: string | null }
 
 beforeAll(async () => {
   db = await nyDatabase()
-  const { rows } = await db.query<{ paa: boolean; grunn: string | null }>(
-    `select p.paa, (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' and (etter ->> 'paa') is distinct from (foer ->> 'paa') order by id desc limit 1) as grunn
+  const sisteGrunn = (bryter: string) =>
+    `(select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' and (etter ->> '${bryter}') is distinct from (foer ->> '${bryter}') order by id desc limit 1)`
+  const { rows } = await db.query<typeof etterMigrasjonene>(
+    `select p.paa, ${sisteGrunn('paa')} as grunn, p.alle_medlemmer, ${sisteGrunn('alle_medlemmer')} as alle_grunn
      from intern.tilgangsnokkel_pilot p`,
   )
   etterMigrasjonene = rows[0]!
-  // Testene slår piloten på der de trenger den.
+  // Testene slår piloten på, og åpner for alle, der de trenger det.
   await db.query(`select set_config('ousfar.tilgangsgrunn', 'Test: piloten av', false)`)
-  await db.query('update intern.tilgangsnokkel_pilot set paa = false, mobilinnlogging = false')
+  await db.query('update intern.tilgangsnokkel_pilot set paa = false, mobilinnlogging = false, alle_medlemmer = false')
   await db.query(`select set_config('ousfar.tilgangsgrunn', '', false)`)
   const konto = (brukernavn: Navn, rolle: 'user' | 'admin' = 'user', systemarkitekt = false, lokalAdmin = false) =>
     opprettBruker(db, { brukernavn, fornavn: 'Test', etternavn: brukernavn, rolle, systemarkitekt, lokalAdmin })
@@ -66,10 +69,18 @@ async function iLagringspunkt(tx: Transaction, arbeid: () => Promise<unknown>) {
   return feil
 }
 
-async function settPilot(tx: Transaction, paa: boolean): Promise<void> {
+async function settPilot(tx: Transaction, paa: boolean, alle_medlemmer?: boolean): Promise<void> {
   await tx.query(`select set_config('ousfar.tilgangsgrunn', 'Test: piloten', true)`)
-  await tx.query('update intern.tilgangsnokkel_pilot set paa = $1', [paa])
+  await tx.query('update intern.tilgangsnokkel_pilot set paa = $1, alle_medlemmer = coalesce($2, alle_medlemmer)', [paa, alle_medlemmer ?? null])
   await tx.query(`select set_config('ousfar.tilgangsgrunn', '', true)`)
+}
+
+/** Piloten på og åpnet for alle aktive medlemmer (#779). */
+const forAlle = (tx: Transaction) => settPilot(tx, true, true)
+
+async function avsluttMedlemskap(tx: Transaction, bruker: string): Promise<void> {
+  await tx.query(`select set_config('ousfar.tilgangsgrunn', 'Test: avsluttet medlemskap', true)`)
+  await tx.query(`update public.medlemskap set status = 'deaktivert', til = now() where bruker_id = $1`, [bruker])
 }
 
 /** Meldingen fra vaktene, så testene ser at det er dem som stopper (ikke en manglende rettighet). */
@@ -173,8 +184,13 @@ async function antallNokler(tx: Transaction, bruker: string): Promise<number> {
 }
 
 describe('piloten', () => {
-  it('står på etter Peders ja (#736), med grunnen i tilgangsloggen', () => {
-    expect(etterMigrasjonene).toEqual({ paa: true, grunn: 'Piloten med tilgangsnøkler slås på (#736, Peders ja 07.12.2026)' })
+  it('står på og er åpnet for alle etter Peders ja (#736, #779), med grunnene i tilgangsloggen', () => {
+    expect(etterMigrasjonene).toEqual({
+      paa: true,
+      grunn: 'Piloten med tilgangsnøkler slås på (#736, Peders ja 07.12.2026)',
+      alle_medlemmer: true,
+      alle_grunn: 'Tilgangsnøkler og innlogging med mobilen åpnes for alle medarbeiderne (#779, Peders ja 08.12.2026)',
+    })
   })
 
   it('kan leses av innloggingssiden uten innlogging', async () => {
@@ -194,7 +210,11 @@ describe('piloten', () => {
       const { rows } = await tx.query<{ foer: unknown; etter: unknown; grunn: string }>(
         `select foer, etter, grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' order by id desc limit 1`,
       )
-      expect(rows[0]).toEqual({ foer: { paa: false, mobilinnlogging: false }, etter: { paa: true, mobilinnlogging: false }, grunn: 'Test: piloten' })
+      expect(rows[0]).toEqual({
+        foer: { paa: false, mobilinnlogging: false, alle_medlemmer: false },
+        etter: { paa: true, mobilinnlogging: false, alle_medlemmer: false },
+        grunn: 'Test: piloten',
+      })
     })
     expect((await isolert((tx) => tx.query('delete from intern.tilgangsnokkel_pilot')))?.code).toBe('42501')
     expect(await isolert((tx) => tx.query('insert into intern.tilgangsnokkel_pilot (id, paa) values (true, true)'))).not.toBeNull()
@@ -235,6 +255,34 @@ describe('piloten', () => {
     await ok(async (tx) => {
       await settPilot(tx, true)
       expect(await kan(tx, id.utestengt)).toBe(false)
+    })
+  })
+
+  it('gjelder alle aktive medlemmer når den er åpnet for alle (#779), fortsatt ikke de tekniske kontoene', async () => {
+    const kan = async (tx: Transaction, bruker: string) => {
+      await som(tx, 'authenticated', { sub: bruker })
+      const { rows } = await tx.query<{ kan: boolean }>('select public.kan_bruke_tilgangsnokler() as kan')
+      await somPostgres(tx)
+      return rows[0]!.kan
+    }
+    await ok(async (tx) => {
+      await settPilot(tx, false, true)
+      expect(await kan(tx, id.bruker)).toBe(false)
+      await forAlle(tx)
+      for (const bruker of [id.peohol, id.maxhag, id.adminkf, id.bruker]) expect(await kan(tx, bruker)).toBe(true)
+      for (const bruker of [id.bot, id.utestengt]) expect(await kan(tx, bruker)).toBe(false)
+      // En systemarkitekt uten rollen er et vanlig medlem.
+      await tx.query(`select set_config('ousfar.tilgangsgrunn', 'Test: tilbakekalt', true)`)
+      await tx.query(`update public.systemroller set tilbakekalt_kl = now() where bruker_id = $1`, [id.maxhag])
+      expect(await kan(tx, id.maxhag)).toBe(true)
+      await avsluttMedlemskap(tx, id.maxhag)
+      expect(await kan(tx, id.maxhag)).toBe(false)
+      await avsluttMedlemskap(tx, id.bruker)
+      expect(await kan(tx, id.bruker)).toBe(false)
+      // Tilbake til bare systemarkitektene.
+      await settPilot(tx, true, false)
+      expect(await kan(tx, id.adminkf)).toBe(false)
+      expect(await kan(tx, id.peohol)).toBe(true)
     })
   })
 })
@@ -299,6 +347,25 @@ describe('kroken', () => {
     })
   })
 
+  it('slipper tilgangsnøkkel gjennom for alle aktive medlemmer når den er åpnet for alle, og stenger ved avsluttet medlemskap', async () => {
+    await ok(async (tx) => {
+      await forAlle(tx)
+      for (const bruker of [id.adminkf, id.bruker]) {
+        expect(avvist(await krok(tx, bruker, 'passkey', ['passkey']))).toBeNull()
+        expect(avvist(await krok(tx, bruker, 'token_refresh', ['passkey']))).toBeNull()
+      }
+      for (const bruker of [id.bot, id.utestengt]) {
+        expect(avvist(await krok(tx, bruker, 'passkey', ['passkey']))).toBe(403)
+        expect(avvist(await krok(tx, bruker, 'token_refresh', ['passkey']))).toBe(403)
+      }
+      await avsluttMedlemskap(tx, id.bruker)
+      expect(avvist(await krok(tx, id.bruker, 'passkey', ['passkey']))).toBe(403)
+      expect(avvist(await krok(tx, id.bruker, 'token_refresh', ['passkey']))).toBe(403)
+      await settPilot(tx, true, false)
+      expect(avvist(await krok(tx, id.adminkf, 'token_refresh', ['passkey']))).toBe(403)
+    })
+  })
+
   it('lar engangskoden, passordet og avvisningene ellers stå som før', async () => {
     await ok(async (tx) => {
       await settPilot(tx, true)
@@ -328,6 +395,20 @@ describe('åpningen for en ny nøkkel', () => {
     expect((await isolert(async (tx) => apne(tx, await fersk(tx, id.peohol))))?.code).toBe('42501')
     for (const bruker of [id.adminkf, id.bruker, id.bot, id.utestengt]) {
       expect((await medPilot(async (tx) => apne(tx, await fersk(tx, bruker))))?.code).toBe('42501')
+    }
+  })
+
+  it('åpnes for alle aktive medlemmer når det er åpnet for alle, ikke de tekniske kontoene eller avsluttede medlemskap', async () => {
+    const medAlle = (arbeid: (tx: Transaction) => Promise<unknown>) =>
+      isolert(async (tx) => {
+        await forAlle(tx)
+        await arbeid(tx)
+      })
+    for (const bruker of [id.adminkf, id.bruker]) {
+      expect(await medAlle(async (tx) => apne(tx, await fersk(tx, bruker)))).toBeNull()
+    }
+    for (const bruker of [id.bot, id.utestengt]) {
+      expect((await medAlle(async (tx) => apne(tx, await fersk(tx, bruker))))?.code).toBe('42501')
     }
   })
 
@@ -548,6 +629,26 @@ describe('vaktene på Auths tabeller', () => {
       )
       expect(rows).toEqual([])
     })
+  })
+
+  it('lagrer nøkkelen til et vanlig medlem når det er åpnet for alle, men ikke etter at medlemskapet er avsluttet', async () => {
+    await ok(async (tx) => {
+      await forAlle(tx)
+      await nyNokkel(tx, await fersk(tx, id.bruker))
+      expect(await antallNokler(tx, id.bruker)).toBe(1)
+    })
+    const feil = await isolert(async (tx) => {
+      await forAlle(tx)
+      const hvem = await fersk(tx, id.bruker)
+      await apne(tx, hvem)
+      const utfordring = await nyUtfordring(tx, id.bruker)
+      const nokkel = nokkelId()
+      await godkjenn(tx, hvem, utfordring, nokkel.tekst)
+      await brukOpp(tx, utfordring)
+      await avsluttMedlemskap(tx, id.bruker)
+      await lagreNokkel(tx, id.bruker, nokkel.byte)
+    })
+    expect(feil?.message).toBe(VAKTAVSLAG)
   })
 
   it('lagrer ingen nøkkel uten godkjenning, og ingen annen nøkkel enn den godkjente', async () => {

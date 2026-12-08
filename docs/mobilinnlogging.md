@@ -2,7 +2,9 @@
 
 Leses når noe ved innloggingen med mobilen skal endres, prøves eller slås
 på. Bestilt av Peder 07.12.2026
-([#757](https://github.com/peohol/nanomol/issues/757)); bygger på
+([#757](https://github.com/peohol/nanomol/issues/757)) og åpnet for alle
+medarbeiderne 08.12.2026 ([#779](https://github.com/peohol/nanomol/issues/779));
+bygger på
 [tilgangsnøklene](tilgangsnokler.md) og [engangskoden](innlogging.md).
 
 ## Kort fortalt
@@ -21,15 +23,18 @@ mobilen» bruker man i stedet tilgangsnøkkelen på mobilen:
    ellers. Utlogging på den ene påvirker ikke den andre.
 
 Funksjonen har sin egen bryter, i tillegg til piloten med tilgangsnøkler, og
-gjelder de samme kontoene: systemarkitektene. Den ble slått på 07.12.2026
-etter Peders ja. Engangskoden og passordet i
-overgangen virker som før.
+gjelder de samme kontoene som tilgangsnøklene: fra 08.12.2026 alle med
+aktivt medlemskap, ikke de tekniske kontoene
+([tilgangsnokler.md](tilgangsnokler.md#hvem-og-når-serveren-avgjør)). Den
+ble slått på for systemarkitektene 07.12.2026 og åpnet for alle 08.12.2026,
+begge etter Peders ja. Engangskoden og passordet i overgangen virker som
+før.
 
 | Hvem | Hva de ser |
 | --- | --- |
-| Alle på innloggingssiden, bryteren på | «Logg inn med mobilen» under de andre valgene. En QR-kode kan lages av hvem som helst, men bare en systemarkitekt kan godkjenne den |
-| Systemarkitekt på mobilen, på `nanomol.no` | Vinduet «Logge inn på PC-en?» fra QR-koden, med koden og når den ble laget; «Logg inn på en PC» under Tilgangsnøkler |
-| Andre på mobilen, eller bryteren av | Ingenting nytt, heller ikke fra en QR-lenke: vinduet vises bare når serveren har sagt at kontoen kan godkjenne |
+| Alle på innloggingssiden, bryteren på | «Logg inn med mobilen» under de andre valgene. En QR-kode kan lages av hvem som helst, men bare en konto som kan bruke tilgangsnøkler, kan godkjenne den |
+| Aktivt medlem (også systemarkitektene) på mobilen, på `nanomol.no` | Vinduet «Logge inn på PC-en?» fra QR-koden, med koden og når den ble laget; «Logg inn på en PC» under Tilgangsnøkler |
+| Tekniske kontoer og kontoer uten aktivt medlemskap på mobilen, eller bryteren av | Ingenting nytt, heller ikke fra en QR-lenke: vinduet vises bare når serveren har sagt at kontoen kan godkjenne |
 
 Den innebygde QR-løsningen i nettleserne («bruk en telefon») passer ikke
 her: den krever at PC-en når `nanomol.no` og har Bluetooth.
@@ -38,7 +43,7 @@ her: den krever at PC-en når `nanomol.no` og har Bluetooth.
 
 | Del | Hvor |
 | --- | --- |
-| Bryteren, forespørslene og kravene | `supabase/migrations/20261207124000_mobilinnlogging.sql` |
+| Bryteren, forespørslene og kravene | `supabase/migrations/20261207124000_mobilinnlogging.sql`; hvem som kan, i `20261208073000_tilgangsnokler_alle.sql` |
 | Godkjenningen på serveren | Edge-funksjonen `mobilinnlogging` |
 | Faste verdier og krypteringen, felles for appen og serveren | `supabase/functions/_delt/mobilinnlogging.ts` |
 | Appen | `src/auth/mobilinnlogging.ts`, `src/components/konto/Mobilinnlogging.tsx` (PC-en), `src/components/konto/Mobilgodkjenning.tsx` (mobilen) |
@@ -99,8 +104,8 @@ tabellen.
 ## Hva serveren håndhever
 
 - Bare dem som kan bruke tilgangsnøkler (`intern.kan_bruke_tilgangsnokler`:
-  piloten, systemarkitekt, ikke teknisk konto, aktivt medlemskap), og bare
-  mens både piloten og bryteren står på.
+  piloten, ikke teknisk konto, aktivt medlemskap, og systemarkitekt når
+  `alle_medlemmer` står av), og bare mens både piloten og bryteren står på.
 - En fersk innlogging med tilgangsnøkkel på mobilen. En økt med engangskode,
   passord eller bare fornyelse holder ikke, heller ikke en avsluttet økt
   eller et token fra før en adresseendring.
@@ -134,14 +139,19 @@ select set_config('ousfar.tilgangsgrunn', '', true);
 Ingen endring i Auth trengs. Slås av på samme måte (`mobilinnlogging =
 false`), eller sammen med hele piloten (`paa = false`).
 
+Åpningen for alle medarbeiderne (#779, Peders ja 08.12.2026) er bryteren
+`alle_medlemmer` i samme rad, felles med tilgangsnøklene
+([tilgangsnokler.md](tilgangsnokler.md#aktiveringen-og-åpningen-for-alle-peders-ja));
+`alle_medlemmer = false` gjør begge til bare systemarkitektene igjen.
+
 ## Restrisiko
 
-- **QR-svindel:** en som får en systemarkitekt til å godkjenne en kode fra
+- **QR-svindel:** en som får en medarbeider til å godkjenne en kode fra
   en annen PC, blir logget inn der. Derfor står koden stort på begge
   skjermene, vinduet spør «Står denne koden på PC-skjermen foran deg?», hver
   godkjenning krever fingeren eller ansiktet, koden gjelder i to minutter,
-  og funksjonen gjelder bare systemarkitektene. Hver godkjenning står i
-  tilgangsloggen med mobilens økt.
+  og funksjonen gjelder bare aktive medlemmer med tilgangsnøkkel. Hver
+  godkjenning står i tilgangsloggen med mobilens økt.
 - En engangskode til e-post som er bedt om, men ikke brukt, slutter å virke
   når en innlogging med mobilen godkjennes på samme konto (Auth har én slik
   innlogging om gangen). Be om en ny kode.
