@@ -213,12 +213,12 @@ stoppes den av tidsfristen på 85 minutter, forsvinner disken med den.
 (for hånd i Actions) prøver maskinen uten produksjonsdata: oppsettet og
 kontrollen av lageret derfra.
 
-**Av.** `PRODUKSJONSKOPI_PA` i `drift.ts` står av. Da gjør nattjobben bare
-kontrollen av nøkkelen og lageret (`kontroll`, under) og rører ikke
-produksjonen, også om noen starter den med modus `kopi`. Prosjektet var på
+**På.** `PRODUKSJONSKOPI_PA` i `drift.ts` er slått på. Prosjektet var på
 pause 30.11.–7.12.2026 og ble gjenopptatt av Peder, som valgte maskinen i
-Stockholm 8.12.2026; kopieringen slås på i en egen PR når maskinen er prøvd
-(modus `stockholm`).
+Stockholm 8.12.2026. Maskinen ble prøvd samme dag (modus `stockholm`, grønn),
+og kopieringen ble slått på etter Peders ja. Står bryteren av, gjør
+nattjobben bare kontrollen av nøkkelen og lageret (`kontroll`, under) og rører
+ikke produksjonen, også om noen starter den med modus `kopi`.
 
 ### Bare det som er endret
 

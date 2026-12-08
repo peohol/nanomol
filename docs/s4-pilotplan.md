@@ -496,7 +496,8 @@ produksjonen.
    [sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md): kopien lages
    hos Vercel i Stockholm innenfor avtalen som alt gjelder, GitHub behandler
    ingen personopplysninger, og repoet flyttes ikke. Peder valgte det
-   8.12.2026.
+   8.12.2026, og kopiene ble slått på etter at maskinen var prøvd uten
+   produksjonsdata.
 
 Planen inneholder ingen reelle bruker- eller personalopplysninger, nøkler eller
 fortrolige avtaledokumenter, og slike legges ikke i det offentlige repoet

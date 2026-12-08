@@ -2,7 +2,7 @@
 
 Vurderingen før kopiene av produksjonen settes i drift (tiltak 3, issue
 #615, [drift-gjenoppretting.md](drift-gjenoppretting.md), «Kopiene i drift»).
-Kopieringen står av (`PRODUKSJONSKOPI_PA` i `src/drift/sikkerhetskopi/drift.ts`).
+Kopieringen er slått på (`PRODUKSJONSKOPI_PA` i `src/drift/sikkerhetskopi/drift.ts`).
 
 **Gjenopptatt 7.12.2026 (Peder).** Prosjektet var på pause fra 30.11.2026,
 fordi kopien skulle lages på GitHubs maskiner, og GitHub gir ingen
@@ -11,8 +11,10 @@ databehandleravtale på en personlig konto. Avtalene er nå vurdert på nytt
 løsninger innenfor avtaler som alt gjelder: kopien lages i stedet på en
 midlertidig maskin hos Vercel i Stockholm, og GitHub ser ingen data
 ([databehandlere.md](databehandlere.md) §2.2, §2.6 og §2.7). **Peder valgte
-maskinen i Stockholm 8.12.2026** (beslutning 4 under). Kopieringen slås på i
-en egen PR når maskinen er prøvd uten produksjonsdata.
+maskinen i Stockholm 8.12.2026** (beslutning 4 under). Maskinen ble prøvd
+uten produksjonsdata 8.12.2026: laget i Stockholm, verktøyene installert,
+kontrollen av lageret derfra grønn, og maskinen slettet etterpå. Kopieringen
+ble deretter slått på etter Peders ja.
 
 ## Hva som behandles, og hvor
 

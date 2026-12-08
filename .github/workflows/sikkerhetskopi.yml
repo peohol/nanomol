@@ -6,9 +6,9 @@
 #   hentes ut av Supabase; alt legges i lageret låst i 7 døgn (Governance),
 #   kontrolleres der, og først da ryddes det som er utløpt.
 # - Om morgenen kontrolleres det at det finnes en hel kopi fra det siste døgnet.
-# - Til kopiering av produksjonen er slått på (PRODUKSJONSKOPI_PA i
-#   src/drift/sikkerhetskopi/drift.ts, i en egen PR), gjør nattjobben bare
-#   kontrollen av nøkkelen og lageret med en syntetisk fil, og ingenting med
+# - Står kopiering av produksjonen av (PRODUKSJONSKOPI_PA i
+#   src/drift/sikkerhetskopi/drift.ts), gjør nattjobben bare kontrollen av
+#   nøkkelen og lageret med en syntetisk fil, og ingenting med
 #   produksjonsdataene.
 #
 # Selve kopien lages ikke her, men på en midlertidig maskin hos Vercel i

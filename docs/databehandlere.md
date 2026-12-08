@@ -24,13 +24,13 @@ Ingen avtaledokumenter eller reelle personopplysninger ligger i repoet.
 | Leverandør | Behandler personopplysninger for Nanomol? | Avtalen | Peders del |
 | --- | --- | --- | --- |
 | Supabase | Ja: database, innlogging, filer, serverfunksjoner | **Gjelder** | Ingenting |
-| Vercel | Ja: leverer appen, regner ut vaktforslagene, og lager sikkerhetskopien (når den slås på) | **Gjelder** (Pro-planen) | Ingenting, men ikke gå ned til Hobby (§6) |
+| Vercel | Ja: leverer appen, regner ut vaktforslagene, og lager sikkerhetskopien | **Gjelder** (Pro-planen) | Ingenting, men ikke gå ned til Hobby (§6) |
 | Resend | Ja: sender engangskodene | **Gjelder** | Ingenting |
 | Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Mottakere, ikke databehandlere; ingen avtale trengs | Varsler i Firefox er slått av (§2.4, §5) |
 | Anthropic (Claude, KI-agentene) | **Nei**, når regelen i §3 følges | Trengs ikke | Regelen i §3 vedtatt |
 | OpenAI (ChatGPT, Codex) | Nei: ser bare det offentlige repoet | Trengs ikke | Ingenting |
 | GitHub | Nei: kode og nattjobber som bare teller; sikkerhetskopien lages ikke der | Trengs ikke | Ingenting |
-| Backblaze | Ja, når kopiene slås på: lagrer dem bare kryptert | **Gjelder** | Ingenting |
+| Backblaze | Ja: lagrer sikkerhetskopiene, bare kryptert | **Gjelder** | Ingenting |
 
 **Peder sa ja 7.12.2026** (§5) til oversikten, til at KI-agentene ikke
 skal behandle reelle personopplysninger fra produksjonen, til den utvidede
@@ -83,7 +83,7 @@ varsler ikke tilbys i Firefox. Ingenting skal signeres og ingenting koster noe.
   17.3.2026, gjeldende fra 31.3.2026). Ingen egen signatur.
 - **Overføring:** EUs standardavtaler (DPA vedlegg 3), og Vercel er
   sertifisert under EU–US Data Privacy Framework (DPF).
-- **Sikkerhetskopien:** når kopiene slås på, lages de hver natt på en
+- **Sikkerhetskopien:** kopiene lages hver natt på en
   midlertidig maskin hos Vercel (Vercel Sandbox) i Stockholm (`arn1`), som
   krypterer kopien før noe forlater den og slettes etterpå
   ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)). Maskinene
@@ -188,7 +188,6 @@ varsler ikke tilbys i Firefox. Ingenting skal signeres og ingenting koster noe.
 - **Hva:** lageret for sikkerhetskopiene, B2 i EU (`eu-central-003`,
   Amsterdam). Lageret får bare kopier som er kryptert med `age` på maskinen i
   Stockholm, med en nøkkel bare nøkkeleieren har. Backblaze kan ikke lese dem.
-  Kopiene er ikke slått på ennå, og det ligger ingen produksjonsdata der.
 - **Avtalen:** Backblazes DPA (oppdatert 20.9.2022) er et tillegg til
   vilkårene og bindende for alle kunder uten egen signatur. For en kunde som
   er en organisasjon, er Backblaze databehandler, og EUs standardavtaler,
