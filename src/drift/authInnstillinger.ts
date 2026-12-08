@@ -81,9 +81,9 @@ export const KROKINNSTILLINGER: Innstillinger = {
 }
 
 /**
- * Tilgangsnøklene (passkeys) i Auth, for piloten med systemarkitektene (#736,
- * docs/tilgangsnokler.md). Legges inn bare med `--tilgangsnokler`, når vaktene
- * finnes i databasen; databasen avgjør fortsatt hvem som får bruke dem.
+ * Tilgangsnøklene (passkeys) i Auth (#736, #779, docs/tilgangsnokler.md).
+ * Legges inn bare med `--tilgangsnokler`, når vaktene finnes i databasen;
+ * databasen avgjør fortsatt hvem som får bruke dem.
  * Domenet står fast: byttes det, slutter alle nøklene å virke.
  */
 export const NOKKELINNSTILLINGER: Innstillinger = {
@@ -95,8 +95,9 @@ export const NOKKELINNSTILLINGER: Innstillinger = {
 
 /**
  * Innstillingene for valgene. Tilgangsnøklene tar alltid med kroken: det er
- * kroken som avviser nøkkelinnlogging for alle andre enn systemarkitektene,
- * og som slutter å fornye nøkkeløktene når piloten slås av.
+ * kroken som avviser nøkkelinnlogging for alle som ikke kan bruke nøkler
+ * (`intern.kan_bruke_tilgangsnokler`), og som slutter å fornye nøkkeløktene
+ * når piloten slås av eller medlemskapet avsluttes.
  */
 export function valgteInnstillinger(valg: { krok?: boolean; tilgangsnokler?: boolean }, mal = lesMal()): Innstillinger {
   return {

@@ -12,8 +12,10 @@ export class Endret extends Error {}
  * Postgres kan ha verdier fra radene, så bare kategorien og SQLSTATE-koden
  * (fra `VERBOSITY=verbose`) slipper gjennom. Den første som passer, gjelder.
  */
+export const AVVIST_INNLOGGING = 'innloggingen ble avvist'
+
 const DATABASEFEIL: readonly [RegExp, string][] = [
-  [/password authentication failed|authentication failed|no pg_hba\.conf entry/i, 'innloggingen ble avvist'],
+  [/password authentication failed|authentication failed|no pg_hba\.conf entry/i, AVVIST_INNLOGGING],
   [/permission denied|must be owner|insufficient.privilege|42501/i, 'rollen mangler en rettighet'],
   [/could not translate host name|Name or service not known|Temporary failure in name resolution/i, 'fant ikke databasetjeneren (navneoppslag)'],
   [/timeout|timed out/i, 'tidsavbrudd'],
@@ -29,9 +31,20 @@ const DATABASEFEIL: readonly [RegExp, string][] = [
   [/server version mismatch|aborting because of server version mismatch/i, 'versjonen av pg_dump passer ikke tjeneren'],
 ]
 
+/** En feil fra psql eller pg_dump, med kategorien (`DATABASEFEIL`) for den som vil skille på den. */
+export class Databasefeil extends OffentligStopp {
+  constructor(
+    melding: string,
+    readonly kategori: string,
+    cause: string,
+  ) {
+    super(melding, { cause })
+  }
+}
+
 /** En stopp som kan stå i den offentlige loggen, med hele feilmeldingen bare i `cause`. */
-export function databasefeil(program: string, stderr: string): OffentligStopp {
+export function databasefeil(program: string, stderr: string): Databasefeil {
   const kode = stderr.match(/\b(?:ERROR|FATAL|PANIC):\s+([0-9A-Z]{5}):/)?.[1]
   const kategori = DATABASEFEIL.find(([m]) => m.test(stderr))?.[1] ?? 'ukjent feil'
-  return new OffentligStopp(`${program}: ${kategori}${kode ? ` (SQLSTATE ${kode})` : ''}`, { cause: stderr.trim() })
+  return new Databasefeil(`${program}: ${kategori}${kode ? ` (SQLSTATE ${kode})` : ''}`, kategori, stderr.trim())
 }

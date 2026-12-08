@@ -1,0 +1,14 @@
+{
+  "id": "20261208-081409-5680b0",
+  "semver": "patch",
+  "opprettet": "2026-12-08T08:14:09Z",
+  "sammendrag": "Sikkerhetskopien venter til databasepassordet er klart",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Sikkerhetskopien logger inn i databasen med et midlertidig passord som tar litt tid å bli gyldig. Nå venter den og prøver igjen, slik Supabase selv gjør, i stedet for å stoppe."
+  ],
+  "utenVarsel": true
+}
