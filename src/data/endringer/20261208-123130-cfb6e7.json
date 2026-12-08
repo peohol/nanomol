@@ -1,0 +1,17 @@
+{
+  "id": "20261208-123130-cfb6e7",
+  "semver": "minor",
+  "opprettet": "2026-12-08T12:31:30Z",
+  "sammendrag": "Varsel på mobilen eller PC-en om nye kommentarer i diskusjoner",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "vinduer"
+  ],
+  "punkter": [
+    "I varselinnstillingene (bjella → ⚙) kan du slå på «Kommentarer i diskusjoner». Da får du et varsel på enheten når noen kommenterer en diskusjon du har startet eller kommentert i, som «Ada har kommentert en diskusjon du følger.» Varselet viser hvem, aldri selve kommentaren.",
+    "Varslene gjelder de samme trådene som bjella, og den som har slått av varsler om tråder hen har vært aktiv i, får heller ikke disse. Flere kommentarer i samme tråd samles i ett varsel, og et trykk åpner kommentaren."
+  ]
+}

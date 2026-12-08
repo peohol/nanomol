@@ -249,6 +249,40 @@ de sendes ([chatvarsler.md](chatvarsler.md)). Det eneste nye er at
 `intern.chatvarselmottakere` også krever valget «Chatmeldinger», så den som slår
 det av, ikke får flere chatvarsler, heller ikke dem som venter.
 
+## Diskusjonene
+
+Diskusjonene er formålet `diskusjon` (#805), av som standard, uten funksjon og
+for alle med et aktivt medlemskap. Varslene følger varslene i bjella om
+kommentarene (`mine_diskusjoner` og `aktive_diskusjoner`,
+[varsler.md](varsler.md)): utløseren `varsler_diskusjon_pa_enheten` på
+`public.varsler` planlegger et varsel med én gang hver gang en mottaker får en
+ny ulest kommentar der. Mottakerne og tilgangen er derfor nøyaktig de samme
+som i bjella (`intern.varsle`), forfatteren av kommentaren varsles ikke, og
+den som har slått av «Kommentarer i diskusjoner jeg har vært aktiv i» i
+varselinnstillingene, får heller ikke disse på enheten. Det planlegges bare
+for mottakere som har formålet på og minst én enhet.
+
+- **Ett varsel per tråd og mottaker.** Nøkkelen er trådens ID og merket
+  `diskusjon:<tråd>`: en ny kommentar bytter ut et varsel som venter, og på
+  enheten erstatter det et tidligere varsel om samme tråd, men aldri et
+  varsel om noe annet.
+- **Innholdet.** Tittelen er «Nanomol», teksten «Ada har kommentert en
+  diskusjon du følger.» med navnene på dem som har kommentert siden
+  mottakeren sist leste tråden, den siste først («Ada og Bo», «Ada, Bo og
+  Cy», «Ada, Bo og 2 andre»; `intern.navneliste`, lik `navneliste` i `@delt/oppramsing`).
+  Navnet er fornavnet, fullt navn når to i lista har samme fornavn, og
+  brukernavnet når navnet mangler (`intern.varselnavn`). Aldri
+  kommentarteksten, trådens overskrift eller siden.
+- **Et trykk** åpner kommentaren (`#/diskusjon/<tråd>/<kommentar>`, som
+  direktelenkene, [direktelenker.md](direktelenker.md)), med den samme
+  tilgangskontrollen som en lenke.
+- **Kontrollen** (`intern.diskusjon_enhetsvarselkontroll`) slipper varselet
+  gjennom bare når kommentaren står, mottakeren fortsatt har et ulest og
+  ikke arkivert varsel om den i bjella i en kategori hen har valgt, og fortsatt
+  kan lese tråden. Er tråden lest i mellomtiden, kommentaren slettet eller
+  tilgangen borte, sendes det ikke.
+- **Fristen** er en time.
+
 ## Kalenderen
 
 Personalkalenderen har formålene `kalender` (påminnelser om egne vakter og
@@ -324,6 +358,12 @@ kommer bare der `personal.varselinnhold` tillater det etter avklaringen i
   inn (K15). Levering gjennom en ekte
   push-tjeneste og visningen på låseskjermen prøves på fysiske enheter
   (K-VAR-4), også at push-tjenesten avviser et avsluttet endepunkt.
+- `src/__tests__/diskusjonsvarsler.enhet.test.ts`: diskusjonene: formålet av
+  som standard, ingenting uten valget og en enhet, teksten med navnene
+  (utbytting, flere, samme fornavn) uten kommentartekst og overskrift,
+  adressen og merket, ett varsel per tråd, valget for aktive tråder i
+  bjella, ingen uten tilgang, og kontrollen (lest, slettet, avsluttet
+  medlemskap, valget av), og at navnelista er lik appens.
 - `src/__tests__/chatvarsler*.test.ts`: chatvarslene, som før.
 
 ## Tilbakeføring

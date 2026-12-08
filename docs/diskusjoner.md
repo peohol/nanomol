@@ -262,3 +262,9 @@ hentes først når lista vises. En ny versjon: bygg og pakk den i Smett-repoet
 Tre kategorier, laget av utløsere i databasen (se `docs/varsler.md`):
 `mine_diskusjoner`, `aktive_diskusjoner` og `favorittdiskusjoner`. Å åpne
 tråden merker varslene om den lest.
+
+Nye kommentarer kan også varsles på mobilen eller PC-en, for dem som slår på
+«Kommentarer i diskusjoner» i varselinnstillingene (formålet `diskusjon`,
+[enhetsvarsler.md](enhetsvarsler.md), «Diskusjonene»): de samme mottakerne
+som i bjella, med navnene på dem som har kommentert, aldri teksten, og et
+trykk åpner kommentaren.
