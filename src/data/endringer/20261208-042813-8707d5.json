@@ -1,0 +1,12 @@
+{
+  "id": "20261208-042813-8707d5",
+  "semver": "patch",
+  "opprettet": "2026-12-08T04:28:13Z",
+  "sammendrag": "Kontrollene av gjentakende statuser virker alle ukedager",
+  "typer": ["Funksjonalitet"],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "To av de automatiske kontrollene av gjentakende statuser i personalkalenderen regnet med en bestemt ukedag og feilet de andre dagene. De virker nå uansett dato. Ingen endring i appen."
+  ]
+}
