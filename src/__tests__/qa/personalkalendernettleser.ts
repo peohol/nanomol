@@ -34,6 +34,8 @@
  * - K10 filtrene huskes etter ny innlasting (A-FLT-02–04);
  * - K11 smal skjerm med berøring, lyst og mørkt tema: dagsvisning uten
  *   sidelengs rulling og boblen som bunnark (A-NY-16, K-UI-3);
+ * - K11b arket dras ned i håndtaket: under 20 % av høyden smetter det tilbake,
+ *   fra 20 % lukkes det av seg selv uten å slippe (#783);
  * - K12 mørkt tema på PC;
  * - K13 vaktplankladden (P4b): en vakt etter publisert plan har stiplet ramme,
  *   står bare i kladden, låses i boblen og er usynlig for en kollega
@@ -681,6 +683,52 @@ try {
       krev(ark.bunn >= ark.hoyde - 2 && ark.bredde >= 380, `boblen er ikke et bunnark: ${JSON.stringify(ark)}`)
       await mobil.emulateMedia({ colorScheme: 'light' })
     } finally {
+      await mobil.context().close()
+    }
+  })
+
+  await kpunkt('K11b smal skjerm: arket dras ned i håndtaket, smetter tilbake under 20 % og lukkes av seg selv fra 20 % (#783)', async () => {
+    const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const cdp = await mobil.context().newCDPSession(mobil)
+    const ror = (type: string, y?: number, x = 195) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x, y: Math.round(y) }] })
+    const ark = mobil.locator('.boble[data-ark]')
+    const topp = async () => Math.round((await ark.boundingBox())?.y ?? -1)
+    /** Fingeren fra håndtaket og `andel` av arkets høyde ned, i små steg, uten å slippe. */
+    const drNed = async (andel: number) => {
+      const hank = await mobil.locator('.ark__hank').boundingBox()
+      const h = (await ark.boundingBox())?.height ?? 0
+      krev(hank && h > 0, 'arket eller håndtaket vises ikke')
+      const y0 = hank.y + hank.height / 2
+      await ror('touchStart', y0)
+      for (let i = 1; i <= 10; i++) {
+        await ror('touchMove', y0 + (h * andel * i) / 10)
+        await vent(25)
+      }
+      return h
+    }
+    try {
+      gjeldende = mobil
+      await tilKalenderen(mobil)
+      await mobil.locator('button[data-mal-person]').first().tap()
+      await innen(5_000, 'bunnarket', () => ark.isVisible())
+      await vent(400)
+      const start = await topp()
+      const h = await drNed(0.15)
+      const underveis = await topp()
+      await bilde(mobil, 'k11b-drar')
+      krev(underveis - start >= h * 0.12, `arket følger ikke fingeren: toppen ${start} → ${underveis} px (høyde ${Math.round(h)} px)`)
+      await ror('touchEnd')
+      await vent(600)
+      krev(await ark.isVisible(), 'arket lukket seg etter et drag på 15 %')
+      krev(Math.abs((await topp()) - start) <= 1, `arket smatt ikke tilbake: toppen ${await topp()} px, før ${start} px`)
+      await drNed(0.25)
+      await innen(2_000, 'at arket lukker seg uten å slippe', async () => (await mobil.locator('.boble[data-ark]').count()) === 0)
+      krev((await mobil.locator('.ark-slor').count()) === 0, 'sløret står igjen')
+      await ror('touchEnd')
+      return `høyde ${Math.round(h)} px, 15 % smatt tilbake, 25 % lukket uten å slippe`
+    } finally {
+      gjeldende = admin
+      await cdp.detach().catch(() => undefined)
       await mobil.context().close()
     }
   })

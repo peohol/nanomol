@@ -384,13 +384,29 @@
   }
 }
 
+/* Håndtaket: streken midt øverst, med hele bredden over innholdet som gripeflate, så arket kan
+   dras ned for å lukkes (`arkdra.ts`). */
 .ark__hank {
+  display: block;
+  margin: calc(-1 * var(--rom-3)) 0 0;
+  padding: var(--rom-3) 0 var(--rom-4);
+  flex: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.ark__hank::before {
+  content: '';
   display: block;
   width: 2.5rem;
   height: 0.3rem;
-  margin: 0 auto var(--rom-4);
+  margin: 0 auto;
   border-radius: var(--runding-pille);
   background: var(--linje-sterk);
+}
+
+.ark__hank:active {
+  cursor: grabbing;
 }
 
 .ark-slor {
