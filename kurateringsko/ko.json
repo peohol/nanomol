@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T01:32:39.813Z",
+  "oppdatert_kl": "2026-12-08T01:34:07.929Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 105,
   "stoffer": {
@@ -9321,6 +9321,7 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "reserver-19",
         "fullfort-18",
         "forny-17",
         "reserver-16",
@@ -9340,21 +9341,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-18",
-        "sha256": "02168cccc1127d5f9a8a33da6f2316eb0ae57248430914756041818157eb1609",
+        "id": "reserver-19",
+        "sha256": "524002181cc4e8603ed35be1c4f29da7bb7ca92df956f020886ba609bf250776",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-18",
-          "foresporsel_sha256": "02168cccc1127d5f9a8a33da6f2316eb0ae57248430914756041818157eb1609",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "diltiazem er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-08T01:32:39.813Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47963383115"
+          "foresporsel_id": "reserver-19",
+          "foresporsel_sha256": "524002181cc4e8603ed35be1c4f29da7bb7ca92df956f020886ba609bf250776",
+          "handling": "reserver",
+          "utfall": "avvist",
+          "melding": "telmisartan kan ikke reserveres nå: blokkert.",
+          "behandlet_kl": "2026-12-08T01:34:07.929Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47963579693"
         }
       },
       "besvart_commit": "faca1788508a3c2fade69f1116b2e0e77f01de39",
-      "sist_brukt_kl": "2026-12-08T01:32:39.813Z"
+      "sist_brukt_kl": "2026-12-08T01:34:07.929Z"
     }
   }
 }
