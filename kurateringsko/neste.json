@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-08T00:09:05.101Z",
+  "oppdatert_kl": "2026-12-08T00:14:58.215Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
-    "klar": 85,
-    "reservert": 1,
+    "klar": 86,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
@@ -11,17 +11,23 @@
     "blokkert": 3,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "atenolol",
-      "oppgave": "atenolol-0103",
-      "okt": "kurateringsko/okt/20261207-205300",
-      "frist_kl": "2026-12-08T03:09:05.101Z",
-      "fase": "alle kort og dekningsmatrise ferdig, skriver dokumentene"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "amlodipin",
+      "modus": "de_novo",
+      "poeng": 1395.6,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen amlodipin-0102.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "diltiazem",
       "modus": "de_novo",
@@ -138,25 +144,12 @@
         "3 av 21 elementer har ingen kilde."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "verapamil",
-      "modus": "de_novo",
-      "poeng": 395.6,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [
     {
-      "stoff": "amlodipin",
-      "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
+      "stoff": "atenolol",
+      "gren": "b08d1edc-f797-4430-9705-3d1287b7731b",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
     }
@@ -196,7 +189,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-08T00:09:05.101Z",
+          "kl": "2026-12-08T00:14:58.215Z",
           "kilde": "system"
         }
       ]
