@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T10:31:14.026Z",
+  "oppdatert_kl": "2026-12-08T10:32:59.406Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 119,
   "stoffer": {
@@ -6373,13 +6373,13 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T10:31:14.026Z",
-        "fornyet_kl": "2026-12-08T10:31:14.026Z",
-        "frist_kl": "2026-12-08T13:31:14.026Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-08T10:32:59.406Z",
+        "frist_kl": "2026-12-08T13:32:59.406Z",
+        "fase": "Grenen apnet",
         "jobbgren": "kuratorjobb/metoprolol-0119",
         "kurateringsgren": "kuratering/metoprolol-0119",
         "pr": null,
-        "gren": null,
+        "gren": "31930286-2ea2-45fb-8686-a44190823681",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -6408,6 +6408,19 @@
           "oppgave": "metoprolol-0119",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-08T10:32:59.406Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "metoprolol-0119",
+          "melding": "Fant kurateringsgrenen 31930286-2ea2-45fb-8686-a44190823681."
+        },
+        {
+          "kl": "2026-12-08T10:32:59.406Z",
+          "hendelse": "fornyet",
+          "oppgave": "metoprolol-0119",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Grenen apnet"
         }
       ],
       "appgren": null
@@ -9984,6 +9997,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-met-1032",
         "reserver-1031",
         "blokkert-lerk-1029",
         "reserver-los-neste-1024",
@@ -10023,28 +10037,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1031",
-        "sha256": "466c56ebddfbcdc3135f8e83a96d7de4dd00b938f1c9a43c4e3c861d35d9105e",
+        "id": "forny-met-1032",
+        "sha256": "f8beecaa0bb204ea91f6937953ae6a10de6c1ddb24f64286ae2b342057fd153b",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1031",
-          "foresporsel_sha256": "466c56ebddfbcdc3135f8e83a96d7de4dd00b938f1c9a43c4e3c861d35d9105e",
-          "handling": "reserver",
+          "foresporsel_id": "forny-met-1032",
+          "foresporsel_sha256": "f8beecaa0bb204ea91f6937953ae6a10de6c1ddb24f64286ae2b342057fd153b",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "metoprolol er reservert til 2026-12-08T13:31:14.026Z.",
-          "behandlet_kl": "2026-12-08T10:31:14.026Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48040470214",
+          "melding": "Reservasjonen av metoprolol varer til 2026-12-08T13:32:59.406Z.",
+          "behandlet_kl": "2026-12-08T10:32:59.406Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48040790578",
           "oppgave": {
             "oppgave": "metoprolol-0119",
             "stoff": "metoprolol",
             "navn": "Metoprolol",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T13:31:14.026Z",
+            "frist_kl": "2026-12-08T13:32:59.406Z",
             "jobbgren": "kuratorjobb/metoprolol-0119",
             "kurateringsgren": "kuratering/metoprolol-0119",
             "pr": null,
-            "gren": null,
+            "gren": "31930286-2ea2-45fb-8686-a44190823681",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -10057,20 +10071,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 395.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T10:31:14.026Z"
+      "sist_brukt_kl": "2026-12-08T10:32:59.406Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
