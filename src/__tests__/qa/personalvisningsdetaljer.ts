@@ -21,7 +21,9 @@
  *   månedslisten og navnekolonnen, uten sidelengs rulling av siden;
  * - E8 årsvisningens nederste rad med rette hjørner, også i den fastlåste
  *   navnekolonnen, så rutenettet bak ikke synes i hjørnet når året rulles
- *   sidelengs (lyst og mørkt tema).
+ *   sidelengs (lyst og mørkt tema);
+ * - E9 «Neste» og «Forrige» i årsvisningen åpner året på sin første dag, med
+ *   den til venstre i rutenettet, og T går tilbake til i år (#781).
  *
  * Et testmiljø har bare syntetiske medarbeidere uten konto, og dermed uten
  * profilbilde (personal_grunnlag gir bildet bare for aktive medlemmer, #700,
@@ -503,6 +505,43 @@ try {
       ut.push(`${tema}: ${m.celler} celler, rette hjørner`)
     }
     await admin.emulateMedia({ colorScheme: 'light' })
+    return ut.join('; ')
+  })
+
+  await epunkt('E9 Neste og Forrige i årsvisningen åpner året på sin første dag, ikke på samme dag et år senere (#781)', async () => {
+    gjeldende = admin
+    await admin.setViewportSize({ width: 1440, height: 900 })
+    await tilKalenderen(admin)
+    await visning(admin, 'å')
+    const tittel = () => admin.locator('.kal__tittel').innerText()
+    /** Den første datoen i året og den første som står til høyre for navnekolonnen. */
+    const sikt = () =>
+      admin.evaluate(() => {
+        const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+        const navn = ramme.querySelector<HTMLElement>('tbody .radhode')!.getBoundingClientRect().right
+        const hoder = [...ramme.querySelectorAll<HTMLElement>('[data-dato-hode]')]
+        const forste = hoder.find((h) => h.getBoundingClientRect().left >= navn - 1)
+        return { arsstart: hoder[0]!.dataset.datoHode!, forsteViste: forste?.dataset.datoHode, rullet: ramme.scrollLeft }
+      })
+    const ut: string[] = []
+    const start = await tittel()
+    for (const [knapp, navn] of [
+      ['Neste', 'neste'],
+      ['Forrige', 'forrige'],
+      ['Forrige', 'forrige-igjen'],
+    ] as const) {
+      const for_ = await tittel()
+      await admin.getByRole('button', { name: knapp, exact: true }).click()
+      await innen(5_000, `${knapp}: nytt år`, async () => (await tittel()) !== for_)
+      await vent(500)
+      const m = await sikt()
+      krev(m.forsteViste === m.arsstart, `${knapp} til ${await tittel()}: første viste dato ${m.forsteViste}, året begynner ${m.arsstart} (rullet ${m.rullet} px)`)
+      ut.push(`${knapp} → ${(await tittel()).split('\n')[0]}: ${m.forsteViste}`)
+      await bilde(admin, `e9-ar-${navn}`)
+    }
+    // «I dag» går fortsatt til dagens dato i året.
+    await trykkTast(admin, 't')
+    await innen(5_000, 'tilbake til i år', async () => (await tittel()) === start)
     return ut.join('; ')
   })
 

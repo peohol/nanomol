@@ -118,6 +118,23 @@ describe('rene hjelpere i visning.ts', () => {
     expect(visning.ukedagDato('2027-01-01')).toBe('Fre 1 jan')
   })
 
+  it('A-KAL-09: Forrige/Neste blar én periode, og året åpner på sin første dag begge veier (#781)', () => {
+    const alle = () => true
+    const naviger = (v: Parameters<typeof visning.naviger>[0], d: IsoDate, r: 1 | -1, startMnd = 1) => visning.naviger(v, d, r, alle, startMnd)
+    expect(naviger('dag', I_DAG, 1)).toBe('2026-12-30')
+    expect(naviger('uke', I_DAG, 1)).toBe('2027-01-05')
+    expect(naviger('maned', I_DAG, 1)).toBe('2027-01-29')
+    // Fra desember til januar neste år, ikke desember.
+    expect(naviger('helar', I_DAG, 1)).toBe('2027-01-01')
+    expect(naviger('helar', I_DAG, -1)).toBe('2025-01-01')
+    expect(naviger('helar', '2027-01-01', -1)).toBe('2026-01-01')
+    // Arbeidsåret fra august: 2026/27 begynner 1. august 2026.
+    expect(naviger('helar', I_DAG, 1, 8)).toBe('2027-08-01')
+    expect(naviger('helar', '2027-03-15', -1, 8)).toBe('2025-08-01')
+    // Dagsnavigasjonen hopper over skjulte dager.
+    expect(visning.naviger('dag', '2027-01-08', 1, (x) => x !== '2027-01-09' && x !== '2027-01-10', 1)).toBe('2027-01-11')
+  })
+
   it('A-KAL-08: «Ikke registrert» før første aktive dag, ellers «Ikke aktiv»', () => {
     expect(visning.utenforTekst('2026-12-29', forsteDag('f5'))).toBe('Ikke registrert')
     expect(visning.utenforTekst('2026-12-30', forsteDag('f4'))).toBe('Ikke aktiv')

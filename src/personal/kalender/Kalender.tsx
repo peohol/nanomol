@@ -144,6 +144,8 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   }, [apneDag]) // eslint-disable-line react-hooks/exhaustive-deps
   // Dagens dato vises alltid, også når helgen er skjult (I dag og T).
   const vises = useCallback((x: IsoDate) => visHelg || x === today || !erHelg(state, x, today), [visHelg, today, state])
+  /** Forrige (-1) eller neste (1) periode i visningen som vises (Forrige/Neste og Alt+←/→). */
+  const blaa = (retning: 1 | -1) => til(valgtVisning, naviger(visning, valgtDato, retning, vises, state.unit.workYearStartMonth))
   const iDag = () => {
     til(valgtVisning, today)
     venterIDag.current = true
@@ -159,7 +161,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       if (e.altKey) {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
         e.preventDefault()
-        til(valgtVisning, naviger(visning, valgtDato, e.key === 'ArrowLeft' ? -1 : 1, vises))
+        blaa(e.key === 'ArrowLeft' ? -1 : 1)
         return
       }
       const tast = e.key.toLowerCase()
@@ -353,9 +355,9 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
             data-retning="forrige"
             etikett="Forrige"
             aria-keyshortcuts="Alt+ArrowLeft"
-            onClick={() => til(valgtVisning, naviger(visning, valgtDato, -1, vises))}
+            onClick={() => blaa(-1)}
           />
-          <KIkonknapp ikon="chev" etikett="Neste" aria-keyshortcuts="Alt+ArrowRight" onClick={() => til(valgtVisning, naviger(visning, valgtDato, 1, vises))} />
+          <KIkonknapp ikon="chev" etikett="Neste" aria-keyshortcuts="Alt+ArrowRight" onClick={() => blaa(1)} />
           <TilIDag vist={p} today={today} onClick={iDag} />
           <h2 className="kal__tittel" aria-live="polite" tabIndex={-1} data-idag-fokus={visning === 'dag' && valgtDato === today ? '' : undefined}>
             {p.tittel}
