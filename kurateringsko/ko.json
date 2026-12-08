@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T06:55:23.893Z",
+  "oppdatert_kl": "2026-12-08T07:45:33.572Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 115,
   "stoffer": {
@@ -3874,11 +3874,18 @@
     "irbesartan": {
       "stoff": "irbesartan",
       "navn": "Irbesartan",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1395.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen irbesartan-0114.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 21 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -3890,9 +3897,20 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "irbesartan-0114",
+        "okt": "kurateringsko/okt/20261208-032854",
+        "avbrutt_kl": "2026-12-08T07:45:33.572Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 2.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/irbesartan-0108",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "6bda5b6f-0950-4fe9-84fa-a1a7efe7ca01",
+        "kunnskapsgrense": "2026-12-08"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -3988,20 +4006,21 @@
           "hendelse": "gren_klar",
           "oppgave": "irbesartan-0114",
           "melding": "Grenen: klar, revisjon 16, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T07:45:33.572Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "irbesartan-0114",
+          "melding": "Grenen: tilbakemelding, revisjon 16, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T07:45:33.572Z",
+          "hendelse": "retting",
+          "oppgave": "irbesartan-0114",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 2."
         }
       ],
-      "appgren": {
-        "id": "6bda5b6f-0950-4fe9-84fa-a1a7efe7ca01",
-        "oppgave": "irbesartan-0114",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-08",
-        "jobbgren": "kuratorjobb/irbesartan-0108",
-        "registrert_kl": "2026-12-08T06:41:05.173Z",
-        "status": "klar",
-        "revisjon": 16,
-        "kontrollrunde": 2
-      }
+      "appgren": null
     },
     "kandesartan": {
       "stoff": "kandesartan",
@@ -4081,6 +4100,12 @@
           "hendelse": "gren_klar",
           "oppgave": "kandesartan-0112",
           "melding": "Grenen: klar, revisjon 17, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-08T07:45:33.572Z",
+          "hendelse": "gren_klar",
+          "oppgave": "kandesartan-0112",
+          "melding": "Grenen: klar, revisjon 20, kontrollrunde 2."
         }
       ],
       "appgren": {
@@ -4092,8 +4117,8 @@
         "jobbgren": "kuratorjobb/kandesartan-0112",
         "registrert_kl": "2026-12-08T06:34:49.415Z",
         "status": "klar",
-        "revisjon": 17,
-        "kontrollrunde": 1
+        "revisjon": 20,
+        "kontrollrunde": 2
       }
     },
     "karbamazepin": {
@@ -9794,6 +9819,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "fullfort-3",
         "forny-lerk-1",
         "forny-lerkanidipin-r1",
         "reserver-neste-r3",
@@ -9822,48 +9848,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-lerk-1",
-        "sha256": "c1ccb1a34591f127f232a4f0d07dd6e610c954964fa39ea0d17ce88771d2cbf2",
+        "id": "fullfort-3",
+        "sha256": "124534fed92c6075eb9f303c6256b98040ff2fb169e41b67925d9cb0fb8f37fe",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-lerk-1",
-          "foresporsel_sha256": "c1ccb1a34591f127f232a4f0d07dd6e610c954964fa39ea0d17ce88771d2cbf2",
-          "handling": "forny",
-          "utfall": "ok",
-          "melding": "Reservasjonen av lerkanidipin varer til 2026-12-08T09:55:23.893Z.",
-          "behandlet_kl": "2026-12-08T06:55:23.893Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48006190749",
-          "oppgave": {
-            "oppgave": "lerkanidipin-0115",
-            "stoff": "lerkanidipin",
-            "navn": "Lerkanidipin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T09:55:23.893Z",
-            "jobbgren": "kuratorjobb/lerkanidipin-0115",
-            "kurateringsgren": "kuratering/lerkanidipin-0115",
-            "pr": null,
-            "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 6,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": "fullfort-3",
+          "foresporsel_sha256": "124534fed92c6075eb9f303c6256b98040ff2fb169e41b67925d9cb0fb8f37fe",
+          "handling": "fullfort",
+          "utfall": "avvist",
+          "melding": "Oppgaven kandesartan-0112 er ikke reservert lenger (fullfort). Reserver på nytt for å fortsette.",
+          "behandlet_kl": "2026-12-08T07:45:33.572Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48013320568"
         }
       },
       "besvart_commit": "6b32452def1094b87cd38d1c0511dbe0ca839cb0",
-      "sist_brukt_kl": "2026-12-08T06:55:23.893Z"
+      "sist_brukt_kl": "2026-12-08T07:45:33.572Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
