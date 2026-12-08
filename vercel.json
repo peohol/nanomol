@@ -1,6 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["arn1"],
+  "git": {
+    "deploymentEnabled": {
+      "kurateringsko/tilstand": false,
+      "kurateringsko/okt/**": false,
+      "kuratorjobb/**": false,
+      "fag/**": false,
+      "fag/forhandsvisning/**": true
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

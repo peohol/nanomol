@@ -215,6 +215,10 @@ sted som databasen (Supabase `eu-north-1`). Regionen settes ett sted, med
 en egen region. Veggen i `middleware.ts` kjører på kanten nær brukeren og er
 ikke bundet til regionen.
 
+Vercel bygger `main` til produksjonen og ellers bare forhåndsvisninger for
+åpne PR-er, aldri køens, kuratorjobbenes eller Fags grener
+([vercel-bygg.md](vercel-bygg.md)).
+
 Appen trenger to innstillinger i Vercel, begge offentlige:
 
 - `VITE_SUPABASE_URL`

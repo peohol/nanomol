@@ -158,8 +158,14 @@ opprydding kjenner, blir derfor stående. Trådene lager bare disse:
 | --- | --- | --- |
 | `kuratorjobb/…` | En kuratorjobb (preparatomtaler, funksjonstest) | Automatisk etter reglene i `docs/kuratorjobber.md` |
 | `kurateringsko/okt/<ÅÅÅÅMMDD-TTMMSS>` | Én per kjøring mot kurateringskøen (`docs/kurateringsko-instruks.md`) | Automatisk av køen (`docs/kurateringsko.md`) |
-| Trådens egen `claude/…`-gren | Bare for en PR, som en instruksendring | Av GitHub når PR-en slås sammen |
+| `fag/<økt>` | Prosjektets PR-er til repoet (bivirkningsimporter, instruksendringer, nøkkelmigrasjoner), samlet til én PR per økt. Bygges ikke av Vercel | Av GitHub når PR-en slås sammen, ellers av «Rydd gamle grener» |
+| `fag/forhandsvisning/<navn>` | Som `fag/`, men når en konkret visuell kontroll krever en forhåndsvisning | Som `fag/` |
 
+- Vercel bygger ingen av disse grenene, og en kurateringsøkt gir høyst én
+  produksjonsutrulling: det økten skal ha inn i repoet, samles på én
+  `fag/`-gren og én PR, som slås sammen én gang når alt i den er kontrollert
+  ([vercel-bygg.md](vercel-bygg.md)). Publiseringen av fagsidene trenger
+  ingen utrulling.
 - Push alltid med fullt grennavn, `git push origin HEAD:refs/heads/<navn>`,
   aldri `git push origin HEAD` fra en lokal gren med et annet navn.
 - Funksjonstesten etter en publiseringsrunde kjøres samlet for sidene som ble

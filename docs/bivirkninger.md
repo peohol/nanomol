@@ -374,7 +374,9 @@ til, med alle bivirkningene.
    siste importen, lages ingen migrasjon. Migrasjonen kaller
    `bivirkninger.importer`, som kontrollerer importen på nytt.
 3. Legg den i `supabase/migrations/`; den rulles ut når PR-en slås sammen
-   (`docs/migrasjoner.md`). Migrasjonen sletter ingenting.
+   (`docs/migrasjoner.md`). Migrasjonen sletter ingenting. Importene fra én
+   kurateringsøkt samles i én PR fra en `fag/`-gren, med egen fil og
+   migrasjon for hver, så økten gir én utrulling ([vercel-bygg.md](vercel-bygg.md)).
 
 ## Oppdatere en preparatomtale
 

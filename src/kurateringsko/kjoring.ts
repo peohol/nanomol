@@ -41,6 +41,7 @@ import {
 } from './ko'
 import type { Maling } from './maling'
 import { lesForesporsel } from './foresporsel'
+import { KOGRENENS_VERCEL, VERCELFIL } from '../drift/vercelbygg'
 import {
   FORESPORSELSFIL,
   KOFIL,
@@ -205,11 +206,13 @@ export async function kjorKo(v: Kjoringsvalg): Promise<Kjoringsresultat> {
 
     // Oversikten kan endre seg uten køen: når grenene i OUSFAR ikke kan leses, eller kan leses igjen.
     const o = oversikt(t, na, innst, grener)
-    const skrevet = !kocommit || innhold(t) !== for_ || holdtTilbake(git.les(kocommit, NESTEFIL)) !== o.holdes_tilbake
+    // Køgrenen har ikke appens vercel.json; dens egen hindrer at Vercel bygger den (docs/vercel-bygg.md).
+    const utenByggstopp = !kocommit || git.les(kocommit, VERCELFIL)?.toString('utf8') !== KOGRENENS_VERCEL
+    const skrevet = !kocommit || innhold(t) !== for_ || holdtTilbake(git.les(kocommit, NESTEFIL)) !== o.holdes_tilbake || utenByggstopp
     if (skrevet) {
       const ny = git.commit(
         kocommit,
-        { [KOFIL]: json(t), [NESTEFIL]: json(o), [OVERSIKTSFIL]: oversiktMarkdown(t, na, innst, grener) },
+        { [KOFIL]: json(t), [NESTEFIL]: json(o), [OVERSIKTSFIL]: oversiktMarkdown(t, na, innst, grener), [VERCELFIL]: KOGRENENS_VERCEL },
         `Kurateringskø: ${behandlet.length > 0 ? behandlet.map((b) => `${b.handling ?? 'ugyldig'} ${b.utfall}`).join(', ') : 'oppdatert'}${kjoring ? `\n\n${kjoring}` : ''}`,
       )
       if (!git.skyv(ny, KOGREN)) continue
