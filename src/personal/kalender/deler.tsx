@@ -12,6 +12,7 @@ import type { Ikonnavn } from '../../components/ikon/register'
 import { Ikonknapp, type IkonknappProps } from '../../components/Ikonknapp'
 import { lagErApne, useEscapelag } from '../../hooks/lagstakk'
 import type { StatusDefinition } from '@delt/personal/types'
+import { useDraForALukke } from './arkdra'
 import { KALENDERIKONER, STATUSTEGNING, type Kalenderikon } from './ikoner'
 import { useKalender } from './Kalenderdata'
 import { useKladd } from './Kladdlag'
@@ -140,8 +141,8 @@ function fokuserForste(rot: HTMLElement | null) {
 /**
  * En boble ved et element eller et punkt, med pil mot det, i en portal over
  * alt annet, så den aldri klippes og aldri står utenfor vinduet. På smale
- * flater et ark nedenfra. Escape og trykk utenfor lukker, og fokus går tilbake
- * dit det var. Statusboblen, filtrene, flervalget og valgene ved flytting.
+ * flater et ark nedenfra, som også lukkes ved å dra håndtaket ned (`arkdra.ts`).
+ * Escape og trykk utenfor lukker, og fokus går tilbake dit det var. Statusboblen, filtrene, flervalget og valgene ved flytting.
  */
 export function Boble({
   anker,
@@ -164,7 +165,9 @@ export function Boble({
 }) {
   const ref = useRef<HTMLElement>(null)
   const innhold = useRef<HTMLDivElement>(null)
+  const slor = useRef<HTMLDivElement>(null)
   const smal = useSmal()
+  const dra = useDraForALukke(ref, slor, onLukk)
   const [pos, setPos] = useState<{ left: number; top: number; side: 'under' | 'over'; pil: number; maks: number } | null>(null)
   // Siden velges én gang per anker, så pilen ikke bytter side når innholdet vokser.
   const valgtSide = useRef<{ anker: unknown; side: 'under' | 'over' } | null>(null)
@@ -229,7 +232,7 @@ export function Boble({
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return createPortal(
     <>
-      {smal ? <div className="ark-slor" onClick={onLukk} /> : null}
+      {smal ? <div className="ark-slor" ref={slor} onClick={onLukk} /> : null}
       <section
         ref={ref}
         className={['boble', klasse].filter(Boolean).join(' ')}
@@ -243,7 +246,7 @@ export function Boble({
         style={smal ? undefined : { left: pos?.left ?? -9999, top: pos?.top ?? 0, maxHeight: pos?.maks, ['--pil' as string]: `${pos?.pil ?? 0}px` }}
         onKeyDown={(e) => fangTab(e, ref.current)}
       >
-        {smal ? <span className="ark__hank" aria-hidden="true" /> : <span className="boble__pil" aria-hidden="true" />}
+        {smal ? <span className="ark__hank" aria-hidden="true" {...dra} /> : <span className="boble__pil" aria-hidden="true" />}
         <div className="boble__innhold" ref={innhold}>
           <div>{children}</div>
         </div>
