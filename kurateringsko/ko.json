@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T00:30:17.994Z",
+  "oppdatert_kl": "2026-12-08T00:31:25.814Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 103,
   "stoffer": {
@@ -7177,7 +7177,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-08T00:30:17.994Z",
+          "kl": "2026-12-08T00:31:25.814Z",
           "kilde": "system"
         }
       ],
@@ -9263,6 +9263,7 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "blokkert-13",
         "fullfort-11",
         "forny-10",
         "forny-9",
@@ -9276,21 +9277,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "",
-        "sha256": "f5ddb2f82142ce91de5954be2e90dabfa2b1e3c43506921c13646563a22e8fe2",
+        "id": "blokkert-13",
+        "sha256": "2ac5834a81170980fa460d912d58bc014de6b75a0c445b71ad31a3942c220ba8",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": null,
-          "foresporsel_sha256": "f5ddb2f82142ce91de5954be2e90dabfa2b1e3c43506921c13646563a22e8fe2",
-          "handling": null,
+          "foresporsel_id": "blokkert-13",
+          "foresporsel_sha256": "2ac5834a81170980fa460d912d58bc014de6b75a0c445b71ad31a3942c220ba8",
+          "handling": "blokkert",
           "utfall": "avvist",
-          "melding": "Forespørselen kan ikke brukes: Feltet gren hører ikke til handlingen blokkert.",
-          "behandlet_kl": "2026-12-08T00:30:17.994Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47954243006"
+          "melding": "Oppgaven amlodipin-0102 er ikke reservert lenger (fullfort). Reserver på nytt for å fortsette.",
+          "behandlet_kl": "2026-12-08T00:31:25.814Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47954426275"
         }
       },
       "besvart_commit": "faca1788508a3c2fade69f1116b2e0e77f01de39",
-      "sist_brukt_kl": "2026-12-08T00:30:17.994Z"
+      "sist_brukt_kl": "2026-12-08T00:31:25.814Z"
     }
   }
 }
