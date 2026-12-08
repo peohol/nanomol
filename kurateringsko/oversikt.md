@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T18:26:27.827Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T18:27:40.229Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 77 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 36 · Blokkert: 3 · Utenfor køen: 1
+Klar: 77 · Venter på godkjenning: 1 · Publisert: 36 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **nifedipin** (nifedipin-0123), frist 2026-12-08T21:25:18.143Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
@@ -16,6 +16,7 @@ Klar: 77 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 36 · Blokke
 
 - **lerkanidipin**: Venter pa fagansvarliges avgjorelse om et nokkelfelt
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
+- **nifedipin**: Venter pa fagansvarliges avgjorelse om et nokkelfelt
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
 ## Køen
