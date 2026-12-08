@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T05:01:24.464Z",
+  "oppdatert_kl": "2026-12-08T05:08:35.217Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 112,
   "stoffer": {
@@ -3940,13 +3940,13 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T05:01:24.464Z",
-        "fornyet_kl": "2026-12-08T05:01:24.464Z",
-        "frist_kl": "2026-12-08T08:01:24.464Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-08T05:08:35.217Z",
+        "frist_kl": "2026-12-08T08:08:35.217Z",
+        "fase": "Grenen åpnet",
         "jobbgren": "kuratorjobb/kandesartan-0112",
         "kurateringsgren": "kuratering/kandesartan-0112",
         "pr": null,
-        "gren": null,
+        "gren": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -3975,6 +3975,19 @@
           "oppgave": "kandesartan-0112",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-08T05:08:35.217Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "kandesartan-0112",
+          "melding": "Fant kurateringsgrenen 4592f254-2e88-49a0-8bf5-a9b7b500a134."
+        },
+        {
+          "kl": "2026-12-08T05:08:35.217Z",
+          "hendelse": "fornyet",
+          "oppgave": "kandesartan-0112",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Grenen åpnet"
         }
       ],
       "appgren": null
@@ -9634,6 +9647,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-kandesartan-1",
         "reserver-kandesartan-1",
         "fullfort-amlodipin-1",
         "reserver-amlodipin-1",
@@ -9651,28 +9665,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-kandesartan-1",
-        "sha256": "7a2adce2dc72c3cde81a0633d0c8761f848041b1d3fd0d150f7a7e69badda740",
+        "id": "forny-kandesartan-1",
+        "sha256": "66d951b998cf661cd919eda675c540fac77e3b0d3fb4ec818bcebaa388076e02",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-kandesartan-1",
-          "foresporsel_sha256": "7a2adce2dc72c3cde81a0633d0c8761f848041b1d3fd0d150f7a7e69badda740",
-          "handling": "reserver",
+          "foresporsel_id": "forny-kandesartan-1",
+          "foresporsel_sha256": "66d951b998cf661cd919eda675c540fac77e3b0d3fb4ec818bcebaa388076e02",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "kandesartan er reservert til 2026-12-08T08:01:24.464Z.",
-          "behandlet_kl": "2026-12-08T05:01:24.464Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47990936719",
+          "melding": "Reservasjonen av kandesartan varer til 2026-12-08T08:08:35.217Z.",
+          "behandlet_kl": "2026-12-08T05:08:35.217Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47991872152",
           "oppgave": {
             "oppgave": "kandesartan-0112",
             "stoff": "kandesartan",
             "navn": "Kandesartan",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T08:01:24.464Z",
+            "frist_kl": "2026-12-08T08:08:35.217Z",
             "jobbgren": "kuratorjobb/kandesartan-0112",
             "kurateringsgren": "kuratering/kandesartan-0112",
             "pr": null,
-            "gren": null,
+            "gren": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -9685,20 +9699,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 395.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-08T05:01:24.464Z"
+      "sist_brukt_kl": "2026-12-08T05:08:35.217Z"
     }
   }
 }
