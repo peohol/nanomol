@@ -6,7 +6,7 @@
   "description": "Verktøy for å kommentere farmakologiske analyser",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build --config vite.server.config.ts && node scripts/kontroller-vegg.mjs",
+    "build": "tsc --noEmit && vite build && vite build --config vite.server.config.ts && vite build --config vite.server.config.ts --mode innebygd && node scripts/kontroller-serverbygg.mjs && node scripts/kontroller-vegg.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
