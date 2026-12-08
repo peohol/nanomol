@@ -495,8 +495,8 @@ produksjonen.
    30.11.2026 og ble gjenopptatt av Peder 7.12.2026. Vurderingen står i
    [sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md): kopien lages
    hos Vercel i Stockholm innenfor avtalen som alt gjelder, GitHub behandler
-   ingen personopplysninger, og repoet flyttes ikke. Den er ingen fullmakt
-   til å inngå avtaler eller slå på kopieringen før Peder har sagt ja.
+   ingen personopplysninger, og repoet flyttes ikke. Peder valgte det
+   8.12.2026.
 
 Planen inneholder ingen reelle bruker- eller personalopplysninger, nøkler eller
 fortrolige avtaledokumenter, og slike legges ikke i det offentlige repoet

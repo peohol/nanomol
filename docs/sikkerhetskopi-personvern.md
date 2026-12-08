@@ -10,9 +10,9 @@ databehandleravtale på en personlig konto. Avtalene er nå vurdert på nytt
 (punkt 4 i oppfølgingsplanen, [s4-pilotplan.md](s4-pilotplan.md) §3.4), med
 løsninger innenfor avtaler som alt gjelder: kopien lages i stedet på en
 midlertidig maskin hos Vercel i Stockholm, og GitHub ser ingen data
-([databehandlere.md](databehandlere.md) §2.2, §2.6 og §2.7). **Valget av
-maskinen venter på Peders ja** (beslutning 4 under); kopieringen slås ikke på
-før det er gitt.
+([databehandlere.md](databehandlere.md) §2.2, §2.6 og §2.7). **Peder valgte
+maskinen i Stockholm 8.12.2026** (beslutning 4 under). Kopieringen slås på i
+en egen PR når maskinen er prøvd uten produksjonsdata.
 
 ## Hva som behandles, og hvor
 
@@ -55,7 +55,7 @@ forsvinner også om den stoppes av tidsfristen på 85 minutter.
   og kopien behandles da i USA. En egen maskin hos en EU-leverandør krever en
   ny leverandør og drift.
 
-**Anbefaling:** lage kopien hos Vercel i Stockholm.
+**Anbefaling:** lage kopien hos Vercel i Stockholm. Valgt av Peder 8.12.2026.
 
 ## Direktemeldingene, gruppechatten og sletting
 
@@ -89,8 +89,10 @@ forsvinner også om den stoppes av tidsfristen på 85 minutter.
 3. **GitHubs maskiner:** godkjent av Peder 28.11.2026, men ikke brukt: GitHub
    gir ingen databehandleravtale på en personlig konto, og kopien lages ikke
    der (beslutning 4).
-4. **Hvor kopien lages:** hos Vercel i Stockholm, som anbefalt over.
-   **Venter på Peders ja (7.12.2026).**
+4. **Hvor kopien lages:** hos Vercel i Stockholm, som anbefalt over, med
+   kostnaden det gir (anslag 10–15 kr i måneden). Avgjort av Peder 8.12.2026,
+   i stedet for en GitHub-organisasjon med avtale (#656, ikke lenger
+   nødvendig).
 
 Backblaze er databehandler for de krypterte kopiene; avtalen gjelder alt
 ([databehandlere.md](databehandlere.md) §2.7).

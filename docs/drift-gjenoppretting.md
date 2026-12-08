@@ -216,8 +216,9 @@ kontrollen av lageret derfra.
 **Av.** `PRODUKSJONSKOPI_PA` i `drift.ts` står av. Da gjør nattjobben bare
 kontrollen av nøkkelen og lageret (`kontroll`, under) og rører ikke
 produksjonen, også om noen starter den med modus `kopi`. Prosjektet var på
-pause 30.11.–7.12.2026 og ble gjenopptatt av Peder; kopieringen slås på i en
-egen PR når han har sagt ja til maskinen i Stockholm.
+pause 30.11.–7.12.2026 og ble gjenopptatt av Peder, som valgte maskinen i
+Stockholm 8.12.2026; kopieringen slås på i en egen PR når maskinen er prøvd
+(modus `stockholm`).
 
 ### Bare det som er endret
 

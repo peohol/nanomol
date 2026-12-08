@@ -8,8 +8,9 @@ personalkalenderen venter på før trinn B
 
 **Status 7.12.2026:** kartlagt og vurdert av Claude. Backblaze og stedet
 sikkerhetskopien lages (§2.2, §2.6 og §2.7) ble lagt til samme kveld, da
-kopiprosjektet ble gjenopptatt; det venter på Peders ja
-([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md), beslutning 4). Oversikten, regelen
+kopiprosjektet ble gjenopptatt, og Peder valgte maskinen hos Vercel i
+Stockholm 8.12.2026 ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md),
+beslutning 4). Oversikten, regelen
 for agentene, den utvidede overføringsvurderingen og varslene i Firefox er
 **bekreftet av Peder** som behandlingsansvarlig (§5). Ingen avtaler er inngått, ingen
 abonnementer er endret, og ingen kostnader er påløpt.
