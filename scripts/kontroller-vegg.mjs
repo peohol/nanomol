@@ -44,7 +44,6 @@ export const APNE_MODULER = new Map(
     'inngangen og økten, som avgjør om resten i det hele tatt lastes': [
       'src/main.tsx',
       'src/auth/klient.ts',
-      'src/auth/aktivitet.ts',
       'src/auth/api.ts',
       'src/auth/okt.tsx',
       'src/auth/mellomlager.ts',
@@ -102,7 +101,14 @@ export const APNE_MODULER = new Map(
     ],
     'felles grensesnittdeler uten faglig innhold': [
       'src/components/Button.tsx',
-      'src/components/Lasteindikator.tsx',
+      // Venteindikatoren, ved oppstarten og i laget som sperrer appen (docs/venteindikator.md).
+      'src/components/venting/Venteindikator.tsx',
+      'src/components/venting/kurve.ts',
+      'src/components/venting/Ventefelt.tsx',
+      'src/components/konto/Oppstart.tsx',
+      'src/components/venting/Ventelag.tsx',
+      'src/components/venting/ventelag.ts',
+      'src/hooks/useForsinket.ts',
       'src/components/Tips.tsx',
       'src/components/Shortcut.tsx',
       'src/components/Ikonknapp.tsx',

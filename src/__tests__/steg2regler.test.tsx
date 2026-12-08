@@ -111,7 +111,7 @@ async function tilSteg2(kode: string) {
       </ShortcutVisibilityProvider>
     </TipsLag>,
   )
-  await waitFor(() => expect(document.querySelector('.port[aria-busy]')).toBeNull())
+  await waitFor(() => expect(document.querySelector('.port[data-oppstart]')).toBeNull())
   await user.keyboard(kode.toLowerCase())
   // Står bare analytten igjen i søket, velger den seg selv. På en travel
   // testmaskin (CI) kan det skje før koden er skrevet ferdig (HBUP etter «hb»),
@@ -184,7 +184,7 @@ describe('steg 2 på regelsettene i databasen', () => {
   it('har ingen knapper mens regelsettene hentes, og viser referanseområdet når det er hentet', async () => {
     const svarNa = venter()
     const { user, steg } = await tilSteg2('NOR')
-    expect(within(steg).getByText('Henter fortolkningsreglene …')).toBeTruthy()
+    expect(await within(steg).findByText('Henter fortolkningsreglene …')).toBeTruthy()
     expect(knappene(steg)).toEqual([])
     expect(within(steg).queryByText('Referanseområde')).toBeNull()
     expect(within(steg).queryByText('Ringegrense')).toBeNull()

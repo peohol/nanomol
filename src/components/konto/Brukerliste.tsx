@@ -37,6 +37,7 @@ import { Avatar } from './Avatar'
 import { Bekreftelseskort } from './Bekreftelseskort'
 import { etterNavn, grupperEtterRolle } from './brukerroller'
 import { Felt } from './Felt'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Skjemaet som står åpent øverst i lista. */
 type Skjema = 'opprett' | 'legg_til' | 'nytt_fagmiljo' | null
@@ -716,7 +717,7 @@ export function Brukerliste({ apen, onLukk }: { apen: boolean; onLukk: () => voi
       {!valgt ? (
         <p className="brukerliste__tomt">Du administrerer ingen fagmiljøer.</p>
       ) : !listensFagmiljo ? (
-        laster && <p className="brukerliste__tomt">Henter medlemmene …</p>
+        laster && <Ventefelt tekst="Henter medlemmene …" />
       ) : (
         <>
           <div className="rollegrupper">

@@ -9,6 +9,7 @@ import { useFanetittel, useGruppeoversikt } from './gruppedeler'
 import { Gruppeideer } from './Gruppeideer'
 import { Gruppeoppgaver } from './Gruppeoppgaver'
 import { meldGruppeendring, meldGruppesiden } from './gruppevisning'
+import { Ventefelt } from '../venting/Ventefelt'
 
 const FLATENAVN: Readonly<Record<Flatefane, string>> = { ideer: 'Idéer', oppgaver: 'Oppgaver' }
 
@@ -68,9 +69,13 @@ export function Gruppeflate({ gruppe, fane, element }: Arbeidsflate) {
             <Gruppeoppgaver gruppe={oversikt} oppgave={element} onEndret={endret} skjemavakt={skjemavakt} />
           )
         ) : (
-          <p className={lesefeil ? 'skjemafeil arbeidsflate__melding' : 'arbeidsflate__melding'} role={lesefeil ? 'alert' : undefined}>
-            {lesefeil ?? `Henter ${navn.toLowerCase()} …`}
-          </p>
+          lesefeil ? (
+            <p className="skjemafeil arbeidsflate__melding" role="alert">
+              {lesefeil}
+            </p>
+          ) : (
+            <Ventefelt tekst={`Henter ${navn.toLowerCase()} …`} />
+          )
         )}
       </Bevaringsomrade>
     </Modallag>

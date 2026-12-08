@@ -27,6 +27,7 @@ import { Tekstomrade } from './Tekstomrade'
 import { Venterpadeg } from './Venterpadeg'
 import '../../styles/grupper.css'
 import '../../styles/forslag.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 const UVENTET = 'Noe gikk galt. Prøv igjen.'
 const melding = (aarsak: unknown) => (aarsak instanceof Error ? aarsak.message : UVENTET)
@@ -168,7 +169,7 @@ export function useHentet<T>(hent: () => Promise<T>) {
 }
 
 function MineForslag({ tilstand }: { tilstand: Hentet<Forslagsrad[]> }) {
-  if (tilstand.status === 'laster') return <p className="gruppeside__hint">Henter forslagene …</p>
+  if (tilstand.status === 'laster') return <Ventefelt tekst="Henter forslagene …" />
   if (tilstand.status === 'feil') return <p className="skjemafeil" role="alert">{tilstand.melding}</p>
   if (tilstand.data.length === 0) {
     return (
@@ -224,7 +225,7 @@ export function Forslagslenke({
 function Forslagsvisning({ id, overskrift }: { id: string; overskrift: string }) {
   const hent = useCallback(() => hentForslag(id), [id])
   const { tilstand, oppfrisk } = useHentet(hent)
-  if (tilstand.status === 'laster') return <p className="gruppeside__hint">Henter forslaget …</p>
+  if (tilstand.status === 'laster') return <Ventefelt tekst="Henter forslaget …" />
   if (tilstand.status === 'feil') {
     return (
       <>

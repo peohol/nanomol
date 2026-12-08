@@ -19,6 +19,7 @@ import { tidspunkt } from '../../faginnhold/historikk'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Modallag } from '../Modallag'
 import { Felt } from './Felt'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Hvor funksjonen er godkjent for ordinær bruk, som eierprosjektet har avgjort. */
 function godkjenning(f: Funksjonsbeskrivelse, fagmiljoer: readonly Funksjonsfagmiljo[]): string {
@@ -101,7 +102,7 @@ export function Funksjoner({ apen, onLukk, lager: egetLager }: { apen: boolean; 
       />
 
       {oversikt === null ? (
-        <p className="autoerstatt__tomt">Henter funksjonene …</p>
+        <Ventefelt tekst="Henter funksjonene …" />
       ) : (
         <>
           <section aria-labelledby={`${id}-funksjoner`} className="verktoysperrer__del">

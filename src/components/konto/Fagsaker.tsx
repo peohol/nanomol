@@ -21,6 +21,7 @@ import { REGELSETTENE } from '../../verktoy/tilgjengelighet'
 import { Button } from '../Button'
 import { Details } from '../Details'
 import { Merke } from '../Merke'
+import { Ventefelt } from '../venting/Ventefelt'
 
 const REGLER = REGELSETTENE.flatMap((s) => s.regler)
 
@@ -460,7 +461,7 @@ export function Fagsaker({ apen, lager, onNodstopp }: { apen: boolean; lager: Fa
       <section aria-labelledby={`${id}-venter`} className="verktoysperrer__del">
         <h3 id={`${id}-venter`}>Trenger din beslutning</h3>
         {data === null ? (
-          ulest ? null : <p className="autoerstatt__tomt">Henter sakene …</p>
+          ulest ? null : <Ventefelt tekst="Henter sakene …" />
         ) : venter.length === 0 ? (
           <p className="autoerstatt__tomt">Ingenting venter på deg.</p>
         ) : (

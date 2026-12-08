@@ -6,6 +6,7 @@ import { Modallag } from '../Modallag'
 import { FaginnholdskildeProvider, useFaginnholdskilde, type Faginnholdskilde } from '../stoffside/Faginnholdskilde'
 import { Stoffside, type StoffsideProps } from '../stoffside/Stoffside'
 import '../../styles/kuratering.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /**
  * En utgave av en fagside som ikke er den gjeldende — en tidligere versjon
@@ -61,7 +62,7 @@ export function Sidesammenligning({
           <Endringsliste endringer={endringer} forste={false} />
         </>
       ) : (
-        <p className="utgaveliste__tomt">Henter …</p>
+        <Ventefelt tekst="Henter …" />
       )}
     </Modallag>
   )

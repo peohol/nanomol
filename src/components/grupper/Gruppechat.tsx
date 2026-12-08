@@ -10,6 +10,7 @@ import { Gruppechatmelding, Ventendemelding } from './Gruppechatmelding'
 import { Gruppechatskriving, glemUtkastene } from './Gruppechatskriving'
 import { dagsnavn, dagsnokkel, henger, laastTekst, nyeEtter, nyeMeldingerTekst } from './gruppechatvisning'
 import '../../styles/gruppechat.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Det chatten trenger å vite om gruppen. */
 export type Chatgruppe = Pick<Gruppe, 'id' | 'navn' | 'status'>
@@ -196,9 +197,7 @@ export function Gruppechat({ chat, gruppe, art = 'gruppe' }: { chat: Chattilstan
   if (status === 'laster') {
     return (
       <section className="gruppechat" aria-label="Chat">
-        <p className="gruppechat__tilstand" role="status">
-          Henter meldingene …
-        </p>
+        <Ventefelt tekst="Henter meldingene …" />
       </section>
     )
   }

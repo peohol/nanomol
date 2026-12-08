@@ -324,6 +324,14 @@ Ryddet bort i omleggingen:
   Stilen står i `modallag.css`. Endringsloggen og versjonspillen har sin
   egen i `endringslogg.css`.
 
+## Venting
+
+Det eneste signalet om at noe pågår, er venteindikatoren
+([venteindikator.md](venteindikator.md)): `Ventefelt` der en del av siden
+laster, `venterPa`/`useVentelag` når brukeren må vente og resten av appen
+skal sperres, og ingenting for bakgrunnsarbeid. Lag ingen egne
+lastestreker, snurrende sirkler eller «Henter …»-avsnitt.
+
 ## Oppmerksomhetsmarkører
 
 `src/components/markor/` (Issue #738), stilene i `markorer.css`, som alltid

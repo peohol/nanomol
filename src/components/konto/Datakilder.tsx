@@ -22,6 +22,7 @@ import { Ikon } from '../ikon/Ikon'
 import { Merke, type Merketone } from '../Merke'
 import { Modallag } from '../Modallag'
 import '../../styles/datakilder.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 const TILSTAND: Record<Tilstand, { tekst: string; tone: Merketone }> = {
   ok: { tekst: 'I orden', tone: 'referanse' },
@@ -111,7 +112,7 @@ export function Datakilder({ apen, onLukk, leser: egenLeser }: { apen: boolean; 
           {feil}
         </p>
       )}
-      {!status && !feil && <p className="datakilder__tomt">Henter statusen …</p>}
+      {!status && !feil && <Ventefelt tekst="Henter statusen …" />}
       {vurderinger.map((v) => (
         <Kilde
           key={v.kilde}

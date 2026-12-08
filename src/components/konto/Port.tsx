@@ -10,9 +10,11 @@ import { lastPaNytt, reserverNylasting } from '../../oppdatering/nylasting'
 import { senere } from '../../oppdatering/senere'
 import { Button } from '../Button'
 import { Temaknapp } from '../toppmeny/Temaknapp'
+import { Venteindikator } from '../venting/Venteindikator'
 import { Forstegangsoppsett, useOppsettMedPassord } from './Forstegangsoppsett'
 import { Innlogging } from './Innlogging'
 import { Logomerke } from './Logomerke'
+import { Oppstart } from './Oppstart'
 
 /**
  * Den kliniske appen, hentet først når noen faktisk er logget inn.
@@ -51,14 +53,14 @@ export function Port() {
     return (
       <Hentefeil>
         <Bevaringseier id={profil?.id ?? null}>
-          <Suspense fallback={<div className="port" aria-busy="true" />}>
+          <Suspense fallback={<Oppstart />}>
             <App />
           </Suspense>
         </Bevaringseier>
       </Hentefeil>
     )
   }
-  if (tilgang === 'venter') return <div className="port" aria-busy="true" />
+  if (tilgang === 'venter') return <Oppstart />
   return <Portskall viser={tilgang} />
 }
 
@@ -96,7 +98,7 @@ function Portskall({ viser }: { viser: Portvisning }) {
       {viser === 'avsluttet' && <AvsluttetMedlemskap />}
       {viser === 'avslutter' && (
         <p className="skjema__ingress" role="status" aria-busy="true">
-          Logger ut på denne enheten …
+          <Venteindikator storrelse="tekst" forsinket /> Logger ut på denne enheten …
         </p>
       )}
     </Portramme>
@@ -226,7 +228,7 @@ export class Hentefeil extends Component<
 
   override render() {
     if (!this.state.feilet) return this.props.children
-    if (this.state.provPaNytt) return <div className="port" aria-busy="true" />
+    if (this.state.provPaNytt) return <Oppstart />
 
     return (
       <Portramme tittel="Fikk ikke hentet appen">

@@ -9,6 +9,7 @@ import { LegemiddelkoblingSkjema } from './Skjemaer'
 import { seksjonsikon } from './panelvisning'
 import type { Legemiddeltilstand } from './useLegemidler'
 import '../../styles/preparater.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 export { finnKobling, PREPARATPANEL } from '../../legemiddeldata/stoffside'
 
@@ -110,9 +111,7 @@ function Preparatvisning({ tilstand, sidenavn }: { tilstand: Legemiddeltilstand;
   if (tilstand.status === 'ingen') return null
   if (tilstand.status === 'laster') {
     return (
-      <p className="preparater__melding" role="status">
-        Henter preparatene …
-      </p>
+      <Ventefelt tekst="Henter preparatene …" />
     )
   }
   if (tilstand.status === 'feil') {

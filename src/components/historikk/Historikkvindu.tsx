@@ -13,6 +13,8 @@ import { Samtidighetskonflikt } from '../../faginnhold/lagring'
 import { Button } from '../Button'
 import { Modallag } from '../Modallag'
 import { useFaginnholdskilde } from '../stoffside/Faginnholdskilde'
+import { Ventefelt } from '../venting/Ventefelt'
+import { useVentelag } from '../venting/Ventelag'
 
 export interface HistorikkvinduProps<T> {
   apen: boolean
@@ -114,7 +116,7 @@ export function Historikkvindu<T>({
 
   return (
     <Modallag apen={apen} tittel={`Historikk: ${navn}`} ikon="history" onLukk={onLukk} bred>
-      {lasting.status === 'laster' && <p role="status">Henter historikken …</p>}
+      {lasting.status === 'laster' && <Ventefelt tekst="Henter historikken …" />}
       {lasting.status === 'feil' && (
         <p className="skjemafeil" role="alert">
           Fikk ikke hentet historikken. {lasting.feil}
@@ -359,6 +361,7 @@ function Gjenoppretting({
   const [bekrefter, setBekrefter] = useState(false)
   const [arbeider, setArbeider] = useState(false)
   const [feil, setFeil] = useState<string | null>(null)
+  useVentelag(arbeider, 'Gjenoppretter …')
 
   useEffect(() => {
     setBekrefter(false)

@@ -1,0 +1,249 @@
+/* --- Venting ---------------------------------------------------------------
+   Venteindikatoren (`Venteindikator.tsx`), plassen til noe som lastes
+   (`Ventefelt.tsx`) og laget som sperrer appen mens den venter
+   (`Ventelag.tsx`). Bruksreglene står i docs/venteindikator.md.
+
+   Bevegelsen er bare CSS: `vent-glid` forskyver kurven ett
+   doseringsintervall, `vent-prikk` flytter prikken gjennom de samme
+   punktene. Begge legges i dokumentet fra beregningen i `kurve.ts`, og de
+   bruker samme varighet og samme lineære takt, så prikken ligger på kurven
+   hele tiden. */
+
+.vent {
+  /* Ett doseringsintervall passerer per syklus. */
+  --vent-syklus: 2.2s;
+  --vent-str: 3rem;
+  display: inline-block;
+  flex: none;
+  inline-size: var(--vent-str);
+  block-size: var(--vent-str);
+  /* Hjørnene som logoen: 11 av 48. */
+  border-radius: calc(var(--vent-str) * 11 / 48);
+  background: var(--vent-flate);
+  -webkit-backdrop-filter: blur(var(--blur-toppmeny));
+  backdrop-filter: blur(var(--blur-toppmeny));
+  vertical-align: middle;
+}
+
+.vent[data-storrelse='tekst'] {
+  --vent-str: 1.375em;
+  vertical-align: -0.35em;
+}
+
+.vent[data-storrelse='stor'] {
+  --vent-str: 5.5rem;
+  box-shadow: var(--skygge-toppmeny);
+}
+
+.vent svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+}
+
+.vent__kurve {
+  fill: none;
+  stroke: var(--vent-kurve);
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+  animation: vent-glid var(--vent-syklus) linear infinite;
+}
+
+.vent__akser {
+  fill: none;
+  stroke: var(--vent-strek);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vent__prikk {
+  fill: var(--vent-strek);
+  animation: vent-prikk var(--vent-syklus) linear infinite;
+}
+
+/* Ved siden av en tekst som vises med det samme, kommer figuren først etter
+   300 ms (VENT_FORSINKELSE_MS), uten tidtaker. */
+.vent[data-forsinket] {
+  animation: vent-frem var(--fart-rask) linear 300ms both;
+}
+
+@keyframes vent-frem {
+  from {
+    opacity: 0;
+  }
+}
+
+/* «Reduser bevegelse» (`data-bevegelse`, også når valget følger systemet):
+   kurven glir saktere, én runde, og blir så stående. Uten valget i det hele
+   tatt følger indikatoren systemet på samme måte. Reglene må gå foran
+   `base.css`, som ellers ville kortet animasjonen ned til ingenting. */
+:root[data-bevegelse='full'] .vent :is(.vent__kurve, .vent__prikk) {
+  animation-duration: var(--vent-syklus) !important;
+  animation-iteration-count: infinite !important;
+}
+
+:root[data-bevegelse='redusert'] .vent {
+  --vent-syklus: calc(2.2s * 2.5);
+}
+
+:root[data-bevegelse='redusert'] .vent :is(.vent__kurve, .vent__prikk) {
+  animation-duration: var(--vent-syklus) !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* Uten overgang: skjult i 300 ms, så der. */
+:root[data-bevegelse='redusert'] .vent[data-forsinket] {
+  animation-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-bevegelse]) .vent {
+    --vent-syklus: calc(2.2s * 2.5);
+  }
+
+  :root:not([data-bevegelse]) .vent :is(.vent__kurve, .vent__prikk) {
+    animation-duration: var(--vent-syklus) !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Den statiske varianten, og på papir. */
+.vent[data-statisk] :is(.vent__kurve, .vent__prikk) {
+  animation: none !important;
+}
+
+@media print {
+  .vent :is(.vent__kurve, .vent__prikk) {
+    animation: none !important;
+  }
+}
+
+/* Med tvungne farger: systemets farger, og en kant rundt flaten. */
+@media (forced-colors: active) {
+  .vent {
+    background: Canvas;
+    outline: 1px solid CanvasText;
+  }
+
+  .vent__akser {
+    stroke: CanvasText;
+  }
+
+  .vent__kurve {
+    stroke: Highlight;
+  }
+
+  .vent__prikk {
+    fill: CanvasText;
+  }
+}
+
+/* --- Plassen til noe som lastes ------------------------------------------- */
+
+.ventefelt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rom-3);
+  padding: var(--rom-6) var(--rom-4);
+  /* Plassen står klar før indikatoren kommer, så ingenting hopper. */
+  min-block-size: 6.5rem;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-etikett);
+  text-align: center;
+}
+
+.ventefelt[data-storrelse='tekst'] {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--rom-2);
+  padding: 0;
+  min-block-size: 1.5em;
+  text-align: start;
+}
+
+.ventefelt[data-storrelse='stor'] {
+  gap: var(--rom-5);
+  min-block-size: 10rem;
+  font-size: var(--tekst-ui);
+}
+
+.ventefelt > .vent,
+.ventefelt__tekst {
+  animation: vent-frem var(--fart-rask) linear both;
+}
+
+:root[data-bevegelse='redusert'] :is(.ventefelt > .vent, .ventefelt__tekst) {
+  animation: none;
+}
+
+/* --- Laget som sperrer appen ---------------------------------------------- */
+
+/* Usynlig til det har stått en stund: bare trykk og taster stanses. */
+.ventelag {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: var(--rom-6);
+  border: 0;
+  background: transparent;
+  color: var(--blekk);
+  cursor: progress;
+  outline: none;
+}
+
+.ventelag[open] {
+  display: grid;
+  place-items: center;
+}
+
+.ventelag::backdrop {
+  background: transparent;
+  transition: background-color var(--fart-glid) var(--kurve);
+}
+
+/* Lett nedtoning: halvparten av sløret bak de modale lagene, uten uskarphet. */
+.ventelag[data-synlig='ja']::backdrop {
+  background: color-mix(in srgb, var(--slor) 55%, transparent);
+}
+
+:root[data-bevegelse='redusert'] .ventelag::backdrop {
+  transition: none;
+}
+
+.ventelag__innhold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--rom-5);
+  max-inline-size: min(28rem, 100%);
+}
+
+.ventelag__innhold > * {
+  animation: vent-frem var(--fart-glid) var(--kurve) both;
+}
+
+:root[data-bevegelse='redusert'] .ventelag__innhold > * {
+  animation: none;
+}
+
+.ventelag__tekst {
+  margin: 0;
+  padding: var(--rom-2) var(--rom-5);
+  border-radius: var(--runding-pille);
+  background: var(--flate-toppmeny);
+  -webkit-backdrop-filter: blur(var(--blur-toppmeny));
+  backdrop-filter: blur(var(--blur-toppmeny));
+  box-shadow: var(--skygge-toppmeny);
+  font-size: var(--tekst-ui);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}

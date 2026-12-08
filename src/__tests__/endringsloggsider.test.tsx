@@ -58,7 +58,8 @@ describe('endringsloggen ti om gangen', () => {
     const bruker = userEvent.setup()
     render(<Endringslogg apen onLukk={() => {}} />)
     const lag = screen.getByRole('dialog', { name: 'Endringslogg' })
-    expect(within(lag).getByRole('status').textContent).toBe('Henter endringsloggen …')
+    // Plassen står klar; indikatoren og teksten kommer først om det tar tid.
+    expect(within(lag).getByRole('status').textContent).toBe('')
     // Fokuset venter på lista, ikke på lukkeknappen, så Enter ikke lukker loggen.
     expect(document.activeElement).toBe(lag.querySelector('.logg__liste'))
 

@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from 'react'
 import { Button, Knappeinnhold, knappeklasse } from '../Button'
-import { Lastesirkel } from '../Lasteindikator'
+import { Venteindikator } from '../venting/Venteindikator'
 import { Panelhode } from '../Panelhode'
 import { Ikon } from '../ikon/Ikon'
 import type { Ikonnavn } from '../ikon/register'
@@ -64,7 +64,7 @@ export function Panelstatus({ innhold }: { innhold: Exclude<Panelinnhold, { stat
   if (innhold.status === 'laster')
     return (
       <p className="oppsummering__tom oppsummering__laster">
-        <Lastesirkel /> Henter …
+        <Venteindikator storrelse="tekst" forsinket /> Henter …
       </p>
     )
   return (

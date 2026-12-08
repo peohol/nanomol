@@ -76,7 +76,7 @@ async function etterOppdatering(etgValg: string) {
       </ShortcutVisibilityProvider>
     </TipsLag>,
   )
-  await waitFor(() => expect(document.querySelector('.port[aria-busy]')).toBeNull())
+  await waitFor(() => expect(document.querySelector('.port[data-oppstart]')).toBeNull())
 }
 
 const innliming = () => screen.queryByRole('region', { name: 'Lim inn kommentarene' })

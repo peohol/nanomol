@@ -25,6 +25,7 @@ import { Registerhandlingskilde, useRegisterhandling } from './Registerhandling'
 import { Stoffkort } from './Stoffkort'
 import '../../styles/monograf-topp.css'
 import { useFanetittel } from '../../hooks/useFanetittel'
+import { Ventefelt } from '../venting/Ventefelt'
 
 export interface StoffregistersideProps {
   /** Tilbake til fortolkningen slik den sto. */
@@ -141,7 +142,7 @@ function Innhold({ onLukk, kuratering }: StoffregistersideProps) {
           </Button>
         </div>
       )}
-      {!register.lastet && !kilde.feil && <p className="stoffregisterside__laster">Henter stoffregisteret …</p>}
+      {!register.lastet && !kilde.feil && <Ventefelt tekst="Henter stoffregisteret …" />}
 
       {register.lastet && kurateringer && <Kurateringsfane kategorier={register.kategorier} klient={kurateringer} />}
       {register.lastet && !kurateringer && (
