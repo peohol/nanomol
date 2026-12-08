@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-08T08:33:22.505Z",
+  "oppdatert_kl": "2026-12-08T08:34:33.171Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 82,
-    "reservert": 0,
+    "klar": 81,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 2,
     "sammenslatt": 0,
@@ -11,23 +11,17 @@
     "blokkert": 3,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "irbesartan",
-      "modus": "de_novo",
-      "poeng": 1395.6,
-      "grunner": [
-        "Fortsetter den avbrutte kurateringen irbesartan-0114.",
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "irbesartan-0116",
+      "okt": "kurateringsko/okt/20261208-032854",
+      "frist_kl": "2026-12-08T11:34:33.171Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "losartan",
       "modus": "de_novo",
@@ -144,6 +138,19 @@
         "1 av 42 elementer har ingen kilde."
       ],
       "tidligst_kl": null
+    },
+    {
+      "stoff": "tramadol",
+      "modus": "de_novo",
+      "poeng": 374.1,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "3 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 47 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [
@@ -167,7 +174,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-08T08:33:22.505Z",
+          "kl": "2026-12-08T08:34:33.171Z",
           "kilde": "system"
         }
       ]
