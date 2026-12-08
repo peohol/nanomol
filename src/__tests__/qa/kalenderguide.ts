@@ -1,0 +1,464 @@
+/**
+ * Skjermbildene til kalenderveiledningen for medarbeiderne (#794), tatt med
+ * den syntetiske kontoen Testo Testesen, en vanlig kollega, i det syntetiske
+ * laboratoriet (`kalenderguideData.ts`) i det lokale testmiljøet
+ * (docs/qa-testmiljo.md). Teksten står i `kalenderguideTekst.ts`, og PDF-en
+ * settes sammen med det felles oppsettet i `guidePdf.ts`.
+ *
+ * Bildene og PDF-en (`kalenderguide.pdf`) legges i `GUIDE_MAPPE` (standard
+ * /tmp/kalenderguide). Kjøringen stopper før PDF-en lages om et steg feilet
+ * eller et bilde teksten viser til ikke ble tatt i denne kjøringen; gamle
+ * bilder i mappen teller ikke. Kjøres med
+ *
+ *   npx vite-node src/__tests__/qa/kalenderguide.ts
+ */
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { addDays, startOfWeek } from '@delt/personal/dates'
+import { lagGuidePdf } from './guidePdf'
+import { GUIDE } from './kalenderguideTekst'
+import { byggLaboratoriet, DEG, FERIEN } from './kalenderguideData'
+import { lokalSql, startLokalDatabase } from './lokalmiljo'
+import { innen } from './personalhjelp'
+import { falskPushtjeneste, nokkeltjeneste } from './pushhjelp'
+import { apneTestmiljo } from './testmiljo'
+
+type Pw = any
+
+const MAPPE = process.env.GUIDE_MAPPE ?? '/tmp/kalenderguide'
+const PC = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: 'nb-NO', timezoneId: 'Europe/Oslo' }
+/** Fargen på ringene rundt det steget handler om (som `.merk` i guidePdf.ts). */
+const RING = '#c0563b'
+
+const logg = (tekst: string) => console.log(`[kalenderguide] ${tekst}`)
+const vent = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+
+interface Bildevalg {
+  /**
+   * Bildet beskjæres til disse elementene og ringene (med `kant` rundt).
+   * Standard: innholdet på siden (`main`) og vinduene som er åpne, uten
+   * toppmenyen og den tomme margen.
+   */
+  utsnitt?: Pw[]
+  /** Hele vinduet, uten beskjæring. */
+  helt?: boolean
+  kant?: number
+  /** Elementene får en ring rundt seg i bildet. */
+  ring?: Pw[]
+}
+
+type Boks = { x: number; y: number; width: number; height: number }
+
+/**
+ * Boksene til elementene. Et modalt lag (`<dialog>`) fyller hele vinduet;
+ * da gjelder panelet inni det.
+ */
+function boks(l: Pw): Promise<Boks | null> {
+  return l.evaluate((el: Element) => {
+    const r = (el.tagName === 'DIALOG' && el.firstElementChild ? el.firstElementChild : el).getBoundingClientRect()
+    return r.width > 0 ? { x: r.x, y: r.y, width: r.width, height: r.height } : null
+  })
+}
+
+async function bokser(lokatorer: Pw[]): Promise<Boks[]> {
+  const alle: Boks[] = []
+  for (const l of lokatorer) {
+    const b = await boks(l)
+    if (!b) throw new Error(`fant ikke ${l}`)
+    alle.push(b)
+  }
+  return alle
+}
+
+/**
+ * Standardutsnittet: det øverste modale vinduet alene når det er åpent, ellers innholdet
+ * på siden og de åpne boblene.
+ */
+async function synlige(side: Pw): Promise<Boks[]> {
+  const modale = await side.locator('dialog:modal, [aria-modal="true"]:visible').all()
+  const alle = modale.length ? modale.slice(-1) : [side.locator('main').first(), ...(await side.locator('[role="dialog"]:visible, [role="region"]:visible').all())]
+  return (await Promise.all(alle.map(boks))).filter((b): b is Boks => b !== null)
+}
+
+/** Bildene som er tatt i denne kjøringen. */
+const tatt = new Set<string>()
+
+/** Skjermbildet `navn`, med ringer og utsnitt; ringene fjernes etterpå. */
+async function bilde(side: Pw, navn: string, { utsnitt, helt = false, kant = 16, ring = [] }: Bildevalg = {}) {
+  mkdirSync(MAPPE, { recursive: true })
+  await vent(500)
+  const ringer = await bokser(ring)
+  await side.evaluate(
+    ({ ringer, farge }: { ringer: Boks[]; farge: string }) => {
+      for (const b of ringer) {
+        const d = document.createElement('div')
+        d.className = 'qa-guidering'
+        Object.assign(d.style, {
+          position: 'fixed',
+          left: `${b.x - 5}px`,
+          top: `${b.y - 5}px`,
+          width: `${b.width + 10}px`,
+          height: `${b.height + 10}px`,
+          border: `3px solid ${farge}`,
+          borderRadius: '12px',
+          zIndex: '2147483647',
+          pointerEvents: 'none',
+        })
+        // Et modalt vindu ligger i toppsjiktet over alt i body: ringen må inn i det.
+        const modale = document.querySelectorAll('dialog:modal')
+        const forelder = modale[modale.length - 1] ?? document.body
+        forelder.append(d)
+        // Et vindu med transform flytter «fixed»; rett opp avviket.
+        const r = d.getBoundingClientRect()
+        d.style.left = `${2 * (b.x - 5) - r.x}px`
+        d.style.top = `${2 * (b.y - 5) - r.y}px`
+      }
+    },
+    { ringer, farge: RING },
+  )
+  let clip: Boks | undefined
+  if (!helt) {
+    const b = [...(utsnitt ? await bokser(utsnitt) : await synlige(side)), ...ringer]
+    const vindu = side.viewportSize()
+    const x = Math.max(0, Math.min(...b.map((v) => v.x)) - kant)
+    const y = Math.max(0, Math.min(...b.map((v) => v.y)) - kant)
+    const x2 = Math.min(vindu.width, Math.max(...b.map((v) => v.x + v.width)) + kant)
+    const y2 = Math.min(vindu.height, Math.max(...b.map((v) => v.y + v.height)) + kant)
+    clip = { x, y, width: x2 - x, height: y2 - y }
+  }
+  await side.screenshot({ path: join(MAPPE, `${navn}.png`), animations: 'disabled', ...(clip ? { clip } : {}) })
+  await side.evaluate(() => document.querySelectorAll('.qa-guidering').forEach((d) => d.remove()))
+  tatt.add(navn)
+  logg(`bilde ${navn}`)
+}
+
+/** Navnene på alle bildene teksten viser til. */
+const bildene = () => GUIDE.deler.flatMap((d) => d.steg.flatMap((s) => (s.bilde ? [s.bilde] : [])))
+
+async function main(): Promise<void> {
+  const s = await startLokalDatabase()
+  const lab = await byggLaboratoriet(s)
+  const meg = lokalSql(s, `select id from personal.medarbeidere where fagmiljo_id = '${lab.fagmiljo}' and bruker_id = '${lab.deg.id}'`)
+  const miljo = await apneTestmiljo({ helChromium: true, sprak: 'nb' })
+  try {
+    const side: Pw = await miljo.brukerside(lab.deg.brukernavn, lab.deg.passord, PC)
+    const kontekst = side.context()
+    await kontekst.grantPermissions(['notifications'])
+    await nokkeltjeneste(kontekst)
+    await falskPushtjeneste(kontekst)
+
+    const iDag = lab.iDag
+    const mandag = startOfWeek(iDag)
+    /** Onsdag neste uke: der Testo legger inn hjemmekontor og gjentakelsen. */
+    const onsdag = addDays(mandag, 9)
+    const rolig = async () => {
+      await side.waitForLoadState('networkidle').catch(() => undefined)
+      await vent(800)
+    }
+    const til = async (adresse: string) => {
+      await side.goto('about:blank')
+      await side.goto(`${miljo.url}/${adresse}`)
+      await rolig()
+    }
+    const tilKalenderen = async (adresse = '#/kalender') => {
+      await til(adresse)
+      await innen(20_000, 'kalenderen', async () => (await side.locator('.kalender').count()) > 0 && (await side.locator('.kal__henter').count()) === 0)
+      await vent(500)
+    }
+    /** Den felles bryteren med etiketten, hele (`Trinnbryter`). */
+    const bryter = (etikett: string | RegExp) => side.locator('.trinnbryter').filter({ has: side.getByLabel(etikett, { exact: true }) }).first()
+    const velgVisning = async (navn: string) => {
+      await bryter('Visning').getByText(navn, { exact: true }).click()
+      await rolig()
+    }
+    const knapp = (navn: string | RegExp) => side.getByRole('button', { name: navn }).or(side.getByRole('link', { name: navn })).first()
+    const verktoy = () => side.locator('.kal__verktoy')
+    const filtre = () => side.locator('.kal__filtre')
+    const celle = (dato: string) => side.locator(`button[data-mal-person="${meg}"][data-mal-dato="${dato}"]`)
+    const boble = () => side.locator('[role="dialog"]').last()
+    const lukk = async () => {
+      await side.keyboard.press('Escape')
+      await vent(400)
+    }
+
+    /**
+     * Ett steg i veiledningen. Feiler det, logges feilen med et bilde av siden,
+     * og kjøringen går videre, så én kjøring viser alt som må rettes; den
+     * stopper likevel før PDF-en.
+     */
+    const feilet: string[] = []
+    const steg = async (navn: string, arbeid: () => Promise<void>) => {
+      try {
+        await arbeid()
+      } catch (e) {
+        feilet.push(navn)
+        logg(`FEIL i ${navn}: ${(e as Error).message.split('\n')[0]}`)
+        await side.screenshot({ path: join(MAPPE, `feil-${navn}.png`) }).catch(() => undefined)
+        await lukk()
+        await lukk()
+      }
+    }
+    const meny = () => side.locator('.avkrysningsliste').last()
+    /** «Dagen i dag» på forsiden. */
+    const dagenIDag = () => side.locator('section').filter({ has: knapp('Gå til kalenderen') }).last()
+    /**
+     * Bryterne for varslene trykkes direkte, som i kalendervarslernettleser.ts, når de er klare.
+     * Et trykk mens den andre bryteren fortsatt lagrer, kan gå tapt; da trykkes det igjen.
+     */
+    const slaPa = async (bryter: Pw) => {
+      for (let forsok = 1; !(await bryter.isChecked()); forsok++) {
+        await innen(15_000, 'bryteren klar', async () => !(await bryter.isDisabled()))
+        await bryter.evaluate((e: HTMLInputElement) => e.click())
+        try {
+          await innen(10_000, 'bryteren på', () => bryter.isChecked())
+        } catch (e) {
+          if (forsok === 3) throw e
+        }
+      }
+    }
+
+    // ── Del 1: finn fram ──────────────────────────────────────────────
+    await steg('navigere-1', async () => {
+      await til('#/')
+      await knapp('Gå til kalenderen').waitFor({ timeout: 20_000 })
+      await bilde(side, 'navigere-1-forside', { utsnitt: [dagenIDag()], ring: [knapp('Gå til kalenderen')] })
+    })
+    await steg('navigere-2', async () => {
+      await tilKalenderen()
+      await bilde(side, 'navigere-2-visning', { utsnitt: [verktoy(), filtre()], ring: [bryter('Visning')] })
+      await bilde(side, 'navigere-3-piler', { utsnitt: [verktoy(), filtre()], ring: [knapp('Forrige'), knapp('Neste'), knapp(/I dag/)] })
+    })
+    await steg('navigere-4', async () => {
+      await velgVisning('Måned')
+      await bilde(side, 'navigere-4-maned', { ring: [side.locator('.maned__uke').nth(2), side.locator('.maned__dato').nth(9)] })
+    })
+    await steg('navigere-5', async () => {
+      await velgVisning('År')
+      await bilde(side, 'navigere-5-ar', { utsnitt: [side.locator('main').first(), side.locator('.helar__ramme')], ring: [side.getByRole('group', { name: 'Hopp til måned' })] })
+      await velgVisning('Uke')
+    })
+    await steg('navigere-6', async () => {
+      await til('#/kalender/mine')
+      await bilde(side, 'navigere-6-mine')
+    })
+    await steg('navigere-7', async () => {
+      await til('#/kalender/aktiviteter')
+      await bilde(side, 'navigere-7-aktiviteter', { ring: [side.locator('.aktiviteter__mine .kal__verktoy')] })
+    })
+
+    // ── Del 2: tilpass det du ser ─────────────────────────────────────
+    await steg('filter-1', async () => {
+      await tilKalenderen()
+      await knapp('Fremhev').click()
+      await meny().getByRole('checkbox', { name: 'Vakt 1' }).check()
+      await meny().getByRole('checkbox', { name: 'Vakt 2' }).check()
+      await bilde(side, 'filter-1-fremhev', { utsnitt: [meny(), knapp('Fremhev')], ring: [meny().getByRole('checkbox', { name: 'Vakt 1' }), meny().getByRole('checkbox', { name: 'Vakt 2' })] })
+      await lukk()
+      await bilde(side, 'filter-2-fremhevet')
+      await knapp('Fremhev').click()
+      await knapp('Nullstill').click()
+      await lukk()
+    })
+    await steg('filter-3', async () => {
+      await knapp('Alle medarbeidere').click()
+      await bilde(side, 'filter-3-medarbeidere', { utsnitt: [meny(), knapp('Alle medarbeidere')], ring: [knapp('Vis alle'), knapp('Skjul alle')] })
+      await lukk()
+    })
+    await steg('filter-4', async () => {
+      await knapp(/^Helg/).click()
+      await rolig()
+      await bilde(side, 'filter-4-helg', { ring: [knapp(/^Helg/)] })
+      await knapp(/^Helg/).click()
+    })
+    await steg('filter-5', async () => {
+      await velgVisning('Dag')
+      await bilde(side, 'filter-5-dag', { ring: [bryter('Grupper etter'), bryter('Sorter etter')] })
+      await velgVisning('Uke')
+    })
+    await steg('filter-6', async () => {
+      await til('#/kalender/aktiviteter')
+      await bilde(side, 'filter-6-aktiviteter', { ring: [bryter('Vis kategori'), side.getByRole('group', { name: /gjentakende og enkeltstående/ })] })
+    })
+
+    // ── Del 3: statuser og aktiviteter ────────────────────────────────
+    const tilNesteUke = async (uker = 1) => {
+      await tilKalenderen()
+      for (let i = 0; i < uker; i++) await knapp('Neste').click()
+      await rolig()
+    }
+    await steg('status-1', async () => {
+      await tilNesteUke()
+      await celle(onsdag).click()
+      await innen(5_000, 'statusmenyen', () => boble().isVisible())
+      await bilde(side, 'status-1-velg', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Hjemmekontor', exact: true })] })
+      await boble().getByRole('button', { name: 'Hjemmekontor', exact: true }).click()
+      await rolig()
+    })
+    await steg('status-2', async () => {
+      await celle(onsdag).click()
+      await boble().getByRole('button', { name: 'Merknad' }).click()
+      await boble().getByRole('textbox').first().fill('Tilgjengelig på Teams')
+      await bilde(side, 'status-2-merknad', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Merknad' })] })
+      await lukk()
+      await rolig()
+    })
+    await steg('status-3', async () => {
+      await celle(onsdag).click()
+      await side.mouse.move(1, 1)
+      await bilde(side, 'status-3-slett', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Slett' })] })
+      await lukk()
+    })
+    await steg('status-4', async () => {
+      await velgVisning('Måned')
+      const datoen = side.locator(`.maned__dag[data-mal-dato="${addDays(mandag, 10)}"]`)
+      await datoen.hover()
+      await bilde(side, 'status-4-pluss', { ring: [datoen.locator('.maned__pluss')] })
+      await velgVisning('Uke')
+    })
+    await steg('status-5', async () => {
+      // Uke `FERIEN.uke` av planen, som begynner forrige uke.
+      await tilNesteUke(FERIEN.uke - 1)
+      await knapp('Velg flere').click()
+      const ferie = FERIEN.dager.map((d) => addDays(mandag, (FERIEN.uke - 1) * 7 + d))
+      await celle(ferie[0]!).click()
+      await celle(ferie.at(-1)!).click({ modifiers: ['Shift'] })
+      await side.evaluate(() => window.scrollTo(0, 0))
+      const linje = side.getByRole('region', { name: 'Flervalg' })
+      await bilde(side, 'status-5-flere', { ring: [knapp('Velg flere'), linje] })
+      await linje.getByRole('button', { name: 'Sett status' }).click()
+      await side.getByRole('button', { name: 'Ferie', exact: true }).last().click()
+      await rolig()
+      await linje.getByRole('button', { name: 'Avslutt' }).click()
+    })
+
+    await steg('aktivitet-1', async () => {
+      await til('#/kalender/aktiviteter')
+      await knapp('Ny aktivitet').click()
+      const vindu = side.getByRole('dialog', { name: 'Ny aktivitet' })
+      await vindu.getByLabel('Tittel').fill('Lesegruppe')
+      await vindu.getByLabel('Dato', { exact: true }).fill(addDays(mandag, 10))
+      await vindu.getByLabel('Tittel').focus()
+      await bilde(side, 'aktivitet-1-ny', { utsnitt: [vindu], ring: [vindu.getByRole('button', { name: 'Lagre' })] })
+      await bilde(side, 'gjentakelse-6-aktivitet', { utsnitt: [vindu], ring: [vindu.getByLabel(/Gjenta/).first()] })
+      await vindu.getByRole('button', { name: 'Lagre' }).click()
+      await rolig()
+    })
+    await steg('aktivitet-2', async () => {
+      // En kollegas aktivitet åpnes bare til lesing, din egen til redigering.
+      await tilNesteUke()
+      await side.locator('.kalakt').getByText('Fagmøte').first().click()
+      await bilde(side, 'aktivitet-2-kalender')
+      await lukk()
+      await side.locator('.kalakt').getByText('Lesegruppe').first().click()
+      const vindu = side.getByRole('dialog', { name: 'Endre aktivitet' })
+      await bilde(side, 'aktivitet-3-endre', { ring: [vindu.getByRole('button', { name: 'Lagre' }), vindu.getByRole('button', { name: 'Slett' })] })
+      await lukk()
+    })
+
+    // ── Del 4: gjentakelser ───────────────────────────────────────────
+    await steg('gjentakelse-1', async () => {
+      await tilNesteUke()
+      await celle(onsdag).click()
+      const gjenta = boble().getByRole('combobox').first()
+      await gjenta.selectOption({ label: 'Hver uke på onsdag' })
+      await rolig()
+      await bilde(side, 'gjentakelse-1-velg', { utsnitt: [boble(), celle(onsdag)], ring: [gjenta] })
+      await lukk()
+      // Bare Testo i månedsvisningen, så alle onsdagene får plass.
+      await side.getByText('Gjentakelsen er lagret.').waitFor({ state: 'hidden', timeout: 20_000 })
+      await velgVisning('Måned')
+      const medarbeidere = knapp(/medarbeider/i)
+      await medarbeidere.click()
+      await knapp('Skjul alle').click()
+      await meny().getByRole('checkbox', { name: DEG.navn.join(' ') }).check()
+      await lukk()
+      await rolig()
+      const dag = (d: number) => side.locator(`.maned__dag[data-mal-dato="${addDays(onsdag, d)}"]`)
+      const onsdager = [0, 7, 14].map(dag)
+      await dag(18).scrollIntoViewIfNeeded()
+      await side.mouse.move(1, 1)
+      // Ukene med onsdagene, fra mandag til søndag: under toppfeltet.
+      await bilde(side, 'gjentakelse-2-serien', { utsnitt: [dag(-2), dag(18)], ring: onsdager })
+      await medarbeidere.click()
+      await knapp('Vis alle').click()
+      await lukk()
+      await velgVisning('Uke')
+    })
+    await steg('gjentakelse-3', async () => {
+      await tilNesteUke(2)
+      await celle(addDays(onsdag, 7)).click()
+      await boble().getByRole('button', { name: 'Forskning', exact: true }).click()
+      await vent(600)
+      await bilde(side, 'gjentakelse-3-omfang')
+      await side.getByRole('dialog', { name: 'Endre gjentakende oppføring' }).getByRole('button', { name: 'Avbryt' }).click()
+      await lukk()
+    })
+    await steg('gjentakelse-4', async () => {
+      await knapp('Gjentakelser').click()
+      await bilde(side, 'gjentakelse-4-liste', { utsnitt: [side.getByRole('dialog').last(), knapp('Gjentakelser')] })
+      await lukk()
+    })
+    await steg('gjentakelse-5', async () => {
+      await celle(addDays(onsdag, 7)).click()
+      await boble().getByRole('combobox').first().selectOption({ label: 'Gjentas ikke' })
+      await vent(600)
+      await bilde(side, 'gjentakelse-5-stopp')
+      await lukk()
+    })
+
+    // ── Del 5: varsler ────────────────────────────────────────────────
+    await steg('varsler', async () => {
+      await til('#/kalender/mine')
+      const overskrift = side.getByRole('heading', { name: 'Varsler på denne enheten' })
+      await overskrift.scrollIntoViewIfNeeded()
+      await bilde(side, 'varsler-1-mine', { ring: [overskrift] })
+      const endringer = side.getByRole('switch', { name: /Varsle meg om endringer/ })
+      await slaPa(endringer)
+      await bilde(side, 'varsler-2-endringer', { ring: [endringer] })
+      const paaminnelser = side.getByRole('switch', { name: /Send meg påminnelser/ })
+      await slaPa(paaminnelser)
+      await vent(800)
+      await bilde(side, 'varsler-3-paaminnelser')
+    })
+
+    // ── Del 6: forsiden ───────────────────────────────────────────────
+    await steg('forside', async () => {
+      await til('#/')
+      await knapp('Gå til kalenderen').waitFor({ timeout: 20_000 })
+      const piler = side.getByRole('button', { name: /Forrige dag|Neste dag/ })
+      await bilde(side, 'forside-1-dagen', { utsnitt: [dagenIDag()], ring: [piler.first(), piler.last()] })
+      const tilpass = knapp('Tilpass forsiden')
+      await tilpass.scrollIntoViewIfNeeded()
+      await bilde(side, 'forside-2-knapp', { utsnitt: [tilpass], kant: 260, ring: [tilpass] })
+      await tilpass.click()
+      const oppsett = side.getByRole('dialog', { name: 'Tilpass forsiden' })
+      await oppsett.getByRole('switch', { name: 'Mine grupper' }).click()
+      await oppsett.getByRole('switch', { name: 'Oppdaterte fagsider' }).click()
+      const moter = oppsett.getByRole('switch', { name: 'Dagens møter' })
+      await moter.scrollIntoViewIfNeeded()
+      await moter.click()
+      await bilde(side, 'forside-3-tilpass', { ring: [moter] })
+      await oppsett.getByRole('button', { name: 'Ferdig' }).click()
+      await rolig()
+      const panel = (navn: string) => side.locator('section').filter({ has: side.getByRole('heading', { name: navn }) }).last()
+      await panel('Dagens møter').scrollIntoViewIfNeeded()
+      // Utsnittet stopper under toppfeltet: panelene over og det nye panelet.
+      await bilde(side, 'forside-4-resultat', { utsnitt: [panel('Mine vakter'), panel('Dagens aktiviteter'), panel('Dagens møter')], ring: [panel('Dagens møter')] })
+    })
+
+    if (feilet.length) throw new Error(`Stegene feilet: ${feilet.join(', ')}`)
+    const mangler = bildene().filter((b) => !tatt.has(b))
+    if (mangler.length) throw new Error(`Bildene ble ikke tatt: ${mangler.join(', ')}`)
+    const pdf = join(MAPPE, 'kalenderguide.pdf')
+    await lagGuidePdf(await miljo.tomside(), GUIDE, MAPPE, pdf)
+    logg(`PDF: ${pdf}`)
+  } finally {
+    await miljo.avslutt()
+  }
+}
+
+await main().catch((feil: unknown) => {
+  console.error(feil instanceof Error ? feil : JSON.stringify(feil))
+  process.exit(1)
+})
+process.exit(0)

@@ -21,7 +21,8 @@ import { AVSENDER, EMNE, NY_KODE_ETTER_SEKUNDER } from '@delt/engangskode'
 import { lesModus, nyKonto, settModus, vent, ventPaaKode, type Epost } from './engangskodehjelp'
 import { BRUKERNAVN, lokalSql, startFunksjoner, startLokalDatabase, type Status } from './lokalmiljo'
 import { MOBIL as TELEFON, nokkelring } from './nokkelhjelp'
-import { lagGuidePdf } from './innloggingsguidePdf'
+import { lagGuidePdf } from './guidePdf'
+import { GUIDE } from './innloggingsguideTekst'
 import { apneTestmiljo } from './testmiljo'
 
 type Pw = any
@@ -228,7 +229,7 @@ async function main(): Promise<void> {
       await bilde(mobil, 'del4-6-for-hand')
     }
     const pdf = join(MAPPE, 'innloggingsguide.pdf')
-    await lagGuidePdf(await miljo.tomside(), MAPPE, pdf)
+    await lagGuidePdf(await miljo.tomside(), GUIDE, MAPPE, pdf)
     logg(`PDF: ${pdf}`)
   } finally {
     settModus(s, modusFor)

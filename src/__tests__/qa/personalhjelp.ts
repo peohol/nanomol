@@ -88,10 +88,12 @@ export function sikreSandkasse(s: Status, admin: string) {
 /**
  * Kjører migrasjonen med navnet (uten tidspunktet) på nytt i det lokale
  * testmiljøet, f.eks. en som gjelder Sandkasse og ikke gjorde noe da
- * migrasjonene ble kjørt, fordi Sandkasse ikke fantes ennå.
+ * migrasjonene ble kjørt, fordi Sandkasse ikke fantes ennå. Med `erstatt`
+ * byttes teksten først, f.eks. nøkkelen til fagmiljøet en pilotmigrasjon
+ * gjelder, så det samme oppsettet kan prøves i et syntetisk fagmiljø.
  */
-export function kjorMigrasjon(s: Status, navn: string) {
-  kjorSql(s, migrasjon(navn))
+export function kjorMigrasjon(s: Status, navn: string, erstatt: Readonly<Record<string, string>> = {}) {
+  kjorSql(s, Object.entries(erstatt).reduce((sql, [fra, til]) => sql.replaceAll(fra, til), migrasjon(navn)))
 }
 
 /**

@@ -1,32 +1,15 @@
 /**
  * Teksten i innloggingsguiden for medarbeiderne, del for del og steg for
  * steg. Bildene tas av `innloggingsguide.ts` og har navnene her; PDF-en lages
- * av `innloggingsguidePdf.ts`.
+ * med det felles oppsettet i `guidePdf.ts`.
  */
 import { KODELENGDE, KODELEVETID_SEKUNDER, NY_KODE_ETTER_SEKUNDER } from '@delt/engangskode'
 import { FORESPORSEL_SEKUNDER, MOBILKODE_LENGDE } from '@delt/mobilinnlogging'
 import { MAKS_UTEN_HUSK_MS } from '../../auth/oktlagring'
+import type { Del, Guide } from './guidePdf'
 
 /** Hvor appen åpnes: jobb-PC-ene når ennå ikke den nye adressen. */
 export const ADRESSE = { pc: 'ousfar.vercel.app', mobil: 'nanomol.no' } as const
-
-export type Enhet = 'pc' | 'mobil' | 'epost'
-
-export interface Steg {
-  tekst: string
-  bilde?: string
-  enhet?: Enhet
-  /** Et kort råd under steget. */
-  tips?: string
-}
-
-export interface Del {
-  tittel: string
-  ingress: string
-  steg: Steg[]
-  /** Til slutt i delen, i en egen boks. */
-  merk?: string[]
-}
 
 const minutter = KODELEVETID_SEKUNDER / 60
 const timer = MAKS_UTEN_HUSK_MS / 3_600_000
@@ -35,17 +18,23 @@ const timer = MAKS_UTEN_HUSK_MS / 3_600_000
 const ORD = ['null', 'ett', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv']
 const ord = (n: number) => ORD[n] ?? String(n)
 
-export const GUIDE = {
+export const GUIDE: Guide = {
   tittel: 'Slik logger du inn i Nanomol',
   undertittel: 'Engangskode på e-post, tilgangsnøkkel på mobilen og innlogging på jobb-PC-en med mobilen',
+  adresse: ADRESSE,
   innledning: [
     `Nanomol bruker ikke passord. Første gang logger du inn med en <b>engangskode</b> som sendes til jobb-e-posten din. Etterpå kan du lage en <b>tilgangsnøkkel</b> på mobilen, så du logger inn med fingeren, ansiktet eller PIN-koden, og bruke mobilen til å logge inn på jobb-PC-en.`,
     `Bildene viser testbrukeren <b>Testo Testesen</b>. Du ser ditt eget navn og din egen adresse.`,
   ],
-  trenger: [
-    `Jobb-PC-en, med jobb-e-posten (Outlook) åpen.`,
-    `Din egen mobil, med fingeravtrykk, ansiktsgjenkjenning eller PIN-kode som skjermlås.`,
-    `Brukernavnet ditt i OUS. Adressen din er <b style="white-space:nowrap">brukernavn@ous-hf.no</b>.`,
+  bokser: [
+    {
+      tittel: 'Du trenger',
+      punkter: [
+        `Jobb-PC-en, med jobb-e-posten (Outlook) åpen.`,
+        `Din egen mobil, med fingeravtrykk, ansiktsgjenkjenning eller PIN-kode som skjermlås.`,
+        `Brukernavnet ditt i OUS. Adressen din er <b style="white-space:nowrap">brukernavn@ous-hf.no</b>.`,
+      ],
+    },
   ],
   adresser: [
     { hvor: 'På jobb-PC-en', adresse: ADRESSE.pc },
