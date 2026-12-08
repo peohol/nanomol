@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T18:30:15.410Z",
+  "oppdatert_kl": "2026-12-08T18:53:43.183Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 124,
   "stoffer": {
@@ -10378,48 +10378,21 @@
         "tilbakestill-amlodipin-1"
       ],
       "siste": {
-        "id": "forny-ver1",
-        "sha256": "7ab99afde67303e21e9ccb5658fc3e8a7ad081203a88e363f525558856c863c5",
+        "id": "",
+        "sha256": "619ae87b385ab8b7ffffb00b190ff20c7d1af1a33b528481189865effde323b8",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-ver1",
-          "foresporsel_sha256": "7ab99afde67303e21e9ccb5658fc3e8a7ad081203a88e363f525558856c863c5",
-          "handling": "forny",
-          "utfall": "ok",
-          "melding": "Reservasjonen av verapamil varer til 2026-12-08T21:30:15.410Z.",
-          "behandlet_kl": "2026-12-08T18:30:15.410Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48130904912",
-          "oppgave": {
-            "oppgave": "verapamil-0124",
-            "stoff": "verapamil",
-            "navn": "Verapamil",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T21:30:15.410Z",
-            "jobbgren": "kuratorjobb/verapamil-0124",
-            "kurateringsgren": "kuratering/verapamil-0124",
-            "pr": null,
-            "gren": "98117190-dcd0-47d1-979e-16cc746d7638",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 8,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": null,
+          "foresporsel_sha256": "619ae87b385ab8b7ffffb00b190ff20c7d1af1a33b528481189865effde323b8",
+          "handling": null,
+          "utfall": "avvist",
+          "melding": "Forespørselen kan ikke brukes: versjon må være 1.",
+          "behandlet_kl": "2026-12-08T18:53:43.183Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48135557290"
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T18:30:15.410Z"
+      "sist_brukt_kl": "2026-12-08T18:53:43.183Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
