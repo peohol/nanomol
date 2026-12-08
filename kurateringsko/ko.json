@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T04:13:28.226Z",
+  "oppdatert_kl": "2026-12-08T04:34:04.851Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 108,
   "stoffer": {
@@ -1647,11 +1647,18 @@
     "diltiazem": {
       "stoff": "diltiazem",
       "navn": "Diltiazem",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1395.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen diltiazem-0105.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 21 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-07T08:36:41.868Z",
@@ -1663,9 +1670,20 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "diltiazem-0105",
+        "okt": "kurateringsko/okt/20261207-205300",
+        "avbrutt_kl": "2026-12-08T04:34:04.851Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 4.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/diltiazem-0105",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "94544cd3-fd83-428b-a092-c2f90ca8e177",
+        "kunnskapsgrense": "2026-12-08"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -1733,20 +1751,21 @@
           "hendelse": "gren_klar",
           "oppgave": "diltiazem-0105",
           "melding": "Grenen: klar, revisjon 19, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-08T04:34:04.851Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "diltiazem-0105",
+          "melding": "Grenen: tilbakemelding, revisjon 19, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-08T04:34:04.851Z",
+          "hendelse": "retting",
+          "oppgave": "diltiazem-0105",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 4."
         }
       ],
-      "appgren": {
-        "id": "94544cd3-fd83-428b-a092-c2f90ca8e177",
-        "oppgave": "diltiazem-0105",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-08",
-        "jobbgren": "kuratorjobb/diltiazem-0105",
-        "registrert_kl": "2026-12-08T01:32:39.813Z",
-        "status": "klar",
-        "revisjon": 19,
-        "kontrollrunde": 4
-      }
+      "appgren": null
     },
     "doksazosin": {
       "stoff": "doksazosin",
@@ -3757,9 +3776,9 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T03:31:42.823Z",
-        "fornyet_kl": "2026-12-08T04:13:28.226Z",
-        "frist_kl": "2026-12-08T07:13:28.226Z",
-        "fase": "Blindfasen avsluttet, avstemming mot siden",
+        "fornyet_kl": "2026-12-08T04:34:04.851Z",
+        "frist_kl": "2026-12-08T07:34:04.851Z",
+        "fase": "Toksisitetsseksjonen skrevet",
         "jobbgren": "kuratorjobb/irbesartan-0108",
         "kurateringsgren": "kuratering/irbesartan-0108",
         "pr": null,
@@ -3812,6 +3831,13 @@
           "oppgave": "irbesartan-0108",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Blindfasen avsluttet, avstemming mot siden"
+        },
+        {
+          "kl": "2026-12-08T04:34:04.851Z",
+          "hendelse": "fornyet",
+          "oppgave": "irbesartan-0108",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Toksisitetsseksjonen skrevet"
         }
       ],
       "appgren": null
@@ -9513,6 +9539,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-3",
         "forny-2",
         "forny-1",
         "reserver-2",
@@ -9520,24 +9547,24 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-2",
-        "sha256": "425f66d3c562b4d10600cdc78e6530e709244e7008351c09c1fad65ce453538f",
+        "id": "forny-3",
+        "sha256": "8b4c6a8e1d0a757ce0334ba13cefee62d6588271689821596302d843aaf614c7",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-2",
-          "foresporsel_sha256": "425f66d3c562b4d10600cdc78e6530e709244e7008351c09c1fad65ce453538f",
+          "foresporsel_id": "forny-3",
+          "foresporsel_sha256": "8b4c6a8e1d0a757ce0334ba13cefee62d6588271689821596302d843aaf614c7",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av irbesartan varer til 2026-12-08T07:13:28.226Z.",
-          "behandlet_kl": "2026-12-08T04:13:28.226Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47984813318",
+          "melding": "Reservasjonen av irbesartan varer til 2026-12-08T07:34:04.851Z.",
+          "behandlet_kl": "2026-12-08T04:34:04.851Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47987512310",
           "oppgave": {
             "oppgave": "irbesartan-0108",
             "stoff": "irbesartan",
             "navn": "Irbesartan",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T07:13:28.226Z",
+            "frist_kl": "2026-12-08T07:34:04.851Z",
             "jobbgren": "kuratorjobb/irbesartan-0108",
             "kurateringsgren": "kuratering/irbesartan-0108",
             "pr": null,
@@ -9561,7 +9588,7 @@
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-08T04:13:28.226Z"
+      "sist_brukt_kl": "2026-12-08T04:34:04.851Z"
     }
   }
 }
