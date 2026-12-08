@@ -1,8 +1,8 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T06:35:27.401Z",
+  "oppdatert_kl": "2026-12-08T06:36:20.367Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
-  "teller": 112,
+  "teller": 113,
   "stoffer": {
     "alprazolam": {
       "stoff": "alprazolam",
@@ -173,18 +173,11 @@
     "amlodipin": {
       "stoff": "amlodipin",
       "navn": "Amlodipin",
-      "status": "klar",
+      "status": "reservert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 1395.6,
-        "grunner": [
-          "Fortsetter den avbrutte kurateringen amlodipin-0111.",
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "5 av 13 redaksjonelle seksjoner er tomme.",
-          "3 av 21 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -195,8 +188,21 @@
         "referanser": 8,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": null,
-      "forsok": 0,
+      "reservasjon": {
+        "oppgave": "amlodipin-0113",
+        "okt": "kurateringsko/okt/20261208-032854",
+        "modus": "de_novo",
+        "reservert_kl": "2026-12-08T06:36:20.367Z",
+        "fornyet_kl": "2026-12-08T06:36:20.367Z",
+        "frist_kl": "2026-12-08T09:36:20.367Z",
+        "fase": null,
+        "jobbgren": "kuratorjobb/amlodipin-0102",
+        "kurateringsgren": "kuratering/amlodipin-0113",
+        "pr": null,
+        "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
+        "kunnskapsgrense": "2026-12-07"
+      },
+      "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": {
         "oppgave": "amlodipin-0111",
@@ -214,11 +220,11 @@
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
-        "oppgave": "amlodipin-0111",
+        "oppgave": "amlodipin-0113",
         "okt": "kurateringsko/okt/20261208-032854",
-        "startet_kl": "2026-12-08T04:59:00.919Z",
-        "avsluttet_kl": "2026-12-08T05:00:07.587Z",
-        "utfall": "fullfort"
+        "startet_kl": "2026-12-08T06:36:20.367Z",
+        "avsluttet_kl": null,
+        "utfall": "reservert"
       },
       "aktiv": true,
       "historikk": [
@@ -356,6 +362,13 @@
           "hendelse": "retting",
           "oppgave": "amlodipin-0111",
           "melding": "Kontrolløren har bedt om endringer i kontrollrunde 5."
+        },
+        {
+          "kl": "2026-12-08T06:36:20.367Z",
+          "hendelse": "reservert",
+          "oppgave": "amlodipin-0113",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Forsøk 1, de_novo, fortsetter amlodipin-0111."
         }
       ],
       "appgren": null
@@ -9729,6 +9742,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "reserver-neste-r1",
         "fullfort-kandesartan-r2",
         "forny-kandesartan-2",
         "reserver-diltiazem-r3",
@@ -9750,21 +9764,66 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-kandesartan-r2",
-        "sha256": "250b968d717153a32b3705ab842e0cc43df16e5ef55f4902aaa68e84a0b12a69",
+        "id": "reserver-neste-r1",
+        "sha256": "ab4becf3a5b71baba37a88467d7c45dc76c2e45157948d15aa182c59ed569a1e",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-kandesartan-r2",
-          "foresporsel_sha256": "250b968d717153a32b3705ab842e0cc43df16e5ef55f4902aaa68e84a0b12a69",
-          "handling": "fullfort",
+          "foresporsel_id": "reserver-neste-r1",
+          "foresporsel_sha256": "ab4becf3a5b71baba37a88467d7c45dc76c2e45157948d15aa182c59ed569a1e",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "kandesartan er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-08T06:34:49.415Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48003352828"
+          "melding": "amlodipin er reservert til 2026-12-08T09:36:20.367Z.",
+          "behandlet_kl": "2026-12-08T06:36:20.367Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48003555809",
+          "oppgave": {
+            "oppgave": "amlodipin-0113",
+            "stoff": "amlodipin",
+            "navn": "Amlodipin",
+            "modus": "de_novo",
+            "forsok": 1,
+            "frist_kl": "2026-12-08T09:36:20.367Z",
+            "jobbgren": "kuratorjobb/amlodipin-0102",
+            "kurateringsgren": "kuratering/amlodipin-0113",
+            "pr": null,
+            "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
+            "gjenoppta": {
+              "oppgave": "amlodipin-0111",
+              "okt": "kurateringsko/okt/20261208-032854",
+              "avbrutt_kl": "2026-12-08T05:34:58.568Z",
+              "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 5.",
+              "fase": null,
+              "jobbgren": "kuratorjobb/amlodipin-0102",
+              "kurateringsgren": null,
+              "pr": null,
+              "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
+              "kunnskapsgrense": "2026-12-07"
+            },
+            "sist_kuratert": null,
+            "maal": {
+              "kl": "2026-12-08T04:49:09.514Z",
+              "side": true,
+              "elementer": 21,
+              "redaksjonelle_paneler": 13,
+              "paneler_med_innhold": 8,
+              "referanser": 8,
+              "elementer_uten_kilde": 3
+            },
+            "prioritet": {
+              "poeng": 1395.6,
+              "grunner": [
+                "Fortsetter den avbrutte kurateringen amlodipin-0111.",
+                "De novo-kuratering i runden som gjelder.",
+                "Aldri kuratert.",
+                "Ingen kuratering å regne alderen fra.",
+                "5 av 13 redaksjonelle seksjoner er tomme.",
+                "3 av 21 elementer har ingen kilde."
+              ]
+            }
+          }
         }
       },
       "besvart_commit": "6b32452def1094b87cd38d1c0511dbe0ca839cb0",
-      "sist_brukt_kl": "2026-12-08T06:34:49.415Z"
+      "sist_brukt_kl": "2026-12-08T06:36:20.367Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
