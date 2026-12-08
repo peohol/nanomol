@@ -1,8 +1,8 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T05:00:07.587Z",
+  "oppdatert_kl": "2026-12-08T05:01:24.464Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
-  "teller": 111,
+  "teller": 112,
   "stoffer": {
     "alprazolam": {
       "stoff": "alprazolam",
@@ -3920,17 +3920,11 @@
     "kandesartan": {
       "stoff": "kandesartan",
       "navn": "Kandesartan",
-      "status": "klar",
+      "status": "reservert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 395.6,
-        "grunner": [
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "5 av 13 redaksjonelle seksjoner er tomme.",
-          "3 av 21 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -3941,20 +3935,46 @@
         "referanser": 7,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": null,
-      "forsok": 0,
+      "reservasjon": {
+        "oppgave": "kandesartan-0112",
+        "okt": "kurateringsko/okt/20261208-032854",
+        "modus": "de_novo",
+        "reservert_kl": "2026-12-08T05:01:24.464Z",
+        "fornyet_kl": "2026-12-08T05:01:24.464Z",
+        "frist_kl": "2026-12-08T08:01:24.464Z",
+        "fase": null,
+        "jobbgren": "kuratorjobb/kandesartan-0112",
+        "kurateringsgren": "kuratering/kandesartan-0112",
+        "pr": null,
+        "gren": null,
+        "kunnskapsgrense": null
+      },
+      "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
-      "siste_kjoring": null,
+      "siste_kjoring": {
+        "oppgave": "kandesartan-0112",
+        "okt": "kurateringsko/okt/20261208-032854",
+        "startet_kl": "2026-12-08T05:01:24.464Z",
+        "avsluttet_kl": null,
+        "utfall": "reservert"
+      },
       "aktiv": true,
       "historikk": [
         {
           "kl": "2026-10-14T04:50:43.758Z",
           "hendelse": "oppdaget",
           "melding": "Nytt stoff i stoffregisteret."
+        },
+        {
+          "kl": "2026-12-08T05:01:24.464Z",
+          "hendelse": "reservert",
+          "oppgave": "kandesartan-0112",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Forsøk 1, de_novo."
         }
       ],
       "appgren": null
@@ -9614,6 +9634,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "reserver-kandesartan-1",
         "fullfort-amlodipin-1",
         "reserver-amlodipin-1",
         "tilbakestill-amlodipin-1",
@@ -9630,21 +9651,54 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-amlodipin-1",
-        "sha256": "1cfaea18058f0a0067658b9bdec8a3cfddb0f76fb0722f04da3c15eb673940a4",
+        "id": "reserver-kandesartan-1",
+        "sha256": "7a2adce2dc72c3cde81a0633d0c8761f848041b1d3fd0d150f7a7e69badda740",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-amlodipin-1",
-          "foresporsel_sha256": "1cfaea18058f0a0067658b9bdec8a3cfddb0f76fb0722f04da3c15eb673940a4",
-          "handling": "fullfort",
+          "foresporsel_id": "reserver-kandesartan-1",
+          "foresporsel_sha256": "7a2adce2dc72c3cde81a0633d0c8761f848041b1d3fd0d150f7a7e69badda740",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "amlodipin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-08T05:00:07.587Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47990752143"
+          "melding": "kandesartan er reservert til 2026-12-08T08:01:24.464Z.",
+          "behandlet_kl": "2026-12-08T05:01:24.464Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47990936719",
+          "oppgave": {
+            "oppgave": "kandesartan-0112",
+            "stoff": "kandesartan",
+            "navn": "Kandesartan",
+            "modus": "de_novo",
+            "forsok": 1,
+            "frist_kl": "2026-12-08T08:01:24.464Z",
+            "jobbgren": "kuratorjobb/kandesartan-0112",
+            "kurateringsgren": "kuratering/kandesartan-0112",
+            "pr": null,
+            "gren": null,
+            "gjenoppta": null,
+            "sist_kuratert": null,
+            "maal": {
+              "kl": "2026-12-08T04:49:09.514Z",
+              "side": true,
+              "elementer": 21,
+              "redaksjonelle_paneler": 13,
+              "paneler_med_innhold": 8,
+              "referanser": 7,
+              "elementer_uten_kilde": 3
+            },
+            "prioritet": {
+              "poeng": 395.6,
+              "grunner": [
+                "De novo-kuratering i runden som gjelder.",
+                "Aldri kuratert.",
+                "Ingen kuratering å regne alderen fra.",
+                "5 av 13 redaksjonelle seksjoner er tomme.",
+                "3 av 21 elementer har ingen kilde."
+              ]
+            }
+          }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-08T05:00:07.587Z"
+      "sist_brukt_kl": "2026-12-08T05:01:24.464Z"
     }
   }
 }
