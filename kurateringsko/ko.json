@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T11:28:10.908Z",
+  "oppdatert_kl": "2026-12-08T11:49:01.745Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 119,
   "stoffer": {
@@ -5954,8 +5954,8 @@
     "losartan": {
       "stoff": "losartan",
       "navn": "Losartan",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -5970,12 +5970,22 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-08T11:33:53.024796+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-08",
+        "runde": 2,
+        "pr": null,
+        "gren": "d094372e-5711-44ad-82cd-e077780955d6",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "losartan-0117",
         "okt": "kurateringsko/okt/20261208-032854",
@@ -6033,20 +6043,21 @@
           "hendelse": "gren_klar",
           "oppgave": "losartan-0117",
           "melding": "Grenen: klar, revisjon 17, kontrollrunde 3."
+        },
+        {
+          "kl": "2026-12-08T11:49:01.745Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "losartan-0117",
+          "melding": "Grenen: publisert, revisjon 17, kontrollrunde 3."
+        },
+        {
+          "kl": "2026-12-08T11:49:01.745Z",
+          "hendelse": "publisert",
+          "oppgave": "losartan-0117",
+          "melding": "Kurateringsgrenen er publisert (revisjon 17)."
         }
       ],
-      "appgren": {
-        "id": "d094372e-5711-44ad-82cd-e077780955d6",
-        "oppgave": "losartan-0117",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-08",
-        "jobbgren": "kuratorjobb/losartan-0117",
-        "registrert_kl": "2026-12-08T10:23:05.489Z",
-        "status": "klar",
-        "revisjon": 17,
-        "kontrollrunde": 3
-      }
+      "appgren": null
     },
     "lurasidon": {
       "stoff": "lurasidon",
@@ -6385,9 +6396,9 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T10:31:14.026Z",
-        "fornyet_kl": "2026-12-08T11:28:10.908Z",
-        "frist_kl": "2026-12-08T14:28:10.908Z",
-        "fase": "Bivirkningstabellene lest",
+        "fornyet_kl": "2026-12-08T11:49:01.745Z",
+        "frist_kl": "2026-12-08T14:49:01.745Z",
+        "fase": "Graviditet, amming og avhengighet skrevet; fortsetter med viktige data og TDM",
         "jobbgren": "kuratorjobb/metoprolol-0119",
         "kurateringsgren": "kuratering/metoprolol-0119",
         "pr": null,
@@ -6447,6 +6458,13 @@
           "oppgave": "metoprolol-0119",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Bivirkningstabellene lest"
+        },
+        {
+          "kl": "2026-12-08T11:49:01.745Z",
+          "hendelse": "fornyet",
+          "oppgave": "metoprolol-0119",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Graviditet, amming og avhengighet skrevet; fortsetter med viktige data og TDM"
         }
       ],
       "appgren": null
@@ -10023,6 +10041,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-met-1150",
         "forny-met-1130",
         "reserver-los-1110",
         "forny-met-1052",
@@ -10066,24 +10085,24 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-met-1130",
-        "sha256": "3a1756c82f075f7f56682b6409fdd34248b2551170298993a7f8cb80eb73f4bd",
+        "id": "forny-met-1150",
+        "sha256": "e7cdb9566fc6555f1e319146bd21ebcf15f0e066a699461b3fbd66cdcb3b4b23",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-met-1130",
-          "foresporsel_sha256": "3a1756c82f075f7f56682b6409fdd34248b2551170298993a7f8cb80eb73f4bd",
+          "foresporsel_id": "forny-met-1150",
+          "foresporsel_sha256": "e7cdb9566fc6555f1e319146bd21ebcf15f0e066a699461b3fbd66cdcb3b4b23",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av metoprolol varer til 2026-12-08T14:28:10.908Z.",
-          "behandlet_kl": "2026-12-08T11:28:10.908Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48050000054",
+          "melding": "Reservasjonen av metoprolol varer til 2026-12-08T14:49:01.745Z.",
+          "behandlet_kl": "2026-12-08T11:49:01.745Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48053357244",
           "oppgave": {
             "oppgave": "metoprolol-0119",
             "stoff": "metoprolol",
             "navn": "Metoprolol",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T14:28:10.908Z",
+            "frist_kl": "2026-12-08T14:49:01.745Z",
             "jobbgren": "kuratorjobb/metoprolol-0119",
             "kurateringsgren": "kuratering/metoprolol-0119",
             "pr": null,
@@ -10107,7 +10126,7 @@
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T11:28:10.908Z"
+      "sist_brukt_kl": "2026-12-08T11:49:01.745Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
