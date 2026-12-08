@@ -41,7 +41,7 @@ const deler: Del[] = [
         bilde: 'navigere-6-mine',
       },
       {
-        tekst: '<b>Aktiviteter</b> viser møter, sosiale aktiviteter, påminnelser og informasjon for fagmiljøet. Velg hvor lang periode du vil se, og bla med pilene som i kalenderen.',
+        tekst: '<b>Aktiviteter</b> viser møter, sosiale aktiviteter, påminnelser og informasjon for fagmiljøet, dag for dag. Velg <b>Uke</b>, <b>4 uker</b> eller <b>År</b>, og bla med pilene og <b>I dag</b> som i kalenderen.',
         bilde: 'navigere-7-aktiviteter',
       },
     ],
@@ -69,7 +69,7 @@ const deler: Del[] = [
         bilde: 'filter-5-dag',
       },
       {
-        tekst: 'I <b>Aktiviteter</b> velger du kategori, og om du vil se gjentakende aktiviteter, enkeltstående eller begge.',
+        tekst: 'I <b>Aktiviteter</b> velger du kategori. Øyeknappene <b>Gjentakende</b> og <b>Enkeltstående</b> skjuler eller viser hver av dem.',
         bilde: 'filter-6-aktiviteter',
       },
     ],

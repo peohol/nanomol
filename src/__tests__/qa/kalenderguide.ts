@@ -236,7 +236,7 @@ async function main(): Promise<void> {
     })
     await steg('navigere-7', async () => {
       await til('#/kalender/aktiviteter')
-      await bilde(side, 'navigere-7-aktiviteter')
+      await bilde(side, 'navigere-7-aktiviteter', { ring: [side.locator('.aktiviteter__mine .kal__verktoy')] })
     })
 
     // ── Del 2: tilpass det du ser ─────────────────────────────────────
@@ -270,7 +270,7 @@ async function main(): Promise<void> {
     })
     await steg('filter-6', async () => {
       await til('#/kalender/aktiviteter')
-      await bilde(side, 'filter-6-aktiviteter', { ring: [side.getByRole('radiogroup', { name: 'Vis kategori' }), side.getByRole('group', { name: /gjentakende og enkeltstående/ })] })
+      await bilde(side, 'filter-6-aktiviteter', { ring: [bryter('Vis kategori'), side.getByRole('group', { name: /gjentakende og enkeltstående/ })] })
     })
 
     // ── Del 3: statuser og aktiviteter ────────────────────────────────
