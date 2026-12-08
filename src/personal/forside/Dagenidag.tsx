@@ -12,7 +12,7 @@
  * Registrert på forsiden i `src/forside/registrerte.ts` med funksjonen
  * `personal`, så bare den som har den, ser den.
  */
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { addDays, endOfMonth, startOfMonth } from '@delt/personal/dates'
 import { can } from '@delt/personal/permissions'
 import { rulesForDate } from '@delt/personal/rules'
@@ -24,8 +24,8 @@ import { kalenderadresse } from '../../domain/rute'
 import type { Modulinnholdprops } from '../../forside/moduler'
 import type { Kalendergrunnlag } from '../kalender/data'
 import { Profilbilder } from '../profilbilder'
-import { Avatar, Hint, KIkon, KIkonknapp, Knapp, StatusIkon } from '../kalender/deler'
-import { dagsplan, dato, detaljtekst, etterStilling, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass } from '../kalender/visning'
+import { Avatar, Hint, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon } from '../kalender/deler'
+import { dagsplan, dato, detaljtekst, etterStilling, kortnavn, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass } from '../kalender/visning'
 import { Foreldet } from './Foreldet'
 import { useLesbarplan, type Tidsrom } from './plan'
 import '../kalender/kalender.css'
@@ -89,7 +89,11 @@ function Dagen({ state, today, plan }: { state: PlannerState; today: IsoDate; pl
   )
 }
 
+/** Korte navn som i kalenderen (`kortnavn`), regnet ut blant alle medarbeiderne i planen (#791). */
+type Kortnavn = ReadonlyMap<string, string>
+
 function Dagsinnhold({ state, today, plan }: { state: PlannerState; today: IsoDate; plan: Dagsplan }) {
+  const kort = useMemo(() => kortnavn(state.people), [state.people])
   if (!plan.plasser.length && !plan.grupper.length) return <p className="dagen__tom">Ingen registreringer denne dagen.</p>
   const tilstede = tilstedegruppe(rulesForDate(state, plan.dato, today))?.id
   return (
@@ -97,7 +101,7 @@ function Dagsinnhold({ state, today, plan }: { state: PlannerState; today: IsoDa
       {plan.plasser.length ? (
         <ul className="dagen__plasser" aria-label="Oppgaver">
           {plan.plasser.map((p, i) => (
-            <Plasskort key={`${p.status.id}-${p.person?.id ?? i}`} p={p} />
+            <Plasskort key={`${p.status.id}-${p.person?.id ?? i}`} p={p} kort={kort} />
           ))}
         </ul>
       ) : null}
@@ -109,12 +113,12 @@ function Dagsinnhold({ state, today, plan }: { state: PlannerState; today: IsoDa
               {etterStilling(state, g.personer).map((s) => (
                 <div key={s.id} className="dagen__stilling">
                   <span className="dagen__stillingsnavn">{s.navn}</span>
-                  <Personkort rader={s.personer} />
+                  <Personkort rader={s.personer} kort={kort} />
                 </div>
               ))}
             </div>
           ) : (
-            <Personkort rader={g.personer} />
+            <Personkort rader={g.personer} kort={kort} />
           )}
         </section>
       ))}
@@ -135,7 +139,7 @@ function Merknad({ forklaring, children, className }: { forklaring: string | und
 }
 
 /** En fremhevet oppgave: hvem som har den, eller tydelig udekket (bare der `dagsplan` gir en tom plass). */
-function Plasskort({ p }: { p: Plass }) {
+function Plasskort({ p, kort }: { p: Plass; kort: Kortnavn }) {
   const info = detaljtekst(p.entry)
   return (
     <li className={`dagen__plass ${toneKlasse(p.status)}`} data-udekket={p.person ? undefined : ''}>
@@ -146,7 +150,9 @@ function Plasskort({ p }: { p: Plass }) {
       {p.person ? (
         <Merknad className="dagen__hvem" forklaring={info ? `${p.status.name}: ${info}` : undefined}>
           <Avatar navn={p.person.name} id={p.person.id} />
-          <span className="dagen__navn">{p.person.name}</span>
+          <span className="dagen__navn">
+            <Personnavn navn={p.person.name} kort={kort.get(p.person.id)} />
+          </span>
         </Merknad>
       ) : (
         <span className="dagen__hvem dagen__hvem--tom">
@@ -159,7 +165,7 @@ function Plasskort({ p }: { p: Plass }) {
 }
 
 /** Medarbeiderkortene: avatar og navn, med statusen på egen linje når den finnes. */
-function Personkort({ rader }: { rader: Personrad[] }) {
+function Personkort({ rader, kort }: { rader: Personrad[]; kort: Kortnavn }) {
   return (
     <ul className="dagen__personer">
       {rader.map((r) => {
@@ -169,7 +175,9 @@ function Personkort({ rader }: { rader: Personrad[] }) {
             <Merknad className="dagen__person" forklaring={info && r.status ? `${r.status.name}: ${info}` : undefined}>
               <Avatar navn={r.person.name} id={r.person.id} />
               <span className="dagen__persontekst">
-                <span className="dagen__personnavn">{r.person.name}</span>
+                <span className="dagen__personnavn">
+                  <Personnavn navn={r.person.name} kort={kort.get(r.person.id)} />
+                </span>
                 {r.status ? (
                   <span className="dagen__status">
                     <StatusIkon def={r.status} />

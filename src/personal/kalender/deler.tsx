@@ -75,6 +75,20 @@ export function Avatar({ navn, id, stor, liten, title }: { navn: string; id?: st
   )
 }
 
+/**
+ * Medarbeiderens korte navn (`kortnavn`: fornavnet, ved like fornavn med
+ * etternavnets forbokstav, ved lik forbokstav hele navnet) synlig, og hele
+ * navnet for skjermlesere. Felles for forsiden, dag, uke og år (#791).
+ */
+export function Personnavn({ navn, kort }: { navn: string; kort: string | undefined }) {
+  return (
+    <>
+      <span aria-hidden="true">{kort ?? navn}</span>
+      <span className="kun-skjermleser">{navn}</span>
+    </>
+  )
+}
+
 // --- Smal flate ------------------------------------------------------------------------
 
 /** Samme grense som resten av OUSFAR (47,5em). */
