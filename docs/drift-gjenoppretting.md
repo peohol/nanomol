@@ -589,13 +589,22 @@ meldingen. En innloggingsrolle slik Management API-et lager den
 | 15.11.2026, etter kontrollen | Som over, med samtidig skriving, et byttet profilbilde og tofaktor | Alle punktene 1–8 i orden: 147 tabeller og 1 fil like kilden, 206 skrivinger i kopien og 362 i kilden da skrivingen stoppet (ett sammenhengende punkt), første forsøk forkastet og kopien tatt på nytt med det nye bildet, kopien pakket ut og prøvd før den ble godtatt. Administratoren nådde `aal2` med sin gamle nøkkel; uten valget ble gjenopprettingen stoppet med målet urørt, med valget ble den krypterte faktoren fjernet og brukeren listet. Punkt 6 som over | 13 s for gjenopprettingen |
 | 15.11.2026 | Det lokale testmiljøet (Supabase-CLI 2.120.0), syntetiske brukere | Alle punktene 1–8 i orden: 145 tabeller og 1 fil like kilden, 7 tilpasninger på plass og ingen ekstra, gammel innlogging virker, ny bruker får profil og medlemskap, uten myndighet avvist, profilbildereglene holder. Punkt 6 brukte databasekallene `opprett-bruker` gjør, fordi Edge-kjøretøyet i skymiljøet ikke når npm-registeret; prøven bruker selve funksjonen der den kan starte | 14 s for gjenopprettingen |
 
-Kopiene av produksjonen er i drift fra 8.12.2026 (tiltak 3). Den første hele
-kopien ble laget 8.12.2026 kl. 09.58 UTC (512 biter, 182 tabeller, 8 filer).
-Kontrollen i lageret etterpå stoppet på en uventet feil i den kjøringen; den
-neste, kl. 10.41 UTC (kjøring 48041317032), gjenbrukte 496 biter, la inn 19
-nye og var hel i lageret: 517 filer låst til 15.12.2026, 20 hentet tilbake og
-like, 735 MB i lageret og om lag 1,2 GB trafikk fra Supabase regnet til en
-måned. Prøven med en ekte kopi av produksjonen (tiltak 4) er ikke gjort; den
+Kopiene av produksjonen er i drift fra 8.12.2026 (tiltak 3). Den første
+kopien ble lagt i lageret 8.12.2026 kl. 09.58 UTC (512 biter, 182 tabeller,
+8 filer), men kontrollen i lageret etterpå stoppet med `AssertionError
+ERR_ASSERTION` mens over 500 filer ble hentet tilbake. Den neste kopien, kl.
+10.41 UTC (kjøring 48041317032), gjenbrukte 496 biter, la inn 19 nye og ble
+kontrollert hel i lageret: 517 filer låst til 15.12.2026, de 20 nye hentet
+tilbake og like, 735 MB i lageret og om lag 1,2 GB trafikk fra Supabase regnet
+til en måned.
+
+Årsaken til feilen i kontrollen er ikke funnet. Den kom ikke fra vår kode, og
+trolig fra `fetch` mot det ekte lageret. Den kan komme igjen når mange filer
+er nye i samme kjøring: etter et bytte av mottakernøklene (alle bitene
+krypteres på nytt), etter en lang pause eller ved store endringer i
+databasen. Kopien er da lagt i lageret og låst, men ikke kontrollert, og
+jobben står rød. Loggen viser kodestedet (`kodested`, «Loggen»), og feilen
+følges opp i [#803](https://github.com/peohol/nanomol/issues/803). Prøven med en ekte kopi av produksjonen (tiltak 4) er ikke gjort; den
 krever Peders ja (D7b).
 
 Kopiene i drift prøves i CI uten Docker: lageret mot et falskt S3-lager med
