@@ -55,7 +55,9 @@ const KOMMANDO = /^[\w-]{1,100}$/
 function vercelMaskin(s: Sandbox): Maskin {
   return {
     skrivFil: (sti, innhold, modus) => s.writeFiles([{ path: sti, content: innhold, mode: modus }]),
-    start: async (kommando, miljo) => (await s.runCommand({ cmd: 'bash', args: ['-c', kommando], env: miljo, detached: true })).cmdId,
+    // I maskinens arbeidsmappe, der koden fra `source` ligger, så skriptets relative sti stemmer.
+    start: async (kommando, miljo) =>
+      (await s.runCommand({ cmd: 'bash', args: ['-c', kommando], env: miljo, cwd: s.cwd, detached: true })).cmdId,
     utgang: async (kommando) => (await s.getCommand(kommando)).exitCode,
     lesFil: (sti) => s.readFileToBuffer({ path: sti }),
     slett: () => s.delete({ deleteOrphanSnapshots: true }),
