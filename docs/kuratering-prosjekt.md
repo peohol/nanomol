@@ -173,8 +173,8 @@ opprydding kjenner, blir derfor stående. Trådene lager bare disse:
   omfatte høyst `MAKS_STOFFER` stoffer (`src/kuratorjobb/foresporsel.ts`, for
   tiden 25), så en større runde deles i så få jobber som mulig. En ny kjøring
   for de samme sidene bruker den samme jobbgrenen.
-- Push ikke mer til trådens gren etter at PR-en er slått sammen eller lukket,
-  med mindre en ny PR skal åpnes fra den. En lukket PR får grenen sin stående.
+- Push ikke mer til en `fag/`-gren etter at PR-en fra den er slått sammen
+  eller lukket, med mindre en ny PR skal åpnes fra den. En lukket PR får grenen sin stående.
   Fagtekst og bivirkningsimporter for en side som kureres, hører i
   kurateringsgrenen i OUSFAR, aldri i en PR.
 
