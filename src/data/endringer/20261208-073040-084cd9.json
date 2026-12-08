@@ -1,0 +1,14 @@
+{
+  "id": "20261208-073040-084cd9",
+  "semver": "patch",
+  "opprettet": "2026-12-08T07:30:40Z",
+  "sammendrag": "Innloggingsguiden for medarbeiderne kan lages på nytt med ferske skjermbilder",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Guiden som viser hvordan man logger inn med engangskode, lager en tilgangsnøkkel og logger inn på jobb-PC-en med mobilen, lages med en testbruker i et lokalt testmiljø og kan tas på nytt når innloggingen endres."
+  ]
+}
