@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T21:27:27.626Z",
+  "oppdatert_kl": "2026-12-08T21:28:31.656Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 125,
   "stoffer": {
@@ -6439,7 +6439,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T21:27:27.626Z",
+          "kl": "2026-12-08T21:28:31.656Z",
           "kilde": "system"
         }
       ],
@@ -10479,26 +10479,54 @@
     },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
+        "reserver-lerk-1",
         "tilbakestill-1",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "tilbakestill-1",
-        "sha256": "7d50319ee945c1361710b3ff97a11d95ec3dd0955f5a352be2b505269519128d",
+        "id": "reserver-lerk-1",
+        "sha256": "1d31ea73ea43ed0b2ce49b3ef4cd41c2c8092a32a6550f30e59fd323311c43b7",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "tilbakestill-1",
-          "foresporsel_sha256": "7d50319ee945c1361710b3ff97a11d95ec3dd0955f5a352be2b505269519128d",
-          "handling": "tilbakestill",
+          "foresporsel_id": "reserver-lerk-1",
+          "foresporsel_sha256": "1d31ea73ea43ed0b2ce49b3ef4cd41c2c8092a32a6550f30e59fd323311c43b7",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "lerkanidipin er tilbakestilt og gis tilbake til kuratoren med kurateringsgrenen 4895ad88-39fb-4a88-8aa7-b844e0022f80.",
-          "behandlet_kl": "2026-12-08T21:27:27.626Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48165331804"
+          "melding": "Økten har allerede reservert bisoprolol; fortsett med den.",
+          "behandlet_kl": "2026-12-08T21:28:31.656Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48165515844",
+          "oppgave": {
+            "oppgave": "bisoprolol-0125",
+            "stoff": "bisoprolol",
+            "navn": "Bisoprolol",
+            "modus": "de_novo",
+            "forsok": 1,
+            "frist_kl": "2026-12-08T23:35:06.201Z",
+            "jobbgren": "kuratorjobb/bisoprolol-0125",
+            "kurateringsgren": "kuratering/bisoprolol-0125",
+            "pr": null,
+            "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
+            "gjenoppta": null,
+            "sist_kuratert": null,
+            "maal": {
+              "kl": "2026-12-08T04:49:09.514Z",
+              "side": true,
+              "elementer": 22,
+              "redaksjonelle_paneler": 13,
+              "paneler_med_innhold": 8,
+              "referanser": 5,
+              "elementer_uten_kilde": 3
+            },
+            "prioritet": {
+              "poeng": 0,
+              "grunner": []
+            }
+          }
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-08T21:27:27.626Z"
+      "sist_brukt_kl": "2026-12-08T21:28:31.656Z"
     }
   }
 }
