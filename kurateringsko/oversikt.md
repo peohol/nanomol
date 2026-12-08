@@ -1,15 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T04:53:08.421Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T04:54:12.774Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 83 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 29 · Blokkert: 4 · Utenfor køen: 1
+Klar: 83 · Venter på godkjenning: 2 · Publisert: 29 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **diltiazem** (diltiazem-0109), frist 2026-12-08T07:53:08.421Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
+- **diltiazem**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **irbesartan**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
