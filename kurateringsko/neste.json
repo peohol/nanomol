@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-08T22:45:59.243Z",
+  "oppdatert_kl": "2026-12-08T22:47:04.370Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 74,
@@ -16,7 +16,7 @@
       "stoff": "labetalol",
       "oppgave": "labetalol-0128",
       "okt": "kurateringsko/okt/20261208-203319",
-      "frist_kl": "2026-12-09T01:45:59.243Z",
+      "frist_kl": "2026-12-09T01:47:04.370Z",
       "fase": null
     }
   ],
@@ -189,7 +189,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T22:45:59.243Z",
+          "kl": "2026-12-08T22:47:04.370Z",
           "kilde": "system"
         }
       ]

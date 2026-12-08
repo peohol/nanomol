@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T22:45:59.243Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T22:47:04.370Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 74 · Reservert: 1 · Venter på godkjenning: 3 · Publisert: 36 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **labetalol** (labetalol-0128), frist 2026-12-09T01:45:59.243Z
+- **labetalol** (labetalol-0128), frist 2026-12-09T01:47:04.370Z
 
 ## Til gjennomgang
 
