@@ -56,7 +56,7 @@ import { Stopp, gjenopprett, lagReferanse, lesReferanse, summerAv, taKopi } from
 import { I_STOCKHOLM, LAGER, NOKKELBYTTE, PRODUKSJONSKOPI_PA } from '../src/drift/sikkerhetskopi/drift'
 import { kjorIStockholm, lastHemmeligheter } from '../src/drift/sikkerhetskopi/stockholmJobb'
 import { byttNokkel, bytterapport } from '../src/drift/sikkerhetskopi/nokkelbytte'
-import { forbruk, hentKopi, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
+import { forbruk, hentKopi, kalltekst, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
 import { kjorNatt, lesMottakere, rapporttekst } from '../src/drift/sikkerhetskopi/natt'
 import { apneProsjekt } from '../src/drift/sikkerhetskopi/prosjekt'
 import { aktiverTryggLogg, avsluttMedFeil, masker, oppsummer, settTrinn, skriv } from '../src/drift/sikkerhetskopi/logg'
@@ -246,8 +246,8 @@ async function main(argv: string[]): Promise<void> {
     const { s3 } = await apneLager()
     const innhold = await lesLageret(s3, offentligNokkel(signeringsnokkel()))
     const t = tilsyn(innhold, new Date(), process.env.KOPI_MOTTAKERE ? lesMottakere(process.env.KOPI_MOTTAKERE) : undefined)
-    const f = forbruk(innhold.versjoner, 0)
-    oppsummer(`## Tilsyn med kopiene\n\n- ${t.melding}\n- ${innhold.kopier.filter((k) => k.hel).length} hele kopier i lageret.${f.varsler.map((v) => `\n- ${v}`).join('')}`)
+    const f = forbruk(innhold.versjoner, 0, s3.kall)
+    oppsummer(`## Tilsyn med kopiene\n\n- ${t.melding}\n- ${innhold.kopier.filter((k) => k.hel).length} hele kopier i lageret.\n- ${kalltekst(s3.kall)}${f.varsler.map((v) => `\n- ${v}`).join('')}`)
     if (!t.ok) throw new OffentligStopp(t.melding)
     if (f.varsler.length) throw new OffentligStopp(f.varsler.join('\n'))
   } else if (kommando === 'nokkelbytte') {

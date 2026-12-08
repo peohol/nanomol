@@ -275,7 +275,7 @@ avhengigheter.
 | Nøkkelen | Kontrolleres mot Backblaze hver gang, uten å vises: den gjelder bare `ousfar-backup`, uten filprefiks, på adressen i `drift.ts`, har rettighetene i `RETTIGHETER.kreves` og ingen av `RETTIGHETER.forbudt` (blant dem `bypassGovernance`). Ellers stopper jobben. Nøkkelen lages av nøkkelbyttet (under) |
 | Lås | Hver fil legges inn låst i Governance-modus i 7 døgn. Jobben har ikke rett til å oppheve låsen, så en låst fil kan ikke slettes eller forkortes av den, heller ikke av den som får tak i nøkkelen |
 | Rekkefølge | Først forlenges låsen på den nyeste hele kopien, så den siste gode kopien aldri går ut mens kopieringen feiler. Så nye biter, kopifila, forlenget lås på bitene som gjenbrukes, og til sist signaturen. Først når signaturen ligger der, er kopien hel |
-| Kontroll | Etterpå leses kopien på nytt fra lageret: signaturen er ekte, hver fil finnes, er låst lenge nok, og kopifila og de nye bitene hentes tilbake og har nøyaktig innholdet som ble sendt |
+| Kontroll | Etterpå leses kopien på nytt fra lageret: signaturen er ekte, hver fil finnes, er låst lenge nok, og kopifila og de nye bitene hentes tilbake og har nøyaktig innholdet som ble sendt. Her, og bare her, leses låsen på hver fil; forlengelsene setter låsen uten å lese den først (å sette er gratis, å lese har en daglig grense), og leser den bare når lageret nekter å forkorte den |
 | Versjoner | Den riktige versjonen av hver fil velges etter md5 og størrelse i signaturen, så en fil noen har lagt over, aldri brukes. En signatur som ikke er signert med jobbens nøkkel, regnes ikke som en kopi |
 
 ### Nøkkelen til lageret
@@ -415,6 +415,15 @@ alene, regnet fra nattens trafikk, ville brukt 30 % av de 5 GB Supabase gir
 i måneden. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
 hel kopi fra de siste 26 timene; ellers blir den rød. Oppsummeringen av hver
 kjøring viser tall og filnavn, aldri innhold eller nøkler.
+
+Backblaze gir 2 500 kall per døgn (UTC) uten kostnad i hver av klassene B
+(lese en fil eller låsen) og C (lister) for hele kontoen; skriving (A) er
+gratis. Over grensen koster kallene litt, men ingen avvises. Jobben teller
+sine egne kall etter klasse (`S3.kall`) og viser dem i oppsummeringen, og
+den blir rød når én kjøring alene har brukt 40 % av døgnets kall i B eller C
+(`KVOTER.kallDag`, `KVOTER.kallVarsel`), så nattkopien og tilsynet alltid
+får plass med margin til en kjøring for hånd. Nattkopien bruker om lag ett
+B-kall per fil i den nye kopien, pluss signaturene og de nye bitene.
 
 Målt 27.11.2026: databasen er 510 MB, kopien om lag 640 MB tekst før
 komprimering, og den vokser med om lag 130 MB i uka. Første kopi henter alt;
@@ -597,6 +606,14 @@ ERR_ASSERTION` mens over 500 filer ble hentet tilbake. Den neste kopien, kl.
 kontrollert hel i lageret: 517 filer låst til 15.12.2026, de 20 nye hentet
 tilbake og like, 735 MB i lageret og om lag 1,2 GB trafikk fra Supabase regnet
 til en måned.
+
+Samme dag (kl. 10.44 UTC) varslet Backblaze at kontoen hadde nådd døgnets
+2 500 gratis kall i klasse B. Det kom av seks prøvekjøringer på rad: hver
+kopi leste låsen på hver fil tre ganger (om lag 1 550 kall i den siste).
+Ingen kall ble avvist, og kjøringen var grønn. Kvoten ble ikke endret.
+Siden leses låsen bare én gang per fil, i kontrollen, og oppryddingen bruker
+lageret slik kontrollen leste det, så nattkopien bruker om lag en tredjedel
+av kallene, og jobben teller og varsler selv (over).
 
 Årsaken til feilen i kontrollen er ikke funnet. Den kom ikke fra vår kode, og
 trolig fra `fetch` mot det ekte lageret. Den kan komme igjen når mange filer

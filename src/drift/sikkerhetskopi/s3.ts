@@ -44,6 +44,19 @@ export interface Las {
   til: string
 }
 
+/**
+ * Hvilken av Backblazes transaksjonsklasser et kall er
+ * (https://www.backblaze.com/cloud-storage/transaction-pricing): A er
+ * skriving og sletting (gratis), B er lesing av en fil eller låsen (GetObject,
+ * HeadObject, GetObjectRetention, GetObjectLockConfiguration), C er listene.
+ * B og C har hver en daglig gratisgrense (`KVOTER.kallDag` i `drift.ts`).
+ */
+export type Klasse = 'A' | 'B' | 'C'
+export function klasse(metode: string, navn: string, sporring: Readonly<Record<string, string>>): Klasse {
+  if (metode !== 'GET' && metode !== 'HEAD') return 'A'
+  return navn || 'object-lock' in sporring ? 'B' : 'C'
+}
+
 const hex = (b: Buffer | string) => createHash('sha256').update(b).digest('hex')
 const hmac = (k: Buffer | string, d: string) => createHmac('sha256', k).update(d).digest()
 export const TOM_SHA256 = hex('')
@@ -108,13 +121,16 @@ const blokker = (xml: string, navn: string) => [...xml.matchAll(new RegExp(`<${n
 const utenAnforsel = (e: string | null | undefined) => (e ?? '').replace(/^"|"$/g, '')
 
 export class S3 {
+  /** Kallene denne forbindelsen har sendt, etter transaksjonsklasse. */
+  readonly kall: Record<Klasse, number> = { A: 0, B: 0, C: 0 }
+
   constructor(private readonly o: S3Oppsett) {}
 
   private sti(navn = ''): string {
     return `/${this.o.bucket}${navn ? `/${navn}` : ''}`
   }
 
-  private async kall(
+  private async send(
     metode: string,
     navn: string,
     sporring: Record<string, string> = {},
@@ -131,6 +147,7 @@ export class S3 {
       ;(init.headers as Record<string, string>)['content-length'] = String(kropp.bytes)
     }
     let svar: Response
+    this.kall[klasse(metode, navn, sporring)]++
     try {
       svar = await fetch(s.url, init)
     } catch (e) {
@@ -148,7 +165,7 @@ export class S3 {
 
   /** Legger inn en fil og låser versjonen (Governance) til `lasTil`. Gir versjons-ID-en. */
   async leggInn(navn: string, fil: { fil: string; bytes: number; sha256: string; md5: string }, lasTil: string, type = 'application/octet-stream'): Promise<string> {
-    const svar = await this.kall('PUT', navn, {}, {
+    const svar = await this.send('PUT', navn, {}, {
       'content-md5': Buffer.from(fil.md5, 'hex').toString('base64'),
       'content-type': type,
       'x-amz-object-lock-mode': 'GOVERNANCE',
@@ -164,14 +181,14 @@ export class S3 {
 
   /** Henter én versjon til fila. */
   async hent(navn: string, versjon: string, til: string): Promise<void> {
-    const svar = await this.kall('GET', navn, { versionId: versjon })
+    const svar = await this.send('GET', navn, { versionId: versjon })
     if (!svar.ok || !svar.body) await S3.feil(svar, `Hentingen av ${navn}`)
     await pipeline(Readable.fromWeb(svar.body as never), createWriteStream(til, { mode: 0o600 }))
   }
 
   /** Låsen på én versjon, eller `null` uten lås. */
   async las(navn: string, versjon: string): Promise<Las | null> {
-    const svar = await this.kall('GET', navn, { retention: '', versionId: versjon })
+    const svar = await this.send('GET', navn, { retention: '', versionId: versjon })
     if (svar.status === 404) {
       const tekst = await svar.text()
       if (/NoSuchObjectLockConfiguration|ObjectLockConfigurationNotFound/i.test(tekst)) return null
@@ -189,7 +206,7 @@ export class S3 {
     const kropp = Buffer.from(
       `<Retention xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Mode>GOVERNANCE</Mode><RetainUntilDate>${til}</RetainUntilDate></Retention>`,
     )
-    const svar = await this.kall('PUT', navn, { retention: '', versionId: versjon }, {
+    const svar = await this.send('PUT', navn, { retention: '', versionId: versjon }, {
       'content-md5': createHash('md5').update(kropp).digest('base64'),
       'content-type': 'application/xml',
     }, { data: kropp })
@@ -206,7 +223,7 @@ export class S3 {
       if (prefiks) q.prefix = prefiks
       if (neste.navn) q['key-marker'] = neste.navn
       if (neste.versjon) q['version-id-marker'] = neste.versjon
-      const svar = await this.kall('GET', '', q)
+      const svar = await this.send('GET', '', q)
       if (!svar.ok) await S3.feil(svar, 'Listen over versjonene')
       const xml = await svar.text()
       for (const [blokk, slettemerke] of [...blokker(xml, 'Version').map((b) => [b, false] as const), ...blokker(xml, 'DeleteMarker').map((b) => [b, true] as const)]) {
@@ -229,7 +246,7 @@ export class S3 {
 
   /** Sletter én versjon. En låst versjon blir stående: lageret nekter, og det er ingen feil. */
   async slett(navn: string, versjon: string): Promise<'slettet' | 'last'> {
-    const svar = await this.kall('DELETE', navn, { versionId: versjon })
+    const svar = await this.send('DELETE', navn, { versionId: versjon })
     if (svar.ok) {
       await svar.arrayBuffer()
       return 'slettet'
@@ -243,7 +260,7 @@ export class S3 {
 
   /** Om bøtta har Object Lock, og standardlåsen hvis den har en. */
   async laseoppsett(): Promise<{ pa: boolean; standard?: { modus: string; dager?: number; ar?: number } }> {
-    const svar = await this.kall('GET', '', { 'object-lock': '' })
+    const svar = await this.send('GET', '', { 'object-lock': '' })
     if (svar.status === 404) {
       await svar.arrayBuffer()
       return { pa: false }

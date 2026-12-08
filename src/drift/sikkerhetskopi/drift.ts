@@ -49,6 +49,18 @@ export const KVOTER = {
   lagerVarsel: 0.7,
   /** Varsle når kopiene alene ville brukt denne andelen av trafikken i måneden, regnet fra denne natten. */
   trafikkVarsel: 0.3,
+  /**
+   * Backblaze B2: kall uten kostnad per døgn (UTC) for hele kontoen, i
+   * klassene med grense (lesing B og lister C; skriving A er gratis). Over
+   * grensen koster kallene litt, men ingen avvises.
+   */
+  kallDag: { B: 2500, C: 2500 },
+  /**
+   * Varsle når én kjøring alene har brukt denne andelen av døgnets kall i en
+   * klasse: nattens kopi og tilsynet skal få plass samme døgn, med god margin
+   * til en kjøring for hånd.
+   */
+  kallVarsel: 0.4,
 } as const
 
 /**
