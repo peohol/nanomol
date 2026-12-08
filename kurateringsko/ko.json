@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T04:56:21.229Z",
+  "oppdatert_kl": "2026-12-08T04:57:53.709Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 110,
   "stoffer": {
@@ -173,11 +173,18 @@
     "amlodipin": {
       "stoff": "amlodipin",
       "navn": "Amlodipin",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1395.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen amlodipin-0104.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 21 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -194,24 +201,17 @@
       "gjenoppta": {
         "oppgave": "amlodipin-0104",
         "okt": "kurateringsko/okt/20261207-205300",
-        "avbrutt_kl": "2026-12-08T00:33:04.427Z",
-        "grunn": "Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart.",
+        "avbrutt_kl": "2026-12-08T04:57:53.709Z",
+        "grunn": "Tilbakestilt med kurateringsgrenen 0425318a-7f10-4f66-9ad9-3b72212e5649: Avgjort av fagansvarlig",
         "fase": null,
         "jobbgren": "kuratorjobb/amlodipin-0102",
-        "kurateringsgren": "kuratering/amlodipin-0104",
+        "kurateringsgren": null,
         "pr": null,
         "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
         "kunnskapsgrense": "2026-12-07"
       },
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "agent",
-          "grunn": "Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart.",
-          "kl": "2026-12-08T00:33:04.427Z",
-          "kilde": "agent"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "amlodipin-0104",
@@ -318,6 +318,12 @@
           "oppgave": "amlodipin-0104",
           "okt": "kurateringsko/okt/20261207-205300",
           "melding": "Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart."
+        },
+        {
+          "kl": "2026-12-08T04:57:53.709Z",
+          "hendelse": "tilbakestilt",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Avgjort av fagansvarlig Gitt tilbake med kurateringsgrenen 0425318a-7f10-4f66-9ad9-3b72212e5649."
         }
       ],
       "appgren": null
@@ -9595,6 +9601,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "tilbakestill-amlodipin-1",
         "fullfort-furosemid-r2",
         "reserver-furosemid-r2",
         "fullfort-diltiazem-r2",
@@ -9608,21 +9615,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-furosemid-r2",
-        "sha256": "31e89da44eae13f90f36d6ce70b397fe229d4415a116f16c758cd27fe1404a80",
+        "id": "tilbakestill-amlodipin-1",
+        "sha256": "fe4a8f8400c3f098d8c569a56d7fdc31772e19e5606410d0049df17cc1bd1126",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-furosemid-r2",
-          "foresporsel_sha256": "31e89da44eae13f90f36d6ce70b397fe229d4415a116f16c758cd27fe1404a80",
-          "handling": "fullfort",
+          "foresporsel_id": "tilbakestill-amlodipin-1",
+          "foresporsel_sha256": "fe4a8f8400c3f098d8c569a56d7fdc31772e19e5606410d0049df17cc1bd1126",
+          "handling": "tilbakestill",
           "utfall": "ok",
-          "melding": "furosemid er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-08T04:56:21.229Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47990297058"
+          "melding": "amlodipin er tilbakestilt og gis tilbake til kuratoren med kurateringsgrenen 0425318a-7f10-4f66-9ad9-3b72212e5649.",
+          "behandlet_kl": "2026-12-08T04:57:53.709Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47990489199"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-08T04:56:21.229Z"
+      "sist_brukt_kl": "2026-12-08T04:57:53.709Z"
     }
   }
 }
