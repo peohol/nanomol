@@ -24,6 +24,6 @@
     "api/cypinfo.ts": { "maxDuration": 300 },
     "api/kuratering-mcp.ts": { "includeFiles": "docs/{kontrollorinstruks,kuratorprotokoll}.md" },
     "api/personal-fordeling.js": { "maxDuration": 60 },
-    "api/sikkerhetskopi.ts": { "maxDuration": 120 }
+    "api/sikkerhetskopi.js": { "maxDuration": 120 }
   }
 }
