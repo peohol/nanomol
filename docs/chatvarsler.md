@@ -169,7 +169,11 @@ nytt ja fra Peder (`gruppechat-personvern.md`,
    Appen binder enheten når en konto er logget inn og kapslene sier den
    samme kontoen (`bindTilInnlogget` i `src/chatvarsler/api.ts`, fra
    `src/auth/okt.tsx`), så en fane som ennå ikke har fått med seg en ny
-   innlogging, aldri binder den tidligere kontoen. En økt uten «Hold meg
+   innlogging, aldri binder den tidligere kontoen. Kapslene leses igjen etter
+   skrivingen: er økten byttet imens, bindes kontoen de sier nå, og er den
+   avsluttet, fjernes bindingen. En skriving som ikke er ferdig innen to
+   sekunder, gis opp og gjøres aldri senere; en sletting fullføres også etter
+   fristen. En økt uten «Hold meg
    innlogget» gir bindingen den samme grensen (tolv timer fra innloggingen);
    en husket økt har ingen. Bindingen fjernes først ved utlogging (før
    abonnementet avsluttes, `avsluttVarslerVedUtlogging`), når ingen er

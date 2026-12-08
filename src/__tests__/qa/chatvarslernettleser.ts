@@ -96,7 +96,7 @@ try {
   for (const k of [adaK, boK]) await rpc(k, 'sett_chatvalg', { tillat: true, vis_aktiv: null })
   const samtale = await rpc<string>(adaK, 'aapne_direktesamtale', { mottaker: boId })
 
-  let ada: Side = await miljo.brukerside('qa-chat-ada', pw.ada, { viewport: { width: 1440, height: 900 } })
+  const ada: Side = await miljo.brukerside('qa-chat-ada', pw.ada, { viewport: { width: 1440, height: 900 } })
   const kontekst = ada.context()
   await kontekst.grantPermissions(['notifications'])
   const { kall } = await nokkeltjeneste(kontekst)
@@ -199,18 +199,14 @@ try {
     })
 
   await punkt('V5 med appen lukket sier varselet hva det gjelder, uten meldingsteksten', async () => {
-    const annen: Side = await kontekst.newPage()
-    await annen.goto('about:blank')
-    await ada.close()
-    await annen.bringToFront()
+    // Ingen fane med appen: fanen DevTools-økten hører til, forlater appen.
+    await ada.goto('about:blank')
     await lever()
     await innen(5_000, 'varselet', async () => (await synlige()).length > 0)
     const [v] = await synlige()
     krev(v!.tittel === FAST_VARSEL.tittel && v!.tekst === 'Bo har sendt deg en melding.', JSON.stringify(v))
     krev(v!.sti === `#/chat/direkte/${samtale}` && v!.merke === `chat:direkte:${samtale}`, JSON.stringify(v))
     krev(!JSON.stringify(v).includes('Syntetisk'), 'meldingsteksten i varselet')
-    ada = await kontekst.newPage()
-    await annen.close()
     return `«${v!.tittel}: ${v!.tekst}»`
   })
 

@@ -77,7 +77,9 @@ export async function avsluttVarslerVedUtlogging(bruker: string | null): Promise
  * bindingen når ingen er det (`binding.ts`). Bindes bare når kontoen også er
  * den økten i nettleseren hører til nå (kapslene), så en fane som ennå ikke
  * har fått med seg at en annen har logget inn, aldri binder enheten til den
- * tidligere kontoen.
+ * tidligere kontoen. Kapslene leses igjen etter skrivingen: er økten byttet
+ * imens, bindes kontoen kapslene sier nå, og er den avsluttet (eller kan ikke
+ * leses), fjernes bindingen; mindre innhold, aldri en annen kontos.
  */
 export async function bindTilInnlogget(bruker: string | null): Promise<void> {
   if (bruker === null) {
@@ -85,5 +87,12 @@ export async function bindTilInnlogget(bruker: string | null): Promise<void> {
     return
   }
   if ((await lagretBruker().catch(() => null)) !== bruker) return
-  await bindEnheten(bindingFor(bruker, tidTilGrensen()))
+  let konto: string | null = bruker
+  for (let forsok = 0; forsok < 3 && konto !== null; forsok++) {
+    await bindEnheten(bindingFor(konto, tidTilGrensen()))
+    const naa: string | null = await lagretBruker().catch(() => null)
+    if (naa === konto) return
+    konto = naa
+  }
+  await losEnheten()
 }
