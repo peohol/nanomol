@@ -1,0 +1,14 @@
+{
+  "id": "20261208-202209-574055",
+  "semver": "patch",
+  "opprettet": "2026-12-08T20:22:09Z",
+  "sammendrag": "Vercel bygger ikke lenger kurateringskøens, kuratorjobbenes og Fags grener",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Vercel bygger appen for produksjonen og for åpne PR-er, men ikke for grenene kurateringskøen, kuratorjobbene og Nanomol Fags samle-PR-er skriver på. Det sparer hundrevis av bygg på dager med mye kuratering."
+  ],
+  "utenVarsel": true
+}

@@ -21,6 +21,7 @@ import type { Github } from '../kurateringsko/github'
 import { kurateringerIRepo } from '../kurateringsko/historikk'
 import { INNSTILLINGER, type Koinnstillinger } from '../kurateringsko/innstillinger'
 import { kjorKo } from '../kurateringsko/kjoring'
+import { KOGRENENS_VERCEL, VERCELFIL } from '../drift/vercelbygg'
 import {
   behandle,
   forfaltModus,
@@ -947,7 +948,9 @@ describe('livsløpet gjennom git', () => {
     // Første kjøring lager køen på en egen gren, uten noe fra main.
     await kjor(o, T0, github)
     expect(Object.keys(ko(o).stoffer).sort()).toEqual(['alfa', 'beta', 'gamma'])
-    expect(kjorGit(o.origin, ['ls-tree', '-r', '--name-only', KOGREN]).trim().split('\n').sort()).toEqual([KOFIL, NESTEFIL, `${KOMAPPE}/oversikt.md`].sort())
+    expect(kjorGit(o.origin, ['ls-tree', '-r', '--name-only', KOGREN]).trim().split('\n').sort()).toEqual([KOFIL, NESTEFIL, `${KOMAPPE}/oversikt.md`, VERCELFIL].sort())
+    // Køgrenen bygges ikke av Vercel (docs/vercel-bygg.md).
+    expect(kjorGit(o.origin, ['show', `${KOGREN}:${VERCELFIL}`])).toBe(KOGRENENS_VERCEL)
     expect(vis(o, KOGREN, NESTEFIL).neste.map((n: { stoff: string }) => n.stoff)).toEqual(['beta', 'gamma', 'alfa'])
 
     // To kuratorer ber om en oppgave samtidig: den første får den, den andre ingenting.
@@ -1007,6 +1010,20 @@ describe('livsløpet gjennom git', () => {
     expect(ko(o).stoffer.beta).toMatchObject({ status: 'publisert', sist_kuratert: { pr: 77, kunnskapsgrense: '2026-11-01', modus: 'de_novo', kilde: 'ko' } })
     expect(vis(o, KOGREN, NESTEFIL).antall).toMatchObject({ publisert: 1, klar: 2 })
   }, 120_000)
+
+  it('legger vercel.json på en eldre køgren uten den, også når køen ellers er uendret', async () => {
+    const o = oppsett()
+    await kjor(o, T0)
+    // En køgren fra før regelen: samme kø, uten vercel.json.
+    kjorGit(o.kurator, ['fetch', '-q', 'origin', KOGREN])
+    kjorGit(o.kurator, ['checkout', '-q', '-B', 'gammel', 'FETCH_HEAD'])
+    kjorGit(o.kurator, ['rm', '-q', VERCELFIL])
+    kjorGit(o.kurator, ['commit', '-qm', 'Køgren fra før byggregelen'])
+    kjorGit(o.kurator, ['push', '-q', 'origin', `HEAD:refs/heads/${KOGREN}`])
+    expect(await kjor(o, T0)).toMatchObject({ skrevet: true })
+    expect(kjorGit(o.origin, ['show', `${KOGREN}:${VERCELFIL}`])).toBe(KOGRENENS_VERCEL)
+    expect(await kjor(o, T0)).toMatchObject({ skrevet: false })
+  }, 60_000)
 
   it('gir ikke ut et nytt stoff når grenene i OUSFAR ikke kunne leses', async () => {
     const o = oppsett()

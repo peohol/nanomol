@@ -48,6 +48,7 @@ aldri innhold fra fagsidene eller annet som står bak innloggingen der.
 | --- | --- |
 | `kurateringsko/neste.json` | Det korte sammendraget: antall per status, de aktive reservasjonene, de neste stoffene i køen med poeng og grunner, PR-ene til gjennomgang, og det som er blokkert. Les denne for å se hvordan køen står |
 | `kurateringsko/oversikt.md` | Det samme som en tabell for folk |
+| `vercel.json` | Slår av Vercels automatiske bygg av køgrenen ([vercel-bygg.md](vercel-bygg.md)); køen skriver den på nytt hvis den mangler |
 | `kurateringsko/ko.json` | Hele køen: hvert stoff med status, modus, prioritet, tallene fra siden, reservasjonen, PR-en, blokkeringene, siste kjøring, siste kuratering og de siste hendelsene |
 
 Hele historikken står i commitene på køgrenen: hver endring er én commit, med
