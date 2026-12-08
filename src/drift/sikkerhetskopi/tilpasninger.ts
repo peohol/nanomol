@@ -198,6 +198,62 @@ export function forskjell(kilde: Fingeravtrykk, referanse: Fingeravtrykk): Forsk
   return { tilpasninger, endret, fjernet, versjonsavvik }
 }
 
+/** Navnet på objektet et objekt i fingeravtrykket gjelder (tabellen, funksjonen, rollen, regelen), uten skjema. */
+export function objektnavn(o: Pick<Objekt, 'art' | 'nokkel'>): string {
+  const [forste = '', andre = ''] = o.nokkel.split('|')
+  switch (o.art) {
+    case 'rolle':
+    case 'rollemedlemskap':
+    case 'rolleinnstilling':
+      return forste
+    case 'radsikkerhet':
+      return o.nokkel.split('.').slice(1).join('.')
+    case 'utloser':
+    case 'regel':
+      return o.nokkel.split('.').slice(2).join('.')
+    case 'tilgang':
+      return andre.replace(/\(.*$/s, '').split('.').slice(1).join('.')
+  }
+}
+
+/** Om navnet står som eget ord i migrasjonene (uten kommentarer, uten hensyn til store og små bokstaver). */
+export function nevntIMigrasjoner(migrasjoner: readonly string[]): (navn: string) => boolean {
+  const tekst = migrasjoner.map(utenKommentarer).join('\n').toLowerCase()
+  const bokstavelig = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return (navn) => new RegExp(`(?<![\\w$])${bokstavelig(navn.toLowerCase())}(?![\\w$])`).test(tekst)
+}
+
+/**
+ * Referansen slik Supabase i skyen har plattformobjektene. Referansen er en
+ * lokal Supabase fra CLI-en, og den skiller seg fra skyen på noen få
+ * plattformobjekter selv med de samme versjonene (som lagringstabeller for
+ * funksjoner skyen ikke har slått på, og tilganger CLI-en gir lokalt). Et
+ * plattformobjekt som er endret i kilden eller bare finnes i referansen, og
+ * som OUSFARs migrasjoner ikke nevner, kan ikke være OUSFARs endring; da
+ * gjelder kildens utgave. Den tilpassede referansen lagres i manifestet, så
+ * gjenopprettingen kontrolleres mot det skyen har. Nevner migrasjonene
+ * objektet, er forskjellen fortsatt et avvik som stopper kopien.
+ */
+export function skyreferanse(kilde: Fingeravtrykk, referanse: Fingeravtrykk, migrasjoner: readonly string[]): { referanse: Fingeravtrykk; plattform: string[] } {
+  const f = forskjell(kilde, referanse)
+  const nevnt = nevntIMigrasjoner(migrasjoner)
+  const nokkel = (o: Objekt) => `${o.art}:${o.nokkel}`
+  const kildens = new Map<string, Objekt | null>([
+    ...f.endret.filter((e) => !nevnt(objektnavn(e.referanse))).map((e) => [nokkel(e.referanse), e.kilde] as const),
+    ...f.fjernet.filter((o) => !nevnt(objektnavn(o))).map((o) => [nokkel(o), null] as const),
+  ])
+  return {
+    referanse: {
+      versjoner: referanse.versjoner,
+      objekter: referanse.objekter.flatMap((o) => {
+        const ny = kildens.get(nokkel(o))
+        return ny === undefined ? [o] : ny ? [ny] : []
+      }),
+    },
+    plattform: [...kildens.keys()],
+  }
+}
+
 /** Avvikene i en forskjell som tekst, tomt når den kan brukes. */
 export function avvik(f: Forskjell): string[] {
   return [
