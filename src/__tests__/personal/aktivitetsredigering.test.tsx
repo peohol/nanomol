@@ -11,6 +11,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Aktivitetsforekomst, Aktivitetskategori, Malgruppe } from '@delt/personal/aktiviteter'
 import type { StaffCategory } from '@delt/personal/types'
 import { glemBildet, taBilde } from '../../oppdatering/bevaring'
+import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
 
 const t = vi.hoisted(() => ({ kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[] }))
 
@@ -30,6 +31,7 @@ const { Gjentavelger } = await import('../../personal/gjentakelse/Gjentavalg')
 type Malgruppegrunnlag = import('../../personal/aktiviteter/Malgruppevalg').Malgruppegrunnlag
 
 beforeAll(() => {
+  medPekerhendelser()
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
     this.setAttribute('open', '')
   }
@@ -128,10 +130,10 @@ describe('«Hvem gjelder den?»', () => {
     expect(screen.getByText('1 person valgt')).toBeTruthy()
 
     // Til «Alle» og tilbake: personene står.
-    await userEvent.click(screen.getByRole('radio', { name: 'Alle' }))
+    trykkPaaValg('Alle')
     expect(onEndre).toHaveBeenLastCalledWith({ type: 'alle' })
     rerender(<Malgruppe fra={{ type: 'alle' }} onEndre={onEndre} />)
-    await userEvent.click(screen.getByRole('radio', { name: 'Utvalgte personer' }))
+    trykkPaaValg('Utvalgte personer')
     expect(onEndre).toHaveBeenLastCalledWith({ type: 'personer', personer: [P.cy] })
     expect(Object.keys(taBilde().verdier).some((n) => n.endsWith('/malgruppe'))).toBe(true)
   })
@@ -185,12 +187,14 @@ describe('aktivitetseditoren', () => {
   it('har fire bolker, kategorien som valg med ikon og «Hele dagen» valgt for en ny aktivitet', () => {
     render(<Editor />)
     const d = within(screen.getByRole('dialog', { name: /Ny aktivitet/ }))
-    expect(d.getAllByRole('radio').filter((r) => KATEGORIER.some((k) => r.closest('label')!.textContent === k.navn))).toHaveLength(3)
+    const kategorier = d.getByRole('slider', { name: 'Kategori' }).closest('.trinnbryter')!
+    expect([...kategorier.querySelectorAll('.trinnbryter__valg')].filter((v) => KATEGORIER.some((k) => v.textContent === k.navn))).toHaveLength(3)
+    expect(kategorier.querySelectorAll('.trinnbryter__symbol .ikon')).toHaveLength(3)
     expect((d.getByRole('checkbox', { name: 'Hele dagen' }) as HTMLInputElement).checked).toBe(true)
     expect(d.queryByLabelText('Fra')).toBeNull()
     expect(d.getByRole('group', { name: 'Tidspunkt' })).toBeTruthy()
     expect(d.getByLabelText('Gjenta')).toBeTruthy()
-    expect(d.getByRole('radiogroup', { name: 'Hvem gjelder den?' })).toBeTruthy()
+    expect(d.getByRole('slider', { name: 'Hvem gjelder den?' })).toBeTruthy()
     // Beskrivelsen står rett under tittelen.
     const felt = d.getAllByRole('textbox').map((f) => f.id)
     expect(felt.indexOf(d.getByLabelText('Tittel').id) + 1).toBe(felt.indexOf(d.getByLabelText(/Beskrivelse/).id))
@@ -235,7 +239,7 @@ describe('den felles gjentakelsesdialogen', () => {
     await userEvent.type(intervall, '123')
     expect(intervall.value).toBe('12')
     // Enheten står i samme rad som «Gjentas hver».
-    expect(intervall.parentElement!.contains(d.getByRole('radiogroup', { name: 'Enhet' }))).toBe(true)
+    expect(intervall.parentElement!.contains(d.getByRole('slider', { name: 'Enhet' }))).toBe(true)
     await userEvent.click(d.getByRole('radio', { name: 'Etter et antall ganger' }))
     const antall = d.getByLabelText('Antall ganger') as HTMLInputElement
     await userEvent.clear(antall)
