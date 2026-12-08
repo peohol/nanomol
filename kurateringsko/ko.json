@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T00:14:58.215Z",
+  "oppdatert_kl": "2026-12-08T00:30:17.994Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 103,
   "stoffer": {
@@ -7177,7 +7177,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-08T00:14:58.215Z",
+          "kl": "2026-12-08T00:30:17.994Z",
           "kilde": "system"
         }
       ],
@@ -9276,21 +9276,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-11",
-        "sha256": "dc395a466a5770099500e5004e2af86bee04c95631aaaecfb0d1e14eef94b1e8",
+        "id": "",
+        "sha256": "f5ddb2f82142ce91de5954be2e90dabfa2b1e3c43506921c13646563a22e8fe2",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-11",
-          "foresporsel_sha256": "dc395a466a5770099500e5004e2af86bee04c95631aaaecfb0d1e14eef94b1e8",
-          "handling": "fullfort",
-          "utfall": "ok",
-          "melding": "atenolol er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-08T00:14:58.215Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47951930273"
+          "foresporsel_id": null,
+          "foresporsel_sha256": "f5ddb2f82142ce91de5954be2e90dabfa2b1e3c43506921c13646563a22e8fe2",
+          "handling": null,
+          "utfall": "avvist",
+          "melding": "Forespørselen kan ikke brukes: Feltet gren hører ikke til handlingen blokkert.",
+          "behandlet_kl": "2026-12-08T00:30:17.994Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47954243006"
         }
       },
       "besvart_commit": "faca1788508a3c2fade69f1116b2e0e77f01de39",
-      "sist_brukt_kl": "2026-12-08T00:14:58.215Z"
+      "sist_brukt_kl": "2026-12-08T00:30:17.994Z"
     }
   }
 }
