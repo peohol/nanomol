@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T15:18:34.064Z",
+  "oppdatert_kl": "2026-12-08T15:20:03.621Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 122,
   "stoffer": {
@@ -8571,13 +8571,13 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T15:18:34.064Z",
-        "fornyet_kl": "2026-12-08T15:18:34.064Z",
-        "frist_kl": "2026-12-08T18:18:34.064Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-08T15:20:03.621Z",
+        "frist_kl": "2026-12-08T18:20:03.621Z",
+        "fase": "Grenen apnet",
         "jobbgren": "kuratorjobb/valsartan-0122",
         "kurateringsgren": "kuratering/valsartan-0122",
         "pr": null,
-        "gren": null,
+        "gren": "74cd5b3f-5375-47f4-993e-8da1d1f09ebe",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -8606,6 +8606,19 @@
           "oppgave": "valsartan-0122",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-08T15:20:03.621Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "valsartan-0122",
+          "melding": "Fant kurateringsgrenen 74cd5b3f-5375-47f4-993e-8da1d1f09ebe."
+        },
+        {
+          "kl": "2026-12-08T15:20:03.621Z",
+          "hendelse": "fornyet",
+          "oppgave": "valsartan-0122",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Grenen apnet"
         }
       ],
       "appgren": null
@@ -10187,6 +10200,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-val-1",
         "reserver-3",
         "fullfort-met-2",
         "reserver-met-2",
@@ -10235,32 +10249,31 @@
         "fullfort-irbesartan-1",
         "forny-3",
         "forny-2",
-        "forny-1",
-        "reserver-2"
+        "forny-1"
       ],
       "siste": {
-        "id": "reserver-3",
-        "sha256": "918c4a1a25b71898c18b353e6c54d2079d904234f1dda6fcf3ee6e67de6ee37f",
+        "id": "forny-val-1",
+        "sha256": "b1d591ba47e69d76b23e8ad5da98a914b46118d00b015a736f455a2b0f398fb2",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-3",
-          "foresporsel_sha256": "918c4a1a25b71898c18b353e6c54d2079d904234f1dda6fcf3ee6e67de6ee37f",
-          "handling": "reserver",
+          "foresporsel_id": "forny-val-1",
+          "foresporsel_sha256": "b1d591ba47e69d76b23e8ad5da98a914b46118d00b015a736f455a2b0f398fb2",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "valsartan er reservert til 2026-12-08T18:18:34.064Z.",
-          "behandlet_kl": "2026-12-08T15:18:34.064Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48091868122",
+          "melding": "Reservasjonen av valsartan varer til 2026-12-08T18:20:03.621Z.",
+          "behandlet_kl": "2026-12-08T15:20:03.621Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48092175560",
           "oppgave": {
             "oppgave": "valsartan-0122",
             "stoff": "valsartan",
             "navn": "Valsartan",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T18:18:34.064Z",
+            "frist_kl": "2026-12-08T18:20:03.621Z",
             "jobbgren": "kuratorjobb/valsartan-0122",
             "kurateringsgren": "kuratering/valsartan-0122",
             "pr": null,
-            "gren": null,
+            "gren": "74cd5b3f-5375-47f4-993e-8da1d1f09ebe",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -10273,20 +10286,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 395.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T15:18:34.064Z"
+      "sist_brukt_kl": "2026-12-08T15:20:03.621Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [

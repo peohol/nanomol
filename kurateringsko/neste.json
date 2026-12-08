@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-08T15:18:34.064Z",
+  "oppdatert_kl": "2026-12-08T15:20:03.621Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 77,
@@ -16,8 +16,8 @@
       "stoff": "valsartan",
       "oppgave": "valsartan-0122",
       "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T18:18:34.064Z",
-      "fase": null
+      "frist_kl": "2026-12-08T18:20:03.621Z",
+      "fase": "Grenen apnet"
     }
   ],
   "holdes_tilbake": null,

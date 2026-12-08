@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T15:18:34.064Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T15:20:03.621Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 77 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 35 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **valsartan** (valsartan-0122), frist 2026-12-08T18:18:34.064Z
+- **valsartan** (valsartan-0122), frist 2026-12-08T18:20:03.621Z: Grenen apnet
 
 ## Til gjennomgang
 
