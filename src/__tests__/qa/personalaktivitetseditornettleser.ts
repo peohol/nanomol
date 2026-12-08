@@ -6,7 +6,7 @@
  * syntetiske medarbeiderne i Sandkasse. Systemarkitekten `qa-admin` ser som
  * Alma («Vis som»), som i personalaktivitetnettleser.ts:
  *
- * - E1 ny aktivitet: fire bolker, kategorien som valg med ikon, «Hele dagen»
+ * - E1 ny aktivitet: fire bolker, kategorien på trinnbryteren med ikon, «Hele dagen»
  *   valgt og ingen klokkeslett, datofeltene viser hele datoen;
  * - E2 «Utvalgte personer»: gruppert etter stilling, pillene med bilde eller
  *   initialer og avmerking, valgt med pekeren og tastaturet, og lagret
@@ -20,7 +20,8 @@
  * - E5 statusenes «Gjenta …»: den samme dialogen, med de samme kontrollene;
  * - E6 større skrift: datoene og klokkeslettene vises hele;
  * - E7 smal skjerm med berøring og mørkt tema: ingen sidelengs rulling,
- *   pillene minst 44 px, og dialogen;
+ *   pillene minst 44 px, navnene på valgene for kategori og målgruppe står
+ *   synlige innenfor valget (ikonene viker først, #793), og dialogen;
  * - E8 en passert aktivitet med lang beskrivelse, for Jonas alene: eieren
  *   («som» Alma, utenfor målgruppen) åpner den fra «Administrer» og Jonas fra
  *   kalenderen, og begge får den rene lesevisningen med hele teksten, uten
@@ -62,6 +63,10 @@ function rydd() {
 rydd()
 
 const dialog = (side: Side, navn: RegExp | string) => side.getByRole('dialog', { name: navn })
+/** Trinnbryteren med skalaen `navn` i dialogen. */
+const bryterI = (d: Side, navn: string) => d.locator('.trinnbryter', { has: d.page().getByRole('slider', { name: navn, exact: true }) })
+/** «Utvalgte personer» («Personer») på trinnbryteren for målgruppen. */
+const velgPersoner = (d: Side) => bryterI(d, 'Hvem gjelder den?').locator('.trinnbryter__valg', { hasText: 'Personer' }).click()
 const radenFor = (tittel: string) =>
   lokalSql(s, `select coalesce((select coalesce(fra_min::text, '') || '|' || coalesce(til_min::text, '') || '|' || (malgruppe ->> 'type') || '|' || coalesce(jsonb_array_length(malgruppe -> 'personer'), 0) from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${tittel}' limit 1), '')`)
 
@@ -119,7 +124,7 @@ try {
     const d = await nyEditor(admin)
     krev(await d.getByRole('checkbox', { name: 'Hele dagen' }).isChecked(), '«Hele dagen» er ikke valgt')
     krev((await d.getByLabel('Fra', { exact: true }).count()) === 0, 'klokkeslettet vises ved heldag')
-    const kategorier = await d.getByRole('radiogroup', { name: 'Kategori' }).getByRole('radio').count()
+    const kategorier = await bryterI(d, 'Kategori').locator('.trinnbryter__valg').count()
     krev(kategorier >= 4, `${kategorier} kategorier`)
     krev((await d.locator('.aktred__bolk').count()) === 4, 'ikke fire bolker')
     const felt = await datofeltene(admin)
@@ -136,7 +141,7 @@ try {
     await d.getByLabel('Tittel').fill(QA)
     await d.getByLabel(/Beskrivelse/).fill('Kort syntetisk beskrivelse.\nAndre linje.')
     await d.getByLabel('Dato', { exact: true }).fill(ONS)
-    await d.getByRole('radio', { name: 'Utvalgte personer' }).check()
+    await velgPersoner(d)
     const grupper = await d.locator('.malgruppe__gruppenavn').allInnerTexts()
     krev(grupper.length >= 1, 'ingen grupper')
     await d.getByRole('checkbox', { name: ALMA }).click({ position: { x: 12, y: 12 } })
@@ -157,11 +162,13 @@ try {
   })
 
   await gpunkt('E3 redigering: heldag og personene står, «Tilpasset …» med 2 og 3 sifre, fokus tilbake', async () => {
+    // Mine viser denne uka først (#793); aktiviteten står neste uke.
+    await admin.getByRole('button', { name: 'Neste' }).click()
     await admin.locator('.aktivitetsrad', { hasText: QA }).first().click()
     const d = dialog(admin, 'Endre aktivitet')
     await innen(10_000, 'redigeringen', () => d.isVisible())
     krev(await d.getByRole('checkbox', { name: 'Hele dagen' }).isChecked(), 'heldag er borte')
-    krev(await d.getByRole('radio', { name: 'Utvalgte personer' }).isChecked(), 'målgruppen er byttet')
+    krev((await d.getByRole('slider', { name: 'Hvem gjelder den?' }).getAttribute('aria-valuetext')) === 'Utvalgte personer', 'målgruppen er byttet')
     krev((await d.locator('.malgruppe').getByRole('checkbox', { checked: true }).count()) === 2, 'personene er borte')
     await d.getByLabel('Gjenta', { exact: true }).focus()
     await d.getByLabel('Gjenta', { exact: true }).selectOption({ label: 'Tilpasset …' })
@@ -230,7 +237,7 @@ try {
       await knapp.click()
       const g = dialog(admin, /Tilpasset gjentakelse/)
       await innen(5_000, 'dialogen', () => g.isVisible())
-      krev((await g.getByRole('radiogroup', { name: 'Enhet' }).count()) === 1, 'enheten er ikke et segmentvalg')
+      krev((await g.getByRole('slider', { name: 'Enhet' }).count()) === 1, 'enheten står ikke på trinnbryteren')
       krev((await g.locator('.gjenta__tall').count()) === 2 && (await g.locator('.datofelt').count()) === 1, 'ikke de samme kontrollene')
       await bilde(admin, 'e5-status-tilpasset-pc-lyst')
       await g.getByRole('button', { name: 'Avbryt' }).click()
@@ -253,12 +260,25 @@ try {
     return felt.map((f: { felt: string; bredde: number }) => `${f.felt} ${f.bredde}`).join(', ')
   })
 
-  await gpunkt('E7 smal skjerm med berøring og mørkt tema: ingen sidelengs rulling, piller på 44 px', async () => {
+  await gpunkt('E7 smal skjerm med berøring og mørkt tema: ingen sidelengs rulling, piller på 44 px, navnene på valgene synlige', async () => {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     try {
       await mobil.emulateMedia({ colorScheme: 'dark' })
       const d = await nyEditor(mobil)
-      await d.getByRole('radio', { name: 'Utvalgte personer' }).check()
+      // Navnene står synlige og innenfor sitt valg, også på 390 px; et skjema viser aldri bare ikoner.
+      for (const navn of ['Kategori', 'Hvem gjelder den?']) {
+        const merker: { tekst: string; synlig: boolean }[] = await bryterI(d, navn).evaluate((b: Element) =>
+          [...b.querySelectorAll('.trinnbryter__valg')].map((v) => {
+            const m = v.querySelector('.trinnbryter__merke')
+            const r = m?.getBoundingClientRect()
+            const rv = v.getBoundingClientRect()
+            const synlig = !!m && !!r && getComputedStyle(m).visibility !== 'hidden' && r.width > 0 && r.left >= rv.left - 0.5 && r.right <= rv.right + 0.5
+            return { tekst: m?.textContent ?? '', synlig }
+          }),
+        )
+        krev(merker.length > 0 && merker.every((m) => m.synlig), `${navn}: navnene står ikke synlige: ${JSON.stringify(merker)}`)
+      }
+      await velgPersoner(d)
       await d.getByRole('checkbox', { name: ALMA }).tap()
       const m = await mobil.evaluate(() => {
         const d = document.querySelector('dialog[open]')!
@@ -272,7 +292,7 @@ try {
       krev(m.side <= m.bredde && m.kropp <= 0, `ruller sidelengs: ${JSON.stringify(m)}`)
       krev(m.lavest >= 44, `pillene er ${m.lavest} px`)
       await d.getByLabel('Gjenta', { exact: true }).focus()
-    await d.getByLabel('Gjenta', { exact: true }).selectOption({ label: 'Tilpasset …' })
+      await d.getByLabel('Gjenta', { exact: true }).selectOption({ label: 'Tilpasset …' })
       await innen(5_000, 'dialogen', () => dialog(mobil, /Tilpasset gjentakelse/).isVisible())
       await bilde(mobil, 'e7-mobil-morkt-tilpasset')
       await mobil.emulateMedia({ colorScheme: 'light' })
@@ -292,7 +312,7 @@ try {
     await d.getByLabel('Tittel').fill(TITTEL)
     await d.getByLabel(/Beskrivelse/).fill(tekst)
     await d.getByLabel('Dato', { exact: true }).fill(ONS)
-    await d.getByRole('radio', { name: 'Utvalgte personer' }).check()
+    await velgPersoner(d)
     await d.getByRole('checkbox', { name: JONAS }).click({ position: { x: 12, y: 12 } })
     await d.getByRole('button', { name: 'Lagre' }).click()
     await innen(10_000, 'lagret', async () => (await d.count()) === 0)
@@ -304,7 +324,7 @@ try {
       const v = dialog(side, TITTEL)
       await innen(10_000, `vinduet for ${hvem}`, () => v.isVisible())
       krev((await v.getByRole('textbox').count()) === 0, `${hvem}: vinduet har tekstfelt`)
-      krev((await v.getByRole('checkbox').count()) + (await v.getByRole('radio').count()) === 0, `${hvem}: vinduet har valg`)
+      krev((await v.getByRole('checkbox').count()) + (await v.getByRole('radio').count()) + (await v.getByRole('slider').count()) === 0, `${hvem}: vinduet har valg`)
       for (const knapp of [/Lagre/, /Slett/, /Overfør/, /Avbryt/]) krev((await v.getByRole('button', { name: knapp }).count()) === 0, `${hvem}: vinduet har ${knapp}`)
       const vist = await v.locator('.aktred__tekst').innerText()
       krev(vist.trim() === tekst, `${hvem}: teksten er ikke hel (${vist.length} av ${tekst.length} tegn)`)

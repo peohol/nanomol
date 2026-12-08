@@ -9,13 +9,14 @@
  * det (`.dag__grupper`, #679). Også lesbar på smale flater, der uka blir
  * dagsvisning.
  */
+import { useMemo } from 'react'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import { Trinnbryter, type Trinnvalg } from '../../../components/Trinnbryter'
 import type { Cellehandlinger } from '../cellehandlinger'
-import { Avatar, KIkon } from '../deler'
+import { Avatar, KIkon, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
-import { daggrupper, helligdag, personrader, sorter, udekketTekst, type Sortering } from '../visning'
+import { daggrupper, helligdag, kortnavn, personrader, sorter, udekketTekst, type Sortering } from '../visning'
 import type { Dagkategori, Visningsvalg } from '../visningsvalg'
 import { AktiviteterForDag } from '../../aktiviteter/Kalenderaktiviteter'
 import { Celleinnhold, cellemal, piltaster, useCeller } from './celler'
@@ -59,6 +60,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
   )
   const grupper = daggrupper(state, rules, rader, valg.kategori)
   const stilling = new Map(state.categories.map((c) => [c.id, c.name]))
+  const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   const dk = ctx.dekning(dag)
   const fri = helligdag(rules, dag)
   let n = 0
@@ -104,7 +106,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
                     <button className="dag__rad" {...cellemal(r.person, dag, info, ctx, { rad, kol: 0 })}>
                       <Avatar navn={r.person.name} id={r.person.id} />
                       <span className="dag__navn">
-                        {r.person.name}
+                        <Personnavn navn={r.person.name} kort={navn.get(r.person.id)} />
                         <small>{stilling.get(r.person.categoryId)}</small>
                       </span>
                       <span className="dag__status">

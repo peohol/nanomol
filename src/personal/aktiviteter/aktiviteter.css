@@ -25,17 +25,102 @@
   width: auto;
 }
 
-/* Mine: kategoriene som segmenter, og «Vis tidligere» til høyre så langt plassen rekker.
-   Fanen er en spalte som «Mine vakter» (`gruppeside__del`), så ukene og «Vis et år til»
-   får samme luft som der; margen under filtrene kommer i tillegg til mellomrommet. */
-.aktiviteter__filtre--mine {
-  justify-content: space-between;
-  gap: var(--rom-3);
-  margin-bottom: var(--rom-2);
+/* Mine (#793): verktøylinjen som i kalenderen (`kal__verktoy`), så kategoriene og knappene
+   for gjentakende og enkeltstående. Fanen er en spalte som «Mine vakter» (`gruppeside__del`). */
+.aktiviteter__mine > .aktiviteter__filtre {
+  margin-bottom: 0;
 }
 
-.aktiviteter__tidligere {
-  margin-left: auto;
+.aktiviteter__slag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+/* Perioden: ukene (i fire uker og året), dagene i dem og aktivitetene under dagen. Mens en ny
+   periode hentes, står den forrige dempet. */
+.aktiviteter__perioden {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-6);
+  transition: opacity var(--fart-rask) var(--kurve);
+}
+
+.aktiviteter__perioden[aria-busy='true'] {
+  opacity: 0.55;
+}
+
+.aktiviteter__uke {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rom-5);
+}
+
+.aktiviteter__uke > .minevakter__ukenavn {
+  margin-bottom: calc(-1 * var(--rom-2));
+}
+
+.aktiviteter__dagnavn {
+  margin: 0 0 var(--rom-2) var(--rom-3);
+  color: var(--blekk-dempet);
+  font: var(--vekt-halvfet) var(--tekst-liten) / var(--linjehoyde-tett) var(--skrift-ui);
+}
+
+.aktiviteter__dag[data-idag] .aktiviteter__dagnavn {
+  color: var(--aksent);
+}
+
+/* Én aktivitet med tiden til venstre (`Aktivitetsrad` med `tidForan`): klokken og starten står i
+   kortets første linje, i det samme båndet som ikonet og tittelen (`--aktivitetsrad-linje`, under),
+   og slutten rett under. Kolonnen er like bred i alle radene, så kortene står under hverandre; et
+   lengre klokkeslett («Hele dagen», «Fra 08:00») brytes over to linjer, som start og slutt. */
+.aktivitetstid {
+  display: grid;
+  grid-template-columns: calc(var(--rom-3) + 1rem + var(--rom-1) + 2.75rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--rom-2);
+}
+
+.aktivitetstid__klokke {
+  --aktivitetsrad-polstring: var(--rom-2);
+  --aktivitetsrad-linje: calc(var(--hoyde-kontroll) - 2 * var(--aktivitetsrad-polstring));
+
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--rom-1);
+  padding: calc(var(--kant) + var(--aktivitetsrad-polstring)) 0 0 var(--rom-3);
+  color: var(--blekk);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--linjehoyde-tett);
+}
+
+.aktivitetstid__klokke .ikon {
+  width: 1rem;
+  height: 1rem;
+  margin-top: calc((var(--aktivitetsrad-linje) - 1rem) / 2);
+  color: var(--blekk-dempet);
+}
+
+.aktivitetstid__start {
+  margin-top: calc((var(--aktivitetsrad-linje) - 1lh) / 2);
+}
+
+/* Som tittelen i kortet: versalene og tallene står midt i båndet, ikke linjeboksen. */
+@supports (text-box: trim-start cap alphabetic) {
+  .aktivitetstid__start {
+    text-box: trim-start cap alphabetic;
+    margin-top: calc((var(--aktivitetsrad-linje) - 1cap) / 2);
+  }
+}
+
+.aktivitetstid__slutt {
+  grid-column: 2;
+  margin-top: var(--rom-1);
+  color: var(--blekk-dempet);
+  font-weight: var(--vekt-normal);
 }
 
 .aktiviteter__deler {
@@ -156,6 +241,11 @@
 
 /* Uten gjentakelsesmerket står tiden rett etter tittelen i rutenettet. */
 .aktivitetsrad:not(:has(.aktivitetsrad__gjentas)) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+/* Med tiden foran kortet står bare ikonet, tittelen og merket i det. */
+.aktivitetstid .aktivitetsrad {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 

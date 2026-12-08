@@ -16,6 +16,7 @@ import type { Bevegelse, Tema, Valg } from '../domain/systemvalg'
 import type { Trinn } from '../components/toppmeny/Toppmeny'
 import type { Gruppekilde } from '../grupper/kilde'
 import { INGEN_RETTIGHETER, RettigheterKilde, type Rettigheter } from '../auth/rettigheter'
+import { forventHverSinFarge, ikonene } from './hjelp/ikonfarger'
 
 const loggUt = vi.fn(async () => {})
 const rolle = vi.hoisted(() => ({ verdi: 'admin' }))
@@ -614,6 +615,16 @@ describe('kontomenyen', () => {
     expect(document.querySelector('.kontomeny .hjornemarkorer')).toBeNull()
   })
 
+  it('gir hvert valg et eget ikon med sin egen farge, også med alle valgene (#796)', async () => {
+    rett.verdi = { ...ARKITEKT, redaktor: true }
+    const knapp = vis()
+    await userEvent.click(knapp)
+    await within(panel(knapp)).findByText('3 forslag venter')
+    const liste = panel(knapp).querySelector('.nedtrekk__valg')!
+    expect(within(liste as HTMLElement).getByRole('button', { name: /^Mitt redaktøransvar/ })).toBeTruthy()
+    forventHverSinFarge(ikonene(liste))
+  })
+
   it('henter tallet som venter, på nytt hver gang menyen åpnes', async () => {
     const knapp = vis()
     await userEvent.click(knapp)
@@ -885,6 +896,17 @@ describe('hovedmenyen', () => {
     // Fag har stoffregisteret; verktøyene og favorittene krever sin egen tilgang.
     const fag = await gaaTil(meny, 'Fag')
     expect(navnene(listene(fag)[0]!)).toEqual(['Stoffregister'])
+  })
+
+  it('gir hvert valg et eget ikon med sin egen farge, i hele menyen og i hver undermeny (#796)', async () => {
+    const kf = { id: 'kf', nokkel: 'ous-klinisk-farmakologi', navn: 'OUS Klinisk farmakologi', standard: true, apent: true, ikon: 'laboratorium' as const }
+    rett.verdi = { ...ARKITEKT, arbeidsfagmiljo: kf, funksjoner: [{ funksjon: 'personal', fagmiljo: 'kf' }] }
+    act(() => meldChatstatus({ finnes: true, mobilApen: false, uleste: 0 }))
+    const meny = (render(<Hovedmeny />), await apneMenyen())
+    const alle = listene(meny).flatMap((l) => ikonene(l))
+    expect(alle).toHaveLength(9)
+    forventHverSinFarge(alle)
+    for (const navn of ['Apputvikling', 'Administrasjon']) forventHverSinFarge(listene(await gaaTil(meny, navn)).flatMap((l) => ikonene(l)))
   })
 
   it('erstatter innholdet med undermenyen, med Tilbake og Lukk, uten nye steg i historikken, og åpnes igjen der den sto', async () => {

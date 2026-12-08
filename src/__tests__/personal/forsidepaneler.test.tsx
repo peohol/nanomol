@@ -231,6 +231,8 @@ const kanalen = (status: 'tilkoblet' | 'frakoblet') =>
 const synlig = () => act(() => document.dispatchEvent(new Event('visibilitychange')))
 /** Kallene til funksjonen siden `fra` (en lengde av `t.kall`). */
 const kallTil = (funksjon: string, fra: number) => t.kall.slice(fra).filter((k) => k === funksjon).length
+/** Det synlige, korte navnet i et navnefelt (#791); hele navnet står bare for skjermlesere. */
+const synligNavn = (el: Element | null | undefined) => el?.querySelector(':scope > [aria-hidden="true"]')?.textContent
 const plass = (navn: string) => [...document.querySelectorAll<HTMLElement>('.dagen__plass')].filter((el) => el.querySelector('.dagen__plasstype')?.textContent === navn)
 
 describe('Dagen i dag på forsiden', () => {
@@ -249,12 +251,16 @@ describe('Dagen i dag på forsiden', () => {
     expect(document.querySelector('.dagen__dato')?.textContent).toBe(dato.lang(iDag))
     await tilDag(dag[0]!)
     // Vakt 1 har Alma; Vakt 2 er publisert og ikke dekket.
-    expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Alma Berg'])
+    expect(plass('Vakt 1').map((el) => synligNavn(el.querySelector('.dagen__navn')))).toEqual(['Alma'])
     expect(plass('Vakt 2').length).toBeGreaterThan(0)
     expect(plass('Vakt 2').every((el) => el.hasAttribute('data-udekket'))).toBe(true)
     expect(screen.getAllByText('Udekket').length).toBeGreaterThan(0)
     // Alma står én gang: i plassen, ikke også blant medarbeiderne.
-    expect([...document.querySelectorAll('.dagen__personnavn')].map((el) => el.textContent)).not.toContain('Alma Berg')
+    expect([...document.querySelectorAll('.dagen__personnavn')].map(synligNavn)).not.toContain('Alma')
+    // Bare fornavnet synlig, hele navnet for skjermlesere, også blant medarbeiderne (#791).
+    expect(plass('Vakt 1')[0]!.querySelector('.dagen__navn .kun-skjermleser')?.textContent).toBe('Alma Berg')
+    const maja = [...document.querySelectorAll('.dagen__personnavn')].find((el) => el.textContent?.includes('Maja Holte'))
+    expect([synligNavn(maja), maja?.querySelector('.kun-skjermleser')?.textContent]).toEqual(['Maja', 'Maja Holte'])
 
     // Etter den publiserte planen: ingen tomme plasser, verken «Udekket» eller «Ikke publisert», og ingenting fra kladden.
     await tilDag(dag[1]!)
@@ -272,7 +278,7 @@ describe('Dagen i dag på forsiden', () => {
     await operativt(['Alma Berg', dag[0]!, V1])
     await dagen('vanligB')
     await tilDag(dag[0]!)
-    expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Alma Berg'])
+    expect(plass('Vakt 1').map((el) => synligNavn(el.querySelector('.dagen__navn')))).toEqual(['Alma'])
     expect(plass('Vakt 2')).toEqual([])
     expect(document.querySelector('[data-udekket]')).toBeNull()
     expect(screen.queryByText('Udekket')).toBeNull()
@@ -454,7 +460,7 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     await operativt(['Alma Berg', dag[0]!, V1])
     await dagen('adminB')
     await tilDag(dag[0]!)
-    expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Alma Berg'])
+    expect(plass('Vakt 1').map((el) => synligNavn(el.querySelector('.dagen__navn')))).toEqual(['Alma'])
     // En annen bytter vakten mens oversikten står åpen.
     const alma = (await kalender(p, 'adminB', dag[0]!, dag[0]!)).oppforinger.find((o) => o.medarbeider === id('Alma Berg'))!
     await p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [
@@ -472,7 +478,7 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     expect(kallTil('personal_kalender', kall)).toBe(0)
     expect(kallTil('personal_grunnlag', kall)).toBe(0)
     ring({ maned: dag[0] })
-    await waitFor(() => expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Maja Holte']))
+    await waitFor(() => expect(plass('Vakt 1').map((el) => synligNavn(el.querySelector('.dagen__navn')))).toEqual(['Maja']))
     expect(t.kall).not.toContain('personal_kladd')
   })
 
@@ -500,7 +506,7 @@ describe('fersk plan fra samme publisering (kontrollen av PR #641)', () => {
     })
     const kall = t.kall.length
     synlig()
-    await waitFor(() => expect(plass('Vakt 1').map((el) => el.querySelector('.dagen__navn')?.textContent)).toEqual(['Alma Berg']))
+    await waitFor(() => expect(plass('Vakt 1').map((el) => synligNavn(el.querySelector('.dagen__navn')))).toEqual(['Alma']))
     expect(plass('Vakt 2').length).toBeGreaterThan(0)
     expect(plass('Vakt 2').every((el) => el.hasAttribute('data-udekket'))).toBe(true)
     // Grunnlaget var endret imens, så vaktene ble hentet én gang til med det nye.

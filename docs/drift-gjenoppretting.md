@@ -135,10 +135,20 @@ versjonene av Auth og Storage, uten OUSFARs migrasjoner. Tilpasningene er
 forskjellen. Kopien stopper hvis
 
 - et objekt finnes i begge med ulik definisjon, eller bare i referansen
-  (et plattformobjekt er endret, eller versjonene stemmer ikke);
+  (et plattformobjekt er endret, eller versjonene stemmer ikke), og OUSFARs
+  migrasjoner nevner objektet;
 - versjonene av Auth eller Storage er ulike;
 - en utløser eller regel OUSFARs migrasjoner har laget på `auth` eller
   `storage`, mangler blant tilpasningene.
+
+Referansen er en lokal Supabase fra CLI-en, og selv med de samme versjonene
+skiller den seg fra skyen på noen plattformobjekter (den første ekte kopien
+8.12.2026 fant 41: lagringstabeller for funksjoner skyen ikke har slått på,
+tilganger og en `search_path` CLI-en setter lokalt). Et slikt objekt som
+migrasjonene ikke nevner, kan ikke være OUSFARs endring. Da gjelder skyens
+utgave (`skyreferanse`), navnene logges, og den tilpassede referansen lagres i
+manifestet, så gjenopprettingen til et nytt prosjekt i skyen kontrolleres mot
+det skyen har.
 
 `tilpasninger.sql` kjøres i én transaksjon uten `or replace` og `drop`, så
 den kan ikke overskrive et plattformobjekt. Etter gjenopprettingen skal målet
@@ -458,7 +468,9 @@ hemmeligheter, ikke data. Kommandoene jobben kjører (`kontroll`, `natt`,
   tilpasningene som ikke kan skilles ut) står med meldingen. En feil fra
   `psql` eller `pg_dump` står med en fast kategori og SQLSTATE-koden (for
   eksempel `psql: rollen mangler en rettighet (SQLSTATE 42501)`, `feil.ts`),
-  aldri med meldingen fra databasen.
+  aldri med meldingen fra databasen. En uventet feil (ikke en `Stopp`) står
+  også med kodestedet: de øverste kallene i stakken som `funksjon@fil:linje`
+  (`kodested`), uten meldingen.
 - Et forsøk som forkastes fordi kilden ble endret, logges uten grunnen.
 
 Testen `sikkerhetskopi-logg.test.ts` kjører med syntetiske markører (en

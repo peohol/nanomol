@@ -20,7 +20,7 @@ import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
-import { Avatar } from '../deler'
+import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
@@ -167,8 +167,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
               <tr key={p.id}>
                 <th scope="row" className="radhode" data-hint={p.name}>
                   <Avatar navn={p.name} id={p.id} liten />
-                  <span aria-hidden="true">{navn.get(p.id) ?? p.name}</span>
-                  <span className="kun-skjermleser">{p.name}</span>
+                  <Personnavn navn={p.name} kort={navn.get(p.id)} />
                 </th>
                 {dager.map((x, k) => {
                   const info = celle(p, x)

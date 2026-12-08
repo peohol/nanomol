@@ -83,7 +83,7 @@ export function Autoerstattregler({ apen, onLukk }: { apen: boolean; onLukk: () 
     <Modallag
       apen={apen}
       tittel="Autoerstatt"
-      ikon="edit"
+      ikon="keys"
       bred
       onLukk={onLukk}
       handling={

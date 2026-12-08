@@ -254,12 +254,22 @@ adskilte visninger:
   utenfor egen målgruppe; lokal admin kan administrere alle i eget
   fagmiljø og overføre eierskap. Vis serie, målgruppe og eier tydelig,
   og bruk avgrenset henting fremfor uendelig forekomstliste.
-- **Gjentakende og enkeltstående** (#750): begge visningene har to
-  av/på-valg, «Gjentakende» og «Enkeltstående», som viser og skjuler
-  de to slagene hver for seg (segmentspor med avkrysningsbokser,
-  `Segmentflervalg`). Begge er på som standard, valget gjelder hele
-  fanen og bevares over en oppdatering. Bare visning i klienten:
-  serveren returnerer det samme.
+- **Gjentakende og enkeltstående** (#750, #793): begge visningene har
+  to egne knapper, «Gjentakende» og «Enkeltstående», som viser og
+  skjuler de to slagene hver for seg: trykket inn med et åpent øye når
+  de vises, og et øye med strek når de er skjult (`Visknapp`, som Helg
+  i kalenderen). Begge er på som standard, valget gjelder hele fanen
+  og bevares over en oppdatering. Bare visning i klienten: serveren
+  returnerer det samme.
+- **Periodene i Mine** (#793): én uke (standard), fire uker fra uka
+  eller resten av året (inneværende år fra i dag, andre år hele) på
+  appens trinnbryter, med Forrige, Neste, «I dag» og tastene som i
+  kalenderen (Alt + ←/→, T, og U, 4 og Å for visningen). Aktivitetene
+  vises likt i alle tre: under dagen sin, med tiden og et klokkeikon
+  til venstre for kortet (start og slutt under hverandre, eller «Hele
+  dagen», «Fra 09:00», «Til 15:00»). En aktivitet over flere dager står
+  hver dag, som i kalenderen. Ukene står for seg når perioden er
+  lengre enn én uke. Mens en ny periode hentes, står den forrige dempet.
 
 Personlig visning er ikke en administrativ liste. Ikke slå på
 utvidet administrasjonsinnsyn i kalender eller dashboard bare fordi
@@ -924,7 +934,7 @@ serverens lesesvar og faktisk skriveadgang.
   tittel/antall og felles aktivitetsboble tilstrekkelig; hele
   beskrivelsen skal være lett tilgjengelig via dagslisten/detaljen.
 - Aktiviteter-fanen: erstatt kategoriens nedtrekksmeny med
-  enkeltvalgs-toggle (segmentert kontroll) med «Alle» og
+  appens trinnbryter (#793) med «Alle» og
   tilgjengelige kategorier med ikon og navn. Bruk samme
   kategorivelger som i editoren, som ikke har «Alle»-alternativet.
   Bevar eksisterende filter-, dato- og administrasjonsfunksjoner.
@@ -941,7 +951,7 @@ skap et parallelt designsystem. Bruk fire oversiktlige bolker med
 vertikal luft og diskrete skillelinjer, ikke fire store kort:
 
 1. **Tittel, beskrivelse, kategori:** beskrivelse (valgfritt) rett
-   under tittel. Kategori som enkeltvalgs-toggle med ikon og navn
+   under tittel. Kategori på appens trinnbryter med ikon og navn
    fra katalogen; ikke nedtrekksmeny.
 2. **Tidspunkt:** kompakte dato- og klokkeslettfelt med kalender-
    og klokkeikon, brede nok til hele verdien, også med nettleserens
@@ -965,8 +975,10 @@ vertikal luft og diskrete skillelinjer, ikke fire store kort:
    30. juni 2027». Bevar relevante valg når dialogen åpnes på
    nytt; ikke endre regler ved rent visuelle endringer.
    Serieendringsomfang og historikkbegrensning skal være tydelig.
-4. **Hvem gjelder den?:** segmentert enkeltvalg mellom «Alle»,
-   «Utvalgte stillinger» og «Utvalgte personer». Vis bare
+4. **Hvem gjelder den?:** trinnbryter mellom «Alle»,
+   «Stillinger» og «Personer» (skjermleseren sier «Utvalgte
+   stillinger» og «Utvalgte personer»; navnene står også på
+   telefonen, ikonene viker først, #793). Vis bare
    stillinger definert i det aktuelle fagmiljøet; en gyldig
    stilling kan velges selv om den ikke har innehavere akkurat
    nå, for fremtidige/dynamiske stillingsmålgrupper.
@@ -1153,14 +1165,19 @@ ingen regler i `visninger.css`, og E ingen i aktivitetsfilene.
 
 **Grensesnitt fra C0** (alle i `src/personal/`):
 
-- `Segmentvalg<T>({ etikett, valg: { verdi, navn, ikon? }[], verdi,
-  onVelg, disabled? })`: enkeltvalg som segmenterte knapper over
-  vanlige radioknapper (piltaster, skjermleser, hake i tillegg til
-  farge), brytes over flere linjer når plassen ikke strekker til, og
-  har berøringsflater på minst 44 px på berøringsskjerm. Brukes for
-  kategorien (C0), målgruppen og frekvensen i gjentakelsesdialogen (B).
+- Enkeltvalgene (kategorien, målgruppen og frekvensen i
+  gjentakelsesdialogen) står på appens eneste bryter for ett valg
+  blant noen få, `Trinnbryter` i `src/components/` (#793; erstattet
+  `Segmentvalg` og `Segmentflervalg`): knotten trykkes eller dras,
+  piltastene flytter den, og valgene er like brede. Et valg kan ha et
+  ikon foran navnet (`symbol`, `ktrinn` i `kalender/deler.tsx`); alt
+  står fra start, så bryteren aldri endrer bredde. Rekker ikke
+  plassen, viker ikonene, og navnene står (`vedTrangt`, standard i
+  skjemaene); bare filteret i fanen beholder ikonene og skjuler
+  navnene, fordi de samme ikonene står på kortene under.
+  Berøringsflatene er minst 44 px.
 - `Kategorivalg({ kategorier, verdi, onVelg, medAlle?, etikett?,
-  disabled? })`: `Segmentvalg` med ikon og navn per kategori, i
+  disabled? })`: trinnbryteren med ikon og navn per kategori, i
   katalogens rekkefølge. `verdi` er nøkkelen, `''` er «Alle» (bare med
   `medAlle`, i fanen). Editoren gir de aktive kategoriene og den som
   er lagret.

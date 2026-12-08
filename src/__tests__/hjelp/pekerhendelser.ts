@@ -20,7 +20,10 @@ export function medPekerhendelser() {
  * legger ikke ut sider, så sporet får en bredde her: {@link TRINNBREDDE} per valg.
  */
 export function trykkPaaValg(merke: string) {
-  const valget = screen.getByText(merke, { selector: '.trinnbryter__valg', normalizer: (tekst) => tekst })
+  // Merket står som tekst i valget, eller i et eget element etter et symbol (`Trinnvalg.symbol`); hurtigtasten teller ikke.
+  const merketI = (el: Element) =>
+    el.querySelector('.trinnbryter__merke')?.textContent ?? [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('')
+  const valget = screen.getByText((_, el) => !!el?.matches('.trinnbryter__valg') && merketI(el) === merke)
   const spor = valget.closest<HTMLElement>('.trinnbryter__spor')
   if (!spor) throw new Error('Merket står ikke på en trinnbryter.')
   const valg = Array.from(spor.querySelectorAll('.trinnbryter__valg'))

@@ -5,13 +5,14 @@
  * «Uke N» står i verktøylinjen. Dagens kolonne er markert med kant og fyll,
  * og udekket behov med rød overskrift og tekst.
  */
+import { useMemo } from 'react'
 import { addDays, eachDay, isoWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { IsoDate } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
-import { Avatar } from '../deler'
+import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
-import { dato, helligdag, ukedagDato } from '../visning'
+import { dato, helligdag, kortnavn, ukedagDato } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, piltaster, Udekket, useCeller, useNavnekolonne } from './celler'
 
@@ -22,6 +23,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
   const celle = useCeller(ctx)
   const { ramme, hjorne } = useNavnekolonne()
   const stilling = new Map(state.categories.map((c) => [c.id, c.short]))
+  const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   // Én celle i rutenettet tas med Tab (dagens kolonne når den vises); piltastene tar resten.
   const startKol = Math.max(0, dager.indexOf(today))
   return (
@@ -65,10 +67,11 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
           <AktivitetsradRutenett dager={dager} klasse={(x) => (x === today ? 'idag' : '')} />
           {ctx.folk.map((p, r) => (
             <tr key={p.id}>
-              <th scope="row" className="radhode">
+              {/* Hele navnet ved pekeren bare når det synlige er kortere (personal-design.md §2). */}
+              <th scope="row" className="radhode" data-hint={navn.get(p.id) !== p.name ? p.name : undefined}>
                 <Avatar navn={p.name} id={p.id} />
                 <span>
-                  {p.name}
+                  <Personnavn navn={p.name} kort={navn.get(p.id)} />
                   <small>{stilling.get(p.categoryId)}</small>
                 </span>
               </th>

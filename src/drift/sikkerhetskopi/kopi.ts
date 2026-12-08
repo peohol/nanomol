@@ -56,6 +56,7 @@ import {
   forskjell,
   manglendeDekning,
   objekterFraMigrasjoner,
+  skyreferanse,
   somObjekter,
   tilpasningsskript,
   versjonSql,
@@ -704,15 +705,16 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
   try {
     // Tilpasningene, dekningen og alt som skrives, leses i det samme øyeblikksbildet.
     const kilde = fingeravtrykk(valg.dbUrl, bilde.navn)
-    const f = forskjell(kilde, valg.referanse)
+    const migrasjoner = readdirSync(valg.migrasjoner).filter((n) => n.endsWith('.sql')).sort().map((n) => readFileSync(join(valg.migrasjoner, n), 'utf8'))
+    const sky = skyreferanse(kilde, valg.referanse, migrasjoner)
+    if (sky.plattform.length) logg(`${sky.plattform.length} plattformobjekter er ulike i skyen og referansen og nevnes ikke i migrasjonene; skyens utgave gjelder: ${sky.plattform.join(', ')}`)
+    const f = forskjell(kilde, sky.referanse)
     if (avvik(f).length) {
       // Bare navnene i den offentlige loggen; definisjonene kan ha verdier (innstillinger på rollene).
       const navn = [...f.versjonsavvik.map((v) => `versjonen av ${v}`), ...[...f.endret.map((e) => e.kilde), ...f.fjernet].map((o) => `${o.art} ${o.nokkel}`)]
       throw new OffentligStopp(`Tilpasningene kan ikke skilles ut mot referansen (${navn.length} avvik): ${navn.slice(0, 20).join(', ')}${navn.length > 20 ? ', …' : ''}`)
     }
-    const fraMigrasjoner = objekterFraMigrasjoner(
-      readdirSync(valg.migrasjoner).filter((n) => n.endsWith('.sql')).sort().map((n) => readFileSync(join(valg.migrasjoner, n), 'utf8')),
-    )
+    const fraMigrasjoner = objekterFraMigrasjoner(migrasjoner)
     const mangler = manglendeDekning(f.tilpasninger, fraMigrasjoner)
     if (mangler.length) throw new OffentligStopp(`Objekter fra migrasjonene finnes ikke blant tilpasningene: ${mangler.join(', ')}`)
 
@@ -776,7 +778,7 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
       filer,
       hemmeligheter,
       krypterteFaktorer,
-      referanse: valg.referanse,
+      referanse: sky.referanse,
       tilpasninger: f.tilpasninger,
       oyeblikksbilde: bilde.navn,
       forsok,

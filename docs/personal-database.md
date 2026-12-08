@@ -1263,10 +1263,11 @@ gang, også det som ble vist før, og rettighetene hentes på nytt
 dørklokken og en ny henting ved ny tilkobling).
 
 - **Fanen «Aktiviteter»** (`#/kalender/aktiviteter`, `Aktiviteterside`) for
-  alle rollene med `createActivity`: «Mine» viser forekomstene uke for uke
-  et år fram, med kategorifilteret som segmenter (`Kategorivalg` med
-  «Alle», standardkategoriene i fast rekkefølge og så de andre
-  kategoriene aktivitetene har), «Vis tidligere» og «Vis et år til».
+  alle rollene med `createActivity`: «Mine» viser forekomstene én uke,
+  fire uker eller resten av året om gangen, med Forrige, Neste og «I dag»
+  (#793), gruppert på dag med tiden foran kortet, og med kategorifilteret
+  på trinnbryteren (`Kategorivalg` med «Alle», standardkategoriene i fast
+  rekkefølge og så de andre kategoriene aktivitetene har).
   Radene (`Aktivitetsrad`) har beskrivelsen synlig, fem linjer og «Vis
   mer» på stedet når den er lengre (§10.2), og det samme har seriene i
   «Administrer». «Administrer» viser radene den innloggede kan administrere i et valgt

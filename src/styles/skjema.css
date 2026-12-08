@@ -305,23 +305,66 @@
   color: var(--paa-aksent);
 }
 
-/* Hurtigtasten etter merket («Dag [D]»). På knotten står den i aksentens
-   egne farger, som i hovedknappen (`handlinger.css`). */
-.trinnbryter__valg .hurtigtast {
-  margin-inline-start: var(--rom-2);
+/* Symbolet foran og hurtigtasten etter merket («Dag [D]») står med samme
+   luft. På knotten står hurtigtasten i aksentens egne farger, som i
+   hovedknappen (`handlinger.css`). */
+.trinnbryter__valg {
+  gap: var(--rom-2);
 }
 
-/* Et ikon i stedet for merket står i sine egne farger, og i én farge på
-   aksenten når valget står. */
-.trinnbryter__valg .ikon {
+/* Et ikon (i stedet for merket, eller som symbol foran det) står i sine egne
+   farger. På knotten har det `data-tema="moerkt"` (Trinnbryter.tsx) og står i
+   lyst tema i fargene fra mørkt tema, som står seg mot den mørke aksenten. I
+   mørkt tema er aksenten lys, og ikonet står i én mørk farge. */
+.trinnbryter__symbol {
+  display: inline-flex;
   flex: none;
 }
 
-.trinnbryter__valg--valgt .ikon,
-.trinnbryter__valg--valgt .ikon [data-farge] {
+:root[data-tema='moerkt'] .trinnbryter__valg--valgt .ikon,
+:root[data-tema='moerkt'] .trinnbryter__valg--valgt .ikon [data-farge] {
   --ikon-farge: var(--paa-aksent);
   --ikon-linje: var(--paa-aksent);
   --ikon-blekk: var(--paa-aksent);
+}
+
+/* Med symbol står merket på én linje. Er det for trangt (`data-trangt`), viker
+   det ene: symbolene (standard, merkene kan da brytes som ellers) eller merkene
+   (`vedTrangt="symboler"`). Det som viker, måles fortsatt, men tar ingen plass;
+   mens bryteren måler (`data-maaler`), står merkene på én linje. */
+.trinnbryter__symbol + .trinnbryter__merke {
+  white-space: nowrap;
+}
+
+.trinnbryter[data-trangt='merker'] .trinnbryter__symbol,
+.trinnbryter[data-trangt='symboler'] .trinnbryter__symbol + .trinnbryter__merke {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.trinnbryter[data-trangt='merker'] .trinnbryter__merke {
+  white-space: normal;
+}
+
+.trinnbryter[data-maaler] .trinnbryter__merke {
+  white-space: nowrap;
+}
+
+.trinnbryter[aria-disabled='true'] .trinnbryter__spor {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.trinnbryter[aria-disabled='true'] .trinnbryter__knott {
+  cursor: default;
+}
+
+/* Trykkflatene er minst 44 px høye på en berøringsskjerm. */
+@media (pointer: coarse) {
+  .trinnbryter__spor {
+    min-height: var(--hoyde-trykk);
+  }
 }
 
 /* --- Tekstfelt ---------------------------------------------------------------

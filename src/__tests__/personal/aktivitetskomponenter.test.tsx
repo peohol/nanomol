@@ -1,21 +1,32 @@
 // @vitest-environment jsdom
 /**
  * De felles komponentene for aktivitetene (C0, #701, docs/personal-aktiviteter.md
- * §10.2 og §10.7): segmentvalget, kategorivalget, beskrivelsen og raden.
+ * §10.2 og §10.7): kategorivalget, beskrivelsen og raden, og periodene i
+ * fanen med dagene og tiden foran (#793).
  * Bare syntetisk innhold; ingen database.
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STANDARDKATEGORIER, type Aktivitetsforekomst } from '@delt/personal/aktiviteter'
-import { Segmentflervalg, Segmentvalg } from '../../personal/Segmentvalg'
 import { ALLE_KATEGORIER, Kategorivalg } from '../../personal/aktiviteter/Kategorivalg'
 import { Aktivitetsbeskrivelse, erAvkortet } from '../../personal/aktiviteter/Aktivitetsbeskrivelse'
 import { Aktivitetsrad, BESKRIVELSESLINJER, tidstekst } from '../../personal/aktiviteter/Aktivitetsrad'
-import { AKTIVITETSSLAG, ALLE_SLAG, iSlag, kategoriikon, slagtekst, type Aktivitetsslag } from '../../personal/aktiviteter/visning'
+import {
+  ALLE_SLAG,
+  aktivitetsperiode,
+  blaAktiviteter,
+  iSlag,
+  kategoriikon,
+  perUkeOgDag,
+  slagtekst,
+  tidslinjer,
+  type Aktivitetsslag,
+} from '../../personal/aktiviteter/visning'
 import { IKONNAVN } from '../../components/ikon/register'
+import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
 
+beforeAll(medPekerhendelser)
 afterEach(cleanup)
 
 /** jsdom lager ingen layout: en tekst over `linjer` linjer later som den er høyere enn plassen. */
@@ -49,83 +60,6 @@ const forekomst = (f: Partial<Aktivitetsforekomst> = {}): Aktivitetsforekomst =>
   omfang: { type: 'fagmiljo', id: 'q', navn: 'Syntetisk fagmiljø' },
   kan_endre: false,
   ...f,
-})
-
-describe('Segmentvalg', () => {
-  function Prove() {
-    const [v, settV] = useState<'dag' | 'uke' | 'maned'>('uke')
-    return (
-      <Segmentvalg
-        etikett="Frekvens"
-        valg={[
-          { verdi: 'dag', navn: 'Dag' },
-          { verdi: 'uke', navn: 'Uke' },
-          { verdi: 'maned', navn: 'Måned' },
-        ]}
-        verdi={v}
-        onVelg={settV}
-      />
-    )
-  }
-
-  it('er en radiogruppe med navnet, ett valgt og trykk som velger', async () => {
-    render(<Prove />)
-    const gruppe = screen.getByRole('radiogroup', { name: 'Frekvens' })
-    expect(gruppe).toBeTruthy()
-    expect((screen.getByRole('radio', { name: 'Uke' }) as HTMLInputElement).checked).toBe(true)
-    await userEvent.click(screen.getByText('Måned'))
-    expect((screen.getByRole('radio', { name: 'Måned' }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('radio', { name: 'Uke' }) as HTMLInputElement).checked).toBe(false)
-    // Radioknappene deler ett navn, så nettleseren flytter valget med piltastene.
-    const navn = new Set(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).name))
-    expect(navn.size).toBe(1)
-  })
-
-  it('velger ingenting når den er slått av', async () => {
-    const onVelg = vi.fn()
-    render(<Segmentvalg etikett="X" valg={[{ verdi: 'a', navn: 'A' }, { verdi: 'b', navn: 'B' }]} verdi="a" onVelg={onVelg} disabled />)
-    await userEvent.click(screen.getByText('B'))
-    expect(onVelg).not.toHaveBeenCalled()
-  })
-})
-
-describe('Segmentflervalg', () => {
-  function Prove({ start = ALLE_SLAG }: { start?: readonly Aktivitetsslag[] }) {
-    const [v, settV] = useState<Aktivitetsslag[]>([...start])
-    return <Segmentflervalg etikett="Vis" valg={AKTIVITETSSLAG} verdier={v} onEndre={settV} />
-  }
-  const boks = (navn: string) => screen.getByRole<HTMLInputElement>('checkbox', { name: navn })
-
-  it('er en gruppe avkrysningsbokser som slås av og på hver for seg, med ikon', async () => {
-    render(<Prove />)
-    expect(screen.getByRole('group', { name: 'Vis' })).toBeTruthy()
-    expect(boks('Gjentakende').checked).toBe(true)
-    await userEvent.click(screen.getByText('Gjentakende'))
-    expect(boks('Gjentakende').checked).toBe(false)
-    expect(boks('Enkeltstående').checked).toBe(true)
-    // Med mellomrom fra tastaturet, som en vanlig avkrysningsboks.
-    boks('Enkeltstående').focus()
-    await userEvent.keyboard(' ')
-    expect(boks('Enkeltstående').checked).toBe(false)
-    await userEvent.click(screen.getByText('Gjentakende'))
-    expect(boks('Gjentakende').checked).toBe(true)
-    // Hvert valg har ikonet sitt, så valget ikke bare vises med farge og navn.
-    expect(document.querySelectorAll('.segmentvalg__ikon').length).toBe(2)
-  })
-
-  it('gir verdiene i rekkefølgen valgene står, uansett rekkefølgen de ble slått på i', async () => {
-    const onEndre = vi.fn()
-    render(<Segmentflervalg etikett="Vis" valg={AKTIVITETSSLAG} verdier={['enkeltstaende']} onEndre={onEndre} />)
-    await userEvent.click(screen.getByText('Gjentakende'))
-    expect(onEndre).toHaveBeenCalledWith(['gjentakende', 'enkeltstaende'])
-  })
-
-  it('endrer ingenting når den er slått av', async () => {
-    const onEndre = vi.fn()
-    render(<Segmentflervalg etikett="Vis" valg={AKTIVITETSSLAG} verdier={ALLE_SLAG} onEndre={onEndre} disabled />)
-    await userEvent.click(screen.getByText('Gjentakende'))
-    expect(onEndre).not.toHaveBeenCalled()
-  })
 })
 
 describe('gjentakende og enkeltstående (#750)', () => {
@@ -163,17 +97,28 @@ describe('Kategorivalg', () => {
     expect(new Set(ikoner).size).toBe(ikoner.length)
   })
 
-  it('viser kategoriene med ikon og navn, og «Alle» bare i et filter', async () => {
+  it('står på appens trinnbryter med ikon og navn, og «Alle» uten ikon bare i et filter (#793)', () => {
     const onVelg = vi.fn()
     const { rerender, container } = render(<Kategorivalg kategorier={STANDARDKATEGORIER} verdi="mote" onVelg={onVelg} />)
-    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual(['mote', 'sosialt', 'paaminnelse', 'informasjon'])
-    expect(container.querySelectorAll('.segmentvalg__ikon')).toHaveLength(4)
-    expect(screen.queryByRole('radio', { name: 'Alle' })).toBeNull()
-    await userEvent.click(screen.getByText('Sosialt'))
+    const merker = () => [...container.querySelectorAll('.trinnbryter__valg')].map((v) => v.textContent)
+    expect(merker()).toEqual(['Møter', 'Sosialt', 'Påminnelser', 'Informasjon'])
+    expect(container.querySelectorAll('.trinnbryter__symbol .ikon')).toHaveLength(4)
+    expect(screen.getByRole('slider', { name: 'Kategori' }).getAttribute('aria-valuetext')).toBe('Møter')
+    trykkPaaValg('Sosialt')
     expect(onVelg).toHaveBeenCalledWith('sosialt')
     rerender(<Kategorivalg kategorier={STANDARDKATEGORIER} verdi={ALLE_KATEGORIER} onVelg={onVelg} medAlle />)
-    expect((screen.getByRole('radio', { name: 'Alle' }) as HTMLInputElement).checked).toBe(true)
-    expect(screen.getByRole('radiogroup', { name: 'Kategori' })).toBeTruthy()
+    expect(merker()[0]).toBe('Alle')
+    expect(screen.getByRole('slider', { name: 'Kategori' }).getAttribute('aria-valuetext')).toBe('Alle')
+    // Ingen hake eller annet som bare står når valget står: bryteren har samme innhold uansett valg.
+    expect(container.querySelectorAll('.trinnbryter__symbol')).toHaveLength(4)
+  })
+
+  it('velger ingenting når den er slått av', () => {
+    const onVelg = vi.fn()
+    render(<Kategorivalg kategorier={STANDARDKATEGORIER} verdi="mote" onVelg={onVelg} disabled />)
+    trykkPaaValg('Sosialt')
+    fireEvent.change(screen.getByRole('slider', { name: 'Kategori' }), { target: { value: '2' } })
+    expect(onVelg).not.toHaveBeenCalled()
   })
 })
 
@@ -288,5 +233,63 @@ describe('Aktivitetsrad over flere dager', () => {
     const f = forekomst({ fra: null, til: null })
     expect(tidstekst(f)).toBe('Hele dagen')
     expect(tidstekst(f, '2026-12-10')).toMatch(/, hele dagen$/)
+  })
+})
+
+describe('periodene i fanen (#793)', () => {
+  const I_DAG = '2026-12-09' // en onsdag i uke 50
+
+  it('viser uka fra mandag, fire uker fra uka og resten av året fra i dag', () => {
+    expect(aktivitetsperiode('uke', I_DAG, I_DAG)).toMatchObject({ fra: '2026-12-07', til: '2026-12-13', tittel: 'Uke 50' })
+    expect(aktivitetsperiode('fireuker', I_DAG, I_DAG)).toMatchObject({ fra: '2026-12-07', til: '2027-01-03', tittel: 'Uke 50–53' })
+    expect(aktivitetsperiode('ar', I_DAG, I_DAG)).toMatchObject({ fra: I_DAG, til: '2026-12-31', tittel: 'Resten av 2026' })
+    // Et annet år står helt, også et som har vært.
+    expect(aktivitetsperiode('ar', '2027-01-01', I_DAG)).toMatchObject({ fra: '2027-01-01', til: '2027-12-31', tittel: '2027' })
+    expect(aktivitetsperiode('ar', '2025-01-01', I_DAG)).toMatchObject({ fra: '2025-01-01', til: '2025-12-31', tittel: '2025' })
+    expect(aktivitetsperiode('fireuker', I_DAG, I_DAG).under).toMatch(/2026–.*2027$/)
+  })
+
+  it('blar en uke, fire uker eller til årets første dag, og tilbake til inneværende år fra i dag', () => {
+    expect(blaAktiviteter('uke', I_DAG, 1)).toBe('2026-12-16')
+    expect(blaAktiviteter('fireuker', I_DAG, -1)).toBe('2026-11-11')
+    const neste = blaAktiviteter('ar', I_DAG, 1)
+    expect(neste).toBe('2027-01-01')
+    const tilbake = blaAktiviteter('ar', neste, -1)
+    expect(aktivitetsperiode('ar', tilbake, I_DAG).fra).toBe(I_DAG)
+    expect(blaAktiviteter('ar', I_DAG, -1)).toBe('2025-01-01')
+  })
+
+  it('grupperer på uke og dag, med en aktivitet over flere dager hver dag i perioden', () => {
+    const lang = forekomst({ id: 'lang', dato: '2026-12-12', sluttdato: '2026-12-15', fra: null, til: null })
+    const kort = forekomst({ id: 'kort', dato: '2026-12-14', sluttdato: '2026-12-14' })
+    const tidlig = forekomst({ id: 'tidlig', dato: '2026-12-14', sluttdato: '2026-12-14', fra: 7 * 60, til: 8 * 60 })
+    const uker = perUkeOgDag([kort, lang, tidlig], '2026-12-13', '2026-12-14')
+    // Fra og med perioden: den lange står fra søndag 13. (startet før), og ikke etter perioden.
+    expect(uker.map(([uke, dager]) => [uke, dager.map((d) => [d.dag, d.forekomster.map((f) => f.id)])])).toEqual([
+      ['2026-12-07', [['2026-12-13', ['lang']]]],
+      ['2026-12-14', [['2026-12-14', ['lang', 'tidlig', 'kort']]]],
+    ])
+  })
+
+  it('skriver tiden foran kortet: start og slutt under hverandre, eller én linje', () => {
+    expect(tidslinjer(forekomst(), '2026-12-10')).toEqual(['09:00', '10:00'])
+    expect(tidslinjer(forekomst({ fra: null, til: null }), '2026-12-10')).toEqual(['Hele dagen'])
+    const over = forekomst({ dato: '2026-12-10', sluttdato: '2026-12-12', fra: 9 * 60, til: 15 * 60 })
+    expect(tidslinjer(over, '2026-12-10')).toEqual(['Fra 09:00'])
+    expect(tidslinjer(over, '2026-12-11')).toEqual(['Hele dagen'])
+    expect(tidslinjer(over, '2026-12-12')).toEqual(['Til 15:00'])
+  })
+
+  it('setter tiden til venstre for kortet, og i knappen bare for skjermleseren', () => {
+    const { container } = render(
+      <ul>
+        <Aktivitetsrad forekomst={forekomst()} dag="2026-12-10" tidForan onApne={() => {}} />
+      </ul>,
+    )
+    const klokke = container.querySelector('.aktivitetstid__klokke')!
+    expect(klokke.getAttribute('aria-hidden')).toBe('true')
+    expect(klokke.textContent).toBe('09:0010:00')
+    expect(container.querySelector('.aktivitetsrad__tid')).toBeNull()
+    expect(screen.getByRole('button', { name: /Fagmøte/ }).querySelector('.kun-skjermleser')!.textContent).toBe('09:00–10:00')
   })
 })
