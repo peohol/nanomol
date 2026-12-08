@@ -49,6 +49,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import {
   FINGERAVTRYKK_SQL,
+  MIDLERTIDIG_ROLLE,
   VERSJONSTABELLER,
   avvik,
   finnesSql,
@@ -105,10 +106,30 @@ export { Endret, Stopp }
 /** Valgene alle psql-kallene får: stopp ved første feil, og SQLSTATE i feilene (`databasefeil`). */
 const PSQL = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose'] as const
 
+/**
+ * Rollen en midlertidig innloggingsrolle (`cli_login_<rolle>`, prosjekt.ts)
+ * arbeider som, eller `null` for andre brukere. Innloggingsrollen arver ikke
+ * rettighetene til rollen (`noinherit`), så hver økt må gå over til den
+ * (`set role`), slik Supabase-CLI-en selv gjør.
+ */
+export function arbeidsrolle(dbUrl: string): string | null {
+  const bruker = decodeURIComponent(new URL(dbUrl).username).replace(/\.[^.]*$/, '')
+  const rolle = new RegExp(MIDLERTIDIG_ROLLE).test(bruker) ? bruker.replace(new RegExp(MIDLERTIDIG_ROLLE), '') : null
+  if (rolle !== null && !/^[a-z_][a-z0-9_]*$/.test(rolle)) throw new Stopp(`Ukjent innloggingsrolle: ${bruker}`)
+  return rolle
+}
+
+/** SQL-en som går over til arbeidsrollen, først i hver økt; tom uten en. */
+export function tilArbeidsrollen(dbUrl: string): string {
+  const rolle = arbeidsrolle(dbUrl)
+  return rolle ? `set role ${rolle};\n` : ''
+}
+
 function psql(dbUrl: string, argumenter: string[]): string {
+  const rolle = tilArbeidsrollen(dbUrl)
   return medInnloggingNa(() => {
     try {
-      return execFileSync('psql', [...PSQL, '--dbname', dbUrl, ...argumenter], {
+      return execFileSync('psql', [...PSQL, '--dbname', dbUrl, ...(rolle ? ['-c', rolle] : []), ...argumenter], {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
         maxBuffer: 256 * 1024 * 1024,
@@ -189,7 +210,7 @@ function holdEttOyeblikksbilde(dbUrl: string): Promise<Oyeblikksbilde> {
     // `close`, ikke `exit`: da er hele stderr lest.
     p.once('close', () => avvis(databasefeil('psql (øyeblikksbildet)', feil)))
     p.stdin.on('error', () => undefined)
-    p.stdin.write('begin isolation level repeatable read read only;\nselect pg_export_snapshot();\n')
+    p.stdin.write(`${tilArbeidsrollen(dbUrl)}begin isolation level repeatable read read only;\nselect pg_export_snapshot();\n`)
   })
 }
 
@@ -219,15 +240,38 @@ export function utenSkrivetilgang(dbUrl: string): string[] {
 
 /**
  * Skriptet Supabase-CLI-en ville kjørt for `db dump` med valgene (`--dry-run`),
- * med `--snapshot` lagt til hver `pg_dump`, så CLI-en fortsatt avgjør hva som
- * tas med og hvordan det skrives, men alt leses i det samme øyeblikksbildet.
+ * med arbeidsrollen ({@link medArbeidsrolle}), så CLI-en fortsatt avgjør hva
+ * som tas med og hvordan det skrives.
  */
-export function dumpskript(dbUrl: string, bilde: string, valg: readonly string[]): string {
+export function cliDumpskript(dbUrl: string, valg: readonly string[]): string {
   const skript = execFileSync('npx', [...SUPABASE_CLI, 'db', 'dump', '--db-url', dbUrl, '--dry-run', ...valg], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   })
-  return medOyeblikksbilde(skript, bilde)
+  return medArbeidsrolle(skript, arbeidsrolle(dbUrl))
+}
+
+/** {@link cliDumpskript} med `--snapshot` på hver `pg_dump`, så alt leses i det samme øyeblikksbildet. */
+export const dumpskript = (dbUrl: string, bilde: string, valg: readonly string[]): string => medOyeblikksbilde(cliDumpskript(dbUrl, valg), bilde)
+
+/**
+ * Hver `pg_dump` og `pg_dumpall` i et dumpskript arbeider som `rolle`. CLI-en
+ * setter `--role "postgres"`, som en skrivebeskyttet innloggingsrolle ikke kan
+ * gå over til; den byttes ut. Uten rolle er skriptet uendret.
+ */
+export function medArbeidsrolle(skript: string, rolle: string | null): string {
+  if (!rolle) return skript
+  let antall = 0
+  const ut = skript
+    .replace(/^[ \t]*--role[ \t]+("[^"]*"|\S+)[ \t]*\\\n/gm, '')
+    .replace(/^(pg_dump(?:all)?) \\$/gm, (linje) => {
+      antall++
+      return `${linje}\n    --role "${rolle}" \\`
+    })
+  if (!antall) throw new Stopp('Fant ingen pg_dump i skriptet fra Supabase-CLI-en; den kan ha endret seg.')
+  // En --role skrevet på en annen måte ville stått igjen og gjelde i stedet.
+  if ((ut.match(/--role\b/g) ?? []).length !== antall) throw new Stopp('Dumpskriptet fra Supabase-CLI-en setter rollen på en ukjent måte; den kan ha endret seg.')
+  return ut
 }
 
 /** `--snapshot` på hver `pg_dump` i et dumpskript; stopper hvis skriptet ikke har noen. */
@@ -280,7 +324,7 @@ function skrivInn(p: ChildProcess, tekst: string): void {
 export async function kjorPsqlskript(dbUrl: string, skript: string, navn: string): Promise<void> {
   const p = spawn('psql', [...PSQL, '--dbname', dbUrl], { stdio: ['pipe', 'ignore', 'pipe'] })
   const venter = ferdig(p, navn, { database: true })
-  skrivInn(p, skript)
+  skrivInn(p, tilArbeidsrollen(dbUrl) + skript)
   await venter
 }
 
@@ -682,7 +726,7 @@ async function taEttForsok(valg: TaValg, forsok: number): Promise<Omit<Kopi, 'fo
     // Rollefila tas med som dokumentasjon; den kjøres ikke ved gjenoppretting (se gjenopprett()).
     // Skriptet CLI-en ville kjørt, kjørt her som de andre, så det ikke trengs et eget bilde; rollene er ikke i øyeblikksbildet.
     await kjorDumpskript(
-      execFileSync('npx', [...SUPABASE_CLI, 'db', 'dump', '--db-url', valg.dbUrl, '--dry-run', '--role-only'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }),
+      cliDumpskript(valg.dbUrl, ['--role-only']),
       join(mappe, 'roller.sql'),
     )
     await dump('struktur.sql')

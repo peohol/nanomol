@@ -1,0 +1,14 @@
+{
+  "id": "20261208-085325-c63d67",
+  "semver": "patch",
+  "opprettet": "2026-12-08T08:53:25Z",
+  "sammendrag": "Sikkerhetskopien leser databasen med rettighetene den har fått",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Sikkerhetskopien logger inn med en midlertidig rolle som må gå over til lesetilgangen sin før den leser. Nå gjør den det, slik Supabase selv gjør."
+  ],
+  "utenVarsel": true
+}
