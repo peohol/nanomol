@@ -1,20 +1,21 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T08:19:19.060Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T08:33:22.505Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 82 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 31 · Blokkert: 3 · Utenfor køen: 1
+Klar: 82 · Venter på godkjenning: 2 · Publisert: 31 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **lerkanidipin** (lerkanidipin-0115), frist 2026-12-08T11:11:50.123Z: Grenen åpnet
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
 - **amlodipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
+- **lerkanidipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
-- **atenolol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.
+- **atenolol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 

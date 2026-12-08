@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T08:19:19.060Z",
+  "oppdatert_kl": "2026-12-08T08:33:22.505Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 115,
   "stoffer": {
@@ -536,8 +536,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T08:19:19.060Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.",
+          "kl": "2026-12-08T08:33:22.505Z",
           "kilde": "system"
         }
       ],
@@ -5368,7 +5368,7 @@
     "lerkanidipin": {
       "stoff": "lerkanidipin",
       "navn": "Lerkanidipin",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -5383,20 +5383,7 @@
         "referanser": 6,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "lerkanidipin-0115",
-        "okt": "kurateringsko/okt/20261208-032854",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T06:42:32.968Z",
-        "fornyet_kl": "2026-12-08T08:11:50.123Z",
-        "frist_kl": "2026-12-08T11:11:50.123Z",
-        "fase": "Grenen åpnet",
-        "jobbgren": "kuratorjobb/lerkanidipin-0115",
-        "kurateringsgren": "kuratering/lerkanidipin-0115",
-        "pr": null,
-        "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -5407,8 +5394,8 @@
         "oppgave": "lerkanidipin-0115",
         "okt": "kurateringsko/okt/20261208-032854",
         "startet_kl": "2026-12-08T06:42:32.968Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T08:33:22.505Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -5448,9 +5435,33 @@
           "hendelse": "fornyet",
           "oppgave": "lerkanidipin-0115",
           "okt": "kurateringsko/okt/20261208-032854"
+        },
+        {
+          "kl": "2026-12-08T08:33:22.505Z",
+          "hendelse": "fullfort",
+          "oppgave": "lerkanidipin-0115",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Kurateringsgrenen 4895ad88-39fb-4a88-8aa7-b844e0022f80, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-08T08:33:22.505Z",
+          "hendelse": "gren_klar",
+          "oppgave": "lerkanidipin-0115",
+          "melding": "Grenen: klar, revisjon 13, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
+        "oppgave": "lerkanidipin-0115",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/lerkanidipin-0115",
+        "registrert_kl": "2026-12-08T08:33:22.505Z",
+        "status": "klar",
+        "revisjon": 13,
+        "kontrollrunde": 1
+      }
     },
     "levetiracetam": {
       "stoff": "levetiracetam",
@@ -9849,6 +9860,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "fullfort-lerk-1",
         "forny-lerk-0810",
         "fullfort-3",
         "forny-lerk-1",
@@ -9879,48 +9891,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-lerk-0810",
-        "sha256": "3276f32680f0a4623afd56e05f8162cab9081b3bf9d9dca931a80f8543d1ad16",
+        "id": "fullfort-lerk-1",
+        "sha256": "39e8b2a8c53745c4e1b8e2aefb2a85cc065ec9f4f4c54e069f496c6d0d4c223c",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-lerk-0810",
-          "foresporsel_sha256": "3276f32680f0a4623afd56e05f8162cab9081b3bf9d9dca931a80f8543d1ad16",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-lerk-1",
+          "foresporsel_sha256": "39e8b2a8c53745c4e1b8e2aefb2a85cc065ec9f4f4c54e069f496c6d0d4c223c",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av lerkanidipin varer til 2026-12-08T11:11:50.123Z.",
-          "behandlet_kl": "2026-12-08T08:11:50.123Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48017257122",
-          "oppgave": {
-            "oppgave": "lerkanidipin-0115",
-            "stoff": "lerkanidipin",
-            "navn": "Lerkanidipin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T11:11:50.123Z",
-            "jobbgren": "kuratorjobb/lerkanidipin-0115",
-            "kurateringsgren": "kuratering/lerkanidipin-0115",
-            "pr": null,
-            "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 6,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "lerkanidipin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-08T08:33:22.505Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48020622403"
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T08:11:50.123Z"
+      "sist_brukt_kl": "2026-12-08T08:33:22.505Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
