@@ -20,6 +20,15 @@ export const SERVERENDEPUNKTER: Record<string, { kilde: string; innebygd?: boole
   sikkerhetskopi: { kilde: 'src/drift/sikkerhetskopi/stockholm.ts', innebygd: true },
 }
 
+/**
+ * Topp på hver fil i det innebygde bygget: en ekte `require`. CommonJS-kode som
+ * kaller `require()` inne i try/catch (som undici for `node:http2`), blir stående
+ * som et bart kall, og uten denne ville det stille falle tilbake (HTTP/2 av, med
+ * feil ved første kall). `scripts/kontroller-serverbygg.mjs` krever den.
+ */
+export const REQUIRE_TOPP =
+  "import { createRequire as __serverbyggRequire } from 'node:module'; const require = __serverbyggRequire(import.meta.url);"
+
 export default defineConfig(({ mode }) => {
   const innebygd = mode === 'innebygd'
   const input = Object.fromEntries(
@@ -41,7 +50,11 @@ export default defineConfig(({ mode }) => {
       sourcemap: true,
       rollupOptions: {
         input,
-        output: { entryFileNames: '[name].mjs', chunkFileNames: innebygd ? 'innebygd/[name]-[hash].mjs' : '[name]-[hash].mjs' },
+        output: {
+          entryFileNames: '[name].mjs',
+          chunkFileNames: innebygd ? 'innebygd/[name]-[hash].mjs' : '[name]-[hash].mjs',
+          banner: innebygd ? REQUIRE_TOPP : undefined,
+        },
       },
     },
   }
