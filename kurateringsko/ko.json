@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T12:21:06.720Z",
+  "oppdatert_kl": "2026-12-08T12:29:22.608Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 119,
   "stoffer": {
@@ -6376,7 +6376,7 @@
     "metoprolol": {
       "stoff": "metoprolol",
       "navn": "Metoprolol",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -6391,20 +6391,7 @@
         "referanser": 6,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "metoprolol-0119",
-        "okt": "kurateringsko/okt/20261208-032854",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T10:31:14.026Z",
-        "fornyet_kl": "2026-12-08T12:21:06.720Z",
-        "frist_kl": "2026-12-08T15:21:06.720Z",
-        "fase": "Alle seksjonene skrevet og rettet (revisjon 11); skriver dekningsmatrise, evidensjournal, selvtest og rapport",
-        "jobbgren": "kuratorjobb/metoprolol-0119",
-        "kurateringsgren": "kuratering/metoprolol-0119",
-        "pr": null,
-        "gren": "31930286-2ea2-45fb-8686-a44190823681",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -6415,8 +6402,8 @@
         "oppgave": "metoprolol-0119",
         "okt": "kurateringsko/okt/20261208-032854",
         "startet_kl": "2026-12-08T10:31:14.026Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T12:29:22.608Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -6472,9 +6459,33 @@
           "oppgave": "metoprolol-0119",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Alle seksjonene skrevet og rettet (revisjon 11); skriver dekningsmatrise, evidensjournal, selvtest og rapport"
+        },
+        {
+          "kl": "2026-12-08T12:29:22.608Z",
+          "hendelse": "fullfort",
+          "oppgave": "metoprolol-0119",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Kurateringsgrenen 31930286-2ea2-45fb-8686-a44190823681, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-08T12:29:22.608Z",
+          "hendelse": "gren_klar",
+          "oppgave": "metoprolol-0119",
+          "melding": "Grenen: klar, revisjon 13, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "31930286-2ea2-45fb-8686-a44190823681",
+        "oppgave": "metoprolol-0119",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/metoprolol-0119",
+        "registrert_kl": "2026-12-08T12:29:22.608Z",
+        "status": "klar",
+        "revisjon": 13,
+        "kontrollrunde": 1
+      }
     },
     "metylfenidat": {
       "stoff": "metylfenidat",
@@ -10048,6 +10059,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "fullfort-met-1228",
         "forny-met-1240",
         "forny-met-1150",
         "forny-met-1130",
@@ -10093,48 +10105,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-met-1240",
-        "sha256": "f03b327472f7cc0d1fb542eb9d96b29ae1b47cc28f35f7100635e2b445b78143",
+        "id": "fullfort-met-1228",
+        "sha256": "c5a936c64643a26b17a125378533912ea05d5734a7645417db6da12e22e27673",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-met-1240",
-          "foresporsel_sha256": "f03b327472f7cc0d1fb542eb9d96b29ae1b47cc28f35f7100635e2b445b78143",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-met-1228",
+          "foresporsel_sha256": "c5a936c64643a26b17a125378533912ea05d5734a7645417db6da12e22e27673",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av metoprolol varer til 2026-12-08T15:21:06.720Z.",
-          "behandlet_kl": "2026-12-08T12:21:06.720Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48058673348",
-          "oppgave": {
-            "oppgave": "metoprolol-0119",
-            "stoff": "metoprolol",
-            "navn": "Metoprolol",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T15:21:06.720Z",
-            "jobbgren": "kuratorjobb/metoprolol-0119",
-            "kurateringsgren": "kuratering/metoprolol-0119",
-            "pr": null,
-            "gren": "31930286-2ea2-45fb-8686-a44190823681",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 6,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "metoprolol er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-08T12:29:22.608Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48060080942"
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T12:21:06.720Z"
+      "sist_brukt_kl": "2026-12-08T12:29:22.608Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
