@@ -8,7 +8,8 @@
   ],
   "omfang": "Minimalt omfang",
   "punkter": [
-    "Ingen endring i appen. Instruksen for kurateringskøen sa at det bare går én kuratering om gangen, etter at køen selv fikk tre. Den sier nå det samme som køen gjør: inntil tre kurateringer samtidig, og bare så mange at flyten mot kontrolløren ikke blir skadelidende."
+    "Instruksen for kurateringskøen sa at det bare går én kuratering om gangen, etter at køen selv fikk tre. Den sier nå det samme som køen gjør: inntil tre kurateringer samtidig, og bare så mange at flyten mot kontrolløren ikke blir skadelidende.",
+    "Oversikten køen skriver (`kurateringsko/neste.json`) oppgir nå grensen `maks_aktive`, slik at den som leser instruksen kan se tallet `aktive` måles mot i samme fil."
   ],
   "utenVarsel": true
 }
