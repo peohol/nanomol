@@ -1,16 +1,17 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T22:36:44.952Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T22:38:05.134Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 76 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 36 · Blokkert: 4 · Utenfor køen: 1
+Klar: 76 · Venter på godkjenning: 2 · Publisert: 36 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **lerkanidipin** (lerkanidipin-0126), frist 2026-12-09T01:36:44.952Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
 - **bisoprolol**: kurateringsgren i Nanomol (klar), venter på godkjenning
+- **lerkanidipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 

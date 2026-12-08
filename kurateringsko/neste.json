@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T22:36:44.952Z",
+  "oppdatert_kl": "2026-12-08T22:38:05.134Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 76,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 1,
+    "venter_godkjenning": 2,
     "sammenslatt": 0,
     "publisert": 36,
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "lerkanidipin",
-      "oppgave": "lerkanidipin-0126",
-      "okt": "kurateringsko/okt/20261208-203319",
-      "frist_kl": "2026-12-09T01:36:44.952Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -158,6 +150,12 @@
       "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
+    },
+    {
+      "stoff": "lerkanidipin",
+      "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
     }
   ],
   "blokkert": [
@@ -178,7 +176,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T22:36:44.952Z",
+          "kl": "2026-12-08T22:38:05.134Z",
           "kilde": "system"
         }
       ]
