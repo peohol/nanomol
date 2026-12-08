@@ -1,23 +1,24 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T00:39:31.369Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T01:32:39.813Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 84 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 28 · Blokkert: 4 · Utenfor køen: 1
+Klar: 84 · Venter på godkjenning: 2 · Publisert: 28 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **diltiazem** (diltiazem-0105), frist 2026-12-08T03:39:31.369Z: blindt kildesoek
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
 - **atenolol**: kurateringsgren i Nanomol (klar), venter på godkjenning
+- **diltiazem**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
 - **amlodipin**: Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
-- **telmisartan**: Kurateringsgrenen ble forkastet uten å bli publisert. Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.
+- **telmisartan**: Kurateringsgrenen ble forkastet uten å bli publisert.
 
 ## Køen
 

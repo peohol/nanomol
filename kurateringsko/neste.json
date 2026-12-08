@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T00:39:31.369Z",
+  "oppdatert_kl": "2026-12-08T01:32:39.813Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 84,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 1,
+    "venter_godkjenning": 2,
     "sammenslatt": 0,
     "publisert": 28,
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "diltiazem",
-      "oppgave": "diltiazem-0105",
-      "okt": "kurateringsko/okt/20261207-205300",
-      "frist_kl": "2026-12-08T03:39:31.369Z",
-      "fase": "blindt kildesoek"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -159,6 +151,12 @@
       "gren": "b08d1edc-f797-4430-9705-3d1287b7731b",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
+    },
+    {
+      "stoff": "diltiazem",
+      "gren": "94544cd3-fd83-428b-a092-c2f90ca8e177",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
     }
   ],
   "blokkert": [
@@ -203,12 +201,6 @@
           "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
           "kl": "2026-12-07T21:30:29.552Z",
           "kilde": "ko"
-        },
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-08T00:39:31.369Z",
-          "kilde": "system"
         }
       ]
     }

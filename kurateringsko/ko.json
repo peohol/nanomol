@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T00:39:31.369Z",
+  "oppdatert_kl": "2026-12-08T01:32:39.813Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 105,
   "stoffer": {
@@ -538,6 +538,12 @@
           "hendelse": "gren_klar",
           "oppgave": "atenolol-0103",
           "melding": "Grenen: klar, revisjon 14, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-08T01:32:39.813Z",
+          "hendelse": "gren_klar",
+          "oppgave": "atenolol-0103",
+          "melding": "Grenen: klar, revisjon 20, kontrollrunde 2."
         }
       ],
       "appgren": {
@@ -549,8 +555,8 @@
         "jobbgren": "kuratorjobb/atenolol-0103",
         "registrert_kl": "2026-12-08T00:14:58.215Z",
         "status": "klar",
-        "revisjon": 14,
-        "kontrollrunde": 1
+        "revisjon": 20,
+        "kontrollrunde": 2
       }
     },
     "atomoksetin": {
@@ -1598,7 +1604,7 @@
     "diltiazem": {
       "stoff": "diltiazem",
       "navn": "Diltiazem",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -1613,20 +1619,7 @@
         "referanser": 8,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "diltiazem-0105",
-        "okt": "kurateringsko/okt/20261207-205300",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T00:33:50.227Z",
-        "fornyet_kl": "2026-12-08T00:39:31.369Z",
-        "frist_kl": "2026-12-08T03:39:31.369Z",
-        "fase": "blindt kildesoek",
-        "jobbgren": "kuratorjobb/diltiazem-0105",
-        "kurateringsgren": "kuratering/diltiazem-0105",
-        "pr": null,
-        "gren": "94544cd3-fd83-428b-a092-c2f90ca8e177",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -1637,8 +1630,8 @@
         "oppgave": "diltiazem-0105",
         "okt": "kurateringsko/okt/20261207-205300",
         "startet_kl": "2026-12-08T00:33:50.227Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T01:32:39.813Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -1666,9 +1659,33 @@
           "oppgave": "diltiazem-0105",
           "okt": "kurateringsko/okt/20261207-205300",
           "melding": "blindt kildesoek"
+        },
+        {
+          "kl": "2026-12-08T01:32:39.813Z",
+          "hendelse": "fullfort",
+          "oppgave": "diltiazem-0105",
+          "okt": "kurateringsko/okt/20261207-205300",
+          "melding": "Kurateringsgrenen 94544cd3-fd83-428b-a092-c2f90ca8e177, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-08T01:32:39.813Z",
+          "hendelse": "gren_klar",
+          "oppgave": "diltiazem-0105",
+          "melding": "Grenen: klar, revisjon 7, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "94544cd3-fd83-428b-a092-c2f90ca8e177",
+        "oppgave": "diltiazem-0105",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/diltiazem-0105",
+        "registrert_kl": "2026-12-08T01:32:39.813Z",
+        "status": "klar",
+        "revisjon": 7,
+        "kontrollrunde": 1
+      }
     },
     "doksazosin": {
       "stoff": "doksazosin",
@@ -7220,12 +7237,6 @@
           "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
           "kl": "2026-12-07T21:30:29.552Z",
           "kilde": "ko"
-        },
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-08T00:39:31.369Z",
-          "kilde": "system"
         }
       ],
       "sist_kuratert": null,
@@ -9310,6 +9321,7 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "fullfort-18",
         "forny-17",
         "reserver-16",
         "blokkert-15",
@@ -9328,48 +9340,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-17",
-        "sha256": "b8f9e5bd020d092476c46c0327c0c04c1cf953bcad63386c1f95f50a75498b56",
+        "id": "fullfort-18",
+        "sha256": "02168cccc1127d5f9a8a33da6f2316eb0ae57248430914756041818157eb1609",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-17",
-          "foresporsel_sha256": "b8f9e5bd020d092476c46c0327c0c04c1cf953bcad63386c1f95f50a75498b56",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-18",
+          "foresporsel_sha256": "02168cccc1127d5f9a8a33da6f2316eb0ae57248430914756041818157eb1609",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av diltiazem varer til 2026-12-08T03:39:31.369Z.",
-          "behandlet_kl": "2026-12-08T00:39:31.369Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47955660646",
-          "oppgave": {
-            "oppgave": "diltiazem-0105",
-            "stoff": "diltiazem",
-            "navn": "Diltiazem",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T03:39:31.369Z",
-            "jobbgren": "kuratorjobb/diltiazem-0105",
-            "kurateringsgren": "kuratering/diltiazem-0105",
-            "pr": null,
-            "gren": "94544cd3-fd83-428b-a092-c2f90ca8e177",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 8,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "diltiazem er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-08T01:32:39.813Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47963383115"
         }
       },
       "besvart_commit": "faca1788508a3c2fade69f1116b2e0e77f01de39",
-      "sist_brukt_kl": "2026-12-08T00:39:31.369Z"
+      "sist_brukt_kl": "2026-12-08T01:32:39.813Z"
     }
   }
 }
