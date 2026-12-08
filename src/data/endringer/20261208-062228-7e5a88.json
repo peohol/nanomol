@@ -1,0 +1,14 @@
+{
+  "id": "20261208-062228-7e5a88",
+  "semver": "patch",
+  "opprettet": "2026-12-08T06:22:28Z",
+  "sammendrag": "Maskinen for sikkerhetskopien finner koden og melder når den er ferdig",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Prøvekjøringen uten ekte data viste at maskinen i Stockholm lette etter koden i feil mappe, og at den ikke meldte fra når jobben var ferdig. Begge deler er rettet."
+  ]
+}
