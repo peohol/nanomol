@@ -11,7 +11,10 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { VARSELFORMAL } from '../enhetsvarsler/formal'
+import { delAvAppen } from '@delt/enhetsvarsel'
 import { navneliste } from '@delt/oppramsing'
+import { kortnavn } from '@delt/profil'
+import { kanoniskAdresse, lesRute } from '../domain/rute'
 import { avsluttMedlemskap, byggPersongalleri, leggInnTestdata, opprettMedlem, type Person, type Persongalleri, type Testdata } from './hjelp/persongalleri'
 import { nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
 import { nyttAbonnement } from './hjelp/webpush'
@@ -173,15 +176,26 @@ describe('varselet', () => {
     )
   })
 
-  it('bruker fullt navn når to har samme fornavn', async () => {
+  it('skiller to med samme fornavn som chatten gjør', async () => {
     await slaPa('vanligA')
     await kommenter('redaktorRessursA', data.fagsidetraad)
     await kommenter('adminA', data.fagsidetraad)
-    // Ada (forfatteren) er mottakeren; den andre Ada står med fullt navn bare når to i lista heter det samme.
+    // Ada (forfatteren) er mottakeren; den andre Ada skilles bare når to i lista heter det samme.
     expect((await varslene('vanligA'))[0]!.tekst).toBe(`Bo og Ada${SLUTT}`)
     await db.query('update public.profiles set first_name = $2 where id = $1', [id('adminA'), 'Ada'])
     await kommenter('adminA', data.fagsidetraad)
-    expect((await varslene('vanligA'))[0]!.tekst).toBe(`Ada adminA og Ada redaktorRessursA${SLUTT}`)
+    // Etternavnene i persongalleriet er «adminA» og «redaktorRessursA».
+    expect((await varslene('vanligA'))[0]!.tekst).toBe(`Ada A og Ada R${SLUTT}`)
+  })
+
+  it('åpner forsiden når enheten bare kan vise delen av appen', () => {
+    const sti = `#/diskusjon/${data.fagsidetraad}/${data.fagsidetraad}`
+    expect(delAvAppen(sti)).toBe('#/diskusjon')
+    for (const del of ['#/diskusjon', '#/diskusjon/', '#/ide', '#/IDE']) {
+      expect(lesRute(del).side, del).toBe('forside')
+      expect(kanoniskAdresse(del), del).toBe('#/')
+    }
+    expect(lesRute('#/diskusjonene').side).toBe('ukjent')
   })
 })
 
@@ -266,6 +280,36 @@ describe('kontrollen rett før utsending', () => {
       [id('vanligA')],
     )
     expect(etter.rows).toEqual([{ ok: false }])
+  })
+})
+
+describe('navnene', () => {
+  it('er de samme korte navnene som i chatten', async () => {
+    const personer: [Person, string, string][] = [
+      ['vanligA', 'Ola', 'Nordmann'],
+      ['adminA', 'ola ', 'Aas'],
+      ['dobbeltAB', 'Kari', 'Berg'],
+      ['systemarkitekt', 'Kari', 'Bakke'],
+      ['redaktorNasjonal', 'Per', ''],
+      ['redaktorRessursA', 'Per', 'Holm'],
+      ['adminB', '', 'Uten Fornavn'],
+      ['vanligB', '', ''],
+    ]
+    for (const [p, fornavn, etternavn] of personer) {
+      await db.query('update public.profiles set first_name = $2, last_name = $3 where id = $1', [id(p), fornavn, etternavn])
+    }
+    const ider = personer.map(([p]) => id(p))
+    const { rows } = await db.query<{ id: string; first_name: string; last_name: string; username: string }>(
+      'select id, first_name, last_name, username from public.profiles where id = any($1)',
+      [ider],
+    )
+    const forventet = kortnavn(rows)
+    for (const utvalg of [ider, ider.slice(0, 2), ider.slice(2, 4), ider.slice(4)]) {
+      const svar = await db.query<{ n: string[] }>('select intern.varselnavn($1) as n', [utvalg])
+      const iUtvalg = kortnavn(rows.filter((r) => utvalg.includes(r.id)))
+      expect(svar.rows[0]!.n).toEqual(utvalg.map((i) => iUtvalg.get(i)))
+    }
+    expect(forventet.get(id('vanligA'))).toBe('Ola N')
   })
 })
 

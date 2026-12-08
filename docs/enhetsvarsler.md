@@ -270,12 +270,16 @@ for mottakere som har formålet på og minst én enhet.
   diskusjon du følger.» med navnene på dem som har kommentert siden
   mottakeren sist leste tråden, den siste først («Ada og Bo», «Ada, Bo og
   Cy», «Ada, Bo og 2 andre»; `intern.navneliste`, lik `navneliste` i `@delt/oppramsing`).
-  Navnet er fornavnet, fullt navn når to i lista har samme fornavn, og
-  brukernavnet når navnet mangler (`intern.varselnavn`). Aldri
-  kommentarteksten, trådens overskrift eller siden.
+  Navnene er de korte navnene fra chatten (`intern.varselnavn`, lik
+  `kortnavn` i `@delt/profil`): fornavnet, «Ola N» når to i lista har samme
+  fornavn, hele navnet når de også har samme forbokstav, og fullt navn eller
+  brukernavnet når fornavnet mangler. Aldri kommentarteksten, trådens
+  overskrift eller siden.
 - **Et trykk** åpner kommentaren (`#/diskusjon/<tråd>/<kommentar>`, som
   direktelenkene, [direktelenker.md](direktelenker.md)), med den samme
-  tilgangskontrollen som en lenke.
+  tilgangskontrollen som en lenke. Viser enheten den faste teksten, åpner
+  trykket bare `#/diskusjon`, og den adressen er forsiden (`lesRute`), med
+  det nye i trådene man følger.
 - **Kontrollen** (`intern.diskusjon_enhetsvarselkontroll`) slipper varselet
   gjennom bare når kommentaren står, mottakeren fortsatt har et ulest og
   ikke arkivert varsel om den i bjella i en kategori hen har valgt, og fortsatt
@@ -360,7 +364,8 @@ kommer bare der `personal.varselinnhold` tillater det etter avklaringen i
   (K-VAR-4), også at push-tjenesten avviser et avsluttet endepunkt.
 - `src/__tests__/diskusjonsvarsler.enhet.test.ts`: diskusjonene: formålet av
   som standard, ingenting uten valget og en enhet, teksten med navnene
-  (utbytting, flere, samme fornavn) uten kommentartekst og overskrift,
+  (utbytting, flere, samme fornavn som `kortnavn`) uten kommentartekst og overskrift,
+  forsiden for den nøytrale adressen,
   adressen og merket, ett varsel per tråd, valget for aktive tråder i
   bjella, ingen uten tilgang, og kontrollen (lest, slettet, avsluttet
   medlemskap, valget av), og at navnelista er lik appens.
