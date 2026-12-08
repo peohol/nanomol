@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T22:47:04.370Z",
+  "oppdatert_kl": "2026-12-08T23:05:50.132Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 128,
   "stoffer": {
@@ -851,11 +851,18 @@
     "bisoprolol": {
       "stoff": "bisoprolol",
       "navn": "Bisoprolol",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1395.3,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen bisoprolol-0125.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 22 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -867,9 +874,20 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "bisoprolol-0125",
+        "okt": "kurateringsko/okt/20261208-203319",
+        "avbrutt_kl": "2026-12-08T23:05:50.132Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 1.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/bisoprolol-0125",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
+        "kunnskapsgrense": "2026-12-08"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -925,20 +943,21 @@
           "hendelse": "gren_klar",
           "oppgave": "bisoprolol-0125",
           "melding": "Grenen: klar, revisjon 9, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-08T23:05:50.132Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "bisoprolol-0125",
+          "melding": "Grenen: tilbakemelding, revisjon 9, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-08T23:05:50.132Z",
+          "hendelse": "retting",
+          "oppgave": "bisoprolol-0125",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 1."
         }
       ],
-      "appgren": {
-        "id": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
-        "oppgave": "bisoprolol-0125",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-08",
-        "jobbgren": "kuratorjobb/bisoprolol-0125",
-        "registrert_kl": "2026-12-08T22:20:13.593Z",
-        "status": "klar",
-        "revisjon": 9,
-        "kontrollrunde": 1
-      }
+      "appgren": null
     },
     "brekspiprazol": {
       "stoff": "brekspiprazol",
@@ -6501,7 +6520,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T22:47:04.370Z",
+          "kl": "2026-12-08T23:05:50.132Z",
           "kilde": "system"
         }
       ],
@@ -10587,48 +10606,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-lab-1",
-        "sha256": "ab3c3f050386714c0f3d1fff6c54d194b093516df3d7f80cbfecd16707a25a9a",
+        "id": "",
+        "sha256": "e2e5a06b3ed445e38b77da409e359b7422bed21587b51cfc00937db511f5f2d2",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-lab-1",
-          "foresporsel_sha256": "ab3c3f050386714c0f3d1fff6c54d194b093516df3d7f80cbfecd16707a25a9a",
-          "handling": "forny",
-          "utfall": "ok",
-          "melding": "Reservasjonen av labetalol varer til 2026-12-09T01:47:04.370Z.",
-          "behandlet_kl": "2026-12-08T22:47:04.370Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48179992233",
-          "oppgave": {
-            "oppgave": "labetalol-0128",
-            "stoff": "labetalol",
-            "navn": "Labetalol",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-09T01:47:04.370Z",
-            "jobbgren": "kuratorjobb/labetalol-0128",
-            "kurateringsgren": "kuratering/labetalol-0128",
-            "pr": null,
-            "gren": "aa886920-12cc-4499-93f1-62a1f043880c",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 22,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": null,
+          "foresporsel_sha256": "e2e5a06b3ed445e38b77da409e359b7422bed21587b51cfc00937db511f5f2d2",
+          "handling": null,
+          "utfall": "avvist",
+          "melding": "Forespørselen kan ikke brukes: Forespørselen er ikke gyldig JSON.",
+          "behandlet_kl": "2026-12-08T23:05:50.132Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48183182239"
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-08T22:47:04.370Z"
+      "sist_brukt_kl": "2026-12-08T23:05:50.132Z"
     }
   }
 }
