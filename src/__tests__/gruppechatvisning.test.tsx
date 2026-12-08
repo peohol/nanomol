@@ -387,7 +387,7 @@ describe('tilstandene', () => {
 
   it('viser lasting, feil, frakobling og en tom chat', async () => {
     const { rerender } = render(<Gruppechat chat={lagTestchat({ status: 'laster' })} gruppe={GRUPPE} />)
-    expect(screen.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    expect(screen.getByRole('status').textContent).toBe('')
     expect(await screen.findByText('Henter meldingene …')).toBeTruthy()
     rerender(<Gruppechat chat={lagTestchat({ status: 'feil', feil: 'Gruppechatten er ikke slått på.' })} gruppe={GRUPPE} />)
     expect(screen.getByRole('alert').textContent).toBe('Gruppechatten er ikke slått på.')

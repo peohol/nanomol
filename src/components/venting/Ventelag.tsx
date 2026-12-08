@@ -20,7 +20,6 @@ export function Ventelag() {
       className="ventelag"
       data-synlig={synlig ? 'ja' : 'nei'}
       aria-label={tekst ?? 'Venter'}
-      aria-busy="true"
       // Laget lukkes bare når arbeidet er over, ikke med Escape. Nettleseren
       // lar ikke `cancel` stanses to ganger på rad, så tasten tas før den.
       onKeyDown={(e) => {

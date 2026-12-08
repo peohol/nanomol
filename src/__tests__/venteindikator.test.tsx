@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { KURVE, MODELL, RUTENETT, bevegelseCss, disposisjon, lagKurve, steadyState } from '../components/venting/kurve'
+import { Oppstart } from '../components/konto/Oppstart'
 import { Ventefelt } from '../components/venting/Ventefelt'
 import { VENT_FORSINKELSE_MS, Venteindikator } from '../components/venting/Venteindikator'
 import { Ventelag, useVentelag } from '../components/venting/Ventelag'
@@ -231,8 +232,9 @@ describe('Ventefelt', () => {
     vi.useFakeTimers()
     const { container, rerender } = render(<Ventefelt tekst="Henter preparatene …" />)
     const felt = container.querySelector('.ventefelt')!
-    expect(felt.getAttribute('aria-busy')).toBe('true')
+    // Et statusområde uten aria-busy, så teksten leses opp når den kommer.
     expect(felt.getAttribute('role')).toBe('status')
+    expect(felt.hasAttribute('aria-busy')).toBe(false)
     act(() => vi.advanceTimersByTime(VENT_FORSINKELSE_MS - 1))
     expect(container.querySelector('.vent')).toBeNull()
     expect(screen.queryByText('Henter preparatene …')).toBeNull()
@@ -241,6 +243,20 @@ describe('Ventefelt', () => {
     screen.getByText('Henter preparatene …')
     rerender(<></>)
     expect(container.querySelector('.ventefelt')).toBeNull()
+  })
+
+  it('står aldri i et område merket opptatt, så forklaringen leses opp', () => {
+    vi.useFakeTimers()
+    render(
+      <>
+        <Oppstart />
+        <Ventefelt tekst="Henter …" />
+      </>,
+    )
+    act(() => vi.advanceTimersByTime(VENT_FORSINKELSE_MS))
+    const felter = screen.getAllByRole('status')
+    expect(felter).toHaveLength(2)
+    for (const felt of felter) expect(felt.closest('[aria-busy="true"]')).toBeNull()
   })
 })
 
@@ -265,7 +281,7 @@ describe('ventelaget', () => {
     act(() => vi.advanceTimersByTime(VENT_FORSINKELSE_MS))
     expect(lag().getAttribute('data-synlig')).toBe('ja')
     expect(lag().querySelector('.vent')).not.toBeNull()
-    screen.getByText('Lagrer endringer …')
+    expect(screen.getByText('Lagrer endringer …').closest('[role="status"]')!.closest('[aria-busy="true"]')).toBeNull()
     await act(async () => {
       ferdig('ok')
       expect(await svar).toBe('ok')

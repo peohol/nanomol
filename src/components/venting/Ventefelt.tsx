@@ -7,8 +7,9 @@ import { VENT_FORSINKELSE_MS, Venteindikator, type Ventestorrelse } from './Vent
  * Resten av appen kan brukes som før (`docs/venteindikator.md`).
  *
  * Indikatoren og teksten kommer først etter {@link VENT_FORSINKELSE_MS}, så
- * det som hentes raskt, ikke blinker. Feltet melder seg som et statusområde
- * som er opptatt, og teksten leses opp når den kommer. Feltet forsvinner når
+ * det som hentes raskt, ikke blinker. Feltet er et statusområde, og teksten
+ * leses opp når den kommer. (Det merkes ikke `aria-busy`: da ville
+ * skjermleseren holdt opplesningen tilbake til feltet var borte.) Feltet forsvinner når
  * den som viser det, slutter å vise det, også ved feil.
  *
  * `storrelse="tekst"` legger indikatoren på linje foran teksten, til smale
@@ -29,7 +30,6 @@ export function Ventefelt({
       className={className ? `ventefelt ${className}` : 'ventefelt'}
       data-storrelse={storrelse}
       role="status"
-      aria-busy="true"
     >
       {synlig && (
         <>

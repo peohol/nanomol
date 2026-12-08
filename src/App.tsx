@@ -150,6 +150,7 @@ import { lagVerktoysperrelager } from './verktoy/sperrer'
 import { lagRegelvarsellager } from './verktoy/overvaking/regelvarsler'
 import { VerktoytilgangProvider, verktoyeneVisesFor } from './verktoy/synlighet'
 import { kalenderbytte, personalfagmiljo, synligRute, utenPersonal } from './personaltilgang'
+import { Oppstart } from './components/konto/Oppstart'
 
 // Åpnes appen på en slik side (en direkte lenke, eller siden som sto før en
 // oppdatering), hentes koden til den sammen med appen, ikke etter den.
@@ -215,7 +216,7 @@ export default function App() {
   // henter, ikke konkurrerer med rettighetene og katalogen når appen åpnes.
   const [kontoenVises, setKontoenVises] = useState(false)
   if (gjeldende && !kontoenVises) setKontoenVises(true)
-  if (!kontoenVises) return <div className="port" aria-busy="true" />
+  if (!kontoenVises) return <Oppstart />
   return (
     <Kontoflate rettigheter={rettigheter} oppdaterRettigheter={oppdaterRettigheter} arbeidskontekst={arbeidskontekst} grupper={grupper}>
       {(konto) =>
@@ -230,7 +231,7 @@ export default function App() {
             />
           </AnalyttkatalogKilde>
         ) : (
-          <div className="port" aria-busy="true" />
+          <Oppstart />
         )
       }
     </Kontoflate>

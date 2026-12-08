@@ -102,7 +102,7 @@ async function visApp() {
     </TipsLag>,
   )
   // Appen tegnes opp når analyttkatalogen er hentet.
-  await waitFor(() => expect(document.querySelector('.port[aria-busy]')).toBeNull())
+  await waitFor(() => expect(document.querySelector('.port[data-oppstart]')).toBeNull())
 }
 
 function menyen() {

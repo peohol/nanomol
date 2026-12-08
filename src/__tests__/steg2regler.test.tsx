@@ -111,7 +111,7 @@ async function tilSteg2(kode: string) {
       </ShortcutVisibilityProvider>
     </TipsLag>,
   )
-  await waitFor(() => expect(document.querySelector('.port[aria-busy]')).toBeNull())
+  await waitFor(() => expect(document.querySelector('.port[data-oppstart]')).toBeNull())
   await user.keyboard(kode.toLowerCase())
   // Står bare analytten igjen i søket, velger den seg selv. På en travel
   // testmaskin (CI) kan det skje før koden er skrevet ferdig (HBUP etter «hb»),

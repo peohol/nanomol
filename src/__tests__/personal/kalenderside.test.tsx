@@ -127,7 +127,7 @@ async function visApp(adresse: string) {
       </ShortcutVisibilityProvider>
     </TipsLag>,
   )
-  await waitFor(() => expect(document.querySelector('.port[aria-busy]')).toBeNull())
+  await waitFor(() => expect(document.querySelector('.port[data-oppstart]')).toBeNull())
 }
 
 /** Det en ukjent adresse viser: overskriften, tittelen og siden appen sier den står på. */

@@ -10,11 +10,11 @@ import { lastPaNytt, reserverNylasting } from '../../oppdatering/nylasting'
 import { senere } from '../../oppdatering/senere'
 import { Button } from '../Button'
 import { Temaknapp } from '../toppmeny/Temaknapp'
-import { Ventefelt } from '../venting/Ventefelt'
 import { Venteindikator } from '../venting/Venteindikator'
 import { Forstegangsoppsett, useOppsettMedPassord } from './Forstegangsoppsett'
 import { Innlogging } from './Innlogging'
 import { Logomerke } from './Logomerke'
+import { Oppstart } from './Oppstart'
 
 /**
  * Den kliniske appen, hentet først når noen faktisk er logget inn.
@@ -62,15 +62,6 @@ export function Port() {
   }
   if (tilgang === 'venter') return <Oppstart />
   return <Portskall viser={tilgang} />
-}
-
-/** Hele vinduet mens appen starter eller hentes: venteindikatoren midt på. */
-function Oppstart() {
-  return (
-    <div className="port" aria-busy="true">
-      <Ventefelt storrelse="stor" tekst="Laster inn …" />
-    </div>
-  )
 }
 
 type Portvisning = Exclude<Tilgang, 'app' | 'venter'>

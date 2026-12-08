@@ -41,7 +41,8 @@ appen som gjøres klar til en ny versjon (`Redigeringslinje`, `Historikkvindu`,
 - **Flere samtidig**: ventelaget står til alle er ferdige og viser den
   nyeste forklaringen.
 - **Tilgjengelighet**: figuren er pynt (`aria-hidden`); forklaringen står i et
-  statusområde (`role="status"`, `aria-busy`) og leses opp når den kommer.
+  statusområde (`role="status"`, uten `aria-busy`, som ville holdt
+  opplesningen tilbake) og leses opp når den kommer.
   Ventelaget er et modalt `<dialog>`: nettleseren gjør resten av appen
   utilgjengelig for mus, berøring, tastatur og skjermlesere, Escape lukker
   det ikke, og fokuset går tilbake dit det var. Med tvungne farger brukes

@@ -103,6 +103,7 @@ export const APNE_MODULER = new Map(
       'src/components/venting/Venteindikator.tsx',
       'src/components/venting/kurve.ts',
       'src/components/venting/Ventefelt.tsx',
+      'src/components/konto/Oppstart.tsx',
       'src/components/venting/Ventelag.tsx',
       'src/components/venting/ventelag.ts',
       'src/hooks/useForsinket.ts',

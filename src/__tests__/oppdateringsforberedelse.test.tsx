@@ -206,7 +206,7 @@ describe('når appen ikke lot seg hente ved oppstarten', () => {
     )
     await waitFor(() => expect(provPaNytt).toHaveBeenCalledWith(feil))
     expect(screen.queryByText('Fikk ikke hentet appen')).toBeNull()
-    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(container.querySelector('.port[data-oppstart]')).not.toBeNull()
   })
 
   it('viser kortet når den alt er lastet på nytt like før', async () => {
