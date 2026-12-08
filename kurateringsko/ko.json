@@ -1,7 +1,7 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T04:34:04.851Z",
-  "malt_kl": "2026-12-07T08:36:40.979Z",
+  "oppdatert_kl": "2026-12-08T04:49:08.494Z",
+  "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 108,
   "stoffer": {
     "alprazolam": {
@@ -20,7 +20,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -62,7 +62,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
@@ -103,7 +103,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
@@ -144,7 +144,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
@@ -180,7 +180,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -332,7 +332,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 62,
         "redaksjonelle_paneler": 13,
@@ -463,12 +463,12 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
-        "elementer": 21,
+        "elementer": 54,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 8,
-        "referanser": 5,
+        "paneler_med_innhold": 13,
+        "referanser": 8,
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
@@ -618,7 +618,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
@@ -654,12 +654,12 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
-        "elementer": 20,
+        "elementer": 37,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 8,
-        "referanser": 5,
+        "paneler_med_innhold": 13,
+        "referanser": 8,
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
@@ -796,7 +796,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 22,
         "redaksjonelle_paneler": 13,
@@ -832,7 +832,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -1056,7 +1056,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
@@ -1166,7 +1166,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -1207,7 +1207,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -1243,7 +1243,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -1478,7 +1478,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
@@ -1618,7 +1618,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
@@ -1661,7 +1661,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -1777,7 +1777,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 41,
         "redaksjonelle_paneler": 13,
@@ -1901,7 +1901,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 55,
         "redaksjonelle_paneler": 13,
@@ -2143,7 +2143,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
@@ -2179,13 +2179,13 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
-        "elementer": 22,
+        "elementer": 39,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 8,
-        "referanser": 5,
-        "elementer_uten_kilde": 4
+        "paneler_med_innhold": 12,
+        "referanser": 9,
+        "elementer_uten_kilde": 1
       },
       "reservasjon": null,
       "forsok": 0,
@@ -2364,7 +2364,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
@@ -2405,7 +2405,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 38,
         "redaksjonelle_paneler": 13,
@@ -2446,7 +2446,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
@@ -2482,7 +2482,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -2627,7 +2627,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -2663,7 +2663,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -2865,7 +2865,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
@@ -3106,7 +3106,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 61,
         "redaksjonelle_paneler": 13,
@@ -3147,7 +3147,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -3188,7 +3188,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
@@ -3217,14 +3217,21 @@
     "furosemid": {
       "stoff": "furosemid",
       "navn": "Furosemid",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1395.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen furosemid-0106.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 21 elementer har ingen kilde."
+        ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -3233,9 +3240,20 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "furosemid-0106",
+        "okt": "kurateringsko/okt/20261207-205300",
+        "avbrutt_kl": "2026-12-08T04:49:08.494Z",
+        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 2.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/furosemid-0106",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "63ec227a-d9fa-4f26-93e2-45c1ee70488f",
+        "kunnskapsgrense": "2026-12-08"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -3291,20 +3309,21 @@
           "hendelse": "gren_klar",
           "oppgave": "furosemid-0106",
           "melding": "Grenen: klar, revisjon 13, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T04:49:08.494Z",
+          "hendelse": "gren_tilbakemelding",
+          "oppgave": "furosemid-0106",
+          "melding": "Grenen: tilbakemelding, revisjon 13, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T04:49:08.494Z",
+          "hendelse": "retting",
+          "oppgave": "furosemid-0106",
+          "melding": "Kontrolløren har bedt om endringer i kontrollrunde 2."
         }
       ],
-      "appgren": {
-        "id": "63ec227a-d9fa-4f26-93e2-45c1ee70488f",
-        "oppgave": "furosemid-0106",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-08",
-        "jobbgren": "kuratorjobb/furosemid-0106",
-        "registrert_kl": "2026-12-08T03:08:00.605Z",
-        "status": "klar",
-        "revisjon": 13,
-        "kontrollrunde": 2
-      }
+      "appgren": null
     },
     "gabapentin": {
       "stoff": "gabapentin",
@@ -3321,7 +3340,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -3357,7 +3376,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -3549,7 +3568,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -3659,13 +3678,13 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
-        "elementer": 20,
+        "elementer": 43,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 8,
-        "referanser": 6,
-        "elementer_uten_kilde": 3
+        "paneler_med_innhold": 13,
+        "referanser": 11,
+        "elementer_uten_kilde": 1
       },
       "reservasjon": null,
       "forsok": 0,
@@ -3763,7 +3782,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -3858,7 +3877,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -3900,7 +3919,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -3936,7 +3955,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -4170,7 +4189,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 23,
         "redaksjonelle_paneler": 13,
@@ -4210,7 +4229,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -4258,7 +4277,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
@@ -4460,7 +4479,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
@@ -4583,7 +4602,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
@@ -4624,7 +4643,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-06T10:31:50.364Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -4665,7 +4684,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 59,
         "redaksjonelle_paneler": 13,
@@ -4706,7 +4725,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-06T10:31:50.364Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
@@ -4747,7 +4766,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-06T10:31:50.364Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 35,
         "redaksjonelle_paneler": 13,
@@ -4788,7 +4807,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-06T10:31:50.364Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
@@ -4842,7 +4861,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-06T10:31:50.364Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 22,
         "redaksjonelle_paneler": 13,
@@ -4878,7 +4897,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-06T10:31:50.364Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
@@ -5120,7 +5139,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-06T10:31:50.364Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -5156,7 +5175,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
@@ -5396,7 +5415,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -5432,13 +5451,13 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
-        "elementer": 20,
+        "elementer": 44,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 8,
-        "referanser": 5,
-        "elementer_uten_kilde": 3
+        "paneler_med_innhold": 13,
+        "referanser": 11,
+        "elementer_uten_kilde": 1
       },
       "reservasjon": null,
       "forsok": 0,
@@ -5547,7 +5566,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -5589,7 +5608,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -5625,7 +5644,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 49,
         "redaksjonelle_paneler": 13,
@@ -5818,7 +5837,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
@@ -5860,7 +5879,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
@@ -5896,7 +5915,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": false,
         "elementer": 0,
         "redaksjonelle_paneler": 13,
@@ -5945,7 +5964,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -5987,7 +6006,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 36,
         "redaksjonelle_paneler": 13,
@@ -6028,7 +6047,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
@@ -6070,7 +6089,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 41,
         "redaksjonelle_paneler": 13,
@@ -6112,7 +6131,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
@@ -6154,7 +6173,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -6196,7 +6215,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -6237,7 +6256,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -6279,7 +6298,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
@@ -6315,7 +6334,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
@@ -6422,7 +6441,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
@@ -6463,7 +6482,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
@@ -6504,7 +6523,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -6545,7 +6564,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 57,
         "redaksjonelle_paneler": 13,
@@ -6581,7 +6600,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 52,
         "redaksjonelle_paneler": 13,
@@ -6736,7 +6755,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 51,
         "redaksjonelle_paneler": 13,
@@ -6772,13 +6791,13 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
-        "elementer": 22,
+        "elementer": 43,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 8,
-        "referanser": 5,
-        "elementer_uten_kilde": 4
+        "paneler_med_innhold": 13,
+        "referanser": 8,
+        "elementer_uten_kilde": 1
       },
       "reservasjon": null,
       "forsok": 0,
@@ -6913,7 +6932,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 53,
         "redaksjonelle_paneler": 13,
@@ -7037,7 +7056,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
@@ -7276,7 +7295,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
@@ -7318,7 +7337,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 45,
         "redaksjonelle_paneler": 13,
@@ -7359,7 +7378,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 44,
         "redaksjonelle_paneler": 13,
@@ -7395,13 +7414,13 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
-        "elementer": 20,
+        "elementer": 48,
         "redaksjonelle_paneler": 13,
-        "paneler_med_innhold": 8,
-        "referanser": 5,
-        "elementer_uten_kilde": 3
+        "paneler_med_innhold": 13,
+        "referanser": 13,
+        "elementer_uten_kilde": 2
       },
       "reservasjon": null,
       "forsok": 1,
@@ -7521,7 +7540,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 43,
         "redaksjonelle_paneler": 13,
@@ -7569,7 +7588,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 56,
         "redaksjonelle_paneler": 13,
@@ -7811,7 +7830,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
@@ -7852,7 +7871,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 59,
         "redaksjonelle_paneler": 13,
@@ -7894,7 +7913,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -7936,7 +7955,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -7978,7 +7997,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -8020,7 +8039,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 21,
         "redaksjonelle_paneler": 13,
@@ -8056,7 +8075,7 @@
         "grunner": []
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -8289,7 +8308,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 59,
         "redaksjonelle_paneler": 13,
@@ -8331,7 +8350,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
@@ -8373,7 +8392,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 46,
         "redaksjonelle_paneler": 13,
@@ -8414,7 +8433,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 54,
         "redaksjonelle_paneler": 13,
@@ -8455,7 +8474,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
@@ -8496,7 +8515,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 36,
         "redaksjonelle_paneler": 13,
@@ -8537,7 +8556,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 50,
         "redaksjonelle_paneler": 13,
@@ -8578,7 +8597,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 40,
         "redaksjonelle_paneler": 13,
@@ -8620,7 +8639,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 33,
         "redaksjonelle_paneler": 13,
@@ -8661,7 +8680,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 47,
         "redaksjonelle_paneler": 13,
@@ -8703,7 +8722,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 39,
         "redaksjonelle_paneler": 13,
@@ -8745,7 +8764,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 42,
         "redaksjonelle_paneler": 13,
@@ -8786,7 +8805,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
@@ -8827,7 +8846,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 29,
         "redaksjonelle_paneler": 13,
@@ -8869,7 +8888,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 35,
         "redaksjonelle_paneler": 13,
@@ -8911,7 +8930,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
@@ -8953,7 +8972,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 33,
         "redaksjonelle_paneler": 13,
@@ -8995,7 +9014,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 36,
         "redaksjonelle_paneler": 13,
@@ -9036,7 +9055,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 38,
         "redaksjonelle_paneler": 13,
@@ -9077,7 +9096,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 48,
         "redaksjonelle_paneler": 13,
@@ -9119,7 +9138,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 32,
         "redaksjonelle_paneler": 13,
@@ -9161,7 +9180,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 31,
         "redaksjonelle_paneler": 13,
@@ -9203,7 +9222,7 @@
         ]
       },
       "maal": {
-        "kl": "2026-12-07T08:36:41.868Z",
+        "kl": "2026-12-08T04:49:09.514Z",
         "side": true,
         "elementer": 37,
         "redaksjonelle_paneler": 13,
@@ -9588,7 +9607,7 @@
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-08T04:34:04.851Z"
+      "sist_brukt_kl": "2026-12-08T04:49:08.494Z"
     }
   }
 }
