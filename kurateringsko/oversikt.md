@@ -1,22 +1,21 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T08:41:38.615Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T08:51:52.270Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 80 · Reservert: 1 · Venter på godkjenning: 3 · Publisert: 31 · Blokkert: 3 · Utenfor køen: 1
+Klar: 80 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 32 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **losartan** (losartan-0117), frist 2026-12-08T11:41:38.615Z
+- **losartan** (losartan-0117), frist 2026-12-08T11:51:52.270Z
 
 ## Til gjennomgang
 
-- **amlodipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **irbesartan**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **lerkanidipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
-- **atenolol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.
+- **atenolol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
