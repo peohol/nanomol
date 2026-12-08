@@ -23,7 +23,7 @@
  *   lasting (og på igjen derfra);
  * - K3 med enheten bundet til mottakeren viser varselet Personals tekst
  *   (nøytral til #691, uten vakten eller dagen), og et trykk åpner dagen
- *   serveren sendte; uten bindingen den faste teksten og bare Kalender (#805);
+ *   serveren sendte (i et annet fagmiljø med tilbud om å bytte); uten bindingen den faste teksten og bare Kalender (#805);
  * - K4 utlogging mens synkroniseringen i en ny fane (lagringen) og
  *   slettingen hos serveren holdes forbi fristen: abonnementet er avsluttet på
  *   enheten med en gang (push-tjenesten leverer ikke lenger til det gamle
@@ -349,11 +349,12 @@ try {
     await arbeider()
       .evaluate((data: unknown) => (globalThis as unknown as { apne: (d: unknown) => Promise<unknown> }).apne(data), { sti: rad.sti, mottaker: adminId })
       .catch(() => undefined)
-    await innen(10_000, 'Kalender', async () => (await en.evaluate(() => location.hash)).startsWith('#/kalender'))
+    // Dagen i det andre fagmiljøet: tilbud om å bytte (P6), og ingenting fra kalenderen der før byttet.
+    await innen(10_000, 'dagen', async () => (await en.evaluate(() => location.hash)) === rad.sti)
+    await innen(10_000, 'tilbud om bytte', async () => (await en.getByRole('button', { name: `Bytt til ${SANDKASSE}` }).count()) === 1)
     await vent(1500)
-    krev((await en.evaluate(() => location.hash)) === '#/kalender', 'adressen endret seg etter trykket')
-    krev((await en.getByRole('button', { name: `Bytt til ${SANDKASSE}` }).count()) === 0, 'tilbud om bytte til fagmiljøet fra varselet')
-    krev((await en.locator('.gruppeside__hode, .gruppeside__ingress').allInnerTexts()).every((t: string) => !t.includes(SANDKASSE)), 'Sandkasse vises')
+    krev((await en.evaluate(() => location.hash)) === rad.sti, 'adressen endret seg etter trykket')
+    krev(!/Vakt 1|Alma/.test(await en.locator('body').innerText()), 'kalenderen i det andre fagmiljøet vises før byttet')
     await bilde(en, 'k3-kalenderen')
     return `«${v.tittel}: ${v.tekst}» → ${v.sti}`
   })
