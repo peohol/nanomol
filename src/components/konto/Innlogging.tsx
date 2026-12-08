@@ -66,7 +66,7 @@ function HuskMeg({ husk, onEndre, opptatt = false }: { husk: boolean; onEndre: (
 }
 
 /**
- * Innloggingen med tilgangsnøkkel, for piloten med systemarkitektene
+ * Innloggingen med tilgangsnøkkel
  * (docs/tilgangsnokler.md): bare når piloten står på og nettleseren og
  * adressen kan bruke nøkler. Skjemaet rundt bruker `arbeider` i sin egen
  * opptatt-tilstand, så kode, passord, «Hold meg innlogget» og byttet mellom

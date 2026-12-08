@@ -186,7 +186,8 @@ describe.each<Rolle>(['admin', 'user'])('tilbakefyllingen med maxhag som %s fra 
       { handling: 'systemroller.insert', n: 2, uten_grunn: 0, med_aktor: 0 },
       // #736: tilgangsnøkkel-piloten slås på (Peders ja 07.12.2026).
       // #757: innloggingen med mobilen slås på (Peders ja 07.12.2026).
-      { handling: 'tilgangsnokkel_pilot.update', n: 2, uten_grunn: 0, med_aktor: 0 },
+      // #779: begge åpnes for alle medarbeiderne (Peders ja 08.12.2026).
+      { handling: 'tilgangsnokkel_pilot.update', n: 3, uten_grunn: 0, med_aktor: 0 },
     ])
   })
 

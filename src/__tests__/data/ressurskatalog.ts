@@ -190,7 +190,7 @@ export const TABELLER: Readonly<Record<string, Klassifisering>> = {
   'intern.tekniske_kontoer': k('tilgang', '#731: kontoene automatikken logger inn med passord; endres bare med migrasjon'),
   'intern.epostbekreftelser': k('tilgang', '#731: når postkassen til kontoen sist ble bekreftet med en engangskode; bare for kroken'),
   'intern.epostoverforinger': k('tilgang', '#731: kontoene som fikk en OUS-adresse i overgangen, med den interne adressen, så overføringen kan føres tilbake'),
-  'intern.tilgangsnokkel_pilot': k('tilgang', '#736: om piloten med tilgangsnøkler for systemarkitektene står på; endres bare med migrasjon'),
+  'intern.tilgangsnokkel_pilot': k('tilgang', '#736/#757/#779: bryterne for tilgangsnøklene, innloggingen med mobilen og om de gjelder alle medlemmene; endres bare med migrasjon'),
   'intern.nokkelregistreringer': k('tilgang', '#736: åpne registreringer av en ny tilgangsnøkkel etter en fersk innlogging, i ett minutt'),
   'intern.nokkelgodkjenninger': k('tilgang', '#736: nøkkel-ID-en en fersk økt har godkjent for registrering; brukes opp av nøkkelen'),
   'intern.mobilinnlogginger': k('tilgang', '#757: forespørsler om innlogging på en PC med mobilen; hashen av PC-ens hemmelighet og innloggingen kryptert til PC-en, slettes etter ti minutter'),

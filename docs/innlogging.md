@@ -37,7 +37,7 @@ bruker-ID, profil, medlemskap, roller og historikk.
 | `src/components/konto/Brukerliste.tsx` | Opprettelse med e-postadresse, «Endre e-postadresse» |
 | `supabase/migrations/20261206090000_innlogging_brukerliste.sql` | Adressen og bekreftelsen i medlemslista, og fjerningen av et midlertidig passord i oppsettet etter kode |
 | `supabase/migrations/20261206100000_epostoverforing.sql` | Overføringen til OUS-adresser og tilbakeføringen |
-| `supabase/migrations/20261206190000_tilgangsnokler.sql` | Tilgangsnøklene (piloten for systemarkitektene), se [tilgangsnokler.md](tilgangsnokler.md) |
+| `supabase/migrations/20261206190000_tilgangsnokler.sql` | Tilgangsnøklene (først piloten for systemarkitektene, åpnet for alle i `20261208073000_tilgangsnokler_alle.sql`), se [tilgangsnokler.md](tilgangsnokler.md) |
 
 `src/__tests__/authinnstillinger.test.ts` holder Auth-innstillingene, malen
 og de faste verdiene i takt, `src/__tests__/engangskode.test.ts` prøver
@@ -435,8 +435,9 @@ avvikle passordet. Trinn 5 og 6 venter til da. Svaret som skal prøves først,
 er tilgangsnøkler (passkeys): en avgrenset pilot for systemarkitektene, med
 jobbpostkassen som reserve og administrativ kontaktadresse, i en egen
 plan og PR etter overgangen; ingen generell aktivering før Peder har godkjent
-resultatet. Piloten er bygget og står av til Peders ja
-([tilgangsnokler.md](tilgangsnokler.md)). Privat e-post, SMS og andre ekstra innloggingsveier innføres ikke
+resultatet. Piloten ble slått på 07.12.2026, og Peder åpnet tilgangsnøklene
+og innloggingen med mobilen for alle medarbeiderne 08.12.2026 (#779,
+[tilgangsnokler.md](tilgangsnokler.md)); passordet består som før. Privat e-post, SMS og andre ekstra innloggingsveier innføres ikke
 nå, og vurderes først etter piloten. Sikkerhetsportene over (kroken, vakten,
 mottakstesten og Peders ja) gjelder uendret.
 
