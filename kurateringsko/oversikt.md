@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T05:37:11.429Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T05:48:54.843Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 83 · Reservert: 1 · Publisert: 31 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **kandesartan** (kandesartan-0112), frist 2026-12-08T08:08:35.217Z: Grenen åpnet
+- **kandesartan** (kandesartan-0112), frist 2026-12-08T08:48:54.843Z: Seksjonene skrives
 
 ## Til gjennomgang
 
