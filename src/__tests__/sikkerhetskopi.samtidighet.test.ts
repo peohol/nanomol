@@ -103,7 +103,7 @@ describe.skipIf(!SERVER)('kopipunktet ved samtidig skriving (ekte Postgres)', ()
     const bilde = await holdOyeblikksbilde(url(kilde))
     const navn = bilde.navn
     await bilde.slipp()
-    expect(() => sporring(url(kilde), 'select 1 as x', navn)).toThrow(/snapshot/i)
+    expect(() => sporring(url(kilde), 'select 1 as x', navn)).toThrow(/^psql: øyeblikksbildet \(SQLSTATE [0-9A-Z]{5}\)$/)
     await expect(kjorDumpskript(medOyeblikksbilde(`pg_dump \\\n  --data-only --dbname "${url(kilde)}"\n`, navn), join(mappe, 'ugyldig.sql'))).rejects.toBeInstanceOf(Stopp)
   }, 60_000)
 })
