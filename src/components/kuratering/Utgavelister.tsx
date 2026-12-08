@@ -27,6 +27,7 @@ import { Bryter } from '../Bryter'
 import { Modallag } from '../Modallag'
 import { useFaginnholdskilde } from '../stoffside/Faginnholdskilde'
 import '../../styles/kuratering.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 type Lasting<T> = { status: 'laster' } | { status: 'feil'; feil: string } | { status: 'klar'; data: T }
 
@@ -49,7 +50,7 @@ function useApenHenting<T>(apen: boolean, hent: (() => Promise<T>) | null): Last
 }
 
 function Lastestatus({ tilstand }: { tilstand: Lasting<unknown> }) {
-  if (tilstand.status === 'laster') return <p className="utgaveliste__tomt">Henter …</p>
+  if (tilstand.status === 'laster') return <Ventefelt tekst="Henter …" />
   if (tilstand.status === 'feil') return <p className="utgavebanner__feil">Fikk ikke hentet: {tilstand.feil}</p>
   return null
 }

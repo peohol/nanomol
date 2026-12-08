@@ -839,9 +839,8 @@ kilde, prøves den igjen etter et halvt minutt. Det kan søkes før alt er
 hentet: `lesSokeindeks` gir først en indeks over stoffregisteret, så over det
 som var lagret fra forrige gang, og så en ny hver gang en kilde er lest. Kunne
 en kilde ikke hentes, sier rullegardinen og søkesiden nøyaktig hva søket
-mangler, med «Prøv igjen». Hentingen går i bakgrunnen og står
-ikke i lasteindikatoren (`src/auth/aktivitet.ts`); søket viser selv at mer
-er på vei. Utdraget til et treff lages først når treffet vises, så et kort
+mangler, med «Prøv igjen». Hentingen går i bakgrunnen; søket viser
+selv at mer er på vei. Utdraget til et treff lages først når treffet vises, så et kort
 søk som treffer det meste, ikke blir tregt. `treffgruppe` deler treffene i
 stoff, preparater, tekst og referanser, i rangeringens rekkefølge;
 `treffvisning.ts` lager tittelen, stien og utdraget. Rullegardinen viser de

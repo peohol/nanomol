@@ -21,6 +21,7 @@ import { Merke } from '../Merke'
 import { Modallag } from '../Modallag'
 import { Fagsaker } from './Fagsaker'
 import { fagsaklager } from './fagsaklager'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Lageret appen bruker, mot databasen som den innloggede. */
 export const kildeovervakingslager = (): Kildeovervakingslager => lagKildeovervakingslager(kallMot(klient()))
@@ -154,7 +155,7 @@ function TekniskSpor({ apen, lager: egetLager, na }: { apen: boolean; lager?: Ki
       <section aria-labelledby={`${id}-apne`} className="verktoysperrer__del">
         <h4 id={`${id}-apne`}>Alle åpne saker, også tekniske</h4>
         {data === null ? (
-          ulest ? null : <p className="autoerstatt__tomt">Henter kildeovervåkingen …</p>
+          ulest ? null : <Ventefelt tekst="Henter kildeovervåkingen …" />
         ) : apne.length === 0 ? (
           <p className="autoerstatt__tomt">Ingen åpne saker.</p>
         ) : (

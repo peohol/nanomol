@@ -147,11 +147,6 @@
   overflow-wrap: anywhere;
 }
 
-.referanseliste__venter {
-  margin: var(--rom-2) 0 0;
-  color: var(--blekk-dempet);
-}
-
 .referanseliste__punkt::marker {
   font-weight: var(--vekt-fet);
   font-variant-numeric: tabular-nums;

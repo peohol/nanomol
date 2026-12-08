@@ -18,6 +18,7 @@ import { Modallag } from '../Modallag'
 import { Bekreftelseskort } from './Bekreftelseskort'
 import { Felt } from './Felt'
 import { APPNAVN } from '@delt/identitet'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Tildelingen som fylles ut. */
 interface Utkast {
@@ -224,7 +225,7 @@ export function Redaktorer({
       </div>
 
       {oversikt === null ? (
-        !feil && <p className="autoerstatt__tomt">Henter redaktørene …</p>
+        !feil && <Ventefelt tekst="Henter redaktørene …" />
       ) : !fagmiljo ? (
         <p className="autoerstatt__tomt">Du administrerer ingen fagmiljøer.</p>
       ) : (

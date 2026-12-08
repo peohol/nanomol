@@ -184,7 +184,7 @@ describe('steg 2 på regelsettene i databasen', () => {
   it('har ingen knapper mens regelsettene hentes, og viser referanseområdet når det er hentet', async () => {
     const svarNa = venter()
     const { user, steg } = await tilSteg2('NOR')
-    expect(within(steg).getByText('Henter fortolkningsreglene …')).toBeTruthy()
+    expect(await within(steg).findByText('Henter fortolkningsreglene …')).toBeTruthy()
     expect(knappene(steg)).toEqual([])
     expect(within(steg).queryByText('Referanseområde')).toBeNull()
     expect(within(steg).queryByText('Ringegrense')).toBeNull()

@@ -4,7 +4,6 @@ import { RettigheterKilde, useArbeidskontekst, useMineRettigheter, useOppdaterRe
 import { kanRedigereKodene, redigeringsrett, useLokalEndringsrett } from './faginnhold/redigeringsrett'
 import { redigerbareRegelsett } from './redaktorer/ansvar'
 import { useMineRedaktoransvar } from './redaktorer/useMineRedaktoransvar'
-import { iBakgrunnen } from './auth/aktivitet'
 import { klient } from './auth/klient'
 import { nettleserlager } from './auth/mellomlager'
 import { FaginnholdskildeProvider, type Faginnholdskilde } from './components/stoffside/Faginnholdskilde'
@@ -312,21 +311,20 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
   // vist og appen har tid til overs, eller første gang noen søker før det. De
   // andre navnene et stoff er kjent under, står i stoffregisteret, og navnene
   // på de publiserte sidene leses derfra først, så et stoffnavn finnes før
-  // innholdet er hentet. Søket viser selv at det henter, så hentingen står
-  // ikke i lasteindikatoren.
+  // innholdet er hentet. Søket viser selv at det henter.
   // CYPinfo er med bare for dem som ser det på fagsidene (`CYPINFO_VISES_FOR`).
   const cypinfoISoket = cypinfoSynlig(rettigheter)
   const hentSokeindeks = useCallback<Sokeindekshenter>(
     (delvis) => {
-      const stille = iBakgrunnen(klient())
+      const db = klient()
       return lesSokeindeks(
         {
-          sider: lagSideleser(stille),
-          stoffer: async () => (await lagRegisterlager(stille).les('publisert')).sider,
-          legemidler: lagLegemiddelsok(stille),
-          cypinfo: cypinfoISoket ? lagCypinfosokOmIBruk(stille) : null,
-          laboratorier: lagLabsokleser(stille),
-          versjoner: lagVersjonsleser(stille),
+          sider: lagSideleser(db),
+          stoffer: async () => (await lagRegisterlager(db).les('publisert')).sider,
+          legemidler: lagLegemiddelsok(db),
+          cypinfo: cypinfoISoket ? lagCypinfosokOmIBruk(db) : null,
+          laboratorier: lagLabsokleser(db),
+          versjoner: lagVersjonsleser(db),
           mellomlager: nettleserlager,
         },
         {},

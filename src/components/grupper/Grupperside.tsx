@@ -26,6 +26,7 @@ import { Gruppeaktivitet } from './Gruppeaktivitet'
 import { Innstillingsmodal, Medlemsmodal, OpprettGruppe, harInnstillinger } from './Gruppemodaler'
 import { Gruppesymbol, symbollenke, useGruppesymbollenker } from './Gruppesymbol'
 import { Tilbakelenke, Tilbakemelding, useFanetittel, useGruppeoversikt, useHandling } from './gruppedeler'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Gruppeoversikten, reserven når en gruppe lukkes og ble åpnet utenfra. */
 const GRUPPER = gruppeadresse()
@@ -265,9 +266,13 @@ function Gruppedashboard({ id, overskrift, onLukk }: { id: string; overskrift: s
       <>
         <Tilbakelenke reserve="Grupper" onTilbake={onLukk} />
         <Tittel id={overskrift}>Gruppe</Tittel>
-        <p className={lesefeil ? 'skjemafeil' : 'gruppeside__ingress'} role={lesefeil ? 'alert' : undefined}>
-          {lesefeil ?? 'Henter gruppen …'}
-        </p>
+        {lesefeil ? (
+          <p className="skjemafeil" role="alert">
+            {lesefeil}
+          </p>
+        ) : (
+          <Ventefelt tekst="Henter gruppen …" />
+        )}
       </>
     )
   }

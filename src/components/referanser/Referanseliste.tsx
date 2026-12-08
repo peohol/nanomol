@@ -4,6 +4,7 @@ import { useLaastMerknad } from './laas'
 import { Referansetekst } from './Referansetekst'
 import { useSidereferanser } from './Sidereferanser'
 import '../../styles/referanser.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** ID-en en referanse har i listen nederst på siden. */
 export function listeId(referanse: string): string {
@@ -54,9 +55,7 @@ export function Referanseliste({ tittel = 'Referanser' }: { tittel?: string }) {
         ))}
       </ol>
       {!komplett && (
-        <p className="referanseliste__venter" role="status">
-          Henter referansene fra datakildene …
-        </p>
+        <Ventefelt tekst="Henter referansene fra datakildene …" />
       )}
     </section>
   )

@@ -3,7 +3,7 @@ import { TREFFGRUPPER, sidenokkel, treffgruppe, type Treffgruppe } from '../../f
 import { useLukkMedEscape } from '../../hooks/useLukkMedEscape'
 import type { Sokeindekstilstand } from '../../hooks/useSokeindeks'
 import { Button } from '../Button'
-import { Lastesirkel } from '../Lasteindikator'
+import { Venteindikator } from '../venting/Venteindikator'
 import { Ikon } from '../ikon/Ikon'
 import { Lukkeknapp } from '../Lukkeknapp'
 import { ToppmenyInnhold } from '../toppmeny/Toppmenykilde'
@@ -109,13 +109,13 @@ export function Sokeside({ q, indeks, onKrev, onProvIgjen, beskrivSide, onLukk }
         </div>
       ) : indeks.status !== 'klar' ? (
         <p className="sokeside__melding" role="status">
-          <Lastesirkel /> Henter fagstoffet …
+          <Venteindikator storrelse="tekst" forsinket /> Henter fagstoffet …
         </p>
       ) : (
         <>
           {indeks.henterMer && (
             <p className="sokeside__melding">
-              <Lastesirkel /> {HENTER_MER} Flere treff kan komme til.
+              <Venteindikator storrelse="tekst" forsinket /> {HENTER_MER} Flere treff kan komme til.
             </p>
           )}
           <Manglende

@@ -4,7 +4,7 @@
  * dørklokke er nede (som i kalenderen, `Hentestatus`), og mens en endring
  * hentes. Den samme på alle fire flatene.
  */
-import { Lastesirkel } from '../../components/Lasteindikator'
+import { Venteindikator } from '../../components/venting/Venteindikator'
 import { KIkon, SANNTID_NEDE } from '../kalender/deler'
 import type { Utdatert } from './plan'
 import '../kalender/kalender.css'
@@ -21,7 +21,7 @@ export function Foreldet({ utdatert }: { utdatert: Utdatert }) {
         </>
       ) : (
         <>
-          <Lastesirkel /> {HENTER_ENDRINGER}
+          <Venteindikator storrelse="tekst" forsinket /> {HENTER_ENDRINGER}
         </>
       )}
     </p>

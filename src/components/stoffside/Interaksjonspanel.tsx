@@ -9,6 +9,7 @@ import { Referansefelt } from '../referanser/Referansefelt'
 import { Uthev } from '../Uthev'
 import { elementAnker, Panel, Paneltekst, panelteksten, type Panelkontekst } from './Paneler'
 import type { Interaksjonstilstand } from './useInteraksjoner'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Stoffene siden interagerer med, slik søket på siden finner dem, med detaljkortet de står i. */
 export function interaksjonssoketekster(tilstand: Interaksjonstilstand): Tilleggstekst[] {
@@ -70,9 +71,7 @@ function Interaksjonsvisning({ tilstand }: { tilstand: Interaksjonstilstand }) {
   if (tilstand.status === 'ingen') return null
   if (tilstand.status === 'laster') {
     return (
-      <p className="preparater__melding" role="status">
-        Henter interaksjonene …
-      </p>
+      <Ventefelt tekst="Henter interaksjonene …" />
     )
   }
   if (tilstand.status === 'feil') {

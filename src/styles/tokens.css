@@ -297,6 +297,12 @@
   /* Halveringspunktet i OUSFAR-merket. */
   --logo-punkt: #f3ba55;
   --logo-punkt-kant: transparent;
+  /* Venteindikatoren (venting.css): turkis flate som logoen, litt
+     gjennomsiktig over sløret, hvite akser og prikk, oransje kurve. Flaten er
+     mørk nok til at strekene står med minst 3:1 også over lys bakgrunn. */
+  --vent-flate: rgb(11 94 94 / 0.86);
+  --vent-strek: #ffffff;
+  --vent-kurve: #ffb357;
 
   /* Merkene på føringene i endringsloggen — utenfor de kliniske
      nivåfargene, så et merke aldri kan leses som en klinisk vurdering. */
@@ -405,6 +411,10 @@
   --ikon-linje: #d5dde6;
   --logo-punkt: #fffdf8;
   --logo-punkt-kant: var(--paa-aksent);
+  /* Lysere turkis, så flaten skiller seg fra den mørke bakgrunnen. */
+  --vent-flate: rgb(17 128 128 / 0.8);
+  --vent-strek: #ffffff;
+  --vent-kurve: #ffb357;
 
   --merke-design: #cdb1f2;
   --merke-design-flate: #261c36;

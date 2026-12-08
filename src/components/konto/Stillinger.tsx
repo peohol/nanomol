@@ -29,6 +29,7 @@ import { Stillingsvelger } from '../stillinger/Stillingsvelger'
 import { Bekreftknapp } from '../traad/Smadeler'
 import { Avatar } from './Avatar'
 import { Felt } from './Felt'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Det som skrives på: en ny eller endret kategori eller stilling (`id` er `null` for en ny). */
 type Utkast =
@@ -634,7 +635,7 @@ function Stillingsfjerning({
       )}
 
       {brukere === null ? (
-        !feil && <p className="stillinger__tomt">Henter brukerne …</p>
+        !feil && <Ventefelt tekst="Henter brukerne …" />
       ) : igjen === 0 ? (
         <>
           <p className="stillingsfjerning__tekst">Ingen har stillingen lenger, så den kan fjernes.</p>

@@ -1,10 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { OktProvider } from './auth/okt'
-import { Lasteindikator } from './components/Lasteindikator'
 import { Oppdateringsmelding } from './components/Oppdateringsmelding'
 import { Port } from './components/konto/Port'
 import { TipsLag } from './components/Tips'
+import { Ventelag } from './components/venting/Ventelag'
 import { ShortcutVisibilityProvider } from './hooks/useShortcutVisibility'
 // Skriftene ligger i appen selv, så et klinisk verktøy ikke er avhengig av en
 // ekstern skrifttjeneste. Newsreader med optisk størrelse, som i designet.
@@ -39,8 +39,6 @@ if (!root) throw new Error('Fant ikke #root i index.html')
 
 createRoot(root).render(
   <StrictMode>
-    {/* Streken øverst mens appen henter noe, også før innloggingen. */}
-    <Lasteindikator />
     {/* Meldingen om en ny versjon, også før innloggingen. */}
     <Oppdateringsmelding />
     {/* Tooltiplaget ligger ytterst, så boblen kan festes til vinduet uansett
@@ -54,5 +52,7 @@ createRoot(root).render(
         </OktProvider>
       </ShortcutVisibilityProvider>
     </TipsLag>
+    {/* Laget som sperrer appen når brukeren må vente (docs/venteindikator.md). */}
+    <Ventelag />
   </StrictMode>,
 )

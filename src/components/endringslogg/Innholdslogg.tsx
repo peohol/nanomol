@@ -29,6 +29,7 @@ import { Merke, type Merketone } from '../Merke'
 import { Modallag } from '../Modallag'
 import { ToppmenyInnhold } from '../toppmeny/Toppmenykilde'
 import '../../styles/innholdslogg.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Hvor mange endringer som hentes om gangen. */
 const SIDE = 30
@@ -162,9 +163,7 @@ function Loggvindu({
           </ul>
         )}
         {lasting.status === 'laster' && (
-          <p className="logg__melding" role="status">
-            Henter endringene …
-          </p>
+          <Ventefelt tekst="Henter endringene …" />
         )}
         {lasting.status === 'feil' && (
           <p className="logg__melding logg__melding--feil" role="alert">

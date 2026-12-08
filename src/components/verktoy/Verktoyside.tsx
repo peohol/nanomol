@@ -30,7 +30,7 @@ import {
 import { REGELSETT, tilgjengelighet, type Tilgjengelighet, type Verktoyvalg } from '../../verktoy/tilgjengelighet'
 import { snarvalg, utenSperrede, type Snarvalg } from '../../verktoy/snarvalg'
 import { Button } from '../Button'
-import { Lastesirkel } from '../Lasteindikator'
+import { Venteindikator } from '../venting/Venteindikator'
 import { Lukkeknapp } from '../Lukkeknapp'
 import { Ikon } from '../ikon/Ikon'
 import { ToppmenyInnhold } from '../toppmeny/Toppmenykilde'
@@ -446,7 +446,7 @@ function Verktoyskjema({
           <Snarvalgliste valg={snarvalgene} valgt={valg} onVelg={velg} />
         ) : (
           <p className="verktoyside__hint" data-ukontrollert={sperrer.tilstand.status}>
-            {sperrer.tilstand.status === 'henter' && <Lastesirkel />}
+            {sperrer.tilstand.status === 'henter' && <Venteindikator storrelse="tekst" forsinket />}
             {TILGJENGELIGHET_UKONTROLLERT[sperrer.tilstand.status]}
           </p>
         )}
@@ -465,7 +465,7 @@ function Verktoyskjema({
     ) : sperrer.tilstand.status === 'henter' ? (
       <Panelmelding>
         <p className="planpanel__henter">
-          <Lastesirkel /> Kontrollerer om verktøyet er tilgjengelig …
+          <Venteindikator storrelse="tekst" forsinket /> Kontrollerer om verktøyet er tilgjengelig …
         </p>
       </Panelmelding>
     ) : sperrer.tilstand.status === 'feil' ? (

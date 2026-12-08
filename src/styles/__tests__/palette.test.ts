@@ -159,3 +159,20 @@ describe.each(Object.entries(TEMAER))('rullefeltet i %s tema', (_navn, palett) =
     expect(contrastRatio(haandtak, bakgrunn)).toBeGreaterThanOrEqual(3)
   })
 })
+
+// Venteindikatoren (`venting.css`) er en delvis gjennomsiktig turkis flate
+// som kan stå over alle flatene; aksene, prikken og kurven skal skille seg
+// fra den uansett hva som er under.
+describe.each(Object.entries(TEMAER))('venteindikatoren i %s tema', (_navn, palett) => {
+  const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(palett['--vent-flate'] ?? '')
+  const [r, g, b, andel] = (m ?? []).slice(1).map(Number)
+  const flate = `#${[r, g, b].map((k) => (k ?? 0).toString(16).padStart(2, '0')).join('')}`
+  it.each(['--flate-bunn', '--flate', '--flate-hevet'].flatMap((under) => ['--vent-strek', '--vent-kurve'].map((strek) => [strek, under])))(
+    '%s over flaten på %s ≥ 3:1',
+    (strek, under) => {
+      expect(m, '--vent-flate skal være rgb(r g b / andel)').not.toBeNull()
+      const bakgrunn = overlagt(flate, palett[under] as string, andel as number)
+      expect(contrastRatio(palett[strek] as string, bakgrunn)).toBeGreaterThanOrEqual(3)
+    },
+  )
+})

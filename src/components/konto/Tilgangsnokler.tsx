@@ -20,6 +20,7 @@ import { Ikon } from '../ikon/Ikon'
 import { Bekreftelseskort } from './Bekreftelseskort'
 import { Felt } from './Felt'
 import { Mobilgodkjenningsskjema } from './Mobilgodkjenning'
+import { Ventefelt } from '../venting/Ventefelt'
 
 const DATO = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -191,9 +192,7 @@ function Nokkelliste() {
       </p>
 
       {nokler === null ? (
-        <p className="skjema__ingress" aria-busy="true">
-          Henter nøklene …
-        </p>
+        <Ventefelt tekst="Henter nøklene …" />
       ) : nokler.length === 0 ? (
         <p className="nokler__tom">Du har ingen tilgangsnøkler ennå.</p>
       ) : (

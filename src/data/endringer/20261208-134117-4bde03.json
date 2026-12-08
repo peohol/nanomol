@@ -1,0 +1,20 @@
+{
+  "id": "20261208-134117-4bde03",
+  "semver": "minor",
+  "opprettet": "2026-12-08T13:41:17Z",
+  "sammendrag": "Ny felles venteindikator med en konsentrasjonskurve som glir forbi",
+  "typer": [
+    "Design / layout",
+    "Funksjonalitet"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Der noe laster, står nå en liten turkis rute med en konsentrasjonskurve ved steady state som glir mot venstre, og en kort forklaring under. Den erstatter streken øverst i vinduet og den snurrende sirkelen.",
+    "Den kommer først når noe tar mer enn et øyeblikk, så korte hentinger ikke blinker. Det som skjer i bakgrunnen mens du jobber, viser ingen indikator.",
+    "Mens en fagside publiseres, en versjon gjenopprettes fra historikken eller appen oppdateres, tones resten av appen lett ned og kan ikke brukes til arbeidet er ferdig.",
+    "Med «Reduser bevegelse» glir kurven saktere en kort stund og blir så stående stille."
+  ]
+}

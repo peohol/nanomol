@@ -26,6 +26,7 @@ import { Direktevisning, NyDirektemelding, Personbilde } from './Direktemeldinge
 import { lyttEtterChatbeskjed, meldChatstatus } from './chatstyring'
 import { TilSamtalene } from './TilSamtalene'
 import '../../styles/chat.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Hvordan menyen står, på rotelementet, så resten av appen kan gi plass: `lukket` for boblen, `apen` for panelet. */
 const ROTMERKE = 'chatmeny'
@@ -575,9 +576,7 @@ function Samtaleliste({
         </div>
       )}
       {!kjent ? (
-        <p className="chatsamtaler__tom" role="status">
-          Henter samtalene …
-        </p>
+        <Ventefelt tekst="Henter samtalene …" />
       ) : alle === 0 ? (
         <p className="chatsamtaler__tom">{direkte.pa ? 'Ingen samtaler ennå.' : 'Du er ikke med i noen grupper med chat ennå.'}</p>
       ) : treff.length === 0 ? (

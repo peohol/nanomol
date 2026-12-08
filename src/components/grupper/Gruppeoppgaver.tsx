@@ -47,6 +47,7 @@ import { Rikteksteditor } from '../stoffside/Rikteksteditor'
 import { Forfatterbilde, Forfatterkilde, useForfatternavn } from '../traad/Forfatterkontekst'
 import { Tidspunkt, Valgrad } from '../traad/Smadeler'
 import '../../styles/ideer.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 const UVENTET = 'Noe gikk galt. Prøv igjen.'
 const melding = (aarsak: unknown) => (aarsak instanceof Error ? aarsak.message : UVENTET)
@@ -402,10 +403,12 @@ function Oppgavevisning({
   }
 
   if (!oppgave) {
-    return (
-      <p className={lesefeil ? 'skjemafeil' : 'gruppeside__hint'} role={lesefeil ? 'alert' : undefined}>
-        {lesefeil ?? 'Henter oppgaven …'}
+    return lesefeil ? (
+      <p className="skjemafeil" role="alert">
+        {lesefeil}
       </p>
+    ) : (
+      <Ventefelt tekst="Henter oppgaven …" />
     )
   }
 
