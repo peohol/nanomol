@@ -1,5 +1,5 @@
 /**
- * Tilgangsnøklene (passkeys), piloten for systemarkitektene (#736,
+ * Tilgangsnøklene (passkeys), for alle aktive medlemmer (#736, #779,
  * docs/tilgangsnokler.md): de faste verdiene appen, Auth-innstillingene i
  * produksjonen (`src/drift/authInnstillinger.ts`) og databasen
  * (`20261206190000_tilgangsnokler.sql`) må være enige om.

@@ -223,8 +223,9 @@ gjelder bare systemarkitektene, og nøkkelen må uansett være i hånden), eller
    `20261208073000_tilgangsnokler_alle.sql` la til bryteren og satte
    `alle_medlemmer = true` med grunnen i tilgangsloggen. Ingen endring i
    Auth eller appen trengtes: kontopanelet spør serveren om den innloggede
-   kan bruke nøkler. Peders ja gjelder løsningen slik den er, med
-   brukerverifiseringen som «foretrukket» (over).
+   kan bruke nøkler. Åpningen bruker den samme brukerverifiseringen som
+   piloten («foretrukket», over); beslutningen 08.12.2026 gjaldt åpningen,
+   ikke brukerverifiseringen særskilt.
 
 **Tilbake til bare systemarkitektene:** en migrasjon med
 `update intern.tilgangsnokkel_pilot set alle_medlemmer = false` (og
@@ -265,7 +266,9 @@ installeres fra `nanomol.no`.
 - **Brukerverifisering:** Auth ber om den som «preferred» og lagrer ikke om
   den ble gjort, så serveren kan ikke kreve den. Mobiler og PC-er med
   fingeravtrykk, ansikt eller PIN gjør den i praksis alltid. Peder godtok
-  det for piloten 07.12.2026 og for alle 08.12.2026 (se Aktiveringen).
+  det for piloten 07.12.2026, og åpningen for alle 08.12.2026 bruker den
+  samme ordningen (se Aktiveringen). Kan Supabase senere kreve den, er det
+  et valg for Peder om den skal kreves.
 - **Synkroniserte nøkler:** nøkler i iCloud-nøkkelringen eller Googles
   passordlager følger med kontoen der. Den som tar over en slik konto, kan
   bruke nøkkelen; det er brukerens ansvar å sikre den, som for e-posten.
