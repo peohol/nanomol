@@ -468,7 +468,9 @@ hemmeligheter, ikke data. Kommandoene jobben kjører (`kontroll`, `natt`,
   tilpasningene som ikke kan skilles ut) står med meldingen. En feil fra
   `psql` eller `pg_dump` står med en fast kategori og SQLSTATE-koden (for
   eksempel `psql: rollen mangler en rettighet (SQLSTATE 42501)`, `feil.ts`),
-  aldri med meldingen fra databasen.
+  aldri med meldingen fra databasen. En uventet feil (ikke en `Stopp`) står
+  også med kodestedet: de øverste kallene i stakken som `funksjon@fil:linje`
+  (`kodested`), uten meldingen.
 - Et forsøk som forkastes fordi kilden ble endret, logges uten grunnen.
 
 Testen `sikkerhetskopi-logg.test.ts` kjører med syntetiske markører (en

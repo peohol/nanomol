@@ -3,6 +3,7 @@
  * slår den på, skriver markører på alle måtene en feil eller et bibliotek
  * kan skrive dem, og feiler på måten første argument sier.
  */
+import { ok } from 'node:assert'
 import { execFileSync } from 'node:child_process'
 import { aktiverTryggLogg, avsluttMedFeil, masker, oppsummer, settTrinn, skriv } from '../../drift/sikkerhetskopi/logg'
 import { OffentligStopp, Stopp } from '../../drift/sikkerhetskopi/feil'
@@ -30,6 +31,7 @@ async function main(maate: string) {
   if (maate === 'prosess') execFileSync('psql', ['-X', '-c', `select '${MARKOR}'`, `postgresql://${MARKOR}@127.0.0.1:1/x`], { stdio: ['ignore', 'pipe', 'pipe'] })
   if (maate === 'ufanget') setTimeout(() => { throw new Error(MARKOR) }, 10)
   if (maate === 'avvist') void Promise.reject(new Error(MARKOR))
+  if (maate === 'assert') ok(false, `${MARKOR}\n    at ${MARKOR} (/tmp/${MARKOR}.ts:1:1)`)
   await new Promise((ok) => setTimeout(ok, 200))
 }
 

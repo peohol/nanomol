@@ -60,6 +60,29 @@ export function feiltekst(feil: unknown): string {
   return `${/^[A-Za-z]+$/.test(klasse) ? klasse : 'Error'}${typeof kode === 'string' && /^[A-Z0-9_]{2,40}$/.test(kode) ? ` ${kode}` : ''}`
 }
 
+/** Linjene i en stakk som peker på kode: funksjonen og fila med linjenummer, ikke noe annet. */
+const KODELINJE = /^\s+at (?:async )?(?:([\w$.<>[\] ]{1,80}) \()?((?:node:[\w/]+|\/[\w./@+-]+\.[cm]?[jt]s)):(\d+):\d+\)?$/
+
+/**
+ * Hvor i koden en uventet feil oppsto: de øverste kallene i stakken som
+ * `funksjon@fil:linje`, med stien fra `node_modules`, `src` eller `scripts`.
+ * Bare kodeplasseringer er med, aldri meldingen, så det kan stå i den
+ * offentlige loggen og sier hvor en feil som `AssertionError` kom fra.
+ */
+export function kodested(feil: unknown, antall = 4): string {
+  const stakk = feil instanceof Error && typeof feil.stack === 'string' ? feil.stack : ''
+  return stakk
+    .split('\n')
+    .map((l) => KODELINJE.exec(l))
+    .filter((m): m is RegExpExecArray => !!m)
+    .slice(0, antall)
+    .map(([, funksjon, fil, linje]) => {
+      const kort = fil!.startsWith('node:') ? fil! : (/(?:.*\/node_modules\/|.*?\/(?=(?:src|scripts)\/))(.+)$/.exec(fil!)?.[1] ?? fil!.split('/').pop()!)
+      return `${funksjon ? `${funksjon.trim()}@` : ''}${kort}:${linje}`
+    })
+    .join(' < ')
+}
+
 /** Skriver feilen trygt (eller hele, uten den trygge loggen) og avslutter med feilkode. */
 export function avsluttMedFeil(feil: unknown): never {
   if (!aktiv) {
@@ -69,7 +92,8 @@ export function avsluttMedFeil(feil: unknown): never {
     process.exit(1)
   }
   const linje = `Sikkerhetskopien stoppet i trinnet «${trinn}»: ${feiltekst(feil)}.`
-  const detaljer = feil instanceof OffentligStopp ? '' : ' Detaljene står ikke i den offentlige loggen.'
+  const sted = feil instanceof Stopp ? '' : kodested(feil)
+  const detaljer = feil instanceof OffentligStopp ? '' : `${sted ? ` Kodested: ${sted}.` : ''} Detaljene står ikke i den offentlige loggen.`
   try {
     oppsummer(`## Sikkerhetskopien feilet\n\n${linje}${detaljer}`)
   } catch {

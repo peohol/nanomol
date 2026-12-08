@@ -34,7 +34,7 @@ function kjor(maate: string) {
 }
 
 describe('den trygge loggen', () => {
-  it.each(['stopp', 's3', 'prosess', 'ufanget', 'avvist'])('slipper ingen markør gjennom når jobben feiler (%s)', (maate) => {
+  it.each(['stopp', 's3', 'prosess', 'ufanget', 'avvist', 'assert'])('slipper ingen markør gjennom når jobben feiler (%s)', (maate) => {
     const r = kjor(maate)
     expect(r.status).toBe(1)
     for (const t of [r.logg, r.sammendrag]) {
@@ -46,6 +46,14 @@ describe('den trygge loggen', () => {
     // Hemmeligheten står bare i linjen som ber GitHub maskere den.
     expect(r.logg.split('\n').filter((l) => l.includes('HEMMELIG-NOKKEL-123'))).toEqual(['::add-mask::HEMMELIG-NOKKEL-123'])
     expect(r.sammendrag).not.toContain('HEMMELIG-NOKKEL-123')
+  }, 60_000)
+
+  it('sier hvor i koden en uventet feil oppsto, uten meldingen', () => {
+    const r = kjor('assert')
+    expect(r.sammendrag).toMatch(/: AssertionError ERR_ASSERTION\. Kodested: main@src\/__tests__\/hjelp\/tryggLogg\.ts:\d+/)
+    expect(r.sammendrag).toContain('Detaljene står ikke i den offentlige loggen.')
+    // En stopp jobben selv har laget, har ikke noe kodested.
+    expect(kjor('stopp').sammendrag).not.toContain('Kodested')
   }, 60_000)
 
   it('skriver meldingen i en offentlig stopp, og bare den', () => {
