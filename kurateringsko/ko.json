@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T08:11:50.123Z",
+  "oppdatert_kl": "2026-12-08T08:19:19.060Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 115,
   "stoffer": {
@@ -537,7 +537,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T08:11:50.123Z",
+          "kl": "2026-12-08T08:19:19.060Z",
           "kilde": "system"
         }
       ],
@@ -4038,8 +4038,8 @@
     "kandesartan": {
       "stoff": "kandesartan",
       "navn": "Kandesartan",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -4054,12 +4054,22 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-08T08:13:23.168015+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-08",
+        "runde": 2,
+        "pr": null,
+        "gren": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "kandesartan-0112",
         "okt": "kurateringsko/okt/20261208-032854",
@@ -4119,20 +4129,21 @@
           "hendelse": "gren_klar",
           "oppgave": "kandesartan-0112",
           "melding": "Grenen: klar, revisjon 20, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T08:19:19.060Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "kandesartan-0112",
+          "melding": "Grenen: publisert, revisjon 20, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T08:19:19.060Z",
+          "hendelse": "publisert",
+          "oppgave": "kandesartan-0112",
+          "melding": "Kurateringsgrenen er publisert (revisjon 20)."
         }
       ],
-      "appgren": {
-        "id": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
-        "oppgave": "kandesartan-0112",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-08",
-        "jobbgren": "kuratorjobb/kandesartan-0112",
-        "registrert_kl": "2026-12-08T06:34:49.415Z",
-        "status": "klar",
-        "revisjon": 20,
-        "kontrollrunde": 2
-      }
+      "appgren": null
     },
     "karbamazepin": {
       "stoff": "karbamazepin",
@@ -9908,7 +9919,7 @@
           }
         }
       },
-      "besvart_commit": "6b32452def1094b87cd38d1c0511dbe0ca839cb0",
+      "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
       "sist_brukt_kl": "2026-12-08T08:11:50.123Z"
     },
     "kurateringsko/okt/20261208-053600": {

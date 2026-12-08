@@ -1,13 +1,13 @@
 {
-  "oppdatert_kl": "2026-12-08T08:11:50.123Z",
+  "oppdatert_kl": "2026-12-08T08:19:19.060Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 82,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 2,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
-    "publisert": 30,
+    "publisert": 31,
     "blokkert": 3,
     "utenfor": 1
   },
@@ -160,12 +160,6 @@
       "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
-    },
-    {
-      "stoff": "kandesartan",
-      "gren": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
     }
   ],
   "blokkert": [
@@ -175,7 +169,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T08:11:50.123Z",
+          "kl": "2026-12-08T08:19:19.060Z",
           "kilde": "system"
         }
       ]

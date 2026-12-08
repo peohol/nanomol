@@ -1,8 +1,8 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T08:11:50.123Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T08:19:19.060Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 82 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 30 · Blokkert: 3 · Utenfor køen: 1
+Klar: 82 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 31 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
@@ -11,7 +11,6 @@ Klar: 82 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 30 · Blokke
 ## Til gjennomgang
 
 - **amlodipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
-- **kandesartan**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
