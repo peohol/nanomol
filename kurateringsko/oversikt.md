@@ -1,16 +1,17 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T08:34:33.171Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T08:38:45.581Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 81 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 31 · Blokkert: 3 · Utenfor køen: 1
+Klar: 81 · Venter på godkjenning: 3 · Publisert: 31 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **irbesartan** (irbesartan-0116), frist 2026-12-08T11:34:33.171Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
 - **amlodipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
+- **irbesartan**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **lerkanidipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
