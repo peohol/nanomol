@@ -23,8 +23,8 @@
  * fra `B2_KEY_ID` og `B2_APPLICATION_KEY` (`lagernokkelFraMiljo`).
  * `natt` og `tilsyn` leser også `KOPI_SIGNERINGSNOKKEL`, og `natt` leser
  * `KOPI_MOTTAKERE` (de offentlige age-nøklene, skilt med mellomrom eller
- * komma) og `SUPABASE_ACCESS_TOKEN`. `natt` gjør ingenting før
- * `PRODUKSJONSKOPI_PA` er slått på i `src/drift/sikkerhetskopi/drift.ts`.
+ * komma) og `SUPABASE_ACCESS_TOKEN`. Med `PRODUKSJONSKOPI_PA` av i
+ * `src/drift/sikkerhetskopi/drift.ts` gjør `natt` bare `kontroll`.
  *
  * Nøklene leses fra miljøet, aldri fra kommandolinjen: `KOPI_SECRET_KEY` er
  * den hemmelige nøkkelen (service role) for Storage i prosjektet kommandoen

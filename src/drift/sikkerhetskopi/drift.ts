@@ -7,11 +7,11 @@
 /**
  * Bryteren for kopiering av produksjonen. Står den av, gjør jobben bare
  * kontrollen av lageret (`kontroll`) og ingenting med produksjonsdataene,
- * også om noen starter den med modus `kopi`. Den slås på i en egen PR når
- * nøkkeleieren (Peder, 28.11.2026) har lagt nøklene og tokenet i miljøet
- * `backup` (`docs/sikkerhetskopi-personvern.md`).
+ * også om noen starter den med modus `kopi`. Slått på etter Peders ja, da
+ * maskinen i Stockholm var prøvd uten produksjonsdata (8.12.2026;
+ * `docs/sikkerhetskopi-personvern.md`).
  */
-export const PRODUKSJONSKOPI_PA = false
+export const PRODUKSJONSKOPI_PA = true
 
 /** Kopilageret: Backblaze B2 i EU, med S3-API-et. Avviker nøkkelens bøtte eller adresse, stopper jobben i stedet for å gjette. */
 export const LAGER = {
@@ -118,17 +118,21 @@ export const KJOREMILJO = {
   skript: 'scripts/sikkerhetskopi-stockholm.sh',
   /**
    * Filene på maskinen: hemmelighetene (leses og slettes av kopijobben), loggen,
-   * og referansen. Referansen (en ren Supabase, uten data) bygges i GitHub-jobben,
-   * som har Docker, og sendes med (`referanse.ts`).
+   * utgangskoden og referansen. Referansen (en ren Supabase, uten data) bygges i
+   * GitHub-jobben, som har Docker, og sendes med (`referanse.ts`).
    */
-  filer: { hemmeligheter: '/tmp/kopi-hemmeligheter.json', logg: '/tmp/kopi.logg',
+  filer: {
+    hemmeligheter: '/tmp/kopi-hemmeligheter.json',
+    logg: '/tmp/kopi.logg',
     /** Skriptets utgangskode, skrevet når det er ferdig (Vercel gir den ikke for kommandoer i bakgrunnen). */
-    utgang: '/tmp/kopi.utgang', referanse: '/tmp/kopi-referanse.json' },
+    utgang: '/tmp/kopi.utgang',
+    referanse: '/tmp/kopi-referanse.json',
+  },
   /** Største forespørsel Vercel tar imot er 4,5 MB; referansen må få plass. */
   maksForesporselBytes: 4 * 1024 * 1024,
   /**
    * Jobbene maskinen kan kjøre: nattens kopi, eller kontrollen av lageret
-   * (ingen produksjonsdata), som prøver maskinen før kopieringen slås på.
+   * (ingen produksjonsdata), som prøver maskinen (modus `stockholm`).
    */
   jobber: ['natt', 'kontroll'],
   /** Det eneste jobben sender med til maskinen; alt annet i forespørselen avvises. */
