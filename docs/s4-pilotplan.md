@@ -6,8 +6,9 @@ tiltak 2, verktøyet for sikkerhetskopi og gjenoppretting, prøvd lokalt
 (`docs/drift-gjenoppretting.md`). Ingen ekstern pilot er åpnet.
 **Oppdatert 01.12.2026:** behandlingsansvaret for plattformen er besluttet,
 med en forholdsmessig oppfølgingsplan for personvernet (§3.4,
-[#671](https://github.com/peohol/ousfar/issues/671)); sikkerhetskopiprosjektet
-står på pause (tiltak 3).
+[#671](https://github.com/peohol/ousfar/issues/671)). **Oppdatert 08.12.2026:**
+nattlige, krypterte sikkerhetskopier er i drift, og den første hele kopien
+som er kontrollert i lageret, ble laget samme dag (tiltak 3).
 **Grunnlag:** plan [#364](https://github.com/peohol/ousfar/issues/364) (§6,
 §10 P9, §12, §15 B9), P0-rapporten
 ([ousfar-nasjonal-p0-kartlegging.md](ousfar-nasjonal-p0-kartlegging.md), §6.3
@@ -35,8 +36,8 @@ Kontrollen 15.11.2026 viser fire ting som betyr mest:
    faginnhold, revisjoner, kurateringsgrener, brukere, medlemskap og
    diskusjoner finnes bare der (§2.3). Dette gjelder allerede i dag, ikke
    bare for piloten, og er planens første prioritet. Peder har valgt egne
-   krypterte kopier på gratisplanen (D7a, §3.2 valg b). Arbeidet er satt på
-   pause 30.11.2026, og kopiene vurderes samlet på nytt (§3.4, punkt 4).
+   krypterte kopier på gratisplanen (D7a, §3.2 valg b). Kopiene er i drift
+   fra 8.12.2026 (tiltak 3, §3.4 punkt 4).
 2. **Tofaktor er slått på i Supabase, men ikke tatt i bruk i appen (F).**
    Ingen av de 14 kontoene har en faktor, og ingen operasjon krever den.
    Teknisk kan alt bygges uten kostnad på dagens plan (§3.1).
@@ -445,8 +446,9 @@ avtaler alt oppfyller personvernregelverket. Det som gjenstår, står under
   (Peder 17.11.2026), men databasen avviser tekst som ligner et
   fødselsnummer, og [pasientopplysninger.md](pasientopplysninger.md)
   beskriver hva som gjøres hvis slike opplysninger likevel kommer inn.
-- **Sikkerhetskopi:** det finnes ingen kopi av produksjonsdatabasen (§0
-  punkt 1). Kopiprosjektet (tiltak 3) står på pause (punkt 4).
+- **Sikkerhetskopi:** nattlige, krypterte kopier av produksjonsdatabasen er
+  i drift fra 8.12.2026 (§0 punkt 1, tiltak 3, punkt 4). Gjenopprettingsprøven
+  (tiltak 4) gjenstår.
 
 **Åpne avklaringer (U):**
 
@@ -497,7 +499,8 @@ produksjonen.
    hos Vercel i Stockholm innenfor avtalen som alt gjelder, GitHub behandler
    ingen personopplysninger, og repoet flyttes ikke. Peder valgte det
    8.12.2026, og kopiene ble slått på etter at maskinen var prøvd uten
-   produksjonsdata.
+   produksjonsdata. Den første kopien ble lagt i lageret samme dag, og den
+   neste, samme formiddag, ble kontrollert hel i lageret.
 
 Planen inneholder ingen reelle bruker- eller personalopplysninger, nøkler eller
 fortrolige avtaledokumenter, og slike legges ikke i det offentlige repoet
@@ -567,7 +570,7 @@ produksjonen utover vanlig utrulling av en kontrollert PR.
 | --- | --- | --- | --- | --- |
 | 1 | **Velg løsning for sikkerhetskopi** (Pro, egen kopi eller begge). **Besluttet 15.11.2026: b, egne krypterte kopier på gratisplanen** | J (D7) | – | Valget skrevet i planen (gjort) |
 | 2 | Gjenopprettingsverktøy og rutine: skript som tar en fullstendig kopi etter §3.2 (database med Auth-data, OUSFARs tilpasninger i `auth` og `storage` skilt ut mot en ren, versjonslik Supabase-referanse, migrasjonshistorikk, profilbilder, Auth-innstillinger, navnene på hemmelighetene) og gjenoppretter den i et Supabase-miljø i riktig rekkefølge, med en manifestfil som sammenligner radtall og kontrollsummer per tabell i §2.3 og `auth`, og tilpasningene; `docs/drift-gjenoppretting.md` med mål (RPO 24 t, RTO 8 t) | U | – | Prøvd i det lokale testmiljøet med syntetiske brukere: kopi → gjenoppretting i et nytt lokalt miljø → identiske tall, ingen duplikate plattformobjekter og fingeravtrykket lik referansen pluss tilpasningene, en eksisterende syntetisk bruker logger inn, en ny bruker opprettes gjennom adminflyten og får profil og medlemskap, og profilbildereglene holder (§3.2 prøven punkt 4–7). Ingen produksjonsdata eller hemmeligheter i repoet. **Gjort 15.11.2026** (`docs/drift-gjenoppretting.md`, `npm run sikkerhetskopi:prove`) |
-| 3 | Sikkerhetskopien i drift etter valget i 1: en planlagt, kryptert kopi etter §3.2 b, lagret utenfor Supabase og utenfor det offentlige repoet, med nøkkelen hos en navngitt eier | J (gjennomføring: lagringssted og nøkkeleier) | 1, 2 | Første kopi finnes, kan dekrypteres av nøkkeleieren og er lesbar. **På pause siden 30.11.2026 (Peder; #615, PR #654, #656):** lageret er Backblaze B2 i EU, nattjobben, kontrollene og nøklene er laget, og kopieringen står av ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)). Før arbeidet gjenopptas, vurderes kopiene samlet på nytt (§3.4, punkt 4), og det gjenopptas bare når Peder ber om det |
+| 3 | Sikkerhetskopien i drift etter valget i 1: en planlagt, kryptert kopi etter §3.2 b, lagret utenfor Supabase og utenfor det offentlige repoet, med nøkkelen hos en navngitt eier | J (gjennomføring: lagringssted og nøkkeleier) | 1, 2 | Første kopi finnes, kan dekrypteres av nøkkeleieren og er lesbar. **I drift fra 8.12.2026 (Peder; #615):** kopien lages hver natt hos Vercel i Stockholm og lagres kryptert, signert og låst i Backblaze B2 i EU ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md), §3.4 punkt 4). Den første kopien ble lagt i lageret 8.12.2026 kl. 09.58 UTC, men kontrollen etterpå stoppet på en uforklart feil ([#803](https://github.com/peohol/nanomol/issues/803)). Den neste, kl. 10.41 UTC, gjenbrukte de fleste bitene og ble kontrollert i lageret: hel, signert og låst i sju døgn, og de 20 nye filene hentet tilbake og like. At nøkkeleieren dekrypterer og leser den, prøves i gjenopprettingsprøven (tiltak 4) |
 | 4 | **Gjenopprettingsprøve** med en ekte kopi i et eget, midlertidig miljø; kopien slettes etterpå | J (D7b) | 2, 3 | Dokumentert prøve etter §3.2 punkt 1–8 med målt tid: innlogging med testbrukeren, ny bruker gjennom adminflyten og profilbilderettighetene |
 | 5 | Sikkerhetshoder i nettleseren: `Content-Security-Policy` (bare egne og Supabase-adresser), `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | U | – | Hodene står på svarene i forhåndsvisningen; appen virker i det lokale testmiljøet uten brudd på reglene; test i repoet holder dem på plass. **Gjort 15.11.2026** (`src/drift/sikkerhetshoder.ts`, `vercel.json`) |
 | 6 | Strengere passordregel for **nye** passord: minst 12 tegn, ikke lik brukernavnet, avvis de vanligste passordene; eksisterende passord gjelder til de byttes | U | – | Felles regel i `_delt/passord.ts` for app og server; tester ved grensene. **Delvis gjort 15.11.2026.** Hva som faktisk håndheves hvor: (a) **førstegangsoppsettet**, som hver ny konto og hvert nytt midlertidig passord går gjennom: hele regelen på serveren (`fullfor-oppsett`); (b) **vanlig passordbytte i appen**: hele regelen i appen; (c) **et passord satt utenom appen** (`PUT /auth/v1/user` med eget token): bare minstelengden i Supabase Auth. Minstelengden er 12 i `supabase/config.toml` (lokalt og i testene), men står på **6 i produksjonen** til innstillingen endres med tiltak 9 (D5c). Den verifiseres da ved å lese innstillingene tilbake fra Management API (`GET /v1/projects/{ref}/config/auth`, `password_min_length = 12`), uten prøveinnlogginger mot produksjonen. **Begrensning som gjenstår:** Supabase Auth har ingen hook når et passord settes (hooken for passordkontroll gjelder innlogging), og egen passordendring kan ikke stenges, så en ekstra Edge-funksjon ville ikke endret noe. Den som med vilje går utenom appen, kan derfor velge et passord på minst 12 tegn med brukernavnet eller et vanlig mønster, for sin egen konto. Et vern for de privilegerte som ikke avhenger av passordet, kommer med innloggingen i tiltak 7e. Tiltaket regnes som ferdig når produksjonsinnstillingen er lest tilbake og Peder har godtatt begrensningen (D5c). **Peder valgte 16.11.2026 å beholde regelen i appen** (12 tegn og de vanligste mønstrene avvist) mens innloggingen med kode på e-post venter (tiltak 7e) |
@@ -663,6 +666,6 @@ S4 er passert når alt under er oppfylt og kontrollert i S4-rapporten (tiltak
 
 - Ingen ekstern pilot åpnes, og ingen fagmiljøer opprettes, før punkt 9 i §6.
 - Ingen nye automatiske jobber eller kontrollordninger uten Peders ja; en
-  planlagt kopijobb etter D7a valg b er en slik og settes i drift i tiltak 3
-  (på pause, §3.4 punkt 4).
+  planlagt kopijobb etter D7a valg b er en slik og er satt i drift i tiltak 3
+  etter Peders ja 8.12.2026 (§3.4 punkt 4).
 - Chat og filer (P7, P8, S5) og delegert redigering (P5) er egne etapper.

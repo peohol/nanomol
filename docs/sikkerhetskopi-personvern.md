@@ -14,7 +14,8 @@ midlertidig maskin hos Vercel i Stockholm, og GitHub ser ingen data
 maskinen i Stockholm 8.12.2026** (beslutning 4 under). Maskinen ble prøvd
 uten produksjonsdata 8.12.2026: laget i Stockholm, verktøyene installert,
 kontrollen av lageret derfra grønn, og maskinen slettet etterpå. Kopieringen
-ble deretter slått på etter Peders ja.
+ble deretter slått på etter Peders ja, og den første kopien av produksjonen som
+er kontrollert hel i lageret, ble laget samme dag.
 
 ## Hva som behandles, og hvor
 
