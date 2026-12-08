@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T18:25:18.143Z",
+  "oppdatert_kl": "2026-12-08T18:26:27.827Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 123,
   "stoffer": {
@@ -10273,6 +10273,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "blokkert-nif2",
         "reserver-nif2",
         "fullfort-met-pub",
         "fullfort-val-1",
@@ -10321,70 +10322,24 @@
         "tilbakestill-amlodipin-1",
         "fullfort-furosemid-r2",
         "reserver-furosemid-r2",
-        "fullfort-diltiazem-r2",
-        "reserver-diltiazem-r2"
+        "fullfort-diltiazem-r2"
       ],
       "siste": {
-        "id": "reserver-nif2",
-        "sha256": "4898c1dd321b307e9899e1410316d369341a8a8b991dfe30f61bf0c17bdb346d",
+        "id": "blokkert-nif2",
+        "sha256": "6de2b1ba4184ccce7daaf6fe69e1857648ee37c0c9c6f0c98e114026201839ee",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-nif2",
-          "foresporsel_sha256": "4898c1dd321b307e9899e1410316d369341a8a8b991dfe30f61bf0c17bdb346d",
-          "handling": "reserver",
-          "utfall": "ok",
-          "melding": "nifedipin er reservert til 2026-12-08T21:25:18.143Z.",
-          "behandlet_kl": "2026-12-08T18:25:18.143Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48129890904",
-          "oppgave": {
-            "oppgave": "nifedipin-0123",
-            "stoff": "nifedipin",
-            "navn": "Nifedipin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T21:25:18.143Z",
-            "jobbgren": "kuratorjobb/nifedipin-0120",
-            "kurateringsgren": "kuratering/nifedipin-0123",
-            "pr": null,
-            "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
-            "gjenoppta": {
-              "oppgave": "nifedipin-0120",
-              "okt": "kurateringsko/okt/20261208-032854",
-              "avbrutt_kl": "2026-12-08T16:41:29.524Z",
-              "grunn": "Grenen er tilbake hos kuratoren.",
-              "fase": null,
-              "jobbgren": "kuratorjobb/nifedipin-0120",
-              "kurateringsgren": null,
-              "pr": null,
-              "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
-              "kunnskapsgrense": "2026-12-08"
-            },
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 8,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 1395.6,
-              "grunner": [
-                "Fortsetter den avbrutte kurateringen nifedipin-0120.",
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
-            }
-          }
+          "foresporsel_id": "blokkert-nif2",
+          "foresporsel_sha256": "6de2b1ba4184ccce7daaf6fe69e1857648ee37c0c9c6f0c98e114026201839ee",
+          "handling": "blokkert",
+          "utfall": "avvist",
+          "melding": "Oppgaven nifedipin-0120 er ikke reservert lenger (reservert). Reserver på nytt for å fortsette.",
+          "behandlet_kl": "2026-12-08T18:26:27.827Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48130124323"
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T18:25:18.143Z"
+      "sist_brukt_kl": "2026-12-08T18:26:27.827Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
