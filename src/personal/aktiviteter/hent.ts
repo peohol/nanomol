@@ -33,7 +33,14 @@ export type Aktivitetstilstand =
   | { status: 'feil'; melding: string; provIgjen: () => void }
   /** Aktivitetene finnes ikke for den innloggede: flaten viser ingenting. */
   | { status: 'skjult' }
-  | { status: 'klar'; forekomster: Aktivitetsforekomst[] }
+  /** `fra` og `til` er tidsrommet forekomstene ble hentet for: et annet enn det som er bedt om, mens det nye hentes. */
+  | { status: 'klar'; forekomster: Aktivitetsforekomst[]; fra: IsoDate | null; til: IsoDate | null }
+
+interface Hentet {
+  forekomster: Aktivitetsforekomst[]
+  fra: IsoDate | null
+  til: IsoDate | null
+}
 
 const SKJULT = Symbol('skjult')
 
@@ -94,10 +101,13 @@ export function useBortfalt(bortfalt: boolean): void {
 export function useAktiviteter(fagmiljo: string | null, fra: IsoDate | null, til: IsoDate | null): Aktivitetstilstand & { hentPaNytt: () => Promise<boolean> } {
   const bruker = useProfil().id
   const hent = useCallback(
-    (): Promise<Aktivitetsforekomst[] | typeof SKJULT> =>
+    (): Promise<Hentet | typeof SKJULT> =>
       !fagmiljo || !fra || !til
-        ? Promise.resolve([])
-        : hentTidsrom(fagmiljo, fra, til).catch((feil: unknown) => (erBortfalt(feil) ? SKJULT : Promise.reject(feil))),
+        ? Promise.resolve({ forekomster: [], fra, til })
+        : hentTidsrom(fagmiljo, fra, til).then(
+            (forekomster) => ({ forekomster, fra, til }),
+            (feil: unknown) => (erBortfalt(feil) ? SKJULT : Promise.reject(feil)),
+          ),
     [fagmiljo, fra, til],
   )
   const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo && bruker ? `${fagmiljo}:${bruker}` : null)
@@ -108,6 +118,6 @@ export function useAktiviteter(fagmiljo: string | null, fra: IsoDate | null, til
     if (tilstand.status === 'laster') return { status: 'laster', hentPaNytt }
     if (tilstand.status === 'feil') return { status: 'feil', melding: tilstand.melding, provIgjen: igjen, hentPaNytt }
     if (tilstand.data === SKJULT) return { status: 'skjult', hentPaNytt }
-    return { status: 'klar', forekomster: tilstand.data, hentPaNytt }
+    return { status: 'klar', ...tilstand.data, hentPaNytt }
   }, [tilstand, hentPaNytt, igjen])
 }

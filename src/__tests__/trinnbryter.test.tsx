@@ -4,7 +4,7 @@
  * velges med tastaturet, og at knotten legger seg på valget som står. Selve
  * bevegelsen og fokusringen er CSS og prøves ikke her.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { ShortcutVisibilityProvider } from '../hooks/useShortcutVisibility'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -206,5 +206,76 @@ describe('trinnbryteren', () => {
     } finally {
       localStorage.removeItem('far:hurtigtaster')
     }
+  })
+})
+
+describe('trinnbryteren med symboler (#793)', () => {
+  const MED_SYMBOL: Trinnvalg<string>[] = [
+    { verdi: 'alle', merke: 'Alle' },
+    { verdi: 'a', merke: 'Møter', symbol: <svg className="ikon" /> },
+    { verdi: 'b', merke: 'Påminnelser', symbol: <svg className="ikon" /> },
+  ]
+
+  it('viser symbolet foran merket for alle valgene fra start, uten noe som bare står på det valgte', () => {
+    const { container, rerender } = render(<Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="alle" onVelg={() => {}} />)
+    const innhold = () => [...container.querySelectorAll('.trinnbryter__valg')].map((v) => v.innerHTML.replace(/ data-tema="moerkt"/, ''))
+    const forst = innhold()
+    expect(container.querySelectorAll('.trinnbryter__symbol')).toHaveLength(2)
+    expect([...container.querySelectorAll('.trinnbryter__merke')].map((m) => m.textContent)).toEqual(['Alle', 'Møter', 'Påminnelser'])
+    // Et annet valg endrer bare fargene på symbolet (mørkt tema på knotten), ikke hva som står.
+    rerender(<Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="a" onVelg={() => {}} />)
+    expect(innhold()).toEqual(forst)
+    expect(container.querySelector('.trinnbryter__valg--valgt .trinnbryter__symbol')!.getAttribute('data-tema')).toBe('moerkt')
+  })
+
+  it('viser bare symbolene, med merket som tips, når merkene ikke får plass på én linje', () => {
+    let kall: (() => void) | null = null
+    const forrige = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(cb: () => void) {
+        kall = cb
+      }
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    // Symbolet er 20 px og merkene 80 px; uten polstring trenger bryteren 3 × 100 px.
+    const bredde = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('trinnbryter__symbol') ? 20 : 0
+    })
+    const tekst = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('trinnbryter__merke') ? 80 : 0
+    })
+    let plass = 400
+    const flate = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => plass)
+    try {
+      const { container } = render(
+        <div>
+          <Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="a" onVelg={() => {}} />
+        </div>,
+      )
+      const bryter = container.querySelector('.trinnbryter')!
+      expect(bryter.hasAttribute('data-bare-symboler')).toBe(false)
+      plass = 250
+      act(() => kall!())
+      expect(bryter.hasAttribute('data-bare-symboler')).toBe(true)
+      expect([...container.querySelectorAll('.trinnbryter__valg')].map((v) => v.getAttribute('title'))).toEqual([null, 'Møter', 'Påminnelser'])
+      // Merkene måles fortsatt, så bryteren går tilbake når plassen kommer igjen.
+      plass = 300
+      act(() => kall!())
+      expect(bryter.hasAttribute('data-bare-symboler')).toBe(false)
+    } finally {
+      bredde.mockRestore()
+      tekst.mockRestore()
+      flate.mockRestore()
+      globalThis.ResizeObserver = forrige
+    }
+  })
+
+  it('velger ingenting når den er slått av', () => {
+    const onVelg = vi.fn()
+    render(<Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="alle" onVelg={onVelg} disabled />)
+    trykkPaaValg('Møter')
+    expect((screen.getByRole('slider') as HTMLInputElement).disabled).toBe(true)
+    expect(onVelg).not.toHaveBeenCalled()
   })
 })

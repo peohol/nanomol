@@ -3,8 +3,10 @@
  * Fanen «Aktiviteter» og aktivitetene i kalenderen (#701, B2–B4) mot den
  * ekte databasen (PGlite med alle migrasjonene), som den innloggede:
  *
- * - **Mine:** forekomstene som angår den innloggede, uke for uke, med
- *   kategorifilter (A-AKT-04).
+ * - **Mine:** forekomstene som angår den innloggede en uke, fire uker eller
+ *   resten av året om gangen, gruppert på dag med tiden foran, med Forrige,
+ *   Neste og «I dag», kategorifilter og knappene for gjentakende og
+ *   enkeltstående (A-AKT-04, #793).
  * - **Ny aktivitet:** en kollega lager en aktivitet, og den står i lista
  *   (A-AKT-01).
  * - **Administrer:** administratoren ser alle seriene med eier, endrer hele
@@ -27,6 +29,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Aktivitetsinndata } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
 import type { Fagmiljoreferanse } from '../../auth/rettigheter'
+import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
 import { avsluttMedlemskap } from '../hjelp/persongalleri'
 import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from './database'
 
@@ -85,13 +88,29 @@ const ring = () =>
   })
 const grunnlag = async (som: string) => lesGrunnlag(await p.kall(som, 'select public.personal_grunnlag($1)', [Q.id]))
 
-async function visFane(som: string) {
+/**
+ * Fanen som `som`. Mine viser fire uker fra denne uka, så aktivitetene de neste dagene står der uansett hvilken ukedag
+ * testen kjører (`uke` viser bare uka som står).
+ */
+async function visFane(som: string, visning: 'Uke' | '4 uker' = '4 uker') {
   t.bruker = som
   const g = await grunnlag(som)
-  return render(<Aktiviteterside fagmiljo={Q} grunnlag={g} hentPaNytt={async () => true} />)
+  const r = render(<Aktiviteterside fagmiljo={Q} grunnlag={g} hentPaNytt={async () => true} />)
+  if (visning !== 'Uke') trykkPaaValg(visning)
+  return r
 }
 
+/** Merkene på trinnbryteren med navnet `navn`, i rekkefølgen de står. */
+const merkene = (navn: string) =>
+  [...screen.getByRole('slider', { name: navn }).closest('.trinnbryter')!.querySelectorAll('.trinnbryter__valg')].map((v) => v.textContent)
+/** Valget som står på trinnbryteren med navnet `navn`. */
+const valgt = (navn: string) => screen.getByRole('slider', { name: navn }).getAttribute('aria-valuetext')
+/** Knappen som viser eller skjuler gjentakende eller enkeltstående, og om den er trykket inn. */
+const slagknapp = (navn: string) => within(screen.getByRole('group', { name: 'Vis gjentakende og enkeltstående' })).getByRole('button', { name: navn })
+const vises = (navn: string) => slagknapp(navn).getAttribute('aria-pressed') === 'true'
+
 beforeAll(async () => {
+  medPekerhendelser()
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
     this.setAttribute('open', '')
   }
@@ -119,65 +138,107 @@ afterAll(async () => {
 })
 
 describe('fanen Aktiviteter (#701, B2/B3)', () => {
-  it('Mine viser aktivitetene uke for uke, og kategorifilteret avgrenser', async () => {
+  it('Mine viser aktivitetene gruppert på dag med tiden foran, og kategorifilteret avgrenser', async () => {
     await visFane(k.Kari)
-    expect((await screen.findAllByText('Fagmøte')).length).toBe(3)
-    expect(screen.getByText('Sommerfest')).toBeTruthy()
-    // Kategoriene er segmenter med «Alle» først og standardkategoriene i fast rekkefølge, også uten aktiviteter (§10.2).
-    const kategorier = screen.getByRole('radiogroup', { name: 'Vis kategori' })
-    expect(within(kategorier).getAllByRole('radio').map((r) => r.closest('label')!.textContent)).toEqual(['Alle', 'Møter', 'Sosialt', 'Påminnelser', 'Informasjon'])
-    expect(within(kategorier).getByRole('radio', { name: 'Alle' })).toHaveProperty('checked', true)
-    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Sosialt' }))
+    await waitFor(() => expect(screen.getAllByText('Fagmøte')).toHaveLength(3))
+    // Sommerfesten varer i to dager og står begge dagene, som i kalenderen.
+    expect(screen.getAllByText('Sommerfest')).toHaveLength(2)
+    // Dagen står over aktivitetene, og tiden til venstre for kortet: start og slutt under hverandre, eller hele dagen.
+    const imorgen = screen.getByRole('heading', { name: /^I morgen, / })
+    const dagen = imorgen.closest('section')!
+    expect(within(dagen).getByText('Fagmøte').closest('.aktivitetstid')!.querySelector('.aktivitetstid__klokke')!.textContent).toBe('09:0010:00')
+    expect(screen.getAllByText('Sommerfest')[0]!.closest('.aktivitetstid')!.querySelector('.aktivitetstid__klokke')!.textContent).toBe('Hele dagen')
+    // Skjermleseren får tiden i knappen som åpner aktiviteten.
+    expect(within(dagen).getByRole('button', { name: /Fagmøte/ }).textContent).toContain('09:00–10:00')
+    // Kategoriene står på trinnbryteren med «Alle» først og standardkategoriene i fast rekkefølge, også uten aktiviteter (§10.2).
+    expect(merkene('Vis kategori')).toEqual(['Alle', 'Møter', 'Sosialt', 'Påminnelser', 'Informasjon'])
+    expect(valgt('Vis kategori')).toBe('Alle')
+    trykkPaaValg('Sosialt')
+    expect(valgt('Vis kategori')).toBe('Sosialt')
     expect(screen.queryByText('Fagmøte')).toBeNull()
-    expect(screen.getByText('Sommerfest')).toBeTruthy()
-    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Informasjon' }))
-    expect(screen.getByText(/^Ingen aktiviteter i kategorien Informasjon til og med/)).toBeTruthy()
-    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Alle' }))
-    expect((await screen.findAllByText('Fagmøte')).length).toBe(3)
+    expect(screen.getAllByText('Sommerfest')).toHaveLength(2)
+    trykkPaaValg('Informasjon')
+    expect(screen.getByText(/^Ingen aktiviteter i kategorien Informasjon i uke \d+–\d+\.$/)).toBeTruthy()
+    trykkPaaValg('Alle')
+    expect(screen.getAllByText('Fagmøte')).toHaveLength(3)
   })
 
-  it('Mine og Administrer viser og skjuler gjentakende og enkeltstående aktiviteter hver for seg (#750)', async () => {
+  it('Mine viser én uke, fire uker eller resten av året, og blar med Forrige, Neste og «I dag» (#793)', async () => {
+    await visFane(k.Kari, 'Uke')
+    expect(merkene('Vis')).toEqual(['Uke', '4 uker', 'År'])
+    expect(valgt('Vis')).toBe('Uke')
+    const tittel = () => screen.getByRole('heading', { level: 2 }).firstChild!.textContent
+    const uke = tittel()
+    expect(uke).toMatch(/^Uke \d+$/)
+    // I ukesvisningen er uka tittelen; ingen egen ukeoverskrift i lista.
+    await screen.findAllByRole('heading', { level: 4 })
+    expect(screen.queryAllByRole('heading', { level: 3 })).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Neste' }))
+    expect(tittel()).not.toBe(uke)
+    await userEvent.click(screen.getByRole('button', { name: 'Forrige' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Forrige' }))
+    await userEvent.click(screen.getByRole('button', { name: /I dag/ }))
+    expect(tittel()).toBe(uke)
+    // Fire uker: ukene står for seg.
+    trykkPaaValg('4 uker')
+    expect(tittel()).toMatch(/^Uke \d+–\d+$/)
+    expect((await screen.findAllByRole('heading', { level: 3, name: /^Uke \d+/ })).length).toBeGreaterThan(0)
+    // Året: inneværende år fra i dag; neste år er hele året, og «I dag» går tilbake.
+    trykkPaaValg('År')
+    expect(tittel()).toBe(`Resten av ${iDag.slice(0, 4)}`)
+    await userEvent.click(screen.getByRole('button', { name: 'Neste' }))
+    expect(tittel()).toBe(String(Number(iDag.slice(0, 4)) + 1))
+    // Alt + piltast blar og T går til i dag, som i kalenderen.
+    fireEvent.keyDown(window, { key: 't' })
+    expect(tittel()).toBe(`Resten av ${iDag.slice(0, 4)}`)
+    fireEvent.keyDown(window, { key: 'ArrowLeft', altKey: true })
+    expect(tittel()).toBe(String(Number(iDag.slice(0, 4)) - 1))
+    fireEvent.keyDown(window, { key: 'u' })
+    expect(valgt('Vis')).toBe('Uke')
+    // «Vis tidligere» og «Vis et år til» er borte.
+    expect(screen.queryByRole('button', { name: 'Vis tidligere' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Vis et år til' })).toBeNull()
+  })
+
+  it('Mine og Administrer viser og skjuler gjentakende og enkeltstående aktiviteter hver for seg (#750, #793)', async () => {
     await visFane(k.Ada)
-    expect((await screen.findAllByText('Fagmøte')).length).toBe(3)
-    const avkrysning = (navn: string) =>
-      within(screen.getByRole('group', { name: 'Vis gjentakende og enkeltstående' })).getByRole<HTMLInputElement>('checkbox', { name: navn })
-    // Begge er på til de slås av.
-    expect(avkrysning('Gjentakende').checked).toBe(true)
-    expect(avkrysning('Enkeltstående').checked).toBe(true)
-    await userEvent.click(avkrysning('Gjentakende'))
-    expect(avkrysning('Gjentakende').checked).toBe(false)
+    await waitFor(() => expect(screen.getAllByText('Fagmøte')).toHaveLength(3))
+    // To knapper som slås av og på hver for seg, med øyet; begge er på til de slås av.
+    expect(vises('Gjentakende')).toBe(true)
+    expect(vises('Enkeltstående')).toBe(true)
+    await userEvent.click(slagknapp('Gjentakende'))
+    expect(vises('Gjentakende')).toBe(false)
     expect(screen.queryByText('Fagmøte')).toBeNull()
-    expect(screen.getByText('Sommerfest')).toBeTruthy()
+    expect(screen.getAllByText('Sommerfest').length).toBeGreaterThan(0)
     // Begge skjult: tomlisten sier hva som er skjult og hvordan man ser dem igjen.
-    await userEvent.click(avkrysning('Enkeltstående'))
+    await userEvent.click(slagknapp('Enkeltstående'))
     expect(screen.queryByText('Sommerfest')).toBeNull()
     expect(screen.getByText(ALT_SKJULT)).toBeTruthy()
     // Bare de gjentakende; sammen med kategorien sier tomlisten begge deler.
-    await userEvent.click(avkrysning('Gjentakende'))
+    await userEvent.click(slagknapp('Gjentakende'))
     expect(screen.getAllByText('Fagmøte').length).toBe(3)
     expect(screen.queryByText('Sommerfest')).toBeNull()
-    const kategorier = screen.getByRole('radiogroup', { name: 'Vis kategori' })
-    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Sosialt' }))
-    expect(screen.getByText(/^Ingen gjentakende aktiviteter i kategorien Sosialt til og med/)).toBeTruthy()
-    await userEvent.click(within(kategorier).getByRole('radio', { name: 'Alle' }))
+    trykkPaaValg('Sosialt')
+    expect(screen.getByText(/^Ingen gjentakende aktiviteter i kategorien Sosialt i uke /)).toBeTruthy()
+    trykkPaaValg('Alle')
 
     // Valget gjelder hele fanen: Administrer viser fortsatt bare seriene som gjentas.
     await userEvent.click(screen.getByRole('tab', { name: 'Administrer' }))
     expect(await screen.findByText('Fagmøte')).toBeTruthy()
     expect(screen.queryByText('Sommerfest')).toBeNull()
-    expect(avkrysning('Enkeltstående').checked).toBe(false)
-    await userEvent.click(avkrysning('Enkeltstående'))
+    expect(vises('Enkeltstående')).toBe(false)
+    await userEvent.click(slagknapp('Enkeltstående'))
     expect(screen.getByText('Sommerfest')).toBeTruthy()
-    await userEvent.click(avkrysning('Gjentakende'))
+    await userEvent.click(slagknapp('Gjentakende'))
     expect(screen.queryByText('Fagmøte')).toBeNull()
     expect(screen.getByText('Sommerfest')).toBeTruthy()
-    await userEvent.click(avkrysning('Enkeltstående'))
+    await userEvent.click(slagknapp('Enkeltstående'))
     expect(screen.getByText(ALT_SKJULT)).toBeTruthy()
   })
 
   it('beskrivelsen står synlig i Mine og i Administrer, som ren tekst, og et trykk på den åpner ikke aktiviteten (§10.2)', async () => {
     await visFane(k.Kari)
-    const tekst = await screen.findByText(/^Grilling i bakgården/)
+    const tekst = (await screen.findAllByText(/^Grilling i bakgården/))[0]!
     expect(tekst.textContent).toBe(BESKRIVELSE)
     expect(tekst.querySelector('b')).toBeNull()
     expect(tekst.closest('li')!.querySelector('.aktivitetsrad__tittel')!.textContent).toBe('Sommerfest')

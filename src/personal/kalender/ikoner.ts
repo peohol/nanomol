@@ -152,7 +152,9 @@ export const KALENDERIKONER = {
     P('M3.5 9.5h17M8 3v4M16 3v4', 'l', 'i-ink'),
     G([P('M12 11.2l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z', 'f1', 'accent')], 'pop'),
   ]),
-  /** Sorter etter (⇅): en pil opp og en pil ned. */
+  /** Klokkeslettet foran en aktivitet (#793): en urskive med viserne. */
+  klokke: I([C(12, 12, 8.5, 'f1', 'glass'), P('M12 7.5V12l3 2', 'l', 'i-ink')]),
+    /** Sorter etter (⇅): en pil opp og en pil ned. */
   sorter: I([P('M8.5 19.5V4.5M4.5 8.5l4-4 4 4', 'l', 'i-ink'), G([P('M15.5 4.5v15M11.5 15.5l4 4 4-4', 'l', 'accent')], 'bumpR')]),
 } satisfies Record<string, Ikondefinisjon>
 

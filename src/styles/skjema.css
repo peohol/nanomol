@@ -305,23 +305,55 @@
   color: var(--paa-aksent);
 }
 
-/* Hurtigtasten etter merket («Dag [D]»). På knotten står den i aksentens
-   egne farger, som i hovedknappen (`handlinger.css`). */
-.trinnbryter__valg .hurtigtast {
-  margin-inline-start: var(--rom-2);
+/* Hurtigtasten etter merket («Dag [D]») står med samme luft som symbolet
+   foran (`gap` under). På knotten står den i aksentens egne farger, som i
+   hovedknappen (`handlinger.css`). */
+/* Et ikon (i stedet for merket, eller som symbol foran det) står i sine egne
+   farger. På knotten har det `data-tema="moerkt"` (Trinnbryter.tsx) og står i
+   lyst tema i fargene fra mørkt tema, som står seg mot den mørke aksenten. I
+   mørkt tema er aksenten lys, og ikonet står i én mørk farge. */
+.trinnbryter__valg {
+  gap: var(--rom-2);
 }
 
-/* Et ikon i stedet for merket står i sine egne farger, og i én farge på
-   aksenten når valget står. */
-.trinnbryter__valg .ikon {
+.trinnbryter__symbol {
+  display: inline-flex;
   flex: none;
 }
 
-.trinnbryter__valg--valgt .ikon,
-.trinnbryter__valg--valgt .ikon [data-farge] {
+:root[data-tema='moerkt'] .trinnbryter__valg--valgt .ikon,
+:root[data-tema='moerkt'] .trinnbryter__valg--valgt .ikon [data-farge] {
   --ikon-farge: var(--paa-aksent);
   --ikon-linje: var(--paa-aksent);
   --ikon-blekk: var(--paa-aksent);
+}
+
+/* Med symbol brytes merket aldri; er det for trangt, står bare symbolene
+   (`data-bare-symboler`). Merket måles fortsatt, men tar ingen plass. */
+.trinnbryter__symbol + .trinnbryter__merke {
+  white-space: nowrap;
+}
+
+.trinnbryter[data-bare-symboler] .trinnbryter__symbol + .trinnbryter__merke {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.trinnbryter[aria-disabled='true'] .trinnbryter__spor {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.trinnbryter[aria-disabled='true'] .trinnbryter__knott {
+  cursor: default;
+}
+
+/* Trykkflatene er minst 44 px høye på en berøringsskjerm. */
+@media (pointer: coarse) {
+  .trinnbryter__spor {
+    min-height: var(--hoyde-trykk);
+  }
 }
 
 /* --- Tekstfelt ---------------------------------------------------------------

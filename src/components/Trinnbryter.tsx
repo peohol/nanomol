@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { Ikon } from './ikon/Ikon'
 import type { Ikonnavn } from './ikon/register'
 import { Shortcut } from './Shortcut'
@@ -9,6 +9,12 @@ export interface Trinnvalg<T> {
   merke: string
   /** Vises i stedet for merket, som da blir tipset ved pekeren. */
   ikon?: Ikonnavn
+  /**
+   * Står foran merket, som et ikon fra en modul (som kategoriene i
+   * personalkalenderen). Rekker ikke plassen til alle merkene på én linje,
+   * står bare symbolene, og merket blir tipset ved pekeren (`useBareSymboler`).
+   */
+  symbol?: ReactNode
   /** Det skjermlesere sier, når det trengs mer enn merket (som «Følg system» for «System»). */
   navn?: string
   /**
@@ -29,6 +35,8 @@ export interface TrinnbryterProps<T> {
   onVelg: (verdi: T) => void
   /** Id-en til en tekst som beskriver valget nærmere for skjermlesere (`aria-describedby`). */
   beskrivelse?: string | undefined
+  /** Valget kan ikke endres (som mens et skjema lagres). */
+  disabled?: boolean | undefined
 }
 
 /** Hvor mange piksler pekeren må flytte seg før et trykk blir et drag. */
@@ -48,6 +56,47 @@ function maal(spor: HTMLElement, antall: number) {
   const venstrekant = px(stil.borderLeftWidth) + px(stil.paddingLeft)
   const hoyrekant = px(stil.borderRightWidth) + px(stil.paddingRight)
   return { venstre: rute.left + venstrekant, trinnbredde: (rute.width - venstrekant - hoyrekant) / antall }
+}
+
+/**
+ * Om bare symbolene skal stå: når valgene med symbol og merke ikke får plass
+ * på én linje i flaten bryteren står i. Valgene er like brede, så bryteren
+ * trenger det bredeste valget så mange ganger som det er valg. Merkene måles
+ * også når de er skjult (de tar da ingen plass), så bryteren ikke vipper fram
+ * og tilbake. Uten symboler, eller uten `ResizeObserver`, står merkene som før.
+ */
+function useBareSymboler(rot: RefObject<HTMLDivElement | null>, medSymboler: boolean): boolean {
+  const [bare, setBare] = useState(false)
+  useLayoutEffect(() => {
+    const el = rot.current
+    const flate = el?.parentElement
+    if (!medSymboler || !el || !flate || typeof ResizeObserver !== 'function') return setBare(false)
+    const mal = () => {
+      const spor = el.querySelector<HTMLElement>('.trinnbryter__spor')
+      const valg = [...el.querySelectorAll<HTMLElement>('.trinnbryter__valg')]
+      if (!spor || !valg.length) return
+      const px = (v: string) => parseFloat(v) || 0
+      const s = getComputedStyle(spor)
+      const v = getComputedStyle(valg[0]!)
+      const bredest = Math.max(
+        ...valg.map((x) => {
+          const symbol = x.querySelector<HTMLElement>('.trinnbryter__symbol')
+          const merke = x.querySelector<HTMLElement>('.trinnbryter__merke')
+          return (symbol?.offsetWidth ?? 0) + (symbol && merke ? px(v.columnGap) : 0) + (merke?.scrollWidth ?? 0)
+        }),
+      )
+      const trenger =
+        valg.length * (bredest + px(v.paddingLeft) + px(v.paddingRight)) + px(s.paddingLeft) + px(s.paddingRight) + px(s.borderLeftWidth) + px(s.borderRightWidth)
+      const f = getComputedStyle(flate)
+      const plass = flate.clientWidth - px(f.paddingLeft) - px(f.paddingRight)
+      setBare(plass > 0 && trenger > plass + 0.5)
+    }
+    mal()
+    const observator = new ResizeObserver(mal)
+    observator.observe(flate)
+    return () => observator.disconnect()
+  }, [rot, medSymboler])
+  return bare
 }
 
 interface Grep {
@@ -70,10 +119,18 @@ interface Grep {
  * For tastereglene er den en skala, så mellomrom og `Enter` bekrefter som
  * ellers i fortolkningen (`src/domain/tastatur.ts`).
  *
+ * Et valg kan ha et symbol foran merket. Alt som kan stå, står fra start, så
+ * bryteren aldri endrer bredde når valget byttes; rekker ikke plassen, står
+ * bare symbolene (`useBareSymboler`). Dette er appens eneste bryter for ett
+ * valg blant noen få, også i personalkalenderen.
+ *
  * Bevegelsene følger fartstokenene, så de står stille ved redusert bevegelse.
  */
-export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse }: TrinnbryterProps<T>) {
+export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse, disabled }: TrinnbryterProps<T>) {
+  const rot = useRef<HTMLDivElement>(null)
   const felt = useRef<HTMLInputElement>(null)
+  const medSymboler = valg.some((v) => v.symbol)
+  const bareSymboler = useBareSymboler(rot, medSymboler)
   const grep = useRef<Grep | null>(null)
   // Hvor knotten står mens den dras, i piksler fra første valg. Ellers står den på valget.
   const [dratt, setDratt] = useState<number | null>(null)
@@ -83,7 +140,7 @@ export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse }: Tr
   const valgt = valg.findIndex((v) => Object.is(v.verdi, verdi))
   const velg = (indeks: number) => {
     const neste = valg[indeks]
-    if (neste && indeks !== valgt) onVelg(neste.verdi)
+    if (neste && indeks !== valgt && !disabled) onVelg(neste.verdi)
   }
 
   const slipp = () => {
@@ -92,7 +149,7 @@ export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse }: Tr
   }
 
   const paaNed = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || disabled) return
     // Fokus flyttes til skalaen, så tastaturet tar over der pekeren slapp.
     event.preventDefault()
     setPekerfokus(true)
@@ -139,10 +196,13 @@ export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse }: Tr
 
   return (
     <div
+      ref={rot}
       className={['trinnbryter', dratt !== null && 'trinnbryter--drar', pekerfokus && 'trinnbryter--peker']
         .filter(Boolean)
         .join(' ')}
       style={stil}
+      data-bare-symboler={bareSymboler ? '' : undefined}
+      aria-disabled={disabled || undefined}
     >
       <input
         ref={felt}
@@ -155,6 +215,7 @@ export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse }: Tr
         aria-label={etikett}
         aria-describedby={beskrivelse}
         aria-valuetext={valg[valgt] && (valg[valgt].navn ?? valg[valgt].merke)}
+        disabled={disabled}
         onChange={(e) => velg(Number(e.target.value))}
         onKeyDown={() => setPekerfokus(false)}
         onBlur={() => setPekerfokus(false)}
@@ -180,11 +241,18 @@ export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse }: Tr
           <span
             key={v.merke}
             className={`trinnbryter__valg${i === valgt ? ' trinnbryter__valg--valgt' : ''}`}
-            title={v.ikon && (v.navn ?? v.merke)}
+            title={v.ikon || (bareSymboler && v.symbol) ? (v.navn ?? v.merke) : undefined}
             // Ikonet spiller når pekeren kommer til sitt eget valg.
-            data-ih={v.ikon && ''}
+            data-ih={v.ikon || v.symbol ? '' : undefined}
           >
-            {v.ikon ? <Ikon navn={v.ikon} storrelse="ui" /> : v.merke}
+            {v.ikon || v.symbol ? (
+              // På knotten står ikonet i fargene fra mørkt tema (i mørkt tema i aksentens egen farge, skjema.css).
+              <span className="trinnbryter__symbol" data-tema={i === valgt ? 'moerkt' : undefined}>
+                {v.ikon ? <Ikon navn={v.ikon} storrelse="ui" /> : v.symbol}
+              </span>
+            ) : null}
+            {/* Med symboler står merket for seg, så det kan måles og skjules (`useBareSymboler`). */}
+            {v.ikon ? null : medSymboler ? <span className="trinnbryter__merke">{v.merke}</span> : v.merke}
             {v.tast ? <Shortcut>{v.tast}</Shortcut> : null}
           </span>
         ))}

@@ -15,10 +15,10 @@ import { addDays, formatDateNo } from '@delt/personal/dates'
 import { bareSiste, GJENTAKELSE, kanVelgeSiste, UKEDAGER, ukedagsnavnIManeden, type Gjentakelse } from '@delt/personal/gjentakelse'
 import type { IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
+import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp } from '../kalender/deler'
 import { Datofelt } from '../Datofelt'
-import { Segmentvalg } from '../Segmentvalg'
 import { forhandsvalg, sammeRegel, utkastFra, vurder, type Gjentautkast } from './utkast'
 import './gjentakelse.css'
 
@@ -55,9 +55,9 @@ export function Gjentavalg({ start, utkast, onEndre, kreverStart }: { start: Iso
           aria-label="Intervall"
           onChange={(e) => endre({ intervall: e.target.value.replace(/[^\d]/g, '').slice(0, String(GJENTAKELSE.intervall).length) })}
         />
-        <Segmentvalg
+        <Trinnbryter
           etikett="Enhet"
-          valg={FREKVENSER.map((f) => ({ verdi: f.verdi, navn: flertall ? f.flere : f.en }))}
+          valg={FREKVENSER.map((f) => ({ verdi: f.verdi, merke: flertall ? f.flere : f.en }))}
           verdi={utkast.frekvens}
           onVelg={(frekvens) => endre({ frekvens })}
         />
