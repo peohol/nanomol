@@ -1,15 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T03:29:21.353Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T03:30:41.064Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 83 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 28 · Blokkert: 4 · Utenfor køen: 1
+Klar: 83 · Venter på godkjenning: 3 · Publisert: 28 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **atenolol** (atenolol-0107), frist 2026-12-08T06:29:21.353Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
+- **atenolol**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **diltiazem**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **furosemid**: kurateringsgren i Nanomol (klar), venter på godkjenning
 

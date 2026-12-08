@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T03:29:21.353Z",
+  "oppdatert_kl": "2026-12-08T03:30:41.064Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 107,
   "stoffer": {
@@ -456,7 +456,7 @@
     "atenolol": {
       "stoff": "atenolol",
       "navn": "Atenolol",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -471,34 +471,10 @@
         "referanser": 5,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "atenolol-0107",
-        "okt": "kurateringsko/okt/20261208-032854",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T03:29:21.353Z",
-        "fornyet_kl": "2026-12-08T03:29:21.353Z",
-        "frist_kl": "2026-12-08T06:29:21.353Z",
-        "fase": null,
-        "jobbgren": "kuratorjobb/atenolol-0103",
-        "kurateringsgren": "kuratering/atenolol-0107",
-        "pr": null,
-        "gren": "b08d1edc-f797-4430-9705-3d1287b7731b",
-        "kunnskapsgrense": "2026-12-07"
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "atenolol-0103",
-        "okt": "kurateringsko/okt/20261207-205300",
-        "avbrutt_kl": "2026-12-08T03:08:00.605Z",
-        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 2.",
-        "fase": null,
-        "jobbgren": "kuratorjobb/atenolol-0103",
-        "kurateringsgren": null,
-        "pr": null,
-        "gren": "b08d1edc-f797-4430-9705-3d1287b7731b",
-        "kunnskapsgrense": "2026-12-07"
-      },
+      "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -506,8 +482,8 @@
         "oppgave": "atenolol-0107",
         "okt": "kurateringsko/okt/20261208-032854",
         "startet_kl": "2026-12-08T03:29:21.353Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T03:30:41.064Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -587,9 +563,33 @@
           "oppgave": "atenolol-0107",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Forsøk 1, de_novo, fortsetter atenolol-0103."
+        },
+        {
+          "kl": "2026-12-08T03:30:41.064Z",
+          "hendelse": "fullfort",
+          "oppgave": "atenolol-0107",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Kurateringsgrenen b08d1edc-f797-4430-9705-3d1287b7731b, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-08T03:30:41.064Z",
+          "hendelse": "gren_klar",
+          "oppgave": "atenolol-0107",
+          "melding": "Grenen: klar, revisjon 22, kontrollrunde 3."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "b08d1edc-f797-4430-9705-3d1287b7731b",
+        "oppgave": "atenolol-0107",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/atenolol-0103",
+        "registrert_kl": "2026-12-08T03:30:41.064Z",
+        "status": "klar",
+        "revisjon": 22,
+        "kontrollrunde": 3
+      }
     },
     "atomoksetin": {
       "stoff": "atomoksetin",
@@ -9450,69 +9450,25 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "fullfort-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1",
-        "sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
+        "id": "fullfort-1",
+        "sha256": "67574bb10ed08b8f528575cecc15517809703f5bf457661f23f9b63a572a164a",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
-          "handling": "reserver",
+          "foresporsel_id": "fullfort-1",
+          "foresporsel_sha256": "67574bb10ed08b8f528575cecc15517809703f5bf457661f23f9b63a572a164a",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "atenolol er reservert til 2026-12-08T06:29:21.353Z.",
-          "behandlet_kl": "2026-12-08T03:29:21.353Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47979144876",
-          "oppgave": {
-            "oppgave": "atenolol-0107",
-            "stoff": "atenolol",
-            "navn": "Atenolol",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T06:29:21.353Z",
-            "jobbgren": "kuratorjobb/atenolol-0103",
-            "kurateringsgren": "kuratering/atenolol-0107",
-            "pr": null,
-            "gren": "b08d1edc-f797-4430-9705-3d1287b7731b",
-            "gjenoppta": {
-              "oppgave": "atenolol-0103",
-              "okt": "kurateringsko/okt/20261207-205300",
-              "avbrutt_kl": "2026-12-08T03:08:00.605Z",
-              "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 2.",
-              "fase": null,
-              "jobbgren": "kuratorjobb/atenolol-0103",
-              "kurateringsgren": null,
-              "pr": null,
-              "gren": "b08d1edc-f797-4430-9705-3d1287b7731b",
-              "kunnskapsgrense": "2026-12-07"
-            },
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 1395.6,
-              "grunner": [
-                "Fortsetter den avbrutte kurateringen atenolol-0103.",
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
-            }
-          }
+          "melding": "atenolol er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-08T03:30:41.064Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47979314379"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-08T03:29:21.353Z"
+      "sist_brukt_kl": "2026-12-08T03:30:41.064Z"
     }
   }
 }

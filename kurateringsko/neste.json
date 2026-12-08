@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T03:29:21.353Z",
+  "oppdatert_kl": "2026-12-08T03:30:41.064Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 83,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 2,
+    "venter_godkjenning": 3,
     "sammenslatt": 0,
     "publisert": 28,
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "atenolol",
-      "oppgave": "atenolol-0107",
-      "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T06:29:21.353Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -154,6 +146,12 @@
     }
   ],
   "til_gjennomgang": [
+    {
+      "stoff": "atenolol",
+      "gren": "b08d1edc-f797-4430-9705-3d1287b7731b",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    },
     {
       "stoff": "diltiazem",
       "gren": "94544cd3-fd83-428b-a092-c2f90ca8e177",
