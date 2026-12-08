@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-08T10:32:59.406Z",
+  "oppdatert_kl": "2026-12-08T10:53:24.175Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 79,
@@ -16,8 +16,8 @@
       "stoff": "metoprolol",
       "oppgave": "metoprolol-0119",
       "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T13:32:59.406Z",
-      "fase": "Grenen apnet"
+      "frist_kl": "2026-12-08T13:53:24.175Z",
+      "fase": "Blindprotokollen lagret"
     }
   ],
   "holdes_tilbake": null,

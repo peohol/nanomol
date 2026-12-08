@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T10:32:59.406Z",
+  "oppdatert_kl": "2026-12-08T10:53:24.175Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 119,
   "stoffer": {
@@ -6373,9 +6373,9 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T10:31:14.026Z",
-        "fornyet_kl": "2026-12-08T10:32:59.406Z",
-        "frist_kl": "2026-12-08T13:32:59.406Z",
-        "fase": "Grenen apnet",
+        "fornyet_kl": "2026-12-08T10:53:24.175Z",
+        "frist_kl": "2026-12-08T13:53:24.175Z",
+        "fase": "Blindprotokollen lagret",
         "jobbgren": "kuratorjobb/metoprolol-0119",
         "kurateringsgren": "kuratering/metoprolol-0119",
         "pr": null,
@@ -6421,6 +6421,13 @@
           "oppgave": "metoprolol-0119",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Grenen apnet"
+        },
+        {
+          "kl": "2026-12-08T10:53:24.175Z",
+          "hendelse": "fornyet",
+          "oppgave": "metoprolol-0119",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Blindprotokollen lagret"
         }
       ],
       "appgren": null
@@ -9997,6 +10004,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-met-1052",
         "forny-met-1032",
         "reserver-1031",
         "blokkert-lerk-1029",
@@ -10037,24 +10045,24 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-met-1032",
-        "sha256": "f8beecaa0bb204ea91f6937953ae6a10de6c1ddb24f64286ae2b342057fd153b",
+        "id": "forny-met-1052",
+        "sha256": "6917ed3396fa958d03fbb88fbdf08957cc22c1712b384566e7adbbb4668d554a",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-met-1032",
-          "foresporsel_sha256": "f8beecaa0bb204ea91f6937953ae6a10de6c1ddb24f64286ae2b342057fd153b",
+          "foresporsel_id": "forny-met-1052",
+          "foresporsel_sha256": "6917ed3396fa958d03fbb88fbdf08957cc22c1712b384566e7adbbb4668d554a",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av metoprolol varer til 2026-12-08T13:32:59.406Z.",
-          "behandlet_kl": "2026-12-08T10:32:59.406Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48040790578",
+          "melding": "Reservasjonen av metoprolol varer til 2026-12-08T13:53:24.175Z.",
+          "behandlet_kl": "2026-12-08T10:53:24.175Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48044195967",
           "oppgave": {
             "oppgave": "metoprolol-0119",
             "stoff": "metoprolol",
             "navn": "Metoprolol",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T13:32:59.406Z",
+            "frist_kl": "2026-12-08T13:53:24.175Z",
             "jobbgren": "kuratorjobb/metoprolol-0119",
             "kurateringsgren": "kuratering/metoprolol-0119",
             "pr": null,
@@ -10078,7 +10086,7 @@
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T10:32:59.406Z"
+      "sist_brukt_kl": "2026-12-08T10:53:24.175Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [

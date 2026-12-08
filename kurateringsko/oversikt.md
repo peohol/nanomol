@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T10:32:59.406Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T10:53:24.175Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 79 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 34 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **metoprolol** (metoprolol-0119), frist 2026-12-08T13:32:59.406Z: Grenen apnet
+- **metoprolol** (metoprolol-0119), frist 2026-12-08T13:53:24.175Z: Blindprotokollen lagret
 
 ## Til gjennomgang
 
