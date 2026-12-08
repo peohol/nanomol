@@ -436,7 +436,10 @@ databasepassord hos jobben (`prosjekt.ts`). Tilkoblingspoolen tar i bruk et
 nytt passord først etter en stund, så en innlogging som blir avvist, prøves
 igjen med de samme ventetidene som Supabase-CLI-en (`innlogging.ts`: ni
 forsøk over om lag 2,5 minutter). Feiler en fornying, stopper jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
-kopien. Passord og nøkler maskeres i loggen med en gang de er hentet.
+kopien. Den arver ikke leserettighetene (`noinherit`): hver økt går først over
+til rollen den er laget for (`supabase_read_only_user`, lest av navnet), med
+`set role` i psql og `--role` i hver `pg_dump`, der CLI-ens `--role "postgres"`
+byttes ut (`arbeidsrolle`, `medArbeidsrolle` i `kopi.ts`). Passord og nøkler maskeres i loggen med en gang de er hentet.
 
 ### Loggen
 
