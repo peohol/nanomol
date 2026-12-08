@@ -422,7 +422,9 @@ gratis. Over grensen koster kallene litt, men ingen avvises. Jobben teller
 sine egne kall etter klasse (`S3.kall`) og viser dem i oppsummeringen, og
 den blir rød når én kjøring alene har brukt 40 % av døgnets kall i B eller C
 (`KVOTER.kallDag`, `KVOTER.kallVarsel`), så nattkopien og tilsynet alltid
-får plass med margin til en kjøring for hånd. Nattkopien bruker om lag ett
+får plass med margin til en kjøring for hånd. Som for trafikken varsles det
+ikke etter den første kopien eller et bytte av mottakernøklene, når alle
+bitene er nye og hentes tilbake én gang. Nattkopien bruker om lag ett
 B-kall per fil i den nye kopien, pluss signaturene og de nye bitene.
 
 Målt 27.11.2026: databasen er 510 MB, kopien om lag 640 MB tekst før
@@ -607,14 +609,6 @@ kontrollert hel i lageret: 517 filer låst til 15.12.2026, de 20 nye hentet
 tilbake og like, 735 MB i lageret og om lag 1,2 GB trafikk fra Supabase regnet
 til en måned.
 
-Samme dag (kl. 10.44 UTC) varslet Backblaze at kontoen hadde nådd døgnets
-2 500 gratis kall i klasse B. Det kom av seks prøvekjøringer på rad: hver
-kopi leste låsen på hver fil tre ganger (om lag 1 550 kall i den siste).
-Ingen kall ble avvist, og kjøringen var grønn. Kvoten ble ikke endret.
-Siden leses låsen bare én gang per fil, i kontrollen, og oppryddingen bruker
-lageret slik kontrollen leste det, så nattkopien bruker om lag en tredjedel
-av kallene, og jobben teller og varsler selv (over).
-
 Årsaken til feilen i kontrollen er ikke funnet. Den kom ikke fra vår kode, og
 trolig fra `fetch` mot det ekte lageret. Den kan komme igjen når mange filer
 er nye i samme kjøring: etter et bytte av mottakernøklene (alle bitene
@@ -623,6 +617,14 @@ databasen. Kopien er da lagt i lageret og låst, men ikke kontrollert, og
 jobben står rød. Loggen viser kodestedet (`kodested`, «Loggen»), og feilen
 følges opp i [#803](https://github.com/peohol/nanomol/issues/803). Prøven med en ekte kopi av produksjonen (tiltak 4) er ikke gjort; den
 krever Peders ja (D7b).
+
+Samme dag (kl. 10.44 UTC) varslet Backblaze at kontoen hadde nådd døgnets
+2 500 gratis kall i klasse B. Det kom av seks prøvekjøringer på rad: hver
+kopi leste låsen på hver fil tre ganger (om lag 1 550 kall i den siste).
+Ingen kall ble avvist, og kjøringen var grønn. Kvoten ble ikke endret.
+Siden leses låsen bare én gang per fil, i kontrollen, og oppryddingen bruker
+lageret slik kontrollen leste det, så nattkopien bruker om lag en tredjedel
+av kallene, og jobben teller og varsler selv (over).
 
 Kopiene i drift prøves i CI uten Docker: lageret mot et falskt S3-lager med
 versjoner og Object Lock (`src/__tests__/sikkerhetskopi-lager.test.ts`),

@@ -5,8 +5,8 @@
  * To kilder bruker den samme utsendingen: chatvarslene (`chatvarsel_hent`,
  * `chatvarsler.ts`) og de planlagte varslene for de andre formålene
  * (`enhetsvarsel_hent`, #600). Databasen avgjør hvem som får varsel og hva
- * det står; her krypteres og sendes det, og svaret fra push-tjenesten føres
- * tilbake.
+ * det står; her krypteres og sendes det ({@link tilEnheten}), og svaret fra
+ * push-tjenesten føres tilbake.
  */
 import { erPushtjeneste, erVarselsti, pushemne, tilEnheten, VARSELMERKE, type Enhetsvarselinnhold } from '../_delt/enhetsvarsel.ts'
 import { sendPush, vapidnokkel, type Pushabonnement, type Pushutfall, type Vapidnokler } from './webpush.ts'
@@ -41,15 +41,18 @@ export interface Utsendingsvalg {
   hent?: typeof fetch
   vent?: (ms: number) => Promise<void>
   /**
-   * Det som sendes til enheten for innholdet fra kilden: alltid
-   * {@link tilEnheten}. Bare testene av hvilken versjon som sendes, ser
-   * innholdet selv.
+   * Det som sendes til enheten for innholdet fra kilden og mottakeren:
+   * alltid {@link tilEnheten}. Bare testene av hvilken versjon som sendes,
+   * ser innholdet selv.
    */
-  vis?: (innhold: Enhetsvarselinnhold) => Enhetsvarselinnhold
+  vis?: (innhold: Enhetsvarselinnhold, mottaker: string) => unknown
 }
 
+/** Ett varsel til én enhet: abonnementet og kontoen det er til (`mottaker`, abonnementets eier hos serveren). */
+export type Tilmottaker = Pushabonnement & { mottaker: string }
+
 /** Én kilde til varsler: funksjonene i databasen og hvordan hvert varsel leses og kvitteres. */
-export interface Varselkilde<V extends Pushabonnement> {
+export interface Varselkilde<V extends Tilmottaker> {
   /** Funksjonen som gir varslene som skal sendes nå, og holder dem mens de sendes. */
   hent: string
   /** Funksjonen som får svaret fra push-tjenesten (`{ utfall }`). */
@@ -98,7 +101,7 @@ export function lesBekreftelse(data: unknown): Map<number, number> {
  * stoppe et push-kall som alt er i gang (docs/enhetsvarsler.md, «Hva som kan
  * garanteres»).
  */
-export async function sendFraKilde<V extends Pushabonnement>(
+export async function sendFraKilde<V extends Tilmottaker>(
   kilde: Varselkilde<V>,
   { db, nokler, kontakt, hent = fetch, vent = sov, vis = tilEnheten }: Utsendingsvalg,
 ): Promise<Utsending> {
@@ -126,7 +129,7 @@ export async function sendFraKilde<V extends Pushabonnement>(
         const emne = await kilde.emne(v)
         const utfall = await sendPush(
           v,
-          vis(kilde.innhold(v)),
+          vis(kilde.innhold(v), v.mottaker),
           nokler,
           nokkel,
           { levetid: Math.min(igjen, LEVETID_SEKUNDER), emne, kontakt, haster: true },
@@ -148,7 +151,7 @@ export async function sendFraKilde<V extends Pushabonnement>(
 }
 
 /** Den siste kontrollen: de av varslene som fortsatt skal sendes, med sekundene til fristen. */
-async function bekreft<V extends Pushabonnement>(db: Varseldatabase, kilde: Varselkilde<V>, funksjon: string, varsler: V[]) {
+async function bekreft<V extends Tilmottaker>(db: Varseldatabase, kilde: Varselkilde<V>, funksjon: string, varsler: V[]) {
   const { data, error } = await db.rpc(funksjon, {
     varsler: varsler.map((v, nr) => ({ nr, ...kilde.kvittering(v), endepunkt: v.endepunkt })),
   })
@@ -158,8 +161,8 @@ async function bekreft<V extends Pushabonnement>(db: Varseldatabase, kilde: Vars
 
 // --- De planlagte varslene (#600) ----------------------------------------------------
 
-/** Ett planlagt varsel fra databasen, til én enhet. */
-export type Enhetsvarsel = Pushabonnement & Enhetsvarselinnhold & { id: string; versjon: number }
+/** Ett planlagt varsel fra databasen, til én enhet, med tittelen og teksten eierprosjektet laget. */
+export type Enhetsvarsel = Tilmottaker & Enhetsvarselinnhold & { id: string; versjon: number }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -168,7 +171,7 @@ export function lesEnhetsvarsler(data: unknown): Enhetsvarsel[] {
   if (!Array.isArray(data)) return []
   return data.flatMap((r): Enhetsvarsel[] => {
     if (r === null || typeof r !== 'object') return []
-    const { id, versjon, endepunkt, p256dh, auth, tittel, tekst, sti, merke } = r as Record<string, unknown>
+    const { id, versjon, endepunkt, p256dh, auth, mottaker, tittel, tekst, sti, merke } = r as Record<string, unknown>
     if (
       typeof id !== 'string' ||
       !UUID.test(id) ||
@@ -177,6 +180,8 @@ export function lesEnhetsvarsler(data: unknown): Enhetsvarsel[] {
       typeof endepunkt !== 'string' ||
       typeof p256dh !== 'string' ||
       typeof auth !== 'string' ||
+      typeof mottaker !== 'string' ||
+      !UUID.test(mottaker) ||
       typeof tittel !== 'string' ||
       typeof tekst !== 'string' ||
       typeof sti !== 'string' ||
@@ -186,7 +191,7 @@ export function lesEnhetsvarsler(data: unknown): Enhetsvarsel[] {
     ) {
       return []
     }
-    return [{ id, versjon, endepunkt, p256dh, auth, tittel, tekst, sti, merke }]
+    return [{ id, versjon, endepunkt, p256dh, auth, mottaker, tittel, tekst, sti, merke }]
   })
 }
 

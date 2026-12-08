@@ -33,10 +33,12 @@ hemmeligheter og Vault-navn.
   eierprosjektets egne funksjoner, aldri av nettleseren. Varslene slutter ved
   utlogging, avsluttet medlemskap, mistet tilgang og når en annen konto logger
   inn i nettleseren (abonnementet avsluttes på enheten uten å vente på
-  serveren). Serveren sender bare, og enheten viser alltid, den faste
-  teksten «OUSFAR: Du har et nytt varsel», og et trykk åpner bare den delen av appen varselet gjelder (Chat,
-  Kalender), aldri samtalen, dagen eller fagmiljøet (docs/chatvarsler.md,
-  «Hva varselet viser», med plattformgrensen).
+  serveren). Varselet viser eierprosjektets tittel og tekst, og et trykk
+  åpner adressen (dagen, samtalen), men bare når enheten er bundet til
+  mottakeren; ellers den faste teksten «Nanomol: Du har et nytt varsel» og
+  bare den delen av appen (Chat, Kalender). Ulike formål og nøkler har ulike
+  merker, så de ikke erstatter hverandre (#805, docs/chatvarsler.md, «Hva
+  varselet viser», med plattformgrensen).
 
 ## Formålene
 
@@ -132,8 +134,12 @@ Reglene:
   fra eierprosjektets funksjon, aldri fra det en bruker har skrevet. Tekst som
   ligner et fødselsnummer, avvises ([pasientopplysninger.md](pasientopplysninger.md)).
   `data` (høyst 2 kB) er for kontrollen, ikke for visning, og skal ikke ha
-  tekst fra brukerne. Hva som kan stå på låseskjermen, avgjøres av
-  eierprosjektet og Peder (for kalenderen B7 i personal.md).
+  tekst fra brukerne. Tittelen og teksten vises på enheten (også på
+  låseskjermen) når den er bundet til mottakeren, så hva de kan si, avgjøres
+  av eierprosjektet og Peder (for kalenderen B7 i personal.md og #691).
+  Peders beslutning 8.12.2026 (#805) tillater hendelsestype, navn og egne
+  publiserte oppgaver, aldri meldings- eller kommentartekst, brukerskrevne
+  titler eller andre personalopplysninger.
 - Feil form gir `22023` (eller `23514` fra en regel i tabellen), og ingenting
   planlegges.
 
@@ -156,10 +162,14 @@ Reglene:
    `supabase/functions/_edge/enhetsvarsler.ts`): ett varsel til hver av
    mottakerens enheter, kryptert for den ene nettleseren, med emnet (`Topic`)
    fra varselets ID (chatvarslene har et ugjennomsiktig emne per samtale og
-   abonnement, docs/chatvarsler.md, «Emnet»). Det som sendes, er bare den faste teksten og delen av
-   appen (`tilEnheten` i `_delt/enhetsvarsel.ts`), så også en eldre
-   tjenestearbeider viser bare den (docs/chatvarsler.md, «Oppdateringen»);
-   tittelen, teksten og adressen i databasen brukes ikke på enheten. Mens det sendes, holder databasen varselet, så to
+   abonnement, docs/chatvarsler.md, «Emnet»). Det som sendes, er den faste
+   teksten og delen av appen i feltene enhver tjenestearbeider leser, og
+   tittelen, teksten, adressen og merket fra databasen for seg, med
+   mottakeren (`informativt`, `tilEnheten` i `_delt/enhetsvarsel.ts`;
+   `enhetsvarsel_hent` gir `mottaker`). Tjenestearbeideren viser innholdet
+   bare når enheten er bundet til mottakeren (docs/chatvarsler.md, «Hva
+   varselet viser»), og en eldre viser bare den faste teksten
+   («Oppdateringen»). Mens det sendes, holder databasen varselet, så to
    utsendinger aldri sender det samme.
    - **Den siste kontrollen.** Rett før push-kallene kontrollerer
      `public.enhetsvarsel_bekreft(varsler)` alt på nytt for hvert varsel og
@@ -234,8 +244,8 @@ har planlagt noe.
 
 Chatten er formålet `chat` (på som standard, uten funksjon, med tilgang når
 gruppechatten eller direktemeldingene er slått på). Chatvarslene har fortsatt
-sin egen kø, fordi innholdet (antallet uleste) regnes ut når de sendes
-([chatvarsler.md](chatvarsler.md)). Det eneste nye er at
+sin egen kø, fordi innholdet (avsenderne og antallet uleste) regnes ut når
+de sendes ([chatvarsler.md](chatvarsler.md)). Det eneste nye er at
 `intern.chatvarselmottakere` også krever valget «Chatmeldinger», så den som slår
 det av, ikke får flere chatvarsler, heller ikke dem som venter.
 
@@ -287,6 +297,11 @@ kontoens: et avslag der gjelder alle enhetene, og når enheten slås på, gjelde
 også de andre formålene kontoen har valgt (et info-ikon sier det). Adressene har fagmiljøet med (`#/kalender/dag/<dato>/<fagmiljø-ID>`,
 `#/kalender/mine/<fagmiljø-ID>`), så et varsel aldri åpner kalenderen i et annet
 fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
+På en bundet enhet viser varselet Personals tittel og tekst, som i dag er
+nøytrale (B7: «Påminnelse fra kalenderen», «Planen din er endret»), og åpner
+dagen eller «Mine vakter» direkte. Egen oppgave og dag («Vakt 1 i morgen»)
+kommer bare der `personal.varselinnhold` tillater det etter avklaringen i
+#691; Dev endrer ingenting i Personals regler eller tekster.
 
 ## Et nytt formål
 
@@ -312,7 +327,8 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
   byttet ut mens push-kallet pågår), to utsendinger som overlapper ved
   utbytting til samme tidspunkt (bare ett push, det nye etter en feil, og
   fremdrift når reservasjonen er utløpt), levetiden hos push-tjenesten,
-  utsendingen ende til ende med en falsk push-tjeneste,
+  utsendingen ende til ende med en falsk push-tjeneste (nyttelasten: de
+  nøytrale feltene og `informativt` med mottakeren),
   chatvalget, klokken og nattjobben, mot testdatabasen med et syntetisk formål.
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren for enheten, valgene
   per formål og veien fra chatinnstillingene, og at to steder som er åpne
@@ -323,8 +339,9 @@ fagmiljø enn sitt eget; appen tilbyr byttet når brukeren arbeider i et annet.
   innloggingen til kontoen som satte dem i gang.
 - `src/__tests__/qa/kalendervarslernettleser.ts`: kalenderens varsler i en
   ekte nettleser i det lokale testmiljøet, med syntetiske kontoer: påslag og
-  påminnelse i «Mine vakter», to faner, et varsel med den faste teksten som
-  åpner Kalender i fagmiljøet brukeren arbeider i, utlogging mens
+  påminnelse i «Mine vakter», to faner, et varsel som viser Personals tekst
+  og åpner dagen når enheten er bundet, og ellers den faste teksten og
+  Kalender (K3), utlogging mens
   synkroniseringen i en ny fane og slettingen hos serveren holdes forbi
   fristen (avsluttet på enheten med en gang, og den nye kontoen slår på
   etter høyst serverfristen), en nettleser som ikke svarer på eller avviser

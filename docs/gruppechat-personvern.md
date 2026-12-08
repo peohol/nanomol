@@ -44,7 +44,7 @@ eller noe annet om bruken.
 | **Tilgangslogg** | Ingen logg over hvem som leste hva. Modereringen lagres på meldingen selv (`slettet_av`, `slettet_kl`); medlemskapene føres i tilgangsloggen som før. Meldingsteksten skrives aldri i tilgangsloggen, feilmeldinger, `raise`-tekster eller varsler | Teknisk |
 | **Utilsiktet delte opplysninger** | Brukerne er godt trent i personvern, så chatten minner ikke om regelen ved skrivefeltet (Peder 17.11.2026, se `pasientopplysninger.md`). Databasen avviser tekst som ligner et fødselsnummer, og appen viser avslaget. Ellers fjernes det etter hendelsesrutinen i `pasientopplysninger.md`: forfatteren eller en moderator sletter meldingen, og teksten er borte fra databasen, varslene og de åpne chattene innen ett minutt | Teknisk |
 | Slettet konto | Meldingene står med avsenderen tom («tidligere bruker»), som idéene og diskusjonene, til lagringstiden går ut | Teknisk |
-| **Varslingsinnhold** | «Nye meldinger i <gruppe>» med antallet. Aldri tekst, utdrag eller avsendernavn. Ingen e-post. Varsel på enheten (push) for den som selv har slått det på: gruppens navn og antallet uleste, kryptert for enheten (`chatvarsler.md`) | Teknisk; push: Peder 19.11.2026 |
+| **Varslingsinnhold** | I bjella: «Nye meldinger i <gruppe>» med antallet, aldri tekst, utdrag eller avsendernavn. Ingen e-post. Varsel på enheten (push) for den som selv har slått det på: hvem som har skrevet (korte navn), gruppens navn og antallet, som «Ada har skrevet en melding i Sandkasse.», kryptert for enheten og vist bare når enheten er bundet til mottakeren, ellers en fast tekst. Aldri meldingstekst eller utdrag (`chatvarsler.md`, «Hva varselet viser») | Teknisk; push: Peder 19.11.2026; avsendernavn på enheten: Peder 8.12.2026 (#805) |
 | **Eksterne tjenester** | Supabase (EU) lagrer meldingene. Sanntiden (Supabase Realtime) bærer bare dørklokken på `gruppechatter`, uten tekst og avsender, og radsikkerheten gjelder for hver hendelse. Ingen AI eller annen tjeneste får chatinnhold, heller ikke for kontroll | Teknisk |
 | Grenser | Høyst 4000 tegn per melding og 20 nye meldinger i minuttet per bruker og gruppe | Teknisk |
 | Søk og eksport | Finnes ikke i første versjon | Teknisk |
@@ -57,7 +57,7 @@ eller noe annet om bruken.
   `*_gruppechat_aktivering.sql`, slått sammen etter punktene under.
 - Å avvike fra standardvalgene på en måte som tar vare på mer, lenger eller
   hos flere: lengre lagringstid, en lagret kopi av slettet eller endret tekst,
-  logg over hvem som leste hva, e-post eller push med innhold, eksport, eller
+  logg over hvem som leste hva, e-post eller push med meldingstekst, eksport, eller
   en tjeneste utenfor OUSFAR som får chatinnhold.
 - Filvedlegg (P8).
 

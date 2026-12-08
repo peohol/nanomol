@@ -327,6 +327,8 @@ describe('lageret med lås og versjoner', () => {
     expect(forbruk([], 0, { A: 100_000, B: grense('B') - 1, C: grense('C') - 1 }).varsler).toEqual([])
     expect(forbruk([], 0, { A: 0, B: grense('B'), C: 0 }).varsler).toEqual([expect.stringMatching(new RegExp(`${grense('B')} kall i klasse B .*${KVOTER.kallDag.B} uten kostnad per døgn`))])
     expect(forbruk([], 0, { A: 0, B: 0, C: grense('C') }).varsler).toEqual([expect.stringMatching(/i klasse C/)])
+    // Ikke etter en kjøring der alle bitene var nye; tallene står likevel.
+    expect(forbruk([], 0, { A: 0, B: grense('B'), C: grense('C') }, false)).toMatchObject({ varsler: [], kall: { B: grense('B'), C: grense('C') } })
     expect(kalltekst({ A: 3, B: 2, C: 1 })).toBe(`Kall mot kopilageret: 2 i klasse B (av ${KVOTER.kallDag.B} per døgn uten kostnad), 1 i klasse C (av ${KVOTER.kallDag.C} per døgn uten kostnad); 3 i klasse A (uten kostnad).`)
   })
 

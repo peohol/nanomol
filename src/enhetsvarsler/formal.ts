@@ -23,7 +23,7 @@ export interface Varselformal {
 export const VARSELFORMAL: Readonly<Record<string, Varselformal>> = {
   chat: {
     tittel: 'Chatmeldinger',
-    forklaring: 'Når noen skriver i gruppene dine eller sender deg en direktemelding. Varselet viser ikke selve meldingen.',
+    forklaring: 'Når noen skriver i gruppene dine eller sender deg en direktemelding. Varselet sier hvem og hvor, ikke hva.',
   },
   // Følger varslene i bjella om diskusjonene (docs/enhetsvarsler.md, «Diskusjonene»).
   diskusjon: {
