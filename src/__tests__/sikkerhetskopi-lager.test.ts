@@ -11,13 +11,15 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { S3, signerForesporsel, TOM_SHA256 } from '../drift/sikkerhetskopi/s3'
+import { klasse, S3, signerForesporsel, TOM_SHA256 } from '../drift/sikkerhetskopi/s3'
 import {
   bekreftKopi,
   delnavn,
   finnFiler,
   forbruk,
+  forlengLas,
   hentKopi,
+  kalltekst,
   kontrollerNokkel,
   kopinavn,
   lasTil,
@@ -33,7 +35,7 @@ import {
 } from '../drift/sikkerhetskopi/lager'
 import { lagSigneringsnokler, signer, type Delfil } from '../drift/sikkerhetskopi/signatur'
 import { summerAv } from '../drift/sikkerhetskopi/kopi'
-import { KVOTER, LAGER, OPPBEVARING_DOGN } from '../drift/sikkerhetskopi/drift'
+import { KVOTER, LAGER, OPPBEVARING_DOGN, PREFIKS } from '../drift/sikkerhetskopi/drift'
 import { FalskS3 } from './hjelp/falskS3'
 import { bech32 } from '../drift/sikkerhetskopi/nokler'
 
@@ -164,13 +166,20 @@ describe('lageret med lås og versjoner', () => {
     const k = await fil(navn, 'ny kopi')
     const deler = [forrige.deler[0]!, ny]
     writeFileSync(`${k.fil}.sig`, JSON.stringify(signer(navn, k.sha256, laget, jobben.privat, { md5: k.md5, bytes: k.bytes, deler, mottakere: MOTTAKERE })))
-    await leggInnKopi(s3, { fil: k.fil, ut, laget, deler, nye: [nyIdentitet], sha256: k.sha256, md5: k.md5, bytes: k.bytes }, forHand, summerAv)
+    // En egen forbindelse teller kallene til å legge inn og kontrollere kopien.
+    const talt = new S3({ ...lager.oppsett(), naa: () => lager.naa })
+    await leggInnKopi(talt, { fil: k.fil, ut, laget, deler, nye: [nyIdentitet], sha256: k.sha256, md5: k.md5, bytes: k.bytes }, forHand, summerAv)
     const gjenbrukt = lager.versjoner.find((v) => v.navn === delnavn(forrige.deler[0]!.identitet))!
     expect(gjenbrukt.las?.til).toBe(lasTil(laget))
     // Den andre biten i forrige kopi gjenbrukes ikke og får ikke lengre lås.
     expect(lager.versjoner.find((v) => v.navn === delnavn(forrige.deler[1]!.identitet))!.las?.til).toBe(lasTil('2026-11-30T02:15:00.000Z'))
-    const b = await bekreftKopi(s3, jobben.offentlig, k.fil, [nyIdentitet], lasTil(laget), summerAv)
+    // Låsen på den gjenbrukte biten ble satt uten å leses først.
+    expect(talt.kall).toEqual({ A: 4, B: 0, C: 0 })
+    const b = await bekreftKopi(talt, jobben.offentlig, k.fil, [nyIdentitet], lasTil(laget), summerAv)
     expect(b).toMatchObject({ hel: true, avvik: [], filer: 4, hentetTilbake: 2 })
+    expect(b.innhold.kopier.map((x) => x.signatur.fil)).toEqual([navn, forrige.navn])
+    // Kontrollen leser de to signaturene, låsen på hver av de fire filene én gang og henter tilbake de to nye.
+    expect(talt.kall).toEqual({ A: 4, B: 8, C: 1 })
 
     // Hentet til en mappe for gjenoppretting: alle filene, kontrollert mot signaturen.
     const hent = mkdtempSync(join(mappe, 'hent-'))
@@ -178,6 +187,39 @@ describe('lageret med lås og versjoner', () => {
     expect(h.laget).toBe(laget)
     expect((await summerAv(h.kopi)).sha256).toBe(k.sha256)
     expect((await summerAv(join(hent, 'deler', `${nyIdentitet}.age`))).sha256).toBe(ny.sha256)
+  })
+
+  it('setter låsen uten å lese den først, og leser den bare når lageret nekter å forkorte den', async () => {
+    const til = lasTil(lager.naa)
+    const kort = await s3.leggInn('deler/kort.age', await fil('kort', 'kort'), lasTil(lager.naa, 1))
+    const lang = await s3.leggInn('deler/lang.age', await fil('lang', 'lang'), lasTil(lager.naa, 9))
+    const talt = new S3({ ...lager.oppsett(), naa: () => lager.naa })
+    const filer = await talt.versjoner(PREFIKS.deler)
+    expect(await forlengLas(talt, filer, til)).toBe(1)
+    expect(talt.kall).toEqual({ A: 2, B: 1, C: 1 })
+    expect(lager.versjoner.find((v) => v.versjon === kort)!.las?.til).toBe(til)
+    expect(lager.versjoner.find((v) => v.versjon === lang)!.las?.til).toBe(lasTil(lager.naa, 9))
+    // En fil som er borte, stopper med lagerets svar på forlengelsen.
+    await expect(forlengLas(talt, [{ ...filer[0]!, versjon: 'borte' }], til)).rejects.toThrow(/Forlengelsen av låsen.*NoSuchVersion/)
+  })
+
+  it('teller kallene etter Backblazes transaksjonsklasser, slik lageret ser dem', async () => {
+    expect(klasse('GET', 'deler/a.age', { versionId: '1' })).toBe('B')
+    expect(klasse('GET', 'deler/a.age', { retention: '', versionId: '1' })).toBe('B')
+    expect(klasse('HEAD', 'deler/a.age', {})).toBe('B')
+    expect(klasse('GET', '', { 'object-lock': '' })).toBe('B')
+    expect(klasse('GET', '', { versions: '' })).toBe('C')
+    for (const metode of ['PUT', 'DELETE', 'POST']) expect(klasse(metode, 'deler/a.age', {})).toBe('A')
+    for (const k of Object.keys(lager.kall)) delete lager.kall[k]
+    const talt = new S3({ ...lager.oppsett(), naa: () => lager.naa })
+    await provLageret(talt, lager.naa)
+    const ser = (fra: string[]) => fra.reduce((n, art) => n + (lager.kall[art] ?? 0), 0)
+    expect(talt.kall).toEqual({
+      A: ser(['PUT objekt', 'PUT retention', 'DELETE objekt']),
+      B: ser(['GET objekt', 'GET retention', 'GET object-lock']),
+      C: ser(['GET versions']),
+    })
+    expect(talt.kall.B).toBeGreaterThan(0)
   })
 
   it('stopper før signaturen legges inn når en gjenbrukt bit er borte', async () => {
@@ -280,6 +322,12 @@ describe('lageret med lås og versjoner', () => {
     const stor = forbruk([{ navn: 'x', versjon: '1', siste: true, endret: '', etag: '', bytes: KVOTER.lagerBytes * 0.8, slettemerke: false }], 0)
     expect(stor.varsler).toEqual([expect.stringMatching(/Kopilageret bruker 8\.00 GB/)])
     expect(forbruk([], 60 * 1000 ** 2).varsler).toEqual([expect.stringMatching(/1\.80 GB i måneden/)])
+    // Lesekallene: én kjøring får bruke en del av døgnets gratiskall, ikke mer.
+    const grense = (k: 'B' | 'C') => Math.ceil(KVOTER.kallDag[k] * KVOTER.kallVarsel)
+    expect(forbruk([], 0, { A: 100_000, B: grense('B') - 1, C: grense('C') - 1 }).varsler).toEqual([])
+    expect(forbruk([], 0, { A: 0, B: grense('B'), C: 0 }).varsler).toEqual([expect.stringMatching(new RegExp(`${grense('B')} kall i klasse B .*${KVOTER.kallDag.B} uten kostnad per døgn`))])
+    expect(forbruk([], 0, { A: 0, B: 0, C: grense('C') }).varsler).toEqual([expect.stringMatching(/i klasse C/)])
+    expect(kalltekst({ A: 3, B: 2, C: 1 })).toBe(`Kall mot kopilageret: 2 i klasse B (av ${KVOTER.kallDag.B} per døgn uten kostnad), 1 i klasse C (av ${KVOTER.kallDag.C} per døgn uten kostnad); 3 i klasse A (uten kostnad).`)
   })
 
   it('har oppbevaringstiden som i planen', () => {

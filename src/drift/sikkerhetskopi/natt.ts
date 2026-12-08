@@ -10,7 +10,8 @@
  * 2. Kopien tas i ett øyeblikksbilde; bare bitene lageret ikke har, hentes.
  * 3. Bitene, kopien og til sist signaturen legges inn med lås.
  * 4. Kopien kontrolleres på nytt i lageret: hel, låst og lik det som ble sendt.
- * 5. Først da ryddes det som er utløpt, og forbruket regnes ut.
+ * 5. Først da ryddes det som er utløpt, og forbruket regnes ut, også kallene
+ *    mot lageret (Backblaze har en daglig gratisgrense for å lese).
  *
  * Feiler et steg før 4, er det ingen ny kopi, og ingenting ryddes.
  */
@@ -20,7 +21,7 @@ import { join, basename } from 'node:path'
 import { OffentligStopp } from './feil'
 import { lagLogg, settTrinn } from './logg'
 import { summerAv, taKopi, type TaValg } from './kopi'
-import { bekreftKopi, forbruk, forlengLas, lasTil, leggInnKopi, lesLageret, oppryddingsplan, rydd, sisteHele, type Forbruk } from './lager'
+import { bekreftKopi, forbruk, forlengLas, kalltekst, lasTil, leggInnKopi, lesLageret, oppryddingsplan, rydd, sisteHele, type Forbruk } from './lager'
 import { MOTTAKER, offentligNokkel, sammeMottakere } from './signatur'
 import type { S3 } from './s3'
 
@@ -92,8 +93,8 @@ export async function kjorNatt(valg: NattValg): Promise<Nattrapport> {
     logg(`kopien er hel i lageret: ${b.filer} filer låst, ${b.hentetTilbake} hentet tilbake og like`)
 
     settTrinn('oppryddingen')
-    const etter = await lesLageret(valg.s3, offentlig)
-    const plan = oppryddingsplan(etter, naa())
+    // Lageret er uendret siden kontrollen leste det; det leses ikke på nytt.
+    const plan = oppryddingsplan(b.innhold, naa())
     const ryddet = plan.stopp ? { slettet: 0, last: 0, bytes: 0 } : await rydd(valg.s3, plan)
     logg(plan.stopp ?? `ryddet ${ryddet.slettet} filer (${ryddet.last} fortsatt låst)`)
     const igjen = await valg.s3.versjoner()
@@ -109,7 +110,7 @@ export async function kjorNatt(valg: NattValg): Promise<Nattrapport> {
       nyeMottakere,
       forlenget,
       rydding: { ...ryddet, stopp: plan.stopp, ukjente: plan.ukjente.length },
-      forbruk: forbruk(igjen, forrige && !nyeMottakere ? k.hentet : 0),
+      forbruk: forbruk(igjen, forrige && !nyeMottakere ? k.hentet : 0, valg.s3.kall),
     }
   } finally {
     rmSync(ut, { recursive: true, force: true })
@@ -131,6 +132,7 @@ export function rapporttekst(r: Nattrapport): string {
     r.rydding.stopp ? `- Ikke ryddet: ${r.rydding.stopp}` : `- Ryddet ${r.rydding.slettet} filer (${mb(r.rydding.bytes)}); ${r.rydding.last} fortsatt låst.`,
     ...(r.rydding.ukjente ? [`- ${r.rydding.ukjente} filer utenfor kopienes mapper er ikke rørt.`] : []),
     `- Lageret: ${r.forbruk.filer} filer, ${mb(r.forbruk.lagerBytes)}.${r.forste || r.nyeMottakere ? '' : ` Kopienes trafikk regnet til en måned: ${mb(r.forbruk.trafikkManed)}.`}`,
+    ...(r.forbruk.kall ? [`- ${kalltekst(r.forbruk.kall)}`] : []),
   ]
   if (r.forbruk.varsler.length) linjer.push('', '### Varsler', '', ...r.forbruk.varsler.map((v) => `- ${v}`))
   return `${linjer.join('\n')}\n`

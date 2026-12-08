@@ -23,7 +23,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { OffentligStopp, Stopp } from './feil'
 import { feiltekst, lagLogg } from './logg'
 import { lesSignatur, sammeMottakere, type Delfil, type Signatur } from './signatur'
-import { S3, type Versjon } from './s3'
+import { S3, S3Feil, type Klasse, type Versjon } from './s3'
 import { KVOTER, LAGER, MAKS_ALDER_TIMER, NOKKELBYTTE, OPPBEVARING_DOGN, PREFIKS, PROVE_LAS_TIMER, RETTIGHETER, URORT_DOGN } from './drift'
 
 const logg = lagLogg('kopilageret')
@@ -109,14 +109,23 @@ export function sisteHele(innhold: Lagerinnhold): { kopi?: LagretKopi; kjente: M
   return { kopi, kjente: new Map((kopi?.signatur.deler ?? []).map((d) => [d.identitet, d])) }
 }
 
-/** Forlenger låsen på hver fil som ikke alt er låst til `til` eller lenger. Gir antallet som ble forlenget. */
+/**
+ * Sørger for at hver fil er låst minst til `til`, og gir antallet som ble
+ * forlenget. Låsen settes uten å leses først: å sette den er gratis, å lese
+ * den har en daglig grense (`KVOTER.kallDag`). Lageret nekter å forkorte en
+ * lås; bare da leses den, for å se at den alt varer lenge nok.
+ */
 export async function forlengLas(s3: S3, filer: readonly Versjon[], til: string): Promise<number> {
   let n = 0
   for (const v of filer) {
-    const las = await s3.las(v.navn, v.versjon)
-    if (las && las.til >= til) continue
-    await s3.forleng(v.navn, v.versjon, til)
-    n++
+    try {
+      await s3.forleng(v.navn, v.versjon, til)
+      n++
+    } catch (e) {
+      if (!(e instanceof S3Feil)) throw e
+      const las = await s3.las(v.navn, v.versjon).catch(() => null)
+      if (!las || las.til < til) throw e
+    }
   }
   return n
 }
@@ -164,13 +173,17 @@ export interface Bekreftelse {
   avvik: string[]
   filer: number
   hentetTilbake: number
+  /** Lageret slik kontrollen leste det, så oppryddingen ikke trenger å lese det på nytt. */
+  innhold: Lagerinnhold
 }
 
 /**
  * Kontrollerer en kopi i lageret på nytt fra bunnen: signaturen er ekte og
  * beskriver filene som ligger der, hver fil er låst (Governance) minst til
  * `til`, og kopien, signaturen og de nye bitene kan hentes og har nøyaktig
- * innholdet som ble sendt.
+ * innholdet som ble sendt. Her leses låsen på hver fil, én gang per kopi:
+ * det er kjøringens eneste lesing av låsene når alt går som det skal
+ * (`forlengLas`).
  */
 export async function bekreftKopi(
   s3: S3,
@@ -182,8 +195,8 @@ export async function bekreftKopi(
 ): Promise<Bekreftelse> {
   const innhold = await lesLageret(s3, offentligPem)
   const k = innhold.kopier.find((x) => x.signatur.fil === basename(fil))
-  if (!k) return { hel: false, avvik: ['signaturen finnes ikke i lageret, eller er ikke ekte'], filer: 0, hentetTilbake: 0 }
-  if (!k.hel) return { hel: false, avvik: k.mangler.map((m) => `${m} mangler`), filer: 0, hentetTilbake: 0 }
+  if (!k) return { hel: false, avvik: ['signaturen finnes ikke i lageret, eller er ikke ekte'], filer: 0, hentetTilbake: 0, innhold }
+  if (!k.hel) return { hel: false, avvik: k.mangler.map((m) => `${m} mangler`), filer: 0, hentetTilbake: 0, innhold }
   const avvik: string[] = []
   for (const v of [...k.filer, k.sigVersjon]) {
     const las = await s3.las(v.navn, v.versjon)
@@ -210,7 +223,7 @@ export async function bekreftKopi(
   } finally {
     rmSync(mappe, { recursive: true, force: true })
   }
-  return { hel: avvik.length === 0, avvik, filer: k.filer.length + 1, hentetTilbake }
+  return { hel: avvik.length === 0, avvik, filer: k.filer.length + 1, hentetTilbake, innhold }
 }
 
 export interface Oppryddingsplan {
@@ -278,13 +291,15 @@ export interface Forbruk {
   /** Det kopien hentet ut av Supabase i natt, og det samme ganget opp til en måned. */
   trafikkBytes: number
   trafikkManed: number
+  /** Kjøringens kall mot lageret etter transaksjonsklasse, når de er talt. */
+  kall?: Record<Klasse, number>
   varsler: string[]
 }
 
 const gb = (b: number) => `${(b / 1000 ** 3).toFixed(2)} GB`
 
-/** Hvor mye som brukes av gratiskvotene, og varslene når grensene nærmer seg. */
-export function forbruk(versjoner: readonly Versjon[], trafikkBytes: number): Forbruk {
+/** Hvor mye som brukes av gratiskvotene, og varslene når grensene nærmer seg. `kall` er kjøringens egne kall mot lageret. */
+export function forbruk(versjoner: readonly Versjon[], trafikkBytes: number, kall?: Readonly<Record<Klasse, number>>): Forbruk {
   const lagerBytes = versjoner.reduce((s, v) => s + v.bytes, 0)
   const trafikkManed = trafikkBytes * 30
   const varsler: string[] = []
@@ -294,8 +309,17 @@ export function forbruk(versjoner: readonly Versjon[], trafikkBytes: number): Fo
   if (trafikkManed >= KVOTER.trafikkBytesManed * KVOTER.trafikkVarsel) {
     varsler.push(`Kopiene ville hentet ${gb(trafikkManed)} i måneden ut av Supabase, av ${gb(KVOTER.trafikkBytesManed)} gratis for hele appen.`)
   }
-  return { lagerBytes, filer: versjoner.length, trafikkBytes, trafikkManed, varsler }
+  for (const [k, grense] of Object.entries(KVOTER.kallDag) as [Klasse, number][]) {
+    if (kall && kall[k] >= grense * KVOTER.kallVarsel) {
+      varsler.push(`Kjøringen brukte ${kall[k]} kall i klasse ${k} mot kopilageret, av ${grense} uten kostnad per døgn for hele kontoen.`)
+    }
+  }
+  return { lagerBytes, filer: versjoner.length, trafikkBytes, trafikkManed, kall: kall ? { ...kall } : undefined, varsler }
 }
+
+/** Kjøringens kall mot lageret i klassene med daglig grense, for rapportene. */
+export const kalltekst = (kall: Readonly<Record<Klasse, number>>) =>
+  `Kall mot kopilageret: ${(Object.entries(KVOTER.kallDag) as [Klasse, number][]).map(([k, g]) => `${kall[k]} i klasse ${k} (av ${g} per døgn uten kostnad)`).join(', ')}; ${kall.A} i klasse A (uten kostnad).`
 
 /**
  * Om den nyeste hele kopien er ny nok, og (med `mottakere`) kryptert til de
