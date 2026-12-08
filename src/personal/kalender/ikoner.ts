@@ -117,21 +117,21 @@ export const KALENDERIKONER = {
     R(3.5, 13, 17, 7.5, 2, 'f2', 'accent'),
     P('M7 7.25h7M7 16.75h10', 'l', 'i-ink'),
   ]),
-  // --- Fanene i kalenderen (#652); Medarbeidere bruker registerets `grupper`. ---
+  // --- Fanene i kalenderen (#652); Medarbeidere og Aktiviteter bruker registerets `grupper` og `aktiviteter`. ---
   /** Kalender: et kalenderblad med dagene som et rutenett. */
   kalender: I([
     R(3.5, 5, 17, 15.5, 2.5, 'f1', 'glass'),
     P('M3.5 9.5h17M8 3v4M16 3v4', 'l', 'i-ink'),
     G(
-      [0, 1, 2].flatMap((k) => [0, 1].map((r) => R(6.75 + k * 4, 11.75 + r * 4, 2.5, 2.5, 0.6, k === 1 && r === 0 ? 'f1' : 'f2', 'accent'))),
+      [0, 1, 2].flatMap((k) => [0, 1].map((r) => R(6.75 + k * 4, 11.75 + r * 4, 2.5, 2.5, 0.6, k === 1 && r === 0 ? 'f1' : 'f2', 'danger'))),
       'pop',
     ),
   ]),
   /** Mine vakter: en person med vaktskjoldet. */
   minevakter: I([
-    C(9.5, 8, 3.5, 'f2', 'accent'),
-    P('M3 20a6.5 6.5 0 0 1 13 0z', 'f2', 'accent'),
-    G([P('M17.5 10.5l4 1.6v3c0 2.3-1.7 4.2-4 5.1-2.3-.9-4-2.8-4-5.1v-3z', 'f1', 'accent'), P('M16 15.4l1.2 1.2 2.4-2.4', 'l', 'i-ink')], 'pop'),
+    C(9.5, 8, 3.5, 'f2', 'info'),
+    P('M3 20a6.5 6.5 0 0 1 13 0z', 'f2', 'info'),
+    G([P('M17.5 10.5l4 1.6v3c0 2.3-1.7 4.2-4 5.1-2.3-.9-4-2.8-4-5.1v-3z', 'f1', 'info'), P('M16 15.4l1.2 1.2 2.4-2.4', 'l', 'i-ink')], 'pop'),
   ]),
   /** Vaktfordeling: en vaktplan med navn til venstre og vakter i rutene. */
   vaktfordeling: I([
@@ -144,13 +144,7 @@ export const KALENDERIKONER = {
   regler: I([
     R(3.5, 4, 17, 16, 2.5, 'f1', 'glass'),
     P('M7 9.5h10M7 14.5h10', 'l', 'i-ink'),
-    G([C(10, 9.5, 1.9, 'f1', 'accent'), C(14.5, 14.5, 1.9, 'f1', 'accent')], 'pop'),
-  ]),
-  /** Aktiviteter (#701): et kalenderblad med en stjerne for det som skjer i fagmiljøet. */
-  aktiviteter: I([
-    R(3.5, 5, 17, 15.5, 2.5, 'f1', 'glass'),
-    P('M3.5 9.5h17M8 3v4M16 3v4', 'l', 'i-ink'),
-    G([P('M12 11.2l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z', 'f1', 'accent')], 'pop'),
+    G([C(10, 9.5, 1.9, 'f1', 'rosa'), C(14.5, 14.5, 1.9, 'f1', 'rosa')], 'pop'),
   ]),
   /** Sorter etter (⇅): en pil opp og en pil ned. */
   sorter: I([P('M8.5 19.5V4.5M4.5 8.5l4-4 4 4', 'l', 'i-ink'), G([P('M15.5 4.5v15M11.5 15.5l4 4 4-4', 'l', 'accent')], 'bumpR')]),

@@ -132,8 +132,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
   med to skyveknapper). Fanen man er inne på har
   turkis bakgrunn, tekst i vanlig skriftfarge (svart i lyst tema, lys i
   mørkt; Peder 1.12.2026, #668) og tykk turkis underkant, i samme turkis
-  som dagens ramme; de andre er dempet med gråtonede ikoner til pekeren
-  kommer. På smal skjerm deler fanene bredden likt, med ikonet over navnet
+  som dagens ramme; de andre er dempet til pekeren kommer. Ikonene har hver
+  sin farge, også på fanene som ikke er valgt (Peder 8.12.2026, #796). På smal skjerm deler fanene bredden likt, med ikonet over navnet
   (Peder 30.11.2026, #652).
 - Kalenderen har ingen synlig overskrift «Kalender»: faneknappen er
   overskriften, og sideoverskriften står bare for skjermlesere og fokus

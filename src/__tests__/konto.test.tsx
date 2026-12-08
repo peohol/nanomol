@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { glemBildet, oppdaterOgTaVare } from '../oppdatering/bevaring'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { forventHverSinFarge } from './hjelp/ikonfarger'
 import type { Profil } from '@delt/profil'
 import type { Fagmiljoreferanse, Rettigheter } from '../auth/rettigheter'
 import type { Tilgang } from '../domain/tilgang'
@@ -427,6 +428,19 @@ describe('brukerlista', () => {
   it('viser bare gruppene som har medlemmer', async () => {
     const { lag } = await brukerlista(MEG, { kf: [medlem(KARI)] })
     expect(within(lag).getAllByRole('region').map((g) => g.getAttribute('data-rolle'))).toEqual(['bruker'])
+  })
+
+  it('gir hver handling i menyen et eget ikon med sin egen farge, også med alle handlingene (#796)', async () => {
+    okt.modus = 'overgang'
+    const kari = medlem(KARI, { ...ALT, endre_stilling: true, endre_epost: true, epost: 'kari@helse.no', epost_bekreftet: true })
+    const { rader } = await brukerlista(MEG, { kf: [kari] })
+    const meny = await apneMeny(rader.find((r) => r.textContent?.includes('Kari Nordmann'))!, 'Kari Nordmann')
+    const valg = within(meny).getAllByRole('button')
+    expect(valg.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(
+      expect.arrayContaining(['Velg stilling', 'Lag nytt midlertidig passord', 'Gjør til administrator', 'Gi tilgang til verktøyene']),
+    )
+    expect(valg.some((b) => /Endre e-postadresse/.test(b.textContent ?? ''))).toBe(true)
+    forventHverSinFarge(valg.map((b) => b.querySelector('svg[data-ikon]')!.getAttribute('data-ikon')!))
   })
 
   it('viser statusene på raden, og handlingene i en meny per bruker', async () => {

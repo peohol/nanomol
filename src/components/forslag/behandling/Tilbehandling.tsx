@@ -148,7 +148,7 @@ export function TilbehandlingMenyvalg({ onGaa, apning = 0 }: { onGaa: () => void
   return (
     <li>
       <Menyvalg
-        ikon="edit"
+        ikon="oppgaver"
         tekst="Til behandling"
         forklaring={antall ? (antall === 1 ? 'Ett forslag venter' : `${antall} forslag venter`) : undefined}
         onClick={() => {
