@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T05:48:54.843Z",
+  "oppdatert_kl": "2026-12-08T06:26:47.425Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 112,
   "stoffer": {
@@ -9734,48 +9734,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-kandesartan-2",
-        "sha256": "af8cac4c2f88a7e1702c4288522cd7654786caa60c6f213e23932ac1595bae89",
+        "id": "",
+        "sha256": "47cefd34d877713c3b8c6e253bcaa60a5c13d34aad94a2d428f96599a8f1ac15",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-kandesartan-2",
-          "foresporsel_sha256": "af8cac4c2f88a7e1702c4288522cd7654786caa60c6f213e23932ac1595bae89",
-          "handling": "forny",
-          "utfall": "ok",
-          "melding": "Reservasjonen av kandesartan varer til 2026-12-08T08:48:54.843Z.",
-          "behandlet_kl": "2026-12-08T05:48:54.843Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47997143908",
-          "oppgave": {
-            "oppgave": "kandesartan-0112",
-            "stoff": "kandesartan",
-            "navn": "Kandesartan",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T08:48:54.843Z",
-            "jobbgren": "kuratorjobb/kandesartan-0112",
-            "kurateringsgren": "kuratering/kandesartan-0112",
-            "pr": null,
-            "gren": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 7,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": null,
+          "foresporsel_sha256": "47cefd34d877713c3b8c6e253bcaa60a5c13d34aad94a2d428f96599a8f1ac15",
+          "handling": null,
+          "utfall": "avvist",
+          "melding": "Forespørselen kan ikke brukes: versjon må være 1. Feltet stoff hører ikke til handlingen fullfort. fullfort krever feltet oppgave.",
+          "behandlet_kl": "2026-12-08T06:26:47.425Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48002254070"
         }
       },
       "besvart_commit": "37a328e424e376041c2cdaba43368ddc6b85e0da",
-      "sist_brukt_kl": "2026-12-08T05:48:54.843Z"
+      "sist_brukt_kl": "2026-12-08T06:26:47.425Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
