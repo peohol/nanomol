@@ -432,8 +432,10 @@ Management API-et, den samme Supabase-CLI-en bruker. Den lages først når
 referansen er bygget (det tar flere minutter, og byggingen holder prosessen),
 passordet varer i fem minutter, fornyes hvert tredjedel av levetiden mens
 kopien tas, og rollen slettes til slutt; det finnes intet fast
-databasepassord hos jobben (`prosjekt.ts`). Feiler en fornying, stopper
-jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
+databasepassord hos jobben (`prosjekt.ts`). Tilkoblingspoolen tar i bruk et
+nytt passord først etter en stund, så en innlogging som blir avvist, prøves
+igjen med de samme ventetidene som Supabase-CLI-en (`innlogging.ts`: ni
+forsøk over om lag 2,5 minutter). Feiler en fornying, stopper jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
 kopien. Passord og nøkler maskeres i loggen med en gang de er hentet.
 
 ### Loggen
@@ -450,7 +452,10 @@ hemmeligheter, ikke data. Kommandoene jobben kjører (`kontroll`, `natt`,
   feilmeldinger fra databasen, Storage og `psql` kan ha data, filstier og
   verdier. Bare feil med faste tekster (`OffentligStopp`: en manglende
   hemmelighet, en feil nøkkel, et varsel om kvotene, navnene på
-  tilpasningene som ikke kan skilles ut) står med meldingen.
+  tilpasningene som ikke kan skilles ut) står med meldingen. En feil fra
+  `psql` eller `pg_dump` står med en fast kategori og SQLSTATE-koden (for
+  eksempel `psql: rollen mangler en rettighet (SQLSTATE 42501)`, `feil.ts`),
+  aldri med meldingen fra databasen.
 - Et forsøk som forkastes fordi kilden ble endret, logges uten grunnen.
 
 Testen `sikkerhetskopi-logg.test.ts` kjører med syntetiske markører (en

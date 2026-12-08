@@ -63,6 +63,7 @@ import {
 } from './tilpasninger'
 import { SUPABASE_CLI } from '../supabaseCli'
 import { Endret, OffentligStopp, Stopp, databasefeil } from './feil'
+import { medInnlogging, medInnloggingNa } from './innlogging'
 import { lagLogg, settTrinn } from './logg'
 import { signer, verifiser, type Delfil } from './signatur'
 import {
@@ -105,16 +106,19 @@ export { Endret, Stopp }
 const PSQL = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose'] as const
 
 function psql(dbUrl: string, argumenter: string[]): string {
-  try {
-    return execFileSync('psql', [...PSQL, '--dbname', dbUrl, ...argumenter], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      maxBuffer: 256 * 1024 * 1024,
-    })
-  } catch (e) {
-    const stderr = (e as { stderr?: unknown }).stderr
-    throw typeof stderr === 'string' ? databasefeil('psql', stderr) : e
-  }
+  return medInnloggingNa(() => {
+    try {
+      return execFileSync('psql', [...PSQL, '--dbname', dbUrl, ...argumenter], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        maxBuffer: 256 * 1024 * 1024,
+      })
+    } catch (e) {
+      // Bare når psql selv avsluttet med en kode; ENOBUFS, et signal o.l. beholder sin egen feil.
+      const { status, stderr } = e as { status?: unknown; stderr?: unknown }
+      throw typeof status === 'number' && typeof stderr === 'string' ? databasefeil('psql', stderr) : e
+    }
+  })
 }
 
 /**
@@ -159,7 +163,9 @@ export interface Oyeblikksbilde {
   slipp(): Promise<void>
 }
 
-export function holdOyeblikksbilde(dbUrl: string): Promise<Oyeblikksbilde> {
+export const holdOyeblikksbilde = (dbUrl: string): Promise<Oyeblikksbilde> => medInnlogging(() => holdEttOyeblikksbilde(dbUrl))
+
+function holdEttOyeblikksbilde(dbUrl: string): Promise<Oyeblikksbilde> {
   const p = spawn('psql', [...PSQL, '-At', '--dbname', dbUrl], { stdio: ['pipe', 'pipe', 'pipe'] })
   let feil = ''
   p.stderr.on('data', (d: Buffer) => (feil += d.toString()))
@@ -180,7 +186,9 @@ export function holdOyeblikksbilde(dbUrl: string): Promise<Oyeblikksbilde> {
       })
     }
     p.stdout.on('data', lytt)
-    p.once('exit', () => avvis(databasefeil('psql (øyeblikksbildet)', feil)))
+    // `close`, ikke `exit`: da er hele stderr lest.
+    p.once('close', () => avvis(databasefeil('psql (øyeblikksbildet)', feil)))
+    p.stdin.on('error', () => undefined)
     p.stdin.write('begin isolation level repeatable read read only;\nselect pg_export_snapshot();\n')
   })
 }
@@ -239,7 +247,9 @@ export function medOyeblikksbilde(skript: string, bilde: string): string {
  * serverens hovedversjon; har maskinen ingen slik, kjøres skriptet i
  * Postgres-bildet i `KOPI_PG_BILDE` (Docker, vertsnettet).
  */
-export async function kjorDumpskript(skript: string, fil: string): Promise<void> {
+export const kjorDumpskript = (skript: string, fil: string): Promise<void> => medInnlogging(() => kjorDumpskriptEnGang(skript, fil))
+
+async function kjorDumpskriptEnGang(skript: string, fil: string): Promise<void> {
   const bilde = process.env.KOPI_PG_BILDE
   const ut = openSync(fil, 'w', 0o600)
   try {
@@ -249,14 +259,31 @@ export async function kjorDumpskript(skript: string, fil: string): Promise<void>
     const prosess = bilde
       ? spawn('docker', ['run', '--rm', '-i', '--network', 'host', ...miljo, '--entrypoint', 'bash', bilde, '-s'], { stdio: ['pipe', ut, 'pipe'] })
       : spawn('bash', ['-s'], { stdio: ['pipe', ut, 'pipe'] })
-    prosess.stdin!.end(kjores)
+    skrivInn(prosess, kjores)
     await ferdig(prosess, 'pg_dump', { database: true })
   } finally {
     closeSync(ut)
   }
 }
 
-/** Venter til prosessen er ferdig, og stopper med feilmeldingen dens hvis den ikke lyktes. */
+/**
+ * Sender teksten til prosessen. Avslutter den før alt er lest (som psql når
+ * innloggingen avvises), gir skrivingen EPIPE; den feilen svelges her, og
+ * utgangskoden avgjør (`ferdig`), så innloggingen kan prøves igjen.
+ */
+function skrivInn(p: ChildProcess, tekst: string): void {
+  p.stdin!.on('error', () => undefined)
+  p.stdin!.end(tekst)
+}
+
+/** Kjører et psql-skript fra stdin; en feil er en `databasefeil`. */
+export async function kjorPsqlskript(dbUrl: string, skript: string, navn: string): Promise<void> {
+  const p = spawn('psql', [...PSQL, '--dbname', dbUrl], { stdio: ['pipe', 'ignore', 'pipe'] })
+  const venter = ferdig(p, navn, { database: true })
+  skrivInn(p, skript)
+  await venter
+}
+
 /** Venter på prosessen. For psql og pg_dump (`database`) blir feilen en `databasefeil`, som kan stå i den offentlige loggen. */
 function ferdig(p: ChildProcess, navn: string, { database = false } = {}): Promise<void> {
   let feil = ''
@@ -574,11 +601,7 @@ async function hentBiter(dbUrl: string, bilde: string, nye: readonly { t: DeltTa
   chmodSync(mappe, 0o700)
   try {
     const filer = nye.map((n, i) => ({ ...n, fil: join(mappe, `${i}.copy`) }))
-    await new Promise<void>((ok, avvis) => {
-      const p = spawn('psql', [...PSQL, '--dbname', dbUrl], { stdio: ['pipe', 'ignore', 'pipe'] })
-      ferdig(p, 'psql (bitene)', { database: true }).then(ok, avvis)
-      p.stdin!.end(henteskript(bilde, filer))
-    })
+    await medInnlogging(() => kjorPsqlskript(dbUrl, henteskript(bilde, filer), 'psql (bitene)'))
     mkdirSync(delmappe(ut), { recursive: true, mode: 0o700 })
     for (const { t, b, fil } of filer) {
       // COPY skriver én linje per rad (linjeskift i verdiene skrives som \n), så linjene skal være radene i planen.
