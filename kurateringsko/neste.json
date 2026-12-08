@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T13:59:53.476Z",
+  "oppdatert_kl": "2026-12-08T14:17:46.524Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 79,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 35,
     "blokkert": 3,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "nifedipin",
-      "oppgave": "nifedipin-0120",
-      "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T16:59:53.476Z",
-      "fase": "Alle kortene skrevet; skriver dokumentene"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -152,7 +144,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "nifedipin",
+      "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "lerkanidipin",

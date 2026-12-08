@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T13:59:53.476Z",
+  "oppdatert_kl": "2026-12-08T14:17:46.524Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 120,
   "stoffer": {
@@ -6682,7 +6682,7 @@
     "nifedipin": {
       "stoff": "nifedipin",
       "navn": "Nifedipin",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -6697,20 +6697,7 @@
         "referanser": 8,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "nifedipin-0120",
-        "okt": "kurateringsko/okt/20261208-032854",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T12:30:36.393Z",
-        "fornyet_kl": "2026-12-08T13:59:53.476Z",
-        "frist_kl": "2026-12-08T16:59:53.476Z",
-        "fase": "Alle kortene skrevet; skriver dokumentene",
-        "jobbgren": "kuratorjobb/nifedipin-0120",
-        "kurateringsgren": "kuratering/nifedipin-0120",
-        "pr": null,
-        "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -6721,8 +6708,8 @@
         "oppgave": "nifedipin-0120",
         "okt": "kurateringsko/okt/20261208-032854",
         "startet_kl": "2026-12-08T12:30:36.393Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T14:17:46.524Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -6764,9 +6751,33 @@
           "oppgave": "nifedipin-0120",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Alle kortene skrevet; skriver dokumentene"
+        },
+        {
+          "kl": "2026-12-08T14:17:46.524Z",
+          "hendelse": "fullfort",
+          "oppgave": "nifedipin-0120",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Kurateringsgrenen 24173e05-899c-4d4d-9f25-78251fd06fcf, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-08T14:17:46.524Z",
+          "hendelse": "gren_klar",
+          "oppgave": "nifedipin-0120",
+          "melding": "Grenen: klar, revisjon 16, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "24173e05-899c-4d4d-9f25-78251fd06fcf",
+        "oppgave": "nifedipin-0120",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/nifedipin-0120",
+        "registrert_kl": "2026-12-08T14:17:46.524Z",
+        "status": "klar",
+        "revisjon": 16,
+        "kontrollrunde": 1
+      }
     },
     "nitrazepam": {
       "stoff": "nitrazepam",
@@ -10131,6 +10142,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "fullfort-nif-1",
         "forny-nif-1405",
         "forny-nif-1332",
         "forny-nif-1231",
@@ -10181,48 +10193,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-nif-1405",
-        "sha256": "ab13438687bf39259c6bd34ab58b9f125537d094a56a039c0cf294f3f7af1f78",
+        "id": "fullfort-nif-1",
+        "sha256": "a5792d9eb65d8779df1a5b34f437f009e8533246a26599f46bd581a0f5c86be3",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-nif-1405",
-          "foresporsel_sha256": "ab13438687bf39259c6bd34ab58b9f125537d094a56a039c0cf294f3f7af1f78",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-nif-1",
+          "foresporsel_sha256": "a5792d9eb65d8779df1a5b34f437f009e8533246a26599f46bd581a0f5c86be3",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av nifedipin varer til 2026-12-08T16:59:53.476Z.",
-          "behandlet_kl": "2026-12-08T13:59:53.476Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48076163128",
-          "oppgave": {
-            "oppgave": "nifedipin-0120",
-            "stoff": "nifedipin",
-            "navn": "Nifedipin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T16:59:53.476Z",
-            "jobbgren": "kuratorjobb/nifedipin-0120",
-            "kurateringsgren": "kuratering/nifedipin-0120",
-            "pr": null,
-            "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 8,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "nifedipin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-08T14:17:46.524Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48079653582"
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T13:59:53.476Z"
+      "sist_brukt_kl": "2026-12-08T14:17:46.524Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
