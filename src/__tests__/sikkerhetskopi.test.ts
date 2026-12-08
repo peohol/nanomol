@@ -8,10 +8,14 @@ import {
   avvik,
   forskjell,
   manglendeDekning,
+  nevntIMigrasjoner,
   objekterFraMigrasjoner,
+  objektnavn,
+  skyreferanse,
   somObjekter,
   tilpasningsskript,
   type Fingeravtrykk,
+  type Objekt,
 } from '../drift/sikkerhetskopi/tilpasninger'
 import { KRYPTERTE_FAKTORER_SQL } from '../drift/sikkerhetskopi/manifest'
 import { Stopp, gjenopprett, kontrollerFil, taKopi } from '../drift/sikkerhetskopi/kopi'
@@ -112,6 +116,63 @@ describe('tilpasningene i auth og storage', () => {
     const mangler = forskjell({ ...migrert, objekter: migrert.objekter.filter((o) => o.nokkel !== 'storage.objects') }, referanse)
     expect(mangler.fjernet.map((o) => o.nokkel)).toContain('storage.objects')
     expect(avvik(mangler).length).toBeGreaterThan(0)
+  })
+})
+
+describe('referansen slik skyen har plattformobjektene', () => {
+  const o = (art: Objekt['art'], nokkel: string, definisjon = 'uten videretildeling'): Objekt => ({ art, nokkel, definisjon, ddl: '' })
+  const MIGRASJON = `-- storage.iceberg_tables står bare i en kommentar
+    create policy "Egen regel" on storage.objects for select using (true);
+    alter role service_role set statement_timeout = '10s';`
+
+  it('finner navnet på objektet hvert slag gjelder', () => {
+    expect(objektnavn(o('tilgang', 'function|storage.reconcile_lifecycle_state(target_bucket_id text)|postgres|EXECUTE'))).toBe('reconcile_lifecycle_state')
+    expect(objektnavn(o('tilgang', 'table|storage.iceberg_tables|anon|SELECT'))).toBe('iceberg_tables')
+    expect(objektnavn(o('tilgang', 'schema|storage.storage|anon|USAGE'))).toBe('storage')
+    expect(objektnavn(o('radsikkerhet', 'storage.iceberg_namespaces'))).toBe('iceberg_namespaces')
+    expect(objektnavn(o('regel', 'storage.objects.Egen regel. Med punktum'))).toBe('Egen regel. Med punktum')
+    expect(objektnavn(o('utloser', 'auth.users.paa_ny_auth_bruker'))).toBe('paa_ny_auth_bruker')
+    expect(objektnavn(o('rolleinnstilling', 'supabase_admin|search_path'))).toBe('supabase_admin')
+    expect(objektnavn(o('rollemedlemskap', 'supabase_functions_admin|postgres'))).toBe('supabase_functions_admin')
+    expect(objektnavn(o('rolle', 'anon'))).toBe('anon')
+  })
+
+  it('ser bare hele navn utenfor kommentarene', () => {
+    const nevnt = nevntIMigrasjoner([MIGRASJON])
+    expect(nevnt('objects')).toBe(true)
+    expect(nevnt('Egen regel')).toBe(true)
+    expect(nevnt('service_role')).toBe(true)
+    expect(nevnt('iceberg_tables')).toBe(false)
+    expect(nevnt('service')).toBe(false)
+    expect(nevnt('egen.regel')).toBe(false)
+  })
+
+  it('godtar forskjeller migrasjonene ikke nevner, med skyens utgave, og stopper ved resten', () => {
+    const felles = [o('tilgang', 'table|storage.objects|anon|SELECT'), o('radsikkerhet', 'storage.objects', 'på')]
+    const referanse: Fingeravtrykk = {
+      versjoner: { auth: '1' },
+      objekter: [
+        ...felles,
+        o('rolleinnstilling', 'supabase_admin|search_path', '"\\$user", public'),
+        o('tilgang', 'table|storage.iceberg_tables|anon|SELECT'),
+        o('rolleinnstilling', 'service_role|statement_timeout', '8s'),
+        o('radsikkerhet', 'storage.buckets', 'på'),
+      ],
+    }
+    const kilde: Fingeravtrykk = {
+      versjoner: { auth: '1' },
+      objekter: [...felles, o('rolleinnstilling', 'supabase_admin|search_path', '"$user", public'), o('rolleinnstilling', 'service_role|statement_timeout', '10s'), o('utloser', 'auth.users.egen')],
+    }
+    const sky = skyreferanse(kilde, referanse, [MIGRASJON])
+    expect(sky.plattform.sort()).toEqual(['radsikkerhet:storage.buckets', 'rolleinnstilling:supabase_admin|search_path', 'tilgang:table|storage.iceberg_tables|anon|SELECT'])
+    expect(sky.referanse.objekter).toContainEqual(o('rolleinnstilling', 'supabase_admin|search_path', '"$user", public'))
+    const f = forskjell(kilde, sky.referanse)
+    // Innstillingen migrasjonene setter, er fortsatt et avvik; tilpasningene er uendret.
+    expect(f.endret.map((e) => e.kilde.nokkel)).toEqual(['service_role|statement_timeout'])
+    expect(f.fjernet).toEqual([])
+    expect(f.tilpasninger.map((t) => t.nokkel)).toEqual(['auth.users.egen'])
+    // Uten forskjeller er referansen den samme.
+    expect(skyreferanse(referanse, referanse, [MIGRASJON])).toEqual({ referanse, plattform: [] })
   })
 })
 
