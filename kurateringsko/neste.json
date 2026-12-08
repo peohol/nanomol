@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T22:43:46.565Z",
+  "oppdatert_kl": "2026-12-08T22:44:57.226Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 75,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 2,
+    "venter_godkjenning": 3,
     "sammenslatt": 0,
     "publisert": 36,
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "verapamil",
-      "oppgave": "verapamil-0127",
-      "okt": "kurateringsko/okt/20261208-203319",
-      "frist_kl": "2026-12-09T01:43:46.565Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -163,6 +155,12 @@
       "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
+    },
+    {
+      "stoff": "verapamil",
+      "gren": "98117190-dcd0-47d1-979e-16cc746d7638",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
     }
   ],
   "blokkert": [
@@ -183,7 +181,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T22:43:46.565Z",
+          "kl": "2026-12-08T22:44:57.226Z",
           "kilde": "system"
         }
       ]

@@ -1,17 +1,18 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T22:43:46.565Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T22:44:57.226Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 75 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 36 · Blokkert: 4 · Utenfor køen: 1
+Klar: 75 · Venter på godkjenning: 3 · Publisert: 36 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **verapamil** (verapamil-0127), frist 2026-12-09T01:43:46.565Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
 - **bisoprolol**: kurateringsgren i Nanomol (klar), venter på godkjenning
 - **lerkanidipin**: kurateringsgren i Nanomol (klar), venter på godkjenning
+- **verapamil**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
