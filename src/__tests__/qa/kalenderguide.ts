@@ -6,12 +6,13 @@
  * settes sammen med det felles oppsettet i `guidePdf.ts`.
  *
  * Bildene og PDF-en (`kalenderguide.pdf`) legges i `GUIDE_MAPPE` (standard
- * /tmp/kalenderguide). Kjøringen stopper før PDF-en lages om et bilde teksten
- * viser til, mangler. Kjøres med
+ * /tmp/kalenderguide). Kjøringen stopper før PDF-en lages om et steg feilet
+ * eller et bilde teksten viser til ikke ble tatt i denne kjøringen; gamle
+ * bilder i mappen teller ikke. Kjøres med
  *
  *   npx vite-node src/__tests__/qa/kalenderguide.ts
  */
-import { existsSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { addDays, startOfWeek } from '@delt/personal/dates'
 import { lagGuidePdf } from './guidePdf'
@@ -79,6 +80,9 @@ async function synlige(side: Pw): Promise<Boks[]> {
   return (await Promise.all(alle.map(boks))).filter((b): b is Boks => b !== null)
 }
 
+/** Bildene som er tatt i denne kjøringen. */
+const tatt = new Set<string>()
+
 /** Skjermbildet `navn`, med ringer og utsnitt; ringene fjernes etterpå. */
 async function bilde(side: Pw, navn: string, { utsnitt, helt = false, kant = 16, ring = [] }: Bildevalg = {}) {
   mkdirSync(MAPPE, { recursive: true })
@@ -117,6 +121,7 @@ async function bilde(side: Pw, navn: string, { utsnitt, helt = false, kant = 16,
   }
   await side.screenshot({ path: join(MAPPE, `${navn}.png`), animations: 'disabled', ...(clip ? { clip } : {}) })
   await side.evaluate(() => document.querySelectorAll('.qa-guidering').forEach((d) => d.remove()))
+  tatt.add(navn)
   logg(`bilde ${navn}`)
 }
 
@@ -172,12 +177,14 @@ async function main(): Promise<void> {
     /**
      * Ett steg i veiledningen. Feiler det, logges feilen med et bilde av siden,
      * og kjøringen går videre, så én kjøring viser alt som må rettes; den
-     * stopper likevel før PDF-en når et bilde mangler.
+     * stopper likevel før PDF-en.
      */
+    const feilet: string[] = []
     const steg = async (navn: string, arbeid: () => Promise<void>) => {
       try {
         await arbeid()
       } catch (e) {
+        feilet.push(navn)
         logg(`FEIL i ${navn}: ${(e as Error).message.split('\n')[0]}`)
         await side.screenshot({ path: join(MAPPE, `feil-${navn}.png`) }).catch(() => undefined)
         await lukk()
@@ -413,8 +420,9 @@ async function main(): Promise<void> {
       await bilde(side, 'forside-4-resultat')
     })
 
-    const mangler = bildene().filter((b) => !existsSync(join(MAPPE, `${b}.png`)))
-    if (mangler.length) throw new Error(`Bildene mangler: ${mangler.join(', ')}`)
+    if (feilet.length) throw new Error(`Stegene feilet: ${feilet.join(', ')}`)
+    const mangler = bildene().filter((b) => !tatt.has(b))
+    if (mangler.length) throw new Error(`Bildene ble ikke tatt: ${mangler.join(', ')}`)
     const pdf = join(MAPPE, 'kalenderguide.pdf')
     await lagGuidePdf(await miljo.tomside(), GUIDE, MAPPE, pdf)
     logg(`PDF: ${pdf}`)
