@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T16:41:29.524Z",
+  "oppdatert_kl": "2026-12-08T17:01:02.383Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 79,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 35,
     "blokkert": 3,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "valsartan",
-      "oppgave": "valsartan-0122",
-      "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T19:41:29.524Z",
-      "fase": "Dokumentene skrives"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -153,7 +145,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "valsartan",
+      "gren": "74cd5b3f-5375-47f4-993e-8da1d1f09ebe",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "lerkanidipin",

@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T16:41:29.524Z",
+  "oppdatert_kl": "2026-12-08T17:01:02.383Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 122,
   "stoffer": {
@@ -5068,7 +5068,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 77.9,
+        "poeng": 78.2,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-05.",
@@ -8589,7 +8589,7 @@
     "valsartan": {
       "stoff": "valsartan",
       "navn": "Valsartan",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -8604,20 +8604,7 @@
         "referanser": 5,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "valsartan-0122",
-        "okt": "kurateringsko/okt/20261208-032854",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T15:18:34.064Z",
-        "fornyet_kl": "2026-12-08T16:41:29.524Z",
-        "frist_kl": "2026-12-08T19:41:29.524Z",
-        "fase": "Dokumentene skrives",
-        "jobbgren": "kuratorjobb/valsartan-0122",
-        "kurateringsgren": "kuratering/valsartan-0122",
-        "pr": null,
-        "gren": "74cd5b3f-5375-47f4-993e-8da1d1f09ebe",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -8628,8 +8615,8 @@
         "oppgave": "valsartan-0122",
         "okt": "kurateringsko/okt/20261208-032854",
         "startet_kl": "2026-12-08T15:18:34.064Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T17:01:02.383Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -8664,9 +8651,33 @@
           "oppgave": "valsartan-0122",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Dokumentene skrives"
+        },
+        {
+          "kl": "2026-12-08T17:01:02.383Z",
+          "hendelse": "fullfort",
+          "oppgave": "valsartan-0122",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Kurateringsgrenen 74cd5b3f-5375-47f4-993e-8da1d1f09ebe, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-08T17:01:02.383Z",
+          "hendelse": "gren_klar",
+          "oppgave": "valsartan-0122",
+          "melding": "Grenen: klar, revisjon 9, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "74cd5b3f-5375-47f4-993e-8da1d1f09ebe",
+        "oppgave": "valsartan-0122",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/valsartan-0122",
+        "registrert_kl": "2026-12-08T17:01:02.383Z",
+        "status": "klar",
+        "revisjon": 9,
+        "kontrollrunde": 1
+      }
     },
     "venlafaksin": {
       "stoff": "venlafaksin",
@@ -10245,6 +10256,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "fullfort-val-1",
         "forny-val-2",
         "forny-val-1",
         "reserver-3",
@@ -10293,52 +10305,24 @@
         "fullfort-diltiazem-r2",
         "reserver-diltiazem-r2",
         "fullfort-irbesartan-1",
-        "forny-3",
-        "forny-2"
+        "forny-3"
       ],
       "siste": {
-        "id": "forny-val-2",
-        "sha256": "58cf4ee42b2c007c7445b7e4f8d4fec963eed1f6188a6c0185a7997a9e85c52e",
+        "id": "fullfort-val-1",
+        "sha256": "6cd57b90d9d6567488bcaa0aa43e7127d2a2182e6faae6c6db8302fe51473c12",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-val-2",
-          "foresporsel_sha256": "58cf4ee42b2c007c7445b7e4f8d4fec963eed1f6188a6c0185a7997a9e85c52e",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-val-1",
+          "foresporsel_sha256": "6cd57b90d9d6567488bcaa0aa43e7127d2a2182e6faae6c6db8302fe51473c12",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av valsartan varer til 2026-12-08T19:41:29.524Z.",
-          "behandlet_kl": "2026-12-08T16:41:29.524Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48109002165",
-          "oppgave": {
-            "oppgave": "valsartan-0122",
-            "stoff": "valsartan",
-            "navn": "Valsartan",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T19:41:29.524Z",
-            "jobbgren": "kuratorjobb/valsartan-0122",
-            "kurateringsgren": "kuratering/valsartan-0122",
-            "pr": null,
-            "gren": "74cd5b3f-5375-47f4-993e-8da1d1f09ebe",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "valsartan er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-08T17:01:02.383Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48112996119"
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T16:41:29.524Z"
+      "sist_brukt_kl": "2026-12-08T17:01:02.383Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
