@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T21:28:31.656Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T21:58:47.905Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 76 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 36 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **bisoprolol** (bisoprolol-0125), frist 2026-12-08T23:35:06.201Z: Grenen åpnet
+- **bisoprolol** (bisoprolol-0125), frist 2026-12-09T00:58:47.905Z: Grenen åpnet
 
 ## Til gjennomgang
 
@@ -15,7 +15,7 @@ Klar: 76 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 36 · Blokke
 ## Blokkert
 
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
-- **metoprolol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.
+- **metoprolol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.
 - **nifedipin**: Venter pa fagansvarliges avgjorelse om et nokkelfelt
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 

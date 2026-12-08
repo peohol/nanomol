@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T21:28:31.656Z",
+  "oppdatert_kl": "2026-12-08T21:58:47.905Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 125,
   "stoffer": {
@@ -871,8 +871,8 @@
         "okt": "kurateringsko/okt/20261208-203319",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T20:33:48.182Z",
-        "fornyet_kl": "2026-12-08T20:35:06.201Z",
-        "frist_kl": "2026-12-08T23:35:06.201Z",
+        "fornyet_kl": "2026-12-08T21:58:47.905Z",
+        "frist_kl": "2026-12-09T00:58:47.905Z",
         "fase": "Grenen åpnet",
         "jobbgren": "kuratorjobb/bisoprolol-0125",
         "kurateringsgren": "kuratering/bisoprolol-0125",
@@ -919,6 +919,12 @@
           "oppgave": "bisoprolol-0125",
           "okt": "kurateringsko/okt/20261208-203319",
           "melding": "Grenen åpnet"
+        },
+        {
+          "kl": "2026-12-08T21:58:47.905Z",
+          "hendelse": "fornyet",
+          "oppgave": "bisoprolol-0125",
+          "okt": "kurateringsko/okt/20261208-203319"
         }
       ],
       "appgren": null
@@ -6438,8 +6444,8 @@
       "blokkeringer": [
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T21:28:31.656Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, tilbakemelding); den må avsluttes først.",
+          "kl": "2026-12-08T21:58:47.905Z",
           "kilde": "system"
         }
       ],
@@ -10479,30 +10485,31 @@
     },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
+        "forny-biso-3",
         "reserver-lerk-1",
         "tilbakestill-1",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-lerk-1",
-        "sha256": "1d31ea73ea43ed0b2ce49b3ef4cd41c2c8092a32a6550f30e59fd323311c43b7",
+        "id": "forny-biso-3",
+        "sha256": "1e600a7df0d9a74c88e6ad5c55b6b68156305214f1a493d396861ebecb692261",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-lerk-1",
-          "foresporsel_sha256": "1d31ea73ea43ed0b2ce49b3ef4cd41c2c8092a32a6550f30e59fd323311c43b7",
-          "handling": "reserver",
+          "foresporsel_id": "forny-biso-3",
+          "foresporsel_sha256": "1e600a7df0d9a74c88e6ad5c55b6b68156305214f1a493d396861ebecb692261",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "Økten har allerede reservert bisoprolol; fortsett med den.",
-          "behandlet_kl": "2026-12-08T21:28:31.656Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48165515844",
+          "melding": "Reservasjonen av bisoprolol varer til 2026-12-09T00:58:47.905Z.",
+          "behandlet_kl": "2026-12-08T21:58:47.905Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48171166478",
           "oppgave": {
             "oppgave": "bisoprolol-0125",
             "stoff": "bisoprolol",
             "navn": "Bisoprolol",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T23:35:06.201Z",
+            "frist_kl": "2026-12-09T00:58:47.905Z",
             "jobbgren": "kuratorjobb/bisoprolol-0125",
             "kurateringsgren": "kuratering/bisoprolol-0125",
             "pr": null,
@@ -10526,7 +10533,7 @@
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-08T21:28:31.656Z"
+      "sist_brukt_kl": "2026-12-08T21:58:47.905Z"
     }
   }
 }
