@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-08T18:27:40.229Z",
+  "oppdatert_kl": "2026-12-08T18:28:49.576Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 77,
-    "reservert": 0,
+    "klar": 76,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
@@ -11,22 +11,17 @@
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "verapamil",
-      "modus": "de_novo",
-      "poeng": 395.6,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "verapamil-0124",
+      "okt": "kurateringsko/okt/20261208-032854",
+      "frist_kl": "2026-12-08T21:28:49.576Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "bisoprolol",
       "modus": "de_novo",
@@ -139,6 +134,19 @@
         "Ingen kuratering å regne alderen fra.",
         "2 av 13 redaksjonelle seksjoner er tomme.",
         "1 av 33 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "trifluoperazin",
+      "modus": "de_novo",
+      "poeng": 366.9,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "2 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 32 elementer har ingen kilde."
       ],
       "tidligst_kl": null
     }
