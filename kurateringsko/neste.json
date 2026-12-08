@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-08T06:38:17.139Z",
+  "oppdatert_kl": "2026-12-08T06:39:39.569Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 83,
-    "reservert": 0,
+    "klar": 82,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 2,
     "sammenslatt": 0,
@@ -11,23 +11,17 @@
     "blokkert": 2,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "irbesartan",
-      "modus": "de_novo",
-      "poeng": 1395.6,
-      "grunner": [
-        "Fortsetter den avbrutte kurateringen irbesartan-0108.",
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "irbesartan-0114",
+      "okt": "kurateringsko/okt/20261208-032854",
+      "frist_kl": "2026-12-08T09:39:39.569Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "lerkanidipin",
       "modus": "de_novo",
@@ -142,6 +136,19 @@
         "Ingen kuratering å regne alderen fra.",
         "5 av 13 redaksjonelle seksjoner er tomme.",
         "3 av 23 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "maprotilin",
+      "modus": "de_novo",
+      "poeng": 374.3,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "3 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 42 elementer har ingen kilde."
       ],
       "tidligst_kl": null
     }
