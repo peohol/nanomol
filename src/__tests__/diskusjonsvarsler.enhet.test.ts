@@ -1,0 +1,280 @@
+/**
+ * Varsler på enheten om nye kommentarer i diskusjonene (#805,
+ * docs/enhetsvarsler.md, «Diskusjonene»): formålet `diskusjon` følger varslene
+ * i bjella, med de samme mottakerne, den samme tilgangen og valget for
+ * `aktive_diskusjoner`, og teksten har bare navnene.
+ *
+ * Oppsettet: persongalleriet, med syntetiske fornavn så tekstene kan leses.
+ * `vanligA` (Ada) har startet begge trådene: en felles på en fagside og en i
+ * fortolkningen i fagmiljø A.
+ */
+import type { PGlite } from '@electric-sql/pglite'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { VARSELFORMAL } from '../enhetsvarsler/formal'
+import { navneliste } from '../varsler/modell'
+import { avsluttMedlemskap, byggPersongalleri, leggInnTestdata, opprettMedlem, type Person, type Persongalleri, type Testdata } from './hjelp/persongalleri'
+import { nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
+import { nyttAbonnement } from './hjelp/webpush'
+
+const DOK = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hemmelig kommentartekst' }] }] })
+const SLUTT = ' har kommentert en diskusjon du følger.'
+
+const FORNAVN: Partial<Record<Person, string>> = {
+  vanligA: 'Ada',
+  adminA: 'Bo',
+  dobbeltAB: 'Cy',
+  systemarkitekt: 'Dag',
+  redaktorNasjonal: 'Eva',
+  redaktorRessursA: 'Ada',
+}
+
+let basis: PGlite
+let db: PGlite
+let galleri: Persongalleri
+let data: Testdata
+/** Primærmedlem i B og også medlem i A, så medlemskapet i A kan avsluttes. */
+let fia: string
+
+type Hvem = Person | 'fia'
+const id = (p: Hvem) => (p === 'fia' ? fia : galleri.id[p])
+
+const kall = (p: Hvem, sql: string, parametre: unknown[] = []) =>
+  som(db, id(p), async (tx) => (await tx.query<Record<string, unknown>>(sql, parametre)).rows[0])
+
+const kommenter = async (p: Hvem, traad: string, svarPa: string | null = null) =>
+  (await kall(p, 'insert into public.diskusjonskommentarer (diskusjon_id, forelder_id, tekst) values ($1, $2, $3) returning id', [traad, svarPa, DOK]))!
+    .id as string
+
+/** Formålet på, og en enhet. */
+const slaPa = async (p: Hvem) => {
+  await kall(p, `select public.sett_enhetsvarselvalg('diskusjon', true)`)
+  const e = await nyttAbonnement()
+  await kall(p, 'select public.lagre_pushabonnement($1, $2, $3)', [e.abonnement.endepunkt, e.abonnement.p256dh, e.abonnement.auth])
+}
+
+interface Rad {
+  nokkel: string
+  tittel: string
+  tekst: string
+  sti: string
+  merke: string
+  data: { innlegg: string }
+  versjon: number
+  fagmiljo_id: string | null
+}
+
+const varslene = async (p: Hvem) =>
+  (
+    await db.query<Rad>(
+      `select nokkel, tittel, tekst, sti, merke, data, versjon, fagmiljo_id from intern.enhetsvarsler
+       where formal = 'diskusjon' and bruker_id = $1 order by nokkel`,
+      [id(p)],
+    )
+  ).rows
+
+const kontroll = async (p: Hvem, traad: string, innlegg: string) =>
+  (
+    await db.query<{ ok: boolean }>(`select intern.diskusjon_enhetsvarselkontroll($1, $2, $3, null) as ok`, [
+      id(p),
+      traad,
+      JSON.stringify({ innlegg }),
+    ])
+  ).rows[0]!.ok
+
+beforeAll(async () => {
+  basis = await nyDatabase()
+  galleri = await byggPersongalleri(basis)
+  data = await leggInnTestdata(basis, galleri)
+  fia = await opprettBruker(basis, { brukernavn: 'test.fia', fornavn: 'Fia', etternavn: 'Flytter', rolle: 'user' })
+  await opprettMedlem(basis, fia, galleri.fagmiljo.B, { primaer: true })
+  await opprettMedlem(basis, fia, galleri.fagmiljo.A)
+  for (const [p, navn] of Object.entries(FORNAVN)) {
+    await basis.query('update public.profiles set first_name = $2 where id = $1', [galleri.id[p as Person], navn])
+  }
+}, 180_000)
+
+afterAll(async () => {
+  await basis.close()
+})
+
+beforeEach(async () => {
+  db = (await basis.clone()) as PGlite
+})
+
+afterEach(async () => {
+  await db.close()
+})
+
+describe('formålet', () => {
+  it('finnes for alle med et aktivt medlemskap, og er av som standard', async () => {
+    const formal = (await kall('vanligA', 'select public.mine_enhetsvarselformal() as v'))!.v as { formal: string; pa: boolean }[]
+    expect(formal).toContainEqual({ formal: 'diskusjon', pa: false })
+    // Appen kjenner det, så bryteren vises.
+    expect(VARSELFORMAL.diskusjon?.tittel).toBeTruthy()
+  })
+
+  it('planlegger ingenting før formålet er på og det finnes en enhet', async () => {
+    await kommenter('adminA', data.fagsidetraad)
+    expect(await varslene('vanligA')).toEqual([])
+    await kall('vanligA', `select public.sett_enhetsvarselvalg('diskusjon', true)`)
+    await kommenter('adminA', data.fagsidetraad)
+    expect(await varslene('vanligA')).toEqual([])
+    // Varslet i bjella som før.
+    const { rows } = await db.query(`select 1 from public.varsler where mottaker_id = $1 and kategori = 'mine_diskusjoner'`, [id('vanligA')])
+    expect(rows).toHaveLength(1)
+  })
+})
+
+describe('varselet', () => {
+  it('sier hvem som har kommentert og åpner kommentaren, uten teksten eller overskriften', async () => {
+    await slaPa('vanligA')
+    const k = await kommenter('adminA', data.fagsidetraad)
+    expect(await varslene('vanligA')).toEqual([
+      {
+        nokkel: data.fagsidetraad,
+        tittel: 'Nanomol',
+        tekst: `Bo${SLUTT}`,
+        sti: `#/diskusjon/${data.fagsidetraad}/${k}`,
+        merke: `diskusjon:${data.fagsidetraad}`,
+        data: { innlegg: k },
+        versjon: 1,
+        fagmiljo_id: null,
+      },
+    ])
+    expect(JSON.stringify(await varslene('vanligA'))).not.toMatch(/Hemmelig|Felles tråd/)
+    // Den som skrev kommentaren, får ikke varsel om den.
+    await slaPa('adminA')
+    await kommenter('adminA', data.fagsidetraad)
+    expect(await varslene('adminA')).toEqual([])
+  })
+
+  it('bytter ut varselet om samme tråd og samler navnene, den siste først', async () => {
+    await slaPa('vanligA')
+    await kommenter('adminA', data.fagsidetraad)
+    await kommenter('dobbeltAB', data.fagsidetraad)
+    let [v] = await varslene('vanligA')
+    expect(v).toMatchObject({ tekst: `Cy og Bo${SLUTT}`, versjon: 2 })
+    await kommenter('adminA', data.fagsidetraad)
+    ;[v] = await varslene('vanligA')
+    expect(v!.tekst).toBe(`Bo og Cy${SLUTT}`)
+    await kommenter('systemarkitekt', data.fagsidetraad)
+    const sist = await kommenter('redaktorNasjonal', data.fagsidetraad)
+    const alle = await varslene('vanligA')
+    expect(alle).toHaveLength(1)
+    expect(alle[0]).toMatchObject({ tekst: `Eva, Dag og 2 andre${SLUTT}`, sti: `#/diskusjon/${data.fagsidetraad}/${sist}` })
+  })
+
+  it('gir hver tråd sitt eget varsel, så de ikke erstatter hverandre', async () => {
+    await slaPa('vanligA')
+    await kommenter('adminA', data.fagsidetraad)
+    await kommenter('adminA', data.fortolkningstraad)
+    expect((await varslene('vanligA')).map((v) => v.merke).sort()).toEqual(
+      [`diskusjon:${data.fagsidetraad}`, `diskusjon:${data.fortolkningstraad}`].sort(),
+    )
+  })
+
+  it('bruker fullt navn når to har samme fornavn', async () => {
+    await slaPa('vanligA')
+    await kommenter('redaktorRessursA', data.fagsidetraad)
+    await kommenter('adminA', data.fagsidetraad)
+    // Ada (forfatteren) er mottakeren; den andre Ada står med fullt navn bare når to i lista heter det samme.
+    expect((await varslene('vanligA'))[0]!.tekst).toBe(`Bo og Ada${SLUTT}`)
+    await db.query('update public.profiles set first_name = $2 where id = $1', [id('adminA'), 'Ada'])
+    await kommenter('adminA', data.fagsidetraad)
+    expect((await varslene('vanligA'))[0]!.tekst).toBe(`Ada adminA og Ada redaktorRessursA${SLUTT}`)
+  })
+})
+
+describe('de samme mottakerne og valgene som bjella', () => {
+  it('varsler dem som har vært aktive i tråden, til de slår kategorien av i varselinnstillingene', async () => {
+    await kommenter('adminA', data.fagsidetraad)
+    await slaPa('adminA')
+    await kommenter('dobbeltAB', data.fagsidetraad)
+    expect((await varslene('adminA')).map((v) => v.tekst)).toEqual([`Cy${SLUTT}`])
+
+    await db.query(`insert into public.brukerinnstillinger (bruker_id, nokkel, verdi) values ($1, 'varsler.valg', '{"aktive_diskusjoner": false}')`, [
+      id('adminA'),
+    ])
+    const k = await kommenter('systemarkitekt', data.fagsidetraad)
+    // Det ventende varselet er ikke byttet ut, og kontrollen stopper det.
+    expect((await varslene('adminA')).map((v) => v.tekst)).toEqual([`Cy${SLUTT}`])
+    expect(await kontroll('adminA', data.fagsidetraad, k)).toBe(false)
+  })
+
+  it('varsler aldri den som ikke lenger kan lese tråden', async () => {
+    await kommenter('fia', data.fortolkningstraad)
+    await slaPa('fia')
+    await avsluttMedlemskap(db, fia, galleri.fagmiljo.A)
+    await kommenter('adminA', data.fortolkningstraad)
+    expect(await varslene('fia')).toEqual([])
+  })
+})
+
+describe('kontrollen rett før utsending', () => {
+  it('slipper varselet gjennom så lenge kommentaren er ulest og står', async () => {
+    await slaPa('vanligA')
+    const k = await kommenter('adminA', data.fagsidetraad)
+    expect(await kontroll('vanligA', data.fagsidetraad, k)).toBe(true)
+    // Ikke for en annen tråd, et annet innlegg eller med et fagmiljø.
+    expect(await kontroll('vanligA', data.fortolkningstraad, k)).toBe(false)
+    expect(
+      (await db.query<{ ok: boolean }>(`select intern.diskusjon_enhetsvarselkontroll($1, $2, $3, $4) as ok`, [
+        id('vanligA'),
+        data.fagsidetraad,
+        JSON.stringify({ innlegg: k }),
+        galleri.fagmiljo.A,
+      ])).rows[0]!.ok,
+    ).toBe(false)
+    expect(await kontroll('vanligA', 'ikke-en-id', k)).toBe(false)
+  })
+
+  it('stopper det når tråden er lest', async () => {
+    await slaPa('vanligA')
+    const k = await kommenter('adminA', data.fagsidetraad)
+    await kall('vanligA', 'select public.merk_diskusjon_sett($1, now() + interval $$1 minute$$)', [data.fagsidetraad])
+    expect(await kontroll('vanligA', data.fagsidetraad, k)).toBe(false)
+  })
+
+  it('stopper det når kommentaren er slettet', async () => {
+    await slaPa('vanligA')
+    const k = await kommenter('adminA', data.fagsidetraad)
+    await kall('adminA', 'delete from public.diskusjonskommentarer where id = $1', [k])
+    expect(await kontroll('vanligA', data.fagsidetraad, k)).toBe(false)
+  })
+
+  it('stopper det når medlemskapet i fagmiljøet tråden hører til, er avsluttet', async () => {
+    await kommenter('fia', data.fortolkningstraad)
+    await slaPa('fia')
+    const k = await kommenter('adminA', data.fortolkningstraad)
+    expect(await varslene('fia')).toHaveLength(1)
+    expect(await kontroll('fia', data.fortolkningstraad, k)).toBe(true)
+    await avsluttMedlemskap(db, fia, galleri.fagmiljo.A)
+    expect(await kontroll('fia', data.fortolkningstraad, k)).toBe(false)
+  })
+
+  it('går gjennom den felles kontrollen før utsending', async () => {
+    await slaPa('vanligA')
+    await kommenter('adminA', data.fagsidetraad)
+    const { rows } = await db.query<{ ok: boolean }>(
+      `select intern.enhetsvarsel_tillatt(v) as ok from intern.enhetsvarsler v where v.formal = 'diskusjon' and v.bruker_id = $1`,
+      [id('vanligA')],
+    )
+    expect(rows).toEqual([{ ok: true }])
+    await kall('vanligA', `select public.sett_enhetsvarselvalg('diskusjon', false)`)
+    const etter = await db.query<{ ok: boolean }>(
+      `select intern.enhetsvarsel_tillatt(v) as ok from intern.enhetsvarsler v where v.formal = 'diskusjon' and v.bruker_id = $1`,
+      [id('vanligA')],
+    )
+    expect(etter.rows).toEqual([{ ok: false }])
+  })
+})
+
+describe('navnelista', () => {
+  it('er den samme i databasen som i appen', async () => {
+    const navn = ['Ada', 'Bo', 'Cy', 'Dag', 'Eva']
+    for (let n = 0; n <= navn.length; n++) {
+      const { rows } = await db.query<{ t: string }>('select intern.navneliste($1) as t', [navn.slice(0, n)])
+      expect(rows[0]!.t).toBe(navneliste(navn.slice(0, n)))
+    }
+  })
+})

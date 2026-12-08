@@ -25,6 +25,11 @@ export const VARSELFORMAL: Readonly<Record<string, Varselformal>> = {
     tittel: 'Chatmeldinger',
     forklaring: 'Når noen skriver i gruppene dine eller sender deg en direktemelding. Varselet viser ikke selve meldingen.',
   },
+  // Følger varslene i bjella om diskusjonene (docs/enhetsvarsler.md, «Diskusjonene»).
+  diskusjon: {
+    tittel: 'Kommentarer i diskusjoner',
+    forklaring: 'Når noen kommenterer en diskusjon du har startet eller kommentert i. Varselet viser hvem, ikke selve kommentaren.',
+  },
   // Personalkalenderen (OUSFAR Personal, docs/personal-database.md, «Påminnelser og endringsvarsel»).
   kalender: {
     tittel: 'Påminnelser om vakter og oppgaver',

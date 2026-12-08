@@ -217,12 +217,17 @@ afterEach(async () => {
 
 describe('formålene og valgene', () => {
   it('viser chatten for alle med medlemskap, og formålet bak en funksjon bare for den som har funksjonen', async () => {
+    // Diskusjonene (#805) har alle med medlemskap, av som standard.
     expect(await mineFormal('arkitektB')).toEqual([
       { formal: 'chat', pa: true },
+      { formal: 'diskusjon', pa: false },
       { formal: FORMAL, pa: true },
     ])
     for (const p of ['vanligB', 'vanligA', 'systemarkitekt'] as const)
-      expect(await mineFormal(p), p).toEqual([{ formal: 'chat', pa: true }])
+      expect(await mineFormal(p), p).toEqual([
+        { formal: 'chat', pa: true },
+        { formal: 'diskusjon', pa: false },
+      ])
     expect(await feilkode('utenMedlemskap', 'select public.mine_enhetsvarselformal()')).toBe('42501')
   })
 
@@ -230,7 +235,10 @@ describe('formålene og valgene', () => {
     expect(await feilkode('vanligB', 'select public.sett_enhetsvarselvalg($1, true)', [FORMAL])).toBe('P0002')
     expect(await feilkode('vanligB', 'select public.sett_enhetsvarselvalg($1, true)', ['finnes_ikke'])).toBe('P0002')
     await kall('vanligB', 'select public.sett_enhetsvarselvalg($1, false)', ['chat'])
-    expect(await mineFormal('vanligB')).toEqual([{ formal: 'chat', pa: false }])
+    expect(await mineFormal('vanligB')).toEqual([
+      { formal: 'chat', pa: false },
+      { formal: 'diskusjon', pa: false },
+    ])
   })
 
   it('kan ikke leses eller endres av nettleseren utenom funksjonene', async () => {
