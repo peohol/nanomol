@@ -44,7 +44,6 @@ const STATUS = STATUSETIKETTER as Map<string, Statusetikett>
 const PAUSET = 'status:pauset'
 const REPO = 'peohol/nanomol'
 const les = (sti: string) => readFileSync(new URL(`../../${sti}`, import.meta.url), 'utf8')
-const oppramsing = (liste: string[]) => `${liste.slice(0, -1).join(', ')} eller ${liste.at(-1)}`
 const vurder = (etiketter: string[]) => vurderEtiketter(etiketter) as { ok: boolean; melding: string; etikett?: string; prosjekt?: string }
 
 /** Kravet om ansvarlig og arbeidsoppgave gjelder fra da; PR-ene under er opprettet senere med mindre annet er sagt. */
@@ -56,8 +55,8 @@ const pr = (felt: Partial<{ nummer: number; opprettet: string; tekst: string; et
   nummer: 500,
   opprettet: ETTER,
   tekst: '## Sammendrag\n\nNoe.\n\n## Arbeidsoppgave\n\n- Refs #477\n',
-  etiketter: ['ansvar:dev', 'Til ChatGPT-kontroll – ikke merge'],
-  ansvarlige: ['peohol'],
+  etiketter: ['ansvar:dev'],
+  ansvarlige: [],
   ...felt,
 })
 const sak = (felt: Partial<Sak> = {}): Sak => ({ erPr: false, etiketter: ['ansvar:dev'], ansvarlige: ['peohol'], opprettetAv: 'peohol', viaApp: true, ...felt })
@@ -212,7 +211,7 @@ describe('ansvarlig systemarkitekt', () => {
   })
 
   it('avviser ingen, flere eller ukjente assignees med en konkret retting', () => {
-    expect(vurderAnsvarlige([])).toMatchObject({ ok: false, melding: expect.stringMatching(/^PR-en har ingen ansvarlig\. Sett nøyaktig én assignee.*peohol eller hagelien.*Et navn i teksten teller ikke/) })
+    expect(vurderAnsvarlige([])).toMatchObject({ ok: false, melding: expect.stringMatching(/^Issue-et har ingen ansvarlig\. Sett nøyaktig én assignee.*peohol eller hagelien.*Et navn i teksten teller ikke/) })
     expect(vurderAnsvarlige(['peohol', 'hagelien'])).toMatchObject({ ok: false, melding: expect.stringContaining('2 ansvarlige (peohol, hagelien), men skal ha nøyaktig én') })
     expect(vurderAnsvarlige(['github-actions[bot]'])).toMatchObject({ ok: false, melding: expect.stringContaining(`ikke en av systemarkitektene i ${REGLER_STI}`) })
   })
@@ -251,26 +250,27 @@ describe('arbeidsoppgaven i PR-beskrivelsen', () => {
   })
 })
 
-describe('vurderingen av en PR (etter overgangen)', () => {
-  it('Peder i Dev: grønn, og sier hvilket ChatGPT-prosjekt og hvilken systemarkitekt som kontrollerer', () => {
+describe('vurderingen av en PR (ny ordning)', () => {
+  it('Peder i Dev: grønn uten assignee på PR-en; ansvarlig og kontrollør utledes fra Issue-et', () => {
     const v = vurderHele()
     expect(v).toMatchObject({ ok: true, overgang: false, feil: [], advarsler: [] })
     expect(v.melding).toContain('Nanomol Dev eier PR-en (ansvar:dev), og Peder (peohol) er ansvarlig etter Issue #477')
-    expect(v.melding).toContain('«GitHub-ansvarlig: peohol»')
+    expect(v.melding).toContain('PR-kontrolløren i Nanomol Dev hos Peder')
+    expect(v.melding).not.toContain('ChatGPT')
   })
 
   it('Max i Dev: grønn for Max, ikke for Peder', () => {
-    const v = vurderHele(pr({ ansvarlige: ['hagelien'] }), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
+    const v = vurderHele(pr(), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
     expect(v.ok).toBe(true)
     expect(v.melding).toContain('Max (hagelien) er ansvarlig')
-    expect(v.melding).toContain('«GitHub-ansvarlig: hagelien»')
+    expect(v.melding).toContain('hos Max')
     expect(v.melding).not.toContain('peohol')
   })
 
   it.each(ETIKETTER)('fungerer likt i %s', (etikett) => {
-    const v = vurderHele(pr({ etiketter: [etikett], ansvarlige: ['hagelien'] }), saker({ 477: sak({ etiketter: [etikett], ansvarlige: ['hagelien'] }) }))
+    const v = vurderHele(pr({ etiketter: [etikett] }), saker({ 477: sak({ etiketter: [etikett], ansvarlige: ['hagelien'] }) }))
     expect(v.ok).toBe(true)
-    expect(v.melding).toContain(`ChatGPT-prosjektet ${PROSJEKTER.get(etikett)}`)
+    expect(v.melding).toContain(`PR-kontrolløren i ${PROSJEKTER.get(etikett)} hos Max`)
   })
 
   it('avviser kryssende prosjektetiketter på PR og Issue', () => {
@@ -284,19 +284,17 @@ describe('vurderingen av en PR (etter overgangen)', () => {
     expect(vurderHele(pr(), saker({ 477: sak({ etiketter: ['ansvar:dev', 'ansvar:fag'] }) })).feil).toEqual([expect.stringContaining('Issue #477 har 2 prosjektetiketter')])
   })
 
-  it('avviser ingen eller flere assignees på PR-en, også når navnet står i teksten', () => {
-    const uten = vurderHele(pr({ ansvarlige: [], tekst: '## Sammendrag\nAnsvarlig: @peohol (Peder)\n## Arbeidsoppgave\nRefs #477' }))
-    expect(uten.ok).toBe(false)
-    expect(uten.feil[0]).toMatch(/^PR-en har ingen ansvarlig/)
-    const flere = vurderHele(pr({ ansvarlige: ['peohol', 'hagelien'] }))
-    expect(flere.ok).toBe(false)
-    expect(flere.feil[0]).toContain('2 ansvarlige')
+  it('ser bort fra assignees på PR-en: ingen, flere, andre eller ukjente endrer ikke vurderingen', () => {
+    const grunn = vurderHele()
+    for (const ansvarlige of [[], ['peohol'], ['hagelien'], ['peohol', 'hagelien'], ['github-actions[bot]']]) {
+      expect(vurderHele(pr({ ansvarlige }))).toEqual(grunn)
+    }
   })
 
-  it('avviser ulik ansvarlig på PR og Issue', () => {
-    const v = vurderHele(pr({ ansvarlige: ['hagelien'] }))
-    expect(v.ok).toBe(false)
-    expect(v.feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en hagelien')])
+  it('et navn i PR-teksten gjør ikke en person ansvarlig', () => {
+    const v = vurderHele(pr({ tekst: '## Sammendrag\nAnsvarlig: @hagelien (Max)\n## Arbeidsoppgave\nRefs #477' }))
+    expect(v.ok).toBe(true)
+    expect(v.melding).toContain('Peder (peohol) er ansvarlig')
   })
 
   it('avviser en PR uten arbeidsoppgave, og en som viser til noe som ikke er et Issue', () => {
@@ -305,13 +303,19 @@ describe('vurderingen av en PR (etter overgangen)', () => {
     expect(vurderHele(pr(), saker({ 477: sak({ erPr: true }) })).feil).toEqual([expect.stringContaining('er en PR, ikke et Issue')])
   })
 
-  it('krever at alle Issue-ene PR-en viser til, stemmer', () => {
+  it('krever at alle Issue-ene PR-en viser til, har den samme ene ansvarlige', () => {
     const tekst = '## Arbeidsoppgave\nRefs #477, Closes #478'
     expect(vurderHele(pr({ tekst }), saker({ 477: sak(), 478: sak() })).ok).toBe(true)
     const v = vurderHele(pr({ tekst }), saker({ 477: sak(), 478: sak({ ansvarlige: ['hagelien'] }) }))
     expect(v.ok).toBe(false)
-    expect(v.feil).toHaveLength(1)
-    expect(v.feil[0]).toContain('Issue #478 er tildelt hagelien, men PR-en peohol')
+    expect(v.feil).toEqual([expect.stringContaining('Issue-ene PR-en viser til, har ulike ansvarlige (#477 peohol og #478 hagelien)')])
+    const ufordelt = vurderHele(pr({ tekst }), saker({ 477: sak(), 478: sak({ ansvarlige: [] }) }))
+    expect(ufordelt.feil).toEqual([expect.stringMatching(/^Issue #478 har ingen ansvarlig/)])
+  })
+
+  it('avviser flere eller ukjente assignees på Issue-et', () => {
+    expect(vurderHele(pr(), saker({ 477: sak({ ansvarlige: ['peohol', 'hagelien'] }) })).feil).toEqual([expect.stringContaining('Issue #477 har 2 ansvarlige (peohol, hagelien)')])
+    expect(vurderHele(pr(), saker({ 477: sak({ ansvarlige: ['maxhag'] }) })).feil).toEqual([expect.stringContaining('maxhag er ikke en av systemarkitektene')])
   })
 
   it('godtar flere PR-er til samme Issue', () => {
@@ -332,22 +336,64 @@ describe('vurderingen av en PR (etter overgangen)', () => {
     expect(ukjent.feil[0]).not.toContain('opprettet direkte')
   })
 
-  it('en grønn PR blir rød når bare assignee endres, og grønn igjen etter en uttrykkelig overføring av begge', () => {
-    expect(vurderHele().ok).toBe(true)
-    const baarePr = vurderHele(pr({ ansvarlige: ['hagelien'] }))
-    expect(baarePr.ok).toBe(false)
-    const baareSak = vurderHele(pr(), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
-    expect(baareSak.ok).toBe(false)
-    const overfort = vurderHele(pr({ ansvarlige: ['hagelien'] }), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
+  it('en overføring er bare å bytte assignee på Issue-et: PR-en følger med', () => {
+    expect(vurderHele().melding).toContain('hos Peder')
+    const overfort = vurderHele(pr(), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
     expect(overfort.ok).toBe(true)
-    expect(overfort.melding).toContain('«GitHub-ansvarlig: hagelien»')
+    expect(overfort.melding).toContain('hos Max')
   })
 
   it('samler alle feilene, også feil prosjektetikett', () => {
-    const v = vurderHele(pr({ etiketter: [], ansvarlige: [], tekst: '' }), saker({}))
+    const v = vurderHele(pr({ etiketter: [], tekst: '' }), saker({}))
     expect(v.ok).toBe(false)
-    expect(v.feil).toHaveLength(3)
-    expect(v.melding.split('\n')).toHaveLength(3)
+    expect(v.feil).toHaveLength(2)
+    expect(v.melding.split('\n')).toHaveLength(2)
+  })
+})
+
+describe('den gamle ordningen i overgangen (etiketten «Til ChatGPT-kontroll – ikke merge»)', () => {
+  const GAMMEL = 'Til ChatGPT-kontroll – ikke merge'
+  const gammel = (felt: Parameters<typeof pr>[0] = {}) => pr({ etiketter: ['ansvar:dev', GAMMEL], ansvarlige: ['peohol'], ...felt })
+
+  it('står i regelfila, så avviklingen bare er å fjerne den derfra', () => {
+    expect((REGELFIL as unknown as { ansvarligPaPr: string[] }).ansvarligPaPr).toEqual([GAMMEL])
+    expect(() => lesRegler(JSON.stringify({ prosjekter: { 'ansvar:dev': oppforing('Nanomol Dev') }, systemarkitekter: { peohol: 'Peder' }, ansvarligPaPr: 'feil' }))).toThrow(/ansvarligPaPr/)
+  })
+
+  it('en ordinær ny PR uten etiketten trenger ingen assignee', () => {
+    expect(vurderHele(pr({ ansvarlige: [] })).ok).toBe(true)
+  })
+
+  it('grønn med den samme ene ansvarlige på PR-en og Issue-et, og sier at ChatGPT kontrollerer', () => {
+    const v = vurderHele(gammel())
+    expect(v).toMatchObject({ ok: true, feil: [] })
+    expect(v.melding).toContain('etter den gamle ordningen av ChatGPT-prosjektet Nanomol Dev hos Peder')
+    expect(vurderHele(gammel({ ansvarlige: ['hagelien'] }), saker({ 477: sak({ ansvarlige: ['hagelien'] }) })).ok).toBe(true)
+  })
+
+  it('rød når assignee mangler på PR-en, også i en reserveoverlevering', () => {
+    const v = vurderHele(gammel({ ansvarlige: [] }))
+    expect(v.ok).toBe(false)
+    expect(v.feil).toEqual([expect.stringMatching(new RegExp(`^PR-en har etiketten «${GAMMEL}» og kontrolleres etter den gamle ordningen[\\s\\S]*PR-en har ingen ansvarlig`))])
+  })
+
+  it('rød ved flere, ukjente eller motstridende assignees på PR-en', () => {
+    expect(vurderHele(gammel({ ansvarlige: ['peohol', 'hagelien'] })).feil).toEqual([expect.stringContaining('PR-en har 2 ansvarlige')])
+    expect(vurderHele(gammel({ ansvarlige: ['maxhag'] })).feil).toEqual([expect.stringContaining('maxhag er ikke en av systemarkitektene')])
+    const motstrid = vurderHele(gammel({ ansvarlige: ['hagelien'] }))
+    expect(motstrid.ok).toBe(false)
+    expect(motstrid.feil).toEqual([expect.stringContaining('PR-en er tildelt hagelien, men Issue-et peohol')])
+  })
+
+  it('en overføring i den gamle ordningen krever at begge endres', () => {
+    const bareIssue = vurderHele(gammel(), saker({ 477: sak({ ansvarlige: ['hagelien'] }) }))
+    expect(bareIssue.ok).toBe(false)
+    expect(bareIssue.feil[0]).toContain('ved en overføring endres begge')
+    expect(vurderHele(gammel({ ansvarlige: ['hagelien'] }), saker({ 477: sak({ ansvarlige: ['hagelien'] }) })).ok).toBe(true)
+  })
+
+  it('etiketten gjenkjennes uavhengig av store og små bokstaver, som i GitHub', () => {
+    expect(vurderHele(gammel({ etiketter: ['ansvar:dev', GAMMEL.toUpperCase()], ansvarlige: [] })).ok).toBe(false)
   })
 })
 
@@ -527,14 +573,14 @@ describe('pauseordningen (status:pauset)', () => {
 
 describe('Nanomol Personal, for begge systemarkitektene', () => {
   const PERSONAL = 'ansvar:personal'
-  const personalPr = (login: string, felt: Parameters<typeof pr>[0] = {}) => pr({ etiketter: [PERSONAL, 'Til ChatGPT-kontroll – ikke merge'], ansvarlige: [login], ...felt })
+  const personalPr = (_login: string, felt: Parameters<typeof pr>[0] = {}) => pr({ etiketter: [PERSONAL, 'documentation'], ...felt })
   const personalSak = (login: string, felt: Partial<Sak> = {}) => sak({ etiketter: [PERSONAL], ansvarlige: [login], ...felt })
 
-  it.each(ETIKETTER.flatMap((etikett) => [...ARKITEKTER.keys()].map((login) => [etikett, login] as const)))('%s med %s: grønn, og rutet til riktig ChatGPT-prosjekt og person', (etikett, login) => {
-    const v = vurderHele(pr({ etiketter: [etikett], ansvarlige: [login] }), saker({ 477: sak({ etiketter: [etikett], ansvarlige: [login] }) }))
+  it.each(ETIKETTER.flatMap((etikett) => [...ARKITEKTER.keys()].map((login) => [etikett, login] as const)))('%s med %s: grønn, og rutet til riktig prosjekt og person etter Issue-et', (etikett, login) => {
+    const v = vurderHele(pr({ etiketter: [etikett] }), saker({ 477: sak({ etiketter: [etikett], ansvarlige: [login] }) }))
     expect(v).toMatchObject({ ok: true, overgang: false, feil: [], advarsler: [] })
     expect(v.melding).toContain(`${PROSJEKTER.get(etikett)} eier PR-en (${etikett}), og ${ARKITEKTER.get(login)} (${login}) er ansvarlig etter Issue #477`)
-    expect(v.melding).toContain(`ChatGPT-prosjektet ${PROSJEKTER.get(etikett)} med «GitHub-ansvarlig: ${login}»`)
+    expect(v.melding).toContain(`PR-kontrolløren i ${PROSJEKTER.get(etikett)} hos ${ARKITEKTER.get(login)}.`)
     // Isolert: ingen andre prosjekter eller personer nevnes.
     for (const annen of ETIKETTER.filter((e) => e !== etikett)) expect(v.melding).not.toContain(annen)
     for (const annen of [...ARKITEKTER.keys()].filter((l) => l !== login)) expect(v.melding).not.toContain(annen)
@@ -550,33 +596,37 @@ describe('Nanomol Personal, for begge systemarkitektene', () => {
     expect(vurderHele(personalPr(login), saker({ 477: personalSak(login, { etiketter: [PERSONAL, 'ansvar:verktoy'] }) })).feil).toEqual([expect.stringContaining('Issue #477 har 2 prosjektetiketter')])
   })
 
-  it.each([...ARKITEKTER.keys()])('avviser en Personal-PR for %s med manglende eller flere assignees, på PR-en eller Issue-et', (login) => {
+  it.each([...ARKITEKTER.keys()])('avviser en Personal-PR for %s når Issue-et mangler eller har flere assignees; PR-ens egne teller ikke', (login) => {
     const issue = saker({ 477: personalSak(login) })
-    expect(vurderHele(personalPr(login, { ansvarlige: [] }), issue).feil).toEqual([expect.stringMatching(/^PR-en har ingen ansvarlig/)])
-    expect(vurderHele(personalPr(login, { ansvarlige: ['peohol', 'hagelien'] }), issue).feil).toEqual([expect.stringContaining('2 ansvarlige (peohol, hagelien)')])
+    expect(vurderHele(personalPr(login, { ansvarlige: [] }), issue).ok).toBe(true)
+    expect(vurderHele(personalPr(login, { ansvarlige: ['peohol', 'hagelien'] }), issue).ok).toBe(true)
     expect(vurderHele(personalPr(login), saker({ 477: personalSak(login, { ansvarlige: [] }) })).feil).toEqual([expect.stringMatching(/^Issue #477 har ingen ansvarlig/)])
     expect(vurderHele(personalPr(login), saker({ 477: personalSak(login, { ansvarlige: ['peohol', 'hagelien'] }) })).feil).toEqual([expect.stringContaining('Issue #477 har 2 ansvarlige')])
     expect(vurderHele(personalPr(login, { tekst: '## Sammendrag\nUten arbeidsoppgave.' }), saker({})).feil).toEqual([expect.stringMatching(/^PR-en viser ikke til en arbeidsoppgave/)])
   })
 
-  it('avviser ulik prosjektetikett eller ulik ansvarlig på Issue og PR, begge veier', () => {
+  it('avviser ulik prosjektetikett på Issue og PR, begge veier; en annen assignee på PR-en enn på Issue-et teller ikke', () => {
     expect(vurderHele(personalPr('peohol'), saker({ 477: sak({ ansvarlige: ['peohol'] }) })).feil).toEqual([expect.stringContaining('Issue #477 har prosjektetiketten ansvar:dev, men PR-en ansvar:personal')])
     expect(vurderHele(pr(), saker({ 477: personalSak('peohol') })).feil).toEqual([expect.stringContaining('Issue #477 har prosjektetiketten ansvar:personal, men PR-en ansvar:dev')])
-    expect(vurderHele(personalPr('hagelien'), saker({ 477: personalSak('peohol') })).feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en hagelien')])
-    expect(vurderHele(personalPr('peohol'), saker({ 477: personalSak('hagelien') })).feil).toEqual([expect.stringContaining('Issue #477 er tildelt hagelien, men PR-en peohol')])
+    const v = vurderHele(personalPr('x', { ansvarlige: ['hagelien'] }), saker({ 477: personalSak('peohol') }))
+    expect(v.ok).toBe(true)
+    expect(v.melding).toContain('Peder (peohol) er ansvarlig')
   })
 
   it('en grønn Personal-PR blir rød når Issue-ets etikett eller ansvarlig endres etterpå', async () => {
     let etiketter = [{ name: PERSONAL }]
-    let ansvarlige = [{ login: 'hagelien' }]
+    let ansvarlige: { login: string }[] = [{ login: 'hagelien' }]
     const { github } = falskGithub(vanlig({ 'GET repos/peohol/nanomol/issues/477': () => ghSak({ labels: etiketter, assignees: ansvarlige }) }))
     const rå = ghPr({ labels: [{ name: PERSONAL }], assignees: [{ login: 'hagelien' }] })
     expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).ok).toBe(true)
     etiketter = [{ name: 'ansvar:dev' }]
     expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).feil).toEqual([expect.stringContaining('Issue #477 har prosjektetiketten ansvar:dev, men PR-en ansvar:personal')])
     etiketter = [{ name: PERSONAL }]
+    ansvarlige = []
+    expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).feil).toEqual([expect.stringMatching(/^Issue #477 har ingen ansvarlig/)])
+    // En overføring på Issue-et er nok; PR-en følger med.
     ansvarlige = [{ login: 'peohol' }]
-    expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).feil).toEqual([expect.stringContaining('Issue #477 er tildelt peohol, men PR-en hagelien')])
+    expect(((await kontrollerPr(github, REPO, rå, 'main')) as Vurdering).melding).toContain('hos Peder')
     // Og når PR-en selv får en etikett til.
     ansvarlige = [{ login: 'hagelien' }]
     expect(((await kontrollerPr(github, REPO, { ...rå, labels: [{ name: PERSONAL }, { name: 'ansvar:verktoy' }] }, 'main')) as Vurdering).ok).toBe(false)
@@ -592,7 +642,7 @@ describe('Nanomol Personal, for begge systemarkitektene', () => {
     const ny = ghPr({ created_at: '2026-11-25T08:00:00Z', body: '## Sammendrag\nUten arbeidsoppgave.', labels: [{ name: PERSONAL }], assignees: [] })
     const v = (await kontrollerPr(github, REPO, ny, 'main')) as Vurdering
     expect(v).toMatchObject({ ok: false, overgang: false })
-    expect(v.feil).toEqual([expect.stringMatching(/^PR-en har ingen ansvarlig/), expect.stringMatching(/^PR-en viser ikke til en arbeidsoppgave/)])
+    expect(v.feil).toEqual([expect.stringMatching(/^PR-en viser ikke til en arbeidsoppgave/)])
     // En PR fra før skjæringstidspunktet beholder overgangen, uansett etikett.
     expect(((await kontrollerPr(github, REPO, { ...ny, created_at: FOR }, 'main')) as Vurdering)).toMatchObject({ ok: true, overgang: true })
   })
@@ -604,7 +654,7 @@ describe('overgangen for PR-er som fantes før kravet', () => {
   it('lar en eksisterende PR uten arbeidsoppgave og ansvarlig bestå, med advarsler', () => {
     const v = vurderHele(gammel, saker({}))
     expect(v).toMatchObject({ ok: true, overgang: true, feil: [] })
-    expect(v.advarsler).toHaveLength(2)
+    expect(v.advarsler).toHaveLength(1)
     for (const a of v.advarsler) expect(a).toMatch(/^PR-en ble opprettet før kravet om ansvarlig og arbeidsoppgave gjaldt, og kan fullføres uten\./)
     expect(v.melding).toContain('Nanomol Dev eier PR-en (ansvar:dev)')
   })
@@ -671,13 +721,13 @@ const base64 = (s: string) => ({ content: Buffer.from(s, 'utf8').toString('base6
 
 describe('kontrollen mot GitHub', () => {
   it('henter Issue-et og aktiveringen på nytt hver gang, så en ny kjøring ser endringer', async () => {
-    let ansvarlig = 'peohol'
-    const { github, kall } = falskGithub(vanlig({ 'GET repos/peohol/nanomol/issues/477': () => ghSak({ assignees: [{ login: ansvarlig }] }) }))
+    let ansvarlige = [{ login: 'peohol' }]
+    const { github, kall } = falskGithub(vanlig({ 'GET repos/peohol/nanomol/issues/477': () => ghSak({ assignees: ansvarlige }) }))
     expect(((await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering).ok).toBe(true)
-    ansvarlig = 'hagelien'
+    ansvarlige = [{ login: 'peohol' }, { login: 'hagelien' }]
     const v = (await kontrollerPr(github, REPO, ghPr(), 'main')) as Vurdering
     expect(v.ok).toBe(false)
-    expect(v.feil[0]).toContain('Issue #477 er tildelt hagelien, men PR-en peohol')
+    expect(v.feil[0]).toContain('Issue #477 har 2 ansvarlige')
     expect(kall.filter((k) => k.startsWith('GET repos/peohol/nanomol/issues/477'))).toHaveLength(2)
   })
 
@@ -942,9 +992,12 @@ describe('dokumentene sier det samme', () => {
   const mal = les('.github/pull_request_template.md')
   const sakmal = les('.github/ISSUE_TEMPLATE/oppgave.md')
   const instrukser = les('docs/prosjektinstrukser.md')
-  const standard = les('docs/chatgpt-pr-kontrollstandard.md')
+  const standard = les('docs/pr-kontrollstandard.md')
   const agents = les('AGENTS.md')
-  const blokker = [...instrukser.matchAll(/^## (Claude|ChatGPT) – (Nanomol \S+)\n[\s\S]*?```text\n([\s\S]*?)```/gm)]
+  /** Prosjektfila til hvert prosjekt: `docs/prosjekter/<etiketten uten ansvar:>.md`. */
+  const prosjektfil = (etikett: string) => `docs/prosjekter/${etikett.slice('ansvar:'.length)}.md`
+  const prosjektfiler = new Map(ETIKETTER.map((e) => [e, les(prosjektfil(e))]))
+  const kodeblokker = [...instrukser.matchAll(/```text\n([\s\S]*?)```/g)].map((m) => m[1]!.trim())
 
   it('styringsdokumentet og malene nevner alle etikettene', () => {
     for (const e of ETIKETTER) {
@@ -955,18 +1008,48 @@ describe('dokumentene sier det samme', () => {
     expect(mal).toMatch(/## Ansvarlig prosjekt/)
     expect(mal).toMatch(/Avhengigheter/)
     expect(mal).toMatch(/utenfor/)
-    expect(standard).toContain(oppramsing(ETIKETTER.map((e) => `\`${e}\``)))
     // Ingen styrende tekst sier lenger at det bare finnes tre prosjekter.
-    for (const [navn, tekst] of Object.entries({ ansvar, mal, sakmal, instrukser, standard, agents })) {
+    for (const [navn, tekst] of Object.entries({ ansvar, mal, sakmal, instrukser, standard, agents, ...Object.fromEntries(prosjektfiler) })) {
       expect(tekst, navn).not.toMatch(/\b(tre|3) (prosjekt|prosjektområd|etikett)|alle tre prosjekt/i)
     }
   })
 
-  it('beskriver hvordan et nytt prosjekt legges til uten nye unntak, og at skjæringstidspunktet står fast', () => {
-    expect(ansvar).toMatch(/## 9\. Et nytt prosjektområde/)
-    expect(ansvar).toMatch(/Skjæringstidspunktet er den eldste commiten på `main` som endret fila/)
-    expect(ansvar).toContain('.github/workflows/prosjektetiketter.yml')
-    expect(ansvar).toMatch(/sletter eller omdøper\s+aldri en etikett/)
+  it('har én prosjektfil per prosjekt, med egen etikett og ingen andres', () => {
+    expect(readdirSync(new URL('../../docs/prosjekter/', import.meta.url)).sort()).toEqual(ETIKETTER.map((e) => prosjektfil(e).split('/').at(-1)).sort())
+    for (const [egen, tekst] of prosjektfiler) {
+      expect(tekst, egen).toMatch(new RegExp(`^# ${PROSJEKTER.get(egen)} – prosjektinstruks$`, 'm'))
+      expect(tekst, egen).toContain(`Etiketten er \`${egen}\``)
+      for (const annen of ETIKETTER.filter((e) => e !== egen)) expect(tekst, egen).not.toContain(`Etiketten er \`${annen}\``)
+      for (const del of ['## Les først', '## Ansvar', '## Ikke ansvar', '## Arbeidsflyten', 'prosjektansvar.md', 'AGENTS.md', 'pr-kontrollstandard.md']) expect(tekst, `${egen}: ${del}`).toContain(del)
+      // Første handling er å lese instruksene fra main.
+      expect(tekst, egen).toMatch(/Første handling i hver oppgave og kontrollrunde[\s\S]{0,40}les\s+\[AGENTS\.md\]/)
+      // Den ansvarlige kommer fra plattformens innlogging og Issue-et, aldri fra et navn i fila.
+      expect(tekst, egen).toMatch(/GitHub\s+login/)
+      for (const login of ARKITEKTER.keys()) expect(tekst, egen).not.toMatch(new RegExp(`\\b${login}\\b(?!/)`))
+      // De andre prosjektene står under «Ikke ansvar».
+      const ikke = tekst.split('## Ikke ansvar')[1]!.split(/^## /m)[0]!
+      for (const annen of ETIKETTER.filter((e) => e !== egen)) expect(ikke, `${egen} → ${annen}`).toContain(PROSJEKTER.get(annen)!)
+    }
+  })
+
+  it('gir hvert prosjekt én kort, lik prosjektinstruks som viser til prosjektfila på main, og en felles engangsprompt', () => {
+    for (const e of ETIKETTER) {
+      expect(kodeblokker).toContain(`Følg gjeldende instrukser i ${prosjektfil(e)} på main i ${REPO}.`)
+    }
+    const engangs = kodeblokker.filter((k) => !k.startsWith('Følg gjeldende instrukser'))
+    expect(engangs).toEqual([expect.stringMatching(/^Ta i bruk den nye arbeidsflyten med uavhengig PR-kontrollør: gjør stegene under «Ibruktaking» i docs\/prosjektinstrukser\.md på main/)])
+    expect(instrukser).toMatch(/^## Ibruktaking$/m)
+    // Ingen personlige varianter eller GitHub-brukere i instruksene.
+    for (const k of kodeblokker) for (const login of ARKITEKTER.keys()) expect(k).not.toMatch(new RegExp(`\\b${login}\\b(?!/)`))
+    expect(instrukser).not.toMatch(/GitHub-ansvarlig:/)
+  })
+
+  it('leser instruksene fra main med SHA-kontroll, og instrukser på en gren gir ingen fullmakter', () => {
+    expect(agents).toMatch(/docs\/prosjekter\//)
+    expect(agents).toMatch(/blob-SHA/)
+    expect(agents).toMatch(/Instrukser på en gren gir ingen nye fullmakter/)
+    expect(instrukser).toMatch(/Bare `main` gjelder/)
+    expect(standard).toMatch(/Instrukser endret i en PR er selv\s+gjenstand for kontroll, ikke nye fullmakter/)
   })
 
   it('gir Personal et eget styringsdokument med ansvarsgrenser, personvern og overleveringen av vaktplanen', () => {
@@ -978,10 +1061,10 @@ describe('dokumentene sier det samme', () => {
     expect(personal).toMatch(/peohol\/vaktplan/)
     expect(personal).toMatch(/arkiveres ikke nå/)
     expect(personal).toMatch(/Ingen vaktplankode eller produksjonsmigrasjoner/)
-    // Lenket fra begge Personal-instruksene og fra fellesdokumentene.
-    for (const b of blokker.filter((b) => b[2] === 'Nanomol Personal')) expect(b[3], b[1]).toContain('docs/personal.md')
+    // Lenket fra prosjektfila og fra fellesdokumentene.
+    expect(prosjektfiler.get('ansvar:personal')).toContain('(../personal.md)')
     expect(ansvar).toContain('(personal.md)')
-    expect(standard).toMatch(/### 3\.5 Ikke-kliniske personalfunksjoner/)
+    expect(standard).toMatch(/### 4\.5 Personalfunksjonene/)
   })
 
   it('PR-malen begynner med sammendraget for mennesker, og AGENTS.md krever det', () => {
@@ -992,26 +1075,28 @@ describe('dokumentene sier det samme', () => {
     expect(ansvar).toMatch(/øverst\s+et kort sammendrag/)
   })
 
-  it('PR-malen har avsnittet kontrollen leser arbeidsoppgaven fra, og ber om assignee, ikke navn', () => {
+  it('PR-malen har avsnittet kontrollen leser arbeidsoppgaven fra, og sier at den ansvarlige står på Issue-et', () => {
     expect(mal).toMatch(/^## Arbeidsoppgave\n/m)
     expect(mal).toMatch(/Refs #N/)
     expect(mal).toMatch(/Closes #N/)
-    expect(mal).toMatch(/assignee/)
+    expect(mal).toMatch(/assignee-en på Issue-et; PR-en trenger ingen/)
+    expect(mal).toMatch(/Kjente begrensninger/)
     expect(arbeidsoppgaver(mal, REPO)).toEqual([]) // den tomme malen viser ikke til noe
     expect(arbeidsoppgaver(mal.replace('- Refs #', '- Refs #477'), REPO)).toEqual([477])
   })
 
-  it('styringsdokumentet beskriver begge aksene, overgangen, overføringen og Peders særskilte myndighet', () => {
+  it('styringsdokumentet beskriver aksene, overføringen, kontrollflyten, regelsettet og Peders særskilte myndighet', () => {
     expect(ansvar).toContain(REGLER_STI)
-    for (const del of ['Ansvarlig systemarkitekt', 'assignee', 'Overgang', 'Overføring', 'Ufordelt backlog er lov', 'Betrodd kjøring', 'prosjektansvar-utloser.yml', 'GitHub-ansvarlig']) expect(ansvar).toContain(del)
-    expect(ansvar).toMatch(/tar bare han, uansett hvem som har oppgaven/)
-    expect(ansvar).toMatch(/uavhengige fagkontrollen i Nanomol Fag/)
+    for (const del of ['Ansvarlig systemarkitekt', 'assignee', 'Overføring', 'Ufordelt backlog er lov', 'Betrodd kjøring', 'prosjektansvar-utloser.yml', 'Kontrollflyten', 'PR-kontrolløren', 'Codex', 'Påkrevde kontroller på main', 'Migrasjoner, tester og bygg']) expect(ansvar).toContain(del)
+    expect(ansvar).toMatch(/Ingen krav om assignee på PR-en/)
+    expect(ansvar).toMatch(/tar bare han, uansett hvem som har\s+oppgaven/)
+    expect(ansvar).toMatch(/Blindkontrollen i Nanomol Fag/)
+    expect(ansvar).not.toMatch(/GitHub-ansvarlig/)
     for (const login of ARKITEKTER.keys()) expect(ansvar).toContain(`\`${login}\``)
   })
 
   it('pauseordningen står i AGENTS.md, styringsdokumentet, kontrollstandarden og malene', () => {
     for (const [navn, tekst] of Object.entries({ agents, ansvar, standard, mal, sakmal })) expect(tekst, navn).toContain(PAUSET)
-    // Statusoversikten har pausede oppgaver, og sier ikke lenger at statusetiketter ikke trengs.
     expect(ansvar).not.toMatch(/trengs verken statusetiketter/)
     expect(ansvar).toMatch(/^\| Pauset \|/m)
     expect(ansvar).toContain('label%3Astatus%3Apauset')
@@ -1020,114 +1105,71 @@ describe('dokumentene sier det samme', () => {
     const flat = ansvar.replace(/\s+/g, ' ')
     for (const del of ['uttrykkelig bestilling fra Peder', 'Draft alene betyr ikke', 'Automatiske oppfølgingsrunder', 'settes til Draft', 'er rød med tittelen «Pauset»']) expect(flat).toContain(del)
     expect(agents).toMatch(/uttrykkelig bestilling fra Peder/)
-    expect(standard).toMatch(/pauset/)
-    expect(standard).toMatch(/Automatiske oppfølgingsrunder/)
+    expect(standard).toMatch(/pausen oppheves ikke/)
   })
 
-  it('AGENTS.md og kontrollstandarden ruter kontrollen etter både etikett og assignee', () => {
+  it('AGENTS.md, styringsdokumentet og kontrollstandarden utleder den ansvarlige fra Issue-et', () => {
     expect(agents).toMatch(/nøyaktig én assignee: systemarkitekten som har den/)
+    expect(agents).toMatch(/ansvarlig person utledes fra Issue-et/)
     expect(agents).toMatch(/Utled aldri personen fra en bots konto, PR-forfatteren eller fritekst/)
-    expect(agents).toMatch(/eget prosjekts etikett og egen «GitHub-ansvarlig» som assignee/)
-    expect(standard).toMatch(/\*\*både\*\* etiketten .* \*\*og\*\* prosjektets egen systemarkitekt som eneste assignee/)
-    expect(standard).toMatch(/Mangler linjen, gjør prosjektet ingen ordinær kontroll/)
+    expect(standard).toMatch(/Issue-et under\s+«Arbeidsoppgave» har egen systemarkitekt som assignee/)
+    expect(standard).toMatch(/GitHub login/)
   })
 
-  it('har én felles prosjektinstruks per prosjekt og agent, uten personlige varianter', () => {
-    const navn = blokker.map((b) => `${b[1]} – ${b[2]}`)
-    const prosjekter = [...PROSJEKTER.values()]
-    expect(navn.sort()).toEqual(prosjekter.flatMap((p) => [`ChatGPT – ${p}`, `Claude – ${p}`]).sort())
-    for (const [, agent, prosjekt, tekst] of blokker) {
-      const egen = ETIKETTER.find((e) => PROSJEKTER.get(e) === prosjekt)!
-      expect(tekst, `${agent} ${prosjekt}`).toContain('docs/prosjektansvar.md')
-      if (agent === 'Claude') {
-        expect(tekst, `${agent} ${prosjekt}`).toContain(`Etiketten dette prosjektet eier: ${egen}`)
-        for (const annen of ETIKETTER.filter((e) => e !== egen)) expect(tekst, `${agent} ${prosjekt}`).not.toContain(`eier: ${annen}`)
-        for (const del of ['ANSVAR', 'IKKE DITT ANSVAR', 'ARBEIDSDELING', 'LES', 'OPPGAVER OG PR-ER FRA ANDRE PROSJEKTER']) {
-          expect(tekst, `${agent} ${prosjekt}: ${del}`).toMatch(new RegExp(`^${del}$`, 'm'))
-        }
-      } else {
-        // ChatGPT-instruksene (Peder 19.11.2026) bruker Markdown-overskrifter og navngir egen etikett under ANSVAR.
-        const ansvar = tekst!.match(/^## ANSVAR\n([\s\S]*?)^## /m)?.[1] ?? ''
-        expect(ansvar, `${agent} ${prosjekt}`).toContain(`prosjektetiketten \`${egen}\``)
-        for (const annen of ETIKETTER.filter((e) => e !== egen)) expect(tekst, `${agent} ${prosjekt}`).not.toContain(`prosjektetiketten \`${annen}\``)
-        for (const del of ['ANSVAR', 'ARBEIDSDELING', 'LES', 'PR-KONTROLL', 'GRENSER']) {
-          expect(tekst, `${agent} ${prosjekt}: ${del}`).toMatch(new RegExp(`^## ${del}$`, 'm'))
-        }
-      }
-      // Ingen GitHub-bruker som identitet i selve instruksen (repoet peohol/nanomol er greit).
-      for (const login of ARKITEKTER.keys()) expect(tekst, `${agent} ${prosjekt}`).not.toMatch(new RegExp(`${login}(?!/)`))
-    }
+  it('kontrollstandarden er modellnøytral og har slaids-mandatets beslutninger, terskel og sammenslåingsvilkår', () => {
+    expect(standard).toMatch(/^# PR-kontrollstandard$/m)
+    // Bare den gamle ordningens etikett nevnes, for å holde PR-ene med den utenfor.
+    expect(standard.replaceAll('Til ChatGPT-kontroll – ikke merge', '')).not.toMatch(/ChatGPT/)
+    for (const del of ['**Retting nødvendig:**', '**Avventer:**', '**Godkjent og klar til sammenslåing:**', '**Avklaring nødvendig:**', '## 5. Terskel for funn', '## 7. Vilkår for sammenslåing']) expect(standard).toContain(del)
+    const flat = standard.replace(/\s+/g, ' ')
+    for (const del of ['bundet til den kontrollerte SHA-en', 'med squash', '«Prosjektansvar»', '«Migrasjoner, tester og bygg»', 'Bruk ikke forhåndsaktivert automatisk sammenslåing', 'to rettingsrunder', 'Lavt brukertall er ikke et argument', 'destruktiv-godkjent', 'utrullingen på `main` ble grønn']) expect(flat).toContain(del)
   })
 
-  it('lar Claude kreve et tildelt Issue og aldri gjette personen', () => {
-    const claude = blokker.filter((b) => b[1] === 'Claude').map((b) => b[3]!)
-    expect(claude).toHaveLength(PROSJEKTER.size)
-    for (const tekst of claude) {
-      expect(tekst).toMatch(/^OPPGAVE OG ANSVARLIG$/m)
-      expect(tekst).toMatch(/Ingen implementering uten et GitHub Issue med prosjektetiketten og nøyaktig én assignee/)
-      expect(tekst).toMatch(/Utled den aldri fra en bots konto, PR-forfatteren eller navn i teksten/)
-      expect(tekst).toMatch(/«Arbeidsoppgave»/)
-    }
+  it('overgangen: ChatGPT beholder sitt gamle mandat bare for PR-er med etiketten, og regelsettet er en sperre', () => {
+    const gammel = les('docs/chatgpt-pr-kontrollstandard.md').replace(/^> /gm, '').replace(/\s+/g, ' ')
+    expect(gammel).toMatch(/^# ChatGPT – fast standard for PR-kontroll/)
+    for (const del of ['bare for PR-er som har etiketten **«Til ChatGPT-kontroll – ikke merge»**', 'En PR uten den etiketten kontrolleres av PR-kontrolløren', '«Tilbakemelding fra ChatGPT»', '(pr-kontrollstandard.md)', 'Fila fjernes når overgangen er avsluttet']) expect(gammel).toContain(del)
+    const overgang = ansvar.split('## 10. Overgang fra ChatGPT-kontroll')[1]!.split(/^## 11\./m)[0]!.replace(/\s+/g, ' ')
+    for (const del of ['**Sperre: regelsettet først.**', 'krever både «Prosjektansvar» og «Migrasjoner, tester og bygg»', 'den samme ene ansvarlige som assignee på både Issue-et og PR-en', 'sin gamle identifikasjon («Tilbakemelding fra ChatGPT»)', 'gjelder bare PR-kontrolløren i Claude', '**Reserve: fra PR-kontrolløren til ChatGPT.**', 'setter etiketten og Issue-ets ansvarlige som assignee på PR-en', 'slår ikke sammen', '**Overføring under den gamle ordningen:** assignee endres på Issue-et og PR-en', '`ansvarligPaPr`']) expect(overgang).toContain(del)
+    const ibruk = les('docs/prosjektinstrukser.md').split('## Ibruktaking')[1]!.replace(/\s+/g, ' ')
+    expect(ibruk).toMatch(/2\. Bekreft fra GitHub at regelsettet «Påkrevde kontroller på main» er aktivt[^.]*«Prosjektansvar» og «Migrasjoner, tester og bygg»/)
+    expect(standard.replace(/\s+/g, ' ')).toContain('Bekreft fra GitHub at regelsettet «Påkrevde kontroller på main» er aktivt')
   })
 
-  it('lar ChatGPT bare kontrollere egen kombinasjon av etikett og systemarkitekt, og aldri en PR uten gyldig merking', () => {
-    const chatgpt = blokker.filter((b) => b[1] === 'ChatGPT').map((b) => b[3]!)
-    expect(chatgpt).toHaveLength(PROSJEKTER.size)
-    for (const tekst of chatgpt) {
-      expect(tekst).toMatch(/Gjennomfør ordinær kontroll bare for `ansvar:\S+` med angitt GitHub-ansvarlig som eneste assignee/)
-      expect(tekst).toMatch(/ugyldig merking, feil assignee, motstridende Issue eller rød «Prosjektansvar»/)
-      expect(tekst).toMatch(/Mangler linjen «GitHub-ansvarlig», ikke kontroller eller slå sammen PR-er/)
-      expect(tekst).toMatch(/kontrolleres ikke parallelt/)
-      expect(tekst).toMatch(/overført fra en annen systemarkitekt skal kontrolleres fullstendig på gjeldende HEAD/)
-      // Den administrative kommentaren: bare når Issue-et entydig tilhører eget prosjekt og egen systemarkitekt, uten vurdering.
-      expect(tekst).toMatch(/Issue-et entydig tilhører/)
-      expect(tekst).toMatch(/administrativ/)
-      expect(tekst).toMatch(/«Tilbakemelding fra ChatGPT»/)
-      expect(tekst).toMatch(/«Prosjektansvar» er grønne/)
-    }
-    // Det samme står i styringsdokumentet og kontrollstandarden.
-    expect(ansvar).toMatch(/\*\*Administrativ kommentar:\*\*/)
-    expect(ansvar).toMatch(/Forbudet mot\s+å kontrollere andre eieres PR-er gjelder uendret/)
-    expect(standard).toMatch(/kort administrativ kommentar/)
-  })
-
-  it('gir hver systemarkitekt en ferdig personlinje til ChatGPT-prosjektene', () => {
-    for (const login of ARKITEKTER.keys()) expect(instrukser).toContain(`\`\`\`\nGitHub-ansvarlig: ${login}\n\`\`\``)
-  })
-
-  it('bevarer den uavhengige kontrollen av fagsidene i Nanomol Fag og Peders myndighet', () => {
-    const fag = instrukser.match(/^## Claude – Nanomol Fag\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
-    expect(fag).toMatch(/Kurator og Kontrollør har aldri direkte kontakt/)
-    expect(fag).toMatch(/Kontrolløren sjekker de sentrale påstandene mot kildene selv/)
-    expect(fag).toMatch(/Hver tråd bruker bare sin egen nøkkel/)
-    expect(fag).toMatch(/Peder er fagansvarlig, uansett hvem som har oppgaven/)
-    const chatgptFag = instrukser.match(/^## ChatGPT – Nanomol Fag\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
-    expect(chatgptFag).toMatch(/erstatter ikke/)
-    expect(chatgptFag).toMatch(/samtalen med systemarkitekten i dette prosjektet, som er en ikke-offentlig kanal, aldri i GitHub og uten å påvirke den pågående blindkontrollen/)
-    expect(chatgptFag).toMatch(/Er systemarkitekten en annen enn Peder, be om at bekymringen bringes videre til fagansvarlig Peder utenom GitHub/)
+  it('bevarer blindkontrollen i Nanomol Fag, skiller PR-kontrolløren fra Kontrolløren og bevarer Peders myndighet', () => {
+    const fag = prosjektfiler.get('ansvar:fag')!.replace(/\s+/g, ' ')
+    for (const del of ['Kurator og Kontrollør har aldri direkte kontakt', 'Kontrolløren sjekker de sentrale påstandene mot kildene selv', 'Hver tråd bruker bare sin egen nøkkel', 'Peder er fagansvarlig, uansett hvem som har oppgaven', 'Den er aldri Kurator, Kontrollør eller Vaktmester', 'vurderer ikke faginnholdet i et stoff', 'PR-kontrollørens godkjenning av en PR er ingen faglig godkjenning']) expect(fag).toContain(del)
+    expect(standard).toMatch(/adskilt fra Kontrolløren/)
     expect(ansvar).toMatch(/\*\*Alvorlige faglige bekymringer\.\*\*[\s\S]*aldri i GitHub[\s\S]*videre til Peder/)
-    const chatgptVerktoy = instrukser.match(/^## ChatGPT – Nanomol Verktøy\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
-    expect(chatgptVerktoy).toMatch(/teknisk PR-godkjenning, uavhengig klinisk vurdering, formell klinisk godkjenning og aktivering i appen/)
-    expect(ansvar).toMatch(/\*\*Fire separate beslutninger\.\*\*/)
-    expect(standard).toMatch(/formell klinisk godkjenning, aktivering i appen/)
-    const verktoy = instrukser.match(/^## Claude – Nanomol Verktøy\n[\s\S]*?```text\n([\s\S]*?)```/m)?.[1] ?? ''
-    expect(verktoy).toMatch(/Nye kliniske regler krever eksakt godkjenning/)
+    expect(ansvar).toMatch(/\*\*erstatter ikke\*\* blindkontrollen/)
   })
 
-  it('gir Personal personvernreglene i begge instruksene, og lar de andre prosjektene vise dit', () => {
-    const blokk = (agent: string, prosjekt: string) => blokker.find((b) => b[1] === agent && b[2] === prosjekt)?.[3] ?? ''
-    const claude = blokk('Claude', 'Nanomol Personal')
-    expect(claude).toMatch(/^PERSONVERN \(viktigst\)$/m)
-    expect(claude).toMatch(/Aldri reelle ansattlister, vaktplaner, fraværsopplysninger/)
-    expect(claude).toMatch(/appens systemarkitektrolle gir ikke i seg selv innsyn/)
-    expect(claude).toMatch(/blir ikke Verktøys fordi den har en beregningsmotor/)
-    expect(claude).toMatch(/skill den ut som et GitHub Issue med etiketten ansvar:dev/)
-    const chatgpt = blokk('ChatGPT', 'Nanomol Personal')
-    expect(chatgpt).toMatch(/^## PERSONVERN OG PRODUKTKONTROLL$/m)
-    expect(chatgpt).toMatch(/Skill alltid mellom teknisk PR-godkjenning, produktaksept og godkjenning for bruk med reelle personalopplysninger/)
-    expect(chatgpt).toMatch(/uavhengig fasit/)
-    // De andre instruksene sier at personalfunksjonene hører til Personal.
-    for (const [, agent, prosjekt, tekst] of blokker.filter((b) => b[2] !== 'Nanomol Personal')) expect(tekst, `${agent} ${prosjekt}`).toContain('Nanomol Personal')
-    expect(blokk('Claude', 'Nanomol Dev')).toContain('ansvar:fag, ansvar:verktoy eller ansvar:personal')
+  it('holder klinisk godkjenning, aktivering, produktaksept og sammenslåing som separate beslutninger', () => {
+    const flat = ansvar.replace(/\s+/g, ' ')
+    expect(flat).toMatch(/\*\*Separate beslutninger\.\*\* Teknisk PR-godkjenning og sammenslåing .* formell klinisk godkjenning .* aktivering i appen og produktaksept er hver sin beslutning/)
+    expect(flat).toContain('en teknisk sammenslåing aktiverer aldri en klinisk regel som ikke er formelt godkjent')
+    const verktoy = prosjektfiler.get('ansvar:verktoy')!.replace(/\s+/g, ' ')
+    expect(verktoy).toContain('Nye kliniske regler krever Peders godkjenning for eksakt versjon og avgrensning')
+    expect(standard.replace(/\s+/g, ' ')).toContain('En klinisk regel aktiveres ikke uten formell godkjenning')
+  })
+
+  it('gir Personal personvernreglene i prosjektfila', () => {
+    const p = prosjektfiler.get('ansvar:personal')!.replace(/\s+/g, ' ')
+    expect(p).toMatch(/## Personvern \(viktigst\)/)
+    for (const del of ['Aldri reelle ansattlister, vaktplaner, fraværsopplysninger', 'appens systemarkitektrolle gir ikke i seg selv innsyn', 'blir ikke Verktøys fordi den har en beregningsmotor', 'skill den ut som et Issue med etiketten `ansvar:dev`', 'ingen personvern- eller arbeidstidsrettslig godkjenning']) expect(p).toContain(del)
+  })
+
+  it('beholder overgangen til ChatGPT-kontrollen er avviklet, uten dobbel kontroll', () => {
+    const flat = ansvar.replace(/\s+/g, ' ')
+    expect(ansvar).toMatch(/^## 10\. Overgang fra ChatGPT-kontroll$/m)
+    for (const del of ['ChatGPT kontrollerer bare PR-er med etiketten, og PR-kontrolløren i Claude bare PR-er uten den', 'Ingen PR gir seg selv nye fullmakter', 'hos hver systemarkitekt']) expect(flat).toContain(del)
+  })
+
+  it('beskriver hvordan et nytt prosjekt legges til, og at skjæringstidspunktet står fast', () => {
+    expect(ansvar).toMatch(/## 9\. Et nytt prosjektområde/)
+    expect(ansvar).toMatch(/Skjæringstidspunktet er den eldste\s+commiten på `main` som endret fila/)
+    expect(ansvar).toContain('.github/workflows/prosjektetiketter.yml')
+    expect(ansvar).toMatch(/sletter eller omdøper\s+aldri en etikett/)
+    expect(ansvar).toContain('docs/prosjekter/<navn>.md')
   })
 })

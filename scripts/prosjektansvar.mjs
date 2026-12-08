@@ -1,16 +1,19 @@
 /**
  * Kontrollen «Prosjektansvar» (`docs/prosjektansvar.md` §6): hver PR har ett
- * prosjekt og én ansvarlig systemarkitekt, og de samme står på Issue-et med
- * arbeidsoppgaven.
+ * prosjekt og viser til Issue-et med arbeidsoppgaven, og den ansvarlige
+ * systemarkitekten utledes fra Issue-et.
  *
  * - Prosjektet er nøyaktig én prosjektetikett, en av `prosjekter` i
- *   `.github/prosjektansvar.json`. Den avgjør hvilket ChatGPT-prosjekt som
- *   kontrollerer.
- * - Personen er nøyaktig én assignee, en av systemarkitektene. Den avgjør
- *   hvem sitt ChatGPT-prosjekt det er. PR-forfatteren, grennavnet og navn i
- *   fritekst teller ikke.
+ *   `.github/prosjektansvar.json`, den samme på PR-en og Issue-et. Den avgjør
+ *   hvilket prosjekt som eier, kontrollerer og slår sammen PR-en.
  * - Arbeidsoppgaven er Issue-et PR-en viser til under «## Arbeidsoppgave».
- *   Det skal ha den samme prosjektetiketten og den samme ene assignee-en.
+ * - Personen er nøyaktig én assignee på Issue-et, en av systemarkitektene, og
+ *   den samme på alle Issue-ene PR-en viser til. Den avgjør hvem sitt prosjekt
+ *   som kontrollerer. PR-ens egne assignees, PR-forfatteren, grennavnet og
+ *   navn i fritekst teller ikke.
+ * - Unntak i overgangen fra ChatGPT-kontroll (§10): en PR med en etikett i
+ *   `ansvarligPaPr` (den gamle ordningens etikett) skal også ha den samme ene
+ *   ansvarlige som assignee på PR-en, slik den gamle ordningen krevde.
  *
  * Kontrollen ser bare på merkingen, ikke på om den er riktig: det vurderer den
  * som kontrollerer PR-en. Prosjektene og systemarkitektene står i
@@ -75,12 +78,14 @@ const BESKRIVELSE_MAKS = 100
 
 /**
  * Leser og sjekker `.github/prosjektansvar.json`.
- * @returns {{ prosjekter: Map<string, string>, etiketter: Map<string, { navn: string, farge: string, beskrivelse: string }>, statusetiketter: Map<string, { navn: string, farge: string, beskrivelse: string, sperrer: boolean }>, systemarkitekter: Map<string, string> }}
+ * @returns {{ prosjekter: Map<string, string>, etiketter: Map<string, { navn: string, farge: string, beskrivelse: string }>, statusetiketter: Map<string, { navn: string, farge: string, beskrivelse: string, sperrer: boolean }>, ansvarligPaPr: string[], systemarkitekter: Map<string, string> }}
  *   `prosjekter` gir prosjektnavnet for hver etikett, `etiketter` hele oppføringen.
  *   `statusetiketter` er valgfri i fila og tom når den mangler.
+ *   `ansvarligPaPr` er valgfri: etikettene som også krever den ansvarlige som
+ *   assignee på PR-en (den gamle ordningen i overgangen, §10).
  */
 export function lesRegler(tekst = readFileSync(new URL(`../${REGLER_STI}`, import.meta.url), 'utf8')) {
-  const { prosjekter, statusetiketter = {}, systemarkitekter } = JSON.parse(tekst)
+  const { prosjekter, statusetiketter = {}, ansvarligPaPr = [], systemarkitekter } = JSON.parse(tekst)
   const ordbok = (verdi, hva, gyldig, tom = false) => {
     if (!verdi || typeof verdi !== 'object' || Array.isArray(verdi) || (!tom && Object.keys(verdi).length === 0)) throw new Error(`${REGLER_STI}: «${hva}» mangler eller er tom.`)
     for (const [nøkkel, innhold] of Object.entries(verdi)) if (!nøkkel.trim() || !gyldig(innhold)) throw new Error(`${REGLER_STI}: ugyldig «${hva}»: ${nøkkel}.`)
@@ -99,11 +104,13 @@ export function lesRegler(tekst = readFileSync(new URL(`../${REGLER_STI}`, impor
   }
   const etiketter = etikettdel(prosjekter, 'prosjekter', 'prosjektetiketten', PREFIKS, etikettfelt)
   const status = etikettdel(statusetiketter, 'statusetiketter', 'statusetiketten', STATUSPREFIKS, (e) => etikettfelt(e) && [undefined, true, false].includes(e.sperrer), true)
+  if (!Array.isArray(ansvarligPaPr) || !ansvarligPaPr.every((e) => tekstfelt(e, NAVN_MAKS) && e === e.trim())) throw new Error(`${REGLER_STI}: «ansvarligPaPr» skal være en liste med etikettnavn.`)
   const utdrag = ({ navn, farge, beskrivelse }) => ({ navn, farge, beskrivelse })
   return {
     prosjekter: new Map([...etiketter].map(([etikett, p]) => [etikett, p.navn])),
     etiketter: new Map([...etiketter].map(([etikett, e]) => [etikett, utdrag(e)])),
     statusetiketter: new Map([...status].map(([etikett, e]) => [etikett, { ...utdrag(e), sperrer: e.sperrer === true }])),
+    ansvarligPaPr,
     systemarkitekter: ordbok(systemarkitekter, 'systemarkitekter', (navn) => tekstfelt(navn)),
   }
 }
@@ -147,7 +154,7 @@ export function vurderEtiketter(etiketter, regler = REGLER, hvem = 'PR-en') {
  * Vurderer assignee-feltet: nøyaktig én, og en av systemarkitektene.
  * @param {string[]} ansvarlige GitHub-brukerne som er satt som assignee.
  */
-export function vurderAnsvarlige(ansvarlige, regler = REGLER, hvem = 'PR-en') {
+export function vurderAnsvarlige(ansvarlige, regler = REGLER, hvem = 'Issue-et') {
   const liste = unike(ansvarlige)
   const lovlige = oppramsing([...regler.systemarkitekter.keys()])
   const retting = `Sett nøyaktig én assignee: systemarkitekten som har oppgaven (${lovlige}). Et navn i teksten teller ikke (${DOK}). ${PAA_NYTT}`
@@ -205,7 +212,9 @@ export function arbeidsoppgaver(tekst, repo) {
 /**
  * Vurderer en PR med Issue-ene den viser til.
  * @param {object} a
- * @param {{ nummer: number, opprettet: string, tekst: string, etiketter: string[], ansvarlige: string[] }} a.pr
+ * @param {{ nummer: number, opprettet: string, tekst: string, etiketter: string[], ansvarlige?: string[] }} a.pr
+ *   `ansvarlige` (assignees på PR-en) teller bare når PR-en har en etikett i
+ *   `ansvarligPaPr` (den gamle ordningen i overgangen).
  * @param {Map<number, { erPr: boolean, etiketter: string[], ansvarlige: string[], opprettetAv?: string, viaApp?: boolean } | null>} a.saker
  *   Issue-ene, med `null` for et nummer som ikke er et Issue i repoet.
  * @param {string | null} a.aktivertKl Da kravet om ansvarlig og arbeidsoppgave
@@ -217,10 +226,10 @@ export function arbeidsoppgaver(tekst, repo) {
  */
 export function vurderPr({ pr, saker, aktivertKl, repo, etterligning = [], regler = REGLER }) {
   const etikett = vurderEtiketter(pr.etiketter, regler)
-  const ansvar = vurderAnsvarlige(pr.ansvarlige, regler)
   const numre = arbeidsoppgaver(pr.tekst, repo)
   const eierskap = []
-  if (!ansvar.ok) eierskap.push(ansvar.melding)
+  /** Den ansvarlige på hvert Issue som har nøyaktig én gyldig. */
+  const ansvarligPerSak = new Map()
   if (numre.length === 0) {
     eierskap.push(`PR-en viser ikke til en arbeidsoppgave. Skriv «Refs #N» (eller «Closes #N» når PR-en fullfører oppgaven) under «## Arbeidsoppgave» i beskrivelsen, der #N er Issue-et med oppgaven. ${PAA_NYTT}`)
   }
@@ -245,8 +254,21 @@ export function vurderPr({ pr, saker, aktivertKl, repo, etterligning = [], regle
         ? ` Det ble opprettet direkte i GitHub av ${person(sak.opprettetAv, regler)}.`
         : ''
       eierskap.push(`${sakAnsvar.melding}${forslag}`)
-    } else if (ansvar.ok && sakAnsvar.login !== ansvar.login) {
-      eierskap.push(`Issue #${nummer} er tildelt ${sakAnsvar.login}, men PR-en ${ansvar.login}. Ansvarlig skal være den samme; ved en overføring endres begge (${DOK}).`)
+    } else ansvarligPerSak.set(nummer, sakAnsvar.login)
+  }
+  const ansvarlige = unike([...ansvarligPerSak.values()])
+  if (ansvarlige.length > 1) {
+    const hvem = [...ansvarligPerSak].map(([n, login]) => `#${n} ${login}`)
+    eierskap.push(`Issue-ene PR-en viser til, har ulike ansvarlige (${opplisting(hvem)}). En PR har én ansvarlig: del arbeidet, eller overfør Issue-ene uttrykkelig til den samme (${DOK}). ${PAA_NYTT}`)
+  }
+  // Den gamle ordningen i overgangen (§10): den ansvarlige står også på PR-en.
+  const merkeSmå = new Set(pr.etiketter.map((e) => e.trim().toLowerCase()))
+  const gammel = (regler.ansvarligPaPr ?? []).find((e) => merkeSmå.has(e.toLowerCase()))
+  if (gammel) {
+    const prAnsvar = vurderAnsvarlige(pr.ansvarlige ?? [], regler, 'PR-en')
+    if (!prAnsvar.ok) eierskap.push(`PR-en har etiketten «${gammel}» og kontrolleres etter den gamle ordningen, som krever den ansvarlige som assignee også på PR-en. ${prAnsvar.melding}`)
+    else if (ansvarlige.length === 1 && prAnsvar.login !== ansvarlige[0]) {
+      eierskap.push(`PR-en er tildelt ${prAnsvar.login}, men Issue-et ${ansvarlige[0]}. Med etiketten «${gammel}» skal de være den samme; ved en overføring endres begge, og ved reserveoverlevering settes PR-ens assignee til Issue-ets (${DOK} §10). ${PAA_NYTT}`)
     }
   }
 
@@ -266,10 +288,14 @@ export function vurderPr({ pr, saker, aktivertKl, repo, etterligning = [], regle
   let melding
   if (!ok) melding = feil.join('\n')
   else if (eierskap.length === 0) {
-    const sakliste = oppramsing(numre.map((n) => `#${n}`))
-    melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}), og ${person(ansvar.login, regler)} er ansvarlig etter Issue ${sakliste}. Den kontrolleres av ChatGPT-prosjektet ${etikett.prosjekt} med «GitHub-ansvarlig: ${ansvar.login}».`
+    const sakliste = opplisting(numre.map((n) => `#${n}`))
+    const [login] = ansvarlige
+    const kontrollor = gammel
+      ? `Den kontrolleres etter den gamle ordningen av ChatGPT-prosjektet ${etikett.prosjekt} hos ${regler.systemarkitekter.get(login)} (overgangen, ${DOK} §10).`
+      : `Den kontrolleres og slås sammen av PR-kontrolløren i ${etikett.prosjekt} hos ${regler.systemarkitekter.get(login)}.`
+    melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}), og ${person(login, regler)} er ansvarlig etter Issue ${sakliste}. ${kontrollor}`
   } else {
-    melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}) og kontrollerer den i ChatGPT-prosjektet ${etikett.prosjekt}.`
+    melding = `${etikett.prosjekt} eier PR-en (${etikett.etikett}) og kontrollerer den.`
   }
   return { ok, overgang, sperret: sperre.sperret, feil, advarsler, melding }
 }

@@ -2,7 +2,7 @@
  * Agentinstruksene (`AGENTS.md`): én felles inngang for alle kodeagenter.
  * Der det finnes en `CLAUDE.md`, leser Claude Code ikke `AGENTS.md`. I
  * prosjekttrådene, der repoet er en tilleggsmappe, lastes `AGENTS.md` ikke
- * automatisk; Claude-prosjektinstruksene pålegger derfor å lese den først.
+ * automatisk; prosjektfilene i `docs/prosjekter/` pålegger derfor å lese den først.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -46,14 +46,20 @@ describe('agentinstruksene', () => {
     expect(les('AGENTS.md').length).toBeLessThan(8000)
   })
 
-  it('lar hver prosjektinstruks, én for Claude og én for ChatGPT per prosjekt, peke til AGENTS.md', () => {
-    const blokker = [...les('docs/prosjektinstrukser.md').matchAll(/^(## .*)\n[\s\S]*?```text\n([\s\S]*?)```/gm)].map((b) => [b[1], b[2]])
-    expect(blokker).toHaveLength(2 * Object.keys(JSON.parse(les('.github/prosjektansvar.json')).prosjekter).length)
-    for (const [overskrift, tekst] of blokker) {
-      expect(tekst).toMatch(/^(?:## )?LES\n+[^\n]*AGENTS\.md/m)
-      expect(tekst).not.toContain('CLAUDE.md')
-      // Claude laster ikke AGENTS.md selv i prosjekttrådene, så instruksen må kreve at den leses først.
-      if (overskrift!.startsWith('## Claude')) expect(tekst).toMatch(/^LES\nFørste handling i hver repooppgave[^\n]*les AGENTS\.md/m)
+  it('lar hver prosjektfil kreve at AGENTS.md leses først, og hver prosjektinstruks peke til en prosjektfil som finnes', () => {
+    const etiketter = Object.keys(JSON.parse(les('.github/prosjektansvar.json')).prosjekter) as string[]
+    const filer = etiketter.map((e) => `docs/prosjekter/${e.replace(/^ansvar:/, '')}.md`)
+    for (const fil of filer) {
+      const tekst = les(fil)
+      expect(tekst, fil).not.toContain('CLAUDE.md')
+      // Claude laster ikke AGENTS.md selv i prosjekttrådene, så prosjektfila må kreve at den leses først.
+      expect(tekst, fil).toMatch(/^## Les først\n+Første handling i hver oppgave[^\n]*\n?[^\n]*AGENTS\.md/m)
+    }
+    const instrukser = [...les('docs/prosjektinstrukser.md').matchAll(/```text\n(Følg gjeldende instrukser[^\n]*)\n```/g)].map((b) => b[1]!)
+    expect(instrukser).toHaveLength(etiketter.length)
+    for (const instruks of instrukser) {
+      const fil = instruks.match(/(docs\/prosjekter\/[a-z]+\.md) på main/)?.[1]
+      expect(fil && filer.includes(fil), instruks).toBe(true)
     }
   })
 })

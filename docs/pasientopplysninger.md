@@ -90,7 +90,7 @@ Det brukerne skriver, ligger hos disse, og ingen andre:
 
 Ingen e-post, push-varsler, analyseverktøy eller feilrapportering sender
 innhold ut av appen. Varslene om nye chatmeldinger (`chatvarsler.md`) går
-gjennom nettleserens push-tjeneste (Google, Mozilla, Apple eller Microsoft),
+gjennom nettleserens push-tjeneste (Google, Apple eller Microsoft),
 kryptert for enheten, og har bare gruppens navn eller «Direktemelding» og
 antallet uleste: aldri tekst eller avsender.
 
