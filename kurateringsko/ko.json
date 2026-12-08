@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T01:45:49.453Z",
+  "oppdatert_kl": "2026-12-08T01:47:11.945Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 106,
   "stoffer": {
@@ -3157,13 +3157,13 @@
         "okt": "kurateringsko/okt/20261207-205300",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T01:45:49.453Z",
-        "fornyet_kl": "2026-12-08T01:45:49.453Z",
-        "frist_kl": "2026-12-08T04:45:49.453Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-08T01:47:11.945Z",
+        "frist_kl": "2026-12-08T04:47:11.945Z",
+        "fase": "blindt kildesoek",
         "jobbgren": "kuratorjobb/furosemid-0106",
         "kurateringsgren": "kuratering/furosemid-0106",
         "pr": null,
-        "gren": null,
+        "gren": "63ec227a-d9fa-4f26-93e2-45c1ee70488f",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -3192,6 +3192,19 @@
           "oppgave": "furosemid-0106",
           "okt": "kurateringsko/okt/20261207-205300",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-08T01:47:11.945Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "furosemid-0106",
+          "melding": "Fant kurateringsgrenen 63ec227a-d9fa-4f26-93e2-45c1ee70488f."
+        },
+        {
+          "kl": "2026-12-08T01:47:11.945Z",
+          "hendelse": "fornyet",
+          "oppgave": "furosemid-0106",
+          "okt": "kurateringsko/okt/20261207-205300",
+          "melding": "blindt kildesoek"
         }
       ],
       "appgren": null
@@ -7261,7 +7274,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T01:45:49.453Z",
+          "kl": "2026-12-08T01:47:11.945Z",
           "kilde": "system"
         }
       ],
@@ -9347,6 +9360,7 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "forny-21",
         "reserver-20",
         "reserver-19",
         "fullfort-18",
@@ -9368,28 +9382,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-20",
-        "sha256": "56f4f6bc73004aa6a7a00f772b8795aa699d60853bf1ed91a82a3a83ef6f51d6",
+        "id": "forny-21",
+        "sha256": "a3c6d68777cc47ae60e7a3bc78bf03765aba6f8460df1c2338aa60b92481cea1",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-20",
-          "foresporsel_sha256": "56f4f6bc73004aa6a7a00f772b8795aa699d60853bf1ed91a82a3a83ef6f51d6",
-          "handling": "reserver",
+          "foresporsel_id": "forny-21",
+          "foresporsel_sha256": "a3c6d68777cc47ae60e7a3bc78bf03765aba6f8460df1c2338aa60b92481cea1",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "furosemid er reservert til 2026-12-08T04:45:49.453Z.",
-          "behandlet_kl": "2026-12-08T01:45:49.453Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47965232340",
+          "melding": "Reservasjonen av furosemid varer til 2026-12-08T04:47:11.945Z.",
+          "behandlet_kl": "2026-12-08T01:47:11.945Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47965425426",
           "oppgave": {
             "oppgave": "furosemid-0106",
             "stoff": "furosemid",
             "navn": "Furosemid",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T04:45:49.453Z",
+            "frist_kl": "2026-12-08T04:47:11.945Z",
             "jobbgren": "kuratorjobb/furosemid-0106",
             "kurateringsgren": "kuratering/furosemid-0106",
             "pr": null,
-            "gren": null,
+            "gren": "63ec227a-d9fa-4f26-93e2-45c1ee70488f",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -9402,20 +9416,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 395.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "faca1788508a3c2fade69f1116b2e0e77f01de39",
-      "sist_brukt_kl": "2026-12-08T01:45:49.453Z"
+      "sist_brukt_kl": "2026-12-08T01:47:11.945Z"
     }
   }
 }

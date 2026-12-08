@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T01:45:49.453Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T01:47:11.945Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 83 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 28 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **furosemid** (furosemid-0106), frist 2026-12-08T04:45:49.453Z
+- **furosemid** (furosemid-0106), frist 2026-12-08T04:47:11.945Z: blindt kildesoek
 
 ## Til gjennomgang
 
