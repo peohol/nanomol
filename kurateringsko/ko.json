@@ -1,8 +1,8 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T14:17:46.524Z",
+  "oppdatert_kl": "2026-12-08T14:34:38.460Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
-  "teller": 120,
+  "teller": 121,
   "stoffer": {
     "alprazolam": {
       "stoff": "alprazolam",
@@ -6376,18 +6376,11 @@
     "metoprolol": {
       "stoff": "metoprolol",
       "navn": "Metoprolol",
-      "status": "klar",
+      "status": "reservert",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 1395.6,
-        "grunner": [
-          "Fortsetter den avbrutte kurateringen metoprolol-0119.",
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "5 av 13 redaksjonelle seksjoner er tomme.",
-          "3 av 21 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -6398,8 +6391,21 @@
         "referanser": 6,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": null,
-      "forsok": 0,
+      "reservasjon": {
+        "oppgave": "metoprolol-0121",
+        "okt": "kurateringsko/okt/20261208-032854",
+        "modus": "de_novo",
+        "reservert_kl": "2026-12-08T14:34:38.460Z",
+        "fornyet_kl": "2026-12-08T14:34:38.460Z",
+        "frist_kl": "2026-12-08T17:34:38.460Z",
+        "fase": null,
+        "jobbgren": "kuratorjobb/metoprolol-0119",
+        "kurateringsgren": "kuratering/metoprolol-0121",
+        "pr": null,
+        "gren": "31930286-2ea2-45fb-8686-a44190823681",
+        "kunnskapsgrense": "2026-12-08"
+      },
+      "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": {
         "oppgave": "metoprolol-0119",
@@ -6417,11 +6423,11 @@
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
-        "oppgave": "metoprolol-0119",
+        "oppgave": "metoprolol-0121",
         "okt": "kurateringsko/okt/20261208-032854",
-        "startet_kl": "2026-12-08T10:31:14.026Z",
-        "avsluttet_kl": "2026-12-08T12:29:22.608Z",
-        "utfall": "fullfort"
+        "startet_kl": "2026-12-08T14:34:38.460Z",
+        "avsluttet_kl": null,
+        "utfall": "reservert"
       },
       "aktiv": true,
       "historikk": [
@@ -6508,6 +6514,13 @@
           "hendelse": "retting",
           "oppgave": "metoprolol-0119",
           "melding": "Kontrolløren har bedt om endringer i kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T14:34:38.460Z",
+          "hendelse": "reservert",
+          "oppgave": "metoprolol-0121",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Forsøk 1, de_novo, fortsetter metoprolol-0119."
         }
       ],
       "appgren": null
@@ -10142,6 +10155,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "reserver-met-2",
         "fullfort-nif-1",
         "forny-nif-1405",
         "forny-nif-1332",
@@ -10193,21 +10207,66 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-nif-1",
-        "sha256": "a5792d9eb65d8779df1a5b34f437f009e8533246a26599f46bd581a0f5c86be3",
+        "id": "reserver-met-2",
+        "sha256": "03d04c5526d1fdc37e0df4b5a10e10c2a9528958944b1581b5e20f21a4fb6e14",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-nif-1",
-          "foresporsel_sha256": "a5792d9eb65d8779df1a5b34f437f009e8533246a26599f46bd581a0f5c86be3",
-          "handling": "fullfort",
+          "foresporsel_id": "reserver-met-2",
+          "foresporsel_sha256": "03d04c5526d1fdc37e0df4b5a10e10c2a9528958944b1581b5e20f21a4fb6e14",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "nifedipin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-08T14:17:46.524Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48079653582"
+          "melding": "metoprolol er reservert til 2026-12-08T17:34:38.460Z.",
+          "behandlet_kl": "2026-12-08T14:34:38.460Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48082981471",
+          "oppgave": {
+            "oppgave": "metoprolol-0121",
+            "stoff": "metoprolol",
+            "navn": "Metoprolol",
+            "modus": "de_novo",
+            "forsok": 1,
+            "frist_kl": "2026-12-08T17:34:38.460Z",
+            "jobbgren": "kuratorjobb/metoprolol-0119",
+            "kurateringsgren": "kuratering/metoprolol-0121",
+            "pr": null,
+            "gren": "31930286-2ea2-45fb-8686-a44190823681",
+            "gjenoppta": {
+              "oppgave": "metoprolol-0119",
+              "okt": "kurateringsko/okt/20261208-032854",
+              "avbrutt_kl": "2026-12-08T13:59:53.476Z",
+              "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 2.",
+              "fase": null,
+              "jobbgren": "kuratorjobb/metoprolol-0119",
+              "kurateringsgren": null,
+              "pr": null,
+              "gren": "31930286-2ea2-45fb-8686-a44190823681",
+              "kunnskapsgrense": "2026-12-08"
+            },
+            "sist_kuratert": null,
+            "maal": {
+              "kl": "2026-12-08T04:49:09.514Z",
+              "side": true,
+              "elementer": 21,
+              "redaksjonelle_paneler": 13,
+              "paneler_med_innhold": 8,
+              "referanser": 6,
+              "elementer_uten_kilde": 3
+            },
+            "prioritet": {
+              "poeng": 1395.6,
+              "grunner": [
+                "Fortsetter den avbrutte kurateringen metoprolol-0119.",
+                "De novo-kuratering i runden som gjelder.",
+                "Aldri kuratert.",
+                "Ingen kuratering å regne alderen fra.",
+                "5 av 13 redaksjonelle seksjoner er tomme.",
+                "3 av 21 elementer har ingen kilde."
+              ]
+            }
+          }
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T14:17:46.524Z"
+      "sist_brukt_kl": "2026-12-08T14:34:38.460Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [

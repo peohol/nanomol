@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-08T14:17:46.524Z",
+  "oppdatert_kl": "2026-12-08T14:34:38.460Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 79,
-    "reservert": 0,
+    "klar": 78,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
@@ -11,23 +11,17 @@
     "blokkert": 3,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "metoprolol",
-      "modus": "de_novo",
-      "poeng": 1395.6,
-      "grunner": [
-        "Fortsetter den avbrutte kurateringen metoprolol-0119.",
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "metoprolol-0121",
+      "okt": "kurateringsko/okt/20261208-032854",
+      "frist_kl": "2026-12-08T17:34:38.460Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "valsartan",
       "modus": "de_novo",
@@ -140,6 +134,19 @@
         "Aldri kuratert.",
         "Ingen kuratering å regne alderen fra.",
         "3 av 13 redaksjonelle seksjoner er tomme."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "flufenazin",
+      "modus": "de_novo",
+      "poeng": 366.9,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "2 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 33 elementer har ingen kilde."
       ],
       "tidligst_kl": null
     }
