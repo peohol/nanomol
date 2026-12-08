@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T11:49:01.745Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T12:21:06.720Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 79 · Reservert: 1 · Publisert: 35 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **metoprolol** (metoprolol-0119), frist 2026-12-08T14:49:01.745Z: Graviditet, amming og avhengighet skrevet; fortsetter med viktige data og TDM
+- **metoprolol** (metoprolol-0119), frist 2026-12-08T15:21:06.720Z: Alle seksjonene skrevet og rettet (revisjon 11); skriver dekningsmatrise, evidensjournal, selvtest og rapport
 
 ## Til gjennomgang
 
