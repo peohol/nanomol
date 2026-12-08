@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T05:34:58.568Z",
+  "oppdatert_kl": "2026-12-08T05:37:11.429Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 112,
   "stoffer": {
@@ -9766,8 +9766,29 @@
           }
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "37a328e424e376041c2cdaba43368ddc6b85e0da",
       "sist_brukt_kl": "2026-12-08T05:34:58.568Z"
+    },
+    "kurateringsko/okt/20261208-053600": {
+      "ider": [
+        "reserver-diltiazem-r3"
+      ],
+      "siste": {
+        "id": "reserver-diltiazem-r3",
+        "sha256": "f73e682541e171934969f8e5d1b03146af982262abf059734e19988c1931b840",
+        "svar": {
+          "versjon": 1,
+          "foresporsel_id": "reserver-diltiazem-r3",
+          "foresporsel_sha256": "f73e682541e171934969f8e5d1b03146af982262abf059734e19988c1931b840",
+          "handling": "reserver",
+          "utfall": "avvist",
+          "melding": "diltiazem kan ikke reserveres nå: publisert.",
+          "behandlet_kl": "2026-12-08T05:37:11.429Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47995644398"
+        }
+      },
+      "besvart_commit": null,
+      "sist_brukt_kl": "2026-12-08T05:37:11.429Z"
     }
   }
 }
