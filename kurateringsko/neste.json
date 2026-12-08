@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-08T12:31:56.263Z",
+  "oppdatert_kl": "2026-12-08T13:31:29.399Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 78,
@@ -16,8 +16,8 @@
       "stoff": "nifedipin",
       "oppgave": "nifedipin-0120",
       "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T15:31:56.263Z",
-      "fase": "Grenen åpnet; henter preparatomtalene"
+      "frist_kl": "2026-12-08T16:31:29.399Z",
+      "fase": "Kortene skrevet; skriver bivirkninger og forgiftning"
     }
   ],
   "holdes_tilbake": null,

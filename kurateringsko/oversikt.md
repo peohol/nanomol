@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T12:31:56.263Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T13:31:29.399Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 78 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 35 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **nifedipin** (nifedipin-0120), frist 2026-12-08T15:31:56.263Z: Grenen åpnet; henter preparatomtalene
+- **nifedipin** (nifedipin-0120), frist 2026-12-08T16:31:29.399Z: Kortene skrevet; skriver bivirkninger og forgiftning
 
 ## Til gjennomgang
 
