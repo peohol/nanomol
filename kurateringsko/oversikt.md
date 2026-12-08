@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-07T23:46:43.388Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T00:09:05.101Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 85 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 28 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **atenolol** (atenolol-0103), frist 2026-12-08T02:46:43.388Z: TDM og viktige data skrevet
+- **atenolol** (atenolol-0103), frist 2026-12-08T03:09:05.101Z: alle kort og dekningsmatrise ferdig, skriver dokumentene
 
 ## Til gjennomgang
 
