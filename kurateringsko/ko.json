@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T21:06:07.153Z",
+  "oppdatert_kl": "2026-12-08T21:27:27.626Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 125,
   "stoffer": {
@@ -5429,11 +5429,18 @@
     "lerkanidipin": {
       "stoff": "lerkanidipin",
       "navn": "Lerkanidipin",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1395.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen lerkanidipin-0118.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 21 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -5450,24 +5457,17 @@
       "gjenoppta": {
         "oppgave": "lerkanidipin-0118",
         "okt": "kurateringsko/okt/20261208-032854",
-        "avbrutt_kl": "2026-12-08T10:30:09.975Z",
-        "grunn": "Venter pa fagansvarliges avgjorelse om et nokkelfelt",
+        "avbrutt_kl": "2026-12-08T21:27:27.626Z",
+        "grunn": "Tilbakestilt med kurateringsgrenen 4895ad88-39fb-4a88-8aa7-b844e0022f80: Avgjort av et menneske",
         "fase": null,
         "jobbgren": "kuratorjobb/lerkanidipin-0115",
-        "kurateringsgren": "kuratering/lerkanidipin-0118",
+        "kurateringsgren": null,
         "pr": null,
         "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
         "kunnskapsgrense": "2026-12-08"
       },
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "agent",
-          "grunn": "Venter pa fagansvarliges avgjorelse om et nokkelfelt",
-          "kl": "2026-12-08T10:30:09.975Z",
-          "kilde": "agent"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "lerkanidipin-0118",
@@ -5553,6 +5553,12 @@
           "oppgave": "lerkanidipin-0118",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Venter pa fagansvarliges avgjorelse om et nokkelfelt"
+        },
+        {
+          "kl": "2026-12-08T21:27:27.626Z",
+          "hendelse": "tilbakestilt",
+          "okt": "kurateringsko/okt/20261208-203319",
+          "melding": "Avgjort av et menneske Gitt tilbake med kurateringsgrenen 4895ad88-39fb-4a88-8aa7-b844e0022f80."
         }
       ],
       "appgren": null
@@ -6433,7 +6439,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T21:06:07.153Z",
+          "kl": "2026-12-08T21:27:27.626Z",
           "kilde": "system"
         }
       ],
@@ -8867,6 +8873,12 @@
           "hendelse": "gren_klar",
           "oppgave": "verapamil-0124",
           "melding": "Grenen: klar, revisjon 18, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-08T21:27:27.626Z",
+          "hendelse": "gren_klar",
+          "oppgave": "verapamil-0124",
+          "melding": "Grenen: klar, revisjon 19, kontrollrunde 2."
         }
       ],
       "appgren": {
@@ -8878,8 +8890,8 @@
         "jobbgren": "kuratorjobb/verapamil-0124",
         "registrert_kl": "2026-12-08T20:18:05.111Z",
         "status": "klar",
-        "revisjon": 18,
-        "kontrollrunde": 1
+        "revisjon": 19,
+        "kontrollrunde": 2
       }
     },
     "vortioksetin": {
@@ -10467,25 +10479,26 @@
     },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
+        "tilbakestill-1",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "",
-        "sha256": "4a16019fedcf49ad108465ac5db9464c20cbfde7d6f4ef1f545b86147c6bbd39",
+        "id": "tilbakestill-1",
+        "sha256": "7d50319ee945c1361710b3ff97a11d95ec3dd0955f5a352be2b505269519128d",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": null,
-          "foresporsel_sha256": "4a16019fedcf49ad108465ac5db9464c20cbfde7d6f4ef1f545b86147c6bbd39",
-          "handling": null,
-          "utfall": "avvist",
-          "melding": "Forespørselen kan ikke brukes: Feltet grunn hører ikke til handlingen forny. forny krever feltet oppgave.",
-          "behandlet_kl": "2026-12-08T21:06:07.153Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48161256443"
+          "foresporsel_id": "tilbakestill-1",
+          "foresporsel_sha256": "7d50319ee945c1361710b3ff97a11d95ec3dd0955f5a352be2b505269519128d",
+          "handling": "tilbakestill",
+          "utfall": "ok",
+          "melding": "lerkanidipin er tilbakestilt og gis tilbake til kuratoren med kurateringsgrenen 4895ad88-39fb-4a88-8aa7-b844e0022f80.",
+          "behandlet_kl": "2026-12-08T21:27:27.626Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48165331804"
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-08T21:06:07.153Z"
+      "sist_brukt_kl": "2026-12-08T21:27:27.626Z"
     }
   }
 }
