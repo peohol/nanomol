@@ -228,12 +228,12 @@ describe('trinnbryteren med symboler (#793)', () => {
     expect(container.querySelector('.trinnbryter__valg--valgt .trinnbryter__symbol')!.getAttribute('data-tema')).toBe('moerkt')
   })
 
-  it('viser bare symbolene, med merket som tips, når merkene ikke får plass på én linje', () => {
-    let kall: (() => void) | null = null
+  it('når det er trangt, viker symbolene (standard) eller merkene (`vedTrangt`), og det måles fortsatt', () => {
+    const kall: (() => void)[] = []
     const forrige = globalThis.ResizeObserver
     globalThis.ResizeObserver = class {
       constructor(cb: () => void) {
-        kall = cb
+        kall.push(cb)
       }
       observe() {}
       disconnect() {}
@@ -247,22 +247,35 @@ describe('trinnbryteren med symboler (#793)', () => {
     })
     let plass = 400
     const flate = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => plass)
+    const mal = () => act(() => kall.forEach((k) => k()))
     try {
       const { container } = render(
-        <div>
-          <Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="a" onVelg={() => {}} />
-        </div>,
+        <>
+          <div>
+            <Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="a" onVelg={() => {}} />
+          </div>
+          <div>
+            <Trinnbryter etikett="Filter" valg={MED_SYMBOL} verdi="a" onVelg={() => {}} vedTrangt="symboler" />
+          </div>
+        </>,
       )
-      const bryter = container.querySelector('.trinnbryter')!
-      expect(bryter.hasAttribute('data-bare-symboler')).toBe(false)
+      const [skjema, filter] = [...container.querySelectorAll('.trinnbryter')]
+      const tips = (b: Element) => [...b.querySelectorAll('.trinnbryter__valg')].map((v) => v.getAttribute('title'))
+      expect(skjema!.hasAttribute('data-trangt')).toBe(false)
+      expect(filter!.hasAttribute('data-trangt')).toBe(false)
       plass = 250
-      act(() => kall!())
-      expect(bryter.hasAttribute('data-bare-symboler')).toBe(true)
-      expect([...container.querySelectorAll('.trinnbryter__valg')].map((v) => v.getAttribute('title'))).toEqual([null, 'Møter', 'Påminnelser'])
-      // Merkene måles fortsatt, så bryteren går tilbake når plassen kommer igjen.
+      mal()
+      // I skjemaet viker symbolene, og merkene står; i filteret står symbolene, med merket som tips.
+      expect(skjema!.getAttribute('data-trangt')).toBe('merker')
+      expect(tips(skjema!)).toEqual([null, null, null])
+      expect(filter!.getAttribute('data-trangt')).toBe('symboler')
+      expect(tips(filter!)).toEqual([null, 'Møter', 'Påminnelser'])
+      // Det som viker, måles fortsatt, så bryteren går tilbake når plassen kommer igjen.
       plass = 300
-      act(() => kall!())
-      expect(bryter.hasAttribute('data-bare-symboler')).toBe(false)
+      mal()
+      expect(skjema!.hasAttribute('data-trangt')).toBe(false)
+      expect(filter!.hasAttribute('data-trangt')).toBe(false)
+      expect(skjema!.hasAttribute('data-maaler')).toBe(false)
     } finally {
       bredde.mockRestore()
       tekst.mockRestore()

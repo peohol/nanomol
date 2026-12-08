@@ -15,7 +15,7 @@
  * - Et svar for et annet fagmiljø eller en annen innlogging vises aldri
  *   (`useHenting` med konteksten).
  */
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
@@ -97,19 +97,32 @@ export function useBortfalt(bortfalt: boolean): void {
   }, [bortfalt, oppdaterRettigheter])
 }
 
-/** Forekomstene som angår den innloggede fra og med `fra` til og med `til`, eller `null` for ingen henting. */
+/**
+ * Forekomstene som angår den innloggede fra og med `fra` til og med `til`, eller `null` for ingen henting.
+ *
+ * Mens et nytt tidsrom hentes, står det forrige som `klar` med sitt eget
+ * `fra`/`til`. Feiler hentingen av det nye tidsrommet, er tilstanden `feil`
+ * med «Prøv igjen», ikke det forrige tidsrommet som om det var det nye
+ * (`useHenting` beholder ellers det gamle svaret ved en feil). En feil ved
+ * en ny henting av det samme tidsrommet beholder det som står.
+ */
 export function useAktiviteter(fagmiljo: string | null, fra: IsoDate | null, til: IsoDate | null): Aktivitetstilstand & { hentPaNytt: () => Promise<boolean> } {
   const bruker = useProfil().id
-  const hent = useCallback(
-    (): Promise<Hentet | typeof SKJULT> =>
-      !fagmiljo || !fra || !til
-        ? Promise.resolve({ forekomster: [], fra, til })
-        : hentTidsrom(fagmiljo, fra, til).then(
-            (forekomster) => ({ forekomster, fra, til }),
-            (feil: unknown) => (erBortfalt(feil) ? SKJULT : Promise.reject(feil)),
-          ),
-    [fagmiljo, fra, til],
-  )
+  // Tidsrommet som sist feilet, og feilen; nullstilles når en ny henting begynner.
+  const [feilet, settFeilet] = useState<{ fra: IsoDate | null; til: IsoDate | null; melding: string } | null>(null)
+  const hent = useCallback((): Promise<Hentet | typeof SKJULT> => {
+    settFeilet(null)
+    return !fagmiljo || !fra || !til
+      ? Promise.resolve({ forekomster: [], fra, til })
+      : hentTidsrom(fagmiljo, fra, til).then(
+          (forekomster) => ({ forekomster, fra, til }),
+          (feil: unknown) => {
+            if (erBortfalt(feil)) return SKJULT
+            settFeilet({ fra, til, melding: feil instanceof Error ? feil.message : String(feil) })
+            return Promise.reject(feil)
+          },
+        )
+  }, [fagmiljo, fra, til])
   const { tilstand, hentPaNytt } = useHenting(hent, fagmiljo && bruker ? `${fagmiljo}:${bruker}` : null)
   useBortfalt(tilstand.status === 'klar' && tilstand.data === SKJULT)
   const igjen = useCallback(() => void hentPaNytt(), [hentPaNytt])
@@ -118,6 +131,9 @@ export function useAktiviteter(fagmiljo: string | null, fra: IsoDate | null, til
     if (tilstand.status === 'laster') return { status: 'laster', hentPaNytt }
     if (tilstand.status === 'feil') return { status: 'feil', melding: tilstand.melding, provIgjen: igjen, hentPaNytt }
     if (tilstand.data === SKJULT) return { status: 'skjult', hentPaNytt }
-    return { status: 'klar', ...tilstand.data, hentPaNytt }
-  }, [tilstand, hentPaNytt, igjen])
+    const { data } = tilstand
+    const annetTidsrom = data.fra !== fra || data.til !== til
+    if (annetTidsrom && feilet && feilet.fra === fra && feilet.til === til) return { status: 'feil', melding: feilet.melding, provIgjen: igjen, hentPaNytt }
+    return { status: 'klar', ...data, hentPaNytt }
+  }, [tilstand, hentPaNytt, igjen, feilet, fra, til])
 }

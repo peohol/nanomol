@@ -976,7 +976,9 @@ vertikal luft og diskrete skillelinjer, ikke fire store kort:
    nytt; ikke endre regler ved rent visuelle endringer.
    Serieendringsomfang og historikkbegrensning skal være tydelig.
 4. **Hvem gjelder den?:** trinnbryter mellom «Alle»,
-   «Utvalgte stillinger» og «Utvalgte personer». Vis bare
+   «Stillinger» og «Personer» (skjermleseren sier «Utvalgte
+   stillinger» og «Utvalgte personer»; navnene står også på
+   telefonen, ikonene viker først, #793). Vis bare
    stillinger definert i det aktuelle fagmiljøet; en gyldig
    stilling kan velges selv om den ikke har innehavere akkurat
    nå, for fremtidige/dynamiske stillingsmålgrupper.
@@ -1169,8 +1171,11 @@ ingen regler i `visninger.css`, og E ingen i aktivitetsfilene.
   `Segmentvalg` og `Segmentflervalg`): knotten trykkes eller dras,
   piltastene flytter den, og valgene er like brede. Et valg kan ha et
   ikon foran navnet (`symbol`, `ktrinn` i `kalender/deler.tsx`); alt
-  står fra start, så bryteren aldri endrer bredde, og rekker ikke
-  plassen, står bare ikonene. Berøringsflatene er minst 44 px.
+  står fra start, så bryteren aldri endrer bredde. Rekker ikke
+  plassen, viker ikonene, og navnene står (`vedTrangt`, standard i
+  skjemaene); bare filteret i fanen beholder ikonene og skjuler
+  navnene, fordi de samme ikonene står på kortene under.
+  Berøringsflatene er minst 44 px.
 - `Kategorivalg({ kategorier, verdi, onVelg, medAlle?, etikett?,
   disabled? })`: trinnbryteren med ikon og navn per kategori, i
   katalogens rekkefølge. `verdi` er nøkkelen, `''` er «Alle» (bare med

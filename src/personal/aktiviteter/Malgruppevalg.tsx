@@ -64,7 +64,12 @@ export function malgruppegrunnlag(grunnlag: Personalgrunnlag): Malgruppegrunnlag
   return { iDag: g.iDag, stillinger: g.stillinger, lokaleStillinger: g.stillinger.filter((s) => brukt.has(s.id)), personer }
 }
 
-const TYPER = [ktrinn<Malgruppe['type']>('alle', 'Alle', 'grupper'), ktrinn<Malgruppe['type']>('stillinger', 'Utvalgte stillinger', 'stilling'), ktrinn<Malgruppe['type']>('personer', 'Utvalgte personer', 'user')]
+/** Korte merker under «Hvem gjelder den?», så de står på én linje også på telefonen; skjermleseren får hele navnet. */
+const TYPER = [
+  ktrinn<Malgruppe['type']>('alle', 'Alle', 'grupper'),
+  { ...ktrinn<Malgruppe['type']>('stillinger', 'Stillinger', 'stilling'), navn: 'Utvalgte stillinger' },
+  { ...ktrinn<Malgruppe['type']>('personer', 'Personer', 'user'), navn: 'Utvalgte personer' },
+]
 
 const UTEN_STILLING = 'Uten stilling'
 const sammenlign = new Intl.Collator('nb').compare

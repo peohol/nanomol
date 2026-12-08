@@ -36,13 +36,18 @@ import { byggPersonaldatabase, syntetiskFagmiljo, type Personaldatabase } from '
 const t = vi.hoisted(() => ({
   p: null as null | import('./database').Personaldatabase,
   bruker: '' as string,
+  /** Når sann, feiler lesingen av aktivitetene, som når nettet er borte. */
+  nettFeil: false,
   /** Dørklokkene som lytter. */
   klokker: new Set<import('../../gruppechat/dorklokke').Dorklokkevalg>(),
 }))
 
 vi.mock('../../auth/klient', () => ({
   klient: () => ({
-    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter),
+    rpc: async (funksjon: string, argumenter: Record<string, unknown>) => {
+      if (t.nettFeil && funksjon === 'personal_aktiviteter') throw new Error('Failed to fetch')
+      return (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter)
+    },
   }),
 }))
 vi.mock('../../gruppechat/dorklokke', () => ({
@@ -132,7 +137,10 @@ beforeAll(async () => {
   await opprett(aktivitet({ kategori: 'sosialt', tittel: 'Sommerfest', beskrivelse: BESKRIVELSE, start: addDays(iDag, 2), dager: 2, fra: null, til: null }))
 }, 120_000)
 
-afterEach(() => cleanup())
+afterEach(() => {
+  t.nettFeil = false
+  cleanup()
+})
 afterAll(async () => {
   await p?.db.close()
 })
@@ -198,6 +206,26 @@ describe('fanen Aktiviteter (#701, B2/B3)', () => {
     // «Vis tidligere» og «Vis et år til» er borte.
     expect(screen.queryByRole('button', { name: 'Vis tidligere' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Vis et år til' })).toBeNull()
+  })
+
+  it('Mine viser feilen med «Prøv igjen» når neste periode ikke kan hentes, ikke den forrige perioden under den nye tittelen (#793)', async () => {
+    await visFane(k.Kari, 'Uke')
+    const tittel = () => screen.getByRole('heading', { level: 2 }).firstChild!.textContent
+    await screen.findByRole('heading', { level: 4, name: /^I morgen, |^I dag, / })
+    t.nettFeil = true
+    await userEvent.click(screen.getByRole('button', { name: 'Neste' }))
+    const neste = tittel()
+    const provIgjen = await screen.findByRole('button', { name: 'Prøv igjen' })
+    // Uka som sto, er borte, og det står ingen «Ingen aktiviteter i …» for en uke som ikke er hentet.
+    expect(screen.queryByRole('heading', { level: 4 })).toBeNull()
+    expect(screen.queryByText(/^Ingen aktiviteter/)).toBeNull()
+    expect(document.querySelector('[aria-busy]')).toBeNull()
+    // Med nettet tilbake henter «Prøv igjen» uka som er bedt om.
+    t.nettFeil = false
+    await userEvent.click(provIgjen)
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Prøv igjen' })).toBeNull())
+    expect(tittel()).toBe(neste)
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 4 }) ?? screen.queryByText(/^Ingen aktiviteter/)).toBeTruthy())
   })
 
   it('Mine og Administrer viser og skjuler gjentakende og enkeltstående aktiviteter hver for seg (#750, #793)', async () => {

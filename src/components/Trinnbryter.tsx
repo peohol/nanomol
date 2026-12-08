@@ -11,8 +11,8 @@ export interface Trinnvalg<T> {
   ikon?: Ikonnavn
   /**
    * Står foran merket, som et ikon fra en modul (som kategoriene i
-   * personalkalenderen). Rekker ikke plassen til alle merkene på én linje,
-   * står bare symbolene, og merket blir tipset ved pekeren (`useBareSymboler`).
+   * personalkalenderen). Rekker ikke plassen til symbol og merke på én linje,
+   * viker det ene av dem (`vedTrangt`).
    */
   symbol?: ReactNode
   /** Det skjermlesere sier, når det trengs mer enn merket (som «Følg system» for «System»). */
@@ -37,7 +37,18 @@ export interface TrinnbryterProps<T> {
   beskrivelse?: string | undefined
   /** Valget kan ikke endres (som mens et skjema lagres). */
   disabled?: boolean | undefined
+  /**
+   * Hva som blir stående når valgene med symbol ikke får plass på én linje:
+   * `merker` (standard) skjuler symbolene, og merkene kan brytes som ellers;
+   * `symboler` skjuler merkene, som da blir tipset ved pekeren. Bare symboler
+   * passer der de samme symbolene står forklart rett ved (som et filter over
+   * kort med de samme ikonene), aldri i et skjema der valget må kunne leses.
+   */
+  vedTrangt?: Trangt | undefined
 }
+
+/** Det som blir stående når det er trangt (`TrinnbryterProps.vedTrangt`). */
+export type Trangt = 'merker' | 'symboler'
 
 /** Hvor mange piksler pekeren må flytte seg før et trykk blir et drag. */
 const DRAGTERSKEL = 4
@@ -59,13 +70,15 @@ function maal(spor: HTMLElement, antall: number) {
 }
 
 /**
- * Om bare symbolene skal stå: når valgene med symbol og merke ikke får plass
- * på én linje i flaten bryteren står i. Valgene er like brede, så bryteren
- * trenger det bredeste valget så mange ganger som det er valg. Merkene måles
- * også når de er skjult (de tar da ingen plass), så bryteren ikke vipper fram
- * og tilbake. Uten symboler, eller uten `ResizeObserver`, står merkene som før.
+ * Om det er trangt: når valgene med symbol og merke ikke får plass på én
+ * linje i flaten bryteren står i. Valgene er like brede, så bryteren trenger
+ * det bredeste valget så mange ganger som det er valg. Symbolene og merkene
+ * måles i full bredde også når det ene er skjult eller merket er brutt
+ * (`data-maaler` holder merkene på én linje mens det måles), så bryteren ikke
+ * vipper fram og tilbake. Uten symboler, eller uten `ResizeObserver`, er det
+ * aldri trangt.
  */
-function useBareSymboler(rot: RefObject<HTMLDivElement | null>, medSymboler: boolean): boolean {
+function useTrangt(rot: RefObject<HTMLDivElement | null>, medSymboler: boolean): boolean {
   const [bare, setBare] = useState(false)
   useLayoutEffect(() => {
     const el = rot.current
@@ -75,6 +88,7 @@ function useBareSymboler(rot: RefObject<HTMLDivElement | null>, medSymboler: boo
       const spor = el.querySelector<HTMLElement>('.trinnbryter__spor')
       const valg = [...el.querySelectorAll<HTMLElement>('.trinnbryter__valg')]
       if (!spor || !valg.length) return
+      el.setAttribute('data-maaler', '')
       const px = (v: string) => parseFloat(v) || 0
       const s = getComputedStyle(spor)
       const v = getComputedStyle(valg[0]!)
@@ -85,6 +99,7 @@ function useBareSymboler(rot: RefObject<HTMLDivElement | null>, medSymboler: boo
           return (symbol?.offsetWidth ?? 0) + (symbol && merke ? px(v.columnGap) : 0) + (merke?.scrollWidth ?? 0)
         }),
       )
+      el.removeAttribute('data-maaler')
       const trenger =
         valg.length * (bredest + px(v.paddingLeft) + px(v.paddingRight)) + px(s.paddingLeft) + px(s.paddingRight) + px(s.borderLeftWidth) + px(s.borderRightWidth)
       const f = getComputedStyle(flate)
@@ -120,17 +135,18 @@ interface Grep {
  * ellers i fortolkningen (`src/domain/tastatur.ts`).
  *
  * Et valg kan ha et symbol foran merket. Alt som kan stå, står fra start, så
- * bryteren aldri endrer bredde når valget byttes; rekker ikke plassen, står
- * bare symbolene (`useBareSymboler`). Dette er appens eneste bryter for ett
+ * bryteren aldri endrer bredde når valget byttes; rekker ikke plassen, viker
+ * symbolene eller merkene (`vedTrangt`, `useTrangt`). Dette er appens eneste bryter for ett
  * valg blant noen få, også i personalkalenderen.
  *
  * Bevegelsene følger fartstokenene, så de står stille ved redusert bevegelse.
  */
-export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse, disabled }: TrinnbryterProps<T>) {
+export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse, disabled, vedTrangt = 'merker' }: TrinnbryterProps<T>) {
   const rot = useRef<HTMLDivElement>(null)
   const felt = useRef<HTMLInputElement>(null)
   const medSymboler = valg.some((v) => v.symbol)
-  const bareSymboler = useBareSymboler(rot, medSymboler)
+  const trangt = useTrangt(rot, medSymboler)
+  const bareSymboler = trangt && vedTrangt === 'symboler'
   const grep = useRef<Grep | null>(null)
   // Hvor knotten står mens den dras, i piksler fra første valg. Ellers står den på valget.
   const [dratt, setDratt] = useState<number | null>(null)
@@ -201,7 +217,7 @@ export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse, disa
         .filter(Boolean)
         .join(' ')}
       style={stil}
-      data-bare-symboler={bareSymboler ? '' : undefined}
+      data-trangt={trangt ? vedTrangt : undefined}
       aria-disabled={disabled || undefined}
     >
       <input
@@ -251,7 +267,7 @@ export function Trinnbryter<T>({ etikett, valg, verdi, onVelg, beskrivelse, disa
                 {v.ikon ? <Ikon navn={v.ikon} storrelse="ui" /> : v.symbol}
               </span>
             ) : null}
-            {/* Med symboler står merket for seg, så det kan måles og skjules (`useBareSymboler`). */}
+            {/* Med symboler står merket for seg, så det kan måles og skjules (`useTrangt`). */}
             {v.ikon ? null : medSymboler ? <span className="trinnbryter__merke">{v.merke}</span> : v.merke}
             {v.tast ? <Shortcut>{v.tast}</Shortcut> : null}
           </span>

@@ -133,7 +133,7 @@ describe('«Hvem gjelder den?»', () => {
     trykkPaaValg('Alle')
     expect(onEndre).toHaveBeenLastCalledWith({ type: 'alle' })
     rerender(<Malgruppe fra={{ type: 'alle' }} onEndre={onEndre} />)
-    trykkPaaValg('Utvalgte personer')
+    trykkPaaValg('Personer')
     expect(onEndre).toHaveBeenLastCalledWith({ type: 'personer', personer: [P.cy] })
     expect(Object.keys(taBilde().verdier).some((n) => n.endsWith('/malgruppe'))).toBe(true)
   })

@@ -305,17 +305,17 @@
   color: var(--paa-aksent);
 }
 
-/* Hurtigtasten etter merket («Dag [D]») står med samme luft som symbolet
-   foran (`gap` under). På knotten står den i aksentens egne farger, som i
+/* Symbolet foran og hurtigtasten etter merket («Dag [D]») står med samme
+   luft. På knotten står hurtigtasten i aksentens egne farger, som i
    hovedknappen (`handlinger.css`). */
-/* Et ikon (i stedet for merket, eller som symbol foran det) står i sine egne
-   farger. På knotten har det `data-tema="moerkt"` (Trinnbryter.tsx) og står i
-   lyst tema i fargene fra mørkt tema, som står seg mot den mørke aksenten. I
-   mørkt tema er aksenten lys, og ikonet står i én mørk farge. */
 .trinnbryter__valg {
   gap: var(--rom-2);
 }
 
+/* Et ikon (i stedet for merket, eller som symbol foran det) står i sine egne
+   farger. På knotten har det `data-tema="moerkt"` (Trinnbryter.tsx) og står i
+   lyst tema i fargene fra mørkt tema, som står seg mot den mørke aksenten. I
+   mørkt tema er aksenten lys, og ikonet står i én mørk farge. */
 .trinnbryter__symbol {
   display: inline-flex;
   flex: none;
@@ -328,16 +328,27 @@
   --ikon-blekk: var(--paa-aksent);
 }
 
-/* Med symbol brytes merket aldri; er det for trangt, står bare symbolene
-   (`data-bare-symboler`). Merket måles fortsatt, men tar ingen plass. */
+/* Med symbol står merket på én linje. Er det for trangt (`data-trangt`), viker
+   det ene: symbolene (standard, merkene kan da brytes som ellers) eller merkene
+   (`vedTrangt="symboler"`). Det som viker, måles fortsatt, men tar ingen plass;
+   mens bryteren måler (`data-maaler`), står merkene på én linje. */
 .trinnbryter__symbol + .trinnbryter__merke {
   white-space: nowrap;
 }
 
-.trinnbryter[data-bare-symboler] .trinnbryter__symbol + .trinnbryter__merke {
+.trinnbryter[data-trangt='merker'] .trinnbryter__symbol,
+.trinnbryter[data-trangt='symboler'] .trinnbryter__symbol + .trinnbryter__merke {
   position: absolute;
   visibility: hidden;
   pointer-events: none;
+}
+
+.trinnbryter[data-trangt='merker'] .trinnbryter__merke {
+  white-space: normal;
+}
+
+.trinnbryter[data-maaler] .trinnbryter__merke {
+  white-space: nowrap;
 }
 
 .trinnbryter[aria-disabled='true'] .trinnbryter__spor {

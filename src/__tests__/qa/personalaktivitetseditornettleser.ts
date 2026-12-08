@@ -20,7 +20,8 @@
  * - E5 statusenes «Gjenta …»: den samme dialogen, med de samme kontrollene;
  * - E6 større skrift: datoene og klokkeslettene vises hele;
  * - E7 smal skjerm med berøring og mørkt tema: ingen sidelengs rulling,
- *   pillene minst 44 px, og dialogen;
+ *   pillene minst 44 px, navnene på valgene for kategori og målgruppe står
+ *   synlige innenfor valget (ikonene viker først, #793), og dialogen;
  * - E8 en passert aktivitet med lang beskrivelse, for Jonas alene: eieren
  *   («som» Alma, utenfor målgruppen) åpner den fra «Administrer» og Jonas fra
  *   kalenderen, og begge får den rene lesevisningen med hele teksten, uten
@@ -64,8 +65,8 @@ rydd()
 const dialog = (side: Side, navn: RegExp | string) => side.getByRole('dialog', { name: navn })
 /** Trinnbryteren med skalaen `navn` i dialogen. */
 const bryterI = (d: Side, navn: string) => d.locator('.trinnbryter', { has: d.page().getByRole('slider', { name: navn, exact: true }) })
-/** «Utvalgte personer» på trinnbryteren for målgruppen. */
-const velgPersoner = (d: Side) => bryterI(d, 'Hvem gjelder den?').locator('.trinnbryter__valg', { hasText: 'Utvalgte personer' }).click()
+/** «Utvalgte personer» («Personer») på trinnbryteren for målgruppen. */
+const velgPersoner = (d: Side) => bryterI(d, 'Hvem gjelder den?').locator('.trinnbryter__valg', { hasText: 'Personer' }).click()
 const radenFor = (tittel: string) =>
   lokalSql(s, `select coalesce((select coalesce(fra_min::text, '') || '|' || coalesce(til_min::text, '') || '|' || (malgruppe ->> 'type') || '|' || coalesce(jsonb_array_length(malgruppe -> 'personer'), 0) from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${tittel}' limit 1), '')`)
 
@@ -259,11 +260,24 @@ try {
     return felt.map((f: { felt: string; bredde: number }) => `${f.felt} ${f.bredde}`).join(', ')
   })
 
-  await gpunkt('E7 smal skjerm med berøring og mørkt tema: ingen sidelengs rulling, piller på 44 px', async () => {
+  await gpunkt('E7 smal skjerm med berøring og mørkt tema: ingen sidelengs rulling, piller på 44 px, navnene på valgene synlige', async () => {
     const mobil: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     try {
       await mobil.emulateMedia({ colorScheme: 'dark' })
       const d = await nyEditor(mobil)
+      // Navnene står synlige og innenfor sitt valg, også på 390 px; et skjema viser aldri bare ikoner.
+      for (const navn of ['Kategori', 'Hvem gjelder den?']) {
+        const merker: { tekst: string; synlig: boolean }[] = await bryterI(d, navn).evaluate((b: Element) =>
+          [...b.querySelectorAll('.trinnbryter__valg')].map((v) => {
+            const m = v.querySelector('.trinnbryter__merke')
+            const r = m?.getBoundingClientRect()
+            const rv = v.getBoundingClientRect()
+            const synlig = !!m && !!r && getComputedStyle(m).visibility !== 'hidden' && r.width > 0 && r.left >= rv.left - 0.5 && r.right <= rv.right + 0.5
+            return { tekst: m?.textContent ?? '', synlig }
+          }),
+        )
+        krev(merker.length > 0 && merker.every((m) => m.synlig), `${navn}: navnene står ikke synlige: ${JSON.stringify(merker)}`)
+      }
       await velgPersoner(d)
       await d.getByRole('checkbox', { name: ALMA }).tap()
       const m = await mobil.evaluate(() => {
@@ -278,7 +292,7 @@ try {
       krev(m.side <= m.bredde && m.kropp <= 0, `ruller sidelengs: ${JSON.stringify(m)}`)
       krev(m.lavest >= 44, `pillene er ${m.lavest} px`)
       await d.getByLabel('Gjenta', { exact: true }).focus()
-    await d.getByLabel('Gjenta', { exact: true }).selectOption({ label: 'Tilpasset …' })
+      await d.getByLabel('Gjenta', { exact: true }).selectOption({ label: 'Tilpasset …' })
       await innen(5_000, 'dialogen', () => dialog(mobil, /Tilpasset gjentakelse/).isVisible())
       await bilde(mobil, 'e7-mobil-morkt-tilpasset')
       await mobil.emulateMedia({ colorScheme: 'light' })

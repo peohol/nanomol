@@ -189,6 +189,7 @@ function Mine({
   // En bevart kategori som ikke lenger finnes, gir alle, ikke en tom liste uten noe valgt.
   const valgt = kategori ? kategorier.find((k) => k.nokkel === kategori) : undefined
   // Mens en ny periode hentes, står den forrige (dempet) til den nye er her, så lista ikke blinker.
+  // Feiler hentingen, er tilstanden `feil` med «Prøv igjen» (`useAktiviteter`), og den forrige står ikke lenger.
   const vist = { fra: klar?.fra ?? p.fra, til: klar?.til ?? p.til }
   const henter = vist.fra !== p.fra || vist.til !== p.til
   const uker = useMemo(
@@ -212,7 +213,8 @@ function Mine({
         <Kategorivalg kategorier={kategorier} verdi={valgt?.nokkel ?? ALLE_KATEGORIER} onVelg={settKategori} medAlle etikett="Vis kategori" />
         {slagvalg}
       </div>
-      {!klar ? (
+      {/* En tom forrige periode sier ingenting om den nye: da står lastingen, ikke «Ingen aktiviteter i …». */}
+      {!klar || (henter && !uker.length) ? (
         <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: tilstand.provIgjen } : { status: 'laster' }} />
       ) : uker.length ? (
         <div className="aktiviteter__perioden" aria-busy={henter || undefined}>
