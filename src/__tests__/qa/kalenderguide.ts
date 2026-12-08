@@ -17,7 +17,7 @@ import { join } from 'node:path'
 import { addDays, startOfWeek } from '@delt/personal/dates'
 import { lagGuidePdf } from './guidePdf'
 import { GUIDE } from './kalenderguideTekst'
-import { byggLaboratoriet, FERIEN } from './kalenderguideData'
+import { byggLaboratoriet, DEG, FERIEN } from './kalenderguideData'
 import { lokalSql, startLokalDatabase } from './lokalmiljo'
 import { innen } from './personalhjelp'
 import { falskPushtjeneste, nokkeltjeneste } from './pushhjelp'
@@ -104,7 +104,14 @@ async function bilde(side: Pw, navn: string, { utsnitt, helt = false, kant = 16,
           zIndex: '2147483647',
           pointerEvents: 'none',
         })
-        document.body.append(d)
+        // Et modalt vindu ligger i toppsjiktet over alt i body: ringen må inn i det.
+        const modale = document.querySelectorAll('dialog:modal')
+        const forelder = modale[modale.length - 1] ?? document.body
+        forelder.append(d)
+        // Et vindu med transform flytter «fixed»; rett opp avviket.
+        const r = d.getBoundingClientRect()
+        d.style.left = `${2 * (b.x - 5) - r.x}px`
+        d.style.top = `${2 * (b.y - 5) - r.y}px`
       }
     },
     { ringer, farge: RING },
@@ -227,7 +234,7 @@ async function main(): Promise<void> {
     })
     await steg('navigere-5', async () => {
       await velgVisning('År')
-      await bilde(side, 'navigere-5-ar', { ring: [side.getByRole('group', { name: 'Hopp til måned' })] })
+      await bilde(side, 'navigere-5-ar', { utsnitt: [side.locator('main').first(), side.locator('.helar__ramme')], ring: [side.getByRole('group', { name: 'Hopp til måned' })] })
       await velgVisning('Uke')
     })
     await steg('navigere-6', async () => {
@@ -297,7 +304,8 @@ async function main(): Promise<void> {
     })
     await steg('status-3', async () => {
       await celle(onsdag).click()
-      await bilde(side, 'status-3-slett', { utsnitt: [boble(), celle(onsdag), knapp(/^(Angre|Ingenting å angre)/)], ring: [boble().getByRole('button', { name: 'Slett' }), knapp(/^(Angre|Ingenting å angre)/)] })
+      await side.mouse.move(1, 1)
+      await bilde(side, 'status-3-slett', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Slett' })] })
       await lukk()
     })
     await steg('status-4', async () => {
@@ -356,8 +364,24 @@ async function main(): Promise<void> {
       await rolig()
       await bilde(side, 'gjentakelse-1-velg', { utsnitt: [boble(), celle(onsdag)], ring: [gjenta] })
       await lukk()
+      // Bare Testo i månedsvisningen, så alle onsdagene får plass.
+      await side.getByText('Gjentakelsen er lagret.').waitFor({ state: 'hidden', timeout: 20_000 })
       await velgVisning('Måned')
-      await bilde(side, 'gjentakelse-2-serien')
+      const medarbeidere = knapp(/medarbeider/i)
+      await medarbeidere.click()
+      await knapp('Skjul alle').click()
+      await meny().getByRole('checkbox', { name: DEG.navn.join(' ') }).check()
+      await lukk()
+      await rolig()
+      const dag = (d: number) => side.locator(`.maned__dag[data-mal-dato="${addDays(onsdag, d)}"]`)
+      const onsdager = [0, 7, 14].map(dag)
+      await dag(18).scrollIntoViewIfNeeded()
+      await side.mouse.move(1, 1)
+      // Ukene med onsdagene, fra mandag til søndag: under toppfeltet.
+      await bilde(side, 'gjentakelse-2-serien', { utsnitt: [dag(-2), dag(18)], ring: onsdager })
+      await medarbeidere.click()
+      await knapp('Vis alle').click()
+      await lukk()
       await velgVisning('Uke')
     })
     await steg('gjentakelse-3', async () => {
@@ -405,7 +429,7 @@ async function main(): Promise<void> {
       await bilde(side, 'forside-1-dagen', { utsnitt: [dagenIDag()], ring: [piler.first(), piler.last()] })
       const tilpass = knapp('Tilpass forsiden')
       await tilpass.scrollIntoViewIfNeeded()
-      await bilde(side, 'forside-2-knapp', { ring: [tilpass] })
+      await bilde(side, 'forside-2-knapp', { utsnitt: [tilpass], kant: 260, ring: [tilpass] })
       await tilpass.click()
       const oppsett = side.getByRole('dialog', { name: 'Tilpass forsiden' })
       await oppsett.getByRole('switch', { name: 'Mine grupper' }).click()
@@ -416,8 +440,10 @@ async function main(): Promise<void> {
       await bilde(side, 'forside-3-tilpass', { ring: [moter] })
       await oppsett.getByRole('button', { name: 'Ferdig' }).click()
       await rolig()
-      await side.evaluate(() => window.scrollTo(0, 0))
-      await bilde(side, 'forside-4-resultat')
+      const panel = (navn: string) => side.locator('section').filter({ has: side.getByRole('heading', { name: navn }) }).last()
+      await panel('Dagens møter').scrollIntoViewIfNeeded()
+      // Utsnittet stopper under toppfeltet: panelene over og det nye panelet.
+      await bilde(side, 'forside-4-resultat', { utsnitt: [panel('Mine vakter'), panel('Dagens aktiviteter'), panel('Dagens møter')], ring: [panel('Dagens møter')] })
     })
 
     if (feilet.length) throw new Error(`Stegene feilet: ${feilet.join(', ')}`)

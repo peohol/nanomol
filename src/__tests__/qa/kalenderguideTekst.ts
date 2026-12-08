@@ -90,7 +90,7 @@ const deler: Del[] = [
         tips: 'Skriv aldri hvorfor du er borte, bare det kollegene trenger for å planlegge.',
       },
       {
-        tekst: '<b>Slett</b> i den samme menyen fjerner statusen. Angrepilen øverst (Ctrl+Z) setter den tilbake.',
+        tekst: '<b>Slett</b> i den samme menyen fjerner statusen. Angrepilen over kalenderen (Ctrl+Z) setter den tilbake.',
         bilde: 'status-3-slett',
       },
       {
@@ -107,7 +107,7 @@ const deler: Del[] = [
         bilde: 'aktivitet-1-ny',
       },
       {
-        tekst: 'Aktiviteten står i Aktiviteter, i kalenderen og på forsiden. Trykk på den for å se detaljene.',
+        tekst: 'Aktivitetene står i Aktiviteter, i kalenderen og på forsiden. Trykk på en aktivitet, her en kollegas fagmøte, for å se detaljene.',
         bilde: 'aktivitet-2-kalender',
       },
       {
@@ -126,7 +126,7 @@ const deler: Del[] = [
         bilde: 'gjentakelse-1-velg',
         tips: '<b>Tilpasset …</b> gir annenhver uke, bestemte ukedager og en sluttdato eller et antall ganger.',
       },
-      { tekst: 'Statusen står nå hver onsdag framover. Pilene i ring på ruten viser at den gjentas.', bilde: 'gjentakelse-2-serien' },
+      { tekst: 'Statusen står nå hver onsdag framover.', bilde: 'gjentakelse-2-serien' },
       {
         tekst: 'Endrer eller sletter du en av dagene, spør kalenderen om endringen gjelder <b>Bare denne</b>, <b>Denne og alle fremtidige</b> eller <b>Hele serien</b>.',
         bilde: 'gjentakelse-3-omfang',
