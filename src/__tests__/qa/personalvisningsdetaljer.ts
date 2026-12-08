@@ -22,8 +22,9 @@
  * - E8 årsvisningens nederste rad med rette hjørner, også i den fastlåste
  *   navnekolonnen, så rutenettet bak ikke synes i hjørnet når året rulles
  *   sidelengs (lyst og mørkt tema);
- * - E9 «Neste» og «Forrige» i årsvisningen åpner året på sin første dag, med
- *   den til venstre i rutenettet, og T går tilbake til i år (#781).
+ * - E9 årsvisningen fortsetter over årsskiftet: «Neste» viser begynnelsen av
+ *   neste år (januar), «Forrige» slutten av året før (desember), og T går
+ *   tilbake til i år (#781).
  *
  * Et testmiljø har bare syntetiske medarbeidere uten konto, og dermed uten
  * profilbilde (personal_grunnlag gir bildet bare for aktive medlemmer, #700,
@@ -508,40 +509,48 @@ try {
     return ut.join('; ')
   })
 
-  await epunkt('E9 Neste og Forrige i årsvisningen åpner året på sin første dag, ikke på samme dag et år senere (#781)', async () => {
+  await epunkt('E9 årsvisningen fortsetter over årsskiftet: Neste åpner året i januar, Forrige året før i desember (#781)', async () => {
     gjeldende = admin
     await admin.setViewportSize({ width: 1440, height: 900 })
     await tilKalenderen(admin)
     await visning(admin, 'å')
-    const tittel = () => admin.locator('.kal__tittel').innerText()
-    /** Den første datoen i året og den første som står til høyre for navnekolonnen. */
+    const tittel = async () => (await admin.locator('.kal__tittel').innerText()).split('\n')[0]!
+    /** Årets første og siste dato, og de første og siste som står helt synlig til høyre for navnekolonnen. */
     const sikt = () =>
       admin.evaluate(() => {
         const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
-        const navn = ramme.querySelector<HTMLElement>('tbody .radhode')!.getBoundingClientRect().right
+        const venstre = ramme.querySelector<HTMLElement>('tbody .radhode')!.getBoundingClientRect().right - 1
+        const hoyre = ramme.getBoundingClientRect().right + 1
         const hoder = [...ramme.querySelectorAll<HTMLElement>('[data-dato-hode]')]
-        const forste = hoder.find((h) => h.getBoundingClientRect().left >= navn - 1)
-        return { arsstart: hoder[0]!.dataset.datoHode!, forsteViste: forste?.dataset.datoHode, rullet: ramme.scrollLeft }
+        const synlige = hoder.filter((h) => h.getBoundingClientRect().left >= venstre && h.getBoundingClientRect().right <= hoyre)
+        return {
+          start: hoder[0]!.dataset.datoHode!,
+          slutt: hoder[hoder.length - 1]!.dataset.datoHode!,
+          forste: synlige[0]?.dataset.datoHode,
+          siste: synlige[synlige.length - 1]?.dataset.datoHode,
+        }
       })
     const ut: string[] = []
-    const start = await tittel()
+    const iAr = await tittel()
     for (const [knapp, navn] of [
       ['Neste', 'neste'],
       ['Forrige', 'forrige'],
       ['Forrige', 'forrige-igjen'],
+      ['Neste', 'neste-igjen'],
     ] as const) {
       const for_ = await tittel()
       await admin.getByRole('button', { name: knapp, exact: true }).click()
       await innen(5_000, `${knapp}: nytt år`, async () => (await tittel()) !== for_)
       await vent(500)
       const m = await sikt()
-      krev(m.forsteViste === m.arsstart, `${knapp} til ${await tittel()}: første viste dato ${m.forsteViste}, året begynner ${m.arsstart} (rullet ${m.rullet} px)`)
-      ut.push(`${knapp} → ${(await tittel()).split('\n')[0]}: ${m.forsteViste}`)
+      const [vist, mal] = knapp === 'Neste' ? [m.forste, m.start] : [m.siste, m.slutt]
+      krev(vist === mal, `${knapp} fra ${for_} til ${await tittel()}: ${knapp === 'Neste' ? 'første' : 'siste'} viste dato ${vist}, skulle vært ${mal}`)
+      ut.push(`${knapp} → ${await tittel()}: ${m.forste}–${m.siste}`)
       await bilde(admin, `e9-ar-${navn}`)
     }
     // «I dag» går fortsatt til dagens dato i året.
     await trykkTast(admin, 't')
-    await innen(5_000, 'tilbake til i år', async () => (await tittel()) === start)
+    await innen(5_000, 'tilbake til i år', async () => (await tittel()) === iAr)
     return ut.join('; ')
   })
 

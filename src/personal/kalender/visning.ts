@@ -427,8 +427,9 @@ export const helligdag = (rules: RuleSet, d: IsoDate): string | undefined => hol
 export const erHelg = (state: PlannerState, d: IsoDate, today?: IsoDate): boolean => isWeekend(d) || !!helligdag(rulesForDate(state, d, today), d)
 
 /**
- * Forrige eller neste periode. Dagsnavigasjonen hopper over dager som er skjult. Året åpner på sin første dag
- * (januar, eller arbeidsårets første måned), begge veier, ikke på samme dag et år senere (#781).
+ * Forrige eller neste periode. Dagsnavigasjonen hopper over dager som er skjult. Året fortsetter der man krysser
+ * årsskiftet (#781): neste år åpner på sin første dag (januar, eller arbeidsårets første måned), forrige år på sin
+ * siste (desember), ikke på samme dag et år fram eller tilbake.
  */
 export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d: IsoDate) => boolean, startMnd: number): IsoDate {
   if (visning === 'dag') {
@@ -438,7 +439,8 @@ export function naviger(visning: Visning, d: IsoDate, retning: 1 | -1, vises: (d
   }
   if (visning === 'uke') return addDays(d, 7 * retning)
   if (visning === 'maned') return addMonths(d, retning)
-  return addMonths(workYearRange(d, startMnd).start, 12 * retning)
+  const start = workYearRange(d, startMnd).start
+  return retning === 1 ? addMonths(start, 12) : addDays(start, -1)
 }
 
 // --- Byggeklossene i visningene ------------------------------------------------------------
