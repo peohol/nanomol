@@ -1,22 +1,21 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T06:29:17.027Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T06:34:49.415Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 83 · Reservert: 1 · Publisert: 31 · Blokkert: 3 · Utenfor køen: 1
+Klar: 84 · Venter på godkjenning: 1 · Publisert: 31 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **kandesartan** (kandesartan-0112), frist 2026-12-08T08:48:54.843Z: Seksjonene skrives
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **kandesartan**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
-- **telmisartan**: Kurateringsgrenen ble forkastet uten å bli publisert.
 
 ## Køen
 
@@ -96,13 +95,14 @@ Ingen kurateringer venter.
 | 72 | fluoksetin | de_novo | 352.5 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 3 av 61 elementer har ingen kilde. |
 | 73 | klozapin | de_novo | 352.5 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 3 av 59 elementer har ingen kilde. |
 | 74 | ziprasidon | de_novo | 352.5 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 3 av 59 elementer har ingen kilde. |
-| 75 | nortriptylin | de_novo | 352 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 50 elementer har ingen kilde. |
-| 76 | trimipramin | de_novo | 351.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 59 elementer har ingen kilde. |
-| 77 | kodein | de_novo | 351.2 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 43 elementer har ingen kilde. |
-| 78 | duloksetin | de_novo | 351.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 45 elementer har ingen kilde. |
-| 79 | bupropion | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 52 elementer har ingen kilde. |
-| 80 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
-| 81 | kvetiapin | de_novo | 77.9 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
-| 82 | ketamin | de_novo | 68.8 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
-| 83 | thc | de_novo | 65.9 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
+| 75 | telmisartan | de_novo | 352.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 48 elementer har ingen kilde. |
+| 76 | nortriptylin | de_novo | 352 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 50 elementer har ingen kilde. |
+| 77 | trimipramin | de_novo | 351.7 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 2 av 59 elementer har ingen kilde. |
+| 78 | kodein | de_novo | 351.2 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 43 elementer har ingen kilde. |
+| 79 | duloksetin | de_novo | 351.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 45 elementer har ingen kilde. |
+| 80 | bupropion | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 52 elementer har ingen kilde. |
+| 81 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
+| 82 | kvetiapin | de_novo | 77.9 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
+| 83 | ketamin | de_novo | 68.8 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
+| 84 | thc | de_novo | 65.9 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 

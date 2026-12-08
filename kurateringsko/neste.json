@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T06:29:17.027Z",
+  "oppdatert_kl": "2026-12-08T06:34:49.415Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 83,
-    "reservert": 1,
+    "klar": 84,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 31,
-    "blokkert": 3,
+    "blokkert": 2,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "kandesartan",
-      "oppgave": "kandesartan-0112",
-      "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T08:48:54.843Z",
-      "fase": "Seksjonene skrives"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -155,7 +147,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "kandesartan",
+      "gren": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "metamfetamin",
@@ -176,17 +175,6 @@
           "grunn": "Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.",
           "kl": "2026-10-17T14:52:49.441Z",
           "kilde": "agent"
-        }
-      ]
-    },
-    {
-      "stoff": "telmisartan",
-      "blokkeringer": [
-        {
-          "kode": "gren_forkastet",
-          "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
-          "kl": "2026-12-07T21:30:29.552Z",
-          "kilde": "ko"
         }
       ]
     }

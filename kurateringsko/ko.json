@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T06:29:17.027Z",
+  "oppdatert_kl": "2026-12-08T06:34:49.415Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 112,
   "stoffer": {
@@ -3980,7 +3980,7 @@
     "kandesartan": {
       "stoff": "kandesartan",
       "navn": "Kandesartan",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -3995,20 +3995,7 @@
         "referanser": 7,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "kandesartan-0112",
-        "okt": "kurateringsko/okt/20261208-032854",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T05:01:24.464Z",
-        "fornyet_kl": "2026-12-08T05:48:54.843Z",
-        "frist_kl": "2026-12-08T08:48:54.843Z",
-        "fase": "Seksjonene skrives",
-        "jobbgren": "kuratorjobb/kandesartan-0112",
-        "kurateringsgren": "kuratering/kandesartan-0112",
-        "pr": null,
-        "gren": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -4019,8 +4006,8 @@
         "oppgave": "kandesartan-0112",
         "okt": "kurateringsko/okt/20261208-032854",
         "startet_kl": "2026-12-08T05:01:24.464Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T06:34:49.415Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -4055,9 +4042,33 @@
           "oppgave": "kandesartan-0112",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Seksjonene skrives"
+        },
+        {
+          "kl": "2026-12-08T06:34:49.415Z",
+          "hendelse": "fullfort",
+          "oppgave": "kandesartan-0112",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Kurateringsgrenen 4592f254-2e88-49a0-8bf5-a9b7b500a134, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-08T06:34:49.415Z",
+          "hendelse": "gren_klar",
+          "oppgave": "kandesartan-0112",
+          "melding": "Grenen: klar, revisjon 17, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "4592f254-2e88-49a0-8bf5-a9b7b500a134",
+        "oppgave": "kandesartan-0112",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/kandesartan-0112",
+        "registrert_kl": "2026-12-08T06:34:49.415Z",
+        "status": "klar",
+        "revisjon": 17,
+        "kontrollrunde": 1
+      }
     },
     "karbamazepin": {
       "stoff": "karbamazepin",
@@ -7563,11 +7574,16 @@
     "telmisartan": {
       "stoff": "telmisartan",
       "navn": "Telmisartan",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 352.1,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "2 av 48 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -7579,18 +7595,11 @@
         "elementer_uten_kilde": 2
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "gren_forkastet",
-          "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
-          "kl": "2026-12-07T21:30:29.552Z",
-          "kilde": "ko"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "telmisartan-0101",
@@ -7638,6 +7647,12 @@
           "hendelse": "gren_forkastet",
           "oppgave": "telmisartan-0101",
           "melding": "Kurateringsgrenen ble forkastet."
+        },
+        {
+          "kl": "2026-12-08T06:34:49.415Z",
+          "hendelse": "tilbakestilt",
+          "okt": "kurateringsko/okt/20261208-053600",
+          "melding": "Grenen ble ikke forkastet: telmisartan har to publiserte kurateringsgrener"
         }
       ],
       "appgren": null
@@ -9714,6 +9729,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "fullfort-kandesartan-r2",
         "forny-kandesartan-2",
         "reserver-diltiazem-r3",
         "forny-kandesartan-1",
@@ -9734,42 +9750,43 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "",
-        "sha256": "47cefd34d877713c3b8c6e253bcaa60a5c13d34aad94a2d428f96599a8f1ac15",
+        "id": "fullfort-kandesartan-r2",
+        "sha256": "250b968d717153a32b3705ab842e0cc43df16e5ef55f4902aaa68e84a0b12a69",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": null,
-          "foresporsel_sha256": "47cefd34d877713c3b8c6e253bcaa60a5c13d34aad94a2d428f96599a8f1ac15",
-          "handling": null,
-          "utfall": "avvist",
-          "melding": "Forespørselen kan ikke brukes: versjon må være 1. Feltet stoff hører ikke til handlingen fullfort. fullfort krever feltet oppgave.",
-          "behandlet_kl": "2026-12-08T06:26:47.425Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48002254070"
+          "foresporsel_id": "fullfort-kandesartan-r2",
+          "foresporsel_sha256": "250b968d717153a32b3705ab842e0cc43df16e5ef55f4902aaa68e84a0b12a69",
+          "handling": "fullfort",
+          "utfall": "ok",
+          "melding": "kandesartan er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-08T06:34:49.415Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48003352828"
         }
       },
       "besvart_commit": "c34aa8690cab71cc23c4416b0e6766925db52ce7",
-      "sist_brukt_kl": "2026-12-08T06:26:47.425Z"
+      "sist_brukt_kl": "2026-12-08T06:34:49.415Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
+        "tilbakestill-telmisartan-r2",
         "reserver-diltiazem-r3"
       ],
       "siste": {
-        "id": "",
-        "sha256": "eb2ae598b18b6e1a94773c16cea5a3c7f3f39ac622a9a1d3b57743dd75ab80bb",
+        "id": "tilbakestill-telmisartan-r2",
+        "sha256": "7d0f6a606112215deac445ee147c8bf1158f814a5627c29a7154c04f43dd9c55",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": null,
-          "foresporsel_sha256": "eb2ae598b18b6e1a94773c16cea5a3c7f3f39ac622a9a1d3b57743dd75ab80bb",
-          "handling": null,
-          "utfall": "avvist",
-          "melding": "Forespørselen kan ikke brukes: versjon må være 1. tilbakestill krever feltet grunn.",
-          "behandlet_kl": "2026-12-08T06:29:17.027Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48002578150"
+          "foresporsel_id": "tilbakestill-telmisartan-r2",
+          "foresporsel_sha256": "7d0f6a606112215deac445ee147c8bf1158f814a5627c29a7154c04f43dd9c55",
+          "handling": "tilbakestill",
+          "utfall": "ok",
+          "melding": "telmisartan er tilbakestilt.",
+          "behandlet_kl": "2026-12-08T06:34:49.415Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48003352828"
         }
       },
       "besvart_commit": "557f2f6877a7d0f560ae91e232df3c4b7c90a987",
-      "sist_brukt_kl": "2026-12-08T06:29:17.027Z"
+      "sist_brukt_kl": "2026-12-08T06:34:49.415Z"
     }
   }
 }
