@@ -31,7 +31,8 @@ async function main(maate: string) {
   if (maate === 'prosess') execFileSync('psql', ['-X', '-c', `select '${MARKOR}'`, `postgresql://${MARKOR}@127.0.0.1:1/x`], { stdio: ['ignore', 'pipe', 'pipe'] })
   if (maate === 'ufanget') setTimeout(() => { throw new Error(MARKOR) }, 10)
   if (maate === 'avvist') void Promise.reject(new Error(MARKOR))
-  if (maate === 'assert') ok(false, `${MARKOR}\n    at ${MARKOR} (/tmp/${MARKOR}.ts:1:1)`)
+  // Linjen i meldingen ser ut som et kall, med et navn og en sti som passer mønsteret for kodesteder.
+  if (maate === 'assert') ok(false, `${MARKOR}\n    at HEMMELIG_INNHOLD (/tmp/HEMMELIG_INNHOLD.ts:1:1)`)
   await new Promise((ok) => setTimeout(ok, 200))
 }
 

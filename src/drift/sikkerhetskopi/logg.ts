@@ -64,23 +64,38 @@ export function feiltekst(feil: unknown): string {
 const KODELINJE = /^\s+at (?:async )?(?:([\w$.<>[\] ]{1,80}) \()?((?:node:[\w/]+|\/[\w./@+-]+\.[cm]?[jt]s)):(\d+):\d+\)?$/
 
 /**
+ * Stakken etter meldingen. Meldingen står først i `stack` og kan ha linjer som
+ * ligner kall; finnes den ikke der, er stakken laget på en annen måte, og
+ * ingenting brukes.
+ */
+function kallene(feil: unknown): string {
+  if (!(feil instanceof Error) || typeof feil.stack !== 'string') return ''
+  const melding = String(feil.message ?? '')
+  if (!melding) return feil.stack.slice(feil.stack.indexOf('\n') + 1 || feil.stack.length)
+  const i = feil.stack.indexOf(melding)
+  return i < 0 ? '' : feil.stack.slice(i + melding.length)
+}
+
+/**
  * Hvor i koden en uventet feil oppsto: de øverste kallene i stakken som
  * `funksjon@fil:linje`, med stien fra `node_modules`, `src` eller `scripts`.
- * Bare kodeplasseringer er med, aldri meldingen, så det kan stå i den
+ * Bare kodeplasseringer etter meldingen er med, aldri meldingen, så det kan stå i den
  * offentlige loggen og sier hvor en feil som `AssertionError` kom fra.
  */
 export function kodested(feil: unknown, antall = 4): string {
-  const stakk = feil instanceof Error && typeof feil.stack === 'string' ? feil.stack : ''
-  return stakk
+  const kall = kallene(feil)
     .split('\n')
     .map((l) => KODELINJE.exec(l))
     .filter((m): m is RegExpExecArray => !!m)
-    .slice(0, antall)
     .map(([, funksjon, fil, linje]) => {
       const kort = fil!.startsWith('node:') ? fil! : (/(?:.*\/node_modules\/|.*?\/(?=(?:src|scripts)\/))(.+)$/.exec(fil!)?.[1] ?? fil!.split('/').pop()!)
       return `${funksjon ? `${funksjon.trim()}@` : ''}${kort}:${linje}`
     })
-    .join(' < ')
+  const ovre = kall.slice(0, antall)
+  // Er de øverste bare i biblioteker eller Node, står også det første kallet fra vår egen kode.
+  const egen = /@?(?:src|scripts)\//
+  const forste = ovre.some((k) => egen.test(k)) ? undefined : kall.find((k) => egen.test(k))
+  return [...ovre, ...(forste ? ['…', forste] : [])].join(' < ')
 }
 
 /** Skriver feilen trygt (eller hele, uten den trygge loggen) og avslutter med feilkode. */

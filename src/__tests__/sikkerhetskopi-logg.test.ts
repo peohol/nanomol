@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { feiltekst } from '../drift/sikkerhetskopi/logg'
+import { feiltekst, kodested } from '../drift/sikkerhetskopi/logg'
 import { Endret, OffentligStopp, Stopp, databasefeil } from '../drift/sikkerhetskopi/feil'
 import { S3Feil } from '../drift/sikkerhetskopi/s3'
 
@@ -38,7 +38,7 @@ describe('den trygge loggen', () => {
     const r = kjor(maate)
     expect(r.status).toBe(1)
     for (const t of [r.logg, r.sammendrag]) {
-      expect(t).not.toMatch(/MARKØR|bruker-4711|HEMMELIG-INNHOLD/)
+      expect(t).not.toMatch(/MARKØR|bruker-4711|HEMMELIG[-_]INNHOLD/)
       expect(t).toContain('TRYGG-OPPSUMMERING')
       expect(t).toContain('Sikkerhetskopien stoppet i trinnet «prøvetrinnet»')
     }
@@ -52,9 +52,33 @@ describe('den trygge loggen', () => {
     const r = kjor('assert')
     expect(r.sammendrag).toMatch(/: AssertionError ERR_ASSERTION\. Kodested: main@src\/__tests__\/hjelp\/tryggLogg\.ts:\d+/)
     expect(r.sammendrag).toContain('Detaljene står ikke i den offentlige loggen.')
+    expect(r.sammendrag).not.toContain('HEMMELIG_INNHOLD')
     // En stopp jobben selv har laget, har ikke noe kodested.
     expect(kjor('stopp').sammendrag).not.toContain('Kodested')
   }, 60_000)
+
+  it('tar aldri med linjer fra meldingen som ligner kall', () => {
+    const lur = 'melding\n    at HEMMELIG_INNHOLD (/tmp/HEMMELIG_INNHOLD.ts:1:1)'
+    expect(kodested(new Error(lur))).not.toContain('HEMMELIG_INNHOLD')
+    expect(kodested(new Error(lur))).toMatch(/sikkerhetskopi-logg\.test\.ts:\d+/)
+    // Står ikke meldingen i stakken, brukes ingenting.
+    const endret = new Error('x')
+    endret.stack = `Error: noe annet\n    at HEMMELIG_INNHOLD (/tmp/HEMMELIG_INNHOLD.ts:1:1)`
+    expect(kodested(endret)).toBe('')
+    expect(kodested('ikke en feil')).toBe('')
+  })
+
+  it('tar med det første kallet fra vår egen kode når de øverste er i biblioteker', () => {
+    const feil = new Error('x')
+    feil.stack = [
+      'Error: x',
+      ...[1, 2, 3, 4, 5].map((n) => `    at f${n} (node:internal/deps/undici/undici:${n}:1)`),
+      '    at async bekreftKopi (/vercel/nanomol/src/drift/sikkerhetskopi/lager.ts:205:7)',
+    ].join('\n')
+    expect(kodested(feil)).toBe(
+      'f1@node:internal/deps/undici/undici:1 < f2@node:internal/deps/undici/undici:2 < f3@node:internal/deps/undici/undici:3 < f4@node:internal/deps/undici/undici:4 < … < bekreftKopi@src/drift/sikkerhetskopi/lager.ts:205',
+    )
+  })
 
   it('skriver meldingen i en offentlig stopp, og bare den', () => {
     const r = kjor('offentlig')
