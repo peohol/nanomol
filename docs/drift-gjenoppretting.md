@@ -4,9 +4,10 @@ Rutinen for sikkerhetskopi av databasen etter Peders valg 15.11.2026 (D7a):
 egne, krypterte kopier på gratisplanen (`docs/s4-pilotplan.md` §3.2 valg b).
 Denne fila beskriver verktøyet (tiltak 2), prøven av det og kopiene i drift
 (tiltak 3, issue #615, se «Kopiene i drift»). Lageret er Backblaze B2 i EU.
-Peder er nøkkeleier og har godkjent behandlingen på GitHubs maskiner
-(28.11.2026, [sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)).
-Kopieringen av produksjonen står **av** til nøklene er laget og lagt inn.
+Peder er nøkkeleier. Kopien lages på en midlertidig maskin hos Vercel i
+Stockholm, ikke på GitHubs maskiner
+([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)).
+Kopieringen av produksjonen står **av** til Peder har sagt ja til det.
 
 ## Mål
 
@@ -194,14 +195,30 @@ Jobben `.github/workflows/sikkerhetskopi.yml` tar kopien hver natt klokka
 `src/drift/sikkerhetskopi/` (`natt.ts`, `lager.ts`, `deler.ts`) og kommandoen
 `npm run sikkerhetskopi -- natt`. Innstillingene står samlet i `drift.ts`.
 
-**Av, og prosjektet er på pause.** `PRODUKSJONSKOPI_PA` i `drift.ts` står av.
-Da gjør nattjobben bare kontrollen av nøkkelen og lageret (`kontroll`, under)
-og rører ikke produksjonen, også om noen starter den med modus `kopi`. Peder
-satte kopiprosjektet på pause 30.11.2026 (#615, PR #654, #656). Før det
-gjenopptas, vurderes kopiene samlet på nytt
-([s4-pilotplan.md](s4-pilotplan.md) §3.4, oppfølgingsplanen punkt 4), og det
-gjenopptas bare når Peder ber om det. Kopieringen slås først på i en egen PR
-etter det.
+**Hvor kopien lages.** Ikke på GitHubs maskin: GitHub gir ingen
+databehandleravtale på en personlig konto ([databehandlere.md](databehandlere.md)
+§2.6). GitHub-jobben leser bare versjonene i produksjonen og bygger
+referansen (en ren Supabase uten data, i Docker), og ber så appens endepunkt
+`/api/sikkerhetskopi` lage en midlertidig maskin hos Vercel i Stockholm
+(Vercel Sandbox, `arn1`, `stockholm.ts`). Maskinen henter koden fra den samme
+commiten, installerer `age` og `pg_dump` i produksjonens hovedversjon
+(`scripts/sikkerhetskopi-stockholm.sh`) og kjører `natt` der, med referansen
+og hemmelighetene fra jobben i filer (hemmelighetsfila slettes når den er
+lest). GitHub-jobben viser den trygge loggen derfra og blir rød hvis kopien
+feiler. Endepunktet slipper bare inn nattjobben på `main` i miljøet `backup`
+(OIDC-token for kjøringen), og en kjøring ser og stopper bare sin egen
+maskin. Maskinen har ingen varig lagring og slettes når kopien er ferdig;
+stoppes den av tidsfristen på 85 minutter, forsvinner disken med den.
+`natt` tar aldri en kopi av produksjonen utenfor maskinen. Modus `stockholm`
+(for hånd i Actions) prøver maskinen uten produksjonsdata: oppsettet og
+kontrollen av lageret derfra.
+
+**Av.** `PRODUKSJONSKOPI_PA` i `drift.ts` står av. Da gjør nattjobben bare
+kontrollen av nøkkelen og lageret (`kontroll`, under) og rører ikke
+produksjonen, også om noen starter den med modus `kopi`. Prosjektet var på
+pause 30.11.–7.12.2026 og ble gjenopptatt av Peder, som valgte maskinen i
+Stockholm 8.12.2026; kopieringen slås på i en egen PR når maskinen er prøvd
+(modus `stockholm`).
 
 ### Bare det som er endret
 
@@ -235,7 +252,7 @@ egne tabeller med primærnøkkel i **biter** på databasens side
 
 Referansen lages på nytt hver natt: en ren Supabase med nøyaktig de samme
 versjonene av Postgres, Auth og Storage som produksjonen, startet på GitHubs
-maskin (`referanse.ts`).
+maskin (`referanse.ts`) og sendt til maskinen i Stockholm. Den har ingen data.
 
 ### Lageret
 
@@ -397,8 +414,10 @@ deretter bare de nye bitene.
 
 Bare koden på `main` kjører med hemmelighetene: miljøet `backup` er
 begrenset til `main`, jobben kjører bare på `main`, og aldri for en PR.
-Actions og Postgres-bildet er låst til faste versjoner, og bare én kjøring
-går om gangen.
+Actions er låst til faste versjoner, og bare én kjøring går om gangen. På
+maskinen i Stockholm kommer `age` og `pg_dump` fra Ubuntus og PostgreSQLs
+signerte pakkearkiv (PostgreSQLs nøkkel kontrolleres mot fingeravtrykket), og
+Vercels bilde oppdateres hver natt.
 
 | Hemmelighet i `backup` | Hva |
 | --- | --- |

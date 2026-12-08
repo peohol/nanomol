@@ -6,7 +6,11 @@ Den gjelder hele plattformen, og den er også bekreftelsen som
 personalkalenderen venter på før trinn B
 ([personal-pilot.md](personal-pilot.md) §2.4, nr. 10).
 
-**Status 7.12.2026:** kartlagt og vurdert av Claude. Oversikten, regelen
+**Status 7.12.2026:** kartlagt og vurdert av Claude. Backblaze og stedet
+sikkerhetskopien lages (§2.2, §2.6 og §2.7) ble lagt til samme kveld, da
+kopiprosjektet ble gjenopptatt, og Peder valgte maskinen hos Vercel i
+Stockholm 8.12.2026 ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md),
+beslutning 4). Oversikten, regelen
 for agentene, den utvidede overføringsvurderingen og varslene i Firefox er
 **bekreftet av Peder** som behandlingsansvarlig (§5). Ingen avtaler er inngått, ingen
 abonnementer er endret, og ingen kostnader er påløpt.
@@ -20,13 +24,13 @@ Ingen avtaledokumenter eller reelle personopplysninger ligger i repoet.
 | Leverandør | Behandler personopplysninger for Nanomol? | Avtalen | Peders del |
 | --- | --- | --- | --- |
 | Supabase | Ja: database, innlogging, filer, serverfunksjoner | **Gjelder** | Ingenting |
-| Vercel | Ja: leverer appen, regner ut vaktforslagene | **Gjelder** (Pro-planen) | Ingenting, men ikke gå ned til Hobby (§6) |
+| Vercel | Ja: leverer appen, regner ut vaktforslagene, og lager sikkerhetskopien (når den slås på) | **Gjelder** (Pro-planen) | Ingenting, men ikke gå ned til Hobby (§6) |
 | Resend | Ja: sender engangskodene | **Gjelder** | Ingenting |
 | Push-tjenestene i nettleserne | Bare krypterte, nøytrale varsler | Mottakere, ikke databehandlere; ingen avtale trengs | Varsler i Firefox er slått av (§2.4, §5) |
 | Anthropic (Claude, KI-agentene) | **Nei**, når regelen i §3 følges | Trengs ikke | Regelen i §3 vedtatt |
 | OpenAI (ChatGPT, Codex) | Nei: ser bare det offentlige repoet | Trengs ikke | Ingenting |
-| GitHub | Nei: kode og nattjobber som bare teller | Trengs ikke | Ingenting |
-| Backblaze | Nei: kopiene er aldri slått på (pauset) | Ikke aktuelt nå | Ingenting |
+| GitHub | Nei: kode og nattjobber som bare teller; sikkerhetskopien lages ikke der | Trengs ikke | Ingenting |
+| Backblaze | Ja, når kopiene slås på: lagrer dem bare kryptert | **Gjelder** | Ingenting |
 
 **Peder sa ja 7.12.2026** (§5) til oversikten, til at KI-agentene ikke
 skal behandle reelle personopplysninger fra produksjonen, til den utvidede
@@ -79,8 +83,15 @@ varsler ikke tilbys i Firefox. Ingenting skal signeres og ingenting koster noe.
   17.3.2026, gjeldende fra 31.3.2026). Ingen egen signatur.
 - **Overføring:** EUs standardavtaler (DPA vedlegg 3), og Vercel er
   sertifisert under EU–US Data Privacy Framework (DPF).
-- **Vurdering:** gjelder og dekker behandlingen, så lenge kontoen har
-  Pro-planen.
+- **Sikkerhetskopien:** når kopiene slås på, lages de hver natt på en
+  midlertidig maskin hos Vercel (Vercel Sandbox) i Stockholm (`arn1`), som
+  krypterer kopien før noe forlater den og slettes etterpå
+  ([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)). Maskinene
+  er en ordinær Vercel-tjeneste (tilgjengelig siden februar 2026, i alle
+  regionene fra september 2026), og DPA-en gjelder dem som resten av
+  tjenestene. Bruken faktureres per minutt (anslag 10–15 kr i måneden).
+- **Vurdering:** gjelder og dekker behandlingen, også sikkerhetskopien, så
+  lenge kontoen har Pro-planen.
 
 ### 2.3 Resend
 
@@ -161,17 +172,37 @@ varsler ikke tilbys i Firefox. Ingenting skal signeres og ingenting koster noe.
   databasen og skriver bare antall og status i loggene; kuratorjobben logger
   inn med en teknisk, syntetisk konto. Den planlagte slettingen for
   personalkalenderen er laget på samme måte ([personal-oppbevaring.md](personal-oppbevaring.md) §3.2).
+- **Sikkerhetskopien:** nattjobben styrer kopien, men ser ingen data. Den
+  bygger referansen (en ren Supabase uten data), ber appen lage maskinen i
+  Stockholm (§2.2), sender nøklene til lageret med og viser den trygge loggen
+  (tall, tider og filnavn).
 - **Vurdering:** GitHub behandler ingen personopplysninger fra appen, og
   trenger ingen avtale. Repoet står på en personlig konto, og der tilbyr
-  GitHub ingen DPA. Skal en jobb hente ut innhold, for eksempel
-  sikkerhetskopiene ([#615](https://github.com/peohol/nanomol/issues/615),
-  pauset), må avtalen være på plass først ([s4-pilotplan.md](s4-pilotplan.md)
-  §3.4, punkt 4).
+  GitHub ingen DPA: den gjelder bare GitHub Team, Enterprise og Copilot
+  ([GitHub](https://github.com/customer-terms)). Skal en jobb i GitHub hente
+  ut innhold, må avtalen være på plass først ([s4-pilotplan.md](s4-pilotplan.md)
+  §3.4, punkt 4); derfor lages sikkerhetskopien hos Vercel.
 
-### 2.7 Andre
+### 2.7 Backblaze
 
-- **Backblaze:** lageret for sikkerhetskopiene. Kopiene er aldri slått på, og
-  det ligger ingen produksjonsdata der. Prosjektet er pauset.
+- **Hva:** lageret for sikkerhetskopiene, B2 i EU (`eu-central-003`,
+  Amsterdam). Lageret får bare kopier som er kryptert med `age` på maskinen i
+  Stockholm, med en nøkkel bare nøkkeleieren har. Backblaze kan ikke lese dem.
+  Kopiene er ikke slått på ennå, og det ligger ingen produksjonsdata der.
+- **Avtalen:** Backblazes DPA (oppdatert 20.9.2022) er et tillegg til
+  vilkårene og bindende for alle kunder uten egen signatur. For en kunde som
+  er en organisasjon, er Backblaze databehandler, og EUs standardavtaler,
+  modul 2, gjelder; ved aksept av vilkårene og DPA-en regnes de som godtatt.
+  Kontoen brukes for plattformen Peder er behandlingsansvarlig for, ikke
+  privat.
+- **Overføring:** dataene lagres i Amsterdam. Tilgang fra USA for drift og
+  støtte skjer etter standardavtalene, og Backblaze er sertifisert under
+  EU–US Data Privacy Framework ([Backblaze](https://www.backblaze.com/company/policy/gdpr)).
+- **Vurdering:** gjelder og dekker behandlingen. Kopiene er kryptert før de
+  kommer dit, så risikoen ved lagringen er liten.
+
+### 2.8 Andre
+
 - **Datakildene** (FEST, Farmakologiportalen, CYPinfo og PubChem): Nanomol
   henter fra dem og sender ingen personopplysninger.
 
@@ -219,6 +250,7 @@ virkningen. Brytes den, vurderes teknisk avskjæring på nytt.
 
   | Leverandør | Land | Grunnlag |
   | --- | --- | --- |
+  | Backblaze, Inc. (bare krypterte kopier) | USA | DPF (art. 45), og standardavtalene i tillegg |
   | Supabase Pte. Ltd. og Supabase, Inc. | Singapore og USA | EUs standardavtaler (art. 46), med Supabases egen overføringsvurdering |
   | Vercel Inc. | USA | DPF (art. 45), og standardavtalene i tillegg |
   | Resend | USA | DPF (art. 45), og standardavtalene i tillegg |
@@ -270,7 +302,8 @@ Ingenting skal signeres, ingen abonnement endres og ingenting koster noe.
 - Vercel-kontoen går ned til Hobby-planen (da gjelder ikke DPA-en), eller en
   leverandør endrer vilkårene vesentlig.
 - En ny leverandør eller tjeneste skal behandle personopplysninger, også en
-  ny jobb i GitHub som henter ut innhold, eller sikkerhetskopiene.
+  ny jobb i GitHub som henter ut innhold, eller sikkerhetskopiene skal lages
+  et annet sted enn hos Vercel i Stockholm.
 - Agentene skal behandle reelle personopplysninger (da kreves et kommersielt
   abonnement med DPA først).
 - Varsler med innhold, eller arbeidsgiverstyrt bruk der en virksomhet blir
@@ -284,5 +317,11 @@ Ingenting skal signeres, ingen abonnement endres og ingenting koster noe.
 - Vercel: [Data Processing Addendum](https://vercel.com/legal/dpa) §1, §13.3 og
   vedlegg 3, [DPF-sertifiseringen](https://vercel.com/kb/guide/is-vercel-certified-under-dpf)
 - Resend: [Data Processing Addendum](https://resend.com/legal/dpa) §6.1, §11 og §12
+- Backblaze: [Data Processing Addendum](https://www.backblaze.com/company/dpa.html)
+  (modul 2 for organisasjoner), [personvernerklæringen for EØS](https://www.backblaze.com/company/policy/gdpr)
+  (DPF), lest 7.12.2026
+- GitHub: [kundeavtalene](https://github.com/customer-terms) (hvilke abonnementer DPA-en gjelder), lest 7.12.2026
+- Vercel Sandbox: [regionene](https://vercel.com/docs/sandbox/concepts/regions) og
+  [prisene](https://vercel.com/docs/sandbox/pricing), lest 7.12.2026
 - Anthropic: [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) §C,
   [behandlingsansvarlig eller databehandler](https://privacy.claude.com/en/articles/9267385-does-anthropic-act-as-a-data-processor-or-controller)

@@ -86,6 +86,16 @@ export function githubkrav(krav: Record<string, unknown>, arbeidsflyt: string): 
  * avvises uten nettverkskall.
  */
 export const githubkjoring: Githubsjekk = async (token, arbeidsflyt) => {
+  const krav = await githubtoken(token)
+  return krav ? githubkrav(krav, arbeidsflyt) : null
+}
+
+/**
+ * Kravene i et OIDC-token fra GitHub Actions, kontrollert mot GitHubs nøkler
+ * (utsteder og publikum), eller `null` når tokenet er fra en annen utsteder.
+ * Hvem det gjelder, avgjøres av `githubkrav`.
+ */
+export async function githubtoken(token: string): Promise<Record<string, unknown> | null> {
   let utsteder: unknown
   try {
     utsteder = decodeJwt(token).iss
@@ -94,7 +104,21 @@ export const githubkjoring: Githubsjekk = async (token, arbeidsflyt) => {
   }
   if (utsteder !== GITHUB_OIDC.utsteder) return null
   const { payload } = await jwtVerify(token, githubNokler, { issuer: GITHUB_OIDC.utsteder, audience: GITHUB_OIDC.publikum })
-  return githubkrav(payload, arbeidsflyt)
+  return payload
+}
+
+type Hent = (adresse: string, valg?: RequestInit) => Promise<Response>
+
+/** Et OIDC-token fra GitHub Actions for kjøringen (til `hvem` og `githubtoken`), eller `null` utenfor Actions (eller uten `id-token: write`). */
+export async function oidcToken(miljo: Miljo, hent: Hent = fetch): Promise<string | null> {
+  const url = miljo.ACTIONS_ID_TOKEN_REQUEST_URL
+  const token = miljo.ACTIONS_ID_TOKEN_REQUEST_TOKEN
+  if (!url || !token) return null
+  const svar = await hent(`${url}&audience=${GITHUB_OIDC.publikum}`, { headers: { Authorization: `Bearer ${token}` } })
+  if (!svar.ok) throw new Error(`GitHub ga ikke noe OIDC-token (${svar.status}).`)
+  const verdi = ((await svar.json()) as { value?: unknown }).value
+  if (typeof verdi !== 'string' || !verdi) throw new Error('GitHub ga et tomt OIDC-token.')
+  return verdi
 }
 
 /** Arbeidsflyten (eller arbeidsflytene) i GitHub Actions som kan kalle endepunktet, og kontrollen av tokenet. */
