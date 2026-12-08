@@ -21,6 +21,9 @@ export const IKONFARGER = {
   blood: 'blod',
   under: 'under',
   info: 'info',
+  /** Oransje og rosa: to farger til, så ikoner som står sammen, kan få hver sin hovedfarge. */
+  signal: 'signal',
+  rosa: 'rosa',
   glass: 'glass',
   paper: 'papir',
   'i-ink': 'ikon-blekk',
@@ -342,7 +345,7 @@ const REGISTER = {
   interp: {
     vb: 24,
     parts: [
-      R(5, 4.5, 14, 16.5, 2.5, 'f1', 'accent'),
+      R(5, 4.5, 14, 16.5, 2.5, 'f1', 'rosa'),
       R(9, 2.5, 6, 4, 1.2, 'f2', 'accent2'),
       P('M8.6 12.8l2.2 2.2 4.4-4.6', 'l', null, 'pop'),
       P('M9 18h6', 'l'),
@@ -363,9 +366,9 @@ const REGISTER = {
     parts: [
       R(2.5, 6, 19, 12.5, 2.5, 'f1', 'glass'),
       R(5.5, 9, 2.6, 2.4, 0.6, 'f2', 'glass'),
-      R(10.7, 9, 2.6, 2.4, 0.6, 'f2', 'accent', 'pop'),
+      R(10.7, 9, 2.6, 2.4, 0.6, 'f2', 'signal', 'pop'),
       R(15.9, 9, 2.6, 2.4, 0.6, 'f2', 'glass'),
-      P('M8 15h8', 'l', 'accent'),
+      P('M8 15h8', 'l', 'signal'),
     ],
   },
   sun: { vb: 24, parts: [C(12, 12, 4.4, 'f1', 'warn'), ...rays] },
@@ -393,15 +396,15 @@ const REGISTER = {
     vb: 24,
     parts: [P('M3 8.5h6M2 12h7M3 15.5h6', 'l', 'i-ink', 'draw'), C(15.5, 12, 4.5, 'f1', 'accent', 'glidR')],
   },
-  user: { vb: 24, parts: [C(12, 8.5, 4, 'f1', 'accent'), P('M4.5 20.5a7.5 7.5 0 0 1 15 0z', 'f2', 'accent')] },
+  user: { vb: 24, parts: [C(12, 8.5, 4, 'f1', 'rosa'), P('M4.5 20.5a7.5 7.5 0 0 1 15 0z', 'f2', 'rosa')] },
   /** Stillingen: et navneskilt med et lite portrett og to linjer. */
   stilling: {
     vb: 24,
     parts: [
-      R(3, 6, 18, 13, 2.5, 'f1', 'accent'),
-      P('M9.5 6V4.5h5V6', 'l', 'accent'),
-      C(8.5, 11.5, 2, 'f2', 'accent', 'pop'),
-      P('M5.8 16.2a2.7 2.7 0 0 1 5.4 0z', 'f2', 'accent'),
+      R(3, 6, 18, 13, 2.5, 'f1', 'info'),
+      P('M9.5 6V4.5h5V6', 'l', 'info'),
+      C(8.5, 11.5, 2, 'f2', 'info', 'pop'),
+      P('M5.8 16.2a2.7 2.7 0 0 1 5.4 0z', 'f2', 'info'),
       P('M13.5 11h4.5M13.5 14.5h3', 'l', 'i-ink'),
     ],
   },
@@ -418,7 +421,7 @@ const REGISTER = {
     vb: 24,
     ga: 'spinback',
     parts: [
-      C(12, 12, 3, 'f2', 'accent'),
+      C(12, 12, 3, 'f2', 'ok'),
       P('M4.6 13.5A7.6 7.6 0 1 0 6.6 6.6L4 9.2', 'l', 'i-ink'),
       P('M4 4.8v4.4h4.4', 'l', 'i-ink'),
     ],
@@ -433,9 +436,9 @@ const REGISTER = {
   gears: {
     vb: 48,
     parts: [
-      P(gear(19, 20, 14, 10.5, 8), 'f1', 'accent', 'spin45'),
+      P(gear(19, 20, 14, 10.5, 8), 'f1', 'accent2', 'spin45'),
       C(19, 20, 4, 'f2', 'paper'),
-      P(gear(34.5, 34, 9.5, 7, 6), 'f2', 'accent2', 'spinm60'),
+      P(gear(34.5, 34, 9.5, 7, 6), 'f2', 'accent', 'spinm60'),
       C(34.5, 34, 2.6, 'f1', 'paper'),
     ],
   },
@@ -446,8 +449,8 @@ const REGISTER = {
     ga: 'shake',
     parts: [
       ...paaSkraa(45, [
-        R(10.5, 8, 3, 14.5, 1.5, 'o1', 'accent'),
-        P('M10.3 1.33V5.5h3.4V1.33A4.5 4.5 0 1 1 10.3 1.33z', 'o1', 'accent'),
+        R(10.5, 8, 3, 14.5, 1.5, 'o1', 'info'),
+        P('M10.3 1.33V5.5h3.4V1.33A4.5 4.5 0 1 1 10.3 1.33z', 'o1', 'info'),
       ]),
       ...paaSkraa(-45, [R(10.6, 5, 2.8, 17, 1.4, 'o1', 'warn'), R(7.5, 1.5, 9, 4, 1, 'o2', 'accent2')]),
     ],
@@ -509,7 +512,7 @@ const REGISTER = {
   refs: {
     vb: 48,
     parts: [
-      G([R(7, 31, 34, 10, 2.5, 'f1', 'accent2'), P('M12 36h10', 'l')]),
+      G([R(7, 31, 34, 10, 2.5, 'f1', 'danger'), P('M12 36h10', 'l')]),
       G([R(10, 20.5, 30, 10, 2.5, 'f1', 'info'), P('M15 25.5h8', 'l')]),
       G([R(6, 10, 32, 10, 2.5, 'f1', 'warn'), P('M11 15h9', 'l')], 'drop'),
     ],
@@ -1122,7 +1125,7 @@ const REGISTER = {
       G([P('M12 10v6.5M9.2 13.8 12 16.6l2.8-2.8', 'l', 'i-ink')], 'drop'),
     ],
   },
-  done: { vb: 24, parts: [C(12, 12, 9, 'f1', 'accent'), P('M8 12.3l2.6 2.6L16 9.5', 'l', null, 'pop')] },
+  done: { vb: 24, parts: [C(12, 12, 9, 'f1', 'ok'), P('M8 12.3l2.6 2.6L16 9.5', 'l', null, 'pop')] },
   lock: {
     vb: 24,
     parts: [
@@ -1227,7 +1230,7 @@ const REGISTER = {
     vb: 24,
     ga: 'shake',
     parts: [
-      P('M3.5 17.5l1-4L13 5a2.1 2.1 0 0 1 3 3l-8.5 8.5z', 'f1', 'warn'),
+      P('M3.5 17.5l1-4L13 5a2.1 2.1 0 0 1 3 3l-8.5 8.5z', 'f1', 'signal'),
       P('M11.6 6.9l2.6 2.6', 'l'),
       C(17.5, 17.5, 4.5, 'f2', 'accent'),
       P('M17.5 15.3v4.4M15.3 17.5h4.4', 'l', null, 'pop'),
@@ -1307,10 +1310,10 @@ const REGISTER = {
   diskusjon: {
     vb: 24,
     parts: [
-      P('M9.5 8.5h9A2.5 2.5 0 0 1 21 11v5a2.5 2.5 0 0 1-2.5 2.5H18v2.5l-3.5-2.5h-5A2.5 2.5 0 0 1 7 16v-5a2.5 2.5 0 0 1 2.5-2.5z', 'f1', 'accent'),
+      P('M9.5 8.5h9A2.5 2.5 0 0 1 21 11v5a2.5 2.5 0 0 1-2.5 2.5H18v2.5l-3.5-2.5h-5A2.5 2.5 0 0 1 7 16v-5a2.5 2.5 0 0 1 2.5-2.5z', 'f1', 'info'),
       G(
         [
-          P('M5.5 3.5h8A2.5 2.5 0 0 1 16 6v2.5H9.5A2.5 2.5 0 0 0 7 11v2.2l-2 1.6V12.9A2.5 2.5 0 0 1 3 10.5V6a2.5 2.5 0 0 1 2.5-2.5z', 'f2', 'info'),
+          P('M5.5 3.5h8A2.5 2.5 0 0 1 16 6v2.5H9.5A2.5 2.5 0 0 0 7 11v2.2l-2 1.6V12.9A2.5 2.5 0 0 1 3 10.5V6a2.5 2.5 0 0 1 2.5-2.5z', 'f2', 'accent'),
         ],
         'pop',
       ),
@@ -1387,7 +1390,7 @@ const REGISTER = {
       C(18.3, 9.3, 2.7, 'o1', 'accent2'),
       P('M1 17.6a4.7 4.7 0 0 1 9.4 0z', 'o1', 'accent2'),
       P('M13.6 17.6a4.7 4.7 0 0 1 9.4 0z', 'o1', 'accent2'),
-      G([C(12, 8, 3.5, 'o2', 'accent'), P('M5.7 19.5a6.3 6.3 0 0 1 12.6 0z', 'o2', 'accent')], 'pop'),
+      G([C(12, 8, 3.5, 'o2', 'accent2'), P('M5.7 19.5a6.3 6.3 0 0 1 12.6 0z', 'o2', 'accent2')], 'pop'),
     ],
   },
   // Chatten: én rund snakkeboble med tekstlinjer, så den ikke forveksles med
@@ -1398,7 +1401,7 @@ const REGISTER = {
       P(
         'M12 3.8c-4.7 0-8.5 3.2-8.5 7.2 0 1.7.7 3.3 1.9 4.5L4.3 20l4.6-1.6c1 .3 2 .4 3.1.4 4.7 0 8.5-3.2 8.5-7.2S16.7 3.8 12 3.8z',
         'f1',
-        'accent',
+        'ok',
       ),
       G([P('M8.5 9.8h7M8.5 12.8h4.5', 'l', 'i-ink')], 'pop'),
     ],
@@ -1407,8 +1410,8 @@ const REGISTER = {
   fag: {
     vb: 24,
     parts: [
-      P('M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5z', 'f1', 'accent'),
-      P('M12 6.5c2-1.5 5-2 8.5-1.5v13c-3.5-.5-6.5 0-8.5 1.5z', 'f2', 'accent'),
+      P('M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5z', 'f1', 'info'),
+      P('M12 6.5c2-1.5 5-2 8.5-1.5v13c-3.5-.5-6.5 0-8.5 1.5z', 'f2', 'info'),
       P('M12 6.5v13', 'l', 'i-ink'),
       G([P('M6 9.5h3M6 12.5h3M15 9.5h3M15 12.5h3', 'l', 'i-ink')], 'pop'),
     ],
@@ -1417,7 +1420,7 @@ const REGISTER = {
   kalender: {
     vb: 24,
     parts: [
-      R(3.5, 5, 17, 15.5, 2.5, 'f1', 'accent'),
+      R(3.5, 5, 17, 15.5, 2.5, 'f1', 'danger'),
       P('M3.5 9.5h17', 'l', 'i-ink'),
       P('M8 3v4M16 3v4', 'l', 'i-ink'),
       G([R(13.5, 12.5, 4, 4, 1, 'f2', 'warn')], 'pop'),
@@ -1425,6 +1428,16 @@ const REGISTER = {
   },
   // --- Stoffregisteret og kategoriene (se over REGISTER) ---
   // Et register med faner i kanten.
+  // OUSFAR Personal: aktivitetene i fagmiljøet (#701), et kalenderblad med en
+  // stjerne. Står her fordi forsidepanelet for aktivitetene også bruker det.
+  aktiviteter: {
+    vb: 24,
+    parts: [
+      R(3.5, 5, 17, 15.5, 2.5, 'f1', 'glass'),
+      P('M3.5 9.5h17M8 3v4M16 3v4', 'l', 'i-ink'),
+      G([P('M12 11.2l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z', 'f1', 'signal')], 'pop'),
+    ],
+  },
   stoffregister: {
     vb: 24,
     parts: [

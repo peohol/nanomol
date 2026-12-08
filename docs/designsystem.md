@@ -116,7 +116,12 @@ Atlas. Det er data, så et nytt ikon er en ny oppføring der.
   navn.
 - **Farger:** hver del av tegningen har en rolle (fyll, linje, prikk) og en
   semantisk farge. Utseendet står i `src/styles/ikon.css`, så ikonene følger
-  temaet.
+  temaet. Ikoner som står ved siden av hverandre, i samme meny, fanerad eller
+  liste, har hver sin hovedfarge, fargen på den første fargede flaten (Peder
+  8.12.2026, #796); grå flater teller ikke. Fargene er `aksent`, `aksent-2`,
+  `info`, `toksisk`, `referanse`, `alvorlig`, `blod`, `signal` og `rosa`.
+  `src/__tests__/ikonfarger.test.ts` sjekker gruppene, og en ny gruppe skal inn
+  der.
 - **Bevegelse:** ikonet spiller en kort animasjon én gang når nærmeste
   `[data-ih]` får peker eller fokus, og første gang det kommer i bildet.
   Ingenting spilles når «Reduser bevegelse» står på. Valget (ja, nei eller

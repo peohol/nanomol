@@ -37,9 +37,9 @@ export const REGISTRERTE_MODULER = {
   /** OUSFAR Personal: dagen i den publiserte planen, øverst (docs/personal.md §8.8, P5). */
   personal_dagen: { tittel: 'Dagen i dag', ikon: 'kalender', standard: true, funksjon: 'personal', plass: 'topp', innhold: Dagenidag },
   /** OUSFAR Personal: egne kommende vakter og oppgaver (A-NY-10, P5). */
-  personal_mine_vakter: { tittel: 'Mine vakter', ikon: 'kalender', standard: true, funksjon: 'personal', innhold: Minevakterpanel },
+  personal_mine_vakter: { tittel: 'Mine vakter', ikon: 'user', standard: true, funksjon: 'personal', innhold: Minevakterpanel },
   /** OUSFAR Personal: de felles aktivitetene i dag, og ett valgfritt panel per standardkategori (#701, A-AKT-06). */
-  personal_aktiviteter: aktivitetspanel('Dagens aktiviteter', 'kalender'),
+  personal_aktiviteter: aktivitetspanel('Dagens aktiviteter', 'aktiviteter'),
   personal_aktiviteter_mote: aktivitetspanel('Dagens møter', 'kaffe', 'mote'),
   personal_aktiviteter_sosialt: aktivitetspanel('Dagens sosiale aktiviteter', 'heart', 'sosialt'),
   personal_aktiviteter_paaminnelse: aktivitetspanel('Dagens påminnelser', 'bell', 'paaminnelse'),

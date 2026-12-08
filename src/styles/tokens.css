@@ -284,9 +284,12 @@
   --system-hormon: #8f9548;
   --system-ioner: #4fa3c7;
 
-  /* Ikonfarger */
+  /* Ikonfarger. Ikoner som står ved siden av hverandre, har ulik hovedfarge
+     (docs/designsystem.md, «Ikoner»); `--rosa` er bare for ikonene, og
+     `--signal` over brukes også av dem. */
   --blod: #c22e45;
   --info: #4c7fc4;
+  --rosa: #c4588a;
   --glass: #9fb4ba;
   --papir: #fffdf8;
   --ikon-blekk: #1f1b15; /* frie linjer: akser, piler */
@@ -395,6 +398,7 @@
 
   --blod: #f2708a;
   --info: #8cb5ee;
+  --rosa: #ee9cc4;
   --glass: #9fb0c2;
   --papir: #dde4ec;
   --ikon-blekk: #e6ecf2;

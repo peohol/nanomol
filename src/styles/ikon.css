@@ -60,6 +60,8 @@
 .ikon [data-farge='blod'] { --ikon-farge: var(--blod); }
 .ikon [data-farge='under'] { --ikon-farge: var(--under); }
 .ikon [data-farge='info'] { --ikon-farge: var(--info); }
+.ikon [data-farge='signal'] { --ikon-farge: var(--signal); }
+.ikon [data-farge='rosa'] { --ikon-farge: var(--rosa); }
 .ikon [data-farge='glass'] { --ikon-farge: var(--glass); }
 .ikon [data-farge='papir'] { --ikon-farge: var(--papir); }
 .ikon [data-farge='ikon-blekk'] { --ikon-farge: var(--ikon-blekk); }

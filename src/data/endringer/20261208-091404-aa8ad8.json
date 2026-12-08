@@ -1,0 +1,16 @@
+{
+  "id": "20261208-091404-aa8ad8",
+  "semver": "patch",
+  "opprettet": "2026-12-08T09:14:04Z",
+  "sammendrag": "Ikonene har flere farger, så de skiller seg fra hverandre",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Ikonene som står sammen i hovedmenyen, kontomenyen, administrasjonen, kalenderfanene og på forsiden, har nå hver sin farge, i stedet for nesten bare turkis. To nye ikonfarger, rosa og oransje, gjør plass til flere.",
+    "Fanene i kalenderen viser ikonene i farger også når fanen ikke er valgt.",
+    "«Autoerstatt» i administrasjonen har fått et tastaturikon, og forsidepanelene «Mine vakter» og «Dagens aktiviteter» har fått egne ikoner, så de ikke deler ikon med andre valg."
+  ],
+  "utenVarsel": true
+}
