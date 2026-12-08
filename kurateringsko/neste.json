@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T00:32:18.336Z",
+  "oppdatert_kl": "2026-12-08T00:33:04.427Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 85,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 28,
-    "blokkert": 3,
+    "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "amlodipin",
-      "oppgave": "amlodipin-0104",
-      "okt": "kurateringsko/okt/20261207-205300",
-      "frist_kl": "2026-12-08T03:32:18.336Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -163,6 +155,17 @@
   ],
   "blokkert": [
     {
+      "stoff": "amlodipin",
+      "blokkeringer": [
+        {
+          "kode": "agent",
+          "grunn": "Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart.",
+          "kl": "2026-12-08T00:33:04.427Z",
+          "kilde": "agent"
+        }
+      ]
+    },
+    {
       "stoff": "metamfetamin",
       "blokkeringer": [
         {
@@ -196,7 +199,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-08T00:32:18.336Z",
+          "kl": "2026-12-08T00:33:04.427Z",
           "kilde": "system"
         }
       ]

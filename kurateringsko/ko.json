@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T00:32:18.336Z",
+  "oppdatert_kl": "2026-12-08T00:33:04.427Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "teller": 104,
   "stoffer": {
@@ -173,7 +173,7 @@
     "amlodipin": {
       "stoff": "amlodipin",
       "navn": "Amlodipin",
-      "status": "reservert",
+      "status": "blokkert",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -188,13 +188,14 @@
         "referanser": 8,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
+      "reservasjon": null,
+      "forsok": 0,
+      "tidligst_kl": null,
+      "gjenoppta": {
         "oppgave": "amlodipin-0104",
         "okt": "kurateringsko/okt/20261207-205300",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T00:32:18.336Z",
-        "fornyet_kl": "2026-12-08T00:32:18.336Z",
-        "frist_kl": "2026-12-08T03:32:18.336Z",
+        "avbrutt_kl": "2026-12-08T00:33:04.427Z",
+        "grunn": "Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart.",
         "fase": null,
         "jobbgren": "kuratorjobb/amlodipin-0102",
         "kurateringsgren": "kuratering/amlodipin-0104",
@@ -202,29 +203,22 @@
         "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
         "kunnskapsgrense": "2026-12-07"
       },
-      "forsok": 1,
-      "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "amlodipin-0102",
-        "okt": "kurateringsko/okt/20261207-205300",
-        "avbrutt_kl": "2026-12-08T00:14:58.215Z",
-        "grunn": "Grenen er tilbake hos kuratoren.",
-        "fase": null,
-        "jobbgren": "kuratorjobb/amlodipin-0102",
-        "kurateringsgren": null,
-        "pr": null,
-        "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
-        "kunnskapsgrense": "2026-12-07"
-      },
       "pr": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "agent",
+          "grunn": "Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart.",
+          "kl": "2026-12-08T00:33:04.427Z",
+          "kilde": "agent"
+        }
+      ],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "amlodipin-0104",
         "okt": "kurateringsko/okt/20261207-205300",
         "startet_kl": "2026-12-08T00:32:18.336Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T00:33:04.427Z",
+        "utfall": "blokkert"
       },
       "aktiv": true,
       "historikk": [
@@ -317,6 +311,13 @@
           "oppgave": "amlodipin-0104",
           "okt": "kurateringsko/okt/20261207-205300",
           "melding": "Forsøk 1, de_novo, fortsetter amlodipin-0102."
+        },
+        {
+          "kl": "2026-12-08T00:33:04.427Z",
+          "hendelse": "blokkert",
+          "oppgave": "amlodipin-0104",
+          "okt": "kurateringsko/okt/20261207-205300",
+          "melding": "Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart."
         }
       ],
       "appgren": null
@@ -7190,7 +7191,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.",
-          "kl": "2026-12-08T00:32:18.336Z",
+          "kl": "2026-12-08T00:33:04.427Z",
           "kilde": "system"
         }
       ],
@@ -9276,6 +9277,7 @@
     },
     "kurateringsko/okt/20261207-205300": {
       "ider": [
+        "blokkert-15",
         "reserver-14",
         "blokkert-13",
         "fullfort-11",
@@ -9291,66 +9293,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-14",
-        "sha256": "42f3141cc00e33f2f87a6360ae340ac18a8754df7f7ee44f587f81394e5b8c09",
+        "id": "blokkert-15",
+        "sha256": "9c3e2164751b184b243bbe404ac2f17df3c3b90ce889b66f60800e942d93482f",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-14",
-          "foresporsel_sha256": "42f3141cc00e33f2f87a6360ae340ac18a8754df7f7ee44f587f81394e5b8c09",
-          "handling": "reserver",
+          "foresporsel_id": "blokkert-15",
+          "foresporsel_sha256": "9c3e2164751b184b243bbe404ac2f17df3c3b90ce889b66f60800e942d93482f",
+          "handling": "blokkert",
           "utfall": "ok",
-          "melding": "amlodipin er reservert til 2026-12-08T03:32:18.336Z.",
-          "behandlet_kl": "2026-12-08T00:32:18.336Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47954578511",
-          "oppgave": {
-            "oppgave": "amlodipin-0104",
-            "stoff": "amlodipin",
-            "navn": "Amlodipin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T03:32:18.336Z",
-            "jobbgren": "kuratorjobb/amlodipin-0102",
-            "kurateringsgren": "kuratering/amlodipin-0104",
-            "pr": null,
-            "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
-            "gjenoppta": {
-              "oppgave": "amlodipin-0102",
-              "okt": "kurateringsko/okt/20261207-205300",
-              "avbrutt_kl": "2026-12-08T00:14:58.215Z",
-              "grunn": "Grenen er tilbake hos kuratoren.",
-              "fase": null,
-              "jobbgren": "kuratorjobb/amlodipin-0102",
-              "kurateringsgren": null,
-              "pr": null,
-              "gren": "0425318a-7f10-4f66-9ad9-3b72212e5649",
-              "kunnskapsgrense": "2026-12-07"
-            },
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 8,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 1395.6,
-              "grunner": [
-                "Fortsetter den avbrutte kurateringen amlodipin-0102.",
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
-            }
-          }
+          "melding": "amlodipin er blokkert til et menneske har sett på det.",
+          "behandlet_kl": "2026-12-08T00:33:04.427Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47954693466"
         }
       },
       "besvart_commit": "faca1788508a3c2fade69f1116b2e0e77f01de39",
-      "sist_brukt_kl": "2026-12-08T00:32:18.336Z"
+      "sist_brukt_kl": "2026-12-08T00:33:04.427Z"
     }
   }
 }

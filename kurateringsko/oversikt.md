@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T00:32:18.336Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T00:33:04.427Z. Stoffene sist lest fra databasen 2026-12-07T08:36:40.979Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 85 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 28 · Blokkert: 3 · Utenfor køen: 1
+Klar: 85 · Venter på godkjenning: 1 · Publisert: 28 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **amlodipin** (amlodipin-0104), frist 2026-12-08T03:32:18.336Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
@@ -14,6 +14,7 @@ Klar: 85 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 28 · Blokke
 
 ## Blokkert
 
+- **amlodipin**: Nytt noekkeltallsfelt krever avgjoerelse fra fagansvarlig; valgkort lagt fram 07.12.2026, ikke besvart.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 - **telmisartan**: Kurateringsgrenen ble forkastet uten å bli publisert. Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, godkjent); den må avsluttes først.
