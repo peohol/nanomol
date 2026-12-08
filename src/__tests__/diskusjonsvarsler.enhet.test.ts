@@ -11,7 +11,7 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { VARSELFORMAL } from '../enhetsvarsler/formal'
-import { navneliste } from '../varsler/modell'
+import { navneliste } from '@delt/oppramsing'
 import { avsluttMedlemskap, byggPersongalleri, leggInnTestdata, opprettMedlem, type Person, type Persongalleri, type Testdata } from './hjelp/persongalleri'
 import { nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
 import { nyttAbonnement } from './hjelp/webpush'

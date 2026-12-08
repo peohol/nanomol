@@ -93,7 +93,7 @@ $$;
 revoke all on function intern.varselnavn(uuid[]) from public, anon, authenticated, service_role;
 
 -- «Ada», «Ada og Bo», «Ada, Bo og Cy», «Ada, Bo og 2 andre»: som `navneliste`
--- i `src/varsler/modell.ts` (en test holder dem like).
+-- i `@delt/oppramsing` (en test holder dem like).
 create function intern.navneliste(navn text[])
 returns text
 language sql

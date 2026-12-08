@@ -269,7 +269,7 @@ for mottakere som har formålet på og minst én enhet.
 - **Innholdet.** Tittelen er «Nanomol», teksten «Ada har kommentert en
   diskusjon du følger.» med navnene på dem som har kommentert siden
   mottakeren sist leste tråden, den siste først («Ada og Bo», «Ada, Bo og
-  Cy», «Ada, Bo og 2 andre»; `intern.navneliste`, lik `navneliste` i appen).
+  Cy», «Ada, Bo og 2 andre»; `intern.navneliste`, lik `navneliste` i `@delt/oppramsing`).
   Navnet er fornavnet, fullt navn når to i lista har samme fornavn, og
   brukernavnet når navnet mangler (`intern.varselnavn`). Aldri
   kommentarteksten, trådens overskrift eller siden.
