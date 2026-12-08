@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T10:25:38.095Z",
+  "oppdatert_kl": "2026-12-08T10:30:09.975Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 80,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 34,
-    "blokkert": 2,
+    "blokkert": 3,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "lerkanidipin",
-      "oppgave": "lerkanidipin-0118",
-      "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T13:25:38.095Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -161,6 +153,17 @@
     }
   ],
   "blokkert": [
+    {
+      "stoff": "lerkanidipin",
+      "blokkeringer": [
+        {
+          "kode": "agent",
+          "grunn": "Venter pa fagansvarliges avgjorelse om et nokkelfelt",
+          "kl": "2026-12-08T10:30:09.975Z",
+          "kilde": "agent"
+        }
+      ]
+    },
     {
       "stoff": "metamfetamin",
       "blokkeringer": [

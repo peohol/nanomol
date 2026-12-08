@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T10:25:38.095Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T10:30:09.975Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 80 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 34 · Blokkert: 2 · Utenfor køen: 1
+Klar: 80 · Venter på godkjenning: 1 · Publisert: 34 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **lerkanidipin** (lerkanidipin-0118), frist 2026-12-08T13:25:38.095Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
@@ -14,6 +14,7 @@ Klar: 80 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 34 · Blokke
 
 ## Blokkert
 
+- **lerkanidipin**: Venter pa fagansvarliges avgjorelse om et nokkelfelt
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
