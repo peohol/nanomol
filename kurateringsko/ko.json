@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T15:20:03.621Z",
+  "oppdatert_kl": "2026-12-08T16:41:29.524Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 122,
   "stoffer": {
@@ -6376,11 +6376,18 @@
     "metoprolol": {
       "stoff": "metoprolol",
       "navn": "Metoprolol",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1395.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen metoprolol-0121.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 21 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -6392,9 +6399,20 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "metoprolol-0121",
+        "okt": "kurateringsko/okt/20261208-032854",
+        "avbrutt_kl": "2026-12-08T16:41:29.524Z",
+        "grunn": "Revisjon 20 er godkjent av kontrolløren; grenen kan publiseres.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/metoprolol-0119",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "31930286-2ea2-45fb-8686-a44190823681",
+        "kunnskapsgrense": "2026-12-08"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -6516,20 +6534,21 @@
           "hendelse": "gren_klar",
           "oppgave": "metoprolol-0121",
           "melding": "Grenen: klar, revisjon 19, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-08T16:41:29.524Z",
+          "hendelse": "gren_godkjent",
+          "oppgave": "metoprolol-0121",
+          "melding": "Grenen: godkjent, revisjon 20, kontrollrunde 5."
+        },
+        {
+          "kl": "2026-12-08T16:41:29.524Z",
+          "hendelse": "retting",
+          "oppgave": "metoprolol-0121",
+          "melding": "Revisjon 20 er godkjent av kontrolløren; grenen kan publiseres."
         }
       ],
-      "appgren": {
-        "id": "31930286-2ea2-45fb-8686-a44190823681",
-        "oppgave": "metoprolol-0121",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-08",
-        "jobbgren": "kuratorjobb/metoprolol-0119",
-        "registrert_kl": "2026-12-08T14:35:54.698Z",
-        "status": "klar",
-        "revisjon": 19,
-        "kontrollrunde": 4
-      }
+      "appgren": null
     },
     "metylfenidat": {
       "stoff": "metylfenidat",
@@ -6701,11 +6720,18 @@
     "nifedipin": {
       "stoff": "nifedipin",
       "navn": "Nifedipin",
-      "status": "venter_godkjenning",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1395.6,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen nifedipin-0120.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 21 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -6717,9 +6743,20 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": null,
+      "gjenoppta": {
+        "oppgave": "nifedipin-0120",
+        "okt": "kurateringsko/okt/20261208-032854",
+        "avbrutt_kl": "2026-12-08T16:41:29.524Z",
+        "grunn": "Grenen er tilbake hos kuratoren.",
+        "fase": null,
+        "jobbgren": "kuratorjobb/nifedipin-0120",
+        "kurateringsgren": null,
+        "pr": null,
+        "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
+        "kunnskapsgrense": "2026-12-08"
+      },
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -6789,20 +6826,21 @@
           "hendelse": "gren_klar",
           "oppgave": "nifedipin-0120",
           "melding": "Grenen: klar, revisjon 21, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T16:41:29.524Z",
+          "hendelse": "gren_retting",
+          "oppgave": "nifedipin-0120",
+          "melding": "Grenen: retting, revisjon 25, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-08T16:41:29.524Z",
+          "hendelse": "retting",
+          "oppgave": "nifedipin-0120",
+          "melding": "Grenen er tilbake hos kuratoren."
         }
       ],
-      "appgren": {
-        "id": "24173e05-899c-4d4d-9f25-78251fd06fcf",
-        "oppgave": "nifedipin-0120",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-08",
-        "jobbgren": "kuratorjobb/nifedipin-0120",
-        "registrert_kl": "2026-12-08T14:17:46.524Z",
-        "status": "klar",
-        "revisjon": 21,
-        "kontrollrunde": 2
-      }
+      "appgren": null
     },
     "nitrazepam": {
       "stoff": "nitrazepam",
@@ -8571,9 +8609,9 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T15:18:34.064Z",
-        "fornyet_kl": "2026-12-08T15:20:03.621Z",
-        "frist_kl": "2026-12-08T18:20:03.621Z",
-        "fase": "Grenen apnet",
+        "fornyet_kl": "2026-12-08T16:41:29.524Z",
+        "frist_kl": "2026-12-08T19:41:29.524Z",
+        "fase": "Dokumentene skrives",
         "jobbgren": "kuratorjobb/valsartan-0122",
         "kurateringsgren": "kuratering/valsartan-0122",
         "pr": null,
@@ -8619,6 +8657,13 @@
           "oppgave": "valsartan-0122",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Grenen apnet"
+        },
+        {
+          "kl": "2026-12-08T16:41:29.524Z",
+          "hendelse": "fornyet",
+          "oppgave": "valsartan-0122",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Dokumentene skrives"
         }
       ],
       "appgren": null
@@ -10200,6 +10245,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-val-2",
         "forny-val-1",
         "reserver-3",
         "fullfort-met-2",
@@ -10248,28 +10294,27 @@
         "reserver-diltiazem-r2",
         "fullfort-irbesartan-1",
         "forny-3",
-        "forny-2",
-        "forny-1"
+        "forny-2"
       ],
       "siste": {
-        "id": "forny-val-1",
-        "sha256": "b1d591ba47e69d76b23e8ad5da98a914b46118d00b015a736f455a2b0f398fb2",
+        "id": "forny-val-2",
+        "sha256": "58cf4ee42b2c007c7445b7e4f8d4fec963eed1f6188a6c0185a7997a9e85c52e",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-val-1",
-          "foresporsel_sha256": "b1d591ba47e69d76b23e8ad5da98a914b46118d00b015a736f455a2b0f398fb2",
+          "foresporsel_id": "forny-val-2",
+          "foresporsel_sha256": "58cf4ee42b2c007c7445b7e4f8d4fec963eed1f6188a6c0185a7997a9e85c52e",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av valsartan varer til 2026-12-08T18:20:03.621Z.",
-          "behandlet_kl": "2026-12-08T15:20:03.621Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48092175560",
+          "melding": "Reservasjonen av valsartan varer til 2026-12-08T19:41:29.524Z.",
+          "behandlet_kl": "2026-12-08T16:41:29.524Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48109002165",
           "oppgave": {
             "oppgave": "valsartan-0122",
             "stoff": "valsartan",
             "navn": "Valsartan",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T18:20:03.621Z",
+            "frist_kl": "2026-12-08T19:41:29.524Z",
             "jobbgren": "kuratorjobb/valsartan-0122",
             "kurateringsgren": "kuratering/valsartan-0122",
             "pr": null,
@@ -10293,7 +10338,7 @@
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T15:20:03.621Z"
+      "sist_brukt_kl": "2026-12-08T16:41:29.524Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [

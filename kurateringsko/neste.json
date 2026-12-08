@@ -1,11 +1,11 @@
 {
-  "oppdatert_kl": "2026-12-08T15:20:03.621Z",
+  "oppdatert_kl": "2026-12-08T16:41:29.524Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 77,
+    "klar": 79,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 2,
+    "venter_godkjenning": 0,
     "sammenslatt": 0,
     "publisert": 35,
     "blokkert": 3,
@@ -16,12 +16,40 @@
       "stoff": "valsartan",
       "oppgave": "valsartan-0122",
       "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T18:20:03.621Z",
-      "fase": "Grenen apnet"
+      "frist_kl": "2026-12-08T19:41:29.524Z",
+      "fase": "Dokumentene skrives"
     }
   ],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "metoprolol",
+      "modus": "de_novo",
+      "poeng": 1395.6,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen metoprolol-0121.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "nifedipin",
+      "modus": "de_novo",
+      "poeng": 1395.6,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen nifedipin-0120.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "verapamil",
       "modus": "de_novo",
@@ -123,48 +151,9 @@
         "3 av 13 redaksjonelle seksjoner er tomme."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "flufenazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 33 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
-    {
-      "stoff": "promazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 33 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [
-    {
-      "stoff": "metoprolol",
-      "gren": "31930286-2ea2-45fb-8686-a44190823681",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    },
-    {
-      "stoff": "nifedipin",
-      "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    }
-  ],
+  "til_gjennomgang": [],
   "blokkert": [
     {
       "stoff": "lerkanidipin",
