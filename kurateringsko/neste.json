@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-08T03:31:42.823Z",
+  "oppdatert_kl": "2026-12-08T03:38:16.229Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
     "klar": 82,
@@ -16,8 +16,8 @@
       "stoff": "irbesartan",
       "oppgave": "irbesartan-0108",
       "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T06:31:42.823Z",
-      "fase": null
+      "frist_kl": "2026-12-08T06:38:16.229Z",
+      "fase": "Grenen åpnet"
     }
   ],
   "holdes_tilbake": null,
