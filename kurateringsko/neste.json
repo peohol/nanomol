@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T04:55:14.120Z",
+  "oppdatert_kl": "2026-12-08T04:56:21.229Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 82,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 2,
+    "venter_godkjenning": 3,
     "sammenslatt": 0,
     "publisert": 29,
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "furosemid",
-      "oppgave": "furosemid-0110",
-      "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T07:55:14.120Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -157,6 +149,12 @@
     {
       "stoff": "diltiazem",
       "gren": "94544cd3-fd83-428b-a092-c2f90ca8e177",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    },
+    {
+      "stoff": "furosemid",
+      "gren": "63ec227a-d9fa-4f26-93e2-45c1ee70488f",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
     },
