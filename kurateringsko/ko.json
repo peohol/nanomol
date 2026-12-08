@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T10:53:24.175Z",
+  "oppdatert_kl": "2026-12-08T11:10:19.334Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 119,
   "stoffer": {
@@ -6021,6 +6021,12 @@
           "hendelse": "gren_klar",
           "oppgave": "losartan-0117",
           "melding": "Grenen: klar, revisjon 12, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-08T11:10:19.334Z",
+          "hendelse": "gren_klar",
+          "oppgave": "losartan-0117",
+          "melding": "Grenen: klar, revisjon 16, kontrollrunde 2."
         }
       ],
       "appgren": {
@@ -6032,8 +6038,8 @@
         "jobbgren": "kuratorjobb/losartan-0117",
         "registrert_kl": "2026-12-08T10:23:05.489Z",
         "status": "klar",
-        "revisjon": 12,
-        "kontrollrunde": 1
+        "revisjon": 16,
+        "kontrollrunde": 2
       }
     },
     "lurasidon": {
@@ -10004,6 +10010,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "reserver-los-1110",
         "forny-met-1052",
         "forny-met-1032",
         "reserver-1031",
@@ -10045,17 +10052,17 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-met-1052",
-        "sha256": "6917ed3396fa958d03fbb88fbdf08957cc22c1712b384566e7adbbb4668d554a",
+        "id": "reserver-los-1110",
+        "sha256": "d0251ec09d3257dc0b4967534d29baf4532956b049a6a31f4ca2d4c318f74c65",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-met-1052",
-          "foresporsel_sha256": "6917ed3396fa958d03fbb88fbdf08957cc22c1712b384566e7adbbb4668d554a",
-          "handling": "forny",
+          "foresporsel_id": "reserver-los-1110",
+          "foresporsel_sha256": "d0251ec09d3257dc0b4967534d29baf4532956b049a6a31f4ca2d4c318f74c65",
+          "handling": "reserver",
           "utfall": "ok",
-          "melding": "Reservasjonen av metoprolol varer til 2026-12-08T13:53:24.175Z.",
-          "behandlet_kl": "2026-12-08T10:53:24.175Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48044195967",
+          "melding": "Økten har allerede reservert metoprolol; fortsett med den.",
+          "behandlet_kl": "2026-12-08T11:10:19.334Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48047027683",
           "oppgave": {
             "oppgave": "metoprolol-0119",
             "stoff": "metoprolol",
@@ -10086,7 +10093,7 @@
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T10:53:24.175Z"
+      "sist_brukt_kl": "2026-12-08T11:10:19.334Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
