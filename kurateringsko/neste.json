@@ -1,11 +1,11 @@
 {
-  "oppdatert_kl": "2026-12-08T13:31:29.399Z",
+  "oppdatert_kl": "2026-12-08T13:59:53.476Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 78,
+    "klar": 79,
     "reservert": 1,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 1,
+    "venter_godkjenning": 0,
     "sammenslatt": 0,
     "publisert": 35,
     "blokkert": 3,
@@ -16,12 +16,26 @@
       "stoff": "nifedipin",
       "oppgave": "nifedipin-0120",
       "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T16:31:29.399Z",
-      "fase": "Kortene skrevet; skriver bivirkninger og forgiftning"
+      "frist_kl": "2026-12-08T16:59:53.476Z",
+      "fase": "Alle kortene skrevet; skriver dokumentene"
     }
   ],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "metoprolol",
+      "modus": "de_novo",
+      "poeng": 1395.6,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen metoprolol-0119.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 21 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "valsartan",
       "modus": "de_novo",
@@ -136,29 +150,9 @@
         "3 av 13 redaksjonelle seksjoner er tomme."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "flufenazin",
-      "modus": "de_novo",
-      "poeng": 366.9,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 33 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [
-    {
-      "stoff": "metoprolol",
-      "gren": "31930286-2ea2-45fb-8686-a44190823681",
-      "grenstatus": "klar",
-      "status": "venter_godkjenning"
-    }
-  ],
+  "til_gjennomgang": [],
   "blokkert": [
     {
       "stoff": "lerkanidipin",
