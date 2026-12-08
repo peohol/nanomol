@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T12:30:36.393Z",
+  "oppdatert_kl": "2026-12-08T12:31:56.263Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 120,
   "stoffer": {
@@ -6677,13 +6677,13 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T12:30:36.393Z",
-        "fornyet_kl": "2026-12-08T12:30:36.393Z",
-        "frist_kl": "2026-12-08T15:30:36.393Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-08T12:31:56.263Z",
+        "frist_kl": "2026-12-08T15:31:56.263Z",
+        "fase": "Grenen åpnet; henter preparatomtalene",
         "jobbgren": "kuratorjobb/nifedipin-0120",
         "kurateringsgren": "kuratering/nifedipin-0120",
         "pr": null,
-        "gren": null,
+        "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -6712,6 +6712,19 @@
           "oppgave": "nifedipin-0120",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-08T12:31:56.263Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "nifedipin-0120",
+          "melding": "Fant kurateringsgrenen 24173e05-899c-4d4d-9f25-78251fd06fcf."
+        },
+        {
+          "kl": "2026-12-08T12:31:56.263Z",
+          "hendelse": "fornyet",
+          "oppgave": "nifedipin-0120",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Grenen åpnet; henter preparatomtalene"
         }
       ],
       "appgren": null
@@ -10079,6 +10092,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-nif-1231",
         "reserver-1229",
         "fullfort-met-1228",
         "forny-met-1240",
@@ -10126,28 +10140,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1229",
-        "sha256": "b0833c790c9d169e022cda9cfc3828b1bcd34689ae6b19c0c4a90c61b28e8ae7",
+        "id": "forny-nif-1231",
+        "sha256": "afa9719b7b064c20658f8ab2a03d5b502482494a1c01285be36898a2dd88a4f2",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1229",
-          "foresporsel_sha256": "b0833c790c9d169e022cda9cfc3828b1bcd34689ae6b19c0c4a90c61b28e8ae7",
-          "handling": "reserver",
+          "foresporsel_id": "forny-nif-1231",
+          "foresporsel_sha256": "afa9719b7b064c20658f8ab2a03d5b502482494a1c01285be36898a2dd88a4f2",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "nifedipin er reservert til 2026-12-08T15:30:36.393Z.",
-          "behandlet_kl": "2026-12-08T12:30:36.393Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48060291842",
+          "melding": "Reservasjonen av nifedipin varer til 2026-12-08T15:31:56.263Z.",
+          "behandlet_kl": "2026-12-08T12:31:56.263Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48060522723",
           "oppgave": {
             "oppgave": "nifedipin-0120",
             "stoff": "nifedipin",
             "navn": "Nifedipin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T15:30:36.393Z",
+            "frist_kl": "2026-12-08T15:31:56.263Z",
             "jobbgren": "kuratorjobb/nifedipin-0120",
             "kurateringsgren": "kuratering/nifedipin-0120",
             "pr": null,
-            "gren": null,
+            "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -10160,20 +10174,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 395.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T12:30:36.393Z"
+      "sist_brukt_kl": "2026-12-08T12:31:56.263Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
