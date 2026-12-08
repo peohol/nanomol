@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T11:10:19.334Z",
+  "oppdatert_kl": "2026-12-08T11:28:10.908Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 119,
   "stoffer": {
@@ -6027,6 +6027,12 @@
           "hendelse": "gren_klar",
           "oppgave": "losartan-0117",
           "melding": "Grenen: klar, revisjon 16, kontrollrunde 2."
+        },
+        {
+          "kl": "2026-12-08T11:28:10.908Z",
+          "hendelse": "gren_klar",
+          "oppgave": "losartan-0117",
+          "melding": "Grenen: klar, revisjon 17, kontrollrunde 3."
         }
       ],
       "appgren": {
@@ -6038,8 +6044,8 @@
         "jobbgren": "kuratorjobb/losartan-0117",
         "registrert_kl": "2026-12-08T10:23:05.489Z",
         "status": "klar",
-        "revisjon": 16,
-        "kontrollrunde": 2
+        "revisjon": 17,
+        "kontrollrunde": 3
       }
     },
     "lurasidon": {
@@ -6379,9 +6385,9 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T10:31:14.026Z",
-        "fornyet_kl": "2026-12-08T10:53:24.175Z",
-        "frist_kl": "2026-12-08T13:53:24.175Z",
-        "fase": "Blindprotokollen lagret",
+        "fornyet_kl": "2026-12-08T11:28:10.908Z",
+        "frist_kl": "2026-12-08T14:28:10.908Z",
+        "fase": "Bivirkningstabellene lest",
         "jobbgren": "kuratorjobb/metoprolol-0119",
         "kurateringsgren": "kuratering/metoprolol-0119",
         "pr": null,
@@ -6434,6 +6440,13 @@
           "oppgave": "metoprolol-0119",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Blindprotokollen lagret"
+        },
+        {
+          "kl": "2026-12-08T11:28:10.908Z",
+          "hendelse": "fornyet",
+          "oppgave": "metoprolol-0119",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Bivirkningstabellene lest"
         }
       ],
       "appgren": null
@@ -10010,6 +10023,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-met-1130",
         "reserver-los-1110",
         "forny-met-1052",
         "forny-met-1032",
@@ -10052,24 +10066,24 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-los-1110",
-        "sha256": "d0251ec09d3257dc0b4967534d29baf4532956b049a6a31f4ca2d4c318f74c65",
+        "id": "forny-met-1130",
+        "sha256": "3a1756c82f075f7f56682b6409fdd34248b2551170298993a7f8cb80eb73f4bd",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-los-1110",
-          "foresporsel_sha256": "d0251ec09d3257dc0b4967534d29baf4532956b049a6a31f4ca2d4c318f74c65",
-          "handling": "reserver",
+          "foresporsel_id": "forny-met-1130",
+          "foresporsel_sha256": "3a1756c82f075f7f56682b6409fdd34248b2551170298993a7f8cb80eb73f4bd",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "Økten har allerede reservert metoprolol; fortsett med den.",
-          "behandlet_kl": "2026-12-08T11:10:19.334Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48047027683",
+          "melding": "Reservasjonen av metoprolol varer til 2026-12-08T14:28:10.908Z.",
+          "behandlet_kl": "2026-12-08T11:28:10.908Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48050000054",
           "oppgave": {
             "oppgave": "metoprolol-0119",
             "stoff": "metoprolol",
             "navn": "Metoprolol",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T13:53:24.175Z",
+            "frist_kl": "2026-12-08T14:28:10.908Z",
             "jobbgren": "kuratorjobb/metoprolol-0119",
             "kurateringsgren": "kuratering/metoprolol-0119",
             "pr": null,
@@ -10093,7 +10107,7 @@
         }
       },
       "besvart_commit": "8ca7ff4083ce3b8fb6f1d1e1fc808837e87c1c77",
-      "sist_brukt_kl": "2026-12-08T11:10:19.334Z"
+      "sist_brukt_kl": "2026-12-08T11:28:10.908Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
