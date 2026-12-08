@@ -6,6 +6,7 @@ import { useBevart } from '../oppdatering/Bevaring'
 import { Button } from './Button'
 import { FORSTE_FORING, Loggskuff } from './Loggskuff'
 import { Modallag } from './Modallag'
+import { Ventefelt } from './venting/Ventefelt'
 
 /**
  * Endringsloggen, som et modalt lag over appen (se `Modallag`).
@@ -159,9 +160,7 @@ export function Endringslogg({
       ) : (
         mangler &&
         endringer.length === 0 && (
-          <p className="logg__melding" role="status">
-            Henter endringsloggen …
-          </p>
+          <Ventefelt tekst="Henter endringsloggen …" />
         )
       )}
       {!feil && endringer.length > 0 && (mangler || onsket < register.length) && (

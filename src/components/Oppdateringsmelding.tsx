@@ -8,6 +8,7 @@ import { hentUtlagtBygg, KJORER, nyVersjon, type Byggopplysninger } from '../opp
 import { Ikon } from './ikon/Ikon'
 import '../styles/oppdatering.css'
 import { APPNAVN } from '@delt/identitet'
+import { useVentelag } from './venting/Ventelag'
 
 /** Hvor ofte appen spør om en ny versjon er lagt ut, mens fanen er synlig. */
 export const SJEKK_VERSJON_HVER = 60_000
@@ -113,6 +114,9 @@ export function Oppdateringsmelding({
 }) {
   const [ny, setNy] = useState<Funnet | null>(null)
   const [oppdaterer, setOppdaterer] = useState(false)
+  // Det som endres mens appen gjøres klar, ville ikke blitt tatt vare på.
+  // Uten egen forklaring: meldingen selv står over laget og sier «Oppdaterer …».
+  useVentelag(oppdaterer)
   /** Den nye versjonen lot seg ikke hente da brukeren trykket «Oppdater nå». */
   const [ikkeHentet, setIkkeHentet] = useState(false)
   /** Det brukeren holder på med, lot seg ikke ta vare på, og siden ble ikke lastet på nytt. */

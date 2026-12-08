@@ -1,0 +1,16 @@
+{
+  "id": "20261208-073615-3bf8f4",
+  "semver": "minor",
+  "opprettet": "2026-12-08T07:36:15Z",
+  "sammendrag": "Menyene i kalenderen på mobil kan dras ned for å lukkes",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "På mobil kan statusmenyen og de andre menyene som kommer opp nederst i kalenderen, lukkes ved å dra håndtaket øverst nedover. Når menyen er dratt ned en femtedel av høyden sin, glir den ut av seg selv. Slipper du før, går den tilbake på plass."
+  ]
+}

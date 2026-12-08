@@ -4,7 +4,6 @@ import { RettigheterKilde, useArbeidskontekst, useMineRettigheter, useOppdaterRe
 import { kanRedigereKodene, redigeringsrett, useLokalEndringsrett } from './faginnhold/redigeringsrett'
 import { redigerbareRegelsett } from './redaktorer/ansvar'
 import { useMineRedaktoransvar } from './redaktorer/useMineRedaktoransvar'
-import { iBakgrunnen } from './auth/aktivitet'
 import { klient } from './auth/klient'
 import { nettleserlager } from './auth/mellomlager'
 import { FaginnholdskildeProvider, type Faginnholdskilde } from './components/stoffside/Faginnholdskilde'
@@ -151,6 +150,7 @@ import { lagVerktoysperrelager } from './verktoy/sperrer'
 import { lagRegelvarsellager } from './verktoy/overvaking/regelvarsler'
 import { VerktoytilgangProvider, verktoyeneVisesFor } from './verktoy/synlighet'
 import { kalenderbytte, personalfagmiljo, synligRute, utenPersonal } from './personaltilgang'
+import { Oppstart } from './components/konto/Oppstart'
 
 // Åpnes appen på en slik side (en direkte lenke, eller siden som sto før en
 // oppdatering), hentes koden til den sammen med appen, ikke etter den.
@@ -216,7 +216,7 @@ export default function App() {
   // henter, ikke konkurrerer med rettighetene og katalogen når appen åpnes.
   const [kontoenVises, setKontoenVises] = useState(false)
   if (gjeldende && !kontoenVises) setKontoenVises(true)
-  if (!kontoenVises) return <div className="port" aria-busy="true" />
+  if (!kontoenVises) return <Oppstart />
   return (
     <Kontoflate rettigheter={rettigheter} oppdaterRettigheter={oppdaterRettigheter} arbeidskontekst={arbeidskontekst} grupper={grupper}>
       {(konto) =>
@@ -231,7 +231,7 @@ export default function App() {
             />
           </AnalyttkatalogKilde>
         ) : (
-          <div className="port" aria-busy="true" />
+          <Oppstart />
         )
       }
     </Kontoflate>
@@ -312,21 +312,20 @@ function useKonto(brukerId: string, rettigheter: Rettigheter) {
   // vist og appen har tid til overs, eller første gang noen søker før det. De
   // andre navnene et stoff er kjent under, står i stoffregisteret, og navnene
   // på de publiserte sidene leses derfra først, så et stoffnavn finnes før
-  // innholdet er hentet. Søket viser selv at det henter, så hentingen står
-  // ikke i lasteindikatoren.
+  // innholdet er hentet. Søket viser selv at det henter.
   // CYPinfo er med bare for dem som ser det på fagsidene (`CYPINFO_VISES_FOR`).
   const cypinfoISoket = cypinfoSynlig(rettigheter)
   const hentSokeindeks = useCallback<Sokeindekshenter>(
     (delvis) => {
-      const stille = iBakgrunnen(klient())
+      const db = klient()
       return lesSokeindeks(
         {
-          sider: lagSideleser(stille),
-          stoffer: async () => (await lagRegisterlager(stille).les('publisert')).sider,
-          legemidler: lagLegemiddelsok(stille),
-          cypinfo: cypinfoISoket ? lagCypinfosokOmIBruk(stille) : null,
-          laboratorier: lagLabsokleser(stille),
-          versjoner: lagVersjonsleser(stille),
+          sider: lagSideleser(db),
+          stoffer: async () => (await lagRegisterlager(db).les('publisert')).sider,
+          legemidler: lagLegemiddelsok(db),
+          cypinfo: cypinfoISoket ? lagCypinfosokOmIBruk(db) : null,
+          laboratorier: lagLabsokleser(db),
+          versjoner: lagVersjonsleser(db),
           mellomlager: nettleserlager,
         },
         {},

@@ -69,6 +69,14 @@ Ingen aktivering med reelle data før §3.4 og P7.
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen
   forklaring mens noe dras, og ingen der den bare ville gjentatt navnet,
   heller ikke på tomme Til stede-celler (Peder 27.11.2026).
+- **Korte navn** (Peder 8.12.2026, #791): medarbeiderne kjenner hverandre,
+  så forsiden («Dagen i dag»), dag, uke, måned og år viser bare fornavnet.
+  Har to medarbeidere samme fornavn, kommer forbokstaven i etternavnet til
+  («Kari P.»); begynner også etternavnene på samme bokstav, står hele navnet.
+  Regelen (`kortnavn` i `visning.ts`) regnes blant alle medarbeiderne i
+  visningens periode, på forsiden blant alle i planen. Skjermlesere får alltid
+  hele navnet; i uke og år står det også i forklaringen ved navnet når det
+  synlige er kortere (i året alltid).
 - Alle flater fungerer på PC og mobil, i lyst og mørkt tema, med tastatur
   og berøring; ingen dekorative statusanimasjoner; presisjonsmarkøren ved flytting beholdes.
 
@@ -124,8 +132,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
   med to skyveknapper). Fanen man er inne på har
   turkis bakgrunn, tekst i vanlig skriftfarge (svart i lyst tema, lys i
   mørkt; Peder 1.12.2026, #668) og tykk turkis underkant, i samme turkis
-  som dagens ramme; de andre er dempet med gråtonede ikoner til pekeren
-  kommer. På smal skjerm deler fanene bredden likt, med ikonet over navnet
+  som dagens ramme; de andre er dempet til pekeren kommer. Ikonene har hver
+  sin farge, også på fanene som ikke er valgt (Peder 8.12.2026, #796). På smal skjerm deler fanene bredden likt, med ikonet over navnet
   (Peder 30.11.2026, #652).
 - Kalenderen har ingen synlig overskrift «Kalender»: faneknappen er
   overskriften, og sideoverskriften står bare for skjermlesere og fokus
@@ -352,8 +360,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   skraveringen og utvalget, så de fortsatt synes.
 - Fast navnekolonne har jevn liten padding og er bare så bred som
   nødvendig, med et lite profilbilde (initialene uten bilde) ved navnet
-  (Peder 4.12.2026, #701 §10.4). Vis fornavn; ved like fornavn etternavnsinitial, og
-  tilstrekkelig videre disambiguering hvis også initial er lik. Fullt
+  (Peder 4.12.2026, #701 §10.4). Korte navn etter §2. Fullt
   navn tilgjengelig ved fokus/berøring/hovering. Bevar historiske rader,
   effektiv tegning og presist slipp ved vannrett rulling.
 

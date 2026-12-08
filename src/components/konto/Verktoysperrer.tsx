@@ -9,6 +9,7 @@ import { REGELSETT } from '../../verktoy/tilgjengelighet'
 import { Button } from '../Button'
 import { Modallag } from '../Modallag'
 import { Felt } from './Felt'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Sperren som fylles ut. */
 interface Utkast {
@@ -115,7 +116,7 @@ export function Verktoysperrer({ apen, onLukk, lager: egetLager }: { apen: boole
       <section aria-labelledby={`${id}-aktive`} className="verktoysperrer__del">
         <h3 id={`${id}-aktive`}>Aktive sperrer</h3>
         {historikk === null ? (
-          <p className="autoerstatt__tomt">Henter sperrene …</p>
+          <Ventefelt tekst="Henter sperrene …" />
         ) : aktive.length === 0 ? (
           <p className="autoerstatt__tomt">Ingen sperrer. Verktøyene er tilgjengelige.</p>
         ) : (

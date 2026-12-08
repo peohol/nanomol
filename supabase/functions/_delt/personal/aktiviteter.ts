@@ -356,7 +356,8 @@ export function iMalgruppen(m: Malgruppe, medarbeider: string | null, stilling: 
 
 // --- Visningen ------------------------------------------------------------------------
 
-const klokke = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+/** «09:05» for minutter etter midnatt. */
+export const klokke = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 /** «Hele dagen», «09:00–10:00» eller, over flere dager, «fra 09:00» / «til 15:00». */
 export function aktivitetstid(f: Pick<Aktivitetsforekomst, 'fra' | 'til' | 'dato' | 'sluttdato'>, dag?: IsoDate): string {

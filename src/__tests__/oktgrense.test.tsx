@@ -49,7 +49,7 @@ const glem = vi.hoisted(() => vi.fn(() => {}))
 vi.mock('../auth/api', () => api)
 vi.mock('../auth/mellomlager', () => ({ tomMellomlageret: tom }))
 vi.mock('../auth/oktskifte', () => ({ meldOktskifte: () => {} }))
-vi.mock('../chatvarsler/api', () => ({ avsluttVarslerVedUtlogging: varsler }))
+vi.mock('../chatvarsler/api', () => ({ avsluttVarslerVedUtlogging: varsler, bindTilInnlogget: async () => {} }))
 vi.mock('../auth/klient', () => ({
   erKonfigurert: () => true,
   oktenErUtlopt: () => tilstand.utlopt,

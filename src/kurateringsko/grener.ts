@@ -4,27 +4,12 @@
  * OIDC-token GitHub utsteder for kjøringen, så ingen hemmelighet lagres.
  */
 import { jobbgrenI } from '../kuratorjobb/rydding'
+import { oidcToken, type Miljo } from '../server/tilgang'
 import { GRENSTATUSER, type Greninfo } from './modell'
 
-type Miljo = Record<string, string | undefined>
 type Hent = (adresse: string, valg?: RequestInit) => Promise<Response>
 
-/** Publikummet tokenet utstedes for; det samme som serveren krever (`GITHUB_OIDC.publikum`). */
-export const OIDC_PUBLIKUM = 'ousfar'
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
-/** Et OIDC-token fra GitHub Actions for kjøringen, eller `null` utenfor Actions (eller uten `id-token: write`). */
-export async function oidcToken(miljo: Miljo, hent: Hent = fetch): Promise<string | null> {
-  const url = miljo.ACTIONS_ID_TOKEN_REQUEST_URL
-  const token = miljo.ACTIONS_ID_TOKEN_REQUEST_TOKEN
-  if (!url || !token) return null
-  const svar = await hent(`${url}&audience=${OIDC_PUBLIKUM}`, { headers: { Authorization: `Bearer ${token}` } })
-  if (!svar.ok) throw new Error(`GitHub ga ikke noe OIDC-token (${svar.status}).`)
-  const verdi = ((await svar.json()) as { value?: unknown }).value
-  if (typeof verdi !== 'string' || !verdi) throw new Error('GitHub ga et tomt OIDC-token.')
-  return verdi
-}
 
 /** Én gren fra svaret, kontrollert; noe annet enn det køen forventer, tas ikke med. */
 function lesGren(v: unknown): Greninfo | null {

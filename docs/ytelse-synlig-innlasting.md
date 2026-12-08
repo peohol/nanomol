@@ -92,7 +92,7 @@ P0 er et **stoppsignal** før risikofylt ytelsesendring: vi må vite hva som fak
 
 ## 7. Leveranse P4: fornuftig prioritering av bakgrunnsarbeid
 
-**Filer:** `src/hooks/useKontoensSvar.ts`, `useJevnligSjekk.ts`, `useNaarLedig.ts`, `src/auth/aktivitet.ts`, `src/components/konto/Administrasjon.tsx`, `src/components/forside/Forsidepanel.tsx`, `src/varsler/*`, `src/grupper/*`, `src/gruppechat/*` og `src/App.tsx` **bare etter samordning med P1**.
+**Filer:** `src/hooks/useKontoensSvar.ts`, `useJevnligSjekk.ts`, `useNaarLedig.ts`, `src/components/konto/Administrasjon.tsx`, `src/components/forside/Forsidepanel.tsx`, `src/varsler/*`, `src/grupper/*`, `src/gruppechat/*` og `src/App.tsx` **bare etter samordning med P1**.
 
 1. Kartlegg alle kall første sekunder etter oppstart og etter fokus/synliggjøring; skill nødvendige rettighets- og medlemskapskall fra status/varsler/oversikter/søkeindekser.
 2. Behold kontroll for opphevet medlemskap, rolle/arbeidsfagmiljø og beskyttet tilgang. Ikke erstatt aktuelle autorisasjonsbeslutninger med gamle nettleserdata. Nettleserlagring av bruker-/fagmiljøspesifikke data må nøckles og slettes/ugyldiggjøres korrekt.

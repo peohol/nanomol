@@ -1,5 +1,5 @@
 /**
- * Tilgangsnøklene (passkeys), piloten for systemarkitektene (#736,
+ * Tilgangsnøklene (passkeys), for alle aktive medlemmer (#736, #779,
  * docs/tilgangsnokler.md): det appen sier til Supabase Auth og databasen.
  *
  * Supabase Auth gjør selve WebAuthn-arbeidet: utfordringen, spørsmålet til
@@ -89,7 +89,7 @@ export async function loggInnMedTilgangsnokkel(husk: boolean, signal?: AbortSign
   return error ? nokkelfeil(error) : null
 }
 
-/** Om den innloggede kan ha tilgangsnøkler nå (piloten, systemarkitekt). */
+/** Om den innloggede kan ha tilgangsnøkler nå (piloten, aktivt medlemskap; serveren avgjør). */
 export async function kanBrukeTilgangsnokler(): Promise<boolean> {
   const { data, error } = await klient().rpc('kan_bruke_tilgangsnokler')
   if (error) throw error

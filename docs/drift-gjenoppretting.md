@@ -4,9 +4,10 @@ Rutinen for sikkerhetskopi av databasen etter Peders valg 15.11.2026 (D7a):
 egne, krypterte kopier på gratisplanen (`docs/s4-pilotplan.md` §3.2 valg b).
 Denne fila beskriver verktøyet (tiltak 2), prøven av det og kopiene i drift
 (tiltak 3, issue #615, se «Kopiene i drift»). Lageret er Backblaze B2 i EU.
-Peder er nøkkeleier og har godkjent behandlingen på GitHubs maskiner
-(28.11.2026, [sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)).
-Kopieringen av produksjonen står **av** til nøklene er laget og lagt inn.
+Peder er nøkkeleier. Kopien lages på en midlertidig maskin hos Vercel i
+Stockholm, ikke på GitHubs maskiner
+([sikkerhetskopi-personvern.md](sikkerhetskopi-personvern.md)).
+Kopieringen av produksjonen står **av** til Peder har sagt ja til det.
 
 ## Mål
 
@@ -134,10 +135,20 @@ versjonene av Auth og Storage, uten OUSFARs migrasjoner. Tilpasningene er
 forskjellen. Kopien stopper hvis
 
 - et objekt finnes i begge med ulik definisjon, eller bare i referansen
-  (et plattformobjekt er endret, eller versjonene stemmer ikke);
+  (et plattformobjekt er endret, eller versjonene stemmer ikke), og OUSFARs
+  migrasjoner nevner objektet;
 - versjonene av Auth eller Storage er ulike;
 - en utløser eller regel OUSFARs migrasjoner har laget på `auth` eller
   `storage`, mangler blant tilpasningene.
+
+Referansen er en lokal Supabase fra CLI-en, og selv med de samme versjonene
+skiller den seg fra skyen på noen plattformobjekter (den første ekte kopien
+8.12.2026 fant 41: lagringstabeller for funksjoner skyen ikke har slått på,
+tilganger og en `search_path` CLI-en setter lokalt). Et slikt objekt som
+migrasjonene ikke nevner, kan ikke være OUSFARs endring. Da gjelder skyens
+utgave (`skyreferanse`), navnene logges, og den tilpassede referansen lagres i
+manifestet, så gjenopprettingen til et nytt prosjekt i skyen kontrolleres mot
+det skyen har.
 
 `tilpasninger.sql` kjøres i én transaksjon uten `or replace` og `drop`, så
 den kan ikke overskrive et plattformobjekt. Etter gjenopprettingen skal målet
@@ -194,14 +205,30 @@ Jobben `.github/workflows/sikkerhetskopi.yml` tar kopien hver natt klokka
 `src/drift/sikkerhetskopi/` (`natt.ts`, `lager.ts`, `deler.ts`) og kommandoen
 `npm run sikkerhetskopi -- natt`. Innstillingene står samlet i `drift.ts`.
 
-**Av, og prosjektet er på pause.** `PRODUKSJONSKOPI_PA` i `drift.ts` står av.
-Da gjør nattjobben bare kontrollen av nøkkelen og lageret (`kontroll`, under)
-og rører ikke produksjonen, også om noen starter den med modus `kopi`. Peder
-satte kopiprosjektet på pause 30.11.2026 (#615, PR #654, #656). Før det
-gjenopptas, vurderes kopiene samlet på nytt
-([s4-pilotplan.md](s4-pilotplan.md) §3.4, oppfølgingsplanen punkt 4), og det
-gjenopptas bare når Peder ber om det. Kopieringen slås først på i en egen PR
-etter det.
+**Hvor kopien lages.** Ikke på GitHubs maskin: GitHub gir ingen
+databehandleravtale på en personlig konto ([databehandlere.md](databehandlere.md)
+§2.6). GitHub-jobben leser bare versjonene i produksjonen og bygger
+referansen (en ren Supabase uten data, i Docker), og ber så appens endepunkt
+`/api/sikkerhetskopi` lage en midlertidig maskin hos Vercel i Stockholm
+(Vercel Sandbox, `arn1`, `stockholm.ts`). Maskinen henter koden fra den samme
+commiten, installerer `age` og `pg_dump` i produksjonens hovedversjon
+(`scripts/sikkerhetskopi-stockholm.sh`) og kjører `natt` der, med referansen
+og hemmelighetene fra jobben i filer (hemmelighetsfila slettes når den er
+lest). GitHub-jobben viser den trygge loggen derfra og blir rød hvis kopien
+feiler. Endepunktet slipper bare inn nattjobben på `main` i miljøet `backup`
+(OIDC-token for kjøringen), og en kjøring ser og stopper bare sin egen
+maskin. Maskinen har ingen varig lagring og slettes når kopien er ferdig;
+stoppes den av tidsfristen på 85 minutter, forsvinner disken med den.
+`natt` tar aldri en kopi av produksjonen utenfor maskinen. Modus `stockholm`
+(for hånd i Actions) prøver maskinen uten produksjonsdata: oppsettet og
+kontrollen av lageret derfra.
+
+**På.** `PRODUKSJONSKOPI_PA` i `drift.ts` er slått på. Prosjektet var på
+pause 30.11.–7.12.2026 og ble gjenopptatt av Peder, som valgte maskinen i
+Stockholm 8.12.2026. Maskinen ble prøvd samme dag (modus `stockholm`, grønn),
+og kopieringen ble slått på etter Peders ja. Står bryteren av, gjør
+nattjobben bare kontrollen av nøkkelen og lageret (`kontroll`, under) og rører
+ikke produksjonen, også om noen starter den med modus `kopi`.
 
 ### Bare det som er endret
 
@@ -235,7 +262,7 @@ egne tabeller med primærnøkkel i **biter** på databasens side
 
 Referansen lages på nytt hver natt: en ren Supabase med nøyaktig de samme
 versjonene av Postgres, Auth og Storage som produksjonen, startet på GitHubs
-maskin (`referanse.ts`).
+maskin (`referanse.ts`) og sendt til maskinen i Stockholm. Den har ingen data.
 
 ### Lageret
 
@@ -248,7 +275,7 @@ avhengigheter.
 | Nøkkelen | Kontrolleres mot Backblaze hver gang, uten å vises: den gjelder bare `ousfar-backup`, uten filprefiks, på adressen i `drift.ts`, har rettighetene i `RETTIGHETER.kreves` og ingen av `RETTIGHETER.forbudt` (blant dem `bypassGovernance`). Ellers stopper jobben. Nøkkelen lages av nøkkelbyttet (under) |
 | Lås | Hver fil legges inn låst i Governance-modus i 7 døgn. Jobben har ikke rett til å oppheve låsen, så en låst fil kan ikke slettes eller forkortes av den, heller ikke av den som får tak i nøkkelen |
 | Rekkefølge | Først forlenges låsen på den nyeste hele kopien, så den siste gode kopien aldri går ut mens kopieringen feiler. Så nye biter, kopifila, forlenget lås på bitene som gjenbrukes, og til sist signaturen. Først når signaturen ligger der, er kopien hel |
-| Kontroll | Etterpå leses kopien på nytt fra lageret: signaturen er ekte, hver fil finnes, er låst lenge nok, og kopifila og de nye bitene hentes tilbake og har nøyaktig innholdet som ble sendt |
+| Kontroll | Etterpå leses kopien på nytt fra lageret: signaturen er ekte, hver fil finnes, er låst lenge nok, og kopifila og de nye bitene hentes tilbake og har nøyaktig innholdet som ble sendt. Her, og bare her, leses låsen på hver fil; forlengelsene setter låsen uten å lese den først (å sette er gratis, å lese har en daglig grense), og leser den bare når lageret nekter å forkorte den |
 | Versjoner | Den riktige versjonen av hver fil velges etter md5 og størrelse i signaturen, så en fil noen har lagt over, aldri brukes. En signatur som ikke er signert med jobbens nøkkel, regnes ikke som en kopi |
 
 ### Nøkkelen til lageret
@@ -389,6 +416,17 @@ i måneden. Klokka 06:45 UTC kontrollerer jobben (`tilsyn`) at det finnes en
 hel kopi fra de siste 26 timene; ellers blir den rød. Oppsummeringen av hver
 kjøring viser tall og filnavn, aldri innhold eller nøkler.
 
+Backblaze gir 2 500 kall per døgn (UTC) uten kostnad i hver av klassene B
+(lese en fil eller låsen) og C (lister) for hele kontoen; skriving (A) er
+gratis. Over grensen koster kallene litt, men ingen avvises. Jobben teller
+sine egne kall etter klasse (`S3.kall`) og viser dem i oppsummeringen, og
+den blir rød når én kjøring alene har brukt 40 % av døgnets kall i B eller C
+(`KVOTER.kallDag`, `KVOTER.kallVarsel`), så nattkopien og tilsynet alltid
+får plass med margin til en kjøring for hånd. Som for trafikken varsles det
+ikke etter den første kopien eller et bytte av mottakernøklene, når alle
+bitene er nye og hentes tilbake én gang. Nattkopien bruker om lag ett
+B-kall per fil i den nye kopien, pluss signaturene og de nye bitene.
+
 Målt 27.11.2026: databasen er 510 MB, kopien om lag 640 MB tekst før
 komprimering, og den vokser med om lag 130 MB i uka. Første kopi henter alt;
 deretter bare de nye bitene.
@@ -397,8 +435,10 @@ deretter bare de nye bitene.
 
 Bare koden på `main` kjører med hemmelighetene: miljøet `backup` er
 begrenset til `main`, jobben kjører bare på `main`, og aldri for en PR.
-Actions og Postgres-bildet er låst til faste versjoner, og bare én kjøring
-går om gangen.
+Actions er låst til faste versjoner, og bare én kjøring går om gangen. På
+maskinen i Stockholm kommer `age` og `pg_dump` fra Ubuntus og PostgreSQLs
+signerte pakkearkiv (PostgreSQLs nøkkel kontrolleres mot fingeravtrykket), og
+Vercels bilde oppdateres hver natt.
 
 | Hemmelighet i `backup` | Hva |
 | --- | --- |
@@ -413,9 +453,14 @@ Management API-et, den samme Supabase-CLI-en bruker. Den lages først når
 referansen er bygget (det tar flere minutter, og byggingen holder prosessen),
 passordet varer i fem minutter, fornyes hvert tredjedel av levetiden mens
 kopien tas, og rollen slettes til slutt; det finnes intet fast
-databasepassord hos jobben (`prosjekt.ts`). Feiler en fornying, stopper
-jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
-kopien. Passord og nøkler maskeres i loggen med en gang de er hentet.
+databasepassord hos jobben (`prosjekt.ts`). Tilkoblingspoolen tar i bruk et
+nytt passord først etter en stund, så en innlogging som blir avvist, prøves
+igjen med de samme ventetidene som Supabase-CLI-en (`innlogging.ts`: ni
+forsøk over om lag 2,5 minutter). Feiler en fornying, stopper jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
+kopien. Den arver ikke leserettighetene (`noinherit`): hver økt går først over
+til rollen den er laget for (`supabase_read_only_user`, lest av navnet), med
+`set role` i psql og `--role` i hver `pg_dump`, der CLI-ens `--role "postgres"`
+byttes ut (`arbeidsrolle`, `medArbeidsrolle` i `kopi.ts`). Passord og nøkler maskeres i loggen med en gang de er hentet.
 
 ### Loggen
 
@@ -431,7 +476,12 @@ hemmeligheter, ikke data. Kommandoene jobben kjører (`kontroll`, `natt`,
   feilmeldinger fra databasen, Storage og `psql` kan ha data, filstier og
   verdier. Bare feil med faste tekster (`OffentligStopp`: en manglende
   hemmelighet, en feil nøkkel, et varsel om kvotene, navnene på
-  tilpasningene som ikke kan skilles ut) står med meldingen.
+  tilpasningene som ikke kan skilles ut) står med meldingen. En feil fra
+  `psql` eller `pg_dump` står med en fast kategori og SQLSTATE-koden (for
+  eksempel `psql: rollen mangler en rettighet (SQLSTATE 42501)`, `feil.ts`),
+  aldri med meldingen fra databasen. En uventet feil (ikke en `Stopp`) står
+  også med kodestedet: de øverste kallene i stakken som `funksjon@fil:linje`
+  (`kodested`), uten meldingen.
 - Et forsøk som forkastes fordi kilden ble endret, logges uten grunnen.
 
 Testen `sikkerhetskopi-logg.test.ts` kjører med syntetiske markører (en
@@ -550,8 +600,31 @@ meldingen. En innloggingsrolle slik Management API-et lager den
 | 15.11.2026, etter kontrollen | Som over, med samtidig skriving, et byttet profilbilde og tofaktor | Alle punktene 1–8 i orden: 147 tabeller og 1 fil like kilden, 206 skrivinger i kopien og 362 i kilden da skrivingen stoppet (ett sammenhengende punkt), første forsøk forkastet og kopien tatt på nytt med det nye bildet, kopien pakket ut og prøvd før den ble godtatt. Administratoren nådde `aal2` med sin gamle nøkkel; uten valget ble gjenopprettingen stoppet med målet urørt, med valget ble den krypterte faktoren fjernet og brukeren listet. Punkt 6 som over | 13 s for gjenopprettingen |
 | 15.11.2026 | Det lokale testmiljøet (Supabase-CLI 2.120.0), syntetiske brukere | Alle punktene 1–8 i orden: 145 tabeller og 1 fil like kilden, 7 tilpasninger på plass og ingen ekstra, gammel innlogging virker, ny bruker får profil og medlemskap, uten myndighet avvist, profilbildereglene holder. Punkt 6 brukte databasekallene `opprett-bruker` gjør, fordi Edge-kjøretøyet i skymiljøet ikke når npm-registeret; prøven bruker selve funksjonen der den kan starte | 14 s for gjenopprettingen |
 
-Prøven med en ekte kopi av produksjonen (tiltak 4) er ikke gjort; den krever
-Peders ja (D7b) og at kopien er i drift (tiltak 3).
+Kopiene av produksjonen er i drift fra 8.12.2026 (tiltak 3). Den første
+kopien ble lagt i lageret 8.12.2026 kl. 09.58 UTC (512 biter, 182 tabeller,
+8 filer), men kontrollen i lageret etterpå stoppet med `AssertionError
+ERR_ASSERTION` mens over 500 filer ble hentet tilbake. Den neste kopien, kl.
+10.41 UTC (kjøring 48041317032), gjenbrukte 496 biter, la inn 19 nye og ble
+kontrollert hel i lageret: 517 filer låst til 15.12.2026, de 20 nye hentet
+tilbake og like, 735 MB i lageret og om lag 1,2 GB trafikk fra Supabase regnet
+til en måned.
+
+Årsaken til feilen i kontrollen er ikke funnet. Den kom ikke fra vår kode, og
+trolig fra `fetch` mot det ekte lageret. Den kan komme igjen når mange filer
+er nye i samme kjøring: etter et bytte av mottakernøklene (alle bitene
+krypteres på nytt), etter en lang pause eller ved store endringer i
+databasen. Kopien er da lagt i lageret og låst, men ikke kontrollert, og
+jobben står rød. Loggen viser kodestedet (`kodested`, «Loggen»), og feilen
+følges opp i [#803](https://github.com/peohol/nanomol/issues/803). Prøven med en ekte kopi av produksjonen (tiltak 4) er ikke gjort; den
+krever Peders ja (D7b).
+
+Samme dag (kl. 10.44 UTC) varslet Backblaze at kontoen hadde nådd døgnets
+2 500 gratis kall i klasse B. Det kom av seks prøvekjøringer på rad: hver
+kopi leste låsen på hver fil tre ganger (om lag 1 550 kall i den siste).
+Ingen kall ble avvist, og kjøringen var grønn. Kvoten ble ikke endret.
+Siden leses låsen bare én gang per fil, i kontrollen, og oppryddingen bruker
+lageret slik kontrollen leste det, så nattkopien bruker om lag en tredjedel
+av kallene, og jobben teller og varsler selv (over).
 
 Kopiene i drift prøves i CI uten Docker: lageret mot et falskt S3-lager med
 versjoner og Object Lock (`src/__tests__/sikkerhetskopi-lager.test.ts`),

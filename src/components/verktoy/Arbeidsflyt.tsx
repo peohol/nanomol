@@ -34,7 +34,7 @@ import { PLAN_TATT_BORT, UKONTROLLERT, usperrede, type Verktoysperre } from '../
 import { fraForlop, medlemFor, tilForlop, type Verktoyvalg } from '../../verktoy/tilgjengelighet'
 import { Button } from '../Button'
 import { Details } from '../Details'
-import { Lastesirkel } from '../Lasteindikator'
+import { Venteindikator } from '../venting/Venteindikator'
 import { Modallag } from '../Modallag'
 import { Tallfelt } from '../Tallfelt'
 import { Ikon } from '../ikon/Ikon'
@@ -593,7 +593,7 @@ export function Arbeidsflyt(p: ArbeidsflytProps) {
       return (
         <Panelmelding>
           <p className="planpanel__henter">
-            <Lastesirkel /> Henter preparatene fra FEST …
+            <Venteindikator storrelse="tekst" forsinket /> Henter preparatene fra FEST …
           </p>
         </Panelmelding>
       )
@@ -641,7 +641,7 @@ export function Arbeidsflyt(p: ArbeidsflytProps) {
       return beregning || venter ? (
         <Panelmelding>
           <p className="planpanel__henter">
-            <Lastesirkel /> Beregner planen …
+            <Venteindikator storrelse="tekst" forsinket /> Beregner planen …
           </p>
         </Panelmelding>
       ) : autoberegnet.current === nokkel ? (
@@ -652,7 +652,7 @@ export function Arbeidsflyt(p: ArbeidsflytProps) {
       ) : (
         <Panelmelding>
           <p className="planpanel__henter">
-            <Lastesirkel /> Beregner planen …
+            <Venteindikator storrelse="tekst" forsinket /> Beregner planen …
           </p>
         </Panelmelding>
       )
@@ -660,7 +660,7 @@ export function Arbeidsflyt(p: ArbeidsflytProps) {
       return (
         <Panelmelding>
           <p className="planpanel__henter">
-            <Lastesirkel /> Henter preparatene fra FEST og beregner …
+            <Venteindikator storrelse="tekst" forsinket /> Henter preparatene fra FEST og beregner …
           </p>
         </Panelmelding>
       )

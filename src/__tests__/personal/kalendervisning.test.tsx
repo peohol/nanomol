@@ -67,11 +67,14 @@ interface Oppsett {
   fremhev?: string[]
   skjult?: string[]
   flervalg?: boolean
+  /** Flere medarbeidere enn i fixturen (de korte navnene, #791). */
+  ekstra?: Person[]
 }
 
 /** Kalenderdataene og det kalenderen gir visningene, som i `Kalender.tsx`. */
-function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false }: Oppsett = {}) {
-  const state = tilstand()
+function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false, ekstra = [] }: Oppsett = {}) {
+  const s0 = tilstand()
+  const state = { ...s0, people: [...s0.people, ...ekstra] }
   kal.verdi = { state, role, today, meg, fagmiljo: 'syntetisk', aktivPaa }
   const ctx: Cellehandlinger = {
     folk: state.people.filter((p) => !skjult.includes(p.id)),
@@ -116,6 +119,24 @@ describe('rene hjelpere i visning.ts', () => {
     expect(periode('uke', '2027-01-03', 1).tittel).toBe('Uke 53')
     expect(visning.ukedagDato('2026-12-28')).toBe('Man 28 des')
     expect(visning.ukedagDato('2027-01-01')).toBe('Fre 1 jan')
+  })
+
+  it('A-KAL-09: Forrige/Neste blar én periode, og året fortsetter over årsskiftet: neste i januar, forrige i desember (#781)', () => {
+    const alle = () => true
+    const naviger = (v: Parameters<typeof visning.naviger>[0], d: IsoDate, r: 1 | -1, startMnd = 1) => visning.naviger(v, d, r, alle, startMnd)
+    expect(naviger('dag', I_DAG, 1)).toBe('2026-12-30')
+    expect(naviger('uke', I_DAG, 1)).toBe('2027-01-05')
+    expect(naviger('maned', I_DAG, 1)).toBe('2027-01-29')
+    // Fra desember til januar neste år, ikke desember; fra januar til desember året før, ikke januar.
+    expect(naviger('helar', I_DAG, 1)).toBe('2027-01-01')
+    expect(naviger('helar', '2027-01-01', -1)).toBe('2026-12-31')
+    expect(naviger('helar', '2027-06-15', -1)).toBe('2026-12-31')
+    expect(naviger('helar', '2026-12-31', 1)).toBe('2027-01-01')
+    // Arbeidsåret fra august: 2026/27 går fra 1. august 2026 til 31. juli 2027.
+    expect(naviger('helar', I_DAG, 1, 8)).toBe('2027-08-01')
+    expect(naviger('helar', '2027-03-15', -1, 8)).toBe('2026-07-31')
+    // Dagsnavigasjonen hopper over skjulte dager.
+    expect(visning.naviger('dag', '2027-01-08', 1, (x) => x !== '2027-01-09' && x !== '2027-01-10', 1)).toBe('2027-01-11')
   })
 
   it('A-KAL-08: «Ikke registrert» før første aktive dag, ellers «Ikke aktiv»', () => {
@@ -183,7 +204,40 @@ describe('rene hjelpere i visning.ts', () => {
   })
 })
 
+/**
+ * De korte navnene (#791): fornavnet; ved like fornavn forbokstaven i
+ * etternavnet; ved lik forbokstav hele navnet. To ekstra medarbeidere gir
+ * Kari P. og Kari H., og Per Hansen og Per Holm med hele navnet.
+ */
+const LIKE_FORNAVN: Person[] = [
+  { id: 'f6', name: 'Kari Holm', categoryId: 'lis', qualifications: [], active: true },
+  { id: 'f7', name: 'Per Hovde', categoryId: 'lis', qualifications: [], active: true },
+]
+const KORTE_NAVN: Record<string, string> = {
+  'Kari Prøvesen': 'Kari P.',
+  'Kari Holm': 'Kari H.',
+  'Ola Testmann': 'Ola',
+  'Siri Eksempel': 'Siri',
+  'Per Hansen': 'Per Hansen',
+  'Per Hovde': 'Per Hovde',
+  'Lise Fiktiv': 'Lise',
+}
+/** Det synlige navnet og navnet for skjermlesere i hvert navnefelt under `rot`. */
+const navnefelt = (rot: ParentNode, felt: string) =>
+  [...rot.querySelectorAll(felt)].map((el) => [el.querySelector(':scope > [aria-hidden="true"]:not(.kavatar)')?.textContent, el.querySelector(':scope > .kun-skjermleser')?.textContent])
+
 describe('ukevisningen', () => {
+  it('#791: korte navn som i året, hele navnet for skjermlesere og ved pekeren bare når det er forkortet', () => {
+    const { ctx } = oppsett({ ekstra: LIKE_FORNAVN })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const felt = navnefelt(document, 'tbody th.radhode:not(.kalakt__hode) > span:not(.kavatar)')
+    expect(felt).toEqual(ctx.folk.map((p) => [KORTE_NAVN[p.name], p.name]))
+    const hint = (navn: string) => screen.getByRole('rowheader', { name: new RegExp(navn) }).getAttribute('data-hint')
+    expect(hint('Ola Testmann')).toBe('Ola Testmann')
+    expect(hint('Kari Holm')).toBe('Kari Holm')
+    expect(hint('Per Hansen')).toBeNull()
+  })
+
   it('A-KAL-03, A-DAG-02: datoene ved årsskiftet med kort måned, og i dag med aria-current uten «i dag» i navnet', () => {
     const { ctx } = oppsett()
     render(<Ukevisning fra={UKA} ctx={ctx} />)
@@ -326,6 +380,16 @@ describe('ukevisningen', () => {
 })
 
 describe('dagsvisningen', () => {
+  it('#791: korte navn som i året, med hele navnet for skjermlesere', () => {
+    const { ctx } = oppsett({ ekstra: LIKE_FORNAVN })
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    const felt = navnefelt(document, '.dag__navn')
+    // Lise begynner i morgen, men regnes med blant navnene i perioden som i de andre visningene.
+    expect(felt.map(([, hele]) => hele).sort()).toEqual(ctx.folk.filter((p) => p.id !== 'f5').map((p) => p.name).sort())
+    for (const [kort, hele] of felt) expect(kort).toBe(KORTE_NAVN[hele!])
+    for (const rad of document.querySelectorAll('.dag__rad')) expect(rad.getAttribute('aria-label')).toMatch(new RegExp(`^${rad.querySelector('.dag__navn > .kun-skjermleser')?.textContent}, `))
+  })
+
   it('A-KAL-02: alle som er med dagen, med status, merknad og tid, delt inn etter tilstedeværelse', () => {
     const { ctx } = oppsett()
     const endre = vi.fn()
@@ -482,8 +546,16 @@ describe('helårsvisningen', () => {
     const rad = screen.getByRole('rowheader', { name: /Kari Prøvesen/ })
     expect(rad.getAttribute('data-hint')).toBe('Kari Prøvesen')
     expect(rad.querySelector('span[aria-hidden="true"]:not(.kavatar)')?.textContent).toBe('Kari')
+    expect(rad.querySelector('.kun-skjermleser')?.textContent).toBe('Kari Prøvesen')
     // Profilbildet ved navnet, initialene uten bilde (#701, §10.4).
     expect(rad.querySelector('.kavatar[data-liten]')?.textContent).toBe('KP')
+  })
+
+  it('#791: de samme korte navnene som i uka og dagen', () => {
+    const { ctx } = oppsett({ ekstra: LIKE_FORNAVN })
+    const p = ar()
+    render(<Helarsvisning fra={p.fra} til={p.til} dag={I_DAG} ctx={ctx} />)
+    expect(navnefelt(document, 'tbody th.radhode:not(.kalakt__hode)')).toEqual(ctx.folk.map((x) => [KORTE_NAVN[x.name], x.name]))
   })
 
   it('A-KAL-08, A-MRK-03: kompakte celler med forklaring, og dager utenfor periodene', () => {

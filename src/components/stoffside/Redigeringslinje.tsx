@@ -15,6 +15,7 @@ import { Toppmenyknapp } from '../toppmeny/Toppmenyknapp'
 import { useTips } from '../Tips'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Oppsummeringsfelt } from '../endringslogg/Oppsummeringsfelt'
+import { useVentelag } from '../venting/Ventelag'
 
 export interface RedigeringshandlingerProps {
   /** Utkastet til stoffsiden, når det er den som redigeres. */
@@ -57,6 +58,8 @@ export function Redigeringshandlinger({
 }: RedigeringshandlingerProps) {
   const [bekrefter, setBekrefter] = useState(false)
   const [publiserer, setPubliserer] = useState(false)
+  // Siden skal ikke endres mens den publiseres.
+  useVentelag(publiserer, 'Publiserer fagsiden …')
   const [feil, setFeil] = useState<string | null>(null)
   const [ferdig, setFerdig] = useState(false)
   const [oppsummering, setOppsummering] = useBevart('publiseringsoppsummering', '')

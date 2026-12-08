@@ -22,6 +22,7 @@ import type { RuleSet } from '@delt/personal/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { avsluttMedlemskap, opprettFagmiljo, opprettMedlem, type Person } from '../hjelp/persongalleri'
 import { opprettBruker } from '../hjelp/testdatabase'
+import { arbeidsdag } from './arbeidsdager'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, PILOT, settPublisertTil, type Oppforing, type Personaldatabase } from './database'
 
 let p: Personaldatabase
@@ -330,7 +331,8 @@ describe('endringer i serien', () => {
       { ...del(start, regel), til: addDays(d[1]!, -1) },
       { ...del(start, regel, { status: S_ID.timeOff }), fra: d[1]!, til: addDays(d[3]!, -1) },
     ])
-    expect(s.siste).toBe(addDays(d[3]!, -1))
+    // Den siste datoen er den siste forekomsten før d[3], ikke dagen før (#774).
+    expect(s.siste).toBe(d[2])
     expect([...(await rader(tobias))].map(([x, o]) => [x, o.status])).toEqual([
       [d[0], S_ID.homeOffice],
       [d[1], S_ID.timeOff],
@@ -822,7 +824,10 @@ describe('historikken og medarbeideren', () => {
 
   it('den neste datoen, også for en serie hvert tredje år, og «Hele serien» begynner der', async () => {
     const emil = id('Emil Østby')
-    const start = addDays(iDag, 1)
+    // En arbeidsdag Emil ikke alt har en registrering (fra en tidligere prøve), uansett ukedag i dag (#774).
+    const opptatt = await rader(emil, addDays(iDag, 1), addDays(iDag, 60))
+    let start = arbeidsdag(iDag, 1)
+    while (opptatt.has(start)) start = arbeidsdag(start, 1)
     const regel: Gjentakelse = { frekvens: 'ar', intervall: 3, slutt: { type: 'aldri' } }
     const s = await lagre('adminB', emil, [del(start, regel)])
     expect(await forekomster(emil, s.id)).toEqual([start])

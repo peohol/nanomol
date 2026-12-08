@@ -2,7 +2,7 @@
  * Når medlemskapet avsluttes mens fanen står åpen (P3, docs/fagmiljoer.md,
  * «Medlemskap og kontosperring»), svarer databasen og Edge-funksjonene på
  * neste forespørsel med at kontoen ikke lenger har et aktivt medlemskap.
- * Klienten henter gjennom `sporetFetch`, som viser hvert svar hit; økten
+ * Klienten henter gjennom {@link fetchMedTilgangsvakt}, som viser hvert svar hit; økten
  * (`okt.tsx`) lytter og stenger appen forståelig i stedet for å vise tomme
  * sider og feil.
  *
@@ -43,3 +43,6 @@ export async function lesTilgangFra(svar: Response): Promise<Response> {
   hoder.delete('content-length')
   return new Response(visningstekst(tekst), { status: svar.status, statusText: svar.statusText, headers: hoder })
 }
+
+/** `fetch`, med hvert svar vist til {@link lesTilgangFra}. Klienten henter gjennom den. */
+export const fetchMedTilgangsvakt: typeof fetch = async (input, init) => lesTilgangFra(await fetch(input, init))

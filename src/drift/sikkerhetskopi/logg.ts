@@ -60,14 +60,55 @@ export function feiltekst(feil: unknown): string {
   return `${/^[A-Za-z]+$/.test(klasse) ? klasse : 'Error'}${typeof kode === 'string' && /^[A-Z0-9_]{2,40}$/.test(kode) ? ` ${kode}` : ''}`
 }
 
+/** Linjene i en stakk som peker på kode: funksjonen og fila med linjenummer, ikke noe annet. */
+const KODELINJE = /^\s+at (?:async )?(?:([\w$.<>[\] ]{1,80}) \()?((?:node:[\w/]+|\/[\w./@+-]+\.[cm]?[jt]s)):(\d+):\d+\)?$/
+
+/**
+ * Stakken etter meldingen. Meldingen står først i `stack` og kan ha linjer som
+ * ligner kall; finnes den ikke der, er stakken laget på en annen måte, og
+ * ingenting brukes.
+ */
+function kallene(feil: unknown): string {
+  if (!(feil instanceof Error) || typeof feil.stack !== 'string') return ''
+  const melding = String(feil.message ?? '')
+  if (!melding) return feil.stack.slice(feil.stack.indexOf('\n') + 1 || feil.stack.length)
+  const i = feil.stack.indexOf(melding)
+  return i < 0 ? '' : feil.stack.slice(i + melding.length)
+}
+
+/**
+ * Hvor i koden en uventet feil oppsto: de øverste kallene i stakken som
+ * `funksjon@fil:linje`, med stien fra `node_modules`, `src` eller `scripts`.
+ * Bare kodeplasseringer etter meldingen er med, aldri meldingen, så det kan stå i den
+ * offentlige loggen og sier hvor en feil som `AssertionError` kom fra.
+ */
+export function kodested(feil: unknown, antall = 4): string {
+  const kall = kallene(feil)
+    .split('\n')
+    .map((l) => KODELINJE.exec(l))
+    .filter((m): m is RegExpExecArray => !!m)
+    .map(([, funksjon, fil, linje]) => {
+      const kort = fil!.startsWith('node:') ? fil! : (/(?:.*\/node_modules\/|.*?\/(?=(?:src|scripts)\/))(.+)$/.exec(fil!)?.[1] ?? fil!.split('/').pop()!)
+      return `${funksjon ? `${funksjon.trim()}@` : ''}${kort}:${linje}`
+    })
+  const ovre = kall.slice(0, antall)
+  // Er de øverste bare i biblioteker eller Node, står også det første kallet fra vår egen kode.
+  const egen = /@?(?:src|scripts)\//
+  const forste = ovre.some((k) => egen.test(k)) ? undefined : kall.find((k) => egen.test(k))
+  return [...ovre, ...(forste ? ['…', forste] : [])].join(' < ')
+}
+
 /** Skriver feilen trygt (eller hele, uten den trygge loggen) og avslutter med feilkode. */
 export function avsluttMedFeil(feil: unknown): never {
   if (!aktiv) {
     console.error(feil instanceof Stopp ? feil.message : feil)
+    // Uten den trygge loggen (lokalt) også hele meldingen fra databasen.
+    if (feil instanceof Stopp && typeof feil.cause === 'string') console.error(feil.cause)
     process.exit(1)
   }
   const linje = `Sikkerhetskopien stoppet i trinnet «${trinn}»: ${feiltekst(feil)}.`
-  const detaljer = feil instanceof OffentligStopp ? '' : ' Detaljene står ikke i den offentlige loggen.'
+  const sted = feil instanceof Stopp ? '' : kodested(feil)
+  const detaljer = feil instanceof OffentligStopp ? '' : `${sted ? ` Kodested: ${sted}.` : ''} Detaljene står ikke i den offentlige loggen.`
   try {
     oppsummer(`## Sikkerhetskopien feilet\n\n${linje}${detaljer}`)
   } catch {

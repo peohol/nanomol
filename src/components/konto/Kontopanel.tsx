@@ -22,8 +22,8 @@ import { Tilgangsnokler } from './Tilgangsnokler'
  * Passordbyttet går på den økten som allerede er autentisert, og trenger
  * hverken e-post eller ny innlogging. Det finnes bare så lenge Nanomol
  * bruker passord; med engangskode vises adressen koden går til, som bare en
- * administrator kan endre (docs/innlogging.md). Systemarkitektene i piloten
- * med tilgangsnøkler ser nøklene sine her (docs/tilgangsnokler.md).
+ * administrator kan endre (docs/innlogging.md). De som kan bruke
+ * tilgangsnøkler, ser nøklene sine her (docs/tilgangsnokler.md).
  */
 export function Kontopanel({ apen, onLukk }: { apen: boolean; onLukk: () => void }) {
   const profil = useProfil()

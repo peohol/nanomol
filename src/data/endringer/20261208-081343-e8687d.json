@@ -1,0 +1,14 @@
+{
+  "id": "20261208-081343-e8687d",
+  "semver": "patch",
+  "opprettet": "2026-12-08T08:13:43Z",
+  "sammendrag": "Dokumentasjonen av tilgangsnøklene er rettet etter åpningen for alle",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Dokumentasjonen sier nå presist hva som ble bestemt da tilgangsnøklene ble åpnet for alle, og to kodekommentarer viser ikke lenger til piloten for systemarkitektene."
+  ]
+}

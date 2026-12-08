@@ -4,8 +4,9 @@
  * enheten (`enhet.ts`) koblet til nettleseren. Utsendingen ber databasen om
  * selv når en melding er lagret; appen sender ingenting.
  */
-import { klient } from '../auth/klient'
+import { klient, lagretBruker, tidTilGrensen } from '../auth/klient'
 import { innlogget, innlogging, rpcForKonto } from '../auth/kontobundet'
+import { bindEnheten, bindingFor, losEnheten } from './binding'
 import { EndepunktOpptatt, LAASNAVN, lagChatvarsler, type Varselserver } from './enhet'
 
 const FUNKSJON = 'chatvarsel'
@@ -65,6 +66,33 @@ export const chatvarsler =
  * innlogging på enheten, eller slettes når push-tjenesten sier at det er borte.
  */
 export async function avsluttVarslerVedUtlogging(bruker: string | null): Promise<void> {
+  // Først bindingen, så et varsel som kommer under eller etter utloggingen, bare viser den nøytrale teksten.
+  await losEnheten()
   if (!chatvarsler || !bruker) return
   await Promise.race([chatvarsler.vedUtlogging(bruker).catch(() => undefined), new Promise((ferdig) => setTimeout(ferdig, 3000))])
+}
+
+/**
+ * Binder enheten til kontoen som er logget inn i fanen, eller fjerner
+ * bindingen når ingen er det (`binding.ts`). Bindes bare når kontoen også er
+ * den økten i nettleseren hører til nå (kapslene), så en fane som ennå ikke
+ * har fått med seg at en annen har logget inn, aldri binder enheten til den
+ * tidligere kontoen. Kapslene leses igjen etter skrivingen: er økten byttet
+ * imens, bindes kontoen kapslene sier nå, og er den avsluttet (eller kan ikke
+ * leses), fjernes bindingen; mindre innhold, aldri en annen kontos.
+ */
+export async function bindTilInnlogget(bruker: string | null): Promise<void> {
+  if (bruker === null) {
+    await losEnheten()
+    return
+  }
+  if ((await lagretBruker().catch(() => null)) !== bruker) return
+  let konto: string | null = bruker
+  for (let forsok = 0; forsok < 3 && konto !== null; forsok++) {
+    await bindEnheten(bindingFor(konto, tidTilGrensen()))
+    const naa: string | null = await lagretBruker().catch(() => null)
+    if (naa === konto) return
+    konto = naa
+  }
+  await losEnheten()
 }

@@ -259,11 +259,13 @@ describe('varslene som hentes', () => {
     await sendGruppe('adminA', 'Andre')
     const varsler = await hent()
     expect(varsler).toEqual(
-      [enheter.vanligA, enheter.dobbeltAB]
-        .map((e) => ({
-          endepunkt: e.abonnement.endepunkt,
-          p256dh: e.abonnement.p256dh,
-          auth: e.abonnement.auth,
+      (['vanligA', 'dobbeltAB'] as const)
+        .map((p) => ({
+          endepunkt: enheter[p].abonnement.endepunkt,
+          p256dh: enheter[p].abonnement.p256dh,
+          auth: enheter[p].abonnement.auth,
+          mottaker: id(p),
+          avsendere: [{ id: id('adminA'), first_name: 'Test', last_name: 'adminA', username: 'test.admina' }],
           slag: 'gruppe',
           samtale: agruppe,
           gruppenavn: 'A-gruppen',
@@ -286,17 +288,32 @@ describe('varslene som hentes', () => {
     expect(await hent()).toHaveLength(1)
   })
 
-  it('har aldri meldingsteksten eller avsenderen', async () => {
+  it('har aldri meldingsteksten, bare mottakeren og navnet på avsenderen', async () => {
     await lagre('vanligB', enheter.vanligB.abonnement)
     await sendDirekte('vanligA', 'Hemmelig innhold')
     const varsler = await hent()
     expect(varsler).toHaveLength(1)
-    expect(varsler[0]).toMatchObject({ slag: 'direkte', samtale: K, gruppenavn: null, uleste: 1 })
-    expect(Object.keys(varsler[0]!).sort()).toEqual(['auth', 'endepunkt', 'gruppenavn', 'kl', 'p256dh', 'samtale', 'slag', 'uleste'])
-    const tekst = JSON.stringify(varsler)
-    expect(tekst).not.toContain('Hemmelig')
-    expect(tekst).not.toContain(id('vanligA'))
-    expect(tekst).not.toMatch(/vanlig/i)
+    expect(varsler[0]).toMatchObject({
+      slag: 'direkte',
+      samtale: K,
+      gruppenavn: null,
+      uleste: 1,
+      mottaker: id('vanligB'),
+      avsendere: [{ id: id('vanligA'), first_name: 'Test', last_name: 'vanligA', username: 'test.vanliga' }],
+    })
+    expect(Object.keys(varsler[0]!).sort()).toEqual(['auth', 'avsendere', 'endepunkt', 'gruppenavn', 'kl', 'mottaker', 'p256dh', 'samtale', 'slag', 'uleste'])
+    expect(JSON.stringify(varsler)).not.toContain('Hemmelig')
+  })
+
+  it('gir hver avsender av de uleste meldingene én gang, den siste først, og ikke det mottakeren selv har skrevet eller alt har lest', async () => {
+    await lagre('dobbeltAB', enheter.dobbeltAB.abonnement)
+    await sendGruppe('adminA', 'En')
+    await sendGruppe('vanligA', 'To')
+    await sendGruppe('adminA', 'Tre')
+    await sendGruppe('dobbeltAB', 'Mitt eget')
+    const [varsel] = await hent()
+    expect(varsel).toMatchObject({ mottaker: id('dobbeltAB'), uleste: 3 })
+    expect((varsel as { avsendere: { id: string }[] }).avsendere.map((a) => a.id)).toEqual([id('adminA'), id('vanligA')])
   })
 
   it('hopper over en mottaker som alt har lest meldingen', async () => {
@@ -420,7 +437,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
   /** Ventingen mellom rundene: som om tiden har gått, uten å vente. */
   const vent = async () => void (await tidenGaar())
 
-  it('krypterer ett varsel per enhet til push-tjenesten, med bare den faste teksten, og sletter abonnementer som er borte', async () => {
+  it('krypterer ett varsel per enhet til push-tjenesten, nøytralt og med innholdet for mottakeren, og sletter abonnementer som er borte', async () => {
     const nokler = await nyeVapidnokler()
     await lagre('vanligA', enheter.vanligA.abonnement)
     await lagre('dobbeltAB', enheter.dobbeltAB.abonnement)
@@ -443,11 +460,21 @@ describe('utsendingen fra Edge-funksjonen', () => {
     for (const m of push.mottatt) expect(JSON.stringify(m.hoder)).not.toContain(raID(agruppe))
     expect(tilA.hoder.TTL).toBe(String(LEVETID_SEKUNDER))
     expect(tilA.hoder.Authorization).toMatch(new RegExp(`^vapid t=.+, k=${nokler.offentlig}$`))
-    // Til enheten går bare den faste teksten og Chat, ikke gruppens navn, antallet eller samtalen
-    // (også en tjenestearbeider fra før viser bare det den får).
+    // Feltene enhver tjenestearbeider leser, har bare den faste teksten og Chat (en eldre viser
+    // det den får); innholdet står for seg, med mottakeren, og aldri meldingsteksten.
     const innhold = JSON.parse(await dekrypter(tilA.kropp, enheter.vanligA))
-    expect(innhold).toEqual({ ...FAST_VARSEL, sti: CHATADRESSE })
-    expect(JSON.stringify(innhold)).not.toContain(agruppe)
+    expect(innhold).toEqual({
+      ...FAST_VARSEL,
+      sti: CHATADRESSE,
+      informativt: {
+        mottaker: id('vanligA'),
+        tittel: FAST_VARSEL.tittel,
+        tekst: 'Test har skrevet en melding i A-gruppen.',
+        sti: `${CHATADRESSE}/gruppe/${agruppe}`,
+        merke: `chat:gruppe:${agruppe}`,
+      },
+    })
+    expect(JSON.stringify(innhold)).not.toContain('Dette skal ikke ut')
     expect(await abonnementer()).toEqual([{ endepunkt: enheter.vanligA.abonnement.endepunkt, bruker_id: id('vanligA') }])
     expect(await utsendinger()).toEqual([])
   })
@@ -631,15 +658,28 @@ describe('databasen ber om utsendingen selv', () => {
 describe('innholdet i varselet', () => {
   const samtale = '0f8e3c1a-1111-4222-8333-944445555666'
 
+  const ada = { id: 'a', first_name: 'Ada', last_name: 'Lund', username: 'ada' }
+  const bo = { id: 'b', first_name: 'Bo', last_name: 'Ek', username: 'bo' }
+  const cy = { id: 'c', first_name: 'Cy', last_name: 'Ny', username: 'cy' }
+  const ada2 = { id: 'a2', first_name: 'Ada', last_name: 'Berg', username: 'ada2' }
+  const utenNavn = { id: 'u', first_name: '', last_name: '', username: 'test.uten' }
+
   it.each([
-    [{ slag: 'gruppe', gruppenavn: 'Rusgruppen', uleste: 1 }, 'Rusgruppen', 'Ny melding i gruppechatten'],
-    [{ slag: 'gruppe', gruppenavn: 'Rusgruppen', uleste: 4 }, 'Rusgruppen', '4 uleste meldinger i gruppechatten'],
-    [{ slag: 'gruppe', gruppenavn: '  ', uleste: 1 }, 'Gruppechat', 'Ny melding i gruppechatten'],
-    [{ slag: 'direkte', gruppenavn: null, uleste: 1 }, 'Direktemelding', 'Du har fått en ny direktemelding'],
-    [{ slag: 'direkte', gruppenavn: null, uleste: 3 }, 'Direktemelding', '3 uleste direktemeldinger'],
-  ] as const)('%o gir «%s: %s»', (grunnlag, tittel, tekst) => {
-    const innhold = chatvarselinnhold({ ...grunnlag, samtale })
-    expect(innhold).toEqual({ tittel, tekst, sti: `#/chat/${grunnlag.slag}/${samtale}`, merke: `chat:${grunnlag.slag}:${samtale}` })
+    [{ slag: 'direkte', gruppenavn: null, uleste: 1, avsendere: [ada] }, 'Ada har sendt deg en melding.'],
+    [{ slag: 'direkte', gruppenavn: null, uleste: 3, avsendere: [ada] }, 'Ada har sendt deg 3 meldinger.'],
+    [{ slag: 'gruppe', gruppenavn: 'Sandkasse', uleste: 1, avsendere: [ada] }, 'Ada har skrevet en melding i Sandkasse.'],
+    [{ slag: 'gruppe', gruppenavn: 'Sandkasse', uleste: 4, avsendere: [ada] }, 'Ada har skrevet 4 meldinger i Sandkasse.'],
+    [{ slag: 'gruppe', gruppenavn: 'Sandkasse', uleste: 4, avsendere: [ada, bo] }, 'Ada og Bo har skrevet 4 meldinger i Sandkasse.'],
+    [{ slag: 'gruppe', gruppenavn: 'Sandkasse', uleste: 6, avsendere: [ada, bo, cy, ada2] }, 'Ada L, Bo og 2 andre har skrevet 6 meldinger i Sandkasse.'],
+    [{ slag: 'gruppe', gruppenavn: 'Sandkasse', uleste: 2, avsendere: [ada, null] }, 'Ada og én annen har skrevet 2 meldinger i Sandkasse.'],
+    [{ slag: 'gruppe', gruppenavn: 'Sandkasse', uleste: 2, avsendere: [null] }, 'Du har 2 nye meldinger i Sandkasse.'],
+    [{ slag: 'gruppe', gruppenavn: '  ', uleste: 1, avsendere: [utenNavn] }, 'test.uten har skrevet en melding i gruppechatten.'],
+    [{ slag: 'gruppe', gruppenavn: 'x'.repeat(70), uleste: 1, avsendere: [] }, `Du har en ny melding i ${'x'.repeat(59)}….`],
+    [{ slag: 'direkte', gruppenavn: null, uleste: 1, avsendere: [] }, 'Du har en ny direktemelding.'],
+    [{ slag: 'direkte', gruppenavn: null, uleste: 2, avsendere: [null] }, 'Du har 2 nye direktemeldinger.'],
+  ] as const)('%o gir «%s»', (grunnlag, tekst) => {
+    const innhold = chatvarselinnhold({ ...grunnlag, avsendere: [...grunnlag.avsendere], samtale })
+    expect(innhold).toEqual({ tittel: FAST_VARSEL.tittel, tekst, sti: `#/chat/${grunnlag.slag}/${samtale}`, merke: `chat:${grunnlag.slag}:${samtale}` })
   })
 
   describe('emnet (Topic)', () => {

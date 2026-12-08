@@ -1,0 +1,14 @@
+{
+  "id": "20261208-095143-618c94",
+  "semver": "patch",
+  "opprettet": "2026-12-08T09:51:43Z",
+  "sammendrag": "Brukerveiledningen for personalkalenderen kan lages på nytt med ferske skjermbilder",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Veiledningen som viser hvordan medarbeiderne bruker kalenderen, aktivitetene, gjentakelsene, varslene og forsiden, lages med oppdiktede kolleger i et lokalt testmiljø og kan tas på nytt når kalenderen endres."
+  ]
+}

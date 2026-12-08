@@ -15,6 +15,7 @@
  *   npm run sikkerhetskopi -- kontroll     nøkkelen og lageret, uten produksjonsdata
  *   npm run sikkerhetskopi -- natt         nattens kopi av produksjonen til lageret
  *   npm run sikkerhetskopi -- tilsyn       om det finnes en hel kopi fra det siste døgnet
+ *   npm run sikkerhetskopi -- stockholmprove  maskinen i Stockholm prøvd med kontrollen, uten produksjonsdata
  *   npm run sikkerhetskopi -- nokkelbytte  ny nøkkel til lageret (`.github/workflows/lagernokkel.yml`)
  *   npm run sikkerhetskopi -- hent --avsender <nøkkelfila eller den offentlige signeringsnøkkelen> --ut <mappe> [--kopi <fil.tar.age>]
  *
@@ -22,8 +23,8 @@
  * fra `B2_KEY_ID` og `B2_APPLICATION_KEY` (`lagernokkelFraMiljo`).
  * `natt` og `tilsyn` leser også `KOPI_SIGNERINGSNOKKEL`, og `natt` leser
  * `KOPI_MOTTAKERE` (de offentlige age-nøklene, skilt med mellomrom eller
- * komma) og `SUPABASE_ACCESS_TOKEN`. `natt` gjør ingenting før
- * `PRODUKSJONSKOPI_PA` er slått på i `src/drift/sikkerhetskopi/drift.ts`.
+ * komma) og `SUPABASE_ACCESS_TOKEN`. Med `PRODUKSJONSKOPI_PA` av i
+ * `src/drift/sikkerhetskopi/drift.ts` gjør `natt` bare `kontroll`.
  *
  * Nøklene leses fra miljøet, aldri fra kommandolinjen: `KOPI_SECRET_KEY` er
  * den hemmelige nøkkelen (service role) for Storage i prosjektet kommandoen
@@ -32,6 +33,10 @@
  * den private signeringsnøkkelen (PEM) til `ta`; hver kopi får en signatur,
  * `<kopi>.sig`, og `gjenopprett` kontrollerer den mot `--avsender` før noe i
  * kopien åpnes. `signeringsnokler` lager et nytt par.
+ *
+ * `natt` tar kopien av produksjonen bare på den midlertidige maskinen hos
+ * Vercel i Stockholm (`src/drift/sikkerhetskopi/stockholm.ts`); i GitHub ber
+ * den appens endepunkt lage maskinen og viser loggen derfra.
  *
  * `--db-url` for `ta` må være en direkte tilkobling eller en tilkobling i
  * sesjonsmodus, fordi kopipunktet holdes i én åpen transaksjon. `pg_dump` må
@@ -48,9 +53,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Stopp, gjenopprett, lagReferanse, lesReferanse, summerAv, taKopi } from '../src/drift/sikkerhetskopi/kopi'
-import { LAGER, NOKKELBYTTE, PRODUKSJONSKOPI_PA } from '../src/drift/sikkerhetskopi/drift'
+import { I_STOCKHOLM, LAGER, NOKKELBYTTE, PRODUKSJONSKOPI_PA } from '../src/drift/sikkerhetskopi/drift'
+import { kjorIStockholm, lastHemmeligheter } from '../src/drift/sikkerhetskopi/stockholmJobb'
 import { byttNokkel, bytterapport } from '../src/drift/sikkerhetskopi/nokkelbytte'
-import { forbruk, hentKopi, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
+import { forbruk, hentKopi, kalltekst, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
 import { kjorNatt, lesMottakere, rapporttekst } from '../src/drift/sikkerhetskopi/natt'
 import { apneProsjekt } from '../src/drift/sikkerhetskopi/prosjekt'
 import { aktiverTryggLogg, avsluttMedFeil, masker, oppsummer, settTrinn, skriv } from '../src/drift/sikkerhetskopi/logg'
@@ -121,11 +127,13 @@ async function kontroll(): Promise<void> {
 }
 
 /** Kommandoene GitHub-jobben kjører; loggen deres er offentlig og får bare det jobben selv setter sammen (`logg.ts`). */
-const DRIFTSKOMMANDOER = new Set(['kontroll', 'natt', 'tilsyn', 'nokkelbytte'])
+const DRIFTSKOMMANDOER = new Set(['kontroll', 'natt', 'tilsyn', 'nokkelbytte', 'stockholmprove'])
 
 async function main(argv: string[]): Promise<void> {
   const [kommando, ...resten] = argv
   if (DRIFTSKOMMANDOER.has(kommando ?? '')) aktiverTryggLogg()
+  // På maskinen i Stockholm: hemmelighetene fra fila endepunktet la der (`stockholm.ts`).
+  if (process.env[I_STOCKHOLM] === 'stockholm') lastHemmeligheter()
   if (kommando === 'signeringsnokler') {
     const ut = ett('ut', resten)
     const privat = join(ut, 'signering.privat.pem')
@@ -179,14 +187,32 @@ async function main(argv: string[]): Promise<void> {
       skriv('Kopiering av produksjonen er ikke slått på (PRODUKSJONSKOPI_PA i src/drift/sikkerhetskopi/drift.ts). Bare lageret kontrolleres.')
       return kontroll()
     }
+    if (process.env[I_STOCKHOLM] !== 'stockholm') {
+      // Kopien av produksjonen lages aldri på GitHubs maskiner, bare på maskinen i Stockholm
+      // (docs/sikkerhetskopi-personvern.md). Her bygges bare referansen, en ren Supabase uten data, som trenger Docker.
+      settTrinn('prosjektet')
+      const { versjoner } = await apneProsjekt()
+      settTrinn('referansen')
+      const referanse = lagReferanseMedVersjoner(versjoner)
+      settTrinn('maskinen i Stockholm')
+      skriv('Kopien lages på en midlertidig maskin hos Vercel i Stockholm. Loggen derfra:')
+      const logg: string[] = []
+      const utgang = await kjorIStockholm({ jobb: 'natt', referanse, linje: (l) => (logg.push(l), skriv(`  ${l}`)) })
+      const rapport = logg.findIndex((l) => l.startsWith('## '))
+      if (rapport !== -1) oppsummer(logg.slice(rapport).join('\n'))
+      if (utgang !== 0) throw new OffentligStopp(`Kopien i Stockholm feilet (utgangskode ${utgang}); se loggen over.`)
+      return
+    }
     const mottakere = lesMottakere(fraMiljo('KOPI_MOTTAKERE', 'de offentlige age-nøklene'))
     const privat = signeringsnokkel()
     const { s3 } = await apneLager()
     settTrinn('prosjektet')
     const prosjekt = await apneProsjekt()
     settTrinn('referansen')
-    // Referansen bygges før databaserollen lages: den bygges synkront og kan vare lenger enn passordet.
-    const referanse = lagReferanseMedVersjoner(prosjekt.versjoner)
+    // Bygget av GitHub-jobben og sendt hit; uten fila (lokalt, med Docker) bygges den her.
+    // Den bygges før databaserollen lages: den bygges synkront og kan vare lenger enn passordet.
+    const fil = process.env.KOPI_REFERANSE_FIL
+    const referanse = fil ? lesReferanse(fil) : lagReferanseMedVersjoner(prosjekt.versjoner)
     settTrinn('databasen')
     const db = await prosjekt.apneDatabase()
     let rapport
@@ -208,13 +234,20 @@ async function main(argv: string[]): Promise<void> {
     }
     oppsummer(rapporttekst(rapport))
     if (rapport.forbruk.varsler.length) throw new OffentligStopp(`Kopien er tatt, men med varsler:\n- ${rapport.forbruk.varsler.join('\n- ')}`)
+  } else if (kommando === 'stockholmprove') {
+    // Maskinen i Stockholm prøvd uten produksjonsdata: oppsettet og kontrollen av lageret derfra.
+    settTrinn('maskinen i Stockholm')
+    skriv('Prøven av maskinen i Stockholm, uten produksjonsdata. Loggen derfra:')
+    const utgang = await kjorIStockholm({ jobb: 'kontroll', linje: (l) => skriv(`  ${l}`) })
+    if (utgang !== 0) throw new OffentligStopp(`Prøven i Stockholm feilet (utgangskode ${utgang}); se loggen over.`)
+    oppsummer('## Prøven av maskinen i Stockholm\n\n- Maskinen ble laget i Stockholm, verktøyene installert, og kontrollen av lageret derfra er grønn.')
   } else if (kommando === 'tilsyn') {
     if (!PRODUKSJONSKOPI_PA) return oppsummer('Kopiering av produksjonen er ikke slått på ennå; det er ingen kopier å holde tilsyn med.')
     const { s3 } = await apneLager()
     const innhold = await lesLageret(s3, offentligNokkel(signeringsnokkel()))
     const t = tilsyn(innhold, new Date(), process.env.KOPI_MOTTAKERE ? lesMottakere(process.env.KOPI_MOTTAKERE) : undefined)
-    const f = forbruk(innhold.versjoner, 0)
-    oppsummer(`## Tilsyn med kopiene\n\n- ${t.melding}\n- ${innhold.kopier.filter((k) => k.hel).length} hele kopier i lageret.${f.varsler.map((v) => `\n- ${v}`).join('')}`)
+    const f = forbruk(innhold.versjoner, 0, s3.kall)
+    oppsummer(`## Tilsyn med kopiene\n\n- ${t.melding}\n- ${innhold.kopier.filter((k) => k.hel).length} hele kopier i lageret.\n- ${kalltekst(s3.kall)}${f.varsler.map((v) => `\n- ${v}`).join('')}`)
     if (!t.ok) throw new OffentligStopp(t.melding)
     if (f.varsler.length) throw new OffentligStopp(f.varsler.join('\n'))
   } else if (kommando === 'nokkelbytte') {
@@ -237,7 +270,7 @@ async function main(argv: string[]): Promise<void> {
     const r = await hentKopi(s3, offentligFraNokkelfil(readFileSync(ett('avsender', resten), 'utf8')), ut, summerAv, valg('kopi', resten)[0])
     console.log(`Kopien fra ${r.laget} er hentet og kontrollert: ${r.kopi}. Gjenopprett med «gjenopprett --kopi ${r.kopi}».`)
   } else {
-    throw new Stopp('Bruk: signeringsnokler | referanse | ta | gjenopprett | kontroll | natt | tilsyn | nokkelbytte | hent (se docs/drift-gjenoppretting.md).')
+    throw new Stopp('Bruk: signeringsnokler | referanse | ta | gjenopprett | kontroll | natt | tilsyn | stockholmprove | nokkelbytte | hent (se docs/drift-gjenoppretting.md).')
   }
 }
 

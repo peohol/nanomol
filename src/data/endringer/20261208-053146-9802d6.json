@@ -1,0 +1,14 @@
+{
+  "id": "20261208-053146-9802d6",
+  "semver": "patch",
+  "opprettet": "2026-12-08T05:31:46Z",
+  "sammendrag": "Sikkerhetskopiens tjeneste starter hos Vercel",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Tjenesten som starter maskinen i Stockholm for sikkerhetskopien, feilet ved oppstart hos Vercel. Den bygges nå sammen med alt den trenger, og byggingen sjekker at serverfunksjonene kan startes."
+  ]
+}

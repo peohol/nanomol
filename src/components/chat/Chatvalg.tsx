@@ -9,6 +9,7 @@ import { Ikon } from '../ikon/Ikon'
 import { Avatar } from '../konto/Avatar'
 import { Profilutlos } from '../profilkort/Profilkort'
 import { APPNAVN } from '@delt/identitet'
+import { Ventefelt } from '../venting/Ventefelt'
 
 const UVENTET = 'Noe gikk galt. Prøv igjen.'
 const feiltekst = (aarsak: unknown) => (aarsak instanceof Error && aarsak.message ? aarsak.message : UVENTET)
@@ -137,9 +138,7 @@ function Blokkerte({ onEndret }: { onEndret?: () => void }) {
       <div id={`${id}-liste`} hidden={!apen}>
         {blokkerte === null ? (
           !feil && (
-            <p className="chatsamtaler__tom" role="status">
-              Henter …
-            </p>
+            <Ventefelt tekst="Henter …" />
           )
         ) : blokkerte.length === 0 ? (
           <p className="chatsamtaler__tom">Du har ikke blokkert noen.</p>

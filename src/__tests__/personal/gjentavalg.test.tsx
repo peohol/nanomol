@@ -11,11 +11,13 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { glemBildet, taBilde } from '../../oppdatering/bevaring'
+import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
 import { Gjentavelger } from '../../personal/gjentakelse/Gjentavalg'
 import { Serievalg, serieforklaring } from '../../personal/gjentakelse/Serievalg'
 import { forhandsvalg, regelFra, utkastFra, vurder } from '../../personal/gjentakelse/utkast'
 
 beforeAll(() => {
+  medPekerhendelser()
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
     this.setAttribute('open', '')
   }
@@ -159,7 +161,8 @@ describe('«Gjenta» og den tilpassede dialogen', () => {
     render(<Prove start="2026-01-29" />)
     await userEvent.selectOptions(screen.getByLabelText('Gjenta'), 'Tilpasset …')
     const d = within(screen.getByRole('dialog'))
-    await userEvent.click(within(d.getByRole('radiogroup', { name: 'Enhet' })).getByRole('radio', { name: 'måned' }))
+    expect(d.getByRole('slider', { name: 'Enhet' })).toBeTruthy()
+    trykkPaaValg('måned')
     const valg = d.getByLabelText('Hvilken dag i måneden') as HTMLSelectElement
     expect([...valg.options].map((o) => o.textContent)).toEqual(['Hver måned den 29.', 'Hver måned den siste torsdagen'])
     await userEvent.selectOptions(valg, 'Hver måned den siste torsdagen')

@@ -1,0 +1,14 @@
+{
+  "id": "20261207-210922-4216e5",
+  "semver": "patch",
+  "opprettet": "2026-12-07T21:09:22Z",
+  "sammendrag": "Sikkerhetskopien av databasen lages i Stockholm",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Den nattlige sikkerhetskopien, som ennå ikke er slått på, lages nå på en midlertidig maskin hos Vercel i Stockholm og krypteres der, i stedet for på GitHubs maskiner."
+  ]
+}

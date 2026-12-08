@@ -1,13 +1,14 @@
 import { Suspense, useState, type ReactNode } from 'react'
+import { Ventefelt } from './venting/Ventefelt'
 
 /**
  * Grensen rundt en side eller et vindu som hentes når det vises
- * (`src/oppdatering/senere.ts`). Mens koden hentes, står plassen tom og sier
- * at den laster; resten av appen står som før. Uten en slik grense ville hele
+ * (`src/oppdatering/senere.ts`). Mens koden hentes, står venteindikatoren
+ * på plassen (`Ventefelt`); resten av appen står som før. Uten en slik grense ville hele
  * appen ventet.
  */
 export function Senere({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<div className="senere" aria-busy="true" />}>{children}</Suspense>
+  return <Suspense fallback={<Ventefelt tekst="Laster inn …" />}>{children}</Suspense>
 }
 
 /**

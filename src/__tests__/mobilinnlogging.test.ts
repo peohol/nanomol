@@ -42,7 +42,8 @@ beforeAll(async () => {
   etterMigrasjonene = (
     await db.query<{ paa: boolean; mobilinnlogging: boolean; grunn: string | null }>(
       `select p.paa, p.mobilinnlogging,
-              (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' order by id desc limit 1) as grunn
+              (select grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update'
+                 and (etter ->> 'mobilinnlogging') is distinct from (foer ->> 'mobilinnlogging') order by id desc limit 1) as grunn
        from intern.tilgangsnokkel_pilot p`,
     )
   ).rows[0]!
@@ -54,8 +55,9 @@ beforeAll(async () => {
   await db.query(`insert into intern.tekniske_kontoer (bruker_id, formaal) values ($1, 'Syntetisk teknisk konto i testen.')`, [id.bot])
   // Postkassene er bekreftet med en kode, som etter den første innloggingen.
   await db.query(`insert into intern.epostbekreftelser (bruker_id, epost) select u.id, lower(u.email) from auth.users u`)
-  // Testene slår bryterne på der de trenger dem.
-  await settBrytere(db, { paa: false, mobilinnlogging: false })
+  // Testene slår bryterne på der de trenger dem (bare systemarkitektene, til
+  // en test åpner for alle).
+  await settBrytere(db, { paa: false, mobilinnlogging: false, alle_medlemmer: false })
 }, 120_000)
 
 afterAll(async () => {
@@ -64,9 +66,13 @@ afterAll(async () => {
 
 const { isolert, ok } = isolering(() => db)
 
-async function settBrytere(tx: Pick<Transaction, 'query'>, brytere: { paa: boolean; mobilinnlogging: boolean }): Promise<void> {
+async function settBrytere(tx: Pick<Transaction, 'query'>, brytere: { paa: boolean; mobilinnlogging: boolean; alle_medlemmer?: boolean }): Promise<void> {
   await tx.query(`select set_config('ousfar.tilgangsgrunn', 'Test: bryterne', ${tx === db ? 'false' : 'true'})`)
-  await tx.query('update intern.tilgangsnokkel_pilot set paa = $1, mobilinnlogging = $2', [brytere.paa, brytere.mobilinnlogging])
+  await tx.query('update intern.tilgangsnokkel_pilot set paa = $1, mobilinnlogging = $2, alle_medlemmer = coalesce($3, alle_medlemmer)', [
+    brytere.paa,
+    brytere.mobilinnlogging,
+    brytere.alle_medlemmer ?? null,
+  ])
   await tx.query(`select set_config('ousfar.tilgangsgrunn', '', ${tx === db ? 'false' : 'true'})`)
 }
 
@@ -179,11 +185,15 @@ describe('bryteren', () => {
     }
   })
 
-  it('føres i tilgangsloggen med begge bryterne', async () => {
+  it('føres i tilgangsloggen med alle bryterne', async () => {
     await ok(async (tx) => {
       await paa(tx)
       const { rows } = await tx.query(`select foer, etter, grunn from public.tilgangslogg where handling = 'tilgangsnokkel_pilot.update' order by id desc limit 1`)
-      expect(rows[0]).toEqual({ foer: { paa: false, mobilinnlogging: false }, etter: { paa: true, mobilinnlogging: true }, grunn: 'Test: bryterne' })
+      expect(rows[0]).toEqual({
+        foer: { paa: false, mobilinnlogging: false, alle_medlemmer: false },
+        etter: { paa: true, mobilinnlogging: true, alle_medlemmer: false },
+        grunn: 'Test: bryterne',
+      })
     })
   })
 
@@ -357,6 +367,30 @@ describe('godkjenningen fra mobilen', () => {
       for (const bruker of [id.bruker, id.bot]) {
         expect(await feilkode(tx, async () => forbered(tx, await mobil(tx, bruker), foresporsel.kode))).toBe('42501')
       }
+    })
+  })
+
+  it('virker for alle aktive medlemmer når den er åpnet for alle (#779), men ikke for de tekniske kontoene', async () => {
+    const enhet = await pc()
+    await ok(async (tx) => {
+      await settBrytere(tx, { paa: true, mobilinnlogging: true, alle_medlemmer: true })
+      const foresporsel = await start(tx, enhet)
+      expect(await feilkode(tx, async () => forbered(tx, await mobil(tx, id.bot), foresporsel.kode))).toBe('42501')
+      const ola = await mobil(tx, id.bruker)
+      expect(await slaOpp(tx, ola, foresporsel.kode)).toHaveLength(1)
+      await godkjennHelt(tx, ola, foresporsel.kode)
+      const svar = await status(tx, foresporsel.id, enhet.hemmelighet)
+      expect(svar.status).toBe('godkjent')
+      expect(await dekrypter(enhet.mottaker, svar.chiffer!)).toBe('token-hash')
+    })
+    // Et avsluttet medlemskap stenger igjen.
+    await ok(async (tx) => {
+      await settBrytere(tx, { paa: true, mobilinnlogging: true, alle_medlemmer: true })
+      const foresporsel = await start(tx, enhet)
+      const ola = await mobil(tx, id.bruker)
+      await tx.query(`select set_config('ousfar.tilgangsgrunn', 'Test: avsluttet medlemskap', true)`)
+      await tx.query(`update public.medlemskap set status = 'deaktivert', til = now() where bruker_id = $1`, [id.bruker])
+      expect(await feilkode(tx, () => forbered(tx, ola, foresporsel.kode))).toBe('42501')
     })
   })
 

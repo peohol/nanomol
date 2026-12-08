@@ -34,7 +34,7 @@ const tom = vi.hoisted(() => vi.fn(async () => {}))
 
 vi.mock('../auth/api', () => api)
 vi.mock('../auth/mellomlager', () => ({ tomMellomlageret: tom }))
-vi.mock('../chatvarsler/api', () => ({ avsluttVarslerVedUtlogging: async () => {} }))
+vi.mock('../chatvarsler/api', () => ({ avsluttVarslerVedUtlogging: async () => {}, bindTilInnlogget: async () => {} }))
 vi.mock('../auth/klient', () => ({
   erKonfigurert: () => true,
   oktenErUtlopt: () => false,

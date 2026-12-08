@@ -5,7 +5,7 @@
  *
  * Fire bolker med luft og en tynn linje mellom, ikke fire kort. Felt,
  * avkryssinger og knapper er appens egne (`felt__inndata`, `avkryssing`,
- * `Segmentvalg`); her står bare oppbyggingen og personpillene.
+ * `Trinnbryter`); her står bare oppbyggingen og personpillene.
  */
 
 .aktivitet__skjema .aktivitet__felt {

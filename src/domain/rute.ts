@@ -1,6 +1,7 @@
 import type { Analyttkatalog } from './analyttkatalog'
 import { CHATADRESSE, chatadresse, SAMTALETYPER, type Samtalenokkel, type Samtaletype } from '@delt/chatvarsel'
 import { STOFFREGISTER, stoffslug, type Stoffregister } from './stoffregister'
+import { LENKESLAG } from '../direktelenker/mal'
 
 // Adressene til chatten står ved varslene på enheten, som lager dem på
 // serveren (`supabase/functions/_delt/chatvarsel.ts`), og brukes herfra.
@@ -247,6 +248,14 @@ export const FORTOLKNINGSADRESSE = '#/fortolkning'
 /** Forsiden: ingen adresse, eller en som ikke er en side i appen (et anker, `#innhold`). */
 const FORSIDEN = /^(?:#(?!\/.)(?:\/)?.*)?$/
 
+/**
+ * Delen av appen et varsel om en diskusjon eller idé hører til, uten tråden
+ * (`#/diskusjon`, `#/ide`): det enheten åpner når den ikke kan vise
+ * varselet selv (docs/enhetsvarsler.md). Det er ingen egen side, så den
+ * åpner forsiden, med det nye i trådene man følger.
+ */
+const LENKEDEL = new RegExp(`^#/(?:${LENKESLAG.join('|')})/?$`, 'i')
+
 const FORTOLKNINGSSOK = /^#\/fortolkning\/?$/i
 
 const FORTOLKNINGSSIDE = /^#\/fortolkning\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(rediger)((?:\/[^/?#]+)*))?\/?$/i
@@ -358,7 +367,7 @@ const MAKS_STEDSLEDD = 2
  * appen ikke kjenner, gir siden «Siden finnes ikke» ({@link ukjent}).
  */
 export function lesRute(hash: string, register: Stoffregister = STOFFREGISTER, katalog?: Analyttkatalog): Rute {
-  if (FORSIDEN.test(hash)) return FORSIDE
+  if (FORSIDEN.test(hash) || LENKEDEL.test(hash)) return FORSIDE
   if (FORTOLKNINGSSOK.test(hash)) return FORTOLKNING
   const sok = SOK.exec(hash)
   if (sok) return { side: 'sok', q: new URLSearchParams(sok[1] ?? '').get('q') ?? '' }
@@ -433,6 +442,7 @@ function stoffrute(stoff: string, sted?: readonly string[]): Rute {
  */
 export function kanoniskAdresse(hash: string, register: Stoffregister = STOFFREGISTER, katalog?: Analyttkatalog): string | null {
   if (GAMMEL_ANALYTT.test(hash)) return adresse(lesRute(hash, register, katalog))
+  if (LENKEDEL.test(hash)) return FORSIDEADRESSE
   if (!STOFF.test(hash)) return null
   const rute = lesRute(hash, register, katalog)
   if (rute.side !== 'stoff') return null

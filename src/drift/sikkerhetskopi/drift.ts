@@ -7,11 +7,11 @@
 /**
  * Bryteren for kopiering av produksjonen. Står den av, gjør jobben bare
  * kontrollen av lageret (`kontroll`) og ingenting med produksjonsdataene,
- * også om noen starter den med modus `kopi`. Den slås på i en egen PR når
- * nøkkeleieren (Peder, 28.11.2026) har lagt nøklene og tokenet i miljøet
- * `backup` (`docs/sikkerhetskopi-personvern.md`).
+ * også om noen starter den med modus `kopi`. Slått på etter Peders ja, da
+ * maskinen i Stockholm var prøvd uten produksjonsdata (8.12.2026;
+ * `docs/sikkerhetskopi-personvern.md`).
  */
-export const PRODUKSJONSKOPI_PA = false
+export const PRODUKSJONSKOPI_PA = true
 
 /** Kopilageret: Backblaze B2 i EU, med S3-API-et. Avviker nøkkelens bøtte eller adresse, stopper jobben i stedet for å gjette. */
 export const LAGER = {
@@ -49,6 +49,18 @@ export const KVOTER = {
   lagerVarsel: 0.7,
   /** Varsle når kopiene alene ville brukt denne andelen av trafikken i måneden, regnet fra denne natten. */
   trafikkVarsel: 0.3,
+  /**
+   * Backblaze B2: kall uten kostnad per døgn (UTC) for hele kontoen, i
+   * klassene med grense (lesing B og lister C; skriving A er gratis). Over
+   * grensen koster kallene litt, men ingen avvises.
+   */
+  kallDag: { B: 2500, C: 2500 },
+  /**
+   * Varsle når én kjøring alene har brukt denne andelen av døgnets kall i en
+   * klasse: nattens kopi og tilsynet skal få plass samme døgn, med god margin
+   * til en kjøring for hånd.
+   */
+  kallVarsel: 0.4,
 } as const
 
 /**
@@ -85,3 +97,59 @@ export const NOKKELBYTTE = {
   hemmeligheter: { par: 'B2_LAGERNOKKEL', gamle: { id: 'B2_KEY_ID', nokkel: 'B2_APPLICATION_KEY' } },
   midlertidige: { id: 'B2_OPPSETT_ID', nokkel: 'B2_OPPSETT_NOKKEL', github: 'KOPI_GITHUB_TOKEN' },
 } as const
+
+/**
+ * Hvor kopien av produksjonen lages før den krypteres: en egen, midlertidig
+ * maskin hos Vercel i Stockholm (Vercel Sandbox), samme region som databasen
+ * og innenfor databehandleravtalen med Vercel (`docs/databehandlere.md`).
+ * GitHub-jobben ber bare appens endepunkt starte maskinen og leser den trygge
+ * loggen; ingen data passerer GitHub (`docs/sikkerhetskopi-personvern.md`).
+ *
+ * Maskinen henter koden fra den samme commiten på `main` som jobben kjører,
+ * og slettes når kopien er ferdig, senest etter `maksMinutter`.
+ */
+export const KJOREMILJO = {
+  adresse: 'https://nanomol.no/api/sikkerhetskopi',
+  arbeidsflyt: '.github/workflows/sikkerhetskopi.yml',
+  /** GitHub-miljøet hemmelighetene ligger i; tokenet må være utstedt for en jobb i det. */
+  miljo: 'backup',
+  region: 'arn1',
+  /** Vercels Ubuntu-bilde med Node 22 (samme hovedversjon som jobbene i GitHub), oppdatert hver natt. */
+  bilde: 'vcr.vercel.com/vercel/sandbox/node:22',
+  repo: 'https://github.com/peohol/nanomol.git',
+  /** Hovedversjonen til Postgres i produksjonen; `pg_dump` må være den samme (eller nyere). */
+  postgres: 17,
+  /** 2 vCPU og 4 GB minne. */
+  vcpuer: 2,
+  maksMinutter: 85,
+  /** Hvor ofte GitHub-jobben spør etter loggen og resultatet, i sekunder. */
+  sporIntervallSekunder: 20,
+  /** Prefikset maskinene får i navnet, etterfulgt av GitHub-kjøringen. */
+  navnPrefiks: 'sikkerhetskopi-',
+  /** Skriptet som gjør oppsettet og kopien på maskinen. */
+  skript: 'scripts/sikkerhetskopi-stockholm.sh',
+  /**
+   * Filene på maskinen: hemmelighetene (leses og slettes av kopijobben), loggen,
+   * utgangskoden og referansen. Referansen (en ren Supabase, uten data) bygges i
+   * GitHub-jobben, som har Docker, og sendes med (`referanse.ts`).
+   */
+  filer: {
+    hemmeligheter: '/tmp/kopi-hemmeligheter.json',
+    logg: '/tmp/kopi.logg',
+    /** Skriptets utgangskode, skrevet når det er ferdig (Vercel gir den ikke for kommandoer i bakgrunnen). */
+    utgang: '/tmp/kopi.utgang',
+    referanse: '/tmp/kopi-referanse.json',
+  },
+  /** Største forespørsel Vercel tar imot er 4,5 MB; referansen må få plass. */
+  maksForesporselBytes: 4 * 1024 * 1024,
+  /**
+   * Jobbene maskinen kan kjøre: nattens kopi, eller kontrollen av lageret
+   * (ingen produksjonsdata), som prøver maskinen (modus `stockholm`).
+   */
+  jobber: ['natt', 'kontroll'],
+  /** Det eneste jobben sender med til maskinen; alt annet i forespørselen avvises. */
+  hemmeligheter: ['B2_LAGERNOKKEL', 'B2_KEY_ID', 'B2_APPLICATION_KEY', 'KOPI_SIGNERINGSNOKKEL', 'KOPI_MOTTAKERE', 'SUPABASE_ACCESS_TOKEN'],
+} as const
+
+/** Miljøvariabelen kopijobben på maskinen i Stockholm får; uten den tar `natt` aldri en kopi av produksjonen selv. */
+export const I_STOCKHOLM = 'KOPI_KJOREMILJO'

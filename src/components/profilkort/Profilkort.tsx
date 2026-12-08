@@ -12,6 +12,7 @@ import { Ikonknapp } from '../Ikonknapp'
 import { Avatar } from '../konto/Avatar'
 import { useBobleplassering } from '../Tips'
 import '../../styles/profilkort.css'
+import { Venteindikator } from '../venting/Venteindikator'
 
 /** Det kortet trenger om personen; resten henter det selv. */
 export type Profilperson = Pick<Profilkort, 'id' | 'username' | 'first_name' | 'last_name' | 'avatar_path'>
@@ -145,7 +146,9 @@ export function Profilkortinnhold({
             {detaljer.fagmiljoer.join(' · ')}
           </span>
         )}
-        {tilstand.status === 'laster' && <span className="profilkort__venter">Henter …</span>}
+        {tilstand.status === 'laster' && <span className="profilkort__venter">
+            <Venteindikator storrelse="tekst" forsinket /> Henter …
+          </span>}
       </span>
       {detaljer?.kan_chatte && <Chatvalg person={person} onApnet={onApnet} />}
     </span>

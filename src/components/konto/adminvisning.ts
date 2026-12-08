@@ -28,7 +28,7 @@ export const ADMINVALG = [
   { panel: 'kurateringer', ikon: 'oppgaver', tekst: 'Kurateringer', for: SYSTEMARKITEKT },
   { panel: 'kildeovervaking', ikon: 'refs', tekst: 'Kildeovervåking', for: SYSTEMARKITEKT },
   { panel: 'verktoysperrer', ikon: 'lock', tekst: 'Kliniske verktøy', for: SYSTEMARKITEKT },
-  { panel: 'autoerstatt', ikon: 'edit', tekst: 'Autoerstatt', for: SYSTEMARKITEKT },
+  { panel: 'autoerstatt', ikon: 'keys', tekst: 'Autoerstatt', for: SYSTEMARKITEKT },
 ] as const satisfies readonly { panel: string; ikon: Ikonnavn; tekst: string; for: (r: Rettigheter) => boolean }[]
 
 export type Adminpanel = (typeof ADMINVALG)[number]['panel']

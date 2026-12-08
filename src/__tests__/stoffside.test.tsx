@@ -1444,7 +1444,7 @@ describe('referansene mens kildene hentes', () => {
     // Det foran preparatene har fått nummeret sitt; det etter venter, og listen sier fra.
     expect(screen.getByRole('button', { name: 'Referanse 1' })).toBeTruthy()
     expect(listen()).toEqual(['1 Første kilde', '2 Andre kilde'])
-    expect(screen.getByText('Henter referansene fra datakildene …').getAttribute('role')).toBe('status')
+    expect((await screen.findByText('Henter referansene fra datakildene …')).closest('[role="status"]')).not.toBeNull()
     expect(screen.getAllByRole('img', { name: 'Referanse, nummeret hentes', hidden: true })).toHaveLength(1)
 
     act(() => svar(UTVALG))

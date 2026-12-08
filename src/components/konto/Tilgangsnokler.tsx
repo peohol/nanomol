@@ -20,6 +20,7 @@ import { Ikon } from '../ikon/Ikon'
 import { Bekreftelseskort } from './Bekreftelseskort'
 import { Felt } from './Felt'
 import { Mobilgodkjenningsskjema } from './Mobilgodkjenning'
+import { Ventefelt } from '../venting/Ventefelt'
 
 const DATO = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -39,7 +40,7 @@ export function nokkelhistorikk(nokkel: Tilgangsnokkel, naa = new Date()): strin
 }
 
 /**
- * «Tilgangsnøkler» i kontopanelet, for dem piloten gjelder (#736,
+ * «Tilgangsnøkler» i kontopanelet, for dem som kan bruke dem (#736, #779,
  * docs/tilgangsnokler.md): nøklene til kontoen, med navn, når de ble lagt
  * til og sist brukt; legg til, gi nytt navn og fjern. Og, når innloggingen
  * med mobilen står på, godkjenning av en innlogging på en PC med koden PC-en
@@ -49,7 +50,7 @@ export function nokkelhistorikk(nokkel: Tilgangsnokkel, naa = new Date()): strin
  * minutter, ber panelet om en engangskode til kontoens adresse først, og
  * legger så til nøkkelen. Databasen avgjør det samme selv.
  *
- * Vises ikke for andre enn dem piloten gjelder. På en adresse nøklene ikke
+ * Vises bare for dem serveren sier kan bruke nøkler. På en adresse nøklene ikke
  * er bundet til (den gamle adressen), eller i en nettleser uten støtte, sier
  * den hvorfor i stedet for å vise knappene.
  */
@@ -191,9 +192,7 @@ function Nokkelliste() {
       </p>
 
       {nokler === null ? (
-        <p className="skjema__ingress" aria-busy="true">
-          Henter nøklene …
-        </p>
+        <Ventefelt tekst="Henter nøklene …" />
       ) : nokler.length === 0 ? (
         <p className="nokler__tom">Du har ingen tilgangsnøkler ennå.</p>
       ) : (

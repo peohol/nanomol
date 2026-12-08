@@ -150,6 +150,11 @@ export interface Testmiljovalg {
    * skallet ikke har, som varsler (skallet svarer alltid «denied»).
    */
   helChromium?: boolean
+  /**
+   * Språket i nettleserens eget grensesnitt (f.eks. `nb`): styrer bl.a. hvordan
+   * datofelt viser datoen, som `locale` i konteksten ikke endrer.
+   */
+  sprak?: string
 }
 
 export async function apneTestmiljo(valg: Testmiljovalg = {}): Promise<Testmiljo> {
@@ -169,7 +174,10 @@ export async function apneTestmiljo(valg: Testmiljovalg = {}): Promise<Testmiljo
   const tilDatabasen = (adresse: string) => erSupabaseISkyen(adresse) || new URL(adresse).host === lokalDatabase
 
   const { chromium } = createRequire(import.meta.url)('playwright') as { chromium: Pw }
-  const nettleser = await chromium.launch(valg.helChromium ? { channel: 'chromium' } : {})
+  const nettleser = await chromium.launch({
+    ...(valg.helChromium ? { channel: 'chromium' } : {}),
+    ...(valg.sprak ? { args: [`--lang=${valg.sprak}`], env: { ...process.env, LANGUAGE: valg.sprak } } : {}),
+  })
   let kontekst: Pw = null
   let innlogging: unknown = null
 

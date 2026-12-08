@@ -284,9 +284,12 @@
   --system-hormon: #8f9548;
   --system-ioner: #4fa3c7;
 
-  /* Ikonfarger */
+  /* Ikonfarger. Ikoner som står ved siden av hverandre, har ulik hovedfarge
+     (docs/designsystem.md, «Ikoner»); `--rosa` er bare for ikonene, og
+     `--signal` over brukes også av dem. */
   --blod: #c22e45;
   --info: #4c7fc4;
+  --rosa: #c4588a;
   --glass: #9fb4ba;
   --papir: #fffdf8;
   --ikon-blekk: #1f1b15; /* frie linjer: akser, piler */
@@ -294,6 +297,12 @@
   /* Halveringspunktet i OUSFAR-merket. */
   --logo-punkt: #f3ba55;
   --logo-punkt-kant: transparent;
+  /* Venteindikatoren (venting.css): turkis flate som logoen, litt
+     gjennomsiktig over sløret, hvite akser og prikk, oransje kurve. Flaten er
+     mørk nok til at strekene står med minst 3:1 også over lys bakgrunn. */
+  --vent-flate: rgb(11 94 94 / 0.86);
+  --vent-strek: #ffffff;
+  --vent-kurve: #ffb357;
 
   /* Merkene på føringene i endringsloggen — utenfor de kliniske
      nivåfargene, så et merke aldri kan leses som en klinisk vurdering. */
@@ -395,12 +404,17 @@
 
   --blod: #f2708a;
   --info: #8cb5ee;
+  --rosa: #ee9cc4;
   --glass: #9fb0c2;
   --papir: #dde4ec;
   --ikon-blekk: #e6ecf2;
   --ikon-linje: #d5dde6;
   --logo-punkt: #fffdf8;
   --logo-punkt-kant: var(--paa-aksent);
+  /* Lysere turkis, så flaten skiller seg fra den mørke bakgrunnen. */
+  --vent-flate: rgb(17 128 128 / 0.8);
+  --vent-strek: #ffffff;
+  --vent-kurve: #ffb357;
 
   --merke-design: #cdb1f2;
   --merke-design-flate: #261c36;

@@ -18,7 +18,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { Aktivitetskilde, useAktivitetsflate } from '../aktiviteter/Kalenderaktiviteter'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
-import { Angreknapper, Hentestatus, KIkon, KIkonknapp, TilIDag, useAngreTaster, useSmal } from './deler'
+import { Angreknapper, Hentestatus, KIkon, Periodenavigasjon, useAngreTaster, usePeriodetaster, useSmal, Visknapp } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
 import { FlyttProvider } from './flytting/Flytting'
@@ -144,6 +144,8 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   }, [apneDag]) // eslint-disable-line react-hooks/exhaustive-deps
   // Dagens dato vises alltid, også når helgen er skjult (I dag og T).
   const vises = useCallback((x: IsoDate) => visHelg || x === today || !erHelg(state, x, today), [visHelg, today, state])
+  /** Forrige (-1) eller neste (1) periode i visningen som vises (Forrige/Neste og Alt+←/→). */
+  const blaa = (retning: 1 | -1) => til(valgtVisning, naviger(visning, valgtDato, retning, vises, state.unit.workYearStartMonth))
   const iDag = () => {
     til(valgtVisning, today)
     venterIDag.current = true
@@ -151,30 +153,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   }
 
   // T går til i dag og fokuserer selve datoen, D/U/M/Å bytter visning og Alt + piltast blar (A-KAL-09).
-  useEffect(() => {
-    const t = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement
-      if (el.closest?.('input, textarea, select, [role="dialog"], dialog, .boble')) return
-      if (e.ctrlKey || e.metaKey || e.shiftKey) return
-      if (e.altKey) {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-        e.preventDefault()
-        til(valgtVisning, naviger(visning, valgtDato, e.key === 'ArrowLeft' ? -1 : 1, vises))
-        return
-      }
-      const tast = e.key.toLowerCase()
-      const v = TASTER[tast]
-      if (tast === 't') {
-        e.preventDefault()
-        iDag()
-      } else if (v) {
-        e.preventDefault()
-        til(v, valgtDato)
-      }
-    }
-    window.addEventListener('keydown', t)
-    return () => window.removeEventListener('keydown', t)
-  })
+  usePeriodetaster(blaa, iDag, Object.fromEntries(Object.entries(TASTER).map(([tast, v]) => [tast, v && (() => til(v, valgtDato))])))
   // Når dataene er klare og cellene tegnet (to bilderuter), fokuseres dagens celle én gang. Endres det som vises før det,
   // eller forsvinner kalenderen, avlyses rammen som venter.
   useEffect(() => {
@@ -347,22 +326,14 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
       }}
     >
       <div className="kal__verktoy">
-        <div className="kal__nav">
-          <KIkonknapp
-            ikon="chev"
-            data-retning="forrige"
-            etikett="Forrige"
-            aria-keyshortcuts="Alt+ArrowLeft"
-            onClick={() => til(valgtVisning, naviger(visning, valgtDato, -1, vises))}
-          />
-          <KIkonknapp ikon="chev" etikett="Neste" aria-keyshortcuts="Alt+ArrowRight" onClick={() => til(valgtVisning, naviger(visning, valgtDato, 1, vises))} />
-          <TilIDag vist={p} today={today} onClick={iDag} />
-          <h2 className="kal__tittel" aria-live="polite" tabIndex={-1} data-idag-fokus={visning === 'dag' && valgtDato === today ? '' : undefined}>
-            {p.tittel}
-            {p.under ? <small>{p.under}</small> : null}
-            {denneUka ? <span className="kal__denne">Denne uka</span> : null}
-          </h2>
-        </div>
+        <Periodenavigasjon
+          vist={p}
+          today={today}
+          onBla={blaa}
+          onIDag={iDag}
+          idagFokus={visning === 'dag' && valgtDato === today}
+          etterTittel={denneUka ? <span className="kal__denne">Denne uka</span> : null}
+        />
         <div className="kal__hoyre">
           <Angreknapper className="kal__angre" />
           <Trinnbryter<Visning>
@@ -387,15 +358,13 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           folk={folk}
           statuser={state.rules.statuses.filter((s) => s.active)}
         />
-        <button
-          type="button"
-          className="filterpille"
-          aria-pressed={visHelg}
-          onClick={() => endreValg((x) => ({ ...x, filter: { ...x.filter, helg: !visHelg } }))}
-          data-hint={visHelg ? 'Skjul helg og helligdager' : 'Vis helg og helligdager'}
+        <Visknapp
+          vis={visHelg}
+          onBytt={() => endreValg((x) => ({ ...x, filter: { ...x.filter, helg: !visHelg } }))}
+          hint={visHelg ? 'Skjul helg og helligdager' : 'Vis helg og helligdager'}
         >
-          <KIkon navn={visHelg ? 'vis' : 'skjul'} /> {visning === 'dag' ? 'Helg og helligdager' : 'Helg'}
-        </button>
+          {visning === 'dag' ? 'Helg og helligdager' : 'Helg'}
+        </Visknapp>
         {kanVelge ? (
           <button type="button" className="filterpille" aria-pressed={flervalg} onClick={() => (settFlervalg((f) => !f), tomValg())}>
             <KIkon navn="utvalg" /> Velg flere

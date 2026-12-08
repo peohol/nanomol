@@ -10,6 +10,7 @@ import { Merke } from '../../Merke'
 import { Menyvalg } from '../../toppmeny/Nedtrekksmeny'
 import { Forslagslenke, useHentet } from '../Forslagsside'
 import '../../../styles/forslagsbehandling.css'
+import { Ventefelt } from '../../venting/Ventefelt'
 
 /** Listene i arbeidskøen, i den rekkefølgen de står. */
 const UTVALG = [
@@ -57,7 +58,7 @@ export function Tilbehandling() {
     onsketUtvalg.sett(null)
   }, [onsket, setUtvalg, setUtenRedaktor])
 
-  if (tilstand.status === 'laster') return <p className="gruppeside__hint">Henter forslagene …</p>
+  if (tilstand.status === 'laster') return <Ventefelt tekst="Henter forslagene …" />
   if (tilstand.status === 'feil') {
     return (
       <p className="skjemafeil" role="alert">
@@ -148,7 +149,7 @@ export function TilbehandlingMenyvalg({ onGaa, apning = 0 }: { onGaa: () => void
   return (
     <li>
       <Menyvalg
-        ikon="edit"
+        ikon="oppgaver"
         tekst="Til behandling"
         forklaring={antall ? (antall === 1 ? 'Ett forslag venter' : `${antall} forslag venter`) : undefined}
         onClick={() => {

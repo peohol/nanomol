@@ -179,7 +179,7 @@ async function visApp() {
       </ShortcutVisibilityProvider>
     </TipsLag>,
   )
-  await waitFor(() => expect(document.querySelector('.port[aria-busy]')).toBeNull())
+  await waitFor(() => expect(document.querySelector('.port[data-oppstart]')).toBeNull())
 }
 
 describe('hentingen ved oppstart og fagmiljøbytte', { timeout: 20_000 }, () => {
@@ -194,7 +194,7 @@ describe('hentingen ved oppstart og fagmiljøbytte', { timeout: 20_000 }, () => 
     const konto = KONTOENS.map(antall)
 
     await byttTil('rt')
-    await waitFor(() => expect(document.querySelector('.port[aria-busy]')).toBeNull())
+    await waitFor(() => expect(document.querySelector('.port[data-oppstart]')).toBeNull())
     // Den nye arbeidsflaten henter dem én gang; den gamle henter dem ikke for det nye fagmiljøet.
     await waitFor(() => expect(reglene()).toEqual(forstegang.map((n) => 2 * n)))
     await act(() => new Promise((ferdig) => setTimeout(ferdig, 1200)))
@@ -215,7 +215,7 @@ describe('hentingen ved oppstart og fagmiljøbytte', { timeout: 20_000 }, () => 
     const katalog = utsatt()
     databasen.katalogVenter = katalog.lofte
     await byttTil('rt')
-    expect(document.querySelector('.port[aria-busy]')).not.toBeNull()
+    expect(document.querySelector('.port[data-oppstart]')).not.toBeNull()
     expect(document.querySelector('.forside')).toBeNull()
     expect(reglene()).toEqual(regler)
     await act(async () => katalog.innfri())
@@ -248,7 +248,7 @@ describe('hentingen ved oppstart og fagmiljøbytte', { timeout: 20_000 }, () => 
     await act(async () => (document.querySelector('.bytt-til-rt') as HTMLButtonElement).click())
     // Porten står, og panelene for det nye fagmiljøet er alt på vei.
     await waitFor(() => expect(antall(PANEL)).toBe(2 * paneler))
-    expect(document.querySelector('.port[aria-busy]')).not.toBeNull()
+    expect(document.querySelector('.port[data-oppstart]')).not.toBeNull()
 
     await act(async () => katalog.innfri())
     await waitFor(() => expect(databasen.visninger.at(-1)).toEqual({ kontekst: 'rt', katalog: 'rt', feil: false }))

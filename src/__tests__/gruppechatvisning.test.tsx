@@ -385,9 +385,10 @@ describe('tilstandene', () => {
     expect(screen.getByRole('button', { name: /^Fjern meldingen/ })).toBeTruthy()
   })
 
-  it('viser lasting, feil, frakobling og en tom chat', () => {
+  it('viser lasting, feil, frakobling og en tom chat', async () => {
     const { rerender } = render(<Gruppechat chat={lagTestchat({ status: 'laster' })} gruppe={GRUPPE} />)
-    expect(screen.getByRole('status').textContent).toBe('Henter meldingene …')
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(await screen.findByText('Henter meldingene …')).toBeTruthy()
     rerender(<Gruppechat chat={lagTestchat({ status: 'feil', feil: 'Gruppechatten er ikke slått på.' })} gruppe={GRUPPE} />)
     expect(screen.getByRole('alert').textContent).toBe('Gruppechatten er ikke slått på.')
     rerender(<Gruppechat chat={lagTestchat({ tilkobling: 'kobler_til' })} gruppe={GRUPPE} />)

@@ -3,7 +3,7 @@ import { sokeside } from '../../domain/rute'
 import { FAGSOK_LAG } from '../../hooks/useKeyboard'
 import type { Sokeindekstilstand } from '../../hooks/useSokeindeks'
 import { Button } from '../Button'
-import { Lastesirkel } from '../Lasteindikator'
+import { Venteindikator } from '../venting/Venteindikator'
 import { Ikon } from '../ikon/Ikon'
 import { Fagsokfelt } from '../toppmeny/Fagsokfelt'
 import { Toppmenyknapp } from '../toppmeny/Toppmenyknapp'
@@ -263,7 +263,7 @@ function Liste({
   if (indeks.status !== 'klar') {
     return (
       <p className="fagsok__melding" role="status">
-        <Lastesirkel />
+        <Venteindikator storrelse="tekst" forsinket />
         Henter fagstoffet …
       </p>
     )
@@ -274,7 +274,7 @@ function Liste({
       {antall === 0 && !forsinket && !indeks.henterMer && <p className="fagsok__melding">Ingen treff i fagstoffet.</p>}
       {indeks.henterMer && (
         <p className="fagsok__melding">
-          <Lastesirkel />
+          <Venteindikator storrelse="tekst" forsinket />
           {HENTER_MER}
         </p>
       )}

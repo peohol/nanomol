@@ -1,8 +1,9 @@
-# Tilgangsnøkler (passkeys): piloten for systemarkitektene
+# Tilgangsnøkler (passkeys)
 
 Leses når noe ved tilgangsnøklene skal endres, prøves eller slås på. Bestilt
-av Peder 06.12.2026 ([#736](https://github.com/peohol/nanomol/issues/736));
-bygger på innloggingen med engangskode i [innlogging.md](innlogging.md).
+av Peder 06.12.2026 ([#736](https://github.com/peohol/nanomol/issues/736))
+og åpnet for alle medarbeiderne 08.12.2026
+([#779](https://github.com/peohol/nanomol/issues/779)); bygger på innloggingen med engangskode i [innlogging.md](innlogging.md).
 Personvernet står i [innlogging-personvern.md](innlogging-personvern.md).
 
 ## Kort fortalt
@@ -13,15 +14,17 @@ e-post. Nøkkelen er knyttet til `nanomol.no` og kan ikke lures fram av en
 falsk side. Den hemmelige delen blir på enheten; Nanomol får bare den
 offentlige delen og lagrer ingen biometri.
 
-Piloten gjelder bare systemarkitektene. Den ble slått på 07.12.2026 etter
-Peders ja (brukerverifiseringen godtatt som «foretrukket», se under).
-Engangskoden, passordet i overgangen og «Hold meg innlogget» virker som før,
-for alle. Ingen innloggingsvei er tatt bort.
+Systemarkitektene prøvde nøklene først, i en pilot som ble slått på
+07.12.2026 etter Peders ja (brukerverifiseringen godtatt som «foretrukket»,
+se under). 08.12.2026 åpnet Peder dem for alle medarbeiderne: alle med
+aktivt medlemskap kan bruke dem, men ikke de tekniske kontoene. Engangskoden,
+passordet i overgangen og «Hold meg innlogget» virker som før, for alle.
+Ingen innloggingsvei er tatt bort.
 
 | Hvem | Hva de ser |
 | --- | --- |
-| Systemarkitekt, piloten på, på `nanomol.no` | «Logg inn med tilgangsnøkkel» på innloggingssiden; «Tilgangsnøkler» i kontopanelet (Kontoen din → «Endre navn, stilling og profilbilde») |
-| Alle andre, eller piloten av | Ingenting nytt. Prøver de likevel rett mot Auth, sier serveren nei |
+| Aktivt medlem (også systemarkitektene), bryterne på, på `nanomol.no` | «Logg inn med tilgangsnøkkel» på innloggingssiden; «Tilgangsnøkler» i kontopanelet (Kontoen din → «Endre navn, stilling og profilbilde») |
+| Tekniske kontoer, kontoer uten aktivt medlemskap, eller piloten av | Ingenting nytt i kontopanelet. Prøver de likevel rett mot Auth, sier serveren nei |
 | Alle på `ousfar.vercel.app` | Ingen nøkkelknapp; engangskode og passord som før |
 
 ## Rammene
@@ -42,6 +45,7 @@ for alle. Ingen innloggingsvei er tatt bort.
 | Hvor | Hva |
 | --- | --- |
 | `supabase/migrations/20261206190000_tilgangsnokler.sql` | Pilotbryteren, hvem som kan bruke nøkler, åpningen for en ny nøkkel, vaktene på Auths tabeller, loggen, adresseendringen og kroken |
+| `supabase/migrations/20261208073000_tilgangsnokler_alle.sql` | Bryteren `alle_medlemmer` og den gjeldende regelen for hvem som kan bruke nøkler (#779) |
 | `supabase/functions/_delt/tilgangsnokkel.ts` | Domenet, adressene, fristene og lengste navn, felles for app, drift og tester |
 | `src/drift/authInnstillinger.ts` (`NOKKELINNSTILLINGER`) | Auth-innstillingene for nøklene i produksjonen |
 | `supabase/config.toml` (`[auth.passkey]`, `[auth.webauthn]`) | De samme lokalt, med `localhost` som domene |
@@ -69,7 +73,10 @@ To brytere, begge på serversiden, må stå på:
    Auth (eller slås på i samme kjøring med `--krok`); kontrollen etter
    endringen krever begge.
 2. **Piloten** (`intern.tilgangsnokkel_pilot`), én rad som bare endres med
-   en migrasjon og føres i tilgangsloggen.
+   en migrasjon og føres i tilgangsloggen. `paa` slår nøklene av og på;
+   `alle_medlemmer` avgjør om de gjelder alle aktive medlemmer (på siden
+   08.12.2026) eller bare systemarkitektene. Raden har også bryteren for
+   [innloggingen med mobilen](mobilinnlogging.md).
 
 De virker ulikt når de slås av:
 
@@ -79,13 +86,15 @@ De virker ulikt når de slås av:
 | Piloten (databasen) | Nei | Nei (kroken) | Fornyes ikke; stenges innen en time |
 
 `intern.kan_bruke_tilgangsnokler(bruker)` er sann når piloten står på,
-kontoen er systemarkitekt (ikke tilbakekalt), ikke er en teknisk konto og
-har aktivt medlemskap (en systemarkitekt regnes alltid som aktiv). Den
-brukes overalt:
+kontoen ikke er en teknisk konto, har aktivt medlemskap i et aktivt
+fagmiljø (en systemarkitekt regnes alltid som aktiv) og, når
+`alle_medlemmer` står av, er systemarkitekt (ikke tilbakekalt). Den brukes
+overalt, også av [innloggingen med mobilen](mobilinnlogging.md):
 
 - **Kroken** (`public.tilgangstoken_hook`) slipper nå også `passkey` gjennom,
   men bare for dem; ellers 403. Det gjelder også fornyelsen av en økt som
-  ble startet med en nøkkel (`amr`), så piloten av eller rollen tilbakekalt
+  ble startet med en nøkkel (`amr`), så piloten av eller et avsluttet
+  medlemskap (med `alle_medlemmer` av: systemarkitektrollen tilbakekalt)
   stenger økten ved neste fornyelse. Alt annet i kroken er uendret: lenker
   og PKCE avvises, koden må være brukt opp i samme transaksjon, adressen må
   stemme, og passordet avvises i modus `kode`.
@@ -135,7 +144,7 @@ brukes overalt:
 | Brukerverifisering (PIN, finger, ansikt) | Enheten; Auth ber om den | Auth ber om den som «preferred» og lagrer ikke om den ble gjort; se [Restrisiko](#restrisiko) |
 | Kopierte nøkler | Auth, delvis | Signaturtelleren lagres ved hver bruk, men Auth avviser ikke en teller som går baklengs (synkroniserte nøkler har ofte ingen teller) |
 | Andre kontoers nøkler | Auth | Liste, navn og fjerning gjelder bare den innloggedes egne nøkler |
-| Sperret konto | Auth og kroken | Auth avviser utestengte kontoer og ubekreftede adresser; kroken avviser alle utenfor piloten |
+| Sperret konto | Auth og kroken | Auth avviser utestengte kontoer og ubekreftede adresser; kroken avviser alle som ikke kan bruke nøkler (over) |
 | Hvem og når | Databasen | Kroken, åpningen og vaktene over |
 
 Den lokale kontrollen viste i tillegg at en fjernet nøkkel gir
@@ -151,8 +160,8 @@ går rett mot API-et.
 | Ny enhet | Logg inn med kode på enheten (eller logg inn med passord og bekreft med en kode), og legg til en nøkkel i kontopanelet |
 | Mistet eller byttet enhet | Logg inn med kode et annet sted, og fjern nøkkelen i listen. Den virker ikke lenger, med en gang, og innloggingene med tilgangsnøkkel på de andre enhetene avsluttes (de logger inn på nytt) |
 | Ny e-postadresse | Alle nøklene og en åpen registrering fjernes i samme transaksjon som adressen endres, og hver fjerning føres i loggen. Kodene trekkes tilbake og øktene slettes som før ([innlogging.md](innlogging.md#koder-og-adresseendring)). En systemarkitekt får ikke ny adresse av en annen (systemarkitektvernet) |
-| Kompromittert konto | Tilgangsnøklene av i Auth stopper nye nøkkelinnlogginger med en gang. Så fjernes alle kontoens nøkler med `select intern.fjern_tilgangsnokler('<konto-id>', '<grunn>')` (drift, i en migrasjon eller som eier av databasen): det avslutter alle nøkkeløktene, også når ingen nøkler er igjen (eieren kan ha fjernet den siste selv), og føres i loggen med grunnen. Kode- og passordøktene står; trengs det, avsluttes de med nødprosedyren under. Piloten av alene fjerner ingen nøkler; de ville virket igjen når den slås på. Systemarkitektrollen trekkes tilbake etter de vanlige reglene. Se også nødprosedyren i [innlogging.md](innlogging.md#når-ingen-kan-logge-inn-nødprosedyren) |
-| Sperring og avsluttet medlemskap | Nøkkelen virker bare så lenge kontoen er systemarkitekt; en tilbakekalt rolle stenger innlogging og fornyelse |
+| Kompromittert konto | Tilgangsnøklene av i Auth stopper nye nøkkelinnlogginger med en gang. Så fjernes alle kontoens nøkler med `select intern.fjern_tilgangsnokler('<konto-id>', '<grunn>')` (drift, i en migrasjon eller som eier av databasen): det avslutter alle nøkkeløktene, også når ingen nøkler er igjen (eieren kan ha fjernet den siste selv), og føres i loggen med grunnen. Kode- og passordøktene står; trengs det, avsluttes de med nødprosedyren under. Piloten av alene fjerner ingen nøkler; de ville virket igjen når den slås på. Medlemskapet avsluttes (og en systemarkitektrolle trekkes tilbake) etter de vanlige reglene. Se også nødprosedyren i [innlogging.md](innlogging.md#når-ingen-kan-logge-inn-nødprosedyren) |
+| Sperring og avsluttet medlemskap | Nøkkelen virker bare så lenge kontoen har aktivt medlemskap i et aktivt fagmiljø (en systemarkitekt alltid). Et avsluttet medlemskap eller et stengt fagmiljø stenger innlogging og fornyelse; nøklene står, og virker igjen om medlemskapet gjenopprettes. Med `alle_medlemmer` av gjelder det samme for en tilbakekalt systemarkitektrolle |
 | Sletting av kontoen | Nøklene slettes med kontoen (Auths fremmednøkkel), og fjerningen føres i loggen |
 | Gjenoppretting | Engangskoden til jobbadressen, som før. Nøkkelen er aldri eneste vei inn |
 | Piloten av | Nøklene står, men kan ikke brukes. Slås den på igjen, virker de; derfor fjernes nøklene til en kompromittert konto først (over) |
@@ -160,14 +169,14 @@ går rett mot API-et.
 **Restlevetid:** et tilgangstoken som alt er utstedt, gjelder til det går
 ut, høyst en time (`jwt_exp`), også når økten er avsluttet. Det kan da lese
 som før, men ikke åpne for eller godkjenne en ny nøkkel (økten må finnes).
-Kroken stopper neste fornyelse når piloten slås av eller rollen trekkes
-tilbake, og en avsluttet økt kan ikke fornyes.
+Kroken stopper neste fornyelse når piloten slås av eller medlemskapet
+avsluttes, og en avsluttet økt kan ikke fornyes.
 
 ## Brukergrensesnittet
 
 - **Innloggingssiden:** knappen kommer under «Send engangskode» og under
-  «Logg inn» i passordveien, etter et lite «eller». Den vises bare når
-  piloten står på, nettleseren kan bruke nøkler og adressen er
+  «Logg inn» i passordveien, etter et lite «eller». Den vises for alle (siden
+  vet ikke hvem som logger inn) bare når piloten står på, nettleseren kan bruke nøkler og adressen er
   `nanomol.no` (lokalt `localhost`). «Hold meg innlogget» gjelder også her.
   Avbrutt, ingen nøkkel og fjernet nøkkel gir en melding som viser til
   engangskoden.
@@ -179,7 +188,7 @@ tilbake, og en avsluttet økt kan ikke fornyes.
   etter. På feil adresse forklarer panelet at nøkler bare virker på
   `nanomol.no`.
 
-## Aktiveringen (Peders ja)
+## Aktiveringen og åpningen for alle (Peders ja)
 
 Forutsetninger: uavhengig kontroll av PR-en, Peders mottakstest av
 engangskoden (reserven) og hans uttrykkelige ja, og hans beslutning om
@@ -210,16 +219,30 @@ gjelder bare systemarkitektene, og nøkkelen må uansett være i hånden), eller
    Auth-innstillingene (`npm run auth:innstillinger`), at innloggingssiden på
    `nanomol.no` viser knappen og at `ousfar.vercel.app` ikke gjør det.
 
+4. **Åpningen for alle** (#779, Peders ja 08.12.2026): migrasjonen
+   `20261208073000_tilgangsnokler_alle.sql` la til bryteren og satte
+   `alle_medlemmer = true` med grunnen i tilgangsloggen. Ingen endring i
+   Auth eller appen trengtes: kontopanelet spør serveren om den innloggede
+   kan bruke nøkler. Åpningen bruker den samme brukerverifiseringen som
+   piloten («foretrukket», over); beslutningen 08.12.2026 gjaldt åpningen,
+   ikke brukerverifiseringen særskilt.
+
+**Tilbake til bare systemarkitektene:** en migrasjon med
+`update intern.tilgangsnokkel_pilot set alle_medlemmer = false` (og
+tilgangsgrunnen som over). De andres nøkler står, men kan ikke brukes, og
+nøkkeløktene deres fornyes ikke (stenges innen en time); innloggingen med
+mobilen følger med.
+
 **Tilbakeføring:** tilgangsnøklene av i Auth (`passkey_enabled = false`)
 stopper nye nøkkelinnlogginger med en gang; piloten av med en ny migrasjon
 (`paa = false`) stopper i tillegg fornyelsen av nøkkeløktene (se tabellen
 under «Hvem og når»). Ingen data må ryddes, unntatt ved en kompromittert
 konto (nøklene fjernes, se livssyklusen).
 
-## Praktisk aksept (piloten)
+## Praktisk aksept
 
 Systemarkitektene prøver på `nanomol.no` og fører hva som virket og hva som
-var sperret, i #736. At Windows tillater PIN, betyr ikke at nettleseren på
+var sperret, i #736; det brukes i innloggingsveiledningen for medarbeiderne. At Windows tillater PIN, betyr ikke at nettleseren på
 en OUS-PC tillater tilgangsnøkler.
 
 | Enhet | Prøves |
@@ -242,13 +265,19 @@ installeres fra `nanomol.no`.
   fanger en endring før den når produksjonen.
 - **Brukerverifisering:** Auth ber om den som «preferred» og lagrer ikke om
   den ble gjort, så serveren kan ikke kreve den. Mobiler og PC-er med
-  fingeravtrykk, ansikt eller PIN gjør den i praksis alltid. Peder avgjør
-  før aktiveringen om det er godt nok for piloten (se Aktiveringen).
+  fingeravtrykk, ansikt eller PIN gjør den i praksis alltid. Peder godtok
+  det for piloten 07.12.2026, og åpningen for alle 08.12.2026 bruker den
+  samme ordningen (se Aktiveringen). Kan Supabase senere kreve den, er det
+  et valg for Peder om den skal kreves.
 - **Synkroniserte nøkler:** nøkler i iCloud-nøkkelringen eller Googles
   passordlager følger med kontoen der. Den som tar over en slik konto, kan
   bruke nøkkelen; det er brukerens ansvar å sikre den, som for e-posten.
-- **Restlevetid:** høyst en time etter at piloten slås av, rollen trekkes
-  tilbake eller en nøkkel fjernes (se over).
+- **Adresseendring av en administrator:** en administrator i fagmiljøet kan
+  endre adressen til sine medlemmer, som før. Det fjerner alle nøklene til
+  kontoen, og en ny nøkkel krever en fersk kode til den nye adressen; nøklene
+  gir ingen ny vei inn utover det koden alt gir.
+- **Restlevetid:** høyst en time etter at piloten slås av, medlemskapet
+  avsluttes eller en nøkkel fjernes (se over).
 - **Utfordringen er ikke bundet til økten:** Auth sier ikke til databasen
   hvilken økt som ber om registreringsutfordringen, så en eldre økt på
   kontoen kan få en mens åpningen står (ett minutt). Den kan ikke godkjenne

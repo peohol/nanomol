@@ -58,6 +58,7 @@ import { Skuff } from '../Skuff'
 import { Enhetsvarsler } from './Enhetsvarsler'
 import type { Varselstatus } from './useVarsler'
 import '../../styles/varsler.css'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Flest publiserte objekter som står i et fortolkningsvarsel før resten telles opp. */
 const FLEST_OBJEKTER = 5
@@ -140,7 +141,7 @@ function Varselliste({ status, profiler, onLukk }: { status: Varselstatus; profi
       </p>
     )
   }
-  if (!status.varsler) return <p className="varsler__tom">Henter varslene …</p>
+  if (!status.varsler) return <Ventefelt tekst="Henter varslene …" />
   if (status.varsler.length === 0) return <p className="varsler__tom">Ingen varsler ennå.</p>
 
   const nye = status.varsler.filter((v) => !v.lest && !v.arkivert)

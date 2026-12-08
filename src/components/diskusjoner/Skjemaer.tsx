@@ -19,6 +19,7 @@ import { Rikteksteditor } from '../stoffside/Rikteksteditor'
 import { Button } from '../Button'
 import { Felt } from '../konto/Felt'
 import { Modallag } from '../Modallag'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /**
  * Emojiene som foreslås for en ny kategori. Alle andre kan skrives inn med
@@ -421,7 +422,7 @@ export function Flytteskjema({
             {gruppe('Grupper', sider.grupper)}
           </select>
         </div>
-        {!hentet && !feil && <p className="felt__hjelp">Henter kategoriene …</p>}
+        {!hentet && !feil && <Ventefelt storrelse="tekst" tekst="Henter kategoriene …" />}
         {hentet && (
           <Kategorivelger
             valgt={valgt}

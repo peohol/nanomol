@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { tidspunkt } from '../../faginnhold/historikk'
 import { ansvarstekst, personnavn, redaktorlager, type Redaktoransvar, type Redaktorlager } from '../../redaktorer/ansvar'
 import { Modallag } from '../Modallag'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /**
  * «Mitt redaktøransvar» i kontomenyen (P5 tråd A): hva den innloggede er
@@ -37,7 +38,7 @@ export function MittRedaktoransvar({ apen, onLukk, lager = redaktorlager }: { ap
         </p>
       )}
       {ansvar === null ? (
-        !feil && <p className="autoerstatt__tomt">Henter ansvaret ditt …</p>
+        !feil && <Ventefelt tekst="Henter ansvaret ditt …" />
       ) : ansvar.length === 0 ? (
         <p className="autoerstatt__tomt">Du har ikke redaktøransvar for noe nå.</p>
       ) : (

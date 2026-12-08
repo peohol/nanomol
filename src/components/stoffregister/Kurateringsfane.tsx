@@ -19,6 +19,7 @@ import { Button } from '../Button'
 import { Merke, type Merketone } from '../Merke'
 import { Trinnbryter, type Trinnvalg } from '../Trinnbryter'
 import { Tidspunkt } from '../traad/Smadeler'
+import { Ventefelt } from '../venting/Ventefelt'
 
 type Visning = Kurateringsfase | 'alle'
 type Sortering = 'nyeste' | 'eldste' | 'stoffgruppe' | 'navn'
@@ -179,7 +180,7 @@ export function Kurateringsfane({ kategorier, klient }: { kategorier: readonly R
     () => sorter(visning === 'alle' ? linjer : linjer.filter((l) => l.fase === visning), sortering),
     [linjer, visning, sortering],
   )
-  if (tilstand.status === 'laster') return <p className="stoffregisterside__laster">Henter kurateringene …</p>
+  if (tilstand.status === 'laster') return <Ventefelt tekst="Henter kurateringene …" />
   if (tilstand.status === 'feil') {
     return (
       <div className="sidevarsel" role="alert">

@@ -1,0 +1,216 @@
+/**
+ * Teksten i kalenderveiledningen for medarbeiderne (#794), del for del og steg
+ * for steg. Bildene tas av `kalenderguide.ts` og har navnene her; PDF-en lages
+ * med det felles oppsettet i `guidePdf.ts`. Knappenavnene står som i appen.
+ */
+import { VISNINGER } from '../../personal/kalender/visning'
+import type { Del, Guide } from './guidePdf'
+import { ADRESSE } from './innloggingsguideTekst'
+
+/** Visningene med hurtigtasten, som i velgeren: «Dag (D), Uke (U), …». */
+const visningene = VISNINGER.map((v) => `<b>${v.tekst}</b> (${v.tast})`).join(', ')
+
+const deler: Del[] = [
+  {
+    tittel: 'Finn fram i kalenderen og aktivitetene',
+    ingress: 'Kalenderen har tre faner: Kalender, Mine vakter og Aktiviteter. Du åpner den fra forsiden eller fra menyen.',
+    steg: [
+      {
+        tekst: 'Trykk <b>Gå til kalenderen</b> i «Dagen i dag» på forsiden. Kalenderen åpner på dagen du ser der.',
+        bilde: 'navigere-1-forside',
+        tips: 'Du finner den også i menyen øverst til venstre, under <b>Personal</b> → <b>Kalender</b>.',
+      },
+      {
+        tekst: `Velg hvor mye du vil se: ${visningene}. Bokstaven i parentes er hurtigtasten på PC.`,
+        bilde: 'navigere-2-visning',
+      },
+      {
+        tekst: 'Pilene blar til forrige og neste dag, uke, måned eller år. <b>I dag</b> (tasten T) tar deg tilbake til dagens dato.',
+        bilde: 'navigere-3-piler',
+      },
+      {
+        tekst: 'I <b>Måned</b> åpner du en dag ved å trykke på datotallet, og en uke ved å trykke på ukenummeret til venstre.',
+        bilde: 'navigere-4-maned',
+      },
+      {
+        tekst: 'I <b>År</b> står navnene fast til venstre mens du ruller sidelengs. Knappene over går rett til en måned.',
+        bilde: 'navigere-5-ar',
+      },
+      {
+        tekst: '<b>Mine vakter</b> viser bare dine egne vakter og oppgaver, uke for uke.',
+        bilde: 'navigere-6-mine',
+      },
+      {
+        tekst: '<b>Aktiviteter</b> viser møter, sosiale aktiviteter, påminnelser og informasjon for fagmiljøet, dag for dag. Velg <b>Uke</b>, <b>4 uker</b> eller <b>År</b>, og bla med pilene og <b>I dag</b> som i kalenderen.',
+        bilde: 'navigere-7-aktiviteter',
+      },
+    ],
+  },
+  {
+    tittel: 'Tilpass det du ser',
+    ingress: 'Valgene under endrer bare hva du ser, aldri planen. De lagres på kontoen din og følger deg til andre maskiner.',
+    steg: [
+      {
+        tekst: 'Trykk <b>Fremhev</b> og kryss av for statusene du vil se tydelig, for eksempel Vakt 1 og Vakt 2. Resten tones ned.',
+        bilde: 'filter-1-fremhev',
+        tips: '<b>Nullstill</b> øverst i menyen viser alt som vanlig igjen.',
+      },
+      { tekst: 'Med Vakt 1 og Vakt 2 fremhevet ser du raskt hvem som har vakt hvilken dag.', bilde: 'filter-2-fremhevet' },
+      {
+        tekst: 'Under <b>Alle medarbeidere</b> skjuler du kolleger du ikke trenger å se. <b>Vis alle</b> og <b>Skjul alle</b> står øverst.',
+        bilde: 'filter-3-medarbeidere',
+      },
+      {
+        tekst: '<b>Helg</b> viser eller skjuler lørdager, søndager og helligdager. Øyet viser om de vises.',
+        bilde: 'filter-4-helg',
+      },
+      {
+        tekst: 'I <b>Dag</b> velger du om kollegene grupperes etter <b>Tilstedeværelse</b> eller <b>Stilling</b>, og hva de sorteres etter innenfor gruppene.',
+        bilde: 'filter-5-dag',
+      },
+      {
+        tekst: 'I <b>Aktiviteter</b> velger du kategori. Øyeknappene <b>Gjentakende</b> og <b>Enkeltstående</b> skjuler eller viser hver av dem.',
+        bilde: 'filter-6-aktiviteter',
+      },
+    ],
+  },
+  {
+    tittel: 'Legg til, endre og slett statuser og aktiviteter',
+    ingress:
+      'Du registrerer dine egne statuser, som hjemmekontor, ferie eller avspasering. Andres statuser kan du se, men ikke endre. Vaktene fordeles av vaktplanansvarlig.',
+    steg: [
+      {
+        tekst: 'Trykk på din egen rute den dagen det gjelder, og velg statusen i menyen. Den lagres med en gang.',
+        bilde: 'status-1-velg',
+        tips: 'På mobilen åpnes menyen nederst på skjermen. Dra den ned for å lukke den.',
+      },
+      {
+        tekst: 'Vil du endre den, trykker du på ruten igjen og velger en annen status. <b>Merknad</b> gir plass til en kort tekst og et klokkeslett.',
+        bilde: 'status-2-merknad',
+        tips: 'Skriv aldri hvorfor du er borte, bare det kollegene trenger for å planlegge.',
+      },
+      {
+        tekst: '<b>Slett</b> i den samme menyen fjerner statusen. Angrepilen over kalenderen (Ctrl+Z) setter den tilbake.',
+        bilde: 'status-3-slett',
+      },
+      {
+        tekst: 'I <b>Måned</b> legger du til en status med plusstegnet som kommer fram når du holder pekeren over en dato.',
+        bilde: 'status-4-pluss',
+      },
+      {
+        tekst: 'Flere dager på en gang: trykk <b>Velg flere</b>, merk dagene (Shift-klikk merker alt imellom), og velg status under <b>Sett status</b>.',
+        bilde: 'status-5-flere',
+        tips: 'På mobilen holder du fingeren på den siste dagen for å merke alt imellom.',
+      },
+      {
+        tekst: 'Ny aktivitet: åpne <b>Aktiviteter</b> og trykk <b>Ny aktivitet</b>. Fyll inn tittel, dato, eventuelt klokkeslett og kategori, og trykk <b>Lagre</b>.',
+        bilde: 'aktivitet-1-ny',
+      },
+      {
+        tekst: 'Aktivitetene står i Aktiviteter, i kalenderen og på forsiden. Trykk på en aktivitet, her en kollegas fagmøte, for å se detaljene.',
+        bilde: 'aktivitet-2-kalender',
+      },
+      {
+        tekst: 'Aktiviteter du har laget selv, endrer eller sletter du i det samme vinduet med <b>Lagre</b> eller <b>Slett</b>.',
+        bilde: 'aktivitet-3-endre',
+        tips: 'Andres aktiviteter kan du bare lese.',
+      },
+    ],
+  },
+  {
+    tittel: 'Gjentakende statuser og aktiviteter',
+    ingress: 'Har du for eksempel hjemmekontor hver onsdag, legger du det inn én gang og lar det gjenta seg.',
+    steg: [
+      {
+        tekst: 'Legg inn statusen den første dagen. Velg så i feltet med pilene i ring, for eksempel <b>Hver uke på onsdag</b>.',
+        bilde: 'gjentakelse-1-velg',
+        tips: '<b>Tilpasset …</b> gir annenhver uke, bestemte ukedager og en sluttdato eller et antall ganger.',
+      },
+      { tekst: 'Statusen står nå hver onsdag framover.', bilde: 'gjentakelse-2-serien' },
+      {
+        tekst: 'Endrer eller sletter du en av dagene, spør kalenderen om endringen gjelder <b>Bare denne</b>, <b>Denne og alle fremtidige</b> eller <b>Hele serien</b>.',
+        bilde: 'gjentakelse-3-omfang',
+      },
+      {
+        tekst: '<b>Gjentakelser</b> over kalenderen viser alle dine gjentakende statuser. <b>Åpne</b> går rett til dagen.',
+        bilde: 'gjentakelse-4-liste',
+      },
+      {
+        tekst: 'Velg <b>Gjentas ikke</b> i feltet, så <b>Denne og alle fremtidige</b>, og trykk <b>Lagre</b>. Gjentakelsen stopper; dagene som har vært, står.',
+        bilde: 'gjentakelse-5-stopp',
+      },
+      {
+        tekst: 'En aktivitet gjentas på samme måte: velg i feltet <b>Gjenta</b> når du lager eller endrer den.',
+        bilde: 'gjentakelse-6-aktivitet',
+      },
+    ],
+  },
+  {
+    tittel: 'Slå på varsler',
+    ingress:
+      'Nanomol kan si fra når planen din endres, og minne deg på vakter og oppgaver. Varslene gjelder den enheten du slår dem på, så gjør det på både PC-en og mobilen om du vil ha dem begge steder.',
+    steg: [
+      { tekst: 'Åpne fanen <b>Mine vakter</b> og bla ned til <b>Varsler på denne enheten</b>.', bilde: 'varsler-1-mine' },
+      {
+        tekst: 'Slå på <b>Varsle meg om endringer i planen min</b>. Nettleseren spør om Nanomol kan vise varsler: svar <b>Tillat</b>.',
+        bilde: 'varsler-2-endringer',
+        tips: 'Står det at varsler er blokkert, må du tillate dem for siden i nettleserens innstillinger.',
+      },
+      {
+        tekst: 'Slå på <b>Send meg påminnelser om vakter og oppgaver</b>, og velg for hver oppgave når du vil bli minnet på den.',
+        bilde: 'varsler-3-paaminnelser',
+      },
+    ],
+    merk: [
+      `På iPhone må Nanomol først legges på Hjem-skjermen: åpne <b>${ADRESSE.mobil}</b> i Safari, trykk Del → <b>Legg til på Hjem-skjerm</b>, og slå på varslene i appen du åpner derfra.`,
+      'Varslene viser bare «Du har et nytt varsel». Selve endringen ser du når du åpner kalenderen.',
+    ],
+  },
+  {
+    tittel: 'Tilpass forsiden',
+    ingress: 'Forsiden viser «Dagen i dag» og panelene du velger, som Mine vakter og Dagens aktiviteter.',
+    steg: [
+      {
+        tekst: 'Pilene ved datoen i <b>Dagen i dag</b> viser hvem som er på jobb andre dager.',
+        bilde: 'forside-1-dagen',
+      },
+      { tekst: 'Trykk <b>Tilpass forsiden</b> nederst til høyre.', bilde: 'forside-2-knapp' },
+      {
+        tekst: 'Slå panelene av eller på med bryterne, og flytt dem med pilene eller ved å dra i prikkene til venstre. Trykk <b>Ferdig</b>.',
+        bilde: 'forside-3-tilpass',
+        tips: '<b>Gjenopprett standard</b> setter forsiden tilbake slik den var.',
+      },
+      { tekst: 'Forsiden viser nå panelene du valgte, i den rekkefølgen du valgte.', bilde: 'forside-4-resultat' },
+    ],
+  },
+]
+
+export const GUIDE: Guide = {
+  tittel: 'Slik bruker du personalkalenderen',
+  undertittel: 'Kalenderen, aktivitetene, gjentakelser, varsler og forsiden i Nanomol',
+  adresse: ADRESSE,
+  innledning: [
+    'Personalkalenderen viser hvem som er på jobb, hvem som har vakt og hva som skjer i fagmiljøet. Du registrerer dine egne statuser, som hjemmekontor eller ferie, og ser kollegenes.',
+    'Bildene viser testbrukeren <b>Testo Testesen</b> og oppdiktede kolleger. Du ser ditt eget navn og fagmiljø.',
+  ],
+  bokser: [
+    {
+      tittel: 'Kort fortalt',
+      punkter: [
+        'Du endrer bare dine egne statuser. Alt lagres med en gang, og angrepilen (Ctrl+Z) setter det tilbake.',
+        'Vaktene fordeles av vaktplanansvarlig. Spør dem om du vil bytte.',
+        'Skriv aldri fraværsgrunn, diagnoser eller annet personlig i merknadene.',
+      ],
+    },
+  ],
+  deler,
+  plasserPerSide: 4,
+  avslutning: {
+    tittel: 'Godt å vite',
+    punkter: [
+      'Hurtigtaster på PC: D, U, M og Å bytter visning, T går til i dag, Alt+pil blar, Ctrl+Z angrer og Ctrl+Y gjør om.',
+      'På mobilen holder du fingeren på en status for å flytte den til en annen dag.',
+      'Ser du noe som er feil i planen, si fra til vaktplanansvarlig.',
+    ],
+  },
+}

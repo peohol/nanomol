@@ -17,6 +17,7 @@ import { indexToDigit } from '../hooks/useKeyboard'
 import { useShortcutVisibility } from '../hooks/useShortcutVisibility'
 import { iFagmiljoet, referanseomradet, type Regeloppslag } from '../regler/publiserte'
 import type { Analyte } from '../types'
+import { Ventefelt } from './venting/Ventefelt'
 
 export interface BandStepProps {
   analyte: Analyte
@@ -100,9 +101,7 @@ function Regelmelding({
 }) {
   if (regler.status === 'laster') {
     return (
-      <p className="bandkort__melding" aria-busy="true">
-        Henter fortolkningsreglene …
-      </p>
+      <Ventefelt tekst="Henter fortolkningsreglene …" />
     )
   }
   if (regler.status === 'mangler') {

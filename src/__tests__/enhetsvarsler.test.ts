@@ -217,12 +217,17 @@ afterEach(async () => {
 
 describe('formålene og valgene', () => {
   it('viser chatten for alle med medlemskap, og formålet bak en funksjon bare for den som har funksjonen', async () => {
+    // Diskusjonene (#805) har alle med medlemskap, av som standard.
     expect(await mineFormal('arkitektB')).toEqual([
       { formal: 'chat', pa: true },
+      { formal: 'diskusjon', pa: false },
       { formal: FORMAL, pa: true },
     ])
     for (const p of ['vanligB', 'vanligA', 'systemarkitekt'] as const)
-      expect(await mineFormal(p), p).toEqual([{ formal: 'chat', pa: true }])
+      expect(await mineFormal(p), p).toEqual([
+        { formal: 'chat', pa: true },
+        { formal: 'diskusjon', pa: false },
+      ])
     expect(await feilkode('utenMedlemskap', 'select public.mine_enhetsvarselformal()')).toBe('42501')
   })
 
@@ -230,7 +235,10 @@ describe('formålene og valgene', () => {
     expect(await feilkode('vanligB', 'select public.sett_enhetsvarselvalg($1, true)', [FORMAL])).toBe('P0002')
     expect(await feilkode('vanligB', 'select public.sett_enhetsvarselvalg($1, true)', ['finnes_ikke'])).toBe('P0002')
     await kall('vanligB', 'select public.sett_enhetsvarselvalg($1, false)', ['chat'])
-    expect(await mineFormal('vanligB')).toEqual([{ formal: 'chat', pa: false }])
+    expect(await mineFormal('vanligB')).toEqual([
+      { formal: 'chat', pa: false },
+      { formal: 'diskusjon', pa: false },
+    ])
   })
 
   it('kan ikke leses eller endres av nettleseren utenom funksjonene', async () => {
@@ -464,7 +472,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
   }
   const vent = async () => void (await db.exec(`update intern.enhetsvarsler set neste_kl = now() where neste_kl > now()`))
 
-  it('krypterer varselet til hver av mottakerens enheter, med innholdet fra databasen', async () => {
+  it('krypterer varselet til hver av mottakerens enheter: nøytralt, og med innholdet fra eierprosjektet for mottakeren', async () => {
     await lagre('arkitektB', enheter.arkitektB)
     await lagre('arkitektB', enheter.arkitektB2)
     await planlegg([varsel('arkitektB', 'a', await om(-5), { sti: '#/prove/dag-1' })])
@@ -489,8 +497,13 @@ describe('utsendingen fra Edge-funksjonen', () => {
     for (const e of [enheter.arkitektB, enheter.arkitektB2]) {
       const m = push.mottatt.find((x) => x.url === e.abonnement.endepunkt)!
       expect(m.hoder.Topic).toBe(pushemne(rad!.id))
-      // Til enheten går bare den faste teksten og delen av appen.
-      expect(JSON.parse(await dekrypter(m.kropp, e))).toEqual({ ...FAST_VARSEL, sti: '#/prove' })
+      // Feltene enhver tjenestearbeider leser, har bare den faste teksten og delen av appen;
+      // tittelen, teksten, adressen og merket fra databasen står for seg, med mottakeren.
+      expect(JSON.parse(await dekrypter(m.kropp, e))).toEqual({
+        ...FAST_VARSEL,
+        sti: '#/prove',
+        informativt: { mottaker: id('arkitektB'), tittel: 'Prøve', tekst: 'Syntetisk påminnelse', sti: '#/prove/dag-1', merke: `${FORMAL}:a` },
+      })
     }
     expect(await rader()).toMatchObject([{ nokkel: 'a', ferdig: true }])
   })
@@ -749,6 +762,7 @@ describe('utsendingen fra Edge-funksjonen', () => {
       endepunkt: 'https://fcm.googleapis.com/x',
       p256dh: 'p',
       auth: 'a',
+      mottaker: '0f8e3c1a-2222-4222-8333-944445555666',
       tittel: 't',
       tekst: 'x',
       sti: '#/prove',
@@ -760,6 +774,8 @@ describe('utsendingen fra Edge-funksjonen', () => {
       { sti: `#/${'a'.repeat(300)}` },
       { sti: 'https://evil.example/#/x' },
       { id: 'x' },
+      { mottaker: undefined },
+      { mottaker: 'ikke-en-id' },
       { versjon: '1' },
       { merke: 'med mellomrom' },
     ]) {

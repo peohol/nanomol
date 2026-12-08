@@ -14,6 +14,7 @@ import { Uthev } from '../Uthev'
 import { Gruppe, Kildelenke } from './Farmakogenetikkdeler'
 import { elementAnker } from './Paneler'
 import type { Cypinfotilstand } from './useFarmakogenetikk'
+import { Ventefelt } from '../venting/Ventefelt'
 
 /** Tonen for nivået. Betydningen står alltid i teksten ved siden av. */
 const TONE: Record<Niva, Merketone> = { high: 'alvorlig', medium: 'toksisk', standard: 'aksent', info: 'noytral' }
@@ -28,9 +29,7 @@ export function Cypinfovisning({ tilstand }: { tilstand: Cypinfotilstand }) {
   if (tilstand.status === 'ingen') return null
   if (tilstand.status === 'laster') {
     return (
-      <p className="preparater__melding" role="status">
-        Henter anbefalingene fra CYPinfo …
-      </p>
+      <Ventefelt tekst="Henter anbefalingene fra CYPinfo …" />
     )
   }
   if (tilstand.status === 'feil') {
