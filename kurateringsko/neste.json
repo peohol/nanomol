@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-08T01:34:07.929Z",
+  "oppdatert_kl": "2026-12-08T01:45:49.453Z",
   "malt_kl": "2026-12-07T08:36:40.979Z",
   "antall": {
-    "klar": 84,
-    "reservert": 0,
+    "klar": 83,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 2,
     "sammenslatt": 0,
@@ -11,22 +11,17 @@
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "furosemid",
-      "modus": "de_novo",
-      "poeng": 395.6,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "furosemid-0106",
+      "okt": "kurateringsko/okt/20261207-205300",
+      "frist_kl": "2026-12-08T04:45:49.453Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "irbesartan",
       "modus": "de_novo",
@@ -143,6 +138,19 @@
         "3 av 22 elementer har ingen kilde."
       ],
       "tidligst_kl": null
+    },
+    {
+      "stoff": "labetalol",
+      "modus": "de_novo",
+      "poeng": 395.3,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "5 av 13 redaksjonelle seksjoner er tomme.",
+        "3 av 22 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [
@@ -201,6 +209,12 @@
           "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
           "kl": "2026-12-07T21:30:29.552Z",
           "kilde": "ko"
+        },
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-08T01:45:49.453Z",
+          "kilde": "system"
         }
       ]
     }
