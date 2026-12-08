@@ -4,6 +4,7 @@
  * av `innloggingsguidePdf.ts`.
  */
 import { KODELENGDE, KODELEVETID_SEKUNDER, NY_KODE_ETTER_SEKUNDER } from '@delt/engangskode'
+import { FORESPORSEL_SEKUNDER, MOBILKODE_LENGDE } from '@delt/mobilinnlogging'
 import { MAKS_UTEN_HUSK_MS } from '../../auth/oktlagring'
 
 /** Hvor appen åpnes: jobb-PC-ene når ennå ikke den nye adressen. */
@@ -29,6 +30,10 @@ export interface Del {
 
 const minutter = KODELEVETID_SEKUNDER / 60
 const timer = MAKS_UTEN_HUSK_MS / 3_600_000
+
+/** Små tall med bokstaver, som i vanlig tekst; større tall med sifre. */
+const ORD = ['null', 'ett', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv']
+const ord = (n: number) => ORD[n] ?? String(n)
 
 export const GUIDE = {
   tittel: 'Slik logger du inn i Nanomol',
@@ -110,7 +115,7 @@ export const GUIDE = {
         {
           tekst:
             'Mobilen spør nå i sitt eget vindu om å lagre en tilgangsnøkkel (den kan også kalle det «passnøkkel» eller «passkey»). Bekreft med fingeren, ansiktet eller PIN-koden.',
-          tips: 'Ber Nanomol deg først om å «Bekrefte at det er deg», er det en stund siden du logget inn. Trykk «Send engangskode» og skriv inn koden fra e-posten.',
+          tips: 'Står det «Bekreft at det er deg», er det en stund siden du logget inn. Trykk «Send engangskode» og skriv inn koden fra e-posten.',
         },
         {
           tekst: 'Gi nøkkelen et navn du kjenner igjen, for eksempel «Mobilen min», og trykk <b>Lagre navnet</b>.',
@@ -132,7 +137,7 @@ export const GUIDE = {
       steg: [
         { tekst: `Åpne <b>${ADRESSE.pc}</b> på jobb-PC-en og trykk <b>Logg inn med mobilen</b>.`, bilde: 'del4-1-innlogging', enhet: 'pc' },
         {
-          tekst: 'PC-en viser en QR-kode og en kode på seks tegn. De gjelder i to minutter.',
+          tekst: `PC-en viser en QR-kode og en kode på ${ord(MOBILKODE_LENGDE)} tegn. De gjelder i ${ord(FORESPORSEL_SEKUNDER / 60)} minutter.`,
           bilde: 'del4-2-qr',
           enhet: 'pc',
           tips: 'Går tiden ut, trykker du «Lag en ny kode».',
@@ -166,8 +171,8 @@ export const GUIDE = {
     punkter: [
       `Uten «Hold meg innlogget» logges du ut når nettleseren lukkes, og senest etter ${timer} timer.`,
       'Logg ut på en delt PC: trykk på initialene dine øverst til høyre og velg <b>Logg ut</b>. Det logger ikke ut mobilen.',
-      'Engangskoden på e-post virker alltid, også om du mister mobilen. Har du mistet mobilen, si fra til systemarkitektene, så fjernes nøkkelen.',
-      'Ny mobil: logg inn med engangskode på den nye mobilen, og lag en ny tilgangsnøkkel der.',
+      `Har du mistet mobilen, fjerner du nøkkelen selv: logg inn med engangskode på <b>${ADRESSE.mobil}</b> på en annen enhet, åpne <b>Endre navn, stilling og profilbilde</b> og trykk <b>Fjern</b> ved nøkkelen under Tilgangsnøkler. Går ikke det, si fra til systemarkitektene. Engangskoden på e-post virker alltid.`,
+      'Ny mobil: logg inn med engangskode på den nye mobilen, lag en ny tilgangsnøkkel der og fjern nøkkelen til den gamle på samme sted.',
     ],
   },
 }

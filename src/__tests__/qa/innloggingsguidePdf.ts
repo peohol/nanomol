@@ -94,7 +94,7 @@ export function guideHtml(mappe: string): string {
   .forts { color: var(--dempet); font-size: 13pt; }
   .del__topp { border-bottom: 1px solid var(--strek); padding-bottom: 3mm; margin-bottom: 5mm; }
   .del__nr { color: var(--teal); font-weight: 650; text-transform: uppercase; letter-spacing: 0.08em; font-size: 9.5pt; }
-  .del h2 { font-size: 20pt; margin: 0.5mm 0 1mm; }
+  .side h2 { font-size: 20pt; margin: 0.5mm 0 1mm; }
   .ingress { margin: 0; color: var(--dempet); font-size: 11pt; }
     .rad { display: grid; grid-template-columns: repeat(var(--per-rad), 1fr); gap: 8mm; }
   .steg { display: flex; flex-direction: column; gap: 3mm; }

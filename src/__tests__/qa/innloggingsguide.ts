@@ -17,7 +17,7 @@
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { AVSENDER, EMNE } from '@delt/engangskode'
+import { AVSENDER, EMNE, NY_KODE_ETTER_SEKUNDER } from '@delt/engangskode'
 import { lesModus, nyKonto, settModus, vent, ventPaaKode, type Epost } from './engangskodehjelp'
 import { BRUKERNAVN, lokalSql, startFunksjoner, startLokalDatabase, type Status } from './lokalmiljo'
 import { MOBIL as TELEFON, nokkelring } from './nokkelhjelp'
@@ -32,8 +32,8 @@ const PC = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 }
 /** Litt lavere enn testenes mobil, så bildene får plass fire i bredden. */
 const MOBIL = { ...TELEFON, viewport: { width: 412, height: 800 } }
 const GRUNN = 'Lokal kjøring: innloggingsguiden'
-/** Ventetiden før en ny kode til samme adresse. */
-const KODEPAUSE_MS = 61_000
+/** Ventetiden før en ny kode til samme adresse, med ett sekunds slingring. */
+const KODEPAUSE_MS = (NY_KODE_ETTER_SEKUNDER + 1) * 1000
 
 const logg = (tekst: string) => console.log(`[guide] ${tekst}`)
 
