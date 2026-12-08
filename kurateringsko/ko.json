@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T20:37:28.081Z",
+  "oppdatert_kl": "2026-12-08T21:06:07.153Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 125,
   "stoffer": {
@@ -6433,7 +6433,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T20:37:28.081Z",
+          "kl": "2026-12-08T21:06:07.153Z",
           "kilde": "system"
         }
       ],
@@ -10471,48 +10471,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-1",
-        "sha256": "5f6edb57cee987a99ed3423ec16cf14659c976568bc291b9d066f61350208b3c",
+        "id": "",
+        "sha256": "4a16019fedcf49ad108465ac5db9464c20cbfde7d6f4ef1f545b86147c6bbd39",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-1",
-          "foresporsel_sha256": "5f6edb57cee987a99ed3423ec16cf14659c976568bc291b9d066f61350208b3c",
-          "handling": "forny",
-          "utfall": "ok",
-          "melding": "Reservasjonen av bisoprolol varer til 2026-12-08T23:35:06.201Z.",
-          "behandlet_kl": "2026-12-08T20:35:06.201Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48155364568",
-          "oppgave": {
-            "oppgave": "bisoprolol-0125",
-            "stoff": "bisoprolol",
-            "navn": "Bisoprolol",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T23:35:06.201Z",
-            "jobbgren": "kuratorjobb/bisoprolol-0125",
-            "kurateringsgren": "kuratering/bisoprolol-0125",
-            "pr": null,
-            "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-08T04:49:09.514Z",
-              "side": true,
-              "elementer": 22,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": null,
+          "foresporsel_sha256": "4a16019fedcf49ad108465ac5db9464c20cbfde7d6f4ef1f545b86147c6bbd39",
+          "handling": null,
+          "utfall": "avvist",
+          "melding": "Forespørselen kan ikke brukes: Feltet grunn hører ikke til handlingen forny. forny krever feltet oppgave.",
+          "behandlet_kl": "2026-12-08T21:06:07.153Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48161256443"
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-08T20:35:06.201Z"
+      "sist_brukt_kl": "2026-12-08T21:06:07.153Z"
     }
   }
 }
