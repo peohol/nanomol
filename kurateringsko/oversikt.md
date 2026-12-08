@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T07:45:33.572Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T08:11:50.123Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 82 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 31 · Blokkert: 2 · Utenfor køen: 1
+Klar: 82 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 30 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
-- **lerkanidipin** (lerkanidipin-0115), frist 2026-12-08T09:55:23.893Z: Grenen åpnet
+- **lerkanidipin** (lerkanidipin-0115), frist 2026-12-08T11:11:50.123Z: Grenen åpnet
 
 ## Til gjennomgang
 
@@ -15,6 +15,7 @@ Klar: 82 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 31 · Blokke
 
 ## Blokkert
 
+- **atenolol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
@@ -103,5 +104,5 @@ Klar: 82 · Reservert: 1 · Venter på godkjenning: 2 · Publisert: 31 · Blokke
 | 79 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
 | 80 | kvetiapin | de_novo | 77.9 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
 | 81 | ketamin | de_novo | 68.8 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
-| 82 | thc | de_novo | 65.9 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
+| 82 | thc | de_novo | 66.2 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 
