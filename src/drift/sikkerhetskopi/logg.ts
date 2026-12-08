@@ -64,6 +64,8 @@ export function feiltekst(feil: unknown): string {
 export function avsluttMedFeil(feil: unknown): never {
   if (!aktiv) {
     console.error(feil instanceof Stopp ? feil.message : feil)
+    // Uten den trygge loggen (lokalt) også hele meldingen fra databasen.
+    if (feil instanceof Stopp && typeof feil.cause === 'string') console.error(feil.cause)
     process.exit(1)
   }
   const linje = `Sikkerhetskopien stoppet i trinnet «${trinn}»: ${feiltekst(feil)}.`

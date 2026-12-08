@@ -62,7 +62,7 @@ import {
   type Objekt,
 } from './tilpasninger'
 import { SUPABASE_CLI } from '../supabaseCli'
-import { Endret, OffentligStopp, Stopp } from './feil'
+import { Endret, OffentligStopp, Stopp, databasefeil } from './feil'
 import { lagLogg, settTrinn } from './logg'
 import { signer, verifiser, type Delfil } from './signatur'
 import {
@@ -101,12 +101,20 @@ export { Endret, Stopp }
 
 // --- Postgres gjennom psql ----------------------------------------------------
 
+/** Valgene alle psql-kallene får: stopp ved første feil, og SQLSTATE i feilene (`databasefeil`). */
+const PSQL = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose'] as const
+
 function psql(dbUrl: string, argumenter: string[]): string {
-  return execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--dbname', dbUrl, ...argumenter], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    maxBuffer: 256 * 1024 * 1024,
-  })
+  try {
+    return execFileSync('psql', [...PSQL, '--dbname', dbUrl, ...argumenter], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      maxBuffer: 256 * 1024 * 1024,
+    })
+  } catch (e) {
+    const stderr = (e as { stderr?: unknown }).stderr
+    throw typeof stderr === 'string' ? databasefeil('psql', stderr) : e
+  }
 }
 
 /**
@@ -152,7 +160,7 @@ export interface Oyeblikksbilde {
 }
 
 export function holdOyeblikksbilde(dbUrl: string): Promise<Oyeblikksbilde> {
-  const p = spawn('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '--dbname', dbUrl], { stdio: ['pipe', 'pipe', 'pipe'] })
+  const p = spawn('psql', [...PSQL, '-At', '--dbname', dbUrl], { stdio: ['pipe', 'pipe', 'pipe'] })
   let feil = ''
   p.stderr.on('data', (d: Buffer) => (feil += d.toString()))
   return new Promise((ok, avvis) => {
@@ -172,7 +180,7 @@ export function holdOyeblikksbilde(dbUrl: string): Promise<Oyeblikksbilde> {
       })
     }
     p.stdout.on('data', lytt)
-    p.once('exit', (kode) => avvis(new Stopp(`Øyeblikksbildet kunne ikke holdes (${kode}): ${feil.trim()}`)))
+    p.once('exit', () => avvis(databasefeil('psql (øyeblikksbildet)', feil)))
     p.stdin.write('begin isolation level repeatable read read only;\nselect pg_export_snapshot();\n')
   })
 }
@@ -242,19 +250,22 @@ export async function kjorDumpskript(skript: string, fil: string): Promise<void>
       ? spawn('docker', ['run', '--rm', '-i', '--network', 'host', ...miljo, '--entrypoint', 'bash', bilde, '-s'], { stdio: ['pipe', ut, 'pipe'] })
       : spawn('bash', ['-s'], { stdio: ['pipe', ut, 'pipe'] })
     prosess.stdin!.end(kjores)
-    await ferdig(prosess, 'pg_dump')
+    await ferdig(prosess, 'pg_dump', { database: true })
   } finally {
     closeSync(ut)
   }
 }
 
 /** Venter til prosessen er ferdig, og stopper med feilmeldingen dens hvis den ikke lyktes. */
-function ferdig(p: ChildProcess, navn: string): Promise<void> {
+/** Venter på prosessen. For psql og pg_dump (`database`) blir feilen en `databasefeil`, som kan stå i den offentlige loggen. */
+function ferdig(p: ChildProcess, navn: string, { database = false } = {}): Promise<void> {
   let feil = ''
   p.stderr?.on('data', (d: Buffer) => (feil = (feil + d.toString()).slice(-4000)))
   return new Promise((ok, avvis) => {
     p.once('error', (e) => avvis(new Stopp(`${navn}: ${e.message}`)))
-    p.once('close', (kode) => (kode === 0 ? ok() : avvis(new Stopp(`${navn} feilet (${kode}): ${feil.trim()}`))))
+    p.once('close', (kode) =>
+      kode === 0 ? ok() : avvis(database ? databasefeil(navn, feil) : new Stopp(`${navn} feilet (${kode}): ${feil.trim()}`)),
+    )
   })
 }
 
@@ -564,8 +575,8 @@ async function hentBiter(dbUrl: string, bilde: string, nye: readonly { t: DeltTa
   try {
     const filer = nye.map((n, i) => ({ ...n, fil: join(mappe, `${i}.copy`) }))
     await new Promise<void>((ok, avvis) => {
-      const p = spawn('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--dbname', dbUrl], { stdio: ['pipe', 'ignore', 'pipe'] })
-      ferdig(p, 'psql (bitene)').then(ok, avvis)
+      const p = spawn('psql', [...PSQL, '--dbname', dbUrl], { stdio: ['pipe', 'ignore', 'pipe'] })
+      ferdig(p, 'psql (bitene)', { database: true }).then(ok, avvis)
       p.stdin!.end(henteskript(bilde, filer))
     })
     mkdirSync(delmappe(ut), { recursive: true, mode: 0o700 })
