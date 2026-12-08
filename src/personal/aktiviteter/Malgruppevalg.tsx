@@ -25,10 +25,10 @@ import type { Malgruppe } from '@delt/personal/aktiviteter'
 import type { IsoDate, RuleSet, StaffCategory } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Personalgrunnlag } from '../grunnlag'
-import { Avatar, KIkon } from '../kalender/deler'
+import { Avatar, KIkon, ktrinn } from '../kalender/deler'
 import { erMedFremover, lesMedarbeidergrunnlag, type Medarbeider } from '../medarbeidere/modell'
 import { Profilbilder } from '../profilbilder'
-import { Segmentvalg } from '../Segmentvalg'
+import { Trinnbryter } from '../../components/Trinnbryter'
 
 export interface Malgruppeperson {
   id: string
@@ -64,10 +64,11 @@ export function malgruppegrunnlag(grunnlag: Personalgrunnlag): Malgruppegrunnlag
   return { iDag: g.iDag, stillinger: g.stillinger, lokaleStillinger: g.stillinger.filter((s) => brukt.has(s.id)), personer }
 }
 
-const TYPER: { verdi: Malgruppe['type']; navn: string; ikon: 'grupper' | 'stilling' | 'user' }[] = [
-  { verdi: 'alle', navn: 'Alle', ikon: 'grupper' },
-  { verdi: 'stillinger', navn: 'Utvalgte stillinger', ikon: 'stilling' },
-  { verdi: 'personer', navn: 'Utvalgte personer', ikon: 'user' },
+/** Korte merker under «Hvem gjelder den?», så de står på én linje også på telefonen; skjermleseren får hele navnet. */
+const TYPER = [
+  ktrinn<Malgruppe['type']>('alle', 'Alle', 'grupper'),
+  { ...ktrinn<Malgruppe['type']>('stillinger', 'Stillinger', 'stilling'), navn: 'Utvalgte stillinger' },
+  { ...ktrinn<Malgruppe['type']>('personer', 'Personer', 'user'), navn: 'Utvalgte personer' },
 ]
 
 const UTEN_STILLING = 'Uten stilling'
@@ -108,7 +109,7 @@ export function Malgruppevalg({ navn, malgruppe, grunnlag, disabled, onEndre }: 
         <span className="felt__merkelapp" aria-hidden="true">
           Hvem gjelder den?
         </span>
-        <Segmentvalg etikett="Hvem gjelder den?" valg={TYPER} verdi={malgruppe.type} onVelg={velgType} disabled={disabled} />
+        <Trinnbryter etikett="Hvem gjelder den?" valg={TYPER} verdi={malgruppe.type} onVelg={velgType} disabled={disabled} />
       </div>
       {malgruppe.type === 'stillinger' && (
         <Stillingsvalg valgte={malgruppe.stillinger} grunnlag={grunnlag} disabled={disabled} onEndre={(stillinger) => onEndre({ type: 'stillinger', stillinger })} />

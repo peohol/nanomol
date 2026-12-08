@@ -3,8 +3,10 @@
  * i docs/personal-aktiviteter.md). Vises bare med funksjonen
  * `personal-aktiviteter` (`faner.tsx`), og serveren kontrollerer hvert kall.
  *
- * - **Mine:** de kommende aktivitetene som angår den innloggede, uke for uke,
- *   et år fram og et år til om gangen. En aktivitet hen kan endre, åpnes i
+ * - **Mine:** aktivitetene som angår den innloggede, en uke, fire uker eller
+ *   resten av året om gangen, med Forrige, Neste og «I dag» som i kalenderen
+ *   (#793). Aktivitetene står under dagen sin, med tiden til venstre, og ukene
+ *   for seg når perioden er lengre enn én. En aktivitet hen kan endre, åpnes i
  *   redigeringen; ellers vises detaljene.
  * - **Administrer:** seriene hen kan administrere: egne, eller alle i
  *   fagmiljøet for den lokale administratoren, i et valgt tidsrom (fra i dag
@@ -12,8 +14,8 @@
  *   inn i det), med målgruppe, eier, historikk, overføring av eierskapet og
  *   de slettede forekomstene, som kan gjenopprettes.
  *
- * Begge har filteret «Gjentakende»/«Enkeltstående», som viser og skjuler
- * aktivitetene som gjentas og dem som står for seg selv, hver for seg (#750).
+ * Begge har knappene «Gjentakende» og «Enkeltstående», som viser og skjuler
+ * aktivitetene som gjentas og dem som står for seg selv, hver for seg (#750, #793).
  *
  * En utført kommando kan angres i meldingen nederst (`angring.tsx`). Det som
  * tas vare på over en oppdatering av appen, har fagmiljøet i navnet, og
@@ -27,7 +29,7 @@ import { STANDARDKATEGORIER, type Aktivitetsforekomst, type Aktivitetskategori }
 import { addDays, formatDateNo, isoWeek } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
 import { Button } from '../../components/Button'
-import { Segmentflervalg } from '../Segmentvalg'
+import { Trinnbryter } from '../../components/Trinnbryter'
 import { Fanevalg, faneId, fanepanelId } from '../../components/Fanevalg'
 import { Panelstatus } from '../../components/oppsummering/Oppsummeringskort'
 import { useProfil } from '../../auth/okt'
@@ -35,7 +37,7 @@ import { useHenting } from '../../hooks/useHenting'
 import { useBevart, type Bevaringsform } from '../../oppdatering/Bevaring'
 import type { Faneinnhold } from '../faner'
 import { tidssoneFor } from '../kalender/data'
-import { KIkon, Knapp } from '../kalender/deler'
+import { KIkon, Knapp, Periodenavigasjon, usePeriodetaster, useSmal, Visknapp } from '../kalender/deler'
 import { useDagensDato } from '../kalender/klokke'
 import { dato } from '../kalender/visning'
 import { ALLE_KATEGORIER, Kategorivalg } from './Kategorivalg'
@@ -47,10 +49,27 @@ import { Aktivitetsvindu, forekomstvalg, malgruppegrunnlag, serietekst, type Akt
 import { MAKS_DAGER, useAktiviteter, useAktivitetsklokke, useBortfalt } from './hent'
 import { forekomsterI, malgruppetekst, segmenttekst } from './modell'
 import { Aktivitetslogg, Overforing } from './Seriehandlinger'
-import { ALLE_SLAG, ALT_SKJULT, AKTIVITETSSLAG, iKategori, iSlag, kategoriikon, perUke, slagtekst, type Aktivitetsslag } from './visning'
+import {
+  ALLE_SLAG,
+  ALT_SKJULT,
+  AKTIVITETSSLAG,
+  AKTIVITETSVISNINGER,
+  aktivitetsperiode,
+  blaAktiviteter,
+  erAktivitetsvisning,
+  iKategori,
+  iSlag,
+  kategoriikon,
+  perUkeOgDag,
+  slagtekst,
+  type Aktivitetsslag,
+  type Aktivitetsvisning,
+} from './visning'
+import '../kalender/kalender.css'
+import '../mine/mine.css'
 import './aktiviteter.css'
 
-/** Så mange dager fram vises først, og så mange til for hvert «Vis et år til» (høyst 400 per kall). */
+/** Så mange dager fram viser Administrer først (høyst 400 per kall). */
 export const AKTIVITETSDAGER = 366
 
 /**
@@ -70,9 +89,26 @@ const SLAGFORM: Bevaringsform<Aktivitetsslag[]> = {
   les: (v) => (Array.isArray(v) ? ALLE_SLAG.filter((s) => v.includes(s)) : undefined),
 }
 
-/** Filteret som viser og skjuler gjentakende og enkeltstående aktiviteter hver for seg. */
+/** Visningen som står; en ukjent bevart verdi gir uka. */
+const VISNINGSFORM: Bevaringsform<Aktivitetsvisning> = {
+  lagre: (v) => v,
+  les: (v) => (erAktivitetsvisning(v) ? v : undefined),
+}
+
+/** Filteret som viser og skjuler gjentakende og enkeltstående aktiviteter: to knapper som slås av og på hver for seg (#793). */
 function Slagvalg({ vis, onEndre }: { vis: readonly Aktivitetsslag[]; onEndre: (vis: Aktivitetsslag[]) => void }) {
-  return <Segmentflervalg etikett="Vis gjentakende og enkeltstående" valg={AKTIVITETSSLAG} verdier={vis} onEndre={onEndre} />
+  return (
+    <div className="aktiviteter__slag" role="group" aria-label="Vis gjentakende og enkeltstående">
+      {AKTIVITETSSLAG.map(({ verdi, navn }) => {
+        const pa = vis.includes(verdi)
+        return (
+          <Visknapp key={verdi} vis={pa} onBytt={() => onEndre(ALLE_SLAG.filter((s) => (s === verdi ? !pa : vis.includes(s))))} hint={`${pa ? 'Skjul' : 'Vis'} ${navn.toLowerCase()} aktiviteter`}>
+            {navn}
+          </Visknapp>
+        )
+      })}
+    </div>
+  )
 }
 
 type Del = 'mine' | 'administrer'
@@ -135,59 +171,92 @@ function Mine({
   onApne,
 }: { fagmiljo: string; iDag: IsoDate; endringer: number; onApne: (f: Aktivitetsforekomst) => void } & Slagfilter) {
   const id = useId()
-  const [steg, settSteg] = useState(1)
-  const [tilbake, settTilbake] = useState(0)
+  const smal = useSmal()
+  const [visning, settVisning] = useBevart<Aktivitetsvisning>(`aktiviteter/${fagmiljo}/visning`, 'uke', VISNINGSFORM)
+  // Uten et valgt anker følger perioden dagen, også når datoen skifter.
+  const [lagretAnker, settAnker] = useBevart<IsoDate | null>(`aktiviteter/${fagmiljo}/anker`, null)
+  const anker = lagretAnker ?? iDag
+  const p = aktivitetsperiode(visning, anker, iDag)
   const [kategori, settKategori] = useBevart<string>(`aktiviteter/${fagmiljo}/kategori`, '')
-  const fra = addDays(iDag, -AKTIVITETSDAGER * tilbake)
-  const til = addDays(iDag, AKTIVITETSDAGER * steg - 1)
-  const tilstand = useAktiviteter(fagmiljo, fra, til)
+  const tilstand = useAktiviteter(fagmiljo, p.fra, p.til)
   useEtterEndring(endringer, tilstand.hentPaNytt)
-  const alle = tilstand.status === 'klar' ? tilstand.forekomster : []
+  const bla = (retning: 1 | -1) => settAnker(blaAktiviteter(visning, anker, retning))
+  const tilIDag = () => settAnker(null)
+  usePeriodetaster(bla, tilIDag, Object.fromEntries(AKTIVITETSVISNINGER.map((v) => [v.tast.toLowerCase(), () => settVisning(v.verdi)])))
+  const klar = tilstand.status === 'klar' ? tilstand : null
+  const alle = klar?.forekomster ?? []
   const kategorier = useMemo(() => fanekategorier(alle), [alle])
   // En bevart kategori som ikke lenger finnes, gir alle, ikke en tom liste uten noe valgt.
   const valgt = kategori ? kategorier.find((k) => k.nokkel === kategori) : undefined
-  const uker = useMemo(() => perUke(iSlag(iKategori(alle, valgt?.nokkel), slag, (f) => f.gjentas)), [alle, valgt, slag])
+  // Mens en ny periode hentes, står den forrige (dempet) til den nye er her, så lista ikke blinker.
+  // Feiler hentingen, er tilstanden `feil` med «Prøv igjen» (`useAktiviteter`), og den forrige står ikke lenger.
+  const vist = { fra: klar?.fra ?? p.fra, til: klar?.til ?? p.til }
+  const henter = vist.fra !== p.fra || vist.til !== p.til
+  const uker = useMemo(
+    () => perUkeOgDag(iSlag(iKategori(alle, valgt?.nokkel), slag, (f) => f.gjentas), vist.fra, vist.til),
+    [alle, valgt, slag, vist.fra, vist.til],
+  )
   const hva = slagtekst(slag)
   if (tilstand.status === 'skjult') return null
-  if (tilstand.status !== 'klar') return <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: tilstand.provIgjen } : { status: 'laster' }} />
   return (
     <div className="gruppeside__del aktiviteter__mine">
-      <div className="aktiviteter__filtre aktiviteter__filtre--mine">
+      <div className="kal__verktoy">
+        <Periodenavigasjon vist={p} today={iDag} onBla={bla} onIDag={tilIDag} />
+        <Trinnbryter<Aktivitetsvisning>
+          etikett="Vis"
+          valg={AKTIVITETSVISNINGER.map((v) => ({ verdi: v.verdi, merke: v.tekst, tast: smal ? undefined : v.tast }))}
+          verdi={visning}
+          onVelg={settVisning}
+        />
+      </div>
+      <div className="aktiviteter__filtre">
         <Kategorivalg kategorier={kategorier} verdi={valgt?.nokkel ?? ALLE_KATEGORIER} onVelg={settKategori} medAlle etikett="Vis kategori" />
         {slagvalg}
-        <Button variant="subtle" className="aktiviteter__tidligere" onClick={() => settTilbake((n) => n + 1)}>
-          Vis tidligere
-        </Button>
       </div>
-      {uker.length ? (
-        uker.map(([uke, liste]) => (
-          <section key={uke} className="minevakter__uke" aria-labelledby={`${id}-uke-${uke}`}>
-            <h2 className="minevakter__ukenavn" id={`${id}-uke-${uke}`}>
-              Uke {isoWeek(uke)}
-              {uke.slice(0, 4) !== iDag.slice(0, 4) ? `, ${uke.slice(0, 4)}` : ''}
-            </h2>
-            <ul className="aktiviteter__liste">
-              {liste.map((f) => (
-                <Aktivitetsrad key={f.id} forekomst={f} visDato={iDag} onApne={onApne} />
+      {/* En tom forrige periode sier ingenting om den nye: da står lastingen, ikke «Ingen aktiviteter i …». */}
+      {!klar || (henter && !uker.length) ? (
+        <Panelstatus innhold={tilstand.status === 'feil' ? { status: 'feil', provIgjen: tilstand.provIgjen } : { status: 'laster' }} />
+      ) : uker.length ? (
+        <div className="aktiviteter__perioden" aria-busy={henter || undefined}>
+          {uker.map(([uke, dager]) => (
+            <section key={uke} className="aktiviteter__uke" aria-labelledby={visning === 'uke' ? undefined : `${id}-uke-${uke}`}>
+              {/* I ukesvisningen er uka tittelen over; ellers står hver uke for seg. */}
+              {visning === 'uke' ? null : (
+                <h3 className="minevakter__ukenavn" id={`${id}-uke-${uke}`}>
+                  Uke {isoWeek(uke)}
+                  {uke.slice(0, 4) !== iDag.slice(0, 4) ? `, ${uke.slice(0, 4)}` : ''}
+                </h3>
+              )}
+              {dager.map(({ dag, forekomster }) => (
+                <section key={dag} className="aktiviteter__dag" aria-labelledby={`${id}-dag-${dag}`} data-idag={dag === iDag ? '' : undefined}>
+                  <h4 className="aktiviteter__dagnavn" id={`${id}-dag-${dag}`}>
+                    {dagstittel(dag, iDag)}
+                  </h4>
+                  <ul className="aktiviteter__liste">
+                    {forekomster.map((f) => (
+                      <Aktivitetsrad key={f.id} forekomst={f} dag={dag} tidForan onApne={onApne} />
+                    ))}
+                  </ul>
+                </section>
               ))}
-            </ul>
-          </section>
-        ))
+            </section>
+          ))}
+        </div>
       ) : (
         <p className="oppsummering__tom">
-          {hva === null ? ALT_SKJULT : `Ingen ${hva}${valgt ? ` i kategorien ${valgt.navn}` : ''} til og med ${dato.dagMnd(til)} ${til.slice(0, 4)}.`}
+          {hva === null ? ALT_SKJULT : `Ingen ${hva}${valgt ? ` i kategorien ${valgt.navn}` : ''} i ${p.tittel.toLowerCase()}.`}
         </p>
       )}
-      <div className="minevakter__videre">
-        <p className="minevakter__dempet">
-          Fra {dato.dagMnd(fra)} {fra.slice(0, 4)} til og med {dato.dagMnd(til)} {til.slice(0, 4)}.
-        </p>
-        <Button variant="kant" onClick={() => settSteg((n) => n + 1)}>
-          Vis et år til
-        </Button>
-      </div>
     </div>
   )
+}
+
+/** «I dag, mandag 7. desember», «I morgen, …», ellers «Onsdag 9. desember». */
+function dagstittel(dag: IsoDate, iDag: IsoDate): string {
+  const lang = dato.lang(dag)
+  if (dag === iDag) return `I dag, ${lang.toLowerCase()}`
+  if (dag === addDays(iDag, 1)) return `I morgen, ${lang.toLowerCase()}`
+  return lang
 }
 
 function Administrer({

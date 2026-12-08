@@ -4,7 +4,7 @@
  * velges med tastaturet, og at knotten legger seg på valget som står. Selve
  * bevegelsen og fokusringen er CSS og prøves ikke her.
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { ShortcutVisibilityProvider } from '../hooks/useShortcutVisibility'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -206,5 +206,89 @@ describe('trinnbryteren', () => {
     } finally {
       localStorage.removeItem('far:hurtigtaster')
     }
+  })
+})
+
+describe('trinnbryteren med symboler (#793)', () => {
+  const MED_SYMBOL: Trinnvalg<string>[] = [
+    { verdi: 'alle', merke: 'Alle' },
+    { verdi: 'a', merke: 'Møter', symbol: <svg className="ikon" /> },
+    { verdi: 'b', merke: 'Påminnelser', symbol: <svg className="ikon" /> },
+  ]
+
+  it('viser symbolet foran merket for alle valgene fra start, uten noe som bare står på det valgte', () => {
+    const { container, rerender } = render(<Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="alle" onVelg={() => {}} />)
+    const innhold = () => [...container.querySelectorAll('.trinnbryter__valg')].map((v) => v.innerHTML.replace(/ data-tema="moerkt"/, ''))
+    const forst = innhold()
+    expect(container.querySelectorAll('.trinnbryter__symbol')).toHaveLength(2)
+    expect([...container.querySelectorAll('.trinnbryter__merke')].map((m) => m.textContent)).toEqual(['Alle', 'Møter', 'Påminnelser'])
+    // Et annet valg endrer bare fargene på symbolet (mørkt tema på knotten), ikke hva som står.
+    rerender(<Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="a" onVelg={() => {}} />)
+    expect(innhold()).toEqual(forst)
+    expect(container.querySelector('.trinnbryter__valg--valgt .trinnbryter__symbol')!.getAttribute('data-tema')).toBe('moerkt')
+  })
+
+  it('når det er trangt, viker symbolene (standard) eller merkene (`vedTrangt`), og det måles fortsatt', () => {
+    const kall: (() => void)[] = []
+    const forrige = globalThis.ResizeObserver
+    globalThis.ResizeObserver = class {
+      constructor(cb: () => void) {
+        kall.push(cb)
+      }
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver
+    // Symbolet er 20 px og merkene 80 px; uten polstring trenger bryteren 3 × 100 px.
+    const bredde = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('trinnbryter__symbol') ? 20 : 0
+    })
+    const tekst = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('trinnbryter__merke') ? 80 : 0
+    })
+    let plass = 400
+    const flate = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => plass)
+    const mal = () => act(() => kall.forEach((k) => k()))
+    try {
+      const { container } = render(
+        <>
+          <div>
+            <Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="a" onVelg={() => {}} />
+          </div>
+          <div>
+            <Trinnbryter etikett="Filter" valg={MED_SYMBOL} verdi="a" onVelg={() => {}} vedTrangt="symboler" />
+          </div>
+        </>,
+      )
+      const [skjema, filter] = [...container.querySelectorAll('.trinnbryter')]
+      const tips = (b: Element) => [...b.querySelectorAll('.trinnbryter__valg')].map((v) => v.getAttribute('title'))
+      expect(skjema!.hasAttribute('data-trangt')).toBe(false)
+      expect(filter!.hasAttribute('data-trangt')).toBe(false)
+      plass = 250
+      mal()
+      // I skjemaet viker symbolene, og merkene står; i filteret står symbolene, med merket som tips.
+      expect(skjema!.getAttribute('data-trangt')).toBe('merker')
+      expect(tips(skjema!)).toEqual([null, null, null])
+      expect(filter!.getAttribute('data-trangt')).toBe('symboler')
+      expect(tips(filter!)).toEqual([null, 'Møter', 'Påminnelser'])
+      // Det som viker, måles fortsatt, så bryteren går tilbake når plassen kommer igjen.
+      plass = 300
+      mal()
+      expect(skjema!.hasAttribute('data-trangt')).toBe(false)
+      expect(filter!.hasAttribute('data-trangt')).toBe(false)
+      expect(skjema!.hasAttribute('data-maaler')).toBe(false)
+    } finally {
+      bredde.mockRestore()
+      tekst.mockRestore()
+      flate.mockRestore()
+      globalThis.ResizeObserver = forrige
+    }
+  })
+
+  it('velger ingenting når den er slått av', () => {
+    const onVelg = vi.fn()
+    render(<Trinnbryter etikett="Kategori" valg={MED_SYMBOL} verdi="alle" onVelg={onVelg} disabled />)
+    trykkPaaValg('Møter')
+    expect((screen.getByRole('slider') as HTMLInputElement).disabled).toBe(true)
+    expect(onVelg).not.toHaveBeenCalled()
   })
 })

@@ -10,6 +10,7 @@ import { Button, type Knappevariant } from '../../components/Button'
 import { EgetIkon, Ikon, type IkonProps } from '../../components/ikon/Ikon'
 import type { Ikonnavn } from '../../components/ikon/register'
 import { Ikonknapp, type IkonknappProps } from '../../components/Ikonknapp'
+import type { Trinnvalg } from '../../components/Trinnbryter'
 import { lagErApne, useEscapelag } from '../../hooks/lagstakk'
 import type { StatusDefinition } from '@delt/personal/types'
 import { useDraForALukke } from './arkdra'
@@ -41,6 +42,13 @@ export function StatusIkon({ def, etikett }: { def: Pick<StatusDefinition, 'icon
     </span>
   )
 }
+
+/** Et valg på trinnbryteren med et kalenderikon foran merket (kategoriene, målgruppen). */
+export const ktrinn = <T,>(verdi: T, merke: string, ikon?: Kikonnavn): Trinnvalg<T> => ({
+  verdi,
+  merke,
+  symbol: ikon ? <KIkon navn={ikon} storrelse="ui" /> : undefined,
+})
 
 /** OUSFARs ikonknapp med et kalenderikon. */
 export function KIkonknapp({ ikon, ...rest }: Omit<IkonknappProps, 'ikon' | 'innhold'> & { ikon: Kikonnavn }) {
@@ -119,6 +127,82 @@ export function TilIDag({ vist, today, onClick }: { vist: { fra: string; til: st
     <Knapp ikon={retning ? 'pil' : 'idag'} data-retning={retning} onClick={onClick} data-hint="I dag (T)" shortcut={smal ? undefined : 'T'}>
       I dag
     </Knapp>
+  )
+}
+
+/**
+ * Forrige, Neste og «I dag» med tittelen på perioden som vises, til venstre i verktøylinjen: kalenderen og
+ * Aktiviteter (#793). Tittelen meldes når den endres. `etterTittel` står etter den (som «Denne uka»).
+ */
+export function Periodenavigasjon({
+  vist,
+  today,
+  onBla,
+  onIDag,
+  etterTittel,
+  idagFokus,
+}: {
+  vist: { fra: string; til: string; tittel: string; under?: string | undefined }
+  today: string
+  onBla: (retning: 1 | -1) => void
+  onIDag: () => void
+  etterTittel?: ReactNode
+  /** Tittelen tar fokus etter «I dag» (dagsvisningen, `data-idag-fokus`). */
+  idagFokus?: boolean
+}) {
+  return (
+    <div className="kal__nav">
+      <KIkonknapp ikon="chev" data-retning="forrige" etikett="Forrige" aria-keyshortcuts="Alt+ArrowLeft" onClick={() => onBla(-1)} />
+      <KIkonknapp ikon="chev" etikett="Neste" aria-keyshortcuts="Alt+ArrowRight" onClick={() => onBla(1)} />
+      <TilIDag vist={vist} today={today} onClick={onIDag} />
+      <h2 className="kal__tittel" aria-live="polite" tabIndex={-1} data-idag-fokus={idagFokus ? '' : undefined}>
+        {vist.tittel}
+        {vist.under ? <small>{vist.under}</small> : null}
+        {etterTittel}
+      </h2>
+    </div>
+  )
+}
+
+/**
+ * Tastene for en periode: Alt + ←/→ blar, T går til i dag, og `taster` (små bokstaver) gjør det de står for, som å
+ * bytte visning (A-KAL-09). Ingen av dem gjelder i et felt, et vindu eller boblen, eller med Ctrl, Cmd eller Shift.
+ */
+export function usePeriodetaster(onBla: (retning: 1 | -1) => void, onIDag: () => void, taster: Record<string, (() => void) | undefined> = {}) {
+  const siste = useRef({ onBla, onIDag, taster })
+  siste.current = { onBla, onIDag, taster }
+  useEffect(() => {
+    const t = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (el.closest?.('input, textarea, select, [role="dialog"], dialog, .boble')) return
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return
+      const { onBla, onIDag, taster } = siste.current
+      if (e.altKey) {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        e.preventDefault()
+        onBla(e.key === 'ArrowLeft' ? -1 : 1)
+        return
+      }
+      const tast = e.key.toLowerCase()
+      const handling = tast === 't' ? onIDag : taster[tast]
+      if (!handling) return
+      e.preventDefault()
+      handling()
+    }
+    window.addEventListener('keydown', t)
+    return () => window.removeEventListener('keydown', t)
+  }, [])
+}
+
+/**
+ * En knapp som viser eller skjuler noe i kalenderen eller en liste: trykket inn når det vises, med et åpent øye, og et
+ * øye med strek når det er skjult (Helg i kalenderen, Gjentakende og Enkeltstående i Aktiviteter, #793).
+ */
+export function Visknapp({ vis, onBytt, hint, children }: { vis: boolean; onBytt: () => void; hint?: string; children: ReactNode }) {
+  return (
+    <button type="button" className="filterpille" aria-pressed={vis} onClick={onBytt} data-hint={hint}>
+      <KIkon navn={vis ? 'vis' : 'skjul'} /> {children}
+    </button>
   )
 }
 
