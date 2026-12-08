@@ -74,7 +74,7 @@ export async function kjorNatt(valg: NattValg): Promise<Nattrapport> {
   if (forrige) {
     settTrinn('låsen på forrige kopi forlenges')
     forlenget = await forlengLas(valg.s3, [...forrige.filer, forrige.sigVersjon], lasTil(naa()))
-    logg(`nyeste hele kopi i lageret: ${forrige.signatur.fil} (${siste.kjente.size} biter); låsen forlenget på ${forlenget} filer`)
+    logg(`nyeste hele kopi i lageret: ${forrige.signatur.fil} (${siste.kjente.size} biter); låsen satt på ${forlenget} filer`)
     if (nyeMottakere) logg('mottakerne er byttet siden forrige kopi; alle bitene hentes og krypteres til de nye')
   } else logg('lageret har ingen hel kopi; alle bitene hentes')
 
@@ -98,6 +98,8 @@ export async function kjorNatt(valg: NattValg): Promise<Nattrapport> {
     const ryddet = plan.stopp ? { slettet: 0, last: 0, bytes: 0 } : await rydd(valg.s3, plan)
     logg(plan.stopp ?? `ryddet ${ryddet.slettet} filer (${ryddet.last} fortsatt låst)`)
     const igjen = await valg.s3.versjoner()
+    // Etter den første kopien eller nye mottakere er alle bitene nye: trafikken og kallene er ikke en vanlig natt.
+    const vanlig = !!forrige && !nyeMottakere
     return {
       kopi: basename(k.fil),
       laget,
@@ -110,7 +112,7 @@ export async function kjorNatt(valg: NattValg): Promise<Nattrapport> {
       nyeMottakere,
       forlenget,
       rydding: { ...ryddet, stopp: plan.stopp, ukjente: plan.ukjente.length },
-      forbruk: forbruk(igjen, forrige && !nyeMottakere ? k.hentet : 0, valg.s3.kall),
+      forbruk: forbruk(igjen, vanlig ? k.hentet : 0, valg.s3.kall, vanlig),
     }
   } finally {
     rmSync(ut, { recursive: true, force: true })
@@ -127,7 +129,7 @@ export function rapporttekst(r: Nattrapport): string {
     '',
     `- Laget ${r.laget}${r.forsok > 1 ? ` (forsøk ${r.forsok})` : ''}, hel og kontrollert i lageret.`,
     `- ${r.biter} biter, ${r.nye} nye. Hentet fra Supabase: ${mb(r.hentet)}. Lagt i lageret: ${mb(r.sendt)}.`,
-    r.forste ? '- Den første hele kopien i lageret: alle bitene ble hentet.' : `- Låsen forlenget på ${r.forlenget} filer i forrige kopi.`,
+    r.forste ? '- Den første hele kopien i lageret: alle bitene ble hentet.' : `- Låsen satt på ${r.forlenget} filer i forrige kopi.`,
     ...(r.nyeMottakere ? ['- Mottakernøklene er byttet siden forrige kopi: alle bitene ble hentet og kryptert til de nye.'] : []),
     r.rydding.stopp ? `- Ikke ryddet: ${r.rydding.stopp}` : `- Ryddet ${r.rydding.slettet} filer (${mb(r.rydding.bytes)}); ${r.rydding.last} fortsatt låst.`,
     ...(r.rydding.ukjente ? [`- ${r.rydding.ukjente} filer utenfor kopienes mapper er ikke rørt.`] : []),

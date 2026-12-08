@@ -110,8 +110,8 @@ export function sisteHele(innhold: Lagerinnhold): { kopi?: LagretKopi; kjente: M
 }
 
 /**
- * Sørger for at hver fil er låst minst til `til`, og gir antallet som ble
- * forlenget. Låsen settes uten å leses først: å sette den er gratis, å lese
+ * Sørger for at hver fil er låst minst til `til`, og gir antallet filer låsen
+ * ble satt på (også når den alt hadde nøyaktig den datoen). Låsen settes uten å leses først: å sette den er gratis, å lese
  * den har en daglig grense (`KVOTER.kallDag`). Lageret nekter å forkorte en
  * lås; bare da leses den, for å se at den alt varer lenge nok.
  */
@@ -162,7 +162,7 @@ export async function leggInnKopi(s3: S3, o: Opplasting, innhold: Lagerinnhold, 
     if (!v) throw new OffentligStopp(`Biten ${d.identitet} skulle finnes i lageret, men gjør ikke det. Ingen signatur er lagt inn.`)
     return v
   })
-  logg(`låsen på ${await forlengLas(s3, gjenbrukt, til)} av ${gjenbrukt.length} gjenbrukte biter forlenget til ${til}`)
+  logg(`låsen satt til ${til} på ${await forlengLas(s3, gjenbrukt, til)} av ${gjenbrukt.length} gjenbrukte biter; resten var låst lenger`)
   const sig = `${o.fil}.sig`
   const s = await summerAv(sig)
   await s3.leggInn(signaturnavn(basename(o.fil)), { fil: sig, ...s }, til, 'application/json')
@@ -298,8 +298,12 @@ export interface Forbruk {
 
 const gb = (b: number) => `${(b / 1000 ** 3).toFixed(2)} GB`
 
-/** Hvor mye som brukes av gratiskvotene, og varslene når grensene nærmer seg. `kall` er kjøringens egne kall mot lageret. */
-export function forbruk(versjoner: readonly Versjon[], trafikkBytes: number, kall?: Readonly<Record<Klasse, number>>): Forbruk {
+/**
+ * Hvor mye som brukes av gratiskvotene, og varslene når grensene nærmer seg.
+ * `kall` er kjøringens egne kall mot lageret; de varsles bare med
+ * `varsleKall`, ikke etter en kjøring der alle bitene var nye.
+ */
+export function forbruk(versjoner: readonly Versjon[], trafikkBytes: number, kall?: Readonly<Record<Klasse, number>>, varsleKall = true): Forbruk {
   const lagerBytes = versjoner.reduce((s, v) => s + v.bytes, 0)
   const trafikkManed = trafikkBytes * 30
   const varsler: string[] = []
@@ -310,7 +314,7 @@ export function forbruk(versjoner: readonly Versjon[], trafikkBytes: number, kal
     varsler.push(`Kopiene ville hentet ${gb(trafikkManed)} i måneden ut av Supabase, av ${gb(KVOTER.trafikkBytesManed)} gratis for hele appen.`)
   }
   for (const [k, grense] of Object.entries(KVOTER.kallDag) as [Klasse, number][]) {
-    if (kall && kall[k] >= grense * KVOTER.kallVarsel) {
+    if (kall && varsleKall && kall[k] >= grense * KVOTER.kallVarsel) {
       varsler.push(`Kjøringen brukte ${kall[k]} kall i klasse ${k} mot kopilageret, av ${grense} uten kostnad per døgn for hele kontoen.`)
     }
   }
