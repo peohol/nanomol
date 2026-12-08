@@ -23,6 +23,7 @@
  * samme statuskallet; ellers stopper Vercel den etter `maksMinutter`, og
  * disken forsvinner med den.
  */
+import { posix } from 'node:path'
 import { APIError, Sandbox } from '@vercel/sandbox'
 import { bearer, githubkrav, githubtoken, svar } from '../../server/tilgang.js'
 import { I_STOCKHOLM, KJOREMILJO } from './drift.js'
@@ -33,8 +34,6 @@ export interface Maskin {
   skrivFil(sti: string, innhold: string, modus: number): Promise<void>
   /** Starter et skall-kommando i bakgrunnen og gir ID-en. */
   start(kommando: string, miljo: Record<string, string>): Promise<string>
-  /** Utgangskoden, eller `null` mens kommandoen kjører. */
-  utgang(kommando: string): Promise<number | null>
   lesFil(sti: string): Promise<Uint8Array | null>
   /** Sletter maskinen med disken; ingenting av den tas vare på. */
   slett(): Promise<void>
@@ -55,10 +54,9 @@ const KOMMANDO = /^[\w-]{1,100}$/
 function vercelMaskin(s: Sandbox): Maskin {
   return {
     skrivFil: (sti, innhold, modus) => s.writeFiles([{ path: sti, content: innhold, mode: modus }]),
-    // I maskinens arbeidsmappe, der koden fra `source` ligger, så skriptets relative sti stemmer.
+    // I mappa med koden fra `source`, så skriptets relative sti stemmer.
     start: async (kommando, miljo) =>
-      (await s.runCommand({ cmd: 'bash', args: ['-c', kommando], env: miljo, cwd: s.cwd, detached: true })).cmdId,
-    utgang: async (kommando) => (await s.getCommand(kommando)).exitCode,
+      (await s.runCommand({ cmd: 'bash', args: ['-c', kommando], env: miljo, cwd: kodemappe(s.cwd), detached: true })).cmdId,
     lesFil: (sti) => s.readFileToBuffer({ path: sti }),
     slett: () => s.delete({ deleteOrphanSnapshots: true }),
   }
@@ -106,8 +104,27 @@ export function erReferanse(v: unknown): boolean {
   return typeof r === 'object' && r !== null && typeof r.versjoner === 'object' && r.versjoner !== null && Array.isArray(r.objekter)
 }
 
-/** Skallkommandoen på maskinen: skriptet, med all utskrift i loggfila. */
-export const KOMMANDOLINJE = `bash ${KJOREMILJO.skript} > ${KJOREMILJO.filer.logg} 2>&1`
+/**
+ * Mappa `source` legger koden i: Vercel kjører `git clone <repo>` i maskinens
+ * arbeidsmappe, så den heter som repoet (prøvd 8.12.2026: `/vercel/nanomol`).
+ */
+export function kodemappe(arbeidsmappe: string): string {
+  return posix.join(arbeidsmappe, posix.basename(KJOREMILJO.repo, '.git'))
+}
+
+/**
+ * Skallkommandoen på maskinen: skriptet, med all utskrift i loggfila, og til
+ * slutt utgangskoden i en egen fil (skrevet ferdig før den får navnet).
+ */
+export const KOMMANDOLINJE =
+  `bash ${KJOREMILJO.skript} > ${KJOREMILJO.filer.logg} 2>&1; ` +
+  `echo $? > ${KJOREMILJO.filer.utgang}.tmp && mv ${KJOREMILJO.filer.utgang}.tmp ${KJOREMILJO.filer.utgang}`
+
+/** Utgangskoden fra fila, eller `null` mens skriptet kjører. */
+export function tolkUtgang(fil: Uint8Array | null): number | null {
+  const tekst = fil ? new TextDecoder().decode(fil).trim() : ''
+  return /^\d{1,3}$/.test(tekst) ? Number(tekst) : null
+}
 
 /** Miljøet kopijobben på maskinen får (ingen hemmeligheter; de ligger i fila), i tillegg til `KOPI_JOBB`. */
 export const MASKINMILJO = {
@@ -166,7 +183,7 @@ export async function behandleKopijobb(
       const maskin = await maskiner.hent(kjoring.navn)
       if (!maskin) return svar(404, { feil: 'Maskinen finnes ikke (lenger).' })
       // Utgangskoden før loggen: er kopien ferdig, er loggen også det.
-      const utgang = await maskin.utgang(kommando)
+      const utgang = tolkUtgang(await maskin.lesFil(KJOREMILJO.filer.utgang))
       const logg = (await maskin.lesFil(KJOREMILJO.filer.logg)) ?? new Uint8Array()
       const del = loggdel(logg, fra, utgang !== null)
       const ferdig = utgang !== null && del.neste >= logg.length

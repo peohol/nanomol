@@ -5,12 +5,13 @@
  * `backup`, gir hver kjøring bare sin egen maskin, sender hemmelighetene i en
  * fil og ikke i miljøet, og GitHub-jobben leser bare loggen.
  */
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { KJOREMILJO } from '../drift/sikkerhetskopi/drift'
-import { KOMMANDOLINJE, MASKINMILJO, behandleKopijobb, kopikjoring, loggdel, type Maskin, type Maskiner } from '../drift/sikkerhetskopi/stockholm'
+import { KOMMANDOLINJE, MASKINMILJO, behandleKopijobb, kodemappe, kopikjoring, loggdel, tolkUtgang, type Maskin, type Maskiner } from '../drift/sikkerhetskopi/stockholm'
 import { kjorIStockholm, lastHemmeligheter, lesHemmeligheter } from '../drift/sikkerhetskopi/stockholmJobb'
 import { GITHUB_OIDC } from '../server/tilgang'
 
@@ -88,6 +89,31 @@ describe('loggen i deler', () => {
   })
 })
 
+describe('kommandoen på maskinen', () => {
+  it('kjører skriptet i mappa koden klones til, og skriver utgangskoden til slutt', () => {
+    expect(kodemappe('/vercel')).toBe('/vercel/nanomol')
+    const mappe = mkdtempSync(join(tmpdir(), 'kopi-'))
+    try {
+      mkdirSync(join(mappe, 'scripts'))
+      writeFileSync(join(mappe, KJOREMILJO.skript), 'echo i gang\nexit 3\n')
+      // De samme kommandoene, med filene i prøvemappa i stedet for /tmp.
+      const linje = KOMMANDOLINJE.replaceAll('/tmp/', `${mappe}/`)
+      execFileSync('bash', ['-c', linje], { cwd: mappe })
+      expect(readFileSync(join(mappe, 'kopi.logg'), 'utf8')).toBe('i gang\n')
+      expect(tolkUtgang(readFileSync(join(mappe, 'kopi.utgang')))).toBe(3)
+    } finally {
+      rmSync(mappe, { recursive: true, force: true })
+    }
+  })
+
+  it('tolker utgangskoden bare når fila er hel', () => {
+    expect(tolkUtgang(null)).toBeNull()
+    expect(tolkUtgang(new TextEncoder().encode(''))).toBeNull()
+    expect(tolkUtgang(new TextEncoder().encode('0\n'))).toBe(0)
+    expect(tolkUtgang(new TextEncoder().encode('127\n'))).toBe(127)
+  })
+})
+
 function falskMaskin(logg = '', utgang: number | null = null) {
   const m = {
     filer: new Map<string, { innhold: string; modus: number }>(),
@@ -99,8 +125,12 @@ function falskMaskin(logg = '', utgang: number | null = null) {
   const maskin: Maskin = {
     skrivFil: async (sti, innhold, modus) => void m.filer.set(sti, { innhold, modus }),
     start: async (kommando, miljo) => (m.startet.push({ kommando, miljo }), 'kmd_1'),
-    utgang: async () => m.utgang,
-    lesFil: async (sti) => (sti === KJOREMILJO.filer.logg ? new TextEncoder().encode(m.logg) : null),
+    lesFil: async (sti) =>
+      sti === KJOREMILJO.filer.logg
+        ? new TextEncoder().encode(m.logg)
+        : sti === KJOREMILJO.filer.utgang && m.utgang !== null
+          ? new TextEncoder().encode(`${m.utgang}\n`)
+          : null,
     slett: async () => void m.slettet++,
   }
   return { m, maskin }

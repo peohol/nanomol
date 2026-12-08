@@ -121,7 +121,9 @@ export const KJOREMILJO = {
    * og referansen. Referansen (en ren Supabase, uten data) bygges i GitHub-jobben,
    * som har Docker, og sendes med (`referanse.ts`).
    */
-  filer: { hemmeligheter: '/tmp/kopi-hemmeligheter.json', logg: '/tmp/kopi.logg', referanse: '/tmp/kopi-referanse.json' },
+  filer: { hemmeligheter: '/tmp/kopi-hemmeligheter.json', logg: '/tmp/kopi.logg',
+    /** Skriptets utgangskode, skrevet når det er ferdig (Vercel gir den ikke for kommandoer i bakgrunnen). */
+    utgang: '/tmp/kopi.utgang', referanse: '/tmp/kopi-referanse.json' },
   /** Største forespørsel Vercel tar imot er 4,5 MB; referansen må få plass. */
   maksForesporselBytes: 4 * 1024 * 1024,
   /**
