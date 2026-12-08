@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-08T14:35:54.698Z",
+  "oppdatert_kl": "2026-12-08T15:18:34.064Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 78,
-    "reservert": 0,
+    "klar": 77,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 2,
     "sammenslatt": 0,
@@ -11,22 +11,17 @@
     "blokkert": 3,
     "utenfor": 1
   },
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "valsartan",
-      "modus": "de_novo",
-      "poeng": 395.6,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "valsartan-0122",
+      "okt": "kurateringsko/okt/20261208-032854",
+      "frist_kl": "2026-12-08T18:18:34.064Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "verapamil",
       "modus": "de_novo",
@@ -131,6 +126,19 @@
     },
     {
       "stoff": "flufenazin",
+      "modus": "de_novo",
+      "poeng": 366.9,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "2 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 33 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "promazin",
       "modus": "de_novo",
       "poeng": 366.9,
       "grunner": [
