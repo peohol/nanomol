@@ -14,10 +14,13 @@ import { APPNAVN } from '@delt/identitet'
 
 export type { Formaltjeneste } from '../../enhetsvarsler/lager'
 
+/** Hva varslene viser (#805, docs/chatvarsler.md, «Hva varselet viser»). */
+export const LASESKJERM = 'Varslene sier hva de gjelder, som hvem som har skrevet, men aldri hva som står i en melding. De kan vises på låseskjermen.'
+
 /** Hva bryteren for enheten betyr, og hvorfor den er låst når den er det. */
 export const VARSELTEKST: Record<Varseltilstand, string> = {
-  pa: 'Du får varsler her om det du har valgt under. Varslene viser aldri innholdet i meldinger.',
-  av: 'Ingen varsler på denne enheten.',
+  pa: `Du får varsler her om det du har valgt under. ${LASESKJERM}`,
+  av: `Ingen varsler på denne enheten. ${LASESKJERM}`,
   blokkert: `Varsler er blokkert for ${APPNAVN} i nettleseren. Tillat varsler for siden i nettleserens innstillinger, og prøv igjen.`,
   hjemskjerm:
     `På iPhone og iPad: legg ${APPNAVN} til på Hjem-skjermen (Del → Legg til på Hjem-skjerm), åpne appen derfra og slå på varsler her.`,

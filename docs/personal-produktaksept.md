@@ -432,7 +432,7 @@ står, uten adresser, taster eller programmatiske klikk. Bare «Vis som»
 Endringene etter P7a (#646, #648, #652) motsier ingen rad i matrisen, og alle
 føringene i endringsloggen fra kalenderen gjelder bare systemarkitekter
 (K-SKJ-2). To setninger i P7a er foreldet: «P2–P4 sender ingen varsler»
-(P6 sender påminnelser, med fast tekst på låseskjermen) og BEL-raden, der
+(P6 sender påminnelser, med nøytral tekst på låseskjermen) og BEL-raden, der
 A-BEL-06 nå er oppfylt (tatt bort igjen 2.12.2026, #687).
 
 ### Ytelse
@@ -485,7 +485,7 @@ bare bekreftes på ekte enheter:
 
 | Kontroll | Prøvd i nettleseren | Gjenstår på enheten |
 | --- | --- | --- |
-| Varsler med appen lukket (K-VAR-4): PC/Mac, Android, iPhone/iPad fra Hjem-skjermen | Påslag, planlegging, fast tekst, trykk åpner Kalender, utlogging og kontobytte (kalendervarsler K1–K15), med en etterlignet push-tjeneste | At varselet faktisk kommer til rett tid gjennom den ekte tjenesten, også med appen lukket; låseskjermen viser bare «OUSFAR: Du har et nytt varsel»; trykket åpner Kalender fra Hjem-skjermen på iPhone |
+| Varsler med appen lukket (K-VAR-4): PC/Mac, Android, iPhone/iPad fra Hjem-skjermen | Påslag, planlegging, nøytral tekst, trykk åpner dagen (fast tekst og Kalender uten binding, #805), utlogging og kontobytte (kalendervarsler K1–K15), med en etterlignet push-tjeneste | At varselet faktisk kommer til rett tid gjennom den ekte tjenesten, også med appen lukket; låseskjermen viser bare den nøytrale teksten, uten vakten eller dagen; trykket åpner dagen fra Hjem-skjermen på iPhone |
 | Varsel ved endring (B10) | I databasen | Ett varsel på enheten etter en endring i egen vakt |
 | Flytting med langt trykk og dra (A-FLY-08, A-FLY-09) | Etterlignet berøring (A15) | Ekte fingre på iPhone og Android: rulling, kantrulling, markøren foran fingeren, presist slipp |
 | Bunnarket og infoboblene ved trykk (A-BOB-01, A-MRK-03) | Smal skjerm med berøring (K11, A14) | Tastaturet på skjermen mens merknaden skrives, rotasjon, trykk på en merknad på forsiden på iPhone |
@@ -522,7 +522,8 @@ her påvirker andre fagmiljøer.
 8. **Varsler:** nederst i «Mine vakter», slå på en påminnelse for Vakt 1 og
    varsel ved endring. Gi deg selv en vakt i morgen (som vaktplanansvarlig) og
    publiser. Lukk appen og se at påminnelsen kommer til tiden, og at
-   låseskjermen bare viser «OUSFAR: Du har et nytt varsel». Gjør det på PC,
+   låseskjermen bare viser den nøytrale teksten («Påminnelse fra
+   kalenderen»), uten vakten eller dagen. Gjør det på PC,
    Android og iPhone.
 9. **Til slutt:** trekk tilbake publiseringen (Vaktfordeling, innen 24 timer),
    eller fjern vaktene du la inn, så Sandkasse er ryddig.
@@ -538,9 +539,10 @@ Teknisk er alle kriteriene i matrisen kontrollert, med disse unntakene:
    migrasjon; bryteren slås på i appen.
 2. **Fysiske enheter:** tabellen over, særlig K-VAR-4. Krever Peders
    praktiske prøving (sjekklisten).
-3. **Låseskjermen (B7):** enheten viser alltid den faste teksten. Sier
-   virksomheten ja til «Vakt 1 i morgen» på låseskjermen, trengs en
-   kodeendring i tillegg til raden i `personal.varselinnhold`.
+3. **Låseskjermen (B7):** enheten viser Personals nøytrale tekst (#805).
+   Sier virksomheten ja til «Vakt 1 i morgen» på låseskjermen, viser enheten
+   det når raden i `personal.varselinnhold` er ført inn (#691); den felles
+   infrastrukturen trenger ingen endring for det.
 4. **Avklaringen med ansvarlig virksomhet (§3.4, §8.13)** før `på` i et
    virkelig fagmiljø: formålet og dataminimeringen, rollene, oppbevaringstid og
    sletting (B9), revisjonssporet og hvem som ser det, innholdet i varslene

@@ -4,6 +4,7 @@
  * kallene står i `api.ts`, og hvordan databasen lager varslene, i migrasjonen
  * `*_varsler.sql` og i `docs/varsler.md`.
  */
+import { navneliste, oppramsing } from '@delt/oppramsing'
 import { sammenlignVersjon, varslesIBjella, type Endring, type Endringsmerke } from '../domain/versjon'
 import { PANELREKKEFOLGE, panelFor } from '../faginnhold/paneler'
 import { erObjekt, tekst, tekstEllerNull } from '../ideer/lesing'
@@ -592,15 +593,8 @@ export function merketall(antall: number): string {
 
 /* --- Tekstene -------------------------------------------------------------- */
 
-/** «A», «A og B», «A, B og C». */
-export function oppramsing(ledd: readonly string[]): string {
-  return ledd.length <= 1 ? (ledd[0] ?? '') : `${ledd.slice(0, -1).join(', ')} og ${ledd.at(-1)}`
-}
-
-/** «Ada», «Ada og Bo», «Ada, Bo og Cy», «Ada, Bo og 2 andre». */
-export function navneliste(navn: readonly string[]): string {
-  return navn.length <= 3 ? oppramsing(navn) : `${navn.slice(0, 2).join(', ')} og ${navn.length - 2} andre`
-}
+// Felles med varslene på enheten (`@delt/oppramsing`).
+export { navneliste, oppramsing }
 
 /** Hvem som står bak hendelsene, den siste først, hver én gang. */
 export function aktorer(hendelser: readonly Hendelse[]): string[] {

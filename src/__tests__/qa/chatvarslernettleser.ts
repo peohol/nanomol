@@ -14,9 +14,11 @@
  * Punktene: bryteren står av i varselinnstillingene (bjella → ⚙), med
  * «Chatmeldinger» under, og veien dit fra Innstillinger → Chat; å slå på lagrer
  * abonnementet; en ny direktemelding legges i køen og gir varsel til Ada; hver
- * push viser et varsel, også mens appen er i bruk, alltid med den faste teksten
- * «OUSFAR: Du har et nytt varsel»; trykk åpner Chat (ikke samtalen) i vinduet
- * som er åpent; mobil og mørkt tema; utlogging sletter abonnementet.
+ * push viser et varsel, også mens appen er i bruk; med enheten bundet til Ada
+ * sier det hva det gjelder («Bo har sendt deg en melding.»), også med appen
+ * lukket, og trykk åpner samtalen i vinduet som er åpent; mobil og mørkt tema;
+ * utlogging sletter abonnementet og bindingen, og et varsel som likevel kommer,
+ * viser bare den faste teksten (#805).
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
@@ -24,6 +26,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { internAuthAdresse } from '@delt/brukernavn'
 import { chatvarselinnhold } from '@delt/chatvarsel'
+import { FAST_VARSEL, tilEnheten } from '@delt/enhetsvarsel'
 import { lokalSql, sikreTestkonto, slaPaFunksjoner, startLokalDatabase, type Status } from './lokalmiljo'
 import { falskPushtjeneste, nokkeltjeneste } from './pushhjelp'
 import { apneTestmiljo } from './testmiljo'
@@ -93,7 +96,7 @@ try {
   for (const k of [adaK, boK]) await rpc(k, 'sett_chatvalg', { tillat: true, vis_aktiv: null })
   const samtale = await rpc<string>(adaK, 'aapne_direktesamtale', { mottaker: boId })
 
-  const ada: Side = await miljo.brukerside('qa-chat-ada', pw.ada, { viewport: { width: 1440, height: 900 } })
+  let ada: Side = await miljo.brukerside('qa-chat-ada', pw.ada, { viewport: { width: 1440, height: 900 } })
   const kontekst = ada.context()
   await kontekst.grantPermissions(['notifications'])
   const { kall } = await nokkeltjeneste(kontekst)
@@ -136,7 +139,7 @@ try {
     return lokalSql(s, `select split_part(endepunkt, '/', 3) from public.pushabonnementer where bruker_id = '${adaId}'`)
   })
 
-  await punkt('V3 en ny direktemelding legges i køen, databasen ber selv om utsendingen, og varselet til Ada har verken tekst eller avsender', async () => {
+  await punkt('V3 en ny direktemelding legges i køen, databasen ber selv om utsendingen, og varselet til Ada har avsenderens navn, men ikke meldingsteksten', async () => {
     // Adressen og nøkkelen i Vault, slik produksjonen har dem; kallet går til en port ingen lytter på.
     lokalSql(s, `select vault.create_secret('http://127.0.0.1:9/chatvarsel-utsending', 'chatvarsel_adresse'), vault.create_secret('qa-nokkel', 'chatvarsel_utloser')`)
     const kallFor = Number(lokalSql(s, `select count(*) from net.http_request_queue`)) + Number(lokalSql(s, `select count(*) from net._http_response`))
@@ -150,14 +153,18 @@ try {
     const varsler = lokalSql(s, `select public.chatvarsel_hent()::text`)
     const lest = JSON.parse(varsler) as { slag: string; samtale: string; uleste: number; gruppenavn: string | null }[]
     krev(lest.length === 1 && lest[0]!.slag === 'direkte' && lest[0]!.samtale === samtale && lest[0]!.uleste === 1, varsler)
-    krev(!varsler.includes('Syntetisk') && !varsler.includes('Bo'), 'tekst eller navn i varselet')
+    krev(!varsler.includes('Syntetisk'), 'meldingsteksten i varselet')
+    krev(varsler.includes(`"mottaker": "${adaId}"`) && varsler.includes('"first_name": "Bo"'), `mottakeren eller avsenderen mangler: ${varsler}`)
     krev(lokalSql(s, `select count(*) from intern.chatvarselko where avsender = '${boId}'`) === '0', 'køen ble ikke tømt')
     lokalSql(s, `select public.chatvarsel_kvitter('${JSON.stringify(lest.map((v) => ({ ...v, svar: 'sendt' })))}'::jsonb)`)
     krev(lokalSql(s, `select count(*) from intern.chatvarselutsendinger`) === '0', 'varselet står igjen etter at det er sendt')
   })
 
   // Varselet slik tjenestearbeideren får det fra push-tjenesten (dekryptert).
-  const innhold = chatvarselinnhold({ slag: 'direkte', samtale, gruppenavn: null, uleste: 1 })
+  const innhold = tilEnheten(
+    chatvarselinnhold({ slag: 'direkte', samtale, gruppenavn: null, uleste: 1, avsendere: [{ id: boId, first_name: 'Bo', last_name: 'Prøvesen', username: 'qa-chat-bo' }] }),
+    adaId,
+  )
   const cdp = await kontekst.newCDPSession(ada)
   const registreringer: { registrationId: string; scopeURL: string }[] = []
   cdp.on('ServiceWorker.workerRegistrationUpdated', (h: { registrations: { registrationId: string; scopeURL: string }[] }) =>
@@ -185,28 +192,40 @@ try {
     })
   })
 
-  await punkt('V5 med appen i bakgrunnen vises varselet, med den faste teksten og uten samtalen', async () => {
+  const lukkAlle = () =>
+    arbeider().evaluate(async () => {
+      const r = (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
+      for (const n of await r.getNotifications()) n.close()
+    })
+
+  await punkt('V5 med appen lukket sier varselet hva det gjelder, uten meldingsteksten', async () => {
     const annen: Side = await kontekst.newPage()
     await annen.goto('about:blank')
+    await ada.close()
     await annen.bringToFront()
     await lever()
     await innen(5_000, 'varselet', async () => (await synlige()).length > 0)
     const [v] = await synlige()
-    krev(v!.tittel === 'OUSFAR' && v!.tekst === 'Du har et nytt varsel', JSON.stringify(v))
-    krev(v!.sti === '#/chat' && v!.merke === 'ousfar' && !JSON.stringify(v).includes(samtale), JSON.stringify(v))
+    krev(v!.tittel === FAST_VARSEL.tittel && v!.tekst === 'Bo har sendt deg en melding.', JSON.stringify(v))
+    krev(v!.sti === `#/chat/direkte/${samtale}` && v!.merke === `chat:direkte:${samtale}`, JSON.stringify(v))
+    krev(!JSON.stringify(v).includes('Syntetisk'), 'meldingsteksten i varselet')
+    ada = await kontekst.newPage()
     await annen.close()
     return `«${v!.tittel}: ${v!.tekst}»`
   })
 
-  await punkt('V6 trykk på varselet åpner Chat i vinduet som er åpent', async () => {
+  await punkt('V6 trykk på varselet åpner samtalen i vinduet som er åpent', async () => {
+    await lukkAlle()
     await ada.goto(`${miljo.url}/#/`)
     await ada.getByRole('button', { name: /^Kontoen din/ }).waitFor({ timeout: 30_000 })
     // Det tjenestearbeideren gjør ved et trykk; å gi fokus krever et ekte trykk og kan avvises her.
     await arbeider()
-      .evaluate((sti: string) => (globalThis as unknown as { apne: (s: string) => Promise<unknown> }).apne(sti), innhold.sti)
+      .evaluate((data: unknown) => (globalThis as unknown as { apne: (d: unknown) => Promise<unknown> }).apne(data), {
+        sti: innhold.informativt.sti,
+        mottaker: adaId,
+      })
       .catch(() => undefined)
-    // Tjenestearbeideren åpner bare delen av appen, uansett adressen serveren sendte.
-    await innen(10_000, 'adressen', async () => (await ada.evaluate(() => location.hash)) === '#/chat')
+    await innen(10_000, 'adressen', async () => (await ada.evaluate(() => location.hash)) === `#/chat/direkte/${samtale}`)
     await ada.getByRole('main', { name: 'Grupper og samtaler' }).waitFor({ timeout: 20_000 })
     await bilde(ada, '03-samtalen-apnet-pc')
   })
@@ -229,6 +248,15 @@ try {
     await ada.locator('input[name=username]').waitFor({ timeout: 20_000 })
     const igjen = lokalSql(s, `select count(*) from public.pushabonnementer where bruker_id = '${adaId}'`)
     krev(igjen === '0', `abonnementer igjen: ${igjen}`)
+  })
+
+  await punkt('V9 etter utlogging viser et varsel som likevel kommer, bare den faste teksten og delen av appen', async () => {
+    await lukkAlle()
+    await lever()
+    await innen(5_000, 'varselet', async () => (await synlige()).length > 0)
+    const [v] = await synlige()
+    krev(v!.tittel === FAST_VARSEL.tittel && v!.tekst === FAST_VARSEL.tekst && v!.sti === '#/chat' && v!.merke === FAST_VARSEL.merke, JSON.stringify(v))
+    return `«${v!.tittel}: ${v!.tekst}»`
   })
 } finally {
   lokalSql(s, `delete from public.pushabonnementer where bruker_id in ${begge}`)

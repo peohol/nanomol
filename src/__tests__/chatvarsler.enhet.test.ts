@@ -8,7 +8,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { chatadresse } from '@delt/chatvarsel'
-import { delAvAppen, FAST_VARSEL, MAKS_STI, tilEnheten, VARSELSTI } from '@delt/enhetsvarsel'
+import { IDBFactory } from 'fake-indexeddb'
+import { delAvAppen, FAST_VARSEL, MAKS_STI, MAKS_TEKST, MAKS_TITTEL, tilEnheten, VARSELMERKE, VARSELSTI } from '@delt/enhetsvarsel'
+import { BINDINGSBASE, BINDINGSLAGER, BINDINGSNOKKEL, bindEnheten, bindingFor, lesBinding, losEnheten } from '../chatvarsler/binding'
 import { AnnenKonto } from '../auth/annenkonto'
 import { APNE_MELDING, EIERNOKKEL, IKKE_AVSLUTTET, TIDLIGERE_EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
 import { kalenderadresse, lesRute } from '../domain/rute'
@@ -1265,17 +1267,35 @@ describe('tjenestearbeideren', () => {
     }
   })
 
-  /** Tjenestearbeideren: `push` gir tittelen, teksten og adressen på varselet en push med `data` viser; `trykk` åpner et varsel med `sti`. */
-  function arbeider() {
+  it('leser bindingen der appen fører den inn, og har de samme grensene som serveren', () => {
+    expect(kilde).toContain(`const BINDINGSBASE = '${BINDINGSBASE}'`)
+    expect(kilde).toContain(`const BINDINGSLAGER = '${BINDINGSLAGER}'`)
+    expect(kilde).toContain(`const BINDINGSNOKKEL = '${BINDINGSNOKKEL}'`)
+    expect(kilde).toContain(`const MAKS_TITTEL = ${MAKS_TITTEL}`)
+    expect(kilde).toContain(`const MAKS_TEKST = ${MAKS_TEKST}`)
+    expect(kilde).toContain(`const MERKEFORM = ${VARSELMERKE.toString()}`)
+    expect(kilde).toContain(`const TITTEL = '${FAST_VARSEL.tittel}'`)
+    expect(kilde).toContain(`const TEKST = '${FAST_VARSEL.tekst}'`)
+    expect(kilde).toContain(`const MERKE = '${FAST_VARSEL.merke}'`)
+  })
+
+  /**
+   * Tjenestearbeideren med sin egen IndexedDB (`idb`, den appen binder enheten i): `push` gir
+   * tittelen, teksten, adressen og merket på varselet en push med `data` viser; `trykk` trykker
+   * på et varsel (det siste som ble vist, eller med `data`).
+   */
+  function arbeider(idb = new IDBFactory()) {
     const lyttere: Record<string, (h: unknown) => void> = {}
-    const vist: { tittel: string; tekst: string; sti: string; merke: string; close: () => void }[] = []
+    type Vist = { tittel: string; tekst: string; sti: string; merke: string; data: unknown; close: () => void }
+    const vist: Vist[] = []
     const apnet: string[] = []
     const kall: string[] = []
     new Function('self', kilde)({
+      indexedDB: idb,
       registration: {
         scope: 'https://ousfar.example/',
         showNotification: async (tittel: string, v: { body: string; tag: string; data: { sti: string } }) => {
-          const varsel = { tittel, tekst: v.body, sti: v.data.sti, merke: v.tag, close: () => void vist.splice(vist.indexOf(varsel), 1) }
+          const varsel = { tittel, tekst: v.body, sti: v.data.sti, merke: v.tag, data: v.data, close: () => void vist.splice(vist.indexOf(varsel), 1) }
           vist.push(varsel)
         },
         getNotifications: async () => [...vist],
@@ -1294,6 +1314,7 @@ describe('tjenestearbeideren', () => {
       await venter
     }
     return {
+      idb,
       apnet,
       kall,
       vist,
@@ -1303,58 +1324,123 @@ describe('tjenestearbeideren', () => {
         await vent((waitUntil) => lyttere.push!({ data: { json: () => data }, waitUntil }))
         return vist.at(-1)!
       },
-      trykk: (sti: unknown) => vent((waitUntil) => lyttere.notificationclick!({ notification: { close: () => undefined, data: { sti } }, waitUntil })),
+      trykk: (data: unknown) => vent((waitUntil) => lyttere.notificationclick!({ notification: { close: () => undefined, data }, waitUntil })),
     }
   }
 
-  it('viser alltid den samme faste teksten, uansett hva serveren sendte', async () => {
+  const ada = '0f8e3c1a-aaaa-4222-8333-944445555666'
+  const bo = '0f8e3c1a-bbbb-4222-8333-944445555666'
+  const gruppe = '0f8e3c1a-1111-4222-8333-944445555666'
+  const tilAda = (tekst = 'Bo har skrevet en melding i Sandkasse.', sti = chatadresse({ type: 'gruppe', id: gruppe }), merke = `chat:gruppe:${gruppe}`) =>
+    tilEnheten({ tittel: FAST_VARSEL.tittel, tekst, sti, merke }, ada)
+  const fast = (sti: string) => ({ tittel: FAST_VARSEL.tittel, tekst: FAST_VARSEL.tekst, merke: FAST_VARSEL.merke, sti })
+  const uten = ({ close: _c, data: _d, ...v }: { close: unknown; data: unknown; tittel: string; tekst: string; sti: string; merke: string }) => v
+
+  it('viser hva varselet gjelder, med eget merke, når enheten er bundet til mottakeren', async () => {
     const t = arbeider()
-    for (const data of [
-      { tittel: 'Sandkasse-gruppa', tekst: '3 uleste meldinger', sti: '#/chat/gruppe/0f8e3c1a-1111-4222-8333-944445555666', merke: 'chat' },
-      { tittel: 'Vakt i morgen', tekst: 'Dagvakt', sti: '#/kalender/dag/2026-12-01/0f8e3c1a-1111-4222-8333-944445555666' },
-      {},
+    expect(await bindEnheten(bindingFor(ada, null), t.idb)).toBe(true)
+    expect(uten(await t.push(tilAda()))).toEqual({
+      tittel: FAST_VARSEL.tittel,
+      tekst: 'Bo har skrevet en melding i Sandkasse.',
+      sti: `#/chat/gruppe/${gruppe}`,
+      merke: `chat:gruppe:${gruppe}`,
+    })
+    // Ulike hendelser har ulike merker og erstatter ikke hverandre; flere om samme samtale samles.
+    await t.push(tilAda('Bo har sendt deg en melding.', chatadresse({ type: 'direkte', id: gruppe }), `chat:direkte:${gruppe}`))
+    expect(new Set(t.vist.map((v) => v.merke))).toEqual(new Set([`chat:gruppe:${gruppe}`, `chat:direkte:${gruppe}`]))
+    // En planlagt påminnelse med eierprosjektets tittel og tekst.
+    const kalender = tilEnheten({ tittel: 'Påminnelse fra kalenderen', tekst: 'Du har en vakt eller oppgave i kalenderen. Trykk for å se den.', sti: kalenderadresse(undefined, '2026-12-09', gruppe), merke: 'kalender:x' }, ada)
+    expect(uten(await t.push(kalender))).toMatchObject({ tittel: 'Påminnelse fra kalenderen', sti: kalender.informativt.sti, merke: 'kalender:x' })
+  })
+
+  it('viser den faste teksten og bare delen av appen når enheten ikke er bundet til mottakeren', async () => {
+    const t = arbeider()
+    // Ingen binding.
+    expect(uten(await t.push(tilAda()))).toEqual(fast('#/chat'))
+    // Bundet til en annen konto (en annen har logget inn).
+    await bindEnheten(bindingFor(bo, null), t.idb)
+    expect(uten(await t.push(tilAda()))).toEqual(fast('#/chat'))
+    // Bindingen er gått ut (en økt uten «Hold meg innlogget» som har nådd grensen).
+    await bindEnheten({ konto: ada, utloper: Date.now() - 1 }, t.idb)
+    expect(uten(await t.push(tilAda()))).toEqual(fast('#/chat'))
+    // Fjernet ved utlogging.
+    await bindEnheten(bindingFor(ada, 60_000), t.idb)
+    expect(uten(await t.push(tilAda()))).toMatchObject({ tekst: 'Bo har skrevet en melding i Sandkasse.' })
+    await losEnheten(t.idb)
+    expect(await lesBinding(t.idb)).toBeNull()
+    expect(uten(await t.push(tilAda()))).toEqual(fast('#/chat'))
+  })
+
+  it('viser den faste teksten når innholdet mangler eller ikke har formen, også når enheten er bundet', async () => {
+    const t = arbeider()
+    await bindEnheten(bindingFor(ada, null), t.idb)
+    const god = tilAda()
+    for (const informativt of [
+      undefined,
       null,
+      { ...god.informativt, mottaker: undefined },
+      { ...god.informativt, tittel: '' },
+      { ...god.informativt, tittel: 'x'.repeat(MAKS_TITTEL + 1) },
+      { ...god.informativt, tekst: 'x'.repeat(MAKS_TEKST + 1) },
+      { ...god.informativt, sti: 'javascript:alert(1)' },
+      { ...god.informativt, merke: 'med mellomrom' },
     ]) {
-      const v = await t.push(data)
-      expect([v.tittel, v.tekst]).toEqual([FAST_VARSEL.tittel, FAST_VARSEL.tekst])
+      expect(uten(await t.push({ ...god, informativt })), JSON.stringify(informativt)).toEqual(fast('#/chat'))
+    }
+    for (const data of [{}, null, { tittel: 'Sandkasse-gruppa', tekst: '3 uleste meldinger', sti: '#/chat/gruppe/x', merke: 'chat' }]) {
+      expect([(await t.push(data)).tittel, (await t.push(data)).tekst]).toEqual([FAST_VARSEL.tittel, FAST_VARSEL.tekst])
     }
   })
 
-  it('åpner bare den delen av appen varselet gjelder, aldri samtalen eller dagen, og forsiden når adressen ikke er godkjent', async () => {
+  it('viser den faste teksten når lageret ikke kan leses', async () => {
+    const t = arbeider(null as unknown as IDBFactory)
+    expect(uten(await t.push(tilAda()))).toEqual(fast('#/chat'))
+  })
+
+  it('åpner hendelsen ved trykk bare mens enheten er bundet til mottakeren, ellers delen av appen', async () => {
+    const t = arbeider()
+    await bindEnheten(bindingFor(ada, null), t.idb)
+    const varsel = await t.push(tilAda())
+    await t.trykk(varsel.data)
+    // Logget ut mellom visningen og trykket.
+    await losEnheten(t.idb)
+    await t.trykk(varsel.data)
+    await t.trykk({ sti: 'javascript:alert(1)', mottaker: ada })
+    expect(t.apnet).toEqual([`https://ousfar.example/#/chat/gruppe/${gruppe}`, 'https://ousfar.example/#/chat', 'https://ousfar.example/#/'])
+  })
+
+  it('åpner bare den delen av appen et nøytralt varsel gjelder, og forsiden når adressen ikke er godkjent', async () => {
     const t = arbeider()
     const id = '0f8e3c1a-1111-4222-8333-944445555666'
     const adresser = [chatadresse({ type: 'gruppe', id }), chatadresse({ type: 'direkte', id }), chatadresse(), kalenderadresse(undefined, '2026-12-01', id), kalenderadresse('mine', undefined, id)]
     for (const sti of adresser) {
       const del = (await t.push({ sti })).sti
-      // Delen er en side i appen, den samme som adressen åpner.
       expect(lesRute(del).side, sti).toBe(lesRute(sti).side)
       expect(del).toMatch(/^#\/[a-z]+$/)
     }
     for (const fremmed of ['javascript:alert(1)', 'https://evil.example/#/chat', 42, undefined]) expect((await t.push({ sti: fremmed })).sti).toBe('#/')
-    await t.trykk(chatadresse({ type: 'gruppe', id }))
-    await t.trykk(kalenderadresse(undefined, '2026-12-01', id))
-    await t.trykk('javascript:alert(1)')
+    await t.trykk({ sti: chatadresse({ type: 'gruppe', id }) })
+    await t.trykk({ sti: kalenderadresse(undefined, '2026-12-01', id) })
+    await t.trykk({ sti: 'javascript:alert(1)' })
     expect(t.apnet).toEqual(['https://ousfar.example/#/chat', 'https://ousfar.example/#/kalender', 'https://ousfar.example/#/'])
   })
 
-  it('viser det samme som serveren sender til enheten, så en eldre tjenestearbeider heller ikke viser mer', async () => {
-    const t = arbeider()
+  it('sender den faste teksten i feltene enhver tjenestearbeider leser, så en eldre aldri viser mer', async () => {
     const id = '0f8e3c1a-1111-4222-8333-944445555666'
     for (const sti of [chatadresse({ type: 'gruppe', id }), kalenderadresse(undefined, '2026-12-01', id), '#/', 'javascript:alert(1)']) {
-      const fraServeren = tilEnheten({ tittel: 'Gruppa', tekst: '2 uleste', sti, merke: `chat:gruppe:${id}` })
-      expect(fraServeren).toEqual({ ...FAST_VARSEL, sti: delAvAppen(sti) })
-      const { close: _, ...vist } = await t.push({ tittel: 'Gruppa', tekst: '2 uleste', sti, merke: 'x' })
-      expect(vist).toEqual({ ...fraServeren })
-      // Og det serveren sender, viser den uendret.
-      const { close: __, ...igjen } = await t.push(fraServeren)
-      expect(igjen).toEqual(fraServeren)
+      const { informativt, ...felt } = tilEnheten({ tittel: 'Gruppa', tekst: 'Bo har skrevet', sti, merke: `chat:gruppe:${id}` }, ada)
+      // En tjenestearbeider fra før 30.11 viste tittel, tekst, merke og adresse slik de kom.
+      expect(felt).toEqual({ ...FAST_VARSEL, sti: delAvAppen(sti) })
+      expect(informativt.mottaker).toBe(ada)
+      // Den nye uten binding viser det samme.
+      expect(uten(await arbeider().push({ ...felt, informativt }))).toEqual(fast(delAvAppen(sti)))
     }
   })
 
   it('tar over med en gang ved en ny versjon, og fjerner varslene den forrige viste', async () => {
     const t = arbeider()
     await t.push({ sti: '#/chat' })
-    t.vist.push({ tittel: 'A-gruppen', tekst: 'Ny melding i gruppechatten', sti: '#/chat/gruppe/x', merke: 'chat:gruppe:x', close: () => void t.vist.splice(0, 1) })
+    t.vist.push({ tittel: 'A-gruppen', tekst: 'Ny melding i gruppechatten', sti: '#/chat/gruppe/x', merke: 'chat:gruppe:x', data: {}, close: () => void t.vist.splice(0, 1) })
     t.installer()
     expect(t.kall).toEqual(['skipWaiting'])
     await t.aktiver()

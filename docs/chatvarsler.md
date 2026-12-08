@@ -4,9 +4,10 @@ Leses når varslene om nye meldinger i gruppechatten og direktemeldingene
 endres: hva de viser, hvem som får dem, og hvordan de sendes. Peder ba om dem
 19.11.2026: «Innfør muligheten for å få skrivebordsvarsler eller varsler på
 mobil hvis man får nye meldinger i chatten. Hvis man trykker på varslet, skal
-man komme direkte til den aktuelle chatten.» Den direkte veien til samtalen
-er senere tatt bort: varselet viser en fast tekst og åpner Chat (Peders valg
-30.11.2026, se «Hva varselet viser»).
+man komme direkte til den aktuelle chatten.» Fra 30.11.2026 viste varselet
+bare en fast tekst og åpnet Chat. Peder bestemte 8.12.2026 (#805) at varslene
+skal si hva de gjelder og åpne det direkte, som standard på alle enheter der
+formålet er slått på (se «Hva varselet viser»).
 
 Infrastrukturen brukes nå også av de andre formålene, med planlagte varsler
 ([enhetsvarsler.md](enhetsvarsler.md), #600). Det som står her om
@@ -23,15 +24,18 @@ abonnementene, krypteringen, tjenestearbeideren og nøklene, gjelder dem alle.
 - Et varsel kommer når noen andre skriver i en gruppechat man er aktivt
   medlem av, eller sender en direktemelding man kan motta (bryteren på, ikke
   blokkert, samtalen ikke dempet), og «Chatmeldinger» står på.
-- Varselet viser **alltid bare «Nanomol: Du har et nytt varsel»**: ikke hva
-  som er skrevet, hvem som skrev det, gruppens navn eller antallet uleste.
-  Trykk på varselet åpner Chat (`#/chat`), ikke samtalen, i et vindu med
-  appen som alt er åpent, ellers i et nytt.
+- Varselet sier **hvem som har skrevet og hvor**, aldri hva: «Bo har sendt
+  deg en melding.», «Ada har skrevet en melding i Sandkasse.». Trykk på
+  varselet åpner samtalen, i et vindu med appen som alt er åpent, ellers i et
+  nytt. Det gjelder bare når enheten er bundet til mottakeren (kontoen er
+  logget inn der); ellers viser den «Nanomol: Du har et nytt varsel» og åpner
+  Chat (se «Hva varselet viser»).
 - Har mottakeren alt lest meldingen (samtalen er åpen), kommer det ikke noe
   varsel. Ellers vises det, også når appen er åpen: nettleserne krever at
   hvert varsel som leveres, vises (`userVisibleOnly`).
-- Alle varslene fra Nanomol har det samme merket, så et nytt erstatter det
-  forrige: det står høyst ett på enheten.
+- Hver samtale har sitt eget merke (`chat:<slag>:<id>`): flere varsler om
+  den samme samtalen samles til ett, mens varsler om ulike samtaler, og om
+  andre formål, står hver for seg. De nøytrale varslene har ett felles merke.
 - Varslene slutter når man slår av, logger ut (på enheten også når serveren
   ikke svarer), mister tilgangen til gruppen eller Nanomol, eller en annen
   konto logger inn i den samme nettleseren.
@@ -58,19 +62,22 @@ fra før, avsluttes og slettes, og serveren sender ikke til Mozilla
 
 | Spørsmål | Svar |
 | --- | --- |
-| Innholdet i varselet (den krypterte nyttelasten) | Enheten viser alltid den faste teksten «Nanomol: Du har et nytt varsel», og et trykk åpner Chat (ikke samtalen). Serveren sender bare den samme faste teksten og delen av appen (`#/chat`), kryptert for nettleseren; gruppens navn, antallet uleste og adressen til samtalen går ikke ut (se «Hva varselet viser»). Ingen meldingstekst, ingen avsender, ingen ID-er |
-| Hvem ser det | Den som har enheten, også en annen som er logget inn der. Det kan stå på låseskjermen; derfor står det bare den faste teksten |
+| Innholdet i varselet (den krypterte nyttelasten) | Den nøytrale teksten og delen av appen (`#/chat`), og for seg (`informativt`) mottakerens konto-ID, tittelen (appnavnet), teksten med avsendernes korte navn, gruppens navn og antallet meldinger, adressen til samtalen og merket (se «Hva varselet viser»). Aldri meldingsteksten. Kryptert for den ene nettleseren |
+| Hvem ser det | Den som har enheten. Innholdet vises bare når kontoen som er logget inn på enheten, er mottakeren; ellers den faste teksten. Varselet kan stå på låseskjermen; det sier varselinnstillingene (`LASESKJERM` i `src/components/varsler/Enhetsvarsler.tsx`) |
 | Push-tjenestene | Nettleserens egen tjeneste bringer varselet fram: Google (Chrome, Edge og Android), Apple (Safari) eller Microsoft (eldre Edge); ikke Mozilla (Firefox), se over. Rollen og grunnlaget for overføringen: [databehandlere.md](databehandlere.md) §2.4. Varselet er kryptert for den ene nettleseren (RFC 8291), så tjenesten kan ikke lese det. Den ser at enheten får et varsel, når, og hvor stort det er |
 | Hodene i klartekst | Utenfor den krypterte nyttelasten sender serveren HTTP-hodene push-tjenesten trenger, og dem kan tjenesten lese: endepunktet (enhetens adresse hos tjenesten), VAPID-signaturen med appens offentlige nøkkel og kontaktadresse, krypteringsformatet, levetiden (`TTL`), hastegraden (`Urgency`) og emnet (`Topic`). Emnet er det eneste av dem som skiller samtalene, og det er ugjennomsiktig: en avkortet HMAC-SHA-256 med en hemmelig nøkkel bare serveren har (`CHATVARSEL_EMNENOKKEL`), over samtalen og abonnementets endepunkt (se «Emnet»). Tjenesten kan ikke se hvilken samtale det gjelder, og heller ikke at to enheter eller to brukere følger den samme. Den kan se at to varsler til den samme enheten gjelder den samme samtalen, siden det er det emnet er til for |
 | Hva databasen lagrer | Per enhet: push-tjenestens adresse for nettleseren og nøklene varselet krypteres med (`public.pushabonnementer`), og hvem det hører til. Ingenting om hvilke varsler som er sendt |
 | Køen | En ny melding legger bare ID-ene sine i `intern.chatvarselko`, og bare når noen som kan få varsel om den, har varsler på. Varslene som venter på push-tjenesten (`intern.chatvarselutsendinger`), har bare endepunktet, samtalen og antallet forsøk, og slettes når de er sendt. Ingen rad brukes etter ti minutter; det som er eldre, slettes ved neste henting eller melding i køen, og senest av nattjobben for lagringstiden (`intern.rydd_chatvarselko()`) |
 | Kallet fra databasen | Utløseren ber Edge-funksjonen `chatvarsel-utsending` om utsendingen med pg_net. Kallet har ikke noe innhold, bare den hemmelige nøkkelen funksjonen krever |
 | Når abonnementet slettes | Når brukeren slår av eller logger ut, når kontoen slettes, når push-tjenesten sier at det ikke finnes lenger, og når en annen konto logger inn på enheten (da avsluttes det i nettleseren og forsvinner ved neste forsøk). Høyst ti enheter per bruker; den eldste faller ut |
-| Gruppechatten og direktemeldingene | Uendret: ingen kan lese mer enn før, og ingen tekst går ut av Supabase. Direktemeldinger varsles bare til den andre i samtalen |
+| Gruppechatten og direktemeldingene | Ingen kan lese mer enn før, og ingen meldingstekst går ut av Supabase; bare navnene, gruppens navn og antallet, kryptert for mottakerens enhet. Direktemeldinger varsles bare til den andre i samtalen |
 
-Dette er innenfor beslutningene i `gruppechat-personvern.md` og
-`direktemeldinger-personvern.md`: push uten innhold. Varsler **med** tekst
-eller avsendernavn krever et nytt ja fra Peder.
+Avsendernavn, gruppenavn og hendelsestype på enheten er Peders beslutning
+8.12.2026 (#805), som erstatter «Alltid fast tekst» fra 30.11.2026 og gjelder
+alle formål. Den godkjenner ikke meldingstekst, kommentartekst,
+brukerskrevne diskusjonstitler eller personalopplysninger; slikt krever et
+nytt ja fra Peder (`gruppechat-personvern.md`,
+`direktemeldinger-personvern.md`).
 
 ## Slik virker det
 
@@ -140,32 +147,65 @@ eller avsendernavn krever et nytt ja fra Peder.
    trykk som venter bak påslaget til en ny konto, eller kommer fra en fane
    som ikke har fått med seg innloggingen, rører ikke den nye kontoens
    abonnement.
-   **Hva varselet viser.** Serveren sender bare den faste teksten «Nanomol: Du
-   har et nytt varsel» og delen av appen varselet gjelder (`tilEnheten` i
-   `_delt/enhetsvarsel.ts`, brukt for alle formål i `sendFraKilde`).
-   Tjenestearbeideren viser alltid den faste teksten, uansett hva den fikk og
-   hvem som er logget inn, og et trykk åpner bare den delen av appen
-   (`#/chat`, `#/kalender`), aldri samtalen, dagen eller fagmiljøet, og
-   forsiden når adressen ikke er godkjent. Peder valgte dette 30. november
-   2026 («Alltid fast tekst»), også for chatten. Hva det gjelder, ser brukeren
-   først i appen, logget inn, med tilgangen sin. Endringen gjelder alle
-   formål. Den er valgt fordi tjenestearbeideren ikke kan vite sikkert hvem
-   en push var til: et varsel som er på vei eller allerede vises, en
-   ugyldiggjøring i nettleseren som ikke blir lagret, eller et abonnement
-   nettleseren ikke avslutter, kunne ellers vise en tidligere kontos
-   gruppenavn eller lenke når en annen er logget inn. Med fast tekst og bare
-   delen av appen viser varselet ikke navn, antall eller lenker fra en konto.
-   Det som står igjen: et trykk viser hvilken del av appen det gjaldt (Chat
-   eller Kalender); varselet sier ikke hvilken samtale eller dag, og åpner
-   den ikke direkte; og et nøytralt varsel for en tidligere konto kan komme
-   i tilfellet under («Plattformgrensen»). Et varsel med innhold krever en
-   binding mellom varselet og mottakeren som tjenestearbeideren kan
-   kontrollere selv, og er en sak for Dev og systemarkitekten.
+   **Hva varselet viser.** Peder bestemte 8.12.2026 (#805) at varslene skal
+   si hva de gjelder, som standard på alle enheter der formålet er slått på,
+   uten et eget valg mellom informativ og diskret tekst. Det erstatter «Alltid
+   fast tekst» fra 30.11.2026. Serveren sender to ting i den samme krypterte
+   nyttelasten (`tilEnheten` i `_delt/enhetsvarsel.ts`, brukt for alle
+   formål i `sendFraKilde`): den faste teksten «Nanomol: Du har et nytt
+   varsel», merket `ousfar` og bare delen av appen i feltene enhver
+   tjenestearbeider leser, og innholdet for mottakeren for seg
+   (`informativt`: `mottaker`, `tittel`, `tekst`, `sti`, `merke`).
+   Tjenestearbeideren viser innholdet og åpner hele adressen (samtalen,
+   dagen) bare når enheten er **bundet** til mottakeren: kontoen i
+   `mottaker` er den appen har ført inn som logget inn på enheten
+   (`src/chatvarsler/binding.ts`, IndexedDB `nanomol-varsler`, lageret
+   `binding`, nøkkelen `enhet`, `{ konto, utloper }`), og bindingen er ikke
+   gått ut. Ellers, og når noe mangler, ikke har formen eller lageret ikke
+   svarer innen to sekunder, viser den den faste teksten og åpner bare den
+   delen av appen (`#/chat`, `#/kalender`), og forsiden når adressen ikke er
+   godkjent. Bindingen kontrolleres på nytt når varselet trykkes på; appen
+   kontrollerer tilgangen til det den åpner, som ellers.
+   Appen binder enheten når en konto er logget inn og kapslene sier den
+   samme kontoen (`bindTilInnlogget` i `src/chatvarsler/api.ts`, fra
+   `src/auth/okt.tsx`), så en fane som ennå ikke har fått med seg en ny
+   innlogging, aldri binder den tidligere kontoen. En økt uten «Hold meg
+   innlogget» gir bindingen den samme grensen (tolv timer fra innloggingen);
+   en husket økt har ingen. Bindingen fjernes først ved utlogging (før
+   abonnementet avsluttes, `avsluttVarslerVedUtlogging`), når ingen er
+   logget inn, og når en annen konto logger inn (da står den nye). Mangler
+   noe, er følgen alltid mindre innhold, aldri mer.
+   Chatvarslets tekst lages i `chatvarselinnhold` (`_delt/chatvarsel.ts`) av
+   det databasen gir (`chatvarsel_hent`: `mottaker`, gruppens navn, antallet
+   uleste og `avsendere`, navnene til dem som har skrevet de uleste
+   meldingene, den siste først, fra `intern.chatvarsel_avsendere` over
+   `intern.uleste_chatmeldinger`). Navnene er de korte navnene som i chatten
+   (`kortnavn`: fornavnet, ellers visningsnavnet), og gruppens navn kortes av
+   ved 60 tegn. Tittelen er appnavnet:
+
+   | Situasjon | Teksten |
+   | --- | --- |
+   | Direktemelding | «Bo har sendt deg en melding.», «Bo har sendt deg 3 meldinger.» |
+   | Gruppechat, én avsender | «Ada har skrevet en melding i Sandkasse.», «Ada har skrevet 4 meldinger i Sandkasse.» |
+   | Flere avsendere | «Ada og Bo har skrevet 4 meldinger i Sandkasse.», «Ada, Bo og 2 andre har skrevet …» |
+   | En avsender er slettet | «Ada og én annen har skrevet 2 meldinger i Sandkasse.» |
+   | Ingen kjente navn | «Du har 2 nye meldinger i Sandkasse.», «Du har en ny direktemelding.» |
+
+   De planlagte varslene for de andre formålene viser eierprosjektets egen
+   tittel og tekst ([enhetsvarsler.md](enhetsvarsler.md)).
+   Det som står igjen: en økt som slutter uten utlogging (nettleseren lukkes
+   uten «Hold meg innlogget»), beholder bindingen til grensen, så den samme
+   kontoens varsler viser innholdet til da; en fane som kjører kode fra før
+   #805, fjerner ikke bindingen ved utlogging (abonnementet avslutter den
+   likevel), til `Oppdateringsmelding` laster den på nytt; og et varsel som
+   er på vei eller alt vises, kan ikke trekkes tilbake (varslene som vises,
+   fjernes ved utlogging).
    *Plattformgrensen:* bare når nettleseren ikke avslutter abonnementet, og
    slettingen hos serveren heller ikke kommer frem, kan enheten fortsatt få
    varsler for den tidligere kontoen, til push-tjenesten eller serveren
-   fjerner endepunktet; de viser da bare den faste teksten, og sier dermed at
-   det har kommet noe (`userVisibleOnly` krever at hver push vises). Brukeren
+   fjerner endepunktet; siden bindingen er fjernet eller byttet, viser de da
+   bare den faste teksten, og sier dermed at det har kommet noe
+   (`userVisibleOnly` krever at hver push vises). Brukeren
    kan avslutte det på innloggingssiden, eller slå av varsler for siden i
    nettleserens innstillinger. Lokalt etterlignes push-tjenesten og leveres
    varselet til tjenestearbeideren gjennom DevTools; at en ekte push-tjeneste
@@ -201,29 +241,18 @@ eller avsendernavn krever et nytt ja fra Peder.
    nettleserens innstillinger, og synkroniseringen ved innlogging og
    utloggingen avslutter det og sletter det hos serveren for kontoen. En
    avlesning som ikke svarer, regnes ikke som at det ikke finnes noe.
-   **Oppdateringen.** Enheter som har slått på før denne versjonen, har en
-   eldre tjenestearbeider, som viser det serveren sender, og eieren lagret
-   som bare kontoen (`TIDLIGERE_EIERNOKKEL`).
-   - *Tjenestearbeideren:* serveren sender nå bare den faste teksten, så også
-     den gamle arbeideren viser bare den for varsler som sendes etter
-     utrullingen. Den nye tar over med en gang nettleseren henter den (ved
-     navigering i appen og minst hvert døgn), også mens faner med appen er
-     åpne, og fjerner varslene den gamle viste.
-   - *Restvinduet:* varsler som alt er sendt før utrullingen, kan ikke gjøres
-     om. Serveren på main sendte gruppens navn, antallet uleste og adressen
-     til samtalen, med levetid 24 timer hos push-tjenesten. En enhet som var
-     avslått eller uten nett da, kan få et slikt varsel levert inntil et døgn
-     etter utsendingen, og den gamle arbeideren viser det med innholdet til
-     enheten har hentet den nye. Varsler den gamle alt viser, står til den
-     nye tar over (eller brukeren fjerner dem). Det er det samme som appen
-     viser i dag, og bare i overgangen. Nettleserkontrollen viser det (K11).
-     Restvinduet kan unngås ved å rulle ut i to steg: først serverens
-     nøytrale innhold alene (`tilEnheten`), og så resten minst et døgn etter
-     at den er i bruk. ChatGPT-kontrollen anbefalte det. Peder valgte
-     30. november 2026 å rulle ut i ett steg, med restvinduet over; ingen
-     bruker chatten ennå, og ingen ekte brukere ser personalkalenderen, så
-     det gjelder i praksis ingen. Ingenting aktiveres i produksjon som del av
-     kontrollen.
+   **Oppdateringen.** Enheter som har slått på før #805, har en eldre
+   tjenestearbeider, og de som slo på før 30.11.2026, har eieren lagret som
+   bare kontoen (`TIDLIGERE_EIERNOKKEL`).
+   - *Tjenestearbeideren:* serveren sender aldri innhold i feltene en eldre
+     tjenestearbeider leser: arbeideren fra 30.11 viser alltid den faste
+     teksten, og en fra før det viser feltene slik de kommer, som er den
+     faste teksten og delen av appen. Ingen eldre arbeider viser altså
+     innholdet uten å kontrollere mottakeren. Den nye tar over med en gang
+     nettleseren henter den (ved navigering i appen, og når en push kommer
+     og det er over et døgn siden sist), også mens faner med appen er åpne,
+     og fjerner varslene den gamle viste. Til appen har bundet enheten (ved
+     første lasting med den nye koden), viser den nye den faste teksten.
    - *Abonnementet:* det beholdes. Kontoen i den gamle nøkkelen gjelder for
      abonnementet som står, til serveren har bekreftet at det er lagret for
      kontoen (synkroniseringen ved innlogging og lasting); da føres eieren
@@ -278,7 +307,7 @@ eller avsendernavn krever et nytt ja fra Peder.
      lese (`intern.chatvarsel_ventetid()`, halvannet sekund).
    - `chatvarsel_hent` gjør meldingene om til ett varsel per mottakers enhet
      og samtale (`intern.chatvarselutsendinger`), og gir de som kan sendes,
-     med antallet uleste. En mottaker som alt har lest, eller som ikke lenger
+     med mottakeren, antallet uleste og avsenderne av dem. En mottaker som alt har lest, eller som ikke lenger
      ville fått varsel om en ny melding der (de samme reglene som i
      `intern.chatvarselmottakere`: medlemskapet, gruppen, «Tillat
      direktemeldinger», blokkering og demping), får ikke noe, og varselet
@@ -299,8 +328,10 @@ eller avsendernavn krever et nytt ja fra Peder.
    - Mens et varsel sendes, holder databasen det, så to utsendinger samtidig
      aldri sender det samme. Kommer en ny melding i samme samtale underveis,
      sendes varselet igjen etterpå, med det nye antallet.
-4. **Visningen.** Tjenestearbeideren viser hvert varsel, og åpner adressen ved
-   trykk (bare adresser i appen, `VARSELSTI`). Mens appen er åpen, sender den
+4. **Visningen.** Tjenestearbeideren viser hvert varsel, med innholdet når
+   enheten er bundet til mottakeren og ellers den faste teksten (se «Hva
+   varselet viser»), og åpner adressen ved trykk (bare adresser i appen,
+   `VARSELSTI`; hele adressen bare mens enheten er bundet). Mens appen er åpen, sender den
    adressen til vinduet, som bytter side uten å laste på nytt
    (`Chatvarselvakt`).
 
@@ -386,7 +417,11 @@ firedeler av størrelsen, midt på hel bakgrunn, for Android
   Vault etterlignet), og emnet: formatet, HMAC-en mot `node:crypto`, at
   samme samtale på samme abonnement gir samme emne og ulike samtaler eller
   ulike abonnementer ulike, at samtalens ID ikke står i noe hode, og at ingen
-  chatvarsler hentes eller sendes uten en gyldig nøkkel.
+  chatvarsler hentes eller sendes uten en gyldig nøkkel; mottakeren og
+  avsenderne av de uleste meldingene (hver én gang, den siste først, ikke
+  mottakerens egne), aldri meldingsteksten, og nyttelasten (de nøytrale
+  feltene og `informativt`); tekstene i `chatvarselinnhold` for én og flere
+  meldinger og avsendere, slettede kontoer, tomme og lange gruppenavn.
 - `src/__tests__/chatvarsler.webpush.test.ts`: krypteringen mot eksempelet i
   RFC 8291 og VAPID-signaturen.
 - `src/__tests__/chatvarsler.enhet.test.ts`: enheten med en falsk nettleser
@@ -409,16 +444,25 @@ firedeler av størrelsen, midt på hel bakgrunn, for Android
   innlogging og et påslag som ennå ikke er bekreftet (en annen konto, og den
   samme kontoen på nytt), nettlesere
   uten lås eller lager med et abonnement fra før, at tjenestearbeideren, databasen
-  og appen er enige om adressene, at tjenestearbeideren alltid viser den
-  faste teksten og bare åpner delen av appen, og at en ny versjon tar over
-  og fjerner de gamle varslene. Den falske nettleseren har ett abonnement
+  og appen er enige om adressene, grensene og bindingens navn, og
+  tjenestearbeideren med `fake-indexeddb`: innholdet og eget merke når
+  enheten er bundet til mottakeren, den faste teksten og delen av appen uten
+  binding, bundet til en annen konto, med utløpt binding, etter utlogging,
+  med innhold som ikke har formen og uten lager, at et trykk åpner hendelsen
+  bare mens bindingen står, at feltene en eldre tjenestearbeider leser,
+  bare har den faste teksten, og at en ny versjon tar over og fjerner de
+  gamle varslene. Den falske nettleseren har ett abonnement
   per registrering, som nettleseren.
+- `src/__tests__/enhetsbinding.test.ts`: at appen binder bare kontoen
+  kapslene sier, med grensen for en økt uten «Hold meg innlogget», og
+  fjerner bindingen når ingen er logget inn og ved utlogging.
 - `src/__tests__/enhetsvarsler.valg.test.tsx`: bryteren og «Chatmeldinger» i
   varselinnstillingene, og knappen dit fra chatinnstillingene; bryteren i to
   faner etter et kontobytte.
 - `src/__tests__/qa/chatvarslernettleser.ts`: tjenestearbeideren i en ekte
-  nettleser i det lokale testmiljøet (varselet vises med den faste teksten
-  og åpner Chat). Oppdateringen fra versjonen på main prøves i
+  nettleser i det lokale testmiljøet: med appen lukket sier varselet hva det
+  gjelder (V5), et trykk åpner samtalen (V6), og etter utlogging viser et
+  varsel som likevel kommer, bare den faste teksten (V9). Oppdateringen fra versjonen på main prøves i
   `kalendervarslernettleser.ts` (K11–K15).
   Push-tjenesten og nøkkelen etterlignes i `src/__tests__/qa/pushhjelp.ts`,
   felles med `kalendervarslernettleser.ts` (docs/enhetsvarsler.md).

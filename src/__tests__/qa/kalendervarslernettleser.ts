@@ -21,9 +21,9 @@
  * - K2 to faner: de samme valgene i begge, og av for enheten i
  *   varselinnstillingene i den ene står av i «Mine vakter» i den andre uten ny
  *   lasting (og på igjen derfra);
- * - K3 varselet viser alltid den faste teksten «OUSFAR: Du har et nytt
- *   varsel», og et trykk åpner bare Kalender, i fagmiljøet brukeren arbeider
- *   i, aldri dagen eller fagmiljøet serveren sendte;
+ * - K3 med enheten bundet til mottakeren viser varselet Personals tekst
+ *   (nøytral til #691, uten vakten eller dagen), og et trykk åpner dagen
+ *   serveren sendte; uten bindingen den faste teksten og bare Kalender (#805);
  * - K4 utlogging mens synkroniseringen i en ny fane (lagringen) og
  *   slettingen hos serveren holdes forbi fristen: abonnementet er avsluttet på
  *   enheten med en gang (push-tjenesten leverer ikke lenger til det gamle
@@ -39,8 +39,9 @@
  *   virker når nettleseren svarer igjen;
  * - K7 på og utlogging: ingen abonnementer igjen;
  * - K8 utlogging når nettleseren avviser avslutningen og slettingen hos
- *   serveren holdes: varslene som vises, fjernes, og varselet viser den faste
- *   teksten både før og etter, mens abonnementet og raden står;
+ *   serveren holdes: varslene som vises, fjernes, og varselet viser innholdet
+ *   før (enheten bundet til kontoen) og bare den faste teksten etter, mens
+ *   abonnementet og raden står;
  *   innloggingssiden sier fra, og knappen der avslutter abonnementet når
  *   nettleseren svarer igjen;
  * - K9 tillatelsesdialogen i én fane holder ikke enheten: en annen konto
@@ -79,7 +80,7 @@ import { readFileSync } from 'node:fs'
 import { buildSync } from 'esbuild'
 import { oktKakenavn, tilgangstokenFra } from '../../auth/vegg'
 import { EIERNOKKEL, TIDLIGERE_EIERNOKKEL } from '../../chatvarsler/enhet'
-import { tilEnheten } from '@delt/enhetsvarsel'
+import { FAST_VARSEL, tilEnheten } from '@delt/enhetsvarsel'
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, sikreTestkonto, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, krev, logg, punkt, rapport, SANDKASSE, sikreMedlem, sikreSandkasse, STANDARD, tilAdressen, vent, type Side } from './personalhjelp'
@@ -321,11 +322,10 @@ try {
     await bilde(to, 'k2-fane-2')
   })
 
-  const FAST = { tittel: 'OUSFAR', tekst: 'Du har et nytt varsel' }
-  const fast = (v: Vist) => v.tittel === FAST.tittel && v.tekst === FAST.tekst
+  const fast = (v: Vist) => v.tittel === FAST_VARSEL.tittel && v.tekst === FAST_VARSEL.tekst
   const synlige = async () => (await visteVarsler()).length
 
-  await kpunkt('K3 varselet viser bare den faste teksten, og et trykk åpner Kalender i fagmiljøet brukeren arbeider i', async () => {
+  await kpunkt('K3 varselet viser Personals nøytrale tekst når enheten er bundet, ellers den faste teksten, og et trykk åpner dagen', async () => {
     const rad = JSON.parse(
       verdi(
         `select json_build_object('tittel', tittel, 'tekst', tekst, 'sti', sti, 'merke', merke)::text from intern.enhetsvarsler where bruker_id = '${adminId}' and formal = 'kalender' and ferdig_kl is null order by kl limit 1`,
@@ -334,15 +334,22 @@ try {
     // Serveren sender fortsatt dagen og fagmiljøet; tjenestearbeideren bruker bare delen av appen.
     krev(rad.sti === `#/kalender/dag/${TIR}/${sandkasse}`, `adressen ${rad.sti}`)
     krev(!/Vakt|Alma|Berg/.test(`${rad.tittel} ${rad.tekst}`), `teksten sier for mye: ${rad.tittel}: ${rad.tekst}`)
-    const v = await vistEtterPush(en, rad)
-    krev(fast(v) && v.sti === '#/kalender', JSON.stringify(v))
-    // Brukeren arbeider i et annet fagmiljø når varselet trykkes på.
+    // Uten innholdet for mottakeren (som fra en server før #805): den faste teksten og bare Kalender.
+    const gammel = await vistEtterPush(en, rad)
+    krev(fast(gammel) && gammel.sti === '#/kalender', JSON.stringify(gammel))
+    // Til en annen konto enn den som er logget inn: det samme.
+    const annen = await vistEtterPush(en, tilEnheten(rad, boId))
+    krev(fast(annen) && annen.sti === '#/kalender', JSON.stringify(annen))
+    // Enheten er bundet til mottakeren: Personals tekst og hele adressen.
+    const v = await vistEtterPush(en, tilEnheten(rad, adminId))
+    krev(v.tittel === rad.tittel && v.tekst === rad.tekst && v.sti === rad.sti, JSON.stringify(v))
+    // Brukeren arbeider i et annet fagmiljø når varselet trykkes på; appens tilgangskontroll gjelder dagen.
     await to.close()
     await byttFagmiljo(en, STANDARD)
     await arbeider()
-      .evaluate((sti: string) => (globalThis as unknown as { apne: (s: string) => Promise<unknown> }).apne(sti), rad.sti)
+      .evaluate((data: unknown) => (globalThis as unknown as { apne: (d: unknown) => Promise<unknown> }).apne(data), { sti: rad.sti, mottaker: adminId })
       .catch(() => undefined)
-    await innen(10_000, 'Kalender', async () => (await en.evaluate(() => location.hash)) === '#/kalender')
+    await innen(10_000, 'Kalender', async () => (await en.evaluate(() => location.hash)).startsWith('#/kalender'))
     await vent(1500)
     krev((await en.evaluate(() => location.hash)) === '#/kalender', 'adressen endret seg etter trykket')
     krev((await en.getByRole('button', { name: `Bytt til ${SANDKASSE}` }).count()) === 0, 'tilbud om bytte til fagmiljøet fra varselet')
@@ -474,8 +481,8 @@ try {
     await tilInnstillingene(en, SANDKASSE)
     await slaa(en, true)
     const endepunkt = await levertTil(en)
-    const inne = await vistEtterPush(en, INNHOLD)
-    krev(fast(inne) && inne.sti === '#/chat', `innlogget: ${JSON.stringify(inne)}`)
+    const inne = await vistEtterPush(en, tilEnheten(INNHOLD, boId))
+    krev(inne.tittel === INNHOLD.tittel && inne.sti === INNHOLD.sti, `innlogget: ${JSON.stringify(inne)}`)
     const sletting = await holdTilbake('slett_pushabonnement')
     await lagret(AVVIS, true)
     await loggUt(en)
@@ -484,7 +491,7 @@ try {
     krev(abonnementer(boId) === endepunkt, 'raden er borte før slettingen ble sluppet')
     krev((await synlige()) === 0, 'varselet fra før utloggingen vises fortsatt')
     // Push til det gamle endepunktet mens slettingen venter: den samme faste teksten.
-    const ute = await vistEtterPush(en, INNHOLD)
+    const ute = await vistEtterPush(en, tilEnheten(INNHOLD, boId))
     krev(fast(ute) && ute.sti === '#/chat', `utlogget: ${JSON.stringify(ute)}`)
     const merknad = en.locator('.uavklartevarsler')
     await merknad.waitFor({ timeout: 15_000 })
@@ -631,7 +638,7 @@ try {
     // Appen lukkes; serveren sender nå bare den faste teksten, og den gamle arbeideren viser den.
     const tom: Side = await k.newPage()
     await forste.close()
-    const lukket = await vistEtterPush(tom, tilEnheten(INNHOLD), true)
+    const lukket = await vistEtterPush(tom, tilEnheten(INNHOLD, boId), true)
     krev(fast(lukket) && lukket.sti === '#/chat', `appen lukket: ${JSON.stringify(lukket)}`)
     // Restvinduet: et varsel serveren sendte før oppdateringen, som push-tjenesten leverer først nå, viser den gamle arbeideren med innholdet.
     const sendtFor = await vistEtterPush(tom, { ...INNHOLD, tittel: 'QA-gruppa 2', merke: 'qa-2' }, true)

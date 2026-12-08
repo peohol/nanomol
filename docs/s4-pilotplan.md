@@ -429,7 +429,7 @@ avtaler alt oppfyller personvernregelverket. Det som gjenstår, står under
 
 - **Leverandører som behandler personopplysninger:** Supabase (database,
   innlogging; EU-region), Vercel (appen og kanten), Resend (engangskodene) og
-  nettlesernes push-tjenester (krypterte, nøytrale varsler). GitHub og
+  nettlesernes push-tjenester (krypterte varsler de ikke kan lese). GitHub og
   KI-tjenestene behandler ingen personopplysninger fra appen, så lenge
   regelen for agentene følges. Avtalene og overføringene er kartlagt i
   [databehandlere.md](databehandlere.md) (punkt 2); oversikten og
