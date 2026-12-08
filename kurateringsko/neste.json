@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-08T06:42:32.968Z",
+  "oppdatert_kl": "2026-12-08T06:44:33.648Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 81,
@@ -16,8 +16,8 @@
       "stoff": "lerkanidipin",
       "oppgave": "lerkanidipin-0115",
       "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T09:42:32.968Z",
-      "fase": null
+      "frist_kl": "2026-12-08T09:44:33.648Z",
+      "fase": "Grenen åpnet"
     }
   ],
   "holdes_tilbake": null,

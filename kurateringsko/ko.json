@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T06:42:32.968Z",
+  "oppdatert_kl": "2026-12-08T06:44:33.648Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 115,
   "stoffer": {
@@ -5339,13 +5339,13 @@
         "okt": "kurateringsko/okt/20261208-032854",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T06:42:32.968Z",
-        "fornyet_kl": "2026-12-08T06:42:32.968Z",
-        "frist_kl": "2026-12-08T09:42:32.968Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-08T06:44:33.648Z",
+        "frist_kl": "2026-12-08T09:44:33.648Z",
+        "fase": "Grenen åpnet",
         "jobbgren": "kuratorjobb/lerkanidipin-0115",
         "kurateringsgren": "kuratering/lerkanidipin-0115",
         "pr": null,
-        "gren": null,
+        "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -5374,6 +5374,19 @@
           "oppgave": "lerkanidipin-0115",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-08T06:44:33.648Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "lerkanidipin-0115",
+          "melding": "Fant kurateringsgrenen 4895ad88-39fb-4a88-8aa7-b844e0022f80."
+        },
+        {
+          "kl": "2026-12-08T06:44:33.648Z",
+          "hendelse": "fornyet",
+          "oppgave": "lerkanidipin-0115",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Grenen åpnet"
         }
       ],
       "appgren": null
@@ -9775,6 +9788,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "forny-lerkanidipin-r1",
         "reserver-neste-r3",
         "fullfort-irbesartan-0114-r1",
         "reserver-neste-r2",
@@ -9801,28 +9815,28 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-neste-r3",
-        "sha256": "00ea2806945ba6e1d4fe54815e0027a7304e5a39839359cdeecad87e2f5fab7c",
+        "id": "forny-lerkanidipin-r1",
+        "sha256": "48d4770455b7a5d33d8a15ca557859da57835239f1e0c5e1540ab3f3f641edbc",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-neste-r3",
-          "foresporsel_sha256": "00ea2806945ba6e1d4fe54815e0027a7304e5a39839359cdeecad87e2f5fab7c",
-          "handling": "reserver",
+          "foresporsel_id": "forny-lerkanidipin-r1",
+          "foresporsel_sha256": "48d4770455b7a5d33d8a15ca557859da57835239f1e0c5e1540ab3f3f641edbc",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "lerkanidipin er reservert til 2026-12-08T09:42:32.968Z.",
-          "behandlet_kl": "2026-12-08T06:42:32.968Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48004410681",
+          "melding": "Reservasjonen av lerkanidipin varer til 2026-12-08T09:44:33.648Z.",
+          "behandlet_kl": "2026-12-08T06:44:33.648Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48004683609",
           "oppgave": {
             "oppgave": "lerkanidipin-0115",
             "stoff": "lerkanidipin",
             "navn": "Lerkanidipin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T09:42:32.968Z",
+            "frist_kl": "2026-12-08T09:44:33.648Z",
             "jobbgren": "kuratorjobb/lerkanidipin-0115",
             "kurateringsgren": "kuratering/lerkanidipin-0115",
             "pr": null,
-            "gren": null,
+            "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -9835,20 +9849,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 395.6,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 21 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "6b32452def1094b87cd38d1c0511dbe0ca839cb0",
-      "sist_brukt_kl": "2026-12-08T06:42:32.968Z"
+      "sist_brukt_kl": "2026-12-08T06:44:33.648Z"
     },
     "kurateringsko/okt/20261208-053600": {
       "ider": [
