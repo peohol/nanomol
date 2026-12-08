@@ -1,0 +1,17 @@
+{
+  "id": "20261208-140459-b975e8",
+  "semver": "patch",
+  "opprettet": "2026-12-08T14:04:59Z",
+  "sammendrag": "Varslene om diskusjoner skiller personer med samme fornavn som chatten",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "vinduer"
+  ],
+  "punkter": [
+    "Har to som har kommentert samme fornavn, står de som «Ola N» og «Ola A» i varselet på enheten, som i chatten.",
+    "Et varsel som bare viser «Du har et nytt varsel», åpner forsiden i stedet for «Siden finnes ikke»."
+  ]
+}
