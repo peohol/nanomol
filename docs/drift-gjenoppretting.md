@@ -135,10 +135,20 @@ versjonene av Auth og Storage, uten OUSFARs migrasjoner. Tilpasningene er
 forskjellen. Kopien stopper hvis
 
 - et objekt finnes i begge med ulik definisjon, eller bare i referansen
-  (et plattformobjekt er endret, eller versjonene stemmer ikke);
+  (et plattformobjekt er endret, eller versjonene stemmer ikke), og OUSFARs
+  migrasjoner nevner objektet;
 - versjonene av Auth eller Storage er ulike;
 - en utløser eller regel OUSFARs migrasjoner har laget på `auth` eller
   `storage`, mangler blant tilpasningene.
+
+Referansen er en lokal Supabase fra CLI-en, og selv med de samme versjonene
+skiller den seg fra skyen på noen plattformobjekter (den første ekte kopien
+8.12.2026 fant 41: lagringstabeller for funksjoner skyen ikke har slått på,
+tilganger og en `search_path` CLI-en setter lokalt). Et slikt objekt som
+migrasjonene ikke nevner, kan ikke være OUSFARs endring. Da gjelder skyens
+utgave (`skyreferanse`), navnene logges, og den tilpassede referansen lagres i
+manifestet, så gjenopprettingen til et nytt prosjekt i skyen kontrolleres mot
+det skyen har.
 
 `tilpasninger.sql` kjøres i én transaksjon uten `or replace` og `drop`, så
 den kan ikke overskrive et plattformobjekt. Etter gjenopprettingen skal målet
@@ -436,7 +446,10 @@ databasepassord hos jobben (`prosjekt.ts`). Tilkoblingspoolen tar i bruk et
 nytt passord først etter en stund, så en innlogging som blir avvist, prøves
 igjen med de samme ventetidene som Supabase-CLI-en (`innlogging.ts`: ni
 forsøk over om lag 2,5 minutter). Feiler en fornying, stopper jobben. Rollen (`cli_login_…`) er ikke en tilpasning og kommer ikke med i
-kopien. Passord og nøkler maskeres i loggen med en gang de er hentet.
+kopien. Den arver ikke leserettighetene (`noinherit`): hver økt går først over
+til rollen den er laget for (`supabase_read_only_user`, lest av navnet), med
+`set role` i psql og `--role` i hver `pg_dump`, der CLI-ens `--role "postgres"`
+byttes ut (`arbeidsrolle`, `medArbeidsrolle` i `kopi.ts`). Passord og nøkler maskeres i loggen med en gang de er hentet.
 
 ### Loggen
 
