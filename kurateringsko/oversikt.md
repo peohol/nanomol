@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T06:44:33.648Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T06:55:23.893Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 81 · Reservert: 1 · Venter på godkjenning: 3 · Publisert: 31 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **lerkanidipin** (lerkanidipin-0115), frist 2026-12-08T09:44:33.648Z: Grenen åpnet
+- **lerkanidipin** (lerkanidipin-0115), frist 2026-12-08T09:55:23.893Z: Grenen åpnet
 
 ## Til gjennomgang
 
