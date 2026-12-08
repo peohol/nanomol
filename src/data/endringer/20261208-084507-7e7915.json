@@ -1,0 +1,17 @@
+{
+  "id": "20261208-084507-7e7915",
+  "semver": "patch",
+  "opprettet": "2026-12-08T08:45:07Z",
+  "sammendrag": "Bare fornavn på forsiden, i dagsvisningen og i ukesvisningen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "forside",
+    "kalender"
+  ],
+  "punkter": [
+    "«Dagen i dag» på forsiden og dags- og ukesvisningen i kalenderen viser nå bare fornavnet, som året og måneden alt gjør. Har to samme fornavn, står forbokstaven i etternavnet bak («Kari P.»), og begynner også etternavnene likt, står hele navnet."
+  ]
+}
