@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { feiltekst } from '../drift/sikkerhetskopi/logg'
-import { Endret, OffentligStopp, Stopp } from '../drift/sikkerhetskopi/feil'
+import { Endret, OffentligStopp, Stopp, databasefeil } from '../drift/sikkerhetskopi/feil'
 import { S3Feil } from '../drift/sikkerhetskopi/s3'
 
 const mappe = mkdtempSync(join(tmpdir(), 'ousfar-logg-'))
@@ -64,5 +64,30 @@ describe('den trygge loggen', () => {
     expect(feiltekst(Object.assign(new Error('x'), { code: 'ikke en kode med data' }))).toBe('Error')
     expect(feiltekst('en streng med data')).toBe('string')
     expect(feiltekst(new OffentligStopp('Lageret har ingen hel kopi.'))).toBe('Lageret har ingen hel kopi.')
+  })
+})
+
+describe('feil fra psql og pg_dump', () => {
+  it('gir bare kategorien og SQLSTATE, aldri meldingen med verdier', () => {
+    const rettighet = databasefeil('psql', 'psql:<stdin>:1: ERROR:  42501: permission denied for table hemmelig_tabell\nLOCATION:  aclcheck_error, aclchk.c:2843\n')
+    expect(rettighet).toBeInstanceOf(OffentligStopp)
+    expect(rettighet.message).toBe('psql: rollen mangler en rettighet (SQLSTATE 42501)')
+    expect(feiltekst(rettighet)).toBe('psql: rollen mangler en rettighet (SQLSTATE 42501)')
+    expect(rettighet.cause).toContain('hemmelig_tabell')
+
+    const verdi = databasefeil('psql', 'ERROR:  22P02: invalid input syntax for type uuid: "ola.nordmann@example.com"\n')
+    expect(verdi.message).toBe('psql: ukjent feil (SQLSTATE 22P02)')
+    expect(verdi.message).not.toContain('ola')
+  })
+
+  it('kjenner igjen tilkoblingsfeil uten kode', () => {
+    expect(databasefeil('psql', 'psql: error: connection to server at "x.pooler.supabase.com" (1.2.3.4), port 5432 failed: FATAL:  password authentication failed for user "r"').message).toBe(
+      'psql: innloggingen ble avvist',
+    )
+    expect(databasefeil('pg_dump', 'pg_dump: error: connection to server at "x" (1.2.3.4), port 5432 failed: Connection timed out').message).toBe('pg_dump: tidsavbrudd')
+    expect(databasefeil('psql', 'psql: error: could not translate host name "x" to address: Name or service not known').message).toBe(
+      'psql: fant ikke databasetjeneren (navneoppslag)',
+    )
+    expect(databasefeil('psql', '').message).toBe('psql: ukjent feil')
   })
 })

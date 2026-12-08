@@ -1,0 +1,14 @@
+{
+  "id": "20261208-074002-b17411",
+  "semver": "patch",
+  "opprettet": "2026-12-08T07:40:02Z",
+  "sammendrag": "Sikkerhetskopien sier hva slags databasefeil som stoppet den",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Stopper sikkerhetskopien på en feil fra databasen, står det nå i loggen hva slags feil det var (for eksempel en manglende rettighet), uten noe av innholdet."
+  ],
+  "utenVarsel": true
+}
