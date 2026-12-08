@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-08T04:49:08.494Z",
+  "oppdatert_kl": "2026-12-08T04:51:10.467Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
     "klar": 84,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 29,
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "irbesartan",
-      "oppgave": "irbesartan-0108",
-      "okt": "kurateringsko/okt/20261208-032854",
-      "frist_kl": "2026-12-08T07:34:04.851Z",
-      "fase": "Toksisitetsseksjonen skrevet"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -155,7 +147,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "irbesartan",
+      "gren": "6bda5b6f-0950-4fe9-84fa-a1a7efe7ca01",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "amlodipin",

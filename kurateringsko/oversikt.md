@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T04:49:08.494Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-08T04:51:10.467Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 84 · Reservert: 1 · Publisert: 29 · Blokkert: 4 · Utenfor køen: 1
+Klar: 84 · Venter på godkjenning: 1 · Publisert: 29 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **irbesartan** (irbesartan-0108), frist 2026-12-08T07:34:04.851Z: Toksisitetsseksjonen skrevet
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **irbesartan**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 

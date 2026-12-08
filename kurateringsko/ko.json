@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T04:49:08.494Z",
+  "oppdatert_kl": "2026-12-08T04:51:10.467Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 108,
   "stoffer": {
@@ -3775,7 +3775,7 @@
     "irbesartan": {
       "stoff": "irbesartan",
       "navn": "Irbesartan",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -3790,20 +3790,7 @@
         "referanser": 7,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "irbesartan-0108",
-        "okt": "kurateringsko/okt/20261208-032854",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-08T03:31:42.823Z",
-        "fornyet_kl": "2026-12-08T04:34:04.851Z",
-        "frist_kl": "2026-12-08T07:34:04.851Z",
-        "fase": "Toksisitetsseksjonen skrevet",
-        "jobbgren": "kuratorjobb/irbesartan-0108",
-        "kurateringsgren": "kuratering/irbesartan-0108",
-        "pr": null,
-        "gren": "6bda5b6f-0950-4fe9-84fa-a1a7efe7ca01",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
@@ -3814,8 +3801,8 @@
         "oppgave": "irbesartan-0108",
         "okt": "kurateringsko/okt/20261208-032854",
         "startet_kl": "2026-12-08T03:31:42.823Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-08T04:51:10.467Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -3857,9 +3844,33 @@
           "oppgave": "irbesartan-0108",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Toksisitetsseksjonen skrevet"
+        },
+        {
+          "kl": "2026-12-08T04:51:10.467Z",
+          "hendelse": "fullfort",
+          "oppgave": "irbesartan-0108",
+          "okt": "kurateringsko/okt/20261208-032854",
+          "melding": "Kurateringsgrenen 6bda5b6f-0950-4fe9-84fa-a1a7efe7ca01, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-08T04:51:10.467Z",
+          "hendelse": "gren_klar",
+          "oppgave": "irbesartan-0108",
+          "melding": "Grenen: klar, revisjon 14, kontrollrunde 1."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "6bda5b6f-0950-4fe9-84fa-a1a7efe7ca01",
+        "oppgave": "irbesartan-0108",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/irbesartan-0108",
+        "registrert_kl": "2026-12-08T04:51:10.467Z",
+        "status": "klar",
+        "revisjon": 14,
+        "kontrollrunde": 1
+      }
     },
     "kandesartan": {
       "stoff": "kandesartan",
@@ -9558,6 +9569,7 @@
     },
     "kurateringsko/okt/20261208-032854": {
       "ider": [
+        "fullfort-irbesartan-1",
         "forny-3",
         "forny-2",
         "forny-1",
@@ -9566,48 +9578,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-3",
-        "sha256": "8b4c6a8e1d0a757ce0334ba13cefee62d6588271689821596302d843aaf614c7",
+        "id": "fullfort-irbesartan-1",
+        "sha256": "a4fd2cb87bc82ce5bfd58fb226e6c9170645e5772efc140dadeebcf401ed65d0",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-3",
-          "foresporsel_sha256": "8b4c6a8e1d0a757ce0334ba13cefee62d6588271689821596302d843aaf614c7",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-irbesartan-1",
+          "foresporsel_sha256": "a4fd2cb87bc82ce5bfd58fb226e6c9170645e5772efc140dadeebcf401ed65d0",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av irbesartan varer til 2026-12-08T07:34:04.851Z.",
-          "behandlet_kl": "2026-12-08T04:34:04.851Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47987512310",
-          "oppgave": {
-            "oppgave": "irbesartan-0108",
-            "stoff": "irbesartan",
-            "navn": "Irbesartan",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-08T07:34:04.851Z",
-            "jobbgren": "kuratorjobb/irbesartan-0108",
-            "kurateringsgren": "kuratering/irbesartan-0108",
-            "pr": null,
-            "gren": "6bda5b6f-0950-4fe9-84fa-a1a7efe7ca01",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-07T08:36:41.868Z",
-              "side": true,
-              "elementer": 21,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 7,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "irbesartan er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-08T04:51:10.467Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/47989656841"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-08T04:49:08.494Z"
+      "sist_brukt_kl": "2026-12-08T04:51:10.467Z"
     }
   }
 }
