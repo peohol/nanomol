@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-08T20:33:48.182Z",
+  "oppdatert_kl": "2026-12-08T20:35:06.201Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 125,
   "stoffer": {
@@ -871,13 +871,13 @@
         "okt": "kurateringsko/okt/20261208-203319",
         "modus": "de_novo",
         "reservert_kl": "2026-12-08T20:33:48.182Z",
-        "fornyet_kl": "2026-12-08T20:33:48.182Z",
-        "frist_kl": "2026-12-08T23:33:48.182Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-08T20:35:06.201Z",
+        "frist_kl": "2026-12-08T23:35:06.201Z",
+        "fase": "Grenen åpnet",
         "jobbgren": "kuratorjobb/bisoprolol-0125",
         "kurateringsgren": "kuratering/bisoprolol-0125",
         "pr": null,
-        "gren": null,
+        "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -906,6 +906,19 @@
           "oppgave": "bisoprolol-0125",
           "okt": "kurateringsko/okt/20261208-203319",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-08T20:35:06.201Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "bisoprolol-0125",
+          "melding": "Fant kurateringsgrenen 2e1630b4-6815-42d8-a83b-e75ee2b86956."
+        },
+        {
+          "kl": "2026-12-08T20:35:06.201Z",
+          "hendelse": "fornyet",
+          "oppgave": "bisoprolol-0125",
+          "okt": "kurateringsko/okt/20261208-203319",
+          "melding": "Grenen åpnet"
         }
       ],
       "appgren": null
@@ -6420,7 +6433,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-08T20:33:48.182Z",
+          "kl": "2026-12-08T20:35:06.201Z",
           "kilde": "system"
         }
       ],
@@ -10454,31 +10467,32 @@
     },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
+        "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-1",
-        "sha256": "dfc12ea3eecc79bdb9edb88a102e77e66199bb33bd2ed943d0b5f8dd06191dae",
+        "id": "forny-1",
+        "sha256": "5f6edb57cee987a99ed3423ec16cf14659c976568bc291b9d066f61350208b3c",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-1",
-          "foresporsel_sha256": "dfc12ea3eecc79bdb9edb88a102e77e66199bb33bd2ed943d0b5f8dd06191dae",
-          "handling": "reserver",
+          "foresporsel_id": "forny-1",
+          "foresporsel_sha256": "5f6edb57cee987a99ed3423ec16cf14659c976568bc291b9d066f61350208b3c",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "bisoprolol er reservert til 2026-12-08T23:33:48.182Z.",
-          "behandlet_kl": "2026-12-08T20:33:48.182Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48155124055",
+          "melding": "Reservasjonen av bisoprolol varer til 2026-12-08T23:35:06.201Z.",
+          "behandlet_kl": "2026-12-08T20:35:06.201Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48155364568",
           "oppgave": {
             "oppgave": "bisoprolol-0125",
             "stoff": "bisoprolol",
             "navn": "Bisoprolol",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-08T23:33:48.182Z",
+            "frist_kl": "2026-12-08T23:35:06.201Z",
             "jobbgren": "kuratorjobb/bisoprolol-0125",
             "kurateringsgren": "kuratering/bisoprolol-0125",
             "pr": null,
-            "gren": null,
+            "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -10491,20 +10505,14 @@
               "elementer_uten_kilde": 3
             },
             "prioritet": {
-              "poeng": 395.3,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 22 elementer har ingen kilde."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-08T20:33:48.182Z"
+      "sist_brukt_kl": "2026-12-08T20:35:06.201Z"
     }
   }
 }
