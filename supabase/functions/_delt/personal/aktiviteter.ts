@@ -43,6 +43,15 @@ export type Malgruppe = (
   | { type: 'personer'; personer: string[] }
 ) & Malgruppetillegg;
 
+/**
+ * Målgruppen med tilleggene `t`: `synlig` bare når den ikke er «alle», og
+ * bare tilleggene som er valgt, så den lagrede formen er den databasen tar imot.
+ */
+export function medTillegg(m: Malgruppe, t: Malgruppetillegg): Malgruppe {
+  const { synlig: _synlig, status: _status, ...grunn } = m;
+  return { ...grunn, ...(t.synlig && m.type !== 'alle' ? { synlig: true as const } : {}), ...(t.status ? { status: t.status } : {}) } as Malgruppe;
+}
+
 export interface Aktivitetskategori {
   /** Stabil nøkkel per omfang. */
   nokkel: string;

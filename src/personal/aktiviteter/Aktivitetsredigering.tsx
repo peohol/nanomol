@@ -19,9 +19,9 @@
  * senere del har en annen eier, og en forekomst som er endret for seg, kan
  * følge serien igjen.
  */
-import { useId, useMemo, useState } from 'react'
-import { aktivitetsfeil, AKTIVITET, type Aktivitetsinndata, type Aktivitetskategori, type Aktivitetsserie, type Endringsomfang } from '@delt/personal/aktiviteter'
-import type { IsoDate } from '@delt/personal/types'
+import { useId, useMemo, useState, type ReactNode } from 'react'
+import { aktivitetsfeil, AKTIVITET, medTillegg, type Aktivitetsinndata, type Aktivitetskategori, type Aktivitetsserie, type Endringsomfang } from '@delt/personal/aktiviteter'
+import type { IsoDate, RuleSet } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
@@ -31,6 +31,7 @@ import { Serievalg } from '../gjentakelse/Serievalg'
 import { endreAktivitet, gjenopprettAktivitet, opprettAktivitet, slettAktivitet, type Kommandosvar } from './api'
 import { aktivitetslabel, type Utfort } from './angring'
 import { Aktivitetsdetalj } from './Aktivitetsdetalj'
+import { Malgruppetillegg, statuserSomKanGis } from './Aktivitetsstatusvalg'
 import './aktivitetsredigering.css'
 import { Kategorivalg } from './Kategorivalg'
 import { Malgruppevalg, type Malgruppegrunnlag } from './Malgruppevalg'
@@ -60,6 +61,10 @@ export interface AktivitetsredigeringProps {
   kategorier: readonly Aktivitetskategori[]
   /** Stillingene og personene målgruppen kan velges blant (`malgruppegrunnlag`). */
   malgrupper: Malgruppegrunnlag
+  /** Oppsettet som gjelder fra i dag: statusene en aktivitet kan gi (#828). */
+  regler?: RuleSet | null
+  /** Under skjemaet: statusen forekomsten gir, og «Slå av for meg» (`Statusbortvalg`, #828). */
+  tillegg?: ReactNode
   /** Etter en lagring, en sletting eller en avvisning: det som vises, hentes på nytt. */
   onEndret: () => void
   /** En utført kommando, så den kan angres. */
@@ -71,7 +76,7 @@ const HISTORIKK = 'Aktiviteten er passert og står som historikk. Den kan ikke e
 
 const navnFor = (fagmiljo: string, m: Redigeringsmaal) => `aktivitet/${fagmiljo}/${m.slag === 'ny' ? 'ny' : `${m.serie.rot}/${m.opprinnelig}`}`
 
-export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrupper, onEndret, onUtfort, onLukk }: AktivitetsredigeringProps) {
+export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrupper, regler = null, tillegg, onEndret, onUtfort, onLukk }: AktivitetsredigeringProps) {
   const id = useId()
   const navn = navnFor(fagmiljo, maal)
   const serie = maal.slag === 'forekomst' ? maal.serie : null
@@ -137,7 +142,8 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
   const folger = serie !== null && kanFolgeSerien(serie, opprinnelig, iDag)
 
   const provLagre = () => {
-    const brudd = aktivitetsfeil(utkast, kategorier, serie?.kategori.nokkel ?? null)
+    const kanGi = new Set(statuserSomKanGis(regler).map((s) => s.id))
+    const brudd = aktivitetsfeil(utkast, kategorier, serie?.kategori.nokkel ?? null, regler ? (status) => kanGi.has(status) : undefined)
     if (brudd.length) return settFeil(brudd)
     if (!serie) return lagre(null)
     if (endringsvalg.length === 1) return lagre(endringsvalg[0]!)
@@ -150,7 +156,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
 
   const valgbare = kategorier.filter((k) => k.aktiv || k.nokkel === utkast.kategori)
   // En passert forekomst kan ikke endres (§9.3): den rene lesevisningen, ikke et deaktivert skjema (§10.1–10.2).
-  if (serie && passert) return <Aktivitetsdetalj forekomst={visningFraSerie(serie, opprinnelig)} merknad={HISTORIKK} onLukk={onLukk} />
+  if (serie && passert) return <Aktivitetsdetalj forekomst={visningFraSerie(serie, opprinnelig)} merknad={HISTORIKK} tillegg={tillegg} onLukk={onLukk} />
   return (
     <>
       {/* Står åpent under serievalget: å lukke det ville lukke hele redigeringen (`close` gir `onLukk`). */}
@@ -308,10 +314,25 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
             </div>
 
             <div className="aktred__bolk">
-              <Malgruppevalg navn={navn} malgruppe={utkast.malgruppe} grunnlag={malgrupper} disabled={arbeider} onEndre={(malgruppe) => endre({ malgruppe })} />
+              {/* Valget av hvem gir målgruppen uten tilleggene; de står over byttet (#828). */}
+              <Malgruppevalg
+                navn={navn}
+                malgruppe={utkast.malgruppe}
+                grunnlag={malgrupper}
+                disabled={arbeider}
+                onEndre={(malgruppe) => endre({ malgruppe: medTillegg(malgruppe, utkast.malgruppe) })}
+              />
+              <Malgruppetillegg
+                malgruppe={utkast.malgruppe}
+                statuser={statuserSomKanGis(regler)}
+                alleStatuser={regler?.statuses ?? []}
+                disabled={arbeider}
+                onEndre={(malgruppe) => endre({ malgruppe })}
+              />
             </div>
           </fieldset>
         </form>
+        {tillegg}
       </Modallag>
       <Serievalg
         apen={serievalg !== null}
