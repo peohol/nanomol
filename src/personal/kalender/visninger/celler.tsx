@@ -26,7 +26,7 @@
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { isAbsence } from '@delt/personal/catalog'
-import { flereDager, sluttekst } from '@delt/personal/forlop'
+import { flereDager, piller, sluttekst } from '@delt/personal/forlop'
 import { presenceDraggable } from '@delt/personal/move'
 import { entryIndex, cellKey, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
@@ -174,6 +174,94 @@ export function fravaersslutt(info: Celleinfo, person: Pick<Person, 'id'>, dag: 
   return flereDager(f) ? sluttekst(f!, today) : undefined
 }
 
+// --- Pillene (#843) -----------------------------------------------------------------------------
+
+/**
+ * Cellens plass i en pille: tilstøtende dager i den samme fraværsperioden
+ * eller gjentakelsen med den samme statusen (`piller`). Bare den første
+ * cellen har merket (ikon, navn, pil og slutten); hver celle har sin bit av
+ * pillen og kan trykkes, dras til og velges som ellers.
+ */
+export interface Pilleplass {
+  del: 'start' | 'midt' | 'slutt'
+  /** Antallet celler pillen har (bare på den første). */
+  lengde: number
+  /** «T.o.m. 14. des.» eller «Inntil videre» når pillen fortsetter etter det som vises. */
+  slutt?: string
+  /** Pillen fortsetter etter den siste viste dagen (ingen avrunding der). */
+  videre?: boolean
+  /** Pillen begynte før den første viste dagen. */
+  forut?: boolean
+}
+
+/** Nøkkelen som binder cellene i en pille: serien og statusen, ikke kladd eller konflikt. */
+const pillenokkel = (info: Celleinfo): string | undefined =>
+  info.type === 'status' && info.entry.series && !info.kladd && !info.konflikt ? `${info.entry.series}|${info.entry.statusId}` : undefined
+
+/**
+ * Pillene i en rad: plassen per kolonne. `forlop` gir slutten når pillen går
+ * til kanten av det som vises; `forrige`/`neste` er dagene rett utenfor.
+ */
+export function pilleplasser(
+  infos: readonly Celleinfo[],
+  dager: readonly IsoDate[],
+  personId: string,
+  ctx: Pick<Cellehandlinger, 'forlop'>,
+  today: IsoDate,
+  /** Slutten på hver pille, også den som slutter innenfor det som vises (året viser den bare utenfor skjermen). */
+  alltidSlutt = false,
+): Map<number, Pilleplass> {
+  const ut = new Map<number, Pilleplass>()
+  for (const { start, lengde } of piller(infos, pillenokkel)) {
+    const siste = start + lengde - 1
+    const f = ctx.forlop(personId, dager[siste]!)
+    const videre = !!f && (f.apen || f.til > dager[dager.length - 1]!) && siste === dager.length - 1
+    const forut = start === 0 && !!f && f.fra < dager[0]!
+    const slutt = f && (videre || alltidSlutt) ? sluttekst(f, today, { stor: true }) : undefined
+    ut.set(start, { del: 'start', lengde, ...(videre ? { videre } : {}), ...(slutt ? { slutt } : {}), ...(forut ? { forut } : {}) })
+    for (let i = start + 1; i <= siste; i++) ut.set(i, { del: i === siste ? 'slutt' : 'midt', lengde, ...(videre ? { videre } : {}) })
+  }
+  return ut
+}
+
+/**
+ * Cellens bit av en pille, og på den første merket: ikonet, navnet, en pil
+ * over resten av pillen og slutten. Hvor mye av merket som får plass, avgjør
+ * bredden (`visninger.css`). En prikk står der dagen har merknad, klokkeslett
+ * eller lås, som i helår.
+ */
+export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pilleplass; ctx: Cellehandlinger }) {
+  const { entry, def, detalj } = info
+  const dempet = ctx.fremhevet(entry) ? '' : ' statusmerke--dempet'
+  // Merket ligger over hele pillen, målt fra cellen (knappen), så biten selv er bare fargen og prikken.
+  return (
+    <>
+      <span
+        className={`pille ${toneKlasse(def)}${dempet}`}
+        data-del={plass.del}
+        data-videre={plass.videre ? '' : undefined}
+        data-forut={plass.forut ? '' : undefined}
+        aria-hidden="true"
+      >
+        {detalj || entry.locked || entry.activity ? <span className="statusmerke__prikk" /> : null}
+      </span>
+      {plass.del === 'start' ? (
+        <span
+          className={`pille__merke ${toneKlasse(def)}${dempet}`}
+          style={{ '--lengde': plass.lengde } as React.CSSProperties}
+          data-videre={plass.videre ? '' : undefined}
+          aria-hidden="true"
+        >
+          <StatusIkon def={def} />
+          <span className="pille__navn">{def.name}</span>
+          <span className="pille__pil" />
+          {plass.slutt ? <span className="pille__slutt">{plass.slutt}</span> : null}
+        </span>
+      ) : null}
+    </>
+  )
+}
+
 /** Klassene til en celle i et rutenett: i dag, inneværende uke, fridag og utenfor medarbeiderens perioder. */
 export function celleklasse(info: Celleinfo, dag: IsoDate, today: IsoDate, denneUka?: boolean): string {
   return [dag === today ? 'idag' : '', denneUka ? 'denne-uka' : '', info.arbeidsdag ? '' : 'fridag', info.type === 'utenfor' ? 'utenfor' : '']
@@ -260,7 +348,8 @@ export function Fjernes({ def, kompakt }: { def: StatusDefinition; kompakt?: boo
  * skjermlesere, så innholdet er bare det som synes. `tekst`: dagsvisningen,
  * der også Til stede, helg og helligdag står som tekst.
  */
-export function Celleinnhold({ info, kompakt, ctx, tekst }: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean }) {
+export function Celleinnhold({ info, kompakt, ctx, tekst, pille }: { info: Celleinfo; kompakt?: boolean; ctx: Cellehandlinger; tekst?: boolean; pille?: Pilleplass }) {
+  if (info.type === 'status' && pille) return <Pilledel info={info} plass={pille} ctx={ctx} />
   if (info.type === 'status') return <Statusmerke info={info} kompakt={kompakt} ctx={ctx} />
   if (info.type === 'fjernes') return <Fjernes def={info.def} kompakt={kompakt} />
   if (info.type === 'utenfor')
@@ -298,6 +387,39 @@ export function cellehint(info: Celleinfo, kompakt: boolean, person?: Person, da
   if (info.type === 'status') return kompakt || info.detalj || info.entry.locked || info.kladd || info.konflikt ? `${hvem}${info.tekst}` : undefined
   if (info.type === 'utenfor' || info.type === 'fjernes') return `${hvem}${info.tekst}`
   return undefined
+}
+
+/**
+ * Året (#843): slutten på en pille står bare når pillen går forbi den synlige
+ * høyre kanten av rammen (`data-utenfor`), og da ved kanten (`position:
+ * sticky`). Måles når rammen ruller eller endrer størrelse.
+ */
+export function usePilleslutter(ramme: React.RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const r = ramme.current
+    if (!r) return
+    let ramme_ = 0
+    const mal = () => {
+      ramme_ = 0
+      const hoyre = r.getBoundingClientRect().right
+      for (const el of r.querySelectorAll<HTMLElement>('.pille__merke')) {
+        const utenfor = el.dataset.videre !== undefined || el.getBoundingClientRect().right > hoyre + 1
+        if (utenfor !== (el.dataset.utenfor !== undefined)) el.toggleAttribute('data-utenfor', utenfor)
+      }
+    }
+    const planlegg = () => {
+      if (!ramme_) ramme_ = requestAnimationFrame(mal)
+    }
+    mal()
+    r.addEventListener('scroll', planlegg, { passive: true })
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(planlegg)
+    ro?.observe(r)
+    return () => {
+      r.removeEventListener('scroll', planlegg)
+      ro?.disconnect()
+      if (ramme_) cancelAnimationFrame(ramme_)
+    }
+  })
 }
 
 // --- Rammen ------------------------------------------------------------------------------------

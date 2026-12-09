@@ -91,22 +91,23 @@
 .rutenett thead th {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 3;
   background: var(--flate);
   font-weight: var(--vekt-normal);
 }
 
+/* Over pillemerkene (z-index 1, #843), som ellers ville gli over navnene når rutenettet ruller. */
 .rutenett__hjorne,
 .radhode {
   position: sticky;
   left: 0;
-  z-index: 1;
+  z-index: 2;
   width: 13.5rem;
   background: var(--flate);
 }
 
 .rutenett thead .rutenett__hjorne {
-  z-index: 3;
+  z-index: 4;
 }
 
 .rutenett .radhode {
@@ -1137,7 +1138,7 @@ td.utenfor,
 
 .rutenett--helar .rutenett__hjorne {
   top: 0;
-  z-index: 3;
+  z-index: 4;
 }
 
 /* Måneden markeres bare med en kort strek i overskriften, ikke nedover i rutenettet. */
@@ -1282,5 +1283,261 @@ td.utenfor,
   .rutenett--helar th[data-sikte]::after,
   .rutenett--helar td[data-sikte] > .celle::after {
     display: none;
+  }
+}
+
+/* --- Pillene (#843) -------------------------------------------------------------------------------
+ * Tilstøtende dager i den samme fraværsperioden eller gjentakelsen: hver celle har sin bit av pillen
+ * (`.pille`, som går over cellegrensen til neste bit), og den første har merket (`.pille__merke`), som
+ * ligger over hele pillen. Hvor mye av merket som står, avgjør bredden: smalt bare ikonet, så navnet og
+ * pilen, og slutten til høyre. Et ønske er stiplet uten fyll. Cellene kan trykkes hver for seg. */
+.celle--pille {
+  position: relative;
+  padding-inline: 0;
+}
+
+.pille {
+  position: relative;
+  flex: none;
+  display: block;
+  width: calc(100% + var(--kant));
+  margin-inline-end: calc(-1 * var(--kant));
+  min-height: 2rem;
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pille[data-del='start']:not([data-forut]) {
+  width: calc(100% - var(--rom-1) + var(--kant));
+  margin-inline-start: var(--rom-1);
+  border-start-start-radius: var(--runding-felt);
+  border-end-start-radius: var(--runding-felt);
+}
+
+.pille[data-del='slutt']:not([data-videre]) {
+  width: calc(100% - var(--rom-1));
+  margin-inline-end: var(--rom-1);
+  border-start-end-radius: var(--runding-felt);
+  border-end-end-radius: var(--runding-felt);
+}
+
+.tone-onske.pille {
+  background: none;
+  border-block: var(--kant) dashed var(--system-farge);
+}
+
+.tone-onske.pille[data-del='start']:not([data-forut]) {
+  border-inline-start: var(--kant) dashed var(--system-farge);
+}
+
+.tone-onske.pille[data-del='slutt']:not([data-videre]) {
+  border-inline-end: var(--kant) dashed var(--system-farge);
+}
+
+.pille__merke {
+  position: absolute;
+  inset-block: 0;
+  left: var(--rom-1);
+  z-index: 1;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  width: calc(var(--lengde) * 100% + (var(--lengde) - 1) * var(--kant) - 2 * var(--rom-1));
+  padding-inline: var(--rom-2);
+  color: var(--status-blekk);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  pointer-events: none;
+}
+
+.pille__merke > * {
+  flex: none;
+}
+
+.pille__navn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+/* Pilen fyller resten av pillen: en strek med spiss. */
+.pille__pil {
+  position: relative;
+  flex: 1 1 1rem;
+  min-width: 1rem;
+  height: 0;
+  border-top: 1.5px solid currentColor;
+  opacity: 0.7;
+}
+
+.pille__pil::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -4.25px;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+
+/* Slutten står ved pilspissen, og i året ved den synlige høyre kanten når pillen går videre. */
+.pille__slutt {
+  position: sticky;
+  right: var(--rom-2);
+  white-space: nowrap;
+  font-weight: var(--vekt-normal);
+}
+
+@container (max-width: 7rem) {
+  .pille__navn {
+    display: none;
+  }
+}
+
+@container (max-width: 3.5rem) {
+  .pille__pil {
+    display: none;
+  }
+}
+
+@container (max-width: 9rem) {
+  .pille__slutt {
+    display: none;
+  }
+}
+
+/* «Borte hele uken» (#843): en overskriftsrad over dem som er borte alle arbeidsdagene i uka. */
+.rutenett__skille th {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding: var(--rom-2) var(--rom-4);
+  background: var(--flate-hevet);
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-halvfet);
+  text-align: left;
+}
+
+/* Helår: lave piller og bare ikonet til det er plass til mer. */
+.celle--helar.celle--pille .pille {
+  min-height: 1.375rem;
+}
+
+.celle--helar.celle--pille .pille[data-del='start']:not([data-forut]),
+.celle--helar.celle--pille .pille[data-del='slutt']:not([data-videre]) {
+  border-radius: var(--runding-merke);
+}
+
+.celle--helar.celle--pille .pille[data-del='start']:not([data-forut]) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.celle--helar.celle--pille .pille[data-del='slutt']:not([data-videre]) {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.celle--helar .pille__merke {
+  gap: var(--rom-1);
+  padding-inline: 2px;
+  font-size: 0.75rem;
+}
+
+.celle--helar .pille__merke .statusikon svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Året: slutten bare når pillen går forbi den synlige kanten (`usePilleslutter`). */
+.celle--helar .pille__merke:not([data-utenfor]) .pille__slutt {
+  display: none;
+}
+
+/* --- Måneden: «Jobber» og «Fraværende» (#843) -----------------------------------------------------
+ * Statusene utenom de fremhevede oppgavene som ikon og antall, gruppert, og som brytes over linjene. */
+.maned__gruppe {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 2px;
+}
+
+.maned__gruppenavn {
+  color: var(--blekk-dempet);
+  font-size: 0.6875rem;
+  font-weight: var(--vekt-halvfet);
+  line-height: 1.2;
+}
+
+.maned__klynger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.mklynge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 1.5rem;
+  padding: 1px var(--rom-1);
+  border: 0;
+  border-radius: var(--runding-merke);
+  background: var(--status-flate);
+  color: var(--status-blekk);
+  font: inherit;
+  font-weight: var(--vekt-halvfet);
+  cursor: pointer;
+}
+
+.mklynge .statusikon svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.tone-onske.mklynge {
+  background: none;
+  outline: var(--kant) dashed var(--system-farge);
+  outline-offset: -1px;
+}
+
+.mklynge[data-kladd] {
+  outline: var(--kant) dashed var(--aksent);
+  outline-offset: -1px;
+}
+
+.mklynge:focus-visible {
+  outline: var(--fokusring) solid var(--aksent);
+  outline-offset: -2px;
+}
+
+.mklynge__tittel {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0 0 var(--rom-2);
+  font-weight: var(--vekt-halvfet);
+}
+
+.mklynge__navn {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 47.5em) {
+  .mklynge {
+    min-height: 2.25rem;
+    padding-inline: var(--rom-2);
   }
 }
