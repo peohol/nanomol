@@ -1,0 +1,14 @@
+{
+  "id": "20261209-132106-0d184b",
+  "semver": "patch",
+  "opprettet": "2026-12-09T13:21:06Z",
+  "sammendrag": "Ryddigere dokumentasjon for aktivitetene i personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "punkter": [
+    "Ingen endring i appen. Dokumentasjonen for gjentakelser og felles aktiviteter beskriver nå hvordan de er i dag, uten arbeidsfordelingen fra utviklingen."
+  ],
+  "utenVarsel": true
+}

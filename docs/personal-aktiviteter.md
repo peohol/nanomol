@@ -1,16 +1,18 @@
 # Personal: gjentakelser, felles aktiviteter og bredere årsvisning
 
-**Plan 4.12.2026**, etter Peders bestilling og tilslutning til den samlede planen.
-Arbeidsoppgave [#701](https://github.com/peohol/ousfar/issues/701).
-Eies av OUSFAR Personal. Dette er produkt- og implementeringsplan, ikke
-godkjenning av faktisk implementasjon eller utvidet behandling av reelle
-personopplysninger. [personal.md](personal.md) er overordnet fasit; denne
-planen utfyller §6–8 og [personal-design.md](personal-design.md).
-Eksisterende regler som ikke uttrykkelig endres, gjelder uendret.
+**Gjeldende spesifikasjon** for gjentakende statuser, felles aktiviteter og
+den bredere årsvisningen. Bestilt 4.12.2026 (#701) og bygd samme dag;
+utvidet med vanlig redigering av gjentakende statuser (§11, #752) og med
+flytting, synlighet og status fra aktiviteter (§12, #828). I ordinær bruk i
+OUS Klinisk farmakologi siden 7.12.2026 (trinn B,
+[personal-pilot.md](personal-pilot.md) §2.4). Eies av Nanomol Personal.
+[personal.md](personal.md) er overordnet fasit; dette dokumentet utfyller
+§6–8 der og [personal-design.md](personal-design.md). Eksisterende regler
+som ikke uttrykkelig endres her, gjelder uendret.
 
 ## 1. Mål og avgrensning
 
-Før den videre praktiske pilotgjennomgangen:
+Omfanget:
 - Gjentakende medarbeiderstatuser og felles aktiviteter, med én gjenbrukbar
   gjentakelsesmekanisme og samme dialogmønster (Google Calendar er UX-referanse).
 - Felles aktiviteter for hele fagmiljøet eller en valgt målgruppe, med
@@ -156,7 +158,7 @@ Bruk appens eksisterende ikonbibliotek. Kategorier er data og kan
 konfigureres per fagmiljø (senere også gruppe), med stabile
 identiteter; ikke en hardkodet ny komponent for hver kategori.
 Det er ikke nødvendig å bygge et omfattende kategoriredigeringssystem
-før piloten. Eksisterende aktiviteter må fortsatt vises dersom
+i første versjon. Eksisterende aktiviteter må fortsatt vises dersom
 en kategori går ut av bruk.
 
 ### 3.2 Målgrupper
@@ -307,7 +309,7 @@ navigasjon, mobiltilpasning og eksisterende kalenderfunksjoner.
 Ingen utilsiktet horisontal rulling av hele siden. Tilpass
 årsvisningens aktivitetsrad til samme dato-/kolonnestruktur.
 
-## 5. Senere gruppeintegrasjon (ikke før pilot)
+## 5. Senere gruppeintegrasjon (ikke bygd)
 
 Gjenbruk aktivitetsmodell, editor, seriehåndtering, målgrupper,
 eierskap, kategorier, lesemodell og revisjon. Bare omfang, medlemskap
@@ -341,7 +343,7 @@ vaktfordeling beholder lokal avgrensning. Forbered en felles
 aggregert, serverfiltrert lesemodell med stabil forekomstidentitet.
 Avklar særskilt aktivering, personvern og administrativ overlevering
 før gruppeetappen. Ikke utvid gjeldende Personal-bryter slik at
-gruppefunksjonen omgår skjermingen i piloten.
+gruppefunksjonen omgår skjermingen per fagmiljø.
 
 ## 6. Personvern, pilot og tekniske grenser
 
@@ -366,17 +368,13 @@ gruppefunksjonen omgår skjermingen i piloten.
   **Avklart 4.12.2026:** ledelsens grønne lys og Peders vedtak for trinn A,
   med 24 og 12 måneder vedtatt også for gjentakelsene og aktivitetene
   ([personal-pilot.md](personal-pilot.md) §1.11).
-- #690: trinn A er allerede aktivert (PR #693); trinn B er ikke
-  godkjent. Videre praktisk pilotgjennomgang utsettes til
-  leveransen er ferdig og akseptert i Sandkasse. Bevar eksisterende
-  skjerming og data; denne planen endrer ikke brytere eller
-  godkjenninger. Nye funksjoner må være skjermet i produksjon
-  inntil relevant godkjenning foreligger, også serverfunksjoner,
-  dashboardmoduler, sanntid, direkte lenker og endringslogg.
-  Bruk eksisterende funksjonsbrytere/godkjenninger der de dekker
-  dette; avgrens ny funksjonalitet separat om nødvendig.
-  Trinn A- og B-reglene, inkludert forbud mot å registrere kollegers
-  fravær eller administrative fritak i trinn A, står.
+- Funksjonene `personal-gjentakelser` og `personal-aktiviteter` er slått
+  på i OUS Klinisk farmakologi sammen med kalenderen (trinn A 4.12.2026,
+  trinn B 7.12.2026, #690). Nye funksjoner skjermes i produksjon til
+  relevant godkjenning foreligger, også serverfunksjoner,
+  dashboardmoduler, sanntid, direkte lenker og endringslogg. Bruk
+  eksisterende funksjonsbrytere og godkjenninger der de dekker dette, og
+  avgrens ny funksjonalitet separat om nødvendig.
 - Bruk eksisterende servergrense for Personal, aktive medlemskap,
   katalogvakter, transaksjoner, revisjonskontroll, tilgangstester og
   avgrenset henting. Ny aktivitetstabell kan ikke bli direkte
@@ -391,34 +389,15 @@ gruppefunksjonen omgår skjermingen i piloten.
   eksplisitte avhengigheter dersom behovet faktisk oppstår;
   aktivitetsfunksjonen og dens egne flater eies av Personal.
 
-## 7. Leveranser og parallelle arbeidstråder
+## 7. Leveranser
 
-Før parallelle løp: avtal domenekontrakt for datoer, regel/unntak,
-serieidentitet, omfang, eier og målgruppe, API-form, konflikter og
-historikk (avtalt i §9). Før vedtatte regler og avklarte detaljvalg inn i
-styrings-/designdokumenter når løsningen bygges. Avklar nye valg
-som kan få vesentlig personvernkonsekvens med Peder, ikke på
-grunnlag av teknisk gjennomførbarhet alene.
-
-| Tråd | Leveranse | Avhengighet |
-| --- | --- | --- |
-| A1 | Ren felles gjentakelsesmotor, datofasit, gjenbrukbar dialog | Felles kontrakt |
-| A2 | Medarbeiderstatuser, serieunntak, konflikt/angre, server- og vaktfordelingsintegrasjon | A1 |
-| B1 | Generell aktivitetsmodell, kategorier, eier, målgrupper, servertilgang | Felles kontrakt; koordinert med A1 |
-| B2 | Aktivitetseditor og seriesemantikk, overføring av eierskap | A1, B1 |
-| B3 | Administrasjonsflate og rolle-/eierskapsforløp | B1, B2 |
-| B4 | Personlig aktivitetsliste, kalenderens fire visninger, dashboard | B1, A1, koordiner med B2 |
-| C | Lokal breddeendring i årsvisningen | Ingen; koordiner med B4 i felles kalenderfiler |
-| D | Samlet regresjon, uavhengig kontroll, produktaksept i Sandkasse og oppdatert pilotavklaring | A1–C |
-
-A1, B1 og C kan utvikles parallelt; B2–B4 kan deles ytterligere
-så snart kontraktene står. Én eier per fil/overlappende
-endringsområde, koordiner migrasjoner, oppdater mot gjeldende main
-før kontroll. Bruk Issues med ansvar:personal og riktig assignee,
-og PR-er etter prosjektansvar.md. #701 lukkes først når denne
-leveransen er fullført. Eventuelle senere gruppeleveranser får egne
-Issues når de bestilles: F (gruppens UI og tilgang), G (samlet
-oversikt og dashboard på tvers); F/G er ikke pilotavhengigheter.
+Bygd i løpene A1/A2 (gjentakelser og gjentakende statuser, PR #703), B1–B4
+(felles aktiviteter, PR #705) og C (bredere årsvisning, PR #704), deretter i
+forbedringsrunden i §10 (PR #708–#716), §11 (#752) og §12 (#828).
+Arbeidsfordelingen mellom løpene er bevart i
+[§7 slik den var avtalt](https://github.com/peohol/nanomol/blob/8f49cdeb650140991174e4180b854eac0e95479a/docs/personal-aktiviteter.md#7-leveranser-og-parallelle-arbeidstråder).
+Senere gruppeleveranser (§5) får egne Issues når de bestilles: F (gruppens
+UI og tilgang) og G (samlet oversikt og dashboard på tvers).
 
 ## 8. Akseptkriterier (tillegg til eksisterende akseptmatrise)
 
@@ -445,17 +424,16 @@ svekkes. Alle forløp prøves med syntetiske ansatte og grupper.
 | A-AKT-09 | K-DAT-6 med realistiske gjentakelser og 30 syntetiske medarbeidere; regresjon på øvrige personalflater, tilgangsskjerming og fortolkningen. |
 | A-UX-ÅR-01 | Årskalenderen utnytter visningsbredden, øvrige verktøylinjer og sider beholder standardbredden; fastlåste navn, aktivitetsrad og horisontal rulling virker på mobil og bred desktop. |
 
-D inkluderer positive og negative serietester, server/klient-fasit,
-samtidighet mot ekte testdatabase, nettleserforløp i lokalt testmiljø
-og praktisk produktaksept i Sandkasse. Teknisk PR-godkjenning,
-produktaksept og godkjenning for reelle opplysninger er separate.
+Kravene prøves med positive og negative serietester, server- og
+klientfasit, samtidighet mot ekte testdatabase og nettleserforløp i det
+lokale testmiljøet. Teknisk PR-godkjenning, produktaksept og godkjenning
+for reelle opplysninger er separate beslutninger.
 
 ## 9. Felles kontrakt for implementeringen
 
-Avtalt 4.12.2026 før de parallelle løpene i §7, innenfor §1–6. Den binder
-grensesnittene mellom løpene; detaljer innenfor ett løp avgjøres der og
-føres inn her når de påvirker et annet løp. En endring i kontrakten gjøres i
-dette dokumentet i samme PR som endrer grensesnittet.
+Avtalt 4.12.2026 innenfor §1–6, og gjeldende beskrivelse av
+grensesnittene mellom domenet, databasen og klienten. En endring i
+kontrakten gjøres i dette dokumentet i samme PR som endrer grensesnittet.
 
 ### 9.1 Skjerming
 
@@ -474,10 +452,14 @@ dette dokumentet i samme PR som endrer grensesnittet.
   godkjenningen for `personal` endres ikke. **4.12.2026:** avklaringen er
   gjort og Peders vedtak gitt; `*_personal_pilot_aktiviteter.sql` fører inn
   godkjenningene for OUS Klinisk farmakologi og setter begge på `utprøving`
-  ([personal-pilot.md](personal-pilot.md) §1.11).
+  ([personal-pilot.md](personal-pilot.md) §1.11). **7.12.2026:** trinn B;
+  `*_personal_pilot_trinn_b.sql` (PR #768) satte begge på `på` sammen med
+  kalenderen ([personal-pilot.md](personal-pilot.md) §2.4).
 - To funksjoner, så gjentakelsene, som ikke utvider hvilke opplysninger
   som behandles, kan tas i bruk uten aktivitetene.
-- Endringsloggføringene har `bareSystemarkitekter: true`.
+- Under utprøvingen hadde endringsloggføringene `bareSystemarkitekter: true`.
+  Etter trinn B (7.12.2026) er nye føringer vanlige
+  ([personal.md](personal.md) §8.3).
 
 ### 9.2 Gjentakelsesregelen (A1)
 
@@ -827,30 +809,18 @@ aktiviteter.
 - **Sanntid:** en ny `slag` i `public.personal_klokker` uten måned og uten
   innhold, bare for dem som har `personal-aktiviteter`.
 
-### 9.6 Eierskap til filene
+### 9.6 Migrasjonene
 
-| Løp | Eier |
-| --- | --- |
-| A (A1, A2) | `_delt/personal/gjentakelse.ts`, `src/personal/gjentakelse/`, statusboblens «Gjenta», migrasjonene for gjentakelse og statusserier |
-| B (B1–B4) | `_delt/personal/aktiviteter.ts`, `src/personal/aktiviteter/`, fanen `aktiviteter` (`KALENDERFANER` og `faner.tsx`), dashboardmodulene, aktivitetsraden som egen komponent satt inn i de fire visningene, aktivitetsmigrasjonene |
-| C | Bredden i `Helarsvisning.tsx`, `Kalenderramme.tsx` og CSS-en for årsvisningen |
-
-Felles filer (`Kalender.tsx`, visningene, `faner.tsx`, katalogvaktene)
-endres med minst mulig inngrep, og den som kommer sist, oppdaterer mot
-main. Migrasjonene får stigende tidsstempel i den rekkefølgen de leveres,
-så en senere leveranse aldri får en migrasjon som sorteres før en som alt
-er rullet ut: #703 leverer A1 (`20261204100000_personal_gjentakelse` og
-`20261204100500_personal_gjentakelse_utproving`) og A2
-(`20261204140000_personal_statusserier`) samlet, og B1 kommer etter med et
-tidsstempel senere enn A2 (`20261204160000_personal_aktiviteter`). En
-leveranse som slås sammen etter en annen, flytter sine migrasjoner etter
-den andres før sammenslåingen. A2 erstatter `for_oppforing`,
-`klokke_oppforinger`, `oppforing_json`, `avslutt_medarbeider`,
-`ring_fritak_ved_slutt` og `forslagsgrunnlag`, og legger slaget `serier`
-(uten måned, bare for dem som har `personal-gjentakelser`) til i
-`public.personal_klokker`; en senere migrasjon som endrer en av dem, eller
-slagene og lesereglene for dørklokken, bygger på A2s utgave og tar med
-`serier`.
+Gjentakelsene står i `20261204100000_personal_gjentakelse` og
+`20261204100500_personal_gjentakelse_utproving`, de gjentakende statusene i
+`20261204140000_personal_statusserier` og aktivitetene i
+`20261204160000_personal_aktiviteter`. Statusseriene erstattet
+`for_oppforing`, `klokke_oppforinger`, `oppforing_json`,
+`avslutt_medarbeider`, `ring_fritak_ved_slutt` og `forslagsgrunnlag`, og
+la slaget `serier` (uten måned, bare for dem som har
+`personal-gjentakelser`) til i `public.personal_klokker`. En senere
+migrasjon som endrer en av dem, eller slagene og lesereglene for
+dørklokken, bygger på den siste utgaven og tar med `serier`.
 
 ### 9.7 Forberedt for grupper, ikke bygd
 
@@ -864,9 +834,9 @@ tvers av fagmiljøer eller grupper og ingen endring i gruppenes UI.
 ## 10. Oppfølging etter første praktiske utprøving i Sandkasse
 
 **Bestilt og godkjent 4.12.2026**, etter implementeringen i #703
-(gjentakelser), #704 (årsvisning) og #705 (aktiviteter). Dette er en
-videreføring av #701 før neste produktakseptrunde og før videre
-pilotgjennomgang (#690). Tilgangs-, dato-, eierskaps- og
+(gjentakelser), #704 (årsvisning) og #705 (aktiviteter), og bygd samme
+dag. Funksjonene ble godkjent i pilotgjennomgangen 7.12.2026
+([personal-pilot.md](personal-pilot.md) §3.3, punkt 9–12). Tilgangs-, dato-, eierskaps- og
 gjentakelsesreglene i §2–3 og §9 står. Der brukerflatekravene her
 presiserer §4, gjelder denne presiseringen. Ingen endret
 funksjonsaktivering, ingen godkjenning av behandling av reelle
@@ -950,7 +920,7 @@ serverens lesesvar og faktisk skriveadgang.
 ### 10.3 Aktivitetseditor og felles gjentakelsesdialog
 
 Bruk Claudes `/frontend-design:frontend-design` for utformingen
-av editoren og Aktiviteter-fanen. Hold deg til OUSFARs eksisterende
+av editoren og Aktiviteter-fanen. Hold deg til appens eksisterende
 komponenter, farge-, typografi-, fokus- og avstandsregler; ikke
 skap et parallelt designsystem. Bruk fire oversiktlige bolker med
 vertikal luft og diskrete skillelinjer, ikke fire store kort:
@@ -1073,32 +1043,8 @@ eller andre fagmiljøer. Test med syntetiske bilder/initialer.
 
 ### 10.5 Parallelle arbeidstråder
 
-Prosjektkoordinatoren organiserer følgende fem løp under #701.
-Tråd A prioriteres først og kan leveres uavhengig av visuelle løp.
-De andre kan startes parallelt der kontraktene og filansvaret
-er avklart. Del PR-er etter reelle avhengigheter; ingen
-konkurrerende implementasjon i felles filer.
-
-| Tråd | Arbeid | Avhengighet/koordinering |
-| --- | --- | --- |
-| A | Reproduser og rett tilgangs-/redigeringsproblemet i §10.1 | Første prioritet; avtaler rettighetsgrensesnitt med B–D |
-| B | Aktivitetseditor, felles gjentakelsesdialog, målgruppevelger | C leverer eller avtaler kategorivelger; felles kontrakt med A |
-| C | Kategoriikoner, gjenbrukbar kategorivelger og aktivitetsrad, aktivitetsfane og dashboard | Avtal komponentgrensesnitt med B og D før implementasjon |
-| D | Kalenderens aktivitetsflater, felles boble, piller, komprimering, +, dagseksjon | Gjenbruk C; koordiner berørte kalenderfiler med E |
-| E | Profilbilder i måned/år, årsbredde, ukekontur og hover | Koordiner fil-/CSS-ansvar med D; ingen global layoutendring |
-
-A–E har eksplisitt én eier per overlappende fil/komponent.
-Endringer i serverkontrakt, migrasjoner og kategori-/ikondata
-koordineres før andre tråder tar dem i bruk. Ved selvstendige
-behov i felles design-/tilgangs-/dashboardinfrastruktur,
-overlever eget Issue til Dev etter prosjektansvar.md; ikke
-start en parallell generell redesign. Alle implementerings-PR-er
-viser til #701, `ansvar:personal` og assignee `peohol`, med
-avhengigheter og oppdatert main. En eventuell dokumentasjons-PR
-ferdigstilles av Claude før den er klar for uavhengig kontroll.
-Claude slår ikke sammen. Før #701 lukkes må leveransen og
-akseptkravene være fullført; #690 venter på produktaksept og
-relevant avklaring.
+Gjennomført i fem løp (A–E). Fordelingen er bevart i
+[§10.5 slik den var avtalt](https://github.com/peohol/nanomol/blob/8f49cdeb650140991174e4180b854eac0e95479a/docs/personal-aktiviteter.md#105-parallelle-arbeidstråder).
 
 ### 10.6 Supplerende akseptkriterier
 
@@ -1118,57 +1064,16 @@ positive og negative forløp og uavhengige forventninger.
 | A-AKT-UX-07 | Dagens kontur komplett ved siste viste dag (fredag/søndag), også avrundet hjørne; kontrast ved hover/fokus i lyst/mørkt tema. |
 | A-AKT-UX-08 | Representative forløp i lokalt nettlesertestmiljø for bred desktop og smal berøringsflate, også lange navn/tekster, større skrift, tastatur, fokus, lukking/oppdatering, feiltilstander og skjermingsbrytere. Ingen tap av eksisterende status-, serie-, admin- eller dashboardfunksjoner; fortolkning uendret. |
 
-Claude dokumenterer faktisk gjennomførte tester, inkludert
-serverkontrollene for A og skjermbilder/visuelle kontroller med
-utelukkende syntetisk innhold. Bruk lokalt testmiljø, ikke
-omfattende automatiserte kjøringer mot produksjon. Bevar
-`personal-gjentakelser` og `personal-aktiviteter` skjermet i
-Sandkasse; ingen aktivering i OUS Klinisk farmakologi i disse
-PR-ene. Følg endringsloggreglene, med skjermet føring for
-funksjonsendringer under utprøving. Teknisk PR-godkjenning,
-produktaksept og godkjenning for reelle personalopplysninger
-er fortsatt tre forskjellige beslutninger.
+### 10.7 Felles komponenter og grensesnitt
 
-### 10.7 Kontrakt for løpene: filer, grensesnitt og rekkefølge
+Komponentene under deles av aktivitetsfanen, forsiden, editoren og
+kalenderen. Uten funksjonen `personal-aktiviteter` er kalenderen, forsiden
+og fanene uendret. Grunnlaget for målgruppen (`malgruppegrunnlag`) hører
+til målgruppevalget (`Malgruppevalg.tsx`). Fordelingen av filene mellom
+løpene da de ble bygd, er bevart i
+[§10.7 slik den var avtalt](https://github.com/peohol/nanomol/blob/8f49cdeb650140991174e4180b854eac0e95479a/docs/personal-aktiviteter.md#107-kontrakt-for-løpene-filer-grensesnitt-og-rekkefølge).
 
-Avtalt før implementeringen av §10 (4.12.2026). Den erstatter §9.6
-for filene denne runden berører; migrasjonsregelen i §9.6 står.
-Hver fil eller komponent har én eier. De andre bruker den gjennom
-grensesnittet her og endrer den ikke; trengs en endring, gjør eieren
-den, eller gir fra seg en avgrenset endring, og begge PR-ene sier
-det. Uten funksjonen `personal-aktiviteter` er kalenderen, forsiden
-og fanene uendret; E gjelder alle, som den bredere årsvisningen (#704).
-
-**Rekkefølge.** A og C0 leveres først og uavhengig av hverandre.
-C0 er en liten grunnmur med de felles komponentene og
-kategoriikonene, levert av den koordinerende tråden i egen PR. B, C
-og D bygger på C0: til C0 er slått sammen, fletter de inn C0-grenen
-og sier avhengigheten i PR-en, og de slås sammen etter C0. B fletter
-inn A før kontroll, siden begge berører aktivitetsvinduet. E er
-uavhengig av A–D. Den som slås sammen sist, oppdaterer mot main.
-Migrasjoner: A `20261204190000_personal_aktivitetseier_vis_som`, C0
-`20261204180000_personal_aktivitetskategoriikoner`; en leveranse som slås sammen etter
-en annen, flytter sin migrasjon etter den andres (§9.6). B, C, D og E
-trenger ingen migrasjon; trengs en likevel, avtales tidsstempelet
-med koordinerende tråd først.
-
-| Løp | Eier |
-| --- | --- |
-| A | Eierskapet ved «Vis som» (`20261204190000_personal_aktivitetseier_vis_som`, eiertypen i `_delt/personal/aktiviteter.ts`), en regel i §9, `aktivitetstilgang.test.ts`, og ellers rettighetene på serveren (`personal.kan`, aktivitetsfunksjonene), «Vis som» (`VisSom.tsx`, `roller.ts`) og valget mellom redigering og lesevisning i `Aktivitetsvindu.tsx` om det trengs. Grensesnittet for B–D står: `kan_endre` og serielisten avgjør redigering eller lesevisning |
-| C0 | `src/personal/Segmentvalg.tsx`, `aktiviteter/Kategorivalg.tsx`, `aktiviteter/Aktivitetsbeskrivelse.tsx`, `aktiviteter/Aktivitetsrad.tsx`, `aktiviteter/visning.ts`, `STANDARDKATEGORIER`, kategoriikonmigrasjonen og ikonene til aktivitetsmodulene i `src/forside/registrerte.ts`. Etter sammenslåingen eies de av C |
-| B | `Aktivitetsredigering.tsx`, `Malgruppevalg.tsx` (også `malgruppegrunnlag`, som flyttes dit fra `Aktivitetsvindu.tsx`), lesevisningens innhold (`Aktivitetsdetalj`, flyttes til egen fil), `modell.ts`, gjentakelsesdialogen (`gjentakelse/Gjentavalg.tsx`, `.gjenta*` i `gjentakelse.css`, `utkast.ts`) og ny `aktivitetsredigering.css` med editorens regler fra `aktiviteter.css` |
-| C | `Aktiviteterside.tsx`, `Seriehandlinger.tsx`, `Aktivitetspanel.tsx` og resten av `aktiviteter.css` |
-| D | `Kalenderaktiviteter.tsx` og nye filer i `aktiviteter/kalender/` (pille, boble, dagliste, komprimering), ny `kalenderaktiviteter.css` med `.kalakt*` fra `aktiviteter.css`, aktivitetsseksjonen i `Dagvisning.tsx`, aktivitetsraden i `Ukevisning.tsx` og `Helarsvisning.tsx`, aktivitetene og datolinjens «+» i `Manedsvisning.tsx`, og `Hint` i `kalender/deler.tsx` om boblen trenger det |
-| E | `Manedskort` i `Manedsvisning.tsx` og `.mkort*`, navnecellen i årsvisningen, bredden og margene (`Kalenderramme.tsx` og årsvisningens CSS), dagens kontur og datopille i `visninger/visninger.css`, `Avatar` i `kalender/deler.tsx` og `profilbilder.tsx` |
-
-Ingen løp endrer `Kalender.tsx`, `faner.tsx`, `Personalside.tsx`,
-katalogvaktene eller fellesdelene i `src/components/` (blant annet
-`Trinnbryter`, `Modallag`, `Oppsummeringskort` og ikonregisteret)
-uten avtale med koordinerende tråd; en selvstendig endring i felles
-design- eller dashboardinfrastruktur blir et Issue til Dev. D legger
-ingen regler i `visninger.css`, og E ingen i aktivitetsfilene.
-
-**Grensesnitt fra C0** (alle i `src/personal/`):
+**Komponentene** (alle i `src/personal/`):
 
 - Enkeltvalgene (kategorien, målgruppen og frekvensen i
   gjentakelsesdialogen) står på appens eneste bryter for ett valg
@@ -1193,26 +1098,17 @@ ingen regler i `visninger.css`, og E ingen i aktivitetsfilene.
 - `Aktivitetsrad({ forekomst, onApne, visDato?, kompakt? })`: ikon,
   tittel, tid eller heldag, gjentakelsesmerket og beskrivelsen
   (fem linjer, kompakt tre). Bare tittelområdet åpner vinduet.
-  Brukes i fanen og på forsiden (C) og i dagseksjonen og dagslista (D).
-- `kategoriikon` og `appikon` i `visning.ts` som før.
+  Brukes i fanen, på forsiden, i dagseksjonen og i dagslista.
+- `kategoriikon` og `appikon` i `visning.ts`.
 
-**Grensesnitt mellom D og E.** Aktivitetsraden i uke- og årsvisningen
-er første rad i `tbody` og får dagens klasser gjennom `klasse`
-(`idag`, `denne-uka`, `ukestart`), så konturen og datopillen E retter,
-også gjelder den raden; E prøver konturen med og uten raden. I
-måneden eier D datolinjen og flaten mellom den og statuskortene, og E
-statuskortene. I året legger E profilbildet i medarbeidernes
-navneceller uten å endre aktivitetsradens hode. D gjenbruker
-statuspillenes høyde, typografi og avrunding gjennom de eksisterende
-reglene, uten å endre dem.
-
-**Felles for alle løpene.** Én PR per løp (C0 egen), merket
-`ansvar:personal`, assignee `peohol`, «Refs #701», oppdatert mot main.
-Én endringsloggføring per PR; `bareSystemarkitekter` for det som bare
-vises med funksjonene under utprøving. Nettleserforløpene ligger i
-hvert sitt skript i `src/__tests__/qa/` og bruker bare syntetiske
-medarbeidere i det lokale testmiljøet. Ingen PR endrer
-funksjonsaktiveringen, fortolkningen eller gruppeintegrasjonen.
+**Aktivitetsraden i kalenderen.** I uke- og årsvisningen er den første
+rad i `tbody` og får dagens klasser gjennom `klasse` (`idag`,
+`denne-uka`, `ukestart`), så dagens kontur og datopille også gjelder den
+raden; konturen prøves med og uten raden. I måneden står aktivitetene i
+datolinjen og flaten mellom den og statuskortene. I året står
+profilbildet i medarbeidernes navneceller uten å endre aktivitetsradens
+hode. Aktivitetspillene gjenbruker statuspillenes høyde, typografi og
+avrunding gjennom de eksisterende reglene, uten å endre dem.
 
 ## 11. Vanlig redigering av gjentakende statuser (#752)
 
@@ -1283,7 +1179,8 @@ serieredigering ved siden av den vanlige.
   dagsvisningen med boblen, uten å endre den valgte visningen.
 - **Uendret:** flytting og flervalg gjelder bare cellene de rører («Bare
   denne»), rettighetene, historikken, låsene, unntakene, personvernet og
-  skjermingen (`personal-gjentakelser`) som før. Trinn B aktiveres ikke.
+  skjermingen (`personal-gjentakelser`) som før. Leveransen endret ikke
+  bryterne; trinn B kom senere (7.12.2026, PR #768).
 
 | ID | Fasit / krav |
 | --- | --- |
