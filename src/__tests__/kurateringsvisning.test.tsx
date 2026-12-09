@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /**
- * Versjonene av en fagside og kurateringsgrenene i appen (fase C i
- * `docs/kurateringsgrener-fremdrift.md`): adressene, sammenligningen av to
- * hele utgaver av siden, versjonssiden med gjenopprettingen, kurateringssiden
- * med vurderingen og publiseringen, og versjonslista i menyen på fagsiden.
+ * Versjonene av en fagside og kurateringsgrenene i appen
+ * (`docs/kurateringsgrener.md`, «Gjenopprettingen» og «I appen»): adressene,
+ * sammenligningen av to hele utgaver av siden, versjonssiden med
+ * gjenopprettingen, kurateringssiden med vurderingen og publiseringen, og
+ * versjonslista i menyen på fagsiden.
  *
  * Databasen er erstattet av en klient som husker kallene; at databasen gjør
  * det den skal, prøves i `kurateringsgrener.test.ts` og `sideversjoner.test.ts`.

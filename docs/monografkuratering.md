@@ -1,27 +1,22 @@
 # Monografikuratering
 
-Leses når en stoffmonografi (en fagside) skal oppdateres med en
-datamigrasjon etter en kuratering. Hvordan sidene, revisjonene og
-publiseringen er bygget, står i `docs/faginnhold.md`.
+Leses når en fagside skal endres med en datamigrasjon, og av den som endrer
+malen eller hjelpefunksjonene for de eldre kurateringsmigrasjonene. Hvordan
+sidene, revisjonene og publiseringen er bygget, står i `docs/faginnhold.md`.
 
-**Rollene.** Nye kurateringer gjøres av Claude-monografikuratoren i en
-kurateringsgren i OUSFAR, etter `docs/kuratorprotokoll.md`, og kontrolleres
-uavhengig av ChatGPT-kontrolløren (`docs/kontrollorinstruks.md`) før de kan
-publiseres (`docs/kurateringsgrener.md`). Veien her, en datamigrasjon i en PR,
-brukes for rettelser og for kurateringer som allerede er laget slik. Da sørger
-den som skriver migrasjonen for at det kuratoren har bestemt, lander trygt:
-migrasjonen, testene, utrullingen og kontrollen av historikken.
+**Status.** Faginnholdet kurateres og rettes ikke lenger med en migrasjon.
+Repoet er offentlig, og fagtekst står bare i kurateringsgrenene i OUSFAR
+(krav 11 i `docs/kuratorprotokoll.md`, `docs/prosjekter/fag.md`): kuratoren
+arbeider der etter protokollen, kontrolløren kontrollerer uavhengig
+(`docs/kontrollorinstruks.md`), og grenen publiseres samlet
+(`docs/kurateringsgrener.md`). Dette dokumentet beskriver den tekniske veien
+for en datamigrasjon som endrer en fagside (`supabase/AGENTS.md`): malen,
+hjelpefunksjonene og testene de eldre kurateringsmigrasjonene bygger på, og
+som testene fortsatt kjører. Den som skriver en slik migrasjon, sørger for at
+den lander trygt: migrasjonen, testene, utrullingen og kontrollen av
+historikken.
 
 ## Arbeidsflyten
-
-Før og under arbeidet kan kuratoren få en funksjonstest av siden, slik appen
-leser den som en vanlig innlogget bruker, og de originale preparatomtalene fra
-DMP med tekstuttrekk og sidebilder, fra GitHub Actions
-(`docs/kuratorjobber.md`).
-
-Når kuratoren arbeider seg gjennom stoffregisteret på egen hånd, henter den
-neste stoff fra kurateringskøen og følger instruksen for hver planlagte
-kjøring (`docs/kurateringsko.md`, `docs/kurateringsko-instruks.md`).
 
 1. **Preflight i produksjonen.** Les sidens elementer slik de står nå, med
    `execute_sql` (som bare kan lese):
@@ -133,44 +128,12 @@ kjøring (`docs/kurateringsko.md`, `docs/kurateringsko-instruks.md`).
 
 ## Seksjonene med faste kort
 
-«Toksisitet og forgiftning» (`toksisitet_forgiftning`), «Graviditet, amming
-og reproduksjon» (`graviditet_amming`) og «Avhengighet, toleranse og
-tilbakeslagseffekter» (`avhengighet_toleranse`) har faste kort
-(`docs/faginnhold.md`). «Virkninger» (`virkninger`) har det faste kortet
-«Fenomenologi» foran kortene med fri overskrift. Et fast kort er et
-`kinetikkort` med nøyaktig den faste overskriften i `data.tittel`, nøkkelen
-`{"tittel": "…"}` og `posisjon` lik plassen i lista (`fasteKort` i
-`src/faginnhold/paneler.ts`). Hvert kan stå én gang; databasen avviser et kort
-nummer to. Kildene står på kortet (`referanser`) og inline som siteringer, som
-ellers. Konsentrasjonene i teksten merkes som i kurateringsgrenene
-(`docs/kuratorprotokoll.md`, «Konsentrasjonene i teksten»).
-
-Redaksjonelle rammer for kuratoren:
-
-- Et kort skrives bare når stoffet har relevant dokumentasjon. Ingen
-  standardtekst for å fylle en seksjon; det som mangler, står tomt og vises
-  ikke.
-- «Fenomenologi» skrives bare for psykoaktive stoffer: stoffer som påvirker
-  den subjektive opplevelsen direkte gjennom sine farmakologiske virkninger.
-  Det gjelder ikke bare stoffer med ruspotensial, men også psykofarmaka og for
-  eksempel noen antihistaminer og antiepileptika (fagansvarliges avgrensning
-  2026-10-22, `veiledning` i `PANELER`). For andre stoffer står kortet tomt,
-  og dekningsmatrisen sier at stoffet ikke er psykoaktivt.
-- «Behandling ved forgiftning» er stoffspesifikke tiltak, antidoter og
-  andre særlige behandlingsforhold, ikke generell ABC- eller
-  akuttmedisinsk behandling.
-- Referanseområdet i viktige data er alltid det norske; AGNPs område står
-  bare i TDM-kortet (krav 3 i `docs/kuratorprotokoll.md`).
-- Perioden for Referanseområdeprosjektet er 2005–2008, som i kildedokumentet
-  `originaldata/Psykofarmaka.pdf` – ikke 2005–2007, som importfilene skriver
-  (krav 3 i `docs/kuratorprotokoll.md`, sak #528). Årstallene står som en del
-  av prosjektets navn, ikke som en periode for prøvetakingen.
-- Tallene i viktige data (toksisk område, alvorlig/dødelig intoksikasjon)
-  flyttes eller dupliseres ikke. Toksisitetskortene kan utdype dem og sette
-  dem i kontekst, men er egne redaksjonelle elementer. Unntaket er et tall som
-  ikke hører der: en laboratoriealarmgrense eller en beregnet verdi tas ut av
-  nøkkelfeltet og omtales i et kort, med arten sagt rett ut (se «Toksisk
-  område» skiller tre slags tall i `docs/kuratorprotokoll.md`).
+Reglene for seksjonene med faste kort (de faste overskriftene, «Fenomenologi»,
+behandlingen ved forgiftning og tallene i viktige data) står i
+`docs/kuratorprotokoll.md`, «Seksjonene med faste kort», og gjelder også en
+migrasjon. I en migrasjon er nøkkelen til et fast kort `{"tittel": "…"}`
+(`kuratering_element` og `kuratering_nytt`, under). Konsentrasjonene i teksten
+merkes som i kurateringsgrenene (protokollen, «Konsentrasjonene i teksten»).
 
 ## Hjelpefunksjonene
 

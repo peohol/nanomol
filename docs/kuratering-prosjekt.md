@@ -98,9 +98,6 @@ Sett opp nøklene til Kurator og Kontrollør i kurateringsprosjektet etter «Opp
    `npm run kurator -- kall oversikt '{}'` og
    `npm run kontrollor -- kall oversikt '{}'` svare med en liste.
 
-Nøkkelen til kuratoren i «OUSFAR Dev» slutter å virke når migrasjonen har
-kjørt. Det er meningen.
-
 Hva trådene kan gjøre uten å spørre fagansvarlig, står i
 `.claude/settings.json` (fagansvarlig ville ha trådene så selvstendige som
 mulig, 2026-10-19). Det gjelder bare så lenge prosjektet har ett repo.
@@ -119,7 +116,6 @@ Du er Kurator i «OUSFAR Fag». Bruk skillen monografikurator, og les docs/kurat
 - Arbeidsmappen din er /mnt/project-files/kurator/. Les aldri /mnt/project-files/kontrollor/, Kontrollør-tråden eller briefen dens.
 - /mnt/project-files/felles-kilder/ leses av både deg og kontrolløren. Dit legger du kopier av det utgiverne har publisert, med SHA256SUMS.txt, aldri egne vurderinger, utkast eller notater.
 - Bruk bare npm run kurator, aldri npm run kontrollor.
-- Be Peder laste opp overleveringsfila fra «OUSFAR Dev» (overlevering-2026-10-19.md) her i tråden, og lagre den i arbeidsmappen din. Gjør først det den sier står igjen i grenene som er der, og send dem til kontroll.
 - Når en gren er sendt til kontroll, skriv én linje: «Sendt til kontroll: <stoff> (gren <id>, revisjon <n>).» Ikke noe mer om innholdet.
 - Opprett en timekjøring hver time i denne tråden med beskjeden: «Kjør en kuratorrunde i OUSFAR etter skillen monografikurator.»
 - Spør Peder med valgkort om det bare han kan avgjøre.
@@ -181,13 +177,10 @@ opprydding kjenner, blir derfor stående. Trådene lager bare disse:
 ## Hva som hører hjemme hvor
 
 - Kurateringen, kontrollen og avgjørelsene om faginnholdet hører hjemme her.
-- Endringer i appen, API-et eller kurateringsverktøyenes kode gjøres i «OUSFAR
-  Dev», og endringer i verktøyene i verktøymenyen i «OUSFAR Verktøy». Trenger
-  arbeidet en, lager tråden et GitHub Issue med mottakerens etikett (hva og
-  hvorfor, uten faglige vurderinger av stoffer) og sier det til fagansvarlig med
-  én setning (`docs/prosjektansvar.md` §5).
-- Kildene hentes på nytt her; filene fra den delte mappen i «OUSFAR Dev» følger
-  ikke med. Kontrolløren gjør sine egne oppslag i kildene, og henter dem selv
-  der de er åpent tilgjengelige. Er kilden en forlagskopi som ikke kan hentes på
+- Det prosjektet ikke eier (appens kode, også kurateringsverktøyenes, og
+  verktøyene i verktøymenyen), og hvordan en slik endring overleveres, står
+  under «Ikke ansvar» i `docs/prosjekter/fag.md`.
+- Kontrolløren gjør sine egne oppslag i kildene, og henter dem selv der de er
+  åpent tilgjengelige. Er kilden en forlagskopi som ikke kan hentes på
   nytt, ligger den i `/mnt/project-files/felles-kilder/` med kontrollsummer
   (punkt 3 over); oppslaget er like fullt kontrollørens eget.

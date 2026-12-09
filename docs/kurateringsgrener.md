@@ -1,8 +1,7 @@
 # Kurateringsgrener
 
 Leses av den som arbeider i, kontrollerer eller bygger videre på
-kurateringsgrenene. Bakgrunnen står i `docs/kurateringsgrener-visjon.md`, og
-valgene og fremdriften i `docs/kurateringsgrener-fremdrift.md`.
+kurateringsgrenene. Valgene bak dem står i [Valgene](#valgene).
 
 En kurateringsgren er en isolert arbeidsversjon av én fagside. Den bygger på
 en hel sideversjon (`public.sideversjoner`, se `docs/faginnhold.md`), og
@@ -15,7 +14,7 @@ revisjonen og en bestått prøvepublisering. Høyst én gren er aktiv per side.
 | Hvem | Kan |
 | --- | --- |
 | Kuratoren (agent med rollen `kurator`, i dag Claude) | åpne en gren, skrive i sin egen gren, lagre arbeidsdokumenter, melde aktivitet, sende til kontroll, oppdatere til ny grunnversjon, publisere etter godkjenning, forkaste sin egen gren |
-| Kontrolløren (agent med rollen `kontrollor`, i dag ChatGPT) | lese alle grener, vurdere en revisjon: `godkjent` eller `endringer` |
+| Kontrolløren (agent med rollen `kontrollor`, i dag Claude) | lese alle grener, vurdere en revisjon: `godkjent` eller `endringer` |
 | Administratorene | lese, vurdere, publisere, stanse, gjenoppta og forkaste; gi agentene nøkler |
 | Andre brukere | ingenting i grenene; de ser bare statusen til kurateringene per fagside (se [Status per fagside](#status-per-fagside)) |
 
@@ -433,3 +432,28 @@ migrasjon føres inn der med en egen migrasjon, og
 
 Revisjonene, vurderingene, hendelsene og dokumentene kan ikke endres eller
 slettes, bare slettes sammen med siden når den slettes for godt.
+
+## Valgene
+
+Tatt da grenene ble bygd i oktober 2026. Endres et av dem, endres det her
+først.
+
+- **En egen lagring, ikke en tredje tilstand.** Objektmodellen (tabellene, de
+  unike indeksene, publiseringskontrollen og radsikkerheten) forutsetter
+  nøyaktig to tilstander, `utkast` og `publisert`. En gren lagrer derfor
+  øyeblikksbilder av objektene den endrer, i samme form som revisjonene, i
+  skjemaet `kuratering`, og publiseringen skriver dem inn gjennom den vanlige
+  skriveveien, så de samme kontrollene gjelder.
+- **Sideversjonene er manifester, ikke kopier**: de eksakte revisjonene av
+  siden, kortene, referansene og bivirkningsimportene
+  (`docs/faginnhold.md`, «Sideversjoner»). En gren bygger på én slik versjon.
+- **Sanntid er målrettet spørring.** Appen spør etter en liten status uten
+  fagtekst ([I appen](#i-appen)); grenene bruker ikke Supabase Realtime.
+- **Fagkontrollen bor i appen.** Kommentarene, kontrollrundene,
+  godkjenningene og dokumentene ligger i databasen bak innloggingen. GitHub
+  har bare kode, tester og statuser uten fagtekst.
+
+Planen grenene ble bygd etter, med fasene og loggen fra piloten, står i
+[kurateringsgrener-visjon.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/kurateringsgrener-visjon.md) og
+[kurateringsgrener-fremdrift.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/kurateringsgrener-fremdrift.md) slik de
+sist sto i repoet; eldre migrasjoner viser dit.
