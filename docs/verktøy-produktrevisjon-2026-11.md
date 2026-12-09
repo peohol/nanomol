@@ -105,4 +105,6 @@ Før Peder involveres, skal Claude og ChatGPT ha dokumentert at testkasusene vir
 | Ordinær klinikertilgang | Nei, administratortilgang beholdes | Uendret | Uendret |
 | Start K5-D | Ikke åpnet; tidligere og disse kvalitetsportene må vurderes | Ikke åpnet. P2-a/P2-b, P3 og P1 kommer først (rapporten §9) | Ikke åpnet. P5 (Peders korte aksepttest) kommer først |
 
+**Etter P4 (09.12.2026):** D04-stoppet navngir sikker prevensjon (1.128.6, #351). Den vernede kontrollen av seks P4-forløp i den publiserte administrator-appen ble bestått 11.11.2026 (1.129.2), med 0 avvik på skjerm, i kort kopi og i utskrift ([resultatet](https://github.com/peohol/nanomol/pull/358#issuecomment-6787701123)). P5 er ikke gjennomført. Startporten for K5-D føres i [leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) §10.5.
+
 **Oppdater denne tabellen med verifiserte funn, ikke med PR-antall eller testantall.**
