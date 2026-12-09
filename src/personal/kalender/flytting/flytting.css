@@ -212,7 +212,9 @@
   cursor: grab;
 }
 
-[data-flyttes] {
+/* Bare kalenderens egne kilder (`KILDE` i flytt.ts): detaljkortene på
+   fagsidene bærer også `data-flyttes`, og skal ikke tones ned. */
+:is([data-flytt], [data-flytt-tom], [data-flytt-aktivitet])[data-flyttes] {
   opacity: 0.35;
 }
 
