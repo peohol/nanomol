@@ -318,7 +318,7 @@ try {
     await d.getByRole('checkbox', { name: JONAS }).click({ position: { x: 12, y: 12 } })
     await d.getByRole('button', { name: 'Lagre' }).click()
     await innen(10_000, 'lagret', async () => (await d.count()) === 0)
-    krev(sql(`select start from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${TITTEL}'`).trim() === FOR, 'aktiviteten er ikke lagret på datoen som har passert')
+    krev(lokalSql(s, `select start from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${TITTEL}'`).trim() === FOR, 'aktiviteten er ikke lagret på datoen som har passert')
 
     /** Krever den rene lesevisningen med hele teksten. */
     const krevLesevisning = async (side: Side, hvem: string) => {
@@ -352,7 +352,7 @@ try {
     await bilde(admin, 'e8-eier-historikk-pc')
     await eier.getByRole('button', { name: 'Lagre' }).click()
     await innen(10_000, 'endringen lagret', async () => (await eier.count()) === 0)
-    krev(sql(`select count(*) from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${TITTEL} rettet' and start = '${FOR}'`).trim() === '1', 'endringen er ikke lagret')
+    krev(lokalSql(s, `select count(*) from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${TITTEL} rettet' and start = '${FOR}'`).trim() === '1', 'endringen er ikke lagret')
 
     // Leseren i målgruppen: fra dagen i kalenderen.
     await visSomKollega(admin, JONAS)

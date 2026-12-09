@@ -812,14 +812,18 @@ td.utenfor,
   text-decoration: underline;
 }
 
-/* «+» for en status står midt på datolinjen, og «+» for en aktivitet til høyre for den (#841). */
+/*
+ * «+» for en status og «+» for en aktivitet til høyre for den (#841), midt i
+ * plassen mellom datoen og ukenummeret, så de aldri dekker det.
+ */
 .maned__plusser {
-  position: absolute;
-  left: 50%;
-  top: 50%;
   display: flex;
   gap: var(--rom-1);
-  transform: translate(calc(var(--maned-pluss) / -2), -50%);
+  margin-inline: auto;
+}
+
+.maned__plusser + .maned__uke {
+  margin-left: 0;
 }
 
 .maned__pluss {

@@ -250,6 +250,16 @@ try {
     krev((await dag(TOR).locator('.kalakt--maned').getByRole('button', { name: /^Ny aktivitet/ }).count()) === 0, '«+» står også under datolinjen')
     krev((await dag(addDays(I_DAG, -1)).getByRole('button', { name: /^Ny aktivitet/ }).count()) === 1, '«+» mangler i går')
     await bilde(admin, 'ka3-maned')
+    // På mandagen står ukenummeret til høyre: «+» dekker det ikke, heller ikke på en smalere skjerm.
+    for (const bredde of [1440, 1024]) {
+      await admin.setViewportSize({ width: bredde, height: 900 })
+      await dag(MAN).hover()
+      const u = (await dag(MAN).locator('.maned__uke').boundingBox())!
+      const p = (await dag(MAN).getByRole('button', { name: /^Ny aktivitet/ }).boundingBox())!
+      krev(p.x + p.width <= u.x, `${bredde} px: «+» dekker ukenummeret: ${JSON.stringify({ p, u })}`)
+      if (bredde === 1024) await bilde(admin, 'ka3-maned-1024')
+    }
+    await admin.setViewportSize({ width: 1440, height: 900 })
     await akt.click()
     const ny = admin.getByRole('dialog', { name: 'Ny aktivitet' })
     await innen(10_000, 'ny aktivitet fra en opptatt dag', () => ny.isVisible())
