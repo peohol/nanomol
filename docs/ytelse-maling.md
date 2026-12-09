@@ -166,7 +166,7 @@ Størrelsene står i rapporten for hver kjøring.
   `work_mem` 4 MB (produksjonen 2 MB), og en annen maskin. Tallene er til
   sammenligning før og etter, ikke anslag for produksjonen.
 - FEST kommer fra de lagrede uttrekkene gjennom mellomtjeneren, og den lokale
-  databasen har ingen ClinPGx-, CPIC-, kjemi- eller laboratoriedata. Kallene
+  databasen har ingen kjemi- eller laboratoriedata. Kallene
   gjøres, men svarer tomt og raskt.
 - Med fem gjentakelser er p95 i praksis den største verdien.
 - Testmaskinen: se miljølinjen øverst i rapporten.
@@ -249,7 +249,7 @@ direkte i alle radene, også feil, sene svar og rask skriving. I databasen
 personer 715 → 542 ms (rask).
 Ved 50 personer ble «Brukere» 216 → 322 ms (rask) og 619 → 796 ms (treg)
 etter leveransene. Koden til vinduet hentes nå når den trengs (14 kB); for
-dem som kan åpne det, hentes den derfor nå når appen er ledig (denne PR-en).
+dem som kan åpne det, hentes den derfor nå når appen er ledig (#531).
 Det tok koden ut av klikket (286 og 757 ms, målt på nytt), men resten av
 forskjellen er der fortsatt, og den har ingen lange oppgaver eller ekstra
 kall: målingen åpner «Brukere» rett etter oppstarten, mens fagsøket hentes og
