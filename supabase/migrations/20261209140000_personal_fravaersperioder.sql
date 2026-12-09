@@ -6,7 +6,7 @@
 -- §9.3–9.4) med regelen «hver dag» og en til-dato eller uten slutt. Lagringen,
 -- unntakene, konfliktene, angre og materialiseringen er de samme som for
 -- andre gjentakelser, så migrasjonen endrer ingen kommando for seriene. Den
--- gjør fire ting:
+-- gjør fem ting:
 --
 -- 1. `personal.oppsettformfeil` godtar det valgfrie feltet `period` på en
 --    status (`fixed`: med til-dato, `open`: også på ubestemt tid) og
@@ -33,7 +33,10 @@
 --    på påfølgende dager som berører tidsrommet, med den faktiske starten og
 --    slutten også utenfor det, og om forløpet fortsetter på ubestemt tid (den
 --    siste dagen er en forekomst av en serie uten slutt). Lesing med rollen
---    `view`, som `personal_kalender`: bare den operative kalenderen.
+--    `view`, som `personal_kalender`: bare den operative kalenderen. Når
+--    forløpet når dit en serie er skrevet, gir serien slutten.
+-- 5. `public.personal_gjenopprett_serieforekomst` godtar også datoer som ble
+--    valgt bort eller hoppet over («Fjern unntak» i en periode).
 --
 -- Tilbakeføring: en ny versjon av oppsettet uten feltene, og en migrasjon som
 -- fjerner funksjonene. Omgjøringen (2) rulles ikke tilbake av seg selv, men
@@ -538,8 +541,9 @@ $fravaersperioder$;
 -- statusen for den samme medarbeideren (uansett om dagene kommer fra en
 -- periode, en gjentakelse eller enkeltregistreringer). Starten og slutten
 -- letes opp høyst 400 dager utenfor tidsrommet og til dagen seriene er skrevet
--- til; `apen` når den siste dagen er en forekomst av en serie uten slutt og
--- forløpet når til der serien er skrevet. Bare med funksjonen
+-- til. Når forløpet når dit en serie er skrevet, gir serien slutten: dens
+-- siste forekomst (`siste`) når den har slutt, og ellers `apen` (inntil
+-- videre). Bare med funksjonen
 -- `personal-gjentakelser` sier svaret noe om seriene.
 create function public.personal_forlop(fagmiljo uuid, fra date, til date)
 returns jsonb
@@ -570,19 +574,23 @@ begin
       group by o.medarbeider_id, o.status_id, o.gruppe
       having min(o.dato) <= personal_forlop.til and max(o.dato) >= personal_forlop.fra
     )
+    -- Når forløpet når dagen serien er skrevet til, gir serien slutten: den siste
+    -- forekomsten (`siste`) for en serie med slutt, ellers «inntil videre».
     select jsonb_agg(jsonb_build_object(
         'medarbeider', f.medarbeider_id,
         'status', f.status_id,
         'fra', f.fra,
-        'til', f.til
-      ) || case when serier and exists (
-          select 1 from personal.oppforinger x
-          join personal.statusserier s on s.id = x.serie
-          where x.fagmiljo_id = personal_forlop.fagmiljo and x.medarbeider_id = f.medarbeider_id and x.dato = f.til
-            and s.siste is null and f.til >= s.materialisert_til
-        ) then '{"apen": true}'::jsonb else '{}'::jsonb end
+        'til', case when k.kant and k.siste > f.til then k.siste else f.til end
+      ) || case when k.kant and k.siste is null then '{"apen": true}'::jsonb else '{}'::jsonb end
       order by f.medarbeider_id, f.fra)
     from f
+    left join lateral (
+      select s.siste, true as kant
+      from personal.oppforinger x
+      join personal.statusserier s on s.id = x.serie
+      where serier and x.fagmiljo_id = personal_forlop.fagmiljo and x.medarbeider_id = f.medarbeider_id and x.dato = f.til
+        and f.til >= s.materialisert_til
+    ) k on true
   ), '[]'::jsonb);
 end;
 $$;
@@ -592,3 +600,67 @@ comment on function public.personal_forlop(uuid, date, date) is
 
 revoke all on function public.personal_forlop(uuid, date, date) from public, anon;
 grant execute on function public.personal_forlop(uuid, date, date) to authenticated;
+
+-- --- 5. «Fjern unntak» ------------------------------------------------------------------
+
+-- «Fjern unntak» i en fraværsperiode (#843) knytter en dato til serien igjen
+-- også når den ble valgt bort ved lagringen (`utelatt`) eller hoppet over ved
+-- utvidelsen (`hoppet_over`), ikke bare etter «Bare denne» (`slettet`,
+-- `endret`). Cellen har da alt fått seriens innhold med en vanlig endring, med
+-- de vanlige kontrollene; funksjonen kontrollerer fortsatt revisjonen, datoen
+-- og at innholdet er seriens. Ellers uendret fra
+-- 20261204140000_personal_statusserier.sql.
+create or replace function public.personal_gjenopprett_serieforekomst(fagmiljo uuid, serie uuid, dato date, revisjon bigint)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  r constant text := personal.krev_skrivetilgang(personal_gjenopprett_serieforekomst.fagmiljo, 'editOwnStatus');
+  bruker constant uuid := intern.krev_funksjon('personal-gjentakelser', personal_gjenopprett_serieforekomst.fagmiljo);
+  meg constant uuid := case when not personal.kan(r, 'editCalendar') then personal.meg(personal_gjenopprett_serieforekomst.fagmiljo, bruker) end;
+  s personal.statusserier;
+  o personal.oppforinger;
+begin
+  if personal_gjenopprett_serieforekomst.dato is null or personal_gjenopprett_serieforekomst.revisjon is null then
+    raise exception 'Gjentakelsen har feil form.' using errcode = '22023';
+  end if;
+  perform personal.las_oppsett(personal_gjenopprett_serieforekomst.fagmiljo);
+  select * into s from personal.statusserier x
+  where x.id = personal_gjenopprett_serieforekomst.serie and x.fagmiljo_id = personal_gjenopprett_serieforekomst.fagmiljo
+  for no key update;
+  if not found then
+    raise exception 'Ukjent gjentakelse.' using errcode = '22023';
+  end if;
+  if not personal.kan(r, 'editCalendar') and s.medarbeider_id is distinct from meg then
+    raise exception 'Du kan bare endre dine egne statuser.' using errcode = '42501';
+  end if;
+  perform personal.las_dag(s.fagmiljo_id, personal_gjenopprett_serieforekomst.dato);
+  select * into o from personal.oppforinger x where x.medarbeider_id = s.medarbeider_id and x.dato = personal_gjenopprett_serieforekomst.dato;
+  if o.id is null or o.revisjon is distinct from personal_gjenopprett_serieforekomst.revisjon then
+    raise exception 'Kalenderen er endret av en annen siden den ble hentet. Hent den på nytt.' using errcode = 'PT409';
+  end if;
+  if o.serie is not null or personal_gjenopprett_serieforekomst.dato < personal.i_dag(s.fagmiljo_id)
+     or not exists (select 1 from personal.statusserieunntak u
+                    where u.serie_id = s.id and u.dato = personal_gjenopprett_serieforekomst.dato and u.art in ('slettet', 'endret', 'utelatt', 'hoppet_over'))
+     or not exists (select 1 from personal.seriedatoer(s.id, personal_gjenopprett_serieforekomst.dato, personal_gjenopprett_serieforekomst.dato) t
+                    where (t.status_id, t.fra_min, t.til_min, t.merknad) is not distinct from (o.status_id, o.fra_min, o.til_min, o.merknad)) then
+    raise exception 'Datoen kan ikke knyttes til gjentakelsen igjen.' using errcode = '22023';
+  end if;
+  perform set_config('personal.serieoperasjon', 'ja', true);
+  update personal.oppforinger x set serie = s.id where x.id = o.id returning * into o;
+  perform set_config('personal.serieoperasjon', '', true);
+  delete from personal.statusserieunntak u where u.serie_id = s.id and u.dato = personal_gjenopprett_serieforekomst.dato;
+  perform personal.ny_serierevisjon(s.id, 'gjenopprettet', personal_gjenopprett_serieforekomst.dato);
+  return jsonb_build_object(
+    'oppforinger', jsonb_build_array(jsonb_build_object(
+      'medarbeider', o.medarbeider_id, 'dato', o.dato,
+      'oppforing', personal.oppforing_json(o, personal.kan(r, 'manageExemption')))),
+    'serie', personal.statusserie_json(s));
+end;
+$$;
+
+comment on function public.personal_gjenopprett_serieforekomst(uuid, uuid, date, bigint) is
+  'Angre av «Bare denne» og «Fjern unntak» i en fraværsperiode: knytter en registrering med seriens innhold til serien igjen, uttrykkelig og med revisjonen (docs/personal-aktiviteter.md §9.4 og §14).';

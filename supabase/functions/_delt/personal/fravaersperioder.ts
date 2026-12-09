@@ -49,11 +49,14 @@ const sammeInnhold = (a: Serieinnhold, b: Serieinnhold) =>
 /**
  * Serien som fraværsperiode, eller `null` når den er en vanlig gjentakelse:
  * hver del er daglig hver dag uten fast antall, med det samme innholdet, og
- * delene følger rett etter hverandre; statusen kan være en periode.
+ * delene følger rett etter hverandre; statusen kan være en periode, og en
+ * `fixed`-status (Ferie, Ønske om fri) har en slutt. Som `periodeFraRegel`
+ * og omgjøringen i migrasjonen.
  */
 export function somPeriode(s: Pick<Statusserie, 'deler'>, rules: RuleSet): Fravaersperiode | null {
   const [forste] = s.deler;
-  if (!forste || !periodeart(rules, forste.status)) return null;
+  const art = forste && periodeart(rules, forste.status);
+  if (!forste || !art) return null;
   let slutt: IsoDate | undefined = undefined;
   for (const [i, d] of s.deler.entries()) {
     if (d.regel.frekvens !== 'dag' || d.regel.intervall !== 1 || d.regel.slutt.type === 'antall' || !sammeInnhold(d, forste)) return null;
@@ -61,6 +64,7 @@ export function somPeriode(s: Pick<Statusserie, 'deler'>, rules: RuleSet): Frava
     slutt = delSlutt(d);
     if (!slutt && i < s.deler.length - 1) return null;
   }
+  if (!slutt && art === 'fixed') return null;
   return { status: forste.status, fra: forste.fra, ...(slutt ? { til: slutt } : {}), ...(forste.tid ? { tid: forste.tid } : {}), ...(forste.merknad ? { merknad: forste.merknad } : {}) };
 }
 

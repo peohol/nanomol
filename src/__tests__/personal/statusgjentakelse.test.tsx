@@ -726,6 +726,17 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(screen.queryByRole('button', { name: 'Fjern unntak' })).toBeNull()
   })
 
+  it('A-PER-01: en vakt på en dag i perioden erstattes ikke av «Fjern unntak»; linjen sier hvorfor', async () => {
+    const neste = addDays(TUE, 2)
+    api.serier = [periodeserie(TUE, addDays(TUE, 5))]
+    vis(med({ personId: 'f1', date: neste, statusId: S.duty1 }), { dag: neste })
+    await screen.findByText(/Unntak fra perioden .*Dagen har Vakt 1\./)
+    expect(screen.queryByRole('button', { name: 'Fjern unntak' })).toBeNull()
+    cleanup()
+    vis(med({ personId: 'f1', date: neste, statusId: S.homeOffice }), { dag: neste })
+    expect(await screen.findByRole('button', { name: 'Fjern unntak' })).toBeTruthy()
+  })
+
   it('A-PER-01: Borte hver dag blir en periode med beskjed; Ferie uten slutt og hverdager uten fridagsregelen forblir gjentakelser', async () => {
     const valgt = async (status: string, tekst: RegExp) => {
       vis(med({ personId: 'f1', date: TUE, statusId: status }))

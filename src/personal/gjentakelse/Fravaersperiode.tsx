@@ -15,6 +15,7 @@ import { setning } from '@delt/personal/forlop'
 import { periodefeil, periodeart, periodetekst, iPerioden, somPeriode } from '@delt/personal/fravaersperioder'
 import { GROUP_IDS } from '@delt/personal/catalog'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
+import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
@@ -175,6 +176,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         {info?.unntak ? (
           <Unntak
             tekst={periodetekst(info.periode, info.navn, today)}
+            // En vakt, en fremhevet oppgave eller en låst registrering erstattes ikke av perioden her (#843).
+            hindring={r.entry && (r.entry.locked || !kanGjentas(rules, r.entry.statusId)) ? `Dagen har ${statusnavn(r.entry.statusId)}${r.entry.locked ? ' (låst)' : ''}.` : null}
             onFjern={() => settMelding(handlinger!.fjernUnntak(info, personId, dag))}
             disabled={sr.opptatt}
           />
@@ -217,14 +220,20 @@ function TilStede({ onClick }: { onClick: () => void }) {
   )
 }
 
-function Unntak({ tekst, onFjern, disabled }: { tekst: string; onFjern: () => void; disabled?: boolean }) {
+/** Linjen om unntaket: «Fjern unntak», eller hvorfor dagen ikke kan få perioden igjen her. */
+function Unntak({ tekst, hindring, onFjern, disabled }: { tekst: string; hindring: string | null; onFjern: () => void; disabled?: boolean }) {
   return (
     <p className="periode__unntak">
       <KIkon navn="kalender" />
-      <span>Unntak fra perioden {setning(tekst)}</span>
-      <Knapp variant="subtle" onClick={onFjern} disabled={disabled}>
-        Fjern unntak
-      </Knapp>
+      <span>
+        Unntak fra perioden {setning(tekst)}
+        {hindring ? ` ${hindring}` : null}
+      </span>
+      {hindring ? null : (
+        <Knapp variant="subtle" onClick={onFjern} disabled={disabled}>
+          Fjern unntak
+        </Knapp>
+      )}
     </p>
   )
 }

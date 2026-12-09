@@ -395,31 +395,52 @@ export function cellehint(info: Celleinfo, kompakt: boolean, person?: Person, da
  * sticky`). Måles når rammen ruller eller endrer størrelse.
  */
 export function usePilleslutter(ramme: React.RefObject<HTMLElement | null>) {
+  // Lytterne registreres for rammen som står (på nytt bare når den byttes), og målingen samles til én per bilde.
+  const lytter = useRef<{ el: HTMLElement; planlegg: () => void; stopp: () => void } | null>(null)
   useLayoutEffect(() => {
     const r = ramme.current
-    if (!r) return
-    let ramme_ = 0
-    const mal = () => {
-      ramme_ = 0
-      const hoyre = r.getBoundingClientRect().right
-      for (const el of r.querySelectorAll<HTMLElement>('.pille__merke')) {
-        const utenfor = el.dataset.videre !== undefined || el.getBoundingClientRect().right > hoyre + 1
-        if (utenfor !== (el.dataset.utenfor !== undefined)) el.toggleAttribute('data-utenfor', utenfor)
-      }
+    if (lytter.current?.el !== r) {
+      lytter.current?.stopp()
+      lytter.current = r ? lyttPaa(r) : null
     }
-    const planlegg = () => {
-      if (!ramme_) ramme_ = requestAnimationFrame(mal)
+    lytter.current?.planlegg()
+  })
+  useLayoutEffect(
+    () => () => {
+      lytter.current?.stopp()
+      lytter.current = null
+    },
+    [],
+  )
+}
+
+/** Slutten ved kanten: merkene som går forbi rammens høyre kant eller fortsetter etter det viste (`usePilleslutter`). */
+function lyttPaa(r: HTMLElement) {
+  let bilde = 0
+  const mal = () => {
+    bilde = 0
+    const hoyre = r.getBoundingClientRect().right
+    for (const el of r.querySelectorAll<HTMLElement>('.pille__merke')) {
+      const utenfor = el.dataset.videre !== undefined || el.getBoundingClientRect().right > hoyre + 1
+      if (utenfor !== (el.dataset.utenfor !== undefined)) el.toggleAttribute('data-utenfor', utenfor)
     }
-    mal()
-    r.addEventListener('scroll', planlegg, { passive: true })
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(planlegg)
-    ro?.observe(r)
-    return () => {
+  }
+  const planlegg = () => {
+    if (!bilde) bilde = requestAnimationFrame(mal)
+  }
+  mal()
+  r.addEventListener('scroll', planlegg, { passive: true })
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(planlegg)
+  ro?.observe(r)
+  return {
+    el: r,
+    planlegg,
+    stopp: () => {
       r.removeEventListener('scroll', planlegg)
       ro?.disconnect()
-      if (ramme_) cancelAnimationFrame(ramme_)
-    }
-  })
+      if (bilde) cancelAnimationFrame(bilde)
+    },
+  }
 }
 
 // --- Rammen ------------------------------------------------------------------------------------

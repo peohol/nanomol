@@ -142,6 +142,10 @@ describe('periodene', () => {
     expect(somPeriode({ deler: [del('2026-12-10', { status: S.homeOffice })] }, rules)).toBeNull()
     // Daglig med regelens egen sluttdato.
     expect(somPeriode({ deler: [del('2026-12-10', { regel: daglig({ slutt: { type: 'dato', dato: '2026-12-12' } }) })] }, rules)?.til).toBe('2026-12-12')
+    // Uten slutt: Borte er en periode på ubestemt tid, Ferie og Ønske om fri forblir vanlige gjentakelser (som `periodeFraRegel`).
+    expect(somPeriode({ deler: [del('2026-12-10', { status: S.away })] }, rules)).toEqual({ status: S.away, fra: '2026-12-10' })
+    expect(somPeriode({ deler: [del('2026-12-10')] }, rules)).toBeNull()
+    expect(somPeriode({ deler: [del('2026-12-10', { status: S.wishOff })] }, rules)).toBeNull()
   })
 
   it('valideringen: fra i dag, til-dato for Ferie, ikke før fra-datoen eller i dag', () => {

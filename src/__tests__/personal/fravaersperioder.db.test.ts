@@ -222,4 +222,33 @@ describe('forløpene', () => {
     const g = (await forlop(addDays(tirs, 1), addDays(tirs, 1))).filter((x) => x.medarbeider === jonas)
     expect(g).toEqual([{ medarbeider: jonas, status: S_ID.homeOffice, fra: tirs, til: addDays(tirs, 2) }])
   })
+
+  it('gir periodens egen slutt når den går forbi dagen seriene er skrevet til', async () => {
+    const maja = id('Maja Holte')
+    const start = addDays(iDag, 300)
+    const slutt = addDays(iDag, 420)
+    await lagre(maja, [{ fra: start, anker: start, til: slutt, status: S_ID.vacation, regel: PERIODEREGEL }])
+    const f = (await forlop(addDays(start, 5), addDays(start, 5))).filter((x) => x.medarbeider === maja)
+    expect(f).toEqual([{ medarbeider: maja, status: S_ID.vacation, fra: start, til: slutt }])
+  })
+})
+
+describe('«Fjern unntak»', () => {
+  it('knytter en dato som ble valgt bort ved lagringen, til perioden igjen når den har periodens innhold', async () => {
+    const live = id('Live Rønning')
+    const man = mandag(84)
+    const onsdag = addDays(man, 2)
+    await sett(live, onsdag, S_ID.homeOffice)
+    const s = await lagre(live, [{ fra: man, anker: man, til: addDays(man, 4), status: S_ID.vacation, regel: PERIODEREGEL }], [onsdag])
+    const unntak = async () => (await serier(live))[0]! as Serie & { unntak: { dato: string; art: string }[] }
+    expect((await unntak()).unntak).toEqual([expect.objectContaining({ dato: onsdag, art: 'utelatt' })])
+    // Med en annen status enn perioden avvises det fortsatt.
+    let rad = (await rader(live, onsdag, onsdag)).get(onsdag)!
+    expect(await p.feilkode('adminB', 'select public.personal_gjenopprett_serieforekomst($1, $2, $3, $4)', [p.S, s.id, onsdag, rad.revisjon])).toBe('22023')
+    await sett(live, onsdag, S_ID.vacation, { revisjon: rad.revisjon })
+    rad = (await rader(live, onsdag, onsdag)).get(onsdag)!
+    await p.kall('adminB', 'select public.personal_gjenopprett_serieforekomst($1, $2, $3, $4)', [p.S, s.id, onsdag, rad.revisjon])
+    expect((await rader(live, onsdag, onsdag)).get(onsdag)!.serie).toBe(s.id)
+    expect((await unntak()).unntak).toEqual([])
+  })
 })

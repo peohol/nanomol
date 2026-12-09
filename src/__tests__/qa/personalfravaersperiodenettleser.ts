@@ -71,6 +71,12 @@ async function apneBoble(side: Side, navn: string, dag: string) {
   await celle(side, navn, dag).click()
   await innen(5_000, 'statusboblen', () => boble(side).isVisible())
 }
+/** Begge merkene i bryteren «Denne dagen | Periode» står på én linje, hele (ikke klippet eller brutt). */
+async function bryterenLesbar(side: Side) {
+  const merker = boble(side).locator('.statusvalg__hode .trinnbryter__valg')
+  const maal: { h: number; sw: number; cw: number }[] = await merker.evaluateAll((els: HTMLElement[]) => els.map((el) => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth })))
+  krev(maal.length === 2 && maal.every((m) => m.sw <= m.cw + 1 && m.h < 40), `bryteren: ${JSON.stringify(maal)}`)
+}
 const tilPeriode = (side: Side) => boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Fravær', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Periode' }).click()
 const periodegruppe = (side: Side) => boble(side).getByRole('group', { name: 'Periode' })
 const meldinger = (side: Side): Promise<string[]> => side.locator('.kmelding').allInnerTexts()
@@ -105,6 +111,7 @@ try {
   await gpunkt('P1 ny periode: Ferie fra i dag til en dato, og Borte fra neste mandag på ubestemt tid', async () => {
     await tilVisning(admin, 'd', I_DAG)
     await apneBoble(admin, NAVN.jonas, I_DAG)
+    await bryterenLesbar(admin)
     await tilPeriode(admin)
     await boble(admin).getByRole('button', { name: 'Ferie', exact: true }).click()
     await periodegruppe(admin).getByLabel('Til og med').fill(FERIESLUTT)
@@ -276,6 +283,7 @@ try {
       await celle(mobil, NAVN.jonas, I_DAG).click()
     })
     await innen(10_000, 'periodevalgene', () => boble(mobil).getByRole('group', { name: 'Periode' }).isVisible())
+    await bryterenLesbar(mobil)
     await bilde(mobil, 'p9-mobil-boble')
     krev((await mobil.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'siden ruller sidelengs')
     gjeldende = admin

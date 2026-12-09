@@ -973,17 +973,20 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
       }
       // Angre og gjør om – og «Fjern unntak» i en fraværsperiode (`knytt`) – gir en forekomst av en gjentakelse
       // («Bare denne») tilbake til serien, uttrykkelig og med revisjonen cellen nettopp fikk; en vanlig endring
-      // gjør det aldri. Lykkes det ikke (serien er
-      // endret imens), står cellen som vanlig registrering.
+      // gjør det aldri. Med `knytt` gjelder det også en celle som alt hadde seriens innhold (ingen endring å
+      // lagre), med revisjonen den har. Lykkes det ikke (serien er endret imens), står cellen som vanlig
+      // registrering: stille ved angre, med beskjed ved «Fjern unntak».
       if (v.slag.type !== 'ny' || v.slag.knytt) {
-        const serieFor = new Map([...v.mal].flatMap(([k, e]) => (e?.series ? [[k, e.series] as const] : [])))
-        for (const c of lagrede) {
-          const serie = serieFor.get(cellKey(c.personId, c.date))
-          if (!serie || !c.oppforing || c.oppforing.entry.series) continue
+        const lagret = new Map(lagrede.map((c) => [cellKey(c.personId, c.date), c.oppforing] as const))
+        for (const [k, e] of v.mal) {
+          const o = lagret.has(k) ? lagret.get(k) : v.slag.type === 'ny' ? { entry: for_.get(k), versjon: b0.versjoner.get(k) } : undefined
+          if (!e?.series || !o?.entry || o.entry.series || !o.versjon) continue
           try {
-            leggCeller(await gjenopprettForekomst(fagmiljo, serie, c.date, c.oppforing.versjon.revisjon))
-          } catch {
-            // Står som vanlig registrering.
+            leggCeller(await gjenopprettForekomst(fagmiljo, e.series, e.date, o.versjon.revisjon))
+            // Revisjonen cellen fikk, er den neste endringen fra denne fanen bundet til.
+            endret.add(k)
+          } catch (feil) {
+            if (v.slag.type === 'ny') v.varsel = { tekst: `Dagen kunne ikke knyttes til perioden igjen: ${(feil as Error).message}`, tone: 'error' }
           }
         }
       }
