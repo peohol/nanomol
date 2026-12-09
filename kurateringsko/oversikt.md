@@ -1,8 +1,8 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T05:55:55.731Z. Stoffene sist lest fra databasen 2026-12-09T01:21:52.525Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T06:11:48.302Z. Stoffene sist lest fra databasen 2026-12-09T01:21:52.525Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 73 · Publisert: 42 · Blokkert: 3 · Utenfor køen: 1
+Klar: 73 · Publisert: 43 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
@@ -14,7 +14,6 @@ Ingen kurateringer venter.
 
 ## Blokkert
 
-- **karvedilol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 

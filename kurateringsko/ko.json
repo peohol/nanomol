@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T05:55:55.731Z",
+  "oppdatert_kl": "2026-12-09T06:11:48.302Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "teller": 131,
   "stoffer": {
@@ -4539,7 +4539,7 @@
     "karvedilol": {
       "stoff": "karvedilol",
       "navn": "Karvedilol",
-      "status": "blokkert",
+      "status": "publisert",
       "modus": null,
       "prioritet": {
         "poeng": 0,
@@ -4559,14 +4559,7 @@
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-09T05:55:55.731Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": {
         "kl": "2026-12-09T05:05:50.356107+00:00",
         "modus": "de_novo",
@@ -4641,6 +4634,12 @@
           "hendelse": "publisert",
           "oppgave": "karvedilol-0130",
           "melding": "Kurateringsgrenen er publisert (revisjon 18)."
+        },
+        {
+          "kl": "2026-12-09T06:11:48.302Z",
+          "hendelse": "tilbakestilt",
+          "okt": "kurateringsko/okt/20261209-052524",
+          "melding": "Oppfolgingsgrenen er publisert; ingen gren er aktiv, saa sperren annen_gren er foreldet"
         }
       ],
       "appgren": null
@@ -10791,27 +10790,28 @@
     },
     "kurateringsko/okt/20261209-052524": {
       "ider": [
+        "tilbakestill-3",
         "fullfort-1",
         "reserver-1",
         "tilbakestill-2",
         "tilbakestill-1"
       ],
       "siste": {
-        "id": "fullfort-1",
-        "sha256": "b1d5d99cbfb93826de694f8d34b542238b7b1c8f2b074705a14b57ee127a5230",
+        "id": "tilbakestill-3",
+        "sha256": "587400070dd6317fbe10b61db4ee5fbd435ff740fdec8d16dc7c963654465d27",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-1",
-          "foresporsel_sha256": "b1d5d99cbfb93826de694f8d34b542238b7b1c8f2b074705a14b57ee127a5230",
-          "handling": "fullfort",
+          "foresporsel_id": "tilbakestill-3",
+          "foresporsel_sha256": "587400070dd6317fbe10b61db4ee5fbd435ff740fdec8d16dc7c963654465d27",
+          "handling": "tilbakestill",
           "utfall": "ok",
-          "melding": "labetalol er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-09T05:34:08.602Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48236959137"
+          "melding": "karvedilol er tilbakestilt.",
+          "behandlet_kl": "2026-12-09T06:11:48.302Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48241774911"
         }
       },
       "besvart_commit": "5b77e7d78bf4b8ff4911a3fd69419d7e4823397a",
-      "sist_brukt_kl": "2026-12-09T05:34:08.602Z"
+      "sist_brukt_kl": "2026-12-09T06:11:48.302Z"
     }
   }
 }
