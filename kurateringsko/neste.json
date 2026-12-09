@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-09T06:11:48.302Z",
+  "oppdatert_kl": "2026-12-09T06:30:10.971Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "antall": {
     "klar": 73,
@@ -7,8 +7,8 @@
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 43,
-    "blokkert": 2,
+    "publisert": 42,
+    "blokkert": 3,
     "utenfor": 1
   },
   "aktive": [],
@@ -146,12 +146,23 @@
   "til_gjennomgang": [],
   "blokkert": [
     {
+      "stoff": "labetalol",
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
+          "kl": "2026-12-09T06:30:10.971Z",
+          "kilde": "system"
+        }
+      ]
+    },
+    {
       "stoff": "metamfetamin",
       "blokkeringer": [
         {
           "kode": "uten_fagside",
           "grunn": "Stoffet har ingen publisert fagside å kuratere.",
-          "kl": "2026-10-14T04:50:43.758Z",
+          "kl": "2026-12-09T06:30:10.971Z",
           "kilde": "system"
         }
       ]
