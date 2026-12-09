@@ -255,8 +255,9 @@ kjøringen uten at passordet skrives inn.
   fokuset tilbake, at underdialogen lukkes for seg uten å miste det
   ulagrede, den samme dialogen fra statusenes «Gjenta …», større skrift, og
   smal skjerm med berøring i mørkt og lyst tema, og en passert aktivitet
-  med lang beskrivelse som eieren (fra «Administrer», utenfor målgruppen) og
-  leseren (fra kalenderen) bare får lese, med hele teksten. Samme Sandkasse, «Vis som»
+  med lang beskrivelse som eieren (utenfor målgruppen) legger inn på en dato
+  som har passert og endrer fra «Administrer», og som leseren (fra
+  kalenderen) bare får lese, med hele teksten (§13). Samme Sandkasse, «Vis som»
   Alma og opprydding som over; statusen prøven setter, fjernes igjen.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalvisningsdetaljer.ts` er

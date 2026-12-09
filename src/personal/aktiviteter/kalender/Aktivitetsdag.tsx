@@ -2,7 +2,8 @@
  * Aktivitetene for én dag i en celle i uka, måneden eller helåret (§10.4):
  * piller, kategoriindikator eller totalantall etter plassen
  * (`komprimering.ts`), den felles boblen ved peker og fokus, og «+» for en
- * ny aktivitet på lovlige datoer, også når dagen har aktiviteter.
+ * ny aktivitet i uka og helåret, også når dagen har aktiviteter og på en
+ * tidligere dato (§13). I måneden står «+» på datolinjen (`NyAktivitet`).
  *
  * Cellen måles (bredden i rem) så formen følger både skjermen og
  * skriftstørrelsen; helåret har alltid totalantallet og måles ikke.
@@ -61,18 +62,19 @@ export function usePlass(): [(el: HTMLElement | null) => void, number | undefine
 // --- Cellen --------------------------------------------------------------------------------
 
 /**
- * «+» for en ny aktivitet på dagen, fra i dag, med aktivitetsikonet, så den
- * skilles fra «+» for en status i måneden. `liten`: ved siden av dagens
- * aktiviteter; ellers fyller den den tomme cellen. Uten `tabbar` (helåret, med
- * hundrevis av dager) nås den med peker og trykk, og dagslista har knappen.
+ * «+» for en ny aktivitet på dagen, med aktivitetsikonet, så den skilles fra
+ * «+» for en status. `liten`: ved siden av dagens aktiviteter; ellers fyller
+ * den den tomme cellen. Uten `tabbar` (helåret, med hundrevis av dager) nås
+ * den med peker og trykk, og dagslista har knappen. `className` gir knappen
+ * andre klasser, som på månedens datolinje ved siden av statusens «+».
  */
-export function NyAktivitet({ dag, liten, tabbar = true }: { dag: IsoDate; liten?: boolean; tabbar?: boolean }) {
+export function NyAktivitet({ dag, liten, tabbar = true, className }: { dag: IsoDate; liten?: boolean; tabbar?: boolean; className?: string }) {
   const flate = useAktivitetsflate()
-  if (!flate || dag < flate.iDag) return null
+  if (!flate) return null
   return (
     <button
       type="button"
-      className={`kalakt__ny${liten ? ' kalakt__ny--liten' : ''}`}
+      className={className ?? `kalakt__ny${liten ? ' kalakt__ny--liten' : ''}`}
       tabIndex={tabbar ? undefined : -1}
       data-hint={`Ny aktivitet ${dato.langAar(dag)}`}
       aria-label={`Ny aktivitet, ${dato.langAar(dag)}`}
@@ -89,7 +91,7 @@ export function NyAktivitet({ dag, liten, tabbar = true }: { dag: IsoDate; liten
   )
 }
 
-/** Aktivitetene på dagen i cellen, eller «+» alene i en tom dag. */
+/** Aktivitetene på dagen i cellen, eller «+» alene i en tom dag i uka og helåret. */
 export function Aktivitetsdag({ dag, form }: { dag: IsoDate; form: Celleform }) {
   const flate = useAktivitetsflate()
   const [ref, plass] = usePlass()
@@ -97,9 +99,9 @@ export function Aktivitetsdag({ dag, form }: { dag: IsoDate; form: Celleform }) 
   const liste = flate.paDag(dag)
   const ar = form === 'ar'
   const vis = aktivitetsform(liste, plass, ar)
-  if (vis.slag === 'tom') return <NyAktivitet dag={dag} tabbar={!ar} liten={form === 'maned'} />
+  if (vis.slag === 'tom') return form === 'maned' ? null : <NyAktivitet dag={dag} tabbar={!ar} />
   const visDag = () => flate.visDag(dag)
-  // «+» står i samme flyt som aktivitetene: ved siden av når det er plass, ellers på linjen under.
+  // I uka står «+» i samme flyt som aktivitetene: ved siden av når det er plass, ellers på linjen under.
   return (
     <div className={`kalakt__celle kalakt__celle--${form}`} ref={ar ? undefined : ref}>
       <div className="kalakt__innhold" {...bobleattributter(dag, liste)}>
@@ -111,7 +113,7 @@ export function Aktivitetsdag({ dag, form }: { dag: IsoDate; form: Celleform }) 
           <Totalindikator dag={dag} antall={vis.antall} form={form} onApne={visDag} />
         )}
       </div>
-      {ar ? null : <NyAktivitet dag={dag} liten />}
+      {form === 'uke' ? <NyAktivitet dag={dag} liten /> : null}
     </div>
   )
 }

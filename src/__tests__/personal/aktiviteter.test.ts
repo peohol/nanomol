@@ -199,12 +199,11 @@ describe('kontrollene', () => {
     }
   })
 
-  it('avviser ugyldige aktiviteter og en start før i dag med 22023, og lagrer ingenting', async () => {
+  it('avviser ugyldige aktiviteter med 22023, og lagrer ingenting', async () => {
     const for_ = (await serier(k.Ada, addDays(iDag, -400), addDays(iDag, 0))).serier.length
     for (const a of [
       aktivitet({ tittel: '' }),
       aktivitet({ beskrivelse: '010190 12345' }),
-      aktivitet({ start: addDays(iDag, -1) }),
       aktivitet({ malgruppe: { type: 'personer', personer: [m.Rita!] } }),
       aktivitet({ malgruppe: { type: 'stillinger', stillinger: ['00000000-0000-4000-8000-000000000001'] } }),
     ]) {
@@ -360,8 +359,10 @@ describe('seriene (§9.3)', () => {
       [addDays(start, 28), 'Kurs (nytt rom)'],
     ])
     expect(new Set(liste.map((f) => f.id)).size).toBe(5)
-    // En dato før i dag avvises.
+    // «Hele serien» gjelder fra i dag: en ny dato før i dag avvises (§13).
     expect((await endreFeil(k.Ola, etter[1]!, 'hele', null, aktivitet({ start: addDays(iDag, -1), regel: s.regel })))?.code).toBe('22023')
+    // «Denne og alle fremtidige» kan ikke begynne før delen den erstatter.
+    expect((await endreFeil(k.Ola, etter[1]!, 'fremtidige', tredje, aktivitet({ start: addDays(tredje, -1), regel: s.regel })))?.code).toBe('22023')
   })
 
   it('lar «denne og alle fremtidige» fra et eldre segment gjelde de senere, med fasen, antallet og unntakene', async () => {
@@ -458,8 +459,8 @@ describe('seriene (§9.3)', () => {
     const liste = await mine(k.Ola, start, addDays(iDag, 7))
     expect(liste.filter((f) => f.tittel === 'Gammel serie').map((f) => f.dato)).toEqual([start, addDays(start, 7)])
     expect(liste.filter((f) => f.tittel === 'Ny serie').map((f) => f.dato)).toEqual([iDag, addDays(iDag, 7)])
-    // Den tidligere delen kan ikke endres.
-    expect((await endreFeil(k.Ola, etter[0]!, 'bare_denne', start, aktivitet({ start })))?.code).toBe('22023')
+    // «Hele serien» velges ikke fra en tidligere forekomst (§13).
+    expect((await endreFeil(k.Ola, etter[0]!, 'hele', start, aktivitet({ tittel: 'Ny serie', start, regel: s.regel })))?.code).toBe('22023')
     // «Hele serien» fra den tidligere delen sletter hele roten fra i dag, og den gamle står.
     expect(await slett(k.Ola, etter[0]!, 'hele', null)).toHaveLength(1)
     expect((await mine(k.Ola, start, addDays(iDag, 30))).filter((f) => f.tittel.endsWith('serie')).map((f) => f.dato)).toEqual([start, addDays(start, 7)])
@@ -635,13 +636,49 @@ describe('flyttede forekomster følger den faktiske datoen (§9.3)', () => {
     s = (await endre(k.Ola, s, 'bare_denne', addDays(iDag, -7), aktivitet({ tittel: 'Utsatt igjen', start: addDays(iDag, 3) })))[0]!
     const f = (await mine(k.Ola, start, addDays(iDag, 7))).find((x) => x.tittel === 'Utsatt igjen')!
     expect([f.id, f.dato]).toEqual([`${s!.rot}:${addDays(iDag, -7)}`, addDays(iDag, 3)])
-    // Ikke til en dato før i dag, og ikke en forekomst som faktisk er før i dag.
-    expect((await endreFeil(k.Ola, s!, 'bare_denne', addDays(iDag, -7), aktivitet({ start: addDays(iDag, -1) })))?.code).toBe('22023')
-    expect((await endreFeil(k.Ola, s!, 'bare_denne', start, aktivitet({ start: addDays(iDag, 4) })))?.code).toBe('22023')
+    // Også til en dato før i dag, og en forekomst som faktisk er før i dag (§13).
+    s = (await endre(k.Ola, s!, 'bare_denne', addDays(iDag, -7), aktivitet({ tittel: 'Utsatt til i går', start: addDays(iDag, -1) })))[0]!
+    s = (await endre(k.Ola, s!, 'bare_denne', start, aktivitet({ tittel: 'Første rettet', start })))[0]!
+    expect((await mine(k.Ola, start, addDays(iDag, 7))).filter((x) => x.id.startsWith(s!.rot)).map((x) => [x.dato, x.tittel])).toEqual([
+      [start, 'Første rettet'],
+      [addDays(iDag, -1), 'Utsatt til i går'],
+      [iDag, 'Utsatt'],
+      [addDays(iDag, 7), 'Utsatt'],
+    ])
     s = (await slett(k.Ola, s!, 'bare_denne', addDays(iDag, -7)))[0]!
-    expect(datoer(await mine(k.Ola, start, addDays(iDag, 7)), 'Utsatt igjen')).toEqual([])
-    // Den kan ikke følge serien igjen: den opprinnelige datoen er passert.
-    expect(await p.feilkode(k.Ola, 'select public.personal_gjenopprett_aktivitet($1, $2, $3, $4)', [Q, s!.id, s!.revisjon, addDays(iDag, -7)])).toBe('22023')
+    expect(datoer(await mine(k.Ola, start, addDays(iDag, 7)), 'Utsatt til i går')).toEqual([])
+    // Den kan følge serien igjen, også når den opprinnelige datoen er passert.
+    s = (await p.kall<Svar>(k.Ola, 'select public.personal_gjenopprett_aktivitet($1, $2, $3, $4)', [Q, s!.id, s!.revisjon, addDays(iDag, -7)])).serier[0]!
+    expect(datoer(await mine(k.Ola, start, addDays(iDag, 7)), 'Utsatt')).toEqual([addDays(iDag, -7), iDag, addDays(iDag, 7)])
+    // En kollega som ikke eier serien, endrer den heller ikke bakover i tid.
+    expect((await endreFeil(k.Kari, s!, 'bare_denne', start, aktivitet({ start })))?.code).toBe('42501')
+  })
+
+  it('legger inn, endrer og sletter aktiviteter før i dag, og «denne og alle fremtidige» fra en tidligere dato (§13)', async () => {
+    // En enkelt aktivitet i forrige uke, av en kollega.
+    const forrige = addDays(iDag, -6)
+    const en = await opprett(k.Kari, aktivitet({ tittel: 'Kurs i forrige uke', start: forrige, fra: null, til: null }))
+    expect(datoer(await mine(k.Ola, addDays(iDag, -10), iDag), 'Kurs i forrige uke')).toEqual([forrige])
+    const flyttet = (await endre(k.Kari, en, 'hele', null, aktivitet({ tittel: 'Kurs i forrige uke', start: addDays(forrige, -1), fra: null, til: null })))[0]!
+    expect(datoer(await mine(k.Ola, addDays(iDag, -10), iDag), 'Kurs i forrige uke')).toEqual([addDays(forrige, -1)])
+    expect(await slett(k.Kari, flyttet, 'hele', null)).toEqual([])
+    expect(datoer(await mine(k.Ola, addDays(iDag, -10), iDag), 'Kurs i forrige uke')).toEqual([])
+
+    // En ukentlig serie som begynte for tre uker siden: «denne og alle fremtidige» fra to uker siden deler den der.
+    const start = addDays(iDag, -21)
+    const s = await tidligereSerie(k.Kari, start, { frekvens: 'dag', intervall: 7, slutt: { type: 'aldri' } }, { tittel: 'Bakovermøte' })
+    const fra = addDays(iDag, -14)
+    const etter = await endre(k.Kari, s, 'fremtidige', fra, aktivitet({ tittel: 'Bakovermøte (nytt rom)', start: fra, fra: null, til: null, regel: s.regel as never }))
+    expect(etter.map((x) => [x.tittel, x.slutt, x.gyldig_fra])).toEqual([
+      ['Bakovermøte', addDays(fra, -1), null],
+      ['Bakovermøte (nytt rom)', null, fra],
+    ])
+    const liste = await mine(k.Kari, start, addDays(iDag, 7))
+    expect(datoer(liste, 'Bakovermøte')).toEqual([start])
+    expect(datoer(liste, 'Bakovermøte (nytt rom)')).toEqual([fra, addDays(fra, 7), iDag, addDays(iDag, 7)])
+    // Sletting fra en tidligere dato tar den og alle etter.
+    await slett(k.Kari, etter[1]!, 'fremtidige', addDays(fra, 7))
+    expect((await mine(k.Kari, start, addDays(iDag, 7))).filter((f) => f.id.startsWith(s.rot)).map((f) => f.dato)).toEqual([start, fra])
   })
 
   it('endrer teksten fra en senere del med en annen takt: hver del beholder sin', async () => {
@@ -766,7 +803,7 @@ describe('angre og gjør om (§9.3)', () => {
     expect(await angreKode(k.Kari, gjort.logg)).toBe('PT409')
   })
 
-  it('angrer en ny aktivitet, men ikke en endring fra en dato som er passert', async () => {
+  it('angrer en ny aktivitet, og en endring fra en dato som er passert (§13)', async () => {
     const ny = await opprettSvar(k.Ola, aktivitet({ tittel: 'Angre ny', start: addDays(iDag, 4) }))
     await angre(k.Ola, ny.logg)
     expect((await mine(k.Ola)).some((f) => f.tittel === 'Angre ny')).toBe(false)
@@ -776,7 +813,8 @@ describe('angre og gjør om (§9.3)', () => {
       await tx.query('set local session_replication_role = replica')
       await tx.query('update personal.aktivitetslogg set dato = $2 where id = $1', [gammel.logg, addDays(iDag, -1)])
     })
-    expect(await angreKode(k.Ola, gammel.logg)).toBe('22023')
+    await angre(k.Ola, gammel.logg)
+    expect((await mine(k.Ola)).some((f) => f.tittel === 'Angre gammel')).toBe(false)
   })
 
   it('angrer og gjør om flere steg etter hverandre, hvert bare når radene det rørte, er slik det etterlot dem', async () => {

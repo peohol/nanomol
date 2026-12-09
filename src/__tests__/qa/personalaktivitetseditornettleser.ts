@@ -22,10 +22,11 @@
  * - E7 smal skjerm med berøring og mørkt tema: ingen sidelengs rulling,
  *   pillene minst 44 px, navnene på valgene for kategori og målgruppe står
  *   synlige innenfor valget (ikonene viker først, #793), og dialogen;
- * - E8 en passert aktivitet med lang beskrivelse, for Jonas alene: eieren
- *   («som» Alma, utenfor målgruppen) åpner den fra «Administrer» og Jonas fra
- *   kalenderen, og begge får den rene lesevisningen med hele teksten, uten
- *   felt, Lagre, Slett eller overføring.
+ * - E8 en passert aktivitet med lang beskrivelse, for Jonas alene (§13):
+ *   eieren («som» Alma, utenfor målgruppen) legger den inn på en dato som
+ *   har passert, åpner den fra «Administrer» i redigeringen og endrer den;
+ *   Jonas åpner den fra kalenderen og får den rene lesevisningen med hele
+ *   teksten, uten felt, Lagre, Slett eller overføring.
  *
  * Aktivitetene kontrollen lager (titler som begynner med «QA »), og loggen
  * for dem, fjernes før og etter. Statusen i E5 lagres ikke.
@@ -303,7 +304,7 @@ try {
     }
   })
 
-  await gpunkt('E8 passert aktivitet med lang beskrivelse: lesevisningen for eieren fra «Administrer» og for leseren i kalenderen', async () => {
+  await gpunkt('E8 passert aktivitet med lang beskrivelse: eieren legger inn og endrer den bakover i tid, leseren i kalenderen får lesevisningen', async () => {
     const TITTEL = 'QA Historisk'
     const FOR = addDays(I_DAG, -3)
     const tekst = Array.from({ length: 14 }, (_, i) => `Linje ${i + 1}: syntetisk tekst for en passert aktivitet som skal stå i sin helhet i lesevisningen.`).join('\n')
@@ -311,13 +312,13 @@ try {
     const d = await nyEditor(admin)
     await d.getByLabel('Tittel').fill(TITTEL)
     await d.getByLabel(/Beskrivelse/).fill(tekst)
-    await d.getByLabel('Dato', { exact: true }).fill(ONS)
+    // En dato som har passert (§13).
+    await d.getByLabel('Dato', { exact: true }).fill(FOR)
     await velgPersoner(d)
     await d.getByRole('checkbox', { name: JONAS }).click({ position: { x: 12, y: 12 } })
     await d.getByRole('button', { name: 'Lagre' }).click()
     await innen(10_000, 'lagret', async () => (await d.count()) === 0)
-    // Aktiviteten flyttes til forrige uke i databasen: den er da historikk.
-    sql(`update personal.aktivitetsserier set start = '${FOR}' where fagmiljo_id = '${sandkasse}' and tittel = '${TITTEL}'`)
+    krev(lokalSql(s, `select start from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${TITTEL}'`).trim() === FOR, 'aktiviteten er ikke lagret på datoen som har passert')
 
     /** Krever den rene lesevisningen med hele teksten. */
     const krevLesevisning = async (side: Side, hvem: string) => {
@@ -342,11 +343,16 @@ try {
     await admin.getByLabel('Fra', { exact: true }).fill(FOR)
     const rad = admin.locator('.aktivitetsserie', { hasText: TITTEL })
     await innen(10_000, 'raden', () => rad.isVisible())
-    await rad.getByRole('button', { name: 'Vis', exact: true }).click()
-    const eier = await krevLesevisning(admin, 'eieren')
-    krev((await eier.getByText(/står som historikk/).count()) === 1, 'eieren: merknaden om historikk mangler')
+    await rad.getByRole('button', { name: 'Endre', exact: true }).click()
+    const eier = dialog(admin, 'Endre aktivitet')
+    await innen(10_000, 'redigeringen for eieren', () => eier.isVisible())
+    krev((await eier.getByLabel('Tittel').inputValue()) === TITTEL, 'eieren: tittelen står ikke i redigeringen')
+    krev(await eier.getByRole('button', { name: 'Slett' }).isVisible(), 'eieren: Slett mangler')
+    await eier.getByLabel('Tittel').fill(`${TITTEL} rettet`)
     await bilde(admin, 'e8-eier-historikk-pc')
-    await eier.getByRole('button', { name: 'Lukk', exact: true }).click()
+    await eier.getByRole('button', { name: 'Lagre' }).click()
+    await innen(10_000, 'endringen lagret', async () => (await eier.count()) === 0)
+    krev(lokalSql(s, `select count(*) from personal.aktivitetsserier where fagmiljo_id = '${sandkasse}' and tittel = '${TITTEL} rettet' and start = '${FOR}'`).trim() === '1', 'endringen er ikke lagret')
 
     // Leseren i målgruppen: fra dagen i kalenderen.
     await visSomKollega(admin, JONAS)
@@ -358,7 +364,7 @@ try {
     await bilde(admin, 'e8-leser-historikk-pc')
     await admin.keyboard.press('Escape')
     await visSomKollega(admin, ALMA)
-    return `${tekst.length} tegn hele for eieren og leseren`
+    return `lagt inn og endret ${FOR}; ${tekst.length} tegn hele for leseren`
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

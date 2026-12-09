@@ -174,15 +174,13 @@ export type Slipp =
 export const aktivitetsstart = (f: Pick<Aktivitetsforekomst, 'dato'>, dag: IsoDate, mal: IsoDate): IsoDate => addDays(f.dato, diffDays(dag, mal))
 
 /**
- * Et slipp av en aktivitet (#828): bare den som kan endre den, og aldri fra
- * eller til en dag før i dag (historikken endres ikke, §9.3). Det er én
- * forekomst som flyttes («Bare denne» i en serie), uten valg.
+ * Et slipp av en aktivitet (#828): bare den som kan endre den, også fra og
+ * til en dag før i dag (personal-aktiviteter.md §13). Det er én forekomst
+ * som flyttes («Bare denne» i en serie), uten valg.
  */
-export function vurderAktivitet(f: Pick<Aktivitetsforekomst, 'dato' | 'kan_endre' | 'tittel'> | null, dag: IsoDate, mal: IsoDate, iDag: IsoDate): Slipp {
+export function vurderAktivitet(f: Pick<Aktivitetsforekomst, 'dato' | 'kan_endre' | 'tittel'> | null, dag: IsoDate, mal: IsoDate): Slipp {
   if (!f?.kan_endre) return { type: 'nei', grunn: 'Bare den som eier aktiviteten, kan flytte den.' }
   if (mal === dag) return { type: 'samme' }
-  if (f.dato < iDag) return { type: 'nei', grunn: 'Aktiviteten er i gang eller passert og kan ikke flyttes.' }
-  if (aktivitetsstart(f, dag, mal) < iDag) return { type: 'nei', grunn: 'En aktivitet kan ikke flyttes til en dag som er passert.' }
   return { type: 'ok', valg: { kind: 'move', tekst: `Flytt ${f.tittel}`, under: [], mulig: true, ikon: 'flytt' } }
 }
 
