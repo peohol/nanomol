@@ -1,7 +1,7 @@
 /**
  * Kode som hentes først når den trengs: den kliniske appen bak
  * innloggingsporten, og sidene og vinduene i den som ikke vises når appen
- * åpnes (`docs/ytelse-synlig-innlasting.md`, P1).
+ * åpnes (`docs/ytelse-maling.md`, «Prinsipper»).
  *
  * Alt slikt hentes bak innloggingsveggen: byggeoppsettet gir hver pakke med
  * egen kode som ikke er ført opp som åpen, navnet til den beskyttede delen

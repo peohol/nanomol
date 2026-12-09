@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Versjonene av en fagside og kurateringsgrenene i appen (fase C i
- * `docs/kurateringsgrener-fremdrift.md`): adressene, sammenligningen av to
+ * Versjonene av en fagside og kurateringsgrenene i appen
+ * (`docs/kurateringsgrener.md`, «I appen» og «Gjenopprettingen»): adressene, sammenligningen av to
  * hele utgaver av siden, versjonssiden med gjenopprettingen, kurateringssiden
  * med vurderingen og publiseringen, og versjonslista i menyen på fagsiden.
  *

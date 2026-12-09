@@ -2,7 +2,7 @@
 /**
  * Koden som hentes når den trengs (`src/oppdatering/senere.ts`): sidene og
  * vinduene i appen, og appen selv bak porten, som hentes mens profilen slås
- * opp (`docs/ytelse-synlig-innlasting.md`, P1).
+ * opp (`docs/ytelse-maling.md`, «Prinsipper»).
  */
 import { Component, Suspense, type ReactNode } from 'react'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'

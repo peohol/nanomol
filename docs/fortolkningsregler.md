@@ -1,9 +1,8 @@
 # Fortolkningsregler i Supabase
 
 Leses når noe som har med konsentrasjonsreglene, kommentarene fortolkningen
-gir, «ring rekvirent» eller cut-off å gjøre skal endres. Planen og fremdriften
-står i `docs/stoffsider-og-redigering.md` (arbeidspakke 5); maskineriet med
-utkast, publisering og revisjoner i `docs/faginnhold.md`. Her står hvordan
+gir, «ring rekvirent» eller cut-off å gjøre skal endres. Maskineriet med
+utkast, publisering og revisjoner står i `docs/faginnhold.md`. Her står hvordan
 reglene faktisk er bygget.
 
 Regelsettene er de enkle konsentrasjonsreglene: én analyttkode, én målt

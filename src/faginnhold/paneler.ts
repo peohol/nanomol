@@ -1,8 +1,8 @@
 /**
  * Panelene på en stoffside og innholdet i dem.
  *
- * Siden er bygd av panelene i fast rekkefølge (`docs/ux-reimagination.md`,
- * del 8): identiteten, viktige data, og så seksjonene. Hvert panel har en form som
+ * Siden er bygd av panelene i fast rekkefølge (`docs/faginnhold.md`,
+ * «Fagsidene»): identiteten, viktige data, og så seksjonene. Hvert panel har en form som
  * avgjør hvilke innholdselementer det har, og hver elementtype har en fast
  * form på `data`. Formene står her og ingen andre steder: visningen,
  * redigeringen, søket og nummereringen av referansene leser dem herfra.

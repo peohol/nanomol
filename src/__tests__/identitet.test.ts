@@ -35,7 +35,7 @@ import { nyDatabase } from './hjelp/testdatabase'
 const ROT = resolve(__dirname, '../..')
 const les = (sti: string) => readFileSync(resolve(ROT, sti), 'utf8')
 const GAMMELT = 'OUSFAR'
-/** Det gamle navnet som ord, ikke i navn på hemmeligheter og miljøvariabler (`OUSFAR_TESTPASSORD` o.l., §3.3). */
+/** Det gamle navnet som ord, ikke i navn på hemmeligheter og miljøvariabler (`OUSFAR_TESTPASSORD` o.l., `docs/nanomol-navnebytte.md` «Stabile identifikatorer»). */
 const GAMMELT_ORD = new RegExp(`\\b${GAMMELT}(?!_)`)
 
 describe('identiteten', () => {

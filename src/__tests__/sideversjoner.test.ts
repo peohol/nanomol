@@ -1,5 +1,5 @@
 /**
- * Sideversjonene (`docs/kurateringsgrener-fremdrift.md`, B1), prøvd mot en
+ * Sideversjonene (`docs/faginnhold.md`, «Sideversjoner»), prøvd mot en
  * ekte database bygd av migrasjonene: at hver publisering som endrer det en
  * fagside viser, gir én ny versjon av hele siden — også når en delt referanse
  * publiseres fra en annen side, et kort flyttes, eller en bivirkningsimport

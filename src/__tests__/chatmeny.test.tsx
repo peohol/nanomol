@@ -231,7 +231,7 @@ describe('chatmenyen', () => {
     expect(within(meny()).queryByRole('log')).toBeNull()
   })
 
-  it('har alt chatfanen på gruppesiden hadde (D0 kart §2)', async () => {
+  it('har alt chatfanen på gruppesiden hadde (docs/gruppechat.md, «Chatmenyen»)', async () => {
     tilstand.chat.set(SANDKASSE, lagTestchat({ merkLest, flereEldre: true, kanModerere: true }))
     vis()
     await apneMenyen()

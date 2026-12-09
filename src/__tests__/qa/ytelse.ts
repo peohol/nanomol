@@ -1,6 +1,6 @@
 /**
- * Ytelsesmålingen (Issue #500, `docs/ytelse-synlig-innlasting.md` §3,
- * resultatene i `docs/ytelse-maling.md`): hvor lang tid det går før brukeren
+ * Ytelsesmålingen (Issue #500; metoden og resultatene i
+ * `docs/ytelse-maling.md`): hvor lang tid det går før brukeren
  * ser relevant innhold og kan bruke siden, i et produksjonsbygg i det lokale
  * testmiljøet (`docs/qa-testmiljo.md`), med syntetiske data
  * (`ytelsesdata.ts`). Aldri mot produksjonen: `maleside()` finnes bare lokalt.
