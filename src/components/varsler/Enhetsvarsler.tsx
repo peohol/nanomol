@@ -28,12 +28,14 @@ export const VARSELTEKST: Record<Varseltilstand, string> = {
 }
 
 /**
- * Android viser varsler fra nettleseren som et lite ikon øverst til brukeren
- * slår på at de skal dukke opp på skjermen; det kan ikke appen gjøre
- * (docs/chatvarsler.md, «Tydelige varsler på Android»).
+ * Android viser varsler fra nettleseren bare øverst i varsellisten til
+ * brukeren slår på «sprettopp» for nettstedets egen varselkategori (Chrome
+ * lager én per nettsted, med vanlig viktighet). Det kan ikke appen gjøre, og
+ * innstillingen for hele Chrome er ikke nok (docs/chatvarsler.md, «Tydelige
+ * varsler på Android»). `vert` er adressen kategorien heter etter.
  */
-export const ANDROID_TYDELIG =
-  `På Android bestemmer telefonen om varslene dukker opp på skjermen. Send et prøvevarsel, hold fingeren på det, åpne innstillingene og slå på at varsler fra ${APPNAVN} skal vises på skjermen (ofte kalt «Pop-up» eller «Vis på skjermen»).`
+export const androidTydelig = (vert: string): string =>
+  `På Android dukker varslene opp på skjermen først når du slår det på for ${vert}. Det holder ikke at det er på for Chrome. Send et prøvevarsel, hold fingeren på det og trykk Innstillinger. Åpne Varselskategorier, velg ${vert} og slå på «Vis som sprettoppmelding» (på noen telefoner «Vis på skjermen» eller «Pop-up»).`
 
 /**
  * Tilgangskonteksten formålene gjelder: arbeidsfagmiljøet og funksjonene.
@@ -153,7 +155,7 @@ export function Enhetsbryter({ varsler = standard }: { varsler?: Chatvarsler | n
   )
 }
 
-/** Hjelpen på Android: forklaringen og prøvevarselet (`ANDROID_TYDELIG`). */
+/** Hjelpen på Android: forklaringen og prøvevarselet (`androidTydelig`). */
 function Provevarsel({ varsler }: { varsler: Chatvarsler }) {
   const [sender, setSender] = useState(false)
   const [feil, setFeil] = useState<string | null>(null)
@@ -170,7 +172,7 @@ function Provevarsel({ varsler }: { varsler: Chatvarsler }) {
   }
   return (
     <div className="varselinnstilling__provevarsel">
-      <p className="varselinnstilling__forklaring">{ANDROID_TYDELIG}</p>
+      <p className="varselinnstilling__forklaring">{androidTydelig(window.location.host)}</p>
       <Button variant="kant" disabled={sender} onClick={() => void send()}>
         Send et prøvevarsel
       </Button>

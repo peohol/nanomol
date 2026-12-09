@@ -1,0 +1,16 @@
+{
+  "id": "20261209-084713-5d9310",
+  "semver": "patch",
+  "opprettet": "2026-12-09T08:47:13Z",
+  "sammendrag": "Riktig vei til innstillingen som får varslene opp på skjermen på Android",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "vinduer"
+  ],
+  "punkter": [
+    "Hjelpen i varselinnstillingene på Android viser nå til innstillingen som faktisk bestemmer om varslene dukker opp på skjermen: «Vis som sprettoppmelding» for nanomol.no under Varselskategorier. Det er ikke nok at det er slått på for Chrome."
+  ]
+}

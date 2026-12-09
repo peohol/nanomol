@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { IKKE_AVSLUTTET, IKKE_PROVEVARSEL, type Chatvarsler, type Varseltilstand } from '../chatvarsler/enhet'
 import { Chatinnstillinger } from '../components/chat/Chatinnstillinger'
 import { meldChatstatus } from '../components/chat/chatstyring'
-import { ANDROID_TYDELIG, Enhetsbryter, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
+import { androidTydelig, Enhetsbryter, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
 import { UAVKLART, Uavklartevarsler, UTEN_STYRING } from '../components/varsler/Uavklartevarsler'
 import { direktemeldingene } from '../direktemeldinger/useDirekte'
 import { lesFormalvalg, VARSELFORMAL } from '../enhetsvarsler/formal'
@@ -78,7 +78,9 @@ describe('Enhetsbryter', () => {
     vi.mocked(varsler.android).mockReturnValue(true)
     render(<Enhetsbryter varsler={varsler} />)
     expect((await bryter()).checked).toBe(true)
-    expect(screen.getByText(ANDROID_TYDELIG)).toBeTruthy()
+    expect(screen.getByText(androidTydelig(window.location.host))).toBeTruthy()
+    // Innstillingen gjelder nettstedets egen kategori, ikke hele Chrome.
+    expect(androidTydelig('nanomol.no')).toMatch(/Varselskategorier, velg nanomol\.no og slå på «Vis som sprettoppmelding»/)
     await userEvent.click(screen.getByRole('button', { name: 'Send et prøvevarsel' }))
     expect(varsler.provevarsel).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('alert')).toBeNull()
@@ -93,12 +95,12 @@ describe('Enhetsbryter', () => {
     vi.mocked(av.android).mockReturnValue(true)
     render(<Enhetsbryter varsler={av} />)
     await bryter()
-    expect(screen.queryByText(ANDROID_TYDELIG)).toBeNull()
+    expect(screen.queryByText(androidTydelig(window.location.host))).toBeNull()
     cleanup()
     meldOktskifte()
     render(<Enhetsbryter varsler={falske('pa')} />)
     expect((await bryter()).checked).toBe(true)
-    expect(screen.queryByText(ANDROID_TYDELIG)).toBeNull()
+    expect(screen.queryByText(androidTydelig(window.location.host))).toBeNull()
   })
 
   it.each(['blokkert', 'hjemskjerm', 'ustottet'] as const)('er låst og forklarer «%s»', async (tilstand) => {

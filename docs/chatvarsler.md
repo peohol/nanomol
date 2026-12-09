@@ -55,9 +55,20 @@ det må tillates i nettleserens innstillinger.
 
 På Android avgjør telefonen om et varsel dukker opp på skjermen (et
 «heads-up»-banner) eller bare legger seg som et ikon i varsellisten. Det
-følger viktigheten til varselkanalen. Chrome lager én kanal per nettsted, med
-`IMPORTANCE_DEFAULT`, som gir lyd, men ikke banner. En nettside kan ikke endre
-kanalens viktighet; det kan bare brukeren, i telefonens innstillinger.
+følger viktigheten til varselkanalen. Chrome lager én kanal per nettsted
+(`SiteChannelsManager`, «vanlig viktighet»), som gir lyd, men ikke banner. En
+nettside kan ikke endre kanalens viktighet; det kan bare brukeren, i
+telefonens innstillinger, og det er kanalen for nettstedet som gjelder, ikke
+innstillingen for hele Chrome. På Samsung (One UI) sier innstillingssiden for
+Chrome selv at varsler ikke vises som sprettoppmeldinger når «Vis som
+sprettoppmelding» er av for varselkategorien: Chrome → Varsler →
+Varselskategorier → `nanomol.no` (eller `ousfar.vercel.app`) → «Vis som
+sprettoppmelding». Prøvd av Peder 9.12.2026 på Samsung: med «Sprettopp
+tillatt» for Chrome kom prøvevarselet likevel bare i varsellisten.
+
+Ingen varsler fra en nettside slår på skjermen. Android gjør det bare for
+apper som bruker fullskjermsvarsler (alarmer og innkommende anrop); Huskis gjør
+det heller ikke.
 
 Huskis (`peohol/huskis`, `docs/varsler.md`, «Varselkanalen: heads-up») løste
 det med en egen Android-app (Capacitor), som lager sin egen kanal med
@@ -73,7 +84,7 @@ Det Nanomol gjør selv:
   som erstatter et annet om det samme (samme merke), varsler på nytt med lyd i
   stedet for å bytte stille.
 - **Bryteren** på en Android-enhet med varslene på forklarer hvordan varslene
-  kan dukke opp på skjermen (`ANDROID_TYDELIG` i
+  kan dukke opp på skjermen, med veien til innstillingen for nettstedet (`androidTydelig` i
   `src/components/varsler/Enhetsvarsler.tsx`), med knappen «Send et
   prøvevarsel». Prøvevarselet vises av appen selv (`provevarsel` i
   `src/chatvarsler/enhet.ts`) i den samme kanalen som varslene fra serveren,
