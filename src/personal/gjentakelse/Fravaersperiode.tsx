@@ -11,6 +11,7 @@
  * den som kan endre cellen, og fra i dag.
  */
 import { useEffect, useId, useState, type ReactNode } from 'react'
+import { setning } from '@delt/personal/forlop'
 import { periodefeil, periodeart, periodetekst, iPerioden, somPeriode } from '@delt/personal/fravaersperioder'
 import { GROUP_IDS } from '@delt/personal/catalog'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
@@ -220,7 +221,7 @@ function Unntak({ tekst, onFjern, disabled }: { tekst: string; onFjern: () => vo
   return (
     <p className="periode__unntak">
       <KIkon navn="kalender" />
-      <span>Unntak fra perioden {tekst}.</span>
+      <span>Unntak fra perioden {setning(tekst)}</span>
       <Knapp variant="subtle" onClick={onFjern} disabled={disabled}>
         Fjern unntak
       </Knapp>

@@ -32,6 +32,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Endringsomfang } from '@delt/personal/aktiviteter'
 import { formatDateNo, formatTime } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
+import { setning } from '@delt/personal/forlop'
 import { periodedeler, periodeFraRegel, periodetekst } from '@delt/personal/fravaersperioder'
 import { entryAt, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { forsteForekomst, heleFra, kanGjentas, nySerie, serieendringFra, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
@@ -282,7 +283,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
         const navn = statusIndex(rules).get(entry.statusId)?.name ?? 'Fravær'
         void op.utfor({
           label: `${navn}: periode lagt inn`,
-          ferdig: `Statusen gjentas ${regel.frekvens === 'dag' ? 'hver dag' : 'alle arbeidsdager'} og er gjort om automatisk til en periode: ${periodetekst(periode, navn, today)}.`,
+          ferdig: `Statusen gjentas ${regel.frekvens === 'dag' ? 'hver dag' : 'alle arbeidsdager'} og er gjort om automatisk til en periode: ${setning(periodetekst(periode, navn, today))}`,
           serie: null,
           medarbeider: entry.personId,
           deler: periodedeler(periode),

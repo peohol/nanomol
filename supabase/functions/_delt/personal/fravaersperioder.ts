@@ -1,5 +1,5 @@
 import { addDays } from './dates.ts';
-import { datospenn, kortDato } from './forlop.ts';
+import { datospenn, kortDato, setning } from './forlop.ts';
 import { sisteForekomst, type Gjentakelse } from './gjentakelse.ts';
 import { delPaa, kanGjentas, serieendringFra, type Seriedel, type Serieinnhold, type Serieunntak, type Statusserie } from './statusserier.ts';
 import type { AbsencePeriod, IsoDate, RuleSet } from './types.ts';
@@ -127,7 +127,7 @@ export function periodetekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, statusnavn
  */
 export function avslutningstekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, statusnavn: string, dato: IsoDate, iDag: IsoDate): string {
   if (dato <= p.fra) return `Perioden ${periodetekst(p, statusnavn, iDag)} slettes.`;
-  return `Perioden blir ${statusnavn} ${datospenn(p.fra, addDays(dato, -1), iDag)}.`;
+  return setning(`Perioden blir ${statusnavn} ${datospenn(p.fra, addDays(dato, -1), iDag)}`);
 }
 
 /** Om datoen er en dag perioden gjelder (innenfor delene). */

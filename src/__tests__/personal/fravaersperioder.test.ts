@@ -1,0 +1,193 @@
+/**
+ * Fraværsperiodene og de sammenhengende statusene i domenet (#843,
+ * docs/personal-aktiviteter.md §13, personal-design.md §2 «Sammenhengende
+ * statuser»): forløpene og pillene alle visningene bruker, tekstene for
+ * slutten, hvilke serier som er perioder, avslutningen, og når en ny
+ * gjentakelse blir gjort om til en periode. Det samme på serveren prøves i
+ * `fravaersperioder.db.test.ts`.
+ */
+import { describe, expect, it } from 'vitest'
+import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
+import { validateRules } from '@delt/personal/commands'
+import { addDays } from '@delt/personal/dates'
+import { datospenn, flereDager, forlopRundt, fravaerendeAlle, kortDato, piller, relativDag, sluttekst } from '@delt/personal/forlop'
+import {
+  avslutningstekst,
+  avsluttPeriode,
+  PERIODEMELDING,
+  PERIODEREGEL,
+  periodeart,
+  periodedeler,
+  periodefeil,
+  periodeFraRegel,
+  periodetekst,
+  somPeriode,
+} from '@delt/personal/fravaersperioder'
+import type { Gjentakelse } from '@delt/personal/gjentakelse'
+import type { Seriedel } from '@delt/personal/statusserier'
+import type { IsoDate } from '@delt/personal/types'
+
+const I_DAG = '2026-12-09' // onsdag
+const rules = defaultRuleSet()
+const brorules = { ...rules, periodsBridgeDaysOff: true }
+
+describe('forløpene', () => {
+  const kalender: Record<IsoDate, string> = {
+    '2026-12-07': S.away,
+    '2026-12-08': S.away,
+    '2026-12-09': S.away,
+    '2026-12-10': S.homeOffice,
+    '2026-12-11': S.away,
+  }
+  const kjent = { status: (d: IsoDate) => kalender[d], fra: '2026-12-07', til: '2026-12-13' }
+
+  it('finner de påfølgende dagene med den samme statusen, og et unntak avslutter forløpet', () => {
+    expect(forlopRundt(kjent, '2026-12-08')).toEqual({ status: S.away, fra: '2026-12-07', til: '2026-12-09' })
+    expect(forlopRundt(kjent, '2026-12-11')).toEqual({ status: S.away, fra: '2026-12-11', til: '2026-12-11' })
+    expect(forlopRundt(kjent, '2026-12-12')).toBeUndefined()
+    expect(flereDager(forlopRundt(kjent, '2026-12-08'))).toBe(true)
+    expect(flereDager(forlopRundt(kjent, '2026-12-11'))).toBe(false)
+  })
+
+  it('går videre utenfor utsnittet med databasens forløp, også på ubestemt tid', () => {
+    const ferie = { status: (d: IsoDate) => (d >= '2026-12-12' ? S.vacation : undefined), fra: '2026-12-07', til: '2026-12-13' }
+    expect(forlopRundt(ferie, '2026-12-13', [{ status: S.vacation, fra: '2026-12-12', til: '2027-01-05' }])).toEqual({ status: S.vacation, fra: '2026-12-12', til: '2027-01-05' })
+    expect(forlopRundt(ferie, '2026-12-12', [{ status: S.vacation, fra: '2026-12-01', til: '2027-01-05', apen: true }])).toEqual({
+      status: S.vacation,
+      fra: '2026-12-12',
+      til: '2027-01-05',
+      apen: true,
+    })
+    // En annen status i databasens forløp forlenger ingenting.
+    expect(forlopRundt(ferie, '2026-12-13', [{ status: S.away, fra: '2026-12-12', til: '2027-01-05' }])?.til).toBe('2026-12-13')
+  })
+
+  it('pillene er tilstøtende celler med den samme nøkkelen, minst to', () => {
+    expect(piller(['a', 'a', undefined, 'b', 'b', 'b', 'a'], (x) => x)).toEqual([
+      { start: 0, lengde: 2 },
+      { start: 3, lengde: 3 },
+    ])
+    expect(piller(['a'], (x) => x)).toEqual([])
+    expect(piller([undefined, undefined], (x) => x)).toEqual([])
+  })
+
+  it('«Borte hele uken» krever fravær alle arbeidsdagene, og ikke bare ønsker', () => {
+    const dager = ['2026-12-07', '2026-12-08']
+    expect(fravaerendeAlle(dager, () => 'fravaer')).toBe(true)
+    expect(fravaerendeAlle(dager, (d) => (d === dager[0] ? 'onske' : 'fravaer'))).toBe(true)
+    expect(fravaerendeAlle(dager, () => 'onske')).toBe(false)
+    expect(fravaerendeAlle(dager, (d) => (d === dager[0] ? undefined : 'fravaer'))).toBe(false)
+    expect(fravaerendeAlle([], () => 'fravaer')).toBe(false)
+  })
+})
+
+describe('tekstene', () => {
+  it('kort dato med år bare når det er et annet år', () => {
+    expect(kortDato('2026-12-14', I_DAG)).toBe('14. des.')
+    expect(kortDato('2027-01-05', I_DAG)).toBe('5. jan. 2027')
+    expect(kortDato('2026-03-01', I_DAG)).toBe('1. mars')
+    expect(datospenn('2026-12-10', '2026-12-20', I_DAG)).toBe('10.–20. des.')
+    expect(datospenn('2026-11-28', '2026-12-03', I_DAG)).toBe('28. nov.–3. des.')
+    expect(datospenn('2026-12-20', '2027-01-05', I_DAG)).toBe('20. des.–5. jan. 2027')
+  })
+
+  it('relative dager på forsiden: i dag, i morgen, ukedagen, neste uke, ellers datoen', () => {
+    expect(relativDag(I_DAG, I_DAG)).toBe('i dag')
+    expect(relativDag('2026-12-10', I_DAG)).toBe('i morgen')
+    expect(relativDag('2026-12-11', I_DAG)).toBe('fredag')
+    expect(relativDag('2026-12-15', I_DAG)).toBe('tirsdag neste uke')
+    expect(relativDag('2026-12-23', I_DAG)).toBe('23. des.')
+  })
+
+  it('slutten: t.o.m. eller inntil videre, med stor forbokstav i pillene', () => {
+    expect(sluttekst({ til: '2026-12-14' }, I_DAG)).toBe('t.o.m. 14. des.')
+    expect(sluttekst({ til: '2026-12-11' }, I_DAG, { relativ: true })).toBe('t.o.m. fredag')
+    expect(sluttekst({ til: '2027-01-05' }, I_DAG, { stor: true })).toBe('T.o.m. 5. jan. 2027')
+    expect(sluttekst({ til: '2026-12-14', apen: true }, I_DAG, { stor: true })).toBe('Inntil videre')
+  })
+})
+
+describe('periodene', () => {
+  const daglig = (x: Partial<Gjentakelse> = {}): Gjentakelse => ({ ...PERIODEREGEL, ...x })
+  const del = (fra: IsoDate, x: Partial<Seriedel> = {}): Seriedel => ({ fra, anker: fra, status: S.vacation, regel: PERIODEREGEL, ...x })
+
+  it('Borte kan være på ubestemt tid, Ferie og Ønske om fri har til-dato, andre statuser er ingen periode', () => {
+    expect(periodeart(rules, S.away)).toBe('open')
+    expect(periodeart(rules, S.vacation)).toBe('fixed')
+    expect(periodeart(rules, S.wishOff)).toBe('fixed')
+    expect(periodeart(rules, S.homeOffice)).toBeUndefined()
+    expect(periodeart(rules, S.duty1)).toBeUndefined()
+  })
+
+  it('oppsettet avviser en periode for en status som bemannes eller er til stede', () => {
+    expect(validateRules(rules)).toEqual([])
+    const feil = { ...rules, statuses: rules.statuses.map((s) => (s.id === S.duty1 ? { ...s, period: 'fixed' as const } : s)) }
+    expect(validateRules(feil)).toContain('«Vakt 1» kan ikke registreres som periode: bare fravær som kan gjentas.')
+    const ukjent = { ...rules, statuses: rules.statuses.map((s) => (s.id === S.away ? { ...s, period: 'kanskje' as never } : s)) }
+    expect(validateRules(ukjent)).toContain('«Borte» har ukjent periodevalg.')
+  })
+
+  it('en serie er en periode når hver del er daglig med det samme innholdet og uten hull', () => {
+    expect(somPeriode({ deler: periodedeler({ status: S.vacation, fra: '2026-12-10', til: '2026-12-20' }) }, rules)).toEqual({
+      status: S.vacation,
+      fra: '2026-12-10',
+      til: '2026-12-20',
+    })
+    // Splittet ved «Denne og alle fremtidige» uten endring: fortsatt én periode.
+    expect(somPeriode({ deler: [del('2026-12-10', { til: '2026-12-14' }), del('2026-12-15', { til: '2026-12-20' })] }, rules)?.til).toBe('2026-12-20')
+    // Ulik merknad, et hull, ukentlig og en status som ikke kan være periode: ingen periode.
+    expect(somPeriode({ deler: [del('2026-12-10', { til: '2026-12-14' }), del('2026-12-15', { merknad: 'Sydentur' })] }, rules)).toBeNull()
+    expect(somPeriode({ deler: [del('2026-12-10', { til: '2026-12-14' }), del('2026-12-16')] }, rules)).toBeNull()
+    expect(somPeriode({ deler: [del('2026-12-10', { regel: { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' } } })] }, rules)).toBeNull()
+    expect(somPeriode({ deler: [del('2026-12-10', { status: S.homeOffice })] }, rules)).toBeNull()
+    // Daglig med regelens egen sluttdato.
+    expect(somPeriode({ deler: [del('2026-12-10', { regel: daglig({ slutt: { type: 'dato', dato: '2026-12-12' } }) })] }, rules)?.til).toBe('2026-12-12')
+  })
+
+  it('valideringen: fra i dag, til-dato for Ferie, ikke før fra-datoen eller i dag', () => {
+    expect(periodefeil('fixed', { fra: '2026-12-08', til: '2026-12-10' }, I_DAG)).toBe(PERIODEMELDING.start)
+    expect(periodefeil('fixed', { fra: '2026-12-08', til: '2026-12-10' }, I_DAG, true)).toBeNull()
+    expect(periodefeil('fixed', { fra: I_DAG }, I_DAG)).toBe(PERIODEMELDING.tilMangler)
+    expect(periodefeil('open', { fra: I_DAG }, I_DAG)).toBeNull()
+    expect(periodefeil('open', { fra: '2026-12-12', til: '2026-12-11' }, I_DAG)).toBe(PERIODEMELDING.tilForFra)
+    expect(periodefeil('fixed', { fra: '2026-12-01', til: '2026-12-08' }, I_DAG, true)).toBe(PERIODEMELDING.tilForIDag)
+  })
+
+  it('avslutningen slutter dagen før, og sletter alt fra i dag på den første dagen', () => {
+    const s = { deler: periodedeler({ status: S.vacation, fra: '2026-12-10', til: '2026-12-20' }), unntak: [{ dato: '2026-12-12', art: 'endret' as const }, { dato: '2026-12-18', art: 'slettet' as const }] }
+    const p = { fra: '2026-12-10' }
+    const a = avsluttPeriode(s, p, '2026-12-15', I_DAG)
+    expect(a).toEqual({ deler: [{ ...s.deler[0], til: '2026-12-14' }], unntak: [{ dato: '2026-12-12', art: 'endret' }], slettes: false })
+    expect(avsluttPeriode(s, p, '2026-12-10', I_DAG)).toEqual({ deler: [], unntak: [], slettes: true })
+    expect(avslutningstekst({ fra: '2026-12-10', til: '2026-12-20' }, 'Ferie', '2026-12-15', I_DAG)).toBe('Perioden blir Ferie 10.–14. des.')
+    expect(avslutningstekst({ fra: '2026-12-10', til: '2026-12-20' }, 'Ferie', '2026-12-10', I_DAG)).toBe('Perioden Ferie 10.–20. des. slettes.')
+    expect(periodetekst({ fra: '2026-12-10' }, 'Borte', I_DAG)).toBe('Borte fra 10. des., ubestemt tid')
+  })
+})
+
+describe('en ny gjentakelse som er en periode (Peder 9.12)', () => {
+  const hverdager = (slutt: Gjentakelse['slutt']): Gjentakelse => ({ frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt })
+  const tilDato = { type: 'dato', dato: '2026-12-24' } as const
+
+  it('hver dag blir en periode til den siste forekomsten, med innholdet', () => {
+    expect(periodeFraRegel(rules, I_DAG, { status: S.vacation, merknad: 'Hytta' }, { ...PERIODEREGEL, slutt: tilDato })).toEqual({
+      status: S.vacation,
+      fra: I_DAG,
+      til: '2026-12-24',
+      merknad: 'Hytta',
+    })
+    expect(periodeFraRegel(rules, I_DAG, { status: S.away }, { ...PERIODEREGEL, slutt: { type: 'antall', antall: 3 } })?.til).toBe(addDays(I_DAG, 2))
+    // Borte uten slutt: på ubestemt tid. Ferie uten slutt: står som gjentakelse.
+    expect(periodeFraRegel(rules, I_DAG, { status: S.away }, PERIODEREGEL)).toEqual({ status: S.away, fra: I_DAG })
+    expect(periodeFraRegel(rules, I_DAG, { status: S.vacation }, PERIODEREGEL)).toBeNull()
+  })
+
+  it('alle hverdager blir en periode med helgene bare der periodene går over fridagene', () => {
+    expect(periodeFraRegel(rules, I_DAG, { status: S.vacation }, hverdager(tilDato))).toBeNull()
+    expect(periodeFraRegel(brorules, I_DAG, { status: S.vacation }, hverdager(tilDato))).toEqual({ status: S.vacation, fra: I_DAG, til: '2026-12-24' })
+    // Ikke alle arbeidsdagene, annenhver uke, eller en status som ikke kan være periode: står som gjentakelse.
+    expect(periodeFraRegel(brorules, I_DAG, { status: S.vacation }, { ...hverdager(tilDato), ukedager: [1, 2, 3] })).toBeNull()
+    expect(periodeFraRegel(brorules, I_DAG, { status: S.vacation }, { ...hverdager(tilDato), intervall: 2 })).toBeNull()
+    expect(periodeFraRegel(brorules, I_DAG, { status: S.homeOffice }, { ...PERIODEREGEL, slutt: tilDato })).toBeNull()
+  })
+})

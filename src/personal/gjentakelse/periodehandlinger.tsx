@@ -12,8 +12,7 @@
  * fjerner fraværet den dagen (bare dagen, eller resten av perioden).
  */
 import { useId, type ReactNode } from 'react'
-import { addDays } from '@delt/personal/dates'
-import { kortDato } from '@delt/personal/forlop'
+import { kortDato, setning } from '@delt/personal/forlop'
 import { avslutningstekst, avsluttPeriode, periodedeler, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
 import { delPaa, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
@@ -51,7 +50,7 @@ export interface Periodehandlinger {
   fjernUnntak: (g: Periodegrunnlag, medarbeider: string, dato: IsoDate) => string | null
 }
 
-const sluttTekst = (dato: IsoDate, iDag: IsoDate) => `Fraværet er avsluttet f.o.m. ${kortDato(dato, iDag)}.`
+const sluttTekst = (dato: IsoDate, iDag: IsoDate) => setning(`Fraværet er avsluttet f.o.m. ${kortDato(dato, iDag)}`)
 
 export function usePeriodehandlinger(
   op: ReturnType<typeof useSerieoperasjon>,
@@ -132,10 +131,7 @@ function Periodevalg({ f, iDag, onLukk, onVelg }: { f: Periodeforesporsel; iDag:
   const id = useId()
   const dag = f.entry.date
   const hva = f.status ? 'Sett statusen' : 'Til stede'
-  const forste = dag <= f.periode.fra
-  const bare = f.status ? `${f.status.navn} ${kortDato(dag, iDag)}.` : `Ingen fravær ${kortDato(dag, iDag)}.`
-  const resten =
-    !forste && f.periode.til && f.periode.til > dag ? ` ${f.navn} før og etter (${periodetekst({ fra: addDays(dag, 1), til: f.periode.til }, f.navn, iDag)}) står.` : ' Resten av perioden står.'
+  const bare = setning(f.status ? `${f.status.navn} ${kortDato(dag, iDag)}` : `Ingen fravær ${kortDato(dag, iDag)}`)
   return (
     <Modallag
       apen
@@ -159,7 +155,7 @@ function Periodevalg({ f, iDag, onLukk, onVelg }: { f: Periodeforesporsel; iDag:
           <strong>{hva} bare denne dagen</strong>
           <span>
             {bare}
-            {forste ? ' Resten av perioden står.' : resten}
+            {' Resten av perioden står.'}
           </span>
         </button>
         <button type="button" className="periodevalg__valg" onClick={() => onVelg(true)}>

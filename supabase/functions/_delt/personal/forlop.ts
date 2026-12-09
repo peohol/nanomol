@@ -108,7 +108,7 @@ export function kortDato(dato: IsoDate, iDag: IsoDate): string {
 export function datospenn(fra: IsoDate, til: IsoDate, iDag: IsoDate): string {
   if (fra === til) return kortDato(fra, iDag);
   if (fra.slice(0, 7) === til.slice(0, 7)) return `${Number(fra.slice(8, 10))}.–${kortDato(til, iDag)}`;
-  const forste = fra.slice(0, 4) === til.slice(0, 4) ? kortDato(fra, til) : kortDato(fra, '');
+  const forste = fra.slice(0, 4) === til.slice(0, 4) ? kortDato(fra, til) : kortDato(fra, iDag);
   return `${forste}–${kortDato(til, iDag)}`;
 }
 
@@ -144,3 +144,6 @@ export function fravaerendeAlle(arbeidsdager: readonly IsoDate[], fravaer: (dato
   const hver = arbeidsdager.map(fravaer);
   return hver.every((x) => x !== undefined) && hver.some((x) => x === 'fravaer');
 }
+
+/** Teksten som en setning: med punktum, men ikke to («14. des.»). */
+export const setning = (t: string): string => (t.endsWith('.') ? t : `${t}.`);
