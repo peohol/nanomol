@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T06:54:08.392Z. Stoffene sist lest fra databasen 2026-12-09T06:54:08.392Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T07:14:28.843Z. Stoffene sist lest fra databasen 2026-12-09T06:54:08.392Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 73 · Reservert: 1 · Publisert: 43 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T09:53:31.781Z: Blindt kildesøk i tre deløkter
+- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T10:14:28.843Z: Blindsøket ferdig, blindprotokollen skrives
 
 ## Til gjennomgang
 
