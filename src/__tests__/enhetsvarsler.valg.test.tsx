@@ -8,10 +8,10 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { IKKE_AVSLUTTET, type Chatvarsler, type Varseltilstand } from '../chatvarsler/enhet'
+import { IKKE_AVSLUTTET, IKKE_PROVEVARSEL, type Chatvarsler, type Varseltilstand } from '../chatvarsler/enhet'
 import { Chatinnstillinger } from '../components/chat/Chatinnstillinger'
 import { meldChatstatus } from '../components/chat/chatstyring'
-import { Enhetsbryter, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
+import { ANDROID_TYDELIG, Enhetsbryter, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
 import { UAVKLART, Uavklartevarsler, UTEN_STYRING } from '../components/varsler/Uavklartevarsler'
 import { direktemeldingene } from '../direktemeldinger/useDirekte'
 import { lesFormalvalg, VARSELFORMAL } from '../enhetsvarsler/formal'
@@ -44,6 +44,8 @@ function falske(start: Varseltilstand, slaPa: () => Promise<Varseltilstand> = as
     vedUtlogging: vi.fn(async () => undefined),
     uavklart: vi.fn(async () => null),
     ryddEnheten: vi.fn(async () => undefined),
+    android: vi.fn(() => false),
+    provevarsel: vi.fn(async () => undefined),
   }
 }
 
@@ -69,6 +71,34 @@ describe('Enhetsbryter', () => {
     await userEvent.click(b)
     await waitFor(() => expect(b.checked).toBe(false))
     expect(varsler.slaAv).toHaveBeenCalled()
+  })
+
+  it('forklarer på Android hvordan varslene dukker opp på skjermen, og sender et prøvevarsel', async () => {
+    const varsler = falske('pa')
+    vi.mocked(varsler.android).mockReturnValue(true)
+    render(<Enhetsbryter varsler={varsler} />)
+    expect((await bryter()).checked).toBe(true)
+    expect(screen.getByText(ANDROID_TYDELIG)).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Send et prøvevarsel' }))
+    expect(varsler.provevarsel).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    vi.mocked(varsler.provevarsel).mockRejectedValueOnce(new Error('nei'))
+    await userEvent.click(screen.getByRole('button', { name: 'Send et prøvevarsel' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(IKKE_PROVEVARSEL)
+  })
+
+  it('viser ikke hjelpen for Android når varslene er av, eller utenfor Android', async () => {
+    const av = falske('av')
+    vi.mocked(av.android).mockReturnValue(true)
+    render(<Enhetsbryter varsler={av} />)
+    await bryter()
+    expect(screen.queryByText(ANDROID_TYDELIG)).toBeNull()
+    cleanup()
+    meldOktskifte()
+    render(<Enhetsbryter varsler={falske('pa')} />)
+    expect((await bryter()).checked).toBe(true)
+    expect(screen.queryByText(ANDROID_TYDELIG)).toBeNull()
   })
 
   it.each(['blokkert', 'hjemskjerm', 'ustottet'] as const)('er låst og forklarer «%s»', async (tilstand) => {

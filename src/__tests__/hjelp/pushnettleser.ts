@@ -199,12 +199,16 @@ export function falskNettleser({
     requestPermission: vi.fn(async () => (Notification.permission = svar)),
   }
   /** Varslene som vises fra appen. */
-  const vist: { tittel: string; close: () => void }[] = []
-  const visVarsel = (tittel: string) => {
-    const v = { tittel, close: () => void vist.splice(vist.indexOf(v), 1) }
+  const vist: { tittel: string; valg?: NotificationOptions; close: () => void }[] = []
+  const visVarsel = (tittel: string, valg?: NotificationOptions) => {
+    const v = { tittel, valg, close: () => void vist.splice(vist.indexOf(v), 1) }
     vist.push(v)
   }
-  const registreringen = { pushManager, getNotifications: async () => [...vist] }
+  const registreringen = {
+    pushManager,
+    getNotifications: async () => [...vist],
+    showNotification: async (tittel: string, valg?: NotificationOptions) => visVarsel(tittel, valg),
+  }
   const register = vi.fn(async () => {
     registrert = true
     return registreringen
