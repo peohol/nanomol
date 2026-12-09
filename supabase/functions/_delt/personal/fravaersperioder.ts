@@ -154,11 +154,13 @@ export function avslutningstekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, status
 export function periodensFridager(p: Fravaersperiode, person: Person | undefined, regler: (dato: IsoDate) => RuleSet, til: IsoDate): IsoDate[] {
   const ut: IsoDate[] = [];
   const slutt = p.til && p.til < til ? p.til : til;
-  for (let d = p.fra; d <= slutt; d = addDays(d, 1)) {
-    const r = regler(d);
-    if (r.statuses.find((s) => s.id === p.status)?.present && dayKind(person, d, r) !== 'work') ut.push(d);
-  }
+  for (let d = p.fra; d <= slutt; d = addDays(d, 1)) if (kanIkkeStaa(regler(d), person, p.status, d)) ut.push(d);
   return ut;
+}
+
+/** Om statusen ikke kan stå på datoen fordi den gjelder arbeidsdager, og dagen ikke er en arbeidsdag for medarbeideren. */
+export function kanIkkeStaa(rules: RuleSet, person: Person | undefined, statusId: string, dato: IsoDate): boolean {
+  return !!rules.statuses.find((s) => s.id === statusId)?.present && dayKind(person, dato, rules) !== 'work';
 }
 
 /** Om datoen er en dag perioden gjelder (innenfor delene). */

@@ -1365,8 +1365,9 @@ Forskning som perioder.
 - «Avslutt det planlagte fraværet f.o.m. denne dagen» avslutter perioden
   dagen før; på periodens første dag slettes hele perioden.
 - En dag som er et unntak, viser perioden diskret med «Fjern unntak», som
-  knytter dagen til perioden igjen. En tom fridag som perioden går over
-  (Opplæring i helgen), er ingen dag i perioden i boblen.
+  knytter dagen til perioden igjen. En fridag statusen ikke kan stå på
+  (Opplæring i helgen, `kanIkkeStaa`), er ingen dag i perioden i boblen; en
+  fridag som er tatt ut av en Ferie eller Borte, er et unntak som ellers.
 - **Automatisk omgjøring.** En ny gjentakelse av en periodestatus som er
   «hver dag», eller «alle arbeidsdager» der periodene går over fridagene,
   lagres som en periode, og meldingen sier det («… er gjort om automatisk

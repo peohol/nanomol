@@ -12,8 +12,8 @@
  * den som kan endre cellen, og fra i dag.
  */
 import { useEffect, useId, useState, type ReactNode } from 'react'
-import { broDag, setning } from '@delt/personal/forlop'
-import { periodefeil, periodeart, periodeord, periodetekst, iPerioden, somPeriode } from '@delt/personal/fravaersperioder'
+import { setning } from '@delt/personal/forlop'
+import { kanIkkeStaa, periodefeil, periodeart, periodeord, periodetekst, iPerioden, somPeriode } from '@delt/personal/fravaersperioder'
 import { GROUP_IDS, isAbsence } from '@delt/personal/catalog'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
@@ -78,11 +78,12 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
       .then((alle) => {
         if (!gjelder) return
         const statuser = statusIndex(rules)
+        const person = state.people.find((x) => x.id === personId)
         for (const serie of alle) {
-          // En tom fridag perioden går over (Opplæring i helgen, #849), er ingen dag i perioden å endre.
-          if (serie.medarbeider !== personId || !iPerioden(serie, dag) || (!r.entry && broDag(rules, dag))) continue
+          if (serie.medarbeider !== personId || !iPerioden(serie, dag)) continue
           const periode = somPeriode(serie, rules)
-          if (!periode) continue
+          // En fridag statusen ikke kan stå på (Opplæring i helgen, #849), er ingen dag i perioden å endre; en fridag tatt ut av en Ferie er et unntak.
+          if (!periode || kanIkkeStaa(rules, person, periode.status, dag)) continue
           const def = statuser.get(periode.status)
           return settInfo({ serie, periode, navn: def?.name ?? 'Fravær', fravaer: isAbsence(def), unntak: r.entry?.series !== serie.id })
         }

@@ -26,7 +26,7 @@ const { Dagvisning } = await import('../../personal/kalender/visninger/Dagvisnin
 const { Manedsvisning } = await import('../../personal/kalender/visninger/Manedsvisning')
 const { Helarsvisning } = await import('../../personal/kalender/visninger/Helarsvisning')
 const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
-const { iDagMaal, pilleplasser, radenTil } = await import('../../personal/kalender/visninger/celler')
+const { iDagMaal, malPiller, pilleplasser, radenTil } = await import('../../personal/kalender/visninger/celler')
 const visning = await import('../../personal/kalender/visning')
 const { dekningFor, erHelg, periode } = visning
 type Cellehandlinger = import('../../personal/kalender/cellehandlinger').Cellehandlinger
@@ -728,6 +728,32 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
       [3, 2, false],
       [4, 2, false],
     ])
+  })
+
+  it('A-PER-03 (#849): målingen av pillene leser alt før den skriver, og skriver ingenting som er uendret', () => {
+    const { ctx } = oppsett({ registreringer })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const ramme = document.querySelector<HTMLElement>('[data-rull]')!
+    expect(ramme.querySelectorAll('.statuspille').length).toBeGreaterThan(1)
+    const logg: string[] = []
+    const rect = { left: 0, right: 100, top: 0, bottom: 20, width: 100, height: 20, x: 0, y: 0, toJSON: () => ({}) }
+    const les = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => (logg.push('les'), rect as DOMRect))
+    const opprinnelig = CSSStyleDeclaration.prototype.setProperty
+    const skriv = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(function (this: CSSStyleDeclaration, ...a: Parameters<CSSStyleDeclaration['setProperty']>) {
+      logg.push('skriv')
+      return opprinnelig.apply(this, a)
+    })
+    try {
+      malPiller(ramme)
+      // Omgangene: lesing, skriving, lesing, skriving, uansett antallet piller.
+      expect(logg.filter((x, i) => x !== logg[i - 1])).toEqual(['les', 'skriv', 'les', 'skriv'])
+      logg.length = 0
+      malPiller(ramme)
+      expect(logg).not.toContain('skriv')
+    } finally {
+      les.mockRestore()
+      skriv.mockRestore()
+    }
   })
 
   it('A-PER-03: dagen viser når fraværet slutter, ikke for en enkeltdag', () => {

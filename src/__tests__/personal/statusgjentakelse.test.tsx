@@ -748,6 +748,24 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(screen.queryByRole('button', { name: 'Fjern unntak' })).toBeNull()
   })
 
+  it('A-PER-01 (#849): en fridag tatt ut av en Ferie er et unntak, men en fridag Opplæring ikke kan stå på, er ingen dag i perioden', async () => {
+    // Fridagene går over i periodene (OUS Klinisk farmakologi); lørdag er tom.
+    const lordag = addDays(TUE, 4)
+    const bro = (): PlannerState => {
+      const s = med()
+      return { ...s, rules: { ...s.rules, periodsBridgeDaysOff: true } }
+    }
+    api.serier = [periodeserie(TUE, addDays(TUE, 5))]
+    vis(bro(), { dag: lordag })
+    expect(await screen.findByRole('button', { name: 'Fjern unntak' })).toBeTruthy()
+    cleanup()
+    api.serier = [periodeserie(TUE, addDays(TUE, 5), S.training)]
+    vis(bro(), { dag: lordag })
+    await screen.findByRole('slider', { name: 'Varighet' })
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByText(/Unntak fra perioden/)).toBeNull()
+  })
+
   it('A-PER-01: en vakt på en dag i perioden erstattes ikke av «Fjern unntak»; linjen sier hvorfor', async () => {
     const neste = addDays(TUE, 2)
     api.serier = [periodeserie(TUE, addDays(TUE, 5))]

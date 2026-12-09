@@ -427,29 +427,39 @@ export function usePilleslutter(ramme: React.RefObject<HTMLElement | null>) {
   )
 }
 
-/** Måler pillene i rammen (`usePilleslutter`): først bredden av alle, så den synlige delen av hver. */
+/**
+ * Måler pillene i rammen (`usePilleslutter`): først bredden av alle, så den
+ * synlige delen av hver. I hver omgang kommer alle lesingene før
+ * skrivingene, og en verdi som er den samme, skrives ikke, så siden beregnes
+ * høyst to ganger uansett hvor mange piller året har.
+ */
 export function malPiller(r: HTMLElement) {
   const piller = [...r.querySelectorAll<HTMLElement>('.statuspille')]
-  for (const el of piller) {
+  const spenn = piller.map((el) => {
     const forste = el.parentElement
     const td = forste?.closest('td')
     const lengde = Number(el.style.getPropertyValue('--lengde')) || 1
     const siste = td?.parentElement?.children[[...td.parentElement.children].indexOf(td) + lengde - 1]?.querySelector('.celle')
-    if (!forste || !siste) continue
-    const spenn = siste.getBoundingClientRect().right - forste.getBoundingClientRect().left
-    if (spenn > 0) el.style.setProperty('--spenn', `${spenn}px`)
-  }
+    return forste && siste ? siste.getBoundingClientRect().right - forste.getBoundingClientRect().left : 0
+  })
+  piller.forEach((el, i) => spenn[i]! > 0 && settStil(el, '--spenn', `${spenn[i]}px`))
   const rect = r.getBoundingClientRect()
   const venstre = rect.left + (Number(r.dataset.rull) || 0)
   const hoyre = Math.min(rect.right, typeof window === 'undefined' ? rect.right : window.innerWidth || rect.right)
-  for (const el of piller) {
-    const p = el.getBoundingClientRect()
+  const maal = piller.map((el) => el.getBoundingClientRect())
+  piller.forEach((el, i) => {
+    const p = maal[i]!
     const utenfor = el.dataset.videre !== undefined || (p.width > 0 && p.right > hoyre + 1)
     if (utenfor !== (el.dataset.utenfor !== undefined)) el.toggleAttribute('data-utenfor', utenfor)
-    if (!p.width) continue
-    el.style.setProperty('--fra', `${Math.max(0, venstre - p.left)}px`)
-    el.style.setProperty('--synlig', `${Math.max(0, Math.min(p.right, hoyre) - Math.max(p.left, venstre))}px`)
-  }
+    if (!p.width) return
+    settStil(el, '--fra', `${Math.max(0, venstre - p.left)}px`)
+    settStil(el, '--synlig', `${Math.max(0, Math.min(p.right, hoyre) - Math.max(p.left, venstre))}px`)
+  })
+}
+
+/** Skriver en egenskap bare når verdien er en annen (en lik verdi skal ikke gi ny beregning av siden). */
+function settStil(el: HTMLElement, navn: string, verdi: string) {
+  if (el.style.getPropertyValue(navn) !== verdi) el.style.setProperty(navn, verdi)
 }
 
 function lyttPaa(r: HTMLElement) {
