@@ -14,36 +14,20 @@
  * (funksjonen av, eller utenfor kalenderen) spørres det aldri, og ingenting
  * av dette gjelder.
  */
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
-import { rulesForDate } from '@delt/personal/rules'
+import { entryAt, rulesForDate } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { KIkon, Knapp, StatusIkon } from '../kalender/deler'
 import { useKalender } from '../kalender/Kalenderdata'
+import { useLagring } from '../kalender/redigering'
 import { statusdef } from '../kalender/visning'
+import { Aktivitetsstatuskontekst, type Aktivitetsstatuser } from './aktivitetsstatuskontekst'
 import { useAktivitetsflate } from './kalender/flate'
 import { kategoriikon } from './visning'
 import './aktivitetsstatus.css'
-
-export interface Aktivitetsstatuser {
-  /** Aktiviteten en avledet status kommer fra, når den innloggede ser den; ellers `null`. */
-  kilde: (entry: CalendarEntry) => Aktivitetsforekomst | null
-  /**
-   * Før en avledet status endres: spør om den skal overstyres, og kaller `ja` med et ja. Gir om det ble spurt;
-   * usann betyr at redigeringen kan gå videre som ellers.
-   */
-  overstyre: (entry: CalendarEntry, ja: () => void) => boolean
-  /** Før den innloggede sletter sin egen status en dag en aktivitet gir en status: som `overstyre`. */
-  slette: (entry: CalendarEntry, ja: () => void) => boolean
-}
-
-const INGEN: Aktivitetsstatuser = { kilde: () => null, overstyre: () => false, slette: () => false }
-
-const Kontekst = createContext<Aktivitetsstatuser>(INGEN)
-
-export const useAktivitetsstatuser = () => useContext(Kontekst)
 
 interface Sporsmal {
   slag: 'overstyre' | 'slette'
@@ -103,8 +87,14 @@ export function AktivitetsstatusProvider({ children }: { children: ReactNode }) 
 
 function Tilbyder({ children }: { children: ReactNode }) {
   const flate = useAktivitetsflate()!
-  const { state, today, meg } = useKalender()
+  const { state, today, meg, notify } = useKalender()
   const [sporsmal, settSporsmal] = useState<Sporsmal | null>(null)
+  // Slettingen etter et ja gjelder kalenderen slik den står da, med den siste lagringen: boblen som spurte, er lukket.
+  const { fjern } = useLagring()
+  const siste = useRef({ fjern, state })
+  useLayoutEffect(() => {
+    siste.current = { fjern, state }
+  })
 
   const verdi = useMemo<Aktivitetsstatuser>(() => {
     const kilde = (e: CalendarEntry) => (e.activity ? (flate.paDag(e.date).find((f) => f.id === e.activity) ?? null) : null)
@@ -123,20 +113,26 @@ function Tilbyder({ children }: { children: ReactNode }) {
         settSporsmal({ slag: 'overstyre', hvem, status, forekomst: kilde(e), ja })
         return true
       },
-      slette: (e, ja) => {
+      slette: (e) => {
         if (e.activity || e.personId !== meg || e.date < today) return false
         const f = gir(e.date)
         const status = f?.status ? def(e.date, f.status) : undefined
         if (!f || !status) return false
+        const ja = () => {
+          const naa = entryAt(siste.current.state, e.personId, e.date)
+          if (!naa || naa.activity) return
+          const feil = siste.current.fjern(naa)
+          if (feil) notify(feil, 'error')
+        }
         settSporsmal({ slag: 'slette', hvem: 'Du', status, forekomst: f, ja })
         return true
       },
     }
-  }, [flate, state, today, meg])
+  }, [flate, state, today, meg, notify])
 
   const lukk = useCallback(() => settSporsmal(null), [])
   return (
-    <Kontekst.Provider value={verdi}>
+    <Aktivitetsstatuskontekst.Provider value={verdi}>
       {children}
       {sporsmal ? (
         <Modallag
@@ -168,6 +164,6 @@ function Tilbyder({ children }: { children: ReactNode }) {
           </div>
         </Modallag>
       ) : null}
-    </Kontekst.Provider>
+    </Aktivitetsstatuskontekst.Provider>
   )
 }

@@ -15,7 +15,8 @@ import { entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
-import { AktivitetsstatusProvider, useAktivitetsstatuser } from '../aktiviteter/Aktivitetsstatus'
+import { AktivitetsstatusProvider } from '../aktiviteter/Aktivitetsstatus'
+import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { Aktivitetskilde, useAktivitetsflate } from '../aktiviteter/Kalenderaktiviteter'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
@@ -268,12 +269,9 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const slett = useCallback(
     (entry: CalendarEntry) => {
       if (serie.gjelder(entry) && !rett.sperre(entry.personId, entry.date)) return serie.spor({ entry, handling: 'slette' })
-      const fjern = () => {
-        const feil = sisteFjern.current(entry)
-        if (feil) notify(feil, 'error')
-      }
-      if (!rett.sperre(entry.personId, entry.date) && aktivitetsstatus.slette(entry, fjern)) return
-      fjern()
+      if (!rett.sperre(entry.personId, entry.date) && aktivitetsstatus.slette(entry)) return
+      const feil = sisteFjern.current(entry)
+      if (feil) notify(feil, 'error')
     },
     [notify, serie, rett, aktivitetsstatus],
   )

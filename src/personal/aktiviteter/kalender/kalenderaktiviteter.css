@@ -144,8 +144,9 @@
 
 /* En aktivitet som er synlig for alle, men ikke gjelder den innloggede (#828): stiplet og dempet. */
 .kalakt__brikke[data-andres] {
-  border-style: dashed;
-  opacity: 0.75;
+  outline: 1px dashed currentColor;
+  outline-offset: -2px;
+  opacity: 0.7;
 }
 
 .kalakt__tittel {

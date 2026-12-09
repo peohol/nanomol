@@ -4,10 +4,14 @@
 }
 
 .aktstatus__navn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25em;
   white-space: nowrap;
+}
+
+/* Ikonet står på linje med teksten, så punktumet etter navnet står på grunnlinjen. */
+.aktstatus__navn > .statusikon,
+.aktstatus__navn > svg {
+  display: inline-flex;
+  vertical-align: -0.2em;
 }
 
 .aktstatus__knapper {
@@ -30,4 +34,5 @@
 
 .aktstatus__gir {
   margin: 0;
+  font-size: var(--tekst-liten);
 }

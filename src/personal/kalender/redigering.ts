@@ -43,7 +43,7 @@ import {
 } from '@delt/personal/rules'
 import { kanGjentas, type Serieendring } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
-import { useAktivitetsstatuser } from '../aktiviteter/Aktivitetsstatus'
+import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from './Kalenderdata'
 import { endringsmelding } from './meldingstekst'
@@ -163,7 +163,7 @@ export interface Overtakelse {
 }
 
 export function useStatusredigering(personId: string, dag: IsoDate) {
-  const { state, role, today, notify } = useKalender()
+  const { state, role, today } = useKalender()
   const { rett, lagre, kjor, fjern: fjernEntry } = useLagring()
   const serie = useSerieredigering()
   const aktivitetsstatus = useAktivitetsstatuser()
@@ -216,12 +216,9 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
       serie.spor({ entry, handling: 'slette' })
       return null
     }
-    // En egen status over en aktivitets status: spør om aktivitetens skal tilbake (#828); feiler slettingen, står
-    // årsaken i kalenderens melding, for boblen er lukket.
-    if (entry && !sperre && aktivitetsstatus.slette(entry, () => {
-        const t = fjernEntry(entry)
-        if (t) notify(t, 'error')
-      })) {
+    // En egen status over en aktivitets status: spør om aktivitetens skal tilbake (#828); slettingen gjøres etter et
+    // ja, og feiler den, står årsaken i kalenderens melding, for boblen er lukket.
+    if (entry && !sperre && aktivitetsstatus.slette(entry)) {
       settMelding(null)
       return null
     }
