@@ -5,13 +5,14 @@
  * regelen om én åpen skuff per nivå, rullingen, søketreff i lukket innhold og
  * nettleserens eget søk.
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRef, useState } from 'react'
 import { Detaljkort, Seksjon, Underkort, Underkortrutenett } from '../components/seksjoner/Seksjon'
 import { Styrkerutenett } from '../components/preparater/Styrkerutenett'
+import { Skuffrutenett } from '../components/seksjoner/Skuffrutenett'
 import { formikon } from '../legemiddeldata/legemiddelformer'
 import type { Formgruppe, Styrkegruppe } from '../legemiddeldata/preparatmodell'
 import {
@@ -868,6 +869,51 @@ describe('rullingen', () => {
     const css = readFileSync('src/styles/seksjoner.css', 'utf8')
     expect(css).toMatch(/\.skuff__kropp\[data-glir\]\s*\{\s*overflow:\s*hidden/)
     expect(css).not.toMatch(/\.skuff__kropp\[data-glir\]\s*>\s*\.skuff__inner/)
+  })
+})
+
+describe('stilarkene rundt skuffene', () => {
+  // Andre deler av appen kan bruke de samme navnene på attributtene sine. Et
+  // stilark som styler et slikt attributt alene, uten sitt eget element eller
+  // sin egen klasse foran, treffer da også skuffene (et dra-og-slipp-trekk i
+  // kalenderen tonet ned alle detaljkortene på fagsidene).
+  it('styler ikke skuffenes tilstandsattributter uten å avgrense dem', () => {
+    render(
+      <SeksjonsstyringKilde>
+        <Seksjon id="s" tittel="S" ikon="hl" apenFraStart>
+          <Skuffrutenett>
+            <li>
+              <Detaljkort id="a" tittel="A" ikon="hl" apenFraStart>
+                <p>Åpent</p>
+              </Detaljkort>
+            </li>
+            <li>
+              <Detaljkort id="b" tittel="B">
+                <p>Lukket</p>
+              </Detaljkort>
+            </li>
+          </Skuffrutenett>
+        </Seksjon>
+      </SeksjonsstyringKilde>,
+    )
+    const attributter = new Set<string>()
+    // Skuffens egne deler (ikke ikonene, som har sine egne, felles attributter).
+    for (const el of document.querySelectorAll('.skuff, [class^="skuff__"]')) {
+      for (const { name } of el.attributes) if (name.startsWith('data-')) attributter.add(name)
+    }
+    expect(attributter).toContain('data-flyttes')
+    expect(attributter).toContain('data-apen')
+
+    const stilark = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'))
+    expect(stilark.length).toBeGreaterThan(10)
+    const navn = [...attributter].join('|')
+    // Attributtet først i en sammensatt velger: etter start, mellomrom, komma eller kombinator.
+    const alene = new RegExp(`(^|[\\s,>+~])\\[(${navn})[\\]=~|^$*]`, 'gm')
+    const funn = stilark.flatMap((fil) => {
+      const css = readFileSync(`src/${fil}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      return [...css.matchAll(alene)].map((m) => `${fil}: ${m[0].trim()}`)
+    })
+    expect(funn).toEqual([])
   })
 })
 
