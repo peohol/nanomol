@@ -3,7 +3,7 @@ import { lagSignal } from '../domain/signal'
 
 /**
  * Menyene langs kantene på brede flater: chatmenyen til venstre og
- * diskusjonsmenyen til høyre (docs/design/d0-dashboard-chat/flyt.md §3).
+ * diskusjonsmenyen til høyre (docs/gruppechat.md, «Chatmenyen»).
  *
  * Begge kan stå åpne samtidig når siden mellom dem fortsatt får minst
  * `--lesebredde-minst`. Ellers vinner den som ble åpnet sist: den andre

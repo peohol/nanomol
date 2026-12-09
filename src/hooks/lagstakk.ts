@@ -6,7 +6,7 @@ import { useEffect, useRef, type RefObject } from 'react'
  * Lagene over siden — hovedmenyen, et nedtrekk — melder seg på mens de står
  * åpne, i den rekkefølgen de åpnes. Ett tastetrykk går bare til det øverste,
  * og det tas fra resten av appen, så det samme trykket aldri både lukker et
- * lag og gjør noe på siden bak (`docs/design/d0-dashboard-chat/flyt.md` §3–4).
+ * lag og gjør noe på siden bak (`docs/navigasjon.md`, «Escape: lagstakken»).
  *
  * Et dialogvindu (`Modallag`) ligger alltid øverst og lukkes av nettleseren
  * selv. Står det et dialogvindu åpent, lar stakken derfor tasten være, med

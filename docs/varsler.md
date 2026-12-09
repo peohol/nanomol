@@ -47,7 +47,7 @@ innstillingene viser gruppene i den rekkefølgen, hver med ikon og overskrift
 og kategoriene sine under. Ikonene for gruppene står i `Varsler.tsx`. En
 kategori med `bareForBehandlere` vises i innstillingene bare for dem som kan
 behandle endringsforslag. En kategori med `utenforBjella` har et annet
-naturlig sted (planen §8): den vises ikke i innstillingene, og varsler i den
+naturlig sted: den vises ikke i innstillingene, og varsler i den
 verken vises eller telles i bjella, uansett et eldre valg (i dag bare
 `gruppechat`). En ny
 kategori får en gruppe; den trenger ingen ny gruppe med mindre den gjelder

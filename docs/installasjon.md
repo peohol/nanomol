@@ -40,7 +40,7 @@ installere på nytt. Vil du bytte adresse på en enhet: slå av varsler i den
 gamle appen («Varsler på denne enheten», bjella → ⚙), installer fra den nye
 adressen, logg inn og slå på varsler der. Slår du ikke av først, kan
 varslene komme to ganger.
-Bakgrunnen står i `docs/nanomol-navnebytte.md` (§9).
+Beslutningen står i `docs/nanomol-navnebytte.md`, «Begge adressene».
 
 ## Android: nettleserlinjen etter installasjon (Issue #673)
 

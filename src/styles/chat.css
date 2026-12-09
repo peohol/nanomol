@@ -1,7 +1,7 @@
 /**
  * Chatmenyen (`src/components/chat/`): gruppene og samtalene langs venstre
- * kant, og den samme chatten som helside på `#/chat` (D0-designet, skisse
- * 14–16 og 25). Selve samtalen er gruppechatten (`gruppechat.css`).
+ * kant, og den samme chatten som helside på `#/chat` (docs/gruppechat.md,
+ * «Chatmenyen»). Selve samtalen er gruppechatten (`gruppechat.css`).
  *
  * Menyen speiler diskusjonsmenyen i høyre kant (`diskusjoner.css`): lukket en
  * rund boble under toppmenyen, åpen et panel som resten av appen gir plass
@@ -599,7 +599,7 @@
   min-height: 8rem;
 }
 
-/* --- Direktemeldingene (D5, skisse 14, 17 og 18) ---------------------------------- */
+/* --- Direktemeldingene (D5, docs/direktemeldinger-personvern.md) ---------------- */
 
 .chatsamtaler__hode {
   display: flex;

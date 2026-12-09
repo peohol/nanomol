@@ -42,7 +42,7 @@ export interface Varselkategoridefinisjon {
   /** Bare for dem som kan behandle endringsforslag; de andre ser den ikke i innstillingene. */
   bareForBehandlere?: boolean
   /**
-   * Kategorien har et annet, naturlig sted enn bjella (planen §8), og verken
+   * Kategorien har et annet, naturlig sted enn bjella (som chatten), og verken
    * vises, telles eller kan velges der. Databasen kan ha eldre varsler i den.
    */
   utenforBjella?: true

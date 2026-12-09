@@ -1,9 +1,10 @@
 # Navigasjon: adresser, tilbake, Escape og hovedmenyen
 
-Fasit for hvordan brukeren flytter seg i appen, innført i D1 av
-`docs/ux-dashboard-chat-navigasjon-plan.md` etter designet i
-`docs/design/d0-dashboard-chat/flyt.md`. Senere faser bygger på dette og
-endrer det ikke uten å oppdatere denne fila.
+Fasit for hvordan brukeren flytter seg i appen, innført med omleggingen av
+forsiden, gruppene og chatten (D0–D7, #460–#473). Planen og designet den
+bygde på, står i Git-historikken ([planen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ux-dashboard-chat-navigasjon-plan.md),
+[designet](https://github.com/peohol/nanomol/tree/b084910763c073a6a93ef35acf522aaac8a59299/docs/design/d0-dashboard-chat)). Endringer i navigasjonen
+oppdaterer denne fila.
 
 ## Adressene
 

@@ -3,8 +3,7 @@
 Leses når noe ved innloggingen, kontoenes e-postadresser eller
 Auth-innstillingene skal endres. Bestilt av Peder 06.12.2026
 ([#731](https://github.com/peohol/nanomol/issues/731)); gjennomfører tiltak 7e
-i [s4-pilotplan.md](s4-pilotplan.md) og §7 i
-[nanomol-navnebytte.md](nanomol-navnebytte.md). Personvernet står i
+i [s4-pilotplan.md](s4-pilotplan.md). Personvernet står i
 [innlogging-personvern.md](innlogging-personvern.md), brukersystemet ellers i
 [brukere.md](brukere.md).
 

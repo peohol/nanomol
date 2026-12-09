@@ -1,0 +1,15 @@
+{
+  "id": "20261209-091539-61574f",
+  "semver": "patch",
+  "opprettet": "2026-12-09T09:15:39Z",
+  "sammendrag": "Dokumentasjonen er ryddet for avviklede integrasjoner og ferdige planer",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Beskrivelsene av de avviklede CPIC- og ClinPGx-integrasjonene, den ferdige planen og skissene for forsiden, gruppene og chatten og kontrollrapporten fra den er fjernet. Det som fortsatt gjelder, står i den gjeldende dokumentasjonen, og resten finnes i historikken.",
+    "Dokumentet om navnebyttet er kortet ned til det som fortsatt gjelder: de to adressene, de interne navnene som beholdes, og meldingen om avsluttet medlemskap."
+  ]
+}

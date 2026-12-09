@@ -58,7 +58,7 @@ export interface Moduldefinisjon {
 
 /**
  * Forsidens egne paneler, i standardrekkefølgen. De fire første er på som
- * standard; de valgfrie er av (planen §4.2). «Nylig besøkt» er utsatt: den
+ * standard; de valgfrie er av (docs/forside.md). «Nylig besøkt» er utsatt: den
  * krever ny lagring av hva brukeren ser på.
  */
 export const INNEBYGDE_MODULER = {

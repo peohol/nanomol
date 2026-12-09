@@ -44,7 +44,7 @@ export function Personbilde({
 }
 
 /**
- * «Ny direktemelding» (skisse 17): personsøket (`Personsok`) blant personer i
+ * «Ny direktemelding» (docs/direktemeldinger-personvern.md): personsøket (`Personsok`) blant personer i
  * alle fagmiljøer som tillater direktemeldinger. Treffene viser bare navnet og
  * brukernavnet, og om det alt finnes en samtale. Et treff åpner samtalen med
  * personen, den som finnes eller en ny.
@@ -115,7 +115,7 @@ export function NyDirektemelding({
 }
 
 /**
- * Én direktesamtale (skisse 18): den andre øverst, med prikken når hen er
+ * Én direktesamtale (docs/direktemeldinger-personvern.md): den andre øverst, med prikken når hen er
  * aktiv, og en meny for demping, skjuling og blokkering; under den chatten
  * slik den er i en gruppe, med den låste linjen når det ikke kan sendes.
  */

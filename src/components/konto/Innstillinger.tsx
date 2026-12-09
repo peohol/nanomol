@@ -84,7 +84,7 @@ export function innstillingsforklaring(faner: readonly Fanedefinisjon[] = INNSTI
 }
 
 /**
- * «Innstillinger» fra kontomenyen (D6; skisse 21): et vindu med en fane per
+ * «Innstillinger» fra kontomenyen (D6; docs/designsystem.md): et vindu med en fane per
  * slags innstilling. Med én fane står den uten fanerad. Valgt fane huskes,
  * også etter en oppdatering av appen.
  */
