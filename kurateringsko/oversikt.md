@@ -1,21 +1,21 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-08T23:32:26.794Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T00:03:43.728Z. Stoffene sist lest fra databasen 2026-12-08T04:49:08.494Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 76 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 36 · Blokkert: 4 · Utenfor køen: 1
+Klar: 76 · Publisert: 38 · Blokkert: 4 · Utenfor køen: 1
 
 ## Pågår
 
-- **labetalol** (labetalol-0128), frist 2026-12-09T02:32:26.794Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-- **verapamil**: kurateringsgren i Nanomol (klar), venter på godkjenning
+Ingen kurateringer venter.
 
 ## Blokkert
 
+- **labetalol**: Kurateringsgrenen ble forkastet uten å bli publisert. Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
-- **metoprolol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, godkjent); den må avsluttes først.
 - **nifedipin**: Venter pa fagansvarliges avgjorelse om et nokkelfelt
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
