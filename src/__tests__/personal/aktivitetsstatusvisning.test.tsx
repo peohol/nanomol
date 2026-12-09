@@ -8,7 +8,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { medTillegg, type Aktivitetsforekomst, type Malgruppe } from '@delt/personal/aktiviteter'
+import { kanGiStatusTil, medTillegg, type Aktivitetsforekomst, type Malgruppe } from '@delt/personal/aktiviteter'
 import type { StatusDefinition } from '@delt/personal/types'
 
 const t = vi.hoisted(() => ({ kall: [] as { funksjon: string; argumenter: Record<string, unknown> }[] }))
@@ -81,12 +81,12 @@ describe('tilleggene i målgruppen', () => {
 
   it('«Synlig for alle» står bare for utvalgte, og statusen velges eller tas bort', async () => {
     const onEndre = vi.fn()
-    const { rerender } = render(<Malgruppetillegg malgruppe={{ type: 'alle' }} statuser={[BORTE]} alleStatuser={[BORTE, VAKT]} onEndre={onEndre} />)
+    const { rerender } = render(<Malgruppetillegg malgruppe={{ type: 'alle' }} statuser={[BORTE]} alleStatuser={[BORTE, VAKT]} kanGi onEndre={onEndre} />)
     expect(screen.queryByRole('switch', { name: 'Synlig for alle' })).toBeNull()
     fireEvent.change(screen.getByLabelText(/Gir status/), { target: { value: 'borte' } })
     expect(onEndre).toHaveBeenLastCalledWith({ type: 'alle', status: 'borte' })
 
-    rerender(<Malgruppetillegg malgruppe={{ type: 'personer', personer: ['a'], status: 'borte' }} statuser={[BORTE]} alleStatuser={[BORTE, VAKT]} onEndre={onEndre} />)
+    rerender(<Malgruppetillegg malgruppe={{ type: 'personer', personer: ['a'], status: 'borte' }} statuser={[BORTE]} alleStatuser={[BORTE, VAKT]} kanGi onEndre={onEndre} />)
     await userEvent.click(screen.getByRole('switch', { name: 'Synlig for alle' }))
     expect(onEndre).toHaveBeenLastCalledWith({ type: 'personer', personer: ['a'], synlig: true, status: 'borte' })
     fireEvent.change(screen.getByLabelText(/Gir status/), { target: { value: '' } })
@@ -94,8 +94,31 @@ describe('tilleggene i målgruppen', () => {
   })
 
   it('en valgt status som ikke lenger kan gis, står som valg', () => {
-    render(<Malgruppetillegg malgruppe={{ type: 'alle', status: 'vakt' }} statuser={[BORTE]} alleStatuser={[BORTE, VAKT]} onEndre={() => {}} />)
+    render(<Malgruppetillegg malgruppe={{ type: 'alle', status: 'vakt' }} statuser={[BORTE]} alleStatuser={[BORTE, VAKT]} kanGi onEndre={() => {}} />)
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Ingen status', 'Borte', 'Vakt'])
+  })
+
+  it('uten retten til å gi andre status er valget stengt, og en valgt status kan bare tas bort', () => {
+    const onEndre = vi.fn()
+    const { rerender } = render(<Malgruppetillegg malgruppe={{ type: 'alle' }} statuser={[BORTE]} alleStatuser={[BORTE, VAKT]} kanGi={false} onEndre={onEndre} />)
+    expect((screen.getByLabelText(/Gir status/) as HTMLSelectElement).disabled).toBe(true)
+    expect(screen.getByText(/Bare vaktplanansvarlige kan gi andre en status/)).toBeTruthy()
+
+    rerender(<Malgruppetillegg malgruppe={{ type: 'alle', status: 'borte' }} statuser={[BORTE]} alleStatuser={[BORTE, VAKT]} kanGi={false} onEndre={onEndre} />)
+    expect((screen.getByLabelText(/Gir status/) as HTMLSelectElement).disabled).toBe(false)
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Ingen status', 'Borte'])
+    fireEvent.change(screen.getByLabelText(/Gir status/), { target: { value: '' } })
+    expect(onEndre).toHaveBeenLastCalledWith({ type: 'alle' })
+  })
+
+  it('bare den som redigerer alles statuser, gir andre en status; ellers bare en selv', () => {
+    expect(kanGiStatusTil({ type: 'alle' }, true, null)).toBe(true)
+    expect(kanGiStatusTil({ type: 'stillinger', stillinger: ['s'] }, true, 'meg')).toBe(true)
+    expect(kanGiStatusTil({ type: 'personer', personer: ['meg'] }, false, 'meg')).toBe(true)
+    expect(kanGiStatusTil({ type: 'personer', personer: ['meg', 'annen'] }, false, 'meg')).toBe(false)
+    expect(kanGiStatusTil({ type: 'personer', personer: ['annen'] }, false, 'meg')).toBe(false)
+    expect(kanGiStatusTil({ type: 'alle' }, false, 'meg')).toBe(false)
+    expect(kanGiStatusTil({ type: 'personer', personer: ['meg'] }, false, null)).toBe(false)
   })
 })
 

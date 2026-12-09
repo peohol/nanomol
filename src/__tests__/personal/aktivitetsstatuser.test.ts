@@ -7,7 +7,7 @@
  * og gjentakelsene på: Ada er lokal administrator, Per vaktplanansvarlig og
  * Kari, Ola og Lis kolleger.
  */
-import { aktivitetsfeil, malgruppeformfeil, STANDARDKATEGORIER, type Aktivitetsforekomst, type Aktivitetsinndata, type Aktivitetsserie } from '@delt/personal/aktiviteter'
+import { aktivitetsfeil, malgruppeformfeil, STANDARDKATEGORIER, STATUS_BARE_EGEN, type Aktivitetsforekomst, type Aktivitetsinndata, type Aktivitetsserie } from '@delt/personal/aktiviteter'
 import { STATUS_IDS } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -118,6 +118,30 @@ describe('målgruppens tillegg', () => {
   })
 })
 
+describe('hvem som kan gi status (docs/personal.md §8.4)', () => {
+  it('lar en kollega gi bare seg selv en status, og en vaktplanansvarlig og den lokale administratoren gi den til andre', async () => {
+    const d = dag(20)
+    const gir = (malgruppe: Record<string, unknown>) => JSON.stringify(aktivitet({ tittel: 'Kurs', start: d, malgruppe: { ...malgruppe, status: STATUS_IDS.away } as never }))
+    for (const mg of [{ type: 'personer', personer: personer('Ola') }, { type: 'personer', personer: personer('Kari', 'Ola') }, { type: 'alle' }]) {
+      const f = await p.feil(k.Kari, 'select public.personal_opprett_aktivitet($1, $2)', [Q, gir(mg)])
+      expect(f?.code, JSON.stringify(mg)).toBe('42501')
+      expect(f?.message).toBe(STATUS_BARE_EGEN)
+    }
+    // Uten status kan kollegaen fortsatt lage aktiviteten for andre.
+    const uten = await opprett(k.Kari, aktivitet({ tittel: 'Uten status', start: d, malgruppe: { type: 'personer', personer: personer('Ola') } }))
+    const f = await p.feil(k.Kari, 'select public.personal_endre_aktivitet($1, $2, $3, $4, null, $5)', [Q, uten.id, uten.revisjon, 'hele', gir({ type: 'personer', personer: personer('Ola') })])
+    expect(f?.code).toBe('42501')
+    expect(await celle('Ola', d)).toBeUndefined()
+
+    await opprett(k.Kari, aktivitet({ tittel: 'Eget', start: d, malgruppe: { type: 'personer', personer: personer('Kari'), status: STATUS_IDS.away } }))
+    expect((await celle('Kari', d))?.status).toBe(STATUS_IDS.away)
+    await opprett(k.Per, aktivitet({ tittel: 'Kurs', start: d, malgruppe: { type: 'personer', personer: personer('Ola'), status: STATUS_IDS.away } }))
+    expect((await celle('Ola', d))?.status).toBe(STATUS_IDS.away)
+    await opprett(k.Ada, aktivitet({ tittel: 'Kurs', start: d, malgruppe: { type: 'personer', personer: personer('Lis'), status: STATUS_IDS.away } }))
+    expect((await celle('Lis', d))?.status).toBe(STATUS_IDS.away)
+  })
+})
+
 describe('synlig for alle', () => {
   it('viser en aktivitet for utvalgte til alle når den er synlig, og sier hvem den gjelder', async () => {
     await opprett(k.Kari, aktivitet({ tittel: 'Lukket', start: dag(2), malgruppe: { type: 'personer', personer: personer('Kari') } }))
@@ -135,7 +159,7 @@ describe('synlig for alle', () => {
 describe('status fra en aktivitet', () => {
   it('gir alle den gjelder statusen, med klokkeslettet, og bare dem', async () => {
     const d = dag(3)
-    await opprett(k.Lis, aktivitet({ tittel: 'Kurs', start: d, fra: 600, til: 720, malgruppe: { type: 'personer', personer: personer('Kari', 'Ola'), status: STATUS_IDS.away } }))
+    await opprett(k.Per, aktivitet({ tittel: 'Kurs', start: d, fra: 600, til: 720, malgruppe: { type: 'personer', personer: personer('Kari', 'Ola'), status: STATUS_IDS.away } }))
     const kari = await celle('Kari', d)
     expect(kari).toMatchObject({ status: STATUS_IDS.away, tid: { start: 600, end: 720 } })
     expect(kari.aktivitet).toMatch(new RegExp(`:${d}$`))
@@ -234,7 +258,7 @@ describe('velge bort en aktivitet', () => {
   it('lar en pågående aktivitet over flere dager velges bort for dagene som står igjen, men ikke en som er over', async () => {
     /** En aktivitet for Ola som startet `n` dager før i dag (ingen kommando oppretter i fortiden). */
     const forbi = async (tittel: string, n: number, dager: number) => {
-      const s = await opprett(k.Kari, aktivitet({ tittel, start: dag(1), dager, malgruppe: { type: 'personer', personer: personer('Ola'), status: STATUS_IDS.away } }))
+      const s = await opprett(k.Ada, aktivitet({ tittel, start: dag(1), dager, malgruppe: { type: 'personer', personer: personer('Ola'), status: STATUS_IDS.away } }))
       await p.somServer((tx) => tx.query('update personal.aktivitetsserier set start = $2 where id = $1', [s.id, dag(-n)]))
       await p.somServer((tx) => tx.query('select personal.avstem_aktivitetsstatuser($1, $2::date[])', [Q, [dag(-n), iDag, dag(1), dag(dager)]]))
       return (await mine(k.Ola, dag(-n), dag(-n))).find((f) => f.tittel === tittel)!
@@ -252,5 +276,26 @@ describe('velge bort en aktivitet', () => {
 
     const over = await forbi('Konferanse', 3, 2)
     expect(await p.feilkode(k.Ola, 'select public.personal_velg_bort_aktivitet($1, $2, $3, false, true)', [Q, over.id, over.dato])).toBe('22023')
+  })
+})
+
+describe('aktivitetene slått av', () => {
+  it('gir ingen status mens aktivitetene er av, og gir den tilbake når de slås på igjen', async () => {
+    const d = dag(25)
+    await opprett(k.Per, aktivitet({ tittel: 'Avslått', start: d, malgruppe: { type: 'personer', personer: personer('Ola'), status: STATUS_IDS.away } }))
+    expect((await celle('Ola', d))?.status).toBe(STATUS_IDS.away)
+    const bryter = (tilstand: string) =>
+      p.kall('systemarkitekt', `select public.sett_funksjonsbryter('personal-aktiviteter', $1, $2, 'Syntetisk fagmiljø i testen')`, [Q, tilstand])
+    const timesjobben = () => p.somServer((tx) => tx.query('select personal.avstem_alle_aktivitetsstatuser()'))
+
+    await bryter('av')
+    await timesjobben()
+    expect(await celle('Ola', d)).toBeUndefined()
+    // Uten noe å stemme av hopper timesjobben over fagmiljøet.
+    expect((await p.db.query<{ h: boolean }>('select personal.har_aktivitetsstatuser($1) as h', [Q])).rows[0]!.h).toBe(false)
+
+    await bryter('på')
+    await timesjobben()
+    expect((await celle('Ola', d))?.status).toBe(STATUS_IDS.away)
   })
 })

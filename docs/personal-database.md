@@ -1256,7 +1256,10 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   `*_personal_aktivitetsstatuser.sql`, docs/personal-aktiviteter.md §12):**
   målgruppen kan ha `synlig: true` (ikke for «alle») og `status` (en status
   `personal.kan_gjentas` godtar; `personal.malgruppefeil` har de samme
-  meldingene som klienten). Lesingen gir også forekomstene som er synlige for
+  meldingene som klienten). En status til andre enn en selv krever
+  `editCalendar` (`personal.kan_gi_aktivitetsstatus` i
+  `personal.krev_gyldig_aktivitet`, 42501). Med `personal-aktiviteter` på
+  «av» gir aktivitetene ingen status. Lesingen gir også forekomstene som er synlige for
   alle, med `gjelder_meg`, `synlig`, `status` og `bortvalgt`
   (`denne`/`alle`). Statusen er en vanlig rad i `personal.oppforinger` med
   `aktivitet_rot` og `aktivitet_dato` (aldri låst eller i en statusserie),

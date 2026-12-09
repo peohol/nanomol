@@ -5,8 +5,11 @@
  * syntetiske medarbeiderne i Sandkasse. Systemarkitekten `qa-admin` ser som
  * Alma («Vis som»):
  *
- * - S1 ny aktivitet for Alma og Jonas, «Synlig for alle» og «Gir status»
- *   Borte, lagret: begge får Borte fra aktiviteten i databasen;
+ * - S0 som kollega kan Alma ikke gi Jonas en status («Gir status» stengt med
+ *   forklaringen), bare seg selv;
+ * - S1 som vaktplanansvarlig: ny aktivitet for Alma og Jonas, «Synlig for
+ *   alle» og «Gir status» Borte, lagret: begge får Borte fra aktiviteten i
+ *   databasen (S2–S5 som kollega igjen);
  * - S2 uka: Almas Borte er merket, og et trykk spør om overstyring; Nei
  *   endrer ingenting, Ja gir boblen, og Hjemmekontor blir hennes egen;
  * - S3 Slett av den egne spør om aktivitetens status skal tilbake; Ja gir
@@ -15,7 +18,8 @@
  *   gir den tilbake;
  * - S5 som Maja, som aktiviteten ikke gjelder: pillen står dempet, og hun har
  *   ingen status;
- * - S6 pillen dras fra onsdag til fredag: aktiviteten og statusene flytter.
+ * - S6 som vaktplanansvarlig dras pillen fra onsdag til fredag: aktiviteten
+ *   og statusene flytter.
  *
  * Aktivitetene kontrollen lager (titler som begynner med «QA »), og cellene
  * den rører, fjernes før og etter.
@@ -34,7 +38,7 @@ const sandkasse = sikreSandkasse(s, adminId)
 // Aktivitetene på utprøving i Sandkasse, som i de andre kontrollene av aktivitetene.
 kjorMigrasjon(s, 'personal_gjentakelse_utproving')
 
-const { sql, id, tilKalenderen, visSomKollega, celle, boble } = kalenderhjelp(s, sandkasse, () => miljo.url)
+const { sql, id, tilKalenderen, visSomKollega, visSomRolle, celle, boble } = kalenderhjelp(s, sandkasse, () => miljo.url)
 
 const I_DAG = todayIn('Europe/Oslo')
 const MAN = startOfWeek(addDays(I_DAG, 7))
@@ -106,18 +110,40 @@ try {
   await tilKalenderen(admin)
   await visSomKollega(admin, ALMA)
 
-  await gpunkt('S1 ny aktivitet for Alma og Jonas, synlig for alle, gir Borte', async () => {
+  /** Ny aktivitet i fanen Aktiviteter: redigeringen, med «Personer» og bare de valgte (`navn`) avkrysset. */
+  const nyForPersoner = async (...navn: string[]) => {
     await admin.goto(`${miljo.url}/#/kalender/aktiviteter`)
     await innen(15_000, 'fanen', () => admin.getByRole('tab', { name: 'Mine' }).isVisible())
     await admin.getByRole('button', { name: 'Ny aktivitet' }).first().click()
     const d = dialog(admin, 'Ny aktivitet')
     await innen(5_000, 'redigeringen', () => d.isVisible())
+    await bryterI(d, 'Hvem gjelder den?').locator('.trinnbryter__valg', { hasText: 'Personer' }).click()
+    for (const n of [ALMA, JONAS]) {
+      const boks = d.getByRole('checkbox', { name: n })
+      if ((await boks.isChecked()) !== navn.includes(n)) await boks.click({ position: { x: 12, y: 12 } })
+    }
+    return d
+  }
+
+  await gpunkt('S0 som kollega: ingen status til andre, bare til seg selv', async () => {
+    const d = await nyForPersoner(ALMA, JONAS)
+    const status = d.getByLabel(/Gir status/)
+    krev(await status.isDisabled(), '«Gir status» kan velges av en kollega for andre')
+    krev(await d.getByText(/Bare vaktplanansvarlige kan gi andre en status/).isVisible(), 'forklaringen mangler')
+    await status.scrollIntoViewIfNeeded()
+    await bilde(admin, 's0-kollega-gir-ikke-andre-status')
+    await d.getByRole('checkbox', { name: JONAS }).click({ position: { x: 12, y: 12 } })
+    krev(await status.isEnabled(), '«Gir status» er stengt også for en selv')
+    await admin.keyboard.press('Escape')
+    await innen(5_000, 'lukket', async () => (await d.count()) === 0)
+    // Aktiviteten som gir andre en status, lages som vaktplanansvarlig (fortsatt som Alma).
+    await visSomRolle(admin, 'planner', ALMA)
+  })
+
+  await gpunkt('S1 ny aktivitet for Alma og Jonas, synlig for alle, gir Borte', async () => {
+    const d = await nyForPersoner(ALMA, JONAS)
     await d.getByLabel('Tittel').fill(QA)
     await d.getByLabel('Dato', { exact: true }).fill(ONS)
-    krev((await d.getByRole('switch', { name: 'Synlig for alle' }).count()) === 0, '«Synlig for alle» står for «Alle»')
-    await bryterI(d, 'Hvem gjelder den?').locator('.trinnbryter__valg', { hasText: 'Personer' }).click()
-    await d.getByRole('checkbox', { name: ALMA }).click({ position: { x: 12, y: 12 } })
-    await d.getByRole('checkbox', { name: JONAS }).click({ position: { x: 12, y: 12 } })
     await d.getByRole('switch', { name: 'Synlig for alle' }).check({ force: true })
     const valg = await d.getByLabel(/Gir status/).locator('option').allInnerTexts()
     krev(valg.includes('Borte') && !valg.some((v: string) => /^Vakt/.test(v)), `statusvalgene: ${valg.join(', ')}`)
@@ -131,6 +157,7 @@ try {
     await venterPaa(ALMA, ONS, 'borte|true')
     await venterPaa(JONAS, ONS, 'borte|true')
     krev(iDb(MAJA, ONS) === '', 'Maja fikk en status')
+    await visSomKollega(admin, ALMA)
     return `statusvalg: ${valg.join(', ')}`
   })
 
@@ -207,6 +234,8 @@ try {
   })
 
   await gpunkt('S6 dra pillen fra onsdag til fredag: aktiviteten og statusene flytter', async () => {
+    // Aktiviteten gir andre en status, så bare en vaktplanansvarlig kan flytte den.
+    await visSomRolle(admin, 'planner', ALMA)
     await uka(admin)
     const a = (await pillen(admin, ONS).boundingBox())!
     const b = (await radcelle(admin, FRE).boundingBox())!

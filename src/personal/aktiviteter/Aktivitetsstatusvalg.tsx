@@ -36,11 +36,16 @@ export interface MalgruppetilleggProps {
   statuser: readonly StatusDefinition[]
   /** Alle statusene i oppsettet, så en status som ikke lenger kan gis, står med navnet. */
   alleStatuser: readonly StatusDefinition[]
+  /**
+   * Om den innloggede kan la målgruppen få en status (`kanGiStatusTil`): bare
+   * vaktplanansvarlige gir andre en status, en medarbeider bare seg selv.
+   */
+  kanGi: boolean
   disabled?: boolean
   onEndre: (m: Malgruppe) => void
 }
 
-export function Malgruppetillegg({ malgruppe, statuser, alleStatuser, disabled, onEndre }: MalgruppetilleggProps) {
+export function Malgruppetillegg({ malgruppe, statuser, alleStatuser, kanGi, disabled, onEndre }: MalgruppetilleggProps) {
   const id = useId()
   const endre = (t: { synlig?: boolean; status?: string | null }) =>
     onEndre(
@@ -51,7 +56,12 @@ export function Malgruppetillegg({ malgruppe, statuser, alleStatuser, disabled, 
     )
   const valgt = malgruppe.status ?? ''
   // En valgt status som ikke lenger kan gis, står som valg til den byttes (databasen avviser den ved lagring).
-  const valg = valgt && !statuser.some((s) => s.id === valgt) ? [...statuser, ...alleStatuser.filter((s) => s.id === valgt)] : statuser
+  // Uten retten står bare en valgt status igjen, så den kan tas bort (databasen avviser den ved lagring).
+  const valg = !kanGi
+    ? alleStatuser.filter((s) => s.id === valgt)
+    : valgt && !statuser.some((s) => s.id === valgt)
+      ? [...statuser, ...alleStatuser.filter((s) => s.id === valgt)]
+      : statuser
   return (
     <div className="aktstatus__valg">
       {malgruppe.type !== 'alle' && (
@@ -70,7 +80,7 @@ export function Malgruppetillegg({ malgruppe, statuser, alleStatuser, disabled, 
           id={`${id}-status`}
           className="felt__inndata"
           value={valgt}
-          disabled={disabled}
+          disabled={disabled || (!kanGi && !valgt)}
           aria-describedby={`${id}-status-hjelp`}
           onChange={(e) => endre({ status: e.target.value || null })}
         >
@@ -82,7 +92,9 @@ export function Malgruppetillegg({ malgruppe, statuser, alleStatuser, disabled, 
           ))}
         </select>
         <p className="felt__hjelp" id={`${id}-status-hjelp`}>
-          De aktiviteten gjelder, får statusen de dagene den varer. Hver av dem kan overstyre den med en egen status.
+          {kanGi
+            ? 'De aktiviteten gjelder, får statusen de dagene den varer. Hver av dem kan overstyre den med en egen status.'
+            : 'Bare vaktplanansvarlige kan gi andre en status. Velg bare deg selv under «Utvalgte personer» for å gi deg selv en status.'}
         </p>
       </div>
     </div>

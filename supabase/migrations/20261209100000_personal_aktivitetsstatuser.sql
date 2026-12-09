@@ -58,6 +58,7 @@
 -- `personal-aktivitetsstatuser`, de nye funksjonene, utløserne og tabellene,
 -- gjør de avledede statusene til vanlige registreringer (eller fjerner dem fra
 -- i dag), fjerner kolonnene, og setter `personal.malgruppefeil`,
+-- `personal.krev_gyldig_aktivitet`,
 -- `personal.for_oppforing`, `personal.klokke_oppforinger`,
 -- `personal.oppforing_json`, `personal.skriv_statusserie` og
 -- `public.personal_aktiviteter` tilbake til definisjonene i 20261204160000,
@@ -125,6 +126,48 @@ begin
     return 'Bare medarbeidere i fagmiljøet kan velges.';
   end if;
   return null;
+end;
+$$;
+
+-- Om den innloggede kan la en aktivitet gi målgruppen en status, som
+-- `kanGiStatusTil` i aktiviteter.ts: med retten til å redigere alles statuser
+-- (`editCalendar`, docs/personal.md §8.4), eller når målgruppen bare er en
+-- selv («Vis som» virker, `personal.meg`).
+create function personal.kan_gi_aktivitetsstatus(fagmiljo uuid, m jsonb)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select personal.kan(personal.rolle(kan_gi_aktivitetsstatus.fagmiljo, (select auth.uid())), 'editCalendar')
+    or (m ->> 'type' = 'personer'
+      and m -> 'personer' = jsonb_build_array(personal.meg(kan_gi_aktivitetsstatus.fagmiljo, (select auth.uid()))::text))
+$$;
+
+revoke all on function personal.kan_gi_aktivitetsstatus(uuid, jsonb) from public, anon, authenticated, service_role;
+
+-- Som før (20261204160000), og en status til andre enn en selv krever retten
+-- til å redigere alles statuser (42501, samme melding som `STATUS_BARE_EGEN`).
+create or replace function personal.krev_gyldig_aktivitet(fagmiljo uuid, a jsonb, i_dag date, gammel_kategori text default null)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  feil constant text[] := personal.aktivitetsfeil(krev_gyldig_aktivitet.fagmiljo, krev_gyldig_aktivitet.a, krev_gyldig_aktivitet.gammel_kategori);
+begin
+  if cardinality(feil) > 0 then
+    raise exception '%', array_to_string(feil, ' ') using errcode = '22023';
+  end if;
+  if (a ->> 'start')::date < krev_gyldig_aktivitet.i_dag then
+    raise exception 'Aktiviteter kan bare legges inn fra i dag.' using errcode = '22023';
+  end if;
+  if a -> 'malgruppe' ? 'status' and not personal.kan_gi_aktivitetsstatus(krev_gyldig_aktivitet.fagmiljo, a -> 'malgruppe') then
+    raise exception 'Bare vaktplanansvarlige kan la en aktivitet gi status til andre enn deg selv.' using errcode = '42501';
+  end if;
 end;
 $$;
 
@@ -199,6 +242,8 @@ as $$
     cross join lateral personal.aktivitetsforekomster(aktivitetsstatuser.fagmiljo, grenser.fra, grenser.til) o
     cross join lateral generate_series(0, o.dager - 1) g
     where grenser.fra is not null and o.malgruppe ? 'status' and (o.dato + g)::date = any (aktivitetsstatuser.datoer)
+      -- Med aktivitetene slått av gir de ingen status; avstemmingen tar bort dem som står fra i dag.
+      and intern.funksjonstilstand('personal-aktiviteter', aktivitetsstatuser.fagmiljo) <> 'av'
   ),
   st as (
     select s.bruker_id, s.fra, s.til, s.stilling_id
@@ -232,8 +277,8 @@ as $$
   select k.medarbeider_id, k.dag, k.status_id, k.fra_min::smallint, k.til_min::smallint, k.rot, k.opprinnelig from k where k.nr = 1
 $$;
 
--- Har fagmiljøet noe å stemme av: en aktivitet med en status, eller en
--- avledet status fra i dag?
+-- Har fagmiljøet noe å stemme av: en aktivitet med en status (når
+-- aktivitetene ikke er slått av), eller en avledet status fra i dag?
 create function personal.har_aktivitetsstatuser(fagmiljo uuid)
 returns boolean
 language sql
@@ -241,14 +286,14 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (
+  select (intern.funksjonstilstand('personal-aktiviteter', har_aktivitetsstatuser.fagmiljo) <> 'av' and (exists (
     select 1 from personal.aktivitetsserier s
     where s.omfang_type = 'fagmiljo' and s.fagmiljo_id = har_aktivitetsstatuser.fagmiljo and s.malgruppe ? 'status'
   ) or exists (
     select 1 from personal.aktivitetsunntak u
     join personal.aktivitetsserier s on s.id = u.serie_id
     where s.omfang_type = 'fagmiljo' and s.fagmiljo_id = har_aktivitetsstatuser.fagmiljo and u.malgruppe ? 'status'
-  ) or exists (
+  ))) or exists (
     select 1 from personal.oppforinger o
     where o.fagmiljo_id = har_aktivitetsstatuser.fagmiljo and o.aktivitet_rot is not null
       and o.dato >= personal.i_dag(har_aktivitetsstatuser.fagmiljo)

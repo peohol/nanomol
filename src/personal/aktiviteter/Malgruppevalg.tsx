@@ -22,6 +22,7 @@
  */
 import { useId, useMemo, type ReactNode } from 'react'
 import type { Malgruppe } from '@delt/personal/aktiviteter'
+import { can } from '@delt/personal/permissions'
 import type { IsoDate, RuleSet, StaffCategory } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Personalgrunnlag } from '../grunnlag'
@@ -51,6 +52,8 @@ export interface Malgruppegrunnlag {
   personer: readonly Malgruppeperson[]
   /** Den innloggede som medarbeider her («Vis som» virker, `personal.meg`), med stillingen nå; `null` uten. */
   meg: { id: string; stilling: string | null } | null
+  /** Kan redigere alles statuser (`editCalendar`), og dermed la en aktivitet gi andre en status (#828); ellers bare en selv. */
+  redigererAlle?: boolean
 }
 
 /** Stillingene oppsettet har en rollevekt for (det gjeldende regelsettet). */
@@ -65,7 +68,14 @@ export function malgruppegrunnlag(grunnlag: Personalgrunnlag): Malgruppegrunnlag
   const brukt = new Set([...personer.filter((p) => p.fremover && p.stilling).map((p) => p.stilling!), ...vektedeStillinger(regelsett[regelsett.length - 1])])
   const megId = typeof grunnlag.svar.meg === 'string' ? grunnlag.svar.meg : null
   const meg = megId ? { id: megId, stilling: personer.find((p) => p.id === megId)?.stilling ?? null } : null
-  return { iDag: g.iDag, stillinger: g.stillinger, lokaleStillinger: g.stillinger.filter((s) => brukt.has(s.id)), personer, meg }
+  return {
+    iDag: g.iDag,
+    stillinger: g.stillinger,
+    lokaleStillinger: g.stillinger.filter((s) => brukt.has(s.id)),
+    personer,
+    meg,
+    redigererAlle: can(grunnlag.rolle, 'editCalendar'),
+  }
 }
 
 /**
@@ -136,7 +146,8 @@ export function Malgruppevalg({ navn, malgruppe, grunnlag, disabled, onEndre }: 
       {malgruppe.type === 'personer' && (
         <Personvalg valgte={malgruppe.personer} grunnlag={grunnlag} disabled={disabled} onEndre={(personer) => onEndre({ type: 'personer', personer })} />
       )}
-      {malgruppe.type !== 'alle' && (malgruppe.type === 'personer' ? malgruppe.personer : malgruppe.stillinger).length > 0 && !gjelderMeg(malgruppe, grunnlag) && (
+      {/* En aktivitet som er synlig for alle, står også i kalenderen til den som ikke er med (#828). */}
+      {malgruppe.type !== 'alle' && (malgruppe.type === 'personer' ? malgruppe.personer : malgruppe.stillinger).length > 0 && !malgruppe.synlig && !gjelderMeg(malgruppe, grunnlag) && (
         <p className="felt__hjelp malgruppe__utenfor">{UTENFOR_MALGRUPPEN}</p>
       )}
     </div>

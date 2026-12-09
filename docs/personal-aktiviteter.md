@@ -1345,9 +1345,20 @@ tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
   selvopprettede status og gjenopprette aktivitetens status?» Med ja
   slettes den egne, og databasen setter aktivitetens status tilbake med en
   gang.
-- **Rettigheter.** Den som kan opprette en aktivitet, kan la den gi en
-  status. Statusen merkes med aktivitetsikonet i cellen, og boblen sier
-  hvor den kommer fra (navnet bare når den innloggede ser aktiviteten).
+- **Rettigheter.** Som ellers i kalenderen (§8.4 i personal.md): bare den
+  som kan redigere alles statuser (vaktplanansvarlig og lokal
+  administrator, `editCalendar`), kan la en aktivitet gi andre en status. En
+  medarbeider kan gi bare seg selv en status (målgruppen er bare en selv),
+  og lage aktiviteten for andre uten status. Serveren
+  (`personal.kan_gi_aktivitetsstatus` i `personal.krev_gyldig_aktivitet`,
+  42501) og skjemaet (`kanGiStatusTil`, samme melding) kontrollerer det ved
+  hver lagring, også en flytting. Statusen merkes med aktivitetsikonet i
+  cellen, og boblen sier hvor den kommer fra (navnet bare når den
+  innloggede ser aktiviteten).
+- **Aktivitetene slått av.** Står `personal-aktiviteter` på «av» i
+  fagmiljøet, gir aktivitetene ingen status: avstemmingen tar bort de
+  avledede statusene fra i dag, og slås de på igjen, kommer de tilbake ved
+  neste avstemming (timesjobben).
 
 ### 12.4 Slå av for meg
 
@@ -1361,6 +1372,6 @@ tilbake.
 | --- | --- |
 | A-AKT-ST-01 | Dra en aktivitet (enkelt, serie, flere dager) til en annen dag: bare den som kan endre, ikke fra eller til en passert dag, kan angres. |
 | A-AKT-ST-02 | «Synlig for alle» for utvalgte: de andre ser den, merket som ikke deres; «alle» har ikke valget. |
-| A-AKT-ST-03 | «Gir status»: bare statuser uten bemanning (klient og server, samme melding); statusen gis, følger endring og sletting av aktiviteten, og en egen status går foran. |
+| A-AKT-ST-03 | «Gir status»: bare statuser uten bemanning (klient og server, samme melding), og til andre bare av vaktplanansvarlig/lokal administrator (en medarbeider bare til seg selv); statusen gis, følger endring og sletting av aktiviteten, og en egen status går foran; ingen status når aktivitetene er slått av. |
 | A-AKT-ST-04 | Overstyring etter ja, og sletting av den egne gir aktivitetens status tilbake etter ja; Nei endrer ingenting. |
 | A-AKT-ST-05 | «Slå av for meg» (denne eller alle): ingen status for den, aktiviteten står; på igjen gir statusen tilbake. Bare målgruppen kan velge bort. |

@@ -20,7 +20,7 @@
  * følge serien igjen.
  */
 import { useId, useMemo, useState, type ReactNode } from 'react'
-import { aktivitetsfeil, AKTIVITET, medTillegg, type Aktivitetsinndata, type Aktivitetskategori, type Aktivitetsserie, type Endringsomfang } from '@delt/personal/aktiviteter'
+import { aktivitetsfeil, AKTIVITET, kanGiStatusTil, medTillegg, STATUS_BARE_EGEN, type Aktivitetsinndata, type Aktivitetskategori, type Aktivitetsserie, type Endringsomfang } from '@delt/personal/aktiviteter'
 import type { IsoDate, RuleSet } from '@delt/personal/types'
 import { Button } from '../../components/Button'
 import { Modallag } from '../../components/Modallag'
@@ -116,7 +116,9 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
   }
 
   // Står den innloggede utenfor målgruppen, sier meldingen hvor aktiviteten er, ellers ser lagringen ut til å ikke skje (§3.2).
-  const lagret = (tekst: string) => (gjelderMeg(utkast.malgruppe, malgrupper) ? tekst : `${tekst} ${UTENFOR_MALGRUPPEN}`)
+  // En aktivitet som er synlig for alle, står i kalenderen uansett (#828).
+  const lagret = (tekst: string) => (gjelderMeg(utkast.malgruppe, malgrupper) || utkast.malgruppe.synlig ? tekst : `${tekst} ${UTENFOR_MALGRUPPEN}`)
+  const kanGiStatus = kanGiStatusTil(utkast.malgruppe, malgrupper.redigererAlle === true, malgrupper.meg?.id ?? null)
   const lagre = (omfang: Endringsomfang | null) => {
     settSerievalg(null)
     if (!serie) return void utfor(() => opprettAktivitet(fagmiljo, utkast), 'Ny aktivitet', lagret('Aktiviteten er lagret.'))
@@ -146,6 +148,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
   const provLagre = () => {
     const kanGi = new Set(statuserSomKanGis(regler).map((s) => s.id))
     const brudd = aktivitetsfeil(utkast, kategorier, serie?.kategori.nokkel ?? null, regler ? (status) => kanGi.has(status) : undefined)
+    if (utkast.malgruppe.status && !kanGiStatus) brudd.push(STATUS_BARE_EGEN)
     if (brudd.length) return settFeil(brudd)
     if (!serie) return lagre(null)
     if (endringsvalg.length === 1) return lagre(endringsvalg[0]!)
@@ -328,6 +331,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
                 malgruppe={utkast.malgruppe}
                 statuser={statuserSomKanGis(regler)}
                 alleStatuser={regler?.statuses ?? []}
+                kanGi={kanGiStatus}
                 disabled={arbeider}
                 onEndre={(malgruppe) => endre({ malgruppe })}
               />

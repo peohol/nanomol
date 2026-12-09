@@ -219,6 +219,19 @@ const STATUSFORM = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Meldingen når statusen ikke kan gis av en aktivitet (som `personal.malgruppefeil`). */
 export const STATUS_KAN_IKKE_GIS = 'Aktiviteten kan bare gi en status uten bemanning. Velg en annen status.';
 
+/** Meldingen når den som lagrer, ikke kan gi målgruppen en status (som `personal.krev_gyldig_aktivitet`). */
+export const STATUS_BARE_EGEN = 'Bare vaktplanansvarlige kan la en aktivitet gi status til andre enn deg selv.';
+
+/**
+ * Om den som lagrer, kan la en aktivitet gi målgruppen en status, som
+ * `personal.kan_gi_aktivitetsstatus`: med retten til å redigere alles
+ * statuser (`editCalendar`, docs/personal.md §8.4), eller når målgruppen bare
+ * er en selv (`meg`, medarbeideren til den innloggede).
+ */
+export function kanGiStatusTil(m: Malgruppe, redigererAlle: boolean, meg: string | null): boolean {
+  return redigererAlle || (meg !== null && m.type === 'personer' && m.personer.length === 1 && m.personer[0] === meg);
+}
+
 /**
  * Feilen i formen på en målgruppe, eller null, som `personal.malgruppefeil`.
  * At stillingene finnes og personene er medarbeidere i fagmiljøet, avgjør
