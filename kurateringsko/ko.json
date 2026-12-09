@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T01:32:41.343Z",
+  "oppdatert_kl": "2026-12-09T01:33:36.131Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "teller": 129,
   "stoffer": {
@@ -851,7 +851,7 @@
     "bisoprolol": {
       "stoff": "bisoprolol",
       "navn": "Bisoprolol",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -866,34 +866,10 @@
         "referanser": 5,
         "elementer_uten_kilde": 3
       },
-      "reservasjon": {
-        "oppgave": "bisoprolol-0129",
-        "okt": "kurateringsko/okt/20261208-203319",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-09T01:32:41.343Z",
-        "fornyet_kl": "2026-12-09T01:32:41.343Z",
-        "frist_kl": "2026-12-09T04:32:41.343Z",
-        "fase": null,
-        "jobbgren": "kuratorjobb/bisoprolol-0125",
-        "kurateringsgren": "kuratering/bisoprolol-0129",
-        "pr": null,
-        "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
-        "kunnskapsgrense": "2026-12-08"
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "bisoprolol-0125",
-        "okt": "kurateringsko/okt/20261208-203319",
-        "avbrutt_kl": "2026-12-08T23:05:50.132Z",
-        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 1.",
-        "fase": null,
-        "jobbgren": "kuratorjobb/bisoprolol-0125",
-        "kurateringsgren": null,
-        "pr": null,
-        "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
-        "kunnskapsgrense": "2026-12-08"
-      },
+      "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -901,8 +877,8 @@
         "oppgave": "bisoprolol-0129",
         "okt": "kurateringsko/okt/20261208-203319",
         "startet_kl": "2026-12-09T01:32:41.343Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-09T01:33:36.131Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -968,9 +944,33 @@
           "oppgave": "bisoprolol-0129",
           "okt": "kurateringsko/okt/20261208-203319",
           "melding": "Forsøk 1, de_novo, fortsetter bisoprolol-0125."
+        },
+        {
+          "kl": "2026-12-09T01:33:36.131Z",
+          "hendelse": "fullfort",
+          "oppgave": "bisoprolol-0129",
+          "okt": "kurateringsko/okt/20261208-203319",
+          "melding": "Kurateringsgrenen 2e1630b4-6815-42d8-a83b-e75ee2b86956, kunnskapsgrense 2026-12-08."
+        },
+        {
+          "kl": "2026-12-09T01:33:36.131Z",
+          "hendelse": "gren_klar",
+          "oppgave": "bisoprolol-0129",
+          "melding": "Grenen: klar, revisjon 16, kontrollrunde 4."
         }
       ],
-      "appgren": null
+      "appgren": {
+        "id": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
+        "oppgave": "bisoprolol-0129",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-08",
+        "jobbgren": "kuratorjobb/bisoprolol-0125",
+        "registrert_kl": "2026-12-09T01:33:36.131Z",
+        "status": "klar",
+        "revisjon": 16,
+        "kontrollrunde": 4
+      }
     },
     "brekspiprazol": {
       "stoff": "brekspiprazol",
@@ -5230,7 +5230,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-09T01:32:41.343Z",
+          "kl": "2026-12-09T01:33:36.131Z",
           "kilde": "system"
         }
       ],
@@ -10638,6 +10638,7 @@
     },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
+        "fullfort-bis-1796779991",
         "reserver-bis-1796779921",
         "reserver-karv-1796779861",
         "reserver-lab-2",
@@ -10657,66 +10658,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "reserver-bis-1796779921",
-        "sha256": "3d5e1e0e2de6aa451eb14bb1a5c57bb30369587e9f3cbedd0ddedf86c494e3d1",
+        "id": "fullfort-bis-1796779991",
+        "sha256": "6b35be2cc70e84dd999515685d934b1951564054b3be4439ed4e388bad22a650",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-bis-1796779921",
-          "foresporsel_sha256": "3d5e1e0e2de6aa451eb14bb1a5c57bb30369587e9f3cbedd0ddedf86c494e3d1",
-          "handling": "reserver",
+          "foresporsel_id": "fullfort-bis-1796779991",
+          "foresporsel_sha256": "6b35be2cc70e84dd999515685d934b1951564054b3be4439ed4e388bad22a650",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "bisoprolol er reservert til 2026-12-09T04:32:41.343Z.",
-          "behandlet_kl": "2026-12-09T01:32:41.343Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48205649415",
-          "oppgave": {
-            "oppgave": "bisoprolol-0129",
-            "stoff": "bisoprolol",
-            "navn": "Bisoprolol",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-09T04:32:41.343Z",
-            "jobbgren": "kuratorjobb/bisoprolol-0125",
-            "kurateringsgren": "kuratering/bisoprolol-0129",
-            "pr": null,
-            "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
-            "gjenoppta": {
-              "oppgave": "bisoprolol-0125",
-              "okt": "kurateringsko/okt/20261208-203319",
-              "avbrutt_kl": "2026-12-08T23:05:50.132Z",
-              "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 1.",
-              "fase": null,
-              "jobbgren": "kuratorjobb/bisoprolol-0125",
-              "kurateringsgren": null,
-              "pr": null,
-              "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
-              "kunnskapsgrense": "2026-12-08"
-            },
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-09T01:21:53.111Z",
-              "side": true,
-              "elementer": 22,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 8,
-              "referanser": 5,
-              "elementer_uten_kilde": 3
-            },
-            "prioritet": {
-              "poeng": 1395.3,
-              "grunner": [
-                "Fortsetter den avbrutte kurateringen bisoprolol-0125.",
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "5 av 13 redaksjonelle seksjoner er tomme.",
-                "3 av 22 elementer har ingen kilde."
-              ]
-            }
-          }
+          "melding": "bisoprolol er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-09T01:33:36.131Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48205811340"
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-09T01:32:41.343Z"
+      "sist_brukt_kl": "2026-12-09T01:33:36.131Z"
     }
   }
 }

@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-09T01:32:41.343Z",
+  "oppdatert_kl": "2026-12-09T01:33:36.131Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "antall": {
     "klar": 74,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 39,
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "bisoprolol",
-      "oppgave": "bisoprolol-0129",
-      "okt": "kurateringsko/okt/20261208-203319",
-      "frist_kl": "2026-12-09T04:32:41.343Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -151,7 +143,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "bisoprolol",
+      "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "labetalol",
@@ -165,7 +164,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-09T01:32:41.343Z",
+          "kl": "2026-12-09T01:33:36.131Z",
           "kilde": "system"
         }
       ]
