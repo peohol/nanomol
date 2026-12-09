@@ -1242,6 +1242,30 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   innhold, lest bare av dem som har funksjonen. Stempelet for
   regelvirkningen (P4e) ser bort fra det, siden aktivitetene ikke påvirker
   vaktene.
+- **Status fra en aktivitet og synlighet (#828,
+  `*_personal_aktivitetsstatuser.sql`, docs/personal-aktiviteter.md §12):**
+  målgruppen kan ha `synlig: true` (ikke for «alle») og `status` (en status
+  `personal.kan_gjentas` godtar; `personal.malgruppefeil` har de samme
+  meldingene som klienten). En status til andre enn en selv krever
+  `editCalendar` (`personal.kan_gi_aktivitetsstatus` i
+  `personal.krev_gyldig_aktivitet`, 42501). Med `personal-aktiviteter` på
+  «av» gir aktivitetene ingen status. Lesingen gir også forekomstene som er synlige for
+  alle, med `gjelder_meg`, `synlig`, `status` og `bortvalgt`
+  (`denne`/`alle`). Statusen er en vanlig rad i `personal.oppforinger` med
+  `aktivitet_rot` og `aktivitet_dato` (aldri låst eller i en statusserie),
+  skrevet bare av `personal.avstem_aktivitetsstatuser(fagmiljø, datoer,
+  medarbeider)` fra `personal.aktivitetsstatuser(…)`: den rører aldri en
+  egen rad, og lar en dato med statusbrudd stå. Endringer av serier, unntak
+  og bortvalg køes (`personal.aktivitetsavstemminger`) og stemmes av når
+  transaksjonen avsluttes; jobben `personal-aktivitetsstatuser` (kl. xx:17)
+  tar horisonten og medlemskap og stillinger. En egen rad på samme celle
+  fjerner aktivitetens (overstyring); når den egne slettes, kommer
+  aktivitetens tilbake med en gang (`oppforinger_aktivitetsstatus_tilbake`).
+  En endring av raden gjør den til en egen. Bortvalgene står i
+  `personal.aktivitetsbortvalg` (en dato eller hele roten) og endres med
+  `personal_velg_bort_aktivitet(fagmiljø, forekomst, dato, alle, bort)` av
+  den forekomsten angår (`editOwnStatus`). `oppforing_json` gir `aktivitet`
+  (`<rot>:<dato>`).
 
 ### Klienten (#701, B2–B4)
 

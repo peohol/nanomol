@@ -15,6 +15,11 @@ export interface Aktivitetsflate {
   visDag: (dag: IsoDate) => void
   /** Tidsrommet kalenderen viser; hentes når det endres. */
   vis: (fra: IsoDate, til: IsoDate) => void
+  /**
+   * Flytter forekomsten til en ny startdato (dra og slipp i kalenderen, #828):
+   * bare den i en serie, og kan angres. Avvises med databasens melding.
+   */
+  flytt: (f: Aktivitetsforekomst, start: IsoDate) => Promise<void>
 }
 
 export const Aktivitetskontekst = createContext<Aktivitetsflate | null>(null)

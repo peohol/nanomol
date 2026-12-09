@@ -199,14 +199,16 @@
 
 /* --- Kilden og draget ------------------------------------------------------------------------------ */
 [data-flytt],
-[data-flytt-tom] {
+[data-flytt-tom],
+[data-flytt-aktivitet] {
   -webkit-touch-callout: none;
   -webkit-user-drag: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-[data-flytt] {
+[data-flytt],
+[data-flytt-aktivitet] {
   cursor: grab;
 }
 

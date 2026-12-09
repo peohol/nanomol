@@ -37,11 +37,14 @@ import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Personalgrunnlag } from '../grunnlag'
 import { KIkon, Knapp } from '../kalender/deler'
-import { useAktivitetsangring } from './angring'
-import { AKTIVITETSFUNKSJON } from './api'
+import { tidssoneFor } from '../kalender/data'
+import { useDagensDato } from '../kalender/klokke'
+import { aktivitetslabel, useAktivitetsangring } from './angring'
+import { AKTIVITETSFUNKSJON, endreAktivitet, hentAdministrasjon, type Kommandosvar } from './api'
 import { Aktivitetsrad } from './Aktivitetsrad'
-import { Aktivitetsvindu, forekomstvalg, type Aktivitetsvalg } from './Aktivitetsvindu'
+import { Aktivitetsvindu, delerAv, forekomstvalg, raden, type Aktivitetsvalg } from './Aktivitetsvindu'
 import { useAktiviteter } from './hent'
+import { omfangForEndring, tilLagring, utkastFraSerie } from './modell'
 import { useAktivitetsboble } from './kalender/Aktivitetsboble'
 import { Aktivitetsdag } from './kalender/Aktivitetsdag'
 import { Dagliste } from './kalender/Dagliste'
@@ -52,6 +55,20 @@ export { useAktivitetsflate }
 export { NyAktivitet } from './kalender/Aktivitetsdag'
 
 const TOM: readonly Aktivitetsforekomst[] = []
+
+/**
+ * Flytter forekomsten `f` til `start` (#828): raden med den siste revisjonen hentes, og forekomsten lagres med
+ * den nye datoen og alt annet som før, bare den i en serie («Bare denne»), ellers hele.
+ */
+async function flyttForekomst(fagmiljo: string, f: Aktivitetsforekomst, start: IsoDate, iDag: IsoDate): Promise<Kommandosvar> {
+  const { rot, opprinnelig } = delerAv(f.id)
+  const serie = raden((await hentAdministrasjon(fagmiljo, f.dato, f.dato)).serier, rot, opprinnelig, f.dato)
+  if (!serie) throw new Error('Aktiviteten kan ikke flyttes. Last kalenderen på nytt.')
+  const utkast = { ...utkastFraSerie(serie, opprinnelig), start }
+  const omfang = omfangForEndring(serie, opprinnelig, utkast, iDag).find((o) => o === 'bare_denne' || o === 'hele')
+  if (!omfang) throw new Error('Aktiviteten kan ikke flyttes. Last kalenderen på nytt.')
+  return endreAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, omfang, opprinnelig, tilLagring(utkast, omfang))
+}
 
 /** Forekomstene per dato, også hver dag en forekomst over flere dager pågår. */
 export function perDato(forekomster: readonly Aktivitetsforekomst[]): Map<IsoDate, Aktivitetsforekomst[]> {
@@ -77,6 +94,7 @@ export function Aktivitetskilde(props: Kildeprops) {
 function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
   const [tidsrom, settTidsrom] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const tilstand = useAktiviteter(fagmiljo, tidsrom?.fra ?? null, tidsrom?.til ?? null)
+  const iDag = useDagensDato(useMemo(() => tidssoneFor(grunnlag, fagmiljo), [grunnlag, fagmiljo]))
   const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`kalenderaktiviteter/${fagmiljo}/vindu`, null)
   const [dagliste, settDagliste] = useBevart<IsoDate | null>(`kalenderaktiviteter/${fagmiljo}/dagliste`, null)
   const forekomster = tilstand.status === 'klar' ? tilstand.forekomster : TOM
@@ -84,10 +102,18 @@ function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
   const paDag = useCallback((dag: IsoDate) => indeks.get(dag) ?? TOM, [indeks])
   const vis = useCallback((fra: IsoDate, til: IsoDate) => settTidsrom((t) => (t?.fra === fra && t.til === til ? t : { fra, til })), [])
   const hentPaNytt = tilstand.hentPaNytt
-  const verdi = useMemo<Aktivitetsflate>(() => ({ paDag, apne: settVindu, visDag: settDagliste, vis }), [paDag, vis, settVindu, settDagliste])
-  useAktivitetsboble(paDag)
   const endret = useCallback(() => void hentPaNytt(), [hentPaNytt])
   const { utfort, melding } = useAktivitetsangring(fagmiljo, endret)
+  const flytt = useCallback(
+    async (f: Aktivitetsforekomst, start: IsoDate) => {
+      const svar = await flyttForekomst(fagmiljo, f, start, iDag)
+      endret()
+      utfort(svar, aktivitetslabel('Flyttet', f.tittel), 'Aktiviteten er flyttet.')
+    },
+    [fagmiljo, iDag, endret, utfort],
+  )
+  const verdi = useMemo<Aktivitetsflate>(() => ({ paDag, apne: settVindu, visDag: settDagliste, vis, flytt }), [paDag, vis, settVindu, settDagliste, flytt])
+  useAktivitetsboble(paDag)
   const lukk = useCallback(() => settVindu(null), [settVindu])
   if (tilstand.status === 'skjult') return <>{children}</>
   return (
@@ -159,7 +185,8 @@ export function AktivitetsradRutenett({ dager, kompakt, klasse }: { dager: reado
         </span>
       </th>
       {dager.map((d) => (
-        <td key={d} className={klasse?.(d) || undefined}>
+        // Dagen tar imot en aktivitet som dras (#828), men ikke en status.
+        <td key={d} className={klasse?.(d) || undefined} data-mal-aktivitet={d}>
           <Aktivitetsdag dag={d} form={kompakt ? 'ar' : 'uke'} />
         </td>
       ))}

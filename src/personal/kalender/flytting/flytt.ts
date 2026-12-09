@@ -19,7 +19,8 @@
  *   (`gjennomfor`, A-FLY-04): er det ikke lenger mulig, lagres ingenting.
  */
 import { DomainError } from '@delt/personal/commands'
-import { addDays } from '@delt/personal/dates'
+import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
+import { addDays, diffDays } from '@delt/personal/dates'
 import {
   analyzeDrop,
   commitDrop,
@@ -47,8 +48,22 @@ const ingenSperre: Sperre = () => null
 
 /** Det som tar imot et slipp: en persons celle, eller en dato i måneden. */
 export const MAL = '[data-mal-dato]'
-/** Det som kan dras: en status, eller Til stede i en tom celle. */
-export const KILDE = '[data-flytt], [data-flytt-tom]'
+/** Det som også tar imot en aktivitet: en dag i aktivitetsraden (`data-mal-aktivitet="<dato>"`, #828). */
+const MAL_AKTIVITET = `${MAL}, [data-mal-aktivitet]`
+/** Det som kan dras: en status, Til stede i en tom celle, eller en aktivitet (#828). */
+export const KILDE = '[data-flytt], [data-flytt-tom], [data-flytt-aktivitet]'
+
+/**
+ * En felles aktivitet som dras (#828): forekomsten (`<rot>:<opprinnelig>`) og
+ * dagen pillen står på, så en aktivitet over flere dager flyttes like langt
+ * som den dras. Flyttes med aktivitetenes egne kommandoer, ikke domenets.
+ */
+export interface Aktivitetskilde {
+  kind: 'aktivitet'
+  forekomst: string
+  dag: IsoDate
+}
+export type Flyttkilde = DropSource | Aktivitetskilde
 /** Boblene og flyttelaget tar aldri imot et slipp og kan ikke dras fra. */
 const UTENFOR = '.boble, .ark-slor, .flyttlag, .flyttlinje'
 
@@ -57,10 +72,10 @@ export interface Mal {
   target: DropTarget
 }
 
-/** Målet elementet ligger i, eller `null`. */
-export function malFra(el: Element | null | undefined): Mal | null {
-  const m = el?.closest?.<HTMLElement>(MAL)
-  const date = m?.dataset.malDato
+/** Målet elementet ligger i, eller `null`; for en aktivitet også en dag i aktivitetsraden. */
+export function malFra(el: Element | null | undefined, kilde?: Flyttkilde | null): Mal | null {
+  const m = el?.closest?.<HTMLElement>(kilde?.kind === 'aktivitet' ? MAL_AKTIVITET : MAL)
+  const date = m?.dataset.malDato ?? m?.dataset.malAktivitet
   if (!m || !date || m.closest(UTENFOR)) return null
   const personId = m.dataset.malPerson
   return { el: m, target: personId ? { personId, date } : { date } }
@@ -71,9 +86,10 @@ export function malFra(el: Element | null | undefined): Mal | null {
  * og datoen står i `data-mal-*` på elementet eller cellen rundt (eller som
  * «person|dato» i `data-flytt-tom`, som i prototypen).
  */
-export function kildeFra(el: Element | null | undefined): { el: HTMLElement; kilde: DropSource } | null {
+export function kildeFra(el: Element | null | undefined): { el: HTMLElement; kilde: Flyttkilde } | null {
   const k = el?.closest?.<HTMLElement>(KILDE)
   if (!k || k.closest(UTENFOR)) return null
+  if (k.dataset.flyttAktivitet && k.dataset.flyttDag) return { el: k, kilde: { kind: 'aktivitet', forekomst: k.dataset.flyttAktivitet, dag: k.dataset.flyttDag } }
   if (k.dataset.flytt) return { el: k, kilde: { kind: 'entry', entryId: k.dataset.flytt } }
   const [p, d] = (k.dataset.flyttTom ?? '').split('|')
   const celle = k.closest<HTMLElement>(MAL)
@@ -153,6 +169,20 @@ export type Slipp =
   /** Målet er opptatt eller vakten er tatt: velg i valgboblen. */
   | { type: 'valg'; etikett: string; valg: Valg[] }
   | { type: 'nei'; grunn: string }
+
+/** Den nye startdatoen når aktiviteten dras fra `dag` (der pillen sto) til `mal`: like mange dager som den dras. */
+export const aktivitetsstart = (f: Pick<Aktivitetsforekomst, 'dato'>, dag: IsoDate, mal: IsoDate): IsoDate => addDays(f.dato, diffDays(dag, mal))
+
+/**
+ * Et slipp av en aktivitet (#828): bare den som kan endre den, også fra og
+ * til en dag før i dag (personal-aktiviteter.md §13). Det er én forekomst
+ * som flyttes («Bare denne» i en serie), uten valg.
+ */
+export function vurderAktivitet(f: Pick<Aktivitetsforekomst, 'dato' | 'kan_endre' | 'tittel'> | null, dag: IsoDate, mal: IsoDate): Slipp {
+  if (!f?.kan_endre) return { type: 'nei', grunn: 'Bare den som eier aktiviteten, kan flytte den.' }
+  if (mal === dag) return { type: 'samme' }
+  return { type: 'ok', valg: { kind: 'move', tekst: `Flytt ${f.tittel}`, under: [], mulig: true, ikon: 'flytt' } }
+}
 
 /** Markeringen av målet under dra: `null` når slippet ikke endrer noe. */
 export type Tilbakemelding = 'ok' | 'valg' | 'nei'

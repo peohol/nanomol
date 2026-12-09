@@ -34,10 +34,12 @@ function Linje({ ikon, navn, children }: { ikon: Kikonnavn; navn: string; childr
 
 export interface AktivitetsdetaljProps {
   forekomst: Aktivitetsvisning
+  /** Under detaljene: statusen aktiviteten gir, og «Slå av for meg» (`Statusbortvalg`, #828). */
+  tillegg?: ReactNode
   onLukk: () => void
 }
 
-export function Aktivitetsdetalj({ forekomst: f, onLukk }: AktivitetsdetaljProps) {
+export function Aktivitetsdetalj({ forekomst: f, tillegg, onLukk }: AktivitetsdetaljProps) {
   return (
     <Modallag
       apen
@@ -80,6 +82,7 @@ export function Aktivitetsdetalj({ forekomst: f, onLukk }: AktivitetsdetaljProps
           {f.omfang.navn}
         </Linje>
       </dl>
+      {tillegg}
     </Modallag>
   )
 }

@@ -1,0 +1,20 @@
+{
+  "id": "20261209-090601-f057ef",
+  "semver": "minor",
+  "opprettet": "2026-12-09T09:06:01Z",
+  "sammendrag": "Aktiviteter kan dras til en annen dag, gjøres synlige for alle og gi en status",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Større omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "En aktivitet du kan endre, dras til en annen dag i kalenderen på samme måte som en status, og kan angres.",
+    "En aktivitet for utvalgte stillinger eller personer kan gjøres synlig for alle i fagmiljøet. De den ikke gjelder, ser den dempet.",
+    "En aktivitet kan gi alle den gjelder en status de dagene den varer, for eksempel «Borte» under et møte. Bare vaktplanansvarlige gir andre en status; en medarbeider kan gi bare seg selv en. Statusen er merket med aktivitetsikonet, og en egen status går alltid foran.",
+    "Vil du endre en status som kommer fra en aktivitet, spør kalenderen først om du vil overstyre den. Sletter du din egen status senere, spør den om aktivitetens status skal tilbake.",
+    "«Slå av for meg» i aktiviteten tar bort statusen den gir deg, for én dag eller hele serien. Aktiviteten står fortsatt i kalenderen din."
+  ]
+}

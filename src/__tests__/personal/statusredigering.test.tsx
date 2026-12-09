@@ -45,6 +45,7 @@ vi.mock('../../personal/kalender/flytting/Flytting', () => ({
 
 const { Kontekst } = (await import('../../personal/kalender/Kalenderdata')) as unknown as { Kontekst: React.Context<unknown> }
 const { Statusboble } = await import('../../personal/kalender/Statusboble')
+const { AVLEDET_SLETTES } = await import('../../personal/kalender/redigering')
 const { Flervalgslinje } = await import('../../personal/kalender/Flervalgslinje')
 
 const TUE = TEST_TODAY
@@ -140,6 +141,36 @@ function visBoble(
 
 const valg = (navn: string) => screen.getByRole('button', { name: navn })
 const harValg = (navn: string) => screen.queryByRole('button', { name: navn }) !== null
+
+describe('en status fra en aktivitet (#828, §12)', () => {
+  const fraAktivitet = () => medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.away, activity: `r0000000-0000-4000-8000-000000000001:${TUE}` })
+
+  it('sier hvor den kommer fra, kan ikke flyttes eller slettes, men en annen status overstyrer den', async () => {
+    visBoble(fraAktivitet())
+    expect(screen.getByText(/Fra en aktivitet\. En annen status overstyrer den\./)).toBeTruthy()
+    const verktoy = screen.getByRole('toolbar', { name: 'Verktøy' })
+    expect(
+      within(verktoy)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Merknad', 'Slett'])
+    await userEvent.click(within(verktoy).getByRole('button', { name: 'Slett' }))
+    expect(screen.getByText(AVLEDET_SLETTES)).toBeTruthy()
+    expect(status('f1')?.statusId).toBe(S.away)
+    expect(fake.lagret).toEqual([])
+    // Et nytt klikk på den valgte er også en sletting.
+    await userEvent.click(valg('Borte'))
+    expect(status('f1')?.activity).toBeDefined()
+    await userEvent.click(valg('Hjemmekontor'))
+    expect(status('f1')).toMatchObject({ statusId: S.homeOffice })
+    expect(status('f1')?.activity).toBeUndefined()
+  })
+
+  it('står bare til lesing for en kollega, med hvor den kommer fra', () => {
+    visBoble(fraAktivitet(), { role: 'reader', meg: 'f2' })
+    expect(screen.getByText('Fra en aktivitet.')).toBeTruthy()
+  })
+})
 
 describe('statusboblen: sett, bytt og fjern (A-BOB-03/04)', () => {
   it('lagrer et valg med en gang, bytter med et nytt og fjerner med nytt klikk, uten melding', async () => {

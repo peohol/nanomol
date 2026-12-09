@@ -279,6 +279,7 @@ function Manedskort({
       </span>
       {detaljtekst(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+      {entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
       {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
     </button>
   )

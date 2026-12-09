@@ -17,6 +17,7 @@ import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
+import { useAktivitetsstatuser, type Aktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { Statusgjentakelse } from '../gjentakelse/Statusgjentakelse'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
 import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, type Kikonnavn } from './deler'
@@ -122,6 +123,7 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
   const r = useStatusredigering(personId, dag)
   const flytting = useFlytting()
   const gjentakelser = useHarGjentakelser()
+  const kilde = useAktivitetsstatuser().kilde
   // Klokkeslettet står alltid; merknadsfeltet bare med en merknad eller når «Merknad» er trykket (#839).
   const [merknadApen, settMerknadApen] = useState(!!r.entry?.note)
   // Åpnet med knappen: merknadsfeltet får fokus.
@@ -151,16 +153,19 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
   return (
     <div className="statusboble__redigering">
       {hode}
+      {r.entry?.activity ? <Fraaktivitet entry={r.entry} kilde={kilde} overstyres={r.kanRedigere} /> : null}
       {r.kanRedigere && r.entry ? (
         <div className="statusboble__verktoy" role="toolbar" aria-label="Verktøy">
-          <Verktoy
-            ikon="flytt"
-            tekst="Flytt"
-            onClick={() => {
-              flytting.start(r.entry!.id)
-              onLukk()
-            }}
-          />
+          {r.entry.activity ? null : (
+            <Verktoy
+              ikon="flytt"
+              tekst="Flytt"
+              onClick={() => {
+                flytting.start(r.entry!.id)
+                onLukk()
+              }}
+            />
+          )}
           <Verktoy
             ikon="merknad"
             tekst="Merknad"
@@ -206,6 +211,19 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
         </>
       )}
     </div>
+  )
+}
+
+/** Hvor en status fra en aktivitet kommer fra (#828), og at et nytt valg overstyrer den. */
+function Fraaktivitet({ entry, kilde, overstyres }: { entry: CalendarEntry; kilde: Aktivitetsstatuser['kilde']; overstyres: boolean }) {
+  const f = kilde(entry)
+  return (
+    <p className="statusboble__aktivitet">
+      <KIkon navn="aktiviteter" />
+      <span>
+        Fra {f ? `aktiviteten ${f.tittel}` : 'en aktivitet'}.{overstyres ? ' En annen status overstyrer den.' : ''}
+      </span>
+    </p>
   )
 }
 
