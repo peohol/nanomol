@@ -3,7 +3,7 @@
 Leses når noe ved stoffregisteret skal endres: inndelingen i kategorier,
 helsiden (`#/stoffregister`), redigeringen, arkivet eller papirkurven.
 Stoffene, aliasene og koblingene til laboratorieanalysene står i
-`docs/faginnhold.md` og `docs/stoffsider-og-redigering.md`.
+`docs/faginnhold.md`.
 
 ## Hvor det ligger
 

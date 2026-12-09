@@ -1,14 +1,47 @@
-# Ytelsesmåling: utgangspunktet (P0) og sluttkontrollen (P5)
+# Ytelse: prinsipper og måling
 
-Måleverktøyet og før-tallene for ytelsesplanen
-([docs/ytelse-synlig-innlasting.md](ytelse-synlig-innlasting.md), Issue
-[#500](https://github.com/peohol/ousfar/issues/500)). Leveransene A–C og
-bakgrunnsarbeidet (#501–#504) sammenligner med tallene her, og
-sluttkontrollen (#505) kjører den samme målingen på nytt med de samme dataene
-og innstillingene.
+Leses før arbeid som skal gjøre appen raskere, og når ytelsen skal måles.
+Her står prinsippene for ytelsesarbeid, måleverktøyet og tallene fra den
+siste fulle målingen. Ytelsesplanen fra november 2026
+([#499](https://github.com/peohol/nanomol/issues/499), leveransene #500–#505)
+er gjennomført; [planen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ytelse-synlig-innlasting.md) og de fulle
+rapportene fra [utgangspunktet](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ytelse-maling-utgangspunkt.md) og
+[sluttkontrollen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ytelse-maling-etter.md) står i Git-historikken.
 
 Målet er tiden til brukeren **ser relevant innhold og kan bruke siden**, ikke
 hvor lenge en lasteindikator står.
+
+## Prinsipper
+
+Fra ytelsesplanen (#499), og gjelder fortsatt:
+
+- **Prioritet:** tid til første meningsfulle visning og brukbar navigasjon;
+  så tid fra fullført personsøk til treff; så tid til en fagsides synlige
+  faginnhold; så unødig oppstartsarbeid, dupliserte kall og store kodepakker.
+  Sider og paneler som ikke er synlige, skal som hovedregel ikke forsinke
+  dette.
+- **Ytelse endrer ikke** klinisk semantikk, tilgang eller presentasjonen
+  ellers. Fortolkningen gir ikke valg eller kommentartekst før riktig
+  analyttkatalog og regelgrunnlag er klart, og ingen ser et tidligere
+  fagmiljøs kliniske innhold etter et bytte.
+- **Kode per rute** (`React.lazy`) bare innenfor innloggingsveggen: klinisk
+  innhold flyttes aldri ut av de beskyttede pakkene
+  (`scripts/kontroller-vegg.mjs`), og autentiseringsporten står rundt de
+  dynamiske importene.
+- **Fagsider:** ufullstendige kliniske data vises aldri som fullstendige, og
+  referansenumrene skifter ikke mens panelene lastes. En åpnet seksjon eller
+  direktelenke henter med en gang; utsatt henting bare der målingen viser
+  nytte.
+- **Bakgrunnsarbeid:** kontrollen av medlemskap, rolle og arbeidsfagmiljø
+  står, og gamle nettleserdata erstatter aldri en aktuell tilgangsavgjørelse.
+  Ingen global kø som kan holde tilbake kliniske eller brukerstartede
+  handlinger, og ingen optimalisering som skjuler feil eller gir et uriktig
+  «ingenting nytt».
+- **Måling:** ingen påstand om gevinst uten måling før og etter på samme
+  maskin og data. Telemetri logger aldri brukernavn, personnavn, fritekst,
+  tokener eller identifiserende søk; bare aggregater og syntetiske verdier.
+- Foretrekk dokumentert forbedring framfor ny mellomlagerinfrastruktur eller
+  omfattende omskriving.
 
 ## Slik kjøres den
 
@@ -41,7 +74,7 @@ Filene:
 - `src/__tests__/qa/ytelsesside.ts`: siden med måleren og profilen, felles
   for målingen og etterkontrollen.
 - `src/__tests__/qa/ytelseskontroll.ts`: etterkontrollen (P5) av det som ble
-  raskere, under «Sluttkontrollen» nedenfor.
+  raskere, under «Siste fulle måling» nedenfor.
 - `src/__tests__/qa/ytelsesdata.ts`: det syntetiske datagrunnlaget.
 - `src/__tests__/qa/ytelsesmal.ts`: utregningene (prøvd i
   `src/__tests__/ytelsesmal.test.ts`).
@@ -138,177 +171,14 @@ Størrelsene står i rapporten for hver kjøring.
 - Med fem gjentakelser er p95 i praksis den største verdien.
 - Testmaskinen: se miljølinjen øverst i rapporten.
 
-## Utgangspunktet
-
-Kjøringen 20.11.2026 med uendret app (koden lik `main` utenfor
-`src/__tests__`), 500 personer der ikke annet står, fem gjentakelser.
-Tallene er median (p95). Hele rapporten:
-[docs/ytelse-maling-utgangspunkt.md](ytelse-maling-utgangspunkt.md).
-
-### Oppstart og første handling
-
-| Merke | Kald, rask | Varm, rask | Kald, treg | Varm, treg |
-| --- | --- | --- | --- | --- |
-| `skall` = `forside` | 679 ms (748) | 454 ms (515) | 2,80 s (2,92) | 1,92 s (2,03) |
-| `forside_tittel` | 801 ms (878) | 588 ms (684) | 2,80 s (2,92) | 1,92 s (2,03) |
-| `forside_paneler` | 1,05 s (1,34) | 1,02 s (1,12) | 3,64 s (3,83) | 2,89 s (2,99) |
-| `fagsok_svar` | 1,79 s (1,90) | 1,06 s (1,17) | 13,3 s (13,6) | 12,3 s (12,5) |
-
-- **Alt venter på det samme.** `skall`, `forside` og (på treg profil)
-  `forside_tittel` kommer i samme bilde: hele grensesnittet står tomt til
-  analyttkatalogen og de andre oppstartskallene er ferdige.
-- **Kode før skallet:** 733 kB overført (2,46 MB utpakket) i kald oppstart,
-  869 kB / 2,92 MB før panelene står, fordelt på fire filer. Den største
-  (den kliniske pakken) er 2,1 MB utpakket. Lange oppgaver før skallet: 332
-  ms (rask) og 1,5 s (treg), da siden ikke svarer på tastene.
-- **Kall før skallet:** 27 (rask) til 39 (treg), blant dem
-  `brukerinnstillinger` ×10 og `forsideoppsummering` ×4.
-- **Fagsøket** svarer først når hele innholdet til alle fagsidene er hentet
-  (`les_stoffer`, ~9 MB JSON ukomprimert for de 128 sidene, ~0,5 s i
-  databasen) og
-  søkeindeksen er bygget: 12–13 s på treg profil, mens forsiden har stått i
-  ~10 s.
-
-### Fagsider
-
-| Merke | Fra forsiden, rask | Fra forsiden, treg | Direkte lenke, rask | Direkte lenke, treg |
-| --- | --- | --- | --- | --- |
-| `fagside_navn` | 55 ms (73) | 577 ms (843) | 679 ms (708) | 2,68 s (2,81) |
-| `fagside_innhold` = `fagside_komplett` | 139 ms (157) | 866 ms (1,14 s) | 708 ms (716) | 2,94 s (2,97) |
-
-- **Referansene renummereres:** referanselisten vises to ganger, og 31 av 32
-  referanser får et nytt nummer når FEST-referansen kommer (alle
-  gjentakelser, begge profiler, begge veier inn).
-- En direkte lenke venter på hele appskallet (`skall` 442 ms / 2,1 s) før
-  siden starter.
-
-### Andre overganger
-
-| Overgang | Rask | Treg |
-| --- | --- | --- |
-| Forsiden → fortolkningen (søkefeltet / første treff) | 85 ms (107) / 119 ms | 725 ms (941) / 893 ms |
-| Bytte fagmiljø (navnet / panelene) | 112 ms (132) / 398 ms (409) | 412 ms (1,07 s) / 1,01 s (1,07) |
-| Administrasjon → Brukere, 50 personer | 216 ms (281) | 619 ms (741) |
-| Administrasjon → Brukere, 500 personer | 715 ms (789) | 1,68 s (1,81) |
-| Administrasjon → Brukere, 5 000 personer | 5,0 s (5,5) | 7,6 s (7,8) |
-
-«Brukere» vokser med antall personer fordi `medlemsoversikt` gjør det: 49 ms
-ved 50, 469 ms ved 500 og 4,7 s ved 5 000 personer i databasen.
-
-### Personsøket
-
-Fra siste tastetrykk til svaret står, median (p95). Personsøket venter 250 ms
-etter siste tastetrykk før det spør databasen; resten er kallet.
-
-| Søket | 50, rask | 500, rask | 5 000, rask | 5 000, treg |
-| --- | --- | --- | --- | --- |
-| Gruppeinvitasjon (systemarkitekt), første søk | 319 ms (325) | 666 ms (720) | 4,12 s (4,31) | 4,35 s (4,42) |
-| Gruppeinvitasjon, tomt treff | 317 ms (328) | 742 ms (794) | 5,00 s (5,15) | 5,06 s (5,18) |
-| «Legg til medlem» (systemarkitekt), første søk | 298 ms (303) | 497 ms (504) | 2,70 s (2,94) | 2,88 s (3,49) |
-| «Legg til medlem», tomt treff | 293 ms (310) | 534 ms (635) | 2,82 s (2,86) | 3,14 s (3,37) |
-| Ny direktemelding (vanlig medlem), første søk | 287 ms (307) | 436 ms (444) | 2,00 s (2,02) | 2,20 s (2,51) |
-| Ny direktemelding, tomt treff | 290 ms (296) | 476 ms (508) | 2,29 s (2,41) | 2,42 s (2,99) |
-
-- **Kallet er nesten hele ventetiden** ved 500 og 5 000 personer (ved 5 000:
-  3,8 s, 2,4 s og 1,7 s). Visningen etter svaret tar 5–35 ms.
-- Et **gjentatt søk** svarer på 5–90 ms (komponenten husker svaret), og
-  **rask skriving** gir ett kall per pause.
-- **Riktig i alle 144 radene:** treffene er de samme personene, i samme
-  rekkefølge, som databasen gir direkte (sammenlignet ved brukernavnet, fordi
-  navnene går igjen ved 5 000 personer; kontrollert på nytt slik for alle
-  søkene ved 5 000 på rask profil); en feil fra databasen gir en feilmelding; et svar
-  som kommer 2 s for sent på et gammelt søk, vises aldri over det nye.
-
-### Personsøket i databasen
-
-`EXPLAIN (ANALYZE, BUFFERS)`, median av fem, søket «johanssen» (skrivefeil):
-
-| Funksjon | Hvem | 50 | 500 | 5 000 |
-| --- | --- | --- | --- | --- |
-| `sok_gruppekandidater` | systemarkitekt | 62 ms | 600 ms | 6,2 s |
-| `sok_medlemskandidater` | systemarkitekt | 40 ms | 318 ms | 3,2 s |
-| `sok_medlemskandidater` | lokal administrator | 25 ms | 160 ms | 1,8 s |
-| `sok_direktemottakere` | vanlig medlem | 26 ms | 236 ms | 2,7 s |
-
-Tiden vokser rett med antall personer (om lag ti ganger fra 500 til 5 000)
-og er like stor når søket ikke har noen treff: hele kandidatmengden
-sammenlignes ord for ord før de 20 beste velges. `sok_medlemskandidater` leser
-~237 000 blokker ved 5 000 personer.
-
-### Hva leveransene måles mot
-
-Arbeidsmålet i planen er minst 25 % kortere median der ventetiden er
-dokumentert. Konkret, med de samme dataene og innstillingene:
-
-| Leveranse | Måles på | Utgangspunkt (median) | Mål |
-| --- | --- | --- | --- |
-| A (#501) appskall | `skall`/`forside`, kald og varm, treg | 2,80 s / 1,92 s | ≤ 2,1 s / ≤ 1,45 s, og mindre kode før skallet enn 733 kB |
-| A (#501) første handling | `fagsok_svar`, kald og varm, treg | 13,3 s / 12,3 s | ≤ 10 s / ≤ 9,2 s, uten feil treff |
-| B (#502) personsøk | svaret og p95, 500 og 5 000 personer | tabellen over | ≥ 25 % lavere median og p95 ved 5 000; samme treff og rekkefølge |
-| B (#502) Brukere | `brukere`, 500 og 5 000, rask | 715 ms / 5,0 s | ≤ 540 ms / ≤ 3,75 s |
-| C (#503) fagside | `fagside_innhold`, direkte lenke, treg | 2,94 s | ≤ 2,2 s (sammen med A) |
-| C (#503) referanser | referanser som får nytt nummer | 31 av 32 | 0 |
-| #504 bakgrunn | kall før `skall`, kald, rask | 27 (39 treg) | færre, uten at varsler eller tilgang blir senere |
-
-Overgangene som alt er raske (fortolkning, fagside fra forsiden og
-fagmiljøbytte på rask profil), skal ikke bli tregere.
-
-## Etter leveransene
-
-Hver leveranse måles før og etter på samme maskin, med de samme dataene og
-innstillingene som over. Rådataene ligger i prosjektmappa, ikke i repoet.
-
-### B (#502) personsøk og Brukere
-
-`20261120090000_personsok_ytelse.sql`, målt 20.11.2026 (før: kode lik `main`,
-etter: med migrasjonen; `YTELSE_SCENARIER=personsok,brukere,sql`). Median
-(p95), fra siste tastetrykk til svaret står:
-
-| Søket, 5 000 personer | Rask: før → etter | Treg: før → etter |
-| --- | --- | --- |
-| Gruppeinvitasjon, første søk | 4,07 s (4,30) → 693 ms (747) | 3,83 s (4,03) → 730 ms (923) |
-| Gruppeinvitasjon, skrivefeil | 4,83 s (6,52) → 757 ms (776) | 4,71 s (4,98) → 809 ms (838) |
-| Gruppeinvitasjon, tomt treff | 4,26 s (6,50) → 735 ms (808) | 4,52 s (4,68) → 715 ms (986) |
-| «Legg til medlem», første søk | 2,44 s (2,60) → 358 ms (600) | 2,51 s (2,92) → 425 ms (455) |
-| «Legg til medlem», skrivefeil | 2,65 s (2,92) → 387 ms (431) | 2,99 s (3,37) → 552 ms (569) |
-| «Legg til medlem», tomt treff | 2,62 s (2,87) → 378 ms (407) | 2,81 s (3,27) → 526 ms (542) |
-| Ny direktemelding, første søk | 1,72 s (2,04) → 423 ms (450) | 1,89 s (2,06) → 472 ms (557) |
-| Ny direktemelding, skrivefeil | 2,24 s (2,58) → 462 ms (529) | 2,34 s (3,32) → 523 ms (553) |
-| Ny direktemelding, tomt treff | 1,93 s (2,01) → 437 ms (506) | 2,11 s (2,25) → 496 ms (513) |
-
-- **75–86 % kortere median og p95** ved 5 000 personer; ved 500 personer
-  34–55 % (rask) og 11–51 % (treg). Av det som er igjen, er 250 ms pausen
-  etter siste tastetrykk.
-- **«Brukere»** (systemarkitekt): 5 000 personer 4,92 s → 2,54 s (rask) og
-  6,63 s → 4,45 s (treg); 500 personer 707 → 502 ms (rask). Ved 50 personer
-  er forskjellen innenfor støyen (229–746 ms).
-- **I databasen**, ved 5 000 personer: `sok_gruppekandidater` 1,6–5,4 s →
-  0,39–0,54 s, `sok_medlemskandidater` 2,1–2,8 s → 0,1 s (systemarkitekt) og
-  1,4–1,7 s → 21–25 ms (lokal administrator), `sok_direktemottakere`
-  0,86–2,5 s → 0,16–0,22 s; blokkene som leses, fra 47 000–237 000 til
-  under 3 400. Medlemslista: 4,8 s → 2,4 s (systemarkitekt) og 7,2 s → 3,3 s
-  (lokal administrator).
-- **De samme svarene:** alle søkene er riktige i alle radene før og etter, og
-  140 søk (tre søk, fire roller, 20 søketekster, også æ, ø, å, aksenter og
-  skrivefeil) og medlemslista for systemarkitekt og lokal administrator ga
-  byte-identiske svar før og etter.
-
-Hva som kostet: sammenligningen regnet ut bokstavtriplene i hver del av hvert
-navn; søkene avgjorde for hver synlig person om hen kunne velges før de
-sammenlignet; og `intern.administrerte_fagmiljoer`, som de fleste
-tilgangsavgjørelsene bruker, ble planlagt på nytt ved hvert kall (en
-SQL-funksjon som gir en mengde, kalt fra en annen funksjon, i Postgres 17).
-Detaljene står i migrasjonen og i [fagmiljoer.md](fagmiljoer.md),
-«Personsøket».
-
-## Sluttkontrollen (#505)
+## Siste fulle måling: sluttkontrollen (#505)
 
 Hele målingen kjørt på nytt 20.11.2026 med koden på `main` etter alle
 leveransene (`91e23444`: A #516, B #515, C #513, #504 #514 og #525, og
 diskusjonstrådene live #522, som ikke hører til planen), på samme maskin, med
 de samme syntetiske dataene, profilene og fem gjentakelser. Hele rapporten,
 med før og etter for hvert merke (`YTELSE_FOR`):
-[docs/ytelse-maling-etter.md](ytelse-maling-etter.md). Median (p95), 500
+[ytelse-maling-etter.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ytelse-maling-etter.md) (Git-historikken). Median (p95), 500
 personer der ikke annet står.
 
 ### Oppstart og første handling

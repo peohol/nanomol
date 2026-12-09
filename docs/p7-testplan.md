@@ -9,8 +9,14 @@ personvernvalgene i [gruppechat-personvern.md](gruppechat-personvern.md)
 står i appen slik de er beskrevet.
 
 Dokumentet har tre deler: planen (avsnitt 1–6), fordelingen mellom trådene
-(avsnitt 7) og rapporten fra sluttkontrollen (avsnitt 8), som fylles ut når
-A–C er slått sammen. Planen endrer ikke kontrakten.
+(avsnitt 7) og rapporten fra sluttkontrollen (avsnitt 8). Planen endrer ikke
+kontrakten.
+
+**Status:** gjennomført. Sluttkontrollen besto 17.11.2026 (#449), og
+gruppechatten er på i produksjonen (#448). Dokumentet beholdes som
+kontrollgrunnlag: krysstestene, nettleserkontrollen og
+[gruppechat-personvern.md](gruppechat-personvern.md) viser til scenarioene
+her. Avsnitt 7 er historikk.
 
 ## 1. Grunnlaget
 

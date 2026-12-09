@@ -2,8 +2,9 @@
 
 Leses når noe som har med fagsider, laboratorieanalytter, koblingene mellom dem,
 innholdselementer, referanser, fortolkningskommentarer, revisjoner eller
-publisering å gjøre skal endres. Planen og fremdriften står i `docs/stoffsider-og-redigering.md`; her står hvordan
-fundamentet faktisk er bygget.
+publisering å gjøre skal endres. Her står hvordan fundamentet faktisk er
+bygget; den gjennomførte [planen for fagsidene og redigeringen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/stoffsider-og-redigering.md) (arbeidspakke 1–13)
+står i Git-historikken.
 
 Fagsidene (arbeidspakke 3) bygger på dette, og det gjør de enkle
 konsentrasjonsreglene også: de er regelsett, og steg 2 i fortolkningen bruker
@@ -383,7 +384,7 @@ under. Kildenes tilstand regnes ut av hva som er lest for hvilke ID-er
 
 ## Kommentarer
 
-Kommentar og regel er ulike objekter (planen, avsnitt 10). En kommentar er
+Kommentar og regel er ulike objekter. En kommentar er
 teksten; en regel sier når den brukes. Hver kommentar er et eget objekt med
 egen historikk og publisering, og reglene peker på den med ID-en. Samme
 kommentar kan brukes av flere regler og regelsett, og en tekst rettes ett
@@ -757,7 +758,8 @@ Et objekt kan ikke slettes. Et kort som fjernes, flyttes derfor til panelet
 `fjernet`: det vises ikke, søkes ikke i og nummereres ikke, men står i
 historikken og kan hentes tilbake.
 
-**Søket** (`sok.ts`) er bygd for begge søkene i planen. `indekserSide` gjør én
+**Søket** (`sok.ts`) er bygd for begge søkene: på siden og i hele
+kunnskapsbasen. `indekserSide` gjør én
 side om til søkedokumenter — navn, kode, aliaser, komponenter, preparatene og
 interaksjonene fra legemiddeldataene, overskrifter, verdier, tabellrader,
 fritekst og referanser — hver med stedet den står (side › panel › kort).
@@ -773,7 +775,7 @@ skilletegn, greske bokstaver (Δ9/delta-9) og norsk og engelsk stavemåte
 (ph/f, th/t, ch/k, qu/kv, x/ks, c/k og en stum e til slutt): «quetiapine»
 finner Kvetiapin og «THC COOH» finner THC. Et eksakt navn, en eksakt kode og
 et eksakt alias er det beste treffet som finnes. Ellers avgjør feltet, i
-planens rekkefølge (`docs/ux-reimagination.md`, 6.2): stoffnavn og kode, så
+denne rekkefølgen: stoffnavn og kode, så
 alias og komponent, preparatnavn, overskrifter, verdier og tabeller, fritekst
 og til sist referanser. Innen samme felt kommer en tekst som begynner med
 søket foran en der søket begynner et ord, og den foran en der det står inne i

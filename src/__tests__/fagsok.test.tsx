@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Det globale fagsøket (`docs/ux-reimagination.md`, del 6.1): rullegardinen
- * i toppmenyen, søkesiden, visningen av treffene og at det som skrives i
+ * Det globale fagsøket (`docs/faginnhold.md`, «Søket i hele
+ * kunnskapsbasen»): rullegardinen i toppmenyen, søkesiden, visningen av treffene og at det som skrives i
  * fagsøket, aldri når tastene i fortolkningen bak.
  */
 import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react'
