@@ -40,7 +40,7 @@ describe('prøvevarselet', () => {
     await o.varsler.slaPa('bruker-1')
     await o.varsler.provevarsel()
     const v = o.vist.find((x) => x.tittel === PROVEVARSEL.tittel)
-    expect(v?.valg).toMatchObject({ body: PROVEVARSEL.tekst, tag: PROVEVARSEL.merke, data: { sti: '#/' } })
+    expect(v?.valg).toMatchObject({ body: PROVEVARSEL.tekst, tag: PROVEVARSEL.merke, renotify: true, data: { sti: '#/' } })
     expect(JSON.stringify(v?.valg)).not.toMatch(/mottaker/)
   })
 

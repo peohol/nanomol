@@ -737,29 +737,37 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
       await Promise.all(slettinger)
     },
 
-    /**
-     * Et abonnement på enheten som ikke hører til `bruker` (eller noen, når
-     * ingen er logget inn): da kan den få varsler (med den faste teksten) som
-     * ingen her har slått på. Lest etter operasjonene som venter.
-     */
     /** Om enheten er en Android-telefon eller -nettbrett (`erAndroid`). */
     android: (): boolean => erAndroid(navigator),
 
     /**
      * Viser prøvevarselet fra tjenestearbeideren som står. Det har ingen
-     * mottaker, så et trykk åpner bare forsiden.
+     * mottaker, så et trykk åpner bare forsiden. Som varslene fra serveren
+     * varsler et nytt prøvevarsel på nytt (`renotify`), også når det forrige
+     * fortsatt ligger i varsellisten, så det prøver innstillingen brukeren
+     * nettopp har endret.
      */
     provevarsel: async (): Promise<void> => {
       const reg = await registrering().catch(() => undefined)
       if (!reg) throw new Error(IKKE_PROVEVARSEL)
       const ikon = new URL('ikon-192.png', omfang).href
-      await iTide(
-        reg.showNotification(PROVEVARSEL.tittel, { body: PROVEVARSEL.tekst, tag: PROVEVARSEL.merke, icon: ikon, badge: ikon, data: { sti: '#/' } }),
-        IKKE_PROVEVARSEL,
-        frist,
-      )
+      // `renotify` mangler i TypeScripts NotificationOptions, men nettleserne har det.
+      const valg: NotificationOptions & { renotify: boolean } = {
+        body: PROVEVARSEL.tekst,
+        tag: PROVEVARSEL.merke,
+        renotify: true,
+        icon: ikon,
+        badge: ikon,
+        data: { sti: '#/' },
+      }
+      await iTide(reg.showNotification(PROVEVARSEL.tittel, valg), IKKE_PROVEVARSEL)
     },
 
+    /**
+     * Et abonnement på enheten som ikke hører til `bruker` (eller noen, når
+     * ingen er logget inn): da kan den få varsler (med den faste teksten) som
+     * ingen her har slått på. Lest etter operasjonene som venter.
+     */
     uavklart: (bruker: string | null): Promise<Uavklart | null> =>
       laast(() =>
         fremmed(bruker).then(

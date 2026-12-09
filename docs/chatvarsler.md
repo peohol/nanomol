@@ -79,7 +79,9 @@ Det Nanomol gjør selv:
   `src/chatvarsler/enhet.ts`) i den samme kanalen som varslene fra serveren,
   så brukeren kan holde fingeren på det, åpne innstillingene og slå på at
   varslene skal vises på skjermen. Det har ingen mottaker og bare den faste
-  tittelen, og et trykk åpner forsiden.
+  tittelen, og et trykk åpner forsiden. Det har også `renotify: true`, så et
+  nytt prøvevarsel etter at innstillingen er endret, varsler på nytt selv om
+  det forrige fortsatt ligger i varsellisten.
 
 **Firefox** tilbys ikke varsler: overføringen til Mozillas push-tjeneste har
 ikke noe dokumentert grunnlag ([databehandlere.md](databehandlere.md) §2.4).
