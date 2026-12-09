@@ -1445,13 +1445,14 @@ td.utenfor,
 .statuspille__pil::after {
   content: '';
   position: absolute;
-  top: calc(50% - 3.75px);
+  top: 50%;
   right: 1px;
   width: 6px;
   height: 6px;
   border: solid currentColor;
   border-width: 1.5px 1.5px 0 0;
-  transform: rotate(45deg);
+  /* Midten av boksen på pillens midtlinje før dreiningen, så spissen treffer linjen. */
+  transform: translateY(-50%) rotate(45deg);
 }
 
 /* Merknad, klokkeslett eller lås en dag i pillen: prikken over pillen i cellen. */
