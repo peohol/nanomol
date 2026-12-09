@@ -787,7 +787,11 @@ aktiviteter.
   `personal_grunnlag`). Personene er medarbeiderne som er med fremover,
   gruppert etter stillingen. En valgt stilling eller person som ikke lenger
   kan velges, står med merknad til den velges bort, og et bytte mellom
-  «Alle», stillinger og personer husker valgene i hver. Lesevisningen
+  «Alle», stillinger og personer husker valgene i hver. Er den innloggede
+  ikke med i målgruppen (`gjelderMeg`, som `personal.angaar`, med
+  stillingen hen har nå), sier valget og meldingen etter lagringen at
+  aktiviteten ikke vises i kalenderen, og at den står under Aktiviteter →
+  Administrer (§3.2, #826). Lesevisningen
   (`Aktivitetsdetalj.tsx`) har samme bolker uten kontroller, og bare det
   lesesvaret gir. En passert forekomst (§9.3) åpnes i den samme
   lesevisningen med en merknad om historikk, også for eieren og den lokale
