@@ -55,15 +55,38 @@ det må tillates i nettleserens innstillinger.
 
 På Android avgjør telefonen om et varsel dukker opp på skjermen (et
 «heads-up»-banner) eller bare legger seg som et ikon i varsellisten. Det
-følger viktigheten til varselkanalen. Chrome lager én kanal per nettsted, med
-`IMPORTANCE_DEFAULT`, som gir lyd, men ikke banner. En nettside kan ikke endre
-kanalens viktighet; det kan bare brukeren, i telefonens innstillinger.
+følger viktigheten til varselkanalen, og en nettside kan ikke endre den; det
+kan bare brukeren, i telefonens innstillinger. Hvilken kanal det er, kommer an
+på hvordan appen er åpnet:
+
+- **I en fane i nettleseren** kommer varslene fra nettleseren, i nettstedets
+  egen kategori. Chrome lager én per nettsted (`SiteChannelsManager`, «vanlig
+  viktighet»), som gir lyd, men ikke banner, og det er den kategorien som
+  gjelder, ikke innstillingen for hele nettleseren. På Samsung (One UI) sier
+  innstillingssiden selv at varsler ikke vises som sprettoppmeldinger når
+  «Vis som sprettoppmelding» er av for varselkategorien: Chrome → Varsler →
+  Varselskategorier → `nanomol.no` (eller `ousfar.vercel.app`) → «Vis som
+  sprettoppmelding». Prøvd av Peder 9.12.2026 på Samsung: med «Sprettopp
+  tillatt» for Chrome kom prøvevarselet likevel bare i varsellisten.
+- **Installert** (lagt til på startskjermen, `display-mode: standalone`)
+  kommer varslene fra appen Nanomol (WebAPK), i appens egen kanal
+  (`default_channel_id`). Da er det Nanomols appvarsler som gjelder, og det
+  finnes ingen kategori som heter etter adressen.
+
+Når Android viser varselet som banner, er det et trykk på varselet (hold
+fingeren → Innstillinger) som fører rett til riktig kategori eller app.
+
+En nettside kan ikke selv slå på skjermen; det gjør Android bare for apper med
+fullskjermsvarsler (alarmer og innkommende anrop), og Huskis gjør det heller
+ikke. Noen telefoner tenner skjermen for alle nye varsler når brukeren har
+slått det på: Always On Display med «Vis for nye varsler» på Samsung, og
+«Vekk skjermen for varsler» på Pixel.
 
 Huskis (`peohol/huskis`, `docs/varsler.md`, «Varselkanalen: heads-up») løste
 det med en egen Android-app (Capacitor), som lager sin egen kanal med
 `IMPORTANCE_HIGH`. Web push i Huskis har samme begrensning som her. En egen
-app for Nanomol er en egen beslutning (Play-konto, signering, utgivelser), og
-er ikke gjort.
+app for Nanomol var en egen beslutning (Play-konto, signering, utgivelser):
+Peder valgte 9.12.2026 å bli med nettversjonen.
 
 Det Nanomol gjør selv:
 
@@ -72,16 +95,14 @@ Det Nanomol gjør selv:
 - **Tjenestearbeideren** viser hvert varsel med `renotify: true`, så et varsel
   som erstatter et annet om det samme (samme merke), varsler på nytt med lyd i
   stedet for å bytte stille.
-- **Bryteren** på en Android-enhet med varslene på forklarer hvordan varslene
-  kan dukke opp på skjermen (`ANDROID_TYDELIG` i
-  `src/components/varsler/Enhetsvarsler.tsx`), med knappen «Send et
-  prøvevarsel». Prøvevarselet vises av appen selv (`provevarsel` i
-  `src/chatvarsler/enhet.ts`) i den samme kanalen som varslene fra serveren,
-  så brukeren kan holde fingeren på det, åpne innstillingene og slå på at
-  varslene skal vises på skjermen. Det har ingen mottaker og bare den faste
-  tittelen, og et trykk åpner forsiden. Det har også `renotify: true`, så et
-  nytt prøvevarsel etter at innstillingen er endret, varsler på nytt selv om
-  det forrige fortsatt ligger i varsellisten.
+- **Merket** (`badge`, det lille bildet i statuslinjen og ved appnavnet) er
+  `public/varselmerke.png`, hvitt på gjennomsiktig bunn (kilden er
+  `varselmerke.svg`). Android bruker bare gjennomsiktigheten i merket, så
+  appikonet (helt dekkende) ble en hvit firkant.
+
+Appen har ingen hjelp eller prøvevarsel for dette: Peder tok dem ut 9.12.2026
+(for mye tekst i varselinnstillingene). Prøvevarselet fra 9.12 (#823) og
+erfaringen over står her for den som skal hjelpe noen.
 
 **Firefox** tilbys ikke varsler: overføringen til Mozillas push-tjeneste har
 ikke noe dokumentert grunnlag ([databehandlere.md](databehandlere.md) §2.4).
@@ -95,7 +116,7 @@ fra før, avsluttes og slettes, og serveren sender ikke til Mozilla
 | Spørsmål | Svar |
 | --- | --- |
 | Innholdet i varselet (den krypterte nyttelasten) | Den nøytrale teksten og delen av appen (`#/chat`), og for seg (`informativt`) mottakerens konto-ID, tittelen (appnavnet), teksten med avsendernes korte navn, gruppens navn og antallet meldinger, adressen til samtalen og merket (se «Hva varselet viser»). Aldri meldingsteksten. Kryptert for den ene nettleseren |
-| Hvem ser det | Den som har enheten. Innholdet vises bare når kontoen som er logget inn på enheten, er mottakeren; ellers den faste teksten. Varselet kan stå på låseskjermen; det sier varselinnstillingene (`LASESKJERM` i `src/components/varsler/Enhetsvarsler.tsx`) |
+| Hvem ser det | Den som har enheten. Innholdet vises bare når kontoen som er logget inn på enheten, er mottakeren; ellers den faste teksten. Varselet kan stå på låseskjermen |
 | Push-tjenestene | Nettleserens egen tjeneste bringer varselet fram: Google (Chrome, Edge og Android), Apple (Safari) eller Microsoft (eldre Edge); ikke Mozilla (Firefox), se over. Rollen og grunnlaget for overføringen: [databehandlere.md](databehandlere.md) §2.4. Varselet er kryptert for den ene nettleseren (RFC 8291), så tjenesten kan ikke lese det. Den ser at enheten får et varsel, når, og hvor stort det er |
 | Hodene i klartekst | Utenfor den krypterte nyttelasten sender serveren HTTP-hodene push-tjenesten trenger, og dem kan tjenesten lese: endepunktet (enhetens adresse hos tjenesten), VAPID-signaturen med appens offentlige nøkkel og kontaktadresse, krypteringsformatet, levetiden (`TTL`), hastegraden (`Urgency`) og emnet (`Topic`). Emnet er det eneste av dem som skiller samtalene, og det er ugjennomsiktig: en avkortet HMAC-SHA-256 med en hemmelig nøkkel bare serveren har (`CHATVARSEL_EMNENOKKEL`), over samtalen og abonnementets endepunkt (se «Emnet»). Tjenesten kan ikke se hvilken samtale det gjelder, og heller ikke at to enheter eller to brukere følger den samme. Den kan se at to varsler til den samme enheten gjelder den samme samtalen, siden det er det emnet er til for |
 | Hva databasen lagrer | Per enhet: push-tjenestens adresse for nettleseren og nøklene varselet krypteres med (`public.pushabonnementer`), og hvem det hører til. Ingenting om hvilke varsler som er sendt |

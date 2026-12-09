@@ -32,6 +32,12 @@ const erSti = (sti) => typeof sti === 'string' && sti.length <= MAKS_STI && STI.
 const MELDING = 'ousfar-chatvarsel-apne'
 
 const ikon = new URL('ikon-192.png', self.registration.scope).href
+/**
+ * Det lille merket i statuslinjen og ved appnavnet. Android bruker bare
+ * gjennomsiktigheten, så det må være hvitt på gjennomsiktig bunn; ellers blir
+ * det en hvit firkant (kilden er `varselmerke.svg`).
+ */
+const merke = new URL('varselmerke.png', self.registration.scope).href
 
 /**
  * Det varselet viser når enheten ikke er bundet til mottakeren (`FAST_VARSEL`
@@ -157,7 +163,7 @@ async function vis(hendelse) {
     tag: varsel.merke,
     renotify: true,
     icon: ikon,
-    badge: ikon,
+    badge: merke,
     data: varsel.data,
   })
 }

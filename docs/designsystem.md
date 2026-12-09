@@ -256,6 +256,12 @@ Planen (§12) skiller mellom to slags tekst:
   Den skal være kort, og ikke gjenta det ikon, etikett eller plassering
   allerede sier.
 
+Brytere og valg har bare navnet, uten grå forklaringstekst under: navnet skal
+være nok (Peder 9.12.2026, varselinnstillingene). Grensesnittet forklarer ikke
+hvordan systemet virker. Tekst under et valg står bare når det ikke kan
+brukes, og sier da hvorfor og hva man gjør (som når varsler er blokkert i
+nettleseren).
+
 Slik står grensesnitteksten i fortolkningen (Atlas har de samme ordene):
 
 | Hvor | Tekst |
@@ -291,6 +297,8 @@ Ryddet bort i omleggingen:
 - Tooltipen på «Kopier» når kommentarteksten står skrevet ut rett over.
 - «· kan ikke redigeres» ved automatiske kilder i lesemodus. Merknaden står
   bare i redigering, der den betyr noe.
+- Forklaringene under bryterne i varselinnstillingene, ingressen over dem og
+  hjelpen med prøvevarsel på Android (9.12.2026).
 
 ## Merker og modale lag
 
