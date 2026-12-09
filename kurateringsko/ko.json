@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T05:26:00.740Z",
+  "oppdatert_kl": "2026-12-09T05:27:01.882Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "teller": 130,
   "stoffer": {
@@ -4539,7 +4539,7 @@
     "karvedilol": {
       "stoff": "karvedilol",
       "navn": "Karvedilol",
-      "status": "publisert",
+      "status": "blokkert",
       "modus": null,
       "prioritet": {
         "poeng": 0,
@@ -4559,7 +4559,14 @@
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [],
+      "blokkeringer": [
+        {
+          "kode": "annen_gren",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, arbeid); den må avsluttes først.",
+          "kl": "2026-12-09T05:27:01.882Z",
+          "kilde": "system"
+        }
+      ],
       "sist_kuratert": {
         "kl": "2026-12-09T05:05:50.356107+00:00",
         "modus": "de_novo",
@@ -5271,11 +5278,17 @@
     "labetalol": {
       "stoff": "labetalol",
       "navn": "Labetalol",
-      "status": "blokkert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 395.3,
+        "grunner": [
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "5 av 13 redaksjonelle seksjoner er tomme.",
+          "3 av 22 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-09T01:21:53.111Z",
@@ -5287,18 +5300,11 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "gren_forkastet",
-          "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
-          "kl": "2026-12-09T00:03:43.728Z",
-          "kilde": "ko"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "labetalol-0128",
@@ -5344,6 +5350,12 @@
           "hendelse": "gren_forkastet",
           "oppgave": "labetalol-0128",
           "melding": "Kurateringsgrenen ble forkastet."
+        },
+        {
+          "kl": "2026-12-09T05:27:01.882Z",
+          "hendelse": "tilbakestilt",
+          "okt": "kurateringsko/okt/20261209-052524",
+          "melding": "Kurateringen er publisert; sperrene gren_forkastet og annen_gren gjelder ikke lenger"
         }
       ],
       "appgren": null
@@ -10749,24 +10761,25 @@
     },
     "kurateringsko/okt/20261209-052524": {
       "ider": [
+        "tilbakestill-2",
         "tilbakestill-1"
       ],
       "siste": {
-        "id": "tilbakestill-1",
-        "sha256": "92515acb6e58b7e17b1e4e93a98eac7598f7be97858f6a5b1bae9d59b887a0bf",
+        "id": "tilbakestill-2",
+        "sha256": "073ac8f8db18bd26d1e539a7df92d8257659dc29b8348c633c869affce187596",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "tilbakestill-1",
-          "foresporsel_sha256": "92515acb6e58b7e17b1e4e93a98eac7598f7be97858f6a5b1bae9d59b887a0bf",
+          "foresporsel_id": "tilbakestill-2",
+          "foresporsel_sha256": "073ac8f8db18bd26d1e539a7df92d8257659dc29b8348c633c869affce187596",
           "handling": "tilbakestill",
-          "utfall": "avvist",
-          "melding": "Kurateringsgrenen fdf36e95-3323-4387-bd7a-0c81f4c4acbd er ikke aktiv (publisert). labetalol er ikke tilbakestilt.",
-          "behandlet_kl": "2026-12-09T05:26:00.740Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48235919850"
+          "utfall": "ok",
+          "melding": "labetalol er tilbakestilt.",
+          "behandlet_kl": "2026-12-09T05:27:01.882Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48236054017"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-09T05:26:00.740Z"
+      "sist_brukt_kl": "2026-12-09T05:27:01.882Z"
     }
   }
 }
