@@ -1,8 +1,9 @@
 /**
  * Statusboblen (A-BOB-01–06, personal-design.md §2 og §4): ved cellen, med
  * fast hode (bilde, navn og dato), en midtstilt verktøylinje øverst (Flytt,
- * Merknad, Slett og administrativt vaktfritak der det er lov), merknad og
- * klokkeslett rett under, og statusvalgene gruppert etter visningsgruppe.
+ * Merknad, Slett og administrativt vaktfritak der det er lov), merknaden når
+ * den er åpnet og klokkeslettet, som alltid står når statusen finnes (#839),
+ * rett under, og statusvalgene gruppert etter visningsgruppe.
  * Et valg lagres med en gang; et nytt klikk på valgt status fjerner den. Uten
  * medarbeider (plussknappen i måneden for vaktplanansvarlige) velges først
  * hvem, og så står statusvalgene. En kollega ser en annens registrering bare
@@ -18,7 +19,7 @@ import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
 import { Statusgjentakelse } from '../gjentakelse/Statusgjentakelse'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
-import { Avatar, Boble, KIkon, Knapp, StatusIkon, type Kikonnavn } from './deler'
+import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, type Kikonnavn } from './deler'
 import { useFlytting } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { udekketListe } from './meldingstekst'
@@ -35,7 +36,7 @@ export interface StatusbobleProps {
   /** Medarbeiderne som vises, til valget av medarbeider. */
   folk: Person[]
   onLukk: () => void
-  /** Åpne dagen i dagsvisningen; uten: ingen slik knapp (dagsvisningen selv, og måneden, der datotallet gjør det). */
+  /** Åpne dagen i dagsvisningen med pilknappen ved datoen; uten: ingen slik knapp (dagsvisningen selv, og måneden, der datotallet gjør det). */
   onAapneDag?: () => void
 }
 
@@ -67,15 +68,10 @@ export function detaljtekst(entry: CalendarEntry | undefined): string | undefine
   return deler.length ? deler.join(' · ') : undefined
 }
 
+/** Pilknappen til høyre for datoen i hodet, som åpner dagen i dagsvisningen (#839). */
 function AapneDag({ onAapneDag }: { onAapneDag?: () => void }) {
   if (!onAapneDag) return null
-  return (
-    <div className="statusboble__fot">
-      <Knapp variant="subtle" ikon="kalender" onClick={onAapneDag}>
-        Åpne dagen
-      </Knapp>
-    </div>
-  )
+  return <KIkonknapp ikon="chev" className="statusboble__dag" storrelse="liten" etikett="Gå til dagsvisning på denne dagen" onClick={onAapneDag} />
 }
 
 // --- Valget av medarbeider -----------------------------------------------------------------------
@@ -126,7 +122,8 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
   const r = useStatusredigering(personId, dag)
   const flytting = useFlytting()
   const gjentakelser = useHarGjentakelser()
-  const [merknadApen, settMerknadApen] = useState(!!(r.entry?.note || r.entry?.time))
+  // Klokkeslettet står alltid; merknadsfeltet bare med en merknad eller når «Merknad» er trykket (#839).
+  const [merknadApen, settMerknadApen] = useState(!!r.entry?.note)
   // Åpnet med knappen: merknadsfeltet får fokus.
   const [aapnetNaa, settAapnetNaa] = useState(false)
   const id = useId()
@@ -136,7 +133,10 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
       <Avatar navn={r.person?.name ?? ''} id={r.person?.id} />
       <div>
         <p className="statusboble__tittel">{r.person?.name}</p>
-        <p className="dempet">{dato.lang(dag)}</p>
+        <p className="statusboble__dato dempet">
+          {dato.lang(dag)}
+          <AapneDag onAapneDag={onAapneDag} />
+        </p>
       </div>
     </div>
   )
@@ -189,8 +189,8 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
         </div>
       ) : null}
       {gjentakelser && r.kanRedigere && r.entry ? <Statusgjentakelse entry={r.entry} /> : null}
-      {/* Merknaden står øverst, rett under verktøylinjen, så den er synlig når den åpnes. */}
-      {r.kanRedigere && r.entry && merknadApen ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} fokus={aapnetNaa} /> : null}
+      {/* Merknaden og klokkeslettet står øverst, rett under verktøylinjen, så merknaden er synlig når den åpnes. */}
+      {r.kanRedigere && r.entry ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} merknad={merknadApen} fokus={aapnetNaa} /> : null}
       {r.melding ? (
         <p className="statusboble__melding" role="alert">
           {r.melding}
@@ -205,7 +205,6 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
           {r.sperre && !r.bareLese ? <p className="statusboble__sperre">{r.sperre}</p> : null}
         </>
       )}
-      <AapneDag onAapneDag={onAapneDag} />
     </div>
   )
 }
@@ -347,38 +346,49 @@ function Overta({ o }: { o: Overtakelse }) {
   )
 }
 
-function Detaljer({ personId, dag, hvor, fokus }: { personId: string; dag: IsoDate; hvor: string; fokus?: boolean }) {
+/**
+ * Merknaden (når den er åpnet) og klokkeslettet, som alltid står (#839). Et
+ * utkast til merknaden lagres også når feltet lukkes med «Merknad».
+ */
+function Detaljer({ personId, dag, hvor, merknad, fokus }: { personId: string; dag: IsoDate; hvor: string; merknad: boolean; fokus?: boolean }) {
   const d = useDetaljer(personId, dag, hvor)
   const id = useId()
+  const varApen = useRef(merknad)
+  useEffect(() => {
+    if (varApen.current && !merknad) d.lagre()
+    varApen.current = merknad
+  }, [merknad]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="statusboble__detaljer">
-      <div className="felt">
-        <label className="felt__merkelapp" htmlFor={`${id}-felt`}>
-          Merknad
-        </label>
-        <textarea
-          id={`${id}-felt`}
-          className="felt__inndata statusboble__merknad"
-          rows={2}
-          autoFocus={fokus}
-          data-autofocus={fokus ? '' : undefined}
-          value={d.merknad}
-          maxLength={d.maksLengde + 20}
-          onChange={(e) => d.settMerknad(e.target.value)}
-          onBlur={d.lagre}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              d.lagre()
-            }
-          }}
-          aria-invalid={d.merknadFeil ? true : undefined}
-          aria-describedby={`${id}-merknad`}
-        />
-        <span id={`${id}-merknad`} className={d.merknadFeil ? 'statusboble__feil' : 'felt__hjelp'}>
-          {d.merknadFeil ?? `${d.merknad.length}/${d.maksLengde}`}
-        </span>
-      </div>
+      {merknad ? (
+        <div className="felt">
+          <label className="felt__merkelapp" htmlFor={`${id}-felt`}>
+            Merknad
+          </label>
+          <textarea
+            id={`${id}-felt`}
+            className="felt__inndata statusboble__merknad"
+            rows={2}
+            autoFocus={fokus}
+            data-autofocus={fokus ? '' : undefined}
+            value={d.merknad}
+            maxLength={d.maksLengde + 20}
+            onChange={(e) => d.settMerknad(e.target.value)}
+            onBlur={d.lagre}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                d.lagre()
+              }
+            }}
+            aria-invalid={d.merknadFeil ? true : undefined}
+            aria-describedby={`${id}-merknad`}
+          />
+          <span id={`${id}-merknad`} className={d.merknadFeil ? 'statusboble__feil' : 'felt__hjelp'}>
+            {d.merknadFeil ?? `${d.merknad.length}/${d.maksLengde}`}
+          </span>
+        </div>
+      ) : null}
       <Bryter pa={d.heleDagen} onEndre={d.settHeleDagen}>
         Hele dagen
       </Bryter>

@@ -85,7 +85,7 @@ const deler: Del[] = [
         tips: 'På mobilen åpnes menyen nederst på skjermen. Dra den ned for å lukke den.',
       },
       {
-        tekst: 'Vil du endre den, trykker du på ruten igjen og velger en annen status. <b>Merknad</b> gir plass til en kort tekst og et klokkeslett.',
+        tekst: 'Vil du endre den, trykker du på ruten igjen og velger en annen status. Slå av <b>Hele dagen</b> for å oppgi et klokkeslett, og trykk <b>Merknad</b> for å skrive en kort tekst.',
         bilde: 'status-2-merknad',
         tips: 'Skriv aldri hvorfor du er borte, bare det kollegene trenger for å planlegge.',
       },

@@ -194,7 +194,11 @@ describe('statusboblen: sett, bytt og fjern (A-BOB-03/04)', () => {
     await userEvent.click(within(verktoy).getByRole('button', { name: 'Slett' }))
     expect(status('f1')).toBeUndefined()
     expect(onLukk).toHaveBeenCalledTimes(2)
-    await userEvent.click(screen.getByRole('button', { name: 'Åpne dagen' }))
+    // Pilknappen til dagsvisningen står ved datoen i hodet, ikke nederst (#839).
+    const dag = screen.getByRole('button', { name: 'Gå til dagsvisning på denne dagen' })
+    expect(dag.closest('.statusboble__dato')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Åpne dagen' })).toBeNull()
+    await userEvent.click(dag)
     expect(onAapneDag).toHaveBeenCalled()
   })
 
@@ -316,9 +320,37 @@ describe('merknad og klokkeslett (A-MRK-01–07)', () => {
     expect(fake.lagret).toHaveLength(1)
   })
 
+  it('klokkeslettet står alltid når statusen er valgt, uten Merknad; Merknad viser og skjuler bare merknadsfeltet (#839)', async () => {
+    visBoble(makeState())
+    // Uten status er det ingenting å sette klokkeslett på.
+    expect(screen.queryByRole('switch', { name: 'Hele dagen' })).toBeNull()
+    await userEvent.click(valg('Hjemmekontor'))
+    const heleDagen = screen.getByRole('switch', { name: 'Hele dagen' }) as HTMLInputElement
+    expect(heleDagen.checked).toBe(true)
+    expect(screen.queryByRole('textbox', { name: 'Merknad' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Merknad' }).getAttribute('aria-pressed')).toBe('false')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    expect(screen.getByRole('textbox', { name: 'Merknad' })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: 'Hele dagen' })).toBe(heleDagen)
+    // Et utkast lagres når feltet lukkes med Merknad, og klokkeslettet står fortsatt.
+    await userEvent.type(screen.getByRole('textbox', { name: 'Merknad' }), 'Kurs')
+    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
+    expect(screen.queryByRole('textbox', { name: 'Merknad' })).toBeNull()
+    expect(status('f1')?.note).toBe('Kurs')
+    expect(screen.getByRole('switch', { name: 'Hele dagen' })).toBe(heleDagen)
+  })
+
+  it('en status med klokkeslett og uten merknad åpner med tidsrommet og uten merknadsfeltet (#839)', () => {
+    visBoble(medEntries(makeState(), { personId: 'f1', date: TUE, statusId: S.homeOffice, time: { start: 600, end: 720 } }))
+    expect((screen.getByRole('switch', { name: 'Hele dagen' }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText('Fra') as HTMLInputElement).value).toBe('10:00')
+    expect((screen.getByLabelText('Til') as HTMLInputElement).value).toBe('12:00')
+    expect(screen.queryByRole('textbox', { name: 'Merknad' })).toBeNull()
+  })
+
   it('Fra/Til uten «Hele dagen»; et ugyldig tidsrom kan ikke lagres', async () => {
     visBoble(medStatus())
-    await userEvent.click(screen.getByRole('button', { name: 'Merknad' }))
     await userEvent.click(screen.getByRole('switch', { name: 'Hele dagen' }))
     const fra = screen.getByLabelText('Fra') as HTMLInputElement
     const til = screen.getByLabelText('Til') as HTMLInputElement

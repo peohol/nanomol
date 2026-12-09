@@ -55,12 +55,18 @@ føres inn her.
 - Statusboblen dekker aldri cellen den hører til. Den velger side (over
   eller under) én gang når den åpnes, og pilen bytter ikke side og peker
   fortsatt på cellen når innholdet vokser; får ikke alt plass, ruller
-  innholdet. «Merknad» åpner merknadsfeltet og «Hele dagen» øverst, rett
-  under verktøylinjen og over statusgruppene, synlig i visningsområdet,
-  og merknadsfeltet får fokus (Peder 27.11.2026). Når innholdet ruller,
+  innholdet. Klokkeslettet («Hele dagen», ellers Fra og Til) står alltid
+  når statusen finnes, rett under verktøylinjen og over statusgruppene, så
+  det ikke overses (Peder 9.12.2026, #839). «Merknad» åpner bare
+  merknadsfeltet, over klokkeslettet og synlig i visningsområdet, og
+  merknadsfeltet får fokus (Peder 27.11.2026). Når innholdet ruller,
   står toppen med navn, profilbilde og dato fast øverst i boblen. Pilen
   tegnes bare som sin ytre halvdel, så innhold som ruller under den ikke
-  danner en rute (Peder 27.11.2026).
+  danner en rute (Peder 27.11.2026). I uke og år står en liten pilknapp
+  (fylt aksentsirkel med hvit pil) rett til høyre for datoen i hodet og
+  åpner dagen i dagsvisningen, med snakkeboblen «Gå til dagsvisning på
+  denne dagen» ved hover; det finnes ingen «Åpne dagen» nederst (Peder
+  9.12.2026, #839).
 - Korte forklaringer på knapper og ikoner (f.eks. «Legg til status») vises
   som en liten snakkeboble over elementet, med en gang ved hover eller
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen
@@ -272,7 +278,7 @@ føres inn her.
   kollega for seg selv (plussen står bare på dager kollegaen kan endre),
   vaktplanansvarlig først med valget av medarbeider og så statusene
   (Peder 1.12.2026, #672). Datotallet åpner dagen; boblene i måneden har
-  derfor ingen «Åpne dagen».
+  derfor ingen pilknapp til dagen.
 - Dagene i hjørnene nederst følger rammens runding, så kanten rundt i dag
   går rundt hjørnet (Peder 30.11.2026, #646). På smal skjerm, der dagene
   står som en liste, gjelder det den første og den siste dagen i listen

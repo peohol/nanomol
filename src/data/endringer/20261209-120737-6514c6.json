@@ -1,0 +1,17 @@
+{
+  "id": "20261209-120737-6514c6",
+  "semver": "patch",
+  "opprettet": "2026-12-09T12:07:37Z",
+  "sammendrag": "Klokkeslettet står alltid, og en pilknapp ved datoen åpner dagen",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Når du gir en status i personalkalenderen, står «Hele dagen» med klokkeslettet nå alltid i menyen, så du kan oppgi et tidsrom uten å trykke på «Merknad» først. «Merknad» åpner bare feltet for en kort tekst.",
+    "I uke- og årsvisningen er «Åpne dagen» nederst i menyen byttet ut med en liten pilknapp rett til høyre for datoen øverst. Den åpner dagen i dagsvisningen, og på PC forklarer en snakkeboble det når du holder musen over."
+  ]
+}
