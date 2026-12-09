@@ -160,6 +160,7 @@ export class S3 {
     const tekst = await svar.text().catch(() => '')
     const kode = felt(tekst, 'Code') ?? ''
     const melding = felt(tekst, 'Message') ?? ''
+    if (svar.status === 403 && /cap exceeded/i.test(`${kode} ${melding}`)) throw new Kallgrense(hva)
     throw new S3Feil(svar.status, kode, `${hva}: ${svar.status} ${kode} ${melding}`.trim())
   }
 
@@ -274,6 +275,18 @@ export class S3 {
         ? { modus: felt(regel, 'Mode') ?? '', dager: felt(regel, 'Days') ? Number(felt(regel, 'Days')) : undefined, ar: felt(regel, 'Years') ? Number(felt(regel, 'Years')) : undefined }
         : undefined,
     }
+  }
+}
+
+/**
+ * Backblaze avviser kallet fordi kontoen har nådd en grense (403 «Transaction
+ * cap exceeded»): en konto uten betalingskort har daglige grenser
+ * (`KVOTER.kallDag`), og kallene avvises til grensen nullstilles kl. 00 UTC.
+ * Meldingen har bare faste tekster og navnet i lageret.
+ */
+export class Kallgrense extends OffentligStopp {
+  constructor(hva: string) {
+    super(`${hva}: Backblaze avviste kallet fordi kontoen har nådd døgnets grense for kall. Lageret kan ikke leses før grensen nullstilles kl. 00 UTC.`)
   }
 }
 

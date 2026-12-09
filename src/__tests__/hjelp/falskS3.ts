@@ -33,6 +33,8 @@ export class FalskS3 {
   sidestorrelse = 1000
   /** Teller forespørslene per slag. */
   readonly kall: Record<string, number> = {}
+  /** Som en konto uten betalingskort over døgnets grense: lesing (GET og HEAD) avvises. */
+  kallgrense = false
   private server?: Server
   endepunkt = ''
 
@@ -66,8 +68,8 @@ export class FalskS3 {
     return { endepunkt: this.endepunkt, region: this.region, bucket: this.bucket, nokkelId: this.nokkelId, nokkel: this.nokkel }
   }
 
-  private feil(status: number, kode: string) {
-    return { status, kropp: `<?xml version="1.0"?><Error><Code>${kode}</Code><Message>${kode}</Message></Error>` }
+  private feil(status: number, kode: string, melding = kode) {
+    return { status, kropp: `<?xml version="1.0"?><Error><Code>${kode}</Code><Message>${melding}</Message></Error>` }
   }
 
   private handter(req: IncomingMessage, kropp: Buffer): { status: number; hoder?: Record<string, string>; kropp?: string | Buffer } {
@@ -86,6 +88,7 @@ export class FalskS3 {
     if (createHash('sha256').update(kropp).digest('hex') !== innhold) return this.feil(400, 'XAmzContentSHA256Mismatch')
     const md5 = createHash('md5').update(kropp)
     if (req.headers['content-md5'] && md5.copy().digest('base64') !== req.headers['content-md5']) return this.feil(400, 'BadDigest')
+    if (this.kallgrense && (req.method === 'GET' || req.method === 'HEAD')) return this.feil(403, 'AccessDenied', 'Transaction cap exceeded')
     const art = `${req.method} ${Object.keys(q).filter((k) => ['retention', 'versions', 'object-lock'].includes(k)).join(',') || 'objekt'}`
     this.kall[art] = (this.kall[art] ?? 0) + 1
 

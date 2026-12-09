@@ -203,7 +203,10 @@ som har den uavhengige kopien av nøkkelfila (se «Kopiene i drift», «Nøklene
 Jobben `.github/workflows/sikkerhetskopi.yml` tar kopien hver natt klokka
 02:15 UTC (03:15 i Oslo om vinteren, 04:15 om sommeren) med koden i
 `src/drift/sikkerhetskopi/` (`natt.ts`, `lager.ts`, `deler.ts`) og kommandoen
-`npm run sikkerhetskopi -- natt`. Innstillingene står samlet i `drift.ts`.
+`npm run sikkerhetskopi -- natt`. Innstillingene står samlet i `drift.ts`. GitHub kan
+utsette et planlagt tidspunkt i mange timer eller droppe det, så jobben har
+også reservetidspunktene 03:45 og 05:15 UTC. Det første tidspunktet som
+kommer, tar døgnets kopi (UTC); de andre finner den i lageret og lar den være.
 
 **Hvor kopien lages.** Ikke på GitHubs maskin: GitHub gir ingen
 databehandleravtale på en personlig konto ([databehandlere.md](databehandlere.md)
@@ -418,7 +421,10 @@ kjøring viser tall og filnavn, aldri innhold eller nøkler.
 
 Backblaze gir 2 500 kall per døgn (UTC) uten kostnad i hver av klassene B
 (lese en fil eller låsen) og C (lister) for hele kontoen; skriving (A) er
-gratis. Over grensen koster kallene litt, men ingen avvises. Jobben teller
+gratis. Kontoen har ikke betalingskort, så over grensen avvises kallene til
+grensen nullstilles kl. 00 UTC. Avviser lageret et kall, stopper jobben med
+det (`Kallgrense`), og den regner aldri en kopi den ikke fikk lest, som
+borte. Jobben teller
 sine egne kall etter klasse (`S3.kall`) og viser dem i oppsummeringen, og
 den blir rød når én kjøring alene har brukt 40 % av døgnets kall i B eller C
 (`KVOTER.kallDag`, `KVOTER.kallVarsel`), så nattkopien og tilsynet alltid
@@ -621,10 +627,25 @@ krever Peders ja (D7b).
 Samme dag (kl. 10.44 UTC) varslet Backblaze at kontoen hadde nådd døgnets
 2 500 gratis kall i klasse B. Det kom av seks prøvekjøringer på rad: hver
 kopi leste låsen på hver fil tre ganger (om lag 1 550 kall i den siste).
-Ingen kall ble avvist, og kjøringen var grønn. Kvoten ble ikke endret.
-Siden leses låsen bare én gang per fil, i kontrollen, og oppryddingen bruker
-lageret slik kontrollen leste det, så nattkopien bruker om lag en tredjedel
-av kallene, og jobben teller og varsler selv (over).
+Kjøringen var grønn, og kvoten ble ikke endret. Siden leses låsen bare én
+gang per fil, i kontrollen, og oppryddingen bruker lageret slik kontrollen
+leste det, så nattkopien bruker om lag en tredjedel av kallene, og jobben
+teller og varsler selv (over).
+
+Resten av døgnet avviste Backblaze lesingen. Det ble først klart neste
+morgen. To planlagte kjøringer, som GitHub startet over ti timer for sent,
+feilet:
+
+- Kopien kl. 13.08 UTC fikk ikke lest signaturene. Den regnet dem som uekte og
+  trodde lageret var tomt. Derfor hentet den alle 516 bitene på nytt og la dem
+  inn med lås, men kontrollen etterpå fikk heller ikke lest signaturen.
+- Tilsynet kl. 19.05 UTC fant ingen hel kopi.
+
+Etter nullstillingen kl. 00 UTC var alle tre kopiene hele (tilsyn 9.12
+kl. 07.06 UTC). Siden stopper jobben når lageret avviser et kall. Kopien har
+dessuten to reservetidspunkter, 03:45 og 05:15 UTC, som bare tar en kopi når
+døgnet ikke har en hel kopi fra før (`dagensKopi`). Det dobbelte opplegget
+fra kl. 13.08 ryddes når låsen går ut.
 
 Kopiene i drift prøves i CI uten Docker: lageret mot et falskt S3-lager med
 versjoner og Object Lock (`src/__tests__/sikkerhetskopi-lager.test.ts`),

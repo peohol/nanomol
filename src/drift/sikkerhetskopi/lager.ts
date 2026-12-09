@@ -75,7 +75,12 @@ export function finnFiler(versjoner: readonly Versjon[], s: Signatur): { filer: 
   return { filer, mangler }
 }
 
-/** Leser hva lageret har: alle versjonene, og hver ekte signatur med filene den beskriver. */
+/**
+ * Leser hva lageret har: alle versjonene, og hver ekte signatur med filene den
+ * beskriver. En signatur som ikke er ekte eller ikke kan leses, er ugyldig;
+ * avviser lageret et kall, stopper lesingen i stedet, så en kjøring aldri
+ * tror lageret er tomt og henter alt på nytt.
+ */
 export async function lesLageret(s3: S3, offentligPem: string): Promise<Lagerinnhold> {
   const versjoner = await s3.versjoner()
   const mappe = mkdtempSync(join(tmpdir(), 'ousfar-signaturer-'))
@@ -84,10 +89,14 @@ export async function lesLageret(s3: S3, offentligPem: string): Promise<Lagerinn
   const ugyldige: Versjon[] = []
   try {
     for (const v of versjoner.filter((x) => !x.slettemerke && x.navn.startsWith(PREFIKS.kopier) && x.navn.endsWith('.sig'))) {
+      if (v.bytes > 1024 * 1024) {
+        ugyldige.push(v)
+        continue
+      }
+      // Avviser lageret hentingen, stopper lesingen: en signatur som ikke kunne hentes, er ikke uekte.
+      const fil = join(mappe, randomBytes(8).toString('hex'))
+      await s3.hent(v.navn, v.versjon, fil)
       try {
-        if (v.bytes > 1024 * 1024) throw new Stopp('for stor til å være en signatur')
-        const fil = join(mappe, randomBytes(8).toString('hex'))
-        await s3.hent(v.navn, v.versjon, fil)
         const s = lesSignatur(JSON.parse(readFileSync(fil, 'utf8')), offentligPem)
         if (signaturnavn(s.fil) !== v.navn || s.versjon !== 2) throw new Stopp('gjelder en annen fil')
         const { filer, mangler } = finnFiler(versjoner, s)
@@ -101,6 +110,12 @@ export async function lesLageret(s3: S3, offentligPem: string): Promise<Lagerinn
   }
   kopier.sort((a, b) => b.signatur.laget.localeCompare(a.signatur.laget))
   return { versjoner, kopier, ugyldige }
+}
+
+/** Den nyeste hele kopien laget samme døgn (UTC) som `naa`, om det finnes en. */
+export function dagensKopi(innhold: Lagerinnhold, naa: Date): LagretKopi | undefined {
+  const dag = naa.toISOString().slice(0, 10)
+  return innhold.kopier.find((k) => k.hel && new Date(k.signatur.laget).toISOString().slice(0, 10) === dag)
 }
 
 /** Den nyeste hele kopien, og bitene den har, etter identiteten: dem trenger ikke neste kopi hente på nytt. */

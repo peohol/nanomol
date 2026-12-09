@@ -51,8 +51,9 @@ export const KVOTER = {
   trafikkVarsel: 0.3,
   /**
    * Backblaze B2: kall uten kostnad per døgn (UTC) for hele kontoen, i
-   * klassene med grense (lesing B og lister C; skriving A er gratis). Over
-   * grensen koster kallene litt, men ingen avvises.
+   * klassene med grense (lesing B og lister C; skriving A er gratis). Kontoen
+   * har ikke betalingskort, så over grensen avvises kallene (`Kallgrense` i
+   * `s3.ts`) til grensen nullstilles kl. 00 UTC (sett 8.12.2026).
    */
   kallDag: { B: 2500, C: 2500 },
   /**
