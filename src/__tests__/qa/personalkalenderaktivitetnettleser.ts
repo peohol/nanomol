@@ -253,6 +253,17 @@ try {
     // På mandagen står ukenummeret til høyre: «+» dekker det ikke, heller ikke på en smalere skjerm.
     for (const bredde of [1440, 1024]) {
       await admin.setViewportSize({ width: bredde, height: 900 })
+      // De skjulte «+» tar ingen plass: dato, månedsnavn og ukenummer står hele på hver datolinje.
+      const klemt = await admin.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.maned__datolinje')].filter((l) => {
+          const r = l.getBoundingClientRect()
+          return [...l.querySelectorAll('.maned__dato, .maned__uke')].some((e) => {
+            const b = e.getBoundingClientRect()
+            return b.left < r.left - 0.5 || b.right > r.right + 0.5 || e.scrollWidth > e.clientWidth + 0.5
+          })
+        }).length,
+      )
+      krev(klemt === 0, `${bredde} px: ${klemt} datolinjer er klemt`)
       await dag(MAN).hover()
       const u = (await dag(MAN).locator('.maned__uke').boundingBox())!
       const p = (await dag(MAN).getByRole('button', { name: /^Ny aktivitet/ }).boundingBox())!

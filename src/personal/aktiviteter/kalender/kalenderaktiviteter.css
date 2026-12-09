@@ -229,7 +229,7 @@
 
 /* På månedens datolinje, til høyre for statusens «+» (`.maned__pluss`, visninger.css): samme knapp med aktivitetsikonet. */
 .maned__pluss--aktivitet {
-  padding: 0 var(--rom-2);
+  padding: 0 var(--rom-1);
   font: inherit;
 }
 

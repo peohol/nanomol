@@ -814,12 +814,29 @@ td.utenfor,
 
 /*
  * «+» for en status og «+» for en aktivitet til høyre for den (#841), midt i
- * plassen mellom datoen og ukenummeret, så de aldri dekker det.
+ * plassen mellom datoen og ukenummeret. Plassen tar ikke av datolinjen når
+ * knappene er skjult: er den for trang, legger knappene seg over
+ * månedsnavnet til venstre, aldri over ukenummeret.
  */
 .maned__plusser {
   display: flex;
-  gap: var(--rom-1);
-  margin-inline: auto;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.maned__plusser::before,
+.maned__plusser::after {
+  content: '';
+  flex: 1 1 0;
+}
+
+.maned__plusser > * {
+  flex-shrink: 0;
+}
+
+.maned__plusser > * + * {
+  margin-left: var(--rom-1);
 }
 
 .maned__plusser + .maned__uke {
