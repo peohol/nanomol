@@ -516,6 +516,7 @@ describe('månedsvisningen', () => {
     const { ctx } = oppsett({ fremhev: [S.vacation] })
     render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
     expect(screen.getByRole('button', { name: /^Kari Prøvesen: Vakt 1/ }).classList.contains('statusmerke--dempet')).toBe(true)
+    // Ferie står samlet under «Fraværende» med antallet (#843).
     expect(screen.getByRole('button', { name: 'Ola Testmann: Ferie' }).classList.contains('statusmerke--dempet')).toBe(false)
   })
 })

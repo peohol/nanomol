@@ -205,7 +205,7 @@ function Dagen({
               <span className="maned__gruppenavn">{g.navn}</span>
               <span className="maned__klynger">
                 {g.statuser.map((x) => (
-                  <Klynge key={x.def.id} def={x.def} rader={x.rader} dag={d} navn={navn} ctx={ctx} />
+                  <Klynge key={x.def.id} def={x.def} rader={x.rader} dag={d} navn={navn} ctx={ctx} kanEndre={kanEndre} />
                 ))}
               </span>
             </li>
@@ -304,19 +304,40 @@ function klynger(rader: readonly { person: Person; entry?: CalendarEntry; status
  * ved pekeren. Et trykk åpner boblen rett for én, ellers listen over navnene,
  * der et navn åpner den vanlige boblen for medarbeideren den dagen.
  */
-function Klynge({ def, rader, dag, navn, ctx }: { def: StatusDefinition; rader: Rad[]; dag: IsoDate; navn: Map<string, string>; ctx: Cellehandlinger }) {
+function Klynge({
+  def,
+  rader,
+  dag,
+  navn,
+  ctx,
+  kanEndre,
+}: {
+  def: StatusDefinition
+  rader: Rad[]
+  dag: IsoDate
+  navn: Map<string, string>
+  ctx: Cellehandlinger
+  kanEndre: (e: CalendarEntry) => boolean
+}) {
   const [anker, settAnker] = useState<HTMLElement | null>(null)
   const kladd = useKladdcelle()
   const hvem = rader.map((r) => navn.get(r.person.id) ?? r.person.name).join(', ')
   const forklaring = `${def.name}: ${hvem}`
   const fremhevet = rader.some((r) => ctx.fremhevet(r.entry))
+  // Med én medarbeider er ikonet medarbeiderens kort: det kan dras, er mål for et bytte og slettes med dobbeltklikk.
+  const en = rader.length === 1 ? rader[0]! : undefined
+  const endres = !!en && kanEndre(en.entry)
   return (
     <>
       <button
         type="button"
         className={['mklynge', toneKlasse(def), fremhevet ? '' : 'statusmerke--dempet'].filter(Boolean).join(' ')}
         data-kladd={rader.some((r) => kladd(r.entry).kladd) ? '' : undefined}
-        aria-label={`${forklaring}, ${dato.langAar(dag)}`}
+        data-flytt={en && endres ? en.entry.id : undefined}
+        data-mal-dato={en ? dag : undefined}
+        data-mal-person={en?.person.id}
+        onDoubleClick={en && endres ? dobbeltklikk(ctx, en.entry) : undefined}
+        aria-label={en ? `${en.person.name}: ${statustekst(def, en.entry, kladd(en.entry))}` : `${forklaring}, ${dato.langAar(dag)}`}
         aria-haspopup={rader.length > 1 ? 'dialog' : undefined}
         aria-expanded={rader.length > 1 ? !!anker : undefined}
         data-hint={forklaring}

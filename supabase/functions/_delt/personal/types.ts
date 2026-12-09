@@ -123,6 +123,14 @@ export interface RuleSet {
    * og valideringen er de samme. Utelatt = kan endres i fanen.
    */
   fixedStaffing?: boolean;
+  /**
+   * Fraværsperioder går over dagene som ikke er arbeidsdager (helg og
+   * helligdager), #843: en gjentakelse alle arbeidsdagene og sammenhengende
+   * fravær med bare fridager imellom blir én periode, helgene med. For et
+   * fagmiljø der ingen jobber på fridagene (OUS Klinisk farmakologi), satt i
+   * konfigurasjonen (en migrasjon). Utelatt = nei.
+   */
+  periodsBridgeDaysOff?: boolean;
 }
 
 /**

@@ -17,7 +17,7 @@
  * Alle medarbeiderne i kalenderen er syntetiske (K-SKJ-9).
  */
 import { defaultRuleSet, STATUS_IDS } from '@delt/personal/catalog'
-import type { PlannerState, RuleSet } from '@delt/personal/types'
+import type { PlannerState, RuleSet, StatusDefinition } from '@delt/personal/types'
 import type { PGlite, Transaction } from '@electric-sql/pglite'
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -34,14 +34,23 @@ export const PILOT: Omit<RuleSet, 'version' | 'effectiveFrom'> = (() => {
 })()
 
 /**
+ * Et oppsett slik migrasjonene før fraværsperiodene la det inn (#843): uten
+ * `period` på statusene, som `*_personal_fravaersperioder.sql` gir dem i en
+ * ny versjon.
+ */
+export function utenPerioder<T extends { statuses: StatusDefinition[] }>(regler: T): T {
+  return { ...regler, statuses: regler.statuses.map(({ period: _p, ...s }) => s) }
+}
+
+/**
  * Pilotoppsettet slik `*_personal_utproving.sql` la det inn i Sandkasse: med
  * det felles skjoldet på Vakt 1 og Vakt 2, som `*_personal_egne_statuser.sql`
  * erstatter med hvert sitt (`shield-1`, `shield-2`, som domenet).
  */
-export const PILOT_I_UTPROVINGEN: Omit<RuleSet, 'version' | 'effectiveFrom'> = {
+export const PILOT_I_UTPROVINGEN: Omit<RuleSet, 'version' | 'effectiveFrom'> = utenPerioder({
   ...PILOT,
   statuses: PILOT.statuses.map((s) => (s.id === STATUS_IDS.duty1 || s.id === STATUS_IDS.duty2 ? { ...s, icon: 'shield' } : s)),
-}
+})
 
 /** Feilen databasen ga, med SQLSTATE-koden. */
 export type Databasefeil = NonNullable<Awaited<ReturnType<typeof feilFra>>>

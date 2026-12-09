@@ -134,6 +134,12 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)],
     svar: (c: { fra: string; oppforinger: unknown[] }, k) => c.fra === k.dag && Array.isArray(c.oppforinger),
   },
+  // #843: forløpene (sammenhengende statuser) for sluttdatoene, med den samme lesetilgangen som kalenderen.
+  'personal_forlop(fagmiljo uuid, fra date, til date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)],
+    svar: (f: unknown[]) => Array.isArray(f),
+  },
   'personal_historikk(fagmiljo uuid, fra date, til date)': {
     minste: 'planner',
     argumenter: (k) => [k.fagmiljo, k.borte.dato, k.borte.dato],

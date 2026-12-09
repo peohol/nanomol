@@ -1,6 +1,6 @@
 import { addDays } from './dates.ts';
 import { datospenn, kortDato } from './forlop.ts';
-import type { Gjentakelse } from './gjentakelse.ts';
+import { sisteForekomst, type Gjentakelse } from './gjentakelse.ts';
 import { delPaa, kanGjentas, serieendringFra, type Seriedel, type Serieinnhold, type Serieunntak, type Statusserie } from './statusserier.ts';
 import type { AbsencePeriod, IsoDate, RuleSet } from './types.ts';
 
@@ -132,3 +132,23 @@ export function avslutningstekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, status
 
 /** Om datoen er en dag perioden gjelder (innenfor delene). */
 export const iPerioden = (s: Pick<Statusserie, 'deler'>, dato: IsoDate): boolean => !!delPaa(s.deler, dato);
+
+/**
+ * En ny gjentakelse som egentlig er en periode (#843): «hver dag», eller hver
+ * uke alle arbeidsdagene der fraværsperioder går over fridagene
+ * (`periodsBridgeDaysOff`). Gir perioden den blir gjort om til (fra starten
+ * til den siste forekomsten, eller ubestemt tid der statusen tillater det),
+ * eller `null` når den står som gjentakelse.
+ */
+export function periodeFraRegel(rules: RuleSet, start: IsoDate, innhold: Serieinnhold, regel: Gjentakelse): Fravaersperiode | null {
+  const art = periodeart(rules, innhold.status);
+  if (!art || regel.intervall !== 1) return null;
+  const daglig = regel.frekvens === 'dag';
+  const arbeidsdager = (rules.workCalendar?.weekdays ?? [true, true, true, true, true, false, false]).flatMap((x, i) => (x ? [i + 1] : []));
+  const hverArbeidsdag =
+    !!rules.periodsBridgeDaysOff && regel.frekvens === 'uke' && arbeidsdager.length > 0 && arbeidsdager.join() === (regel.ukedager ?? []).join();
+  if (!daglig && !hverArbeidsdag) return null;
+  const til = regel.slutt.type === 'aldri' ? undefined : (sisteForekomst(start, regel) ?? undefined);
+  if (!til && (regel.slutt.type !== 'aldri' || art !== 'open')) return null;
+  return { status: innhold.status, fra: start, ...(til ? { til } : {}), ...(innhold.tid ? { tid: innhold.tid } : {}), ...(innhold.merknad ? { merknad: innhold.merknad } : {}) };
+}

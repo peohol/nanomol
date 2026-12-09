@@ -2166,7 +2166,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       const ut: Record<string, string> = { uke: tekst() }
       await tilVisning(u, 'd', '.dagvisning')
       ut.dag = rute(personId, dag).textContent ?? ''
-      await tilVisning(u, 'm', '.mkort')
+      await tilVisning(u, 'm', '.mkort, .mklynge')
       ut.maned = tekst()
       await tilVisning(u, 'å', '.rutenett--helar')
       ut.helar = tekst()
