@@ -1,9 +1,10 @@
 /**
- * Fraværsperioden i statusboblen (#843, docs/personal-aktiviteter.md §14):
- * bryteren «Denne dagen | Periode» ved «Fraværende», periodevalgene (fra, til,
- * «Ubestemt tid», «Lagre periode», «Avslutt det planlagte fraværet f.o.m.
- * denne dagen»), «Til stede» på en dag i perioden, og en diskret linje med
- * perioden og «Fjern unntak» på en dag som er unntak fra den.
+ * Perioden i statusboblen (#843, #849, docs/personal-aktiviteter.md §14):
+ * bryteren «Denne dagen | Periode» ved den første gruppen med en status som
+ * kan være en periode (fravær, Opplæring, Forskning), periodevalgene (fra,
+ * til, «Ubestemt tid», «Lagre periode», «Avslutt det planlagte fraværet
+ * f.o.m. denne dagen»), «Til stede» på en dag i perioden, og en diskret linje
+ * med perioden og «Fjern unntak» på en dag som er unntak fra den.
  *
  * Perioden leses av seriene (`somPeriode`), så en daglig gjentakelse laget med
  * «Gjenta» er også en periode her. Alt lagres med handlingene i
@@ -12,8 +13,8 @@
  */
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { setning } from '@delt/personal/forlop'
-import { periodefeil, periodeart, periodetekst, iPerioden, somPeriode } from '@delt/personal/fravaersperioder'
-import { GROUP_IDS } from '@delt/personal/catalog'
+import { kanIkkeStaa, periodefeil, periodeart, periodeord, periodetekst, iPerioden, somPeriode } from '@delt/personal/fravaersperioder'
+import { GROUP_IDS, isAbsence } from '@delt/personal/catalog'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, StatusDefinition } from '@delt/personal/types'
@@ -63,6 +64,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   const rules = rulesForDate(state, dag, today)
   const mulige = rules.statuses.filter((s) => s.active && periodeart(rules, s.id))
   const aktiv = !!handlinger && r.kanRedigere && dag >= today && mulige.length > 0
+  // Bryteren står ved den første gruppen med en status som kan være en periode (Fraværende, eller Til stede med Opplæring).
+  const bryterens = rules.groups.find((g) => mulige.some((s) => s.group === g.id))?.id ?? GROUP_IDS.absent
   const [info, settInfo] = useState<Periodeinfo | null>(null)
   const [utkast, settUtkast] = useBevart<Utkast | null>(`periode/${fagmiljo}/${personId}/${dag}`, null)
   const [melding, settMelding] = useState<string | null>(null)
@@ -75,11 +78,14 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
       .then((alle) => {
         if (!gjelder) return
         const statuser = statusIndex(rules)
+        const person = state.people.find((x) => x.id === personId)
         for (const serie of alle) {
           if (serie.medarbeider !== personId || !iPerioden(serie, dag)) continue
           const periode = somPeriode(serie, rules)
-          if (!periode) continue
-          return settInfo({ serie, periode, navn: statuser.get(periode.status)?.name ?? 'Fravær', unntak: r.entry?.series !== serie.id })
+          // En fridag statusen ikke kan stå på (Opplæring i helgen, #849), er ingen dag i perioden å endre; en fridag tatt ut av en Ferie er et unntak.
+          if (!periode || kanIkkeStaa(rules, person, periode.status, dag)) continue
+          const def = statuser.get(periode.status)
+          return settInfo({ serie, periode, navn: def?.name ?? 'Fravær', fravaer: isAbsence(def), unntak: r.entry?.series !== serie.id })
         }
         settInfo(null)
       })
@@ -100,7 +106,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   const ubestemt = art === 'open' && (utkast?.ubestemt ?? (p ? !p.til : false))
   const til = ubestemt ? '' : (utkast?.til ?? p?.til ?? '')
   const fraFast = !!p && p.fra < today
-  const feil = !status || !art ? 'Velg en status under «Fraværende».' : periodefeil(art, { fra, ...(til ? { til } : {}) }, today, fraFast)
+  const feil = !status || !art ? 'Velg en status som kan være en periode.' : periodefeil(art, { fra, ...(til ? { til } : {}) }, today, fraFast)
   const endret = ny || p?.fra !== fra || (p?.til ?? '') !== til
   const statusnavn = (id?: string) => (id ? statusIndex(rules).get(id)?.name : undefined) ?? 'Fravær'
 
@@ -166,7 +172,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
     /** Bryteren ved «Fraværende», og «Til stede» først blant de tilstedeværende på en dag i perioden. */
     tillegg: aktiv
       ? {
-          tittel: { [GROUP_IDS.absent]: <Trinnbryter etikett="Fravær" valg={MODUSER} verdi={modus} onVelg={(m) => endre({ modus: m })} disabled={sr.opptatt} /> },
+          tittel: { [bryterens]: <Trinnbryter etikett="Varighet" valg={MODUSER} verdi={modus} onVelg={(m) => endre({ modus: m })} disabled={sr.opptatt} /> },
           foran: iPeriode ? { [GROUP_IDS.present]: <TilStede onClick={() => spor(null)} /> } : {},
         }
       : { tittel: {}, foran: {} },
@@ -196,6 +202,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
             oppsummering={p ? periodetekst(p, info!.navn, today) : null}
             onEndre={endre}
             onLagre={lagre}
+            avslutt={periodeord(info?.fravaer ?? true).avslutt}
             onAvslutt={info && !info.unntak ? () => void handlinger!.avslutt(info, dag).then((u) => u === 'lagret' && onLukk()) : undefined}
             disabled={sr.opptatt}
           />
@@ -249,12 +256,14 @@ function Periodevalg(props: {
   kanLagre: boolean
   ny: boolean
   oppsummering: string | null
+  /** «det planlagte fraværet» eller «perioden». */
+  avslutt: string
   onEndre: (u: Utkast) => void
   onLagre: () => void
   onAvslutt?: (() => void) | undefined
   disabled?: boolean
 }): ReactNode {
-  const { art, fra, til, ubestemt, fraFast, iDag, feil, kanLagre, ny, oppsummering, onEndre, onLagre, onAvslutt, disabled } = props
+  const { art, fra, til, ubestemt, fraFast, iDag, feil, kanLagre, ny, oppsummering, avslutt, onEndre, onLagre, onAvslutt, disabled } = props
   const id = useId()
   // En feil vises først når brukeren har fylt ut noe, eller for en periode som står.
   const visFeil = feil && (!ny || !!til || ubestemt || fra !== iDag) && art
@@ -290,7 +299,7 @@ function Periodevalg(props: {
         </Knapp>
         {onAvslutt ? (
           <Knapp variant="subtle" onClick={onAvslutt} disabled={disabled}>
-            Avslutt det planlagte fraværet f.o.m. denne dagen
+            Avslutt {avslutt} f.o.m. denne dagen
           </Knapp>
         ) : null}
       </div>

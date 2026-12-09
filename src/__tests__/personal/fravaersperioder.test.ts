@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
 import { validateRules } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
-import { datospenn, flereDager, forlopRundt, fravaerendeAlle, kortDato, piller, relativDag, sluttekst } from '@delt/personal/forlop'
+import { broDag, datospenn, flereDager, forlopRundt, fravaerendeAlle, kortDato, piller, relativDag, sluttekst } from '@delt/personal/forlop'
 import {
   avslutningstekst,
   avsluttPeriode,
@@ -20,6 +20,7 @@ import {
   periodedeler,
   periodefeil,
   periodeFraRegel,
+  periodensFridager,
   periodetekst,
   somPeriode,
 } from '@delt/personal/fravaersperioder'
@@ -71,6 +72,24 @@ describe('forløpene', () => {
     expect(piller([undefined, undefined], (x) => x)).toEqual([])
   })
 
+  it('#849: går over tomme fridager der periodene går over fridagene, men ikke over en registrering eller en arbeidsdag', () => {
+    const bro = { ...rules, periodsBridgeDaysOff: true }
+    // Lørdag 12. og søndag 13. des. er brodager bare med regelen; mandag aldri.
+    expect(['2026-12-12', '2026-12-13', '2026-12-14'].map((d) => broDag(bro, d))).toEqual([true, true, false])
+    expect(broDag(rules, '2026-12-12')).toBe(false)
+    const opplaering: Record<IsoDate, string> = { '2026-12-10': S.training, '2026-12-11': S.training, '2026-12-14': S.training, '2026-12-15': S.training }
+    const k = { status: (d: IsoDate) => opplaering[d], fra: '2026-12-07', til: '2026-12-20', bro: (d: IsoDate) => broDag(bro, d) }
+    expect(forlopRundt(k, '2026-12-11')).toEqual({ status: S.training, fra: '2026-12-10', til: '2026-12-15' })
+    expect(forlopRundt({ ...k, bro: undefined }, '2026-12-11')).toEqual({ status: S.training, fra: '2026-12-10', til: '2026-12-11' })
+    expect(forlopRundt({ ...k, status: (d) => (d === '2026-12-12' ? S.homeOffice : opplaering[d]) }, '2026-12-11')?.til).toBe('2026-12-11')
+    // Bare tomme brodager mot kanten: databasens forløp gir resten.
+    const kant = { ...k, til: '2026-12-13' }
+    expect(forlopRundt(kant, '2026-12-11', [{ status: S.training, fra: '2026-12-10', til: '2026-12-18' }])?.til).toBe('2026-12-18')
+    // Pillene: en tom brodag mellom to celler med den samme nøkkelen bryter ikke; ved kanten er den ikke med.
+    const celler = ['a', 'a', 'fri', 'fri', 'a', 'fri', undefined, 'a', 'fri'] as const
+    expect(piller(celler, (x) => (x === 'a' ? x : undefined), (x) => x === 'fri')).toEqual([{ start: 0, lengde: 5 }])
+  })
+
   it('«Borte hele uken» krever fravær alle arbeidsdagene, og ikke bare ønsker', () => {
     const dager = ['2026-12-07', '2026-12-08']
     expect(fravaerendeAlle(dager, () => 'fravaer')).toBe(true)
@@ -111,20 +130,33 @@ describe('periodene', () => {
   const daglig = (x: Partial<Gjentakelse> = {}): Gjentakelse => ({ ...PERIODEREGEL, ...x })
   const del = (fra: IsoDate, x: Partial<Seriedel> = {}): Seriedel => ({ fra, anker: fra, status: S.vacation, regel: PERIODEREGEL, ...x })
 
-  it('Borte kan være på ubestemt tid, Ferie og Ønske om fri har til-dato, andre statuser er ingen periode', () => {
+  it('Borte kan være på ubestemt tid, Ferie, Ønske om fri, Opplæring og Forskning har til-dato, andre statuser er ingen periode', () => {
     expect(periodeart(rules, S.away)).toBe('open')
     expect(periodeart(rules, S.vacation)).toBe('fixed')
     expect(periodeart(rules, S.wishOff)).toBe('fixed')
+    // #849: også tilstedeværelse og arbeid et annet sted.
+    expect(periodeart(rules, S.training)).toBe('fixed')
+    expect(periodeart(rules, S.research)).toBe('fixed')
     expect(periodeart(rules, S.homeOffice)).toBeUndefined()
     expect(periodeart(rules, S.duty1)).toBeUndefined()
   })
 
-  it('oppsettet avviser en periode for en status som bemannes eller er til stede', () => {
+  it('oppsettet avviser en periode for en status som bemannes, men godtar Opplæring', () => {
     expect(validateRules(rules)).toEqual([])
     const feil = { ...rules, statuses: rules.statuses.map((s) => (s.id === S.duty1 ? { ...s, period: 'fixed' as const } : s)) }
-    expect(validateRules(feil)).toContain('«Vakt 1» kan ikke registreres som periode: bare fravær som kan gjentas.')
+    expect(validateRules(feil)).toContain('«Vakt 1» kan ikke registreres som periode: bare statuser som kan gjentas.')
+    expect(validateRules(feil).filter((f) => f.includes('Opplæring'))).toEqual([])
     const ukjent = { ...rules, statuses: rules.statuses.map((s) => (s.id === S.away ? { ...s, period: 'kanskje' as never } : s)) }
     expect(validateRules(ukjent)).toContain('«Borte» har ukjent periodevalg.')
+  })
+
+  it('#849: en periode med en status som gjelder arbeidsdager, hopper over helgen og helligdagene; fravær hopper ikke over noe', () => {
+    const person = { id: 'p1', name: 'Person p1', categoryId: 'lis', qualifications: [], active: true }
+    // Fra torsdag 31. des. til onsdag 6. jan.: nyttårsdagen, helgen.
+    const p = { status: S.training, fra: '2026-12-31', til: '2027-01-06' }
+    expect(periodensFridager(p, person, () => rules, '2027-12-31')).toEqual(['2027-01-01', '2027-01-02', '2027-01-03'])
+    expect(periodensFridager(p, person, () => rules, '2027-01-01')).toEqual(['2027-01-01'])
+    expect(periodensFridager({ ...p, status: S.vacation }, person, () => rules, '2027-12-31')).toEqual([])
   })
 
   it('en serie er en periode når hver del er daglig med det samme innholdet og uten hull', () => {

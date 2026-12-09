@@ -20,6 +20,7 @@ Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 | P6 ([#640](https://github.com/peohol/nanomol/issues/640)) | `*_personal_paaminnelser.sql` | Påminnelser og endringsvarsel |
 | #701 | `*_personal_gjentakelse*.sql`, `*_personal_statusserier.sql`, `*_personal_aktiviteter.sql` m.fl. | Gjentakelsene, gjentakende statuser og felles aktiviteter (egne avsnitt under) |
 | #843 | `*_personal_fravaersperioder.sql` | Fraværsperiodene i oppsettet, omgjøringen av det som i praksis er perioder, og forløpene («Fraværsperioder og forløp» under) |
+| #849 | `*_personal_periodestatuser.sql` | Opplæring og Forskning som perioder, omgjøringen også før i dag, og forløpene over tomme fridager («Fraværsperioder og forløp» under) |
 
 Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
 selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
@@ -1124,16 +1125,17 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   ny serie mot celle, revisjonen når to endringer committes i omvendt
   rekkefølge, og utvidelsen før et forslag mot en annen serie), fasitene i `fordelingsfasit.test.ts` og
   tilgangsmatrisen.
-## Fraværsperioder og forløp (#843)
+## Fraværsperioder og forløp (#843, #849)
 
-`*_personal_fravaersperioder.sql` (docs/personal-aktiviteter.md §14).
+`*_personal_fravaersperioder.sql` og `*_personal_periodestatuser.sql`
+(docs/personal-aktiviteter.md §14).
 
 - **Oppsettet.** `period` på en status (`fixed`/`open`) og
   `periodsBridgeDaysOff` i reglene kontrolleres av `personal.oppsettformfeil`
-  (formen) og `personal.oppsettfeil` (bare fravær som kan gjentas, som
-  `validateRules`). Migrasjonen gir Borte, Ferie og Ønske om fri feltet i hvert
-  fagmiljø med en ny versjon fra i dag, og `periodsBridgeDaysOff` i OUS
-  Klinisk farmakologi og Sandkasse.
+  (formen) og `personal.oppsettfeil` (bare statuser som kan gjentas, også
+  Opplæring, som `validateRules`). Migrasjonene gir Borte, Ferie, Ønske om
+  fri, Opplæring og Forskning feltet i hvert fagmiljø med en ny versjon fra i
+  dag, og `periodsBridgeDaysOff` i OUS Klinisk farmakologi og Sandkasse.
 - **Perioden er en statusserie** i fast form (én del, «hver dag», slutten i
   delens `til`), så alle kommandoene, unntakene, konfliktene og
   materialiseringen under «Gjentakende statuser» gjelder uendret. Ingen ny
@@ -1141,19 +1143,24 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
 - **`personal.gjor_om_til_perioder(fagmiljo)`** (bare for migrasjoner, ikke
   for roller) gjør om serier som i praksis er perioder, og minst to like
   enkeltregistreringer på rad (samme status, klokkeslett og merknad; over
-  tomme fridager bare med `periodsBridgeDaysOff`) som varer til i dag eller
-  senere. Den skriver fra i dag med `personal.skriv_statusserie` (utvidelse:
-  opptatte dager hoppes over), lager en ny revisjon i sporet, og rører ikke
+  tomme fridager bare med `periodsBridgeDaysOff`), også før i dag (#849).
+  Den skriver datoene perioden mangler fra starten med
+  `personal.skriv_statusserie` (utvidelse: opptatte dager og dager statusen
+  ikke kan ha hoppes over), lager en ny revisjon i sporet når noe er endret,
+  og rører ikke
   registreringer fra aktiviteter, låste registreringer eller registreringer
   som alt er i en serie. Migrasjonen kjører den der `personal-gjentakelser`
   er på eller i utprøving. Gir antallet perioder.
 - **`public.personal_forlop(fagmiljo, fra, til)`** gir forløpene (samme
   status på dager etter hverandre i den operative kalenderen) som berører
   tidsrommet, med den faktiske starten og slutten utenfor det, og `apen` når
-  det siste er en forekomst av en serie uten slutt. Lesing med rollen `view`.
-  Klienten bruker den til sluttdatoene i visningene (`forlop.ts`).
+  det siste er en forekomst av en serie uten slutt. Med `periodsBridgeDaysOff`
+  går et forløp over dager uten arbeid som er tomme for medarbeideren (#849,
+  som `broDag` i appen). Lesing med rollen `view`. Klienten bruker den til
+  sluttdatoene i visningene (`forlop.ts`).
 - **Prøvene**: `fravaersperioder.db.test.ts` (oppsettet, omgjøringen med og
-  uten fridagsregelen, ulikt innhold, seriene og forløpene),
+  uten fridagsregelen og bakover, ulikt innhold, seriene, Opplæring over
+  helgen og forløpene),
   `fravaersperioder.test.ts` og tilgangsmatrisen.
 
 ## Felles aktiviteter (#701, B1)

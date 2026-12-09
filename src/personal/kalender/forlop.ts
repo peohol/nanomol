@@ -7,9 +7,9 @@
  * svar); databasen gir bare det som ligger utenfor.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { forlopRundt, type Forlop } from '@delt/personal/forlop'
-import { cellKey, entryIndex } from '@delt/personal/rules'
-import type { CalendarEntry, IsoDate } from '@delt/personal/types'
+import { broDag, forlopRundt, type Forlop } from '@delt/personal/forlop'
+import { cellKey, entryIndex, rulesForDate } from '@delt/personal/rules'
+import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
 import { kall } from './api'
 import { liste, objekt, tekst } from './data'
 
@@ -33,9 +33,11 @@ export type Forlopsoppslag = (personId: string, dato: IsoDate) => Omit<Forlop, '
  * Oppslaget for tidsrommet `fra`–`til`: registreringene (det som vises) og
  * databasens forløp, hentet på nytt når tidsrommet eller `klokke` endres (en
  * ringing i kalenderen, en ny plan på forsiden). Feiler hentingen, regnes
- * forløpene bare av det som er hentet.
+ * forløpene bare av det som er hentet. Forløpene går over tomme fridager der
+ * periodene går over fridagene (`broDag`, #849).
  */
-export function useForlop(fagmiljo: string, entries: readonly CalendarEntry[], fra: IsoDate, til: IsoDate, klokke: unknown): Forlopsoppslag {
+export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate, fra: IsoDate, til: IsoDate, klokke: unknown): Forlopsoppslag {
+  const { entries } = state
   const [kjente, settKjente] = useState<{ nokkel: string; forlop: Forlop[] }>({ nokkel: '', forlop: [] })
   const nokkel = `${fagmiljo}|${fra}|${til}`
   useEffect(() => {
@@ -52,12 +54,18 @@ export function useForlop(fagmiljo: string, entries: readonly CalendarEntry[], f
     const perPerson = new Map<string, Forlop[]>()
     for (const f of kjente.nokkel === nokkel ? kjente.forlop : []) perPerson.set(f.medarbeider, [...(perPerson.get(f.medarbeider) ?? []), f])
     const husket = new Map<string, ReturnType<Forlopsoppslag>>()
+    const broer = new Map<IsoDate, boolean>()
+    const bro = (d: IsoDate) => {
+      let b = broer.get(d)
+      if (b === undefined) broer.set(d, (b = broDag(rulesForDate(state, d, today), d)))
+      return b
+    }
     return (personId, dato) => {
       const k = cellKey(personId, dato)
       if (husket.has(k)) return husket.get(k)
-      const f = forlopRundt({ status: (d) => (d >= fra && d <= til ? idx.get(cellKey(personId, d))?.statusId : undefined), fra, til }, dato, perPerson.get(personId))
+      const f = forlopRundt({ status: (d) => (d >= fra && d <= til ? idx.get(cellKey(personId, d))?.statusId : undefined), fra, til, bro }, dato, perPerson.get(personId))
       husket.set(k, f)
       return f
     }
-  }, [entries, kjente, nokkel, fra, til])
+  }, [state, today, entries, kjente, nokkel, fra, til])
 }

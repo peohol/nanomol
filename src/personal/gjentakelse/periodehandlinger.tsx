@@ -12,9 +12,11 @@
  * fjerner fraværet den dagen (bare dagen, eller resten av perioden).
  */
 import { useId, type ReactNode } from 'react'
+import { addDays } from '@delt/personal/dates'
 import { kortDato, setning } from '@delt/personal/forlop'
-import { avslutningstekst, avsluttPeriode, periodedeler, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
-import { delPaa, type Statusserie } from '@delt/personal/statusserier'
+import { avslutningstekst, avsluttPeriode, periodedeler, periodensFridager, periodeord, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
+import { rulesForDate } from '@delt/personal/rules'
+import { delPaa, SERIEHORISONT_DAGER, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
@@ -31,6 +33,8 @@ export interface Periodegrunnlag {
   periode: Fravaersperiode
   /** Navnet på statusen («Ferie»). */
   navn: string
+  /** Statusen er fravær («planlagt fravær»); ellers en periode med Opplæring, Forskning o.l. (#849). */
+  fravaer: boolean
 }
 
 /** En annen status (eller «Til stede», `status: null`) på en dag i perioden: valget som venter. */
@@ -62,6 +66,8 @@ export function usePeriodehandlinger(
 
   const lagre: Periodehandlinger['lagre'] = ({ medarbeider, serie, periode, navn, kilde }) => {
     const deler = periodedeler(periode)
+    const person = k.state.people.find((p) => p.id === medarbeider)
+    const fridager = periodensFridager(periode, person, (d) => rulesForDate(k.state, d, today), addDays(today, SERIEHORISONT_DAGER))
     return op.utfor({
       label: serie ? `${navn}: perioden endret` : `${navn}: periode lagt inn`,
       ferdig: `${periodetekst(periode, navn, today)} er lagret.`,
@@ -69,6 +75,7 @@ export function usePeriodehandlinger(
       medarbeider,
       deler,
       ...(kilde ? { kilde } : {}),
+      ...(fridager.length ? { fridager } : {}),
       // Unntakene som står innenfor perioden, står som de er.
       ...(serie ? { unntak: unntaksvalg(serie).filter((u) => delPaa(deler, u.dato)) } : {}),
     })
@@ -131,11 +138,12 @@ function Periodevalg({ f, iDag, onLukk, onVelg }: { f: Periodeforesporsel; iDag:
   const id = useId()
   const dag = f.entry.date
   const hva = f.status ? 'Sett statusen' : 'Til stede'
-  const bare = setning(f.status ? `${f.status.navn} ${kortDato(dag, iDag)}` : `Ingen fravær ${kortDato(dag, iDag)}`)
+  const ord = periodeord(f.fravaer)
+  const bare = setning(f.status ? `${f.status.navn} ${kortDato(dag, iDag)}` : `Ingen ${f.fravaer ? 'fravær' : f.navn.toLowerCase()} ${kortDato(dag, iDag)}`)
   return (
     <Modallag
       apen
-      tittel="Planlagt fravær"
+      tittel={ord.tittel}
       ikon="kalender"
       onLukk={onLukk}
       autofokus="[data-autofocus]"
@@ -148,7 +156,7 @@ function Periodevalg({ f, iDag, onLukk, onVelg }: { f: Periodeforesporsel; iDag:
       }
     >
       <p id={id}>
-        Dagen inngår i en periode med planlagt fravær ({periodetekst(f.periode, f.navn, iDag)}). Hva vil du gjøre?
+        Dagen inngår i {ord.inngaar} ({periodetekst(f.periode, f.navn, iDag)}). Hva vil du gjøre?
       </p>
       <div className="periodevalg" role="group" aria-labelledby={id}>
         <button type="button" className="periodevalg__valg" data-autofocus="" onClick={() => onVelg(false)}>
@@ -159,7 +167,7 @@ function Periodevalg({ f, iDag, onLukk, onVelg }: { f: Periodeforesporsel; iDag:
           </span>
         </button>
         <button type="button" className="periodevalg__valg" onClick={() => onVelg(true)}>
-          <strong>{hva} og avslutt det planlagte fraværet f.o.m. denne dagen</strong>
+          <strong>{hva} og avslutt {ord.avslutt} f.o.m. denne dagen</strong>
           <span>
             {f.status ? `${bare} ` : ''}
             {avslutningstekst(f.periode, f.navn, dag, iDag)}

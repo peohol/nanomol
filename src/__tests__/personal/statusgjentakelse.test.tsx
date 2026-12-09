@@ -648,14 +648,14 @@ describe('listen over gjentakelsene', () => {
 })
 
 describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)', () => {
-  const periodeserie = (fra: string, til: string | undefined, status = S.vacation): Statusserie => ({
+  const periodeserie = (fra: string, til: string | undefined, status: string = S.vacation): Statusserie => ({
     id: 's1',
     medarbeider: 'f1',
     revisjon: 9,
     deler: [{ fra, anker: fra, ...(til ? { til } : {}), status, regel: PERIODEREGEL }],
     unntak: [],
   })
-  const modus = () => screen.getByRole('slider', { name: 'Fravær' })
+  const modus = () => screen.getByRole('slider', { name: 'Varighet' })
   const datofelt = (navn: string) => within(screen.getByRole('group', { name: 'Periode' })).queryByLabelText(navn) as HTMLInputElement | null
 
   it('A-PER-01: en ny periode med Fra og Til, bare for fravær som kan være en periode, og Borte på ubestemt tid', async () => {
@@ -711,6 +711,28 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(api.steg.map((x) => x.label)).toEqual(['Ferie: perioden avsluttet'])
   })
 
+  it('A-PER-01 (#849): Opplæring kan være en periode; bryteren står ved «Til stede», og ordene sier perioden, ikke fraværet', async () => {
+    vis(med())
+    // Den første gruppen med en status som kan være en periode, er «Til stede» (Opplæring).
+    expect(modus().closest('[role="group"]')!.getAttribute('aria-label')).toBe('Til stede')
+    fireEvent.change(modus(), { target: { value: '1' } })
+    await userEvent.click(screen.getByRole('button', { name: /Opplæring/ }))
+    fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 6) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    // Helgen hoppes over uten å spørre: Opplæring gjelder arbeidsdager.
+    expect(api.lagre).toHaveBeenCalledWith(FAGMILJO, 'f1', [{ fra: TUE, anker: TUE, til: addDays(TUE, 6), status: S.training, regel: PERIODEREGEL }], undefined, [addDays(TUE, 4), addDays(TUE, 5)])
+    cleanup()
+
+    const neste = addDays(TUE, 1)
+    api.serier = [periodeserie(TUE, addDays(TUE, 4), S.research)]
+    vis(med({ personId: 'f1', date: neste, statusId: S.research, series: 's1' }), { dag: neste })
+    await screen.findByRole('button', { name: 'Avslutt perioden f.o.m. denne dagen' })
+    await userEvent.click(screen.getByRole('button', { name: /Hjemmekontor/ }))
+    const d = await valg(/Planlagt periode/)
+    expect(d.getByText(/Dagen inngår i en planlagt periode \(Forskning .*Hva vil du gjøre\?/)).toBeTruthy()
+    expect(d.getAllByRole('button').map((b) => b.querySelector('strong')?.textContent ?? b.textContent)).toEqual(expect.arrayContaining(['Sett statusen og avslutt perioden f.o.m. denne dagen']))
+  })
+
   it('A-PER-01: en annen status bare denne dagen er et unntak, og «Fjern unntak» gir dagen perioden igjen', async () => {
     const neste = addDays(TUE, 2)
     api.serier = [periodeserie(TUE, addDays(TUE, 5))]
@@ -724,6 +746,24 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     await userEvent.click(await screen.findByRole('button', { name: 'Fjern unntak' }))
     expect(api.lagret).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Fjern unntak' })).toBeNull()
+  })
+
+  it('A-PER-01 (#849): en fridag tatt ut av en Ferie er et unntak, men en fridag Opplæring ikke kan stå på, er ingen dag i perioden', async () => {
+    // Fridagene går over i periodene (OUS Klinisk farmakologi); lørdag er tom.
+    const lordag = addDays(TUE, 4)
+    const bro = (): PlannerState => {
+      const s = med()
+      return { ...s, rules: { ...s.rules, periodsBridgeDaysOff: true } }
+    }
+    api.serier = [periodeserie(TUE, addDays(TUE, 5))]
+    vis(bro(), { dag: lordag })
+    expect(await screen.findByRole('button', { name: 'Fjern unntak' })).toBeTruthy()
+    cleanup()
+    api.serier = [periodeserie(TUE, addDays(TUE, 5), S.training)]
+    vis(bro(), { dag: lordag })
+    await screen.findByRole('slider', { name: 'Varighet' })
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByText(/Unntak fra perioden/)).toBeNull()
   })
 
   it('A-PER-01: en vakt på en dag i perioden erstattes ikke av «Fjern unntak»; linjen sier hvorfor', async () => {

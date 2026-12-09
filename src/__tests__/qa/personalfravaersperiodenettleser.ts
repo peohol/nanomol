@@ -17,7 +17,14 @@
  * - P6 dagen og forsiden viser når fraværet slutter;
  * - P7 måneden med ikoner og antall, og navnene ved et trykk;
  * - P8 året med pillene og sluttdatoen ved kanten;
- * - P9 smal skjerm: uka og boblen med periodevalgene.
+ * - P9 smal skjerm: uka og boblen med periodevalgene;
+ * - P10 (#849) pillen er én flate uten skillelinjer, og slutten står til høyre
+ *   for pilspissen, aldri oppå navnet eller pilen, og bare når den ikke synes;
+ * - P11 (#849) like registreringer før i dag blir én periode med helgene;
+ * - P12 (#849) Opplæring som periode over to uker: ett forløp og én pille over
+ *   helgen, der helgen ikke får statusen;
+ * - P13 (#849) dra og slipp av en dag i en periode i dagsvisningen: dagen
+ *   flyttes alene og blir et unntak fra perioden.
  *
  * Seriene og registreringene i Sandkasse fra i dag fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalfravaersperiodenettleser.ts
@@ -35,6 +42,7 @@ const sandkasse = sikreSandkasse(s, adminId)
 kjorMigrasjon(s, 'personal_gjentakelse_utproving')
 // Sandkasse fantes ikke da migrasjonene ble kjørt: periodene og fridagsregelen nå.
 kjorMigrasjonsblokk(s, 'personal_fravaersperioder', 'fravaersperioder')
+kjorMigrasjonsblokk(s, 'personal_periodestatuser', 'periodestatuser')
 
 const { sql, id, statusI, celle, boble, tilKalenderen, settStatus, lukkBoble } = kalenderhjelp(s, sandkasse, () => miljo.url)
 
@@ -43,10 +51,10 @@ const MAN = startOfWeek(addDays(I_DAG, 7))
 const UKE = Array.from({ length: 7 }, (_, i) => addDays(MAN, i))
 const [, , ONS, TOR, FRE] = UKE as [string, string, string, string, string]
 const FERIESLUTT = addDays(I_DAG, 5)
-const NAVN = { alma: 'Alma Berg', jonas: 'Jonas Vik', emil: 'Emil Østby', tobias: 'Tobias Lunde', ida: 'Ida Strand' }
+const NAVN = { alma: 'Alma Berg', jonas: 'Jonas Vik', emil: 'Emil Østby', tobias: 'Tobias Lunde', ida: 'Ida Strand', noor: 'Noor Aasen', henrik: 'Henrik Dahl', sanna: 'Sanna Myhre' }
 
 function rydd() {
-  sql(`delete from personal.statusserier where fagmiljo_id = '${sandkasse}'; delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato >= '${I_DAG}'`)
+  sql(`delete from personal.statusserier where fagmiljo_id = '${sandkasse}'; delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato >= '${addDays(I_DAG, -70)}'`)
   glemVisSom(s, adminId)
 }
 rydd()
@@ -63,7 +71,7 @@ const perioder = (navn: string): string =>
 async function tilVisning(side: Side, tast: string, dag: string) {
   await tilKalenderen(side, `#/kalender/dag/${dag}`)
   // «å» sendes ikke som hurtigtast av Playwright; året velges i visningsvelgeren.
-  if (tast === 'å') await side.getByText('År', { exact: true }).first().click()
+  if (tast === 'å') await side.getByText(/^Å(r)?$/).first().click()
   else if (tast !== 'd') await side.keyboard.press(tast)
   await vent(400)
 }
@@ -77,7 +85,35 @@ async function bryterenLesbar(side: Side) {
   const maal: { h: number; sw: number; cw: number }[] = await merker.evaluateAll((els: HTMLElement[]) => els.map((el) => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth })))
   krev(maal.length === 2 && maal.every((m) => m.sw <= m.cw + 1 && m.h < 40), `bryteren: ${JSON.stringify(maal)}`)
 }
-const tilPeriode = (side: Side) => boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Fravær', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Periode' }).click()
+const tilPeriode = (side: Side) => boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Varighet', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Periode' }).click()
+const pillene = (side: Side, navn: string) => side.locator(`tr:has(button[data-mal-person="${id(navn)}"]) .statuspille`)
+/**
+ * Pillen i raden er én flate (#849): cellene den spenner over har ingen synlige skillelinjer, og
+ * navnet, pilen og slutten (når den står) ligger etter hverandre uten å overlappe, innenfor pillen
+ * og innenfor den synlige delen av rammen.
+ */
+async function pillenHel(side: Side, navn: string) {
+  const maal = await side.locator(`tr:has(button[data-mal-person="${id(navn)}"])`).evaluate((tr: HTMLElement) => {
+    const pille = tr.querySelector('.statuspille') as HTMLElement
+    const bunn = pille.getBoundingClientRect().bottom
+    const boks = (sel: string) => {
+      const el = pille.querySelector(sel) as HTMLElement | null
+      if (!el || getComputedStyle(el).display === 'none') return null
+      const r = el.getBoundingClientRect()
+      // Et merke som har falt ned på neste linje, er skjult av pillen.
+      return r.top >= bunn - 1 ? null : { l: r.left, r: r.right }
+    }
+    const linjer = [...tr.querySelectorAll('td.pille-hoyre')].map((td) => getComputedStyle(td).borderRightColor)
+    const p = pille.getBoundingClientRect()
+    const ramme = (tr.closest('[data-rull]') as HTMLElement).getBoundingClientRect()
+    return { navn: boks('.statuspille__navn'), pil: boks('.statuspille__pil'), slutt: boks('.statuspille__slutt'), linjer, p: { l: p.left, r: p.right }, kant: Math.min(p.right, ramme.right) }
+  })
+  krev(maal.linjer.length > 0 && maal.linjer.every((c: string) => c === 'rgba(0, 0, 0, 0)'), `skillelinjer i pillen: ${maal.linjer.join(', ')}`)
+  const { navn: n, pil, slutt } = maal
+  krev(!n || !pil || n.r <= pil.l + 0.5, `navnet og pilen overlapper: ${JSON.stringify(maal)}`)
+  krev(!slutt || (!!pil && pil.r <= slutt.l + 0.5 && slutt.r <= maal.kant + 0.5), `slutten står ikke til høyre for pilen: ${JSON.stringify(maal)}`)
+  return maal
+}
 const periodegruppe = (side: Side) => boble(side).getByRole('group', { name: 'Periode' })
 const meldinger = (side: Side): Promise<string[]> => side.locator('.kmelding').allInnerTexts()
 
@@ -144,14 +180,15 @@ try {
 
   await gpunkt('P2 uka: én pille med «Inntil videre» under «Borte hele uken», ønsket stiplet og ikke flyttet', async () => {
     await tilVisning(admin, 'u', MAN)
-    await innen(10_000, 'pillen', () => celle(admin, NAVN.alma, MAN).locator('.pille__merke').isVisible())
+    await innen(10_000, 'pillen', () => celle(admin, NAVN.alma, MAN).locator('.statuspille').isVisible())
     const skille = admin.locator('tr.rutenett__skille')
     krev((await skille.innerText()).trim() === 'Borte hele uken', 'overskriften «Borte hele uken» mangler')
     const etter: string[] = await admin.locator('tr.rutenett__skille ~ tr th.radhode').allInnerTexts()
     krev(etter.some((t) => t.includes('Alma')) && !etter.some((t) => t.includes('Emil')), `under «Borte hele uken»: ${etter.join(', ')}`)
-    const merke = (await celle(admin, NAVN.alma, MAN).locator('.pille__merke').innerText()).replace(/\s+/g, ' ')
+    const merke = (await celle(admin, NAVN.alma, MAN).locator('.statuspille').innerText()).replace(/\s+/g, ' ')
     krev(/Borte/.test(merke) && /Inntil videre/.test(merke), `pillen: ${merke}`)
-    krev((await admin.locator(`tr:has(button[data-mal-person="${id(NAVN.alma)}"]) .pille__merke`).count()) === 1, 'flere piller for Alma')
+    krev((await pillene(admin, NAVN.alma).count()) === 1, 'flere piller for Alma')
+    await pillenHel(admin, NAVN.alma)
     await skille.scrollIntoViewIfNeeded()
     await bilde(admin, 'p2-uka-piller-borte-hele-uken')
     return merke
@@ -268,7 +305,7 @@ try {
 
   await gpunkt('P8 året: pillene og sluttdatoen ved kanten', async () => {
     await tilVisning(admin, 'å', MAN)
-    await innen(10_000, 'pillene i året', async () => (await admin.locator('.pille__merke').count()) > 0)
+    await innen(10_000, 'pillene i året', async () => (await admin.locator('.statuspille').count()) > 0)
     await bilde(admin, 'p8-aret')
   })
 
@@ -285,8 +322,107 @@ try {
     await innen(10_000, 'periodevalgene', () => boble(mobil).getByRole('group', { name: 'Periode' }).isVisible())
     await bryterenLesbar(mobil)
     await bilde(mobil, 'p9-mobil-boble')
+    await mobil.keyboard.press('Escape')
+    await tilVisning(mobil, 'å', MAN)
+    await innen(10_000, 'pillene i året', async () => (await mobil.locator('.statuspille').count()) > 0)
+    await bilde(mobil, 'p9-mobil-aret')
     krev((await mobil.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0, 'siden ruller sidelengs')
     gjeldende = admin
+  })
+
+  await gpunkt('P10 året: én flate, slutten til høyre for pilen og bare når den ikke synes', async () => {
+    // Smalere vindu, så året ruller sidelengs og en pille kan gå forbi kanten.
+    await admin.setViewportSize({ width: 1000, height: 1400 })
+    try {
+      await tilVisning(admin, 'å', MAN)
+      await innen(10_000, 'Tobias’ pille', () => pillene(admin, NAVN.tobias).first().isVisible())
+      const jonas = await pillenHel(admin, NAVN.jonas)
+      krev(!jonas.slutt, `slutten står selv om den synes: ${JSON.stringify(jonas)}`)
+      // Rull så rammens høyre kant står ved 70 % av Tobias' pille: da synes ikke slutten, og den står.
+      await pillene(admin, NAVN.tobias)
+        .first()
+        .evaluate((el: HTMLElement) => {
+          const ramme = el.closest('[data-rull]') as HTMLElement
+          const p = el.getBoundingClientRect()
+          ramme.scrollLeft += p.left + p.width * 0.7 - ramme.getBoundingClientRect().right
+        })
+      await innen(5_000, 'slutten ved kanten', async () => (await pillene(admin, NAVN.tobias).first().getAttribute('data-utenfor')) !== null)
+      const tobias = await pillenHel(admin, NAVN.tobias)
+      krev(!!tobias.slutt, `slutten står ikke når den ikke synes: ${JSON.stringify(tobias)}`)
+      await bilde(admin, 'p10-aret-pillene')
+      return `Tobias: ${JSON.stringify(tobias)}`
+    } finally {
+      await admin.setViewportSize({ width: 1440, height: 1400 })
+    }
+  })
+
+  await gpunkt('P11 like registreringer før i dag blir én periode med helgene', async () => {
+    const man = startOfWeek(addDays(I_DAG, -35))
+    const dager = [0, 1, 2, 3, 4, 7, 8, 9, 10, 11].map((i) => addDays(man, i))
+    sql(`set local session_replication_role = replica; update personal.medarbeiderperioder set fra = least(fra, '${addDays(man, -7)}') where medarbeider_id = '${id(NAVN.noor)}'`)
+    sql(
+      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, laast, regelversjon)
+       select '${sandkasse}', '${id(NAVN.noor)}', d::date, 'ferie', false, (personal.oppsett_for('${sandkasse}', d::date)).versjon
+       from unnest(array['${dager.join("','")}']) d`,
+    )
+    sql(`select personal.gjor_om_til_perioder('${sandkasse}')`)
+    krev(perioder(NAVN.noor) === `${man}..${dager.at(-1)}|ferie`, `perioden: ${perioder(NAVN.noor)}`)
+    krev(statusI(NAVN.noor, addDays(man, 5)) === 'ferie' && statusI(NAVN.noor, addDays(man, 6)) === 'ferie', 'helgen før i dag er ikke med')
+    await tilVisning(admin, 'u', man)
+    await innen(10_000, 'pillen før i dag', () => celle(admin, NAVN.noor, man).locator('.statuspille').isVisible())
+    krev((await pillene(admin, NAVN.noor).count()) === 1, 'flere piller for Noor')
+    await bilde(admin, 'p11-for-i-dag')
+  })
+
+  await gpunkt('P12 Opplæring som periode i to uker: én pille over helgen, uten statusen i helgen', async () => {
+    const man = addDays(MAN, 14)
+    const til = addDays(man, 11)
+    await tilVisning(admin, 'u', man)
+    await apneBoble(admin, NAVN.henrik, man)
+    await tilPeriode(admin)
+    await boble(admin).getByRole('button', { name: 'Opplæring', exact: true }).click()
+    await periodegruppe(admin).getByLabel('Til og med').fill(til)
+    await bilde(admin, 'p12-ny-periode-opplaering')
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await innen(10_000, 'Opplæring-perioden i databasen', async () => perioder(NAVN.henrik) === `${man}..${til}|opplaering`)
+    await lukkBoble(admin)
+    krev(statusI(NAVN.henrik, addDays(man, 5)) === '', 'Opplæring står på lørdagen')
+    await innen(10_000, 'pillen', () => celle(admin, NAVN.henrik, man).locator('.statuspille').isVisible())
+    // Slutten kommer når forløpet utenfor uka er hentet og pillen er målt.
+    const tekst = async () => (await celle(admin, NAVN.henrik, man).locator('.statuspille').innerText()).replace(/\s+/g, ' ')
+    await innen(10_000, 'slutten i pillen', async () => /T\.o\.m\./.test(await tekst()))
+    const pille = await tekst()
+    krev(/Opplæring/.test(pille), `pillen i uka: ${pille}`)
+    krev((await pillene(admin, NAVN.henrik).count()) === 1, 'flere piller for Henrik i uka')
+    await bilde(admin, 'p12-uka-opplaering')
+    await tilVisning(admin, 'å', man)
+    await innen(10_000, 'pillen i året', () => pillene(admin, NAVN.henrik).first().isVisible())
+    krev((await pillene(admin, NAVN.henrik).count()) === 1, 'flere piller for Henrik i året')
+    await pillenHel(admin, NAVN.henrik)
+    await bilde(admin, 'p12-aret-opplaering')
+    return pille
+  })
+
+  await gpunkt('P13 dra og slipp av en dag i en periode: dagen flyttes alene og blir et unntak', async () => {
+    const dag = addDays(MAN, 16)
+    await tilVisning(admin, 'd', dag)
+    const kilde = celle(admin, NAVN.henrik, dag).locator('[data-flytt]').first()
+    await innen(10_000, 'Henriks Opplæring', () => kilde.isVisible())
+    const a = (await kilde.boundingBox())!
+    const b = (await celle(admin, NAVN.sanna, dag).boundingBox())!
+    await admin.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await admin.mouse.down()
+    for (let i = 1; i <= 12; i++) await admin.mouse.move(a.x + ((b.x - a.x) * i) / 12 + a.width / 2, a.y + ((b.y - a.y) * i) / 12 + a.height / 2)
+    await vent(200)
+    await admin.mouse.up()
+    await innen(10_000, 'flyttet', async () => statusI(NAVN.sanna, dag) === 'opplaering')
+    await vent(600)
+    const igjen = statusI(NAVN.henrik, dag)
+    const unntak = lokalSql(s, `select u.art from personal.statusserieunntak u join personal.statusserier x on x.id = u.serie_id where x.medarbeider_id = '${id(NAVN.henrik)}' and u.dato = '${dag}'`)
+    const sannasSerie = lokalSql(s, `select coalesce(serie::text, 'ingen') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${dag}'`)
+    krev(igjen === '' && unntak !== '' && sannasSerie === 'ingen', `etter flyttingen: Henrik «${igjen}», unntak «${unntak}», Sannas serie ${sannasSerie}`)
+    await bilde(admin, 'p13-flyttet')
+    return `Henrik tom (unntak: ${unntak}); Sanna har Opplæring for seg`
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

@@ -85,7 +85,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
 
 function Dagen({ fagmiljo, tidsrom, state, today, plan }: { fagmiljo: string; tidsrom: Tidsrom; state: PlannerState; today: IsoDate; plan: Dagsplan }) {
   // Når et sammenhengende fravær slutter, sett fra i dag (#843): «t.o.m. fredag», «inntil videre».
-  const forlop = useForlop(fagmiljo, state.entries, tidsrom.fra, tidsrom.til, state)
+  const forlop = useForlop(fagmiljo, state, today, tidsrom.fra, tidsrom.til, state)
   const slutt = (r: Personrad): string | undefined => {
     if (!r.status || !isAbsence(r.status)) return undefined
     const f = forlop(r.person.id, plan.dato)
