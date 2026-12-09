@@ -3,8 +3,8 @@
  *
  *   legemiddelform → styrke → preparater → full preparatdetalj
  *
- * (`docs/ux-reimagination.md`, del 9), slik `src/components/preparater/`
- * viser den.
+ * (`docs/legemiddeldata.md`, «Slik preparatene vises»), slik
+ * `src/components/preparater/` viser den.
  *
  * Som i `preparater.ts` er alt avledet av FEST-dataene og legger ingenting
  * til: formene, navnene og styrkene er FESTs egne.

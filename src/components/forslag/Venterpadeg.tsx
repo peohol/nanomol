@@ -18,7 +18,8 @@ interface Punkt {
 }
 
 /**
- * Den rolige oppsummeringen øverst på `#/forslag` (planen §9, D6): det som
+ * Den rolige oppsummeringen øverst på `#/forslag` (`docs/redaktorer-og-forslag.md`,
+ * «Brukerflaten»; D6, #471): det som
  * venter på den innloggede, før arbeidslistene. Alle får egne forslag som
  * venter på svar; den som behandler forslag, får også de nye ingen har tatt,
  * dem hen behandler selv og hvor mange som er under behandling i alt

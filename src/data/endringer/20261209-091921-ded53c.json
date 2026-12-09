@@ -1,0 +1,16 @@
+{
+  "id": "20261209-091921-ded53c",
+  "semver": "patch",
+  "opprettet": "2026-12-09T09:19:21Z",
+  "sammendrag": "Dokumentasjonen er ryddet for ferdige planer for ytelsen, fagsidene og kurateringsgrenene",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Prinsippene fra den gjennomførte ytelsesplanen, måleverktøyet og tallene fra den siste målingen står nå i ett dokument, og den ferdige planen og de lange rårapportene er fjernet.",
+    "De ferdige planene for fagsidene, redigeringen, det visuelle løftet og kurateringsgrenene er fjernet. Det som fortsatt gjelder, er flyttet inn i de gjeldende dokumentene, og et åpent faglig spørsmål fra planen er overlevert som egen oppgave.",
+    "Dokumentene om etappene mot flere fagmiljøer sier nå hva som er gjennomført, og hvorfor de beholdes."
+  ]
+}

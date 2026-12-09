@@ -65,7 +65,7 @@ export const INNSTILLINGER: Koinnstillinger = {
   // `maks_til_kontroll`, ikke denne.
   maks_aktive: 3,
   // Nok til at kontrolløren alltid har noe, få nok til at en feil som går igjen
-  // oppdages før den spres (docs/kurateringsgrener-fremdrift.md, fase F3).
+  // oppdages før den spres (fase F3 av kurateringsgrenene, 2026-10).
   maks_til_kontroll: 5,
   reservasjon_minutter: 180,
   maks_reservasjon_timer: 24,
@@ -81,7 +81,7 @@ export const INNSTILLINGER: Koinnstillinger = {
   // En økt varer noen timer, og en med aktiv reservasjon beholdes uansett.
   okt_slettes_etter_dager: 2,
   // Piloten for kurateringsgrenene (citalopram, lurasidon, GHB) er bestått
-  // (docs/kurateringsgrener-fremdrift.md, fase F); de novo-runden går gjennom
+  // (fase F2, 2026-10); de novo-runden går gjennom
   // hele registeret i prioritetsrekkefølge.
   forrang: [],
   bare_forrang: false,

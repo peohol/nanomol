@@ -614,7 +614,7 @@ var de 37 piloten dekket; siden har modellen fått «Fenomenologi» i
 «Virkninger» (2026-10-22), så de er 38 (testen `kuratorprotokoll.test.ts`
 holder dem i takt med modellen og piloten).
 
-- 2026-10-16: første versjon (fase E2 i `docs/kurateringsgrener-fremdrift.md`).
+- 2026-10-16: første versjon (fase E2 i [fremdriften for kurateringsgrenene](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/kurateringsgrener-fremdrift.md)).
   Den opprinnelige teksten i ChatGPT-kuratorskillen står ikke i repoet; når
   den finnes, sammenlignes den med protokollen, og det strengeste kravet
   gjelder.
