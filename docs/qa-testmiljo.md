@@ -47,7 +47,7 @@ modus `kode` finnes ingen passordvei, og kontrollen stopper
 `src/__tests__/qa/adressekontroll.ts` er den korte kontrollen av én publisert
 adresse (innlogging, direktelenke, manifest og tjenestearbeider, og et
 API-kall), kjørt én gang per adresse med `QA_PRODUKSJON=ja` og `APP_URL`
-satt til adressen (docs/nanomol-navnebytte.md §6, N3). Lokalt hoppes
+satt til adressen (docs/nanomol-navnebytte.md, «Begge adressene»). Lokalt hoppes
 API-kallet over.
 
 Med `QA_PRODUKSJON=ja` godtas bare adressene i `PRODUKSJONSVERTER`
@@ -297,7 +297,7 @@ kjøringen uten at passordet skrives inn.
   de samme kvalifikasjonene og uten vaktandel. Er en ikke oppfylt, begynner
   ikke kjøringen, og den sier hvilken. Smal skjerm går med bare berøring.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
-  kontrollen fra D7 (`docs/d7-kontroll.md`): forsiden (panelene, «Tilpass
+  kontrollen fra D7 (#473): forsiden (panelene, «Tilpass
   forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,
   bjella), at «Åpne fortolkning» virker før panelene har svart,
   navigasjonen (Escape i fortolkningen og over den, nettleserens tilbake og

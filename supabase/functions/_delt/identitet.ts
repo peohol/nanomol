@@ -10,7 +10,8 @@
  * Her står det brukerne ser, og det plattformen presenterer seg med utad
  * (repoet og synkroniseringenes `User-Agent`). Interne navn med det gamle appnavnet
  * (lagringsnøkler, låser, protokoller, OIDC-publikummet m.fl.) er stabile
- * identifikatorer og står der de er (§3.3 i planen).
+ * identifikatorer og står der de er (docs/nanomol-navnebytte.md, «Stabile
+ * identifikatorer»).
  */
 
 /** Navnet i løpende tekst. */
@@ -25,7 +26,8 @@ export const BESKRIVELSE = 'Felles plattform for kliniske fagmiljøer.'
 /**
  * De publiserte adressene appen svarer på. Begge er fullverdige innganger til
  * den samme produksjonen, med samme utrulling, database og tilgangsregler, og
- * ingen av dem sender videre til den andre (docs/nanomol-navnebytte.md §9).
+ * ingen av dem sender videre til den andre (docs/nanomol-navnebytte.md,
+ * «Begge adressene»).
  * Den gamle står fordi nye domener kan være sperret en tid i Helse Sør-Østs
  * nett.
  */

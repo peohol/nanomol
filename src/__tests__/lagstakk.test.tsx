@@ -2,7 +2,7 @@
 /**
  * Lagstakken (`src/hooks/lagstakk.ts`): bare det øverste laget får `Escape`,
  * et åpent dialogvindu går foran lagene utenfor det, og et trykk som alt er
- * brukt, lukker ingenting (`docs/design/d0-dashboard-chat/flyt.md` §4).
+ * brukt, lukker ingenting (`docs/navigasjon.md`, «Escape: lagstakken»).
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

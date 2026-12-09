@@ -3,7 +3,7 @@ import type { Ikonnavn } from '../ikon/register'
 
 /**
  * Én hendelse i en oppsummering: på forsiden, under «Siste aktivitet» i en
- * gruppe og i andre korte paneler (`docs/design/d0-dashboard-chat/`, kart §3).
+ * gruppe og i andre korte paneler (`docs/forside.md`).
  *
  * Hele raden er lenken til selve hendelsen, aldri bare til en liste: riktig
  * idé, oppgave, kommentar, samtale eller seksjon på en fagside.

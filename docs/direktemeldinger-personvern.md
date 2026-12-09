@@ -2,8 +2,8 @@
 
 Vurderingen og tilgangsmodellen for direktemeldinger i OUSFAR: samtaler
 mellom to brukere, på tvers av fagmiljøene, i den felles chatmenyen
-([ux-dashboard-chat-navigasjon-plan.md](ux-dashboard-chat-navigasjon-plan.md)
-§6.2–6.4 og §12 «Chat»). Dokumentet er grunnlaget D5-implementeringen
+([planen for forsiden, gruppene og chatten](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ux-dashboard-chat-navigasjon-plan.md)
+§6.2–6.4 og §12 «Chat», i Git-historikken). Dokumentet er grunnlaget D5-implementeringen
 følger. Direktemeldingene ble bygget med en bryter som stod av (#469), og
 slås på med migrasjonen `*_direktemeldinger_aktivering.sql` etter Peders ja
 til alle fem beslutningene 18.11.2026 (beslutning 4) og godkjent kontroll.

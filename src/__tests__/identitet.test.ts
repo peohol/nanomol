@@ -1,5 +1,5 @@
 /**
- * Navnebyttet til Nanomol, N1 (docs/nanomol-navnebytte.md §6, #720).
+ * Navnet Nanomol og de to adressene (docs/nanomol-navnebytte.md, #720).
  *
  * - De statiske filene som ikke kan lese `_delt/identitet.ts`, har de samme
  *   verdiene som den.

@@ -20,7 +20,8 @@ export const NAVN_MEST = 60
  * (`intern.krev_aktivt_medlemskap` m.fl.) og Edge-funksjonene sender den, og en
  * test holder dem like. Den har det gamle appnavnet og står uendret for alltid:
  * faner som kjører en eldre versjon av appen, kjenner bare denne setningen
- * (docs/nanomol-navnebytte.md §3.4). Appen viser den aldri rått, men
+ * (docs/nanomol-navnebytte.md, «Protokollteksten for avsluttet medlemskap»).
+ * Appen viser den aldri rått, men
  * {@link AVSLUTTET_MEDLEMSKAP_VISNING} ({@link visningstekst}).
  */
 export const AVSLUTTET_MEDLEMSKAP = 'Du har ikke lenger et aktivt medlemskap i OUSFAR.'

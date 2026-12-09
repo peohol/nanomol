@@ -8,8 +8,9 @@
  *
  * Bare avslag (401 og 403) leses. Den som hentet, får svaret med avslaget
  * oversatt til teksten brukeren skal se (`visningstekst`): serveren sender en
- * fast protokolltekst med det gamle appnavnet (docs/nanomol-navnebytte.md
- * §3.4), og der appen viser en melding fra serveren, skal den ikke stå rått.
+ * fast protokolltekst med det gamle appnavnet (docs/nanomol-navnebytte.md,
+ * «Protokollteksten for avsluttet medlemskap»), og der appen viser en melding
+ * fra serveren, skal den ikke stå rått.
  * Et brudd i nettet sier ingenting om tilgangen og gir ikke noe signal.
  */
 import { erAvsluttetMedlemskap, visningstekst } from '@delt/profil'

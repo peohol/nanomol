@@ -420,8 +420,9 @@ prøvd i `src/__tests__/gruppechatvisning.test.tsx`):
 
 ## Chatmenyen (D4a)
 
-Chatten har fått en fast inngang i hele appen, etter D0-designet
-(`docs/design/d0-dashboard-chat/`, skisse 14–16 og 25) og planen §6.1 og §6.3.
+Chatten har en fast inngang i hele appen (D4a, etter
+[D0-designet](https://github.com/peohol/nanomol/tree/b084910763c073a6a93ef35acf522aaac8a59299/docs/design/d0-dashboard-chat) og [planen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ux-dashboard-chat-navigasjon-plan.md) §6.1 og §6.3 i
+Git-historikken).
 Fra D4b er chatmenyen og `#/chat` de eneste stedene chatten står; se «Den
 gamle chatsiden» og «Uleste» under.
 

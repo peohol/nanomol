@@ -4,8 +4,9 @@ Leses når noe som har med endringsloggen for datakildene eller driftstatusen
 for FEST, PubChem, Farmakologiportalen og CYPinfo skal endres: hva som regnes som en klinisk
 endring, hva som logges, eller panelet «Datakilder». Kildene selv står i
 `docs/legemiddeldata.md`, `docs/kjemi.md`, `docs/farmakologiportalen.md` og
-`docs/cypinfo-integrasjon.md`; de avviklede CPIC og ClinPGx i `docs/cpic.md` og
-`docs/clinpgx.md`.
+`docs/cypinfo-integrasjon.md`. De avviklede CPIC og ClinPGx står i
+`docs/cypinfo-integrasjon.md` og, slik de var, i Git-historikken (se lenkene
+der).
 
 **Farmakogenetikken (#437):** CYPinfo skal være den eneste automatiske
 farmakogenetiske kilden. CPIC og ClinPGx er tatt helt ut: koden er fjernet,
@@ -44,8 +45,8 @@ Hver føring har kjøringen (`synk_id`), typen, kildens ID, objektet den hører
 til når kilden har det (`kontekst`), en etikett i klartekst, feltene som er
 endret, verdiene før og etter i de feltene, og `spor`. Føringene fra ClinPGx
 og CPIC (før 23.11.2026) har også kildens egen merknad (`spor.kildenotat`) og
-CPICs versjonsnummer (`spor.cpic_versjon`); formen deres står i `docs/clinpgx.md`
-og `docs/cpic.md`.
+CPICs versjonsnummer (`spor.cpic_versjon`); formen deres står i
+[clinpgx.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/clinpgx.md) og [cpic.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/cpic.md) slik de var ved avviklingen.
 
 - PubChem: parserversjonene før og etter, når OUSFARs lesing er endret. Er
   svaret fra PubChem det samme og bare lesingen ny, er endringen metadata.
@@ -113,13 +114,6 @@ tabellen over oppdateres.
 Det som ligger fra før, står når en ny henting er ødelagt eller åpenbart
 ufullstendig:
 
-- **CPIC** (`docs/cpic.md`): alt eller ingenting. Antallet rader må stemme
-  med det API-et oppgir, hver type må ha minst 80 % av radene fra før, og
-  uttrekket må henge sammen.
-- **ClinPGx** (`docs/clinpgx.md`): ett kjemikalie om gangen. En type med
-  minst fire annotasjoner kan ikke falle under halvparten, og et svar med ett
-  objekt som ikke kan leses eller har en annen form enn ventet
-  (strukturkontrollen), byttes ikke inn.
 - **PubChem** (`docs/kjemi.md`): det som består kontrollen, i én
   transaksjon. En forbindelse der PubChem oppgir en annen InChIKey eller formel
   enn koblingen ble kontrollert mot, byttes ikke inn (konflikt), og mangler
