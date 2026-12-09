@@ -35,7 +35,6 @@ export interface Varselkategoridefinisjon {
   gruppe: Varselgruppe
   /** Det brukeren leser i innstillingene. */
   tittel: string
-  forklaring: string
   /** Alle får disse, og de kan ikke slås av. */
   obligatorisk: boolean
   /** Om kategorien er på før brukeren har valgt noe. */
@@ -43,7 +42,7 @@ export interface Varselkategoridefinisjon {
   /** Bare for dem som kan behandle endringsforslag; de andre ser den ikke i innstillingene. */
   bareForBehandlere?: boolean
   /**
-   * Kategorien har et annet, naturlig sted enn bjella (planen §8), og verken
+   * Kategorien har et annet, naturlig sted enn bjella (som chatten), og verken
    * vises, telles eller kan velges der. Databasen kan ha eldre varsler i den.
    */
   utenforBjella?: true
@@ -58,63 +57,54 @@ export const VARSELKATEGORIER = {
   fortolkning: {
     gruppe: 'fortolkning',
     tittel: 'Endringer i fortolkningen',
-    forklaring: 'Når en kommentartekst eller reglene for hvilke kommentarer som brukes, er endret.',
     obligatorisk: true,
     standard: true,
   },
   kritisk_faglig: {
     gruppe: 'fortolkning',
     tittel: 'Kritiske faglige sikkerhetsmeldinger',
-    forklaring: 'Når en oppdaget feil eller viktig faglig endring kan påvirke pasientsikkerhet eller kliniske vurderinger.',
     obligatorisk: true,
     standard: true,
   },
   mine_ideer: {
     gruppe: 'ideer',
     tittel: 'Kommentarer til mine idéer og kommentarer',
-    forklaring: 'Når noen kommenterer en idé du har skrevet, eller svarer på en kommentar du har skrevet.',
     obligatorisk: true,
     standard: true,
   },
   aktive_ideer: {
     gruppe: 'ideer',
     tittel: 'Kommentarer til idéer jeg har vært aktiv i',
-    forklaring: 'Når noen kommenterer en idé du har kommentert, uten at det er et svar til deg.',
     obligatorisk: false,
     standard: true,
   },
   nye_ideer: {
     gruppe: 'ideer',
     tittel: 'Nye idéer',
-    forklaring: 'Når noen har skrevet en ny idé.',
     obligatorisk: false,
     standard: false,
   },
   mine_diskusjoner: {
     gruppe: 'diskusjoner',
     tittel: 'Kommentarer i mine diskusjoner',
-    forklaring: 'Når noen kommenterer en tråd du har startet, eller svarer på en kommentar du har skrevet i en diskusjon.',
     obligatorisk: true,
     standard: true,
   },
   aktive_diskusjoner: {
     gruppe: 'diskusjoner',
     tittel: 'Kommentarer i diskusjoner jeg har vært aktiv i',
-    forklaring: 'Når noen kommenterer en tråd du har kommentert, uten at det er et svar til deg.',
     obligatorisk: false,
     standard: true,
   },
   gruppeideer: {
     gruppe: 'grupper',
     tittel: 'Nye idéer i gruppene mine',
-    forklaring: 'Når noen har skrevet en ny idé i en gruppe du er med i.',
     obligatorisk: false,
     standard: true,
   },
   gruppeoppgaver: {
     gruppe: 'grupper',
     tittel: 'Oppgaver og idéene mine i gruppene',
-    forklaring: 'Når du får en oppgave i en gruppe, og når de ansvarlige behandler en idé du har skrevet i en gruppe.',
     obligatorisk: false,
     standard: true,
   },
@@ -123,7 +113,6 @@ export const VARSELKATEGORIER = {
   gruppechat: {
     gruppe: 'grupper',
     tittel: 'Nye meldinger i gruppechattene',
-    forklaring: 'Vises på chatknappen, ikke i bjella.',
     obligatorisk: false,
     standard: false,
     utenforBjella: true,
@@ -131,14 +120,12 @@ export const VARSELKATEGORIER = {
   mine_forslag: {
     gruppe: 'forslag',
     tittel: 'Mine endringsforslag',
-    forklaring: 'Når et forslag du har sendt, får ny status, en kommentar eller et spørsmål.',
     obligatorisk: true,
     standard: true,
   },
   forslag_til_behandling: {
     gruppe: 'forslag',
     tittel: 'Forslag til behandling',
-    forklaring: 'Når noen foreslår en endring i innhold du behandler forslag til, eller svarer på et forslag.',
     obligatorisk: false,
     standard: true,
     bareForBehandlere: true,
@@ -146,21 +133,18 @@ export const VARSELKATEGORIER = {
   funksjonalitet: {
     gruppe: 'appen',
     tittel: 'Vesentlige kliniske funksjonsendringer',
-    forklaring: 'Bare større endringer i hvordan fortolkningen brukes, eller i fagsidenes sentrale kliniske funksjoner. Andre endringer står i versjonsloggen.',
     obligatorisk: false,
     standard: true,
   },
   favoritter: {
     gruppe: 'favoritter',
     tittel: 'Endringer på mine favorittsider',
-    forklaring: 'Når noen har publisert endringer på en fagside du har som favoritt.',
     obligatorisk: false,
     standard: false,
   },
   favorittdiskusjoner: {
     gruppe: 'favoritter',
     tittel: 'Nye diskusjoner på mine favorittsider',
-    forklaring: 'Når noen starter en ny tråd på en fagside du har som favoritt.',
     obligatorisk: false,
     standard: false,
   },

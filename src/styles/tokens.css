@@ -84,7 +84,7 @@
      av innholdet får plass uten rulling (Peder 1.12.2026). */
   --sidetopp: 0px;
   /* Det minste siden skal ha igjen mellom chatmenyen og diskusjonsmenyen når
-     begge står åpne (D0, flyt.md §3; `useKantmeny`). */
+     begge står åpne (docs/gruppechat.md, «Chatmenyen»; `useKantmeny`). */
   --lesebredde-minst: 45rem;
   /* Kolonnen fortolkningsstegene står i (Atlas: 820–900 px). */
   --bredde-fortolkning: 56.25rem;

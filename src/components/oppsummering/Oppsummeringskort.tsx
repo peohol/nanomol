@@ -31,8 +31,8 @@ export interface OppsummeringskortProps {
 }
 
 /**
- * Et kort oppsummeringspanel, på forsiden og på gruppesiden (D0 README,
- * skisse 01 og 10): Atlas-panelet med kursiv serif-tittel og ikon, inntil tre
+ * Et kort oppsummeringspanel, på forsiden og på gruppesiden (docs/forside.md):
+ * Atlas-panelet med kursiv serif-tittel og ikon, inntil tre
  * hendelser og en sekundærknapp til resten.
  *
  * Panelet laster, feiler og er tomt for seg selv: en feil her lar resten av

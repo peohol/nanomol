@@ -1,7 +1,7 @@
 # Nanomol
 
 Felles plattform for kliniske fagmiljøer, tidligere kalt OUSFAR
-([navnebyttet](docs/nanomol-navnebytte.md)).
+([navnet og adressene](docs/nanomol-navnebytte.md)).
 
 Den kommenterer farmakologiske analyser. Man søker opp en analytt,
 velger hvilket konsentrasjonsbånd svaret havner i, og får den tilhørende

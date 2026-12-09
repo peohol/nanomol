@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Chatmenyen og diskusjonsmenyen samtidig (D0, flyt.md §3; `useKantmeny`):
+ * Chatmenyen og diskusjonsmenyen samtidig (docs/gruppechat.md, «Chatmenyen»;
+ * `useKantmeny`):
  * begge kan stå åpne når siden mellom dem får plass; ellers vinner den som
  * ble åpnet sist, og den andre lukkes. Det samme når vinduet blir smalere.
  * Testmiljøet har ingen CSS, så plassen settes her: hvor bredt det som trengs

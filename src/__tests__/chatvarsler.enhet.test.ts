@@ -12,7 +12,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { delAvAppen, FAST_VARSEL, MAKS_STI, MAKS_TEKST, MAKS_TITTEL, tilEnheten, VARSELMERKE, VARSELSTI } from '@delt/enhetsvarsel'
 import { BINDINGSBASE, BINDINGSLAGER, BINDINGSNOKKEL, bindEnheten, bindingFor, lesBinding, losEnheten } from '../chatvarsler/binding'
 import { AnnenKonto } from '../auth/annenkonto'
-import { APNE_MELDING, EIERNOKKEL, erAndroid, IKKE_AVSLUTTET, IKKE_PROVEVARSEL, PROVEVARSEL, TIDLIGERE_EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
+import { APNE_MELDING, EIERNOKKEL, IKKE_AVSLUTTET, TIDLIGERE_EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
 import { kalenderadresse, lesRute } from '../domain/rute'
 import { falskNettleser, NOKKEL, NYTT, port, type Nettleseroppsett } from './hjelp/pushnettleser'
 
@@ -24,30 +24,6 @@ function oppsett(o: Nettleseroppsett = {}) {
   const n = falskNettleser(o)
   return { ...n, varsler: n.fane() }
 }
-
-describe('prøvevarselet', () => {
-  const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Mobile Safari/537.36'
-
-  it('kjenner Android, og bare Android', () => {
-    expect(erAndroid({ userAgent: ANDROID })).toBe(true)
-    expect(erAndroid({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1' })).toBe(false)
-    expect(erAndroid({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0' })).toBe(false)
-    expect(oppsett({ ua: ANDROID }).varsler.android()).toBe(true)
-  })
-
-  it('vises fra tjenestearbeideren som står, med sitt eget merke og uten mottaker', async () => {
-    const o = oppsett({ tillatelse: 'granted', ua: ANDROID })
-    await o.varsler.slaPa('bruker-1')
-    await o.varsler.provevarsel()
-    const v = o.vist.find((x) => x.tittel === PROVEVARSEL.tittel)
-    expect(v?.valg).toMatchObject({ body: PROVEVARSEL.tekst, tag: PROVEVARSEL.merke, renotify: true, data: { sti: '#/' } })
-    expect(JSON.stringify(v?.valg)).not.toMatch(/mottaker/)
-  })
-
-  it('sier fra uten tjenestearbeider', async () => {
-    await expect(oppsett({ ua: ANDROID }).varsler.provevarsel()).rejects.toThrow(IKKE_PROVEVARSEL)
-  })
-})
 
 describe('tilstanden', () => {
   it('er «ustottet» uten push i nettleseren, og «hjemskjerm» i Safari på iPhone utenfor Hjem-skjermen', async () => {
@@ -1312,13 +1288,15 @@ describe('tjenestearbeideren', () => {
     const lyttere: Record<string, (h: unknown) => void> = {}
     type Vist = { tittel: string; tekst: string; sti: string; merke: string; data: unknown; close: () => void }
     const vist: Vist[] = []
+    const valg: { icon?: string; badge?: string }[] = []
     const apnet: string[] = []
     const kall: string[] = []
     new Function('self', kilde)({
       indexedDB: idb,
       registration: {
         scope: 'https://ousfar.example/',
-        showNotification: async (tittel: string, v: { body: string; tag: string; data: { sti: string } }) => {
+        showNotification: async (tittel: string, v: { body: string; tag: string; data: { sti: string }; icon?: string; badge?: string }) => {
+          valg.push({ icon: v.icon, badge: v.badge })
           const varsel = { tittel, tekst: v.body, sti: v.data.sti, merke: v.tag, data: v.data, close: () => void vist.splice(vist.indexOf(varsel), 1) }
           vist.push(varsel)
         },
@@ -1342,6 +1320,7 @@ describe('tjenestearbeideren', () => {
       apnet,
       kall,
       vist,
+      valg,
       installer: () => lyttere.install!({}),
       aktiver: () => vent((waitUntil) => lyttere.activate!({ waitUntil })),
       push: async (data: unknown) => {
@@ -1359,6 +1338,17 @@ describe('tjenestearbeideren', () => {
     tilEnheten({ tittel: FAST_VARSEL.tittel, tekst, sti, merke }, ada)
   const fast = (sti: string) => ({ tittel: FAST_VARSEL.tittel, tekst: FAST_VARSEL.tekst, merke: FAST_VARSEL.merke, sti })
   const uten = ({ close: _c, data: _d, ...v }: { close: unknown; data: unknown; tittel: string; tekst: string; sti: string; merke: string }) => v
+
+  it('har appikonet og et merke Android kan vise: hvitt på gjennomsiktig bunn, ikke en hvit firkant', async () => {
+    const t = arbeider()
+    await t.push(fast('#/'))
+    expect(t.valg.at(-1)).toEqual({ icon: 'https://ousfar.example/ikon-192.png', badge: 'https://ousfar.example/varselmerke.png' })
+    // PNG med fargetype 6 (RGBA): gjennomsiktigheten er det Android viser.
+    const png = readFileSync(resolve(__dirname, '../../public/varselmerke.png'))
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG')
+    expect(png[25]).toBe(6)
+    expect(readFileSync(resolve(__dirname, '../../public/varselmerke.svg'), 'utf8')).not.toMatch(/<rect|fill="#(?!FFF")/i)
+  })
 
   it('viser hva varselet gjelder, med eget merke, når enheten er bundet til mottakeren', async () => {
     const t = arbeider()

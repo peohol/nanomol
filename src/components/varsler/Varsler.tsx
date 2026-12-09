@@ -487,19 +487,14 @@ function Innstillinger({ status }: { status: Varselstatus }) {
   return (
     <div className="varselinnstillinger">
       <Enhetsvarsler />
-      <p className="varselinnstillinger__ingress">Velg hva du vil få varsel om. Endringer i fortolkningen, kritiske faglige meldinger og svar til deg får alle.</p>
       {kategorierIGrupper(behandler).map(({ gruppe, kategorier }) => (
         <Innstillingsgruppe key={gruppe} gruppe={gruppe}>
           {kategorier.map((kategori) => {
-            const { tittel, forklaring, obligatorisk } = VARSELKATEGORIER[kategori]
+            const { tittel, obligatorisk } = VARSELKATEGORIER[kategori]
             return (
               <li key={kategori} className="varselinnstilling">
                 <Bryter pa={erValgt(kategori, status.valg)} laast={obligatorisk} onEndre={(pa) => status.endreValg(kategori, pa)}>
                   <span className="varselinnstilling__tittel">{tittel}</span>
-                  <span className="varselinnstilling__forklaring">
-                    {forklaring}
-                    {obligatorisk && ' Kan ikke slås av.'}
-                  </span>
                 </Bryter>
               </li>
             )

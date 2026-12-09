@@ -9,9 +9,8 @@ import { Tilpassforsiden } from './Tilpassforsiden'
 import { useForsideoppsett, useModultilgang } from './useForsideoppsett'
 
 /**
- * Den personlige forsiden (`#/`), der appen åpner (docs/forside.md,
- * `docs/design/d0-dashboard-chat/`, skisse 01–05 og 24): veien inn til
- * fortolkningen som den ene hovedhandlingen, feltet øverst for et panel som
+ * Den personlige forsiden (`#/`), der appen åpner (docs/forside.md): veien
+ * inn til fortolkningen som den ene hovedhandlingen, feltet øverst for et panel som
  * hører til fagmiljøet, panelene brukeren har valgt, hvert med inntil tre
  * hendelser, og «Tilpass forsiden» under dem. Paneler brukeren ikke har
  * (`useModultilgang`), finnes ikke her. Fagmiljøet står i toppmenyen

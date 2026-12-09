@@ -5,9 +5,10 @@ fjernes: CYPinfo-koblingen, -synkroniseringen og -visningen, og avviklingen av
 CPIC og ClinPGx. Målet og gjennomføringsplanen står først; deretter
 kartleggingen av CYPinfo (API-et, datamodellen og koblingen), som fortsatt
 gjelder, og det som er bygd.
-Mønstrene for datakildene står i `docs/legemiddeldata.md`, `docs/datakilder.md`,
-`docs/clinpgx.md` og `docs/cpic.md` (historisk), og det som står der om
-prinsippene, gjelder også her.
+Mønstrene for datakildene står i `docs/legemiddeldata.md` og
+`docs/datakilder.md`, og det som står der om prinsippene, gjelder også her.
+De avviklede integrasjonene er beskrevet slik de var ved avviklingen i
+[cpic.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/cpic.md) og [clinpgx.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/clinpgx.md) (Git-historikken).
 
 **Mål (Peder 23.11.2026, Issue #437):** CYPinfo er OUSFARs eneste automatiske,
 strukturerte farmakogenetiske kilde på fagsidene. CPIC-importen er ryddet ut,

@@ -17,6 +17,30 @@ SHA-regelen i AGENTS.md («Lesing av instruksene»), og deretter
 `docs/verktøy-*.md` som gjelder oppgaven. PR-kontrolløren leser også
 [pr-kontrollstandard.md](../pr-kontrollstandard.md).
 
+## Dokumentene
+
+Hva de andre `docs/verktøy-*.md` er (`verktøy-` utelatt i navnene):
+
+- **Gjeldende system:** `p4-regelmodell` (regelmodellen), `p5-beregningsmotor`
+  (doseplanmotoren), `praktisk-dosering` (formovergang og stoppkoder),
+  `brukervennlighet-2026-11` (arbeidsflyten og sikkerhetsinvariantene S1–S9),
+  `p11-publisering` (nødstoppen og prosedyren ved kritisk feil),
+  `vdr4-tilgjengelighet` (stoppmekanismene og FEST-ferskheten) og
+  `p12-overvaking` (kildeovervåkingen og kildesakene).
+- **Laget av koden, rediger ikke for hånd:** kontrollgrunnlagene og
+  regelrapportene, katalog-, dekning-, test- og QA-rapportene. De har en
+  merknad øverst om hvilken kommando som lager dem.
+- **Faglig grunnlag skrevet for hånd:** `k2-antidepressivbytter`,
+  `k3-antipsykotika`, `p7-nedtrapping`, `kildematrise`, `kildefunn-1-2`,
+  `p1-strategigrunnlag-2026-11` og `vdk2-prioritering` (testene leser den).
+  Kildegrunnlag, kontrollørens svar og Peders beslutninger beholdes.
+- **Rapporter og historikk, oppdateres ikke:** `p0-rapport-2026-11`,
+  `p4-rapport-2026-11`, `brukervennlighet-maling`, `omlegging-2026-11`,
+  `utviklingsplan` og den hvilende `p12-regelforvaltning`.
+
+Godkjenningene står i koden, bundet til regelversjon og fingeravtrykk
+(`src/verktoy/regler/`), ikke i dokumentene.
+
 ## Ansvar
 
 Alt faglig og teknisk arbeid med verktøyene i verktøymenyen: kliniske regler og
