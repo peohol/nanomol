@@ -7,6 +7,7 @@
  */
 import type { Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
+import type { Forlopsoppslag } from './forlop'
 import type { Dekning, Visning } from './visning'
 
 /** Tastene ved et klikk på en celle: Ctrl/Cmd eller Shift velger cellen, Shift fra den forrige (A-FLT-01). */
@@ -59,4 +60,6 @@ export interface Cellehandlinger {
   aktivPaa: (personId: string, dag: IsoDate) => boolean
   /** Den første dagen medarbeideren var med (`Kalenderdata.forsteDag`). */
   forsteDag: (personId: string) => IsoDate | undefined
+  /** Det sammenhengende forløpet med samme status som dagen er en del av, også utenfor det som vises (#843). */
+  forlop: Forlopsoppslag
 }

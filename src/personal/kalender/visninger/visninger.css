@@ -657,6 +657,12 @@ td.utenfor,
   min-width: 0;
 }
 
+.dag__slutt {
+  color: var(--blekk);
+  font-size: var(--tekst-liten);
+  white-space: nowrap;
+}
+
 .dag__detalj {
   color: var(--blekk);
   font-size: var(--tekst-liten);

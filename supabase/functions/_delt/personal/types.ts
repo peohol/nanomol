@@ -85,9 +85,18 @@ export interface StatusDefinition {
    * Utelatt: aldri. Statuser som bemannes, kan ikke gi fritak.
    */
   dutyExemption?: DutyExemption;
+  /**
+   * Kan registreres som en fraværsperiode (#843, docs/personal-aktiviteter.md
+   * §13): `fixed` med en til-dato, `open` også uten («Ubestemt tid»).
+   * Utelatt: bare enkeltdager og vanlige gjentakelser. Bare for statuser som
+   * kan gjentas og ikke regnes som fysisk til stede.
+   */
+  period?: AbsencePeriod;
 }
 
 export type DutyExemption = 'always' | 'administrative';
+
+export type AbsencePeriod = 'fixed' | 'open';
 
 export interface RuleSet {
   /**

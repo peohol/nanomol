@@ -41,7 +41,7 @@ import {
   type SetPlan,
   type Violation,
 } from '@delt/personal/rules'
-import { kanGjentas, type Serieendring } from '@delt/personal/statusserier'
+import { kanGjentas, type Serieendring, type Serieinnhold } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
 import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
@@ -70,17 +70,27 @@ const hvorFor = (navn: string | undefined, dag: IsoDate) => `${navn ?? ''}, ${da
 /** Hvorfor en status fra en aktivitet ikke slettes (#828). */
 export const AVLEDET_SLETTES = 'Statusen kommer fra en aktivitet og kan ikke slettes. Velg en annen status for å overstyre den.'
 
+/** Det `lagre` kan få med seg: et svar når endringen er lagret, og om cellen skal tilbake til serien. */
+export interface Lagrevalg {
+  ved?: (lagret: boolean) => void
+  knytt?: boolean
+}
+
 export function useLagring() {
   const { state, today, commit } = useKalender()
   const rett = useRett()
-  /** `base` er tilstanden endringen er regnet ut fra (standard: den viste). */
-  const lagre = (label: string, endring: Endring, base: PlannerState = state): string | null => {
+  /**
+   * `base` er tilstanden endringen er regnet ut fra (standard: den viste). `valg.ved` får vite om endringen
+   * ble lagret (en sammensatt handling som venter på den, #843), og `valg.knytt` gir cellen tilbake til serien.
+   */
+  const lagre = (label: string, endring: Endring, base: PlannerState = state, valg: Lagrevalg = {}): string | null => {
     const sperret = rett.sperreFor(endring.state)
     if (sperret) return sperret
     const n = endring.uncovered.length ? endringsmelding(label, endring.uncovered) : null
     try {
       // Varselet om udekkede vakter kommer når endringen er lagret, med «Angre» for nettopp den.
-      void commit(label, endring.state, base, n ? { tekst: n.text, tone: n.tone } : undefined)
+      const lagret = commit(label, endring.state, base, n ? { tekst: n.text, tone: n.tone } : undefined, undefined, valg.knytt ? { knytt: true } : undefined)
+      if (valg.ved) void lagret.then(valg.ved, () => valg.ved?.(false))
     } catch (e) {
       return feiltekst(e)
     }
@@ -95,11 +105,11 @@ export function useLagring() {
     }
   }
   /** Fjerner registreringen (slett, nytt klikk på valgt status, dobbeltklikk i visningene). */
-  const fjern = (entry: CalendarEntry): string | null =>
+  const fjern = (entry: CalendarEntry, valg?: Lagrevalg): string | null =>
     // En status fra en aktivitet kommer tilbake så lenge aktiviteten gjelder (#828): den overstyres, ikke slettes.
     entry.activity ? AVLEDET_SLETTES : kjor(() => {
       const navn = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.name ?? 'Status'
-      return lagre(`${navn} fjernet for ${hvorFor(personById(state, entry.personId)?.name, entry.date)}`, removeEntry(state, rett.domeneRolle, entry.id, today))
+      return lagre(`${navn} fjernet for ${hvorFor(personById(state, entry.personId)?.name, entry.date)}`, removeEntry(state, rett.domeneRolle, entry.id, today), state, valg)
     })
   return { rett, lagre, kjor, fjern }
 }
@@ -116,7 +126,7 @@ export function useCelleendring() {
    * Statusen, merknaden og klokkeslettet i én endring (det som ikke er med, står; `null` fjerner): ett steg
    * i angrelisten også når brukeren endret flere felt før omfanget ble valgt.
    */
-  const endre = (entry: CalendarEntry, e: Serieendring, navn: string): string | null =>
+  const endre = (entry: CalendarEntry, e: Serieendring, navn: string, valg?: Lagrevalg): string | null =>
     kjor(() => {
       const statusId = e.status ?? entry.statusId
       const grunn = statusChangeDraft(state, { personId: entry.personId, date: entry.date }, statusId)
@@ -127,9 +137,21 @@ export function useCelleendring() {
       if (r.plan.takesOver) return 'Statusen er allerede tildelt en annen.'
       const statuser = statusIndex(rulesForDate(state, entry.date, today))
       const hva = statusId !== entry.statusId ? `${statuser.get(entry.statusId)?.name ?? 'Status'} byttet til ${statuser.get(statusId)?.name ?? 'Status'}` : navn
-      return lagre(`${hva} for ${hvorFor(personById(state, entry.personId)?.name, entry.date)}`, r)
+      return lagre(`${hva} for ${hvorFor(personById(state, entry.personId)?.name, entry.date)}`, r, state, valg)
     })
-  return { endre, fjern }
+  /**
+   * «Fjern unntak» i en fraværsperiode (#843): cellen får seriens innhold igjen og knyttes til serien, som én
+   * endring i angrelisten (angre gir unntaket tilbake).
+   */
+  const knytt = (personId: string, date: IsoDate, innhold: Serieinnhold, serie: string, navn: string): string | null =>
+    kjor(() => {
+      const r = setStatus(state, rett.domeneRolle, { personId, date, statusId: innhold.status, ...(innhold.tid ? { time: innhold.tid } : {}), ...(innhold.merknad ? { note: innhold.merknad } : {}) }, { today })
+      if (r.plan.violations.length) return brudd(r.plan.violations)
+      if (r.plan.takesOver) return 'Statusen er allerede tildelt en annen.'
+      const entries = r.state.entries.map((x) => (x.personId === personId && x.date === date ? { ...x, series: serie } : x))
+      return lagre(`${navn} for ${hvorFor(personById(state, personId)?.name, date)}`, { ...r, state: { ...r.state, entries } }, state, { knytt: true })
+    })
+  return { endre, fjern, knytt }
 }
 
 // --- Statusboblen ----------------------------------------------------------------------------

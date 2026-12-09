@@ -47,6 +47,7 @@ function oppsett() {
     dekning: (x: IsoDate) => dekningFor(state, x, LORDAG, true),
     aktivPaa: () => true,
     forsteDag: () => undefined,
+    forlop: () => undefined,
   }
   return { state, ctx }
 }

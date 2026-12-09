@@ -13,6 +13,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
 import type { CalendarEntry, IsoDate, Person, PlannerState, Role } from '@delt/personal/types'
+import { forlopRundt } from '@delt/personal/forlop'
+import { entryAt } from '@delt/personal/rules'
 import { makeState } from './fixtures'
 
 const kal = vi.hoisted(() => ({ verdi: null as unknown }))
@@ -92,6 +94,8 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     dekning: (x) => dekningFor(state, x, today, role === 'planner' || role === 'localAdmin'),
     aktivPaa,
     forsteDag,
+    // Forløpene regnet av registreringene alene, uten databasen (#843).
+    forlop: (id, d) => forlopRundt({ status: (x) => entryAt(state, id, x)?.statusId, fra: '2000-01-01', til: '2099-12-31' }, d),
   }
   return { state, ctx }
 }

@@ -39,6 +39,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { useKalender } from '../kalender/Kalenderdata'
 import { useCelleendring } from '../kalender/redigering'
 import { useSerieoperasjon } from './serieoperasjon'
+import { usePeriodehandlinger } from './periodehandlinger'
 import { Serievalg } from './Serievalg'
 import { hentStatusserier } from './statusserieapi'
 import { Serieredigeringskontekst, useHarGjentakelser, type Serieforesporsel, type Seriehendelser, type Serieredigering } from './serieredigeringskontekst'
@@ -111,6 +112,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
   const ko = useRef<Jobb[]>([])
   const [tur, settTur] = useState(0)
   const op = useSerieoperasjon(`serieredigering/${fagmiljo}`)
+  const periode = usePeriodehandlinger(op, celle)
 
   const gjelder = useCallback((e: CalendarEntry) => har && !!e.series && e.date >= today, [har, today])
 
@@ -282,7 +284,12 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
     [k, op],
   )
 
-  const verdi = useMemo<Serieredigering>(() => ({ gjelder, spor, gjenta, venter, opptatt: op.opptatt || henter }), [gjelder, spor, gjenta, venter, op.opptatt, henter])
+  // Periodehandlingene lages på nytt ved hver tegning; konteksten følger dem bare når funksjonen finnes.
+  const { vindu: periodevindu, ...periodehandlinger } = periode
+  const verdi = useMemo<Serieredigering>(
+    () => ({ gjelder, spor, gjenta, venter, periode: har ? periodehandlinger : null, opptatt: op.opptatt || henter }),
+    [gjelder, spor, gjenta, venter, har, periode, op.opptatt, henter], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   return (
     <Serieredigeringskontekst.Provider value={verdi}>
@@ -301,6 +308,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
           onVelg={(o) => velg(ventende, o)}
         />
       ) : null}
+      {periodevindu}
       {op.vindu}
     </Serieredigeringskontekst.Provider>
   )

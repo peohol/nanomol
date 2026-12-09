@@ -1,0 +1,134 @@
+import { addDays } from './dates.ts';
+import { datospenn, kortDato } from './forlop.ts';
+import type { Gjentakelse } from './gjentakelse.ts';
+import { delPaa, kanGjentas, serieendringFra, type Seriedel, type Serieinnhold, type Serieunntak, type Statusserie } from './statusserier.ts';
+import type { AbsencePeriod, IsoDate, RuleSet } from './types.ts';
+
+/**
+ * Fraværsperioder (#843, docs/personal-aktiviteter.md §13). En periode er en
+ * gjentakende status (§9.3–9.4) med regelen «hver dag» og en til-dato, eller
+ * uten slutt («Ubestemt tid»), for en status som tillater det (`period` i
+ * oppsettet). Den lagres, materialiseres, får unntak og angres som andre
+ * gjentakelser, så kalenderen, bemanningen, vaktfordelingen og
+ * vaktbelastningen ser den som vanlige registreringer, og ingenting skrives
+ * over: en dag som er opptatt (en publisert vakt, en annen status), vises
+ * før lagring og blir stående.
+ *
+ * Perioden lagres i fast form: én del, `regel` «hver dag, aldri slutt», og
+ * slutten i delens `til`. Da slår serveren delene før og fra i dag sammen
+ * igjen når slutten endres (`personal.sett_sammen_deler`), og perioden blir
+ * én del. En serie som ellers er daglig, sammenhengende og har én
+ * statusinnhold (laget med «Gjenta»), regnes også som en periode.
+ */
+
+/** Regelen en periode lagres med; slutten står i delens `til`. */
+export const PERIODEREGEL: Gjentakelse = { frekvens: 'dag', intervall: 1, slutt: { type: 'aldri' } };
+
+export interface Fravaersperiode extends Serieinnhold {
+  fra: IsoDate;
+  /** Til og med; uten: ubestemt tid. */
+  til?: IsoDate;
+}
+
+/** Om statusen kan være en periode, og hvordan: `fixed` krever til-dato, `open` tillater ubestemt tid. */
+export function periodeart(rules: RuleSet, statusId: string): AbsencePeriod | undefined {
+  const def = rules.statuses.find((s) => s.id === statusId);
+  return def?.period && kanGjentas(rules, statusId) ? def.period : undefined;
+}
+
+/** Den siste dagen delen kan gi: delens til og med og regelens egen sluttdato. */
+function delSlutt(d: Seriedel): IsoDate | undefined {
+  const regel = d.regel.slutt.type === 'dato' ? d.regel.slutt.dato : undefined;
+  if (!d.til) return regel;
+  return regel && regel < d.til ? regel : d.til;
+}
+
+const sammeInnhold = (a: Serieinnhold, b: Serieinnhold) =>
+  a.status === b.status && (a.merknad ?? '') === (b.merknad ?? '') && a.tid?.start === b.tid?.start && a.tid?.end === b.tid?.end;
+
+/**
+ * Serien som fraværsperiode, eller `null` når den er en vanlig gjentakelse:
+ * hver del er daglig hver dag uten fast antall, med det samme innholdet, og
+ * delene følger rett etter hverandre; statusen kan være en periode.
+ */
+export function somPeriode(s: Pick<Statusserie, 'deler'>, rules: RuleSet): Fravaersperiode | null {
+  const [forste] = s.deler;
+  if (!forste || !periodeart(rules, forste.status)) return null;
+  let slutt: IsoDate | undefined = undefined;
+  for (const [i, d] of s.deler.entries()) {
+    if (d.regel.frekvens !== 'dag' || d.regel.intervall !== 1 || d.regel.slutt.type === 'antall' || !sammeInnhold(d, forste)) return null;
+    if (i > 0 && (!slutt || d.fra !== addDays(slutt, 1))) return null;
+    slutt = delSlutt(d);
+    if (!slutt && i < s.deler.length - 1) return null;
+  }
+  return { status: forste.status, fra: forste.fra, ...(slutt ? { til: slutt } : {}), ...(forste.tid ? { tid: forste.tid } : {}), ...(forste.merknad ? { merknad: forste.merknad } : {}) };
+}
+
+/** Perioden som delene en kommando sender (den faste formen). */
+export function periodedeler(p: Fravaersperiode): Seriedel[] {
+  return [
+    {
+      fra: p.fra,
+      anker: p.fra,
+      regel: PERIODEREGEL,
+      status: p.status,
+      ...(p.til ? { til: p.til } : {}),
+      ...(p.tid ? { tid: p.tid } : {}),
+      ...(p.merknad ? { merknad: p.merknad } : {}),
+    },
+  ];
+}
+
+export const PERIODEMELDING = {
+  start: 'En periode kan bare begynne i dag eller senere.',
+  tilMangler: 'Velg til-dato.',
+  tilForFra: 'Til-datoen kan ikke være før fra-datoen.',
+  tilForIDag: 'Til-datoen kan ikke være før i dag. Avslutt fraværet i stedet.',
+  ubestemt: 'Statusen kan ikke registreres på ubestemt tid.',
+} as const;
+
+/**
+ * Hvorfor periodevalgene ikke kan lagres, eller `null`. `fraFast`: perioden
+ * har alt begynt (fra-datoen kan ikke endres, også når den er før i dag).
+ */
+export function periodefeil(art: AbsencePeriod, p: { fra: IsoDate; til?: IsoDate }, iDag: IsoDate, fraFast = false): string | null {
+  if (!fraFast && p.fra < iDag) return PERIODEMELDING.start;
+  if (!p.til) return art === 'open' ? null : PERIODEMELDING.tilMangler;
+  if (p.til < p.fra) return PERIODEMELDING.tilForFra;
+  if (p.til < iDag) return PERIODEMELDING.tilForIDag;
+  return null;
+}
+
+/**
+ * «Avslutt det planlagte fraværet f.o.m. denne dagen» (#843): perioden slutter
+ * dagen før `dato`; på periodens første dag (eller før) slettes hele perioden
+ * fra i dag. Datoer før i dag står som historikk (§9.3). Gir delene og
+ * unntakene kommandoen sender (`serieendringFra`), og om alt fra i dag fjernes.
+ */
+export function avsluttPeriode(
+  s: Pick<Statusserie, 'deler'> & { unntak: readonly Pick<Serieunntak, 'dato' | 'art'>[] },
+  p: Pick<Fravaersperiode, 'fra'>,
+  dato: IsoDate,
+  iDag: IsoDate,
+): { deler: Seriedel[]; unntak: Pick<Serieunntak, 'dato' | 'art'>[]; slettes: boolean } {
+  const slettes = dato <= p.fra;
+  const e = serieendringFra(s, { omfang: slettes ? 'hele' : 'fremtidige', dato, iDag, handling: 'slette' });
+  return { deler: e.deler, unntak: e.unntak, slettes };
+}
+
+/** «Ferie 10.–20. des.», «Borte fra 10. des., ubestemt tid». */
+export function periodetekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, statusnavn: string, iDag: IsoDate): string {
+  return p.til ? `${statusnavn} ${datospenn(p.fra, p.til, iDag)}` : `${statusnavn} fra ${kortDato(p.fra, iDag)}, ubestemt tid`;
+}
+
+/**
+ * Det valget «Sett statusen og avslutt …» fører til, med datoene (dialogen
+ * ved en annen status i perioden).
+ */
+export function avslutningstekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, statusnavn: string, dato: IsoDate, iDag: IsoDate): string {
+  if (dato <= p.fra) return `Perioden ${periodetekst(p, statusnavn, iDag)} slettes.`;
+  return `Perioden blir ${statusnavn} ${datospenn(p.fra, addDays(dato, -1), iDag)}.`;
+}
+
+/** Om datoen er en dag perioden gjelder (innenfor delene). */
+export const iPerioden = (s: Pick<Statusserie, 'deler'>, dato: IsoDate): boolean => !!delPaa(s.deler, dato);

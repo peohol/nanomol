@@ -254,3 +254,98 @@
   display: flex;
   gap: var(--rom-2);
 }
+
+/* --- Fraværsperioder i statusboblen (#843) ---------------------------------------------------- */
+.statusvalg__hode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-2);
+  margin-block-end: var(--rom-1);
+}
+
+.statusvalg__hode .statusvalg__tittel {
+  margin: 0;
+}
+
+.statusvalg__hode .trinnbryter {
+  font-size: var(--tekst-liten);
+}
+
+.periode {
+  display: grid;
+  gap: var(--rom-2);
+  padding: var(--rom-3);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-felt);
+}
+
+.periode__oppsummering {
+  margin: 0;
+  font-weight: var(--vekt-halvfet);
+}
+
+.periode__datoer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-3);
+}
+
+.periode__ubestemt {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-block-size: 2rem;
+}
+
+.periode__ubestemt input {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  margin: 0;
+  accent-color: var(--aksent);
+}
+
+.periode__knapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-2);
+}
+
+.periode__unntak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+/* Spørsmålet ved en annen status i perioden: to store valg med det som skjer, under hverandre. */
+.periodevalg {
+  display: grid;
+  gap: var(--rom-2);
+  margin-block-start: var(--rom-3);
+}
+
+.periodevalg__valg {
+  display: grid;
+  gap: var(--rom-1);
+  padding: var(--rom-3);
+  border: var(--kant) solid var(--linje);
+  border-radius: var(--runding-felt);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.periodevalg__valg:hover {
+  background: color-mix(in oklab, var(--aksent) 8%, transparent);
+}
+
+.periodevalg__valg > span {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}

@@ -57,11 +57,18 @@ export const DEFAULT_STATUSES: StatusDefinition[] = [
   status({ id: S.homeOffice, name: 'Hjemmekontor', group: G.elsewhere, present: false, icon: 'house', tone: 'slate' }),
   status({ id: S.research, name: 'Forskning', group: G.elsewhere, present: false, icon: 'microscope', tone: 'rose' }),
   status({ id: S.teaching, name: 'Undervisning', group: G.elsewhere, present: false, icon: 'cap', tone: 'sky' }),
-  status({ id: S.away, name: 'Borte', group: G.absent, present: false, icon: 'cross', tone: 'red', dutyExemption: 'administrative', description: 'Ikke til stede, også ordinære arbeidsfrie dager ved deltid. Ingen grunn registreres. En administrator kan innvilge vaktfritak.' }),
-  status({ id: S.vacation, name: 'Ferie', group: G.absent, present: false, icon: 'sun', tone: 'gold', dutyExemption: 'always', description: 'Faktisk ferie, også ulønnet ferie. Gir vaktfritak: ingen forventede vakter disse dagene.' }),
+  status({ id: S.away, name: 'Borte', group: G.absent, present: false, icon: 'cross', tone: 'red', dutyExemption: 'administrative', period: 'open', description: 'Ikke til stede, også ordinære arbeidsfrie dager ved deltid. Ingen grunn registreres. En administrator kan innvilge vaktfritak.' }),
+  status({ id: S.vacation, name: 'Ferie', group: G.absent, present: false, icon: 'sun', tone: 'gold', dutyExemption: 'always', period: 'fixed', description: 'Faktisk ferie, også ulønnet ferie. Gir vaktfritak: ingen forventede vakter disse dagene.' }),
   status({ id: S.timeOff, name: 'Avspasering', group: G.absent, present: false, icon: 'clock', tone: 'amber' }),
-  status({ id: S.wishOff, name: 'Ønske om fri', group: G.absent, present: false, icon: 'question', tone: 'gold', wish: true, description: 'Regnes som fravær i vaktfordelingen, men vises annerledes enn registrert fravær.' }),
+  status({ id: S.wishOff, name: 'Ønske om fri', group: G.absent, present: false, icon: 'question', tone: 'gold', wish: true, period: 'fixed', description: 'Regnes som fravær i vaktfordelingen, men vises annerledes enn registrert fravær.' }),
 ];
+
+/**
+ * Er statusen fravær (visningsgruppen Fraværende)? Bare visning: hvilke
+ * statuser som får sluttdato i dag og på forsiden, «Fraværende» i måneden og
+ * «Borte hele uken» (#843). Påvirker ingen beregning.
+ */
+export const isAbsence = (def: Pick<StatusDefinition, 'group'> | undefined): boolean => def?.group === GROUP_IDS.absent;
 
 /** Mandag–fredag, ikke norske helligdager (piloten). */
 export const DEFAULT_WORK_CALENDAR: WorkCalendar = {
