@@ -10,10 +10,15 @@ import { describe, expect, it } from 'vitest'
 import { defaultRuleSet, STATUS_IDS as S } from '@delt/personal/catalog'
 import { validateRules } from '@delt/personal/commands'
 import { addDays } from '@delt/personal/dates'
-import { broDag, datospenn, flereDager, forlopRundt, fravaerendeAlle, kortDato, piller, relativDag, sluttekst } from '@delt/personal/forlop'
+import { broDag, datospenn, flereDager, forlopRundt, fravaerendeAlle, kortDato, piller, relativDag, setning, sluttekst } from '@delt/personal/forlop'
 import {
   avslutningstekst,
   avsluttPeriode,
+  blokkenPaa,
+  endrePeriodeFra,
+  gjentakelsesfeilForPeriode,
+  iPerioden,
+  kanGjentaPeriode,
   PERIODEMELDING,
   PERIODEREGEL,
   periodeart,
@@ -23,6 +28,7 @@ import {
   periodensFridager,
   periodetekst,
   somPeriode,
+  type Fravaersperiode,
 } from '@delt/personal/fravaersperioder'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
 import type { Seriedel } from '@delt/personal/statusserier'
@@ -153,10 +159,12 @@ describe('periodene', () => {
   it('#849: en periode med en status som gjelder arbeidsdager, hopper over helgen og helligdagene; fravær hopper ikke over noe', () => {
     const person = { id: 'p1', name: 'Person p1', categoryId: 'lis', qualifications: [], active: true }
     // Fra torsdag 31. des. til onsdag 6. jan.: nyttårsdagen, helgen.
-    const p = { status: S.training, fra: '2026-12-31', til: '2027-01-06' }
-    expect(periodensFridager(p, person, () => rules, '2027-12-31')).toEqual(['2027-01-01', '2027-01-02', '2027-01-03'])
-    expect(periodensFridager(p, person, () => rules, '2027-01-01')).toEqual(['2027-01-01'])
-    expect(periodensFridager({ ...p, status: S.vacation }, person, () => rules, '2027-12-31')).toEqual([])
+    const p: Fravaersperiode = { status: S.training, fra: '2026-12-31', til: '2027-01-06' }
+    const fridager = (x: Fravaersperiode, fra: IsoDate, til: IsoDate) => periodensFridager(periodedeler(x), person, () => rules, fra, til)
+    expect(fridager(p, '2026-12-09', '2027-12-31')).toEqual(['2027-01-01', '2027-01-02', '2027-01-03'])
+    expect(fridager(p, '2026-12-09', '2027-01-01')).toEqual(['2027-01-01'])
+    expect(fridager(p, '2027-01-02', '2027-12-31')).toEqual(['2027-01-02', '2027-01-03'])
+    expect(fridager({ ...p, status: S.vacation }, '2026-12-09', '2027-12-31')).toEqual([])
   })
 
   it('en serie er en periode når hver del er daglig med det samme innholdet og uten hull', () => {
@@ -198,6 +206,65 @@ describe('periodene', () => {
     expect(avslutningstekst({ fra: '2026-12-10', til: '2026-12-20' }, 'Ferie', '2026-12-15', I_DAG)).toBe('Perioden blir Ferie 10.–14. des.')
     expect(avslutningstekst({ fra: '2026-12-10', til: '2026-12-20' }, 'Ferie', '2026-12-10', I_DAG)).toBe('Perioden Ferie 10.–20. des. slettes.')
     expect(periodetekst({ fra: '2026-12-10' }, 'Borte', I_DAG)).toBe('Borte fra 10. des., ubestemt tid')
+  })
+})
+
+describe('perioder som gjentas (#849, §14.5)', () => {
+  // Ferie mandag–fredag annenhver uke fra 14. des. til og med 26. feb.
+  const p: Fravaersperiode = { status: S.vacation, fra: '2026-12-14', til: '2026-12-18', gjentas: { uker: 2, til: '2027-02-26' } }
+  const regel = { frekvens: 'uke' as const, intervall: 2, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' as const } }
+  const deler = periodedeler(p)
+
+  it('lagres som en ukentlig gjentakelse med blokkens ukedager og slutten i delen, og leses tilbake', () => {
+    expect(deler).toEqual([{ fra: '2026-12-14', anker: '2026-12-14', til: '2027-02-26', status: S.vacation, regel }])
+    expect(somPeriode({ deler }, rules)).toEqual(p)
+    // Den samme gjentakelsen laget med «Gjenta» er også en periode som gjentas; uten slutt bare for Borte.
+    expect(somPeriode({ deler: [{ ...deler[0]!, til: undefined }] }, rules)).toBeNull()
+    expect(somPeriode({ deler: [{ ...deler[0]!, status: S.away, til: undefined }] }, rules)).toEqual({ status: S.away, fra: '2026-12-14', til: '2026-12-18', gjentas: { uker: 2 } })
+    // Ukedager med hull, eller et fast antall: en vanlig gjentakelse.
+    expect(somPeriode({ deler: [{ ...deler[0]!, regel: { ...regel, ukedager: [1, 3] } }] }, rules)).toBeNull()
+    expect(somPeriode({ deler: [{ ...deler[0]!, regel: { ...regel, slutt: { type: 'antall', antall: 4 } } }] }, rules)).toBeNull()
+  })
+
+  it('blokken dagen er i, og dagene i perioden er bare forekomstene', () => {
+    expect(blokkenPaa(p, '2026-12-30')).toEqual({ fra: '2026-12-28', til: '2027-01-01' })
+    expect(['2026-12-14', '2026-12-18', '2026-12-19', '2026-12-21', '2026-12-28', '2027-03-01'].map((d) => iPerioden({ deler }, d))).toEqual([true, true, false, false, true, false])
+  })
+
+  it('kan bare gjentas innenfor én uke, med 1–12 uker imellom, og slutten etter den første blokken', () => {
+    expect([kanGjentaPeriode(p), kanGjentaPeriode({ fra: '2026-12-18', til: '2026-12-21' }), kanGjentaPeriode({ fra: '2026-12-14' })]).toEqual([true, false, false])
+    expect(gjentakelsesfeilForPeriode('fixed', { fra: '2026-12-18', til: '2026-12-21' }, { uker: 2 })).toBe(PERIODEMELDING.blokk)
+    expect(gjentakelsesfeilForPeriode('fixed', p, { uker: 13, til: '2027-01-01' })).toBe(PERIODEMELDING.uker)
+    expect(gjentakelsesfeilForPeriode('fixed', p, { uker: 2 })).toBe(PERIODEMELDING.gjentasTil)
+    expect(gjentakelsesfeilForPeriode('open', p, { uker: 2 })).toBeNull()
+    expect(gjentakelsesfeilForPeriode('fixed', p, { uker: 2, til: '2026-12-16' })).toBe(PERIODEMELDING.gjentasForTil)
+    expect(gjentakelsesfeilForPeriode('fixed', p, p.gjentas!)).toBeNull()
+  })
+
+  it('tekstene sier dagene, takten og slutten', () => {
+    expect(periodetekst(p, 'Ferie', I_DAG)).toBe(`Ferie mandag–fredag hver 2. uke fra ${kortDato('2026-12-14', I_DAG)}, t.o.m. ${kortDato('2027-02-26', I_DAG)}`)
+    expect(periodetekst({ ...p, til: p.fra, gjentas: { uker: 1 } }, 'Borte', I_DAG)).toBe(`Borte mandag hver uke fra ${kortDato('2026-12-14', I_DAG)}, ubestemt tid`)
+    expect(avslutningstekst(p, 'Ferie', '2026-12-28', I_DAG)).toBe(setning(`Ferie gjentas ikke lenger f.o.m. ${kortDato('2026-12-28', I_DAG)}`))
+  })
+
+  it('en endring gjelder fra blokken og fremover; det før står', () => {
+    // Hver 3. uke, tirsdag–torsdag, fra blokken 28. des.
+    const ny = endrePeriodeFra(deler, '2026-12-29', { ...p, fra: '2026-12-29', til: '2026-12-31', gjentas: { uker: 3, til: '2027-03-31' } })
+    expect(ny).toEqual([
+      { ...deler[0]!, til: '2026-12-28' },
+      { fra: '2026-12-29', anker: '2026-12-29', til: '2027-03-31', status: S.vacation, regel: { ...regel, intervall: 3, ukedager: [2, 3, 4] } },
+    ])
+    // Bare slutten endret: den samme takten og det samme ankeret.
+    expect(endrePeriodeFra(deler, '2026-12-28', { ...p, gjentas: { uker: 2, til: '2027-01-31' } })).toEqual([
+      { ...deler[0]!, til: '2026-12-27' },
+      { ...deler[0]!, fra: '2026-12-28', til: '2027-01-31' },
+    ])
+  })
+
+  it('avsluttes fra en blokk, og slettes fra den første som kommer', () => {
+    const s = { deler, unntak: [] }
+    expect(avsluttPeriode(s, p, '2026-12-28', I_DAG)).toEqual({ deler: [{ ...deler[0]!, til: '2026-12-27' }], unntak: [], slettes: false })
+    expect(avsluttPeriode(s, p, '2026-12-14', I_DAG).slettes).toBe(true)
   })
 })
 

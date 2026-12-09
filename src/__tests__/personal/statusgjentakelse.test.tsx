@@ -19,7 +19,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { PERIODEREGEL } from '@delt/personal/fravaersperioder'
+import { PERIODEMELDING, PERIODEREGEL } from '@delt/personal/fravaersperioder'
 import type { Seriedel, Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState } from '@delt/personal/types'
 import { INGEN_RETTIGHETER, RettigheterKilde, type Rettigheter } from '../../auth/rettigheter'
@@ -764,6 +764,55 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     await screen.findByRole('slider', { name: 'Varighet' })
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByText(/Unntak fra perioden/)).toBeNull()
+  })
+
+  it('A-PER-04 (#849): en ny periode kan gjentas hver N. uke, til og med en dato, innenfor én uke', async () => {
+    vis(med())
+    fireEvent.change(modus(), { target: { value: '1' } })
+    await userEvent.click(screen.getByRole('button', { name: /^Ferie/ }))
+    const gjentakelse = () => within(screen.getByRole('group', { name: 'Gjentakelse' }))
+    await userEvent.click(gjentakelse().getByLabelText('Gjenta perioden'))
+    // Tirsdag til tirsdag uka etter er ikke innenfor én uke.
+    fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 7) } })
+    expect(screen.getByRole('alert').textContent).toBe(PERIODEMELDING.blokk)
+    fireEvent.change(datofelt('Til og med')!, { target: { value: addDays(TUE, 3) } })
+    await userEvent.selectOptions(gjentakelse().getByLabelText('Gjentas'), 'Hver 2. uke')
+    expect(screen.getByRole('button', { name: 'Lagre periode' })).toHaveProperty('disabled', true)
+    fireEvent.change(gjentakelse().getByLabelText('Gjentas til og med'), { target: { value: addDays(TUE, 31) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.lagre).toHaveBeenCalledWith(
+      FAGMILJO,
+      'f1',
+      [{ fra: TUE, anker: TUE, til: addDays(TUE, 31), status: S.vacation, regel: { frekvens: 'uke', intervall: 2, ukedager: [2, 3, 4, 5], slutt: { type: 'aldri' } } }],
+      undefined,
+      [],
+    )
+  })
+
+  it('A-PER-04 (#849): en dag i en periode som gjentas viser blokken; «Fjern bare denne perioden» og en endring fremover', async () => {
+    const regel: Gjentakelse = { frekvens: 'uke', intervall: 2, ukedager: [2, 3, 4, 5], slutt: { type: 'aldri' } }
+    const serie = (): Statusserie => ({ id: 's1', medarbeider: 'f1', revisjon: 9, deler: [{ fra: TUE, anker: TUE, til: addDays(TUE, 45), status: S.vacation, regel }], unntak: [] })
+    const blokk = addDays(TUE, 14)
+    api.serier = [serie()]
+    vis(med({ personId: 'f1', date: addDays(blokk, 1), statusId: S.vacation, series: 's1' }), { dag: addDays(blokk, 1) })
+    const fjern = await screen.findByRole('button', { name: 'Fjern bare denne perioden' })
+    expect([datofelt('Fra')!.value, datofelt('Til og med')!.value]).toEqual([blokk, addDays(blokk, 3)])
+    expect(screen.getByText(/Ferie tirsdag–fredag hver 2\. uke fra .*, t\.o\.m\. /)).toBeTruthy()
+    await userEvent.click(fjern)
+    const [, , deler, , , unntak] = api.endre.mock.calls.at(-1)!
+    expect([deler, unntak]).toEqual([serie().deler, [0, 1, 2, 3].map((i) => ({ dato: addDays(blokk, i), art: 'slettet' }))])
+    cleanup()
+
+    // Hver 3. uke fra blokken: det før står.
+    api.serier = [serie()]
+    vis(med({ personId: 'f1', date: blokk, statusId: S.vacation, series: 's1' }), { dag: blokk })
+    await screen.findByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' })
+    await userEvent.selectOptions(within(screen.getByRole('group', { name: 'Gjentakelse' })).getByLabelText('Gjentas'), 'Hver 3. uke')
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.endre.mock.calls.at(-1)![2]).toEqual([
+      { ...serie().deler[0], til: addDays(blokk, -1) },
+      { fra: blokk, anker: blokk, til: addDays(TUE, 45), status: S.vacation, regel: { ...regel, intervall: 3 } },
+    ])
   })
 
   it('A-PER-01: en vakt på en dag i perioden erstattes ikke av «Fjern unntak»; linjen sier hvorfor', async () => {

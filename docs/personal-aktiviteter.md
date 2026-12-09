@@ -1439,13 +1439,29 @@ med.
   pille ikke dras, men andre statuser kan slippes på dem (som før: bytt
   eller erstatt, og dagen blir et unntak). Prøvd i nettleserkontrollen
   (P13).
-- **Perioder som gjentas** (f.eks. mandag–fredag annenhver uke) lagres i dag
-  som en vanlig gjentakelse («Gjenta» → «Tilpasset …»: hver 2. uke,
-  mandag–fredag), og hver blokk vises som sin egen pille med slutten på
-  fredagen. Omgjøringen rører dem ikke.
+- **Perioder som gjentas** (#851, Peder 9.12: «Implementer forslaget
+  ditt»). I «Periode» har en ny periode valget «Gjenta perioden»: «Hver
+  uke» til «Hver 12. uke», og «Gjentas til og med» en dato, eller «Gjentas
+  på ubestemt tid» for en status som kan gjelde på ubestemt tid (Borte).
+  Perioden (en blokk) må ligge innenfor én uke, mandag–søndag. Den lagres
+  som en ukentlig gjentakelse med blokkens ukedager og slutten i delens
+  `til` (ingen ny datamodell); den samme gjentakelsen laget med «Gjenta»
+  er også en periode som gjentas. Hver uke alle arbeidsdagene, der
+  periodene går over fridagene, er én sammenhengende periode og lagres
+  slik. Omgjøringen rører ikke en periode som gjentas.
+- På en dag i en periode som gjentas står oppsummeringen («Ferie
+  mandag–fredag hver 2. uke fra 14. des., t.o.m. 26. feb.»), og Fra og
+  Til gjelder blokken dagen er i. En endring av blokken, takten eller
+  slutten gjelder den og de som kommer etter (det før står).
+  «Fjern bare denne perioden» gjør dagene i blokken fra i dag til unntak,
+  og «Avslutt gjentakelsen f.o.m. denne perioden» stopper den før blokken
+  (fra den første blokken som kommer: hele gjentakelsen slettes). En annen
+  status på en dag spør som i en periode («… gjentas ikke lenger f.o.m.
+  …»). Hver blokk er sin egen pille med «t.o.m.» når slutten ikke synes.
 
 | ID | Fasit / krav |
 | --- | --- |
 | A-PER-01 | Periode med Fra/Til og «Ubestemt tid», bare for statuser som kan være en periode (også Opplæring og Forskning, med bryteren ved «Til stede» og tekstene om «perioden», #849); en dag i perioden med datoene, «Til stede» og dialogen, unntak og «Fjern unntak», avslutningen (hele perioden på første dag), og «Hver dag» som blir en periode med beskjed. Prøvd i `fravaersperioder.test.ts` og `statusgjentakelse.test.tsx`. |
 | A-PER-02 | Omgjøringen: over helgen bare med `periodsBridgeDaysOff`, aldri ulik merknad eller ulikt klokkeslett, serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `fravaersperioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
 | A-PER-03 | «t.o.m.»/«inntil videre» i dagen og de relative datoene på forsiden, én jevn pille uten skillelinjer med slutten til høyre for pilspissen og bare når den ikke synes, «Borte hele uken» i uka, ikoner med antall i måneden. Prøvd i `fravaersperioder.test.ts`, `kalendervisning.test.tsx` og nettleserkontrollen (P2, P8, P10, P12; skjermbilder). |
+| A-PER-04 | En periode som gjentas (#851): ny med «Gjenta perioden», hver N. uke og slutten, bare innenfor én uke; lest tilbake fra serien, blokken dagen er i, endring fremover, «Fjern bare denne perioden» og avslutningen. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (P14). |

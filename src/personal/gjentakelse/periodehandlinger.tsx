@@ -12,9 +12,9 @@
  * fjerner fraværet den dagen (bare dagen, eller resten av perioden).
  */
 import { useId, type ReactNode } from 'react'
-import { addDays } from '@delt/personal/dates'
-import { kortDato, setning } from '@delt/personal/forlop'
-import { avslutningstekst, avsluttPeriode, periodedeler, periodensFridager, periodeord, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
+import { addDays, diffDays } from '@delt/personal/dates'
+import { datospenn, kortDato, setning } from '@delt/personal/forlop'
+import { avslutningstekst, avsluttPeriode, endrePeriodeFra, iPerioden, periodedeler, periodensFridager, periodeord, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
 import { rulesForDate } from '@delt/personal/rules'
 import { delPaa, SERIEHORISONT_DAGER, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
@@ -44,17 +44,22 @@ export interface Periodeforesporsel extends Periodegrunnlag {
 }
 
 export interface Periodehandlinger {
-  /** Lagrer en ny periode (`serie: null`) eller en endret. */
-  lagre: (a: { medarbeider: string; serie: Statusserie | null; periode: Fravaersperiode; navn: string; kilde?: Seriekilde }) => Promise<Serieutfall>
+  /**
+   * Lagrer en ny periode (`serie: null`) eller en endret. En periode som
+   * gjentas, endres fra `fra` (blokken som er åpnet), og det før står (#849).
+   */
+  lagre: (a: { medarbeider: string; serie: Statusserie | null; periode: Fravaersperiode; navn: string; kilde?: Seriekilde; fra?: IsoDate }) => Promise<Serieutfall>
   /** «Avslutt det planlagte fraværet f.o.m. denne dagen»; på første dag slettes perioden. */
   avslutt: (g: Periodegrunnlag, dato: IsoDate) => Promise<Serieutfall>
+  /** Bare denne blokken i en periode som gjentas (#849): dagene fra i dag blir unntak, resten står. */
+  fjernBlokk: (g: Periodegrunnlag, blokk: { fra: IsoDate; til: IsoDate }) => Promise<Serieutfall>
   /** En annen status eller «Til stede» i perioden: spør først. */
   velg: (f: Periodeforesporsel) => void
   /** Gir dagen periodens status igjen og knytter den til perioden. Gir årsaken når det ikke går. */
   fjernUnntak: (g: Periodegrunnlag, medarbeider: string, dato: IsoDate) => string | null
 }
 
-const sluttTekst = (dato: IsoDate, iDag: IsoDate) => setning(`Fraværet er avsluttet f.o.m. ${kortDato(dato, iDag)}`)
+const sluttTekst = (p: Fravaersperiode, dato: IsoDate, iDag: IsoDate) => setning(`${p.gjentas ? 'Gjentakelsen' : 'Fraværet'} er avsluttet f.o.m. ${kortDato(dato, iDag)}`)
 
 export function usePeriodehandlinger(
   op: ReturnType<typeof useSerieoperasjon>,
@@ -64,10 +69,10 @@ export function usePeriodehandlinger(
   const { fagmiljo, today } = k
   const [ventende, settVentende] = useBevart<(Periodeforesporsel & { nr: number }) | null>(`periodevalg/${fagmiljo}`, null)
 
-  const lagre: Periodehandlinger['lagre'] = ({ medarbeider, serie, periode, navn, kilde }) => {
-    const deler = periodedeler(periode)
+  const lagre: Periodehandlinger['lagre'] = ({ medarbeider, serie, periode, navn, kilde, fra }) => {
+    const deler = serie && periode.gjentas && fra ? endrePeriodeFra(serie.deler, fra, periode) : periodedeler(periode)
     const person = k.state.people.find((p) => p.id === medarbeider)
-    const fridager = periodensFridager(periode, person, (d) => rulesForDate(k.state, d, today), addDays(today, SERIEHORISONT_DAGER))
+    const fridager = periodensFridager(deler, person, (d) => rulesForDate(k.state, d, today), today, addDays(today, SERIEHORISONT_DAGER))
     return op.utfor({
       label: serie ? `${navn}: perioden endret` : `${navn}: periode lagt inn`,
       ferdig: `${periodetekst(periode, navn, today)} er lagret.`,
@@ -85,11 +90,25 @@ export function usePeriodehandlinger(
     const a = avsluttPeriode(serie, periode, dato, today)
     return op.utfor({
       label: a.slettes ? `${navn}: perioden slettet` : `${navn}: perioden avsluttet`,
-      ferdig: a.slettes ? `${periodetekst(periode, navn, today)} er slettet.` : sluttTekst(dato, today),
+      ferdig: a.slettes ? `${periodetekst(periode, navn, today)} er slettet.` : sluttTekst(periode, dato, today),
       serie,
       medarbeider: serie.medarbeider,
       deler: a.deler,
       unntak: a.unntak,
+    })
+  }
+
+  const fjernBlokk: Periodehandlinger['fjernBlokk'] = ({ serie, navn }, blokk) => {
+    const fra = blokk.fra > today ? blokk.fra : today
+    const dager = Array.from({ length: Math.max(0, diffDays(fra, blokk.til) + 1) }, (_, i) => addDays(fra, i)).filter((d) => iPerioden(serie, d))
+    const unntak = [...unntaksvalg(serie).filter((u) => !dager.includes(u.dato)), ...dager.map((dato) => ({ dato, art: 'slettet' as const }))]
+    return op.utfor({
+      label: `${navn}: perioden ${datospenn(blokk.fra, blokk.til, today)} fjernet`,
+      ferdig: setning(`${navn} ${datospenn(blokk.fra, blokk.til, today)} er fjernet. Resten av gjentakelsen står`),
+      serie,
+      medarbeider: serie.medarbeider,
+      deler: serie.deler,
+      unntak,
     })
   }
 
@@ -123,6 +142,7 @@ export function usePeriodehandlinger(
   return {
     lagre,
     avslutt,
+    fjernBlokk,
     velg: (f) => settVentende({ ...f, nr: Date.now() }),
     fjernUnntak,
     vindu: ventende ? <Periodevalg f={ventende} iDag={today} onLukk={() => settVentende(null)} onVelg={(avslutter) => utfor(ventende, avslutter)} /> : null,
