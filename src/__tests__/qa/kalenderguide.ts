@@ -298,7 +298,7 @@ async function main(): Promise<void> {
       await celle(onsdag).click()
       await boble().getByRole('button', { name: 'Merknad' }).click()
       await boble().getByRole('textbox').first().fill('Tilgjengelig på Teams')
-      await bilde(side, 'status-2-merknad', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Merknad' })] })
+      await bilde(side, 'status-2-merknad', { utsnitt: [boble(), celle(onsdag)], ring: [boble().getByRole('button', { name: 'Merknad' }), boble().getByRole('switch', { name: 'Hele dagen' })] })
       await lukk()
       await rolig()
     })
