@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T06:30:10.971Z",
+  "oppdatert_kl": "2026-12-09T06:31:11.681Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "teller": 131,
   "stoffer": {
@@ -5301,7 +5301,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-09T06:30:10.971Z",
+          "kl": "2026-12-09T06:31:11.681Z",
           "kilde": "system"
         }
       ],
@@ -10828,24 +10828,25 @@
     },
     "kurateringsko/okt/20261209-063000": {
       "ider": [
+        "reserver-1",
         "tilbakestill-1"
       ],
       "siste": {
-        "id": "tilbakestill-1",
-        "sha256": "433d01024ee2413b9baf0db769f656d30c696f8ce25042f2c2ea28efd34c4ff3",
+        "id": "reserver-1",
+        "sha256": "af27edc0b908169e8265ded81eb60d97e718484cf824032f3a43956d387693fd",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "tilbakestill-1",
-          "foresporsel_sha256": "433d01024ee2413b9baf0db769f656d30c696f8ce25042f2c2ea28efd34c4ff3",
-          "handling": "tilbakestill",
-          "utfall": "ok",
-          "melding": "metamfetamin er tilbakestilt.",
-          "behandlet_kl": "2026-12-09T06:30:10.971Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48244187743"
+          "foresporsel_id": "reserver-1",
+          "foresporsel_sha256": "af27edc0b908169e8265ded81eb60d97e718484cf824032f3a43956d387693fd",
+          "handling": "reserver",
+          "utfall": "avvist",
+          "melding": "metamfetamin kan ikke reserveres nå: blokkert.",
+          "behandlet_kl": "2026-12-09T06:31:11.681Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48244336058"
         }
       },
       "besvart_commit": null,
-      "sist_brukt_kl": "2026-12-09T06:30:10.971Z"
+      "sist_brukt_kl": "2026-12-09T06:31:11.681Z"
     }
   }
 }
