@@ -1,5 +1,6 @@
-import { addDays, startOfWeek, weekdayIndex } from './dates.ts';
-import type { IsoDate } from './types.ts';
+import { workCalendarOf } from './catalog.ts';
+import { addDays, holidayName, startOfWeek, weekdayIndex } from './dates.ts';
+import type { IsoDate, RuleSet } from './types.ts';
 
 /**
  * Sammenhengende statuser (#843, docs/personal-design.md §2 «Sammenhengende
@@ -34,6 +35,21 @@ export interface Kjent {
   status: (dato: IsoDate) => string | undefined;
   fra: IsoDate;
   til: IsoDate;
+  /** En dag uten arbeid som forløpene går over når den er tom (`broDag`, #849). */
+  bro?: (dato: IsoDate) => boolean;
+}
+
+/**
+ * En dag uten arbeid (helg, helligdag) som forløpene og pillene går over når
+ * medarbeideren ikke har noe registrert den dagen, der periodene går over
+ * fridagene (`periodsBridgeDaysOff`, #849): to uker med Opplæring, som bare
+ * gjelder arbeidsdager, er ett forløp også over helgen imellom. Som
+ * `personal.dagtype` og omgjøringen i databasen.
+ */
+export function broDag(rules: RuleSet, dato: IsoDate): boolean {
+  if (!rules.periodsBridgeDaysOff) return false;
+  const k = workCalendarOf(rules);
+  return !k.weekdays[weekdayIndex(dato)] || (!k.holidays && !!holidayName(dato, k.holidayCalendar ?? 'no'));
 }
 
 /**
@@ -45,19 +61,31 @@ export interface Kjent {
 export function forlopRundt(k: Kjent, dato: IsoDate, kjente: readonly Omit<Forlop, 'medarbeider'>[] = []): Omit<Forlop, 'medarbeider'> | undefined {
   const status = k.status(dato);
   if (!status) return undefined;
+  // Neste dag med statusen i retningen, over tomme brodager; `undefined` ved kanten eller et brudd.
+  const tom = (d: IsoDate) => !k.status(d) && !!k.bro?.(d);
+  const neste = (d: IsoDate, steg: 1 | -1): IsoDate | undefined => {
+    let x = addDays(d, steg);
+    while ((steg > 0 ? x <= k.til : x >= k.fra) && tom(x)) x = addDays(x, steg);
+    return (steg > 0 ? x <= k.til : x >= k.fra) && k.status(x) === status ? x : undefined;
+  };
+  // Bare tomme brodager mellom dagen og kanten: forløpet kan fortsette utenfor.
+  const tilKanten = (d: IsoDate, steg: 1 | -1): boolean => {
+    for (let x = addDays(d, steg); steg > 0 ? x <= k.til : x >= k.fra; x = addDays(x, steg)) if (!tom(x)) return false;
+    return true;
+  };
   let fra = dato;
   let til = dato;
-  while (til < k.til && k.status(addDays(til, 1)) === status) til = addDays(til, 1);
-  while (fra > k.fra && k.status(addDays(fra, -1)) === status) fra = addDays(fra, -1);
+  for (let x = neste(til, 1); x; x = neste(til, 1)) til = x;
+  for (let x = neste(fra, -1); x; x = neste(fra, -1)) fra = x;
   let apen = false;
-  if (til >= k.til) {
+  if (tilKanten(til, 1)) {
     const videre = kjente.find((f) => f.status === status && f.fra <= til && f.til >= til);
     if (videre) {
       til = videre.til;
       apen = !!videre.apen;
     }
   }
-  if (fra <= k.fra) {
+  if (tilKanten(fra, -1)) {
     const for_ = kjente.find((f) => f.status === status && f.fra <= fra && f.til >= fra);
     if (for_ && for_.fra < fra) fra = for_.fra;
   }
@@ -78,17 +106,25 @@ export interface Pillespenn {
 /**
  * Pillene i en rad (uka eller året): tilstøtende celler der `nokkel` gir den
  * samme verdien (serien og statusen), minst to. En celle uten nøkkel (ingen
- * serie, et unntak, kladd) bryter. Cellene er de som vises, så en skjult helg
+ * serie, et unntak, kladd) bryter, unntatt en tom brodag (`bro`, #849) mellom
+ * to celler med den samme nøkkelen. Cellene er de som vises, så en skjult helg
  * mellom to dager i den samme serien bryter ikke.
  */
-export function piller<T>(celler: readonly T[], nokkel: (x: T) => string | undefined): Pillespenn[] {
+export function piller<T>(celler: readonly T[], nokkel: (x: T) => string | undefined, bro?: (x: T) => boolean): Pillespenn[] {
   const ut: Pillespenn[] = [];
-  let start = 0;
-  for (let i = 1; i <= celler.length; i++) {
-    const forrige = nokkel(celler[i - 1]!);
-    if (i < celler.length && forrige !== undefined && nokkel(celler[i]!) === forrige) continue;
-    if (forrige !== undefined && i - start > 1) ut.push({ start, lengde: i - start });
-    start = i;
+  for (let i = 0; i < celler.length; ) {
+    const n = nokkel(celler[i]!);
+    if (n === undefined) {
+      i++;
+      continue;
+    }
+    let slutt = i;
+    for (let j = i + 1; j < celler.length; j++) {
+      if (nokkel(celler[j]!) === n) slutt = j;
+      else if (!bro?.(celler[j]!)) break;
+    }
+    if (slutt > i) ut.push({ start: i, lengde: slutt - i + 1 });
+    i = slutt + 1;
   }
   return ut;
 }

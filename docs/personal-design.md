@@ -86,9 +86,11 @@ føres inn her.
   regnet ett sted (`forlop.ts`). Dagen sier «Borte t.o.m. 14. des.» og
   «Borte inntil videre», forsiden relativt («t.o.m. i morgen», «t.o.m.
   tirsdag neste uke»). I uke og år er dager etter hverandre i samme periode
-  eller gjentakelse én pille med ikon, navn og pil, og «T.o.m. …» der den
-  fortsetter utenfor det som vises; hver dag kan fortsatt åpnes for seg.
-  «Ønske om fri» er stiplet overalt.
+  eller gjentakelse én jevn pille over cellene, uten skillelinjer imellom
+  (#849), med ikon, navn og pil, og «T.o.m. …» rett til høyre for
+  pilspissen der slutten ikke synes og det er plass; aldri oppå navnet eller
+  pilen. Pilen fyller bare den synlige delen. Hver dag kan fortsatt åpnes
+  for seg. «Ønske om fri» er stiplet overalt.
 - Alle flater fungerer på PC og mobil, i lyst og mørkt tema, med tastatur
   og berøring; ingen dekorative statusanimasjoner; presisjonsmarkøren ved flytting beholdes.
 
@@ -377,10 +379,11 @@ føres inn her.
   hvilken dag cellen gjelder. Bare fram til cellen, ikke hele raden eller
   kolonnen, og ikke cellen selv. Tonen ligger over i dag, uka, helgen,
   skraveringen og utvalget, så de fortsatt synes.
-- Pillene (#843) tilpasser seg bredden: en kort pille viser bare farge og
-  ikon, en lengre også navnet og pilen. Går en pille forbi høyre kant av det
-  synlige, står sluttdatoen ved kanten. Prikken for merknad, klokkeslett og
-  lås står som før.
+- Pillene (#843, #849) tilpasser seg bredden: en kort pille viser bare farge
+  og ikon, en lengre også navnet og pilen, og slutten rett til høyre for
+  pilspissen når pillen går forbi den synlige kanten og det er plass.
+  Innholdet står i den synlige delen av pillen (også når den begynner under
+  navnekolonnen). Prikken for merknad, klokkeslett og lås står som før.
 - Fast navnekolonne har jevn liten padding og er bare så bred som
   nødvendig, med et lite profilbilde (initialene uten bilde) ved navnet
   (Peder 4.12.2026, #701 §10.4). Korte navn etter §2. Fullt

@@ -316,9 +316,9 @@ export function validateRules(rules: RuleSet): string[] {
     if (s.dutyExemption !== undefined && !EXEMPTIONS.has(s.dutyExemption)) errors.push(`«${s.name}» har ukjent vaktfritak.`);
     // En vakt kan aldri samtidig være vaktfritak.
     if (s.dutyExemption && (s.uniquePerDay || rules.staffing.some((r) => r.statusId === s.id))) errors.push(`«${s.name}» bemannes og kan ikke gi vaktfritak.`);
-    // En fraværsperiode er en gjentakende status (#843): bare fravær som kan gjentas.
+    // En periode er en gjentakende status (#843, #849): bare statuser som kan gjentas, også tilstedeværelse som Opplæring.
     if (s.period !== undefined && !PERIODS.has(s.period)) errors.push(`«${s.name}» har ukjent periodevalg.`);
-    if (s.period && (s.present || s.uniquePerDay || s.highlighted || rules.staffing.some((r) => r.statusId === s.id))) errors.push(`«${s.name}» kan ikke registreres som periode: bare fravær som kan gjentas.`);
+    if (s.period && (s.uniquePerDay || s.highlighted || rules.staffing.some((r) => r.statusId === s.id))) errors.push(`«${s.name}» kan ikke registreres som periode: bare statuser som kan gjentas.`);
   }
   for (const s of rules.staffing) {
     const def = rules.statuses.find((x) => x.id === s.statusId);

@@ -1,0 +1,20 @@
+{
+  "id": "20261209-184627-f22084",
+  "semver": "minor",
+  "opprettet": "2026-12-09T18:46:27Z",
+  "sammendrag": "Periodene vises som én jevn stripe, går over helgene også bakover i tid, og Opplæring og Forskning kan legges inn som perioder",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "En periode i uke og år er én jevn stripe uten streker mellom dagene. «T.o.m.»-datoen står til høyre for pilen, aldri oppå navnet eller pilen, og bare når slutten ikke synes og det er plass.",
+    "Pilen fyller bare den delen av stripen du ser, også når du ruller sidelengs.",
+    "Like statuser på rad før i dag er slått sammen til perioder på samme måte som fremover, med helgene i OUS Klinisk farmakologi.",
+    "Opplæring og Forskning kan legges inn som perioder med fra- og til-dato. Bryteren «Denne dagen | Periode» står da ved «Til stede». En periode med Opplæring går over helgen uten at helgen får statusen."
+  ]
+}

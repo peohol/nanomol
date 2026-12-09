@@ -36,6 +36,34 @@ type Rad = Oppforing & { serie?: string }
 
 const BLOKK = /do \$fravaersperioder\$[\s\S]*?\$fravaersperioder\$;/.exec(migrasjon('personal_fravaersperioder'))![0]
 const kjorBlokken = () => p.somServer((tx) => tx.exec(BLOKK))
+const BLOKK_849 = /do \$periodestatuser\$[\s\S]*?\$periodestatuser\$;/.exec(migrasjon('personal_periodestatuser'))![0]
+/** Enkeltregistreringer rett i databasen (som historikk fra før i dag), med oppsettversjonen som gjaldt datoen. */
+const historikk = (medarbeider: string, datoer: readonly string[], status: string) =>
+  p.somServer(async (tx) => {
+    for (const d of datoer)
+      await tx.query(
+        `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, laast, regelversjon)
+         values ($1, $2, $3, $4, false, (personal.oppsett_for($1, $3::date)).versjon)`,
+        [p.S, medarbeider, d, status],
+      )
+  })
+/** Seriene til medarbeideren rett fra databasen (lesingen viser bare dem som ikke er forbi): id, revisjon og delene som `fra..til|status|frekvens`. */
+const alleSerier = async (medarbeider: string) =>
+  (
+    await p.somServer((tx) =>
+      tx.query<{ id: string; revisjon: number; deler: string }>(
+        `select x.id, personal.serierevisjon(x.id) as revisjon, string_agg(d.fra || '..' || coalesce(d.til::text, '') || '|' || d.status_id || '|' || (d.regel ->> 'frekvens'), ',' order by d.fra) as deler
+         from personal.statusserier x join personal.statusseriedeler d on d.serie_id = x.id where x.medarbeider_id = $1 group by x.id`,
+        [medarbeider],
+      ),
+    )
+  ).rows
+/** Medarbeideren har vært med lenge (en eldre tilstand), så datoer før i dag angår dem. */
+const medLenge = (medarbeider: string) =>
+  p.somServer(async (tx) => {
+    await tx.query('set local session_replication_role = replica')
+    await tx.query('update personal.medarbeiderperioder set fra = fra - 200 where medarbeider_id = $1', [medarbeider])
+  })
 const gjorOm = async () => (await p.somServer((tx) => tx.query<{ n: number }>('select personal.gjor_om_til_perioder($1) as n', [p.S]))).rows[0]!.n
 const sett = (medarbeider: string, dato: string, status: string | null, ekstra: object = {}) =>
   p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify([{ medarbeider, dato, revisjon: null, status, ...ekstra }])])
@@ -110,13 +138,23 @@ describe('oppsettet', () => {
     expect((await grunnlag(p, 'arkitektB')).regelsett.length).toBe(for_ + 1)
   })
 
+  it('#849: gir også Opplæring og Forskning perioder med til-dato, én gang', async () => {
+    const for_ = (await grunnlag(p, 'arkitektB')).regelsett.length
+    await p.somServer((tx) => tx.exec(BLOKK_849))
+    const r = await oppsett()
+    expect([S_ID.training, S_ID.research].map((x) => r.statuses.find((s) => s.id === x)!.period)).toEqual(['fixed', 'fixed'])
+    expect(r.statuses.find((s) => s.id === S_ID.away)!.period).toBe('open')
+    await p.somServer((tx) => tx.exec(BLOKK_849))
+    expect((await grunnlag(p, 'arkitektB')).regelsett.length).toBe(for_ + 1)
+  })
+
   it('avviser en periode for en vakt og et ukjent valg, som domenet', async () => {
     const { version: _v, effectiveFrom: _e, ...r } = await oppsett()
     const feil = async (endre: (s: RuleSet['statuses'][number]) => object) => {
       const regler = { ...r, statuses: r.statuses.map(endre) }
       return (await p.db.query<{ f: string[] }>('select personal.oppsettfeil($1) as f', [JSON.stringify(regler)])).rows[0]!.f
     }
-    expect(await feil((s) => (s.id === S_ID.duty1 ? { ...s, period: 'fixed' } : s))).toContain('«Vakt 1» kan ikke registreres som periode: bare fravær som kan gjentas.')
+    expect(await feil((s) => (s.id === S_ID.duty1 ? { ...s, period: 'fixed' } : s))).toContain('«Vakt 1» kan ikke registreres som periode: bare statuser som kan gjentas.')
     expect(await feil((s) => (s.id === S_ID.away ? { ...s, period: 'kanskje' } : s))).toEqual(['«Borte» har ukjent periodevalg.'])
   })
 })
@@ -203,6 +241,72 @@ describe('omgjøringen til perioder', () => {
     // Helgen i ferien er nå en del av perioden.
     const r = await rader(tobias, man, fre)
     expect([...r].filter(([, o]) => o.serie === ferie.id).map(([d]) => d)).toEqual(alleDager(man, fre))
+  })
+})
+
+describe('omgjøringen bakover (#849)', () => {
+  it('slår sammen like registreringer før i dag over helgene og skriver helgene inn, også når alt er forbi', async () => {
+    const noor = id('Noor Aasen')
+    await medLenge(noor)
+    const man = mandag(-84)
+    const dager = hverdager(man, 2)
+    expect(dager.at(-1)! < iDag).toBe(true)
+    await historikk(noor, dager, S_ID.vacation)
+    expect(await gjorOm()).toBe(1)
+    const [s, ...andre] = await alleSerier(noor)
+    expect(andre).toEqual([])
+    const fre = dager.at(-1)!
+    expect(s!.deler).toBe(`${man}..${fre}|${S_ID.vacation}|dag`)
+    const r = await rader(noor, man, fre)
+    expect([...r].filter(([, o]) => o.serie === s!.id).map(([d]) => d)).toEqual(alleDager(man, fre))
+    expect(await gjorOm()).toBe(0)
+  })
+
+  it('fyller helgene før i dag i en periode som alt har den faste formen, og bare én gang', async () => {
+    const sanna = id('Sanna Myhre')
+    await medLenge(sanna)
+    const man = mandag(-56)
+    const dager = hverdager(man, 2)
+    await historikk(sanna, dager, S_ID.vacation)
+    const fre = dager.at(-1)!
+    // Perioden laget før #849: den faste formen, men helgen før i dag er tom.
+    const serie = await p.somServer(async (tx) => {
+      await tx.query("select set_config('personal.serieoperasjon', 'ja', true)")
+      const { rows } = await tx.query<{ id: string }>(
+        `insert into personal.statusserier (fagmiljo_id, medarbeider_id, materialisert_til, siste) values ($1, $2, personal.seriehorisont($1), $3) returning id`,
+        [p.S, sanna, fre],
+      )
+      await tx.query(`insert into personal.statusseriedeler (serie_id, fra, til, anker, status_id, regel) values ($1, $2, $3, $2, $4, $5)`, [rows[0]!.id, man, fre, S_ID.vacation, JSON.stringify(PERIODEREGEL)])
+      await tx.query('update personal.oppforinger set serie = $1 where medarbeider_id = $2 and dato between $3 and $4', [rows[0]!.id, sanna, man, fre])
+      return rows[0]!.id
+    })
+    const for_ = (await alleSerier(sanna))[0]!.revisjon
+    expect(await gjorOm()).toBe(1)
+    const r = await rader(sanna, man, fre)
+    expect([...r].filter(([, o]) => o.serie === serie).map(([d]) => d)).toEqual(alleDager(man, fre))
+    expect((await alleSerier(sanna))[0]!.revisjon).toBeGreaterThan(for_)
+    expect(await gjorOm()).toBe(0)
+  })
+})
+
+describe('Opplæring over helgen (#849)', () => {
+  it('blir én periode der helgen hoppes over (Opplæring gjelder arbeidsdager), og ett forløp over helgen', async () => {
+    const henrik = id('Henrik Dahl')
+    const man = mandag(56)
+    const dager = hverdager(man, 2)
+    for (const d of dager) await sett(henrik, d, S_ID.training)
+    expect(await gjorOm()).toBe(1)
+    const [s] = await serier(henrik)
+    const fre = dager.at(-1)!
+    expect(s!.deler).toEqual([{ fra: man, anker: man, til: fre, status: S_ID.training, regel: PERIODEREGEL }])
+    const r = await rader(henrik, man, fre)
+    expect([...r].filter(([, o]) => o.serie === s!.id).map(([d]) => d)).toEqual(dager)
+    // Forløpet går over den tomme helgen, fra begge uker.
+    const f = (await forlop(man, addDays(man, 2))).filter((x) => x.medarbeider === henrik)
+    expect(f).toEqual([{ medarbeider: henrik, status: S_ID.training, fra: man, til: fre }])
+    // En registrering i helgen bryter.
+    await sett(henrik, addDays(man, 5), S_ID.homeOffice)
+    expect((await forlop(man, addDays(man, 2))).filter((x) => x.medarbeider === henrik).map((x) => x.til)).toEqual([dager[4]])
   })
 })
 

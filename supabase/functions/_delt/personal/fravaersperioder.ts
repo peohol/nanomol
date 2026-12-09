@@ -1,8 +1,9 @@
 import { addDays } from './dates.ts';
 import { datospenn, kortDato, setning } from './forlop.ts';
 import { sisteForekomst, type Gjentakelse } from './gjentakelse.ts';
+import { dayKind } from './people.ts';
 import { delPaa, kanGjentas, serieendringFra, type Seriedel, type Serieinnhold, type Serieunntak, type Statusserie } from './statusserier.ts';
-import type { AbsencePeriod, IsoDate, RuleSet } from './types.ts';
+import type { AbsencePeriod, IsoDate, Person, RuleSet } from './types.ts';
 
 /**
  * Fraværsperioder (#843, docs/personal-aktiviteter.md §14). En periode er en
@@ -120,6 +121,15 @@ export function avsluttPeriode(
   return { deler: e.deler, unntak: e.unntak, slettes };
 }
 
+/**
+ * Ordene om en periode (#849): fravær er «planlagt fravær», og en periode
+ * med en annen status (Opplæring, Forskning) bare «perioden».
+ */
+export const periodeord = (fravaer: boolean) =>
+  fravaer
+    ? { tittel: 'Planlagt fravær', inngaar: 'en periode med planlagt fravær', avslutt: 'det planlagte fraværet' }
+    : { tittel: 'Planlagt periode', inngaar: 'en planlagt periode', avslutt: 'perioden' };
+
 /** «Ferie 10.–20. des.», «Borte fra 10. des., ubestemt tid». */
 export function periodetekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, statusnavn: string, iDag: IsoDate): string {
   return p.til ? `${statusnavn} ${datospenn(p.fra, p.til, iDag)}` : `${statusnavn} fra ${kortDato(p.fra, iDag)}, ubestemt tid`;
@@ -132,6 +142,23 @@ export function periodetekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, statusnavn
 export function avslutningstekst(p: Pick<Fravaersperiode, 'fra' | 'til'>, statusnavn: string, dato: IsoDate, iDag: IsoDate): string {
   if (dato <= p.fra) return `Perioden ${periodetekst(p, statusnavn, iDag)} slettes.`;
   return setning(`Perioden blir ${statusnavn} ${datospenn(p.fra, addDays(dato, -1), iDag)}`);
+}
+
+/**
+ * Dagene i perioden, til og med `til` (horisonten for en periode uten slutt),
+ * der statusen ikke kan stå fordi den gjelder arbeidsdager: Opplæring i
+ * helgen eller på en helligdag (#849). De hoppes over ved lagringen uten å
+ * spørre, og forløpet og pillen går over dem der periodene går over
+ * fridagene (`broDag`).
+ */
+export function periodensFridager(p: Fravaersperiode, person: Person | undefined, regler: (dato: IsoDate) => RuleSet, til: IsoDate): IsoDate[] {
+  const ut: IsoDate[] = [];
+  const slutt = p.til && p.til < til ? p.til : til;
+  for (let d = p.fra; d <= slutt; d = addDays(d, 1)) {
+    const r = regler(d);
+    if (r.statuses.find((s) => s.id === p.status)?.present && dayKind(person, d, r) !== 'work') ut.push(d);
+  }
+  return ut;
 }
 
 /** Om datoen er en dag perioden gjelder (innenfor delene). */

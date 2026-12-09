@@ -26,7 +26,7 @@
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { isAbsence } from '@delt/personal/catalog'
-import { flereDager, piller, sluttekst } from '@delt/personal/forlop'
+import { broDag, flereDager, piller, sluttekst } from '@delt/personal/forlop'
 import { presenceDraggable } from '@delt/personal/move'
 import { entryIndex, cellKey, rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, RuleSet, StatusDefinition } from '@delt/personal/types'
@@ -72,7 +72,8 @@ export type Celleinfo = { arbeidsdag: boolean; tekst: string } & (
   /** Kladden fjerner tildelingen (gjennomstreket); `def` er den som fjernes. */
   | { type: 'fjernes'; def: StatusDefinition }
   | { type: 'utenfor' }
-  | { type: 'fri' }
+  /** `bro`: en fridag forløpene og pillene går over (`broDag`, #849). */
+  | { type: 'fri'; bro?: boolean }
   /** `flyttTom`: verdien til `data-flytt-tom` når Til stede kan dras herfra. */
   | { type: 'tilstede'; flyttTom?: string }
 )
@@ -153,7 +154,7 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
       const gammel = fjernes && statusdef(state, rules, fjernes.statusId)
       if (gammel) return { type: 'fjernes', arbeidsdag, def: gammel, tekst: fjernesTekst(gammel) }
       if (!aktivPaa(person.id, dag)) return { type: 'utenfor', arbeidsdag, tekst: utenforTekst(dag, forsteDag(person.id)) }
-      if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg' }
+      if (!arbeidsdag) return { type: 'fri', arbeidsdag, tekst: fridag(rules, dag) ?? 'Helg', ...(broDag(rules, dag) ? { bro: true } : {}) }
       return {
         type: 'tilstede',
         arbeidsdag,
@@ -165,11 +166,12 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
 }
 
 /**
- * Når fraværet i cellen slutter, når det gjelder flere sammenhengende dager
- * (#843): «t.o.m. 14. des.», «inntil videre». Bare for fravær; ellers ingenting.
+ * Når fraværet (eller en annen status som kan være en periode, som Opplæring)
+ * i cellen slutter, når det gjelder flere sammenhengende dager (#843, #849):
+ * «t.o.m. 14. des.», «inntil videre». Ellers ingenting.
  */
 export function fravaersslutt(info: Celleinfo, person: Pick<Person, 'id'>, dag: IsoDate, ctx: Pick<Cellehandlinger, 'forlop'>, today: IsoDate): string | undefined {
-  if (info.type !== 'status' || !isAbsence(info.def)) return undefined
+  if (info.type !== 'status' || !(isAbsence(info.def) || info.def.period)) return undefined
   const f = ctx.forlop(person.id, dag)
   return flereDager(f) ? sluttekst(f!, today) : undefined
 }
@@ -178,15 +180,15 @@ export function fravaersslutt(info: Celleinfo, person: Pick<Person, 'id'>, dag: 
 
 /**
  * Cellens plass i en pille: tilstøtende dager i den samme fraværsperioden
- * eller gjentakelsen med den samme statusen (`piller`). Bare den første
- * cellen har merket (ikon, navn, pil og slutten); hver celle har sin bit av
- * pillen og kan trykkes, dras til og velges som ellers.
+ * eller gjentakelsen med den samme statusen (`piller`). Den første cellen har
+ * hele pillen (`Statuspille`), som ligger over cellene den spenner over; hver
+ * celle kan fortsatt trykkes, dras til og velges som ellers.
  */
 export interface Pilleplass {
   del: 'start' | 'midt' | 'slutt'
-  /** Antallet celler pillen har (bare på den første). */
+  /** Antallet celler pillen har. */
   lengde: number
-  /** «T.o.m. 14. des.» eller «Inntil videre» når pillen fortsetter etter det som vises. */
+  /** «T.o.m. 14. des.» eller «Inntil videre»: står bare når slutten ikke synes (`usePilleslutter`). */
   slutt?: string
   /** Pillen fortsetter etter den siste viste dagen (ingen avrunding der). */
   videre?: boolean
@@ -199,8 +201,10 @@ const pillenokkel = (info: Celleinfo): string | undefined =>
   info.type === 'status' && info.entry.series && !info.kladd && !info.konflikt ? `${info.entry.series}|${info.entry.statusId}` : undefined
 
 /**
- * Pillene i en rad: plassen per kolonne. `forlop` gir slutten når pillen går
- * til kanten av det som vises; `forrige`/`neste` er dagene rett utenfor.
+ * Pillene i en rad: plassen per kolonne. `forlop` gir slutten, også når
+ * pillen går forbi det som vises. Et forløp som fortsetter forbi kanten over
+ * tomme fridager (Opplæring torsdag til fredag uka etter), går helt ut til
+ * kanten, så det synes at det fortsetter (#849).
  */
 export function pilleplasser(
   infos: readonly Celleinfo[],
@@ -208,56 +212,63 @@ export function pilleplasser(
   personId: string,
   ctx: Pick<Cellehandlinger, 'forlop'>,
   today: IsoDate,
-  /** Slutten på hver pille, også den som slutter innenfor det som vises (året viser den bare utenfor skjermen). */
-  alltidSlutt = false,
 ): Map<number, Pilleplass> {
   const ut = new Map<number, Pilleplass>()
-  for (const { start, lengde } of piller(infos, pillenokkel)) {
-    const siste = start + lengde - 1
+  const bro = (x: Celleinfo) => x.type === 'fri' && !!x.bro
+  const kant = dager.length - 1
+  for (const p of piller(infos, pillenokkel, bro)) {
+    const { start } = p
+    let siste = start + p.lengde - 1
     const f = ctx.forlop(personId, dager[siste]!)
+    if (f && (f.apen || f.til > dager[kant]!) && infos.slice(siste + 1).every(bro)) siste = kant
+    const lengde = siste - start + 1
     const videre = !!f && (f.apen || f.til > dager[dager.length - 1]!) && siste === dager.length - 1
     const forut = start === 0 && !!f && f.fra < dager[0]!
-    const slutt = f && (videre || alltidSlutt) ? sluttekst(f, today, { stor: true }) : undefined
-    ut.set(start, { del: 'start', lengde, ...(videre ? { videre } : {}), ...(slutt ? { slutt } : {}), ...(forut ? { forut } : {}) })
-    for (let i = start + 1; i <= siste; i++) ut.set(i, { del: i === siste ? 'slutt' : 'midt', lengde, ...(videre ? { videre } : {}) })
+    const slutt = f ? sluttekst(f, today, { stor: true }) : undefined
+    const felles = { lengde, ...(videre ? { videre } : {}), ...(forut ? { forut } : {}) }
+    ut.set(start, { del: 'start', ...felles, ...(slutt ? { slutt } : {}) })
+    for (let i = start + 1; i <= siste; i++) ut.set(i, { del: i === siste ? 'slutt' : 'midt', ...felles })
   }
   return ut
 }
 
 /**
- * Cellens bit av en pille, og på den første merket: ikonet, navnet, en pil
- * over resten av pillen og slutten. Hvor mye av merket som får plass, avgjør
- * bredden (`visninger.css`). En prikk står der dagen har merknad, klokkeslett
- * eller lås, som i helår.
+ * Klassene til en celle i en pille: cellene pillen spenner over, er slått
+ * sammen uten skillelinjer (`visninger.css`).
+ */
+export const pilleklasse = (plass: Pilleplass | undefined): string =>
+  !plass ? '' : [plass.del !== 'slutt' ? 'pille-hoyre' : '', plass.del !== 'start' ? 'pille-venstre' : ''].filter(Boolean).join(' ')
+
+/**
+ * Cellens del av en pille. Den første cellen har hele pillen: én flate over
+ * cellene den spenner over, med ikonet, navnet, en pil over resten og
+ * slutten til høyre for pilspissen. Innholdet legges i den synlige delen av
+ * pillen, og det som ikke får plass, faller bort bakfra: først slutten, så
+ * pilen, så navnet (`visninger.css`, `usePilleslutter`). En prikk står der
+ * dagen har merknad, klokkeslett eller lås, som i helår.
  */
 export function Pilledel({ info, plass, ctx }: { info: Statuscelle; plass: Pilleplass; ctx: Cellehandlinger }) {
   const { entry, def, detalj } = info
   const dempet = ctx.fremhevet(entry) ? '' : ' statusmerke--dempet'
-  // Merket ligger over hele pillen, målt fra cellen (knappen), så biten selv er bare fargen og prikken.
   return (
     <>
-      <span
-        className={`pille ${toneKlasse(def)}${dempet}`}
-        data-del={plass.del}
-        data-videre={plass.videre ? '' : undefined}
-        data-forut={plass.forut ? '' : undefined}
-        aria-hidden="true"
-      >
-        {detalj || entry.locked || entry.activity ? <span className="statusmerke__prikk" /> : null}
-      </span>
       {plass.del === 'start' ? (
         <span
-          className={`pille__merke ${toneKlasse(def)}${dempet}`}
+          className={`statuspille ${toneKlasse(def)}${dempet}`}
           style={{ '--lengde': plass.lengde } as React.CSSProperties}
           data-videre={plass.videre ? '' : undefined}
+          data-forut={plass.forut ? '' : undefined}
           aria-hidden="true"
         >
-          <StatusIkon def={def} />
-          <span className="pille__navn">{def.name}</span>
-          <span className="pille__pil" />
-          {plass.slutt ? <span className="pille__slutt">{plass.slutt}</span> : null}
+          <span className="statuspille__innhold">
+            <StatusIkon def={def} />
+            <span className="statuspille__navn">{def.name}</span>
+            <span className="statuspille__pil" />
+            {plass.slutt ? <span className="statuspille__slutt">{plass.slutt}</span> : null}
+          </span>
         </span>
       ) : null}
+      {detalj || entry.locked || entry.activity ? <span className={`statuspille__prikk ${toneKlasse(def)}`} aria-hidden="true" /> : null}
     </>
   )
 }
@@ -390,20 +401,22 @@ export function cellehint(info: Celleinfo, kompakt: boolean, person?: Person, da
 }
 
 /**
- * Året (#843): slutten på en pille står bare når pillen går forbi den synlige
- * høyre kanten av rammen (`data-utenfor`), og da ved kanten (`position:
- * sticky`). Måles når rammen ruller eller endrer størrelse.
+ * Pillene i en rulleramme (#843): hver pille måles mot cellene den spenner
+ * over (`--spenn`), og innholdet legges i den delen av pillen som synes,
+ * mellom navnekolonnen og rammens høyre kant (`--fra`, `--synlig`). Slutten
+ * står bare når den ikke synes (`data-utenfor`). Måles etter hver tegning og
+ * når rammen ruller eller endrer størrelse.
  */
 export function usePilleslutter(ramme: React.RefObject<HTMLElement | null>) {
-  // Lytterne registreres for rammen som står (på nytt bare når den byttes), og målingen samles til én per bilde.
-  const lytter = useRef<{ el: HTMLElement; planlegg: () => void; stopp: () => void } | null>(null)
+  // Lytterne registreres for rammen som står (på nytt bare når den byttes); rulling samles til én måling per bilde.
+  const lytter = useRef<{ el: HTMLElement; mal: () => void; stopp: () => void } | null>(null)
   useLayoutEffect(() => {
     const r = ramme.current
     if (lytter.current?.el !== r) {
       lytter.current?.stopp()
       lytter.current = r ? lyttPaa(r) : null
     }
-    lytter.current?.planlegg()
+    lytter.current?.mal()
   })
   useLayoutEffect(
     () => () => {
@@ -414,27 +427,47 @@ export function usePilleslutter(ramme: React.RefObject<HTMLElement | null>) {
   )
 }
 
-/** Slutten ved kanten: merkene som går forbi rammens høyre kant eller fortsetter etter det viste (`usePilleslutter`). */
+/** Måler pillene i rammen (`usePilleslutter`): først bredden av alle, så den synlige delen av hver. */
+export function malPiller(r: HTMLElement) {
+  const piller = [...r.querySelectorAll<HTMLElement>('.statuspille')]
+  for (const el of piller) {
+    const forste = el.parentElement
+    const td = forste?.closest('td')
+    const lengde = Number(el.style.getPropertyValue('--lengde')) || 1
+    const siste = td?.parentElement?.children[[...td.parentElement.children].indexOf(td) + lengde - 1]?.querySelector('.celle')
+    if (!forste || !siste) continue
+    const spenn = siste.getBoundingClientRect().right - forste.getBoundingClientRect().left
+    if (spenn > 0) el.style.setProperty('--spenn', `${spenn}px`)
+  }
+  const rect = r.getBoundingClientRect()
+  const venstre = rect.left + (Number(r.dataset.rull) || 0)
+  const hoyre = Math.min(rect.right, typeof window === 'undefined' ? rect.right : window.innerWidth || rect.right)
+  for (const el of piller) {
+    const p = el.getBoundingClientRect()
+    const utenfor = el.dataset.videre !== undefined || (p.width > 0 && p.right > hoyre + 1)
+    if (utenfor !== (el.dataset.utenfor !== undefined)) el.toggleAttribute('data-utenfor', utenfor)
+    if (!p.width) continue
+    el.style.setProperty('--fra', `${Math.max(0, venstre - p.left)}px`)
+    el.style.setProperty('--synlig', `${Math.max(0, Math.min(p.right, hoyre) - Math.max(p.left, venstre))}px`)
+  }
+}
+
 function lyttPaa(r: HTMLElement) {
   let bilde = 0
   const mal = () => {
+    if (bilde) cancelAnimationFrame(bilde)
     bilde = 0
-    const hoyre = r.getBoundingClientRect().right
-    for (const el of r.querySelectorAll<HTMLElement>('.pille__merke')) {
-      const utenfor = el.dataset.videre !== undefined || el.getBoundingClientRect().right > hoyre + 1
-      if (utenfor !== (el.dataset.utenfor !== undefined)) el.toggleAttribute('data-utenfor', utenfor)
-    }
+    malPiller(r)
   }
   const planlegg = () => {
     if (!bilde) bilde = requestAnimationFrame(mal)
   }
-  mal()
   r.addEventListener('scroll', planlegg, { passive: true })
   const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(planlegg)
   ro?.observe(r)
   return {
     el: r,
-    planlegg,
+    mal,
     stopp: () => {
       r.removeEventListener('scroll', planlegg)
       ro?.disconnect()

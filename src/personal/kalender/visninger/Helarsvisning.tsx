@@ -27,7 +27,7 @@ import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
-import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
+import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleklasse, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
 import { useSikte } from './sikte'
 
 export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDate; dag: IsoDate; ctx: Cellehandlinger }) {
@@ -169,7 +169,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
             />
             {ctx.folk.map((p, r) => {
               const infos = dager.map((x) => celle(p, x))
-              const plasser = pilleplasser(infos, dager, p.id, ctx, today, true)
+              const plasser = pilleplasser(infos, dager, p.id, ctx, today)
               return (
                 <tr key={p.id}>
                   <th scope="row" className="radhode" data-hint={p.name}>
@@ -180,7 +180,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
                     const info = infos[k]!
                     const pille = plasser.get(k)
                     return (
-                      <td key={x} className={`${celleklasse(info, x, today, startOfWeek(x) === denneUka)}${ukestart.has(x) ? ' ukestart' : ''}`}>
+                      <td key={x} className={[celleklasse(info, x, today, startOfWeek(x) === denneUka), ukestart.has(x) ? 'ukestart' : '', pilleklasse(pille)].filter(Boolean).join(' ')}>
                         <button
                           className={pille ? 'celle celle--helar celle--pille' : 'celle celle--helar'}
                           {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, true, p, x) })}

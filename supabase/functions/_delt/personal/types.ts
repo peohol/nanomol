@@ -86,10 +86,10 @@ export interface StatusDefinition {
    */
   dutyExemption?: DutyExemption;
   /**
-   * Kan registreres som en fraværsperiode (#843, docs/personal-aktiviteter.md
+   * Kan registreres som en periode (#843, #849, docs/personal-aktiviteter.md
    * §14): `fixed` med en til-dato, `open` også uten («Ubestemt tid»).
    * Utelatt: bare enkeltdager og vanlige gjentakelser. Bare for statuser som
-   * kan gjentas og ikke regnes som fysisk til stede.
+   * kan gjentas (fravær, og f.eks. Opplæring og Forskning).
    */
   period?: AbsencePeriod;
 }

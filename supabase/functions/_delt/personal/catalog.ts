@@ -53,9 +53,9 @@ export const DEFAULT_STATUSES: StatusDefinition[] = [
   status({ id: S.duty2, name: 'Vakt 2', group: G.present, present: true, highlighted: true, icon: 'shield-2', tone: 'blue', uniquePerDay: true, requiresQualification: true, description: 'Andrevakt.' }),
   // Én referent per dag (Peder 27.11.2026), fortsatt satt manuelt: Referent har ikke bemanningsbehov og fordeles ikke.
   status({ id: S.referent, name: 'Referent', group: G.present, present: true, highlighted: true, icon: 'pencil', tone: 'violet', uniquePerDay: true }),
-  status({ id: S.training, name: 'Opplæring', group: G.present, present: true, icon: 'bulb', tone: 'teal', dutyExemption: 'always', description: 'Gir vaktfritak: ingen forventede vakter disse dagene.' }),
+  status({ id: S.training, name: 'Opplæring', group: G.present, present: true, icon: 'bulb', tone: 'teal', dutyExemption: 'always', period: 'fixed', description: 'Gir vaktfritak: ingen forventede vakter disse dagene.' }),
   status({ id: S.homeOffice, name: 'Hjemmekontor', group: G.elsewhere, present: false, icon: 'house', tone: 'slate' }),
-  status({ id: S.research, name: 'Forskning', group: G.elsewhere, present: false, icon: 'microscope', tone: 'rose' }),
+  status({ id: S.research, name: 'Forskning', group: G.elsewhere, present: false, icon: 'microscope', tone: 'rose', period: 'fixed' }),
   status({ id: S.teaching, name: 'Undervisning', group: G.elsewhere, present: false, icon: 'cap', tone: 'sky' }),
   status({ id: S.away, name: 'Borte', group: G.absent, present: false, icon: 'cross', tone: 'red', dutyExemption: 'administrative', period: 'open', description: 'Ikke til stede, også ordinære arbeidsfrie dager ved deltid. Ingen grunn registreres. En administrator kan innvilge vaktfritak.' }),
   status({ id: S.vacation, name: 'Ferie', group: G.absent, present: false, icon: 'sun', tone: 'gold', dutyExemption: 'always', period: 'fixed', description: 'Faktisk ferie, også ulønnet ferie. Gir vaktfritak: ingen forventede vakter disse dagene.' }),

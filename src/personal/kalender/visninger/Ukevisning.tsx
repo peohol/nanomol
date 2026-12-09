@@ -21,7 +21,7 @@ import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, ukedagDato } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
-import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne } from './celler'
+import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, pilleklasse, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne, usePilleslutter } from './celler'
 
 export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger }) {
   const { state, today } = useKalender()
@@ -29,6 +29,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
   const dager = eachDay(fra, til).filter(ctx.vises)
   const celle = useCeller(ctx)
   const { ramme, hjorne } = useNavnekolonne()
+  usePilleslutter(ramme)
   const stilling = new Map(state.categories.map((c) => [c.id, c.short]))
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   // Én celle i rutenettet tas med Tab (dagens kolonne når den vises); piltastene tar resten.
@@ -62,7 +63,7 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
           const info = infos[k]!
           const pille = plasser.get(k)
           return (
-            <td key={x} className={celleklasse(info, x, today) || undefined}>
+            <td key={x} className={[celleklasse(info, x, today), pilleklasse(pille)].filter(Boolean).join(' ') || undefined}>
               <button
                 className={pille ? 'celle celle--pille' : 'celle'}
                 {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, !!pille) })}
