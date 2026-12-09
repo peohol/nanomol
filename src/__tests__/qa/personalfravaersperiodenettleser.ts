@@ -24,7 +24,9 @@
  * - P12 (#849) Opplæring som periode over to uker: ett forløp og én pille over
  *   helgen, der helgen ikke får statusen;
  * - P13 (#849) dra og slipp av en dag i en periode i dagsvisningen: dagen
- *   flyttes alene og blir et unntak fra perioden.
+ *   flyttes alene og blir et unntak fra perioden;
+ * - P14 (#851) Ferie mandag–fredag annenhver uke: én pille per blokk, ingen
+ *   Ferie uka imellom, og «Fjern bare denne perioden» tar bort én blokk.
  *
  * Seriene og registreringene i Sandkasse fra i dag fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalfravaersperiodenettleser.ts
@@ -51,7 +53,7 @@ const MAN = startOfWeek(addDays(I_DAG, 7))
 const UKE = Array.from({ length: 7 }, (_, i) => addDays(MAN, i))
 const [, , ONS, TOR, FRE] = UKE as [string, string, string, string, string]
 const FERIESLUTT = addDays(I_DAG, 5)
-const NAVN = { alma: 'Alma Berg', jonas: 'Jonas Vik', emil: 'Emil Østby', tobias: 'Tobias Lunde', ida: 'Ida Strand', noor: 'Noor Aasen', henrik: 'Henrik Dahl', sanna: 'Sanna Myhre' }
+const NAVN = { alma: 'Alma Berg', jonas: 'Jonas Vik', emil: 'Emil Østby', tobias: 'Tobias Lunde', ida: 'Ida Strand', noor: 'Noor Aasen', henrik: 'Henrik Dahl', sanna: 'Sanna Myhre', maja: 'Maja Holte' }
 
 function rydd() {
   sql(`delete from personal.statusserier where fagmiljo_id = '${sandkasse}'; delete from personal.oppforinger where fagmiljo_id = '${sandkasse}' and dato >= '${addDays(I_DAG, -70)}'`)
@@ -423,6 +425,44 @@ try {
     krev(igjen === '' && unntak !== '' && sannasSerie === 'ingen', `etter flyttingen: Henrik «${igjen}», unntak «${unntak}», Sannas serie ${sannasSerie}`)
     await bilde(admin, 'p13-flyttet')
     return `Henrik tom (unntak: ${unntak}); Sanna har Opplæring for seg`
+  })
+
+  await gpunkt('P14 Ferie mandag–fredag annenhver uke: én pille per blokk, og «Fjern bare denne perioden»', async () => {
+    const man = addDays(MAN, 28)
+    const til = addDays(man, 4)
+    const slutt = addDays(til, 28)
+    await tilVisning(admin, 'u', man)
+    await apneBoble(admin, NAVN.maja, man)
+    await tilPeriode(admin)
+    await boble(admin).getByRole('button', { name: 'Ferie', exact: true }).click()
+    await periodegruppe(admin).getByLabel('Til og med').fill(til)
+    const gjentakelse = periodegruppe(admin).getByRole('group', { name: 'Gjentakelse' })
+    await gjentakelse.getByLabel('Gjenta perioden').check()
+    await gjentakelse.getByLabel('Gjentas', { exact: true }).selectOption({ label: 'Hver 2. uke' })
+    await gjentakelse.getByLabel('Gjentas til og med').fill(slutt)
+    await bilde(admin, 'p14-ny-periode-som-gjentas')
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await innen(10_000, 'perioden som gjentas i databasen', async () => perioder(NAVN.maja) === `${man}..${slutt}|ferie`)
+    await lukkBoble(admin)
+    krev(
+      [0, 4, 7, 14, 18, 21, 28].map((i) => statusI(NAVN.maja, addDays(man, i))).join() === 'ferie,ferie,,ferie,ferie,,ferie',
+      `dagene: ${[0, 4, 7, 14, 18, 21, 28].map((i) => statusI(NAVN.maja, addDays(man, i))).join()}`,
+    )
+    await tilVisning(admin, 'å', man)
+    await innen(10_000, 'pillene i året', async () => (await pillene(admin, NAVN.maja).count()) === 3)
+    await pillenHel(admin, NAVN.maja)
+    await bilde(admin, 'p14-aret')
+    const blokk = addDays(man, 14)
+    await tilVisning(admin, 'u', blokk)
+    await apneBoble(admin, NAVN.maja, addDays(blokk, 1))
+    const tekst = await periodegruppe(admin).innerText()
+    krev(/hver 2\. uke/.test(tekst), `oppsummeringen: ${tekst}`)
+    await bilde(admin, 'p14-dag-i-perioden')
+    await periodegruppe(admin).getByRole('button', { name: 'Fjern bare denne perioden' }).click()
+    await innen(10_000, 'blokken fjernet', async () => statusI(NAVN.maja, blokk) === '' && statusI(NAVN.maja, addDays(blokk, 4)) === '')
+    krev(statusI(NAVN.maja, man) === 'ferie' && statusI(NAVN.maja, addDays(man, 28)) === 'ferie', 'de andre blokkene er borte')
+    await bilde(admin, 'p14-blokk-fjernet')
+    return tekst.split('\n')[0]
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

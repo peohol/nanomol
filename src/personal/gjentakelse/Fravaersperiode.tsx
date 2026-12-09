@@ -6,6 +6,12 @@
  * f.o.m. denne dagen»), «Til stede» på en dag i perioden, og en diskret linje
  * med perioden og «Fjern unntak» på en dag som er unntak fra den.
  *
+ * En periode kan gjentas (#849, §14.5): «Gjenta perioden» hver N. uke, til
+ * og med en dato (eller på ubestemt tid der statusen tillater det). På en
+ * dag i en periode som gjentas, gjelder Fra og Til blokken dagen er i, og en
+ * endring gjelder den og de som kommer etter; «Fjern bare denne perioden»
+ * tar bort blokken alene.
+ *
  * Perioden leses av seriene (`somPeriode`), så en daglig gjentakelse laget med
  * «Gjenta» er også en periode her. Alt lagres med handlingene i
  * `periodehandlinger.tsx`. Bare med funksjonen `personal-gjentakelser`, for
@@ -13,7 +19,22 @@
  */
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { setning } from '@delt/personal/forlop'
-import { kanIkkeStaa, periodefeil, periodeart, periodeord, periodetekst, iPerioden, somPeriode } from '@delt/personal/fravaersperioder'
+import {
+  blokkenPaa,
+  fraIDag,
+  gjentakelsesfeilForPeriode,
+  kanIkkeStaa,
+  PERIODEUKER,
+  periodedeler,
+  periodefeil,
+  periodeFraRegel,
+  periodeart,
+  periodeord,
+  periodetekst,
+  iPerioden,
+  somPeriode,
+  type Fravaersperiode,
+} from '@delt/personal/fravaersperioder'
 import { GROUP_IDS, isAbsence } from '@delt/personal/catalog'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
@@ -38,6 +59,11 @@ interface Utkast {
   fra?: IsoDate
   til?: IsoDate | ''
   ubestemt?: boolean
+  /** Gjenta perioden (bare en ny), hver `uker`. uke, til og med `gjentasTil` eller på ubestemt tid. */
+  gjenta?: boolean
+  uker?: number
+  gjentasTil?: IsoDate | ''
+  gjentasUbestemt?: boolean
 }
 
 /** Perioden dagen hører til: `unntak` når dagen har en annen status eller er valgt bort. */
@@ -81,7 +107,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         const person = state.people.find((x) => x.id === personId)
         for (const serie of alle) {
           if (serie.medarbeider !== personId || !iPerioden(serie, dag)) continue
-          const periode = somPeriode(serie, rules)
+          const periode = somPeriode(serie, rules, dag)
           // En fridag statusen ikke kan stå på (Opplæring i helgen, #849), er ingen dag i perioden å endre; en fridag tatt ut av en Ferie er et unntak.
           if (!periode || kanIkkeStaa(rules, person, periode.status, dag)) continue
           const def = statuser.get(periode.status)
@@ -96,18 +122,29 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   }, [aktiv, fagmiljo, personId, dag, k.endringsklokke, r.entry?.series]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const p = info?.periode
+  // For en periode som gjentas: blokken dagen er i (ellers hele perioden).
+  const blokk = p ? blokkenPaa(p, dag) : undefined
   const iPeriode = !!info && !info.unntak && !!r.entry
   const modus: Modus = utkast?.modus ?? (iPeriode ? 'periode' : 'dag')
   const ny = !info
   const egen = r.entry && periodeart(rules, r.entry.statusId) ? r.entry.statusId : undefined
   const status = (ny ? utkast?.status : undefined) ?? p?.status ?? egen
   const art = status ? periodeart(rules, status) : undefined
-  const fra = utkast?.fra ?? p?.fra ?? dag
-  const ubestemt = art === 'open' && (utkast?.ubestemt ?? (p ? !p.til : false))
-  const til = ubestemt ? '' : (utkast?.til ?? p?.til ?? '')
-  const fraFast = !!p && p.fra < today
-  const feil = !status || !art ? 'Velg en status som kan være en periode.' : periodefeil(art, { fra, ...(til ? { til } : {}) }, today, fraFast)
-  const endret = ny || p?.fra !== fra || (p?.til ?? '') !== til
+  const gjenta = ny ? !!utkast?.gjenta : !!p?.gjentas
+  const fra = utkast?.fra ?? blokk?.fra ?? dag
+  const ubestemt = !gjenta && art === 'open' && (utkast?.ubestemt ?? (p ? !p.til : false))
+  const til = ubestemt ? '' : (utkast?.til ?? blokk?.til ?? '')
+  const uker = utkast?.uker ?? p?.gjentas?.uker ?? 2
+  const gjentasUbestemt = gjenta && art === 'open' && (utkast?.gjentasUbestemt ?? (p?.gjentas ? !p.gjentas.til : false))
+  const gjentasTil = gjentasUbestemt ? '' : (utkast?.gjentasTil ?? p?.gjentas?.til ?? '')
+  const gjentakelse = gjenta ? { uker, ...(gjentasTil ? { til: gjentasTil } : {}) } : undefined
+  const fraFast = !!blokk && blokk.fra < today
+  const feil =
+    !status || !art
+      ? 'Velg en status som kan være en periode.'
+      : (periodefeil(art, { fra, ...(til ? { til } : {}) }, today, fraFast) ?? (gjentakelse ? gjentakelsesfeilForPeriode(art, { fra, ...(til ? { til } : {}) }, gjentakelse) : null))
+  const endret =
+    ny || blokk?.fra !== fra || (blokk?.til ?? '') !== til || (!!p?.gjentas && (p.gjentas.uker !== uker || (p.gjentas.til ?? '') !== gjentasTil))
   const statusnavn = (id?: string) => (id ? statusIndex(rules).get(id)?.name : undefined) ?? 'Fravær'
 
   const endre = (u: Utkast) => {
@@ -123,13 +160,20 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
 
   const lagre = () => {
     if (!handlinger || feil || !status) return
-    const periode = { ...(p ?? {}), status, fra, ...(til ? { til } : { til: undefined }) }
-    if (!periode.til) delete periode.til
+    const { til: _til, gjentas: _gjentas, ...grunn } = p ?? ({} as Partial<Fravaersperiode>)
+    let periode: Fravaersperiode = { ...grunn, status, fra, ...(til ? { til } : {}), ...(gjentakelse ? { gjentas: gjentakelse } : {}) }
+    // Hver uke alle arbeidsdagene, der periodene går over fridagene, er én sammenhengende periode (som omgjøringen).
+    const [d] = periodedeler(periode)
+    const sammenhengende = ny && gjentakelse && d ? periodeFraRegel(rules, fra, periode, { ...d.regel, slutt: d.til ? { type: 'dato', dato: d.til } : { type: 'aldri' } }) : null
+    if (sammenhengende) periode = sammenhengende
+    // En endring av en periode som gjentas, gjelder fra blokken som er åpnet (eller i dag) og fremover.
+    const start = blokk && fra < blokk.fra ? fra : blokk?.fra
+    const endresFra = p?.gjentas && start ? fraIDag(start, today) : undefined
     // En registrering med den samme statusen på dagen blir en del av perioden i stedet for en konflikt.
     const e = r.entry
     const kilde =
       ny && e && e.statusId === status && !e.time && !e.note && fra <= dag && (!til || dag <= til) ? { dato: dag, ...(k.revisjon(e) !== undefined ? { revisjon: k.revisjon(e)! } : {}) } : undefined
-    void handlinger.lagre({ medarbeider: personId, serie: info?.serie ?? null, periode, navn: statusnavn(status), ...(kilde ? { kilde } : {}) }).then((u) => {
+    void handlinger.lagre({ medarbeider: personId, serie: info?.serie ?? null, periode, navn: statusnavn(status), ...(kilde ? { kilde } : {}), ...(endresFra ? { fra: endresFra } : {}) }).then((u) => {
       if (u !== 'lagret') return
       settUtkast(null)
       onLukk()
@@ -200,10 +244,20 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
             kanLagre={!feil && endret && !sr.opptatt}
             ny={ny}
             oppsummering={p ? periodetekst(p, info!.navn, today) : null}
+            gjentakelse={
+              ny || p?.gjentas ? { kanVelges: ny, gjenta, uker, til: gjentasTil, ubestemt: gjentasUbestemt, kanUbestemt: art === 'open' } : null
+            }
             onEndre={endre}
             onLagre={lagre}
-            avslutt={periodeord(info?.fravaer ?? true).avslutt}
-            onAvslutt={info && !info.unntak ? () => void handlinger!.avslutt(info, dag).then((u) => u === 'lagret' && onLukk()) : undefined}
+            avslutt={p?.gjentas ? 'Avslutt gjentakelsen f.o.m. denne perioden' : `Avslutt ${periodeord(info?.fravaer ?? true).avslutt} f.o.m. denne dagen`}
+            onAvslutt={
+              info && !info.unntak
+                ? () => void handlinger!.avslutt(info, p?.gjentas && blokk ? fraIDag(blokk.fra, today) : dag).then((u) => u === 'lagret' && onLukk())
+                : undefined
+            }
+            onFjernBlokk={
+              info && !info.unntak && p?.gjentas && blokk?.til ? () => void handlinger!.fjernBlokk(info, { fra: blokk.fra, til: blokk.til! }).then((u) => u === 'lagret' && onLukk()) : undefined
+            }
             disabled={sr.opptatt}
           />
         ) : null}
@@ -256,14 +310,17 @@ function Periodevalg(props: {
   kanLagre: boolean
   ny: boolean
   oppsummering: string | null
-  /** «det planlagte fraværet» eller «perioden». */
+  /** «Gjenta perioden» (`kanVelges`: en ny periode) og valgene for den; `null`: perioden gjentas ikke og kan ikke gjentas her. */
+  gjentakelse: { kanVelges: boolean; gjenta: boolean; uker: number; til: IsoDate | ''; ubestemt: boolean; kanUbestemt: boolean } | null
+  /** Knappen som avslutter: «Avslutt det planlagte fraværet f.o.m. denne dagen», «Avslutt gjentakelsen f.o.m. denne perioden». */
   avslutt: string
   onEndre: (u: Utkast) => void
   onLagre: () => void
   onAvslutt?: (() => void) | undefined
+  onFjernBlokk?: (() => void) | undefined
   disabled?: boolean
 }): ReactNode {
-  const { art, fra, til, ubestemt, fraFast, iDag, feil, kanLagre, ny, oppsummering, avslutt, onEndre, onLagre, onAvslutt, disabled } = props
+  const { art, fra, til, ubestemt, fraFast, iDag, feil, kanLagre, ny, oppsummering, gjentakelse: g, avslutt, onEndre, onLagre, onAvslutt, onFjernBlokk, disabled } = props
   const id = useId()
   // En feil vises først når brukeren har fylt ut noe, eller for en periode som står.
   const visFeil = feil && (!ny || !!til || ubestemt || fra !== iDag) && art
@@ -282,12 +339,13 @@ function Periodevalg(props: {
           </label>
         )}
       </div>
-      {art === 'open' ? (
+      {art === 'open' && !g?.gjenta ? (
         <label className="periode__ubestemt">
           <input type="checkbox" checked={ubestemt} disabled={disabled} onChange={(e) => onEndre({ ubestemt: e.target.checked })} />
           Ubestemt tid
         </label>
       ) : null}
+      {g ? <Periodegjentakelse g={g} fra={fra} til={til} iDag={iDag} onEndre={onEndre} disabled={disabled} /> : null}
       {visFeil ? (
         <p id={`${id}-feil`} className="statusboble__feil" role="alert">
           {feil}
@@ -297,12 +355,77 @@ function Periodevalg(props: {
         <Knapp variant="primary" disabled={!kanLagre} onClick={onLagre}>
           Lagre periode
         </Knapp>
+        {onFjernBlokk ? (
+          <Knapp variant="subtle" onClick={onFjernBlokk} disabled={disabled}>
+            Fjern bare denne perioden
+          </Knapp>
+        ) : null}
         {onAvslutt ? (
           <Knapp variant="subtle" onClick={onAvslutt} disabled={disabled}>
-            Avslutt {avslutt} f.o.m. denne dagen
+            {avslutt}
           </Knapp>
         ) : null}
       </div>
+    </div>
+  )
+}
+
+/** «Gjenta perioden»: hver N. uke, til og med en dato eller på ubestemt tid (#849). */
+function Periodegjentakelse({
+  g,
+  fra,
+  til,
+  iDag,
+  onEndre,
+  disabled,
+}: {
+  g: NonNullable<Parameters<typeof Periodevalg>[0]['gjentakelse']>
+  fra: IsoDate
+  til: IsoDate | ''
+  iDag: IsoDate
+  onEndre: (u: Utkast) => void
+  disabled?: boolean | undefined
+}) {
+  const forste = til || fra
+  const id = useId()
+  return (
+    <div className="periode__gjenta" role="group" aria-label="Gjentakelse">
+      {g.kanVelges ? (
+        <label className="periode__ubestemt">
+          <input type="checkbox" checked={g.gjenta} disabled={disabled} onChange={(e) => onEndre({ gjenta: e.target.checked })} />
+          Gjenta perioden
+        </label>
+      ) : null}
+      {g.gjenta ? (
+        <>
+          <div className="periode__datoer">
+            <div className="felt">
+              <label className="felt__merkelapp" htmlFor={`${id}-uker`}>
+                Gjentas
+              </label>
+              <select id={`${id}-uker`} className="felt__inndata" value={g.uker} disabled={disabled} onChange={(e) => onEndre({ uker: Number(e.target.value) })}>
+                {Array.from({ length: PERIODEUKER }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1 ? 'Hver uke' : `Hver ${n}. uke`}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {g.ubestemt ? null : (
+              <label className="felt">
+                <span className="felt__merkelapp">Gjentas til og med</span>
+                <Datofelt value={g.til} min={forste > iDag ? forste : iDag} disabled={disabled} onChange={(e) => onEndre({ gjentasTil: e.target.value })} />
+              </label>
+            )}
+          </div>
+          {g.kanUbestemt ? (
+            <label className="periode__ubestemt">
+              <input type="checkbox" checked={g.ubestemt} disabled={disabled} onChange={(e) => onEndre({ gjentasUbestemt: e.target.checked })} />
+              Gjentas på ubestemt tid
+            </label>
+          ) : null}
+        </>
+      ) : null}
     </div>
   )
 }

@@ -318,6 +318,11 @@
   accent-color: var(--aksent);
 }
 
+.periode__gjenta {
+  display: grid;
+  gap: var(--rom-2);
+}
+
 .periode__knapper {
   display: flex;
   flex-wrap: wrap;
