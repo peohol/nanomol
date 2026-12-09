@@ -1,6 +1,6 @@
 {
-  "oppdatert_kl": "2026-12-09T00:33:09.868Z",
-  "malt_kl": "2026-12-08T04:49:08.494Z",
+  "oppdatert_kl": "2026-12-09T01:21:52.525Z",
+  "malt_kl": "2026-12-09T01:21:52.525Z",
   "antall": {
     "klar": 75,
     "reservert": 0,
@@ -157,8 +157,8 @@
         },
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-09T00:33:09.868Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
+          "kl": "2026-12-09T01:21:52.525Z",
           "kilde": "system"
         }
       ]
