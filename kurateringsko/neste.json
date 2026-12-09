@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-09T09:07:01.869Z",
+  "oppdatert_kl": "2026-12-09T10:27:54.039Z",
   "malt_kl": "2026-12-09T06:54:08.392Z",
   "antall": {
     "klar": 73,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 43,
     "blokkert": 1,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "metamfetamin",
-      "oppgave": "metamfetamin-0132",
-      "okt": "kurateringsko/okt/20261209-063000",
-      "frist_kl": "2026-12-09T12:07:01.869Z",
-      "fase": "Blindfasen avsluttet, kortene skrives"
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -151,7 +143,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "metamfetamin",
+      "gren": "20c72262-0c22-40f6-8fad-105716288b35",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "okskarbazepin",

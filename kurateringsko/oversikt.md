@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T09:07:01.869Z. Stoffene sist lest fra databasen 2026-12-09T06:54:08.392Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T10:27:54.039Z. Stoffene sist lest fra databasen 2026-12-09T06:54:08.392Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 73 · Reservert: 1 · Publisert: 43 · Blokkert: 1 · Utenfor køen: 1
+Klar: 73 · Venter på godkjenning: 1 · Publisert: 43 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T12:07:01.869Z: Blindfasen avsluttet, kortene skrives
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **metamfetamin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 
