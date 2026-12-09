@@ -12,7 +12,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { delAvAppen, FAST_VARSEL, MAKS_STI, MAKS_TEKST, MAKS_TITTEL, tilEnheten, VARSELMERKE, VARSELSTI } from '@delt/enhetsvarsel'
 import { BINDINGSBASE, BINDINGSLAGER, BINDINGSNOKKEL, bindEnheten, bindingFor, lesBinding, losEnheten } from '../chatvarsler/binding'
 import { AnnenKonto } from '../auth/annenkonto'
-import { APNE_MELDING, EIERNOKKEL, IKKE_AVSLUTTET, TIDLIGERE_EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
+import { APNE_MELDING, EIERNOKKEL, erAndroid, IKKE_AVSLUTTET, IKKE_PROVEVARSEL, PROVEVARSEL, TIDLIGERE_EIERNOKKEL, TJENESTEARBEIDER } from '../chatvarsler/enhet'
 import { kalenderadresse, lesRute } from '../domain/rute'
 import { falskNettleser, NOKKEL, NYTT, port, type Nettleseroppsett } from './hjelp/pushnettleser'
 
@@ -24,6 +24,30 @@ function oppsett(o: Nettleseroppsett = {}) {
   const n = falskNettleser(o)
   return { ...n, varsler: n.fane() }
 }
+
+describe('prøvevarselet', () => {
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Mobile Safari/537.36'
+
+  it('kjenner Android, og bare Android', () => {
+    expect(erAndroid({ userAgent: ANDROID })).toBe(true)
+    expect(erAndroid({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1' })).toBe(false)
+    expect(erAndroid({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0' })).toBe(false)
+    expect(oppsett({ ua: ANDROID }).varsler.android()).toBe(true)
+  })
+
+  it('vises fra tjenestearbeideren som står, med sitt eget merke og uten mottaker', async () => {
+    const o = oppsett({ tillatelse: 'granted', ua: ANDROID })
+    await o.varsler.slaPa('bruker-1')
+    await o.varsler.provevarsel()
+    const v = o.vist.find((x) => x.tittel === PROVEVARSEL.tittel)
+    expect(v?.valg).toMatchObject({ body: PROVEVARSEL.tekst, tag: PROVEVARSEL.merke, data: { sti: '#/' } })
+    expect(JSON.stringify(v?.valg)).not.toMatch(/mottaker/)
+  })
+
+  it('sier fra uten tjenestearbeider', async () => {
+    await expect(oppsett({ ua: ANDROID }).varsler.provevarsel()).rejects.toThrow(IKKE_PROVEVARSEL)
+  })
+})
 
 describe('tilstanden', () => {
   it('er «ustottet» uten push i nettleseren, og «hjemskjerm» i Safari på iPhone utenfor Hjem-skjermen', async () => {

@@ -210,6 +210,13 @@ a.varsel__tittel:hover {
   font-weight: var(--vekt-halvfet);
 }
 
+.varselinnstilling__provevarsel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rom-1);
+}
+
 .varselinnstilling__forklaring {
   font-size: var(--tekst-liten);
   font-weight: var(--vekt-normal);

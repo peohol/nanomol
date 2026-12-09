@@ -72,6 +72,18 @@ export const IKKE_AVSLUTTET = 'Nettleseren avsluttet ikke varslene på denne enh
 const SVARER_IKKE = 'Serveren svarte ikke. Prøv igjen.'
 const AVBRUTT = 'Operasjonen på enheten tok for lang tid og ble stoppet. Prøv igjen.'
 const IKKE_LEST = 'Nettleseren svarte ikke om varslene på denne enheten. Prøv igjen.'
+export const IKKE_PROVEVARSEL = 'Prøvevarselet kunne ikke vises. Prøv igjen.'
+
+/**
+ * Prøvevarselet (docs/chatvarsler.md, «Tydelige varsler på Android»): vist av
+ * appen selv, i den samme varselkanalen som varslene fra serveren, så det kan
+ * brukes til å åpne telefonens innstillinger for dem.
+ */
+export const PROVEVARSEL = {
+  tittel: 'Nanomol',
+  tekst: 'Prøvevarsel. Hold fingeren på varselet for å velge at varslene skal dukke opp på skjermen.',
+  merke: 'nanomol-provevarsel',
+} as const
 
 /** Abonnementet slik databasen lagrer det. */
 export interface Lagretabonnement {
@@ -153,6 +165,11 @@ export interface Uavklart {
   endepunkt: string | null
   /** Nettleseren kan ikke styre varslene fra appen (uten lås eller lager): abonnementet kan høre til hvem som helst. */
   utenStyring: boolean
+}
+
+/** Android: telefonen avgjør om et varsel fra nettleseren dukker opp på skjermen. */
+export function erAndroid(navigator: Pick<Navigator, 'userAgent'>): boolean {
+  return /Android/i.test(navigator.userAgent)
 }
 
 /** iPhone og iPad, også iPad som utgir seg for å være en Mac. */
@@ -725,6 +742,24 @@ export function lagChatvarsler(avh: Enhetsavhengigheter) {
      * ingen er logget inn): da kan den få varsler (med den faste teksten) som
      * ingen her har slått på. Lest etter operasjonene som venter.
      */
+    /** Om enheten er en Android-telefon eller -nettbrett (`erAndroid`). */
+    android: (): boolean => erAndroid(navigator),
+
+    /**
+     * Viser prøvevarselet fra tjenestearbeideren som står. Det har ingen
+     * mottaker, så et trykk åpner bare forsiden.
+     */
+    provevarsel: async (): Promise<void> => {
+      const reg = await registrering().catch(() => undefined)
+      if (!reg) throw new Error(IKKE_PROVEVARSEL)
+      const ikon = new URL('ikon-192.png', omfang).href
+      await iTide(
+        reg.showNotification(PROVEVARSEL.tittel, { body: PROVEVARSEL.tekst, tag: PROVEVARSEL.merke, icon: ikon, badge: ikon, data: { sti: '#/' } }),
+        IKKE_PROVEVARSEL,
+        frist,
+      )
+    },
+
     uavklart: (bruker: string | null): Promise<Uavklart | null> =>
       laast(() =>
         fremmed(bruker).then(

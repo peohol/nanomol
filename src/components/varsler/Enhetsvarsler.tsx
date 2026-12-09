@@ -1,8 +1,8 @@
-import { Suspense, useEffect, useId, useMemo } from 'react'
+import { Suspense, useEffect, useId, useMemo, useState } from 'react'
 import { useProfil } from '../../auth/okt'
 import { useArbeidskontekst, useRettigheter } from '../../auth/rettigheter'
 import { chatvarsler as standard } from '../../chatvarsler/api'
-import type { Chatvarsler, Varseltilstand } from '../../chatvarsler/enhet'
+import { IKKE_PROVEVARSEL, type Chatvarsler, type Varseltilstand } from '../../chatvarsler/enhet'
 import { VARSELFORMAL } from '../../enhetsvarsler/formal'
 import { enhetslager, formallager, FORMALTJENESTE, INGEN_ENHET, INGEN_FORMAL, type Formaltjeneste } from '../../enhetsvarsler/lager'
 import { useDeltlager } from '../../hooks/deltlager'
@@ -26,6 +26,14 @@ export const VARSELTEKST: Record<Varseltilstand, string> = {
     `På iPhone og iPad: legg ${APPNAVN} til på Hjem-skjermen (Del → Legg til på Hjem-skjerm), åpne appen derfra og slå på varsler her.`,
   ustottet: `Denne nettleseren kan ikke vise varsler fra ${APPNAVN}.`,
 }
+
+/**
+ * Android viser varsler fra nettleseren som et lite ikon øverst til brukeren
+ * slår på at de skal dukke opp på skjermen; det kan ikke appen gjøre
+ * (docs/chatvarsler.md, «Tydelige varsler på Android»).
+ */
+export const ANDROID_TYDELIG =
+  `På Android bestemmer telefonen om varslene dukker opp på skjermen. Send et prøvevarsel, hold fingeren på det, åpne innstillingene og slå på at varsler fra ${APPNAVN} skal vises på skjermen (ofte kalt «Pop-up» eller «Vis på skjermen»).`
 
 /**
  * Tilgangskonteksten formålene gjelder: arbeidsfagmiljøet og funksjonene.
@@ -134,6 +142,7 @@ export function Enhetsbryter({ varsler = standard }: { varsler?: Chatvarsler | n
         <span className="varselinnstilling__tittel">Varsler på denne enheten</span>
         <span className="varselinnstilling__forklaring">{VARSELTEKST[tilstand]}</span>
       </Bryter>
+      {tilstand === 'pa' && varsler?.android() && <Provevarsel varsler={varsler} />}
       <Uavklartevarsler konto={bruker} varsler={varsler} />
       {feil && (
         <p className="skjemafeil" role="alert">
@@ -141,5 +150,35 @@ export function Enhetsbryter({ varsler = standard }: { varsler?: Chatvarsler | n
         </p>
       )}
     </>
+  )
+}
+
+/** Hjelpen på Android: forklaringen og prøvevarselet (`ANDROID_TYDELIG`). */
+function Provevarsel({ varsler }: { varsler: Chatvarsler }) {
+  const [sender, setSender] = useState(false)
+  const [feil, setFeil] = useState<string | null>(null)
+  const send = async () => {
+    setSender(true)
+    setFeil(null)
+    try {
+      await varsler.provevarsel()
+    } catch {
+      setFeil(IKKE_PROVEVARSEL)
+    } finally {
+      setSender(false)
+    }
+  }
+  return (
+    <div className="varselinnstilling__provevarsel">
+      <p className="varselinnstilling__forklaring">{ANDROID_TYDELIG}</p>
+      <Button variant="kant" disabled={sender} onClick={() => void send()}>
+        Send et prøvevarsel
+      </Button>
+      {feil && (
+        <p className="skjemafeil" role="alert">
+          {feil}
+        </p>
+      )}
+    </div>
   )
 }
