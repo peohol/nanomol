@@ -202,7 +202,7 @@ panelet. Ingen kilde er stanset nå.
 
 **CPIC og ClinPGx er tatt ut.** CPIC ble stanset 6.11.2026 og dataene slettet
 (`*_slett_cpic_og_gamle_forhandsvisninger.sql`); ClinPGx ble stanset
-23.11.2026. Koden for begge er fjernet (#437), skjemaene er slettet
+24.11.2026 (#551). Koden for begge er fjernet (#437), skjemaene er slettet
 (`*_slett_cpic_og_clinpgx.sql`, #540), og fra 24.11.2026 står de ikke lenger i
 «Datakilder» (#554). Det som er bevart: endringsloggen i `datakilder.endringer`,
 arkivet i prosjektfilene, kildehenvisningene i fagsidene og

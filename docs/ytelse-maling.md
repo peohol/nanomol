@@ -166,7 +166,7 @@ Størrelsene står i rapporten for hver kjøring.
   `work_mem` 4 MB (produksjonen 2 MB), og en annen maskin. Tallene er til
   sammenligning før og etter, ikke anslag for produksjonen.
 - FEST kommer fra de lagrede uttrekkene gjennom mellomtjeneren, og den lokale
-  databasen har ingen kjemi- eller laboratoriedata. Kallene
+  databasen har ingen kjemi- eller laboratoriedata og ingen CYPinfo-katalog. Kallene
   gjøres, men svarer tomt og raskt.
 - Med fem gjentakelser er p95 i praksis den største verdien.
 - Testmaskinen: se miljølinjen øverst i rapporten.

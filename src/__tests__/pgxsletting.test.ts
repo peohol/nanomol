@@ -1,6 +1,6 @@
 /**
- * Migrasjonen som sletter CPIC og ClinPGx (#540, fase D i
- * docs/cypinfo-integrasjon.md): skjemaene og funksjonene forsvinner,
+ * Migrasjonen som sletter CPIC og ClinPGx (#540, «Avviklingen av CPIC og
+ * ClinPGx» i docs/cypinfo-integrasjon.md): skjemaene og funksjonene forsvinner,
  * endringsloggen for begge kildene står, og migrasjonen stopper hvis noe er
  * hentet etter at arkivet ble tatt. Innholdet er syntetisk.
  */

@@ -16,8 +16,10 @@ redaksjonelle tekstene og den faglige aksepten av visningen) eies av Nanomol
 Fag; alt teknisk eies av Nanomol Dev.
 
 **Status:** CYPinfo-katalogen synkroniseres hver uke og vises på fagsidene for
-alle siden 23.11.2026. Nanomol Fag ga faglig aksept av visningen 24.11.2026
-(#533). Oppslaget etter en pasients resultat bygges ikke.
+alle. Peder besluttet 23.11.2026 å slå den på for alle før Fags aksept var
+ferdig; visningen kom i produksjonen 24.11.2026 (#551), og Nanomol Fag
+kontrollerte gjengivelsen og ga faglig aksept samme dag (#533). Oppslaget
+etter en pasients resultat bygges ikke.
 
 **Avklart av Peder 17.11.2026:** OUSFAR skal vise hvordan de ulike genotypene
 (fenotypene) påvirker legemidlene, slik CYPinfo beskriver det, og ikke være et
@@ -45,7 +47,8 @@ CYPinfo driftes av Peders egen avdeling.
 
 CPIC og ClinPGx var tidligere automatiske kilder ved siden av CYPinfo. Begge er
 avviklet (#437): CPIC ble stanset 6.11.2026 og koden fjernet (#537). ClinPGx ble
-stanset 23.11.2026 (#551) og koden fjernet (#552), og skjemaene `cpic` og
+stanset 24.11.2026 (#551, etter Peders beslutning 23.11.2026) og koden fjernet
+(#552), og skjemaene `cpic` og
 `clinpgx` ble slettet i produksjonen 24.11.2026 med Peders særskilte ja (#553,
 `20261123230000_slett_cpic_og_clinpgx.sql`, testen `pgxsletting.test.ts`). Fra
 samme dag står de heller ikke i «Datakilder» (#554).
@@ -82,8 +85,9 @@ samme dag står de heller ikke i «Datakilder» (#554).
   gir et tomt svar), oversettelsesendepunktet feiler for 43 av 176 genotyper,
   ATC-kodene har formfeil og én feil kode, og API-et har ingen versjon, dato
   eller lisens.
-- Visningen ble kontrollert klinisk og akseptert faglig av Nanomol Fag
-  (#533) og vises for alle.
+- Visningen vises for alle. Nanomol Fag kontrollerte at den gjengir CYPinfo
+  riktig, og ga faglig aksept (#533); CYPinfos faglige innhold vurderes ikke i
+  OUSFAR.
 
 ## Kilden
 
@@ -557,7 +561,7 @@ pasient noe sted, og fagsidene kaller aldri CYPinfo; de leser bare kopien.
 ## Visningen i «Farmakogenetikk»
 
 Bygd 17.11.2026, først bare for systemarkitektene, og for alle fra
-23.11.2026 (`CYPINFO_VISES_FOR = 'alle'` i `src/cypinfo/stoffside.ts`;
+24.11.2026 (#551; `CYPINFO_VISES_FOR = 'alle'` i `src/cypinfo/stoffside.ts`;
 `systemarkitekter` setter den tilbake). Databasen følger bryteren:
 `les_cypinfo` krever et aktivt medlemskap (`20261123210000_cypinfo_for_alle.sql`);
 tilbake til bare systemarkitektene er `intern.krev_systemarkitekt` som i
@@ -638,9 +642,9 @@ rad som mangler noe, i stedet for å vise den halvt. CYPinfo kan stanses med
 **Klinisk kontroll.** CYPinfos tekster er CYPinfo-redaksjonens kliniske
 vurderinger; OUSFAR gjengir dem uendret og kontrollerer dem ikke faglig.
 Kontrollen gjelder at OUSFAR viser riktig anbefaling for riktig legemiddel og
-fenotype, og ikke gir et inntrykk CYPinfo ikke gir. Den ble gjort før visningen
-for alle (#533), og gjøres på nytt av en klinisk farmakolog med testtilfellene
-under når visningen eller koblingen endres. Funn i CYPinfos innhold (warfarin over,
+fenotype, og ikke gir et inntrykk CYPinfo ikke gir. Fag gjorde den 24.11.2026,
+etter at visningen var slått på for alle etter Peders beslutning (#533).
+Testtilfellene under kan brukes som kontroll ved senere endringer. Funn i CYPinfos innhold (warfarin over,
 ATC-feilen) meldes til CYPinfo, ikke rettes i OUSFAR.
 
 ## Det som er bygd (etappene fra kartleggingen 16.11.2026)
@@ -720,9 +724,10 @@ Bygd 17.11.2026, beskrevet under «Visningen i «Farmakogenetikk»». Slik den e
 
 ### E — Klinisk kontroll og visning for alle
 
-Referansene, søket og direktelenkene ble bygd bak bryteren (#539), visningen
-slått på for alle 23.11.2026 (#551), og Nanomol Fag ga faglig aksept 24.11.2026
-(#533). Funnene meldes fortsatt til CYPinfo: warfarin VKORC1 alene,
+Referansene, søket og direktelenkene ble bygd bak bryteren (#539). Peder
+besluttet 23.11.2026 å slå visningen på for alle før Fags aksept var ferdig;
+den kom i produksjonen 24.11.2026 (#551), og Nanomol Fag kontrollerte
+gjengivelsen og ga faglig aksept samme dag (#533). Funnene meldes fortsatt til CYPinfo: warfarin VKORC1 alene,
 kariprazins ATC, ATC-formen, FEST-ID for de 15, at `/api/result` feiler for 43
 genotyper, og ønsket om en versjon eller dato og genene per legemiddel i
 katalogen.
@@ -746,8 +751,8 @@ katalogen.
   oppsummeringen sier aldri «ingen relevante gener» når CYPinfo sier noe annet
   (#544).
 
-**Klinisk aksepttest, kjørt før visningen for alle (#551, #533) og på nytt når
-visningen eller koblingen endres. Resultatet føres i PR-en:**
+**Klinisk aksepttest.** Fags kontroll 24.11.2026 og resultatet står i #533.
+Tabellen kan brukes som kontroll ved senere endringer:
 
 | Fagside | Forventet |
 | --- | --- |
@@ -755,7 +760,6 @@ visningen eller koblingen endres. Resultatet føres i PR-en:**
 | Kodein | Hver CYP2D6-fenotype med det cypinfo.no viser for den |
 | Amitriptylin | «CYP2C19 og CYP2D6 sammen» med 25 anbefalinger, ingen for ett gen alene |
 | Sertralin | CYP2B6 og CYP2C19 hver for seg, og sammen |
-| Warfarin | «CYP2C9 og VKORC1 sammen», alle ni som på cypinfo.no |
 | Amfetamin | To legemidler, CYPinfos tekst om ikke relevant gen-legemiddelinteraksjon |
 | Ketamin | Esketamin |
 | De tre andre TCA-ene med CYP2C19 + CYP2D6 i CYPinfo | Som amitriptylin |
@@ -764,7 +768,8 @@ visningen eller koblingen endres. Resultatet føres i PR-en:**
 
 Godkjent når hver rad gir det samme som cypinfo.no for de samme fenotypene, den
 redaksjonelle teksten på sidene er uendret, og kilden og tidspunktet står i
-hvert kort.
+hvert kort. Warfarin har ingen fagside; gengruppen CYP2C9 + VKORC1 kontrolleres
+i de automatiske testene over.
 
 ## Uavklart
 
