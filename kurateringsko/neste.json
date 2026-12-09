@@ -1,5 +1,5 @@
 {
-  "oppdatert_kl": "2026-12-09T02:38:52.982Z",
+  "oppdatert_kl": "2026-12-09T03:29:48.988Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "antall": {
     "klar": 73,
@@ -7,8 +7,8 @@
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
-    "publisert": 40,
-    "blokkert": 4,
+    "publisert": 41,
+    "blokkert": 3,
     "utenfor": 1
   },
   "aktive": [],
@@ -163,8 +163,8 @@
         },
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-09T02:38:52.982Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
+          "kl": "2026-12-09T03:29:48.988Z",
           "kilde": "system"
         }
       ]
@@ -177,17 +177,6 @@
           "grunn": "Stoffet har ingen publisert fagside å kuratere.",
           "kl": "2026-10-14T04:50:43.758Z",
           "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "nifedipin",
-      "blokkeringer": [
-        {
-          "kode": "agent",
-          "grunn": "Venter pa fagansvarliges avgjorelse om et nokkelfelt",
-          "kl": "2026-12-08T18:27:40.229Z",
-          "kilde": "agent"
         }
       ]
     },

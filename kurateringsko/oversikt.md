@@ -1,8 +1,8 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T02:38:52.982Z. Stoffene sist lest fra databasen 2026-12-09T01:21:52.525Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T03:29:48.988Z. Stoffene sist lest fra databasen 2026-12-09T01:21:52.525Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 73 · Venter på godkjenning: 1 · Publisert: 40 · Blokkert: 4 · Utenfor køen: 1
+Klar: 73 · Venter på godkjenning: 1 · Publisert: 41 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
@@ -14,9 +14,8 @@ Ingen kurateringer er reservert nå.
 
 ## Blokkert
 
-- **labetalol**: Kurateringsgrenen ble forkastet uten å bli publisert. Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.
+- **labetalol**: Kurateringsgrenen ble forkastet uten å bli publisert. Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
-- **nifedipin**: Venter pa fagansvarliges avgjorelse om et nokkelfelt
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
 ## Køen

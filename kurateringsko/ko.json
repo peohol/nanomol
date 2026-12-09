@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T02:38:52.982Z",
+  "oppdatert_kl": "2026-12-09T03:29:48.988Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "teller": 130,
   "stoffer": {
@@ -4606,6 +4606,12 @@
           "hendelse": "gren_klar",
           "oppgave": "karvedilol-0130",
           "melding": "Grenen: klar, revisjon 9, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-09T03:29:48.988Z",
+          "hendelse": "gren_klar",
+          "oppgave": "karvedilol-0130",
+          "melding": "Grenen: klar, revisjon 15, kontrollrunde 1."
         }
       ],
       "appgren": {
@@ -4617,7 +4623,7 @@
         "jobbgren": "kuratorjobb/karvedilol-0130",
         "registrert_kl": "2026-12-09T02:38:52.982Z",
         "status": "klar",
-        "revisjon": 9,
+        "revisjon": 15,
         "kontrollrunde": 1
       }
     },
@@ -5283,8 +5289,8 @@
         },
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.",
-          "kl": "2026-12-09T02:38:52.982Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
+          "kl": "2026-12-09T03:29:48.988Z",
           "kilde": "system"
         }
       ],
@@ -6934,8 +6940,8 @@
     "nifedipin": {
       "stoff": "nifedipin",
       "navn": "Nifedipin",
-      "status": "blokkert",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -6952,28 +6958,20 @@
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "nifedipin-0123",
-        "okt": "kurateringsko/okt/20261208-032854",
-        "avbrutt_kl": "2026-12-08T18:27:40.229Z",
-        "grunn": "Venter pa fagansvarliges avgjorelse om et nokkelfelt",
-        "fase": null,
-        "jobbgren": "kuratorjobb/nifedipin-0120",
-        "kurateringsgren": "kuratering/nifedipin-0123",
+      "gjenoppta": null,
+      "pr": null,
+      "blokkeringer": [],
+      "sist_kuratert": {
+        "kl": "2026-12-09T03:27:17.51599+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-08",
+        "runde": 2,
         "pr": null,
         "gren": "24173e05-899c-4d4d-9f25-78251fd06fcf",
-        "kunnskapsgrense": "2026-12-08"
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
       },
-      "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "agent",
-          "grunn": "Venter pa fagansvarliges avgjorelse om et nokkelfelt",
-          "kl": "2026-12-08T18:27:40.229Z",
-          "kilde": "agent"
-        }
-      ],
-      "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "nifedipin-0123",
         "okt": "kurateringsko/okt/20261208-032854",
@@ -7066,6 +7064,18 @@
           "oppgave": "nifedipin-0123",
           "okt": "kurateringsko/okt/20261208-032854",
           "melding": "Venter pa fagansvarliges avgjorelse om et nokkelfelt"
+        },
+        {
+          "kl": "2026-12-09T03:29:48.988Z",
+          "hendelse": "publisert",
+          "oppgave": "nifedipin-0123",
+          "melding": "Kurateringsgrenen er publisert (revisjon 28)."
+        },
+        {
+          "kl": "2026-12-09T03:29:48.988Z",
+          "hendelse": "tilbakestilt",
+          "okt": "kurateringsko/okt/20261208-203319",
+          "melding": "Kurateringsgrenen er publisert 09.12.2026 etter fagansvarliges avgjorelse om nokkelfeltet. Sperren gjelder ikke lenger."
         }
       ],
       "appgren": null
@@ -10692,6 +10702,7 @@
     },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
+        "tilbakestill-nifedipin-1",
         "fullfort-karvedilol-1",
         "forny-karv-1796780096",
         "reserver-karv2-1796780035",
@@ -10715,21 +10726,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "fullfort-karvedilol-1",
-        "sha256": "3af5b2d6fe4ab3c625561f3d6fd9a8193c1f3f0946548e8b1144f2e849aa75d6",
+        "id": "tilbakestill-nifedipin-1",
+        "sha256": "f690159a1d2cd9472f8afdf9664a182afe2b0d8f9a80c42fd9b9c3708ff9eacc",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "fullfort-karvedilol-1",
-          "foresporsel_sha256": "3af5b2d6fe4ab3c625561f3d6fd9a8193c1f3f0946548e8b1144f2e849aa75d6",
-          "handling": "fullfort",
+          "foresporsel_id": "tilbakestill-nifedipin-1",
+          "foresporsel_sha256": "f690159a1d2cd9472f8afdf9664a182afe2b0d8f9a80c42fd9b9c3708ff9eacc",
+          "handling": "tilbakestill",
           "utfall": "ok",
-          "melding": "karvedilol er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
-          "behandlet_kl": "2026-12-09T02:38:52.982Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48214715327"
+          "melding": "nifedipin er tilbakestilt.",
+          "behandlet_kl": "2026-12-09T03:29:48.988Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48221256311"
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-09T02:38:52.982Z"
+      "sist_brukt_kl": "2026-12-09T03:29:48.988Z"
     }
   }
 }
