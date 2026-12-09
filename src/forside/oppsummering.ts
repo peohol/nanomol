@@ -39,7 +39,7 @@ export interface Oppsummering {
   oppgaver: Forsideoppgave[]
 }
 
-/** Høyst så mange rader i et panel (planen §4.2); databasen gir aldri flere. */
+/** Høyst så mange rader i et panel (docs/forside.md); databasen gir aldri flere. */
 export const RADER_PER_PANEL = 3
 
 const lesForsidegruppe = (verdi: unknown): Forsidegruppe | null => {

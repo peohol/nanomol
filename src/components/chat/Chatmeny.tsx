@@ -57,8 +57,7 @@ const TITTEL = 'Grupper og samtaler'
 type Oversiktsvisning = 'liste' | 'ny' | 'innstillinger'
 
 /**
- * Chatmenyen (docs/gruppechat.md, «Chatmenyen»; D0-designet, skisse 14–16
- * og 25): gruppene og samtalene til den innloggede i venstre kant, og den
+ * Chatmenyen (docs/gruppechat.md, «Chatmenyen»): gruppene og samtalene til den innloggede i venstre kant, og den
  * samme chatten som helside på `#/chat`.
  *
  * 1. Lukket står den på brede flater som en rund boble i venstre kant, under
@@ -80,7 +79,7 @@ type Oversiktsvisning = 'liste' | 'ny' | 'innstillinger'
  *    med. «Gjenopprett» og Escape går tilbake til siden brukeren var på, med
  *    menyen åpen på samme samtale.
  *
- * Escape (lagstakken, flyt.md §4): på helsiden gjenoppretter den; i menyen på
+ * Escape (lagstakken, docs/navigasjon.md): på helsiden gjenoppretter den; i menyen på
  * brede flater slipper den fokus og lar menyen stå; på smale lukker den.
  * Hovedmenyen parkerer menyen (`chat.css`) uten å endre noe i den.
  *

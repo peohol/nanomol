@@ -46,7 +46,7 @@ interface Hendelsesinnhold {
   ulest?: boolean
 }
 
-/** Flest rader et oppsummeringspanel viser (planen §4.2). */
+/** Flest rader et oppsummeringspanel viser (docs/forside.md). */
 export const MAKS_HENDELSER = 3
 
 const KLOKKE = new Intl.DateTimeFormat('nb-NO', { hour: '2-digit', minute: '2-digit' })

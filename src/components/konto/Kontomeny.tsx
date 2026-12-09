@@ -16,7 +16,7 @@ import { MittRedaktoransvar } from './MittRedaktoransvar'
 export type KontomenyProps = Visningsvalg
 
 /**
- * Kontoen, fra avataren helt til høyre i toppmenyen (D6; skisse 20): hvem
+ * Kontoen, fra avataren helt til høyre i toppmenyen (D6; docs/designsystem.md): hvem
  * appen er logget inn som, veien til egen profil, egne forslag og forslagene til behandling,
  * redaktøransvaret for en redaktør, Innstillinger (et vindu med fanene) og
  * utlogging. Gruppene og invitasjonene står i hovedmenyen, og fagmiljøet en

@@ -619,7 +619,7 @@ hendelser; i en arkivert gruppe står diskusjonene ikke med.
 **I appen.** Gruppeoversikten (`#/grupper`) har invitasjonene øverst, så søk
 og en kompakt liste over gruppene den innloggede leser, og de arkiverte for
 seg; «Opprett gruppe» åpner en modal. Gruppesiden (`#/grupper/<ID>`;
-`src/components/grupper/`, D0 skisse 08–13) har ingen faner: overskriften,
+`src/components/grupper/`) har ingen faner: overskriften,
 beskrivelsen, medlemslinjen («8 medlemmer · Vis medlemmer»), «Siste aktivitet»
 (hver rad fører til selve idéen, kommentaren, oppgaven, tråden eller chatten) og fire korte
 paneler for idéene, oppgavene, diskusjonene (diskusjonsmenyen) og chatten
