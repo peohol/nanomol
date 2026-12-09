@@ -8,19 +8,16 @@ prototypens v0.11 og de tre designforslagene. Øvrige regler, personvern,
 rollegrenser, fasiter og akseptkrav står. Akseptmatrisen er
 [personal-akseptmatrise.md](personal-akseptmatrise.md).
 
-**Utvidelse bestilt 4.12.2026:** Se [personal-aktiviteter.md](personal-aktiviteter.md) §2–4 for nye gjentakelsesdialoger, aktivitetsflater og lokal utvidelse av årsvisningens bredde. Denne utvidelsen skal bevare de eksisterende arbeidsflytene og øvrige designvedtakene. §10 presiserer aktivitetseditoren, gjentakelsesdialogen, aktivitetsflatene i de fire visningene og profilbildene etter utprøvingen i Sandkasse.
+Gjentakelsesdialogene, aktivitetsflatene, aktivitetseditoren og den bredere
+årsvisningen står i [personal-aktiviteter.md](personal-aktiviteter.md) §2–4
+og §10; de bevarer arbeidsflytene og designvedtakene her.
 
-## 1. Retning og leveranser
+## 1. Retning
 
-Én samlet, klikkbar prototype: forsiden fra B, resten fra A, med endringene
-nedenfor. Ikke bygg tre nye alternativer. Revider den åpne prototype-PR-en
-#18 fremfor å starte konkurrerende arbeid. Bevar eksisterende fungerende
-domene og prototypens kontroller, men tilpass dem til de nye vedtakene.
-Forhåndsvisningen er beskyttet og bruker utelukkende syntetiske data.
-P1 er ferdig når den samlede prototypen er prøvd og akseptert; valg av
-retning er allerede avgjort. P2a kan fortsette parallelt med P1, koordinert
-mot de nye domenereglene; P3–P5 følger avhengighetene i personal.md §8.11.
-Ingen aktivering med reelle data før §3.4 og P7.
+Én samlet retning (B1): forsiden fra B, resten fra A, med endringene
+nedenfor. Den samlede klikkbare prototypen i vaktplan#18 ble prøvd og
+akseptert i P1, og spesifikasjonen gjelder nå for appen. Nye designvedtak
+føres inn her.
 
 ## 2. Felles regler og utseende
 
@@ -45,7 +42,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   tekstetiketter eller visningsfilter. Forskning/undervisning kan ha annen
   gruppetilhørighet andre steder. Ingen status = planlagt til stede på
   arbeidsdager, ikke faktisk oppmøte.
-- Ingen animasjon av statusikoner ved hovering. Bruk felles OUSFAR-ikoner,
+- Ingen animasjon av statusikoner ved hovering. Bruk appens felles ikoner,
   fargetokens, knapper og rullefelt (jf. #608, ikke egen konkurrerende
   fellesløsning). Dato-navigasjon bruker samme stil for begge piler overalt.
 - Vis ikke toast for ordinære vellykkede statusendringer; kalenderens
@@ -86,7 +83,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   på hver side, f.eks. «← Lørdag 28. november →». Begge piler bruker
   stilen til B sin forrige-knapp; ingen separat overskrift «Dagen i dag».
   «Gå til kalenderen» er en ordinær knapp med samme stil som «Åpne fortolkning»
-  i OUSFAR, og er adskilt fra datopilene.
+  i appen, og er adskilt fra datopilene.
 - Vakt 1, Vakt 2 og Referent i kompakte, tydelige kort øverst. Hvilke
   oppgaver som fremheves er konfigurerbart; Referent er fortsatt manuell.
   Tomme plasser følger kalenderens regel (§4, P7c): «Udekket» bare for
@@ -95,7 +92,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   Ingen kladd eller foreslått vakt, heller ikke for VPA/admin. Medarbeidere
   vises én gang; ikke gjenta de fremhevede.
 - Alle navn i medarbeiderkort har profilbilde (initialer som reserve).
-  Bruk kun eksisterende tillatt OUSFAR-profilbilde for aktive medlemmer
+  Bruk kun eksisterende tillatt profilbilde fra appen for aktive medlemmer
   innenfor samme fagmiljø, ikke kopier eller lagre en ekstra bildedatabase.
   I demo/testmiljø brukes bare oppdiktede avatarer/initialer. Se §3.4 før
   reell bruk.
@@ -512,5 +509,5 @@ som kolliderer med kladd, samtidig endring, 24-timersgrense og trygg
 tilbaketrekking. Kontroller negativt at den vanlige leseflaten aldri viser
 kladd, administrativt fritak eller andre fagmiljøers data. Test også
 visning med og uten profilbilde, merknad, forskjellige stillinger, bred og
-smal skjerm, lyst og mørkt tema. P1 kan simulere serversvar; faktisk
-serverkontroll og samtidighet kreves i OUSFAR før produktaksept.
+smal skjerm, lyst og mørkt tema. Serverkontrollen og samtidigheten prøves mot
+databasen, ikke med simulerte svar.
