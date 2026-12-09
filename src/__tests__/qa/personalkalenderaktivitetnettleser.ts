@@ -8,13 +8,13 @@
  * en aktivitet over to dager (titler som begynner med «QA »):
  *
  * - KA1 dagen: seksjonen «Aktiviteter» under medarbeiderne, med beskrivelsen
- *   og «Ny aktivitet», og uten knappen for en dag i fortiden;
+ *   og «Ny aktivitet», også for en dag i fortiden (§13);
  * - KA2 uka: ikon og «Aktiviteter» på én linje; én og to piller i
  *   statuspillenes høyde, ellips uten overheng; fra tre ikon og antall per
  *   kategori; «+» også på opptatte dager; boblen ved peker og tastaturfokus;
  *   indikatoren åpner dagslista med beskrivelsene, og en rad aktiviteten;
- * - KA3 måneden: piller og indikatorer, «+» for aktivitet med eget ikon ved
- *   siden av «+» for status;
+ * - KA3 måneden: piller og indikatorer, «+» for aktivitet med eget ikon på
+ *   datolinjen, rett til høyre for «+» for status (#841), også i fortiden;
  * - KA4 helåret: totalantallet i statuspillenes kompakte form, uten overheng,
  *   og dagslista ved trykk;
  * - KA5 større skrift: uka komprimerer tidligere, ingenting flyter over;
@@ -138,7 +138,7 @@ try {
   await tilKalenderen(admin)
   await visSomKollega(admin, ALMA)
 
-  await gpunkt('KA1 dagen: seksjonen under medarbeiderne, med beskrivelsen og «Ny aktivitet», ikke i fortiden', async () => {
+  await gpunkt('KA1 dagen: seksjonen under medarbeiderne, med beskrivelsen og «Ny aktivitet», også i fortiden', async () => {
     await tilKalenderen(admin, `#/kalender/dag/${TIR}`)
     const seksjon = admin.getByRole('region', { name: /^Aktiviteter/ })
     await innen(15_000, 'seksjonen', () => seksjon.getByText('QA Fagmøte').isVisible())
@@ -154,7 +154,7 @@ try {
     await bilde(admin, 'ka1-dag')
     await tilKalenderen(admin, `#/kalender/dag/${addDays(I_DAG, -1)}`)
     await innen(10_000, 'seksjonen i går', () => admin.getByRole('region', { name: /^Aktiviteter/ }).isVisible())
-    krev((await admin.getByRole('region', { name: /^Aktiviteter/ }).getByRole('button', { name: 'Ny aktivitet' }).count()) === 0, '«Ny aktivitet» i fortiden')
+    krev(await admin.getByRole('region', { name: /^Aktiviteter/ }).getByRole('button', { name: 'Ny aktivitet' }).isVisible(), '«Ny aktivitet» mangler i fortiden')
   })
 
   await gpunkt('KA2 uka: radhodet, pillene, indikatorene, «+», boblen og dagslista', async () => {
@@ -226,7 +226,7 @@ try {
     await bilde(admin, 'ka2-uke')
   })
 
-  await gpunkt('KA3 måneden: piller, indikatorer og to tydelig ulike «+»', async () => {
+  await gpunkt('KA3 måneden: piller, indikatorer og to tydelig ulike «+» side om side på datolinjen', async () => {
     await admin.keyboard.press('m')
     const dag = (d: string) => admin.locator(`.maned__dag[data-mal-dato="${d}"]`)
     await innen(10_000, 'måneden', () => dag(TIR).getByText('QA Fagmøte').isVisible())
@@ -238,6 +238,17 @@ try {
     const status = dag(TOR).getByRole('button', { name: /^Legg til status/ })
     await innen(5_000, 'begge «+»', async () => (await akt.isVisible()) && ((await status.count()) === 0 || (await status.isVisible())))
     krev((await akt.locator('svg').count()) === 1, '«+» for aktivitet har ikke aktivitetsikonet')
+    // Begge på datolinjen, aktivitetens rett til høyre for statusens, på samme høyde (#841).
+    const linje = await dag(TOR).locator('.maned__datolinje').boundingBox()
+    const a = await akt.boundingBox()
+    krev(linje && a && a.y >= linje.y - 1 && a.y + a.height <= linje.y + linje.height + 1, `«+» for aktivitet står ikke på datolinjen: ${JSON.stringify({ linje, a })}`)
+    if (await status.count()) {
+      const st = (await status.boundingBox())!
+      krev(a!.x >= st.x + st.width && a!.x - (st.x + st.width) < 12 && Math.abs(a!.y + a!.height / 2 - (st.y + st.height / 2)) < 2, `ikke rett til høyre for statusens: ${JSON.stringify({ st, a })}`)
+    }
+    // Ingen «+» under datolinjen, og «+» også på en dag i fortiden.
+    krev((await dag(TOR).locator('.kalakt--maned').getByRole('button', { name: /^Ny aktivitet/ }).count()) === 0, '«+» står også under datolinjen')
+    krev((await dag(addDays(I_DAG, -1)).getByRole('button', { name: /^Ny aktivitet/ }).count()) === 1, '«+» mangler i går')
     await bilde(admin, 'ka3-maned')
     await akt.click()
     const ny = admin.getByRole('dialog', { name: 'Ny aktivitet' })

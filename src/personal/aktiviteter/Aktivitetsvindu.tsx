@@ -140,7 +140,7 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
     <Aktivitetsredigering
       key={serie ? `${serie.id}:${serie.revisjon}` : 'ny'}
       fagmiljo={fagmiljo}
-      maal={serie ? { slag: 'forekomst', serie, opprinnelig } : { slag: 'ny', dato: valg.dato < adm.i_dag ? adm.i_dag : valg.dato }}
+      maal={serie ? { slag: 'forekomst', serie, opprinnelig } : { slag: 'ny', dato: valg.dato }}
       iDag={adm.i_dag}
       kategorier={adm.kategorier}
       malgrupper={mal}

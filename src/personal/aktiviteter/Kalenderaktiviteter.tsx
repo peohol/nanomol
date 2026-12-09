@@ -4,14 +4,14 @@
  * medarbeiderrad, og uten å røre statusene, dekningen eller flyttingen.
  *
  * - **Dag:** en egen seksjon med synlig overskrift under medarbeiderne, med
- *   beskrivelsene og «Ny aktivitet» (ikke i fortiden); statusfiltrene
+ *   beskrivelsene og «Ny aktivitet», også på en tidligere dato (§13); statusfiltrene
  *   gjelder ikke aktivitetene.
  * - **Uke og helår:** en egen rad øverst i rutenettet, alltid. Uka viser én
  *   eller to aktiviteter som piller og ellers ikon og antall per kategori
  *   (eller totalantallet når heller ikke det får plass); helåret
  *   totalantallet. «+» står også på dager med aktiviteter.
- * - **Måned:** det samme under datolinjen i hver dag, med «+» for en aktivitet
- *   skilt fra datolinjens «+» for en status.
+ * - **Måned:** det samme under datolinjen i hver dag. «+» for en aktivitet
+ *   (`NyAktivitet`) står på datolinjen, til høyre for «+» for en status (#841).
  *
  * Den felles boblen (`kalender/Aktivitetsboble.tsx`) viser dagens aktiviteter
  * ved peker og fokus; en pille åpner aktiviteten, og en samlet indikator
@@ -36,9 +36,7 @@ import type { IsoDate } from '@delt/personal/types'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { useBevart } from '../../oppdatering/Bevaring'
 import type { Personalgrunnlag } from '../grunnlag'
-import { tidssoneFor } from '../kalender/data'
 import { KIkon, Knapp } from '../kalender/deler'
-import { useDagensDato } from '../kalender/klokke'
 import { useAktivitetsangring } from './angring'
 import { AKTIVITETSFUNKSJON } from './api'
 import { Aktivitetsrad } from './Aktivitetsrad'
@@ -51,6 +49,7 @@ import { Aktivitetskontekst, useAktivitetsflate, type Aktivitetsflate } from './
 import './kalender/kalenderaktiviteter.css'
 
 export { useAktivitetsflate }
+export { NyAktivitet } from './kalender/Aktivitetsdag'
 
 const TOM: readonly Aktivitetsforekomst[] = []
 
@@ -78,7 +77,6 @@ export function Aktivitetskilde(props: Kildeprops) {
 function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
   const [tidsrom, settTidsrom] = useState<{ fra: IsoDate; til: IsoDate } | null>(null)
   const tilstand = useAktiviteter(fagmiljo, tidsrom?.fra ?? null, tidsrom?.til ?? null)
-  const iDag = useDagensDato(useMemo(() => tidssoneFor(grunnlag, fagmiljo), [grunnlag, fagmiljo]))
   const [vindu, settVindu] = useBevart<Aktivitetsvalg | null>(`kalenderaktiviteter/${fagmiljo}/vindu`, null)
   const [dagliste, settDagliste] = useBevart<IsoDate | null>(`kalenderaktiviteter/${fagmiljo}/dagliste`, null)
   const forekomster = tilstand.status === 'klar' ? tilstand.forekomster : TOM
@@ -86,7 +84,7 @@ function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
   const paDag = useCallback((dag: IsoDate) => indeks.get(dag) ?? TOM, [indeks])
   const vis = useCallback((fra: IsoDate, til: IsoDate) => settTidsrom((t) => (t?.fra === fra && t.til === til ? t : { fra, til })), [])
   const hentPaNytt = tilstand.hentPaNytt
-  const verdi = useMemo<Aktivitetsflate>(() => ({ iDag, paDag, apne: settVindu, visDag: settDagliste, vis }), [iDag, paDag, vis, settVindu, settDagliste])
+  const verdi = useMemo<Aktivitetsflate>(() => ({ paDag, apne: settVindu, visDag: settDagliste, vis }), [paDag, vis, settVindu, settDagliste])
   useAktivitetsboble(paDag)
   const endret = useCallback(() => void hentPaNytt(), [hentPaNytt])
   const { utfort, melding } = useAktivitetsangring(fagmiljo, endret)
@@ -98,7 +96,6 @@ function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
       {dagliste && !vindu && (
         <Dagliste
           dag={dagliste}
-          iDag={iDag}
           forekomster={paDag(dagliste)}
           onApne={(f) => settVindu(forekomstvalg(f))}
           onNy={() => settVindu({ slag: 'ny', dato: dagliste })}
@@ -113,9 +110,9 @@ function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
 
 /**
  * Dagsvisningen: en egen seksjon under medarbeiderne, også uten aktiviteter,
- * med overskrift, beskrivelsene og «Ny aktivitet» for dagen fra i dag.
+ * med overskrift, beskrivelsene og «Ny aktivitet» for dagen.
  */
-export function AktiviteterForDag({ dag, iDag }: { dag: IsoDate; iDag: IsoDate }) {
+export function AktiviteterForDag({ dag }: { dag: IsoDate }) {
   const flate = useAktivitetsflate()
   const id = useId()
   if (!flate) return null
@@ -127,11 +124,9 @@ export function AktiviteterForDag({ dag, iDag }: { dag: IsoDate; iDag: IsoDate }
           <KIkon navn="aktiviteter" storrelse="ui" />
           Aktiviteter {liste.length ? <small>{liste.length}</small> : null}
         </h3>
-        {dag >= iDag ? (
-          <Knapp ikon="plus" variant="subtle" onClick={() => flate.apne({ slag: 'ny', dato: dag })}>
-            Ny aktivitet
-          </Knapp>
-        ) : null}
+        <Knapp ikon="plus" variant="subtle" onClick={() => flate.apne({ slag: 'ny', dato: dag })}>
+          Ny aktivitet
+        </Knapp>
       </div>
       {liste.length ? (
         <ul className="aktiviteter__liste kalakt__dagliste">
@@ -172,11 +167,10 @@ export function AktivitetsradRutenett({ dager, kompakt, klasse }: { dager: reado
   )
 }
 
-/** Måneden: aktivitetene under datolinjen i dagen, med «+» for en ny aktivitet fra i dag. */
+/** Måneden: aktivitetene under datolinjen i dagen («+» står på datolinjen, `NyAktivitet`). */
 export function AktiviteterIManed({ dag }: { dag: IsoDate }) {
   const flate = useAktivitetsflate()
-  if (!flate) return null
-  if (!flate.paDag(dag).length && dag < flate.iDag) return null
+  if (!flate?.paDag(dag).length) return null
   return (
     <div className="kalakt kalakt--maned">
       <Aktivitetsdag dag={dag} form="maned" />

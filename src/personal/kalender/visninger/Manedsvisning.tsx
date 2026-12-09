@@ -6,7 +6,8 @@
  * først, med de udekkede plassene der de vises (`visUdekket`). Datotallet
  * åpner dagen og ukenummeret uka; plussknappen på datolinjen åpner
  * statusvelgeren direkte (en kollega for seg selv, vaktplanansvarlige etter
- * valget av medarbeider, P7c), og et kort åpner medarbeiderens boble. Et kort kan dras til en annen dato (hele
+ * valget av medarbeider, P7c), og til høyre for den står plussknappen for en
+ * ny aktivitet (#841). Et kort åpner medarbeiderens boble. Et kort kan dras til en annen dato (hele
  * dagen er slippmål) eller rett på en annens kort (bytte).
  */
 import { useMemo } from 'react'
@@ -18,7 +19,7 @@ import { Avatar, KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
-import { AktiviteterIManed } from '../../aktiviteter/Kalenderaktiviteter'
+import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
 import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, useKanEndre, useKladdcelle } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
@@ -134,16 +135,24 @@ function Dagen({
           <span className="maned__tall">{Number(d.slice(8))}</span>
           {d.slice(8) === '01' || (rad === 0 && kol === 0) ? <small>{dato.mndKort(d)}</small> : null}
         </button>
-        {pluss ? (
-          <button
-            type="button"
-            className="maned__pluss"
-            aria-label={`Legg til status, ${dato.langAar(d)}`}
-            data-hint="Legg til status"
-            onClick={(ev) => ctx.aapne(pluss.personId, d, ev.currentTarget)}
-          >
-            <KIkon navn="plus" />
-          </button>
+        {x.vises ? (
+          <div className="maned__plusser">
+            {pluss ? (
+              <button
+                type="button"
+                className="maned__pluss"
+                aria-label={`Legg til status, ${dato.langAar(d)}`}
+                data-hint="Legg til status"
+                onClick={(ev) => ctx.aapne(pluss.personId, d, ev.currentTarget)}
+              >
+                <KIkon navn="plus" />
+              </button>
+            ) : (
+              // Plassen til statusens «+», så aktivitetens står på samme sted alle dagene.
+              <span className="maned__pluss maned__pluss--tom" aria-hidden="true" />
+            )}
+            <NyAktivitet dag={d} className="maned__pluss maned__pluss--aktivitet" />
+          </div>
         ) : null}
         {ukestart ? (
           <button

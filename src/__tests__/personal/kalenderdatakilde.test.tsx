@@ -1998,7 +1998,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
     })
 
     it('plussknappen åpner statusvelgeren direkte for en kollega, og medarbeidervalget uten pilknappen til dagen for vaktplanansvarlig', async () => {
-      const pluss = (d: string) => document.querySelector<HTMLElement>(`.maned__dag[data-mal-dato="${d}"] .maned__pluss`)
+      const pluss = (d: string) => document.querySelector<HTMLElement>(`.maned__dag[data-mal-dato="${d}"] .maned__pluss[aria-label^="Legg til status"]`)
       let u = await visKalender(grunnlag('reader', 'a'))
       await tilVisning(u, 'm', '.maned')
       // En tidligere dag kan ikke endres: ingen plussknapp der.

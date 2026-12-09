@@ -337,13 +337,14 @@ export function segmentforekomster(s: Aktivitetsserie, fra: IsoDate, til: IsoDat
 
 /**
  * Valgene i «Bare denne / Denne og alle fremtidige / Hele serien» for en
- * forekomst (§9.3) etter datoen den faktisk har (omfanget regnes etter den):
- * ingen når den er før i dag, bare «Hele» for en enkelt aktivitet, og ellers
- * alle tre, også for en forekomst som er flyttet fra en dato før i dag.
+ * forekomst (§9.3, §13) etter datoen den faktisk har (omfanget regnes etter
+ * den): bare «Hele» for en enkelt aktivitet, alle tre for en forekomst i en
+ * serie fra i dag (også en som er flyttet fra en dato før i dag), og uten
+ * «Hele», som gjelder fra i dag, for en forekomst før i dag.
  */
 export function tillatteOmfang(gjentas: boolean, dato: IsoDate, iDag: IsoDate): Endringsomfang[] {
-  if (dato < iDag) return [];
-  return gjentas ? ['bare_denne', 'fremtidige', 'hele'] : ['hele'];
+  if (!gjentas) return ['hele'];
+  return dato < iDag ? ['bare_denne', 'fremtidige'] : ['bare_denne', 'fremtidige', 'hele'];
 }
 
 /** Er medarbeideren i målgruppen, med stillingen hen har den dagen (som `personal.angaar`)? */

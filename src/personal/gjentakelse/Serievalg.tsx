@@ -2,8 +2,8 @@
  * Hvor mye av en serie en endring eller sletting gjelder
  * (docs/personal-aktiviteter.md §2.1 og §9.3): «Bare denne», «Denne og alle
  * fremtidige» eller «Hele serien». Samme dialog i alle visningene og i
- * administrasjonen, for statuser og aktiviteter. Ingen serieendring rører en
- * dato før i dag, og dialogen sier det.
+ * administrasjonen, for statuser og aktiviteter. «Hele serien» gjelder fra i
+ * dag, og dialogen sier det; statusene har sin egen forklaring (`forklar`).
  */
 import { useId } from 'react'
 import { formatDateNo } from '@delt/personal/dates'
@@ -46,11 +46,13 @@ const TEKST: Record<Serieomfang, (dato: IsoDate, iDag: IsoDate) => string> = {
   hele: () => 'Hele serien',
 }
 
-/** Hva valget betyr for datoene før i dag, og hvor langt det gjelder når en senere del har en annen eier. */
-export function serieforklaring(omfang: Serieomfang, dato: IsoDate, iDag: IsoDate, grense?: IsoDate | null): string | null {
+/**
+ * Hva valget betyr for en aktivitet (§9.3, §13): «Hele serien» fra i dag, «Denne og alle fremtidige» fra datoen,
+ * også en tidligere, og hvor langt det gjelder når en senere del har en annen eier.
+ */
+export function serieforklaring(omfang: Serieomfang, iDag: IsoDate, grense?: IsoDate | null): string | null {
   const til = grense && omfang !== 'bare_denne' ? ` Gjelder til og med ${formatDateNo(grense)}: senere datoer har en annen eier.` : ''
   if (omfang === 'hele') return `Fra og med ${formatDateNo(iDag)}. Tidligere datoer står som før.${til}`
-  if (omfang === 'fremtidige' && dato < iDag) return `Fra og med ${formatDateNo(iDag)}. Tidligere datoer står som før.${til}`
   return til ? til.trim() : null
 }
 
@@ -62,7 +64,7 @@ function Innhold({ navn, handling, dato, iDag, tillatt, grense, forklar, knapp, 
   const id = useId()
   const [valgt, settValgt] = useBevart<Serieomfang>(`serievalg/${navn}`, tillatt[0] ?? 'bare_denne')
   const gjeldende = tillatt.includes(valgt) ? valgt : tillatt[0]
-  const forklaring = gjeldende ? (forklar ? forklar(gjeldende) : serieforklaring(gjeldende, dato, iDag, grense)) : null
+  const forklaring = gjeldende ? (forklar ? forklar(gjeldende) : serieforklaring(gjeldende, iDag, grense)) : null
   return (
     <Modallag
       apen

@@ -8,8 +8,6 @@ import type { IsoDate } from '@delt/personal/types'
 import type { Aktivitetsvalg } from '../Aktivitetsvindu'
 
 export interface Aktivitetsflate {
-  /** I dag i fagmiljøets tidssone: en ny aktivitet kan legges inn fra da. */
-  iDag: IsoDate
   /** Forekomstene som pågår på datoen, i fast rekkefølge. */
   paDag: (dag: IsoDate) => readonly Aktivitetsforekomst[]
   apne: (v: Aktivitetsvalg) => void

@@ -588,10 +588,12 @@ aktiviteter.
   for «Hele serien». Med samme gjentakelse og dato endres bare feltene
   brukeren endret, også i flyttede forekomster og i rader som står for seg
   selv i omfanget; har delen ingen forekomst fra datoen, avvises en ny
-  gjentakelse (`22023`). Domenet gir de lovlige omfangene
-  (`tillatteOmfang(gjentas, dato, iDag)` i `_delt/personal/aktiviteter.ts`):
-  ingen før i dag, alle tre for en serie og bare «Hele» for en enkelt
-  aktivitet.
+  gjentakelse (`22023`). Aktivitetene har ikke grensen ved i dag; de kan
+  endres og slettes også på en tidligere dato (§13). Domenet gir de lovlige
+  omfangene (`tillatteOmfang(gjentas, dato, iDag)` i
+  `_delt/personal/aktiviteter.ts`): bare «Hele» for en enkelt aktivitet,
+  alle tre for en forekomst i en serie fra i dag, og «Bare denne» og
+  «Denne og alle fremtidige» for en tidligere.
 
 ### 9.4 Gjentakende statuser (A2)
 
@@ -792,10 +794,8 @@ aktiviteter.
   aktiviteten ikke vises i kalenderen, og at den står under Aktiviteter →
   Administrer (§3.2, #826). Lesevisningen
   (`Aktivitetsdetalj.tsx`) har samme bolker uten kontroller, og bare det
-  lesesvaret gir. En passert forekomst (§9.3) åpnes i den samme
-  lesevisningen med en merknad om historikk, også for eieren og den lokale
-  administratoren (fra kalenderen og fra «Administrer», der knappen da heter
-  «Vis»), aldri som et deaktivert skjema. Prøvd i `src/__tests__/personal/aktivitetsredigering.test.tsx`
+  lesesvaret gir. En passert forekomst åpnes i redigeringen for eieren og
+  den lokale administratoren som enhver annen (§13). Prøvd i `src/__tests__/personal/aktivitetsredigering.test.tsx`
   og `src/__tests__/qa/personalaktivitetseditornettleser.ts`.
 - **Lesing:** `public.personal_aktiviteter(fagmiljø, fra, til)` gir bare
   forekomstene som angår «meg» (kalender, Mine aktiviteter, dashboard);
@@ -817,9 +817,9 @@ aktiviteter.
   bare radene føringen rørte, til tilstanden før eller etter den. Hver
   rad må stå som føringen etterlot den (`PT409` ellers), og den innloggede
   må ha myndighet over hver (`42501`). Flere steg kan angres etter
-  hverandre. Bryter resultatet invarianten for roten, gir det `PT409`;
-  `22023` når endringen gjaldt en dato før i dag, og `P0002` for en ukjent
-  føring.
+  hverandre. Bryter resultatet invarianten for roten, gir det `PT409`,
+  og `P0002` for en ukjent føring. Også en endring av en tidligere dato kan
+  angres (§13).
 - **Kategorier** er rader per omfang med stabile nøkler (`mote`,
   `sosialt`, `paaminnelse`, `informasjon`), navn, ikon fra appens
   ikonregister, rekkefølge og `aktiv`.
@@ -893,7 +893,7 @@ serverens lesesvar og faktisk skriveadgang.
   fra alle flater: editor for den som kan redigere den konkrete
   forekomsten, ellers en ren lesevisning uten lagre-, slette- eller
   overføringskontroller. Ingen redigeringsinntrykk for en ren leser.
-  Historiske forekomster er skrivebeskyttet etter §9.3.
+  Forekomster før i dag endres som andre (§13).
   «Vis mer» i en liste utvider teksten direkte uten å åpne editoren.
 - Bevar skillet mellom personlig, målgruppefiltrert visning og
   administrasjon av egne/alle aktiviteter også utenfor egen
@@ -1027,7 +1027,7 @@ full tittel i boblen/detaljen.
 - **Dag:** egen tydelig seksjon med synlig overskrift
   «Aktiviteter» under medarbeiderlisten, adskilt med luft eller
   skillelinje. Ny aktivitet i seksjonens overskrift/flate,
-  men aldri for fortid etter gjeldende regler. Statusfiltre
+  også for en tidligere dag (§13). Statusfiltre
   påvirker ikke aktivitetene. Beskrivelser som i §10.2.
 - **Uke:** ikon og «Aktiviteter» på samme linje i radoverskriften.
   Ved én eller to aktiviteter, vis individuelle ikon-/tittelpiller
@@ -1293,3 +1293,40 @@ serieredigering ved siden av den vanlige.
 | A-GJT-UX-06 | Merknad og så Slett med en ekte konflikt: slettingen vises først når konflikten er avgjort, etter både Avbryt og «Lagre uten disse datoene»; Avbryt lagrer ikke merknaden. Merknad og så en vakt: ett valg med bare denne datoen. «Hele serien» (sletting og «Gjentas ikke») og stopp fra en senere dato gir aldri tilbake en dato som ble hoppet over. |
 | A-GJT-UX-07 | Merknad og så «Gjentas ikke» (feltet forlates): ett valg som nevner datoen som står, «med endringen»; Avbryt endrer ingenting; lagret står merknaden på den datoen, også for «Hele serien» (den første faktiske forekomsten). Konfliktdialogen kan ikke avbrytes eller lukkes mens «Lagre uten disse datoene» lagres, og det som venter, kommer først når lagringen er avgjort. |
 
+## 13. Aktiviteter på passerte datoer (#841)
+
+Bestilt av Peder 9.12.2026: aktiviteter skal kunne legges til og endres
+også på datoer som har passert, og i månedsvisningen skal «+» for en
+aktivitet stå øverst ved siden av «+» for en status.
+
+- **Bakover som fremover.** En aktivitet kan legges inn, endres, flyttes,
+  slettes, følge serien igjen og angres på en dato før i dag, med de samme
+  rettighetene som ellers (§3.3): alle med funksjonen oppretter, eieren og
+  den lokale administratoren endrer. En passert forekomst åpnes i
+  redigeringen for dem, og i lesevisningen for andre, som en fremtidig.
+  Datofeltet har ingen nedre grense, og «+» og «Ny aktivitet» står på alle
+  dager i alle visningene og i dagslista. «Administrer» viser «Endre» og
+  slettede forekomster som kan gjenopprettes, også før i dag.
+- **Omfanget i en serie.** Fra en forekomst før i dag gjelder «Bare denne»
+  og «Denne og alle fremtidige» (fra datoen den har, med de tidligere
+  datoene etter den). «Hele serien» gjelder fortsatt fra i dag og tilbys
+  bare fra en forekomst fra i dag; serveren avviser den ellers (`22023`).
+  En ny gjentakelse eller dato kan ikke begynne før delen den erstatter, og
+  i «Hele serien» ikke før i dag (`22023`).
+- **Uendret:** overføringen av eierskapet gjelder fra i dag; statusene en
+  aktivitet gir (#828), regnes bare fra i dag, så en passert aktivitet gir
+  ingen status bakover; medarbeidernes egne statuser og de gjentakende
+  statusene (§9.4, §11, K-TIL-6/B15b i [personal.md](personal.md)) har
+  fortsatt grensen ved i dag.
+- **Måneden.** «+» for en aktivitet (aktivitetsikonet) står på datolinjen,
+  rett til høyre for «+» for en status, og på det samme stedet de dagene
+  statusens «+» ikke vises. Under datolinjen står bare aktivitetene.
+- **Lagringen:** migrasjonen `personal_aktiviteter_bakover` tar bort
+  datogrensene i `personal_opprett_aktivitet`, `personal_endre_aktivitet`,
+  `personal_slett_aktivitet`, `personal_gjenopprett_aktivitet` og
+  `personal_angre_aktivitet`.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-AKT-10 | En aktivitet legges inn, endres, flyttes, slettes og angres på en dato før i dag; en serie endres med «Bare denne» og «Denne og alle fremtidige» fra en tidligere dato, og følger serien igjen; «Hele serien» fra en tidligere forekomst og en ny dato før i dag for «Hele serien» avvises; en kollega som ikke eier, endrer ikke bakover heller. Prøvd i `aktiviteter.test.ts`, `aktivitetsredigering.test.tsx` og `aktivitetsmodell.test.ts`. |
+| A-AKT-UX-09 | «+» og «Ny aktivitet» på tidligere dager i dag, uke, måned, år og dagslista; i måneden står aktivitetens «+» til høyre for statusens på datolinjen. Prøvd i `kalenderaktiviteter.test.tsx`. |

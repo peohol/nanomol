@@ -766,8 +766,9 @@ td.utenfor,
     inset 0 5px 0 var(--kal-udekket);
 }
 
-/* Datolinjen: datotallet (dagen), plussknappen midt på og ukenummeret (uka). */
+/* Datolinjen: datotallet (dagen), plussknappene midt på og ukenummeret (uka). */
 .maned__datolinje {
+  --maned-pluss: 1.75rem;
   position: relative;
   display: flex;
   align-items: center;
@@ -811,27 +812,40 @@ td.utenfor,
   text-decoration: underline;
 }
 
-.maned__pluss {
+/* «+» for en status står midt på datolinjen, og «+» for en aktivitet til høyre for den (#841). */
+.maned__plusser {
   position: absolute;
   left: 50%;
   top: 50%;
+  display: flex;
+  gap: var(--rom-1);
+  transform: translate(calc(var(--maned-pluss) / -2), -50%);
+}
+
+.maned__pluss {
   display: grid;
+  grid-auto-flow: column;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  gap: 1px;
+  min-width: var(--maned-pluss);
+  height: var(--maned-pluss);
   padding: 0;
   border: var(--kant) solid var(--linje-kontroll);
   border-radius: var(--runding-pille);
   background: var(--flate);
   color: var(--aksent);
   opacity: 0;
-  transform: translate(-50%, -50%);
   cursor: pointer;
 }
 
 .maned__pluss .ikon {
   width: 1rem;
   height: 1rem;
+}
+
+/* Plassen til statusens «+» når den ikke finnes den dagen. */
+.maned__pluss--tom {
+  visibility: hidden;
 }
 
 .maned__dag:hover .maned__pluss,
@@ -1008,12 +1022,11 @@ td.utenfor,
 
   /* Plussknappen står midt på datolinjen også her, stor nok for berøring (P7c). */
   .maned__datolinje {
+    --maned-pluss: 2.75rem;
     min-height: 2.75rem;
   }
 
   .maned__pluss {
-    width: 2.75rem;
-    height: 2.75rem;
     opacity: 1;
   }
 

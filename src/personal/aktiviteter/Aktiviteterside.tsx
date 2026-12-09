@@ -298,20 +298,20 @@ function Administrer({
   const [feil, settFeil] = useState<string | null>(null)
   const stillinger = useMemo(() => malgruppegrunnlag(grunnlag).stillinger, [grunnlag])
   const adm = tilstand.status === 'klar' ? tilstand.data : null
-  // Radene med forekomster i tidsrommet, og de med forekomster som er slettet der fra i dag (de kan gjenopprettes,
-  // også når ingen annen forekomst er igjen).
+  // Radene med forekomster i tidsrommet, og de med forekomster som er slettet der (de kan gjenopprettes, også når
+  // ingen annen forekomst er igjen, og også på en tidligere dato, §13).
   const serier = useMemo(
     () =>
       iSlag(adm?.serier ?? [], slag, (s) => s.regel !== null)
         .map((s) => ({
           s,
           forekomster: forekomsterI(s, fra, til),
-          slettede: s.unntak.filter((u) => u.art === 'slettet' && u.dato >= iDag && u.dato >= fra && u.dato <= til),
+          slettede: s.unntak.filter((u) => u.art === 'slettet' && u.dato >= fra && u.dato <= til),
         }))
         .filter((x) => x.forekomster.length > 0 || x.slettede.length > 0)
         .map((x) => ({ ...x, forste: x.forekomster[0]?.dato ?? x.slettede[0]!.dato }))
         .sort((a, b) => (a.forste < b.forste ? -1 : a.forste > b.forste ? 1 : a.s.tittel.localeCompare(b.s.tittel, 'nb'))),
-    [adm, fra, til, iDag, slag],
+    [adm, fra, til, slag],
   )
   const hva = slagtekst(slag)
   const valgt = handling ? adm?.serier.find((s) => s.id === handling.serie) : undefined
@@ -400,8 +400,7 @@ function Administrer({
                 <div className="aktivitetsserie__knapper">
                   {neste && (
                     <Button variant="kant" onClick={() => onApne({ slag: 'forekomst', id: `${s.rot}:${neste.opprinnelig}`, dato: neste.dato })}>
-                      {/* En passert forekomst er historikk og åpnes bare til lesing (§9.3). */}
-                      {neste.dato >= iDag ? 'Endre' : 'Vis'}
+                      Endre
                     </Button>
                   )}
                   <Button variant="subtle" onClick={() => settHandling({ slag: 'logg', serie: s.id })}>

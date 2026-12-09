@@ -337,36 +337,36 @@ describe('lesevisningen', () => {
   })
 })
 
-describe('en passert forekomst', () => {
-  it('åpnes i den rene lesevisningen med hele beskrivelsen, også for eieren, og uten Lagre, Slett eller felt', () => {
-    const lang = Array.from({ length: 12 }, (_, i) => `Linje ${i + 1} av en lang beskrivelse som skal stå i sin helhet.`).join('\n')
-    const serie: import('@delt/personal/aktiviteter').Aktivitetsserie = {
-      id: 'c0000000-0000-4000-8000-000000000001',
-      rot: 'c0000000-0000-4000-8000-000000000001',
-      revisjon: 1,
-      omfang: { type: 'fagmiljo', id: 'f', navn: 'Sandkasse' },
-      kategori: KATEGORIER[0]!,
-      tittel: 'Fagmøte i fjor',
-      beskrivelse: lang,
-      start: '2026-12-01',
-      gyldig_fra: null,
-      slutt: null,
-      dager: 1,
-      fra: null,
-      til: null,
-      regel: null,
-      malgruppe: { type: 'alle' },
-      eier: { id: 'konto' },
-      opprettet_av: { id: 'konto' },
-      opprettet_kl: '2026-11-01T10:00:00Z',
-      endret_kl: '2026-11-01T10:00:00Z',
-      unntak: [],
-      opprinnelig: null,
-    }
+describe('en aktivitet på en dato som har passert (§13)', () => {
+  const passert = (a: Partial<import('@delt/personal/aktiviteter').Aktivitetsserie> = {}): import('@delt/personal/aktiviteter').Aktivitetsserie => ({
+    id: 'c0000000-0000-4000-8000-000000000001',
+    rot: 'c0000000-0000-4000-8000-000000000001',
+    revisjon: 1,
+    omfang: { type: 'fagmiljo', id: 'f', navn: 'Sandkasse' },
+    kategori: KATEGORIER[0]!,
+    tittel: 'Fagmøte i fjor',
+    beskrivelse: null,
+    start: '2026-12-01',
+    gyldig_fra: null,
+    slutt: null,
+    dager: 1,
+    fra: null,
+    til: null,
+    regel: null,
+    malgruppe: { type: 'alle' },
+    eier: { id: 'konto' },
+    opprettet_av: { id: 'konto' },
+    opprettet_kl: '2026-11-01T10:00:00Z',
+    endret_kl: '2026-11-01T10:00:00Z',
+    unntak: [],
+    opprinnelig: null,
+    ...a,
+  })
+  const rediger = (serie: import('@delt/personal/aktiviteter').Aktivitetsserie, opprinnelig = '2026-12-01') =>
     render(
       <Aktivitetsredigering
         fagmiljo="f0000000-0000-4000-8000-000000000001"
-        maal={{ slag: 'forekomst', serie, opprinnelig: '2026-12-01' }}
+        maal={{ slag: 'forekomst', serie, opprinnelig }}
         iDag={I_DAG}
         kategorier={KATEGORIER}
         malgrupper={grunnlag()}
@@ -374,13 +374,48 @@ describe('en passert forekomst', () => {
         onLukk={() => {}}
       />,
     )
-    const d = within(screen.getByRole('dialog', { name: /Fagmøte i fjor/ }))
-    expect(d.queryByRole('textbox')).toBeNull()
-    expect(d.queryByRole('radio')).toBeNull()
-    expect(d.queryByRole('checkbox')).toBeNull()
-    for (const knapp of [/Lagre/, /Slett/, /Overfør/, /Avbryt/]) expect(d.queryByRole('button', { name: knapp })).toBeNull()
-    expect(d.getByRole('button', { name: 'Lukk' })).toBeTruthy()
-    expect(d.getByText(/Linje 1 av/).textContent).toBe(lang)
-    expect(d.getByText(/står som historikk/)).toBeTruthy()
+
+  it('kan legges inn på en tidligere dato', async () => {
+    render(
+      <Aktivitetsredigering
+        fagmiljo="f0000000-0000-4000-8000-000000000001"
+        maal={{ slag: 'ny', dato: '2026-12-01' }}
+        iDag={I_DAG}
+        kategorier={KATEGORIER}
+        malgrupper={grunnlag()}
+        onEndret={() => {}}
+        onLukk={() => {}}
+      />,
+    )
+    const dato = screen.getByLabelText('Dato') as HTMLInputElement
+    expect([dato.value, dato.min]).toEqual(['2026-12-01', ''])
+    fireEvent.change(dato, { target: { value: '2026-11-20' } })
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Kurs')
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    expect(t.kall.at(-1)).toMatchObject({ funksjon: 'personal_opprett_aktivitet', argumenter: { aktivitet: expect.objectContaining({ tittel: 'Kurs', start: '2026-11-20' }) } })
+  })
+
+  it('åpnes i redigeringen for eieren, med Lagre og Slett, og endres i sin helhet', async () => {
+    rediger(passert())
+    const d = within(screen.getByRole('dialog', { name: 'Endre aktivitet' }))
+    expect(d.getByRole('button', { name: 'Slett' })).toBeTruthy()
+    const tittel = d.getByLabelText('Tittel')
+    await userEvent.clear(tittel)
+    await userEvent.type(tittel, 'Fagmøte (rettet)')
+    await userEvent.click(d.getByRole('button', { name: 'Lagre' }))
+    expect(t.kall.at(-1)).toMatchObject({
+      funksjon: 'personal_endre_aktivitet',
+      argumenter: { omfang: 'hele', dato: '2026-12-01', aktivitet: expect.objectContaining({ tittel: 'Fagmøte (rettet)', start: '2026-12-01' }) },
+    })
+  })
+
+  it('i en serie: «Bare denne» og «Denne og alle fremtidige», ikke «Hele serien», som gjelder fra i dag', async () => {
+    rediger(passert({ regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'aldri' } } }))
+    await userEvent.click(screen.getByRole('button', { name: 'Slett' }))
+    const valg = within(screen.getByRole('dialog', { name: 'Slette gjentakende oppføring' }))
+    expect(valg.getAllByRole('radio').map((r) => r.parentElement!.textContent)).toEqual(['Bare denne (01.12.2026)', 'Denne og alle fremtidige'])
+    await userEvent.click(valg.getByRole('radio', { name: 'Denne og alle fremtidige' }))
+    await userEvent.click(valg.getByRole('button', { name: 'OK' }))
+    expect(t.kall.at(-1)).toMatchObject({ funksjon: 'personal_slett_aktivitet', argumenter: { omfang: 'fremtidige', dato: '2026-12-01' } })
   })
 })
