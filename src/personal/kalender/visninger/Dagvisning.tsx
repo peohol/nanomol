@@ -124,7 +124,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
         ))}
         {!grupper.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
       </div>
-      <AktiviteterForDag dag={dag} iDag={today} />
+      <AktiviteterForDag dag={dag} />
     </div>
   )
 }

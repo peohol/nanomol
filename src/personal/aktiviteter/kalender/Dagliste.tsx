@@ -2,8 +2,7 @@
  * Dagslista (§10.4): alle aktivitetene på en dag med beskrivelsene
  * (`Aktivitetsrad`), åpnet fra en samlet indikator i uka, måneden eller
  * helåret. Hver aktivitet åpnes i aktivitetsvinduet (redigering eller
- * lesevisning etter rettighetene, §10.1), og en ny kan lages for dagen fra
- * i dag.
+ * lesevisning etter rettighetene, §10.1), og en ny kan lages for dagen.
  */
 import type { Aktivitetsforekomst } from '@delt/personal/aktiviteter'
 import type { IsoDate } from '@delt/personal/types'
@@ -14,14 +13,12 @@ import { Aktivitetsrad } from '../Aktivitetsrad'
 
 export function Dagliste({
   dag,
-  iDag,
   forekomster,
   onApne,
   onNy,
   onLukk,
 }: {
   dag: IsoDate
-  iDag: IsoDate
   forekomster: readonly Aktivitetsforekomst[]
   onApne: (f: Aktivitetsforekomst) => void
   onNy: () => void
@@ -38,13 +35,11 @@ export function Dagliste({
       ) : (
         <p className="oppsummering__tom">Ingen aktiviteter denne dagen.</p>
       )}
-      {dag >= iDag ? (
-        <div className="kalakt__dagny">
-          <Knapp ikon="plus" onClick={onNy}>
-            Ny aktivitet
-          </Knapp>
-        </div>
-      ) : null}
+      <div className="kalakt__dagny">
+        <Knapp ikon="plus" onClick={onNy}>
+          Ny aktivitet
+        </Knapp>
+      </div>
     </Modallag>
   )
 }

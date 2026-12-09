@@ -1,0 +1,15 @@
+{
+  "id": "20261209-093008-3d38cc",
+  "semver": "patch",
+  "opprettet": "2026-12-09T09:30:08Z",
+  "sammendrag": "Dokumentasjonen om farmakogenetikken og datakildene beskriver det som gjelder nå",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Ingen endring i appen. Beskrivelsen av CYPinfo er skrevet om fra overgangsplan til gjeldende beskrivelse, og den gjennomførte avviklingen av de to tidligere farmakogenetiske kildene står kort, med hvor arkivet og endringsloggen finnes.",
+    "Utdaterte statuslinjer og henvisninger til de avviklede kildene er rettet i de øvrige dokumentene."
+  ]
+}

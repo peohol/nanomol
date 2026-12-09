@@ -70,31 +70,8 @@ export function utkastFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivi
 export type Aktivitetsvisning = Pick<Aktivitetsforekomst, 'tittel' | 'beskrivelse' | 'kategori' | 'dato' | 'sluttdato' | 'fra' | 'til' | 'gjentas' | 'endret' | 'omfang'>
 
 /**
- * Forekomsten med den opprinnelige datoen i segmentet slik lesevisningen
- * viser den, fra administrasjonens rad (en eier eller lokal administrator som
- * åpner en historisk forekomst, også utenfor egen målgruppe): bare feltene
- * raden alt har.
- */
-export function visningFraSerie(s: Aktivitetsserie, opprinnelig: IsoDate): Aktivitetsvisning {
-  const u = utkastFraSerie(s, opprinnelig)
-  return {
-    tittel: u.tittel,
-    beskrivelse: u.beskrivelse,
-    kategori: endring(s, opprinnelig)?.kategori ?? s.kategori,
-    dato: u.start,
-    sluttdato: sluttdato(u),
-    fra: u.fra,
-    til: u.til,
-    gjentas: s.regel !== null,
-    endret: endring(s, opprinnelig) !== undefined,
-    omfang: s.omfang,
-  }
-}
-
-/**
- * Valgene for en endring av forekomsten: ingen når den faktiske datoen er før
- * i dag, bare «Hele» for en enkelt aktivitet, og uten «Bare denne» når
- * gjentakelsen er endret (en forekomst har ingen egen gjentakelse).
+ * Valgene for en endring av forekomsten (`tillatteOmfang`), uten «Bare denne»
+ * når gjentakelsen er endret (en forekomst har ingen egen gjentakelse).
  */
 export function omfangForEndring(s: Aktivitetsserie, opprinnelig: IsoDate, utkast: Aktivitetsinndata, iDag: IsoDate): Endringsomfang[] {
   const valg = omfangForSletting(s, opprinnelig, iDag)
@@ -105,9 +82,9 @@ export function omfangForEndring(s: Aktivitetsserie, opprinnelig: IsoDate, utkas
 export const omfangForSletting = (s: Aktivitetsserie, opprinnelig: IsoDate, iDag: IsoDate): Endringsomfang[] =>
   tillatteOmfang(s.regel !== null, effektivDato(s, opprinnelig), iDag)
 
-/** Kan forekomsten følge serien igjen (unntaket fjernes)? Bare fra i dag, som `personal_gjenopprett_aktivitet`. */
-export const kanFolgeSerien = (s: Aktivitetsserie, opprinnelig: IsoDate, iDag: IsoDate): boolean =>
-  s.regel !== null && opprinnelig >= iDag && effektivDato(s, opprinnelig) >= iDag && s.unntak.some((u) => u.dato === opprinnelig && u.art !== 'utlost')
+/** Kan forekomsten følge serien igjen (unntaket fjernes)? Som `personal_gjenopprett_aktivitet`, også på en tidligere dato (§13). */
+export const kanFolgeSerien = (s: Aktivitetsserie, opprinnelig: IsoDate): boolean =>
+  s.regel !== null && s.unntak.some((u) => u.dato === opprinnelig && u.art !== 'utlost')
 
 /**
  * Det som sendes for valget: skjemaet som det står, og for «Bare denne» uten

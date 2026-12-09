@@ -9,7 +9,7 @@
  * står), og en lagret aktivitet beholder heldag eller klokkeslett; tas
  * «Hele dagen» bort igjen, kommer klokkeslettet som sto, tilbake. En endring eller sletting i en serie spør
  * «Bare denne / Denne og alle fremtidige / Hele serien» (`Serievalg`), med
- * bare valgene som gjelder; ingen dato før i dag endres.
+ * bare valgene som gjelder, også på en dato før i dag (§13).
  *
  * Utkastet tas vare på over en oppdatering av appen (`useBevart`), under et
  * navn med fagmiljøet. Hver kommando sender revisjonen som ble vist; har noen
@@ -30,7 +30,6 @@ import { Gjentavelger } from '../gjentakelse/Gjentavalg'
 import { Serievalg } from '../gjentakelse/Serievalg'
 import { endreAktivitet, gjenopprettAktivitet, opprettAktivitet, slettAktivitet, type Kommandosvar } from './api'
 import { aktivitetslabel, type Utfort } from './angring'
-import { Aktivitetsdetalj } from './Aktivitetsdetalj'
 import { Malgruppetillegg, statuserSomKanGis } from './Aktivitetsstatusvalg'
 import './aktivitetsredigering.css'
 import { Kategorivalg } from './Kategorivalg'
@@ -48,7 +47,6 @@ import {
   STANDARDTID,
   tilLagring,
   utkastFraSerie,
-  visningFraSerie,
 } from './modell'
 
 /** Hva som redigeres: en ny aktivitet fra en dato, eller forekomsten med den opprinnelige datoen i en serie. */
@@ -72,8 +70,6 @@ export interface AktivitetsredigeringProps {
   onLukk: () => void
 }
 
-const HISTORIKK = 'Aktiviteten er passert og står som historikk. Den kan ikke endres.'
-
 const navnFor = (fagmiljo: string, m: Redigeringsmaal) => `aktivitet/${fagmiljo}/${m.slag === 'ny' ? 'ny' : `${m.serie.rot}/${m.opprinnelig}`}`
 
 export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrupper, regler = null, tillegg, onEndret, onUtfort, onLukk }: AktivitetsredigeringProps) {
@@ -94,7 +90,6 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
 
   const endringsvalg = serie ? omfangForEndring(serie, opprinnelig, utkast, iDag) : []
   const slettevalg = serie ? omfangForSletting(serie, opprinnelig, iDag) : []
-  const passert = serie !== null && slettevalg.length === 0
   const heldag = utkast.fra === null || utkast.til === null
 
   /** Kjører kommandoen og melder den (`label`, `ferdig`). Ved en feil vises meldingen, og serien hentes på nytt. */
@@ -143,7 +138,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
   const folgSerien = () => {
     if (serie) void utfor(() => gjenopprettAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, opprinnelig), 'Følger serien igjen', 'Forekomsten følger serien igjen.')
   }
-  const folger = serie !== null && kanFolgeSerien(serie, opprinnelig, iDag)
+  const folger = serie !== null && kanFolgeSerien(serie, opprinnelig)
 
   const provLagre = () => {
     const kanGi = new Set(statuserSomKanGis(regler).map((s) => s.id))
@@ -160,8 +155,6 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
   }
 
   const valgbare = kategorier.filter((k) => k.aktiv || k.nokkel === utkast.kategori)
-  // En passert forekomst kan ikke endres (§9.3): den rene lesevisningen, ikke et deaktivert skjema (§10.1–10.2).
-  if (serie && passert) return <Aktivitetsdetalj forekomst={visningFraSerie(serie, opprinnelig)} merknad={HISTORIKK} tillegg={tillegg} onLukk={onLukk} />
   return (
     <>
       {/* Står åpent under serievalget: å lukke det ville lukke hele redigeringen (`close` gir `onLukk`). */}
@@ -254,7 +247,7 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
                   <label className="kun-skjermleser" htmlFor={`${id}-start`}>
                     Dato
                   </label>
-                  <Datofelt id={`${id}-start`} min={iDag} value={utkast.start} onChange={(e) => e.target.value && endre({ start: e.target.value })} />
+                  <Datofelt id={`${id}-start`} value={utkast.start} onChange={(e) => e.target.value && endre({ start: e.target.value })} />
                   <span className="aktred__strek" aria-hidden="true">
                     –
                   </span>

@@ -1,0 +1,19 @@
+{
+  "id": "20261209-130541-4c8fdf",
+  "semver": "minor",
+  "opprettet": "2026-12-09T13:05:41Z",
+  "sammendrag": "Aktiviteter kan legges inn og endres også på datoer som har passert",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Du kan nå legge inn en aktivitet på en dato som har passert, og endre, flytte eller slette en aktivitet som har vært. Det gjelder de samme som før: alle kan legge inn, og den som eier aktiviteten eller den lokale administratoren kan endre den.",
+    "For en gjentakende aktivitet kan du på en tidligere dato velge «Bare denne» eller «Denne og alle fremtidige». «Hele serien» gjelder fortsatt fra i dag.",
+    "I månedsvisningen står knappen for en ny aktivitet nå øverst i dagen, rett til høyre for knappen for en ny status."
+  ]
+}

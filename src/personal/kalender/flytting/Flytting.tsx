@@ -208,7 +208,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
 
   const vurder = useCallback((k: Flyttkilde, m: DropTarget): Slipp => {
     const { state: s, rett: r, today: t } = live.current
-    if (k.kind === 'aktivitet') return vurderAktivitet(aktiviteten(k), k.dag, m.date, t)
+    if (k.kind === 'aktivitet') return vurderAktivitet(aktiviteten(k), k.dag, m.date)
     try {
       return vurderSlipp(s, r.domeneRolle, k, m, t, r.sperreFor)
     } catch (e) {

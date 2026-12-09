@@ -128,14 +128,15 @@ describe('å dra en aktivitet (§12.1)', () => {
     expect(aktivitetsstart({ dato: '2026-12-14' }, '2026-12-14', '2026-12-10')).toBe('2026-12-10')
   })
 
-  it('bare den som kan endre den, aldri fra eller til en passert dag, og samme dag er ingenting', () => {
+  it('bare den som kan endre den, også fra og til en passert dag (§13), og samme dag er ingenting', () => {
     const f = forekomst()
-    expect(vurderAktivitet(f, f.dato, f.dato, I_DAG)).toEqual({ type: 'samme' })
-    expect(vurderAktivitet(f, f.dato, '2026-12-16', I_DAG).type).toBe('ok')
-    expect(vurderAktivitet(forekomst({ kan_endre: false }), f.dato, '2026-12-16', I_DAG)).toMatchObject({ type: 'nei', grunn: 'Bare den som eier aktiviteten, kan flytte den.' })
-    expect(vurderAktivitet(f, f.dato, '2026-12-08', I_DAG)).toMatchObject({ type: 'nei', grunn: 'En aktivitet kan ikke flyttes til en dag som er passert.' })
-    expect(vurderAktivitet(forekomst({ dato: '2026-12-08' }), '2026-12-09', '2026-12-12', I_DAG)).toMatchObject({ type: 'nei' })
-    expect(vurderAktivitet(null, f.dato, '2026-12-16', I_DAG).type).toBe('nei')
+    expect(vurderAktivitet(f, f.dato, f.dato)).toEqual({ type: 'samme' })
+    expect(vurderAktivitet(f, f.dato, '2026-12-16').type).toBe('ok')
+    expect(vurderAktivitet(forekomst({ kan_endre: false }), f.dato, '2026-12-16')).toMatchObject({ type: 'nei', grunn: 'Bare den som eier aktiviteten, kan flytte den.' })
+    expect(vurderAktivitet(forekomst({ kan_endre: false, dato: '2026-12-08' }), '2026-12-08', '2026-12-12').type).toBe('nei')
+    expect(vurderAktivitet(f, f.dato, '2026-12-08').type).toBe('ok')
+    expect(vurderAktivitet(forekomst({ dato: '2026-12-08' }), '2026-12-09', '2026-12-12').type).toBe('ok')
+    expect(vurderAktivitet(null, f.dato, '2026-12-16').type).toBe('nei')
   })
 
   it('leser kilden fra pillen, og aktivitetsraden tar imot en aktivitet, men ikke en status', () => {

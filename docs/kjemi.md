@@ -73,7 +73,7 @@ Skriptet endrer aldri en kobling som står; avviker kontrollen fra den, skrives
 avviket ut.
 
 Til 23.11.2026 var ClinPGx' henvisning til PubChem den andre uavhengige kilden.
-Den ble byttet med GSRS fordi ClinPGx avvikles (#437, #538). Grunnlaget i
+Den ble byttet med GSRS fordi ClinPGx ble avviklet (#437, #538). Grunnlaget i
 koblingene som står, nevner fortsatt ClinPGx der det var den som bekreftet
 dem; koblingene er ikke endret. Kontrollen med GSRS og ChEBI av alle
 forbindelsene 23.11.2026 (`--alle`) ga 154 verifisert, 0 uavklart og 0 avvik
