@@ -283,9 +283,13 @@ kontrollert mot akseptmatrisen og K-kriteriene i §8: P7a (P2–P4c, 29.11.2026,
 negativ tilgangskontroll på tvers av fagmiljøer og roller, ytelse, mobil og
 arbeidsforløp med syntetiske medarbeidere. Peder prøvde personalfunksjonene i
 Sandkasse 1.–3.12.2026 og godkjente dem; det avsluttet utviklingsfasen (B20
-kom ut av den). Gjentakelsene og de felles aktivitetene ble godkjent i
-Sandkasse 4.12.2026 (#701), og den vanlige redigeringen av gjentakende
-statuser 7.12.2026 (#752). Den fullstendige rapporten, med funnene som ble
+kom ut av den). Gjentakelsene og de felles aktivitetene ble prøvd første
+gang i Sandkasse 4.12.2026 (#701), og forbedringene etter den prøvingen står
+i [personal-aktiviteter.md](personal-aktiviteter.md) §10. De ble godkjent i
+pilotgjennomgangen i OUS Klinisk farmakologi 7.12.2026
+([personal-pilot.md](personal-pilot.md) §3.3, punkt 9–12); den vanlige
+redigeringen av gjentakende statuser ble godkjent samme dag etter rettingen i
+#752. Den fullstendige rapporten, med funnene som ble
 rettet og akseptmatrisen rad for rad, er bevart i
 [personal-produktaksept.md (historisk)](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/personal-produktaksept.md).
 Det som bare kan prøves på fysiske enheter, står i
