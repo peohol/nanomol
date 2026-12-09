@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T00:03:43.728Z",
+  "oppdatert_kl": "2026-12-09T00:33:09.868Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "teller": 128,
   "stoffer": {
@@ -5217,7 +5217,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-09T00:03:43.728Z",
+          "kl": "2026-12-09T00:33:09.868Z",
           "kilde": "system"
         }
       ],
@@ -5509,18 +5509,11 @@
     "lerkanidipin": {
       "stoff": "lerkanidipin",
       "navn": "Lerkanidipin",
-      "status": "klar",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
-        "poeng": 1395.6,
-        "grunner": [
-          "Fortsetter den avbrutte kurateringen lerkanidipin-0126.",
-          "De novo-kuratering i runden som gjelder.",
-          "Aldri kuratert.",
-          "Ingen kuratering å regne alderen fra.",
-          "5 av 13 redaksjonelle seksjoner er tomme.",
-          "3 av 21 elementer har ingen kilde."
-        ]
+        "poeng": 0,
+        "grunner": []
       },
       "maal": {
         "kl": "2026-12-08T04:49:09.514Z",
@@ -5534,21 +5527,20 @@
       "reservasjon": null,
       "forsok": 0,
       "tidligst_kl": null,
-      "gjenoppta": {
-        "oppgave": "lerkanidipin-0126",
-        "okt": "kurateringsko/okt/20261208-203319",
-        "avbrutt_kl": "2026-12-08T23:32:26.794Z",
-        "grunn": "Kontrolløren har bedt om endringer i kontrollrunde 5.",
-        "fase": null,
-        "jobbgren": "kuratorjobb/lerkanidipin-0115",
-        "kurateringsgren": null,
-        "pr": null,
-        "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
-        "kunnskapsgrense": "2026-12-08"
-      },
+      "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-09T00:21:20.670548+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-08",
+        "runde": 2,
+        "pr": null,
+        "gren": "4895ad88-39fb-4a88-8aa7-b844e0022f80",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "lerkanidipin-0126",
         "okt": "kurateringsko/okt/20261208-203319",
@@ -5671,6 +5663,12 @@
           "hendelse": "retting",
           "oppgave": "lerkanidipin-0126",
           "melding": "Kontrolløren har bedt om endringer i kontrollrunde 5."
+        },
+        {
+          "kl": "2026-12-09T00:33:09.868Z",
+          "hendelse": "publisert",
+          "oppgave": "lerkanidipin-0126",
+          "melding": "Kurateringsgrenen er publisert (revisjon 24)."
         }
       ],
       "appgren": null
@@ -10627,6 +10625,7 @@
     },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
+        "reserver-lab-2",
         "forny-lab-5",
         "forny-lab-3",
         "forny-lab-1",
@@ -10643,21 +10642,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-lab-5",
-        "sha256": "abecf8e6e82c4d641dac7156b06f355c41b0b529429c513a9dc9820feaf4df05",
+        "id": "reserver-lab-2",
+        "sha256": "de628691e59a2a2a5ba7da25781aa6f5d862cc9b586e8b829441d6704e742d37",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-lab-5",
-          "foresporsel_sha256": "abecf8e6e82c4d641dac7156b06f355c41b0b529429c513a9dc9820feaf4df05",
-          "handling": "forny",
+          "foresporsel_id": "reserver-lab-2",
+          "foresporsel_sha256": "de628691e59a2a2a5ba7da25781aa6f5d862cc9b586e8b829441d6704e742d37",
+          "handling": "reserver",
           "utfall": "avvist",
-          "melding": "Oppgaven labetalol-0128 er ikke reservert lenger (feilet). Reserver på nytt for å fortsette.",
-          "behandlet_kl": "2026-12-09T00:03:43.728Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48192466318"
+          "melding": "labetalol kan ikke reserveres nå: blokkert.",
+          "behandlet_kl": "2026-12-09T00:33:09.868Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48196965640"
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-09T00:03:43.728Z"
+      "sist_brukt_kl": "2026-12-09T00:33:09.868Z"
     }
   }
 }

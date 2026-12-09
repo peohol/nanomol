@@ -1,33 +1,19 @@
 {
-  "oppdatert_kl": "2026-12-09T00:03:43.728Z",
+  "oppdatert_kl": "2026-12-09T00:33:09.868Z",
   "malt_kl": "2026-12-08T04:49:08.494Z",
   "antall": {
-    "klar": 76,
+    "klar": 75,
     "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
-    "publisert": 38,
+    "publisert": 39,
     "blokkert": 4,
     "utenfor": 1
   },
   "aktive": [],
   "holdes_tilbake": null,
   "neste": [
-    {
-      "stoff": "lerkanidipin",
-      "modus": "de_novo",
-      "poeng": 1395.6,
-      "grunner": [
-        "Fortsetter den avbrutte kurateringen lerkanidipin-0126.",
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "5 av 13 redaksjonelle seksjoner er tomme.",
-        "3 av 21 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
     {
       "stoff": "bisoprolol",
       "modus": "de_novo",
@@ -143,6 +129,19 @@
         "1 av 32 elementer har ingen kilde."
       ],
       "tidligst_kl": null
+    },
+    {
+      "stoff": "perisiazin",
+      "modus": "de_novo",
+      "poeng": 366.8,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "2 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 35 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [],
@@ -159,7 +158,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, arbeid); den må avsluttes først.",
-          "kl": "2026-12-09T00:03:43.728Z",
+          "kl": "2026-12-09T00:33:09.868Z",
           "kilde": "system"
         }
       ]
