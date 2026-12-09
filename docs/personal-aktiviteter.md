@@ -1311,3 +1311,100 @@ aktivitet stå øverst ved siden av «+» for en status.
 | --- | --- |
 | A-AKT-10 | En aktivitet legges inn, endres, flyttes, slettes og angres på en dato før i dag; en serie endres med «Bare denne» og «Denne og alle fremtidige» fra en tidligere dato, og følger serien igjen; «Hele serien» fra en tidligere forekomst og en ny dato før i dag for «Hele serien» avvises; en kollega som ikke eier, endrer ikke bakover heller. Prøvd i `aktiviteter.test.ts`, `aktivitetsredigering.test.tsx` og `aktivitetsmodell.test.ts`. |
 | A-AKT-UX-09 | «+» og «Ny aktivitet» på tidligere dager i dag, uke, måned, år og dagslista; i måneden står aktivitetens «+» til høyre for statusens på datolinjen. Prøvd i `kalenderaktiviteter.test.tsx`. |
+
+## 14. Fraværsperioder og sammenhengende statuser (#843)
+
+Bestilt av Peder 9.12.2026: fravær over flere dager registreres som én
+periode, og alle visningene viser hvor lenge en status varer.
+
+### 14.1 Perioden
+
+- **Hvilke statuser.** Feltet `period` på en status i oppsettet sier at den
+  kan registreres som periode: `fixed` (Ferie, Ønske om fri) krever en
+  til-dato, `open` (Borte) kan også gjelde på ubestemt tid. Bare fravær som
+  kan gjentas (§9.4), aldri en status som regnes som til stede, er én per
+  dag, er fremhevet eller bemannes (`validateRules`, `personal.oppsettfeil`).
+- **Lagringen.** En periode er en gjentakende status (§9.3–9.4) i en fast
+  form: én del med regelen «hver dag» (`PERIODEREGEL`) og slutten i delens
+  til-dato, uten til-dato når den gjelder inntil videre. Lagring, unntak,
+  konflikter mot publiserte vakter (vist før lagring), angre og gjør om,
+  rettigheter og dørklokken er derfor de samme som for andre gjentakelser,
+  og en periode påvirker bemanning og fordeling som enkeltdagene gjorde.
+  `somPeriode` kjenner også igjen flere deler på rad med likt innhold.
+- **Over fridagene.** `periodsBridgeDaysOff` i oppsettet sier at en periode
+  går over dagene uten arbeid (helger og helligdager), så like statuser
+  mandag–fredag flere uker på rad blir én periode. Satt bare for OUS
+  Klinisk farmakologi (der ingen jobber i helgen) og Sandkasse; andre
+  fagmiljøer får egne periodeuker til de bestemmer noe annet.
+
+### 14.2 Statusboblen
+
+- Til høyre for overskriften «Fraværende» står bryteren «Denne dagen |
+  Periode». I «Periode» velges statusen, Fra (dagen som er åpnet) og Til
+  (begge dagene med); Borte har også «Ubestemt tid», som skjuler Til.
+  «Lagre periode» lagrer.
+- En dag i en periode åpner boblen med periodens status valgt og datoene
+  redigerbare. «Til stede» står da øverst under «Til stede». Velges en
+  annen status (også Til stede), spør en dialog «Dagen inngår i en periode
+  med planlagt fravær. Hva vil du gjøre?» med «Sett statusen bare denne
+  dagen» (et unntak), «Sett statusen og avslutt det planlagte fraværet
+  f.o.m. denne dagen» (med de faktiske datoene) og Avbryt.
+- «Avslutt det planlagte fraværet f.o.m. denne dagen» avslutter perioden
+  dagen før; på periodens første dag slettes hele perioden.
+- En dag som er et unntak, viser perioden diskret med «Fjern unntak», som
+  knytter dagen til perioden igjen.
+- **Automatisk omgjøring.** En ny gjentakelse av en periodestatus som er
+  «hver dag», eller «alle arbeidsdager» der periodene går over fridagene,
+  lagres som en periode, og meldingen sier det («… er gjort om automatisk
+  til en periode: Borte 14.–18. des.»). Statuser med ulik merknad eller ulikt
+  klokkeslett slås aldri sammen. En `fixed`-status uten slutt forblir en
+  vanlig gjentakelse.
+
+### 14.3 Visningene
+
+Forløpene (samme status på dager etter hverandre, også utenfor det som er
+lastet) regnes ett sted (`forlop.ts`, `public.personal_forlop`) og brukes av
+alle visningene.
+
+- **Dag og forsiden.** Under «Fraværende» står når statusen slutter: «Borte
+  t.o.m. 14. des.», «Ferie t.o.m. 5. jan. 2027», «Borte inntil videre».
+  Forsiden bruker relative datoer: «i dag», «i morgen», ukedagen denne uka
+  og «tirsdag neste uke».
+- **Uke.** Dager etter hverandre med samme periode eller gjentakelse er én
+  lang pille med ikon, navn, pil og «T.o.m. …»/«Inntil videre» når den går
+  forbi uka; hver dag kan fortsatt åpnes og endres for seg. De som er
+  fraværende alle arbeidsdager i uka, står nederst under «Borte hele uken»;
+  bare «Ønske om fri» flytter ingen.
+- **Måned.** Vakt 1, Vakt 2 og Referent står som før, med navn. De andre
+  statusene samles under «Jobber» og «Fraværende» som ikoner med antall;
+  pekeren eller et trykk viser navnene, og et navn åpner den vanlige
+  boblen. Med én person åpner ikonet boblen direkte og kan dras som før.
+- **År.** Pillene tilpasser seg bredden: korte viser bare ikon og farge,
+  lengre navn og pil. Går en pille forbi høyre kant av det synlige, står
+  sluttdatoen ved kanten. Merknad, klokkeslett og lås vises som før.
+- **Overalt** er «Ønske om fri» stiplet.
+
+### 14.4 Eksisterende data
+
+Migrasjonen `personal_fravaersperioder` gir Borte, Ferie og Ønske om fri
+`period` i hvert fagmiljø (en ny versjon av oppsettet fra i dag), og
+`periodsBridgeDaysOff` i OUS Klinisk farmakologi og Sandkasse. Der
+gjentakende statuser er på eller i utprøving, gjør
+`personal.gjor_om_til_perioder` om:
+
+- serier som i praksis er perioder (hver dag, eller alle arbeidsdager der
+  periodene går over fridagene, med likt innhold og uten hull) til den faste
+  formen;
+- minst to like enkeltregistreringer på rad (samme status, klokkeslett og
+  merknad, med bare tomme fridager imellom der periodene går over dem) som
+  varer til i dag eller senere, til én periode.
+
+Ingenting før i dag skrives om, og ingen registrering slettes. Statuser fra
+aktiviteter (#828), låste registreringer og registreringer i en serie fra
+før er ikke med.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-PER-01 | Periode med Fra/Til og «Ubestemt tid», bare for fravær som kan være en periode; en dag i perioden med datoene, «Til stede» og dialogen, unntak og «Fjern unntak», avslutningen (hele perioden på første dag), og «Hver dag» som blir en periode med beskjed. Prøvd i `fravaersperioder.test.ts` og `statusgjentakelse.test.tsx`. |
+| A-PER-02 | Omgjøringen: over helgen bare med `periodsBridgeDaysOff`, aldri ulik merknad eller ulikt klokkeslett, serier hver dag og alle arbeidsdager, og bare én gang. Prøvd i `fravaersperioder.db.test.ts`. |
+| A-PER-03 | «t.o.m.»/«inntil videre» i dagen og de relative datoene på forsiden, lange piller og «Borte hele uken» i uka, ikoner med antall i måneden, sluttdatoen ved kanten i året. Prøvd i `fravaersperioder.test.ts`, `kalendervisning.test.tsx` og nettleserkontrollen (skjermbilder). |

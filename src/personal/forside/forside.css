@@ -196,6 +196,15 @@
   white-space: nowrap;
 }
 
+.dagen__status:has(.dagen__slutt) {
+  flex-wrap: wrap;
+}
+
+/* Når et sammenhengende fravær slutter (#843), i den samme dempede teksten. */
+.dagen__slutt {
+  white-space: nowrap;
+}
+
 .dagen__status .statusikon .ikon {
   width: 0.875rem;
   height: 0.875rem;

@@ -13,11 +13,12 @@
  * (`Statusgjentakelse` og `Serieredigering`, #701, #752). På smale flater er boblen et ark nedenfra
  * (`Boble`). Oppførselen står i `redigering.ts`.
  */
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
 import { useAktivitetsstatuser, type Aktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
+import { usePeriodeboble } from '../gjentakelse/Fravaersperiode'
 import { Statusgjentakelse } from '../gjentakelse/Statusgjentakelse'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
 import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, type Kikonnavn } from './deler'
@@ -121,6 +122,7 @@ function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg:
 
 function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; dag: IsoDate; onLukk: () => void; onAapneDag?: () => void }) {
   const r = useStatusredigering(personId, dag)
+  const periode = usePeriodeboble(personId, dag, r, onLukk)
   const flytting = useFlytting()
   const gjentakelser = useHarGjentakelser()
   const kilde = useAktivitetsstatuser().kilde
@@ -181,7 +183,7 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
             tekst="Slett"
             fare
             onClick={() => {
-              if (!r.fjern()) onLukk()
+              if (periode.fjern() || !r.fjern()) onLukk()
             }}
           />
         </div>
@@ -193,7 +195,8 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
           </Bryter>
         </div>
       ) : null}
-      {gjentakelser && r.kanRedigere && r.entry ? <Statusgjentakelse entry={r.entry} /> : null}
+      {/* En dag i en fraværsperiode, og en ny periode, har periodevalgene i stedet for «Gjenta» (#843). */}
+      {gjentakelser && r.kanRedigere && r.entry && !(periode.info && !periode.info.unntak) && periode.modus !== 'periode' ? <Statusgjentakelse entry={r.entry} /> : null}
       {/* Merknaden og klokkeslettet står øverst, rett under verktøylinjen, så merknaden er synlig når den åpnes. */}
       {r.kanRedigere && r.entry ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} merknad={merknadApen} fokus={aapnetNaa} /> : null}
       {r.melding ? (
@@ -203,7 +206,16 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
       ) : null}
       {r.problemer.length && !r.bareLese ? <p className="statusboble__melding">{r.problemer.map((p) => p.message).join(' ')}</p> : null}
       {r.kanRedigere ? (
-        <Statusvalgliste grupper={r.grupper} onVelg={r.velg} beskrivelse={id} />
+        <>
+          {periode.panel}
+          <Statusvalgliste
+            grupper={periode.grupper(r.grupper)}
+            onVelg={(s) => periode.velg(s) || r.velg(s)}
+            beskrivelse={id}
+            tittel={periode.tillegg.tittel}
+            foran={periode.tillegg.foran}
+          />
+        </>
       ) : (
         <>
           <Lesevisning entry={r.entry} />
@@ -245,10 +257,16 @@ export function Statusvalgliste({
   grupper,
   onVelg,
   beskrivelse,
+  tittel,
+  foran,
 }: {
   grupper: Statusvalggruppe[]
   onVelg: (s: Statusvalggruppe['items'][number]['status']) => void
   beskrivelse?: string
+  /** Noe til høyre for gruppens navn, etter gruppe (bryteren «Denne dagen | Periode» ved «Fraværende», #843). */
+  tittel?: Partial<Record<string, ReactNode>>
+  /** Et valg først i gruppen («Til stede» i en fraværsperiode). */
+  foran?: Partial<Record<string, ReactNode>>
 }) {
   const harValgt = grupper.some((g) => g.items.some((x) => x.valgt))
   let forste = !harValgt
@@ -256,9 +274,19 @@ export function Statusvalgliste({
     <div className="statusvalg" data-valgt={harValgt ? '' : undefined}>
       {grupper.map((g) => (
         <div key={g.gruppe} role="group" aria-label={g.navn} className="statusvalg__gruppe">
-          <p className="statusvalg__tittel" aria-hidden="true">
-            {g.navn}
-          </p>
+          {tittel?.[g.gruppe] ? (
+            <div className="statusvalg__hode">
+              <p className="statusvalg__tittel" aria-hidden="true">
+                {g.navn}
+              </p>
+              {tittel[g.gruppe]}
+            </div>
+          ) : (
+            <p className="statusvalg__tittel" aria-hidden="true">
+              {g.navn}
+            </p>
+          )}
+          {foran?.[g.gruppe]}
           {g.items.map(({ status: s, valgt, hindring }) => {
             const autofokus = valgt || (forste && !hindring)
             if (autofokus) forste = false

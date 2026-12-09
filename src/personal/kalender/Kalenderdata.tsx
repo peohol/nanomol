@@ -83,6 +83,16 @@ export interface Melding {
  */
 export type Motsteg = () => Promise<{ motsteg: Motsteg; fra: IsoDate; til: IsoDate; melding?: string }>
 
+/**
+ * Valg for en endring: `knytt` gir cellene med `series` tilbake til serien
+ * etter lagringen, uttrykkelig og med revisjonen de fikk
+ * (`personal_gjenopprett_serieforekomst`), som angre av «Bare denne» gjør;
+ * «Fjern unntak» i en fraværsperiode (#843). En vanlig endring gjør det aldri.
+ */
+export interface Commitvalg {
+  knytt?: boolean
+}
+
 /** Meldingen en endring får når den er lagret (udekkede vakter); en endring som avvises, får bare feilen. */
 export interface Varsel {
   tekst: string
@@ -132,7 +142,7 @@ export interface Kalenderdata {
    * imot den. `varsel` vises først når databasen har tatt imot endringen,
    * med «Angre» for nettopp den endringen.
    */
-  commit: (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel, kladd?: readonly Kladdcelle[]) => Promise<boolean>
+  commit: (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel, kladd?: readonly Kladdcelle[], valg?: Commitvalg) => Promise<boolean>
   /**
    * Legger en endring som alt er lagret utenfor cellene (en gjentakelse), i
    * angrelisten, med steget som angrer den. Gir stegnummeret, så meldingen om
@@ -272,7 +282,8 @@ interface Historie {
   motsteg?: Motsteg
 }
 
-type Slag = { type: 'ny' } | { type: 'angre' | 'gjorom'; historie: Historie }
+/** `knytt`: en ny endring som gir en dato i en serie innholdet tilbake og knytter den til serien igjen («Fjern unntak», #843). */
+type Slag = { type: 'ny'; knytt?: true } | { type: 'angre' | 'gjorom'; historie: Historie }
 
 /** En celle slik databasen hadde den: registreringen (eller tom) og revisjonen. */
 type Lest = { entry?: CalendarEntry; versjon: Celleversjon | null }
@@ -960,18 +971,22 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         lagrede = await endreKalender(fagmiljo, endringer)
         leggCeller(lagrede)
       }
-      // Angre og gjør om gir en forekomst av en gjentakelse («Bare denne») tilbake til serien, uttrykkelig og
-      // med revisjonen cellen nettopp fikk; en vanlig endring gjør det aldri. Lykkes det ikke (serien er
-      // endret imens), står cellen som vanlig registrering.
-      if (v.slag.type !== 'ny') {
-        const serieFor = new Map([...v.mal].flatMap(([k, e]) => (e?.series ? [[k, e.series] as const] : [])))
-        for (const c of lagrede) {
-          const serie = serieFor.get(cellKey(c.personId, c.date))
-          if (!serie || !c.oppforing || c.oppforing.entry.series) continue
+      // Angre og gjør om – og «Fjern unntak» i en fraværsperiode (`knytt`) – gir en forekomst av en gjentakelse
+      // («Bare denne») tilbake til serien, uttrykkelig og med revisjonen cellen nettopp fikk; en vanlig endring
+      // gjør det aldri. Med `knytt` gjelder det også en celle som alt hadde seriens innhold (ingen endring å
+      // lagre), med revisjonen den har. Lykkes det ikke (serien er endret imens), står cellen som vanlig
+      // registrering: stille ved angre, med beskjed ved «Fjern unntak».
+      if (v.slag.type !== 'ny' || v.slag.knytt) {
+        const lagret = new Map(lagrede.map((c) => [cellKey(c.personId, c.date), c.oppforing] as const))
+        for (const [k, e] of v.mal) {
+          const o = lagret.has(k) ? lagret.get(k) : v.slag.type === 'ny' ? { entry: for_.get(k), versjon: b0.versjoner.get(k) } : undefined
+          if (!e?.series || !o?.entry || o.entry.series || !o.versjon) continue
           try {
-            leggCeller(await gjenopprettForekomst(fagmiljo, serie, c.date, c.oppforing.versjon.revisjon))
-          } catch {
-            // Står som vanlig registrering.
+            leggCeller(await gjenopprettForekomst(fagmiljo, e.series, e.date, o.versjon.revisjon))
+            // Revisjonen cellen fikk, er den neste endringen fra denne fanen bundet til.
+            endret.add(k)
+          } catch (feil) {
+            if (v.slag.type === 'ny') v.varsel = { tekst: `Dagen kunne ikke knyttes til perioden igjen: ${(feil as Error).message}`, tone: 'error' }
           }
         }
       }
@@ -1085,7 +1100,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
   }, [])
 
   const commit = useCallback(
-    (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel, kladd?: readonly Kladdcelle[]): Promise<boolean> => {
+    (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel, kladd?: readonly Kladdcelle[], valg?: Commitvalg): Promise<boolean> => {
       const vist = ref.current.state
       const mal = malMellom((base ?? vist).entries, next.entries)
       if (!mal.size) return Promise.resolve(true)
@@ -1104,7 +1119,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         const versjon = u ? u.bekreftet.versjoner.get(k) : e && versjonAv.current.get(e)
         sett.set(k, w ? { etter: w } : egen ? { etter: egen } : { ...(e ? { entry: e } : {}), versjon: versjon ?? null })
       }
-      return legInn(label, mal, sett, { type: 'ny' }, varsel, kladd && { ut: kladd, inn: [] })
+      return legInn(label, mal, sett, valg?.knytt ? { type: 'ny', knytt: true } : { type: 'ny' }, varsel, kladd && { ut: kladd, inn: [] })
     },
     [sperre, legInn],
   )

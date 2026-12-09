@@ -4,17 +4,24 @@
  * («Man 28 des», «Fre 1 jan»), så uka er entydig også ved årsskiftet; tittelen
  * «Uke N» står i verktøylinjen. Dagens kolonne er markert med kant og fyll,
  * og udekket behov med rød overskrift og tekst.
+ *
+ * Tilstøtende dager i den samme fraværsperioden eller gjentakelsen står som én
+ * lang pille med pil og slutten når den går videre (#843, `Pilledel`), og den
+ * som er borte alle fagmiljøets arbeidsdager i uka, står nederst under «Borte
+ * hele uken» (bare ønsker om fri flytter ingen).
  */
 import { useMemo } from 'react'
 import { addDays, eachDay, isoWeek } from '@delt/personal/dates'
+import { isAbsence } from '@delt/personal/catalog'
+import { fravaerendeAlle } from '@delt/personal/forlop'
 import { rulesForDate } from '@delt/personal/rules'
-import type { IsoDate } from '@delt/personal/types'
+import type { IsoDate, Person } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
 import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
-import { dato, helligdag, kortnavn, ukedagDato } from '../visning'
+import { dato, erArbeidsdag, helligdag, kortnavn, ukedagDato } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
-import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, piltaster, Udekket, useCeller, useNavnekolonne } from './celler'
+import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, Dekningsprikker, pilleplasser, piltaster, Udekket, useCeller, useNavnekolonne } from './celler'
 
 export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger }) {
   const { state, today } = useKalender()
@@ -26,6 +33,48 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   // Én celle i rutenettet tas med Tab (dagens kolonne når den vises); piltastene tar resten.
   const startKol = Math.max(0, dager.indexOf(today))
+  // Fagmiljøets arbeidsdager i uka (også de som er skjult), og de som er borte alle av dem, nederst.
+  const arbeidsdager = eachDay(fra, til).filter((x) => erArbeidsdag(rulesForDate(state, x, today), x))
+  const borte = (p: Person) =>
+    fravaerendeAlle(arbeidsdager, (x) => {
+      const info = celle(p, x)
+      if (info.type !== 'status' || !isAbsence(info.def)) return undefined
+      return info.def.wish ? 'onske' : 'fravaer'
+    })
+  const vanlige = ctx.folk.filter((p) => !borte(p))
+  const helUke = ctx.folk.filter(borte)
+  const rader = [...vanlige, ...helUke]
+
+  const rad = (p: Person, r: number) => {
+    const infos = dager.map((x) => celle(p, x))
+    const plasser = pilleplasser(infos, dager, p.id, ctx, today)
+    return (
+      <tr key={p.id}>
+        {/* Hele navnet ved pekeren bare når det synlige er kortere (personal-design.md §2). */}
+        <th scope="row" className="radhode" data-hint={navn.get(p.id) !== p.name ? p.name : undefined}>
+          <Avatar navn={p.name} id={p.id} />
+          <span>
+            <Personnavn navn={p.name} kort={navn.get(p.id)} />
+            <small>{stilling.get(p.categoryId)}</small>
+          </span>
+        </th>
+        {dager.map((x, k) => {
+          const info = infos[k]!
+          const pille = plasser.get(k)
+          return (
+            <td key={x} className={celleklasse(info, x, today) || undefined}>
+              <button
+                className={pille ? 'celle celle--pille' : 'celle'}
+                {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, !!pille) })}
+              >
+                <Celleinnhold info={info} ctx={ctx} pille={pille} />
+              </button>
+            </td>
+          )
+        })}
+      </tr>
+    )
+  }
   return (
     <div className="rutenett-ramme" ref={ramme} data-rull="0">
       <table className="rutenett rutenett--uke" onKeyDown={piltaster}>
@@ -65,31 +114,15 @@ export function Ukevisning({ fra, ctx }: { fra: IsoDate; ctx: Cellehandlinger })
         </thead>
         <tbody>
           <AktivitetsradRutenett dager={dager} klasse={(x) => (x === today ? 'idag' : '')} />
-          {ctx.folk.map((p, r) => (
-            <tr key={p.id}>
-              {/* Hele navnet ved pekeren bare når det synlige er kortere (personal-design.md §2). */}
-              <th scope="row" className="radhode" data-hint={navn.get(p.id) !== p.name ? p.name : undefined}>
-                <Avatar navn={p.name} id={p.id} />
-                <span>
-                  <Personnavn navn={p.name} kort={navn.get(p.id)} />
-                  <small>{stilling.get(p.categoryId)}</small>
-                </span>
+          {vanlige.map((p) => rad(p, rader.indexOf(p)))}
+          {helUke.length ? (
+            <tr className="rutenett__skille">
+              <th scope="rowgroup" colSpan={dager.length + 1}>
+                Borte hele uken
               </th>
-              {dager.map((x, k) => {
-                const info = celle(p, x)
-                return (
-                  <td key={x} className={celleklasse(info, x, today) || undefined}>
-                    <button
-                      className="celle"
-                      {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, false) })}
-                    >
-                      <Celleinnhold info={info} ctx={ctx} />
-                    </button>
-                  </td>
-                )
-              })}
             </tr>
-          ))}
+          ) : null}
+          {helUke.map((p) => rad(p, rader.indexOf(p)))}
         </tbody>
       </table>
       {!ctx.folk.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}

@@ -80,6 +80,15 @@ føres inn her.
   visningens periode, på forsiden blant alle i planen. Skjermlesere får alltid
   hele navnet; i uke og år står det også i forklaringen ved navnet når det
   synlige er kortere (i året alltid).
+- **Sammenhengende statuser** (Peder 9.12.2026, #843,
+  [personal-aktiviteter.md](personal-aktiviteter.md) §14): fravær over
+  flere dager er én periode, og visningene viser hvor lenge en status varer,
+  regnet ett sted (`forlop.ts`). Dagen sier «Borte t.o.m. 14. des.» og
+  «Borte inntil videre», forsiden relativt («t.o.m. i morgen», «t.o.m.
+  tirsdag neste uke»). I uke og år er dager etter hverandre i samme periode
+  eller gjentakelse én pille med ikon, navn og pil, og «T.o.m. …» der den
+  fortsetter utenfor det som vises; hver dag kan fortsatt åpnes for seg.
+  «Ønske om fri» er stiplet overalt.
 - Alle flater fungerer på PC og mobil, i lyst og mørkt tema, med tastatur
   og berøring; ingen dekorative statusanimasjoner; presisjonsmarkøren ved flytting beholdes.
 
@@ -267,6 +276,8 @@ føres inn her.
   hjørnene. Datopillen beholder fargene sine ved pekeren og fokus (bare
   understreking), så teksten er lesbar i begge temaer (Peder 4.12.2026, #701
   §10.4, A-AKT-UX-07). Den samme konturen gjelder datokolonnen i året.
+- De som er fraværende alle arbeidsdagene i uka, står nederst under «Borte
+  hele uken»; bare «Ønske om fri» flytter ingen (#843).
 
 ### Måned
 
@@ -283,6 +294,11 @@ føres inn her.
   går rundt hjørnet (Peder 30.11.2026, #646). På smal skjerm, der dagene
   står som en liste, gjelder det den første og den siste dagen i listen
   (Peder 1.12.2026, #668).
+- Vakt 1, Vakt 2 og Referent står som kort med navn. De andre statusene
+  samles under «Jobber» og «Fraværende» som statusikoner med antall; pekeren
+  eller et trykk viser navnene, og et navn åpner den vanlige boblen. Med én
+  person er ikonet personens kort: det åpner boblen, kan dras og slettes som
+  et kort (Peder 9.12.2026, #843). Kortene under gjelder de fremhevede.
 - Hver status/person er ett kompakt kort som akkurat omslutter ikon og
   navn. Kortet har profilbildet (initialene uten bilde) mellom statusikonet
   og navnet, så statusikonene står på linje med de udekkede plassene, uten at
@@ -361,6 +377,10 @@ føres inn her.
   hvilken dag cellen gjelder. Bare fram til cellen, ikke hele raden eller
   kolonnen, og ikke cellen selv. Tonen ligger over i dag, uka, helgen,
   skraveringen og utvalget, så de fortsatt synes.
+- Pillene (#843) tilpasser seg bredden: en kort pille viser bare farge og
+  ikon, en lengre også navnet og pilen. Går en pille forbi høyre kant av det
+  synlige, står sluttdatoen ved kanten. Prikken for merknad, klokkeslett og
+  lås står som før.
 - Fast navnekolonne har jevn liten padding og er bare så bred som
   nødvendig, med et lite profilbilde (initialene uten bilde) ved navnet
   (Peder 4.12.2026, #701 §10.4). Korte navn etter §2. Fullt

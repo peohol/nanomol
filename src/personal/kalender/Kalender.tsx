@@ -20,6 +20,7 @@ import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { Aktivitetskilde, useAktivitetsflate } from '../aktiviteter/Kalenderaktiviteter'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
+import { useForlop } from './forlop'
 import { Angreknapper, Hentestatus, KIkon, Periodenavigasjon, useAngreTaster, usePeriodetaster, useSmal, Visknapp } from './deler'
 import { Filtervalg } from './Filtervalg'
 import { Flervalgslinje } from './Flervalgslinje'
@@ -300,9 +301,11 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   // Udekket bare for vaktplanansvarlige og lokale administratorer, fra i dag til og med siste publiserte dag (P7c).
   const dekning = useCallback((d: IsoDate) => dekningFor(state, d, today, planlegger), [state, today, planlegger])
   const forsteDag = data.forsteDag
+  // Sluttdatoene for sammenhengende statuser, også utenfor tidsrommet (#843).
+  const forlop = useForlop(data.fagmiljo, state.entries, rom.fra, rom.til, data.endringsklokke)
   const ctx = useMemo<Cellehandlinger>(
-    () => ({ folk: synlige, alle: folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag }),
-    [synlige, folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, forsteDag],
+    () => ({ folk: synlige, alle: folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, gaa: til, dekning, aktivPaa, forsteDag, forlop }),
+    [synlige, folk, planlegger, bareLese, pluss, aapne, slett, fremhevet, valgte, flervalg, vises, til, dekning, aktivPaa, forsteDag, forlop],
   )
   const denneUka = visning === 'uke' && p.fra === startOfWeek(today)
   const endreDag = useCallback((dag: typeof valg.dag) => endreValg((x) => ({ ...x, dag })), [endreValg])

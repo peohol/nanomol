@@ -10,7 +10,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Person } from '../hjelp/persongalleri'
-import { byggPersonaldatabase, grunnlag, migrasjon, PILOT, type Personaldatabase } from './database'
+import { byggPersonaldatabase, grunnlag, migrasjon, PILOT, utenPerioder, type Personaldatabase } from './database'
 
 let p: Personaldatabase
 let A: string
@@ -37,7 +37,8 @@ afterAll(async () => {
 describe('trinn A i OUS Klinisk farmakologi (B21)', () => {
   it('fører inn domenets pilotoppsett med fast bemanning, ikke en egen kopi', () => {
     const tekst = SQL.match(/\$pilot\$([\s\S]*?)\$pilot\$/)![1]!
-    expect(JSON.parse(tekst)).toEqual({ ...PILOT, fixedStaffing: true })
+    // Som domenet var da: fraværsperiodene kom i en senere versjon (`*_personal_fravaersperioder.sql`, #843).
+    expect(JSON.parse(tekst)).toEqual({ ...utenPerioder(PILOT), fixedStaffing: true })
   })
 
   it('setter bare dette fagmiljøet på utprøving, med en godkjenning for akkurat det', async () => {

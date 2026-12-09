@@ -85,9 +85,18 @@ export interface StatusDefinition {
    * Utelatt: aldri. Statuser som bemannes, kan ikke gi fritak.
    */
   dutyExemption?: DutyExemption;
+  /**
+   * Kan registreres som en fraværsperiode (#843, docs/personal-aktiviteter.md
+   * §14): `fixed` med en til-dato, `open` også uten («Ubestemt tid»).
+   * Utelatt: bare enkeltdager og vanlige gjentakelser. Bare for statuser som
+   * kan gjentas og ikke regnes som fysisk til stede.
+   */
+  period?: AbsencePeriod;
 }
 
 export type DutyExemption = 'always' | 'administrative';
+
+export type AbsencePeriod = 'fixed' | 'open';
 
 export interface RuleSet {
   /**
@@ -114,6 +123,14 @@ export interface RuleSet {
    * og valideringen er de samme. Utelatt = kan endres i fanen.
    */
   fixedStaffing?: boolean;
+  /**
+   * Fraværsperioder går over dagene som ikke er arbeidsdager (helg og
+   * helligdager), #843: en gjentakelse alle arbeidsdagene og sammenhengende
+   * fravær med bare fridager imellom blir én periode, helgene med. For et
+   * fagmiljø der ingen jobber på fridagene (OUS Klinisk farmakologi), satt i
+   * konfigurasjonen (en migrasjon). Utelatt = nei.
+   */
+  periodsBridgeDaysOff?: boolean;
 }
 
 /**

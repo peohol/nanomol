@@ -11,6 +11,7 @@ import type { Serieendring } from '@delt/personal/statusserier'
 import type { CalendarEntry } from '@delt/personal/types'
 import { harFunksjon, useRettigheter } from '../../auth/rettigheter'
 import { useKalender } from '../kalender/Kalenderdata'
+import type { Periodehandlinger } from './periodehandlinger'
 
 export const GJENTAKELSESFUNKSJON = 'personal-gjentakelser'
 
@@ -46,12 +47,14 @@ export interface Serieredigering {
   venter: (entry: CalendarEntry) => boolean
   /** Gjør en enkelt registrering gjentakende med regelen (den blir seriens første forekomst). */
   gjenta: (entry: CalendarEntry, regel: Gjentakelse) => void
+  /** Fraværsperiodene (#843); `null` utenfor kalenderen eller uten funksjonen. */
+  periode: Periodehandlinger | null
   opptatt: boolean
 }
 
 export const Serieredigeringskontekst = createContext<Serieredigering | null>(null)
 
-const INGEN: Serieredigering = { gjelder: () => false, spor: () => {}, gjenta: () => {}, venter: () => false, opptatt: false }
+const INGEN: Serieredigering = { gjelder: () => false, spor: () => {}, gjenta: () => {}, venter: () => false, periode: null, opptatt: false }
 
 /** Serieredigeringen i kalenderen, eller en som aldri gjelder utenfor den. */
 export const useSerieredigering = (): Serieredigering => useContext(Serieredigeringskontekst) ?? INGEN

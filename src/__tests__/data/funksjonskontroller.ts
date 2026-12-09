@@ -306,6 +306,8 @@ export const FUNKSJONSKONTROLLER: Readonly<Record<string, Kontroll>> = {
   'personal_lagre_regler(fagmiljo uuid, oppsett jsonb, forventet_versjon integer, forventet_stempel text)': 'personal',
   // #701 (B1): de felles aktivitetene; i tillegg funksjonen `personal-aktiviteter`.
   'personal_aktiviteter(fagmiljo uuid, fra date, til date)': 'personal',
+  // Forløpene rundt et tidsrom (supabase/migrations/*_personal_fravaersperioder.sql, #843): lesing som personal_kalender.
+  'personal_forlop(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_aktivitetslogg(fagmiljo uuid, rot uuid)': 'personal',
   'personal_aktivitetsserier(fagmiljo uuid, fra date, til date)': 'personal',
   'personal_endre_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date, aktivitet jsonb)': 'personal',
