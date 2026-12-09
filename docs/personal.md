@@ -1,10 +1,10 @@
 # Nanomol Personal
 
 **Styringsdokumentet for prosjektområdet Nanomol Personal**: formålet,
-avgrensningen, personvernet, produktaksepten og det første arbeidsløpet for
-personalfunksjonene i OUSFAR. Eies av Nanomol Personal (`ansvar:personal`);
+avgrensningen, personvernet, produktaksepten, de vedtatte reglene og kravene
+til personalfunksjonene i Nanomol. Eies av Nanomol Personal (`ansvar:personal`);
 endringer gjøres i PR-er derfra. Opprettet av Nanomol Dev 24.11.2026 i
-etableringen av prosjektet ([#558](https://github.com/peohol/ousfar/issues/558)).
+etableringen av prosjektet ([#558](https://github.com/peohol/nanomol/issues/558)).
 
 Hvem som eier hva, hvem som er ansvarlig, overlevering og PR-kontroll står i
 [prosjektansvar.md](prosjektansvar.md), som er felles fasit og går foran dette
@@ -13,17 +13,30 @@ dokumentet der de overlapper. Prosjektets instrukser står i
 [PR-kontrollstandarden](pr-kontrollstandard.md) med avsnitt 4.5 om
 ikke-kliniske personalfunksjoner.
 
-**Status 3.12.2026:** utviklingsfasen er avsluttet (P2–P7, §8.11), og den praktiske produktaksepten i Sandkasse er gjennomført. Kalender står under Personal i hovedmenyen (#606), men bare for den som har funksjonen i fagmiljøet hen arbeider i; funksjonen er bare på `utprøving` i Sandkasse, så andre ser ingenting. Innføringen i OUS Klinisk farmakologi skjer i to trinn (B21) etter [personal-pilot.md](personal-pilot.md): trinn A, den skjermede piloten for systemarkitektene i fagmiljøet, er godkjent 3.12.2026 (§3.4), og trinn B, ordinær tilgjengelighet for alle medlemmene, gjennomføres 7.12.2026 etter Peders ja ([personal-pilot.md](personal-pilot.md) §2.4). Prototypen i `peohol/vaktplan` er referanse (§7.1). Dokumentet er rammen
-den bygges innenfor; konkrete regler legges til her når de er vedtatt (§6).
-Integrasjonsplanen, akseptkriteriene og rekkefølgen står i §8, og
-sjekklisten over prototypens funksjonalitet i
-[personal-akseptmatrise.md](personal-akseptmatrise.md).
+**Status 9.12.2026:** personalkalenderen, med gjentakende statuser og felles
+aktiviteter, er i ordinær bruk i OUS Klinisk farmakologi (trinn B fra
+7.12.2026, [personal-pilot.md](personal-pilot.md) §2.4). Andre fagmiljøer står
+av; Sandkasse er testmiljø med syntetiske medarbeidere. Det som står igjen i
+piloten, og ønskene som er kommet etterpå, følges opp i Issues med
+`ansvar:personal`. Prototypen i `peohol/vaktplan` er fortsatt referanse til
+den avvikles (§7.1, P8 i §8.11).
 
-**Videre arbeid bestilt 4.12.2026:** [personal-aktiviteter.md](personal-aktiviteter.md) (#701) beskriver gjentakende medarbeiderstatuser, målgruppestyrte felles aktiviteter og bredere årsvisning før videre pilotgjennomgang, samt senere gjenbruk i grupper. Planen utfyller §6–8; gjeldende vakt-, personvern- og tilgangsregler står. Den nye funksjonaliteten krever egen produktaksept og utvidet personvernavklaring før reell bruk. Trinn A er allerede aktivert; trinn B gjennomføres 7.12.2026, også for de nye funksjonene.
+**Dokumentene.** Dette dokumentet er rammen og fasiten for vedtatte regler
+(§6), produktpremisser (§7) og de tekniske kravene `K-…` (§8). Detaljene står
+ett sted hver:
+
+| Dokument | Innhold |
+| --- | --- |
+| [personal-design.md](personal-design.md) | Det vedtatte designet og arbeidsflyten i kalenderen, på forsiden og i vaktfordelingen |
+| [personal-aktiviteter.md](personal-aktiviteter.md) | Gjentakende statuser og felles aktiviteter (#701) |
+| [personal-akseptmatrise.md](personal-akseptmatrise.md) | Kravene med stabile ID-er (`A-…`) som PR-ene og testene viser til |
+| [personal-database.md](personal-database.md) | Hvordan kalenderen er bygd i databasen, og testene som viser det |
+| [personal-pilot.md](personal-pilot.md) | Piloten i OUS Klinisk farmakologi: beslutningsgrunnlaget for personvernet, trinnene, sjekklisten og behandlingsoversikten |
+| [personal-oppbevaring.md](personal-oppbevaring.md) | Automatisk sletting etter oppbevaringstiden (#754) |
 
 ## 1. Formål
 
-Laboratoriene skal kunne planlegge arbeidet og organisere seg internt i OUSFAR:
+Laboratoriene skal kunne planlegge arbeidet og organisere seg internt i Nanomol:
 hvem som har vakt, hvem som er til stede, og hvordan arbeidsoppgavene og
 belastningen er fordelt. Målet er en praktisk, forståelig og etterprøvbar
 arbeidsplan, ikke et HR-system.
@@ -109,7 +122,7 @@ kontrollerer, omtaler funnet uten å sitere dem.
   vedtatt for vaktandel og vaktfritak (§6.2); ellers vedtas den før
   implementering.
 - **Vaktplanansvarlig** er en egen rolle for vanlige brukere, uavhengig av
-  redaktørrollene i OUSFAR.
+  redaktørrollene i appen.
 - Appens globale systemarkitektrolle gir **ikke i seg selv** innsyn i ansattes
   opplysninger.
 - Minste nødvendige tilgang, **håndhevet på serversiden** (radnivåsikkerhet i
@@ -264,6 +277,20 @@ Hver PR som endrer en personalfunksjon, viser i beskrivelsen:
 Teknisk PR-godkjenning, produktaksept og godkjenning for bruk med reelle
 opplysninger (§3.4) er separate beslutninger.
 
+**Gjennomført produktaksept.** Det som ble slått sammen i P2–P7, er
+kontrollert mot akseptmatrisen og K-kriteriene i §8: P7a (P2–P4c, 29.11.2026,
+#639), P7b (den avsluttende tekniske kontrollen, #659) og P7c (#672), med
+negativ tilgangskontroll på tvers av fagmiljøer og roller, ytelse, mobil og
+arbeidsforløp med syntetiske medarbeidere. Peder prøvde personalfunksjonene i
+Sandkasse 1.–3.12.2026 og godkjente dem; det avsluttet utviklingsfasen (B20
+kom ut av den). Gjentakelsene og de felles aktivitetene ble godkjent i
+Sandkasse 4.12.2026 (#701), og den vanlige redigeringen av gjentakende
+statuser 7.12.2026 (#752). Den fullstendige rapporten, med funnene som ble
+rettet og akseptmatrisen rad for rad, er bevart i
+[personal-produktaksept.md (historisk)](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/personal-produktaksept.md).
+Det som bare kan prøves på fysiske enheter, står i
+[personal-pilot.md](personal-pilot.md) §3.1.
+
 ## 6. Vedtatte regler
 
 Konkrete regler for vaktfordeling, arbeidstid og tilgang føres inn her når de er
@@ -274,7 +301,7 @@ fasit. Ellers gjelder produktpremissene i §7.2.
 
 Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 ([vaktplan#14](https://github.com/peohol/vaktplan/issues/14),
-[#594](https://github.com/peohol/ousfar/issues/594)).
+[#594](https://github.com/peohol/nanomol/issues/594)).
 
 - **Historisk utjevning går foran rettferdighet i perioden isolert sett.**
   Fordelingen jevner ut skjevheter fra tidligere vakter, og vurderer ikke
@@ -357,7 +384,7 @@ legges på, men endrer ikke antallene.
 
 Vedtatt av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 ([vaktplan#16](https://github.com/peohol/vaktplan/issues/16),
-[#596](https://github.com/peohol/ousfar/issues/596)). Erstatter den
+[#596](https://github.com/peohol/nanomol/issues/596)). Erstatter den
 midlertidige beregningsregelen i §6.1 og premisset om prosent
 tilstedeværelse i §7.2.
 
@@ -454,7 +481,7 @@ bare for roller med fritaksmyndighet (se lesemodellen under).
    ikke vaktfritak, så forventet er **5 og 5**. Kan A ikke få 5 fordi A er
    opptatt, er skjevheten synlig i oversikten og jevnes ut i senere planer.
 
-**Tilgang til vaktandel og vaktfritak** (§3.3, gjelder også i OUSFAR):
+**Tilgang til vaktandel og vaktfritak** (§3.3, gjelder også i Nanomol):
 
 | Rolle | Vaktandel | Administrativt vaktfritak |
 | --- | --- | --- |
@@ -492,11 +519,8 @@ Uten fritak er forventet ½ og ½, med fritak 0 og 1. Derfor gjelder:
   slutninger av en ferdig vaktplan (hvem som fikk vaktene), kan ikke
   utelukkes og er ikke en del av kravet.
 
-Prototypen i `peohol/vaktplan` demonstrerer skjermingen (uten ekte
-servertilgangskontroll). Ingen produksjonsimplementering nå.
-
-**Fremtidig datamodell i OUSFAR** (ikke bygd; integrasjonen planlegges i
-§8, særlig §8.7):
+**Datamodellen** (bygd i P2b–P4, §8.7; hvordan står i
+[personal-database.md](personal-database.md)):
 
 - En tabell for vaktandel per medlemskap i fagmiljøet: ordinære verdier med
   gyldig-fra-dato og midlertidige perioder med fra- og tildato og prosent,
@@ -522,13 +546,13 @@ servertilgangskontroll). Ingen produksjonsimplementering nå.
 
 Repoet [`peohol/vaktplan`](https://github.com/peohol/vaktplan) (privat) er
 referanse og prototype. Det skal beholdes som det er til integrasjonen i
-OUSFAR er verifisert, og arkiveres ikke nå. Ved etableringen 24.11.2026 hadde
+Nanomol er verifisert i piloten, og arkiveres ikke nå (P8 i §8.11). Ved etableringen 24.11.2026 hadde
 det tre filer: en tom `README.md` og to regneark, `Vaktfordeling.xlsx` (ett ark
 med formler, som ser ut til å være fordelingsberegningen) og `vaktplan.xlsx`
 (ett ark med en planoversikt uten formler).
 
 Regnearkene må **regnes som å inneholde reelle personalopplysninger**. Innholdet
-kopieres derfor aldri inn i OUSFAR, GitHub eller agentkonteksten (§3.1). Til
+kopieres derfor aldri inn i Nanomol, GitHub eller agentkonteksten (§3.1). Til
 kartleggingen holder det å lese strukturen: arkoppsettet, formlene med
 tekstkonstanter og cellereferanser til navn maskert, og tallmønstrene uten
 navn. Det Personal trenger ut over det, beskrives med syntetiske eksempler, og
@@ -566,7 +590,7 @@ Besluttet av Peder 25.11.2026, i prototypen i `peohol/vaktplan` (PR #5):
 
 Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
 ([vaktplan#12](https://github.com/peohol/vaktplan/issues/12),
-[#590](https://github.com/peohol/ousfar/issues/590)):
+[#590](https://github.com/peohol/nanomol/issues/590)):
 
 - **Én status per medarbeider per dag.** Statusene utelukker hverandre,
   uansett klokkeslett. Det finnes derfor ingen kombinasjons- eller
@@ -660,14 +684,15 @@ vakten. Jonas regnes som borte, og Vakt 1 er udekket.
 
 ### 7.3 Oppgaven
 
-Personal skulle gjennomgå `peohol/vaktplan`, kartlegge beslutningene og logikken
-og lage en trinnvis integrasjonsplan ([#561](https://github.com/peohol/ousfar/issues/561)).
-Planen står i §8. Detaljert vedtatt design og arbeidsflyt 27.11.2026
-står i [personal-design.md](personal-design.md). Kartleggingen av regnearkene (det opprinnelige punkt 1) er
-erstattet av vedtakene i §6 og §7.2 og av akseptmatrisen
+Personal gjennomgikk `peohol/vaktplan`, kartla beslutningene og logikken
+([kartleggingen 26.11.2026, historisk](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/personal-prototypekartlegging.md))
+og laget den trinnvise integrasjonsplanen i §8
+([#561](https://github.com/peohol/nanomol/issues/561)). Kartleggingen av
+regnearkene er erstattet av vedtakene i §6 og §7.2 og av akseptmatrisen
 ([personal-akseptmatrise.md](personal-akseptmatrise.md)); regnearkene er
 fjernet fra prototypen og rekonstrueres ikke (§8.2).
-Ingen vaktplankode eller produksjonsmigrasjoner før planen er vedtatt.
+Ingen vaktplankode eller produksjonsmigrasjoner ble laget før planen var
+vedtatt.
 
 ### 7.4 Medarbeiderinnstillingene i kalenderen
 
@@ -675,8 +700,8 @@ Besluttet av Peder 25.11.2026 som retning og **revidert 26.11.2026**: feltene
 redigeres i kalenderens eget grensesnitt (Medarbeidere), **ikke** i
 fagmiljøets brukeroversikt eller administratorenes brukermeny. Den
 opprinnelige planen om et utvidelsespunkt i brukeroversikten utgår
-([#572](https://github.com/peohol/ousfar/issues/572), avgrenset på nytt).
-Databasedelen er bygd i P2c ([#620](https://github.com/peohol/ousfar/issues/620));
+([#572](https://github.com/peohol/nanomol/issues/572), avgrenset på nytt).
+Databasedelen er bygd i P2c ([#620](https://github.com/peohol/nanomol/issues/620));
 hvordan står i [personal-database.md](personal-database.md) («1:1 med
 medlemmene», «Innstillingene» og «Vis som»), og brukerflaten i fanen
 Medarbeidere og «Vis som» i kalenderhodet (§8.8).
@@ -717,16 +742,18 @@ ikke noe eget felt for det.
 **Arbeidsdeling.** Medlemskapene og den generelle tilgangsstyringen eies av
 Dev; feltene, tabellene, migrasjonene, testene og redigeringen i kalenderen
 eies av Personal (§2). Fra Dev trengs hjelperen for eget medlemskap uten
-systemarkitektunntak ([#572](https://github.com/peohol/ousfar/issues/572))
-og en datert historikk over stillingen ([#602](https://github.com/peohol/ousfar/issues/602)).
+systemarkitektunntak ([#572](https://github.com/peohol/nanomol/issues/572))
+og en datert historikk over stillingen ([#602](https://github.com/peohol/nanomol/issues/602)).
 
-## 8. Integrasjonsplan: personalkalenderen i OUSFAR
+## 8. Integrasjonsplan: personalkalenderen i Nanomol
 
-Planen for å bygge personalkalenderen og vaktfordelingen fra prototypen inn i
-OUSFAR ([#561](https://github.com/peohol/ousfar/issues/561)). Den bygger på
-Peders bestilling 26.11.2026, ChatGPTs planforslag i
-[#561](https://github.com/peohol/ousfar/issues/561#issuecomment-7201302691)
-og kartleggingen av OUSFAR og prototypen. Implementering følger avhengighetene i §8.11. P2a kan bygges parallelt med P1; P2b/P2c følger sine tekniske avhengigheter, og kalenderens brukerflater (P3–P5) bygger på den aksepterte samlede prototypen. B1 er avgjort 27.11.2026.
+Kravene til personalkalenderen og vaktfordelingen, med de tekniske
+akseptkriteriene (`K-…`). Kapitlet begynte som planen for å bygge kalenderen
+fra prototypen inn i appen ([#561](https://github.com/peohol/nanomol/issues/561)),
+etter Peders bestilling 26.11.2026, ChatGPTs planforslag i
+[#561](https://github.com/peohol/nanomol/issues/561#issuecomment-7201302691)
+og kartleggingen av appen og prototypen. Planen er gjennomført (§8.11), og
+kravene gjelder for videre endringer.
 
 **Status for innholdet.** Det som står som **vedtatt**, er avgjort av Peder
 (§§3, 6, 7.2, bestillingen 26.11.2026, merket «bestilt», eller
@@ -741,7 +768,7 @@ Vedtatt (bestilt):
 - Et **generelt, konfigurerbart planleggingssystem** som ikke er laget for
   leger eller ett fagmiljø. Første fagmiljø er **OUS Klinisk farmakologi**.
 - **Svært enkelt grensesnitt** med minst mulig tekst og ingen tekniske
-  detaljer, forankret i OUSFARs design, ikke en egen app.
+  detaljer, forankret i appens design, ikke en egen app.
 - **All relevant funksjonalitet fra prototypen bevares** (§8.2), og
   domenekoden, beregningsmotoren og testene gjenbrukes der det passer.
 - **Medlemmene av fagmiljøet knyttes automatisk til kalenderen**, og alle
@@ -797,11 +824,9 @@ PR-ene er slått sammen og publisert:
 | K-SKJ-9 | I et testmiljø består kalenderen **bare av syntetiske medarbeidere**: ingen innlogget konto blir medarbeider der, og ingen navn eller stilling hentes fra profilene. Den innloggede handler med sin virkelige rolle i fagmiljøet, eventuelt redusert med `Vis som` |
 | K-SKJ-10 | Et fagmiljø som ikke er testmiljø, kan ikke settes til `utprøving` eller `på` før §3.4 er avklart for det og Peder har sagt ja. Testmerkingen kan ikke fjernes mens det finnes syntetiske medarbeidere, og syntetiske medarbeidere, kalender og historikk overføres aldri til et virkelig fagmiljø |
 
-**Mekanismen.** OUSFAR har i dag bare globale brytere som byttes med en
-migrasjon, og en synlighetskonstant i klienten for verktøyene. Personal
-bruker derfor en ny, felles mekanisme fra Dev:
+**Mekanismen.** Personal bruker den felles mekanismen fra Dev:
 
-- **Funksjonsbrytere per fagmiljø** ([#598](https://github.com/peohol/ousfar/issues/598)):
+- **Funksjonsbrytere per fagmiljø** ([#598](https://github.com/peohol/nanomol/issues/598)):
   `av` (standard), `utprøving` (bare systemarkitekter med eget medlemskap)
   og `på` (alle med eget medlemskap), endret i appen av en systemarkitekt
   med begrunnelse og logget i `tilgangslogg`. Personals funksjon heter
@@ -816,7 +841,7 @@ bruker derfor en ny, felles mekanisme fra Dev:
   `public.personal_*`-funksjonene går gjennom `personal.krev_tilgang`, som
   kaller `intern.krev_funksjon('personal', fagmiljø)` og kontrollerer rollen
   ([personal-database.md](personal-database.md)).
-- **Testmiljø** ([#598](https://github.com/peohol/ousfar/issues/598)):
+- **Testmiljø** ([#598](https://github.com/peohol/nanomol/issues/598)):
   Sandkasse er merket som testmiljø. **Bare i et testmiljø kan det finnes
   syntetiske medarbeidere** uten konto, og bare der virker `Vis som`.
 - **Syntetisk utprøving.** I et testmiljø består kalenderen bare av
@@ -835,35 +860,34 @@ bruker derfor en ny, felles mekanisme fra Dev:
   finnes syntetiske medarbeidere. Ved aktivering av et virkelig fagmiljø
   overføres aldri syntetiske medarbeidere, kalender eller historikk; den
   første planen starter fra blanke ark (A-FOR-19).
-- **Gangen:** Sandkasse står på `utprøving` under hele utviklingen, med
-  syntetiske medarbeidere. OUS Klinisk farmakologi står på `av` til Peder
-  har godkjent produktet og §3.4 er avklart. Deretter aktiveres den i to
-  separate trinn (B21, [personal-pilot.md](personal-pilot.md) §2): **trinn
-  A**, en skjermet pilot på `utprøving` der bare systemarkitekter med eget
-  aktivt medlemskap har kalenderen, og først etter Peders nye ja **trinn
-  B**, `på` for alle medlemmene. Trinn A settes av én migrasjon, med
-  oppsettet, godkjenningen og bryteren `utprøving` (etter Peders ja
-  3.12.2026, [personal-pilot.md](personal-pilot.md) §2.3); trinn B settes av
-  lanserings-PR-ens migrasjon etter Peders ja 7.12.2026
-  ([personal-pilot.md](personal-pilot.md) §2.4). Ingenting går automatisk fra A
-  til B, og begge reverseres med bryteren uten at noe slettes. Andre
-  fagmiljøer står av.
-- **Uten spor i endringsloggen** ([#601](https://github.com/peohol/ousfar/issues/601)):
-  føringer for personalfunksjonene får `"bareSystemarkitekter": true` og vises
-  bare for systemarkitektene, uten ny versjon, varsel eller melding om å
-  oppdatere for andre (`docs/endringslogg.md` steg 4b). Når kalenderen tas i
-  bruk (trinn B, B21), skrives én ny føring for alle; de gamle står urørt.
-  Under trinn A har føringene fortsatt `bareSystemarkitekter`. Føringene fra
-  før feltet fantes, er nøytrale og står som de er.
-- **Forsiden** ([#599](https://github.com/peohol/ousfar/issues/599)) og
-  **varslene på enheten** ([#600](https://github.com/peohol/ousfar/issues/600))
+- **Gangen:** Sandkasse står på `utprøving`, med syntetiske medarbeidere.
+  Et virkelig fagmiljø står på `av` til Peder har godkjent produktet og §3.4
+  er avklart, og aktiveres deretter i to separate trinn (B21,
+  [personal-pilot.md](personal-pilot.md) §2): **trinn A**, en skjermet pilot
+  på `utprøving` der bare systemarkitekter med eget aktivt medlemskap har
+  kalenderen, og først etter Peders nye ja **trinn B**, `på` for alle
+  medlemmene. Hvert trinn settes av en migrasjon med oppsettet, godkjenningen
+  og bryteren. Ingenting går automatisk fra A til B, og begge reverseres med
+  bryteren uten at noe slettes. OUS Klinisk farmakologi fikk trinn A
+  3.12.2026 og trinn B 7.12.2026 ([personal-pilot.md](personal-pilot.md)
+  §2.3–2.4); andre fagmiljøer står av.
+- **Uten spor i endringsloggen** ([#601](https://github.com/peohol/nanomol/issues/601)):
+  føringer for en personalfunksjon under utprøving får
+  `"bareSystemarkitekter": true` og vises bare for systemarkitektene, uten ny
+  versjon, varsel eller melding om å oppdatere for andre
+  (`docs/endringslogg.md` steg 4b). Da kalenderen ble tatt i bruk (trinn B,
+  7.12.2026), kom én føring for alle; de gamle står urørt, og nye føringer for
+  kalenderen er vanlige. Føringene fra før feltet fantes, er nøytrale og står
+  som de er.
+- **Forsiden** ([#599](https://github.com/peohol/nanomol/issues/599)) og
+  **varslene på enheten** ([#600](https://github.com/peohol/nanomol/issues/600))
   viser personalmodulene og -valgene bare for dem som har funksjonen.
 
 ### 8.4 Roller og tilgang
 
 Rollene gjelder per fagmiljø og bygger på eget aktivt medlemskap. Den
 felles hjelperen for eget medlemskap uten systemarkitektunntak kommer fra Dev
-([#572](https://github.com/peohol/ousfar/issues/572)); lokal administrator
+([#572](https://github.com/peohol/nanomol/issues/572)); lokal administrator
 uten unntak finnes (`intern.administrerte_fagmiljoer`).
 
 | Rolle | Hvem | Kan | Status |
@@ -969,7 +993,7 @@ bestillingen):
   per dag, avklares det da.
 - **Det som må gjøres generelt i P2a** (kartleggingen §5): statuskategoriene
   blir data med egenskapen «regnes som til stede», visningsgruppe og
-  fremhevet oppgave, uavhengig av vaktfritak og bemanningsbehov; ikoner og fargetoner hentes fra OUSFARs ikonregister og
+  fremhevet oppgave, uavhengig av vaktfritak og bemanningsbehov; ikoner og fargetoner hentes fra appens ikonregister og
   fargetokens; helligdagskalenderen og tidssonen blir en del av oppsettet,
   og «i dag» regnes i fagmiljøets tidssone på serveren; rollene avledes på
   serveren; stabilitetsvekten i ny plan blir en innstilling.
@@ -1028,7 +1052,7 @@ som begrensninger i databasen. Regelmotorens kontroller (aktiv medarbeider,
 aktiv status, kvalifikasjon, arbeidsdag, gyldig tidsrom, merknaden og
 overtakelse) gjøres i kommandoene på serveren. Den samme regelmotoren i delt
 TypeScript gir umiddelbar tilbakemelding i grensesnittet, og en test kjører
-de samme fasitene mot begge, slik OUSFAR alt gjør for brukernavn og
+de samme fasitene mot begge, slik appen alt gjør for brukernavn og
 fødselsnummer.
 
 **Delt kode.** Domenekoden fra prototypen flyttes til
@@ -1401,7 +1425,7 @@ bindende detaljspesifikasjon.
   kladd som er hentet imens: kladden hentes da på nytt, og publisering og
   Avbryt venter til den er hentet. En kladd med lov til å endre den
   publiserte planen står tom til den publiseres eller avbrytes, så en
-  endring som tok den siste vakten ut, kan angres. Det automatiske forslaget kommer i P4c. Personalikonene tegnes med
+  endring som tok den siste vakten ut, kan angres. Personalikonene tegnes med
   `EgetIkon`, så de ikke kommer med i resten av appen.
 - **Vis som** (K-SKJ-7) står i hodet på kalenderen, bare når databasen gir
   en simulering, altså bare i et testmiljø: en lavere rolle og/eller én
@@ -1486,10 +1510,10 @@ bindende detaljspesifikasjon.
   avklaringen i §3.4 tillater det (vedtatt, B7).
 - Utlogging, sperring og avsluttet medlemskap stopper varslene.
 - Infrastrukturen er Devs felles varsler på enheten
-  ([#600](https://github.com/peohol/ousfar/issues/600)); Personal lager
+  ([#600](https://github.com/peohol/nanomol/issues/600)); Personal lager
   ingen egen. Chatvalg styrer ikke kalendervalg.
 
-Bygd i P6 ([#640](https://github.com/peohol/ousfar/issues/640),
+Bygd i P6 ([#640](https://github.com/peohol/nanomol/issues/640),
 [personal-database.md](personal-database.md), «Påminnelser og
 endringsvarsel»): oppgavetypene er statusene som er fremhevet i oppsettet
 (vaktene og Referent i piloten); høyst tre påminnelser per oppgavetype, fra
@@ -1513,14 +1537,16 @@ K-VAR-4 følger av de felles varslene (#600) og prøves på enhetene i P7.
 
 ### 8.10 Avhengigheter til Nanomol Dev
 
+Alle er levert; tabellen viser hvilke felles mekanismer kalenderen bygger på.
+
 | Issue | Hva | Trengs før |
 | --- | --- | --- |
-| [#572](https://github.com/peohol/ousfar/issues/572) | Hjelper for eget medlemskap uten systemarkitektunntak (avgrenset på nytt 26.11.2026; utvidelsespunktet i brukeroversikten utgår): `intern.er_eget_medlem_i`, `public.mine_egne_fagmiljoer()` | P2b |
-| [#598](https://github.com/peohol/ousfar/issues/598) | Funksjonsbrytere per fagmiljø og testmiljø-markering (`docs/fagmiljoer.md`, «Funksjonsbrytere per fagmiljø»; Sandkasse er merket som testmiljø) | P2b |
-| [#599](https://github.com/peohol/ousfar/issues/599) | Forsiden: paneler med tilgang, felt øverst og lasting ved behov | P5 |
-| [#600](https://github.com/peohol/ousfar/issues/600) | Varsler på enheten for flere formål, med utsending på et tidspunkt | P6 |
-| [#601](https://github.com/peohol/ousfar/issues/601) | Føringer i endringsloggen bare for systemarkitekter | P7 (til da er føringene nøytrale, så K-SKJ-2 holder uten) |
-| [#602](https://github.com/peohol/ousfar/issues/602) | Datert stillingshistorikk på profilen, lesbar per dag på serveren | P4 |
+| [#572](https://github.com/peohol/nanomol/issues/572) | Hjelper for eget medlemskap uten systemarkitektunntak (avgrenset på nytt 26.11.2026; utvidelsespunktet i brukeroversikten utgår): `intern.er_eget_medlem_i`, `public.mine_egne_fagmiljoer()` | P2b |
+| [#598](https://github.com/peohol/nanomol/issues/598) | Funksjonsbrytere per fagmiljø og testmiljø-markering (`docs/fagmiljoer.md`, «Funksjonsbrytere per fagmiljø»; Sandkasse er merket som testmiljø) | P2b |
+| [#599](https://github.com/peohol/nanomol/issues/599) | Forsiden: paneler med tilgang, felt øverst og lasting ved behov | P5 |
+| [#600](https://github.com/peohol/nanomol/issues/600) | Varsler på enheten for flere formål, med utsending på et tidspunkt | P6 |
+| [#601](https://github.com/peohol/nanomol/issues/601) | Føringer i endringsloggen bare for systemarkitekter | P7 (til da er føringene nøytrale, så K-SKJ-2 holder uten) |
+| [#602](https://github.com/peohol/nanomol/issues/602) | Datert stillingshistorikk på profilen, lesbar per dag på serveren | P4 |
 
 Personal eier selv menyvalget, sidene, modulenes innhold, tabellene,
 migrasjonene, rollene og reglene for kalenderen (§2). Sanntiden bruker det
@@ -1536,7 +1562,7 @@ går parallelt.
 | Trinn | Innhold | Avhenger av | Ferdig når |
 | --- | --- | --- | --- |
 | **P0** | Denne planen, akseptmatrisen, Dev-Issue-ene og produktbeslutningene | | Slått sammen |
-| **P1** | Tre forslag er vurdert og B1 er avgjort. Revider prototype-PR vaktplan#18 til én samlet klikkbar design i beskyttet forhåndsvisning; syntetiske data. Ingen appkode i OUSFAR | | Samlet prototype akseptert mot personal-design.md |
+| **P1** | Tre forslag er vurdert og B1 er avgjort. Revider prototype-PR vaktplan#18 til én samlet klikkbar design i beskyttet forhåndsvisning; syntetiske data. Ingen appkode | | Samlet prototype akseptert mot personal-design.md |
 | **P2a** | Domenekoden og testene fra prototypen til `_delt/personal/`, med pilotoppsettet og et syntetisk andre fagmiljø. Ingen database eller visning | P0 (B11) | K-KON-1, K-KON-2, fasitene i §6 grønne; oppdatert katalog og flytteregler (B17/B18) |
 | **P2b** | Skjemaet `personal`: tabellene, lesemodellen, kommandoene med validering og samtidighet, funksjonsbryteren og testmiljøet, syntetiske medarbeidere i Sandkasse | P2a, #572, #598 | K-SKJ-1–6, K-SKJ-9–10, K-TIL-1–5, K-MED-4, K-DAT-1–3, K-KON-3–4 |
 | **P2c** | Medarbeidere i kalenderen (automatisk tilknytning 1:1 med medlemmene og stillingene, kvalifikasjoner, vaktandel, vaktplanansvarlige) og `Vis som`, med menyvalget | P2b, B2 | K-MED-1–5, K-SKJ-7–8 |
@@ -1547,19 +1573,16 @@ går parallelt.
 | **P7** | Samlet produktaksept med syntetiske data i Sandkasse og det lokale testmiljøet, negativ tilgangskontroll, ytelse og mobil. Deretter avklaringen i §3.4 og aktiveringen for OUS Klinisk farmakologi i to trinn (B21): skjermet pilot (`utprøving`) etter Peders ja, og `på` etter et nytt ja. Første plan starter fra blanke ark | P1–P6 | Hele akseptmatrisen; §3.4 ført inn; Peders ja til hvert trinn |
 | **P8** | Avvikling av prototypen, etter verifisert pilot og særskilt beslutning, med kontroll av gamle utrullinger og historikk uten å gjengi innhold | P7 | Peders beslutning |
 
-**Status 3.12.2026:** P2–P6 er bygd og teknisk kontrollert, og den praktiske
-produktaksepten i Sandkasse 1.–3.12.2026 er gjennomført
-([personal-produktaksept.md](personal-produktaksept.md), «P7 – praktisk
-produktaksept og avslutning»). Utviklingsfasen er avsluttet. Det som står
-igjen i P7, er de to trinnene (B21), samlet i #690 og
-[personal-pilot.md](personal-pilot.md). Trinn A er avklart og godkjent
-3.12.2026 (§3.4) og aktiveres med en migrasjon. Trinn B gjennomføres
-7.12.2026 etter Peders nye ja, også med en migrasjon. Prøvingen på iPhone og varsel ved endring
-med flere kontoer er utsatt og kan tas etter trinn B (Peder 3.12.2026).
+**Status 9.12.2026:** P0–P7 er gjennomført. P2–P6 er bygd og teknisk
+kontrollert, og produktaksepten er gjort (§5). Begge trinnene i P7 er
+gjennomført i OUS Klinisk farmakologi: trinn A 3.12.2026 og trinn B
+7.12.2026 ([personal-pilot.md](personal-pilot.md) §2, #690). Prøvingen på
+iPhone og varsel ved endring med flere kontoer er utsatt til etter trinn B
+(Peder 3.12.2026, [personal-pilot.md](personal-pilot.md) §3.1). P8 står
+igjen.
 
 Teknisk sammenslåing, produktaksept og godkjenning for reell bruk er
-separate beslutninger (§5). Hvert trinn etter P2b kan slås sammen og
-publiseres uten at noen andre enn systemarkitektene merker det.
+separate beslutninger (§5).
 
 ### 8.12 Beslutninger for Peder
 
@@ -1568,9 +1591,9 @@ revisjonene 27.11.2026, B17–B19) og bestillingen 26.11.2026 (§8.1 og §8.3).
 
 **Avgjort av Peder 26.11.2026.** B3–B6, B13 og B15 i prosjektets samtale og
 på beslutningskort; de øvrige bekreftet av Peder etter ChatGPT-kontrollen og
-formidlet i PR #603. B7 og aktiveringen for ordinære brukere krever
-fortsatt avklaringen med ansvarlig virksomhet (§3.4, §8.13). B9 er avgjort
-3.12.2026.
+formidlet i PR #603. B9 er avgjort 3.12.2026. B7 (egen oppgave og dag på
+låseskjermen) krever fortsatt avklaringen med ansvarlig virksomhet (§3.4,
+§8.13, #691); til da står den nøytrale teksten.
 
 | Nr. | Spørsmål | Avgjørelse |
 | --- | --- | --- |

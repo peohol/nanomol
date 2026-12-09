@@ -4,21 +4,20 @@
 resultatet av piloten** av personalkalenderen
 ([#690](https://github.com/peohol/nanomol/issues/690)). Eies av Nanomol
 Personal. Utarbeidet 3.12.2026 etter Peders bestilling, etter at
-utviklingsfasen var avsluttet (P7,
-[personal-produktaksept.md](personal-produktaksept.md)). Rammen er
+utviklingsfasen var avsluttet (P7, produktaksepten i
+[personal.md](personal.md) §5). Rammen er
 [personal.md](personal.md) §3.4 og §8.13; det som er vedtatt der og i §8.12,
 vurderes ikke på nytt her. Dokumentet inneholder ingen reelle
 personalopplysninger.
 
-**Status 7.12.2026:** alle forutsetningene for trinn B er oppfylt (§2.4),
-og Peders ja til trinn B gjelder. Trinn B gjennomføres med
-lanserings-PR-en: migrasjonen `*_personal_pilot_trinn_b.sql` setter
-kalenderen, gjentakende statuser og felles aktiviteter i OUS Klinisk
-farmakologi fra `utprøving` til `på` når PR-en er slått sammen og rullet
-ut, og føringen i endringsloggen for alle kommer samtidig. Fra da har alle
-aktive medlemmer i fagmiljøet funksjonene. Dataene fra piloten (trinn A,
-fra 3.12.2026 og 4.12.2026) står som de er, og andre fagmiljøer berøres
-ikke.
+**Status 9.12.2026:** trinn B er gjennomført. Migrasjonen
+`*_personal_pilot_trinn_b.sql` (PR #768, slått sammen og rullet ut
+7.12.2026) satte kalenderen, gjentakende statuser og felles aktiviteter i
+OUS Klinisk farmakologi fra `utprøving` til `på`, og føringen i
+endringsloggen for alle kom samtidig. Alle aktive medlemmer i fagmiljøet har
+funksjonene. Dataene fra piloten (trinn A, fra 3.12.2026 og 4.12.2026) står
+som de er, og andre fagmiljøer berøres ikke. Det som står igjen å prøve, er
+§3.1.
 
 Kort sagt:
 
@@ -32,7 +31,8 @@ Kort sagt:
   behandlingsoversikten (§5).
 - Forutsetningene for trinn B er oppfylt 7.12.2026: rettingen i #752 er
   produktgodkjent, planen for automatisk sletting og avtalene med
-  leverandørene er på plass, og Peders ja gjelder (§2.4).
+  leverandørene er på plass, og Peders ja gjelder (§2.4). Trinn B ble
+  gjennomført samme dag.
 
 ## 1. Beslutningsgrunnlag
 
@@ -188,7 +188,7 @@ kontrolleres på nytt rett før hver utsending.
 **Anbefaling:** behold den nøytrale teksten i begge trinn. Egen oppgave og
 dag («Vakt 1 i morgen», B7) er lav risiko fordi det bare gjelder egne,
 publiserte vakter og er av som standard. Tas det med i lederens avklaring
-(§1.10), kan [#691](https://github.com/peohol/ousfar/issues/691) bygges når
+(§1.10), kan [#691](https://github.com/peohol/nanomol/issues/691) bygges når
 Peder ber om det.
 
 ### 1.8 Restrisikoen ved skjermet vaktfritak
@@ -527,8 +527,8 @@ slettes.
 
 ## 3. Sjekkliste for piloten
 
-Aksepttestene som alt er godkjent ([personal-produktaksept.md](personal-produktaksept.md),
-«P7»), gjentas ikke.
+Aksepttestene som alt er godkjent (produktaksepten, [personal.md](personal.md)
+§5), gjentas ikke.
 
 ### 3.1 Senere: iPhone og varsel (i Sandkasse, bare syntetiske medarbeidere)
 
@@ -536,7 +536,7 @@ Peder 3.12.2026: utsatt, fordi det er det minst prekære. Kan tas etter at
 kalenderen er åpnet for fagmiljøet (trinn B).
 
 1. **iPhone:** logg inn med din egen konto på en lånt iPhone (eller la Max
-   gjøre det på sin). Legg OUSFAR til på Hjem-skjermen og åpne den derfra.
+   gjøre det på sin). Legg Nanomol til på Hjem-skjermen og åpne den derfra.
    Registrer en status som syntetisk medarbeider («Vis som»), flytt den med
    langt trykk, og slå på en påminnelse for Vakt 1. Gi medarbeideren en vakt
    i morgen, publiser, lukk appen, og se at påminnelsen kommer og at trykket
@@ -549,6 +549,10 @@ kalenderen er åpnet for fagmiljøet (trinn B).
    - Forventet: ett varsel på din enhet etter omtrent to minutter, ingenting
      hos Max, og ingenting under varselbjella.
 3. Rydd i Sandkasse etterpå.
+
+Ikke særskilt prøvd på fysisk enhet, og heller ikke meldt som problem:
+skjermleser (VoiceOver, TalkBack), info-ikonene ved trykk og årsvisningen
+med et helt år på en vanlig telefon. De kan tas samtidig.
 
 ### 3.2 I trinn A, i OUS Klinisk farmakologi (etter avklaringen og godkjenningen)
 
