@@ -1,8 +1,8 @@
 /**
  * Formålene for varsler på enheten slik appen viser dem (docs/enhetsvarsler.md,
  * #600). Hvilke formål den innloggede har, og valget for hvert, avgjør
- * databasen (`mine_enhetsvarselformal`); her står bare navnet og
- * forklaringen. Et formål databasen gir, men som ikke står her, vises ikke.
+ * databasen (`mine_enhetsvarselformal`); her står bare navnet. Et formål
+ * databasen gir, men som ikke står her, vises ikke.
  *
  * Et nytt formål (som kalenderen fra OUSFAR Personal) føres inn her og i
  * databasen. Har det egne innstillinger under bryteren, lastes de bare for
@@ -14,8 +14,6 @@ import { Kalenderpaaminnelser } from '../sidekode'
 export interface Varselformal {
   /** Navnet på bryteren. */
   tittel: string
-  /** Hva man får varsel om. */
-  forklaring: string
   /** Formålets egne innstillinger, vist under bryteren når den står på. Hentes først da (`lazy` eller `senere`). */
   Innstillinger?: ComponentType
 }
@@ -23,22 +21,18 @@ export interface Varselformal {
 export const VARSELFORMAL: Readonly<Record<string, Varselformal>> = {
   chat: {
     tittel: 'Chatmeldinger',
-    forklaring: 'Når noen skriver i gruppene dine eller sender deg en direktemelding. Varselet sier hvem og hvor, ikke hva.',
   },
   // Følger varslene i bjella om diskusjonene (docs/enhetsvarsler.md, «Diskusjonene»).
   diskusjon: {
     tittel: 'Kommentarer i diskusjoner',
-    forklaring: 'Når noen kommenterer en diskusjon du har startet eller kommentert i. Varselet sier hvem og hvor, ikke hva.',
   },
   // Personalkalenderen (OUSFAR Personal, docs/personal-database.md, «Påminnelser og endringsvarsel»).
   kalender: {
     tittel: 'Påminnelser om vakter og oppgaver',
-    forklaring: 'Før dine egne publiserte vakter og oppgaver i kalenderen, når du selv velger under.',
     Innstillinger: Kalenderpaaminnelser,
   },
   kalenderendring: {
     tittel: 'Endringer i planen din',
-    forklaring: 'Når noen andre endrer vaktene eller oppgavene dine i den publiserte planen.',
   },
 }
 

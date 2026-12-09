@@ -2,8 +2,9 @@
   "id": "20261209-084713-5d9310",
   "semver": "patch",
   "opprettet": "2026-12-09T08:47:13Z",
-  "sammendrag": "Riktig vei til innstillingen som får varslene opp på skjermen på Android",
+  "sammendrag": "Enklere varselinnstillinger og Nanomol-merket i varslene på Android",
   "typer": [
+    "Design / layout",
     "Funksjonalitet"
   ],
   "omfang": "Mindre omfang",
@@ -11,6 +12,8 @@
     "vinduer"
   ],
   "punkter": [
-    "Hjelpen i varselinnstillingene på Android viser nå til innstillingen som faktisk bestemmer om varslene dukker opp på skjermen: i nettleseren «Vis som sprettoppmelding» for nanomol.no under Varselskategorier (det er ikke nok at det er på for nettleseren), og i den installerte appen de samme valgene for Nanomol."
+    "Varselinnstillingene viser bare bryterne, uten forklaringstekster. Bare når varsler ikke kan slås på, står det hvorfor.",
+    "Prøvevarselet og hjelpen om Android er fjernet fra varselinnstillingene.",
+    "Varslene på Android viser Nanomol-merket ved appnavnet i stedet for en hvit firkant."
   ]
 }
