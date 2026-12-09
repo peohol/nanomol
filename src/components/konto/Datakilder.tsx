@@ -37,7 +37,7 @@ const ANBEFALING: Record<Anbefaling, string> = {
   kodeagent: 'Be en kodeagent om å rette feilen.',
 }
 
-/** Hvor ofte statusen leses på nytt mens en planlagt henting pågår. */
+/** Hvor ofte statusen leses på nytt mens en planlagt henting pågår, eller etter en lesing som feilet. */
 const SJEKK_MENS_HENTER_MS = 15_000
 
 /** Hvor lenge «Prompt kopiert» står før knappen er som før. */
@@ -106,13 +106,15 @@ export function Datakilder({ apen, onLukk, leser: egenLeser }: { apen: boolean; 
     return vurderKilder(grunnlag).filter((v) => v.tilstand !== 'stanset')
   }, [status, lesefeil, avviste])
 
-  // En planlagt henting som pågår, følges til den er ferdig, også når en lesing feiler underveis.
+  // En planlagt henting som pågår, følges til den er ferdig, og en lesing som
+  // feilet, prøves igjen, så et kort brudd ikke blir stående som «Ukjent».
   const planlagtPagar = vurderinger.some((v) => v.tilstand === 'henter' && !henter.has(v.kilde))
+  const lesIgjen = planlagtPagar || lesefeil
   useEffect(() => {
-    if (!apen || !planlagtPagar) return
+    if (!apen || !lesIgjen) return
     const tid = setTimeout(() => void les(), SJEKK_MENS_HENTER_MS)
     return () => clearTimeout(tid)
-  }, [apen, planlagtPagar, lesinger, les])
+  }, [apen, lesIgjen, lesinger, les])
 
   useEffect(() => {
     if (!kopiering) return

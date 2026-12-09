@@ -116,13 +116,31 @@ describe('kortene', () => {
     expect(within(fest).getByRole('button', { name: 'Hent på nytt' })).toHaveProperty('disabled', false)
   })
 
-  it('sier «Ukjent» om alle kildene når statusen ikke kan leses', async () => {
-    const leser: Datakildeleser = { status: vi.fn(async () => Promise.reject(new Error('nede'))), hentNa: vi.fn() }
+  it('sier «Ukjent» om alle kildene når statusen ikke kan leses, og prøver igjen til den kan', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let nede = true
+    const leser: Datakildeleser = {
+      status: vi.fn(async () => (nede ? Promise.reject(new Error('nede')) : statusMed())),
+      hentNa: vi.fn(),
+    }
     render(<Datakilder apen onLukk={() => {}} leser={leser} />)
     const fest = await kort('FEST')
     expect(statusIKort(fest)).toBe('Ukjent')
     expect(within(fest).getAllByText('Ukjent')).toHaveLength(2)
     expect(within(fest).queryByText(/Prøv|kodeagent/)).toBeNull()
+    nede = false
+    // Effektene etter den feilede lesingen er på plass før klokka går.
+    await act(async () => {})
+    await act(async () => {
+      vi.advanceTimersByTime(16_000)
+    })
+    await waitFor(() => expect(statusIKort(fest)).toBe('I orden'))
+    expect(leser.status).toHaveBeenCalledTimes(2)
+    // Når alt er i orden, leses ikke statusen mer.
+    await act(async () => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(leser.status).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -234,6 +252,7 @@ describe('manuell henting', () => {
     render(<Datakilder apen onLukk={() => {}} leser={leser} />)
     const fp = await kort('Farmakologiportalen')
     expect(statusIKort(fp)).toBe('Henter …')
+    await act(async () => {})
     await act(async () => {
       vi.advanceTimersByTime(16_000)
     })
@@ -261,10 +280,12 @@ describe('manuell henting', () => {
     render(<Datakilder apen onLukk={() => {}} leser={leser} />)
     const fp = await kort('Farmakologiportalen')
     expect(statusIKort(fp)).toBe('Henter …')
+    await act(async () => {})
     await act(async () => {
       vi.advanceTimersByTime(16_000)
     })
     await waitFor(() => expect(statusIKort(fp)).toBe('Ukjent'))
+    await act(async () => {})
     await act(async () => {
       vi.advanceTimersByTime(16_000)
     })

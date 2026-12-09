@@ -179,8 +179,8 @@ virker, og hva som eventuelt må gjøres. Hver kilde har ett kort med bare dette
   `/api/pubchem-synk`, `/api/farmakologiportalen-synk` eller `/api/cypinfo`).
   Knappen er sperret mens kilden henter. Når hentingen er ferdig, leses
   statusen på nytt; avviser serveren hentingen før den er logget, vises det
-  som en feil (`medAvvistHenting`). Mens en planlagt henting pågår, leses
-  statusen hvert 15. sekund til den er ferdig. `CRON_SECRET` og
+  som en feil (`medAvvistHenting`). Mens en planlagt henting pågår, og etter
+  en lesing som feilet, leses statusen hvert 15. sekund. `CRON_SECRET` og
   `SUPABASE_SECRET_KEY` blir på serveren;
 - ved **Feil** én anbefalt handling, som appen velger selv: **Prøv å hente på
   nytt** når feilen sannsynligvis går over (kilden svarte 429 eller 5xx,
