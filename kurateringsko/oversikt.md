@@ -1,6 +1,6 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T01:21:52.525Z. Stoffene sist lest fra databasen 2026-12-09T01:21:52.525Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T01:31:28.588Z. Stoffene sist lest fra databasen 2026-12-09T01:21:52.525Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 75 · Publisert: 39 · Blokkert: 4 · Utenfor køen: 1
 

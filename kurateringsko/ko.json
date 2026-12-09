@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T01:21:52.525Z",
+  "oppdatert_kl": "2026-12-09T01:31:28.588Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "teller": 128,
   "stoffer": {
@@ -5217,7 +5217,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-09T01:21:52.525Z",
+          "kl": "2026-12-09T01:31:28.588Z",
           "kilde": "system"
         }
       ],
@@ -10625,6 +10625,7 @@
     },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
+        "reserver-karv-1796779861",
         "reserver-lab-2",
         "forny-lab-5",
         "forny-lab-3",
@@ -10642,21 +10643,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "",
-        "sha256": "2ede3c4805a716657c08ed1f08bcf223cd1a104e9026fcefd65efdde63ad96df",
+        "id": "reserver-karv-1796779861",
+        "sha256": "4b735778b5180fb2c5ba9b5b92668e041720a5c34917df600d4ce95a3fbdf0d7",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": null,
-          "foresporsel_sha256": "2ede3c4805a716657c08ed1f08bcf223cd1a104e9026fcefd65efdde63ad96df",
-          "handling": null,
+          "foresporsel_id": "reserver-karv-1796779861",
+          "foresporsel_sha256": "4b735778b5180fb2c5ba9b5b92668e041720a5c34917df600d4ce95a3fbdf0d7",
+          "handling": "reserver",
           "utfall": "avvist",
-          "melding": "Forespørselen kan ikke brukes: Feltet stoff hører ikke til handlingen fullfort. fullfort krever feltet oppgave.",
-          "behandlet_kl": "2026-12-09T01:21:52.525Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48204146304"
+          "melding": "karvedilol kan ikke reserveres nå: bisoprolol skal rettes eller fortsettes først.",
+          "behandlet_kl": "2026-12-09T01:31:28.588Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48205506166"
         }
       },
       "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
-      "sist_brukt_kl": "2026-12-09T01:21:52.525Z"
+      "sist_brukt_kl": "2026-12-09T01:31:28.588Z"
     }
   }
 }
