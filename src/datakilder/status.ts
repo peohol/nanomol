@@ -162,7 +162,10 @@ export interface Endring {
 /** Det siste som er kjent om en kilde, også når siste kjøring ikke fikk det oppgitt. */
 export interface Kildefakta {
   versjon: string | null
-  /** Når siste vellykkede henting var, også når den er eldre enn kjøringene som følger med. */
+  /**
+   * Når siste vellykkede henting (fullført eller uendret, ikke delvis) var,
+   * også når den er eldre enn kjøringene som følger med.
+   */
   sist_vellykket_kl?: string | null
 }
 
@@ -425,13 +428,8 @@ export function vurderKilder(
     const siste = kjoringer[0] ?? null
     const sisteVellykkede = kjoringer.find((k) => VELLYKKET.includes(k.status)) ?? null
     const versjon = status.kilder?.[kilde]?.versjon ?? kjoringer.find((k) => BYTTET_INN.includes(k.status) && k.versjon)?.versjon ?? null
-    // Databasen regner også en delvis kjøring som vellykket; den står ikke her.
-    const fraDatabasen = status.kilder?.[kilde]?.sist_vellykket_kl ?? null
-    const sistVellykketKl = sisteVellykkede
-      ? sluttKl(sisteVellykkede)
-      : kjoringer.some((k) => k.status === 'delvis' && sluttKl(k) === fraDatabasen)
-        ? null
-        : fraDatabasen
+    // Databasen finner den også når den er eldre enn kjøringene som følger med.
+    const sistVellykketKl = sisteVellykkede ? sluttKl(sisteVellykkede) : (status.kilder?.[kilde]?.sist_vellykket_kl ?? null)
     const forsteVellykkede = kjoringer.findIndex((k) => !mislyktes(k, na))
     const mislyktesPaRad = forsteVellykkede === -1 ? kjoringer.length : forsteVellykkede
     const sisteMislykkede = kjoringer.find((k) => mislyktes(k, na)) ?? null

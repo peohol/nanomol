@@ -74,6 +74,8 @@ export function Datakilder({ apen, onLukk, leser: egenLeser }: { apen: boolean; 
   const [henter, setHenter] = useState<ReadonlySet<Datakilde>>(new Set())
   const [avviste, setAvviste] = useState<Partial<Record<Datakilde, Avvist>>>({})
   const [kopiering, setKopiering] = useState<Kopiering>(null)
+  /** Telles opp for hver lesing, vellykket eller ikke, så oppfølgingen under planlegges på nytt. */
+  const [lesinger, setLesinger] = useState(0)
   const kopier = useClipboard()
 
   // Endringene vises ikke, så bare én per kilde hentes.
@@ -84,6 +86,8 @@ export function Datakilder({ apen, onLukk, leser: egenLeser }: { apen: boolean; 
       setLesefeil(false)
     } catch {
       setLesefeil(true)
+    } finally {
+      setLesinger((n) => n + 1)
     }
   }, [leser])
 
@@ -102,13 +106,13 @@ export function Datakilder({ apen, onLukk, leser: egenLeser }: { apen: boolean; 
     return vurderKilder(grunnlag).filter((v) => v.tilstand !== 'stanset')
   }, [status, lesefeil, avviste])
 
-  // En planlagt henting som pågår, følges til den er ferdig.
+  // En planlagt henting som pågår, følges til den er ferdig, også når en lesing feiler underveis.
   const planlagtPagar = vurderinger.some((v) => v.tilstand === 'henter' && !henter.has(v.kilde))
   useEffect(() => {
     if (!apen || !planlagtPagar) return
     const tid = setTimeout(() => void les(), SJEKK_MENS_HENTER_MS)
     return () => clearTimeout(tid)
-  }, [apen, planlagtPagar, status, les])
+  }, [apen, planlagtPagar, lesinger, les])
 
   useEffect(() => {
     if (!kopiering) return

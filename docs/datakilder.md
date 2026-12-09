@@ -150,7 +150,9 @@ borte — er en `fjernet`-føring, klinisk, og står i loggen.
 `datakilder_status(antall)` (bare administratorer; andre får 42501) gir de ti
 siste kjøringene per kilde (FEST, PubChem, Farmakologiportalen, CYPinfo) med antallet kliniske
 endringer, metadata og grunnlag (FEST: radene i `antall`), siste kjente versjon per kilde (fra en vellykket kjøring,
-også når den siste ikke fikk den oppgitt), og de siste endringene per kilde
+også når den siste ikke fikk den oppgitt), når siste vellykkede henting var
+(`sist_vellykket_kl`: bare fullførte og uendrede kjøringer, også før de ti,
+`*_datakilder_sist_vellykket_uten_delvis.sql`), og de siste endringene per kilde
 (200 som standard, høyst 1000), så mange endringer i den ene kilden ikke
 skyver den andre ut. Endringene sendes bare for kildene som har kjøringer der,
 så føringene fra CPIC og ClinPGx blir i tabellen

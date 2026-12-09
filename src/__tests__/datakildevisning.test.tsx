@@ -244,4 +244,31 @@ describe('manuell henting', () => {
     })
     expect(leser.status).toHaveBeenCalledTimes(2)
   })
+
+  it('fortsetter å følge en planlagt henting når en lesing feiler underveis', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const pagar = statusMed(kjoring('farmakologiportalen', 2, 'pagar', new Date().toISOString(), { avsluttet_kl: null }))
+    const ferdig = statusMed(kjoring('farmakologiportalen', 2, 'fullfort', new Date().toISOString()))
+    let nr = 0
+    const leser: Datakildeleser = {
+      status: vi.fn(async () => {
+        nr += 1
+        if (nr === 2) throw new Error('Nettverket er nede')
+        return nr === 1 ? pagar : ferdig
+      }),
+      hentNa: vi.fn(),
+    }
+    render(<Datakilder apen onLukk={() => {}} leser={leser} />)
+    const fp = await kort('Farmakologiportalen')
+    expect(statusIKort(fp)).toBe('Henter …')
+    await act(async () => {
+      vi.advanceTimersByTime(16_000)
+    })
+    await waitFor(() => expect(statusIKort(fp)).toBe('Ukjent'))
+    await act(async () => {
+      vi.advanceTimersByTime(16_000)
+    })
+    await waitFor(() => expect(statusIKort(fp)).toBe('I orden'))
+    expect(leser.status).toHaveBeenCalledTimes(3)
+  })
 })

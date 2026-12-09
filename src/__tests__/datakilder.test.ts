@@ -77,7 +77,8 @@ describe('lesefunksjonen', () => {
     expect(rows[0]!.n).toBe(1)
     // Siste kjente versjon står selv om siste kjøring ikke fikk den oppgitt.
     expect(status.kilder).toEqual({
-      pubchem: { versjon: '1', sist_vellykket_kl: expect.stringMatching(/^2026-09-26T08:04:00/) },
+      // Den delvise kjøringen 26.09 er ikke en vellykket henting.
+      pubchem: { versjon: '1', sist_vellykket_kl: expect.stringMatching(/^2026-09-21T03:20:00/) },
       cypinfo: { versjon: '2', sist_vellykket_kl: expect.stringMatching(/^2026-09-26T10:00:05/) },
     })
     expect(vurderKilder(status).find((v) => v.kilde === 'cypinfo')).toMatchObject({ versjon: '2' })
@@ -169,6 +170,24 @@ describe('FEST i lesefunksjonen', () => {
     expect(fest).toMatchObject({ tilstand: 'feil', versjon: '2026-09-08T03:09:06' })
     expect(fest.melding).toContain('Nanomol bruker fortsatt siste gyldige FEST-data')
     expect(fest.melding).not.toContain('Ingen henting har lyktes ennå')
+  }, 60_000)
+
+  it('regner ikke en delvis kjøring som siste vellykkede henting, heller ikke før de ti som følger med', async () => {
+    const db = await nyDatabase()
+    const admin = await opprettBruker(db, { brukernavn: 'admin', fornavn: 'Ada', etternavn: 'Admin', rolle: 'admin', systemarkitekt: true })
+    await db.exec(`
+      insert into pubchem.synkroniseringer (status, utlost_av, startet_kl, avsluttet_kl, parserversjon)
+      values ('fullfort', 'cron', '2026-09-01T03:15:00Z', '2026-09-01T03:20:00Z', 1),
+             ('delvis', 'cron', '2026-09-02T03:15:00Z', '2026-09-02T03:20:00Z', 1);
+      insert into pubchem.synkroniseringer (status, utlost_av, startet_kl, avsluttet_kl, feil)
+      select 'feilet', 'cron', t, t + interval '1 minute', 'PubChem svarte 503'
+      from generate_series(timestamptz '2026-09-10T03:15:00Z', timestamptz '2026-09-19T03:15:00Z', interval '1 day') t;
+    `)
+    const status = lesDatakildestatus((await faginnholdskall(db, admin).klientFor(admin).rpc('datakilder_status', {})).data)
+    expect(status.kjoringer.filter((k) => k.kilde === 'pubchem').map((k) => k.status)).toEqual(Array(10).fill('feilet'))
+    expect(status.kilder?.pubchem).toMatchObject({ versjon: '1', sist_vellykket_kl: expect.stringMatching(/^2026-09-01T03:20:00/) })
+    const pubchem = vurderKilder(status, Date.parse('2026-09-20T12:00:00Z'), { pubchem: 7 }).find((v) => v.kilde === 'pubchem')!
+    expect(pubchem).toMatchObject({ tilstand: 'feil', anbefaling: 'kodeagent', sistVellykketKl: expect.stringMatching(/^2026-09-01T03:20:00/) })
   }, 60_000)
 })
 
@@ -275,11 +294,11 @@ describe('vurderingen', () => {
     expect(v.melding).toBe(
       'Siste henting var delvis: det som feilet eller ble utsatt, står med dataene fra før. Feil: CID 2160: Svaret fra PubChem har trolig endret form.',
     )
-    // Databasen regner den delvise som vellykket; da står den ikke som siste vellykkede henting.
-    expect(vurder([kjoring('pubchem', 2, 'delvis', '2026-09-26T03:15:00Z')], { pubchem: { versjon: '1', sist_vellykket_kl: '2026-09-26T03:15:00Z' } }).pubchem).toMatchObject({
+    // Uten en vellykket blant kjøringene gjelder databasens, som heller ikke regner delvise kjøringer.
+    expect(vurder([kjoring('pubchem', 2, 'delvis', '2026-09-26T03:15:00Z')], { pubchem: { versjon: '1', sist_vellykket_kl: '2026-09-20T03:15:00Z' } }).pubchem).toMatchObject({
       tilstand: 'feil',
       anbefaling: 'hent',
-      sistVellykketKl: null,
+      sistVellykketKl: '2026-09-20T03:15:00Z',
       versjon: '1',
     })
   })
