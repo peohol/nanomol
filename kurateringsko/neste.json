@@ -1,19 +1,32 @@
 {
-  "oppdatert_kl": "2026-12-09T06:31:11.681Z",
-  "malt_kl": "2026-12-09T01:21:52.525Z",
+  "oppdatert_kl": "2026-12-09T06:32:07.395Z",
+  "malt_kl": "2026-12-09T06:32:07.395Z",
   "antall": {
-    "klar": 73,
+    "klar": 74,
     "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
     "publisert": 42,
-    "blokkert": 3,
+    "blokkert": 2,
     "utenfor": 1
   },
   "aktive": [],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "metamfetamin",
+      "modus": "de_novo",
+      "poeng": 470,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "13 av 13 redaksjonelle seksjoner er tomme.",
+        "Bare 0 referanser."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "maprotilin",
       "modus": "de_novo",
@@ -128,19 +141,6 @@
         "1 av 36 elementer har ingen kilde."
       ],
       "tidligst_kl": null
-    },
-    {
-      "stoff": "loksapin",
-      "modus": "de_novo",
-      "poeng": 366.7,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "2 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 39 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
     }
   ],
   "til_gjennomgang": [],
@@ -151,18 +151,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-09T06:31:11.681Z",
-          "kilde": "system"
-        }
-      ]
-    },
-    {
-      "stoff": "metamfetamin",
-      "blokkeringer": [
-        {
-          "kode": "uten_fagside",
-          "grunn": "Stoffet har ingen publisert fagside å kuratere.",
-          "kl": "2026-12-09T06:30:10.971Z",
+          "kl": "2026-12-09T06:32:07.395Z",
           "kilde": "system"
         }
       ]
