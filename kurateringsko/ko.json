@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T06:35:47.177Z",
+  "oppdatert_kl": "2026-12-09T06:36:56.462Z",
   "malt_kl": "2026-12-09T06:32:07.395Z",
   "teller": 132,
   "stoffer": {
@@ -5301,7 +5301,7 @@
         {
           "kode": "annen_gren",
           "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-09T06:35:47.177Z",
+          "kl": "2026-12-09T06:36:56.462Z",
           "kilde": "system"
         }
       ],
@@ -6628,13 +6628,13 @@
         "okt": "kurateringsko/okt/20261209-063000",
         "modus": "de_novo",
         "reservert_kl": "2026-12-09T06:35:47.177Z",
-        "fornyet_kl": "2026-12-09T06:35:47.177Z",
-        "frist_kl": "2026-12-09T09:35:47.177Z",
-        "fase": null,
+        "fornyet_kl": "2026-12-09T06:36:56.462Z",
+        "frist_kl": "2026-12-09T09:36:56.462Z",
+        "fase": "Grenen åpnet",
         "jobbgren": "kuratorjobb/metamfetamin-0132",
         "kurateringsgren": "kuratering/metamfetamin-0132",
         "pr": null,
-        "gren": null,
+        "gren": "20c72262-0c22-40f6-8fad-105716288b35",
         "kunnskapsgrense": null
       },
       "forsok": 1,
@@ -6669,6 +6669,19 @@
           "oppgave": "metamfetamin-0132",
           "okt": "kurateringsko/okt/20261209-063000",
           "melding": "Forsøk 1, de_novo."
+        },
+        {
+          "kl": "2026-12-09T06:36:56.462Z",
+          "hendelse": "gren_funnet",
+          "oppgave": "metamfetamin-0132",
+          "melding": "Fant kurateringsgrenen 20c72262-0c22-40f6-8fad-105716288b35."
+        },
+        {
+          "kl": "2026-12-09T06:36:56.462Z",
+          "hendelse": "fornyet",
+          "oppgave": "metamfetamin-0132",
+          "okt": "kurateringsko/okt/20261209-063000",
+          "melding": "Grenen åpnet"
         }
       ],
       "appgren": null
@@ -10847,33 +10860,34 @@
     },
     "kurateringsko/okt/20261209-063000": {
       "ider": [
+        "forny-1",
         "reserver-2",
         "reserver-1",
         "tilbakestill-1"
       ],
       "siste": {
-        "id": "reserver-2",
-        "sha256": "a105c85f5711b79658652cbae0b912bc483baf7ac76b41f1bd34c10154f66067",
+        "id": "forny-1",
+        "sha256": "feb9fc7df5a7bd7b329eb97a5add618de9dcc6fc32b31a1686d8d1409661d3c7",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "reserver-2",
-          "foresporsel_sha256": "a105c85f5711b79658652cbae0b912bc483baf7ac76b41f1bd34c10154f66067",
-          "handling": "reserver",
+          "foresporsel_id": "forny-1",
+          "foresporsel_sha256": "feb9fc7df5a7bd7b329eb97a5add618de9dcc6fc32b31a1686d8d1409661d3c7",
+          "handling": "forny",
           "utfall": "ok",
-          "melding": "metamfetamin er reservert til 2026-12-09T09:35:47.177Z.",
-          "behandlet_kl": "2026-12-09T06:35:47.177Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48244937476",
+          "melding": "Reservasjonen av metamfetamin varer til 2026-12-09T09:36:56.462Z.",
+          "behandlet_kl": "2026-12-09T06:36:56.462Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48245083703",
           "oppgave": {
             "oppgave": "metamfetamin-0132",
             "stoff": "metamfetamin",
             "navn": "Metamfetamin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-09T09:35:47.177Z",
+            "frist_kl": "2026-12-09T09:36:56.462Z",
             "jobbgren": "kuratorjobb/metamfetamin-0132",
             "kurateringsgren": "kuratering/metamfetamin-0132",
             "pr": null,
-            "gren": null,
+            "gren": "20c72262-0c22-40f6-8fad-105716288b35",
             "gjenoppta": null,
             "sist_kuratert": null,
             "maal": {
@@ -10886,20 +10900,14 @@
               "elementer_uten_kilde": 0
             },
             "prioritet": {
-              "poeng": 470,
-              "grunner": [
-                "De novo-kuratering i runden som gjelder.",
-                "Aldri kuratert.",
-                "Ingen kuratering å regne alderen fra.",
-                "13 av 13 redaksjonelle seksjoner er tomme.",
-                "Bare 0 referanser."
-              ]
+              "poeng": 0,
+              "grunner": []
             }
           }
         }
       },
       "besvart_commit": "bdb1a9bbc840ff82c7363a6db34ff098f0a4a084",
-      "sist_brukt_kl": "2026-12-09T06:35:47.177Z"
+      "sist_brukt_kl": "2026-12-09T06:36:56.462Z"
     }
   }
 }

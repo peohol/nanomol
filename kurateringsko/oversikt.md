@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T06:35:47.177Z. Stoffene sist lest fra databasen 2026-12-09T06:32:07.395Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T06:36:56.462Z. Stoffene sist lest fra databasen 2026-12-09T06:32:07.395Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 73 · Reservert: 1 · Publisert: 42 · Blokkert: 2 · Utenfor køen: 1
 
 ## Pågår
 
-- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T09:35:47.177Z
+- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T09:36:56.462Z: Grenen åpnet
 
 ## Til gjennomgang
 
