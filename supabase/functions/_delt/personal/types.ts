@@ -87,7 +87,7 @@ export interface StatusDefinition {
   dutyExemption?: DutyExemption;
   /**
    * Kan registreres som en fraværsperiode (#843, docs/personal-aktiviteter.md
-   * §13): `fixed` med en til-dato, `open` også uten («Ubestemt tid»).
+   * §14): `fixed` med en til-dato, `open` også uten («Ubestemt tid»).
    * Utelatt: bare enkeltdager og vanlige gjentakelser. Bare for statuser som
    * kan gjentas og ikke regnes som fysisk til stede.
    */

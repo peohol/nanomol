@@ -1,33 +1,44 @@
 -- Personal: fraværsperioder og sammenhengende statuser (#843,
--- docs/personal-aktiviteter.md §13, docs/personal-database.md,
+-- docs/personal-aktiviteter.md §14, docs/personal-database.md,
 -- «Fraværsperioder og forløp»).
 --
 -- En fraværsperiode er en gjentakende status (personal-aktiviteter.md
 -- §9.3–9.4) med regelen «hver dag» og en til-dato eller uten slutt. Lagringen,
 -- unntakene, konfliktene, angre og materialiseringen er de samme som for
--- andre gjentakelser, så migrasjonen endrer ingen kommando for seriene og
--- ingen registrering. Den gjør tre ting:
+-- andre gjentakelser, så migrasjonen endrer ingen kommando for seriene. Den
+-- gjør fire ting:
 --
 -- 1. `personal.oppsettformfeil` godtar det valgfrie feltet `period` på en
---    status (`fixed`: med til-dato, `open`: også på ubestemt tid), som
---    `StatusDefinition` i types.ts, og bare for fravær som kan gjentas (som
---    `validateRules`). Ellers uendret fra
---    20261201160000_personal_fast_bemanning.sql.
--- 2. Hvert fagmiljø med et oppsett der Borte, Ferie eller Ønske om fri finnes
+--    status (`fixed`: med til-dato, `open`: også på ubestemt tid) og
+--    `periodsBridgeDaysOff` i reglene (periodene går over dagene uten
+--    arbeid), som `StatusDefinition` og `RuleSet` i types.ts. Ellers uendret
+--    fra 20261201160000_personal_fast_bemanning.sql. `personal.oppsettfeil`
+--    godtar `period` bare for fravær som kan gjentas (som `validateRules`).
+-- 2. `personal.gjor_om_til_perioder(fagmiljo)`: serier som i praksis er
+--    perioder (hver dag, eller alle arbeidsdager der periodene går over
+--    fridagene, med likt innhold og uten hull) får den faste formen, og minst
+--    to like enkeltregistreringer på rad (samme status, klokkeslett og
+--    merknad) som varer til i dag eller senere, blir én periode. Ulikt
+--    innhold slås aldri sammen. Ingenting før i dag skrives om, ingen
+--    registrering slettes, og statuser fra aktiviteter, låste registreringer
+--    og registreringer i en serie fra før er ikke med.
+-- 3. Hvert fagmiljø med et oppsett der Borte, Ferie eller Ønske om fri finnes
 --    uten feltet, får en ny versjon fra i dag med `period` på dem: Borte
 --    `open`, Ferie og Ønske om fri `fixed`, som i standardkatalogen
---    (catalog.ts). En status som ikke kan gjentas der (bemannet o.l.), får
---    ikke feltet. Ingen registrering, serie, kladd eller publisert plan
---    endres.
--- 3. `public.personal_forlop(fagmiljo, fra, til)`: forløpene av samme status
+--    (catalog.ts). En status som ikke kan gjentas der, får ikke feltet. OUS
+--    Klinisk farmakologi (der ingen jobber i helgen) og Sandkasse får
+--    `periodsBridgeDaysOff`. Der `personal-gjentakelser` er på eller i
+--    utprøving, kjøres omgjøringen (2).
+-- 4. `public.personal_forlop(fagmiljo, fra, til)`: forløpene av samme status
 --    på påfølgende dager som berører tidsrommet, med den faktiske starten og
 --    slutten også utenfor det, og om forløpet fortsetter på ubestemt tid (den
---    siste dagen er en forekomst av en serie uten slutt, og forløpet når så
---    langt serien er skrevet). Lesing med rollen `view`, som
---    `personal_kalender`: bare den operative kalenderen, aldri kladden.
+--    siste dagen er en forekomst av en serie uten slutt). Lesing med rollen
+--    `view`, som `personal_kalender`: bare den operative kalenderen.
 --
--- Tilbakeføring: en ny versjon av oppsettet uten feltet, og en migrasjon som
--- fjerner funksjonen. Ingenting slettes.
+-- Tilbakeføring: en ny versjon av oppsettet uten feltene, og en migrasjon som
+-- fjerner funksjonene. Omgjøringen (2) rulles ikke tilbake av seg selv, men
+-- sletter ingenting: periodene endres og avsluttes som andre gjentakelser,
+-- og revisjonssporet har seriene slik de var.
 
 -- --- 1. Formen på oppsettet --------------------------------------------------------
 

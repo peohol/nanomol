@@ -1,6 +1,6 @@
 /**
  * Fraværsperiodene og de sammenhengende statusene i domenet (#843,
- * docs/personal-aktiviteter.md §13, personal-design.md §2 «Sammenhengende
+ * docs/personal-aktiviteter.md §14, personal-design.md §2 «Sammenhengende
  * statuser»): forløpene og pillene alle visningene bruker, tekstene for
  * slutten, hvilke serier som er perioder, avslutningen, og når en ny
  * gjentakelse blir gjort om til en periode. Det samme på serveren prøves i

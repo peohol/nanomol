@@ -1,5 +1,5 @@
 /**
- * Fraværsperioden i statusboblen (#843, docs/personal-aktiviteter.md §13):
+ * Fraværsperioden i statusboblen (#843, docs/personal-aktiviteter.md §14):
  * bryteren «Denne dagen | Periode» ved «Fraværende», periodevalgene (fra, til,
  * «Ubestemt tid», «Lagre periode», «Avslutt det planlagte fraværet f.o.m.
  * denne dagen»), «Til stede» på en dag i perioden, og en diskret linje med

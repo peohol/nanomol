@@ -1,5 +1,5 @@
 /**
- * Handlingene på en fraværsperiode (#843, docs/personal-aktiviteter.md §13):
+ * Handlingene på en fraværsperiode (#843, docs/personal-aktiviteter.md §14):
  * lagre (ny eller endret), avslutte fra en dag, en annen status i perioden
  * (spørsmålet «Hva vil du gjøre?») og «Fjern unntak». Alt går gjennom de
  * samme kommandoene som andre gjentakelser (`useSerieoperasjon`, konfliktene

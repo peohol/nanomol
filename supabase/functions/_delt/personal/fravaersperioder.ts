@@ -5,7 +5,7 @@ import { delPaa, kanGjentas, serieendringFra, type Seriedel, type Serieinnhold, 
 import type { AbsencePeriod, IsoDate, RuleSet } from './types.ts';
 
 /**
- * Fraværsperioder (#843, docs/personal-aktiviteter.md §13). En periode er en
+ * Fraværsperioder (#843, docs/personal-aktiviteter.md §14). En periode er en
  * gjentakende status (§9.3–9.4) med regelen «hver dag» og en til-dato, eller
  * uten slutt («Ubestemt tid»), for en status som tillater det (`period` i
  * oppsettet). Den lagres, materialiseres, får unntak og angres som andre

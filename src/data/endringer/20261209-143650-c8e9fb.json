@@ -1,0 +1,23 @@
+{
+  "id": "20261209-143650-c8e9fb",
+  "semver": "minor",
+  "opprettet": "2026-12-09T14:36:50Z",
+  "sammendrag": "Fravær over flere dager kan legges inn som én periode, og kalenderen viser hvor lenge statusene varer",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Større omfang",
+  "gjelder": [
+    "kalender",
+    "forside"
+  ],
+  "punkter": [
+    "Borte, Ferie og Ønske om fri kan legges inn som en periode: velg «Periode» ved «Fraværende» i statusboblen, og fyll inn fra og til. Borte kan også gjelde på ubestemt tid.",
+    "Trykker du på en dag i en periode, kan du endre datoene, sette en annen status bare den dagen, eller avslutte fraværet fra den dagen.",
+    "En status som gjentas hver dag, blir gjort om til en periode, og du får beskjed. Gjentakelser og like statuser på rad som alt finnes, er gjort om på samme måte. I OUS Klinisk farmakologi går periodene over helgene.",
+    "Dag og forside viser når fraværet slutter, for eksempel «Borte t.o.m. 14. des.» eller «Ferie t.o.m. i morgen». Uke og år viser en periode som én lang stripe, og uka samler dem som er borte hele uka nederst.",
+    "Månedsvisningen viser vaktene med navn som før, og de andre statusene samlet som ikoner med antall. Trykk på et ikon for å se hvem det gjelder.",
+    "Ønske om fri vises stiplet."
+  ]
+}
