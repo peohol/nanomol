@@ -1,0 +1,16 @@
+{
+  "id": "20261209-081212-caebf9",
+  "semver": "patch",
+  "opprettet": "2026-12-09T08:12:12Z",
+  "sammendrag": "Aktiviteten sier fra når den ikke vises i din egen kalender",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Lager du en aktivitet for utvalgte personer eller stillinger uten å være med selv, sier skjemaet og meldingen etter lagringen at den ikke vises i kalenderen din, og at du finner den under Aktiviteter → Administrer. Før så det ut som om lagringen ikke skjedde."
+  ]
+}

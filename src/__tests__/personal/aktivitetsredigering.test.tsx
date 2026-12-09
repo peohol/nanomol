@@ -26,7 +26,7 @@ vi.mock('../../auth/klient', () => ({
 
 const { Aktivitetsredigering } = await import('../../personal/aktiviteter/Aktivitetsredigering')
 const { Aktivitetsdetalj } = await import('../../personal/aktiviteter/Aktivitetsdetalj')
-const { Malgruppevalg, malgruppegrunnlag, personergrupper } = await import('../../personal/aktiviteter/Malgruppevalg')
+const { gjelderMeg, Malgruppevalg, malgruppegrunnlag, personergrupper, UTENFOR_MALGRUPPEN } = await import('../../personal/aktiviteter/Malgruppevalg')
 const { Gjentavelger } = await import('../../personal/gjentakelse/Gjentavalg')
 type Malgruppegrunnlag = import('../../personal/aktiviteter/Malgruppevalg').Malgruppegrunnlag
 
@@ -69,12 +69,13 @@ const P = {
   eva: 'b0000000-0000-4000-8000-000000000005',
 }
 
-/** Et syntetisk grunnlag som `personal_grunnlag` gir det: Eva har sluttet, Dag har ingen stilling, LIS har bare en rollevekt. */
-const grunnlag = () =>
+/** Et syntetisk grunnlag som `personal_grunnlag` gir det: Eva har sluttet, Dag har ingen stilling, LIS har bare en rollevekt; den innloggede er Ada (`meg`). */
+const grunnlag = (meg: string | null = P.ada) =>
   malgruppegrunnlag({
     rolle: 'reader',
     svar: {
       i_dag: I_DAG,
+      meg,
       kategorier: STILLINGER,
       regelsett: [{ version: 1, effectiveFrom: '2026-01-01', groups: [], statuses: [], staffing: [{ statusId: 'vakt', perWeekday: [1, 1, 1, 1, 1, 0, 0], onHolidays: false, categoryWeights: { [S.vektet]: 2 } }] }],
       medarbeidere: [
@@ -169,7 +170,53 @@ describe('«Hvem gjelder den?»', () => {
   })
 })
 
-function Editor() {
+describe('når den innloggede ikke er med i målgruppen (§3.2)', () => {
+  it('gjelder meg som `personal.angaar`: alle, valgt som person, eller stillingen jeg har nå', () => {
+    const g = grunnlag()
+    expect(g.meg).toEqual({ id: P.ada, stilling: S.lege })
+    expect(gjelderMeg({ type: 'alle' }, g)).toBe(true)
+    expect(gjelderMeg({ type: 'personer', personer: [P.cy, P.ada] }, g)).toBe(true)
+    expect(gjelderMeg({ type: 'personer', personer: [P.cy, P.bo] }, g)).toBe(false)
+    expect(gjelderMeg({ type: 'stillinger', stillinger: [S.lege] }, g)).toBe(true)
+    expect(gjelderMeg({ type: 'stillinger', stillinger: [S.bio] }, g)).toBe(false)
+    // Uten egen medarbeider her angår ingen aktivitet den innloggede.
+    expect(gjelderMeg({ type: 'alle' }, grunnlag(null))).toBe(false)
+  })
+
+  it('sier i valget at aktiviteten ikke vises i kalenderen, og hvor den er, bare når noen er valgt og jeg ikke er med', () => {
+    const { rerender } = render(<Malgruppe fra={{ type: 'personer', personer: [P.cy] }} />)
+    expect(screen.getByText(UTENFOR_MALGRUPPEN)).toBeTruthy()
+    rerender(<Malgruppe fra={{ type: 'personer', personer: [P.cy, P.ada] }} />)
+    expect(screen.queryByText(UTENFOR_MALGRUPPEN)).toBeNull()
+    rerender(<Malgruppe fra={{ type: 'personer', personer: [] }} />)
+    expect(screen.queryByText(UTENFOR_MALGRUPPEN)).toBeNull()
+    rerender(<Malgruppe fra={{ type: 'stillinger', stillinger: [S.bio] }} />)
+    expect(screen.getByText(UTENFOR_MALGRUPPEN)).toBeTruthy()
+    rerender(<Malgruppe fra={{ type: 'alle' }} />)
+    expect(screen.queryByText(UTENFOR_MALGRUPPEN)).toBeNull()
+  })
+
+  it('sier det også i meldingen etter lagringen, så lagringen ikke ser ut til å utebli', async () => {
+    const onUtfort = vi.fn()
+    render(<Editor onUtfort={onUtfort} />)
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Fagmøte')
+    trykkPaaValg('Personer')
+    await userEvent.click(screen.getByText('Cy Ask'))
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    expect(t.kall.at(-1)!.argumenter).toMatchObject({ aktivitet: expect.objectContaining({ malgruppe: { type: 'personer', personer: [P.cy] } }) })
+    expect(onUtfort).toHaveBeenLastCalledWith(expect.anything(), 'Ny aktivitet «Fagmøte»', `Aktiviteten er lagret. ${UTENFOR_MALGRUPPEN}`)
+  })
+
+  it('har den korte meldingen når aktiviteten gjelder meg', async () => {
+    const onUtfort = vi.fn()
+    render(<Editor onUtfort={onUtfort} />)
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Julelunsj')
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    expect(onUtfort).toHaveBeenLastCalledWith(expect.anything(), 'Ny aktivitet «Julelunsj»', 'Aktiviteten er lagret.')
+  })
+})
+
+function Editor({ onUtfort }: { onUtfort?: (svar: unknown, label: string, ferdig: string) => void }) {
   return (
     <Aktivitetsredigering
       fagmiljo="f0000000-0000-4000-8000-000000000001"
@@ -178,6 +225,7 @@ function Editor() {
       kategorier={KATEGORIER}
       malgrupper={grunnlag()}
       onEndret={() => {}}
+      onUtfort={onUtfort}
       onLukk={() => {}}
     />
   )

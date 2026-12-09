@@ -49,6 +49,8 @@ export interface Malgruppegrunnlag {
   lokaleStillinger: readonly StaffCategory[]
   /** Medarbeiderne i fagmiljøet, også dem som har sluttet (de kan ikke velges, men står om de er valgt). */
   personer: readonly Malgruppeperson[]
+  /** Den innloggede som medarbeider her («Vis som» virker, `personal.meg`), med stillingen nå; `null` uten. */
+  meg: { id: string; stilling: string | null } | null
 }
 
 /** Stillingene oppsettet har en rollevekt for (det gjeldende regelsettet). */
@@ -61,8 +63,25 @@ export function malgruppegrunnlag(grunnlag: Personalgrunnlag): Malgruppegrunnlag
   const regelsett = Array.isArray(grunnlag.svar.regelsett) ? (grunnlag.svar.regelsett as RuleSet[]) : []
   const personer = g.medarbeidere.map((m) => ({ id: m.id, navn: m.navn, stilling: m.stilling, bilde: m.bilde, fremover: erMedFremover(m, g.iDag) }))
   const brukt = new Set([...personer.filter((p) => p.fremover && p.stilling).map((p) => p.stilling!), ...vektedeStillinger(regelsett[regelsett.length - 1])])
-  return { iDag: g.iDag, stillinger: g.stillinger, lokaleStillinger: g.stillinger.filter((s) => brukt.has(s.id)), personer }
+  const megId = typeof grunnlag.svar.meg === 'string' ? grunnlag.svar.meg : null
+  const meg = megId ? { id: megId, stilling: personer.find((p) => p.id === megId)?.stilling ?? null } : null
+  return { iDag: g.iDag, stillinger: g.stillinger, lokaleStillinger: g.stillinger.filter((s) => brukt.has(s.id)), personer, meg }
 }
+
+/**
+ * Om målgruppen tar med den innloggede, som `personal.angaar`: kalenderen og
+ * forsiden viser bare aktivitetene som gjør det, også for eieren (§3.2).
+ * Stillingen er den hen har nå; serveren vurderer den per dato.
+ */
+export function gjelderMeg(m: Malgruppe, g: Malgruppegrunnlag): boolean {
+  if (!g.meg) return false
+  if (m.type === 'alle') return true
+  if (m.type === 'personer') return m.personer.includes(g.meg.id)
+  return g.meg.stilling !== null && m.stillinger.includes(g.meg.stilling)
+}
+
+/** Hvorfor en aktivitet utenfor egen målgruppe ikke står i kalenderen, og hvor den er. */
+export const UTENFOR_MALGRUPPEN = 'Du er ikke med i målgruppen, så aktiviteten vises ikke i kalenderen din. Du finner den under Aktiviteter → Administrer.'
 
 /** Korte merker under «Hvem gjelder den?», så de står på én linje også på telefonen; skjermleseren får hele navnet. */
 const TYPER = [
@@ -116,6 +135,9 @@ export function Malgruppevalg({ navn, malgruppe, grunnlag, disabled, onEndre }: 
       )}
       {malgruppe.type === 'personer' && (
         <Personvalg valgte={malgruppe.personer} grunnlag={grunnlag} disabled={disabled} onEndre={(personer) => onEndre({ type: 'personer', personer })} />
+      )}
+      {malgruppe.type !== 'alle' && (malgruppe.type === 'personer' ? malgruppe.personer : malgruppe.stillinger).length > 0 && !gjelderMeg(malgruppe, grunnlag) && (
+        <p className="felt__hjelp malgruppe__utenfor">{UTENFOR_MALGRUPPEN}</p>
       )}
     </div>
   )
