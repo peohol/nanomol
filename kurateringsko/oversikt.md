@@ -1,8 +1,8 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T03:29:48.988Z. Stoffene sist lest fra databasen 2026-12-09T01:21:52.525Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T05:26:00.740Z. Stoffene sist lest fra databasen 2026-12-09T01:21:52.525Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 73 · Venter på godkjenning: 1 · Publisert: 41 · Blokkert: 3 · Utenfor køen: 1
+Klar: 73 · Publisert: 42 · Blokkert: 3 · Utenfor køen: 1
 
 ## Pågår
 
@@ -10,11 +10,11 @@ Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-- **karvedilol**: kurateringsgren i Nanomol (klar), venter på godkjenning
+Ingen kurateringer venter.
 
 ## Blokkert
 
-- **labetalol**: Kurateringsgrenen ble forkastet uten å bli publisert. Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.
+- **labetalol**: Kurateringsgrenen ble forkastet uten å bli publisert.
 - **metamfetamin**: Stoffet har ingen publisert fagside å kuratere.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
@@ -93,6 +93,6 @@ Ingen kurateringer er reservert nå.
 | 69 | bupropion | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 52 elementer har ingen kilde. |
 | 70 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
 | 71 | kvetiapin | de_novo | 78.2 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
-| 72 | ketamin | de_novo | 68.8 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
+| 72 | ketamin | de_novo | 69.1 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
 | 73 | thc | de_novo | 66.2 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 

@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T03:29:48.988Z",
+  "oppdatert_kl": "2026-12-09T05:26:00.740Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "teller": 130,
   "stoffer": {
@@ -4539,8 +4539,8 @@
     "karvedilol": {
       "stoff": "karvedilol",
       "navn": "Karvedilol",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -4555,12 +4555,22 @@
         "elementer_uten_kilde": 3
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-09T05:05:50.356107+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-09",
+        "runde": 2,
+        "pr": null,
+        "gren": "c7500cd4-be42-4dea-be1a-16a1276b4d9d",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "karvedilol-0130",
         "okt": "kurateringsko/okt/20261208-203319",
@@ -4612,20 +4622,21 @@
           "hendelse": "gren_klar",
           "oppgave": "karvedilol-0130",
           "melding": "Grenen: klar, revisjon 15, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-09T05:26:00.740Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "karvedilol-0130",
+          "melding": "Grenen: publisert, revisjon 18, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-09T05:26:00.740Z",
+          "hendelse": "publisert",
+          "oppgave": "karvedilol-0130",
+          "melding": "Kurateringsgrenen er publisert (revisjon 18)."
         }
       ],
-      "appgren": {
-        "id": "c7500cd4-be42-4dea-be1a-16a1276b4d9d",
-        "oppgave": "karvedilol-0130",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-09",
-        "jobbgren": "kuratorjobb/karvedilol-0130",
-        "registrert_kl": "2026-12-09T02:38:52.982Z",
-        "status": "klar",
-        "revisjon": 15,
-        "kontrollrunde": 1
-      }
+      "appgren": null
     },
     "ketamin": {
       "stoff": "ketamin",
@@ -4633,7 +4644,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 68.8,
+        "poeng": 69.1,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-04.",
@@ -5286,12 +5297,6 @@
           "grunn": "Kurateringsgrenen ble forkastet uten å bli publisert.",
           "kl": "2026-12-09T00:03:43.728Z",
           "kilde": "ko"
-        },
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-09T03:29:48.988Z",
-          "kilde": "system"
         }
       ],
       "sist_kuratert": null,
@@ -10739,8 +10744,29 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/48221256311"
         }
       },
-      "besvart_commit": "f619da90c4e414cf1e8f81e811772ccf036dfdd3",
+      "besvart_commit": "3e0c2dcdc7ff942d7132681fc63628bf8a9539db",
       "sist_brukt_kl": "2026-12-09T03:29:48.988Z"
+    },
+    "kurateringsko/okt/20261209-052524": {
+      "ider": [
+        "tilbakestill-1"
+      ],
+      "siste": {
+        "id": "tilbakestill-1",
+        "sha256": "92515acb6e58b7e17b1e4e93a98eac7598f7be97858f6a5b1bae9d59b887a0bf",
+        "svar": {
+          "versjon": 1,
+          "foresporsel_id": "tilbakestill-1",
+          "foresporsel_sha256": "92515acb6e58b7e17b1e4e93a98eac7598f7be97858f6a5b1bae9d59b887a0bf",
+          "handling": "tilbakestill",
+          "utfall": "avvist",
+          "melding": "Kurateringsgrenen fdf36e95-3323-4387-bd7a-0c81f4c4acbd er ikke aktiv (publisert). labetalol er ikke tilbakestilt.",
+          "behandlet_kl": "2026-12-09T05:26:00.740Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48235919850"
+        }
+      },
+      "besvart_commit": null,
+      "sist_brukt_kl": "2026-12-09T05:26:00.740Z"
     }
   }
 }
