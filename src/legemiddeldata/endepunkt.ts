@@ -2,7 +2,7 @@
  * Endepunktet som synkroniserer legemiddeldataene fra FEST:
  * `/api/legemiddeldata-synk`. Vercel kaller det hver natt med `GET` og
  * `Authorization: Bearer <CRON_SECRET>`. En systemarkitekt kan be om det samme
- * med `POST` og sin egen innlogging («Hent nå» i «Datakilder»). Tilgangen og
+ * med `POST` og sin egen innlogging («Hent på nytt» i «Datakilder»). Tilgangen og
  * oppkoblingen står i `src/server/tilgang.ts`; den hemmelige Supabase-nøkkelen
  * forlater aldri serveren. Selve jobben står i `synk.ts`.
  */

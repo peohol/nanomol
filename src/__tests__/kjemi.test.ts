@@ -501,13 +501,13 @@ describe('synkroniseringen', () => {
     expect(etter!.status).toBe('feilet')
   })
 
-  it('står i «Datakilder» med kjøringene, endringene og forbindelsene som venter på vurdering', async () => {
+  it('står i «Datakilder» som i orden, og loggen har kjøringen, endringene og forbindelsene som venter på vurdering', async () => {
     await synkroniserKjemi({ lager: lager(), api: falskApi(), register: testregister() })
     const status = lesDatakildestatus((await kall.klientFor(admin).rpc('datakilder_status', {})).data)
     const pubchem = vurderKilder(status, Date.now(), { pubchem: 7 }).find((v) => v.kilde === 'pubchem')!
-    expect(pubchem).toMatchObject({ navn: 'PubChem', tilstand: 'ok', versjon: '1', melding: 'Siste henting fant ingen endringer.' })
+    expect(pubchem).toMatchObject({ navn: 'PubChem', tilstand: 'ok', anbefaling: null, versjon: '1' })
     expect(pubchem.sisteVellykkede!.uavklarte).toEqual(['desmetylklomipramin'])
-    expect(pubchem.endringer).toEqual([expect.objectContaining({ art: 'grunnlag', kilde: 'pubchem' })])
+    expect(status.endringer.filter((e) => e.kilde === 'pubchem')).toEqual([expect.objectContaining({ art: 'grunnlag', kilde: 'pubchem' })])
   })
 })
 

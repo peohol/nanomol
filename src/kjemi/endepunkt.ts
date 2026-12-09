@@ -2,7 +2,7 @@
  * Serverendepunktet `/api/pubchem-synk`, som synkroniserer de kjemiske
  * grunndataene fra PubChem (`docs/kjemi.md`). Vercel kaller det hver uke med
  * `GET` og `Authorization: Bearer <CRON_SECRET>`; en systemarkitekt kan be om
- * det samme med `POST` og sin egen innlogging («Hent nå» i «Datakilder»).
+ * det samme med `POST` og sin egen innlogging («Hent på nytt» i «Datakilder»).
  */
 import { kallMot } from '../legemiddeldata/lager.js'
 import { erSystemarkitekt, hvem, serverklient, svar, type Arkitektsjekk, type Miljo } from '../server/tilgang.js'

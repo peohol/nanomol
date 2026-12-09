@@ -1,15 +1,15 @@
 /**
  * Driftstatusen for datakildene: lesefunksjonen administratorene bruker, mot
- * en ekte database bygd av migrasjonene, og vurderingen og tekstene appen lager
- * av den. Selve endringsdeteksjonen prøves der synkroniseringene prøves
+ * en ekte database bygd av migrasjonene, og vurderingen og anbefalingene appen
+ * lager av den. Selve endringsdeteksjonen prøves der synkroniseringene prøves
  * (`kjemi.test.ts`, `cypinfo.test.ts`). ClinPGx og CPIC er tatt helt ut
  * (#437, #554): endringsloggen deres står i databasen, men sendes ikke.
  */
 import type { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
-  endringstittel,
-  feltendringer,
+  erForbigaende,
+  GJENTATTE_FEIL,
   intervallDogn,
   jobbnavn,
   KILDEOPPSETT,
@@ -17,11 +17,10 @@ import {
   kilderSomBorSesOver,
   lagDatakildeleser,
   lesDatakildestatus,
-  sporlinje,
+  medAvvistHenting,
   TOM_DATAKILDESTATUS,
   vurderKilder,
   type Datakildestatus,
-  type Endring,
   type Kjoring,
 } from '../datakilder/status'
 import { faginnholdskall, feilFra, nyDatabase, opprettBruker, type Faginnholdskall } from './hjelp/testdatabase'
@@ -173,7 +172,7 @@ describe('FEST i lesefunksjonen', () => {
   }, 60_000)
 })
 
-/* --- Vurderingen og tekstene ------------------------------------------------ */
+/* --- Vurderingen ------------------------------------------------ */
 
 const NA = Date.parse('2026-09-26T12:00:00Z')
 
@@ -181,14 +180,6 @@ function kjoring(kilde: Kjoring['kilde'], id: number, status: Kjoring['status'],
   return {
     kilde, id, status, utlost_av: 'cron', startet_kl: startet, avsluttet_kl: startet, versjon: null, feil: null,
     endringer: { klinisk: 0, metadata: 0, grunnlag: 0 },
-    ...ekstra,
-  }
-}
-
-function endring(ekstra: Partial<Endring>): Endring {
-  return {
-    id: 1, kilde: 'cypinfo', synk_id: 1, type: 'anbefaling', objekt_id: '1', kontekst: null, art: 'endret', niva: 'klinisk',
-    etikett: 'amitriptyline · CYP2C19 Poor Metabolizer', felt: [], foer: null, etter: null, spor: {}, registrert_kl: '2026-09-26T09:00:00Z',
     ...ekstra,
   }
 }
@@ -210,62 +201,103 @@ describe('vurderingen', () => {
     expect([jobbnavn(1), jobbnavn(7), jobbnavn(null)]).toEqual(['Nattlig jobb', 'Ukentlig jobb', 'Planlagt jobb'])
   })
 
-  it('er i orden når siste kjøring gikk bra innenfor intervallet, og sier hva den fant', () => {
+  it('er i orden når siste henting lyktes innenfor intervallet, uten anbefaling', () => {
     const v = vurder([
       kjoring('pubchem', 2, 'fullfort', '2026-09-26T03:15:00Z', { endringer: { klinisk: 2, metadata: 5, grunnlag: 0 } }),
       kjoring('cypinfo', 1, 'uendret', '2026-09-22T03:45:00Z'),
     ])
-    expect(v.pubchem).toMatchObject({ tilstand: 'ok', melding: 'Siste henting fant 2 kliniske endringer.' })
-    expect(v.cypinfo).toMatchObject({ tilstand: 'ok', melding: 'Siste henting fant ingen endringer.' })
+    expect(v.pubchem).toMatchObject({ tilstand: 'ok', anbefaling: null, grunner: [], sistVellykketKl: '2026-09-26T03:15:00Z', mislyktesPaRad: 0 })
+    expect(v.cypinfo).toMatchObject({ tilstand: 'ok', anbefaling: null })
   })
 
-  it('sier fra når siste kjøring feilet, var delvis, henger eller er for gammel, og at dataene fra før står', () => {
+  it('er ukjent uten kjøringer, og henter mens en kjøring pågår', () => {
+    expect(vurder([]).cypinfo).toMatchObject({ tilstand: 'ukjent', anbefaling: null, sistVellykketKl: null, melding: 'Ingen henting fra CYPinfo er logget ennå.' })
+    expect(vurder([kjoring('cypinfo', 1, 'pagar', '2026-09-26T11:45:00Z')]).cypinfo).toMatchObject({ tilstand: 'henter', anbefaling: null })
+    // Grensen for en kjøring som henger, er en halvtime.
+    expect(vurder([kjoring('cypinfo', 1, 'pagar', '2026-09-26T11:30:00Z')]).cypinfo!.tilstand).toBe('henter')
+    expect(vurder([kjoring('cypinfo', 1, 'pagar', '2026-09-26T11:29:00Z')]).cypinfo).toMatchObject({ tilstand: 'feil', anbefaling: 'hent', mislyktesPaRad: 1 })
+  })
+
+  it('anbefaler en ny henting ved én feil som sannsynligvis går over', () => {
+    for (const feil of [
+      'CYPinfo svarte 503 for /legemidler.',
+      'FEST svarte 504 Gateway Timeout',
+      'PubChem svarte 429 for CID 2160',
+      'The operation was aborted due to timeout',
+      'fetch failed',
+      'canceling statement due to statement timeout',
+    ]) {
+      const v = vurder([
+        kjoring('cypinfo', 3, 'feilet', '2026-09-26T09:00:00Z', { feil }),
+        kjoring('cypinfo', 2, 'fullfort', '2026-09-22T03:45:00Z'),
+      ]).cypinfo!
+      expect(v, feil).toMatchObject({ tilstand: 'feil', anbefaling: 'hent', grunner: [], mislyktesPaRad: 1, sistMislyktesKl: '2026-09-26T09:00:00Z' })
+      expect(erForbigaende(feil)).toBe(true)
+    }
+    // En feilet kjøring uten feiltekst sier ingenting om årsaken: prøv igjen først.
+    expect(vurder([kjoring('pubchem', 2, 'feilet', '2026-09-26T09:00:00Z'), kjoring('pubchem', 1, 'fullfort', '2026-09-25T03:15:00Z')]).pubchem!.anbefaling).toBe('hent')
+  })
+
+  it('anbefaler en kodeagent når feilteksten tyder på noe som må rettes', () => {
+    for (const feil of [
+      'Strukturkontrollen stoppet FEST-uttrekket, trolig fordi DMP har endret formen på filen.',
+      'Rapporten fra CYPinfo har en ny form: svaret er ikke et objekt.',
+      'Farmakologiportalen svarte 401 for /analyser',
+      'Formatet i Farmakologiportalen ser endret ut (mangler i mange rader: navn). Ingenting er byttet inn.',
+    ]) {
+      const v = vurder([
+        kjoring('farmakologiportalen', 3, 'feilet', '2026-09-26T04:00:00Z', { feil }),
+        kjoring('farmakologiportalen', 2, 'fullfort', '2026-09-25T04:00:00Z'),
+      ]).farmakologiportalen!
+      expect(v, feil).toMatchObject({ tilstand: 'feil', anbefaling: 'kodeagent', grunner: ['Feilmeldingen tyder ikke på et forbigående brudd.'] })
+      expect(erForbigaende(feil)).toBe(false)
+    }
+  })
+
+  it(`anbefaler en kodeagent etter ${GJENTATTE_FEIL} mislykkede hentinger på rad, også når hver av dem så forbigående ut`, () => {
     const v = vurder([
-      kjoring('pubchem', 2, 'delvis', '2026-09-26T03:15:00Z'),
-      kjoring('cypinfo', 3, 'feilet', '2026-09-26T09:00:00Z', { feil: 'CYPinfo svarte 500' }),
+      kjoring('cypinfo', 4, 'feilet', '2026-09-26T09:00:00Z', { feil: 'CYPinfo svarte 503' }),
+      kjoring('cypinfo', 3, 'delvis', '2026-09-25T09:00:00Z'),
       kjoring('cypinfo', 2, 'fullfort', '2026-09-22T03:45:00Z'),
-    ])
-    expect(v.pubchem).toMatchObject({
-      tilstand: 'advarsel',
-      melding: 'Siste henting var delvis: det som feilet eller ble utsatt, står med dataene fra før.',
-    })
-    expect(v.cypinfo).toMatchObject({ tilstand: 'feil', melding: `Siste henting feilet: CYPinfo svarte 500. ${KILDEOPPSETT.cypinfo.beholdt}` })
-    expect(v.cypinfo!.sisteVellykkede!.id).toBe(2)
-    expect(vurder([kjoring('pubchem', 3, 'feilet', '2026-09-26T09:00:00Z', { feil: 'x' }), kjoring('pubchem', 2, 'fullfort', '2026-09-22T03:15:00Z')]).pubchem!.melding).toBe(
-      'Siste henting feilet: x. Dataene fra siste vellykkede henting står.',
-    )
-    expect(vurder([kjoring('pubchem', 1, 'feilet', '2026-09-26T09:00:00Z', { feil: 'x' })]).pubchem!.melding).toBe(
-      'Siste henting feilet: x. Ingen henting har lyktes ennå.',
-    )
-
-    // Grensen er intervallet og ett døgn til.
-    const akkurat = vurder([kjoring('cypinfo', 1, 'fullfort', '2026-09-18T12:00:00Z')])
-    expect(akkurat.cypinfo!.tilstand).toBe('ok')
-    const gammel = vurder([kjoring('cypinfo', 1, 'fullfort', '2026-09-18T11:59:00Z')])
-    expect(gammel.cypinfo).toMatchObject({ tilstand: 'advarsel', melding: 'Ingen vellykket henting på 8 døgn; CYPinfo hentes hver uke.' })
-
-    const henger = vurder([kjoring('cypinfo', 1, 'pagar', '2026-09-26T11:00:00Z')])
-    expect(henger.cypinfo!.tilstand).toBe('advarsel')
-    expect(vurder([kjoring('cypinfo', 1, 'pagar', '2026-09-26T11:45:00Z')]).cypinfo).toMatchObject({ tilstand: 'ok', melding: 'Henter nå.' })
-    expect(vurder([]).cypinfo).toMatchObject({ tilstand: 'advarsel', melding: 'Ingen henting fra CYPinfo er logget ennå.' })
+      kjoring('cypinfo', 1, 'feilet', '2026-09-15T03:45:00Z', { feil: 'x' }),
+    ]).cypinfo!
+    expect(v).toMatchObject({ tilstand: 'feil', anbefaling: 'kodeagent', mislyktesPaRad: 2, grunner: ['Hentingen har mislyktes 2 ganger på rad.'] })
+    expect(v.melding).toBe(`Siste henting feilet: CYPinfo svarte 503. ${KILDEOPPSETT.cypinfo.beholdt}`)
+    expect(v.sisteVellykkede!.id).toBe(2)
   })
 
-  it('vurderer FEST etter den nattlige jobben, med radene og teksten om at de gyldige dataene brukes', () => {
-    const rader = { nye: 3, endrede: 12, utgatte: 1 }
-    expect(vurder([kjoring('fest', 1, 'fullfort', '2026-09-26T04:15:00Z', { rader })]).fest).toMatchObject({
-      tilstand: 'ok',
-      intervall: 1,
-      melding: 'Siste henting byttet inn et nytt uttrekk (rader nye: 3, endrede: 12, utgåtte: 1).',
+  it('regner en delvis henting som en feil, og ikke som vellykket', () => {
+    const v = vurder([
+      kjoring('pubchem', 2, 'delvis', '2026-09-26T03:15:00Z', { feil: 'CID 2160: Svaret fra PubChem har trolig endret form.' }),
+      kjoring('pubchem', 1, 'fullfort', '2026-09-24T03:15:00Z'),
+    ]).pubchem!
+    expect(v).toMatchObject({ tilstand: 'feil', anbefaling: 'kodeagent', sistVellykketKl: '2026-09-24T03:15:00Z', sistMislyktesKl: '2026-09-26T03:15:00Z' })
+    expect(v.melding).toBe(
+      'Siste henting var delvis: det som feilet eller ble utsatt, står med dataene fra før. Feil: CID 2160: Svaret fra PubChem har trolig endret form.',
+    )
+    // Databasen regner den delvise som vellykket; da står den ikke som siste vellykkede henting.
+    expect(vurder([kjoring('pubchem', 2, 'delvis', '2026-09-26T03:15:00Z')], { pubchem: { versjon: '1', sist_vellykket_kl: '2026-09-26T03:15:00Z' } }).pubchem).toMatchObject({
+      tilstand: 'feil',
+      anbefaling: 'hent',
+      sistVellykketKl: null,
+      versjon: '1',
     })
-    expect(vurder([kjoring('fest', 2, 'uendret', '2026-09-26T04:15:00Z')]).fest!.melding).toBe('Siste henting fant ingen endringer.')
+  })
 
-    // Hver natt: gammel etter to døgn, ikke etter en uke som PubChem og CYPinfo.
+  it('er feil og anbefaler en kodeagent når den planlagte hentingen ikke har lyktes på intervallet og ett døgn til', () => {
+    expect(vurder([kjoring('cypinfo', 1, 'fullfort', '2026-09-18T12:00:00Z')]).cypinfo!.tilstand).toBe('ok')
+    expect(vurder([kjoring('cypinfo', 1, 'fullfort', '2026-09-18T11:59:00Z')]).cypinfo).toMatchObject({
+      tilstand: 'feil',
+      anbefaling: 'kodeagent',
+      melding: 'Ingen vellykket henting på 8 døgn; CYPinfo hentes hver uke.',
+      grunner: ['Ingen vellykket henting på 8 døgn, selv om CYPinfo skal hentes hver uke.'],
+    })
+    // Hver natt: gammel etter to døgn.
     expect(vurder([kjoring('fest', 1, 'uendret', '2026-09-24T12:00:00Z')]).fest!.tilstand).toBe('ok')
-    expect(vurder([kjoring('fest', 1, 'uendret', '2026-09-24T11:59:00Z')]).fest).toMatchObject({
-      tilstand: 'advarsel',
-      melding: 'Ingen vellykket henting på 2 døgn; FEST hentes hver natt.',
-    })
+    expect(vurder([kjoring('fest', 1, 'uendret', '2026-09-24T11:59:00Z')]).fest).toMatchObject({ tilstand: 'feil', anbefaling: 'kodeagent' })
+  })
 
+  it('sier at de gyldige FEST-dataene brukes når en henting feilet, også når den vellykkede er eldre enn kjøringene som følger med', () => {
     const feilet = vurder([
       kjoring('fest', 2, 'feilet', '2026-09-26T04:15:00Z', { feil: 'Uttrekket ser ufullstendig ut: 0 rader av typen merkevare, mot 8962 i dag.' }),
       kjoring('fest', 1, 'fullfort', '2026-09-25T04:15:00Z', { versjon: '2026-09-08T03:09:06' }),
@@ -273,30 +305,22 @@ describe('vurderingen', () => {
     expect(feilet).toMatchObject({
       tilstand: 'feil',
       versjon: '2026-09-08T03:09:06',
+      sistVellykketKl: '2026-09-25T04:15:00Z',
       melding:
         'Siste henting feilet: Uttrekket ser ufullstendig ut: 0 rader av typen merkevare, mot 8962 i dag. ' +
         'Nanomol bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.',
     })
-    expect(feilet.sisteVellykkede!.id).toBe(1)
-    expect(feilet.sistVellykketKl).toBe('2026-09-25T04:15:00Z')
-
-    // Er den vellykkede eldre enn kjøringene som følger med, står den i det siste kjente om kilden.
     const eldre = vurder([kjoring('fest', 20, 'feilet', '2026-09-26T04:15:00Z', { feil: 'x' })], {
       fest: { versjon: null, sist_vellykket_kl: '2026-09-10T04:16:00Z' },
     }).fest!
     expect(eldre).toMatchObject({ sisteVellykkede: null, sistVellykketKl: '2026-09-10T04:16:00Z' })
     expect(eldre.melding).toBe('Siste henting feilet: x. ' + KILDEOPPSETT.fest.beholdt)
-    expect(KILDEOPPSETT.fest.visVersjon!('2026-09-08T03:09:06')).toBe('08.09.2026')
-  })
-
-  it('tar med feilene når en kjøring var delvis', () => {
-    const v = vurder([kjoring('pubchem', 2, 'delvis', '2026-09-26T03:15:00Z', { feil: 'CID 2160: Svaret fra PubChem har trolig endret form.' })])
-    expect(v.pubchem!.melding).toBe(
-      'Siste henting var delvis: det som feilet eller ble utsatt, står med dataene fra før. Feil: CID 2160: Svaret fra PubChem har trolig endret form.',
+    expect(vurder([kjoring('pubchem', 1, 'feilet', '2026-09-26T09:00:00Z', { feil: 'x' })]).pubchem!.melding).toBe(
+      'Siste henting feilet: x. Ingen henting har lyktes ennå.',
     )
   })
 
-  it('viser siste kjente versjon fra en vellykket kjøring når den siste ikke fikk den oppgitt', () => {
+  it('viser siste kjente versjon fra en kjøring som byttet inn noe', () => {
     const v = vurder([
       kjoring('cypinfo', 4, 'feilet', '2026-09-26T09:00:00Z', { versjon: '9' }),
       kjoring('cypinfo', 3, 'uendret', '2026-09-25T03:45:00Z'),
@@ -304,6 +328,17 @@ describe('vurderingen', () => {
     ])
     expect(v.cypinfo).toMatchObject({ versjon: '2' })
     expect(v.pubchem).toMatchObject({ versjon: null })
+  })
+
+  it('tar med en henting serveren avviste før den ble logget, men bare når ingen nyere kjøring står', () => {
+    const status: Datakildestatus = { kjoringer: [kjoring('cypinfo', 2, 'fullfort', '2026-09-25T03:45:00Z')], endringer: [] }
+    const avvist = medAvvistHenting(status, 'cypinfo', 2, 'Serveren svarte 500.', '2026-09-26T10:00:00Z')
+    expect(avvist.kjoringer[0]).toMatchObject({ id: 3, status: 'feilet', utlost_av: 'manuell', feil: 'Serveren svarte 500.' })
+    const v = vurderKilder(avvist, NA, { cypinfo: 7 }, {}).find((x) => x.kilde === 'cypinfo')!
+    expect(v).toMatchObject({ tilstand: 'feil', anbefaling: 'hent', sistVellykketKl: '2026-09-25T03:45:00Z' })
+    // Er hentingen logget (en nyere kjøring), gjelder den.
+    expect(medAvvistHenting(status, 'cypinfo', 1, 'x', '2026-09-26T10:00:00Z')).toBe(status)
+    expect(medAvvistHenting(TOM_DATAKILDESTATUS, 'fest', null, 'x', '2026-09-26T10:00:00Z').kjoringer).toMatchObject([{ kilde: 'fest', id: 1 }])
   })
 
   it('leser svaret defensivt', () => {
@@ -322,10 +357,12 @@ describe('vurderingen', () => {
 })
 
 describe('prikken på adminmenyen', () => {
-  it('nevner kildene som ikke er i orden, med samme vurdering som panelet', () => {
+  it('nevner kildene med feil eller ukjent status, med samme vurdering som panelet', () => {
     const iOrden = (['fest', 'pubchem', 'cypinfo'] as const).map((k, i) => kjoring(k, i + 1, 'uendret', '2026-09-26T04:00:00Z'))
     const status = (...kjoringer: Kjoring[]): Datakildestatus => ({ kjoringer: [...iOrden, ...kjoringer], endringer: [] })
     expect(kilderSomBorSesOver(status(kjoring('farmakologiportalen', 2, 'fullfort', '2026-09-26T04:40:00Z')), NA)).toEqual([])
+    // En henting som pågår, er ikke ferdig, og bør ikke ses over.
+    expect(kilderSomBorSesOver(status(kjoring('farmakologiportalen', 2, 'pagar', '2026-09-26T11:50:00Z')), NA)).toEqual([])
     expect(
       kilderSomBorSesOver(
         status(
@@ -340,29 +377,5 @@ describe('prikken på adminmenyen', () => {
       'FEST',
       'Farmakologiportalen',
     ])
-  })
-})
-
-describe('tekstene for en endring', () => {
-  it('sier hva som er endret, før og etter, og hvor det kom fra', () => {
-    const e = endring({
-      felt: ['anbefaling', 'raa.version'],
-      foer: { anbefaling: 'Gammel tekst', version: 1 },
-      etter: { anbefaling: 'Ny tekst', version: 2 },
-      spor: { parserversjon: { foer: 1, etter: 2 } },
-    })
-    expect(endringstittel(e)).toBe('Endret · Anbefaling')
-    expect(feltendringer(e)).toEqual([
-      { felt: 'anbefaling', foer: 'Gammel tekst', etter: 'Ny tekst' },
-      { felt: 'rådata: version', foer: '1', etter: '2' },
-    ])
-    expect(sporlinje(e)).toBe('Nanomols lesing endret (parserversjon 1 → 2)')
-    expect(feltendringer(endring({ art: 'ny', felt: [] }))).toEqual([])
-
-    const analyse = endring({ kilde: 'farmakologiportalen', type: 'analyse', art: 'fjernet', kontekst: 'OUS', spor: { antall: 3 } })
-    expect(endringstittel(analyse)).toBe('Fjernet · Laboratorieanalyse')
-    expect(sporlinje(analyse)).toBe('for OUS · 3 rader')
-    expect(sporlinje(endring({ art: 'grunnlag', spor: { antall: 2115 } }))).toBe('2115 rader')
-    expect(endringstittel({ art: 'ny', type: 'noe_nytt' })).toBe('Ny · noe_nytt')
   })
 })

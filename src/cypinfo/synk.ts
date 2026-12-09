@@ -14,7 +14,7 @@
  *    hele produktet av fenotyper for hver gengruppe. Slik har hver anbefaling
  *    CYPinfo kan gi, sin ID, sitt nivå og sin tekst i kopien;
  * 4. stanser hvis et legemiddel har fått færre gener enn sist (bare den
- *    planlagte kjøringen; en systemarkitekts «Hent nå» godtar endringen og
+ *    planlagte kjøringen; en systemarkitekts «Hent på nytt» godtar endringen og
  *    melder den), og melder legemidler uten FEST-ID og uten kobling;
  * 5. ber databasen bytte inn alt i én transaksjon, med vernet mot for få rader.
  *
@@ -344,9 +344,9 @@ export async function synkroniserCypinfo({
     if (tapt.length > 0) {
       const tekst = `Færre gener enn sist for ${tapt.join('; ')}.`
       if (utlostAv === 'cron') {
-        throw new CypinfoFeil(`${tekst} Det kan være en endring i svarene fra CYPinfo, så ingenting er byttet inn. Kontroller hos CYPinfo; «Hent nå» i «Datakilder» godtar endringen.`)
+        throw new CypinfoFeil(`${tekst} Det kan være en endring i svarene fra CYPinfo, så ingenting er byttet inn. Kontroller hos CYPinfo; «Hent på nytt» i «Datakilder» godtar endringen.`)
       }
-      rapport.merknader.unshift(`${tekst} Godtatt ved «Hent nå».`)
+      rapport.merknader.unshift(`${tekst} Godtatt ved «Hent på nytt».`)
     }
 
     const { status, antall } = await lager.fullfor(synk, {

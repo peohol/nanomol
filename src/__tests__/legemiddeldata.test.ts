@@ -589,7 +589,8 @@ describe('strukturkontrollen av uttrekket', () => {
       const admin = await opprettBruker(db, { brukernavn: 'admin', fornavn: 'Ada', etternavn: 'Admin', rolle: 'admin', systemarkitekt: true })
       const { data } = await faginnholdskall(db, admin).klientFor(admin).rpc('datakilder_status', {})
       const fest = vurderKilder(lesDatakildestatus(data), Date.now(), { fest: 1 }).find((v) => v.kilde === 'fest')!
-      expect(fest).toMatchObject({ tilstand: 'feil', versjon: '2026-09-08T03:09:06' })
+      // Strukturkontrollen gir ikke et forbigående brudd: en kodeagent bør se på det.
+      expect(fest).toMatchObject({ tilstand: 'feil', anbefaling: 'kodeagent', versjon: '2026-09-08T03:09:06' })
       expect(fest.melding).toBe(
         `Siste henting feilet: ${feil.replace(/\.$/, '')}. Nanomol bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.`,
       )

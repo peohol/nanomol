@@ -1,315 +1,229 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { klient } from '../../auth/klient'
+import { kodeagentprompt } from '../../datakilder/prompt'
 import {
-  endringstittel,
-  feltendringer,
-  feltnavn,
-  jobbnavn,
-  KILDEOPPSETT,
   lagDatakildeleser,
-  sporlinje,
+  medAvvistHenting,
+  TOM_DATAKILDESTATUS,
   vurderKilder,
+  type Anbefaling,
   type Datakilde,
   type Datakildeleser,
   type Datakildestatus,
   type Kildevurdering,
-  type Kjoringsstatus,
   type Tilstand,
 } from '../../datakilder/status'
 import { tidspunkt } from '../../faginnhold/historikk'
+import { useClipboard } from '../../hooks/useClipboard'
 import { Button } from '../Button'
 import { Ikon } from '../ikon/Ikon'
 import { Merke, type Merketone } from '../Merke'
 import { Modallag } from '../Modallag'
-import '../../styles/datakilder.css'
+import { Venteindikator } from '../venting/Venteindikator'
 import { Ventefelt } from '../venting/Ventefelt'
+import '../../styles/datakilder.css'
 
-const TILSTAND: Record<Tilstand, { tekst: string; tone: Merketone }> = {
+type Synlig = Exclude<Tilstand, 'stanset'>
+
+const STATUS: Record<Synlig, { tekst: string; tone: Merketone }> = {
   ok: { tekst: 'I orden', tone: 'referanse' },
-  advarsel: { tekst: 'Se over', tone: 'toksisk' },
-  feil: { tekst: 'Feilet', tone: 'alvorlig' },
-  stanset: { tekst: 'Stanset', tone: 'noytral' },
+  feil: { tekst: 'Feil', tone: 'alvorlig' },
+  henter: { tekst: 'Henter …', tone: 'noytral' },
+  ukjent: { tekst: 'Ukjent', tone: 'noytral' },
 }
 
-const STATUSNAVN: Record<Kjoringsstatus, string> = {
-  pagar: 'Pågår',
-  fullfort: 'Fullført',
-  delvis: 'Delvis',
-  uendret: 'Uendret',
-  feilet: 'Feilet',
+const ANBEFALING: Record<Anbefaling, string> = {
+  hent: 'Prøv å hente på nytt.',
+  kodeagent: 'Be en kodeagent om å rette feilen.',
 }
 
-/** Flest endringer som vises per kilde; de nyeste først. */
-const MAKS_ENDRINGER = 50
+/** Hvor ofte statusen leses på nytt mens en planlagt henting pågår. */
+const SJEKK_MENS_HENTER_MS = 15_000
+
+/** Hvor lenge «Prompt kopiert» står før knappen er som før. */
+const KVITTERING_MS = 2500
+
+/** En henting serveren avviste før den ble logget (`medAvvistHenting`). */
+interface Avvist {
+  forrigeId: number | null
+  feil: string
+  kl: string
+}
+
+type Kopiering = { kilde: Datakilde; ok: boolean } | null
+
+const nyesteId = (status: Datakildestatus | null, kilde: Datakilde) =>
+  (status?.kjoringer ?? []).reduce<number | null>((maks, k) => (k.kilde === kilde && (maks === null || k.id > maks) ? k.id : maks), null)
 
 /**
- * Driftstatusen for datakildene, for administratorer: hvordan siste henting
- * fra FEST, CYPinfo, PubChem og Farmakologiportalen gikk, de siste kjøringene, og hva som er endret —
- * i alle unntatt FEST de kliniske endringene først, metadataene på
- * forespørsel; i FEST antallet nye, endrede og utgåtte rader. «Hent nå» ber
- * serveren hente med en gang, som den planlagte jobben.
+ * Datakildene for systemarkitektene, som et enkelt kontrollpanel: ett kort per
+ * kilde med status, siste vellykkede henting og «Hent på nytt», og ved feil én
+ * anbefalt handling. Anbefales en kodeagent, kopierer «Kopier prompt til
+ * kodeagent» en ferdig prompt (`datakilder/prompt.ts`). En stanset kilde skal
+ * ikke hentes og vises ikke. Kjøringene, endringene og merknadene logges som
+ * før i databasen (`docs/datakilder.md`), men vises ikke her.
  *
- * Tilgangen avgjøres i databasen (`datakilder_status()` er bare for
- * administratorer); dette er bare visningen.
+ * Tilgangen avgjøres i databasen (`datakilder_status()` og endepunktene er
+ * bare for systemarkitektene); dette er bare visningen.
  */
 export function Datakilder({ apen, onLukk, leser: egenLeser }: { apen: boolean; onLukk: () => void; leser?: Datakildeleser }) {
   // Klienten lages først når panelet åpnes.
   const leser = useMemo(() => egenLeser ?? (apen ? lagDatakildeleser(klient()) : null), [apen, egenLeser])
   const [status, setStatus] = useState<Datakildestatus | null>(null)
-  const [feil, setFeil] = useState<string | null>(null)
-  const [henter, setHenter] = useState<Datakilde | null>(null)
-  const [kvittering, setKvittering] = useState<Partial<Record<Datakilde, string>>>({})
-  const [metadata, setMetadata] = useState(false)
+  const [lesefeil, setLesefeil] = useState(false)
+  const [henter, setHenter] = useState<ReadonlySet<Datakilde>>(new Set())
+  const [avviste, setAvviste] = useState<Partial<Record<Datakilde, Avvist>>>({})
+  const [kopiering, setKopiering] = useState<Kopiering>(null)
+  const kopier = useClipboard()
 
+  // Endringene vises ikke, så bare én per kilde hentes.
   const les = useCallback(async () => {
     if (!leser) return
     try {
-      setStatus(await leser.status())
-      setFeil(null)
-    } catch (e) {
-      setFeil(e instanceof Error ? e.message : 'Fikk ikke hentet statusen.')
+      setStatus(await leser.status(1))
+      setLesefeil(false)
+    } catch {
+      setLesefeil(true)
     }
   }, [leser])
 
   useEffect(() => {
     if (!apen) return
-    setKvittering({})
+    setAvviste({})
     void les()
   }, [apen, les])
 
-  const hentNa = async (kilde: Datakilde) => {
-    if (!leser || henter) return
-    setHenter(kilde)
+  const vurderinger = useMemo(() => {
+    if (!status && !lesefeil) return []
+    let grunnlag = status ?? TOM_DATAKILDESTATUS
+    for (const [kilde, a] of Object.entries(avviste) as [Datakilde, Avvist][]) {
+      grunnlag = medAvvistHenting(grunnlag, kilde, a.forrigeId, a.feil, a.kl)
+    }
+    return vurderKilder(grunnlag).filter((v) => v.tilstand !== 'stanset')
+  }, [status, lesefeil, avviste])
+
+  // En planlagt henting som pågår, følges til den er ferdig.
+  const planlagtPagar = vurderinger.some((v) => v.tilstand === 'henter' && !henter.has(v.kilde))
+  useEffect(() => {
+    if (!apen || !planlagtPagar) return
+    const tid = setTimeout(() => void les(), SJEKK_MENS_HENTER_MS)
+    return () => clearTimeout(tid)
+  }, [apen, planlagtPagar, status, les])
+
+  useEffect(() => {
+    if (!kopiering) return
+    const tid = setTimeout(() => setKopiering(null), KVITTERING_MS)
+    return () => clearTimeout(tid)
+  }, [kopiering])
+
+  const hent = async (kilde: Datakilde) => {
+    if (!leser || henter.has(kilde)) return
+    const forrigeId = nyesteId(status, kilde)
+    setHenter((h) => new Set(h).add(kilde))
+    setAvviste(({ [kilde]: _, ...andre }) => andre)
+    let avvist: Avvist | null = null
     try {
-      const svar = await leser.hentNa(kilde)
-      setKvittering((k) => ({
-        ...k,
-        [kilde]: svar.status === 'feilet' ? `Hentingen feilet: ${svar.feil ?? 'ukjent feil'}` : `Hentingen er ferdig (${STATUSNAVN[svar.status as Kjoringsstatus] ?? svar.status}).`,
-      }))
+      // En henting som feiler i kilden, logges som en kjøring og vises når statusen leses på nytt.
+      await leser.hentNa(kilde)
     } catch (e) {
-      setKvittering((k) => ({ ...k, [kilde]: e instanceof Error ? e.message : 'Hentingen feilet.' }))
+      avvist = { forrigeId, feil: e instanceof Error ? e.message : 'Hentingen feilet.', kl: new Date().toISOString() }
     } finally {
-      setHenter(null)
       await les()
+      if (avvist) setAvviste((a) => ({ ...a, [kilde]: avvist }))
+      setHenter((h) => {
+        const neste = new Set(h)
+        neste.delete(kilde)
+        return neste
+      })
     }
   }
 
-  const vurderinger = useMemo(() => (status ? vurderKilder(status) : []), [status])
+  const kopierPrompt = async (v: Kildevurdering) => {
+    setKopiering({ kilde: v.kilde, ok: await kopier(kodeagentprompt(v)) })
+  }
 
   return (
-    <Modallag apen={apen} tittel="Datakilder" ikon="reset" bred onLukk={onLukk}>
-      <p className="datakilder__ingress">
-        Legemiddeldata fra FEST, farmakogenetiske data fra CYPinfo, kjemiske grunndata fra PubChem og
-        laboratorieanalyser fra Farmakologiportalen: hvordan
-        siste henting gikk, og hva som er endret siden forrige. Ingenting her vises for andre enn administratorer.
-      </p>
-      <label className="datakilder__valg">
-        <input type="checkbox" checked={metadata} onChange={(e) => setMetadata(e.target.checked)} />
-        Vis også endringer i metadata
-      </label>
-      {feil && (
-        <p className="skjemafeil" role="alert">
-          {feil}
-        </p>
+    <Modallag apen={apen} tittel="Datakilder" ikon="reset" onLukk={onLukk}>
+      {vurderinger.length === 0 ? (
+        <Ventefelt tekst="Henter statusen …" />
+      ) : (
+        <div className="datakilder">
+          {vurderinger.map((v) => (
+            <Kilde
+              key={v.kilde}
+              vurdering={v}
+              henter={henter.has(v.kilde)}
+              kjent={!lesefeil}
+              kopiering={kopiering?.kilde === v.kilde ? kopiering.ok : null}
+              onHent={() => void hent(v.kilde)}
+              onKopier={() => void kopierPrompt(v)}
+            />
+          ))}
+        </div>
       )}
-      {!status && !feil && <Ventefelt tekst="Henter statusen …" />}
-      {vurderinger.map((v) => (
-        <Kilde
-          key={v.kilde}
-          vurdering={v}
-          metadata={metadata}
-          henter={henter}
-          kvittering={kvittering[v.kilde] ?? null}
-          onHent={() => void hentNa(v.kilde)}
-        />
-      ))}
     </Modallag>
   )
 }
 
 function Kilde({
   vurdering: v,
-  metadata,
   henter,
-  kvittering,
+  kjent,
+  kopiering,
   onHent,
+  onKopier,
 }: {
   vurdering: Kildevurdering
-  metadata: boolean
-  henter: Datakilde | null
-  kvittering: string | null
+  /** Administratoren har bedt om en henting som ikke er ferdig. */
+  henter: boolean
+  /** Statusen kunne leses; ellers er alt ukjent. */
+  kjent: boolean
+  /** Om prompten nettopp ble kopiert (`false`: kopieringen feilet), `null` ellers. */
+  kopiering: boolean | null
   onHent: () => void
+  onKopier: () => void
 }) {
-  const { versjonsnavn, visVersjon, endringslogg } = KILDEOPPSETT[v.kilde]
-  const tilstand = TILSTAND[v.tilstand]
-  const uavklarte = v.sisteVellykkede?.uavklarte ?? []
-  const merknader = v.sisteVellykkede?.merknader ?? []
-  const vurderes = uavklarte.length + merknader.length
+  const tilstand: Synlig = henter ? 'henter' : kjent ? (v.tilstand as Synlig) : 'ukjent'
+  const status = STATUS[tilstand]
+  const anbefaling = tilstand === 'feil' ? v.anbefaling : null
+  const tittel = `datakilde-${v.kilde}`
 
   return (
-    <section className="datakilde" aria-labelledby={`datakilde-${v.kilde}`}>
+    <section className="datakilde" data-tilstand={tilstand} aria-labelledby={tittel}>
       <header className="datakilde__hode">
-        <h3 id={`datakilde-${v.kilde}`} className="datakilde__navn">
+        <h3 id={tittel} className="datakilde__navn">
           {v.navn}
         </h3>
-        <Merke tone={tilstand.tone}>{tilstand.tekst}</Merke>
-        {v.tilstand !== 'stanset' && (
-          <Button
-            variant="kant"
-            icon={<Ikon navn="reset" />}
-            disabled={henter !== null}
-            aria-label={`Hent fra ${v.navn} nå`}
-            onClick={onHent}
+        <span role="status" className="datakilde__status">
+          <Merke
+            tone={status.tone}
+            ikon={tilstand === 'henter' ? <Venteindikator storrelse="tekst" forsinket /> : <span className="datakilde__prikk" aria-hidden="true" />}
           >
-            {henter === v.kilde ? 'Henter …' : 'Hent nå'}
+            {status.tekst}
+          </Merke>
+        </span>
+      </header>
+      <p className="datakilde__tid">
+        <span className="datakilde__etikett">Siste vellykkede henting</span>
+        <span>{!kjent ? 'Ukjent' : v.sistVellykketKl ? tidspunkt(v.sistVellykketKl) : 'Aldri'}</span>
+      </p>
+      {anbefaling && <p className="datakilde__anbefaling">{ANBEFALING[anbefaling]}</p>}
+      <div className="datakilde__handlinger">
+        {anbefaling === 'kodeagent' && (
+          <Button variant="primary" icon={<Ikon navn={kopiering ? 'bInnenfor' : 'copy'} />} aria-describedby={tittel} onClick={onKopier}>
+            {kopiering === null ? 'Kopier prompt til kodeagent' : kopiering ? 'Prompt kopiert' : 'Kopieringen feilet'}
           </Button>
         )}
-      </header>
-      <p className="datakilde__melding">{v.melding}</p>
-      <p className="skjemakvittering" role="status">
-        {kvittering}
-      </p>
-
-      <dl className="datakilde__fakta">
-        <div>
-          <dt>Siste vellykkede henting</dt>
-          <dd>{v.sistVellykketKl ? tidspunkt(v.sistVellykketKl) : '–'}</dd>
-        </div>
-        <div>
-          <dt>{versjonsnavn}</dt>
-          <dd>{v.versjon ? (visVersjon?.(v.versjon) ?? v.versjon) : '–'}</dd>
-        </div>
-      </dl>
-
-      {vurderes > 0 && (
-        <details className="datakilde__bolk">
-          <summary>Til vurdering ({vurderes})</summary>
-          {uavklarte.length > 0 && (
-            <p className="datakilder__tomt">
-              Ikke koblet sikkert til {v.navn}, så ingen data er hentet for dem: {uavklarte.join(', ')}.
-            </p>
-          )}
-          {merknader.length > 0 && (
-            <ul className="datakilde__merknader">
-              {merknader.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          )}
-        </details>
-      )}
-
-      {v.kjoringer.length > 0 && (
-        <details className="datakilde__bolk">
-          <summary>Siste kjøringer</summary>
-          <table className="datakilde__tabell">
-            <thead>
-              <tr>
-                <th scope="col">Startet</th>
-                <th scope="col">Status</th>
-                <th scope="col">Utløst av</th>
-                {endringslogg ? (
-                  <>
-                    <th scope="col">Kliniske</th>
-                    <th scope="col">Metadata</th>
-                  </>
-                ) : (
-                  <>
-                    <th scope="col">Nye</th>
-                    <th scope="col">Endrede</th>
-                    <th scope="col">Utgåtte</th>
-                  </>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {v.kjoringer.map((k) => (
-                <tr key={k.id}>
-                  <td>{tidspunkt(k.startet_kl)}</td>
-                  <td title={k.feil ?? undefined}>{STATUSNAVN[k.status]}</td>
-                  <td>{k.utlost_av === 'manuell' ? 'Administrator' : jobbnavn(v.intervall)}</td>
-                  {endringslogg ? (
-                    <>
-                      <td>{k.endringer.klinisk}</td>
-                      <td>{k.endringer.metadata}</td>
-                    </>
-                  ) : (
-                    <>
-                      <td>{k.rader?.nye ?? '–'}</td>
-                      <td>{k.rader?.endrede ?? '–'}</td>
-                      <td>{k.rader?.utgatte ?? '–'}</td>
-                    </>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
-
-      {endringslogg ? (
-        <Endringsliste endringer={v.endringer} metadata={metadata} />
-      ) : (
-        <p className="datakilder__tomt">
-          Endringene i {v.navn} logges ikke enkeltvis; kjøringene over viser hvor mange rader som ble nye, endret eller
-          utgått.
-        </p>
-      )}
+        <Button
+          variant={anbefaling === 'hent' ? 'primary' : 'kant'}
+          icon={<Ikon navn="reset" />}
+          disabled={tilstand === 'henter'}
+          aria-describedby={tittel}
+          onClick={onHent}
+        >
+          Hent på nytt
+        </Button>
+      </div>
     </section>
-  )
-}
-
-/** De loggede endringene fra en kilde, de kliniske først og metadataene når de slås på. */
-function Endringsliste({ endringer, metadata }: { endringer: Kildevurdering['endringer']; metadata: boolean }) {
-  const synlige = endringer.filter((e) => metadata || e.niva === 'klinisk' || e.art === 'grunnlag')
-  return (
-    <>
-      <h4 className="datakilde__undertittel">{metadata ? 'Endringer' : 'Kliniske endringer'}</h4>
-      {synlige.length === 0 ? (
-        <p className="datakilder__tomt">Ingen {metadata ? '' : 'kliniske '}endringer er logget.</p>
-      ) : (
-        <ul className="endringsliste">
-          {synlige.slice(0, MAKS_ENDRINGER).map((e) => {
-            const felt = feltendringer(e)
-            const spor = sporlinje(e)
-            return (
-              <li key={e.id} className={`endringsrad endringsrad--${e.niva}`}>
-                <span className="endringsrad__hode">
-                  <span className="endringsrad__tittel">{endringstittel(e)}</span>
-                  {e.art !== 'grunnlag' && <Merke tone={e.niva === 'klinisk' ? 'aksent' : 'noytral'}>{e.niva === 'klinisk' ? 'Klinisk' : 'Metadata'}</Merke>}
-                  <span className="endringsrad__tid">{tidspunkt(e.registrert_kl)}</span>
-                </span>
-                <span className="endringsrad__etikett">{e.etikett}</span>
-                {e.felt.length > 0 && <span className="endringsrad__felt">Felt: {e.felt.map(feltnavn).join(', ')}</span>}
-                {spor && <span className="endringsrad__spor">{spor}</span>}
-                {felt.length > 0 && (
-                  <details className="endringsrad__detaljer">
-                    <summary>Før og etter</summary>
-                    <dl>
-                      {felt.map((f) => (
-                        <div key={f.felt}>
-                          <dt>{f.felt}</dt>
-                          <dd>
-                            <span className="endringsrad__foer">
-                              <span className="endringsrad__verdinavn">Før</span> {f.foer}
-                            </span>
-                            <span className="endringsrad__etter">
-                              <span className="endringsrad__verdinavn">Etter</span> {f.etter}
-                            </span>
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </details>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {synlige.length > MAKS_ENDRINGER && (
-        <p className="datakilder__tomt">Viser de {MAKS_ENDRINGER} nyeste av {synlige.length}.</p>
-      )}
-    </>
   )
 }

@@ -2,7 +2,7 @@
  * Serverendepunktet `/api/cypinfo`, som synkroniserer CYPinfo-katalogen
  * (`docs/cypinfo-integrasjon.md`). Jobben i GitHub Actions kaller det hver uke
  * med `POST` og et OIDC-token for arbeidsflyten; en systemarkitekt kan be om
- * det samme med sin egen innlogging («Hent nå» i «Datakilder»).
+ * det samme med sin egen innlogging («Hent på nytt» i «Datakilder»).
  *
  * Endepunktet er én Vercel-funksjon for alt OUSFAR gjør mot CYPinfo, så
  * antallet funksjoner holdes nede: oppslaget i etappe C kommer i samme

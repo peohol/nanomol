@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 /**
- * Driftstatusen for datakildene slik administratorene ser den: kildene med
- * tilstanden, de kliniske endringene først, metadata på forespørsel, og
- * «Hent nå». CPIC og ClinPGx er tatt ut (#554) og vises ikke. Databasen er
- * erstattet med en falsk leser.
+ * «Datakilder» slik systemarkitektene ser det: ett kort per kilde med navnet,
+ * statusen, siste vellykkede henting og «Hent på nytt», og ved feil én
+ * anbefalt handling, med «Kopier prompt til kodeagent» når en kodeagent
+ * anbefales. Ingenting annet vises. CPIC og ClinPGx er tatt ut (#554).
+ * Databasen er erstattet med en falsk leser.
  */
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Datakilder } from '../components/konto/Datakilder'
-import type { Datakildeleser, Datakildestatus } from '../datakilder/status'
+import type { Datakildeleser, Datakildestatus, Hentingssvar, Kjoring } from '../datakilder/status'
+import { tidspunkt } from '../faginnhold/historikk'
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -21,126 +23,225 @@ beforeAll(() => {
   }
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
-const nylig = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+const timerSiden = (timer: number) => new Date(Date.now() - timer * 60 * 60 * 1000).toISOString()
 
-const STATUS: Datakildestatus = {
-  kjoringer: [
-    {
-      kilde: 'cypinfo', id: 4, status: 'fullfort', utlost_av: 'cron', startet_kl: nylig, avsluttet_kl: nylig,
-      versjon: '2', feil: null, endringer: { klinisk: 1, metadata: 1, grunnlag: 0 },
-    },
-  ],
-  endringer: [
-    {
-      id: 3, kilde: 'cypinfo', synk_id: 4, type: 'anbefaling', objekt_id: 'a1', kontekst: null, art: 'endret',
-      niva: 'klinisk', etikett: 'sertralin · CYP2C19 Redusert enzymaktivitet', felt: ['avsnitt'],
-      foer: { avsnitt: 'Gammel anbefaling' }, etter: { avsnitt: 'Ny anbefaling' }, spor: {}, registrert_kl: nylig,
-    },
-    {
-      id: 2, kilde: 'cypinfo', synk_id: 4, type: 'legemiddel', objekt_id: 'l1', kontekst: null, art: 'endret',
-      niva: 'metadata', etikett: 'sertralin', felt: ['varenavn'],
-      foer: { varenavn: 'A' }, etter: { varenavn: 'B' }, spor: {}, registrert_kl: nylig,
-    },
-  ],
-}
-
-function falskLeser(): Datakildeleser & { hentNa: ReturnType<typeof vi.fn> } {
+function kjoring(kilde: Kjoring['kilde'], id: number, status: Kjoring['status'], startet: string, ekstra: Partial<Kjoring> = {}): Kjoring {
   return {
-    status: vi.fn(async () => STATUS),
-    hentNa: vi.fn(async () => ({ status: 'uendret' })),
+    kilde, id, status, utlost_av: 'cron', startet_kl: startet, avsluttet_kl: startet, versjon: '2', feil: null,
+    endringer: { klinisk: 1, metadata: 1, grunnlag: 0 },
+    ...ekstra,
   }
 }
 
-describe('datakildene', () => {
-  it('viser hver kilde med tilstanden, og de kliniske endringene uten metadataene', async () => {
-    render(<Datakilder apen onLukk={() => {}} leser={falskLeser()} />)
-    const cypinfo = await screen.findByRole('region', { name: 'CYPinfo' })
-    expect(within(cypinfo).getByText('I orden', { selector: '.merke' })).toBeTruthy()
-    expect(within(cypinfo).getByText('Siste henting fant 1 klinisk endring.')).toBeTruthy()
-    expect(within(cypinfo).getByText('sertralin · CYP2C19 Redusert enzymaktivitet')).toBeTruthy()
-    expect(within(cypinfo).queryByText('B')).toBeNull()
-    expect(within(cypinfo).getByText('Ny anbefaling')).toBeTruthy()
+/** Alle fire i orden; `ekstra` kommer i tillegg, nyere enn de andre. */
+function statusMed(...ekstra: Kjoring[]): Datakildestatus {
+  return {
+    kjoringer: [
+      kjoring('fest', 1, 'fullfort', timerSiden(5), { versjon: '2026-09-08T03:09:06', rader: { nye: 3, endrede: 12, utgatte: 1 } }),
+      kjoring('pubchem', 1, 'fullfort', timerSiden(5), { uavklarte: ['desmetylklomipramin'], merknader: ['En merknad'] }),
+      kjoring('farmakologiportalen', 1, 'fullfort', timerSiden(5)),
+      kjoring('cypinfo', 1, 'fullfort', timerSiden(5)),
+      ...ekstra,
+    ],
+    endringer: [
+      {
+        id: 3, kilde: 'cypinfo', synk_id: 1, type: 'anbefaling', objekt_id: 'a1', kontekst: null, art: 'endret',
+        niva: 'klinisk', etikett: 'sertralin · CYP2C19 Redusert enzymaktivitet', felt: ['avsnitt'],
+        foer: { avsnitt: 'Gammel anbefaling' }, etter: { avsnitt: 'Ny anbefaling' }, spor: {}, registrert_kl: timerSiden(5),
+      },
+    ],
+  }
+}
 
-    // CPIC og ClinPGx er tatt ut (#554): ingen av dem står i panelet, heller ikke som stanset.
-    const lag = screen.getByRole('dialog', { name: 'Datakilder' })
-    expect(screen.queryByRole('region', { name: 'ClinPGx' })).toBeNull()
-    expect(screen.queryByRole('region', { name: 'CPIC' })).toBeNull()
-    expect(within(lag).queryByText('Stanset', { selector: '.merke' })).toBeNull()
-    expect(lag.textContent).not.toMatch(/ClinPGx|CPIC|Release/)
+type Falsk = Datakildeleser & { status: ReturnType<typeof vi.fn>; hentNa: ReturnType<typeof vi.fn> }
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Vis også endringer i metadata' }))
-    expect(within(cypinfo).getByText('B')).toBeTruthy()
-  })
+function falskLeser(...statuser: Datakildestatus[]): Falsk {
+  let nr = 0
+  return {
+    status: vi.fn(async () => statuser[Math.min(nr++, statuser.length - 1)]!),
+    hentNa: vi.fn(async (): Promise<Hentingssvar> => ({ status: 'uendret' })),
+  }
+}
 
-  it('henter fra kilden når administratoren ber om det, og leser statusen på nytt', async () => {
-    const leser = falskLeser()
-    render(<Datakilder apen onLukk={() => {}} leser={leser} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Hent fra CYPinfo nå' }))
-    expect(leser.hentNa).toHaveBeenCalledWith('cypinfo')
-    await waitFor(() => expect(screen.getByText('Hentingen er ferdig (Uendret).')).toBeTruthy())
-    expect(leser.status).toHaveBeenCalledTimes(2)
-  })
-})
+const kort = (navn: string) => screen.findByRole('region', { name: navn })
+const statusIKort = (region: HTMLElement) => within(region).getByRole('status').textContent
 
-describe('FEST sammen med de andre kildene', () => {
-  const fest = (id: number, status: 'fullfort' | 'feilet', ekstra: Partial<Datakildestatus['kjoringer'][number]> = {}) => ({
-    kilde: 'fest' as const, id, status, utlost_av: 'cron' as const, startet_kl: nylig, avsluttet_kl: nylig,
-    versjon: null, feil: null, endringer: { klinisk: 0, metadata: 0, grunnlag: 0 }, rader: null,
-    ...ekstra,
-  })
-  const leserMed = (kjoringer: Datakildestatus['kjoringer']): Datakildeleser & { hentNa: ReturnType<typeof vi.fn> } => ({
-    status: vi.fn(async () => ({ ...STATUS, kjoringer: [...kjoringer, ...STATUS.kjoringer] })),
-    hentNa: vi.fn(async () => ({ status: 'uendret' })),
-  })
-
-  it('viser FEST først, med uttrekket, radene og den nattlige jobben, uten endringslogg', async () => {
-    const leser = leserMed([fest(9, 'fullfort', { versjon: '2026-09-08T03:09:06', rader: { nye: 3, endrede: 12, utgatte: 1 } })])
-    render(<Datakilder apen onLukk={() => {}} leser={leser} />)
-    const region = await screen.findByRole('region', { name: 'FEST' })
+describe('kortene', () => {
+  it('viser bare navnet, statusen, siste vellykkede henting og «Hent på nytt» når alt er i orden', async () => {
+    const status = statusMed()
+    render(<Datakilder apen onLukk={() => {}} leser={falskLeser(status)} />)
+    const fest = await kort('FEST')
     expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-labelledby'))).toEqual([
       'datakilde-fest',
       'datakilde-pubchem',
       'datakilde-farmakologiportalen',
       'datakilde-cypinfo',
     ])
-    expect(within(region).getByText('I orden', { selector: '.merke' })).toBeTruthy()
-    expect(within(region).getByText('Siste henting byttet inn et nytt uttrekk (rader nye: 3, endrede: 12, utgåtte: 1).')).toBeTruthy()
-    expect(within(region).getByText('Uttrekk fra DMP')).toBeTruthy()
-    expect(within(region).getByText('08.09.2026')).toBeTruthy()
-    expect(within(region).getByText('Nattlig jobb')).toBeTruthy()
-    expect(within(region).getByRole('columnheader', { name: 'Utgåtte' })).toBeTruthy()
-    expect(within(region).queryByText('Kliniske endringer')).toBeNull()
-    expect(within(region).getByText(/logges ikke enkeltvis/)).toBeTruthy()
+    expect(statusIKort(fest)).toBe('I orden')
+    expect(fest.textContent).toBe(`FESTI ordenSiste vellykkede henting${tidspunkt(status.kjoringer[0]!.startet_kl)}Hent på nytt`)
+    expect(within(fest).getAllByRole('button').map((b) => b.textContent)).toEqual(['Hent på nytt'])
 
-    // De andre kildene vises som før.
-    const cypinfo = screen.getByRole('region', { name: 'CYPinfo' })
-    expect(within(cypinfo).getByText('Kliniske endringer')).toBeTruthy()
-    expect(within(cypinfo).getByText('Ukentlig jobb')).toBeTruthy()
-    expect(within(cypinfo).getByRole('columnheader', { name: 'Kliniske' })).toBeTruthy()
-
-    await userEvent.click(within(region).getByRole('button', { name: 'Hent fra FEST nå' }))
-    expect(leser.hentNa).toHaveBeenCalledWith('fest')
+    // Ingen endringer, kjøringer, versjoner, merknader, valg eller forklaringer.
+    const lag = screen.getByRole('dialog', { name: 'Datakilder' })
+    expect(lag.textContent).not.toMatch(/sertralin|Uttrekk fra DMP|Parserversjon|Til vurdering|desmetylklomipramin|merknad|Nattlig|Kliniske|metadata|ClinPGx|CPIC/i)
+    expect(within(lag).queryByRole('checkbox')).toBeNull()
+    expect(within(lag).queryByRole('table')).toBeNull()
+    expect(lag.querySelector('details')).toBeNull()
+    expect(lag.querySelector('[title]')).toBeNull()
   })
 
-  it('sier konkret hva som stoppet en FEST-henting, og at de gyldige dataene fortsatt brukes', async () => {
-    const feil = 'Strukturkontrollen stoppet FEST-uttrekket, trolig fordi DMP har endret formen på filen: bare 0 % av de 8962 merkevarene har varenavn (krever minst 90 %). Ingenting er byttet inn.'
+  it('sier «Aldri» uten vellykket henting, «Ukjent» uten kjøringer, og «Henter …» mens den planlagte jobben går', async () => {
+    const status: Datakildestatus = {
+      kjoringer: [
+        kjoring('fest', 1, 'feilet', timerSiden(2), { feil: 'FEST svarte 503 Service Unavailable' }),
+        kjoring('cypinfo', 1, 'pagar', new Date().toISOString(), { avsluttet_kl: null }),
+      ],
+      endringer: [],
+    }
+    render(<Datakilder apen onLukk={() => {}} leser={falskLeser(status)} />)
+    const fest = await kort('FEST')
+    expect(statusIKort(fest)).toBe('Feil')
+    expect(within(fest).getByText('Aldri')).toBeTruthy()
+    const pubchem = screen.getByRole('region', { name: 'PubChem' })
+    expect(statusIKort(pubchem)).toBe('Ukjent')
+    expect(within(pubchem).getByText('Aldri')).toBeTruthy()
+    const cypinfo = screen.getByRole('region', { name: 'CYPinfo' })
+    expect(statusIKort(cypinfo)).toBe('Henter …')
+    expect(within(cypinfo).getByRole('button', { name: 'Hent på nytt' })).toHaveProperty('disabled', true)
+    expect(within(fest).getByRole('button', { name: 'Hent på nytt' })).toHaveProperty('disabled', false)
+  })
+
+  it('sier «Ukjent» om alle kildene når statusen ikke kan leses', async () => {
+    const leser: Datakildeleser = { status: vi.fn(async () => Promise.reject(new Error('nede'))), hentNa: vi.fn() }
+    render(<Datakilder apen onLukk={() => {}} leser={leser} />)
+    const fest = await kort('FEST')
+    expect(statusIKort(fest)).toBe('Ukjent')
+    expect(within(fest).getAllByText('Ukjent')).toHaveLength(2)
+    expect(within(fest).queryByText(/Prøv|kodeagent/)).toBeNull()
+  })
+})
+
+describe('anbefalingen ved feil', () => {
+  it('anbefaler en ny henting ved en forbigående feil, med «Hent på nytt» som hovedknapp og uten prompt', async () => {
     render(
-      <Datakilder
-        apen
-        onLukk={() => {}}
-        leser={leserMed([fest(10, 'feilet', { feil, utlost_av: 'manuell' }), fest(9, 'fullfort', { versjon: '2026-09-08T03:09:06' })])}
-      />,
+      <Datakilder apen onLukk={() => {}} leser={falskLeser(statusMed(kjoring('cypinfo', 2, 'feilet', timerSiden(1), { feil: 'CYPinfo svarte 503 for /legemidler.' })))} />,
     )
-    const region = await screen.findByRole('region', { name: 'FEST' })
-    expect(within(region).getByText('Feilet', { selector: '.merke' })).toBeTruthy()
-    expect(
-      within(region).getByText(
-        `Siste henting feilet: ${feil.replace(/\.$/, '')}. Nanomol bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.`,
-      ),
-    ).toBeTruthy()
-    expect(within(region).getByText('Administrator')).toBeTruthy()
-    expect(within(region).getByText('08.09.2026')).toBeTruthy()
+    const cypinfo = await kort('CYPinfo')
+    expect(statusIKort(cypinfo)).toBe('Feil')
+    expect(within(cypinfo).getByText('Prøv å hente på nytt.')).toBeTruthy()
+    expect(within(cypinfo).getByRole('button', { name: 'Hent på nytt' }).className).toContain('knapp--primary')
+    expect(within(cypinfo).queryByRole('button', { name: /Kopier prompt/ })).toBeNull()
+    // Feilteksten står ikke i kortet.
+    expect(cypinfo.textContent).not.toContain('503')
+  })
+
+  it('anbefaler en kodeagent og kopierer prompten direkte, med en diskret kvittering', async () => {
+    const feil = 'Strukturkontrollen stoppet FEST-uttrekket: bare 0 % av merkevarene har varenavn. apikey=hemmelig123'
+    const skriv = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: skriv }, configurable: true })
+    render(<Datakilder apen onLukk={() => {}} leser={falskLeser(statusMed(kjoring('fest', 2, 'feilet', timerSiden(1), { feil })))} />)
+    const fest = await kort('FEST')
+    expect(within(fest).getByText('Be en kodeagent om å rette feilen.')).toBeTruthy()
+    expect(within(fest).getByRole('button', { name: 'Hent på nytt' }).className).toContain('knapp--kant')
+    expect(fest.textContent).not.toContain('Strukturkontrollen')
+
+    await userEvent.click(within(fest).getByRole('button', { name: 'Kopier prompt til kodeagent' }))
+    expect(skriv).toHaveBeenCalledTimes(1)
+    const prompt = (skriv.mock.calls[0] as unknown as [string])[0]
+    expect(prompt).toContain('peohol/nanomol')
+    expect(prompt).toContain('Datakilden FEST')
+    expect(prompt).toContain('Strukturkontrollen stoppet FEST-uttrekket')
+    expect(prompt).not.toContain('hemmelig123')
+    expect(within(fest).getByRole('button', { name: 'Prompt kopiert' })).toBeTruthy()
+  })
+
+  it('kvitteringen forsvinner av seg selv', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => {}) }, configurable: true })
+    render(<Datakilder apen onLukk={() => {}} leser={falskLeser(statusMed(kjoring('pubchem', 2, 'feilet', timerSiden(1), { feil: 'Ny form' })))} />)
+    const pubchem = await kort('PubChem')
+    await userEvent.click(within(pubchem).getByRole('button', { name: 'Kopier prompt til kodeagent' }))
+    expect(within(pubchem).getByRole('button', { name: 'Prompt kopiert' })).toBeTruthy()
+    await act(async () => {
+      vi.advanceTimersByTime(3000)
+    })
+    expect(within(pubchem).getByRole('button', { name: 'Kopier prompt til kodeagent' })).toBeTruthy()
+  })
+})
+
+describe('manuell henting', () => {
+  it('sperrer knappen og viser «Henter …» mens hentingen pågår, og oppdaterer kortet når den lyktes', async () => {
+    const for_ = statusMed(kjoring('cypinfo', 2, 'feilet', timerSiden(1), { feil: 'CYPinfo svarte 503' }))
+    const ny = new Date().toISOString()
+    const etter = statusMed(kjoring('cypinfo', 2, 'feilet', timerSiden(1), { feil: 'CYPinfo svarte 503' }), kjoring('cypinfo', 3, 'fullfort', ny, { utlost_av: 'manuell' }))
+    const leser = falskLeser(for_, etter)
+    let ferdig: (svar: Hentingssvar) => void = () => {}
+    leser.hentNa.mockImplementation(() => new Promise<Hentingssvar>((r) => (ferdig = r)))
+    render(<Datakilder apen onLukk={() => {}} leser={leser} />)
+    const cypinfo = await kort('CYPinfo')
+    const forrigeTid = tidspunkt(for_.kjoringer[3]!.startet_kl)
+    expect(within(cypinfo).getByText(forrigeTid)).toBeTruthy()
+
+    await userEvent.click(within(cypinfo).getByRole('button', { name: 'Hent på nytt' }))
+    expect(leser.hentNa).toHaveBeenCalledWith('cypinfo')
+    expect(statusIKort(cypinfo)).toBe('Henter …')
+    expect(within(cypinfo).getByRole('button', { name: 'Hent på nytt' })).toHaveProperty('disabled', true)
+    expect(within(cypinfo).queryByText('Prøv å hente på nytt.')).toBeNull()
+    // Bare den aktuelle kilden er sperret.
+    expect(within(screen.getByRole('region', { name: 'FEST' })).getByRole('button', { name: 'Hent på nytt' })).toHaveProperty('disabled', false)
+
+    await act(async () => ferdig({ status: 'fullfort' }))
+    await waitFor(() => expect(statusIKort(cypinfo)).toBe('I orden'))
+    expect(within(cypinfo).getByText(tidspunkt(ny))).toBeTruthy()
+    expect(within(cypinfo).getByRole('button', { name: 'Hent på nytt' })).toHaveProperty('disabled', false)
+    expect(leser.status).toHaveBeenCalledTimes(2)
+  })
+
+  it('viser feilen og anbefalingen etter en mislykket henting, uten å flytte siste vellykkede henting', async () => {
+    const for_ = statusMed()
+    const etter = statusMed(kjoring('pubchem', 2, 'feilet', new Date().toISOString(), { feil: 'PubChem ga ikke en egenskapstabell.', utlost_av: 'manuell' }))
+    const leser = falskLeser(for_, etter)
+    leser.hentNa.mockResolvedValue({ status: 'feilet', feil: 'PubChem ga ikke en egenskapstabell.' })
+    render(<Datakilder apen onLukk={() => {}} leser={leser} />)
+    const pubchem = await kort('PubChem')
+    const vellykket = tidspunkt(for_.kjoringer[1]!.startet_kl)
+    await userEvent.click(within(pubchem).getByRole('button', { name: 'Hent på nytt' }))
+    await waitFor(() => expect(statusIKort(pubchem)).toBe('Feil'))
+    expect(within(pubchem).getByText(vellykket)).toBeTruthy()
+    expect(within(pubchem).getByText('Be en kodeagent om å rette feilen.')).toBeTruthy()
+  })
+
+  it('viser en henting serveren avviste før den ble logget, som en feil', async () => {
+    const leser = falskLeser(statusMed())
+    leser.hentNa.mockRejectedValue(new Error('Serveren svarte 502.'))
+    render(<Datakilder apen onLukk={() => {}} leser={leser} />)
+    const fest = await kort('FEST')
+    await userEvent.click(within(fest).getByRole('button', { name: 'Hent på nytt' }))
+    await waitFor(() => expect(statusIKort(fest)).toBe('Feil'))
+    expect(within(fest).getByText('Prøv å hente på nytt.')).toBeTruthy()
+  })
+
+  it('leser statusen på nytt mens en planlagt henting pågår, til den er ferdig', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const pagar = statusMed(kjoring('farmakologiportalen', 2, 'pagar', new Date().toISOString(), { avsluttet_kl: null }))
+    const ferdig = statusMed(kjoring('farmakologiportalen', 2, 'fullfort', new Date().toISOString()))
+    const leser = falskLeser(pagar, ferdig)
+    render(<Datakilder apen onLukk={() => {}} leser={leser} />)
+    const fp = await kort('Farmakologiportalen')
+    expect(statusIKort(fp)).toBe('Henter …')
+    await act(async () => {
+      vi.advanceTimersByTime(16_000)
+    })
+    await waitFor(() => expect(statusIKort(fp)).toBe('I orden'))
+    expect(leser.status).toHaveBeenCalledTimes(2)
+    await act(async () => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(leser.status).toHaveBeenCalledTimes(2)
   })
 })
