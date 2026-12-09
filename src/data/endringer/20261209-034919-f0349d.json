@@ -1,0 +1,16 @@
+{
+  "id": "20261209-034919-f0349d",
+  "semver": "patch",
+  "opprettet": "2026-12-09T03:49:19Z",
+  "sammendrag": "Varslene om diskusjoner sier hvor diskusjonen er",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "vinduer"
+  ],
+  "punkter": [
+    "Varselet på mobilen eller PC-en om en ny kommentar sier nå også hvor diskusjonen står, og om det er din egen, som «Bo har kommentert diskusjonen din om fagsiden til citalopram.» eller «Bo har kommentert en diskusjon du følger i gruppen Lithiumgruppen.». Selve kommentaren og overskriften på diskusjonen vises fortsatt aldri."
+  ]
+}
