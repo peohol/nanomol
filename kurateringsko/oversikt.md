@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T07:14:28.843Z. Stoffene sist lest fra databasen 2026-12-09T06:54:08.392Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T09:07:01.869Z. Stoffene sist lest fra databasen 2026-12-09T06:54:08.392Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 73 · Reservert: 1 · Publisert: 43 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T10:14:28.843Z: Blindsøket ferdig, blindprotokollen skrives
+- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T12:07:01.869Z: Blindfasen avsluttet, kortene skrives
 
 ## Til gjennomgang
 
@@ -92,5 +92,5 @@ Ingen kurateringer venter.
 | 70 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
 | 71 | kvetiapin | de_novo | 78.2 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
 | 72 | ketamin | de_novo | 69.1 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
-| 73 | thc | de_novo | 66.2 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
+| 73 | thc | de_novo | 66.4 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 

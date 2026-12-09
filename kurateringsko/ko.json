@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T07:14:28.843Z",
+  "oppdatert_kl": "2026-12-09T09:07:01.869Z",
   "malt_kl": "2026-12-09T06:54:08.392Z",
   "teller": 132,
   "stoffer": {
@@ -6621,9 +6621,9 @@
         "okt": "kurateringsko/okt/20261209-063000",
         "modus": "de_novo",
         "reservert_kl": "2026-12-09T06:35:47.177Z",
-        "fornyet_kl": "2026-12-09T07:14:28.843Z",
-        "frist_kl": "2026-12-09T10:14:28.843Z",
-        "fase": "Blindsøket ferdig, blindprotokollen skrives",
+        "fornyet_kl": "2026-12-09T09:07:01.869Z",
+        "frist_kl": "2026-12-09T12:07:01.869Z",
+        "fase": "Blindfasen avsluttet, kortene skrives",
         "jobbgren": "kuratorjobb/metamfetamin-0132",
         "kurateringsgren": "kuratering/metamfetamin-0132",
         "pr": null,
@@ -6689,6 +6689,13 @@
           "oppgave": "metamfetamin-0132",
           "okt": "kurateringsko/okt/20261209-063000",
           "melding": "Blindsøket ferdig, blindprotokollen skrives"
+        },
+        {
+          "kl": "2026-12-09T09:07:01.869Z",
+          "hendelse": "fornyet",
+          "oppgave": "metamfetamin-0132",
+          "okt": "kurateringsko/okt/20261209-063000",
+          "melding": "Blindfasen avsluttet, kortene skrives"
         }
       ],
       "appgren": null
@@ -8516,7 +8523,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 66.2,
+        "poeng": 66.4,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-10."
@@ -10867,6 +10874,7 @@
     },
     "kurateringsko/okt/20261209-063000": {
       "ider": [
+        "forny-4",
         "forny-3",
         "forny-2",
         "forny-1",
@@ -10875,24 +10883,24 @@
         "tilbakestill-1"
       ],
       "siste": {
-        "id": "forny-3",
-        "sha256": "7b25a38e83b8120ff1c1033ec6c996ba8ea49a9713a668aa309a46f325468ee5",
+        "id": "forny-4",
+        "sha256": "7253d9c7550861c48a4b133d66a7ced2a4b1ce8a68ff24aefae3d3142179f64b",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-3",
-          "foresporsel_sha256": "7b25a38e83b8120ff1c1033ec6c996ba8ea49a9713a668aa309a46f325468ee5",
+          "foresporsel_id": "forny-4",
+          "foresporsel_sha256": "7253d9c7550861c48a4b133d66a7ced2a4b1ce8a68ff24aefae3d3142179f64b",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av metamfetamin varer til 2026-12-09T10:14:28.843Z.",
-          "behandlet_kl": "2026-12-09T07:14:28.843Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48250266472",
+          "melding": "Reservasjonen av metamfetamin varer til 2026-12-09T12:07:01.869Z.",
+          "behandlet_kl": "2026-12-09T09:07:01.869Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48267370367",
           "oppgave": {
             "oppgave": "metamfetamin-0132",
             "stoff": "metamfetamin",
             "navn": "Metamfetamin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-09T10:14:28.843Z",
+            "frist_kl": "2026-12-09T12:07:01.869Z",
             "jobbgren": "kuratorjobb/metamfetamin-0132",
             "kurateringsgren": "kuratering/metamfetamin-0132",
             "pr": null,
@@ -10916,7 +10924,7 @@
         }
       },
       "besvart_commit": "93361d010326f569eca4fbc94499d7973b6ec3ec",
-      "sist_brukt_kl": "2026-12-09T07:14:28.843Z"
+      "sist_brukt_kl": "2026-12-09T09:07:01.869Z"
     }
   }
 }
