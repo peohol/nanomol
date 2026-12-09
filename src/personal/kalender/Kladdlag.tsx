@@ -72,6 +72,7 @@ import {
   nyttSteg,
   tikk,
   useKalender,
+  type Commitvalg,
   type Kalenderdata,
   type Overgang,
   type Varsel,
@@ -471,7 +472,7 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
   )
 
   const commit = useCallback(
-    (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel): Promise<boolean> => {
+    (label: string, next: PlannerState, base?: PlannerState, varsel?: Varsel, _kladd?: readonly Kladdcelle[], valg?: Commitvalg): Promise<boolean> => {
       if (kjor.current) throw new DomainError(VENT)
       if (!svarRef.current) throw new DomainError(IKKE_HENTET)
       const { operativ: op, kladd: k, visning: v, gjeldende: g, ekte: e } = ref.current
@@ -497,7 +498,8 @@ function Planleggerlag({ ekte, children }: { ekte: Kalenderdata; children: React
         // Operativ: kladdcellene endringen tar ut, sendes med revisjonene i samme kall (og settes inn igjen når den angres).
         const etter = kladdceller(f.kladd)
         const ut = [...kladdceller(u.kladd)].flatMap(([n, c]) => (!etter.has(n) && c.date >= e.today ? [c] : []))
-        const p = e.commit(label, f.op, u.operativ, varsel, ut)
+        // `valg` følger med: «Fjern unntak» knytter cellen til fraværsperioden igjen (#843).
+        const p = e.commit(label, f.op, u.operativ, varsel, ut, valg)
         settHistorie((h) => (h.future.length ? { ...h, future: [] } : h))
         return p
       }

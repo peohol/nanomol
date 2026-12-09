@@ -62,7 +62,9 @@ const perioder = (navn: string): string =>
 
 async function tilVisning(side: Side, tast: string, dag: string) {
   await tilKalenderen(side, `#/kalender/dag/${dag}`)
-  if (tast !== 'd') await side.keyboard.press(tast)
+  // «å» sendes ikke som hurtigtast av Playwright; året velges i visningsvelgeren.
+  if (tast === 'å') await side.getByText('År', { exact: true }).first().click()
+  else if (tast !== 'd') await side.keyboard.press(tast)
   await vent(400)
 }
 async function apneBoble(side: Side, navn: string, dag: string) {
@@ -86,7 +88,7 @@ const gpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
 
 const miljo = await apneTestmiljo()
 try {
-  const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 900 } })
+  const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 1400 } })
   gjeldende = admin
   const konsoll: string[] = []
   admin.on('pageerror', (e: Error) => konsoll.push(e.message))
@@ -143,6 +145,7 @@ try {
     const merke = (await celle(admin, NAVN.alma, MAN).locator('.pille__merke').innerText()).replace(/\s+/g, ' ')
     krev(/Borte/.test(merke) && /Inntil videre/.test(merke), `pillen: ${merke}`)
     krev((await admin.locator(`tr:has(button[data-mal-person="${id(NAVN.alma)}"]) .pille__merke`).count()) === 1, 'flere piller for Alma')
+    await skille.scrollIntoViewIfNeeded()
     await bilde(admin, 'p2-uka-piller-borte-hele-uken')
     return merke
   })
@@ -168,6 +171,9 @@ try {
     await bilde(admin, 'p3-unntak')
     await fjern.click()
     await innen(10_000, 'Borte onsdag igjen', async () => statusI(NAVN.alma, ONS) === 'borte')
+    // Dagen er knyttet til perioden igjen, uten unntak.
+    const iSerien = () => lokalSql(s, `select (serie is not null) || '|' || (select count(*) from personal.statusserieunntak u where u.serie_id = o.serie or u.dato = '${ONS}') from personal.oppforinger o where medarbeider_id = '${id(NAVN.alma)}' and dato = '${ONS}'`)
+    await innen(10_000, `onsdag i perioden (${iSerien()})`, async () => iSerien() === 'true|0')
     await lukkBoble(admin)
     return tekst
   })
@@ -183,7 +189,8 @@ try {
   })
 
   await gpunkt('P5 omgjøringen over helgen, og «Hver dag» som blir en periode med beskjed', async () => {
-    const neste = addDays(MAN, 7)
+    // Samme uke som Jonas' ferie slutter, så måneden har to med Ferie den mandagen (P7).
+    const neste = MAN
     const dager = [0, 1, 2, 3, 4, 7].map((i) => addDays(neste, i))
     await tilVisning(admin, 'u', neste)
     for (const d of dager.slice(0, 5)) {
@@ -201,6 +208,7 @@ try {
     krev(perioder(NAVN.tobias) === `${neste}..${dager[5]}|ferie`, `perioden: ${perioder(NAVN.tobias)} (${n})`)
     krev(statusI(NAVN.tobias, addDays(neste, 5)) === 'ferie', 'lørdagen er ikke med i perioden')
     await tilVisning(admin, 'u', neste)
+    await celle(admin, NAVN.tobias, neste).scrollIntoViewIfNeeded()
     await bilde(admin, 'p5-omgjort-over-helgen')
 
     const ida = addDays(MAN, 21)
@@ -223,8 +231,10 @@ try {
     krev(/t\.o\.m\./.test(rad), `dagen: ${rad}`)
     await bilde(admin, 'p6-dagen')
     await admin.goto(`${miljo.url}/#/`)
-    await innen(20_000, 'forsiden med Ferie', async () => /Ferie t\.o\.m\./.test(await admin.locator('main').innerText()))
-    const tekst = (await admin.locator('main').innerText()).match(/Ferie t\.o\.m\.[^\n]*/)?.[0]
+    const forside = async () => ((await admin.locator('body').innerText()) as string).replace(/\s+/g, ' ')
+    await innen(20_000, 'forsiden med Ferie', async () => /Ferie t\.o\.m\. /.test(await forside()))
+    const tekst = (await forside()).match(/Ferie t\.o\.m\. [^A-ZÆØÅ]*/)?.[0]
+    krev(/neste uke|i morgen|mandag|tirsdag|onsdag|torsdag|fredag|lørdag|søndag/.test(tekst ?? ''), `forsiden er ikke relativ: ${tekst}`)
     await bilde(admin, 'p6-forsiden')
     return `dagen: ${rad.replace(/\s+/g, ' ')}; forsiden: ${tekst}`
   })
@@ -236,11 +246,16 @@ try {
     const grupper: string[] = await dag.locator('.maned__gruppenavn').allInnerTexts()
     krev(grupper.includes('Fraværende'), `gruppene: ${grupper.join(', ')}`)
     await bilde(admin, 'p7-maneden')
-    const borte = dag.locator('.mklynge[data-hint^="Ønske om fri"]').first()
-    await borte.click()
-    await innen(5_000, 'navnene', () => admin.locator('.mklynge__boble').isVisible().catch(() => false))
+    const ferie = dag.locator('.mklynge[data-hint^="Ferie"]').first()
+    krev((await ferie.locator('.mklynge__antall').innerText()) === '2', 'Ferie står ikke med 2')
+    await ferie.click()
+    const navn = admin.locator('.mklynge__boble')
+    await innen(5_000, 'navnene', () => navn.isVisible())
     await bilde(admin, 'p7-maneden-navn')
-    await admin.keyboard.press('Escape')
+    await navn.getByRole('button', { name: /Tobias/ }).click()
+    await innen(5_000, 'statusboblen for Tobias', () => boble(admin).getByRole('group', { name: 'Periode' }).isVisible())
+    await bilde(admin, 'p7-maneden-boble')
+    await lukkBoble(admin)
     return grupper.join(', ')
   })
 
