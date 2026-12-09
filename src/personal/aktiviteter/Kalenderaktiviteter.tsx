@@ -39,11 +39,12 @@ import type { Personalgrunnlag } from '../grunnlag'
 import { tidssoneFor } from '../kalender/data'
 import { KIkon, Knapp } from '../kalender/deler'
 import { useDagensDato } from '../kalender/klokke'
-import { useAktivitetsangring } from './angring'
-import { AKTIVITETSFUNKSJON } from './api'
+import { aktivitetslabel, useAktivitetsangring } from './angring'
+import { AKTIVITETSFUNKSJON, endreAktivitet, hentAdministrasjon, type Kommandosvar } from './api'
 import { Aktivitetsrad } from './Aktivitetsrad'
-import { Aktivitetsvindu, forekomstvalg, type Aktivitetsvalg } from './Aktivitetsvindu'
+import { Aktivitetsvindu, delerAv, forekomstvalg, raden, type Aktivitetsvalg } from './Aktivitetsvindu'
 import { useAktiviteter } from './hent'
+import { omfangForEndring, tilLagring, utkastFraSerie } from './modell'
 import { useAktivitetsboble } from './kalender/Aktivitetsboble'
 import { Aktivitetsdag } from './kalender/Aktivitetsdag'
 import { Dagliste } from './kalender/Dagliste'
@@ -53,6 +54,20 @@ import './kalender/kalenderaktiviteter.css'
 export { useAktivitetsflate }
 
 const TOM: readonly Aktivitetsforekomst[] = []
+
+/**
+ * Flytter forekomsten `f` til `start` (#828): raden med den siste revisjonen hentes, og forekomsten lagres med
+ * den nye datoen og alt annet som før, bare den i en serie («Bare denne»), ellers hele.
+ */
+async function flyttForekomst(fagmiljo: string, f: Aktivitetsforekomst, start: IsoDate, iDag: IsoDate): Promise<Kommandosvar> {
+  const { rot, opprinnelig } = delerAv(f.id)
+  const serie = raden((await hentAdministrasjon(fagmiljo, f.dato, f.dato)).serier, rot, opprinnelig, f.dato)
+  if (!serie) throw new Error('Aktiviteten kan ikke flyttes. Last kalenderen på nytt.')
+  const utkast = { ...utkastFraSerie(serie, opprinnelig), start }
+  const omfang = omfangForEndring(serie, opprinnelig, utkast, iDag).find((o) => o === 'bare_denne' || o === 'hele')
+  if (!omfang) throw new Error('Aktiviteten er passert og kan ikke flyttes.')
+  return endreAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, omfang, opprinnelig, tilLagring(utkast, omfang))
+}
 
 /** Forekomstene per dato, også hver dag en forekomst over flere dager pågår. */
 export function perDato(forekomster: readonly Aktivitetsforekomst[]): Map<IsoDate, Aktivitetsforekomst[]> {
@@ -86,10 +101,21 @@ function Kilde({ fagmiljo, grunnlag, children }: Kildeprops) {
   const paDag = useCallback((dag: IsoDate) => indeks.get(dag) ?? TOM, [indeks])
   const vis = useCallback((fra: IsoDate, til: IsoDate) => settTidsrom((t) => (t?.fra === fra && t.til === til ? t : { fra, til })), [])
   const hentPaNytt = tilstand.hentPaNytt
-  const verdi = useMemo<Aktivitetsflate>(() => ({ iDag, paDag, apne: settVindu, visDag: settDagliste, vis }), [iDag, paDag, vis, settVindu, settDagliste])
-  useAktivitetsboble(paDag)
   const endret = useCallback(() => void hentPaNytt(), [hentPaNytt])
   const { utfort, melding } = useAktivitetsangring(fagmiljo, endret)
+  const flytt = useCallback(
+    async (f: Aktivitetsforekomst, start: IsoDate) => {
+      const svar = await flyttForekomst(fagmiljo, f, start, iDag)
+      endret()
+      utfort(svar, aktivitetslabel('Flyttet', f.tittel), 'Aktiviteten er flyttet.')
+    },
+    [fagmiljo, iDag, endret, utfort],
+  )
+  const verdi = useMemo<Aktivitetsflate>(
+    () => ({ iDag, paDag, apne: settVindu, visDag: settDagliste, vis, flytt }),
+    [iDag, paDag, vis, settVindu, settDagliste, flytt],
+  )
+  useAktivitetsboble(paDag)
   const lukk = useCallback(() => settVindu(null), [settVindu])
   if (tilstand.status === 'skjult') return <>{children}</>
   return (
@@ -164,7 +190,8 @@ export function AktivitetsradRutenett({ dager, kompakt, klasse }: { dager: reado
         </span>
       </th>
       {dager.map((d) => (
-        <td key={d} className={klasse?.(d) || undefined}>
+        // Dagen tar imot en aktivitet som dras (#828), men ikke en status.
+        <td key={d} className={klasse?.(d) || undefined} data-mal-aktivitet={d}>
           <Aktivitetsdag dag={d} form={kompakt ? 'ar' : 'uke'} />
         </td>
       ))}
