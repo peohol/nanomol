@@ -56,7 +56,7 @@ import { Stopp, gjenopprett, lagReferanse, lesReferanse, summerAv, taKopi } from
 import { I_STOCKHOLM, LAGER, NOKKELBYTTE, PRODUKSJONSKOPI_PA } from '../src/drift/sikkerhetskopi/drift'
 import { kjorIStockholm, lastHemmeligheter } from '../src/drift/sikkerhetskopi/stockholmJobb'
 import { byttNokkel, bytterapport } from '../src/drift/sikkerhetskopi/nokkelbytte'
-import { forbruk, hentKopi, kalltekst, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
+import { dagensKopi, forbruk, hentKopi, kalltekst, kontrollerNokkel, lagernokkelFraMiljo, lagernokkelIderFraMiljo, lesLageret, provLageret, ryddProver, tilsyn } from '../src/drift/sikkerhetskopi/lager'
 import { kjorNatt, lesMottakere, rapporttekst } from '../src/drift/sikkerhetskopi/natt'
 import { apneProsjekt } from '../src/drift/sikkerhetskopi/prosjekt'
 import { aktiverTryggLogg, avsluttMedFeil, masker, oppsummer, settTrinn, skriv } from '../src/drift/sikkerhetskopi/logg'
@@ -190,6 +190,14 @@ async function main(argv: string[]): Promise<void> {
     if (process.env[I_STOCKHOLM] !== 'stockholm') {
       // Kopien av produksjonen lages aldri på GitHubs maskiner, bare på maskinen i Stockholm
       // (docs/sikkerhetskopi-personvern.md). Her bygges bare referansen, en ren Supabase uten data, som trenger Docker.
+      if (process.env.GITHUB_EVENT_NAME === 'schedule') {
+        // Arbeidsflyten har flere nattlige tidspunkter, fordi GitHub kan utsette eller droppe et planlagt
+        // tidspunkt; det første som kommer, tar døgnets kopi, og de andre lar den være.
+        settTrinn('lageret')
+        const { s3 } = await apneLager()
+        const dagens = dagensKopi(await lesLageret(s3, offentligNokkel(signeringsnokkel())), new Date())
+        if (dagens) return oppsummer(`## Nattens kopi\n\n- Døgnets kopi finnes alt (${dagens.signatur.fil}); ingen ny tas.\n- ${kalltekst(s3.kall)}`)
+      }
       settTrinn('prosjektet')
       const { versjoner } = await apneProsjekt()
       settTrinn('referansen')

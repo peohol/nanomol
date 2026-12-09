@@ -1,8 +1,8 @@
 # Sikkerhetskopiene av produksjonen til Backblaze B2 i EU (tiltak 3,
 # docs/drift-gjenoppretting.md, «Kopiene i drift»; issue #615).
 #
-# - Hver natt (02:15 UTC: 03:15 i Oslo om vinteren, 04:15 om sommeren) tas
-#   en kryptert, signert kopi. Bare bitene som er endret siden forrige kopi,
+# - Hver natt (02:15 UTC: 03:15 i Oslo om vinteren, 04:15 om sommeren, med
+#   reservetidspunkter 03:45 og 05:15) tas én kryptert, signert kopi. Bare bitene som er endret siden forrige kopi,
 #   hentes ut av Supabase; alt legges i lageret låst i 7 døgn (Governance),
 #   kontrolleres der, og først da ryddes det som er utløpt.
 # - Om morgenen kontrolleres det at det finnes en hel kopi fra det siste døgnet.
@@ -28,7 +28,12 @@ name: Sikkerhetskopi
 
 on:
   schedule:
+    # Tre tidspunkter for kopien: GitHub kan utsette et planlagt tidspunkt i
+    # mange timer eller droppe det (8.–9.12.2026). Det første som kommer, tar
+    # døgnets kopi (UTC); de andre ser at den finnes, og lar den være.
     - cron: '15 2 * * *'
+    - cron: '45 3 * * *'
+    - cron: '15 5 * * *'
     - cron: '45 6 * * *'
   workflow_dispatch:
     inputs:

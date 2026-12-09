@@ -11,10 +11,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { klasse, S3, signerForesporsel, TOM_SHA256 } from '../drift/sikkerhetskopi/s3'
+import { Kallgrense, klasse, S3, signerForesporsel, TOM_SHA256 } from '../drift/sikkerhetskopi/s3'
 import {
   bekreftKopi,
   delnavn,
+  dagensKopi,
   finnFiler,
   forbruk,
   forlengLas,
@@ -80,6 +81,7 @@ describe('lageret med lås og versjoner', () => {
     rmSync(mappe, { recursive: true, force: true })
   })
   beforeEach(() => {
+    lager.kallgrense = false
     lager.versjoner.length = 0
     lager.naa = new Date('2026-12-01T02:15:00Z')
     lager.sidestorrelse = 1000
@@ -220,6 +222,31 @@ describe('lageret med lås og versjoner', () => {
       C: ser(['GET versions']),
     })
     expect(talt.kall.B).toBeGreaterThan(0)
+  })
+
+  it('stopper når lageret avviser lesingen, i stedet for å tro at kopiene er borte', async () => {
+    await lagKopi('2026-11-30T02:15:00.000Z', ['1'])
+    expect((await lesLageret(s3, jobben.offentlig)).kopier).toHaveLength(1)
+    lager.kallgrense = true
+    const feil = await lesLageret(s3, jobben.offentlig).catch((e: unknown) => e)
+    // Listen er en lesing også; uten den leses ingenting.
+    expect(feil).toBeInstanceOf(Kallgrense)
+    expect(String(feil)).toMatch(/døgnets grense for kall.*kl\. 00 UTC/)
+    // Bare signaturene avvises (lista går gjennom): lesingen stopper likevel.
+    lager.kallgrense = false
+    const versjoner = await s3.versjoner()
+    lager.kallgrense = true
+    const bareSignaturene = Object.assign(Object.create(S3.prototype), s3, { versjoner: async () => versjoner }) as S3
+    await expect(lesLageret(bareSignaturene, jobben.offentlig)).rejects.toBeInstanceOf(Kallgrense)
+  })
+
+  it('finner døgnets kopi, så bare det første planlagte tidspunktet tar en', async () => {
+    await lagKopi('2026-11-30T02:15:00.000Z', ['1'])
+    const innhold = await lesLageret(s3, jobben.offentlig)
+    expect(dagensKopi(innhold, new Date('2026-11-30T23:59:00Z'))?.signatur.laget).toBe('2026-11-30T02:15:00.000Z')
+    expect(dagensKopi(innhold, new Date('2026-12-01T00:01:00Z'))).toBeUndefined()
+    // En kopi som ikke er hel, teller ikke.
+    expect(dagensKopi({ ...innhold, kopier: innhold.kopier.map((k) => ({ ...k, hel: false })) }, new Date('2026-11-30T12:00:00Z'))).toBeUndefined()
   })
 
   it('stopper før signaturen legges inn når en gjenbrukt bit er borte', async () => {
