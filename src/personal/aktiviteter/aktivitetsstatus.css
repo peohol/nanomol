@@ -1,0 +1,17 @@
+/* Statusene en aktivitet gir (#828): spørsmålet før en overstyring eller sletting, og merket i cellen. */
+.aktstatus__tekst p {
+  margin: 0 0 var(--rom-2);
+}
+
+.aktstatus__navn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  white-space: nowrap;
+}
+
+.aktstatus__knapper {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--rom-3);
+}

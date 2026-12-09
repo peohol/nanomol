@@ -83,6 +83,7 @@ export const statustekst = (def: StatusDefinition, entry: CalendarEntry, kladd?:
     def.name,
     kladd?.kladd ? 'kladd, ikke publisert' : null,
     kladd?.konflikt ? `i konflikt med ${kladd.konflikt.name} i kladden` : null,
+    entry.activity ? 'fra en aktivitet' : null,
     detaljtekst(entry),
     entry.locked ? 'låst' : null,
   ]
@@ -114,7 +115,8 @@ export function useKladdcelle(): (entry: CalendarEntry) => { kladd?: boolean; ko
  */
 export function useKanEndre(planlegger: boolean): (e: CalendarEntry) => boolean {
   const { sperre } = useRett()
-  return useCallback((e: CalendarEntry) => planlegger || (!e.locked && !sperre(e.personId, e.date)), [planlegger, sperre])
+  // En status fra en aktivitet dras og slettes ikke: den overstyres i boblen (#828).
+  return useCallback((e: CalendarEntry) => !e.activity && (planlegger || (!e.locked && !sperre(e.personId, e.date))), [planlegger, sperre])
 }
 
 /**
@@ -224,7 +226,8 @@ export function Statusmerke({ info, kompakt, ctx }: { info: Statuscelle; kompakt
       {kompakt ? null : <span className="statusmerke__navn">{def.name}</span>}
       {!kompakt && detalj ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {!kompakt && entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
-      {kompakt && (detalj || entry.locked) ? <span className="statusmerke__prikk" /> : null}
+      {!kompakt && entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
+      {kompakt && (detalj || entry.locked || entry.activity) ? <span className="statusmerke__prikk" /> : null}
       {info.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
     </span>
   )
