@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T06:36:56.462Z",
+  "oppdatert_kl": "2026-12-09T06:53:31.781Z",
   "malt_kl": "2026-12-09T06:32:07.395Z",
   "teller": 132,
   "stoffer": {
@@ -5277,7 +5277,7 @@
     "labetalol": {
       "stoff": "labetalol",
       "navn": "Labetalol",
-      "status": "blokkert",
+      "status": "publisert",
       "modus": null,
       "prioritet": {
         "poeng": 0,
@@ -5297,14 +5297,7 @@
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "blokkeringer": [
-        {
-          "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.",
-          "kl": "2026-12-09T06:36:56.462Z",
-          "kilde": "system"
-        }
-      ],
+      "blokkeringer": [],
       "sist_kuratert": {
         "kl": "2026-12-09T05:21:58.89008+00:00",
         "modus": "de_novo",
@@ -6628,9 +6621,9 @@
         "okt": "kurateringsko/okt/20261209-063000",
         "modus": "de_novo",
         "reservert_kl": "2026-12-09T06:35:47.177Z",
-        "fornyet_kl": "2026-12-09T06:36:56.462Z",
-        "frist_kl": "2026-12-09T09:36:56.462Z",
-        "fase": "Grenen åpnet",
+        "fornyet_kl": "2026-12-09T06:53:31.781Z",
+        "frist_kl": "2026-12-09T09:53:31.781Z",
+        "fase": "Blindt kildesøk i tre deløkter",
         "jobbgren": "kuratorjobb/metamfetamin-0132",
         "kurateringsgren": "kuratering/metamfetamin-0132",
         "pr": null,
@@ -6682,6 +6675,13 @@
           "oppgave": "metamfetamin-0132",
           "okt": "kurateringsko/okt/20261209-063000",
           "melding": "Grenen åpnet"
+        },
+        {
+          "kl": "2026-12-09T06:53:31.781Z",
+          "hendelse": "fornyet",
+          "oppgave": "metamfetamin-0132",
+          "okt": "kurateringsko/okt/20261209-063000",
+          "melding": "Blindt kildesøk i tre deløkter"
         }
       ],
       "appgren": null
@@ -10860,30 +10860,31 @@
     },
     "kurateringsko/okt/20261209-063000": {
       "ider": [
+        "forny-2",
         "forny-1",
         "reserver-2",
         "reserver-1",
         "tilbakestill-1"
       ],
       "siste": {
-        "id": "forny-1",
-        "sha256": "feb9fc7df5a7bd7b329eb97a5add618de9dcc6fc32b31a1686d8d1409661d3c7",
+        "id": "forny-2",
+        "sha256": "88384d175f8763f066b8322888853db66165b23f3a2ec9124bd64f0299908a8b",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-1",
-          "foresporsel_sha256": "feb9fc7df5a7bd7b329eb97a5add618de9dcc6fc32b31a1686d8d1409661d3c7",
+          "foresporsel_id": "forny-2",
+          "foresporsel_sha256": "88384d175f8763f066b8322888853db66165b23f3a2ec9124bd64f0299908a8b",
           "handling": "forny",
           "utfall": "ok",
-          "melding": "Reservasjonen av metamfetamin varer til 2026-12-09T09:36:56.462Z.",
-          "behandlet_kl": "2026-12-09T06:36:56.462Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48245083703",
+          "melding": "Reservasjonen av metamfetamin varer til 2026-12-09T09:53:31.781Z.",
+          "behandlet_kl": "2026-12-09T06:53:31.781Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48247311678",
           "oppgave": {
             "oppgave": "metamfetamin-0132",
             "stoff": "metamfetamin",
             "navn": "Metamfetamin",
             "modus": "de_novo",
             "forsok": 1,
-            "frist_kl": "2026-12-09T09:36:56.462Z",
+            "frist_kl": "2026-12-09T09:53:31.781Z",
             "jobbgren": "kuratorjobb/metamfetamin-0132",
             "kurateringsgren": "kuratering/metamfetamin-0132",
             "pr": null,
@@ -10907,7 +10908,7 @@
         }
       },
       "besvart_commit": "bdb1a9bbc840ff82c7363a6db34ff098f0a4a084",
-      "sist_brukt_kl": "2026-12-09T06:36:56.462Z"
+      "sist_brukt_kl": "2026-12-09T06:53:31.781Z"
     }
   }
 }

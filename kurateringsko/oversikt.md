@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T06:36:56.462Z. Stoffene sist lest fra databasen 2026-12-09T06:32:07.395Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T06:53:31.781Z. Stoffene sist lest fra databasen 2026-12-09T06:32:07.395Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 73 · Reservert: 1 · Publisert: 42 · Blokkert: 2 · Utenfor køen: 1
+Klar: 73 · Reservert: 1 · Publisert: 43 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T09:36:56.462Z: Grenen åpnet
+- **metamfetamin** (metamfetamin-0132), frist 2026-12-09T09:53:31.781Z: Blindt kildesøk i tre deløkter
 
 ## Til gjennomgang
 
@@ -14,7 +14,6 @@ Ingen kurateringer venter.
 
 ## Blokkert
 
-- **labetalol**: Fagsiden har en aktiv kurateringsgren køen ikke følger (kuratering, klar); den må avsluttes først.
 - **okskarbazepin**: Skrivefasen stoppet av et automatisk sikkerhetsfilter; venter på avgjørelse fra fagansvarlig.
 
 ## Køen
