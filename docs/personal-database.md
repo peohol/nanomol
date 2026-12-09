@@ -1,39 +1,29 @@
 # Personalkalenderen i databasen
 
 Hvordan personalkalenderen er bygd i databasen: skjemaet `personal`, rollene,
-det versjonerte oppsettet, medarbeiderne og Sandkasse. Trinn P2b i
-integrasjonsplanen ([personal.md](personal.md) §8.11,
-[#616](https://github.com/peohol/ousfar/issues/616)). Rammen, rollene og
-kravene står i personal.md §8.3–8.7; her står hvordan de er oppfylt, og
-hvilke tester som viser det. Domenekoden er `supabase/functions/_delt/personal/`
-(P2a), og databasen holder de samme reglene som den.
+det versjonerte oppsettet, medarbeiderne, kalenderen, vaktplankladden,
+påminnelsene, gjentakelsene, de felles aktivitetene og Sandkasse. Rammen,
+rollene og kravene står i [personal.md](personal.md) §8.3–8.7 og
+[personal-aktiviteter.md](personal-aktiviteter.md) §9; her står hvordan de er
+oppfylt, og hvilke tester som viser det. Domenekoden er
+`supabase/functions/_delt/personal/`, og databasen holder de samme reglene
+som den.
 
-P2b leveres i to deler:
+Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 
-1. **Grunnmuren** (`*_personal_grunnmur.sql`, `*_personal_utproving.sql`):
-   funksjonen, rollene og vaktplanansvarlige, oppsettet, medarbeiderne og
-   kvalifikasjonene, og Sandkasse.
-2. **Kalenderen** (`*_personal_kalender.sql`): oppføringene med
-   invariantene, kommandoene, lesemodellen for fritak, endringsloggen og
-   samtidigheten.
+| Trinn | Migrasjoner | Innhold |
+| --- | --- | --- |
+| P2b ([#616](https://github.com/peohol/nanomol/issues/616)) | `*_personal_grunnmur.sql`, `*_personal_utproving.sql`, `*_personal_kalender.sql` | Funksjonen, rollene og vaktplanansvarlige, oppsettet, medarbeiderne og kvalifikasjonene, Sandkasse; oppføringene med invariantene, kommandoene, lesemodellen for fritak, endringsloggen og samtidigheten |
+| P2c ([#620](https://github.com/peohol/nanomol/issues/620)) | `*_personal_medarbeidere.sql`, `*_personal_ny_medarbeider.sql` | Medarbeiderne 1:1 med medlemmene, innstillingene (kvalifikasjonene og vaktandelen) og «Vis som» (personal.md §7.4) |
+| P3 ([#631](https://github.com/peohol/nanomol/issues/631)) | `*_personal_egne_statuser.sql` | Kollegaens egne statuser (`editOwnStatus`), den samlede kontrollen av en endring og dørklokken for sanntid |
+| P4 ([#633](https://github.com/peohol/nanomol/issues/633), [#643](https://github.com/peohol/nanomol/issues/643)) | `*_personal_vaktplan.sql`, `*_personal_kalender_med_kladd.sql`, `*_personal_fordeling.sql`, `*_personal_fordelingsgrunnlag_tilgang.sql`, `*_personal_regelvirkning.sql` | Publisert omfang, vaktplankladden, publiseringen, den trygge tilbaketrekkingen, låsen og det automatiske forslaget («Vaktplankladden» under); virkningen av regelendringer før lagring (P4e). Appen bruker kommandoene, og databasen kontrollerer alt på nytt ved hvert kall |
+| P6 ([#640](https://github.com/peohol/nanomol/issues/640)) | `*_personal_paaminnelser.sql` | Påminnelser og endringsvarsel |
+| #701 | `*_personal_gjentakelse*.sql`, `*_personal_statusserier.sql`, `*_personal_aktiviteter.sql` m.fl. | Gjentakelsene, gjentakende statuser og felles aktiviteter (egne avsnitt under) |
 
-P2c ([#620](https://github.com/peohol/ousfar/issues/620)) legger til
-**medarbeiderne 1:1 med medlemmene**, **innstillingene** (kvalifikasjonene og
-vaktandelen) og **«Vis som»** (`*_personal_medarbeidere.sql`), med
-brukerflatene i `src/personal/` (docs/personal.md §7.4). Kalenderens
-visninger kommer i P3.
-
-P3 ([#631](https://github.com/peohol/ousfar/issues/631)) legger til
-**kollegaens egne statuser** (`editOwnStatus`), **den samlede kontrollen av
-en endring** og **dørklokken** for sanntid (`*_personal_egne_statuser.sql`).
-
-P4a ([#633](https://github.com/peohol/ousfar/issues/633)) legger til
-**publisert omfang**, **vaktplankladden**, **publiseringen**, **den trygge
-tilbaketrekkingen** og **låsen** (`*_personal_vaktplan.sql`, «Vaktplankladden»
-under). P4b gir kladden en brukerflate i kalenderen og fanen Vaktfordeling,
-uten nye funksjoner i databasen: appen bruker kommandoene under, og databasen
-kontrollerer alt på nytt ved hvert kall. Fordelingen på serveren kommer i
-P4c.
+Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
+selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
+hører til, og pilotens migrasjoner står i
+[personal-pilot.md](personal-pilot.md) §2.
 
 ## Skjerming og tilgang
 
@@ -250,7 +240,7 @@ eller testmerkingen.
 - **Navnet og stillingen** leses fra profilen hver gang, og stillingene er
   appens stillinger (K-MED-5). Stillingen per dag leses med
   `intern.stillingsperioder` eller `intern.stilling_pa_dag` fra Dev
-  ([#602](https://github.com/peohol/ousfar/issues/602), `docs/stillinger.md`,
+  ([#602](https://github.com/peohol/nanomol/issues/602), `docs/stillinger.md`,
   «Stilling per dag»).
 - **Til B14** gir `personal.stilling_styrer_vakter(bruker)` fagmiljøene der
   brukerens stilling styrer vaktene; `intern.stillingsavslag` krever lokal
