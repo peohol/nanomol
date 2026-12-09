@@ -14,13 +14,17 @@ import { VARSELFORMAL } from '../enhetsvarsler/formal'
 import { delAvAppen } from '@delt/enhetsvarsel'
 import { navneliste } from '@delt/oppramsing'
 import { kortnavn } from '@delt/profil'
-import { kanoniskAdresse, lesRute } from '../domain/rute'
+import { fortolkningsnokkel, kanoniskAdresse, lesRute } from '../domain/rute'
+import { diskusjonsoverskrift, fortolkningsemne, gruppeside, STOFFREGISTERSIDE, type Diskusjonsside } from '../diskusjoner/modell'
+import { syntetiskeFagsiderSql } from './hjelp/syntetiskeFagsider'
 import { avsluttMedlemskap, byggPersongalleri, leggInnTestdata, opprettMedlem, type Person, type Persongalleri, type Testdata } from './hjelp/persongalleri'
 import { nyDatabase, opprettBruker, som } from './hjelp/testdatabase'
 import { nyttAbonnement } from './hjelp/webpush'
 
 const DOK = JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hemmelig kommentartekst' }] }] })
-const SLUTT = ' har kommentert en diskusjon du følger.'
+/** Ada startet tråden på fagsiden; den syntetiske fagsiden er ikke publisert, så stedet er det generelle. */
+const SLUTT = ' har kommentert diskusjonen din om en fagside.'
+const FOLGER = ' har kommentert en diskusjon du følger om en fagside.'
 
 const FORNAVN: Partial<Record<Person, string>> = {
   vanligA: 'Ada',
@@ -129,7 +133,7 @@ describe('formålet', () => {
 })
 
 describe('varselet', () => {
-  it('sier hvem som har kommentert og åpner kommentaren, uten teksten eller overskriften', async () => {
+  it('sier hvem som har kommentert og hvor, og åpner kommentaren, uten teksten eller overskriften', async () => {
     await slaPa('vanligA')
     const k = await kommenter('adminA', data.fagsidetraad)
     expect(await varslene('vanligA')).toEqual([
@@ -204,14 +208,14 @@ describe('de samme mottakerne og valgene som bjella', () => {
     await kommenter('adminA', data.fagsidetraad)
     await slaPa('adminA')
     await kommenter('dobbeltAB', data.fagsidetraad)
-    expect((await varslene('adminA')).map((v) => v.tekst)).toEqual([`Cy${SLUTT}`])
+    expect((await varslene('adminA')).map((v) => v.tekst)).toEqual([`Cy${FOLGER}`])
 
     await db.query(`insert into public.brukerinnstillinger (bruker_id, nokkel, verdi) values ($1, 'varsler.valg', '{"aktive_diskusjoner": false}')`, [
       id('adminA'),
     ])
     const k = await kommenter('systemarkitekt', data.fagsidetraad)
     // Det ventende varselet er ikke byttet ut, og kontrollen stopper det.
-    expect((await varslene('adminA')).map((v) => v.tekst)).toEqual([`Cy${SLUTT}`])
+    expect((await varslene('adminA')).map((v) => v.tekst)).toEqual([`Cy${FOLGER}`])
     expect(await kontroll('adminA', data.fagsidetraad, k)).toBe(false)
   })
 
@@ -310,6 +314,67 @@ describe('navnene', () => {
       expect(svar.rows[0]!.n).toEqual(utvalg.map((i) => iUtvalg.get(i)))
     }
     expect(forventet.get(id('vanligA'))).toBe('Ola N')
+  })
+})
+
+describe('stedet', () => {
+  /** Stedet i varselet, og det samme slik appen sier det over diskusjonene («Diskusjoner om …»). */
+  const sted = async (side: string, fagmiljo: string | null = null) =>
+    (await db.query<{ s: string }>('select intern.diskusjonssted($1, $2) as s', [side, fagmiljo])).rows[0]!.s
+  const somAppen = (side: string, emne: string) => diskusjonsoverskrift(side as Diskusjonsside, emne).replace(/^Diskusjoner /, '')
+
+  it('er det samme som i overskriften over diskusjonene i appen', async () => {
+    // En publisert fagside.
+    await som(db, id('systemarkitekt'), (tx) =>
+      tx.exec(syntetiskeFagsiderSql({ sider: 1, elementerPerSide: 1, referanserPerSide: 3, uvedkommendeReferanser: 0, tekstlengde: 20 })),
+    )
+    const side = (await db.query<{ slug: string; navn: string }>(`select slug, navn from public.infosider where tilstand = 'publisert' order by navn limit 1`)).rows[0]!
+    expect(await sted(`stoff:${side.slug}`)).toBe(somAppen(`stoff:${side.slug}`, side.navn))
+    expect(await sted(`stoff:${side.slug}`)).toMatch(/^om fagsiden til syntetisk stoff/)
+
+    // Fortolkningene i fagmiljøenes analyttkataloger, med nøkkelen appen gir dem.
+    const oppforinger = (
+      await db.query<{ fagmiljo: string; koder: string; visningsnavn: string }>(
+        `select o.fagmiljo_id as fagmiljo, o.visningsnavn,
+           (select string_agg(k.kode, ' · ' order by k.posisjon) from public.analyttkatalog_koder k where k.fagmiljo_id = o.fagmiljo_id and k.nokkel = o.nokkel) as koder
+         from public.analyttkatalog_oppforinger o order by o.fagmiljo_id, o.posisjon`,
+      )
+    ).rows.filter((o) => o.koder)
+    expect(oppforinger.length).toBeGreaterThan(0)
+    const sett = new Set<string>()
+    for (const o of oppforinger) {
+      const fside = `fortolkning:${fortolkningsnokkel(o.koder)}`
+      if (sett.has(`${o.fagmiljo}|${fside}`)) continue
+      sett.add(`${o.fagmiljo}|${fside}`)
+      expect(await sted(fside, o.fagmiljo), fside).toBe(somAppen(fside, fortolkningsemne({ kode: o.koder, visningsnavn: o.visningsnavn })))
+    }
+
+    // Stoffregisteret og en gruppe.
+    expect(await sted(STOFFREGISTERSIDE)).toBe(somAppen(STOFFREGISTERSIDE, 'Stoffregisteret'))
+    const gruppe = (await kall('adminA', 'select public.opprett_gruppe($1, $2, $3) as g', ['Lithiumgruppen', 'Syntetisk', galleri.fagmiljo.A]))!.g as string
+    expect(await sted(gruppeside(gruppe))).toBe(somAppen(gruppeside(gruppe), 'Lithiumgruppen'))
+  })
+
+  it('er det generelle når siden ikke finnes', async () => {
+    expect(await sted('stoff:finnes-ikke')).toBe('om en fagside')
+    expect(await sted('fortolkning:finnes-ikke', galleri.fagmiljo.A)).toBe('om en fortolkning')
+    expect(await sted('gruppe:00000000-0000-4000-8000-000000000000')).toBe('i en gruppe')
+  })
+
+  it('står i varselet, med «diskusjonen din» bare for den som startet den', async () => {
+    await som(db, id('systemarkitekt'), (tx) =>
+      tx.exec(syntetiskeFagsiderSql({ sider: 1, elementerPerSide: 1, referanserPerSide: 3, uvedkommendeReferanser: 0, tekstlengde: 20 })),
+    )
+    const side = (await db.query<{ slug: string; navn: string }>(`select slug, navn from public.infosider where tilstand = 'publisert' order by navn limit 1`)).rows[0]!
+    // Den publiserte fagsiden får nøkkelen til siden tråden står på.
+    await db.query(`update public.infosider set slug = 'syntetisk-stoff' where slug = $1`, [side.slug])
+    await kommenter('adminA', data.fagsidetraad)
+    await slaPa('vanligA')
+    await slaPa('adminA')
+    await kommenter('dobbeltAB', data.fagsidetraad)
+    const navn = side.navn.charAt(0).toLowerCase() + side.navn.slice(1)
+    expect((await varslene('vanligA'))[0]!.tekst).toBe(`Cy og Bo har kommentert diskusjonen din om fagsiden til ${navn}.`)
+    expect((await varslene('adminA'))[0]!.tekst).toBe(`Cy har kommentert en diskusjon du følger om fagsiden til ${navn}.`)
   })
 })
 
