@@ -33,7 +33,7 @@ import { aktivitetslabel, type Utfort } from './angring'
 import { Aktivitetsdetalj } from './Aktivitetsdetalj'
 import './aktivitetsredigering.css'
 import { Kategorivalg } from './Kategorivalg'
-import { Malgruppevalg, type Malgruppegrunnlag } from './Malgruppevalg'
+import { gjelderMeg, Malgruppevalg, UTENFOR_MALGRUPPEN, type Malgruppegrunnlag } from './Malgruppevalg'
 import {
   dagerMellom,
   kanFolgeSerien,
@@ -110,16 +110,18 @@ export function Aktivitetsredigering({ fagmiljo, maal, iDag, kategorier, malgrup
     }
   }
 
+  // Står den innloggede utenfor målgruppen, sier meldingen hvor aktiviteten er, ellers ser lagringen ut til å ikke skje (§3.2).
+  const lagret = (tekst: string) => (gjelderMeg(utkast.malgruppe, malgrupper) ? tekst : `${tekst} ${UTENFOR_MALGRUPPEN}`)
   const lagre = (omfang: Endringsomfang | null) => {
     settSerievalg(null)
-    if (!serie) return void utfor(() => opprettAktivitet(fagmiljo, utkast), 'Ny aktivitet', 'Aktiviteten er lagret.')
+    if (!serie) return void utfor(() => opprettAktivitet(fagmiljo, utkast), 'Ny aktivitet', lagret('Aktiviteten er lagret.'))
     if (!omfang) return
     void utfor(
       () =>
         // Forekomsten som ble åpnet, også for «Hele serien»: databasen sammenligner med den.
         endreAktivitet(fagmiljo, { serie: serie.id, revisjon: serie.revisjon }, omfang, opprinnelig, tilLagring(utkast, omfang)),
       'Endret',
-      'Endringen er lagret.',
+      lagret('Endringen er lagret.'),
     )
   }
   const slett = (omfang: Endringsomfang) => {
