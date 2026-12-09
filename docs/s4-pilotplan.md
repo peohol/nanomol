@@ -129,7 +129,7 @@ fra de offentlige kildene. Radtall er Postgres' estimater.
 | Kurateringsgrener | `kuratering.grenrevisjoner` 748, `dokumenter` 1 808, `kommentarer` 5 402, `hendelser` 9 189 | **Nei** |
 | Fortolkningsregler | `intervallregelsett` 120, `scenarioregelsett` 34, `thc_*`, analyttkatalogen | Delvis (importert fra repoet, deretter redigert i appen) |
 | Samhandling | `diskusjoner`, `ideer` 15, `varsler` 79, grupper | **Nei** |
-| Legemiddeldata og kildesynker | `legemiddeldata`, `farmakologiportalen`, `clinpgx`, `pubchem`, `bivirkninger` | Ja, fra kildene (synkene) |
+| Legemiddeldata og kildesynker | `legemiddeldata`, `farmakologiportalen`, `cypinfo`, `pubchem`, `bivirkninger` | Ja, fra kildene (synkene) |
 | Profilbilder | 4 filer i Storage | Nei, men små og ikke kritiske |
 
 ### 2.4 Drift og organisasjon (F/U)

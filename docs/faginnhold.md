@@ -357,11 +357,8 @@ fra (`src/bivirkninger/referanser.ts`, se `docs/bivirkninger.md`). FEST:
   lenken DMP har gitt, så samme referanse får samme nummer uansett hvor mange
   interaksjoner som viser til den, og samme ID ved neste synkronisering.
 
-ClinPGx står på samme måte i referansefeltet til «Farmakogenetikk»
-(`clinpgx:kilde`, med lisensen CC BY-SA 4.0 og når dataene sist ble hentet,
-og med lenke til lisensen og bruksvilkårene i referanselisten),
-og publikasjonene ClinPGx oppgir, i detaljkortet til hver retningslinje og
-preparatomtale (`clinpgx:` og en kontrollsum). `slaSammenAutomatiske` i
+CYPinfo står på samme måte i referansefeltet til «Farmakogenetikk» (se
+`docs/cypinfo-integrasjon.md`, «Visningen»). `slaSammenAutomatiske` i
 `src/faginnhold/referanser.ts` slår kildene sammen for siden.
 
 `referanseunivers` i `src/faginnhold/stoffside.ts` slår de redaksjonelle og
@@ -966,8 +963,8 @@ arkivert eller i papirkurven) eller er slettet for godt, og lager en
 underkategori som mangler. Sidene får ikke monografiinnhold og er «Ikke
 kuratert» til en kuratering er publisert. En side uten faginnhold sier det
 også når den viser data OUSFAR henter selv: «… og er ikke faglig kuratert»
-(`harFaginnhold` i `src/faginnhold/stoffside.ts`; koblingene til FEST og
-ClinPGx er ikke faginnhold). Slik ble de 16 fagsidene Nanomol Verktøy manglet
+(`harFaginnhold` i `src/faginnhold/stoffside.ts`; koblingen til FEST, og de
+gamle ClinPGx-koblingene, er ikke faginnhold). Slik ble de 16 fagsidene Nanomol Verktøy manglet
 laget (`*_verktoy_fagsider.sql`, P2 i `docs/verktøy-utviklingsplan.md`), med
 navnene, nøklene og FEST-ID-ene fra kartleggingen (`src/verktoy/fagsider.ts`).
 Kokain, MDMA og etanol fikk sine på samme måte (`*_kokain_mdma_etanol_fagsider.sql`),
@@ -995,7 +992,7 @@ dokumentet (halveringstider i oversikten og under hvert stoff, en toksisk
 grense som var rettet i teksten) er avgjort i datasettet og listet i
 beskrivelsen av PR-en. `npx vite-node scripts/importer-antihypertensiver.ts --
 <brukernavn> <mappe>` lager migrasjonene (`src/faginnhold/antihypertensiver.ts`),
-og sidene kobles til FEST og ClinPGx med hver sin import.
+og sidene kobles til FEST med en egen import.
 
 **Rettinger.** En feil i det som ble importert, rettes med en rettingsfil i
 `supabase/import/rettinger/`: kilden, og per retting koden, raden slik den
