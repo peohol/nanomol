@@ -55,26 +55,39 @@ det må tillates i nettleserens innstillinger.
 
 På Android avgjør telefonen om et varsel dukker opp på skjermen (et
 «heads-up»-banner) eller bare legger seg som et ikon i varsellisten. Det
-følger viktigheten til varselkanalen. Chrome lager én kanal per nettsted
-(`SiteChannelsManager`, «vanlig viktighet»), som gir lyd, men ikke banner. En
-nettside kan ikke endre kanalens viktighet; det kan bare brukeren, i
-telefonens innstillinger, og det er kanalen for nettstedet som gjelder, ikke
-innstillingen for hele Chrome. På Samsung (One UI) sier innstillingssiden for
-Chrome selv at varsler ikke vises som sprettoppmeldinger når «Vis som
-sprettoppmelding» er av for varselkategorien: Chrome → Varsler →
-Varselskategorier → `nanomol.no` (eller `ousfar.vercel.app`) → «Vis som
-sprettoppmelding». Prøvd av Peder 9.12.2026 på Samsung: med «Sprettopp
-tillatt» for Chrome kom prøvevarselet likevel bare i varsellisten.
+følger viktigheten til varselkanalen, og en nettside kan ikke endre den; det
+kan bare brukeren, i telefonens innstillinger. Hvilken kanal det er, kommer an
+på hvordan appen er åpnet:
 
-Ingen varsler fra en nettside slår på skjermen. Android gjør det bare for
-apper som bruker fullskjermsvarsler (alarmer og innkommende anrop); Huskis gjør
-det heller ikke.
+- **I en fane i nettleseren** kommer varslene fra nettleseren, i nettstedets
+  egen kategori. Chrome lager én per nettsted (`SiteChannelsManager`, «vanlig
+  viktighet»), som gir lyd, men ikke banner, og det er den kategorien som
+  gjelder, ikke innstillingen for hele nettleseren. På Samsung (One UI) sier
+  innstillingssiden selv at varsler ikke vises som sprettoppmeldinger når
+  «Vis som sprettoppmelding» er av for varselkategorien: Chrome → Varsler →
+  Varselskategorier → `nanomol.no` (eller `ousfar.vercel.app`) → «Vis som
+  sprettoppmelding». Prøvd av Peder 9.12.2026 på Samsung: med «Sprettopp
+  tillatt» for Chrome kom prøvevarselet likevel bare i varsellisten.
+- **Installert** (lagt til på startskjermen, `display-mode: standalone`)
+  kommer varslene fra appen Nanomol (WebAPK), i appens egen kanal
+  (`default_channel_id`). Da er det Nanomols appvarsler som gjelder, og det
+  finnes ingen kategori som heter etter adressen.
+
+Hjelpeteksten skiller de to (`visningsform` og `androidTydelig` i
+`src/components/varsler/Enhetsvarsler.tsx`) og nevner ikke nettleseren ved
+navn, siden den også kan være Samsung Internet.
+
+En nettside kan ikke selv slå på skjermen; det gjør Android bare for apper med
+fullskjermsvarsler (alarmer og innkommende anrop), og Huskis gjør det heller
+ikke. Noen telefoner tenner skjermen for alle nye varsler når brukeren har
+slått det på: Always On Display med «Vis for nye varsler» på Samsung, og
+«Vekk skjermen for varsler» på Pixel.
 
 Huskis (`peohol/huskis`, `docs/varsler.md`, «Varselkanalen: heads-up») løste
 det med en egen Android-app (Capacitor), som lager sin egen kanal med
 `IMPORTANCE_HIGH`. Web push i Huskis har samme begrensning som her. En egen
-app for Nanomol er en egen beslutning (Play-konto, signering, utgivelser), og
-er ikke gjort.
+app for Nanomol var en egen beslutning (Play-konto, signering, utgivelser):
+Peder valgte 9.12.2026 å bli med nettversjonen.
 
 Det Nanomol gjør selv:
 
@@ -84,7 +97,7 @@ Det Nanomol gjør selv:
   som erstatter et annet om det samme (samme merke), varsler på nytt med lyd i
   stedet for å bytte stille.
 - **Bryteren** på en Android-enhet med varslene på forklarer hvordan varslene
-  kan dukke opp på skjermen, med veien til innstillingen for nettstedet (`androidTydelig` i
+  kan dukke opp på skjermen, med veien til innstillingen for fanen eller den installerte appen (`androidTydelig` i
   `src/components/varsler/Enhetsvarsler.tsx`), med knappen «Send et
   prøvevarsel». Prøvevarselet vises av appen selv (`provevarsel` i
   `src/chatvarsler/enhet.ts`) i den samme kanalen som varslene fra serveren,

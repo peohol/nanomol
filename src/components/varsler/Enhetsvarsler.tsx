@@ -27,15 +27,29 @@ export const VARSELTEKST: Record<Varseltilstand, string> = {
   ustottet: `Denne nettleseren kan ikke vise varsler fra ${APPNAVN}.`,
 }
 
+/** Hvor appen kjører: i en fane i nettleseren, eller installert (lagt til på startskjermen). */
+export type Visningsform = 'fane' | 'installert'
+
+/** `installert` når appen er åpnet fra startskjermen (`display-mode: standalone`). */
+export function visningsform(vindu: Pick<Window, 'matchMedia'> = window): Visningsform {
+  return vindu.matchMedia?.('(display-mode: standalone)').matches ? 'installert' : 'fane'
+}
+
 /**
- * Android viser varsler fra nettleseren bare øverst i varsellisten til
- * brukeren slår på «sprettopp» for nettstedets egen varselkategori (Chrome
- * lager én per nettsted, med vanlig viktighet). Det kan ikke appen gjøre, og
- * innstillingen for hele Chrome er ikke nok (docs/chatvarsler.md, «Tydelige
- * varsler på Android»). `vert` er adressen kategorien heter etter.
+ * Android viser varsler fra nettsider bare øverst i varsellisten til brukeren
+ * slår på «sprettopp» for kategorien varslene kommer i. Det kan ikke appen
+ * gjøre (docs/chatvarsler.md, «Tydelige varsler på Android»). I en fane
+ * kommer de fra nettleseren, i nettstedets egen kategori (`vert`), og
+ * innstillingen for hele nettleseren er ikke nok. Installert kommer de fra
+ * appen (APPNAVN), med sine egne appvarsler.
  */
-export const androidTydelig = (vert: string): string =>
-  `På Android dukker varslene opp på skjermen først når du slår det på for ${vert}. Det holder ikke at det er på for Chrome. Send et prøvevarsel, hold fingeren på det og trykk Innstillinger. Åpne Varselskategorier, velg ${vert} og slå på «Vis som sprettoppmelding» (på noen telefoner «Vis på skjermen» eller «Pop-up»).`
+export function androidTydelig(form: Visningsform, vert: string): string {
+  const start = 'Send et prøvevarsel, hold fingeren på det og trykk Innstillinger.'
+  const valg = '«Vis som sprettoppmelding» (på noen telefoner «Sprettopp», «Vis på skjermen» eller «Pop-up»)'
+  return form === 'installert'
+    ? `På Android dukker varslene opp på skjermen først når du slår det på for ${APPNAVN}. ${start} Slå på ${valg}, også under Varselskategorier hvis den finnes.`
+    : `På Android dukker varslene opp på skjermen først når du slår det på for ${vert}. Det holder ikke at det er på for nettleseren. ${start} Åpne Varselskategorier, velg ${vert} og slå på ${valg}.`
+}
 
 /**
  * Tilgangskonteksten formålene gjelder: arbeidsfagmiljøet og funksjonene.
@@ -155,7 +169,7 @@ export function Enhetsbryter({ varsler = standard }: { varsler?: Chatvarsler | n
   )
 }
 
-/** Hjelpen på Android: forklaringen og prøvevarselet (`androidTydelig`). */
+/** Hjelpen på Android: forklaringen for fanen eller den installerte appen, og prøvevarselet (`androidTydelig`). */
 function Provevarsel({ varsler }: { varsler: Chatvarsler }) {
   const [sender, setSender] = useState(false)
   const [feil, setFeil] = useState<string | null>(null)
@@ -172,7 +186,7 @@ function Provevarsel({ varsler }: { varsler: Chatvarsler }) {
   }
   return (
     <div className="varselinnstilling__provevarsel">
-      <p className="varselinnstilling__forklaring">{androidTydelig(window.location.host)}</p>
+      <p className="varselinnstilling__forklaring">{androidTydelig(visningsform(), window.location.host)}</p>
       <Button variant="kant" disabled={sender} onClick={() => void send()}>
         Send et prøvevarsel
       </Button>

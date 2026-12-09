@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { IKKE_AVSLUTTET, IKKE_PROVEVARSEL, type Chatvarsler, type Varseltilstand } from '../chatvarsler/enhet'
 import { Chatinnstillinger } from '../components/chat/Chatinnstillinger'
 import { meldChatstatus } from '../components/chat/chatstyring'
-import { androidTydelig, Enhetsbryter, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
+import { androidTydelig, Enhetsbryter, visningsform, Enhetsvarsler, VARSELTEKST, type Formaltjeneste } from '../components/varsler/Enhetsvarsler'
 import { UAVKLART, Uavklartevarsler, UTEN_STYRING } from '../components/varsler/Uavklartevarsler'
 import { direktemeldingene } from '../direktemeldinger/useDirekte'
 import { lesFormalvalg, VARSELFORMAL } from '../enhetsvarsler/formal'
@@ -78,9 +78,9 @@ describe('Enhetsbryter', () => {
     vi.mocked(varsler.android).mockReturnValue(true)
     render(<Enhetsbryter varsler={varsler} />)
     expect((await bryter()).checked).toBe(true)
-    expect(screen.getByText(androidTydelig(window.location.host))).toBeTruthy()
-    // Innstillingen gjelder nettstedets egen kategori, ikke hele Chrome.
-    expect(androidTydelig('nanomol.no')).toMatch(/Varselskategorier, velg nanomol\.no og slå på «Vis som sprettoppmelding»/)
+    expect(screen.getByText(androidTydelig('fane', window.location.host))).toBeTruthy()
+    // I en fane: nettstedets egen kategori, ikke hele nettleseren.
+    expect(androidTydelig('fane', 'nanomol.no')).toMatch(/Varselskategorier, velg nanomol\.no og slå på «Vis som sprettoppmelding»/)
     await userEvent.click(screen.getByRole('button', { name: 'Send et prøvevarsel' }))
     expect(varsler.provevarsel).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('alert')).toBeNull()
@@ -90,17 +90,42 @@ describe('Enhetsbryter', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(IKKE_PROVEVARSEL)
   })
 
+  it('skiller den installerte appen fra en fane i nettleseren', async () => {
+    const standalone = (treff: boolean) => ({ matchMedia: (q: string) => ({ matches: treff && q === '(display-mode: standalone)' }) as MediaQueryList })
+    expect(visningsform(standalone(true))).toBe('installert')
+    expect(visningsform(standalone(false))).toBe('fane')
+    expect(visningsform({} as Window)).toBe('fane')
+    // Installert kommer varslene fra appen, uten nettstedets kategori og uten nettleseren.
+    const installert = androidTydelig('installert', 'nanomol.no')
+    expect(installert).toMatch(/for Nanomol\./)
+    expect(installert).toMatch(/«Vis som sprettoppmelding»/)
+    expect(installert).not.toMatch(/nanomol\.no|nettleseren|Chrome/)
+    expect(androidTydelig('fane', 'nanomol.no')).not.toMatch(/Chrome/)
+
+    const varsler = falske('pa')
+    vi.mocked(varsler.android).mockReturnValue(true)
+    const opprinnelig = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q === '(display-mode: standalone)' })) as typeof window.matchMedia
+    try {
+      render(<Enhetsbryter varsler={varsler} />)
+      await bryter()
+      expect(screen.getByText(installert)).toBeTruthy()
+    } finally {
+      window.matchMedia = opprinnelig
+    }
+  })
+
   it('viser ikke hjelpen for Android når varslene er av, eller utenfor Android', async () => {
     const av = falske('av')
     vi.mocked(av.android).mockReturnValue(true)
     render(<Enhetsbryter varsler={av} />)
     await bryter()
-    expect(screen.queryByText(androidTydelig(window.location.host))).toBeNull()
+    expect(screen.queryByText(androidTydelig('fane', window.location.host))).toBeNull()
     cleanup()
     meldOktskifte()
     render(<Enhetsbryter varsler={falske('pa')} />)
     expect((await bryter()).checked).toBe(true)
-    expect(screen.queryByText(androidTydelig(window.location.host))).toBeNull()
+    expect(screen.queryByText(androidTydelig('fane', window.location.host))).toBeNull()
   })
 
   it.each(['blokkert', 'hjemskjerm', 'ustottet'] as const)('er låst og forklarer «%s»', async (tilstand) => {
