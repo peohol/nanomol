@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-09T10:27:54.039Z",
+  "oppdatert_kl": "2026-12-09T21:23:43.939Z",
   "malt_kl": "2026-12-09T06:54:08.392Z",
   "teller": 132,
   "stoffer": {
@@ -5227,7 +5227,7 @@
       "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 78.2,
+        "poeng": 78.4,
         "grunner": [
           "De novo-kuratering i runden som gjelder.",
           "Sist kuratert 2026-10-05.",
@@ -6601,8 +6601,8 @@
     "metamfetamin": {
       "stoff": "metamfetamin",
       "navn": "Metamfetamin",
-      "status": "venter_godkjenning",
-      "modus": "de_novo",
+      "status": "publisert",
+      "modus": null,
       "prioritet": {
         "poeng": 0,
         "grunner": []
@@ -6617,12 +6617,22 @@
         "elementer_uten_kilde": 0
       },
       "reservasjon": null,
-      "forsok": 1,
+      "forsok": 0,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
-      "sist_kuratert": null,
+      "sist_kuratert": {
+        "kl": "2026-12-09T13:33:09.931825+00:00",
+        "modus": "de_novo",
+        "kunnskapsgrense": "2026-12-09",
+        "runde": 2,
+        "pr": null,
+        "gren": "20c72262-0c22-40f6-8fad-105716288b35",
+        "kilde": "ko",
+        "utsatte": [],
+        "utsatt_kl": null
+      },
       "siste_kjoring": {
         "oppgave": "metamfetamin-0132",
         "okt": "kurateringsko/okt/20261209-063000",
@@ -6696,20 +6706,21 @@
           "hendelse": "gren_klar",
           "oppgave": "metamfetamin-0132",
           "melding": "Grenen: klar, revisjon 4, kontrollrunde 1."
+        },
+        {
+          "kl": "2026-12-09T21:23:43.939Z",
+          "hendelse": "gren_publisert",
+          "oppgave": "metamfetamin-0132",
+          "melding": "Grenen: publisert, revisjon 10, kontrollrunde 4."
+        },
+        {
+          "kl": "2026-12-09T21:23:43.939Z",
+          "hendelse": "publisert",
+          "oppgave": "metamfetamin-0132",
+          "melding": "Kurateringsgrenen er publisert (revisjon 10)."
         }
       ],
-      "appgren": {
-        "id": "20c72262-0c22-40f6-8fad-105716288b35",
-        "oppgave": "metamfetamin-0132",
-        "modus": "de_novo",
-        "runde": 2,
-        "kunnskapsgrense": "2026-12-09",
-        "jobbgren": "kuratorjobb/metamfetamin-0132",
-        "registrert_kl": "2026-12-09T10:27:54.039Z",
-        "status": "klar",
-        "revisjon": 4,
-        "kontrollrunde": 1
-      }
+      "appgren": null
     },
     "metoprolol": {
       "stoff": "metoprolol",
@@ -10908,7 +10919,7 @@
           "kjoring": "https://github.com/peohol/nanomol/actions/runs/48281319477"
         }
       },
-      "besvart_commit": "93361d010326f569eca4fbc94499d7973b6ec3ec",
+      "besvart_commit": "ee3c704ec6178c57a87cebc76e9f29a1d75dc401",
       "sist_brukt_kl": "2026-12-09T10:27:54.039Z"
     }
   }

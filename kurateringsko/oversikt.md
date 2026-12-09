@@ -1,8 +1,8 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-09T10:27:54.039Z. Stoffene sist lest fra databasen 2026-12-09T06:54:08.392Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-09T21:23:43.939Z. Stoffene sist lest fra databasen 2026-12-09T06:54:08.392Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 73 · Venter på godkjenning: 1 · Publisert: 43 · Blokkert: 1 · Utenfor køen: 1
+Klar: 73 · Publisert: 44 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
@@ -10,7 +10,7 @@ Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-- **metamfetamin**: kurateringsgren i Nanomol (klar), venter på godkjenning
+Ingen kurateringer venter.
 
 ## Blokkert
 
@@ -90,7 +90,7 @@ Ingen kurateringer er reservert nå.
 | 68 | duloksetin | de_novo | 351.1 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 45 elementer har ingen kilde. |
 | 69 | bupropion | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 52 elementer har ingen kilde. |
 | 70 | gabapentin | de_novo | 351 | De novo-kuratering i runden som gjelder. Aldri kuratert. Ingen kuratering å regne alderen fra. 1 av 49 elementer har ingen kilde. |
-| 71 | kvetiapin | de_novo | 78.2 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
+| 71 | kvetiapin | de_novo | 78.4 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-05. 1 av 13 redaksjonelle seksjoner er tomme. 3 av 51 elementer har ingen kilde. |
 | 72 | ketamin | de_novo | 69.1 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-04. 1 av 50 elementer har ingen kilde. |
 | 73 | thc | de_novo | 66.4 | De novo-kuratering i runden som gjelder. Sist kuratert 2026-10-10. |
 
