@@ -92,7 +92,7 @@ produksjonsdatabasen.
 
 | Del | Hvor | Merknad |
 | --- | --- | --- |
-| Synk | `.github/workflows/clinpgx-synk.yml` (mandag 02:30 UTC, OIDC, opptil seks omganger), `api/clinpgx-synk.ts`, `src/clinpgx/{endepunkt,synk,api,lager,struktur}.ts` | «Hent nå» på fagsiden og i «Datakilder» bruker det samme endepunktet |
+| Synk | `.github/workflows/clinpgx-synk.yml` (mandag 02:30 UTC, OIDC, opptil seks omganger), `api/clinpgx-synk.ts`, `src/clinpgx/{endepunkt,synk,api,lager,struktur}.ts` | «Hent på nytt» på fagsiden og i «Datakilder» bruker det samme endepunktet |
 | Oppslag | `api/clinpgx-sok.ts` (bare systemarkitekter), `ClinpgxkoblingSkjema` i `Skjemaer.tsx` | Brukes når en side kobles i redigeringen |
 | Visning | `Farmakogenetikkpanel.tsx` (`Clinpgxvisning`, panelets `tomt`), `src/clinpgx/stoffside.ts`, `useFarmakogenetikk` | Leserne i `App.tsx` går gjennom stansbryteren (`lagFarmakogenetikkleserOmIBruk`, `lagFarmakogenetikksokOmIBruk`, #539); uten leser er panelet tomt for ClinPGx og koblingen skjult |
 | Søk | Søket på siden (`farmakogenetikksoketekster`) og det globale søket (`globaltSok.ts`, versjonsnøkkelen `clinpgx`, `les_farmakogenetikk_sok`), `treffvisning.ts` | CYPinfo står i begge søkene ved siden av, for dem som ser CYPinfo (#539): kilden `cypinfo` i `globaltSok.ts`, med egen versjonsnøkkel. Når ClinPGx stanses, faller ClinPGx-kilden bort av seg selv (ingen leser) |
@@ -224,7 +224,7 @@ i samme PR (#551), og punkt 3 i den neste, sammen med punkt 2 i fase D.
    fjernet, siden ingenting viser dem lenger. Koblingselementene på sidene
    slettes ikke og vises ikke; om de skal avpubliseres redaksjonelt, avgjøres
    med Fag. Funksjonstesten har en CYPinfo-kontroll (`cypinfo`,
-   `cypinfovisning`) i stedet for ClinPGx, og «Hent nå» henter i én omgang
+   `cypinfovisning`) i stedet for ClinPGx, og «Hent på nytt» henter i én omgang
    (bare ClinPGx brukte omgangene).
 4. Kontroll: alle publiserte fagsider åpnes; redigering, utkast,
    publisering, kurateringshistorikken, søket, referansenumrene og
@@ -748,7 +748,7 @@ lesing av det samme svaret (en ny parserversjon) logges som metadata. Gir
 synkroniseringen færre gener
 for et legemiddel enn sist, stanser den planlagte synkroniseringen byttet og
 melder det, så et endret svarmønster hos CYPinfo ikke fjerner et gen i
-stillhet. En systemarkitekts «Hent nå» godtar endringen, med en merknad.
+stillhet. En systemarkitekts «Hent på nytt» godtar endringen, med en merknad.
 (Kartleggingen gjorde det samme og fant det som står i tabellene over.)
 
 Synkroniseringen går hver uke fra GitHub Actions, som ClinPGx og
@@ -898,7 +898,7 @@ Bygd 17.11.2026. Slik den er:
   «Datakilder»), `lager.ts` og `endepunkt.ts`.
 - `api/cypinfo.ts` (én funksjon; svarer 410 hvis CYPinfo settes i
   `STANSEDE_KILDER`) og `.github/workflows/cypinfo-synk.yml`, onsdag 03:45 UTC.
-- `cypinfo` i `DATAKILDER` og `KILDEOPPSETT`, med «Hent nå».
+- `cypinfo` i `DATAKILDER` og `KILDEOPPSETT`, med «Hent på nytt».
 - `src/faginnhold/cypinfokoblinger.ts`: de 13 legemidlene uten FEST-ID med
   fagside, og proklorperazin og reboksetin, som er vurdert og ikke har noen
   side (`side: null`). `src/faginnhold/cypinfodekning.ts` regner ut statusen

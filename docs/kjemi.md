@@ -90,7 +90,7 @@ PubChem for alle tre. Alle 154 forbindelser er nå koblet; ingen står uavklart.
 ## Synkroniseringen
 
 `/api/pubchem-synk` (`src/kjemi/endepunkt.ts`, `synk.ts`) kjøres hver uke av
-Vercel (`vercel.json`) og med «Hent nå» i «Datakilder». Én kjøring henter
+Vercel (`vercel.json`) og med «Hent på nytt» i «Datakilder». Én kjøring henter
 egenskapene for alle de koblede forbindelsene (`POST
 …/compound/cid/property/…`, høyst hundre CID-er per kall, alle kall gjennom én
 kø med minst 250 ms mellom hvert; PubChem tillater fem i sekundet) og

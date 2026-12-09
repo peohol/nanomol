@@ -1,0 +1,20 @@
+{
+  "id": "20261209-041048-1f86d9",
+  "semver": "minor",
+  "opprettet": "2026-12-09T04:10:48Z",
+  "sammendrag": "«Datakilder» er et enkelt kontrollpanel som sier hva som må gjøres",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Moderat omfang",
+  "gjelder": [
+    "vinduer"
+  ],
+  "punkter": [
+    "Hver datakilde har ett kort med status (I orden, Feil, Henter … eller Ukjent), siste vellykkede henting og «Hent på nytt».",
+    "Ved feil anbefaler appen én handling: hente på nytt, eller be en kodeagent rette feilen.",
+    "Anbefales en kodeagent, kopierer «Kopier prompt til kodeagent» en ferdig beskrivelse av feilen og bestillingen, uten nøkler og passord.",
+    "Kjøringer, endringer, versjoner og merknader vises ikke lenger i vinduet; de logges som før."
+  ]
+}

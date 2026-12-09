@@ -18,8 +18,10 @@ sender den ikke, og panelet viser den ikke. Planen står i
 `docs/cypinfo-integrasjon.md`.
 
 Formålet er at en administrator skal se om synkroniseringene går som de skal,
-og hva som faktisk er endret i kildene siden forrige vellykkede henting — og
-kunne spore en endring tilbake til kjøringen og OUSFARs lesing av kilden. Ingenting her vises for sluttbrukerne, og det sendes ingen varsler.
+og hva som må gjøres når de ikke gjør det (vinduet «Datakilder»), og at
+endringene i kildene logges så de kan spores tilbake til kjøringen og
+Nanomols lesing av kilden (loggen, som leses i databasen). Ingenting her vises
+for sluttbrukerne, og det sendes ingen varsler.
 
 ## Hva som logges
 
@@ -131,7 +133,7 @@ ufullstendig:
   eller gentabellen når mer enn 5 % av radene har feil form, og rapporten
   leses strengt. Et tomt svar der alle legemidlene er spurt, et svar for noe
   som ikke ble spurt om, og et legemiddel med færre gener enn sist stanser
-  byttet (det siste godtas ved «Hent nå», med en merknad).
+  byttet (det siste godtas ved «Hent på nytt», med en merknad).
 - **FEST** (`docs/legemiddeldata.md`): alt eller ingenting. Hver type må ha
   minst 80 % av radene fra før, og strukturkontrollen avviser et uttrekk der
   sentrale felt eller koblinger plutselig er borte fra nesten alle postene.
@@ -141,61 +143,70 @@ kildenes format, ikke en garanti for at enhver endring oppdages; hva de ikke
 fanger, står i dokumentet for hver kilde.
 
 Det som likevel forsvinner — en retningslinje for mye, en anbefaling som er
-borte — er en `fjernet`-føring, klinisk, og synes i panelet.
+borte — er en `fjernet`-føring, klinisk, og står i loggen.
 
 ## Driftstatusen
 
 `datakilder_status(antall)` (bare administratorer; andre får 42501) gir de ti
 siste kjøringene per kilde (FEST, PubChem, Farmakologiportalen, CYPinfo) med antallet kliniske
 endringer, metadata og grunnlag (FEST: radene i `antall`), siste kjente versjon per kilde (fra en vellykket kjøring,
-også når den siste ikke fikk den oppgitt), og de siste endringene per kilde
+også når den siste ikke fikk den oppgitt), når siste vellykkede henting var
+(`sist_vellykket_kl`: bare fullførte og uendrede kjøringer, også før de ti,
+`*_datakilder_sist_vellykket_uten_delvis.sql`), og de siste endringene per kilde
 (200 som standard, høyst 1000), så mange endringer i den ene kilden ikke
 skyver den andre ut. Endringene sendes bare for kildene som har kjøringer der,
 så føringene fra CPIC og ClinPGx blir i tabellen
 (`*_datakilder_uten_cpic_og_clinpgx.sql`, #554).
 
 I appen: hovedmenyen → «Administrasjon» → «Datakilder» (bare for
-systemarkitektene, `src/components/konto/Datakilder.tsx`). Er en kilde ikke i
-orden (Feilet eller Se over), står det en prikk på menyknappen, på
-«Administrasjon» og på «Datakilder», og menyknappen
-sier hvilke kilder som bør ses over (`kilderSomBorSesOver`, med én endring per
-kilde fra `datakilder_status`). Den sjekkes når appen og fanen åpnes, hvert
-femte minutt og når panelet lukkes. Per kilde:
+systemarkitektene, `src/components/konto/Datakilder.tsx`, #821). Vinduet er et
+enkelt kontrollpanel: administratoren skal med ett blikk se om en kilde
+virker, og hva som eventuelt må gjøres. Hver kilde har ett kort med bare dette:
 
-- tilstanden (`src/datakilder/status.ts`, `vurderKilder`): **Stanset** når
-  kilden er tatt ut av bruk (`src/datakilder/stans.ts`, under), uten «Hent nå»
-  og uten prikk i hovedmenyen; **Feilet** når
-  siste kjøring feilet, med feilteksten fra kjøringen; **Se over** når den var
-  delvis (med feilene per kjemikalie), har stått uferdig i over en halvtime,
-  eller når siste vellykkede henting er eldre enn intervallet og ett døgn til.
-  Intervallet leses av cron-uttrykket i `vercel.json`: for FEST hver natt, så
-  to døgn; for PubChem hver uke, så åtte døgn.
-  Farmakologiportalen og CYPinfo kjøres av GitHub Actions og har intervallet i
-  `KILDEOPPSETT` (CYPinfo hver uke, så åtte døgn; Farmakologiportalen hver
-  natt, så to døgn). Alle kildene byttes inn samlet, så ved en feil står
-  dataene fra siste vellykkede henting (med kildens egen tekst, `beholdt` i
-  `KILDEOPPSETT`); for FEST sier panelet at OUSFAR fortsatt bruker siste
-  gyldige FEST-data;
-- siste vellykkede henting og versjonen: parserversjonen
-  (PubChem, Farmakologiportalen, CYPinfo) eller datoen DMP laget uttrekket (FEST);
-- «Til vurdering»: det siste vellykkede kjøring ikke kunne koble sikkert
-  (`antall.uavklarte`), i PubChem forbindelsene uten verifisert kobling. For
-  Farmakologiportalen også rapporten fra kjøringen (`antall.merknader`):
-  koblinger som ikke stemmer lenger, ulike molekylvekter, ukjente
-  prøvematerialer og enheter, og henvisninger som ikke henger sammen
-  (`antall.brudd`). For CYPinfo legemidlene uten FEST-ID og uten kobling
-  (`antall.uavklarte`), og merknadene: FEST-ID-er som ikke er aktive i FEST,
-  legemidler uten anbefaling, ATC-koder som ikke kan leses;
-- de siste kjøringene, med hvem som utløste dem (den nattlige eller ukentlige
-  jobben, eller en administrator);
-- PubChem, Farmakologiportalen og CYPinfo: de kliniske endringene, nyest først, med feltene, sporet og
-  verdiene før og etter; metadataene når de slås på. FEST logger ikke hver
-  endring; kjøringene viser hvor mange rader som ble nye, endret og utgått;
-- «Hent nå», som gjør det samme som den planlagte jobben med
+- navnet og statusen (`vurderKilder` i `src/datakilder/status.ts`):
+  **I orden** når siste henting lyktes innenfor intervallet; **Feil** når
+  siste kjøring feilet, var delvis eller har stått uferdig i over en halvtime,
+  eller når siste vellykkede henting er eldre enn intervallet og ett døgn til;
+  **Henter …** mens en henting pågår (med venteindikatoren); **Ukjent** når
+  ingen henting er logget, eller statusen ikke kan leses. Intervallet leses av
+  cron-uttrykket i `vercel.json` (FEST hver natt, så to døgn; PubChem hver
+  uke, så åtte døgn); Farmakologiportalen og CYPinfo kjøres av GitHub Actions
+  og har intervallet i `KILDEOPPSETT` (hver natt og hver uke);
+- **siste vellykkede henting**, som dato og klokkeslett, eller «Aldri». Bare
+  fullførte og uendrede kjøringer teller; en delvis kjøring er en feil;
+- **Hent på nytt**, som gjør det samme som den planlagte jobben med
   administratorens innlogging (`POST /api/legemiddeldata-synk`,
   `/api/pubchem-synk`, `/api/farmakologiportalen-synk` eller `/api/cypinfo`).
-  En stanset kilde har ingen knapp. `CRON_SECRET` og
-  `SUPABASE_SECRET_KEY` blir på serveren.
+  Knappen er sperret mens kilden henter. Når hentingen er ferdig, leses
+  statusen på nytt; avviser serveren hentingen før den er logget, vises det
+  som en feil (`medAvvistHenting`). Mens en planlagt henting pågår, og etter
+  en lesing som feilet, leses statusen hvert 15. sekund. `CRON_SECRET` og
+  `SUPABASE_SECRET_KEY` blir på serveren;
+- ved **Feil** én anbefalt handling, som appen velger selv: **Prøv å hente på
+  nytt** når feilen sannsynligvis går over (kilden svarte 429 eller 5xx,
+  tidsavbrudd, brudd i nettet eller databasen, eller ingen feiltekst), og
+  **Be en kodeagent om å rette feilen** når feilteksten tyder på noe som må
+  rettes (ny form på svaret, strukturkontrollen, 4xx, en feil i koden), når
+  hentingen har mislyktes to ganger på rad (`GJENTATTE_FEIL`), eller når den
+  planlagte hentingen er for gammel. Da står **Kopier prompt til kodeagent**,
+  som kopierer en ferdig prompt (`src/datakilder/prompt.ts`): repoet, kilden,
+  endepunktet, den planlagte jobben og dokumentasjonen, tidspunktene for siste
+  mislykkede og siste vellykkede henting, hvorfor appen anbefaler en
+  kodeagent, de fem siste kjøringene med feiltekstene og merknadene fra den
+  siste, og bestillingen om å finne årsaken, rette den og verifisere
+  hentingen. Feiltekstene står i en kodeblokk som diagnostiske data, med
+  beskjed om at de ikke er instrukser; alt som ligner nøkler, token og
+  passord, er fjernet (`utenHemmeligheter`), og kjøringene sier bare om de
+  ble utløst av den planlagte jobben eller en administrator.
+
+Ingenting annet vises: kjøringene, endringene, versjonene, «Til vurdering»
+(`antall.uavklarte`, `antall.merknader`, `antall.brudd`) og feiltekstene står
+i databasen og leses med `datakilder_status`, men ikke i vinduet. En stanset
+kilde skal ikke hentes og vises ikke. Er en kilde **Feil** eller **Ukjent**,
+står det en prikk på menyknappen, på «Administrasjon» og på «Datakilder», og
+menyknappen sier hvilke kilder som bør ses over (`kilderSomBorSesOver`, med
+én endring per kilde fra `datakilder_status`). Den sjekkes når appen og fanen
+åpnes, hvert femte minutt og når panelet lukkes.
 
 ## Stansede kilder
 
@@ -204,7 +215,7 @@ En kilde kan stanses på ubestemt tid i `src/datakilder/stans.ts`
 jobben tas ut av `vercel.json` (eller arbeidsflyten), og endepunktet svarer
 410 med grunnen (`stansetSvar`), også for administratorer. Appen leser ingenting
 fra kilden (leserne lages gjennom `omIBruk`), så den ikke vises noe sted, og funksjonstesten melder den som ikke
-aktuell. Panelet viser den som **Stanset** med grunnen.
+aktuell. «Datakilder» viser den ikke.
 
 En kilde som er tatt helt ut, står ikke i `STANSEDE_KILDER`, men fjernes fra
 `DATAKILDER` og `KILDEOPPSETT` (`src/datakilder/status.ts`), og vises ikke i
@@ -228,11 +239,12 @@ forbindelsesregisteret, og historikketiketten for koblingselementet
 | `supabase/migrations/*_pubchem.sql` | PubChem i reglene, loggen og `datakilder_status` |
 | `supabase/migrations/*_farmakologiportalen.sql` | Farmakologiportalen i reglene, loggen og `datakilder_status` |
 | `supabase/migrations/*_cypinfo.sql` | CYPinfo i reglene, loggen og `datakilder_status` |
-| `src/datakilder/status.ts` | Lesingen av statusen, vurderingen, tekstene for en endring, «Hent nå» |
+| `src/datakilder/status.ts` | Lesingen av statusen, vurderingen og anbefalingen, «Hent på nytt» |
+| `src/datakilder/prompt.ts` | Prompten til kodeagenten, uten hemmeligheter |
 | `src/components/konto/Datakilder.tsx`, `src/styles/datakilder.css` | Panelet |
 | `src/__tests__/kjemi.test.ts`, `farmakologiportalen.test.ts`, `cypinfo.test.ts` | Endringsloggen, mot en ekte database, for hver kilde |
-| `src/__tests__/datakilder.test.ts`, `datakildevisning.test.tsx` | Lesefunksjonen, tilgangen, vurderingen og panelet |
-| `src/__tests__/legemiddeldata.test.ts` | FEST-feil i statusen, og «Hent nå» for FEST |
+| `src/__tests__/datakilder.test.ts`, `datakildevisning.test.tsx`, `datakildeprompt.test.ts` | Lesefunksjonen, tilgangen, vurderingen, panelet og prompten |
+| `src/__tests__/legemiddeldata.test.ts` | FEST-feil i statusen, og «Hent på nytt» for FEST |
 
 ## Begrensninger
 

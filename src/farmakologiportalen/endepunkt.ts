@@ -3,7 +3,7 @@
  * laboratorieanalysene fra Farmakologiportalen (`docs/farmakologiportalen.md`).
  * Jobben i GitHub Actions kaller det hver natt med `POST` og et OIDC-token for
  * arbeidsflyten; en systemarkitekt kan be om det samme med sin egen innlogging
- * («Hent nå» i «Datakilder»). Kallene til portalen går fra Vercel i Stockholm,
+ * («Hent på nytt» i «Datakilder»). Kallene til portalen går fra Vercel i Stockholm,
  * den eneste veien portalen svarer.
  */
 import { kallMot } from '../legemiddeldata/lager.js'

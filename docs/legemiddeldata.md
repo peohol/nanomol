@@ -94,7 +94,7 @@ DMP tar ikke ansvar for integrasjoner av FEST. Brukeren av dataene skal:
   nedlasting, en fil som ikke kan leses, og en fil som ikke består
   [strukturkontrollen](#strukturkontrollen). Da viser sidene det som var der
   fra før, mellomlageret tømmes, og kjøringen logges som feilet med grunnen.
-- En administrator kan be om en henting med «Hent nå» i «Datakilder»
+- En administrator kan be om en henting med «Hent på nytt» i «Datakilder»
   (`POST /api/legemiddeldata-synk` med sin egen innlogging; serveren sjekker
   `er_admin()`). Den gjør det samme som den nattlige jobben, og kjøringen
   merkes med hvem som utløste den (`utlost_av`).

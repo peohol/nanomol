@@ -1,16 +1,16 @@
 /**
  * Driftstatusen for datakildene — legemiddeldataene fra FEST, de
  * farmakogenetiske fra CYPinfo, de kjemiske fra PubChem og
- * laboratorieanalysene fra Farmakologiportalen — slik administratorene ser den: de
- * siste kjøringene, om noe er galt, og hva som er endret siden forrige henting.
- * ClinPGx og CPIC er tatt helt ut (#437, #554); endringsloggen deres står i
- * databasen og i arkivet, men vises ikke her.
+ * laboratorieanalysene fra Farmakologiportalen — slik administratorene ser den
+ * i «Datakilder»: om hver kilde er i orden, og hva som bør gjøres når den
+ * ikke er det. ClinPGx og CPIC er tatt helt ut (#437, #554); endringsloggen
+ * deres står i databasen og i arkivet, men vises ikke her.
  *
- * Endringene i PubChem, Farmakologiportalen og CYPinfo oppdages i databasen
- * (`*_datakilder_endringer.sql`, `docs/datakilder.md`); FEST har ingen
- * endringslogg, men hver kjøring teller nye, endrede og utgåtte rader. Alt
- * leses med `datakilder_status()`. Alt her er rene funksjoner, bortsett fra
- * `lagDatakildeleser`.
+ * Endringene i PubChem, Farmakologiportalen og CYPinfo oppdages og logges i
+ * databasen (`*_datakilder_endringer.sql`, `docs/datakilder.md`); FEST har
+ * ingen endringslogg, men hver kjøring teller nye, endrede og utgåtte rader.
+ * Alt leses med `datakilder_status()`. Alt her er rene funksjoner, bortsett
+ * fra `lagDatakildeleser`.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import vercel from '../../vercel.json'
@@ -44,6 +44,10 @@ export interface Kildeoppsett {
    * (jobben går et annet sted, som GitHub Actions).
    */
   intervall?: number
+  /** Dokumentet som beskriver hentingen, for kodeagenten som skal rette en feil. */
+  dokumentasjon: string
+  /** Arbeidsflyten i GitHub Actions som kjører den planlagte jobben, når den ikke går i Vercel. */
+  arbeidsflyt?: string
 }
 
 /** «2026-09-08T03:09:06» som «08.09.2026». */
@@ -61,9 +65,16 @@ export const KILDEOPPSETT: Record<Datakilde, Kildeoppsett> = {
     visVersjon: dato,
     beholdt: `${APPNAVN} bruker fortsatt siste gyldige FEST-data; ingenting fra den feilede hentingen er tatt i bruk.`,
     endringslogg: false,
+    dokumentasjon: 'docs/legemiddeldata.md',
   },
   // Alt som består kontrollen, byttes inn i én transaksjon (docs/kjemi.md).
-  pubchem: { navn: 'PubChem', synk: '/api/pubchem-synk', versjonsnavn: 'Parserversjon', endringslogg: true },
+  pubchem: {
+    navn: 'PubChem',
+    synk: '/api/pubchem-synk',
+    versjonsnavn: 'Parserversjon',
+    endringslogg: true,
+    dokumentasjon: 'docs/kjemi.md',
+  },
   // Hele uttrekket byttes inn i én transaksjon, hver natt fra GitHub Actions
   // (docs/farmakologiportalen.md).
   farmakologiportalen: {
@@ -72,6 +83,8 @@ export const KILDEOPPSETT: Record<Datakilde, Kildeoppsett> = {
     versjonsnavn: 'Parserversjon',
     endringslogg: true,
     intervall: 1,
+    dokumentasjon: 'docs/farmakologiportalen.md',
+    arbeidsflyt: '.github/workflows/farmakologiportalen-synk.yml',
   },
   // Katalogen byttes inn i én transaksjon, hver uke fra GitHub Actions
   // (docs/cypinfo-integrasjon.md). Anbefalingstekstene lagres ikke.
@@ -82,6 +95,8 @@ export const KILDEOPPSETT: Record<Datakilde, Kildeoppsett> = {
     beholdt: `${APPNAVN} bruker fortsatt katalogen fra siste vellykkede henting; ingenting fra den feilede hentingen er tatt i bruk.`,
     endringslogg: true,
     intervall: 7,
+    dokumentasjon: 'docs/cypinfo-integrasjon.md',
+    arbeidsflyt: '.github/workflows/cypinfo-synk.yml',
   },
 }
 
@@ -147,7 +162,10 @@ export interface Endring {
 /** Det siste som er kjent om en kilde, også når siste kjøring ikke fikk det oppgitt. */
 export interface Kildefakta {
   versjon: string | null
-  /** Når siste vellykkede henting var, også når den er eldre enn kjøringene som følger med. */
+  /**
+   * Når siste vellykkede henting (fullført eller uendret, ikke delvis) var,
+   * også når den er eldre enn kjøringene som følger med.
+   */
   sist_vellykket_kl?: string | null
 }
 
@@ -275,11 +293,33 @@ export function lesDatakildestatus(svar: unknown): Datakildestatus {
 
 const DOGN_MS = 24 * 60 * 60 * 1000
 
-/** Kjøringer som har byttet inn eller kontrollert data. En delvis kjøring har gjort det for noe. */
-const VELLYKKET: readonly Kjoringsstatus[] = ['fullfort', 'delvis', 'uendret']
+/** Kjøringer som hentet og kontrollerte alt. Bare de teller som vellykkede hentinger. */
+const VELLYKKET: readonly Kjoringsstatus[] = ['fullfort', 'uendret']
+
+/** Kjøringer som har byttet inn eller kontrollert data, også bare for noe (delvis): de har en versjon. */
+const BYTTET_INN: readonly Kjoringsstatus[] = ['fullfort', 'delvis', 'uendret']
 
 /** En kjøring som har stått så lenge uten å bli ferdig, har mistet forbindelsen (som i migrasjonene). */
 const HENGER_ETTER_MS = 30 * 60 * 1000
+
+/** Så mange mislykkede hentinger på rad regnes som gjentatte: da må noen rette feilen. */
+export const GJENTATTE_FEIL = 2
+
+/**
+ * Feiltekster som tyder på et forbigående brudd hos kilden, i nettet eller i
+ * databasen: kilden er nede, opptatt eller treg, eller kallet ble avbrutt.
+ * Hentingene forsøker alt på nytt ved 429, serverfeil og tidsavbrudd
+ * (`src/server/hofligHenting.ts`); en slik feil som likevel står, går
+ * sannsynligvis over ved neste henting. Alt annet (en ny form på svaret,
+ * strukturkontrollen, 4xx, en feil i koden) tyder på noe som må rettes.
+ */
+const FORBIGAENDE =
+  /svarte (?:408|425|429|5\d\d)\b|tidsavbrudd|tidsgrense|time ?out|timed out|aborted|avbrutt|fetch failed|network|nettverk|socket|ECONN|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|57014|canceling statement|deadlock|could not serialize|too many connections|avkuttet/i
+
+/** Om en feiltekst tyder på et forbigående brudd. Uten tekst vet vi ikke annet. */
+export function erForbigaende(feil: string | null): boolean {
+  return !feil || FORBIGAENDE.test(feil)
+}
 
 /**
  * Hvor mange døgn det skal gå mellom kjøringene, lest av cron-uttrykket i
@@ -304,27 +344,44 @@ export function kildeintervaller(crons: readonly { path: string; schedule: strin
   return intervaller
 }
 
-/** `stanset`: kilden er tatt ut av bruk med vilje (`stans.ts`), så ingenting skal hentes. */
-export type Tilstand = 'ok' | 'advarsel' | 'feil' | 'stanset'
+/**
+ * `ok`: siste henting lyktes i tide. `feil`: siste henting feilet, var
+ * delvis, står uferdig eller er for gammel. `henter`: en henting pågår.
+ * `ukjent`: ingen henting er logget. `stanset`: kilden er tatt ut av bruk med
+ * vilje (`stans.ts`), så ingenting skal hentes.
+ */
+export type Tilstand = 'ok' | 'feil' | 'henter' | 'ukjent' | 'stanset'
+
+/**
+ * Det administratoren bør gjøre med en kilde som har feil: `hent` når feilen
+ * sannsynligvis går over, `kodeagent` når den sannsynligvis må rettes i koden.
+ */
+export type Anbefaling = 'hent' | 'kodeagent'
 
 export interface Kildevurdering {
   kilde: Datakilde
   navn: string
   tilstand: Tilstand
-  /** Én setning om hvordan det står til. */
+  /** Én setning om hvordan det står til, til prompten for kodeagenten. */
   melding: string
+  /** Bare ved `feil`. */
+  anbefaling: Anbefaling | null
+  /** Hvorfor kodeagenten anbefales, én setning hver. Tom ellers. */
+  grunner: string[]
   siste: Kjoring | null
   sisteVellykkede: Kjoring | null
   /** Når siste vellykkede henting var, også når den er eldre enn kjøringene som er med. */
   sistVellykketKl: string | null
-  /** Siste kjente versjon, fra en vellykket kjøring. */
+  /** Når siste mislykkede henting var, blant kjøringene som er med. */
+  sistMislyktesKl: string | null
+  /** Mislykkede hentinger på rad, fra den siste. */
+  mislyktesPaRad: number
+  /** Siste kjente versjon, fra en kjøring som byttet inn noe. */
   versjon: string | null
   /** Døgn mellom de planlagte kjøringene, fra `vercel.json` eller kildeoppsettet. */
   intervall: number | null
   /** Nyest først. */
   kjoringer: Kjoring[]
-  /** Nyest først. */
-  endringer: Endring[]
 }
 
 function dogn(ms: number): string {
@@ -342,29 +399,21 @@ function setning(tekst: string): string {
   return tekst.replace(/[\s.]+$/, '')
 }
 
-function flertall(antall: number, en: string, flere: string): string {
-  return `${antall} ${antall === 1 ? en : flere}`
-}
+const sluttKl = (k: Kjoring) => k.avsluttet_kl ?? k.startet_kl
 
-/** Hva en vellykket kjøring fant, for en kilde med endringslogg eller bare radtall. */
-function funnet(kjoring: Kjoring, endringslogg: boolean): string {
-  if (!endringslogg) {
-    const r = kjoring.rader
-    if (kjoring.status === 'uendret' || !r || r.nye + r.endrede + r.utgatte === 0) return 'Siste henting fant ingen endringer.'
-    return `Siste henting byttet inn et nytt uttrekk (rader nye: ${r.nye}, endrede: ${r.endrede}, utgåtte: ${r.utgatte}).`
-  }
-  const { klinisk, metadata } = kjoring.endringer
-  if (kjoring.status === 'uendret' || (klinisk === 0 && metadata === 0)) return 'Siste henting fant ingen endringer.'
-  return klinisk > 0
-    ? `Siste henting fant ${flertall(klinisk, 'klinisk endring', 'kliniske endringer')}.`
-    : 'Siste henting fant bare endringer i metadata.'
-}
+const henger = (k: Kjoring, na: number) => k.status === 'pagar' && na - Date.parse(k.startet_kl) > HENGER_ETTER_MS
+
+/** En henting som ikke lyktes: feilet, var delvis, eller ble aldri ferdig. */
+const mislyktes = (k: Kjoring, na: number) => k.status === 'feilet' || k.status === 'delvis' || henger(k, na)
 
 /**
- * Hvordan det står til med hver kilde: stanset når den er tatt ut av bruk,
- * feil når siste kjøring feilet, en advarsel når den var delvis, henger, eller
+ * Hvordan det står til med hver kilde, og hva administratoren bør gjøre:
+ * stanset når den er tatt ut av bruk; ukjent uten kjøringer; henter mens en
+ * kjøring pågår; feil når siste kjøring feilet, var delvis eller henger, eller
  * når det har gått mer enn intervallet og ett døgn til siden siste vellykkede
- * kjøring.
+ * kjøring. Ved feil anbefales en kodeagent når hentingen har mislyktes
+ * {@link GJENTATTE_FEIL} ganger på rad, er for gammel, eller feilteksten ikke
+ * tyder på et forbigående brudd ({@link erForbigaende}); ellers en ny henting.
  */
 export function vurderKilder(
   status: Datakildestatus,
@@ -373,64 +422,105 @@ export function vurderKilder(
   stansede: Readonly<Partial<Record<Datakilde, Stans>>> = STANSEDE_KILDER,
 ): Kildevurdering[] {
   return DATAKILDER.map((kilde) => {
-    const { navn, beholdt: beholdtTekst, endringslogg } = KILDEOPPSETT[kilde]
+    const { navn, beholdt: beholdtTekst } = KILDEOPPSETT[kilde]
     const intervall = intervaller[kilde] ?? null
     const kjoringer = status.kjoringer.filter((k) => k.kilde === kilde).sort((a, b) => b.id - a.id)
-    const endringer = status.endringer.filter((e) => e.kilde === kilde)
     const siste = kjoringer[0] ?? null
-    const vellykkede = kjoringer.filter((k) => VELLYKKET.includes(k.status))
-    const sisteVellykkede = vellykkede[0] ?? null
-    const versjon = status.kilder?.[kilde]?.versjon ?? vellykkede.find((k) => k.versjon)?.versjon ?? null
-    const sistVellykketKl = sisteVellykkede
-      ? (sisteVellykkede.avsluttet_kl ?? sisteVellykkede.startet_kl)
-      : (status.kilder?.[kilde]?.sist_vellykket_kl ?? null)
-    const vurdering = (tilstand: Tilstand, melding: string): Kildevurdering => ({
-      kilde, navn, tilstand, melding, siste, sisteVellykkede, sistVellykketKl, versjon, intervall, kjoringer, endringer,
+    const sisteVellykkede = kjoringer.find((k) => VELLYKKET.includes(k.status)) ?? null
+    const versjon = status.kilder?.[kilde]?.versjon ?? kjoringer.find((k) => BYTTET_INN.includes(k.status) && k.versjon)?.versjon ?? null
+    // Databasen finner den også når den er eldre enn kjøringene som følger med.
+    const sistVellykketKl = sisteVellykkede ? sluttKl(sisteVellykkede) : (status.kilder?.[kilde]?.sist_vellykket_kl ?? null)
+    const forsteVellykkede = kjoringer.findIndex((k) => !mislyktes(k, na))
+    const mislyktesPaRad = forsteVellykkede === -1 ? kjoringer.length : forsteVellykkede
+    const sisteMislykkede = kjoringer.find((k) => mislyktes(k, na)) ?? null
+    const vurdering = (tilstand: Tilstand, melding: string, grunner: string[] = []): Kildevurdering => ({
+      kilde,
+      navn,
+      tilstand,
+      melding,
+      anbefaling: tilstand !== 'feil' ? null : grunner.length > 0 ? 'kodeagent' : 'hent',
+      grunner: tilstand === 'feil' ? grunner : [],
+      siste,
+      sisteVellykkede,
+      sistVellykketKl,
+      sistMislyktesKl: sisteMislykkede ? sluttKl(sisteMislykkede) : null,
+      mislyktesPaRad,
+      versjon,
+      intervall,
+      kjoringer,
     })
 
     const stans = stansede[kilde]
     if (stans) return vurdering('stanset', stansmelding(stans, navn))
-    if (!siste) return vurdering('advarsel', `Ingen henting fra ${navn} er logget ennå.`)
-    const beholdt = sistVellykketKl ? (beholdtTekst ?? 'Dataene fra siste vellykkede henting står.') : 'Ingen henting har lyktes ennå.'
-    if (siste.status === 'feilet') {
-      return vurdering('feil', `Siste henting feilet: ${setning(siste.feil ?? 'ukjent feil')}. ${beholdt}`)
-    }
-    if (siste.status === 'pagar') {
-      return na - Date.parse(siste.startet_kl) > HENGER_ETTER_MS
-        ? vurdering('advarsel', 'En henting har stått uferdig i over en halvtime og regnes som avbrutt ved neste start.')
-        : vurdering('ok', 'Henter nå.')
-    }
+    if (!siste) return vurdering('ukjent', `Ingen henting fra ${navn} er logget ennå.`)
+    if (siste.status === 'pagar' && !henger(siste, na)) return vurdering('henter', 'Henter nå.')
 
     const alder = sistVellykketKl ? na - Date.parse(sistVellykketKl) : Infinity
-    if (intervall && alder > (intervall + 1) * DOGN_MS) {
-      return vurdering('advarsel', `Ingen vellykket henting på ${dogn(alder)}; ${navn} hentes hver ${intervall === 7 ? 'uke' : 'natt'}.`)
+    const forGammel = intervall !== null && alder > (intervall + 1) * DOGN_MS
+    const grunner = [
+      ...(mislyktesPaRad >= GJENTATTE_FEIL ? [`Hentingen har mislyktes ${mislyktesPaRad} ganger på rad.`] : []),
+      ...(forGammel && sistVellykketKl
+        ? [`Ingen vellykket henting på ${dogn(alder)}, selv om ${navn} skal hentes hver ${intervall === 7 ? 'uke' : 'natt'}.`]
+        : []),
+      ...(sisteMislykkede && !erForbigaende(sisteMislykkede.feil) ? ['Feilmeldingen tyder ikke på et forbigående brudd.'] : []),
+    ]
+    const beholdt = sistVellykketKl ? (beholdtTekst ?? 'Dataene fra siste vellykkede henting står.') : 'Ingen henting har lyktes ennå.'
+    if (siste.status === 'feilet') {
+      return vurdering('feil', `Siste henting feilet: ${setning(siste.feil ?? 'ukjent feil')}. ${beholdt}`, grunner)
+    }
+    if (siste.status === 'pagar') {
+      return vurdering('feil', 'En henting har stått uferdig i over en halvtime og regnes som avbrutt ved neste start.', grunner)
     }
     if (siste.status === 'delvis') {
       const delvis = 'Siste henting var delvis: det som feilet eller ble utsatt, står med dataene fra før.'
-      return vurdering('advarsel', siste.feil ? `${delvis} Feil: ${setning(siste.feil)}.` : delvis)
+      return vurdering('feil', siste.feil ? `${delvis} Feil: ${setning(siste.feil)}.` : delvis, grunner)
     }
-    return vurdering('ok', funnet(siste, endringslogg))
+    if (forGammel) {
+      return vurdering('feil', `Ingen vellykket henting på ${dogn(alder)}; ${navn} hentes hver ${intervall === 7 ? 'uke' : 'natt'}.`, grunner)
+    }
+    return vurdering('ok', 'Siste henting lyktes.')
   })
 }
 
 /**
- * Navnene på kildene som bør ses over (siste henting feilet, var delvis, står
- * uferdig eller er for gammel), til prikken i hovedmenyen (administrasjonen). En stanset kilde
- * skal ikke hentes, og bør ikke ses over.
+ * Navnene på kildene som bør ses over (feil eller ukjent), til prikken i
+ * hovedmenyen (administrasjonen). En stanset kilde skal ikke hentes, og en
+ * som henter, er ikke ferdig.
  */
 export function kilderSomBorSesOver(status: Datakildestatus, na: number = Date.now()): string[] {
   return vurderKilder(status, na)
-    .filter((v) => v.tilstand !== 'ok' && v.tilstand !== 'stanset')
+    .filter((v) => v.tilstand === 'feil' || v.tilstand === 'ukjent')
     .map((v) => v.navn)
 }
 
-/* --- Visningen av en endring ------------------------------------------------ */
-
-const ARTSNAVN: Record<Endringsart, string> = {
-  ny: 'Ny',
-  endret: 'Endret',
-  fjernet: 'Fjernet',
-  grunnlag: 'Første henting',
+/**
+ * Statusen med en henting administratoren ba om, men som serveren avviste før
+ * den ble logget (som et brudd i forbindelsen eller manglende innlogging), som
+ * en feilet kjøring øverst. Står det alt en nyere kjøring enn `forrigeId`,
+ * er hentingen logget, og statusen er uendret.
+ */
+export function medAvvistHenting(
+  status: Datakildestatus,
+  kilde: Datakilde,
+  forrigeId: number | null,
+  feil: string,
+  kl: string,
+): Datakildestatus {
+  const egne = status.kjoringer.filter((k) => k.kilde === kilde)
+  const nyeste = egne.reduce<number | null>((maks, k) => (maks === null || k.id > maks ? k.id : maks), null)
+  if (nyeste !== forrigeId) return status
+  const avvist: Kjoring = {
+    kilde,
+    id: (nyeste ?? 0) + 1,
+    status: 'feilet',
+    utlost_av: 'manuell',
+    startet_kl: kl,
+    avsluttet_kl: kl,
+    versjon: null,
+    feil,
+    endringer: { klinisk: 0, metadata: 0, grunnlag: 0 },
+  }
+  return { ...status, kjoringer: [avvist, ...status.kjoringer] }
 }
 
 /** Hva typene heter på norsk, for kildene som har dem. Ukjente typer står som de er. */
@@ -445,44 +535,6 @@ const TYPENAVN: Record<string, string> = {
   laboratorium: 'Laboratorium',
   komponent: 'Komponent',
   analyse: 'Laboratorieanalyse',
-}
-
-/** «Endret · Anbefaling», «Ny · Retningslinje». */
-export function endringstittel(e: Pick<Endring, 'art' | 'type'>): string {
-  return `${ARTSNAVN[e.art]} · ${TYPENAVN[e.type] ?? e.type}`
-}
-
-/** Feltnavnet slik det vises: «annen veiledning», «rådata: history». */
-export function feltnavn(felt: string): string {
-  return felt.startsWith('raa.') ? `rådata: ${felt.slice(4)}` : felt.replace(/_/g, ' ')
-}
-
-/** Én linje om hvor endringen kom fra: objektet den hører til, antallet rader og appens lesing. */
-export function sporlinje(e: Endring): string {
-  const deler: string[] = []
-  if (e.kontekst) deler.push(`for ${e.kontekst}`)
-  if (typeof e.spor.antall === 'number') deler.push(`${e.spor.antall} rader`)
-  const parser = e.spor.parserversjon
-  if (erObjekt(parser)) deler.push(`${APPNAVN}s lesing endret (parserversjon ${String(parser.foer ?? '–')} → ${String(parser.etter ?? '–')})`)
-  return deler.join(' · ')
-}
-
-/** En verdi fra kilden som kort, lesbar tekst. */
-export function visVerdi(verdi: unknown, maks = 400): string {
-  if (verdi === null || verdi === undefined) return '–'
-  const t = typeof verdi === 'string' ? verdi : JSON.stringify(verdi)
-  return t.length > maks ? `${t.slice(0, maks - 1)}…` : t
-}
-
-/** Verdiene før og etter, felt for felt, for en endret føring. */
-export function feltendringer(e: Endring): { felt: string; foer: string; etter: string }[] {
-  if (e.art !== 'endret') return []
-  const foer = erObjekt(e.foer) ? e.foer : {}
-  const etter = erObjekt(e.etter) ? e.etter : {}
-  return e.felt.map((felt) => {
-    const nokkel = felt.startsWith('raa.') ? felt.slice(4) : felt
-    return { felt: feltnavn(felt), foer: visVerdi(foer[nokkel]), etter: visVerdi(etter[nokkel]) }
-  })
 }
 
 /* --- Kallene ---------------------------------------------------------------- */

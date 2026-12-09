@@ -327,7 +327,7 @@ describe('synkroniseringen', () => {
     expect(await antallAktive('legemiddel')).toBe(CYPINFO.legemidler.length)
   })
 
-  it('stanser når et legemiddel har fått færre gener, men godtar det ved «Hent nå»', async () => {
+  it('stanser når et legemiddel har fått færre gener, men godtar det ved «Hent på nytt»', async () => {
     await synk()
     const utenCyp2b6 = falskCypinfoApi({
       anbefalinger: (liste) => liste.filter((a) => !(a.drug._id === legemiddelId('sertralin') && a.combinations?.some((k) => k.gene.slug === 'cyp2b6'))),
@@ -339,7 +339,7 @@ describe('synkroniseringen', () => {
 
     const manuell = await synk(utenCyp2b6, 'manuell')
     expect(manuell).toMatchObject({ status: 'fullfort' })
-    expect('antall' in manuell && manuell.antall.merknader![0]).toContain('Godtatt ved «Hent nå»')
+    expect('antall' in manuell && manuell.antall.merknader![0]).toContain('Godtatt ved «Hent på nytt»')
     expect((await legemiddel('sertralin')).gener).toEqual(['cyp2c19'])
   })
 
