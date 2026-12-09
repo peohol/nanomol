@@ -158,7 +158,7 @@ Bruk appens eksisterende ikonbibliotek. Kategorier er data og kan
 konfigureres per fagmiljø (senere også gruppe), med stabile
 identiteter; ikke en hardkodet ny komponent for hver kategori.
 Det er ikke nødvendig å bygge et omfattende kategoriredigeringssystem
-før piloten. Eksisterende aktiviteter må fortsatt vises dersom
+i første versjon. Eksisterende aktiviteter må fortsatt vises dersom
 en kategori går ut av bruk.
 
 ### 3.2 Målgrupper
@@ -309,7 +309,7 @@ navigasjon, mobiltilpasning og eksisterende kalenderfunksjoner.
 Ingen utilsiktet horisontal rulling av hele siden. Tilpass
 årsvisningens aktivitetsrad til samme dato-/kolonnestruktur.
 
-## 5. Senere gruppeintegrasjon (ikke før pilot)
+## 5. Senere gruppeintegrasjon (ikke bygd)
 
 Gjenbruk aktivitetsmodell, editor, seriehåndtering, målgrupper,
 eierskap, kategorier, lesemodell og revisjon. Bare omfang, medlemskap
@@ -343,7 +343,7 @@ vaktfordeling beholder lokal avgrensning. Forbered en felles
 aggregert, serverfiltrert lesemodell med stabil forekomstidentitet.
 Avklar særskilt aktivering, personvern og administrativ overlevering
 før gruppeetappen. Ikke utvid gjeldende Personal-bryter slik at
-gruppefunksjonen omgår skjermingen i piloten.
+gruppefunksjonen omgår skjermingen per fagmiljø.
 
 ## 6. Personvern, pilot og tekniske grenser
 
@@ -452,10 +452,14 @@ kontrakten gjøres i dette dokumentet i samme PR som endrer grensesnittet.
   godkjenningen for `personal` endres ikke. **4.12.2026:** avklaringen er
   gjort og Peders vedtak gitt; `*_personal_pilot_aktiviteter.sql` fører inn
   godkjenningene for OUS Klinisk farmakologi og setter begge på `utprøving`
-  ([personal-pilot.md](personal-pilot.md) §1.11).
+  ([personal-pilot.md](personal-pilot.md) §1.11). **7.12.2026:** trinn B;
+  `*_personal_pilot_trinn_b.sql` (PR #768) satte begge på `på` sammen med
+  kalenderen ([personal-pilot.md](personal-pilot.md) §2.4).
 - To funksjoner, så gjentakelsene, som ikke utvider hvilke opplysninger
   som behandles, kan tas i bruk uten aktivitetene.
-- Endringsloggføringene har `bareSystemarkitekter: true`.
+- Under utprøvingen hadde endringsloggføringene `bareSystemarkitekter: true`.
+  Etter trinn B (7.12.2026) er nye føringer vanlige
+  ([personal.md](personal.md) §8.3).
 
 ### 9.2 Gjentakelsesregelen (A1)
 
@@ -1175,7 +1179,8 @@ serieredigering ved siden av den vanlige.
   dagsvisningen med boblen, uten å endre den valgte visningen.
 - **Uendret:** flytting og flervalg gjelder bare cellene de rører («Bare
   denne»), rettighetene, historikken, låsene, unntakene, personvernet og
-  skjermingen (`personal-gjentakelser`) som før. Trinn B aktiveres ikke.
+  skjermingen (`personal-gjentakelser`) som før. Leveransen endret ikke
+  bryterne; trinn B kom senere (7.12.2026, PR #768).
 
 | ID | Fasit / krav |
 | --- | --- |
