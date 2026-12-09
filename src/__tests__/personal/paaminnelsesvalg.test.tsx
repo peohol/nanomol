@@ -409,6 +409,8 @@ function enhet(start: Varseltilstand, slaPa: () => Promise<Varseltilstand> = asy
     vedUtlogging: vi.fn(async () => undefined),
     uavklart: vi.fn(async () => null),
     ryddEnheten: vi.fn(async () => undefined),
+    android: vi.fn(() => false),
+    provevarsel: vi.fn(async () => undefined),
   }
 }
 

@@ -1,0 +1,16 @@
+{
+  "id": "20261209-045117-9cfb29",
+  "semver": "patch",
+  "opprettet": "2026-12-09T04:51:17Z",
+  "sammendrag": "Hjelp til å få varslene til å dukke opp på skjermen på Android",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "vinduer"
+  ],
+  "punkter": [
+    "På Android bestemmer telefonen om et varsel fra Nanomol dukker opp på skjermen eller bare legger seg øverst. Når varslene er på, forklarer varselinnstillingene (bjella → ⚙) hvordan du slår på at de skal vises på skjermen, og du kan sende deg selv et prøvevarsel å gjøre det fra."
+  ]
+}

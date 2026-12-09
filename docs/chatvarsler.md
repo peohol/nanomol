@@ -51,6 +51,38 @@ abonnementene, krypteringen, tjenestearbeideren og nøklene, gjelder dem alle.
 Har man sagt nei i nettleseren, sier bryteren at varsler er blokkert, og at
 det må tillates i nettleserens innstillinger.
 
+#### Tydelige varsler på Android
+
+På Android avgjør telefonen om et varsel dukker opp på skjermen (et
+«heads-up»-banner) eller bare legger seg som et ikon i varsellisten. Det
+følger viktigheten til varselkanalen. Chrome lager én kanal per nettsted, med
+`IMPORTANCE_DEFAULT`, som gir lyd, men ikke banner. En nettside kan ikke endre
+kanalens viktighet; det kan bare brukeren, i telefonens innstillinger.
+
+Huskis (`peohol/huskis`, `docs/varsler.md`, «Varselkanalen: heads-up») løste
+det med en egen Android-app (Capacitor), som lager sin egen kanal med
+`IMPORTANCE_HIGH`. Web push i Huskis har samme begrensning som her. En egen
+app for Nanomol er en egen beslutning (Play-konto, signering, utgivelser), og
+er ikke gjort.
+
+Det Nanomol gjør selv:
+
+- **Serveren** sender med `Urgency: high`, så varselet leveres med en gang også
+  når telefonen er i dvale (`enhetsvarsler.ts`).
+- **Tjenestearbeideren** viser hvert varsel med `renotify: true`, så et varsel
+  som erstatter et annet om det samme (samme merke), varsler på nytt med lyd i
+  stedet for å bytte stille.
+- **Bryteren** på en Android-enhet med varslene på forklarer hvordan varslene
+  kan dukke opp på skjermen (`ANDROID_TYDELIG` i
+  `src/components/varsler/Enhetsvarsler.tsx`), med knappen «Send et
+  prøvevarsel». Prøvevarselet vises av appen selv (`provevarsel` i
+  `src/chatvarsler/enhet.ts`) i den samme kanalen som varslene fra serveren,
+  så brukeren kan holde fingeren på det, åpne innstillingene og slå på at
+  varslene skal vises på skjermen. Det har ingen mottaker og bare den faste
+  tittelen, og et trykk åpner forsiden. Det har også `renotify: true`, så et
+  nytt prøvevarsel etter at innstillingen er endret, varsler på nytt selv om
+  det forrige fortsatt ligger i varsellisten.
+
 **Firefox** tilbys ikke varsler: overføringen til Mozillas push-tjeneste har
 ikke noe dokumentert grunnlag ([databehandlere.md](databehandlere.md) §2.4).
 Bryteren sier at nettleseren ikke kan vise varsler, et abonnement som står
