@@ -230,4 +230,27 @@ describe('velge bort en aktivitet', () => {
     expect(await p.feilkode(k.Ola, 'select public.personal_velg_bort_aktivitet($1, $2, $3, false, true)', [Q, f.id, f.dato])).toBe('P0002')
     expect(await p.feilkode(k.Kari, 'select public.personal_velg_bort_aktivitet($1, $2, $3, false, true)', [Q, 'ikke-en-id', f.dato])).toBe('22023')
   })
+
+  it('lar en pågående aktivitet over flere dager velges bort for dagene som står igjen, men ikke en som er over', async () => {
+    /** En aktivitet for Ola som startet `n` dager før i dag (ingen kommando oppretter i fortiden). */
+    const forbi = async (tittel: string, n: number, dager: number) => {
+      const s = await opprett(k.Kari, aktivitet({ tittel, start: dag(1), dager, malgruppe: { type: 'personer', personer: personer('Ola'), status: STATUS_IDS.away } }))
+      await p.somServer((tx) => tx.query('update personal.aktivitetsserier set start = $2 where id = $1', [s.id, dag(-n)]))
+      await p.somServer((tx) => tx.query('select personal.avstem_aktivitetsstatuser($1, $2::date[])', [Q, [dag(-n), iDag, dag(1), dag(dager)]]))
+      return (await mine(k.Ola, dag(-n), dag(-n))).find((f) => f.tittel === tittel)!
+    }
+    // Ola har vært med en stund, så forekomster før i dag angår Ola (lagt inn som en eldre tilstand).
+    await p.somServer(async (tx) => {
+      await tx.query('set local session_replication_role = replica')
+      await tx.query('update personal.medarbeiderperioder set fra = fra - 30 where medarbeider_id = $1', [m.Ola])
+    })
+    const pagaende = await forbi('Seminar', 1, 3)
+    expect((await celle('Ola', iDag))?.status).toBe(STATUS_IDS.away)
+    expect(await velgBort(k.Ola, pagaende, false, true)).toEqual({ bortvalgt: 'denne' })
+    expect(await celle('Ola', iDag)).toBeUndefined()
+    expect(await celle('Ola', dag(1))).toBeUndefined()
+
+    const over = await forbi('Konferanse', 3, 2)
+    expect(await p.feilkode(k.Ola, 'select public.personal_velg_bort_aktivitet($1, $2, $3, false, true)', [Q, over.id, over.dato])).toBe('22023')
+  })
 })

@@ -905,6 +905,7 @@ declare
   valgt_dato date;
   m personal.medarbeidere;
   stilling uuid;
+  dager integer;
 begin
   perform intern.krev_funksjon('personal-aktiviteter', personal_velg_bort_aktivitet.fagmiljo);
   if forekomst is null or forekomst !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:\d{4}-\d{2}-\d{2}$'
@@ -918,17 +919,18 @@ begin
   if m.id is null then
     raise exception 'Bare medarbeidere i kalenderen kan velge bort en aktivitet.' using errcode = '42501';
   end if;
-  if not alle and dato < personal.i_dag(personal_velg_bort_aktivitet.fagmiljo) then
-    raise exception 'En aktivitet før i dag kan ikke endres.' using errcode = '22023';
-  end if;
   stilling := case when m.bruker_id is null then m.syntetisk_stilling_id
     else (select s.stilling_id from intern.stillingsperioder(array[m.bruker_id], dato, dato) s limit 1) end;
-  if not personal.aktiv_paa(m, dato) or not exists (
-    select 1 from personal.aktivitetsforekomster(personal_velg_bort_aktivitet.fagmiljo, dato, dato) o
-    where o.rot = valgt_rot and o.opprinnelig = valgt_dato
-      and o.dato = personal_velg_bort_aktivitet.dato and personal.angaar(o.malgruppe, m.id, stilling)
-  ) then
+  select o.dager into dager from personal.aktivitetsforekomster(personal_velg_bort_aktivitet.fagmiljo, dato, dato) o
+  where o.rot = valgt_rot and o.opprinnelig = valgt_dato
+    and o.dato = personal_velg_bort_aktivitet.dato and personal.angaar(o.malgruppe, m.id, stilling);
+  if not personal.aktiv_paa(m, dato) or dager is null then
     raise exception 'Aktiviteten finnes ikke.' using errcode = 'P0002';
+  end if;
+  -- En forekomst som er over, endres ikke; en som pågår over flere dager, kan velges bort for dagene som står igjen
+  -- (avstemmingen rører aldri en dato før i dag).
+  if not alle and dato + (dager - 1) < personal.i_dag(personal_velg_bort_aktivitet.fagmiljo) then
+    raise exception 'En aktivitet før i dag kan ikke endres.' using errcode = '22023';
   end if;
 
   if bort then
