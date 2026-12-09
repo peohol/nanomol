@@ -1997,7 +1997,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(db.endringer).toEqual([])
     })
 
-    it('plussknappen åpner statusvelgeren direkte for en kollega, og medarbeidervalget uten «Åpne dagen» for vaktplanansvarlig', async () => {
+    it('plussknappen åpner statusvelgeren direkte for en kollega, og medarbeidervalget uten pilknappen til dagen for vaktplanansvarlig', async () => {
       const pluss = (d: string) => document.querySelector<HTMLElement>(`.maned__dag[data-mal-dato="${d}"] .maned__pluss`)
       let u = await visKalender(grunnlag('reader', 'a'))
       await tilVisning(u, 'm', '.maned')
@@ -2006,7 +2006,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await u.click(pluss('2026-12-02')!)
       let boble = screen.getByRole('dialog')
       expect(boble.textContent).toContain('Syntetisk a')
-      expect(within(boble).queryByRole('button', { name: 'Åpne dagen' })).toBeNull()
+      expect(within(boble).queryByRole('button', { name: 'Gå til dagsvisning på denne dagen' })).toBeNull()
       await u.click(within(boble).getByRole('button', { name: /^Ferie/ }))
       await waitFor(() => expect(iDb('a', '2026-12-02')).toBe(S.vacation))
       await u.keyboard('{Escape}')
@@ -2017,7 +2017,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await tilVisning(u, 'm', '.maned')
       await u.click(pluss('2026-12-03')!)
       boble = screen.getByRole('dialog')
-      expect(within(boble).queryByRole('button', { name: 'Åpne dagen' })).toBeNull()
+      expect(within(boble).queryByRole('button', { name: 'Gå til dagsvisning på denne dagen' })).toBeNull()
       await u.click(within(boble).getByRole('button', { name: /Syntetisk b/ }))
       await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Vakt 1/ }))
       await waitFor(() => expect(iDb('b', '2026-12-03')).toBe(S.duty1))

@@ -56,6 +56,37 @@
   font: var(--vekt-halvfet) var(--tekst-ui) / var(--linjehoyde-ui) var(--skrift-ui);
 }
 
+/* Datoen med pilknappen til dagsvisningen rett til høyre (#839): en liten,
+   fylt aksentsirkel med hvit pil, som ikonet i hovedknappen snudd om. Den
+   synlige sirkelen er liten, så hodet ikke blir høyere; trykkflaten er
+   likevel 44 px på smale flater. */
+.statusboble__dato {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+.statusboble .ikonknapp.statusboble__dag {
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
+  --ikon-blekk: var(--paa-aksent);
+  --ikon-linje: var(--paa-aksent);
+  color: var(--paa-aksent);
+  background: var(--aksent);
+  border: 0;
+}
+
+.statusboble .ikonknapp.statusboble__dag:hover {
+  background: color-mix(in oklab, var(--aksent) 88%, var(--blekk));
+}
+
+.statusboble__dag::before {
+  content: '';
+  position: absolute;
+  inset: calc((1.5rem - var(--hoyde-trykk)) / 2);
+}
+
 /* --- Verktøylinjen ------------------------------------------------------------------- */
 .statusboble__verktoy {
   display: flex;
@@ -235,10 +266,6 @@
   margin-top: var(--rom-1);
 }
 
-.statusboble__fot {
-  display: flex;
-  justify-content: center;
-}
 
 /* --- Overtakelse og forhåndsvisning ----------------------------------------------------- */
 .statusboble__folger {

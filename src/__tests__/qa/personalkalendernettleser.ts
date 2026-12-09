@@ -21,8 +21,9 @@
  *   sidemargen (#701, §10.4), mens fanene, verktøylinjen og
  *   uka har standardbredden; navnene står fast og siden ruller ikke sidelengs,
  *   på PC (1100–1920 px) og mobil, i lyst og mørkt tema (#701, A-UX-ÅR-01);
- * - K3–K4 statusboblen med mus: sett, ny innlasting, angre og gjør om med
- *   tastaturet (A-BOB-03, A-ANG-01);
+ * - K3–K4 statusboblen med mus: sett, med klokkeslettet synlig uten
+ *   «Merknad» og pilknappen til dagen ved datoen (#839), ny innlasting, angre og gjør om med tastaturet
+ *   (A-BOB-03, A-ANG-01, A-MRK-05);
  * - K5 overtakelse av vakt med fasiten (A-OVT-01–03);
  * - K6 flytting med dra og slipp og angre (A-FLY-01, A-FLY-05);
  * - K7 bare tastatur: Enter åpner, Tab og Enter velger, Escape lukker med
@@ -491,11 +492,29 @@ try {
 
   await nesteUke(admin)
 
-  await kpunkt('K3 statusboblen: Ferie lagres straks', async () => {
+  await kpunkt('K3 statusboblen: Ferie lagres straks, og «Hele dagen» står uten at Merknad trykkes (#839)', async () => {
     ingenAngre = await angreNavn(admin)
     await settStatus(admin, NAVN.alma, MAN, 'Ferie')
     await iDb(NAVN.alma, MAN, 'ferie')
+    const heleDagen = boble(admin).getByRole('switch', { name: 'Hele dagen' })
+    await innen(5_000, '«Hele dagen» i boblen', () => heleDagen.isVisible())
+    krev(await heleDagen.isChecked(), '«Hele dagen» er ikke valgt som standard')
+    krev((await boble(admin).getByRole('textbox', { name: 'Merknad' }).count()) === 0, 'merknadsfeltet står uten at Merknad er trykket')
     await bilde(admin, 'k03-boble')
+    // Pilknappen til dagsvisningen står rett til høyre for datoen i hodet, med snakkeboblen ved hover (#839).
+    const pil = boble(admin).getByRole('button', { name: 'Gå til dagsvisning på denne dagen' })
+    const plass = await pil.evaluate((el: Element) => {
+      const dato = el.closest('.statusboble__dato')
+      const tekst = document.createRange()
+      if (dato?.firstChild) tekst.selectNodeContents(dato.firstChild)
+      return { iHodet: !!el.closest('.statusboble__hode'), tekstSlutt: tekst.getBoundingClientRect().right, pil: el.getBoundingClientRect().left }
+    })
+    krev(plass.iHodet && plass.pil >= plass.tekstSlutt, `pilknappen står ikke til høyre for datoen i hodet: ${JSON.stringify(plass)}`)
+    krev((await boble(admin).getByRole('button', { name: 'Åpne dagen' }).count()) === 0, '«Åpne dagen» står fortsatt nederst')
+    await pil.hover()
+    await innen(3_000, 'snakkeboblen ved pilknappen', () => admin.getByText('Gå til dagsvisning på denne dagen', { exact: true }).first().isVisible())
+    await bilde(admin, 'k03-pilknapp')
+    await admin.mouse.move(1, 1)
     await lukkBoble(admin)
   })
 
