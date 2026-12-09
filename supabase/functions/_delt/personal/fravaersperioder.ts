@@ -165,23 +165,26 @@ export const PERIODEMELDING = {
 
 /** Hvorfor en periode som gjentas ikke kan lagres, eller `null` (blokken prøves med `periodefeil`). */
 export function gjentakelsesfeilForPeriode(art: AbsencePeriod, p: Pick<Fravaersperiode, 'fra' | 'til'>, g: Periodegjentakelse): string | null {
+  if (!p.til) return PERIODEMELDING.tilMangler;
   if (!kanGjentaPeriode(p)) return PERIODEMELDING.blokk;
   if (!Number.isInteger(g.uker) || g.uker < 1 || g.uker > PERIODEUKER) return PERIODEMELDING.uker;
   if (!g.til) return art === 'open' ? null : PERIODEMELDING.gjentasTil;
   return g.til < p.til! ? PERIODEMELDING.gjentasForTil : null;
 }
 
+/** Den første datoen en endring av en blokk kan gjelde fra: blokkens start, eller i dag når den er passert. */
+export const fraIDag = (dato: IsoDate, iDag: IsoDate): IsoDate => (dato > iDag ? dato : iDag);
+
 /**
- * Delene når en periode som gjentas endres fra `fra` (blokken som er åpnet,
- * eller i dag): delene før står, og fra `fra` gjelder den nye blokken,
- * takten og slutten (`endreFra`; den samme takten beholder ankeret).
+ * Delene når en periode som gjentas endres fra blokken som er åpnet: delene
+ * før `kutt` står, og den nye blokken, takten og slutten begynner der
+ * brukeren valgte (`p.fra`, med ny takt derfra), også når blokken er flyttet
+ * til en annen uke. `kutt` er den første datoen som endres (den tidligste av
+ * den gamle og den nye blokkens start, men ikke før i dag).
  */
-export function endrePeriodeFra(deler: readonly Seriedel[], fra: IsoDate, p: Fravaersperiode): Seriedel[] {
+export function endrePeriodeFra(deler: readonly Seriedel[], kutt: IsoDate, p: Fravaersperiode): Seriedel[] {
   const [ny] = periodedeler(p);
-  const e = endreFra(deler, fra, { regel: ny!.regel, endring: { status: p.status } });
-  const siste = e[e.length - 1]!;
-  const { til: _til, ...uten } = siste;
-  return [...e.slice(0, -1), { ...uten, ...(ny!.til ? { til: ny!.til } : {}) }];
+  return [...endreFra(deler, kutt, null), { ...ny!, fra: fraIDag(ny!.fra, kutt) }];
 }
 
 /**

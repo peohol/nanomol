@@ -234,6 +234,7 @@ describe('perioder som gjentas (#849, §14.5)', () => {
   it('kan bare gjentas innenfor én uke, med 1–12 uker imellom, og slutten etter den første blokken', () => {
     expect([kanGjentaPeriode(p), kanGjentaPeriode({ fra: '2026-12-18', til: '2026-12-21' }), kanGjentaPeriode({ fra: '2026-12-14' })]).toEqual([true, false, false])
     expect(gjentakelsesfeilForPeriode('fixed', { fra: '2026-12-18', til: '2026-12-21' }, { uker: 2 })).toBe(PERIODEMELDING.blokk)
+    expect(gjentakelsesfeilForPeriode('open', { fra: '2026-12-14' }, { uker: 2 })).toBe(PERIODEMELDING.tilMangler)
     expect(gjentakelsesfeilForPeriode('fixed', p, { uker: 13, til: '2027-01-01' })).toBe(PERIODEMELDING.uker)
     expect(gjentakelsesfeilForPeriode('fixed', p, { uker: 2 })).toBe(PERIODEMELDING.gjentasTil)
     expect(gjentakelsesfeilForPeriode('open', p, { uker: 2 })).toBeNull()
@@ -254,11 +255,27 @@ describe('perioder som gjentas (#849, §14.5)', () => {
       { ...deler[0]!, til: '2026-12-28' },
       { fra: '2026-12-29', anker: '2026-12-29', til: '2027-03-31', status: S.vacation, regel: { ...regel, intervall: 3, ukedager: [2, 3, 4] } },
     ])
-    // Bare slutten endret: den samme takten og det samme ankeret.
-    expect(endrePeriodeFra(deler, '2026-12-28', { ...p, gjentas: { uker: 2, til: '2027-01-31' } })).toEqual([
+    // Bare slutten endret: den samme takten fra blokken som er åpnet.
+    const slutt = endrePeriodeFra(deler, '2026-12-28', { ...p, fra: '2026-12-28', til: '2027-01-01', gjentas: { uker: 2, til: '2027-01-31' } })
+    expect(slutt).toEqual([
       { ...deler[0]!, til: '2026-12-27' },
-      { ...deler[0]!, fra: '2026-12-28', til: '2027-01-31' },
+      { ...deler[0]!, fra: '2026-12-28', anker: '2026-12-28', til: '2027-01-31' },
     ])
+    expect(['2026-12-28', '2027-01-04', '2027-01-11', '2027-01-25', '2027-02-08'].map((d) => iPerioden({ deler: slutt }, d))).toEqual([true, false, true, true, false])
+  })
+
+  it('en blokk flyttet til en annen uke lagres der den ble valgt, med ny takt derfra (kontrollen av #852)', () => {
+    const flyttet = (kutt: string, fra: string, til: string) => ({ deler: endrePeriodeFra(deler, kutt, { ...p, fra, til }) })
+    // Blokken 28. des.–1. jan. flyttet en uke frem: 28. des. er tom, 4. jan. er ferie, og takten går fra 4. jan.
+    const frem = flyttet('2026-12-28', '2027-01-04', '2027-01-08')
+    expect(['2026-12-14', '2026-12-28', '2027-01-01', '2027-01-04', '2027-01-08', '2027-01-11', '2027-01-18'].map((d) => iPerioden(frem, d))).toEqual([true, false, false, true, true, false, true])
+    // Flyttet en uke tilbake: 21. des. er ferie, 28. des. er tom, og 14. des. står.
+    const tilbake = flyttet('2026-12-21', '2026-12-21', '2026-12-25')
+    expect(['2026-12-14', '2026-12-21', '2026-12-25', '2026-12-28', '2027-01-04'].map((d) => iPerioden(tilbake, d))).toEqual([true, true, true, false, true])
+    // En pågående blokk (i dag er onsdag 30. des.): endringen gjelder fra i dag, men takten fra blokkens start.
+    const pagaende = endrePeriodeFra(deler, '2026-12-30', { ...p, fra: '2026-12-28', til: '2027-01-01', gjentas: { uker: 3, til: '2027-02-26' } })
+    expect(pagaende[pagaende.length - 1]).toMatchObject({ fra: '2026-12-30', anker: '2026-12-28', regel: { intervall: 3 } })
+    expect(['2026-12-30', '2027-01-01', '2027-01-11', '2027-01-18', '2027-01-22'].map((d) => iPerioden({ deler: pagaende }, d))).toEqual([true, true, false, true, true])
   })
 
   it('avsluttes fra en blokk, og slettes fra den første som kommer', () => {

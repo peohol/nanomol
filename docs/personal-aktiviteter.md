@@ -1452,10 +1452,13 @@ med.
 - På en dag i en periode som gjentas står oppsummeringen («Ferie
   mandag–fredag hver 2. uke fra 14. des., t.o.m. 26. feb.»), og Fra og
   Til gjelder blokken dagen er i. En endring av blokken, takten eller
-  slutten gjelder den og de som kommer etter (det før står).
+  slutten gjelder den og de som kommer etter (det før står). Flyttes
+  blokken til en annen uke, står den der den ble valgt, og takten går
+  derfra; den gamle blokken er borte. Ingen endring gjelder før i dag.
   «Fjern bare denne perioden» gjør dagene i blokken fra i dag til unntak,
-  og «Avslutt gjentakelsen f.o.m. denne perioden» stopper den før blokken
-  (fra den første blokken som kommer: hele gjentakelsen slettes). En annen
+  og «Avslutt gjentakelsen f.o.m. denne perioden» stopper den før blokken,
+  eller fra i dag når blokken har begynt (fra den første blokken som
+  kommer: hele gjentakelsen slettes). En annen
   status på en dag spør som i en periode («… gjentas ikke lenger f.o.m.
   …»). Hver blokk er sin egen pille med «t.o.m.» når slutten ikke synes.
 

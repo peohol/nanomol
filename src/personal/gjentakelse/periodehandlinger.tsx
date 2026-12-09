@@ -14,7 +14,7 @@
 import { useId, type ReactNode } from 'react'
 import { addDays, diffDays } from '@delt/personal/dates'
 import { datospenn, kortDato, setning } from '@delt/personal/forlop'
-import { avslutningstekst, avsluttPeriode, endrePeriodeFra, iPerioden, periodedeler, periodensFridager, periodeord, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
+import { avslutningstekst, avsluttPeriode, endrePeriodeFra, fraIDag, iPerioden, periodedeler, periodensFridager, periodeord, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
 import { rulesForDate } from '@delt/personal/rules'
 import { delPaa, SERIEHORISONT_DAGER, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
@@ -99,7 +99,7 @@ export function usePeriodehandlinger(
   }
 
   const fjernBlokk: Periodehandlinger['fjernBlokk'] = ({ serie, navn }, blokk) => {
-    const fra = blokk.fra > today ? blokk.fra : today
+    const fra = fraIDag(blokk.fra, today)
     const dager = Array.from({ length: Math.max(0, diffDays(fra, blokk.til) + 1) }, (_, i) => addDays(fra, i)).filter((d) => iPerioden(serie, d))
     const unntak = [...unntaksvalg(serie).filter((u) => !dager.includes(u.dato)), ...dager.map((dato) => ({ dato, art: 'slettet' as const }))]
     return op.utfor({

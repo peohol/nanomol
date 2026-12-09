@@ -21,6 +21,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { setning } from '@delt/personal/forlop'
 import {
   blokkenPaa,
+  fraIDag,
   gjentakelsesfeilForPeriode,
   kanIkkeStaa,
   PERIODEUKER,
@@ -167,7 +168,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
     if (sammenhengende) periode = sammenhengende
     // En endring av en periode som gjentas, gjelder fra blokken som er åpnet (eller i dag) og fremover.
     const start = blokk && fra < blokk.fra ? fra : blokk?.fra
-    const endresFra = p?.gjentas && start ? (start < today ? today : start) : undefined
+    const endresFra = p?.gjentas && start ? fraIDag(start, today) : undefined
     // En registrering med den samme statusen på dagen blir en del av perioden i stedet for en konflikt.
     const e = r.entry
     const kilde =
@@ -251,7 +252,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
             avslutt={p?.gjentas ? 'Avslutt gjentakelsen f.o.m. denne perioden' : `Avslutt ${periodeord(info?.fravaer ?? true).avslutt} f.o.m. denne dagen`}
             onAvslutt={
               info && !info.unntak
-                ? () => void handlinger!.avslutt(info, p?.gjentas && blokk && blokk.fra > today ? blokk.fra : dag).then((u) => u === 'lagret' && onLukk())
+                ? () => void handlinger!.avslutt(info, p?.gjentas && blokk ? fraIDag(blokk.fra, today) : dag).then((u) => u === 'lagret' && onLukk())
                 : undefined
             }
             onFjernBlokk={
