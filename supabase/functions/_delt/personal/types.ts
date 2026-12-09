@@ -246,6 +246,12 @@ export interface CalendarEntry {
    * den hører til. En forekomst som endres for seg, løsrives og står uten.
    */
   series?: string;
+  /**
+   * En status en felles aktivitet gir (#828, docs/personal-aktiviteter.md
+   * §12): forekomsten (`<rot>:<opprinnelig dato>`). Bare databasen setter
+   * den; en endring av cellen overstyrer statusen og står uten.
+   */
+  activity?: string;
 }
 
 // ---------------------------------------------------------------------------

@@ -272,10 +272,12 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
     await innen(5_000, 'boblen lukket', async () => (await side.locator('[role="dialog"]').count()) === 0)
   }
   /** «Vis som» kollega, eventuelt som en av de syntetiske medarbeiderne. */
-  async function visSomKollega(side: Side, navn?: string) {
+  const visSomKollega = (side: Side, navn?: string) => visSomRolle(side, 'reader', navn)
+  /** «Vis som» med rollen (under den egne), eventuelt som en av de syntetiske medarbeiderne. */
+  async function visSomRolle(side: Side, rolle: 'reader' | 'planner', navn?: string) {
     const visSom = side.getByRole('group', { name: 'Vis som' })
-    await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption({ label: 'Kollega' })
-    await innen(15_000, 'som kollega', async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === 'reader')
+    await visSom.getByRole('combobox', { name: 'Rolle' }).selectOption(rolle)
+    await innen(15_000, `som ${rolle}`, async () => (await visSom.getByRole('combobox', { name: 'Rolle' }).inputValue()) === rolle)
     if (navn) {
       await visSom.getByRole('combobox', { name: 'Som medarbeider' }).selectOption({ label: navn })
       await innen(15_000, `som ${navn}`, async () => (await visSom.getByRole('combobox', { name: 'Som medarbeider' }).inputValue()) === id(navn))
@@ -332,6 +334,7 @@ export function kalenderhjelp(s: Status, sandkasse: string, url: () => string) {
     angreEtter,
     lukkBoble,
     visSomKollega,
+    visSomRolle,
     avsluttVisSom,
     tilVaktfordelingen,
     iDb,

@@ -10,8 +10,10 @@ import type { IsoDate } from './types.ts';
  *
  * Serveren (`*_personal_aktiviteter.sql`) har de samme kontrollene og de samme
  * meldingene som her (en test holder dem like), og avgjør alt på nytt. En felles
- * aktivitet er ikke en medarbeiderstatus: den endrer verken tilgjengelighet,
- * bemanning eller vaktbelastning.
+ * aktivitet er ikke en medarbeiderstatus, men den kan gi dem den gjelder en
+ * status de dagene den varer (`status` i målgruppen, §12): den statusen er en
+ * vanlig registrering i kalenderen, og først den påvirker tilgjengelighet og
+ * vaktfordeling.
  */
 
 /** Omfanget en aktivitet hører til. Bare `fagmiljo` er bygd; `gruppe` er forberedt (§9.7). */
@@ -24,11 +26,31 @@ export interface Aktivitetsomfang {
   navn: string;
 }
 
+/**
+ * Tilleggene til målgruppen (§12): `synlig` (bare når den ikke er «alle»): alle
+ * i fellesskapet ser aktiviteten, også dem den ikke gjelder; `status`: statusen
+ * alle den gjelder, får de dagene den varer. Utelatt når de ikke er valgt.
+ */
+export interface Malgruppetillegg {
+  synlig?: true;
+  status?: string;
+}
+
 /** Hvem aktiviteten gjelder (§3.2). Personene er medarbeider-ID-er, stillingene stillingenes ID-er. */
-export type Malgruppe =
+export type Malgruppe = (
   | { type: 'alle' }
   | { type: 'stillinger'; stillinger: string[] }
-  | { type: 'personer'; personer: string[] };
+  | { type: 'personer'; personer: string[] }
+) & Malgruppetillegg;
+
+/**
+ * Målgruppen med tilleggene `t`: `synlig` bare når den ikke er «alle», og
+ * bare tilleggene som er valgt, så den lagrede formen er den databasen tar imot.
+ */
+export function medTillegg(m: Malgruppe, t: Malgruppetillegg): Malgruppe {
+  const { synlig: _synlig, status: _status, ...grunn } = m;
+  return { ...grunn, ...(t.synlig && m.type !== 'alle' ? { synlig: true as const } : {}), ...(t.status ? { status: t.status } : {}) } as Malgruppe;
+}
 
 export interface Aktivitetskategori {
   /** Stabil nøkkel per omfang. */
@@ -92,6 +114,14 @@ export interface Aktivitetsforekomst {
   serie?: string;
   opprinnelig?: IsoDate;
   revisjon?: number;
+  /** Forekomsten angår den innloggede (ellers vises den fordi den er synlig for alle). */
+  gjelder_meg?: boolean;
+  /** Synlig for alle i fellesskapet, også dem den ikke gjelder. */
+  synlig?: true;
+  /** Statusen den gir dem den gjelder. */
+  status?: string;
+  /** Den innloggede har valgt bort denne forekomsten eller alle i serien; statusen faller da bort. */
+  bortvalgt?: 'denne' | 'alle';
 }
 
 export interface Aktivitetsunntak {
@@ -184,19 +214,45 @@ export function aktivitetstekstfeil(tekst: string | null | undefined, navn: stri
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+const STATUSFORM = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** Meldingen når statusen ikke kan gis av en aktivitet (som `personal.malgruppefeil`). */
+export const STATUS_KAN_IKKE_GIS = 'Aktiviteten kan bare gi en status uten bemanning. Velg en annen status.';
+
+/** Meldingen når den som lagrer, ikke kan gi målgruppen en status (som `personal.krev_gyldig_aktivitet`). */
+export const STATUS_BARE_EGEN = 'Bare vaktplanansvarlige kan la en aktivitet gi status til andre enn deg selv.';
+
+/**
+ * Om den som lagrer, kan la en aktivitet gi målgruppen en status, som
+ * `personal.kan_gi_aktivitetsstatus`: med retten til å redigere alles
+ * statuser (`editCalendar`, docs/personal.md §8.4), eller når målgruppen bare
+ * er en selv (`meg`, medarbeideren til den innloggede).
+ */
+export function kanGiStatusTil(m: Malgruppe, redigererAlle: boolean, meg: string | null): boolean {
+  return redigererAlle || (meg !== null && m.type === 'personer' && m.personer.length === 1 && m.personer[0] === meg);
+}
+
 /**
  * Feilen i formen på en målgruppe, eller null, som `personal.malgruppefeil`.
  * At stillingene finnes og personene er medarbeidere i fagmiljøet, avgjør
- * serveren.
+ * serveren; om statusen kan gis, avgjør `kanGi` (statusene som kan gjentas
+ * etter oppsettet i dag, `kanGjentas`) når den er med.
  */
-export function malgruppeformfeil(m: unknown): string | null {
+export function malgruppeformfeil(m: unknown, kanGi?: (status: string) => boolean): string | null {
   if (typeof m !== 'object' || m === null || Array.isArray(m)) return 'Velg hvem aktiviteten gjelder.';
-  const t = (m as { type?: unknown }).type;
+  const x = m as Record<string, unknown>;
+  const t = x.type;
   if (t !== 'alle' && t !== 'stillinger' && t !== 'personer') return 'Velg hvem aktiviteten gjelder.';
-  const nokler = Object.keys(m);
-  if (t === 'alle') return nokler.some((k) => k !== 'type') ? 'Målgruppen har feil form.' : null;
-  const liste = (m as Record<string, unknown>)[t];
-  if (nokler.some((k) => k !== 'type' && k !== t) || !Array.isArray(liste)) return 'Målgruppen har feil form.';
+  if (
+    Object.keys(x).some((k) => k !== 'type' && k !== t && k !== 'synlig' && k !== 'status') ||
+    ('synlig' in x && (t === 'alle' || x.synlig !== true)) ||
+    ('status' in x && (typeof x.status !== 'string' || !STATUSFORM.test(x.status) || x.status.length > 40))
+  )
+    return 'Målgruppen har feil form.';
+  if (typeof x.status === 'string' && kanGi && !kanGi(x.status)) return STATUS_KAN_IKKE_GIS;
+  if (t === 'alle') return null;
+  const liste = x[t];
+  if (!Array.isArray(liste)) return 'Målgruppen har feil form.';
   if (liste.length === 0) return t === 'stillinger' ? 'Velg minst én stilling.' : 'Velg minst én medarbeider.';
   if (liste.length > AKTIVITET.malgruppe || liste.some((x) => typeof x !== 'string' || !UUID.test(x)) || new Set(liste).size !== liste.length)
     return 'Målgruppen har feil form.';
@@ -219,9 +275,15 @@ const minutter = (v: unknown) => v === null || v === undefined || (typeof v === 
  * Feilene i en aktivitet, som `personal.aktivitetsfeil`: formen, kategorien,
  * tekstene, datoen, varigheten, tiden, regelen og formen på målgruppen.
  * `kategorier` er fagmiljøets (fra serveren); en eksisterende aktivitet kan
- * beholde en kategori som har gått ut (`gammelKategori`).
+ * beholde en kategori som har gått ut (`gammelKategori`). `kanGi` avgjør om
+ * statusen i målgruppen kan gis (`malgruppeformfeil`).
  */
-export function aktivitetsfeil(a: unknown, kategorier: readonly Aktivitetskategori[], gammelKategori?: string | null): string[] {
+export function aktivitetsfeil(
+  a: unknown,
+  kategorier: readonly Aktivitetskategori[],
+  gammelKategori?: string | null,
+  kanGi?: (status: string) => boolean,
+): string[] {
   if (typeof a !== 'object' || a === null || Array.isArray(a)) return ['Aktiviteten har feil form.'];
   const x = a as Record<string, unknown>;
   if (
@@ -255,7 +317,7 @@ export function aktivitetsfeil(a: unknown, kategorier: readonly Aktivitetskatego
     const g = gjentakelsesfeil(start, x.regel);
     if (g) feil.push(g);
   }
-  const m = malgruppeformfeil(x.malgruppe);
+  const m = malgruppeformfeil(x.malgruppe, kanGi);
   if (m) feil.push(m);
   return feil;
 }

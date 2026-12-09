@@ -26,7 +26,7 @@ deltakerbekreftelser, oppmøtekontroll eller nye pushvarsler er bestilt.
 Skill mellom **medarbeiderstatus** (én person per dato, betydning for
 tilgjengelighet/vaktfordeling) og **felles aktivitet** (ett organisatorisk
 fellesskap og en målgruppe, ingen automatisk endring av medarbeiderstatus,
-bemanning eller vaktbelastning). Flere aktiviteter kan finnes samme dag,
+bemanning eller vaktbelastning, med mindre den er satt til å gi en status, §12). Flere aktiviteter kan finnes samme dag,
 og en medarbeider kan ha både status og aktiviteter.
 
 ## 2. Gjentakelser
@@ -141,7 +141,8 @@ Felt: kort tittel, kategori, dato (eventuelt start-/sluttdato), valgfritt
 klokkeslett/heldag, valgfri beskrivelse, gjentakelsesregel og unntak,
 målgruppe, opprettet av, gjeldende eier og nødvendig endringshistorikk.
 Gjenbruk gjentakelsesmotoren og felles aktivitetseditor. Klokkeslett
-og varighet valideres; en felles aktivitet er ikke en medarbeiderstatus.
+og varighet valideres; en felles aktivitet er ikke en medarbeiderstatus,
+men den kan gi dem den gjelder en (§12).
 
 Standardkategorier:
 | Kategori | Ikonets betydning | Dashboard |
@@ -179,8 +180,8 @@ berettiget. Ikke bygg et eget deltakerregister eller avled oppmøte.
 Målgruppeendring kan gjelde én forekomst, fremtiden eller hele serien
 innenfor lovlig historikkomfang. Den endrer ikke eierskap.
 Kalender og dashboard viser kun aktiviteter som angår innlogget
-bruker. Dette gjelder også eier og admin hvis de ikke tilhører
-målgruppen. Serveren returnerer bare autoriserte forekomster, også
+bruker, og dem som er gjort synlige for alle (§12.2). Dette gjelder også
+eier og admin hvis de ikke tilhører målgruppen. Serveren returnerer bare autoriserte forekomster, også
 til direkte lenker og API-er, inkludert antall, indikatorer,
 beskrivelser og annen metadata; klientfiltrering alene er ikke nok.
 Eier/admin har særskilt adgang til administrasjonsflaten, se §3.3–4.
@@ -1293,3 +1294,84 @@ serieredigering ved siden av den vanlige.
 | A-GJT-UX-06 | Merknad og så Slett med en ekte konflikt: slettingen vises først når konflikten er avgjort, etter både Avbryt og «Lagre uten disse datoene»; Avbryt lagrer ikke merknaden. Merknad og så en vakt: ett valg med bare denne datoen. «Hele serien» (sletting og «Gjentas ikke») og stopp fra en senere dato gir aldri tilbake en dato som ble hoppet over. |
 | A-GJT-UX-07 | Merknad og så «Gjentas ikke» (feltet forlates): ett valg som nevner datoen som står, «med endringen»; Avbryt endrer ingenting; lagret står merknaden på den datoen, også for «Hele serien» (den første faktiske forekomsten). Konfliktdialogen kan ikke avbrytes eller lukkes mens «Lagre uten disse datoene» lagres, og det som venter, kommer først når lagringen er avgjort. |
 
+## 12. Flytting, synlighet og status fra aktiviteter (#828)
+
+Bestilt av Peder 9.12.2026. Gjelder bare med `personal-aktiviteter`.
+
+### 12.1 Flytte ved å dra
+
+En aktivitet dras til en annen dag med kalenderens flytting (`flytting/`):
+samme markør, markering og angreliste som for statuser. Kilden er pillen
+(`data-flytt-aktivitet`, `data-flytt-dag`), og målet er en dag i
+aktivitetsraden (`data-mal-aktivitet`) eller en celle med dato. Bare den
+som kan endre aktiviteten (`kan_endre`), kan dra den, og aldri fra eller til
+en dag før i dag. Den flyttes like mange dager som den dras (også over
+flere dager), med alt annet som før, med aktivitetenes vanlige kommando
+(`personal_endre_aktivitet`): «Bare denne» i en serie, ellers hele.
+
+### 12.2 Synlig for alle
+
+Med en målgruppe som ikke er «alle», kan aktiviteten gjøres synlig for alle
+i fellesskapet (`synlig` i målgruppen). Lesingen (`personal_aktiviteter`)
+gir da forekomsten også til dem den ikke gjelder, med `gjelder_meg: false`;
+pillen er dempet og stiplet for dem. Målgruppen endres ikke av det.
+
+### 12.3 Status fra en aktivitet
+
+En aktivitet kan gi alle den gjelder en status de dagene den varer
+(`status` i målgruppen): bare en status uten bemanning som kan gjentas
+(`personal.kan_gjentas`, som gjentakende statuser), så den aldri gir vakter
+eller brudd. Statusen er en vanlig registrering i kalenderen
+(`personal.oppforinger` med `aktivitet_rot`/`aktivitet_dato`), så
+tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
+
+- **Avstemt av databasen.** En endring av en aktivitet, et unntak eller et
+  bortvalg stemmer statusene av når transaksjonen avsluttes; en timesjobb
+  tar horisonten (som statusseriene, i dag til ett år frem) og
+  medlemskaps- og stillingsendringer. Ingen dato før i dag endres.
+- **Hvem som vinner.** En egen status (også en gjentakende) går alltid
+  foran. Med flere aktiviteter samme dag gir den første statusen
+  (heldag først, så klokkeslett, tittel). Klokkeslettet følges bare for en
+  aktivitet på én dag.
+- **Overstyring.** Statusen kan ikke endres for seg uten et ja. Før boblen
+  åpnes, spør kalenderen: «Du har allerede status {status} via aktiviteten
+  {aktivitet}. Ønsker du å overstyre denne med en annen status?» (Ja/Nei; en
+  vaktplanansvarlig får navnet i stedet for «Du»). Med ja er redigeringen
+  som ellers; den nye statusen blir en egen. Statusen fra aktiviteten kan
+  ikke dras eller slettes, bare overstyres.
+- **Tilbake.** Sletter noen sin egen status en dag en aktivitet gir dem en
+  status, spør kalenderen: «Du er fra tidligere tildelt aktiviteten
+  {aktivitet}. Denne gir deg status {status}. Ønsker du å slette din
+  selvopprettede status og gjenopprette aktivitetens status?» Med ja
+  slettes den egne, og databasen setter aktivitetens status tilbake med en
+  gang.
+- **Rettigheter.** Som ellers i kalenderen (§8.4 i personal.md): bare den
+  som kan redigere alles statuser (vaktplanansvarlig og lokal
+  administrator, `editCalendar`), kan la en aktivitet gi andre en status. En
+  medarbeider kan gi bare seg selv en status (målgruppen er bare en selv),
+  og lage aktiviteten for andre uten status. Serveren
+  (`personal.kan_gi_aktivitetsstatus` i `personal.krev_gyldig_aktivitet`,
+  42501) og skjemaet (`kanGiStatusTil`, samme melding) kontrollerer det ved
+  hver lagring, også en flytting. Statusen merkes med aktivitetsikonet i
+  cellen, og boblen sier hvor den kommer fra (navnet bare når den
+  innloggede ser aktiviteten).
+- **Aktivitetene slått av.** Står `personal-aktiviteter` på «av» i
+  fagmiljøet, gir aktivitetene ingen status: avstemmingen tar bort de
+  avledede statusene fra i dag, og slås de på igjen, kommer de tilbake ved
+  neste avstemming (timesjobben).
+
+### 12.4 Slå av for meg
+
+Den aktiviteten gjelder, kan slå den av for seg (`personal_velg_bort_aktivitet`,
+`personal.aktivitetsbortvalg`): bare denne forekomsten eller alle i serien.
+Aktiviteten står fortsatt i kalenderen, men gir ikke vedkommende statusen,
+som kan sette en egen. Den slås på igjen på samme sted, og statusen kommer
+tilbake.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-AKT-ST-01 | Dra en aktivitet (enkelt, serie, flere dager) til en annen dag: bare den som kan endre, ikke fra eller til en passert dag, kan angres. |
+| A-AKT-ST-02 | «Synlig for alle» for utvalgte: de andre ser den, merket som ikke deres; «alle» har ikke valget. |
+| A-AKT-ST-03 | «Gir status»: bare statuser uten bemanning (klient og server, samme melding), og til andre bare av vaktplanansvarlig/lokal administrator (en medarbeider bare til seg selv); statusen gis, følger endring og sletting av aktiviteten, og en egen status går foran; ingen status når aktivitetene er slått av. |
+| A-AKT-ST-04 | Overstyring etter ja, og sletting av den egne gir aktivitetens status tilbake etter ja; Nei endrer ingenting. |
+| A-AKT-ST-05 | «Slå av for meg» (denne eller alle): ingen status for den, aktiviteten står; på igjen gir statusen tilbake. Bare målgruppen kan velge bort. |

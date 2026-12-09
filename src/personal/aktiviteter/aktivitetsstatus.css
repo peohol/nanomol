@@ -1,0 +1,38 @@
+/* Statusene en aktivitet gir (#828): spørsmålet før en overstyring eller sletting, og merket i cellen. */
+.aktstatus__tekst p {
+  margin: 0 0 var(--rom-2);
+}
+
+.aktstatus__navn {
+  white-space: nowrap;
+}
+
+/* Ikonet står på linje med teksten, så punktumet etter navnet står på grunnlinjen. */
+.aktstatus__navn > .statusikon,
+.aktstatus__navn > svg {
+  display: inline-flex;
+  vertical-align: -0.2em;
+}
+
+.aktstatus__knapper {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--rom-3);
+}
+
+/* Synligheten og statusen i redigeringen, og statusen med «Slå av for meg» (#828). */
+.aktstatus__valg {
+  display: grid;
+  gap: var(--rom-3);
+  margin-top: var(--rom-3);
+}
+
+.aktstatus__bortvalg {
+  display: grid;
+  gap: var(--rom-2);
+}
+
+.aktstatus__gir {
+  margin: 0;
+  font-size: var(--tekst-liten);
+}

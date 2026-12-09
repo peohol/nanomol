@@ -15,6 +15,8 @@ import { entryAt, type Cell } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Trinnbryter } from '../../components/Trinnbryter'
 import { useBevart } from '../../oppdatering/Bevaring'
+import { AktivitetsstatusProvider } from '../aktiviteter/Aktivitetsstatus'
+import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { Aktivitetskilde, useAktivitetsflate } from '../aktiviteter/Kalenderaktiviteter'
 import type { Faneinnhold } from '../faner'
 import type { Cellehandlinger, Klikkvalg } from './cellehandlinger'
@@ -46,9 +48,11 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
     <Kalenderramme {...innhold}>
       <Aktivitetskilde fagmiljo={innhold.fagmiljo.id} grunnlag={innhold.grunnlag}>
         <FlyttProvider>
-          <SerieredigeringProvider>
-            <Kalender apneDag={dag} dagApnet={dagApnet} />
-          </SerieredigeringProvider>
+          <AktivitetsstatusProvider>
+            <SerieredigeringProvider>
+              <Kalender apneDag={dag} dagApnet={dagApnet} />
+            </SerieredigeringProvider>
+          </AktivitetsstatusProvider>
         </FlyttProvider>
       </Aktivitetskilde>
     </Kalenderramme>
@@ -93,6 +97,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   const rett = useRett()
   const { fjern } = useLagring()
   const serie = useSerieredigering()
+  const aktivitetsstatus = useAktivitetsstatuser()
   const smal = useSmal()
   const [valg, endreValg] = useVisningsvalg(fagmiljo)
   const [valgtDato, settDato] = useBevart<IsoDate>(`personal.kalender.${fagmiljo}.dato`, today)
@@ -220,7 +225,11 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
         return
       }
       if (!personId || !(flervalg || (mod?.velg && kanVelge))) {
-        settApen({ personId, dato: dag, anker })
+        const apne = () => settApen({ personId, dato: dag, anker })
+        // En status fra en aktivitet overstyres bare etter et ja (#828).
+        const entry = personId ? entryAt(state, personId, dag) : undefined
+        if (entry && !rett.sperre(entry.personId, dag) && aktivitetsstatus.overstyre(entry, apne)) return
+        apne()
         return
       }
       if (!flervalg) {
@@ -244,7 +253,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
         fra ? [...v, ...lov.filter((c) => !valgt(v, c))] : valgt(v, her) ? v.filter((c) => !(c.personId === personId && c.date === dag)) : [...v, her],
       )
     },
-    [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify, bareLese, settSist],
+    [flervalg, kanVelge, rutenett, aktivPaa, state, rett, notify, bareLese, settSist, aktivitetsstatus],
   )
   // Et langt trykk med finger på en celle i flervalg er det samme som Shift+klikk der (A-FLT-01, #672).
   const omradetrykk = flervalg && harAnker
@@ -255,14 +264,16 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
   useLayoutEffect(() => {
     sisteFjern.current = fjern
   })
-  // En gjentakende status spør først om omfanget, som Slett i boblen (#752).
+  // En gjentakende status spør først om omfanget, som Slett i boblen (#752), og en egen status over en aktivitets
+  // status om aktivitetens skal tilbake (#828).
   const slett = useCallback(
     (entry: CalendarEntry) => {
       if (serie.gjelder(entry) && !rett.sperre(entry.personId, entry.date)) return serie.spor({ entry, handling: 'slette' })
+      if (!rett.sperre(entry.personId, entry.date) && aktivitetsstatus.slette(entry)) return
       const feil = sisteFjern.current(entry)
       if (feil) notify(feil, 'error')
     },
-    [notify, serie, rett],
+    [notify, serie, rett, aktivitetsstatus],
   )
   // «Åpne» i listen over gjentakelser: forekomsten i dagsvisningen (uten å endre den valgte visningen), med boblen
   // ved cellen når den er tegnet, så den endres og slettes her som ellers (#752).

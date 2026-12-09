@@ -37,6 +37,7 @@ import { forekomsterI } from './modell'
 import { useAktivitetsklokke, useBortfalt } from './hent'
 import { Aktivitetsdetalj } from './Aktivitetsdetalj'
 import { malgruppegrunnlag } from './Malgruppevalg'
+import { gjeldendeRegler, Statusbortvalg } from './Aktivitetsstatusvalg'
 
 /** En ny aktivitet fra en dato, eller forekomsten med identiteten `id` (`<rot>:<opprinnelig>`) som har datoen `dato`. */
 export type Aktivitetsvalg = { slag: 'ny'; dato: IsoDate } | { slag: 'forekomst'; id: string; dato: IsoDate }
@@ -106,6 +107,7 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
   const igjen = useCallback(() => void hentPaNytt(), [hentPaNytt])
   useAktivitetsklokke(fagmiljo, igjen)
   const mal = useMemo(() => malgruppegrunnlag(grunnlag), [grunnlag])
+  const regler = useMemo(() => gjeldendeRegler(grunnlag), [grunnlag])
   const endret = useCallback(() => {
     onEndret()
     void hentPaNytt()
@@ -134,8 +136,12 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
     )
   }
   if (borte || !oppslag) return null
-  if (rot && !serie) return <Aktivitetsdetalj forekomst={oppslag.forekomst!} onLukk={onLukk} />
   const adm = oppslag.adm
+  // Statusen forekomsten gir, og «Slå av for meg», for den som ser den (#828).
+  const tillegg = oppslag.forekomst ? (
+    <Statusbortvalg fagmiljo={fagmiljo} forekomst={oppslag.forekomst} iDag={adm.i_dag} statuser={regler?.statuses ?? []} onEndret={endret} />
+  ) : null
+  if (rot && !serie) return <Aktivitetsdetalj forekomst={oppslag.forekomst!} tillegg={tillegg} onLukk={onLukk} />
   return (
     <Aktivitetsredigering
       key={serie ? `${serie.id}:${serie.revisjon}` : 'ny'}
@@ -144,6 +150,8 @@ export function Aktivitetsvindu({ fagmiljo, grunnlag, valg, onEndret, onUtfort, 
       iDag={adm.i_dag}
       kategorier={adm.kategorier}
       malgrupper={mal}
+      regler={regler}
+      tillegg={tillegg}
       onEndret={endret}
       onUtfort={onUtfort}
       onLukk={onLukk}

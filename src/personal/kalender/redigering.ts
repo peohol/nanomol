@@ -43,6 +43,7 @@ import {
 } from '@delt/personal/rules'
 import { kanGjentas, type Serieendring } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate, Person, PlannerState, StatusDefinition, TimeRange } from '@delt/personal/types'
+import { useAktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import { useKalender } from './Kalenderdata'
 import { endringsmelding } from './meldingstekst'
@@ -66,6 +67,9 @@ const hvorFor = (navn: string | undefined, dag: IsoDate) => `${navn ?? ''}, ${da
  * og melding bare når en vakt blir udekket. Gir årsaken når endringen ikke
  * kan lagres, ellers `null`.
  */
+/** Hvorfor en status fra en aktivitet ikke slettes (#828). */
+export const AVLEDET_SLETTES = 'Statusen kommer fra en aktivitet og kan ikke slettes. Velg en annen status for å overstyre den.'
+
 export function useLagring() {
   const { state, today, commit } = useKalender()
   const rett = useRett()
@@ -92,7 +96,8 @@ export function useLagring() {
   }
   /** Fjerner registreringen (slett, nytt klikk på valgt status, dobbeltklikk i visningene). */
   const fjern = (entry: CalendarEntry): string | null =>
-    kjor(() => {
+    // En status fra en aktivitet kommer tilbake så lenge aktiviteten gjelder (#828): den overstyres, ikke slettes.
+    entry.activity ? AVLEDET_SLETTES : kjor(() => {
       const navn = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.name ?? 'Status'
       return lagre(`${navn} fjernet for ${hvorFor(personById(state, entry.personId)?.name, entry.date)}`, removeEntry(state, rett.domeneRolle, entry.id, today))
     })
@@ -161,6 +166,7 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
   const { state, role, today } = useKalender()
   const { rett, lagre, kjor, fjern: fjernEntry } = useLagring()
   const serie = useSerieredigering()
+  const aktivitetsstatus = useAktivitetsstatuser()
   const person: Person | undefined = personAt(state, personId, dag, today) ?? personById(state, personId)
   const rules = rulesForDate(state, dag, today)
   const statuses = statusIndex(rules)
@@ -208,6 +214,12 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     if (entry && serie.gjelder(entry) && !sperre) {
       settMelding(null)
       serie.spor({ entry, handling: 'slette' })
+      return null
+    }
+    // En egen status over en aktivitets status: spør om aktivitetens skal tilbake (#828); slettingen gjøres etter et
+    // ja, og feiler den, står årsaken i kalenderens melding, for boblen er lukket.
+    if (entry && !sperre && aktivitetsstatus.slette(entry)) {
+      settMelding(null)
       return null
     }
     const tekst = entry ? fjernEntry(entry) : null

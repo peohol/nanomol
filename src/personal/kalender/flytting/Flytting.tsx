@@ -31,7 +31,9 @@ import { useKalender } from '../Kalenderdata'
 import { endringsmelding } from '../meldingstekst'
 import { useRett } from '../rett'
 import { dato } from '../visning'
+import { useAktivitetsflate } from '../../aktiviteter/kalender/flate'
 import {
+  aktivitetsstart,
   alleMal,
   berorteDager,
   erPiltast,
@@ -42,7 +44,10 @@ import {
   markering,
   naboMal,
   valgForeldet,
+  vurderAktivitet,
   vurderSlipp,
+  type Aktivitetskilde,
+  type Flyttkilde,
   type Mal,
   type Slipp,
   type Tilbakemelding,
@@ -108,8 +113,8 @@ const iSkrivefelt = (t: EventTarget | null) => t instanceof Element && !!t.close
 const fokuserbar = (el: HTMLElement) => el.tabIndex >= 0 || el.matches('button, a[href], input, select, textarea')
 
 /** Målet under et punkt, eller `null`. Flyttelaget slipper pekeren gjennom. */
-function malVed(p: Punkt): Mal | null {
-  return typeof document.elementFromPoint === 'function' ? malFra(document.elementFromPoint(p.x, p.y)) : null
+function malVed(p: Punkt, kilde?: Flyttkilde | null): Mal | null {
+  return typeof document.elementFromPoint === 'function' ? malFra(document.elementFromPoint(p.x, p.y), kilde) : null
 }
 
 /** Attributter som ikke skal følge kortet: flyttingens, forklaringene og fokus. */
@@ -149,7 +154,7 @@ const KOPIERT = [
  * kontur. Stilen kopieres fra originalen, så kortet ser likt ut utenfor
  * cellen det kom fra.
  */
-function lagKort(el: HTMLElement, kilde: DropSource): HTMLElement {
+function lagKort(el: HTMLElement, kilde: Flyttkilde): HTMLElement {
   if (kilde.kind === 'presence') {
     const k = document.createElement('span')
     k.className = 'flyttkort__innhold flyttkort__tilstede'
@@ -173,14 +178,17 @@ function lagKort(el: HTMLElement, kilde: DropSource): HTMLElement {
 export function FlyttProvider({ children }: { children: ReactNode }) {
   const { state, today, commit, notify } = useKalender()
   const rett = useRett()
+  // De felles aktivitetene, som også kan dras (#828); `null` uten funksjonen.
+  const flate = useAktivitetsflate()
   const kanFlytteNoe = rett.planlegger || rett.egne
   const [tast, settTast] = useState<DropSource | null>(null)
   const [dialog, settDialog] = useState<Dialog | null>(null)
   const [kunngjoring, settKunngjoring] = useState('')
 
   // Det gjeldende, for lytterne og for vurderingen rett før lagring (A-FLY-04).
-  const live = useRef({ state, today, rett, dialog })
-  live.current = { state, today, rett, dialog }
+  const live = useRef({ state, today, rett, dialog, flate })
+  live.current = { state, today, rett, dialog, flate }
+  const aktiviteten = useCallback((k: Aktivitetskilde) => live.current.flate?.paDag(k.dag).find((f) => f.id === k.forekomst) ?? null, [])
 
   const navn = useCallback((id: string) => personById(live.current.state, id)?.name ?? 'ukjent', [])
 
@@ -189,22 +197,24 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
    * flytter bare egne statuser fra i dag, ikke vakter og ikke en dag med egen
    * vakt (A-NY-17, A-NY-18); bare vaktplanansvarlige flytter andres.
    */
-  const flyttesperre = useCallback((k: DropSource): string | null => {
+  const flyttesperre = useCallback((k: Flyttkilde): string | null => {
     const { state: s, rett: r } = live.current
+    if (k.kind === 'aktivitet') return aktiviteten(k)?.kan_endre ? null : 'Bare den som eier aktiviteten, kan flytte den.'
     if (r.planlegger) return null
     if (!r.egne) return OWN_BLOCK.planner
     const celle = k.kind === 'presence' ? k.cell : s.entries.find((e) => e.id === k.entryId)
     return celle ? r.sperre(celle.personId, celle.date) : 'Fant ikke statusen.'
-  }, [])
+  }, [aktiviteten])
 
-  const vurder = useCallback((k: DropSource, m: DropTarget): Slipp => {
+  const vurder = useCallback((k: Flyttkilde, m: DropTarget): Slipp => {
     const { state: s, rett: r, today: t } = live.current
+    if (k.kind === 'aktivitet') return vurderAktivitet(aktiviteten(k), k.dag, m.date, t)
     try {
       return vurderSlipp(s, r.domeneRolle, k, m, t, r.sperreFor)
     } catch (e) {
       return { type: 'nei', grunn: (e as Error).message }
     }
-  }, [])
+  }, [aktiviteten])
 
   // --- Markeringen av målet, felles for dra og tastatur (direkte i DOM-en) ---------------------
   const lag = useRef<HTMLDivElement>(null)
@@ -245,13 +255,13 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       b.style.setProperty('--pil', `${Math.min(Math.max(16, midtX - x), w - 16)}px`)
     }
     /** Marker målet for kilden (eller fjern markeringen), og svar med utfallet. */
-    const merk = (el: HTMLElement | null, k: DropSource | null, tvang = false): Slipp | null => {
+    const merk = (el: HTMLElement | null, k: Flyttkilde | null, tvang = false): Slipp | null => {
       const forrige = merket.current
       if (!tvang && forrige?.el === el) return null
       forrige?.el.removeAttribute('data-slippmal')
       merket.current = null
       let slipp: Slipp | null = null
-      const m = el && k ? malFra(el) : null
+      const m = el && k ? malFra(el, k) : null
       if (m && k) {
         slipp = vurder(k, m.target)
         const fb = markering(slipp)
@@ -306,8 +316,17 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
    * velges; med pekeren er draget over, og årsaken vises som melding.
    */
   const slipp = useCallback(
-    (k: DropSource, m: Mal, punkt: Punkt, fraTastatur: boolean) => {
+    (k: Flyttkilde, m: Mal, punkt: Punkt, fraTastatur: boolean) => {
       const x = vurder(k, m.target)
+      // En aktivitet flyttes med aktivitetenes egen kommando, og kan angres i kalenderens angreliste (#828).
+      if (k.kind === 'aktivitet') {
+        avslutt()
+        const f = aktiviteten(k)
+        const flytt = live.current.flate?.flytt
+        if (x.type === 'ok' && f && flytt) void flytt(f, aktivitetsstart(f, k.dag, m.target.date)).catch((e: unknown) => notify(e instanceof Error ? e.message : String(e), 'error'))
+        else if (x.type === 'nei') notify(x.grunn, 'error')
+        return
+      }
       if (x.type === 'samme') {
         avslutt()
         if (fraTastatur) settKunngjoring('Ingenting er endret.')
@@ -316,7 +335,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       else if (fraTastatur) settKunngjoring(`Ikke mulig: ${x.grunn}`)
       else notify(x.grunn, 'error')
     },
-    [vurder, avslutt, lagre, notify],
+    [vurder, avslutt, lagre, notify, aktiviteten],
   )
 
   // Valgboblen følger kalenderen: endres en av de berørte dagene, eller valgene selv, mens den står
@@ -348,7 +367,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
   }, [state, avslutt, notify])
 
   /** Det som dras nå, til ny vurdering når kalenderen endres under draget. */
-  const draKilde = useRef<DropSource | null>(null)
+  const draKilde = useRef<Flyttkilde | null>(null)
   const fn = useRef({ flyttesperre, slipp, merking })
   fn.current = { flyttesperre, slipp, merking }
 
@@ -367,9 +386,9 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       sist: 0,
       ramme: 0,
     }
-    let trykk: { kilde: DropSource; el: HTMLElement; start: Punkt; id: number; beroring: boolean; timer: number } | null = null
+    let trykk: { kilde: Flyttkilde; el: HTMLElement; start: Punkt; id: number; beroring: boolean; timer: number } | null = null
     // `beveget`: på berøring flyttes ingenting før fingeren har beveget seg etter det lange trykket.
-    let dra: { kilde: DropSource; el: HTMLElement; beroring: boolean; start: Punkt; beveget: boolean } | null = null
+    let dra: { kilde: Flyttkilde; el: HTMLElement; beroring: boolean; start: Punkt; beveget: boolean } | null = null
     let rulling = 0
     let topp = 0
     let hindreKlikk = 0
@@ -404,7 +423,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
         anim.malVinkel = r
         anim.maling = { ...p }
       }
-      visMal(malVed(p))
+      visMal(malVed(p, dra?.kilde))
     }
 
     /** Rull nær kanten av rullefeltet under spissen (vannrett i helåret) og vinduet. */
@@ -431,7 +450,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
         flyttet ||= scrollY !== fy
       }
       // Etter rulling er noe annet under spissen: markeringen følger, så det viste målet er det som brukes.
-      if (flyttet) visMal(malVed(p))
+      if (flyttet) visMal(malVed(p, dra.kilde))
     }
 
     const loft = () => {
@@ -522,7 +541,7 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       hindreKlikk = performance.now() + 400
       // Slippunktet er spissen, og målet er det som er markert.
       const p = spissFor({ x: e.clientX, y: e.clientY }, dra.beroring)
-      const m = dra.beveget ? malVed(p) : null
+      const m = dra.beveget ? malVed(p, dra.kilde) : null
       const k = dra.kilde
       rydd()
       if (m) fn.current.slipp(k, m, p, false)

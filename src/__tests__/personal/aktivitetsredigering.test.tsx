@@ -8,8 +8,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Aktivitetsforekomst, Aktivitetskategori, Malgruppe } from '@delt/personal/aktiviteter'
-import type { StaffCategory } from '@delt/personal/types'
+import { STATUS_BARE_EGEN, type Aktivitetsforekomst, type Aktivitetskategori, type Malgruppe } from '@delt/personal/aktiviteter'
+import type { RuleSet, StaffCategory } from '@delt/personal/types'
 import { glemBildet, taBilde } from '../../oppdatering/bevaring'
 import { medPekerhendelser, trykkPaaValg } from '../hjelp/pekerhendelser'
 
@@ -70,9 +70,9 @@ const P = {
 }
 
 /** Et syntetisk grunnlag som `personal_grunnlag` gir det: Eva har sluttet, Dag har ingen stilling, LIS har bare en rollevekt; den innloggede er Ada (`meg`). */
-const grunnlag = (meg: string | null = P.ada) =>
+const grunnlag = (meg: string | null = P.ada, rolle: 'reader' | 'planner' = 'reader') =>
   malgruppegrunnlag({
-    rolle: 'reader',
+    rolle,
     svar: {
       i_dag: I_DAG,
       meg,
@@ -207,6 +207,53 @@ describe('når den innloggede ikke er med i målgruppen (§3.2)', () => {
     expect(onUtfort).toHaveBeenLastCalledWith(expect.anything(), 'Ny aktivitet «Fagmøte»', `Aktiviteten er lagret. ${UTENFOR_MALGRUPPEN}`)
   })
 
+  it('sier ingenting om kalenderen når aktiviteten er synlig for alle (#828), verken i valget eller etter lagringen', async () => {
+    render(<Malgruppe fra={{ type: 'personer', personer: [P.cy], synlig: true }} />)
+    expect(screen.queryByText(UTENFOR_MALGRUPPEN)).toBeNull()
+    cleanup()
+
+    const onUtfort = vi.fn()
+    render(<Editor onUtfort={onUtfort} />)
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Fagmøte')
+    trykkPaaValg('Personer')
+    await userEvent.click(screen.getByText('Cy Ask'))
+    expect(screen.getByText(UTENFOR_MALGRUPPEN)).toBeTruthy()
+    await userEvent.click(screen.getByRole('switch', { name: 'Synlig for alle' }))
+    expect(screen.queryByText(UTENFOR_MALGRUPPEN)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    expect(t.kall.at(-1)!.argumenter).toMatchObject({ aktivitet: expect.objectContaining({ malgruppe: { type: 'personer', personer: [P.cy], synlig: true } }) })
+    expect(onUtfort).toHaveBeenLastCalledWith(expect.anything(), 'Ny aktivitet «Fagmøte»', 'Aktiviteten er lagret.')
+  })
+
+  it('lar en medarbeider gi bare seg selv en status, og en vaktplanansvarlig gi den til andre (#828, §8.4)', async () => {
+    expect(grunnlag().redigererAlle).toBe(false)
+    expect(grunnlag(P.ada, 'planner').redigererAlle).toBe(true)
+    const status = () => screen.getByLabelText(/Gir status/) as HTMLSelectElement
+
+    render(<Editor regler={REGLER} />)
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Kurs')
+    expect(status().disabled).toBe(true)
+    trykkPaaValg('Personer')
+    await userEvent.click(screen.getByText('Ada Aas'))
+    expect(status().disabled).toBe(false)
+    fireEvent.change(status(), { target: { value: 'borte' } })
+    // Tas en kollega med, kan statusen ikke lagres; den kan bare tas bort.
+    await userEvent.click(screen.getByText('Cy Ask'))
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    expect(screen.getByText(STATUS_BARE_EGEN)).toBeTruthy()
+    expect(t.kall).toEqual([])
+    await userEvent.click(screen.getByText('Cy Ask'))
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    expect(t.kall.at(-1)!.argumenter).toMatchObject({ aktivitet: expect.objectContaining({ malgruppe: { type: 'personer', personer: [P.ada], status: 'borte' } }) })
+    cleanup()
+
+    render(<Editor regler={REGLER} g={grunnlag(P.ada, 'planner')} />)
+    await userEvent.type(screen.getByLabelText('Tittel'), 'Kurs')
+    fireEvent.change(status(), { target: { value: 'borte' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre' }))
+    expect(t.kall.at(-1)!.argumenter).toMatchObject({ aktivitet: expect.objectContaining({ malgruppe: { type: 'alle', status: 'borte' } }) })
+  })
+
   it('har den korte meldingen når aktiviteten gjelder meg', async () => {
     const onUtfort = vi.fn()
     render(<Editor onUtfort={onUtfort} />)
@@ -216,14 +263,27 @@ describe('når den innloggede ikke er med i målgruppen (§3.2)', () => {
   })
 })
 
-function Editor({ onUtfort }: { onUtfort?: (svar: unknown, label: string, ferdig: string) => void }) {
+/** Borte kan gis av en aktivitet (uten bemanning), vakt ikke (#828). */
+const REGLER = {
+  version: 1,
+  effectiveFrom: '2026-01-01',
+  groups: [],
+  statuses: [
+    { id: 'borte', name: 'Borte', icon: 'borte', tone: 'fravar', group: 'absent', active: true },
+    { id: 'vakt', name: 'Vakt', icon: 'vakt', tone: 'vakt', group: 'present', active: true },
+  ],
+  staffing: [{ statusId: 'vakt', perWeekday: [1, 1, 1, 1, 1, 0, 0], onHolidays: false }],
+} as unknown as RuleSet
+
+function Editor({ onUtfort, g = grunnlag(), regler }: { onUtfort?: (svar: unknown, label: string, ferdig: string) => void; g?: Malgruppegrunnlag; regler?: RuleSet }) {
   return (
     <Aktivitetsredigering
       fagmiljo="f0000000-0000-4000-8000-000000000001"
       maal={{ slag: 'ny', dato: '2026-12-09' }}
       iDag={I_DAG}
       kategorier={KATEGORIER}
-      malgrupper={grunnlag()}
+      malgrupper={g}
+      regler={regler}
       onEndret={() => {}}
       onUtfort={onUtfort}
       onLukk={() => {}}

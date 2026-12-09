@@ -37,10 +37,12 @@ export interface AktivitetsdetaljProps {
   forekomst: Aktivitetsvisning
   /** En kort merknad øverst, som at aktiviteten er passert. */
   merknad?: string
+  /** Under detaljene: statusen aktiviteten gir, og «Slå av for meg» (`Statusbortvalg`, #828). */
+  tillegg?: ReactNode
   onLukk: () => void
 }
 
-export function Aktivitetsdetalj({ forekomst: f, merknad, onLukk }: AktivitetsdetaljProps) {
+export function Aktivitetsdetalj({ forekomst: f, merknad, tillegg, onLukk }: AktivitetsdetaljProps) {
   return (
     <Modallag
       apen
@@ -84,6 +86,7 @@ export function Aktivitetsdetalj({ forekomst: f, merknad, onLukk }: Aktivitetsde
           {f.omfang.navn}
         </Linje>
       </dl>
+      {tillegg}
     </Modallag>
   )
 }

@@ -110,6 +110,7 @@ describe('katalogvaktene', () => {
       'personal_slett_aktivitet(fagmiljo uuid, serie uuid, revisjon integer, omfang text, dato date)',
       'personal_statusserier(fagmiljo uuid)',
       'personal_trekk_tilbake(fagmiljo uuid, publisering bigint)',
+      'personal_velg_bort_aktivitet(fagmiljo uuid, forekomst text, dato date, alle boolean, bort boolean)',
       'personal_virkningsgrunnlag(fagmiljo uuid)',
       'personal_vis_som(fagmiljo uuid, rolle text, medarbeider uuid)',
       'sett_fagmiljoadministrator(bruker uuid, fagmiljo uuid, administrator boolean)',

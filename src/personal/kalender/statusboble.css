@@ -189,6 +189,16 @@
   font-size: var(--tekst-liten);
 }
 
+/* En status fra en aktivitet (#828): hvor den kommer fra. */
+.statusboble__aktivitet {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
 /* --- Statusvalgene ------------------------------------------------------------------------- */
 .statusvalg {
   display: grid;
