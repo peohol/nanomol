@@ -1,25 +1,17 @@
 {
-  "oppdatert_kl": "2026-12-09T01:35:32.469Z",
+  "oppdatert_kl": "2026-12-09T02:38:52.982Z",
   "malt_kl": "2026-12-09T01:21:52.525Z",
   "antall": {
     "klar": 73,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
-    "publisert": 39,
+    "publisert": 40,
     "blokkert": 4,
     "utenfor": 1
   },
-  "aktive": [
-    {
-      "stoff": "karvedilol",
-      "oppgave": "karvedilol-0130",
-      "okt": "kurateringsko/okt/20261208-203319",
-      "frist_kl": "2026-12-09T04:35:32.469Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -153,8 +145,8 @@
   ],
   "til_gjennomgang": [
     {
-      "stoff": "bisoprolol",
-      "gren": "2e1630b4-6815-42d8-a83b-e75ee2b86956",
+      "stoff": "karvedilol",
+      "gren": "c7500cd4-be42-4dea-be1a-16a1276b4d9d",
       "grenstatus": "klar",
       "status": "venter_godkjenning"
     }
@@ -171,8 +163,8 @@
         },
         {
           "kode": "annen_gren",
-          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, klar); den må avsluttes først.",
-          "kl": "2026-12-09T01:35:32.469Z",
+          "grunn": "Fagsiden har en aktiv kurateringsgren køen ikke følger (de_novo, tilbakemelding); den må avsluttes først.",
+          "kl": "2026-12-09T02:38:52.982Z",
           "kilde": "system"
         }
       ]
