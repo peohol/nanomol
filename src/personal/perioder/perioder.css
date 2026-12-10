@@ -1,0 +1,407 @@
+/*
+ * Periodemenyen, konsekvensdialogen og overtakelsesrutenettet (#864, designplanen i
+ * personal-design.md §2 «Perioder for alle statuser»). Bare appens egne tokens:
+ * --aksent for valgt og handling, --signal (med et tegn) for konflikt og
+ * overtakelse, statusfargene via tone-klassene, --varsel og udekket-ikonet som ellers.
+ */
+
+/* --- Konsekvensdialogen ------------------------------------------------------------------------ */
+
+.periodekonsekvens {
+  display: grid;
+  gap: var(--rom-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.periodekonsekvens__fot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--rom-3);
+}
+
+.periodekonsekvens__hode {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  margin: 0;
+  font-size: var(--tekst-seksjon, 1.125rem);
+}
+
+/* Det som står der fra før, er lettere enn endringen over: vanlig vekt, statusikonet som tegn. */
+.periodekonsekvens__rad strong {
+  font-weight: var(--vekt-medium);
+}
+
+.periodekonsekvens__hode > span,
+.periodekonsekvens__rad > span:last-child {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.periodekonsekvens__meta {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  font-weight: var(--vekt-normal);
+}
+
+.periodekonsekvens__foreldet {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  margin: 0;
+  padding: var(--rom-2) var(--rom-3);
+  border-radius: var(--runding-felt);
+  background: var(--flate-hevet);
+  font-weight: var(--vekt-halvfet);
+}
+
+/* Det som står i tidsrommet: én linje per status, med en tynn oransje strek foran (konflikten), og statusikonet som tegn. */
+.periodekonsekvens__liste {
+  display: grid;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-block-size: min(40vh, 18rem);
+  overflow-y: auto;
+}
+
+.periodekonsekvens__rad {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  padding: var(--rom-1) var(--rom-2);
+  border-inline-start: var(--kant-tykk, 2px) solid transparent;
+}
+
+.periodekonsekvens__rad[data-konflikt] {
+  border-inline-start-color: var(--signal);
+}
+
+.periodekonsekvens__rad[data-sperret] {
+  border-inline-start-color: var(--linje-sterk);
+}
+
+.periodekonsekvens__tegn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: 1.5rem;
+  padding-block-start: 0.05rem;
+}
+
+.periodekonsekvens__udekket {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+  margin: 0;
+  color: var(--varsel);
+}
+
+.periodekonsekvens__udekket > span {
+  color: var(--blekk);
+}
+
+.periodekonsekvens__valg {
+  display: grid;
+  gap: var(--rom-2);
+}
+
+/* Bekreftelsen av en overtakelse er det eneste valget med oransje kant: den tar noe fra en kollega. */
+.periodevalg__valg[data-signal] {
+  border-color: color-mix(in srgb, var(--signal) 55%, var(--linje));
+  border-inline-start: 3px solid var(--signal);
+}
+
+.periodevalg__valg[data-signal]:hover {
+  background: color-mix(in oklab, var(--signal) 9%, transparent);
+}
+
+.periodevalg__valg:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.periodevalg__valg:focus-visible {
+  outline: var(--fokusring) solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* --- Overtakelsesrutenettet: et lite utsnitt av kalenderen -------------------------------------------- */
+
+.overtakelse {
+  display: grid;
+  gap: var(--rom-2);
+  margin: 0;
+}
+
+.overtakelse__tittel {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+}
+
+/* Rutenettet ruller sidelengs på en smal skjerm; navnene står fast. */
+.overtakelse__rull {
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--rom-1));
+  padding-inline: var(--rom-1);
+}
+
+.overtakelse__rutenett {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: var(--tekst-liten);
+}
+
+.overtakelse__rutenett th {
+  font-weight: var(--vekt-medium);
+  color: var(--blekk-dempet);
+  text-align: center;
+}
+
+.overtakelse__rutenett thead th {
+  padding-block-end: var(--rom-1);
+  line-height: 1.15;
+}
+
+.overtakelse__ukedag,
+.overtakelse__dato {
+  display: block;
+}
+
+.overtakelse__dato {
+  color: var(--blekk);
+}
+
+.overtakelse__rutenett tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  padding-inline-end: var(--rom-3);
+  background: var(--flate);
+  color: var(--blekk);
+  text-align: start;
+  white-space: nowrap;
+}
+
+/* Mottakerens rad: den som overtar, står øverst og litt tydeligere. */
+.overtakelse__rutenett tr[data-mottaker] th {
+  font-weight: var(--vekt-halvfet);
+}
+
+.overtakelse__rutenett td {
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  padding: 0;
+  border-radius: var(--runding-merke, 6px);
+  background: color-mix(in srgb, var(--linje) 30%, transparent);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.overtakelse__rutenett td.overtakelse__netto,
+.overtakelse__rutenett th.overtakelse__netto {
+  inline-size: auto;
+  padding-inline-start: var(--rom-2);
+  background: none;
+  text-align: end;
+}
+
+.overtakelse__rutenett td[data-art] {
+  background: none;
+}
+
+/* Brikkene: samme statusfarge som cellene i kalenderen; hver art har sin form, så fargen aldri står alene. */
+.overtakelse__brikke {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  border-radius: var(--runding-merke, 6px);
+  color: var(--status-blekk);
+  font-weight: var(--vekt-fet);
+  line-height: 1;
+}
+
+[data-art='har'] > .overtakelse__brikke,
+.overtakelse__brikke[data-art='har'] {
+  background: var(--status-flate);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-farge) 45%, transparent);
+}
+
+[data-art='overtar'] > .overtakelse__brikke,
+.overtakelse__brikke[data-art='overtar'] {
+  background: var(--status-flate);
+  box-shadow: inset 0 0 0 2px var(--signal);
+  color: var(--signal);
+}
+
+[data-art='fylles'] > .overtakelse__brikke,
+.overtakelse__brikke[data-art='fylles'] {
+  border: 1.5px dashed color-mix(in srgb, var(--system-farge) 80%, var(--blekk));
+  color: var(--blekk);
+}
+
+/* Det kollegaen mister: statusfargen, dempet og overstreket med oransje. */
+[data-art='mister'] > .overtakelse__brikke,
+.overtakelse__brikke[data-art='mister'] {
+  background: repeating-linear-gradient(135deg, var(--status-flate) 0 4px, transparent 4px 7px);
+  box-shadow: inset 0 0 0 1.5px var(--signal);
+  color: var(--signal);
+}
+
+.overtakelse__brikke .statusikon .ikon,
+.overtakelse__brikke .ikon {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* Pilen peker opp i mottakerens rad: vakten kommer fra kollegaene under. */
+[data-art='overtar'] .overtakelse__brikke .ikon,
+.overtakelse__brikke[data-art='overtar'] .ikon {
+  transform: rotate(-90deg);
+}
+
+.overtakelse__tall {
+  font-weight: var(--vekt-halvfet);
+  color: var(--blekk-dempet);
+}
+
+.overtakelse__tall[data-retning='opp'] {
+  color: var(--blekk);
+}
+
+.overtakelse__tall[data-retning='ned'] {
+  color: var(--signal);
+}
+
+.overtakelse__forklaring {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rom-1) var(--rom-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+}
+
+.overtakelse__forklaring li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rom-1);
+}
+
+.overtakelse__forklaring .overtakelse__brikke {
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  font-size: 0.8rem;
+}
+
+.overtakelse__forklaring .overtakelse__brikke .ikon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+/* Berøringsskjerm: brikkene blir litt større å treffe med blikket, men rutenettet ruller fortsatt. */
+@media (hover: none) and (pointer: coarse) {
+  .overtakelse__rutenett td,
+  .overtakelse__rutenett td > .overtakelse__brikke {
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+  }
+}
+
+/* --- Periodemenyen (boblen i «Periode», og alene ved en markering) ----------------------------------- */
+
+.periodemeny {
+  display: grid;
+  gap: var(--rom-3);
+}
+
+.periode__antall {
+  color: var(--blekk-dempet);
+  font-size: var(--tekst-liten);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.periodemeny__detaljer {
+  display: grid;
+  gap: var(--rom-2);
+}
+
+.periodemeny__linje {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rom-2);
+}
+
+/*
+ * Foten står fast nederst i boblen mens statusvalgene ruller: det som lagres, og «Lagre periode»,
+ * er alltid synlig. Den samme flaten som boblen, med en hårfin linje over.
+ */
+.periodemeny__fot {
+  --fot-bunn: var(--rom-4);
+  position: sticky;
+  inset-block-end: calc(-1 * var(--fot-bunn));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rom-2) var(--rom-3);
+  margin: 0 calc(-1 * var(--boble-side, var(--rom-4))) calc(-1 * var(--fot-bunn));
+  padding: var(--rom-3) var(--boble-side, var(--rom-4)) var(--fot-bunn);
+  border-block-start: var(--kant) solid var(--linje);
+  background: var(--flate);
+}
+
+.boble[data-ark] .periodemeny__fot {
+  --fot-bunn: calc(var(--rom-7) + env(safe-area-inset-bottom));
+}
+
+.periodemeny__fot > :last-child {
+  margin-inline-start: auto;
+}
+
+.periodemeny__fot > .statusboble__feil {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+}
+
+.periodemeny__sammendrag {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
+  min-width: 0;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Det daterte sammendraget for en periode som står: merknadene og klokkeslettene med datoene først. */
+.periode__opplysninger {
+  display: grid;
+  gap: var(--rom-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tekst-liten);
+}
+
+.periode__opplysninger li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rom-2);
+}
+
+.periode__opplysninger .ikon {
+  flex: none;
+  margin-block-start: 0.1rem;
+  width: 1rem;
+  height: 1rem;
+}
