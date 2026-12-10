@@ -57,6 +57,8 @@ declare
   svar jsonb := '{}';
   seriesvar jsonb := '[]';
   del text;
+  i_dag date;
+  horisont date;
 begin
   if jsonb_typeof(endring) is distinct from 'object'
      or exists (select 1 from jsonb_object_keys(endring) k where k not in ('medarbeider', 'status', 'celler', 'kladd_ut', 'kladd_inn', 'kladd', 'serier', 'overtakelser', 'angre'))
@@ -162,6 +164,44 @@ begin
           using errcode = '22023', detail = jsonb_build_object('dato', x ->> 'dato')::text;
       end if;
     end loop;
+  end if;
+
+  -- Låsene i den felles rekkefølgen (docs/personal-database.md, «Låserekkefølgen») før noe skrives: oppsettet,
+  -- seriene, alle datoene endringen kan røre sortert (cellene, kladden og seriene fra i dag til horisonten),
+  -- så kladden. Funksjonene under tar de samme låsene igjen i samme transaksjon, så to periodeendringer, eller
+  -- en periodeendring og en vanlig endring, venter på hverandre i stedet for å gi vranglås.
+  perform personal.las_oppsett(f);
+  perform 1 from (
+    select ss.id from personal.statusserier ss
+    where ss.fagmiljo_id = f and ss.id in (
+      select (s ->> 'serie')::uuid from jsonb_array_elements(serier) s
+      where s ->> 'serie' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+    order by ss.id
+    for no key update
+  ) l;
+  i_dag := personal.i_dag(f);
+  horisont := personal.seriehorisont(f);
+  perform personal.las_dag(f, x.d)
+  from (
+    select (e ->> 'dato')::date as d from jsonb_array_elements(celler || kladd) e
+    union
+    select g::date from jsonb_array_elements(serier) s
+    cross join lateral (
+      select
+        greatest(i_dag, least(
+          (select min((d ->> 'fra')::date) from jsonb_array_elements(coalesce(s -> 'deler', '[]')) d where d ->> 'fra' ~ '^\d{4}-\d{2}-\d{2}$'),
+          (select min(sd.fra) from personal.statusseriedeler sd where sd.serie_id::text = s ->> 'serie'))) as lo,
+        least(horisont, greatest(
+          (select max(coalesce((d ->> 'til')::date, horisont)) from jsonb_array_elements(coalesce(s -> 'deler', '[]')) d
+           where coalesce(d ->> 'til', '2000-01-01') ~ '^\d{4}-\d{2}-\d{2}$'),
+          (select max(coalesce(sd.til, horisont)) from personal.statusseriedeler sd where sd.serie_id::text = s ->> 'serie'))) as hi
+    ) r
+    cross join generate_series(r.lo, r.hi, interval '1 day') g
+    where r.lo <= r.hi
+    order by 1
+  ) x;
+  if jsonb_array_length(kladd) + jsonb_array_length(kladd_ut) + jsonb_array_length(kladd_inn) > 0 then
+    perform personal.las_kladd(f);
   end if;
 
   -- Cellene (med kladdcellene de tar ut eller setter inn igjen), kladden, så seriene. Når en endring angres,
