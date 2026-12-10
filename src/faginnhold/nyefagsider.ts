@@ -37,6 +37,12 @@ export interface Fagsideimport {
    * (`stoffregister_redigering`), så en flytting som er gjort siden, står.
    */
   beholdPlassering?: boolean
+  /**
+   * Krever at administratoren kan endre stoffregisteret (`innlogging` i
+   * `import.ts`), og hopper over ellers. For importene etter fagmiljøene og
+   * systemrollene, der en konto kan finnes uten de rettighetene.
+   */
+  registerrett?: boolean
 }
 
 /**
@@ -52,8 +58,39 @@ export const KOKAIN_MDMA_ETANOL_FAGSIDER: readonly Nyfagside[] = [
   { navn: 'Etanol', kategori: ['Alkohol og GHB'] },
 ]
 
+/** Kilden revisjonene av en ny fagside får i historikken når den lages for å kureres. */
+export const TIL_KURATERING_FAGSIDEKILDE = 'Ny fagside uten faginnhold, til kuratering'
+
 /** Kilden revisjonene av sidene over får i historikken. */
-export const KOKAIN_MDMA_ETANOL_FAGSIDEKILDE = 'Ny fagside uten faginnhold, til kuratering'
+export const KOKAIN_MDMA_ETANOL_FAGSIDEKILDE = TIL_KURATERING_FAGSIDEKILDE
+
+/**
+ * Virkestoffene Spesialsykehuset for epilepsi (SSE) analyserer og som manglet
+ * fagside før sammenslåingen med SSE (Peder 10.12.2026, #868). Navnene er
+ * de laboratoriet bruker i Farmakologiportalen (laboratorium 76), og alle står
+ * under «Antiepileptika», der de andre antiepileptikaene står. Fosfenytoin får
+ * ingen egen side; det dekkes av fenytoinsiden (Peders avgjørelse). Sidene
+ * kureres gjennom kurateringskøen som andre aldri kuraterte sider.
+ */
+export const SSE_FAGSIDER: readonly Nyfagside[] = [
+  'Brivaracetam',
+  'Eslikarbazepin',
+  'Etosuksimid',
+  'Felbamat',
+  'Fenfluramin',
+  'Klobazam',
+  'Lakosamid',
+  'Perampanel',
+  'Pregabalin',
+  'Primidon',
+  'Retigabin',
+  'Rufinamid',
+  'Senobamat',
+  'Stiripentol',
+  'Sultiam',
+  'Tiagabin',
+  'Zonisamid',
+].map((navn) => ({ navn, kategori: ['Antiepileptika'] as const }))
 
 /** Hver import av nye fagsider, i rekkefølge. */
 export const FAGSIDEIMPORTER: readonly Fagsideimport[] = [
@@ -64,6 +101,7 @@ export const FAGSIDEIMPORTER: readonly Fagsideimport[] = [
     sider: KOKAIN_MDMA_ETANOL_FAGSIDER,
     beholdPlassering: true,
   },
+  { migrasjon: 'sse_fagsider', kilde: TIL_KURATERING_FAGSIDEKILDE, sider: SSE_FAGSIDER, registerrett: true },
 ]
 
 /**
@@ -71,7 +109,8 @@ export const FAGSIDEIMPORTER: readonly Fagsideimport[] = [
  * og lagt i kategorien sin. Den hopper over — med en melding — en side som
  * alt finnes med samme navn eller nøkkel (også som utkast, arkivert eller i
  * papirkurven), og en nøkkel som er slettet for godt, så den aldri lager en
- * side to ganger og kan kjøres igjen uten å gjøre noe. Finnes ikke
+ * side to ganger og kan kjøres igjen uten å gjøre noe. Med `registerrett`
+ * hopper den også over når administratoren ikke kan endre registeret. Finnes ikke
  * kategorien, står siden under «Andre stoffer». Med `beholdPlassering` får et
  * stoff som alt står i en kategori, ingen ny plassering. Uten administratoren
  * gjør den ingenting, som i testdatabasen.
@@ -80,7 +119,7 @@ export function nyeFagsiderSql(
   sider: readonly Nyfagside[],
   admin: string,
   kilde: string,
-  { beholdPlassering = false }: Pick<Fagsideimport, 'beholdPlassering'> = {},
+  { beholdPlassering = false, registerrett = false }: Pick<Fagsideimport, 'beholdPlassering' | 'registerrett'> = {},
 ): string {
   const rader = sider
     .map(({ navn, kategori: [kategori, under] }) => `      (${lit(navn)}, ${lit(stoffslug(navn))}, ${lit(kategori)}, ${under ? lit(under) : 'null'})`)
@@ -105,7 +144,7 @@ declare
   forelder uuid;
   kategori uuid;
 begin
-${innlogging(admin, 'hopp over')}
+${innlogging(admin, 'hopp over', { registerrett })}
   perform set_config('far.revisjonskilde', ${lit(kilde)}, true);
 
   for s in
