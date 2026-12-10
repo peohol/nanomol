@@ -200,10 +200,17 @@ describe('dra hele perioden (C1)', () => {
         sammenslaas: [{ medarbeider: 'a', status: 'hjemmekontor', fra: '2026-12-21', til: '2026-12-21' }],
       }),
     )
+    statuser['a|2026-12-19'] = 'ferie'
     render(<Rutenett />)
     peker('pointerdown', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
     peker('pointermove', window, midtI('2026-12-19'), radY('a'))
     expect(knapp('a', '2026-12-19').parentElement!.getAttribute('data-periodekonflikt')).toBe('egen')
+    // Det som står der fra før, navngis i lappen, og pillen har et vindu over det.
+    const lapp = document.querySelector('[data-periodedatoer]')?.textContent ?? ''
+    expect(lapp).toContain(`Fra før: ${def('ferie').name} 19. des.`)
+    expect(lapp).toContain('Slås sammen til 18.–21. des.')
+    const innhold = document.querySelector<HTMLElement>('.periodeloft__innhold')!
+    expect(innhold.getAttribute('style') ?? '').toMatch(/mask-image: linear-gradient\(to right, #000 0, #000 28px, rgb\(0 0 0 \/ 0\.18\) 28px/)
     expect(knapp('b', '2026-12-18').parentElement!.getAttribute('data-periodekonflikt')).toBe('overtas')
     expect(knapp('a', '2026-12-21').parentElement!.hasAttribute('data-periodesammenslaas')).toBe(true)
     expect(document.querySelectorAll('.periodekontur')).toHaveLength(3)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isWeekend } from '@delt/personal/dates'
-import { datoer, flytting, forskyv, handtakVed, HANDTAK, kanter, kolonneVed, lop, markering, uendret, visteDager, type Gestperiode } from '../../personal/kalender/periodegester/gest'
+import { datoer, flytting, forskyv, handtakVed, HANDTAK, kanter, kolonneVed, lop, markering, navngitteDager, uendret, visteDager, type Gestperiode } from '../../personal/kalender/periodegester/gest'
 
 // Musegestene i årsvisningen (#860 del C, #863): geometrien og datoene, uten nettleser.
 // Mandag 14. desember 2026 til fredag 18., helgen 19.–20.
@@ -145,5 +145,22 @@ describe('konturene', () => {
   })
   it('lister datoene i et tidsrom over årsskiftet', () => {
     expect(datoer('2026-12-30', '2027-01-02')).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'])
+  })
+})
+
+describe('det som står fra før, med navn', () => {
+  const spenn = (a: string, b: string) => (a === b ? a : `${a}–${b}`)
+  it('slår sammen sammenhengende dager per navn i rekkefølge', () => {
+    const tekst = navngitteDager(
+      [
+        { dato: '2026-12-19', navn: 'Ferie' },
+        { dato: '2026-12-18', navn: 'Ferie' },
+        { dato: '2026-12-22', navn: 'Kurs' },
+        { dato: '2026-12-24', navn: 'Ferie' },
+        { dato: '2026-12-18', navn: 'Ferie' },
+      ],
+      spenn,
+    )
+    expect(tekst).toBe('Ferie 2026-12-18–2026-12-19 og 2026-12-24, Kurs 2026-12-22')
   })
 })

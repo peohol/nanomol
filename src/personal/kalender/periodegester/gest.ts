@@ -180,3 +180,29 @@ export function datoer(fra: IsoDate, til: IsoDate): IsoDate[] {
 
 /** «5 dager», «1 dag». */
 export const dagtall = (n: number): string => `${n} ${n === 1 ? 'dag' : 'dager'}`
+
+/**
+ * Det som står fra før på dagene en gest går over, med navn og datoer
+ * («Ferie 18.–19. des., Kurs 22. des.»): hvert navn med sine sammenhengende
+ * løp, i rekkefølgen de kommer. `spenn` skriver et løp (`datospenn`).
+ */
+export function navngitteDager(dager: readonly { dato: IsoDate; navn: string }[], spenn: (fra: IsoDate, til: IsoDate) => string): string {
+  const perNavn = new Map<string, IsoDate[]>()
+  for (const d of [...dager].sort((a, b) => a.dato.localeCompare(b.dato))) {
+    const ds = perNavn.get(d.navn) ?? []
+    if (ds[ds.length - 1] !== d.dato) ds.push(d.dato)
+    perNavn.set(d.navn, ds)
+  }
+  const deler: string[] = []
+  for (const [navn, ds] of perNavn) {
+    const lop: string[] = []
+    let fra = ds[0]!
+    for (let i = 1; i <= ds.length; i++) {
+      if (i < ds.length && ds[i] === addDays(ds[i - 1]!, 1)) continue
+      lop.push(spenn(fra, ds[i - 1]!))
+      fra = ds[i]!
+    }
+    deler.push(`${navn} ${lop.join(' og ')}`)
+  }
+  return deler.join(', ')
+}

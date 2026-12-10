@@ -39,7 +39,7 @@ import { useKalender } from '../Kalenderdata'
 import { KANTRULLING, kantrulling, TRYKK } from '../flytting/peker'
 import { toneKlasse } from '../visning'
 import type { Celleinfo } from '../visninger/celler'
-import { dagtall, datoer, flytting, handtakVed, kanter, kolonneVed, lop, markering, uendret, type Gestart, type Gestperiode } from './gest'
+import { dagtall, datoer, flytting, navngitteDager, handtakVed, kanter, kolonneVed, lop, markering, uendret, type Gestart, type Gestperiode } from './gest'
 import './periodegester.css'
 
 export type Periodekilde = 'dra' | 'handtak' | 'markering'
@@ -126,6 +126,29 @@ interface Forhandsvisning {
   venter?: boolean
 }
 
+/** Dekningen pillen beholder over en dag med en annen egen status: det som står der, skal kunne leses. */
+const VINDU = 'rgb(0 0 0 / 0.18)'
+
+/**
+ * Vinduene i den løftede pillen: over konfliktene i egen rad slippes fyllet og
+ * uskarpheten nesten helt, så statusen under kan leses mens det dras (C1).
+ * En maske på innholdet, i px fra innholdets venstre kant.
+ */
+function vinduer(vis: Forhandsvisning): React.CSSProperties | undefined {
+  const ny = vis.ny
+  if (!ny) return undefined
+  const innrykk = vis.forut ? 0 : 2
+  const hull = vis.konturer
+    .filter((k) => k.art === 'konflikt')
+    .map((k) => [k.boks.x - ny.x - innrykk, k.boks.x + k.boks.b - ny.x - innrykk] as const)
+    .filter(([a, b]) => b > 0 && a < ny.b)
+    .sort((a, b) => a[0] - b[0])
+  if (!hull.length) return undefined
+  const stopp = hull.flatMap(([a, b]) => [`#000 ${a}px`, `${VINDU} ${a}px`, `${VINDU} ${b}px`, `#000 ${b}px`])
+  const maske = `linear-gradient(to right, #000 0, ${stopp.join(', ')}, #000 100%)`
+  return { maskImage: maske, WebkitMaskImage: maske }
+}
+
 /** Hovet: håndtakene på den logiske perioden under pekeren. */
 interface Hover {
   person: string
@@ -201,6 +224,14 @@ export function Periodegester({
   )
 
   /** Perioden og statusen i cellen, når den kan endres med gestene. */
+  /** Navnet på statusen som står i cellen fra før (det brukeren ser), ellers statusens nøkkel. */
+  const statusnavn = useCallback((person: string, dag: IsoDate, reserve: string): string => {
+    const { ctx: c, celle: cl } = live.current
+    const p = c.folk.find((x) => x.id === person)
+    const info = p ? cl(p, dag) : null
+    return info?.type === 'status' ? info.def.name : reserve
+  }, [])
+
   const perioden = useCallback((person: string, dag: IsoDate): Grepet | null => {
     const { ctx: c, celle: cl } = live.current
     const p = c.folk.find((x) => x.id === person)
@@ -346,9 +377,16 @@ export function Periodegester({
       const ny = spenn(aktiv.person, fra, til)
       const opprinnelse = spenn(aktiv.person, p.fra, p.til)
       const merknader: string[] = []
-      if (plan?.sammenslaas.length) merknader.push(`Slås sammen med ${plan.sammenslaas.length === 1 ? 'en periode' : `${plan.sammenslaas.length} perioder`}`)
-      const andre = new Set(plan?.andre.map((a) => a.dato)).size
-      if (andre) merknader.push(`${andre} ${andre === 1 ? 'dag har' : 'dager har'} en annen status`)
+      const egen = aktiv.person
+      const spennTekst = (a: IsoDate, b: IsoDate) => datospenn(a, b, t)
+      if (plan?.sammenslaas.length) {
+        // Hele den sammenslåtte perioden, ikke bare den delen som dras.
+        const fraS = plan.sammenslaas.reduce((m, s) => (s.fra < m ? s.fra : m), fra)
+        const tilS = plan.sammenslaas.some((s) => !s.til) || !til ? undefined : plan.sammenslaas.reduce((m, s) => (s.til! > m ? s.til! : m), til)
+        merknader.push(`Slås sammen til ${tilS ? spennTekst(fraS, tilS) : `en periode fra ${spennTekst(fraS, fraS)}`}`)
+      }
+      if (plan?.andre.length) merknader.push(`Fra før: ${navngitteDager(plan.andre.map((a) => ({ dato: a.dato, navn: statusnavn(egen, a.dato, a.status) })), spennTekst)}`)
+      if (plan?.tidskonflikter.length) merknader.push(`Annet klokkeslett: ${navngitteDager(plan.tidskonflikter.map((k) => ({ dato: k.dato, navn: g!.def.name })), spennTekst)}`)
       if (plan?.overtakelser.length) merknader.push(`Overtar ${plan.overtakelser.length} ${plan.overtakelser.length === 1 ? 'vakt' : 'vakter'}`)
       if (plan?.udekket.length) merknader.push(`${plan.udekket.length} ${plan.udekket.length === 1 ? 'plass blir' : 'plasser blir'} udekket`)
       const sperre = plan?.sperret.find((x) => !FORBIGAENDE.has(x.grunn))
@@ -613,7 +651,7 @@ function Lag({ vis }: { vis: Forhandsvisning }) {
           data-forut={vis.forut ? '' : undefined}
           data-videre={vis.videre ? '' : undefined}
           data-sperret={vis.sperret ? '' : undefined} style={plass(vis.ny)}>
-          <span className="periodeloft__innhold">
+          <span className="periodeloft__innhold" style={vinduer(vis)}>
             <StatusIkon def={vis.def} />
             <span className="periodeloft__navn">{vis.def.name}</span>
           </span>
