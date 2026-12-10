@@ -87,7 +87,7 @@ const handtaket = (side: Side, hvilket: 'start' | 'slutt') => side.locator(`[dat
  */
 async function handtakPunkt(side: Side, navn: string, dato: string, hvilket: 'start' | 'slutt') {
   const ledig = side.locator('.periodegester[aria-hidden="true"]')
-  await innen(15_000, 'gestlaget er ferdig med forrige slipp', () => ledig.count().then((n) => n > 0))
+  await innen(15_000, 'gestlaget er ferdig med forrige slipp', () => ledig.count().then((n: number) => n > 0))
   const { x, y } = await midten(side, navn, dato)
   const h = handtaket(side, hvilket)
   let i = 0
@@ -98,7 +98,7 @@ async function handtakPunkt(side: Side, navn: string, dato: string, hvilket: 'st
     return b !== null
   }).catch(async (e: Error) => {
     const tilstand = await side.evaluate(
-      ([px, py]) => ({
+      ([px, py]: number[]) => ({
         under: document.elementFromPoint(px!, py!)?.className ?? null,
         lag: [...document.querySelectorAll('.periodegester *')].map((el) => el.getAttribute('data-periodehandtak') ?? el.className),
       }),
