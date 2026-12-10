@@ -1,0 +1,218 @@
+/**
+ * Nettleserkontrollen av årsgestene for periodene (#860 del C, #863;
+ * docs/personal-design.md; A-GPER-05) i det lokale testmiljøet
+ * (docs/qa-testmiljo.md), med ekte musebevegelser i en vanlig
+ * skrivebordskontekst (gestene finnes bare med `(hover: hover) and (pointer:
+ * fine)`), bare syntetiske kontoer og de syntetiske medarbeiderne i Sandkasse.
+ *
+ * - GP5a dra en hel periode: grip midt i, den løftede pillen er gjennomsiktig,
+ *   opprinnelsen stiplet, Fra/Til underveis; slipp gir den nye perioden; en
+ *   vaktperiode viser konturen også på andres rader; Esc endrer ingenting.
+ * - GP5b håndtakene: slutten ut og inn, starten inn, en enkeltdag blir en
+ *   periode, og håndtakene står bare ved periodens ytterkanter.
+ * - GP5c markering av tomme celler (også over en registrert status) åpner
+ *   statusvalget med datoene; Esc endrer ingenting; et vanlig klikk åpner
+ *   boblen for dagen.
+ * - GP5d autorulling ved kanten av rutenettet.
+ *
+ * Krokene (C): `data-periodegester` på radene der gestene virker,
+ * `data-periodehandtak="start|slutt"`, `data-periodeloft`,
+ * `data-periodeopprinnelse`, `data-periodemarkering`, og på cellene
+ * `data-periodesammenslaas` og `data-periodekonflikt="egen|overtas"`, og
+ * `[role="status"][data-periodedatoer]` med Fra/Til underveis.
+ *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgenerelleperiodergester.ts
+ */
+import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
+import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { periodehjelp } from './personalperiodehjelp'
+import { apneTestmiljo } from './testmiljo'
+import { arbeidsfagmiljoet } from './fagmiljovalg'
+
+const s = await startLokalDatabase()
+const adminpassord = await sikreAdministrator(s)
+const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
+const sandkasse = sikreSandkasse(s, adminId)
+kjorMigrasjon(s, 'personal_gjentakelse_utproving')
+kjorMigrasjonsblokk(s, 'personal_fravaersperioder', 'fravaersperioder')
+kjorMigrasjonsblokk(s, 'personal_periodestatuser', 'periodestatuser')
+
+const k = kalenderhjelp(s, sandkasse, () => miljo.url)
+const { sql, id, celle, boble, lukkBoble } = k
+const { I_DAG, MAN, dag, NAVN, rydd, perioder, dagene, registrer, tilVisning, nyPeriode, velg, rad } = periodehjelp(s, sandkasse, k, adminId)
+
+rydd()
+sql(`insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${dag(90)}') on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`)
+logg(`Sandkasse ${sandkasse}, i dag ${I_DAG}, forløpet fra ${MAN}`)
+
+/** Midten av cellen for medarbeideren og dagen i årsvisningen. */
+async function midten(side: Side, navn: string, dato: string) {
+  const c = celle(side, navn, dato).first()
+  await c.scrollIntoViewIfNeeded()
+  const b = await c.boundingBox()
+  if (!b) throw new Error(`cellen ${navn} ${dato} synes ikke`)
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+}
+/** Musen ned i punktet, så i små steg til målet (forbi terskelen), uten å slippe. */
+async function dra(side: Side, fra: { x: number; y: number }, til: { x: number; y: number }) {
+  await side.mouse.move(fra.x, fra.y)
+  await side.mouse.down()
+  await side.mouse.move(fra.x + 3, fra.y, { steps: 2 })
+  await side.mouse.move(til.x, til.y, { steps: 12 })
+  await vent(150)
+}
+const datoerUnderveis = (side: Side) => side.locator('[role="status"][data-periodedatoer]').innerText()
+const opasitet = (side: Side, sel: string) => side.locator(sel).first().evaluate((el: HTMLElement) => Number(getComputedStyle(el).opacity))
+
+let gjeldende: Side | null = null
+const gpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
+  punkt(kode, async () => {
+    try {
+      return await arbeid()
+    } catch (e) {
+      if (gjeldende) await bilde(gjeldende, `feil-${kode.split(' ')[0]}`)
+      await gjeldende?.mouse.up().catch(() => undefined)
+      throw e
+    }
+  })
+
+const miljo = await apneTestmiljo()
+try {
+  const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 1100 } })
+  gjeldende = admin
+  const konsoll: string[] = []
+  admin.on('pageerror', (e: Error) => konsoll.push(e.message))
+  admin.on('console', (m: Side) => {
+    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) konsoll.push(m.text().slice(0, 500))
+  })
+  await admin.goto(`${miljo.url}/#/`)
+  await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+  if ((await arbeidsfagmiljoet(admin)) !== SANDKASSE) await byttFagmiljo(admin, SANDKASSE)
+
+  // Utgangspunktet: Ferie for Alma man.–fre. (uke 1), Vakt 1 for Emil tir. og tor. i uke 3.
+  await tilVisning(admin, 'u', dag(0))
+  await nyPeriode(admin, NAVN.alma, dag(0), dag(4), 'Ferie')
+  await innen(10_000, 'Almas periode', async () => perioder(NAVN.alma) === `${dag(0)}..${dag(4)}|ferie`)
+  await lukkBoble(admin)
+  registrer(NAVN.emil, dag(15), 'vakt1')
+  registrer(NAVN.emil, dag(17), 'vakt1')
+
+  await gpunkt('GP5a dra hele perioden: løftet, opprinnelsen, datoene underveis, Esc og slipp', async () => {
+    await tilVisning(admin, 'å', dag(0))
+    krev((await rad(admin, NAVN.alma).locator('[data-periodegester]').count()) + (await admin.locator(`tr[data-periodegester]:has(button[data-mal-person="${id(NAVN.alma)}"])`).count()) > 0, 'ingen gester i raden')
+    // Grip onsdagen (midt i), og dra én uke frem.
+    await dra(admin, await midten(admin, NAVN.alma, dag(2)), await midten(admin, NAVN.alma, dag(7)))
+    await innen(3_000, 'den løftede pillen', () => admin.locator('[data-periodeloft]').first().isVisible())
+    const o = await opasitet(admin, '[data-periodeloft]')
+    krev(o > 0.2 && o < 0.95, `den løftede pillen er ikke gjennomsiktig (${o})`)
+    krev(await admin.locator('[data-periodeopprinnelse]').first().isVisible(), 'opprinnelsen synes ikke')
+    const underveis = await datoerUnderveis(admin)
+    await bilde(admin, 'gp5a-drar')
+    // Esc: ingenting endres.
+    await admin.keyboard.press('Escape')
+    await admin.mouse.up()
+    await vent(400)
+    krev(perioder(NAVN.alma) === `${dag(0)}..${dag(4)}|ferie`, `Esc endret perioden: ${perioder(NAVN.alma)}`)
+    krev((await admin.locator('[data-periodeloft]').count()) === 0, 'løftet står etter Esc')
+    // Slipp: slippdatoen er den nye starten, varigheten den samme.
+    await dra(admin, await midten(admin, NAVN.alma, dag(2)), await midten(admin, NAVN.alma, dag(7)))
+    await admin.mouse.up()
+    await innen(10_000, 'perioden flyttet', async () => dagene(NAVN.alma, dag(7), dag(11)) === 'ferie,ferie,ferie,ferie,ferie' && dagene(NAVN.alma, dag(0), dag(4)) === ',,,,')
+    return underveis
+  })
+
+  await gpunkt('GP5a vaktperiode over andres vakter: konturen på deres rader, og overtakelsen ved slipp', async () => {
+    registrer(NAVN.ida, dag(14), 'vakt1')
+    await tilVisning(admin, 'å', dag(14))
+    // Høyre håndtak på Idas Vakt 1 mandag ut til fredag: tirsdag og torsdag er Emils.
+    await celle(admin, NAVN.ida, dag(14)).first().hover()
+    const handtak = rad(admin, NAVN.ida).locator('[data-periodehandtak="slutt"]').first()
+    await innen(3_000, 'høyre håndtak', () => handtak.isVisible())
+    const b = (await handtak.boundingBox())!
+    await dra(admin, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, await midten(admin, NAVN.ida, dag(18)))
+    const andres = await rad(admin, NAVN.emil).locator('td[data-periodekonflikt="overtas"]').count()
+    krev(andres === 2, `konturen på Emils rad: ${andres}`)
+    await bilde(admin, 'gp5a-kontur-andres-rad')
+    await admin.mouse.up()
+    await velg(admin, 'Bekreft overtakelse', /^Bekreft overtakelse av 2 vakter/)
+    await innen(10_000, 'Ida har uka', async () => dagene(NAVN.ida, dag(14), dag(18)) === 'vakt1,vakt1,vakt1,vakt1,vakt1')
+    await lukkBoble(admin).catch(() => undefined)
+    return `${andres} på andres rad`
+  })
+
+  await gpunkt('GP5b håndtakene: slutten ut og inn, starten inn, og en enkeltdag blir en periode', async () => {
+    await tilVisning(admin, 'å', dag(7))
+    const handtak = async (navn: string, dato: string, hvilket: 'start' | 'slutt') => {
+      await celle(admin, navn, dato).first().hover()
+      const h = rad(admin, navn).locator(`[data-periodehandtak="${hvilket}"]`).first()
+      await innen(3_000, `håndtaket ${hvilket}`, () => h.isVisible())
+      const b = (await h.boundingBox())!
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    }
+    // Slutten fra fre. til tir. uka etter (over helgen), så tilbake til ons.
+    await dra(admin, await handtak(NAVN.alma, dag(9), 'slutt'), await midten(admin, NAVN.alma, dag(15)))
+    await admin.mouse.up()
+    await innen(10_000, 'utvidet', async () => perioder(NAVN.alma) === `${dag(7)}..${dag(15)}|ferie`)
+    await dra(admin, await handtak(NAVN.alma, dag(9), 'slutt'), await midten(admin, NAVN.alma, dag(9)))
+    await admin.mouse.up()
+    await innen(10_000, 'forkortet', async () => perioder(NAVN.alma) === `${dag(7)}..${dag(9)}|ferie`)
+    // Starten fra man. til tir.
+    await dra(admin, await handtak(NAVN.alma, dag(8), 'start'), await midten(admin, NAVN.alma, dag(8)))
+    await admin.mouse.up()
+    await innen(10_000, 'starten flyttet', async () => perioder(NAVN.alma) === `${dag(8)}..${dag(9)}|ferie`)
+    // En enkeltdag (Hjemmekontor for Jonas) dras ut til en periode på tre dager.
+    registrer(NAVN.jonas, dag(21), 'hjemmekontor')
+    await tilVisning(admin, 'å', dag(21))
+    await dra(admin, await handtak(NAVN.jonas, dag(21), 'slutt'), await midten(admin, NAVN.jonas, dag(23)))
+    await admin.mouse.up()
+    await innen(10_000, 'enkeltdagen ble en periode', async () => dagene(NAVN.jonas, dag(21), dag(23)) === 'hjemmekontor,hjemmekontor,hjemmekontor')
+    await bilde(admin, 'gp5b-handtak')
+  })
+
+  await gpunkt('GP5c markering av tomme celler over en status åpner statusvalget med datoene; Esc og vanlig klikk', async () => {
+    registrer(NAVN.noor, dag(30), 'opplaering')
+    await tilVisning(admin, 'å', dag(28))
+    // Esc midt i markeringen: ingenting.
+    await dra(admin, await midten(admin, NAVN.noor, dag(28)), await midten(admin, NAVN.noor, dag(32)))
+    await innen(3_000, 'markeringen', () => admin.locator('[data-periodemarkering]').first().isVisible())
+    const underveis = await datoerUnderveis(admin)
+    await bilde(admin, 'gp5c-markering')
+    await admin.keyboard.press('Escape')
+    await admin.mouse.up()
+    await vent(400)
+    krev((await boble(admin).count()) === 0 && dagene(NAVN.noor, dag(28), dag(32)) === ',,opplaering,,', 'Esc endret noe')
+    // Bakover fra fredag til mandag, slipp: statusvalget med datoene.
+    await dra(admin, await midten(admin, NAVN.noor, dag(32)), await midten(admin, NAVN.noor, dag(28)))
+    await admin.mouse.up()
+    await innen(5_000, 'statusvalget', () => boble(admin).isVisible())
+    await boble(admin).getByRole('button', { name: 'Forskning', exact: true }).click()
+    await boble(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await velg(admin, 'Noen datoer har andre statuser', 'Erstatt eksisterende statuser')
+    await innen(10_000, 'perioden fra markeringen', async () => dagene(NAVN.noor, dag(28), dag(32)) === 'forskning,forskning,forskning,forskning,forskning')
+    await lukkBoble(admin).catch(() => undefined)
+    // Et vanlig klikk på en tom celle åpner boblen for dagen.
+    await celle(admin, NAVN.noor, dag(35)).first().click()
+    await innen(5_000, 'boblen for dagen', () => boble(admin).isVisible())
+    await lukkBoble(admin)
+    return underveis
+  })
+
+  await gpunkt('GP5d autorulling ved høyre kant', async () => {
+    await tilVisning(admin, 'å', dag(0))
+    const ramme = admin.locator('[data-rull]').first()
+    const for_ = await ramme.evaluate((el: HTMLElement) => el.scrollLeft)
+    const b = (await ramme.boundingBox())!
+    await dra(admin, await midten(admin, NAVN.maja, dag(1)), { x: b.x + b.width - 4, y: (await midten(admin, NAVN.maja, dag(1))).y })
+    await vent(1_200)
+    const etter = await ramme.evaluate((el: HTMLElement) => el.scrollLeft)
+    await admin.keyboard.press('Escape')
+    await admin.mouse.up()
+    krev(etter > for_, `rullet ikke: ${for_} → ${etter}`)
+    return `${for_} → ${etter}`
+  })
+
+  krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
+} finally {
+  rydd()
+  await miljo.avslutt()
+  rapport()
+}

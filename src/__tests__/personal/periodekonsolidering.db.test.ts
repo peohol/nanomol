@@ -30,7 +30,6 @@ const id = (navn: string) => ider.get(navn)!
 
 const BLOKK_843 = /do \$fravaersperioder\$[\s\S]*?\$fravaersperioder\$;/.exec(migrasjon('personal_fravaersperioder'))![0].replace(/\s*perform personal\.gjor_om_til_perioder\([^)]*\);/g, '')
 const BLOKK_849 = /do \$periodestatuser\$[\s\S]*?\$periodestatuser\$;/.exec(migrasjon('personal_periodestatuser'))![0].replace(/\s*perform personal\.gjor_om_til_perioder\([^)]*\);/g, '')
-const BLOKK_E = /do \$konsolider_perioder\$[\s\S]*?\$konsolider_perioder\$;/.exec(migrasjon('personal_konsolider_perioder'))![0]
 
 interface Sammendrag {
   endret: number
