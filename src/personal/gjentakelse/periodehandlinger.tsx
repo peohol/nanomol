@@ -1,7 +1,8 @@
 /**
- * Handlingene på en fraværsperiode (#843, docs/personal-aktiviteter.md §14):
- * lagre (ny eller endret), avslutte fra en dag, en annen status i perioden
- * (spørsmålet «Hva vil du gjøre?») og «Fjern unntak». Alt går gjennom de
+ * Handlingene på én dag i en serieperiode (#843, docs/personal-aktiviteter.md
+ * §14): en annen status i perioden (spørsmålet «Hva vil du gjøre?») og «Fjern
+ * unntak». Å lage, endre, avslutte og fjerne en periode går gjennom
+ * `apnePeriodeendring` (#864, `perioder/Periodeflyt.tsx`). Alt her går gjennom de
  * samme kommandoene som andre gjentakelser (`useSerieoperasjon`, konfliktene
  * før lagring, angre) og de vanlige celleendringene (`useCelleendring`), så
  * rettighetene, publiserte vakter og vaktfritaket gjelder som ellers.
@@ -12,19 +13,17 @@
  * fjerner fraværet den dagen (bare dagen, eller resten av perioden).
  */
 import { useId, type ReactNode } from 'react'
-import { addDays, diffDays } from '@delt/personal/dates'
-import { datospenn, kortDato, setning } from '@delt/personal/forlop'
-import { avslutningstekst, avsluttPeriode, endrePeriodeFra, fraIDag, iPerioden, periodedeler, periodensFridager, periodeord, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
-import { rulesForDate } from '@delt/personal/rules'
-import { delPaa, SERIEHORISONT_DAGER, type Statusserie } from '@delt/personal/statusserier'
+import { kortDato, setning } from '@delt/personal/forlop'
+import { avslutningstekst, avsluttPeriode, periodeord, periodetekst, type Fravaersperiode } from '@delt/personal/fravaersperioder'
+import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { Modallag } from '../../components/Modallag'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { Knapp } from '../kalender/deler'
 import { useKalender } from '../kalender/Kalenderdata'
 import type { useCelleendring } from '../kalender/redigering'
-import type { Serieutfall, useSerieoperasjon } from './serieoperasjon'
-import { hentStatusserier, unntaksvalg, type Seriekilde } from './statusserieapi'
+import type { useSerieoperasjon } from './serieoperasjon'
+import { hentStatusserier } from './statusserieapi'
 import './gjentakelse.css'
 
 /** Perioden en handling gjelder: serien med revisjonen brukeren så, og perioden slik den leses av den. */
@@ -44,15 +43,6 @@ export interface Periodeforesporsel extends Periodegrunnlag {
 }
 
 export interface Periodehandlinger {
-  /**
-   * Lagrer en ny periode (`serie: null`) eller en endret. En periode som
-   * gjentas, endres fra `fra` (blokken som er åpnet), og det før står (#849).
-   */
-  lagre: (a: { medarbeider: string; serie: Statusserie | null; periode: Fravaersperiode; navn: string; kilde?: Seriekilde; fra?: IsoDate }) => Promise<Serieutfall>
-  /** «Avslutt det planlagte fraværet f.o.m. denne dagen»; på første dag slettes perioden. */
-  avslutt: (g: Periodegrunnlag, dato: IsoDate) => Promise<Serieutfall>
-  /** Bare denne blokken i en periode som gjentas (#849): dagene fra i dag blir unntak, resten står. */
-  fjernBlokk: (g: Periodegrunnlag, blokk: { fra: IsoDate; til: IsoDate }) => Promise<Serieutfall>
   /** En annen status eller «Til stede» i perioden: spør først. */
   velg: (f: Periodeforesporsel) => void
   /** Gir dagen periodens status igjen og knytter den til perioden. Gir årsaken når det ikke går. */
@@ -69,24 +59,7 @@ export function usePeriodehandlinger(
   const { fagmiljo, today } = k
   const [ventende, settVentende] = useBevart<(Periodeforesporsel & { nr: number }) | null>(`periodevalg/${fagmiljo}`, null)
 
-  const lagre: Periodehandlinger['lagre'] = ({ medarbeider, serie, periode, navn, kilde, fra }) => {
-    const deler = serie && periode.gjentas && fra ? endrePeriodeFra(serie.deler, fra, periode) : periodedeler(periode)
-    const person = k.state.people.find((p) => p.id === medarbeider)
-    const fridager = periodensFridager(deler, person, (d) => rulesForDate(k.state, d, today), today, addDays(today, SERIEHORISONT_DAGER))
-    return op.utfor({
-      label: serie ? `${navn}: perioden endret` : `${navn}: periode lagt inn`,
-      ferdig: `${periodetekst(periode, navn, today)} er lagret.`,
-      serie,
-      medarbeider,
-      deler,
-      ...(kilde ? { kilde } : {}),
-      ...(fridager.length ? { fridager } : {}),
-      // Unntakene som står innenfor perioden, står som de er.
-      ...(serie ? { unntak: unntaksvalg(serie).filter((u) => delPaa(deler, u.dato)) } : {}),
-    })
-  }
-
-  const avslutt: Periodehandlinger['avslutt'] = ({ serie, periode, navn }, dato) => {
+  const avslutt = ({ serie, periode, navn }: Periodegrunnlag, dato: IsoDate) => {
     const a = avsluttPeriode(serie, periode, dato, today)
     return op.utfor({
       label: a.slettes ? `${navn}: perioden slettet` : `${navn}: perioden avsluttet`,
@@ -95,20 +68,6 @@ export function usePeriodehandlinger(
       medarbeider: serie.medarbeider,
       deler: a.deler,
       unntak: a.unntak,
-    })
-  }
-
-  const fjernBlokk: Periodehandlinger['fjernBlokk'] = ({ serie, navn }, blokk) => {
-    const fra = fraIDag(blokk.fra, today)
-    const dager = Array.from({ length: Math.max(0, diffDays(fra, blokk.til) + 1) }, (_, i) => addDays(fra, i)).filter((d) => iPerioden(serie, d))
-    const unntak = [...unntaksvalg(serie).filter((u) => !dager.includes(u.dato)), ...dager.map((dato) => ({ dato, art: 'slettet' as const }))]
-    return op.utfor({
-      label: `${navn}: perioden ${datospenn(blokk.fra, blokk.til, today)} fjernet`,
-      ferdig: setning(`${navn} ${datospenn(blokk.fra, blokk.til, today)} er fjernet. Resten av gjentakelsen står`),
-      serie,
-      medarbeider: serie.medarbeider,
-      deler: serie.deler,
-      unntak,
     })
   }
 
@@ -140,9 +99,6 @@ export function usePeriodehandlinger(
     celle.knytt(medarbeider, dato, periode, serie.id, `${navn}: unntak fjernet`)
 
   return {
-    lagre,
-    avslutt,
-    fjernBlokk,
     velg: (f) => settVentende({ ...f, nr: Date.now() }),
     fjernUnntak,
     vindu: ventende ? <Periodevalg f={ventende} iDag={today} onLukk={() => settVentende(null)} onVelg={(avslutter) => utfor(ventende, avslutter)} /> : null,

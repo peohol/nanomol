@@ -1,0 +1,172 @@
+/**
+ * Den eneste inngangen til periodeendringer i kalenderen (#860 del D, #864,
+ * felles kontrakt §3): statusboblen, og dra, håndtakene og markeringen i
+ * årsvisningen (C) kaller `apnePeriodeendring(op, { kilde, anker })`.
+ *
+ * Planen regnes lokalt av B (`usePeriodeendring().forhandsvis`). Trenger den
+ * ingen valg, lagres den med en gang, uten dialog; ellers viser
+ * `Periodekonsekvens` valgene i den rekkefølgen planen trenger dem, og hvert
+ * valg regner planen på nytt før neste trinn (et valg kan endre konsekvensene).
+ * Overtakelsestrinnet kommer bare når en kollega mister en vakt. Er
+ * kalenderen endret når planen lagres (PT409), vises den nye planen, og alle
+ * valg tas på nytt; ingenting brukeren ikke har sett, lagres.
+ *
+ * En markering uten status (`{ art: 'sett', status: '' }`) åpner periodemenyen
+ * ved ankeret, med datoene utfylt; valget der går videre hit som en vanlig
+ * operasjon. Løftet som `apnePeriodeendring` gir, avgjøres når alt er avgjort:
+ * lagret, avbrutt (også Escape og «Avbryt» i menyen) eller feilet, så den
+ * som kalte, kan fjerne forhåndsvisningen sin da.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Periodeoperasjon, Periodeplan, Periodevalg } from '@delt/personal/periodeplan'
+import { useBevart } from '../../oppdatering/Bevaring'
+import { useKalender } from '../kalender/Kalenderdata'
+import { Periodekonsekvens, type Periodesteg } from './Periodekonsekvens'
+import { usePeriodeendring } from './periodeendring'
+import { Periodemeny } from './Periodemeny'
+
+export type Periodekilde = 'boble' | 'dra' | 'handtak' | 'markering'
+export type Periodeutfall = 'lagret' | 'avbrutt' | 'feilet'
+export type Periodeanker = HTMLElement | { x: number; y: number }
+
+export interface Periodeflyt {
+  apnePeriodeendring: (op: Periodeoperasjon, hvor: { kilde: Periodekilde; anker?: Periodeanker | null }) => Promise<Periodeutfall>
+  /** En lagring går, eller dialogen eller menyen står åpen. */
+  opptatt: boolean
+}
+
+/** Det som står åpent, og som tas vare på over en oppdatering av appen (uten ankeret og løftet). */
+interface Ventende {
+  op: Periodeoperasjon
+  /** Valgene som er tatt, i rekkefølge (for «Tilbake»). */
+  valg: Periodevalg[]
+  foreldet?: boolean
+  /** Menyen for en markering uten status. */
+  meny?: boolean
+}
+
+const Kontekst = createContext<Periodeflyt | null>(null)
+
+const INGEN: Periodeflyt = { apnePeriodeendring: () => Promise.resolve('avbrutt'), opptatt: false }
+
+/** Inngangen, eller en som aldri endrer noe utenfor kalenderen. */
+export const usePeriodeflyt = (): Periodeflyt => useContext(Kontekst) ?? INGEN
+
+/** Det neste valget planen trenger og ikke har fått, eller `sperret`, eller ingenting (lagres). */
+export function nesteSteg(plan: Periodeplan): Periodesteg | null {
+  if (plan.sperret.length) return 'sperret'
+  return plan.trengerValg.find((v) => plan.valg[v] === undefined) ?? null
+}
+
+const samlet = (valg: readonly Periodevalg[]): Periodevalg => Object.assign({}, ...valg)
+
+export function PeriodeflytProvider({ children }: { children: ReactNode }) {
+  const k = useKalender()
+  const endring = usePeriodeendring()
+  const [ventende, settVentende] = useBevart<Ventende | null>(`periodeflyt/${k.fagmiljo}`, null)
+  const [lagrer, settLagrer] = useState(false)
+  const anker = useRef<Periodeanker | null>(null)
+  // Den som venter på utfallet (ikke tatt vare på ved en oppdatering av appen).
+  const svar = useRef<((u: Periodeutfall) => void) | null>(null)
+
+  const avgjort = useCallback(
+    (u: Periodeutfall) => {
+      settVentende(null)
+      const f = svar.current
+      svar.current = null
+      f?.(u)
+    },
+    [settVentende],
+  )
+
+  const lagre = useCallback(
+    async (op: Periodeoperasjon, plan: Periodeplan, valg: Periodevalg[]) => {
+      settLagrer(true)
+      try {
+        const r = await endring.lagre(plan)
+        if (r.utfall === 'lagret') return avgjort('lagret')
+        if (r.utfall === 'foreldet') {
+          // Den nye planen vises; valgene tas på nytt, så ingenting lagres som brukeren ikke har sett.
+          const ny = endring.forhandsvis(op, {})
+          if (!nesteSteg(ny) && !valg.length) return void (await lagre(op, ny, []))
+          return settVentende({ op, valg: [], foreldet: true })
+        }
+        k.notify(r.melding, 'error')
+        avgjort('feilet')
+      } catch (e) {
+        k.notify(e instanceof Error ? e.message : String(e), 'error')
+        avgjort('feilet')
+      } finally {
+        settLagrer(false)
+      }
+    },
+    [endring, avgjort, settVentende, k],
+  )
+
+  /** Videre med valgene: lagre når planen ikke trenger flere, ellers vis neste trinn. */
+  const videre = useCallback(
+    (op: Periodeoperasjon, valg: Periodevalg[], foreldet?: boolean) => {
+      const plan = endring.forhandsvis(op, samlet(valg))
+      if (nesteSteg(plan)) return settVentende({ op, valg, ...(foreldet ? { foreldet } : {}) })
+      void lagre(op, plan, valg)
+    },
+    [endring, lagre, settVentende],
+  )
+
+  const apnePeriodeendring = useCallback<Periodeflyt['apnePeriodeendring']>(
+    (op, hvor) =>
+      new Promise<Periodeutfall>((ut) => {
+        // En ny endring før den forrige er avgjort, avbryter den forrige synlig, ikke stille.
+        if (svar.current) avgjort('avbrutt')
+        svar.current = ut
+        anker.current = hvor.anker ?? null
+        if (op.art === 'sett' && !op.status) return settVentende({ op, valg: [], meny: true })
+        videre(op, [])
+      }),
+    [avgjort, videre, settVentende],
+  )
+
+  const plan = useMemo(
+    () => (ventende && !ventende.meny ? endring.forhandsvis(ventende.op, samlet(ventende.valg)) : null),
+    // Planen regnes på nytt når kalenderen endres mens dialogen står (forhåndsvisningen bruker det som vises).
+    [ventende, endring, k.state], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const steg = plan ? nesteSteg(plan) : null
+  const beholdOvertakelse = useMemo(
+    () => (ventende && steg === 'overtakelse' ? endring.forhandsvis(ventende.op, { ...samlet(ventende.valg), overtakelse: 'behold' }) : null),
+    [ventende, steg, endring],
+  )
+
+  // Trenger planen ikke lenger noe valg (kalenderen er endret mens dialogen stod), lagres den som en konfliktfri endring.
+  useEffect(() => {
+    if (ventende && plan && !steg && !lagrer) void lagre(ventende.op, plan, ventende.valg)
+  }, [ventende, plan, steg]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const verdi = useMemo<Periodeflyt>(() => ({ apnePeriodeendring, opptatt: lagrer || !!ventende }), [apnePeriodeendring, lagrer, ventende])
+
+  return (
+    <Kontekst.Provider value={verdi}>
+      {children}
+      {ventende?.meny && ventende.op.art === 'sett' ? (
+        <Periodemeny
+          op={ventende.op}
+          anker={anker.current}
+          onAvbryt={() => avgjort('avbrutt')}
+          onVelg={(op) => videre(op, [])}
+        />
+      ) : null}
+      {ventende && plan && steg ? (
+        <Periodekonsekvens
+          plan={plan}
+          steg={steg}
+          beholdOvertakelse={beholdOvertakelse}
+          foreldet={!!ventende.foreldet}
+          opptatt={lagrer}
+          onVelg={(v) => videre(ventende.op, [...ventende.valg, v], ventende.foreldet)}
+          onTilbake={ventende.valg.length ? () => settVentende({ ...ventende, valg: ventende.valg.slice(0, -1) }) : undefined}
+          onAvbryt={() => avgjort('avbrutt')}
+        />
+      ) : null}
+    </Kontekst.Provider>
+  )
+}

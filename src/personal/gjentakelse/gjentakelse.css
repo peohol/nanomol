@@ -255,32 +255,22 @@
   gap: var(--rom-2);
 }
 
-/* --- Fraværsperioder i statusboblen (#843) ---------------------------------------------------- */
-/* En gruppe med en bryter ved overskriften («Fraværende» med «Denne dagen | Periode», #843) går over hele
-   bredden, så bryteren står til høyre for overskriften med begge merkene lesbare på én linje. */
-.statusvalg__gruppe:has(> .statusvalg__hode) {
-  grid-column: 1 / -1;
-}
-
-.statusvalg__hode {
+/* --- Perioder i statusboblen (#843, #864) ------------------------------------------------------- */
+/* Bryteren «Denne dagen | Periode» står én gang, over statusvalgene, for alle statuser (#864): navnet til
+   venstre, bryteren til høyre, begge merkene lesbare på én linje. */
+.statusboble__varighet {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--rom-1) var(--rom-2);
-  margin-block-end: var(--rom-1);
+  gap: var(--rom-2);
 }
 
-.statusvalg__hode .statusvalg__tittel {
-  margin: 0;
-}
-
-.statusvalg__hode .trinnbryter {
-  flex: none;
+.statusboble__varighet .trinnbryter {
+  flex: 1;
   font-size: var(--tekst-liten);
 }
 
-.statusvalg__hode .trinnbryter__valg {
+.statusboble__varighet .trinnbryter__valg {
   padding-inline: var(--rom-3);
   white-space: nowrap;
 }

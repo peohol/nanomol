@@ -25,7 +25,6 @@
  * Flyttingen setter selv `data-slippmal` på målet og `data-flyttes` på kilden.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
-import { isAbsence } from '@delt/personal/catalog'
 import { broDag, flereDager, piller, sluttekst } from '@delt/personal/forlop'
 import { presenceDraggable } from '@delt/personal/move'
 import { entryIndex, cellKey, rulesForDate } from '@delt/personal/rules'
@@ -166,12 +165,12 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
 }
 
 /**
- * Når fraværet (eller en annen status som kan være en periode, som Opplæring)
- * i cellen slutter, når det gjelder flere sammenhengende dager (#843, #849):
- * «t.o.m. 14. des.», «inntil videre». Ellers ingenting.
+ * Når statusen i cellen slutter, når den gjelder flere sammenhengende dager
+ * (#843, #849; alle statuser fra #864, også vakter): «t.o.m. 14. des.»,
+ * «inntil videre». Ellers ingenting.
  */
-export function fravaersslutt(info: Celleinfo, person: Pick<Person, 'id'>, dag: IsoDate, ctx: Pick<Cellehandlinger, 'forlop'>, today: IsoDate): string | undefined {
-  if (info.type !== 'status' || !(isAbsence(info.def) || info.def.period)) return undefined
+export function periodeslutt(info: Celleinfo, person: Pick<Person, 'id'>, dag: IsoDate, ctx: Pick<Cellehandlinger, 'forlop'>, today: IsoDate): string | undefined {
+  if (info.type !== 'status') return undefined
   const f = ctx.forlop(person.id, dag)
   return flereDager(f) ? sluttekst(f!, today) : undefined
 }
@@ -196,9 +195,13 @@ export interface Pilleplass {
   forut?: boolean
 }
 
-/** Nøkkelen som binder cellene i en pille: serien og statusen, ikke kladd eller konflikt. */
+/**
+ * Nøkkelen som binder cellene i en pille: serien og statusen, og for en
+ * periode av vanlige registreringer (vakter o.l., #864) statusen alene; ikke
+ * kladd eller konflikt.
+ */
 const pillenokkel = (info: Celleinfo): string | undefined =>
-  info.type === 'status' && info.entry.series && !info.kladd && !info.konflikt ? `${info.entry.series}|${info.entry.statusId}` : undefined
+  info.type === 'status' && !info.kladd && !info.konflikt ? `${info.entry.series ?? ''}|${info.entry.statusId}` : undefined
 
 /**
  * Pillene i en rad: plassen per kolonne. `forlop` gir slutten, også når

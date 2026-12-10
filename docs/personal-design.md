@@ -91,6 +91,52 @@ føres inn her.
   pilspissen der slutten ikke synes og det er plass; aldri oppå navnet eller
   pilen. Pilen fyller bare den synlige delen. Hver dag kan fortsatt åpnes
   for seg. «Ønske om fri» er stiplet overalt.
+- **Perioder for alle statuser** (Peder 10.12.2026, #860 del D, #864;
+  modellen i [personal-aktiviteter.md](personal-aktiviteter.md) §14). Utformet
+  med `/frontend-design` innenfor appens egne deler og tokens:
+  - *Statusboblen:* bryteren «Denne dagen | Periode» står én gang, over
+    statusvalgene, for alle statuser (ingen kategoriavhengige
+    periodekontroller). «Denne dagen» er som før: et valg lagrer dagen med en
+    gang. «Periode» viser periodemenyen: Fra, Til og med og antall dager,
+    «Ubestemt tid» og «Gjenta perioden» bare der statusen tillater det,
+    «Hele dagen»/klokkeslett og «Merknad» for hele perioden, statusvalgene
+    (som da velger) og en fot som står fast nederst med det som lagres
+    («Ferie 14.–18. des., 5 dager») og «Lagre periode». Statusen dagen har,
+    er valgt fra start. På en dag i en periode står perioden: statusen,
+    datoene, gjentakelsen og det daterte sammendraget av merknader og
+    klokkeslett (datoene først, «14.–16., 18. des.: Prosjektarbeid ·
+    17. des.: Undervisning»), Fra og Til som kan endres, «Fjern bare denne
+    perioden» og «Avslutt … f.o.m. denne dagen». Dagens eget klokkeslett og
+    merknad står i «Denne dagen».
+  - *Én inngang:* boblen, dra, håndtakene og markeringen i året bruker den
+    samme planen og det samme vinduet (`apnePeriodeendring`). Uten konflikt
+    lagres det med en gang, uten dialog. Markering av tomme dager åpner
+    periodemenyen ved slippet med datoene utfylt.
+  - *Konsekvensdialogen:* tittelen sier hva som er galt («Noen datoer har
+    andre statuser», «Ulike klokkeslett samme dag», «Kan ikke lagres»),
+    deretter endringen (status, datoer, hvem, antall dager) og det som står
+    der, én linje per status med datoene og «del av perioden …», med en
+    oransje strek (`--signal`) og statusikonet som tegn. Valgene er de store
+    valgknappene som i «Hva vil du gjøre?»: tittelen er handlingen, linjen
+    under den ene konsekvensen («Erstatt eksisterende statuser», «Behold
+    eksisterende statuser som unntak»; «Behold eksisterende klokkeslett»,
+    «Bruk det nye klokkeslettet»). Avbryt står i foten, «Tilbake» i hodet
+    etter et første valg. Et valg regner planen på nytt før neste trinn.
+  - *Overtakelse* (bare når en kollega mister en vakt): «Bekreft
+    overtakelse» viser et lite utsnitt av kalenderen, en rad per berørt
+    medarbeider (den som overtar øverst), en kolonne per dato og
+    nettoendringen til høyre (+4, −2). Hver brikke har sin form, så fargen
+    aldri står alene: fylt (har), oransje kant og pil opp (overtar), stiplet
+    med pluss (udekket plass som fylles), skravert med minus (mister). Over
+    14 datoer blir rutenettet en liste per medarbeider. Nye udekkede plasser
+    står under med udekket-ikonet. Valgene er «Bekreft overtakelse av N
+    vakter» (den eneste med oransje kant, med hvem som mister hva under) og
+    «Behold andres vakter som unntak» (med dagene den som overtar faktisk
+    får).
+  - Er kalenderen endret når valget lagres, vises den nye planen med «Kalenderen
+    er endret mens du så på dette» og valgene tas på nytt.
+  - I dag, uke, år og på forsiden gjelder slutten («t.o.m. …») og pillene
+    alle statuser, også vakter som er registrert dag for dag.
 - Alle flater fungerer på PC og mobil, i lyst og mørkt tema, med tastatur
   og berøring; ingen dekorative statusanimasjoner; presisjonsmarkøren ved flytting beholdes.
 
