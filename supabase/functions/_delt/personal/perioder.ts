@@ -3,7 +3,6 @@ import { addDays, formatRange } from './dates.ts';
 import { broDag, kortDato } from './forlop.ts';
 import type { Gjentakelse } from './gjentakelse.ts';
 import { dayKind } from './people.ts';
-import { checkNote, NOTE_MAX_LENGTH } from './privacy.ts';
 import { delPaa, kanGjentas, seriensInnhold, type Seriedel, type Serieinnhold, type Serieunntak } from './statusserier.ts';
 import type { IsoDate, Person, RuleSet, TimeRange } from './types.ts';
 
@@ -44,47 +43,43 @@ export function ubestemtTid(rules: RuleSet, statusId: string): boolean {
 
 // --- Merknader og klokkeslett på den samme dagen -----------------------------------------------------
 
-/** Skillet mellom ulike merknader og ulike opplysninger i en periode. */
+/** Skillet mellom ulike opplysninger i periodens sammendrag. */
 export const MERKNADSKILLE = ' · ';
 
-const vask = (x: string) => x.replace(/\s+/g, ' ').trim();
+/** Valget når en lik status legges over en dag med en annen merknad eller et annet klokkeslett. */
+export type Overlappsvalg = 'eksisterende' | 'ny';
 
-/**
- * To merknader på den samme dagen og med den samme statusen som én: «A · B»,
- * uten dubletter (også når den ene alt er en sammenslått merknad), i den
- * rekkefølgen de kom. `undefined` uten merknad. Som
- * `personal.slaa_sammen_merknader`.
- */
-export function slaaSammenMerknader(a?: string | null, b?: string | null): string | undefined {
-  const ut: string[] = [];
-  for (const del of [a, b].flatMap((x) => (x ?? '').split(MERKNADSKILLE).map(vask))) if (del && !ut.includes(del)) ut.push(del);
-  return ut.length ? ut.join(MERKNADSKILLE) : undefined;
+/** Hva som står mot hverandre på dagen: to ulike klokkeslett, eller to ulike merknader. */
+export interface Overlappskonflikter {
+  tid?: { eksisterende: TimeRange; ny: TimeRange };
+  merknad?: { eksisterende: string; ny: string };
 }
 
-/** Hvorfor to merknader ikke kan slås sammen (for lange til sammen, eller en av dem er ugyldig), eller `null`. */
-export function merknadsfeilVedSammenslaaing(a?: string | null, b?: string | null): string | null {
-  const m = slaaSammenMerknader(a, b);
-  if (!m) return null;
-  if (m.length > NOTE_MAX_LENGTH) return `Merknadene blir for lange sammen (høyst ${NOTE_MAX_LENGTH} tegn). Kort ned en av dem først.`;
-  return checkNote(m).error ?? null;
-}
+const merknadAv = (x?: string | null) => x?.trim() || undefined;
 
 /**
  * Innholdet en dag får når den samme statusen legges over en registrering
  * som står der (`personal.skriv_statusserie` for en serieperiode, og planen
- * i B): merknadene slås sammen, og et klokkeslett gjelder når bare den ene
- * har det. To ulike klokkeslett er en konflikt brukeren må velge mellom.
+ * i B). Hver dag beholder sin egen merknad (tillegg 2 til kontrakten for
+ * #860): en opplysning gjelder når bare den ene har den, og to ulike
+ * merknader eller klokkeslett er en konflikt brukeren må velge i
+ * (`valg`; uten valg gjelder det nye, og konflikten står i `konflikter`).
  */
 export function overlappsinnhold(
   eksisterende: Serieinnhold,
   ny: Serieinnhold,
-): { innhold: Serieinnhold } | { tidskonflikt: { eksisterende: TimeRange; ny: TimeRange } } {
+  valg: { tid?: Overlappsvalg; merknad?: Overlappsvalg } = {},
+): { innhold: Serieinnhold; konflikter: Overlappskonflikter } {
+  const konflikter: Overlappskonflikter = {};
   const a = eksisterende.tid;
   const b = ny.tid;
-  if (a && b && (a.start !== b.start || a.end !== b.end)) return { tidskonflikt: { eksisterende: a, ny: b } };
-  const tid = a ?? b;
-  const merknad = slaaSammenMerknader(eksisterende.merknad, ny.merknad);
-  return { innhold: seriensInnhold({ status: eksisterende.status, ...(tid ? { tid } : {}), ...(merknad ? { merknad } : {}) }) };
+  if (a && b && (a.start !== b.start || a.end !== b.end)) konflikter.tid = { eksisterende: a, ny: b };
+  const ma = merknadAv(eksisterende.merknad);
+  const mb = merknadAv(ny.merknad);
+  if (ma && mb && ma !== mb) konflikter.merknad = { eksisterende: ma, ny: mb };
+  const tid = konflikter.tid && valg.tid === 'eksisterende' ? a : (b ?? a);
+  const merknad = konflikter.merknad && valg.merknad === 'eksisterende' ? ma : (mb ?? ma);
+  return { innhold: seriensInnhold({ status: eksisterende.status, ...(tid ? { tid } : {}), ...(merknad ? { merknad } : {}) }), konflikter };
 }
 
 // --- Lesemodellen: daterte opplysninger ----------------------------------------------------------
