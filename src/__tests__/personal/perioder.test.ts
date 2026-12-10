@@ -12,7 +12,6 @@ import { addDays } from '@delt/personal/dates'
 import { forlopRundt } from '@delt/personal/forlop'
 import {
   datoliste,
-  merknadsfeilVedSammenslaaing,
   normaliserPerioder,
   opplysninger,
   opplysningstekst,
@@ -20,7 +19,6 @@ import {
   PERIODEREGEL,
   periodeform,
   periodensDeler,
-  slaaSammenMerknader,
   type Normaliseringsgrunnlag,
   type Periodecelle,
   type Periodeserie,
@@ -47,21 +45,23 @@ const celler = (fra: IsoDate, til: IsoDate, x: Partial<Periodecelle> = {}): Peri
 const grunnlag = (c: Periodecelle[], serier: Periodeserie[] = [], fra = '2026-12-01', til = '2026-12-31'): Normaliseringsgrunnlag => ({ regler: rules, celler: c, serier, fra, til })
 
 describe('merknadene og klokkeslettene på den samme dagen', () => {
-  it('slår sammen merknader uten dubletter, i rekkefølgen de kom', () => {
-    expect(slaaSammenMerknader('Prosjekt', 'Undervisning')).toBe('Prosjekt · Undervisning')
-    expect(slaaSammenMerknader('Prosjekt · Undervisning', ' Undervisning ')).toBe('Prosjekt · Undervisning')
-    expect(slaaSammenMerknader(undefined, 'Kurs')).toBe('Kurs')
-    expect(slaaSammenMerknader(null, '')).toBeUndefined()
-    expect(merknadsfeilVedSammenslaaing('a'.repeat(70), 'b'.repeat(60))).toBe('Merknadene blir for lange sammen (høyst 120 tegn). Kort ned en av dem først.')
-    expect(merknadsfeilVedSammenslaaing('Prosjekt', 'Undervisning')).toBeNull()
+  const tid = { start: 480, end: 720 }
+  const ny = { start: 600, end: 720 }
+  const V = S.vacation
+
+  it('beholder en opplysning når bare den ene har den, og slår aldri sammen merknader', () => {
+    expect(overlappsinnhold({ status: V, merknad: 'A' }, { status: V, tid })).toEqual({ innhold: { status: V, merknad: 'A', tid }, konflikter: {} })
+    expect(overlappsinnhold({ status: V }, { status: V, merknad: ' Kurs ' })).toEqual({ innhold: { status: V, merknad: 'Kurs' }, konflikter: {} })
+    expect(overlappsinnhold({ status: V, merknad: 'Kurs' }, { status: V, merknad: 'Kurs' })).toEqual({ innhold: { status: V, merknad: 'Kurs' }, konflikter: {} })
   })
 
-  it('beholder et klokkeslett når bare den ene har det, og gir ulike klokkeslett som konflikt', () => {
-    const tid = { start: 480, end: 720 }
-    expect(overlappsinnhold({ status: S.vacation, merknad: 'A' }, { status: S.vacation, merknad: 'B', tid })).toEqual({ innhold: { status: S.vacation, merknad: 'A · B', tid } })
-    expect(overlappsinnhold({ status: S.vacation, tid }, { status: S.vacation, tid: { start: 600, end: 720 } })).toEqual({
-      tidskonflikt: { eksisterende: tid, ny: { start: 600, end: 720 } },
-    })
+  it('gir ulike merknader og ulike klokkeslett samme dag som konflikter med et valg', () => {
+    const eksisterende = { status: V, merknad: 'A', tid }
+    const nytt = { status: V, merknad: 'B', tid: ny }
+    const konflikter = { tid: { eksisterende: tid, ny }, merknad: { eksisterende: 'A', ny: 'B' } }
+    expect(overlappsinnhold(eksisterende, nytt)).toEqual({ innhold: { status: V, merknad: 'B', tid: ny }, konflikter })
+    expect(overlappsinnhold(eksisterende, nytt, { merknad: 'eksisterende', tid: 'eksisterende' })).toEqual({ innhold: { status: V, merknad: 'A', tid }, konflikter })
+    expect(overlappsinnhold(eksisterende, nytt, { merknad: 'eksisterende' }).innhold).toEqual({ status: V, merknad: 'A', tid: ny })
   })
 })
 

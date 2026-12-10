@@ -1191,8 +1191,12 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   (`personal.etter_serieskriving`), og svarer med serien før
   normaliseringen, så et utdatert angre avvises (`PT409`).
   `personal.skriv_statusserie` lar en serieperiode ta inn en registrering
-  med den samme statusen (sammenslått merknad, konflikt ved ulike
-  klokkeslett).
+  med den samme statusen. Merknadene slås aldri sammen (#879): en
+  opplysning gjelder når bare den ene har den, og ulike merknader eller
+  klokkeslett samme dag avvises uten valget fra
+  `personal_endre_perioder` (`valg.merknad`, `valg.tid`, gitt videre i
+  transaksjonen som `personal.periodevalg`). Cellene skrives som før med
+  innholdet planen har regnet ut.
 - **`public.personal_forlop`** går også over unntak i serien til
   registreringen på en av sidene, og gir `serie` (når hele forløpet er én),
   `unntak` og `opplysninger` (merknader og klokkeslett med spennene).
