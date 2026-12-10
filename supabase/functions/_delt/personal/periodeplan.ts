@@ -708,7 +708,9 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
     const alleUtelat = [...new Set([...u, ...fridager])].sort();
     if (t.serieplan.ny) serier.push({ art: 'ny', deler: t.serieplan.deler, utelat: alleUtelat });
     else if (t.serie) {
-      serier.push({ art: 'endre', serie: t.serie.s, deler: t.serieplan.deler, unntak: t.serieplan.unntak, utelat: t.serieplan.flyttBlokk ? [] : alleUtelat });
+      const utelatt = t.serieplan.flyttBlokk ? [] : alleUtelat;
+      if (t.serieplan.flyttBlokk || !sammeSerie(t.serie.s, t.serieplan.deler, t.serieplan.unntak, utelatt))
+        serier.push({ art: 'endre', serie: t.serie.s, deler: t.serieplan.deler, unntak: t.serieplan.unntak, utelat: utelatt });
       if (t.serieplan.flyttBlokk) serier.push({ art: 'ny', deler: t.serieplan.flyttBlokk.deler, utelat: [...new Set([...u, ...fridagerI(g, M, S, t.serieplan.flyttBlokk.deler, t.vindu)])].sort() });
     }
   }
@@ -751,6 +753,18 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
     trengerValg,
     endring: { operasjon: op, medarbeider: M, status: S, celler, kladdUt, kladd, serier, overtakelser },
   };
+}
+
+/** Om en endret serie blir som den er (samme deler og unntak, ingen nye datoer utelatt): da skrives den ikke. */
+function sammeSerie(s: Statusserie, deler: readonly Seriedel[], unntak: readonly Pick<Serieunntak, 'dato' | 'art'>[], utelat: readonly IsoDate[]): boolean {
+  const del = (d: Seriedel) => JSON.stringify([d.fra, d.til ?? null, d.anker, d.regel, d.status, d.tid ?? null, d.merknad ?? null]);
+  const unn = (u: Pick<Serieunntak, 'dato' | 'art'>) => `${u.dato}|${u.art}`;
+  const har = new Set(s.unntak.map((u) => u.dato));
+  return (
+    JSON.stringify(s.deler.map(del)) === JSON.stringify(deler.map(del)) &&
+    JSON.stringify(s.unntak.map(unn).sort()) === JSON.stringify(unntak.map(unn).sort()) &&
+    utelat.every((d) => har.has(d))
+  );
 }
 
 const unikSperre = (liste: Periodesperre[]) => [...new Map(liste.map((s) => [`${s.dato ?? ''}|${s.grunn}`, s])).values()];
@@ -831,5 +845,10 @@ export function beskrivPeriodeendring(state: PlannerState, plan: Pick<Periodepla
   }
 }
 
-/** Kan planen lagres slik den er (ingen sperre, ingen valg som mangler)? */
-export const kanLagres = (p: Pick<Periodeplan, 'sperret' | 'trengerValg'>): boolean => !p.sperret.length && !p.trengerValg.length;
+/** Endrer planen ingenting (for eksempel en flytting til samme start)? Da sendes den ikke. */
+export const erUendret = (e: Periodeendring): boolean =>
+  !e.celler.length && !e.kladdUt.length && !e.kladd && !e.serier.length && !e.overtakelser.length;
+
+/** Kan planen lagres slik den er (ingen sperre, ingen valg som mangler, og noe endres)? */
+export const kanLagres = (p: Pick<Periodeplan, 'sperret' | 'trengerValg' | 'endring'>): boolean =>
+  !p.sperret.length && !p.trengerValg.length && !erUendret(p.endring);

@@ -10,7 +10,7 @@ import { added, d, makeState } from './fixtures'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
 import { slaaSammenMerknader } from '@delt/personal/perioder'
-import { beskrivPeriodeendring, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
+import { beskrivPeriodeendring, erUendret, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { entryAt } from '@delt/personal/rules'
 import { periodedeler } from '@delt/personal/fravaersperioder'
@@ -218,6 +218,28 @@ describe('en serieperiode med unntak', () => {
     expect(p.resultat.datoer).not.toContain(ONS)
     expect(p.endring.serier[0]).toMatchObject({ art: 'endre', unntak: [{ dato: ONS, art: 'slettet' }] })
     expect(entryAt(etter(s, p), 'f1', ONS)?.statusId).toBe(S.homeOffice)
+  })
+})
+
+describe('en plan uten endringer', () => {
+  it('en flytting til samme start sendes ikke', () => {
+    let s = makeState()
+    for (const dag of [MAN, TIR]) s = added(s, d('f1', dag, S.duty1))
+    const p = plan(s, { art: 'flytt', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR }, nyFra: MAN })
+    expect(p.sperret).toEqual([])
+    expect(erUendret(p.endring)).toBe(true)
+    expect(kanLagres(p)).toBe(false)
+  })
+
+  it('en serieperiode med samme start og slutt skriver ikke serien på nytt', () => {
+    const serie: Statusserie = { id: 's1', medarbeider: 'f1', revisjon: 3, deler: periodedeler({ status: S.vacation, fra: MAN, til: FRE }), unntak: [] }
+    let s = makeState()
+    for (const dag of [MAN, TIR, ONS, TOR, FRE]) s = { ...s, entries: [...s.entries, { id: `v${dag}`, personId: 'f1', date: dag, statusId: S.vacation, ruleVersion: s.rules.version, series: 's1' }] }
+    const periode = { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1' }
+    const p = plan(s, { art: 'kanter', periode, fra: MAN, til: FRE }, {}, { serier: [serie] })
+    expect(p.endring.serier).toEqual([])
+    expect(kanLagres(p)).toBe(false)
+    expect(kanLagres(plan(s, { art: 'kanter', periode, fra: MAN, til: TOR }, {}, { serier: [serie] }))).toBe(true)
   })
 })
 
