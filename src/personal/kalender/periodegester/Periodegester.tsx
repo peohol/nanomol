@@ -162,7 +162,7 @@ export function Periodegester({
   /** Cellen (td) for en medarbeider og dato, i rammen. */
   const td = useCallback(
     (person: string, dag: IsoDate) =>
-      ramme.current?.querySelector<HTMLElement>(`tr[data-periodegester] button[data-mal-person="${CSS.escape(person)}"][data-mal-dato="${dag}"]`)?.parentElement ?? null,
+      [...(ramme.current?.querySelectorAll<HTMLElement>(`tr[data-periodegester] button[data-mal-dato="${dag}"]`) ?? [])].find((b) => b.dataset.malPerson === person)?.parentElement ?? null,
     [ramme],
   )
 
