@@ -33,7 +33,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -42,11 +42,19 @@ const adminpassord = await sikreAdministrator(s)
 const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
 const sandkasse = sikreSandkasse(s, adminId)
 kjorMigrasjon(s, 'personal_gjentakelse_utproving')
-// Sandkasse fantes ikke da migrasjonene ble kjørt: periodene og fridagsregelen nå.
-kjorMigrasjonsblokk(s, 'personal_fravaersperioder', 'fravaersperioder')
-kjorMigrasjonsblokk(s, 'personal_periodestatuser', 'periodestatuser')
 
 const { sql, id, statusI, celle, boble, tilKalenderen, settStatus, lukkBoble } = kalenderhjelp(s, sandkasse, () => miljo.url)
+// Sandkasse fantes ikke da migrasjonene ble kjørt: fridagsregelen og Borte på ubestemt tid nå, som
+// migrasjonene gir OUS Klinisk farmakologi (#843, og `indefinite` fra #861 i stedet for `period`).
+sql(
+  `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+  select g.fagmiljo_id, g.versjon + 1, greatest(personal.i_dag(g.fagmiljo_id), g.gjelder_fra), g.tidssone, g.arbeidsaar_start, g.skjul_helg, n.regler
+  from personal.gjeldende_oppsett('${sandkasse}') g
+  cross join lateral (select jsonb_set(g.regler || '{"periodsBridgeDaysOff": true}', '{statuses}', (
+    select jsonb_agg(case when x.s ->> 'id' = 'borte' then (x.s - 'period') || '{"indefinite": true}' else x.s - 'period' end order by x.n)
+    from jsonb_array_elements(g.regler -> 'statuses') with ordinality x (s, n))) as regler) n
+  where n.regler is distinct from g.regler`,
+)
 
 const I_DAG = todayIn('Europe/Oslo')
 const MAN = startOfWeek(addDays(I_DAG, 7))
