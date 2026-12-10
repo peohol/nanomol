@@ -168,6 +168,61 @@ describe('vernet mot tap', () => {
     ).toBeNull()
   })
 
+  it('godtar et trimmet kantunntak også når en gjentakelse på en annen ukedag går over datoen', async () => {
+    // Perioden går til og med kanten, med et unntak der (dagen har en annen status), og en løpende
+    // gjentakelse på en annen ukedag hos den samme medarbeideren går over datoen.
+    const for_ = await p.somServer(async (tx) => {
+      await tx.query("select set_config('personal.serieoperasjon', 'ja', true)")
+      const { rows } = await tx.query<{ fra: string; til: string; siste: string }>(
+        `select d.fra::text as fra, d.til::text as til, x.siste::text as siste from personal.statusseriedeler d
+         join personal.statusserier x on x.id = d.serie_id where x.id = $1 order by d.fra desc limit 1`,
+        [serie],
+      )
+      await tx.query('update personal.statusseriedeler set til = $3 where serie_id = $1 and fra = $2', [serie, rows[0]!.fra, kant])
+      await tx.query('update personal.statusserier set siste = $2 where id = $1', [serie, kant])
+      await tx.query(
+        `insert into personal.statusserieunntak (serie_id, dato, art, grunn, oppforing)
+         select $1, $2, 'endret', 'Annen status', o.id from personal.oppforinger o where o.medarbeider_id = $3 and o.dato = $2`,
+        [serie, kant, id('Tobias Lunde')],
+      )
+      return rows[0]!
+    })
+    const gjentakelse = await p.somServer(async (tx) => {
+      await tx.query("select set_config('personal.serieoperasjon', 'ja', true)")
+      const { rows } = await tx.query<{ id: string }>(
+        `insert into personal.statusserier (fagmiljo_id, medarbeider_id, materialisert_til) values ($1, $2, $3) returning id`,
+        [p.S, id('Tobias Lunde'), addDays(kant, -60)],
+      )
+      const fra = addDays(kant, -67)
+      await tx.query(`insert into personal.statusseriedeler (serie_id, fra, anker, status_id, regel) values ($1, $2, $2, $3, $4)`, [
+        rows[0]!.id,
+        fra,
+        S_ID.homeOffice,
+        JSON.stringify({ frekvens: 'uke', intervall: 1, ukedager: [weekdayIndex(fra) + 1], slutt: { type: 'aldri' } }),
+      ])
+      return rows[0]!.id
+    })
+    try {
+      expect(
+        await medNormalisering(`begin
+          delete from personal.statusserieunntak u where u.serie_id = '${serie}' and u.dato = '${kant}';
+          update personal.statusseriedeler d set til = '${addDays(kant, -1)}' where d.serie_id = '${serie}' and d.fra = '${for_.fra}';
+          update personal.statusserier x set siste = '${addDays(kant, -1)}' where x.id = '${serie}';
+          return 0; end;`),
+      ).toBeNull()
+      // Men et unntak inne i perioden som forsvinner, stopper fortsatt.
+      expect(await medNormalisering(`begin delete from personal.statusserieunntak u where u.serie_id = '${serie}' and u.dato = '${inne}'; return 0; end;`)).toMatchObject({ unntak_borte: 1 })
+    } finally {
+      await p.somServer(async (tx) => {
+        await tx.query("select set_config('personal.serieoperasjon', 'ja', true)")
+        await tx.query('delete from personal.statusserier where id = $1', [gjentakelse])
+        await tx.query('delete from personal.statusserieunntak where serie_id = $1 and dato = $2', [serie, kant])
+        await tx.query('update personal.statusseriedeler set til = $3 where serie_id = $1 and fra = $2', [serie, for_.fra, for_.til])
+        await tx.query('update personal.statusserier set siste = $2 where id = $1', [serie, for_.siste])
+      })
+    }
+  })
+
   it('stopper når en registrering forsvinner eller får annet innhold', async () => {
     expect(await medNormalisering(`begin delete from personal.oppforinger o where o.medarbeider_id = '${id('Tobias Lunde')}' and o.dato = '${inne}'; return 1; end;`)).toMatchObject({ forsvunnet: 1 })
     expect(await medNormalisering(`begin update personal.oppforinger o set merknad = 'Annet' where o.medarbeider_id = '${id('Tobias Lunde')}' and o.dato = '${inne}'; return 1; end;`)).toMatchObject({ endret: 1 })

@@ -78,11 +78,11 @@ begin
   where o.fagmiljo_id = konsolider_perioder.fagmiljo;
 
   create temporary table if not exists konsolidering_unntak on commit drop as
-  select x.medarbeider_id, u.dato, u.art, u.grunn, u.oppforing
+  select u.serie_id, x.medarbeider_id, u.dato, u.art, u.grunn, u.oppforing
   from personal.statusserieunntak u join personal.statusserier x on x.id = u.serie_id with no data;
   delete from pg_temp.konsolidering_unntak;
   insert into pg_temp.konsolidering_unntak
-  select x.medarbeider_id, u.dato, u.art, u.grunn, u.oppforing
+  select u.serie_id, x.medarbeider_id, u.dato, u.art, u.grunn, u.oppforing
   from personal.statusserieunntak u
   join personal.statusserier x on x.id = u.serie_id
   where x.fagmiljo_id = konsolider_perioder.fagmiljo;
@@ -179,10 +179,15 @@ begin
           where o.medarbeider_id = f.medarbeider_id and o.dato = f.dato and o.status_id = d.status_id
             and not o.laast and o.aktivitet_rot is null
         )
-        -- Et kantunntak som er trimmet: datoen ligger ikke lenger innenfor noen periode.
+        -- Et kantunntak som er trimmet: datoen ligger ikke lenger innenfor perioden
+        -- unntaket hørte til, det vil si serien selv eller serien registreringene
+        -- dens er slått inn i (ikke en annen serie hos medarbeideren, som en
+        -- gjentakelse på andre ukedager).
         and exists (
           select 1 from personal.statusserier x
-          where x.medarbeider_id = f.medarbeider_id
+          where (x.id = f.serie_id or x.id in (
+              select o.serie from pg_temp.konsolidering_rader r join personal.oppforinger o on o.id = r.id
+              where r.serie = f.serie_id))
             and f.dato >= (select min(d.fra) from personal.statusseriedeler d where d.serie_id = x.id)
             and f.dato <= coalesce(personal.seriens_siste(x.id), 'infinity'::date)
         )
