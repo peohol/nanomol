@@ -1,4 +1,4 @@
-import type { AllocationSettings, RuleSet, StaffingRequirement, StatusDefinition, StatusGroup, WorkCalendar } from './types.ts';
+import type { AllocationSettings, Person, RuleSet, StaffingRequirement, StatusDefinition, StatusGroup, WorkCalendar } from './types.ts';
 
 /**
  * Pilotoppsettet for det første fagmiljøet (OUS Klinisk farmakologi) og de
@@ -118,21 +118,41 @@ export interface DutyChoice {
 export const DUTY_QUESTION = 'Kan du ha vakt denne dagen?';
 
 /**
- * Svarene på vaktvalget for statusen (eller en variant av den), fra flest
- * vakter til ingen, eller `null` når statusen ikke har vaktvalg. Merket er
- * avledet av vaktene svaret godtar: alle bemannede statuser gir «Ja», ingen
- * «Nei», ellers «Bare» og navnene («Bare vakt 2»).
+ * Vaktene svarene på vaktvalget kan gjelde: alle bemannede statuser og alle
+ * vakter et av svarene godtar, i rekkefølgen statusene har i regelsettet. Et
+ * svar som godtar en vakt uten bemanningsbehov nå, beholder dermed merket sitt.
  */
-export function dutyChoices(rules: Pick<RuleSet, 'statuses' | 'staffing'>, statusId: string): DutyChoice[] | null {
+function choiceDuties(rules: Pick<RuleSet, 'statuses' | 'staffing'>, members: readonly StatusDefinition[]): string[] {
+  const ids = new Set([...rules.staffing.map((r) => r.statusId), ...members.flatMap((s) => s.acceptsDuties ?? [])]);
+  return rules.statuses.filter((s) => ids.delete(s.id)).map((s) => s.id).concat([...ids]);
+}
+
+/** Kan personen ha minst én av vaktene (kvalifikasjonen, der vakten krever den)? */
+const mayTakeAny = (rules: Pick<RuleSet, 'statuses'>, duties: readonly string[], person: Pick<Person, 'qualifications'>): boolean =>
+  duties.some((id) => {
+    const def = rules.statuses.find((s) => s.id === id);
+    return !!def && (!def.requiresQualification || person.qualifications.includes(id));
+  });
+
+/**
+ * Svarene på vaktvalget for statusen (eller en variant av den), fra flest
+ * vakter til ingen, eller `null` når statusen ikke har vaktvalg, eller når
+ * `person` ikke kan ha noen av vaktene (da betyr svaret ingenting). Merket er
+ * avledet av vaktene svaret godtar, blant alle vaktene svarene kan gjelde
+ * (`choiceDuties`): alle gir «Ja», ingen «Nei», ellers «Bare» og navnene
+ * («Bare vakt 2»). Merkene står dermed fast når et bemanningsbehov fjernes.
+ */
+export function dutyChoices(rules: Pick<RuleSet, 'statuses' | 'staffing'>, statusId: string, person?: Pick<Person, 'qualifications'>): DutyChoice[] | null {
   const family = statusFamily(rules, statusId);
   const members = rules.statuses.filter((s) => s.acceptsDuties && (s.id === family || s.variantOf === family));
   if (!members.some((s) => s.id === family)) return null;
-  const staffed = rules.staffing.map((r) => r.statusId);
+  const duties = choiceDuties(rules, members);
+  if (person && !mayTakeAny(rules, duties, person)) return null;
   const nameOf = (id: string) => rules.statuses.find((s) => s.id === id)?.name ?? id;
   const label = (accepts: readonly string[]): string => {
     if (!accepts.length) return 'Nei';
-    if (staffed.every((id) => accepts.includes(id))) return 'Ja';
-    const names = staffed.filter((id) => accepts.includes(id)).map((id) => nameOf(id).toLowerCase());
+    if (duties.every((id) => accepts.includes(id))) return 'Ja';
+    const names = duties.filter((id) => accepts.includes(id)).map((id) => nameOf(id).toLowerCase());
     return `Bare ${names.length > 1 ? `${names.slice(0, -1).join(', ')} og ${names.at(-1)}` : names[0]}`;
   };
   return [...members]

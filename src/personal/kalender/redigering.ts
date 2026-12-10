@@ -314,8 +314,8 @@ export function useStatusredigering(personId: string, dag: IsoDate) {
     person,
     entry,
     valgt,
-    /** Svarene på «Kan du ha vakt denne dagen?» når statusen har vaktvalg (Møte, #878), ellers `null`. */
-    vaktvalg: entry ? dutyChoices(rules, entry.statusId) : null,
+    /** Svarene på «Kan du ha vakt denne dagen?» når statusen har vaktvalg (Møte, #878) og personen kan ha en av vaktene, ellers `null`. */
+    vaktvalg: entry && person ? dutyChoices(rules, entry.statusId, person) : null,
     grupper,
     kanRedigere,
     sperre,

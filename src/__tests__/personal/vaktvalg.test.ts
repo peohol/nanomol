@@ -11,8 +11,10 @@ import { defaultRuleSet, DUTY_QUESTION, dutyChoices, isListedStatus, statusFamil
 import { setStatus, statusChangeDraft, validateRules } from '@delt/personal/commands'
 import { NOTE_MAX_LENGTH } from '@delt/personal/privacy'
 import { acceptProposal, proposeAllocation } from '@delt/personal/allocation/proposal'
+import { fordelEndring, kladdTilstand, type Kladd } from '@delt/personal/kladd'
+import { commitDateMove, commitMove } from '@delt/personal/move'
 import { displacedNote, entryAt, freeForNew } from '@delt/personal/rules'
-import type { PlannerState, RuleSet } from '@delt/personal/types'
+import type { CalendarEntry, PlannerState, RuleSet } from '@delt/personal/types'
 
 const TODAY = '2026-11-24'
 const DAG = '2027-01-06'
@@ -46,6 +48,21 @@ describe('statuskatalogen', () => {
     expect(dutyChoices(r, S.homeOffice)).toBeNull()
     expect(dutyChoices(r, S.duty1)).toBeNull()
     expect(validateRules(r)).toEqual([])
+  })
+
+  it('merkene står fast når et bemanningsbehov fjernes', () => {
+    for (const fjernet of [S.duty1, S.duty2]) {
+      const r = defaultRuleSet()
+      r.staffing = r.staffing.filter((x) => x.statusId !== fjernet)
+      expect(validateRules(r)).toEqual([])
+      expect(dutyChoices(r, S.meeting)?.map((c) => c.label)).toEqual(['Ja', 'Bare vakt 2', 'Nei'])
+    }
+  })
+
+  it('har ingen svar for en medarbeider som ikke kan ha noen av vaktene', () => {
+    const r = defaultRuleSet()
+    expect(dutyChoices(r, S.meeting, person('x', 'lis', []))).toBeNull()
+    expect(dutyChoices(r, S.meeting, person('x', 'lis', [S.duty2]))?.map((c) => c.label)).toEqual(['Ja', 'Bare vakt 2', 'Nei'])
   })
 
   it('variantene ser ut som Møte og skiller seg bare i svaret', () => {
@@ -152,5 +169,71 @@ describe('valideringen av vaktvalget', () => {
     expect(med((r) => (mote(r, S.meetingDuty).acceptsDuties = [S.duty2]))).toEqual(['«Møte» har to svar på vaktvalget som godtar de samme vaktene.'])
     // Navnet teller bare én gang, men en annen status med samme navn er fortsatt en feil.
     expect(med((r) => r.statuses.push(...withVariants({ ...mote(r, S.homeOffice), id: 'ny', name: 'Møte' })))).toEqual(['Navnet «Møte» er brukt flere ganger.'])
+  })
+})
+
+describe('kladden (kontrollen av PR #882)', () => {
+  /** A med Møte (svaret) i den operative planen og Vakt 1 over det i kladden, som et forslag gir. */
+  function medKladd(svar: string) {
+    const op = fasit(svar, 'Styre')
+    const mote = entryAt(op, 'a', DAG)!
+    const vakt: CalendarEntry = { id: 'k1', personId: 'a', date: DAG, statusId: S.duty1, ruleVersion: op.rules.version, note: displacedNote(op, mote, TODAY) }
+    const kladd: Kladd = { fra: DAG, til: DAG, tillatPublisert: false, celler: [{ personId: 'a', date: DAG, ny: vakt, erstatter: mote }] }
+    return { op, mote, kladd, visning: kladdTilstand(op, kladd, TODAY).state }
+  }
+  const uten = (s: PlannerState, personId: string) => ({ ...s, entries: s.entries.filter((e) => !(e.personId === personId && e.date === DAG)) })
+
+  it('en vakt som tas ut for hånd, gir møtet tilbake: cellen faller ut av kladden', () => {
+    const { op, mote, kladd, visning } = medKladd(S.meetingDuty)
+    expect(entryAt(visning, 'a', DAG)?.statusId).toBe(S.duty1)
+    const f = fordelEndring(op, kladd, visning, uten(visning, 'a'), TODAY)
+    expect(f.op).toBe(op)
+    expect(f.kladd?.celler ?? []).toEqual([])
+    expect(entryAt(kladdTilstand(f.op, f.kladd, TODAY).state, 'a', DAG)).toEqual(mote)
+  })
+
+  it('et nytt forslag som gir vakten til en annen, gir møtet tilbake', () => {
+    const { op, mote, kladd, visning } = medKladd(S.meeting)
+    const neste: PlannerState = { ...uten(visning, 'a'), entries: [...uten(visning, 'a').entries, { id: 'k2', personId: 'b', date: DAG, statusId: S.duty1, ruleVersion: op.rules.version }] }
+    const f = fordelEndring(op, kladd, visning, neste, TODAY, { alltidKladd: true })
+    expect(f.kladd?.celler.map((c) => c.personId)).toEqual(['b'])
+    const etter = kladdTilstand(f.op, f.kladd, TODAY).state
+    expect(entryAt(etter, 'a', DAG)).toEqual(mote)
+    expect(entryAt(etter, 'b', DAG)?.statusId).toBe(S.duty1)
+  })
+
+  it('en vakt som tas ut over en status uten vaktvalg, fjerner den som før', () => {
+    const op = added({ ...makeState(), people: [person('a', 'lis')], entries: [] }, d('a', DAG, S.homeOffice))
+    const kontor = entryAt(op, 'a', DAG)!
+    const kladd: Kladd = { fra: DAG, til: DAG, tillatPublisert: false, celler: [{ personId: 'a', date: DAG, ny: { ...kontor, id: 'k1', statusId: S.duty1 }, erstatter: kontor }] }
+    const visning = kladdTilstand(op, kladd, TODAY).state
+    const f = fordelEndring(op, kladd, visning, uten(visning, 'a'), TODAY)
+    expect(f.kladd?.celler).toEqual([{ personId: 'a', date: DAG, ny: null, erstatter: kontor }])
+  })
+})
+
+describe('flytting av en vakt over Møte (kontrollen av PR #882)', () => {
+  const DAG2 = '2027-01-07'
+
+  it('«Flytt og erstatt» gir vakten merknaden om møtet foran sin egen', () => {
+    const s = added(fasit(S.meetingDuty, 'Styre'), d('b', DAG, S.duty1, { note: 'Bytte' }))
+    const vakt = entryAt(s, 'b', DAG)!
+    const r = commitMove(s, 'planner', vakt.id, { personId: 'a', date: DAG }, 'replace', TODAY)
+    expect(entryAt(r.state, 'a', DAG)).toMatchObject({ id: vakt.id, statusId: S.duty1, note: 'Møte 12:00–14:00 · Styre · Bytte' })
+    expect(entryAt(r.state, 'a', DAG)?.time).toBeUndefined()
+    // Byttes de, flytter møtet og vakten beholder sin merknad.
+    const bytte = commitMove(s, 'planner', vakt.id, { personId: 'a', date: DAG }, 'swap', TODAY)
+    expect(entryAt(bytte.state, 'a', DAG)).toMatchObject({ statusId: S.duty1, note: 'Bytte' })
+    expect(entryAt(bytte.state, 'b', DAG)).toMatchObject({ statusId: S.meetingDuty, note: 'Styre', time: MOTE })
+  })
+
+  it('en vakt flyttet til en dag med Møte (månedsvisningen) får merknaden', () => {
+    const s = added(added(fasit(S.meeting), d('a', DAG2, S.duty1)), d('b', DAG, S.duty1))
+    const vakt = entryAt(s, 'a', DAG2)!
+    const r = commitDateMove(s, 'planner', vakt.id, DAG, 'takeOver', entryAt(s, 'b', DAG)!.id, TODAY)
+    expect(entryAt(r.state, 'a', DAG)).toMatchObject({ statusId: S.duty1, note: 'Møte 12:00–14:00' })
+    const bytte = commitDateMove(s, 'planner', vakt.id, DAG, 'swapDates', entryAt(s, 'b', DAG)!.id, TODAY)
+    expect(entryAt(bytte.state, 'a', DAG)).toMatchObject({ statusId: S.duty1, note: 'Møte 12:00–14:00' })
+    expect(entryAt(bytte.state, 'b', DAG2)?.note).toBeUndefined()
   })
 })

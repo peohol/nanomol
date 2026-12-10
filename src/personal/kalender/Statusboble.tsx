@@ -15,7 +15,7 @@
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { DUTY_QUESTION, dutyChoices, type DutyChoice } from '@delt/personal/catalog'
-import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
+import { cellKey, entryIndex, personAt, personById, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
 import { Trinnbryter } from '../../components/Trinnbryter'
@@ -359,7 +359,9 @@ function Lesevisning({ entry }: { entry?: CalendarEntry }) {
   const def = entry && rules ? statusdef(state, rules, entry.statusId) : undefined
   if (!entry || !def) return <p className="dempet">Ingen status.</p>
   // Svaret på vaktvalget står med merknaden og klokkeslettet (#878).
-  const svar = dutyChoices(rules!, entry.statusId)?.find((c) => c.statusId === entry.statusId)?.label
+  // Kan medarbeideren ikke ha noen av vaktene, betyr svaret ingenting og står ikke.
+  const person = personAt(state, entry.personId, entry.date, today) ?? personById(state, entry.personId)
+  const svar = person && dutyChoices(rules!, entry.statusId, person)?.find((c) => c.statusId === entry.statusId)?.label
   const detaljer = [svar ? `Kan ha vakt: ${svar}` : null, detaljtekst(entry)].filter(Boolean).join(' · ') || undefined
   return (
     <div className={`statusboble__lesing ${toneKlasse(def)}`}>

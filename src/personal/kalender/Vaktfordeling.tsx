@@ -11,11 +11,11 @@
  * Alt her er et grensesnitt: databasen kontrollerer rollen, revisjonene,
  * konfliktene og de udekkede plassene på nytt ved hvert kall.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { allocatedTypes, allocationPeriodError, resolvePersonRefs, type AllocationMode, type AllocationRequest } from '@delt/personal/allocation'
 import { addMonths, endOfMonth } from '@delt/personal/dates'
 import { beskrivKonflikt, FORELDET, nyttForslagHinder, type Kladd, type Publiseringscelle, type Udekket } from '@delt/personal/kladd'
-import { personById, rulesForDate, statusIndex } from '@delt/personal/rules'
+import { hasDutyChoice, personById, rulesForDate, statusIndex } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, StatusDefinition } from '@delt/personal/types'
 import { Merke } from '../../components/Merke'
 import { Modallag } from '../../components/Modallag'
@@ -500,7 +500,8 @@ function Kladdpanel({ k }: { k: Kladdlag }) {
  * Kladdens endringer per dag og vakttype: det som erstattes (gjennomstreket)
  * under vakttypen det hadde, og det nye under sin, så en vakt som byttes fra
  * Vakt 1 til Vakt 2 står i begge kolonnene. Vakttypene har navnet fra
- * regelsettet for dagen.
+ * regelsettet for dagen. En status med vaktvalg som en vakt legger seg over
+ * (Møte), står ved vakten («i stedet for møte»), ikke i en egen kolonne.
  */
 function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: Udekket[] }) {
   const { state, today } = useKalender()
@@ -516,10 +517,16 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
       const s = id && !def.has(id) ? statusPaa(d).get(id) : undefined
       if (s) def.set(s.id, s)
     }
-    for (const c of celler) legg(c.date, c.for?.statusId), legg(c.date, c.etter?.statusId)
+    // En status med vaktvalg (Møte) som en vakt legger seg over, står ved vakten, ikke i en egen kolonne (#878).
+    for (const c of celler) legg(c.date, c.for && !hasDutyChoice(state, c.for, today) ? c.for.statusId : undefined), legg(c.date, c.etter?.statusId)
     for (const u of udekket) if (!def.has(u.status.id)) def.set(u.status.id, u.status)
     return [...def.values()]
   }, [celler, udekket, state, today])
+  /** «i stedet for Møte» ved en vakt som legger seg over en status med vaktvalg. */
+  const istedenfor = (c: Publiseringscelle) => {
+    const s = c.for && c.for.statusId !== c.etter?.statusId && hasDutyChoice(state, c.for, today) ? statusIndex(rulesForDate(state, c.date, today)).get(c.for.statusId) : undefined
+    return s ? <small>i stedet for {s.name.toLowerCase()} </small> : null
+  }
   if (!datoer.length) return <p className="vaktfordeling__dempet">Kladden endrer ingenting.</p>
   return (
     <div className="personaltabell__ramme">
@@ -556,7 +563,10 @@ function Endringer({ celler, udekket }: { celler: Publiseringscelle[]; udekket: 
                           <s key={`f${c.personId}`}>{hvem(c.for)} </s>
                         ))}
                         {inn.map((c) => (
-                          <strong key={`e${c.personId}`}>{hvem(c.etter)} </strong>
+                          <Fragment key={`e${c.personId}`}>
+                            <strong>{hvem(c.etter)} </strong>
+                            {istedenfor(c)}
+                          </Fragment>
                         ))}
                         {ut.length && !inn.length ? <small>Fjernes</small> : null}
                         {u ? <small className="vaktfordeling__udekket">Udekket{u.antall > 1 ? ` (${u.antall})` : ''}</small> : null}

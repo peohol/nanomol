@@ -3,7 +3,7 @@ import { proposalFingerprint } from './allocation/proposal.ts';
 import { DomainError, newId } from './commands.ts';
 import { addDays, diffDays, eachDay, formatDateNo } from './dates.ts';
 import { seesExemptionDetails } from './permissions.ts';
-import { cellKey, dayCoverage, entryAt, entryIndex, entryProblems, personById, statusIndex, transitionErrors } from './rules.ts';
+import { cellKey, dayCoverage, entryAt, entryIndex, entryProblems, hasDutyChoice, personById, statusIndex, transitionErrors } from './rules.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, StatusDefinition } from './types.ts';
 
 /**
@@ -268,6 +268,9 @@ export interface Fordelingsvalg {
  * - Én endring er atomisk og deles aldri lydløst: går en del i kladden, går
  *   hele i kladden, og en endring som også gjelder en passert dag eller en
  *   publisert dag kladden ikke har lov til å endre, avvises (`DELT`).
+ * - En vakt i kladden som tas ut, og som la seg over en status med vaktvalg
+ *   i den operative planen (Møte, #878), gir den statusen tilbake: cellen
+ *   faller ut av kladden, for hånd og i et nytt forslag.
  */
 export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisning: PlannerState, neste: PlannerState, today: IsoDate, { alltidKladd = false, gjeldende = sammeSomErstattet }: Fordelingsvalg = {}): Fordelt {
   const typer = vakttyper(op);
@@ -286,14 +289,14 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
     if (bareFritak(x, y)) {
       // Fritaket står bare på den operative registreringen; en kladdcelle i konflikt står som den er.
       if (ovAnvendt) throw new DomainError(DELT.fritak);
-      return [{ k, y, c, ov, ovAnvendt, egenKladd: false, fast: null, fritak: true }];
+      return [{ k, x, y, c, ov, ovAnvendt, egenKladd: false, fast: null, fritak: true }];
     }
     const vakt = erVakt(y) || (!y && erVakt(x));
     const kladdTillatt = ovAnvendt || !erPublisert(op, c.date) || (!!kladd?.tillatPublisert && iPeriode(c.date));
     const egenKladd = vakt && kladdTillatt;
     // En passert dag, og en publisert dag kladden ikke har lov til å endre, kan bare endres operativt.
     const fast = c.date < today ? ('fortid' as const) : !kladdTillatt ? ('publisert' as const) : null;
-    return [{ k, y, c, ov, ovAnvendt, egenKladd, fast, fritak: false }];
+    return [{ k, x, y, c, ov, ovAnvendt, egenKladd, fast, fritak: false }];
   });
   if (!endringer.length && bareRegistreringer(op, neste)) return { op, kladd };
   const fremtid = endringer.filter((e) => e.c.date >= today && !e.fritak);
@@ -306,7 +309,7 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
     const opEndring = new Map<string, CalendarEntry | null>();
     let fra = kladd?.fra;
     let til = kladd?.til;
-    for (const { k, y, c, ov, ovAnvendt, fritak } of endringer) {
+    for (const { k, x, y, c, ov, ovAnvendt, fritak } of endringer) {
       if (fritak) {
         if (iKladd) throw new DomainError(DELT.fritak);
         opEndring.set(k, y ?? null);
@@ -317,7 +320,9 @@ export function fordelEndring(op: PlannerState, kladd: Kladd | null, kladdvisnin
         let ny = y ? withoutExempt(y) : null;
         // En ID kan bare finnes én gang når kladden legges over.
         if (ny && idSted.has(ny.id) && idSted.get(ny.id) !== k) ny = { ...ny, id: newId('k') };
-        if (sammeInnhold(ny, naa)) celler.delete(k);
+        // En vakt som tas ut av kladden, gir tilbake statusen med vaktvalg den la seg over (Møte, #878): cellen faller ut.
+        const gjenoppretter = !ny && erVakt(x) && !!naa && hasDutyChoice(op, naa, today);
+        if (sammeInnhold(ny, naa) || gjenoppretter) celler.delete(k);
         else
           celler.set(k, {
             personId: c.personId,

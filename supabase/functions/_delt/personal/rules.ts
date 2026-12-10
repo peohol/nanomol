@@ -427,19 +427,24 @@ export function freeForNew(state: PlannerState, draft: EntryDraft, today: IsoDat
  * fordelingen kan gjøre (`freeForNew`); planleggerne kan sette vakten selv.
  */
 export function displacedByDuty(state: PlannerState, entry: CalendarEntry, dutyId: string, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
-  const rules = rulesForDate(state, entry.date, today);
-  return !!statusIndex(rules).get(entry.statusId)?.acceptsDuties && rules.staffing.some((r) => r.statusId === dutyId);
+  return hasDutyChoice(state, entry, today) && rulesForDate(state, entry.date, today).staffing.some((r) => r.statusId === dutyId);
+}
+
+/** Har registreringens status vaktvalg (som Møte, uansett svar), etter regelsettet som gjelder dagen? */
+export function hasDutyChoice(state: PlannerState, entry: CalendarEntry, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
+  return !!statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.acceptsDuties;
 }
 
 /**
  * Merknaden en vakt får når den erstatter en status med vaktvalg (#878):
- * statusens navn og klokkeslett («Møte 12:00–14:00»), og statusens egen
- * merknad etter skillet, kortet ned til lengdegrensen.
+ * statusens navn og klokkeslett («Møte 12:00–14:00»), statusens egen
+ * merknad og vaktens egen (`own`, når en vakt med merknad flyttes dit),
+ * med skillet mellom, kortet ned til lengdegrensen.
  */
-export function displacedNote(state: PlannerState, entry: CalendarEntry, today: IsoDate = todayIn(state.unit.timeZone)): string {
+export function displacedNote(state: PlannerState, entry: CalendarEntry, today: IsoDate = todayIn(state.unit.timeZone), own?: string): string {
   const name = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.name ?? 'Status';
   const time = timeText(entry);
-  const note = [time ? `${name} ${time}` : name, entry.note].filter(Boolean).join(MERKNADSKILLE);
+  const note = [time ? `${name} ${time}` : name, entry.note, own].filter(Boolean).join(MERKNADSKILLE);
   return note.length > NOTE_MAX_LENGTH ? `${note.slice(0, NOTE_MAX_LENGTH - 1).trimEnd()}…` : note;
 }
 

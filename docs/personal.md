@@ -561,17 +561,26 @@ ledig for en ny vakt.
 - **Får medarbeideren vakt 1 eller 2 den dagen**, erstatter vakten møtet, og
   vakten får møtet i merknaden: navnet og klokkeslettet («Møte 12:00–14:00»),
   og møtets egen merknad etter et skille, kortet ned til lengdegrensen. Det
-  gjelder både den automatiske fordelingen og en vakt en planlegger setter
-  selv. Med Nei utelukker fordelingen dagen, men vaktplanansvarlig kan
-  fortsatt sette vakten manuelt, som over andre statuser.
+  gjelder både den automatiske fordelingen, en vakt en planlegger setter
+  selv, og en vakt som dras over møtet eller flyttes dit i månedsvisningen
+  (da står vaktens egen merknad sist). Med Nei utelukker fordelingen dagen,
+  men vaktplanansvarlig kan fortsatt sette vakten manuelt, som over andre
+  statuser.
+- **Før publisering ligger møtet urørt under kladden.** Tas vakten ut av
+  kladden, for hånd, ved flytting eller i et nytt forslag, står møtet igjen
+  med svaret og klokkeslettet. I endringstabellen i Vaktfordeling står
+  møtet ved vakten («i stedet for møte»), ikke i en egen kolonne.
+- **Merkene på svarene** utledes av vaktene hvert svar godtar, blant alle
+  vaktene svarene kan gjelde, så de står fast når et bemanningsbehov fjernes
+  eller legges til. Kan medarbeideren ikke ha noen av vaktene (ingen av
+  kvalifikasjonene), vises spørsmålet ikke, fordi svaret ikke betyr noe.
 - **Møte gir ikke vaktfritak**, uansett svar: det endrer hvor vaktene kan
   legges, ikke hvor mange en medarbeider skal ha (§6.2).
 - **Valg gjort av Claude** (kan justeres): bryteren står på «Nei» når Møte
   velges, så ingenting endres for fordelingen før medarbeideren svarer; en
   aktivitet som gir status, gir Møte med svaret «Nei». Når en publisert vakt
   senere flyttes fra medarbeideren, kommer møtet ikke tilbake av seg selv;
-  merknaden på vakten viser hva som sto (før publisering ligger møtet urørt
-  under kladden og står igjen når vakten tas ut).
+  merknaden på vakten viser hva som sto.
 - **Generelt i modellen:** en status kan si hvilke vakter fordelingen kan
   legge over den, og hvert svar er en egen status i fagmiljøets
   statuskatalog som vises og velges som én status
