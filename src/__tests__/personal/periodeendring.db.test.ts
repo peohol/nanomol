@@ -14,7 +14,7 @@
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
-import { kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
+import { delerFraDager, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
 import type { Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
@@ -22,7 +22,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { Kalenderfeil } from '../../personal/kalender/api'
 import type { Celleversjon } from '../../personal/kalender/data'
 import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
-import { lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
+import { lagreStatusserie, lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
 import { angresteg, endrePerioder, periodekall, type Periodekall } from '../../personal/perioder/periodelagring'
 import type { Person } from '../hjelp/persongalleri'
 import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
@@ -210,6 +210,36 @@ describe('egne andre statuser', () => {
   })
 })
 
+describe('flytting av en serieperiode over sin gamle plass (#884)', () => {
+  const tilfeller = [
+    { hva: 'ulike merknader', status: S_ID.vacation, uke: 84, innhold: (d: string, tir: string) => ({ merknad: d === tir ? 'Hytta' : 'Sommer' }) },
+    { hva: 'ulike klokkeslett', status: S_ID.homeOffice, uke: 98, innhold: (d: string, tir: string) => ({ tid: d === tir ? { start: 480, end: 720 } : { start: 600, end: 900 } }) },
+  ]
+  it.each(tilfeller)('flytter innholdet dag for dag med $hva, og angre og gjør om virker', async ({ status, uke: n, innhold }) => {
+    const [man, tir, ons, tor, fre] = uke(mandag(n))
+    t.bruker = 'adminB'
+    await lagreStatusserie(p.S, A(), delerFraDager(status, man, tor, (d) => innhold(d, tir)))
+    const [s] = (await serier(A())).filter((x) => x.deler[0]?.status === status && x.deler[0].fra === man)
+    expect(s?.deler.length).toBeGreaterThan(1)
+    const for_ = (await celler(man, fre)).filter((o) => o.medarbeider === A())
+    const v = await se('adminB', man, fre, 'planner')
+    const plan = v.plan({ art: 'flytt', periode: { medarbeider: A(), status, fra: man, til: tor, serie: s!.id }, nyFra: tir })
+    expect(plan.sperret).toEqual([])
+    // Seriens egne forekomster endres bare gjennom serien.
+    expect(plan.endring.celler).toEqual([])
+    const angre = await lagre('adminB', plan)
+    const rad = (o: Oppforing) => [o.dato, o.merknad ?? null, o.tid ?? null]
+    const etter = (await celler(man, fre)).filter((o) => o.medarbeider === A())
+    const kilde = new Map(for_.map((o) => [o.dato, o]))
+    expect(etter.map(rad)).toEqual([[tir, man], [ons, tir], [tor, ons], [fre, tor]].map(([ny, gml]) => [ny, kilde.get(gml!)!.merknad ?? null, kilde.get(gml!)!.tid ?? null]))
+
+    const igjen = await angre()
+    expect((await celler(man, fre)).filter((o) => o.medarbeider === A()).map(rad)).toEqual(for_.map(rad))
+    await igjen.motsteg()
+    expect((await celler(man, fre)).filter((o) => o.medarbeider === A()).map(rad)).toEqual(etter.map(rad))
+  })
+})
+
 describe('en periode som serie', () => {
   it('lagrer Ferie i en uke som én serie, og angre fjerner den og gir den andre statusen tilbake', async () => {
     const [man, tir, , , fre] = uke(mandag(56))
@@ -222,7 +252,7 @@ describe('en periode som serie', () => {
     for (const valg of [null, { andre: 'behold' as const }]) expect(await kode('adminB', v.kall(plan), valg)).toBe('22023')
     expect((await celle(A(), tir))?.status).toBe(S_ID.homeOffice)
     const angre = await lagre('adminB', plan)
-    const [s] = await serier(A())
+    const s = (await serier(A())).find((x) => x.deler[0]?.fra === man)
     expect(s?.deler).toHaveLength(1)
     const rader = await celler(man, fre)
     expect(rader.filter((o) => o.medarbeider === A()).map((o) => o.status)).toEqual(uke(man).map(() => S_ID.vacation))

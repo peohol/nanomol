@@ -9,7 +9,7 @@ import './hjelp'
 import { added, d, makeState } from './fixtures'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
-import { beskrivPeriodeendring, erUendret, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
+import { beskrivPeriodeendring, delerFraDager, erUendret, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { entryAt } from '@delt/personal/rules'
 import { periodedeler } from '@delt/personal/fravaersperioder'
@@ -222,6 +222,24 @@ describe('en serieperiode med unntak', () => {
     expect(p.resultat.datoer).not.toContain(ONS)
     expect(p.endring.serier[0]).toMatchObject({ art: 'endre', unntak: [{ dato: ONS, art: 'slettet' }] })
     expect(entryAt(etter(s, p), 'f1', ONS)?.statusId).toBe(S.homeOffice)
+  })
+})
+
+describe('flytting av en serieperiode over sin gamle plass (#884)', () => {
+  it('flytter merknad og klokkeslett dag for dag i delene, uten å endre seriens egne forekomster som celler', () => {
+    const innhold = (d: string) => (d === TIR ? { merknad: 'Hytta', tid: { start: 480, end: 720 } } : { merknad: 'Sommer' })
+    const serie: Statusserie = { id: 's1', medarbeider: 'f1', revisjon: 3, deler: delerFraDager(S.vacation, MAN, TOR, innhold), unntak: [] }
+    let s = makeState()
+    for (const dag of [MAN, TIR, ONS, TOR]) {
+      const i = innhold(dag)
+      s = { ...s, entries: [...s.entries, { id: `v${dag}`, personId: 'f1', date: dag, statusId: S.vacation, ruleVersion: s.rules.version, series: 's1', note: i.merknad, ...(i.tid ? { time: i.tid } : {}) }] }
+    }
+    const p = plan(s, { art: 'flytt', periode: { medarbeider: 'f1', status: S.vacation, fra: MAN, til: TOR, serie: 's1' }, nyFra: TIR }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    expect(p.endring.celler).toEqual([])
+    expect(p.endring.serier).toHaveLength(1)
+    expect(p.endring.serier[0]).toMatchObject({ art: 'endre', deler: delerFraDager(S.vacation, TIR, FRE, (d) => innhold(addDays(d, -1))) })
+    expect(p.resultat).toMatchObject({ fra: TIR, til: FRE, datoer: [TIR, ONS, TOR, FRE] })
   })
 })
 

@@ -278,6 +278,10 @@ export interface Oppforing {
   revisjon: number
   fritak?: boolean
   fritak_revisjon?: number
+  /** Serien registreringen er en forekomst av. */
+  serie?: string
+  /** Aktiviteten statusen kommer fra. */
+  aktivitet?: string
   /** Bare for roller uten innsyn i kvalifikasjonene: medarbeideren er ikke kvalifisert for statusen dagen (P7b). */
   ukvalifisert?: true
 }
@@ -314,6 +318,9 @@ export function tilstand(g: Grunnlag, oppforinger: readonly Oppforing[]): Planne
       ruleVersion: o.regelversjon,
       ...(o.laast ? { locked: true } : {}),
       ...(o.fritak ? { exempt: true } : {}),
+      // Som klienten (`lesOppforing`): forekomsten av en serie og en aktivitet.
+      ...(o.serie ? { series: o.serie } : {}),
+      ...(o.aktivitet ? { activity: o.aktivitet } : {}),
     })),
     dutyShares: {},
   }

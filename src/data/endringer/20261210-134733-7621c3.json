@@ -1,0 +1,16 @@
+{
+  "id": "20261210-134733-7621c3",
+  "semver": "patch",
+  "opprettet": "2026-12-10T13:47:33Z",
+  "sammendrag": "En periode med egen merknad eller eget klokkeslett på enkelte dager kan flyttes litt frem eller tilbake",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Når en periode som Ferie hadde ulike merknader eller klokkeslett på dagene og ble flyttet så den overlappet den gamle plassen, ble ingenting lagret, og du fikk beskjed om at gjentakelsen var endret av en annen. Nå flyttes perioden med merknadene og klokkeslettene dag for dag."
+  ]
+}

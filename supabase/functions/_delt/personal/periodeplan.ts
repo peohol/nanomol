@@ -568,6 +568,8 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
   const nye: CalendarEntry[] = [];
   /** Forekomstene serien skriver (bare i forhåndsvisningen; serien skriver dem selv). */
   const serienye: CalendarEntry[] = [];
+  /** Forekomstene av serien selv som får nytt innhold når serien skrives. */
+  const serieskrevet = new Set<string>();
   const andre: Periodeandre[] = [];
   const overtakelser: Periodeovertakelse[] = [];
   const fylles: Periodeplan['fylles'] = [];
@@ -659,14 +661,17 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
     }
     datoer.push(d);
     if (cur && cur.statusId === S && (egen || !serielag)) {
-      // Klokkeslett og merknad er det beregnede innholdet: et tomt felt fjerner det gamle.
-      const neste: CalendarEntry = { ...cur, ...draft, time: draft.time, note: draft.note, ...(m.laast !== undefined || cur.locked ? { locked: !!(m.laast ?? cur.locked) } : {}) };
+      // Klokkeslett og merknad er det beregnede innholdet: et tomt felt fjerner det gamle. En forekomst av
+      // serien selv får innholdet fra delene når serien skrives (låsen følger ikke med), så den endres aldri
+      // som celle først: det ville gi serien en ny revisjon før den skrives (#884).
+      const laast = serielag ? cur.locked : (m.laast ?? cur.locked);
+      const neste: CalendarEntry = { ...cur, ...draft, time: draft.time, note: draft.note, locked: laast };
       if (!neste.time) delete neste.time;
       if (!neste.note) delete neste.note;
       if (!neste.locked) delete neste.locked;
       if (!sammeTid(neste.time, cur.time) || (neste.note ?? '') !== (cur.note ?? '') || !!neste.locked !== !!cur.locked) {
-        fjernes.add(cur.id);
-        nye.push(neste);
+        (serielag ? serieskrevet : fjernes).add(cur.id);
+        (serielag ? serienye : nye).push(neste);
       }
       continue;
     }
@@ -684,10 +689,10 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
   }
 
   // Serielaget: forekomstene serien ikke lenger har, fjerner serien selv (forhåndsvisningen viser dem som borte).
-  const serieborte = serielag ? [...t.gamle].filter(([d]) => !t.maal.has(d)).map(([, e]) => e.id) : [];
+  const serieborte = new Set([...(serielag ? [...t.gamle].filter(([d]) => !t.maal.has(d)).map(([, e]) => e.id) : []), ...serieskrevet]);
   // Cellene som endres i kalenderen (før seriene), og kalenderen etter hele endringen.
   const celleneste: PlannerState = { ...state, entries: [...state.entries.filter((e) => !fjernes.has(e.id)), ...nye] };
-  const neste: PlannerState = serielag ? { ...state, entries: [...celleneste.entries.filter((e) => !serieborte.includes(e.id)), ...serienye] } : celleneste;
+  const neste: PlannerState = serielag ? { ...state, entries: [...celleneste.entries.filter((e) => !serieborte.has(e.id)), ...serienye] } : celleneste;
   const berorte = [...new Set([...t.gamle.keys(), ...t.maal.keys()])].sort();
 
   // Rettighetene og modellens faste krav.
