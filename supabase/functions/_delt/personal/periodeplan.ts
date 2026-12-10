@@ -825,7 +825,9 @@ export function beskrivPeriodeendring(state: PlannerState, plan: Pick<Periodepla
     case 'kanter':
       return `${navn} endret til ${spenn}`;
     case 'fjern':
-      return op.fra || op.til ? `${navn} ${datospenn(op.fra ?? op.periode.fra, op.til ?? op.periode.til ?? op.periode.fra, today)} fjernet` : `${navn} fjernet`;
+      // Uten til: fra datoen og ut (avslutt); fra starten er hele perioden.
+      if (op.til) return `${navn} ${datospenn(op.fra ?? op.periode.fra, op.til, today)} fjernet`;
+      return op.fra && op.fra > op.periode.fra ? `${navn} avsluttet f.o.m. ${kortDato(op.fra, today)}` : `${navn} fjernet`;
   }
 }
 
