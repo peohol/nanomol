@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-10T13:30:46.635Z",
+  "oppdatert_kl": "2026-12-10T13:37:17.885Z",
   "malt_kl": "2026-12-10T12:30:35.258Z",
   "teller": 134,
   "stoffer": {
@@ -8829,11 +8829,18 @@
     "tramadol": {
       "stoff": "tramadol",
       "navn": "Tramadol",
-      "status": "reservert",
+      "status": "klar",
       "modus": "de_novo",
       "prioritet": {
-        "poeng": 0,
-        "grunner": []
+        "poeng": 1374.1,
+        "grunner": [
+          "Fortsetter den avbrutte kurateringen tramadol-0134.",
+          "De novo-kuratering i runden som gjelder.",
+          "Aldri kuratert.",
+          "Ingen kuratering å regne alderen fra.",
+          "3 av 13 redaksjonelle seksjoner er tomme.",
+          "1 av 47 elementer har ingen kilde."
+        ]
       },
       "maal": {
         "kl": "2026-12-10T05:49:16.362Z",
@@ -8844,13 +8851,14 @@
         "referanser": 72,
         "elementer_uten_kilde": 1
       },
-      "reservasjon": {
+      "reservasjon": null,
+      "forsok": 0,
+      "tidligst_kl": null,
+      "gjenoppta": {
         "oppgave": "tramadol-0134",
         "okt": "kurateringsko/okt/20261210-110409",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-10T11:04:39.945Z",
-        "fornyet_kl": "2026-12-10T12:30:35.258Z",
-        "frist_kl": "2026-12-10T15:30:35.258Z",
+        "avbrutt_kl": "2026-12-10T13:37:17.885Z",
+        "grunn": "Arbeidet er satt paa pause. Blindfasen fortsetter i samme gren.",
         "fase": null,
         "jobbgren": "kuratorjobb/tramadol-0134",
         "kurateringsgren": "kuratering/tramadol-0134",
@@ -8858,9 +8866,6 @@
         "gren": "7cdb589f-add1-4325-b7ba-1bf7d6787b6e",
         "kunnskapsgrense": null
       },
-      "forsok": 1,
-      "tidligst_kl": null,
-      "gjenoppta": null,
       "pr": null,
       "blokkeringer": [],
       "sist_kuratert": null,
@@ -8868,8 +8873,8 @@
         "oppgave": "tramadol-0134",
         "okt": "kurateringsko/okt/20261210-110409",
         "startet_kl": "2026-12-10T11:04:39.945Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-10T13:37:17.885Z",
+        "utfall": "frigitt"
       },
       "aktiv": true,
       "historikk": [
@@ -8902,6 +8907,13 @@
           "hendelse": "fornyet",
           "oppgave": "tramadol-0134",
           "okt": "kurateringsko/okt/20261210-110409"
+        },
+        {
+          "kl": "2026-12-10T13:37:17.885Z",
+          "hendelse": "frigitt",
+          "oppgave": "tramadol-0134",
+          "okt": "kurateringsko/okt/20261210-110409",
+          "melding": "Arbeidet er satt paa pause. Blindfasen fortsetter i samme gren."
         }
       ],
       "appgren": null
@@ -11378,26 +11390,27 @@
     },
     "kurateringsko/okt/20261210-110409": {
       "ider": [
+        "frigi-2",
         "forny-2",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "",
-        "sha256": "8cc0c57f02e1d41b9d3099571384fad72986d735d916fc05b0a452ddfd9d25bf",
+        "id": "frigi-2",
+        "sha256": "d039cd8d8ca6c4559fe3dc87350db50b7e313ff65f5007c67787b912c3562757",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": null,
-          "foresporsel_sha256": "8cc0c57f02e1d41b9d3099571384fad72986d735d916fc05b0a452ddfd9d25bf",
-          "handling": null,
-          "utfall": "avvist",
-          "melding": "Forespørselen kan ikke brukes: Feltet gren hører ikke til handlingen frigi.",
-          "behandlet_kl": "2026-12-10T13:30:46.635Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48557023314"
+          "foresporsel_id": "frigi-2",
+          "foresporsel_sha256": "d039cd8d8ca6c4559fe3dc87350db50b7e313ff65f5007c67787b912c3562757",
+          "handling": "frigi",
+          "utfall": "ok",
+          "melding": "tramadol er frigitt og står i køen igjen.",
+          "behandlet_kl": "2026-12-10T13:37:17.885Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48558255182"
         }
       },
       "besvart_commit": "9ec5f5817a2309e04024f4c04aea1fd9c20cb01f",
-      "sist_brukt_kl": "2026-12-10T13:30:46.635Z"
+      "sist_brukt_kl": "2026-12-10T13:37:17.885Z"
     }
   }
 }

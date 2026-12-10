@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-10T13:30:46.635Z",
+  "oppdatert_kl": "2026-12-10T13:37:17.885Z",
   "malt_kl": "2026-12-10T12:30:35.258Z",
   "antall": {
-    "klar": 88,
-    "reservert": 1,
+    "klar": 89,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 0,
     "sammenslatt": 0,
@@ -12,17 +12,23 @@
     "utenfor": 1
   },
   "maks_aktive": 3,
-  "aktive": [
-    {
-      "stoff": "tramadol",
-      "oppgave": "tramadol-0134",
-      "okt": "kurateringsko/okt/20261210-110409",
-      "frist_kl": "2026-12-10T15:30:35.258Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
+    {
+      "stoff": "tramadol",
+      "modus": "de_novo",
+      "poeng": 1374.1,
+      "grunner": [
+        "Fortsetter den avbrutte kurateringen tramadol-0134.",
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "3 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 47 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
     {
       "stoff": "brivaracetam",
       "modus": "de_novo",
@@ -129,19 +135,6 @@
     },
     {
       "stoff": "pregabalin",
-      "modus": "de_novo",
-      "poeng": 470,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "13 av 13 redaksjonelle seksjoner er tomme.",
-        "Bare 0 referanser."
-      ],
-      "tidligst_kl": null
-    },
-    {
-      "stoff": "primidon",
       "modus": "de_novo",
       "poeng": 470,
       "grunner": [
