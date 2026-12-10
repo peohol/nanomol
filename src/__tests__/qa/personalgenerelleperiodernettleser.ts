@@ -14,7 +14,9 @@
  *   kontrakten for #860), som ulike klokkeslett.
  * - GP3 konfliktvalgene: «Erstatt eksisterende statuser», «Behold eksisterende
  *   statuser som unntak» og «Avbryt», delvis overlapp med en annen periode,
- *   «Fjern unntak», og angre/gjør om av hele operasjonen i ett steg.
+ *   «Fjern unntak», og angre/gjør om av hele operasjonen i ett steg; en
+ *   periode med ulik merknad per dag flyttes med Fra/Til over sin gamle plass
+ *   (#884).
  * - GP4 vaktovertakelsen (eksempelet A/B/C i #860): «Bekreft overtakelse av 3
  *   vakter» med nettoendringene, «Behold andres vakter som unntak», Avbryt, og
  *   en udekket plass som fylles uten dialog.
@@ -200,6 +202,27 @@ try {
     await innen(10_000, 'hele operasjonen angret', async () => dagene(NAVN.maja, neste, addDays(neste, 4)) === ',opplaering,,hjemmekontor,')
     await admin.keyboard.press('Control+Shift+z')
     await innen(10_000, 'gjort om', async () => dagene(NAVN.maja, neste, addDays(neste, 4)) === 'forskning,forskning,forskning,forskning,forskning')
+  })
+
+  await gpunkt('GP3d en periode med ulik merknad per dag flyttes med Fra/Til i boblen over sin gamle plass (#884)', async () => {
+    const fra = dag(77)
+    await tilVisning(admin, 'u', fra)
+    await nyPeriode(admin, NAVN.henrik, fra, addDays(fra, 3), 'Forskning', 'Prosjektarbeid')
+    await innen(10_000, 'perioden', async () => perioder(NAVN.henrik) !== '')
+    await lukkBoble(admin)
+    sql(`update personal.oppforinger set merknad = 'Undervisning', fra_min = 480, til_min = 720 where medarbeider_id = '${id(NAVN.henrik)}' and dato = '${addDays(fra, 2)}'`)
+    await tilKalenderen(admin, `#/kalender/dag/${fra}`)
+    await admin.keyboard.press('u')
+    await vent(400)
+    await apneBoble(admin, NAVN.henrik, fra)
+    await periodegruppe(admin).getByLabel('Fra', { exact: true }).fill(addDays(fra, 1))
+    await periodegruppe(admin).getByLabel('Til og med').fill(addDays(fra, 4))
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await innen(10_000, 'flyttet', async () => dagene(NAVN.henrik, fra, addDays(fra, 4)) === ',forskning,forskning,forskning,forskning')
+    const merknad = lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.henrik)}' and dato = '${addDays(fra, 3)}'`)
+    krev(merknad === 'Undervisning', `merknaden fulgte ikke dagen: «${merknad}»`)
+    krev((await admin.locator('.kmelding').allInnerTexts()).every((t: string) => !/endret av en annen/i.test(t)), 'revisjonskonflikt')
+    await lukkBoble(admin)
   })
 
   await gpunkt('GP3b delvis overlapp med en annen periode berører bare overlappen', async () => {

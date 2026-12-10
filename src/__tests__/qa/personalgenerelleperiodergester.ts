@@ -14,6 +14,8 @@
  *   statusvalget med datoene; Esc endrer ingenting; et vanlig klikk åpner
  *   boblen for dagen.
  * - GP5d autorulling ved kanten av rutenettet.
+ * - GP5e en periode med ulik merknad og klokkeslett per dag flyttes over sin
+ *   gamle plass, uten revisjonskonflikt, og opplysningene følger dagene (#884).
  *
  * Krokene (C): `data-periodegester` på radene der gestene virker,
  * `data-periodehandtak="start|slutt"`, `data-periodeloft`,
@@ -22,6 +24,7 @@
  * `[role="status"][data-periodedatoer]` med Fra/Til underveis.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgenerelleperiodergester.ts
  */
+import { addDays } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
@@ -194,6 +197,24 @@ try {
     await innen(5_000, 'boblen for dagen', () => boble(admin).isVisible())
     await lukkBoble(admin)
     return underveis
+  })
+
+  await gpunkt('GP5e en periode med ulik merknad per dag flyttes over sin gamle plass (#884)', async () => {
+    const fra = dag(42)
+    await tilVisning(admin, 'u', fra)
+    await nyPeriode(admin, NAVN.tobias, fra, addDays(fra, 3), 'Forskning', 'Prosjektarbeid')
+    await innen(10_000, 'perioden', async () => perioder(NAVN.tobias) !== '')
+    await lukkBoble(admin)
+    sql(`update personal.oppforinger set merknad = 'Undervisning', fra_min = 480, til_min = 720 where medarbeider_id = '${id(NAVN.tobias)}' and dato = '${addDays(fra, 2)}'`)
+    await tilVisning(admin, 'å', fra)
+    // Grip den første dagen og flytt to dager frem: den nye plassen overlapper den gamle.
+    await dra(admin, await midten(admin, NAVN.tobias, fra), await midten(admin, NAVN.tobias, addDays(fra, 2)))
+    await admin.mouse.up()
+    await innen(10_000, 'flyttet', async () => dagene(NAVN.tobias, fra, addDays(fra, 5)) === ',,forskning,forskning,forskning,forskning')
+    const merknad = lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.tobias)}' and dato = '${addDays(fra, 4)}'`)
+    krev(merknad === 'Undervisning', `merknaden fulgte ikke dagen: «${merknad}»`)
+    krev((await admin.locator('.kmelding').allInnerTexts()).every((t: string) => !/endret av en annen/i.test(t)), 'revisjonskonflikt')
+    return perioder(NAVN.tobias)
   })
 
   await gpunkt('GP5d autorulling ved høyre kant', async () => {
