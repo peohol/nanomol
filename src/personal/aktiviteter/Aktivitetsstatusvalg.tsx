@@ -10,6 +10,7 @@
  *   eller alle forekomstene i en serie) mens aktiviteten står.
  */
 import { useId, useState } from 'react'
+import { isListedStatus } from '@delt/personal/catalog'
 import { medTillegg, type Aktivitetsforekomst, type Malgruppe } from '@delt/personal/aktiviteter'
 import { kanGjentas } from '@delt/personal/statusserier'
 import type { IsoDate, RuleSet, StatusDefinition } from '@delt/personal/types'
@@ -27,8 +28,12 @@ export function gjeldendeRegler(grunnlag: Personalgrunnlag): RuleSet | null {
   return alle.filter((r) => typeof r?.version === 'number').sort((a, b) => a.version - b.version).at(-1) ?? null
 }
 
-/** Statusene en aktivitet kan gi: aktive, uten bemanning, som kan gjentas. */
-export const statuserSomKanGis = (regler: RuleSet | null): StatusDefinition[] => (regler ? regler.statuses.filter((s) => kanGjentas(regler, s.id)) : [])
+/**
+ * Statusene en aktivitet kan gi: aktive, uten bemanning, som kan gjentas.
+ * Svarene på vaktvalget står ikke for seg (#878): en aktivitet gir Møte med
+ * svaret «Nei», som andre statuser.
+ */
+export const statuserSomKanGis = (regler: RuleSet | null): StatusDefinition[] => (regler ? regler.statuses.filter((s) => isListedStatus(s) && kanGjentas(regler, s.id)) : [])
 
 export interface MalgruppetilleggProps {
   malgruppe: Malgruppe

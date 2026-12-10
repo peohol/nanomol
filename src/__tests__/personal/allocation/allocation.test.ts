@@ -277,6 +277,10 @@ describe('tilstedeværelse og tilgjengelighet (produktregelen, uavhengig av gren
     [S.teaching]: [false, false],
     [S.timeOff]: [false, false],
     [S.wishOff]: [false, false],
+    // Møte (#878, personal.md §6.3): ledig for vakt 1 bare med svaret «Ja».
+    [S.meeting]: [true, false],
+    [S.meetingDuty2]: [true, false],
+    [S.meetingDuty]: [true, true],
   };
   const DAY = '2027-01-06';
 
@@ -339,6 +343,10 @@ describe('vaktfritak per status (Peders tabell 26.11.2026)', () => {
     [S.teaching]: [false, false],
     [S.timeOff]: [false, false],
     [S.wishOff]: [false, false],
+    // Møte gir aldri vaktfritak, uansett svar på vaktvalget (#878).
+    [S.meeting]: [false, false],
+    [S.meetingDuty2]: [false, false],
+    [S.meetingDuty]: [true, false],
   };
   // To likt stilte medarbeidere deler 10 førstevakter på 10 arbeidsdager; a har statusen 4 av dagene.
   const TEN = workdays('2027-01-04', '2027-01-15');

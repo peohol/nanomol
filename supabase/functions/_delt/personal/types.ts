@@ -93,6 +93,21 @@ export interface StatusDefinition {
    * gjentas (`kanGjentas`), aldri vakter. Utelatt: en periode må ha en slutt.
    */
   indefinite?: boolean;
+  /**
+   * Vaktvalget (#878, docs/personal.md §6.3): vaktene (bemannede statuser) den
+   * automatiske fordelingen kan legge over statusen. En medarbeider med
+   * statusen er ledig for disse vaktene; får hen en av dem, erstatter vakten
+   * statusen og får den i merknaden («Møte 12:00–14:00»). En status med feltet
+   * spør «Kan du ha vakt denne dagen?», og hvert svar er en egen status i
+   * katalogen: hovedstatusen og variantene (`variantOf`). Tom liste: «Nei».
+   * Utelatt: statusen gjør medarbeideren opptatt, som alle andre.
+   */
+  acceptsDuties?: string[];
+  /**
+   * Et annet svar på vaktvalget for statusen med denne ID-en: varianten ser ut
+   * som den, vises og velges som den, og skiller seg bare i `acceptsDuties`.
+   */
+  variantOf?: string;
 }
 
 export type DutyExemption = 'always' | 'administrative';

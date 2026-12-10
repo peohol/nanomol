@@ -14,9 +14,11 @@
  * (`Boble`). Oppførselen står i `redigering.ts`.
  */
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { DUTY_QUESTION, dutyChoices, type DutyChoice } from '@delt/personal/catalog'
 import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
+import { Trinnbryter } from '../../components/Trinnbryter'
 import { useAktivitetsstatuser, type Aktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
 import { usePeriodeboble } from '../gjentakelse/Fravaersperiode'
 import { Statusgjentakelse } from '../gjentakelse/Statusgjentakelse'
@@ -121,6 +123,7 @@ function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg:
 // --- Redigeringen -----------------------------------------------------------------------------------
 
 function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; dag: IsoDate; onLukk: () => void; onAapneDag?: () => void }) {
+  const { state, today } = useKalender()
   const r = useStatusredigering(personId, dag)
   const periode = usePeriodeboble(personId, dag, r, onLukk)
   const flytting = useFlytting()
@@ -199,6 +202,17 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
       {gjentakelser && r.kanRedigere && r.entry && !(periode.info && !periode.info.unntak) && periode.modus !== 'periode' ? <Statusgjentakelse entry={r.entry} /> : null}
       {/* Merknaden og klokkeslettet står øverst, rett under verktøylinjen, så merknaden er synlig når den åpnes. */}
       {r.kanRedigere && r.entry ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} merknad={merknadApen} fokus={aapnetNaa} /> : null}
+      {/* «Kan du ha vakt denne dagen?» ved en status med vaktvalg (Møte, #878). */}
+      {r.kanRedigere && r.entry && r.vaktvalg ? (
+        <Vaktvalg
+          valg={r.vaktvalg}
+          verdi={r.entry.statusId}
+          onVelg={(id) => {
+            const def = rulesForDate(state, dag, today).statuses.find((x) => x.id === id)
+            if (def && !periode.velg(def)) r.velg(def, { svar: true })
+          }}
+        />
+      ) : null}
       {r.melding ? (
         <p className="statusboble__melding" role="alert">
           {r.melding}
@@ -222,6 +236,23 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
           {r.sperre && !r.bareLese ? <p className="statusboble__sperre">{r.sperre}</p> : null}
         </>
       )}
+    </div>
+  )
+}
+
+/**
+ * «Kan du ha vakt denne dagen?» (#878, personal.md §6.3): svarene som en
+ * trinnbryter, fra «Ja» til «Nei». Hvert svar er en egen status i katalogen,
+ * så et nytt svar lagres som et statusbytte og kan angres.
+ */
+function Vaktvalg({ valg, verdi, onVelg }: { valg: DutyChoice[]; verdi: string; onVelg: (statusId: string) => void }) {
+  const id = useId()
+  return (
+    <div className="statusboble__vaktvalg">
+      <p id={id} className="statusboble__vaktsporsmal">
+        {DUTY_QUESTION}
+      </p>
+      <Trinnbryter etikett={DUTY_QUESTION} beskrivelse={id} valg={valg.map((v) => ({ verdi: v.statusId, merke: v.label }))} verdi={verdi} onVelg={onVelg} />
     </div>
   )
 }
@@ -324,9 +355,12 @@ export function Statusvalgliste({
 
 function Lesevisning({ entry }: { entry?: CalendarEntry }) {
   const { state, today } = useKalender()
-  const def = entry ? statusdef(state, rulesForDate(state, entry.date, today), entry.statusId) : undefined
+  const rules = entry ? rulesForDate(state, entry.date, today) : undefined
+  const def = entry && rules ? statusdef(state, rules, entry.statusId) : undefined
   if (!entry || !def) return <p className="dempet">Ingen status.</p>
-  const detaljer = detaljtekst(entry)
+  // Svaret på vaktvalget står med merknaden og klokkeslettet (#878).
+  const svar = dutyChoices(rules!, entry.statusId)?.find((c) => c.statusId === entry.statusId)?.label
+  const detaljer = [svar ? `Kan ha vakt: ${svar}` : null, detaljtekst(entry)].filter(Boolean).join(' · ') || undefined
   return (
     <div className={`statusboble__lesing ${toneKlasse(def)}`}>
       <StatusIkon def={def} />

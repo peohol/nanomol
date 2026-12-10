@@ -1,7 +1,8 @@
-import { workCalendarOf } from './catalog.ts';
+import { acceptsDuty, workCalendarOf } from './catalog.ts';
+import { MERKNADSKILLE } from './perioder.ts';
 import { addDays, formatRange, holidayName, isValidRange, todayIn, weekdayIndex } from './dates.ts';
 import { DAY_KIND_LABELS, dayKind } from './people.ts';
-import { checkNote } from './privacy.ts';
+import { checkNote, NOTE_MAX_LENGTH } from './privacy.ts';
 import type { CalendarEntry, IsoDate, Person, PlannerState, RuleSet, StatusDefinition, TimeRange } from './types.ts';
 
 /**
@@ -403,18 +404,43 @@ export function presenceOf(state: PlannerState, personId: string, date: IsoDate,
 /**
  * Kan personen tildeles en ny vakt (eller annen status) uten å erstatte noe?
  * Bare en medarbeider uten status er ledig: alle statuser, også de som regnes
- * som til stede, gjør personen opptatt. Ledigheten kan ikke konfigureres
- * (docs/personal.md §7.2). Gir bruddene, tom liste = ledig.
+ * som til stede, gjør personen opptatt (docs/personal.md §7.2). Unntaket er
+ * vaktvalget (#878, §6.3): en status som godtar vakten (`acceptsDuties`, som
+ * Møte med svaret «Ja»), gjør ikke personen opptatt for den. Gir bruddene,
+ * tom liste = ledig.
  */
 export function freeForNew(state: PlannerState, draft: EntryDraft, today: IsoDate = todayIn(state.unit.timeZone)): Violation[] {
   const plan = planSet(state, draft, today);
   const v = [...plan.violations];
-  if (plan.replaces) {
+  if (plan.replaces && !acceptsDuty(statusIndex(rulesForDate(state, draft.date, today)).get(plan.replaces.statusId), draft.statusId)) {
     const def = statusIndex(rulesForDate(state, draft.date, today)).get(plan.replaces.statusId);
     v.push({ code: 'occupied', message: `Har ${def?.name.toLowerCase() ?? 'en annen status'} samme dag.`, entryId: plan.replaces.id });
   }
   if (plan.takesOver) v.push({ code: 'dutyTaken', message: `${statusIndex(rulesForDate(state, draft.date, today)).get(draft.statusId)?.name ?? 'Vakten'} er alt tildelt samme dag.`, entryId: plan.takesOver.id });
   return v;
+}
+
+/**
+ * Erstatter vakten `dutyId` registreringen med merknaden om den (#878)? Ja
+ * når registreringens status har vaktvalg (som Møte, uansett svar) og
+ * `dutyId` har bemanningsbehov. Svaret avgjør bare hva den automatiske
+ * fordelingen kan gjøre (`freeForNew`); planleggerne kan sette vakten selv.
+ */
+export function displacedByDuty(state: PlannerState, entry: CalendarEntry, dutyId: string, today: IsoDate = todayIn(state.unit.timeZone)): boolean {
+  const rules = rulesForDate(state, entry.date, today);
+  return !!statusIndex(rules).get(entry.statusId)?.acceptsDuties && rules.staffing.some((r) => r.statusId === dutyId);
+}
+
+/**
+ * Merknaden en vakt får når den erstatter en status med vaktvalg (#878):
+ * statusens navn og klokkeslett («Møte 12:00–14:00»), og statusens egen
+ * merknad etter skillet, kortet ned til lengdegrensen.
+ */
+export function displacedNote(state: PlannerState, entry: CalendarEntry, today: IsoDate = todayIn(state.unit.timeZone)): string {
+  const name = statusIndex(rulesForDate(state, entry.date, today)).get(entry.statusId)?.name ?? 'Status';
+  const time = timeText(entry);
+  const note = [time ? `${name} ${time}` : name, entry.note].filter(Boolean).join(MERKNADSKILLE);
+  return note.length > NOTE_MAX_LENGTH ? `${note.slice(0, NOTE_MAX_LENGTH - 1).trimEnd()}…` : note;
 }
 
 /**

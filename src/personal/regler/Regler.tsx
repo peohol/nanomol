@@ -1,4 +1,4 @@
-import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, workCalendarOf } from '@delt/personal/catalog'
+import { ALLOCATION_FIELD_LIMITS, allocationSettings, isAllocationLimitedField, isListedStatus, workCalendarOf } from '@delt/personal/catalog'
 import { staffingMax } from '@delt/personal/commands'
 import { can } from '@delt/personal/permissions'
 import { statusIndex } from '@delt/personal/rules'
@@ -263,7 +263,8 @@ function Statuskatalog({ regler }: { regler: RuleSet }) {
             </tr>
           </thead>
           <tbody>
-            {regler.statuses.map((s) => (
+            {/* Svarene på vaktvalget (Møte, #878) står ikke for seg. */}
+            {regler.statuses.filter(isListedStatus).map((s) => (
               <tr key={s.id}>
                 <th scope="row">
                   <Statusnavn def={s} />

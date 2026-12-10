@@ -1,0 +1,20 @@
+{
+  "id": "20261210-124817-20a0a4",
+  "semver": "minor",
+  "opprettet": "2026-12-10T12:48:17Z",
+  "sammendrag": "Ny status Møte, der du svarer på om du kan ha vakt den dagen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender",
+    "forside"
+  ],
+  "punkter": [
+    "Møte står under Til stede, med kaffekoppen som ikon.",
+    "Velger du Møte, får du spørsmålet «Kan du ha vakt denne dagen?» med svarene Ja, Bare vakt 2 og Nei. Nei er valgt til du svarer noe annet.",
+    "Den automatiske vaktfordelingen følger svaret: Ja godtar både vakt 1 og vakt 2, Bare vakt 2 bare vakt 2, og Nei ingen av dem.",
+    "Får du likevel vakt den dagen, erstatter vakten møtet, og møtet står i merknaden på vakten, for eksempel «Møte 12:00–14:00»."
+  ]
+}

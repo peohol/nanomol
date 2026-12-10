@@ -74,6 +74,14 @@ export const KALENDERIKONER = {
     P('M6.5 11.5v4c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4', 'f2', 'system'),
     P('M21.5 9.5v5', 'l', 'i-ink'),
   ]),
+  // Møte (#878): kaffekoppen fra registeret (`kaffe`), i statusens tone og uten animasjon.
+  mote: I([
+    P('M4.5 10h12v4.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z', 'f1', 'system'),
+    P('M16.5 11.5h1.3a2.6 2.6 0 0 1 0 5.2h-1.9', 'l', 'i-ink'),
+    P('M4.5 10h12', 'l', 'i-ink'),
+    P('M3 21.2h15', 'l', 'i-ink'),
+    P('M8.3 7.6c-1-1-1-2 0-3s1-2 0-3M12.7 7.6c-1-1-1-2 0-3s1-2 0-3', 'l', 'i-line'),
+  ]),
   avspasering: I([C(12, 12, 8.5, 'f1', 'system'), P('M12 7.5V12l3 2', 'l', 'i-ink'), P('M5.5 4.5 3.5 7.5h3.5', 'l', 'i-ink')]),
   fri: I([
     C(12, 12, 4.4, 'f2', 'system'),
@@ -169,4 +177,5 @@ export const STATUSTEGNING: Readonly<Record<string, Kalenderikon>> = {
   cap: 'undervisning',
   clock: 'avspasering',
   question: 'onske',
+  kaffe: 'mote',
 }

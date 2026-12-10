@@ -187,6 +187,20 @@ helgefilteret).
     virkning og ingenting kan lagres; avviser databasen tilgangen (`42501`,
     `P0002`), hentes siden på nytt.
 
+- **Vaktvalget** (#878, personal.md §6.3, migrasjonen
+  `20261210130000_personal_mote_vaktvalg.sql`): en status kan ha
+  `acceptsDuties` (vaktene den automatiske fordelingen kan legge over den;
+  tom liste er svaret «Nei») og `variantOf` (et annet svar på vaktvalget til
+  statusen med den ID-en). Hvert svar er en egen status, så kalenderen,
+  kladden, gjentakelsene, periodene og endringsloggen er uendret, uten nye
+  kolonner. Valideringen krever at vaktene finnes, at en status som bemannes
+  eller gir vaktfritak, ikke godtar vakter, at en variant ser ut som
+  statusen den er en variant av (navn, gruppe, ikon, tone og egenskapene),
+  og at ingen to svar godtar de samme vaktene; navnet til en variant teller
+  ikke som et nytt navn. Migrasjonen gir hvert fagmiljø der Vakt 1 og Vakt 2
+  bemannes, en ny versjon fra i dag med Møte og de to variantene sist i
+  katalogen, som `DEFAULT_STATUSES`, og endrer ingen registrering.
+
 `public.personal_lagre_oppsett(fagmiljø, {enhet, regler}, forventet_versjon)`
 krever `editRules`. Har noen lagret imens, avvises den med `PT409`. En status
 som er i bruk, kan ikke fjernes (gjøres inaktiv i stedet), som
