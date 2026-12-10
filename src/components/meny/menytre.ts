@@ -48,6 +48,8 @@ export interface Menypunkt {
   tillegg?: { etikett: string; ikon: Ikonnavn; handling: () => void }
   /** `false` skjuler valget. Standard er synlig. */
   vis?: boolean
+  /** Henter i forkant det valget åpner, når pekeren eller fokuset kommer til det. */
+  forhent?: () => void
 }
 
 /** Et avsnitt i et nivå, med en mellomoverskrift eller uten. */
@@ -55,6 +57,11 @@ export interface Menyavsnitt {
   id: string
   overskrift?: string
   punkter: readonly Menypunkt[]
+  /**
+   * Avsnittet står helt nederst i nivået, mindre og dempet: for det som skal
+   * kunne finnes uten å ta oppmerksomhet, som endringsloggen.
+   */
+  nederst?: boolean
 }
 
 /** Et søkefelt øverst i nivået. Med et søk står treffene i stedet for avsnittene. */

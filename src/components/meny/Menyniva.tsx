@@ -77,7 +77,7 @@ export function Menyniva({ niva, sporring, onSok, onInn, onLenke }: MenynivaProp
 function Avsnitt({ avsnitt: a, onInn, onLenke }: { avsnitt: Menyavsnitt } & Pick<MenynivaProps, 'onInn' | 'onLenke'>) {
   const overskrift = useId()
   return (
-    <div className="menyavsnitt">
+    <div className="menyavsnitt" data-nederst={a.nederst ? '' : undefined}>
       {a.overskrift && (
         <h3 className="menyavsnitt__overskrift" id={overskrift}>
           {a.overskrift}
@@ -111,6 +111,8 @@ function Menyvalg({ punkt: p, onInn, onLenke }: { punkt: Menypunkt } & Pick<Meny
     'data-gjeldende': !p.gjeldende && gjeldendeUnder(p) ? 'under' : undefined,
     // Valg uten ikon, som stoffene i en kategori, står tettere.
     'data-ikon': p.ikon ? '' : undefined,
+    onPointerEnter: p.forhent,
+    onFocus: p.forhent,
   }
   const innhold = (
     <>

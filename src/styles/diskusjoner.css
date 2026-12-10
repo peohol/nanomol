@@ -37,11 +37,11 @@
     clamp(var(--diskusjonspanel-minst), var(--diskusjonsbredde, 0px), var(--diskusjonspanel-mest)),
     100vw - 2 * var(--rom-side)
   );
-  /* Avstanden fra kanten av vinduet, og plassen versjonspilla trenger under
-     (og dokken, når den står nederst). */
+  /* Avstanden fra kanten av vinduet, og plassen dokken trenger under når
+     den står nederst. */
   --diskusjonskant: var(--rom-5);
   --diskusjonsdokk: 0px;
-  --diskusjonsbunn: calc(var(--rom-5) * 2 + 1.875rem + var(--diskusjonsdokk));
+  --diskusjonsbunn: calc(var(--rom-5) + var(--diskusjonsdokk));
   /* Lesebredden for innholdet når menyen står som helside. */
   --diskusjonshelside: 60rem;
 }
