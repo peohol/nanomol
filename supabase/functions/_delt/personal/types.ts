@@ -86,17 +86,16 @@ export interface StatusDefinition {
    */
   dutyExemption?: DutyExemption;
   /**
-   * Kan registreres som en periode (#843, #849, docs/personal-aktiviteter.md
-   * §14): `fixed` med en til-dato, `open` også uten («Ubestemt tid»).
-   * Utelatt: bare enkeltdager og vanlige gjentakelser. Bare for statuser som
-   * kan gjentas (fravær, og f.eks. Opplæring og Forskning).
+   * Kan gjelde på ubestemt tid («Ubestemt tid», #860 A): en periode av
+   * statusen kan stå uten til-dato. Alle aktive statuser kan registreres som
+   * endelige perioder (docs/personal-aktiviteter.md §14); dette er bare
+   * valget om en periode kan være uten slutt, og bare for statuser som kan
+   * gjentas (`kanGjentas`), aldri vakter. Utelatt: en periode må ha en slutt.
    */
-  period?: AbsencePeriod;
+  indefinite?: boolean;
 }
 
 export type DutyExemption = 'always' | 'administrative';
-
-export type AbsencePeriod = 'fixed' | 'open';
 
 export interface RuleSet {
   /**
