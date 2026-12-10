@@ -22,7 +22,7 @@ import type { Periodeandre, Periodeovertakelse, Periodeplan, Periodevalg } from 
 import { datoliste } from '@delt/personal/perioder'
 import { cellKey, entryIndex, rulesForDate, statusIndex } from '@delt/personal/rules'
 import type { IsoDate, StatusDefinition, TimeRange } from '@delt/personal/types'
-import { Modallag } from '../../components/Modallag'
+import { MODALLAGTITTEL, Modallag } from '../../components/Modallag'
 import { KIkon, Knapp, StatusIkon, type Kikonnavn } from '../kalender/deler'
 import { useKalender } from '../kalender/Kalenderdata'
 import { liste, udekketListe } from '../kalender/meldingstekst'
@@ -82,10 +82,12 @@ export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opp
       vedLukking={() => !opptatt}
       ark
       {...(onTilbake && !opptatt ? { tilbake: { etikett: 'Tilbake', onTilbake } } : {})}
-      autofokus="[data-autofocus]"
+      // Tittelen for hvert trinn: et trygt sted, aldri «Bekreft overtakelse …» (B1), og den leses opp.
+      autofokus={MODALLAGTITTEL}
+      trinn={steg}
       fot={
         <div className="periodekonsekvens__fot">
-          <Knapp variant="subtle" disabled={opptatt} onClick={lukk} data-autofocus={steg === 'sperret' ? '' : undefined}>
+          <Knapp variant="subtle" disabled={opptatt} onClick={lukk}>
             {steg === 'sperret' ? 'Lukk' : 'Avbryt'}
           </Knapp>
         </div>
@@ -382,7 +384,8 @@ function Overtakelse({
         signal
         valg={[
           {
-            tekst: `Bekreft overtakelse av ${n === 1 ? '1 vakt' : `${n} vakter`}`,
+            // Antallet og oppgaven («… av 3 Vakt 1»); flere oppgaver samlet er vakter.
+            tekst: `Bekreft overtakelse av ${n} ${typer.length === 1 ? typer[0] : n === 1 ? 'vakt' : 'vakter'}`,
             under: setning(liste(mister)),
             velg: () => onVelg({ overtakelse: 'bekreft' }),
             signal: true,
@@ -559,9 +562,9 @@ function Valgene({ valg, opptatt, signal }: { valg: { tekst: string; under: stri
   }
   return (
     <div className="periodekonsekvens__valg" role="group" aria-label="Valg" ref={ref} onKeyDown={piler} data-signal={signal ? '' : undefined}>
-      {valg.map((v, i) => (
+      {valg.map((v) => (
         <Fragment key={v.tekst}>
-          <button type="button" className="periodevalg__valg" data-signal={v.signal ? '' : undefined} data-autofocus={i === 0 ? '' : undefined} disabled={opptatt} onClick={v.velg}>
+          <button type="button" className="periodevalg__valg" data-signal={v.signal ? '' : undefined} disabled={opptatt} onClick={v.velg}>
             <strong>{v.tekst}</strong>
             <span>{v.under}</span>
           </button>

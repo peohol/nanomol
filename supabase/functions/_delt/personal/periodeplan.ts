@@ -71,8 +71,15 @@ export type Periodeoperasjon =
    * Nye start- og sluttdatoer. I en periode som gjentas gjelder endringen fra
    * blokken som er åpnet (eller i dag); `gjentas` endrer takten og slutten
    * derfra, og `null` slutter å gjenta (blokken står som en vanlig periode).
+   * Uten `til`: perioden varer inntil videre (en serie som ikke gjentas, med
+   * en status som kan ha ubestemt tid).
    */
-  | { art: 'kanter'; periode: Periodereferanse; fra: IsoDate; til: IsoDate; gjentas?: Periodegjentakelse | null }
+  | { art: 'kanter'; periode: Periodereferanse; fra: IsoDate; til?: IsoDate; gjentas?: Periodegjentakelse | null }
+  /**
+   * Fjerner dagene `fra`–`til`. Uten `til`: perioden slutter dagen før `fra`;
+   * i en blokk av en periode som gjentas slutter da gjentakelsen, med alle
+   * senere blokker, mens `til` fjerner bare blokken.
+   */
   | { art: 'fjern'; periode: Periodereferanse; fra?: IsoDate; til?: IsoDate };
 
 /** Brukerens valg i konsekvensdialogen. Uten et valg som trengs, lagres ingenting. */
@@ -411,10 +418,13 @@ function tolk(g: Periodegrunnlag, op: Periodeoperasjon): Tolkning {
     return t({ gamle, maal, resultat: igjen.length ? { fra: igjen[0]!, til: igjen[igjen.length - 1]! } : { fra, til: addDays(fra, -1) }, vindu: { fra: p.fra, til } });
   }
   if (op.art === 'kanter') {
-    const flere = op.til > op.fra;
-    const dager = eachDay(op.fra, op.til).filter((d) => gamle.has(d) || !flere || kanStaa(state, medarbeider, status, d, today));
+    // Ubestemt tid gjelder bare en periode som er en serie (kontrakten §2.1).
+    if (!op.til) sperret.push({ grunn: PERIODEMELDING.ubestemt, hva: 'Velg en til-dato.' });
+    const opTil = op.til ?? op.fra;
+    const flere = opTil > op.fra;
+    const dager = eachDay(op.fra, opTil).filter((d) => gamle.has(d) || !flere || kanStaa(state, medarbeider, status, d, today));
     const maal = new Map(dager.map((d) => [d, gamle.has(d) ? { ...innhold(d), ...(gamle.get(d)!.locked ? { laast: true } : {}) } : vanlig] as const));
-    return t({ gamle, maal, resultat: { fra: op.fra, til: op.til }, vindu: { fra: minst(op.fra, p.fra), til: storst(op.til, til) } });
+    return t({ gamle, maal, resultat: { fra: op.fra, til: opTil }, vindu: { fra: minst(op.fra, p.fra), til: storst(opTil, til) } });
   }
   // Flytt: hele perioden, med innholdet dag for dag.
   const kart = flyttedager(state, [...gamle.keys()], p.fra, op.nyFra, op.dagspenn, today);
@@ -435,7 +445,9 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'set
   const periode = somPeriode(s, rules, p.blokk ?? p.fra) ?? { status: p.status, fra: p.fra, ...(p.til ? { til: p.til } : {}) };
   const blokk = periode.gjentas ? blokkenPaa(periode, p.blokk ?? p.fra) : undefined;
   const h = horisont(today);
-  const gammelSlutt = (blokk ? blokk.til : periode.til) ?? h;
+  // Fjern uten til i en periode som gjentas: gjentakelsen slutter fra datoen, med alle senere blokker.
+  const avsluttGjentakelse = op.art === 'fjern' && !!blokk && !op.til;
+  const gammelSlutt = (avsluttGjentakelse ? periode.gjentas?.til : blokk ? blokk.til : periode.til) ?? h;
   const gammelFra = blokk ? blokk.fra : periode.fra;
   const gamle = new Map<IsoDate, CalendarEntry>();
   for (const e of state.entries) if (e.series === s.id && e.date >= storst(gammelFra, today) && e.date <= minst(gammelSlutt, h)) gamle.set(e.date, e);
@@ -452,7 +464,7 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'set
   if (op.art === 'fjern') {
     const fra = storst(op.fra ?? gammelFra, today);
     const til = op.til;
-    if (blokk || (til && til < gammelSlutt)) {
+    if ((blokk && !avsluttGjentakelse) || (til && til < gammelSlutt)) {
       // Bare dagene i tidsrommet (blokken) blir unntak; resten står.
       const slutt = til ?? gammelSlutt;
       const dager = forekomsterI(s.deler, fra, minst(slutt, h)).filter((d) => iPerioden(s, d));
@@ -470,6 +482,9 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'set
   const nyFra = op.art === 'flytt' ? op.nyFra : op.fra;
   if ((op.art === 'flytt' && begynt) || (op.art === 'kanter' && begynt && op.fra !== gammelFra)) sperret.push(PERIODESPERRE.begynt);
   if (nyFra < today && !begynt) sperret.push({ grunn: PERIODEMELDING.start, hva: 'Velg en dato fra i dag.' });
+  // Uten til: perioden varer inntil videre (bare en periode som ikke gjentas, med en status som kan ha ubestemt tid).
+  const apen = op.art === 'kanter' && !op.til;
+  if (apen && (blokk || !ubestemtTid(rules, p.status))) sperret.push({ grunn: PERIODEMELDING.ubestemt, hva: 'Velg en til-dato.' });
   const kilde = eachDay(gammelFra, minst(gammelSlutt, h)).filter((d) => iPerioden(s, d));
   const vanlig = felles(kilde.filter((d) => d >= today).map(innholdPaa));
 
@@ -481,33 +496,35 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'set
     nyTil = op.dagspenn ? vistDag(state, op.nyFra, op.dagspenn, today) : addDays(op.nyFra, diffDays(gammelFra, gammelSlutt));
     for (const [ny, gammel] of kart) innhold.set(ny, innholdPaa(gammel));
   } else {
-    nyTil = op.til;
-    for (const d of kilde) if (d >= op.fra && d <= op.til) innhold.set(d, innholdPaa(d));
+    nyTil = op.til ?? h;
+    for (const d of kilde) if (d >= op.fra && d <= nyTil) innhold.set(d, innholdPaa(d));
   }
   const nyeDeler = delerFraDager(p.status, nyFra, nyTil, (d) => innhold.get(d) ?? vanlig);
+  if (apen) delete nyeDeler[nyeDeler.length - 1]!.til;
+  const resultat = { fra: nyFra, ...(apen ? {} : { til: nyTil }) };
 
   if (blokk && op.art === 'kanter') {
     // En periode som gjentas, endres fra blokken som er åpnet: delene før står, og den nye blokken, takten og slutten gjelder derfra (#849).
     const gjentas = op.gjentas === undefined ? periode.gjentas : (op.gjentas ?? undefined);
-    const ny: Fravaersperiode = { ...seriensInnhold({ status: p.status, ...vanlig }), fra: op.fra, til: op.til, ...(gjentas ? { gjentas } : {}) };
+    const ny: Fravaersperiode = { ...seriensInnhold({ status: p.status, ...vanlig }), fra: op.fra, til: nyTil, ...(gjentas ? { gjentas } : {}) };
     const deler = endrePeriodeFra(s.deler, fraIDag(minst(blokk.fra, op.fra), today), ny);
-    const slutt = gjentas ? (gjentas.til ?? h) : op.til;
+    const slutt = gjentas ? (gjentas.til ?? h) : nyTil;
     const unntak = unntakUtenfor(deler);
     const maal = utenUnntak(forekomsterI(deler, storst(op.fra, today), minst(slutt, h)), unntak, (d) => innhold.get(d) ?? vanlig);
-    return { ...base, maal, resultat: { fra: op.fra, til: op.til }, serieplan: { ny: false, deler, unntak }, vindu: { fra: storst(minst(op.fra, blokk.fra), today), til: minst(storst(slutt, blokk.til ?? blokk.fra), h) } };
+    return { ...base, maal, resultat: { fra: op.fra, til: nyTil }, serieplan: { ny: false, deler, unntak }, vindu: { fra: storst(minst(op.fra, blokk.fra), today), til: minst(storst(slutt, blokk.til ?? blokk.fra), h) } };
   }
   if (blokk) {
     // En blokk i en periode som gjentas: blokkens dager fra i dag blir unntak, og den flyttede eller endrede blokken blir en egen periode.
     const gamleDager = forekomsterI(s.deler, storst(blokk.fra, today), minst(blokk.til ?? blokk.fra, h)).filter((d) => iPerioden(s, d));
     const unntak = [...unntakUtenfor(s.deler).filter((u) => !gamleDager.includes(u.dato)), ...gamleDager.map((dato) => ({ dato, art: 'slettet' as const }))];
     const maal = new Map(forekomsterI(nyeDeler, storst(nyFra, today), minst(nyTil, h)).map((d) => [d, innhold.get(d) ?? vanlig] as const));
-    return { ...base, maal, resultat: { fra: nyFra, til: nyTil }, serieplan: { ny: false, deler: s.deler, unntak, flyttBlokk: { deler: nyeDeler } }, vindu: { fra: minst(nyFra, blokk.fra), til: storst(nyTil, blokk.til ?? blokk.fra) } };
+    return { ...base, maal, resultat, serieplan: { ny: false, deler: s.deler, unntak, flyttBlokk: { deler: nyeDeler } }, vindu: { fra: minst(nyFra, blokk.fra), til: storst(nyTil, blokk.til ?? blokk.fra) } };
   }
   // Perioden selv: delene før i dag står (en påbegynt periode endrer bare slutten), og de nye delene fra den nye starten.
   const deler = begynt ? [...endreFra(s.deler, today, null), ...nyeDeler.flatMap((d) => (d.til && d.til < today ? [] : [{ ...d, fra: storst(d.fra, today), anker: storst(d.fra, today) }]))] : nyeDeler;
   const unntak = unntakUtenfor(deler);
   const maal = utenUnntak(forekomsterI(deler, storst(nyFra, today), minst(nyTil, h)), unntak, (d) => innhold.get(d) ?? vanlig);
-  return { ...base, maal, resultat: { fra: nyFra, til: nyTil }, serieplan: { ny: false, deler, unntak }, vindu: { fra: minst(nyFra, storst(gammelFra, today)), til: storst(nyTil, minst(gammelSlutt, h)) } };
+  return { ...base, maal, resultat, serieplan: { ny: false, deler, unntak }, vindu: { fra: minst(nyFra, storst(gammelFra, today)), til: storst(nyTil, minst(gammelSlutt, h)) } };
 }
 
 /** Dagene serien skriver: forekomstene uten unntakene den beholder (dem skriver serien aldri). */
@@ -841,11 +858,11 @@ export function beskrivPeriodeendring(state: PlannerState, plan: Pick<Periodepla
     case 'flytt':
       return `${navn} flyttet til ${spenn}`;
     case 'kanter':
-      return `${navn} endret til ${spenn}`;
+      return r.til ? `${navn} endret til ${spenn}` : `${navn} ${spenn}, inntil videre`;
     case 'fjern':
       // Uten til: fra datoen og ut (avslutt); fra starten er hele perioden.
       if (op.til) return `${navn} ${datospenn(op.fra ?? op.periode.fra, op.til, today)} fjernet`;
-      return op.fra && op.fra > op.periode.fra ? `${navn} avsluttet f.o.m. ${kortDato(op.fra, today)}` : `${navn} fjernet`;
+      return op.fra && (op.fra > op.periode.fra || op.periode.blokk) ? `${navn} avsluttet f.o.m. ${kortDato(op.fra, today)}` : `${navn} fjernet`;
   }
 }
 

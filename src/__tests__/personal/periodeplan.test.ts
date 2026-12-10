@@ -370,6 +370,82 @@ describe('serielaget (status som kan gjentas)', () => {
   })
 })
 
+/** En serie for f1 med forekomstene skrevet som registreringer. */
+function medSerie(deler: Statusserie['deler'], dager: readonly string[], status: string = S.away): { s: PlannerState; serie: Statusserie } {
+  const serie: Statusserie = { id: 's1', medarbeider: 'f1', revisjon: 3, deler, unntak: [] }
+  const s = makeState()
+  return { serie, s: { ...s, entries: [...s.entries, ...dager.map((dag) => ({ id: `v${dag}`, personId: 'f1', date: dag, statusId: status, ruleVersion: s.rules.version, series: 's1' }))] } }
+}
+
+describe('kantene i en periode på ubestemt tid (kontrollen av #880)', () => {
+  it('ny start i en periode inntil videre beholder den åpne slutten', () => {
+    const { s, serie } = medSerie(periodedeler({ status: S.away, fra: MAN }), [MAN, TIR, ONS])
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.away, fra: MAN, serie: 's1' }, fra: TIR }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    expect(p.resultat).toMatchObject({ fra: TIR })
+    expect(p.resultat.til).toBeUndefined()
+    const [e] = p.endring.serier
+    expect(e).toMatchObject({ art: 'endre' })
+    const deler = e!.deler
+    expect(deler[0]!.fra).toBe(TIR)
+    expect(deler[deler.length - 1]!.til).toBeUndefined()
+    expect(p.resultat.dager).toBeGreaterThan(300)
+  })
+
+  it('«Ubestemt tid» på en endelig periode gjør den til en periode inntil videre', () => {
+    const dager = [MAN, TIR, ONS, TOR, FRE]
+    const { s, serie } = medSerie(periodedeler({ status: S.away, fra: MAN, til: FRE }), dager)
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.away, fra: MAN, til: FRE, serie: 's1' }, fra: MAN }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    expect(p.resultat.til).toBeUndefined()
+    expect(p.resultat.datoer).toEqual(expect.arrayContaining([...dager, NESTE_MAN]))
+    const deler = p.endring.serier[0]!.deler
+    expect(deler[0]!.fra).toBe(MAN)
+    expect(deler[deler.length - 1]!.til).toBeUndefined()
+    expect(beskrivPeriodeendring(s, p, I_DAG)).toMatch(/^Borte fra .+, inntil videre$/)
+  })
+
+  it('uten til sperres en status som ikke kan ha ubestemt tid, og en periode som ikke er en serie', () => {
+    const { s, serie } = medSerie(periodedeler({ status: S.vacation, fra: MAN, til: FRE }), [MAN, TIR, ONS, TOR, FRE], S.vacation)
+    const ferie = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1' }, fra: MAN }, {}, { serier: [serie] })
+    expect(ferie.sperret.map((x) => x.hva)).toContain('Velg en til-dato.')
+    let v = makeState()
+    for (const dag of [MAN, TIR]) v = added(v, d('f1', dag, S.duty1))
+    const vakt = plan(v, { art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR }, fra: MAN })
+    expect(kanLagres(vakt)).toBe(false)
+  })
+})
+
+describe('en periode som gjentas (kontrollen av #880)', () => {
+  // Ferie mandag–fredag annenhver uke i ni uker: blokkene 30.11, 14.12, 28.12, 11.1 og 25.1.
+  const blokker = ['2026-11-30', '2026-12-14', '2026-12-28', '2027-01-11', '2027-01-25']
+  const alle = blokker.flatMap((b) => [0, 1, 2, 3, 4].map((i) => addDays(b, i)))
+  const ref = (blokk: string) => ({ medarbeider: 'f1', status: S.vacation, fra: blokk, til: addDays(blokk, 4), serie: 's1', blokk })
+  const oppsett = () => medSerie(periodedeler({ status: S.vacation, fra: MAN, til: FRE, gjentas: { uker: 2, til: '2027-01-29' } }), alle, S.vacation)
+
+  it('«Avslutt gjentakelsen f.o.m. denne perioden» fjerner blokken og alle senere blokker', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'fjern', periode: ref(blokker[1]!), fra: blokker[1]! }, {}, { serier: [serie] })
+    expect(p.sperret).toEqual([])
+    const e = p.endring.serier[0]!
+    if (e.art !== 'endre') throw new Error('Serien skal endres')
+    // Serien slutter før den åpnede blokken; ingen blokk etter står igjen som unntak eller del.
+    expect(e.deler.length).toBeGreaterThan(0)
+    expect(e.deler.every((x) => !!x.til && x.til < blokker[1]!)).toBe(true)
+    expect(e.unntak).toEqual([])
+    expect(beskrivPeriodeendring(s, p, I_DAG)).toMatch(/^Ferie avsluttet f\.o\.m\. /)
+  })
+
+  it('«Fjern bare denne perioden» fjerner bare blokken (unntak), og senere blokker står', () => {
+    const { s, serie } = oppsett()
+    const p = plan(s, { art: 'fjern', periode: ref(blokker[1]!), fra: blokker[1]!, til: addDays(blokker[1]!, 4) }, {}, { serier: [serie] })
+    const e = p.endring.serier[0]!
+    if (e.art !== 'endre') throw new Error('Serien skal endres')
+    expect(e.deler).toEqual(serie.deler)
+    expect(e.unntak.map((u) => u.dato)).toEqual([0, 1, 2, 3, 4].map((i) => addDays(blokker[1]!, i)))
+  })
+})
+
 describe('beskrivelsen i angrelisten og meldingen', () => {
   const borte = { medarbeider: 'f1', status: S.away, fra: MAN }
   const tekst = (op: Periodeoperasjon) => beskrivPeriodeendring(makeState(), { operasjon: op, resultat: { fra: MAN, dager: 0, datoer: [] } }, I_DAG)
