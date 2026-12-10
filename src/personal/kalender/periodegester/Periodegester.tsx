@@ -126,6 +126,10 @@ interface Forhandsvisning {
   venter?: boolean
 }
 
+/** Vakten etter slippet: så ofte (ms) og så mange ganger på rad periodeflyten kan stå ledig før forhåndsvisningen fjernes. */
+const VAKT_MS = 400
+const VAKT_RUNDER = 3
+
 /** Dekningen pillen beholder over en dag med en annen egen status: det som står der, skal kunne leses. */
 const VINDU = 'rgb(0 0 0 / 0.18)'
 
@@ -320,6 +324,8 @@ export function Periodegester({
     let rulling = 0
     let hindreKlikk = 0
     let venter = false
+    /** Vakten etter et slipp som venter på periodeflyten (se `VAKT_MS`). */
+    let vakt: ReturnType<typeof setInterval> | undefined
 
     const hode = () => [...f.querySelectorAll<HTMLElement>('[data-dato-hode]')]
     /** Kolonnenes venstre kanter i rammens innhold, og den siste høyre kanten. */
@@ -508,13 +514,30 @@ export function Periodegester({
       rydd(true)
       venter = true
       settVis((v) => (v ? { ...v, venter: true } : v))
-      void Promise.resolve(live.current.innganger.apne(op, { kilde, anker }))
+      let ferdig = false
+      let ledig = 0
+      const avslutt = () => {
+        if (ferdig) return
+        ferdig = true
+        clearInterval(vakt)
+        vakt = undefined
+        venter = false
+        fjernMerking()
+        settVis(null)
+      }
+      // Vakten: står periodeflyten uten dialog og uten lagring mens løftet ikke er avgjort,
+      // fjernes forhåndsvisningen likevel; gestene skal aldri bli hengende etter et slipp.
+      clearInterval(vakt)
+      vakt = setInterval(() => {
+        const opptatt = live.current.innganger.opptatt
+        if (opptatt === undefined) return
+        ledig = opptatt ? 0 : ledig + 1
+        if (ledig >= VAKT_RUNDER) avslutt()
+      }, VAKT_MS)
+      // En feil i periodeflyten, også en som kastes med en gang, avslutter som et avbrudd.
+      void new Promise((ok) => ok(live.current.innganger.apne(op, { kilde, anker })))
         .catch(() => undefined)
-        .finally(() => {
-          venter = false
-          fjernMerking()
-          settVis(null)
-        })
+        .finally(avslutt)
     }
     const avbryt = () => {
       if (aktiv || trykk) rydd()
@@ -583,6 +606,7 @@ export function Periodegester({
     window.addEventListener('keydown', tast, true)
     window.addEventListener('click', klikk, true)
     return () => {
+      clearInterval(vakt)
       rydd()
       delete f.dataset.periodepeker
       f.removeEventListener('pointerdown', ned)

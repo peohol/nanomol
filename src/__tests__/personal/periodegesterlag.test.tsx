@@ -53,6 +53,7 @@ let forhandsvis: ReturnType<typeof vi.fn>
 let apne: ReturnType<typeof vi.fn>
 let losne: () => void
 let klikket: (p: string, d: string) => void
+let opptatt: boolean | undefined
 
 const plan = (op: Periodeoperasjon, ekstra: Partial<Periodeplan> = {}): Periodeplan => {
   const fra = op.art === 'flytt' ? op.nyFra : op.art === 'kanter' ? op.fra : '2026-12-14'
@@ -84,7 +85,7 @@ function Rutenett() {
           ))}
         </tbody>
       </table>
-      <Periodegester ramme={ramme} dager={DAGER} ctx={ctx} celle={celle} innganger={{ forhandsvis: forhandsvis as never, apne: apne as never }} />
+      <Periodegester ramme={ramme} dager={DAGER} ctx={ctx} celle={celle} innganger={{ forhandsvis: forhandsvis as never, apne: apne as never, ...(opptatt !== undefined ? { opptatt } : {}) }} />
     </div>
   )
 }
@@ -95,6 +96,7 @@ let original: typeof Element.prototype.getBoundingClientRect
 beforeEach(() => {
   statuser = { 'a|2026-12-15': 'hjemmekontor', 'a|2026-12-16': 'hjemmekontor', 'a|2026-12-17': 'hjemmekontor', 'b|2026-12-18': 'referent' }
   apen = {}
+  opptatt = undefined
   klikket = vi.fn<(p: string, d: string) => void>()
   forhandsvis = vi.fn((op: Periodeoperasjon) => plan(op))
   apne = vi.fn(() => new Promise<void>((ok) => (losne = ok)))
@@ -166,6 +168,62 @@ describe('dra hele perioden (C1)', () => {
     await act(async () => losne())
     expect(document.querySelector('[data-periodeopprinnelse]')).toBeNull()
     expect(document.documentElement.hasAttribute('data-periodegest')).toBe(false)
+  })
+
+  it('fjerner forhåndsvisningen når periodeflyten feiler, også når den kaster med en gang', async () => {
+    apne.mockImplementationOnce(() => Promise.reject(new Error('Lagringen ble avvist')))
+    render(<Rutenett />)
+    peker('pointerdown', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
+    peker('pointermove', window, midtI('2026-12-19'), radY('a'))
+    peker('pointerup', window, midtI('2026-12-19'), radY('a'))
+    await act(async () => {})
+    expect(document.querySelector('[data-periodeloft]')).toBeNull()
+    apne.mockImplementationOnce(() => {
+      throw new Error('Feil i flyten')
+    })
+    peker('pointerdown', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
+    peker('pointermove', window, midtI('2026-12-19'), radY('a'))
+    peker('pointerup', window, midtI('2026-12-19'), radY('a'))
+    await act(async () => {})
+    expect(document.querySelector('[data-periodeloft]')).toBeNull()
+  })
+
+  it('henger aldri: står periodeflyten ledig uten å avgjøre slippet, fjernes forhåndsvisningen', () => {
+    vi.useFakeTimers()
+    try {
+      opptatt = false
+      render(<Rutenett />)
+      peker('pointerdown', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
+      peker('pointermove', window, midtI('2026-12-19'), radY('a'))
+      peker('pointerup', window, midtI('2026-12-19'), radY('a'))
+      expect(document.querySelector('[data-periodeloft]')).toBeTruthy()
+      act(() => {
+        vi.advanceTimersByTime(2000)
+      })
+      expect(document.querySelector('[data-periodeloft]')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('står så lenge periodeflyten er opptatt (dialog eller lagring)', () => {
+    vi.useFakeTimers()
+    try {
+      opptatt = false
+      const { rerender } = render(<Rutenett />)
+      peker('pointerdown', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
+      peker('pointermove', window, midtI('2026-12-19'), radY('a'))
+      peker('pointerup', window, midtI('2026-12-19'), radY('a'))
+      // Periodeflyten viser en dialog eller lagrer.
+      opptatt = true
+      rerender(<Rutenett />)
+      act(() => {
+        vi.advanceTimersByTime(10_000)
+      })
+      expect(document.querySelector('[data-periodeloft]')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('Escape avbryter uten å endre noe', () => {
