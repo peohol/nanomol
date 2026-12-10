@@ -1,5 +1,5 @@
 /**
- * Den felles periodeplanen (#862, #860 del B og B1): konfliktene samlet,
+ * Den felles periodeplanen (#862, #860 del B og B1, A-PER-06): konfliktene samlet,
  * overtakelse av andres vakter bare med uttrykkelig bekreftelse, nye
  * udekkede plasser, nettoendringen per medarbeider, flere plasser, kladden og
  * rettighetene. Syntetiske medarbeidere (A = f1, B = f4, C = f5).
@@ -9,7 +9,8 @@ import './hjelp'
 import { added, d, makeState } from './fixtures'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
-import { beskrivPeriodeendring, kanLagres, planleggPeriode, slaaSammenMerknader, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
+import { slaaSammenMerknader } from '@delt/personal/perioder'
+import { beskrivPeriodeendring, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { entryAt } from '@delt/personal/rules'
 import type { PlannerState, Role } from '@delt/personal/types'

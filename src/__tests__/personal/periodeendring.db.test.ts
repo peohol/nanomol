@@ -1,5 +1,5 @@
 /**
- * Periodeendringen lagret samlet på serveren (#862, #860 del B og B1):
+ * Periodeendringen lagret samlet på serveren (#862, #860 del B og B1, A-PER-06):
  * `public.personal_endre_perioder` med planen fra `@delt/personal/periodeplan`
  * gjort om til kallet i klienten (`src/personal/perioder/periodelagring.ts`).
  * Eksempelet A/B/C (overtakelse bare med uttrykkelig bekreftelse, også på

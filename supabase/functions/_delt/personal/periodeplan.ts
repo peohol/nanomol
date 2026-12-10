@@ -2,13 +2,14 @@ import { workCalendarOf } from './catalog.ts';
 import { DomainError, newId } from './commands.ts';
 import { addDays, diffDays, eachDay, formatDateNo, weekdayIndex } from './dates.ts';
 import { broDag, datospenn, forlopRundt, kortDato, type Kjent } from './forlop.ts';
-import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEMELDING, PERIODEREGEL, periodeart, periodedeler, somPeriode, type Fravaersperiode, type Periodegjentakelse } from './fravaersperioder.ts';
+import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEMELDING, PERIODEREGEL, periodedeler, somPeriode, type Fravaersperiode, type Periodegjentakelse } from './fravaersperioder.ts';
 import { erForekomst } from './gjentakelse.ts';
+import { merknadsfeilVedSammenslaaing, slaaSammenMerknader, ubestemtTid } from './perioder.ts';
 import { fordelEndring, sammeSomErstattet, type Gjeldende, type Kladd, type Kladdcelle } from './kladd.ts';
 import { ownChangeBlocker } from './own.ts';
 import { dayKind, outsideEmployment } from './people.ts';
 import { can, missingAction, permissionMessage } from './permissions.ts';
-import { checkNote, NOTE_MAX_LENGTH } from './privacy.ts';
+import { checkNote } from './privacy.ts';
 import { cellKey, coverageEffects, dayCoverage, entriesByDate, entryAt, entryIndex, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
 import { delPaa, endreFra, kanGjentas, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieunntak, type Statusserie } from './statusserier.ts';
 import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } from './types.ts';
@@ -224,16 +225,6 @@ interface Innhold {
 const sammeTid = (a?: TimeRange, b?: TimeRange) => a?.start === b?.start && a?.end === b?.end;
 const innholdAv = (e: Pick<CalendarEntry, 'time' | 'note'>): Innhold => ({ ...(e.time ? { tid: e.time } : {}), ...(e.note ? { merknad: e.note } : {}) });
 
-/**
- * To merknader samme dag som én («A · B»), uten dubletter. Del A eier den
- * felles regelen (`slaaSammenMerknader`); denne følger den.
- */
-export function slaaSammenMerknader(a?: string | null, b?: string | null): string | undefined {
-  const deler = [...(a ?? '').split(' · '), ...(b ?? '').split(' · ')].map((x) => x.trim()).filter(Boolean);
-  const unike = [...new Set(deler)];
-  return unike.length ? unike.join(' · ') : undefined;
-}
-
 /** Det som er felles for alle dagene: klokkeslett og merknad bare når de er like hver dag. */
 function felles(dager: readonly Innhold[]): Innhold {
   const [f] = dager;
@@ -375,9 +366,8 @@ function tolk(g: Periodegrunnlag, op: Periodeoperasjon): Tolkning {
   if (op.art === 'sett') {
     const nytt: Innhold = { ...(op.tid ? { tid: op.tid } : {}), ...(op.merknad ? { merknad: op.merknad } : {}) };
     if (somSerie(rules, op, today)) {
-      const art = periodeart(rules, status);
       if (op.fra < today) sperret.push({ grunn: PERIODEMELDING.start, hva: 'Velg en fra-dato fra i dag.' });
-      if (!op.til && !op.gjentas && art !== 'open') sperret.push({ grunn: PERIODEMELDING.ubestemt, hva: 'Velg en til-dato.' });
+      if (!op.til && !op.gjentas && !ubestemtTid(rules, status)) sperret.push({ grunn: PERIODEMELDING.ubestemt, hva: 'Velg en til-dato.' });
       const p: Fravaersperiode = { status, fra: op.fra, ...(op.til ? { til: op.til } : {}), ...(op.tid ? { tid: op.tid } : {}), ...(op.merknad ? { merknad: op.merknad } : {}), ...(op.gjentas ? { gjentas: op.gjentas } : {}) };
       const deler = periodedeler(p);
       const slutt = op.gjentas ? (op.gjentas.til ?? horisont(today)) : (op.til ?? horisont(today));
@@ -622,7 +612,8 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
           tid = tidValg === 'eksisterende' ? cur.time : innhold.tid;
         }
         innhold = { ...(tid ? { tid } : {}), ...(merknad ? { merknad } : {}) };
-        if (merknad && merknad.length > NOTE_MAX_LENGTH) sperret.push({ dato: d, grunn: `Merknadene ${kortDato(d, today)} blir for lange til å slås sammen.`, hva: 'Kort ned en av merknadene.' });
+        const merknadsfeil = merknadsfeilVedSammenslaaing(cur.note, innhold.merknad);
+        if (merknadsfeil) sperret.push({ dato: d, grunn: `${formatDateNo(d)}: ${merknadsfeil}`, hva: 'Kort ned en av merknadene.' });
       }
       // Serien tar en lik registrering med seg (del A); med det nye klokkeslettet endres cellen først.
       if (serielag && (cur.locked || cur.activity)) {
