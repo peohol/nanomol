@@ -1,9 +1,9 @@
 {
-  "oppdatert_kl": "2026-12-10T10:55:31.405Z",
+  "oppdatert_kl": "2026-12-10T11:04:39.945Z",
   "malt_kl": "2026-12-10T05:49:15.785Z",
   "antall": {
-    "klar": 72,
-    "reservert": 0,
+    "klar": 71,
+    "reservert": 1,
     "fagarbeid_ferdig": 0,
     "venter_godkjenning": 1,
     "sammenslatt": 0,
@@ -12,22 +12,17 @@
     "utenfor": 1
   },
   "maks_aktive": 3,
-  "aktive": [],
-  "holdes_tilbake": null,
-  "neste": [
+  "aktive": [
     {
       "stoff": "tramadol",
-      "modus": "de_novo",
-      "poeng": 374.1,
-      "grunner": [
-        "De novo-kuratering i runden som gjelder.",
-        "Aldri kuratert.",
-        "Ingen kuratering å regne alderen fra.",
-        "3 av 13 redaksjonelle seksjoner er tomme.",
-        "1 av 47 elementer har ingen kilde."
-      ],
-      "tidligst_kl": null
-    },
+      "oppgave": "tramadol-0134",
+      "okt": "kurateringsko/okt/20261210-110409",
+      "frist_kl": "2026-12-10T14:04:39.945Z",
+      "fase": null
+    }
+  ],
+  "holdes_tilbake": null,
+  "neste": [
     {
       "stoff": "penfluridol",
       "modus": "de_novo",
@@ -132,6 +127,19 @@
     },
     {
       "stoff": "lsd",
+      "modus": "de_novo",
+      "poeng": 366.7,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "2 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 37 elementer har ingen kilde."
+      ],
+      "tidligst_kl": null
+    },
+    {
+      "stoff": "pimozid",
       "modus": "de_novo",
       "poeng": 366.7,
       "grunner": [
