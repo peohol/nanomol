@@ -243,6 +243,11 @@ describe('vernet mot tap', () => {
         update personal.statusseriedeler d set fra = d.fra - 7, anker = d.anker - 7 where d.serie_id = '${serie}' and d.fra = '${start}';
         return 0; end;`),
     ).toBeNull()
+    // Nye deler foran den gamle starten er også lov, men ikke en ny del etter den.
+    const del_ = (fra: number, til: number) =>
+      `insert into personal.statusseriedeler (serie_id, fra, til, anker, status_id, regel) select '${serie}', '${addDays(start, fra)}', '${addDays(start, til)}', '${addDays(start, fra)}', '${S_ID.homeOffice}', '${JSON.stringify(PERIODEREGEL)}' on conflict do nothing`
+    expect(await medNormalisering(`begin ${del_(-14, -10)}; return 0; end;`)).toBeNull()
+    expect(await medNormalisering(`begin ${del_(14, 16)}; return 0; end;`)).toMatchObject({ ubestemt_endret: 1 })
     await p.somServer((tx) => tx.query('delete from personal.statusserier where id = $1', [serie]))
   })
 

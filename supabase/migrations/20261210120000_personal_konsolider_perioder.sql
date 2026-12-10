@@ -26,7 +26,8 @@
 --      slettet eller utelatt unntak og en annen status fylles aldri inn;
 --    - en serie uten slutt (en gjentakelse som «alle arbeidsdager», eller en
 --      periode på ubestemt tid) beholder delene sine: regelen, slutten og
---      innholdet; bare starten kan flyttes bakover. En gjentakelse blir aldri
+--      innholdet; bare starten kan flyttes bakover (den første delen forlenget
+--      eller nye deler foran). En gjentakelse blir aldri
 --      en periode med helgene skrevet inn;
 --    - ingen serie slettes, og revisjonssporet (`statusseriehistorikk`) har
 --      alle radene det hadde;
@@ -107,6 +108,14 @@ begin
   from personal.statusseriedeler d
   join personal.statusserier x on x.id = d.serie_id
   where x.fagmiljo_id = konsolider_perioder.fagmiljo and personal.seriens_siste(x.id) is null;
+
+  create temporary table if not exists konsolidering_starter on commit drop as
+  select d.serie_id, d.fra from personal.statusseriedeler d with no data;
+  delete from pg_temp.konsolidering_starter;
+  insert into pg_temp.konsolidering_starter
+  select a.serie_id, min(d.fra) from pg_temp.konsolidering_apne a
+  join personal.statusseriedeler d on d.serie_id = a.serie_id
+  group by a.serie_id;
 
   kladd_for := personal.konsolidering_avtrykk_kladd(konsolider_perioder.fagmiljo);
   publisert_for := personal.konsolidering_avtrykk_publisert(konsolider_perioder.fagmiljo);
@@ -202,8 +211,12 @@ begin
          select d.serie_id, d.til, d.status_id, d.fra_min, d.til_min, d.merknad, d.regel
          from personal.statusseriedeler d where d.serie_id in (select a.serie_id from pg_temp.konsolidering_apne a))
         union all
+        -- Nye deler foran den gamle starten er lov (perioden forlenget bakover).
         (select d.serie_id, d.til, d.status_id, d.fra_min, d.til_min, d.merknad, d.regel
-         from personal.statusseriedeler d where d.serie_id in (select a.serie_id from pg_temp.konsolidering_apne a)
+         from personal.statusseriedeler d
+         where d.serie_id in (select a.serie_id from pg_temp.konsolidering_apne a)
+           and (d.til is null or d.til >= (
+             select min(f.fra) from pg_temp.konsolidering_starter f where f.serie_id = d.serie_id))
          except all
          select * from pg_temp.konsolidering_apne)
       ) y
