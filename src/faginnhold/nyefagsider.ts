@@ -52,8 +52,39 @@ export const KOKAIN_MDMA_ETANOL_FAGSIDER: readonly Nyfagside[] = [
   { navn: 'Etanol', kategori: ['Alkohol og GHB'] },
 ]
 
+/** Kilden revisjonene av en ny fagside får i historikken når den lages for å kureres. */
+export const TIL_KURATERING_FAGSIDEKILDE = 'Ny fagside uten faginnhold, til kuratering'
+
 /** Kilden revisjonene av sidene over får i historikken. */
-export const KOKAIN_MDMA_ETANOL_FAGSIDEKILDE = 'Ny fagside uten faginnhold, til kuratering'
+export const KOKAIN_MDMA_ETANOL_FAGSIDEKILDE = TIL_KURATERING_FAGSIDEKILDE
+
+/**
+ * Virkestoffene Spesialsykehuset for epilepsi (SSE) analyserer og som manglet
+ * fagside før sammenslåingen med SSE (Peder 10.12.2026, #868). Navnene er
+ * de laboratoriet bruker i Farmakologiportalen (laboratorium 76), og alle står
+ * under «Antiepileptika», der de andre antiepileptikaene står. Fosfenytoin får
+ * ingen egen side; det dekkes av fenytoinsiden (Peders avgjørelse). Sidene
+ * kureres gjennom kurateringskøen som andre aldri kuraterte sider.
+ */
+export const SSE_FAGSIDER: readonly Nyfagside[] = [
+  'Brivaracetam',
+  'Eslikarbazepin',
+  'Etosuksimid',
+  'Felbamat',
+  'Fenfluramin',
+  'Klobazam',
+  'Lakosamid',
+  'Perampanel',
+  'Pregabalin',
+  'Primidon',
+  'Retigabin',
+  'Rufinamid',
+  'Senobamat',
+  'Stiripentol',
+  'Sultiam',
+  'Tiagabin',
+  'Zonisamid',
+].map((navn) => ({ navn, kategori: ['Antiepileptika'] as const }))
 
 /** Hver import av nye fagsider, i rekkefølge. */
 export const FAGSIDEIMPORTER: readonly Fagsideimport[] = [
@@ -64,6 +95,7 @@ export const FAGSIDEIMPORTER: readonly Fagsideimport[] = [
     sider: KOKAIN_MDMA_ETANOL_FAGSIDER,
     beholdPlassering: true,
   },
+  { migrasjon: 'sse_fagsider', kilde: TIL_KURATERING_FAGSIDEKILDE, sider: SSE_FAGSIDER },
 ]
 
 /**
