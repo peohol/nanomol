@@ -29,7 +29,7 @@
  * `data-periodedatoer` (role="status"), og på cellene
  * `data-periodesammenslaas` og `data-periodekonflikt="egen|overtas"`.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { datospenn } from '@delt/personal/forlop'
 import type { Periodeoperasjon, Periodeplan } from '@delt/personal/periodeplan.ts'
 import type { IsoDate, Person, StatusDefinition } from '@delt/personal/types'
@@ -103,10 +103,15 @@ interface Forhandsvisning {
   rad: { y: number; h: number }
   /** Datolappen står over raden, eller under den når de faste overskriftene ville dekket den. */
   side: 'over' | 'under'
+  /** Den synlige delen av rammen vannrett (innhold, px), til navnekolonnen: datolappen holdes innenfor. */
+  synlig: { venstre: number; hoyre: number }
   /** Pillen før endringen (stiplet), ikke ved markering. */
   opprinnelse?: Boks
   /** Den nye plasseringen: den løftede pillen, eller markeringen. */
   ny?: Boks
+  /** Den nye plasseringen begynner før eller fortsetter etter det som vises (ingen avrunding der). */
+  forut?: boolean
+  videre?: boolean
   /** Presisjonsmarkøren: x der den nye starten (eller kanten som dras) står. */
   markor?: number
   def?: StatusDefinition
@@ -317,11 +322,12 @@ export function Periodegester({
       const rad = aktiv.rad
       const hodet = f.querySelector('thead')?.getBoundingClientRect().height ?? 0
       const side = rad.y - f.scrollTop - hodet > 52 ? 'over' : 'under'
+      const synlig = { venstre: f.scrollLeft + (Number(f.dataset.rull) || 0), hoyre: f.scrollLeft + f.clientWidth }
       if (op.art === 'sett') {
         const ny = spenn(aktiv.person, op.fra, op.til)
         const n = datoer(op.fra, op.til!).length
         merk(null, aktiv.person)
-        settVis({ art: 'markering', person: aktiv.person, rad, side, ny: ny ?? undefined, datoer: datospenn(op.fra, op.til!, t), dager: n, merknader: [], konturer: [] })
+        settVis({ art: 'markering', person: aktiv.person, rad, side, synlig, ny: ny ?? undefined, datoer: datospenn(op.fra, op.til!, t), dager: n, merknader: [], konturer: [] })
         return
       }
       let plan: Periodeplan | null = null
@@ -349,8 +355,11 @@ export function Periodegester({
         person: aktiv.person,
         rad,
         side,
+        synlig,
         ...(opprinnelse ? { opprinnelse } : {}),
         ...(ny ? { ny } : {}),
+        ...(fra < ds[0]! ? { forut: true } : {}),
+        ...(!til || til > ds[ds.length - 1]! ? { videre: true } : {}),
         ...(kant !== undefined ? { markor: kant } : {}),
         def: g!.def,
         datoer: til ? datospenn(fra, til, t) : `Fra ${datospenn(fra, fra, t)}`,
@@ -578,12 +587,28 @@ function Handtak({ hover }: { hover: Hover }) {
 function Lag({ vis }: { vis: Forhandsvisning }) {
   const markering = vis.art === 'markering'
   const flagg = vis.markor ?? vis.ny?.x ?? 0
+  const lapp = useRef<HTMLDivElement>(null)
+  // Datolappen henger på markøren mot høyre, eller mot venstre når den ellers ville gått ut av det synlige.
+  useLayoutEffect(() => {
+    const el = lapp.current
+    if (!el) return
+    const b = el.offsetWidth
+    const venstre = flagg + b > vis.synlig.hoyre - 4 && flagg - b >= vis.synlig.venstre
+    el.dataset.retning = venstre ? 'venstre' : 'hoyre'
+    const x = venstre ? flagg - b : Math.max(vis.synlig.venstre + 2, Math.min(flagg, vis.synlig.hoyre - b - 4))
+    el.style.transform = `translate(${x}px, ${vis.rad.y}px)`
+  })
   return (
     <>
       {vis.opprinnelse ? <div className="periodeopprinnelse" data-periodeopprinnelse="" style={plass(vis.opprinnelse)} /> : null}
       {vis.ny && markering ? <div className="periodemarkering" data-periodemarkering="" style={plass(vis.ny)} /> : null}
       {vis.ny && !markering && vis.def ? (
-        <div className={`periodeloft ${toneKlasse(vis.def)}`} data-periodeloft="" data-sperret={vis.sperret ? '' : undefined} style={plass(vis.ny)}>
+        <div
+          className={`periodeloft ${toneKlasse(vis.def)}`}
+          data-periodeloft=""
+          data-forut={vis.forut ? '' : undefined}
+          data-videre={vis.videre ? '' : undefined}
+          data-sperret={vis.sperret ? '' : undefined} style={plass(vis.ny)}>
           <span className="periodeloft__innhold">
             <StatusIkon def={vis.def} />
             <span className="periodeloft__navn">{vis.def.name}</span>
@@ -597,12 +622,13 @@ function Lag({ vis }: { vis: Forhandsvisning }) {
       ))}
       {vis.markor !== undefined ? <div className="periodemarkor" style={{ transform: `translate(${vis.markor}px, ${vis.rad.y}px)`, height: vis.rad.h }} /> : null}
       <div
+        ref={lapp}
         className="periodedatoer"
         role="status"
         data-periodedatoer=""
         data-side={vis.side}
         data-sperret={vis.sperret ? '' : undefined}
-        style={{ transform: `translate(${flagg}px, ${vis.rad.y}px)`, '--radhoyde': `${vis.rad.h}px` } as React.CSSProperties}
+        style={{ '--radhoyde': `${vis.rad.h}px` } as React.CSSProperties}
       >
         <span className="periodedatoer__datoer">
           {markering ? 'Ny periode ' : ''}

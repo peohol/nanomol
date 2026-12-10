@@ -143,6 +143,19 @@
   height: 100%;
 }
 
+/* Fortsetter den forbi det som vises, går den ut til kanten uten avrunding der, som pillene. */
+.periodeloft[data-forut] .periodeloft__innhold {
+  left: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.periodeloft[data-videre] .periodeloft__innhold {
+  right: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
 /* Et ønske er stiplet uten fyll, også løftet. */
 .tone-onske .periodeloft__innhold {
   background: color-mix(in srgb, var(--flate) 40%, transparent);
@@ -249,6 +262,17 @@
 .periodedatoer[data-side='under'] {
   border-radius: 0 var(--runding-merke) var(--runding-merke) var(--runding-merke);
   translate: -1px calc(var(--radhoyde) + var(--luft));
+}
+
+/* Mot venstre ved høyre kant: det rette hjørnet står fortsatt ved markøren. */
+.periodedatoer[data-retning='venstre'] {
+  border-radius: var(--runding-merke) var(--runding-merke) 0 var(--runding-merke);
+  translate: 1px calc(-100% - var(--luft));
+}
+
+.periodedatoer[data-retning='venstre'][data-side='under'] {
+  border-radius: var(--runding-merke) 0 var(--runding-merke) var(--runding-merke);
+  translate: 1px calc(var(--radhoyde) + var(--luft));
 }
 
 .periodedatoer__antall {
