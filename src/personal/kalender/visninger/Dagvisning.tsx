@@ -19,7 +19,7 @@ import { useKalender } from '../Kalenderdata'
 import { daggrupper, helligdag, kortnavn, personrader, sorter, udekketTekst, type Sortering } from '../visning'
 import type { Dagkategori, Visningsvalg } from '../visningsvalg'
 import { AktiviteterForDag } from '../../aktiviteter/Kalenderaktiviteter'
-import { Celleinnhold, cellemal, fravaersslutt, piltaster, useCeller } from './celler'
+import { Celleinnhold, cellemal, periodeslutt, piltaster, useCeller } from './celler'
 
 export interface DagvisningProps {
   dag: IsoDate
@@ -100,7 +100,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
             <ul className="dag__liste">
               {g.personer.map((r) => {
                 const info = celle(r.person, dag)
-                const slutt = fravaersslutt(info, r.person, dag, ctx, today)
+                const slutt = periodeslutt(info, r.person, dag, ctx, today)
                 const rad = n++
                 return (
                   <li key={r.person.id} className={info.type === 'utenfor' ? 'utenfor' : undefined}>

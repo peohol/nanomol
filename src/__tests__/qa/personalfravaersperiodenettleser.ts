@@ -33,7 +33,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -42,11 +42,19 @@ const adminpassord = await sikreAdministrator(s)
 const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
 const sandkasse = sikreSandkasse(s, adminId)
 kjorMigrasjon(s, 'personal_gjentakelse_utproving')
-// Sandkasse fantes ikke da migrasjonene ble kjørt: periodene og fridagsregelen nå.
-kjorMigrasjonsblokk(s, 'personal_fravaersperioder', 'fravaersperioder')
-kjorMigrasjonsblokk(s, 'personal_periodestatuser', 'periodestatuser')
 
 const { sql, id, statusI, celle, boble, tilKalenderen, settStatus, lukkBoble } = kalenderhjelp(s, sandkasse, () => miljo.url)
+// Sandkasse fantes ikke da migrasjonene ble kjørt: fridagsregelen og Borte på ubestemt tid nå, som
+// migrasjonene gir OUS Klinisk farmakologi (#843, og `indefinite` fra #861 i stedet for `period`).
+sql(
+  `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+  select g.fagmiljo_id, g.versjon + 1, greatest(personal.i_dag(g.fagmiljo_id), g.gjelder_fra), g.tidssone, g.arbeidsaar_start, g.skjul_helg, n.regler
+  from personal.gjeldende_oppsett('${sandkasse}') g
+  cross join lateral (select jsonb_set(g.regler || '{"periodsBridgeDaysOff": true}', '{statuses}', (
+    select jsonb_agg(case when x.s ->> 'id' = 'borte' then (x.s - 'period') || '{"indefinite": true}' else x.s - 'period' end order by x.n)
+    from jsonb_array_elements(g.regler -> 'statuses') with ordinality x (s, n))) as regler) n
+  where n.regler is distinct from g.regler`,
+)
 
 const I_DAG = todayIn('Europe/Oslo')
 const MAN = startOfWeek(addDays(I_DAG, 7))
@@ -83,11 +91,13 @@ async function apneBoble(side: Side, navn: string, dag: string) {
 }
 /** Begge merkene i bryteren «Denne dagen | Periode» står på én linje, hele (ikke klippet eller brutt). */
 async function bryterenLesbar(side: Side) {
-  const merker = boble(side).locator('.statusvalg__hode .trinnbryter__valg')
+  const merker = boble(side).locator('.statusboble__varighet .trinnbryter__valg')
   const maal: { h: number; sw: number; cw: number }[] = await merker.evaluateAll((els: HTMLElement[]) => els.map((el) => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth })))
   krev(maal.length === 2 && maal.every((m) => m.sw <= m.cw + 1 && m.h < 40), `bryteren: ${JSON.stringify(maal)}`)
 }
 const tilPeriode = (side: Side) => boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Varighet', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Periode' }).click()
+/** «Denne dagen»: statusvalgene for dagen (en dag i en periode åpner i «Periode», #864). */
+const tilDag = (side: Side) => boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Varighet', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Denne dagen' }).click()
 const pillene = (side: Side, navn: string) => side.locator(`tr:has(button[data-mal-person="${id(navn)}"]) .statuspille`)
 /**
  * Pillen i raden er én flate (#849): cellene den spenner over har ingen synlige skillelinjer, og
@@ -168,6 +178,9 @@ try {
     await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
     await innen(10_000, 'Borte-perioden i databasen', async () => perioder(NAVN.alma) === `${MAN}..|borte`)
     await lukkBoble(admin)
+    // Uka er tegnet på nytt med Alma under «Borte hele uken» før neste boble åpnes (radene flytter seg ellers under den).
+    await innen(10_000, 'Alma under «Borte hele uken»', async () => (await admin.locator('tr.rutenett__skille ~ tr th.radhode').allInnerTexts()).some((t: string) => t.includes('Alma')))
+    await vent(300)
 
     // Emil ønsker fri hele neste uke.
     await apneBoble(admin, NAVN.emil, MAN)
@@ -201,6 +214,7 @@ try {
     await innen(10_000, 'periodevalgene', () => periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).isVisible())
     krev((await periodegruppe(admin).getByLabel('Fra').inputValue()) === MAN, 'Fra er ikke periodens start')
     await bilde(admin, 'p3-dag-i-perioden')
+    await tilDag(admin)
     await boble(admin).getByRole('button', { name: 'Hjemmekontor', exact: true }).click()
     const d = admin.getByRole('dialog', { name: 'Planlagt fravær' })
     await innen(5_000, 'spørsmålet', () => d.isVisible())
@@ -455,8 +469,9 @@ try {
     const blokk = addDays(man, 14)
     await tilVisning(admin, 'u', blokk)
     await apneBoble(admin, NAVN.maja, addDays(blokk, 1))
+    // Gjentakelsen står når serien er hentet.
+    await innen(10_000, 'gjentakelsen i oppsummeringen', async () => /hver 2\. uke/i.test(await periodegruppe(admin).innerText()))
     const tekst = await periodegruppe(admin).innerText()
-    krev(/hver 2\. uke/.test(tekst), `oppsummeringen: ${tekst}`)
     await bilde(admin, 'p14-dag-i-perioden')
     await periodegruppe(admin).getByRole('button', { name: 'Fjern bare denne perioden' }).click()
     await innen(10_000, 'blokken fjernet', async () => statusI(NAVN.maja, blokk) === '' && statusI(NAVN.maja, addDays(blokk, 4)) === '')
