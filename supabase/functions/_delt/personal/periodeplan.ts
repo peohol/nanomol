@@ -1,0 +1,854 @@
+import { workCalendarOf } from './catalog.ts';
+import { DomainError, newId } from './commands.ts';
+import { addDays, diffDays, eachDay, formatDateNo, weekdayIndex } from './dates.ts';
+import { broDag, datospenn, forlopRundt, kortDato, type Kjent } from './forlop.ts';
+import { blokkenPaa, endrePeriodeFra, fraIDag, iPerioden, kanIkkeStaa, PERIODEMELDING, PERIODEREGEL, periodedeler, somPeriode, type Fravaersperiode, type Periodegjentakelse } from './fravaersperioder.ts';
+import { erForekomst } from './gjentakelse.ts';
+import { merknadsfeilVedSammenslaaing, slaaSammenMerknader, ubestemtTid } from './perioder.ts';
+import { fordelEndring, sammeSomErstattet, type Gjeldende, type Kladd, type Kladdcelle } from './kladd.ts';
+import { ownChangeBlocker } from './own.ts';
+import { dayKind, outsideEmployment } from './people.ts';
+import { can, missingAction, permissionMessage } from './permissions.ts';
+import { checkNote } from './privacy.ts';
+import { cellKey, coverageEffects, dayCoverage, entriesByDate, entryAt, entryIndex, personAt, personById, planSet, rulesForDate, staffingCap, statusIndex, transitionErrors, type CoverageEffect, type Violation } from './rules.ts';
+import { delPaa, endreFra, kanGjentas, SERIEHORISONT_DAGER, seriensInnhold, type Seriedel, type Serieunntak, type Statusserie } from './statusserier.ts';
+import type { CalendarEntry, IsoDate, PlannerState, Role, RuleSet, TimeRange } from './types.ts';
+
+/**
+ * Én felles planlegging av periodeendringer (#860 del B, #862, felles
+ * kontrakt §2): opprette, flytte, endre start/slutt og fjerne en periode av
+ * en hvilken som helst status, fra statusboblen, dra, håndtak og markering.
+ * Planen er ren og den samme i forhåndsvisningen og i kontrollen før
+ * lagring; serveren (`personal_endre_perioder`) er fasit og kontrollerer
+ * rettighetene, reglene, revisjonene og bekreftelsene på nytt.
+ *
+ * Lagringen følger statusen (kontrakten §1.2): en status som kan gjentas,
+ * lagres som en statusserie når perioden har flere dager fra i dag, har
+ * ubestemt slutt eller gjentas, eller alt er en serie («serielaget»). Alt
+ * annet (vakter, bemannede og fremhevede statuser, enkeltdager, dager før i
+ * dag) er vanlige registreringer dag for dag («cellelaget»), for
+ * vaktplanansvarlige delt mellom kladden og den operative planen som enhver
+ * annen endring (`fordelEndring`). Sammenslåingen med like statuser ved
+ * siden av gjør databasen (`personal.normaliser_perioder`, del A) i samme
+ * transaksjon.
+ *
+ * Konfliktene samles i planen, aldri i én dialog per dag:
+ *
+ * - `andre`: medarbeiderens egne andre statuser i tidsrommet. «Erstatt»
+ *   fjerner bare dem som overlapper; «Behold» lar dem stå som unntak.
+ * - `overtakelser`: andres vakter (statuser med én per dag eller fylt
+ *   bemanning). De tas bare med en uttrykkelig bekreftelse (B1); «Behold»
+ *   lar kollegaene beholde dem, og dagene blir ikke en del av perioden. Er
+ *   det flere plasser og ikke entydig hvem som skal gi fra seg sin, velges
+ *   aldri en kollega: dagen står i `sperret` til den er avgjort for seg.
+ * - `tidskonflikter`: to ulike klokkeslett samme dag; ett må velges.
+ *
+ * Uten et valg som trengs, regnes konsekvensene som om brukeren erstatter og
+ * bekrefter (det fulle utfallet), og valget står i `trengerValg`. Med et
+ * valg regnes planen på nytt, så konsekvensene alltid er de som lagres.
+ */
+
+/** En periode slik brukeren ser den (A sitt forløp): medarbeider, status og datoer, ev. serien og blokken. */
+export interface Periodereferanse {
+  medarbeider: string;
+  status: string;
+  fra: IsoDate;
+  /** Til og med; uten: ubestemt tid. */
+  til?: IsoDate;
+  /** Statusserien perioden er lagret som (serieperiode). */
+  serie?: string;
+  /** Blokken i en periode som gjentas: blokkens første dag. */
+  blokk?: IsoDate;
+}
+
+export type Periodeoperasjon =
+  | { art: 'sett'; medarbeider: string; status: string; fra: IsoDate; til?: IsoDate; tid?: TimeRange | null; merknad?: string | null; gjentas?: Periodegjentakelse }
+  /** `dagspenn`: antall viste dager når fridager er skjult (C1). */
+  | { art: 'flytt'; periode: Periodereferanse; nyFra: IsoDate; dagspenn?: number }
+  /**
+   * Nye start- og sluttdatoer. I en periode som gjentas gjelder endringen fra
+   * blokken som er åpnet (eller i dag); `gjentas` endrer takten og slutten
+   * derfra, og `null` slutter å gjenta (blokken står som en vanlig periode).
+   */
+  | { art: 'kanter'; periode: Periodereferanse; fra: IsoDate; til: IsoDate; gjentas?: Periodegjentakelse | null }
+  | { art: 'fjern'; periode: Periodereferanse; fra?: IsoDate; til?: IsoDate };
+
+/** Brukerens valg i konsekvensdialogen. Uten et valg som trengs, lagres ingenting. */
+export interface Periodevalg {
+  /** Egne andre statuser i tidsrommet: erstatt dem, eller behold dem som unntak. */
+  andre?: 'erstatt' | 'behold';
+  /** Andres vakter: bekreft overtakelsen, eller behold dem som unntak. */
+  overtakelse?: 'bekreft' | 'behold';
+  /** Ulike klokkeslett samme dato: behold det som står, eller bruk det nye. */
+  tid?: 'eksisterende' | 'ny';
+}
+
+/** En egen annen status som overlapper. */
+export interface Periodeandre {
+  dato: IsoDate;
+  status: string;
+  /** Perioden den hører til, når den er en del av en (bare den overlappende delen berøres). */
+  periode?: Periodereferanse;
+}
+
+/** En vakt (eller annen bemannet oppgave) som tas fra en kollega. */
+export interface Periodeovertakelse {
+  dato: IsoDate;
+  status: string;
+  /** Medarbeideren som har vakten nå (ID, navn i `state.people`). */
+  fra: string;
+  /** Medarbeideren som overtar (ID). */
+  til: string;
+  /** Revisjonen til registreringen som tas over (kladdcellens når vakten står i kladden). */
+  revisjon: number;
+  /** Vakten står i vaktplankladden, ikke i den publiserte planen. */
+  kladd?: boolean;
+}
+
+/** Nettoendringen i antall tildelinger av en vakttype for én medarbeider. */
+export interface Periodenetto {
+  medarbeider: string;
+  status: string;
+  endring: number;
+}
+
+/** Hvorfor noe ikke kan gjøres, og hva brukeren kan gjøre i stedet. */
+export interface Periodesperre {
+  dato?: IsoDate;
+  grunn: string;
+  hva: string;
+}
+
+/** En skriving av en statusserie i samme transaksjon: en ny serie, eller nye deler og unntak for en som finnes. */
+export type Serieskriving =
+  | { art: 'ny'; deler: Seriedel[]; utelat: IsoDate[] }
+  | { art: 'endre'; serie: Pick<Statusserie, 'id' | 'revisjon' | 'deler' | 'unntak'>; deler: Seriedel[]; unntak: Pick<Serieunntak, 'dato' | 'art'>[]; utelat: IsoDate[] };
+
+/**
+ * Det som lagres (`personal_endre_perioder`), med det planen bygger på.
+ * Klienten gjør det om til kallet med revisjonene den har (`periodeendring.ts`).
+ */
+export interface Periodeendring {
+  operasjon: Periodeoperasjon;
+  medarbeider: string;
+  status: string;
+  /** De operative cellene som endres, før og etter (uten: ingen registrering). */
+  celler: { personId: string; date: IsoDate; for?: CalendarEntry; etter?: CalendarEntry }[];
+  /** Kladdcellene den operative endringen tar ut av kladden. */
+  kladdUt: Kladdcelle[];
+  /** Kladden før og etter, når endringen går i kladden. */
+  kladd: { for: Kladd | null; etter: Kladd | null } | null;
+  /** Seriene som skrives etter cellene. */
+  serier: Serieskriving[];
+  /** Cellene hos andre som tas over (må stå her, og bekreftes, for at serveren skal ta dem). */
+  overtakelser: Periodeovertakelse[];
+}
+
+export interface Periodeplan {
+  operasjon: Periodeoperasjon;
+  valg: Periodevalg;
+  /**
+   * De eksakte nye datoene (uten `til`: ubestemt tid), antall dager, og
+   * dagene medarbeideren har statusen etter planen (uten fridager statusen
+   * ikke skrives på og dager som beholdes som unntak; for en serie innenfor
+   * det som er hentet).
+   */
+  resultat: { fra: IsoDate; til?: IsoDate; dager: number; datoer: IsoDate[] };
+  /** Like statuser som slås sammen med perioden (fremheves, ingen dialog). */
+  sammenslaas: Periodereferanse[];
+  /** Egne andre statuser som overlapper (valget `andre`). */
+  andre: Periodeandre[];
+  /** Andres vakter som tas over (valget `overtakelse`). */
+  overtakelser: Periodeovertakelse[];
+  /** Udekkede plasser som fylles, uten dialog. */
+  fylles: { dato: IsoDate; status: string }[];
+  /** Nye udekkede plasser (kildedager ved flytting, Vakt 2 som faller bort …). */
+  udekket: CoverageEffect[];
+  /** Per medarbeider og vakttype. */
+  netto: Periodenetto[];
+  tidskonflikter: { dato: IsoDate; eksisterende: TimeRange; ny: TimeRange }[];
+  /** Det som ikke kan gjøres: tom når planen kan lagres. */
+  sperret: Periodesperre[];
+  /** Valgene brukeren må ta før lagring; tom (og `sperret` tom) = lagres direkte. */
+  trengerValg: ('andre' | 'overtakelse' | 'tid')[];
+  endring: Periodeendring;
+}
+
+/** Kalenderen planen regnes mot, slik brukeren ser den. */
+export interface Periodegrunnlag {
+  /** Kalenderen slik den vises (for vaktplanansvarlige med kladden lagt over). */
+  state: PlannerState;
+  role: Role;
+  /** Den innloggedes medarbeider (egne statuser), ellers `null`. */
+  meg: string | null;
+  today: IsoDate;
+  /** Statusseriene som gjelder fra i dag. */
+  serier: readonly Statusserie[];
+  /** Den ordinære revisjonen til en registrering, eller `undefined` når den ikke er kjent. */
+  revisjon: (e: CalendarEntry) => number | undefined;
+  /** Er tidsrommet hentet? Uten: alt regnes som hentet. */
+  hentet?: (fra: IsoDate, til: IsoDate) => boolean;
+  /** Vaktplanansvarlige: den operative planen og kladden hver for seg. */
+  lag?: { operativ: PlannerState; kladd: Kladd | null; gjeldende?: Gjeldende };
+}
+
+export const PERIODESPERRE = {
+  hentes: { grunn: 'Kalenderen for datoene er ikke hentet ennå.', hva: 'Vent til kalenderen er oppdatert, og prøv igjen.' },
+  begynt: { grunn: 'Perioden har begynt, og dagene som har vært, endres ikke her.', hva: 'Endre slutten på perioden i stedet.' },
+  ubestemt: { grunn: 'En periode på ubestemt tid har ingen slutt å flytte eller dra i.', hva: 'Bruk statusboblen for å avslutte eller endre perioden.' },
+  serien: { grunn: 'Perioden er ikke hentet ennå.', hva: 'Vent litt, og prøv igjen.' },
+  tom: { grunn: 'Perioden har ingen dager statusen kan stå på.', hva: 'Velg andre datoer eller en annen status.' },
+  flerePlasser: (navn: string, dato: IsoDate, hvem: string) => ({
+    grunn: `Alle plassene for ${navn.toLowerCase()} ${formatDateNo(dato)} er fylt (${hvem}), og det er ikke gitt hvem som skal gi fra seg sin.`,
+    hva: 'Behold vaktene som unntak, eller endre den dagen for seg (dra eller statusboblen).',
+  }),
+} as const;
+
+/** Hva brukeren kan gjøre med et regelbrudd på en dag. */
+const HVA: Partial<Record<Violation['code'], string>> = {
+  notQualified: 'Velg en medarbeider som er kvalifisert, eller en annen status.',
+  notWorkday: 'Velg arbeidsdager.',
+  inactivePerson: 'Velg datoer medarbeideren er med i kalenderen.',
+  unknownPerson: 'Velg datoer medarbeideren er med i kalenderen.',
+  inactiveStatus: 'Velg en annen status.',
+  note: 'Kort ned eller rett merknaden.',
+  invalidTime: 'Rett klokkeslettene.',
+};
+
+// --- Innholdet per dag --------------------------------------------------------------------------
+
+interface Innhold {
+  tid?: TimeRange;
+  merknad?: string;
+}
+
+const sammeTid = (a?: TimeRange, b?: TimeRange) => a?.start === b?.start && a?.end === b?.end;
+const innholdAv = (e: Pick<CalendarEntry, 'time' | 'note'>): Innhold => ({ ...(e.time ? { tid: e.time } : {}), ...(e.note ? { merknad: e.note } : {}) });
+
+/** Det som er felles for alle dagene: klokkeslett og merknad bare når de er like hver dag. */
+function felles(dager: readonly Innhold[]): Innhold {
+  const [f] = dager;
+  if (!f) return {};
+  return {
+    ...(f.tid && dager.every((d) => sammeTid(d.tid, f.tid)) ? { tid: f.tid } : {}),
+    ...(f.merknad && dager.every((d) => d.merknad === f.merknad) ? { merknad: f.merknad } : {}),
+  };
+}
+
+/** Daglige deler i fast form fra innholdet per dag, én del per sammenhengende likt innhold (kontrakten §1.2). */
+export function delerFraDager(status: string, fra: IsoDate, til: IsoDate, innhold: (d: IsoDate) => Innhold): Seriedel[] {
+  const ut: Seriedel[] = [];
+  for (const d of eachDay(fra, til)) {
+    const i = innhold(d);
+    const siste = ut[ut.length - 1];
+    if (siste && sammeTid(siste.tid, i.tid) && (siste.merknad ?? '') === (i.merknad ?? '')) siste.til = d;
+    else ut.push({ fra: d, til: d, anker: d, regel: PERIODEREGEL, ...seriensInnhold({ status, ...i }) });
+  }
+  return ut;
+}
+
+// --- Datoene ------------------------------------------------------------------------------------
+
+const vakttype = (rules: RuleSet, statusId: string) => !!statusIndex(rules).get(statusId)?.uniquePerDay || rules.staffing.some((r) => r.statusId === statusId);
+
+/** Kan statusen stå på dagen for medarbeideren (ikke en fridag for en status som gjelder arbeidsdager, ingen bemanning, eller utenfor medlemskapet)? */
+function kanStaa(state: PlannerState, personId: string, statusId: string, dato: IsoDate, today: IsoDate): boolean {
+  const rules = rulesForDate(state, dato, today);
+  const person = personAt(state, personId, dato, today);
+  if (outsideEmployment(dayKind(person, dato, rules))) return false;
+  return !kanIkkeStaa(rules, person, statusId, dato) && staffingCap(rules, statusId, dato) !== 0;
+}
+
+/** Den `n`. viste dagen fra og med `fra` (arbeidsdagene, når fridagene er skjult). */
+function vistDag(state: PlannerState, fra: IsoDate, n: number, today: IsoDate): IsoDate {
+  let d = fra;
+  let telt = 0;
+  for (let i = 0; i < 3660; i++, d = addDays(d, 1)) {
+    if (workCalendarOf(rulesForDate(state, d, today)).weekdays[weekdayIndex(d)]) telt += 1;
+    if (telt >= n) return d;
+  }
+  return d;
+}
+
+const vist = (state: PlannerState, d: IsoDate, today: IsoDate) => workCalendarOf(rulesForDate(state, d, today)).weekdays[weekdayIndex(d)];
+
+/** Kildedagene lagt på de nye datoene: med kalenderdager, eller med de viste dagene når fridagene er skjult (`dagspenn`). */
+function flyttedager(state: PlannerState, kilde: readonly IsoDate[], fra: IsoDate, nyFra: IsoDate, dagspenn: number | undefined, today: IsoDate): Map<IsoDate, IsoDate> {
+  const ut = new Map<IsoDate, IsoDate>();
+  if (!dagspenn) {
+    const steg = diffDays(fra, nyFra);
+    for (const d of kilde) ut.set(addDays(d, steg), d);
+    return ut;
+  }
+  // Den viste rekkefølgen: dag nummer i (av de viste) fra kildens start går til dag nummer i fra den nye starten.
+  const indeks = (start: IsoDate, d: IsoDate) => eachDay(start, d).filter((x) => vist(state, x, today)).length;
+  for (const d of kilde) {
+    if (!vist(state, d, today)) continue;
+    ut.set(vistDag(state, nyFra, indeks(fra, d), today), d);
+  }
+  return ut;
+}
+
+// --- Tolkningen ---------------------------------------------------------------------------------
+
+/** Det operasjonen betyr: hvem og hvilken status, de gamle dagene, de nye dagene og innholdet deres, og serien. */
+interface Tolkning {
+  medarbeider: string;
+  status: string;
+  /** Periodens dager nå (cellelaget: registreringene; serielaget: forekomstene i det som er hentet). */
+  gamle: Map<IsoDate, CalendarEntry>;
+  /** De nye dagene med innholdet (og en lås som følger med ved flytting). */
+  maal: Map<IsoDate, Innhold & { laast?: boolean }>;
+  resultat: { fra: IsoDate; til?: IsoDate };
+  /** Én dag som endres for seg: en uttrykkelig redigering erstatter dagens opplysninger. */
+  redigering: boolean;
+  /** Innholdet operasjonen setter uttrykkelig (sett): det nye klokkeslettet i en tidskonflikt. */
+  nytt: Innhold;
+  serie?: { s: Statusserie; periode: Fravaersperiode };
+  /** Serielaget: delene, unntakene og datoene den nye eller endrede serien gjelder i vinduet. */
+  serieplan?: { ny: boolean; deler: Seriedel[]; unntak: Pick<Serieunntak, 'dato' | 'art'>[]; flyttBlokk?: { deler: Seriedel[] } };
+  /** Tidsrommet planen må kjenne kalenderen for. */
+  vindu: { fra: IsoDate; til: IsoDate };
+  sperret: Periodesperre[];
+}
+
+const medarbeiderAv = (op: Periodeoperasjon) => (op.art === 'sett' ? op.medarbeider : op.periode.medarbeider);
+const statusAv = (op: Periodeoperasjon) => (op.art === 'sett' ? op.status : op.periode.status);
+
+/** Registreringene medarbeideren har med statusen i tidsrommet (uten statuser fra en aktivitet: de står for seg). */
+function dagerMed(state: PlannerState, personId: string, statusId: string, fra: IsoDate, til: IsoDate): Map<IsoDate, CalendarEntry> {
+  const ut = new Map<IsoDate, CalendarEntry>();
+  for (const d of eachDay(fra, til)) {
+    const e = entryAt(state, personId, d);
+    if (e && e.statusId === statusId && !e.activity) ut.set(d, e);
+  }
+  return ut;
+}
+
+/** Om en ny periode av statusen skal lagres som en serie (kontrakten §1.2). */
+function somSerie(rules: RuleSet, op: Extract<Periodeoperasjon, { art: 'sett' }>, today: IsoDate): boolean {
+  if (!kanGjentas(rules, op.status)) return false;
+  if (op.gjentas || !op.til) return true;
+  return op.fra >= today && op.til > op.fra;
+}
+
+function horisont(today: IsoDate): IsoDate {
+  return addDays(today, SERIEHORISONT_DAGER);
+}
+
+const minst = (a: IsoDate, b: IsoDate) => (a < b ? a : b);
+const storst = (a: IsoDate, b: IsoDate) => (a > b ? a : b);
+
+/** Forekomstene delene gir fra og med `fra` til og med `til`. */
+function forekomsterI(deler: readonly Seriedel[], fra: IsoDate, til: IsoDate): IsoDate[] {
+  if (fra > til) return [];
+  return eachDay(fra, til).filter((d) => {
+    const del = delPaa(deler, d);
+    return !!del && (del.regel.frekvens === 'dag' || erForekomst(del.anker, del.regel, d));
+  });
+}
+
+function tolk(g: Periodegrunnlag, op: Periodeoperasjon): Tolkning {
+  const { state, today } = g;
+  const medarbeider = medarbeiderAv(op);
+  const status = statusAv(op);
+  const rules = rulesForDate(state, op.art === 'sett' ? op.fra : op.periode.fra, today);
+  const sperret: Periodesperre[] = [];
+  const t = (x: Omit<Tolkning, 'medarbeider' | 'status' | 'sperret' | 'redigering' | 'nytt'> & Partial<Pick<Tolkning, 'redigering' | 'nytt'>>): Tolkning => ({
+    medarbeider,
+    status,
+    sperret,
+    redigering: false,
+    nytt: {},
+    ...x,
+  });
+
+  if (op.art === 'sett') {
+    const nytt: Innhold = { ...(op.tid ? { tid: op.tid } : {}), ...(op.merknad ? { merknad: op.merknad } : {}) };
+    if (somSerie(rules, op, today)) {
+      if (op.fra < today) sperret.push({ grunn: PERIODEMELDING.start, hva: 'Velg en fra-dato fra i dag.' });
+      if (!op.til && !op.gjentas && !ubestemtTid(rules, status)) sperret.push({ grunn: PERIODEMELDING.ubestemt, hva: 'Velg en til-dato.' });
+      const p: Fravaersperiode = { status, fra: op.fra, ...(op.til ? { til: op.til } : {}), ...(op.tid ? { tid: op.tid } : {}), ...(op.merknad ? { merknad: op.merknad } : {}), ...(op.gjentas ? { gjentas: op.gjentas } : {}) };
+      const deler = periodedeler(p);
+      const slutt = op.gjentas ? (op.gjentas.til ?? horisont(today)) : (op.til ?? horisont(today));
+      const vindu = { fra: storst(op.fra, today), til: minst(slutt, horisont(today)) };
+      const maal = new Map(forekomsterI(deler, vindu.fra, vindu.til).map((d) => [d, nytt] as const));
+      return t({ gamle: new Map(), maal, resultat: { fra: op.fra, ...(op.til ? { til: op.til } : {}) }, nytt, serieplan: { ny: true, deler, unntak: [] }, vindu });
+    }
+    const til = op.til ?? op.fra;
+    const flere = til > op.fra;
+    const dager = eachDay(op.fra, til).filter((d) => !flere || kanStaa(state, medarbeider, status, d, today));
+    return t({ gamle: new Map(), maal: new Map(dager.map((d) => [d, nytt] as const)), resultat: { fra: op.fra, til }, redigering: !flere, nytt, vindu: { fra: op.fra, til } });
+  }
+
+  const p = op.periode;
+  const s = p.serie ? g.serier.find((x) => x.id === p.serie) : undefined;
+  if (p.serie && !s) {
+    sperret.push(PERIODESPERRE.serien);
+    return t({ gamle: new Map(), maal: new Map(), resultat: { fra: p.fra, ...(p.til ? { til: p.til } : {}) }, vindu: { fra: p.fra, til: p.til ?? p.fra } });
+  }
+  if (s) return tolkSerie(g, op, s, sperret);
+
+  // Cellelaget: perioden er registreringene dag for dag.
+  const til = p.til ?? p.fra;
+  const gamle = dagerMed(state, medarbeider, status, p.fra, til);
+  const innhold = (d: IsoDate) => {
+    const e = gamle.get(d);
+    return e ? innholdAv(e) : {};
+  };
+  const vanlig = felles([...gamle.values()].map(innholdAv));
+  if (op.art === 'fjern') {
+    const fra = op.fra ?? p.fra;
+    const slutt = op.til ?? til;
+    const maal = new Map([...gamle].filter(([d]) => d < fra || d > slutt).map(([d, e]) => [d, { ...innholdAv(e), ...(e.locked ? { laast: true } : {}) }] as const));
+    const igjen = [...maal.keys()];
+    return t({ gamle, maal, resultat: igjen.length ? { fra: igjen[0]!, til: igjen[igjen.length - 1]! } : { fra, til: addDays(fra, -1) }, vindu: { fra: p.fra, til } });
+  }
+  if (op.art === 'kanter') {
+    const flere = op.til > op.fra;
+    const dager = eachDay(op.fra, op.til).filter((d) => gamle.has(d) || !flere || kanStaa(state, medarbeider, status, d, today));
+    const maal = new Map(dager.map((d) => [d, gamle.has(d) ? { ...innhold(d), ...(gamle.get(d)!.locked ? { laast: true } : {}) } : vanlig] as const));
+    return t({ gamle, maal, resultat: { fra: op.fra, til: op.til }, vindu: { fra: minst(op.fra, p.fra), til: storst(op.til, til) } });
+  }
+  // Flytt: hele perioden, med innholdet dag for dag.
+  const kart = flyttedager(state, [...gamle.keys()], p.fra, op.nyFra, op.dagspenn, today);
+  const nyTil = op.dagspenn ? vistDag(state, op.nyFra, op.dagspenn, today) : addDays(op.nyFra, diffDays(p.fra, til));
+  const maal = new Map<IsoDate, Innhold & { laast?: boolean }>();
+  for (const [ny, gammel] of [...kart].sort(([a], [b]) => a.localeCompare(b))) {
+    const e = gamle.get(gammel)!;
+    if (ny <= nyTil && kanStaa(state, medarbeider, status, ny, today)) maal.set(ny, { ...innholdAv(e), ...(e.locked ? { laast: true } : {}) });
+  }
+  return t({ gamle, maal, resultat: { fra: op.nyFra, til: nyTil }, vindu: { fra: minst(op.nyFra, p.fra), til: storst(nyTil, til) } });
+}
+
+/** Tolkningen når perioden er en serie (serielaget). */
+function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'sett' }>, s: Statusserie, sperret: Periodesperre[]): Tolkning {
+  const { state, today } = g;
+  const p = op.periode;
+  const rules = rulesForDate(state, storst(p.fra, today), today);
+  const periode = somPeriode(s, rules, p.blokk ?? p.fra) ?? { status: p.status, fra: p.fra, ...(p.til ? { til: p.til } : {}) };
+  const blokk = periode.gjentas ? blokkenPaa(periode, p.blokk ?? p.fra) : undefined;
+  const h = horisont(today);
+  const gammelSlutt = (blokk ? blokk.til : periode.til) ?? h;
+  const gammelFra = blokk ? blokk.fra : periode.fra;
+  const gamle = new Map<IsoDate, CalendarEntry>();
+  for (const e of state.entries) if (e.series === s.id && e.date >= storst(gammelFra, today) && e.date <= minst(gammelSlutt, h)) gamle.set(e.date, e);
+  const innholdPaa = (d: IsoDate): Innhold => {
+    const e = gamle.get(d);
+    if (e) return innholdAv(e);
+    const del = delPaa(s.deler, d);
+    return del ? { ...(del.tid ? { tid: del.tid } : {}), ...(del.merknad ? { merknad: del.merknad } : {}) } : {};
+  };
+  const base = { gamle, serie: { s, periode }, medarbeider: p.medarbeider, status: p.status, sperret, redigering: false, nytt: {} };
+  const unntakUtenfor = (deler: readonly Seriedel[]) => s.unntak.filter((u) => delPaa(deler, u.dato)).map(({ dato, art }) => ({ dato, art }));
+  const dagerI = (deler: readonly Seriedel[], fra: IsoDate, til: IsoDate) => new Map(forekomsterI(deler, storst(fra, today), minst(til, h)).map((d) => [d, innholdPaa(d)] as const));
+
+  if (op.art === 'fjern') {
+    const fra = storst(op.fra ?? gammelFra, today);
+    const til = op.til;
+    if (blokk || (til && til < gammelSlutt)) {
+      // Bare dagene i tidsrommet (blokken) blir unntak; resten står.
+      const slutt = til ?? gammelSlutt;
+      const dager = forekomsterI(s.deler, fra, minst(slutt, h)).filter((d) => iPerioden(s, d));
+      const unntak = [...unntakUtenfor(s.deler).filter((u) => !dager.includes(u.dato)), ...dager.map((dato) => ({ dato, art: 'slettet' as const }))];
+      const maal = new Map([...dagerI(s.deler, gammelFra, gammelSlutt)].filter(([d]) => !dager.includes(d)));
+      return { ...base, maal, resultat: { fra: gammelFra, ...(til ? { til } : {}) }, serieplan: { ny: false, deler: s.deler, unntak }, vindu: { fra, til: minst(slutt, h) } };
+    }
+    const deler = endreFra(s.deler, fra, null);
+    const maal = dagerI(deler, gammelFra, gammelSlutt);
+    return { ...base, maal, resultat: { fra: gammelFra, til: addDays(fra, -1) }, serieplan: { ny: false, deler, unntak: unntakUtenfor(deler) }, vindu: { fra, til: minst(gammelSlutt, h) } };
+  }
+
+  if (!periode.til && !periode.gjentas && op.art === 'flytt') sperret.push(PERIODESPERRE.ubestemt);
+  const begynt = gammelFra < today;
+  const nyFra = op.art === 'flytt' ? op.nyFra : op.fra;
+  if ((op.art === 'flytt' && begynt) || (op.art === 'kanter' && begynt && op.fra !== gammelFra)) sperret.push(PERIODESPERRE.begynt);
+  if (nyFra < today && !begynt) sperret.push({ grunn: PERIODEMELDING.start, hva: 'Velg en dato fra i dag.' });
+  const kilde = eachDay(gammelFra, minst(gammelSlutt, h)).filter((d) => iPerioden(s, d));
+  const vanlig = felles(kilde.filter((d) => d >= today).map(innholdPaa));
+
+  // De nye dagene og innholdet dag for dag.
+  let nyTil: IsoDate;
+  const innhold = new Map<IsoDate, Innhold>();
+  if (op.art === 'flytt') {
+    const kart = flyttedager(state, kilde, gammelFra, op.nyFra, op.dagspenn, today);
+    nyTil = op.dagspenn ? vistDag(state, op.nyFra, op.dagspenn, today) : addDays(op.nyFra, diffDays(gammelFra, gammelSlutt));
+    for (const [ny, gammel] of kart) innhold.set(ny, innholdPaa(gammel));
+  } else {
+    nyTil = op.til;
+    for (const d of kilde) if (d >= op.fra && d <= op.til) innhold.set(d, innholdPaa(d));
+  }
+  const nyeDeler = delerFraDager(p.status, nyFra, nyTil, (d) => innhold.get(d) ?? vanlig);
+
+  if (blokk && op.art === 'kanter') {
+    // En periode som gjentas, endres fra blokken som er åpnet: delene før står, og den nye blokken, takten og slutten gjelder derfra (#849).
+    const gjentas = op.gjentas === undefined ? periode.gjentas : (op.gjentas ?? undefined);
+    const ny: Fravaersperiode = { ...seriensInnhold({ status: p.status, ...vanlig }), fra: op.fra, til: op.til, ...(gjentas ? { gjentas } : {}) };
+    const deler = endrePeriodeFra(s.deler, fraIDag(minst(blokk.fra, op.fra), today), ny);
+    const slutt = gjentas ? (gjentas.til ?? h) : op.til;
+    const unntak = unntakUtenfor(deler);
+    const maal = utenUnntak(forekomsterI(deler, storst(op.fra, today), minst(slutt, h)), unntak, (d) => innhold.get(d) ?? vanlig);
+    return { ...base, maal, resultat: { fra: op.fra, til: op.til }, serieplan: { ny: false, deler, unntak }, vindu: { fra: storst(minst(op.fra, blokk.fra), today), til: minst(storst(slutt, blokk.til ?? blokk.fra), h) } };
+  }
+  if (blokk) {
+    // En blokk i en periode som gjentas: blokkens dager fra i dag blir unntak, og den flyttede eller endrede blokken blir en egen periode.
+    const gamleDager = forekomsterI(s.deler, storst(blokk.fra, today), minst(blokk.til ?? blokk.fra, h)).filter((d) => iPerioden(s, d));
+    const unntak = [...unntakUtenfor(s.deler).filter((u) => !gamleDager.includes(u.dato)), ...gamleDager.map((dato) => ({ dato, art: 'slettet' as const }))];
+    const maal = new Map(forekomsterI(nyeDeler, storst(nyFra, today), minst(nyTil, h)).map((d) => [d, innhold.get(d) ?? vanlig] as const));
+    return { ...base, maal, resultat: { fra: nyFra, til: nyTil }, serieplan: { ny: false, deler: s.deler, unntak, flyttBlokk: { deler: nyeDeler } }, vindu: { fra: minst(nyFra, blokk.fra), til: storst(nyTil, blokk.til ?? blokk.fra) } };
+  }
+  // Perioden selv: delene før i dag står (en påbegynt periode endrer bare slutten), og de nye delene fra den nye starten.
+  const deler = begynt ? [...endreFra(s.deler, today, null), ...nyeDeler.flatMap((d) => (d.til && d.til < today ? [] : [{ ...d, fra: storst(d.fra, today), anker: storst(d.fra, today) }]))] : nyeDeler;
+  const unntak = unntakUtenfor(deler);
+  const maal = utenUnntak(forekomsterI(deler, storst(nyFra, today), minst(nyTil, h)), unntak, (d) => innhold.get(d) ?? vanlig);
+  return { ...base, maal, resultat: { fra: nyFra, til: nyTil }, serieplan: { ny: false, deler, unntak }, vindu: { fra: minst(nyFra, storst(gammelFra, today)), til: storst(nyTil, minst(gammelSlutt, h)) } };
+}
+
+/** Dagene serien skriver: forekomstene uten unntakene den beholder (dem skriver serien aldri). */
+function utenUnntak<T>(dager: readonly IsoDate[], unntak: readonly { dato: IsoDate }[], innhold: (d: IsoDate) => T): Map<IsoDate, T> {
+  const borte = new Set(unntak.map((u) => u.dato));
+  return new Map(dager.filter((d) => !borte.has(d)).map((d) => [d, innhold(d)] as const));
+}
+
+// --- Planen -------------------------------------------------------------------------------------
+
+/** Perioden (forløpet) registreringen er en del av, i kalenderen slik den er nå. */
+function periodeFor(state: PlannerState, e: CalendarEntry): Periodereferanse {
+  const k: Kjent = {
+    status: (d) => entryAt(state, e.personId, d)?.statusId,
+    fra: addDays(e.date, -400),
+    til: addDays(e.date, 400),
+    bro: (d) => broDag(state.rules, d),
+  };
+  const f = forlopRundt(k, e.date);
+  return { medarbeider: e.personId, status: e.statusId, fra: f?.fra ?? e.date, til: f?.til ?? e.date, ...(e.series ? { serie: e.series } : {}) };
+}
+
+const unikPeriode = (liste: Periodereferanse[]) => [...new Map(liste.map((p) => [`${p.medarbeider}|${p.status}|${p.fra}|${p.til ?? ''}`, p])).values()];
+
+/**
+ * Planen for en periodeendring. Endrer ingenting; den samme funksjonen gir
+ * forhåndsvisningen og det som lagres. Se kommentaren øverst.
+ */
+export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: Periodevalg = {}): Periodeplan {
+  const { state, today, role } = g;
+  const t = tolk(g, op);
+  const M = t.medarbeider;
+  const S = t.status;
+  const sperret = [...t.sperret];
+  if (g.hentet && !g.hentet(t.vindu.fra, t.vindu.til)) sperret.push(PERIODESPERRE.hentes);
+  if (!personById(state, M)) sperret.push({ grunn: 'Ukjent medarbeider.', hva: 'Velg en medarbeider i kalenderen.' });
+
+  const andreValg = valg.andre ?? 'erstatt';
+  const overValg = valg.overtakelse ?? 'bekreft';
+  const tidValg = valg.tid ?? 'ny';
+  const fjernes = new Set<string>();
+  const nye: CalendarEntry[] = [];
+  /** Forekomstene serien skriver (bare i forhåndsvisningen; serien skriver dem selv). */
+  const serienye: CalendarEntry[] = [];
+  const andre: Periodeandre[] = [];
+  const overtakelser: Periodeovertakelse[] = [];
+  const fylles: Periodeplan['fylles'] = [];
+  const tidskonflikter: Periodeplan['tidskonflikter'] = [];
+  const sammen: Periodereferanse[] = [];
+  const utelat: IsoDate[] = [];
+  const datoer: IsoDate[] = [];
+  let flerePlasser = false;
+  const gamleIder = new Set([...t.gamle.values()].map((e) => e.id));
+  const serielag = !!t.serieplan;
+  const kladdceller = new Map((g.lag?.kladd?.celler ?? []).map((c) => [cellKey(c.personId, c.date), c]));
+  const revisjonAv = (e: CalendarEntry): { revisjon: number; kladd?: true } => {
+    const c = kladdceller.get(cellKey(e.personId, e.date));
+    if (c && c.date >= today && c.ny?.id === e.id && c.revisjon !== undefined) return { revisjon: c.revisjon, kladd: true };
+    return { revisjon: g.revisjon(e) ?? -1 };
+  };
+
+  // Dagene perioden ikke lenger har (cellelaget; serien fjerner sine egne forekomster selv).
+  if (!serielag) for (const [d, e] of t.gamle) if (!t.maal.has(d)) fjernes.add(e.id);
+
+  for (const [d, m] of t.maal) {
+    // En fridag statusen ikke gjelder (Opplæring i helgen), hopper serien over uten å spørre (`fridagerI`).
+    if (serielag && !kanStaa(state, M, S, d, today)) continue;
+    const rules = rulesForDate(state, d, today);
+    const def = statusIndex(rules).get(S);
+    const navn = def?.name ?? 'Statusen';
+    const cur = entryAt(state, M, d);
+    const egen = !!cur && gamleIder.has(cur.id);
+
+    // Andres vakter samme dag (én per dag eller fylt bemanning).
+    const holdere = (entriesByDate(state.entries).get(d) ?? []).filter((e) => e.statusId === S && e.personId !== M && !fjernes.has(e.id));
+    const tak = staffingCap(rules, S, d);
+    let tas: CalendarEntry[] = [];
+    if (tak !== undefined && holdere.length >= tak && !(cur?.statusId === S)) {
+      if (overValg === 'behold') {
+        if (serielag) utelat.push(d);
+        continue;
+      }
+      if (tak !== 1) {
+        flerePlasser = true;
+        sperret.push({ dato: d, ...PERIODESPERRE.flerePlasser(navn, d, holdere.map((h) => personById(state, h.personId)?.name ?? 'ukjent').join(', ')) });
+        continue;
+      }
+      tas = holdere;
+    } else if (tak !== undefined && !(cur?.statusId === S) && (dayCoverage(state, d, today).find((sl) => sl.status.id === S)?.missing ?? 0) > 0) {
+      fylles.push({ dato: d, status: S });
+    }
+
+    // Egne andre statuser.
+    if (cur && !egen && cur.statusId !== S) {
+      andre.push({ dato: d, status: cur.statusId, ...(cur.activity ? {} : { periode: periodeFor(state, cur) }) });
+      if (andreValg === 'behold') {
+        if (serielag) utelat.push(d);
+        continue;
+      }
+      fjernes.add(cur.id);
+    }
+    for (const h of tas) {
+      fjernes.add(h.id);
+      overtakelser.push({ dato: d, status: S, fra: h.personId, til: M, ...revisjonAv(h) });
+    }
+
+    // Innholdet: en lik status ved siden av slås sammen, uten at noe går tapt.
+    let innhold: Innhold = { ...(m.tid ? { tid: m.tid } : {}), ...(m.merknad ? { merknad: m.merknad } : {}) };
+    if (cur && cur.statusId === S && !egen) {
+      sammen.push(periodeFor(state, cur));
+      if (!t.redigering) {
+        const merknad = slaaSammenMerknader(cur.note, innhold.merknad);
+        let tid = cur.time ?? innhold.tid;
+        if (cur.time && innhold.tid && !sammeTid(cur.time, innhold.tid)) {
+          tidskonflikter.push({ dato: d, eksisterende: cur.time, ny: innhold.tid });
+          tid = tidValg === 'eksisterende' ? cur.time : innhold.tid;
+        }
+        innhold = { ...(tid ? { tid } : {}), ...(merknad ? { merknad } : {}) };
+        const merknadsfeil = merknadsfeilVedSammenslaaing(cur.note, innhold.merknad);
+        if (merknadsfeil) sperret.push({ dato: d, grunn: `${formatDateNo(d)}: ${merknadsfeil}`, hva: 'Kort ned en av merknadene.' });
+      }
+      // Serien tar en lik registrering med seg (del A); med det nye klokkeslettet endres cellen først.
+      if (serielag && (cur.locked || cur.activity)) {
+        utelat.push(d);
+        datoer.push(d);
+        continue;
+      }
+    }
+
+    // Reglene for dagen (kvalifikasjon, arbeidsdag, aktiv, merknad, klokkeslett).
+    const draft = { personId: M, date: d, statusId: S, ...(innhold.tid ? { time: innhold.tid } : {}), ...(innhold.merknad ? { note: innhold.merknad } : {}) };
+    const ignorer = new Set([...fjernes, ...gamleIder]);
+    const brudd = planSet(state, draft, today, ignorer).violations.filter((v) => !(v.code === 'note' && innhold.merknad && checkNote(innhold.merknad).ok));
+    if (brudd.length) {
+      for (const v of brudd) sperret.push({ dato: d, grunn: `${formatDateNo(d)}: ${v.message}`, hva: HVA[v.code] ?? 'Velg andre datoer.' });
+      continue;
+    }
+    datoer.push(d);
+    if (cur && cur.statusId === S && (egen || !serielag)) {
+      // Klokkeslett og merknad er det beregnede innholdet: et tomt felt fjerner det gamle.
+      const neste: CalendarEntry = { ...cur, ...draft, time: draft.time, note: draft.note, ...(m.laast !== undefined || cur.locked ? { locked: !!(m.laast ?? cur.locked) } : {}) };
+      if (!neste.time) delete neste.time;
+      if (!neste.note) delete neste.note;
+      if (!neste.locked) delete neste.locked;
+      if (!sammeTid(neste.time, cur.time) || (neste.note ?? '') !== (cur.note ?? '') || !!neste.locked !== !!cur.locked) {
+        fjernes.add(cur.id);
+        nye.push(neste);
+      }
+      continue;
+    }
+    if (serielag) {
+      // En lik registrering serien tar med seg: endre cellen først når det nye klokkeslettet skal gjelde.
+      if (cur && cur.statusId === S && innhold.tid && !sammeTid(innhold.tid, cur.time)) {
+        fjernes.add(cur.id);
+        nye.push({ ...cur, time: innhold.tid });
+      }
+      if (!cur || cur.statusId !== S) serienye.push({ id: newId('p'), ...draft, ruleVersion: rules.version });
+      continue;
+    }
+    nye.push({ id: newId('p'), ...draft, ruleVersion: rules.version, ...(m.laast ? { locked: true } : {}) });
+  }
+
+  // Serielaget: forekomstene serien ikke lenger har, fjerner serien selv (forhåndsvisningen viser dem som borte).
+  const serieborte = serielag ? [...t.gamle].filter(([d]) => !t.maal.has(d)).map(([, e]) => e.id) : [];
+  // Cellene som endres i kalenderen (før seriene), og kalenderen etter hele endringen.
+  const celleneste: PlannerState = { ...state, entries: [...state.entries.filter((e) => !fjernes.has(e.id)), ...nye] };
+  const neste: PlannerState = serielag ? { ...state, entries: [...celleneste.entries.filter((e) => !serieborte.includes(e.id)), ...serienye] } : celleneste;
+  const berorte = [...new Set([...t.gamle.keys(), ...t.maal.keys()])].sort();
+
+  // Rettighetene og modellens faste krav.
+  if (!sperret.length) {
+    const feil = transitionErrors(neste, state, berorte, today);
+    for (const f of feil) sperret.push({ grunn: f, hva: 'Velg andre datoer, eller behold de andre statusene som unntak.' });
+    if (!can(role, 'editCalendar')) {
+      const b = ownChangeBlocker(state, neste, g.meg, today);
+      if (b) sperret.push({ grunn: b, hva: overtakelser.length ? 'Behold andres vakter som unntak, eller be vaktplanansvarlig om endringen.' : 'Be vaktplanansvarlig om endringen.' });
+    } else {
+      const mangler = missingAction(role, state, neste);
+      if (mangler) sperret.push({ grunn: permissionMessage(role, mangler), hva: 'Be vaktplanansvarlig om endringen.' });
+    }
+  }
+
+  // Cellene: for vaktplanansvarlige delt mellom kladden og den operative planen, som alle andre endringer.
+  let celler: Periodeendring['celler'] = [];
+  let kladdUt: Kladdcelle[] = [];
+  let kladd: Periodeendring['kladd'] = null;
+  if (!sperret.length) {
+    try {
+      const r = rutet(g, celleneste);
+      celler = r.celler;
+      kladdUt = r.kladdUt;
+      kladd = r.kladd;
+    } catch (e) {
+      if (!(e instanceof DomainError)) throw e;
+      sperret.push({ grunn: e.message, hva: 'Del endringen i to: de publiserte eller tidligere dagene for seg.' });
+    }
+  }
+
+  // Seriene.
+  const serier: Serieskriving[] = [];
+  if (t.serieplan) {
+    const u = [...new Set(utelat)].sort();
+    const fridager = t.serieplan.ny || t.serie ? fridagerI(g, M, S, t.serieplan.deler, t.vindu) : [];
+    const alleUtelat = [...new Set([...u, ...fridager])].sort();
+    if (t.serieplan.ny) serier.push({ art: 'ny', deler: t.serieplan.deler, utelat: alleUtelat });
+    else if (t.serie) {
+      const utelatt = t.serieplan.flyttBlokk ? [] : alleUtelat;
+      if (t.serieplan.flyttBlokk || !sammeSerie(t.serie.s, t.serieplan.deler, t.serieplan.unntak, utelatt))
+        serier.push({ art: 'endre', serie: t.serie.s, deler: t.serieplan.deler, unntak: t.serieplan.unntak, utelat: utelatt });
+      if (t.serieplan.flyttBlokk) serier.push({ art: 'ny', deler: t.serieplan.flyttBlokk.deler, utelat: [...new Set([...u, ...fridagerI(g, M, S, t.serieplan.flyttBlokk.deler, t.vindu)])].sort() });
+    }
+  }
+
+  const udekket = sperret.length ? [] : coverageEffects(state, neste, berorte, today);
+  const trengerValg: Periodeplan['trengerValg'] = [];
+  if (andre.length && !valg.andre) trengerValg.push('andre');
+  if ((overtakelser.length || flerePlasser) && !valg.overtakelse) trengerValg.push('overtakelse');
+  if (tidskonflikter.length && !valg.tid) trengerValg.push('tid');
+
+  const sorterteDatoer = [...new Set(datoer)].sort();
+  const resultat = { ...t.resultat, dager: sorterteDatoer.length, datoer: sorterteDatoer };
+  if (!sperret.length && op.art !== 'fjern' && !sorterteDatoer.length && !andre.length && !overtakelser.length && !t.serie) sperret.push(PERIODESPERRE.tom);
+
+  // Like statuser ved siden av som blir én periode med denne.
+  const naboer: Periodereferanse[] = [];
+  if (sorterteDatoer.length) {
+    const forste = sorterteDatoer[0]!;
+    const siste = sorterteDatoer[sorterteDatoer.length - 1]!;
+    for (const [d, steg] of [[forste, -1], [siste, 1]] as const) {
+      let x = addDays(d, steg);
+      while (!entryAt(neste, M, x) && broDag(rulesForDate(state, x, today), x) && Math.abs(diffDays(d, x)) < 14) x = addDays(x, steg);
+      const e = entryAt(state, M, x);
+      if (e && e.statusId === S && !gamleIder.has(e.id) && !e.activity) naboer.push(periodeFor(state, e));
+    }
+  }
+
+  return {
+    operasjon: op,
+    valg,
+    resultat,
+    sammenslaas: unikPeriode([...sammen, ...naboer]),
+    andre,
+    overtakelser,
+    fylles,
+    udekket,
+    netto: netto(state, neste, berorte, today),
+    tidskonflikter,
+    sperret: unikSperre(sperret),
+    trengerValg,
+    endring: { operasjon: op, medarbeider: M, status: S, celler, kladdUt, kladd, serier, overtakelser },
+  };
+}
+
+/** Om en endret serie blir som den er (samme deler og unntak, ingen nye datoer utelatt): da skrives den ikke. */
+function sammeSerie(s: Statusserie, deler: readonly Seriedel[], unntak: readonly Pick<Serieunntak, 'dato' | 'art'>[], utelat: readonly IsoDate[]): boolean {
+  const del = (d: Seriedel) => JSON.stringify([d.fra, d.til ?? null, d.anker, d.regel, d.status, d.tid ?? null, d.merknad ?? null]);
+  const unn = (u: Pick<Serieunntak, 'dato' | 'art'>) => `${u.dato}|${u.art}`;
+  const har = new Set(s.unntak.map((u) => u.dato));
+  return (
+    JSON.stringify(s.deler.map(del)) === JSON.stringify(deler.map(del)) &&
+    JSON.stringify(s.unntak.map(unn).sort()) === JSON.stringify(unntak.map(unn).sort()) &&
+    utelat.every((d) => har.has(d))
+  );
+}
+
+const unikSperre = (liste: Periodesperre[]) => [...new Map(liste.map((s) => [`${s.dato ?? ''}|${s.grunn}`, s])).values()];
+
+/** Datoene en status som gjelder arbeidsdager, ikke kan stå i serien (helg, helligdag): de hoppes over uten å spørre (#849). */
+function fridagerI(g: Periodegrunnlag, M: string, S: string, deler: readonly Seriedel[], vindu: { fra: IsoDate; til: IsoDate }): IsoDate[] {
+  return forekomsterI(deler, storst(vindu.fra, g.today), minst(vindu.til, horisont(g.today))).filter((d) => !kanStaa(g.state, M, S, d, g.today));
+}
+
+/** Nettoendringen i vakter per medarbeider og vakttype på de berørte dagene. */
+function netto(for_: PlannerState, etter: PlannerState, datoer: readonly IsoDate[], today: IsoDate): Periodenetto[] {
+  const tell = (s: PlannerState) => {
+    const ut = new Map<string, number>();
+    for (const d of datoer)
+      for (const e of entriesByDate(s.entries).get(d) ?? []) {
+        if (!vakttype(rulesForDate(s, d, today), e.statusId)) continue;
+        const k = `${e.personId}|${e.statusId}`;
+        ut.set(k, (ut.get(k) ?? 0) + 1);
+      }
+    return ut;
+  };
+  const a = tell(for_);
+  const b = tell(etter);
+  return [...new Set([...a.keys(), ...b.keys()])]
+    .map((k) => {
+      const [medarbeider, status] = k.split('|') as [string, string];
+      return { medarbeider, status, endring: (b.get(k) ?? 0) - (a.get(k) ?? 0) };
+    })
+    .filter((x) => x.endring !== 0)
+    .sort((x, y) => y.endring - x.endring || x.medarbeider.localeCompare(y.medarbeider));
+}
+
+/**
+ * Cellene endringen gir, for vaktplanansvarlige delt mellom kladden og den
+ * operative planen (`fordelEndring`): enten går hele endringen i kladden,
+ * eller den er operativ og tar kladdcellene i de samme cellene ut.
+ */
+function rutet(g: Periodegrunnlag, neste: PlannerState): Pick<Periodeendring, 'celler' | 'kladdUt' | 'kladd'> {
+  const diff = (a: readonly CalendarEntry[], b: readonly CalendarEntry[]) => {
+    const x = entryIndex(a as CalendarEntry[]);
+    const y = entryIndex(b as CalendarEntry[]);
+    return [...new Set([...x.keys(), ...y.keys()])].flatMap((k) => {
+      const f = x.get(k);
+      const e = y.get(k);
+      if (f === e) return [];
+      const c = (f ?? e)!;
+      return [{ personId: c.personId, date: c.date, ...(f ? { for: f } : {}), ...(e ? { etter: e } : {}) }];
+    });
+  };
+  if (!g.lag) return { celler: diff(g.state.entries, neste.entries), kladdUt: [], kladd: null };
+  const { operativ, kladd } = g.lag;
+  const f = fordelEndring(operativ, kladd, g.state, neste, g.today, { gjeldende: g.lag.gjeldende ?? sammeSomErstattet });
+  if (f.op !== operativ) {
+    const etter = new Set((f.kladd?.celler ?? []).map((c) => cellKey(c.personId, c.date)));
+    const kladdUt = (kladd?.celler ?? []).filter((c) => !etter.has(cellKey(c.personId, c.date)) && c.date >= g.today);
+    return { celler: diff(operativ.entries, f.op.entries), kladdUt, kladd: null };
+  }
+  return { celler: [], kladdUt: [], kladd: f.kladd === kladd ? null : { for: kladd, etter: f.kladd } };
+}
+
+/** Kort beskrivelse av operasjonen for angrelisten og meldingen: «Vakt 1 15.–19. des.», «Ferie flyttet til 3.–7. jan.». */
+export function beskrivPeriodeendring(state: PlannerState, plan: Pick<Periodeplan, 'operasjon' | 'resultat'>, today: IsoDate): string {
+  const op = plan.operasjon;
+  const navn = statusIndex(state.rules).get(statusAv(op))?.name ?? 'Statusen';
+  const r = plan.resultat;
+  const spenn = r.til ? datospenn(r.fra, r.til, today) : `fra ${kortDato(r.fra, today)}`;
+  switch (op.art) {
+    case 'sett':
+      return `${navn} ${spenn}`;
+    case 'flytt':
+      return `${navn} flyttet til ${spenn}`;
+    case 'kanter':
+      return `${navn} endret til ${spenn}`;
+    case 'fjern':
+      // Uten til: fra datoen og ut (avslutt); fra starten er hele perioden.
+      if (op.til) return `${navn} ${datospenn(op.fra ?? op.periode.fra, op.til, today)} fjernet`;
+      return op.fra && op.fra > op.periode.fra ? `${navn} avsluttet f.o.m. ${kortDato(op.fra, today)}` : `${navn} fjernet`;
+  }
+}
+
+/** Endrer planen ingenting (for eksempel en flytting til samme start)? Da sendes den ikke. */
+export const erUendret = (e: Periodeendring): boolean =>
+  !e.celler.length && !e.kladdUt.length && !e.kladd && !e.serier.length && !e.overtakelser.length;
+
+/** Kan planen lagres slik den er (ingen sperre, ingen valg som mangler, og noe endres)? */
+export const kanLagres = (p: Pick<Periodeplan, 'sperret' | 'trengerValg' | 'endring'>): boolean =>
+  !p.sperret.length && !p.trengerValg.length && !erUendret(p.endring);

@@ -1,0 +1,380 @@
+/**
+ * Den felles periodeplanen (#862, #860 del B og B1, A-PER-06): konfliktene samlet,
+ * overtakelse av andres vakter bare med uttrykkelig bekreftelse, nye
+ * udekkede plasser, nettoendringen per medarbeider, flere plasser, kladden og
+ * rettighetene. Syntetiske medarbeidere (A = f1, B = f4, C = f5).
+ */
+import { describe, expect, it } from 'vitest'
+import './hjelp'
+import { added, d, makeState } from './fixtures'
+import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { addDays } from '@delt/personal/dates'
+import { slaaSammenMerknader } from '@delt/personal/perioder'
+import { beskrivPeriodeendring, erUendret, kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
+import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
+import { entryAt } from '@delt/personal/rules'
+import { periodedeler } from '@delt/personal/fravaersperioder'
+import type { Statusserie } from '@delt/personal/statusserier'
+import type { PlannerState, Role } from '@delt/personal/types'
+
+const I_DAG = '2026-11-24'
+const MAN = '2026-11-30'
+const TIR = '2026-12-01'
+const ONS = '2026-12-02'
+const TOR = '2026-12-03'
+const FRE = '2026-12-04'
+const LOR = '2026-12-05'
+const NESTE_MAN = '2026-12-07'
+
+const grunnlag = (state: PlannerState, role: Role = 'planner', ekstra: Partial<Periodegrunnlag> = {}): Periodegrunnlag => ({
+  state,
+  role,
+  meg: null,
+  today: I_DAG,
+  serier: [],
+  revisjon: () => 1,
+  ...ekstra,
+})
+const plan = (state: PlannerState, op: Periodeoperasjon, valg: Periodevalg = {}, g: Partial<Periodegrunnlag> = {}) => planleggPeriode(grunnlag(state, g.role ?? 'planner', g), op, valg)
+const vakt1 = (fra: string, til: string): Periodeoperasjon => ({ art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: MAN }, fra, til })
+const etter = (state: PlannerState, p: ReturnType<typeof plan>) => {
+  const fjern = new Set(p.endring.celler.flatMap((c) => (c.for ? [c.for.id] : [])))
+  return { ...state, entries: [...state.entries.filter((e) => !fjern.has(e.id)), ...p.endring.celler.flatMap((c) => (c.etter ? [c.etter] : []))] }
+}
+
+/** Eksempelet i #860 B1: A har mandag, B tirsdag og torsdag, C onsdag, fredag er udekket. */
+function abc(): PlannerState {
+  let s = makeState()
+  s = added(s, d('f1', MAN, S.duty1))
+  s = added(s, d('f4', TIR, S.duty1))
+  s = added(s, d('f5', ONS, S.duty1))
+  s = added(s, d('f4', TOR, S.duty1))
+  return s
+}
+
+describe('overtakelse av andres vakter (B1, eksempelet A/B/C)', () => {
+  it('viser hvem som har vakten, hvem som overtar, fredag som fylles og nettoendringen, og krever et valg', () => {
+    const p = plan(abc(), vakt1(MAN, FRE))
+    expect(p.overtakelser.map((o) => [o.dato, o.fra, o.til])).toEqual([
+      [TIR, 'f4', 'f1'],
+      [ONS, 'f5', 'f1'],
+      [TOR, 'f4', 'f1'],
+    ])
+    expect(p.fylles).toEqual([{ dato: FRE, status: S.duty1 }])
+    expect(p.netto).toEqual([
+      { medarbeider: 'f1', status: S.duty1, endring: 4 },
+      { medarbeider: 'f5', status: S.duty1, endring: -1 },
+      { medarbeider: 'f4', status: S.duty1, endring: -2 },
+    ])
+    expect(p.trengerValg).toEqual(['overtakelse'])
+    expect(kanLagres(p)).toBe(false)
+    expect(p.resultat).toMatchObject({ fra: MAN, til: FRE, dager: 5 })
+  })
+
+  it('«Bekreft overtakelse» gir A hele uka og tar vaktene fra B og C, og ingen andre endringer', () => {
+    const s = abc()
+    const p = plan(s, vakt1(MAN, FRE), { overtakelse: 'bekreft' })
+    expect(kanLagres(p)).toBe(true)
+    expect(p.endring.overtakelser).toHaveLength(3)
+    const n = etter(s, p)
+    for (const dag of [MAN, TIR, ONS, TOR, FRE]) expect(entryAt(n, 'f1', dag)?.statusId).toBe(S.duty1)
+    expect(entryAt(n, 'f4', TIR)).toBeUndefined()
+    expect(entryAt(n, 'f5', ONS)).toBeUndefined()
+    expect(p.udekket).toEqual([])
+  })
+
+  it('«Behold andres vakter som unntak» gir A mandag og fredag, og B og C beholder sine', () => {
+    const s = abc()
+    const p = plan(s, vakt1(MAN, FRE), { overtakelse: 'behold' })
+    expect(kanLagres(p)).toBe(true)
+    expect(p.overtakelser).toEqual([])
+    expect(p.resultat.datoer).toEqual([MAN, FRE])
+    expect(p.netto).toEqual([{ medarbeider: 'f1', status: S.duty1, endring: 1 }])
+    const n = etter(s, p)
+    expect(entryAt(n, 'f1', FRE)?.statusId).toBe(S.duty1)
+    expect(entryAt(n, 'f4', TIR)?.statusId).toBe(S.duty1)
+    expect(p.endring.celler).toHaveLength(1)
+  })
+
+  it('fyller en udekket plass uten dialog', () => {
+    const s = added(makeState(), d('f1', MAN, S.duty1))
+    const p = plan(s, { art: 'sett', medarbeider: 'f5', status: S.duty1, fra: TIR, til: TIR })
+    expect(p.trengerValg).toEqual([])
+    expect(p.fylles).toEqual([{ dato: TIR, status: S.duty1 }])
+    expect(kanLagres(p)).toBe(true)
+  })
+
+  it('viser at Vakt 2 for den nye Vakt 1-medarbeideren blir udekket (egen annen status)', () => {
+    let s = abc()
+    s = added(s, d('f1', TIR, S.duty2))
+    const p = plan(s, vakt1(MAN, TIR), { overtakelse: 'bekreft' })
+    expect(p.andre).toEqual([expect.objectContaining({ dato: TIR, status: S.duty2 })])
+    expect(p.trengerValg).toEqual(['andre'])
+    const ok = plan(s, vakt1(MAN, TIR), { overtakelse: 'bekreft', andre: 'erstatt' })
+    expect(ok.udekket).toEqual([expect.objectContaining({ date: TIR, statusId: S.duty2, missingAfter: 1 })])
+    expect(kanLagres(ok)).toBe(true)
+  })
+
+  it('en kollega uten vaktplanrettighet får ikke ta over andres vakter', () => {
+    const p = plan(abc(), vakt1(MAN, FRE), { overtakelse: 'bekreft' }, { role: 'reader', meg: 'f1' })
+    expect(kanLagres(p)).toBe(false)
+    expect(p.sperret.length).toBeGreaterThan(0)
+  })
+})
+
+describe('flere plasser', () => {
+  it('velger aldri en kollega lydløst når flere har plassen', () => {
+    let s = makeState()
+    const oppgave = { id: 'lab', name: 'Labvakt', group: 'tilstede', present: true, icon: 'x', tone: 'x', uniquePerDay: false, requiresQualification: false, active: true }
+    s = { ...s, rules: { ...s.rules, statuses: [...s.rules.statuses, oppgave], staffing: [...s.rules.staffing, { statusId: 'lab', perWeekday: [2, 2, 2, 2, 2, 0, 0], onHolidays: false }] } }
+    s = added(s, d('f4', TIR, 'lab'))
+    s = added(s, d('f5', TIR, 'lab'))
+    const p = plan(s, { art: 'sett', medarbeider: 'f1', status: 'lab', fra: MAN, til: ONS })
+    expect(p.overtakelser).toEqual([])
+    expect(p.sperret).toEqual([expect.objectContaining({ dato: TIR })])
+    expect(p.trengerValg).toContain('overtakelse')
+    const behold = plan(s, { art: 'sett', medarbeider: 'f1', status: 'lab', fra: MAN, til: ONS }, { overtakelse: 'behold' })
+    expect(kanLagres(behold)).toBe(true)
+    expect(behold.resultat.datoer).toEqual([MAN, ONS])
+  })
+})
+
+describe('egne andre statuser', () => {
+  it('«Erstatt» fjerner bare den overlappende delen, «Behold» lar den stå som unntak', () => {
+    let s = makeState()
+    for (const dag of [TOR, FRE, NESTE_MAN]) s = added(s, d('f3', dag, S.homeOffice))
+    const op: Periodeoperasjon = { art: 'sett', medarbeider: 'f3', status: S.referent, fra: ONS, til: TOR }
+    const p = plan(s, op)
+    expect(p.andre).toEqual([{ dato: TOR, status: S.homeOffice, periode: { medarbeider: 'f3', status: S.homeOffice, fra: TOR, til: FRE } }])
+    expect(p.trengerValg).toEqual(['andre'])
+    const erstatt = etter(s, plan(s, op, { andre: 'erstatt' }))
+    expect(entryAt(erstatt, 'f3', TOR)?.statusId).toBe(S.referent)
+    expect(entryAt(erstatt, 'f3', FRE)?.statusId).toBe(S.homeOffice)
+    const behold = plan(s, op, { andre: 'behold' })
+    expect(behold.resultat.datoer).toEqual([ONS])
+    expect(entryAt(etter(s, behold), 'f3', TOR)?.statusId).toBe(S.homeOffice)
+  })
+
+  it('hopper over helgen for en status som gjelder arbeidsdager, uten å spørre', () => {
+    const p = plan(makeState(), { art: 'sett', medarbeider: 'f3', status: S.referent, fra: FRE, til: NESTE_MAN })
+    expect(p.resultat.datoer).toEqual([FRE, NESTE_MAN])
+    expect(kanLagres(p)).toBe(true)
+  })
+})
+
+describe('like statuser og opplysningene', () => {
+  it('slår sammen merknader samme dag uten dubletter', () => {
+    expect(slaaSammenMerknader('A', 'B')).toBe('A · B')
+    expect(slaaSammenMerknader('A · B', 'B')).toBe('A · B')
+    expect(slaaSammenMerknader(undefined, 'B')).toBe('B')
+    expect(slaaSammenMerknader(null, null)).toBeUndefined()
+  })
+
+  it('beholder en eksisterende merknad og gir ulike klokkeslett samme dag som et valg', () => {
+    let s = makeState()
+    s = added(s, d('f1', TIR, S.duty1, { note: 'Telefon', time: { start: 480, end: 720 } }))
+    const op: Periodeoperasjon = { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: MAN, til: ONS, merknad: 'Kurs', tid: { start: 600, end: 840 } }
+    const p = plan(s, op)
+    expect(p.tidskonflikter).toEqual([{ dato: TIR, eksisterende: { start: 480, end: 720 }, ny: { start: 600, end: 840 } }])
+    expect(p.trengerValg).toEqual(['tid'])
+    expect(p.sammenslaas).toEqual([expect.objectContaining({ fra: TIR, til: TIR })])
+    const n = etter(s, plan(s, op, { tid: 'eksisterende' }))
+    expect(entryAt(n, 'f1', TIR)).toMatchObject({ note: 'Telefon · Kurs', time: { start: 480, end: 720 } })
+    expect(entryAt(n, 'f1', MAN)).toMatchObject({ note: 'Kurs', time: { start: 600, end: 840 } })
+  })
+
+  it('en ny periode uten opplysninger visker ikke ut det som står', () => {
+    const s = added(makeState(), d('f1', TIR, S.duty1, { note: 'Telefon' }))
+    const p = plan(s, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: MAN, til: ONS })
+    expect(p.trengerValg).toEqual([])
+    expect(p.endring.celler.map((c) => c.date).sort()).toEqual([MAN, ONS])
+  })
+
+  it('en bevisst redigering av én dag erstatter dagens opplysninger', () => {
+    const s = added(makeState(), d('f1', TIR, S.duty1, { note: 'Telefon' }))
+    const p = plan(s, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: TIR, til: TIR, merknad: 'Kurs' })
+    expect(entryAt(etter(s, p), 'f1', TIR)?.note).toBe('Kurs')
+  })
+
+  it('en redigering uten merknad og klokkeslett fjerner dem', () => {
+    const s = added(makeState(), d('f1', TIR, S.duty1, { note: 'Telefon', time: { start: 480, end: 600 } }))
+    const p = plan(s, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: TIR, til: TIR, merknad: null, tid: null })
+    expect(p.endring.celler).toHaveLength(1)
+    const e = entryAt(etter(s, p), 'f1', TIR)!
+    expect(e.statusId).toBe(S.duty1)
+    expect(e.note).toBeUndefined()
+    expect(e.time).toBeUndefined()
+  })
+})
+
+describe('en serieperiode med unntak', () => {
+  it('en ny slutt beholder unntaket: dagen er ikke i resultatet, og en annen status der er ingen konflikt', () => {
+    const serie: Statusserie = { id: 's1', medarbeider: 'f1', revisjon: 3, deler: periodedeler({ status: S.vacation, fra: MAN, til: FRE }), unntak: [{ dato: ONS, art: 'slettet' }] }
+    let s = makeState()
+    for (const dag of [MAN, TIR, TOR, FRE]) s = { ...s, entries: [...s.entries, { id: `v${dag}`, personId: 'f1', date: dag, statusId: S.vacation, ruleVersion: s.rules.version, series: 's1' }] }
+    s = added(s, d('f1', ONS, S.homeOffice))
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1' }, fra: MAN, til: NESTE_MAN }, {}, { serier: [serie] })
+    expect(p.andre).toEqual([])
+    expect(p.resultat.datoer).not.toContain(ONS)
+    expect(p.endring.serier[0]).toMatchObject({ art: 'endre', unntak: [{ dato: ONS, art: 'slettet' }] })
+    expect(entryAt(etter(s, p), 'f1', ONS)?.statusId).toBe(S.homeOffice)
+  })
+})
+
+describe('en plan uten endringer', () => {
+  it('en flytting til samme start sendes ikke', () => {
+    let s = makeState()
+    for (const dag of [MAN, TIR]) s = added(s, d('f1', dag, S.duty1))
+    const p = plan(s, { art: 'flytt', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR }, nyFra: MAN })
+    expect(p.sperret).toEqual([])
+    expect(erUendret(p.endring)).toBe(true)
+    expect(kanLagres(p)).toBe(false)
+  })
+
+  it('en serieperiode med samme start og slutt skriver ikke serien på nytt', () => {
+    const serie: Statusserie = { id: 's1', medarbeider: 'f1', revisjon: 3, deler: periodedeler({ status: S.vacation, fra: MAN, til: FRE }), unntak: [] }
+    let s = makeState()
+    for (const dag of [MAN, TIR, ONS, TOR, FRE]) s = { ...s, entries: [...s.entries, { id: `v${dag}`, personId: 'f1', date: dag, statusId: S.vacation, ruleVersion: s.rules.version, series: 's1' }] }
+    const periode = { medarbeider: 'f1', status: S.vacation, fra: MAN, til: FRE, serie: 's1' }
+    const p = plan(s, { art: 'kanter', periode, fra: MAN, til: FRE }, {}, { serier: [serie] })
+    expect(p.endring.serier).toEqual([])
+    expect(kanLagres(p)).toBe(false)
+    expect(kanLagres(plan(s, { art: 'kanter', periode, fra: MAN, til: TOR }, {}, { serier: [serie] }))).toBe(true)
+  })
+})
+
+describe('flytting, kanter og fjerning (cellelaget)', () => {
+  it('flytter hele perioden med opplysningene dag for dag, og viser kildedagene som blir udekket', () => {
+    let s = makeState()
+    s = added(s, d('f1', MAN, S.duty1, { note: 'Første' }))
+    s = added(s, d('f1', TIR, S.duty1))
+    const p = plan(s, { art: 'flytt', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR }, nyFra: TOR })
+    expect(p.resultat).toMatchObject({ fra: TOR, til: FRE, datoer: [TOR, FRE] })
+    expect(p.udekket.map((u) => u.date)).toEqual([MAN, TIR])
+    const n = etter(s, p)
+    expect(entryAt(n, 'f1', TOR)?.note).toBe('Første')
+    expect(entryAt(n, 'f1', MAN)).toBeUndefined()
+  })
+
+  it('beholder dagspennet i de viste dagene når helgen er skjult', () => {
+    let s = makeState()
+    for (const dag of [ONS, TOR, FRE]) s = added(s, d('f1', dag, S.duty1))
+    const p = plan(s, { art: 'flytt', periode: { medarbeider: 'f1', status: S.duty1, fra: ONS, til: FRE }, nyFra: FRE, dagspenn: 3 })
+    expect(p.resultat).toMatchObject({ fra: FRE, til: addDays(NESTE_MAN, 1) })
+    expect(p.resultat.datoer).toEqual([FRE, NESTE_MAN, addDays(NESTE_MAN, 1)])
+  })
+
+  it('forkorter og fjerner, og viser det nye udekkede behovet', () => {
+    let s = makeState()
+    for (const dag of [MAN, TIR, ONS]) s = added(s, d('f1', dag, S.duty1))
+    const k = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: ONS }, fra: MAN, til: MAN })
+    expect(k.udekket.map((u) => u.date)).toEqual([TIR, ONS])
+    expect(k.trengerValg).toEqual([])
+    const f = plan(s, { art: 'fjern', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: ONS } })
+    expect(f.endring.celler).toHaveLength(3)
+    expect(f.resultat.dager).toBe(0)
+  })
+
+  it('utvider uten å kopiere en datosærskilt merknad til de nye dagene', () => {
+    let s = makeState()
+    s = added(s, d('f1', MAN, S.duty1, { note: 'Bare mandag' }))
+    s = added(s, d('f1', TIR, S.duty1))
+    const p = plan(s, { art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR }, fra: MAN, til: ONS })
+    expect(entryAt(etter(s, p), 'f1', ONS)?.note).toBeUndefined()
+  })
+})
+
+describe('kladden og den publiserte planen', () => {
+  it('går i kladden når dagene ikke er publisert, og tar over en kladdvakt (kladdcellen tas ut) med kladdcellens revisjon', () => {
+    let op = makeState()
+    op = { ...op, publishedThrough: '2026-11-27' }
+    const kladd: Kladd = {
+      fra: MAN,
+      til: FRE,
+      tillatPublisert: false,
+      revisjon: 3,
+      celler: [{ personId: 'f4', date: TIR, ny: { id: 'k1', personId: 'f4', date: TIR, statusId: S.duty1, ruleVersion: 1 }, erstatter: null, revisjon: 7, erstatterRevisjon: null }],
+    }
+    const vist = kladdTilstand(op, kladd, I_DAG).state
+    const p = plan(vist, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: MAN, til: TIR }, { overtakelse: 'bekreft' }, { lag: { operativ: op, kladd } })
+    expect(p.overtakelser).toEqual([{ dato: TIR, status: S.duty1, fra: 'f4', til: 'f1', revisjon: 7, kladd: true }])
+    expect(p.endring.celler).toEqual([])
+    expect(p.endring.kladd?.etter?.celler.map((c) => [c.personId, c.date, c.ny?.statusId ?? null]).sort()).toEqual([
+      ['f1', MAN, S.duty1],
+      ['f1', TIR, S.duty1],
+    ])
+  })
+
+  it('en endring som gjelder både en tidligere dag og kladden, sperres med forklaring', () => {
+    const op: PlannerState = { ...makeState(), publishedThrough: '2026-11-20' }
+    const p = plan(op, { art: 'sett', medarbeider: 'f1', status: S.duty1, fra: '2026-11-23', til: I_DAG }, {}, { lag: { operativ: op, kladd: null } })
+    expect(p.sperret.map((x) => x.grunn).join(' ')).toMatch(/tidligere dag/)
+  })
+})
+
+describe('egne statuser', () => {
+  it('en kollega kan legge inn egen periode fra i dag, men ikke for andre eller bakover', () => {
+    const s = makeState()
+    expect(kanLagres(plan(s, { art: 'sett', medarbeider: 'f3', status: S.homeOffice, fra: MAN, til: TIR }, {}, { role: 'reader', meg: 'f3' }))).toBe(true)
+    expect(kanLagres(plan(s, { art: 'sett', medarbeider: 'f2', status: S.homeOffice, fra: MAN, til: TIR }, {}, { role: 'reader', meg: 'f3' }))).toBe(false)
+    expect(kanLagres(plan(s, { art: 'sett', medarbeider: 'f3', status: S.homeOffice, fra: '2026-11-20', til: '2026-11-20' }, {}, { role: 'reader', meg: 'f3' }))).toBe(false)
+  })
+})
+
+describe('serielaget (status som kan gjentas)', () => {
+  it('en ny Ferie over flere dager lagres som serie, med andre statuser som unntak ved «Behold»', () => {
+    let s = makeState()
+    s = added(s, d('f3', ONS, S.homeOffice))
+    const op: Periodeoperasjon = { art: 'sett', medarbeider: 'f3', status: S.vacation, fra: MAN, til: FRE }
+    const p = plan(s, op)
+    expect(p.trengerValg).toEqual(['andre'])
+    const behold = plan(s, op, { andre: 'behold' })
+    expect(behold.endring.serier).toEqual([{ art: 'ny', deler: [expect.objectContaining({ fra: MAN, til: FRE, status: S.vacation })], utelat: [ONS] }])
+    expect(behold.endring.celler).toEqual([])
+    const erstatt = plan(s, op, { andre: 'erstatt' })
+    expect(erstatt.endring.serier[0]).toMatchObject({ art: 'ny', utelat: [] })
+    expect(erstatt.endring.celler).toEqual([expect.objectContaining({ date: ONS, for: expect.objectContaining({ statusId: S.homeOffice }) })])
+  })
+
+  it('en lik registrering i tidsrommet er ingen konflikt (serien tar den med)', () => {
+    const s = added(makeState(), d('f3', ONS, S.vacation, { note: 'X' }))
+    const p = plan(s, { art: 'sett', medarbeider: 'f3', status: S.vacation, fra: MAN, til: FRE })
+    expect(p.trengerValg).toEqual([])
+    expect(p.endring.serier[0]).toMatchObject({ utelat: [] })
+    expect(p.endring.celler).toEqual([])
+  })
+
+  it('Opplæring i helgen hoppes over i serien uten å spørre', () => {
+    const p = plan(makeState(), { art: 'sett', medarbeider: 'f3', status: S.training, fra: FRE, til: NESTE_MAN })
+    expect(p.endring.serier[0]).toMatchObject({ art: 'ny', utelat: [LOR, addDays(LOR, 1)] })
+    expect(p.resultat.datoer).toEqual([FRE, NESTE_MAN])
+    expect(p.sperret).toEqual([])
+    expect(kanLagres(p)).toBe(true)
+  })
+
+  it('Opplæring over to uker er én serie uten helgene, uten sperre', () => {
+    const p = plan(makeState(), { art: 'sett', medarbeider: 'f1', status: S.training, fra: MAN, til: addDays(FRE, 7) })
+    expect(p.sperret).toEqual([])
+    expect(p.endring.serier[0]).toMatchObject({ art: 'ny', utelat: [LOR, addDays(LOR, 1)] })
+    expect(p.resultat.dager).toBe(10)
+  })
+
+  it('en serie kan ikke begynne før i dag', () => {
+    const p = plan(makeState(), { art: 'sett', medarbeider: 'f3', status: S.vacation, fra: '2026-11-20', til: MAN })
+    // Bakover er det vanlige registreringer (cellelaget), ikke en serie.
+    expect(p.endring.serier).toEqual([])
+  })
+})
+
+describe('beskrivelsen i angrelisten og meldingen', () => {
+  const borte = { medarbeider: 'f1', status: S.away, fra: MAN }
+  const tekst = (op: Periodeoperasjon) => beskrivPeriodeendring(makeState(), { operasjon: op, resultat: { fra: MAN, dager: 0, datoer: [] } }, I_DAG)
+  it('sier avsluttet f.o.m. datoen når en periode på ubestemt tid avsluttes', () => {
+    expect(tekst({ art: 'fjern', periode: borte, fra: TOR })).toMatch(/^Borte avsluttet f\.o\.m\. /)
+  })
+  it('sier fjernet for hele perioden og for et tidsrom', () => {
+    expect(tekst({ art: 'fjern', periode: borte, fra: MAN })).toBe('Borte fjernet')
+    expect(tekst({ art: 'fjern', periode: borte })).toBe('Borte fjernet')
+    expect(tekst({ art: 'fjern', periode: borte, fra: TIR, til: ONS })).toMatch(/^Borte .+ fjernet$/)
+  })
+})
