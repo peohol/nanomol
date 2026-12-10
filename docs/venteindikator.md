@@ -49,11 +49,12 @@ appen som gjøres klar til en ny versjon (`Redigeringslinje`, `Historikkvindu`,
   utilgjengelig for mus, berøring, tastatur og skjermlesere, Escape lukker
   det ikke, og fokuset går tilbake dit det var. Med tvungne farger brukes
   systemets farger.
-- **Bevegelse**: med «Reduser bevegelse» (`data-bevegelse`, også når valget
-  følger systemet) glir kurven med 40 % fart én runde (2 s) og blir så
-  stående, og ingenting tones inn. Det er den statiske varianten for den som
-  ikke tåler kontinuerlig bevegelse. `statisk` gir den samme stillestående
-  figuren der den trengs, og på papir står den alltid stille.
+- **Bevegelse**: indikatoren stopper aldri mens noe pågår, så ingen tror at
+  innlastingen har hengt seg opp (Peder 10.12.2026, #854). Med «Reduser
+  bevegelse» (`data-bevegelse`, også når valget følger systemet) glir kurven
+  med 40 % fart (ett intervall per 2 s), og ingenting tones inn. `statisk`
+  gir en stillestående figur der den trengs, og på papir står den alltid
+  stille.
 - **Temaer og mobil**: fargene kommer fra tokens og har minst 3:1 mot flaten
   i begge temaene. Ventelaget fyller vinduet og forklaringen brytes på smale
   skjermer.
@@ -86,7 +87,10 @@ steady state (`kurve.ts`):
   sammenligner.
 
 Alt beregnes én gang når modulen lastes, og bevegelsen er ren CSS, uten
-tidtakere eller oppdateringer i React mens den står:
+tidtakere eller oppdateringer i React mens den står. Den er bare
+`transform` på HTML-elementer, så nettleseren holder den i gang på egen
+hånd også når siden er opptatt med å bygge innholdet som lastes; animert
+`stroke-dasharray` eller bevegelse inne i en SVG stopper nettopp da:
 
 - 2,5 doseringsintervaller er synlige mellom y-aksen og nåtiden, og ett
   intervall passerer på 0,8 s (`--vent-takt`), raskt nok til at bevegelsen
@@ -94,12 +98,15 @@ tidtakere eller oppdateringer i React mens den står:
 - Stien går fra y-aksen til ett intervall forbi nåtiden og forskyves ett
   intervall per syklus. Fordi kurven er periodisk, er hoppet tilbake ved ny
   syklus usynlig.
-- Kurven klippes ved y-aksen. Streken tegnes bare til nåtiden
-  (`stroke-dasharray`), så framtiden aldri stikker fram, heller ikke der
-  kurven stiger bratt.
+- Kurven glir i et vindu fra y-aksen til nåtiden, som klipper bort alt
+  utenfor. Streken er en fylt flate (`strekflate`) tegnet med en penn som
+  bare rekker til høyre for punktet sitt, så framtiden aldri stikker fram
+  foran prikken, heller ikke der kurven stiger bratt. Den er like tykk som
+  en vanlig strek med under 10 % avvik; bare stigningen rett bak prikken er
+  smalere et øyeblikk.
 - Prikken står fast i x og følger kurvens høyde ved nåtiden. Stien har et
-  punkt per 0,2 i rutenettet (50 per intervall), og prikken, forskyvningen
-  og strekens lengde har ett nøkkelbilde per punkt i samme lineære takt.
+  punkt per 0,2 i rutenettet (50 per intervall), og prikken har ett
+  nøkkelbilde per punkt i samme lineære takt som forskyvningen.
   Mellom punktene går både kurven og prikken rettlinjet, så prikken ligger
   nøyaktig på kurven hele tiden; testen kontrollerer det også mellom
   punktene.

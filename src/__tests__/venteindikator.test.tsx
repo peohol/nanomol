@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { KURVE, MODELL, RUTENETT, bevegelseCss, disposisjon, lagKurve, steadyState } from '../components/venting/kurve'
+import { KURVE, MODELL, PENN_HOYDE, RUTENETT, bevegelseCss, disposisjon, lagKurve, steadyState, strekflate } from '../components/venting/kurve'
 import { Oppstart } from '../components/konto/Oppstart'
 import { Ventefelt } from '../components/venting/Ventefelt'
 import { STREKER, VENT_FORSINKELSE_MS, Venteindikator } from '../components/venting/Venteindikator'
@@ -159,45 +159,39 @@ describe('kurven og prikken', () => {
     expect(lagKurve()).toEqual(KURVE)
   })
 
-  it('tegner streken akkurat til nåtiden, aldri inn i framtiden', () => {
-    // Lengden langs stien til punktet som står ved nåtiden etter k punkter.
-    let lengde = 0
-    const lengdeTil = linje.map(([x, y], i) => {
-      if (i > 0) lengde += Math.hypot(x - linje[i - 1]![0], y - linje[i - 1]![1])
-      return lengde
-    })
-    const start = RUTENETT.synligeIntervaller * n
-    KURVE.strek.forEach((l, k) => {
-      expect(l).toBeCloseTo(lengdeTil[start + k]!, 2)
-      expect(linje[start + k]![0] - (k / n) * KURVE.intervallbredde).toBeCloseTo(KURVE.xNa, 9)
-    })
-    // Mellom punktene vokser streken rettlinjet, slik punktet ved nåtiden
-    // flytter seg langs et rett stykke av stien.
-    expect(KURVE.strek[n]! - KURVE.strek[0]!).toBeCloseTo(lengdeTil[start + n]! - lengdeTil[start]!, 2)
+  it('har punktene som stien går gjennom', () => {
+    expect(KURVE.punkter).toEqual(linje)
   })
 
-  it('gir ett nøkkelbilde per punkt, fra 0 til 100 %, for både kurven og prikken', () => {
+  it('beveger bare med transform, så nettleseren holder bevegelsen i gang selv når siden er opptatt', () => {
     const css = bevegelseCss(KURVE, { kurve: 'k', prikk: 'p' })
-    const kurve = [...css.matchAll(/([\d.]+)%\{transform:translateX\((-?[\d.]+)px\);stroke-dasharray:([\d.]+)px 999px\}/g)]
-    const prikk = [...css.matchAll(/([\d.]+)%\{transform:translateY\(([\d.]+)px\)\}/g)]
-    for (const bilder of [kurve, prikk]) {
-      expect(bilder).toHaveLength(n + 1)
-      expect(Number(bilder[0]![1])).toBe(0)
-      expect(Number(bilder.at(-1)![1])).toBe(100)
-      bilder.forEach((b, k) => expect(Number(b[1])).toBeCloseTo((k / n) * 100, 2))
-    }
-    kurve.forEach((b, k) => {
-      expect(Number(b[2])).toBeCloseTo((-k / n) * KURVE.intervallbredde, 9)
-      expect(Number(b[3])).toBe(KURVE.strek[k])
-    })
-    prikk.forEach((b, k) => expect(Number(b[2])).toBe(KURVE.prikk[k]))
+    const egenskaper = [...css.matchAll(/\{([a-z-]+):/g)].map((m) => m[1])
+    expect(new Set(egenskaper)).toEqual(new Set(['transform']))
   })
 
-  it('bruker samme varighet og lineære takt for kurven og prikken, ett intervall per 0,8 s', () => {
+  it('forskyver kurven jevnt ett intervall per syklus, i prosent av stiens bredde', () => {
+    const css = bevegelseCss(KURVE, { kurve: 'k', prikk: 'p' })
+    const glid = css.match(/@keyframes k\{from\{transform:translateX\(0\)\}to\{transform:translateX\((-[\d.]+)%\)\}\}/)!
+    expect((-Number(glid[1]) / 100) * KURVE.bredde).toBeCloseTo(KURVE.intervallbredde, 5)
+    expect(KURVE.bredde).toBeCloseTo(linje.at(-1)![0] - linje[0]![0], 9)
+  })
+
+  it('gir prikken ett nøkkelbilde per punkt, fra 0 til 100 %, i prosent av figurens høyde', () => {
+    const css = bevegelseCss(KURVE, { kurve: 'k', prikk: 'p' })
+    const prikk = [...css.matchAll(/([\d.]+)%\{transform:translateY\(([\d.]+)%\)\}/g)]
+    expect(prikk).toHaveLength(n + 1)
+    prikk.forEach((b, k) => {
+      expect(Number(b[1])).toBeCloseTo((k / n) * 100, 4)
+      expect((Number(b[2]) / 100) * RUTENETT.storrelse).toBeCloseTo(KURVE.prikk[k]!, 5)
+    })
+  })
+
+  it('går alltid, også med «Reduser bevegelse», da saktere, i samme lineære takt for kurven og prikken', () => {
     const css = readFileSync('src/styles/venting.css', 'utf8')
     expect(css).toMatch(/--vent-takt: 0\.8s;\s*--vent-syklus: var\(--vent-takt\);/)
-    // «Reduser bevegelse» bruker den samme takten, langsommere.
     expect(css.match(/--vent-syklus: calc\(var\(--vent-takt\) \* 2\.5\);/g)).toHaveLength(2)
+    expect(css).toMatch(/\.vent :is\(\.vent__kurve, \.vent__prikk\) \{\s*animation-duration: var\(--vent-syklus\) !important;\s*animation-iteration-count: infinite !important;/)
+    expect(css).not.toMatch(/animation-iteration-count: 1/)
     // Strekbreddene står bare i STREKER, så CSS ikke overstyrer dem.
     expect(css).not.toMatch(/stroke-width/)
     expect(css).toMatch(/\.vent__kurve \{[^}]*animation: vent-glid var\(--vent-syklus\) linear infinite;/)
@@ -205,24 +199,72 @@ describe('kurven og prikken', () => {
   })
 })
 
+describe('streken', () => {
+  /** Hvert stykke av streken som en liste med hjørner. */
+  const stykker = (sti: string) =>
+    sti
+      .split('M')
+      .filter(Boolean)
+      .map((del) => del.replace('Z', '').split('L').map((p) => p.split(' ').map(Number) as [number, number]))
+
+  /** Hvor tykt et stykke er på tvers av retningen `vinkel`. */
+  const tykkelse = (hjorner: [number, number][], vinkel: number) => {
+    const tvers = hjorner.map(([x, y]) => -x * Math.sin(vinkel) + y * Math.cos(vinkel))
+    return Math.max(...tvers) - Math.min(...tvers)
+  }
+
+  it('når aldri til venstre for punktet sitt, så framtiden ikke stikker fram foran prikken', () => {
+    const linje = punkter(KURVE.sti)
+    for (const bredde of Object.values(STREKER).map((s) => s.kurve)) {
+      const deler = stykker(strekflate(KURVE.punkter, bredde))
+      expect(deler).toHaveLength(linje.length - 1)
+      deler.forEach((hjorner, i) => {
+        for (const [x] of hjorner) expect(x).toBeGreaterThanOrEqual(linje[i]![0] - 1e-9)
+      })
+    }
+  })
+
+  it('er omtrent like tykk som strekbredden, uansett hvor bratt kurven går', () => {
+    for (let grader = -90; grader <= 90; grader += 5) {
+      const vinkel = (grader * Math.PI) / 180
+      const [stykke] = stykker(strekflate([[0, 0], [Math.cos(vinkel), Math.sin(vinkel)]], 1))
+      expect(tykkelse(stykke!, vinkel)).toBeGreaterThan(0.9)
+      expect(tykkelse(stykke!, vinkel)).toBeLessThan(1.1)
+    }
+  })
+
+  it('dekkes av prikken der den slutter', () => {
+    for (const strek of Object.values(STREKER)) expect(strek.prikk).toBeGreaterThanOrEqual(strek.kurve * PENN_HOYDE)
+  })
+})
+
 describe('Venteindikator', () => {
   it.each(Object.entries(STREKER))('tegner tynne streker i størrelsen %s, og prikken dekker enden av kurven', (storrelse, strek) => {
     const { container } = render(<Venteindikator storrelse={storrelse as keyof typeof STREKER} />)
-    expect(container.querySelector('.vent__kurve')!.getAttribute('stroke-width')).toBe(String(strek.kurve))
-    expect(container.querySelector('.vent__akser')!.getAttribute('stroke-width')).toBe(String(strek.akser))
-    expect(container.querySelector('.vent__prikk')!.getAttribute('r')).toBe(String(strek.prikk))
+    expect(container.querySelector('.vent__kurve path')!.getAttribute('d')).toBe(strekflate(KURVE.punkter, strek.kurve))
+    expect(container.querySelector('.vent__akser path')!.getAttribute('stroke-width')).toBe(String(strek.akser))
+    expect(container.querySelector('.vent__prikk circle')!.getAttribute('r')).toBe(String(strek.prikk))
     expect(strek.prikk).toBeGreaterThan(strek.kurve / 2)
     expect(strek.akser).toBeLessThanOrEqual(strek.kurve)
   })
 
-  it('klipper kurven ved y-aksen, og har prikken ved nåtiden', () => {
+  it('lar kurven gli i et vindu fra y-aksen til nåtiden, med prikken ved nåtiden', () => {
     const { container } = render(<Venteindikator />)
-    const klipp = container.querySelector('clipPath rect')!
-    expect(Number(klipp.getAttribute('x'))).toBe(RUTENETT.x0)
-    expect(container.querySelector<SVGPathElement>('.vent__kurve')!.style.strokeDasharray).toBe(`${KURVE.strek[0]}px 999px`)
-    const g = container.querySelector('g[clip-path]')!
-    expect(g.getAttribute('clip-path')).toBe(`url(#${container.querySelector('clipPath')!.id})`)
-    expect(container.querySelector('.vent__prikk')!.getAttribute('cx')).toBe(String(RUTENETT.xNa))
+    const prosent = (verdi: string) => Number(verdi.replace('%', ''))
+    const vindu = container.querySelector<HTMLElement>('.vent__vindu')!
+    expect(prosent(vindu.style.left)).toBeCloseTo((RUTENETT.x0 / RUTENETT.storrelse) * 100, 9)
+    expect(prosent(vindu.style.width)).toBeCloseTo(((KURVE.xNa - RUTENETT.x0) / RUTENETT.storrelse) * 100, 9)
+    const bane = container.querySelector<SVGSVGElement>('.vent__kurve')!
+    expect(bane.parentElement).toBe(vindu)
+    expect(prosent(bane.style.width)).toBeCloseTo((KURVE.bredde / (KURVE.xNa - RUTENETT.x0)) * 100, 9)
+    expect(bane.getAttribute('viewBox')).toBe(`${RUTENETT.x0} 0 ${KURVE.bredde} ${RUTENETT.storrelse}`)
+    // Lagene som beveger seg, er HTML-elementer (selve <svg>-en og <span>-en), ikke deler av en SVG.
+    expect(bane.parentElement!.namespaceURI).toBe('http://www.w3.org/1999/xhtml')
+    const prikk = container.querySelector<HTMLElement>('.vent__prikk')!
+    expect(prikk.tagName).toBe('SPAN')
+    expect(prikk.style.transform).toMatch(/^translateY\(([\d.]+)%\)$/)
+    expect((prosent(prikk.style.transform.slice(11, -1)) / 100) * RUTENETT.storrelse).toBeCloseTo(KURVE.prikk[0]!, 9)
+    expect(prikk.querySelector('circle')!.getAttribute('cx')).toBe(String(RUTENETT.xNa))
     expect(container.querySelector('.vent')!.getAttribute('aria-hidden')).toBe('true')
   })
 

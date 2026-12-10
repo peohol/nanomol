@@ -1,0 +1,17 @@
+{
+  "id": "20261210-040616-37313a",
+  "semver": "patch",
+  "opprettet": "2026-12-10T04:06:16Z",
+  "sammendrag": "Venteindikatoren stopper ikke lenger opp mens innholdet lastes",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "hele appen"
+  ],
+  "punkter": [
+    "Kurven i venteindikatoren glir jevnt helt til innholdet kommer, også når siden har mye å gjøre rett før, som når forsiden bygger kortene.",
+    "Med «Reduser bevegelse» glir kurven saktere, men den blir ikke lenger stående stille."
+  ]
+}

@@ -3,11 +3,12 @@
    (`Ventefelt.tsx`) og laget som sperrer appen mens den venter
    (`Ventelag.tsx`). Bruksreglene står i docs/venteindikator.md.
 
-   Bevegelsen er bare CSS: `vent-glid` forskyver kurven ett
-   doseringsintervall, `vent-prikk` flytter prikken gjennom de samme
-   punktene. Begge legges i dokumentet fra beregningen i `kurve.ts`, og de
-   bruker samme varighet og samme lineære takt, så prikken ligger på kurven
-   hele tiden. */
+   Bevegelsen er bare CSS, og bare `transform` på HTML-elementer, så
+   nettleseren holder den i gang selv når siden har mye å gjøre:
+   `vent-glid` forskyver kurven ett doseringsintervall, `vent-prikk` flytter
+   prikken gjennom de samme punktene. Begge legges i dokumentet fra
+   beregningen i `kurve.ts`, og de bruker samme varighet og samme lineære
+   takt, så prikken ligger på kurven hele tiden. */
 
 .vent {
   /* Ett doseringsintervall passerer per syklus: raskt nok til at bevegelsen
@@ -16,6 +17,7 @@
   --vent-takt: 0.8s;
   --vent-syklus: var(--vent-takt);
   --vent-str: 3rem;
+  position: relative;
   display: inline-block;
   flex: none;
   inline-size: var(--vent-str);
@@ -38,17 +40,34 @@
   box-shadow: var(--skygge-toppmeny);
 }
 
+/* Lagene ligger oppå hverandre over hele figuren. Vinduet kurven glir i,
+   har sin bredde fra komponenten og klipper alt utenfor. */
+.vent__vindu,
+.vent__akser,
+.vent__prikk {
+  position: absolute;
+  inset-block: 0;
+}
+
+.vent__akser,
+.vent__prikk {
+  inset-inline: 0;
+}
+
+.vent__vindu {
+  overflow: hidden;
+}
+
 .vent svg {
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .vent__kurve {
-  fill: none;
-  stroke: var(--vent-kurve);
-  stroke-linejoin: round;
+  /* Streken er en fylt flate (`strekflate` i kurve.ts). */
+  fill: var(--vent-kurve);
   animation: vent-glid var(--vent-syklus) linear infinite;
 }
 
@@ -64,6 +83,26 @@
   animation: vent-prikk var(--vent-syklus) linear infinite;
 }
 
+/* Bevegelsen stopper aldri, så ingen tror at noe har hengt seg opp. Med
+   «Reduser bevegelse» (`data-bevegelse`, også når valget følger systemet)
+   glir kurven saktere; uten valget i det hele tatt følger indikatoren
+   systemet på samme måte. Regelen må gå foran `base.css`, som ellers ville
+   kortet animasjonen ned til ingenting. */
+.vent :is(.vent__kurve, .vent__prikk) {
+  animation-duration: var(--vent-syklus) !important;
+  animation-iteration-count: infinite !important;
+}
+
+:root[data-bevegelse='redusert'] .vent {
+  --vent-syklus: calc(var(--vent-takt) * 2.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-bevegelse]) .vent {
+    --vent-syklus: calc(var(--vent-takt) * 2.5);
+  }
+}
+
 /* Ved siden av en tekst som vises med det samme, kommer figuren først etter
    300 ms (VENT_FORSINKELSE_MS), uten tidtaker. */
 .vent[data-forsinket] {
@@ -76,38 +115,9 @@
   }
 }
 
-/* «Reduser bevegelse» (`data-bevegelse`, også når valget følger systemet):
-   kurven glir saktere, én runde, og blir så stående. Uten valget i det hele
-   tatt følger indikatoren systemet på samme måte. Reglene må gå foran
-   `base.css`, som ellers ville kortet animasjonen ned til ingenting. */
-:root[data-bevegelse='full'] .vent :is(.vent__kurve, .vent__prikk) {
-  animation-duration: var(--vent-syklus) !important;
-  animation-iteration-count: infinite !important;
-}
-
-:root[data-bevegelse='redusert'] .vent {
-  --vent-syklus: calc(var(--vent-takt) * 2.5);
-}
-
-:root[data-bevegelse='redusert'] .vent :is(.vent__kurve, .vent__prikk) {
-  animation-duration: var(--vent-syklus) !important;
-  animation-iteration-count: 1 !important;
-}
-
 /* Uten overgang: skjult i 300 ms, så der. */
 :root[data-bevegelse='redusert'] .vent[data-forsinket] {
   animation-duration: 0s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-bevegelse]) .vent {
-    --vent-syklus: calc(var(--vent-takt) * 2.5);
-  }
-
-  :root:not([data-bevegelse]) .vent :is(.vent__kurve, .vent__prikk) {
-    animation-duration: var(--vent-syklus) !important;
-    animation-iteration-count: 1 !important;
-  }
 }
 
 /* Den statiske varianten, og på papir. */
@@ -133,7 +143,7 @@
   }
 
   .vent__kurve {
-    stroke: Highlight;
+    fill: Highlight;
   }
 
   .vent__prikk {

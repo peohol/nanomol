@@ -1,5 +1,5 @@
-import { useId, useInsertionEffect } from 'react'
-import { KURVE, RUTENETT, bevegelseCss } from './kurve'
+import { useInsertionEffect, type CSSProperties } from 'react'
+import { KURVE, RUTENETT, bevegelseCss, strekflate } from './kurve'
 import '../../styles/venting.css'
 
 /** Hvor lenge noe må vente før indikatoren vises, så raske operasjoner ikke blinker. */
@@ -28,10 +28,9 @@ const BANE_ID = 'venteindikator-bane'
 
 /**
  * Bevegelsen legges i dokumentet én gang, første gang en indikator vises:
- * stien forskyves ett doseringsintervall per syklus og tegnes til «nå», og
- * prikken følger kurvens ende, med ett nøkkelbilde per punkt i stien
- * (`kurve.ts`). Alt hentes fra den samme beregningen, så ingen tall står
- * dobbelt.
+ * stien forskyves ett doseringsintervall per syklus, og prikken følger
+ * kurvens ende, med ett nøkkelbilde per punkt i stien (`kurve.ts`). Alt
+ * hentes fra den samme beregningen, så ingen tall står dobbelt.
  */
 function leggInnBanen(): void {
   if (document.getElementById(BANE_ID)) return
@@ -43,6 +42,26 @@ function leggInnBanen(): void {
 
 const { storrelse: S, x0, y0, aksetopp, akseslutt, xNa } = RUTENETT
 const AKSER = `M${x0} ${aksetopp}V${y0}H${akseslutt}`
+const andel = (del: number) => `${(del / S) * 100}%`
+
+/**
+ * Lagene i figuren, plassert i prosent av den, så de følger størrelsen.
+ * Vinduet kurven glir i, går fra y-aksen til «nå»: ingenting av kurven
+ * synes til venstre for aksen, og framtiden synes ikke. Stien inni er
+ * bredere enn vinduet og glir mot venstre.
+ */
+const VINDU: CSSProperties = { left: andel(x0), width: andel(xNa - x0) }
+const BANE: CSSProperties = { width: `${(KURVE.bredde / (xNa - x0)) * 100}%` }
+
+/** Streken i hver bredde beregnes første gang den trengs, og bare én gang. */
+const strekene = new Map<number, string>()
+function streken(bredde: number): string {
+  let sti = strekene.get(bredde)
+  if (sti === undefined) strekene.set(bredde, (sti = strekflate(KURVE.punkter, bredde)))
+  return sti
+}
+
+const PRIKK_START: CSSProperties = { transform: `translateY(${andel(KURVE.prikk[0]!)})` }
 
 /**
  * Nanomols venteindikator: konsentrasjonen ved steady state som glir forbi,
@@ -68,7 +87,7 @@ export function Venteindikator({
 }) {
   useInsertionEffect(leggInnBanen, [])
   const strek = STREKER[storrelse]
-  const klipp = `vent-klipp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  // Hvert lag er et eget HTML-element som bare forskyves (`kurve.ts`).
   return (
     <span
       className="vent"
@@ -77,29 +96,25 @@ export function Venteindikator({
       data-statisk={statisk ? '' : undefined}
       aria-hidden="true"
     >
-      <svg viewBox={`0 0 ${S} ${S}`} focusable="false">
-        {/* Ingenting av kurven til venstre for y-aksen. Til høyre slutter
-            streken selv ved nåtiden (`strek` i kurve.ts). */}
-        <clipPath id={klipp}>
-          <rect x={x0} y={0} width={S - x0} height={S} />
-        </clipPath>
-        <g clipPath={`url(#${klipp})`}>
-          <path
-            className="vent__kurve"
-            d={KURVE.sti}
-            strokeWidth={strek.kurve}
-            style={{ strokeDasharray: `${KURVE.strek[0]}px 999px` }}
-          />
-        </g>
-        <path className="vent__akser" d={AKSER} strokeWidth={strek.akser} />
-        <circle
-          className="vent__prikk"
-          cx={xNa}
-          cy={0}
-          r={strek.prikk}
-          style={{ transform: `translateY(${KURVE.prikk[0]}px)` }}
-        />
+      <span className="vent__vindu" style={VINDU}>
+        <svg
+          className="vent__kurve"
+          style={BANE}
+          viewBox={`${x0} 0 ${KURVE.bredde} ${S}`}
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <path d={streken(strek.kurve)} />
+        </svg>
+      </span>
+      <svg className="vent__akser" viewBox={`0 0 ${S} ${S}`} focusable="false">
+        <path d={AKSER} strokeWidth={strek.akser} />
       </svg>
+      <span className="vent__prikk" style={PRIKK_START}>
+        <svg viewBox={`0 0 ${S} ${S}`} focusable="false">
+          <circle cx={xNa} cy={0} r={strek.prikk} />
+        </svg>
+      </span>
     </span>
   )
 }
