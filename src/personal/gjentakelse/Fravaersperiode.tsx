@@ -157,7 +157,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
     periode = { ref: { medarbeider: personId, status: f.status, fra: f.fra, ...(f.apen ? {} : { til: f.til }) }, def: statuser.get(f.status), fra: f.fra, ...(f.apen ? {} : { til: f.til }), forlop: f }
   }
   const iPeriode = (!!periode || henter) && !!r.entry
-  const modus: Modus = utkast?.modus ?? (iPeriode ? 'periode' : 'dag')
+  // En dag i en serieperiode åpner i «Periode»; vakter o.l. dag for dag i «Denne dagen», der enkeltdager oftest endres.
+  const modus: Modus = utkast?.modus ?? (iPeriode && (henter || !!periode?.serie) ? 'periode' : 'dag')
 
   const endre = (u: Utkast) => {
     settMelding(null)
@@ -192,7 +193,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         p={periode}
         utkast={utkast}
         iDag={today}
-        ubestemtTillatt={ubestemtTid(rules, periode.ref.status)}
+        // Ubestemt tid er en serie: registreringer dag for dag får en til-dato (kontrakten §2.1).
+        ubestemtTillatt={!!periode.serie && ubestemtTid(rules, periode.ref.status)}
         opptatt={opptatt}
         onEndre={endre}
         onLagre={(op) => void flyt.apnePeriodeendring(op, { kilde: 'boble' }).then(ferdig)}
@@ -408,7 +410,8 @@ function Periodevisning({
               art: 'kanter',
               periode: p.ref,
               fra,
-              til: til || fra,
+              // Uten til: perioden varer inntil videre (bare der Ubestemt tid kan velges).
+              ...(til ? { til } : {}),
               ...(gjentas ? { gjentas: { uker, ...(gjentasTil ? { til: gjentasTil } : {}) } } : {}),
             } as Parameters<typeof onLagre>[0])
           }

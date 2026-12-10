@@ -733,6 +733,16 @@ describe('fraværsperioden i statusboblen (#843, personal-aktiviteter.md §14.2)
     expect(api.perioder.at(-1)).toMatchObject({ art: 'kanter', fra: addDays(TUE, -1), til: addDays(TUE, 8) })
   })
 
+  it('A-PER-07 (kontrollen av #880): «Ubestemt tid» og ny Fra i Borte sender kanter uten til', async () => {
+    api.serier = [periodeserie(addDays(TUE, 1), addDays(TUE, 3), S.away)]
+    vis(med({ personId: 'f1', date: addDays(TUE, 1), statusId: S.away, series: 's1' }), { dag: addDays(TUE, 1) })
+    await screen.findByRole('button', { name: 'Avslutt det planlagte fraværet f.o.m. denne dagen' })
+    await userEvent.click(screen.getByLabelText('Ubestemt tid'))
+    fireEvent.change(datofelt('Fra')!, { target: { value: addDays(TUE, 2) } })
+    await userEvent.click(screen.getByRole('button', { name: 'Lagre periode' }))
+    expect(api.perioder.at(-1)).toEqual({ art: 'kanter', periode: expect.objectContaining({ serie: 's1' }), fra: addDays(TUE, 2) })
+  })
+
   it('A-PER-01 (#849): Opplæring kan være en periode, og ordene sier perioden, ikke fraværet', async () => {
     vis(med())
     fireEvent.change(modus(), { target: { value: '1' } })

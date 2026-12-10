@@ -329,7 +329,7 @@ function Periodedetaljer({ u, onEndre, disabled }: { u: Periodeutkast; onEndre: 
   return (
     <div className="periodemeny__detaljer">
       <div className="periodemeny__linje">
-        <Bryter pa={heleDagen} onEndre={(pa) => onEndre({ heleDagen: pa })}>
+        <Bryter pa={heleDagen} onEndre={(pa) => onEndre({ heleDagen: pa })} laast={disabled}>
           Hele dagen
         </Bryter>
         {u.merknadApen ? null : (

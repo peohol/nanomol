@@ -102,7 +102,9 @@ føres inn her.
     «Hele dagen»/klokkeslett og «Merknad» for hele perioden, statusvalgene
     (som da velger) og en fot som står fast nederst med det som lagres
     («Ferie 14.–18. des., 5 dager») og «Lagre periode». Statusen dagen har,
-    er valgt fra start. På en dag i en periode står perioden øverst i
+    er valgt fra start. En dag i en periode som er en serie (fravær,
+    Opplæring o.l.) åpner i «Periode»; en dag i vakter registrert dag for dag
+    åpner i «Denne dagen», der enkeltdager oftest endres. På en dag i en periode står perioden øverst i
     pillens farge, så den leses som pillen i kalenderen: statusen, datoene og
     antall dager, gjentakelsen, det daterte sammendraget av merknader og
     klokkeslett (datoene først, «14.–16., 18. des.: Prosjektarbeid ·
@@ -134,9 +136,10 @@ føres inn her.
     med pluss (udekket plass som fylles), skravert med minus (mister). Over
     14 datoer blir rutenettet en liste per medarbeider. Nye udekkede plasser
     står under med udekket-ikonet. Valgene er «Bekreft overtakelse av N
-    vakter» (den eneste med oransje kant, med hvem som mister hva under) og
-    «Behold andres vakter som unntak» (med dagene den som overtar faktisk
-    får).
+    Vakt 1» (antallet og oppgaven, den eneste med oransje kant, med hvem som
+    mister hva under) og «Behold andres vakter som unntak» (med dagene den
+    som overtar faktisk får). Fokuset står på tittelen for hvert trinn, som
+    leses opp, og aldri på «Bekreft …», så ett Enter tar ingen vakter.
   - Er kalenderen endret når valget lagres, vises den nye planen med «Kalenderen
     er endret mens du så på dette» og valgene tas på nytt.
   - I dag, uke, år og på forsiden gjelder slutten («t.o.m. …») og pillene

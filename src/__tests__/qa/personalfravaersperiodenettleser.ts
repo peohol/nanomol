@@ -26,7 +26,15 @@
  * - P13 (#849) dra og slipp av en dag i en periode i dagsvisningen: dagen
  *   flyttes alene og blir et unntak fra perioden;
  * - P14 (#851) Ferie mandag–fredag annenhver uke: én pille per blokk, ingen
- *   Ferie uka imellom, og «Fjern bare denne perioden» tar bort én blokk.
+ *   Ferie uka imellom, og «Fjern bare denne perioden» tar bort én blokk;
+ * - P15 (#864) Borte inntil videre med ny Fra beholder den åpne slutten, og
+ *   «Ubestemt tid» gjør en endelig periode til en periode inntil videre;
+ * - P16 (#864) «Avslutt gjentakelsen f.o.m. denne perioden» fjerner blokken og
+ *   alle senere blokker;
+ * - P17 (#864) overtakelse: fokuset står på tittelen for hvert trinn, og ett
+ *   Enter tar ingen vakter.
+ *
+ * `QA_PUNKTER=P15,P16` kjører bare de punktene (hvert punkt står for seg).
  *
  * Seriene og registreringene i Sandkasse fra i dag fjernes før og etter.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalfravaersperiodenettleser.ts
@@ -130,8 +138,9 @@ const periodegruppe = (side: Side) => boble(side).getByRole('group', { name: 'Pe
 const meldinger = (side: Side): Promise<string[]> => side.locator('.kmelding').allInnerTexts()
 
 let gjeldende: Side = null
-const gpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
-  punkt(kode, async () => {
+const VALGTE = process.env.QA_PUNKTER?.split(',').map((x) => x.trim())
+const gpunkt = async (kode: string, arbeid: () => Promise<string | void>) =>
+  VALGTE && !VALGTE.includes(kode.split(' ')[0]!) ? undefined : punkt(kode, async () => {
     try {
       return await arbeid()
     } catch (e) {
@@ -478,6 +487,109 @@ try {
     krev(statusI(NAVN.maja, man) === 'ferie' && statusI(NAVN.maja, addDays(man, 28)) === 'ferie', 'de andre blokkene er borte')
     await bilde(admin, 'p14-blokk-fjernet')
     return tekst.split('\n')[0]
+  })
+
+  /** Fra og Til og med i periodevalgene, og avkrysningen for ubestemt tid. */
+  const datoene = () => ({ fra: periodegruppe(admin).getByLabel('Fra', { exact: true }), til: periodegruppe(admin).getByLabel('Til og med'), ubestemt: periodegruppe(admin).getByLabel('Ubestemt tid') })
+  /** En ny periode i boblen: statusen, til-datoen (eller ubestemt tid), og Lagre. */
+  async function nyPeriode(navn: string, fra: string, status: string, til: string | null) {
+    await tilVisning(admin, 'u', fra)
+    await apneBoble(admin, navn, fra)
+    await tilPeriode(admin)
+    await boble(admin).getByRole('button', { name: status, exact: true }).click()
+    if (til) await datoene().til.fill(til)
+    else await datoene().ubestemt.check()
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+  }
+
+  await gpunkt('P15 Borte inntil videre: ny Fra beholder den åpne slutten, og «Ubestemt tid» på en endelig periode', async () => {
+    // En onsdag, så Ida står i lista den uka (ikke under «Borte hele uken»).
+    const fra = addDays(MAN, 37)
+    await nyPeriode(NAVN.ida, fra, 'Borte', null)
+    await innen(10_000, 'Borte inntil videre', async () => perioder(NAVN.ida) === `${fra}..|borte`)
+    await lukkBoble(admin)
+    await apneBoble(admin, NAVN.ida, addDays(fra, 2))
+    await innen(10_000, 'perioden i boblen', async () => (await datoene().fra.inputValue()) === fra)
+    await datoene().fra.fill(addDays(fra, 1))
+    await bilde(admin, 'p15-ny-fra')
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await innen(10_000, 'ny start, fortsatt inntil videre', async () => perioder(NAVN.ida) === `${addDays(fra, 1)}..|borte`)
+    krev(statusI(NAVN.ida, fra) === '' && statusI(NAVN.ida, addDays(fra, 20)) === 'borte', 'dagene etter endringen')
+    await lukkBoble(admin)
+
+    const man = addDays(MAN, 42)
+    await nyPeriode(NAVN.noor, man, 'Borte', addDays(man, 4))
+    await innen(10_000, 'Borte mandag–fredag', async () => perioder(NAVN.noor) === `${man}..${addDays(man, 4)}|borte`)
+    await lukkBoble(admin)
+    await apneBoble(admin, NAVN.noor, addDays(man, 1))
+    await innen(10_000, 'perioden i boblen', async () => (await datoene().til.inputValue()) === addDays(man, 4))
+    await datoene().ubestemt.check()
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await innen(10_000, 'inntil videre', async () => perioder(NAVN.noor) === `${man}..|borte`)
+    krev(statusI(NAVN.noor, addDays(man, 10)) === 'borte', 'dagen etter den gamle slutten')
+    await lukkBoble(admin)
+    return `Ida ${perioder(NAVN.ida)}, Noor ${perioder(NAVN.noor)}`
+  })
+
+  await gpunkt('P16 «Avslutt gjentakelsen f.o.m. denne perioden» fjerner blokken og alle senere blokker', async () => {
+    const man = addDays(MAN, 56)
+    await tilVisning(admin, 'u', man)
+    await apneBoble(admin, NAVN.henrik, man)
+    await tilPeriode(admin)
+    await boble(admin).getByRole('button', { name: 'Ferie', exact: true }).click()
+    await datoene().til.fill(addDays(man, 4))
+    const gjentakelse = periodegruppe(admin).getByRole('group', { name: 'Gjentakelse' })
+    await gjentakelse.getByLabel('Gjenta perioden').check()
+    await gjentakelse.getByLabel('Gjentas', { exact: true }).selectOption({ label: 'Hver 2. uke' })
+    await gjentakelse.getByLabel('Gjentas til og med').fill(addDays(man, 60))
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await innen(10_000, 'perioden som gjentas', async () => statusI(NAVN.henrik, addDays(man, 28)) === 'ferie')
+    await lukkBoble(admin)
+    const blokk = addDays(man, 14)
+    await tilVisning(admin, 'u', blokk)
+    await apneBoble(admin, NAVN.henrik, addDays(blokk, 1))
+    await innen(10_000, 'gjentakelsen i oppsummeringen', async () => /hver 2\. uke/i.test(await periodegruppe(admin).innerText()))
+    await periodegruppe(admin).getByRole('button', { name: 'Avslutt gjentakelsen f.o.m. denne perioden' }).click()
+    await innen(10_000, 'blokken og de senere fjernet', async () => [0, 4, 14, 28, 42].every((i) => statusI(NAVN.henrik, addDays(blokk, i)) === ''))
+    krev(statusI(NAVN.henrik, man) === 'ferie', 'den første blokken står')
+    await bilde(admin, 'p16-gjentakelsen-avsluttet')
+    return perioder(NAVN.henrik)
+  })
+
+  await gpunkt('P17 overtakelse: fokuset på tittelen for hvert trinn, og Enter tar ingen vakter', async () => {
+    const man = addDays(MAN, 70)
+    // Vaktene er publisert over uka, så kollegenes vakter står i den operative planen (gjenopprettes etterpå).
+    const publisert = lokalSql(s, `select coalesce(personal.publisert_til('${sandkasse}')::text, '')`)
+    sql(`insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${addDays(man, 13)}') on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`)
+    try {
+    sql(
+      `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon)
+       select '${sandkasse}', x.m::uuid, x.d::date, x.s, (personal.oppsett_for('${sandkasse}', x.d::date)).versjon
+       from (values ('${id(NAVN.jonas)}', '${addDays(man, 1)}', 'vakt1'), ('${id(NAVN.emil)}', '${addDays(man, 2)}', 'vakt1'), ('${id(NAVN.sanna)}', '${addDays(man, 3)}', 'hjemmekontor')) x (m, d, s)`,
+    )
+    const fokus = () => admin.evaluate(() => `${document.activeElement?.tagName}|${document.activeElement?.textContent?.trim()}`)
+    for (const [steg, navn] of [['overtakelse', NAVN.tobias], ['andre', NAVN.sanna]] as const) {
+      await nyPeriode(navn, man, 'Vakt 1', addDays(man, 3))
+      const dialog = admin.locator('dialog.modallag[open]')
+      await innen(10_000, 'konsekvensdialogen', () => dialog.isVisible())
+      if (steg === 'andre') {
+        krev((await fokus()) === 'H2|Noen datoer har andre statuser', `fokus i første trinn: ${await fokus()}`)
+        await dialog.getByRole('button', { name: /^Erstatt eksisterende statuser/ }).click()
+        await innen(5_000, 'overtakelsestrinnet', () => dialog.getByRole('heading', { name: 'Bekreft overtakelse' }).isVisible())
+      }
+      krev((await fokus()) === 'H2|Bekreft overtakelse', `fokus i overtakelsen (${steg}): ${await fokus()}`)
+      await bilde(admin, `p17-${steg}`)
+      await admin.keyboard.press('Enter')
+      await vent(600)
+      krev(statusI(NAVN.jonas, addDays(man, 1)) === 'vakt1' && statusI(NAVN.emil, addDays(man, 2)) === 'vakt1', 'Enter tok vaktene')
+      await admin.keyboard.press('Escape')
+      await innen(5_000, 'dialogen lukket', async () => !(await dialog.isVisible()))
+      await lukkBoble(admin)
+    }
+    } finally {
+      sql(`update personal.vaktplaner set publisert_til = ${publisert ? `'${publisert}'` : 'null'} where fagmiljo_id = '${sandkasse}'`)
+    }
+    return 'tittelen har fokus i begge trinn'
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)
