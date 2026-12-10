@@ -651,13 +651,78 @@ try {
     krev((await admin.locator('.kalender .rutenett--helar').count()) > 0, 'draget åpnet uka i stedet for å panorere')
     ut.push(`panorert ${r1 - r0} px`)
 
+    // Zoom og panorering samtidig, også ut: datoen man tok tak i, står under pekeren i hvert steg (Peder 10.12).
+    await admin.getByRole('group', { name: 'Hopp til måned' }).getByRole('button', { name: 'Jun' }).click()
+    // Hoppet ruller mykt; vent til rullingen står stille.
+    let forrige = -1
+    await innen(10_000, 'rullingen til juni stanser', async () => {
+      await vent(250)
+      const naa = await rull()
+      const stille = naa === forrige
+      forrige = naa
+      return stille
+    })
+    const midt = await admin.evaluate(() => {
+      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!.getBoundingClientRect()
+      const x = ramme.left + ramme.width / 2
+      const el = [...document.querySelectorAll<HTMLElement>('.helar__ramme [data-dato-hode]')].find((h) => {
+        const r = h.getBoundingClientRect()
+        return r.left <= x && x < r.right
+      })!
+      const r = el.getBoundingClientRect()
+      return { dato: el.dataset.datoHode!, x: r.left + r.width * 0.3, y: r.top + r.height / 2 }
+    })
+    // Som en lang periode i en full kalender: en pille som i et øyeblikk har bredden fra før zoomen, og går forbi
+    // slutten av året. Den gjør innholdet bredere enn dagene, og zoomen skal ikke regne med den (Peder 10.12).
+    await admin.evaluate(() => {
+      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+      const etterslep = document.createElement('div')
+      etterslep.className = 'qa-etterslep'
+      etterslep.style.cssText = `position:absolute;top:0;left:${ramme.querySelector('table')!.offsetWidth}px;width:4000px;height:1px;pointer-events:none`
+      ramme.append(etterslep)
+    })
+    /** Hvor langt pekeren står utenfor datoen den tok tak i (0 når den står over den). */
+    const avvik = (px: number) =>
+      admin.evaluate(
+        ([d, px]: [string, number]) => {
+          const r = document.querySelector<HTMLElement>(`.helar__ramme [data-dato-hode="${d}"]`)!.getBoundingClientRect()
+          return Math.max(0, r.left - px, px - r.right)
+        },
+        [midt.dato, px] as [string, number],
+      )
+    let px = midt.x
+    let py = midt.y
+    let verst = 0
+    await admin.mouse.move(px, py)
+    await admin.mouse.down()
+    // Opp og til venstre (ut), ned og til høyre (inn), og opp og til høyre (ut igjen).
+    for (const [dx, dy, steg] of [
+      [-12, -12, 12],
+      [15, 18, 16],
+      [10, -14, 14],
+    ] as const) {
+      for (let i = 0; i < steg; i++) {
+        px += dx
+        py += dy
+        await admin.mouse.move(px, py)
+        await vent(60)
+        verst = Math.max(verst, await avvik(px))
+      }
+    }
+    await admin.mouse.up()
+    await vent(300)
+    await admin.evaluate(() => document.querySelector('.qa-etterslep')?.remove())
+    krev(verst <= 2, `${midt.dato} gled ${verst} px vekk fra pekeren under zoom og panorering`)
+    ut.push(`diagonalt drag fra ${midt.dato}: høyst ${verst} px fra pekeren`)
+
     // Husket på enheten etter ny innlasting.
+    const sist = (await mal()).bredde
     await admin.reload()
     await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
     await tilKalenderen(admin)
     await visning(admin, 'å')
     const igjen = await mal()
-    krev(igjen.hoyde === '3' && Math.abs(Number(igjen.bredde) - Math.E) < 0.05, `etter innlasting: høyde ${igjen.hoyde}, bredde ${igjen.bredde}`)
+    krev(igjen.hoyde === '3' && igjen.bredde === sist, `etter innlasting: høyde ${igjen.hoyde}, bredde ${igjen.bredde} (var ${sist})`)
     await admin.emulateMedia({ colorScheme: 'dark' })
     await vent(500)
     await bilde(admin, 'e10-husket-moerkt')
