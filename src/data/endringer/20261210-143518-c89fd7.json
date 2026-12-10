@@ -1,0 +1,16 @@
+{
+  "id": "20261210-143518-c89fd7",
+  "semver": "patch",
+  "opprettet": "2026-12-10T14:35:18Z",
+  "sammendrag": "En periode som ikke kan lagres fordi kalenderen endres, henger ikke lenger",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Endres kalenderen av en annen mens du lagrer en periode, prøves lagringen én gang til av seg selv. Går det heller ikke, får du en melding om å prøve på nytt, i stedet for at lagringen står og venter."
+  ]
+}
