@@ -9,7 +9,7 @@ import './hjelp'
 import { added, d, makeState } from './fixtures'
 import { STATUS_IDS as S } from '@delt/personal/catalog'
 import { addDays } from '@delt/personal/dates'
-import { kanLagres, planleggPeriode, slaaSammenMerknader, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
+import { beskrivPeriodeendring, kanLagres, planleggPeriode, slaaSammenMerknader, type Periodegrunnlag, type Periodeoperasjon, type Periodevalg } from '@delt/personal/periodeplan'
 import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
 import { entryAt } from '@delt/personal/rules'
 import type { PlannerState, Role } from '@delt/personal/types'
@@ -314,5 +314,18 @@ describe('serielaget (status som kan gjentas)', () => {
     const p = plan(makeState(), { art: 'sett', medarbeider: 'f3', status: S.vacation, fra: '2026-11-20', til: MAN })
     // Bakover er det vanlige registreringer (cellelaget), ikke en serie.
     expect(p.endring.serier).toEqual([])
+  })
+})
+
+describe('beskrivelsen i angrelisten og meldingen', () => {
+  const borte = { medarbeider: 'f1', status: S.away, fra: MAN }
+  const tekst = (op: Periodeoperasjon) => beskrivPeriodeendring(makeState(), { operasjon: op, resultat: { fra: MAN, dager: 0, datoer: [] } }, I_DAG)
+  it('sier avsluttet f.o.m. datoen når en periode på ubestemt tid avsluttes', () => {
+    expect(tekst({ art: 'fjern', periode: borte, fra: TOR })).toMatch(/^Borte avsluttet f\.o\.m\. /)
+  })
+  it('sier fjernet for hele perioden og for et tidsrom', () => {
+    expect(tekst({ art: 'fjern', periode: borte, fra: MAN })).toBe('Borte fjernet')
+    expect(tekst({ art: 'fjern', periode: borte })).toBe('Borte fjernet')
+    expect(tekst({ art: 'fjern', periode: borte, fra: TIR, til: ONS })).toMatch(/^Borte .+ fjernet$/)
   })
 })
