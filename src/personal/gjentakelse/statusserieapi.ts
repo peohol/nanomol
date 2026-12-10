@@ -101,7 +101,8 @@ function lesKonflikter(detaljer: string | undefined): Seriekonflikt[] | null {
   }
 }
 
-async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {
+/** Et kall som gir datoene en serie ikke kan få som `Seriekonflikter`, ellers feilen som `Kalenderfeil`. */
+export async function kall<T>(funksjon: string, argumenter: Record<string, unknown>, les: (svar: unknown) => T): Promise<T> {
   const { data, error } = await klient().rpc(funksjon, argumenter)
   if (error) {
     const konflikter = error.code === '22023' ? lesKonflikter((error as { details?: string }).details) : null

@@ -81,7 +81,17 @@ export interface Melding {
  * gjør den igjen, tidsrommet som er endret, og eventuelt en melding. Kaster
  * når det ikke kan gjøres (endret av en annen siden).
  */
-export type Motsteg = () => Promise<{ motsteg: Motsteg; fra: IsoDate; til: IsoDate; melding?: string }>
+export type Motsteg = () => Promise<{ motsteg: Motsteg; fra: IsoDate; til: IsoDate; melding?: string } & Samletlagret>
+
+/**
+ * Det en endring lagret utenfor køen (en periodeendring, #862) svarte med:
+ * cellene slik de ble, og kladden med når kallet begynte (`tikk`). Vises med
+ * en gang; resten av tidsrommet hentes på nytt.
+ */
+export interface Samletlagret {
+  celler?: readonly Endretcelle[]
+  kladd?: { svar: Kladdsvar; startet: number }
+}
 
 /**
  * Valg for en endring: `knytt` gir cellene med `series` tilbake til serien
@@ -170,6 +180,10 @@ export interface Kalenderdata {
   glemGjorOm: () => void
   /** Den ordinære revisjonen registreringen hadde i databasen, eller `undefined` når den venter på svar. */
   revisjon: (e: CalendarEntry) => number | undefined
+  /** Revisjonene registreringen hadde i databasen (også fritakets), eller `undefined` når den venter på svar. */
+  versjon: (e: CalendarEntry) => Celleversjon | undefined
+  /** Viser cellene og kladden fra en endring som er lagret utenfor køen (en periodeendring, #862). */
+  taImot: (lagret: Samletlagret) => void
   /** Øker når kladdens dørklokke ringer og når sanntiden kobles til: kladden må hentes på nytt. */
   kladdklokke: number
   /**
@@ -1130,6 +1144,14 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     return nr
   }, [])
 
+  const taImot = useCallback(
+    ({ celler, kladd }: Samletlagret) => {
+      if (celler?.length) leggCeller(celler)
+      if (kladd) setKladdsvar(kladd)
+    },
+    [leggCeller],
+  )
+
   const motstegKjorer = useRef(false)
   /** Angrer eller gjør om en endring utenfor cellene; den flyttes til den andre listen med steget som snur den. */
   const kjorMotsteg = useCallback(
@@ -1145,6 +1167,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
           return retning === 'angre' ? { past, future: [neste, ...future] } : { past: [...past, neste], future }
         })
         if (r.melding) notify(r.melding, 'info')
+        taImot(r)
         void hent(manederI(r.fra, r.til).filter((m) => ref.current.maneder.has(m)), true)
       } catch (e) {
         if (!levende.current) return
@@ -1154,7 +1177,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
         motstegKjorer.current = false
       }
     },
-    [notify, hent],
+    [notify, hent, taImot],
   )
 
   const steg = useCallback(
@@ -1225,6 +1248,7 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     [],
   )
   const revisjon = useCallback((e: CalendarEntry) => versjonAv.current.get(e)?.revisjon, [])
+  const versjon = useCallback((e: CalendarEntry) => versjonAv.current.get(e), [])
   const hentPaNytt = useCallback((fra: IsoDate, til: IsoDate) => hent(manederI(fra, til).filter((m) => ref.current.maneder.has(m)), true), [hent])
   const lagrer = useCallback(() => kjorer.current || motstegKjorer.current || ref.current.venter.length > 0, [])
 
@@ -1270,6 +1294,8 @@ function Kalenderkontekst({ fagmiljo, grunnlag, hentGrunnlag, children }: Kalend
     redoNr: historie.future[0]?.nr ?? null,
     glemGjorOm,
     revisjon,
+    versjon,
+    taImot,
     kladdklokke,
     endringsklokke,
     hentPaNytt,

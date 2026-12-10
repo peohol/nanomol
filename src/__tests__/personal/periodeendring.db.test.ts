@@ -1,0 +1,288 @@
+/**
+ * Periodeendringen lagret samlet på serveren (#862, #860 del B og B1):
+ * `public.personal_endre_perioder` med planen fra `@delt/personal/periodeplan`
+ * gjort om til kallet i klienten (`src/personal/perioder/periodelagring.ts`).
+ * Eksempelet A/B/C (overtakelse bare med uttrykkelig bekreftelse, også på
+ * serveren), en egen annen status bare med «Erstatt», en kollega uten rett,
+ * en celle endret av en annen imens (ingenting lagres), en ny serie (Ferie),
+ * kladden og ett steg som angres og gjøres om.
+ *
+ * I Sandkasse (S, `personal` og `personal-gjentakelser` på i testen) er
+ * adminB vaktplanansvarlig og vanligB kollega («Vis som» Alma Berg). Bare
+ * syntetiske kontoer og medarbeidere.
+ */
+import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
+import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
+import { kladdTilstand, type Kladd } from '@delt/personal/kladd'
+import { kanLagres, planleggPeriode, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
+import { entryAt } from '@delt/personal/rules'
+import type { Statusserie } from '@delt/personal/statusserier'
+import type { CalendarEntry, PlannerState, Role } from '@delt/personal/types'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { Kalenderfeil } from '../../personal/kalender/api'
+import type { Celleversjon } from '../../personal/kalender/data'
+import { lesKladdsvar } from '../../personal/kalender/kladdmodell'
+import { lesStatusserie } from '../../personal/gjentakelse/statusserieapi'
+import { angresteg, endrePerioder, periodekall, type Periodekall } from '../../personal/perioder/periodelagring'
+import type { Person } from '../hjelp/persongalleri'
+import { ALT_PUBLISERT, byggPersonaldatabase, grunnlag, kalender, settPublisertTil, tilstand, type Oppforing, type Personaldatabase } from './database'
+
+const t = vi.hoisted(() => ({ p: null as null | import('./database').Personaldatabase, bruker: 'adminB' as string }))
+
+// Klienten kaller funksjonene i testdatabasen som den innloggede, med navngitte argumenter som PostgREST.
+vi.mock('../../auth/klient', () => ({
+  klient: () => ({ rpc: async (funksjon: string, argumenter: Record<string, unknown>) => (await import('./database')).rpcSom(t.p!, t.bruker)(funksjon, argumenter) }),
+}))
+
+let p: Personaldatabase
+let iDag: string
+const ider = new Map<string, string>()
+const id = (navn: string) => ider.get(navn)!
+const A = () => id('Alma Berg')
+const B = () => id('Maja Holte')
+const C = () => id('Jonas Vik')
+
+/** En mandag minst `n` dager frem der uka og den neste er uten helligdager. */
+function mandag(n: number): string {
+  let d = addDays(iDag, n)
+  for (;;) {
+    while (weekdayIndex(d) !== 0) d = addDays(d, 1)
+    if (!Array.from({ length: 14 }, (_, i) => addDays(d, i)).some((x) => holidaysForYear(Number(x.slice(0, 4))).has(x))) return d
+    d = addDays(d, 7)
+  }
+}
+const uke = (man: string) => Array.from({ length: 5 }, (_, i) => addDays(man, i)) as [string, string, string, string, string]
+
+const sett = (medarbeider: string, dato: string, status: string | null, revisjon: number | null = null) =>
+  p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify([{ medarbeider, dato, revisjon, status }])])
+const celler = async (fra: string, til: string) => (await kalender(p, 'arkitektB', fra, til)).oppforinger
+const celle = async (medarbeider: string, dato: string): Promise<Oppforing | undefined> => (await celler(dato, dato)).find((o) => o.medarbeider === medarbeider)
+const serier = async (medarbeider: string) => (await p.kall<unknown[]>('arkitektB', 'select public.personal_statusserier($1)', [p.S])).flatMap((s) => lesStatusserie(s) ?? []).filter((s) => s.medarbeider === medarbeider)
+
+/** Kalenderen slik personen ser den i tidsrommet, med revisjonene, kladden for vaktplanansvarlige og seriene. */
+async function se(person: Person, fra: string, til: string, rolle: Role) {
+  const g = await grunnlag(p, person)
+  const rader = (await kalender(p, person, fra, til)).oppforinger
+  const state: PlannerState = tilstand(g, rader)
+  const versjoner = new Map<string, Celleversjon>(
+    rader.map((o) => [o.id, { revisjon: o.revisjon, ...(o.fritak_revisjon !== undefined ? { fritakRevisjon: o.fritak_revisjon } : {}) }]),
+  )
+  const kladd: Kladd | null = rolle === 'planner' ? lesKladdsvar(await p.kall(person, 'select public.personal_kladd($1)', [p.S])).kladd : null
+  const alle: Statusserie[] = (await p.kall<unknown[]>(person, 'select public.personal_statusserier($1)', [p.S])).flatMap((s) => lesStatusserie(s) ?? [])
+  const meg = rolle === 'planner' ? null : A()
+  const versjon = (e: CalendarEntry) => versjoner.get(e.id)
+  const g2: Periodegrunnlag = {
+    // Vaktplanansvarlige ser kladden lagt over den publiserte planen.
+    state: kladd ? kladdTilstand(state, kladd, iDag).state : state,
+    role: rolle,
+    meg,
+    today: iDag,
+    serier: alle,
+    revisjon: (e) => versjon(e)?.revisjon,
+    ...(rolle === 'planner' ? { lag: { operativ: state, kladd } } : {}),
+  }
+  return {
+    state,
+    plan: (op: Periodeoperasjon, valg?: Periodevalg) => planleggPeriode(g2, op, valg),
+    kall: (pl: Periodeplan) => periodekall(pl.endring, { versjon, erstatter: (c) => c.erstatterRevisjon ?? (entryAt(state, c.personId, c.date) ? versjon(entryAt(state, c.personId, c.date)!)!.revisjon : null) }),
+  }
+}
+
+const RPC = 'select public.personal_endre_perioder($1, $2, $3)'
+const kode = async (person: Person, kall: Periodekall, valg: Periodevalg | null) => (await p.feil(person, RPC, [p.S, JSON.stringify(kall), valg && JSON.stringify(valg)]))?.code ?? null
+/** Lagrer som klienten gjør det, og gir steget som angrer. */
+async function lagre(person: Person, plan: Periodeplan) {
+  t.bruker = person
+  const kall = (await se(person, plan.resultat.fra, plan.resultat.til ?? plan.resultat.fra, 'planner')).kall(plan)
+  const svar = await endrePerioder(p.S, kall, plan.valg)
+  return angresteg(p.S, plan.endring, plan.valg, kall, svar, iDag)
+}
+
+beforeAll(async () => {
+  p = await byggPersonaldatabase()
+  t.p = p
+  await settPublisertTil(p, ALT_PUBLISERT)
+  for (const f of ['personal', 'personal-gjentakelser'])
+    await p.kall('systemarkitekt', `select public.sett_funksjonsbryter($1, $2, 'på', 'I testen')`, [f, p.S])
+  await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
+  const g = await grunnlag(p, 'arkitektB')
+  iDag = g.i_dag
+  for (const m of g.medarbeidere) ider.set(m.navn, m.id)
+  await p.kall('vanligB', 'select public.personal_vis_som($1, null, $2)', [p.S, A()])
+}, 120_000)
+
+afterAll(async () => {
+  await p.db.close()
+})
+
+describe('overtakelse av andres vakter (B1, eksempelet A/B/C)', () => {
+  it('tar vaktene fra B og C bare med uttrykkelig bekreftelse, også på serveren, og angres og gjøres om som ett steg', async () => {
+    const [man, tir, ons, tor, fre] = uke(mandag(14))
+    await sett(A(), man, S_ID.duty1)
+    await sett(B(), tir, S_ID.duty1)
+    await sett(C(), ons, S_ID.duty1)
+    await sett(B(), tor, S_ID.duty1)
+    const v = await se('adminB', man, fre, 'planner')
+    const op: Periodeoperasjon = { art: 'kanter', periode: { medarbeider: A(), status: S_ID.duty1, fra: man, til: man }, fra: man, til: fre }
+    const uten = v.plan(op)
+    expect(uten.trengerValg).toEqual(['overtakelse'])
+    expect(uten.overtakelser.map((o) => [o.dato, o.fra])).toEqual([
+      [tir, B()],
+      [ons, C()],
+      [tor, B()],
+    ])
+    const plan = v.plan(op, { overtakelse: 'bekreft' })
+    expect(kanLagres(plan)).toBe(true)
+    const kall = v.kall(plan)
+    expect(kall.overtakelser).toHaveLength(3)
+
+    // Serveren tar ingen vakt uten bekreftelsen, og ikke en vakt som ikke står som overtakelse.
+    expect(await kode('adminB', kall, null)).toBe('42501')
+    expect(await kode('adminB', kall, { overtakelse: 'behold' })).toBe('42501')
+    expect(await kode('adminB', { ...kall, overtakelser: kall.overtakelser.slice(1) }, { overtakelse: 'bekreft' })).toBe('42501')
+    // En kollega har ikke rett til andres celler, heller ikke med bekreftelsen.
+    expect(await kode('vanligB', kall, { overtakelse: 'bekreft' })).toBe('42501')
+    expect((await celle(B(), tir))?.status).toBe(S_ID.duty1)
+
+    const angre = await lagre('adminB', plan)
+    const etter = await celler(man, fre)
+    expect(uke(man).map((d) => etter.filter((o) => o.dato === d).map((o) => [o.medarbeider, o.status]))).toEqual(uke(man).map(() => [[A(), S_ID.duty1]]))
+
+    // Angre: B og C har vaktene sine igjen, A bare mandag.
+    const igjen = await angre()
+    const for_ = await celler(man, fre)
+    expect(for_.map((o) => [o.dato, o.medarbeider]).sort()).toEqual(
+      [
+        [man, A()],
+        [tir, B()],
+        [ons, C()],
+        [tor, B()],
+      ].sort(),
+    )
+    // Gjør om: som lagringen, med bekreftelsen brukeren ga.
+    const atter = await igjen.motsteg()
+    expect((await celler(man, fre)).every((o) => o.medarbeider === A())).toBe(true)
+    // Og angre igjen.
+    await atter.motsteg()
+    expect((await celle(C(), ons))?.status).toBe(S_ID.duty1)
+  })
+
+  it('lagrer ingenting når en celle er endret av en annen siden planen ble regnet', async () => {
+    const [man, tir, ons] = uke(mandag(28))
+    await sett(A(), man, S_ID.duty1)
+    await sett(B(), tir, S_ID.duty1)
+    const v = await se('adminB', man, ons, 'planner')
+    const plan = v.plan({ art: 'kanter', periode: { medarbeider: A(), status: S_ID.duty1, fra: man, til: man }, fra: man, til: ons }, { overtakelse: 'bekreft' })
+    // En annen endrer Bs vakt imens.
+    await sett(B(), tir, S_ID.duty2, (await celle(B(), tir))!.revisjon)
+    t.bruker = 'adminB'
+    const feil = await endrePerioder(p.S, v.kall(plan), plan.valg).catch((e: unknown) => e)
+    expect(feil).toBeInstanceOf(Kalenderfeil)
+    expect((feil as Kalenderfeil).konflikt).toBe(true)
+    expect((await celle(A(), ons))).toBeUndefined()
+    expect((await celle(B(), tir))?.status).toBe(S_ID.duty2)
+  })
+})
+
+describe('egne andre statuser', () => {
+  it('erstattes bare med «Erstatt»', async () => {
+    const [man, tir] = uke(mandag(42))
+    await sett(A(), tir, S_ID.homeOffice)
+    const kall: Periodekall = {
+      medarbeider: A(),
+      status: S_ID.duty1,
+      celler: [
+        { medarbeider: A(), dato: man, revisjon: null, status: S_ID.duty1, tid: null, merknad: null },
+        { medarbeider: A(), dato: tir, revisjon: (await celle(A(), tir))!.revisjon, status: S_ID.duty1, tid: null, merknad: null },
+      ],
+      kladd_ut: [],
+      kladd_inn: [],
+      kladd: [],
+      serier: [],
+      overtakelser: [],
+    }
+    expect(await kode('adminB', kall, null)).toBe('22023')
+    expect(await kode('adminB', kall, { andre: 'behold' })).toBe('22023')
+    // En annen status enn periodens hos medarbeideren selv er ikke en del av endringen.
+    expect(await kode('adminB', { ...kall, celler: [{ ...kall.celler[0]!, status: S_ID.duty2 }] }, null)).toBe('22023')
+    expect(await kode('adminB', kall, { andre: 'erstatt' })).toBeNull()
+    expect((await celle(A(), tir))?.status).toBe(S_ID.duty1)
+  })
+})
+
+describe('en periode som serie', () => {
+  it('lagrer Ferie i en uke som én serie, og angre fjerner den og gir den andre statusen tilbake', async () => {
+    const [man, tir, , , fre] = uke(mandag(56))
+    await sett(A(), tir, S_ID.homeOffice)
+    const v = await se('adminB', man, fre, 'planner')
+    const plan = v.plan({ art: 'sett', medarbeider: A(), status: S_ID.vacation, fra: man, til: fre }, { andre: 'erstatt' })
+    expect(kanLagres(plan)).toBe(true)
+    expect(plan.endring.serier.map((s) => s.art)).toEqual(['ny'])
+    const angre = await lagre('adminB', plan)
+    const [s] = await serier(A())
+    expect(s?.deler).toHaveLength(1)
+    const rader = await celler(man, fre)
+    expect(rader.filter((o) => o.medarbeider === A()).map((o) => o.status)).toEqual(uke(man).map(() => S_ID.vacation))
+
+    const igjen = await angre()
+    const etterAngre = (await celler(man, fre)).filter((o) => o.medarbeider === A())
+    expect(etterAngre.map((o) => [o.dato, o.status])).toEqual([[tir, S_ID.homeOffice]])
+
+    await igjen.motsteg()
+    expect((await celler(man, fre)).filter((o) => o.medarbeider === A()).map((o) => o.status)).toEqual(uke(man).map(() => S_ID.vacation))
+  })
+
+  it('en serie hos en annen medarbeider kan ikke endres gjennom perioden', async () => {
+    const [s] = await serier(A())
+    expect(s).toBeDefined()
+    const kall: Periodekall = {
+      medarbeider: B(),
+      status: S_ID.vacation,
+      celler: [],
+      kladd_ut: [],
+      kladd_inn: [],
+      kladd: [],
+      serier: [{ art: 'endre', serie: s!.id, revisjon: s!.revisjon, deler: [], unntak: null, utelat: [] }],
+      overtakelser: [],
+    }
+    expect(await kode('adminB', kall, null)).toBe('42501')
+  })
+})
+
+describe('kladden', () => {
+  it('legger vakter etter det publiserte i kladden, og tar en vakt i kladden bare med bekreftelse', async () => {
+    const [man, tir, ons] = uke(mandag(70))
+    await settPublisertTil(p, addDays(man, -1))
+    try {
+      // B har tirsdag i kladden.
+      await p.kall('adminB', 'select public.personal_endre_kladd($1, $2)', [
+        p.S,
+        JSON.stringify([{ medarbeider: B(), dato: tir, revisjon: null, erstatter_revisjon: null, status: S_ID.duty1, tid: null, merknad: null }]),
+      ])
+      const v = await se('adminB', man, ons, 'planner')
+      const plan = v.plan({ art: 'sett', medarbeider: A(), status: S_ID.duty1, fra: man, til: ons }, { overtakelse: 'bekreft' })
+      expect(plan.overtakelser.map((o) => [o.dato, o.fra, o.kladd])).toEqual([[tir, B(), true]])
+      const kall = v.kall(plan)
+      expect(kall.celler).toEqual([])
+      expect(kall.kladd.length).toBeGreaterThan(0)
+      expect(await kode('adminB', kall, null)).toBe('42501')
+      const angre = await lagre('adminB', plan)
+      const kladd = () => p.kall<{ kladd: { celler: { medarbeider: string; dato: string; ny: { status?: string } | null }[] } }>('adminB', 'select public.personal_kladd($1)', [p.S])
+      const nye = (await kladd()).kladd.celler.filter((c) => c.dato >= man && c.dato <= ons)
+      expect(nye.filter((c) => c.ny?.status === S_ID.duty1).map((c) => [c.medarbeider, c.dato]).sort()).toEqual(
+        [
+          [A(), man],
+          [A(), tir],
+          [A(), ons],
+        ].sort(),
+      )
+      // Ingenting i den publiserte planen.
+      expect((await celler(man, ons)).filter((o) => o.medarbeider === A())).toEqual([])
+      await angre()
+      const tilbake = (await kladd()).kladd.celler.filter((c) => c.dato >= man && c.dato <= ons && c.ny)
+      expect(tilbake.map((c) => [c.medarbeider, c.dato])).toEqual([[B(), tir]])
+    } finally {
+      await settPublisertTil(p, ALT_PUBLISERT)
+    }
+  })
+})
