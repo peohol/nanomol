@@ -486,8 +486,9 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'set
     const ny: Fravaersperiode = { ...seriensInnhold({ status: p.status, ...vanlig }), fra: op.fra, til: op.til, ...(gjentas ? { gjentas } : {}) };
     const deler = endrePeriodeFra(s.deler, fraIDag(minst(blokk.fra, op.fra), today), ny);
     const slutt = gjentas ? (gjentas.til ?? h) : op.til;
-    const maal = new Map(forekomsterI(deler, storst(op.fra, today), minst(slutt, h)).map((d) => [d, innhold.get(d) ?? vanlig] as const));
-    return { ...base, maal, resultat: { fra: op.fra, til: op.til }, serieplan: { ny: false, deler, unntak: unntakUtenfor(deler) }, vindu: { fra: storst(minst(op.fra, blokk.fra), today), til: minst(storst(slutt, blokk.til ?? blokk.fra), h) } };
+    const unntak = unntakUtenfor(deler);
+    const maal = utenUnntak(forekomsterI(deler, storst(op.fra, today), minst(slutt, h)), unntak, (d) => innhold.get(d) ?? vanlig);
+    return { ...base, maal, resultat: { fra: op.fra, til: op.til }, serieplan: { ny: false, deler, unntak }, vindu: { fra: storst(minst(op.fra, blokk.fra), today), til: minst(storst(slutt, blokk.til ?? blokk.fra), h) } };
   }
   if (blokk) {
     // En blokk i en periode som gjentas: blokkens dager fra i dag blir unntak, og den flyttede eller endrede blokken blir en egen periode.
@@ -498,8 +499,15 @@ function tolkSerie(g: Periodegrunnlag, op: Exclude<Periodeoperasjon, { art: 'set
   }
   // Perioden selv: delene før i dag står (en påbegynt periode endrer bare slutten), og de nye delene fra den nye starten.
   const deler = begynt ? [...endreFra(s.deler, today, null), ...nyeDeler.flatMap((d) => (d.til && d.til < today ? [] : [{ ...d, fra: storst(d.fra, today), anker: storst(d.fra, today) }]))] : nyeDeler;
-  const maal = new Map(forekomsterI(deler, storst(nyFra, today), minst(nyTil, h)).map((d) => [d, innhold.get(d) ?? vanlig] as const));
-  return { ...base, maal, resultat: { fra: nyFra, til: nyTil }, serieplan: { ny: false, deler, unntak: unntakUtenfor(deler) }, vindu: { fra: minst(nyFra, storst(gammelFra, today)), til: storst(nyTil, minst(gammelSlutt, h)) } };
+  const unntak = unntakUtenfor(deler);
+  const maal = utenUnntak(forekomsterI(deler, storst(nyFra, today), minst(nyTil, h)), unntak, (d) => innhold.get(d) ?? vanlig);
+  return { ...base, maal, resultat: { fra: nyFra, til: nyTil }, serieplan: { ny: false, deler, unntak }, vindu: { fra: minst(nyFra, storst(gammelFra, today)), til: storst(nyTil, minst(gammelSlutt, h)) } };
+}
+
+/** Dagene serien skriver: forekomstene uten unntakene den beholder (dem skriver serien aldri). */
+function utenUnntak<T>(dager: readonly IsoDate[], unntak: readonly { dato: IsoDate }[], innhold: (d: IsoDate) => T): Map<IsoDate, T> {
+  const borte = new Set(unntak.map((u) => u.dato));
+  return new Map(dager.filter((d) => !borte.has(d)).map((d) => [d, innhold(d)] as const));
 }
 
 // --- Planen -------------------------------------------------------------------------------------
@@ -633,7 +641,8 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
     }
     datoer.push(d);
     if (cur && cur.statusId === S && (egen || !serielag)) {
-      const neste: CalendarEntry = { ...cur, ...draft, ...(m.laast !== undefined || cur.locked ? { locked: !!(m.laast ?? cur.locked) } : {}) };
+      // Klokkeslett og merknad er det beregnede innholdet: et tomt felt fjerner det gamle.
+      const neste: CalendarEntry = { ...cur, ...draft, time: draft.time, note: draft.note, ...(m.laast !== undefined || cur.locked ? { locked: !!(m.laast ?? cur.locked) } : {}) };
       if (!neste.time) delete neste.time;
       if (!neste.note) delete neste.note;
       if (!neste.locked) delete neste.locked;
@@ -699,7 +708,9 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
     const alleUtelat = [...new Set([...u, ...fridager])].sort();
     if (t.serieplan.ny) serier.push({ art: 'ny', deler: t.serieplan.deler, utelat: alleUtelat });
     else if (t.serie) {
-      serier.push({ art: 'endre', serie: t.serie.s, deler: t.serieplan.deler, unntak: t.serieplan.unntak, utelat: t.serieplan.flyttBlokk ? [] : alleUtelat });
+      const utelatt = t.serieplan.flyttBlokk ? [] : alleUtelat;
+      if (t.serieplan.flyttBlokk || !sammeSerie(t.serie.s, t.serieplan.deler, t.serieplan.unntak, utelatt))
+        serier.push({ art: 'endre', serie: t.serie.s, deler: t.serieplan.deler, unntak: t.serieplan.unntak, utelat: utelatt });
       if (t.serieplan.flyttBlokk) serier.push({ art: 'ny', deler: t.serieplan.flyttBlokk.deler, utelat: [...new Set([...u, ...fridagerI(g, M, S, t.serieplan.flyttBlokk.deler, t.vindu)])].sort() });
     }
   }
@@ -742,6 +753,18 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
     trengerValg,
     endring: { operasjon: op, medarbeider: M, status: S, celler, kladdUt, kladd, serier, overtakelser },
   };
+}
+
+/** Om en endret serie blir som den er (samme deler og unntak, ingen nye datoer utelatt): da skrives den ikke. */
+function sammeSerie(s: Statusserie, deler: readonly Seriedel[], unntak: readonly Pick<Serieunntak, 'dato' | 'art'>[], utelat: readonly IsoDate[]): boolean {
+  const del = (d: Seriedel) => JSON.stringify([d.fra, d.til ?? null, d.anker, d.regel, d.status, d.tid ?? null, d.merknad ?? null]);
+  const unn = (u: Pick<Serieunntak, 'dato' | 'art'>) => `${u.dato}|${u.art}`;
+  const har = new Set(s.unntak.map((u) => u.dato));
+  return (
+    JSON.stringify(s.deler.map(del)) === JSON.stringify(deler.map(del)) &&
+    JSON.stringify(s.unntak.map(unn).sort()) === JSON.stringify(unntak.map(unn).sort()) &&
+    utelat.every((d) => har.has(d))
+  );
 }
 
 const unikSperre = (liste: Periodesperre[]) => [...new Map(liste.map((s) => [`${s.dato ?? ''}|${s.grunn}`, s])).values()];
@@ -822,5 +845,10 @@ export function beskrivPeriodeendring(state: PlannerState, plan: Pick<Periodepla
   }
 }
 
-/** Kan planen lagres slik den er (ingen sperre, ingen valg som mangler)? */
-export const kanLagres = (p: Pick<Periodeplan, 'sperret' | 'trengerValg'>): boolean => !p.sperret.length && !p.trengerValg.length;
+/** Endrer planen ingenting (for eksempel en flytting til samme start)? Da sendes den ikke. */
+export const erUendret = (e: Periodeendring): boolean =>
+  !e.celler.length && !e.kladdUt.length && !e.kladd && !e.serier.length && !e.overtakelser.length;
+
+/** Kan planen lagres slik den er (ingen sperre, ingen valg som mangler, og noe endres)? */
+export const kanLagres = (p: Pick<Periodeplan, 'sperret' | 'trengerValg' | 'endring'>): boolean =>
+  !p.sperret.length && !p.trengerValg.length && !erUendret(p.endring);

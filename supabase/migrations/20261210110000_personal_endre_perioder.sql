@@ -19,8 +19,8 @@
 --   `overtakelser`, og bare med `valg.overtakelse = 'bekreft'` (42501
 --   ellers): vanlig lagring eller «Erstatt» er aldri en fullmakt til å ta
 --   andres vakter. En overtakelse fjerner vakten hos den som har den.
--- - En annen status hos medarbeideren selv erstattes bare med
---   `valg.andre = 'erstatt'` (22023 ellers).
+-- - En annen status hos medarbeideren selv erstattes eller fjernes (også når
+--   en serie tar datoen) bare med `valg.andre = 'erstatt'` (22023 ellers).
 -- - Cellene og seriene gjelder periodens medarbeider og status.
 --
 -- `endring.angre` er angre og gjør om av en lagret periodeendring: den gir
@@ -152,8 +152,9 @@ begin
     ) then
       raise exception 'Endringen gjelder en annen status enn perioden.' using errcode = '22023';
     end if;
-    -- En annen status hos medarbeideren selv erstattes bare etter et uttrykkelig valg.
-    for x in select y from jsonb_array_elements(celler || kladd) y where (y ->> 'medarbeider')::uuid = m and y ->> 'status' is not null loop
+    -- En annen status hos medarbeideren selv erstattes eller fjernes (en serie som tar datoen) bare etter et
+    -- uttrykkelig valg.
+    for x in select y from jsonb_array_elements(celler || kladd) y where (y ->> 'medarbeider')::uuid = m loop
       select coalesce(
         (select coalesce(c.status_id, '') from personal.kladdceller c
          where c.fagmiljo_id = f and c.medarbeider_id = m and c.dato = (x ->> 'dato')::date and c.dato >= personal.i_dag(f)),

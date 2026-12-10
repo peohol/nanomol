@@ -14,8 +14,8 @@
  * En markering uten status (`{ art: 'sett', status: '' }`) åpner periodemenyen
  * ved ankeret, med datoene utfylt; valget der går videre hit som en vanlig
  * operasjon. Løftet som `apnePeriodeendring` gir, avgjøres når alt er avgjort:
- * lagret, avbrutt (også Escape og «Avbryt» i menyen) eller feilet, så den
- * som kalte, kan fjerne forhåndsvisningen sin da.
+ * lagret, avbrutt (også Escape, «Avbryt» i menyen og en plan som ikke endrer
+ * noe) eller feilet, så den som kalte, kan fjerne forhåndsvisningen sin da.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
@@ -98,6 +98,8 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
       try {
         const r = await endring.lagre(plan)
         if (r.utfall === 'lagret') return avgjort('lagret')
+        // Planen endrer ingenting (dra til samme sted): ingenting lagres, og den som kalte, rydder opp som ved Avbryt.
+        if (r.utfall === 'uendret') return avgjort('avbrutt')
         if (r.utfall === 'foreldet') {
           // Den nye planen vises; valgene tas på nytt, så ingenting lagres som brukeren ikke har sett.
           const ny = endring.forhandsvis(op, {})

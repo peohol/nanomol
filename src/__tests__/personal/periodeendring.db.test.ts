@@ -218,6 +218,9 @@ describe('en periode som serie', () => {
     const plan = v.plan({ art: 'sett', medarbeider: A(), status: S_ID.vacation, fra: man, til: fre }, { andre: 'erstatt' })
     expect(kanLagres(plan)).toBe(true)
     expect(plan.endring.serier.map((s) => s.art)).toEqual(['ny'])
+    // Serien tar datoen med den andre statusen: også det krever «Erstatt» på serveren.
+    for (const valg of [null, { andre: 'behold' as const }]) expect(await kode('adminB', v.kall(plan), valg)).toBe('22023')
+    expect((await celle(A(), tir))?.status).toBe(S_ID.homeOffice)
     const angre = await lagre('adminB', plan)
     const [s] = await serier(A())
     expect(s?.deler).toHaveLength(1)

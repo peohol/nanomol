@@ -25,7 +25,7 @@ const ONS = '2026-12-02'
 const TOR = '2026-12-03'
 const FRE = '2026-12-04'
 
-type Lagring = { utfall: 'lagret' } | { utfall: 'foreldet'; plan: Periodeplan } | { utfall: 'avvist'; melding: string }
+type Lagring = { utfall: 'lagret' } | { utfall: 'uendret' } | { utfall: 'foreldet'; plan: Periodeplan } | { utfall: 'avvist'; melding: string }
 
 const t = vi.hoisted(() => ({
   state: null as unknown as PlannerState,
@@ -205,6 +205,13 @@ describe('den felles inngangen apnePeriodeendring', () => {
     await userEvent.click(d2.getByRole('button', { name: /^Bekreft overtakelse av 3 vakter/ }))
     await expect(utfall).resolves.toBe('lagret')
     expect(t.lagret).toHaveLength(2)
+  })
+
+  it('en plan som ikke endrer noe, gir «avbrutt» uten melding', async () => {
+    vis(makeState())
+    t.svar = [{ utfall: 'uendret' }]
+    await expect(start(ferie())).resolves.toBe('avbrutt')
+    expect([screen.queryByRole('dialog'), t.meldinger]).toEqual([null, []])
   })
 
   it('en avvist lagring gir feilmeldingen og «feilet»', async () => {

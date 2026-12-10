@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DomainError } from '@delt/personal/commands'
-import { kanLagres, PERIODESPERRE, planleggPeriode, beskrivPeriodeendring, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
+import { erUendret, kanLagres, PERIODESPERRE, planleggPeriode, beskrivPeriodeendring, type Periodegrunnlag, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { entryAt } from '@delt/personal/rules'
 import type { Statusserie } from '@delt/personal/statusserier'
 import { Kalenderfeil } from '../kalender/api'
@@ -25,9 +25,14 @@ import { useKladd } from '../kalender/Kladdlag'
 import { hentStatusserier, Seriekonflikter } from '../gjentakelse/statusserieapi'
 import { angresteg, endrePerioder, periodekall, tidsrom, vises } from './periodelagring'
 
-/** Utfallet av en lagring. `foreldet`: kalenderen er endret siden planen ble regnet; vis den nye planen, ingenting er lagret. */
+/**
+ * Utfallet av en lagring. `uendret`: planen endrer ingenting (for eksempel en flytting til samme start), så
+ * ingenting er sendt og det er ikke noe å angre. `foreldet`: kalenderen er endret siden planen ble regnet; vis
+ * den nye planen, ingenting er lagret.
+ */
 export type Periodelagring =
   | { utfall: 'lagret' }
+  | { utfall: 'uendret' }
   | { utfall: 'foreldet'; plan: Periodeplan }
   | { utfall: 'avvist'; melding: string }
 
@@ -89,6 +94,7 @@ export function usePeriodeendring(): Periodeendringer {
   const lagre = useCallback(
     async (plan: Periodeplan): Promise<Periodelagring> => {
       const { k, lag } = ref.current
+      if (!plan.sperret.length && erUendret(plan.endring)) return { utfall: 'uendret' }
       if (!kanLagres(plan)) return { utfall: 'avvist', melding: plan.sperret[0]?.grunn ?? 'Velg hva som skal skje først.' }
       if (k.lagrer() || lag.arbeider) return { utfall: 'avvist', melding: VENT }
       const e = plan.endring

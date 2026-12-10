@@ -115,6 +115,13 @@ describe('usePeriodeendring', () => {
     })
     expect(utfall).toEqual({ utfall: 'lagret' })
     const etter = await rader(man, fre)
+    await waitFor(() => expect(r.result.current.kal.undoLabel).not.toBeNull())
+    // En flytting til samme start sendes ikke, og gir ikke noe nytt angresteg.
+    const steg = r.result.current.kal.undoLabel
+    const samme = r.result.current.periode.forhandsvis({ art: 'flytt', periode: { medarbeider: A, status: S_ID.duty1, fra: man, til: fre }, nyFra: man })
+    expect(await r.result.current.periode.lagre(samme)).toEqual({ utfall: 'uendret' })
+    expect(r.result.current.kal.undoLabel).toBe(steg)
+    expect(await rader(man, fre)).toEqual(etter)
     expect(etter).toEqual([man, tir, ons, tor, fre].map((d) => [d, A, S_ID.duty1]).sort())
     await waitFor(() => expect(r.result.current.kal.undoLabel).not.toBeNull())
     expect(r.result.current.kal.toasts.at(-1)).toMatchObject({ tone: 'success', undoable: true })
