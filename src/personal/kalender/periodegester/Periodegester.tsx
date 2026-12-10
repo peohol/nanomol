@@ -284,7 +284,7 @@ export function Periodegester({
         grupper.set(k, g)
       }
       for (const s of plan.sammenslaas) legg('sammenslaas', s.medarbeider, datoer(s.fra, s.til ?? s.fra))
-      legg('konflikt', egen, [...plan.andre.map((a) => a.dato), ...plan.tidskonflikter.map((t) => t.dato)])
+      legg('konflikt', egen, [...plan.andre.map((a) => a.dato), ...plan.tidskonflikter.map((t) => t.dato), ...plan.merknadskonflikter.map((m) => m.dato)])
       for (const o of plan.overtakelser) legg('overtas', o.fra, [o.dato])
       const ut: Forhandsvisning['konturer'] = []
       for (const g of grupper.values()) {
@@ -396,6 +396,7 @@ export function Periodegester({
       }
       if (plan?.andre.length) merknader.push(`Fra før: ${navngitteDager(plan.andre.map((a) => ({ dato: a.dato, navn: statusnavn(egen, a.dato, a.status) })), spennTekst)}`)
       if (plan?.tidskonflikter.length) merknader.push(`Annet klokkeslett: ${navngitteDager(plan.tidskonflikter.map((k) => ({ dato: k.dato, navn: g!.def.name })), spennTekst)}`)
+      if (plan?.merknadskonflikter.length) merknader.push(`Annen merknad: ${navngitteDager(plan.merknadskonflikter.map((k) => ({ dato: k.dato, navn: g!.def.name })), spennTekst)}`)
       if (plan?.overtakelser.length) merknader.push(`Overtar ${plan.overtakelser.length} ${plan.overtakelser.length === 1 ? 'vakt' : 'vakter'}`)
       if (plan?.udekket.length) merknader.push(`${plan.udekket.length} ${plan.udekket.length === 1 ? 'plass blir' : 'plasser blir'} udekket`)
       const sperre = plan?.sperret.find((x) => !FORBIGAENDE.has(x.grunn))

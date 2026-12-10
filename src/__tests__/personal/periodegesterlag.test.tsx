@@ -57,7 +57,7 @@ let klikket: (p: string, d: string) => void
 const plan = (op: Periodeoperasjon, ekstra: Partial<Periodeplan> = {}): Periodeplan => {
   const fra = op.art === 'flytt' ? op.nyFra : op.art === 'kanter' ? op.fra : '2026-12-14'
   const til = op.art === 'kanter' ? op.til : op.art === 'flytt' ? DAGER[DAGER.indexOf(op.nyFra) + 2]! : fra
-  return { operasjon: op, valg: {}, resultat: { fra, til, dager: 3, datoer: [] }, sammenslaas: [], andre: [], overtakelser: [], fylles: [], udekket: [], netto: [], tidskonflikter: [], sperret: [], trengerValg: [], endring: {} as Periodeplan['endring'], ...ekstra }
+  return { operasjon: op, valg: {}, resultat: { fra, til, dager: 3, datoer: [] }, sammenslaas: [], andre: [], overtakelser: [], fylles: [], udekket: [], netto: [], tidskonflikter: [], merknadskonflikter: [], sperret: [], trengerValg: [], endring: {} as Periodeplan['endring'], ...ekstra }
 }
 
 function Rutenett() {
@@ -228,6 +228,15 @@ describe('dra hele perioden (C1)', () => {
     peker('pointermove', window, midtI('2026-12-14'), radY('a'))
     expect(document.querySelector('[data-periodeloft]')?.hasAttribute('data-sperret')).toBe(true)
     expect(document.querySelector('[data-periodedatoer]')?.textContent).toContain('Datoer før i dag kan ikke endres.')
+  })
+
+  it('merker en annen merknad samme dag som en konflikt i egen rad', () => {
+    forhandsvis.mockImplementation((op: Periodeoperasjon) => plan(op, { merknadskonflikter: [{ dato: '2026-12-18', eksisterende: 'Kurs', ny: 'Prosjekt' }] }))
+    render(<Rutenett />)
+    peker('pointerdown', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
+    peker('pointermove', window, midtI('2026-12-17'), radY('a'))
+    expect(knapp('a', '2026-12-18').parentElement!.getAttribute('data-periodekonflikt')).toBe('egen')
+    expect(document.querySelector('[data-periodedatoer]')?.textContent).toContain(`Annen merknad: ${def('hjemmekontor').name} 18. des.`)
   })
 
   it('viser ikke en sperre som går over av seg selv (datoene hentes) som «kan ikke»', () => {
