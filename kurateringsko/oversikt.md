@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-10T11:05:14.280Z. Stoffene sist lest fra databasen 2026-12-10T05:49:15.785Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-10T11:06:28.163Z. Stoffene sist lest fra databasen 2026-12-10T05:49:15.785Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 71 · Reservert: 1 · Venter på godkjenning: 1 · Publisert: 44 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **tramadol** (tramadol-0134), frist 2026-12-10T14:04:39.945Z
+- **tramadol** (tramadol-0134), frist 2026-12-10T14:06:28.163Z
 
 ## Til gjennomgang
 
