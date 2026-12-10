@@ -52,7 +52,7 @@ let ctx: Cellehandlinger
 let forhandsvis: ReturnType<typeof vi.fn>
 let apne: ReturnType<typeof vi.fn>
 let losne: () => void
-let klikket: ReturnType<typeof vi.fn>
+let klikket: (p: string, d: string) => void
 
 const plan = (op: Periodeoperasjon, ekstra: Partial<Periodeplan> = {}): Periodeplan => {
   const fra = op.art === 'flytt' ? op.nyFra : op.art === 'kanter' ? op.fra : '2026-12-14'
@@ -95,7 +95,7 @@ let original: typeof Element.prototype.getBoundingClientRect
 beforeEach(() => {
   statuser = { 'a|2026-12-15': 'hjemmekontor', 'a|2026-12-16': 'hjemmekontor', 'a|2026-12-17': 'hjemmekontor', 'b|2026-12-18': 'referent' }
   apen = {}
-  klikket = vi.fn()
+  klikket = vi.fn<(p: string, d: string) => void>()
   forhandsvis = vi.fn((op: Periodeoperasjon) => plan(op))
   apne = vi.fn(() => new Promise<void>((ok) => (losne = ok)))
   ctx = { folk: FOLK, alle: FOLK, vises: () => true, bareLese: () => false, flervalg: false, forlop } as unknown as Cellehandlinger
