@@ -265,9 +265,17 @@
   gap: var(--rom-2);
 }
 
-.statusboble__varighet .trinnbryter {
+.statusboble__varighet > * {
   flex: 1;
+}
+
+.statusboble__varighet .trinnbryter {
   font-size: var(--tekst-liten);
+}
+
+/* Bryteren fyller bredden, så «Denne dagen» og «Periode» blir like store. */
+.statusboble__varighet .trinnbryter__spor {
+  flex: 1;
 }
 
 .statusboble__varighet .trinnbryter__valg {
@@ -277,20 +285,41 @@
 
 .periode {
   display: grid;
-  gap: var(--rom-2);
-  padding: var(--rom-3);
-  border: var(--kant) solid var(--linje);
+  gap: var(--rom-3);
+}
+
+/* En periode som står: en flate i pillens farge med statusen, datoene og det daterte sammendraget (#864). */
+.periode__sammendrag {
+  display: grid;
+  gap: var(--rom-1);
+  padding: var(--rom-2) var(--rom-3);
   border-radius: var(--runding-felt);
+  background: var(--status-flate, var(--flate-hevet));
+  color: var(--status-blekk, var(--blekk));
 }
 
 .periode__oppsummering {
+  display: flex;
+  align-items: center;
+  gap: var(--rom-2);
   margin: 0;
   font-weight: var(--vekt-halvfet);
+  font-variant-numeric: tabular-nums;
 }
 
+.periode__oppsummering .periode__antall {
+  font-weight: var(--vekt-normal);
+}
+
+.periode__meta {
+  margin: 0;
+  font-size: var(--tekst-liten);
+}
+
+/* Fra og Til side om side, også i en smal boble; de brytes bare når de ikke får plass. */
 .periode__datoer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   gap: var(--rom-3);
 }
 
@@ -313,10 +342,24 @@
   gap: var(--rom-2);
 }
 
+/* Handlingene for hele perioden, nederst i sammendraget: stille knapper i
+   statusens farge, som ikke konkurrerer med «Lagre periode» i foten. */
 .periode__knapper {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--rom-2);
+  gap: var(--rom-1) var(--rom-3);
+  margin-inline-start: calc(-1 * var(--rom-3));
+}
+
+.periode__knapper > .knapp {
+  min-height: var(--hoyde-liten);
+  font-size: var(--tekst-liten);
+  color: inherit;
+  background: transparent;
+}
+
+.periode__knapper > .knapp:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 .periode__unntak {

@@ -24,6 +24,12 @@
   align-items: flex-start;
   gap: var(--rom-2);
   margin: 0;
+  font-size: var(--tekst-seksjon, 1.125rem);
+}
+
+/* Det som står der fra før, er lettere enn endringen over: vanlig vekt, statusikonet som tegn. */
+.periodekonsekvens__rad strong {
+  font-weight: var(--vekt-medium);
 }
 
 .periodekonsekvens__hode > span,
@@ -246,6 +252,7 @@
   color: var(--signal);
 }
 
+.overtakelse__brikke .statusikon .ikon,
 .overtakelse__brikke .ikon {
   width: 1.05rem;
   height: 1.05rem;
@@ -315,8 +322,6 @@
 }
 
 .periode__antall {
-  align-self: end;
-  padding-block-end: 0.55rem;
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
   font-variant-numeric: tabular-nums;
@@ -359,8 +364,7 @@
   --fot-bunn: calc(var(--rom-7) + env(safe-area-inset-bottom));
 }
 
-.periodemeny__fot > .knapp,
-.periodemeny__fot > button {
+.periodemeny__fot > :last-child {
   margin-inline-start: auto;
 }
 

@@ -120,7 +120,8 @@ export function Periodeskjema({
   status?: string | undefined
   /** Navnet utkastet tas vare på under over en oppdatering av appen. */
   nokkel: string
-  onLagre: (op: Sett) => void
+  /** Lagrer; utkastet tømmes når løftet sier `lagret`. */
+  onLagre: (op: Sett) => Promise<unknown> | void
   opptatt?: boolean | undefined
   /** Noe over datoene (bryteren «Denne dagen | Periode» i boblen). */
   hode?: ReactNode
@@ -157,7 +158,6 @@ export function Periodeskjema({
         fra={fra}
         til={til}
         iDag={today}
-        antall={antall}
         ubestemt={ubestemt}
         kanUbestemt={kanUbestemt && !u.gjenta}
         onEndre={(x) => endre(x)}
@@ -202,8 +202,7 @@ export function Periodeskjema({
           disabled={!op || opptatt}
           onClick={() => {
             if (!op) return
-            settU(startStatus ? { status: startStatus } : {})
-            onLagre(op)
+            void Promise.resolve(onLagre(op)).then((u) => u === 'lagret' && settU(startStatus ? { status: startStatus } : {}))
           }}
         >
           Lagre periode
@@ -218,7 +217,6 @@ export function Periodedatoer({
   fra,
   til,
   iDag,
-  antall,
   ubestemt,
   kanUbestemt,
   fraFast,
@@ -229,7 +227,6 @@ export function Periodedatoer({
   fra: IsoDate
   til: IsoDate | ''
   iDag: IsoDate
-  antall: number | null
   ubestemt: boolean
   kanUbestemt: boolean
   fraFast?: boolean
@@ -250,11 +247,6 @@ export function Periodedatoer({
             <Datofelt value={til} min={fra > iDag ? fra : iDag} disabled={disabled} required onChange={(e) => onEndre({ til: e.target.value })} aria-describedby={feilId} />
           </label>
         )}
-        {antall ? (
-          <span className="periode__antall" aria-live="polite">
-            {dager(antall)}
-          </span>
-        ) : null}
       </div>
       {kanUbestemt ? (
         <label className="periode__ubestemt">

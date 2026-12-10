@@ -39,6 +39,7 @@ import { useBevart } from '../../oppdatering/Bevaring'
 import { KIkon, Knapp, StatusIkon } from '../kalender/deler'
 import type { Forlopsoppslag } from '../kalender/forlop'
 import { useKalender } from '../kalender/Kalenderdata'
+import { toneKlasse } from '../kalender/visning'
 import type { Statusredigering, Statusvalggruppe } from '../kalender/redigering'
 import { usePeriodeflyt, type Periodeutfall } from '../perioder/Periodeflyt'
 import { Periodedatoer, Periodegjentakelse, Periodeskjema } from '../perioder/Periodemeny'
@@ -206,7 +207,12 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         status={r.entry?.statusId}
         nokkel={`boble/${personId}/${dag}`}
         opptatt={opptatt}
-        onLagre={(op) => void flyt.apnePeriodeendring(op, { kilde: 'boble' }).then(ferdig)}
+        onLagre={(op) =>
+          flyt.apnePeriodeendring(op, { kilde: 'boble' }).then((u) => {
+            ferdig(u)
+            return u
+          })
+        }
       />
     )
   }
@@ -323,13 +329,13 @@ function Periodevisning({
   const gjentasTil = gjentasUbestemt ? '' : (utkast?.gjentasTil ?? gjentas?.til ?? '')
   const endret = fra !== p.fra || til !== (p.til ?? '') || (!!gjentas && (uker !== gjentas.uker || gjentasTil !== (gjentas.til ?? '')))
   const feil = !ubestemt && !til ? 'Velg til og med.' : til && til < fra ? 'Til og med kan ikke være før fra.' : null
-  const antall = til && til >= fra ? diffDays(fra, til) + 1 : null
   const navn = p.def?.name ?? 'Perioden'
   const o = p.forlop?.opplysninger ? opplysningstekst(p.forlop.opplysninger, { fra: p.forlop.fra, ...(p.forlop.apen ? {} : { til: p.forlop.til }) }, iDag) : null
   const ord = periodeord(p.serie ? p.serie.fravaer : isAbsence(p.def))
   return (
-    <div className="periode" role="group" aria-label="Periode">
-      <div className="periode__sammendrag" data-periodesammendrag="">
+    <div className="periode periodemeny" role="group" aria-label="Periode">
+      {/* Sammendraget har pillens farge, så det leses som pillen i kalenderen. */}
+      <div className={`periode__sammendrag ${p.def ? toneKlasse(p.def) : ''}`} data-periodesammendrag="">
         <p className="periode__oppsummering">
           {p.def ? <StatusIkon def={p.def} /> : null}
           <span>
@@ -354,8 +360,19 @@ function Periodevisning({
             ) : null}
           </ul>
         ) : null}
+        {/* Det som gjelder hele perioden, står i den; foten lagrer bare endrede datoer. */}
+        <div className="periode__knapper">
+          {onFjernBlokk ? (
+            <Knapp variant="subtle" onClick={onFjernBlokk} disabled={opptatt}>
+              Fjern bare denne perioden
+            </Knapp>
+          ) : null}
+          <Knapp variant="subtle" onClick={onAvslutt} disabled={opptatt}>
+            {gjentas ? 'Avslutt gjentakelsen f.o.m. denne perioden' : `Avslutt ${ord.avslutt} f.o.m. denne dagen`}
+          </Knapp>
+        </div>
       </div>
-      <Periodedatoer fra={fra} til={til} iDag={iDag} antall={endret ? antall : null} ubestemt={ubestemt} kanUbestemt={ubestemtTillatt && !gjentas} fraFast={fraFast} onEndre={onEndre} disabled={opptatt} />
+      <Periodedatoer fra={fra} til={til} iDag={iDag} ubestemt={ubestemt} kanUbestemt={ubestemtTillatt && !gjentas} fraFast={fraFast} onEndre={onEndre} disabled={opptatt} />
       {gjentas ? (
         <Periodegjentakelse
           g={{ kanVelges: false, gjenta: true, uker, til: gjentasTil, ubestemt: gjentasUbestemt, kanUbestemt: ubestemtTillatt }}
@@ -371,7 +388,7 @@ function Periodevisning({
           {feil}
         </p>
       ) : null}
-      <div className="periode__knapper">
+      <div className="periodemeny__fot">
         <Knapp
           variant="primary"
           disabled={!endret || !!feil || opptatt}
@@ -386,14 +403,6 @@ function Periodevisning({
           }
         >
           Lagre periode
-        </Knapp>
-        {onFjernBlokk ? (
-          <Knapp variant="subtle" onClick={onFjernBlokk} disabled={opptatt}>
-            Fjern bare denne perioden
-          </Knapp>
-        ) : null}
-        <Knapp variant="subtle" onClick={onAvslutt} disabled={opptatt}>
-          {gjentas ? 'Avslutt gjentakelsen f.o.m. denne perioden' : `Avslutt ${ord.avslutt} f.o.m. denne dagen`}
         </Knapp>
       </div>
     </div>

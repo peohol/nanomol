@@ -104,6 +104,7 @@ export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opp
         {steg === 'overtakelse' ? (
           <Overtakelse
             plan={plan}
+            hovedstatus={statusId}
             behold={beholdOvertakelse ?? null}
             mottaker={mottaker}
             status={status}
@@ -172,7 +173,8 @@ function Andre({
   const grupper = grupperAndre(plan.andre)
   const tekst = grupper.map((g) => `${status(g.status, g.datoer[0]!)?.name ?? 'Status'} ${datoliste(g.datoer, iDag)}`)
   // En annen periode berøres bare der den overlapper: resten står.
-  const resten = grupper.some((g) => g.periode && (g.periode.fra < g.datoer[0]! || !g.periode.til || g.periode.til > g.datoer[g.datoer.length - 1]!))
+  const utover = (g: (typeof grupper)[number]) => !!g.periode && (g.periode.fra < g.datoer[0]! || !g.periode.til || g.periode.til > g.datoer[g.datoer.length - 1]!)
+  const resten = grupper.some(utover)
   const ny = hoved?.name ?? 'den nye statusen'
   return (
     <>
@@ -188,7 +190,7 @@ function Andre({
                 <strong>
                   {def?.name ?? 'Status'} {datoliste(g.datoer, iDag)}
                 </strong>
-                {g.periode ? <span className="periodekonsekvens__meta">del av perioden {g.periode.til ? datospenn(g.periode.fra, g.periode.til, iDag) : `fra ${kortDato(g.periode.fra, iDag)}`}</span> : null}
+                {g.periode && utover(g) ? <span className="periodekonsekvens__meta">del av perioden {g.periode.til ? datospenn(g.periode.fra, g.periode.til, iDag) : `fra ${kortDato(g.periode.fra, iDag)}`}</span> : null}
               </span>
             </li>
           )
@@ -277,6 +279,7 @@ function vaktbilder(plan: Periodeplan, mottaker: string, status: (id: string, d:
 
 function Overtakelse({
   plan,
+  hovedstatus,
   behold,
   mottaker,
   status,
@@ -287,6 +290,8 @@ function Overtakelse({
   opptatt,
 }: {
   plan: Periodeplan
+  /** Statusen endringen gjelder: står den alene i rutenettet, gjentas den ikke over det. */
+  hovedstatus: string
   behold: Periodeplan | null
   mottaker: string
   status: (id: string, d: IsoDate) => StatusDefinition | undefined
@@ -326,7 +331,7 @@ function Overtakelse({
   return (
     <>
       {bilder.length ? (
-        bilder.map((b) => <Rutenett key={b.status.id} b={b} plan={plan} navnPaa={navnPaa} iDag={iDag} />)
+        bilder.map((b) => <Rutenett key={b.status.id} b={b} plan={plan} navnPaa={navnPaa} iDag={iDag} somHodet={bilder.length === 1 && b.status.id === hovedstatus} />)
       ) : (
         <ul className="periodekonsekvens__liste">
           {mister.map((m) => (
@@ -361,7 +366,7 @@ function Overtakelse({
 }
 
 /** Utsnittet av kalenderen: mottakeren øverst, kollegene som mister under, nettoendringen til høyre. */
-function Rutenett({ b, plan, navnPaa, iDag }: { b: Vaktbilde; plan: Periodeplan; navnPaa: (id: string) => string; iDag: IsoDate }) {
+function Rutenett({ b, plan, navnPaa, iDag, somHodet }: { b: Vaktbilde; plan: Periodeplan; navnPaa: (id: string) => string; iDag: IsoDate; somHodet: boolean }) {
   const id = useId()
   const netto = (m: string) => plan.netto.find((x) => x.medarbeider === m && x.status === b.status.id)?.endring ?? 0
   const rader = [b.mottaker, ...b.givere]
@@ -369,7 +374,7 @@ function Rutenett({ b, plan, navnPaa, iDag }: { b: Vaktbilde; plan: Periodeplan;
   const spenn = b.datoer.length ? datospenn(b.datoer[0]!, b.datoer[b.datoer.length - 1]!, iDag) : ''
   return (
     <figure className={`overtakelse tone-${b.status.tone}`} data-overtakelser={b.status.id}>
-      <figcaption id={id} className="overtakelse__tittel">
+      <figcaption id={id} className={somHodet ? 'kun-skjermleser' : 'overtakelse__tittel'}>
         <StatusIkon def={b.status} />
         <strong>{b.status.name}</strong> <span className="periodekonsekvens__meta">{spenn}</span>
       </figcaption>
@@ -440,7 +445,7 @@ function Celle({ b, m, d, navnPaa }: { b: Vaktbilde; m: string; d: IsoDate; navn
     <td data-art={art ?? undefined}>
       {art ? (
         <span className="overtakelse__brikke" aria-hidden="true">
-          <Tegn art={art} />
+          <Tegn art={art} def={b.status} />
         </span>
       ) : null}
       <span className="kun-skjermleser">{art ? `${CELLETEKST[art]}${fra ? ` fra ${navnPaa(fra)}` : ''}` : 'ingen endring'}</span>
@@ -449,7 +454,8 @@ function Celle({ b, m, d, navnPaa }: { b: Vaktbilde; m: string; d: IsoDate; navn
 }
 
 /** Tegnet i brikken: hver art har sin form, så fargen aldri står alene. */
-function Tegn({ art }: { art: Celleart }) {
+function Tegn({ art, def }: { art: Celleart; def?: StatusDefinition }) {
+  if (art === 'har') return def ? <StatusIkon def={def} /> : null
   if (art === 'overtar') return <KIkon navn="pil" />
   if (art === 'fylles') return <span className="overtakelse__pluss">+</span>
   if (art === 'mister') return <span className="overtakelse__minus">−</span>
@@ -465,7 +471,7 @@ function Forklaring({ b }: { b: Vaktbilde }) {
       {arter.map((a) => (
         <li key={a}>
           <span className="overtakelse__brikke" data-art={a}>
-            <Tegn art={a} />
+            <Tegn art={a} def={b.status} />
           </span>
           {CELLETEKST[a]}
         </li>
