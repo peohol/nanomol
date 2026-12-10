@@ -69,17 +69,17 @@ export const RUTENETT = {
   punkterPerIntervall: 50,
 } as const
 
+export type Punkt = readonly [x: number, y: number]
+
 export interface Kurve {
-  /** SVG-stien, fra y-aksen og ett doseringsintervall forbi «nå». */
+  /** Punktene langs kurven, likt fordelt, fra y-aksen og ett doseringsintervall forbi «nå». */
+  punkter: readonly Punkt[]
+  /** Midtlinjen gjennom punktene som SVG-sti. */
   sti: string
-  /**
-   * Hvor langt langs stien streken tegnes gjennom én syklus, ett tall per
-   * punkt: til punktet som står ved «nå». Resten av stien er framtiden og
-   * tegnes ikke.
-   */
-  strek: number[]
   /** Hvor langt kurven forskyves mot venstre i løpet av én syklus: ett doseringsintervall. */
   intervallbredde: number
+  /** Stiens bredde, fra y-aksen til ett intervall forbi «nå». */
+  bredde: number
   /** Prikkens høyde gjennom én syklus, ett tall per punkt, likt fordelt i tid. Første og siste er like. */
   prikk: number[]
   /** Kurvens x ved y-aksen og ved «nå». */
@@ -99,9 +99,9 @@ const avrund = (tall: number) => Math.round(tall * 1000) / 1000
  * mellom de samme punktene, så prikken ligger nøyaktig på kurven hele tiden,
  * ikke bare i punktene.
  *
- * Streken slutter ved prikken: den tegnes bare så langt langs stien som til
- * punktet ved «nå». En klippekant ville ikke vært nok, fordi bredden på
- * streken rett etter «nå» ville stukket fram der kurven stiger bratt.
+ * Framtiden, alt til høyre for «nå», klippes bort av vinduet kurven glir i
+ * (`Venteindikator.tsx`), og streken tegnes med `strekflate`, så ingenting
+ * av framtiden når inn foran prikken.
  */
 export function lagKurve(modell: Modell = MODELL, rutenett: typeof RUTENETT = RUTENETT): Kurve {
   const { x0, y0, xNa, yTopp, synligeIntervaller, punkterPerIntervall: n } = rutenett
@@ -115,33 +115,78 @@ export function lagKurve(modell: Modell = MODELL, rutenett: typeof RUTENETT = RU
   // Stien går fra y-aksen til ett intervall forbi «nå», så den rekker å
   // forskyves et helt intervall uten at enden kommer til syne.
   const antall = Math.round((synligeIntervaller + 1) * n)
-  const punkter = Array.from({ length: antall + 1 }, (_, i) => `${x(i)} ${y(i)}`)
-  const sti = `M${punkter.join('L')}`
-  const lengdeTil = [0]
-  for (let i = 1; i <= antall; i++) lengdeTil.push(lengdeTil[i - 1]! + Math.hypot(x(i) - x(i - 1), y(i) - y(i - 1)))
+  const punkter = Array.from({ length: antall + 1 }, (_, i): Punkt => [x(i), y(i)])
+  const sti = `M${punkter.map(([px, py]) => `${px} ${py}`).join('L')}`
 
   // Ved «nå» står punktet nummer synligeIntervaller·n, og deretter de neste.
   const start = Math.round(synligeIntervaller * n)
   const prikk = Array.from({ length: n + 1 }, (_, k) => y(start + k))
-  const strek = Array.from({ length: n + 1 }, (_, k) => avrund(lengdeTil[start + k]!))
-  return { sti, strek, intervallbredde: avrund(intervallbredde), prikk, x0, xNa }
+  return { punkter, sti, intervallbredde: avrund(intervallbredde), bredde: avrund(x(antall) - x0), prikk, x0, xNa }
 }
 
 /** Kurven i appen, beregnet én gang. */
 export const KURVE = lagKurve()
 
 /**
- * Bevegelsen som CSS: ett nøkkelbilde per punkt i stien som passerer «nå»,
- * likt fordelt i tid. Kurven forskyves og tegnes til «nå» (`kurve`), og
- * prikken flyttes til kurvens høyde der (`prikk`).
+ * Pennen streken tegnes med: en halv ellipse, dobbelt så bred som høy, som
+ * bare rekker til høyre for punktet den står på. En vanlig strek rekker like
+ * langt til begge sider, så der kurven stiger bratt rett etter «nå», ville
+ * den ha stukket opp foran prikken selv om alt til høyre for «nå» klippes
+ * bort. Med denne pennen når ingen del av framtiden til venstre for sitt
+ * eget punkt.
  */
-export function bevegelseCss(kurve: Kurve, navn: { kurve: string; prikk: string }): string {
+const PENN: readonly Punkt[] = Array.from({ length: 13 }, (_, i) => {
+  const vinkel = ((i - 6) * Math.PI) / 12
+  return [2 * Math.cos(vinkel), Math.sin(vinkel)]
+})
+/** Pennens halve høyde per strekbredde, valgt så streken i snitt er like tykk som strekbredden. */
+export const PENN_HOYDE = 1 / 2.15
+
+/** Det konvekse skallet rundt punktene, i fast omløpsretning (Andrews algoritme). */
+function skall(punkter: Punkt[]): Punkt[] {
+  const sortert = [...punkter].sort((p, q) => p[0] - q[0] || p[1] - q[1])
+  const kryss = (o: Punkt, p: Punkt, q: Punkt) => (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+  const halvdel = (rekke: Punkt[]) => {
+    const kant: Punkt[] = []
+    for (const p of rekke) {
+      while (kant.length >= 2 && kryss(kant[kant.length - 2]!, kant[kant.length - 1]!, p) <= 0) kant.pop()
+      kant.push(p)
+    }
+    return kant.slice(0, -1)
+  }
+  return [...halvdel(sortert), ...halvdel(sortert.reverse())]
+}
+
+/**
+ * Streken langs punktene som en fylt flate, tegnet med `PENN` i
+ * strekbredden `bredde`: ett skall rundt pennen i begge ender av hvert
+ * stykke av kurven, samlet i én sti.
+ */
+export function strekflate(punkter: readonly Punkt[], bredde: number): string {
+  const b = bredde * PENN_HOYDE
+  const penn = ([x, y]: Punkt) => PENN.map(([px, py]): Punkt => [avrund(x + px * b), avrund(y + py * b)])
+  return punkter
+    .slice(1)
+    .map((p, i) => `M${skall([...penn(punkter[i]!), ...penn(p)]).map(([x, y]) => `${x} ${y}`).join('L')}Z`)
+    .join('')
+}
+
+/**
+ * Bevegelsen som CSS. Bare `transform` på vanlige HTML-elementer, så
+ * nettleseren kan la den gå på egen hånd, uavhengig av alt annet siden
+ * gjør: ellers står figuren stille nettopp mens appen har mest å gjøre.
+ *
+ * Kurven (`kurve`) forskyves jevnt ett intervall i løpet av syklusen, regnet
+ * i prosent av stiens egen bredde. Prikken (`prikk`) får ett nøkkelbilde per
+ * punkt i stien som passerer «nå», likt fordelt i tid, i prosent av figurens
+ * høyde.
+ */
+export function bevegelseCss(kurve: Kurve, navn: { kurve: string; prikk: string }, storrelse = RUTENETT.storrelse): string {
   const siste = kurve.prikk.length - 1
-  const bilder = (bilde: (k: number) => string) =>
-    kurve.prikk.map((_, k) => `${avrund((k / siste) * 100)}%{${bilde(k)}}`).join('')
-  const forskyvning = (k: number) => avrund((-k / siste) * kurve.intervallbredde)
+  const prosent = (del: number) => `${Number((del * 100).toFixed(5))}%`
+  const bilder = kurve.prikk.map((y, k) => `${prosent(k / siste)}{transform:translateY(${prosent(y / storrelse)})}`)
   return (
-    `@keyframes ${navn.kurve}{${bilder((k) => `transform:translateX(${forskyvning(k)}px);stroke-dasharray:${kurve.strek[k]}px 999px`)}}` +
-    `@keyframes ${navn.prikk}{${bilder((k) => `transform:translateY(${kurve.prikk[k]}px)`)}}`
+    `@keyframes ${navn.kurve}{from{transform:translateX(0)}to{transform:translateX(-${prosent(kurve.intervallbredde / kurve.bredde)})}}` +
+    `@keyframes ${navn.prikk}{${bilder.join('')}}`
   )
 }
