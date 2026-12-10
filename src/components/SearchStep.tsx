@@ -39,7 +39,7 @@ function isTypedCharacter(event: KeyboardEvent): boolean {
  * Mellomrom trykker en fokusert knapp, og skal aldri havne i feltet i stedet.
  * Bokstaver hører til søket — men ikke når fokus står på en knapp i selve
  * steget, som et søkealternativ: der er tastaturet midt i et valg. Knappene
- * rundt steget — menyknappen, verktøylinja, versjonspilla — skal derimot ikke
+ * rundt steget — menyknappen og verktøylinja — skal derimot ikke
  * holde på skrivingen, ellers ville det å lukke menyen krevd et museklikk før
  * man kunne søke videre.
  */

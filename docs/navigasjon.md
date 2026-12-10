@@ -141,8 +141,14 @@ Meny
 ├─ Personal (når det har et valg; Nanomol Personal)
 ├─ Grupper · Chat (når chatten er på) · Endringsforslag
 ├─ Apputvikling: Idéer for appen, Planlagte oppgaver (systemarkitektene)
-└─ Administrasjon: valgene etter rollen (`ADMINVALG`)
+├─ Administrasjon: valgene etter rollen (`ADMINVALG`)
+└─ Endringslogg med versjonen (nederst og dempet)
 ```
+
+Endringsloggen åpnes fra valget helt nederst i menyen (Issue #867), som står
+mindre og dempet: de fleste bruker den sjelden, så den skal kunne finnes uten
+å stå på hver skjerm. Den åpnes også på en bestemt føring fra en utført
+oppgave, et varsel eller forsiden (`visEndringslogg`).
 
 ### Arkitekturen
 
@@ -153,8 +159,10 @@ Meny
   tall eller en merknad til høyre (`merke`, `hint`), markeringer for det
   som venter (`markeringer`, se «Markørene»), en
   knapp ved siden av (`tillegg`) og om det er siden brukeren står på
-  (`gjeldende`). Et nivå kan ha et søkefelt (`sok`), en bryter (`bryter`) og
-  en tekst når det er tomt (`tomt`).
+  (`gjeldende`), og hente i forkant det det åpner (`forhent`). Et avsnitt
+  med `nederst` står helt nederst i nivået, mindre og dempet. Et nivå kan ha
+  et søkefelt (`sok`), en bryter (`bryter`) og en tekst når det er tomt
+  (`tomt`).
 - **Hovedmenyens tre** bygges i `useHovedmenyen`
   (`src/components/Menynavigasjon.tsx`); Fag i `meny/fagmeny.ts`. Et nytt
   valg eller en ny undermeny er én oppføring der, uten egen kode for

@@ -33,7 +33,7 @@ import { ToppmenyInnhold, ToppmenyKilde } from './components/toppmeny/Toppmenyki
 import { Ikonknapp } from './components/Ikonknapp'
 import { Button } from './components/Button'
 import { Ikon } from './components/ikon/Ikon'
-import { Versjonspille } from './components/Versjonspille'
+import { Endringsloggvindu } from './components/Endringsloggvindu'
 import { Chatmeny } from './components/chat/Chatmeny'
 import { Chatvarselvakt } from './components/chat/Chatvarselvakt'
 import { Mobilgodkjenningsvakt } from './components/konto/Mobilgodkjenning'
@@ -1292,8 +1292,8 @@ function Arbeidsflate({
               </FaginnholdskildeProvider>
             )}
 
-            {/* Versjonen og veien inn til endringsloggen, fast nederst i hjørnet. */}
-            <Versjonspille />
+            {/* Endringsloggen, som åpnes fra bunnen av hovedmenyen. */}
+            <Endringsloggvindu />
 
             {/* Kvitteringen ligger utenfor stegene, så den overlever stegbyttet. */}
             {flash && <CopyFlash key={flash.id} flash={flash} varighet={BLINK} />}
