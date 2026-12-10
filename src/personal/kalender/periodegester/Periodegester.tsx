@@ -126,6 +126,8 @@ interface Hover {
   boks: Boks
   start: boolean
   slutt: boolean
+  /** Fragmentene mellom unntakene i en serieperiode, fremhevet samlet (tomt uten unntak). */
+  fragmenter: Boks[]
 }
 
 export function Periodegester({
@@ -144,6 +146,8 @@ export function Periodegester({
   const { today } = useKalender()
   const [vis, settVis] = useState<Forhandsvisning | null>(null)
   const [hover, settHover] = useState<Hover | null>(null)
+  /** Hovet slik lytterne ser det, så samme periode ikke tegnes på nytt ved hver bevegelse. */
+  const hovret = useRef<Hover | null>(null)
   const indeks = useMemo(() => new Map(dager.map((d, i) => [d, i])), [dager])
 
   // Det gjeldende, for lytterne.
@@ -378,6 +382,7 @@ export function Periodegester({
       const radBoks = celleEl ? iRammen(celleEl.getBoundingClientRect()) : { y: 0, h: 0 }
       aktiv = { ...t, kanter: malKanter(), op: null, nokkel: '', sisteX: t.start.x, rad: { y: radBoks.y, h: radBoks.h } }
       trykk = null
+      hovret.current = null
       settHover(null)
       document.documentElement.setAttribute('data-periodegest', t.art)
       // Som flyttingen: forklaringene og plussknappene står ikke i veien mens det dras.
@@ -481,7 +486,8 @@ export function Periodegester({
       const g = c ? perioden(c.person, c.dag) : null
       if (!c || !g) {
         delete f.dataset.periodepeker
-        settHover((h) => (h ? null : h))
+        hovret.current = null
+        settHover(null)
         return
       }
       const p = g.periode
@@ -491,11 +497,24 @@ export function Periodegester({
       const har = { start: !!p.til && p.fra >= ds[0]!, slutt: !!p.til && p.til <= ds[ds.length - 1]! }
       const kant = handtakVed(innholdX(e.clientX), { venstre: boks.x, hoyre: boks.x + boks.b }, har)
       f.dataset.periodepeker = kant ? 'kant' : p.til ? 'grip' : ''
-      settHover((h) => (h && h.person === c.person && h.fra === p.fra && h.til === p.til && h.boks.x === boks.x && h.boks.b === boks.b && h.boks.y === boks.y ? h : { person: c.person, fra: p.fra, til: p.til, boks, ...har }))
+      if (hovret.current?.person === c.person && hovret.current.fra === p.fra && hovret.current.til === p.til && hovret.current.boks.x === boks.x && hovret.current.boks.b === boks.b && hovret.current.boks.y === boks.y) return
+      const forlop = live.current.ctx.forlop(c.person, c.dag) as Forlopet | undefined
+      const unntak = new Set(forlop?.unntak ?? [])
+      const fragmenter: Boks[] = []
+      if (unntak.size) {
+        const kol = ds.flatMap((d, i) => (d >= p.fra && (!p.til || d <= p.til) && !unntak.has(d) ? [i] : []))
+        for (const l of lop(kol)) {
+          const b = spenn(c.person, ds[l.fra]!, ds[l.til]!)
+          if (b) fragmenter.push(b)
+        }
+      }
+      hovret.current = { person: c.person, fra: p.fra, til: p.til, boks, ...har, fragmenter }
+      settHover(hovret.current)
     }
     const ut = () => {
       if (aktiv) return
       delete f.dataset.periodepeker
+      hovret.current = null
       settHover(null)
     }
 
@@ -524,7 +543,10 @@ export function Periodegester({
   }, [ramme, td, iRammen, spenn, perioden, merk, fjernMerking])
 
   // Hovet hører til tegningen det ble målt i: en ny tegning (ny dag, zoom) fjerner det til neste bevegelse.
-  useEffect(() => settHover(null), [dager])
+  useEffect(() => {
+    hovret.current = null
+    settHover(null)
+  }, [dager])
 
   return (
     <div className="periodegester" aria-hidden={vis ? undefined : true}>
@@ -540,10 +562,15 @@ const plass = (b: Pick<Boks, 'x' | 'y' | 'b' | 'h'>): React.CSSProperties => ({ 
 function Handtak({ hover }: { hover: Hover }) {
   const { boks } = hover
   return (
-    <div className="periodehandtak" style={plass(boks)}>
-      {hover.start ? <span className="periodehandtak__kant" data-periodehandtak="start" /> : null}
-      {hover.slutt ? <span className="periodehandtak__kant" data-periodehandtak="slutt" /> : null}
-    </div>
+    <>
+      {hover.fragmenter.map((b, i) => (
+        <div key={i} className="periodefragment" data-periodefragment="" style={plass(b)} />
+      ))}
+      <div className="periodehandtak" style={plass(boks)}>
+        {hover.start ? <span className="periodehandtak__kant" data-periodehandtak="start" /> : null}
+        {hover.slutt ? <span className="periodehandtak__kant" data-periodehandtak="slutt" /> : null}
+      </div>
+    </>
   )
 }
 
