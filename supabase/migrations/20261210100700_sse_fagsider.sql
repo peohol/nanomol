@@ -8,9 +8,9 @@ declare
   forelder uuid;
   kategori uuid;
 begin
-  select p.id into administrator from public.profiles p where p.username = 'peohol' and p.role = 'admin';
+  select p.id into administrator from public.profiles p where p.username = 'peohol' and p.role = 'admin' and intern.har_registerrett(p.id);
   if administrator is null then
-    raise notice 'Fant ingen administrator med brukernavnet %, så importen hoppes over.', 'peohol';
+    raise notice 'Fant ingen administrator med registerrett med brukernavnet %, så importen hoppes over.', 'peohol';
     return;
   end if;
   perform set_config('request.jwt.claims', jsonb_build_object('sub', administrator, 'role', 'authenticated')::text, true);

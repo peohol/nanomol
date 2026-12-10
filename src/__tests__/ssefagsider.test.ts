@@ -41,7 +41,9 @@ describe('sidene', () => {
   it('er migrasjonen importen gir, sist på main, med agenten oppgitt', () => {
     const import_ = FAGSIDEIMPORTER.find((i) => i.migrasjon === 'sse_fagsider')!
     expect(import_.beholdPlassering).toBeUndefined()
-    expect(utenErklaring(tekst(SIDER))).toBe(nyeFagsiderSql(SSE_FAGSIDER, 'peohol', TIL_KURATERING_FAGSIDEKILDE))
+    expect(import_.registerrett).toBe(true)
+    expect(utenErklaring(tekst(SIDER))).toBe(nyeFagsiderSql(SSE_FAGSIDER, 'peohol', TIL_KURATERING_FAGSIDEKILDE, { registerrett: true }))
+    expect(tekst(SIDER)).toContain('intern.har_registerrett(p.id)')
     expect(erklaringsfeil(SIDER, tekst(SIDER))).toEqual([])
   })
 })
@@ -120,4 +122,16 @@ describe('i databasen', () => {
     await kjorMigrasjoner(db, { bare: [SIDER] })
     expect(await bilde()).toEqual(for_)
   })
+})
+
+describe('uten en administrator som kan endre registeret', () => {
+  it('hopper over i stedet for å stoppe, når kontoen finnes uten medlemskap og systemrolle', async () => {
+    const forrige = MIGRASJONER[MIGRASJONER.indexOf(SIDER) - 1]!
+    const db = await nyDatabase({ til: forrige })
+    const admin = await opprettBruker(db, { brukernavn: 'peohol', fornavn: 'Rita', etternavn: 'Redaktør', rolle: 'admin' })
+    await db.query(`update public.medlemskap set status = 'deaktivert', til = greatest(fra, now()) where bruker_id = $1`, [admin])
+    await kjorMigrasjoner(db, { bare: [SIDER] })
+    const { rows } = await db.query<{ n: number }>('select count(*)::int as n from public.infosider where slug = any($1)', [NOKLER])
+    expect(rows[0]!.n).toBe(0)
+  }, 240_000)
 })

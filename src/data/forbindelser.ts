@@ -429,6 +429,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "brivaracetam",
+    "navn": "Brivaracetam",
+    "engelsk": "brivaracetam",
+    "stoffer": [
+      {
+        "stoff": "brivaracetam",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "9209",
+      "navn": "Brivaracetam",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Brivaracetam», ID 9209); CAS-nummeret 357336-20-0 er også PubChems, og molekylvekten 212,29 g/mol stemmer med PubChem (CID 9837243) (212,29)."
+    },
+    "pubchem": {
+      "cid": 9837243,
+      "inchikey": "MSYKRHVOOPPJKU-BDAKNGLRSA-N",
+      "formel": "C11H20N2O2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «brivaracetam»; samme InChIKey hos GSRS (U863JGG2IA) og ChEBI (CHEBI:133013)."
+    }
+  },
+  {
     "nokkel": "bumetanid",
     "navn": "Bumetanid",
     "engelsk": "bumetanide",
@@ -1067,6 +1093,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "eslikarbazepin",
+    "navn": "Eslikarbazepin",
+    "engelsk": "eslicarbazepine",
+    "stoffer": [
+      {
+        "stoff": "eslikarbazepin",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "usikker",
+      "id": "564",
+      "navn": "Eslikarbazepin",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Eslikarbazepin», ID 564), men CAS-nummeret portalen oppgir (0104746-04-5), er ikke blant PubChems, og molekylvekten er ikke oppgitt."
+    },
+    "pubchem": {
+      "cid": 9881504,
+      "inchikey": "BMPDWHIDQYTSHX-AWEZNQCLSA-N",
+      "formel": "C15H14N2O2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «eslicarbazepine»; samme InChIKey hos GSRS (S5VXA428R4)."
+    }
+  },
+  {
     "nokkel": "etanol",
     "navn": "Etanol",
     "engelsk": "ethanol",
@@ -1090,6 +1142,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       "navn": "Etanol",
       "kontrollert": "2026-10-08",
       "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Etanol», ID 554); CAS-nummeret 64-17-5 er også PubChems, og molekylvekten 46,04 g/mol stemmer med PubChem (CID 702) (46,07)."
+    }
+  },
+  {
+    "nokkel": "etosuksimid",
+    "navn": "Etosuksimid",
+    "engelsk": "ethosuximide",
+    "stoffer": [
+      {
+        "stoff": "etosuksimid",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "566",
+      "navn": "Etosuksimid",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Etosuksimid», ID 566); CAS-nummeret 77-67-8 er også PubChems, og molekylvekten 141,17 g/mol stemmer med PubChem (CID 3291) (141,17)."
+    },
+    "pubchem": {
+      "cid": 3291,
+      "inchikey": "HAPOVYFOVVWLRS-UHFFFAOYSA-N",
+      "formel": "C7H11NO2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «ethosuximide»; samme InChIKey hos GSRS (5SEH9X1D1D) og ChEBI (CHEBI:4887)."
     }
   },
   {
@@ -1148,6 +1226,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "felbamat",
+    "navn": "Felbamat",
+    "engelsk": "felbamate",
+    "stoffer": [
+      {
+        "stoff": "felbamat",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "572",
+      "navn": "Felbamat",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Felbamat», ID 572); CAS-nummeret 25451-15-4 er også PubChems, og molekylvekten 238,24 g/mol stemmer med PubChem (CID 3331) (238,24)."
+    },
+    "pubchem": {
+      "cid": 3331,
+      "inchikey": "WKGXYQFOCVYPAC-UHFFFAOYSA-N",
+      "formel": "C11H14N2O4",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «felbamate»; samme InChIKey hos GSRS (X72RBB02N8) og ChEBI (CHEBI:4995)."
+    }
+  },
+  {
     "nokkel": "fenelzin",
     "navn": "Fenelzin",
     "engelsk": "phenelzine",
@@ -1170,6 +1274,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       "grunn": "Ingen komponent i Farmakologiportalen har navnet «Fenelzin».",
       "kandidater": [],
       "kontrollert": "2026-10-27"
+    }
+  },
+  {
+    "nokkel": "fenfluramin",
+    "navn": "Fenfluramin",
+    "engelsk": "fenfluramine",
+    "stoffer": [
+      {
+        "stoff": "fenfluramin",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "11033",
+      "navn": "Fenfluramin",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Fenfluramin», ID 11033); CAS-nummeret 458-24-2 er også PubChems, og molekylvekten 231,26 g/mol stemmer med PubChem (CID 3337) (231,26)."
+    },
+    "pubchem": {
+      "cid": 3337,
+      "inchikey": "DBGIVFWFUFKIQN-UHFFFAOYSA-N",
+      "formel": "C12H16F3N",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «fenfluramine»; samme InChIKey hos GSRS (2DS058H2CF) og ChEBI (CHEBI:5000)."
     }
   },
   {
@@ -1835,6 +1965,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "klobazam",
+    "navn": "Klobazam",
+    "engelsk": "clobazam",
+    "stoffer": [
+      {
+        "stoff": "klobazam",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "624",
+      "navn": "Klobazam",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Klobazam», ID 624); CAS-nummeret 22316-47-8 er også PubChems (PubChem (CID 2789))."
+    },
+    "pubchem": {
+      "cid": 2789,
+      "inchikey": "CXOXHMZGEKVPMT-UHFFFAOYSA-N",
+      "formel": "C16H13ClN2O2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «clobazam»; samme InChIKey hos GSRS (2MRO291B4U) og ChEBI (CHEBI:31413)."
+    }
+  },
+  {
     "nokkel": "klomipramin",
     "navn": "Klomipramin",
     "engelsk": "clomipramine",
@@ -2040,6 +2196,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       "navn": "Labetalol",
       "kontrollert": "2026-10-08",
       "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Labetalol», ID 2910); CAS-nummeret 36894-69-6 er også PubChems, og molekylvekten 328,41 g/mol stemmer med PubChem (CID 3869) (328,4)."
+    }
+  },
+  {
+    "nokkel": "lakosamid",
+    "navn": "Lakosamid",
+    "engelsk": "lacosamide",
+    "stoffer": [
+      {
+        "stoff": "lakosamid",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "1306",
+      "navn": "Lakosamid",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Lakosamid», ID 1306); CAS-nummeret 175481-36-4 er også PubChems, og molekylvekten 250,29 g/mol stemmer med PubChem (CID 219078) (250,29)."
+    },
+    "pubchem": {
+      "cid": 219078,
+      "inchikey": "VPPJLAIAVCUEMN-GFCCVEGCSA-N",
+      "formel": "C13H18N2O3",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «lacosamide»; samme InChIKey hos GSRS (563KS2PQY5) og ChEBI (CHEBI:135939)."
     }
   },
   {
@@ -3163,6 +3345,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "perampanel",
+    "navn": "Perampanel",
+    "engelsk": "perampanel",
+    "stoffer": [
+      {
+        "stoff": "perampanel",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "3544",
+      "navn": "Perampanel",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Perampanel», ID 3544); CAS-nummeret 380917-97-5 er også PubChems, og molekylvekten 349,38 g/mol stemmer med PubChem (CID 9924495) (349,4)."
+    },
+    "pubchem": {
+      "cid": 9924495,
+      "inchikey": "PRMWGUBFXWROHD-UHFFFAOYSA-N",
+      "formel": "C23H15N3O",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «perampanel»; samme InChIKey hos GSRS (H821664NPK) og ChEBI (CHEBI:71013)."
+    }
+  },
+  {
     "nokkel": "perfenazin",
     "navn": "Perfenazin",
     "engelsk": "perphenazine",
@@ -3266,6 +3474,58 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       "navn": "Pimozid",
       "kontrollert": "2026-10-27",
       "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Pimozid», ID 690); CAS-nummeret 2062-78-4 er også PubChems, og molekylvekten 461,56 g/mol stemmer med PubChem (CID 16362) (461,5)."
+    }
+  },
+  {
+    "nokkel": "pregabalin",
+    "navn": "Pregabalin",
+    "engelsk": "pregabalin",
+    "stoffer": [
+      {
+        "stoff": "pregabalin",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "692",
+      "navn": "Pregabalin",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Pregabalin», ID 692); CAS-nummeret 148553-50-8 er også PubChems, og molekylvekten 159,23 g/mol stemmer med PubChem (CID 5486971) (159,23)."
+    },
+    "pubchem": {
+      "cid": 5486971,
+      "inchikey": "AYXYPKUFHZROOJ-ZETCQYMHSA-N",
+      "formel": "C8H17NO2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «pregabalin»; samme InChIKey hos GSRS (55JG375S6M) og ChEBI (CHEBI:64356)."
+    }
+  },
+  {
+    "nokkel": "primidon",
+    "navn": "Primidon",
+    "engelsk": "primidone",
+    "stoffer": [
+      {
+        "stoff": "primidon",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "3213",
+      "navn": "Primidon",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Primidon», ID 3213); CAS-nummeret 125-33-7 er også PubChems (PubChem (CID 4909))."
+    },
+    "pubchem": {
+      "cid": 4909,
+      "inchikey": "DQMZLTXERSFNPB-UHFFFAOYSA-N",
+      "formel": "C12H14N2O2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «primidone»; samme InChIKey hos GSRS (13AFD7670Q) og ChEBI (CHEBI:8412)."
     }
   },
   {
@@ -3399,6 +3659,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "retigabin",
+    "navn": "Retigabin",
+    "engelsk": "retigabine",
+    "stoffer": [
+      {
+        "stoff": "retigabin",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "2896",
+      "navn": "Retigabin",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Retigabin», ID 2896); CAS-nummeret 150812-12-7 er også PubChems, og molekylvekten 303,33 g/mol stemmer med PubChem (CID 121892) (303,33)."
+    },
+    "pubchem": {
+      "cid": 121892,
+      "inchikey": "PCOBBVZJEWWZFR-UHFFFAOYSA-N",
+      "formel": "C16H18FN3O2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «retigabine»; samme InChIKey hos GSRS (12G01I6BBU) og ChEBI (CHEBI:68584)."
+    }
+  },
+  {
     "nokkel": "risperidon",
     "navn": "Risperidon",
     "engelsk": "risperidone",
@@ -3448,6 +3734,58 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       "navn": "Ritalinsyre",
       "kontrollert": "2026-10-08",
       "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Ritalinsyre», ID 774); CAS-nummeret 19395-41-6 er også PubChems, og molekylvekten 219,28 g/mol stemmer med PubChem (CID 86863) (219,28)."
+    }
+  },
+  {
+    "nokkel": "rufinamid",
+    "navn": "Rufinamid",
+    "engelsk": "rufinamide",
+    "stoffer": [
+      {
+        "stoff": "rufinamid",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "3214",
+      "navn": "Rufinamid",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Rufinamid», ID 3214); CAS-nummeret 106308-44-5 er også PubChems, og molekylvekten 238,19 g/mol stemmer med PubChem (CID 129228) (238,19)."
+    },
+    "pubchem": {
+      "cid": 129228,
+      "inchikey": "POGQSBRIGCQNEG-UHFFFAOYSA-N",
+      "formel": "C10H8F2N4O",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «rufinamide»; samme InChIKey hos GSRS (WFW942PR79) og ChEBI (CHEBI:134966)."
+    }
+  },
+  {
+    "nokkel": "senobamat",
+    "navn": "Senobamat",
+    "engelsk": "cenobamate",
+    "stoffer": [
+      {
+        "stoff": "senobamat",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "11194",
+      "navn": "Senobamat",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Senobamat», ID 11194); CAS-nummeret 913088-80-9 er også PubChems (PubChem (CID 11962412))."
+    },
+    "pubchem": {
+      "cid": 11962412,
+      "inchikey": "GFHAXPJGXSQLPT-VIFPVBQESA-N",
+      "formel": "C10H10ClN5O2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «cenobamate»; samme InChIKey hos GSRS (P85X70RZWS) og ChEBI (CHEBI:234112)."
     }
   },
   {
@@ -3529,6 +3867,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
     }
   },
   {
+    "nokkel": "stiripentol",
+    "navn": "Stiripentol",
+    "engelsk": "stiripentol",
+    "stoffer": [
+      {
+        "stoff": "stiripentol",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "3215",
+      "navn": "Stiripentol",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Stiripentol», ID 3215); CAS-nummeret 49763-96-4 er også PubChems, og molekylvekten 234,3 g/mol stemmer med PubChem (CID 5311454) (234,29)."
+    },
+    "pubchem": {
+      "cid": 5311454,
+      "inchikey": "IBLNKMRFIPWSOY-FNORWQNLSA-N",
+      "formel": "C14H18O3",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «stiripentol»; samme InChIKey hos GSRS (R02XOT8V8I) og ChEBI (CHEBI:228488)."
+    }
+  },
+  {
     "nokkel": "sulpirid",
     "navn": "Sulpirid",
     "engelsk": "sulpiride",
@@ -3551,6 +3915,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       "grunn": "Ingen komponent i Farmakologiportalen har navnet «Sulpirid».",
       "kandidater": [],
       "kontrollert": "2026-10-27"
+    }
+  },
+  {
+    "nokkel": "sultiam",
+    "navn": "Sultiam",
+    "engelsk": "sulthiame",
+    "stoffer": [
+      {
+        "stoff": "sultiam",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "9210",
+      "navn": "Sultiam",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Sultiam», ID 9210); CAS-nummeret 61-56-3 er også PubChems, og molekylvekten 290,36 g/mol stemmer med PubChem (CID 5356) (290,4)."
+    },
+    "pubchem": {
+      "cid": 5356,
+      "inchikey": "HMHVCUVYZFYAJI-UHFFFAOYSA-N",
+      "formel": "C10H14N2O4S2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «sulthiame»; samme InChIKey hos GSRS (I00Q766CZ2)."
     }
   },
   {
@@ -3684,6 +4074,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       "navn": "Hydroksytetrahydrocannabinol (OH-THC)",
       "kontrollert": "2026-10-08",
       "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Hydroksytetrahydrocannabinol (OH-THC)», ID 743); CAS-nummeret 36557-05-8 er også PubChems (PubChem (CID 644022))."
+    }
+  },
+  {
+    "nokkel": "tiagabin",
+    "navn": "Tiagabin",
+    "engelsk": "tiagabine",
+    "stoffer": [
+      {
+        "stoff": "tiagabin",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "3216",
+      "navn": "Tiagabin",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Tiagabin», ID 3216); CAS-nummeret 115103-54-3 er også PubChems, og molekylvekten 375,55 g/mol stemmer med PubChem (CID 60648) (375,6)."
+    },
+    "pubchem": {
+      "cid": 60648,
+      "inchikey": "PBJUNZJWGZTSKL-MRXNPFEDSA-N",
+      "formel": "C20H25NO2S2",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «tiagabine»; samme InChIKey hos GSRS (Z80I64HMNP) og ChEBI (CHEBI:9586)."
     }
   },
   {
@@ -4021,6 +4437,32 @@ export const FORBINDELSESDATA: Forbindelse[] = [
       "navn": "Zolpidem",
       "kontrollert": "2026-10-08",
       "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Zolpidem», ID 734); CAS-nummeret 82626-48-0 er også PubChems (PubChem (CID 5732))."
+    }
+  },
+  {
+    "nokkel": "zonisamid",
+    "navn": "Zonisamid",
+    "engelsk": "zonisamide",
+    "stoffer": [
+      {
+        "stoff": "zonisamid",
+        "relasjon": "selve_stoffet"
+      }
+    ],
+    "form": "fri",
+    "farmakologiportalen": {
+      "status": "verifisert",
+      "id": "732",
+      "navn": "Zonisamid",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste komponent i Farmakologiportalen med navnet («Zonisamid», ID 732); CAS-nummeret 68291-97-4 er også PubChems, og molekylvekten 212,23 g/mol stemmer med PubChem (CID 5734) (212,23)."
+    },
+    "pubchem": {
+      "cid": 5734,
+      "inchikey": "UBQNRHZMVUUOMG-UHFFFAOYSA-N",
+      "formel": "C8H8N2O3S",
+      "kontrollert": "2026-12-10",
+      "grunnlag": "Eneste treff i PubChem for «zonisamide»; samme InChIKey hos GSRS (459384H98V) og ChEBI (CHEBI:10127)."
     }
   },
   {

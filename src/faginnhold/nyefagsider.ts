@@ -37,6 +37,12 @@ export interface Fagsideimport {
    * (`stoffregister_redigering`), så en flytting som er gjort siden, står.
    */
   beholdPlassering?: boolean
+  /**
+   * Krever at administratoren kan endre stoffregisteret (`innlogging` i
+   * `import.ts`), og hopper over ellers. For importene etter fagmiljøene og
+   * systemrollene, der en konto kan finnes uten de rettighetene.
+   */
+  registerrett?: boolean
 }
 
 /**
@@ -95,7 +101,7 @@ export const FAGSIDEIMPORTER: readonly Fagsideimport[] = [
     sider: KOKAIN_MDMA_ETANOL_FAGSIDER,
     beholdPlassering: true,
   },
-  { migrasjon: 'sse_fagsider', kilde: TIL_KURATERING_FAGSIDEKILDE, sider: SSE_FAGSIDER },
+  { migrasjon: 'sse_fagsider', kilde: TIL_KURATERING_FAGSIDEKILDE, sider: SSE_FAGSIDER, registerrett: true },
 ]
 
 /**
@@ -103,7 +109,8 @@ export const FAGSIDEIMPORTER: readonly Fagsideimport[] = [
  * og lagt i kategorien sin. Den hopper over — med en melding — en side som
  * alt finnes med samme navn eller nøkkel (også som utkast, arkivert eller i
  * papirkurven), og en nøkkel som er slettet for godt, så den aldri lager en
- * side to ganger og kan kjøres igjen uten å gjøre noe. Finnes ikke
+ * side to ganger og kan kjøres igjen uten å gjøre noe. Med `registerrett`
+ * hopper den også over når administratoren ikke kan endre registeret. Finnes ikke
  * kategorien, står siden under «Andre stoffer». Med `beholdPlassering` får et
  * stoff som alt står i en kategori, ingen ny plassering. Uten administratoren
  * gjør den ingenting, som i testdatabasen.
@@ -112,7 +119,7 @@ export function nyeFagsiderSql(
   sider: readonly Nyfagside[],
   admin: string,
   kilde: string,
-  { beholdPlassering = false }: Pick<Fagsideimport, 'beholdPlassering'> = {},
+  { beholdPlassering = false, registerrett = false }: Pick<Fagsideimport, 'beholdPlassering' | 'registerrett'> = {},
 ): string {
   const rader = sider
     .map(({ navn, kategori: [kategori, under] }) => `      (${lit(navn)}, ${lit(stoffslug(navn))}, ${lit(kategori)}, ${under ? lit(under) : 'null'})`)
@@ -137,7 +144,7 @@ declare
   forelder uuid;
   kategori uuid;
 begin
-${innlogging(admin, 'hopp over')}
+${innlogging(admin, 'hopp over', { registerrett })}
   perform set_config('far.revisjonskilde', ${lit(kilde)}, true);
 
   for s in
