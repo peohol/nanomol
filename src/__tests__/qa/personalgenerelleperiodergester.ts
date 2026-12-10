@@ -80,6 +80,45 @@ const dekning = (side: Side, sel: string) =>
   })
 /** Håndtaket står i laget over rammen, ikke i raden. */
 const handtaket = (side: Side, hvilket: 'start' | 'slutt') => side.locator(`[data-periodehandtak="${hvilket}"]`).first()
+/**
+ * Midten av håndtaket på cellen. Musen beveges over cellen til håndtaket synes og har en boks: rett
+ * etter et slipp venter gestlaget på lagringen og overser én enkelt pekerhendelse.
+ */
+async function handtakPunkt(side: Side, navn: string, dato: string, hvilket: 'start' | 'slutt') {
+  const { x, y } = await midten(side, navn, dato)
+  const h = handtaket(side, hvilket)
+  let i = 0
+  let b: { x: number; y: number; width: number; height: number } | null = null
+  await innen(5_000, `håndtaket ${hvilket} ${navn} ${dato}`, async () => {
+    // Av og til ut av rammen og inn igjen, så hovet måles på nytt.
+    if (++i % 10 === 0) await side.mouse.move(1, 1)
+    await side.mouse.move(x + (i % 2 ? 2 : -2), y)
+    b = (await h.isVisible()) ? await h.boundingBox() : null
+    return b !== null
+  }).catch(async (e: Error) => {
+    const tilstand = await side.evaluate(() => ({
+      gest: document.documentElement.getAttribute('data-periodegest'),
+      lag: [...document.querySelectorAll('[data-periodehandtak],[data-periodeopprinnelse],[data-periodeloft],[role="dialog"]')].map((el) => el.getAttribute('data-periodehandtak') ?? el.getAttribute('aria-label') ?? el.className),
+    }))
+    throw new Error(`${e.message} (${JSON.stringify(tilstand)}, ${perioder(navn)})`)
+  })
+  const { x: hx, y: hy, width, height } = b!
+  return { x: hx + width / 2, y: hy + height / 2 }
+}
+/**
+ * Drar håndtaket på cellen til målet, uten å slippe. Rett etter en lagring kan håndtaket synes før
+ * gestlaget tar imot et trykk igjen; da ble trykket et vanlig klikk, og dragningen prøves på nytt.
+ */
+async function draHandtak(side: Side, navn: string, dato: string, hvilket: 'start' | 'slutt', til: () => Promise<{ x: number; y: number }>) {
+  for (let forsok = 1; ; forsok++) {
+    await dra(side, await handtakPunkt(side, navn, dato, hvilket), await til())
+    if (await side.evaluate(() => document.documentElement.hasAttribute('data-periodegest'))) return
+    await side.mouse.up()
+    if (forsok === 3) throw new Error(`håndtaket ${hvilket} ${navn} ${dato} ble ikke dratt`)
+    await lukkBoble(side).catch(() => undefined)
+    await vent(300)
+  }
+}
 
 const qa = qapunkter()
 const gpunkt = qa.punkt
@@ -133,11 +172,7 @@ try {
     registrer(NAVN.sanna, dag(14), 'vakt1')
     await tilVisning(admin, 'å', dag(14))
     // Høyre håndtak på Sannas Vakt 1 mandag ut til fredag: tirsdag og torsdag er Emils.
-    await celle(admin, NAVN.sanna, dag(14)).first().hover()
-    const handtak = handtaket(admin, 'slutt')
-    await innen(3_000, 'høyre håndtak', () => handtak.isVisible())
-    const b = (await handtak.boundingBox())!
-    await dra(admin, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, await midten(admin, NAVN.sanna, dag(18)))
+    await draHandtak(admin, NAVN.sanna, dag(14), 'slutt', () => midten(admin, NAVN.sanna, dag(18)))
     const andres = await rad(admin, NAVN.emil).locator('td[data-periodekonflikt="overtas"]').count()
     krev(andres === 2, `konturen på Emils rad: ${andres}`)
     await bilde(admin, 'gp5a-kontur-andres-rad')
@@ -150,28 +185,22 @@ try {
 
   await gpunkt('GP5b håndtakene: slutten ut og inn, starten inn, og en enkeltdag blir en periode', async () => {
     await tilVisning(admin, 'å', dag(7))
-    const handtak = async (navn: string, dato: string, hvilket: 'start' | 'slutt') => {
-      await celle(admin, navn, dato).first().hover()
-      const h = handtaket(admin, hvilket)
-      await innen(3_000, `håndtaket ${hvilket}`, () => h.isVisible())
-      const b = (await h.boundingBox())!
-      return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
-    }
+    const handtak = (navn: string, dato: string, hvilket: 'start' | 'slutt', til: string) => draHandtak(admin, navn, dato, hvilket, () => midten(admin, navn, til))
     // Slutten fra fre. til tir. uka etter (over helgen), så tilbake til ons.
-    await dra(admin, await handtak(NAVN.alma, dag(9), 'slutt'), await midten(admin, NAVN.alma, dag(15)))
+    await handtak(NAVN.alma, dag(9), 'slutt', dag(15))
     await admin.mouse.up()
     await innen(10_000, 'utvidet', async () => perioder(NAVN.alma) === `${dag(7)}..${dag(15)}|ferie`)
-    await dra(admin, await handtak(NAVN.alma, dag(9), 'slutt'), await midten(admin, NAVN.alma, dag(9)))
+    await handtak(NAVN.alma, dag(9), 'slutt', dag(9))
     await admin.mouse.up()
     await innen(10_000, 'forkortet', async () => perioder(NAVN.alma) === `${dag(7)}..${dag(9)}|ferie`)
     // Starten fra man. til tir.
-    await dra(admin, await handtak(NAVN.alma, dag(8), 'start'), await midten(admin, NAVN.alma, dag(8)))
+    await handtak(NAVN.alma, dag(8), 'start', dag(8))
     await admin.mouse.up()
     await innen(10_000, 'starten flyttet', async () => perioder(NAVN.alma) === `${dag(8)}..${dag(9)}|ferie`)
     // En enkeltdag (Hjemmekontor for Jonas) dras ut til en periode på tre dager.
     registrer(NAVN.jonas, dag(21), 'hjemmekontor')
     await tilVisning(admin, 'å', dag(21))
-    await dra(admin, await handtak(NAVN.jonas, dag(21), 'slutt'), await midten(admin, NAVN.jonas, dag(23)))
+    await handtak(NAVN.jonas, dag(21), 'slutt', dag(23))
     await admin.mouse.up()
     await innen(10_000, 'enkeltdagen ble en periode', async () => dagene(NAVN.jonas, dag(21), dag(23)) === 'hjemmekontor,hjemmekontor,hjemmekontor')
     await bilde(admin, 'gp5b-handtak')
