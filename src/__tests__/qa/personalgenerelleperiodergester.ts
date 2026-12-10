@@ -81,42 +81,43 @@ const dekning = (side: Side, sel: string) =>
 /** Håndtaket står i laget over rammen, ikke i raden. */
 const handtaket = (side: Side, hvilket: 'start' | 'slutt') => side.locator(`[data-periodehandtak="${hvilket}"]`).first()
 /**
- * Midten av håndtaket på cellen. Musen beveges over cellen til håndtaket synes og har en boks: rett
- * etter et slipp venter gestlaget på lagringen og overser én enkelt pekerhendelse.
+ * Midten av håndtaket på cellen. Etter et slipp står forhåndsvisningen til lagringen er ferdig, og så
+ * lenge viser gestlaget ingen håndtak (`aria-hidden` er av); det ventes det på først. Så beveges musen
+ * over cellen til håndtaket synes: hovet måles bare ved en pekerbevegelse.
  */
 async function handtakPunkt(side: Side, navn: string, dato: string, hvilket: 'start' | 'slutt') {
+  const ledig = side.locator('.periodegester[aria-hidden="true"]')
+  await innen(15_000, 'gestlaget er ferdig med forrige slipp', () => ledig.count().then((n) => n > 0))
   const { x, y } = await midten(side, navn, dato)
   const h = handtaket(side, hvilket)
   let i = 0
   let b: { x: number; y: number; width: number; height: number } | null = null
   await innen(5_000, `håndtaket ${hvilket} ${navn} ${dato}`, async () => {
-    // Av og til ut av rammen og inn igjen, så hovet måles på nytt.
-    if (++i % 10 === 0) await side.mouse.move(1, 1)
-    await side.mouse.move(x + (i % 2 ? 2 : -2), y)
+    await side.mouse.move(x + (++i % 2 ? 2 : -2), y)
     b = (await h.isVisible()) ? await h.boundingBox() : null
     return b !== null
   }).catch(async (e: Error) => {
-    const tilstand = await side.evaluate(() => ({
-      gest: document.documentElement.getAttribute('data-periodegest'),
-      lag: [...document.querySelectorAll('[data-periodehandtak],[data-periodeopprinnelse],[data-periodeloft],[role="dialog"]')].map((el) => el.getAttribute('data-periodehandtak') ?? el.getAttribute('aria-label') ?? el.className),
-    }))
+    const tilstand = await side.evaluate(
+      ([px, py]) => ({
+        under: document.elementFromPoint(px!, py!)?.className ?? null,
+        lag: [...document.querySelectorAll('.periodegester *')].map((el) => el.getAttribute('data-periodehandtak') ?? el.className),
+      }),
+      [x, y],
+    )
     throw new Error(`${e.message} (${JSON.stringify(tilstand)}, ${perioder(navn)})`)
   })
   const { x: hx, y: hy, width, height } = b!
   return { x: hx + width / 2, y: hy + height / 2 }
 }
 /**
- * Drar håndtaket på cellen til målet, uten å slippe. Rett etter en lagring kan håndtaket synes før
- * gestlaget tar imot et trykk igjen; da ble trykket et vanlig klikk, og dragningen prøves på nytt.
+ * Drar håndtaket på cellen til målet, uten å slippe. Synes håndtaket uten at gesten begynner, er det
+ * en feil i appen (et håndtak som ser grepbart ut, men ikke tar imot trykket), ikke noe testen prøver forbi.
  */
 async function draHandtak(side: Side, navn: string, dato: string, hvilket: 'start' | 'slutt', til: () => Promise<{ x: number; y: number }>) {
-  for (let forsok = 1; ; forsok++) {
-    await dra(side, await handtakPunkt(side, navn, dato, hvilket), await til())
-    if (await side.evaluate(() => document.documentElement.hasAttribute('data-periodegest'))) return
+  await dra(side, await handtakPunkt(side, navn, dato, hvilket), await til())
+  if (!(await side.evaluate(() => document.documentElement.hasAttribute('data-periodegest')))) {
     await side.mouse.up()
-    if (forsok === 3) throw new Error(`håndtaket ${hvilket} ${navn} ${dato} ble ikke dratt`)
-    await lukkBoble(side).catch(() => undefined)
-    await vent(300)
+    throw new Error(`håndtaket ${hvilket} ${navn} ${dato} synes, men gesten begynte ikke`)
   }
 }
 
