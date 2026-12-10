@@ -92,10 +92,13 @@ describe('håndtakene (C2)', () => {
     expect(kanter(dag, 'slutt', '2026-12-18')).toMatchObject({ fra: '2026-12-16', til: '2026-12-18' })
     expect(kanter(P, 'slutt', '2026-12-14')).toMatchObject({ fra: '2026-12-14', til: '2026-12-14' })
   })
-  it('gir ikke en periode på ubestemt tid en fiktiv kant', () => {
+  it('gir en periode på ubestemt tid bare starten, uten en fiktiv slutt', () => {
     const apen: Gestperiode = { medarbeider: 'a', status: 'ferie', fra: '2026-12-14' }
     expect(kanter(apen, 'slutt', '2026-12-20')).toBeNull()
-    expect(kanter(apen, 'start', '2026-12-10')).toBeNull()
+    expect(kanter(apen, 'start', '2026-12-10')).toEqual({ art: 'kanter', periode: { medarbeider: 'a', status: 'ferie', fra: '2026-12-14' }, fra: '2026-12-10' })
+    // Inn igjen: starten kan flyttes forbi den gamle, perioden har ingen slutt å stoppe mot.
+    expect(kanter(apen, 'start', '2026-12-30')).toMatchObject({ fra: '2026-12-30' })
+    expect(uendret(kanter(apen, 'start', '2026-12-14')!)).toBe(true)
   })
   it('er uendret uten endring', () => {
     expect(uendret(kanter(P, 'start', '2026-12-14')!)).toBe(true)

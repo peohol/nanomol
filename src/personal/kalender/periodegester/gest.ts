@@ -102,12 +102,12 @@ export function flytting(p: Gestperiode & { til: IsoDate }, grep: IsoDate, mal: 
 
 /**
  * Kantene (C2): det venstre håndtaket flytter starten, det høyre slutten, og
- * perioden er alltid minst én dag. En periode på ubestemt tid har ingen
- * endelig kant å dra (kontrakten krever en slutt, og en fiktiv slutt skal den
- * ikke få); den endres i menyen som før (`null`).
+ * perioden er alltid minst én dag. En periode på ubestemt tid har bare
+ * starten som faktisk kant: den sendes uten `til` (kontraktens tillegg 3),
+ * og en fiktiv slutt får den ikke (`null` for slutten).
  */
 export function kanter(p: Gestperiode, kant: 'start' | 'slutt', mal: IsoDate): Extract<Periodeoperasjon, { art: 'kanter' }> | null {
-  if (!p.til) return null
+  if (!p.til) return kant === 'start' ? { art: 'kanter', periode: referanse(p), fra: mal } : null
   if (kant === 'slutt') return { art: 'kanter', periode: referanse(p), fra: p.fra, til: mal < p.fra ? p.fra : mal }
   return { art: 'kanter', periode: referanse(p), fra: mal > p.til ? p.til : mal, til: p.til }
 }

@@ -277,6 +277,23 @@ describe('håndtakene (C2)', () => {
     expect(apne.mock.calls[0]![1].kilde).toBe('handtak')
   })
 
+  it('en periode på ubestemt tid har bare starthåndtaket, og starten sendes uten til', () => {
+    apen = { a: true }
+    render(<Rutenett />)
+    peker('pointermove', knapp('a', '2026-12-16'), midtI('2026-12-16'), radY('a'))
+    expect([...document.querySelectorAll('[data-periodehandtak]')].map((h) => h.getAttribute('data-periodehandtak'))).toEqual(['start'])
+    expect(screenRamme().dataset.periodepeker).toBe('')
+    peker('pointerdown', knapp('a', '2026-12-15'), X0 + B + 2, radY('a'))
+    peker('pointermove', window, midtI('2026-12-14'), radY('a'))
+    const op = forhandsvis.mock.calls.at(-1)![0] as Periodeoperasjon
+    expect(op).toMatchObject({ art: 'kanter', fra: '2026-12-14' })
+    expect(op).not.toHaveProperty('til')
+    expect(document.querySelector('[data-periodedatoer]')?.textContent).toContain('Fra 14. des., på ubestemt tid')
+    expect(document.querySelector('[data-periodeloft]')?.hasAttribute('data-videre')).toBe(true)
+    peker('pointerup', window, midtI('2026-12-14'), radY('a'))
+    expect(apne.mock.calls[0]![0]).toBe(op)
+  })
+
   it('høyre håndtak forkorter perioden', () => {
     render(<Rutenett />)
     const hoyre = X0 + 4 * B - 2

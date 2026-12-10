@@ -224,6 +224,15 @@ export function Periodegester({
   )
 
   /** Perioden og statusen i cellen, når den kan endres med gestene. */
+  /**
+   * Håndtakene en periode har i det som vises: starten når den står her, og
+   * slutten bare når perioden har en (ubestemt tid har ingen sluttkant).
+   */
+  const handtakene = useCallback((p: Gestperiode) => {
+    const ds = live.current.dager
+    return { start: p.fra >= ds[0]!, slutt: !!p.til && p.til <= ds[ds.length - 1]! }
+  }, [])
+
   /** Navnet på statusen som står i cellen fra før (det brukeren ser), ellers statusens nøkkel. */
   const statusnavn = useCallback((person: string, dag: IsoDate, reserve: string): string => {
     const { ctx: c, celle: cl } = live.current
@@ -404,8 +413,8 @@ export function Periodegester({
         ...(!til || til > ds[ds.length - 1]! ? { videre: true } : {}),
         ...(kant !== undefined ? { markor: kant } : {}),
         def: g!.def,
-        datoer: til ? datospenn(fra, til, t) : `Fra ${datospenn(fra, fra, t)}`,
-        dager: plan?.resultat.dager ?? (til ? datoer(fra, til).length : 0),
+        datoer: til ? datospenn(fra, til, t) : `Fra ${datospenn(fra, fra, t)}, på ubestemt tid`,
+        dager: til ? (plan?.resultat.dager ?? datoer(fra, til).length) : 0,
         merknader,
         ...(sperret ? { sperret } : {}),
         konturer: merk(plan, aktiv.person),
@@ -451,13 +460,7 @@ export function Periodegester({
       if (grepet) {
         const p = grepet.periode
         const boks = spenn(c.person, p.fra, p.til)
-        const kantTreff =
-          boks && p.til
-            ? handtakVed(innholdX(e.clientX), { venstre: boks.x, hoyre: boks.x + boks.b }, {
-                start: p.fra >= live.current.dager[0]!,
-                slutt: p.til <= live.current.dager[live.current.dager.length - 1]!,
-              })
-            : null
+        const kantTreff = boks ? handtakVed(innholdX(e.clientX), { venstre: boks.x, hoyre: boks.x + boks.b }, handtakene(p)) : null
         const art: Gestart | null = kantTreff ?? (p.til ? 'flytt' : null)
         return art ? { art, person: c.person, dag: c.dag, grepet, start: { x: e.clientX, y: e.clientY }, id: e.pointerId } : null
       }
@@ -545,7 +548,7 @@ export function Periodegester({
       const boks = spenn(c.person, p.fra, p.til)
       if (!boks) return
       const { dager: ds } = live.current
-      const har = { start: !!p.til && p.fra >= ds[0]!, slutt: !!p.til && p.til <= ds[ds.length - 1]! }
+      const har = handtakene(p)
       const kant = handtakVed(innholdX(e.clientX), { venstre: boks.x, hoyre: boks.x + boks.b }, har)
       f.dataset.periodepeker = kant ? 'kant' : p.til ? 'grip' : ''
       if (hovret.current?.person === c.person && hovret.current.fra === p.fra && hovret.current.til === p.til && hovret.current.boks.x === boks.x && hovret.current.boks.b === boks.b && hovret.current.boks.y === boks.y) return
