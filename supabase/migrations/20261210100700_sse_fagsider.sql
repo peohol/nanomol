@@ -1,5 +1,5 @@
 -- Nye fagsider uten faginnhold
-select intern.endring_start('claude-code', '20261210100700_sse_fagsider.sql', 'Nye fagsider uten faginnhold (17)');
+select intern.endring_start('claude-code', '20261210100700_sse_fagsider.sql', 'Nye fagsider uten faginnhold (17)', array['https://github.com/peohol/nanomol/pull/872']::text[]);
 do $fagsider$
 declare
   administrator uuid;
