@@ -124,12 +124,10 @@ teksten med kuratorprotokollen etter.
      Kontroller i stedet at påstanden er lest i retningslinjen eller
      primærkilden selv og sitert med forfatter og år (ClinPGx' egen side er
      ikke kilden), og at teksten ikke sier at genetikk er uten betydning fordi
-     en kilde mangler en oppføring. At CYPinfo dekker det samme forholdet, er
-     først en innvending når visningen av CYPinfo er slått på for alle
-     brukere; til da ser ikke klinikeren laget, og en overlapp med
-     ClinPGx-kortene som fortsatt vises, er ventet i overgangen. Fasen leses av
-     `CYPINFO_VISES_FOR` i `src/cypinfo/stoffside.ts`, og protokollen har den
-     samme regelen.
+     en kilde mangler en oppføring. At CYPinfo dekker det samme forholdet for
+     det samme legemiddelet, er en innvending etter regelen om overlapp i
+     protokollen («Overlapp med CYPinfo»): visningen er slått på for alle
+     brukere, og ClinPGx-visningen er fjernet.
      Handling for leseren er et **utvalgskriterium i protokollen**, ikke et
      råd: gir teksten leseren ingenting å gjøre, er det et sperrende funn som
      et annet brudd på terskelen. Det ene unntaket er teksten der handlingen

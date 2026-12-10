@@ -116,11 +116,11 @@ Hvert krav kontrolleres i selvtesten og av kontrolløren.
    dokumenterer, omtales redaksjonelt etter «Farmakogenetikk i teksten» under.
    ClinPGx-visningen er fjernet fra appen, så det finnes ikke lenger et
    ClinPGx-kort en redaksjonell tekst kan overlappe med.
-9. **Seksjonene med faste kort følger reglene** i `docs/monografkuratering.md`
-   («Seksjonene med faste kort»): et kort bare når det er relevant
-   dokumentasjon, «Fenomenologi» bare for psykoaktive stoffer, behandlingen
-   ved forgiftning er stoffspesifikk, og tallene i viktige data flyttes eller
-   dupliseres ikke.
+9. **Seksjonene med faste kort følger reglene** i «Seksjonene med faste
+   kort» under: de faste overskriftene i fast rekkefølge, et kort bare når det
+   er relevant dokumentasjon, «Fenomenologi» bare for psykoaktive stoffer,
+   behandlingen ved forgiftning er stoffspesifikk, og tallene i viktige data
+   flyttes eller dupliseres ikke.
 10. **Kunnskapsgrensen er en dato.** Kildesøket gjelder til en bestemt dato,
     som står i evidensjournalen og meldes til køen. Nye kilder etter den
     inngår ikke.
@@ -290,6 +290,41 @@ Fingeravtrykket `modell_sha256` kontrolleres av
 Kontrollen hindrer at portene omgås med plassholdere; den erstatter ikke
 fagkontrollen.
 
+## Seksjonene med faste kort
+
+«Toksisitet og forgiftning» (`toksisitet_forgiftning`), «Graviditet, amming
+og reproduksjon» (`graviditet_amming`) og «Avhengighet, toleranse og
+tilbakeslagseffekter» (`avhengighet_toleranse`) har faste kort, og
+«Virkninger» (`virkninger`) har det faste kortet «Fenomenologi» foran kortene
+med fri overskrift. Overskriftene og rekkefølgen står i `PANELER` i
+`src/faginnhold/paneler.ts` (lest med `fasteKort`) og i tabellen over
+seksjonene i `docs/faginnhold.md`. Et fast kort er et
+`kinetikkort` med nøyaktig den faste overskriften i `data.tittel` og
+`posisjon` lik plassen i lista, og hvert kan stå én gang. Databasen avviser
+et kort nummer to med samme overskrift, men verken den eller
+prøvepubliseringen avviser en overskrift som ikke står i lista, så
+overskriftene kontrolleres mot lista. Kildene står på kortet og inline som
+siteringer, som ellers.
+
+- Et kort skrives bare når stoffet har relevant dokumentasjon. Ingen
+  standardtekst for å fylle en seksjon; det som mangler, står tomt og vises
+  ikke (krav 5).
+- «Fenomenologi» skrives bare for psykoaktive stoffer: stoffer som påvirker
+  den subjektive opplevelsen direkte gjennom sine farmakologiske virkninger.
+  Det gjelder ikke bare stoffer med ruspotensial, men også psykofarmaka og for
+  eksempel noen antihistaminer og antiepileptika (fagansvarliges avgrensning
+  2026-10-22, `veiledning` i `PANELER`). For andre stoffer står kortet tomt,
+  og dekningsmatrisen sier at stoffet ikke er psykoaktivt.
+- «Behandling ved forgiftning» er stoffspesifikke tiltak, antidoter og
+  andre særlige behandlingsforhold, ikke generell ABC- eller
+  akuttmedisinsk behandling.
+- Tallene i viktige data (toksisk område, alvorlig og dødelig intoksikasjon)
+  flyttes eller dupliseres ikke. Toksisitetskortene kan utdype dem og sette
+  dem i kontekst, men er egne redaksjonelle elementer. Unntaket er et tall som
+  ikke hører der: en laboratoriealarmgrense eller en beregnet verdi tas ut av
+  nøkkelfeltet og omtales i et kort, med arten sagt rett ut («Toksisk område»
+  skiller tre slags tall, under «Erfaringer fra kontrollen»).
+
 ## Konsentrasjonene i teksten
 
 Leseren velger måleenheten konsentrasjonene vises i (µg/L, nmol/L eller
@@ -413,20 +448,17 @@ det er ikke en duplisering av et automatisk lag.
   omtale det: en opplysning uten handling for leseren er støy, og skal ikke
   inn i teksten (fagansvarligs bestilling i sak #533). Dette er et
   utvalgskriterium kontrolløren håndhever, ikke et råd.
-- **Overlapp med CYPinfo avhenger av fasen.** Dette er den ene regelen om
-  overlapp, og kontrollørinstruksen gjentar den. Hvilken fase som gjelder,
-  leses av `CYPINFO_VISES_FOR` i `src/cypinfo/stoffside.ts` (etappe E i
-  `docs/cypinfo-integrasjon.md`).
-  - **Mens CYPinfo bare vises for systemarkitektene** (`systemarkitekter`): at
-    CYPinfo dekker forholdet, er ingen grunn til å la teksten være. Klinikeren
-    ser ikke laget ennå, så terskelen over er det eneste som avgjør.
-  - **Fra visningen er slått på for alle** (`alle`): et forhold CYPinfo dekker
-    for det samme legemiddelet, skrives ikke på nytt. Dekker CYPinfo ett gen
-    for legemiddelet og en retningslinje et annet, gjelder dette bare det andre
-    genet, og teksten sier hvilket. Tekst som alt står der, blir stående ved
-    overgangen, men er fra da av en vaktmesteroppgave: den strykes, eller den
-    sier uttrykkelig hvem som sier hva, så siden ikke ser ut til å motsi seg
-    selv (krav 6).
+- **Overlapp med CYPinfo.** Dette er den ene regelen om overlapp;
+  kontrollørinstruksen viser hit. CYPinfo vises for alle brukere fra
+  2026-11-23 (`CYPINFO_VISES_FOR` i `src/cypinfo/stoffside.ts` er `alle`), så
+  et forhold CYPinfo dekker for det samme legemiddelet, skrives ikke på nytt.
+  Dekker CYPinfo ett gen for legemiddelet og en retningslinje et annet,
+  gjelder dette bare det andre genet, og teksten sier hvilket. Tekst fra før
+  visningen ble slått på for alle, er en vaktmesteroppgave: den strykes, eller
+  den sier uttrykkelig hvem som sier hva, så siden ikke ser ut til å motsi seg
+  selv (krav 6). Vises CYPinfo igjen bare for systemarkitektene
+  (`systemarkitekter`), avgjør terskelen over alene, siden klinikeren da ikke
+  ser laget.
 - **Hva som ikke skrives i noen fase:** en systematisk gjengivelse av alt CPIC
   eller ClinPGx har.
 - **Hvordan:** kort tekst som skiller mellom hva genotypen eller varianten gjør
@@ -713,3 +745,11 @@ holder dem i takt med modellen og piloten).
   i repoet. Grenreglene for trådene står i
   `docs/kuratering-prosjekt.md`, «Grenene i GitHub» (sak #581). Ingen krav er
   endret.
+- 2026-12-09: dokumentasjonsoppryddingen (sak #743). Reglene for seksjonene
+  med faste kort er flyttet hit fra `docs/monografkuratering.md`, så
+  protokollen er den ene plassen for dem (krav 9, «Seksjonene med faste
+  kort»), med at verken databasen eller prøvepubliseringen avviser en
+  overskrift som ikke står i lista. Regelen om overlapp med CYPinfo sier nå
+  bare det som gjelder, siden visningen har vært slått på for alle siden
+  2026-11-23. Ingen krav er svekket eller endret: reglene står som før, og
+  regelen for fasen der bare systemarkitektene ser CYPinfo, står i én setning.
