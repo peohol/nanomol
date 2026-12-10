@@ -1,18 +1,54 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "advarsel",
   "jobb": {
     "gren": "kuratorjobb/manuell-48547371433",
     "foresporsel_commit": "2249735d81d0e569e3ed91c2a14eb19955e5b030",
     "foresporsel_sha256": "94cab0379f8a51fbb46be241913b4dc9e1323f662739085e412a1ecc2d3407f6",
     "kode_commit": "2c01771fb8ef557b18894c76e74fcf4a80f60035",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/48547371433",
-    "startet_kl": "2026-12-10T12:37:13.231Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-10T12:37:15.610Z",
+    "ferdig_kl": "2026-12-10T12:37:30.273Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "maprotilin"
+    ],
+    "oppgaver": [
+      "funksjonstest",
+      "spc"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 324
+    }
+  ],
+  "stoffer": {
+    "maprotilin": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/maprotilin/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/maprotilin/spc.json"
+        }
+      }
+    }
+  }
 }
