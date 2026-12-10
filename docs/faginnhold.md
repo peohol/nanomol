@@ -973,6 +973,11 @@ MDMA finnes ikke der. Stoffene sto alt i stoffregisteret (kokain og MDMA i
 «Stimulanter», etanol i «Alkohol og GHB»), så importen har
 `beholdPlassering`: et stoff som står i en kategori, blir stående der, og
 bare et stoff uten plassering legges i kategorien importen oppgir.
+De 17 virkestoffene Spesialsykehuset for epilepsi (SSE) analyserer og som
+manglet side før sammenslåingen med SSE, fikk sine likedan
+(`*_sse_fagsider.sql`, `SSE_FAGSIDER`, #868), under «Antiepileptika» og med
+navnene laboratoriet bruker i Farmakologiportalen; fosfenytoin har ingen egen
+side, men er et alias for fenytoin (Peders avgjørelse).
 
 **Antihypertensiver.** `supabase/import/antihypertensiver/` har de 25
 antihypertensivene fra oversikten over serumkonsentrasjoner

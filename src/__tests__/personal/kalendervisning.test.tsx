@@ -25,7 +25,7 @@ const { Ukevisning } = await import('../../personal/kalender/visninger/Ukevisnin
 const { Dagvisning } = await import('../../personal/kalender/visninger/Dagvisning')
 const { Manedsvisning } = await import('../../personal/kalender/visninger/Manedsvisning')
 const { Helarsvisning } = await import('../../personal/kalender/visninger/Helarsvisning')
-const { KOLONNEBREDDE, RADHOYDE, ZOOMLENGDE, klemSkala, rullFor, zoomet } = await import('../../personal/kalender/visninger/arsskala')
+const { KOLONNEBREDDE, RADHOYDE, ZOOMLENGDE, dagUnder, klemSkala, rullFor, zoomet } = await import('../../personal/kalender/visninger/arsskala')
 const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
 const { iDagMaal, malPiller, pilleplasser, radenTil } = await import('../../personal/kalender/visninger/celler')
 const visning = await import('../../personal/kalender/visning')
@@ -725,15 +725,31 @@ describe('helårsvisningen', () => {
     expect(zoomet(1, 0)).toBe(1)
     expect(zoomet(2, -ZOOMLENGDE * 10)).toBe(KOLONNEBREDDE.minst)
     expect(zoomet(2, ZOOMLENGDE * 10)).toBe(KOLONNEBREDDE.mest)
-    // Punktet halvveis inn i 1000 px med dager, navnekolonnen 80 px, pekeren 300 px inn i rammen.
-    expect(rullFor(0.5, 1000, 80, 300)).toBe(280)
-    // Dobbelt så brede dager: det samme punktet står fortsatt under pekeren.
-    expect(rullFor(0.5, 2000, 80, 300)).toBe(780)
+    // Dagen begynner 600 px inn i innholdet og er 40 px bred; pekeren tok tak midt i den og står 300 px inn i rammen.
+    expect(rullFor(600, 40, 0.5, 300)).toBe(320)
+    // Dobbelt så brede dager (dagen begynner nå 1200 px inn): det samme punktet står fortsatt under pekeren.
+    expect(rullFor(1200, 80, 0.5, 300)).toBe(940)
     // Pekeren flyttet 100 px til høyre: året følger den.
-    expect(rullFor(0.5, 1000, 80, 400)).toBe(180)
-    expect(rullFor(0, 1000, 80, 400)).toBe(0)
+    expect(rullFor(600, 40, 0.5, 400)).toBe(220)
+    // Forbi begynnelsen av året stanser rullingen.
+    expect(rullFor(100, 40, 0, 400)).toBe(0)
     expect(klemSkala(RADHOYDE, Number('tull'))).toBe(1)
     expect(klemSkala(RADHOYDE, 2.3456)).toBe(2.35)
+  })
+
+  it('#859: zoomen tar tak i dagen under pekeren, eller den nærmeste', () => {
+    const r = document.createElement('div')
+    const dager = [0, 1, 2].map((i) => {
+      const th = document.createElement('th')
+      th.dataset.datoHode = `2026-12-0${i + 1}`
+      th.getBoundingClientRect = () => ({ left: 100 + i * 40, width: 40, right: 140 + i * 40 }) as DOMRect
+      r.append(th)
+      return th
+    })
+    expect(dagUnder(r, 150)).toEqual({ dag: dager[1], andel: 0.25 })
+    expect(dagUnder(r, 20)).toEqual({ dag: dager[0], andel: 0 })
+    expect(dagUnder(r, 900)).toEqual({ dag: dager[2], andel: 1 })
+    expect(dagUnder(document.createElement('div'), 10)).toBeNull()
   })
 })
 

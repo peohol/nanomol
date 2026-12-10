@@ -19,7 +19,7 @@ regler er laget.
 | De 1072 lenkede sidene på https://psychiatrienet.nl | status, overskrift og revisjon per side | 27.10.2026 |
 | FEST (fest251.zip) | uttrekk 08.10.2026, fil endret 21.10.2026 | – |
 | Fagsidene i OUSFAR | 107 publiserte | 27.10.2026 |
-| Stoffregisterfilen | src/data/stoffregister.json, 115 stoffer | – |
+| Stoffregisterfilen | src/data/stoffregister.json, 132 stoffer | – |
 
 Markedsstatusen gjelder dagen FEST-uttrekket ble laget. FEST er ikke
 sanntidsbeholdning i apotek.

@@ -17,7 +17,7 @@ SHA-regelen i AGENTS.md («Lesing av instruksene»), og deretter
 
 Appens generelle UI, UX og design (også fagsidenes oppsett og visning),
 designsystemet, navigasjonen, det felles modulrammeverket for dashboardet, søk,
-stoffregister, varsler, diskusjoner, brukerkontoer og generell
+stoffregisteret (utenom opprettelsen og aktiveringen av fagsider), varsler, diskusjoner, brukerkontoer og generell
 tilgangsstyring, datasynkene, database, migrasjoner, CI, arbeidsflyter og
 regelsettet på `main`, kurateringsverktøyenes kode, de felles
 styringsdokumentene (`AGENTS.md`-filene, `docs/prosjektansvar.md`,
@@ -29,7 +29,8 @@ prosjektetiketten.
 
 ## Ikke ansvar
 
-- Faginnholdet på fagsidene og kurateringen: Nanomol Fag.
+- Faginnholdet på fagsidene, kurateringen og opprettelsen og aktiveringen av
+  fagsider: Nanomol Fag.
 - Verktøyene i verktøymenyen, også deres UI og UX: Nanomol Verktøy.
 - Vaktplaner, vaktbytter, fravær, personalkalender og annen intern
   arbeidsorganisering, også deres moduler på dashboardet og deres egne

@@ -648,13 +648,21 @@ function sidevilkar(side: Pick<Planside, 'navn' | 'slug'>): string {
   return side.slug ? `s.slug = ${lit(side.slug)}` : `lower(s.navn) = lower(${lit(side.navn)})`
 }
 
-/** Starten på hver blokk: administratoren som gjør importen, som innlogget. */
-export function innlogging(admin: string, utenAdministrator: UtenAdministrator): string {
+/**
+ * Starten på hver blokk: administratoren som gjør importen, som innlogget.
+ * Med `registerrett` må administratoren også kunne endre stoffregisteret og
+ * felles faginnhold (aktivt medlemskap og systemarkitekt,
+ * `intern.har_registerrett`); ellers regnes den som manglende. Slik stopper ikke
+ * en migrasjon i en database der kontoen finnes uten de rettighetene.
+ */
+export function innlogging(admin: string, utenAdministrator: UtenAdministrator, { registerrett = false } = {}): string {
+  const hvem = registerrett ? 'administrator med registerrett' : 'administrator'
   const mangler =
     utenAdministrator === 'feil'
-      ? `    raise exception 'Fant ingen administrator med brukernavnet %.', ${lit(admin)};`
-      : `    raise notice 'Fant ingen administrator med brukernavnet %, så importen hoppes over.', ${lit(admin)};\n    return;`
-  return `  select p.id into administrator from public.profiles p where p.username = ${lit(admin)} and p.role = 'admin';
+      ? `    raise exception 'Fant ingen ${hvem} med brukernavnet %.', ${lit(admin)};`
+      : `    raise notice 'Fant ingen ${hvem} med brukernavnet %, så importen hoppes over.', ${lit(admin)};\n    return;`
+  const vilkar = registerrett ? ' and intern.har_registerrett(p.id)' : ''
+  return `  select p.id into administrator from public.profiles p where p.username = ${lit(admin)} and p.role = 'admin'${vilkar};
   if administrator is null then
 ${mangler}
   end if;
