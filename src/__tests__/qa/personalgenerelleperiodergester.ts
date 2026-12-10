@@ -26,7 +26,7 @@
  */
 import { addDays } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -66,22 +66,13 @@ async function dra(side: Side, fra: { x: number; y: number }, til: { x: number; 
 const datoerUnderveis = (side: Side) => side.locator('[role="status"][data-periodedatoer]').innerText()
 const opasitet = (side: Side, sel: string) => side.locator(sel).first().evaluate((el: HTMLElement) => Number(getComputedStyle(el).opacity))
 
-let gjeldende: Side | null = null
-const gpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
-  punkt(kode, async () => {
-    try {
-      return await arbeid()
-    } catch (e) {
-      if (gjeldende) await bilde(gjeldende, `feil-${kode.split(' ')[0]}`)
-      await gjeldende?.mouse.up().catch(() => undefined)
-      throw e
-    }
-  })
+const qa = qapunkter()
+const gpunkt = qa.punkt
 
 const miljo = await apneTestmiljo()
 try {
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 1100 } })
-  gjeldende = admin
+  qa.side = admin
   const konsoll: string[] = []
   admin.on('pageerror', (e: Error) => konsoll.push(e.message))
   admin.on('console', (m: Side) => {
@@ -124,20 +115,20 @@ try {
   })
 
   await gpunkt('GP5a vaktperiode over andres vakter: konturen på deres rader, og overtakelsen ved slipp', async () => {
-    registrer(NAVN.ida, dag(14), 'vakt1')
+    registrer(NAVN.sanna, dag(14), 'vakt1')
     await tilVisning(admin, 'å', dag(14))
-    // Høyre håndtak på Idas Vakt 1 mandag ut til fredag: tirsdag og torsdag er Emils.
-    await celle(admin, NAVN.ida, dag(14)).first().hover()
-    const handtak = rad(admin, NAVN.ida).locator('[data-periodehandtak="slutt"]').first()
+    // Høyre håndtak på Sannas Vakt 1 mandag ut til fredag: tirsdag og torsdag er Emils.
+    await celle(admin, NAVN.sanna, dag(14)).first().hover()
+    const handtak = rad(admin, NAVN.sanna).locator('[data-periodehandtak="slutt"]').first()
     await innen(3_000, 'høyre håndtak', () => handtak.isVisible())
     const b = (await handtak.boundingBox())!
-    await dra(admin, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, await midten(admin, NAVN.ida, dag(18)))
+    await dra(admin, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, await midten(admin, NAVN.sanna, dag(18)))
     const andres = await rad(admin, NAVN.emil).locator('td[data-periodekonflikt="overtas"]').count()
     krev(andres === 2, `konturen på Emils rad: ${andres}`)
     await bilde(admin, 'gp5a-kontur-andres-rad')
     await admin.mouse.up()
-    await velg(admin, 'Bekreft overtakelse', /^Bekreft overtakelse av 2 vakter/)
-    await innen(10_000, 'Ida har uka', async () => dagene(NAVN.ida, dag(14), dag(18)) === 'vakt1,vakt1,vakt1,vakt1,vakt1')
+    await velg(admin, 'Bekreft overtakelse', /^Bekreft overtakelse av 2 Vakt 1/)
+    await innen(10_000, 'Sanna har uka', async () => dagene(NAVN.sanna, dag(14), dag(18)) === 'vakt1,vakt1,vakt1,vakt1,vakt1')
     await lukkBoble(admin).catch(() => undefined)
     return `${andres} på andres rad`
   })

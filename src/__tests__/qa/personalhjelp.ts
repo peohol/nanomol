@@ -37,6 +37,33 @@ export async function punkt(kode: string, arbeid: () => Promise<string | void>) 
     logg(`  FEIL ${linjer.slice(0, 8).join('\n       ')}`)
   }
 }
+/**
+ * Punktene i ett QA-forløp: ved feil et skjermbilde av den gjeldende siden (`feil-<kode>.png`)
+ * og museknappen sluppet, så neste punkt ikke drar videre. `QA_PUNKTER=GP1a,GP3b` kjører bare
+ * de punktene (hvert punkt står for seg). Sett `side` til siden punktene bruker.
+ */
+export function qapunkter() {
+  const valgte = process.env.QA_PUNKTER?.split(',').map((x) => x.trim())
+  const p = {
+    side: null as Side,
+    punkt: async (kode: string, arbeid: () => Promise<string | void>) => {
+      const id = kode.split(' ')[0]!
+      if (valgte && !valgte.includes(id)) return
+      await punkt(kode, async () => {
+        try {
+          return await arbeid()
+        } catch (e) {
+          if (p.side) {
+            await bilde(p.side, `feil-${id}`)
+            await p.side.mouse.up().catch(() => undefined)
+          }
+          throw e
+        }
+      })
+    },
+  }
+  return p
+}
 export function krev(b: unknown, hva: string): asserts b {
   if (!b) throw new Error(hva)
 }

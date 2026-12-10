@@ -15,10 +15,10 @@
  * - GP3 konfliktvalgene: «Erstatt eksisterende statuser», «Behold eksisterende
  *   statuser som unntak» og «Avbryt», delvis overlapp med en annen periode,
  *   «Fjern unntak», og angre/gjør om av hele operasjonen i ett steg; en
- *   periode med ulik merknad per dag flyttes med Fra/Til over sin gamle plass
- *   (#884).
+ *   periode med ulik merknad per dag får nye kanter med Fra/Til over sin gamle
+ *   plass, og dagene beholder sitt (#884).
  * - GP4 vaktovertakelsen (eksempelet A/B/C i #860): «Bekreft overtakelse av 3
- *   vakter» med nettoendringene, «Behold andres vakter som unntak», Avbryt, og
+ *   Vakt 1» med nettoendringene, «Behold andres vakter som unntak», Avbryt, og
  *   en udekket plass som fylles uten dialog.
  * - GP6 smal skjerm med berøring (ingen gester, perioden i boblen), mørk
  *   modus, og dag/uke/måned/forside med varighet og dagens opplysninger.
@@ -29,7 +29,7 @@
  */
 import { addDays } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -52,21 +52,13 @@ sql(`insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${san
 logg(`Sandkasse ${sandkasse}, i dag ${I_DAG}, forløpet fra ${MAN}`)
 krev(lokalSql(s, `select (personal.gjeldende_oppsett('${sandkasse}')).regler ->> 'periodsBridgeDaysOff'`) === 'true', 'Sandkasse har ikke fridagsregelen')
 
-let gjeldende: Side | null = null
-const gpunkt = (kode: string, arbeid: () => Promise<string | void>) =>
-  punkt(kode, async () => {
-    try {
-      return await arbeid()
-    } catch (e) {
-      if (gjeldende) await bilde(gjeldende, `feil-${kode.split(' ')[0]}`)
-      throw e
-    }
-  })
+const qa = qapunkter()
+const gpunkt = qa.punkt
 
 const miljo = await apneTestmiljo()
 try {
   const admin: Side = await miljo.brukerside('qa-admin', adminpassord, { viewport: { width: 1440, height: 1400 } })
-  gjeldende = admin
+  qa.side = admin
   const konsoll: string[] = []
   admin.on('pageerror', (e: Error) => konsoll.push(e.message))
   admin.on('console', (m: Side) => {
@@ -113,11 +105,11 @@ try {
   await gpunkt('GP1c Vakt 1 som periode man.–ons. er ett forløp uten serie', async () => {
     const fra = dag(21)
     await tilVisning(admin, 'u', fra)
-    await nyPeriode(admin, NAVN.ida, fra, addDays(fra, 2), 'Vakt 1')
-    await innen(10_000, 'vaktene', async () => dagene(NAVN.ida, fra, addDays(fra, 2)) === 'vakt1,vakt1,vakt1')
-    krev(antallSerier(NAVN.ida) === 0, 'Vakt 1 ble en serie')
+    await nyPeriode(admin, NAVN.jonas, fra, addDays(fra, 2), 'Vakt 1')
+    await innen(10_000, 'vaktene', async () => dagene(NAVN.jonas, fra, addDays(fra, 2)) === 'vakt1,vakt1,vakt1')
+    krev(antallSerier(NAVN.jonas) === 0, 'Vakt 1 ble en serie')
     await lukkBoble(admin)
-    await innen(10_000, 'én pille', async () => (await pillene(admin, NAVN.ida).count()) === 1)
+    await innen(10_000, 'én pille', async () => (await pillene(admin, NAVN.jonas).count()) === 1)
     await bilde(admin, 'gp1c-vakt-som-periode')
   })
 
@@ -139,7 +131,8 @@ try {
     await innen(10_000, 'perioden', async () => perioder(NAVN.sanna) !== '')
     await lukkBoble(admin)
     await nyPeriode(admin, NAVN.sanna, addDays(fra, 3), addDays(fra, 3), 'Forskning', 'Undervisning')
-    await innen(10_000, 'én periode', async () => antallSerier(NAVN.sanna) === 1 && perioder(NAVN.sanna).startsWith(`${fra}..${addDays(fra, 3)}`))
+    // Én serie med en del per merknad (#860 A).
+    await innen(10_000, 'én periode', async () => antallSerier(NAVN.sanna) === 1 && dagene(NAVN.sanna, fra, addDays(fra, 3)) === 'forskning,forskning,forskning,forskning')
     await lukkBoble(admin)
     await apneBoble(admin, NAVN.sanna, fra)
     const sammendrag = await boble(admin).locator('[data-periodesammendrag]').innerText()
@@ -153,16 +146,17 @@ try {
   })
 
   await gpunkt('GP2b en ny merknad over en dag med en annen merknad gir et valg, aldri «A · B»', async () => {
-    const fra = dag(35)
-    // Hele perioden får «Prosjektarbeid»; torsdagen har «Undervisning».
+    const fra = dag(84)
+    // Torsdagen har Forskning med «Undervisning»; den nye perioden får «Prosjektarbeid».
+    registrer(NAVN.sanna, addDays(fra, 3), 'forskning', 'Undervisning')
     await tilVisning(admin, 'u', fra)
     await nyPeriode(admin, NAVN.sanna, fra, addDays(fra, 3), 'Forskning', 'Prosjektarbeid')
     await innen(10_000, 'merknadsvalget', () => admin.getByRole('dialog', { name: /merknad/i }).isVisible())
     await bilde(admin, 'gp2b-merknadsvalg')
     await admin.getByRole('dialog', { name: /merknad/i }).getByRole('button', { name: /eksisterende/i }).click()
-    const merknad = () => lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${addDays(fra, 3)}'`)
-    await innen(10_000, 'lagret', async () => merknad() === 'Undervisning')
-    krev(!/·/.test(merknad()), `sammenslått merknad: ${merknad()}`)
+    const merknad = (d: string) => lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${d}'`)
+    await innen(10_000, 'lagret', async () => merknad(fra) === 'Prosjektarbeid' && merknad(addDays(fra, 3)) === 'Undervisning')
+    krev(dagene(NAVN.sanna, fra, addDays(fra, 3)) === 'forskning,forskning,forskning,forskning', 'perioden')
     await lukkBoble(admin)
   })
 
@@ -204,7 +198,7 @@ try {
     await innen(10_000, 'gjort om', async () => dagene(NAVN.maja, neste, addDays(neste, 4)) === 'forskning,forskning,forskning,forskning,forskning')
   })
 
-  await gpunkt('GP3d en periode med ulik merknad per dag flyttes med Fra/Til i boblen over sin gamle plass (#884)', async () => {
+  await gpunkt('GP3d en periode med ulik merknad per dag endres med Fra/Til i boblen over sin gamle plass, dagene beholder sitt (#884)', async () => {
     const fra = dag(77)
     await tilVisning(admin, 'u', fra)
     await nyPeriode(admin, NAVN.henrik, fra, addDays(fra, 3), 'Forskning', 'Prosjektarbeid')
@@ -218,9 +212,10 @@ try {
     await periodegruppe(admin).getByLabel('Fra', { exact: true }).fill(addDays(fra, 1))
     await periodegruppe(admin).getByLabel('Til og med').fill(addDays(fra, 4))
     await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
-    await innen(10_000, 'flyttet', async () => dagene(NAVN.henrik, fra, addDays(fra, 4)) === ',forskning,forskning,forskning,forskning')
-    const merknad = lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.henrik)}' and dato = '${addDays(fra, 3)}'`)
-    krev(merknad === 'Undervisning', `merknaden fulgte ikke dagen: «${merknad}»`)
+    await innen(10_000, 'nye kanter', async () => dagene(NAVN.henrik, fra, addDays(fra, 4)) === ',forskning,forskning,forskning,forskning')
+    // Fra/Til flytter kantene (ikke perioden): onsdagen beholder sin merknad og sitt klokkeslett.
+    const onsdag = lokalSql(s, `select coalesce(merknad, '') || '|' || coalesce(fra_min, -1) from personal.oppforinger where medarbeider_id = '${id(NAVN.henrik)}' and dato = '${addDays(fra, 2)}'`)
+    krev(onsdag === 'Undervisning|480', `onsdagen: «${onsdag}»`)
     krev((await admin.locator('.kmelding').allInnerTexts()).every((t: string) => !/endret av en annen/i.test(t)), 'revisjonskonflikt')
     await lukkBoble(admin)
   })
@@ -231,7 +226,9 @@ try {
     await nyPeriode(admin, NAVN.tobias, fra, addDays(fra, 4), 'Borte')
     await innen(10_000, 'Borte', async () => perioder(NAVN.tobias) !== '')
     await lukkBoble(admin)
-    await nyPeriode(admin, NAVN.tobias, addDays(fra, 3), addDays(fra, 8), 'Ferie')
+    // En dag i Borte åpner perioden; den nye begynner fra en ledig dag med Fra flyttet inn i overlappen.
+    await tilVisning(admin, 'u', addDays(fra, 7))
+    await nyPeriode(admin, NAVN.tobias, addDays(fra, 3), addDays(fra, 8), 'Ferie', undefined, addDays(fra, 7))
     await velg(admin, 'Noen datoer har andre statuser', 'Erstatt eksisterende statuser')
     await innen(10_000, 'overlappen erstattet', async () => dagene(NAVN.tobias, fra, addDays(fra, 8)) === 'borte,borte,borte,ferie,ferie,ferie,ferie,ferie,ferie')
     await lukkBoble(admin)
@@ -264,8 +261,8 @@ try {
         .locator('[data-overtakelser] [data-medarbeider]')
         .evaluateAll((els: HTMLElement[]) => els.map((e) => [e.dataset.medarbeider, e.dataset.netto])),
     )
-    krev(netto[id(NAVN.alma)] === '+4' && netto[id(NAVN.emil)] === '-2' && netto[id(NAVN.henrik)] === '-1', `netto: ${JSON.stringify(netto)}`)
-    krev(await dialog(admin, 'Bekreft overtakelse').getByRole('button', { name: /^Bekreft overtakelse av 3 vakter/ }).isVisible(), 'knappen sier ikke 3 vakter')
+    krev(Number(netto[id(NAVN.alma)]) === 4 && Number(netto[id(NAVN.emil)]) === -2 && Number(netto[id(NAVN.henrik)]) === -1, `netto: ${JSON.stringify(netto)}`)
+    krev(await dialog(admin, 'Bekreft overtakelse').getByRole('button', { name: /^Bekreft overtakelse av 3 Vakt 1/ }).isVisible(), 'knappen sier ikke 3 Vakt 1')
     await bilde(admin, 'gp4a-overtakelse')
     await dialog(admin, 'Bekreft overtakelse').getByRole('button', { name: 'Avbryt' }).click()
     await vent(500)
@@ -281,7 +278,7 @@ try {
     oppsett()
     await tilVisning(admin, 'u', man)
     await utvid()
-    await dialog(admin, 'Bekreft overtakelse').getByRole('button', { name: /^Bekreft overtakelse av 3 vakter/ }).click()
+    await dialog(admin, 'Bekreft overtakelse').getByRole('button', { name: /^Bekreft overtakelse av 3 Vakt 1/ }).click()
     await innen(10_000, 'overtatt', async () => dagene(NAVN.alma, man, ukas(4)) === 'vakt1,vakt1,vakt1,vakt1,vakt1')
     krev(!dagene(NAVN.emil, man, ukas(4)).includes('vakt1') && !dagene(NAVN.henrik, man, ukas(4)).includes('vakt1'), 'B/C har fortsatt Vakt 1')
     await lukkBoble(admin)

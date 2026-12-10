@@ -65,13 +65,23 @@ export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof 
   const tilPeriode = (side: Side) =>
     boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Varighet', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Periode' }).click()
   const periodegruppe = (side: Side) => boble(side).getByRole('group', { name: 'Periode' })
-  /** Ny periode i boblen: status, Til og med, ev. merknad, og «Lagre periode». */
-  async function nyPeriode(side: Side, navn: string, fra: string, til: string, status: string, merknad?: string) {
-    await apneBoble(side, navn, fra)
+  /** «Merknad for hele perioden», åpnet med knappen «Merknad» i periodemenyen. */
+  async function periodemerknad(side: Side, merknad: string) {
+    const felt = periodegruppe(side).getByLabel('Merknad for hele perioden')
+    if (!(await felt.isVisible())) await periodegruppe(side).getByRole('button', { name: 'Merknad', exact: true }).click()
+    await felt.fill(merknad)
+  }
+  /**
+   * Ny periode i boblen: status, Fra og Til og med, ev. merknad, og «Lagre periode». Boblen
+   * åpnes i `apne` (standard `fra`) når `fra` er en dag i en annen periode, som åpner den perioden.
+   */
+  async function nyPeriode(side: Side, navn: string, fra: string, til: string, status: string, merknad?: string, apne = fra) {
+    await apneBoble(side, navn, apne)
     await tilPeriode(side)
     await boble(side).getByRole('button', { name: status, exact: true }).click()
+    if (apne !== fra) await periodegruppe(side).getByLabel('Fra', { exact: true }).fill(fra)
     await periodegruppe(side).getByLabel('Til og med').fill(til)
-    if (merknad) await periodegruppe(side).getByLabel('Merknad').fill(merknad)
+    if (merknad) await periodemerknad(side, merknad)
     await periodegruppe(side).getByRole('button', { name: 'Lagre periode' }).click()
   }
   /** Konsekvensdialogen med tittelen («Noen datoer har andre statuser», «Bekreft overtakelse» …). */
@@ -83,5 +93,5 @@ export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof 
   const rad = (side: Side, navn: string) => side.locator(`tr:has(button[data-mal-person="${id(navn)}"])`)
   const pillene = (side: Side, navn: string) => rad(side, navn).locator('.statuspille')
 
-  return { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, tilVisning, apneBoble, tilPeriode, periodegruppe, nyPeriode, dialog, velg, rad, pillene }
+  return { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, tilVisning, apneBoble, tilPeriode, periodegruppe, periodemerknad, nyPeriode, dialog, velg, rad, pillene }
 }
