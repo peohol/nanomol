@@ -503,11 +503,15 @@ try {
   }
 
   await gpunkt('P15 Borte inntil videre: ny Fra beholder den åpne slutten, og «Ubestemt tid» på en endelig periode', async () => {
-    // En onsdag, så Ida står i lista den uka (ikke under «Borte hele uken»).
+    // Ida og Noor uten perioder fra før (P5 og P11), og en onsdag, så Ida står i lista den uka (ikke under «Borte hele uken»).
+    const de = `'${id(NAVN.ida)}', '${id(NAVN.noor)}'`
+    sql(`delete from personal.statusserier where medarbeider_id in (${de}); delete from personal.oppforinger where medarbeider_id in (${de}) and dato >= '${I_DAG}'`)
     const fra = addDays(MAN, 37)
     await nyPeriode(NAVN.ida, fra, 'Borte', null)
     await innen(10_000, 'Borte inntil videre', async () => perioder(NAVN.ida) === `${fra}..|borte`)
     await lukkBoble(admin)
+    // Pillen tegnes på nytt etter lagringen; trykket venter til den står stille.
+    await vent(800)
     await apneBoble(admin, NAVN.ida, addDays(fra, 2))
     await innen(10_000, 'perioden i boblen', async () => (await datoene().fra.inputValue()) === fra)
     await datoene().fra.fill(addDays(fra, 1))
@@ -516,11 +520,23 @@ try {
     await innen(10_000, 'ny start, fortsatt inntil videre', async () => perioder(NAVN.ida) === `${addDays(fra, 1)}..|borte`)
     krev(statusI(NAVN.ida, fra) === '' && statusI(NAVN.ida, addDays(fra, 20)) === 'borte', 'dagene etter endringen')
     await lukkBoble(admin)
+    // Starten flyttet bakover til mandag: dagene før den gamle starten skrives også (#863).
+    const man0 = addDays(fra, -2)
+    await vent(800)
+    await apneBoble(admin, NAVN.ida, addDays(fra, 2))
+    await innen(10_000, 'perioden i boblen', async () => (await datoene().fra.inputValue()) === addDays(fra, 1))
+    await datoene().fra.fill(man0)
+    await periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).click()
+    await innen(10_000, 'starten bakover', async () => perioder(NAVN.ida) === `${man0}..|borte`)
+    await innen(10_000, 'dagene før den gamle starten', async () => [0, 1, 2].every((i) => statusI(NAVN.ida, addDays(man0, i)) === 'borte'))
+    await lukkBoble(admin)
 
     const man = addDays(MAN, 42)
     await nyPeriode(NAVN.noor, man, 'Borte', addDays(man, 4))
     await innen(10_000, 'Borte mandag–fredag', async () => perioder(NAVN.noor) === `${man}..${addDays(man, 4)}|borte`)
     await lukkBoble(admin)
+    // Pillen tegnes på nytt etter lagringen; trykket venter til den står stille.
+    await vent(800)
     await apneBoble(admin, NAVN.noor, addDays(man, 1))
     await innen(10_000, 'perioden i boblen', async () => (await datoene().til.inputValue()) === addDays(man, 4))
     await datoene().ubestemt.check()
