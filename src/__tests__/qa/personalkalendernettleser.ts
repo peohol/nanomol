@@ -71,7 +71,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, periodeoppsett, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -993,6 +993,8 @@ try {
     const start = versjon()
     // Vaktikonene med tallet (`shield-1`, `shield-2`) som Sandkasse har i produksjonen; den lokale Sandkasse lages etter migrasjonen.
     kjorMigrasjonsblokk(s, 'personal_egne_statuser', 'vaktikoner')
+    // Migrasjonen kontrollerer oppsettet slik formen var før periodene (#843): en kjøring av periodeforløpene før kan ha satt dem.
+    periodeoppsett(s, sandkasse, false)
     const for_ = versjon()
     kjorMigrasjon(s, 'personal_fast_bemanning')
     krev(versjon() === for_ + 1, 'migrasjonen ga ingen ny versjon med fast bemanning')
