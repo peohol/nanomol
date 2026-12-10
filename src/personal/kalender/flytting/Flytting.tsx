@@ -503,6 +503,8 @@ export function FlyttProvider({ children }: { children: ReactNode }) {
       if (live.current.dialog || lag.current?.dataset.modus === 'tast') return
       // I flervalg med en valgt startcelle er et langt trykk med finger et områdevalg (`omradetrykk.ts`), ikke et drag.
       if (e.pointerType === 'touch' && (e.target as Element).closest?.('[data-omradetrykk]')) return
+      // Med mus eller penn i årets medarbeiderrader er et drag en periodegest (`periodegester/`), ikke en flytting av én dag.
+      if (e.pointerType !== 'touch' && (e.target as Element).closest?.('[data-periodegester]')) return
       const k = kildeFra(e.target as Element)
       if (!k || fn.current.flyttesperre(k.kilde)) return
       const beroring = e.pointerType === 'touch'
