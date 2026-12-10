@@ -22,7 +22,7 @@ import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan, type Periodeval
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useKalender } from '../kalender/Kalenderdata'
 import { Periodekonsekvens, type Periodesteg } from './Periodekonsekvens'
-import { usePeriodeendring } from './periodeendring'
+import { usePeriodeendring, type Periodeendringer } from './periodeendring'
 import { Periodemeny } from './Periodemeny'
 
 export type Periodekilde = 'boble' | 'dra' | 'handtak' | 'markering'
@@ -33,6 +33,12 @@ export interface Periodeflyt {
   apnePeriodeendring: (op: Periodeoperasjon, hvor: { kilde: Periodekilde; anker?: Periodeanker | null }) => Promise<Periodeutfall>
   /** En lagring går, eller dialogen eller menyen står åpen. */
   opptatt: boolean
+  /**
+   * Planen for en operasjon, fra den samme `usePeriodeendring` som inngangen
+   * (forhåndsvisningen under et drag i året, uten en egen henting av seriene).
+   * `undefined` uten inngang: da finnes ingen periodeendringer.
+   */
+  forhandsvis?: Periodeendringer['forhandsvis']
 }
 
 /** Det som står åpent, og som tas vare på over en oppdatering av appen (uten ankeret og løftet). */
@@ -170,7 +176,8 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
     if (ventende && plan && !neste && !lagrer) void lagre(ventende.op, plan, ventende.valg)
   }, [ventende, plan, neste]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const verdi = useMemo<Periodeflyt>(() => ({ apnePeriodeendring, opptatt: lagrer || !!ventende }), [apnePeriodeendring, lagrer, ventende])
+  const { forhandsvis } = endring
+  const verdi = useMemo<Periodeflyt>(() => ({ apnePeriodeendring, opptatt: lagrer || !!ventende, forhandsvis }), [apnePeriodeendring, lagrer, ventende, forhandsvis])
 
   return (
     <Kontekst.Provider value={verdi}>

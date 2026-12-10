@@ -95,8 +95,10 @@ const vakt1: Periodeoperasjon = { art: 'kanter', periode: { medarbeider: 'f1', s
 const ferie = (medarbeider = 'f1'): Periodeoperasjon => ({ art: 'sett', medarbeider, status: S.vacation, fra: MAN, til: FRE })
 
 let apne: ReturnType<typeof usePeriodeflyt>['apnePeriodeendring']
+let flyt: ReturnType<typeof usePeriodeflyt>
 function Fanger() {
-  apne = usePeriodeflyt().apnePeriodeendring
+  flyt = usePeriodeflyt()
+  apne = flyt.apnePeriodeendring
   return null
 }
 function Fake({ children }: { children: ReactNode }) {
@@ -237,6 +239,17 @@ describe('den felles inngangen apnePeriodeendring', () => {
     t.sperre = null
     await expect(neste).resolves.toBe('lagret')
     expect(t.lagret).toHaveLength(1)
+  })
+})
+
+describe('forhåndsvisningen for årsgestene', () => {
+  it('gir planen fra den samme lagringen inne i kalenderen, og ingenting utenfor', async () => {
+    vis(abc())
+    expect(flyt.forhandsvis!(vakt1).overtakelser).toHaveLength(3)
+    cleanup()
+    render(<Fanger />)
+    expect(flyt.forhandsvis).toBeUndefined()
+    await expect(flyt.apnePeriodeendring(vakt1, { kilde: 'dra' })).resolves.toBe('avbrutt')
   })
 })
 
