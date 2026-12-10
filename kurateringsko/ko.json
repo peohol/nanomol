@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-10T08:03:58.510Z",
+  "oppdatert_kl": "2026-12-10T10:31:10.153Z",
   "malt_kl": "2026-12-10T05:49:15.785Z",
   "teller": 133,
   "stoffer": {
@@ -10537,28 +10537,6 @@
       "besvart_commit": "5bafca3e1891eee46eb32589e30dc1792a7ff067",
       "sist_brukt_kl": "2026-12-08T20:18:05.111Z"
     },
-    "kurateringsko/okt/20261208-053600": {
-      "ider": [
-        "tilbakestill-telmisartan-r2",
-        "reserver-diltiazem-r3"
-      ],
-      "siste": {
-        "id": "tilbakestill-telmisartan-r2",
-        "sha256": "7d0f6a606112215deac445ee147c8bf1158f814a5627c29a7154c04f43dd9c55",
-        "svar": {
-          "versjon": 1,
-          "foresporsel_id": "tilbakestill-telmisartan-r2",
-          "foresporsel_sha256": "7d0f6a606112215deac445ee147c8bf1158f814a5627c29a7154c04f43dd9c55",
-          "handling": "tilbakestill",
-          "utfall": "ok",
-          "melding": "telmisartan er tilbakestilt.",
-          "behandlet_kl": "2026-12-08T06:34:49.415Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48003352828"
-        }
-      },
-      "besvart_commit": "d41b4e1c7f8e2af57486ff9b8f40d9dd186b913f",
-      "sist_brukt_kl": "2026-12-08T06:34:49.415Z"
-    },
     "kurateringsko/okt/20261208-203319": {
       "ider": [
         "tilbakestill-nifedipin-1",
@@ -10701,7 +10679,7 @@
           }
         }
       },
-      "besvart_commit": null,
+      "besvart_commit": "84717962d0e172cd5c9b12fc5018479cd2f4d896",
       "sist_brukt_kl": "2026-12-10T08:03:58.510Z"
     }
   }
