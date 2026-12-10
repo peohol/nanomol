@@ -1,12 +1,12 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-10T05:49:15.785Z. Stoffene sist lest fra databasen 2026-12-10T05:49:15.785Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-10T05:53:47.919Z. Stoffene sist lest fra databasen 2026-12-10T05:49:15.785Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
 Klar: 72 · Reservert: 1 · Publisert: 44 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **maprotilin** (maprotilin-0133), frist 2026-12-10T08:49:15.785Z
+- **maprotilin** (maprotilin-0133), frist 2026-12-10T08:53:47.919Z
 
 ## Til gjennomgang
 
