@@ -156,6 +156,12 @@ const INNGANGER: Record<string, Inngang> = {
     argumenter: (k) => [k.fagmiljo, JSON.stringify([ny(k, k.annen, S_ID.homeOffice)]), '[]', '[]'],
     endrer: ['oppforinger', 'endringer'],
   },
+  // #862: en periodeendring samlet; en kollegas celle (her en annens) krever planleggeren, som ellers.
+  'personal_endre_perioder(fagmiljo uuid, endring jsonb, valg jsonb)': {
+    minste: 'planner',
+    argumenter: (k) => [k.fagmiljo, JSON.stringify({ medarbeider: k.annen, status: S_ID.homeOffice, celler: [ny(k, k.annen, S_ID.homeOffice)] }), null],
+    endrer: ['oppforinger', 'endringer'],
+  },
   'personal_sett_fritak(fagmiljo uuid, medarbeider uuid, dato date, fritak boolean, forventet_revisjon bigint, forventet_fritak_revisjon bigint)': {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, k.borte.medarbeider, k.borte.dato, true, k.borte.revisjon, k.borte.fritak_revisjon],

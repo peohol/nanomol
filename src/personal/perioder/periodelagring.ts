@@ -1,0 +1,261 @@
+/**
+ * Lagringen av en periodeendring (#862, felles kontrakt §2.3–2.4): planen
+ * (`@delt/personal/periodeplan`) gjort om til ett kall til
+ * `personal_endre_perioder` med revisjonene brukeren så, og stegene som
+ * angrer og gjør den om igjen. Uten React, så den kan prøves for seg.
+ *
+ * - Cellene sendes som vanlige endringer (`endringerMellom`), kladden som
+ *   kladdendringer (`kladdendringer`) og kladdcellene en operativ endring
+ *   tar ut (`kladdUt`), som når de lagres hver for seg.
+ * - En serie skrives samlet: ny, eller nye deler og unntak mot revisjonen.
+ * - Angre gir cellene, kladden og seriene innholdet de hadde, mot
+ *   revisjonene lagringen ga (serveren tar seriene først, så datoene en ny
+ *   serie tok, er tomme igjen når cellene settes); gjør om gjør det samme
+ *   kallet som lagringen, med valgene brukeren tok. Er noe endret av en
+ *   annen siden, avvises steget, og ingenting endres.
+ */
+import { addDays } from '@delt/personal/dates'
+import { erForekomst } from '@delt/personal/gjentakelse'
+import type { Kladd, Kladdcelle } from '@delt/personal/kladd'
+import type { Periodeendring, Periodevalg } from '@delt/personal/periodeplan'
+import { cellKey } from '@delt/personal/rules'
+import { delPaa, SERIEHORISONT_DAGER, type Seriedel, type Statusserie } from '@delt/personal/statusserier'
+import type { CalendarEntry, IsoDate } from '@delt/personal/types'
+import type { Endretcelle } from '../kalender/api'
+import { lesEndredeCeller } from '../kalender/api'
+import { endringerMellom, nokkelFor, objekt, liste, type Celleversjon, type Endring } from '../kalender/data'
+import type { Motsteg, Samletlagret } from '../kalender/Kalenderdata'
+import { tikk } from '../kalender/Kalenderdata'
+import { endredeCeller, kladdceller, kladdendringer, kladdInn, kladdUt, lesKladdsvar, type Kladdendring, type KladdcelleInn, type KladdcelleUt, type Kladdsvar } from '../kalender/kladdmodell'
+import { kall, lesStatusserie, unntaksvalg, type Unntaksvalg } from '../gjentakelse/statusserieapi'
+
+/** En serie slik `personal_endre_perioder` skriver den. */
+export type Seriekall =
+  | { art: 'ny'; deler: Seriedel[]; utelat: IsoDate[] }
+  | { art: 'endre'; serie: string; revisjon: number; deler: Seriedel[]; unntak: Unntaksvalg[] | null; utelat: IsoDate[] }
+
+/** Endringen slik `personal_endre_perioder` tar imot den. */
+export interface Periodekall {
+  medarbeider: string
+  status: string
+  celler: Endring[]
+  kladd_ut: KladdcelleUt[]
+  kladd_inn: KladdcelleInn[]
+  kladd: Kladdendring[]
+  serier: Seriekall[]
+  overtakelser: { medarbeider: string; dato: IsoDate }[]
+  angre?: true
+}
+
+/** Svaret: cellene som ble sendt, slik de ble; kladden når den ble endret; seriene i rekkefølgen de ble sendt. */
+export interface Periodesvar {
+  celler: Endretcelle[]
+  kladd: Kladdsvar | null
+  serier: Statusserie[]
+}
+
+export function lesPeriodesvar(v: unknown): Periodesvar {
+  const o = objekt(v)
+  return {
+    celler: lesEndredeCeller(v),
+    kladd: o.kladd ? lesKladdsvar(o.kladd) : null,
+    serier: liste(o.serier).flatMap((s) => lesStatusserie(s) ?? []),
+  }
+}
+
+/** Lagrer endringen samlet. Kaster `Seriekonflikter` for datoer en serie ikke kan få, ellers `Kalenderfeil` (`konflikt` ved en eldre revisjon). */
+export const endrePerioder = (fagmiljo: string, endring: Periodekall, valg: Periodevalg | null): Promise<Periodesvar> =>
+  kall('personal_endre_perioder', { fagmiljo, endring, valg }, lesPeriodesvar)
+
+/** Det kallet trenger fra kalenderen: revisjonene brukeren så. */
+export interface Revisjonskilde {
+  /** Revisjonene registreringen hadde i databasen, eller `undefined` når den ikke er kjent. */
+  versjon: (e: CalendarEntry) => Celleversjon | undefined
+  /** Den ordinære revisjonen en ny kladdcelle bygger på (`null`: tom celle). */
+  erstatter: (c: Kladdcelle) => number | null
+}
+
+const serieKall = (s: Periodeendring['serier'][number]): Seriekall =>
+  s.art === 'ny'
+    ? { art: 'ny', deler: s.deler, utelat: s.utelat }
+    : { art: 'endre', serie: s.serie.id, revisjon: s.serie.revisjon, deler: s.deler, unntak: s.unntak, utelat: s.utelat }
+
+/** Kallet for planens endring, med revisjonene brukeren så. Kaster når en celle ikke er ferdig hentet. */
+export function periodekall(e: Periodeendring, r: Revisjonskilde): Periodekall {
+  const versjoner = new Map<string, Celleversjon>()
+  for (const c of e.celler) {
+    const v = c.for && r.versjon(c.for)
+    if (v) versjoner.set(nokkelFor(c), v)
+  }
+  const fors = e.celler.flatMap((c) => (c.for ? [c.for] : []))
+  const etters = e.celler.flatMap((c) => (c.etter ? [c.etter] : []))
+  return {
+    medarbeider: e.medarbeider,
+    status: e.status,
+    celler: endringerMellom(fors, etters, versjoner).endringer,
+    kladd_ut: kladdUt(e.kladdUt),
+    kladd_inn: [],
+    kladd: e.kladd ? kladdendringer(e.kladd.for, endredeCeller(e.kladd.for, e.kladd.etter), r.erstatter) : [],
+    serier: e.serier.map(serieKall),
+    overtakelser: e.overtakelser.map((o) => ({ medarbeider: o.fra, dato: o.dato })),
+  }
+}
+
+// --- Angre og gjør om ----------------------------------------------------------------------------
+
+/** Innholdet en side av steget har: cellene, kladdcellene og seriene (etter ID). */
+interface Side {
+  celler: ReadonlyMap<string, CalendarEntry | undefined>
+  kladd: ReadonlyMap<string, Kladdcelle | undefined>
+  serier: ReadonlyMap<string, { deler: Seriedel[]; unntak: Unntaksvalg[] }>
+}
+
+/** Det som er kjent etter det siste kallet: cellene med revisjonene, kladden og seriene. */
+interface Kjent {
+  celler: ReadonlyMap<string, { entry?: CalendarEntry; versjon?: Celleversjon }>
+  kladd: Kladd | null
+  serier: ReadonlyMap<string, Pick<Statusserie, 'revisjon' | 'deler' | 'unntak'>>
+}
+
+/** Et lagret steg: medarbeideren og statusen, valgene, sidene før og etter, og kladdcellene endringen tok ut. */
+interface Periodesteg {
+  medarbeider: string
+  status: string
+  valg: Periodevalg
+  for: Side
+  etter: Side
+  kladdUt: Kladdcelle[]
+  /** Tidsrommet som hentes på nytt etter hvert steg. */
+  fra: IsoDate
+  til: IsoDate
+}
+
+/** Er datoen en forekomst i serien (innenfor delene, ikke et unntak)? */
+const forekomst = (s: { deler: readonly Seriedel[]; unntak: readonly { dato: IsoDate }[] }, dato: IsoDate): boolean => {
+  const d = delPaa(s.deler, dato)
+  return !!d && erForekomst(d.anker, d.regel, dato) && !s.unntak.some((u) => u.dato === dato)
+}
+
+const kjenteCeller = (celler: readonly Endretcelle[]) =>
+  new Map(celler.map((c) => [cellKey(c.personId, c.date), c.oppforing ? { entry: c.oppforing.entry, versjon: c.oppforing.versjon } : {}] as const))
+
+/** Kallet som gir cellene, kladden og seriene innholdet på siden `mal`, fra det som er kjent. */
+function kallMot(steg: Periodesteg, mal: Side, kjent: Kjent, angre: boolean): Periodekall {
+  // Ved angre tar serveren seriene først: en dato en serie hadde etter steget og ikke har på målsiden, er tom når cellene settes.
+  const tomEtterSerien = (k: string) => {
+    const [d, p] = k.split('|') as [IsoDate, string]
+    if (!angre || p !== steg.medarbeider) return false
+    const hadde = [...kjent.serier.values()].some((s) => forekomst(s, d))
+    const faar = [...mal.serier.values()].some((s) => forekomst(s, d))
+    return hadde && !faar
+  }
+  const naa: CalendarEntry[] = []
+  const versjoner = new Map<string, Celleversjon>()
+  const til: CalendarEntry[] = []
+  for (const [k, e] of mal.celler) {
+    const x = tomEtterSerien(k) ? {} : (kjent.celler.get(k) ?? {})
+    if (x.entry) naa.push(x.entry)
+    if (x.versjon) versjoner.set(k, x.versjon)
+    if (e) til.push(e)
+  }
+  const celler = endringerMellom(naa, til, versjoner).endringer
+  const ut = steg.kladdUt.length && !angre ? kladdUt(steg.kladdUt.map((c) => kladdceller(kjent.kladd).get(nokkelFor(c)) ?? c)) : []
+  return {
+    medarbeider: steg.medarbeider,
+    status: steg.status,
+    celler,
+    kladd_ut: ut,
+    kladd_inn: angre ? kladdInn(steg.kladdUt) : [],
+    kladd: mal.kladd.size ? kladdendringer(kjent.kladd, mal.kladd, (c) => c.erstatterRevisjon ?? null) : [],
+    serier: [...mal.serier].map(([id, s]) => ({ art: 'endre', serie: id, revisjon: kjent.serier.get(id)?.revisjon ?? 0, deler: s.deler, unntak: s.unntak, utelat: [] })),
+    overtakelser: angre
+      ? []
+      : celler.filter((c) => c.medarbeider !== steg.medarbeider && c.status === null).map((c) => ({ medarbeider: c.medarbeider, dato: c.dato })),
+    ...(angre ? { angre: true as const } : {}),
+  }
+}
+
+/** Det som er kjent etter et svar: cellene og seriene fra svaret, resten som før. */
+function etterSvar(kjent: Kjent, kall: Periodekall, svar: Periodesvar): Kjent {
+  const serier = new Map(kjent.serier)
+  kall.serier.forEach((s, i) => {
+    const ny = svar.serier[i]
+    if (ny) serier.set(s.art === 'endre' ? s.serie : ny.id, ny)
+  })
+  return { celler: new Map([...kjent.celler, ...kjenteCeller(svar.celler)]), kladd: svar.kladd?.kladd ?? kjent.kladd, serier }
+}
+
+/** Det svaret viser med en gang: cellene, uten datoene en serie skrev etter dem (de hentes på nytt), og kladden. */
+export function vises(kall: Periodekall, svar: Periodesvar, startet: number): Samletlagret {
+  const skrevet = (c: Endretcelle) => c.personId === kall.medarbeider && !kall.angre && svar.serier.some((s) => forekomst(s, c.date))
+  return { celler: svar.celler.filter((c) => !skrevet(c)), ...(svar.kladd ? { kladd: { svar: svar.kladd, startet } } : {}) }
+}
+
+/** Steget som gir siden `mal` og så kan snus. */
+function motsteg(fagmiljo: string, steg: Periodesteg, kjent: Kjent, retning: 'angre' | 'gjorom'): Motsteg {
+  return async () => {
+    const angre = retning === 'angre'
+    const k = kallMot(steg, angre ? steg.for : steg.etter, kjent, angre)
+    const startet = tikk()
+    const svar = await endrePerioder(fagmiljo, k, angre ? null : steg.valg)
+    return {
+      motsteg: motsteg(fagmiljo, steg, etterSvar(kjent, k, svar), angre ? 'gjorom' : 'angre'),
+      fra: steg.fra,
+      til: steg.til,
+      ...vises(k, svar, startet),
+    }
+  }
+}
+
+/** Tidsrommet endringen rører: cellene, kladden og seriene (fra i dag, til horisonten når en serie ikke har slutt). */
+export function tidsrom(e: Periodeendring, today: IsoDate): { fra: IsoDate; til: IsoDate } {
+  const datoer = [...e.celler.map((c) => c.date), ...(e.kladd ? [...endredeCeller(e.kladd.for, e.kladd.etter).keys()].map((k) => k.split('|')[0]!) : [])]
+  for (const s of e.serier)
+    for (const d of [...s.deler, ...(s.art === 'endre' ? s.serie.deler : [])]) {
+      datoer.push(d.fra < today ? today : d.fra)
+      datoer.push(d.til ?? addDays(today, SERIEHORISONT_DAGER))
+    }
+  const sortert = datoer.sort()
+  return { fra: sortert[0] ?? today, til: sortert[sortert.length - 1] ?? today }
+}
+
+/**
+ * Steget som angrer en lagret endring, fra planens endring, kallet og svaret.
+ * Etter-siden er slik databasen svarte (kladdcellene med revisjonene den ga).
+ */
+export function angresteg(fagmiljo: string, e: Periodeendring, valg: Periodevalg, kall: Periodekall, svar: Periodesvar, today: IsoDate): Motsteg {
+  const kladdFor = kladdceller(e.kladd?.for ?? null)
+  const kladdEtter = kladdceller(svar.kladd?.kladd ?? null)
+  const kladdNokler = e.kladd ? [...endredeCeller(e.kladd.for, e.kladd.etter).keys()] : []
+  const serierFor = new Map<string, { deler: Seriedel[]; unntak: Unntaksvalg[] }>()
+  const serierEtter = new Map<string, { deler: Seriedel[]; unntak: Unntaksvalg[] }>()
+  e.serier.forEach((s, i) => {
+    const ny = svar.serier[i]
+    if (!ny) return
+    serierFor.set(ny.id, s.art === 'endre' ? { deler: s.serie.deler, unntak: unntaksvalg(s.serie) } : { deler: [], unntak: [] })
+    serierEtter.set(ny.id, { deler: ny.deler, unntak: unntaksvalg(ny) })
+  })
+  const steg: Periodesteg = {
+    medarbeider: e.medarbeider,
+    status: e.status,
+    valg,
+    for: {
+      celler: new Map(e.celler.map((c) => [nokkelFor(c), c.for])),
+      kladd: new Map(kladdNokler.map((k) => [k, kladdFor.get(k)])),
+      serier: serierFor,
+    },
+    etter: {
+      celler: new Map(e.celler.map((c) => [nokkelFor(c), c.etter])),
+      kladd: new Map(kladdNokler.map((k) => [k, kladdEtter.get(k)])),
+      serier: serierEtter,
+    },
+    kladdUt: e.kladdUt,
+    ...tidsrom(e, today),
+  }
+  const kjent: Kjent = {
+    celler: kjenteCeller(svar.celler),
+    kladd: svar.kladd?.kladd ?? null,
+    serier: new Map(svar.serier.map((s) => [s.id, s])),
+  }
+  return motsteg(fagmiljo, steg, etterSvar(kjent, kall, svar), 'angre')
+}
