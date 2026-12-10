@@ -82,11 +82,14 @@ const MODUSER = [
   { verdi: 'periode' as const, merke: 'Periode' },
 ]
 
-/** Serieperioden dagen hører til (også som unntak), hentet på nytt når kalenderen er endret. */
-function useSerieperiode(aktiv: boolean, personId: string, dag: IsoDate, r: Statusredigering): Serieinfo | null {
+/**
+ * Serieperioden dagen hører til (også som unntak), hentet på nytt når
+ * kalenderen er endret; `undefined` mens seriene hentes første gang.
+ */
+function useSerieperiode(aktiv: boolean, personId: string, dag: IsoDate, r: Statusredigering): Serieinfo | null | undefined {
   const k = useKalender()
   const { fagmiljo, today, state } = k
-  const [info, settInfo] = useState<Serieinfo | null>(null)
+  const [info, settInfo] = useState<Serieinfo | null | undefined>(aktiv ? undefined : null)
   useEffect(() => {
     if (!aktiv) return settInfo(null)
     let gjelder = true
@@ -134,6 +137,8 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
 
   // Perioden dagen er en del av: serieperioden, ellers forløpet av like registreringer (vakter o.l.) over flere dager.
   const f = r.entry ? forlop?.(personId, dag) : undefined
+  // En dag i en serie venter på serien, så handlingene aldri gjelder forløpet i stedet for serien.
+  const henter = serie === undefined && !!r.entry?.series
   let periode: Visperiode | null = null
   if (serie && !serie.unntak) {
     const p = serie.periode
@@ -148,10 +153,10 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
       serie,
       ...(f ? { forlop: f } : {}),
     }
-  } else if (!serie && f && flereDager(f)) {
+  } else if (!serie && !henter && f && flereDager(f)) {
     periode = { ref: { medarbeider: personId, status: f.status, fra: f.fra, ...(f.apen ? {} : { til: f.til }) }, def: statuser.get(f.status), fra: f.fra, ...(f.apen ? {} : { til: f.til }), forlop: f }
   }
-  const iPeriode = !!periode && !!r.entry
+  const iPeriode = (!!periode || henter) && !!r.entry
   const modus: Modus = utkast?.modus ?? (iPeriode ? 'periode' : 'dag')
 
   const endre = (u: Utkast) => {
@@ -178,7 +183,11 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
 
   let innhold: ReactNode = null
   if (aktiv && modus === 'periode') {
-    innhold = periode ? (
+    innhold = henter ? (
+      <p className="periode__henter" role="status">
+        Henter perioden …
+      </p>
+    ) : periode ? (
       <Periodevisning
         p={periode}
         utkast={utkast}

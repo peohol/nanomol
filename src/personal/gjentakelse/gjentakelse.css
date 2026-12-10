@@ -400,3 +400,11 @@
   color: var(--blekk-dempet);
   font-size: var(--tekst-liten);
 }
+
+/* Mens serien hentes: en rolig linje der perioden kommer. */
+.periode__henter {
+  margin: 0;
+  padding: var(--rom-3);
+  font-size: var(--tekst-liten);
+  color: var(--blekk-dempet);
+}

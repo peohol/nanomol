@@ -466,8 +466,9 @@ try {
     const blokk = addDays(man, 14)
     await tilVisning(admin, 'u', blokk)
     await apneBoble(admin, NAVN.maja, addDays(blokk, 1))
+    // Gjentakelsen står når serien er hentet.
+    await innen(10_000, 'gjentakelsen i oppsummeringen', async () => /hver 2\. uke/i.test(await periodegruppe(admin).innerText()))
     const tekst = await periodegruppe(admin).innerText()
-    krev(/hver 2\. uke/i.test(tekst), `oppsummeringen: ${tekst}`)
     await bilde(admin, 'p14-dag-i-perioden')
     await periodegruppe(admin).getByRole('button', { name: 'Fjern bare denne perioden' }).click()
     await innen(10_000, 'blokken fjernet', async () => statusI(NAVN.maja, blokk) === '' && statusI(NAVN.maja, addDays(blokk, 4)) === '')
