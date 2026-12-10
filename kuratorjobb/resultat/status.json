@@ -1,18 +1,54 @@
 {
   "versjon": 1,
-  "status": "kjorer",
+  "status": "advarsel",
   "jobb": {
     "gren": "kuratorjobb/manuell-48531913917",
     "foresporsel_commit": "93a08e13b0d98b8aff6859e3ac335f92ae9b5b59",
     "foresporsel_sha256": "d4f34cd341a19839024c7b7d4cd93fb4b23c1407add739a51fe45150544d010f",
     "kode_commit": "5d658bce59a3e3a0dba4a18f252d28d9367265f6",
     "kjoring": "https://github.com/peohol/nanomol/actions/runs/48531913917",
-    "startet_kl": "2026-12-10T11:07:07.007Z",
-    "ferdig_kl": null
+    "startet_kl": "2026-12-10T11:07:09.035Z",
+    "ferdig_kl": "2026-12-10T11:07:55.874Z"
   },
-  "foresporsel": null,
+  "foresporsel": {
+    "versjon": 1,
+    "stoffer": [
+      "tramadol"
+    ],
+    "oppgaver": [
+      "funksjonstest",
+      "spc"
+    ]
+  },
   "referanse": null,
   "feil": [],
-  "bruker": [],
-  "stoffer": {}
+  "bruker": [
+    {
+      "id": "innlogging",
+      "status": "ok",
+      "melding": "Testbrukeren logget inn som appen gjør."
+    },
+    {
+      "id": "bruker",
+      "status": "ok",
+      "melding": "Testbrukeren er en vanlig innlogget bruker, ikke administrator.",
+      "rpc": "er_admin",
+      "ms": 1009
+    }
+  ],
+  "stoffer": {
+    "tramadol": {
+      "status": "advarsel",
+      "oppgaver": {
+        "funksjonstest": {
+          "status": "ok",
+          "fil": "kuratorjobb/resultat/tramadol/funksjonstest.json"
+        },
+        "spc": {
+          "status": "advarsel",
+          "fil": "kuratorjobb/resultat/tramadol/spc.json"
+        }
+      }
+    }
+  }
 }
