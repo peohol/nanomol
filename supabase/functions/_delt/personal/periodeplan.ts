@@ -569,6 +569,8 @@ export function planleggPeriode(g: Periodegrunnlag, op: Periodeoperasjon, valg: 
   if (!serielag) for (const [d, e] of t.gamle) if (!t.maal.has(d)) fjernes.add(e.id);
 
   for (const [d, m] of t.maal) {
+    // En fridag statusen ikke gjelder (Opplæring i helgen), hopper serien over uten å spørre (`fridagerI`).
+    if (serielag && !kanStaa(state, M, S, d, today)) continue;
     const rules = rulesForDate(state, d, today);
     const def = statusIndex(rules).get(S);
     const navn = def?.name ?? 'Statusen';
