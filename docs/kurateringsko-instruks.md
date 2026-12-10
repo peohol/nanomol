@@ -8,7 +8,10 @@ i OUSFAR (`docs/kurateringsgrener.md`).
 
 Grunnreglene:
 
-- Én kuratering om gangen. Arbeid bare med stoffet køen har gitt deg.
+- Opp til tre kurateringer om gangen, slik `maks_aktive` i køen sier. Arbeid
+  bare med stoffene køen har gitt deg, og bare så mange samtidig at flyten mot
+  kontrolløren ikke blir skadelidende: en gren som ligger til kontroll, venter
+  ikke på deg, og det er da det er plass til å begynne på en ny.
 - Kurateringen gjøres i kurateringsgrenen i OUSFAR, ikke i en PR. Ingenting
   publiseres før kontrolløren har godkjent nøyaktig den siste revisjonen, og
   prøvepubliseringen er bestått; databasen håndhever det.
@@ -21,8 +24,12 @@ Grunnreglene:
 
 Les `kurateringsko/neste.json` på grenen `kurateringsko/tilstand`.
 
-- Står det noe i `aktive`, pågår en kuratering allerede. Avslutt kjøringen
-  uten å gjøre noe mer; reservasjonen går ut av seg selv hvis den er forlatt.
+- Har `aktive` like mange oppføringer som `maks_aktive`, er det ikke plass til
+  flere nå. Avslutt kjøringen uten å gjøre noe mer; en forlatt reservasjon går
+  ut av seg selv.
+- Står det noe i `aktive`, men færre enn `maks_aktive`, kan du reservere ett
+  stoff mer. Er en av de aktive kurateringene din egen og venter på deg, gjør
+  den ferdig først.
 - Er `neste` tom, er det ingenting å kuratere nå. Avslutt.
 
 ## 2. Reserver neste stoff

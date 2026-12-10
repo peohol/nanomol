@@ -429,10 +429,11 @@ describe('aktivitetene i kalenderen (#701, B4)', () => {
     await userEvent.click(within(screen.getByTestId(dager[1]!)).getByRole('button', { name: /^Fagmøte med lunsj/ }))
     expect(await screen.findByRole('dialog', { name: /Fagmøte med lunsj/ })).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Lukk' }))
-    // Hver dag fra i dag har «+» for en ny aktivitet den dagen, også med aktiviteter, i raden og i dagen.
-    const tom = within(screen.getByTestId(dager[4]!)).getByRole('button', { name: /^Ny aktivitet/ })
-    expect(within(rad).getAllByRole('button', { name: /^Ny aktivitet/ }).length).toBe(dager.length)
-    await userEvent.click(tom)
+    // Hver dag har «+» for en ny aktivitet den dagen i raden, også med aktiviteter; i måneden står den på datolinjen (§13).
+    const nye = within(rad).getAllByRole('button', { name: /^Ny aktivitet/ })
+    expect(nye.length).toBe(dager.length)
+    expect(within(screen.getByTestId(dager[4]!)).queryByRole('button', { name: /^Ny aktivitet/ })).toBeNull()
+    await userEvent.click(nye[4]!)
     const vindu = await screen.findByRole('dialog', { name: 'Ny aktivitet' })
     expect((within(vindu).getByLabelText('Dato') as HTMLInputElement).value).toBe(dager[4])
   })

@@ -1,8 +1,7 @@
 # Scenarioregler for sammensatte analyttgrupper
 
 Leses når fortolkningen av rusmiddelmodulene — særlig analytter som vurderes
-samlet — skal endres. Planen står i `docs/stoffsider-og-redigering.md`
-(del 11 og arbeidspakke 6).
+samlet — skal endres.
 
 ## Modellen
 
@@ -23,7 +22,7 @@ kommentar-ID og kodene den limes inn på — og notiser, eller en eksplisitt
 
 ## Kommentarene er egne objekter
 
-Kommentar og regel er separate objekter (planen, del 2 og 11). En
+Kommentar og regel er separate objekter (`docs/faginnhold.md`, «Kommentarer»). En
 kommentar — teksten som limes inn i pasientsvaret — er et eget objekt med
 stabil ID (`src/domain/kommentarobjekt.ts`): et internt navn, ren tekst og
 plassholderne teksten kan bruke. Formen er felles for alle regeltypene.

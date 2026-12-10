@@ -81,6 +81,8 @@ const db = vi.hoisted(() => ({
   publisertTil: '2099-12-31',
   /** Forekomstene som er knyttet til serien sin igjen (`personal_gjenopprett_serieforekomst`). */
   gjenopprettet: [] as { serie: string; dato: string; revisjon: number }[],
+  /** Feilen den neste gjenopprettingen gir, eller ingen. */
+  gjenopprettFeil: null as string | null,
 }))
 
 vi.mock('../../auth/klient', () => ({ klient: () => ({}) }))
@@ -173,6 +175,7 @@ vi.mock('../../personal/gjentakelse/statusserieapi', async (original) => ({
   ...(await original<typeof import('../../personal/gjentakelse/statusserieapi')>()),
   gjenopprettForekomst: async (_fm: string, serie: string, dato: string, revisjon: number) => {
     db.gjenopprettet.push({ serie, dato, revisjon })
+    if (db.gjenopprettFeil) throw new Error(db.gjenopprettFeil)
     const [k, c] = [...db.celler.entries()].find(([, x]) => x.entry.date === dato)!
     if (c.revisjon !== revisjon) throw new Error('Kalenderen er endret av en annen.')
     const ny = { ...c, entry: { ...c.entry, series: serie }, revisjon: ++db.sisteRevisjon }
@@ -365,6 +368,7 @@ beforeEach(() => {
   db.ventEndring = null
   db.vent = null
   db.gjenopprettet = []
+  db.gjenopprettFeil = null
   db.feil.clear()
   db.rolle = 'localAdmin'
   db.grunnlagskall = 0
@@ -431,6 +435,42 @@ describe('endringer, angre og gjør om (A-ANG-01–03, K-DAT-2)', () => {
     await act(async () => r.result.current.redo())
     await waitFor(() => expect(db.celler.get('2026-12-03|a')?.entry.statusId).toBe(S.vacation))
     expect(db.gjenopprettet).toHaveLength(1)
+  })
+
+  describe('«Fjern unntak» i en fraværsperiode (`knytt`, #843)', () => {
+    /** Cellen med periodens status og serien, som `useCelleendring().knytt` gir den. */
+    const knyttet = (s: PlannerState, statusId: string) => {
+      const n = satt(s, 'a', '2026-12-03', statusId)
+      return { ...n, entries: n.entries.map((e) => (e.personId === 'a' && e.date === '2026-12-03' ? { ...e, series: 's1' } : e)) }
+    }
+
+    it('lagrer statusen og knytter dagen til perioden igjen med revisjonen den fikk', async () => {
+      lagret('a', '2026-12-03', S.homeOffice, 5)
+      const r = await vis('planner')
+      await act(async () => expect(await r.result.current.commit('Ferie: unntak fjernet', knyttet(r.result.current.state, S.vacation), undefined, undefined, undefined, { knytt: true })).toBe(true))
+      expect(db.gjenopprettet).toEqual([{ serie: 's1', dato: '2026-12-03', revisjon: 6 }])
+      await waitFor(() => expect(celle(r.result.current.state, 'a', '2026-12-03')).toMatchObject({ statusId: S.vacation, series: 's1' }))
+    })
+
+    it('knytter også en dag som alt har periodens innhold, uten noen endring av cellen', async () => {
+      lagret('a', '2026-12-03', S.vacation, 5)
+      const r = await vis('planner')
+      await act(async () => expect(await r.result.current.commit('Ferie: unntak fjernet', knyttet(r.result.current.state, S.vacation), undefined, undefined, undefined, { knytt: true })).toBe(true))
+      expect(db.endringer).toEqual([])
+      expect(db.gjenopprettet).toEqual([{ serie: 's1', dato: '2026-12-03', revisjon: 5 }])
+      await waitFor(() => expect(celle(r.result.current.state, 'a', '2026-12-03')?.series).toBe('s1'))
+    })
+
+    it('sier fra når dagen ikke kan knyttes til perioden, og en vanlig endring prøver aldri', async () => {
+      lagret('a', '2026-12-03', S.homeOffice, 5)
+      db.gjenopprettFeil = 'Datoen kan ikke knyttes til gjentakelsen igjen.'
+      const r = await vis('planner')
+      await act(async () => expect(await r.result.current.commit('Ferie: unntak fjernet', knyttet(r.result.current.state, S.vacation), undefined, undefined, undefined, { knytt: true })).toBe(true))
+      await waitFor(() => expect(r.result.current.toasts.map((t) => t.message)).toEqual(['Dagen kunne ikke knyttes til perioden igjen: Datoen kan ikke knyttes til gjentakelsen igjen.']))
+      db.gjenopprettet = []
+      await act(async () => expect(await r.result.current.commit('Borte', knyttet(r.result.current.state, S.away))).toBe(true))
+      expect(db.gjenopprettet).toEqual([])
+    })
   })
 
   it('sender ingenting når ingenting er endret', async () => {
@@ -1997,8 +2037,8 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       expect(db.endringer).toEqual([])
     })
 
-    it('plussknappen åpner statusvelgeren direkte for en kollega, og medarbeidervalget uten «Åpne dagen» for vaktplanansvarlig', async () => {
-      const pluss = (d: string) => document.querySelector<HTMLElement>(`.maned__dag[data-mal-dato="${d}"] .maned__pluss`)
+    it('plussknappen åpner statusvelgeren direkte for en kollega, og medarbeidervalget uten pilknappen til dagen for vaktplanansvarlig', async () => {
+      const pluss = (d: string) => document.querySelector<HTMLElement>(`.maned__dag[data-mal-dato="${d}"] .maned__pluss[aria-label^="Legg til status"]`)
       let u = await visKalender(grunnlag('reader', 'a'))
       await tilVisning(u, 'm', '.maned')
       // En tidligere dag kan ikke endres: ingen plussknapp der.
@@ -2006,7 +2046,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await u.click(pluss('2026-12-02')!)
       let boble = screen.getByRole('dialog')
       expect(boble.textContent).toContain('Syntetisk a')
-      expect(within(boble).queryByRole('button', { name: 'Åpne dagen' })).toBeNull()
+      expect(within(boble).queryByRole('button', { name: 'Gå til dagsvisning på denne dagen' })).toBeNull()
       await u.click(within(boble).getByRole('button', { name: /^Ferie/ }))
       await waitFor(() => expect(iDb('a', '2026-12-02')).toBe(S.vacation))
       await u.keyboard('{Escape}')
@@ -2017,7 +2057,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       await tilVisning(u, 'm', '.maned')
       await u.click(pluss('2026-12-03')!)
       boble = screen.getByRole('dialog')
-      expect(within(boble).queryByRole('button', { name: 'Åpne dagen' })).toBeNull()
+      expect(within(boble).queryByRole('button', { name: 'Gå til dagsvisning på denne dagen' })).toBeNull()
       await u.click(within(boble).getByRole('button', { name: /Syntetisk b/ }))
       await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Vakt 1/ }))
       await waitFor(() => expect(iDb('b', '2026-12-03')).toBe(S.duty1))
@@ -2166,7 +2206,7 @@ describe('hele kalenderen (A-FLT-01, A-BOB-04, A-MRK-03, A-KAL-08)', () => {
       const ut: Record<string, string> = { uke: tekst() }
       await tilVisning(u, 'd', '.dagvisning')
       ut.dag = rute(personId, dag).textContent ?? ''
-      await tilVisning(u, 'm', '.mkort')
+      await tilVisning(u, 'm', '.mkort, .mklynge')
       ut.maned = tekst()
       await tilVisning(u, 'å', '.rutenett--helar')
       ut.helar = tekst()

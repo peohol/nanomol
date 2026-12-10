@@ -115,9 +115,10 @@ describe('utkastene', () => {
 })
 
 describe('valgene for en serie (§9.3)', () => {
-  it('gir ingen valg før i dag, bare «Hele» for en enkelt aktivitet og alle tre ellers', () => {
+  it('gir «Bare denne» og «Denne og alle fremtidige» før i dag, bare «Hele» for en enkelt aktivitet og alle tre ellers (§13)', () => {
     const s = serie()
-    expect(omfangForSletting(s, '2026-12-02', I_DAG)).toEqual([])
+    expect(omfangForSletting(s, '2026-12-02', I_DAG)).toEqual(['bare_denne', 'fremtidige'])
+    expect(omfangForSletting(serie({ regel: null, start: '2026-12-02' }), '2026-12-02', I_DAG)).toEqual(['hele'])
     expect(omfangForSletting(s, '2026-12-16', I_DAG)).toEqual(['bare_denne', 'fremtidige', 'hele'])
     expect(omfangForSletting(serie({ regel: null, start: '2026-12-16' }), '2026-12-16', I_DAG)).toEqual(['hele'])
   })
@@ -126,18 +127,19 @@ describe('valgene for en serie (§9.3)', () => {
     const s = serie({ unntak: [flyttet('2026-12-02', '2026-12-10'), flyttet('2026-12-16', '2026-12-08')] })
     expect(effektivDato(s, '2026-12-02')).toBe('2026-12-10')
     expect(omfangForSletting(s, '2026-12-02', I_DAG)).toEqual(['bare_denne', 'fremtidige', 'hele'])
-    expect(omfangForSletting(s, '2026-12-16', I_DAG)).toEqual([])
+    expect(omfangForSletting(s, '2026-12-16', I_DAG)).toEqual(['bare_denne', 'fremtidige'])
     const utlost = serie({ regel: null, start: '2026-12-11', opprinnelig: '2026-12-02' })
     expect(effektivDato(utlost, '2026-12-02')).toBe('2026-12-11')
     expect(utkastFraSerie(utlost, '2026-12-02').start).toBe('2026-12-11')
     expect(omfangForSletting(utlost, '2026-12-02', I_DAG)).toEqual(['hele'])
-    // Å følge serien igjen gjelder bare en forekomst med et unntak fra i dag.
-    expect(kanFolgeSerien(s, '2026-12-02', I_DAG)).toBe(false)
-    expect(kanFolgeSerien(serie({ unntak: [flyttet('2026-12-16', '2026-12-17')] }), '2026-12-16', I_DAG)).toBe(true)
-    expect(kanFolgeSerien(s, '2026-12-23', I_DAG)).toBe(false)
+    // Å følge serien igjen gjelder en forekomst med et unntak, også før i dag (§13).
+    expect(kanFolgeSerien(s, '2026-12-02')).toBe(true)
+    expect(kanFolgeSerien(s, '2026-12-16')).toBe(true)
+    expect(kanFolgeSerien(serie({ unntak: [flyttet('2026-12-16', '2026-12-17')] }), '2026-12-16')).toBe(true)
+    expect(kanFolgeSerien(s, '2026-12-23')).toBe(false)
     // En brukt identitet (`utlost`) regnes ikke ut og kan ikke følge serien igjen.
     const brukt = serie({ unntak: [{ ...flyttet('2026-12-16', '2026-12-16'), art: 'utlost', ny_dato: null, dager: null, fra: null, til: null, kategori: null, tittel: null, malgruppe: null }] })
-    expect(kanFolgeSerien(brukt, '2026-12-16', I_DAG)).toBe(false)
+    expect(kanFolgeSerien(brukt, '2026-12-16')).toBe(false)
     expect(forekomsterI(brukt, '2026-12-09', '2026-12-23').map((f) => f.opprinnelig)).toEqual(['2026-12-09', '2026-12-23'])
   })
 

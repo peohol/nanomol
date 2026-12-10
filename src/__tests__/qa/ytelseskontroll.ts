@@ -1,6 +1,6 @@
 /**
- * Etterkontrollen av ytelsesplanen (P5, #505, `docs/ytelse-synlig-innlasting.md`
- * §8): at det som ble raskere, fortsatt er riktig når nettet og maskinen er
+ * Etterkontrollen av ytelsesplanen (P5, #505, `docs/ytelse-maling.md`, «Siste
+ * fulle måling»): at det som ble raskere, fortsatt er riktig når nettet og maskinen er
  * trege og ting skjer mens appen laster. I det lokale testmiljøet
  * (docs/qa-testmiljo.md), med de syntetiske dataene fra ytelsesmålingen
  * (`ytelsesdata.ts`), etter at `ytelse.ts` har laget dem:

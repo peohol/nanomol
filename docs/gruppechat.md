@@ -420,8 +420,9 @@ prøvd i `src/__tests__/gruppechatvisning.test.tsx`):
 
 ## Chatmenyen (D4a)
 
-Chatten har fått en fast inngang i hele appen, etter D0-designet
-(`docs/design/d0-dashboard-chat/`, skisse 14–16 og 25) og planen §6.1 og §6.3.
+Chatten har en fast inngang i hele appen (D4a, etter
+[D0-designet](https://github.com/peohol/nanomol/tree/b084910763c073a6a93ef35acf522aaac8a59299/docs/design/d0-dashboard-chat) og [planen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ux-dashboard-chat-navigasjon-plan.md) §6.1 og §6.3 i
+Git-historikken).
 Fra D4b er chatmenyen og `#/chat` de eneste stedene chatten står; se «Den
 gamle chatsiden» og «Uleste» under.
 
@@ -471,7 +472,8 @@ gamle chatsiden» og «Uleste» under.
 - **Lest.** Å åpne menyen merker ingenting lest. En samtale merkes lest av
   `Gruppechat` når den vises, vinduet er synlig, bunnen er nådd og chatten
   ikke står skjult (parkert bak hovedmenyen).
-- **Lag og Escape** (flyt.md §3–4, `useEscapelag`): på helsiden gjenoppretter
+- **Lag og Escape** ([navigasjon.md](navigasjon.md), «Escape: lagstakken»;
+  `useEscapelag`): på helsiden gjenoppretter
   Escape. I menyen på brede flater slipper Escape fokus og lar menyen stå; på
   smale lukker den. Hovedmenyen parkerer menyen (den skjules med alt bevart).
   Chatmenyen og diskusjonsmenyen står åpne samtidig bare når siden mellom dem
@@ -498,12 +500,13 @@ grupperingen, dagene, Enter/Shift+Enter, eldre meldinger, rulleposisjonen,
 utkastet, endring, sletting, moderering, lesere) står i chatmenyen, som viser
 den samme `Gruppechat`. Den gamle adressen `#/grupper/<ID>/chat` virker
 fortsatt: den åpner gruppesiden med samtalen i chatmenyen og skrives om til
-`#/grupper/<ID>` uten en ny oppføring i historikken (D0 flyt.md §1).
+`#/grupper/<ID>` uten en ny oppføring i historikken
+([navigasjon.md](navigasjon.md), «Gruppene og arbeidsflatene»).
 
 ### Uleste (D4b)
 
 Uleste chatmeldinger har ett sted: tallet på chatboblen og chatknappen, og
-per samtale i samtalelista (planen §8). Bjella viser og teller dem ikke.
+per samtale i samtalelista. Bjella viser og teller dem ikke.
 
 - **Ett opphav.** Tallet er `gruppechat_lest` (`mine_gruppesamtaler`,
   `chat_uleste`), og lest merkes bare av `merk_gruppechat_lest`, som før: når

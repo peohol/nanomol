@@ -29,8 +29,8 @@ systemarkitekt ser fagmiljøene hen ikke er medlem av, merket «Ikke medlem»;
 valget gjør hen ikke til medlem. Overskriften på forsiden («Forside») er bare
 for skjermlesere.
 
-Plan og skisser: `docs/ux-dashboard-chat-navigasjon-plan.md` §4 og
-`docs/design/d0-dashboard-chat/` (skisse 01–05 og 24).
+Den opprinnelige planen og skissene står i Git-historikken
+([planen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ux-dashboard-chat-navigasjon-plan.md) §4, [skissene](https://github.com/peohol/nanomol/tree/b084910763c073a6a93ef35acf522aaac8a59299/docs/design/d0-dashboard-chat/skisser)).
 
 ## Panelene
 

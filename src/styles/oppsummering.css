@@ -1,7 +1,6 @@
 /**
  * Oppsummeringspanelene på forsiden og gruppesiden
- * (`src/components/oppsummering/`, `docs/design/d0-dashboard-chat/`, skisse
- * 01 og 10): Atlas-panelet med inntil tre hendelsesrader, der hele raden er
+ * (`src/components/oppsummering/`, `docs/forside.md`): Atlas-panelet med inntil tre hendelsesrader, der hele raden er
  * lenken. Alle verdier er tokens.
  */
 

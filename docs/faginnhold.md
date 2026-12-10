@@ -2,8 +2,9 @@
 
 Leses når noe som har med fagsider, laboratorieanalytter, koblingene mellom dem,
 innholdselementer, referanser, fortolkningskommentarer, revisjoner eller
-publisering å gjøre skal endres. Planen og fremdriften står i `docs/stoffsider-og-redigering.md`; her står hvordan
-fundamentet faktisk er bygget.
+publisering å gjøre skal endres. Her står hvordan fundamentet faktisk er
+bygget; den gjennomførte [planen for fagsidene og redigeringen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/stoffsider-og-redigering.md) (arbeidspakke 1–13)
+står i Git-historikken.
 
 Fagsidene (arbeidspakke 3) bygger på dette, og det gjør de enkle
 konsentrasjonsreglene også: de er regelsett, og steg 2 i fortolkningen bruker
@@ -356,11 +357,8 @@ fra (`src/bivirkninger/referanser.ts`, se `docs/bivirkninger.md`). FEST:
   lenken DMP har gitt, så samme referanse får samme nummer uansett hvor mange
   interaksjoner som viser til den, og samme ID ved neste synkronisering.
 
-ClinPGx står på samme måte i referansefeltet til «Farmakogenetikk»
-(`clinpgx:kilde`, med lisensen CC BY-SA 4.0 og når dataene sist ble hentet,
-og med lenke til lisensen og bruksvilkårene i referanselisten),
-og publikasjonene ClinPGx oppgir, i detaljkortet til hver retningslinje og
-preparatomtale (`clinpgx:` og en kontrollsum). `slaSammenAutomatiske` i
+CYPinfo står på samme måte i referansefeltet til «Farmakogenetikk» (se
+`docs/cypinfo-integrasjon.md`, «Visningen»). `slaSammenAutomatiske` i
 `src/faginnhold/referanser.ts` slår kildene sammen for siden.
 
 `referanseunivers` i `src/faginnhold/stoffside.ts` slår de redaksjonelle og
@@ -383,7 +381,7 @@ under. Kildenes tilstand regnes ut av hva som er lest for hvilke ID-er
 
 ## Kommentarer
 
-Kommentar og regel er ulike objekter (planen, avsnitt 10). En kommentar er
+Kommentar og regel er ulike objekter. En kommentar er
 teksten; en regel sier når den brukes. Hver kommentar er et eget objekt med
 egen historikk og publisering, og reglene peker på den med ID-en. Samme
 kommentar kan brukes av flere regler og regelsett, og en tekst rettes ett
@@ -492,7 +490,7 @@ styrer søket og nummereringen av referansene):
 | Preparater | `preparater` | `legemiddelkobling`: `{ virkestoff: [{ fest_id, navn }] }` — hvilke virkestoff i legemiddeldataene siden viser preparatene for (se `docs/legemiddeldata.md`) |
 | Dosering | `dosering` | `riktekst`: `{ dokument }` |
 | Farmakokinetikk | `farmakokinetikk` | `kinetikkort`: `{ tittel, dokument }`, i rekkefølge |
-| Farmakogenetikk | `farmakogenetikk` | `riktekst`: `{ dokument }` for en kort redaksjonell oppsummering av klinisk relevans og når farmakogenetisk analyse kan være nyttig; `kinetikkort`: `{ tittel, dokument }`, i rekkefølge (som regel ett, «CYP-enzymer (substrat)»); `clinpgxkobling`: `{ kjemikalier: [{ clinpgx_id, navn }] }` — hvilke kjemikalier i ClinPGx siden viser retningslinjene, preparatomtalene og de kliniske annotasjonene for, under det redaksjonelle innholdet (se `docs/clinpgx.md`) |
+| Farmakogenetikk | `farmakogenetikk` | `riktekst`: `{ dokument }` for en kort redaksjonell oppsummering av klinisk relevans og når farmakogenetisk analyse kan være nyttig; `kinetikkort`: `{ tittel, dokument }`, i rekkefølge (som regel ett, «CYP-enzymer (substrat)»); `clinpgxkobling`: `{ kjemikalier: [{ clinpgx_id, navn }] }` — koblingen til den avviklede ClinPGx-integrasjonen; den kan stå i eldre sideversjoner, men vises ikke (#437, `docs/cypinfo-integrasjon.md`) |
 | Interaksjoner | `interaksjoner` | `riktekst`: `{ dokument }`, øverst; under den interaksjonene fra FEST for koblingen i «Preparater» |
 | Terapeutisk legemiddelmonitorering (TDM) | `tdm` | `kinetikkort`: `{ tittel, dokument }`, i rekkefølge — prøvetakingstidspunkt, grunnlaget for referanseområdet, tolkning og indikasjoner for måling |
 | Serumkonsentrasjoner | `serumkonsentrasjoner` | `dosetabell`: `{ rader: [{ dose, regime, konsentrasjon, merknad }] }`. Kildene står på panelet, ikke på tabellen |
@@ -757,7 +755,8 @@ Et objekt kan ikke slettes. Et kort som fjernes, flyttes derfor til panelet
 `fjernet`: det vises ikke, søkes ikke i og nummereres ikke, men står i
 historikken og kan hentes tilbake.
 
-**Søket** (`sok.ts`) er bygd for begge søkene i planen. `indekserSide` gjør én
+**Søket** (`sok.ts`) er bygd for begge søkene: på siden og i hele
+kunnskapsbasen. `indekserSide` gjør én
 side om til søkedokumenter — navn, kode, aliaser, komponenter, preparatene og
 interaksjonene fra legemiddeldataene, overskrifter, verdier, tabellrader,
 fritekst og referanser — hver med stedet den står (side › panel › kort).
@@ -773,7 +772,7 @@ skilletegn, greske bokstaver (Δ9/delta-9) og norsk og engelsk stavemåte
 (ph/f, th/t, ch/k, qu/kv, x/ks, c/k og en stum e til slutt): «quetiapine»
 finner Kvetiapin og «THC COOH» finner THC. Et eksakt navn, en eksakt kode og
 et eksakt alias er det beste treffet som finnes. Ellers avgjør feltet, i
-planens rekkefølge (`docs/ux-reimagination.md`, 6.2): stoffnavn og kode, så
+denne rekkefølgen: stoffnavn og kode, så
 alias og komponent, preparatnavn, overskrifter, verdier og tabeller, fritekst
 og til sist referanser. Innen samme felt kommer en tekst som begynner med
 søket foran en der søket begynner et ord, og den foran en der det står inne i
@@ -964,8 +963,8 @@ arkivert eller i papirkurven) eller er slettet for godt, og lager en
 underkategori som mangler. Sidene får ikke monografiinnhold og er «Ikke
 kuratert» til en kuratering er publisert. En side uten faginnhold sier det
 også når den viser data OUSFAR henter selv: «… og er ikke faglig kuratert»
-(`harFaginnhold` i `src/faginnhold/stoffside.ts`; koblingene til FEST og
-ClinPGx er ikke faginnhold). Slik ble de 16 fagsidene Nanomol Verktøy manglet
+(`harFaginnhold` i `src/faginnhold/stoffside.ts`; koblingen til FEST, og de
+gamle ClinPGx-koblingene, er ikke faginnhold). Slik ble de 16 fagsidene Nanomol Verktøy manglet
 laget (`*_verktoy_fagsider.sql`, P2 i `docs/verktøy-utviklingsplan.md`), med
 navnene, nøklene og FEST-ID-ene fra kartleggingen (`src/verktoy/fagsider.ts`).
 Kokain, MDMA og etanol fikk sine på samme måte (`*_kokain_mdma_etanol_fagsider.sql`),
@@ -993,7 +992,7 @@ dokumentet (halveringstider i oversikten og under hvert stoff, en toksisk
 grense som var rettet i teksten) er avgjort i datasettet og listet i
 beskrivelsen av PR-en. `npx vite-node scripts/importer-antihypertensiver.ts --
 <brukernavn> <mappe>` lager migrasjonene (`src/faginnhold/antihypertensiver.ts`),
-og sidene kobles til FEST og ClinPGx med hver sin import.
+og sidene kobles til FEST med en egen import.
 
 **Rettinger.** En feil i det som ble importert, rettes med en rettingsfil i
 `supabase/import/rettinger/`: kilden, og per retting koden, raden slik den

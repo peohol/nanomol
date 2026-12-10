@@ -1,0 +1,18 @@
+{
+  "id": "20261209-200644-296cb6",
+  "semver": "minor",
+  "opprettet": "2026-12-09T20:06:44Z",
+  "sammendrag": "En periode kan gjentas, for eksempel ferie mandag–fredag annenhver uke",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Når du legger inn en periode, kan du velge «Gjenta perioden» hver uke til hver 12. uke, til og med en dato. Perioden må ligge innenfor én uke.",
+    "Hver periode vises som sin egen stripe i kalenderen.",
+    "På en dag i en periode som gjentas kan du endre den og de som kommer etter, fjerne bare denne perioden, eller avslutte gjentakelsen."
+  ]
+}

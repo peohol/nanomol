@@ -8,8 +8,6 @@ import type { IsoDate } from '@delt/personal/types'
 import type { Aktivitetsvalg } from '../Aktivitetsvindu'
 
 export interface Aktivitetsflate {
-  /** I dag i fagmiljøets tidssone: en ny aktivitet kan legges inn fra da. */
-  iDag: IsoDate
   /** Forekomstene som pågår på datoen, i fast rekkefølge. */
   paDag: (dag: IsoDate) => readonly Aktivitetsforekomst[]
   apne: (v: Aktivitetsvalg) => void
@@ -17,6 +15,11 @@ export interface Aktivitetsflate {
   visDag: (dag: IsoDate) => void
   /** Tidsrommet kalenderen viser; hentes når det endres. */
   vis: (fra: IsoDate, til: IsoDate) => void
+  /**
+   * Flytter forekomsten til en ny startdato (dra og slipp i kalenderen, #828):
+   * bare den i en serie, og kan angres. Avvises med databasens melding.
+   */
+  flytt: (f: Aktivitetsforekomst, start: IsoDate) => Promise<void>
 }
 
 export const Aktivitetskontekst = createContext<Aktivitetsflate | null>(null)

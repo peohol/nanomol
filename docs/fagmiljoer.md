@@ -619,7 +619,7 @@ hendelser; i en arkivert gruppe står diskusjonene ikke med.
 **I appen.** Gruppeoversikten (`#/grupper`) har invitasjonene øverst, så søk
 og en kompakt liste over gruppene den innloggede leser, og de arkiverte for
 seg; «Opprett gruppe» åpner en modal. Gruppesiden (`#/grupper/<ID>`;
-`src/components/grupper/`, D0 skisse 08–13) har ingen faner: overskriften,
+`src/components/grupper/`) har ingen faner: overskriften,
 beskrivelsen, medlemslinjen («8 medlemmer · Vis medlemmer»), «Siste aktivitet»
 (hver rad fører til selve idéen, kommentaren, oppgaven, tråden eller chatten) og fire korte
 paneler for idéene, oppgavene, diskusjonene (diskusjonsmenyen) og chatten
@@ -1220,7 +1220,8 @@ skrives nøyaktig (`supabase/migrations/20261119190000_personsok.sql`).
   treffene har, med det samme avslaget som før for en som ikke finnes.
 - **Belastningen**: appen spør først når skrivingen har stoppet i et kvart
   sekund (250 ms) og søket har minst to tegn, og husker svarene til et treff
-  er valgt. Tabellene er små, så søket trenger ingen egen indeks.
+  er valgt. Søket har ingen egen indeks; det holdes raskt av rekkefølgen
+  under, også med tusenvis av personer.
 - **Rekkefølgen i databasen** (`20261120090000_personsok_ytelse.sql`,
   Issue #502): de billige utvalgene (ikke alt med eller invitert, ikke alt
   medlem, bryteren på) gjøres for alle synlige, så sammenlignes og rangeres

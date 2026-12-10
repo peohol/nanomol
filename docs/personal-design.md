@@ -8,19 +8,16 @@ prototypens v0.11 og de tre designforslagene. Øvrige regler, personvern,
 rollegrenser, fasiter og akseptkrav står. Akseptmatrisen er
 [personal-akseptmatrise.md](personal-akseptmatrise.md).
 
-**Utvidelse bestilt 4.12.2026:** Se [personal-aktiviteter.md](personal-aktiviteter.md) §2–4 for nye gjentakelsesdialoger, aktivitetsflater og lokal utvidelse av årsvisningens bredde. Denne utvidelsen skal bevare de eksisterende arbeidsflytene og øvrige designvedtakene. §10 presiserer aktivitetseditoren, gjentakelsesdialogen, aktivitetsflatene i de fire visningene og profilbildene etter utprøvingen i Sandkasse.
+Gjentakelsesdialogene, aktivitetsflatene, aktivitetseditoren og den bredere
+årsvisningen står i [personal-aktiviteter.md](personal-aktiviteter.md) §2–4
+og §10; de bevarer arbeidsflytene og designvedtakene her.
 
-## 1. Retning og leveranser
+## 1. Retning
 
-Én samlet, klikkbar prototype: forsiden fra B, resten fra A, med endringene
-nedenfor. Ikke bygg tre nye alternativer. Revider den åpne prototype-PR-en
-#18 fremfor å starte konkurrerende arbeid. Bevar eksisterende fungerende
-domene og prototypens kontroller, men tilpass dem til de nye vedtakene.
-Forhåndsvisningen er beskyttet og bruker utelukkende syntetiske data.
-P1 er ferdig når den samlede prototypen er prøvd og akseptert; valg av
-retning er allerede avgjort. P2a kan fortsette parallelt med P1, koordinert
-mot de nye domenereglene; P3–P5 følger avhengighetene i personal.md §8.11.
-Ingen aktivering med reelle data før §3.4 og P7.
+Én samlet retning (B1): forsiden fra B, resten fra A, med endringene
+nedenfor. Den samlede klikkbare prototypen i vaktplan#18 ble prøvd og
+akseptert i P1, og spesifikasjonen gjelder nå for appen. Nye designvedtak
+føres inn her.
 
 ## 2. Felles regler og utseende
 
@@ -45,7 +42,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   tekstetiketter eller visningsfilter. Forskning/undervisning kan ha annen
   gruppetilhørighet andre steder. Ingen status = planlagt til stede på
   arbeidsdager, ikke faktisk oppmøte.
-- Ingen animasjon av statusikoner ved hovering. Bruk felles OUSFAR-ikoner,
+- Ingen animasjon av statusikoner ved hovering. Bruk appens felles ikoner,
   fargetokens, knapper og rullefelt (jf. #608, ikke egen konkurrerende
   fellesløsning). Dato-navigasjon bruker samme stil for begge piler overalt.
 - Vis ikke toast for ordinære vellykkede statusendringer; kalenderens
@@ -58,12 +55,18 @@ Ingen aktivering med reelle data før §3.4 og P7.
 - Statusboblen dekker aldri cellen den hører til. Den velger side (over
   eller under) én gang når den åpnes, og pilen bytter ikke side og peker
   fortsatt på cellen når innholdet vokser; får ikke alt plass, ruller
-  innholdet. «Merknad» åpner merknadsfeltet og «Hele dagen» øverst, rett
-  under verktøylinjen og over statusgruppene, synlig i visningsområdet,
-  og merknadsfeltet får fokus (Peder 27.11.2026). Når innholdet ruller,
+  innholdet. Klokkeslettet («Hele dagen», ellers Fra og Til) står alltid
+  når statusen finnes, rett under verktøylinjen og over statusgruppene, så
+  det ikke overses (Peder 9.12.2026, #839). «Merknad» åpner bare
+  merknadsfeltet, over klokkeslettet og synlig i visningsområdet, og
+  merknadsfeltet får fokus (Peder 27.11.2026). Når innholdet ruller,
   står toppen med navn, profilbilde og dato fast øverst i boblen. Pilen
   tegnes bare som sin ytre halvdel, så innhold som ruller under den ikke
-  danner en rute (Peder 27.11.2026).
+  danner en rute (Peder 27.11.2026). I uke og år står en liten pilknapp
+  (fylt aksentsirkel med hvit pil) rett til høyre for datoen i hodet og
+  åpner dagen i dagsvisningen, med snakkeboblen «Gå til dagsvisning på
+  denne dagen» ved hover; det finnes ingen «Åpne dagen» nederst (Peder
+  9.12.2026, #839).
 - Korte forklaringer på knapper og ikoner (f.eks. «Legg til status») vises
   som en liten snakkeboble over elementet, med en gang ved hover eller
   tastaturfokus, aldri som nettleserens forsinkede title-tekst. Ingen
@@ -77,6 +80,17 @@ Ingen aktivering med reelle data før §3.4 og P7.
   visningens periode, på forsiden blant alle i planen. Skjermlesere får alltid
   hele navnet; i uke og år står det også i forklaringen ved navnet når det
   synlige er kortere (i året alltid).
+- **Sammenhengende statuser** (Peder 9.12.2026, #843,
+  [personal-aktiviteter.md](personal-aktiviteter.md) §14): fravær over
+  flere dager er én periode, og visningene viser hvor lenge en status varer,
+  regnet ett sted (`forlop.ts`). Dagen sier «Borte t.o.m. 14. des.» og
+  «Borte inntil videre», forsiden relativt («t.o.m. i morgen», «t.o.m.
+  tirsdag neste uke»). I uke og år er dager etter hverandre i samme periode
+  eller gjentakelse én jevn pille over cellene, uten skillelinjer imellom
+  (#849), med ikon, navn og pil, og «T.o.m. …» rett til høyre for
+  pilspissen der slutten ikke synes og det er plass; aldri oppå navnet eller
+  pilen. Pilen fyller bare den synlige delen. Hver dag kan fortsatt åpnes
+  for seg. «Ønske om fri» er stiplet overalt.
 - Alle flater fungerer på PC og mobil, i lyst og mørkt tema, med tastatur
   og berøring; ingen dekorative statusanimasjoner; presisjonsmarkøren ved flytting beholdes.
 
@@ -86,7 +100,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   på hver side, f.eks. «← Lørdag 28. november →». Begge piler bruker
   stilen til B sin forrige-knapp; ingen separat overskrift «Dagen i dag».
   «Gå til kalenderen» er en ordinær knapp med samme stil som «Åpne fortolkning»
-  i OUSFAR, og er adskilt fra datopilene.
+  i appen, og er adskilt fra datopilene.
 - Vakt 1, Vakt 2 og Referent i kompakte, tydelige kort øverst. Hvilke
   oppgaver som fremheves er konfigurerbart; Referent er fortsatt manuell.
   Tomme plasser følger kalenderens regel (§4, P7c): «Udekket» bare for
@@ -95,7 +109,7 @@ Ingen aktivering med reelle data før §3.4 og P7.
   Ingen kladd eller foreslått vakt, heller ikke for VPA/admin. Medarbeidere
   vises én gang; ikke gjenta de fremhevede.
 - Alle navn i medarbeiderkort har profilbilde (initialer som reserve).
-  Bruk kun eksisterende tillatt OUSFAR-profilbilde for aktive medlemmer
+  Bruk kun eksisterende tillatt profilbilde fra appen for aktive medlemmer
   innenfor samme fagmiljø, ikke kopier eller lagre en ekstra bildedatabase.
   I demo/testmiljø brukes bare oppdiktede avatarer/initialer. Se §3.4 før
   reell bruk.
@@ -264,6 +278,8 @@ Ingen aktivering med reelle data før §3.4 og P7.
   hjørnene. Datopillen beholder fargene sine ved pekeren og fokus (bare
   understreking), så teksten er lesbar i begge temaer (Peder 4.12.2026, #701
   §10.4, A-AKT-UX-07). Den samme konturen gjelder datokolonnen i året.
+- De som er fraværende alle arbeidsdagene i uka, står nederst under «Borte
+  hele uken»; bare «Ønske om fri» flytter ingen (#843).
 
 ### Måned
 
@@ -275,11 +291,16 @@ Ingen aktivering med reelle data før §3.4 og P7.
   kollega for seg selv (plussen står bare på dager kollegaen kan endre),
   vaktplanansvarlig først med valget av medarbeider og så statusene
   (Peder 1.12.2026, #672). Datotallet åpner dagen; boblene i måneden har
-  derfor ingen «Åpne dagen».
+  derfor ingen pilknapp til dagen.
 - Dagene i hjørnene nederst følger rammens runding, så kanten rundt i dag
   går rundt hjørnet (Peder 30.11.2026, #646). På smal skjerm, der dagene
   står som en liste, gjelder det den første og den siste dagen i listen
   (Peder 1.12.2026, #668).
+- Vakt 1, Vakt 2 og Referent står som kort med navn. De andre statusene
+  samles under «Jobber» og «Fraværende» som statusikoner med antall; pekeren
+  eller et trykk viser navnene, og et navn åpner den vanlige boblen. Med én
+  person er ikonet personens kort: det åpner boblen, kan dras og slettes som
+  et kort (Peder 9.12.2026, #843). Kortene under gjelder de fremhevede.
 - Hver status/person er ett kompakt kort som akkurat omslutter ikon og
   navn. Kortet har profilbildet (initialene uten bilde) mellom statusikonet
   og navnet, så statusikonene står på linje med de udekkede plassene, uten at
@@ -358,6 +379,11 @@ Ingen aktivering med reelle data før §3.4 og P7.
   hvilken dag cellen gjelder. Bare fram til cellen, ikke hele raden eller
   kolonnen, og ikke cellen selv. Tonen ligger over i dag, uka, helgen,
   skraveringen og utvalget, så de fortsatt synes.
+- Pillene (#843, #849) tilpasser seg bredden: en kort pille viser bare farge
+  og ikon, en lengre også navnet og pilen, og slutten rett til høyre for
+  pilspissen når pillen går forbi den synlige kanten og det er plass.
+  Innholdet står i den synlige delen av pillen (også når den begynner under
+  navnekolonnen). Prikken for merknad, klokkeslett og lås står som før.
 - Fast navnekolonne har jevn liten padding og er bare så bred som
   nødvendig, med et lite profilbilde (initialene uten bilde) ved navnet
   (Peder 4.12.2026, #701 §10.4). Korte navn etter §2. Fullt
@@ -512,5 +538,5 @@ som kolliderer med kladd, samtidig endring, 24-timersgrense og trygg
 tilbaketrekking. Kontroller negativt at den vanlige leseflaten aldri viser
 kladd, administrativt fritak eller andre fagmiljøers data. Test også
 visning med og uten profilbilde, merknad, forskjellige stillinger, bred og
-smal skjerm, lyst og mørkt tema. P1 kan simulere serversvar; faktisk
-serverkontroll og samtidighet kreves i OUSFAR før produktaksept.
+smal skjerm, lyst og mørkt tema. Serverkontrollen og samtidigheten prøves mot
+databasen, ikke med simulerte svar.

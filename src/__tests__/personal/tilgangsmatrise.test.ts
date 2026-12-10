@@ -108,6 +108,11 @@ interface Inngang {
   svar?: (svar: never, k: Kontekst) => boolean
   /** Bare i et testmiljø; utenfor avvises den for alle med P0002 («Finnes ikke»). */
   bareTestmiljo?: true
+  /**
+   * Funksjonen gjelder den innloggede som medarbeider: i testmiljøet er det den «Vis som» viser, så den laveste rollen
+   * viser seg der som `annen` mens kallet prøves.
+   */
+  somMedarbeider?: true
 }
 
 /** Én forekomst, langt frem: rører ingen av dagene de andre prøvene bruker. */
@@ -128,6 +133,12 @@ const INNGANGER: Record<string, Inngang> = {
     minste: 'reader',
     argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)],
     svar: (c: { fra: string; oppforinger: unknown[] }, k) => c.fra === k.dag && Array.isArray(c.oppforinger),
+  },
+  // #843: forløpene (sammenhengende statuser) for sluttdatoene, med den samme lesetilgangen som kalenderen.
+  'personal_forlop(fagmiljo uuid, fra date, til date)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, k.dag, addDays(k.dag, 6)],
+    svar: (f: unknown[]) => Array.isArray(f),
   },
   'personal_historikk(fagmiljo uuid, fra date, til date)': {
     minste: 'planner',
@@ -279,6 +290,13 @@ const INNGANGER: Record<string, Inngang> = {
     minste: 'localAdmin',
     argumenter: (k) => [k.fagmiljo, k.aktivitet.serie, k.aktivitet.revisjon, k.aktivitet.dato, k.aktivitet.nyEier],
     endrer: ['aktivitetsrotter', 'aktivitetsserier', 'aktivitetslogg'],
+  },
+  // #828: å velge bort en aktivitet for seg selv, for alle den gjelder (her alle i fagmiljøet).
+  'personal_velg_bort_aktivitet(fagmiljo uuid, forekomst text, dato date, alle boolean, bort boolean)': {
+    minste: 'reader',
+    argumenter: (k) => [k.fagmiljo, `${k.aktivitet.rot}:${k.aktivitet.dato}`, k.aktivitet.dato, false, true],
+    endrer: ['aktivitetsbortvalg'],
+    somMedarbeider: true,
   },
   // #701 (A2): gjentakende statuser, på utprøving bare i testmiljøet. En kollega lager og endrer bare egne.
   'personal_statusserier(fagmiljo uuid)': {
@@ -720,7 +738,10 @@ describe('funksjonene i kalenderen', () => {
         }
         // Den laveste rollen som skal ha den, kommer gjennom tilgangskontrollen (rullet tilbake).
         const laveste = lavesteMed(m.roller, inngang.minste)
-        const utfall = await prov(m.id[laveste]!, sql, args)
+        const visSom = (medarbeider: string | null) => p.kall(m.id[laveste]!, 'select public.personal_vis_som($1, null, $2)', [m.kontekst.fagmiljo, medarbeider])
+        const somMedarbeider = inngang.somMedarbeider && navn === 'S'
+        if (somMedarbeider) await visSom(m.kontekst.annen)
+        const utfall = await prov(m.id[laveste]!, sql, args).finally(() => (somMedarbeider ? visSom(null) : undefined))
         const hva = `${laveste}: ${signatur} ga ${utfall.kode ?? 'svar'}`
         if (inngang.bareTestmiljo && navn === 'Q') {
           // Utenfor et testmiljø finnes den ikke for noen rolle, heller ikke for den lokale administratoren.

@@ -6,19 +6,27 @@
  * først, med de udekkede plassene der de vises (`visUdekket`). Datotallet
  * åpner dagen og ukenummeret uka; plussknappen på datolinjen åpner
  * statusvelgeren direkte (en kollega for seg selv, vaktplanansvarlige etter
- * valget av medarbeider, P7c), og et kort åpner medarbeiderens boble. Et kort kan dras til en annen dato (hele
+ * valget av medarbeider, P7c), og til høyre for den står plussknappen for en
+ * ny aktivitet (#841). Et kort åpner medarbeiderens boble. Et kort kan dras til en annen dato (hele
  * dagen er slippmål) eller rett på en annens kort (bytte).
+ *
+ * For å holde dagene korte (#843) står bare de fremhevede oppgavene (Vakt 1,
+ * Vakt 2, Referent) med navn. De andre statusene er samlet under «Jobber» og
+ * «Fraværende» som ikon med antall (`Klynge`); navnene står ved pekeren og i
+ * en liten liste ved trykk, og et navn der åpner den vanlige boblen. Grupper
+ * uten noen står ikke.
  */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { isAbsence } from '@delt/personal/catalog'
 import { isoWeek, isWeekend, startOfWeek } from '@delt/personal/dates'
 import { rulesForDate } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person, StatusDefinition } from '@delt/personal/types'
 import type { Cellehandlinger } from '../cellehandlinger'
-import { Avatar, KIkon, StatusIkon } from '../deler'
+import { Avatar, Boble, KIkon, StatusIkon } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { useKladd } from '../Kladdlag'
 import { dagsplan, dato, detaljtekst, helligdag, kortnavn, manedsrutenett, sorter, statusdef, tomPlass, tomPlassKort, toneKlasse, udekketTekst, type Manedsdag } from '../visning'
-import { AktiviteterIManed } from '../../aktiviteter/Kalenderaktiviteter'
+import { AktiviteterIManed, NyAktivitet } from '../../aktiviteter/Kalenderaktiviteter'
 import { datoEtikett, dobbeltklikk, fjernesTekst, piltaster, statustekst, useKanEndre, useKladdcelle } from './celler'
 
 export function Manedsvisning({ dag, ctx }: { dag: IsoDate; ctx: Cellehandlinger }) {
@@ -134,16 +142,24 @@ function Dagen({
           <span className="maned__tall">{Number(d.slice(8))}</span>
           {d.slice(8) === '01' || (rad === 0 && kol === 0) ? <small>{dato.mndKort(d)}</small> : null}
         </button>
-        {pluss ? (
-          <button
-            type="button"
-            className="maned__pluss"
-            aria-label={`Legg til status, ${dato.langAar(d)}`}
-            data-hint="Legg til status"
-            onClick={(ev) => ctx.aapne(pluss.personId, d, ev.currentTarget)}
-          >
-            <KIkon navn="plus" />
-          </button>
+        {x.vises ? (
+          <div className="maned__plusser">
+            {pluss ? (
+              <button
+                type="button"
+                className="maned__pluss"
+                aria-label={`Legg til status, ${dato.langAar(d)}`}
+                data-hint="Legg til status"
+                onClick={(ev) => ctx.aapne(pluss.personId, d, ev.currentTarget)}
+              >
+                <KIkon navn="plus" />
+              </button>
+            ) : (
+              // Plassen til statusens «+», så aktivitetens står på samme sted alle dagene.
+              <span className="maned__pluss maned__pluss--tom" aria-hidden="true" />
+            )}
+            <NyAktivitet dag={d} className="maned__pluss maned__pluss--aktivitet" />
+          </div>
         ) : null}
         {ukestart ? (
           <button
@@ -193,16 +209,14 @@ function Dagen({
               </li>
             ),
           )}
-          {andre.map((r) => (
-            <li key={r.entry!.id}>
-              <Manedskort
-                entry={r.entry!}
-                def={r.status!}
-                person={r.person}
-                navn={navn.get(r.person.id) ?? r.person.name}
-                endres={kanEndre(r.entry!)}
-                ctx={ctx}
-              />
+          {klynger(andre).map((g) => (
+            <li key={g.navn} className="maned__gruppe">
+              <span className="maned__gruppenavn">{g.navn}</span>
+              <span className="maned__klynger">
+                {g.statuser.map((x) => (
+                  <Klynge key={x.def.id} def={x.def} rader={x.rader} dag={d} navn={navn} ctx={ctx} kanEndre={kanEndre} />
+                ))}
+              </span>
             </li>
           ))}
           {fjernet.map((c) => {
@@ -270,7 +284,107 @@ function Manedskort({
       </span>
       {detaljtekst(entry) ? <KIkon navn="merknad" className="statusmerke__merknad" /> : null}
       {entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+      {entry.activity ? <KIkon navn="aktiviteter" className="statusmerke__merknad" /> : null}
       {kl.konflikt ? <KIkon navn="advarsel" className="statusmerke__konflikt" /> : null}
     </button>
+  )
+}
+
+type Rad = { person: Person; entry: CalendarEntry }
+
+/** «Jobber» og «Fraværende» med statusene i rekkefølgen de står, og hvem som har hver; tomme grupper står ikke. */
+function klynger(rader: readonly { person: Person; entry?: CalendarEntry; status?: StatusDefinition }[]) {
+  const grupper = [
+    { navn: 'Jobber', statuser: new Map<string, { def: StatusDefinition; rader: Rad[] }>() },
+    { navn: 'Fraværende', statuser: new Map<string, { def: StatusDefinition; rader: Rad[] }>() },
+  ]
+  for (const r of rader) {
+    if (!r.entry || !r.status) continue
+    const g = grupper[isAbsence(r.status) ? 1 : 0]!.statuser
+    const x = g.get(r.status.id) ?? { def: r.status, rader: [] }
+    x.rader.push({ person: r.person, entry: r.entry })
+    g.set(r.status.id, x)
+  }
+  return grupper.filter((g) => g.statuser.size).map((g) => ({ navn: g.navn, statuser: [...g.statuser.values()] }))
+}
+
+/**
+ * Én status i «Jobber» eller «Fraværende»: ikonet og antallet, med navnene
+ * ved pekeren. Et trykk åpner boblen rett for én, ellers listen over navnene,
+ * der et navn åpner den vanlige boblen for medarbeideren den dagen.
+ */
+function Klynge({
+  def,
+  rader,
+  dag,
+  navn,
+  ctx,
+  kanEndre,
+}: {
+  def: StatusDefinition
+  rader: Rad[]
+  dag: IsoDate
+  navn: Map<string, string>
+  ctx: Cellehandlinger
+  kanEndre: (e: CalendarEntry) => boolean
+}) {
+  const [anker, settAnker] = useState<HTMLElement | null>(null)
+  const kladd = useKladdcelle()
+  const hvem = rader.map((r) => navn.get(r.person.id) ?? r.person.name).join(', ')
+  const forklaring = `${def.name}: ${hvem}`
+  const fremhevet = rader.some((r) => ctx.fremhevet(r.entry))
+  // Med én medarbeider er ikonet medarbeiderens kort: det kan dras, er mål for et bytte og slettes med dobbeltklikk.
+  const en = rader.length === 1 ? rader[0]! : undefined
+  const endres = !!en && kanEndre(en.entry)
+  return (
+    <>
+      <button
+        type="button"
+        className={['mklynge', toneKlasse(def), fremhevet ? '' : 'statusmerke--dempet'].filter(Boolean).join(' ')}
+        data-kladd={rader.some((r) => kladd(r.entry).kladd) ? '' : undefined}
+        data-flytt={en && endres ? en.entry.id : undefined}
+        data-mal-dato={en ? dag : undefined}
+        data-mal-person={en?.person.id}
+        onDoubleClick={en && endres ? dobbeltklikk(ctx, en.entry) : undefined}
+        aria-label={en ? `${en.person.name}: ${statustekst(def, en.entry, kladd(en.entry))}` : `${forklaring}, ${dato.langAar(dag)}`}
+        aria-haspopup={rader.length > 1 ? 'dialog' : undefined}
+        aria-expanded={rader.length > 1 ? !!anker : undefined}
+        data-hint={forklaring}
+        onClick={(ev) => (rader.length === 1 ? ctx.aapne(rader[0]!.person.id, dag, ev.currentTarget) : settAnker(ev.currentTarget))}
+      >
+        <StatusIkon def={def} />
+        <span className="mklynge__antall" aria-hidden="true">
+          {rader.length}
+        </span>
+      </button>
+      {anker ? (
+        <Boble anker={anker} etikett={`${def.name}, ${dato.lang(dag)}`} onLukk={() => settAnker(null)} klasse="mklynge__boble">
+          <p className="mklynge__tittel">
+            <StatusIkon def={def} />
+            {def.name}, {dato.dagMnd(dag)}
+          </p>
+          <ul className="mklynge__navn">
+            {rader.map((r) => (
+              <li key={r.entry.id}>
+                <button
+                  type="button"
+                  className="personvelger__rad"
+                  onClick={() => {
+                    const el = anker
+                    settAnker(null)
+                    ctx.aapne(r.person.id, dag, el)
+                  }}
+                >
+                  <Avatar navn={r.person.name} id={r.person.id} liten />
+                  <span className="personvelger__navn">{r.person.name}</span>
+                  {detaljtekst(r.entry) ? <span className="dempet">{detaljtekst(r.entry)}</span> : null}
+                  {r.entry.locked ? <KIkon navn="lock" className="statusmerke__merknad" /> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Boble>
+      ) : null}
+    </>
   )
 }

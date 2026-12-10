@@ -1,5 +1,5 @@
 /**
- * Navnebyttet til Nanomol, N1 (docs/nanomol-navnebytte.md §6, #720).
+ * Navnet Nanomol og de to adressene (docs/nanomol-navnebytte.md, #720).
  *
  * - De statiske filene som ikke kan lese `_delt/identitet.ts`, har de samme
  *   verdiene som den.
@@ -35,7 +35,7 @@ import { nyDatabase } from './hjelp/testdatabase'
 const ROT = resolve(__dirname, '../..')
 const les = (sti: string) => readFileSync(resolve(ROT, sti), 'utf8')
 const GAMMELT = 'OUSFAR'
-/** Det gamle navnet som ord, ikke i navn på hemmeligheter og miljøvariabler (`OUSFAR_TESTPASSORD` o.l., §3.3). */
+/** Det gamle navnet som ord, ikke i navn på hemmeligheter og miljøvariabler (`OUSFAR_TESTPASSORD` o.l., `docs/nanomol-navnebytte.md` «Stabile identifikatorer»). */
 const GAMMELT_ORD = new RegExp(`\\b${GAMMELT}(?!_)`)
 
 describe('identiteten', () => {

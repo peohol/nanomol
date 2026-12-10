@@ -1,6 +1,6 @@
 /**
- * Kontrollen av én av de to publiserte adressene (N3 i
- * docs/nanomol-navnebytte.md, §9): begge er fulle innganger til den samme
+ * Kontrollen av én av de to publiserte adressene
+ * (docs/nanomol-navnebytte.md, «Begge adressene»): begge er fulle innganger til den samme
  * appen, uten videresending. Kjøres én gang per adresse, som en kort,
  * begrenset kontroll etter docs/qa-testmiljo.md:
  *

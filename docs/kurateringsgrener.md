@@ -1,7 +1,11 @@
 # Kurateringsgrener
 
 Leses av den som arbeider i, kontrollerer eller bygger videre på
-kurateringsgrenene. Valgene bak dem står i [Valgene](#valgene).
+kurateringsgrenene. Prinsippene og arkitekturvalgene står under; visjonen,
+fasene A–F og loggen fra utviklingen står i Git-historikken
+([visjonen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/kurateringsgrener-visjon.md),
+[fremdriften](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/kurateringsgrener-fremdrift.md)). Hvordan Nanomol Fag
+bruker grenene, står i [kuratering-prosjekt.md](kuratering-prosjekt.md).
 
 En kurateringsgren er en isolert arbeidsversjon av én fagside. Den bygger på
 en hel sideversjon (`public.sideversjoner`, se `docs/faginnhold.md`), og
@@ -9,12 +13,75 @@ ingenting i den er synlig på den publiserte siden eller i noens utkast før hel
 grenen publiseres samlet, etter en uavhengig faglig godkjenning av nøyaktig den
 revisjonen og en bestått prøvepublisering. Høyst én gren er aktiv per side.
 
+## Prinsippene
+
+1. **Publisert er beskyttet.** Arbeid, delvise lagringer, avbrudd og
+   forkastede forslag endrer aldri det en vanlig leser ser.
+2. **Én aktiv gren per stoff**, sikret i databasen, ikke bare i appen.
+3. **Ingen mennesker redigerer en aktiv gren.** Kontrollører kommenterer og
+   avgjør status; agentens skriverett er egen, avgrenset og kontrollerbar.
+4. **Én eksakt revisjon godkjennes.** En ny faglig endring etter
+   godkjenningen opphever den.
+5. **Publiseringen er atomisk:** hele den godkjente versjonen blir ny
+   hovedversjon, med referanser og revisjonsføring, eller ingenting.
+6. **Ingen stille overskriving.** Er hovedversjonen eller et delt objekt
+   endret etter forgreningen, kreves avstemming og ny kontroll.
+7. **Historikken bare vokser:** sideversjoner, arbeidsrevisjoner,
+   kommentarer, svar, beslutninger og gjenopprettinger bevares.
+8. **De faglige standardene står** (kildeprioritering, dekningsmatriser,
+   blindfasen i de novo-kurateringer, påstandsnære referanser, norske
+   referanseområder, kontroll av kvantitative data); de svekkes ikke for å øke
+   gjennomstrømningen.
+9. **Sikkerhet gjelder også KI.** Agentidentitet og rettigheter kontrolleres
+   på serveren, og ingenting bak innloggingen, ingen hemmeligheter og ingen
+   pasientopplysninger havner i GitHub eller logger.
+10. **Automatiske kilder er fasit i sine egne systemer.** FEST, PubChem,
+    Farmakologiportalen og CYPinfo dupliseres ikke som redaksjonell tekst.
+
+## Arkitekturvalgene
+
+Endres et valg, endres det her først.
+
+1. **Grenene er en egen lagring ved siden av objektmodellen, ikke en tredje
+   tilstand.** Objektmodellen forutsetter nøyaktig `utkast` og `publisert`. En
+   gren lagrer øyeblikksbilder av objektene den endrer, i samme form som
+   revisjonene, i skjemaet `kuratering`. Ved publisering skrives de inn
+   gjennom den vanlige veien (`intern.skriv` og revisjonene), så de samme
+   kontrollene gjelder.
+2. **Grenen bygger på en hel sideversjon.** Forhåndsvisningen er
+   grunnversjonen med grenens endringer, og nøyaktig det publiseres. Er siden
+   publisert på nytt etter forgreningen (også en delt referanse fra en annen
+   side), stopper publiseringen med en konflikt; grenen oppdateres til den
+   nye grunnversjonen, og godkjenningen faller bort.
+3. **Sideversjoner er manifest, ikke kopier**: de eksakte revisjonene av
+   siden, kortene, referansene og de gjeldende bivirkningsimportene. En utsatt
+   trigger lager manifestet ved slutten av hver transaksjon som publiserer noe
+   en side viser, bare når det er endret. Fra før systemet finnes én
+   basisversjon per side (`opphav = 'basis'`); ingen eldre er fabrikert
+   (`docs/faginnhold.md`, «Sideversjoner»).
+4. **Grenen endrer bare sin egen side.** Den kan bruke en publisert referanse
+   uendret, men aldri endre en eksisterende, siden den deles med andre sider.
+   Strukturerte bivirkningsimporter ligger i grenen som importfiler og legges
+   inn ved publiseringen.
+5. **Publiseringen er én transaksjon** (`kuratering.publiser`), og
+   prøvepubliseringen er den samme publiseringen i en del-transaksjon som
+   rulles tilbake (se «Prøvepubliseringen» og «Publiseringen»).
+6. **Agentene har egne identiteter og roller**, og tilgangen går gjennom
+   serveren (`src/server/tilgang.ts`), som kaller `kuratering` med den
+   hemmelige nøkkelen. Kurateringskøen leser grenstatus med GitHubs
+   OIDC-token, uten hemmeligheter.
+7. **Sanntid er målrettet spørring** (`useJevnligSjekk`, oftere når «Følg
+   agenten» er på), uten fagtekst i statusen og uten Supabase Realtime.
+8. **Fagkontrollen bor i appen.** Kommentarer, svar, kontrollrunder,
+   godkjenninger, evidensjournal og dekningsmatrise lagres i databasen, bak
+   innloggingen. GitHub har bare kode, tester og ikke-sensitive statuser.
+
 ## Hvem som gjør hva
 
 | Hvem | Kan |
 | --- | --- |
 | Kuratoren (agent med rollen `kurator`, i dag Claude) | åpne en gren, skrive i sin egen gren, lagre arbeidsdokumenter, melde aktivitet, sende til kontroll, oppdatere til ny grunnversjon, publisere etter godkjenning, forkaste sin egen gren |
-| Kontrolløren (agent med rollen `kontrollor`, i dag Claude) | lese alle grener, vurdere en revisjon: `godkjent` eller `endringer` |
+| Kontrolløren (agent med rollen `kontrollor`, i dag Claude-kontrolløren i Nanomol Fag) | lese alle grener, vurdere en revisjon: `godkjent` eller `endringer` |
 | Administratorene | lese, vurdere, publisere, stanse, gjenoppta og forkaste; gi agentene nøkler |
 | Andre brukere | ingenting i grenene; de ser bare statusen til kurateringene per fagside (se [Status per fagside](#status-per-fagside)) |
 
@@ -432,28 +499,3 @@ migrasjon føres inn der med en egen migrasjon, og
 
 Revisjonene, vurderingene, hendelsene og dokumentene kan ikke endres eller
 slettes, bare slettes sammen med siden når den slettes for godt.
-
-## Valgene
-
-Tatt da grenene ble bygd i oktober 2026. Endres et av dem, endres det her
-først.
-
-- **En egen lagring, ikke en tredje tilstand.** Objektmodellen (tabellene, de
-  unike indeksene, publiseringskontrollen og radsikkerheten) forutsetter
-  nøyaktig to tilstander, `utkast` og `publisert`. En gren lagrer derfor
-  øyeblikksbilder av objektene den endrer, i samme form som revisjonene, i
-  skjemaet `kuratering`, og publiseringen skriver dem inn gjennom den vanlige
-  skriveveien, så de samme kontrollene gjelder.
-- **Sideversjonene er manifester, ikke kopier**: de eksakte revisjonene av
-  siden, kortene, referansene og bivirkningsimportene
-  (`docs/faginnhold.md`, «Sideversjoner»). En gren bygger på én slik versjon.
-- **Sanntid er målrettet spørring.** Appen spør etter en liten status uten
-  fagtekst ([I appen](#i-appen)); grenene bruker ikke Supabase Realtime.
-- **Fagkontrollen bor i appen.** Kommentarene, kontrollrundene,
-  godkjenningene og dokumentene ligger i databasen bak innloggingen. GitHub
-  har bare kode, tester og statuser uten fagtekst.
-
-Planen grenene ble bygd etter, med fasene og loggen fra piloten, står i
-[kurateringsgrener-visjon.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/kurateringsgrener-visjon.md) og
-[kurateringsgrener-fremdrift.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/kurateringsgrener-fremdrift.md) slik de
-sist sto i repoet; eldre migrasjoner viser dit.

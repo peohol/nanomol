@@ -47,7 +47,7 @@ modus `kode` finnes ingen passordvei, og kontrollen stopper
 `src/__tests__/qa/adressekontroll.ts` er den korte kontrollen av én publisert
 adresse (innlogging, direktelenke, manifest og tjenestearbeider, og et
 API-kall), kjørt én gang per adresse med `QA_PRODUKSJON=ja` og `APP_URL`
-satt til adressen (docs/nanomol-navnebytte.md §6, N3). Lokalt hoppes
+satt til adressen (docs/nanomol-navnebytte.md, «Begge adressene»). Lokalt hoppes
 API-kallet over.
 
 Med `QA_PRODUKSJON=ja` godtas bare adressene i `PRODUKSJONSVERTER`
@@ -255,8 +255,9 @@ kjøringen uten at passordet skrives inn.
   fokuset tilbake, at underdialogen lukkes for seg uten å miste det
   ulagrede, den samme dialogen fra statusenes «Gjenta …», større skrift, og
   smal skjerm med berøring i mørkt og lyst tema, og en passert aktivitet
-  med lang beskrivelse som eieren (fra «Administrer», utenfor målgruppen) og
-  leseren (fra kalenderen) bare får lese, med hele teksten. Samme Sandkasse, «Vis som»
+  med lang beskrivelse som eieren (utenfor målgruppen) legger inn på en dato
+  som har passert og endrer fra «Administrer», og som leseren (fra
+  kalenderen) bare får lese, med hele teksten (§13). Samme Sandkasse, «Vis som»
   Alma og opprydding som over; statusen prøven setter, fjernes igjen.
   `QA_SKJERMBILDER=<mappe>` lagrer skjermbildene.
 - `npx vite-node src/__tests__/qa/personalvisningsdetaljer.ts` er
@@ -297,7 +298,7 @@ kjøringen uten at passordet skrives inn.
   de samme kvalifikasjonene og uten vaktandel. Er en ikke oppfylt, begynner
   ikke kjøringen, og den sier hvilken. Smal skjerm går med bare berøring.
 - `npx vite-node src/__tests__/qa/helhetnettleser.ts` er den helhetlige
-  kontrollen fra D7 (`docs/d7-kontroll.md`): forsiden (panelene, «Tilpass
+  kontrollen fra D7 (#473): forsiden (panelene, «Tilpass
   forsiden» på to maskiner, feil i ett panel, fagmiljøbytte uten gamle data,
   bjella), at «Åpne fortolkning» virker før panelene har svart,
   navigasjonen (Escape i fortolkningen og over den, nettleserens tilbake og

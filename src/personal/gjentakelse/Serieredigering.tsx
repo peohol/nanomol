@@ -32,13 +32,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Endringsomfang } from '@delt/personal/aktiviteter'
 import { formatDateNo, formatTime } from '@delt/personal/dates'
 import type { Gjentakelse } from '@delt/personal/gjentakelse'
-import { entryAt, rulesForDate } from '@delt/personal/rules'
+import { setning } from '@delt/personal/forlop'
+import { periodedeler, periodeFraRegel, periodetekst } from '@delt/personal/fravaersperioder'
+import { entryAt, rulesForDate, statusIndex } from '@delt/personal/rules'
 import { forsteForekomst, heleFra, kanGjentas, nySerie, serieendringFra, statusomfang, type Serieendring, type Statusserie } from '@delt/personal/statusserier'
 import type { CalendarEntry, IsoDate } from '@delt/personal/types'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useKalender } from '../kalender/Kalenderdata'
 import { useCelleendring } from '../kalender/redigering'
 import { useSerieoperasjon } from './serieoperasjon'
+import { usePeriodehandlinger } from './periodehandlinger'
 import { Serievalg } from './Serievalg'
 import { hentStatusserier } from './statusserieapi'
 import { Serieredigeringskontekst, useHarGjentakelser, type Serieforesporsel, type Seriehendelser, type Serieredigering } from './serieredigeringskontekst'
@@ -111,6 +114,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
   const ko = useRef<Jobb[]>([])
   const [tur, settTur] = useState(0)
   const op = useSerieoperasjon(`serieredigering/${fagmiljo}`)
+  const periode = usePeriodehandlinger(op, celle)
 
   const gjelder = useCallback((e: CalendarEntry) => har && !!e.series && e.date >= today, [har, today])
 
@@ -270,19 +274,34 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
   const gjenta = useCallback(
     (entry: CalendarEntry, regel: Gjentakelse) => {
       const revisjon = k.revisjon(entry)
-      void op.utfor({
-        label: 'Gjenta status',
-        ferdig: 'Gjentakelsen er lagret.',
-        serie: null,
-        medarbeider: entry.personId,
-        deler: nySerie(entry.date, { status: entry.statusId, ...(entry.time ? { tid: entry.time } : {}), ...(entry.note ? { merknad: entry.note } : {}) }, regel),
-        kilde: { dato: entry.date, ...(revisjon !== undefined ? { revisjon } : {}) },
-      })
+      const innhold = { status: entry.statusId, ...(entry.time ? { tid: entry.time } : {}), ...(entry.note ? { merknad: entry.note } : {}) }
+      const kilde = { dato: entry.date, ...(revisjon !== undefined ? { revisjon } : {}) }
+      // Fravær hver dag (eller alle arbeidsdagene der periodene går over fridagene) blir en periode, med beskjed (#843).
+      const rules = rulesForDate(state, entry.date, today)
+      const periode = periodeFraRegel(rules, entry.date, innhold, regel)
+      if (periode) {
+        const navn = statusIndex(rules).get(entry.statusId)?.name ?? 'Fravær'
+        void op.utfor({
+          label: `${navn}: periode lagt inn`,
+          ferdig: `Statusen gjentas ${regel.frekvens === 'dag' ? 'hver dag' : 'alle arbeidsdager'} og er gjort om automatisk til en periode: ${setning(periodetekst(periode, navn, today))}`,
+          serie: null,
+          medarbeider: entry.personId,
+          deler: periodedeler(periode),
+          kilde,
+        })
+        return
+      }
+      void op.utfor({ label: 'Gjenta status', ferdig: 'Gjentakelsen er lagret.', serie: null, medarbeider: entry.personId, deler: nySerie(entry.date, innhold, regel), kilde })
     },
-    [k, op],
+    [k, op, state, today],
   )
 
-  const verdi = useMemo<Serieredigering>(() => ({ gjelder, spor, gjenta, venter, opptatt: op.opptatt || henter }), [gjelder, spor, gjenta, venter, op.opptatt, henter])
+  // Periodehandlingene lages på nytt ved hver tegning; konteksten følger dem bare når funksjonen finnes.
+  const { vindu: periodevindu, ...periodehandlinger } = periode
+  const verdi = useMemo<Serieredigering>(
+    () => ({ gjelder, spor, gjenta, venter, periode: har ? periodehandlinger : null, opptatt: op.opptatt || henter }),
+    [gjelder, spor, gjenta, venter, har, periode, op.opptatt, henter], // eslint-disable-line react-hooks/exhaustive-deps
+  )
 
   return (
     <Serieredigeringskontekst.Provider value={verdi}>
@@ -301,6 +320,7 @@ export function SerieredigeringProvider({ children }: { children: ReactNode }) {
           onVelg={(o) => velg(ventende, o)}
         />
       ) : null}
+      {periodevindu}
       {op.vindu}
     </Serieredigeringskontekst.Provider>
   )

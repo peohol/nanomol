@@ -41,7 +41,7 @@ export const erVarselsti = (sti: string): boolean => sti.length <= MAKS_STI && V
  * logget inn (docs/chatvarsler.md, «Hva varselet viser»): den samme teksten,
  * og ett merke, så et nytt nøytralt varsel erstatter det forrige. Tittelen er
  * appnavnet; merket er en intern nøkkel og beholder det gamle navnet
- * (docs/nanomol-navnebytte.md §3.3).
+ * (docs/nanomol-navnebytte.md, «Stabile identifikatorer»).
  */
 export const FAST_VARSEL = { tittel: APPNAVN, tekst: 'Du har et nytt varsel', merke: 'ousfar' } as const
 

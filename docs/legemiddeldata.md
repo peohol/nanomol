@@ -2,9 +2,8 @@
 
 Leses når noe som har med preparater, virkestoff, pakninger eller andre
 legemiddelgrunndata på fagsidene å gjøre skal endres. Farmakogenetikken fra
-ClinPGx og CYPinfo følger det samme mønsteret og står i `docs/clinpgx.md` og
-`docs/cypinfo-integrasjon.md` (CPIC er fjernet; historikken i `docs/cpic.md`). Planen står i
-`docs/stoffsider-og-redigering.md`; her står hvilke kilder som finnes, hva de
+CYPinfo følger det samme mønsteret og står i `docs/cypinfo-integrasjon.md`
+(CPIC og ClinPGx er avviklet). Her står hvilke kilder som finnes, hva de
 faktisk inneholder, og hvilke valg OUSFAR har gjort.
 
 Kartleggingen bygger på faktiske svar og filer hentet 23.09.2026, ikke på
@@ -344,7 +343,7 @@ erklæringen (`--agent`), som de eldre migrasjonene ikke har.
 
 Seksjonen «Preparater» står rett under identiteten, lukket med en
 oppsummering som «7 preparater · 3 legemiddelformer · 5 styrker · 4 med
-godkjenningsfritak». Visningen følger `docs/ux-reimagination.md`, del 9:
+godkjenningsfritak». Visningen går
 **legemiddelform → styrke → preparat → preparatvindu**. Modellen står i
 `src/legemiddeldata/preparatmodell.ts`, skjermbildet i
 `src/components/preparater/` og stilen i `src/styles/preparater.css`.

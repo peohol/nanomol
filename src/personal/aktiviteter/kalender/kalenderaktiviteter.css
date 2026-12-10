@@ -142,6 +142,13 @@
   min-width: 0;
 }
 
+/* En aktivitet som er synlig for alle, men ikke gjelder den innloggede (#828): stiplet og dempet. */
+.kalakt__brikke[data-andres] {
+  outline: 1px dashed currentColor;
+  outline-offset: -2px;
+  opacity: 0.7;
+}
+
 .kalakt__tittel {
   min-width: 0;
   overflow: hidden;
@@ -197,20 +204,14 @@
   line-height: 1;
 }
 
-/* Ved siden av dagens aktiviteter, og alltid i måneden. */
+/* Ved siden av dagens aktiviteter i uka. */
 .kalakt__ny--liten {
   flex: none;
   width: auto;
   min-height: 2rem;
 }
 
-.kalakt--maned .kalakt__ny--liten {
-  min-height: 1.5rem;
-}
-
 .kalakt--rad td:hover .kalakt__ny,
-.maned__dag:hover .kalakt__ny,
-.maned__dag:focus-within .kalakt__ny,
 .kalakt__ny:hover,
 .kalakt__ny:focus-visible {
   border-color: currentColor;
@@ -226,6 +227,17 @@
   outline-offset: -2px;
 }
 
+/* På månedens datolinje, til høyre for statusens «+» (`.maned__pluss`, visninger.css): samme knapp med aktivitetsikonet. */
+.maned__pluss--aktivitet {
+  padding: 0 var(--rom-1);
+  font: inherit;
+}
+
+.maned__pluss--aktivitet .ikon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 [data-drar] .kalakt__ny {
   opacity: 0 !important;
 }
@@ -238,14 +250,6 @@
 
   .kalakt--kompakt .kalakt__ny {
     display: none;
-  }
-}
-
-/* Smal flate: måneden er en liste, med berøringsflater som statuskortene. */
-@media (max-width: 47.5em) {
-  .kalakt--maned .kalakt__ny--liten {
-    min-width: 2.75rem;
-    min-height: 2.25rem;
   }
 }
 

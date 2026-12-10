@@ -1007,9 +1007,11 @@ const gjeldendeSpacing = async () => {
 describe('fast bemanning (P7c, piloten og Sandkasse)', () => {
   it('skjuler redigeringen av bemanningen, gir Sandkasse pilotens bemanning, og lar rollevekten endres og lagres', async () => {
     const for_ = await versjoner()
-    await p.somServer((tx) => tx.exec(migrasjon('personal_fast_bemanning')))
+    // Bare blokken som gir den nye versjonen: formkontrollen der er erstattet av en senere migrasjon (`period`, #843).
+    const blokk = /do \$fast_bemanning\$[\s\S]*?\$fast_bemanning\$;/.exec(migrasjon('personal_fast_bemanning'))![0]
+    await p.somServer((tx) => tx.exec(blokk))
     // Bare én ny versjon, også når migrasjonen kjøres på nytt.
-    await p.somServer((tx) => tx.exec(migrasjon('personal_fast_bemanning')))
+    await p.somServer((tx) => tx.exec(blokk))
     const fast = await versjoner()
     expect(fast).toHaveLength(for_.length + 1)
     const ny = fast.at(-1)!

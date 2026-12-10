@@ -1,39 +1,31 @@
 # Personalkalenderen i databasen
 
 Hvordan personalkalenderen er bygd i databasen: skjemaet `personal`, rollene,
-det versjonerte oppsettet, medarbeiderne og Sandkasse. Trinn P2b i
-integrasjonsplanen ([personal.md](personal.md) §8.11,
-[#616](https://github.com/peohol/ousfar/issues/616)). Rammen, rollene og
-kravene står i personal.md §8.3–8.7; her står hvordan de er oppfylt, og
-hvilke tester som viser det. Domenekoden er `supabase/functions/_delt/personal/`
-(P2a), og databasen holder de samme reglene som den.
+det versjonerte oppsettet, medarbeiderne, kalenderen, vaktplankladden,
+påminnelsene, gjentakelsene, de felles aktivitetene og Sandkasse. Rammen,
+rollene og kravene står i [personal.md](personal.md) §8.3–8.7 og
+[personal-aktiviteter.md](personal-aktiviteter.md) §9; her står hvordan de er
+oppfylt, og hvilke tester som viser det. Domenekoden er
+`supabase/functions/_delt/personal/`, og databasen holder de samme reglene
+som den.
 
-P2b leveres i to deler:
+Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 
-1. **Grunnmuren** (`*_personal_grunnmur.sql`, `*_personal_utproving.sql`):
-   funksjonen, rollene og vaktplanansvarlige, oppsettet, medarbeiderne og
-   kvalifikasjonene, og Sandkasse.
-2. **Kalenderen** (`*_personal_kalender.sql`): oppføringene med
-   invariantene, kommandoene, lesemodellen for fritak, endringsloggen og
-   samtidigheten.
+| Trinn | Migrasjoner | Innhold |
+| --- | --- | --- |
+| P2b ([#616](https://github.com/peohol/nanomol/issues/616)) | `*_personal_grunnmur.sql`, `*_personal_utproving.sql`, `*_personal_kalender.sql` | Funksjonen, rollene og vaktplanansvarlige, oppsettet, medarbeiderne og kvalifikasjonene, Sandkasse; oppføringene med invariantene, kommandoene, lesemodellen for fritak, endringsloggen og samtidigheten |
+| P2c ([#620](https://github.com/peohol/nanomol/issues/620)) | `*_personal_medarbeidere.sql`, `*_personal_ny_medarbeider.sql` | Medarbeiderne 1:1 med medlemmene, innstillingene (kvalifikasjonene og vaktandelen) og «Vis som» (personal.md §7.4) |
+| P3 ([#631](https://github.com/peohol/nanomol/issues/631)) | `*_personal_egne_statuser.sql` | Kollegaens egne statuser (`editOwnStatus`), den samlede kontrollen av en endring og dørklokken for sanntid |
+| P4 ([#633](https://github.com/peohol/nanomol/issues/633), [#643](https://github.com/peohol/nanomol/issues/643)) | `*_personal_vaktplan.sql`, `*_personal_kalender_med_kladd.sql`, `*_personal_fordeling.sql`, `*_personal_fordelingsgrunnlag_tilgang.sql`, `*_personal_regelvirkning.sql` | Publisert omfang, vaktplankladden, publiseringen, den trygge tilbaketrekkingen, låsen og det automatiske forslaget («Vaktplankladden» under); virkningen av regelendringer før lagring (P4e). Appen bruker kommandoene, og databasen kontrollerer alt på nytt ved hvert kall |
+| P6 ([#640](https://github.com/peohol/nanomol/issues/640)) | `*_personal_paaminnelser.sql` | Påminnelser og endringsvarsel |
+| #701 | `*_personal_gjentakelse*.sql`, `*_personal_statusserier.sql`, `*_personal_aktiviteter.sql` m.fl. | Gjentakelsene, gjentakende statuser og felles aktiviteter (egne avsnitt under) |
+| #843 | `*_personal_fravaersperioder.sql` | Fraværsperiodene i oppsettet, omgjøringen av det som i praksis er perioder, og forløpene («Fraværsperioder og forløp» under) |
+| #849 | `*_personal_periodestatuser.sql` | Opplæring og Forskning som perioder, omgjøringen også før i dag, og forløpene over tomme fridager («Fraværsperioder og forløp» under) |
 
-P2c ([#620](https://github.com/peohol/ousfar/issues/620)) legger til
-**medarbeiderne 1:1 med medlemmene**, **innstillingene** (kvalifikasjonene og
-vaktandelen) og **«Vis som»** (`*_personal_medarbeidere.sql`), med
-brukerflatene i `src/personal/` (docs/personal.md §7.4). Kalenderens
-visninger kommer i P3.
-
-P3 ([#631](https://github.com/peohol/ousfar/issues/631)) legger til
-**kollegaens egne statuser** (`editOwnStatus`), **den samlede kontrollen av
-en endring** og **dørklokken** for sanntid (`*_personal_egne_statuser.sql`).
-
-P4a ([#633](https://github.com/peohol/ousfar/issues/633)) legger til
-**publisert omfang**, **vaktplankladden**, **publiseringen**, **den trygge
-tilbaketrekkingen** og **låsen** (`*_personal_vaktplan.sql`, «Vaktplankladden»
-under). P4b gir kladden en brukerflate i kalenderen og fanen Vaktfordeling,
-uten nye funksjoner i databasen: appen bruker kommandoene under, og databasen
-kontrollerer alt på nytt ved hvert kall. Fordelingen på serveren kommer i
-P4c.
+Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
+selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
+hører til, og pilotens migrasjoner står i
+[personal-pilot.md](personal-pilot.md) §2.
 
 ## Skjerming og tilgang
 
@@ -250,7 +242,7 @@ eller testmerkingen.
 - **Navnet og stillingen** leses fra profilen hver gang, og stillingene er
   appens stillinger (K-MED-5). Stillingen per dag leses med
   `intern.stillingsperioder` eller `intern.stilling_pa_dag` fra Dev
-  ([#602](https://github.com/peohol/ousfar/issues/602), `docs/stillinger.md`,
+  ([#602](https://github.com/peohol/nanomol/issues/602), `docs/stillinger.md`,
   «Stilling per dag»).
 - **Til B14** gir `personal.stilling_styrer_vakter(bruker)` fagmiljøene der
   brukerens stilling styrer vaktene; `intern.stillingsavslag` krever lokal
@@ -1133,6 +1125,44 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   ny serie mot celle, revisjonen når to endringer committes i omvendt
   rekkefølge, og utvidelsen før et forslag mot en annen serie), fasitene i `fordelingsfasit.test.ts` og
   tilgangsmatrisen.
+## Fraværsperioder og forløp (#843, #849)
+
+`*_personal_fravaersperioder.sql` og `*_personal_periodestatuser.sql`
+(docs/personal-aktiviteter.md §14).
+
+- **Oppsettet.** `period` på en status (`fixed`/`open`) og
+  `periodsBridgeDaysOff` i reglene kontrolleres av `personal.oppsettformfeil`
+  (formen) og `personal.oppsettfeil` (bare statuser som kan gjentas, også
+  Opplæring, som `validateRules`). Migrasjonene gir Borte, Ferie, Ønske om
+  fri, Opplæring og Forskning feltet i hvert fagmiljø med en ny versjon fra i
+  dag, og `periodsBridgeDaysOff` i OUS Klinisk farmakologi og Sandkasse.
+- **Perioden er en statusserie** i fast form (én del, «hver dag», slutten i
+  delens `til`), så alle kommandoene, unntakene, konfliktene og
+  materialiseringen under «Gjentakende statuser» gjelder uendret. Ingen ny
+  tabell og ingen ny kommando.
+- **`personal.gjor_om_til_perioder(fagmiljo)`** (bare for migrasjoner, ikke
+  for roller) gjør om serier som i praksis er perioder, og minst to like
+  enkeltregistreringer på rad (samme status, klokkeslett og merknad; over
+  tomme fridager bare med `periodsBridgeDaysOff`), også før i dag (#849).
+  Den skriver datoene perioden mangler fra starten med
+  `personal.skriv_statusserie` (utvidelse: opptatte dager og dager statusen
+  ikke kan ha hoppes over), lager en ny revisjon i sporet når noe er endret,
+  og rører ikke
+  registreringer fra aktiviteter, låste registreringer eller registreringer
+  som alt er i en serie. Migrasjonen kjører den der `personal-gjentakelser`
+  er på eller i utprøving. Gir antallet perioder.
+- **`public.personal_forlop(fagmiljo, fra, til)`** gir forløpene (samme
+  status på dager etter hverandre i den operative kalenderen) som berører
+  tidsrommet, med den faktiske starten og slutten utenfor det, og `apen` når
+  det siste er en forekomst av en serie uten slutt. Med `periodsBridgeDaysOff`
+  går et forløp over dager uten arbeid som er tomme for medarbeideren (#849,
+  som `broDag` i appen). Lesing med rollen `view`. Klienten bruker den til
+  sluttdatoene i visningene (`forlop.ts`).
+- **Prøvene**: `fravaersperioder.db.test.ts` (oppsettet, omgjøringen med og
+  uten fridagsregelen og bakover, ulikt innhold, seriene, Opplæring over
+  helgen og forløpene),
+  `fravaersperioder.test.ts` og tilgangsmatrisen.
+
 ## Felles aktiviteter (#701, B1)
 
 `*_personal_aktiviteter.sql` (docs/personal-aktiviteter.md §3–4 og §9.5).
@@ -1252,6 +1282,30 @@ Tabellene er tomme, og ingen av dem har rettigheter for nettleseren.
   innhold, lest bare av dem som har funksjonen. Stempelet for
   regelvirkningen (P4e) ser bort fra det, siden aktivitetene ikke påvirker
   vaktene.
+- **Status fra en aktivitet og synlighet (#828,
+  `*_personal_aktivitetsstatuser.sql`, docs/personal-aktiviteter.md §12):**
+  målgruppen kan ha `synlig: true` (ikke for «alle») og `status` (en status
+  `personal.kan_gjentas` godtar; `personal.malgruppefeil` har de samme
+  meldingene som klienten). En status til andre enn en selv krever
+  `editCalendar` (`personal.kan_gi_aktivitetsstatus` i
+  `personal.krev_gyldig_aktivitet`, 42501). Med `personal-aktiviteter` på
+  «av» gir aktivitetene ingen status. Lesingen gir også forekomstene som er synlige for
+  alle, med `gjelder_meg`, `synlig`, `status` og `bortvalgt`
+  (`denne`/`alle`). Statusen er en vanlig rad i `personal.oppforinger` med
+  `aktivitet_rot` og `aktivitet_dato` (aldri låst eller i en statusserie),
+  skrevet bare av `personal.avstem_aktivitetsstatuser(fagmiljø, datoer,
+  medarbeider)` fra `personal.aktivitetsstatuser(…)`: den rører aldri en
+  egen rad, og lar en dato med statusbrudd stå. Endringer av serier, unntak
+  og bortvalg køes (`personal.aktivitetsavstemminger`) og stemmes av når
+  transaksjonen avsluttes; jobben `personal-aktivitetsstatuser` (kl. xx:17)
+  tar horisonten og medlemskap og stillinger. En egen rad på samme celle
+  fjerner aktivitetens (overstyring); når den egne slettes, kommer
+  aktivitetens tilbake med en gang (`oppforinger_aktivitetsstatus_tilbake`).
+  En endring av raden gjør den til en egen. Bortvalgene står i
+  `personal.aktivitetsbortvalg` (en dato eller hele roten) og endres med
+  `personal_velg_bort_aktivitet(fagmiljø, forekomst, dato, alle, bort)` av
+  den forekomsten angår (`editOwnStatus`). `oppforing_json` gir `aktivitet`
+  (`<rot>:<dato>`).
 
 ### Klienten (#701, B2–B4)
 

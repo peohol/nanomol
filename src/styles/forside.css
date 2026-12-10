@@ -1,7 +1,7 @@
 /**
  * Forsiden (`#/`, `src/components/forside/`) og siden for en ukjent adresse:
- * hovedhandlingen, fortolkningen, øverst i et bredt panel (`docs/design/d0-dashboard-chat/`, skisse 01 og 23). Alle
- * verdier er tokens.
+ * hovedhandlingen, fortolkningen, øverst i et bredt panel (`docs/forside.md`).
+ * Alle verdier er tokens.
  */
 
 .app[data-side='forside'],
@@ -144,7 +144,7 @@
   }
 }
 
-/* «Tilpass forsiden» (skisse 05). */
+/* «Tilpass forsiden» (docs/forside.md). */
 .tilpass {
   margin: 0;
   padding: 0;

@@ -1,0 +1,14 @@
+{
+  "id": "20261209-135153-1c1a29",
+  "semver": "patch",
+  "opprettet": "2026-12-09T13:51:53Z",
+  "sammendrag": "Kortene på fagsidene er ikke lenger nedtonet",
+  "typer": [
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": ["stoff", "stoffregister"],
+  "punkter": [
+    "Kortene på fagsidene og i stoffregisteret ble nedtonet etter at personalkalenderen hadde vært åpnet, og lyste bare opp mens et kort ble åpnet. Nå står de i full styrke hele tiden."
+  ]
+}

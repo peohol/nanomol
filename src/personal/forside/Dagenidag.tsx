@@ -26,6 +26,9 @@ import type { Kalendergrunnlag } from '../kalender/data'
 import { Profilbilder } from '../profilbilder'
 import { Avatar, Hint, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon } from '../kalender/deler'
 import { dagsplan, dato, detaljtekst, etterStilling, kortnavn, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass } from '../kalender/visning'
+import { isAbsence } from '@delt/personal/catalog'
+import { flereDager, sluttekst } from '@delt/personal/forlop'
+import { useForlop } from '../kalender/forlop'
 import { Foreldet } from './Foreldet'
 import { useLesbarplan, type Tidsrom } from './plan'
 import '../kalender/kalender.css'
@@ -70,7 +73,7 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
       {tilstand.status === 'klar' ? <Foreldet utdatert={tilstand.utdatert} /> : null}
       {tilstand.status === 'klar' ? (
         <Profilbilder medarbeidere={tilstand.plan.grunnlag.medarbeidere}>
-          <Dagen state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { planlegger: can(tilstand.plan.grunnlag.rolle, 'editCalendar') })} />
+          <Dagen fagmiljo={fagmiljo.id} tidsrom={tilstand.plan.tidsrom} state={tilstand.plan.state} today={today} plan={dagsplan(tilstand.plan.state, dag, today, tilstand.plan.aktivPaa, { planlegger: can(tilstand.plan.grunnlag.rolle, 'editCalendar') })} />
         </Profilbilder>
       ) : (
         <Panelstatus innhold={tilstand} />
@@ -80,11 +83,18 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
   )
 }
 
-function Dagen({ state, today, plan }: { state: PlannerState; today: IsoDate; plan: Dagsplan }) {
+function Dagen({ fagmiljo, tidsrom, state, today, plan }: { fagmiljo: string; tidsrom: Tidsrom; state: PlannerState; today: IsoDate; plan: Dagsplan }) {
+  // Når et sammenhengende fravær slutter, sett fra i dag (#843): «t.o.m. fredag», «inntil videre».
+  const forlop = useForlop(fagmiljo, state, today, tidsrom.fra, tidsrom.til, state)
+  const slutt = (r: Personrad): string | undefined => {
+    if (!r.status || !isAbsence(r.status)) return undefined
+    const f = forlop(r.person.id, plan.dato)
+    return flereDager(f) ? sluttekst(f!, today, { relativ: true }) : undefined
+  }
   return (
     <>
       {plan.fridag ? <p className="dagen__fri">{plan.fridag}</p> : null}
-      <Dagsinnhold state={state} today={today} plan={plan} />
+      <Dagsinnhold state={state} today={today} plan={plan} slutt={slutt} />
     </>
   )
 }
@@ -92,7 +102,10 @@ function Dagen({ state, today, plan }: { state: PlannerState; today: IsoDate; pl
 /** Korte navn som i kalenderen (`kortnavn`), regnet ut blant alle medarbeiderne i planen (#791). */
 type Kortnavn = ReadonlyMap<string, string>
 
-function Dagsinnhold({ state, today, plan }: { state: PlannerState; today: IsoDate; plan: Dagsplan }) {
+/** Når fraværet til personen i raden slutter, eller ingenting. */
+type Slutt = (r: Personrad) => string | undefined
+
+function Dagsinnhold({ state, today, plan, slutt }: { state: PlannerState; today: IsoDate; plan: Dagsplan; slutt: Slutt }) {
   const kort = useMemo(() => kortnavn(state.people), [state.people])
   if (!plan.plasser.length && !plan.grupper.length) return <p className="dagen__tom">Ingen registreringer denne dagen.</p>
   const tilstede = tilstedegruppe(rulesForDate(state, plan.dato, today))?.id
@@ -113,12 +126,12 @@ function Dagsinnhold({ state, today, plan }: { state: PlannerState; today: IsoDa
               {etterStilling(state, g.personer).map((s) => (
                 <div key={s.id} className="dagen__stilling">
                   <span className="dagen__stillingsnavn">{s.navn}</span>
-                  <Personkort rader={s.personer} kort={kort} />
+                  <Personkort rader={s.personer} kort={kort} slutt={slutt} />
                 </div>
               ))}
             </div>
           ) : (
-            <Personkort rader={g.personer} kort={kort} />
+            <Personkort rader={g.personer} kort={kort} slutt={slutt} />
           )}
         </section>
       ))}
@@ -165,11 +178,12 @@ function Plasskort({ p, kort }: { p: Plass; kort: Kortnavn }) {
 }
 
 /** Medarbeiderkortene: avatar og navn, med statusen på egen linje når den finnes. */
-function Personkort({ rader, kort }: { rader: Personrad[]; kort: Kortnavn }) {
+function Personkort({ rader, kort, slutt }: { rader: Personrad[]; kort: Kortnavn; slutt: Slutt }) {
   return (
     <ul className="dagen__personer">
       {rader.map((r) => {
         const info = detaljtekst(r.entry)
+        const til = slutt(r)
         return (
           <li key={r.person.id} className={r.status ? toneKlasse(r.status) : undefined}>
             <Merknad className="dagen__person" forklaring={info && r.status ? `${r.status.name}: ${info}` : undefined}>
@@ -182,6 +196,7 @@ function Personkort({ rader, kort }: { rader: Personrad[]; kort: Kortnavn }) {
                   <span className="dagen__status">
                     <StatusIkon def={r.status} />
                     {r.status.name}
+                    {til ? <span className="dagen__slutt">{til}</span> : null}
                   </span>
                 ) : null}
               </span>

@@ -6,7 +6,7 @@ import { inngangsvei, type Adressegrunnlag } from '../../hooks/useRute'
  * Arbeidsflatene i en gruppe: idéene (`#/grupper/<ID>/ideer[/<idé>]`) og
  * oppgavene (`…/oppgaver[/<oppgave>]`). En flate er et stort lag med egen
  * adresse som ligger over siden den ble åpnet fra, og lukkes dit
- * (docs/design/d0-dashboard-chat/flyt.md §2):
+ * (docs/navigasjon.md, «Gruppene og arbeidsflatene»):
  *
  * - åpnet fra en side i appen (forsiden, et varsel, gruppen): den siden står bak;
  * - åpnet fra en lenke utenfra, et bokmerke eller en ny fane: gruppen står bak,

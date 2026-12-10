@@ -1,6 +1,6 @@
 /**
  * Legemidlene i CYPinfo uten FEST-ID, koblet til fagsidene de gjelder
- * (`docs/cypinfo-integrasjon.md`, «Anbefalt koblingsmetode»).
+ * (`docs/cypinfo-integrasjon.md`, «Koblingsmetoden»).
  *
  * Et legemiddel med FEST-ID kobles automatisk: en fagside viser det når sidens
  * publiserte FEST-kobling har ID-en. De som mangler den, kobles bare her, med

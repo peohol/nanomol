@@ -1,9 +1,11 @@
 # Kontrollrapport før startporten S2
 
-**Status:** kontrollrapport, 15.11.2026. **S2 er ikke passert og ikke
-aktivert.** Rapporten legger fram grunnlaget for Peders avgjørelse; åpningen
-av et nytt fagmiljø er en egen migrasjon i en egen PR som ikke slås sammen før
-han har godkjent den (§10).
+**Status:** kontrollrapport, 15.11.2026, og grunnlaget for Peders
+avgjørelse. S2 er passert: etter Peders godkjenning ble OUS Rettstoksikologi
+åpnet i en egen migrasjon (`20261115040000_s2_apne_rettstoksikologi.sql`, se
+`docs/fagmiljoer.md`). Rapporten beskriver tilstanden 15.11.2026; et nytt
+fagmiljø åpnes fortsatt bare i en egen migrasjon i en egen PR med Peders
+godkjenning (§10).
 **Grunnlag:** P0-rapporten (`docs/ousfar-nasjonal-p0-kartlegging.md`, §§3–7),
 `docs/fagmiljoer.md`, `docs/p2-0-forberedelse.md`, koordineringen i
 [#369](https://github.com/peohol/ousfar/issues/369). Kontrollert på `main`

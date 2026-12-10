@@ -19,7 +19,7 @@ import { useKalender } from '../Kalenderdata'
 import { daggrupper, helligdag, kortnavn, personrader, sorter, udekketTekst, type Sortering } from '../visning'
 import type { Dagkategori, Visningsvalg } from '../visningsvalg'
 import { AktiviteterForDag } from '../../aktiviteter/Kalenderaktiviteter'
-import { Celleinnhold, cellemal, piltaster, useCeller } from './celler'
+import { Celleinnhold, cellemal, fravaersslutt, piltaster, useCeller } from './celler'
 
 export interface DagvisningProps {
   dag: IsoDate
@@ -100,10 +100,11 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
             <ul className="dag__liste">
               {g.personer.map((r) => {
                 const info = celle(r.person, dag)
+                const slutt = fravaersslutt(info, r.person, dag, ctx, today)
                 const rad = n++
                 return (
                   <li key={r.person.id} className={info.type === 'utenfor' ? 'utenfor' : undefined}>
-                    <button className="dag__rad" {...cellemal(r.person, dag, info, ctx, { rad, kol: 0 })}>
+                    <button className="dag__rad" {...cellemal(r.person, dag, slutt ? { ...info, tekst: `${info.tekst}, ${slutt}` } : info, ctx, { rad, kol: 0 })}>
                       <Avatar navn={r.person.name} id={r.person.id} />
                       <span className="dag__navn">
                         <Personnavn navn={r.person.name} kort={navn.get(r.person.id)} />
@@ -111,6 +112,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
                       </span>
                       <span className="dag__status">
                         <Celleinnhold info={info} ctx={ctx} tekst />
+                        {slutt ? <span className="dag__slutt">{slutt}</span> : null}
                         {info.type === 'status' && info.detalj ? <span className="dag__detalj">{info.detalj}</span> : null}
                       </span>
                     </button>
@@ -122,7 +124,7 @@ export function Dagvisning({ dag, ctx, valg, endreValg }: DagvisningProps) {
         ))}
         {!grupper.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
       </div>
-      <AktiviteterForDag dag={dag} iDag={today} />
+      <AktiviteterForDag dag={dag} />
     </div>
   )
 }

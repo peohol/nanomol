@@ -172,12 +172,6 @@ a.varsel__tittel:hover {
   flex: none;
 }
 
-.varselinnstillinger__ingress {
-  margin: 0;
-  font-size: var(--tekst-etikett);
-  color: var(--blekk-dempet);
-}
-
 .varselinnstillinger__liste {
   display: flex;
   flex-direction: column;
@@ -208,13 +202,6 @@ a.varsel__tittel:hover {
 .varselinnstilling__tittel {
   font-size: var(--tekst-ui);
   font-weight: var(--vekt-halvfet);
-}
-
-.varselinnstilling__provevarsel {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--rom-1);
 }
 
 .varselinnstilling__forklaring {

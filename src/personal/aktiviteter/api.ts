@@ -110,3 +110,10 @@ export const overforAktivitet = (fagmiljo: string, m: Aktivitetsmaal, fra: IsoDa
  * rører.
  */
 export const angreAktivitet = (fagmiljo: string, logg: number): Promise<Kommandosvar> => kommando('personal_angre_aktivitet', { fagmiljo, logg })
+
+/**
+ * Slår forekomsten `forekomst` (`<rot>:<opprinnelig>`, med datoen `dato`) av for den innloggede (`bort`), eller på
+ * igjen: bare den, eller alle forekomstene i aktiviteten (`alle`). Statusen aktiviteten gir, følger med (#828, §12).
+ */
+export const velgBortAktivitet = (fagmiljo: string, forekomst: string, dato: IsoDate, alle: boolean, bort: boolean): Promise<{ bortvalgt?: 'denne' | 'alle' }> =>
+  kall('personal_velg_bort_aktivitet', { fagmiljo, forekomst, dato, alle, bort })

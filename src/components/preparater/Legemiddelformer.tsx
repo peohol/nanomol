@@ -12,7 +12,7 @@ import { Styrkerutenett, type Preparatvalg } from './Styrkerutenett'
 
 /**
  * Preparatene i seksjonen «Preparater»: legemiddelform → styrke → preparat →
- * preparatvindu (`docs/ux-reimagination.md`, del 9).
+ * preparatvindu (`docs/legemiddeldata.md`, «Slik preparatene vises»).
  *
  * Hver legemiddelform er et detaljkort som vises som en stor overskrift med
  * formens ikon (Atlas: `FormHeader`), så søket, direktelenker og regelen om

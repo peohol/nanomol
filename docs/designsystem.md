@@ -1,10 +1,25 @@
 # Designsystemet og appskallet
 
-OUSFAR bruker designsystemet **OUSFAR Atlas** fra Claude Design. Planen for
-hele omleggingen står i `docs/ux-reimagination.md`. Denne filen beskriver
+OUSFAR bruker designsystemet **OUSFAR Atlas** fra Claude Design. Den
+gjennomførte [planen for omleggingen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/ux-reimagination.md) står i Git-historikken. Denne filen beskriver
 byggeklossene: tokens, stilarkene, ikoner, knapper, flatene og skjemaene,
 de modale lagene og den faste toppmenyen, og hvordan tekst i grensesnittet
 skrives. Den er for den som skal bygge nye skjermbilder eller endre gamle.
+
+## Varige designvalg
+
+Fra omleggingen, og avgjøres ikke på nytt i enkelt-PR-er:
+
+- Én designretning (Atlas); ingen PR finner på sitt eget visuelle språk.
+- Fagsøket (`#/sok`, `docs/faginnhold.md`) og analyttsøket i fortolkningen er
+  ulike produkter; det ene erstatter ikke det andre.
+- Styrker er strukturerte data fra FEST og grupperes aldri etter ferdig
+  formatert tekst (`docs/legemiddeldata.md`).
+- Automatiske referanser er ikke redaksjonelle objekter og kan ikke redigeres
+  i appen (`docs/faginnhold.md`, «Automatiske referanser»).
+- Klinisk innhold er ikke grensesnittekst («Tekst i grensesnittet» under).
+- Bevegelse gir tilbakemelding; ingen vedvarende pynt i arbeidsflatene.
+- Smal skjerm (mobil) er en referanseflate, ikke en etterkontroll.
 
 ## Tokens
 
@@ -246,7 +261,7 @@ Fargen til et konsentrasjonsbånd går gjennom `--band-farge`: under er
 
 ## Tekst i grensesnittet
 
-Planen (§12) skiller mellom to slags tekst:
+Det finnes to slags tekst:
 
 - **Klinisk innhold:** kommentarene, analyttnavn, enheter, grenser, regler
   og varsler som sier noe faglig, som THC-merknaden om måleusikkerhet under
@@ -255,6 +270,12 @@ Planen (§12) skiller mellom to slags tekst:
 - **Grensesnittekst:** knapper, overskrifter, instrukser og hjelpetekster.
   Den skal være kort, og ikke gjenta det ikon, etikett eller plassering
   allerede sier.
+
+Brytere og valg har bare navnet, uten grå forklaringstekst under: navnet skal
+være nok (Peder 9.12.2026, varselinnstillingene). Grensesnittet forklarer ikke
+hvordan systemet virker. Tekst under et valg står bare når det ikke kan
+brukes, og sier da hvorfor og hva man gjør (som når varsler er blokkert i
+nettleseren).
 
 Slik står grensesnitteksten i fortolkningen (Atlas har de samme ordene):
 
@@ -291,6 +312,8 @@ Ryddet bort i omleggingen:
 - Tooltipen på «Kopier» når kommentarteksten står skrevet ut rett over.
 - «· kan ikke redigeres» ved automatiske kilder i lesemodus. Merknaden står
   bare i redigering, der den betyr noe.
+- Forklaringene under bryterne i varselinnstillingene, ingressen over dem og
+  hjelpen med prøvevarsel på Android (9.12.2026).
 
 ## Merker og modale lag
 

@@ -41,7 +41,7 @@ const PANELLISTE = 'paneler'
 const PANEL = 'panel'
 
 /**
- * «Tilpass forsiden» (planen §4.4, skisse 05): én bryter per panel, og
+ * «Tilpass forsiden» (docs/forside.md): én bryter per panel, og
  * «Gjenopprett standard». Panelene flyttes med dra og slipp i ⋮-håndtaket
  * (`useSortering`, #706): bare opp og ned, inne i vinduet, med en plassholder
  * der panelet havner. Opp/ned-knappene gjør det samme med ett trykk, og

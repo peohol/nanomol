@@ -44,7 +44,12 @@ export function Aktivitetspille({ forekomst: f, dag, form, onApne }: { forekomst
     <button
       type="button"
       className={klasse(form, 'kalakt__brikke')}
-      aria-label={`${f.tittel}, ${tidPaDag(f, dag)}, ${f.kategori.navn}`}
+      // Synlig for alle, men gjelder ikke den innloggede (#828): dempet.
+      data-andres={f.gjelder_meg === false ? '' : undefined}
+      // Den som kan endre aktiviteten, kan dra den til en annen dag (#828, `flytting/`).
+      data-flytt-aktivitet={f.kan_endre ? f.id : undefined}
+      data-flytt-dag={f.kan_endre ? dag : undefined}
+      aria-label={`${f.tittel}, ${tidPaDag(f, dag)}, ${f.kategori.navn}${f.gjelder_meg === false ? ', gjelder ikke deg' : ''}`}
       onClick={(e) => {
         e.stopPropagation()
         onApne(f)

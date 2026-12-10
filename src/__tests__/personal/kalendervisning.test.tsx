@@ -13,6 +13,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { STATUS_IDS as S, workCalendarOf } from '@delt/personal/catalog'
 import type { CalendarEntry, IsoDate, Person, PlannerState, Role } from '@delt/personal/types'
+import { addDays } from '@delt/personal/dates'
+import { forlopRundt } from '@delt/personal/forlop'
+import { entryAt } from '@delt/personal/rules'
 import { makeState } from './fixtures'
 
 const kal = vi.hoisted(() => ({ verdi: null as unknown }))
@@ -23,7 +26,7 @@ const { Dagvisning } = await import('../../personal/kalender/visninger/Dagvisnin
 const { Manedsvisning } = await import('../../personal/kalender/visninger/Manedsvisning')
 const { Helarsvisning } = await import('../../personal/kalender/visninger/Helarsvisning')
 const { Filtervalg } = await import('../../personal/kalender/Filtervalg')
-const { iDagMaal, radenTil } = await import('../../personal/kalender/visninger/celler')
+const { iDagMaal, malPiller, pilleplasser, radenTil } = await import('../../personal/kalender/visninger/celler')
 const visning = await import('../../personal/kalender/visning')
 const { dekningFor, erHelg, periode } = visning
 type Cellehandlinger = import('../../personal/kalender/cellehandlinger').Cellehandlinger
@@ -69,12 +72,14 @@ interface Oppsett {
   flervalg?: boolean
   /** Flere medarbeidere enn i fixturen (de korte navnene, #791). */
   ekstra?: Person[]
+  /** Andre registreringer enn i `tilstand()`. */
+  registreringer?: CalendarEntry[]
 }
 
 /** Kalenderdataene og det kalenderen gir visningene, som i `Kalender.tsx`. */
-function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false, ekstra = [] }: Oppsett = {}) {
+function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, fremhev = [], skjult = [], flervalg = false, ekstra = [], registreringer }: Oppsett = {}) {
   const s0 = tilstand()
-  const state = { ...s0, people: [...s0.people, ...ekstra] }
+  const state = { ...s0, people: [...s0.people, ...ekstra], entries: registreringer ?? s0.entries }
   kal.verdi = { state, role, today, meg, fagmiljo: 'syntetisk', aktivPaa }
   const ctx: Cellehandlinger = {
     folk: state.people.filter((p) => !skjult.includes(p.id)),
@@ -92,6 +97,8 @@ function oppsett({ role = 'planner', meg = null, today = I_DAG, visHelg = true, 
     dekning: (x) => dekningFor(state, x, today, role === 'planner' || role === 'localAdmin'),
     aktivPaa,
     forsteDag,
+    // Forløpene regnet av registreringene alene, uten databasen (#843).
+    forlop: (id, d) => forlopRundt({ status: (x) => entryAt(state, id, x)?.statusId, fra: '2000-01-01', til: '2099-12-31' }, d),
   }
   return { state, ctx }
 }
@@ -512,6 +519,7 @@ describe('månedsvisningen', () => {
     const { ctx } = oppsett({ fremhev: [S.vacation] })
     render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
     expect(screen.getByRole('button', { name: /^Kari Prøvesen: Vakt 1/ }).classList.contains('statusmerke--dempet')).toBe(true)
+    // Ferie står samlet under «Fraværende» med antallet (#843).
     expect(screen.getByRole('button', { name: 'Ola Testmann: Ferie' }).classList.contains('statusmerke--dempet')).toBe(false)
   })
 })
@@ -656,6 +664,124 @@ describe('helårsvisningen', () => {
     expect(sikte()).toEqual({ navn: tredje.name, dato: B })
     celle(tredje.id, B).blur()
     expect(document.querySelectorAll('[data-sikte]')).toHaveLength(0)
+  })
+})
+
+describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () => {
+  const dager = (fra: IsoDate, til: IsoDate) => {
+    const ut: IsoDate[] = []
+    for (let d = fra; d <= til; d = addDays(d, 1)) ut.push(d)
+    return ut
+  }
+  const serie = (personId: string, statusId: string, serieId: string, fra: IsoDate, til: IsoDate): CalendarEntry[] =>
+    dager(fra, til).map((date) => ({ id: `${serieId}-${date}`, personId, date, statusId, ruleVersion: 1, series: serieId }))
+  // Siri er borte hele uka og lenger, Ola ønsker fri hele uka, Kari har ferie to enkeltdager og Per er borte i dag.
+  const registreringer = [
+    ...serie('f3', S.away, 'borte', UKA, '2027-01-08'),
+    ...serie('f2', S.wishOff, 'onske', UKA, '2027-01-03'),
+    { id: 'k1', personId: 'f1', date: I_DAG, statusId: S.vacation, ruleVersion: 1 },
+    { id: 'k2', personId: 'f1', date: '2026-12-30', statusId: S.vacation, ruleVersion: 1 },
+    { id: 'p1', personId: 'f4', date: I_DAG, statusId: S.away, ruleVersion: 1 },
+  ]
+
+  it('A-PER-03: uka har én pille per periode med slutten når den går forbi uka, og de som er borte hele uka nederst', () => {
+    const { ctx } = oppsett({ registreringer })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const rader = [...document.querySelectorAll('tbody tr')]
+    const skille = rader.findIndex((r) => r.classList.contains('rutenett__skille'))
+    expect(rader[skille]!.textContent).toBe('Borte hele uken')
+    const navn = (r: Element) => r.querySelector('th.radhode .kun-skjermleser')?.textContent ?? r.querySelector('th.radhode')?.textContent ?? ''
+    expect(rader.slice(skille + 1).map(navn).join()).toMatch(/Siri/)
+    // Bare ønsker flytter ingen.
+    expect(rader.slice(0, skille).map(navn).join()).toMatch(/Ola/)
+    const siri = celle('f3', UKA).closest('tr')!
+    // Én pille i den første cellen, over hele uka, og cellene uten skillelinjer imellom (#849).
+    const piller = siri.querySelectorAll('.statuspille')
+    expect(piller).toHaveLength(1)
+    expect(piller[0]!.textContent).toMatch(/^Borte.*T\.o\.m\. 8\. jan/)
+    expect(piller[0]!.hasAttribute('data-videre')).toBe(true)
+    // Slutten synes fordi pillen går videre (målingen setter `data-utenfor`).
+    expect(piller[0]!.hasAttribute('data-utenfor')).toBe(true)
+    const celler = [...siri.querySelectorAll('td')]
+    expect(celler.map((td) => [td.classList.contains('pille-venstre'), td.classList.contains('pille-hoyre')])).toEqual(celler.map((_, i) => [i > 0, i < celler.length - 1]))
+    // Ønsket slutter i uka: én pille, og slutten står ikke (den synes); enkeltdagene (uten serie) er ingen pille.
+    const ola = celle('f2', UKA).closest('tr')!.querySelectorAll('.statuspille')
+    expect([ola.length, ola[0]!.hasAttribute('data-utenfor')]).toEqual([1, false])
+    expect(celle('f1', I_DAG).closest('tr')!.querySelector('.statuspille')).toBeNull()
+  })
+
+  it('A-PER-03 (#849): en pille som fortsetter forbi kanten over tomme fridager, går ut til kanten', () => {
+    // Opplæring torsdag og fredag i en uke der lørdag og søndag er tomme brodager, og forløpet fortsetter uka etter.
+    const dager = Array.from({ length: 7 }, (_, i) => addDays(UKA, i))
+    const status = (d: IsoDate) => ({ type: 'status', entry: { personId: 'f1', date: d, statusId: S.training, series: 's1' }, def: { id: S.training, name: 'Opplæring' } })
+    const infos = dager.map((d, i) => (i < 3 ? { type: 'tilstede' } : i < 5 ? status(d) : { type: 'fri', bro: true })) as never[]
+    const plasser = (til: IsoDate) => pilleplasser(infos, dager, 'f1', { forlop: () => ({ status: S.training, fra: dager[3]!, til }) }, I_DAG)
+    const videre = plasser(addDays(UKA, 11))
+    expect([...videre].map(([i, x]) => [i, x.del, x.lengde, !!x.videre])).toEqual([
+      [3, 'start', 4, true],
+      [4, 'midt', 4, true],
+      [5, 'midt', 4, true],
+      [6, 'slutt', 4, true],
+    ])
+    // Slutter forløpet fredag, slutter pillen der.
+    expect([...plasser(dager[4]!)].map(([i, x]) => [i, x.lengde, !!x.videre])).toEqual([
+      [3, 2, false],
+      [4, 2, false],
+    ])
+  })
+
+  it('A-PER-03 (#849): målingen av pillene leser alt før den skriver, og skriver ingenting som er uendret', () => {
+    const { ctx } = oppsett({ registreringer })
+    render(<Ukevisning fra={UKA} ctx={ctx} />)
+    const ramme = document.querySelector<HTMLElement>('[data-rull]')!
+    expect(ramme.querySelectorAll('.statuspille').length).toBeGreaterThan(1)
+    const logg: string[] = []
+    const rect = { left: 0, right: 100, top: 0, bottom: 20, width: 100, height: 20, x: 0, y: 0, toJSON: () => ({}) }
+    const les = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => (logg.push('les'), rect as DOMRect))
+    const opprinnelig = CSSStyleDeclaration.prototype.setProperty
+    const skriv = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(function (this: CSSStyleDeclaration, ...a: Parameters<CSSStyleDeclaration['setProperty']>) {
+      logg.push('skriv')
+      return opprinnelig.apply(this, a)
+    })
+    try {
+      malPiller(ramme)
+      // Omgangene: lesing, skriving, lesing, skriving, uansett antallet piller.
+      expect(logg.filter((x, i) => x !== logg[i - 1])).toEqual(['les', 'skriv', 'les', 'skriv'])
+      logg.length = 0
+      malPiller(ramme)
+      expect(logg).not.toContain('skriv')
+    } finally {
+      les.mockRestore()
+      skriv.mockRestore()
+    }
+  })
+
+  it('A-PER-03: dagen viser når fraværet slutter, ikke for en enkeltdag', () => {
+    const { ctx } = oppsett({ registreringer })
+    render(<Dagvisning dag={I_DAG} ctx={ctx} valg={{ kategori: 'tilstede', sortering: 'navn' }} endreValg={vi.fn()} />)
+    expect(celle('f3', I_DAG).textContent).toMatch(/t\.o\.m\. 8\. jan/)
+    expect(celle('f2', I_DAG).textContent).toMatch(/t\.o\.m\. 3\. jan/)
+    expect(celle('f1', I_DAG).textContent).toMatch(/t\.o\.m\. 30\. des/)
+    expect(celle('f4', I_DAG).textContent).not.toMatch(/t\.o\.m\./)
+  })
+
+  it('A-PER-03: måneden samler fraværet som ikoner med antall, og et navn åpner den vanlige boblen', async () => {
+    const { ctx } = oppsett({ registreringer })
+    render(<Manedsvisning dag={I_DAG} ctx={ctx} />)
+    const dag = document.querySelector<HTMLElement>(`.maned__dag[data-mal-dato="${I_DAG}"]`)!
+    const gruppe = [...dag.querySelectorAll('.maned__gruppe')].find((g) => g.querySelector('.maned__gruppenavn')?.textContent === 'Fraværende')!
+    const antall = [...gruppe.querySelectorAll('.mklynge')].map((k) => [k.getAttribute('data-hint'), k.querySelector('.mklynge__antall')?.textContent])
+    expect(antall).toEqual(
+      expect.arrayContaining([
+        [expect.stringMatching(/^Borte: /), '2'],
+        [expect.stringMatching(/^Ferie: /), '1'],
+        [expect.stringMatching(/^Ønske om fri: /), '1'],
+      ]),
+    )
+    const borte = [...gruppe.querySelectorAll<HTMLElement>('.mklynge')].find((k) => k.getAttribute('data-hint')!.startsWith('Borte'))!
+    await userEvent.click(borte)
+    await userEvent.click(within(document.querySelector<HTMLElement>('.mklynge__boble')!).getByRole('button', { name: /Siri Eksempel/ }))
+    expect(ctx.aapne).toHaveBeenCalledWith('f3', I_DAG, borte)
   })
 })
 

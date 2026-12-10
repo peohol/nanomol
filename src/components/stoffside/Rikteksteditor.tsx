@@ -59,8 +59,8 @@ import { useRedigering } from './Redigeringskontekst'
 /**
  * Den begrensede rikteksteditoren for faginnholdet.
  *
- * Bygget på TipTap (ProseMirror), som i Slaids. Bare formateringen planen
- * nevner, er slått på: fet, kursiv, understreking, senket og hevet skrift,
+ * Bygget på TipTap (ProseMirror), som i Slaids. Bare formateringen
+ * `docs/faginnhold.md` tillater («Rikteksten»), er slått på: fet, kursiv, understreking, senket og hevet skrift,
  * kode, overskrifter i to nivåer, sitater, punktlister, nummererte lister,
  * skillelinjer, lenker, spesialtegn, referanser, direktelenker,
  * konsentrasjoner og figurer (SVG, se `Figurnode.tsx`). Kodeblokker, farger,

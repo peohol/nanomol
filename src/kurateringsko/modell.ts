@@ -353,6 +353,8 @@ export interface Kooversikt {
   oppdatert_kl: string
   malt_kl: string | null
   antall: Record<Kostatus, number>
+  /** Flest reserverte kurateringer samtidig (`maks_aktive`), slik kuratoren kan se grensen `aktive` måles mot. */
+  maks_aktive: number
   aktive: { stoff: string; oppgave: string; okt: string; frist_kl: string; fase: string | null }[]
   /** Hvorfor det neste stoffet ikke gis ut nå (en annen kuratering skal fortsettes først, eller for mange venter på kontroll), ellers `null`. */
   holdes_tilbake: string | null

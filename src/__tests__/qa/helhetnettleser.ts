@@ -1,7 +1,7 @@
 /**
  * D7: den helhetlige nettleserkontrollen av forsiden, navigasjonen, gruppene,
  * rettighetene, ytelsen og visningen på PC, nettbrett og mobil i lyst og mørkt
- * tema (planen §11 D7 og §12, `docs/d7-kontroll.md`), i det lokale testmiljøet
+ * tema (D7, #473), i det lokale testmiljøet
  * (docs/qa-testmiljo.md). Chatten, direktemeldingene og menyene har egne
  * kontroller (`chatmeny-`, `chatulest-`, `direktemelding-`, `menynettleser.ts`);
  * denne dekker resten av aksepttestene og samspillet mellom delene.

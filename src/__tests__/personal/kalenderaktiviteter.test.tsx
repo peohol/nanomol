@@ -14,7 +14,7 @@ import type { ReactNode } from 'react'
 import { STANDARDKATEGORIER, type Aktivitetsforekomst, type Aktivitetskategori } from '@delt/personal/aktiviteter'
 import { addDays } from '@delt/personal/dates'
 import type { IsoDate } from '@delt/personal/types'
-import { AktiviteterForDag, AktiviteterIManed, AktivitetsradRutenett, perDato } from '../../personal/aktiviteter/Kalenderaktiviteter'
+import { AktiviteterForDag, AktiviteterIManed, AktivitetsradRutenett, NyAktivitet, perDato } from '../../personal/aktiviteter/Kalenderaktiviteter'
 import { useAktivitetsboble } from '../../personal/aktiviteter/kalender/Aktivitetsboble'
 import { Aktivitetskontekst, type Aktivitetsflate } from '../../personal/aktiviteter/kalender/flate'
 import { aktivitetsform, kategoribredde, kategoritall, KOMPRIMERING } from '../../personal/aktiviteter/kalender/komprimering'
@@ -93,11 +93,11 @@ describe('formen i en celle (komprimering.ts)', () => {
 function flate(forekomster: Aktivitetsforekomst[]) {
   const indeks = perDato(forekomster)
   const f: Aktivitetsflate = {
-    iDag: I_DAG,
     paDag: (d) => indeks.get(d) ?? [],
     apne: vi.fn(),
     visDag: vi.fn(),
     vis: vi.fn(),
+    flytt: vi.fn(() => Promise.resolve()),
   }
   return f
 }
@@ -154,7 +154,7 @@ describe('raden i uka (A-AKT-UX-05)', () => {
     expect(within(celle(6)).getByRole('button', { name: /^9 aktiviteter, .*: 3 Møter, 2 Sosialt, 2 Påminnelser, 2 Informasjon/ })).toBeTruthy()
   })
 
-  it('en pille åpner aktiviteten, en indikator dagslista, og «+» står på alle dager fra i dag, også opptatte', async () => {
+  it('en pille åpner aktiviteten, en indikator dagslista, og «+» står på alle dager, også opptatte og tidligere (§13)', async () => {
     vis(
       f,
       <table>
@@ -168,11 +168,13 @@ describe('raden i uka (A-AKT-UX-05)', () => {
     await userEvent.click(within(celle(5)).getByRole('button', { name: /^3 aktiviteter/ }))
     expect(f.visDag).toHaveBeenLastCalledWith(dager[5])
     const nye = within(rad()).getAllByRole('button', { name: /^Ny aktivitet/ })
-    expect(nye.map((b) => b.closest('td'))).toEqual([2, 3, 4, 5, 6].map(celle))
-    // Den forrige dagen har aktiviteten, men ingen «+».
+    expect(nye.map((b) => b.closest('td'))).toEqual([0, 1, 2, 3, 4, 5, 6].map(celle))
     expect(within(celle(0)).getByRole('button', { name: /^I fjor/ })).toBeTruthy()
     await userEvent.click(within(celle(4)).getByRole('button', { name: /^Ny aktivitet/ }))
     expect(f.apne).toHaveBeenLastCalledWith({ slag: 'ny', dato: dager[4] })
+    // Også en dag før i dag.
+    await userEvent.click(within(celle(1)).getByRole('button', { name: /^Ny aktivitet/ }))
+    expect(f.apne).toHaveBeenLastCalledWith({ slag: 'ny', dato: dager[1] })
   })
 
   it('den felles boblen viser dato, ikon, tittel og tid ved tastaturfokus', async () => {
@@ -297,7 +299,7 @@ describe('helåret og måneden (A-AKT-UX-05/06)', () => {
     expect(within(celle(3)).queryByRole('button', { name: /^Ny aktivitet/ })).toBeNull()
   })
 
-  it('måneden: piller som statuskortene, og «+» for en aktivitet med aktivitetsikonet, også på opptatte dager', () => {
+  it('måneden: piller som statuskortene under datolinjen, og ingen «+» der (den står på datolinjen, #841)', () => {
     vis(
       f,
       dager.map((d) => (
@@ -308,12 +310,20 @@ describe('helåret og måneden (A-AKT-UX-05/06)', () => {
     )
     const tredje = within(screen.getByTestId(dager[3]!))
     expect(tredje.getAllByRole('button', { name: /^Aktivitet/ }).every((b) => b.classList.contains('mkort'))).toBe(true)
-    const pluss = tredje.getByRole('button', { name: /^Ny aktivitet/ })
+    expect(tredje.queryByRole('button', { name: /^Ny aktivitet/ })).toBeNull()
+    // En tom dag har ingenting, før og etter i dag.
+    expect(screen.getByTestId(dager[1]!).childElementCount).toBe(0)
+    expect(screen.getByTestId(dager[2]!).childElementCount).toBe(0)
+  })
+
+  it('måneden: «+» på datolinjen med aktivitetsikonet og klassene den får, også før i dag', async () => {
+    vis(f, <NyAktivitet dag={dager[1]!} className="maned__pluss maned__pluss--aktivitet" />)
+    const pluss = screen.getByRole('button', { name: /^Ny aktivitet/ })
+    expect(pluss.className).toBe('maned__pluss maned__pluss--aktivitet')
     expect(pluss.querySelector('svg')).not.toBeNull()
     expect(pluss.tabIndex).toBe(0)
-    // En tom dag før i dag har ingenting; en tom dag fra i dag bare «+».
-    expect(screen.getByTestId(dager[0]!).childElementCount).toBe(0)
-    expect(within(screen.getByTestId(dager[4]!)).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([expect.stringMatching(/^Ny aktivitet/)])
+    await userEvent.click(pluss)
+    expect(f.apne).toHaveBeenLastCalledWith({ slag: 'ny', dato: dager[1] })
   })
 
   it('uten funksjonen (ingen flate) står ingenting', () => {
@@ -325,18 +335,19 @@ describe('helåret og måneden (A-AKT-UX-05/06)', () => {
           </tbody>
         </table>
         <AktiviteterIManed dag={I_DAG} />
-        <AktiviteterForDag dag={I_DAG} iDag={I_DAG} />
+        <NyAktivitet dag={I_DAG} />
+        <AktiviteterForDag dag={I_DAG} />
       </>,
     )
     expect(container.querySelector('tbody')!.childElementCount).toBe(0)
-    expect(container.querySelector('.kalakt')).toBeNull()
+    expect(container.querySelector('.kalakt, .kalakt__ny')).toBeNull()
   })
 })
 
 describe('seksjonen i dagen (A-AKT-UX-05)', () => {
-  it('synlig overskrift med antallet, radene og «Ny aktivitet», men ikke for en dag i fortiden', async () => {
+  it('synlig overskrift med antallet, radene og «Ny aktivitet», også for en dag i fortiden (§13)', async () => {
     const f = flate([forekomst(I_DAG, { tittel: 'Morgenmøte' }), forekomst(addDays(I_DAG, -1), { tittel: 'I går' })])
-    vis(f, <AktiviteterForDag dag={I_DAG} iDag={I_DAG} />)
+    vis(f, <AktiviteterForDag dag={I_DAG} />)
     const seksjon = screen.getByRole('region', { name: /^Aktiviteter/ })
     expect(within(seksjon).getByRole('heading', { level: 3 }).textContent).toBe('Aktiviteter 1')
     await userEvent.click(within(seksjon).getByRole('button', { name: /^Morgenmøte/ }))
@@ -345,9 +356,10 @@ describe('seksjonen i dagen (A-AKT-UX-05)', () => {
     expect(f.apne).toHaveBeenLastCalledWith({ slag: 'ny', dato: I_DAG })
     cleanup()
 
-    vis(f, <AktiviteterForDag dag={addDays(I_DAG, -2)} iDag={I_DAG} />)
+    vis(f, <AktiviteterForDag dag={addDays(I_DAG, -2)} />)
     const tom = screen.getByRole('region', { name: /^Aktiviteter/ })
     expect(within(tom).getByText('Ingen aktiviteter denne dagen.')).toBeTruthy()
-    expect(within(tom).queryByRole('button')).toBeNull()
+    await userEvent.click(within(tom).getByRole('button', { name: 'Ny aktivitet' }))
+    expect(f.apne).toHaveBeenLastCalledWith({ slag: 'ny', dato: addDays(I_DAG, -2) })
   })
 })

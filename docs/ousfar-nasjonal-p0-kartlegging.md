@@ -1,7 +1,13 @@
 # OUSFAR nasjonal – P0: teknisk kartlegging
 
-**Status:** P0-rapport, 13.11.2026. Bare dokumentasjon: ingen kode, ingen
-migrasjoner, ingen endring i produksjonen, og ingen start på P1.
+**Status:** P0-rapport, 13.11.2026, som beskriver appen slik den var da og
+ikke oppdateres. Den er fortsatt grunnlaget for koordineringen i
+[#369](https://github.com/peohol/nanomol/issues/369): rekkefølgen og portene
+(§6), klassifiseringen (§3), angrepsflaten (§4), datamodellen (§5) og Peders
+beslutninger (§7), og testene viser til den. Etappene P1–P7 med portene S1–S3
+er gjennomført, P8 er bare planlagt ([p8-fildeling-plan.md](p8-fildeling-plan.md)),
+og P9/S4 pågår ([s4-pilotplan.md](s4-pilotplan.md)); fremdriften står i #369.
+Gjeldende tilgangsmodell står i [fagmiljoer.md](fagmiljoer.md).
 **Grunnlag:** visjonen [#363](https://github.com/peohol/ousfar/issues/363),
 planen [#364](https://github.com/peohol/ousfar/issues/364) og oppdraget
 [#365](https://github.com/peohol/ousfar/issues/365). **Eier:** OUSFAR Dev

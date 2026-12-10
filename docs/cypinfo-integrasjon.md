@@ -1,31 +1,25 @@
-# CYPinfo som OUSFARs eneste automatiske farmakogenetiske kilde
+# CYPinfo: den automatiske farmakogenetiske kilden
 
 Leses før noe som har med farmakogenetikken på fagsidene å gjøre bygges eller
-fjernes: CYPinfo-koblingen, -synkroniseringen og -visningen, og avviklingen av
-CPIC og ClinPGx. Målet og gjennomføringsplanen står først; deretter
-kartleggingen av CYPinfo (API-et, datamodellen og koblingen), som fortsatt
-gjelder, og det som er bygd.
-Mønstrene for datakildene står i `docs/legemiddeldata.md`, `docs/datakilder.md`,
-`docs/clinpgx.md` og `docs/cpic.md` (historisk), og det som står der om
-prinsippene, gjelder også her.
+endres: CYPinfo-koblingen, -synkroniseringen og -visningen. Først målet og
+prinsippene, deretter kartleggingen av CYPinfo (API-et, datamodellen og
+koblingen), det som er bygd, og kontrollgrunnlaget.
+Mønstrene for datakildene står i `docs/legemiddeldata.md` og
+`docs/datakilder.md`, og det som står der om prinsippene, gjelder også her.
 
-**Mål (Peder 23.11.2026, Issue #437):** CYPinfo er OUSFARs eneste automatiske,
-strukturerte farmakogenetiske kilde på fagsidene. CPIC-importen er ryddet ut,
-og ClinPGx-importen avvikles. CPIC, ClinPGx og DPWG kan fortsatt siteres som
-vanlige, dokumenterte kilder i redaksjonell fritekst om klinisk vesentlige
-forhold CYPinfo ikke dekker, men aldri som en automatisk, parallell visning.
-Den faglige delen (hvilke mangler som er klinisk vesentlige, de redaksjonelle
-tekstene og den faglige aksepten av CYPinfo-visningen) eies av Nanomol Fag i
-#533; alt teknisk eies av Nanomol Dev i #437.
+**Mål (Peder 23.11.2026, Issue #437):** CYPinfo er den eneste automatiske,
+strukturerte farmakogenetiske kilden på fagsidene. CPIC, ClinPGx og DPWG kan
+siteres som vanlige, dokumenterte kilder i redaksjonell fritekst om klinisk
+vesentlige forhold CYPinfo ikke dekker, men aldri som en automatisk, parallell
+visning. Det faglige (hvilke mangler som er klinisk vesentlige, de
+redaksjonelle tekstene og den faglige aksepten av visningen) eies av Nanomol
+Fag; alt teknisk eies av Nanomol Dev.
 
-**Status 23.11.2026:** CYPinfo-katalogen synkroniseres hver uke og vises på
-fagsidene for alle (Peder 23.11.2026, fase C). CPIC er stanset siden 6.11.2026
-med dataene slettet, og koden er fjernet (#537). ClinPGx er stanset fra
-23.11.2026: appen leser og viser ingenting derfra, og synken og endepunktene
-svarer 410. Koden er fjernet, og skjemaene `cpic` og `clinpgx` er slettet etter
-en arkivkopi (fase C3 og D, Peders ja 23.11.2026; i produksjonen 24.11.2026).
-Fra 24.11.2026 står de heller ikke i «Datakilder» (#554). Oppslaget etter en pasients resultat (den tidligere
-etappe C) bygges ikke.
+**Status:** CYPinfo-katalogen synkroniseres hver uke og vises på fagsidene for
+alle. Peder besluttet 23.11.2026 å slå den på for alle før Fags aksept var
+ferdig; visningen kom i produksjonen 24.11.2026 (#551), og Nanomol Fag
+kontrollerte gjengivelsen og ga faglig aksept samme dag (#533). Oppslaget
+etter en pasients resultat bygges ikke.
 
 **Avklart av Peder 17.11.2026:** OUSFAR skal vise hvordan de ulike genotypene
 (fenotypene) påvirker legemidlene, slik CYPinfo beskriver det, og ikke være et
@@ -33,7 +27,7 @@ verktøy der noen legger inn en pasients genotype; det er CYPinfo selv. Det
 trengs derfor ingen personvernvurdering, og ingen skriftlig tillatelse, siden
 CYPinfo driftes av Peders egen avdeling.
 
-## Prinsippene for overgangen
+## Prinsippene
 
 - **Én automatisk kilde.** Fagsidene leser bare OUSFARs kopi av CYPinfo,
   synkronisert fra CYPinfos API. Kopien er et uendret speil, ikke en egen,
@@ -43,241 +37,32 @@ CYPinfo driftes av Peders egen avdeling.
 - **Mangler betyr ikke «ikke relevant».** At CYPinfo ikke har et legemiddel,
   vises aldri som at farmakogenetikk er uten betydning. Bare CYPinfos egen,
   eksplisitte tekst om at legemiddelet ikke har relevante gener, gjengis slik.
-- **Ingenting klinisk relevant forsvinner i stillhet.** ClinPGx-visningen
-  fjernes først når Nanomol Fag har vurdert de klinisk vesentlige manglene og
-  gitt faglig aksept av CYPinfo-visningen (#533). Til da står ClinPGx som før,
-  og en stanset ClinPGx-synk merkes som foreldet på siden (`clinpgxForeldet`,
-  etter ti døgn), så foreldede data aldri vises umerket.
 - **Historikken står.** Publiserte og historiske versjoner av fagsidene, de
   redaksjonelle henvisningene (også til CPIC og ClinPGx), endringsloggen og
   migrasjonsfilene beholdes. Elementtypen `clinpgxkobling` og etiketten i
-  endringshistorikken står, så gamle versjoner og sammenligninger kan åpnes.
-- **Databasen slettes sist.** Tabeller og skjemaer slettes først når ingen kode
-  leser dem, i en egen migrasjon med Peders særskilte ja.
+  endringshistorikken står, så gamle versjoner og sammenligninger kan åpnes;
+  koblingselementene vises ikke.
 
-## Kartleggingen av CPIC og ClinPGx (23.11.2026)
+## Avviklingen av CPIC og ClinPGx
 
-Gjort i kildekoden på `main` (59958b2) og skrivebeskyttet i
-produksjonsdatabasen.
+CPIC og ClinPGx var tidligere automatiske kilder ved siden av CYPinfo. Begge er
+avviklet (#437): CPIC ble stanset 6.11.2026 og koden fjernet (#537). ClinPGx ble
+stanset 24.11.2026 (#551, etter Peders beslutning 23.11.2026) og koden fjernet
+(#552), og skjemaene `cpic` og
+`clinpgx` ble slettet i produksjonen 24.11.2026 med Peders særskilte ja (#553,
+`20261123230000_slett_cpic_og_clinpgx.sql`, testen `pgxsletting.test.ts`). Fra
+samme dag står de heller ikke i «Datakilder» (#554).
 
-### CPIC
-
-- **Kode:** alt var allerede utkoblet: `lagCpicleserOmIBruk` gav ingen leser,
-  endepunktet svarte 410, og ingen arbeidsflyt eller cron kjørte. Ingenting i
-  `src/clinpgx/` eller `src/cypinfo/` bygde på `src/cpic/` (avhengigheten gikk
-  andre veien). Fjernes i PR #537: endepunktet, `src/cpic/`, visningen,
-  oppslaget, diplotypene, CPIC i søket, funksjonstesten og CSS-en, med testene.
-  `cpic` sto igjen i `DATAKILDER` og `STANSEDE_KILDER` som stanset til den ble
-  tatt ut av «Datakilder» 24.11.2026 (#554).
-- **Database:** skjemaet `cpic` med 15 tomme datatabeller, `entiteter` og
-  `henvisninger` (13 oppsettsrader hver), visningen `anbefalingsbetingelser`,
-  `cpic.pagaende`, `cpic.kilde()`, og `cpic_*_synk`, `cpic_last_inn`,
-  `cpic_status`, `les_cpic` og `les_cpic_diplotyper` i `public`;
-  `datakilder.cpic_etter_bytte` og triggerne på tabellene. Rundt 0,5 MB.
-- **Levende avhengigheter i databasen:** to funksjoner som ikke er CPICs,
-  leser fortsatt fra skjemaet: `datakilder_status()` (`cpic.synkroniseringer`,
-  siden «Datakilder») og `datakilder.etikett()` (`cpic.legemiddel`, kalt av
-  endringsloggen for alle kildene). Funksjonskroppene er tekst, så Postgres
-  sporer ikke avhengigheten: en `drop schema cpic cascade` uten å skrive dem om
-  først ville ødelagt «Datakilder» og endringsloggen for ClinPGx, PubChem,
-  Farmakologiportalen og CYPinfo. Den tredje, `sokedata_versjoner()`
-  (`cpic.kilde()`, kalt ved hvert globalt søk), er skrevet om uten CPIC i
-  migrasjonen `20261123150000_sokedata_versjon_cypinfo.sql` (#539).
-- **Historisk og redaksjonelt (beholdes):** CPIC sitert som kilde i
-  redaksjonell tekst (i dag nevner 77 publiserte kort og tekster på 56 fagsider CPIC, ClinPGx eller PharmGKB),
-  migrasjonsfilene og endringshistorikken. De automatiske CPIC-referansene ble
-  regnet ut ved visning og aldri lagret, så ingen lagret versjon viser til dem.
-
-### ClinPGx
-
-| Del | Hvor | Merknad |
-| --- | --- | --- |
-| Synk | `.github/workflows/clinpgx-synk.yml` (mandag 02:30 UTC, OIDC, opptil seks omganger), `api/clinpgx-synk.ts`, `src/clinpgx/{endepunkt,synk,api,lager,struktur}.ts` | «Hent på nytt» på fagsiden og i «Datakilder» bruker det samme endepunktet |
-| Oppslag | `api/clinpgx-sok.ts` (bare systemarkitekter), `ClinpgxkoblingSkjema` i `Skjemaer.tsx` | Brukes når en side kobles i redigeringen |
-| Visning | `Farmakogenetikkpanel.tsx` (`Clinpgxvisning`, panelets `tomt`), `src/clinpgx/stoffside.ts`, `useFarmakogenetikk` | Leserne i `App.tsx` går gjennom stansbryteren (`lagFarmakogenetikkleserOmIBruk`, `lagFarmakogenetikksokOmIBruk`, #539); uten leser er panelet tomt for ClinPGx og koblingen skjult |
-| Søk | Søket på siden (`farmakogenetikksoketekster`) og det globale søket (`globaltSok.ts`, versjonsnøkkelen `clinpgx`, `les_farmakogenetikk_sok`), `treffvisning.ts` | CYPinfo står i begge søkene ved siden av, for dem som ser CYPinfo (#539): kilden `cypinfo` i `globaltSok.ts`, med egen versjonsnøkkel. Når ClinPGx stanses, faller ClinPGx-kilden bort av seg selv (ingen leser) |
-| Referanser | `src/clinpgx/referanser.ts`: ClinPGx med lisensen (CC BY-SA 4.0) i referansefeltet og publikasjonene på hvert kort | Regnes ut ved visning, aldri lagret. Når de forsvinner, flyttes numrene fra «Farmakogenetikk» og utover på de koblede sidene; ingenting lagret brytes. CYPinfo står foran ClinPGx i det samme referansefeltet (`src/cypinfo/referanser.ts`, #539) |
-| Redaksjonell kobling | Elementtypen `clinpgxkobling` i `innholdselementer` (en per side, publisert og utkast): 104 publiserte fagsider | 93 kom fra fire datamigrasjoner (generert av `scripts/lag-clinpgxkoblinger.ts` fra `clinpgxkoblinger.ts`), resten fra redigeringen. Dekningsregelen `clinpgxdekning.ts` krever en status for hver fagside |
-| Historiske versjoner | `Utgavevisning.tsx`, `Versjonsside.tsx` | En gammel versjon har bare koblingselementet, aldri ClinPGx-data; dataene vises slik de er nå. Etter avviklingen viser gamle versjoner ingen ClinPGx-data; teksten på versjonssiden nevner bare kildene som ikke er stanset, og CYPinfo for dem som ser CYPinfo (#539) |
-| Funksjonstesten | `src/kuratorjobb/funksjonstest.ts` (`clinpgx`, `farmakogenetikkvisning`) | |
-| Datakilder | `DATAKILDER`, `KILDEOPPSETT.clinpgx` (intervall 7), `datakilder_status`, endringsloggen (1 623 føringer) | |
-| Database | Skjemaet `clinpgx` (`kjemikalier` 105, `annotasjoner` 1 402, `kjemikalie_annotasjoner` 1 634, `synkroniseringer` 58; rundt 9 MB), `clinpgx_*`-funksjonene, `les_farmakogenetikk(_sok)`, `clinpgx_status`, `clinpgx.utvalg`, triggerne og `datakilder.clinpgx_*`; `sokedata_versjoner` og `datakilder_status` leser fra det | Ingen pg_cron, pg_net eller Edge-funksjon |
-| Bruk utenfor farmakogenetikken | `scripts/kurer-forbindelser.ts` og `src/kjemi/kurering.ts` | Se under |
-
-**Kjemiske forbindelser.** `kurer-forbindelser` (kjøres for hånd når nye
-forbindelser legges til, `docs/kjemi.md`) godtar en PubChem-kobling bare når en
-uavhengig kilde har samme InChIKey: ClinPGx (`/data/chemical?name=` → PubChem-CID
-→ InChIKey) eller ChEBI. Av de 151 koblede forbindelsene i
-`src/data/forbindelser.ts` hviler 96 på begge, 34 bare på ChEBI og 21 bare på
-ClinPGx. Eksisterende koblinger skrives aldri om, så avviklingen endrer ingen
-av dem, men en ny kontroll (`--alle`) ville meldt de 21 som uavklarte, og nye
-forbindelser får én uavhengig kilde mindre. Kontrollkvaliteten skal ikke
-senkes; erstatningen avgjøres i en egen oppgave (#538).
-
-Ingenting annet bruker ClinPGx: ikke stoffregisteret, aliasene, ATC-koblingen
-eller andre søkefunksjoner.
-
-### Fagsidene med ClinPGx, og hva CYPinfo dekker
-
-Av de 104 publiserte fagsidene som viser ClinPGx i dag, har **44** også
-CYPinfo (FEST-koblingen eller koblingslisten), og **60** har bare ClinPGx.
-Tabellen viser hva ClinPGx har for de 60, som et teknisk utgangspunkt for Fags
-vurdering i #533. Antallet sier ikke noe om klinisk betydning: at et
-gen–legemiddel-par står i ClinPGx, er ikke i seg selv grunn til å omtale det.
-
-| Fagside (bare ClinPGx) | Retningslinjer (organisasjoner) | Preparatomtaler | Kliniske annotasjoner, nivå 1A/1B | Kliniske annotasjoner, alle |
-| --- | --- | --- | --- | --- |
-| Karbamazepin | 5 (CPIC/CPNDS/DPWG/RNPGx) | 6 | 2 | 52 |
-| Karvedilol | 4 (CPIC/DPWG) | 3 | 0 | 8 |
-| Okskarbazepin | 3 (CPIC/DPWG/RNPGx) | 4 | 1 | 20 |
-| Bisoprolol | 3 (CPIC/DPWG) | 0 | 0 | 2 |
-| O-desmetylvenlafaksin | 2 (CPIC) | 3 | 0 | 0 |
-| Oksykodon | 2 (CPIC/DPWG) | 1 | 0 | 21 |
-| Atenolol | 2 (CPIC/DPWG) | 0 | 0 | 44 |
-| Labetalol | 2 (CPIC) | 0 | 0 | 0 |
-| Metadon | 2 (CPIC) | 0 | 0 | 100 |
-| Lamotrigin | 1 (DPWG) | 2 | 1 | 17 |
-| Buprenorfin | 1 (CPIC) | 0 | 0 | 22 |
-| Fentanyl | 1 (CPIC) | 0 | 0 | 48 |
-| Flufenazin | 1 (DPWG) | 0 | 0 | 0 |
-| Morfin | 1 (CPIC) | 0 | 0 | 43 |
-| Valproat | 0 | 5 | 0 | 24 |
-| Hydroksyrisperidon | 0 | 4 | 0 | 4 |
-| GHB | 0 | 3 | 0 | 0 |
-| Diazepam | 0 | 2 | 0 | 1 |
-| Losartan | 0 | 1 | 0 | 11 |
-
-De andre 41 har ingen retningslinje, preparatomtale eller klinisk
-annotasjon på nivå 1A/1B i ClinPGx, bare annotasjoner på lavere nivå eller
-ingenting: Alprazolam, Amlodipin, Bendroflumetiazid, Bumetanid, DMT, Diltiazem, Doksazosin, Enalapril, Eplerenon, Fenobarbital, Flunitrazepam, Furosemid, Gabapentin, Hydroklortiazid, Irbesartan, Kandesartan, Ketobemidon, Klonazepam, LSD, Lerkanidipin, Levetiracetam, Lisinopril, Loksapin, MDMA, Maprotilin, Nifedipin, Nitrazepam, Oksazepam, Perisiazin, Petidin, Promazin, Ramipril, Spironolakton, Sulpirid, Telmisartan, Topiramat, Trifluoperazin, Valsartan, Verapamil, Zolpidem, Zopiklon.
-
-Tallene er fra produksjonen 23.11.2026; den skrivebeskyttede spørringen står i
-PR-en som la dem inn, og kan kjøres på nytt.
-
-## Gjennomføringsplanen
-
-Fasene følger #437. Hver leveranse er en egen PR med etiketten `ansvar:dev`,
-med #437 eller et deloppgave-Issue under «Arbeidsoppgave», og kontrolleres av
-ChatGPT før sammenslåing. Fag-oppgavene står i #533.
-
-### A. Kartlegging og plan (Dev og Fag parallelt)
-
-- Dev: kartleggingen over og dette dokumentet. **Ferdig med denne PR-en.**
-- Fag (#533): vurderer de klinisk vesentlige manglene risikobasert, med
-  tabellen over som teknisk utgangspunkt, og skriver eventuelle korte
-  redaksjonelle tekster etter kuratorprotokollen.
-
-### B. Forberedelser uten synlig endring (Dev, kan gjøres nå)
-
-1. **Fjerne CPIC-koden** (PR #537). Databasen røres ikke.
-2. **Erstatte ClinPGx i kontrollen av kjemiske forbindelser** (#538), før
-   ClinPGx-koden fjernes, uten å senke kontrollkvaliteten: en annen uavhengig
-   strukturkilde, eller ClinPGx' åpne API bare i dette skriptet, flyttet til
-   `src/kjemi/`. Avgjøres med en kjøring av `--alle` uten `--skriv` mot de 21.
-3. **Gjøre ClinPGx-avviklingen klar bak brytere** (#539). Gjort i to deler:
-   først stansbryteren, panelet og versjonssiden, og det CYPinfo låner, delt
-   ut (`FARMAKOGENETIKKPANEL` står i `paneler.ts`, metabolittene i
-   `metabolittsider.ts`); så CYPinfo i referansene, søkene og direktelenkene
-   (se «Visningen»):
-   - en stansbryter for ClinPGx som for CPIC (`lagFarmakogenetikkleserOmIBruk`
-     og `stansetSvar` på begge endepunktene), så stansen er én linje i
-     `STANSEDE_KILDER` og arbeidsflyten;
-   - CYPinfo i referansefeltet, i søket på siden og i det globale søket, og
-     direktelenker til kortene, bak `CYPINFO_VISES_FOR`, så det bare er synlig
-     for systemarkitektene til fase C;
-   - panelets `tomt` og oppsummering uten ClinPGx, og teksten på
-     versjonssiden;
-   - dele ut det `src/cypinfo/` og `src/faginnhold/cypinfodekning.ts` låner fra
-     ClinPGx (`FARMAKOGENETIKKPANEL`, metabolittlisten `UKOBLEDE_STOFFSIDER`),
-     så `src/clinpgx/` kan fjernes senere uten å røre CYPinfo.
-
-### C. Bytte fagsidene over til CYPinfo
-
-**Port:** Fag (#533) har gitt faglig aksept av CYPinfo-visningen (aksepttesten
-under) og meldt at de prioriterte manglene er behandlet eller akseptert, og
-Peder har godkjent det som er reservert ham. Dev starter ikke fase C før
-statusen står i #533.
-
-**Peder 23.11.2026:** «Slett de gamle dataene og slå på CYPinfo for alle.»
-Fase C og D gjennomføres da før Fags aksept i #533 er ferdig. Fag hadde meldt
-at de prioriterte manglene er behandlet; kurateringene som ennå er i kontroll,
-og aksepttesten under, fullføres av Fag etter overgangen. Punkt 1 og 2 er gjort
-i samme PR (#551), og punkt 3 i den neste, sammen med punkt 2 i fase D.
-
-1. **CYPinfo for alle** (egen PR): `CYPINFO_VISES_FOR = 'alle'` og
-   `les_cypinfo` tilbake til `intern.krev_aktivt_medlemskap()` i en ny
-   migrasjon, i samme endring, med føring i endringsloggen. Referansen,
-   søkene og direktelenkene følger bryteren og trenger ingen egen endring.
-   Den kliniske aksepttesten føres i PR-en.
-2. **ClinPGx stanses** (egen PR, samtidig med eller rett etter 1): `clinpgx` i
-   `STANSEDE_KILDER` (arbeidsflyten `clinpgx-synk.yml` melder da 410 som
-   stanset uten å feile, og planen i den kan tas ut), endepunktene svarer
-   410, appen leser og viser ingenting fra ClinPGx (heller ikke referansene og
-   søket), koblingsskjemaet skjules, og funksjonstesten melder kilden som ikke
-   aktuell. Dataene i databasen står urørt, så stansen kan oppheves.
-3. **Koden fjernes** når stansen har stått en stund uten feil: synken,
-   endepunktene, arbeidsflyten, visningen, referansene, søket, skjemaet,
-   `clinpgxkoblinger.ts` med generatoren og dekningsregelen
-   `clinpgxdekning.ts` (erstattet av `cypinfodekning.ts`). Elementtypen
-   `clinpgxkobling` og etiketten i endringshistorikken står, så gamle
-   versjoner kan åpnes; leseren av dataene i den (`lesClinpgxkobling`) er
-   fjernet, siden ingenting viser dem lenger. Koblingselementene på sidene
-   slettes ikke og vises ikke; om de skal avpubliseres redaksjonelt, avgjøres
-   med Fag. Funksjonstesten har en CYPinfo-kontroll (`cypinfo`,
-   `cypinfovisning`) i stedet for ClinPGx, og «Hent på nytt» henter i én omgang
-   (bare ClinPGx brukte omgangene).
-4. Kontroll: alle publiserte fagsider åpnes; redigering, utkast,
-   publisering, kurateringshistorikken, søket, referansenumrene og
-   lesingene virker; en vanlig bruker ser CYPinfo og ingenting privilegert.
-
-### D. Slette databasedataene (til slutt, med Peders særskilte ja)
-
-Egen oppgave (#540), først når ingen kode leser skjemaene. Gjennomført
-23.11.2026 etter Peders ja («Slett de gamle dataene og slå på CYPinfo for
-alle»):
-
-1. Eksportere `cpic.*` og `clinpgx.*`, med synkroniseringskjøringene, til et
-   arkiv utenfor databasen, med kildeangivelsen (CC BY-SA 4.0 for ClinPGx).
-   Eksporten er obligatorisk og kontrolleres (radtall) før punkt 3, og
-   arkivet skal kunne åpnes av systemarkitektene. **Gjort:** i
-   prosjektfilene, `arkiv/2026-11-23-cpic-clinpgx/` (tatt 23.11.2026 kl. 20.27
-   UTC, med lesing alene): én JSON-fil per tabell med alle kolonnene, også
-   `raa`, `SHA256SUMS` og `LESMEG.md` med radtallene og kildeangivelsen.
-   Radtallene stemte med databasen. De tomme CPIC-tabellene er ikke med.
-2. Skrive om `sokedata_versjoner` (uten `clinpgx`; `cpic` er alt tatt ut,
-   #539), `datakilder_status` og `datakilder.etikett` uten `cpic` og
-   `clinpgx`, i en vanlig migrasjon. **Gjort:**
-   `20261123220000_clinpgx_cpic_ut_av_funksjonene.sql`.
-   Etiketten for gamle føringer leses da fra kolonnen `etikett`, som alt er
-   lagret på hver føring.
-3. En destruktiv migrasjon (`-- destruktiv-godkjent:` etter Peders ja for
-   nøyaktig den migrasjonen): `drop schema cpic` og `clinpgx` med funksjonene,
-   triggerne, `datakilder.cpic_*`/`clinpgx_*` og feltreglene; testkatalogene
-   (`funksjonskontroller.ts`, `ressurskatalog.ts`) oppdateres. Historiske
-   migrasjonsfiler står. **Gjort:** `20261123230000_slett_cpic_og_clinpgx.sql`.
-   Den stopper først hvis noe er hentet fra ClinPGx eller CPIC etter at
-   arkivet ble tatt, så ingenting slettes som ikke er arkivert; da tas et nytt
-   arkiv. Rett før `drop schema … cascade` stopper den også hvis noe utenfor
-   skjemaene avhenger av dem (`pg_depend`: visninger, fremmednøkler,
-   kolonnetyper, funksjoner, standardverdier, regler, tilgangsregler), så
-   `cascade` aldri sletter noe utenfor dem; i produksjonen var det ingen slike
-   23. og 24.11.2026. Testen er `pgxsletting.test.ts`. Arkivet er prøvd lagt
-   tilbake i en testdatabase 24.11.2026 med alle radene (`gjenopprett.test.ts`
-   og `LESMEG.md` i arkivet).
-   **Endringsloggen står:** radene i `datakilder.endringer` for de to kildene
-   (før- og etterverdier, etikett, `synk_id`) slettes ikke. Tabellen har ingen
-   fremmednøkkel til kildeskjemaene, så den overlever slettingen urørt, og
-   `synk_id` kan slås opp i arkivet fra punkt 1. Migrasjonstesten kontrollerer
-   at antallet føringer er uendret.
-4. `cpic` og `clinpgx` tas ut av `DATAKILDER`, `KILDEOPPSETT` og
-   `STANSEDE_KILDER`, så de ikke står i «Datakilder», heller ikke som
-   «Stanset» (Peder 24.11.2026). **Gjort:** #554, med
-   `*_datakilder_uten_cpic_og_clinpgx.sql`, der `datakilder_status` bare sender
-   endringene for kildene i bruk. Endringsloggen deres står urørt i
-   `datakilder.endringer` og i arkivet.
-
-Når migrasjonen har kjørt, finnes ClinPGx- og CPIC-dataene bare i arkivet og
-i endringsloggen.
+- Dataene finnes i arkivet i prosjektfilene, `arkiv/2026-11-23-cpic-clinpgx/`:
+  én JSON-fil per tabell, `SHA256SUMS` og `LESMEG.md` med radtallene og
+  kildeangivelsen (CC BY-SA 4.0 for ClinPGx). Arkivet er prøvd lagt tilbake i
+  en testdatabase 24.11.2026 (`gjenopprett.test.ts` i arkivet).
+- Endringsloggen for de to kildene står urørt i `datakilder.endringer`, og
+  `synk_id` kan slås opp i arkivet.
+- Integrasjonene er beskrevet slik de var ved avviklingen i
+  [cpic.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/cpic.md) og [clinpgx.md](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/clinpgx.md), og kartleggingen av
+  dem og gjennomføringsplanen i
+  [denne filen før oppryddingen](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/cypinfo-integrasjon.md) (Git-historikken).
 
 ## Kort oppsummert
 
@@ -300,8 +85,9 @@ i endringsloggen.
   gir et tomt svar), oversettelsesendepunktet feiler for 43 av 176 genotyper,
   ATC-kodene har formfeil og én feil kode, og API-et har ingen versjon, dato
   eller lisens.
-- Før visningen slås på for alle, kontrolleres den klinisk og aksepteres
-  faglig av Nanomol Fag (#533; fase C i planen over).
+- Visningen vises for alle. Nanomol Fag kontrollerte at den gjengir CYPinfo
+  riktig, og ga faglig aksept (#533); CYPinfos faglige innhold vurderes ikke i
+  OUSFAR.
 
 ## Kilden
 
@@ -508,7 +294,7 @@ alle 75 legemidlene, og for alle kombinasjoner av to gener der det trengs):
 - **Unntak, warfarin:** VKORC1 «Noe økt følsomhet» alene gir én anbefaling,
   `standard`, «Påviste genotyper tilsier normal dosering av warfarin», mens den
   samme VKORC1-fenotypen sammen med CYP2C9 Normal gir `medium`. Det må den
-  kliniske kontrollen se på (aksepttesten i fase C).
+  kliniske kontrollen se på (aksepttesten under).
 - **Sertralin** har egne anbefalinger for CYP2C19 og CYP2B6 hver for seg, og en
   felles når begge sendes. Den felles erstatter da de to enkle. Svaret avhenger
   altså av hvilke gener som er sendt med, og OUSFAR kan ikke sette sammen
@@ -572,8 +358,8 @@ bruker ikke dette endepunktet.
 | `geneId` + `phenotypeId` | — | Det OUSFAR sender til rapporten |
 | anbefalings-`_id` | — | Sporbarheten: hvilken anbefaling som ble vist |
 
-CYPinfo har ingen ClinPGx-ID. Koblingen avhenger altså av FEST-koblingen, ikke
-av ClinPGx-koblingen i «Farmakogenetikk».
+CYPinfo har ingen ID fra andre farmakogenetiske kilder, så koblingen bygger på
+FEST-koblingen.
 
 ### Dekningen
 
@@ -643,7 +429,7 @@ relevant gen-legemiddelinteraksjon).»
 | litium | N05AN01 | Litium | navn + ATC | Trygt (FEST-koblingen er Litiumion) |
 | lurasidon | N05AE05 | Lurasidon | navn + ATC | Trygt |
 | olanzapin | N05AH03 | Olanzapin | navn + ATC | Trygt |
-| paliperidon | N05AX13 | Paliperidon, og Hydroksyrisperidon | navn + ATC | Paliperidon trygt. Hydroksyrisperidon er også risperidons metabolitt; som for ClinPGx kobles en metabolitt ikke automatisk |
+| paliperidon | N05AX13 | Paliperidon, og Hydroksyrisperidon | navn + ATC | Paliperidon trygt. Hydroksyrisperidon er også risperidons metabolitt, og en metabolitt kobles ikke automatisk |
 | ziprasidon | N05AE04 | Ziprasidon | navn + ATC | Trygt |
 
 **Uten treff i OUSFAR** (28): 5-FU (DPYD), atorvastatin og simvastatin
@@ -661,30 +447,29 @@ dem skal få fagside, er et faglig valg, ikke en del av denne integrasjonen.
   Dehydroaripiprazol, Desmetyldoksepin, Desmetylkariprazin,
   Didesmetylkariprazin, Desmetylklomipramin, Desmetylmianserin,
   Hydroksybupropion, Norfluoksetin, O-desmetyltramadol, O-desmetylvenlafaksin;
-- legemidler med kjent farmakogenetikk i ClinPGx som CYPinfo ikke har i dag,
-  f.eks. Imipramin, Karbamazepin og Okskarbazepin (HLA), Metadon, Oksykodon,
-  Diazepam, Dosulepin. ClinPGx-visningen står for dem til Nanomol Fag har
-  vurdert om noe er klinisk vesentlig og skal omtales redaksjonelt (#533; se
-  «Fagsidene med ClinPGx, og hva CYPinfo dekker» over);
+- legemidler med kjent farmakogenetikk som CYPinfo ikke har i dag, f.eks.
+  Imipramin, Karbamazepin og Okskarbazepin (HLA), Metadon, Oksykodon,
+  Diazepam, Dosulepin. Om noe er klinisk vesentlig og skal omtales
+  redaksjonelt, vurderer Nanomol Fag (gjort ved overgangen i #533);
 - resten (rusmidler, benzodiazepiner, antiepileptika, blodtrykksmidler …).
 
-### Anbefalt koblingsmetode
+### Koblingsmetoden
 
 1. **FEST-ID, automatisk.** En fagside viser CYPinfo for et legemiddel når
    legemiddelets `festCodes` har en av FEST-ID-ene i sidens publiserte
    `legemiddelkobling`. Ingen ny redaksjonell kobling: FEST-koblingen er alt
    kontrollert og publisert, og den sier hvilket virkestoff siden gjelder. Ny
    FEST-kobling på en side gir CYPinfo med en gang; fjernet kobling fjerner den.
-2. **Legemidler uten FEST-ID**: en kontrollert liste i koden, som
-   `clinpgxkoblinger.ts`, med siden, CYPinfo-ID-en og grunnlaget. Regelen er den
-   samme som for ClinPGx: navnet og minst ett uavhengig kjennetegn til, og ATC
+2. **Legemidler uten FEST-ID**: en kontrollert liste i koden
+   (`src/faginnhold/cypinfokoblinger.ts`), med siden, CYPinfo-ID-en og
+   grunnlaget. Regelen: navnet og minst ett uavhengig kjennetegn til, og ATC
    bare etter normalisering. Fra tabellen over: de 11 trygge, esketamin på
    Ketamin (merket som esketamin), kariprazin bare på Kariprazin.
    Hydroksyrisperidon kobles ikke.
 3. **Dekningsmodulen** `src/faginnhold/cypinfodekning.ts` gir hver publiserte
    fagside nøyaktig én status (`koblet_fest`, `koblet_liste`, `metabolitt`,
    `ikke_i_cypinfo`, `uavklart`), og testene feiler når en ny fagside mangler
-   status, slik `clinpgxdekning.ts` gjør. Synkroniseringen melder hvert
+   status. Synkroniseringen melder hvert
    legemiddel i CYPinfo uten FEST-ID og uten oppføring i listen, og hver
    FEST-ID som er utgått i FEST, som «Til vurdering» i «Datakilder».
 4. **Be CYPinfo** legge inn FEST-ID for de 15 som mangler og rette ATC-kodene.
@@ -701,7 +486,7 @@ aldri i OUSFAR, så kopien er ikke en egen samling anbefalinger.
 
 ### Det OUSFAR lagrer (katalogen)
 
-Et eget skjema `cypinfo`, som `clinpgx`, uten tilgang for API-rollene, med
+Et eget skjema `cypinfo`, uten tilgang for API-rollene, med
 skrivefunksjoner bare for `service_role` og lesefunksjoner for innloggede:
 
 | Tabell | Innhold |
@@ -751,7 +536,7 @@ melder det, så et endret svarmønster hos CYPinfo ikke fjerner et gen i
 stillhet. En systemarkitekts «Hent på nytt» godtar endringen, med en merknad.
 (Kartleggingen gjorde det samme og fant det som står i tabellene over.)
 
-Synkroniseringen går hver uke fra GitHub Actions, som ClinPGx og
+Synkroniseringen går hver uke fra GitHub Actions, som
 Farmakologiportalen, med høyst ett kall i sekundet: to `GET` og rundt 122
 `POST` i dag (38 + 30 + 54), omtrent to minutter. Et kall som ikke svarer innen
 30 sekunder, prøves på nytt, som ved 429 og serverfeil. Antallet følger av
@@ -776,21 +561,20 @@ pasient noe sted, og fagsidene kaller aldri CYPinfo; de leser bare kopien.
 ## Visningen i «Farmakogenetikk»
 
 Bygd 17.11.2026, først bare for systemarkitektene, og for alle fra
-23.11.2026 (`CYPINFO_VISES_FOR = 'alle'` i `src/cypinfo/stoffside.ts`;
+24.11.2026 (#551; `CYPINFO_VISES_FOR = 'alle'` i `src/cypinfo/stoffside.ts`;
 `systemarkitekter` setter den tilbake). Databasen følger bryteren:
 `les_cypinfo` krever et aktivt medlemskap (`20261123210000_cypinfo_for_alle.sql`);
 tilbake til bare systemarkitektene er `intern.krev_systemarkitekt` som i
 `20261117094000_cypinfo_visning.sql`, i samme endring som bryteren.
 
 CYPinfo får en egen gruppe, **«Anbefalinger fra CYPinfo»**, i seksjonen
-«Farmakogenetikk», under de redaksjonelle kortene. ClinPGx er stanset og vises ikke. De
+«Farmakogenetikk», under de redaksjonelle kortene. De
 redaksjonelle kortene og panelteksten endres ikke, og CYPinfos tekst blandes
 aldri inn i dem.
 
 - Et legemiddel kobles når CYPinfo har en av FEST-ID-ene i sidens
   FEST-kobling, eller når det står i koblingslisten for siden
-  (`src/faginnhold/cypinfokoblinger.ts`). Siden trenger ingen kobling til
-  ClinPGx.
+  (`src/faginnhold/cypinfokoblinger.ts`).
 - Ingressen: «Hva CYPinfo anbefaler ved de ulike fenotypene, med CYPinfos
   tekst. For en pasients eget resultat: cypinfo.no.», med lenken.
 - Ett detaljkort per legemiddel (`cypinfo-<navn>`), med genene og antallet
@@ -807,10 +591,10 @@ aldri inn i dem.
 - Den lukkede seksjonen oppsummerer: «CYPinfo: CYP2C19, CYP2D6».
 - En side CYPinfo ikke har noe for, viser ingenting fra CYPinfo.
 
-Bak den samme bryteren (#539), for dem som ser CYPinfo:
+Bak den samme bryteren, for dem som ser CYPinfo (i dag alle):
 
-- **Referansen.** CYPinfo står i referansefeltet til «Farmakogenetikk», foran
-  ClinPGx, og i referanselisten nederst, merket som automatisk: tittelen
+- **Referansen.** CYPinfo står i referansefeltet til «Farmakogenetikk» og i
+  referanselisten nederst, merket som automatisk: tittelen
   «CYPinfo», utgiveren (Avdeling for farmakologi, Oslo universitetssykehus, med
   St. Olavs hospital og Vestre Viken HF), lenken til cypinfo.no og «Anbefalinger
   fra CYPinfo, gjengitt uendret, sist kontrollert <dato>»
@@ -852,23 +636,22 @@ tidspunkt.
 tomt svar eller en ny form avviser hele kjøringen, så CYPinfos stille tomme svar
 aldri blir «ingen anbefaling». Ved feil står katalogen fra forrige vellykkede
 henting, og systemarkitektene ser feilen i «Datakilder». Fagsiden utelater en
-rad som mangler noe, i stedet for å vise den halvt. CYPinfo kan stanses som CPIC, med
+rad som mangler noe, i stedet for å vise den halvt. CYPinfo kan stanses med
 `STANSEDE_KILDER`, uten kodeendring andre steder.
 
 **Klinisk kontroll.** CYPinfos tekster er CYPinfo-redaksjonens kliniske
 vurderinger; OUSFAR gjengir dem uendret og kontrollerer dem ikke faglig.
 Kontrollen gjelder at OUSFAR viser riktig anbefaling for riktig legemiddel og
-fenotype, og ikke gir et inntrykk CYPinfo ikke gir. Den gjøres i fase C av en
-klinisk farmakolog (Peder eller den han peker ut), med testtilfellene under,
-før gruppen slås på for alle. Funn i CYPinfos innhold (warfarin over,
+fenotype, og ikke gir et inntrykk CYPinfo ikke gir. Fag gjorde den 24.11.2026,
+etter at visningen var slått på for alle etter Peders beslutning (#533).
+Testtilfellene under kan brukes som kontroll ved senere endringer. Funn i CYPinfos innhold (warfarin over,
 ATC-feilen) meldes til CYPinfo, ikke rettes i OUSFAR.
 
 ## Det som er bygd (etappene fra kartleggingen 16.11.2026)
 
 Kartleggingen 16.11.2026 delte arbeidet i etappene A (kartleggingen), B
 (katalogen), C (oppslaget), D (visningen) og E (klinisk kontroll og visning for
-alle). A, B og D er bygd, C bygges ikke, og E er tatt inn i fase C i
-gjennomføringsplanen over. Alt eies av Nanomol Dev (`ansvar:dev`); ingen
+alle). A, B, D og E er gjennomført, og C bygges ikke. Alt eies av Nanomol Dev (`ansvar:dev`); ingen
 endrer faginnholdet eller verktøymenyen.
 
 ### B — Katalogen i OUSFAR
@@ -893,7 +676,7 @@ Bygd 17.11.2026. Slik den er:
 - `src/cypinfo/`: `api.ts` (ett kall i sekundet, nye forsøk ved 429, 5xx og
   tidsavbrudd), `modell.ts` (lesingen og normaliseringen), `struktur.ts`
   (strukturkontrollen, med den felles kontrollen i
-  `src/datakilder/struktur.ts`, som ClinPGx også bruker), `synk.ts`
+  `src/datakilder/struktur.ts`), `synk.ts`
   (utledningen, kontrollen av hvert rapportsvar og rapporten til
   «Datakilder»), `lager.ts` og `endepunkt.ts`.
 - `api/cypinfo.ts` (én funksjon; svarer 410 hvis CYPinfo settes i
@@ -939,14 +722,14 @@ Bygd 17.11.2026, beskrevet under «Visningen i «Farmakogenetikk»». Slik den e
   vanlig bruker, referansen og søket) og `cypinfo.test.ts` (tekstene lagres, ny
   lesing som metadata, `les_cypinfo` for alle med aktivt medlemskap).
 
-### E — Klinisk kontroll og visning for alle (nå fase C)
+### E — Klinisk kontroll og visning for alle
 
-Tatt inn i gjennomføringsplanen over: referansene, søket og direktelenkene
-er bygd bak bryteren i fase B (#539), og aksepttesten og visningen for alle er
-fase C. CPIC-laget fjernes alt nå (#537), uavhengig av E, etter den reviderte
-beslutningen i #437. Funnene meldes fortsatt til CYPinfo: warfarin VKORC1
-alene, kariprazins ATC, ATC-formen, FEST-ID for de 15, at `/api/result` feiler
-for 43 genotyper, og ønsket om en versjon eller dato og genene per legemiddel i
+Referansene, søket og direktelenkene ble bygd bak bryteren (#539). Peder
+besluttet 23.11.2026 å slå visningen på for alle før Fags aksept var ferdig;
+den kom i produksjonen 24.11.2026 (#551), og Nanomol Fag kontrollerte
+gjengivelsen og ga faglig aksept samme dag (#533). Funnene meldes fortsatt til CYPinfo: warfarin VKORC1 alene,
+kariprazins ATC, ATC-formen, FEST-ID for de 15, at `/api/result` feiler for 43
+genotyper, og ønsket om en versjon eller dato og genene per legemiddel i
 katalogen.
 
 ## Test- og godkjenningskriterier
@@ -968,9 +751,8 @@ katalogen.
   oppsummeringen sier aldri «ingen relevante gener» når CYPinfo sier noe annet
   (#544).
 
-**Klinisk aksepttest (fase C), med systemarkitektenes visning i produksjonen
-eller i det lokale testmiljøet. Resultatet føres i PR-en som slår visningen på
-for alle, og Fags aksept i #533:**
+**Klinisk aksepttest.** Fags kontroll 24.11.2026 og resultatet står i #533.
+Tabellen kan brukes som kontroll ved senere endringer:
 
 | Fagside | Forventet |
 | --- | --- |
@@ -978,7 +760,6 @@ for alle, og Fags aksept i #533:**
 | Kodein | Hver CYP2D6-fenotype med det cypinfo.no viser for den |
 | Amitriptylin | «CYP2C19 og CYP2D6 sammen» med 25 anbefalinger, ingen for ett gen alene |
 | Sertralin | CYP2B6 og CYP2C19 hver for seg, og sammen |
-| Warfarin | «CYP2C9 og VKORC1 sammen», alle ni som på cypinfo.no |
 | Amfetamin | To legemidler, CYPinfos tekst om ikke relevant gen-legemiddelinteraksjon |
 | Ketamin | Esketamin |
 | De tre andre TCA-ene med CYP2C19 + CYP2D6 i CYPinfo | Som amitriptylin |
@@ -987,16 +768,17 @@ for alle, og Fags aksept i #533:**
 
 Godkjent når hver rad gir det samme som cypinfo.no for de samme fenotypene, den
 redaksjonelle teksten på sidene er uendret, og kilden og tidspunktet står i
-hvert kort.
+hvert kort. Warfarin har ingen fagside; gengruppen CYP2C9 + VKORC1 kontrolleres
+i de automatiske testene over.
 
 ## Uavklart
 
-1. ~~Tillatelse til å bruke CYPinfo i OUSFAR~~ og ~~personvern~~: avklart av
-   Peder 17.11.2026 (se øverst). Det trengs ingen av delene.
-2. **Ett gen der CYPinfo bruker to** (warfarin med VKORC1 alene). Visningen
+Tillatelse og personvern er avklart av Peder 17.11.2026 (se øverst).
+
+1. **Ett gen der CYPinfo bruker to** (warfarin med VKORC1 alene). Visningen
    viser det CYPinfo har; den kliniske kontrollen vurderer om noe bør
    forklares.
-3. **Nivåenes betydning.** Teksten for `standard`/`medium`/`high`/`info` står bare
+2. **Nivåenes betydning.** Teksten for `standard`/`medium`/`high`/`info` står bare
    på CYPinfos nettside, ikke i API-et. CYPinfo bør bekrefte at OUSFAR kan bruke
    den.
 

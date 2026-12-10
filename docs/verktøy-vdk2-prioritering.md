@@ -1,6 +1,8 @@
 # OUSFAR Verktøy – VDK-2: prioritert plan for klinisk regeldekning
 
-**Status: til uavhengig kontroll (ChatGPT). Ingenting her er aktivert eller klinisk godkjent.** Dokumentet svarer på VDK-2 i `docs/verktøy-omlegging-2026-11.md`. Det bygger på kartleggingen i VDK-1 (`docs/verktøy-vdk1-regeldekning.md`), som er generert fra regelsettet og viser hva verktøyene faktisk gjør i dag.
+**Status 09.12.2026:** avsluttet som prioriteringsplan. Prioriteringen er erstattet av K1–K5 i [den kliniske leveranseplanen](verktøy-klinisk-leveranseplan-2026-11.md) (03.11.2026), som bruker forslagene her som grunnlag. De fire regelversjonene i forslag 1 ble kontrollert 03.11.2026 og ikke godkjent ([kontrollgrunnlaget](verktøy-vdk3-forslag1-kontrollgrunnlag.md)). Det som senere er godkjent i K1–K4, står i leveranseplanen §10.4; resten av dokumentet beskriver forslagene slik de var.
+
+**Opprinnelig status: til uavhengig kontroll (ChatGPT).** Ingenting her er aktivert eller klinisk godkjent; godkjenninger gis bare i regelsettene. Dokumentet svarer på VDK-2 i `docs/verktøy-omlegging-2026-11.md`. Det bygger på kartleggingen i VDK-1 (`docs/verktøy-vdk1-regeldekning.md`), som er generert fra regelsettet og viser hva verktøyene faktisk gjør i dag.
 
 **Kontrollørens avgrensning 03.11.2026 (ChatGPT):** PR-en gjør ingen regelutkast til godkjente eller aktive regler, og dekningsberegningen bruker samme tilgjengelighetsfunksjon som verktøysiden. RCPsych og NICE NG222 1.4.16 nevner 25–50 % av aktuell eller forrige dose som eksempler i egnede situasjoner. Det er ingen generell godkjenning av nye regelversjoner, verken for alle antidepressiver eller for hele nedtrappingskjeder. **At dette plan- og analysearbeidet slås sammen, betyr ikke at forslag 1–10 eller kontrollspørsmålene 1.1–8.2 er godkjent.** Hvert forslag må fortsatt gjennom en egen, uavhengig klinisk kontroll mot preparatomtalene og de norske preparatene før det kan aktiveres.
 

@@ -1,8 +1,7 @@
 # THC-syre i urin
 
 Leses når noe ved fortolkningen av THC-syre (IRCAK) skal endres: motoren,
-reglene, tekstene eller fasiten. Planen står i
-`docs/stoffsider-og-redigering.md` (arbeidspakke 7).
+reglene, tekstene eller fasiten.
 
 THC-syre er en egen regelmotor, ikke en variant av konsentrasjonsbåndene eller
 scenarioene for analyttgruppene. Kurvene, måleusikkerheten og den dynamisk

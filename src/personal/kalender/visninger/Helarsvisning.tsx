@@ -14,6 +14,9 @@
  * rutenettet (`helar__ramme`) er bredere enn resten av siden og bruker
  * vinduet med like stor sidemarg på begge sider (#701, A-UX-ÅR-01, §10.4,
  * `visninger.css`); månedsknappene over den beholder standardbredden.
+ * Tilstøtende dager i den samme fraværsperioden eller gjentakelsen står som én
+ * pille (#843, `Pilledel`): kort bare ikon og farge, lengre med navn og pil,
+ * og slutten ved den synlige høyre kanten når pillen går forbi den.
  */
 import { useEffect, useMemo, useRef } from 'react'
 import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
@@ -24,7 +27,7 @@ import { Avatar, Personnavn } from '../deler'
 import { useKalender } from '../Kalenderdata'
 import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../visning'
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
-import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, piltaster, useCeller, useNavnekolonne } from './celler'
+import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleklasse, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
 import { useSikte } from './sikte'
 
 export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDate; dag: IsoDate; ctx: Cellehandlinger }) {
@@ -34,6 +37,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
   const { ramme, hjorne } = useNavnekolonne()
   const tabell = useRef<HTMLTableElement>(null)
   useSikte(tabell)
+  usePilleslutter(ramme)
   const denneUka = startOfWeek(today)
   const maneder = useMemo(() => lop(dager, (x) => x.slice(0, 7)), [dager])
   const uker = useMemo(() => lop(dager, startOfWeek), [dager])
@@ -163,27 +167,32 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
               kompakt
               klasse={(x) => [x === today ? 'idag' : '', startOfWeek(x) === denneUka ? 'denne-uka' : '', ukestart.has(x) ? 'ukestart' : ''].filter(Boolean).join(' ')}
             />
-            {ctx.folk.map((p, r) => (
-              <tr key={p.id}>
-                <th scope="row" className="radhode" data-hint={p.name}>
-                  <Avatar navn={p.name} id={p.id} liten />
-                  <Personnavn navn={p.name} kort={navn.get(p.id)} />
-                </th>
-                {dager.map((x, k) => {
-                  const info = celle(p, x)
-                  return (
-                    <td key={x} className={`${celleklasse(info, x, today, startOfWeek(x) === denneUka)}${ukestart.has(x) ? ' ukestart' : ''}`}>
-                      <button
-                        className="celle celle--helar"
-                        {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, true, p, x) })}
-                      >
-                        <Celleinnhold info={info} ctx={ctx} kompakt />
-                      </button>
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
+            {ctx.folk.map((p, r) => {
+              const infos = dager.map((x) => celle(p, x))
+              const plasser = pilleplasser(infos, dager, p.id, ctx, today)
+              return (
+                <tr key={p.id}>
+                  <th scope="row" className="radhode" data-hint={p.name}>
+                    <Avatar navn={p.name} id={p.id} liten />
+                    <Personnavn navn={p.name} kort={navn.get(p.id)} />
+                  </th>
+                  {dager.map((x, k) => {
+                    const info = infos[k]!
+                    const pille = plasser.get(k)
+                    return (
+                      <td key={x} className={[celleklasse(info, x, today, startOfWeek(x) === denneUka), ukestart.has(x) ? 'ukestart' : '', pilleklasse(pille)].filter(Boolean).join(' ')}>
+                        <button
+                          className={pille ? 'celle celle--helar celle--pille' : 'celle celle--helar'}
+                          {...cellemal(p, x, info, ctx, { rad: r, kol: k, tabbar: r === 0 && k === startKol, hint: cellehint(info, true, p, x) })}
+                        >
+                          <Celleinnhold info={info} ctx={ctx} kompakt pille={pille} />
+                        </button>
+                      </td>
+                    )
+                  })}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
         {!ctx.folk.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}

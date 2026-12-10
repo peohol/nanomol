@@ -1,29 +1,26 @@
 # Akseptmatrise for personalkalenderen og vaktfordelingen
 
-Sjekkliste for implementering (P2–P7) og produktaksept av personalkalenderen og vaktfordelingen i OUSFAR, laget 26.11.2026 fra kartleggingen av prototypen `peohol/vaktplan` på `main` = `10bc89fab8d8065140de1b41aa3721970f56b82e` (v0.11). Integrasjonsplanen, de tekniske akseptkriteriene (`K-…`) og rekkefølgen står i [personal.md](personal.md) §8. Bakgrunn, overføring av kode og tester og avvik mot integrasjonsplanen står i kartleggingen ([personal-prototypekartlegging.md](personal-prototypekartlegging.md)), som bruker de samme ID-ene.
+Kravene til personalkalenderen og vaktfordelingen med **stabile ID-er** (`A-…`): de som ble overført fra prototypen `peohol/vaktplan` (v0.11, `10bc89fab8d8065140de1b41aa3721970f56b82e`), og de nye fra integrasjonen og designvedtakene. PR-beskrivelsene og testene viser til ID-ene; de tekniske kriteriene (`K-…`) står i [personal.md](personal.md) §8, og ID-ene for gjentakelser og aktiviteter (`A-GJT-…`, `A-AKT-…`, `A-UX-ÅR-01`) i [personal-aktiviteter.md](personal-aktiviteter.md) §8 og §10.6. Matrisen ble laget 26.11.2026 fra kartleggingen av prototypen, som bruker de samme ID-ene ([kartleggingen, historisk](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/personal-prototypekartlegging.md)), og revidert 27.11.2026 etter B1 og B17–B19. [personal-design.md](personal-design.md) er bindende detaljspesifikasjon; nyere vedtak går foran prototypens gamle valg.
 
 **Kolonnene**
 
 - **ID:** stabil. Endres aldri; utgår en rad, merkes den «utgått» i stedet for å fjernes.
-- **Kilde:** `§` er `docs/personal.md` i OUSFAR, «spes.» er prototypens designspesifikasjon v0.11, `v0.N` er versjonen av spesifikasjonen der regelen kom inn, og `vaktplan#N` er PR i prototypen.
-- **Vedtatt eller prototypens valg:** *Vedtatt* er Peders vedtak og må bevares. *Prototypens valg* er en startverdi eller et valg uten vedtak, som beholdes som justerbar standard med mindre Peder bestemmer noe annet. *Bestilt av Peder* står i bestillingen 26.11.2026 og må forankres i `docs/personal.md`. *Nytt forslag* krever godkjenning før det bygges.
-- **I OUSFAR:** *Direkte* = prototypens domenekode og test kan overføres med små endringer. *Tilpasses* = regelen eller logikken beholdes, men koden eller visningen bygges om for OUSFAR. *Erstattes* = løses med OUSFARs egne mekanismer (server, radsikkerhet, medlemskap, komponenter). *Nytt* = finnes ikke i prototypen.
-- **Prototypens tester:** `u:` enhetstester i `src/domain/`, `e:` nettlesertester i `tests/e2e/`. Testene skal portes eller erstattes av tilsvarende tester i OUSFAR, og fasitene (FAS) skal stå som egne, navngitte tester.
+- **Kilde:** `§` er [personal.md](personal.md), «spes.» er prototypens designspesifikasjon v0.11, `v0.N` er versjonen av spesifikasjonen der regelen kom inn, og `vaktplan#N` er PR i prototypen.
+- **Vedtatt eller prototypens valg:** *Vedtatt* er Peders vedtak og må bevares. *Prototypens valg* er en startverdi eller et valg uten vedtak, som beholdes som justerbar standard med mindre Peder bestemmer noe annet. *Bestilt av Peder* står i bestillingen 26.11.2026 og er forankret i personal.md. *Nytt forslag* krever godkjenning før det bygges.
+- **I Nanomol:** hvordan kravet ble overført fra prototypen. *Direkte* = prototypens domenekode og test overført med små endringer. *Tilpasses* = regelen eller logikken beholdt, men koden eller visningen bygd om for appen. *Erstattes* = løst med appens egne mekanismer (server, radsikkerhet, medlemskap, komponenter). *Nytt* = finnes ikke i prototypen.
+- **Prototypens tester:** `u:` enhetstester i `src/domain/`, `e:` nettlesertester i `tests/e2e/` i prototypen. De er portet eller erstattet av tester i `src/__tests__/personal/` og `src/__tests__/qa/`, som viser til ID-ene, og fasitene (FAS) står som egne, navngitte tester.
 
-Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B17–B19; [personal-design.md](personal-design.md) er bindende detaljspesifikasjon. Nyere vedtak erstatter prototypens gamle valg. ID-er er bevart.
-
-
-**Tillegg 4.12.2026 (#701):** [personal-aktiviteter.md](personal-aktiviteter.md) §8 inneholder nye stabile aksept-ID-er for gjentakelser (`A-GJT-…`), aktiviteter (`A-AKT-…`) og utvidet årsvisning (`A-UX-ÅR-01`). Disse er i tillegg til, ikke erstatning for, matrisen nedenfor. Gruppeintegrasjon er en senere etappe. §10.6 legger til `A-AKT-UX-01`–`08` og `A-GJT-UX-01` etter den første utprøvingen i Sandkasse.
+Alle eksempler bruker syntetiske medarbeidere.
 
 ### STA – Grunnmodell og statuser
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-STA-01 | Høyst **én status per medarbeider per dag**, uansett klokkeslett. Ingen kombinasjons- eller eksklusjonsregler. Håndheves i datamodellen og i alle veier inn (enkeltcelle, flervalg, flytting, fordeling, innlesing). | §7.2, v0.9, vaktplan#13 | Vedtatt | Direkte: regelmotoren + unik begrensning i databasen | u: rules, guarantees, kontroll · e: status |
 | A-STA-02 | Høyst **én medarbeider per dag for statuser som er «én per dag»**: Vakt 1, Vakt 2 og Referent i piloten, også ved flytting og fordeling. Referent er fortsatt manuell. En annen bemannet oppgave har **høyst det konfigurerte antallet** per dag (prototypen tillater et behov på opptil 20); en tredje avvises når behovet er to. Overskudd vises bare når behovet er senket etter at plassene ble fylt, og antallet kan da ikke økes. | §7.2, §8.7 | Vedtatt (Referent og grensen: Peder 27.11.2026); grensen 20 er prototypens valg | Direkte: regelmotoren + begrensning i databasen | u: guarantees, kontroll-p2a «én medarbeider per vakt og én referent», fagmiljo-kkon2, allocation «mange plasser samme dag» |
 | A-STA-03 | **Ingen status = til stede** på ordinære arbeidsdager. Kalenderen viser planlagt tilstedeværelse, ikke registrert oppmøte. | §7.2 | Vedtatt | Direkte | u: rules |
 | A-STA-04 | Tre konfigurerbare visningsgrupper: Til stede (Vakt 1/2, Referent, Opplæring og ingen status), Jobber et annet sted (Hjemmekontor, Forskning, Undervisning), Fraværende (Borte, Ferie, Avspasering, Ønske om fri). Ferie med solikon, Fri utgår som nytt valg; historikk bevarer tidligere betydning. | §7.2, §6.2, B17 | Vedtatt 27.11.2026 | Pilotkonfigurasjon | u: rules, exemption |
-| A-STA-05 | Hver status har ikon fra **ett felles ikonbibliotek, ingen emojier**; samme ikon i boble, kalender, forklaring og regelside. | §7.2 | Vedtatt | Erstattes: OUSFARs ikonregister | e: status |
+| A-STA-05 | Hver status har ikon fra **ett felles ikonbibliotek, ingen emojier**; samme ikon i boble, kalender, forklaring og regelside. | §7.2 | Vedtatt | Erstattes: appens ikonregister | e: status |
 | A-STA-06 | Statuskatalogen er **data, ikke kode**, og skal kunne variere per fagmiljø. Det bygges ikke noe administrasjonsgrensesnitt for katalogen nå. | §7.2 | Vedtatt | Tilpasses: versjonert konfigurasjon per fagmiljø i databasen | u: rules |
 | A-STA-07 | Tilstede-statuser krever arbeidsdag etter fagmiljøets arbeidskalender; helg/helligdag kan være arbeidsdag. Inaktiv/ikke registrert kan ikke få status som krever aktivitet. Filteret påvirker aldri dekning. | §7.2, B17, personal-design.md §4 | Vedtatt 27.11.2026 | Tilpasses; medlemskap og kvalifikasjoner etter dato også fremover (`peopleSchedule`) | Ny/regresjonstest |
 | A-STA-08 | Vakt krever **kvalifikasjon for akkurat den vakttypen**. | §7.2 | Vedtatt | Direkte | u: rules · e: status |
@@ -34,7 +31,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### KAL – Kalendervisninger og navigasjon
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-KAL-01 | Fire visninger: **dag, uke (standard), måned og helår**, med felles dato, navigasjon, filtre og redigeringsmodell. En endring vises straks i alle visninger og etter omlasting. | §7.2 dag/uke/måned; helår v0.4–v0.11 | Vedtatt | Tilpasses: valgt design; felles visningstilstand gjenbrukes; beskjed mens sanntiden er nede, til alt er hentet på nytt etter tilkoblingen; grunnlaget hentes også på nytt før beskjeden går bort; feiler det, låses siden til rollen er bekreftet | e: kalender |
 | A-KAL-02 | Dag: full dato med år; ingen separate vaktkort, alle medarbeidere med status, merknad og tid. Kategorisering etter stilling eller tilstedeværelse, sortering etter de tillatte valgene; preferanse per bruker og fagmiljø. | personal-design.md §4 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
@@ -44,11 +41,11 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 | A-KAL-06 | Arbeidsåret starter i en konfigurerbar måned per fagmiljø (`workYearStartMonth`). | prototypen | Prototypens valg | Tilpasses: innstilling per fagmiljø | u: dates |
 | A-KAL-07 | Årsskifte, helger og norske helligdager håndteres riktig (helligdager beregnes, ikke lagres). | spes. §5 A | Vedtatt | Direkte: dates.ts; helligdager som felles hjelper | u: dates, people · e: kalender |
 | A-KAL-08 | Dager før en person ble registrert vises «Ikke registrert», dager etter deaktivering «Ikke aktiv», begge skravert. Rader og antall følger medarbeiderlisten **slik den gjaldt datoen**. | kontroll 3, vaktplan#3 | Vedtatt | Direkte: atDate/peopleInPeriod; datoene fra medlemskapet; «Ikke registrert» etter hele medlemskapshistorikken; en registrering utenfor medlemskapet står i alle fire visninger og dekker ingenting | u: kontroll · e: kontroll |
-| A-KAL-09 | Hurtigtaster: D/U/M/Å bytter visning (Å = år, tidligere H for helår), T = i dag, Alt+←/→ blar (i året over årsskiftet: neste til årets første dag, forrige til årets siste, #781), Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) angre/gjør om; piltaster, PageUp/PageDown, Home/End i rutenettet; Enter åpner boblen; Escape lukker og gir fokus tilbake. Med «Vis hurtigtaster» står T diskret ved «I dag» og tasten inni hvert valg i visningsvelgeren («Dag [D]»), ikke på smale flater; ingen egen innstilling (P7c, #686). | tastaturflyt er krav i AGENTS.md | Prototypens valg; visningen av tastene Peder 1.12.2026 (#672), tastene inni velgeren og «År»/Å Peder 2.12.2026 (#686) | Tilpasses: OUSFARs hurtigtastmønster | e: tastatur-mobil, flytting |
+| A-KAL-09 | Hurtigtaster: D/U/M/Å bytter visning (Å = år, tidligere H for helår), T = i dag, Alt+←/→ blar (i året over årsskiftet: neste til årets første dag, forrige til årets siste, #781), Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) angre/gjør om; piltaster, PageUp/PageDown, Home/End i rutenettet; Enter åpner boblen; Escape lukker og gir fokus tilbake. Med «Vis hurtigtaster» står T diskret ved «I dag» og tasten inni hvert valg i visningsvelgeren («Dag [D]»), ikke på smale flater; ingen egen innstilling (P7c, #686). | tastaturflyt er krav i AGENTS.md | Prototypens valg; visningen av tastene Peder 1.12.2026 (#672), tastene inni velgeren og «År»/Å Peder 2.12.2026 (#686) | Tilpasses: appens hurtigtastmønster | e: tastatur-mobil, flytting |
 
 ### DAG – Dagen i dag i kalenderen
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-DAG-01 | Dagens kolonne/felt og inneværende uke markeres tydelig med kontur/fyll og tilgjengelig tekst, også i helår, lyst/mørkt og skjulte helger. Udekkede behov markeres tydelig, men bare for vaktplanansvarlig og lokal administrator fra i dag til og med siste publiserte dag; kolleger, tidligere dager og dager etter publisert periode får ingen markering, heller ikke «Ikke publisert» (tabellen i personal-design.md §4). Dekningen regnes uendret. | personal-design.md §4 | Vedtatt 27.11.2026; hvem og når Peder 1.12.2026 (#672) | Tilpasses | Ny/regresjonstest |
 | A-DAG-02 | Skjermlesere får `aria-current="date"`; ikke «i dag» i etiketten. | vaktplan#11, kontroll | Vedtatt | Direkte | e: i-dag, kalender |
@@ -56,7 +53,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### BOB – Statusboblen og direkte redigering
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-BOB-01 | Samme statusboble i kalenderens visninger. Pil alltid utenfor boblen, over/under ankeret uten overflow; begrens/rull indre innhold ved behov. Bunnark på små skjermer. Forsiden har kun informasjonsboble ved merknad. | personal-design.md §2–4 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
 | A-BOB-02 | Midtstilt verktøylinje øverst: flytt, merknad, slett, lås (vakter som fordeles), administrativt vaktfritak (bare «Borte» og bare med myndighet). | v0.9, v0.11 | Vedtatt | Tilpasses: valgt design | e: status, roller |
@@ -67,19 +64,19 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### MRK – Merknad og klokkeslett
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-MRK-01 | Valgfri merknad på **alle statuser**, høyst 120 tegn, bare ikke-sensitiv planleggingsinformasjon. | §7.2, §3.2 | Vedtatt; 120 tegn er prototypens valg | Direkte: + kontroll på serveren | u: privacy · e: status, kontroll |
-| A-MRK-02 | Tekst som ligner fødselsnummer, avvises; en ordliste avviser typiske helse-/fraværsord. Ordlisten er et ekstra vern, ikke en garanti. | §3.2 | Vedtatt for fødselsnummer; ordlisten er prototypens valg | Tilpasses: OUSFARs fødselsnummerkontroll + ordlisten, også på serveren | u: privacy · e: kontroll |
-| A-MRK-03 | Dagsvisningen viser merknad og klokkeslett ved statusen; uke, måned og helår viser merknadsikon og en **infoboble** (mus, tastatur og berøring) over statusikonet, navnet, merknadsikonet og helårsfeltet. | §7.2 | Vedtatt | Tilpasses: OUSFARs tooltip | e: status, tastatur-mobil |
+| A-MRK-02 | Tekst som ligner fødselsnummer, avvises; en ordliste avviser typiske helse-/fraværsord. Ordlisten er et ekstra vern, ikke en garanti. | §3.2 | Vedtatt for fødselsnummer; ordlisten er prototypens valg | Tilpasses: appens fødselsnummerkontroll + ordlisten, også på serveren | u: privacy · e: kontroll |
+| A-MRK-03 | Dagsvisningen viser merknad og klokkeslett ved statusen; uke, måned og helår viser merknadsikon og en **infoboble** (mus, tastatur og berøring) over statusikonet, navnet, merknadsikonet og helårsfeltet. | §7.2 | Vedtatt | Tilpasses: appens tooltip | e: status, tastatur-mobil |
 | A-MRK-04 | Måned: én informasjonsboble per medarbeiderkort over både ikon, navn, merknadsikon og mellomrom. Flere med samme status har hvert sitt kort og hver sin boble. | personal-design.md §4 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
-| A-MRK-05 | Klokkeslett: «Hele dagen» avkrysset som standard, ellers Fra/Til. Ugyldig tidsrom kan ikke lagres. **Klokkeslett påvirker verken tilstedeværelse, dekning eller fordeling.** | §7.2 | Vedtatt | Direkte | u: rules, commands · e: status |
+| A-MRK-05 | Klokkeslett: «Hele dagen» avkrysset som standard, ellers Fra/Til, alltid synlig i statusboblen når statusen finnes, ikke bak «Merknad» (Peder 9.12.2026, #839). Ugyldig tidsrom kan ikke lagres. **Klokkeslett påvirker verken tilstedeværelse, dekning eller fordeling.** | §7.2 | Vedtatt | Direkte | u: rules, commands · e: status |
 | A-MRK-06 | Merknad og klokkeslett **beholdes ved statusbytte** og følger statusen ved flytting. | §7.2 | Vedtatt | Direkte | u: commands, move · e: flytting |
 | A-MRK-07 | Merknad/klokkeslett lagres bare når brukeren har endret dem; Angre mens boblen er åpen blir ikke omgjort når boblen lukkes. | kontroll vaktplan#13 | Vedtatt | Tilpasses | e: status |
 
 ### OVT – Vaktovertakelse
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-OVT-01 | Velges en vakt som en annen har samme dag: «Vakt 1 er allerede tildelt [navn]. Vil du overta vakten?» med Avbryt og Overta vakten. Statusen mottakeren mister, og hva som blir udekket, vises først. | §7.2 | Vedtatt | Tilpasses: planSet direkte; dialogen tilpasses | u: rules «vakter og overtakelse» · e: status |
 | A-OVT-02 | Overtakelsen er **én atomisk endring** som angres med én Angre. Kvalifikasjonskravene gjelder. | §7.2 | Vedtatt | Tilpasses: serverkommando i én transaksjon | u: commands «vaktovertakelse» |
@@ -87,7 +84,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### FLY – Flytting (dra-og-slipp)
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-FLY-01 | Én felles flyttemekanisme med eksplisitt person/dato-mål i rutenett og person med status til ny dato i måned. Klikk uten dra åpner boble; Til stede uten status er virtuell draggable. | personal-design.md §4, B18 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
 | A-FLY-02 | Tom målcelle: flytt. Opptatt: Bytt statusene, Flytt og erstatt eksisterende status eller Avbryt, bare gyldige valg med konsekvenser. Virtuell Til stede på statuscelle bytter den faktiske statusen tilbake til kilden, aldri skjult sletting; tom til tom ingen endring. | personal-design.md §4, B18 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
@@ -101,7 +98,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### FLT – Flervalg, filtre og visningsvalg
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-FLT-01 | Flervalg («Velg flere», Shift/Ctrl+klikk) med **«Sett status»** og **«Fjern status»**, forhåndsvisning av statuser som forsvinner og vakter som blir udekket; én angre. Uten slike følger (ingen status erstattes, ingen valgt celle hoppes over, ingen vakt blir udekket) settes statusen direkte, fortsatt atomisk og med én angre (P7c). På berøringsskjerm velger et langt trykk (500 ms) i flervalg med en startcelle det samme området som Shift+klikk, uten dra og slipp. En kollega bruker det på egne statuser (A-NY-17), og andres celler velges ikke. | spes. §2, v0.9; direkte lagring Peder 1.12.2026 (#672); langt trykk Peder 2.12.2026 (#672) | Vedtatt | Tilpasses: applyToCells som serverkommando; bare dager i medlemskapet eller med en registrering kan velges, og en ny status utenfor medlemskapet hoppes over med årsaken | u: commands «flervalg» · e: flervalg |
 | A-FLT-02 | Fremhev: avkrysning av flere statuser, Nullstill fast øverst i menyen, listen rulles separat. | personal-design.md §4 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
@@ -110,7 +107,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### ANG – Angre og gjør om
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-ANG-01 | Alle ordinære kalender-/kladdendringer kan angres/gjøres om med knapp og tastatur innen rettigheter. Ingen toast-støy. Publisering trekkes tilbake med særskilt validert 24-timershandling (A-PUB-09), aldri generell snapshot-angre. | personal-design.md §2 og §5 | Vedtatt 27.11.2026 | Tilpasses; «Angre» i et varsel gjelder bare endringen varselet er om | Ny/regresjonstest |
 | A-ANG-02 | Overtakelse, flytting/bytte og flervalg er én angre-oppføring. Kladdens angre/gjør om påvirker ikke operativ plan. Publisering håndteres av A-PUB-09. | personal-design.md §5 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
@@ -120,7 +117,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### MED – Medarbeidere og gyldighet over tid
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-MED-01 | Per medarbeider: stilling (hentet fra brukermenyen, A-NY-19), kvalifikasjon per vakttype og vaktandel. Hvem som er med, følger medlemskapet i fagmiljøet (A-NY-04). | spes. §2, §7.4, Peder 26.11.2026 (prosjekttråden) | Vedtatt (endret av Peder 26.11.2026) | Erstattes for stilling og medlemskap; tilpasses for kvalifikasjon og vaktandel | u: people, commands |
 | A-MED-02 | Ingen arbeidsmønster eller stillingsandel i første versjon. Aktive regnes til stede på fagmiljøets arbeidsdager; ordinære deltidsfridager registreres som Borte uten fritak. | §6.2, §7.2, B17 | Vedtatt 27.11.2026 | Tilpasses | u: people, exemption |
@@ -130,7 +127,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### REG – Regler, bemanningsbehov og regelversjoner
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-REG-01 | **Bare statuser eksplisitt konfigurert som bemanningsoppgave fordeles automatisk.** Bemanningsbehov per ukedag, med valg for helligdager. | spes. §4 | Vedtatt | Direkte | u: commands «regelendringer», allocation |
 | A-REG-02 | Første fagmiljø: **én Vakt 1 og én Vakt 2 per vanlig arbeidsdag** (man–fre, ikke helligdager). Referent, Opplæring o.l. er manuelle statuser. | spes. §4 | Vedtatt; Referent som manuell status er prototypens valg | Tilpasses: pilotkonfigurasjon | u: seed |
@@ -142,7 +139,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### VAN – Vaktandel
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-VAN-01 | Vaktandel er **individuell, relativ vaktbelastning, standard 100 %, ikke stillingsprosent**, lagres uten begrunnelse. | §6.2, §3.2 | Vedtatt | Direkte | u: dutyShare |
 | A-VAN-02 | Ordinær vaktandel 0–100 % (hele tall) fra en dato på ubestemt tid, og midlertidige perioder (fra og til, begge med) **uten overlapp**; etter en periode gjelder den ordinære. | §6.2 | Vedtatt | Direkte: + databasebegrensninger (0–100, ingen overlapp) | u: dutyShare · e: vaktandel |
@@ -151,7 +148,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### FRI – Vaktfritak og skjerming
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-FRI-01 | Vaktfritak er en egenskap ved statusen i katalogen (alltid / administrativt / aldri), ikke hardkodet. **Ferie og Opplæring alltid; Borte bare med administrativt fritak.** | §6.2 | Vedtatt | Tilpasses: statusegenskap i fagmiljøkonfigurasjonen | u: exemption, allocation «vaktfritak per status» |
 | A-FRI-02 | Administrativt vaktfritak er bare **ja/nei uten grunn**; gis og fjernes av lokal administrator og systemarkitekt med lokal myndighet, også på egne registreringer. | §6.2, §3.2 | Vedtatt | Tilpasses: myndighet fra lokal rolle på serveren | u: exemption · e: roller |
@@ -162,7 +159,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### FOR – Vaktfordeling: motor
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-FOR-01 | Automatisk fordeling er et forståelig, etterprøvbart og manuelt justerbart forslag. Lag forslag gir redigerbar kladd, tydelig skilt fra operativ plan; publisering er én handling. | §4, B19 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
 | A-FOR-02 | Harde krav: best mulig dekning, én status per dag (bare den **uten status** kan få ny vakt), kvalifikasjon, låser, vaktandel over 0 %. Ved umulig dekning vises udekkede plasser med årsak, gruppert; andre harde krav brytes aldri. | §6.1, §7.2, spes. §4 | Vedtatt | Direkte | u: allocation «harde krav og dekning», «dekningen er like høy som et uavhengig søk» |
@@ -182,11 +179,11 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 | A-FOR-16 | **Dager før i dag endres aldri**; en periode helt før i dag avvises i skjemaet med årsak. | spes. §4, Peders prøving vaktplan#15 | Vedtatt | Direkte | u: allocation · e: vaktfordeling |
 | A-FOR-17 | En eksisterende vakt beholdes når den er gyldig etter vurderingen av eksisterende registreringer (lagret tid, også etter endret standardtid eller deaktivert status); nye vakter vurderes som nye registreringer. | kontroll vaktplan#6 | Vedtatt | Direkte | u: allocation «en gyldig vakt med fast tid beholdes …» |
 | A-FOR-18 | Vaktbytte endrer ikke andre vakter; faktisk utført vakt teller for riktig person. | spes. §4 | Vedtatt | Direkte | u: allocation «et vaktbytte …» |
-| A-FOR-19 | Startdata **uten vakter**: fordelingen kan startes fra blanke ark; ingen konstruert vaktgjeld. | §6.1, v0.10 | Vedtatt | Tilpasses: OUSFAR starter fra blanke ark | u: seed |
+| A-FOR-19 | Startdata **uten vakter**: fordelingen kan startes fra blanke ark; ingen konstruert vaktgjeld. | §6.1, v0.10 | Vedtatt | Tilpasses: appen starter fra blanke ark | u: seed |
 
 ### PUB – Forslag, godkjenning, låsing og publisering
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-PUB-01 | Lag forslag oppretter én aktiv delt redigerbar kladd per fagmiljø. Planlegger ser den i kalenderen med stiplet ramme. Ingen endring i operativ plan før én atomisk Publiser forslag; ingen separat Godta. Manuell justering inngår i kladden. | §8.7, B19, personal-design.md §5 | Vedtatt 27.11.2026 | Erstattes: redigerbar kladd, serverkommando | Ny arbeidsflyttest |
 | A-PUB-02 | Forslaget viser før/etter per endring med rolleavgrenset årsak, antall endringer og udekkede plasser. Publiser forslag eller Avbryt; faktiske udekkede behov krever tydelig advarsel/bekreftelse, ugyldig kandidat blokkerer. | §8.7, B19 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
@@ -201,7 +198,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### FKL – Forklaring
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-FKL-01 | Fanen Vaktfordeling har **ett trekkspill, «Hvordan fordeles vaktene?»**, lukket som standard og tilgjengelig med mus, berøring og tastatur, med en kort forklaring i vanlig språk: dekning innenfor reglene, kvalifikasjonene og tilgjengeligheten først; låste vakter og publiserte vakter uten tillatelse endres ikke; de myke målene fagmiljøets regler gir vekt (historisk utjevning etter rollevekter, vaktandeler og vaktfritak, spredning i tid, avstand mellom vakter, variasjon i ukedager, ulike stillinger samme dag og å beholde gyldige vakter ved oppdatering), avveid mot hverandre og ikke som absolutte krav; og at resultatet er et forslag til en god samlet plan, ikke en garantert beste, som kan justeres før publisering. Det vises **ingen vurdering per vakt eller plass** («Vis vurdering» er tatt bort), ingen tall og ingen tekst i hver celle. | §4, #672 | Vedtatt (Peder 3.12.2026; erstatter «Vis vurdering» fra P4d/P7c) | Nytt: `Fordelingsforklaring.tsx`; motorens `explainSlot`/`assessSlots` beholdes for etterprøvbarheten | u: allocation «forklaringen viser hvorfor» · e: vaktfordeling |
 | A-FKL-02 | Ingen forklaring røper tall som avhenger av vaktfritak: trekkspillet har ingen tall, endepunktet gir ingen vurdering per plass, og motorens vurdering gir uten fritaksmyndighet «Mulig» uten tall og uten rekkefølge etter tall. | §6.2 | Vedtatt | Erstattes: serverstyrt lesemodell | u: exemption · e: roller |
@@ -209,7 +206,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### BEL – Oversikt over vaktbelastning
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-BEL-01 | Også uten forslag, oppdateres når kalenderen endres. Velg vakttype og tidsrom: hurtigvalg 3 og 12 hele kalendermåneder som slutter der planen slutter (fra P7c, #672; før 91 og 365 dager), eller selvvalgt, høyst 731 dager. Overskriften er «Vaktbelastning [fra]–[til]» med norske datoer, og antall dager står under. | §6.1, #672 | Vedtatt for oversikten; hurtigvalg og grense er prototypens valg; overskrift og kalendermåneder P7c | Tilpasses: valgt design | u: workload · e: vaktbelastning |
 | A-BEL-02 | Per medarbeider: vaktandel (tall eller spenn, tidslinje som hjelpetekst), antall, forventet, avvik. ~~**Ledige dager**~~ er fjernet fra tabellen i P7c (#672): tallet var ikke selvforklarende og ga ingen praktisk beslutningsstøtte; den praktiske tilgjengeligheten brukes bare til å avgjøre hvem som står i tabellen. | §6.2, #672 | Vedtatt; ledige dager fjernet 01.12.2026 | Direkte: workload.ts | u: workload · e: vaktbelastning |
@@ -220,16 +217,16 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### TIL – Roller og tilgang
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-TIL-01 | Tre atskilte nivåer: **kollegers innsyn**, **vaktplanansvarliges redigering**, **administrativ myndighet**. | §3.3 | Vedtatt | Erstattes: medlemskap, lokale roller og radsikkerhet | u: permissions |
 | A-TIL-02 | Roller: **Kollega** ser kalenderen og redigerer egne statuser (A-NY-17); **Vaktplanansvarlig** (én eller flere, utpekt av lokal administrator) tildeler vakter, redigerer kvalifikasjoner og vaktandel, lager og justerer forslag, låser og publiserer; **Lokal administrator** i tillegg regler og administrativt vaktfritak (gjelder også systemarkitekt med lokal myndighet); **Systemarkitekt uten lokal myndighet: ingenting**. | §6.2, §3.3, Peder 26.11.2026 (prosjekttråden) | Vedtatt for vaktandel, fritak, kollegers egne statuser og vaktplanansvarlige; resten er prototypens valg og vedtas etter §3.3 | Erstattes: medlemskap, lokale roller og radsikkerhet | u: permissions, exemption · e: roller |
 | A-TIL-03 | Vaktplanansvarlig er en **egen rolle**, uavhengig av redaktørrollene. | §3.3 | Vedtatt | Erstattes: egen lokal rolle |  |
-| A-TIL-04 | Kommandoene avviser handlinger rollen ikke har lov til (ikke bare skjulte knapper); i OUSFAR **på serversiden**, avgrenset til eget fagmiljø, med negative tester. | §3.3 | Vedtatt | Erstattes: radsikkerhet og serverfunksjoner; siden viser ingen handlinger med en rolle som ikke kunne bekreftes på nytt | u: permissions (demonstrert) |
+| A-TIL-04 | Kommandoene avviser handlinger rollen ikke har lov til (ikke bare skjulte knapper); i appen **på serversiden**, avgrenset til eget fagmiljø, med negative tester. | §3.3 | Vedtatt | Erstattes: radsikkerhet og serverfunksjoner; siden viser ingen handlinger med en rolle som ikke kunne bekreftes på nytt | u: permissions (demonstrert) |
 
 ### PER – Personvern
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-PER-01 | Bare syntetiske medarbeidere i utvikling, tester, skjermbilder og logger. | §3.1 | Vedtatt | Tilpasses: syntetiske fagmiljøer fra seed.ts | u: seed |
 | A-PER-02 | Bare planleggingsrelevant status og tid; aldri fraværsgrunn, diagnose eller sensitiv fritekst. | §3.2 | Vedtatt | Direkte | u: privacy |
@@ -237,7 +234,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### FAS – Uavhengige fasiter
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-FAS-01 | To LIS og to overleger, 12 plasser av hver vakttype: 4/4/2/2 vakt 1, omvendt for vakt 2. | spes. §5 B | Vedtatt | Direkte: testen portes | «to like LIS og to like overleger …» |
 | A-FAS-02 | A 12 og B 8 tidligere (forventet 10/10), 10 nye dager → **3 og 7**, 15/15 samlet. 11/9 → 4/6. Ingen historikk → 5/5. | §6.1 | Vedtatt | Direkte: testen portes | «eksempelet: 12 og 8 …» |
@@ -254,7 +251,7 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 
 ### NY – Nye krav i integrasjonen (finnes ikke i prototypen)
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-NY-01 | Personalfunksjonene er under utvikling **bare tilgjengelige for systemarkitekter**: andre ser ingen kalender, meny, dashboardmodul, varselinnstilling eller andre spor; håndhevet på serveren; gjelder også etter sammenslåing og publisering. | Peders bestilling 26.11.2026 | Bestilt av Peder | Nytt | — |
 | A-NY-02 | Aktivering for ordinære brukere kan gjøres **separat per fagmiljø, uten kodeendring**, etter produktgodkjenning og personvernavklaring (§3.4). | Peders bestilling 26.11.2026, planforslaget i #561 §6 P7 | Bestilt av Peder | Nytt | — |
@@ -266,170 +263,32 @@ Alle eksempler bruker syntetiske medarbeidere. Revidert 27.11.2026 etter B1 og B
 | A-NY-08 | Bare planleggerne genererer, justerer og publiserer kladd; kolleger ser bare publiserte vakter. Endring av publisert plan varsles berørte etter eget opt-in (B10). | §8.4, §8.7, B19 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
 | A-NY-09 | Forside B: ren leseflate for alle roller, symmetriske datopiler og knapp «Gå til kalenderen». Kompakte fremhevede oppgaver inkl. Referent; alfabetiske medarbeidere, avatarer, Til stede per stilling, Jobber et annet sted og Fraværende med status under navn. Ingen dobbelttelling, kladd, falske udekkede hull eller redigering; tomme plasser som i kalenderen (A-DAG-01); bare merknadsboble ved behov. | personal-design.md §3, B1 | Vedtatt 27.11.2026 | Tilpasses | Ny/regresjonstest |
 | A-NY-10 | **Mine vakter**: egne kommende vakter og oppgaver med lenke til dagen i kalenderen. | Peders bestilling 26.11.2026, planforslaget i #561 §7 | Bestilt av Peder | Nytt | — |
-| A-NY-11 | **Kalenderpåminnelser** opt-in per oppgavetype og tidspunkt; bare egne publiserte tildelinger, aldri kladd; endringer avbryter og planlegger på nytt; fagmiljøets tidssone og sommertid; låseskjermen kan vise egen oppgave og dag («Vakt 1 i morgen») hvis avklaringen i §3.4 tillater det, aldri navn, fravær, merknad eller fritak (B7); varsel ved endring i egen publisert plan er et eget valg, av som standard (B10); stopper ved utlogging, sperring og opphørt medlemskap. Gjenbruker OUSFARs web-push (Dev). | Peders bestilling 26.11.2026, planforslaget i #561 §5 | Bestilt av Peder; detaljene er nytt forslag | Nytt: de felles varslene på enheten (#600), bygd i P6 | `paaminnelser.test.ts`, `paaminnelsesvalg.test.tsx` |
+| A-NY-11 | **Kalenderpåminnelser** opt-in per oppgavetype og tidspunkt; bare egne publiserte tildelinger, aldri kladd; endringer avbryter og planlegger på nytt; fagmiljøets tidssone og sommertid; låseskjermen kan vise egen oppgave og dag («Vakt 1 i morgen») hvis avklaringen i §3.4 tillater det, aldri navn, fravær, merknad eller fritak (B7); varsel ved endring i egen publisert plan er et eget valg, av som standard (B10); stopper ved utlogging, sperring og opphørt medlemskap. Gjenbruker appens web-push (Dev). | Peders bestilling 26.11.2026, planforslaget i #561 §5 | Bestilt av Peder; detaljene er nytt forslag | Nytt: de felles varslene på enheten (#600), bygd i P6 | `paaminnelser.test.ts`, `paaminnelsesvalg.test.tsx` |
 | A-NY-12 | **Samtidig redigering**: hver endring valideres på nytt og lagres atomisk; samtidige endringer overskriver aldri hverandre lydløst; angre er en ny validert endring. | planforslaget i #561 §3, Peders bestilling | Nytt forslag (teknisk krav) | Nytt | — |
 | A-NY-13 | **Generell modell**: stillingskategorier, statuser (også statuskategorier og hva som regnes som til stede), bemanningsoppgaver, vekter og fordelingsregler er data per fagmiljø; ingen hardkodet LIS, overlege, vakt 1 eller vakt 2 utenfor pilotoppsettet. | Peders bestilling 26.11.2026, planforslaget i #561 §2 | Bestilt av Peder | Tilpasses (se kartleggingen §5) | u: allocation «rollevektene er konfigurasjon» |
 | A-NY-14 | Et **andre syntetiske fagmiljø** med andre navn, tre kategorier, andre oppgavetyper, annen bemanningskalender og flere personer per oppgavetype og dag virker uten forgrening av motor eller grensesnitt. | planforslaget i #561 §2 | Nytt forslag (akseptkrav) | Nytt | u: allocation «mange plasser samme dag» (delvis) |
 | A-NY-15 | **Enkelt grensesnitt**: minst mulig tekst, ingen tekniske metadata eller hjelpetekst om motor og regler i vanlig visning; bare relevante innstillinger for fagmiljø og rolle; avanserte valg skjult som standard. | Peders bestilling 26.11.2026, planforslaget i #561 §2 og §4 | Bestilt av Peder | Nytt | — |
-| A-NY-16 | **Desktop og mobil, lyst og mørkt tema, tastatur og berøring** med OUSFARs komponenter; små skjermer får lesbar dagvisning og lett tilgjengelig redigering, ikke en komprimert desktop-matrise. | Peders bestilling 26.11.2026, AGENTS.md, planforslaget i #561 §4 | Bestilt av Peder | Tilpasses | e: tastatur-mobil |
+| A-NY-16 | **Desktop og mobil, lyst og mørkt tema, tastatur og berøring** med appens komponenter; små skjermer får lesbar dagvisning og lett tilgjengelig redigering, ikke en komprimert desktop-matrise. | Peders bestilling 26.11.2026, AGENTS.md, planforslaget i #561 §4 | Bestilt av Peder | Tilpasses | e: tastatur-mobil |
 | A-NY-17 | **Alle medarbeidere legger selv inn, endrer og fjerner egne statuser** (ferie, ønske om fri, borte, forskning osv.) fortløpende, som i dagens regneark. Vaktplanansvarlig tildeler vakter, men har ikke i oppgave å legge inn andres statuser. | Peder 26.11.2026 (prosjekttråden) | Vedtatt av Peder 26.11.2026 | Nytt (i prototypen redigerer bare vaktplanansvarlig) | u: permissions (må skrives om) |
 | A-NY-18 | Grenser for egne registreringer. **Velger en medarbeider en status på en dag med egen publisert vakt, avvises det**, og vakten står; medarbeideren får beskjed om å ta det med vaktplanansvarlig (senere eventuelt forespørsel om vaktbytte). En kollega kan heller ikke fjerne eller endre en egen publisert vakt med slett, flytting, flervalg eller angre. En kollega kan ikke tildele seg selv vakt, låse eller endre administrativt vaktfritak, men kan sette alle statuser uten bemanningsbehov, også Ferie og Opplæring med automatisk vaktfritak; kolleger endrer egne statuser fra i dag og fremover, og tidligere dager rettes av vaktplanansvarlig, som fortsatt kan rette andres statuser. | Peder 26.11.2026 (beslutningskort i prosjekttråden; B15b og B16 i personal.md §8.12) | Vedtatt av Peder 26.11.2026 | Nytt | — |
-| A-NY-19 | **1:1 mellom stillingene i brukermenyen og kalenderen:** kalenderens stillingskategorier er nøyaktig stillingene i OUSFARs stillingskatalog, importert automatisk, og medarbeiderens stilling hentes fra profilen. Rollevekter i bemanningsbehovet settes per stilling. Følger: et stillingsbytte må få gyldighetsdato, så tidligere forventet vaktbelastning ikke skrives om (A-MED-03); en medarbeider uten oppgitt stilling vises og teller med standard rollevekt 1; stillinger uten rollevekt teller 1; en endring som påvirker vaktbelastningen, krever lokal administrativ myndighet (B14 i personal.md §8.12). | Peder 26.11.2026 (prosjekttråden; B14) | Vedtatt av Peder 26.11.2026 | Erstattes: stillingskatalogen (Dev); datert stillingshistorikk kan kreve Dev-endring | u: allocation «rollevektene er konfigurasjon», «kategoribytte …» |
+| A-NY-19 | **1:1 mellom stillingene i brukermenyen og kalenderen:** kalenderens stillingskategorier er nøyaktig stillingene i appens stillingskatalog, importert automatisk, og medarbeiderens stilling hentes fra profilen. Rollevekter i bemanningsbehovet settes per stilling. Følger: et stillingsbytte må få gyldighetsdato, så tidligere forventet vaktbelastning ikke skrives om (A-MED-03); en medarbeider uten oppgitt stilling vises og teller med standard rollevekt 1; stillinger uten rollevekt teller 1; en endring som påvirker vaktbelastningen, krever lokal administrativ myndighet (B14 i personal.md §8.12). | Peder 26.11.2026 (prosjekttråden; B14) | Vedtatt av Peder 26.11.2026 | Erstattes: stillingskatalogen (Dev); datert stillingshistorikk kan kreve Dev-endring | u: allocation «rollevektene er konfigurasjon», «kategoribytte …» |
 | A-NY-20 | Egen status på kladddag går foran kandidaten, som beholdes i konflikt uten å telle i dekningen. Endret grunnlag markeres; Oppdater reparerer med færrest endringer. Serveren validerer kladden og publiserer atomisk; ingen skjult lekkasje av fritak. Publiserte vakter vernes etter B15. | §8.7, B19 | Vedtatt 27.11.2026 | Tilpasses/nytt | u: allocation + server- og arbeidsflyttest |
 
 ### UX – Designvedtak 27.11.2026
 
-| ID | Krav | Kilde | Vedtatt eller prototypens valg | I OUSFAR | Prototypens tester |
+| ID | Krav | Kilde | Vedtatt eller prototypens valg | I Nanomol | Prototypens tester |
 | --- | --- | --- | --- | --- | --- |
 | A-UX-01 | Én samlet klikkbar prototype: B-forside, A for resten; alle detaljer i personal-design.md, syntetisk og beskyttet. | B1 | Vedtatt | Tilpasses | P1-produktaksept |
-| A-UX-02 | Statusikonene animeres ikke; ordinære knapper ser ut som knapper; like forrige/neste-piler; felles OUSFAR-rullefelt. Ingen opphopning av toasts. | personal-design.md §2–4 | Vedtatt | Tilpasses | Visuell kontroll og arbeidsflyt |
+| A-UX-02 | Statusikonene animeres ikke; ordinære knapper ser ut som knapper; like forrige/neste-piler; felles rullefelt. Ingen opphopning av toasts. | personal-design.md §2–4 | Vedtatt | Tilpasses | Visuell kontroll og arbeidsflyt |
 | A-UX-03 | Ferie gir automatisk fritak (inkl. ulønnet ferie); Borte ved ordinære arbeidsfrie dager gir ikke fritak. Fri er ikke nytt valg. Historisk Fri får ikke tilbakevirkende fritak. Fasit A-FAS-03/04 står. | B17, §6.2 | Vedtatt | Tilpasses | u: exemption, historikk |
 | A-UX-04 | Månedsdrag med A Vakt 1 mandag og B Vakt 1 torsdag: bytte gir B mandag/A torsdag; overtakelse gir udekket mandag/A torsdag; avbryt ingen endring. Respektive merknader følger sine vakter, ingen delvis endring. | B18, personal-design.md §4 | Vedtatt | Tilpasses | Ny u/e-fasit |
 | A-UX-05 | Forsideavatarer: bare eksisterende tillatt profilbilde i eget fagmiljø, ellers initialer; syntetiske avatarer i test. Ingen ny bildelagring, ingen utvidelse av tilgang. | B1, personal-design.md §3, §3.4 | Vedtatt | Tilpasses | Negativ tilgangstest |
 | A-UX-06 | Arbeids- og bemanningskalender, gruppe/fysisk tilstedeværelse og fremhevede oppgaver varierer per fagmiljø, uavhengig av visningsfilter. Prøv annet syntetisk fagmiljø med helgebemanning og annen oppgavekonfigurasjon. | B17, §8.6 | Vedtatt | Tilpasses | K-KON-2/K-KON-5 |
 
-## Gjennomføring i OUSFAR
+## Hvor kravene er prøvd
 
-Hvor radene er bygd og prøvd, trinn for trinn (§8.11). Hele matrisen kontrolleres samlet i P7 (K-UI-1). Kontrollen av P2–P4 står i [personal-produktaksept.md](personal-produktaksept.md) (P7a).
-
-### P3 – kalenderens fire visninger og manuell planlegging (#631)
-
-Bygd i `src/personal/kalender/` og migrasjonen `20261128190000_personal_egne_statuser.sql`. Til P4 regnes alt i den operative kalenderen som publisert; kladd, lås og publisering hører til P4. Testene står i `src/__tests__/personal/`, nettleserkontrollen i `src/__tests__/qa/personalkalendernettleser.ts` (K1–K12) og `personalnettleser.ts`.
-
-| Gruppe | Bygd i P3 | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| STA | Én status per celle og «én per dag» også ved bytte i samme kall (batch-bevisst kontroll på serveren); ikoner fra ett register, uten animasjon; utgåtte statuser kan ikke velges | `kalender.test.ts`, `statusredigering.test.tsx`, `rules.test.ts` | — |
-| KAL | Dag, uke, måned og helår med felles dato, navigasjon, hurtigtaster (D/U/M/Å, T, Alt+piler, piltaster, Enter); arbeidsåret fra `workYearStartMonth`; «Ikke registrert»/«Ikke aktiv»; rad bare med minst én dag i medlemskapet eller en registrering i perioden | `kalendervisning.test.tsx`, `kalenderdatakilde.test.tsx`, K1–K2 | Stiplet kladd i helår (A-KAL-05) kommer med kladden i P4 |
-| DAG | I dag markert med kontur og fyll og `aria-current="date"`, I dag-knappen og T fokuserer datoen; udekkede behov som prikker og tekst | `kalendervisning.test.tsx`, K1 | Skillet mot «upublisert» kommer med kladden i P4 |
-| BOB | Samme statusboble i alle visninger, bunnark på smal skjerm (lukkes også ved å dra håndtaket minst 20 % av arkets høyde ned, ellers smetter det tilbake, #783), verktøylinje (Flytt, Merknad, Slett, Fritak), lagring med en gang, fjerning med nytt klikk og dobbeltklikk, tastatur | `statusredigering.test.tsx`, `arkdra.test.tsx`, K3, K7, K11, K11b | Lås i verktøylinjen (A-BOB-02) i P4 |
-| MRK | Merknad på alle statuser med vernet mot fødselsnummer og ordlisten, klokkeslett med «Hele dagen», infoboble i uke, måned og helår, og prikken for merknad og klokkeslett i helår | `statusredigering.test.tsx`, `kalendervisning.test.tsx`, `kalenderdatakilde.test.tsx`, `privacy.test.ts` | — |
-| OVT | Overtakelse med spørsmålet, konsekvensene først, én atomisk endring og én angre; fasiten A-OVT-03 | `statusredigering.test.tsx`, K5 | — |
-| FLY | Dra og slipp, langt trykk og tastatur med presisjonsmarkøren; valgbobler for bytte, erstatning, bytte av vaktdager og overtakelse; fasiten A-UX-04; fritak følger aldri med | `flytting.test.ts`, `flytting-tastatur.test.tsx`, K6 | — |
-| FLT | «Velg flere», Ctrl/Cmd+klikk og Shift+klikk med Sett og Fjern og forhåndsvisning, og dobbeltklikk som bare velger i valgmodus; Fremhev, medarbeidere og stillinger, Helg; valgene huskes per fagmiljø | `statusredigering.test.tsx`, `kalendervisning.test.tsx`, `kalenderdatakilde.test.tsx`, K10 | — |
-| ANG | Angre og gjør om som nye, kontrollerte endringer (knapp og Ctrl+Z/Ctrl+Y), én oppføring per overtakelse, flytting og flervalg; flere steg etter hverandre på samme celle og på flere celler som overlapper; avvises når cellen er endret siden, når rollen ikke kan gjøre endringen, og etter midnatt for tidligere dager | `kalenderdatakilde.test.tsx`, `egnestatuser.test.ts`, `personal.samtidighet.test.ts`, K4, K8 | Tilbaketrekking av publisering (A-PUB-09) i P4 |
-| MED | Kalenderen følger medlemskapet og kvalifikasjonene slik de gjaldt hver dag (P2c) | `kalenderdata.test.ts`, `kalendervisning.test.tsx` | — |
-| VAN | Vaktandelen redigeres i Medarbeidere (P2c); kalenderen endrer den ikke, og angre kan ikke endre en dag før i dag | `dutyShare.test.ts`, `egnestatuser.test.ts` | Oversikten over vaktbelastning i P4 |
-| FRI | Fritaket bare for lokal administrator og bare på statuser med administrativt fritak; skjult i lesemodellen og i dørklokken | `statusredigering.test.tsx`, `dorklokke.test.ts`, `exemption.test.ts` | — |
-| TIL | Kolleger ser kalenderen og endrer egne statuser; vaktplanansvarlige og lokale administratorer endrer alt; kontrollert på serveren (`personal.egen_sperre`), også på tvers av fagmiljøer | `egnestatuser.test.ts`, `own.test.ts`, `grunnmur.test.ts`, K9 | — |
-| NY-12, NY-16–18 | Samtidige endringer med revisjonsvern og sanntid (dørklokken); mobil, lyst og mørkt, tastatur og berøring; egne statuser | `personal.samtidighet.test.ts`, `kalenderdatakilde.test.tsx`, K8–K12 | — |
-| UX-02, UX-04, UX-06 | Ingen animasjon av statusikonene, ingen melding ved vellykkede endringer; fasiten for månedsdrag; et annet fagmiljø i de samme visningene | `flytting.test.ts`, `kalender-annetfagmiljo.test.tsx`, K4 | — |
-
-### P4a – vaktplankladden i databasen (#633)
-
-Bygd i domenet (`supabase/functions/_delt/personal/kladd.ts`, overført fra prototypen) og migrasjonen `20261129080000_personal_vaktplan.sql` ([personal-database.md](personal-database.md), «Vaktplankladden»). Brukerflaten kommer i P4b og fordelingen på serveren i P4c.
-
-| Gruppe | Bygd i P4a | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| PUB | Én aktiv, delt kladd per fagmiljø, bare for planleggerne; publisert omfang, så en vakt etter publisert dato aldri er operativ; publisering i én transaksjon med bekreftelse av udekkede plasser (`PT428`) og avvisning ved konflikt, ugyldig kandidat og publisert plan uten tillatelse; Avbryt; tilbaketrekking av siste publisering de første 24 timene; låsen, også i kladden ved en ny merknad og når kladden erstatter en låst registrering; kalenderreglene også når en kladdcelle tas ut (én per dag og to plasser per dag); kommandoene avvist med gyldige argumenter i et annet aktivert fagmiljø, med «Vis som» og etter avsluttet medlemskap, uten at noe endres (A-PUB-01–06, -08–10, K-TIL-3) | `vaktplan.test.ts`, `kladd.test.ts`, `personal.samtidighet.test.ts` | Fanen Vaktfordeling og den stiplede kladden (P4b, under); forslaget og foreldelsen (A-PUB-03, A-PUB-07, P4c) |
-| FRI | Kladden har aldri fritak, og et fritak gir aldri konflikt i kladden (K-TIL-7); tilbaketrekkingen gjenoppretter fritaket, og når en celle er endret, også bare fritaket, får roller uten fritaksmyndighet den samme korte årsaken uten antall, status eller dato (K-TIL-4/7; restrisikoen i personal.md §3.4) | `vaktplan.test.ts`, `kladd.test.ts` | Negative API-tester for forslaget og belastningen (P4c) |
-| DAG | Publisert omfang i grunnlaget for alle roller (`publisertTil`) | `vaktplan.test.ts` | Skillet mellom udekket og upublisert i visningene (P4b, under) |
-| ANG | Tilbaketrekkingen er en egen, validert handling, aldri en generell angring | `vaktplan.test.ts` | Angre per lag i kladden (A-ANG-02, P4b, under) |
-| NY-12 | To publiseringer, kladden mot publiseringen, en egen status mot publiseringen (K-KLA-5) og tilbaketrekkingen mot en endring, med to forbindelser mot Postgres 17 | `personal.samtidighet.test.ts` | — |
-
-### P4b – kladden i kalenderen og fanen Vaktfordeling (#633)
-
-Bygd i `src/personal/kalender/Kladdlag.tsx` (ett lag over kalenderens data, som prototypens `synlighet.tsx`), `Vaktfordeling.tsx` og visningene. Ingen ny migrasjon. Testene står i `src/__tests__/personal/kladdlag.test.tsx` (mot databasen med alle migrasjonene) og `kalendervisning.test.tsx`, nettleserkontrollen i `personalkalendernettleser.ts` (K13–K15).
-
-| Gruppe | Bygd i P4b | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| PUB | Hver endring går enten i kladden eller i den operative planen (`fordelEndring`), aldri delt, regnet ut fra det brukeren så i begge lagene (en berørt celle endret av en annen avviser den, andre celler står), og en operativ endring tar bare kladdvaktene den så ut av kladden, med revisjonene (`personal_endre_kalender_med_kladd`); ett kall for kladden av gangen, og ingen endring i kladden eller publisering mens en endring i kalenderen venter; låsen settes og fjernes i statusboblen, også ved angre og gjør om; kladden med stiplet ramme i alle visningene og det den fjerner gjennomstreket; fanen Vaktfordeling med sammendraget, endringene per dag og vakttype (det som erstattes under vakttypen det hadde), konfliktene med «Fjern konfliktene fra kladden», Publiser forslag med bekreftelse av de udekkede plassene (med antallet databasen fant når det var et annet), Avbryt med bekreftelse og Trekk tilbake siste publisering, der bekreftelsene gjelder nøyaktig kladden og planen, eller publiseringen, som ble vist; feilen ved en henting med «Prøv igjen», og publisering og Avbryt (også i en åpen bekreftelse) sperret til det er hentet, også mens hentingen pågår; et eldre svar på et eget kall skriver ikke over en nyere kladd, heller ikke når hentinger overlapper, og publisering venter til kladden er hentet på nytt; et vaktfritak alene rører aldri kladden (K-TIL-7); fasiten to arbeidsdager med Vakt 1 og Vakt 2 og tre tildelinger gir én udekket (A-PUB-01–06, -08–10) | `kladdlag.test.tsx`, `vaktplan.test.ts`, `personal.samtidighet.test.ts`, K13–K15 | Forslaget og foreldelsen (P4c, under), forklaringen og vaktbelastningen (A-PUB-07, P4d) |
-| KAL | Stiplet kladd i uke, måned og helår (A-KAL-05) | `kalendervisning.test.tsx`, K13 | — |
-| DAG | «Ikke publisert» skilt fra «Udekket» for kollegene, og «Konflikt» for vaktplanansvarlige | `kladdlag.test.tsx`, `kalendervisning.test.tsx`, K13 | Erstattet i P7c: ingen tomme plasser for kolleger og ingen «Ikke publisert» (under) |
-| BOB | Lås og lås opp i verktøylinjen, bare for vaktplanansvarlige og bare på vakter (A-BOB-02) | `kladdlag.test.tsx`, K13 | — |
-| ANG | Angre og gjør om ett steg av gangen, i laget steget hører til, i den rekkefølgen stegene ble gjort, med knappene, tastene og «Angre» i meldingene; flere steg i samme kladdcelle; en operativ endring som tok en vakt ut av kladden, setter den inn igjen i samme kall og gjøres ikke om over en annens nyere kladd; hele kjeden to ganger gjennom begge lagene i samme celle, også for en kladdvakt som bygger på en operativ status; en kladd med lov til å endre publisert plan står tom når den siste vakten tas ut, så endringen kan angres og gjøres om fra statusboblen, og en angring etter at kladden er avbrutt avvises samlet; publisering, Avbryt, tilbaketrekking og «Fjern konfliktene» er egne handlinger, ikke steg (A-ANG-01, A-ANG-02) | `kladdlag.test.tsx`, `personal.samtidighet.test.ts` | — |
-| KLA | Kollegene ser bare den operative planen; en kollegas egen status gjør kladdcellen til en konflikt som ikke legges over (K-KLA-1, K-KLA-2, K-TIL-7) | `kladdlag.test.tsx`, K13 | — |
-
-### P4c – det automatiske forslaget på serveren (#633)
-
-Bygd i `src/personal/fordeling/` (serverendepunktet `api/personal-fordeling.js`, bygd av `npm run build` med `vite.server.config.ts`), migrasjonen `*_personal_fordeling.sql` og skjemaet i `Vaktfordeling.tsx`. Testene står i `src/__tests__/personal/fordeling.test.ts` (databasen), `fordelingsendepunkt.test.ts` (endepunktet mot databasen med alle migrasjonene) og `kladdlag.test.tsx`, nettleserkontrollen i `personalkalendernettleser.ts` (K16, med Supabase Auth og tjenesterollen i den lokale databasen).
-
-| Gruppe | Bygd i P4c | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| PUB | «Lag forslag» for en periode med modus («Fyll hull» eller «Fordel på nytt») og tillatelse til å endre publisert plan; forslaget legges oppå kladden, kladdceller i konflikt i perioden vurderes på nytt, og resten står (A-PUB-01, A-PUB-05). Et foreldet forslag vises, også når grunnlaget endres utenfor tidsrommet fanen har hentet eller dagen skifter, og kan ikke publiseres før «Oppdater forslaget» (A-PUB-03, K-DAT-5). En manuell endring kan ikke gjøre en kladd med forslag lengre enn et forslag kan være, eller utvide en tillatelse til å endre publisert plan over publiserte dager; ellers viser fanen perioden forslaget er beregnet for (A-PUB-05, B19) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts`, `kladdlag.test.tsx`, K16 | Forklaringen og vaktbelastningen (A-PUB-07, P4d, under) |
-| FRI | Fordelingen bruker vaktfritaket på serveren; nettleseren får forslaget etter lesemodellen for rollen ved lagringen, uten fritaket, også når rollen er nedgradert mens forslaget lages (A-FRI-04, K-DAT-1, K-TIL-7) | `fordelingsendepunkt.test.ts`, K16 | — |
-| KLA | Lag forslag oppretter eller utvider den delte kladden direkte; forslaget lages bare på kladden brukeren så (revisjonen fra nettleseren, null uten kladd), kontrollert før beregningen og ved lagringen, så en kladd som er endret, laget eller avbrutt siden, eller som endres mens forslaget lages, gir en konflikt og ingen endring (K-KLA-6, A-PUB-10) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts`, `kladdlag.test.tsx` | — |
-| TIL | Bare tjenesterollen når grunnlaget og lagringen, og bare for en bruker som redigerer kalenderen; innloggingen og rollen kontrolleres før tjenesterollen brukes (K-TIL-2) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts` | — |
-| DAT | Foreldelsen omfatter hele grunnlaget, også publisert omfang, og kontrolleres mot grunnlaget før publiseringens egne endringer; lagringen og publiseringen holder grunnlaget fast i fagmiljøet til de er ferdige, også mot et fritak eller en ny stilling en annen dag (K-DAT-5, A-PUB-03) | `fordeling.test.ts`, `personal.samtidighet.test.ts` | — |
-| KLA | Et forslag uten endringer står i kladden med de udekkede plassene og publiseres med bekreftelse; et nytt forslag dekker hele kladden og beholder tillatelsen til å endre publisert plan (K-KLA-6/7, A-PUB-05/06, B19) | `fordeling.test.ts`, `fordelingsendepunkt.test.ts`, `kladd.test.ts`, `kladdlag.test.tsx` | — |
-| FAS | A-FAS-01–08 gjennom endepunktet og databasen, også gjennom vaktbelastningen (A-FAS-03, 04, 06, 07 og 08: 17/13 før, 15/15 etter): rollevekt fra stillingen, stillingen slik den var hver dag, også når den er fjernet fra lista siden (A-NY-19, 20/3 og 10/3), tidligere vakter, vaktandel, vaktfritak (ferie og administrativt) og låste vakter; vaktplanansvarlig får det samme svaret når grunnlagene bare skiller seg i et skjermet fritak (A-FRI-05, K-TIL-7) | `fordelingsfasit.test.ts`, `fordelingsendepunkt.test.ts`, `kalenderdata.test.ts` | — |
-
-### P4d – vurderingen av en plass og vaktbelastningen (#633)
-
-FKL-raden under er historikk: «Vis vurdering» er tatt bort 3.12.2026 (se «P7 – avslutning»). Bygd i `src/personal/fordeling/vurdering.ts` (to nye svar fra det samme endepunktet, ingen ny migrasjon), `assessSlots` i domenet og visningene `Vurdering.tsx` og `Belastning.tsx` i fanen Vaktfordeling. Testene står i `fordelingsendepunkt.test.ts` og `kladdlag.test.tsx`, nettleserkontrollen i `personalkalendernettleser.ts` (K17).
-
-| Gruppe | Bygd i P4d | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| FKL | «Vis vurdering» fra en celle i endringstabellen: hver plass, den som har den, og hver medarbeider som valgt, mulig (hvor mye dårligere planen blir, per ledd), opptatt eller ikke mulig med årsaken, i planen slik den står med kladden (A-FKL-01); uten fritaksmyndighet «Mulig» uten tall og uten leddene, regnet på serveren (A-FKL-02) | `fordelingsendepunkt.test.ts`, `kladdlag.test.tsx`, K17 | — |
-| BEL | Vaktbelastningen også uten forslag, hentet på nytt når kalenderen eller kladden endres, også i måneder som ikke er hentet, når grunnlaget endres, ved ny tilkobling og når dagen skifter; tallene for et annet tidsrom vises aldri, og et svar som ikke er bekreftet etter en endring, er merket; ved avvist tilgang fjernes tallene og rollen bekreftes på nytt; vakttype og tidsrom (3 og 12 måneder eller selvvalgt, høyst 731 dager) med datogrensene (A-BEL-01); vaktandel med tidslinje, ledige dager, antall (A-BEL-02); med kladd også antallet i kladden og samlet etter publisering over det samme tidsrommet, regnet fra kladden slik den ville blitt publisert nå, også justert for hånd, med fraværet og fritaket slik de står etter publiseringen, og også for et forslag uten endringer (A-BEL-03, A-PUB-07); avviket som liggende stolper med null i midten, blått for få til venstre og rødt for mange til høyre, med tallet og skjermlesertekst per rad, fargene kontrollert for kontrast (A-BEL-04); forventet antall og avviket bare med fritaksmyndighet (A-BEL-05) | `fordelingsendepunkt.test.ts`, `fordelingsfasit.test.ts`, `workload.test.ts`, `kladd.test.ts`, `kladdlag.test.tsx`, `personal.samtidighet.test.ts`, `palette.test.ts`, K17 | — |
-| FRI | Vurderingen og belastningen bruker vaktfritaket på serveren, og et nytt fritak endrer ikke det rollen uten fritaksmyndighet får se (A-FRI-04, K-TIL-7) | `fordelingsendepunkt.test.ts` | — |
-
-### P7c – vaktbelastningen og «Vis vurdering» (#672)
-
-FKL-raden under er historikk: «Vis vurdering» (`Vurdering.tsx`, handlingen `vurdering` i endepunktet og `src/personal/fordeling/vurdering.ts`, nå `belastning.ts`) er tatt bort 3.12.2026 (se «P7 – avslutning»). Endret i `Belastning.tsx`, `Vurdering.tsx`, `src/personal/tidsrom.ts` (felles med Vakttall), `workload.ts` (`change` i stedet for antallet i foreslått plan), `proposal.ts` (`assessSlots` gir også årsaken for vaktene som ikke er plasser), `vurdering.ts` (opphav og de andre vaktene) og migrasjonen `*_personal_forslagets_celleklokke.sql`. Fordelingsalgoritmen er ikke endret.
-
-| Gruppe | Endret i P7c | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| BEL | Overskriften «Vaktbelastning [fra]–[til]», hurtigvalg i hele kalendermåneder, antall dager; kolonnene Vakter fra før, Endring og Vakter etter publisering med info-ikoner; Ledige dager fjernet; avviket etter publisering som tall (A-BEL-01–04); forventet og avvik fortsatt bare med fritaksmyndighet (A-BEL-05) | `belastningsfasit.test.ts`, `workload.test.ts`, `fordelingsendepunkt.test.ts`, `fordelingsfasit.test.ts`, `kladdlag.test.tsx`, K17, A4/A11/A16 | Praktisk prøving i Sandkasse |
-| FKL | Den som har plassen med opphav (automatisk forslag, endret for hånd, publisert), de andre vaktene med årsaken (låst, publisert, bryter reglene, over behovet), alternativene sammenlagt, og tekst uten påstand om at et valg er det beste (A-FKL-01, A-FKL-03) | `fordelingsendepunkt.test.ts`, `vurderingsgrunn.test.ts`, `kladd.test.ts`, `kladdlag.test.tsx`, K17 | — |
-| FAS | Uavhengig fasit for vaktbelastningen (A-FAS-12) | `belastningsfasit.test.ts` | — |
-
-### P5 – Dagen i dag og Mine vakter (#638)
-
-Bygd i `src/personal/forside/` (Dagen i dag og den publiserte planen for flatene som bare leser den), `src/personal/mine/` (panelet og fanen Mine vakter med vakttallene) og adressen `#/kalender/dag/<dato>`. Ingen migrasjon. Testene står i `src/__tests__/personal/forsidepaneler.test.tsx` (mot databasen med alle migrasjonene), `kalenderside.test.tsx` og `inngang.test.ts`.
-
-| Gruppe | Bygd i P5 | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| NY-09 | Dagen i dag øverst på forsiden for dem som har personalfunksjonen der de arbeider: datoen mellom like piler, «I dag» og «Gå til kalenderen» til dagen i dagsvisningen; de fremhevede oppgavene som kort, Til stede etter stilling, Jobber et annet sted og Fraværende med statusen under navnet, hver medarbeider én gang; ingen knapper eller lenker på medarbeiderne, bare en forklaring der det finnes en merknad; bare den publiserte planen, også for vaktplanansvarlige, og «Ikke publisert» aldri lik «Udekket» (K-UI-4), også når planen publiseres eller trekkes tilbake midt i en henting (grunnlaget og dørklokken før og etter vaktene); hentes på nytt ved dørklokken, ny tilkobling, synlighet og midnatt; alle fire flatene sier fra mens dørklokken er nede og mens en endring hentes, og når grunnlaget ringer, vises ingenting av det gamle før det er hentet; feiler en ny henting, vises feilen og ikke det som var hentet; avviser databasen grunnlaget eller vaktene (`P0002`, `42501`), vises ingenting, og forklaringsboblen lukkes; et svar for en annen innlogging vises aldri | `forsidepaneler.test.tsx`, `kalenderside.test.tsx`, nettleserkontrollen F1 (dørklokken i det lokale testmiljøet) | Profilbilder (A-UX-05) venter på §3.4/§8.13; initialer til da |
-| NY-10 | Mine vakter: de tre neste egne publiserte vaktene og oppgavene det neste året på forsiden med «Alle mine vakter» (også når året er tomt), og fanen `#/kalender/mine` for alle roller uke for uke, med «Til og med <dato>» og «Vis et år til», så alle kommende kan nås, også oppgaver etter publisert plan; hver rad lenker til dagen; aldri kladden eller andres; fersk som Dagen i dag, og fanen henter sidens grunnlag på nytt når noe utenfor planen kan være endret eller kalenderen ikke finnes | `forsidepaneler.test.tsx`, `inngang.test.ts`, `medarbeiderfane.test.tsx` | — (påminnelsene og varselvalgene i fanen: P6, `Kalendervarsler`) |
-| KAL | `#/kalender/dag/<dato>` åpner dagen i dagsvisningen uten å endre den lagrede visningen; en dag som ikke finnes, og adressen uten tilgang, er en ukjent adresse (K-SKJ-2) | `forsidepaneler.test.tsx`, `inngang.test.ts`, `kalenderside.test.tsx` | — |
-| BEL | ~~A-BEL-06: seksjonen Vakttall i fanen Mine vakter~~, tatt bort 2.12.2026 (#687); fanen viser bare egne vakter, og `forsidepaneler.test.tsx` kontrollerer at den ikke har noen tabell eller kollegers vakter. At kollegene leser nøyaktig de publiserte vaktene, og at antallet er det samme som i vaktbelastningen, står i `arbeidsforlop.test.ts` | `forsidepaneler.test.tsx`, `arbeidsforlop.test.ts` | — |
-| SKJ | Personalpanelene hentes bare gjennom `src/sidekode.ts` når de vises for noen med funksjonen; uten funksjonen hentes verken koden eller noe fra databasen (K-SKJ-8) | `inngang.test.ts`, `kalenderside.test.tsx` | — |
-
-### P6 – påminnelser og varsel ved endring (#640)
-
-Bygd i migrasjonen `*_personal_paaminnelser.sql`, domenet `_delt/personal/reminders.ts` og `src/personal/paaminnelser/`, på de felles varslene på enheten (#600). Testene står i `src/__tests__/personal/paaminnelser.test.ts` (databasen), `personal.samtidighet.test.ts` (samtidige transaksjoner på Postgres 17), `paaminnelsesvalg.test.tsx` og `kalenderbytte.test.tsx` (appen) og `inngang.test.ts` (adressene).
-
-| Gruppe | Bygd i P6 | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| NY | Påminnelser opt-in per oppgavetype og tidspunkt, bare oppgavetypene i fagmiljøet; bare egne publiserte tildelinger, aldri kladden; en endring eller et bytte avlyser og planlegger på nytt; fagmiljøets tidssone med sommertid; varsel ved endring i egen publisert plan som eget valg, av som standard; stopper ved utlogging, sperring og opphørt medlemskap; valgene i varselinnstillingene og nederst i «Mine vakter» (A-NY-11, K-VAR-1–3, B10) | `paaminnelser.test.ts`, `paaminnelsesvalg.test.tsx` | K-VAR-4 på enhetene i P7 |
-| SAM | En vakt som publiseres mens den første påminnelsen lagres, endres eller fjernes, venter på lagringen og gir nøyaktig én påminnelse med det siste valget, eller ingen når den er fjernet, i begge rekkefølger og uten vranglås (K-VAR-1); en lagring fra en eldre liste (en annen fane eller enhet) avvises (`PT409`); i appen lagres én om gangen, i rekkefølge, og valgene fra ett fagmiljø eller én bruker vises eller lagres aldri i et annet | `personal.samtidighet.test.ts`, `paaminnelser.test.ts`, `paaminnelsesvalg.test.tsx` | — |
-| KAL | Adressen varselet gjelder, åpner dagen eller «Mine vakter» i sitt eget fagmiljø (`/<fagmiljø-ID>` i adressen), men bare fra appen: et trykk på varselet på enheten åpner bare Kalender (personal.md §8.9, kalendervarsler K3); arbeider brukeren i et annet, tilbys byttet, og kalenderen hentes først etter det; uten valget av fagmiljøet eller kalenderen der er adressen ukjent (K-SKJ-2) | `inngang.test.ts`, `kalenderbytte.test.tsx`, `paaminnelser.test.ts` | — |
-| PER | Låseskjermen viser aldri kollegers navn, fravær, merknader eller fritak. Enheten viser Personals tittel og tekst når den er bundet til mottakeren, ellers den faste teksten (`FAST_VARSEL`, #805); `personal.varselinnhold` styrer om tittelen har oppgaven og dagen (B7) | `paaminnelser.test.ts`, kalendervarsler K3 | Avklaringen i §3.4 (#691). Sier virksomheten ja til oppgave og dag på låseskjermen, er raden i `personal.varselinnhold` nok |
-| TIL | Valgene er den enkeltes egne og krever kalenderen i fagmiljøet; kontrollen før utsending krever fortsatt rollen og at mottakeren er medarbeideren | `paaminnelser.test.ts` | — |
-
-### P4e – regler og bemanningsbehov for lokal administrator (#643)
-
-Bygd i `src/personal/regler/` (fanen Regler, `#/kalender/regler`) og migrasjonen `20261130001000_personal_regelvirkning.sql`, som gir hvor langt frem virkningen må regnes, og et stempel som binder lagringen til grunnlaget virkningen ble vist for. Funnet kom fra P7a (#639). Testene står i `src/__tests__/personal/reglerfane.test.tsx`, mot databasen bygd av migrasjonene.
-
-| Gruppe | Bygd i P4e | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| STA | Statuskatalogen skrivebeskyttet med gruppen og vaktfritaket (alltid, når administrator gir det, nei); ingen redigering av katalogen (A-STA-06, A-REG-06) | `reglerfane.test.tsx`, K18 | — |
-| REG | Bemanningsbehov per ukedag (avkrysning for en status som er én per dag, ellers antall) og helligdager, hvilke statuser som bemannes, rollevekt per stilling (tomt teller 1), og bak «Avanserte valg» belastningen og vektene i fordelingen (A-REG-01/03/06, A-NY-15, A-NY-19); virkningen før lagring fra i dag og minst 365 dager frem, eller til den siste registreringen, med én rad per dag og status der behovet, de udekkede plassene eller overskuddet endres, også når et fullt dekket behov fjernes eller innføres, med en oppsummering og «Vis alle» etter de første 50 radene (overskudd er gyldige registreringer utover behovet og blir ikke ugyldige), registreringer som blir ugyldige eller gyldige og endret tilstedeværelse (A-REG-04, K-KON-3); virkningen regnet ut fra ett grunnlag (stempelet er det samme før og etter), og lagringen avvist og virkningen vist på nytt når kalenderen, medarbeiderne eller dagen er endret siden, også mellom kallene og etter at dialogen er åpnet (K-KON-3); lagring som ny versjon fra i dag uten å endre registreringene, og et utkast som forkastes når en annen har lagret imens (A-REG-05); alle innstillingene i fordelingen, også det korte vinduet og stabiliteten; tallfeltene og utkastet overlever en oppdatering av appen; ny dag ved midnatt (K-DAT-4); domenets feil før noe sendes (K-KON-4); et forslag i kladden blir foreldet, og virkningen sier fra | `reglerfane.test.tsx`, K18 | Statusene og arbeidskalenderen endres fortsatt bare i databasen (A-STA-06) |
-| REG (P7c) | Rollevekt bare for stillingene medarbeiderne har; fast bemanning (`fixedStaffing`) skjuler redigeringen av bemanningen, og Sandkasse får pilotens bemanning med migrasjonen (også kjørt to ganger), mens rollevekten fortsatt lagres; et ugyldig flagg avvises på serveren; hjelpeteksten «kryss av» uten «Antall per dag» ved ja/nei; statusteksten; info-ikon med forklaring på hvert avansert valg; handlingslinjen «Forkast endringer»/«Gjennomgå endringer» uten lagring, og «Lagre» bare i dialogen «Hva vil de foreslåtte endringene medføre?»; rollevekten forklart med den dynamiske teksten mot uavhengig fasit (seks LIS og fire overleger: 2:1 → 1:3 gir 75/25 % → 33⅓/66⅔ % og −55,56/+166,67 % per medarbeider, 2:1 → 1:1 gir 60/40 % og −20/+60 %), og spesialtilfellene ulike vaktandeler, manglende kvalifikasjon, tre stillinger, nullvekt inn og ut, vekter i samme forhold, desimalvekter og for store forholdstall, ingen kvalifiserte eller ingen positiv vekt, flere vakttyper samtidig, endret og nytt bemanningsbehov, bemanning og rollevekt samtidig (prosentene ved samme samlede antall vakter; uavhengig fasit fem → to vakter og 2:1 → 1:1), behov 0 før, etter og begge, vaktandel 0 % i en gruppe som er med (1/15 → 1/9, +66,67 %), og svært små vekter (1e-7 mot 1, 1e-10 mot 9e-10, 1e-10 → 0); bemanning som endret dekning fra i dag, avanserte valg med hva de påvirker, forutsetningene, og ingen tabell eller kontrollhorisont (A-REG-07); endret rollevekt med en publisert vakt: vakten står etter lagringen, forventet antall i vaktbelastningen går fra ⅔/⅓ til ½/½ fra lagringsdagen, og dialogen sier det; et nytt behov med LIS-vekt 0 og belastning 3 viser og lagrer begge | `reglerfane.test.tsx`, `regelprognose.test.tsx`, K18, K19 | Info-ikonet med berøring på fysisk telefon gjenstår (P7 sluttkontroll) |
-| TIL | Fanen bare for `editRules`; vaktplanansvarlig, kollega, systemarkitekt uten medlemskap, et annet fagmiljø og «Vis som» med lavere rolle avvises på serveren, også når rollen endres mens virkningen står åpen (K-TIL-2/3) | `reglerfane.test.tsx`, `kalenderside.test.tsx`, `inngang.test.ts` | — |
-
-### P7c – kalenderens visning og statusredigering (#672, første arbeidspakke)
-
-Bygd i `src/personal/kalender/` og `src/personal/forside/Dagenidag.tsx` etter den praktiske produktaksepten i Sandkasse 1.12.2026. Ingen migrasjon: serverens tilgangskontroll, dekningen, fordelingen og publiseringen er uendret. Testene står i `src/__tests__/personal/`.
-
-| Gruppe | Bygd i P7c | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| DAG | «Udekket» bare for vaktplanansvarlig og lokal administrator fra i dag til og med siste publiserte dag (`visUdekket`), i dag, uke, måned, helår og på forsiden; ingen tomme plasser for kolleger, ingen for tidligere dager eller dager etter publisert periode, og ingen «Ikke publisert»; dekningen under er den samme for alle roller (A-DAG-01, A-NY-09) | `dekningkolleger.test.ts`, `forsidepaneler.test.tsx`, `kalenderdatakilde.test.tsx`, `kladdlag.test.tsx` | Godkjent av Peder ved praktisk produktaksept 2.12.2026. Oversikten over udekket og publiseringshorisonten står i Vaktfordeling (uendret) |
-| TIL | En kollega får ingen redigering av en annens celle: en tom celle er inaktiv og åpner ingenting, en registrering åpnes bare til lesing, uten verktøy, statusvalg eller sperretekst, og Ctrl/Shift+klikk velger bare egne celler, uten melding om de andre; serveren avviser fortsatt endringer av andres statuser (A-NY-17/18, K-TIL-6) | `kalenderdatakilde.test.tsx`, `statusredigering.test.tsx`, `egnestatuser.test.ts`, K9 | — |
-| KAL | Plussknappen i måneden midtstilt også på smal skjerm og åpner statusvelgeren direkte; ingen pluss på dager en kollega ikke kan endre; datotallet åpner dagen (A-KAL-04) | `kalenderdatakilde.test.tsx` | Godkjent av Peder ved praktisk produktaksept 2.12.2026 |
-| FLT | Et flervalg uten følger lagres direkte, atomisk og med én angre; forhåndsvisningen står ved erstatning, overhopping, sletting og udekket vakt (A-FLT-01) | `statusredigering.test.tsx`, `kalenderdatakilde.test.tsx`, A1 | Godkjent av Peder ved praktisk produktaksept 2.12.2026 |
-| KAL | Hurtigtastene diskret ved «I dag» og inni visningsvelgeren med «Vis hurtigtaster»; Å bytter til «År», H gjør ingenting (A-KAL-09, #686) | `kalenderdatakilde.test.tsx`, `trinnbryter.test.tsx` | — |
-| FLT | Områdevalg med langt trykk (500 ms) på berøringsskjerm i «Velg flere» med en startcelle: samme rektangel og regler som Shift+klikk, bare egne celler for en kollega, ingen drag eller endring av gesten; kort trykk og løft før tiden er et vanlig klikk, rulling og avbrutt berøring velger ingenting, to fingre (også utenfor rutenettet) avbryter, og bare klikket etter gesten på samme celle svelges, aldri et nytt trykk; uten «Velg flere» er langt trykk fortsatt dra og slipp (A-FLT-01, Peder 2.12.2026) | `kalenderdatakilde.test.tsx`, A15b | Fysisk Android og iPhone (P7 sluttkontroll) |
-
-### P7 – avslutning etter den praktiske produktaksepten (#672)
-
-Peder tok bort vurderingen per vakt 3.12.2026 og erstattet den med ett trekkspill. Fordelingsmotoren, fasitene, vaktbelastningen, konsekvensvurderingen i Regler, serverrettighetene og skjermingen av fritaket er uendret; ingen migrasjon. Resultatene fra den praktiske produktaksepten står i [personal-produktaksept.md](personal-produktaksept.md), «P7 – praktisk produktaksept og avslutning».
-
-| Gruppe | Endret | Prøvd av | Står igjen |
-| --- | --- | --- | --- |
-| FKL | «Hvordan fordeles vaktene?» under «Lag forslag», lukket som standard, med bare hensynene som har vekt i fagmiljøets regler; endringstabellen er tekst; `Vurdering.tsx`, klientkallet og handlingen `vurdering` i endepunktet er tatt bort (avvises nå med `400` før tjenesterollen); forslagets merknad om udekkede plasser viser ikke lenger til en vurdering per plass, og sier bare at de ikke kan dekkes uten å bryte et hardt krav når dekningen er bevist høyest mulig; ellers at de ikke er dekket i dette forslaget (A-FKL-01–03, A-VAN-04) | `allocation.test.ts`, `fordelingsforklaring.test.ts`, `kladdlag.test.tsx`, `fordelingsendepunkt.test.ts`, `tilgangsmatrise.test.ts`, `vurderingsgrunn.test.ts`, `kladd.test.ts`, K17, A4/A11/A16 | — |
-| PAA | De datoavhengige databasetestene bruker ulike arbeidsdager fra én hjelper (`ulikeArbeidsdager`), også der to forskyvninger kunne bli samme dag over en helg, påsken eller julen, for samme eller ulike medarbeidere (#665) | `arbeidsdager.test.ts`, `paaminnelser.test.ts`, `tilgangsmatrise.test.ts` | — |
+Testene for personalfunksjonene viser til ID-ene de prøver (`git grep A-STA-01`). Hvor radene ble bygd og prøvd trinn for trinn (P3–P7c), med testfilene og det som sto igjen, er dokumentert i [gjennomføringen per trinn](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/personal-akseptmatrise.md#gjennomføring-i-ousfar), og kontrollen av hele matrisen i den samlede produktaksepten (personal.md §5).
 
 ## Startverdier som ikke er vedtatt
 
-Rollevekt (LIS 2 / overlege 1 for vakt 1, omvendt for vakt 2), belastning (1,5 / 1), vektene 20 / 1 / 6 / 2 / 0,5 / 3, kort vindu 42 dager, største ekstra utjevning 50 %, stabilitet 0,5, søkegrenser og periodegrenser. Se kartleggingen §3. Beholdes som justerbare standarder i pilotoppsettet; ingen av dem er vedtak.
+Rollevekt (LIS 2 / overlege 1 for vakt 1, omvendt for vakt 2), belastning (1,5 / 1), vektene 20 / 1 / 6 / 2 / 0,5 / 3, kort vindu 42 dager, største ekstra utjevning 50 %, stabilitet 0,5, søkegrenser og periodegrenser. Se [kartleggingen §3](https://github.com/peohol/nanomol/blob/b084910763c073a6a93ef35acf522aaac8a59299/docs/personal-prototypekartlegging.md#3-startverdier-som-ikke-er-vedtatt-p). Beholdes som justerbare standarder i pilotoppsettet; ingen av dem er vedtak.

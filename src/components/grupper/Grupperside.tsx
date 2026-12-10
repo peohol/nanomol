@@ -60,7 +60,8 @@ export function Grupperside({
   useLukkMedEscape(lukk)
 
   // Den gamle adressen til chatten: samtalen i chatmenyen, og adressen til gruppen
-  // uten en ny oppføring i historikken (flyt.md §1, «Gamle adresser»).
+  // uten en ny oppføring i historikken (docs/navigasjon.md, «Gruppene og
+  // arbeidsflatene»).
   const gammelChat = gruppe && fane === 'chat'
   useEffect(() => {
     if (!gammelChat) return

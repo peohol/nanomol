@@ -1,8 +1,9 @@
 /**
  * Statusboblen (A-BOB-01–06, personal-design.md §2 og §4): ved cellen, med
  * fast hode (bilde, navn og dato), en midtstilt verktøylinje øverst (Flytt,
- * Merknad, Slett og administrativt vaktfritak der det er lov), merknad og
- * klokkeslett rett under, og statusvalgene gruppert etter visningsgruppe.
+ * Merknad, Slett og administrativt vaktfritak der det er lov), merknaden når
+ * den er åpnet og klokkeslettet, som alltid står når statusen finnes (#839),
+ * rett under, og statusvalgene gruppert etter visningsgruppe.
  * Et valg lagres med en gang; et nytt klikk på valgt status fjerner den. Uten
  * medarbeider (plussknappen i måneden for vaktplanansvarlige) velges først
  * hvem, og så står statusvalgene. En kollega ser en annens registrering bare
@@ -12,13 +13,15 @@
  * (`Statusgjentakelse` og `Serieredigering`, #701, #752). På smale flater er boblen et ark nedenfra
  * (`Boble`). Oppførselen står i `redigering.ts`.
  */
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cellKey, entryIndex, rulesForDate, timeText } from '@delt/personal/rules'
 import type { CalendarEntry, IsoDate, Person } from '@delt/personal/types'
 import { Bryter } from '../../components/Bryter'
+import { useAktivitetsstatuser, type Aktivitetsstatuser } from '../aktiviteter/aktivitetsstatuskontekst'
+import { usePeriodeboble } from '../gjentakelse/Fravaersperiode'
 import { Statusgjentakelse } from '../gjentakelse/Statusgjentakelse'
 import { useHarGjentakelser } from '../gjentakelse/serieredigeringskontekst'
-import { Avatar, Boble, KIkon, Knapp, StatusIkon, type Kikonnavn } from './deler'
+import { Avatar, Boble, KIkon, KIkonknapp, Knapp, StatusIkon, type Kikonnavn } from './deler'
 import { useFlytting } from './flytting/Flytting'
 import { useKalender } from './Kalenderdata'
 import { udekketListe } from './meldingstekst'
@@ -35,7 +38,7 @@ export interface StatusbobleProps {
   /** Medarbeiderne som vises, til valget av medarbeider. */
   folk: Person[]
   onLukk: () => void
-  /** Åpne dagen i dagsvisningen; uten: ingen slik knapp (dagsvisningen selv, og måneden, der datotallet gjør det). */
+  /** Åpne dagen i dagsvisningen med pilknappen ved datoen; uten: ingen slik knapp (dagsvisningen selv, og måneden, der datotallet gjør det). */
   onAapneDag?: () => void
 }
 
@@ -67,15 +70,10 @@ export function detaljtekst(entry: CalendarEntry | undefined): string | undefine
   return deler.length ? deler.join(' · ') : undefined
 }
 
+/** Pilknappen til høyre for datoen i hodet, som åpner dagen i dagsvisningen (#839). */
 function AapneDag({ onAapneDag }: { onAapneDag?: () => void }) {
   if (!onAapneDag) return null
-  return (
-    <div className="statusboble__fot">
-      <Knapp variant="subtle" ikon="kalender" onClick={onAapneDag}>
-        Åpne dagen
-      </Knapp>
-    </div>
-  )
+  return <KIkonknapp ikon="chev" className="statusboble__dag" storrelse="liten" etikett="Gå til dagsvisning på denne dagen" onClick={onAapneDag} />
 }
 
 // --- Valget av medarbeider -----------------------------------------------------------------------
@@ -124,9 +122,12 @@ function Personvelger({ dag, folk, velg }: { dag: IsoDate; folk: Person[]; velg:
 
 function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; dag: IsoDate; onLukk: () => void; onAapneDag?: () => void }) {
   const r = useStatusredigering(personId, dag)
+  const periode = usePeriodeboble(personId, dag, r, onLukk)
   const flytting = useFlytting()
   const gjentakelser = useHarGjentakelser()
-  const [merknadApen, settMerknadApen] = useState(!!(r.entry?.note || r.entry?.time))
+  const kilde = useAktivitetsstatuser().kilde
+  // Klokkeslettet står alltid; merknadsfeltet bare med en merknad eller når «Merknad» er trykket (#839).
+  const [merknadApen, settMerknadApen] = useState(!!r.entry?.note)
   // Åpnet med knappen: merknadsfeltet får fokus.
   const [aapnetNaa, settAapnetNaa] = useState(false)
   const id = useId()
@@ -136,7 +137,10 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
       <Avatar navn={r.person?.name ?? ''} id={r.person?.id} />
       <div>
         <p className="statusboble__tittel">{r.person?.name}</p>
-        <p className="dempet">{dato.lang(dag)}</p>
+        <p className="statusboble__dato dempet">
+          {dato.lang(dag)}
+          <AapneDag onAapneDag={onAapneDag} />
+        </p>
       </div>
     </div>
   )
@@ -151,16 +155,19 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
   return (
     <div className="statusboble__redigering">
       {hode}
+      {r.entry?.activity ? <Fraaktivitet entry={r.entry} kilde={kilde} overstyres={r.kanRedigere} /> : null}
       {r.kanRedigere && r.entry ? (
         <div className="statusboble__verktoy" role="toolbar" aria-label="Verktøy">
-          <Verktoy
-            ikon="flytt"
-            tekst="Flytt"
-            onClick={() => {
-              flytting.start(r.entry!.id)
-              onLukk()
-            }}
-          />
+          {r.entry.activity ? null : (
+            <Verktoy
+              ikon="flytt"
+              tekst="Flytt"
+              onClick={() => {
+                flytting.start(r.entry!.id)
+                onLukk()
+              }}
+            />
+          )}
           <Verktoy
             ikon="merknad"
             tekst="Merknad"
@@ -176,7 +183,7 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
             tekst="Slett"
             fare
             onClick={() => {
-              if (!r.fjern()) onLukk()
+              if (periode.fjern() || !r.fjern()) onLukk()
             }}
           />
         </div>
@@ -188,9 +195,10 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
           </Bryter>
         </div>
       ) : null}
-      {gjentakelser && r.kanRedigere && r.entry ? <Statusgjentakelse entry={r.entry} /> : null}
-      {/* Merknaden står øverst, rett under verktøylinjen, så den er synlig når den åpnes. */}
-      {r.kanRedigere && r.entry && merknadApen ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} fokus={aapnetNaa} /> : null}
+      {/* En dag i en fraværsperiode, og en ny periode, har periodevalgene i stedet for «Gjenta» (#843). */}
+      {gjentakelser && r.kanRedigere && r.entry && !(periode.info && !periode.info.unntak) && periode.modus !== 'periode' ? <Statusgjentakelse entry={r.entry} /> : null}
+      {/* Merknaden og klokkeslettet står øverst, rett under verktøylinjen, så merknaden er synlig når den åpnes. */}
+      {r.kanRedigere && r.entry ? <Detaljer personId={personId} dag={dag} hvor={r.hvor} merknad={merknadApen} fokus={aapnetNaa} /> : null}
       {r.melding ? (
         <p className="statusboble__melding" role="alert">
           {r.melding}
@@ -198,15 +206,36 @@ function Redigering({ personId, dag, onLukk, onAapneDag }: { personId: string; d
       ) : null}
       {r.problemer.length && !r.bareLese ? <p className="statusboble__melding">{r.problemer.map((p) => p.message).join(' ')}</p> : null}
       {r.kanRedigere ? (
-        <Statusvalgliste grupper={r.grupper} onVelg={r.velg} beskrivelse={id} />
+        <>
+          {periode.panel}
+          <Statusvalgliste
+            grupper={periode.grupper(r.grupper)}
+            onVelg={(s) => periode.velg(s) || r.velg(s)}
+            beskrivelse={id}
+            tittel={periode.tillegg.tittel}
+            foran={periode.tillegg.foran}
+          />
+        </>
       ) : (
         <>
           <Lesevisning entry={r.entry} />
           {r.sperre && !r.bareLese ? <p className="statusboble__sperre">{r.sperre}</p> : null}
         </>
       )}
-      <AapneDag onAapneDag={onAapneDag} />
     </div>
+  )
+}
+
+/** Hvor en status fra en aktivitet kommer fra (#828), og at et nytt valg overstyrer den. */
+function Fraaktivitet({ entry, kilde, overstyres }: { entry: CalendarEntry; kilde: Aktivitetsstatuser['kilde']; overstyres: boolean }) {
+  const f = kilde(entry)
+  return (
+    <p className="statusboble__aktivitet">
+      <KIkon navn="aktiviteter" />
+      <span>
+        Fra {f ? `aktiviteten ${f.tittel}` : 'en aktivitet'}.{overstyres ? ' En annen status overstyrer den.' : ''}
+      </span>
+    </p>
   )
 }
 
@@ -228,10 +257,16 @@ export function Statusvalgliste({
   grupper,
   onVelg,
   beskrivelse,
+  tittel,
+  foran,
 }: {
   grupper: Statusvalggruppe[]
   onVelg: (s: Statusvalggruppe['items'][number]['status']) => void
   beskrivelse?: string
+  /** Noe til høyre for gruppens navn, etter gruppe (bryteren «Denne dagen | Periode» ved «Fraværende», #843). */
+  tittel?: Partial<Record<string, ReactNode>>
+  /** Et valg først i gruppen («Til stede» i en fraværsperiode). */
+  foran?: Partial<Record<string, ReactNode>>
 }) {
   const harValgt = grupper.some((g) => g.items.some((x) => x.valgt))
   let forste = !harValgt
@@ -239,9 +274,19 @@ export function Statusvalgliste({
     <div className="statusvalg" data-valgt={harValgt ? '' : undefined}>
       {grupper.map((g) => (
         <div key={g.gruppe} role="group" aria-label={g.navn} className="statusvalg__gruppe">
-          <p className="statusvalg__tittel" aria-hidden="true">
-            {g.navn}
-          </p>
+          {tittel?.[g.gruppe] ? (
+            <div className="statusvalg__hode">
+              <p className="statusvalg__tittel" aria-hidden="true">
+                {g.navn}
+              </p>
+              {tittel[g.gruppe]}
+            </div>
+          ) : (
+            <p className="statusvalg__tittel" aria-hidden="true">
+              {g.navn}
+            </p>
+          )}
+          {foran?.[g.gruppe]}
           {g.items.map(({ status: s, valgt, hindring }) => {
             const autofokus = valgt || (forste && !hindring)
             if (autofokus) forste = false
@@ -347,38 +392,49 @@ function Overta({ o }: { o: Overtakelse }) {
   )
 }
 
-function Detaljer({ personId, dag, hvor, fokus }: { personId: string; dag: IsoDate; hvor: string; fokus?: boolean }) {
+/**
+ * Merknaden (når den er åpnet) og klokkeslettet, som alltid står (#839). Et
+ * utkast til merknaden lagres også når feltet lukkes med «Merknad».
+ */
+function Detaljer({ personId, dag, hvor, merknad, fokus }: { personId: string; dag: IsoDate; hvor: string; merknad: boolean; fokus?: boolean }) {
   const d = useDetaljer(personId, dag, hvor)
   const id = useId()
+  const varApen = useRef(merknad)
+  useEffect(() => {
+    if (varApen.current && !merknad) d.lagre()
+    varApen.current = merknad
+  }, [merknad]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="statusboble__detaljer">
-      <div className="felt">
-        <label className="felt__merkelapp" htmlFor={`${id}-felt`}>
-          Merknad
-        </label>
-        <textarea
-          id={`${id}-felt`}
-          className="felt__inndata statusboble__merknad"
-          rows={2}
-          autoFocus={fokus}
-          data-autofocus={fokus ? '' : undefined}
-          value={d.merknad}
-          maxLength={d.maksLengde + 20}
-          onChange={(e) => d.settMerknad(e.target.value)}
-          onBlur={d.lagre}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              d.lagre()
-            }
-          }}
-          aria-invalid={d.merknadFeil ? true : undefined}
-          aria-describedby={`${id}-merknad`}
-        />
-        <span id={`${id}-merknad`} className={d.merknadFeil ? 'statusboble__feil' : 'felt__hjelp'}>
-          {d.merknadFeil ?? `${d.merknad.length}/${d.maksLengde}`}
-        </span>
-      </div>
+      {merknad ? (
+        <div className="felt">
+          <label className="felt__merkelapp" htmlFor={`${id}-felt`}>
+            Merknad
+          </label>
+          <textarea
+            id={`${id}-felt`}
+            className="felt__inndata statusboble__merknad"
+            rows={2}
+            autoFocus={fokus}
+            data-autofocus={fokus ? '' : undefined}
+            value={d.merknad}
+            maxLength={d.maksLengde + 20}
+            onChange={(e) => d.settMerknad(e.target.value)}
+            onBlur={d.lagre}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                d.lagre()
+              }
+            }}
+            aria-invalid={d.merknadFeil ? true : undefined}
+            aria-describedby={`${id}-merknad`}
+          />
+          <span id={`${id}-merknad`} className={d.merknadFeil ? 'statusboble__feil' : 'felt__hjelp'}>
+            {d.merknadFeil ?? `${d.merknad.length}/${d.maksLengde}`}
+          </span>
+        </div>
+      ) : null}
       <Bryter pa={d.heleDagen} onEndre={d.settHeleDagen}>
         Hele dagen
       </Bryter>

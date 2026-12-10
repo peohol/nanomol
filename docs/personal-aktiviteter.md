@@ -1,16 +1,18 @@
 # Personal: gjentakelser, felles aktiviteter og bredere årsvisning
 
-**Plan 4.12.2026**, etter Peders bestilling og tilslutning til den samlede planen.
-Arbeidsoppgave [#701](https://github.com/peohol/ousfar/issues/701).
-Eies av OUSFAR Personal. Dette er produkt- og implementeringsplan, ikke
-godkjenning av faktisk implementasjon eller utvidet behandling av reelle
-personopplysninger. [personal.md](personal.md) er overordnet fasit; denne
-planen utfyller §6–8 og [personal-design.md](personal-design.md).
-Eksisterende regler som ikke uttrykkelig endres, gjelder uendret.
+**Gjeldende spesifikasjon** for gjentakende statuser, felles aktiviteter og
+den bredere årsvisningen. Bestilt 4.12.2026 (#701) og bygd samme dag;
+utvidet med vanlig redigering av gjentakende statuser (§11, #752) og med
+flytting, synlighet og status fra aktiviteter (§12, #828). I ordinær bruk i
+OUS Klinisk farmakologi siden 7.12.2026 (trinn B,
+[personal-pilot.md](personal-pilot.md) §2.4). Eies av Nanomol Personal.
+[personal.md](personal.md) er overordnet fasit; dette dokumentet utfyller
+§6–8 der og [personal-design.md](personal-design.md). Eksisterende regler
+som ikke uttrykkelig endres her, gjelder uendret.
 
 ## 1. Mål og avgrensning
 
-Før den videre praktiske pilotgjennomgangen:
+Omfanget:
 - Gjentakende medarbeiderstatuser og felles aktiviteter, med én gjenbrukbar
   gjentakelsesmekanisme og samme dialogmønster (Google Calendar er UX-referanse).
 - Felles aktiviteter for hele fagmiljøet eller en valgt målgruppe, med
@@ -26,7 +28,7 @@ deltakerbekreftelser, oppmøtekontroll eller nye pushvarsler er bestilt.
 Skill mellom **medarbeiderstatus** (én person per dato, betydning for
 tilgjengelighet/vaktfordeling) og **felles aktivitet** (ett organisatorisk
 fellesskap og en målgruppe, ingen automatisk endring av medarbeiderstatus,
-bemanning eller vaktbelastning). Flere aktiviteter kan finnes samme dag,
+bemanning eller vaktbelastning, med mindre den er satt til å gi en status, §12). Flere aktiviteter kan finnes samme dag,
 og en medarbeider kan ha både status og aktiviteter.
 
 ## 2. Gjentakelser
@@ -141,7 +143,8 @@ Felt: kort tittel, kategori, dato (eventuelt start-/sluttdato), valgfritt
 klokkeslett/heldag, valgfri beskrivelse, gjentakelsesregel og unntak,
 målgruppe, opprettet av, gjeldende eier og nødvendig endringshistorikk.
 Gjenbruk gjentakelsesmotoren og felles aktivitetseditor. Klokkeslett
-og varighet valideres; en felles aktivitet er ikke en medarbeiderstatus.
+og varighet valideres; en felles aktivitet er ikke en medarbeiderstatus,
+men den kan gi dem den gjelder en (§12).
 
 Standardkategorier:
 | Kategori | Ikonets betydning | Dashboard |
@@ -155,7 +158,7 @@ Bruk appens eksisterende ikonbibliotek. Kategorier er data og kan
 konfigureres per fagmiljø (senere også gruppe), med stabile
 identiteter; ikke en hardkodet ny komponent for hver kategori.
 Det er ikke nødvendig å bygge et omfattende kategoriredigeringssystem
-før piloten. Eksisterende aktiviteter må fortsatt vises dersom
+i første versjon. Eksisterende aktiviteter må fortsatt vises dersom
 en kategori går ut av bruk.
 
 ### 3.2 Målgrupper
@@ -179,8 +182,8 @@ berettiget. Ikke bygg et eget deltakerregister eller avled oppmøte.
 Målgruppeendring kan gjelde én forekomst, fremtiden eller hele serien
 innenfor lovlig historikkomfang. Den endrer ikke eierskap.
 Kalender og dashboard viser kun aktiviteter som angår innlogget
-bruker. Dette gjelder også eier og admin hvis de ikke tilhører
-målgruppen. Serveren returnerer bare autoriserte forekomster, også
+bruker, og dem som er gjort synlige for alle (§12.2). Dette gjelder også
+eier og admin hvis de ikke tilhører målgruppen. Serveren returnerer bare autoriserte forekomster, også
 til direkte lenker og API-er, inkludert antall, indikatorer,
 beskrivelser og annen metadata; klientfiltrering alene er ikke nok.
 Eier/admin har særskilt adgang til administrasjonsflaten, se §3.3–4.
@@ -306,7 +309,7 @@ navigasjon, mobiltilpasning og eksisterende kalenderfunksjoner.
 Ingen utilsiktet horisontal rulling av hele siden. Tilpass
 årsvisningens aktivitetsrad til samme dato-/kolonnestruktur.
 
-## 5. Senere gruppeintegrasjon (ikke før pilot)
+## 5. Senere gruppeintegrasjon (ikke bygd)
 
 Gjenbruk aktivitetsmodell, editor, seriehåndtering, målgrupper,
 eierskap, kategorier, lesemodell og revisjon. Bare omfang, medlemskap
@@ -340,7 +343,7 @@ vaktfordeling beholder lokal avgrensning. Forbered en felles
 aggregert, serverfiltrert lesemodell med stabil forekomstidentitet.
 Avklar særskilt aktivering, personvern og administrativ overlevering
 før gruppeetappen. Ikke utvid gjeldende Personal-bryter slik at
-gruppefunksjonen omgår skjermingen i piloten.
+gruppefunksjonen omgår skjermingen per fagmiljø.
 
 ## 6. Personvern, pilot og tekniske grenser
 
@@ -365,17 +368,13 @@ gruppefunksjonen omgår skjermingen i piloten.
   **Avklart 4.12.2026:** ledelsens grønne lys og Peders vedtak for trinn A,
   med 24 og 12 måneder vedtatt også for gjentakelsene og aktivitetene
   ([personal-pilot.md](personal-pilot.md) §1.11).
-- #690: trinn A er allerede aktivert (PR #693); trinn B er ikke
-  godkjent. Videre praktisk pilotgjennomgang utsettes til
-  leveransen er ferdig og akseptert i Sandkasse. Bevar eksisterende
-  skjerming og data; denne planen endrer ikke brytere eller
-  godkjenninger. Nye funksjoner må være skjermet i produksjon
-  inntil relevant godkjenning foreligger, også serverfunksjoner,
-  dashboardmoduler, sanntid, direkte lenker og endringslogg.
-  Bruk eksisterende funksjonsbrytere/godkjenninger der de dekker
-  dette; avgrens ny funksjonalitet separat om nødvendig.
-  Trinn A- og B-reglene, inkludert forbud mot å registrere kollegers
-  fravær eller administrative fritak i trinn A, står.
+- Funksjonene `personal-gjentakelser` og `personal-aktiviteter` er slått
+  på i OUS Klinisk farmakologi sammen med kalenderen (trinn A 4.12.2026,
+  trinn B 7.12.2026, #690). Nye funksjoner skjermes i produksjon til
+  relevant godkjenning foreligger, også serverfunksjoner,
+  dashboardmoduler, sanntid, direkte lenker og endringslogg. Bruk
+  eksisterende funksjonsbrytere og godkjenninger der de dekker dette, og
+  avgrens ny funksjonalitet separat om nødvendig.
 - Bruk eksisterende servergrense for Personal, aktive medlemskap,
   katalogvakter, transaksjoner, revisjonskontroll, tilgangstester og
   avgrenset henting. Ny aktivitetstabell kan ikke bli direkte
@@ -390,34 +389,15 @@ gruppefunksjonen omgår skjermingen i piloten.
   eksplisitte avhengigheter dersom behovet faktisk oppstår;
   aktivitetsfunksjonen og dens egne flater eies av Personal.
 
-## 7. Leveranser og parallelle arbeidstråder
+## 7. Leveranser
 
-Før parallelle løp: avtal domenekontrakt for datoer, regel/unntak,
-serieidentitet, omfang, eier og målgruppe, API-form, konflikter og
-historikk (avtalt i §9). Før vedtatte regler og avklarte detaljvalg inn i
-styrings-/designdokumenter når løsningen bygges. Avklar nye valg
-som kan få vesentlig personvernkonsekvens med Peder, ikke på
-grunnlag av teknisk gjennomførbarhet alene.
-
-| Tråd | Leveranse | Avhengighet |
-| --- | --- | --- |
-| A1 | Ren felles gjentakelsesmotor, datofasit, gjenbrukbar dialog | Felles kontrakt |
-| A2 | Medarbeiderstatuser, serieunntak, konflikt/angre, server- og vaktfordelingsintegrasjon | A1 |
-| B1 | Generell aktivitetsmodell, kategorier, eier, målgrupper, servertilgang | Felles kontrakt; koordinert med A1 |
-| B2 | Aktivitetseditor og seriesemantikk, overføring av eierskap | A1, B1 |
-| B3 | Administrasjonsflate og rolle-/eierskapsforløp | B1, B2 |
-| B4 | Personlig aktivitetsliste, kalenderens fire visninger, dashboard | B1, A1, koordiner med B2 |
-| C | Lokal breddeendring i årsvisningen | Ingen; koordiner med B4 i felles kalenderfiler |
-| D | Samlet regresjon, uavhengig kontroll, produktaksept i Sandkasse og oppdatert pilotavklaring | A1–C |
-
-A1, B1 og C kan utvikles parallelt; B2–B4 kan deles ytterligere
-så snart kontraktene står. Én eier per fil/overlappende
-endringsområde, koordiner migrasjoner, oppdater mot gjeldende main
-før kontroll. Bruk Issues med ansvar:personal og riktig assignee,
-og PR-er etter prosjektansvar.md. #701 lukkes først når denne
-leveransen er fullført. Eventuelle senere gruppeleveranser får egne
-Issues når de bestilles: F (gruppens UI og tilgang), G (samlet
-oversikt og dashboard på tvers); F/G er ikke pilotavhengigheter.
+Bygd i løpene A1/A2 (gjentakelser og gjentakende statuser, PR #703), B1–B4
+(felles aktiviteter, PR #705) og C (bredere årsvisning, PR #704), deretter i
+forbedringsrunden i §10 (PR #708–#716), §11 (#752) og §12 (#828).
+Arbeidsfordelingen mellom løpene er bevart i
+[§7 slik den var avtalt](https://github.com/peohol/nanomol/blob/8f49cdeb650140991174e4180b854eac0e95479a/docs/personal-aktiviteter.md#7-leveranser-og-parallelle-arbeidstråder).
+Senere gruppeleveranser (§5) får egne Issues når de bestilles: F (gruppens
+UI og tilgang) og G (samlet oversikt og dashboard på tvers).
 
 ## 8. Akseptkriterier (tillegg til eksisterende akseptmatrise)
 
@@ -444,17 +424,16 @@ svekkes. Alle forløp prøves med syntetiske ansatte og grupper.
 | A-AKT-09 | K-DAT-6 med realistiske gjentakelser og 30 syntetiske medarbeidere; regresjon på øvrige personalflater, tilgangsskjerming og fortolkningen. |
 | A-UX-ÅR-01 | Årskalenderen utnytter visningsbredden, øvrige verktøylinjer og sider beholder standardbredden; fastlåste navn, aktivitetsrad og horisontal rulling virker på mobil og bred desktop. |
 
-D inkluderer positive og negative serietester, server/klient-fasit,
-samtidighet mot ekte testdatabase, nettleserforløp i lokalt testmiljø
-og praktisk produktaksept i Sandkasse. Teknisk PR-godkjenning,
-produktaksept og godkjenning for reelle opplysninger er separate.
+Kravene prøves med positive og negative serietester, server- og
+klientfasit, samtidighet mot ekte testdatabase og nettleserforløp i det
+lokale testmiljøet. Teknisk PR-godkjenning, produktaksept og godkjenning
+for reelle opplysninger er separate beslutninger.
 
 ## 9. Felles kontrakt for implementeringen
 
-Avtalt 4.12.2026 før de parallelle løpene i §7, innenfor §1–6. Den binder
-grensesnittene mellom løpene; detaljer innenfor ett løp avgjøres der og
-føres inn her når de påvirker et annet løp. En endring i kontrakten gjøres i
-dette dokumentet i samme PR som endrer grensesnittet.
+Avtalt 4.12.2026 innenfor §1–6, og gjeldende beskrivelse av
+grensesnittene mellom domenet, databasen og klienten. En endring i
+kontrakten gjøres i dette dokumentet i samme PR som endrer grensesnittet.
 
 ### 9.1 Skjerming
 
@@ -473,10 +452,14 @@ dette dokumentet i samme PR som endrer grensesnittet.
   godkjenningen for `personal` endres ikke. **4.12.2026:** avklaringen er
   gjort og Peders vedtak gitt; `*_personal_pilot_aktiviteter.sql` fører inn
   godkjenningene for OUS Klinisk farmakologi og setter begge på `utprøving`
-  ([personal-pilot.md](personal-pilot.md) §1.11).
+  ([personal-pilot.md](personal-pilot.md) §1.11). **7.12.2026:** trinn B;
+  `*_personal_pilot_trinn_b.sql` (PR #768) satte begge på `på` sammen med
+  kalenderen ([personal-pilot.md](personal-pilot.md) §2.4).
 - To funksjoner, så gjentakelsene, som ikke utvider hvilke opplysninger
   som behandles, kan tas i bruk uten aktivitetene.
-- Endringsloggføringene har `bareSystemarkitekter: true`.
+- Under utprøvingen hadde endringsloggføringene `bareSystemarkitekter: true`.
+  Etter trinn B (7.12.2026) er nye føringer vanlige
+  ([personal.md](personal.md) §8.3).
 
 ### 9.2 Gjentakelsesregelen (A1)
 
@@ -588,10 +571,12 @@ aktiviteter.
   for «Hele serien». Med samme gjentakelse og dato endres bare feltene
   brukeren endret, også i flyttede forekomster og i rader som står for seg
   selv i omfanget; har delen ingen forekomst fra datoen, avvises en ny
-  gjentakelse (`22023`). Domenet gir de lovlige omfangene
-  (`tillatteOmfang(gjentas, dato, iDag)` i `_delt/personal/aktiviteter.ts`):
-  ingen før i dag, alle tre for en serie og bare «Hele» for en enkelt
-  aktivitet.
+  gjentakelse (`22023`). Aktivitetene har ikke grensen ved i dag; de kan
+  endres og slettes også på en tidligere dato (§13). Domenet gir de lovlige
+  omfangene (`tillatteOmfang(gjentas, dato, iDag)` i
+  `_delt/personal/aktiviteter.ts`): bare «Hele» for en enkelt aktivitet,
+  alle tre for en forekomst i en serie fra i dag, og «Bare denne» og
+  «Denne og alle fremtidige» for en tidligere.
 
 ### 9.4 Gjentakende statuser (A2)
 
@@ -786,12 +771,14 @@ aktiviteter.
   `personal_grunnlag`). Personene er medarbeiderne som er med fremover,
   gruppert etter stillingen. En valgt stilling eller person som ikke lenger
   kan velges, står med merknad til den velges bort, og et bytte mellom
-  «Alle», stillinger og personer husker valgene i hver. Lesevisningen
+  «Alle», stillinger og personer husker valgene i hver. Er den innloggede
+  ikke med i målgruppen (`gjelderMeg`, som `personal.angaar`, med
+  stillingen hen har nå), sier valget og meldingen etter lagringen at
+  aktiviteten ikke vises i kalenderen, og at den står under Aktiviteter →
+  Administrer (§3.2, #826). Lesevisningen
   (`Aktivitetsdetalj.tsx`) har samme bolker uten kontroller, og bare det
-  lesesvaret gir. En passert forekomst (§9.3) åpnes i den samme
-  lesevisningen med en merknad om historikk, også for eieren og den lokale
-  administratoren (fra kalenderen og fra «Administrer», der knappen da heter
-  «Vis»), aldri som et deaktivert skjema. Prøvd i `src/__tests__/personal/aktivitetsredigering.test.tsx`
+  lesesvaret gir. En passert forekomst åpnes i redigeringen for eieren og
+  den lokale administratoren som enhver annen (§13). Prøvd i `src/__tests__/personal/aktivitetsredigering.test.tsx`
   og `src/__tests__/qa/personalaktivitetseditornettleser.ts`.
 - **Lesing:** `public.personal_aktiviteter(fagmiljø, fra, til)` gir bare
   forekomstene som angår «meg» (kalender, Mine aktiviteter, dashboard);
@@ -813,39 +800,27 @@ aktiviteter.
   bare radene føringen rørte, til tilstanden før eller etter den. Hver
   rad må stå som føringen etterlot den (`PT409` ellers), og den innloggede
   må ha myndighet over hver (`42501`). Flere steg kan angres etter
-  hverandre. Bryter resultatet invarianten for roten, gir det `PT409`;
-  `22023` når endringen gjaldt en dato før i dag, og `P0002` for en ukjent
-  føring.
+  hverandre. Bryter resultatet invarianten for roten, gir det `PT409`,
+  og `P0002` for en ukjent føring. Også en endring av en tidligere dato kan
+  angres (§13).
 - **Kategorier** er rader per omfang med stabile nøkler (`mote`,
   `sosialt`, `paaminnelse`, `informasjon`), navn, ikon fra appens
   ikonregister, rekkefølge og `aktiv`.
 - **Sanntid:** en ny `slag` i `public.personal_klokker` uten måned og uten
   innhold, bare for dem som har `personal-aktiviteter`.
 
-### 9.6 Eierskap til filene
+### 9.6 Migrasjonene
 
-| Løp | Eier |
-| --- | --- |
-| A (A1, A2) | `_delt/personal/gjentakelse.ts`, `src/personal/gjentakelse/`, statusboblens «Gjenta», migrasjonene for gjentakelse og statusserier |
-| B (B1–B4) | `_delt/personal/aktiviteter.ts`, `src/personal/aktiviteter/`, fanen `aktiviteter` (`KALENDERFANER` og `faner.tsx`), dashboardmodulene, aktivitetsraden som egen komponent satt inn i de fire visningene, aktivitetsmigrasjonene |
-| C | Bredden i `Helarsvisning.tsx`, `Kalenderramme.tsx` og CSS-en for årsvisningen |
-
-Felles filer (`Kalender.tsx`, visningene, `faner.tsx`, katalogvaktene)
-endres med minst mulig inngrep, og den som kommer sist, oppdaterer mot
-main. Migrasjonene får stigende tidsstempel i den rekkefølgen de leveres,
-så en senere leveranse aldri får en migrasjon som sorteres før en som alt
-er rullet ut: #703 leverer A1 (`20261204100000_personal_gjentakelse` og
-`20261204100500_personal_gjentakelse_utproving`) og A2
-(`20261204140000_personal_statusserier`) samlet, og B1 kommer etter med et
-tidsstempel senere enn A2 (`20261204160000_personal_aktiviteter`). En
-leveranse som slås sammen etter en annen, flytter sine migrasjoner etter
-den andres før sammenslåingen. A2 erstatter `for_oppforing`,
-`klokke_oppforinger`, `oppforing_json`, `avslutt_medarbeider`,
-`ring_fritak_ved_slutt` og `forslagsgrunnlag`, og legger slaget `serier`
-(uten måned, bare for dem som har `personal-gjentakelser`) til i
-`public.personal_klokker`; en senere migrasjon som endrer en av dem, eller
-slagene og lesereglene for dørklokken, bygger på A2s utgave og tar med
-`serier`.
+Gjentakelsene står i `20261204100000_personal_gjentakelse` og
+`20261204100500_personal_gjentakelse_utproving`, de gjentakende statusene i
+`20261204140000_personal_statusserier` og aktivitetene i
+`20261204160000_personal_aktiviteter`. Statusseriene erstattet
+`for_oppforing`, `klokke_oppforinger`, `oppforing_json`,
+`avslutt_medarbeider`, `ring_fritak_ved_slutt` og `forslagsgrunnlag`, og
+la slaget `serier` (uten måned, bare for dem som har
+`personal-gjentakelser`) til i `public.personal_klokker`. En senere
+migrasjon som endrer en av dem, eller slagene og lesereglene for
+dørklokken, bygger på den siste utgaven og tar med `serier`.
 
 ### 9.7 Forberedt for grupper, ikke bygd
 
@@ -859,9 +834,9 @@ tvers av fagmiljøer eller grupper og ingen endring i gruppenes UI.
 ## 10. Oppfølging etter første praktiske utprøving i Sandkasse
 
 **Bestilt og godkjent 4.12.2026**, etter implementeringen i #703
-(gjentakelser), #704 (årsvisning) og #705 (aktiviteter). Dette er en
-videreføring av #701 før neste produktakseptrunde og før videre
-pilotgjennomgang (#690). Tilgangs-, dato-, eierskaps- og
+(gjentakelser), #704 (årsvisning) og #705 (aktiviteter), og bygd samme
+dag. Funksjonene ble godkjent i pilotgjennomgangen 7.12.2026
+([personal-pilot.md](personal-pilot.md) §3.3, punkt 9–12). Tilgangs-, dato-, eierskaps- og
 gjentakelsesreglene i §2–3 og §9 står. Der brukerflatekravene her
 presiserer §4, gjelder denne presiseringen. Ingen endret
 funksjonsaktivering, ingen godkjenning av behandling av reelle
@@ -889,7 +864,7 @@ serverens lesesvar og faktisk skriveadgang.
   fra alle flater: editor for den som kan redigere den konkrete
   forekomsten, ellers en ren lesevisning uten lagre-, slette- eller
   overføringskontroller. Ingen redigeringsinntrykk for en ren leser.
-  Historiske forekomster er skrivebeskyttet etter §9.3.
+  Forekomster før i dag endres som andre (§13).
   «Vis mer» i en liste utvider teksten direkte uten å åpne editoren.
 - Bevar skillet mellom personlig, målgruppefiltrert visning og
   administrasjon av egne/alle aktiviteter også utenfor egen
@@ -945,7 +920,7 @@ serverens lesesvar og faktisk skriveadgang.
 ### 10.3 Aktivitetseditor og felles gjentakelsesdialog
 
 Bruk Claudes `/frontend-design:frontend-design` for utformingen
-av editoren og Aktiviteter-fanen. Hold deg til OUSFARs eksisterende
+av editoren og Aktiviteter-fanen. Hold deg til appens eksisterende
 komponenter, farge-, typografi-, fokus- og avstandsregler; ikke
 skap et parallelt designsystem. Bruk fire oversiktlige bolker med
 vertikal luft og diskrete skillelinjer, ikke fire store kort:
@@ -1023,7 +998,7 @@ full tittel i boblen/detaljen.
 - **Dag:** egen tydelig seksjon med synlig overskrift
   «Aktiviteter» under medarbeiderlisten, adskilt med luft eller
   skillelinje. Ny aktivitet i seksjonens overskrift/flate,
-  men aldri for fortid etter gjeldende regler. Statusfiltre
+  også for en tidligere dag (§13). Statusfiltre
   påvirker ikke aktivitetene. Beskrivelser som i §10.2.
 - **Uke:** ikon og «Aktiviteter» på samme linje i radoverskriften.
   Ved én eller to aktiviteter, vis individuelle ikon-/tittelpiller
@@ -1068,32 +1043,8 @@ eller andre fagmiljøer. Test med syntetiske bilder/initialer.
 
 ### 10.5 Parallelle arbeidstråder
 
-Prosjektkoordinatoren organiserer følgende fem løp under #701.
-Tråd A prioriteres først og kan leveres uavhengig av visuelle løp.
-De andre kan startes parallelt der kontraktene og filansvaret
-er avklart. Del PR-er etter reelle avhengigheter; ingen
-konkurrerende implementasjon i felles filer.
-
-| Tråd | Arbeid | Avhengighet/koordinering |
-| --- | --- | --- |
-| A | Reproduser og rett tilgangs-/redigeringsproblemet i §10.1 | Første prioritet; avtaler rettighetsgrensesnitt med B–D |
-| B | Aktivitetseditor, felles gjentakelsesdialog, målgruppevelger | C leverer eller avtaler kategorivelger; felles kontrakt med A |
-| C | Kategoriikoner, gjenbrukbar kategorivelger og aktivitetsrad, aktivitetsfane og dashboard | Avtal komponentgrensesnitt med B og D før implementasjon |
-| D | Kalenderens aktivitetsflater, felles boble, piller, komprimering, +, dagseksjon | Gjenbruk C; koordiner berørte kalenderfiler med E |
-| E | Profilbilder i måned/år, årsbredde, ukekontur og hover | Koordiner fil-/CSS-ansvar med D; ingen global layoutendring |
-
-A–E har eksplisitt én eier per overlappende fil/komponent.
-Endringer i serverkontrakt, migrasjoner og kategori-/ikondata
-koordineres før andre tråder tar dem i bruk. Ved selvstendige
-behov i felles design-/tilgangs-/dashboardinfrastruktur,
-overlever eget Issue til Dev etter prosjektansvar.md; ikke
-start en parallell generell redesign. Alle implementerings-PR-er
-viser til #701, `ansvar:personal` og assignee `peohol`, med
-avhengigheter og oppdatert main. En eventuell dokumentasjons-PR
-ferdigstilles av Claude før den er klar for uavhengig kontroll.
-Claude slår ikke sammen. Før #701 lukkes må leveransen og
-akseptkravene være fullført; #690 venter på produktaksept og
-relevant avklaring.
+Gjennomført i fem løp (A–E). Fordelingen er bevart i
+[§10.5 slik den var avtalt](https://github.com/peohol/nanomol/blob/8f49cdeb650140991174e4180b854eac0e95479a/docs/personal-aktiviteter.md#105-parallelle-arbeidstråder).
 
 ### 10.6 Supplerende akseptkriterier
 
@@ -1113,57 +1064,16 @@ positive og negative forløp og uavhengige forventninger.
 | A-AKT-UX-07 | Dagens kontur komplett ved siste viste dag (fredag/søndag), også avrundet hjørne; kontrast ved hover/fokus i lyst/mørkt tema. |
 | A-AKT-UX-08 | Representative forløp i lokalt nettlesertestmiljø for bred desktop og smal berøringsflate, også lange navn/tekster, større skrift, tastatur, fokus, lukking/oppdatering, feiltilstander og skjermingsbrytere. Ingen tap av eksisterende status-, serie-, admin- eller dashboardfunksjoner; fortolkning uendret. |
 
-Claude dokumenterer faktisk gjennomførte tester, inkludert
-serverkontrollene for A og skjermbilder/visuelle kontroller med
-utelukkende syntetisk innhold. Bruk lokalt testmiljø, ikke
-omfattende automatiserte kjøringer mot produksjon. Bevar
-`personal-gjentakelser` og `personal-aktiviteter` skjermet i
-Sandkasse; ingen aktivering i OUS Klinisk farmakologi i disse
-PR-ene. Følg endringsloggreglene, med skjermet føring for
-funksjonsendringer under utprøving. Teknisk PR-godkjenning,
-produktaksept og godkjenning for reelle personalopplysninger
-er fortsatt tre forskjellige beslutninger.
+### 10.7 Felles komponenter og grensesnitt
 
-### 10.7 Kontrakt for løpene: filer, grensesnitt og rekkefølge
+Komponentene under deles av aktivitetsfanen, forsiden, editoren og
+kalenderen. Uten funksjonen `personal-aktiviteter` er kalenderen, forsiden
+og fanene uendret. Grunnlaget for målgruppen (`malgruppegrunnlag`) hører
+til målgruppevalget (`Malgruppevalg.tsx`). Fordelingen av filene mellom
+løpene da de ble bygd, er bevart i
+[§10.7 slik den var avtalt](https://github.com/peohol/nanomol/blob/8f49cdeb650140991174e4180b854eac0e95479a/docs/personal-aktiviteter.md#107-kontrakt-for-løpene-filer-grensesnitt-og-rekkefølge).
 
-Avtalt før implementeringen av §10 (4.12.2026). Den erstatter §9.6
-for filene denne runden berører; migrasjonsregelen i §9.6 står.
-Hver fil eller komponent har én eier. De andre bruker den gjennom
-grensesnittet her og endrer den ikke; trengs en endring, gjør eieren
-den, eller gir fra seg en avgrenset endring, og begge PR-ene sier
-det. Uten funksjonen `personal-aktiviteter` er kalenderen, forsiden
-og fanene uendret; E gjelder alle, som den bredere årsvisningen (#704).
-
-**Rekkefølge.** A og C0 leveres først og uavhengig av hverandre.
-C0 er en liten grunnmur med de felles komponentene og
-kategoriikonene, levert av den koordinerende tråden i egen PR. B, C
-og D bygger på C0: til C0 er slått sammen, fletter de inn C0-grenen
-og sier avhengigheten i PR-en, og de slås sammen etter C0. B fletter
-inn A før kontroll, siden begge berører aktivitetsvinduet. E er
-uavhengig av A–D. Den som slås sammen sist, oppdaterer mot main.
-Migrasjoner: A `20261204190000_personal_aktivitetseier_vis_som`, C0
-`20261204180000_personal_aktivitetskategoriikoner`; en leveranse som slås sammen etter
-en annen, flytter sin migrasjon etter den andres (§9.6). B, C, D og E
-trenger ingen migrasjon; trengs en likevel, avtales tidsstempelet
-med koordinerende tråd først.
-
-| Løp | Eier |
-| --- | --- |
-| A | Eierskapet ved «Vis som» (`20261204190000_personal_aktivitetseier_vis_som`, eiertypen i `_delt/personal/aktiviteter.ts`), en regel i §9, `aktivitetstilgang.test.ts`, og ellers rettighetene på serveren (`personal.kan`, aktivitetsfunksjonene), «Vis som» (`VisSom.tsx`, `roller.ts`) og valget mellom redigering og lesevisning i `Aktivitetsvindu.tsx` om det trengs. Grensesnittet for B–D står: `kan_endre` og serielisten avgjør redigering eller lesevisning |
-| C0 | `src/personal/Segmentvalg.tsx`, `aktiviteter/Kategorivalg.tsx`, `aktiviteter/Aktivitetsbeskrivelse.tsx`, `aktiviteter/Aktivitetsrad.tsx`, `aktiviteter/visning.ts`, `STANDARDKATEGORIER`, kategoriikonmigrasjonen og ikonene til aktivitetsmodulene i `src/forside/registrerte.ts`. Etter sammenslåingen eies de av C |
-| B | `Aktivitetsredigering.tsx`, `Malgruppevalg.tsx` (også `malgruppegrunnlag`, som flyttes dit fra `Aktivitetsvindu.tsx`), lesevisningens innhold (`Aktivitetsdetalj`, flyttes til egen fil), `modell.ts`, gjentakelsesdialogen (`gjentakelse/Gjentavalg.tsx`, `.gjenta*` i `gjentakelse.css`, `utkast.ts`) og ny `aktivitetsredigering.css` med editorens regler fra `aktiviteter.css` |
-| C | `Aktiviteterside.tsx`, `Seriehandlinger.tsx`, `Aktivitetspanel.tsx` og resten av `aktiviteter.css` |
-| D | `Kalenderaktiviteter.tsx` og nye filer i `aktiviteter/kalender/` (pille, boble, dagliste, komprimering), ny `kalenderaktiviteter.css` med `.kalakt*` fra `aktiviteter.css`, aktivitetsseksjonen i `Dagvisning.tsx`, aktivitetsraden i `Ukevisning.tsx` og `Helarsvisning.tsx`, aktivitetene og datolinjens «+» i `Manedsvisning.tsx`, og `Hint` i `kalender/deler.tsx` om boblen trenger det |
-| E | `Manedskort` i `Manedsvisning.tsx` og `.mkort*`, navnecellen i årsvisningen, bredden og margene (`Kalenderramme.tsx` og årsvisningens CSS), dagens kontur og datopille i `visninger/visninger.css`, `Avatar` i `kalender/deler.tsx` og `profilbilder.tsx` |
-
-Ingen løp endrer `Kalender.tsx`, `faner.tsx`, `Personalside.tsx`,
-katalogvaktene eller fellesdelene i `src/components/` (blant annet
-`Trinnbryter`, `Modallag`, `Oppsummeringskort` og ikonregisteret)
-uten avtale med koordinerende tråd; en selvstendig endring i felles
-design- eller dashboardinfrastruktur blir et Issue til Dev. D legger
-ingen regler i `visninger.css`, og E ingen i aktivitetsfilene.
-
-**Grensesnitt fra C0** (alle i `src/personal/`):
+**Komponentene** (alle i `src/personal/`):
 
 - Enkeltvalgene (kategorien, målgruppen og frekvensen i
   gjentakelsesdialogen) står på appens eneste bryter for ett valg
@@ -1188,26 +1098,17 @@ ingen regler i `visninger.css`, og E ingen i aktivitetsfilene.
 - `Aktivitetsrad({ forekomst, onApne, visDato?, kompakt? })`: ikon,
   tittel, tid eller heldag, gjentakelsesmerket og beskrivelsen
   (fem linjer, kompakt tre). Bare tittelområdet åpner vinduet.
-  Brukes i fanen og på forsiden (C) og i dagseksjonen og dagslista (D).
-- `kategoriikon` og `appikon` i `visning.ts` som før.
+  Brukes i fanen, på forsiden, i dagseksjonen og i dagslista.
+- `kategoriikon` og `appikon` i `visning.ts`.
 
-**Grensesnitt mellom D og E.** Aktivitetsraden i uke- og årsvisningen
-er første rad i `tbody` og får dagens klasser gjennom `klasse`
-(`idag`, `denne-uka`, `ukestart`), så konturen og datopillen E retter,
-også gjelder den raden; E prøver konturen med og uten raden. I
-måneden eier D datolinjen og flaten mellom den og statuskortene, og E
-statuskortene. I året legger E profilbildet i medarbeidernes
-navneceller uten å endre aktivitetsradens hode. D gjenbruker
-statuspillenes høyde, typografi og avrunding gjennom de eksisterende
-reglene, uten å endre dem.
-
-**Felles for alle løpene.** Én PR per løp (C0 egen), merket
-`ansvar:personal`, assignee `peohol`, «Refs #701», oppdatert mot main.
-Én endringsloggføring per PR; `bareSystemarkitekter` for det som bare
-vises med funksjonene under utprøving. Nettleserforløpene ligger i
-hvert sitt skript i `src/__tests__/qa/` og bruker bare syntetiske
-medarbeidere i det lokale testmiljøet. Ingen PR endrer
-funksjonsaktiveringen, fortolkningen eller gruppeintegrasjonen.
+**Aktivitetsraden i kalenderen.** I uke- og årsvisningen er den første
+rad i `tbody` og får dagens klasser gjennom `klasse` (`idag`,
+`denne-uka`, `ukestart`), så dagens kontur og datopille også gjelder den
+raden; konturen prøves med og uten raden. I måneden står aktivitetene i
+datolinjen og flaten mellom den og statuskortene. I året står
+profilbildet i medarbeidernes navneceller uten å endre aktivitetsradens
+hode. Aktivitetspillene gjenbruker statuspillenes høyde, typografi og
+avrunding gjennom de eksisterende reglene, uten å endre dem.
 
 ## 11. Vanlig redigering av gjentakende statuser (#752)
 
@@ -1278,7 +1179,8 @@ serieredigering ved siden av den vanlige.
   dagsvisningen med boblen, uten å endre den valgte visningen.
 - **Uendret:** flytting og flervalg gjelder bare cellene de rører («Bare
   denne»), rettighetene, historikken, låsene, unntakene, personvernet og
-  skjermingen (`personal-gjentakelser`) som før. Trinn B aktiveres ikke.
+  skjermingen (`personal-gjentakelser`) som før. Leveransen endret ikke
+  bryterne; trinn B kom senere (7.12.2026, PR #768).
 
 | ID | Fasit / krav |
 | --- | --- |
@@ -1289,3 +1191,280 @@ serieredigering ved siden av den vanlige.
 | A-GJT-UX-06 | Merknad og så Slett med en ekte konflikt: slettingen vises først når konflikten er avgjort, etter både Avbryt og «Lagre uten disse datoene»; Avbryt lagrer ikke merknaden. Merknad og så en vakt: ett valg med bare denne datoen. «Hele serien» (sletting og «Gjentas ikke») og stopp fra en senere dato gir aldri tilbake en dato som ble hoppet over. |
 | A-GJT-UX-07 | Merknad og så «Gjentas ikke» (feltet forlates): ett valg som nevner datoen som står, «med endringen»; Avbryt endrer ingenting; lagret står merknaden på den datoen, også for «Hele serien» (den første faktiske forekomsten). Konfliktdialogen kan ikke avbrytes eller lukkes mens «Lagre uten disse datoene» lagres, og det som venter, kommer først når lagringen er avgjort. |
 
+## 12. Flytting, synlighet og status fra aktiviteter (#828)
+
+Bestilt av Peder 9.12.2026. Gjelder bare med `personal-aktiviteter`.
+
+### 12.1 Flytte ved å dra
+
+En aktivitet dras til en annen dag med kalenderens flytting (`flytting/`):
+samme markør, markering og angreliste som for statuser. Kilden er pillen
+(`data-flytt-aktivitet`, `data-flytt-dag`), og målet er en dag i
+aktivitetsraden (`data-mal-aktivitet`) eller en celle med dato. Bare den
+som kan endre aktiviteten (`kan_endre`), kan dra den, også fra og til en
+dag før i dag (§13). Den flyttes like mange dager som den dras (også over
+flere dager), med alt annet som før, med aktivitetenes vanlige kommando
+(`personal_endre_aktivitet`): «Bare denne» i en serie, ellers hele.
+
+### 12.2 Synlig for alle
+
+Med en målgruppe som ikke er «alle», kan aktiviteten gjøres synlig for alle
+i fellesskapet (`synlig` i målgruppen). Lesingen (`personal_aktiviteter`)
+gir da forekomsten også til dem den ikke gjelder, med `gjelder_meg: false`;
+pillen er dempet og stiplet for dem. Målgruppen endres ikke av det.
+
+### 12.3 Status fra en aktivitet
+
+En aktivitet kan gi alle den gjelder en status de dagene den varer
+(`status` i målgruppen): bare en status uten bemanning som kan gjentas
+(`personal.kan_gjentas`, som gjentakende statuser), så den aldri gir vakter
+eller brudd. Statusen er en vanlig registrering i kalenderen
+(`personal.oppforinger` med `aktivitet_rot`/`aktivitet_dato`), så
+tilgjengelighet, vaktfordeling og dekning ser den som andre statuser.
+
+- **Avstemt av databasen.** En endring av en aktivitet, et unntak eller et
+  bortvalg stemmer statusene av når transaksjonen avsluttes; en timesjobb
+  tar horisonten (som statusseriene, i dag til ett år frem) og
+  medlemskaps- og stillingsendringer. Ingen dato før i dag endres.
+- **Hvem som vinner.** En egen status (også en gjentakende) går alltid
+  foran. Med flere aktiviteter samme dag gir den første statusen
+  (heldag først, så klokkeslett, tittel). Klokkeslettet følges bare for en
+  aktivitet på én dag.
+- **Overstyring.** Statusen kan ikke endres for seg uten et ja. Før boblen
+  åpnes, spør kalenderen: «Du har allerede status {status} via aktiviteten
+  {aktivitet}. Ønsker du å overstyre denne med en annen status?» (Ja/Nei; en
+  vaktplanansvarlig får navnet i stedet for «Du»). Med ja er redigeringen
+  som ellers; den nye statusen blir en egen. Statusen fra aktiviteten kan
+  ikke dras eller slettes, bare overstyres.
+- **Tilbake.** Sletter noen sin egen status en dag en aktivitet gir dem en
+  status, spør kalenderen: «Du er fra tidligere tildelt aktiviteten
+  {aktivitet}. Denne gir deg status {status}. Ønsker du å slette din
+  selvopprettede status og gjenopprette aktivitetens status?» Med ja
+  slettes den egne, og databasen setter aktivitetens status tilbake med en
+  gang.
+- **Rettigheter.** Som ellers i kalenderen (§8.4 i personal.md): bare den
+  som kan redigere alles statuser (vaktplanansvarlig og lokal
+  administrator, `editCalendar`), kan la en aktivitet gi andre en status. En
+  medarbeider kan gi bare seg selv en status (målgruppen er bare en selv),
+  og lage aktiviteten for andre uten status. Serveren
+  (`personal.kan_gi_aktivitetsstatus` i `personal.krev_gyldig_aktivitet`,
+  42501) og skjemaet (`kanGiStatusTil`, samme melding) kontrollerer det ved
+  hver lagring, også en flytting. Statusen merkes med aktivitetsikonet i
+  cellen, og boblen sier hvor den kommer fra (navnet bare når den
+  innloggede ser aktiviteten).
+- **Aktivitetene slått av.** Står `personal-aktiviteter` på «av» i
+  fagmiljøet, gir aktivitetene ingen status: avstemmingen tar bort de
+  avledede statusene fra i dag, og slås de på igjen, kommer de tilbake ved
+  neste avstemming (timesjobben).
+
+### 12.4 Slå av for meg
+
+Den aktiviteten gjelder, kan slå den av for seg (`personal_velg_bort_aktivitet`,
+`personal.aktivitetsbortvalg`): bare denne forekomsten eller alle i serien.
+Aktiviteten står fortsatt i kalenderen, men gir ikke vedkommende statusen,
+som kan sette en egen. Den slås på igjen på samme sted, og statusen kommer
+tilbake.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-AKT-ST-01 | Dra en aktivitet (enkelt, serie, flere dager) til en annen dag: bare den som kan endre, også fra og til en passert dag (§13), kan angres. |
+| A-AKT-ST-02 | «Synlig for alle» for utvalgte: de andre ser den, merket som ikke deres; «alle» har ikke valget. |
+| A-AKT-ST-03 | «Gir status»: bare statuser uten bemanning (klient og server, samme melding), og til andre bare av vaktplanansvarlig/lokal administrator (en medarbeider bare til seg selv); statusen gis, følger endring og sletting av aktiviteten, og en egen status går foran; ingen status når aktivitetene er slått av. |
+| A-AKT-ST-04 | Overstyring etter ja, og sletting av den egne gir aktivitetens status tilbake etter ja; Nei endrer ingenting. |
+| A-AKT-ST-05 | «Slå av for meg» (denne eller alle): ingen status for den, aktiviteten står; på igjen gir statusen tilbake. Bare målgruppen kan velge bort. |
+
+## 13. Aktiviteter på passerte datoer (#841)
+
+Bestilt av Peder 9.12.2026: aktiviteter skal kunne legges til og endres
+også på datoer som har passert, og i månedsvisningen skal «+» for en
+aktivitet stå øverst ved siden av «+» for en status.
+
+- **Bakover som fremover.** En aktivitet kan legges inn, endres, flyttes,
+  slettes, følge serien igjen og angres på en dato før i dag, med de samme
+  rettighetene som ellers (§3.3): alle med funksjonen oppretter, eieren og
+  den lokale administratoren endrer, også ved å dra den i kalenderen (§12.1).
+  En passert forekomst åpnes i
+  redigeringen for dem, og i lesevisningen for andre, som en fremtidig.
+  Datofeltet har ingen nedre grense, og «+» og «Ny aktivitet» står på alle
+  dager i alle visningene og i dagslista. «Administrer» viser «Endre» og
+  slettede forekomster som kan gjenopprettes, også før i dag.
+- **Omfanget i en serie.** Fra en forekomst før i dag gjelder «Bare denne»
+  og «Denne og alle fremtidige» (fra datoen den har, med de tidligere
+  datoene etter den). «Hele serien» gjelder fortsatt fra i dag og tilbys
+  bare fra en forekomst fra i dag; serveren avviser den ellers (`22023`).
+  En ny gjentakelse eller dato kan ikke begynne før delen den erstatter, og
+  i «Hele serien» ikke før i dag (`22023`).
+- **Uendret:** overføringen av eierskapet gjelder fra i dag; statusene en
+  aktivitet gir (#828), regnes bare fra i dag, så en passert aktivitet gir
+  ingen status bakover; medarbeidernes egne statuser og de gjentakende
+  statusene (§9.4, §11, K-TIL-6/B15b i [personal.md](personal.md)) har
+  fortsatt grensen ved i dag.
+- **Måneden.** «+» for en aktivitet (aktivitetsikonet) står på datolinjen,
+  rett til høyre for «+» for en status, og på det samme stedet de dagene
+  statusens «+» ikke vises. Under datolinjen står bare aktivitetene.
+- **Lagringen:** migrasjonen `personal_aktiviteter_bakover` tar bort
+  datogrensene i `personal_opprett_aktivitet`, `personal_endre_aktivitet`,
+  `personal_slett_aktivitet`, `personal_gjenopprett_aktivitet` og
+  `personal_angre_aktivitet`.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-AKT-10 | En aktivitet legges inn, endres, flyttes, slettes og angres på en dato før i dag; en serie endres med «Bare denne» og «Denne og alle fremtidige» fra en tidligere dato, og følger serien igjen; «Hele serien» fra en tidligere forekomst og en ny dato før i dag for «Hele serien» avvises; en kollega som ikke eier, endrer ikke bakover heller. Prøvd i `aktiviteter.test.ts`, `aktivitetsredigering.test.tsx` og `aktivitetsmodell.test.ts`. |
+| A-AKT-UX-09 | «+» og «Ny aktivitet» på tidligere dager i dag, uke, måned, år og dagslista; i måneden står aktivitetens «+» til høyre for statusens på datolinjen. Prøvd i `kalenderaktiviteter.test.tsx`. |
+
+## 14. Fraværsperioder og sammenhengende statuser (#843, #849)
+
+Bestilt av Peder 9.12.2026: fravær over flere dager registreres som én
+periode, og alle visningene viser hvor lenge en status varer. Oppfølgingen
+samme dag (#849): jevne piller, helgene også før i dag, og Opplæring og
+Forskning som perioder.
+
+### 14.1 Perioden
+
+- **Hvilke statuser.** Feltet `period` på en status i oppsettet sier at den
+  kan registreres som periode: `fixed` (Ferie, Ønske om fri, Opplæring,
+  Forskning) krever en til-dato, `open` (Borte) kan også gjelde på ubestemt
+  tid. Bare statuser som kan gjentas (§9.4), aldri en status som er én per
+  dag, er fremhevet eller bemannes (`validateRules`, `personal.oppsettfeil`).
+  En status som regnes som til stede (Opplæring), kan være en periode fra
+  #849.
+- **Lagringen.** En periode er en gjentakende status (§9.3–9.4) i en fast
+  form: én del med regelen «hver dag» (`PERIODEREGEL`) og slutten i delens
+  til-dato, uten til-dato når den gjelder inntil videre. Lagring, unntak,
+  konflikter mot publiserte vakter (vist før lagring), angre og gjør om,
+  rettigheter og dørklokken er derfor de samme som for andre gjentakelser,
+  og en periode påvirker bemanning og fordeling som enkeltdagene gjorde.
+  `somPeriode` kjenner også igjen flere deler på rad med likt innhold.
+- **Over fridagene.** `periodsBridgeDaysOff` i oppsettet sier at en periode
+  går over dagene uten arbeid (helger og helligdager), så like statuser
+  mandag–fredag flere uker på rad blir én periode. Satt bare for OUS
+  Klinisk farmakologi (der ingen jobber i helgen) og Sandkasse; andre
+  fagmiljøer får egne periodeuker til de bestemmer noe annet. Fraværet
+  skrives også på fridagene i perioden. En status som bare gjelder
+  arbeidsdager (Opplæring), hoppes over der ved lagringen uten å spørre
+  (`periodensFridager`), men forløpet og pillen går over de tomme fridagene
+  (`broDag`, #849), så to uker med
+  Opplæring er ett forløp «t.o.m.» den siste dagen. En registrering på
+  fridagen bryter.
+
+### 14.2 Statusboblen
+
+- Til høyre for overskriften til den første gruppen med en status som kan
+  være en periode, står bryteren «Denne dagen | Periode» (ved «Til stede»
+  når Opplæring kan være en periode, ellers ved «Fraværende»). I «Periode»
+  velges statusen, Fra (dagen som er åpnet) og Til (begge dagene med);
+  Borte har også «Ubestemt tid», som skjuler Til. «Lagre periode» lagrer.
+- En dag i en periode åpner boblen med periodens status valgt og datoene
+  redigerbare. «Til stede» står da øverst under «Til stede». Velges en
+  annen status (også Til stede), spør en dialog «Dagen inngår i en periode
+  med planlagt fravær. Hva vil du gjøre?» med «Sett statusen bare denne
+  dagen» (et unntak), «Sett statusen og avslutt det planlagte fraværet
+  f.o.m. denne dagen» (med de faktiske datoene) og Avbryt. For en periode
+  som ikke er fravær (Opplæring, Forskning) sier tekstene «en planlagt
+  periode» og «avslutt perioden».
+- «Avslutt det planlagte fraværet f.o.m. denne dagen» avslutter perioden
+  dagen før; på periodens første dag slettes hele perioden.
+- En dag som er et unntak, viser perioden diskret med «Fjern unntak», som
+  knytter dagen til perioden igjen. En fridag statusen ikke kan stå på
+  (Opplæring i helgen, `kanIkkeStaa`), er ingen dag i perioden i boblen; en
+  fridag som er tatt ut av en Ferie eller Borte, er et unntak som ellers.
+- **Automatisk omgjøring.** En ny gjentakelse av en periodestatus som er
+  «hver dag», eller «alle arbeidsdager» der periodene går over fridagene,
+  lagres som en periode, og meldingen sier det («… er gjort om automatisk
+  til en periode: Borte 14.–18. des.»). Statuser med ulik merknad eller ulikt
+  klokkeslett slås aldri sammen. En `fixed`-status uten slutt forblir en
+  vanlig gjentakelse.
+
+### 14.3 Visningene
+
+Forløpene (samme status på dager etter hverandre, også utenfor det som er
+lastet) regnes ett sted (`forlop.ts`, `public.personal_forlop`) og brukes av
+alle visningene.
+
+- **Dag og forsiden.** Under «Fraværende» står når statusen slutter: «Borte
+  t.o.m. 14. des.», «Ferie t.o.m. 5. jan. 2027», «Borte inntil videre».
+  Forsiden bruker relative datoer: «i dag», «i morgen», ukedagen denne uka
+  og «tirsdag neste uke».
+- **Pillene (uke og år).** Dager etter hverandre med samme periode eller
+  gjentakelse er én jevn, lang pille: én flate over cellene, og cellene den
+  spenner over, står uten skillelinjer imellom (Peder 9.12, #849). I pillen
+  står ikonet, navnet, en pil og «T.o.m. …»/«Inntil videre» rett til høyre
+  for pilspissen, aldri oppå navnet eller pilen. Slutten står bare når
+  pillens slutt ikke synes (den går forbi det som vises eller forbi den
+  synlige kanten), og bare når det er plass: det som ikke får plass, faller
+  bort bakfra (slutten, så pilen, så navnet). Innholdet står i den delen av
+  pillen som synes, så pilen fyller bare det brukeren ser. Hver dag kan
+  fortsatt åpnes og endres for seg, og en valgt dag har rammen over pillen.
+- **Uke.** Pillene som over. De som er
+  fraværende alle arbeidsdager i uka, står nederst under «Borte hele uken»;
+  bare «Ønske om fri» flytter ingen.
+- **Måned.** Vakt 1, Vakt 2 og Referent står som før, med navn. De andre
+  statusene samles under «Jobber» og «Fraværende» som ikoner med antall;
+  pekeren eller et trykk viser navnene, og et navn åpner den vanlige
+  boblen. Med én person åpner ikonet boblen direkte og kan dras som før.
+- **År.** Pillene som over, lavere: korte viser bare ikon og farge, lengre
+  navn og pil. Merknad, klokkeslett og lås står som en prikk i cellen.
+- **Overalt** er «Ønske om fri» stiplet.
+
+### 14.4 Eksisterende data
+
+Migrasjonen `personal_fravaersperioder` gir Borte, Ferie og Ønske om fri
+`period` i hvert fagmiljø (en ny versjon av oppsettet fra i dag), og
+`periodsBridgeDaysOff` i OUS Klinisk farmakologi og Sandkasse. Der
+gjentakende statuser er på eller i utprøving, gjør
+`personal.gjor_om_til_perioder` om:
+
+- serier som i praksis er perioder (hver dag, eller alle arbeidsdager der
+  periodene går over fridagene, med likt innhold og uten hull) til den faste
+  formen;
+- minst to like enkeltregistreringer på rad (samme status, klokkeslett og
+  merknad, med bare tomme fridager imellom der periodene går over dem) til
+  én periode.
+
+Migrasjonen `personal_periodestatuser` (#849) gir Opplæring og Forskning
+`period: fixed`, og kjører omgjøringen på nytt, nå også bakover (Peder 9.12:
+«Sørg for at sammenslåingen tar med helger også i tidligere statuser»):
+serier og registreringer som sluttet før i dag, blir perioder, og datoene en
+periode mangler fra starten (helgene), skrives også før i dag. En opptatt
+dato hoppes over. Ingen registrering slettes. Statuser fra aktiviteter
+(#828), låste registreringer og registreringer i en serie fra før er ikke
+med.
+
+### 14.5 Dra og slipp, og perioder som gjentas
+
+- **Dra og slipp (slik det er nå).** I dagsvisningen og måneden kan en dag i
+  en periode dras som andre statuser. Bare den dagen flyttes: den blir en
+  vanlig registrering der den slippes, og dagen den kom fra, blir et unntak
+  i perioden (et hull). Perioden flyttes ikke. I uka og året kan dagene i en
+  pille ikke dras, men andre statuser kan slippes på dem (som før: bytt
+  eller erstatt, og dagen blir et unntak). Prøvd i nettleserkontrollen
+  (P13).
+- **Perioder som gjentas** (#851, Peder 9.12: «Implementer forslaget
+  ditt»). I «Periode» har en ny periode valget «Gjenta perioden»: «Hver
+  uke» til «Hver 12. uke», og «Gjentas til og med» en dato, eller «Gjentas
+  på ubestemt tid» for en status som kan gjelde på ubestemt tid (Borte).
+  Perioden (en blokk) må ligge innenfor én uke, mandag–søndag. Den lagres
+  som en ukentlig gjentakelse med blokkens ukedager og slutten i delens
+  `til` (ingen ny datamodell); den samme gjentakelsen laget med «Gjenta»
+  er også en periode som gjentas. Hver uke alle arbeidsdagene, der
+  periodene går over fridagene, er én sammenhengende periode og lagres
+  slik. Omgjøringen rører ikke en periode som gjentas.
+- På en dag i en periode som gjentas står oppsummeringen («Ferie
+  mandag–fredag hver 2. uke fra 14. des., t.o.m. 26. feb.»), og Fra og
+  Til gjelder blokken dagen er i. En endring av blokken, takten eller
+  slutten gjelder den og de som kommer etter (det før står). Flyttes
+  blokken til en annen uke, står den der den ble valgt, og takten går
+  derfra; den gamle blokken er borte. Ingen endring gjelder før i dag.
+  «Fjern bare denne perioden» gjør dagene i blokken fra i dag til unntak,
+  og «Avslutt gjentakelsen f.o.m. denne perioden» stopper den før blokken,
+  eller fra i dag når blokken har begynt (fra den første blokken som
+  kommer: hele gjentakelsen slettes). En annen
+  status på en dag spør som i en periode («… gjentas ikke lenger f.o.m.
+  …»). Hver blokk er sin egen pille med «t.o.m.» når slutten ikke synes.
+
+| ID | Fasit / krav |
+| --- | --- |
+| A-PER-01 | Periode med Fra/Til og «Ubestemt tid», bare for statuser som kan være en periode (også Opplæring og Forskning, med bryteren ved «Til stede» og tekstene om «perioden», #849); en dag i perioden med datoene, «Til stede» og dialogen, unntak og «Fjern unntak», avslutningen (hele perioden på første dag), og «Hver dag» som blir en periode med beskjed. Prøvd i `fravaersperioder.test.ts` og `statusgjentakelse.test.tsx`. |
+| A-PER-02 | Omgjøringen: over helgen bare med `periodsBridgeDaysOff`, aldri ulik merknad eller ulikt klokkeslett, serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `fravaersperioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
+| A-PER-03 | «t.o.m.»/«inntil videre» i dagen og de relative datoene på forsiden, én jevn pille uten skillelinjer med slutten til høyre for pilspissen og bare når den ikke synes, «Borte hele uken» i uka, ikoner med antall i måneden. Prøvd i `fravaersperioder.test.ts`, `kalendervisning.test.tsx` og nettleserkontrollen (P2, P8, P10, P12; skjermbilder). |
+| A-PER-04 | En periode som gjentas (#851): ny med «Gjenta perioden», hver N. uke og slutten, bare innenfor én uke; lest tilbake fra serien, blokken dagen er i, endring fremover, «Fjern bare denne perioden» og avslutningen. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (P14). |

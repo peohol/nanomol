@@ -1,7 +1,7 @@
 /**
  * Søket i faginnholdet.
  *
- * Det finnes to søk (planen, del 17, og `docs/ux-reimagination.md`, del 6):
+ * Det finnes to søk (`docs/faginnhold.md`, «Søket»):
  * søket på den åpne siden, som finner og fremhever tekst der den står, og
  * søket i hele kunnskapsbasen, som finner sider og peker til riktig nivå,
  * f.eks. «Sertralin › Farmakokinetikk › Metabolisme».
@@ -143,8 +143,8 @@ export type Sokefelt =
   | 'referanse'
 
 /**
- * Hvor sterkt et treff i feltet teller; lavere er bedre. Rekkefølgen er
- * planens (`docs/ux-reimagination.md`, 6.2): stoffnavn, alias, preparatnavn,
+ * Hvor sterkt et treff i feltet teller; lavere er bedre. Rekkefølgen står i
+ * `docs/faginnhold.md` («Rangeringen»): stoffnavn, alias, preparatnavn,
  * overskrifter, strukturerte verdier og tabeller, fritekst og til sist
  * referanser. Analyttkodene er ikke med: de hører til fortolkningen.
  */

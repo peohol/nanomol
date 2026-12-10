@@ -31,6 +31,8 @@ export interface Seriekommando {
   kilde?: Seriekilde | null
   /** Unntakene serien skal ha fra i dag (`serieendringFra`); uten: som de er. */
   unntak?: readonly Unntaksvalg[]
+  /** Datoene som hoppes over uten å spørre, fordi statusen ikke kan stå der (`periodensFridager`, #849); meldingen teller dem ikke. */
+  fridager?: readonly IsoDate[]
 }
 
 /** Hvordan en kommando endte: lagret (og kalenderen hentet), avbrutt i konfliktdialogen, eller feilet. */
@@ -112,7 +114,8 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
         ? { deler: c.serie.deler, unntak: unntaksvalg(c.serie) }
         : { deler: [], unntak: [], ...(c.kilde ? { kilde: { dato: c.kilde.dato, frigi: true } } : {}) }
       const nr = k.leggTilSteg(c.label, motsteg(k.fagmiljo, k.today, ny, for_, { deler: ny.deler, unntak: unntaksvalg(ny) }))
-      k.notify(utelat.length ? `${c.ferdig} ${antallDatoer(utelat.length)} er hoppet over.` : c.ferdig, 'success', nr)
+      const hoppet = c.fridager ? utelat.filter((d) => !c.fridager!.includes(d)).length : utelat.length
+      k.notify(hoppet ? `${c.ferdig} ${antallDatoer(hoppet)} er hoppet over.` : c.ferdig, 'success', nr)
       onFerdig?.(ny)
       // Det neste som venter, skal se cellene slik de ble.
       await k.hentPaNytt(k.today, addDays(k.today, SERIEHORISONT_DAGER)).catch(() => {})
@@ -137,7 +140,7 @@ export function useSerieoperasjon(navn: string, onFerdig?: (s: Statusserie) => v
         // En ny kommando før den forrige er avgjort (bør ikke skje), avbryter ikke den forrige stille.
         if (utfall.current) avgjort('avbrutt')
         utfall.current = svar
-        void kjor(c, [])
+        void kjor(c, [...(c.fridager ?? [])])
       }),
     opptatt,
     vindu: ventende ? (

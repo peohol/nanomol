@@ -58,7 +58,7 @@ med en migrasjon:
 
 Databasen kontrollerer at `tilgang` og `kontroll` har formen over. Appen viser
 et formål bare når det også står i `VARSELFORMAL`
-(`src/enhetsvarsler/formal.ts`) med navn og forklaring. Har formålet egne
+(`src/enhetsvarsler/formal.ts`) med navn (bare navnet, ingen forklaring). Har formålet egne
 innstillinger (som tidspunktene for påminnelsene), legges komponenten der som
 `Innstillinger` med `lazy`, så koden bare lastes for dem som har formålet; den
 vises under formålets bryter når valget står på.
@@ -327,7 +327,7 @@ kommer bare der `personal.varselinnhold` tillater det etter avklaringen i
 2. Eierprosjektets egne funksjoner kaller `planlegg_enhetsvarsler`,
    `erstatt_enhetsvarsler` eller `avlys_enhetsvarsler…` når grunnlaget endres
    (for kalenderen: publisering, tilbaketrekking, bytte, endrede påminnelsesvalg).
-3. Formålet føres inn i `VARSELFORMAL` med navn, forklaring og eventuelt egne
+3. Formålet føres inn i `VARSELFORMAL` med navn og eventuelt egne
    innstillinger.
 4. Tester med syntetiske data for at varslene planlegges, byttes ut og avlyses
    riktig, og at kontrollen stopper dem.
