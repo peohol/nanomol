@@ -311,6 +311,9 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
   let for_: Set<string>
   let sammendrag: Sammendrag
   let apen: string
+  let borte: string
+  let borteDeler: string
+  let etterHorisont: string
   let apneDeler: string
   const deler = async (serie: string) =>
     (await p.db.query<{ d: string }>(`select string_agg(concat_ws('|', fra, til, anker, status_id, regel), ',' order by fra) as d from personal.statusseriedeler where serie_id = $1`, [serie])).rows[0]!.d
@@ -351,6 +354,11 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
       return rows[0]!.id
     })
     apneDeler = await deler(apen)
+    // 8. Borte på ubestemt tid, og en Borte-dag rett etter det serien har skrevet (kontrollen av #871).
+    borte = (await lagre(id('Ingrid Falk'), [{ fra: man, anker: man, status: S_ID.away, regel: PERIODEREGEL }])).serie.id
+    etterHorisont = addDays((await p.db.query<{ d: string }>('select materialisert_til::text as d from personal.statusserier where id = $1', [borte])).rows[0]!.d, 1)
+    await direkte('Ingrid Falk', [etterHorisont], S_ID.away)
+    borteDeler = await deler(borte)
     for_ = await innholdet()
     sammendrag = await p.somServer((tx) => konsolider(tx))
   })
@@ -373,6 +381,12 @@ describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
     expect(await deler(apen)).toBe(apneDeler)
     const helg = (await p.db.query<{ n: number }>(`select count(*)::int as n from personal.oppforinger where serie = $1 and extract(isodow from dato) > 5`, [apen])).rows[0]!.n
     expect(helg).toBe(0)
+  })
+
+  it('lar en dag rett etter det en periode på ubestemt tid har skrevet, stå som egen registrering til serien skrives videre', async () => {
+    expect(await deler(borte)).toBe(borteDeler)
+    const { rows } = await p.db.query<{ serie: string | null; status_id: string }>('select serie, status_id from personal.oppforinger where medarbeider_id = $1 and dato = $2', [id('Ingrid Falk'), etterHorisont])
+    expect(rows).toEqual([{ serie: null, status_id: S_ID.away }])
   })
 
   it('er tapsfri: alt innhold står, og det som er nytt, er bare helgene i periodene', async () => {
