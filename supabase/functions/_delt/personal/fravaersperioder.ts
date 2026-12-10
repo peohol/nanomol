@@ -79,7 +79,8 @@ function blokkregel(p: Fravaersperiode & { gjentas: Periodegjentakelse }): Gjent
 function somGjentattDel(d: Seriedel, ubestemt: boolean): Fravaersperiode | null {
   const r = d.regel;
   const u = r.ukedager ?? [];
-  if (r.frekvens !== 'uke' || r.slutt.type === 'antall' || !u.length || u.some((x, i) => i > 0 && x !== u[i - 1]! + 1)) return null;
+  // Én dag i uka er en vanlig gjentakelse: en periode har to dager eller mer (#860 A).
+  if (r.frekvens !== 'uke' || r.slutt.type === 'antall' || u.length < 2 || u.some((x, i) => i > 0 && x !== u[i - 1]! + 1)) return null;
   const slutt = delSlutt(d);
   if (!slutt && !ubestemt) return null;
   const neste = nesteForekomst(d.anker, r, d.fra, slutt);

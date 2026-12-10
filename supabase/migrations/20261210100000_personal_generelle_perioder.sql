@@ -360,6 +360,8 @@ as $$
   select least(til, case when regel #>> '{slutt,type}' = 'dato' then (regel #>> '{slutt,dato}')::date end)
 $$;
 
+revoke all on function personal.delens_slutt(date, jsonb) from public, anon, authenticated, service_role;
+
 -- En del som er en periode: hver dag, eller hver uke alle arbeidsdagene der
 -- periodene går over fridagene; uten fast antall. Som `erPeriodedel`.
 create function personal.er_periodedel(regel jsonb, regler jsonb)
@@ -379,6 +381,8 @@ as $$
         from jsonb_array_elements(personal.arbeidskalender(regler) -> 'weekdays') with ordinality w (v, n)
         where w.v = 'true'::jsonb)))
 $$;
+
+revoke all on function personal.er_periodedel(jsonb, jsonb) from public, anon, authenticated, service_role;
 
 -- Statusen når delene er en serieperiode: hver del er en periode, delene har
 -- den samme statusen og følger rett etter hverandre, og bare den siste kan
@@ -403,6 +407,8 @@ as $$
     and bool_and(personal.er_periodedel(d.regel, regler) and d.status_id = d.forste
       and (d.n = 1 or (d.forrige_slutt is not null and d.fra = d.forrige_slutt + 1)))
 $$;
+
+revoke all on function personal.periodeform_deler(personal.statusseriedeler[], jsonb) from public, anon, authenticated, service_role;
 
 -- Det samme for serien slik den står.
 create function personal.periodeform(serie uuid, regler jsonb)
@@ -431,6 +437,8 @@ as $$
     d.status_id, d.fra_min, d.til_min, d.merknad)
 $$;
 
+revoke all on function personal.periodedelnokkel(personal.statusseriedeler) from public, anon, authenticated, service_role;
+
 -- To merknader på den samme dagen og med den samme statusen som én: «A · B»,
 -- uten dubletter, i den rekkefølgen de kom; null uten merknad. Som
 -- `slaaSammenMerknader` i perioder.ts.
@@ -452,6 +460,8 @@ as $$
   ) y
 $$;
 
+revoke all on function personal.slaa_sammen_merknader(text, text) from public, anon, authenticated, service_role;
+
 -- Hvorfor to merknader ikke kan slås sammen, eller null. Som
 -- `merknadsfeilVedSammenslaaing` i perioder.ts.
 create function personal.merknadsfeil_ved_sammenslaaing(a text, b text)
@@ -468,6 +478,8 @@ as $$
   end
   from (select personal.slaa_sammen_merknader(a, b) as m) x
 $$;
+
+revoke all on function personal.merknadsfeil_ved_sammenslaaing(text, text) from public, anon, authenticated, service_role;
 
 -- En dag uten arbeid som forløpene og periodene går over når den er tom, der
 -- periodene går over fridagene (`broDag` i forlop.ts): bare etter
