@@ -1321,20 +1321,21 @@ Forskning som perioder.
 
 ### 14.1 Perioden
 
-- **Hvilke statuser.** Feltet `period` på en status i oppsettet sier at den
-  kan registreres som periode: `fixed` (Ferie, Ønske om fri, Opplæring,
-  Forskning) krever en til-dato, `open` (Borte) kan også gjelde på ubestemt
-  tid. Bare statuser som kan gjentas (§9.4), aldri en status som er én per
+- **Hvilke statuser.** Fra #860 kan alle statuser være en periode med en
+  til-dato (§14.6). Bare valget `indefinite` på en status i oppsettet sier
+  at en periode også kan gjelde på ubestemt tid (Borte), og det er
+  forbeholdt statuser som kan gjentas (§9.4), aldri en status som er én per
   dag, er fremhevet eller bemannes (`validateRules`, `personal.oppsettfeil`).
-  En status som regnes som til stede (Opplæring), kan være en periode fra
-  #849.
+  Før #860 sa feltet `period` (`fixed`/`open`) hvilke statuser som kunne
+  være perioder; migrasjonen `personal_generelle_perioder` fjerner det.
 - **Lagringen.** En periode er en gjentakende status (§9.3–9.4) i en fast
   form: én del med regelen «hver dag» (`PERIODEREGEL`) og slutten i delens
   til-dato, uten til-dato når den gjelder inntil videre. Lagring, unntak,
   konflikter mot publiserte vakter (vist før lagring), angre og gjør om,
   rettigheter og dørklokken er derfor de samme som for andre gjentakelser,
   og en periode påvirker bemanning og fordeling som enkeltdagene gjorde.
-  `somPeriode` kjenner også igjen flere deler på rad med likt innhold.
+  Fra #860 har perioden én del for hvert sammenhengende like innhold, så
+  hver dag beholder sitt klokkeslett og sin merknad (§14.6).
 - **Over fridagene.** `periodsBridgeDaysOff` i oppsettet sier at en periode
   går over dagene uten arbeid (helger og helligdager), så like statuser
   mandag–fredag flere uker på rad blir én periode. Satt bare for OUS
@@ -1371,9 +1372,9 @@ Forskning som perioder.
 - **Automatisk omgjøring.** En ny gjentakelse av en periodestatus som er
   «hver dag», eller «alle arbeidsdager» der periodene går over fridagene,
   lagres som en periode, og meldingen sier det («… er gjort om automatisk
-  til en periode: Borte 14.–18. des.»). Statuser med ulik merknad eller ulikt
-  klokkeslett slås aldri sammen. En `fixed`-status uten slutt forblir en
-  vanlig gjentakelse.
+  til en periode: Borte 14.–18. des.»). En status uten ubestemt tid og uten
+  slutt forblir en vanlig gjentakelse. Fra #860 slås også ulik merknad og
+  ulikt klokkeslett sammen til én periode med egne deler (§14.6).
 
 ### 14.3 Visningene
 
@@ -1462,9 +1463,56 @@ med.
   status på en dag spør som i en periode («… gjentas ikke lenger f.o.m.
   …»). Hver blokk er sin egen pille med «t.o.m.» når slutten ikke synes.
 
+### 14.6 Den felles periodemodellen (#860 del A)
+
+Bestilt av Peder 10.12.2026 (#860, delsak #861): enkeltdag og periode er
+varigheter av den samme statusen, ikke to systemer.
+
+- **Perioden er forløpet**: den samme statusen for den samme medarbeideren
+  dag etter dag, over tomme brodager der periodene går over fridagene, og
+  over eksplisitte unntak i en serieperiode (en dag med en annen status
+  eller ingen). En arbeidsdag uten status eller med en annen status bryter
+  ellers (`forlopRundt`, `public.personal_forlop`).
+- **Lagringen følger statusen.** En status som kan gjentas, lagres over to
+  dager eller mer som én statusserie med daglige, sammenhengende deler, én
+  del for hvert sammenhengende like innhold (`periodeform`). Én dag er en
+  vanlig registrering. Andre statuser (vakter) er perioder som forløpet av
+  vanlige registreringer dag for dag.
+- **Normaliseringen** (`normaliserPerioder` i perioder.ts og
+  `personal.normaliser_perioder` i databasen, holdt like av en prøve) kjøres
+  i den samme transaksjonen av kalenderkommandoene og lagringen og
+  endringen av en serie: like, tilstøtende registreringer og serieperioder
+  av den samme statusen blir én periode (serien med den tidligste delen
+  står, de andre tømmes), en enkelt dag igjen står for seg, og tomme dager i
+  perioden uten unntak skrives som ved utvidelsen. Den endrer aldri
+  innholdet i en registrering, sletter ingen og fyller aldri inn et unntak:
+  et slettet eller utelatt unntak, eller en annen status, står. En
+  registrering med periodens egen status på en unntaksdag tas inn. Låste
+  registreringer og statuser fra aktiviteter står for seg.
+- **Uten slutt.** En serie uten slutt er en periode bare der statusen kan
+  gjelde på ubestemt tid (Borte); ellers er den en vanlig gjentakelse som
+  normaliseringen ikke rører (Hjemmekontor alle arbeidsdager får ikke
+  helgene). En periode på ubestemt tid står som den er og forlenges bare
+  bakover: den beholdes, delene og unntakene står, og en registrering foran
+  den eller etter det som er skrevet, tas inn uten å avslutte den. Får en
+  periode ubestemt tid i boblen, står den gamle siste delen, og perioden
+  fortsetter etter den med det felles innholdet (`periodensDeler`), så en
+  datosærskilt merknad kopieres ikke framover.
+- **Den samme statusen på den samme dagen.** Lagres en serieperiode over en
+  registrering med den samme statusen, tas den inn: merknadene slås sammen
+  («A · B», `slaaSammenMerknader`), og et klokkeslett gjelder når bare den
+  ene har det. To ulike klokkeslett er en konflikt («Dagen har alt Ferie med
+  et annet klokkeslett (10:00–12:00).»). Angre av en slik lagring avvises i
+  stedet for å fjerne registreringen som sto der fra før.
+- **Merknader og klokkeslett med datoer.** Forløpet har periodens daterte
+  opplysninger (`opplysninger`); `opplysningstekst` viser én opplysning for
+  hele perioden uten dato, og ellers hver med dagene først: «14.–16., 18.
+  des.: Prosjektarbeid · 17. des.: Undervisning».
+
 | ID | Fasit / krav |
 | --- | --- |
 | A-PER-01 | Periode med Fra/Til og «Ubestemt tid», bare for statuser som kan være en periode (også Opplæring og Forskning, med bryteren ved «Til stede» og tekstene om «perioden», #849); en dag i perioden med datoene, «Til stede» og dialogen, unntak og «Fjern unntak», avslutningen (hele perioden på første dag), og «Hver dag» som blir en periode med beskjed. Prøvd i `fravaersperioder.test.ts` og `statusgjentakelse.test.tsx`. |
-| A-PER-02 | Omgjøringen: over helgen bare med `periodsBridgeDaysOff`, aldri ulik merknad eller ulikt klokkeslett, serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `fravaersperioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
+| A-PER-02 | Omgjøringen: over helgen bare med `periodsBridgeDaysOff`, ulik merknad eller ulikt klokkeslett som egne deler (§14.6), serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `perioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
+| A-PER-05 | Den felles periodemodellen (#860 A, §14.6): ubestemt tid bare for statuser som kan gjentas, normaliseringen lik i TypeScript og databasen og i den samme transaksjonen som kommandoene, ulikt innhold som egne deler, serier uten slutt urørt (bare forlenget bakover der statusen kan gjelde på ubestemt tid), unntak aldri fylt inn, en låst dag som bryter, sammenslåtte merknader og konflikten ved ulike klokkeslett, og forløpet med serien, unntakene og de daterte opplysningene. Prøvd i `perioder.test.ts` og `perioder.db.test.ts`. |
 | A-PER-03 | «t.o.m.»/«inntil videre» i dagen og de relative datoene på forsiden, én jevn pille uten skillelinjer med slutten til høyre for pilspissen og bare når den ikke synes, «Borte hele uken» i uka, ikoner med antall i måneden. Prøvd i `fravaersperioder.test.ts`, `kalendervisning.test.tsx` og nettleserkontrollen (P2, P8, P10, P12; skjermbilder). |
 | A-PER-04 | En periode som gjentas (#851): ny med «Gjenta perioden», hver N. uke og slutten, bare innenfor én uke; lest tilbake fra serien, blokken dagen er i, endring fremover, «Fjern bare denne perioden» og avslutningen. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (P14). |

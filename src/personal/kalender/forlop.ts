@@ -8,10 +8,38 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { broDag, forlopRundt, type Forlop } from '@delt/personal/forlop'
+import type { Datert, Periodeopplysninger } from '@delt/personal/perioder'
 import { cellKey, entryIndex, rulesForDate } from '@delt/personal/rules'
-import type { CalendarEntry, IsoDate, PlannerState } from '@delt/personal/types'
+import type { CalendarEntry, IsoDate, PlannerState, TimeRange } from '@delt/personal/types'
 import { kall } from './api'
-import { liste, objekt, tekst } from './data'
+import { liste, objekt, tall, tekst } from './data'
+
+function lesDatert<T>(v: unknown, les: (x: unknown) => T | null): Datert<T>[] {
+  return liste(v).flatMap((x) => {
+    const o = objekt(x)
+    const verdi = les(o.verdi)
+    const spenn = liste(o.spenn).flatMap((s) => {
+      const fra = tekst(objekt(s).fra)
+      const til = tekst(objekt(s).til)
+      return fra && til ? [{ fra, til }] : []
+    })
+    return verdi !== null && spenn.length ? [{ verdi, spenn }] : []
+  })
+}
+
+const lesTid = (v: unknown): TimeRange | null => {
+  const start = tall(objekt(v).start)
+  const end = tall(objekt(v).end)
+  return start !== null && end !== null ? { start, end } : null
+}
+
+/** Opplysningene slik `personal_forlop` gir dem (#860 A), eller `undefined` uten noen. */
+function lesOpplysninger(v: unknown): Periodeopplysninger | undefined {
+  const o = objekt(v)
+  const merknader = lesDatert(o.merknader, tekst)
+  const tider = lesDatert(o.tider, lesTid)
+  return merknader.length || tider.length ? { merknader, tider } : undefined
+}
 
 /** Forløpene som berører tidsrommet (høyst 400 dager), med start og slutt også utenfor det. */
 export const hentForlop = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promise<Forlop[]> =>
@@ -22,7 +50,23 @@ export const hentForlop = (fagmiljo: string, fra: IsoDate, til: IsoDate): Promis
       const status = tekst(o.status)
       const f = tekst(o.fra)
       const t = tekst(o.til)
-      return medarbeider && status && f && t ? [{ medarbeider, status, fra: f, til: t, ...(o.apen === true ? { apen: true } : {}) }] : []
+      const serie = tekst(o.serie)
+      const unntak = liste(o.unntak).flatMap((u) => tekst(u) ?? [])
+      const opplysninger = lesOpplysninger(o.opplysninger)
+      return medarbeider && status && f && t
+        ? [
+            {
+              medarbeider,
+              status,
+              fra: f,
+              til: t,
+              ...(o.apen === true ? { apen: true } : {}),
+              ...(serie ? { serie } : {}),
+              ...(unntak.length ? { unntak } : {}),
+              ...(opplysninger ? { opplysninger } : {}),
+            },
+          ]
+        : []
     }),
   )
 
@@ -60,10 +104,32 @@ export function useForlop(fagmiljo: string, state: PlannerState, today: IsoDate,
       if (b === undefined) broer.set(d, (b = broDag(rulesForDate(state, d, today), d)))
       return b
     }
+    // De eksplisitte unntakene i serieperiodene databasen kjenner (#860 A), per medarbeider og status.
+    const unntak = new Map<string, Set<string>>()
+    for (const f of kjente.nokkel === nokkel ? kjente.forlop : [])
+      for (const u of f.unntak ?? []) {
+        const n = `${f.medarbeider}|${f.status}`
+        unntak.set(n, (unntak.get(n) ?? new Set()).add(u))
+      }
     return (personId, dato) => {
       const k = cellKey(personId, dato)
       if (husket.has(k)) return husket.get(k)
-      const f = forlopRundt({ status: (d) => (d >= fra && d <= til ? idx.get(cellKey(personId, d))?.statusId : undefined), fra, til, bro }, dato, perPerson.get(personId))
+      const celle = (d: IsoDate) => (d >= fra && d <= til ? idx.get(cellKey(personId, d)) : undefined)
+      const f = forlopRundt(
+        {
+          status: (d) => celle(d)?.statusId,
+          fra,
+          til,
+          bro,
+          innhold: (d) => {
+            const e = celle(d)
+            return { ...(e?.time ? { tid: e.time } : {}), ...(e?.note ? { merknad: e.note } : {}), ...(e?.series ? { serie: e.series } : {}) }
+          },
+          unntak: (d, status) => !!unntak.get(`${personId}|${status}`)?.has(d) && celle(d)?.statusId !== status,
+        },
+        dato,
+        perPerson.get(personId),
+      )
       husket.set(k, f)
       return f
     }

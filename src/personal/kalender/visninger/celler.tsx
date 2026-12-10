@@ -25,7 +25,6 @@
  * Flyttingen setter selv `data-slippmal` på målet og `data-flyttes` på kilden.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
-import { isAbsence } from '@delt/personal/catalog'
 import { broDag, flereDager, piller, sluttekst } from '@delt/personal/forlop'
 import { presenceDraggable } from '@delt/personal/move'
 import { entryIndex, cellKey, rulesForDate } from '@delt/personal/rules'
@@ -166,12 +165,12 @@ export function useCeller(ctx: Cellehandlinger): (person: Person, dag: IsoDate) 
 }
 
 /**
- * Når fraværet (eller en annen status som kan være en periode, som Opplæring)
- * i cellen slutter, når det gjelder flere sammenhengende dager (#843, #849):
+ * Når statusen i cellen slutter, når den gjelder flere sammenhengende dager
+ * (#843, #849; alle statuser kan være perioder, #860 A):
  * «t.o.m. 14. des.», «inntil videre». Ellers ingenting.
  */
 export function fravaersslutt(info: Celleinfo, person: Pick<Person, 'id'>, dag: IsoDate, ctx: Pick<Cellehandlinger, 'forlop'>, today: IsoDate): string | undefined {
-  if (info.type !== 'status' || !(isAbsence(info.def) || info.def.period)) return undefined
+  if (info.type !== 'status') return undefined
   const f = ctx.forlop(person.id, dag)
   return flereDager(f) ? sluttekst(f!, today) : undefined
 }

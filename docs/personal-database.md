@@ -1158,10 +1158,47 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   går et forløp over dager uten arbeid som er tomme for medarbeideren (#849,
   som `broDag` i appen). Lesing med rollen `view`. Klienten bruker den til
   sluttdatoene i visningene (`forlop.ts`).
-- **Prøvene**: `fravaersperioder.db.test.ts` (oppsettet, omgjøringen med og
-  uten fridagsregelen og bakover, ulikt innhold, seriene, Opplæring over
-  helgen og forløpene),
-  `fravaersperioder.test.ts` og tilgangsmatrisen.
+- **Prøvene**: `perioder.db.test.ts` (se under), `fravaersperioder.test.ts`
+  og tilgangsmatrisen.
+
+### Den felles periodemodellen (#860 A)
+
+`*_personal_generelle_perioder.sql` (docs/personal-aktiviteter.md §14.6).
+
+- **Oppsettet.** `period` er borte; `indefinite` (boolsk) sier at en periode
+  av statusen kan gjelde på ubestemt tid, bare for statuser som kan gjentas
+  (`personal.oppsettformfeil`, `personal.oppsettfeil`, som `validateRules`).
+  Migrasjonen gir hvert fagmiljø med `period` en ny versjon fra i dag uten
+  feltet, med `indefinite: true` der det var `open`.
+- **`personal.normaliser_perioder(fagmiljo, medarbeider, fra, til)`** (ikke
+  for roller; kan kalles fra en migrasjon) gjør periodene rundt tidsrommet
+  om til normalformen, for én medarbeider eller alle (uten `medarbeider`), og
+  gir antallet endrede serier og registreringer (0 når normalformen står,
+  uten ny revisjon). Kjernen (`personal.normaliser_perioder_kjerne`) gir også
+  datoene der en registrering er endret. Bare der `personal-gjentakelser` er
+  på eller i utprøving. Låser seriene og datoene med `skip locked`: det en
+  annen transaksjon holder, normaliseres neste gang. Tømte serier
+  (`personal.tom_serie`) slettes aldri. En serie uten slutt er en
+  serieperiode bare der statusen kan gjelde på ubestemt tid
+  (`personal.ubestemt_tid`, i `personal.periodeform_deler`); en slik står og
+  forlenges bare bakover (den finnes blant alle seriene i kjeden, så en
+  enkeltdag etter det som er skrevet, avslutter den ikke).
+- **Skrivestiene.** `public.personal_endre_kalender` (og dermed
+  `personal_endre_kalender_med_kladd`) normaliserer per medarbeider rundt
+  cellene og svarer også med cellene normaliseringen endret.
+  `personal_lagre_statusserie` og `personal_endre_statusserie`
+  normaliserer når serien var eller er en serieperiode
+  (`personal.etter_serieskriving`), og svarer med serien før
+  normaliseringen, så et utdatert angre avvises (`PT409`).
+  `personal.skriv_statusserie` lar en serieperiode ta inn en registrering
+  med den samme statusen (sammenslått merknad, konflikt ved ulike
+  klokkeslett).
+- **`public.personal_forlop`** går også over unntak i serien til
+  registreringen på en av sidene, og gir `serie` (når hele forløpet er én),
+  `unntak` og `opplysninger` (merknader og klokkeslett med spennene).
+- **Prøvene**: `perioder.db.test.ts` (oppsettet og migrasjonsblokken,
+  normaliseringen lik TypeScript, skrivestiene, unntakene, sammenslåingen,
+  angre, Opplæring over helgen og forløpene) og `perioder.test.ts`.
 
 ## Felles aktiviteter (#701, B1)
 

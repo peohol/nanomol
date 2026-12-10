@@ -28,13 +28,14 @@ import {
   periodedeler,
   periodefeil,
   periodeFraRegel,
-  periodeart,
+  kanVaerePeriode,
   periodeord,
   periodetekst,
   iPerioden,
   somPeriode,
   type Fravaersperiode,
 } from '@delt/personal/fravaersperioder'
+import { ubestemtTid } from '@delt/personal/perioder'
 import { GROUP_IDS, isAbsence } from '@delt/personal/catalog'
 import { rulesForDate, statusIndex } from '@delt/personal/rules'
 import { kanGjentas } from '@delt/personal/statusserier'
@@ -78,6 +79,11 @@ const MODUSER = [
 
 export const IKKE_PERIODE = 'Kan ikke registreres som periode.'
 
+/** Om statusen kan lagres som periode her, og om perioden kan gjelde på ubestemt tid (`open`). */
+type Periodeart = 'fixed' | 'open' | undefined
+const periodeart = (rules: Parameters<typeof ubestemtTid>[0], status: string | undefined): Periodeart =>
+  !status || !kanVaerePeriode(rules, status) ? undefined : ubestemtTid(rules, status) ? 'open' : 'fixed'
+
 /**
  * Periodedelen av boblen: hva den viser, og hvordan et statusvalg, Slett og
  * listen over statuser endres av den. Uten periode å vise er alt som før.
@@ -88,7 +94,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   const sr = useSerieredigering()
   const handlinger = sr.periode
   const rules = rulesForDate(state, dag, today)
-  const mulige = rules.statuses.filter((s) => s.active && periodeart(rules, s.id))
+  const mulige = rules.statuses.filter((s) => s.active && kanVaerePeriode(rules, s.id))
   const aktiv = !!handlinger && r.kanRedigere && dag >= today && mulige.length > 0
   // Bryteren står ved den første gruppen med en status som kan være en periode (Fraværende, eller Til stede med Opplæring).
   const bryterens = rules.groups.find((g) => mulige.some((s) => s.group === g.id))?.id ?? GROUP_IDS.absent
@@ -127,9 +133,9 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   const iPeriode = !!info && !info.unntak && !!r.entry
   const modus: Modus = utkast?.modus ?? (iPeriode ? 'periode' : 'dag')
   const ny = !info
-  const egen = r.entry && periodeart(rules, r.entry.statusId) ? r.entry.statusId : undefined
+  const egen = r.entry && kanVaerePeriode(rules, r.entry.statusId) ? r.entry.statusId : undefined
   const status = (ny ? utkast?.status : undefined) ?? p?.status ?? egen
-  const art = status ? periodeart(rules, status) : undefined
+  const art = periodeart(rules, status)
   const gjenta = ny ? !!utkast?.gjenta : !!p?.gjentas
   const fra = utkast?.fra ?? blokk?.fra ?? dag
   const ubestemt = !gjenta && art === 'open' && (utkast?.ubestemt ?? (p ? !p.til : false))
@@ -142,7 +148,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
   const feil =
     !status || !art
       ? 'Velg en status som kan være en periode.'
-      : (periodefeil(art, { fra, ...(til ? { til } : {}) }, today, fraFast) ?? (gjentakelse ? gjentakelsesfeilForPeriode(art, { fra, ...(til ? { til } : {}) }, gjentakelse) : null))
+      : (periodefeil(art === 'open', { fra, ...(til ? { til } : {}) }, today, fraFast) ?? (gjentakelse ? gjentakelsesfeilForPeriode(art === 'open', { fra, ...(til ? { til } : {}) }, gjentakelse) : null))
   const endret =
     ny || blokk?.fra !== fra || (blokk?.til ?? '') !== til || (!!p?.gjentas && (p.gjentas.uker !== uker || (p.gjentas.til ?? '') !== gjentasTil))
   const statusnavn = (id?: string) => (id ? statusIndex(rules).get(id)?.name : undefined) ?? 'Fravær'
@@ -193,7 +199,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
         return true
       }
       if (modus === 'periode' && ny) {
-        if (!periodeart(rules, s.id)) settMelding(`${s.name}: ${IKKE_PERIODE.toLowerCase()}`)
+        if (!kanVaerePeriode(rules, s.id)) settMelding(`${s.name}: ${IKKE_PERIODE.toLowerCase()}`)
         else endre({ status: s.id })
         return true
       }
@@ -210,7 +216,7 @@ export function usePeriodeboble(personId: string, dag: IsoDate, r: Statusrediger
       if (!aktiv || modus !== 'periode' || !ny) return grupper
       return grupper.map((g) => ({
         ...g,
-        items: g.items.map((x) => ({ ...x, valgt: x.status.id === status, hindring: periodeart(rules, x.status.id) ? null : IKKE_PERIODE })),
+        items: g.items.map((x) => ({ ...x, valgt: x.status.id === status, hindring: kanVaerePeriode(rules, x.status.id) ? null : IKKE_PERIODE })),
       }))
     },
     /** Bryteren ved «Fraværende», og «Til stede» først blant de tilstedeværende på en dag i perioden. */
@@ -300,7 +306,7 @@ function Unntak({ tekst, hindring, onFjern, disabled }: { tekst: string; hindrin
 }
 
 function Periodevalg(props: {
-  art: ReturnType<typeof periodeart>
+  art: Periodeart
   fra: IsoDate
   til: IsoDate | ''
   ubestemt: boolean
