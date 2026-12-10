@@ -1,0 +1,43 @@
+{
+  "versjon": 1,
+  "foresporsel_id": "reserver-1",
+  "foresporsel_sha256": "5d4bd7e55eab7657c34617161a1442f11182015156a3b164881d25b133af6ed0",
+  "handling": "reserver",
+  "utfall": "ok",
+  "melding": "tramadol er reservert til 2026-12-10T14:04:39.945Z.",
+  "behandlet_kl": "2026-12-10T11:04:39.945Z",
+  "kjoring": "https://github.com/peohol/nanomol/actions/runs/48531587639",
+  "oppgave": {
+    "oppgave": "tramadol-0134",
+    "stoff": "tramadol",
+    "navn": "Tramadol",
+    "modus": "de_novo",
+    "forsok": 1,
+    "frist_kl": "2026-12-10T14:04:39.945Z",
+    "jobbgren": "kuratorjobb/tramadol-0134",
+    "kurateringsgren": "kuratering/tramadol-0134",
+    "pr": null,
+    "gren": null,
+    "gjenoppta": null,
+    "sist_kuratert": null,
+    "maal": {
+      "kl": "2026-12-10T05:49:16.362Z",
+      "side": true,
+      "elementer": 47,
+      "redaksjonelle_paneler": 13,
+      "paneler_med_innhold": 10,
+      "referanser": 72,
+      "elementer_uten_kilde": 1
+    },
+    "prioritet": {
+      "poeng": 374.1,
+      "grunner": [
+        "De novo-kuratering i runden som gjelder.",
+        "Aldri kuratert.",
+        "Ingen kuratering å regne alderen fra.",
+        "3 av 13 redaksjonelle seksjoner er tomme.",
+        "1 av 47 elementer har ingen kilde."
+      ]
+    }
+  }
+}
