@@ -1,5 +1,5 @@
 /**
- * Handlingene agentene har i kurateringsgrenene (`docs/kurateringsgrener.md`),
+ * Handlingene agentene har i kurateringsgrenene og for fagsidene og laboratoriene (`docs/kurateringsgrener.md`),
  * med beskrivelsen og formen på argumentene. Det samme settet tilbys over
  * HTTP (`/api/kuratering`) og som MCP-verktøy (`/api/kuratering-mcp`), og
  * databasen (`public.kuratering_agent`) kontrollerer rollene og statusene.
@@ -188,6 +188,37 @@ export const AGENTHANDLINGER: readonly Agenthandling[] = [
     beskrivelse:
       'Publiserer en godkjent gren samlet. Bare kuratoren av grenen, og bare når siste revisjon er godkjent av en annen. Et nytt forsøk etter at grenen er publisert, svarer alt_lagret: true.',
     argumenter: objekt({ gren, revisjon: heltall('Revisjonen som er godkjent') }, ['gren', 'revisjon']),
+  },
+  {
+    navn: 'fagsider',
+    beskrivelse:
+      'Alle fagsidene i stoffregisteret, uten fagtekst: nøkkelen, navnet, om den er publisert, statusen (aktiv, arkivert eller papirkurv), antallet kort og kategoriene. Og kategoriene en ny fagside kan legges i. Aliasene står i stoffregisterfilen i repoet (src/data/stoffregister.json).',
+    argumenter: objekt({}),
+    leser: true,
+  },
+  {
+    navn: 'ny_fagside',
+    beskrivelse:
+      'Lager en fagside uten faginnhold, publiserer den og legger den i en kategori, som «Ny fagside» i appen. Bare kuratoren. En side med nøkkelen som bare finnes som utkast, publiseres, og en arkivert hentes fram; en slettet side avvises. Et nytt forsøk når siden alt er publisert og aktiv, svarer alt_lagret: true og endrer ingenting, heller ikke kategorien. Endringen føres i endringsloggen på agenten. Faginnholdet kommer senere, i en kurateringsgren.',
+    argumenter: objekt(
+      {
+        navn: tekst('Navnet på fagsiden, som «Lakosamid»', 200),
+        nokkel: tekst('Nøkkelen (små bokstaver a–z, tall og bindestreker); den navnet gir, når den ikke oppgis', 200),
+        kategori: tekst('Kategorien slik fagsider viser den, som «Antiepileptika» eller «Antidepressiver / SSRI»; uten står siden under «Andre stoffer»', 200),
+        oppsummering: tekst('Kort om hvorfor siden lages, til endringsloggen', 500),
+      },
+      ['navn'],
+    ),
+  },
+  {
+    navn: 'laboratorieanalyser',
+    beskrivelse:
+      'Laboratoriene i Farmakologiportalen, eller analysene ved ett av dem (laboratorium er ID-en i portalen, som 76), fra den nattlige synkroniseringen: hver analyse med kode, status, prøvemateriale og komponenten (ID, navn og CAS-nummer). Som standard bare de aktive og synlige analysene, som appen viser; alle: true tar også med de inaktive, avviklede og dem under utprøving.',
+    argumenter: objekt({
+      laboratorium: tekst('ID-en til laboratoriet i Farmakologiportalen; uten gis listen over laboratoriene', 12),
+      alle: { type: 'boolean', description: 'Også analysene som ikke er aktive og synlige' },
+    }),
+    leser: true,
   },
   {
     navn: 'forkast',

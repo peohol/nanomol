@@ -22,7 +22,9 @@ deres sier. PR-kontrolløren leser også
 ## Ansvar
 
 Kuratering og faglig kontroll av innholdet på fagsidene: Kurator, Kontrollør og
-Vaktmester, kuratorprotokollen, kontrollørinstruksen, skillene
+Vaktmester, opprettelsen og aktiveringen av fagsider i stoffregisteret
+(handlingen `ny_fagside`, med kuratornøkkelen; se «Fagsidene og laboratoriene»
+i [kurateringsgrener.md](../kurateringsgrener.md)), kuratorprotokollen, kontrollørinstruksen, skillene
 `monografikurator`, `monografikontrollor` og `vaktmester`, avgjørelser om
 nøkkeltall og beskyttede data, og nøklene til kurateringsagentene.
 

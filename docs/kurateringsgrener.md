@@ -80,7 +80,7 @@ Endres et valg, endres det her først.
 
 | Hvem | Kan |
 | --- | --- |
-| Kuratoren (agent med rollen `kurator`, i dag Claude) | åpne en gren, skrive i sin egen gren, lagre arbeidsdokumenter, melde aktivitet, sende til kontroll, oppdatere til ny grunnversjon, publisere etter godkjenning, forkaste sin egen gren |
+| Kuratoren (agent med rollen `kurator`, i dag Claude) | lage og aktivere en fagside (se [Fagsidene og laboratoriene](#fagsidene-og-laboratoriene)), åpne en gren, skrive i sin egen gren, lagre arbeidsdokumenter, melde aktivitet, sende til kontroll, oppdatere til ny grunnversjon, publisere etter godkjenning, forkaste sin egen gren |
 | Kontrolløren (agent med rollen `kontrollor`, i dag Claude-kontrolløren i Nanomol Fag) | lese alle grener, vurdere en revisjon: `godkjent` eller `endringer` |
 | Administratorene | lese, vurdere, publisere, stanse, gjenoppta og forkaste; gi agentene nøkler |
 | Andre brukere | ingenting i grenene; de ser bare statusen til kurateringene per fagside (se [Status per fagside](#status-per-fagside)) |
@@ -125,6 +125,9 @@ nytt).
 | `kommenter` | kurator (egen), kontrollør, admin | `{gren, tekst, art?: "merknad" \| "sperrende", anker?, klient_id?}` eller `{gren, tekst, svar_pa, klient_id?}`; svarer `{id, traad, kl, lagret: true}` (se [Kommentarene](#kommentarene)) |
 | `lukk_kommentar` | se [Kommentarene](#kommentarene) | `{gren, kommentar, tekst?, klient_id}`; svarer `{traad, status, klient_id}`. En agent må sende `klient_id` (se [Et kall som gjentas](#et-kall-som-gjentas)) |
 | `gjenapne_kommentar` | kontrollør, admin | `{gren, kommentar, tekst, klient_id}`, som `lukk_kommentar` |
+| `fagsider` | alle | `{}`: fagsidene og kategoriene, uten fagtekst (se [Fagsidene og laboratoriene](#fagsidene-og-laboratoriene)) |
+| `ny_fagside` | kurator | `{navn, nokkel?, kategori?, oppsummering?}` |
+| `laboratorieanalyser` | alle | `{laboratorium?, alle?}` |
 
 Handlingene og hvem som har dem, står i `kuratering.handlingsliste`; en ny
 handling er en funksjon `kuratering.h_<navn>` og en rad der, og for agentene
@@ -218,6 +221,44 @@ forhåndsvisningen: fagsiden og bivirkningene nøyaktig slik de ville blitt
 publisert, lest med `les_stoff` og `les_bivirkninger`. En feil stopper ikke
 lagringen, men grenen kan ikke sendes til kontroll før prøven og rapporten er
 i orden.
+
+## Fagsidene og laboratoriene
+
+Nanomol Fag eier hvilke fagsider som finnes (`docs/prosjektansvar.md` §1,
+Peder 10.12.2026), og lager og aktiverer dem selv med kuratornøkkelen, uten
+Dev og uten appen. Tre handlinger går gjennom den samme inngangen som grenene
+(`20261210103000_fag_oppretter_fagsider.sql`):
+
+- **`fagsider`** (alle agentene, og administratorene): hver fagside i
+  databasen med nøkkelen, navnet, om den er publisert, statusen i registeret
+  (`aktiv`, `arkivert` eller `papirkurv`), antallet kort og kategoriene, og
+  stiene til alle kategoriene som ikke er arkivert («Antiepileptika»,
+  «Antidepressiver / SSRI»). Ingen fagtekst. Aliasene står i
+  `src/data/stoffregister.json` i repoet.
+- **`ny_fagside`** (bare kuratoren): `{navn, nokkel?, kategori?, oppsummering?}`.
+  Lager fagsiden uten faginnhold, publiserer den og legger den i kategorien
+  (stien fra `fagsider`; uten står den under «Andre stoffer»), som «Ny
+  fagside» i stoffregisteret. Uten nøkkel får den nøkkelen navnet gir. En side
+  med nøkkelen som bare finnes som utkast, publiseres, og en arkivert hentes
+  fram (`aktivert: true`). En side i papirkurven eller slettet for godt, et
+  navn eller en nøkkel som tilhører en annen side og en ukjent kategori
+  avvises med `22023`. Er siden alt publisert og aktiv, svarer den
+  `alt_lagret: true` og endrer ingenting, heller ikke kategorien (den flyttes i
+  appen). Siden, publiseringen og plasseringen føres som én endring i
+  endringsloggen på agenten, med oppsummeringen, og revisjonen får kilden «Ny
+  fagside uten faginnhold, til kuratering». Siden er «Ikke kuratert», og
+  kuratoren kan åpne en gren for den med en gang.
+- **`laboratorieanalyser`** (alle agentene, og administratorene): uten
+  `laboratorium` laboratoriene i Farmakologiportalen med ID, navn,
+  institusjon og antallet analyser; med `laboratorium` (ID-en i portalen,
+  som `76`) laboratoriet og analysene der, hver med ID, navn, kode, metode,
+  status, synlighet, prøvemateriale og komponenten (ID, navn og
+  CAS-nummer). Som standard bare de aktive og synlige, som appen viser
+  (`vises` i `src/farmakologiportalen/stoffside.ts`); `alle: true` tar med de
+  inaktive, avviklede og dem under utprøving. En analyse portalen har tatt
+  bort, er aldri med. Dataene er fra den nattlige synkroniseringen
+  (`docs/farmakologiportalen.md`); `kilde.synkronisert_kl` sier når den sist
+  lyktes. Portalen selv svarer bare Nanomols server.
 
 ## Agentene
 

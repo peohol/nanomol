@@ -1,0 +1,16 @@
+{
+  "id": "20261210-101440-c6be53",
+  "semver": "minor",
+  "opprettet": "2026-12-10T10:14:40Z",
+  "sammendrag": "Fag kan selv lage og aktivere fagsider og lese et laboratoriums analyser",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Kurateringsagenten i Nanomol Fag kan lage en ny fagside uten faginnhold, publisere den og legge den i en kategori i stoffregisteret, uten å gå via en systemarkitekt. Endringen føres i endringsloggen på agenten, som en kuratering.",
+    "Agentene kan lese hvilke fagsider og kategorier stoffregisteret har, og hvilke analyser et laboratorium i Farmakologiportalen tilbyr, så stofflisten fra et laboratorium ikke lenger må sendes for hånd.",
+    "Ingen endring i appen for brukerne."
+  ],
+  "utenVarsel": true
+}

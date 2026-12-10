@@ -78,8 +78,12 @@ i stedet for en rad med knapper:
   «Arkiver» og «Slett» (kan angres).
 
 En kategori dras inn i en annen og blir en underkategori, så lenge den ikke
-har egne underkategorier. Administratorene kan lage en ny fagside her, i
-kategorien de velger.
+har egne underkategorier. Systemarkitektene kan lage en ny fagside her, i
+kategorien de velger. Nanomol Fag, som eier opprettelsen og aktiveringen av
+fagsider (`docs/prosjektansvar.md` §1), gjør det med kuratornøkkelen og
+handlingen `ny_fagside` i stedet (`docs/kurateringsgrener.md`, «Fagsidene og
+laboratoriene»): samme side, publisert og plassert, og ført i
+endringsloggen på agenten.
 
 ### Dra-og-slipp i redigeringen
 
