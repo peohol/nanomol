@@ -1,0 +1,14 @@
+{
+  "id": "20261210-135218-7d9f36",
+  "semver": "patch",
+  "opprettet": "2026-12-10T13:52:18Z",
+  "sammendrag": "Flere prøver for periodene i personalkalenderen",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Minimalt omfang",
+  "utenVarsel": true,
+  "punkter": [
+    "Nye prøver sjekker at en periode som får starten flyttet bakover, også får de nye dagene i kalenderen. Ingenting er endret i appen."
+  ]
+}
