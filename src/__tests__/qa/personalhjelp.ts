@@ -37,6 +37,33 @@ export async function punkt(kode: string, arbeid: () => Promise<string | void>) 
     logg(`  FEIL ${linjer.slice(0, 8).join('\n       ')}`)
   }
 }
+/**
+ * Punktene i ett QA-forløp: ved feil et skjermbilde av den gjeldende siden (`feil-<kode>.png`)
+ * og museknappen sluppet, så neste punkt ikke drar videre. `QA_PUNKTER=GP1a,GP3b` kjører bare
+ * de punktene (hvert punkt står for seg). Sett `side` til siden punktene bruker.
+ */
+export function qapunkter() {
+  const valgte = process.env.QA_PUNKTER?.split(',').map((x) => x.trim())
+  const p = {
+    side: null as Side,
+    punkt: async (kode: string, arbeid: () => Promise<string | void>) => {
+      const id = kode.split(' ')[0]!
+      if (valgte && !valgte.includes(id)) return
+      await punkt(kode, async () => {
+        try {
+          return await arbeid()
+        } catch (e) {
+          if (p.side) {
+            await bilde(p.side, `feil-${id}`)
+            await p.side.mouse.up().catch(() => undefined)
+          }
+          throw e
+        }
+      })
+    },
+  }
+  return p
+}
 export function krev(b: unknown, hva: string): asserts b {
   if (!b) throw new Error(hva)
 }
@@ -117,6 +144,27 @@ function migrasjon(navn: string): string {
 }
 
 const kjorSql = (s: Status, sql: string) => lokalSql(s, `begin; select set_config('ousfar.tilgangsgrunn', '${GRUNN}', true); ${sql}; commit;`)
+
+/**
+ * Periodeoppsettet i Sandkasse som migrasjonene gir OUS Klinisk farmakologi:
+ * periodene går over fridagene (`periodsBridgeDaysOff`, #843) og Borte kan
+ * gjelde på ubestemt tid (`indefinite`, #861; docs/personal-aktiviteter.md
+ * §14). En ny versjon av oppsettet fra i dag når den gjeldende mangler noe.
+ * Sandkasse lages etter migrasjonene i det lokale miljøet, så det
+ * migrasjonene gjorde for de andre fagmiljøene, gjøres her.
+ */
+export function sikrePeriodeoppsett(s: Status, fagmiljo: string) {
+  kjorSql(
+    s,
+    `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+     select g.fagmiljo_id, g.versjon + 1, greatest(personal.i_dag(g.fagmiljo_id), g.gjelder_fra), g.tidssone, g.arbeidsaar_start, g.skjul_helg, n.regler
+     from personal.gjeldende_oppsett('${fagmiljo}') g
+     cross join lateral (select jsonb_set(g.regler || '{"periodsBridgeDaysOff": true}', '{statuses}', (
+       select jsonb_agg(case when x.s ->> 'id' = 'borte' then (x.s - 'period') || '{"indefinite": true}' else x.s - 'period' end order by x.n)
+       from jsonb_array_elements(g.regler -> 'statuses') with ordinality x (s, n))) as regler) n
+     where g.versjon is not null and n.regler is distinct from g.regler`,
+  )
+}
 
 /** Gir brukeren aktivt medlemskap i fagmiljøet, uten å gjøre det til primærmedlemskap. */
 export function sikreMedlem(s: Status, bruker: string, fagmiljo: string) {

@@ -41,7 +41,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -50,19 +50,10 @@ const adminpassord = await sikreAdministrator(s)
 const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
 const sandkasse = sikreSandkasse(s, adminId)
 kjorMigrasjon(s, 'personal_gjentakelse_utproving')
+// Sandkasse fantes ikke da migrasjonene ble kjørt: periodeoppsettet nå.
+sikrePeriodeoppsett(s, sandkasse)
 
 const { sql, id, statusI, celle, boble, tilKalenderen, settStatus, lukkBoble } = kalenderhjelp(s, sandkasse, () => miljo.url)
-// Sandkasse fantes ikke da migrasjonene ble kjørt: fridagsregelen og Borte på ubestemt tid nå, som
-// migrasjonene gir OUS Klinisk farmakologi (#843, og `indefinite` fra #861 i stedet for `period`).
-sql(
-  `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
-  select g.fagmiljo_id, g.versjon + 1, greatest(personal.i_dag(g.fagmiljo_id), g.gjelder_fra), g.tidssone, g.arbeidsaar_start, g.skjul_helg, n.regler
-  from personal.gjeldende_oppsett('${sandkasse}') g
-  cross join lateral (select jsonb_set(g.regler || '{"periodsBridgeDaysOff": true}', '{statuses}', (
-    select jsonb_agg(case when x.s ->> 'id' = 'borte' then (x.s - 'period') || '{"indefinite": true}' else x.s - 'period' end order by x.n)
-    from jsonb_array_elements(g.regler -> 'statuses') with ordinality x (s, n))) as regler) n
-  where n.regler is distinct from g.regler`,
-)
 
 const I_DAG = todayIn('Europe/Oslo')
 const MAN = startOfWeek(addDays(I_DAG, 7))
@@ -271,10 +262,8 @@ try {
     await settStatus(admin, NAVN.tobias, dager[5]!, 'Ferie')
     await innen(10_000, `Ferie ${dager[5]}`, async () => statusI(NAVN.tobias, dager[5]!) === 'ferie')
     await lukkBoble(admin)
-    const n = lokalSql(s, `begin; select set_config('ousfar.tilgangsgrunn', 'QA', true); select personal.gjor_om_til_perioder('${sandkasse}'); commit;`)
-      .split('\n')
-      .find((l) => /^\d+$/.test(l))
-    krev(perioder(NAVN.tobias) === `${neste}..${dager[5]}|ferie`, `perioden: ${perioder(NAVN.tobias)} (${n})`)
+    // Lagringen slår sammen med én gang (#860): ingen egen omgjøring.
+    krev(perioder(NAVN.tobias) === `${neste}..${dager[5]}|ferie`, `perioden: ${perioder(NAVN.tobias)}`)
     krev(statusI(NAVN.tobias, addDays(neste, 5)) === 'ferie', 'lørdagen er ikke med i perioden')
     await tilVisning(admin, 'u', neste)
     await celle(admin, NAVN.tobias, neste).scrollIntoViewIfNeeded()
@@ -390,7 +379,8 @@ try {
        select '${sandkasse}', '${id(NAVN.noor)}', d::date, 'ferie', false, (personal.oppsett_for('${sandkasse}', d::date)).versjon
        from unnest(array['${dager.join("','")}']) d`,
     )
-    sql(`select personal.gjor_om_til_perioder('${sandkasse}')`)
+    // Data fra før #860, rett i databasen: konsolideringen i migrasjonen (#865) slår dem sammen.
+    sql(`select personal.konsolider_perioder('${sandkasse}')`)
     krev(perioder(NAVN.noor) === `${man}..${dager.at(-1)}|ferie`, `perioden: ${perioder(NAVN.noor)}`)
     krev(statusI(NAVN.noor, addDays(man, 5)) === 'ferie' && statusI(NAVN.noor, addDays(man, 6)) === 'ferie', 'helgen før i dag er ikke med')
     await tilVisning(admin, 'u', man)

@@ -71,7 +71,7 @@
  */
 import { addDays, startOfWeek, todayIn } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, glemVisSom, GRUNN, innen, kalenderhjelp, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, trykkTast, vent, type Side } from './personalhjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
 
@@ -994,7 +994,8 @@ try {
     // Vaktikonene med tallet (`shield-1`, `shield-2`) som Sandkasse har i produksjonen; den lokale Sandkasse lages etter migrasjonen.
     kjorMigrasjonsblokk(s, 'personal_egne_statuser', 'vaktikoner')
     const for_ = versjon()
-    kjorMigrasjon(s, 'personal_fast_bemanning')
+    // Bare datablokken: hele migrasjonen ville lagt tilbake eldre versjoner av funksjonene (for eksempel kontrollen av oppsettets form før #843).
+    kjorMigrasjonsblokk(s, 'personal_fast_bemanning', 'fast_bemanning')
     krev(versjon() === for_ + 1, 'migrasjonen ga ingen ny versjon med fast bemanning')
     try {
       await admin.setViewportSize({ width: 1440, height: 900 })

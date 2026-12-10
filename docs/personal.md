@@ -28,7 +28,7 @@ ett sted hver:
 | Dokument | Innhold |
 | --- | --- |
 | [personal-design.md](personal-design.md) | Det vedtatte designet og arbeidsflyten i kalenderen, på forsiden og i vaktfordelingen |
-| [personal-aktiviteter.md](personal-aktiviteter.md) | Gjentakende statuser og felles aktiviteter (#701) |
+| [personal-aktiviteter.md](personal-aktiviteter.md) | Gjentakende statuser, perioder (§14, #843, #860) og felles aktiviteter (#701) |
 | [personal-akseptmatrise.md](personal-akseptmatrise.md) | Kravene med stabile ID-er (`A-…`) som PR-ene og testene viser til |
 | [personal-database.md](personal-database.md) | Hvordan kalenderen er bygd i databasen, og testene som viser det |
 | [personal-pilot.md](personal-pilot.md) | Piloten i OUS Klinisk farmakologi: beslutningsgrunnlaget for personvernet, trinnene, sjekklisten og behandlingsoversikten |
@@ -653,6 +653,19 @@ Besluttet av Peder 26.11.2026, i prototypen i `peohol/vaktplan`
   spørres det: «Vakt 1 er allerede tildelt [navn]. Vil du overta vakten?»
   med valgene Avbryt og Overta vakten. Statusen som blir erstattet, vises
   før bekreftelsen. Overtakelsen er én samlet endring som kan angres.
+  En periode som overtar andres vakter, krever den særskilte, samlede
+  bekreftelsen: «Bekreft overtakelse av …», «Behold andres vakter som
+  unntak» eller Avbryt, med hvem som mister hvilke vakter og
+  nettoendringen per medarbeider før lagring, og serveren krever
+  bekreftelsen på nytt ([personal-aktiviteter.md](personal-aktiviteter.md)
+  §14, A-PER-06 og A-PER-07 der).
+- **Perioder.** Alle statuser kan registreres som en endelig periode med
+  Fra og Til; statuser som kan gjentas, også på ubestemt tid der statusen
+  tillater det. Like statuser dag etter dag er én periode, og hver dag
+  beholder sin merknad og sitt klokkeslett. Perioden lages, flyttes og
+  endres i boblen og med gester i årsvisningen, med alle konsekvensene
+  samlet før lagring ([personal-aktiviteter.md](personal-aktiviteter.md)
+  §14).
 - **Flytting.** En status flyttes direkte til en celle uten status. Har
   målet en status, velger man mellom «Bytt statusene», «Flytt og erstatt
   eksisterende status» og «Avbryt». Merknad og klokkeslett følger statusen,

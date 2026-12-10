@@ -1,0 +1,17 @@
+{
+  "id": "20261210-135952-c190c4",
+  "semver": "patch",
+  "opprettet": "2026-12-10T13:59:52Z",
+  "sammendrag": "Like statuser som er registrert dag for dag, vises som én periode, også tilbake i tid",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Statuser som kan være en periode og står dag etter dag, for eksempel Ferie, Borte, Forskning eller Hjemmekontor, vises nå som én sammenhengende periode i kalenderen. Det gjelder også det som ble registrert før, og også tidligere datoer.",
+    "Ingenting går tapt: hver dag beholder sin egen merknad og sitt klokkeslett, og vakter, låste dager og dager uten status står som før."
+  ]
+}
