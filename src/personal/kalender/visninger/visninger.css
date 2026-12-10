@@ -28,6 +28,15 @@
   --kal-sikte: color-mix(in srgb, var(--aksent) 10%, transparent);
 }
 
+/* Uten peker står ikke «+» i årets aktivitetsrad (kalenderaktiviteter.css), så dagen er bare standardcellen bred. */
+@media (hover: none) {
+  /* Like spesifikk som tokenene over (`:root[data-tema='lyst']`), og står etter dem. */
+  :root,
+  :root[data-tema] {
+    --kal-helar-kol-standard: var(--kal-helar-celle);
+  }
+}
+
 :root[data-tema='moerkt'] {
   --kal-denne-uke: color-mix(in srgb, var(--aksent) 8%, transparent);
   --kal-sikte: color-mix(in srgb, var(--aksent) 16%, transparent);

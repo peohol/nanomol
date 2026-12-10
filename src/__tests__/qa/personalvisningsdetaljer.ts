@@ -582,6 +582,7 @@ try {
     const for_ = await mal()
     const ut: string[] = [`før: rad ${for_.rad} px, dag ${for_.dag} px`]
 
+
     // Håndtaket står under rammen (og rullefeltet), ikke over kanten.
     const handtak = admin.locator('.helar__flate > .kanthandtak')
     const plass = await admin.evaluate(() => ({
@@ -663,6 +664,28 @@ try {
     await admin.emulateMedia({ colorScheme: 'light' })
     await admin.evaluate((n: string[]) => n.forEach((k) => localStorage.removeItem(k)), nokler)
     ut.push('husket etter innlasting')
+    await admin.reload()
+    await admin.locator('button.menyknapp').waitFor({ timeout: 30_000 })
+    await tilKalenderen(admin)
+    await visning(admin, 'å')
+    // Til slutt, med standardstørrelsene igjen: uten peker (berøringsskjerm) står ikke «+» i aktivitetsraden, og dagen er standardcellen bred, som før zoomen.
+    const cdp = await admin.context().newCDPSession(admin)
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+    await vent(300)
+    const beroring = await admin.evaluate(() => {
+      const ramme = document.querySelector<HTMLElement>('.helar__ramme')!
+      const prove = document.createElement('div')
+      prove.style.width = 'var(--kal-helar-celle)'
+      ramme.append(prove)
+      const celle = prove.getBoundingClientRect().width
+      prove.remove()
+      return { celle, dag: ramme.querySelector<HTMLElement>('[data-dato-hode]:not(.ukestart)')!.clientWidth, hover: matchMedia('(hover: none)').matches }
+    })
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+    await cdp.detach()
+    krev(beroring.hover, 'berøringsskjermen ble ikke etterlignet')
+    krev(Math.abs(beroring.dag - beroring.celle) <= 1, `uten peker er dagen ${beroring.dag} px, standardcellen ${beroring.celle} px`)
+    ut.push(`uten peker: dag ${beroring.dag} px`)
     return ut.join('; ')
   })
 
@@ -749,10 +772,24 @@ try {
       await innen(10_000, 'bildet ved Almas navn', () =>
         mobil.locator('.rutenett--helar tbody th.radhode', { hasText: 'Alma' }).locator('img.kavatar__bilde').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0),
       )
-      const a = await mobil.evaluate(() => ({ side: document.documentElement.scrollWidth, vindu: document.documentElement.clientWidth }))
+      const a = await mobil.evaluate(() => {
+        const prove = document.createElement('div')
+        prove.style.width = 'var(--kal-helar-celle)'
+        document.querySelector('.helar__ramme')!.append(prove)
+        const celle = prove.getBoundingClientRect().width
+        prove.remove()
+        return {
+          side: document.documentElement.scrollWidth,
+          vindu: document.documentElement.clientWidth,
+          celle,
+          dag: document.querySelector<HTMLElement>('.helar__ramme [data-dato-hode]:not(.ukestart)')!.clientWidth,
+        }
+      })
       krev(a.side <= a.vindu, `året ruller siden sidelengs (${a.side} px i ${a.vindu} px)`)
+      // Uten peker står ikke «+» i aktivitetsraden, så dagen er standardcellen bred, som før zoomen (#859).
+      krev(Math.abs(a.dag - a.celle) <= 1, `dagen er ${a.dag} px uten peker, standardcellen ${a.celle} px`)
       await bilde(mobil, 'e6-mobil-ar-moerkt')
-      return `pille ${m.hoyest} px med ${m.rem} px rem`
+      return `pille ${m.hoyest} px med ${m.rem} px rem; dag i året ${a.dag} px (celle ${a.celle} px)`
     } finally {
       await mobil.context().close()
     }
