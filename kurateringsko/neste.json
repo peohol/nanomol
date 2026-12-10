@@ -1,26 +1,18 @@
 {
-  "oppdatert_kl": "2026-12-10T10:31:10.153Z",
+  "oppdatert_kl": "2026-12-10T10:55:31.405Z",
   "malt_kl": "2026-12-10T05:49:15.785Z",
   "antall": {
     "klar": 72,
-    "reservert": 1,
+    "reservert": 0,
     "fagarbeid_ferdig": 0,
-    "venter_godkjenning": 0,
+    "venter_godkjenning": 1,
     "sammenslatt": 0,
     "publisert": 44,
     "blokkert": 1,
     "utenfor": 1
   },
   "maks_aktive": 3,
-  "aktive": [
-    {
-      "stoff": "maprotilin",
-      "oppgave": "maprotilin-0133",
-      "okt": "kurateringsko/okt/20261210-054900",
-      "frist_kl": "2026-12-10T11:03:58.510Z",
-      "fase": null
-    }
-  ],
+  "aktive": [],
   "holdes_tilbake": null,
   "neste": [
     {
@@ -152,7 +144,14 @@
       "tidligst_kl": null
     }
   ],
-  "til_gjennomgang": [],
+  "til_gjennomgang": [
+    {
+      "stoff": "maprotilin",
+      "gren": "256b3754-21df-4db3-9d7c-63f3704dd3ef",
+      "grenstatus": "klar",
+      "status": "venter_godkjenning"
+    }
+  ],
   "blokkert": [
     {
       "stoff": "okskarbazepin",

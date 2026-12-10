@@ -1,16 +1,16 @@
 # Kurateringskøen
 
-Oppdatert 2026-12-10T10:31:10.153Z. Stoffene sist lest fra databasen 2026-12-10T05:49:15.785Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
+Oppdatert 2026-12-10T10:55:31.405Z. Stoffene sist lest fra databasen 2026-12-10T05:49:15.785Z. Lages av arbeidsflyten «Kurateringskø»; se `docs/kurateringsko.md` på main.
 
-Klar: 72 · Reservert: 1 · Publisert: 44 · Blokkert: 1 · Utenfor køen: 1
+Klar: 72 · Venter på godkjenning: 1 · Publisert: 44 · Blokkert: 1 · Utenfor køen: 1
 
 ## Pågår
 
-- **maprotilin** (maprotilin-0133), frist 2026-12-10T11:03:58.510Z
+Ingen kurateringer er reservert nå.
 
 ## Til gjennomgang
 
-Ingen kurateringer venter.
+- **maprotilin**: kurateringsgren i Nanomol (klar), venter på godkjenning
 
 ## Blokkert
 

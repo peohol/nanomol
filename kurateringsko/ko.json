@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-10T10:31:10.153Z",
+  "oppdatert_kl": "2026-12-10T10:55:31.405Z",
   "malt_kl": "2026-12-10T05:49:15.785Z",
   "teller": 133,
   "stoffer": {
@@ -9930,7 +9930,7 @@
     "maprotilin": {
       "stoff": "maprotilin",
       "navn": "Maprotilin",
-      "status": "reservert",
+      "status": "venter_godkjenning",
       "modus": "de_novo",
       "prioritet": {
         "poeng": 0,
@@ -9945,33 +9945,31 @@
         "referanser": 109,
         "elementer_uten_kilde": 1
       },
-      "reservasjon": {
-        "oppgave": "maprotilin-0133",
-        "okt": "kurateringsko/okt/20261210-054900",
-        "modus": "de_novo",
-        "reservert_kl": "2026-12-10T05:49:15.785Z",
-        "fornyet_kl": "2026-12-10T08:03:58.510Z",
-        "frist_kl": "2026-12-10T11:03:58.510Z",
-        "fase": null,
-        "jobbgren": "kuratorjobb/maprotilin-0133",
-        "kurateringsgren": "kuratering/maprotilin-0133",
-        "pr": null,
-        "gren": "256b3754-21df-4db3-9d7c-63f3704dd3ef",
-        "kunnskapsgrense": null
-      },
+      "reservasjon": null,
       "forsok": 1,
       "tidligst_kl": null,
       "gjenoppta": null,
       "pr": null,
-      "appgren": null,
+      "appgren": {
+        "id": "256b3754-21df-4db3-9d7c-63f3704dd3ef",
+        "oppgave": "maprotilin-0133",
+        "modus": "de_novo",
+        "runde": 2,
+        "kunnskapsgrense": "2026-12-10",
+        "jobbgren": "kuratorjobb/maprotilin-0133",
+        "registrert_kl": "2026-12-10T10:55:31.405Z",
+        "status": "klar",
+        "revisjon": 3,
+        "kontrollrunde": 1
+      },
       "blokkeringer": [],
       "sist_kuratert": null,
       "siste_kjoring": {
         "oppgave": "maprotilin-0133",
         "okt": "kurateringsko/okt/20261210-054900",
         "startet_kl": "2026-12-10T05:49:15.785Z",
-        "avsluttet_kl": null,
-        "utfall": "reservert"
+        "avsluttet_kl": "2026-12-10T10:55:31.405Z",
+        "utfall": "fullfort"
       },
       "aktiv": true,
       "historikk": [
@@ -10004,6 +10002,19 @@
           "hendelse": "fornyet",
           "oppgave": "maprotilin-0133",
           "okt": "kurateringsko/okt/20261210-054900"
+        },
+        {
+          "kl": "2026-12-10T10:55:31.405Z",
+          "hendelse": "fullfort",
+          "oppgave": "maprotilin-0133",
+          "okt": "kurateringsko/okt/20261210-054900",
+          "melding": "Kurateringsgrenen 256b3754-21df-4db3-9d7c-63f3704dd3ef, kunnskapsgrense 2026-12-10."
+        },
+        {
+          "kl": "2026-12-10T10:55:31.405Z",
+          "hendelse": "gren_klar",
+          "oppgave": "maprotilin-0133",
+          "melding": "Grenen: klar, revisjon 3, kontrollrunde 1."
         }
       ]
     },
@@ -10634,53 +10645,27 @@
     },
     "kurateringsko/okt/20261210-054900": {
       "ider": [
+        "fullfort-1",
         "forny-2",
         "forny-1",
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-2",
-        "sha256": "3f7ff7bfcb1df2d81b109cc060f80dd45a63a913c411633b55458ebd672781e4",
+        "id": "fullfort-1",
+        "sha256": "4403bd6dbf0eec63f5037ad707f9d530eaf91fba415e4c0f3a45b22be3ddab3f",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-2",
-          "foresporsel_sha256": "3f7ff7bfcb1df2d81b109cc060f80dd45a63a913c411633b55458ebd672781e4",
-          "handling": "forny",
+          "foresporsel_id": "fullfort-1",
+          "foresporsel_sha256": "4403bd6dbf0eec63f5037ad707f9d530eaf91fba415e4c0f3a45b22be3ddab3f",
+          "handling": "fullfort",
           "utfall": "ok",
-          "melding": "Reservasjonen av maprotilin varer til 2026-12-10T11:03:58.510Z.",
-          "behandlet_kl": "2026-12-10T08:03:58.510Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48501069593",
-          "oppgave": {
-            "oppgave": "maprotilin-0133",
-            "stoff": "maprotilin",
-            "navn": "Maprotilin",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-10T11:03:58.510Z",
-            "jobbgren": "kuratorjobb/maprotilin-0133",
-            "kurateringsgren": "kuratering/maprotilin-0133",
-            "pr": null,
-            "gren": "256b3754-21df-4db3-9d7c-63f3704dd3ef",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-09T06:32:08.395Z",
-              "side": true,
-              "elementer": 42,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 10,
-              "referanser": 109,
-              "elementer_uten_kilde": 1
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "melding": "maprotilin er sendt til kontroll; køen følger kurateringsgrenen til den er publisert.",
+          "behandlet_kl": "2026-12-10T10:55:31.405Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48530007244"
         }
       },
       "besvart_commit": "84717962d0e172cd5c9b12fc5018479cd2f4d896",
-      "sist_brukt_kl": "2026-12-10T08:03:58.510Z"
+      "sist_brukt_kl": "2026-12-10T10:55:31.405Z"
     }
   }
 }
