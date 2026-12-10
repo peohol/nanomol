@@ -253,13 +253,11 @@ describe('oppsettet', () => {
 })
 
 describe('hjelperne', () => {
-  it('slår sammen merknader uten dubletter, og avviser for lange, som domenet', async () => {
-    const q = async (a: string | null, b: string | null) =>
-      (await p.db.query<{ m: string | null; f: string | null }>('select personal.slaa_sammen_merknader($1, $2) as m, personal.merknadsfeil_ved_sammenslaaing($1, $2) as f', [a, b])).rows[0]!
-    expect(await q('Prosjekt', 'Undervisning')).toEqual({ m: 'Prosjekt · Undervisning', f: null })
-    expect(await q('Prosjekt · Undervisning', ' Undervisning ')).toEqual({ m: 'Prosjekt · Undervisning', f: null })
-    expect(await q(null, null)).toEqual({ m: null, f: null })
-    expect((await q('a'.repeat(70), 'b'.repeat(60))).f).toBe('Merknadene blir for lange sammen (høyst 120 tegn). Kort ned en av dem først.')
+  it('har ingen sammenslåing av merknader lenger (tillegg 2: merknaden per dag)', async () => {
+    const { rows } = await p.db.query<{ n: number }>(
+      `select count(*)::int as n from pg_proc where pronamespace = 'personal'::regnamespace and proname in ('slaa_sammen_merknader', 'merknadsfeil_ved_sammenslaaing')`,
+    )
+    expect(rows[0]!.n).toBe(0)
   })
 })
 
@@ -531,25 +529,31 @@ describe('unntakene og endringene i en periode', () => {
     expect((await alleSerier(maja)).find((x) => x.id === t.id)!.deler).toEqual([])
   })
 
-  it('tar inn den samme statusen med sammenslått merknad når en periode lagres over den, og avviser ulike klokkeslett', async () => {
+  it('tar inn den samme statusen med dagens egen merknad når en periode lagres over den, og avviser ulike klokkeslett og merknader', async () => {
     const ida = id('Alma Berg')
     const man = mandag(180)
     await sett(ida, addDays(man, 2), S_ID.vacation, { merknad: 'Hytta' })
     await sett(ida, addDays(man, 3), S_ID.vacation, { tid: { start: 600, end: 720 } })
-    const feil = await p.feil('adminB', 'select public.personal_lagre_statusserie($1, $2, $3, null, null)', [
-      p.S,
-      ida,
-      JSON.stringify([del(man, addDays(man, 4), S_ID.vacation, { tid: { start: 480, end: 900 } })]),
+    const konflikter = async (deler: Seriedel[]) => {
+      const feil = await p.feil('adminB', 'select public.personal_lagre_statusserie($1, $2, $3, null, null)', [p.S, ida, JSON.stringify(deler)])
+      expect(feil!.code).toBe('22023')
+      return JSON.parse(feil!.detail!).konflikter
+    }
+    expect(await konflikter([del(man, addDays(man, 4), S_ID.vacation, { tid: { start: 480, end: 900 } })])).toEqual([
+      { dato: addDays(man, 3), grunn: 'Dagen har alt Ferie med et annet klokkeslett (10:00–12:00).' },
     ])
-    expect(feil!.code).toBe('22023')
-    expect(JSON.parse(feil!.detail!).konflikter).toEqual([{ dato: addDays(man, 3), grunn: 'Dagen har alt Ferie med et annet klokkeslett (10:00–12:00).' }])
-    const s = await lagre(ida, [del(man, addDays(man, 4), S_ID.vacation, { merknad: 'Sommer' })])
+    // To ulike merknader samme dag slås aldri sammen: uten et valg avvises de.
+    expect(await konflikter([del(man, addDays(man, 4), S_ID.vacation, { merknad: 'Sommer' })])).toEqual([
+      { dato: addDays(man, 2), grunn: 'Dagen har alt Ferie med en annen merknad. Velg hvilken som skal gjelde.' },
+    ])
+    // Uten merknad står dagens merknad, og dagen uten merknad får periodens (ingen).
+    const s = await lagre(ida, [del(man, addDays(man, 4), S_ID.vacation)])
     const etter = (await alleSerier(ida)).find((x) => x.id === s.id)!
     expect(etter.deler).toEqual([
-      del(man, addDays(man, 1), S_ID.vacation, { merknad: 'Sommer' }),
-      del(addDays(man, 2), addDays(man, 2), S_ID.vacation, { merknad: 'Hytta · Sommer' }),
-      del(addDays(man, 3), addDays(man, 3), S_ID.vacation, { merknad: 'Sommer', tid: { start: 600, end: 720 } }),
-      del(addDays(man, 4), addDays(man, 4), S_ID.vacation, { merknad: 'Sommer' }),
+      del(man, addDays(man, 1), S_ID.vacation),
+      del(addDays(man, 2), addDays(man, 2), S_ID.vacation, { merknad: 'Hytta' }),
+      del(addDays(man, 3), addDays(man, 3), S_ID.vacation, { tid: { start: 600, end: 720 } }),
+      del(addDays(man, 4), addDays(man, 4), S_ID.vacation),
     ])
     // Svaret er serien før normaliseringen, så angre kan ikke fjerne registreringene som sto der fra før.
     expect(etter.revisjon).toBeGreaterThan(s.revisjon)
