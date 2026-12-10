@@ -70,7 +70,7 @@ export function Periodekonsekvens({ plan, steg, beholdOvertakelse, foreldet, opp
   const mottaker = op.art === 'sett' ? op.medarbeider : op.periode.medarbeider
   const statusId = op.art === 'sett' ? op.status : op.periode.status
   const hoved = status(statusId, plan.resultat.fra)
-  const tittel = { andre: 'Noen datoer har andre statuser', tid: 'Ulike klokkeslett samme dag', overtakelse: 'Bekreft overtakelse', sperret: 'Kan ikke lagres' }[steg]
+  const tittel = { andre: 'Noen datoer har andre statuser', tid: 'Ulike klokkeslett samme dag', merknad: 'Ulike merknader samme dag', overtakelse: 'Bekreft overtakelse', sperret: 'Kan ikke lagres' }[steg]
   const lukk = () => !opptatt && onAvbryt()
 
   return (
@@ -228,7 +228,8 @@ interface Opplysningskonflikt<T> {
 }
 
 /**
- * Valgene for opplysningene som ikke slås sammen (klokkeslettene, #860):
+ * Valgene for opplysningene som ikke slås sammen (klokkeslettene og
+ * merknadene, #860 og tillegg 2: hver dag beholder sin egen merknad):
  * det samme trinnet for hver art, med sitt ikon og sine ord. En ny art er en
  * ny rad her.
  */
@@ -240,6 +241,14 @@ const OPPLYSNINGSVALG = {
     bruk: 'Bruk det nye klokkeslettet',
     beholdFlere: 'Klokkeslettene som står, beholdes',
     brukFlere: 'Det nye klokkeslettet gjelder',
+  },
+  merknad: {
+    ikon: 'merknad',
+    konflikter: (p: Periodeplan): Opplysningskonflikt<string>[] => p.merknadskonflikter.map((x) => ({ dato: x.dato, eksisterende: `«${x.eksisterende}»`, ny: `«${x.ny}»` })),
+    behold: 'Behold eksisterende merknad',
+    bruk: 'Bruk den nye merknaden',
+    beholdFlere: 'Merknadene som står, beholdes',
+    brukFlere: 'Den nye merknaden gjelder',
   },
 } as const satisfies Record<string, { ikon: Kikonnavn; konflikter: (p: Periodeplan) => Opplysningskonflikt<string>[]; behold: string; bruk: string; beholdFlere: string; brukFlere: string }>
 
