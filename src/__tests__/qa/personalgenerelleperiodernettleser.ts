@@ -9,8 +9,9 @@
  *   én periode og én pille over helgen; over årsskiftet; Vakt 1 som periode
  *   blir ett forløp uten serie; en arbeidsdag uten status bryter.
  * - GP2 opplysningene: ulike merknader i perioden står daterte og gruppert i
- *   sammendraget, dagen viser bare sin egen; ulike klokkeslett samme dag gir
- *   et uttrykkelig valg.
+ *   sammendraget, dagen viser bare sin egen; en ny merknad over en dag med en
+ *   annen merknad slås aldri sammen, men gir et uttrykkelig valg (tillegg 2 i
+ *   kontrakten for #860), som ulike klokkeslett.
  * - GP3 konfliktvalgene: «Erstatt eksisterende statuser», «Behold eksisterende
  *   statuser som unntak» og «Avbryt», delvis overlapp med en annen periode,
  *   «Fjern unntak», og angre/gjør om av hele operasjonen i ett steg.
@@ -147,6 +148,20 @@ try {
     const dagtekst = await admin.locator('.kalender').innerText()
     krev(/Undervisning/.test(dagtekst) && !/Prosjektarbeid/.test(dagtekst), 'dagsvisningen viser periodens andre merknad')
     return sammendrag
+  })
+
+  await gpunkt('GP2b en ny merknad over en dag med en annen merknad gir et valg, aldri «A · B»', async () => {
+    const fra = dag(35)
+    // Hele perioden får «Prosjektarbeid»; torsdagen har «Undervisning».
+    await tilVisning(admin, 'u', fra)
+    await nyPeriode(admin, NAVN.sanna, fra, addDays(fra, 3), 'Forskning', 'Prosjektarbeid')
+    await innen(10_000, 'merknadsvalget', () => admin.getByRole('dialog', { name: /merknad/i }).isVisible())
+    await bilde(admin, 'gp2b-merknadsvalg')
+    await admin.getByRole('dialog', { name: /merknad/i }).getByRole('button', { name: /eksisterende/i }).click()
+    const merknad = () => lokalSql(s, `select coalesce(merknad, '') from personal.oppforinger where medarbeider_id = '${id(NAVN.sanna)}' and dato = '${addDays(fra, 3)}'`)
+    await innen(10_000, 'lagret', async () => merknad() === 'Undervisning')
+    krev(!/·/.test(merknad()), `sammenslått merknad: ${merknad()}`)
+    await lukkBoble(admin)
   })
 
   await gpunkt('GP3a ny periode over en annen egen status: de tre valgene', async () => {
