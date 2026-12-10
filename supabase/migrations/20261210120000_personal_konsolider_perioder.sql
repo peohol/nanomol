@@ -21,8 +21,9 @@
 --      når de flyttes til serien en annen er slått inn i, så nær som et
 --      unntak i ytterkanten av en periode, som normalformen trimmer bort
 --      (perioden blir kortere), og et unntak der dagen med uendret innhold
---      nå er tatt inn i perioden (samme status, bare annen merknad eller
---      annet klokkeslett);
+--      nå er tatt inn i perioden (nøyaktig samme status, ikke låst og ikke
+--      fra en aktivitet; bare annen merknad eller annet klokkeslett). Et
+--      slettet eller utelatt unntak og en annen status fylles aldri inn;
 --    - ingen serie slettes, og revisjonssporet (`statusseriehistorikk`) har
 --      alle radene det hadde;
 --    - kladden og publiseringene er uendret;
@@ -148,6 +149,7 @@ begin
           select 1 from personal.oppforinger o
           join personal.statusseriedeler d on d.serie_id = o.serie and d.fra <= o.dato and (d.til is null or d.til >= o.dato)
           where o.medarbeider_id = f.medarbeider_id and o.dato = f.dato and o.status_id = d.status_id
+            and not o.laast and o.aktivitet_rot is null
         )
         -- Et kantunntak som er trimmet: datoen ligger ikke lenger innenfor noen periode.
         and exists (
