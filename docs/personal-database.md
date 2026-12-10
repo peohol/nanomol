@@ -21,6 +21,7 @@ Migrasjonene, i den rekkefølgen trinnene i personal.md §8.11 la dem til:
 | #701 | `*_personal_gjentakelse*.sql`, `*_personal_statusserier.sql`, `*_personal_aktiviteter.sql` m.fl. | Gjentakelsene, gjentakende statuser og felles aktiviteter (egne avsnitt under) |
 | #843 | `*_personal_fravaersperioder.sql` | Fraværsperiodene i oppsettet, omgjøringen av det som i praksis er perioder, og forløpene («Fraværsperioder og forløp» under) |
 | #849 | `*_personal_periodestatuser.sql` | Opplæring og Forskning som perioder, omgjøringen også før i dag, og forløpene over tomme fridager («Fraværsperioder og forløp» under) |
+| #860 ([#861](https://github.com/peohol/nanomol/issues/861), [#865](https://github.com/peohol/nanomol/issues/865)) | `*_personal_generelle_perioder.sql`, `*_personal_konsolider_perioder.sql` | Den felles periodemodellen: ubestemt tid i oppsettet, normaliseringen i alle skrivestiene og forløpene med opplysningene; konsolideringen av eksisterende data med tapskontroll («Den felles periodemodellen» og «Konsolideringen av eksisterende data» under) |
 
 Senere migrasjoner med `personal` i navnet retter eller utvider disse og sier
 selv øverst hva de gjør; de som endrer reglene, er omtalt i avsnittet de
@@ -1140,17 +1141,10 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   delens `til`), så alle kommandoene, unntakene, konfliktene og
   materialiseringen under «Gjentakende statuser» gjelder uendret. Ingen ny
   tabell og ingen ny kommando.
-- **`personal.gjor_om_til_perioder(fagmiljo)`** (bare for migrasjoner, ikke
-  for roller) gjør om serier som i praksis er perioder, og minst to like
-  enkeltregistreringer på rad (samme status, klokkeslett og merknad; over
-  tomme fridager bare med `periodsBridgeDaysOff`), også før i dag (#849).
-  Den skriver datoene perioden mangler fra starten med
-  `personal.skriv_statusserie` (utvidelse: opptatte dager og dager statusen
-  ikke kan ha hoppes over), lager en ny revisjon i sporet når noe er endret,
-  og rører ikke
-  registreringer fra aktiviteter, låste registreringer eller registreringer
-  som alt er i en serie. Migrasjonen kjører den der `personal-gjentakelser`
-  er på eller i utprøving. Gir antallet perioder.
+- **Omgjøringen** (`personal.gjor_om_til_perioder`, #843/#849) er fjernet
+  av `*_personal_konsolider_perioder.sql`; normaliseringen under er den
+  eneste sammenslåingen, og konsolideringen («Konsolideringen av eksisterende
+  data» under) gjorde det samme for data fra før.
 - **`public.personal_forlop(fagmiljo, fra, til)`** gir forløpene (samme
   status på dager etter hverandre i den operative kalenderen) som berører
   tidsrommet, med den faktiske starten og slutten utenfor det, og `apen` når
@@ -1182,7 +1176,8 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   serieperiode bare der statusen kan gjelde på ubestemt tid
   (`personal.ubestemt_tid`, i `personal.periodeform_deler`); en slik står og
   forlenges bare bakover (den finnes blant alle seriene i kjeden, så en
-  enkeltdag etter det som er skrevet, avslutter den ikke).
+  enkeltdag etter det som er skrevet, avslutter den ikke; den dagen står uten
+  serie, og forløpet slutter der til serien er skrevet videre).
 - **Skrivestiene.** `public.personal_endre_kalender` (og dermed
   `personal_endre_kalender_med_kladd`) normaliserer per medarbeider rundt
   cellene og svarer også med cellene normaliseringen endret.
@@ -1204,6 +1199,35 @@ alle. Uten funksjonen viser `personal.oppforing_json` ikke `serie`.
   normaliseringen lik TypeScript, skrivestiene, unntakene, sammenslåingen,
   angre, Opplæring over helgen og forløpene) og `perioder.test.ts`.
 
+
+### Konsolideringen av eksisterende data (#860 E)
+
+`*_personal_konsolider_perioder.sql` (docs/personal-aktiviteter.md §14.4).
+
+- **`personal.konsolider_perioder(fagmiljo)`** (ikke for roller; for
+  migrasjonene og prøvene) kjører `personal.normaliser_perioder` for hver
+  medarbeider over hele datoområdet og kontrollerer i samme transaksjon mot
+  et øyeblikksbilde fra før. Avvik stopper med antallet per kontroll og ingen
+  enkeltrader: en registrering som forsvant eller fikk annet innhold
+  (`forsvunnet`, `endret`; innholdet er status, tid, merknad, lås, fritak,
+  aktivitet og oppsettversjon), en ny registrering utenfor en tom dag i en
+  serieperiode med periodens status (`nye_utenfor_perioder`), et unntak som
+  forsvant inne i en periode uten at dagen har fått periodens status
+  (`unntak_borte`), et nytt unntak (`nye_unntak`), andre deler i en serie
+  uten slutt enn en tidligere start (`ubestemt_endret`), revisjonsspor som
+  forsvant (`spor_borte`), endret kladd eller publisering, og en ny kjøring
+  som endrer noe (`omkjoring`). Gir samletallene (registreringer, endret,
+  koblet, brodager, trimmede unntak, serier). Hjelperne
+  `personal.konsolidering_avtrykk_*` gir avtrykkene av kladden,
+  publiseringene og seriene.
+- **Migrasjonen** kjører den der `personal-gjentakelser` er på eller i
+  utprøving. Den er tapsfri (ingen registrering slettes eller endres i
+  innhold) og trenger ikke tilbakeføring. Tørrkjørt i produksjonen
+  10.12.2026 uten avvik, bare med samletall.
+- **Prøvene**: `periodekonsolidering.db.test.ts` (vernet mot hvert avvik med
+  en normalisering byttet ut i en transaksjon som rulles tilbake, og et
+  syntetisk utgangspunkt med alle tilfellene, tapsfritt og stabilt ved
+  omkjøring).
 ## Felles aktiviteter (#701, B1)
 
 `*_personal_aktiviteter.sql` (docs/personal-aktiviteter.md §3–4 og §9.5).

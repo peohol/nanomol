@@ -1409,27 +1409,25 @@ alle visningene.
 
 ### 14.4 Eksisterende data
 
-Migrasjonen `personal_fravaersperioder` gir Borte, Ferie og Ønske om fri
-`period` i hvert fagmiljø (en ny versjon av oppsettet fra i dag), og
-`periodsBridgeDaysOff` i OUS Klinisk farmakologi og Sandkasse. Der
-gjentakende statuser er på eller i utprøving, gjør
-`personal.gjor_om_til_perioder` om:
+Migrasjonene for #843 og #849 ga statusene periodevalget og
+`periodsBridgeDaysOff` i OUS Klinisk farmakologi og Sandkasse, og gjorde om
+like registreringer og daglige serier til perioder. Fra #860 er
+normaliseringen (§14.6) den eneste sammenslåingen, og den gamle omgjøringen
+er fjernet.
 
-- serier som i praksis er perioder (hver dag, eller alle arbeidsdager der
-  periodene går over fridagene, med likt innhold og uten hull) til den faste
-  formen;
-- minst to like enkeltregistreringer på rad (samme status, klokkeslett og
-  merknad, med bare tomme fridager imellom der periodene går over dem) til
-  én periode.
-
-Migrasjonen `personal_periodestatuser` (#849) gir Opplæring og Forskning
-`period: fixed`, og kjører omgjøringen på nytt, nå også bakover (Peder 9.12:
-«Sørg for at sammenslåingen tar med helger også i tidligere statuser»):
-serier og registreringer som sluttet før i dag, blir perioder, og datoene en
-periode mangler fra starten (helgene), skrives også før i dag. En opptatt
-dato hoppes over. Ingen registrering slettes. Statuser fra aktiviteter
-(#828), låste registreringer og registreringer i en serie fra før er ikke
-med.
+Migrasjonen `personal_konsolider_perioder` (#865) kjører normaliseringen én
+gang over alt som alt ligger i kalenderen, også bakover i tid, der
+gjentakende statuser er på eller i utprøving
+(`personal.konsolider_perioder`). Det som slås sammen, er det samme som ved
+lagringen, også med ulike merknader og klokkeslett (som egne deler). Den
+kontrollerer i samme transaksjon at ingenting går tapt, og stopper ellers.
+Ingen registrering forsvinner eller får annet innhold. Nye registreringer
+finnes bare på tomme dager inne i en periode (brodagene og dager en serie
+manglet). Unntakene står, unntatt kantunntak som trimmes og en dag som har
+fått periodens egen status. Serier uten slutt beholder delene, og
+revisjonssporet, kladden og publiseringene er uendret. En ny kjøring endrer
+ingenting. Tørrkjørt i produksjonen 10.12.2026 uten avvik, med bare
+samletall ([#865](https://github.com/peohol/nanomol/issues/865#issuecomment-7583661863)).
 
 ### 14.5 Dra og slipp, og perioder som gjentas
 
@@ -1493,8 +1491,10 @@ varigheter av den samme statusen, ikke to systemer.
   gjelde på ubestemt tid (Borte); ellers er den en vanlig gjentakelse som
   normaliseringen ikke rører (Hjemmekontor alle arbeidsdager får ikke
   helgene). En periode på ubestemt tid står som den er og forlenges bare
-  bakover: den beholdes, delene og unntakene står, og en registrering foran
-  den eller etter det som er skrevet, tas inn uten å avslutte den. Får en
+  bakover: den beholdes, delene og unntakene står, og en registrering rett
+  foran den tas inn. En registrering med den samme statusen rett etter det
+  som er skrevet (`materialisert_til`), avslutter den ikke. Den står for seg,
+  uten serie, og forløpet slutter der til serien er skrevet videre. Får en
   periode ubestemt tid i boblen, står den gamle siste delen, og perioden
   fortsetter etter den med det felles innholdet (`periodensDeler`), så en
   datosærskilt merknad kopieres ikke framover.
@@ -1520,10 +1520,11 @@ varigheter av den samme statusen, ikke to systemer.
 | ID | Fasit / krav |
 | --- | --- |
 | A-PER-01 | Periode med Fra/Til og «Ubestemt tid», bare for statuser som kan være en periode (også Opplæring og Forskning, med bryteren ved «Til stede» og tekstene om «perioden», #849); en dag i perioden med datoene, «Til stede» og dialogen, unntak og «Fjern unntak», avslutningen (hele perioden på første dag), og «Hver dag» som blir en periode med beskjed. Prøvd i `fravaersperioder.test.ts` og `statusgjentakelse.test.tsx`. |
-| A-PER-02 | Omgjøringen: over helgen bare med `periodsBridgeDaysOff`, ulik merknad eller ulikt klokkeslett som egne deler (§14.6), serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `perioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
+| A-PER-02 | Sammenslåingen (§14.4, §14.6): over helgen bare med `periodsBridgeDaysOff`, ulik merknad eller ulikt klokkeslett som egne deler (§14.6), serier hver dag og alle arbeidsdager, også før i dag med helgene skrevet inn, Opplæring over helgen som ett forløp uten statusen i helgen, og bare én gang. Prøvd i `perioder.db.test.ts`, `fravaersperioder.test.ts` og nettleserkontrollen (P11, P12). |
 | A-PER-05 | Den felles periodemodellen (#860 A, §14.6): ubestemt tid bare for statuser som kan gjentas, normaliseringen lik i TypeScript og databasen og i den samme transaksjonen som kommandoene, ulikt innhold som egne deler, serier uten slutt urørt (bare forlenget bakover der statusen kan gjelde på ubestemt tid), unntak aldri fylt inn, en låst dag som bryter, merknaden per dag og konflikten ved ulike merknader og klokkeslett, og forløpet med serien, unntakene og de daterte opplysningene. Prøvd i `perioder.test.ts` og `perioder.db.test.ts`. |
 | A-PER-03 | «t.o.m.»/«inntil videre» i dagen og de relative datoene på forsiden, én jevn pille uten skillelinjer med slutten til høyre for pilspissen og bare når den ikke synes, «Borte hele uken» i uka, ikoner med antall i måneden. Prøvd i `fravaersperioder.test.ts`, `kalendervisning.test.tsx` og nettleserkontrollen (P2, P8, P10, P12; skjermbilder). |
 | A-PER-04 | En periode som gjentas (#851): ny med «Gjenta perioden», hver N. uke og slutten, bare innenfor én uke; lest tilbake fra serien, blokken dagen er i, endring fremover, «Fjern bare denne perioden» og avslutningen. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx` og nettleserkontrollen (P14). |
 | A-PER-06 | Den felles periodeplanen og lagringen (#860 B): alle konsekvensene samlet før lagring (like statuser som slås sammen, egne andre statuser med «Erstatt»/«Behold som unntak», andres vakter med «Bekreft overtakelse»/«Behold», udekkede plasser som fylles eller oppstår, nettoendringen per medarbeider og vakttype, ulike klokkeslett og ulike merknader samme dag), flere plasser uten entydig valg sperret, kladden og den publiserte planen, egne statuser og rettighetene; én transaksjon (`personal_endre_perioder`) der serveren krever bekreftelsen for overtakelse og «Erstatt» på nytt, også når en serie tar en dato med en egen annen status, et samtidig endret grunnlag som avviser alt, en plan uten endringer som ikke sendes, en serieperiode med ulike opplysninger per dag som flyttes over sin gamle plass (seriens egne dager endres bare gjennom serien, #884), og ett steg i Angre og Gjør om. Prøvd i `periodeplan.test.ts`, `periodeendring.db.test.ts`, `periodeendring.test.tsx`, `personal.samtidighet.test.ts` og tilgangsmatrisen. |
 | A-PER-07 | Perioden i statusboblen og dialogene (#860 D, #864; utformingen i [personal-design.md](personal-design.md) §2): «Denne dagen \| Periode» én gang over statusvalgene for alle statuser, periodemenyen med Fra/Til, klokkeslett, merknad og det som lagres, en dag i en periode med sammendraget i pillens farge og de daterte opplysningene; én inngang (`apnePeriodeendring`) for boblen og årsgestene; konsekvensdialogen med «Erstatt eksisterende statuser» / «Behold eksisterende statuser som unntak», klokkeslettvalget, «Kan ikke lagres» og overtakelsen som eget trinn med rutenettet og «Bekreft overtakelse av N Vakt 1» / «Behold andres vakter som unntak», med fokuset på trinnets tittel, aldri på «Bekreft …»; «Tilbake», «Avbryt» og en foreldet plan vist på nytt; slutten i dag, uke, år og på forsiden for alle statuser. Prøvd i `periodeflyt.test.tsx`, `statusgjentakelse.test.tsx`, `kalendervisning.test.tsx` og nettleserkontrollen (P1–P4, P9, P12–P14). |
 | A-PER-08 | Musegestene i årsvisningen (#860 C, #863), bare med en presis peker og bare i medarbeiderradene: dra hele perioden fra hvilken som helst dag (ny start = slippdatoen regnet fra grepet, antallet viste dager beholdt med helgene skjult), håndtakene ved den logiske periodens ytterkanter (start og slutt ut og inn, minst én dag, ingen på perioder på ubestemt tid), markering av tomme celler fremover og bakover til statusvalget med datoene; den løftede, gjennomsiktige pillen, den stiplede opprinnelsen, markøren med de eksakte datoene, sammenslåing og konflikter (også overtakelse på andres rader) fra planen uten å endre data, autorulling, Escape og et vanlig klikk som åpner boblen. Prøvd i `periodegester.test.ts` og `periodegesterlag.test.tsx`. |
+| A-PER-09 | Konsolideringen av eksisterende data (#865, §14.4): alle kjedene med statuser som kan gjentas, også før i dag, over helgen og årsskiftet, med de daterte opplysningene som deler; vakter, låste dager, arbeidsdager uten status og gjentakelser uten slutt står; tapsfri (innhold per registrering, unntak, revisjonsspor, kladd og publiseringer) og uendret ved omkjøring, og stopper ved ethvert avvik. Prøvd i `periodekonsolidering.db.test.ts`, med tørrkjøring i produksjonen (bare samletall). |
