@@ -1,6 +1,6 @@
 {
   "versjon": 1,
-  "oppdatert_kl": "2026-12-10T12:30:35.258Z",
+  "oppdatert_kl": "2026-12-10T13:30:46.635Z",
   "malt_kl": "2026-12-10T12:30:35.258Z",
   "teller": 134,
   "stoffer": {
@@ -11383,48 +11383,21 @@
         "reserver-1"
       ],
       "siste": {
-        "id": "forny-2",
-        "sha256": "efec574cf060fbfc00ff111d2057a7b26386149eea3f44a311276d204997f771",
+        "id": "",
+        "sha256": "8cc0c57f02e1d41b9d3099571384fad72986d735d916fc05b0a452ddfd9d25bf",
         "svar": {
           "versjon": 1,
-          "foresporsel_id": "forny-2",
-          "foresporsel_sha256": "efec574cf060fbfc00ff111d2057a7b26386149eea3f44a311276d204997f771",
-          "handling": "forny",
-          "utfall": "ok",
-          "melding": "Reservasjonen av tramadol varer til 2026-12-10T15:30:35.258Z.",
-          "behandlet_kl": "2026-12-10T12:30:35.258Z",
-          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48546240314",
-          "oppgave": {
-            "oppgave": "tramadol-0134",
-            "stoff": "tramadol",
-            "navn": "Tramadol",
-            "modus": "de_novo",
-            "forsok": 1,
-            "frist_kl": "2026-12-10T15:30:35.258Z",
-            "jobbgren": "kuratorjobb/tramadol-0134",
-            "kurateringsgren": "kuratering/tramadol-0134",
-            "pr": null,
-            "gren": "7cdb589f-add1-4325-b7ba-1bf7d6787b6e",
-            "gjenoppta": null,
-            "sist_kuratert": null,
-            "maal": {
-              "kl": "2026-12-10T05:49:16.362Z",
-              "side": true,
-              "elementer": 47,
-              "redaksjonelle_paneler": 13,
-              "paneler_med_innhold": 10,
-              "referanser": 72,
-              "elementer_uten_kilde": 1
-            },
-            "prioritet": {
-              "poeng": 0,
-              "grunner": []
-            }
-          }
+          "foresporsel_id": null,
+          "foresporsel_sha256": "8cc0c57f02e1d41b9d3099571384fad72986d735d916fc05b0a452ddfd9d25bf",
+          "handling": null,
+          "utfall": "avvist",
+          "melding": "Forespørselen kan ikke brukes: Feltet gren hører ikke til handlingen frigi.",
+          "behandlet_kl": "2026-12-10T13:30:46.635Z",
+          "kjoring": "https://github.com/peohol/nanomol/actions/runs/48557023314"
         }
       },
       "besvart_commit": "9ec5f5817a2309e04024f4c04aea1fd9c20cb01f",
-      "sist_brukt_kl": "2026-12-10T12:30:35.258Z"
+      "sist_brukt_kl": "2026-12-10T13:30:46.635Z"
     }
   }
 }
