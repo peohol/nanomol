@@ -92,6 +92,11 @@
   border-radius: var(--runding-pille);
 }
 
+/* Tittelen tar fokus når et trinn byttes (bare for skjermleseren, ingen ring). */
+.modallag__tittel:focus {
+  outline: none;
+}
+
 .modallag__tittel {
   flex: 1;
   min-width: 0;

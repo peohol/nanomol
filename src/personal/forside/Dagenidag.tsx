@@ -26,7 +26,6 @@ import type { Kalendergrunnlag } from '../kalender/data'
 import { Profilbilder } from '../profilbilder'
 import { Avatar, Hint, KIkon, KIkonknapp, Knapp, Personnavn, StatusIkon } from '../kalender/deler'
 import { dagsplan, dato, detaljtekst, etterStilling, kortnavn, tilstedegruppe, tomPlassKort, toneKlasse, type Dagsplan, type Personrad, type Plass } from '../kalender/visning'
-import { isAbsence } from '@delt/personal/catalog'
 import { flereDager, sluttekst } from '@delt/personal/forlop'
 import { useForlop } from '../kalender/forlop'
 import { Foreldet } from './Foreldet'
@@ -84,10 +83,10 @@ export function Dagenidag({ fagmiljo }: Modulinnholdprops) {
 }
 
 function Dagen({ fagmiljo, tidsrom, state, today, plan }: { fagmiljo: string; tidsrom: Tidsrom; state: PlannerState; today: IsoDate; plan: Dagsplan }) {
-  // Når et sammenhengende fravær slutter, sett fra i dag (#843): «t.o.m. fredag», «inntil videre».
+  // Når en sammenhengende status slutter, sett fra i dag (#843, alle statuser fra #864): «t.o.m. fredag», «inntil videre».
   const forlop = useForlop(fagmiljo, state, today, tidsrom.fra, tidsrom.til, state)
   const slutt = (r: Personrad): string | undefined => {
-    if (!r.status || !isAbsence(r.status)) return undefined
+    if (!r.status) return undefined
     const f = forlop(r.person.id, plan.dato)
     return flereDager(f) ? sluttekst(f!, today, { relativ: true }) : undefined
   }

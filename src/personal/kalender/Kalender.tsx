@@ -40,6 +40,7 @@ import { dekningFor, erHelg, hentetidsrom, naviger, omrade, periode, periodefolk
 import { useVisningsvalg } from './visningsvalg'
 import { Gjentakelsesknapp } from '../gjentakelse/Gjentakelsesliste'
 import { SerieredigeringProvider } from '../gjentakelse/Serieredigering'
+import { PeriodeflytProvider } from '../perioder/Periodeflyt'
 import { useSerieredigering } from '../gjentakelse/serieredigeringskontekst'
 import './kalender.css'
 
@@ -51,7 +52,9 @@ export function Kalenderside({ dag, dagApnet, ...innhold }: Faneinnhold) {
         <FlyttProvider>
           <AktivitetsstatusProvider>
             <SerieredigeringProvider>
-              <Kalender apneDag={dag} dagApnet={dagApnet} />
+              <PeriodeflytProvider>
+                <Kalender apneDag={dag} dagApnet={dagApnet} />
+              </PeriodeflytProvider>
             </SerieredigeringProvider>
           </AktivitetsstatusProvider>
         </FlyttProvider>
@@ -395,6 +398,7 @@ export function Kalender({ apneDag, dagApnet }: { apneDag?: IsoDate; dagApnet?: 
           dato={apen.dato}
           anker={apen.anker}
           folk={synlige}
+          forlop={forlop}
           onLukk={() => settApen(null)}
           // I dagsvisningen er dagen alt åpen, og i måneden åpner datotallet den (P7c).
           onAapneDag={visning === 'uke' || visning === 'helar' ? () => (settApen(null), til('dag', apen.dato)) : undefined}
