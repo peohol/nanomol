@@ -18,7 +18,7 @@
  * som kalte, kan fjerne forhåndsvisningen sin da.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Periodeoperasjon, Periodeplan, Periodevalg } from '@delt/personal/periodeplan'
+import { PERIODESPERRE, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
 import { useBevart } from '../../oppdatering/Bevaring'
 import { useKalender } from '../kalender/Kalenderdata'
 import { Periodekonsekvens, type Periodesteg } from './Periodekonsekvens'
@@ -52,9 +52,19 @@ const INGEN: Periodeflyt = { apnePeriodeendring: () => Promise.resolve('avbrutt'
 /** Inngangen, eller en som aldri endrer noe utenfor kalenderen. */
 export const usePeriodeflyt = (): Periodeflyt => useContext(Kontekst) ?? INGEN
 
-/** Det neste valget planen trenger og ikke har fått, eller `sperret`, eller ingenting (lagres). */
-export function nesteSteg(plan: Periodeplan): Periodesteg | null {
-  if (plan.sperret.length) return 'sperret'
+/** Sperrer som går over av seg selv: datoene eller seriene er ikke hentet ennå. */
+const FORBIGAENDE: ReadonlySet<string> = new Set([PERIODESPERRE.hentes.grunn, PERIODESPERRE.serien.grunn])
+/** Så lenge ventes det stille på det som hentes, før sperren vises. */
+const VENT_MS = 8000
+const SJEKK_MS = 200
+
+/**
+ * Det neste valget planen trenger og ikke har fått, `sperret`, `venter` (bare
+ * forbigående sperrer: planen regnes på nytt straks det er hentet), eller
+ * ingenting (lagres).
+ */
+export function nesteSteg(plan: Periodeplan): Periodesteg | 'venter' | null {
+  if (plan.sperret.length) return plan.sperret.every((s) => FORBIGAENDE.has(s.grunn)) ? 'venter' : 'sperret'
   return plan.trengerValg.find((v) => plan.valg[v] === undefined) ?? null
 }
 
@@ -65,6 +75,9 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
   const endring = usePeriodeendring()
   const [ventende, settVentende] = useBevart<Ventende | null>(`periodeflyt/${k.fagmiljo}`, null)
   const [lagrer, settLagrer] = useState(false)
+  // Regner planen på nytt mens den venter på det som hentes (seriene endrer ikke kalenderen).
+  const [sjekk, settSjekk] = useState(0)
+  const [ventetForLenge, settVentetForLenge] = useState(false)
   const anker = useRef<Periodeanker | null>(null)
   // Den som venter på utfallet (ikke tatt vare på ved en oppdatering av appen).
   const svar = useRef<((u: Periodeutfall) => void) | null>(null)
@@ -129,9 +142,22 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
   const plan = useMemo(
     () => (ventende && !ventende.meny ? endring.forhandsvis(ventende.op, samlet(ventende.valg)) : null),
     // Planen regnes på nytt når kalenderen endres mens dialogen står (forhåndsvisningen bruker det som vises).
-    [ventende, endring, k.state], // eslint-disable-line react-hooks/exhaustive-deps
+    [ventende, endring, k.state, sjekk], // eslint-disable-line react-hooks/exhaustive-deps
   )
-  const steg = plan ? nesteSteg(plan) : null
+  const neste = plan ? nesteSteg(plan) : null
+  const venter = neste === 'venter'
+  useEffect(() => {
+    settVentetForLenge(false)
+    if (!venter) return
+    const t = setInterval(() => settSjekk((n) => n + 1), SJEKK_MS)
+    const slutt = setTimeout(() => settVentetForLenge(true), VENT_MS)
+    return () => {
+      clearInterval(t)
+      clearTimeout(slutt)
+    }
+  }, [venter])
+  // Henting som ikke blir ferdig, vises som sperren den er; ellers står ingenting åpent mens det hentes.
+  const steg: Periodesteg | null = neste === 'venter' ? (ventetForLenge ? 'sperret' : null) : neste
   const beholdOvertakelse = useMemo(
     () => (ventende && steg === 'overtakelse' ? endring.forhandsvis(ventende.op, { ...samlet(ventende.valg), overtakelse: 'behold' }) : null),
     [ventende, steg, endring],
@@ -139,8 +165,8 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
 
   // Trenger planen ikke lenger noe valg (kalenderen er endret mens dialogen stod), lagres den som en konfliktfri endring.
   useEffect(() => {
-    if (ventende && plan && !steg && !lagrer) void lagre(ventende.op, plan, ventende.valg)
-  }, [ventende, plan, steg]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (ventende && plan && !neste && !lagrer) void lagre(ventende.op, plan, ventende.valg)
+  }, [ventende, plan, neste]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const verdi = useMemo<Periodeflyt>(() => ({ apnePeriodeendring, opptatt: lagrer || !!ventende }), [apnePeriodeendring, lagrer, ventende])
 

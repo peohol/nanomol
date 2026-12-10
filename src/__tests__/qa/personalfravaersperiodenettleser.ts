@@ -83,11 +83,13 @@ async function apneBoble(side: Side, navn: string, dag: string) {
 }
 /** Begge merkene i bryteren «Denne dagen | Periode» står på én linje, hele (ikke klippet eller brutt). */
 async function bryterenLesbar(side: Side) {
-  const merker = boble(side).locator('.statusvalg__hode .trinnbryter__valg')
+  const merker = boble(side).locator('.statusboble__varighet .trinnbryter__valg')
   const maal: { h: number; sw: number; cw: number }[] = await merker.evaluateAll((els: HTMLElement[]) => els.map((el) => ({ h: el.getBoundingClientRect().height, sw: el.scrollWidth, cw: el.clientWidth })))
   krev(maal.length === 2 && maal.every((m) => m.sw <= m.cw + 1 && m.h < 40), `bryteren: ${JSON.stringify(maal)}`)
 }
 const tilPeriode = (side: Side) => boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Varighet', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Periode' }).click()
+/** «Denne dagen»: statusvalgene for dagen (en dag i en periode åpner i «Periode», #864). */
+const tilDag = (side: Side) => boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Varighet', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Denne dagen' }).click()
 const pillene = (side: Side, navn: string) => side.locator(`tr:has(button[data-mal-person="${id(navn)}"]) .statuspille`)
 /**
  * Pillen i raden er én flate (#849): cellene den spenner over har ingen synlige skillelinjer, og
@@ -201,6 +203,7 @@ try {
     await innen(10_000, 'periodevalgene', () => periodegruppe(admin).getByRole('button', { name: 'Lagre periode' }).isVisible())
     krev((await periodegruppe(admin).getByLabel('Fra').inputValue()) === MAN, 'Fra er ikke periodens start')
     await bilde(admin, 'p3-dag-i-perioden')
+    await tilDag(admin)
     await boble(admin).getByRole('button', { name: 'Hjemmekontor', exact: true }).click()
     const d = admin.getByRole('dialog', { name: 'Planlagt fravær' })
     await innen(5_000, 'spørsmålet', () => d.isVisible())
@@ -456,7 +459,7 @@ try {
     await tilVisning(admin, 'u', blokk)
     await apneBoble(admin, NAVN.maja, addDays(blokk, 1))
     const tekst = await periodegruppe(admin).innerText()
-    krev(/hver 2\. uke/.test(tekst), `oppsummeringen: ${tekst}`)
+    krev(/hver 2\. uke/i.test(tekst), `oppsummeringen: ${tekst}`)
     await bilde(admin, 'p14-dag-i-perioden')
     await periodegruppe(admin).getByRole('button', { name: 'Fjern bare denne perioden' }).click()
     await innen(10_000, 'blokken fjernet', async () => statusI(NAVN.maja, blokk) === '' && statusI(NAVN.maja, addDays(blokk, 4)) === '')

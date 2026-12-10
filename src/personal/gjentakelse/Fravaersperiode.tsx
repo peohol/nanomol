@@ -27,7 +27,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { diffDays } from '@delt/personal/dates'
 import { datospenn, flereDager, kortDato, setning, type Forlop } from '@delt/personal/forlop'
-import { blokkenPaa, fraIDag, iPerioden, kanIkkeStaa, periodeord, periodetekst, somPeriode } from '@delt/personal/fravaersperioder'
+import { blokkenPaa, fraIDag, gjentakelsesfeilForPeriode, iPerioden, kanIkkeStaa, periodefeil, periodeord, periodetekst, somPeriode } from '@delt/personal/fravaersperioder'
 import { GROUP_IDS, isAbsence } from '@delt/personal/catalog'
 import type { Periodereferanse } from '@delt/personal/periodeplan'
 import { opplysningstekst, ubestemtTid } from '@delt/personal/perioder'
@@ -328,7 +328,9 @@ function Periodevisning({
   const gjentasUbestemt = !!gjentas && ubestemtTillatt && (utkast?.gjentasUbestemt ?? !gjentas.til)
   const gjentasTil = gjentasUbestemt ? '' : (utkast?.gjentasTil ?? gjentas?.til ?? '')
   const endret = fra !== p.fra || til !== (p.til ?? '') || (!!gjentas && (uker !== gjentas.uker || gjentasTil !== (gjentas.til ?? '')))
-  const feil = !ubestemt && !til ? 'Velg til og med.' : til && til < fra ? 'Til og med kan ikke være før fra.' : null
+  const feil =
+    periodefeil(ubestemt, { fra, ...(til ? { til } : {}) }, iDag, fraFast) ??
+    (gjentas ? gjentakelsesfeilForPeriode(gjentasUbestemt, { fra, ...(til ? { til } : {}) }, { uker, ...(gjentasTil ? { til: gjentasTil } : {}) }) : null)
   const navn = p.def?.name ?? 'Perioden'
   const o = p.forlop?.opplysninger ? opplysningstekst(p.forlop.opplysninger, { fra: p.forlop.fra, ...(p.forlop.apen ? {} : { til: p.forlop.til }) }, iDag) : null
   const ord = periodeord(p.serie ? p.serie.fravaer : isAbsence(p.def))

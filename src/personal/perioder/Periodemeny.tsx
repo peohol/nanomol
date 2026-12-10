@@ -11,7 +11,7 @@
 import { useId, type ReactNode } from 'react'
 import { diffDays, isValidRange, parseTime } from '@delt/personal/dates'
 import { datospenn, kortDato } from '@delt/personal/forlop'
-import { PERIODEUKER, type Periodegjentakelse } from '@delt/personal/fravaersperioder'
+import { gjentakelsesfeilForPeriode, PERIODEUKER, periodefeil, type Periodegjentakelse } from '@delt/personal/fravaersperioder'
 import type { Periodeoperasjon } from '@delt/personal/periodeplan'
 import { ubestemtTid } from '@delt/personal/perioder'
 import { checkNote, NOTE_MAX_LENGTH } from '@delt/personal/privacy'
@@ -65,15 +65,16 @@ export function periodeoperasjon(
   const ubestemt = !!status && g.ubestemtTillatt(status) && !u.gjenta && !!u.ubestemt
   const til = ubestemt ? undefined : (u.til ?? g.til ?? '') || undefined
   if (!status) return { op: null, feil: 'Velg en status.' }
-  if (fra < g.iDag) return { op: null, feil: 'Perioden kan ikke begynne før i dag.' }
-  if (!ubestemt && !til) return { op: null, feil: 'Velg til og med.' }
-  if (til && til < fra) return { op: null, feil: 'Til og med kan ikke være før fra.' }
+  // Datoene og gjentakelsen prøves som før (#843/#849), med de felles meldingene.
+  const datofeil = periodefeil(ubestemt, { fra, ...(til ? { til } : {}) }, g.iDag)
+  if (datofeil) return { op: null, feil: datofeil }
   let gjentas: Periodegjentakelse | undefined
   if (u.gjenta && g.gjentasTillatt(status)) {
-    const gt = u.gjentasUbestemt && g.ubestemtTillatt(status) ? undefined : (u.gjentasTil || undefined)
-    if (!gt && !(u.gjentasUbestemt && g.ubestemtTillatt(status))) return { op: null, feil: 'Velg når gjentakelsen slutter.' }
-    if (gt && til && gt < til) return { op: null, feil: 'Gjentakelsen kan ikke slutte før den første perioden.' }
+    const gUbestemt = !!u.gjentasUbestemt && g.ubestemtTillatt(status)
+    const gt = gUbestemt ? undefined : u.gjentasTil || undefined
     gjentas = { uker: u.uker ?? 2, ...(gt ? { til: gt } : {}) }
+    const gfeil = gjentakelsesfeilForPeriode(gUbestemt, { fra, ...(til ? { til } : {}) }, gjentas)
+    if (gfeil) return { op: null, feil: gfeil }
   }
   let tid: TimeRange | null = null
   if (u.heleDagen === false) {

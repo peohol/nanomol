@@ -97,20 +97,24 @@ føres inn her.
   - *Statusboblen:* bryteren «Denne dagen | Periode» står én gang, over
     statusvalgene, for alle statuser (ingen kategoriavhengige
     periodekontroller). «Denne dagen» er som før: et valg lagrer dagen med en
-    gang. «Periode» viser periodemenyen: Fra, Til og med og antall dager,
+    gang. «Periode» viser periodemenyen: Fra og Til og med side om side,
     «Ubestemt tid» og «Gjenta perioden» bare der statusen tillater det,
     «Hele dagen»/klokkeslett og «Merknad» for hele perioden, statusvalgene
     (som da velger) og en fot som står fast nederst med det som lagres
     («Ferie 14.–18. des., 5 dager») og «Lagre periode». Statusen dagen har,
-    er valgt fra start. På en dag i en periode står perioden: statusen,
-    datoene, gjentakelsen og det daterte sammendraget av merknader og
+    er valgt fra start. På en dag i en periode står perioden øverst i
+    pillens farge, så den leses som pillen i kalenderen: statusen, datoene og
+    antall dager, gjentakelsen, det daterte sammendraget av merknader og
     klokkeslett (datoene først, «14.–16., 18. des.: Prosjektarbeid ·
-    17. des.: Undervisning»), Fra og Til som kan endres, «Fjern bare denne
-    perioden» og «Avslutt … f.o.m. denne dagen». Dagens eget klokkeslett og
-    merknad står i «Denne dagen».
+    17. des.: Undervisning») og de stille handlingene for hele perioden
+    («Fjern bare denne perioden», «Avslutt … f.o.m. denne dagen»). Under
+    står Fra og Til som kan endres, og foten har bare «Lagre periode». Dagens
+    eget klokkeslett og merknad, og «Til stede» eller en annen status bare
+    denne dagen, står i «Denne dagen».
   - *Én inngang:* boblen, dra, håndtakene og markeringen i året bruker den
     samme planen og det samme vinduet (`apnePeriodeendring`). Uten konflikt
-    lagres det med en gang, uten dialog. Markering av tomme dager åpner
+    lagres det med en gang, uten dialog; mens datoene hentes, ventes det
+    stille. Markering av tomme dager åpner
     periodemenyen ved slippet med datoene utfylt.
   - *Konsekvensdialogen:* tittelen sier hva som er galt («Noen datoer har
     andre statuser», «Ulike klokkeslett samme dag», «Kan ikke lagres»),

@@ -484,17 +484,29 @@ function Netto({ n }: { n: number }) {
   return <span className="overtakelse__tall" data-retning={n > 0 ? 'opp' : n < 0 ? 'ned' : undefined}>{n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'}</span>
 }
 
+/** Grunnen uten datoen foran (regelbruddene fra domenet begynner med «01.01.2027: »); datoene står samlet under. */
+const utenDato = (grunn: string) => grunn.replace(/^\d{2}\.\d{2}\.\d{4}:\s*/, '')
+
+/** Sperrene, én linje per grunn med datoene samlet, så tre helgedager ikke blir tre like linjer. */
 function Sperret({ plan, iDag }: { plan: Periodeplan; iDag: IsoDate }) {
+  const grupper = new Map<string, { grunn: string; hva: string; datoer: IsoDate[] }>()
+  for (const s of plan.sperret) {
+    const grunn = s.dato ? utenDato(s.grunn) : s.grunn
+    const nokkel = `${grunn}|${s.hva}`
+    const g = grupper.get(nokkel) ?? { grunn, hva: s.hva, datoer: [] }
+    if (s.dato) g.datoer.push(s.dato)
+    grupper.set(nokkel, g)
+  }
   return (
     <ul className="periodekonsekvens__liste">
-      {plan.sperret.map((s, i) => (
-        <li key={`${s.dato ?? ''}${i}`} className="periodekonsekvens__rad" data-sperret="">
+      {[...grupper.entries()].map(([nokkel, g]) => (
+        <li key={nokkel} className="periodekonsekvens__rad" data-sperret="">
           <span className="periodekonsekvens__tegn" aria-hidden="true">
             <KIkon navn="lock" />
           </span>
           <span>
-            <strong>{s.dato ? `${kortDato(s.dato, iDag)}: ${s.grunn}` : s.grunn}</strong>
-            <span className="periodekonsekvens__meta">{s.hva}</span>
+            <strong>{g.grunn}</strong>
+            <span className="periodekonsekvens__meta">{g.datoer.length ? `${setning(datoliste(g.datoer, iDag))} ${g.hva}` : g.hva}</span>
           </span>
         </li>
       ))}

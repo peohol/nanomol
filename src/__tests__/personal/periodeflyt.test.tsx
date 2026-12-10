@@ -1,0 +1,245 @@
+// @vitest-environment jsdom
+/**
+ * Den felles inngangen til periodeendringer (#860 del D, #864): uten
+ * konflikter lagres planen uten dialog; ellers spør konsekvensdialogen i den
+ * rekkefølgen planen trenger valgene (egne andre statuser, klokkeslett,
+ * overtakelse av andres vakter), med «Tilbake», «Avbryt» og en plan som er
+ * foreldet når den lagres. Planen regnes av den ekte `planleggPeriode`;
+ * bare lagringen er byttet ut. Syntetiske medarbeidere (A = f1, B = f4, C = f5).
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState, type ReactNode } from 'react'
+import './hjelp'
+import { added, d, makeState } from './fixtures'
+import { STATUS_IDS as S } from '@delt/personal/catalog'
+import { PERIODESPERRE, planleggPeriode, type Periodeoperasjon, type Periodeplan, type Periodevalg } from '@delt/personal/periodeplan'
+import type { PlannerState } from '@delt/personal/types'
+import { glemBildet } from '../../oppdatering/bevaring'
+
+const I_DAG = '2026-11-24'
+const MAN = '2026-11-30'
+const TIR = '2026-12-01'
+const ONS = '2026-12-02'
+const TOR = '2026-12-03'
+const FRE = '2026-12-04'
+
+type Lagring = { utfall: 'lagret' } | { utfall: 'foreldet'; plan: Periodeplan } | { utfall: 'avvist'; melding: string }
+
+const t = vi.hoisted(() => ({
+  state: null as unknown as PlannerState,
+  lagret: [] as Periodeplan[],
+  svar: [] as Lagring[],
+  meldinger: [] as { tekst: string; tone?: string }[],
+  sperre: null as null | { grunn: string; hva: string },
+}))
+
+vi.mock('../../personal/kalender/Kalenderdata', async () => {
+  const React = await import('react')
+  const Kontekst = React.createContext<unknown>(null)
+  return { Kontekst, useKalender: () => React.useContext(Kontekst) }
+})
+vi.mock('../../personal/perioder/periodeendring', () => ({
+  usePeriodeendring: () => ({
+    forhandsvis: (op: Periodeoperasjon, valg: Periodevalg = {}) => {
+      const p = planleggPeriode({ state: t.state, role: 'planner', meg: null, today: I_DAG, serier: [], revisjon: () => 1 }, op, valg)
+      return t.sperre ? { ...p, sperret: [...p.sperret, t.sperre] } : p
+    },
+    lagre: (plan: Periodeplan) => {
+      t.lagret.push(plan)
+      return Promise.resolve(t.svar.shift() ?? { utfall: 'lagret' })
+    },
+  }),
+}))
+
+const { Kontekst } = (await import('../../personal/kalender/Kalenderdata')) as unknown as { Kontekst: React.Context<unknown> }
+const { PeriodeflytProvider, usePeriodeflyt, nesteSteg } = await import('../../personal/perioder/Periodeflyt')
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+    this.removeAttribute('open')
+    this.dispatchEvent(new Event('close'))
+  }
+})
+beforeEach(() => {
+  t.lagret = []
+  t.svar = []
+  t.meldinger = []
+  t.sperre = null
+})
+afterEach(() => {
+  cleanup()
+  glemBildet()
+  sessionStorage.clear()
+})
+
+/** A har mandag, B tirsdag og torsdag, C onsdag (eksempelet i #860 B1). */
+function abc(): PlannerState {
+  let s = makeState()
+  s = added(s, d('f1', MAN, S.duty1))
+  s = added(s, d('f4', TIR, S.duty1))
+  s = added(s, d('f5', ONS, S.duty1))
+  s = added(s, d('f4', TOR, S.duty1))
+  return s
+}
+const vakt1: Periodeoperasjon = { art: 'kanter', periode: { medarbeider: 'f1', status: S.duty1, fra: MAN, til: MAN }, fra: MAN, til: FRE }
+const ferie = (medarbeider = 'f1'): Periodeoperasjon => ({ art: 'sett', medarbeider, status: S.vacation, fra: MAN, til: FRE })
+
+let apne: ReturnType<typeof usePeriodeflyt>['apnePeriodeendring']
+function Fanger() {
+  apne = usePeriodeflyt().apnePeriodeendring
+  return null
+}
+function Fake({ children }: { children: ReactNode }) {
+  const [state] = useState(t.state)
+  const verdi = { state, today: I_DAG, fagmiljo: 'test', role: 'planner', notify: (tekst: string, tone?: string) => t.meldinger.push({ tekst, ...(tone ? { tone } : {}) }) }
+  return <Kontekst.Provider value={verdi}>{children}</Kontekst.Provider>
+}
+function vis(state: PlannerState) {
+  t.state = state
+  render(
+    <Fake>
+      <PeriodeflytProvider>
+        <Fanger />
+      </PeriodeflytProvider>
+    </Fake>,
+  )
+}
+const start = (op: Periodeoperasjon) => {
+  let utfall!: Promise<string>
+  act(() => {
+    utfall = apne(op, { kilde: 'boble' })
+  })
+  return utfall
+}
+const dialog = (navn: string) => within(screen.getByRole('dialog', { name: navn }))
+
+describe('den felles inngangen apnePeriodeendring', () => {
+  it('lagrer en plan uten konflikter med en gang, uten dialog', async () => {
+    vis(makeState())
+    await expect(start(ferie())).resolves.toBe('lagret')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(t.lagret).toHaveLength(1)
+    expect(t.lagret[0]!.resultat).toMatchObject({ fra: MAN, til: FRE })
+  })
+
+  it('egne andre statuser: dialogen viser dem gruppert, og «Behold … som unntak» lagrer med det valget', async () => {
+    vis(added(added(makeState(), d('f1', TIR, S.homeOffice)), d('f1', ONS, S.homeOffice)))
+    const utfall = start(ferie())
+    const d1 = dialog('Noen datoer har andre statuser')
+    expect(document.querySelector('[data-periodekonsekvens]')!.textContent).toMatch(/Hjemmekontor/)
+    expect(d1.getAllByRole('button').map((b) => b.querySelector('strong')?.textContent ?? b.textContent)).toEqual(
+      expect.arrayContaining(['Erstatt eksisterende statuser', 'Behold eksisterende statuser som unntak', 'Avbryt']),
+    )
+    expect(t.lagret).toHaveLength(0)
+    await userEvent.click(d1.getByRole('button', { name: /^Behold eksisterende statuser som unntak/ }))
+    await expect(utfall).resolves.toBe('lagret')
+    expect(t.lagret.map((p) => p.valg)).toEqual([{ andre: 'behold' }])
+  })
+
+  it('overtakelse (A/B/C): rutenettet viser hvem som har, overtar og mister, og bare «Bekreft overtakelse» tar vaktene', async () => {
+    vis(abc())
+    const utfall = start(vakt1)
+    const d1 = dialog('Bekreft overtakelse')
+    const rader = [...document.querySelectorAll('[data-overtakelser] [data-medarbeider]')]
+    // Den som får vaktene, står først; nettoendringen per medarbeider står ved raden.
+    const netto = rader.map((r) => [r.getAttribute('data-medarbeider'), r.getAttribute('data-netto')])
+    expect(netto[0]).toEqual(['f1', '4'])
+    expect(netto.slice(1)).toEqual(expect.arrayContaining([['f4', '-2'], ['f5', '-1']]))
+    expect(rader[0]!.textContent).toMatch(/\+4/)
+    await userEvent.click(d1.getByRole('button', { name: /^Bekreft overtakelse av 3 vakter/ }))
+    await expect(utfall).resolves.toBe('lagret')
+    expect(t.lagret.map((p) => p.valg)).toEqual([{ overtakelse: 'bekreft' }])
+  })
+
+  it('«Behold andres vakter som unntak» lagrer bare dagene uten andres vakter', async () => {
+    vis(abc())
+    const utfall = start(vakt1)
+    await userEvent.click(dialog('Bekreft overtakelse').getByRole('button', { name: /^Behold andres vakter som unntak/ }))
+    await expect(utfall).resolves.toBe('lagret')
+    expect(t.lagret[0]!.valg).toEqual({ overtakelse: 'behold' })
+    expect(t.lagret[0]!.overtakelser).toEqual([])
+  })
+
+  it('Avbryt og Escape lagrer ingenting og gir «avbrutt»', async () => {
+    vis(abc())
+    let utfall = start(vakt1)
+    await userEvent.click(dialog('Bekreft overtakelse').getByRole('button', { name: 'Avbryt' }))
+    await expect(utfall).resolves.toBe('avbrutt')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    utfall = start(vakt1)
+    expect(screen.getByRole('dialog', { name: 'Bekreft overtakelse' })).toBeTruthy()
+    await userEvent.keyboard('{Escape}')
+    await expect(utfall).resolves.toBe('avbrutt')
+    expect(t.lagret).toHaveLength(0)
+  })
+
+  it('valgene i rekkefølge: egne statuser først, så overtakelsen, og «Tilbake» går ett trinn tilbake', async () => {
+    vis(added(abc(), d('f1', FRE, S.homeOffice)))
+    const utfall = start(vakt1)
+    await userEvent.click(dialog('Noen datoer har andre statuser').getByRole('button', { name: /^Erstatt eksisterende statuser/ }))
+    const d2 = dialog('Bekreft overtakelse')
+    await userEvent.click(d2.getByRole('button', { name: 'Tilbake' }))
+    await userEvent.click(dialog('Noen datoer har andre statuser').getByRole('button', { name: /^Behold eksisterende statuser som unntak/ }))
+    await userEvent.click(dialog('Bekreft overtakelse').getByRole('button', { name: /^Bekreft overtakelse av 3 vakter/ }))
+    await expect(utfall).resolves.toBe('lagret')
+    expect(t.lagret.map((p) => p.valg)).toEqual([{ andre: 'behold', overtakelse: 'bekreft' }])
+  })
+
+  it('en plan som er foreldet når den lagres, vises på nytt med beskjed, og valgene tas på nytt', async () => {
+    vis(abc())
+    t.svar = [{ utfall: 'foreldet', plan: null as unknown as Periodeplan }]
+    const utfall = start(vakt1)
+    await userEvent.click(dialog('Bekreft overtakelse').getByRole('button', { name: /^Bekreft overtakelse av 3 vakter/ }))
+    const d2 = dialog('Bekreft overtakelse')
+    expect(d2.getByText('Kalenderen er endret mens du så på dette. Se over konsekvensene på nytt.')).toBeTruthy()
+    await userEvent.click(d2.getByRole('button', { name: /^Bekreft overtakelse av 3 vakter/ }))
+    await expect(utfall).resolves.toBe('lagret')
+    expect(t.lagret).toHaveLength(2)
+  })
+
+  it('en avvist lagring gir feilmeldingen og «feilet»', async () => {
+    vis(makeState())
+    t.svar = [{ utfall: 'avvist', melding: 'Du har ikke tilgang.' }]
+    await expect(start(ferie())).resolves.toBe('feilet')
+    expect(t.meldinger).toEqual([{ tekst: 'Du har ikke tilgang.', tone: 'error' }])
+  })
+
+  it('en sperre viser «Kan ikke lagres» med grunnen; datoer som hentes, ventes det stille på', async () => {
+    vis(makeState())
+    t.sperre = { grunn: 'Testsperre.', hva: 'Gjør noe annet.' }
+    const utfall = start(ferie())
+    const d1 = dialog('Kan ikke lagres')
+    expect(d1.getByText('Testsperre.')).toBeTruthy()
+    await userEvent.click(d1.getAllByRole('button', { name: /^(Lukk|Avbryt)$/ }).at(-1)!)
+    await expect(utfall).resolves.toBe('avbrutt')
+
+    // Kalenderen hentes: ingen dialog, og planen lagres når den er hentet.
+    t.sperre = PERIODESPERRE.hentes
+    const neste = start(ferie())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    t.sperre = null
+    await expect(neste).resolves.toBe('lagret')
+    expect(t.lagret).toHaveLength(1)
+  })
+})
+
+describe('nesteSteg', () => {
+  it('sperret før valgene, forbigående sperrer som «venter», ellers det første valget som mangler', () => {
+    t.state = abc()
+    const p = planleggPeriode({ state: t.state, role: 'planner', meg: null, today: I_DAG, serier: [], revisjon: () => 1 }, vakt1, {})
+    expect(nesteSteg(p)).toBe('overtakelse')
+    expect(nesteSteg({ ...p, valg: { overtakelse: 'bekreft' } })).toBeNull()
+    expect(nesteSteg({ ...p, sperret: [PERIODESPERRE.hentes, PERIODESPERRE.serien] })).toBe('venter')
+    expect(nesteSteg({ ...p, sperret: [PERIODESPERRE.hentes, PERIODESPERRE.tom] })).toBe('sperret')
+  })
+})

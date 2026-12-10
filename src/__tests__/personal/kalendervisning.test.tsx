@@ -704,10 +704,14 @@ describe('sammenhengende statuser (#843, personal-aktiviteter.md §14.3)', () =>
     expect(piller[0]!.hasAttribute('data-utenfor')).toBe(true)
     const celler = [...siri.querySelectorAll('td')]
     expect(celler.map((td) => [td.classList.contains('pille-venstre'), td.classList.contains('pille-hoyre')])).toEqual(celler.map((_, i) => [i > 0, i < celler.length - 1]))
-    // Ønsket slutter i uka: én pille, og slutten står ikke (den synes); enkeltdagene (uten serie) er ingen pille.
+    // Ønsket slutter i uka: én pille, og slutten står ikke (den synes).
     const ola = celle('f2', UKA).closest('tr')!.querySelectorAll('.statuspille')
     expect([ola.length, ola[0]!.hasAttribute('data-utenfor')]).toEqual([1, false])
-    expect(celle('f1', I_DAG).closest('tr')!.querySelector('.statuspille')).toBeNull()
+    // To enkeltdager på rad uten serie er også ett forløp, og dermed én pille (#864: perioden er forløpet).
+    const kari = celle('f1', I_DAG).closest('tr')!.querySelectorAll('.statuspille')
+    expect([kari.length, kari[0]!.textContent]).toEqual([1, expect.stringMatching(/^Ferie/)])
+    // Én dag er ingen pille.
+    expect(celle('f4', I_DAG).closest('tr')!.querySelector('.statuspille')).toBeNull()
   })
 
   it('A-PER-03 (#849): en pille som fortsetter forbi kanten over tomme fridager, går ut til kanten', () => {
