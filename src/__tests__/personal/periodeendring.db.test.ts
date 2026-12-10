@@ -235,6 +235,32 @@ describe('en periode som serie', () => {
     expect((await celler(man, fre)).filter((o) => o.medarbeider === A()).map((o) => o.status)).toEqual(uke(man).map(() => S_ID.vacation))
   })
 
+  it('beholder merknaden og klokkeslettet per dag med et valg, og avviser ulike merknader uten valg på serveren (tillegg 2)', async () => {
+    const C_ = C()
+    const [man, tir, ons, , fre] = uke(mandag(84))
+    const kalenderen = (endringer: object[]) => p.kall('adminB', 'select public.personal_endre_kalender($1, $2)', [p.S, JSON.stringify(endringer)])
+    await kalenderen([
+      { medarbeider: C_, dato: tir, revisjon: null, status: S_ID.vacation, merknad: 'Hytta' },
+      { medarbeider: C_, dato: ons, revisjon: null, status: S_ID.vacation, tid: { start: 600, end: 720 } },
+    ])
+    const v = await se('adminB', man, fre, 'planner')
+    const op: Periodeoperasjon = { art: 'sett', medarbeider: C_, status: S_ID.vacation, fra: man, til: fre, merknad: 'Sommer', tid: { start: 480, end: 900 } }
+    const uten = v.plan(op)
+    expect(uten.trengerValg).toEqual(['tid', 'merknad'])
+    expect(uten.merknadskonflikter).toEqual([{ dato: tir, eksisterende: 'Hytta', ny: 'Sommer' }])
+    const plan = v.plan(op, { tid: 'eksisterende', merknad: 'eksisterende' })
+    expect(kanLagres(plan)).toBe(true)
+    // Serveren slår aldri sammen og velger aldri selv: uten valgene avvises lagringen.
+    expect(await kode('adminB', v.kall(plan), null)).toBe('22023')
+    expect(await kode('adminB', v.kall(plan), { tid: 'eksisterende' })).toBe('22023')
+    await lagre('adminB', plan)
+    const rader = new Map((await celler(man, fre)).filter((o) => o.medarbeider === C_).map((o) => [o.dato, o]))
+    expect(rader.get(tir)).toMatchObject({ merknad: 'Hytta', tid: { start: 480, end: 900 } })
+    expect(rader.get(ons)).toMatchObject({ merknad: 'Sommer', tid: { start: 600, end: 720 } })
+    expect(rader.get(man)).toMatchObject({ merknad: 'Sommer', tid: { start: 480, end: 900 } })
+    expect(new Set([...rader.values()].map((o) => (o as Oppforing & { serie?: string }).serie)).size).toBe(1)
+  })
+
   it('en serie hos en annen medarbeider kan ikke endres gjennom perioden', async () => {
     const [s] = await serier(A())
     expect(s).toBeDefined()

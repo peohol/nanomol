@@ -243,6 +243,17 @@ describe('den felles inngangen apnePeriodeendring', () => {
     expect(t.lagret.map((p) => p.valg)).toEqual([{ tid: 'eksisterende' }])
   })
 
+  it('ulike merknader samme dag: begge vises, og valget lagres med planen etter klokkeslettet', async () => {
+    vis(added(makeState(), d('f1', TIR, S.duty1, { note: 'Telefon', time: { start: 480, end: 720 } })))
+    const utfall = start({ art: 'sett', medarbeider: 'f1', status: S.duty1, fra: MAN, til: ONS, merknad: 'Kurs', tid: { start: 600, end: 840 } })
+    await userEvent.click(dialog('Ulike klokkeslett samme dag').getByRole('button', { name: /^Bruk det nye klokkeslettet/ }))
+    const d2 = dialog('Ulike merknader samme dag')
+    expect(document.querySelector('[data-periodekonsekvens="merknad"] .periodekonsekvens__opplysning .periodekonsekvens__meta')!.textContent).toBe('«Telefon» står, «Kurs» er nytt')
+    await userEvent.click(d2.getByRole('button', { name: /^Behold eksisterende merknad/ }))
+    await expect(utfall).resolves.toBe('lagret')
+    expect(t.lagret.map((p) => p.valg)).toEqual([{ tid: 'ny', merknad: 'eksisterende' }])
+  })
+
   it('en plan som ikke endrer noe, gir «avbrutt» uten melding', async () => {
     vis(makeState())
     t.svar = [{ utfall: 'uendret' }]
