@@ -24,7 +24,7 @@
  * `[role="status"][data-periodedatoer]` med Fra/Til underveis.
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgenerelleperiodergester.ts
  */
-import { addDays } from '@delt/personal/dates'
+import { addDays, startOfWeek } from '@delt/personal/dates'
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
 import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, qapunkter, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
@@ -41,11 +41,17 @@ sikrePeriodeoppsett(s, sandkasse)
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
 const { sql, id, celle, boble, lukkBoble } = k
-const { I_DAG, MAN, dag, NAVN, rydd, perioder, dagene, registrer, tilVisning, nyPeriode, velg, rad } = periodehjelp(s, sandkasse, k, adminId)
+const { I_DAG, MAN, NAVN, rydd, perioder, dagene, registrer, egenOpplysning, tilVisning, nyPeriode, velg, rad } = periodehjelp(s, sandkasse, k, adminId)
 
+/**
+ * Årsvisningen viser ett kalenderår: forløpet (ti uker) begynner neste mandag, eller i uke 2 neste år
+ * når de ti ukene ville gått over nyttår, så alle dagene står i det samme året uansett dato i dag.
+ */
+const START = MAN.slice(0, 4) === addDays(MAN, 70).slice(0, 4) ? MAN : startOfWeek(`${Number(MAN.slice(0, 4)) + 1}-01-08`)
+const dag = (n: number) => addDays(START, n)
 rydd()
 sql(`insert into personal.vaktplaner (fagmiljo_id, publisert_til) values ('${sandkasse}', '${dag(90)}') on conflict (fagmiljo_id) do update set publisert_til = excluded.publisert_til`)
-logg(`Sandkasse ${sandkasse}, i dag ${I_DAG}, forløpet fra ${MAN}`)
+logg(`Sandkasse ${sandkasse}, i dag ${I_DAG}, forløpet fra ${START}`)
 
 /** Midten av cellen for medarbeideren og dagen i årsvisningen. */
 async function midten(side: Side, navn: string, dato: string) {
@@ -64,7 +70,16 @@ async function dra(side: Side, fra: { x: number; y: number }, til: { x: number; 
   await vent(150)
 }
 const datoerUnderveis = (side: Side) => side.locator('[role="status"][data-periodedatoer]').innerText()
-const opasitet = (side: Side, sel: string) => side.locator(sel).first().evaluate((el: HTMLElement) => Number(getComputedStyle(el).opacity))
+/** Hvor dekkende flaten i elementet er (0–1): bakgrunnens alfa i det innerste barnet ganger elementets opasitet. */
+const dekning = (side: Side, sel: string) =>
+  side.locator(sel).first().evaluate((el: HTMLElement) => {
+    const flate = (el.firstElementChild as HTMLElement | null) ?? el
+    const farge = getComputedStyle(flate).backgroundColor
+    const alfa = farge.match(/\/\s*([\d.]+)\s*\)$/) ?? farge.match(/^rgba\([^)]*,\s*([\d.]+)\)$/)
+    return (alfa ? Number(alfa[1]) : 1) * Number(getComputedStyle(el).opacity)
+  })
+/** Håndtaket står i laget over rammen, ikke i raden. */
+const handtaket = (side: Side, hvilket: 'start' | 'slutt') => side.locator(`[data-periodehandtak="${hvilket}"]`).first()
 
 const qa = qapunkter()
 const gpunkt = qa.punkt
@@ -94,9 +109,9 @@ try {
     await tilVisning(admin, 'å', dag(0))
     krev((await rad(admin, NAVN.alma).locator('[data-periodegester]').count()) + (await admin.locator(`tr[data-periodegester]:has(button[data-mal-person="${id(NAVN.alma)}"])`).count()) > 0, 'ingen gester i raden')
     // Grip onsdagen (midt i), og dra én uke frem.
-    await dra(admin, await midten(admin, NAVN.alma, dag(2)), await midten(admin, NAVN.alma, dag(7)))
+    await dra(admin, await midten(admin, NAVN.alma, dag(2)), await midten(admin, NAVN.alma, dag(9)))
     await innen(3_000, 'den løftede pillen', () => admin.locator('[data-periodeloft]').first().isVisible())
-    const o = await opasitet(admin, '[data-periodeloft]')
+    const o = await dekning(admin, '[data-periodeloft]')
     krev(o > 0.2 && o < 0.95, `den løftede pillen er ikke gjennomsiktig (${o})`)
     krev(await admin.locator('[data-periodeopprinnelse]').first().isVisible(), 'opprinnelsen synes ikke')
     const underveis = await datoerUnderveis(admin)
@@ -108,7 +123,7 @@ try {
     krev(perioder(NAVN.alma) === `${dag(0)}..${dag(4)}|ferie`, `Esc endret perioden: ${perioder(NAVN.alma)}`)
     krev((await admin.locator('[data-periodeloft]').count()) === 0, 'løftet står etter Esc')
     // Slipp: slippdatoen er den nye starten, varigheten den samme.
-    await dra(admin, await midten(admin, NAVN.alma, dag(2)), await midten(admin, NAVN.alma, dag(7)))
+    await dra(admin, await midten(admin, NAVN.alma, dag(2)), await midten(admin, NAVN.alma, dag(9)))
     await admin.mouse.up()
     await innen(10_000, 'perioden flyttet', async () => dagene(NAVN.alma, dag(7), dag(11)) === 'ferie,ferie,ferie,ferie,ferie' && dagene(NAVN.alma, dag(0), dag(4)) === ',,,,')
     return underveis
@@ -119,7 +134,7 @@ try {
     await tilVisning(admin, 'å', dag(14))
     // Høyre håndtak på Sannas Vakt 1 mandag ut til fredag: tirsdag og torsdag er Emils.
     await celle(admin, NAVN.sanna, dag(14)).first().hover()
-    const handtak = rad(admin, NAVN.sanna).locator('[data-periodehandtak="slutt"]').first()
+    const handtak = handtaket(admin, 'slutt')
     await innen(3_000, 'høyre håndtak', () => handtak.isVisible())
     const b = (await handtak.boundingBox())!
     await dra(admin, { x: b.x + b.width / 2, y: b.y + b.height / 2 }, await midten(admin, NAVN.sanna, dag(18)))
@@ -137,7 +152,7 @@ try {
     await tilVisning(admin, 'å', dag(7))
     const handtak = async (navn: string, dato: string, hvilket: 'start' | 'slutt') => {
       await celle(admin, navn, dato).first().hover()
-      const h = rad(admin, navn).locator(`[data-periodehandtak="${hvilket}"]`).first()
+      const h = handtaket(admin, hvilket)
       await innen(3_000, `håndtaket ${hvilket}`, () => h.isVisible())
       const b = (await h.boundingBox())!
       return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
@@ -196,7 +211,8 @@ try {
     await nyPeriode(admin, NAVN.tobias, fra, addDays(fra, 3), 'Forskning', 'Prosjektarbeid')
     await innen(10_000, 'perioden', async () => perioder(NAVN.tobias) !== '')
     await lukkBoble(admin)
-    sql(`update personal.oppforinger set merknad = 'Undervisning', fra_min = 480, til_min = 720 where medarbeider_id = '${id(NAVN.tobias)}' and dato = '${addDays(fra, 2)}'`)
+    egenOpplysning(NAVN.tobias, addDays(fra, 2), 'Undervisning', [480, 720])
+    await admin.reload() // dagens opplysning ble skrevet rett i databasen
     await tilVisning(admin, 'å', fra)
     // Grip den første dagen og flytt to dager frem: den nye plassen overlapper den gamle.
     await dra(admin, await midten(admin, NAVN.tobias, fra), await midten(admin, NAVN.tobias, addDays(fra, 2)))
@@ -208,18 +224,22 @@ try {
     return perioder(NAVN.tobias)
   })
 
-  await gpunkt('GP5d autorulling ved høyre kant', async () => {
+  await gpunkt('GP5d autorulling ved kanten', async () => {
     await tilVisning(admin, 'å', dag(0))
     const ramme = admin.locator('[data-rull]').first()
-    const for_ = await ramme.evaluate((el: HTMLElement) => el.scrollLeft)
+    const maal = () => ramme.evaluate((el: HTMLElement) => ({ x: el.scrollLeft, maks: el.scrollWidth - el.clientWidth, navn: Number(el.dataset.rull) || 0 }))
+    const for_ = await maal()
+    // Mot den kanten det er noe å rulle til (året begynner og slutter ved kantene).
+    const hoyre = for_.x < for_.maks / 2
     const b = (await ramme.boundingBox())!
-    await dra(admin, await midten(admin, NAVN.maja, dag(1)), { x: b.x + b.width - 4, y: (await midten(admin, NAVN.maja, dag(1))).y })
+    const start = await midten(admin, NAVN.maja, dag(1))
+    await dra(admin, start, { x: hoyre ? b.x + b.width - 4 : b.x + for_.navn + 4, y: start.y })
     await vent(1_200)
-    const etter = await ramme.evaluate((el: HTMLElement) => el.scrollLeft)
+    const etter = (await maal()).x
     await admin.keyboard.press('Escape')
     await admin.mouse.up()
-    krev(etter > for_, `rullet ikke: ${for_} → ${etter}`)
-    return `${for_} → ${etter}`
+    krev(hoyre ? etter > for_.x : etter < for_.x, `rullet ikke ${hoyre ? 'mot høyre' : 'mot venstre'}: ${for_.x} → ${etter}`)
+    return `${hoyre ? 'høyre' : 'venstre'}: ${for_.x} → ${etter}`
   })
 
   krev(konsoll.length === 0, `feil i siden: ${konsoll.join(' | ')}`)

@@ -44,7 +44,7 @@ sikrePeriodeoppsett(s, sandkasse)
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
 const { sql, id, statusI, celle, boble, tilKalenderen, angreNavn, angreEtter, lukkBoble } = k
-const { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, tilVisning, apneBoble, tilPeriode, periodegruppe, nyPeriode, dialog, velg, pillene } = periodehjelp(s, sandkasse, k, adminId)
+const { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, egenOpplysning, tilVisning, apneBoble, tilPeriode, periodegruppe, nyPeriode, dialog, velg, pillene } = periodehjelp(s, sandkasse, k, adminId)
 
 rydd()
 // Vaktene i forløpet er publisert, så de er operative og overtakelsen gjelder dem.
@@ -204,7 +204,7 @@ try {
     await nyPeriode(admin, NAVN.henrik, fra, addDays(fra, 3), 'Forskning', 'Prosjektarbeid')
     await innen(10_000, 'perioden', async () => perioder(NAVN.henrik) !== '')
     await lukkBoble(admin)
-    sql(`update personal.oppforinger set merknad = 'Undervisning', fra_min = 480, til_min = 720 where medarbeider_id = '${id(NAVN.henrik)}' and dato = '${addDays(fra, 2)}'`)
+    egenOpplysning(NAVN.henrik, addDays(fra, 2), 'Undervisning', [480, 720])
     await tilKalenderen(admin, `#/kalender/dag/${fra}`)
     await admin.keyboard.press('u')
     await vent(400)

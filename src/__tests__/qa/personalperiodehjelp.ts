@@ -65,6 +65,15 @@ export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof 
   const tilPeriode = (side: Side) =>
     boble(side).locator('.trinnbryter', { has: side.getByRole('slider', { name: 'Varighet', exact: true }) }).locator('.trinnbryter__valg', { hasText: 'Periode' }).click()
   const periodegruppe = (side: Side) => boble(side).getByRole('group', { name: 'Periode' })
+  /**
+   * Dagens egen merknad og klokkeslett i en periode, som en redigering av den ene dagen: raden endres
+   * og perioden normaliseres, så serien får en egen del for dagen (#860 A).
+   */
+  const egenOpplysning = (navn: string, dato: string, merknad: string, tid: [number, number] | null = null) =>
+    sql(
+      `update personal.oppforinger set merknad = '${merknad}', fra_min = ${tid ? tid[0] : 'null'}, til_min = ${tid ? tid[1] : 'null'} where medarbeider_id = '${id(navn)}' and dato = '${dato}';
+       select personal.normaliser_perioder('${sandkasse}', '${id(navn)}', null, null)`,
+    )
   /** «Merknad for hele perioden», åpnet med knappen «Merknad» i periodemenyen. */
   async function periodemerknad(side: Side, merknad: string) {
     const felt = periodegruppe(side).getByLabel('Merknad for hele perioden')
@@ -93,5 +102,5 @@ export function periodehjelp(s: Status, sandkasse: string, k: ReturnType<typeof 
   const rad = (side: Side, navn: string) => side.locator(`tr:has(button[data-mal-person="${id(navn)}"])`)
   const pillene = (side: Side, navn: string) => rad(side, navn).locator('.statuspille')
 
-  return { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, tilVisning, apneBoble, tilPeriode, periodegruppe, periodemerknad, nyPeriode, dialog, velg, rad, pillene }
+  return { I_DAG, MAN, dag, NAVN, rydd, perioder, antallSerier, dagene, registrer, egenOpplysning, tilVisning, apneBoble, tilPeriode, periodegruppe, periodemerknad, nyPeriode, dialog, velg, rad, pillene }
 }
