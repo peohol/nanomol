@@ -17,7 +17,7 @@
  */
 import { STATUS_IDS as S_ID } from '@delt/personal/catalog'
 import { addDays, holidaysForYear, weekdayIndex } from '@delt/personal/dates'
-import { PERIODEREGEL } from '@delt/personal/fravaersperioder'
+import { PERIODEREGEL } from '@delt/personal/perioder'
 import type { Seriedel } from '@delt/personal/statusserier'
 import type { Transaction } from '@electric-sql/pglite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -28,8 +28,6 @@ let iDag: string
 const ider = new Map<string, string>()
 const id = (navn: string) => ider.get(navn)!
 
-const BLOKK_843 = /do \$fravaersperioder\$[\s\S]*?\$fravaersperioder\$;/.exec(migrasjon('personal_fravaersperioder'))![0].replace(/\s*perform personal\.gjor_om_til_perioder\([^)]*\);/g, '')
-const BLOKK_849 = /do \$periodestatuser\$[\s\S]*?\$periodestatuser\$;/.exec(migrasjon('personal_periodestatuser'))![0].replace(/\s*perform personal\.gjor_om_til_perioder\([^)]*\);/g, '')
 
 interface Sammendrag {
   endret: number
@@ -85,9 +83,16 @@ beforeAll(async () => {
   for (const f of ['personal', 'personal-gjentakelser'])
     await p.kall('systemarkitekt', `select public.sett_funksjonsbryter($1, $2, 'på', 'I testen')`, [f, p.S])
   await p.kall('arkitektB', 'select public.personal_sett_vaktplanansvarlig($1, $2, true)', [p.S, p.id('adminB')])
-  // Periodene og fridagsregelen i Sandkasse, som migrasjonene gir de andre fagmiljøene.
-  await p.somServer((tx) => tx.exec(BLOKK_843))
-  await p.somServer((tx) => tx.exec(BLOKK_849))
+  // Periodene går over fridagene i Sandkasse, som i piloten.
+  await p.somServer(async (tx) => {
+    await tx.query(
+      `insert into personal.oppsett (fagmiljo_id, versjon, gjelder_fra, tidssone, arbeidsaar_start, skjul_helg, regler)
+       select fagmiljo_id, versjon + 1, greatest(personal.i_dag(fagmiljo_id), gjelder_fra), tidssone, arbeidsaar_start, skjul_helg,
+         regler || '{"periodsBridgeDaysOff": true}'
+       from personal.oppsett where fagmiljo_id = $1 order by versjon desc limit 1`,
+      [p.S],
+    )
+  })
   const g = await grunnlag(p, 'arkitektB')
   iDag = g.i_dag
   for (const m of g.medarbeidere) ider.set(m.navn, m.id)
@@ -116,6 +121,7 @@ describe('vernet mot tap', () => {
   let fri: string
   let arbeidsdag: string
   let opplaering: string
+  let hull: string
 
   beforeAll(async () => {
     const tobias = id('Tobias Lunde')
@@ -128,6 +134,12 @@ describe('vernet mot tap', () => {
     arbeidsdag = addDays(man, 14)
     // Opplæring i to uker: én periode, tom i helgen.
     opplaering = (await lagre(id('Henrik Dahl'), [{ fra: man, til: addDays(man, 11), anker: man, status: S_ID.training, regel: PERIODEREGEL }], [5, 6].map((n) => addDays(man, n)))).serie.id
+    hull = addDays(man, 1)
+    await p.somServer(async (tx) => {
+      await tx.query(`select set_config('personal.serieoperasjon', 'ja', true)`)
+      await tx.query('delete from personal.oppforinger where medarbeider_id = $1 and dato = $2', [id('Henrik Dahl'), hull])
+      await tx.query('delete from personal.statusserieunntak where serie_id = $1 and dato = $2', [opplaering, hull])
+    })
     await sett(tobias, inne, S_ID.homeOffice)
     await sett(tobias, addDays(inne, 1), S_ID.vacation, { merknad: 'Fly' })
     await sett(tobias, kant, S_ID.homeOffice)
@@ -161,7 +173,7 @@ describe('vernet mot tap', () => {
     expect(await medNormalisering(`begin update personal.oppforinger o set merknad = 'Annet' where o.medarbeider_id = '${id('Tobias Lunde')}' and o.dato = '${inne}'; return 1; end;`)).toMatchObject({ endret: 1 })
   })
 
-  it('stopper ved en ny registrering på en arbeidsdag eller utenfor serien, men ikke på en brodag i den', async () => {
+  it('stopper ved en ny registrering utenfor en serieperiode, på et unntak eller med annen status, men ikke i et tomt hull i perioden', async () => {
     const ny = (person: string, dato: string, status: string, iSerie: string | null) => `begin
       perform set_config('personal.serieoperasjon', 'ja', true);
       insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, regelversjon, serie)
@@ -169,11 +181,14 @@ describe('vernet mot tap', () => {
       where medarbeider = '${id(person)}' on conflict do nothing;
       if found then return 1; end if;
       return 0; end;`
-    expect(await medNormalisering(ny('Tobias Lunde', arbeidsdag, S_ID.vacation, serie))).toMatchObject({ nye_utenfor_brodager: 1 })
-    // Lørdagen i Opplæringsperioden er tom (Opplæring skrives ikke på fridagene, #849).
-    expect(await medNormalisering(ny('Henrik Dahl', fri, S_ID.training, null))).toMatchObject({ nye_utenfor_brodager: 1 })
-    expect(await medNormalisering(ny('Henrik Dahl', addDays(fri, 14), S_ID.training, opplaering))).toMatchObject({ nye_utenfor_brodager: 1 })
-    expect(await medNormalisering(ny('Henrik Dahl', fri, S_ID.training, opplaering))).toBeNull()
+    expect(await medNormalisering(ny('Tobias Lunde', arbeidsdag, S_ID.vacation, serie))).toMatchObject({ nye_utenfor_perioder: 1 })
+    // Lørdagen i Opplæringsperioden er et unntak (Opplæring skrives ikke på fridagene) og fylles aldri.
+    expect(await medNormalisering(ny('Henrik Dahl', fri, S_ID.training, opplaering))).toMatchObject({ nye_utenfor_perioder: 1 })
+    expect(await medNormalisering(ny('Henrik Dahl', addDays(fri, 14), S_ID.training, opplaering))).toMatchObject({ nye_utenfor_perioder: 1 })
+    // Tirsdagen manglet i serien uten unntak (et hull i materialiseringen): å fylle den er lov, men bare med periodens status og i serien.
+    expect(await medNormalisering(ny('Henrik Dahl', hull, S_ID.training, null))).toMatchObject({ nye_utenfor_perioder: 1 })
+    expect(await medNormalisering(ny('Henrik Dahl', hull, S_ID.research, opplaering))).toMatchObject({ nye_utenfor_perioder: 1 })
+    expect(await medNormalisering(ny('Henrik Dahl', hull, S_ID.training, opplaering))).toBeNull()
   })
 
   it('stopper når et unntak inne i perioden forsvinner eller et nytt dukker opp', async () => {
@@ -207,5 +222,113 @@ describe('vernet mot tap', () => {
 
   it('stopper når en ny kjøring endrer noe', async () => {
     expect(await medNormalisering(`begin return 1; end;`)).toMatchObject({ omkjoring: expect.any(Number) })
+  })
+})
+
+describe('konsolideringen av et syntetisk utgangspunkt (A-GPER-07)', () => {
+  /** Registreringer rett i databasen (uten normaliseringen, som data fra før #860). */
+  const direkte = (navn: string, datoer: readonly string[], status: string, ekstra: { merknad?: string; laast?: boolean; tid?: [number, number] } = {}) =>
+    p.somServer(async (tx) => {
+      for (const d of datoer)
+        await tx.query(
+          `insert into personal.oppforinger (fagmiljo_id, medarbeider_id, dato, status_id, merknad, laast, fra_min, til_min, regelversjon)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, (personal.oppsett_for($1, $3::date)).versjon)`,
+          [p.S, id(navn), d, status, ekstra.merknad ?? null, ekstra.laast ?? false, ekstra.tid?.[0] ?? null, ekstra.tid?.[1] ?? null],
+        )
+    })
+  /** Medarbeideren har vært med lenge, så datoer før i dag angår dem. */
+  const medLenge = (navn: string) =>
+    p.somServer(async (tx) => {
+      await tx.query('set local session_replication_role = replica')
+      await tx.query('update personal.medarbeiderperioder set fra = fra - 200 where medarbeider_id = $1', [id(navn)])
+    })
+  const hverdager = (man: string, uker = 1) => Array.from({ length: uker * 7 }, (_, i) => addDays(man, i)).filter((d) => weekdayIndex(d) < 5)
+  /** Seriene med deler for medarbeideren som `fra..til|status|merknad`. */
+  const perioder = async (navn: string) =>
+    (
+      await p.db.query<{ p: string }>(
+        `select string_agg(d.fra || '..' || coalesce(d.til::text, '') || '|' || d.status_id || '|' || coalesce(d.merknad, ''), ',' order by d.fra) as p
+         from personal.statusserier x join personal.statusseriedeler d on d.serie_id = x.id where x.medarbeider_id = $1 group by x.id order by min(d.fra)`,
+        [id(navn)],
+      )
+    ).rows.map((r) => r.p)
+  /** Hver registrering i Sandkasse som `medarbeider|dato|status|tid|merknad|lås|fritak` (uten serie og revisjon). */
+  const innholdet = async () =>
+    new Set(
+      (
+        await p.db.query<{ r: string }>(
+          `select concat_ws('|', medarbeider_id, dato, status_id, fra_min, til_min, merknad, laast, fritak, aktivitet_rot) as r from personal.oppforinger where fagmiljo_id = $1`,
+          [p.S],
+        )
+      ).rows.map((x) => x.r),
+    )
+
+  /** Arbeidsdagene 28.12.–5.1. det neste årsskiftet som er minst en måned frem. */
+  const arsskiftet = () => {
+    const aar = Number(addDays(iDag, 30).slice(0, 4))
+    const ut: string[] = []
+    for (let d = `${aar}-12-28`; d <= `${aar + 1}-01-05`; d = addDays(d, 1))
+      if (weekdayIndex(d) < 5 && !holidaysForYear(Number(d.slice(0, 4))).has(d)) ut.push(d)
+    return ut
+  }
+  let man: string
+  let fortid: string
+  let for_: Set<string>
+  let sammendrag: Sammendrag
+
+  beforeAll(async () => {
+    man = mandag(140)
+    fortid = mandag(-70)
+    for (const n of ['Maja Holte', 'Sanna Myhre']) await medLenge(n)
+    // 1. Ferie man.–fre. og neste mandag, enkeltdager før i dag (helgen tom).
+    await direkte('Maja Holte', [...hverdager(fortid), addDays(fortid, 7)], S_ID.vacation)
+    // 2. Forskning tre dager med to ulike merknader og et klokkeslett én dag.
+    await direkte('Sanna Myhre', [fortid, addDays(fortid, 1)], S_ID.research, { merknad: 'Prosjektarbeid' })
+    await direkte('Sanna Myhre', [addDays(fortid, 2)], S_ID.research, { merknad: 'Undervisning', tid: [480, 720] })
+    // 3. Borte over årsskiftet, som enkeltdager på arbeidsdagene (1.1. og helgen er fridager).
+    await direkte('Noor Aasen', arsskiftet(), S_ID.away)
+    // 4. Vakt 1 tre dager på rad: forløp, ingen serie.
+    await direkte('Ida Strand', hverdager(man).slice(0, 3), S_ID.duty1)
+    // 5. Ferie med en låst dag midt i: to perioder, den låste står for seg.
+    await direkte('Jonas Vik', [man, addDays(man, 1)], S_ID.vacation)
+    await direkte('Jonas Vik', [addDays(man, 2)], S_ID.vacation, { laast: true })
+    await direkte('Jonas Vik', [addDays(man, 3), addDays(man, 4)], S_ID.vacation)
+    // 6. Hjemmekontor med en arbeidsdag uten status imellom: brytes.
+    await direkte('Emil Østby', [man, addDays(man, 1), addDays(man, 3)], S_ID.homeOffice)
+    for_ = await innholdet()
+    sammendrag = await p.somServer((tx) => konsolider(tx))
+  })
+
+  it('slår sammen kjedene, også over helgen og årsskiftet, med de daterte opplysningene i delene', async () => {
+    expect(await perioder('Maja Holte')).toEqual([`${fortid}..${addDays(fortid, 7)}|${S_ID.vacation}|`])
+    expect(await perioder('Sanna Myhre')).toEqual([
+      `${fortid}..${addDays(fortid, 1)}|${S_ID.research}|Prosjektarbeid,${addDays(fortid, 2)}..${addDays(fortid, 2)}|${S_ID.research}|Undervisning`,
+    ])
+    expect(await perioder('Noor Aasen')).toEqual([`${arsskiftet()[0]}..${arsskiftet().at(-1)}|${S_ID.away}|`])
+  })
+
+  it('lar vakter, en låst dag og en arbeidsdag uten status stå som før', async () => {
+    expect(await perioder('Ida Strand')).toEqual([])
+    expect(await perioder('Jonas Vik')).toEqual([`${man}..${addDays(man, 1)}|${S_ID.vacation}|`, `${addDays(man, 3)}..${addDays(man, 4)}|${S_ID.vacation}|`])
+    expect(await perioder('Emil Østby')).toEqual([`${man}..${addDays(man, 1)}|${S_ID.homeOffice}|`])
+  })
+
+  it('er tapsfri: alt innhold står, og det som er nytt, er bare helgene i periodene', async () => {
+    const etter = await innholdet()
+    expect([...for_].filter((r) => !etter.has(r))).toEqual([])
+    const nye = [...etter].filter((r) => !for_.has(r)).map((r) => r.split('|').slice(1, 3).join('|'))
+    expect(nye.every((r) => weekdayIndex(r.split('|')[0]!) >= 5)).toBe(true)
+    expect(nye.length).toBe(sammendrag.brodager)
+    expect(sammendrag.endret).toBeGreaterThan(0)
+    expect(sammendrag.koblet).toBeGreaterThan(0)
+  })
+
+  it('endrer ingenting ved en ny kjøring, heller ikke gjennom migrasjonens blokk', async () => {
+    const igjen = await p.somServer((tx) => konsolider(tx))
+    expect(igjen).toMatchObject({ endret: 0, koblet: 0, brodager: 0, unntak_trimmet: 0 })
+    const blokk = /do \$konsolider_perioder\$[\s\S]*?\$konsolider_perioder\$;/.exec(migrasjon('personal_konsolider_perioder'))![0]
+    const for2 = await innholdet()
+    await p.somServer((tx) => tx.exec(blokk))
+    expect(await innholdet()).toEqual(for2)
   })
 })

@@ -14,9 +14,9 @@
 --      registrering (status, klokkeslett, merknad, lås, fritak, aktivitet,
 --      oppsettversjon) er uendret; bare koblingen til serien og revisjonen
 --      kan endres;
---    - nye registreringer finnes bare på brodager: en dag uten arbeid i et
---      fagmiljø der periodene går over fridagene, med en status som kan
---      gjentas, innenfor en serie (§14.1);
+--    - nye registreringer finnes bare på tomme dager inne i en serieperiode,
+--      med periodens status og uten unntak: brodagene der periodene går over
+--      fridagene (§14.1), og dager en serie manglet;
 --    - unntakene står (medarbeider, dato, art, grunn og registreringen), også
 --      når de flyttes til serien en annen er slått inn i, så nær som et
 --      unntak i ytterkanten av en periode, som normalformen trimmer bort
@@ -124,16 +124,19 @@ begin
       where (o.medarbeider_id, o.dato, o.status_id, o.fra_min, o.til_min, o.merknad, o.laast, o.fritak, o.aktivitet_rot, o.regelversjon)
         is distinct from (f.medarbeider_id, f.dato, f.status_id, f.fra_min, f.til_min, f.merknad, f.laast, f.fritak, f.aktivitet_rot, f.regelversjon)
     ), 0),
-    'nye_utenfor_brodager', nullif((
+    'nye_utenfor_perioder', nullif((
       select count(*) from personal.oppforinger o
       where o.fagmiljo_id = konsolider_perioder.fagmiljo
         and not exists (select 1 from pg_temp.konsolidering_rader f where f.id = o.id)
         and not (
-          o.serie is not null
-          and o.dato >= (select min(d.fra) from personal.statusseriedeler d where d.serie_id = o.serie)
-          and o.dato <= coalesce(personal.seriens_siste(o.serie), 'infinity'::date)
-          and coalesce((personal.regler_for(konsolider_perioder.fagmiljo, o.dato) -> 'periodsBridgeDaysOff') = 'true'::jsonb, false)
-          and personal.dagtype(personal.regler_for(konsolider_perioder.fagmiljo, o.dato), o.dato) <> 'work'
+          -- En tom dag inne i en serieperiode (en brodag eller en dag serien manglet),
+          -- med periodens status og uten unntak.
+          exists (
+            select 1 from personal.statusseriedeler d
+            where d.serie_id = o.serie and d.fra <= o.dato and (d.til is null or d.til >= o.dato)
+              and d.status_id = o.status_id
+          )
+          and not exists (select 1 from personal.statusserieunntak u where u.serie_id = o.serie and u.dato = o.dato)
           and personal.kan_gjentas(personal.regler_for(konsolider_perioder.fagmiljo, o.dato), o.status_id)
         )
     ), 0),

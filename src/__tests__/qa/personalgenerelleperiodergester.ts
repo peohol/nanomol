@@ -23,7 +23,7 @@
  *   QA_SKJERMBILDER=<mappe> npx vite-node src/__tests__/qa/personalgenerelleperiodergester.ts
  */
 import { lokalSql, sikreAdministrator, startLokalDatabase } from './lokalmiljo'
-import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, kjorMigrasjonsblokk, krev, logg, punkt, rapport, SANDKASSE, sikreSandkasse, vent, type Side } from './personalhjelp'
+import { bilde, byttFagmiljo, innen, kalenderhjelp, kjorMigrasjon, krev, logg, punkt, rapport, SANDKASSE, sikrePeriodeoppsett, sikreSandkasse, vent, type Side } from './personalhjelp'
 import { periodehjelp } from './personalperiodehjelp'
 import { apneTestmiljo } from './testmiljo'
 import { arbeidsfagmiljoet } from './fagmiljovalg'
@@ -33,8 +33,8 @@ const adminpassord = await sikreAdministrator(s)
 const adminId = lokalSql(s, `select id from public.profiles where username = 'qa-admin'`)
 const sandkasse = sikreSandkasse(s, adminId)
 kjorMigrasjon(s, 'personal_gjentakelse_utproving')
-kjorMigrasjonsblokk(s, 'personal_fravaersperioder', 'fravaersperioder')
-kjorMigrasjonsblokk(s, 'personal_periodestatuser', 'periodestatuser')
+// Sandkasse fantes ikke da migrasjonene ble kjørt: periodeoppsettet nå.
+sikrePeriodeoppsett(s, sandkasse)
 
 const k = kalenderhjelp(s, sandkasse, () => miljo.url)
 const { sql, id, celle, boble, lukkBoble } = k
