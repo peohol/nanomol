@@ -664,6 +664,7 @@ export function oversikt(t: Kotilstand, na: string, innst: Koinnstillinger, gren
     oppdatert_kl: t.oppdatert_kl,
     malt_kl: t.malt_kl,
     antall,
+    maks_aktive: innst.maks_aktive,
     aktive: stoffer.flatMap((s) =>
       s.reservasjon ? [{ stoff: s.stoff, oppgave: s.reservasjon.oppgave, okt: s.reservasjon.okt, frist_kl: s.reservasjon.frist_kl, fase: s.reservasjon.fase }] : [],
     ),
