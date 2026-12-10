@@ -221,6 +221,14 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
   /** «Vis som» i Sandkasse (K-SKJ-7): en lavere rolle for den innloggede. */
   const visSom = (bruker: string, rolle: string) => `${som(bruker)} select public.personal_vis_som(${S}, '${rolle}', null);`
   const simuleringer = (db: string) => psql(db, `select count(*) from personal.vis_som`)
+  /** Funksjonen `personal-gjentakelser` på i Sandkasse i denne databasen. */
+  const medGjentakelser = (db: string) =>
+    psql(
+      db,
+      `begin; select set_config('ousfar.tilgangsgrunn', 'Gjentakelser på i testmiljøet for samtidighetstesten', true);
+       insert into public.funksjonsbrytere (funksjon, fagmiljo_id, tilstand) values ('personal-gjentakelser', ${S}, 'på')
+       on conflict on constraint funksjonsbrytere_pkey do update set tilstand = 'på'; commit;`,
+    )
 
   describe('i read committed, som data-API-et bruker', () => {
     it('gir konflikt når to lagrer oppsettet fra den samme versjonen', async () => {
@@ -1550,14 +1558,6 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
   })
 
   describe('når en gjentakende status endres samtidig med serien eller cellene (#701, A2)', () => {
-    /** Funksjonen `personal-gjentakelser` på i Sandkasse i denne databasen. */
-    const medGjentakelser = (db: string) =>
-      psql(
-        db,
-        `begin; select set_config('ousfar.tilgangsgrunn', 'Gjentakelser på i testmiljøet for samtidighetstesten', true);
-         insert into public.funksjonsbrytere (funksjon, fagmiljo_id, tilstand) values ('personal-gjentakelser', ${S}, 'på')
-         on conflict on constraint funksjonsbrytere_pkey do update set tilstand = 'på'; commit;`,
-      )
     /** Tre tirsdager fra `dato`, som én del. */
     const deler = (status: string, antall = 3) =>
       JSON.stringify([{ fra: dato, anker: dato, status, regel: { frekvens: 'uke', intervall: 1, ukedager: [2], slutt: { type: 'antall', antall } } }])
@@ -1723,6 +1723,60 @@ describe.skipIf(!SERVER)('samtidige endringer i personalkalenderen (ekte Postgre
       expect(statuser(db)).toBe('ferie:false')
       expect(psql(db, `select count(*) from personal.statusserier`)).toBe('0')
     }, 30_000)
+  })
+
+  describe('når en periodeendring lagres samtidig med en annen endring (#862)', () => {
+    const uka = () => [0, 1, 2, 3].map((n) => addDays(dato, n - 1)) as [string, string, string, string]
+    /** En periodeendring (`personal_endre_perioder`) med cellene og seriene for `navn`, og valgene. */
+    const periode = (bruker: string, navn: string, status: string, ekstra: Record<string, unknown>, valg: Record<string, string> | null = null) =>
+      `${som(bruker)} select public.personal_endre_perioder(${S}, '${JSON.stringify({ medarbeider: ider[navn], status, ...ekstra })}', ${valg ? `'${JSON.stringify(valg)}'` : 'null'});`
+    const vakt = (navn: string, d: string, revisjon: number | null, status: string | null) => ({ medarbeider: ider[navn], dato: d, revisjon, status, tid: null, merknad: null })
+    const revisjon = (db: string, navn: string, d: string) =>
+      Number(psql(db, `select revisjon from personal.oppforinger where medarbeider_id = '${ider[navn]}' and dato = '${d}'`))
+    const statuser = (db: string, fra: string, til: string) =>
+      psql(
+        db,
+        `select string_agg(o.dato || ' ' || m.syntetisk_navn || ' ' || o.status_id, ', ' order by o.dato, m.syntetisk_navn)
+         from personal.oppforinger o join personal.medarbeidere m on m.id = o.medarbeider_id where o.fagmiljo_id = ${S} and o.dato between '${fra}' and '${til}'`,
+      )
+
+    it('gir den samme vakten til bare én når to tar den over samtidig, uten vranglås', async () => {
+      const db = nyDatabase()
+      const [man, tir] = uka()
+      psql(db, `begin; ${endre(KONTO.planlegger1, [{ navn: 'Maja Holte', dato: tir, status: 'vakt1' }])} commit;`)
+      const r = revisjon(db, 'Maja Holte', tir)
+      const ta = (bruker: string, navn: string) =>
+        periode(
+          bruker,
+          navn,
+          'vakt1',
+          { celler: [vakt('Maja Holte', tir, r, null), vakt(navn, man, null, 'vakt1'), vakt(navn, tir, null, 'vakt1')], overtakelser: [{ medarbeider: ider['Maja Holte'], dato: tir }] },
+          { overtakelse: 'bekreft' },
+        )
+      const svar = await samtidig(db, 'read committed', ta(KONTO.planlegger1, 'Alma Berg'), ta(KONTO.planlegger2, 'Tobias Lunde'))
+      // Den andre venter på datoene og avvises: Majas vakt har en ny revisjon (tom).
+      expect(svar.steg).toBe('PT409')
+      expect(statuser(db, man, tir)).toBe(`${man} Alma Berg vakt1, ${tir} Alma Berg vakt1`)
+    }, 30_000)
+
+    it('venter på en vanlig endring samme uke og omvendt, uten vranglås, når perioden er en serie', async () => {
+      for (const forst of ['periode', 'vanlig'] as const) {
+        const db = nyDatabase()
+        medGjentakelser(db)
+        const [man, , ons, tor] = uka()
+        const ferie = periode(KONTO.planlegger1, 'Alma Berg', 'ferie', {
+          serier: [{ art: 'ny', deler: [{ fra: man, anker: man, til: tor, status: 'ferie', regel: { frekvens: 'dag', intervall: 1, slutt: { type: 'aldri' } } }], utelat: [] }],
+        })
+        const vanlig = endre(KONTO.planlegger2, [
+          { navn: 'Tobias Lunde', dato: tor, status: 'hjemmekontor' },
+          { navn: 'Tobias Lunde', dato: ons, status: 'hjemmekontor' },
+        ])
+        const svar = forst === 'periode' ? await samtidig(db, 'read committed', ferie, vanlig) : await samtidig(db, 'read committed', vanlig, ferie)
+        expect(svar.steg, forst).toBe('00000')
+        expect(svar.commit, forst).toBe('00000')
+        expect(statuser(db, man, tor).split(', ').filter((x) => x.includes('Alma Berg'))).toEqual([man, addDays(man, 1), ons, tor].map((d) => `${d} Alma Berg ferie`))
+      }
+    }, 60_000)
   })
 
   describe('med 30 medarbeidere og statuser hele arbeidsåret', () => {

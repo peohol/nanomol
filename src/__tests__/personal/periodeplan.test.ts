@@ -299,6 +299,15 @@ describe('serielaget (status som kan gjentas)', () => {
     const p = plan(makeState(), { art: 'sett', medarbeider: 'f3', status: S.training, fra: FRE, til: NESTE_MAN })
     expect(p.endring.serier[0]).toMatchObject({ art: 'ny', utelat: [LOR, addDays(LOR, 1)] })
     expect(p.resultat.datoer).toEqual([FRE, NESTE_MAN])
+    expect(p.sperret).toEqual([])
+    expect(kanLagres(p)).toBe(true)
+  })
+
+  it('Opplæring over to uker er én serie uten helgene, uten sperre', () => {
+    const p = plan(makeState(), { art: 'sett', medarbeider: 'f1', status: S.training, fra: MAN, til: addDays(FRE, 7) })
+    expect(p.sperret).toEqual([])
+    expect(p.endring.serier[0]).toMatchObject({ art: 'ny', utelat: [LOR, addDays(LOR, 1)] })
+    expect(p.resultat.dager).toBe(10)
   })
 
   it('en serie kan ikke begynne før i dag', () => {

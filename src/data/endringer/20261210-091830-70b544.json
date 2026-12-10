@@ -1,0 +1,17 @@
+{
+  "id": "20261210-091830-70b544",
+  "semver": "minor",
+  "opprettet": "2026-12-10T09:18:30Z",
+  "sammendrag": "Kalenderen kan lagre en endring av en periode samlet, med andres vakter bare etter uttrykkelig bekreftelse",
+  "typer": [
+    "Funksjonalitet"
+  ],
+  "omfang": "Mindre omfang",
+  "punkter": [
+    "Ingen endring du ser ennå. En ny periode, en flyttet periode og nye start- og sluttdatoer lagres nå samlet: alle dagene, kladden og gjentakelsen, eller ingenting.",
+    "En vakt en kollega har, tas aldri over uten at du har bekreftet det, og en annen status du selv har i tidsrommet, erstattes bare når du har valgt det. Databasen kontrollerer dette på nytt.",
+    "Hele endringen er ett steg i Angre og Gjør om. Har en annen endret en av dagene imens, lagres ingenting, og du får se endringen på nytt.",
+    "Statusboblen, dra og slipp og håndtakene i kalenderen tar dette i bruk i en senere versjon."
+  ],
+  "utenVarsel": true
+}
