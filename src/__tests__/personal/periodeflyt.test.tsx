@@ -254,6 +254,22 @@ describe('den felles inngangen apnePeriodeendring', () => {
     expect(t.lagret.map((p) => p.valg)).toEqual([{ tid: 'ny', merknad: 'eksisterende' }])
   })
 
+  it('en plan uten valg som er foreldet, prøves én gang til av seg selv; er den foreldet igjen, gir den «feilet» og en melding (ingen ring)', async () => {
+    vis(makeState())
+    const foreldet = { utfall: 'foreldet' as const, plan: null as unknown as Periodeplan }
+    t.svar = [foreldet, foreldet, foreldet]
+    await expect(start(ferie())).resolves.toBe('feilet')
+    expect(t.lagret).toHaveLength(2)
+    expect(t.meldinger).toEqual([{ tekst: expect.stringMatching(/^Kalenderen ble endret igjen/), tone: 'error' }])
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // Gikk det andre forsøket gjennom, er alt lagret.
+    t.lagret = []
+    t.meldinger = []
+    t.svar = [foreldet]
+    await expect(start(ferie())).resolves.toBe('lagret')
+    expect([t.lagret.length, t.meldinger]).toEqual([2, []])
+  })
+
   it('en plan som ikke endrer noe, gir «avbrutt» uten melding', async () => {
     vis(makeState())
     t.svar = [{ utfall: 'uendret' }]

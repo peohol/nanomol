@@ -63,6 +63,8 @@ const FORBIGAENDE: ReadonlySet<string> = new Set([PERIODESPERRE.hentes.grunn, PE
 /** Så lenge ventes det stille på det som hentes, før sperren vises. */
 const VENT_MS = 8000
 const SJEKK_MS = 200
+/** Meldingen når også den nye planen var foreldet da den ble lagret (prøves bare én gang av seg selv). */
+const FORELDET_IGJEN = 'Kalenderen ble endret igjen mens perioden ble lagret. Ingenting er lagret; prøv på nytt.'
 
 /**
  * Det neste valget planen trenger og ikke har fått, `sperret`, `venter` (bare
@@ -99,7 +101,7 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
   )
 
   const lagre = useCallback(
-    async (op: Periodeoperasjon, plan: Periodeplan, valg: Periodevalg[]) => {
+    async (op: Periodeoperasjon, plan: Periodeplan, valg: Periodevalg[], forsokIgjen = true) => {
       settLagrer(true)
       try {
         const r = await endring.lagre(plan)
@@ -108,8 +110,13 @@ export function PeriodeflytProvider({ children }: { children: ReactNode }) {
         if (r.utfall === 'uendret') return avgjort('avbrutt')
         if (r.utfall === 'foreldet') {
           // Den nye planen vises; valgene tas på nytt, så ingenting lagres som brukeren ikke har sett.
+          // Uten valg prøves den nye planen én gang til av seg selv; er den foreldet igjen, stopper det der (ingen ring).
           const ny = endring.forhandsvis(op, {})
-          if (!nesteSteg(ny) && !valg.length) return void (await lagre(op, ny, []))
+          if (!nesteSteg(ny) && !valg.length) {
+            if (forsokIgjen) return void (await lagre(op, ny, [], false))
+            k.notify(FORELDET_IGJEN, 'error')
+            return avgjort('feilet')
+          }
           return settVentende({ op, valg: [], foreldet: true })
         }
         k.notify(r.melding, 'error')
