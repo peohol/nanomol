@@ -1,0 +1,21 @@
+{
+  "id": "20261210-122018-df5cb4",
+  "semver": "minor",
+  "opprettet": "2026-12-10T12:20:18Z",
+  "sammendrag": "Dra hele perioder, flytt start og slutt og marker nye perioder med musen i årsvisningen",
+  "typer": [
+    "Funksjonalitet",
+    "Design / layout"
+  ],
+  "omfang": "Mindre omfang",
+  "gjelder": [
+    "kalender"
+  ],
+  "punkter": [
+    "Med mus kan du ta tak i en periode i årsvisningen og dra hele perioden til nye datoer. Den opprinnelige plassen står stiplet til du slipper.",
+    "Når du holder musen over en periode, får starten og slutten et håndtak. Dra i det for å gjøre perioden kortere eller lengre.",
+    "Dra over tomme dager i din egen rad for å markere en ny periode, og velg status i menyen som åpnes.",
+    "Mens du drar, viser en lapp de nøyaktige datoene og antall dager. Dager som slås sammen med en annen periode, og dager med en annen status eller en kollegas vakt, er merket, også i kollegaenes rader.",
+    "Esc avbryter. Ingenting lagres før du har sett hva endringen betyr og bekreftet det."
+  ]
+}
