@@ -16,7 +16,8 @@
  *   statuser som unntak» og «Avbryt», delvis overlapp med en annen periode,
  *   «Fjern unntak», og angre/gjør om av hele operasjonen i ett steg; en
  *   periode med ulik merknad per dag får nye kanter med Fra/Til over sin gamle
- *   plass, og dagene beholder sitt (#884).
+ *   plass, og dagene beholder sitt (#884); en plan som blir foreldet mens
+ *   dialogen står (en annen endrer), vises på nytt og lagres én gang.
  * - GP4 vaktovertakelsen (eksempelet A/B/C i #860): «Bekreft overtakelse av 3
  *   Vakt 1» med nettoendringene, «Behold andres vakter som unntak», Avbryt, og
  *   en udekket plass som fylles uten dialog.
@@ -105,11 +106,11 @@ try {
   await gpunkt('GP1c Vakt 1 som periode man.–ons. er ett forløp uten serie', async () => {
     const fra = dag(21)
     await tilVisning(admin, 'u', fra)
-    await nyPeriode(admin, NAVN.jonas, fra, addDays(fra, 2), 'Vakt 1')
-    await innen(10_000, 'vaktene', async () => dagene(NAVN.jonas, fra, addDays(fra, 2)) === 'vakt1,vakt1,vakt1')
-    krev(antallSerier(NAVN.jonas) === 0, 'Vakt 1 ble en serie')
+    await nyPeriode(admin, NAVN.emil, fra, addDays(fra, 2), 'Vakt 1')
+    await innen(10_000, 'vaktene', async () => dagene(NAVN.emil, fra, addDays(fra, 2)) === 'vakt1,vakt1,vakt1')
+    krev(antallSerier(NAVN.emil) === 0, 'Vakt 1 ble en serie')
     await lukkBoble(admin)
-    await innen(10_000, 'én pille', async () => (await pillene(admin, NAVN.jonas).count()) === 1)
+    await innen(10_000, 'én pille', async () => (await pillene(admin, NAVN.emil).count()) === 1)
     await bilde(admin, 'gp1c-vakt-som-periode')
   })
 
@@ -218,6 +219,35 @@ try {
     krev(onsdag === 'Undervisning|480', `onsdagen: «${onsdag}»`)
     krev((await admin.locator('.kmelding').allInnerTexts()).every((t: string) => !/endret av en annen/i.test(t)), 'revisjonskonflikt')
     await lukkBoble(admin)
+  })
+
+  await gpunkt('GP3e en annen endrer mens dialogen står: planen vises på nytt med det nye, og lagres én gang', async () => {
+    const fra = dag(91)
+    registrer(NAVN.ida, addDays(fra, 2), 'hjemmekontor')
+    await tilVisning(admin, 'u', fra)
+    const lagringer: string[] = []
+    const tell = (r: { url: () => string }) => void (r.url().includes('/rpc/personal_endre_perioder') && lagringer.push(r.url()))
+    admin.on('request', tell)
+    try {
+      await nyPeriode(admin, NAVN.ida, fra, addDays(fra, 4), 'Ferie')
+      await innen(10_000, 'dialogen', () => dialog(admin, 'Noen datoer har andre statuser').isVisible())
+      // En annen legger Forskning på torsdagen mens dialogen står.
+      registrer(NAVN.ida, addDays(fra, 3), 'forskning')
+      await dialog(admin, 'Noen datoer har andre statuser').getByRole('button', { name: 'Erstatt eksisterende statuser' }).click()
+      // Den nye planen vises med torsdagen før noe lagres over den.
+      const nyPlan = async () => /Forskning/.test(await dialog(admin, 'Noen datoer har andre statuser').innerText().catch(() => ''))
+      await innen(10_000, 'den nye planen med torsdagen', nyPlan)
+      krev(dagene(NAVN.ida, fra, addDays(fra, 4)) === ',,hjemmekontor,forskning,', 'noe ble lagret før valget')
+      await bilde(admin, 'gp3e-foreldet-plan')
+      await dialog(admin, 'Noen datoer har andre statuser').getByRole('button', { name: 'Erstatt eksisterende statuser' }).click()
+      await innen(10_000, 'lagret', async () => dagene(NAVN.ida, fra, addDays(fra, 4)) === 'ferie,ferie,ferie,ferie,ferie')
+      await vent(1_500)
+      krev(lagringer.length <= 3, `lagringen ble prøvd ${lagringer.length} ganger`)
+      await lukkBoble(admin).catch(() => undefined)
+      return `${lagringer.length} lagringskall`
+    } finally {
+      admin.off('request', tell)
+    }
   })
 
   await gpunkt('GP3b delvis overlapp med en annen periode berører bare overlappen', async () => {
