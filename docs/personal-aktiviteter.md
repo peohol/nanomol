@@ -1517,6 +1517,10 @@ varigheter av den samme statusen, ikke to systemer.
   hele perioden uten dato, og ellers hver med dagene først: «14.–16., 18.
   des.: Prosjektarbeid · 17. des.: Undervisning».
 
+ID-ene i tabellen under gjelder bare denne fasiten. `A-PER-01`–`A-PER-03` i
+[personal-akseptmatrise.md](personal-akseptmatrise.md) er personvernkravene og noe annet;
+periodene står i matrisen som A-OVT-04 og A-FLY-10.
+
 | ID | Fasit / krav |
 | --- | --- |
 | A-PER-01 | Periode med Fra/Til for alle statuser, med bryteren «Denne dagen \| Periode» (etiketten «Varighet») én gang over statusvalgene (#864), og «Ubestemt tid» bare for statuser som kan gjelde på ubestemt tid; en dag i perioden åpner perioden med datoene og sammendraget, en annen status spør, unntak og «Fjern unntak», avslutningen (hele perioden på første dag), og «Hver dag» som blir en periode med beskjed. Prøvd i `fravaersperioder.test.ts`, `statusgjentakelse.test.tsx`, `periodeflyt.test.tsx` og nettleserkontrollen (P1, P3–P5, P15; GP6 på mobil). |
