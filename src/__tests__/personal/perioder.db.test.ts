@@ -429,6 +429,44 @@ describe('normaliseringen', () => {
   })
 })
 
+describe('serier uten slutt', () => {
+  const hverdagerUtenSlutt: Gjentakelse = { frekvens: 'uke', intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' } }
+  const ukeserie = async (navn: string, uker: number, status: string) => {
+    const m = id(navn)
+    const man = mandag(uker)
+    const deler: Seriedel[] = [{ fra: man, anker: man, status, regel: hverdagerUtenSlutt }]
+    const s = await lagre(m, deler)
+    expect((await alleSerier(m)).find((x) => x.id === s.id)!.deler).toEqual(deler)
+    // Helgene skrives ikke inn.
+    expect([...(await rader(m, man, addDays(man, 20))).keys()].sort()).toEqual(hverdager(man, 3))
+    expect(await normaliser(m)).toBe(0)
+  }
+
+  it('lar en gjentakelse alle arbeidsdager uten slutt stå der statusen ikke kan gjelde på ubestemt tid', async () => {
+    await ukeserie('Emil Østby', 200, S_ID.homeOffice)
+  })
+
+  it('lar delene i en periode på ubestemt tid stå, også alle arbeidsdager', async () => {
+    await ukeserie('Sanna Myhre', 250, S_ID.away)
+  })
+
+  it('forlenger en periode på ubestemt tid bare bakover, og tar inn en enkeltdag etter det som er skrevet uten å avslutte den, som TypeScript', async () => {
+    const ingrid = id('Ingrid Falk')
+    const man = mandag(280)
+    const start = addDays(man, 2)
+    const s = await lagre(ingrid, [del(start, undefined, S_ID.away)])
+    const skrevet = (
+      await p.somServer((tx) => tx.query<{ d: string }>('select materialisert_til::text as d from personal.statusserier where id = $1', [s.id]))
+    ).rows[0]!.d
+    const etter = addDays(skrevet, 1)
+    await direkte(ingrid, [man, addDays(man, 1), etter], S_ID.away)
+    const n = await sammeSomTypeScript(ingrid, man, etter)
+    expect(n.perioder.map((x) => [x.serie, x.fra, x.til, x.deler])).toEqual([[s.id, man, undefined, [del(man, undefined, S_ID.away)]]])
+    expect((await alleSerier(ingrid)).find((x) => x.id === s.id)!.deler).toEqual([del(man, undefined, S_ID.away)])
+    expect((await rader(ingrid, etter, etter)).get(etter)!.serie).toBe(s.id)
+  })
+})
+
 describe('unntakene og endringene i en periode', () => {
   it('fyller aldri inn et slettet unntak eller en annen status, men tar inn den samme statusen', async () => {
     const henrik = id('Henrik Dahl')

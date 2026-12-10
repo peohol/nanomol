@@ -124,11 +124,37 @@ describe('serieperiodene', () => {
     expect(periodeform([del('2026-12-14', '2026-12-18', { regel: { ...PERIODEREGEL, slutt: { type: 'antall', antall: 3 } } })], rules)).toBeUndefined()
   })
 
+  it('kjenner en serie uten slutt som en periode bare der statusen kan gjelde på ubestemt tid', () => {
+    const hverdager = { frekvens: 'uke' as const, intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' as const } }
+    // Hjemmekontor alle arbeidsdager eller hver dag uten slutt er en vanlig gjentakelse.
+    expect(periodeform([del('2026-12-14', undefined, { status: S.homeOffice, regel: hverdager })], rules)).toBeUndefined()
+    expect(periodeform([del('2026-12-14', undefined, { status: S.homeOffice })], rules)).toBeUndefined()
+    expect(periodeform([del('2026-12-14', '2026-12-18', { status: S.homeOffice, regel: { ...hverdager, slutt: { type: 'dato', dato: '2026-12-18' } } })], rules)).toBe(S.homeOffice)
+    // Borte kan gjelde på ubestemt tid.
+    expect(periodeform([del('2026-12-14', undefined, { status: S.away, regel: hverdager })], rules)).toBe(S.away)
+    expect(periodeform([del('2026-12-14', '2026-12-15'), del('2026-12-16', undefined)], rules)).toBeUndefined()
+  })
+
   it('gir en dag som kommer til, periodens opplysning bare når den gjelder hele perioden', () => {
     expect(periodensDeler([del('2026-12-14', '2026-12-16', { merknad: 'Sommer' })], { fra: '2026-12-14', til: '2026-12-17' })).toEqual([del('2026-12-14', '2026-12-17', { merknad: 'Sommer' })])
     expect(periodensDeler([del('2026-12-14', '2026-12-15', { merknad: 'A' }), del('2026-12-16', '2026-12-16')], { fra: '2026-12-14', til: '2026-12-17' })).toEqual([
       del('2026-12-14', '2026-12-15', { merknad: 'A' }),
       del('2026-12-16', '2026-12-17'),
+    ])
+  })
+
+  it('kopierer aldri den siste dagens opplysning framover når perioden får ubestemt tid', () => {
+    const borte = (fra: IsoDate, til: IsoDate | undefined, x: Partial<Seriedel> = {}) => del(fra, til, { status: S.away, ...x })
+    expect(periodensDeler([borte('2027-01-04', '2027-01-07'), borte('2027-01-08', '2027-01-08', { merknad: 'Kurs' })], { fra: '2027-01-04' })).toEqual([
+      borte('2027-01-04', '2027-01-07'),
+      borte('2027-01-08', '2027-01-08', { merknad: 'Kurs' }),
+      borte('2027-01-09', undefined),
+    ])
+    // Den samme opplysningen hele perioden fortsetter; en periode alt på ubestemt tid fortsetter som før.
+    expect(periodensDeler([borte('2027-01-04', '2027-01-08', { merknad: 'Kurs' })], { fra: '2027-01-04' })).toEqual([borte('2027-01-04', undefined, { merknad: 'Kurs' })])
+    expect(periodensDeler([borte('2027-01-04', '2027-01-07'), borte('2027-01-08', undefined, { merknad: 'Kurs' })], { fra: '2027-01-02' })).toEqual([
+      borte('2027-01-02', '2027-01-07'),
+      borte('2027-01-08', undefined, { merknad: 'Kurs' }),
     ])
   })
 })
@@ -206,5 +232,38 @@ describe('normaliseringen', () => {
     expect(n.perioder.map((p) => [p.serie, p.fra, p.til, p.deler])).toEqual([['x', '2026-12-11', undefined, [del('2026-12-11', undefined, { status: S.away })]]])
     // Før perioden (som berører alt etter den): ingenting.
     expect(normaliserPerioder(grunnlag(c, [borte], '2026-11-01', '2026-11-02'))).toEqual({ perioder: [], tommes: [], losrives: [] })
+  })
+
+  it('lar en enkeltdag etter det som er skrevet, gå inn i perioden på ubestemt tid uten å avslutte den', () => {
+    const borte: Periodeserie = { id: 'x', deler: [del('2026-12-14', undefined, { status: S.away })], unntak: [], materialisertTil: '2026-12-16' }
+    const c = [...celler('2026-12-14', '2026-12-16', { status: S.away, serie: 'x' }), ...celler('2026-12-17', '2026-12-17', { status: S.away })]
+    const n = normaliserPerioder(grunnlag(c, [borte], '2026-12-17', '2026-12-17'))
+    expect(n.perioder.map((p) => [p.serie, p.fra, p.til, p.deler, p.rader])).toEqual([
+      ['x', '2026-12-14', undefined, borte.deler, ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17']],
+    ])
+  })
+
+  it('lar delene i en periode på ubestemt tid stå, og forlenger den bare bakover', () => {
+    const hverdager = { frekvens: 'uke' as const, intervall: 1, ukedager: [1, 2, 3, 4, 5], slutt: { type: 'aldri' as const } }
+    // Borte alle arbeidsdager inntil videre fra mandag 14.: helgen skrives ikke inn, og delen endres ikke.
+    const borte: Periodeserie = { id: 'x', deler: [del('2026-12-14', undefined, { status: S.away, regel: hverdager })], unntak: [], materialisertTil: '2026-12-25' }
+    const uker = [...celler('2026-12-14', '2026-12-18', { status: S.away, serie: 'x' }), ...celler('2026-12-21', '2026-12-25', { status: S.away, serie: 'x' })]
+    expect(normaliserPerioder(grunnlag(uker, [borte]))).toEqual({ perioder: [], tommes: [], losrives: [] })
+    // En daglig periode uten slutt med en dag foran: den første delen begynner tidligere, resten står.
+    const daglig: Periodeserie = {
+      id: 'y',
+      deler: [del('2026-12-14', '2026-12-15', { status: S.away, merknad: 'Kurs' }), del('2026-12-16', undefined, { status: S.away })],
+      unntak: [],
+      materialisertTil: '2026-12-17',
+    }
+    const c = [
+      ...celler('2026-12-11', '2026-12-11', { status: S.away, merknad: 'Kurs' }),
+      ...celler('2026-12-14', '2026-12-15', { status: S.away, merknad: 'Kurs', serie: 'y' }),
+      ...celler('2026-12-16', '2026-12-17', { status: S.away, serie: 'y' }),
+    ]
+    const n = normaliserPerioder(grunnlag(c, [daglig]))
+    expect(n.perioder.map((p) => [p.serie, p.fra, p.til, p.deler, p.nye])).toEqual([
+      ['y', '2026-12-11', undefined, [del('2026-12-11', '2026-12-15', { status: S.away, merknad: 'Kurs' }), del('2026-12-16', undefined, { status: S.away })], ['2026-12-12', '2026-12-13']],
+    ])
   })
 })

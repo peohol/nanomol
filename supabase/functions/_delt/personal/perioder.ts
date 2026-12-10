@@ -227,7 +227,8 @@ function erPeriodedel(d: Seriedel, rules: RuleSet): boolean {
 /**
  * Statusen når serien er en serieperiode: hver del er en periode
  * (`erPeriodedel`), delene har den samme statusen og følger rett etter
- * hverandre, og bare den siste kan være uten slutt. Ellers `undefined` (en
+ * hverandre, og bare den siste kan være uten slutt, og bare der statusen kan
+ * gjelde på ubestemt tid (`ubestemtTid`). Ellers `undefined` (en
  * vanlig gjentakelse, eller en periode som gjentas, §14.5). Som
  * `personal.periodeform` i databasen.
  */
@@ -240,7 +241,8 @@ export function periodeform(deler: readonly Seriedel[], rules: RuleSet): string 
     if (i > 0 && (!slutt || d.fra !== addDays(slutt, 1))) return undefined;
     slutt = delensSlutt(d);
   }
-  return forste.status;
+  // En serie uten slutt er en periode bare der statusen kan gjelde på ubestemt tid, ellers en vanlig gjentakelse.
+  return slutt || ubestemtTid(rules, forste.status) ? forste.status : undefined;
 }
 
 /** Delen som gir datoen etter sin slutt (`delensSlutt`), eller `undefined`. */
@@ -311,13 +313,17 @@ export function periodensDeler(deler: readonly Seriedel[], ny: { fra: IsoDate; t
   const gammelSlutt = periodensSlutt(deler);
   const slutt = ny.til;
   const innhold = (x: IsoDate) => delPaa(deler, x) ?? felles;
-  // Den siste delen på ubestemt tid kan ikke gås gjennom dag for dag: delene står til den, og den fortsetter som før.
+  // Ubestemt tid kan ikke gås gjennom dag for dag: delene står til den gamle slutten (eller den åpne delen).
   const åpen = !slutt;
   const stopp = åpen ? (gammelSlutt ?? deler[deler.length - 1]!.fra) : slutt;
-  const ut = delerAv(ny.fra, stopp > ny.fra ? stopp : ny.fra, innhold);
+  const til = stopp > ny.fra ? stopp : ny.fra;
+  const ut = delerAv(ny.fra, til, innhold);
   if (åpen) {
     const siste = ut[ut.length - 1]!;
-    delete siste.til;
+    // En åpen del fortsetter som før. Etter en gammel slutt fortsetter perioden med det felles innholdet, så den siste
+    // dagens merknad eller klokkeslett ikke kopieres til alle dagene framover.
+    if (!gammelSlutt || sammeInnhold(siste, felles)) delete siste.til;
+    else ut.push(normaldel(addDays(til, 1), undefined, felles));
   }
   return ut;
 }
@@ -394,6 +400,22 @@ interface Kjede {
   serier: Periodeserie[];
 }
 
+/**
+ * Serien som fortsetter forbi den siste registreringen og det som er skrevet
+ * (eller på ubestemt tid), og av dem den som slutter sist (så den med lavest
+ * id); `undefined` når ingen gjør det. Som halen i
+ * `personal.normaliser_perioder_kjerne`.
+ */
+function halen(serier: readonly Periodeserie[], siste: IsoDate): Periodeserie | undefined {
+  const senest = (s: Periodeserie) => periodensSlutt(s.deler) ?? '9999-12-31';
+  return serier
+    .filter((s) => {
+      const slutt = periodensSlutt(s.deler);
+      return !slutt || (slutt > s.materialisertTil && slutt > siste);
+    })
+    .sort((a, b) => (senest(a) !== senest(b) ? (senest(a) > senest(b) ? -1 : 1) : a.id < b.id ? -1 : 1))[0];
+}
+
 const forstDel = (a: Periodeserie, b: Periodeserie) => (a.deler[0]!.fra < b.deler[0]!.fra ? -1 : a.deler[0]!.fra > b.deler[0]!.fra ? 1 : a.id < b.id ? -1 : 1);
 
 /**
@@ -455,11 +477,11 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
       if (k.serier.some((s) => urort.has(s.id))) continue;
       const forste = k.medlemmer[0]!;
       const siste = k.medlemmer[k.medlemmer.length - 1]!;
-      // Halen: en serie som fortsetter forbi det som er skrevet (eller på ubestemt tid), beholder delene der.
-      const z = siste.serie ? serier.get(siste.serie) : undefined;
-      const zSlutt = z ? periodensSlutt(z.deler) : undefined;
-      const hale = !!z && (!zSlutt || (zSlutt > z.materialisertTil && zSlutt > siste.dato));
-      const slutt = hale ? zSlutt : siste.dato;
+      // Halen: serien i kjeden som fortsetter lengst forbi det som er skrevet (eller på ubestemt tid), beholder
+      // delene der, også når den siste registreringen er en enkeltdag uten serie.
+      const z = halen(k.serier, siste.dato);
+      const hale = !!z;
+      const slutt = z ? periodensSlutt(z.deler) : siste.dato;
       const berort =
         nabo(forste.dato, slutt) ||
         k.serier.some((s) => s.deler.some((d) => nabo(d.fra, delensSlutt(d))) || s.unntak.some((u) => nabo(u.dato, u.dato)));
@@ -470,7 +492,12 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
         if (k.serier.length) ut.losrives.push(forste.dato);
         continue;
       }
-      const [beholdt, ...inn] = [...k.serier].sort(forstDel);
+      // En serie på ubestemt tid står som den er og kan bare forlenges bakover (kontrakten §1.5): den beholdes, med
+      // delene og unntakene fra sin første del.
+      const apen = !!z && !periodensSlutt(z.deler);
+      const zf = apen ? z!.deler[0]!.fra : undefined;
+      const [beholdt, ...inn] = apen ? [z!, ...k.serier.filter((s) => s.id !== z!.id).sort(forstDel)] : [...k.serier].sort(forstDel);
+      const start = zf && zf < forste.dato ? zf : forste.dato;
       const medlem = new Map(k.medlemmer.map((c) => [c.dato, c]));
       const dekket = (x: IsoDate) => {
         for (const s of k.serier) {
@@ -489,8 +516,17 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
         const a = seriensInnhold(forrigeMedlem(x));
         return sammeInnhold(a, seriensInnhold(nesteMedlem(x))) ? a : { status };
       };
-      let deler = delerAv(forste.dato, siste.dato, innhold);
-      if (hale) {
+      let deler: Seriedel[];
+      if (zf) {
+        const foran = forste.dato < zf ? delerAv(forste.dato, addDays(zf, -1), innhold) : [];
+        const sist = foran[foran.length - 1];
+        const [h, ...resten] = z!.deler;
+        deler =
+          sist && h!.regel.frekvens === 'dag' && sammeInnhold(h!, sist)
+            ? [...foran.slice(0, -1), normaldel(sist.fra, delensSlutt(h!), sist), ...resten]
+            : [...foran, ...z!.deler];
+      } else deler = delerAv(forste.dato, siste.dato, innhold);
+      if (hale && !zf) {
         // Delene etter den siste registreringen står som de er (en ukentlig del beholder takten).
         const fortsatt = z!.deler.flatMap((d) => {
           const s = delensSlutt(d);
@@ -505,14 +541,15 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
         else deler = [...deler, ...fortsatt];
       }
       // Unntakene: de seriene i kjeden har innenfor perioden (den beholdte serien først), unntatt der en registrering med periodens status nå står.
-      const iPerioden = (x: IsoDate) => x >= forste.dato && (!slutt || x <= slutt);
+      const iPerioden = (x: IsoDate) => x >= start && (!slutt || x <= slutt);
       const kjent = new Map<IsoDate, Pick<Serieunntak, 'dato' | 'art'>>();
       for (const s of [beholdt, ...inn]) for (const u of s?.unntak ?? []) if (iPerioden(u.dato) && !medlem.has(u.dato) && !kjent.has(u.dato)) kjent.set(u.dato, { dato: u.dato, art: u.art });
-      // Tomme dager i perioden uten unntak (brodagene, og en dag en serie mangler), til dit seriene er skrevet: de
-      // skrives (eller hoppes over der statusen ikke kan stå).
+      // Tomme dager i perioden uten unntak (brodagene, og en dag en serie mangler), til dit seriene er skrevet og
+      // foran en serie på ubestemt tid: de skrives (eller hoppes over der statusen ikke kan stå).
       const nye: IsoDate[] = [];
       const skrevetTil = k.serier.length ? k.serier.map((s) => s.materialisertTil).sort()[0]! : siste.dato;
-      for (let x = forste.dato; x <= siste.dato; x = addDays(x, 1)) {
+      const broTil = zf && zf <= siste.dato ? addDays(zf, -1) : siste.dato;
+      for (let x = forste.dato; x <= broTil; x = addDays(x, 1)) {
         if (medlem.has(x) || kjent.has(x) || rad.has(x) || x > skrevetTil) continue;
         const r = reglerFor(x);
         if (r.statuses.find((s) => s.id === status)?.present && dayKind(g.person, x, r) !== 'work') kjent.set(x, { dato: x, art: 'hoppet_over' });
@@ -531,7 +568,7 @@ export function normaliserPerioder(g: Normaliseringsgrunnlag): Normalform {
       ut.perioder.push({
         status,
         serie: beholdt?.id ?? null,
-        fra: forste.dato,
+        fra: start,
         ...(slutt ? { til: slutt } : {}),
         deler,
         unntak: unntakene,
