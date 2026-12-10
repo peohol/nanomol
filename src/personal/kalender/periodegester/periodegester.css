@@ -1,0 +1,340 @@
+/**
+ * Musegestene for perioder i årsvisningen (#860 del C, #863), på Nanomols
+ * tokens og årets pilleform (`visninger.css`, lave piller, `--runding-merke`).
+ * Laget ligger i rammens innhold og ruller med rutenettet, over pillene og
+ * under de faste overskriftene og navnene.
+ *
+ * Det eneste som skal fange blikket, er målebåndet: presisjonsmarkøren ved
+ * den nye starten med datolappen i blekk. Resten er stille: den løftede
+ * pillen er statusens egen, gjennomsiktig, den opprinnelige plassen er en
+ * stiplet kontur, markeringen er en stiplet pille i aksentfargen.
+ * Konfliktene er oransje (`--signal`, som i dialogene til del D) med et tegn
+ * i hjørnet, så de aldri bare er farge; over en egen konflikt har pillen et
+ * vindu, så statusen som står der fra før, kan leses.
+ */
+
+:root,
+:root[data-tema='lyst'] {
+  --periode-loft-dekning: 58%;
+  --periode-loft-uskarphet: 2px;
+  --periode-skravur: color-mix(in srgb, var(--signal) 20%, transparent);
+  --periode-markering-flate: color-mix(in srgb, var(--aksent-flate) 70%, transparent);
+  --periode-handtak: color-mix(in srgb, var(--blekk-sterk) 55%, transparent);
+}
+
+:root[data-tema='moerkt'] {
+  --periode-loft-dekning: 66%;
+  --periode-skravur: color-mix(in srgb, var(--signal) 28%, transparent);
+  --periode-markering-flate: color-mix(in srgb, var(--aksent-flate) 80%, transparent);
+  --periode-handtak: color-mix(in srgb, var(--blekk-sterk) 70%, transparent);
+}
+
+/* --- Laget ------------------------------------------------------------------------------------- */
+.periodegester {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.periodegester > *,
+.periodehandtak {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+}
+
+/*
+ * Boksene spenner over cellene i raden; formen inni (`::before` eller innholdet) har årets pilleinnrykk:
+ * lav, midt i raden og med `--runding-merke` (`.celle--helar.celle--pille`). Prosentene i `inset` regnes
+ * av radens høyde, så formen følger radhøyden (#859).
+ */
+.periodeopprinnelse,
+.periodeloft,
+.periodemarkering,
+.periodekontur,
+.periodefragment {
+  --innrykk-v: max(2px, calc((100% - 1.375rem) / 2));
+}
+
+.periodeopprinnelse::before,
+.periodemarkering::before,
+.periodekontur::before,
+.periodefragment::before {
+  content: '';
+  position: absolute;
+  inset: var(--innrykk-v) 2px;
+  border-radius: var(--runding-merke);
+}
+
+/* --- Håndtakene (C2) ---------------------------------------------------------------------------- */
+.periodehandtak__kant {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: min(0.875rem, 60%);
+  border-radius: 2px;
+  background: var(--periode-handtak);
+  box-shadow: 0 0 0 1px var(--flate);
+  transform: translateY(-50%);
+  animation: periodehandtak-inn 120ms ease-out;
+}
+
+.periodehandtak__kant[data-periodehandtak='start'] {
+  left: 5px;
+}
+
+.periodehandtak__kant[data-periodehandtak='slutt'] {
+  right: 5px;
+}
+
+/* En periode med unntak er én logisk periode: ved hover står alle fragmentene med en felles, rolig ring. */
+.periodefragment::before {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--blekk-sterk) 35%, transparent);
+}
+
+@keyframes periodehandtak-inn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- Den opprinnelige plassen og den løftede pillen (C1, C2) ------------------------------------ */
+.periodeopprinnelse::before {
+  border: 1.5px dashed var(--blekk-dempet);
+}
+
+.periodeloft {
+  color: var(--status-blekk);
+  font-size: 0.75rem;
+  font-weight: var(--vekt-halvfet);
+  white-space: nowrap;
+}
+
+.periodeloft__innhold {
+  position: absolute;
+  inset: var(--innrykk-v) 2px;
+  display: flex;
+  /* Som pillene: det som ikke får plass, faller ned på en linje som ikke synes (navnet før ikonet). */
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: var(--rom-1);
+  min-width: 0;
+  padding-inline: var(--rom-1);
+  overflow: hidden;
+  border-radius: var(--runding-merke);
+  background: color-mix(in srgb, var(--status-flate) var(--periode-loft-dekning), transparent);
+  -webkit-backdrop-filter: blur(var(--periode-loft-uskarphet));
+  backdrop-filter: blur(var(--periode-loft-uskarphet));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--status-blekk) 45%, transparent),
+    0 6px 14px rgb(0 0 0 / 0.18);
+  transform: translateY(-2px);
+}
+
+.periodeloft__innhold > * {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+/* Fortsetter den forbi det som vises, går den ut til kanten uten avrunding der, som pillene. */
+.periodeloft[data-forut] .periodeloft__innhold {
+  left: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.periodeloft[data-videre] .periodeloft__innhold {
+  right: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* Et ønske er stiplet uten fyll, også løftet. */
+.tone-onske .periodeloft__innhold {
+  background: color-mix(in srgb, var(--flate) 40%, transparent);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.18);
+  outline: var(--kant) dashed var(--system-farge);
+  outline-offset: -1px;
+}
+
+/* Det som ikke kan gjøres: skravert og prikket, som et slipp som ikke er mulig ved flyttingen. */
+.periodeloft[data-sperret] .periodeloft__innhold {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--alvorlig) 26%, transparent) 5px 7px);
+  outline: 2px dotted var(--alvorlig-kant);
+  outline-offset: -1px;
+}
+
+/* --- Markeringen av tomme celler (C3) ----------------------------------------------------------- */
+.periodemarkering::before {
+  border: 1.5px dashed var(--aksent);
+  background: var(--periode-markering-flate);
+}
+
+/* --- Konturene: det som slås sammen, og konfliktene ---------------------------------------------- */
+.periodekontur::before {
+  inset: calc(var(--innrykk-v) - 2px) 0;
+  border-radius: calc(var(--runding-merke) + 2px);
+}
+
+.periodekontur[data-art='sammenslaas']::before {
+  box-shadow:
+    inset 0 0 0 2px var(--aksent),
+    0 0 0 1px var(--flate);
+}
+
+/* Konflikten i egen rad har bare ringen og «!»: pillen har et vindu der (se `vinduer`), så statusen under leses. */
+.periodekontur:is([data-art='konflikt'], [data-art='overtas'])::before {
+  box-shadow:
+    inset 0 0 0 2px var(--signal),
+    0 0 0 1px var(--flate);
+}
+
+/* En overtakelse er stiplet: det er en annens vakt, ikke din egen status. */
+/* Kollegaens vakt dekkes ikke av noen pille; den lette skraveringen sier at den tas. */
+.periodekontur[data-art='overtas']::before {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--periode-skravur) 5px 7px);
+  box-shadow: 0 0 0 1px var(--flate);
+  outline: 2px dashed var(--signal);
+  outline-offset: -2px;
+}
+
+.periodekontur__tegn {
+  position: absolute;
+  top: calc(var(--innrykk-v) - 7px);
+  left: -3px;
+  display: grid;
+  place-items: center;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 1.5px var(--flate);
+  color: var(--flate);
+  font: 900 0.625rem / 1 var(--skrift-ui);
+}
+
+.periodekontur[data-art='konflikt'] .periodekontur__tegn::before {
+  content: '!';
+}
+
+.periodekontur[data-art='overtas'] .periodekontur__tegn::before {
+  content: '\21C4';
+}
+
+/* --- Målebåndet: markøren og datolappen ---------------------------------------------------------- */
+.periodemarkor {
+  width: 0;
+}
+
+.periodemarkor::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--blekk-sterk);
+  box-shadow: 0 0 0 1px var(--flate);
+}
+
+.periodedatoer {
+  --luft: 6px;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: 22rem;
+  padding: 0.25rem 0.5rem 0.3125rem;
+  border-radius: var(--runding-merke) var(--runding-merke) var(--runding-merke) 0;
+  background: var(--blekk-sterk);
+  box-shadow: var(--skygge-toppmeny);
+  color: var(--flate);
+  font: var(--vekt-halvfet) 0.75rem / 1.3 var(--skrift-ui);
+  font-variant-numeric: tabular-nums;
+  translate: -1px calc(-100% - var(--luft));
+}
+
+.periodedatoer[data-side='under'] {
+  border-radius: 0 var(--runding-merke) var(--runding-merke) var(--runding-merke);
+  translate: -1px calc(var(--radhoyde) + var(--luft));
+}
+
+/* Mot venstre ved høyre kant: det rette hjørnet står fortsatt ved markøren. */
+.periodedatoer[data-retning='venstre'] {
+  border-radius: var(--runding-merke) var(--runding-merke) 0 var(--runding-merke);
+  translate: 1px calc(-100% - var(--luft));
+}
+
+.periodedatoer[data-retning='venstre'][data-side='under'] {
+  border-radius: var(--runding-merke) 0 var(--runding-merke) var(--runding-merke);
+  translate: 1px calc(var(--radhoyde) + var(--luft));
+}
+
+.periodedatoer__antall {
+  margin-left: 0.5em;
+  font-weight: var(--vekt-normal);
+  opacity: 0.8;
+}
+
+.periodedatoer__merknad,
+.periodedatoer__sperret {
+  font-weight: var(--vekt-normal);
+  white-space: normal;
+}
+
+.periodedatoer__merknad {
+  color: color-mix(in srgb, var(--flate) 82%, var(--signal));
+}
+
+.periodedatoer[data-sperret] {
+  background: var(--alvorlig-blekk);
+}
+
+:root[data-tema='moerkt'] .periodedatoer[data-sperret] {
+  background: var(--alvorlig-flate);
+  color: var(--blekk-sterk);
+}
+
+/* --- Pekeren ----------------------------------------------------------------------------------- */
+.helar__ramme[data-periodepeker='grip'] tr[data-periodegester] .celle {
+  cursor: grab;
+}
+
+.helar__ramme[data-periodepeker='kant'] tr[data-periodegester] .celle {
+  cursor: ew-resize;
+}
+
+:root[data-periodegest] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:root[data-periodegest='flytt'] * {
+  cursor: grabbing !important;
+}
+
+:root:is([data-periodegest='start'], [data-periodegest='slutt']) * {
+  cursor: ew-resize !important;
+}
+
+:root[data-periodegest='markering'] * {
+  cursor: cell !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .periodehandtak__kant {
+    animation: none;
+  }
+
+  .periodeloft__innhold {
+    transform: none;
+  }
+}

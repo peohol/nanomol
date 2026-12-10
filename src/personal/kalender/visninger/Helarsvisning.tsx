@@ -20,6 +20,9 @@
  * Radhøyden dras i håndtaket under rammen, og kolonnebredden zoomes (og året
  * panoreres) ved å dra i tidsradene; begge huskes på enheten (#859,
  * `arsskala.tsx`).
+ * Med en presis peker kan perioder dras, forlenges og forkortes i håndtakene,
+ * og tomme celler markeres til en ny periode, i medarbeiderradene
+ * (`data-periodegester`, #863, `periodegester/`).
  */
 import { useEffect, useMemo, useRef } from 'react'
 import { eachDay, isoWeek, startOfWeek } from '@delt/personal/dates'
@@ -32,6 +35,8 @@ import { dato, erArbeidsdag, helligdag, kortnavn, lop, udekketTekst } from '../v
 import { AktivitetsradRutenett } from '../../aktiviteter/Kalenderaktiviteter'
 import { celleklasse, Celleinnhold, cellehint, cellemal, datoEtikett, pilleklasse, pilleplasser, piltaster, useCeller, useNavnekolonne, usePilleslutter } from './celler'
 import { useSikte } from './sikte'
+import { Periodegester, useFinPeker } from '../periodegester/Periodegester'
+import { usePeriodeinnganger } from '../periodegester/innganger'
 import { KOLONNEBREDDE, RADHOYDE, Radhoydehandtak, skalastil, useSkala, useZoomOgPanorering } from './arsskala'
 
 export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDate; dag: IsoDate; ctx: Cellehandlinger }) {
@@ -52,6 +57,9 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
   const ukestart = useMemo(() => new Set(uker.map((u) => u.forste)), [uker])
   const navn = useMemo(() => kortnavn(ctx.alle), [ctx.alle])
   const celle = useCeller(ctx)
+  // Musegestene for perioder (#863): bare med en presis peker, og bare når planen og dialogene finnes.
+  const innganger = usePeriodeinnganger()
+  const gester = useFinPeker() && !!innganger
   const { dekning } = ctx
   const dagene = useMemo(
     () =>
@@ -185,7 +193,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
                 const infos = dager.map((x) => celle(p, x))
                 const plasser = pilleplasser(infos, dager, p.id, ctx, today)
                 return (
-                  <tr key={p.id}>
+                  <tr key={p.id} data-periodegester={gester ? '' : undefined}>
                     <th scope="row" className="radhode" data-hint={p.name}>
                       <Avatar navn={p.name} id={p.id} liten />
                       <Personnavn navn={p.name} kort={navn.get(p.id)} />
@@ -209,6 +217,7 @@ export function Helarsvisning({ fra, til, dag, ctx }: { fra: IsoDate; til: IsoDa
               })}
             </tbody>
           </table>
+          {gester && innganger ? <Periodegester ramme={ramme} dager={dager} ctx={ctx} celle={celle} innganger={innganger} /> : null}
           {!ctx.folk.length ? <p className="kal__tom">Ingen medarbeidere å vise.</p> : null}
         </div>
         <Radhoydehandtak ramme={ramme} verdi={radhoyde} lagre={settRadhoyde} />
