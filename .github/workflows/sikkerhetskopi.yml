@@ -38,9 +38,9 @@ on:
   workflow_dispatch:
     inputs:
       modus:
-        description: 'kontroll: nøkkelen og lageret, uten produksjonsdata. stockholm: den samme kontrollen fra maskinen i Stockholm. kopi: en kopi av produksjonen nå (bare når den er slått på). tilsyn: om det finnes en ny, hel kopi.'
+        description: 'kontroll: nøkkelen og lageret, uten produksjonsdata. stockholm: den samme kontrollen fra maskinen i Stockholm. natt: døgnets kopi, bare når døgnet (UTC) ikke har en hel kopi (som de planlagte tidspunktene). kopi: en kopi av produksjonen nå (bare når den er slått på). tilsyn: om det finnes en ny, hel kopi.'
         type: choice
-        options: [kontroll, stockholm, kopi, tilsyn]
+        options: [kontroll, stockholm, natt, kopi, tilsyn]
         default: kontroll
 
 permissions: {}
@@ -51,7 +51,7 @@ concurrency:
 
 jobs:
   kopi:
-    name: Sikkerhetskopi (${{ github.event.inputs.modus || (github.event.schedule == '45 6 * * *' && 'tilsyn') || 'kopi' }})
+    name: Sikkerhetskopi (${{ github.event.inputs.modus || (github.event.schedule == '45 6 * * *' && 'tilsyn') || 'natt' }})
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -61,7 +61,7 @@ jobs:
       # Bare for OIDC-tokenet maskinen i Stockholm startes med.
       id-token: write
     env:
-      MODUS: ${{ github.event.inputs.modus || (github.event.schedule == '45 6 * * *' && 'tilsyn') || 'kopi' }}
+      MODUS: ${{ github.event.inputs.modus || (github.event.schedule == '45 6 * * *' && 'tilsyn') || 'natt' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,7 +77,7 @@ jobs:
 
       # Referansen bygges her med psql (koden og dataene behandles i Stockholm).
       - name: PostgreSQL-klienten
-        if: env.MODUS == 'kopi'
+        if: env.MODUS == 'kopi' || env.MODUS == 'natt'
         run: command -v psql || { sudo apt-get update -q && sudo apt-get install -yq postgresql-client; }
 
       - name: Kopien
@@ -94,7 +94,7 @@ jobs:
           case "$MODUS" in
             kontroll) npm run -s sikkerhetskopi -- kontroll ;;
             stockholm) npm run -s sikkerhetskopi -- stockholmprove ;;
-            kopi) npm run -s sikkerhetskopi -- natt ;;
+            kopi|natt) npm run -s sikkerhetskopi -- natt ;;
             tilsyn) npm run -s sikkerhetskopi -- tilsyn ;;
             *) echo "Ukjent modus" >&2; exit 1 ;;
           esac
